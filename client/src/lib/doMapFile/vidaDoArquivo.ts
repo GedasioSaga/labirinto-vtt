@@ -24,6 +24,7 @@ import {
   VOLTA_MINIMA_DO_SUSTO,
 } from '../../types/mapa/genteDeFundo'
 import { lerDia, lerJeito, lerMarcasDoJeito } from '../../regras/vida/diaNoArquivo'
+import { lerFurtividade } from '../../regras/vida/furtividade'
 
 /**
  * VIDA NO ARQUIVO (rotina de NPC, R0.1): `Token.vida` e `MapData.gente` lidos pelo
@@ -168,6 +169,9 @@ function lerVidaDaCena(valor: unknown): VidaDaCena | null {
     const proibidas = [...new Set(valor.proibidas.filter(idBom))]
     if (proibidas.length > 0) v.proibidas = proibidas
   }
+  // R5.1: a furtividade da cena; torta sai (volta a desligada).
+  const furtividade = lerFurtividade(valor.furtividade)
+  if (furtividade !== null) v.furtividade = furtividade
   return v
 }
 

@@ -1,4 +1,5 @@
 /** A tela que o mestre mandou (`ReceivedView`) e os leitores do `snapshot` e do `patch`: mapa, visão, andares, terreno alto e olhares. Saiu do `playerConnection.ts`. */
+import { lerFurtividadeNoFio } from '../../regras/vida/furtividade'
 import type { MapData, RegionPoint, Token } from '../../types/map'
 import { comCamadasDoJogadorLidas } from '../../lib/camadas/doJogador'
 import { decodeExploration, type Exploration, type ExploredWire } from '../../lib/exploration'
@@ -145,7 +146,10 @@ const inteiros = (lista: readonly unknown[]): lista is number[] => lista.every((
  */
 export function lerAvisosDaVida(valor: unknown): AvisosDaVidaNaTela | null {
   if (!isRecord(valor)) return null
-  const { cones = [], marcas = [], ondas = [] } = valor
+  const { cones = [], marcas = [], ondas = [], fu } = valor
+  // R5.2: a furtividade da ficha dela; torta = a tela toda dos avisos fica com a de antes.
+  const furtividade = lerFurtividadeNoFio(fu)
+  if (furtividade === null) return null
   if (!Array.isArray(cones) || !Array.isArray(marcas) || !Array.isArray(ondas)) return null
   if (cones.length > CONES_NO_FIO_MAX || marcas.length > MARCAS_NO_FIO_MAX || ondas.length > ONDAS_NO_FIO_MAX) return null
   const lidos: number[][] = []
@@ -167,12 +171,12 @@ export function lerAvisosDaVida(valor: unknown): AvisosDaVidaNaTela | null {
     if (largura <= 0 || alcance <= 0 || custos.length % largura !== 0) return null
     lidasOndas.push({ coluna, linha, largura, alcance, custos })
   }
-  return { cones: lidos, marcas: lidas, ondas: lidasOndas }
+  return furtividade === undefined ? { cones: lidos, marcas: lidas, ondas: lidasOndas } : { cones: lidos, marcas: lidas, ondas: lidasOndas, furtividade }
 }
 
 /** Os avisos da tela: `undefined` quando não há cone, marca nem onda (como a tela sem eles). */
 export function avisosQueValemNaTela(avisos: AvisosDaVidaNaTela | null | undefined): AvisosDaVidaNaTela | undefined {
-  return avisos === null || avisos === undefined || (avisos.cones.length === 0 && avisos.marcas.length === 0 && avisos.ondas.length === 0) ? undefined : avisos
+  return avisos === null || avisos === undefined || (avisos.cones.length === 0 && avisos.marcas.length === 0 && avisos.ondas.length === 0 && avisos.furtividade === undefined) ? undefined : avisos
 }
 
 /** Nome de cena que o selo pode mostrar: texto não vazio, no teto do mestre. */

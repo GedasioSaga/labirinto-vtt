@@ -78,6 +78,8 @@ export function forte(tokens: Token[]): MapData {
     walls,
     regions: [sala('A', 'Guarita', 0, 0, 600, 350), sala('B', 'Pátio', 0, 350, 600, 700), sala('C', 'Depósito', 600, 0, 1200, 350), sala('D', 'Cozinha', 600, 350, 1200, 700)],
     tokens,
+    // R5.1: a perseguição só existe com a Furtividade ligada (desligada, o guarda só avisa).
+    vidaDaCena: { furtividade: { ligada: true } },
     // R4.3: o sino da guarita, um alarme pendurado perto da porta do depósito.
     props: [{ id: 'sino', src: '', x: 525, y: 175, width: 50, height: 50, linkedMapPath: null, alarme: { alcance: 40 } }],
   }

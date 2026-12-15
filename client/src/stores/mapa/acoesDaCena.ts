@@ -7,6 +7,7 @@
  */
 import type { MapData, Token, FeitioDaParede, MaterialDaParede, MapScale, MeasurementMode, DrawingCap, DrawingDash, PinIcon, PinKind, RoomMeta, MovementRules, HazardKind, AreaTriggerKind, SceneFloor, NivelAlerta, TipoDePerigo, ParedesDoDesenho, TracoDePenhasco, RegionPoint as PontoDoMundo, Carimbo, Periodo, AmbienteDoPeriodo, NeblinaDoMapa, QuantidadeDeParticulas, EfeitoDoAmbiente } from '../../types/map'
 import type { ModoDoBarulho } from '../../types/mapa/vida'
+import type { FurtividadeDaCena } from '../../types/mapa/furtividade'
 import { type PatchDoDesafio } from '../../lib/desafios'
 import type { Desafio } from '../../types/map'
 import type { OffFloor } from '../../lib/offFloor'
@@ -288,6 +289,8 @@ export interface AcoesDaCena {
   setCliqueParaAndar: (ligado: boolean) => void
   /** R3.3: a linha "Ruído do mestre" da cena aberta (`lib/vida/ruidoDoMestre.ts`): Não, Me avisa ou Ouvem. Com desfazer. */
   setRuidoDaCena: (modo: ModoDoBarulho) => void
+  /** R5.1: Cena › Furtividade da cena aberta (`types/mapa/furtividade.ts`), com desfazer; `typingKey` junta o arrasto de um campo num passo só. */
+  setFurtividadeDaCena: (f: FurtividadeDaCena, typingKey?: string) => void
   /**
    * PENHASCO (`lib/penhasco.ts`): solta um risco do pincel. Um risco é UM passo
    * no desfazer; risco que não muda nada (sem costa debaixo, borracha no

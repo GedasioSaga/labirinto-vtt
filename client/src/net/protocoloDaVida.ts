@@ -1,3 +1,4 @@
+import type { FurtividadeNoFio } from '../regras/vida/furtividade'
 import type { AvisosDaVidaNoFio, FiguranteNoFio } from '../lib/fogFilter'
 
 /**
@@ -17,6 +18,8 @@ export type { FiguranteNoFio }
 
 export interface VidaNoFio extends AvisosDaVidaNoFio {
   gente: FiguranteNoFio[]
+  /** R5.2: a furtividade da ficha dela (`regras/vida/furtividade.ts`). Ausente = desligada ou sem ficha na cena. */
+  fu?: FurtividadeNoFio
 }
 
 /**
@@ -25,7 +28,7 @@ export interface VidaNoFio extends AvisosDaVidaNoFio {
  * (`lib/nevoa/vidaParaJogador.ts`). A tela sem nada disso é a tela sem o campo.
  */
 export function vidaVazia(vida: VidaNoFio | undefined): boolean {
-  return vida === undefined || (vida.gente.length === 0 && vida.cones === undefined && vida.marcas === undefined && vida.ondas === undefined)
+  return vida === undefined || (vida.gente.length === 0 && vida.cones === undefined && vida.marcas === undefined && vida.ondas === undefined && vida.fu === undefined)
 }
 
 /** Tetos do leitor do jogador para os avisos (cones à vista, pontos de um cone, marcas, ondas, casas de uma onda). */
@@ -42,6 +45,8 @@ export interface AvisosDaVidaNaTela {
   readonly marcas: readonly { readonly tokenId: string; readonly sinal: '?' | '!' }[]
   /** A onda cortada pela vista dela: a caixa em casas e o custo de cada casa (`-1` = nada ali). */
   readonly ondas: readonly { readonly coluna: number; readonly linha: number; readonly largura: number; readonly alcance: number; readonly custos: readonly number[] }[]
+  /** R5.2: a furtividade da ficha dela; ausente = nada a mostrar. */
+  readonly furtividade?: FurtividadeNoFio
 }
 
 /** Teto do que o leitor do jogador aceita: acima do teto de 80 por cena, com folga. */

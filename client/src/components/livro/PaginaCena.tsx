@@ -12,6 +12,7 @@ import { Nota } from '../grimorio/Nota'
 import { ChaveCliqueParaAndar } from './ChaveCliqueParaAndar'
 import { LinhaDoRuidoDaCena } from '../vida/LinhaDoRuidoDaCena'
 import { NivelDaCenaEscolha } from '../vida/AlarmeNoCartao'
+import { FurtividadeDaCena } from '../vida/FurtividadeDaCena'
 import { EscolhaDoEstilo } from './EscolhaDoEstilo'
 import { FichaDaPagina } from './FichaDaPagina'
 import { TituloDaPagina } from './FolhaDoLivro'
@@ -73,6 +74,8 @@ export function PaginaCena({ mapName, mapWidth, mapHeight, mapGrid, objetos, ter
       <LinhaDoRuidoDaCena />
       {/* R4.3: o nível da cena (Calmo, Atento, Caçada), da sessão. */}
       <NivelDaCenaEscolha />
+      {/* R5.1: a furtividade do jogador nesta cena, desligada de fábrica. */}
+      <FurtividadeDaCena />
       {/* ESTILO DO MAPA: também desta cena e também à vista, ao lado da chave de andar. */}
       <EscolhaDoEstilo />
       <div className="lb-zona gr-paginas">

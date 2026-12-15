@@ -69,6 +69,13 @@ O plano é `docs/planos/imersao/ROTINA-ARQUITETURA.md` (R0 a R5). O protótipo q
 - A tela: `components/vida/AlarmeDoObjetoFicha.tsx` (seção "Alarme" da ficha do objeto: "Este é um alarme", o alcance, "Tocar agora", "Cortar a corda" só com ficha de jogador a 1,6 casa, "Consertar a corda") e `AlarmeNoCartao.tsx` (o nível no cartão dos guardas e na página Cena, "Calar o alarme", "Acalmar também", a luta com "Entram", "Não entram", "A luta acabou"). Textos em `rotulosDoAlarme.ts`, estilo em `alarme.css`.
 - Provas: `perseguicoes.test.ts` (metade das 200 sementes com "Vai ao alarme"; o sino do forte), o bloco R4.3 e R4.4 do `net/hostSession.vidaSecreta.test.ts` (mutação: o `alarme` no `propForPlayer` deixa os 4 casos vermelhos), `lib/campanhaInteira.idaEVolta.test.ts` (o sino ligado e o desligado) e a jornada só por cliques `e2e/rotina-alarme.spec.ts`.
 
+## Módulos (R5, a furtividade do jogador)
+- A regra pura é `regras/vida/furtividade.ts` (o fôlego, o anel do passo, o medidor de 4 degraus, a pedra, a borda, a leitura tolerante) e o tipo é `types/mapa/furtividade.ts` (`VidaDaCena.furtividade`, desligada de fábrica; cada efeito liga e desliga com o valor dele).
+- `furtividade.ts`: a cabeça do mestre. `escurosDaCena` (sem luz do mapa e sem lanterna, a dela ou a de guarda à noite em 3 casas), `passosNaCena` (o passo que soa a cada 3 casas chama só os guardas, pela onda do R3, sem contar no terceiro barulho), `depoisDosGuardas` (a borda: 4 s depois que o perseguidor sai da tela dela; o "Te viram" de 7 s), `encerrarCacadas` (desligar a furtividade manda quem caçava de volta) e `comFurtividadeDaCena`.
+- `guarda.ts`: com a furtividade desligada, o guarda que flagra só avisa e a suspeita não manda ir ver. `olhosNaCena.ts` recebe `escuros` (o escuro × 0,3 da suspeita).
+- O estado da sessão (`furtividade` por ficha, `jogarPedra`, `acenderLanterna`) mora no `stores/vidaStore.ts`. A tela do mestre é `components/vida/FurtividadeDaCena.tsx` (página Cena), com os textos em `rotulosDaFurtividade.ts`.
+- Prova: `travessia.test.ts` (o robô da Ana em "A travessia" de `travessia.fixture.ts`, 200 partidas por jeito, sementes 101 a 300; imprime os 3 números e falha só em parede, guarda preso ou corrida com a furtividade desligada). O esconderijo fica fora (goal de 15/12/2026).
+
 ## O que vai ao arquivo e ao jogador
 - Arquivo: só `Token.vida` e `MapData.gente` (`types/mapa/vida.ts`), pelo leitor tolerante (`lib/doMapFile/vidaDoArquivo.ts`). Posição de figurante nunca vai.
 - Arquivo (R4.1): `VidaDaFicha.aoFlagrar` (torto volta ao Corre atrás). A fase do guarda, a folga e a ficha presa são da sessão.

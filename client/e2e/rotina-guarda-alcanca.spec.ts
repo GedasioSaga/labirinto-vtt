@@ -70,6 +70,8 @@ function mapa(): MapData {
     floor: [{ id: 'chao', shape: { kind: 'rect', cx: largura / 2, cy: altura / 2, w: largura - 20, h: altura - 20 }, op: 'add', modifiers: {} }],
     regions: [patio],
     tokens: [lara, guarda],
+    // R5.1: com a Furtividade desligada (o padrão) o guarda só avisa; esta jornada é a do alcance.
+    vidaDaCena: { furtividade: { ligada: true } },
   }
 }
 

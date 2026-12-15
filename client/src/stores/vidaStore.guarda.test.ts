@@ -39,7 +39,8 @@ const GRID = 50
 function mapa(): MapData {
   const tome: Token = { id: 'tome', characterId: null, name: 'Tomé', x: 125, y: 125, size: 1, image: null, npc: true, vida: { jeito: 'guarda' } }
   const cris: Token = { id: 'cris', characterId: null, name: 'Cris', x: 175, y: 125, size: 1, image: null }
-  return { ...createEmptyMap('m', 'Pátio', 10, 10, GRID), tokens: [tome, cris] }
+  // R5.1: com a Furtividade desligada o guarda só avisa; aqui ele corre atrás.
+  return { ...createEmptyMap('m', 'Pátio', 10, 10, GRID), tokens: [tome, cris], vidaDaCena: { furtividade: { ligada: true } } }
 }
 
 /** O Tomé alcançou a Cris e espera o mestre. */

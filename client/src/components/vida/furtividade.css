@@ -1,0 +1,124 @@
+/* CENA › FURTIVIDADE (rotina de NPC, R5.1). Arquivo próprio da vida, fora do main.css. */
+.lb-furtividade__ajustes {
+  display: grid;
+  gap: var(--lb-space-2);
+  margin-top: var(--lb-space-2);
+  padding-left: var(--lb-space-3);
+  border-left: 2px solid var(--lb-border, rgba(127, 127, 127, 0.35));
+}
+
+/* Uma linha por efeito: a chave à esquerda, os valores dela à direita. */
+.lb-furtividade__linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lb-space-2);
+  align-items: center;
+}
+
+.lb-furtividade__numero {
+  display: inline-flex;
+  gap: var(--lb-space-1);
+  align-items: center;
+}
+
+.lb-furtividade__numero .lb-input {
+  width: 4.5em;
+}
+
+/* A TELA DA JOGADORA (R5.2): canto de baixo, sem tomar o toque do mapa. */
+.lb-furtiva {
+  position: absolute;
+  left: 50%;
+  bottom: 5.5rem;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  pointer-events: none;
+  z-index: 30;
+  font-size: 0.95rem;
+}
+
+.lb-furtiva__recado {
+  margin: 0;
+  padding: 0.35rem 0.8rem;
+  border-radius: 0.5rem;
+  background: rgba(20, 12, 12, 0.85);
+  color: #ffe1d6;
+  font-weight: 600;
+  animation: lb-furtiva-entra 180ms ease-out;
+}
+
+.lb-furtiva__recado--presa {
+  background: rgba(120, 20, 20, 0.92);
+  color: #fff;
+}
+
+.lb-furtiva__anel,
+.lb-furtiva__medidor {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(10, 14, 20, 0.72);
+  color: #e8eef5;
+}
+
+.lb-furtiva__aro {
+  display: inline-block;
+  border: 2px solid rgba(240, 220, 160, 0.9);
+  border-radius: 50%;
+  transition: width 200ms ease-out, height 200ms ease-out;
+}
+
+.lb-furtiva__quem {
+  max-width: 10em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-furtiva__degrau {
+  width: 0.55rem;
+  height: 0.9rem;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.lb-furtiva__degrau--cheio {
+  background: #f0b429;
+}
+
+.lb-furtiva__medidor[data-grau='4'] .lb-furtiva__degrau--cheio {
+  background: #e5484d;
+}
+
+/* A borda vermelha: acesa só com o perseguidor na tela dela, e some devagar. */
+.lb-furtiva__borda {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 29;
+  box-shadow: inset 0 0 0 6px rgba(229, 72, 77, 0.75), inset 0 0 48px rgba(229, 72, 77, 0.45);
+  animation: lb-furtiva-entra 200ms ease-out;
+}
+
+@keyframes lb-furtiva-entra {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-furtiva__recado,
+  .lb-furtiva__borda {
+    animation: none;
+  }
+  .lb-furtiva__aro {
+    transition: none;
+  }
+}

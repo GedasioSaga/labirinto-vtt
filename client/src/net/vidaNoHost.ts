@@ -1,4 +1,5 @@
 import { genteParaJogador, type NumerosDaGente, type PlayerMapView, SEM_NUMEROS, vidaParaJogador } from '../lib/fogFilter'
+import type { FurtividadeNoFio } from '../regras/vida/furtividade'
 import { SEM_AVISOS } from '../lib/vida/tiro'
 import { type Figurante, PASSO_DA_VIDA_MS } from '../lib/vida/tipos'
 import type { MapData } from '../types/map'
@@ -22,6 +23,7 @@ export interface VidaFeita {
   gente: HostScene['gente']
   cones: HostScene['cones']
   avisos: HostScene['avisos']
+  furtiva: HostScene['furtiva']
   visao: PlayerMapView['vision']
   feitaEm: number
   vida: VidaNoFio | undefined
@@ -54,6 +56,8 @@ export interface ContextoDaVidaNoHost {
   secretReveals: ReadonlyMap<string, ReadonlySet<string>>
   floorMapOf: (playerId: string, map: MapData) => MapData
   pisoOf: (playerId: string, map: MapData) => number
+  /** R5.2: as fichas deste jogador (a furtividade só vai à dona da ficha). */
+  fichasDe: (playerId: string) => readonly string[]
   /** O relógio da sessão (`HostSessionOptions.now`). */
   agora: () => number
   /** De 0 (incluso) a 1 (excluso). */
@@ -103,6 +107,15 @@ export function criarVidaNoHost(ctx: ContextoDaVidaNoHost) {
   const genteQueSegue = (playerId: string, scene: HostScene): readonly Figurante[] | undefined =>
     scene.gente !== undefined && scene.gente.length > 0 && entendeVida(playerId) ? scene.gente : undefined
 
+  const furtivaDela = (playerId: string, scene: HostScene): FurtividadeNoFio | undefined => {
+    if (scene.furtiva === undefined) return undefined
+    for (const tokenId of ctx.fichasDe(playerId)) {
+      const tela = scene.furtiva.get(tokenId)
+      if (tela !== undefined) return tela
+    }
+    return undefined
+  }
+
   /** A `vida` da tela deste jogador na cena `scene`, já recortada por `view`; `undefined` = o campo nem sai. */
   const vidaDoJogador = (playerId: string, scene: HostScene, view: PlayerMapView): VidaNoFio | undefined => {
     if (!entendeVida(playerId)) {
@@ -115,7 +128,7 @@ export function criarVidaNoHost(ctx: ContextoDaVidaNoHost) {
     const piso = pisoOf(playerId, scene.map)
     const feita = vidaFeita.get(playerId)
     const agoraMs = agora()
-    if (feita !== undefined && feita.cena === cena && feita.piso === piso && feita.gente === scene.gente && feita.cones === scene.cones && feita.avisos === scene.avisos) {
+    if (feita !== undefined && feita.cena === cena && feita.piso === piso && feita.gente === scene.gente && feita.cones === scene.cones && feita.avisos === scene.avisos && feita.furtiva === scene.furtiva) {
       if (mesmaVisao(feita.visao, view.vision)) return feita.vida
       if (agoraMs - feita.feitaEm < VIDA_FEITA_SERVE_MS) {
         porAcertar = true
@@ -149,8 +162,11 @@ export function criarVidaNoHost(ctx: ContextoDaVidaNoHost) {
     if (lembradas.size > 0) ondasMandadas.set(playerId, lembradas)
     else ondasMandadas.delete(playerId)
     const vida: VidaNoFio = { gente: lista, ...alem.avisos }
+    // R5.2: a furtividade da ficha DELA nesta cena (a primeira que tem tela), nunca a de outra jogadora.
+    const fu = furtivaDela(playerId, scene)
+    if (fu !== undefined) vida.fu = fu
     const sai = vidaVazia(vida) ? undefined : vida
-    vidaFeita.set(playerId, { cena, piso, gente: scene.gente, cones: scene.cones, avisos: scene.avisos, visao: view.vision, feitaEm: agoraMs, vida: sai })
+    vidaFeita.set(playerId, { cena, piso, gente: scene.gente, cones: scene.cones, avisos: scene.avisos, furtiva: scene.furtiva, visao: view.vision, feitaEm: agoraMs, vida: sai })
     return sai
   }
 

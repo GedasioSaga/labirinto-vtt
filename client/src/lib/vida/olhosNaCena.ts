@@ -18,8 +18,8 @@ import type { Figurante } from './tipos'
  * causa), para e vira para ela por 2,5 s. O resto da máquina (vai ver a 60, flagra a 100, corre atrás) é de `guarda.ts` (R4.1), que lê `vendo`.
  *
  * O que entra no relógio de hoje: o cone com a linha livre (parede, porta fechada e o que tapa a visão cortam), o
- * caminho andado nos últimos 3 s, a gente em volta, a área proibida e a Atenção. O escuro ainda não entra (fica
- * `false`): espera a luz do mapa no R5. "Ela vê o guarda" é a linha livre de volta, com o guarda à mostra para os
+ * caminho andado nos últimos 3 s, a gente em volta, a área proibida e a Atenção. O escuro entra no R5.1 (`escuros`:
+ * sem luz do mapa, sem lanterna). "Ela vê o guarda" é a linha livre de volta, com o guarda à mostra para os
  * jogadores (não escondido, camada visível) e fora de sala secreta que não é a dela.
  *
  * Puro: quem chama é `stores/vidaStore.ts`, que guarda o caminho de cada jogador.
@@ -50,6 +50,8 @@ export interface EntradaDosOlhos {
   avisos: AvisosDaCena
   /** R4.3: o nível da cena (Calmo, Atento, Caçada) multiplica a suspeita do guarda. Ausente: Calmo. */
   nivel?: NivelDaCena
+  /** R5.1: as fichas de jogador no escuro sem luz própria (`escurosDaCena` de `furtividade.ts`): a suspeita leva o 0,3. Ausente: ninguém. */
+  escuros?: ReadonlySet<string>
 }
 
 export interface OlhosNaCena {
@@ -105,7 +107,7 @@ export function olhosNaCena(e: EntradaDosOlhos): OlhosNaCena {
       let depois = passoDaSuspeita(anterior, {
         dCasas,
         andouCasas: andar.andouCasas,
-        como: { casasEm3s: andar.casasEm3s, noEscuro: false, naGente },
+        como: { casasEm3s: andar.casasEm3s, noEscuro: e.escuros?.has(j.id) === true, naGente },
         ajustes: { atencao: g.vida?.atencao ?? 'normal', arisco: estaArisco(e.ouvidos.get(g.id), e.agora), alerta: e.nivel ?? 'calmo' },
         estranha: cena.estranha,
         emAreaProibida: salaDela !== null && proibidas.has(salaDela),

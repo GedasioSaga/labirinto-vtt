@@ -1,4 +1,5 @@
 import type { DiaDaFicha, JeitoDaFicha, MarcasDoJeito } from './diaDaFicha'
+import { FURTIVIDADE_PADRAO, type FurtividadeDaCena } from './furtividade'
 import type { FazerDaGente, GenteNaHora, SustoDaGente } from './genteDeFundo'
 
 /**
@@ -119,9 +120,11 @@ export interface VidaDaCena {
   estranha?: EstranhaQuem
   /** As salas proibidas (ids de `Region` com `room`): com "só em área proibida", só quem está nelas enche a suspeita. */
   proibidas?: string[]
+  /** R5.1: a furtividade do jogador nesta cena (`types/mapa/furtividade.ts`). Ausente = desligada. */
+  furtividade?: FurtividadeDaCena
 }
 
-export const VIDA_DA_CENA_PADRAO: Readonly<Required<VidaDaCena>> = { ruido: 'ouvem', secretaSegura: true, som: { porta: 4, parede: 8 }, estranha: 'todos', proibidas: [] }
+export const VIDA_DA_CENA_PADRAO: Readonly<Required<VidaDaCena>> = { ruido: 'ouvem', secretaSegura: true, som: { porta: 4, parede: 8 }, estranha: 'todos', proibidas: [], furtividade: FURTIVIDADE_PADRAO }
 
 /** Teto do custo do som lido do arquivo, em casas. */
 export const CUSTO_MAXIMO_DO_SOM = 60

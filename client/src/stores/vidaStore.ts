@@ -21,6 +21,11 @@ import { gritoNaCena } from '../lib/vida/grito'
 import { type JuizDaFicha, juizDepois, novoJuiz } from '../regras/vida/juiz'
 import type { SuspeitaDeUm } from '../lib/vida/suspeita'
 import { JANELA_DO_PASSO_MS } from '../regras/vida/passo'
+import { furtividadeDe, type FurtividadeNoFio, type PorQueNaoPedra, pedraPode, proximaPedra, VOO_DA_PEDRA_MS } from '../regras/vida/furtividade'
+import { depoisDosGuardas, escurosDaCena, FURTIVIDADE_DA_FICHA_ZERO, telasDaFurtividade, type FurtividadeDaFicha, passosNaCena } from '../lib/vida/furtividade'
+import { segmentosDoPiso } from '../lib/vida/cones'
+import { segmentsIntersect } from '../lib/collision'
+import type { ModoDoBarulho } from '../types/mapa/vida'
 import { type CenaDaVida, type Figurante, MAIOR_PASSO_DA_VIDA_MS, PASSO_DA_GENTE_MS, PASSO_DA_VIDA_MS, type Ponto } from '../lib/vida/tipos'
 import { SONDA_LIGADA } from '../lib/sondaDeDesempenho'
 import type { MapData, Periodo } from '../types/map'
@@ -112,7 +117,18 @@ interface VidaState {
    * R3.3, O RUÍDO DO MESTRE: o barulho numa cena com vida, com o mesmo alcance do som dos jogadores. A linha da Cena
    * (Não, Me avisa, Ouvem) diz se os NPCs reagem; `jogadoresQueOuviram` vira a causa das marcas. `null` = cena sem vida.
    */
-  barulho: (origem: Ponto, opcoes: { alcance: number; jogadoresQueOuviram: readonly string[]; sceneId?: string; piso?: number; deixado?: boolean }) => BarulhoNaCena | null
+  barulho: (origem: Ponto, opcoes: { alcance: number; jogadoresQueOuviram: readonly string[]; sceneId?: string; piso?: number; deixado?: boolean; modo?: ModoDoBarulho }) => BarulhoNaCena | null
+  /**
+   * R5.1, A FURTIVIDADE DE CADA FICHA DE JOGADOR (`lib/vida/furtividade.ts`): o passo que soa, a pedra, a lanterna, a
+   * borda e o "Te viram". Da sessão: nunca vai ao mapa nem ao arquivo; ao jogador vai só o que a tela dele mostra.
+   */
+  furtividade: ReadonlyMap<string, FurtividadeDaFicha>
+  /** R5.2: a tela da furtividade de cada ficha de jogador, por cena (`telasDaFurtividade`). Sai só pelo `net/vidaNoHost.ts`. */
+  telasDaFurtividade: ReadonlyMap<string, ReadonlyMap<string, FurtividadeNoFio>>
+  /** R5.1: a ficha joga uma pedra em `alvo` (até 6 casas, onde ela vê, uma a cada 10 s); o barulho sai onde ela cai. */
+  jogarPedra: (tokenId: string, alvo: Ponto, opcoes?: { sceneId?: string; jogadoresQueOuviram?: readonly string[] }) => { ok: true } | { ok: false; porque: PorQueNaoPedra | 'semCena' }
+  /** R5.1: acende ou apaga a lanterna da ficha (só vale com a Furtividade ligada na cena). */
+  acenderLanterna: (tokenId: string, acesa: boolean) => void
   /** Um tique do relógio. */
   darPasso: () => void
   /** R2.3, "Já estar lá": cada ficha com dia aparece no lugar da hora da sessão de agora. Devolve quantas mudaram. */
@@ -303,6 +319,29 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
   vistos: [],
   alarmes: new Map(),
   lutas: new Map(),
+  furtividade: new Map(),
+  telasDaFurtividade: new Map(),
+  jogarPedra: (tokenId, alvo, opcoes = {}) => {
+    const sceneId = opcoes.sceneId ?? cenaAbertaDaVida()
+    const cena = cenasDaVida().find((c) => c.sceneId === sceneId)
+    const ficha = cena?.map.tokens.find((t) => t.id === tokenId)
+    if (cena === undefined || ficha === undefined || cena.map.grid <= 0) return { ok: false, porque: 'semCena' }
+    const f = furtividadeDe(cena.map.vidaDaCena?.furtividade)
+    const agora = agoraDosNpcs()
+    const antes = get().furtividade.get(tokenId) ?? FURTIVIDADE_DA_FICHA_ZERO
+    const linhaLivre = !segmentosDoPiso(cena.map, pisoDe(ficha)).some((s) => segmentsIntersect(ficha, alvo, { x: s.x1, y: s.y1 }, { x: s.x2, y: s.y2 }))
+    const pode = pedraPode(f, { distanciaCasas: Math.hypot(alvo.x - ficha.x, alvo.y - ficha.y) / cena.map.grid, linhaLivre, agora, pedraEm: antes.pedraEm })
+    if (!pode.ok) return pode
+    set({ furtividade: new Map(get().furtividade).set(tokenId, { ...antes, pedraEm: proximaPedra(f, agora) }) })
+    // O barulho sai quando a pedra cai, não quando sai da mão; a pedra é dela: os NPCs ouvem, seja qual for o Ruído do mestre.
+    setTimeout(() => get().barulho(alvo, { alcance: f.pedra.alcance, jogadoresQueOuviram: opcoes.jogadoresQueOuviram ?? [], sceneId, piso: pisoDe(ficha), modo: 'ouvem' }), VOO_DA_PEDRA_MS)
+    return { ok: true }
+  },
+  acenderLanterna: (tokenId, acesa) => {
+    const antes = get().furtividade.get(tokenId) ?? FURTIVIDADE_DA_FICHA_ZERO
+    if (antes.lanterna === acesa) return
+    set({ furtividade: new Map(get().furtividade).set(tokenId, { ...antes, lanterna: acesa }) })
+  },
   fichasDosJogadores: new Set(),
   definirFichasDosJogadores: (ids) => {
     const antes = get().fichasDosJogadores
@@ -326,6 +365,8 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const suspeitas = new Map<string, ReadonlyMap<string, SuspeitaDeUm>>()
     const eventos: EventoDoGuarda[] = []
     const alarmes = new Map(antes.alarmes)
+    let furtividade: ReadonlyMap<string, FurtividadeDaFicha> = antes.furtividade
+    const telas = new Map<string, ReadonlyMap<string, FurtividadeNoFio>>()
     numeroDoTique += 1
     for (const [indice, cena] of cenasDaVida().entries()) {
       let aviso = avisosQueValem(antes.avisos.get(cena.sceneId) ?? SEM_AVISOS, agora)
@@ -348,11 +389,22 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
         if (daCena.length > 0) cones.set(cena.sceneId, daCena)
         // R3.2: os olhos dos guardas sobre as fichas dos jogadores desta cena.
         const jogadores = andarDosJogadores(cena.sceneId, depois, antes.fichasDosJogadores, agora)
-        const olhos = jogadores.size > 0 ? olhosNaCena({ map: depois, fichas, suspeitas: antes.suspeitas, ouvidos: antes.ouvidos, jogadores, figurantes: antes.gente.get(cena.sceneId) ?? [], agora, dtMs, avisos: aviso, nivel: alarme.nivel }) : null
+        // R5.1: o escuro sem luz própria entra na suspeita; com a Furtividade ligada, o passo soa para os guardas.
+        const furtiva = furtividadeDe(depois.vidaDaCena?.furtividade)
+        const escuros = jogadores.size > 0 ? escurosDaCena({ map: depois, f: furtiva, jogadores: jogadores.keys(), estados: furtividade, periodo }) : undefined
+        const olhos = jogadores.size > 0 ? olhosNaCena({ map: depois, fichas, suspeitas: antes.suspeitas, ouvidos: antes.ouvidos, jogadores, figurantes: antes.gente.get(cena.sceneId) ?? [], agora, dtMs, avisos: aviso, nivel: alarme.nivel, escuros }) : null
         if (olhos !== null) {
           for (const [tokenId, ficha] of olhos.fichas) fichas.set(tokenId, ficha)
           for (const [guarda, dele] of olhos.suspeitas) suspeitas.set(guarda, dele)
           aviso = olhos.avisos
+        }
+        if (furtiva.ligada && jogadores.size > 0) {
+          const passos = passosNaCena({ map: depois, f: furtiva, andar: jogadores, estados: furtividade, fichas, ouvidos: antes.ouvidos, figurantes: antes.gente.get(cena.sceneId) ?? [], paradas: paradasDaCena, agora, sorte: Math.random, ondaId: proximaOnda, avisos: aviso })
+          proximaOnda += passos.ondas
+          furtividade = passos.estados
+          for (const [tokenId, ficha] of passos.fichas) fichas.set(tokenId, ficha)
+          for (const id of passos.foramVer) motorDosNpcs.agenda.cancelar(chaveDaVida(id))
+          aviso = passos.avisos
         }
         // R4.1: a cabeça dos guardas (estranhou, vai ver, flagrou, corre, procura, alcançou, volta), depois dos olhos.
         if (depois.tokens.some(ehGuarda)) {
@@ -360,6 +412,10 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
           for (const [tokenId, ficha] of cabeca.fichas) fichas.set(tokenId, ficha)
           aviso = cabeca.avisos
           eventos.push(...cabeca.eventos)
+          // R5.1: a borda e o "Te viram" de quem tem o guarda na tela.
+          if (furtiva.ligada && jogadores.size > 0) furtividade = depoisDosGuardas({ map: depois, f: furtiva, fichas, eventos: cabeca.eventos, andar: jogadores, escuros: escuros ?? new Set(), estados: furtividade, agora })
+          // R5.2: o que a tela de cada uma mostra (o anel, o medidor, "Te viram", a borda, o alcance, a prisão).
+          if (furtiva.ligada && jogadores.size > 0) telas.set(cena.sceneId, telasDaFurtividade({ map: depois, f: furtiva, fichas, suspeitas: olhos?.suspeitas ?? new Map(), estados: furtividade, andar: jogadores, agora }))
           // R4.3: o grito do flagra chama os vizinhos; o alarme tocado põe a Caçada.
           const depoisDoAlarme = gritosEToques({ sceneId: cena.sceneId, map: depois, fichas, eventos: cabeca.eventos, alarme, avisos: aviso, figurantes: antes.gente.get(cena.sceneId) ?? [], agora, paradas: paradasDaCena })
           for (const [tokenId, ficha] of depoisDoAlarme.fichas) fichas.set(tokenId, ficha)
@@ -393,7 +449,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const ouvidos = new Map([...antes.ouvidos].filter(([tokenId]) => fichas.has(tokenId)))
     const juizes = juizesDepois(fichas, antes.juizes, agora)
     const vistos = vistosDepois(antes.vistos, eventos, agora)
-    set({ gente, fichas, cones, avisos, suspeitas, ouvidos: ouvidos.size === antes.ouvidos.size ? antes.ouvidos : ouvidos, juizes, vistos, alarmes: mesmoMapa(alarmes, antes.alarmes) ? antes.alarmes : alarmes })
+    set({ gente, fichas, cones, avisos, suspeitas, ouvidos: ouvidos.size === antes.ouvidos.size ? antes.ouvidos : ouvidos, juizes, vistos, alarmes: mesmoMapa(alarmes, antes.alarmes) ? antes.alarmes : alarmes, furtividade, telasDaFurtividade: telas.size === 0 && antes.telasDaFurtividade.size === 0 ? antes.telasDaFurtividade : telas })
     acertarAsPresas(juizes)
     regarAgenda()
     anotar(medidasDaVida.conesMs, conesMs)
@@ -569,6 +625,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     congeladasPelaVida.clear()
     ultimoVisto.clear()
     if (juizes.size > 0 || vistos.length > 0 || alarmes.size > 0 || get().lutas.size > 0) set({ juizes: new Map(), vistos: [], alarmes: new Map(), lutas: new Map() })
+    if (get().furtividade.size > 0 || get().telasDaFurtividade.size > 0) set({ furtividade: new Map(), telasDaFurtividade: new Map() })
     ultimoTique = null
     ultimoPassoDaGente.clear()
     ultimaPosicao.clear()
@@ -619,7 +676,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
       origem,
       piso: opcoes.piso ?? 0,
       alcance: opcoes.alcance,
-      modo: daCena.ruido,
+      modo: opcoes.modo ?? daCena.ruido,
       secretaSegura: daCena.secretaSegura,
       deixado: opcoes.deixado === true,
       custos: daCena.som,
@@ -780,18 +837,20 @@ export function cenaAbertaDaVida(): string {
  * cada um para cada jogadora é a sessão (`net/vidaNoHost.ts`). Sem nada disso, o mundo volta o mesmo objeto.
  */
 export function mundoComAGenteDaVida(world: HostWorld): HostWorld {
-  const { gente, cones, avisos } = useVidaStore.getState()
-  if (gente.size === 0 && cones.size === 0 && avisos.size === 0) return world
+  const { gente, cones, avisos, telasDaFurtividade } = useVidaStore.getState()
+  if (gente.size === 0 && cones.size === 0 && avisos.size === 0 && telasDaFurtividade.size === 0) return world
   const comGente = (scene: HostScene): HostScene => {
     const chave = scene.sceneId ?? MAPA_SOLTO
     const lista = gente.get(chave)
     const daCena = cones.get(chave)
     const aviso = avisos.get(chave)
-    if ((lista === undefined || lista.length === 0) && daCena === undefined && aviso === undefined) return scene
+    const furtiva = telasDaFurtividade.get(chave)
+    if ((lista === undefined || lista.length === 0) && daCena === undefined && aviso === undefined && furtiva === undefined) return scene
     const comVida: HostScene = { ...scene }
     if (lista !== undefined && lista.length > 0) comVida.gente = lista
     if (daCena !== undefined) comVida.cones = daCena
     if (aviso !== undefined) comVida.avisos = aviso
+    if (furtiva !== undefined) comVida.furtiva = furtiva
     return comVida
   }
   return { ...world, open: comGente(world.open), background: world.background.map(comGente) }

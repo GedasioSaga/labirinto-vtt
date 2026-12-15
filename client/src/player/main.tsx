@@ -14,6 +14,7 @@ import { PlayerView } from './PlayerView'
 import { PlayerMarkCard } from './PlayerMarkCard'
 import { isPointInsideMap } from '../lib/pointActions'
 import { PlayerErrorBoundary } from './ErrorBoundary'
+import { FurtividadeDaJogadora } from './vista/FurtividadeDaJogadora'
 import { vezTokenIdDoJogador } from '../components/batalha/dadosDaFaixa'
 import { ultimoGestoDoJudge } from '../pixi/judgeDoMapa'
 import { estaNaMesa, type SessionProps, type Notice } from './pagina/tipos'
@@ -268,6 +269,8 @@ export function Session(props: SessionProps) {
           </>
         )}
         <CorpoNaTela efeitos={efeitosDoCorpo} />
+        {/* R5.2: a furtividade da ficha dela (o anel, o medidor, "Te viram", a borda), por cima do mapa e sem toque. */}
+        <FurtividadeDaJogadora furtividade={state.avisosDaVida?.furtividade} nomeDe={(id) => state.map.tokens.find((t) => t.id === id)?.name} />
         </div>
         {batalhaNoMapa({ ...telaDaMesa, ...fichasEInventario, ...props, ...estadoEFerramentas, state })}
         {painelDoJogador({ ...medidaEConversa, ...fichasEInventario, ...estadoEFerramentas, ...pinoAbertoEPuzzle, ...menusNotasECaminho, ...props, ...telaDaMesa, ...documentos, state })}

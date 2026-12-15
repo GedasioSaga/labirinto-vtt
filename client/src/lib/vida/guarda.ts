@@ -6,6 +6,7 @@ import { segmentsIntersect } from '../collision'
 import type { TiqueDosNpcs } from '../caminhamento/tiqueDosNpcs'
 import { pisoDe } from '../pisos'
 import { ALARME } from '../../regras/vida/alarme'
+import { furtividadeDe } from '../../regras/vida/furtividade'
 import { alarmeDoMapa, alarmeMaisPerto } from './alarmes'
 import { segmentosDoPiso } from './cones'
 import type { FichaComVida, FichasComVida, MovimentoDaVida } from './fichas'
@@ -298,6 +299,8 @@ export function guardasNaCena(e: EntradaDosGuardas): GuardasNaCena {
   const { map, agora } = e
   const ajuste = e.ajuste ?? GUARDA
   const grid = map.grid
+  // R5.1: com a Furtividade desligada na cena, o guarda que flagra só avisa (`DESENHO.md` §4) e não vai ver pela suspeita.
+  const furtiva = furtividadeDe(map.vidaDaCena?.furtividade).ligada
   const fichas = new Map(e.fichas)
   const eventos: EventoDoGuarda[] = []
   const novas: MarcaDaVida[] = []
@@ -334,7 +337,7 @@ export function guardasNaCena(e: EntradaDosGuardas): GuardasNaCena {
     if (podeFlagrar && maior !== null) {
       const ela = porId.get(maior)
       const foco = ela === undefined ? undefined : { x: ela.x, y: ela.y }
-      const modo = aoFlagrarDe(token)
+      const modo = furtiva ? aoFlagrarDe(token) : 'avisa'
       if (modo === 'avisa') {
         // "Só me avisa": encara um instante, avisa o mestre e segue; 30 s sem estranhá-la.
         ir('estranhou', { alvo: maior, ...(foco === undefined ? {} : { foco }) })
@@ -372,7 +375,7 @@ export function guardasNaCena(e: EntradaDosGuardas): GuardasNaCena {
         if (tempo < ajuste.estranhouMs) break
         const suspeita = alvo === undefined ? 0 : (dele?.get(alvo)?.valor ?? 0)
         const foco = estado.guarda?.foco
-        if (suspeita > ajuste.vaiVerAcima && foco !== undefined) {
+        if (furtiva && suspeita > ajuste.vaiVerAcima && foco !== undefined) {
           ir('vaiVer')
           // Vai até perto de onde a viu (a ficha em si barra o caminho).
           estado = { ...estado, vaiVer: pontoPertoDoAlvo(map, foco, token, pisoDe(token), 0) }

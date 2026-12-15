@@ -175,6 +175,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   // GENTE DE FUNDO (R0.2a, net/vidaNoHost.ts): a `vida` de cada tela, só a quem a lê, com número sorteado.
   const { genteQueSegue, vidaDoJogador, avisosQueSeguem, tirarVidaPorAcertar } = criarVidaNoHost({
     byClient, patchClients, numerosDaGente, ondasMandadas, vidaFeita, secretReveals, floorMapOf, pisoOf, agora: now,
+    fichasDe: (playerId) => ownership[playerId] ?? [],
     sorte: options.sorteDaGente ?? Math.random,
   })
 

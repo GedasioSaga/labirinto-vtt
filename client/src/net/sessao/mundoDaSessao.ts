@@ -1,4 +1,5 @@
 import { type Equipe } from '../../lib/batalha/equipes'
+import type { FurtividadeNoFio } from '../../regras/vida/furtividade'
 import type { CondicaoPropria, MapData, Token } from '../../types/map'
 import { type CabineDeTransporte } from '../../lib/cabine'
 import { isArrivalOnly, type TravelScene } from '../../lib/pinTravel'
@@ -41,6 +42,8 @@ export interface HostScene {
   cones?: readonly ConeDaFicha[]
   /** R0.3: as marcas e as ondas do barulho no ar nesta cena (`lib/vida/tiro.ts`). Sai só pelo `vidaParaJogador`. */
   avisos?: AvisosDaCena
+  /** R5.2: a tela da furtividade de cada ficha de jogador desta cena (`lib/vida/furtividade.ts`). Sai só pelo `vidaNoHost`, para a dona da ficha. */
+  furtiva?: ReadonlyMap<string, FurtividadeNoFio>
 }
 
 /**
