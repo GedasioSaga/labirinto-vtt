@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 15/12/2026 00:35.
+Atualizado em 15/12/2026 01:45.
 
 ## Objetivo
 /goal do dono de 14/12 às 11h05, literal no topo de `PEDIDOS.md`: **o mapa novo pronto para jogar, com gente viva dentro**. Itens 1 a 6 até 17/12; 7 a 9 até 21/12; 10 até 24/12. Publicar e instalar só com o ok dele, a cada versão. Regra dita às 11h10: tudo passa pelo conselho; negou, volta e melhora.
@@ -28,7 +28,7 @@ O mapa, o nome dele e os segredos moram fora do repositório (público), na past
 - **Disco:** o hook do graphify refazia o grafo inteiro a cada commit e comia ~10 GB por um tempo; o `graph.json` corrompido foi posto de lado (`graphify-out/graph.json.corrompido-20261214`) e o grafo novo saiu às 20:03.
 
 - **/goal NOVO de 14/12 23:01** (literal no topo do PEDIDOS): mecânicas novas e gente viva; conselho no fim de cada coisa, sem limite; plano no máximo 2 voltas; dono liberou publicar sozinho nesta sessão (23:03).
-- **Mecânicas, parte 1 (15/12 00:35):** cabine **APROVADA** pelo conselho como rascunho (`03b9f108f`, `2b6120955`; o dono precisa assistir `docs/design/mecanicas/cabine/prototipo.html`, ouvir os .wav e responder: 5 s ou ~11,7 s? grade abre na chegada? som muda com o sentido? depois disso pacote + aprovadas.json); cartaz negado 6 voltas (só a mancha; volta 7 em `scratchpad/cartaz-volta7.txt`); bueiro volta 4 em conserto (`scratchpad/bueiro-volta4.txt`); cronômetro volta 3 em conserto (`scratchpad/cronometro-volta3.txt`). Arrumação da cabine em `scratchpad/cabine-arrumacao.txt`.
+- **Mecânicas, parte 1 (15/12 01:45): as 4 APROVADAS pelo conselho.** Cartaz (volta 7, `a7e1f8480`), bueiro (volta 5, `54944eeed`), cronômetro (volta 4, `4b86812`), cabine (rascunho, `03b9f108f` + arrumação `8b5ca3d`; o dono precisa assistir `docs/design/mecanicas/cabine/prototipo.html`, ouvir os .wav e responder 3 perguntas: duração 5 s ou ~11,7 s, grade abre na chegada, som muda com o sentido; só então pacote + aprovadas.json). Arrumações dos revisores: comporta feita (`06ec58762`, `b7aa80eaa`, cachoeira na jogadora `1f477de0e`), cabine feita, cartaz e bueiro em andamento (briefs em scratchpad/*-arrumacao.txt; fila do bueiro no PEDIDOS). Camada da gente da jogadora consertada (`ad974270f`). Melhorias do cronômetro na fila: recado fixo "Tudo treme!" junto da frase, título "Ao zerar" honesto, dispensar o zerado, gráfico do pulso/tremor.
 - **Comporta: APROVADA** pelo conselho na volta 5 (`b108c22d4`), item 2 do goal; arrumação do revisor + melhorias em andamento (`scratchpad/comporta-arrumacao.txt`).
 - **Bloqueio de push:** commit `dd4a15d20` tem retrato de arte de terceiros (acervo do dono, com assinatura) nos prints do cartaz; já substituído em `5950a49`, mas o histórico local precisa ser limpo antes de qualquer push (work state "bloqueios-de-publicacao"). Também 5+3 erros de tsc do e2e (`corNaTela`, `luz-com-ritmo`, `cronometro-jornada`).
 ## Próximos passos
