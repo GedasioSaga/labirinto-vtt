@@ -1,10 +1,13 @@
-import type { MapData } from '../../types/map'
+import type { MapData, Periodo, Token } from '../../types/map'
+import type { LinhaDoDia } from '../../types/mapa/diaDaFicha'
+import { JEITOS } from '../../regras/vida/jeitos'
 import type { Andarilho } from '../caminhamento/andarilho'
 import { raioDaFicha } from '../caminhamento/daFicha'
 import { folgaDaParede } from '../caminhamento/malha'
 import { type MotorDosNpcs, type PortaDoNpc, TiqueDosNpcs } from '../caminhamento/tiqueDosNpcs'
 import { pisoDe } from '../pisos'
 import { estaCongelada } from '../../regras/congelado'
+import { chaveDaLinha, ESPERA_NA_RONDA_MS, FORA_DO_LUGAR_CASAS, linhaDeAgora, lugarFixo, pontoDaRondaMaisPerto, pontoDoPasseio } from './dia'
 import { salaDaVida, salaOnde, sortearPontoNaSala } from './sala'
 import { MAIOR_PASSO_DA_VIDA_MS, PASSO_DA_VIDA_MS, type Ponto, type Sorte, VELOCIDADE_DA_FICHA_COM_VIDA } from './tipos'
 
@@ -26,6 +29,12 @@ export interface FichaComVida {
   esperaAte: number
   /** Para onde ela olha (radianos, 0 = leste), pelo último passo: o cone do R0.3 sai daqui. */
   ang?: number
+  /** R2.3: a linha do dia que ela segue (`chaveDaLinha`); outra linha = largar o que fazia. */
+  linha?: string
+  /** R2.3: o ponto da ronda para onde ela vai. */
+  iRonda?: number
+  /** R2.3: já chegou ao lugar fixo (ponto, móvel) e fica lá. */
+  noLugar?: boolean
 }
 
 export type FichasComVida = ReadonlyMap<string, FichaComVida>
@@ -47,6 +56,8 @@ export interface EntradaDasFichas {
   motor: MotorDosNpcs
   /** Fichas que não andam agora (um jogador segura, o mestre arrasta). */
   paradas: ReadonlySet<string>
+  /** R2.3: a hora da sessão (`periodoDaSessao`). Ausente: o Dia. */
+  periodo?: Periodo
 }
 
 export interface TiqueDasFichas {
@@ -74,9 +85,17 @@ export function passoDasFichasComVida(e: EntradaDasFichas): TiqueDasFichas {
   for (const token of e.map.tokens) {
     if (token.vida === undefined) continue
     const antes = e.fichas.get(token.id)
-    const estado: FichaComVida = antes ?? { sala: token.vida.sala ?? salaOnde(e.map, token, pisoDe(token)), alvo: null, esperaAte: 0 }
+    const linha = linhaDeAgora(token, e.periodo ?? PERIODO_DO_R0)
+    const estado = comALinha(antes ?? { sala: token.vida.sala ?? salaOnde(e.map, token, pisoDe(token)), alvo: null, esperaAte: 0 }, token, linha)
     fichas.set(token.id, estado)
     if (e.paradas.has(token.id) || estaCongelada(token) || e.agora < estado.esperaAte) continue
+    // R2.3: a ficha com dia vai aonde a hora manda; a sem dia (R0) passeia na sala dela, como antes.
+    if (linha !== null) {
+      const dia = passoDoDia(e, mundo, token, linha, estado)
+      fichas.set(token.id, dia.estado)
+      if (dia.movimento !== null) movimentos.push(dia.movimento)
+      continue
+    }
     const sala = estado.sala === null ? null : salaDaVida(e.map, estado.sala)
     if (sala === null) {
       fichas.set(token.id, { ...estado, esperaAte: e.agora + ESPERA_SEM_SALA_MS })
@@ -115,4 +134,45 @@ export function comFichasMovidas(map: MapData, movimentos: readonly MovimentoDaV
     return { ...token, x: m.x, y: m.y }
   })
   return mudou ? { ...map, tokens } : map
+}
+
+/** A hora das fichas do R0 quando quem chama não diz (o teste do R0, o relógio sem aventura): o Dia. */
+const PERIODO_DO_R0: Periodo = 'dia'
+/** Quem já está no lugar fixo (ponto, móvel) confere de novo a cada isto se segue lá. */
+const ESPERA_NO_LUGAR_MS = 2000
+
+/** O estado com a linha da hora: a linha mudou (a hora trocou, ou o mestre deu outro jeito), larga o que fazia. */
+function comALinha(estado: FichaComVida, token: Token, linha: LinhaDoDia | null): FichaComVida {
+  if (linha === null) return estado
+  const chave = chaveDaLinha(linha)
+  if (estado.linha === chave) return estado
+  const { onde } = linha
+  // Sem `ang` novo: ela segue olhando para onde olhava até o primeiro passo.
+  return { sala: estado.sala, alvo: null, andarilho: estado.andarilho, esperaAte: 0, ang: estado.ang, linha: chave, ...(onde.t === 'ronda' ? { iRonda: pontoDaRondaMaisPerto(onde.pontos, token) } : {}) }
+}
+
+/** Um tique da ficha com dia: o alvo da linha, o passo pelo motor dos NPCs e o que fazer ao chegar. */
+function passoDoDia(e: EntradaDasFichas, mundo: TiqueDosNpcs, token: Token, linha: LinhaDoDia, estado: FichaComVida): { estado: FichaComVida; movimento: MovimentoDaVida | null } {
+  const { onde } = linha
+  const fixo = lugarFixo(onde)
+  if (fixo !== null && estado.noLugar === true && Math.hypot(token.x - fixo.x, token.y - fixo.y) <= FORA_DO_LUGAR_CASAS * e.map.grid) {
+    return { estado: { ...estado, esperaAte: e.agora + ESPERA_NO_LUGAR_MS }, movimento: null }
+  }
+  const iRonda = estado.iRonda ?? 0
+  const alvo = fixo ?? (onde.t === 'ronda' ? (onde.pontos[iRonda % onde.pontos.length] ?? null) : (estado.alvo ?? (onde.t === 'sala' || onde.t === 'perto' ? pontoDoPasseio(e.map, token, onde, e.sorte) : null)))
+  if (alvo === null) return { estado: { ...estado, esperaAte: e.agora + ESPERA_SEM_SALA_MS }, movimento: null }
+  const velocidade = token.vida?.jeito === undefined ? VELOCIDADE_DA_FICHA_COM_VIDA : JEITOS[token.vida.jeito].velocidade
+  const passo = (e.map.grid * velocidade * Math.min(Math.max(e.dtMs, PASSO_DA_VIDA_MS), MAIOR_PASSO_DA_VIDA_MS)) / 1000
+  const tique = mundo.andar(chaveDaVida(token.id), e.sceneId, e.map, token.id, alvo, estado.andarilho, passo)
+  if (tique === null) return { estado, movimento: null }
+  const andou = tique.para.x !== token.x || tique.para.y !== token.y
+  const movimento = andou ? { tokenId: token.id, x: tique.para.x, y: tique.para.y } : null
+  const ang = andou ? Math.atan2(tique.para.y - token.y, tique.para.x - token.x) : estado.ang
+  const base: FichaComVida = { ...estado, alvo, andarilho: tique.andarilho, ang, noLugar: false }
+  if (tique.situacao !== 'chegou' && tique.situacao !== 'desistiu') return { estado: base, movimento }
+  const chegou = tique.situacao === 'chegou'
+  if (fixo !== null) return { estado: { ...base, alvo: null, noLugar: chegou, esperaAte: e.agora + (chegou ? ESPERA_NO_LUGAR_MS : ESPERA_DEPOIS_DE_DESISTIR_MS) }, movimento }
+  if (onde.t === 'ronda') return { estado: { ...base, alvo: null, iRonda: (iRonda + 1) % onde.pontos.length, esperaAte: e.agora + (chegou ? ESPERA_NA_RONDA_MS : ESPERA_DEPOIS_DE_DESISTIR_MS) }, movimento }
+  const espera = chegou ? ESPERA_NO_PONTO_MIN_MS + e.sorte() * ESPERA_NO_PONTO_SORTEIO_MS : ESPERA_DEPOIS_DE_DESISTIR_MS
+  return { estado: { ...base, alvo: null, esperaAte: e.agora + espera }, movimento }
 }

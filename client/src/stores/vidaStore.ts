@@ -1,7 +1,9 @@
 /// <reference types="vite/client" />
 import { create } from 'zustand'
 import { comPortasDoNpc } from '../lib/caminhamento/tiqueDosNpcs'
-import { chaveDaVida, comFichasMovidas, type FichaComVida, passoDasFichasComVida } from '../lib/vida/fichas'
+import { chaveDaVida, comFichasMovidas, type FichaComVida, type MovimentoDaVida, passoDasFichasComVida } from '../lib/vida/fichas'
+import { chaveDaLinha, linhaDeAgora, lugarDaHora, lugarFixo, quantosMudamNaHora } from '../lib/vida/dia'
+import { estaCongelada } from '../regras/congelado'
 import { conesDasFichasComVida, type ConeDaFicha } from '../lib/vida/cones'
 import { chaveDoFigurante, passoDaGente } from '../lib/vida/gente/passo'
 import { ALCANCE_DO_TIRO } from '../lib/vida/ouvir'
@@ -9,9 +11,9 @@ import { type AvisosDaCena, avisosQueValem, SEM_AVISOS, tiroNaCena } from '../li
 import { algumaCenaComVida, fichasComVidaDe, temGente } from '../lib/vida/naCena'
 import { type CenaDaVida, type Figurante, MAIOR_PASSO_DA_VIDA_MS, PASSO_DA_GENTE_MS, PASSO_DA_VIDA_MS, type Ponto } from '../lib/vida/tipos'
 import { SONDA_LIGADA } from '../lib/sondaDeDesempenho'
-import type { MapData } from '../types/map'
+import type { MapData, Periodo } from '../types/map'
 import type { HostScene, HostWorld } from '../net/hostSession'
-import { subscribeToOpenings, useAdventureStore } from './adventureStore'
+import { periodoDaSessao, subscribeToOpenings, useAdventureStore } from './adventureStore'
 import { useMapStore } from './mapStore'
 import { agoraDosNpcs, assinarPausa, usePausaDosNpcsStore } from './pausaDosNpcsStore'
 import { usePatrulhaAndandoStore } from './patrulhaAndandoStore'
@@ -48,6 +50,8 @@ interface VidaState {
   tiro: (origem: Ponto, opcoes?: { sceneId?: string; piso?: number; alcance?: number; sustoMs?: number }) => { gente: number; fichas: number }
   /** Um tique do relógio. */
   darPasso: () => void
+  /** R2.3, "Já estar lá": cada ficha com dia aparece no lugar da hora da sessão de agora. Devolve quantas mudaram. */
+  porNaHora: () => number
   /** Tira os figurantes e esquece os passeios (o mapa fica como está). */
   reset: () => void
 }
@@ -187,6 +191,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const antes = tiroPendente === null ? get() : { ...get(), ...tiroPendente }
     tiroPendente = null
     const paradas = paradasDaVida()
+    const periodo = periodoDaSessao(useAdventureStore.getState())
     const fichas = new Map<string, FichaComVida>()
     const gente = new Map<string, readonly Figurante[]>()
     const cones = new Map<string, readonly ConeDaFicha[]>()
@@ -196,7 +201,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
       const aviso = avisosQueValem(antes.avisos.get(cena.sceneId) ?? SEM_AVISOS, agora)
       if (aviso !== SEM_AVISOS) avisos.set(cena.sceneId, aviso)
       if (fichasComVidaDe(cena.map).size > 0) {
-        const tique = passoDasFichasComVida({ sceneId: cena.sceneId, map: cena.map, fichas: antes.fichas, agora, dtMs, sorte: Math.random, motor: motorDosNpcs, paradas })
+        const tique = passoDasFichasComVida({ sceneId: cena.sceneId, map: cena.map, fichas: antes.fichas, agora, dtMs, sorte: Math.random, motor: motorDosNpcs, paradas, periodo })
         // Escada do R0.3, degrau 2: a ficha com vida para em pixel inteiro; a posição viaja ao jogador a cada tique.
         const movimentos = tique.movimentos.map((m) => ({ ...m, x: Math.round(m.x), y: Math.round(m.y) }))
         const { portas } = tique
@@ -227,6 +232,31 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     regarAgenda()
     anotar(medidasDaVida.conesMs, conesMs)
     anotar(medidasDaVida.tiqueMs, performance.now() - comeco)
+  },
+  porNaHora: () => {
+    const periodo = periodoDaSessao(useAdventureStore.getState())
+    const paradas = paradasDaVida()
+    const fichas = new Map(get().fichas)
+    let mudaram = 0
+    for (const cena of cenasDaVida()) {
+      const movimentos: MovimentoDaVida[] = []
+      for (const token of cena.map.tokens) {
+        const linha = linhaDeAgora(token, periodo)
+        if (linha === null || paradas.has(token.id) || estaCongelada(token)) continue
+        const lugar = lugarDaHora(cena.map, token, linha, Math.random)
+        if (lugar === null) continue
+        motorDosNpcs.agenda.cancelar(chaveDaVida(token.id))
+        movimentos.push({ tokenId: token.id, x: Math.round(lugar.ponto.x), y: Math.round(lugar.ponto.y) })
+        const antes = fichas.get(token.id)
+        fichas.set(token.id, { sala: antes?.sala ?? null, alvo: null, esperaAte: 0, ang: antes?.ang, linha: chaveDaLinha(linha), noLugar: lugarFixo(linha.onde) !== null, ...(lugar.iRonda === undefined ? {} : { iRonda: lugar.iRonda }) })
+      }
+      if (movimentos.length === 0) continue
+      mudarNaCena(cena.sceneId, (map) => comFichasMovidas(map, movimentos))
+      mudaram += movimentos.length
+    }
+    set({ fichas })
+    regarAgenda()
+    return mudaram
   },
   reset: () => {
     const { gente, fichas, cones, avisos } = get()
@@ -269,6 +299,11 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     return { gente: tiro.figurantesQueFugiram.length, fichas: tiro.avisos.marcas.length }
   },
 }))
+
+/** R2.3: quantas fichas com dia mudam de lugar se a hora da sessão for para `para` (a pergunta "Ir andando / Já estar lá"). */
+export function quantosMudamNaHoraDaSessao(para: Periodo): number {
+  return quantosMudamNaHora(cenasDaVida(), periodoDaSessao(useAdventureStore.getState()), para)
+}
 
 /** O susto do tiro dura isto (ms): a fuga e a volta cabem nos 10 s do pico da medida. */
 const SUSTO_DO_TIRO_MS = 6000

@@ -38,3 +38,13 @@ export function textoDaLinha(linha: LinhaDoDia): string {
   const faltou = NAO_ACHOU[faz]
   return faltou === undefined ? nome : `${nome}: ${faltou}`
 }
+
+/** R2.3: a troca da hora com gente que muda de lugar. */
+export const IR_ANDANDO = 'Ir andando'
+export const JA_ESTAR_LA = 'Já estar lá'
+export const DICA_DA_HORA = 'Ir andando: cada um sai para o lugar da hora nova. Já estar lá: aparecem lá agora. Esc cancela.'
+
+/** "Noite: 3 vão mudar de lugar." */
+export function textoDaHora(para: Periodo, quantos: number): string {
+  return `${NOME_DA_HORA[para]}: ${quantos} ${quantos === 1 ? 'vai' : 'vão'} mudar de lugar.`
+}

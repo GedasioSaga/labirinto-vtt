@@ -18,6 +18,7 @@ import { useFollowStore } from '../stores/followStore'
 import { useLaserStore } from '../stores/laserStore'
 import { useMapStore } from '../stores/mapStore'
 import { useNoiseStore } from '../stores/noiseStore'
+import { quantosMudamNaHoraDaSessao, useVidaStore } from '../stores/vidaStore'
 import type { MapData } from '../types/map'
 
 type EstadoDaAventura = ReturnType<typeof useAdventureStore.getState>
@@ -141,6 +142,14 @@ export function propsDaSala(ctx: ContextoDaSala): RoomPanelProps {
         ...(map.periodoFixo === undefined ? {} : { periodoFixo: map.periodoFixo }),
         onPeriodoChange: (periodo) => useAdventureStore.getState().setPeriodo(periodo),
         onExternaChange: setOutdoor,
+        // R2.3: com fichas com dia que mudam de lugar, a troca pergunta "Ir andando" ou "Já estar lá".
+        vida: {
+          quantosMudam: quantosMudamNaHoraDaSessao,
+          onTrocar: (periodo, jaLa) => {
+            useAdventureStore.getState().setPeriodo(periodo)
+            if (jaLa) useVidaStore.getState().porNaHora()
+          },
+        },
       },
       // O CORPO NA TELA: os 3 efeitos da aventura; a sessão os manda no snapshot (`getCorpoNaTela`, ponteDaSalaDoApp.ts).
       corpoNaTela: {
