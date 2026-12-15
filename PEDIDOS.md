@@ -77,6 +77,11 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
   Este /goal libera testes no mapa novo além dos 3 que ele tinha permitido. O mapa continua fora deste repositório.
 
+- **Ideias novas aceitas.** 14/12 21:22, o dono, com 1 imagem (escada de madeira descendo por um bueiro redondo) (literal):
+
+  > Sobre os pedidos e ideias novas, as aceitas: 1-Rastros 4-O Corpo na tela 5-Ele vadores e plataformas, seria legal ter animação subindo e descendo, poderia colocar escadas desse tipo [imagem] 6-Seria bem bom mas teria que ser igual ao de one piece https://yuskawu.github.io/one-piece-wanted-poster/dist/ tipo assim e ser facil de fazer, só para colocar o vlaor e a imagem e modificar a cor. O Resto eu nego. Pode procurar mais ideias.
+
+  Aceitas: rastros; o corpo na tela; elevadores e plataformas com animação de subir e descer, mais escada de descer por buraco (tipo bueiro); cartaz de procurado fácil de fazer (valor, imagem e cor), no jeito do gerador citado, com desenho próprio (sem a marca nem o emblema da obra; aviso de direito autoral dado uma vez). Negadas: falar com alcance, luz que acaba, o lugar lembra. Cada uma: plano no conselho (máx. 2 voltas), construção depois da rotina, uma por vez, salvo ordem dele.
 - **Três respostas do dono.** 14/12 20:57, perguntado "algum novo pedido?" e respondendo às perguntas abertas:
   1. Conselho em PLANO escrito: **no máximo 2 voltas**, depois segue pelo recomendado. O resultado pronto continua passando pelo conselho sem limite.
   2. Ideias novas de mecânica (rastros, falar com alcance, luz que acaba, o corpo na tela, elevadores, cartaz de procurado, o lugar lembra): "Me faça uma lista" / "me passa uma lista". Lista entregue na conversa.
