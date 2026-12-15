@@ -59,7 +59,8 @@ export function Cartaz({ documento, resolver, tamanho = 'cheio', idDoTitulo }: C
   const classesDaFolha = ['folha', 'cartaz-folha', recortado && 'folha--recortada', tamanho === 'previa' && 'folha--previa'].filter((classe) => classe !== false).join(' ')
   return (
     <div className={classesDaFolha}>
-      <article className={`cartaz${tamanho === 'previa' ? ' cartaz--previa' : ''}`} style={estilo}>
+      {/* A semente das manchas fica à vista no DOM: as provas a põem no nome do print. */}
+      <article className={`cartaz${tamanho === 'previa' ? ' cartaz--previa' : ''}`} style={estilo} data-semente={semente}>
         <span className="papel__grao" aria-hidden="true" />
         {desgaste.manchas > 0 && <span className="papel__manchas" aria-hidden="true" style={{ background: fundoDasManchasDoCartaz(semente, desgaste.manchas) }} />}
         {desgaste.dobras && <span className="papel__dobras" aria-hidden="true" />}

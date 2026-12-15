@@ -2,16 +2,16 @@ import { sorteio } from '../resolver'
 import type { ManchasDoPapel } from '../tipos'
 
 /**
- * AS MANCHAS DO CARTAZ (voltas 2 a 5 do conselho, 14/12/2026). O anel de café
- * do `Papel` é nítido e cai em qualquer lugar: no cartaz ele cortava a moldura e
- * lia como o círculo de seleção do mapa. Aqui a mancha é de chá ou café, sem
- * anel, e só cai nos LADOS do papel, na faixa de 2,5% a 9,5% da largura: nunca
- * na moldura do retrato, numa linha de texto (título, VIVO OU MORTO, nome,
- * valor) nem na dobra horizontal. O pedaço grande fica longe da beirada
- * tostada, com papel em volta. Cada borrão tem um pedaço grande, três menores
- * na borda de cima e na de baixo dele (o contorno sai irregular, e onde eles se cruzam o miolo
- * escurece) e um pingo separado. A tinta é o marrom do chá misturado à cor do
- * próprio papel. Mesma semente, mesmas manchas.
+ * AS MANCHAS DO CARTAZ (voltas 2 a 6 do conselho, 14 e 15/12/2026). O anel de
+ * café do `Papel` é nítido e cai em qualquer lugar: no cartaz ele cortava a
+ * moldura e lia como o círculo de seleção do mapa. Aqui a mancha é de chá, sem
+ * anel, e cai no papel limpo entre o fio fino da moldura e a borda da foto
+ * (~9% a 16% da largura, ou o espelho), ao lado da foto e acima da dobra (20% a
+ * 40% da altura): não encosta em fio, na foto nem no título, e fica com papel
+ * limpo em volta. Cada borrão tem um pedaço grande, três menores de tamanhos
+ * diferentes juntos de um lado só dele (o contorno sai irregular, sem ar de
+ * osso, e onde eles se cruzam o miolo escurece) e um pingo separado. A tinta é
+ * marrom de chá com um pouco da cor do papel. Mesma semente, mesmas manchas.
  */
 
 /** As partes de um borrão: o grande, os menores na borda dele e o pingo separado. */
@@ -27,49 +27,46 @@ export interface BorraoDoCartaz {
   alfa: number
 }
 
+/** Um pedaço antes de ir para o lugar: dx e dy a partir do centro do grande. */
+type PedacoSolto = Omit<BorraoDoCartaz, 'x' | 'y'> & { dx: number; dy: number }
+
+/** Um trecho de % do cartaz. */
+interface Trecho {
+  de: number
+  ate: number
+}
+
 const BORROES_POR_NIVEL: Readonly<Record<ManchasDoPapel, number>> = { 0: 0, 1: 1, 2: 2, 3: 3 }
 /** A altura do cartaz em larguras (5 x 7): converte um tamanho da largura para a altura, e a mancha sai redonda. */
 const ALTURA_EM_LARGURAS = 7 / 5
-/** A faixa do lado esquerdo, em % da largura (o direito é o espelho): da beirada até antes dos fios do VIVO OU MORTO. */
-const LADO = { de: 2.5, ate: 9.5 }
-/** O pedaço grande começa a 4% da borda ou mais: entre ele e a beirada tostada sobra papel. */
-const LONGE_DA_BEIRADA = 4
-/** Os menores e o pingo também não encostam na beirada. */
-const PERTO_DA_BEIRADA = 3.2
 /**
- * O centro do pedaço grande, em % da altura: ao lado do título e do retrato
- * (de 14% a 56%), fora da faixa da dobra horizontal (44% a 50%) com a folga dos
- * menores, que se afastam do centro até ~3,3% da altura.
+ * O papel limpo do lado esquerdo, em % da largura (o direito é o espelho): do
+ * fio fino da moldura (até 8,1%) à borda da foto (18%), com folga de mais de 1%.
  */
-const CENTRO_Y = [
-  { de: 14, ate: 40.5 },
-  { de: 53.5, ate: 56 },
-  // O pingo de baixo sai até ~7,5% do centro: de 56%, chega a ~63,5%, antes da faixa de baixo do retrato.
-] as const
-/** Acima da dobra o pingo sai para cima; abaixo, para baixo: os dois ficam longe da dobra e da faixa de baixo do retrato. */
-const DOBRA_Y = 47
-/** O raio do pedaço grande em % da largura (o mais largo que a faixa deixa), e quanto ele se estica para baixo (a água escorre). */
-const GRANDE = { r: { de: 2.3, faixa: 0.45 }, esticado: { de: 1.15, faixa: 0.3 } }
+const ZONA_X: Trecho = { de: 9.3, ate: 15.8 }
+/** Ao lado da foto e acima da dobra, em % da altura (o título acaba em ~17%). */
+const ZONA_Y: Trecho = { de: 20.2, ate: 39.8 }
+/** O raio do pedaço grande em % da largura, e quanto ele se estica para baixo (a água escorre). */
+const GRANDE = { r: { de: 1.8, faixa: 0.4 }, esticado: { de: 1, faixa: 0.2 } }
 /**
- * Os menores, em frações do raio do grande: o tamanho e a distância do centro
- * dele. Ficam na borda de cima e na de baixo (a faixa é estreita dos lados),
- * mais para fora que para dentro: o contorno sai com calombos, e cada menor se
- * vê inteiro, emendado ao grande por uma costura um pouco mais escura.
+ * Os menores, em frações do raio do grande: a distância do centro dele, e o
+ * arco de um lado só onde eles se juntam (com um desvio cada), para o borrão
+ * não sair simétrico.
  */
-const MENOR = { distancia: { de: 0.95, faixa: 0.2 }, giro: 0.6, esticado: { de: 1, faixa: 0.3 } }
-/** Os tamanhos dos três menores, do maior ao menor: tamanhos diferentes, o borrão não sai simétrico. */
+const MENOR = { distancia: { de: 0.88, faixa: 0.17 }, abertura: 0.85, desvio: 0.25, esticado: { de: 1, faixa: 0.15 } }
+/** Os tamanhos dos três menores, do maior ao menor: o grande continua claramente maior que todos. */
 const TAMANHOS_DOS_MENORES = [
-  { de: 0.5, faixa: 0.15 },
-  { de: 0.35, faixa: 0.13 },
-  { de: 0.28, faixa: 0.1 },
+  { de: 0.5, faixa: 0.12 },
+  { de: 0.36, faixa: 0.1 },
+  { de: 0.25, faixa: 0.07 },
 ] as const
 /** O pingo, em fração do raio do grande, e a folga até a ponta mais longe dos pedaços, em % da altura. */
-const PINGO = { r: { de: 0.28, faixa: 0.08 }, folga: { de: 1.3, faixa: 0.6 }, dx: 0.8 }
+const PINGO = { r: { de: 0.26, faixa: 0.06 }, folga: { de: 1.2, faixa: 0.4 }, dx: 0.5 }
 /** À vista no tamanho normal: de 12% a 15% de tinta por pedaço; onde os pedaços se cruzam, o miolo escurece mais. */
 const ALFA = { de: 0.12, faixa: 0.03 }
-/** O marrom do chá, misturado à cor do papel: no creme sai café com leite, no verde sai oliva queimado. */
-const CHA = 'rgb(124, 68, 24)'
-const PAPEL_NA_MANCHA = 30
+/** O marrom do chá com um pouco da cor do papel: no creme e no verde, marrom, nunca cinza. */
+const CHA = 'rgb(128, 70, 22)'
+const PAPEL_NA_MANCHA = 12
 /** A borda do pedaço: cheia até 88% do raio e some até 100%, sem anel e com pouco desfoque. */
 const CHEIO_ATE = 88
 
@@ -78,66 +75,68 @@ function entre(proximo: () => number, intervalo: { de: number; faixa: number }):
   return intervalo.de + proximo() * intervalo.faixa
 }
 
-/** O x que cabe na faixa do lado com o raio dado e a distância mínima da borda (o esquerdo; o direito é o espelho). */
-function xNoLado(x: number, rx: number, longe: number): number {
-  return Math.min(LADO.ate - rx, Math.max(longe + rx, x))
+/**
+ * O centro que põe os pedaços (de `menor` a `maior`, a partir dele) dentro do
+ * trecho, sorteado entre as duas pontas. Se não couber, encosta no começo.
+ */
+function centroQueCabe(proximo: () => number, trecho: Trecho, menor: number, maior: number): number {
+  const de = trecho.de - menor
+  const ate = trecho.ate - maior
+  return ate <= de ? de : de + proximo() * (ate - de)
 }
 
-/** O centro do pedaço grande em % da altura, sorteado nos trechos de `CENTRO_Y` na proporção do tamanho deles. */
-function yDoGrande(proximo: () => number): number {
-  const total = CENTRO_Y.reduce((soma, trecho) => soma + trecho.ate - trecho.de, 0)
-  let resto = proximo() * total
-  for (const trecho of CENTRO_Y) {
-    const tamanho = trecho.ate - trecho.de
-    if (resto <= tamanho) return trecho.de + resto
-    resto -= tamanho
-  }
-  return CENTRO_Y[0].de
-}
-
-/** Os pedaços de um borrão: o grande, os menores na borda dele e o pingo separado. */
-function umBorrao(proximo: () => number, direita: boolean): BorraoDoCartaz[] {
+/** Os pedaços de um borrão em volta do centro do grande: o grande, os menores de um lado e o pingo para `pingoPara` (-1 sobe, 1 desce). */
+function pedacosSoltos(proximo: () => number, pingoPara: -1 | 1): PedacoSolto[] {
   const alfa = (): number => entre(proximo, ALFA)
-  const espelho = (x: number): number => (direita ? 100 - x : x)
   const r = entre(proximo, GRANDE.r)
   const esticado = entre(proximo, GRANDE.esticado)
-  const ryGrande = (r * esticado) / ALTURA_EM_LARGURAS
-  const xGrande = xNoLado(LADO.de + proximo() * (LADO.ate - LADO.de), r, LONGE_DA_BEIRADA)
-  const yGrande = yDoGrande(proximo)
-  const pedacos: BorraoDoCartaz[] = [{ parte: 'grande', x: espelho(xGrande), y: yGrande, rx: r, ry: ryGrande, alfa: alfa() }]
-  let alcance = ryGrande
-  const primeiroEmCima = proximo() < 0.5
+  const pedacos: PedacoSolto[] = [{ parte: 'grande', dx: 0, dy: 0, rx: r, ry: (r * esticado) / ALTURA_EM_LARGURAS, alfa: alfa() }]
+  const lado = proximo() * 2 * Math.PI
   for (const [i, tamanho] of TAMANHOS_DOS_MENORES.entries()) {
-    // Um na borda de cima, um na de baixo e o terceiro em qualquer uma, cada um com um desvio para o lado.
-    const emCima = i === 2 ? proximo() < 0.5 : primeiroEmCima !== (i === 1)
-    const angulo = (emCima ? -Math.PI / 2 : Math.PI / 2) + (proximo() - 0.5) * 2 * MENOR.giro
+    const angulo = lado + (i - 1) * MENOR.abertura + (proximo() - 0.5) * 2 * MENOR.desvio
     const distancia = r * entre(proximo, MENOR.distancia)
     const rx = r * entre(proximo, tamanho)
     const ry = (rx * entre(proximo, MENOR.esticado)) / ALTURA_EM_LARGURAS
-    const dy = (distancia * Math.sin(angulo) * esticado) / ALTURA_EM_LARGURAS
-    pedacos.push({ parte: 'menor', x: espelho(xNoLado(xGrande + distancia * Math.cos(angulo), rx, PERTO_DA_BEIRADA)), y: yGrande + dy, rx, ry, alfa: alfa() })
-    alcance = Math.max(alcance, Math.abs(dy) + ry)
+    pedacos.push({ parte: 'menor', dx: distancia * Math.cos(angulo), dy: (distancia * Math.sin(angulo) * esticado) / ALTURA_EM_LARGURAS, rx, ry, alfa: alfa() })
   }
-  // O pingo fica depois da ponta mais longe dos pedaços, com uma folga: separado de verdade.
-  const rxPingo = r * entre(proximo, PINGO.r)
-  const ryPingo = (rxPingo * entre(proximo, MENOR.esticado)) / ALTURA_EM_LARGURAS
-  const distancia = alcance + entre(proximo, PINGO.folga) + ryPingo
-  const yPingo = yGrande < DOBRA_Y ? yGrande - distancia : yGrande + distancia
-  const xPingo = xNoLado(xGrande + (proximo() - 0.5) * 2 * PINGO.dx, rxPingo, PERTO_DA_BEIRADA)
-  pedacos.push({ parte: 'pingo', x: espelho(xPingo), y: yPingo, rx: rxPingo, ry: ryPingo, alfa: alfa() })
+  // O pingo fica depois da ponta mais longe dos pedaços naquela direção, com uma folga: separado de verdade.
+  const rx = r * entre(proximo, PINGO.r)
+  const ry = (rx * entre(proximo, MENOR.esticado)) / ALTURA_EM_LARGURAS
+  const ponta = Math.max(...pedacos.map((p) => pingoPara * p.dy + p.ry))
+  const dy = pingoPara * (ponta + entre(proximo, PINGO.folga) + ry)
+  pedacos.push({ parte: 'pingo', dx: (proximo() - 0.5) * 2 * PINGO.dx, dy, rx, ry, alfa: alfa() })
   return pedacos
 }
 
-/** Os pedaços de borrão do nível de manchas: 1 borrão no nível 1, 2 no 2, 3 no 3, alternando os lados. */
+/** Um borrão inteiro no papel limpo do lado, dentro do `andar` (o trecho de altura dele). */
+function umBorrao(proximo: () => number, direita: boolean, andar: Trecho, pingoPara: -1 | 1): BorraoDoCartaz[] {
+  const soltos = pedacosSoltos(proximo, pingoPara)
+  const x = centroQueCabe(proximo, ZONA_X, Math.min(...soltos.map((p) => p.dx - p.rx)), Math.max(...soltos.map((p) => p.dx + p.rx)))
+  const y = centroQueCabe(proximo, andar, Math.min(...soltos.map((p) => p.dy - p.ry)), Math.max(...soltos.map((p) => p.dy + p.ry)))
+  return soltos.map(({ dx, dy, ...pedaco }) => ({ ...pedaco, x: direita ? 100 - (x + dx) : x + dx, y: y + dy }))
+}
+
+/**
+ * Os pedaços de borrão do nível de manchas: 1 borrão no nível 1 (um lado só),
+ * 2 no 2, 3 no 3, alternando os lados. Dois do mesmo lado dividem a altura: o
+ * de cima pinga para cima, o de baixo para baixo.
+ */
 export function manchasDoCartaz(semente: number, nivel: ManchasDoPapel): BorraoDoCartaz[] {
   const proximo = sorteio(semente ^ 0x6b2d)
   const primeiroADireita = proximo() < 0.5
-  const pedacos: BorraoDoCartaz[] = []
-  for (let i = 0; i < BORROES_POR_NIVEL[nivel]; i++) pedacos.push(...umBorrao(proximo, primeiroADireita !== (i % 2 === 1)))
-  return pedacos
+  const lados = Array.from({ length: BORROES_POR_NIVEL[nivel] }, (_, i) => primeiroADireita !== (i % 2 === 1))
+  return lados.flatMap((direita, i) => {
+    const doLado = lados.filter((outro) => outro === direita).length
+    const ordem = lados.slice(0, i).filter((outro) => outro === direita).length
+    const altura = (ZONA_Y.ate - ZONA_Y.de) / doLado
+    const andar = { de: ZONA_Y.de + ordem * altura, ate: ZONA_Y.de + (ordem + 1) * altura }
+    const sorteado: -1 | 1 = proximo() < 0.5 ? -1 : 1
+    const pingoPara: -1 | 1 = doLado === 1 ? sorteado : ordem === 0 ? -1 : 1
+    return umBorrao(proximo, direita, andar, pingoPara)
+  })
 }
 
-/** O fundo CSS das manchas do cartaz: cada pedaço é uma elipse cheia de borda curta, no marrom do chá com a cor do papel. */
+/** O fundo CSS das manchas do cartaz: cada pedaço é uma elipse cheia de borda curta, no marrom do chá com um pouco da cor do papel. */
 export function fundoDasManchasDoCartaz(semente: number, nivel: ManchasDoPapel): string {
   const n1 = (v: number): string => v.toFixed(1)
   const tinta = `color-mix(in srgb, var(--cartaz-papel) ${PAPEL_NA_MANCHA}%, ${CHA})`

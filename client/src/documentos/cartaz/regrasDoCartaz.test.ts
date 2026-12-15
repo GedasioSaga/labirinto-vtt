@@ -21,7 +21,7 @@ describe('comoCartazNovo: o cartaz nasce de papel velho', () => {
     expect(letraDoValor('1.500.000.000') * (10 * 0.62 + 3 * 0.28)).toBeLessThanOrEqual(72)
   })
 
-  it('a mancha do cartaz cai nos lados, longe do retrato, do texto, da dobra e da beirada, em pedaços separados, em nenhuma semente', () => {
+  it('a mancha do cartaz cai no papel limpo entre o fio e a foto, longe do texto e da dobra, em pedaços separados, em nenhuma semente', () => {
     // As caixas do cartaz, em % (x da largura, y da altura), com e sem nome: o texto e a moldura do retrato.
     const caixas = [
       { nome: 'título', x0: 12, x1: 88, y0: 6, y1: 17 },
@@ -30,6 +30,10 @@ describe('comoCartazNovo: o cartaz nasce de papel velho', () => {
       { nome: 'nome', x0: 12, x1: 88, y0: 75, y1: 84 },
       { nome: 'valor', x0: 12, x1: 88, y0: 82, y1: 93 },
     ]
+    // O fio fino da moldura e a borda da foto, em % da largura, do lado esquerdo (o direito é o espelho), e a folga entre eles e a mancha.
+    const FIO_FINO = 8.1
+    const FOTO = 18
+    const FOLGA = 1
     const separados = (a: BorraoDoCartaz, b: BorraoDoCartaz): boolean => Math.abs(a.x - b.x) - a.rx - b.rx >= 1 || Math.abs(a.y - b.y) - a.ry - b.ry >= 1
     for (let semente = 0; semente < 400; semente++) {
       for (const nivel of [1, 3] as const) {
@@ -47,8 +51,11 @@ describe('comoCartazNovo: o cartaz nasce de papel velho', () => {
           // À vista no tamanho normal (volta 5): entre 12% e 15% de tinta por pedaço.
           expect(p.alfa).toBeGreaterThanOrEqual(0.12)
           expect(p.alfa).toBeLessThanOrEqual(0.15)
-          // O pedaço grande não cola na beirada: fica a 4% ou mais da borda do papel, do lado dele (o 3,999 é a folga do arredondamento do espelho).
-          if (p.parte === 'grande') expect(Math.min(p.x - p.rx, 100 - p.x - p.rx), `semente ${semente}: o grande cola na beirada`).toBeGreaterThan(3.999)
+          // Volta 6: nenhuma parte encosta no fio fino da moldura (até 8,1%) nem na foto (de 18%), com folga de 1% da largura;
+          // fica ao lado da foto e acima da dobra, de 20% a 40% da altura.
+          const xDoLado = p.x < 50 ? p.x : 100 - p.x
+          expect(xDoLado - p.rx >= FIO_FINO + FOLGA && xDoLado + p.rx <= FOTO - FOLGA, `semente ${semente}: um pedaço encosta no fio ou na foto`).toBe(true)
+          expect(p.y - p.ry >= 20 && p.y + p.ry <= 40, `semente ${semente}: um pedaço fora de y 20-40%`).toBe(true)
         }
         // Dá para contar: cada borrão tem um grande, um pingo e pelo menos 2 menores.
         const borroes = nivel === 1 ? 1 : 3
