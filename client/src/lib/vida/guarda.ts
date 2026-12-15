@@ -86,8 +86,10 @@ export interface GuardaAtivo {
   readonly desde: number
   /** A ficha de jogador de quem ele cuida. */
   readonly alvo?: string
-  /** Onde a viu por último (px). */
+  /** Onde a viu por último (px): de onde a procura parte. */
   readonly foco?: Ponto
+  /** Quando a viu por último (ms): até `semVerMs` depois, quem corre vai aonde ela ESTÁ, não aonde estava. */
+  readonly vistaEm?: number
   readonly semVerDesde?: number
   /** Corre: quantos pontos perto dela já não deram caminho (o próximo tenta outro). */
   readonly tentativa?: number
@@ -173,6 +175,18 @@ export function pontoPertoDoAlvo(map: MapData, alvo: Ponto, de: Ponto, piso: num
 
 const LADOS = [0, -Math.PI / 2, Math.PI / 2, Math.PI] as const
 
+/**
+ * Para onde quem corre vai (`DESENHO.md` §4, "Corre atrás"): enquanto a vê, ou a viu há menos de `semVerMs`, aonde ela
+ * está AGORA (refeito a cada tique); senão, onde a viu por último. Correr ao ponto antigo deixava fugir quem só deu
+ * uns passos para fora do cone durante o grito.
+ */
+function rumoDaCorrida(map: MapData, token: Token, g: GuardaAtivo, agora: number, ajuste: AjusteDoGuarda): Ponto | undefined {
+  const ela = g.alvo === undefined ? undefined : map.tokens.find((t) => t.id === g.alvo)
+  const lembra = g.vistaEm !== undefined && agora - g.vistaEm < ajuste.semVerMs
+  if (ela !== undefined && lembra && pisoDe(ela) === pisoDe(token)) return { x: ela.x, y: ela.y }
+  return g.foco
+}
+
 /** Um tique do guarda numa fase deste módulo: corre, procura ou fica (encarando a ficha). */
 export function passoDoGuardaAtivo(p: PassoDoGuarda, mundo: TiqueDosNpcs, token: Token, estado: FichaComVida, ajuste: AjusteDoGuarda = GUARDA): { estado: FichaComVida; movimento: MovimentoDaVida | null } {
   const g = estado.guarda
@@ -188,13 +202,13 @@ export function passoDoGuardaAtivo(p: PassoDoGuarda, mundo: TiqueDosNpcs, token:
       movimento: andou ? { tokenId: token.id, x: tique.para.x, y: tique.para.y } : null,
     }
   }
-  if (g.fase === 'corre' && g.foco !== undefined) {
-    const destino = pontoPertoDoAlvo(p.map, g.foco, token, pisoDe(token), g.tentativa ?? 0)
-    const r = andar(destino, ajuste.corre)
+  const rumo = g.fase === 'corre' ? rumoDaCorrida(p.map, token, g, p.agora, ajuste) : undefined
+  if (g.fase === 'corre' && rumo !== undefined) {
+    const r = andar(pontoPertoDoAlvo(p.map, rumo, token, pisoDe(token), g.tentativa ?? 0), ajuste.corre)
     if (r === null) return { estado, movimento: null }
     const tentativa = r.situacao === 'desistiu' ? (g.tentativa ?? 0) + 1 : g.tentativa
-    // Parado (chegou perto de onde a viu), olha para lá: é onde ela estava.
-    const ang = r.movimento === null && (g.foco.x !== token.x || g.foco.y !== token.y) ? Math.atan2(g.foco.y - token.y, g.foco.x - token.x) : r.estado.ang
+    // Parado (chegou perto dela, ou de onde a viu), olha para lá.
+    const ang = r.movimento === null && (rumo.x !== token.x || rumo.y !== token.y) ? Math.atan2(rumo.y - token.y, rumo.x - token.x) : r.estado.ang
     return { estado: { ...r.estado, ...(ang === undefined ? {} : { ang }), guarda: { ...g, ...(tentativa === undefined ? {} : { tentativa }) } }, movimento: r.movimento }
   }
   if (g.fase === 'luta' && g.alvo === undefined && g.foco !== undefined && Math.hypot(g.foco.x - token.x, g.foco.y - token.y) > p.map.grid * ajuste.alcanceCasas) {
@@ -345,7 +359,7 @@ export function guardasNaCena(e: EntradaDosGuardas): GuardasNaCena {
         marcar(token.id, '!', maior)
         eventos.push({ tipo: 'viu', guarda: token.id, ficha: maior, em: agora })
       } else {
-        ir('flagrou', { alvo: maior, ...(foco === undefined ? {} : { foco }) })
+        ir('flagrou', { alvo: maior, ...(foco === undefined ? {} : { foco }), ...(vendo?.has(maior) === true ? { vistaEm: agora } : {}) })
         estado = encarar(maior)
         marcar(token.id, '!', maior)
         eventos.push({ tipo: 'flagrou', guarda: token.id, ficha: maior, em: agora })
@@ -357,6 +371,9 @@ export function guardasNaCena(e: EntradaDosGuardas): GuardasNaCena {
     const ela = alvo === undefined ? undefined : porId.get(alvo)
     const veEla = alvo !== undefined && vendo?.has(alvo) === true
     const casasAte = ela === undefined ? Infinity : Math.hypot(ela.x - token.x, ela.y - token.y) / grid
+    // Quando a viu por último: quem corre vai aonde ela está até 2 s depois disso (`rumoDaCorrida`).
+    const vistaEm = veEla ? agora : g?.vistaEm
+    const comVista = vistaEm === undefined ? {} : { vistaEm }
     switch (g?.fase) {
       case undefined:
       case 'volta': {
@@ -391,9 +408,10 @@ export function guardasNaCena(e: EntradaDosGuardas): GuardasNaCena {
       }
       case 'flagrou': {
         // Parado, ele a segue com os olhos: onde a vê por último é de onde a corrida parte.
-        if (veEla && ela !== undefined) estado = { ...estado, guarda: { ...g, foco: { x: ela.x, y: ela.y } } }
+        if (veEla && ela !== undefined) estado = { ...estado, guarda: { ...g, foco: { x: ela.x, y: ela.y }, ...comVista } }
         estado = encarar(alvo)
         if (tempo < ajuste.flagrouMs) break
+        const focoAgora = estado.guarda?.foco
         const alarme = aoFlagrarDe(token) === 'alarme' && e.alarmes?.tocando !== true ? alarmeMaisPerto(map, token, antes.sabeCorda ?? [], ajuste.alarmeLongeCasas) : null
         if (aoFlagrarDe(token) === 'pergunta') {
           ir('pergunta')
@@ -402,7 +420,7 @@ export function guardasNaCena(e: EntradaDosGuardas): GuardasNaCena {
           // R4.3, "Vai ao alarme": corre até o alarme mais perto (sem alarme perto, ou já tocando, corre atrás dela).
           ir('aoAlarme', { alarme: alarme.id, pontoDoAlarme: pontoPertoDoAlvo(map, alarme.centro, token, pisoDe(token), 0), tentativa: 0 })
           eventos.push({ tipo: 'aoAlarme', guarda: token.id, ...(alvo === undefined ? {} : { ficha: alvo }), objeto: alarme.id, em: agora })
-        } else ir('corre', { semVerDesde: agora })
+        } else ir('corre', { semVerDesde: agora, ...comVista, ...(focoAgora === undefined ? {} : { foco: focoAgora }) })
         break
       }
       case 'aoAlarme': {
@@ -436,9 +454,9 @@ export function guardasNaCena(e: EntradaDosGuardas): GuardasNaCena {
         }
         const semVerDesde = veEla ? agora : (g.semVerDesde ?? g.desde)
         const foco = veEla ? { x: ela.x, y: ela.y } : (g.foco ?? { x: ela.x, y: ela.y })
-        estado = { ...estado, guarda: { ...g, semVerDesde, foco } }
+        estado = { ...estado, guarda: { ...g, semVerDesde, foco, ...comVista } }
         if (veEla && casasAte <= ajuste.alcanceCasas) {
-          ir('alcancou', { foco })
+          ir('alcancou', { foco, ...comVista })
           estado = encarar(alvo)
           eventos.push({ tipo: 'alcancou', guarda: token.id, ...(alvo === undefined ? {} : { ficha: alvo }), em: agora })
         } else if (tempo > ajuste.correMaxMs || agora - semVerDesde > ajuste.semVerMs) {
@@ -460,7 +478,7 @@ export function guardasNaCena(e: EntradaDosGuardas): GuardasNaCena {
       case 'alcancou': {
         estado = encarar(alvo)
         // O mestre (ou outra coisa) tirou a ficha de perto: ele corre de novo.
-        if (ela === undefined || pisoDe(ela) !== pisoDe(token) || casasAte > ajuste.soltaLongeCasas) ir('corre', { semVerDesde: agora })
+        if (ela === undefined || pisoDe(ela) !== pisoDe(token) || casasAte > ajuste.soltaLongeCasas) ir('corre', { semVerDesde: agora, ...comVista })
         break
       }
       case 'pergunta': {
@@ -595,7 +613,7 @@ export function fazerAndar(fichas: Fichas, guarda: string, agora: number): Map<s
 export function adiarFicha(f: FichaComVida, ms: number): FichaComVida {
   if (ms <= 0) return f
   const g = f.guarda
-  const guarda = g === undefined ? undefined : { ...g, desde: g.desde + ms, ...(g.semVerDesde === undefined ? {} : { semVerDesde: g.semVerDesde + ms }), ...(g.olhandoDesde === undefined ? {} : { olhandoDesde: g.olhandoDesde + ms }) }
+  const guarda = g === undefined ? undefined : { ...g, desde: g.desde + ms, ...(g.semVerDesde === undefined ? {} : { semVerDesde: g.semVerDesde + ms }), ...(g.vistaEm === undefined ? {} : { vistaEm: g.vistaEm + ms }), ...(g.olhandoDesde === undefined ? {} : { olhandoDesde: g.olhandoDesde + ms }) }
   const ignora = f.ignora === undefined ? undefined : Object.fromEntries(Object.entries(f.ignora).map(([id, ate]): [string, number] => [id, ate + ms]))
   return {
     ...f,

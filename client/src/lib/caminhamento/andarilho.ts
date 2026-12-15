@@ -174,6 +174,20 @@ function pedirCaminho(a: Andarilho, mundo: MundoDoAndarilho): TiqueDoAndarilho {
   return paradaComo({ ...a, aguardando: true, pontos: null, pedidos: a.pedidos + 1 }, mundo.aqui, 'planejando', pedido)
 }
 
+/**
+ * Quem aplica o passo arredonda a posição ao pixel (`stores/vidaStore.ts`). A perna exata pode passar a menos de 1 px da
+ * ponta de uma parede (o batente de uma porta), e a reta do tique até o ponto ARREDONDADO raspar nela. Nesse caso, o
+ * primeiro dos 4 arredondamentos que passa; nenhum passa, o exato, como antes.
+ */
+function passoQueArredondaBem(mundo: MundoDoAndarilho, para: Point): Point {
+  const { malha, paredes, aqui } = mundo
+  if (passaPeloArrasto(malha, paredes, aqui, { x: Math.round(para.x), y: Math.round(para.y) })) return para
+  for (const x of [Math.floor(para.x), Math.ceil(para.x)]) {
+    for (const y of [Math.floor(para.y), Math.ceil(para.y)]) if (passaPeloArrasto(malha, paredes, aqui, { x, y })) return { x, y }
+  }
+  return para
+}
+
 /** O próximo traço ainda serve: regra do arrasto com as portas de agora, sem encostar em ficha. */
 function tracoDoPassoServe(mundo: MundoDoAndarilho, alvo: Point): boolean {
   const { malha, paredes, aqui } = mundo
@@ -273,7 +287,9 @@ export function tiqueDoAndarilho(andarilho: Andarilho, mundo: MundoDoAndarilho, 
     if (agora < vigiado.esperaAte) return paradaComo(vigiado, aqui, 'esperando')
     return pedirCaminho(vigiado, mundo)
   }
-  const { para, resta } = andarPeloTrajeto(aqui, a.pontos, mundo.passo)
+  const pelaPerna = andarPeloTrajeto(aqui, a.pontos, mundo.passo)
+  const { resta } = pelaPerna
+  const para = passoQueArredondaBem(mundo, pelaPerna.para)
   const acoes: AcaoNaPorta[] = []
   let fechar = a.fechar
   let abertas = a.abertas
