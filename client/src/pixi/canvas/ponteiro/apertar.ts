@@ -93,8 +93,15 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
   // BATALHA F2 (S4): a MIRA armada fica com o botão esquerdo, com qualquer ferramenta:
   // na ficha, escolhe o alvo; fora dela, nada (nem seleção, nem desenho por baixo).
   // INVOCAÇÃO F3: o Colocar armado fica com o botão esquerdo: a casa clicada é onde o invocado nasce.
-  // R1.2 da rotina de NPC: o "Falo com aquele ali" armado no painel da gente também fica com o clique (lido na hora).
-  const colocar = ctx.aoEscolherCasaRef.current ?? useEscolhaNoMapaStore.getState().escolha?.aoEscolher
+  // R1.2 da rotina de NPC: o "Falo com aquele ali" armado no painel da gente fica com o clique (lido na hora), no
+  // ponto exato, sem encaixe na casa: quem anda não está no meio da casa.
+  const escolhaDoPainel = ctx.aoEscolherCasaRef.current === undefined ? useEscolhaNoMapaStore.getState().escolha : null
+  if (escolhaDoPainel !== null && event.button === 0) {
+    ctx.gesto.mode = 'idle'
+    escolhaDoPainel.aoEscolher(ctx.toWorldPoint(event.global.x, event.global.y))
+    return
+  }
+  const colocar = ctx.aoEscolherCasaRef.current
   if (colocar !== undefined && event.button === 0) {
     ctx.gesto.mode = 'idle'
     const { map } = ctx.sceneState()

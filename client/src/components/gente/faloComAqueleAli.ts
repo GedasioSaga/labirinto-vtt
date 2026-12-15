@@ -1,6 +1,6 @@
 /**
  * "FALO COM AQUELE ALI" (rotina de NPC, R1.2): o mestre arma no painel da gente e clica num figurante do mapa. O
- * figurante mais perto do clique (até 1,5 casa) vira ficha no mesmo lugar, na cor da roupa dele, com nome e o dia de
+ * figurante mais perto do clique (até 2 casas) vira ficha no mesmo lugar, na cor da roupa dele, com nome e o dia de
  * Morador (`lib/vida/gente/virarFicha.ts`, um passo do Ctrl+Z) e sai da multidão. O desfazer tira a ficha; o
  * figurante não volta (outro nasce fora da vista).
  */
@@ -16,8 +16,8 @@ import { useToastStore } from '../../stores/toastStore'
 import { cenaAbertaDaVida, useVidaStore } from '../../stores/vidaStore'
 import { NINGUEM_ALI, viraramFicha } from './rotulosDaGente'
 
-/** Até onde o clique alcança um figurante, em casas. */
-const ALCANCE_DO_CLIQUE_CASAS = 1.5
+/** Até onde o clique alcança um figurante, em casas: o boneco na tela desliza uns 400 ms atrás de onde ele já está. */
+const ALCANCE_DO_CLIQUE_CASAS = 2
 export const DONO_DO_FALO = 'gente:falo'
 
 /** O id da ficha nova: o mesmo molde das fichas do mapa (`token_` + tempo + sorte). */

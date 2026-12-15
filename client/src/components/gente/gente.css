@@ -1,0 +1,123 @@
+/* A GENTE DE FUNDO (rotina de NPC, R1.4): o painel da sala, o aviso do "Falo com aquele ali" e a legenda do mapa.
+   Arquivo próprio da gente, fora do main.css. */
+.lb-gente {
+  display: grid;
+  gap: var(--lb-space-2);
+}
+
+.lb-gente .lb-seg__option {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lb-gente__acoes {
+  display: grid;
+  gap: var(--lb-space-1);
+}
+
+/* A dica embaixo do botão fica colada nele, e o próximo botão respira. */
+.lb-gente__dica {
+  margin: 0 0 var(--lb-space-1);
+}
+
+.lb-gente__ajustes {
+  border-top: 1px solid var(--lb-color-line);
+  padding-top: var(--lb-space-2);
+}
+
+.lb-gente__ajustes > summary {
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+.lb-gente__ajustes-corpo {
+  display: grid;
+  gap: var(--lb-space-2);
+  padding-top: var(--lb-space-2);
+}
+
+/* O aviso sobre o mapa enquanto o "Falo com aquele ali" está armado. */
+.lb-aviso-do-falo {
+  position: absolute;
+  top: var(--lb-space-3);
+  left: 50%;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: var(--lb-space-2);
+  max-width: calc(100% - 2 * var(--lb-space-3));
+  padding: var(--lb-space-1) var(--lb-space-1) var(--lb-space-1) var(--lb-space-3);
+  border: 1px solid var(--lb-color-line);
+  border-radius: var(--lb-radius-md);
+  background: var(--lb-color-surface, #1d2129);
+  translate: -50% 0;
+  transition: opacity 160ms cubic-bezier(0.23, 1, 0.32, 1), translate 160ms cubic-bezier(0.23, 1, 0.32, 1);
+
+  @starting-style {
+    opacity: 0;
+    translate: -50% -6px;
+  }
+}
+
+/* A LEGENDA do mapa do mestre: três linhas, recolhível. */
+.lb-legenda-da-gente {
+  position: absolute;
+  left: var(--lb-space-3);
+  bottom: var(--lb-space-3);
+  z-index: 20;
+  max-width: min(18rem, calc(100% - 2 * var(--lb-space-3)));
+  padding: var(--lb-space-1) var(--lb-space-2);
+  border: 1px solid var(--lb-color-line);
+  border-radius: var(--lb-radius-md);
+  background: var(--lb-color-surface, #1d2129);
+  font-size: 0.8125rem;
+}
+
+/* A legenda não tapa o mapa: o clique passa por ela até o chão, menos no título que abre e fecha. */
+.lb-legenda-da-gente {
+  pointer-events: none;
+}
+
+.lb-legenda-da-gente > summary {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.lb-legenda-da-gente ul {
+  display: grid;
+  gap: var(--lb-space-1);
+  margin: var(--lb-space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lb-legenda-da-gente li {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr);
+  gap: var(--lb-space-2);
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
+.lb-legenda-da-gente__marca {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+}
+
+.lb-legenda-da-gente__marca--cor {
+  background: conic-gradient(#c8a457 0 33%, #5b8fd6 0 66%, #b0503f 0);
+}
+
+.lb-legenda-da-gente__marca--proibida {
+  border-radius: 2px;
+  background: repeating-linear-gradient(45deg, #c0392b 0 2px, transparent 2px 5px);
+  border: 1px solid #c0392b;
+}
+
+.lb-legenda-da-gente__marca--figurante {
+  justify-self: center;
+  width: 0.5rem;
+  height: 0.5rem;
+  background: #9aa4b2;
+}

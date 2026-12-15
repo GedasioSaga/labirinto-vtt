@@ -1,0 +1,272 @@
+/**
+ * O PAINEL DA GENTE na ficha da Sala (rotina de NPC, R1.1, R1.2 e R1.4). Sem gente: Pouca, Média ou Cheia põe a área
+ * (12, 24 ou 40). Com gente: o nível, o que fazem, Assustar, "Falo com aquele ali" e "Tirar a gente" à mão; a hora, a
+ * roupa do lugar, o balanço e o susto dobrados em Ajustes, cada um liga/desliga com o valor. Toda mudança é um passo
+ * do Ctrl+Z (`stores/mapa/fatiaDaGente.ts`); o arrasto de um deslizante vira um passo só.
+ */
+import { useEffect, useId, useState } from 'react'
+import { QUANTIDADE_DO_NIVEL, NIVEIS_DA_GENTE, FAZERES_DA_GENTE, VOLTA_MAXIMA_DO_SUSTO, VOLTA_MINIMA_DO_SUSTO } from '../../types/mapa/genteDeFundo'
+import { FORCA_MAXIMA_DO_BALANCO, FORCA_MINIMA_DO_BALANCO, LUGARES_DA_GENTE, type AreaDeGente } from '../../types/mapa/vida'
+import { areaDaSala, fazerDaArea, horaDaArea, nivelDaArea, quantosNaHora, sustoDaArea } from '../../lib/vida/gente/area'
+import { lugarDaSala } from '../../lib/vida/gente/lugar'
+import { periodoDaSessao, useAdventureStore } from '../../stores/adventureStore'
+import { useEscolhaNoMapaStore } from '../../stores/escolhaNoMapaStore'
+import { useMapStore } from '../../stores/mapStore'
+import { useToastStore } from '../../stores/toastStore'
+import { useVidaStore } from '../../stores/vidaStore'
+import { Toggle } from '../Toggle'
+import { armarOFalo, DONO_DO_FALO } from './faloComAqueleAli'
+import * as R from './rotulosDaGente'
+import './gente.css'
+
+export interface GenteDaSalaProps {
+  salaId: string
+}
+
+const HORAS = ['dia', 'tarde', 'noite'] as const
+
+export function GenteDaSala({ salaId }: GenteDaSalaProps) {
+  const area = useMapStore((s) => areaDaSala(s.map, salaId))
+  const nivelId = useId()
+  const dicaId = useId()
+  if (area === null) {
+    return (
+      <div className="lb-gente">
+        <p id={dicaId} className="lb-field__hint">
+          {R.DICA_SEM_GENTE}
+        </p>
+        <div className="lb-seg" role="group" aria-label={R.ROTULO_DO_NIVEL} aria-describedby={dicaId}>
+          {NIVEIS_DA_GENTE.map((nivel) => (
+            <button key={nivel} type="button" className="lb-seg__option" onClick={() => useMapStore.getState().porGenteNaSala(salaId, nivel)}>
+              {R.NOME_DO_NIVEL[nivel]} <span className="lb-num">{QUANTIDADE_DO_NIVEL[nivel]}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    )
+  }
+  const nivel = nivelDaArea(area)
+  return (
+    <div className="lb-gente">
+      <Toggle label={R.LIGADA} checked={area.ligada !== false} onChange={(ligada) => useMapStore.getState().mudarAreaDeGente(area.id, { ligada })} />
+      <div className="lb-field">
+        <span id={nivelId} className="lb-label">
+          {R.ROTULO_DO_NIVEL}
+        </span>
+        <div className="lb-seg" role="radiogroup" aria-labelledby={nivelId}>
+          {NIVEIS_DA_GENTE.map((n) => (
+            <button key={n} type="button" role="radio" aria-checked={nivel === n} className="lb-seg__option" onClick={() => useMapStore.getState().porGenteNaSala(salaId, n)}>
+              {R.NOME_DO_NIVEL[n]} <span className="lb-num">{QUANTIDADE_DO_NIVEL[n]}</span>
+            </button>
+          ))}
+        </div>
+        <AgoraNaHora area={area} />
+      </div>
+      <OQueFazem area={area} />
+      <div className="lb-gente__acoes">
+        <BotaoDeAssustar area={area} />
+        <BotaoDoFalo />
+      </div>
+      <details className="lb-gente__ajustes">
+        <summary className="lb-label">{R.AJUSTES}</summary>
+        <AjustesDaArea area={area} salaId={salaId} />
+      </details>
+      <button type="button" className="lb-btn lb-btn--ghost lb-btn--block" onClick={() => useMapStore.getState().tirarAGente(area.id)}>
+        {R.TIRAR_A_GENTE}
+      </button>
+    </div>
+  )
+}
+
+function AgoraNaHora({ area }: { area: AreaDeGente }) {
+  const periodo = useAdventureStore((s) => periodoDaSessao(s))
+  return <p className="lb-field__hint">{R.agoraNaHora(periodo, area.ligada === false ? 0 : quantosNaHora(area, periodo))}</p>
+}
+
+function OQueFazem({ area }: { area: AreaDeGente }) {
+  const rotuloId = useId()
+  const fazer = fazerDaArea(area)
+  return (
+    <div className="lb-field">
+      <span id={rotuloId} className="lb-label">
+        {R.ROTULO_DO_FAZER}
+      </span>
+      <div className="lb-seg lb-seg--grid" role="radiogroup" aria-labelledby={rotuloId}>
+        {FAZERES_DA_GENTE.map((f) => (
+          <button key={f} type="button" role="radio" aria-checked={fazer === f} className="lb-seg__option" onClick={() => useMapStore.getState().mudarAreaDeGente(area.id, { fazer: f })}>
+            {R.NOME_DO_FAZER[f]}
+          </button>
+        ))}
+      </div>
+      <p className="lb-field__hint">{R.DICA_DO_FAZER[fazer]}</p>
+    </div>
+  )
+}
+
+function BotaoDeAssustar({ area }: { area: AreaDeGente }) {
+  const dicaId = useId()
+  const desligado = !sustoDaArea(area).ligado || area.ligada === false
+  return (
+    <>
+      <button
+        type="button"
+        className="lb-btn lb-btn--block"
+        disabled={desligado}
+        aria-describedby={dicaId}
+        onClick={() => useToastStore.getState().push('info', R.correram(useVidaStore.getState().assustarAArea(area.id)))}
+      >
+        {R.ASSUSTAR}
+      </button>
+      <p id={dicaId} className="lb-field__hint lb-gente__dica">
+        {R.DICA_DE_ASSUSTAR}
+      </p>
+    </>
+  )
+}
+
+function BotaoDoFalo() {
+  const dicaId = useId()
+  const armado = useEscolhaNoMapaStore((s) => s.escolha?.dono === DONO_DO_FALO)
+  // O painel fechou (outra seleção): o clique armado não fica solto no mapa.
+  useEffect(
+    () => () => {
+      if (useEscolhaNoMapaStore.getState().escolha?.dono === DONO_DO_FALO) useEscolhaNoMapaStore.getState().desarmar()
+    },
+    [],
+  )
+  return (
+    <>
+      <button
+        type="button"
+        className="lb-btn lb-btn--block"
+        aria-pressed={armado}
+        aria-describedby={dicaId}
+        onClick={() => (armado ? useEscolhaNoMapaStore.getState().desarmar() : armarOFalo())}
+      >
+        {R.FALO_COM_AQUELE_ALI}
+      </button>
+      <p id={dicaId} className="lb-field__hint lb-gente__dica">
+        {R.DICA_DO_FALO}
+      </p>
+    </>
+  )
+}
+
+function AjustesDaArea({ area, salaId }: { area: AreaDeGente; salaId: string }) {
+  const mudar = useMapStore.getState().mudarAreaDeGente
+  const hora = horaDaArea(area)
+  const susto = sustoDaArea(area)
+  const roupa = area.roupaDoLugar ?? { ligada: true }
+  const balanco = area.balanco ?? { ligado: true, forca: 1 }
+  const lugarDoMapa = useMapStore((s) => lugarDaSala(s.map, salaId))
+  const lugarId = useId()
+  return (
+    <div className="lb-gente__ajustes-corpo">
+      <Toggle label={R.POR_HORA} checked={hora.ligada} onChange={(ligada) => mudar(area.id, { porHora: { ...hora, ligada } })} />
+      {HORAS.map((h) => (
+        <Deslizante
+          key={h}
+          rotulo={R.NOME_DA_HORA[h]}
+          valor={hora[h]}
+          min={0}
+          max={100}
+          passo={10}
+          unidade="%"
+          desligado={!hora.ligada}
+          aoMudar={(v) => mudar(area.id, { porHora: { ...hora, [h]: v } }, `hora-${h}`)}
+        />
+      ))}
+      <Toggle label={R.ROUPA_DO_LUGAR} checked={roupa.ligada} onChange={(ligada) => mudar(area.id, { roupaDoLugar: { ...roupa, ligada } })} />
+      <div className="lb-field">
+        <label className="lb-label" htmlFor={lugarId}>
+          {R.ROUPA_DO_LUGAR}
+        </label>
+        <select
+          id={lugarId}
+          className="lb-input"
+          disabled={!roupa.ligada}
+          value={roupa.lugar ?? ''}
+          onChange={(e) => {
+            const lugar = LUGARES_DA_GENTE.find((l) => l === e.target.value)
+            mudar(area.id, { roupaDoLugar: lugar === undefined ? { ligada: roupa.ligada } : { ligada: roupa.ligada, lugar } })
+          }}
+        >
+          <option value="">{`${R.LUGAR_DO_MAPA} (${R.NOME_DO_LUGAR[lugarDoMapa]})`}</option>
+          {LUGARES_DA_GENTE.map((l) => (
+            <option key={l} value={l}>
+              {R.NOME_DO_LUGAR[l]}
+            </option>
+          ))}
+        </select>
+      </div>
+      <Toggle label={R.BALANCO} checked={balanco.ligado} onChange={(ligado) => mudar(area.id, { balanco: { ...balanco, ligado } })} />
+      <Deslizante
+        rotulo={R.FORCA}
+        valor={balanco.forca}
+        min={FORCA_MINIMA_DO_BALANCO}
+        max={FORCA_MAXIMA_DO_BALANCO}
+        passo={0.1}
+        unidade="×"
+        desligado={!balanco.ligado}
+        aoMudar={(forca) => mudar(area.id, { balanco: { ...balanco, forca } }, 'balanco')}
+      />
+      <Toggle label={R.SUSTO} checked={susto.ligado} onChange={(ligado) => mudar(area.id, { susto: { ...susto, ligado } })} />
+      <Deslizante
+        rotulo={R.VOLTA}
+        valor={susto.volta}
+        min={VOLTA_MINIMA_DO_SUSTO}
+        max={VOLTA_MAXIMA_DO_SUSTO}
+        passo={10}
+        unidade=" s"
+        desligado={!susto.ligado}
+        aoMudar={(volta) => mudar(area.id, { susto: { ...susto, volta } }, 'susto')}
+      />
+    </div>
+  )
+}
+
+interface DeslizanteProps {
+  rotulo: string
+  valor: number
+  min: number
+  max: number
+  passo: number
+  unidade: string
+  desligado: boolean
+  aoMudar: (valor: number) => void
+}
+
+function Deslizante({ rotulo, valor, min, max, passo, unidade, desligado, aoMudar }: DeslizanteProps) {
+  const id = useId()
+  // O número mostra o arrasto na hora; o mapa recebe o mesmo valor (um passo só do Ctrl+Z por arrasto).
+  const [mostrado, setMostrado] = useState(valor)
+  useEffect(() => setMostrado(valor), [valor])
+  return (
+    <div className="lb-field">
+      <div className="lb-section__row">
+        <label className="lb-label" htmlFor={id}>
+          {rotulo}
+        </label>
+        <span className="lb-num">
+          {Number.isInteger(mostrado) ? mostrado : mostrado.toFixed(1)}
+          {unidade}
+        </span>
+      </div>
+      <input
+        id={id}
+        className="lb-range"
+        type="range"
+        min={min}
+        max={max}
+        step={passo}
+        value={mostrado}
+        disabled={desligado}
+        onChange={(e) => {
+          const v = Number(e.target.value)
+          setMostrado(v)
+          aoMudar(v)
+        }}
+      />
+    </div>
+  )
+}

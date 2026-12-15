@@ -8,6 +8,10 @@ import type { Region } from '../../types/map'
 import { AdvancedField, AdvancedSection } from '../AdvancedSection'
 import { RegionJoinField, RegionLinkWallsButton, RegionSmoothButton, RegionStrokeWidthFields, RegionStyleControls } from '../RegionStyleControls'
 import { RoomControls } from '../RoomControls'
+import { GenteDaSala } from '../gente/GenteDaSala'
+import { resumoDaGente } from '../gente/rotulosDaGente'
+import { areaDaSala, fazerDaArea } from '../../lib/vida/gente/area'
+import { useMapStore } from '../../stores/mapStore'
 import { ItemTransformControls, type ItemTransformControlsProps } from '../ItemTransformControls'
 import { ToolPropertiesSection } from '../ToolPropertiesSection'
 import { FillControls } from '../FillControls'
@@ -98,6 +102,12 @@ export function montarTravaDaSala(salaSelecionada: Region | null, trava: ItemTra
   return salaSelecionada === null || trava === undefined ? undefined : <ItemTransformControls {...trava} semTitulo />
 }
 
+/** O resumo da ficha Gente fechada, lido na hora de montar o painel ("24 pessoas · Passeia"); sem gente, nada. */
+function resumoDaGenteDaSala(salaId: string): string | undefined {
+  const area = areaDaSala(useMapStore.getState().map, salaId)
+  return area === null ? undefined : resumoDaGente(area.quantidade, fazerDaArea(area))
+}
+
 /** Sala no topo: o nome é o que o usuário quer mexer logo depois de desenhar, e no fim do painel ele precisava rolar para achar. */
 export function montarSecaoDaSala({ selectedRegion, groups, regionStyle, room }: ContextoDaRegiao, aparencia: ReactNode, trava: ReactNode) {
   return (
@@ -132,6 +142,8 @@ export function montarSecaoDaSala({ selectedRegion, groups, regionStyle, room }:
           aparencia={aparencia}
           resumoDaAparencia={regionStyle.pattern === 'hatch' ? 'Hachurado' : 'Sólido'}
           trava={trava}
+          gente={<GenteDaSala salaId={selectedRegion.id} />}
+          resumoDaGente={resumoDaGenteDaSala(selectedRegion.id)}
           {...room}
         />
       </ToolPropertiesSection>

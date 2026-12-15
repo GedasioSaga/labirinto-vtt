@@ -6,7 +6,7 @@
 import { create } from 'zustand'
 
 export interface EscolhaNoMapa {
-  /** O ponto já vem no centro da casa clicada. */
+  /** O ponto exato do clique no mundo (sem encaixe na casa). */
   aoEscolher: (ponto: { x: number; y: number }) => void
   /** Quem armou: o aviso no mapa mostra só a sua. */
   dono: string

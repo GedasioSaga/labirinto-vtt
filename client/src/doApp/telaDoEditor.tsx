@@ -6,6 +6,7 @@ import { escolherCasaDoMestre } from '../components/batalha/colocacaoDoMestre'
 import { tremer } from '../components/batalha/EfeitosDaBatalha'
 import { FaixaDoMestre } from '../components/batalha/FaixaDoMestre'
 import { AvisoDaColocacao } from '../components/batalha/InvocacoesDoMestre'
+import { AvisoDoFalo, LegendaDaGente } from '../components/gente/GenteNoMapa'
 import { consultaDoMestre, escolherFichaDoMestre, guardarConsultaDoMestre } from '../components/batalha/miraDoMestre'
 import { BotaoDaVisaoDosJogadores } from '../components/BotaoDaVisaoDosJogadores'
 import { CamadaDeRolagens } from '../components/dados3d/CamadaDeRolagens'
@@ -254,6 +255,9 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
         {batalhaDBTNaTela && <EfeitosDoMestreDBT sceneKey={chaveDaCenaAberta} consulta={consultaDoMestre} />}
         {/* INVOCAÇÃO F3: "Clique na casa onde o Lobo nasce", com o Cancelar (Esc). */}
         {colocandoInvocado && <AvisoDaColocacao />}
+        {/* ROTINA DE NPC (R1.2 e R1.4): o "Falo com aquele ali" armado (Esc cancela) e a legenda de 3 linhas. */}
+        <AvisoDoFalo />
+        <LegendaDaGente />
         {/* Fechado, o menu ainda sai em 120 ms com os rótulos de quando fechou (`ComSaida`). */}
         <ComSaida>
         {tokenMenu !== null && tokenDoMenu !== undefined && jogadoresDoMenu.length > 0 && (

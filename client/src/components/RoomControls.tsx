@@ -134,6 +134,10 @@ export interface RoomControlsProps {
   resumoDaAparencia?: string
   /** Ficha TRAVA: Travado e Oculto para jogadores, montados pelo painel sem título. Ausente omite a ficha. */
   trava?: ReactNode
+  /** Ficha GENTE DE FUNDO (rotina de NPC, R1.4): o painel da gente da sala. Ausente omite a ficha. */
+  gente?: ReactNode
+  /** O resumo da Gente fechada: "24 pessoas · Passeia". */
+  resumoDaGente?: string
 }
 
 interface RoomRotationFieldProps {
@@ -573,6 +577,8 @@ export function RoomControls({
   aparencia,
   resumoDaAparencia,
   trava,
+  gente,
+  resumoDaGente,
 }: RoomControlsProps) {
   // Da store: ligar a chave "Nomes dos lugares" no Configurar cena, ou apagar
   // o nome, troca o estilo do título pela dica sem passar pelo App.
@@ -785,6 +791,12 @@ export function RoomControls({
         {(opcionais.length > 0 || onCreateRoomInside !== undefined) && (
           <FichaDaSalaLembrada id="extras" titulo="Acrescentar" icone="mais" padrao>
             <Acrescimos opcionais={opcionais} onCreateRoomInside={onCreateRoomInside} />
+          </FichaDaSalaLembrada>
+        )}
+
+        {gente !== undefined && (
+          <FichaDaSalaLembrada id="gente" titulo="Gente de fundo" icone="grupo" padrao={false} resumo={resumoDaGente}>
+            {gente}
           </FichaDaSalaLembrada>
         )}
 
