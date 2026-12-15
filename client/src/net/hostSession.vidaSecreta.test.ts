@@ -715,3 +715,45 @@ describe('hostSession: o jeito guardado, a ronda do lápis e a cor não chegam �
     for (const segredo of [COR_DO_MESTRE, 'jeito_guarda_do_tome', 'desenhada', 'esperto']) expect(json, segredo).not.toContain(segredo)
   })
 })
+
+/**
+ * R4 (o guarda que investiga): o guarda correndo atrás de uma ficha fora da vista da Ana, o "!" do flagra cuja causa
+ * ela não vê, o "Ao flagrar" na ficha e o alcance na sala secreta (a ficha presa, congelada) chegam a ela iguais à mesa
+ * sem nada disso: as mesmas mensagens, nos mesmos instantes, `rev` e `base` incluídos. O guarda que flagrou está À
+ * VISTA dela: só a causa (`lib/nevoa/vidaParaJogador.ts`) segura o "!".
+ */
+describe('hostSession: a caçada e o alcance do guarda não vazam (R4)', () => {
+  const MARCA_DA_PRACA = { tokenId: 'npc-vida', sinal: '?' as const, ate: Number.POSITIVE_INFINITY }
+  const avisosDaPraca = (mapa: MapData, marcas: AvisosDaCena['marcas'] = []) => ({
+    praca: { cones: conesDasFichasComVida(mapa, new Map([['npc-vida', 0]])), avisos: { marcas: [MARCA_DA_PRACA, ...marcas], ondas: [] } },
+    outra: {},
+  })
+  const vigia = (aoFlagrar?: 'pergunta') => ficha('g-vigia', 700, 600, { vida: { sala: 'r-praca', jeito: 'guarda', ...(aoFlagrar === undefined ? {} : { aoFlagrar }) } })
+  /** No cofre: o Tomé parado e a Cris parada (a mesa sem caçada). */
+  const parados = () => ({ praca: [ficha('g-tome', 1180, 340, { vida: { sala: 'r-cofre', jeito: 'guarda' } }), ficha('f-cris', 1300, 460)], outra: [] })
+  /** No cofre: o Tomé corre atrás da Cris, alcança no tique 4 e o mestre a prende no 6 (congelada). */
+  const cacada = (t: number) => ({
+    praca: [
+      ficha('g-tome', 1180 + Math.min(t, 4) * 20, 340 + Math.min(t, 4) * 20, { vida: { sala: 'r-cofre', jeito: 'guarda', aoFlagrar: 'corre' } }),
+      ficha('f-cris', 1300 - Math.min(t, 4) * 5, 460, t >= 6 ? { congelado: true } : {}),
+    ],
+    outra: [],
+  })
+  const FLAGRAS: AvisosDaCena['marcas'] = [
+    { tokenId: 'g-vigia', sinal: '!', ate: Number.POSITIVE_INFINITY, causa: { tipo: 'ficha', tokenId: 'f-cris' } },
+    { tokenId: 'g-tome', sinal: '!', ate: Number.POSITIVE_INFINITY, causa: { tipo: 'ficha', tokenId: 'f-cris' } },
+  ]
+
+  it('caçada fora da vista e alcance na sala secreta: as mesmas mensagens, nos mesmos instantes, da mesa calma', () => {
+    const calma = mesa({ gente: (t) => ({ praca: aVista(t), outra: [] }), difunde: A_CADA_TIQUE, guardas: [vigia()], fichasComVida: parados, avisos: (_t, mapa) => avisosDaPraca(mapa) })
+    const comCacada = mesa({ gente: (t) => ({ praca: aVista(t), outra: [] }), difunde: A_CADA_TIQUE, guardas: [vigia('pergunta')], fichasComVida: cacada, avisos: (t, mapa) => avisosDaPraca(mapa, t >= 1 ? FLAGRAS : []) })
+    expect(comCacada.length).toBe(calma.length)
+    comCacada.forEach((e, i) => expect(e, `mensagem ${i}`).toEqual(calma[i]))
+    expect(JSON.stringify(comCacada)).not.toContain('pergunta')
+  })
+
+  it('controle: o "!" do vigia sem causa chega a ela', () => {
+    const semCausa = mesa({ gente: (t) => ({ praca: aVista(t), outra: [] }), difunde: A_CADA_TIQUE, guardas: [vigia()], fichasComVida: parados, avisos: (_t, mapa) => avisosDaPraca(mapa, [{ tokenId: 'g-vigia', sinal: '!', ate: Number.POSITIVE_INFINITY }]) })
+    expect(genteDaAna(semCausa).at(-1)?.marcas).toEqual([['g-vigia', 1], ['npc-vida', 0]])
+  })
+})

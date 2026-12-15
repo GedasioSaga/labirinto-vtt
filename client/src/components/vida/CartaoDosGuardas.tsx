@@ -1,0 +1,209 @@
+import type { ReactNode } from 'react'
+import {
+  conversar,
+  correrAtras,
+  deixarPassar,
+  esquecer,
+  paraALuta,
+  prender,
+  presasDe,
+  soltar,
+  todosEsquecem,
+  type FaseDoGuarda,
+} from '../../lib/vida/guarda'
+import type { FichaComVida } from '../../lib/vida/fichas'
+import { useLivroDaMesaStore } from '../../stores/livroDaMesaStore'
+import { useMapStore } from '../../stores/mapStore'
+import { useVidaStore } from '../../stores/vidaStore'
+import type { Token } from '../../types/map'
+import { BotaoQuePergunta } from './BotaoQuePergunta'
+import * as R from './rotulosDoGuarda'
+import './guarda.css'
+
+/** O cartão mostra no máximo isto de linhas; o resto vira "mais N guardas". */
+export const LINHAS_DO_CARTAO = 3
+
+type TipoDaLinha = 'alcancou' | 'pergunta' | 'viu' | 'prendeu' | 'conversa' | 'luta' | 'corre' | 'procura'
+
+export interface LinhaDoCartao {
+  readonly tipo: TipoDaLinha
+  readonly guarda: string
+  readonly ficha: string
+}
+
+/** A ordem do cartão: primeiro o que espera o mestre. */
+const ORDEM: readonly TipoDaLinha[] = ['alcancou', 'pergunta', 'viu', 'conversa', 'prendeu', 'luta', 'corre', 'procura']
+const FASE_NA_LINHA: Partial<Record<FaseDoGuarda, TipoDaLinha>> = {
+  alcancou: 'alcancou',
+  pergunta: 'pergunta',
+  prendeu: 'prendeu',
+  conversa: 'conversa',
+  luta: 'luta',
+  corre: 'corre',
+  procura: 'procura',
+}
+
+/** As linhas do cartão para os guardas da cena aberta (`naCena`), na ordem do que espera o mestre. Puro. */
+export function linhasDoCartao(fichas: ReadonlyMap<string, FichaComVida>, vistos: ReturnType<typeof useVidaStore.getState>['vistos'], naCena: ReadonlySet<string>): LinhaDoCartao[] {
+  const linhas: LinhaDoCartao[] = []
+  const ocupados = new Set<string>()
+  for (const [guarda, f] of fichas) {
+    const tipo = f.guarda === undefined ? undefined : FASE_NA_LINHA[f.guarda.fase]
+    if (tipo === undefined || f.guarda?.alvo === undefined || !naCena.has(guarda)) continue
+    linhas.push({ tipo, guarda, ficha: f.guarda.alvo })
+    ocupados.add(guarda)
+  }
+  for (const v of vistos) if (naCena.has(v.guarda) && !ocupados.has(v.guarda)) linhas.push({ tipo: 'viu', guarda: v.guarda, ficha: v.ficha })
+  return linhas.sort((a, b) => ORDEM.indexOf(a.tipo) - ORDEM.indexOf(b.tipo))
+}
+
+/** A chave que muda só quando o cartão muda (o tique não re-desenha o cartão à toa). */
+function chaveDoCartao(fichas: ReadonlyMap<string, FichaComVida>, vistos: ReturnType<typeof useVidaStore.getState>['vistos']): string {
+  const partes: string[] = []
+  for (const [id, f] of fichas) if (f.guarda !== undefined && f.guarda.fase !== 'volta' && f.guarda.fase !== 'estranhou') partes.push(`${id}:${f.guarda.fase}:${f.guarda.alvo ?? ''}`)
+  for (const v of vistos) partes.push(`v:${v.guarda}:${v.ficha}`)
+  return partes.join('|')
+}
+
+/** Uma ação pura do mestre nos guardas, na hora (`folga`: a suspeita sobre essas fichas zera). */
+function mandar(acao: (fichas: ReadonlyMap<string, FichaComVida>, agora: number) => Map<string, FichaComVida>, folga?: readonly string[]): void {
+  useVidaStore.getState().mudarOsGuardas(acao, folga)
+}
+
+function nomeDe(tokens: readonly Token[], id: string): string {
+  return tokens.find((t) => t.id === id)?.name ?? id
+}
+
+function Botao({ children, onClick, primario = false }: { children: ReactNode; onClick: () => void; primario?: boolean }) {
+  return (
+    <button type="button" className={primario ? 'lb-btn lb-btn--primary lb-guardas__botao' : 'lb-btn lb-btn--ghost lb-guardas__botao'} onClick={onClick}>
+      {children}
+    </button>
+  )
+}
+
+/** Os botões de uma linha: o que o mestre decide naquele momento. */
+function BotoesDaLinha({ linha, tokens }: { linha: LinhaDoCartao; tokens: readonly Token[] }) {
+  const { guarda, ficha } = linha
+  const nomeDaFicha = nomeDe(tokens, ficha)
+  const soltarA = <Botao onClick={() => mandar((fs, agora) => soltar(fs, ficha, agora), [ficha])}>{R.soltar(nomeDaFicha)}</Botao>
+  const escapar = <Botao onClick={() => mandar((fs, agora) => deixarPassar(fs, guarda, agora), [ficha])}>{R.DEIXAR_ESCAPAR}</Botao>
+  const prenderA = (
+    <Botao primario onClick={() => mandar((fs, agora) => prender(fs, guarda, agora))}>
+      {R.prender(nomeDaFicha)}
+    </Botao>
+  )
+  const batalha = (
+    <Botao
+      onClick={() => {
+        // Quem liga a luta é a batalha que já existe: o guarda fica com ela e a página Batalha abre para o mestre.
+        mandar((fs, agora) => paraALuta(fs, guarda, agora))
+        useLivroDaMesaStore.getState().abrirPagina('batalha', true)
+      }}
+    >
+      {R.ABRIR_BATALHA}
+    </Botao>
+  )
+  switch (linha.tipo) {
+    case 'alcancou':
+      return (
+        <>
+          {prenderA}
+          {escapar}
+          {batalha}
+          <Botao onClick={() => mandar((fs, agora) => conversar(fs, guarda, agora))}>{R.CONVERSAR}</Botao>
+        </>
+      )
+    case 'conversa':
+      return (
+        <>
+          {prenderA}
+          {batalha}
+          {escapar}
+        </>
+      )
+    case 'pergunta':
+      return (
+        <>
+          <Botao primario onClick={() => mandar((fs, agora) => correrAtras(fs, guarda, agora))}>
+            {R.CORRER_ATRAS}
+          </Botao>
+          <Botao onClick={() => mandar((fs, agora) => deixarPassar(fs, guarda, agora), [ficha])}>{R.DEIXAR_PASSAR}</Botao>
+        </>
+      )
+    case 'viu': {
+      const ela = tokens.find((t) => t.id === ficha)
+      return ela === undefined ? null : <Botao onClick={() => mandar((fs, agora) => correrAtras(fs, guarda, agora, ficha, { x: ela.x, y: ela.y }))}>{R.MANDAR_ATRAS}</Botao>
+    }
+    case 'prendeu':
+    case 'luta':
+      return soltarA
+    case 'corre':
+    case 'procura':
+      return <Botao onClick={() => mandar((fs, agora) => esquecer(fs, guarda, agora))}>{R.esquece(nomeDe(tokens, guarda))}</Botao>
+  }
+}
+
+const TEXTO_DA_LINHA: Readonly<Record<TipoDaLinha, (guarda: string, ficha: string) => string>> = {
+  alcancou: R.alcancou,
+  pergunta: R.flagrouPergunta,
+  viu: R.viu,
+  prendeu: R.prendeu,
+  conversa: R.conversa,
+  luta: R.emLuta,
+  corre: R.correAtras,
+  procura: R.procura,
+}
+
+/** R4.2: o "Soltar Cris" do clique direito em cima da ficha presa; solta, ou ficha de ninguém, `undefined`. */
+export function soltarDoMenu(tokenId: string, nome: string): { rotulo: string; onSoltar: () => void } | undefined {
+  if (!presasDe(useVidaStore.getState().fichas).has(tokenId)) return undefined
+  return { rotulo: R.soltar(nome), onSoltar: () => mandar((fs, agora) => soltar(fs, tokenId, agora), [tokenId]) }
+}
+
+/**
+ * O CARTÃO DOS GUARDAS (R4.2 da rotina de NPC): um cartão só para todos os guardas da cena aberta, no canto de cima à
+ * esquerda (longe do Livro), com até 3 linhas. O alcance espera o mestre: "Prender", "Deixar escapar", "Abrir batalha"
+ * e "Conversar". Embaixo, "Todos esquecem" pergunta antes quando há alguém preso ou uma caçada (o 1º clique troca o
+ * rótulo, o 2º faz). Nada daqui vai ao jogador: a ficha presa só fica congelada, depois da decisão.
+ */
+export function CartaoDosGuardas() {
+  // Só a chave re-desenha o cartão; o resto é lido na hora.
+  useVidaStore((s) => chaveDoCartao(s.fichas, s.vistos))
+  // A cena trocada (outras fichas) também muda o cartão.
+  useMapStore((s) => s.map.tokens.map((t) => t.id).join())
+  const { fichas, vistos } = useVidaStore.getState()
+  const tokens = useMapStore.getState().map.tokens
+  const naCena = new Set(tokens.map((t) => t.id))
+  const linhas = linhasDoCartao(fichas, vistos, naCena)
+  if (linhas.length === 0) return null
+  const presas = [...presasDe(fichas).keys()].filter((id) => naCena.has(id))
+  const cacando = linhas.some((l) => l.tipo !== 'viu')
+  const pergunta = R.perguntaDoTodosEsquecem(presas.map((id) => nomeDe(tokens, id)), cacando)
+  const alvos = [...new Set(linhas.map((l) => l.ficha))]
+  const acalmar = () => mandar((fs, agora) => todosEsquecem(fs, agora), alvos)
+  const fora = linhas.length - LINHAS_DO_CARTAO
+  return (
+    <section className="lb-guardas" aria-label={R.TITULO_DO_CARTAO}>
+      <h2 className="lb-guardas__titulo">{R.TITULO_DO_CARTAO}</h2>
+      <ul className="lb-guardas__linhas">
+        {linhas.slice(0, LINHAS_DO_CARTAO).map((linha) => (
+          <li key={`${linha.guarda}:${linha.tipo}`} className="lb-guardas__linha" data-tipo={linha.tipo}>
+            <span className="lb-guardas__texto">{TEXTO_DA_LINHA[linha.tipo](nomeDe(tokens, linha.guarda), nomeDe(tokens, linha.ficha))}</span>
+            <span className="lb-guardas__botoes">
+              <BotoesDaLinha linha={linha} tokens={tokens} />
+            </span>
+          </li>
+        ))}
+      </ul>
+      {fora > 0 && <p className="lb-guardas__mais">{R.maisGuardas(fora)}</p>}
+      {pergunta === null ? (
+        <button type="button" className="lb-btn lb-btn--ghost lb-guardas__acalmar" onClick={acalmar}>
+          {R.TODOS_ESQUECEM}
+        </button>
+      ) : (
+        <BotaoQuePergunta rotulo={R.TODOS_ESQUECEM} pergunta={pergunta} onConfirmar={acalmar} className="lb-btn lb-btn--ghost lb-guardas__acalmar" />
+      )}
+    </section>
+  )
+}

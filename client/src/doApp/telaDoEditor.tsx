@@ -7,6 +7,7 @@ import { tremer } from '../components/batalha/EfeitosDaBatalha'
 import { FaixaDoMestre } from '../components/batalha/FaixaDoMestre'
 import { AvisoDaColocacao } from '../components/batalha/InvocacoesDoMestre'
 import { AvisoDoFalo, LegendaDaGente } from '../components/gente/GenteNoMapa'
+import { CartaoDosGuardas, soltarDoMenu } from '../components/vida/CartaoDosGuardas'
 import { consultaDoMestre, escolherFichaDoMestre, guardarConsultaDoMestre } from '../components/batalha/miraDoMestre'
 import { BotaoDaVisaoDosJogadores } from '../components/BotaoDaVisaoDosJogadores'
 import { CamadaDeRolagens } from '../components/dados3d/CamadaDeRolagens'
@@ -258,6 +259,8 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
         {/* ROTINA DE NPC (R1.2 e R1.4): o "Falo com aquele ali" armado (Esc cancela) e a legenda de 3 linhas. */}
         <AvisoDoFalo />
         <LegendaDaGente />
+        {/* ROTINA DE NPC (R4.2): o cartão dos guardas (alcance, presa, caçada), no canto de cima à esquerda. */}
+        <CartaoDosGuardas />
         {/* Fechado, o menu ainda sai em 120 ms com os rótulos de quando fechou (`ComSaida`). */}
         <ComSaida>
         {tokenMenu !== null && tokenDoMenu !== undefined && jogadoresDoMenu.length > 0 && (
@@ -274,6 +277,7 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
             jogadores={jogadoresDoMenu}
             // O "Recado" do Grupo, só para ele: sem sala não há quem leia.
             onMensagem={room === null ? undefined : (playerId, text) => hostBridgeRef.current?.playerNote(playerId, text) ?? null}
+            soltar={soltarDoMenu(tokenDoMenu.id, tokenDoMenu.name)}
             onClose={closeTokenMenu}
           />
         )}

@@ -31,6 +31,8 @@ export interface TokenContextMenuProps {
   jogadores: readonly JogadorDoToken[]
   /** Manda a mensagem SÓ a este jogador. Ausente = sala fechada: não há quem leia, e o item some. */
   onMensagem?: (playerId: string, text: string) => PlayerNoteDelivery
+  /** R4.2 da rotina de NPC: a ficha que um guarda prendeu ganha "Soltar Cris" no lugar do Congelar. */
+  soltar?: { rotulo: string; onSoltar: () => void }
   onClose: () => void
 }
 
@@ -60,7 +62,7 @@ export function mensagemDoTokenFeedback(name: string, delivery: PlayerNoteDelive
  * menu da seleção (`ItensDaAparenciaDaFicha`), porque no token de jogador o
  * botão direito abre ESTE menu.
  */
-export function TokenContextMenu({ tokenId, tokenName, x, y, congelado, onCongelar, jogadores, onMensagem, onClose, saindo = false }: TokenContextMenuProps & ComSaidaFilho) {
+export function TokenContextMenu({ tokenId, tokenName, x, y, congelado, onCongelar, jogadores, onMensagem, soltar, onClose, saindo = false }: TokenContextMenuProps & ComSaidaFilho) {
   const menuRef = useRef<HTMLDivElement | null>(null)
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([])
   // Quem tinha o foco antes de o menu abrir: o Esc devolve a ele.
@@ -157,13 +159,22 @@ export function TokenContextMenu({ tokenId, tokenName, x, y, congelado, onCongel
   }
 
   const items = [
-    {
-      label: congelado ? 'Descongelar' : 'Congelar',
-      onSelect: () => {
-        onCongelar(!congelado)
-        onClose()
-      },
-    },
+    soltar === undefined
+      ? {
+          label: congelado ? 'Descongelar' : 'Congelar',
+          onSelect: () => {
+            onCongelar(!congelado)
+            onClose()
+          },
+        }
+      : {
+          // Presa pelo guarda: o floco é dele, e só o "Soltar" a solta (descongelar à mão voltaria no próximo tique).
+          label: soltar.rotulo,
+          onSelect: () => {
+            soltar.onSoltar()
+            onClose()
+          },
+        },
     ...(onMensagem === undefined
       ? []
       : jogadores.map((jogador) => ({

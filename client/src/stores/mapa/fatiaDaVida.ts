@@ -1,7 +1,7 @@
 /** Fatia da store do mapa: a VIDA da ficha (rotina de NPC, R2), cada passo com desfazer. A posição de quem anda, não. */
 import type { MapData, Token } from '../../types/map'
 import type { JeitoDaFicha, JeitoSalvo, PontoDoDia } from '../../types/mapa/diaDaFicha'
-import type { AtencaoDoGuarda, VidaDaFicha } from '../../types/mapa/vida'
+import type { AoFlagrar, AtencaoDoGuarda, VidaDaFicha } from '../../types/mapa/vida'
 import { vidaComJeito } from '../../lib/vida/jeitos/palpite'
 import { comVidaNaFicha, semVidaNaFicha } from '../../lib/vida/naFicha'
 import { diaComRonda } from '../../regras/vida/ronda'
@@ -25,6 +25,8 @@ export interface AcoesDaVida {
   darCorDaFicha: (tokenId: string, cor: string | null) => void
   /** R2.4: liga ou desliga o cone de visão dela. */
   ligarConeDaFicha: (tokenId: string, ligado: boolean) => void
+  /** R4.1: o "Ao flagrar" do guarda (Corre atrás, o padrão, tira o campo). */
+  darAoFlagrar: (tokenId: string, ao: AoFlagrar) => void
 }
 
 /** A ficha com vida muda a vida por `mudar`; sem a ficha ou sem vida, o mapa fica (e o passo não conta). */
@@ -82,6 +84,15 @@ export function criarFatiaDaVida(ctx: ContextoDaStore) {
     },
     ligarConeDaFicha: (tokenId: string, ligado: boolean) => {
       ctx.passoSeMudou((map) => comAVida(map, tokenId, (vida) => (vida.cone === ligado ? null : { ...vida, cone: ligado })))
+    },
+    darAoFlagrar: (tokenId: string, ao: AoFlagrar) => {
+      ctx.passoSeMudou((map) =>
+        comAVida(map, tokenId, (vida) => {
+          if ((vida.aoFlagrar ?? 'corre') === ao) return null
+          const { aoFlagrar: _antes, ...resto } = vida
+          return ao === 'corre' ? resto : { ...resto, aoFlagrar: ao }
+        }),
+      )
     },
   } satisfies AcoesDaVida
 }

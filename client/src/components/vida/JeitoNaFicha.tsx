@@ -7,6 +7,7 @@ import { useMapStore } from '../../stores/mapStore'
 import { useToastStore } from '../../stores/toastStore'
 import type { Token } from '../../types/map'
 import { ATENCOES_DO_GUARDA, type VidaDaFicha } from '../../types/mapa/vida'
+import { GuardaNaFicha } from './GuardaNaFicha'
 import { LapisDaRonda } from './LapisDaRonda'
 import { NOME_DO_JEITO } from './rotulosDaVida'
 import {
@@ -134,6 +135,7 @@ export function JeitoNaFicha({ token, vida }: JeitoNaFichaProps) {
           </div>
         </div>
       )}
+      {jeito === 'guarda' && <GuardaNaFicha token={token} vida={vida} />}
       <GuardarJeito token={token} vida={vida} />
       <details className="lb-jeitos__ajustes">
         <summary className="lb-label">{ROTULO_DOS_AJUSTES}</summary>

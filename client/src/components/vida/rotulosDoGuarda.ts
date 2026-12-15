@@ -1,0 +1,56 @@
+/**
+ * Os textos do guarda que investiga (R4.1 e R4.2 da rotina de NPC): o "Ao flagrar" da ficha, o cartão do alcance e os
+ * botões do guarda. Nenhum vai ao jogador. Os nomes entram sem artigo ("Prender Cris"): a ficha não diz se é "o" ou "a".
+ */
+import type { AoFlagrar } from '../../types/mapa/vida'
+
+export const ROTULO_DO_AO_FLAGRAR = 'Ao flagrar'
+
+export const NOME_DO_AO_FLAGRAR: Readonly<Record<AoFlagrar, string>> = {
+  corre: 'Corre atrás',
+  pergunta: 'Me pergunta',
+  alarme: 'Vai ao alarme',
+  avisa: 'Só me avisa',
+}
+
+/** Até o R4.3 (o alarme), "Vai ao alarme" age como "Só me avisa": a ficha diz isso. */
+export const DICA_DO_ALARME = 'O alarme chega depois: por enquanto ele só avisa você.'
+
+export const TITULO_DO_CARTAO = 'Guardas'
+
+/** As linhas do cartão, uma por guarda que espera o mestre. */
+export const alcancou = (guarda: string, ficha: string) => `${guarda} alcançou ${ficha}`
+export const flagrouPergunta = (guarda: string, ficha: string) => `${guarda} flagrou ${ficha}`
+export const viu = (guarda: string, ficha: string) => `${guarda} viu ${ficha}`
+export const prendeu = (guarda: string, ficha: string) => `${guarda} prendeu ${ficha}`
+export const conversa = (guarda: string, ficha: string) => `${guarda} conversa com ${ficha}`
+export const emLuta = (guarda: string, ficha: string) => `${guarda} vai à luta com ${ficha}`
+export const correAtras = (guarda: string, ficha: string) => `${guarda} corre atrás de ${ficha}`
+export const procura = (guarda: string, ficha: string) => `${guarda} procura ${ficha}`
+
+/** Os botões do alcance. */
+export const prender = (ficha: string) => `Prender ${ficha}`
+export const soltar = (ficha: string) => `Soltar ${ficha}`
+export const DEIXAR_ESCAPAR = 'Deixar escapar'
+export const ABRIR_BATALHA = 'Abrir batalha'
+export const CONVERSAR = 'Conversar'
+export const CORRER_ATRAS = 'Correr atrás'
+export const MANDAR_ATRAS = 'Mandar atrás'
+export const DEIXAR_PASSAR = 'Deixar passar'
+
+/** Quantos ficam fora do cartão (no máximo 3 linhas). */
+export const maisGuardas = (n: number) => (n === 1 ? 'mais 1 guarda' : `mais ${n} guardas`)
+
+/** Os botões do guarda na ficha dele. */
+export const pararGuarda = (guarda: string) => `Parar ${guarda}`
+export const fazerAndar = (guarda: string) => `Fazer ${guarda} andar`
+export const esquece = (guarda: string) => `${guarda} esquece`
+export const TIRAR_A_ROTINA = 'Tirar a rotina'
+
+/** "Todos esquecem": o primeiro clique pergunta (a cena calma faz direto). */
+export const TODOS_ESQUECEM = 'Todos esquecem'
+export function perguntaDoTodosEsquecem(presas: readonly string[], cacando: boolean): string | null {
+  if (presas.length === 1) return `Soltar ${presas[0] ?? ''} e acalmar?`
+  if (presas.length > 1) return `Soltar ${presas.length} fichas e acalmar?`
+  return cacando ? 'Encerrar a caçada e acalmar?' : null
+}

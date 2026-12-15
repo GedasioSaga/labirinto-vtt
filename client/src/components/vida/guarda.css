@@ -1,0 +1,108 @@
+/* O GUARDA QUE INVESTIGA (rotina de NPC, R4.2): o cartão dos guardas no mapa do mestre e o guarda na ficha. */
+
+/* O cartão fica no canto de cima à esquerda do mapa: o Livro do mestre cobre a direita. */
+.lb-guardas {
+  position: absolute;
+  top: var(--lb-space-3);
+  left: var(--lb-space-3);
+  z-index: 25;
+  display: grid;
+  gap: var(--lb-space-2);
+  width: min(24rem, calc(100% - 2 * var(--lb-space-3)));
+  padding: var(--lb-space-2) var(--lb-space-3);
+  border: 1px solid var(--lb-color-line);
+  border-radius: var(--lb-radius-md);
+  background: var(--lb-color-surface, #1d2129);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 35%);
+  font-size: 0.8125rem;
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    translate 160ms cubic-bezier(0.23, 1, 0.32, 1);
+
+  @starting-style {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+
+.lb-guardas__titulo {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lb-color-text-muted, #9aa3b2);
+}
+
+.lb-guardas__linhas {
+  display: grid;
+  gap: var(--lb-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lb-guardas__linha {
+  display: grid;
+  gap: var(--lb-space-1);
+}
+
+/* O que espera o mestre leva a borda da cor do alerta. */
+.lb-guardas__linha[data-tipo='alcancou'],
+.lb-guardas__linha[data-tipo='pergunta'] {
+  padding-left: var(--lb-space-2);
+  border-left: 3px solid var(--lb-color-warning, #e0a43a);
+}
+
+.lb-guardas__texto {
+  overflow-wrap: anywhere;
+}
+
+.lb-guardas__botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lb-space-1);
+}
+
+.lb-guardas__botao {
+  transition: transform 120ms ease-out;
+}
+
+.lb-guardas__botao:active,
+.lb-guardas__acalmar:active {
+  transform: scale(0.97);
+}
+
+.lb-guardas__mais {
+  margin: 0;
+  color: var(--lb-color-text-muted, #9aa3b2);
+}
+
+.lb-guardas__acalmar {
+  justify-self: start;
+}
+
+/* O guarda na ficha dele (cartão "O dia dele"). */
+.lb-guarda-na-ficha {
+  display: grid;
+  gap: var(--lb-space-2);
+}
+
+.lb-guarda-na-ficha__botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lb-space-1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-guardas {
+    transition: opacity 160ms ease;
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 0;
+    }
+  }
+}
