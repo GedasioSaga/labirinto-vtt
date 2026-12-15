@@ -75,6 +75,10 @@ export interface Figurante {
   desisteEm: number
   /** Fugindo de um susto (tiro, R0.3) até este instante (ms): corre e, ao chegar, espera o susto passar. */
   fogeAte?: number
+  /** R1.1, o que a área faz: para onde olha ao chegar ao alvo (assiste, trabalha, faz fila). */
+  olhaNoAlvo?: number
+  /** R1.1: quanto fica no alvo, em ms (assiste e fila 12 s, trabalha 7 s); ausente = a espera do passeio. */
+  esperaNoAlvoMs?: number
 }
 
 /** A velocidade de quem foge de um susto, em casas por segundo (o `gente.foge` do protótipo). */

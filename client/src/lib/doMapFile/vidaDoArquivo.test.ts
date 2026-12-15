@@ -64,4 +64,25 @@ describe('vida no arquivo do mapa', () => {
     ])
     expect(deserializeMap(serializeMap(lido))).toEqual(lido)
   })
+
+  it('R1.1 e R1.2: o que faz, a hora e o susto vão e voltam; tortos saem e a área fica; a área sem eles volta sem eles', () => {
+    const bruto = {
+      ...createEmptyMap('m', 'Vila', 10, 10, 50),
+      gente: [
+        { id: 'g1', sala: 'feira', quantidade: 40, fazer: 'fila', porHora: { ligada: true, dia: 100, tarde: 30, noite: 0 }, susto: { ligado: false, volta: 90 } },
+        { id: 'g2', sala: 'patio', quantidade: 24, fazer: 'dança', porHora: { ligada: true, dia: 'muita' }, susto: { ligado: true, volta: 9999 } },
+        { id: 'g3', sala: 'adega', quantidade: 12 },
+      ],
+    }
+    const lido = deserializeMap(JSON.stringify(bruto))
+    expect(lido.gente).toEqual([
+      { id: 'g1', sala: 'feira', quantidade: 40, fazer: 'fila', porHora: { ligada: true, dia: 100, tarde: 30, noite: 0 }, susto: { ligado: false, volta: 90 } },
+      { id: 'g2', sala: 'patio', quantidade: 24, susto: { ligado: true, volta: 180 } },
+      { id: 'g3', sala: 'adega', quantidade: 12 },
+    ])
+    const salvo = serializeMap(lido)
+    expect(deserializeMap(salvo)).toEqual(lido)
+    // A área de antes (sem as chaves novas) volta sem elas: nada de padrão escrito no disco.
+    expect(JSON.parse(salvo).gente[2]).toEqual({ id: 'g3', sala: 'adega', quantidade: 12 })
+  })
 })

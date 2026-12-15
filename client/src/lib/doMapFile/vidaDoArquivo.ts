@@ -14,6 +14,14 @@ import {
   type RoupaDoLugar,
 } from '../../types/mapa/vida'
 import { leitorTolerante } from '../fio/leitorTolerante'
+import {
+  FAZERES_DA_GENTE,
+  type GenteNaHora,
+  PORCENTAGEM_MAXIMA_DA_HORA,
+  type SustoDaGente,
+  VOLTA_MAXIMA_DO_SUSTO,
+  VOLTA_MINIMA_DO_SUSTO,
+} from '../../types/mapa/genteDeFundo'
 import { lerDia, lerJeito, lerMarcasDoJeito } from '../../regras/vida/diaNoArquivo'
 
 /**
@@ -66,7 +74,34 @@ function lerArea(valor: unknown): AreaDeGente | null {
   if (roupaDoLugar !== undefined) area.roupaDoLugar = roupaDoLugar
   const balanco = lerBalanco(valor.balanco)
   if (balanco !== undefined) area.balanco = balanco
+  // R1.1 e R1.2: o que faz, a hora do dia e o susto. Torto sai sozinho (volta ao padrão), e a área fica.
+  const fazer = FAZERES_DA_GENTE.find((f) => f === valor.fazer)
+  if (fazer !== undefined) area.fazer = fazer
+  const porHora = lerPorHora(valor.porHora)
+  if (porHora !== undefined) area.porHora = porHora
+  const susto = lerSusto(valor.susto)
+  if (susto !== undefined) area.susto = susto
   return area
+}
+
+/** Um número finito do disco preso entre `min` e `max`; senão `undefined`. */
+function numeroEntre(valor: unknown, min: number, max: number): number | undefined {
+  return typeof valor === 'number' && Number.isFinite(valor) ? Math.min(max, Math.max(min, valor)) : undefined
+}
+
+function lerPorHora(valor: unknown): GenteNaHora | undefined {
+  if (!ehRegistro(valor) || typeof valor.ligada !== 'boolean') return undefined
+  const dia = numeroEntre(valor.dia, 0, PORCENTAGEM_MAXIMA_DA_HORA)
+  const tarde = numeroEntre(valor.tarde, 0, PORCENTAGEM_MAXIMA_DA_HORA)
+  const noite = numeroEntre(valor.noite, 0, PORCENTAGEM_MAXIMA_DA_HORA)
+  if (dia === undefined || tarde === undefined || noite === undefined) return undefined
+  return { ligada: valor.ligada, dia, tarde, noite }
+}
+
+function lerSusto(valor: unknown): SustoDaGente | undefined {
+  if (!ehRegistro(valor) || typeof valor.ligado !== 'boolean') return undefined
+  const volta = numeroEntre(valor.volta, VOLTA_MINIMA_DO_SUSTO, VOLTA_MAXIMA_DO_SUSTO)
+  return volta === undefined ? undefined : { ligado: valor.ligado, volta }
 }
 
 function lerRoupaDoLugar(valor: unknown): RoupaDoLugar | undefined {

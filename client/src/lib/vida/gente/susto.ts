@@ -2,6 +2,7 @@ import type { MapData } from '../../../types/map'
 import { folgaDaParede } from '../../caminhamento/malha'
 import { type SalaDaVida, salaDaVida, sortearPontoNaSala } from '../sala'
 import { CORPO_DO_FIGURANTE, type Figurante, type Ponto, type Sorte } from '../tipos'
+import { sustoDaArea } from './area'
 
 /**
  * O SUSTO DA GENTE DE FUNDO (R0.3, o `Gente.assustar` do protótipo): quem ouviu um barulho forte (o tiro no pátio)
@@ -22,13 +23,22 @@ export interface EntradaDoSusto {
   /** Quanto tempo dura o susto (ms): depois disso, quem fugiu volta a passear. */
   duracaoMs: number
   sorte: Sorte
+  /**
+   * R1.2, A VOLTA AOS POUCOS: cada um volta num instante sorteado entre `FRACAO_DA_PRIMEIRA_VOLTA` da duração e a
+   * duração inteira, e no fim dela todos já voltaram. Ausente: todos voltam juntos (o tiro da medida do R0.3).
+   */
+  aosPoucos?: boolean
 }
+
+/** Na volta aos poucos, o primeiro volta a partir desta fração da duração. */
+export const FRACAO_DA_PRIMEIRA_VOLTA = 0.3
 
 export function assustarGente(e: EntradaDoSusto): Figurante[] {
   const salas = new Map<string, SalaDaVida | null>()
   const salaDe = (areaId: string): SalaDaVida | null => {
     const area = (e.map.gente ?? []).find((a) => a.id === areaId)
-    if (area === undefined) return null
+    // R1.2: a área com o susto desligado não foge (regra do dono: todo efeito liga e desliga).
+    if (area === undefined || !sustoDaArea(area).ligado) return null
     if (!salas.has(area.sala)) salas.set(area.sala, salaDaVida(e.map, area.sala))
     return salas.get(area.sala) ?? null
   }
@@ -49,6 +59,7 @@ export function assustarGente(e: EntradaDoSusto): Figurante[] {
       }
     }
     if (longe === null) return f
-    return { ...f, alvo: longe, caminho: null, proximo: 0, aguardando: false, esperaAte: e.agora, fogeAte: e.agora + e.duracaoMs }
+    const duracao = e.aosPoucos === true ? e.duracaoMs * (FRACAO_DA_PRIMEIRA_VOLTA + e.sorte() * (1 - FRACAO_DA_PRIMEIRA_VOLTA)) : e.duracaoMs
+    return { ...f, alvo: longe, caminho: null, proximo: 0, aguardando: false, esperaAte: e.agora, fogeAte: e.agora + duracao }
   })
 }

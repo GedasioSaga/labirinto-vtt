@@ -16,6 +16,9 @@ import { JANELA_DO_PASSO_MS } from '../regras/vida/passo'
 import { type CenaDaVida, type Figurante, MAIOR_PASSO_DA_VIDA_MS, PASSO_DA_GENTE_MS, PASSO_DA_VIDA_MS, type Ponto } from '../lib/vida/tipos'
 import { SONDA_LIGADA } from '../lib/sondaDeDesempenho'
 import type { MapData, Periodo } from '../types/map'
+import { sustoDaArea } from '../lib/vida/gente/area'
+import { vistaDosJogadores } from '../lib/vida/gente/aVista'
+import { assustarGente } from '../lib/vida/gente/susto'
 import type { HostScene, HostWorld } from '../net/hostSession'
 import { periodoDaSessao, subscribeToOpenings, useAdventureStore } from './adventureStore'
 import { useMapStore } from './mapStore'
@@ -63,6 +66,13 @@ interface VidaState {
   darPasso: () => void
   /** R2.3, "Já estar lá": cada ficha com dia aparece no lugar da hora da sessão de agora. Devolve quantas mudaram. */
   porNaHora: () => number
+  /**
+   * R1.2, O SUSTO DA ÁREA (o botão do painel da gente): a gente dela corre para longe do meio da sala e volta aos poucos,
+   * todos até o fim da volta da área (`AreaDeGente.susto`, 60 s); enquanto isso, ninguém nasce nela. Devolve quantos correram.
+   */
+  assustarAArea: (areaId: string, sceneId?: string) => number
+  /** R1.2, "Falo com aquele ali": o figurante sai da multidão (virou ficha no mapa). */
+  tirarFigurante: (id: number, sceneId?: string) => void
   /** Tira os figurantes e esquece os passeios (o mapa fica como está). */
   reset: () => void
 }
@@ -275,7 +285,8 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
         continue
       }
       ultimoPassoDaGente.set(cena.sceneId, agora)
-      const passo = passoDaGente({ sceneId: cena.sceneId, map: cena.map, figurantes, proximoId: proximoFigurante, agora, dtMs: dtDaGente, sorte: Math.random, motor: motorDosNpcs })
+      // R1.1: a hora da sessão escala a gente, e ninguém nasce à vista das fichas dos jogadores.
+      const passo = passoDaGente({ sceneId: cena.sceneId, map: cena.map, figurantes, proximoId: proximoFigurante, agora, dtMs: dtDaGente, sorte: Math.random, motor: motorDosNpcs, periodo, aVista: vistaDosJogadores(cena.map, antes.fichasDosJogadores) })
       proximoFigurante = passo.proximoId
       if (passo.figurantes.length > 0) gente.set(cena.sceneId, passo.figurantes)
     }
@@ -312,6 +323,38 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     set({ fichas })
     regarAgenda()
     return mudaram
+  },
+  assustarAArea: (areaId, sceneIdPedido) => {
+    const sceneId = sceneIdPedido ?? cenaAbertaDaVida()
+    const cena = cenasDaVida().find((c) => c.sceneId === sceneId)
+    const area = cena?.map.gente?.find((a) => a.id === areaId)
+    const sala = area === undefined ? undefined : cena?.map.regions.find((r) => r.id === area.sala)
+    if (cena === undefined || area === undefined || sala === undefined || sala.points.length === 0) return 0
+    const antes = tiroPendente === null ? get() : { ...get(), ...tiroPendente }
+    const figurantes = antes.gente.get(sceneId) ?? []
+    const ouviram = new Set(figurantes.filter((f) => f.area === areaId).map((f) => f.id))
+    if (ouviram.size === 0) return 0
+    const xs = sala.points.map((p) => p.x)
+    const ys = sala.points.map((p) => p.y)
+    const origem = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 }
+    const depois = assustarGente({ map: cena.map, figurantes, origem, ouviram, agora: agoraDosNpcs(), duracaoMs: sustoDaArea(area).volta * 1000, sorte: Math.random, aosPoucos: true })
+    let correram = 0
+    depois.forEach((f, i) => {
+      if (f === figurantes[i]) return
+      correram += 1
+      motorDosNpcs.agenda.cancelar(chaveDoFigurante(sceneId, f.id))
+    })
+    if (correram > 0) mudarAGente(sceneId, depois)
+    return correram
+  },
+  tirarFigurante: (id, sceneIdPedido) => {
+    const sceneId = sceneIdPedido ?? cenaAbertaDaVida()
+    const antes = tiroPendente === null ? get() : { ...get(), ...tiroPendente }
+    const lista = antes.gente.get(sceneId) ?? []
+    if (!lista.some((f) => f.id === id)) return
+    motorDosNpcs.agenda.cancelar(chaveDoFigurante(sceneId, id))
+    regarAgenda()
+    mudarAGente(sceneId, lista.filter((f) => f.id !== id))
   },
   reset: () => {
     const { gente, fichas, cones, avisos, suspeitas, ouvidos } = get()
@@ -360,6 +403,20 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
 /** R2.3: quantas fichas com dia mudam de lugar se a hora da sessão for para `para` (a pergunta "Ir andando / Já estar lá"). */
 export function quantosMudamNaHoraDaSessao(para: Periodo): number {
   return quantosMudamNaHora(cenasDaVida(), periodoDaSessao(useAdventureStore.getState()), para)
+}
+
+/**
+ * A GENTE DE UMA CENA MUDOU FORA DO TIQUE (R1.2: o susto do painel, o figurante que virou ficha): com o relógio
+ * andando, a mudança espera o próximo tique, como o tiro (`tiroPendente`); parado, vale na hora.
+ */
+function mudarAGente(sceneId: string, lista: readonly Figurante[]): void {
+  const estado = useVidaStore.getState()
+  const base = tiroPendente ?? { gente: estado.gente, fichas: estado.fichas, avisos: estado.avisos }
+  const gente = new Map(base.gente)
+  if (lista.length > 0) gente.set(sceneId, lista)
+  else gente.delete(sceneId)
+  if (relogio === null) useVidaStore.setState({ gente })
+  else tiroPendente = { ...base, gente }
 }
 
 /** O susto do tiro dura isto (ms): a fuga e a volta cabem nos 10 s do pico da medida. */

@@ -1,11 +1,13 @@
-import type { MapData, Token } from '../../../types/map'
+import type { MapData, Periodo, Token } from '../../../types/map'
 import { AREA_DE_GENTE_LIGADA_PADRAO, type AreaDeGente } from '../../../types/mapa/vida'
 import { comprimentoDe } from '../../caminhamento/busca'
 import { raioDaFicha } from '../../caminhamento/daFicha'
 import { folgaDaParede } from '../../caminhamento/malha'
 import type { MotorDosNpcs } from '../../caminhamento/tiqueDosNpcs'
 import { mapaDoPiso } from '../../pisos'
-import { cruzaBarreira, dentroDaSala, passoPassa, type SalaDaVida, salaDaVida, sortearPontoNaSala } from '../sala'
+import { cruzaBarreira, dentroDaSala, passoPassa, type SalaDaVida, salaDaVida } from '../sala'
+import { fazerDaArea, quantosNaHora } from './area'
+import { type AlvoDoFazer, alvoDoFazer } from './fazer'
 import {
   CORPO_DO_FIGURANTE,
   type Figurante,
@@ -44,6 +46,13 @@ export interface EntradaDaGente {
   dtMs: number
   sorte: Sorte
   motor: MotorDosNpcs
+  /** R1.1: a hora da sessão (`periodoDaSessao`); a área quer o % dela. Ausente = Dia. */
+  periodo?: Periodo
+  /**
+   * R1.1, NINGUÉM NASCE À VISTA: o ponto (px, no piso) está à vista de algum jogador? Ninguém nasce nele, e quem sobra
+   * (a hora mudou, a área diminuiu) só sai fora da vista. Ausente = ninguém olha.
+   */
+  aVista?: (ponto: Ponto, piso: number) => boolean
 }
 
 export interface PassoDaGente {
@@ -93,14 +102,19 @@ function areasQueValem(map: MapData): Map<string, { area: AreaDeGente; sala: Sal
   return out
 }
 
-/** Quem fica: área viva, até a quantidade dela e até o teto da cena. Quem sai larga o pedido de caminho. */
-function quemFica(e: EntradaDaGente, areas: ReadonlyMap<string, { area: AreaDeGente }>): Figurante[] {
+/**
+ * Quem fica: área viva, até o que ela quer nesta hora (`quantosNaHora`) e até o teto da cena. Quem sobra da hora sai
+ * só fora da vista; área apagada ou desligada leva todos na hora. Quem sai larga o pedido de caminho.
+ */
+function quemFica(e: EntradaDaGente, areas: ReadonlyMap<string, { area: AreaDeGente; sala: SalaDaVida }>): Figurante[] {
   const porArea = new Map<string, number>()
   const ficam: Figurante[] = []
+  const periodo = e.periodo ?? 'dia'
   for (const f of e.figurantes) {
     const viva = areas.get(f.area)
     const n = porArea.get(f.area) ?? 0
-    if (viva === undefined || n >= viva.area.quantidade || ficam.length >= TETO_DE_GENTE_POR_CENA) {
+    const sobra = viva !== undefined && n >= quantosNaHora(viva.area, periodo) && !(e.aVista?.(f, viva.sala.piso) ?? false)
+    if (viva === undefined || sobra || ficam.length >= TETO_DE_GENTE_POR_CENA) {
       e.motor.agenda.cancelar(chaveDoFigurante(e.sceneId, f.id))
       continue
     }
@@ -110,28 +124,41 @@ function quemFica(e: EntradaDaGente, areas: ReadonlyMap<string, { area: AreaDeGe
   return ficam
 }
 
-/** Quem falta nasce num ponto livre da sala, já lá (espera um pouco antes de andar), até o teto da cena. */
+/** Tentativas de achar um ponto fora da vista para quem nasce. */
+const TENTATIVAS_DE_NASCER = 8
+
+/**
+ * Quem falta nasce já lá (espera um pouco antes de andar), no lugar do que a área faz e fora da vista de todo jogador,
+ * até o teto da cena. Área assustada não ganha ninguém até a volta.
+ */
 function nascer(e: EntradaDaGente, ficam: Figurante[], areas: ReadonlyMap<string, { area: AreaDeGente; sala: SalaDaVida }>): number {
   let proximoId = e.proximoId
   const folga = folgaDoFigurante(e.map.grid)
+  const periodo = e.periodo ?? 'dia'
   for (const { area, sala } of areas.values()) {
-    let n = ficam.filter((f) => f.area === area.id).length
-    for (; n < area.quantidade && ficam.length < TETO_DE_GENTE_POR_CENA; n += 1) {
-      const p = sortearPontoNaSala(sala, folga, e.sorte)
-      if (p === null) break
+    const daArea = ficam.filter((f) => f.area === area.id)
+    if (daArea.some((f) => f.fogeAte !== undefined && f.fogeAte > e.agora)) continue
+    const quer = quantosNaHora(area, periodo)
+    for (let n = daArea.length; n < quer && ficam.length < TETO_DE_GENTE_POR_CENA; n += 1) {
+      let alvo: AlvoDoFazer | null = null
+      for (let k = 0; k < TENTATIVAS_DE_NASCER && alvo === null; k += 1) {
+        const achado = alvoDoFazer(e.map, sala, fazerDaArea(area), folga, e.sorte, proximoId + k)
+        if (achado !== null && !(e.aVista?.(achado.ponto, sala.piso) ?? false)) alvo = achado
+      }
+      if (alvo === null) break
       ficam.push({
         id: proximoId,
         area: area.id,
-        x: p.x,
-        y: p.y,
-        ang: e.sorte() * Math.PI * 2,
-        angAlvo: null,
+        x: alvo.ponto.x,
+        y: alvo.ponto.y,
+        ang: alvo.olha ?? e.sorte() * Math.PI * 2,
+        angAlvo: alvo.olha ?? null,
         vel: VELOCIDADE_DO_FIGURANTE * (0.8 + e.sorte() * 0.4),
         alvo: null,
         caminho: null,
         proximo: 0,
         aguardando: false,
-        esperaAte: e.agora + e.sorte() * ESPERA_AO_NASCER_MS,
+        esperaAte: e.agora + e.sorte() * (alvo.esperaMs ?? ESPERA_AO_NASCER_MS),
         desisteEm: 0,
       })
       proximoId += 1
@@ -243,13 +270,16 @@ function pararNoPonto(e: EntradaDaGente, f: Figurante): void {
   f.alvo = null
   f.caminho = null
   f.proximo = 0
-  f.esperaAte = e.agora + (ESPERA_NO_PONTO_MIN_MS + e.sorte() * ESPERA_NO_PONTO_SORTEIO_MS) * (0.7 + e.sorte() * 0.6)
+  const espera = f.esperaNoAlvoMs ?? ESPERA_NO_PONTO_MIN_MS + e.sorte() * ESPERA_NO_PONTO_SORTEIO_MS
+  f.esperaAte = e.agora + espera * (0.7 + e.sorte() * 0.6)
+  // R1.1: quem assiste, trabalha ou faz fila vira para o que veio fazer.
+  if (f.olhaNoAlvo !== undefined) f.angAlvo = f.olhaNoAlvo
   // Fugindo: fica no canto até o susto passar, e só então volta a passear.
   if (f.fogeAte !== undefined && f.fogeAte > e.agora) f.esperaAte = f.fogeAte
 }
 
 /** Um pedaço do passo de `f`: empurrão, giro e, sem espera, um trecho do caminho. */
-function andarUmPedaco(e: EntradaDaGente, f: Figurante, sala: SalaDaVida, fichas: readonly Token[], grade: ReadonlyMap<number, readonly Figurante[]>, dt: number, orcamento: { resta: number }): void {
+function andarUmPedaco(e: EntradaDaGente, f: Figurante, area: AreaDeGente, sala: SalaDaVida, fichas: readonly Token[], grade: ReadonlyMap<number, readonly Figurante[]>, dt: number, orcamento: { resta: number }): void {
   const g = e.map.grid
   const corpo = CORPO_DO_FIGURANTE * g
   const em = empurrao(f, fichas, grade, g)
@@ -257,7 +287,10 @@ function andarUmPedaco(e: EntradaDaGente, f: Figurante, sala: SalaDaVida, fichas
   if (f.angAlvo !== null) f.ang += Math.max(-GIRO_POR_SEGUNDO * dt, Math.min(GIRO_POR_SEGUNDO * dt, virar(f.ang, f.angAlvo)))
   if (e.agora < f.esperaAte) return
   if (f.alvo === null) {
-    f.alvo = sortearPontoNaSala(sala, folgaDoFigurante(g), e.sorte)
+    const alvo = alvoDoFazer(e.map, sala, fazerDaArea(area), folgaDoFigurante(g), e.sorte, f.id)
+    f.alvo = alvo === null ? null : alvo.ponto
+    f.olhaNoAlvo = alvo?.olha
+    f.esperaNoAlvoMs = alvo?.esperaMs
     f.caminho = null
     if (f.alvo === null) {
       f.esperaAte = e.agora + ESPERA_SEM_PONTO_MS
@@ -319,7 +352,7 @@ export function passoDaGente(e: EntradaDaGente): PassoDaGente {
       const de = inicio[i]
       if (viva === undefined || de === undefined || travado[i]) return
       const antes = { x: f.x, y: f.y }
-      andarUmPedaco(e, f, viva.sala, fichasDoPiso(viva.sala.piso), grade, dt, orcamento)
+      andarUmPedaco(e, f, viva.area, viva.sala, fichasDoPiso(viva.sala.piso), grade, dt, orcamento)
       if (!cruzaBarreira(viva.sala, de, f)) return
       // Contornou a ponta de uma parede dentro do tique: para no pedaço anterior e segue no próximo tique.
       f.x = antes.x

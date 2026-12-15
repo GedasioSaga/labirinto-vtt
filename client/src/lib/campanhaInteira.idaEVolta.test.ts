@@ -257,8 +257,29 @@ function cenaDaVila(): MapData {
 
 function cenaDaMasmorra(): MapData {
   const mapa = createEmptyMap('map_masmorra', 'Masmorra', 1536, 1152, 64)
-  return { ...mapa, tokens: [boneco('t_goblin', 'Goblin', null, 160, 160, { health: { current: 10, max: 10, shownToPlayers: false }, vida: VIDA_DO_GOBLIN })] }
+  return { ...mapa, tokens: [boneco('t_goblin', 'Goblin', null, 160, 160, { health: { current: 10, max: 10, shownToPlayers: false }, vida: VIDA_DO_GOBLIN }), MOCA_DO_CESTO], gente: [GENTE_DO_PATIO] }
 }
+
+/**
+ * ROTINA DE NPC (R1.1 a R1.4): a área de gente vai ao arquivo com o que faz, a hora, o susto, a roupa e o balanço; o
+ * figurante que virou ficha ("Falo com aquele ali") é uma ficha com vida como as outras. A posição de cada figurante
+ * é da sessão e nunca vai.
+ */
+const GENTE_DO_PATIO: NonNullable<MapData['gente']>[number] = {
+  id: 'gente-r_patio-1',
+  sala: 'r_patio',
+  quantidade: 24,
+  fazer: 'fila',
+  porHora: { ligada: true, dia: 100, tarde: 40, noite: 0 },
+  susto: { ligado: true, volta: 90 },
+  roupaDoLugar: { ligada: true, lugar: 'porto' },
+  balanco: { ligado: false, forca: 1.2 },
+}
+const MOCA_DO_CESTO = boneco('t_moca', 'Moça do cesto', null, 300, 220, {
+  color: '#3f5a7a',
+  npc: true,
+  vida: { sala: 'r_patio', jeito: 'morador', dia: { dia: { faz: 'passeia', onde: { t: 'sala', id: 'r_patio' } }, tarde: { faz: 'passeia', onde: { t: 'sala', id: 'r_patio' } }, noite: { faz: 'dorme', onde: { t: 'ponto', x: 300, y: 220 } } } },
+})
 
 /** ROTINA DE NPC (R2.1): o jeito e o dia vão ao arquivo da cena com a ficha; a posição de quem anda, não. */
 const VIDA_DO_GOBLIN: NonNullable<Token['vida']> = {

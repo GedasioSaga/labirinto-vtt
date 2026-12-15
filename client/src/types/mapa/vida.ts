@@ -1,4 +1,5 @@
 import type { DiaDaFicha, JeitoDaFicha, MarcasDoJeito } from './diaDaFicha'
+import type { FazerDaGente, GenteNaHora, SustoDaGente } from './genteDeFundo'
 
 /**
  * VIDA (rotina de NPC e gente de fundo, R0.1 de `docs/planos/imersao/ROTINA-ARQUITETURA.md`):
@@ -40,6 +41,12 @@ export interface AreaDeGente {
   roupaDoLugar?: RoupaDoLugar
   /** BALANÇO AO ANDAR (R1.3): o corpo balança no passo. Ausente = ligado, força 1 (`BALANCO_PADRAO`). */
   balanco?: BalancoDaGente
+  /** R1.1: o que a gente faz. Ausente = passeia (`FAZER_DA_GENTE_PADRAO`, `types/mapa/genteDeFundo.ts`). */
+  fazer?: FazerDaGente
+  /** R1.1: quanto da quantidade fica em cada hora. Ausente = Dia 100%, Tarde 60%, Noite 10% (`GENTE_NA_HORA_PADRAO`). */
+  porHora?: GenteNaHora
+  /** R1.2: o susto e a volta. Ausente = ligado, volta em 60 s (`SUSTO_DA_GENTE_PADRAO`). */
+  susto?: SustoDaGente
 }
 
 /** O padrão de `AreaDeGente.ligada`. */
