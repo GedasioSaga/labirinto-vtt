@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 14/12/2026 21:05.
+Atualizado em 14/12/2026 23:59.
 
 ## Objetivo
 /goal do dono de 14/12 às 11h05, literal no topo de `PEDIDOS.md`: **o mapa novo pronto para jogar, com gente viva dentro**. Itens 1 a 6 até 17/12; 7 a 9 até 21/12; 10 até 24/12. Publicar e instalar só com o ok dele, a cada versão. Regra dita às 11h10: tudo passa pelo conselho; negou, volta e melhora.
@@ -27,6 +27,10 @@ O mapa, o nome dele e os segredos moram fora do repositório (público), na past
 - **Comporta (pedido de 19:39):** commits `6f1a4235a`, `c7b6b1da8`; conselho volta 1 NEGOU com 6 impedimentos; o construtor está consertando (provas em `docs/design/comporta/`). Volta 2 em seguida.
 - **Disco:** o hook do graphify refazia o grafo inteiro a cada commit e comia ~10 GB por um tempo; o `graph.json` corrompido foi posto de lado (`graphify-out/graph.json.corrompido-20261214`) e o grafo novo saiu às 20:03.
 
+- **/goal NOVO de 14/12 23:01** (literal no topo do PEDIDOS): mecânicas novas e gente viva; conselho no fim de cada coisa, sem limite; plano no máximo 2 voltas; dono liberou publicar sozinho nesta sessão (23:03).
+- **Mecânicas, parte 1 (plano `docs/planos/mecanicas-novas/PLANO.md`, aprovado):** cartaz `b85bd33c1`..`5950a49` (conselho negou 4 voltas; volta 5 só a mancha, em conserto); bueiro `c26ac3554` (conselho negou: toque do círculo e largura, em conserto); cronômetro `ac3108d8f` (no conselho, volta 1); cabine 3c ainda não começou.
+- **Comporta:** `d6ce75f6e` volta 4 negada (margem livre de parede/borda/ficha; foto da jogadora no empurrão), em conserto. Pedido de cada volta em `scratchpad/comporta-volta4.txt` e nos SendMessage.
+- **Bloqueio de push:** commit `dd4a15d20` tem retrato de arte de terceiros (acervo do dono, com assinatura) nos prints do cartaz; já substituído em `5950a49`, mas o histórico local precisa ser limpo antes de qualquer push (work state "bloqueios-de-publicacao"). Também 5+3 erros de tsc do e2e (`corNaTela`, `luz-com-ritmo`, `cronometro-jornada`).
 ## Próximos passos
 0. **14/12 15:55: o dono pausou o mapa novo depois das 30 peças** e pediu foco nas mecânicas (literal no PEDIDOS). Os passos do mapa abaixo esperam ele voltar.
 1. Rotina: conferir o R0.1; terminar o R0.2a; depois R0.3 (boneco e peso) e R0.4 (WebView2, 5 jogadoras, fora de foco), números ao dono no formato "Cabem X...". O texto do R0.2b e do R0.3 ainda pede a 5ª volta do conselho, ou o limite de 2 voltas se o dono aceitar.
