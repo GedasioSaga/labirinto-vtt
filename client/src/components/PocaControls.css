@@ -1,3 +1,14 @@
+/* POÇA (PocaControls, `EscolhaDoLiquido`): a bolinha da cor ao lado do nome
+   de cada líquido. A cor vem da tabela dos líquidos, no estilo do elemento. */
+.lb-poca-amostra {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
 /* POÇA (PocaControls, `EfeitoComNumero`): o número de um efeito desligado
    ("Casas" do Escorrega, "Pontos de dano" do Dano) fica guardado e apagado,
    como o que só vale na escada (`.lb-escada-so-na-escada`). O campo já está

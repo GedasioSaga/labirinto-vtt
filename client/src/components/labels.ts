@@ -134,8 +134,9 @@ export const TOOL_HINTS: Partial<Record<DrawingTool, string>> = {
     'Escolha uma textura no painel e pinte por cima do mapa: o pincel arrasta, o balde enche com um clique uma área fechada por paredes, uma região ou um desenho, a borracha tira. Segure Alt para apagar, com o pincel ou no clique do balde.',
   neblina:
     'Neblina, chuva, brasas, neve, folhas e cinzas e fumaça: escolha o efeito no painel e pinte por cima do mapa, ou ligue no mapa inteiro. O vento é um só para a cena. Chuva, neve e folhas não caem dentro de casa de teto fechado. Segure Alt para apagar.',
+  // O painel da Poça (`PocaControls.tsx`) mostra esta mesma dica: um texto só, aqui.
   poca:
-    'Clique no chão para pôr uma poça de líquido (água, sangue, óleo, lama, ácido ou lava); arraste para abrir o tamanho. Clique numa poça para escolher: arraste o meio para mover e a beira para o tamanho. No painel: a cor, Oculta para jogadores e os efeitos ao pisar. Alt+clique ou Delete apaga, Esc solta.',
+    'Clique no chão para pôr uma poça de líquido (água, sangue, óleo, lama, ácido ou lava); arraste para abrir o raio. Clique numa poça para escolher: arraste o meio para mover e a beira para mudar o raio. No painel: a cor, Oculta para jogadores e os efeitos ao pisar. Alt+clique ou Delete apaga, Esc solta.',
   agua:
     'Escolha Rio, Lago ou Mar no painel. Rio: arraste o traço, ou clique ponto a ponto, no sentido da correnteza. Lago e Mar: escolha a forma (à mão, retângulo ou ponto a ponto); o que passa da borda do mapa fica na borda. Clique numa água para escolhê-la: arraste as bolinhas para mudar a forma, ou use o pincel de água ou de areia do painel. Delete apaga, Esc solta. Em Líquido, Lava faz o rio, o lago ou o mar de lava, que nasce barrando a passagem.',
   carimbos:
@@ -200,7 +201,7 @@ export const DICAS_DA_FICHA: Partial<Record<DrawingTool, string>> = {
   texturas: 'Pinte a textura por cima do mapa.',
   neblina: 'Pinte o efeito do clima por cima do mapa.',
   agua: 'Trace a água ou a lava; clique nela para mexer.',
-  poca: 'Clique para pôr uma poça; arraste para o tamanho.',
+  poca: 'Clique para pôr uma poça; arraste para abrir o raio.',
   carimbos: 'Clique para soltar; arraste para espalhar.',
   pin: 'Clique no mapa para fincar o pino.',
   mobilia: 'Clique no mapa para colocar.',

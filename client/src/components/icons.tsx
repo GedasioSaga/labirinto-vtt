@@ -179,7 +179,6 @@ export function NeblinaIcon(props: IconProps) {
   )
 }
 
-/** Água: duas ondas, uma sobre a outra (rio, lago e mar animados, `lib/agua/`). */
 /** Poça: uma mancha de líquido no chão e a gota que caiu nela. */
 export function PocaIcon(props: IconProps) {
   return (
@@ -190,6 +189,7 @@ export function PocaIcon(props: IconProps) {
   )
 }
 
+/** Água: duas ondas, uma sobre a outra (rio, lago e mar animados, `lib/agua/`). */
 export function AguaIcon(props: IconProps) {
   return (
     <Icon {...props}>

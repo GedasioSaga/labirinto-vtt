@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Poca } from '../types/mapa/pocas'
-import { avisoDaPisada, pocaPisada } from './pocas'
+import { avisoDaPisada, efeitosLimpos, pocaPisada } from './pocas'
 import { lerPocas } from '../lib/doMapFile/pocasDoArquivo'
 
 const GRADE = 50
@@ -31,5 +31,10 @@ describe('Poças: a regra', () => {
       { id: 'sem-raio', x: 0, y: 0, liquido: 'agua' },
     ])
     expect(lidas).toEqual([{ id: 'boa', x: 10, y: 20, raio: 3, liquido: 'sangue', piso: 2, efeitos: { dano: { ligado: true, valor: 99 } } }])
+  })
+
+  it('efeitos limpos: "Avisa ao pisar" desligado e o efeito ausente saem; o desligado com valor guardado fica', () => {
+    expect(efeitosLimpos({ avisaAoPisar: false, escorrega: undefined, dano: { ligado: false, valor: 3 } })).toStrictEqual({ dano: { ligado: false, valor: 3 } })
+    expect(efeitosLimpos({ avisaAoPisar: false })).toStrictEqual({})
   })
 })

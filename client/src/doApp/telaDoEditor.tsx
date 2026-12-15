@@ -461,8 +461,8 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
       {room !== null && <DiceDock rolls={diceRolls} onRoll={(request, hidden) => hostBridgeRef.current?.rollDice(request, hidden)} />}
       {/* A rolagem que chega rola em 3D no pé do mapa (E6 dos dados 3D); a escondida só existe nesta tela. */}
       {room !== null && <CamadaDeRolagens rolls={diceRolls} tela="mestre" />}
-      {/* CRONÔMETRO: o vigia do zero (sem desenho), montado sempre: o zero vale com o livro fechado. */}
       <VigiaDasPocas />
+      {/* CRONÔMETRO: o vigia do zero (sem desenho), montado sempre: o zero vale com o livro fechado. */}
       <VigiaDoCronometro
         hostBridgeRef={hostBridgeRef}
         pausarCena={(sceneId) => handleToggleScenePause(sceneId, true)}

@@ -4,7 +4,7 @@ import type { Poca } from '../types/mapa/pocas'
 import { limitarRaioDaPoca, pocaEm, raioEmPx } from '../regras/pocas'
 import { useMapStore } from '../stores/mapStore'
 import { useFerramentaDaPoca } from '../stores/ferramentaDaPoca'
-import { desenharPocas } from './pocasDoMapa'
+import { BORDA_MAXIMA_DA_POCA, desenharPocas } from './pocasDoMapa'
 
 /**
  * A FERRAMENTA POÇA no editor (`types/mapa/pocas.ts`), fora da água do rio
@@ -25,6 +25,21 @@ const CLIQUE_PX = 5
 const MIOLO = 0.65
 const COR_DO_ANEL = 0xf3efe2
 const COR_DA_SOMBRA_DO_ANEL = 0x2b2620
+/**
+ * O anel da escolhida, rente à borda máxima da poça: a largura do traço é uma
+ * fração da casa, com piso em px do mundo; a sombra, a alça da beira e o
+ * contorno da alça são múltiplos dessa largura.
+ */
+const ANEL = {
+  larguraPorCasa: 0.035,
+  larguraMinima: 1.5,
+  alfa: 0.95,
+  sombra: 2.2,
+  alfaDaSombra: 0.35,
+  alca: 2.4,
+  contornoDaAlca: 0.8,
+  alfaDoContornoDaAlca: 0.6,
+} as const
 
 type Modo = { tipo: 'nada' } | { tipo: 'nova'; centro: RegionPoint } | { tipo: 'mover'; poca: Poca; pega: RegionPoint } | { tipo: 'raio'; poca: Poca }
 
@@ -71,12 +86,12 @@ export function criarPocasNoEditor(dep: { rascunho: Graphics; avisar: (texto: st
     if (activeTool !== 'poca' || id === null || modo.tipo !== 'nada') return
     const poca = doPiso().find((p) => p.id === id)
     if (poca === undefined) return
-    const r = raioEmPx(poca, map.grid) * 1.16
-    const largura = Math.max(1.5, map.grid * 0.035)
-    anel.circle(poca.x, poca.y, r).stroke({ width: largura * 2.2, color: COR_DA_SOMBRA_DO_ANEL, alpha: 0.35 })
-    anel.circle(poca.x, poca.y, r).stroke({ width: largura, color: COR_DO_ANEL, alpha: 0.95 })
+    const r = raioEmPx(poca, map.grid) * BORDA_MAXIMA_DA_POCA
+    const largura = Math.max(ANEL.larguraMinima, map.grid * ANEL.larguraPorCasa)
+    anel.circle(poca.x, poca.y, r).stroke({ width: largura * ANEL.sombra, color: COR_DA_SOMBRA_DO_ANEL, alpha: ANEL.alfaDaSombra })
+    anel.circle(poca.x, poca.y, r).stroke({ width: largura, color: COR_DO_ANEL, alpha: ANEL.alfa })
     // A alça da beira: arrastar daqui (ou de qualquer ponto da beira) muda o raio.
-    anel.circle(poca.x + r, poca.y, largura * 2.4).fill({ color: COR_DO_ANEL }).stroke({ width: largura * 0.8, color: COR_DA_SOMBRA_DO_ANEL, alpha: 0.6 })
+    anel.circle(poca.x + r, poca.y, largura * ANEL.alca).fill({ color: COR_DO_ANEL }).stroke({ width: largura * ANEL.contornoDaAlca, color: COR_DA_SOMBRA_DO_ANEL, alpha: ANEL.alfaDoContornoDaAlca })
   }
 
   function rascunhar(poca: Pick<Poca, 'x' | 'y' | 'raio' | 'liquido'>): void {

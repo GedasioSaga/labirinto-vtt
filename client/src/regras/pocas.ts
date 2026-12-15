@@ -7,27 +7,42 @@ import type { EfeitosDaPoca, LiquidoDaPoca, Poca } from '../types/mapa/pocas'
 export const RAIO_MINIMO_DA_POCA = 0.3
 export const RAIO_MAXIMO_DA_POCA = 3
 export const RAIO_PADRAO_DA_POCA = 1
-/** As faixas dos efeitos com valor, e o valor com que cada um liga da primeira vez. */
-export const ESCORREGA = { minimo: 1, maximo: 5, padrao: 1 } as const
-export const DANO = { minimo: 1, maximo: 99, padrao: 2 } as const
+/** Mais poças que isto num mapa vira peso na tela do jogador sem ganho para a mesa (o arquivo corta, a ferramenta recusa). */
+export const TETO_DE_POCAS = 300
+
+/** A faixa de um efeito com valor, e o valor com que ele liga da primeira vez. */
+export interface FaixaDoEfeito {
+  readonly minimo: number
+  readonly maximo: number
+  readonly padrao: number
+}
+
+export const ESCORREGA: FaixaDoEfeito = { minimo: 1, maximo: 5, padrao: 1 }
+export const DANO: FaixaDoEfeito = { minimo: 1, maximo: 99, padrao: 2 }
 
 export interface DadosDoLiquido {
   nome: string
   /** A cor do Meio-Termo (`docs/design/ESTILO-DO-RPG.md`): contida, nunca neon. */
   cor: string
-  /** Brilha (reflexo de líquido) ou é fosco (a lama). */
+  /** Brilha (reflexo de líquido) ou é fosco (a lama, com torrões). */
   brilho: boolean
+  /** Contorno fino: óleo e lama já são escuros e foscos, e o contorno cheio pesava como um aro (volta 2 do conselho). */
+  contornoFino: boolean
+  /** A opacidade do corpo: a água deixa ver mais o chão. */
+  corpo: number
+  /** O fundo é um miolo mais claro, da própria cor (a lava); sem ele, o fundo é mais escuro. */
+  miolo: boolean
 }
 
 export const LIQUIDOS_DA_POCA: Readonly<Record<LiquidoDaPoca, DadosDoLiquido>> = {
-  agua: { nome: 'Água', cor: '#6f9fbf', brilho: true },
-  sangue: { nome: 'Sangue', cor: '#9a3a3c', brilho: true },
-  oleo: { nome: 'Óleo', cor: '#45413b', brilho: true },
-  lama: { nome: 'Lama', cor: '#8a6b4a', brilho: false },
+  agua: { nome: 'Água', cor: '#6f9fbf', brilho: true, contornoFino: false, corpo: 0.78, miolo: false },
+  sangue: { nome: 'Sangue', cor: '#9a3a3c', brilho: true, contornoFino: false, corpo: 0.92, miolo: false },
+  oleo: { nome: 'Óleo', cor: '#45413b', brilho: true, contornoFino: true, corpo: 0.92, miolo: false },
+  lama: { nome: 'Lama', cor: '#8a6b4a', brilho: false, contornoFino: true, corpo: 0.92, miolo: false },
   // Ácido e lava baixados na volta 2 do conselho (regra 5: pastel, nunca neon): eram #93b85a (verde-limão) e
   // #d27a3e, croma OKLCH 0,13; agora 0,08 e 0,095, perto da água (0,07).
-  acido: { nome: 'Ácido', cor: '#8aa26c', brilho: true },
-  lava: { nome: 'Lava', cor: '#ae6e4c', brilho: true },
+  acido: { nome: 'Ácido', cor: '#8aa26c', brilho: true, contornoFino: false, corpo: 0.92, miolo: false },
+  lava: { nome: 'Lava', cor: '#ae6e4c', brilho: true, contornoFino: false, corpo: 0.92, miolo: true },
 }
 
 /** A ordem dos botões no painel. */
@@ -51,9 +66,22 @@ export function limitarRaioDaPoca(casas: number): number {
 }
 
 /** O valor de um efeito dentro da faixa dele, inteiro. */
-export function limitarValor(valor: number, faixa: { minimo: number; maximo: number; padrao: number }): number {
+export function limitarValor(valor: number, faixa: FaixaDoEfeito): number {
   if (!Number.isFinite(valor)) return faixa.padrao
   return Math.min(faixa.maximo, Math.max(faixa.minimo, Math.round(valor)))
+}
+
+/**
+ * Os efeitos como vão para o mapa e o arquivo: "Avisa ao pisar" só quando ligado
+ * (desligado não deixa `false` gravado) e o efeito com valor só quando existe.
+ * Nada ligado nem guardado = `{}`.
+ */
+export function efeitosLimpos(efeitos: EfeitosDaPoca): EfeitosDaPoca {
+  return {
+    ...(efeitos.avisaAoPisar === true ? { avisaAoPisar: true } : {}),
+    ...(efeitos.escorrega === undefined ? {} : { escorrega: efeitos.escorrega }),
+    ...(efeitos.dano === undefined ? {} : { dano: efeitos.dano }),
+  }
 }
 
 /** A cor que pinta a poça: a livre, se o mestre escolheu; senão a do líquido. */

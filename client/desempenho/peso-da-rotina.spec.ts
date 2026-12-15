@@ -21,6 +21,7 @@ import { resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { expect, test, type BrowserContext, type CDPSession, type Page, type WebSocketRoute } from '@playwright/test'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui, type RedeDeMentira } from '../e2e/helpers/lanDeMentira'
+import { contarAsPocas, gpuDaPagina, type TelaDaMedida } from './leiturasDaPagina'
 import { AVENTURA_DA_ROTINA, CENA_A, CENA_B, centroDoPatio, discoDaRotina, GRADE_DA_ROTINA, jogadorasDaRotina, pontoDaPortaNorte, portaNoPonto, salaDaRotina, type JogadoraDaRotina } from './mapaDaRotina'
 
 // ---------------------------------------------------------------- casos e ambiente
@@ -316,16 +317,6 @@ async function trecho(p: Pagina, de: Marca, ate: Marca) {
   }
 }
 
-/**
- * POÇAS (15/12/2026): quantas a tela desenhou agora, pelo `data-pocas` que a camada escreve depois de pintar
- * (`pixi/canvas/camadasDoMapa.ts` no mestre, `player/vista/pocasNaCena.ts` na jogadora). `null` = a tela ainda
- * não pintou nenhuma lista de poças.
- */
-async function pocasDesenhadas(page: Page): Promise<number | null> {
-  const valor = await page.locator('[data-pocas]').first().getAttribute('data-pocas', { timeout: 2000 }).catch(() => null)
-  return valor === null ? null : Number(valor)
-}
-
 /** Os figurantes desenhados agora e quantos deles caem dentro da tela; o zoom (escala do mundo) e os cones. */
 async function contarNaTela(p: Pagina): Promise<{ desenhados: number; naTela: number; cones: number; escala: number }> {
   return p.page.evaluate(
@@ -380,14 +371,6 @@ async function printDoCanvas(p: Pagina, largura: number): Promise<Buffer> {
     { k: p.app, largura },
   )
   return Buffer.from(base64, 'base64')
-}
-
-async function gpuDaPagina(page: Page): Promise<string> {
-  return page.evaluate(() => {
-    const gl = document.createElement('canvas').getContext('webgl2')
-    const info = gl?.getExtension('WEBGL_debug_renderer_info')
-    return gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '?'
-  })
 }
 
 // ---------------------------------------------------------------- o fio: o que o mestre manda a cada jogadora
@@ -974,11 +957,11 @@ for (const caso of CASOS) {
     const fio = criarFio()
     const medidas: Pagina[] = []
     const sockets = new Map<string, WebSocketRoute>()
-    const paginasDasJogadoras: Array<{ nome: string; page: Page }> = []
+    const telasDasPocas: TelaDaMedida[] = [{ nome: mestre.nome, page: mestrePage }]
     for (const j of jogadoras) {
       const viewport = j.medida ? { width: caso.tela.largura, height: caso.tela.altura } : { width: 1024, height: 640 }
       const page = await jogadoraEntra(browser, baseURL, rede, { clientId: j.clientId, nome: j.nome, viewport, espera: 20_000, antesDeAbrir: j.medida ? async (pg) => { await pg.addInitScript(coletor) } : undefined })
-      paginasDasJogadoras.push({ nome: j.nome, page })
+      telasDasPocas.push({ nome: j.nome, page })
       page.on('pageerror', (e) => erros.push(`${j.nome}: ${e.message}`))
       const ws = rede.sockets.get(j.clientId)
       if (ws === undefined) throw new Error(`${j.nome}: sem socket na LAN de mentira`)
@@ -1020,10 +1003,7 @@ for (const caso of CASOS) {
       telas.push({ papel: p.papel, nome: p.nome, cena: p.cena, resolucao: `${res.largura}x${res.altura}`, dpr: res.dpr, zoom: r1(c.escala * 1000) / 1000, casa_px: r1(GRADE_DA_ROTINA * c.escala), figurantes_desenhados: c.desenhados, figurantes_na_tela: c.naTela, cones: c.cones })
     }
     marco(`telas: ${JSON.stringify(telas)}`)
-    // As poças (`LAB_ROTINA_POCAS`) que cada tela desenhou: o mestre, as da cena; cada jogadora, as que ela conhece.
-    const contarAsPocas = async (): Promise<Array<{ nome: string; desenhadas: number | null }>> =>
-      Promise.all([{ nome: mestre.nome, page: mestrePage }, ...paginasDasJogadoras].map(async ({ nome, page }) => ({ nome, desenhadas: await pocasDesenhadas(page) })))
-    const pocasAoComecar = await contarAsPocas()
+    const pocasAoComecar = await contarAsPocas(telasDasPocas)
     marco(`poças desenhadas ao começar: ${JSON.stringify(pocasAoComecar)}`)
 
     // `LAB_ROTINA_DESLIZE=antes|depois`: só a prova do deslize (gráfico e folha), sem as janelas.
@@ -1155,7 +1135,7 @@ for (const caso of CASOS) {
       marco(`janela ${n}: ${JSON.stringify(trechos.map((x) => [x.tela.nome, x.tela.fps, x.tela.quadro_p95_ms, x.tela.longas_max_ms]))}`)
     }
     robosAtivos = false
-    const pocasAoFim = await contarAsPocas()
+    const pocasAoFim = await contarAsPocas(telasDasPocas)
     const saidasDoCaso = await lerSaidas(mestrePage)
     const repasse = jogadoras.map((j) => ({ jogadora: j.nome, ...atrasoDoRepasse(fio, saidasDoCaso, j.clientId) }))
     const relatoriosDosRobos = await Promise.all(robos)
@@ -1213,8 +1193,7 @@ for (const caso of CASOS) {
         jogadoras: jogadoras.map((j) => ({ nome: j.nome, cena: j.sceneId, sala: j.sala, medida: j.medida })),
         abriu_a_cena_b_para_carregar: abriuACenaB,
         telas,
-        /** As poças desenhadas em cada tela (`data-pocas`), ao começar e ao fim das janelas; `null` = a tela não pintou poça. */
-        pocas: { ao_comecar: pocasAoComecar, ao_fim: pocasAoFim },
+        pocas: { ao_comecar: pocasAoComecar, ao_fim: pocasAoFim }, // `leiturasDaPagina.ts`; `null` = a tela não pintou poça
         janelas,
         pico,
         porta: { wall: portaId, latencia_ms: porta },

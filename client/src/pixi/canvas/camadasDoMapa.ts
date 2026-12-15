@@ -355,39 +355,32 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   // (handlesGraphics) e o draft ativo, mesma ordem do CONTRATO da frente.
   const hoverGraphics = new Graphics()
   const draftGraphics = new Graphics()
+  /** O aviso de instrução dos gestos abaixo: o mesmo texto já na tela não entra de novo. */
+  const avisarSemRepetir = (texto: string): void => {
+    const toasts = useToastStore.getState()
+    if (!toasts.toasts.some((toast) => toast.text === texto)) toasts.push('instrucao', texto)
+  }
   // BARRANCO: os gestos da ferramenta (`barrancoNoEditor.ts`); o rascunho do risco e a prévia da rampa usam o draft.
   const gestoDoBarranco = criarGestoDoBarranco({
     rascunho: draftGraphics,
     aoMudarDesenho: () => desenhoDoBarranco.atualizar(gestoDoBarranco.entrada()),
-    avisar: (texto) => {
-      const toasts = useToastStore.getState()
-      if (!toasts.toasts.some((toast) => toast.text === texto)) toasts.push('instrucao', texto)
-    },
+    avisar: avisarSemRepetir,
   })
   // ABISMO: o gesto da ferramenta (`abismoNoEditor.ts`); o rascunho da boca usa o draft.
   const gestoDoAbismo = criarGestoDoAbismo({
     rascunho: draftGraphics,
     aoMudarDesenho: () => desenhoDoAbismo.atualizar(gestoDoAbismo.entrada()),
-    avisar: (texto) => {
-      const toasts = useToastStore.getState()
-      if (!toasts.toasts.some((toast) => toast.text === texto)) toasts.push('instrucao', texto)
-    },
+    avisar: avisarSemRepetir,
   })
   // NEBLINA: o gesto do pincel (`neblinaNoEditor.ts`); o rascunho da pincelada usa o draft.
   const gestoDaNeblina = criarGestoDaNeblina({
     rascunho: draftGraphics,
-    avisar: (texto) => {
-      const toasts = useToastStore.getState()
-      if (!toasts.toasts.some((toast) => toast.text === texto)) toasts.push('instrucao', texto)
-    },
+    avisar: avisarSemRepetir,
   })
   // POÇAS DE LÍQUIDO (`pocaNoEditor.ts`): a camada das poças do piso em edição e o gesto da ferramenta; o rascunho usa o draft.
   const pocasNoEditor = criarPocasNoEditor({
     rascunho: draftGraphics,
-    avisar: (texto) => {
-      const toasts = useToastStore.getState()
-      if (!toasts.toasts.some((toast) => toast.text === texto)) toasts.push('instrucao', texto)
-    },
+    avisar: avisarSemRepetir,
     aoMudar: (quantas) => {
       ctx.el.dataset.pocas = String(quantas)
     },
@@ -395,10 +388,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   // ÁGUA (`aguaNoEditor.ts`): traçar rio, lago e mar e escolher a água; o rascunho e o contorno da escolhida usam o draft.
   const gestoDaAgua = criarGestoDaAgua({
     rascunho: draftGraphics,
-    avisar: (texto) => {
-      const toasts = useToastStore.getState()
-      if (!toasts.toasts.some((toast) => toast.text === texto)) toasts.push('instrucao', texto)
-    },
+    avisar: avisarSemRepetir,
   })
   // AS SEIS ESCOLHAS (`escolhaDoEditor.ts`): o que o Esc solta e o que o Delete apaga, na ordem de sempre.
   const escolhaNoCanvas = criarEscolhaNoCanvas({ barranco: gestoDoBarranco, abismo: gestoDoAbismo, agua: gestoDaAgua, poca: pocasNoEditor })
@@ -410,10 +400,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     escala: () => ctx.camera.scale,
     // Camada travada ou oculta tem o aviso dela (`porMuroDeFogoNoTraco`): só o traço curto é avisado pelo gesto.
     criar: (pontos) => porMuroDeFogoNoTraco(pontos).kind !== 'curto',
-    avisar: (texto) => {
-      const toasts = useToastStore.getState()
-      if (!toasts.toasts.some((toast) => toast.text === texto)) toasts.push('instrucao', texto)
-    },
+    avisar: avisarSemRepetir,
     descartar: () => ctx.clearDrafts(),
   })
   // TEXTURAS: o anel do pincel (o tamanho dele) segue o ponteiro, acima do rascunho.

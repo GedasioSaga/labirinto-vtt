@@ -5,11 +5,8 @@
  */
 import type { MapData } from '../../types/map'
 import type { EfeitoComValor, EfeitosDaPoca, Poca } from '../../types/mapa/pocas'
-import { DANO, ESCORREGA, ehCorDaPoca, ehLiquidoDaPoca, limitarRaioDaPoca, limitarValor } from '../../regras/pocas'
+import { DANO, ESCORREGA, efeitosLimpos, ehCorDaPoca, ehLiquidoDaPoca, limitarRaioDaPoca, limitarValor, TETO_DE_POCAS, type FaixaDoEfeito } from '../../regras/pocas'
 import { pisoLido } from '../pisoDaEntidade'
-
-/** Mais que isto vira peso na tela do jogador sem ganho para a mesa. */
-export const TETO_DE_POCAS = 300
 
 function ehRegistro(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor)
@@ -19,7 +16,7 @@ function numeroFinito(valor: unknown): number | null {
   return typeof valor === 'number' && Number.isFinite(valor) ? valor : null
 }
 
-function efeitoLido(valor: unknown, faixa: { minimo: number; maximo: number; padrao: number }): EfeitoComValor | undefined {
+function efeitoLido(valor: unknown, faixa: FaixaDoEfeito): EfeitoComValor | undefined {
   if (!ehRegistro(valor) || typeof valor.ligado !== 'boolean') return undefined
   const numero = numeroFinito(valor.valor)
   return { ligado: valor.ligado, valor: numero === null ? faixa.padrao : limitarValor(numero, faixa) }
@@ -27,17 +24,11 @@ function efeitoLido(valor: unknown, faixa: { minimo: number; maximo: number; pad
 
 function efeitosLidos(valor: unknown): EfeitosDaPoca | undefined {
   if (!ehRegistro(valor)) return undefined
-  const escorrega = efeitoLido(valor.escorrega, ESCORREGA)
-  const dano = efeitoLido(valor.dano, DANO)
-  const lidos: EfeitosDaPoca = {
-    ...(valor.avisaAoPisar === true ? { avisaAoPisar: true } : {}),
-    ...(escorrega === undefined ? {} : { escorrega }),
-    ...(dano === undefined ? {} : { dano }),
-  }
+  const lidos = efeitosLimpos({ avisaAoPisar: valor.avisaAoPisar === true, escorrega: efeitoLido(valor.escorrega, ESCORREGA), dano: efeitoLido(valor.dano, DANO) })
   return Object.keys(lidos).length > 0 ? lidos : undefined
 }
 
-export function lerPoca(valor: unknown): Poca | null {
+function lerPoca(valor: unknown): Poca | null {
   if (!ehRegistro(valor)) return null
   const x = numeroFinito(valor.x)
   const y = numeroFinito(valor.y)

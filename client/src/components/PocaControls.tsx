@@ -1,12 +1,11 @@
 import { useId } from 'react'
 import type { EfeitoComValor, EfeitosDaPoca, LiquidoDaPoca, Poca } from '../types/mapa/pocas'
-import { corDaPoca, DANO, ESCORREGA, LIQUIDOS_DA_POCA, limitarValor, ORDEM_DOS_LIQUIDOS, RAIO_MAXIMO_DA_POCA, RAIO_MINIMO_DA_POCA } from '../regras/pocas'
+import { corDaPoca, DANO, efeitosLimpos, ESCORREGA, LIQUIDOS_DA_POCA, limitarValor, ORDEM_DOS_LIQUIDOS, RAIO_MAXIMO_DA_POCA, RAIO_MINIMO_DA_POCA, type FaixaDoEfeito } from '../regras/pocas'
 import { useMapStore } from '../stores/mapStore'
 import { useFerramentaDaPoca } from '../stores/ferramentaDaPoca'
+import { TOOL_HINTS } from './labels'
 import { Toggle } from './Toggle'
 import './PocaControls.css'
-
-const DICA_DA_FERRAMENTA = 'Clique no chão para pôr uma poça; arraste para abrir o tamanho. Clique numa poça para escolher: arraste o meio para mover e a beira para o tamanho. Alt+clique apaga.'
 
 function textoDoRaio(raio: number): string {
   const numero = raio.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
@@ -18,7 +17,8 @@ function EscolhaDoLiquido({ valor, aoEscolher }: { valor: LiquidoDaPoca; aoEscol
     <div className="lb-seg lb-seg--grid" role="radiogroup" aria-label="Líquido">
       {ORDEM_DOS_LIQUIDOS.map((liquido) => (
         <button key={liquido} type="button" role="radio" aria-checked={valor === liquido} className="lb-seg__option" onClick={() => aoEscolher(liquido)}>
-          <span aria-hidden="true" style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 5, marginRight: 6, background: LIQUIDOS_DA_POCA[liquido].cor, verticalAlign: 'middle' }} />
+          {/* Só a cor fica no estilo: ela vem da tabela dos líquidos (`regras/pocas.ts`). */}
+          <span aria-hidden="true" className="lb-poca-amostra" style={{ background: LIQUIDOS_DA_POCA[liquido].cor }} />
           {LIQUIDOS_DA_POCA[liquido].nome}
         </button>
       ))}
@@ -30,7 +30,7 @@ interface EfeitoComNumeroProps {
   rotulo: string
   unidade: string
   efeito: EfeitoComValor | undefined
-  faixa: { minimo: number; maximo: number; padrao: number }
+  faixa: FaixaDoEfeito
   aoMudar: (efeito: EfeitoComValor) => void
 }
 
@@ -71,15 +71,7 @@ function PainelDaEscolhida({ poca, aoSoltar }: { poca: Poca; aoSoltar: () => voi
   const apagarPoca = useMapStore((s) => s.apagarPoca)
   const efeitos: EfeitosDaPoca = poca.efeitos ?? {}
   // Sai do arquivo o que está ausente: "Avisa ao pisar" desligado não deixa `false` gravado.
-  const mudarEfeitos = (parcial: Partial<EfeitosDaPoca>) => {
-    const juntos = { ...efeitos, ...parcial }
-    const limpos: EfeitosDaPoca = {
-      ...(juntos.avisaAoPisar === true ? { avisaAoPisar: true } : {}),
-      ...(juntos.escorrega === undefined ? {} : { escorrega: juntos.escorrega }),
-      ...(juntos.dano === undefined ? {} : { dano: juntos.dano }),
-    }
-    mudarPoca(poca.id, { efeitos: limpos })
-  }
+  const mudarEfeitos = (parcial: Partial<EfeitosDaPoca>) => mudarPoca(poca.id, { efeitos: efeitosLimpos({ ...efeitos, ...parcial }) })
   return (
     <>
       <h2 className="lb-eyebrow">Poça escolhida</h2>
@@ -114,7 +106,7 @@ function PainelDaEscolhida({ poca, aoSoltar }: { poca: Poca; aoSoltar: () => voi
 
 /**
  * Painel da ferramenta POÇA (`pixi/pocaNoEditor.ts`), fora do painel da água
- * (ordem do conselho): o líquido e o tamanho da próxima poça e, com uma poça
+ * (ordem do conselho): o líquido e o raio da próxima poça e, com uma poça
  * escolhida, o dela na hora, a cor livre, "Oculta para jogadores" e os efeitos
  * (liga e desliga, com valor). Lê e escreve as stores direto, como o Abismo.
  */
@@ -160,7 +152,7 @@ export function PocaControls() {
           onChange={(event) => aoMudarRaio(Number(event.target.value))}
         />
       </div>
-      <p className="lb-field__hint">{escolhida === undefined ? DICA_DA_FERRAMENTA : 'Muda a poça escolhida na hora.'}</p>
+      <p className="lb-field__hint">{escolhida === undefined ? TOOL_HINTS.poca : 'Muda a poça escolhida na hora.'}</p>
       {escolhida !== undefined && <PainelDaEscolhida poca={escolhida} aoSoltar={() => escolher(null)} />}
     </section>
   )

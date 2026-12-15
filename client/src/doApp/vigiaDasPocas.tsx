@@ -12,7 +12,7 @@ import { avisoDaPisada, pocaPisada } from '../regras/pocas'
 import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'
 
-export const GRUPO_DAS_POCAS = 'Poças'
+const GRUPO_DAS_POCAS = 'Poças'
 
 const AVISO_NA_CAIXA = { grupo: GRUPO_DAS_POCAS, sempreEmCaixa: true } as const
 

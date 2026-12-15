@@ -1,8 +1,7 @@
 /** Fatia da store do mapa: pôr, mudar e apagar POÇAS DE LÍQUIDO (`types/mapa/pocas.ts`), cada passo com desfazer. */
 import type { MapData } from '../../types/map'
 import type { EfeitosDaPoca, Poca } from '../../types/mapa/pocas'
-import { limitarRaioDaPoca } from '../../regras/pocas'
-import { TETO_DE_POCAS } from '../../lib/doMapFile/pocasDoArquivo'
+import { limitarRaioDaPoca, TETO_DE_POCAS } from '../../regras/pocas'
 import type { ContextoDaStore } from './contexto'
 
 /** O que o painel e o gesto mudam. `cor: null` volta à cor do líquido; `efeitos: {}` desliga tudo. */

@@ -1,5 +1,5 @@
 import type { Graphics } from 'pixi.js'
-import type { LiquidoDaPoca, Poca } from '../types/mapa/pocas'
+import type { Poca } from '../types/mapa/pocas'
 import { corDaPoca, LIQUIDOS_DA_POCA, raioEmPx } from '../regras/pocas'
 
 /**
@@ -16,17 +16,44 @@ import { corDaPoca, LIQUIDOS_DA_POCA, raioEmPx } from '../regras/pocas'
  */
 
 const LADOS = 18
+/** As três ondulações da borda, em fração do raio: 2, 3 e 5 ondas por volta. */
+const ONDULACAO = { duas: 0.08, tres: 0.05, cinco: 0.03 } as const
+/** A borda mais longe do centro, em raios: as três ondulações somadas no mesmo ponto (o anel do editor fica fora dela). */
+export const BORDA_MAXIMA_DA_POCA = 1 + (ONDULACAO.duas + ONDULACAO.tres + ONDULACAO.cinco)
+/** A poça é um pouco achatada, sorteada entre `minimo` e `minimo + variacao` (1 = redonda). */
+const ACHATADO = { minimo: 0.88, variacao: 0.12 } as const
+/** A poça "Oculta para jogadores", esmaecida no editor do mestre. */
+const ESMAECIDA = 0.45
+/** A beira molhada do chão: a borda um pouco maior, na própria cor escurecida e quase transparente. */
+const BEIRA = { escala: 1.1, luz: 0.55, alfa: 0.16 } as const
 /** O tom escuro do contorno: a própria cor a 60% da luz (regra 1 do Meio-Termo). */
 const LUZ_DO_CONTORNO = 0.6
+const ALFA_DO_CONTORNO = 0.9
 /** O contorno mais claro do que isto vira o piso de luminância do estilo. */
 const LUMINANCIA_MINIMA = 0.06
 /** A largura do contorno em px do mundo: uma fração do raio, entre um piso e um teto. */
 const TRACO = { porRaio: 0.05, minimo: 1, maximo: 2.5 } as const
-/** Óleo e lama já são escuros e foscos: o contorno cheio pesava como um aro (volta 2 do conselho). */
+/** O contorno fino (`contornoFino` na tabela dos líquidos). */
 const TRACO_FINO = { porRaio: 0.03, minimo: 0.75, maximo: 1.5 } as const
-const CONTORNO_FINO: ReadonlySet<LiquidoDaPoca> = new Set<LiquidoDaPoca>(['oleo', 'lama'])
-/** O miolo da lava: a própria cor clareada, nunca o amarelo de brasa (regra 5 do Meio-Termo). */
-const MIOLO_DA_LAVA = 0.25
+/** O fundo: a borda encolhida e deslocada para baixo e à direita (em raios), mais escura. */
+const FUNDO = { escala: 0.6, direita: 0.05, abaixo: 0.07, luz: 0.8, alfa: 0.32 } as const
+/** O miolo (`miolo` na tabela, a lava): a própria cor clareada, nunca o amarelo de brasa (regra 5 do Meio-Termo). */
+const MIOLO = { clareia: 0.25, alfa: 0.6 } as const
+/** O reflexo dos líquidos que brilham: uma risca e um ponto no alto à esquerda, em raios. */
+const REFLEXO = {
+  clareia: 0.6,
+  risca: { esquerda: 0.3, acima: 0.32, largura: 0.24, altura: 0.09, alfa: 0.5 },
+  ponto: { esquerda: 0.04, acima: 0.42, raio: 0.045, raioMinimo: 0.8, alfa: 0.6 },
+} as const
+/** Os torrões da lama: a semente desviada da da borda, a distância do centro e o tamanho sorteados, em raios. */
+const TORROES = {
+  quantos: 3,
+  desvioDaSemente: { x: 7, y: 11 },
+  luz: 0.72,
+  distancia: { minimo: 0.2, variacao: 0.4 },
+  raio: { minimo: 0.07, variacao: 0.06 },
+  alfa: 0.45,
+} as const
 
 interface Rgb {
   r: number
@@ -75,18 +102,18 @@ interface Ponto {
 }
 
 /** A borda orgânica: um círculo com três ondulações suaves de fase sorteada (de 0,84 a 1,16 do raio). */
-export function contornoDaPoca(poca: Pick<Poca, 'x' | 'y' | 'raio'>, grid: number): Ponto[] {
+function contornoDaPoca(poca: Pick<Poca, 'x' | 'y' | 'raio'>, grid: number): Ponto[] {
   const sorteio = sorteioDa(poca)
   const r = raioEmPx(poca, grid)
   const f1 = sorteio() * Math.PI * 2
   const f2 = sorteio() * Math.PI * 2
   const f3 = sorteio() * Math.PI * 2
-  const achatado = 0.88 + sorteio() * 0.12
+  const achatado = ACHATADO.minimo + sorteio() * ACHATADO.variacao
   const giro = sorteio() * Math.PI
   const pontos: Ponto[] = []
   for (let i = 0; i < LADOS; i++) {
     const a = (i / LADOS) * Math.PI * 2
-    const k = 1 + 0.08 * Math.sin(2 * a + f1) + 0.05 * Math.sin(3 * a + f2) + 0.03 * Math.sin(5 * a + f3)
+    const k = 1 + ONDULACAO.duas * Math.sin(2 * a + f1) + ONDULACAO.tres * Math.sin(3 * a + f2) + ONDULACAO.cinco * Math.sin(5 * a + f3)
     const lx = Math.cos(a) * r * k
     const ly = Math.sin(a) * r * k * achatado
     pontos.push({ x: poca.x + lx * Math.cos(giro) - ly * Math.sin(giro), y: poca.y + lx * Math.sin(giro) + ly * Math.cos(giro) })
@@ -123,41 +150,40 @@ function desenharUma(g: Graphics, poca: Poca, opcoes: OpcoesDoDesenhoDasPocas): 
   const r = raioEmPx(poca, opcoes.grid)
   const centro = { x: poca.x, y: poca.y }
   const borda = contornoDaPoca(poca, opcoes.grid)
-  const opaco = opcoes.esmaecerSecretas === true && poca.secret === true ? 0.45 : 1
-  const corpo = poca.liquido === 'agua' ? 0.78 : 0.92
+  const opaco = opcoes.esmaecerSecretas === true && poca.secret === true ? ESMAECIDA : 1
 
   // A beira molhada do chão, um pouco além da borda.
-  tracarBorda(g, borda, centro, 1.1)
-  g.fill({ color: numeroDe(escurecer(base, 0.55)), alpha: 0.16 * opaco })
+  tracarBorda(g, borda, centro, BEIRA.escala)
+  g.fill({ color: numeroDe(escurecer(base, BEIRA.luz)), alpha: BEIRA.alfa * opaco })
   // O corpo e o contorno no tom escuro da própria cor.
   tracarBorda(g, borda, centro, 1)
-  g.fill({ color: numeroDe(base), alpha: corpo * opaco })
-  const traco = CONTORNO_FINO.has(poca.liquido) ? TRACO_FINO : TRACO
-  g.stroke({ width: Math.min(traco.maximo, Math.max(traco.minimo, r * traco.porRaio)), color: numeroDe(escurecer(base, LUZ_DO_CONTORNO)), alpha: 0.9 * opaco })
-  // O fundo: mais escuro na água e no sangue; na lava, o miolo um pouco mais claro, da própria cor (sem amarelo estourado).
-  const lava = poca.liquido === 'lava'
-  const fundo = lava ? clarear(base, MIOLO_DA_LAVA) : escurecer(base, 0.8)
-  tracarBorda(g, borda, centro, 0.6, { x: r * 0.05, y: r * 0.07 })
-  g.fill({ color: numeroDe(fundo), alpha: (lava ? 0.6 : 0.32) * opaco })
+  g.fill({ color: numeroDe(base), alpha: dados.corpo * opaco })
+  const traco = dados.contornoFino ? TRACO_FINO : TRACO
+  g.stroke({ width: Math.min(traco.maximo, Math.max(traco.minimo, r * traco.porRaio)), color: numeroDe(escurecer(base, LUZ_DO_CONTORNO)), alpha: ALFA_DO_CONTORNO * opaco })
+  // O fundo: mais escuro na água e no sangue; com miolo (a lava), um pouco mais claro, da própria cor (sem amarelo estourado).
+  const fundo = dados.miolo ? clarear(base, MIOLO.clareia) : escurecer(base, FUNDO.luz)
+  tracarBorda(g, borda, centro, FUNDO.escala, { x: r * FUNDO.direita, y: r * FUNDO.abaixo })
+  g.fill({ color: numeroDe(fundo), alpha: (dados.miolo ? MIOLO.alfa : FUNDO.alfa) * opaco })
 
   if (dados.brilho) {
     // O reflexo: uma risca clara no alto à esquerda e um ponto, pequenos (sem estourar no zoom 100%).
-    const reflexo = numeroDe(clarear(base, 0.6))
-    g.ellipse(poca.x - r * 0.3, poca.y - r * 0.32, r * 0.24, r * 0.09)
-    g.fill({ color: reflexo, alpha: 0.5 * opaco })
-    g.circle(poca.x - r * 0.04, poca.y - r * 0.42, Math.max(0.8, r * 0.045))
-    g.fill({ color: reflexo, alpha: 0.6 * opaco })
+    const reflexo = numeroDe(clarear(base, REFLEXO.clareia))
+    const { risca, ponto } = REFLEXO
+    g.ellipse(poca.x - r * risca.esquerda, poca.y - r * risca.acima, r * risca.largura, r * risca.altura)
+    g.fill({ color: reflexo, alpha: risca.alfa * opaco })
+    g.circle(poca.x - r * ponto.esquerda, poca.y - r * ponto.acima, Math.max(ponto.raioMinimo, r * ponto.raio))
+    g.fill({ color: reflexo, alpha: ponto.alfa * opaco })
     return
   }
-  // A lama é fosca: três torrões mais escuros, sorteados pela posição.
-  const sorteio = sorteioDa({ x: poca.x + 7, y: poca.y + 11, raio: poca.raio })
-  const torrao = numeroDe(escurecer(base, 0.72))
-  for (let i = 0; i < 3; i++) {
+  // Fosco (a lama): torrões mais escuros, sorteados pela posição.
+  const sorteio = sorteioDa({ x: poca.x + TORROES.desvioDaSemente.x, y: poca.y + TORROES.desvioDaSemente.y, raio: poca.raio })
+  const torrao = numeroDe(escurecer(base, TORROES.luz))
+  for (let i = 0; i < TORROES.quantos; i++) {
     const a = sorteio() * Math.PI * 2
-    const d = r * (0.2 + sorteio() * 0.4)
-    g.circle(poca.x + Math.cos(a) * d, poca.y + Math.sin(a) * d, r * (0.07 + sorteio() * 0.06))
+    const d = r * (TORROES.distancia.minimo + sorteio() * TORROES.distancia.variacao)
+    g.circle(poca.x + Math.cos(a) * d, poca.y + Math.sin(a) * d, r * (TORROES.raio.minimo + sorteio() * TORROES.raio.variacao))
   }
-  g.fill({ color: torrao, alpha: 0.45 * opaco })
+  g.fill({ color: torrao, alpha: TORROES.alfa * opaco })
 }
 
 /** Repinta todas as poças no `Graphics`, na ordem da lista (a última por cima). */
