@@ -543,9 +543,12 @@ function topoDoTrecho(m: Montagem, c: Corpo, receita: ReceitaDaParede, k: number
       if (comprimento < 0.8 * k) continue
       // A face: uma janela na faixa de tom sorteada, começando num x sorteado.
       const faixa = Math.min(F.faixas - 1, Math.floor(sorte(1) * F.faixas))
-      const xDaFolha = sorte(2) * F.lado
+      // O desenho de passo certo (a janela) começa e acaba no meio de um vão: a faixa estica um nada para caber.
+      const modulo = receita.modulo
+      const xDaFolha = modulo === undefined ? sorte(2) * F.lado : Math.floor((sorte(2) * F.lado) / modulo) * modulo
+      const estica = modulo === undefined ? 1 : (Math.max(1, Math.round(comprimento / (modulo * k))) * modulo * k) / comprimento
       const sRef = Math.min(sA0, sB0)
-      const u = (s: number): number => (xDaFolha + (s - sRef) / k) / F.lado
+      const u = (s: number): number => (xDaFolha + ((s - sRef) * estica) / k) / F.lado
       const v = rolica
         ? (t: number): number => (faixa * F.faixa + F.sobraDaFaixa + (MIOLO_DA_FAIXA * (t - tA)) / fundura) / F.lado
         : (t: number): number => (faixa * F.faixa + F.faixa / 2 + ((t - tMeio) / k) * encolhe) / F.lado

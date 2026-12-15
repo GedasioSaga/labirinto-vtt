@@ -222,8 +222,11 @@ function objetoNovo(item: ItemNovo, montar: MontarMovel): ObjetoDaFolha {
     cena(vista) {
       const cena: Cena = { partes: [], sombras: [] }
       const peca = criarPecas(semente)
+      // A `vista` vai no contexto, como em `montarCena`: sem ela as peças de duas vistas (`tubosEmDuasVistas.ts`)
+      // tomavam o caminho guardado na vista de cima, que corta a peça alta na beira da pegada e deixava na 3/4 uma
+      // fileira escura de 1 px que o app não tem (achado do cadinho, 15/12/2026).
       try {
-        montar({ w, h, hw: w / 2, hh: h / 2, g: G, lado: 'frente', m, peca, forma: 'retangular', curva: 0, variante: 0, giro: 0 }, cena)
+        montar({ w, h, hw: w / 2, hh: h / 2, g: G, lado: 'frente', m, peca, forma: 'retangular', curva: 0, variante: 0, giro: 0, ...(vista === 'tres-quartos' ? { vista } : {}) }, cena)
       } catch (erro) {
         const lugares = Object.keys(m).join(', ') || 'nenhum'
         throw new Error(`${item.exporta} falhou ao montar a cena. Se o desenho lê c.m.<lugar>, o lugar tem de estar em "materiais" do pedido (declarados: ${lugares}).`, { cause: erro })

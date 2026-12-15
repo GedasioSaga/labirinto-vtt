@@ -69,12 +69,12 @@ describe('caracterização do catálogo de móveis com textura', () => {
       digitalDosPerfisPorLado: digitalDoTexto(perfisPorLado.join(';')),
     }).toMatchInlineSnapshot(`
       {
-        "digitalDosPerfis": 3718376831,
-        "digitalDosPerfisPorLado": 3273663410,
-        "digitalDosTipos": 1280453285,
-        "perfis": 479,
+        "digitalDosPerfis": 2429544560,
+        "digitalDosPerfisPorLado": 956076754,
+        "digitalDosTipos": 180868720,
+        "perfis": 526,
         "semTextura": [],
-        "tipos": 479,
+        "tipos": 526,
       }
     `)
   })
@@ -93,7 +93,7 @@ describe('caracterização do catálogo de móveis com textura', () => {
             "montanhaMedia",
             "montanhaGrande",
           ],
-          "digital": 1877786910,
+          "digital": 3925956309,
         },
         "deCimaGirada": {
           "comPreparo": [
@@ -101,7 +101,7 @@ describe('caracterização do catálogo de móveis com textura', () => {
             "montanhaMedia",
             "montanhaGrande",
           ],
-          "digital": 1285658666,
+          "digital": 4017363995,
         },
         "tresQuartos": {
           "comPreparo": [
@@ -109,7 +109,7 @@ describe('caracterização do catálogo de móveis com textura', () => {
             "montanhaMedia",
             "montanhaGrande",
           ],
-          "digital": 2993482529,
+          "digital": 842850964,
         },
         "tresQuartosGirada": {
           "comPreparo": [
@@ -117,7 +117,7 @@ describe('caracterização do catálogo de móveis com textura', () => {
             "montanhaMedia",
             "montanhaGrande",
           ],
-          "digital": 365683133,
+          "digital": 2229101048,
         },
       }
     `)

@@ -514,6 +514,55 @@ const TAMANHOS: Readonly<Record<string, readonly [number, number]>> = {
   fungosGrandes: [3, 3],
   degrausParaOCanal: [1, 2],
   cisterna: [3, 3],
+  // A leva de 14/12/2026 (a fábrica e a fortaleza).
+  tubulao: [3, 3],
+  tubulaoVertical: [4, 4],
+  feixeDeCanos: [4, 1],
+  chamineIndustrial: [3, 3],
+  caldeiraColossal: [4, 4],
+  tamborQuimico: [1, 1],
+  vigaTrelicada: [6, 1],
+  guardaCorpoDeAco: [3, 0.3],
+  respiroBlindado: [1, 1],
+  guindasteDeTorre: [10, 3],
+  canhaoColossal: [12, 4],
+  canhaoColossalDeFrente: [12, 12],
+  canhaoDeCasamata: [5, 2],
+  canhaoDeMuralha: [3, 1.5],
+  torretaEmDomo: [3, 3],
+  torreaoComCanhao: [5, 5],
+  parapeitoComAmeias: [4, 1],
+  lanceDeDegraus: [12, 2],
+  frontaoDeTemplo: [8, 3],
+  predioDeJanelas: [5, 6],
+  estufaDeVidro: [6, 4],
+  // A leva de 15/12/2026.
+  bombaDePistao: [3, 2],
+  cadinhoDeFundicao: [2, 2],
+  colunaDeDescarga: [2, 2],
+  cubaDeComposto: [4, 4],
+  destiladorIndustrial: [3, 2],
+  dinamoGigante: [6, 4],
+  escadaDeMarinheiro: [1, 3],
+  quadroDeDisjuntores: [2, 0.75],
+  rodaDeEmpurrar: [8, 8],
+  ventiladorGigante: [6, 6],
+  canhaoAntiaereo: [2, 2],
+  canhaoDeJato: [3, 1.5],
+  canhaoLongo: [8, 1],
+  canhaoOrgao: [2, 1.5],
+  cupulaBlindada: [6, 6],
+  morteiroDeCerco: [2, 2],
+  prateleiraDeCanos: [4, 3],
+  bussolaDeAmpulheta: [0.6, 0.8],
+  bussolaDeEsfera: [0.6, 0.6],
+  bussolaDePedestal: [3, 3],
+  estanteDeBussolas: [3, 0.8],
+  mesaDeCalibragem: [2, 1.5],
+  mastroDeSinais: [4, 4],
+  relogioEmblema: [6, 5],
+  sobradoDeArdosia: [5, 4],
+  tanqueDeVidro: [2, 2],
 }
 
 const NOMES: Readonly<Record<string, readonly [string, string]>> = {
@@ -986,6 +1035,55 @@ const NOMES: Readonly<Record<string, readonly [string, string]>> = {
   fungosGrandes: ['Fungos grandes', 'uns fungos grandes'],
   degrausParaOCanal: ['Degraus para o canal', 'uns degraus para o canal'],
   cisterna: ['Cisterna', 'uma cisterna'],
+  // A leva de 14/12/2026 (a fábrica e a fortaleza).
+  tubulao: ['Tubulão', 'um tubulão'],
+  tubulaoVertical: ['Tubulão em pé', 'um tubulão em pé'],
+  feixeDeCanos: ['Feixe de canos', 'um feixe de canos'],
+  chamineIndustrial: ['Chaminé industrial', 'uma chaminé industrial'],
+  caldeiraColossal: ['Caldeira colossal', 'uma caldeira colossal'],
+  tamborQuimico: ['Tambor químico', 'um tambor químico'],
+  vigaTrelicada: ['Viga treliçada', 'uma viga treliçada'],
+  guardaCorpoDeAco: ['Guarda-corpo de aço', 'um guarda-corpo de aço'],
+  respiroBlindado: ['Respiro blindado', 'um respiro blindado'],
+  guindasteDeTorre: ['Guindaste de torre', 'um guindaste de torre'],
+  canhaoColossal: ['Canhão colossal', 'um canhão colossal'],
+  canhaoColossalDeFrente: ['Canhão colossal visto de frente', 'um canhão colossal visto de frente'],
+  canhaoDeCasamata: ['Canhão de casamata', 'um canhão de casamata'],
+  canhaoDeMuralha: ['Canhão de muralha', 'um canhão de muralha'],
+  torretaEmDomo: ['Torreta em domo', 'uma torreta em domo'],
+  torreaoComCanhao: ['Torreão com canhão', 'um torreão com canhão'],
+  parapeitoComAmeias: ['Parapeito com ameias', 'um parapeito com ameias'],
+  lanceDeDegraus: ['Lance de degraus', 'um lance de degraus'],
+  frontaoDeTemplo: ['Frontão de templo', 'um frontão de templo'],
+  predioDeJanelas: ['Prédio de janelinhas', 'um prédio de janelinhas'],
+  estufaDeVidro: ['Estufa de vidro', 'uma estufa de vidro'],
+  // A leva de 15/12/2026.
+  bombaDePistao: ['Bomba de pistão', 'uma bomba de pistão'],
+  cadinhoDeFundicao: ['Cadinho de fundição', 'um cadinho de fundição'],
+  colunaDeDescarga: ['Coluna de descarga', 'uma coluna de descarga'],
+  cubaDeComposto: ['Cuba de composto', 'uma cuba de composto'],
+  destiladorIndustrial: ['Destilador industrial', 'um destilador industrial'],
+  dinamoGigante: ['Dínamo gigante', 'um dínamo gigante'],
+  escadaDeMarinheiro: ['Escada de marinheiro', 'uma escada de marinheiro'],
+  quadroDeDisjuntores: ['Quadro de disjuntores', 'um quadro de disjuntores'],
+  rodaDeEmpurrar: ['Roda de empurrar', 'uma roda de empurrar'],
+  ventiladorGigante: ['Ventilador gigante', 'um ventilador gigante'],
+  canhaoAntiaereo: ['Canhão antiaéreo', 'um canhão antiaéreo'],
+  canhaoDeJato: ['Canhão de jato', 'um canhão de jato'],
+  canhaoLongo: ['Canhão longo', 'um canhão longo'],
+  canhaoOrgao: ['Canhão órgão', 'um canhão órgão'],
+  cupulaBlindada: ['Cúpula blindada', 'uma cúpula blindada'],
+  morteiroDeCerco: ['Morteiro de cerco', 'um morteiro de cerco'],
+  prateleiraDeCanos: ['Prateleira de canos de canhão', 'uma prateleira de canos de canhão'],
+  bussolaDeAmpulheta: ['Bússola de ampulheta', 'uma bússola de ampulheta'],
+  bussolaDeEsfera: ['Bússola de esfera', 'uma bússola de esfera'],
+  bussolaDePedestal: ['Bússola de pedestal', 'uma bússola de pedestal'],
+  estanteDeBussolas: ['Estante de bússolas', 'uma estante de bússolas'],
+  mesaDeCalibragem: ['Mesa de calibragem', 'uma mesa de calibragem'],
+  mastroDeSinais: ['Mastro de sinais', 'um mastro de sinais'],
+  relogioEmblema: ['Relógio de fachada', 'um relógio de fachada'],
+  sobradoDeArdosia: ['Sobrado de telhado de ardósia', 'um sobrado de telhado de ardósia'],
+  tanqueDeVidro: ['Tanque de vidro', 'um tanque de vidro'],
 }
 
 describe('peças novas: registro', () => {
@@ -1026,11 +1124,16 @@ describe('peças novas: registro', () => {
     expect([carroca.width / GRADE, carroca.height / GRADE]).toEqual([2, 1.25])
   })
 
-  it('silhueta redonda: a mesa redonda, o poço, o vaso, o balde de água, o moinho, o caldeirão, a banqueta, o candelabro de chão, o cesto de vime, o canteiro de flores, o toco de árvore, a árvore seca, a tenda de adivinha, a colmeia, o braseiro, o círculo mágico, a bola de cristal, a moeda de ouro, o diamante, a tocha de pé, a torre de pedra, o lustre de velas, o ouriço antitanque, a fruta de espirais, o prato de carne no osso, a lanterna de pedra japonesa, o mastro de fitas, o globo terrestre, o relógio de sol, o farol, o coreto, o quiosque, o silo, o carrossel, o cesto de roupa, o esterilizador, a cadeira giratória, o altar redondo, os fungos e a cisterna; o resto é retângulo', () => {
+  it('silhueta redonda: a mesa redonda, o poço, o vaso, o balde de água, o moinho, o caldeirão, a banqueta, o candelabro de chão, o cesto de vime, o canteiro de flores, o toco de árvore, a árvore seca, a tenda de adivinha, a colmeia, o braseiro, o círculo mágico, a bola de cristal, a moeda de ouro, o diamante, a tocha de pé, a torre de pedra, o lustre de velas, o ouriço antitanque, a fruta de espirais, o prato de carne no osso, a lanterna de pedra japonesa, o mastro de fitas, o globo terrestre, o relógio de sol, o farol, o coreto, o quiosque, o silo, o carrossel, o cesto de roupa, o esterilizador, a cadeira giratória, o altar redondo, os fungos, a cisterna, o tubulão em pé, a chaminé industrial, a caldeira colossal, o tambor químico e o torreão com canhão; o resto é retângulo', () => {
     const redondos = PECAS_NOVAS.filter((tipo) => ehMovelRedondo(tipo))
     expect(redondos).toEqual(['mesaRedonda', 'vaso', 'poco', 'balde', 'moinho', 'caldeirao', 'banqueta', 'candelabroDeChao', 'cestoDeVime', 'canteiroDeFlores', 'tocoDeArvore', 'arvoreSeca', 'tendaDeAdivinha', 'colmeia', 'braseiro', 'circuloMagico', 'bolaDeCristal', 'moedaDeOuro', 'diamante', 'tochaDePe', 'torreDePedra', 'lustreDeVelas', 'ouricoAntitanque', 'frutaDeEspirais', 'pratoDeCarne', 'lanternaDePedra', 'mastroDeFitas', 'globoTerrestre', 'relogioDeSol', 'farol', 'coreto', 'quiosque', 'siloDeGraos', 'carrossel', 'cestoDeRoupa', 'esterilizador', 'cadeiraGiratoria', 'altarRedondo', 'torreDoDragao', 'montanhaPequena', 'montanhaMedia', 'montanhaGrande', 'baldeDeDejetos', 'braseiroComFerros', 'rodaDeTortura', 'fossoDoSalao', 'globoDeLuzRubra', 'seloDeOrbitas', 'plataformaDeRitual', 'colunaLisa', 'braseiroDeChamaFria', 'pedestalEntalhado', 'pocoDeSangue', 'velaNoPires',
       // O esgoto (08/12/2026): os três cachos de fungos e a cisterna.
-      'fungosPequenos', 'fungosMedios', 'fungosGrandes', 'cisterna'])
+      'fungosPequenos', 'fungosMedios', 'fungosGrandes', 'cisterna',
+      // A leva de 14/12/2026.
+      'tubulaoVertical', 'chamineIndustrial', 'caldeiraColossal', 'tamborQuimico', 'torreaoComCanhao',
+      // A leva de 15/12/2026.
+      'cubaDeComposto', 'rodaDeEmpurrar', 'cupulaBlindada', 'bussolaDeEsfera', 'bussolaDePedestal', 'tanqueDeVidro',
+    ])
   })
 
   it('cada peça tem desenho de linhas (o provisório antes da imagem), nas duas vistas quando tem vista', () => {
@@ -1070,26 +1173,26 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // O banheiro moderno (15/11/2026) entra antes das construções: cada fatia abaixo andou 12 para trás; as 22
     // referências (16/11/2026), mais 22; a caixa quebrada (16/11/2026), junto do barril quebrado, mais 1 até a
     // fatia dela.
-    expect(TIPOS_NO_CATALOGO.slice(-436, -429)).toEqual(['arcoDoPortao', 'placaDeSeta', 'troncos', 'feno', 'cataVento', 'moinho', 'cataVentoBrinquedo'])
-    expect(TIPOS_NO_CATALOGO.slice(-429, -424)).toEqual(['destrocosDeMadeira', 'sucataChapas', 'sucataEngrenagens', 'sucataTambores', 'campinho'])
-    expect(TIPOS_NO_CATALOGO.slice(-424, -416)).toEqual(['bonecoDeTreino', 'pilar', 'altar', 'estanteDeLivros', 'sacosDeGrao', 'bancoDePraca', 'escombrosDePedra', 'canhao'])
-    expect(TIPOS_NO_CATALOGO.slice(-416, -408)).toEqual(['guardaRoupa', 'caldeirao', 'fornoDePao', 'prateleiraDeDeposito', 'estatua', 'pedrasERochas', 'mausoleu', 'alvoDeArcoEFlecha'])
-    expect(TIPOS_NO_CATALOGO.slice(-408, -399)).toEqual(['bancaDeFrutas', 'toldoListrado', 'bancadaDeFerramentas', 'pedraDeAmolar', 'suporteDeArmas', 'espantalho', 'cocho', 'ossos', 'antenaParabolica'])
-    expect(TIPOS_NO_CATALOGO.slice(-399, -391)).toEqual(['escrivaninha', 'criadoMudo', 'camaDeCasal', 'berco', 'banqueta', 'biombo', 'piano', 'candelabroDeChao'])
-    expect(TIPOS_NO_CATALOGO.slice(-391, -385)).toEqual(['banheira', 'tinaDeMadeira', 'lavatorioComJarro', 'prateleiraDePotes', 'mesaDeCorte', 'ganchoComCarne'])
-    expect(TIPOS_NO_CATALOGO.slice(-385, -379)).toEqual(['pilhaDeCaixas', 'barrisDeitados', 'tonelDeAdega', 'anforasDeBarro', 'cestoDeVime', 'cofre'])
-    expect(TIPOS_NO_CATALOGO.slice(-379, -372)).toEqual(['varalDeRoupa', 'horta', 'canteiroDeFlores', 'muroBaixoDePedra', 'tocoDeArvore', 'carrinhoDeMao', 'placaDeLoja'])
-    expect(TIPOS_NO_CATALOGO.slice(-372, -366)).toEqual(['cruzDeMadeira', 'anjoDePedra', 'cercaDeFerro', 'paCravada', 'velasEOferendas', 'arvoreSeca'])
-    expect(TIPOS_NO_CATALOGO.slice(-366, -360)).toEqual(['balancaDeMercador', 'tendaDeAdivinha', 'gaiolaComAves', 'rolosDeTecido', 'palcoDeBardo', 'barrilDePeixe'])
-    expect(TIPOS_NO_CATALOGO.slice(-360, -351)).toEqual(['fole', 'manequimComArmadura', 'pilhaDeLingotes', 'serra', 'galinheiro', 'colmeia', 'arado', 'tocoComMachado', 'plantacaoEmFileiras'])
-    expect(TIPOS_NO_CATALOGO.slice(-351, -342)).toEqual(['carrocaQuebrada', 'barrilQuebrado', 'caixaQuebrada', 'vigaCaida', 'armaduraEnferrujada', 'mesaDeJogo', 'ringueDeLuta', 'balanco', 'mesaDeSinuca'])
-    expect(TIPOS_NO_CATALOGO.slice(-342, -333)).toEqual(['ancora', 'cordasEnroladas', 'timao', 'bote', 'redeDePesca', 'pier', 'caixoteDePeixe', 'armaduraDespedacada', 'armadura'])
-    expect(TIPOS_NO_CATALOGO.slice(-333, -325)).toEqual(['braseiro', 'celaComGrade', 'corrente', 'armadilhaDeEspinhos', 'circuloMagico', 'blocoDeInscricoesAzul', 'blocoDeInscricoesVermelho', 'blocoDeInscricoesDourado'])
-    expect(TIPOS_NO_CATALOGO.slice(-325, -315)).toEqual([
+    expect(TIPOS_NO_CATALOGO.slice(-483, -476)).toEqual(['arcoDoPortao', 'placaDeSeta', 'troncos', 'feno', 'cataVento', 'moinho', 'cataVentoBrinquedo'])
+    expect(TIPOS_NO_CATALOGO.slice(-476, -471)).toEqual(['destrocosDeMadeira', 'sucataChapas', 'sucataEngrenagens', 'sucataTambores', 'campinho'])
+    expect(TIPOS_NO_CATALOGO.slice(-471, -463)).toEqual(['bonecoDeTreino', 'pilar', 'altar', 'estanteDeLivros', 'sacosDeGrao', 'bancoDePraca', 'escombrosDePedra', 'canhao'])
+    expect(TIPOS_NO_CATALOGO.slice(-463, -455)).toEqual(['guardaRoupa', 'caldeirao', 'fornoDePao', 'prateleiraDeDeposito', 'estatua', 'pedrasERochas', 'mausoleu', 'alvoDeArcoEFlecha'])
+    expect(TIPOS_NO_CATALOGO.slice(-455, -446)).toEqual(['bancaDeFrutas', 'toldoListrado', 'bancadaDeFerramentas', 'pedraDeAmolar', 'suporteDeArmas', 'espantalho', 'cocho', 'ossos', 'antenaParabolica'])
+    expect(TIPOS_NO_CATALOGO.slice(-446, -438)).toEqual(['escrivaninha', 'criadoMudo', 'camaDeCasal', 'berco', 'banqueta', 'biombo', 'piano', 'candelabroDeChao'])
+    expect(TIPOS_NO_CATALOGO.slice(-438, -432)).toEqual(['banheira', 'tinaDeMadeira', 'lavatorioComJarro', 'prateleiraDePotes', 'mesaDeCorte', 'ganchoComCarne'])
+    expect(TIPOS_NO_CATALOGO.slice(-432, -426)).toEqual(['pilhaDeCaixas', 'barrisDeitados', 'tonelDeAdega', 'anforasDeBarro', 'cestoDeVime', 'cofre'])
+    expect(TIPOS_NO_CATALOGO.slice(-426, -419)).toEqual(['varalDeRoupa', 'horta', 'canteiroDeFlores', 'muroBaixoDePedra', 'tocoDeArvore', 'carrinhoDeMao', 'placaDeLoja'])
+    expect(TIPOS_NO_CATALOGO.slice(-419, -413)).toEqual(['cruzDeMadeira', 'anjoDePedra', 'cercaDeFerro', 'paCravada', 'velasEOferendas', 'arvoreSeca'])
+    expect(TIPOS_NO_CATALOGO.slice(-413, -407)).toEqual(['balancaDeMercador', 'tendaDeAdivinha', 'gaiolaComAves', 'rolosDeTecido', 'palcoDeBardo', 'barrilDePeixe'])
+    expect(TIPOS_NO_CATALOGO.slice(-407, -398)).toEqual(['fole', 'manequimComArmadura', 'pilhaDeLingotes', 'serra', 'galinheiro', 'colmeia', 'arado', 'tocoComMachado', 'plantacaoEmFileiras'])
+    expect(TIPOS_NO_CATALOGO.slice(-398, -389)).toEqual(['carrocaQuebrada', 'barrilQuebrado', 'caixaQuebrada', 'vigaCaida', 'armaduraEnferrujada', 'mesaDeJogo', 'ringueDeLuta', 'balanco', 'mesaDeSinuca'])
+    expect(TIPOS_NO_CATALOGO.slice(-389, -380)).toEqual(['ancora', 'cordasEnroladas', 'timao', 'bote', 'redeDePesca', 'pier', 'caixoteDePeixe', 'armaduraDespedacada', 'armadura'])
+    expect(TIPOS_NO_CATALOGO.slice(-380, -372)).toEqual(['braseiro', 'celaComGrade', 'corrente', 'armadilhaDeEspinhos', 'circuloMagico', 'blocoDeInscricoesAzul', 'blocoDeInscricoesVermelho', 'blocoDeInscricoesDourado'])
+    expect(TIPOS_NO_CATALOGO.slice(-372, -362)).toEqual([
       'potroDeTortura', 'damaDeFerro', 'troncoDePrisioneiro', 'gaiolaSuspensa', 'cadeiraDeInterrogatorio', 'mesaDeInstrumentos', 'sangueNoChao',
       'estanteDePocoes', 'bolaDeCristal', 'pedestalComLivro',
     ])
-    expect(TIPOS_NO_CATALOGO.slice(-315, -300)).toEqual([
+    expect(TIPOS_NO_CATALOGO.slice(-362, -347)).toEqual([
       'barraDeOuro', 'monteDeOuro', 'moedaDeOuro', 'monteDeMoedasDeOuro', 'diamante', 'monteDeDiamantes', 'joia', 'monteDeJoias',
       'teiaDeAranha', 'tochaDeParede', 'tochaDePe', 'cranio', 'tenda', 'torreDePedra', 'torreDeVigia',
     ])
@@ -1098,7 +1201,7 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // resto da base militar), o L07 e o L08 (o mar e os piratas), o L09 e o L10 (a taverna e a festa), o L11 e o L12 (o
     // descanso e a brincadeira), o L13 (o torneio e a cidade), o L14 (o resto da cidade e vila) e a ponte levadiça do
     // L02 (o item 81 da lista).
-    expect(TIPOS_NO_CATALOGO.slice(-300, -217)).toEqual([
+    expect(TIPOS_NO_CATALOGO.slice(-347, -264)).toEqual([
       'tronoReal', 'camaDeDossel', 'estandarteDePe', 'tapecariaDeParede', 'lustreDeVelas', 'panoplia',
       'mesaDeBanquete', 'bancosDeCapela', 'mesaDeGuerra', 'poleiroDeFalcao', 'aljavasEFlechas',
       'catapulta', 'balista', 'arieteComTeto', 'escadaDeCerco',
@@ -1118,12 +1221,12 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     ])
     // O banheiro moderno de 15/11/2026, o lote A (as peças grandes) e o lote B (as pequenas). As referências de
     // 16/11/2026 entram depois dele: cada fatia acima andou mais 22 para trás.
-    expect(TIPOS_NO_CATALOGO.slice(-217, -205)).toEqual([
+    expect(TIPOS_NO_CATALOGO.slice(-264, -252)).toEqual([
       'vasoSanitarioModerno', 'bide', 'boxDeChuveiro', 'banheiraModerna', 'gabineteDeBanheiro', 'armarioDeBanheiro',
       'toalheiro', 'cestoDeRoupa', 'prateleiraDeFrascos', 'lixeiraDePedal', 'tapeteDeBanheiro', 'portaPapel',
     ])
     // As referências (16/11/2026), o lote L1 (o necrotério e o laboratório) e o lote L2, o último bloco do Objeto.
-    expect(TIPOS_NO_CATALOGO.slice(-205, -183)).toEqual([
+    expect(TIPOS_NO_CATALOGO.slice(-252, -230)).toEqual([
       'mesaDeAutopsia', 'macaComLencol', 'camaraFrigorifica', 'esterilizador', 'luminariaArticulada',
       'bandejaDeInstrumentos', 'mesaDeLaboratorio', 'panelasEBacias', 'cadeiraGiratoria', 'maquinaDeEscrever',
       'elevadorAntigo', 'alcapao', 'deckDeMadeira', 'colunaQuebrada', 'altarRedondo', 'lajeDeSacrificio', 'tumuloDePedra',
@@ -1141,12 +1244,12 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     ])
     // A leva E2 (16/11/2026): a torre do dragão e as três montanhas, entre o lote L2 e as construções de 14/11/2026
     // (as fatias de antes delas andaram 4 para trás).
-    expect(TIPOS_NO_CATALOGO.slice(-183, -179)).toEqual(['torreDoDragao', 'montanhaPequena', 'montanhaMedia', 'montanhaGrande'])
+    expect(TIPOS_NO_CATALOGO.slice(-230, -226)).toEqual(['torreDoDragao', 'montanhaPequena', 'montanhaMedia', 'montanhaGrande'])
     // A estátua de cavalo (21/11/2026), com e sem o pedestal, entre a leva E2 e as construções (as fatias de antes
     // dela andaram 2 para trás).
-    expect(TIPOS_NO_CATALOGO.slice(-179, -177)).toEqual(['estatuaDeCavalo', 'estatuaDeCavaloSemPedestal'])
+    expect(TIPOS_NO_CATALOGO.slice(-226, -224)).toEqual(['estatuaDeCavalo', 'estatuaDeCavaloSemPedestal'])
     // A leva de 24/11/2026 (docs/design/objetos-24-11/LISTA.md): os 96 logo depois da estátua (as fatias de antes andaram 96 para trás), os objetos e depois as construções.
-    expect(TIPOS_NO_CATALOGO.slice(-177, -29)).toEqual([
+    expect(TIPOS_NO_CATALOGO.slice(-224, -29)).toEqual([
       'cadeiraDeFerro', 'mesaDeFerro', 'catreDeFerro', 'esteiraDePalha', 'baldeDeDejetos', 'grilhoesDeParede',
       'bolaDeFerroComCorrente', 'latrinaDeCela', 'bancoDePedra', 'mesaDoCarcereiro', 'quadroDeChaves', 'jaulaDeChao',
       'raloDeMasmorra', 'bauDeFerro', 'tabuaDePregos', 'cepoDoCarrasco', 'posteDeAcoite', 'gradeDeCorredor',
@@ -1160,7 +1263,19 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
       'mesaDePatio', 'chuveiroColetivo', 'armarioDeVestiario', 'cadeiraDePlastico', 'maquinaDeLavar', 'leitoHospitalar',
       'mesaComComputador', 'cercaDeAlambrado', 'balaustradaDeCamarote', 'pocoDeSangue', 'velaNoPires', 'salamandra',
       'monteDeEntulho', 'camaDeTrapos', 'placaDePressao', 'escadaDeMao', 'correntePendurada', 'portaoDeJaula', 'laminaPendular', 'pecaDeXadrez',
-      'carrinhoDeMina', 'trilhoDeMina', 'escoraDeMina', 'pilhaDeMinerio', 'cano', 'saidaDeEsgoto', 'comporta', 'fonteDeParede', 'rodaDeCarroca', 'bancoDeTronco', 'casinhaDeCachorro', 'bonecoDeNeve', 'iglu', 'treno', 'portalMagico', 'respiradouroVulcanico', 'estacaComCranio', 'pilarDeOssos', 'engrenagem', 'relogioDePe', 'caldeiraAVapor', 'automato', 'mostradorDeRelogio', 'esferaArmilar', 'painelDeValvulas', 'posteDeLuzModerno', 'semaforo', 'hidrante', 'placaDeTransito', 'lixeiraDeRua', 'carroModerno', 'coneDeTransito', 'pontoDeOnibus', 'esfinge', 'colunaEgipcia', 'barracaDeEspeciarias', 'ossadaGigante', 'alavancaDeParede', 'alavancaDeChao', 'painelDeAlavancas', 'manivelaDeValvula', 'fungosPequenos', 'fungosMedios', 'fungosGrandes', 'degrausParaOCanal', 'cisterna', 'fossoDeBrasas', 'fossoDoSalao', 'plataformaDeRitual', 'gargula',
+      'carrinhoDeMina', 'trilhoDeMina', 'escoraDeMina', 'pilhaDeMinerio', 'cano', 'saidaDeEsgoto', 'comporta', 'fonteDeParede', 'rodaDeCarroca', 'bancoDeTronco', 'casinhaDeCachorro', 'bonecoDeNeve', 'iglu', 'treno', 'portalMagico', 'respiradouroVulcanico', 'estacaComCranio', 'pilarDeOssos', 'engrenagem', 'relogioDePe', 'caldeiraAVapor', 'automato', 'mostradorDeRelogio', 'esferaArmilar', 'painelDeValvulas', 'posteDeLuzModerno', 'semaforo', 'hidrante', 'placaDeTransito', 'lixeiraDeRua', 'carroModerno', 'coneDeTransito', 'pontoDeOnibus', 'esfinge', 'colunaEgipcia', 'barracaDeEspeciarias', 'ossadaGigante', 'alavancaDeParede', 'alavancaDeChao', 'painelDeAlavancas', 'manivelaDeValvula', 'fungosPequenos', 'fungosMedios', 'fungosGrandes', 'degrausParaOCanal', 'cisterna',
+      // A leva de 14/12/2026 (a fábrica e a fortaleza).
+      'tubulao', 'tubulaoVertical', 'feixeDeCanos', 'chamineIndustrial', 'caldeiraColossal', 'tamborQuimico',
+      'vigaTrelicada', 'guardaCorpoDeAco', 'respiroBlindado', 'guindasteDeTorre',
+      'canhaoColossal', 'canhaoColossalDeFrente', 'canhaoDeCasamata', 'canhaoDeMuralha', 'torretaEmDomo',
+      'torreaoComCanhao', 'parapeitoComAmeias', 'lanceDeDegraus', 'frontaoDeTemplo', 'predioDeJanelas', 'estufaDeVidro',
+      // A leva de 15/12/2026.
+      'bombaDePistao', 'cadinhoDeFundicao', 'colunaDeDescarga', 'cubaDeComposto', 'destiladorIndustrial',
+      'dinamoGigante', 'escadaDeMarinheiro', 'quadroDeDisjuntores', 'rodaDeEmpurrar', 'ventiladorGigante',
+      'canhaoAntiaereo', 'canhaoDeJato', 'canhaoLongo', 'canhaoOrgao', 'cupulaBlindada', 'morteiroDeCerco',
+      'prateleiraDeCanos', 'bussolaDeAmpulheta', 'bussolaDeEsfera', 'bussolaDePedestal', 'estanteDeBussolas',
+      'mesaDeCalibragem', 'mastroDeSinais', 'relogioEmblema', 'sobradoDeArdosia', 'tanqueDeVidro',
+      'fossoDeBrasas', 'fossoDoSalao', 'plataformaDeRitual', 'gargula',
       'estatuaDeBesta', 'estatuaEncapuzada', 'ponteDeCorrente', 'columbario', 'estradoEmMeiaLua', 'arcossolio',
       'ponteDePedraQuebrada', 'ponteDeTabuasQuebrada', 'calcadaSobreAgua', 'cabanaDeLajes', 'tanqueComBorda', 'piramideEmDegraus',
       'topoDoTemplo', 'cascataEmDegraus', 'ponteSobrePilares', 'passarelaDeTabuas', 'arquibancadaDePedra', 'fossoDeArena',
@@ -1176,15 +1291,17 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // três montanhas); e as 2 da estátua de cavalo (21/11/2026); e as 6 peças novas do plano de arte por tema (28/11/2026).
     // E a pintura de parede (28/11/2026), logo depois do tapete longo. E as quatro alavancas (07/12/2026), antes das
     // construções (as fatias de antes delas andaram 4 para trás). E os cinco do esgoto (08/12/2026), logo depois das
-    // alavancas (as fatias de antes andaram mais 5).
-    expect(TIPOS_NO_CATALOGO).toHaveLength(479)
+    // alavancas (as fatias de antes andaram mais 5). E as 21 da leva de 14/12/2026, logo depois do esgoto (as fatias de antes
+    // andaram mais 21). E as 26 da leva de 15/12/2026, logo depois da de 14/12 (as fatias de antes andaram mais 26).
+    expect(TIPOS_NO_CATALOGO).toHaveLength(526)
     for (const tipo of TIPOS_NO_CATALOGO) expect(TIPOS_COM_TEXTURA.some((t) => t === tipo), tipo).toBe(true)
     expect(new Set(TIPOS_NO_CATALOGO).size).toBe(TIPOS_NO_CATALOGO.length)
   })
 
   it('a busca da ficha acha as três sucatas por "metal" (o mestre pediu "sucatas de metal") e por "sucata"', () => {
     const itens = TIPOS_NO_CATALOGO.map((tipo) => ({ tipo, rotulo: ROTULO_MOBILIA[tipo], grupo: GRUPOS_DE_OBJETO.find((g) => g.id === grupoDoObjeto(tipo))?.titulo ?? '' }))
-    expect(acharObjetos(itens, 'metal').map((item) => item.tipo)).toEqual(['sucataChapas', 'sucataEngrenagens', 'sucataTambores'])
+    // O cadinho de fundição (15/12/2026) tem "metal fundido" nas palavras da busca: vem depois das três.
+    expect(acharObjetos(itens, 'metal').map((item) => item.tipo)).toEqual(['sucataChapas', 'sucataEngrenagens', 'sucataTambores', 'cadinhoDeFundicao'])
     // Por "sucata": as três pelo nome e, depois, os destroços, os escombros de pedra, os ossos, os quatro do
     // lote 11 (11/11/2026: a carroça quebrada, o barril quebrado, a viga caída e a armadura enferrujada) com a
     // caixa quebrada (16/11/2026), a armadura despedaçada do lote 15 (11/11/2026) e o crânio do lote 17
@@ -1201,10 +1318,13 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // 19 construções). O pilar e os três blocos de inscrições moram em "Monumentos e colunas", na Construção.
     const itens = TIPOS_DO_OBJETO.map((tipo) => ({ tipo, rotulo: ROTULO_MOBILIA[tipo], grupo: GRUPOS_DE_OBJETO.find((g) => g.id === grupoDoObjeto(tipo))?.titulo ?? '' }))
     // A prancha do navio e o navio na garrafa (lote L08, 14/11/2026) têm "navio" no nome: vêm primeiro, antes do grupo.
-    expect(acharObjetos(itens, 'navio').map((item) => item.tipo)).toEqual(['pranchaDoNavio', 'navioNaGarrafa', 'canhao', 'ancora', 'cordasEnroladas', 'timao', 'bote', 'redeDePesca', 'pier', 'caixoteDePeixe'])
+    expect(acharObjetos(itens, 'navio').map((item) => item.tipo)).toEqual(['pranchaDoNavio', 'navioNaGarrafa', 'canhao', 'ancora', 'cordasEnroladas', 'timao', 'bote', 'redeDePesca', 'pier', 'caixoteDePeixe',
+      // As bússolas de 15/12/2026, no grupo Porto e navio.
+      'bussolaDeAmpulheta', 'bussolaDeEsfera', 'bussolaDePedestal', 'estanteDeBussolas', 'mesaDeCalibragem'])
     // E, das referências (16/11/2026), o alçapão, a coluna quebrada, o altar redondo e a laje de sacrifício no fim, na
-    // ordem do catálogo.
+    // ordem do catálogo. O frontão de templo (14/12/2026) tem "templo" no nome: vem primeiro, antes do grupo.
     expect(acharObjetos(itens, 'templo').map((item) => item.tipo)).toEqual([
+      'frontaoDeTemplo',
       'altar', 'armadura', 'braseiro', 'celaComGrade', 'corrente', 'armadilhaDeEspinhos',
       'circuloMagico', 'teiaDeAranha', 'tochaDeParede', 'tochaDePe', 'alcapao', 'colunaQuebrada',
       'altarRedondo', 'lajeDeSacrificio', 'cadeiraDeFerro', 'mesaDeFerro', 'catreDeFerro', 'esteiraDePalha',
@@ -1249,7 +1369,7 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     ])
   })
 
-  it('a busca da ficha acha o lote 17 (12/11/2026): "tesouro" traz as oito peças do grupo novo pelo título, "ouro", as quatro de ouro pelo nome e as pedras pelo grupo, e "torre" e "tocha", as duas de cada', () => {
+  it('a busca da ficha acha o lote 17 (12/11/2026): "tesouro" traz as oito peças do grupo novo pelo título, "ouro", as quatro de ouro pelo nome e as pedras pelo grupo, "torre", as torres da Construção, e "tocha", as duas', () => {
     const dasFichas = (tipos: readonly TipoMobilia[]) =>
       tipos.map((tipo) => ({ tipo, rotulo: ROTULO_MOBILIA[tipo], grupo: GRUPOS_DE_OBJETO.find((g) => g.id === grupoDoObjeto(tipo))?.titulo ?? '' }))
     const itens = dasFichas(TIPOS_NO_CATALOGO)
@@ -1263,11 +1383,13 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     ])
     // CONSTRUÇÕES (12/11/2026): as duas torres são construções. A ficha do Objeto não as tem; a da Construção acha as
     // duas pelo nome e, depois, o resto de "Torres e prédios" pelo título do grupo (como "templo" acha o grupo dele).
-    expect(acharObjetos(dasFichas(TIPOS_DO_OBJETO), 'torre')).toEqual([])
+    // No Objeto, "torre" acha o guindaste de torre e a torreta em domo (14/12/2026), pelo nome, e a escada de marinheiro
+    // (15/12/2026), pelas palavras da busca.
+    expect(acharObjetos(dasFichas(TIPOS_DO_OBJETO), 'torre').map((item) => item.tipo)).toEqual(['guindasteDeTorre', 'torretaEmDomo', 'escadaDeMarinheiro'])
     // As três torres de 14/11/2026 (a de cerco, a do sino e a de rádio) também pelo nome. A caixa d'água elevada, o
     // pombal e o silo moram nos grupos da lista do dia (base militar e vila e campo), não em "Torres e prédios".
     expect(acharObjetos(dasFichas(TIPOS_DA_CONSTRUCAO), 'torre').map((item) => item.tipo)).toEqual([
-      'torreDePedra', 'torreDeVigia', 'torreDoDragao', 'torreDeCerco', 'torreDoSino', 'torreDeRadio',
+      'torreDePedra', 'torreDeVigia', 'torreDoDragao', 'torreaoComCanhao', 'torreDeCerco', 'torreDoSino', 'torreDeRadio',
       'barraca', 'moinho', 'mausoleu', 'galinheiro',
     ])
     expect(acharObjetos(itens, 'tocha').map((item) => item.tipo)).toEqual(['tochaDeParede', 'tochaDePe'])

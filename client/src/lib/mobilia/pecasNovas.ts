@@ -121,6 +121,17 @@ export const PECAS_NOVAS = [
   'alavancaDeParede', 'alavancaDeChao', 'painelDeAlavancas', 'manivelaDeValvula',
   // O esgoto (08/12/2026).
   'fungosPequenos', 'fungosMedios', 'fungosGrandes', 'degrausParaOCanal', 'cisterna',
+  // A leva de 14/12/2026 (a fábrica e a fortaleza).
+  'tubulao', 'tubulaoVertical', 'feixeDeCanos', 'chamineIndustrial', 'caldeiraColossal', 'tamborQuimico',
+  'vigaTrelicada', 'guardaCorpoDeAco', 'respiroBlindado', 'guindasteDeTorre',
+  'canhaoColossal', 'canhaoColossalDeFrente', 'canhaoDeCasamata', 'canhaoDeMuralha', 'torretaEmDomo',
+  'torreaoComCanhao', 'parapeitoComAmeias', 'lanceDeDegraus', 'frontaoDeTemplo', 'predioDeJanelas', 'estufaDeVidro',
+  // A leva de 15/12/2026 (as máquinas, os canhões, as bússolas, o mastro, a vila e o tanque).
+  'bombaDePistao', 'cadinhoDeFundicao', 'colunaDeDescarga', 'cubaDeComposto', 'destiladorIndustrial', 'dinamoGigante',
+  'escadaDeMarinheiro', 'quadroDeDisjuntores', 'rodaDeEmpurrar', 'ventiladorGigante', 'canhaoAntiaereo', 'canhaoDeJato',
+  'canhaoLongo', 'canhaoOrgao', 'cupulaBlindada', 'morteiroDeCerco', 'prateleiraDeCanos', 'bussolaDeAmpulheta',
+  'bussolaDeEsfera', 'bussolaDePedestal', 'estanteDeBussolas', 'mesaDeCalibragem', 'mastroDeSinais', 'relogioEmblema',
+  'sobradoDeArdosia', 'tanqueDeVidro',
 ] as const satisfies readonly TipoMobilia[]
 
 export type PecaNova = (typeof PECAS_NOVAS)[number]
@@ -844,6 +855,58 @@ export const FICHAS_DAS_PECAS_NOVAS: Readonly<Record<PecaNova, FichaDaPecaNova>>
   fungosGrandes: { rotulo: 'Fungos grandes', artigo: 'uns fungos grandes', tamanho: { largura: 3, altura: 3 }, redonda: true },
   degrausParaOCanal: { rotulo: 'Degraus para o canal', artigo: 'uns degraus para o canal', tamanho: { largura: 1, altura: 2 }, redonda: false },
   cisterna: { rotulo: 'Cisterna', artigo: 'uma cisterna', tamanho: { largura: 3, altura: 3 }, redonda: true },
+  // A leva de 14/12/2026. A fábrica: peças de 3 a 10 casas, menos o tambor e o respiro, de uma casa, e o guarda-corpo, uma
+  // faixa de três casas.
+  tubulao: { rotulo: 'Tubulão', artigo: 'um tubulão', tamanho: { largura: 3, altura: 3 }, redonda: false },
+  tubulaoVertical: { rotulo: 'Tubulão em pé', artigo: 'um tubulão em pé', tamanho: { largura: 4, altura: 4 }, redonda: true },
+  feixeDeCanos: { rotulo: 'Feixe de canos', artigo: 'um feixe de canos', tamanho: { largura: 4, altura: 1 }, redonda: false },
+  chamineIndustrial: { rotulo: 'Chaminé industrial', artigo: 'uma chaminé industrial', tamanho: { largura: 3, altura: 3 }, redonda: true },
+  caldeiraColossal: { rotulo: 'Caldeira colossal', artigo: 'uma caldeira colossal', tamanho: { largura: 4, altura: 4 }, redonda: true },
+  tamborQuimico: { rotulo: 'Tambor químico', artigo: 'um tambor químico', tamanho: { largura: 1, altura: 1 }, redonda: true },
+  vigaTrelicada: { rotulo: 'Viga treliçada', artigo: 'uma viga treliçada', tamanho: { largura: 6, altura: 1 }, redonda: false },
+  guardaCorpoDeAco: { rotulo: 'Guarda-corpo de aço', artigo: 'um guarda-corpo de aço', tamanho: { largura: 3, altura: 0.3 }, redonda: false },
+  respiroBlindado: { rotulo: 'Respiro blindado', artigo: 'um respiro blindado', tamanho: { largura: 1, altura: 1 }, redonda: false },
+  guindasteDeTorre: { rotulo: 'Guindaste de torre', artigo: 'um guindaste de torre', tamanho: { largura: 10, altura: 3 }, redonda: false },
+  // A fortaleza: os colossais de 12 casas, a escadaria de 12 e o resto de 3 a 8. O torreão é redondo, como a torre de pedra.
+  canhaoColossal: { rotulo: 'Canhão colossal', artigo: 'um canhão colossal', tamanho: { largura: 12, altura: 4 }, redonda: false },
+  canhaoColossalDeFrente: { rotulo: 'Canhão colossal visto de frente', artigo: 'um canhão colossal visto de frente', tamanho: { largura: 12, altura: 12 }, redonda: false },
+  canhaoDeCasamata: { rotulo: 'Canhão de casamata', artigo: 'um canhão de casamata', tamanho: { largura: 5, altura: 2 }, redonda: false },
+  canhaoDeMuralha: { rotulo: 'Canhão de muralha', artigo: 'um canhão de muralha', tamanho: { largura: 3, altura: 1.5 }, redonda: false },
+  torretaEmDomo: { rotulo: 'Torreta em domo', artigo: 'uma torreta em domo', tamanho: { largura: 3, altura: 3 }, redonda: false },
+  torreaoComCanhao: { rotulo: 'Torreão com canhão', artigo: 'um torreão com canhão', tamanho: { largura: 5, altura: 5 }, redonda: true },
+  parapeitoComAmeias: { rotulo: 'Parapeito com ameias', artigo: 'um parapeito com ameias', tamanho: { largura: 4, altura: 1 }, redonda: false },
+  lanceDeDegraus: { rotulo: 'Lance de degraus', artigo: 'um lance de degraus', tamanho: { largura: 12, altura: 2 }, redonda: false },
+  frontaoDeTemplo: { rotulo: 'Frontão de templo', artigo: 'um frontão de templo', tamanho: { largura: 8, altura: 3 }, redonda: false },
+  predioDeJanelas: { rotulo: 'Prédio de janelinhas', artigo: 'um prédio de janelinhas', tamanho: { largura: 5, altura: 6 }, redonda: false },
+  estufaDeVidro: { rotulo: 'Estufa de vidro', artigo: 'uma estufa de vidro', tamanho: { largura: 6, altura: 4 }, redonda: false },
+  // A leva de 15/12/2026. As máquinas de 1 a 8 casas (a roda de empurrar é a maior), os canhões de 2 a 8, as bússolas de
+  // mesa menores que uma casa, o mastro, o relógio e o sobrado de 4 a 6, e o tanque de 2.
+  bombaDePistao: { rotulo: 'Bomba de pistão', artigo: 'uma bomba de pistão', tamanho: { largura: 3, altura: 2 }, redonda: false },
+  cadinhoDeFundicao: { rotulo: 'Cadinho de fundição', artigo: 'um cadinho de fundição', tamanho: { largura: 2, altura: 2 }, redonda: false },
+  colunaDeDescarga: { rotulo: 'Coluna de descarga', artigo: 'uma coluna de descarga', tamanho: { largura: 2, altura: 2 }, redonda: false },
+  cubaDeComposto: { rotulo: 'Cuba de composto', artigo: 'uma cuba de composto', tamanho: { largura: 4, altura: 4 }, redonda: true },
+  destiladorIndustrial: { rotulo: 'Destilador industrial', artigo: 'um destilador industrial', tamanho: { largura: 3, altura: 2 }, redonda: false },
+  dinamoGigante: { rotulo: 'Dínamo gigante', artigo: 'um dínamo gigante', tamanho: { largura: 6, altura: 4 }, redonda: false },
+  escadaDeMarinheiro: { rotulo: 'Escada de marinheiro', artigo: 'uma escada de marinheiro', tamanho: { largura: 1, altura: 3 }, redonda: false },
+  quadroDeDisjuntores: { rotulo: 'Quadro de disjuntores', artigo: 'um quadro de disjuntores', tamanho: { largura: 2, altura: 0.75 }, redonda: false },
+  rodaDeEmpurrar: { rotulo: 'Roda de empurrar', artigo: 'uma roda de empurrar', tamanho: { largura: 8, altura: 8 }, redonda: true },
+  ventiladorGigante: { rotulo: 'Ventilador gigante', artigo: 'um ventilador gigante', tamanho: { largura: 6, altura: 6 }, redonda: false },
+  canhaoAntiaereo: { rotulo: 'Canhão antiaéreo', artigo: 'um canhão antiaéreo', tamanho: { largura: 2, altura: 2 }, redonda: false },
+  canhaoDeJato: { rotulo: 'Canhão de jato', artigo: 'um canhão de jato', tamanho: { largura: 3, altura: 1.5 }, redonda: false },
+  canhaoLongo: { rotulo: 'Canhão longo', artigo: 'um canhão longo', tamanho: { largura: 8, altura: 1 }, redonda: false },
+  canhaoOrgao: { rotulo: 'Canhão órgão', artigo: 'um canhão órgão', tamanho: { largura: 2, altura: 1.5 }, redonda: false },
+  cupulaBlindada: { rotulo: 'Cúpula blindada', artigo: 'uma cúpula blindada', tamanho: { largura: 6, altura: 6 }, redonda: true },
+  morteiroDeCerco: { rotulo: 'Morteiro de cerco', artigo: 'um morteiro de cerco', tamanho: { largura: 2, altura: 2 }, redonda: false },
+  prateleiraDeCanos: { rotulo: 'Prateleira de canos de canhão', artigo: 'uma prateleira de canos de canhão', tamanho: { largura: 4, altura: 3 }, redonda: false },
+  bussolaDeAmpulheta: { rotulo: 'Bússola de ampulheta', artigo: 'uma bússola de ampulheta', tamanho: { largura: 0.6, altura: 0.8 }, redonda: false },
+  bussolaDeEsfera: { rotulo: 'Bússola de esfera', artigo: 'uma bússola de esfera', tamanho: { largura: 0.6, altura: 0.6 }, redonda: true },
+  bussolaDePedestal: { rotulo: 'Bússola de pedestal', artigo: 'uma bússola de pedestal', tamanho: { largura: 3, altura: 3 }, redonda: true },
+  estanteDeBussolas: { rotulo: 'Estante de bússolas', artigo: 'uma estante de bússolas', tamanho: { largura: 3, altura: 0.8 }, redonda: false },
+  mesaDeCalibragem: { rotulo: 'Mesa de calibragem', artigo: 'uma mesa de calibragem', tamanho: { largura: 2, altura: 1.5 }, redonda: false },
+  mastroDeSinais: { rotulo: 'Mastro de sinais', artigo: 'um mastro de sinais', tamanho: { largura: 4, altura: 4 }, redonda: false },
+  relogioEmblema: { rotulo: 'Relógio de fachada', artigo: 'um relógio de fachada', tamanho: { largura: 6, altura: 5 }, redonda: false },
+  sobradoDeArdosia: { rotulo: 'Sobrado de telhado de ardósia', artigo: 'um sobrado de telhado de ardósia', tamanho: { largura: 5, altura: 4 }, redonda: false },
+  tanqueDeVidro: { rotulo: 'Tanque de vidro', artigo: 'um tanque de vidro', tamanho: { largura: 2, altura: 2 }, redonda: true },
 }
 
 /** Um valor por peça nova, lido da ficha (o nome, o artigo, o tamanho), para juntar às tabelas de `lib/mobilia.ts`. */
@@ -1318,6 +1381,53 @@ export function porPecaNova<T>(valor: (ficha: FichaDaPecaNova) => T): Readonly<R
     fungosGrandes: valor(f.fungosGrandes),
     degrausParaOCanal: valor(f.degrausParaOCanal),
     cisterna: valor(f.cisterna),
+    tubulao: valor(f.tubulao),
+    tubulaoVertical: valor(f.tubulaoVertical),
+    feixeDeCanos: valor(f.feixeDeCanos),
+    chamineIndustrial: valor(f.chamineIndustrial),
+    caldeiraColossal: valor(f.caldeiraColossal),
+    tamborQuimico: valor(f.tamborQuimico),
+    vigaTrelicada: valor(f.vigaTrelicada),
+    guardaCorpoDeAco: valor(f.guardaCorpoDeAco),
+    respiroBlindado: valor(f.respiroBlindado),
+    guindasteDeTorre: valor(f.guindasteDeTorre),
+    canhaoColossal: valor(f.canhaoColossal),
+    canhaoColossalDeFrente: valor(f.canhaoColossalDeFrente),
+    canhaoDeCasamata: valor(f.canhaoDeCasamata),
+    canhaoDeMuralha: valor(f.canhaoDeMuralha),
+    torretaEmDomo: valor(f.torretaEmDomo),
+    torreaoComCanhao: valor(f.torreaoComCanhao),
+    parapeitoComAmeias: valor(f.parapeitoComAmeias),
+    lanceDeDegraus: valor(f.lanceDeDegraus),
+    frontaoDeTemplo: valor(f.frontaoDeTemplo),
+    predioDeJanelas: valor(f.predioDeJanelas),
+    estufaDeVidro: valor(f.estufaDeVidro),
+    bombaDePistao: valor(f.bombaDePistao),
+    cadinhoDeFundicao: valor(f.cadinhoDeFundicao),
+    colunaDeDescarga: valor(f.colunaDeDescarga),
+    cubaDeComposto: valor(f.cubaDeComposto),
+    destiladorIndustrial: valor(f.destiladorIndustrial),
+    dinamoGigante: valor(f.dinamoGigante),
+    escadaDeMarinheiro: valor(f.escadaDeMarinheiro),
+    quadroDeDisjuntores: valor(f.quadroDeDisjuntores),
+    rodaDeEmpurrar: valor(f.rodaDeEmpurrar),
+    ventiladorGigante: valor(f.ventiladorGigante),
+    canhaoAntiaereo: valor(f.canhaoAntiaereo),
+    canhaoDeJato: valor(f.canhaoDeJato),
+    canhaoLongo: valor(f.canhaoLongo),
+    canhaoOrgao: valor(f.canhaoOrgao),
+    cupulaBlindada: valor(f.cupulaBlindada),
+    morteiroDeCerco: valor(f.morteiroDeCerco),
+    prateleiraDeCanos: valor(f.prateleiraDeCanos),
+    bussolaDeAmpulheta: valor(f.bussolaDeAmpulheta),
+    bussolaDeEsfera: valor(f.bussolaDeEsfera),
+    bussolaDePedestal: valor(f.bussolaDePedestal),
+    estanteDeBussolas: valor(f.estanteDeBussolas),
+    mesaDeCalibragem: valor(f.mesaDeCalibragem),
+    mastroDeSinais: valor(f.mastroDeSinais),
+    relogioEmblema: valor(f.relogioEmblema),
+    sobradoDeArdosia: valor(f.sobradoDeArdosia),
+    tanqueDeVidro: valor(f.tanqueDeVidro),
   }
 }
 
@@ -1428,6 +1538,17 @@ export const PECAS_NOVAS_PRONTAS: readonly PecaNova[] = [
   'alavancaDeParede', 'alavancaDeChao', 'painelDeAlavancas', 'manivelaDeValvula',
   // O esgoto (08/12/2026).
   'fungosPequenos', 'fungosMedios', 'fungosGrandes', 'degrausParaOCanal', 'cisterna',
+  // A leva de 14/12/2026 (o torreão com canhão é construção).
+  'tubulao', 'tubulaoVertical', 'feixeDeCanos', 'chamineIndustrial', 'caldeiraColossal', 'tamborQuimico',
+  'vigaTrelicada', 'guardaCorpoDeAco', 'respiroBlindado', 'guindasteDeTorre',
+  'canhaoColossal', 'canhaoColossalDeFrente', 'canhaoDeCasamata', 'canhaoDeMuralha', 'torretaEmDomo',
+  'torreaoComCanhao', 'parapeitoComAmeias', 'lanceDeDegraus', 'frontaoDeTemplo', 'predioDeJanelas', 'estufaDeVidro',
+  // A leva de 15/12/2026.
+  'bombaDePistao', 'cadinhoDeFundicao', 'colunaDeDescarga', 'cubaDeComposto', 'destiladorIndustrial', 'dinamoGigante',
+  'escadaDeMarinheiro', 'quadroDeDisjuntores', 'rodaDeEmpurrar', 'ventiladorGigante', 'canhaoAntiaereo', 'canhaoDeJato',
+  'canhaoLongo', 'canhaoOrgao', 'cupulaBlindada', 'morteiroDeCerco', 'prateleiraDeCanos', 'bussolaDeAmpulheta',
+  'bussolaDeEsfera', 'bussolaDePedestal', 'estanteDeBussolas', 'mesaDeCalibragem', 'mastroDeSinais', 'relogioEmblema',
+  'sobradoDeArdosia', 'tanqueDeVidro',
   'fossoDeBrasas', 'fossoDoSalao', 'plataformaDeRitual', 'gargula', 'estatuaDeBesta', 'estatuaEncapuzada',
   'ponteDeCorrente', 'columbario', 'estradoEmMeiaLua', 'arcossolio', 'ponteDePedraQuebrada', 'ponteDeTabuasQuebrada',
   'calcadaSobreAgua', 'cabanaDeLajes', 'tanqueComBorda', 'piramideEmDegraus', 'topoDoTemplo', 'cascataEmDegraus',
@@ -1492,11 +1613,19 @@ export function catalogoComOTipo(tipo: TipoMobilia): readonly TipoMobilia[] {
   return catalogo.includes(tipo) ? catalogo : [...catalogo, tipo]
 }
 
-// ---------- variação da lápide ----------
+// ---------- variação pelo id ----------
 
 const FNV_BASE = 2166136261
 const FNV_PRIMO = 16777619
 export const VARIANTES_DA_LAPIDE = 3
+
+/** Qual dos `quantas` jeitos da peça este objeto mostra: sai do id, então não muda de uma abertura para a outra. */
+export function varianteDoId(id: string | undefined, quantas: number): number {
+  if (id === undefined || id === '') return 0
+  let h = FNV_BASE
+  for (let i = 0; i < id.length; i += 1) h = Math.imul(h ^ id.charCodeAt(i), FNV_PRIMO)
+  return (h >>> 0) % quantas
+}
 
 /**
  * A lápide tem 3 desenhos (arco, reta com quina partida e cruz). O desenho
@@ -1504,10 +1633,7 @@ export const VARIANTES_DA_LAPIDE = 3
  * (o recorte leva o id), e lápides vizinhas diferentes sem o mestre escolher.
  */
 export function varianteDaLapide(id: string | undefined): number {
-  if (id === undefined || id === '') return 0
-  let h = FNV_BASE
-  for (let i = 0; i < id.length; i += 1) h = Math.imul(h ^ id.charCodeAt(i), FNV_PRIMO)
-  return (h >>> 0) % VARIANTES_DA_LAPIDE
+  return varianteDoId(id, VARIANTES_DA_LAPIDE)
 }
 
 // ---------- desenho de linhas (o provisório) ----------
@@ -5180,6 +5306,481 @@ function tracosDeFrente(tipo: PecaNova, largura: number, altura: number, variant
     // A cisterna: a beira de fora dos blocos e a boca.
     case 'cisterna':
       return [...aro(largura * 0.94, altura * 0.94), ...aro(largura * 0.66, altura * 0.66)]
+    // A leva de 14/12/2026 (a fábrica e a fortaleza).
+    case 'tubulao': {
+      // O tubo e os dois flanges; a largura que sobra vai para o tubo.
+      const u = altura / 3
+      return [
+        linha(-hw + 0.3 * u, -1.1 * u, hw - 0.3 * u),
+        linha(-hw + 0.3 * u, 1.1 * u, hw - 0.3 * u),
+        ...quadro(-hw, -1.3 * u, -hw + 0.3 * u, 1.3 * u),
+        ...quadro(hw - 0.3 * u, -1.3 * u, hw, 1.3 * u),
+      ]
+    }
+    case 'tubulaoVertical': {
+      // O anel do pé, a boca, a argola e os quatro pés em cruz, do tamanho do menor lado.
+      const m = Math.min(largura, altura)
+      const [l, p] = [m * 0.094, m * 0.497]
+      return [
+        ...aro(m * 0.9, m * 0.9), ...aro(m * 0.725, m * 0.725), ...aro(m * 0.15, m * 0.15),
+        ...quadro(-l, -p, l, -m * 0.44), ...quadro(-l, m * 0.44, l, p),
+        ...quadro(-p, -l, -m * 0.44, l), ...quadro(m * 0.44, -l, p, l),
+      ]
+    }
+    case 'feixeDeCanos':
+      // Os cinco canos e as duas braçadeiras, uma casa para dentro de cada ponta.
+      return [
+        linha(-hw, -hh * 0.66, hw),
+        linha(-hw, -hh * 0.33, hw),
+        linha(-hw, 0, hw),
+        linha(-hw, hh * 0.33, hw),
+        linha(-hw, hh * 0.66, hw),
+        { x1: -hw * 0.5, y1: -hh, x2: -hw * 0.5, y2: hh },
+        { x1: hw * 0.5, y1: -hh, x2: hw * 0.5, y2: hh },
+      ]
+    case 'chamineIndustrial': {
+      // A cinta do pé, a coroa e a boca, do tamanho do menor lado, e os quatro tirantes até os cantos.
+      const m = Math.min(largura, altura)
+      const r = m * 0.33
+      return [
+        ...aro(m * 0.93, m * 0.93), ...aro(m * 0.73, m * 0.73), ...aro(m * 0.53, m * 0.53),
+        { x1: -r, y1: -r, x2: -hw, y2: -hh }, { x1: r, y1: -r, x2: hw, y2: -hh },
+        { x1: -r, y1: r, x2: -hw, y2: hh }, { x1: r, y1: r, x2: hw, y2: hh },
+      ]
+    }
+    case 'caldeiraColossal': {
+      // Os três círculos do sino e a porta da fornalha na frente, do tamanho do menor lado.
+      const m = Math.min(largura, altura)
+      return [
+        ...aro(m * 0.9, m * 0.9), ...aro(m * 0.65, m * 0.65), ...aro(m * 0.31, m * 0.31),
+        ...quadro(-m * 0.21, m * 0.36, m * 0.21, m * 0.49),
+      ]
+    }
+    case 'tamborQuimico': {
+      // O aro, a tampa e o losango do meio, do tamanho do menor lado.
+      const m = Math.min(largura, altura)
+      const r = m * 0.17
+      return [
+        ...aro(m * 0.8, m * 0.8), ...aro(m * 0.7, m * 0.7),
+        { x1: 0, y1: -r, x2: r, y2: 0 }, { x1: r, y1: 0, x2: 0, y2: r }, { x1: 0, y1: r, x2: -r, y2: 0 }, { x1: -r, y1: 0, x2: 0, y2: -r },
+      ]
+    }
+    case 'vigaTrelicada': {
+      // As duas longarinas, as travessas das pontas e o zigue-zague, um lado por altura de pegada.
+      const [u, v] = [hw * 0.98, hh * 0.75]
+      const n = Math.max(2, 2 * Math.round(largura / (2 * altura)))
+      const passo = (2 * u) / n
+      return [
+        ...quadro(-u, -v, u, v),
+        ...Array.from({ length: n }, (_, i): Traco => {
+          const s = i % 2 === 0 ? 1 : -1
+          return { x1: -u + i * passo, y1: s * v, x2: -u + (i + 1) * passo, y2: -s * v }
+        }),
+      ]
+    }
+    case 'guardaCorpoDeAco': {
+      // Os dois tubos e os montantes, um a cada 0,75 casa na pegada de fábrica (2,5 vezes a altura dela).
+      const n = Math.max(1, Math.round(largura / (altura * 2.5)))
+      return [
+        linha(-hw, -hh * 0.7, hw), linha(-hw, hh * 0.45, hw),
+        ...Array.from({ length: n }, (_, i): Traco => {
+          const x = -hw + ((i + 0.5) * largura) / n
+          return { x1: x, y1: -hh * 0.7, x2: x, y2: hh }
+        }),
+      ]
+    }
+    case 'respiroBlindado': {
+      // O anel e as quatro barras cruzadas, do tamanho do menor lado.
+      const m = Math.min(largura, altura)
+      const [r, b] = [m * 0.25, m * 0.1]
+      return [
+        ...aro(m * 0.8, m * 0.8), ...aro(m * 0.55, m * 0.55),
+        linha(-r, -b, r), linha(-r, b, r),
+        { x1: -b, y1: -r, x2: -b, y2: r }, { x1: b, y1: -r, x2: b, y2: r },
+      ]
+    }
+    case 'guindasteDeTorre': {
+      // A torre quadrada com o X, a lança em zigue-zague até a ponta, o contrapeso e a cabine. Numa pegada curta tudo encolhe.
+      const k = Math.min(altura / 3, largura / 6)
+      const torre = -hw + 2 * k
+      const [m, v] = [0.8 * k, 0.34 * k]
+      const passo = (hw * 0.98 - torre - m) / 6
+      return [
+        ...quadro(torre - m, -m, torre + m, m),
+        { x1: torre - m, y1: -m, x2: torre + m, y2: m }, { x1: torre - m, y1: m, x2: torre + m, y2: -m },
+        linha(-hw, -v, hw), linha(-hw, v, hw), { x1: hw, y1: -v, x2: hw, y2: v },
+        ...quadro(-hw, -0.6 * k, -hw + 1.1 * k, 0.6 * k),
+        ...quadro(torre + 0.18 * k, 0.44 * k, torre + 1.18 * k, 1.33 * k),
+        ...Array.from({ length: 6 }, (_, i): Traco => {
+          const [x, s] = [torre + m + i * passo, i % 2 === 0 ? 1 : -1]
+          return { x1: x, y1: s * v, x2: x + passo, y2: -s * v }
+        }),
+      ]
+    }
+    case 'canhaoColossal': {
+      // A culatra com a roda, o cano e o anel da boca; a largura que sobra vai para o cano.
+      const u = Math.min(largura / 12, altura / 4)
+      const s = (largura - 12 * u) / 2
+      return [
+        ...quadro(-5.86 * u - s, -1.8 * u, -2.82 * u - s, 1.8 * u),
+        ...aro(1.2 * u, 1.2 * u, -4.59 * u - s, 0),
+        { x1: -2.82 * u - s, y1: -1.2 * u, x2: 4.95 * u + s, y2: -1.2 * u },
+        { x1: -2.82 * u - s, y1: 1.2 * u, x2: 4.95 * u + s, y2: 1.2 * u },
+        ...quadro(4.95 * u + s, -1.6 * u, 5.64 * u + s, 1.6 * u),
+      ]
+    }
+    case 'canhaoColossalDeFrente': {
+      // A roda da boca com a alma, as duas beiras do cano em fuga e a gola inclinada.
+      const u = Math.min(largura, altura) / 12
+      return [
+        ...aro(4.4 * u, 4.4 * u, -3.6 * u, -3.6 * u),
+        ...aro(3.2 * u, 3.2 * u, -3.6 * u, -3.6 * u),
+        { x1: -1.03 * u, y1: -3.63 * u, x2: 4.18 * u, y2: 2.72 * u },
+        { x1: -3.66 * u, y1: -1.03 * u, x2: 2.62 * u, y2: 4.26 * u },
+        ...fechado([[2.17 * u, 4.53 * u], [3.37 * u, 5.73 * u], [5.63 * u, 3.47 * u], [4.43 * u, 2.27 * u]]),
+      ]
+    }
+    case 'canhaoDeCasamata': {
+      // O prato de cantos cortados, a culatra, o assento, o escudo em trapézio e as cinco luvas em degraus. O que sobra vai para as luvas.
+      const u = Math.min(largura / 5, altura / 2)
+      const sobra = (largura / u - 5) / 2
+      const x = (casas: number): number => (casas - sobra) * u
+      const luva = ((3.35 + 2 * sobra) * u) / 5
+      return [
+        ...fechado([[x(-1.5), -0.95 * u], [x(-2.09), -0.95 * u], [x(-2.48), -0.54 * u], [x(-2.48), 0.54 * u], [x(-2.09), 0.95 * u], [x(-1.5), 0.95 * u]]),
+        ...quadro(x(-2.07), -0.42 * u, x(-1.5), 0.42 * u),
+        ...aro(0.37 * u, 0.37 * u, x(-2.04), 0.67 * u),
+        ...fechado([[x(-1.5), -u], [x(-0.89), -0.82 * u], [x(-0.89), 0.82 * u], [x(-1.5), u]]),
+        ...[0, 1, 2, 3, 4].flatMap((i) => quadro(x(-0.89) + i * luva, -(0.55 - 0.06 * i) * u, x(-0.89) + (i + 1) * luva, (0.55 - 0.06 * i) * u)),
+      ]
+    }
+    case 'canhaoDeMuralha': {
+      // O cano afinando com o botão atrás, as duas pranchas da carreta, as quatro rodinhas e o rolo de corda. O que sobra vai para o cano.
+      const u = Math.min(largura / 3, altura / 1.5)
+      const sobra = (largura / u - 3) / 2
+      const x = (casas: number): number => (casas - sobra) * u
+      const boca = (1.45 + sobra) * u
+      return [
+        ...fechado([[x(-0.6), -0.4 * u], [boca, -0.24 * u], [boca, 0.24 * u], [x(-0.6), 0.4 * u]]),
+        ...aro(0.21 * u, 0.21 * u, x(-0.75), 0),
+        ...aro(0.5 * u, 0.5 * u, x(-1.24), 0.05 * u),
+        ...[-1, 1].flatMap((lado) => [
+          ...quadro(x(-0.96), lado * 0.37 * u, x(0.59), lado * 0.55 * u),
+          ...quadro(x(-0.93), lado * 0.56 * u, x(-0.57), lado * 0.69 * u),
+          ...quadro(x(0.18), lado * 0.56 * u, x(0.53), lado * 0.69 * u),
+        ]),
+      ]
+    }
+    case 'torretaEmDomo': {
+      // O anel, o domo, a escotilha e os dois canos; acompanha o menor lado.
+      const u = Math.min(largura, altura) / 3
+      return [
+        ...aro(2.58 * u, 2.58 * u, -0.21 * u, 0),
+        ...aro(2.3 * u, 2.3 * u, -0.21 * u, 0),
+        ...aro(0.58 * u, 0.58 * u, -0.6 * u, 0.34 * u),
+        ...quadro(0.11 * u, -0.46 * u, 1.5 * u, -0.18 * u),
+        ...quadro(0.11 * u, 0.18 * u, 1.5 * u, 0.46 * u),
+      ]
+    }
+    case 'torreaoComCanhao': {
+      // O pé, o parapeito com o caminho de ronda, a cúpula e o cano; acompanha o menor lado.
+      const u = Math.min(largura, altura) / 5
+      return [
+        ...aro(4.86 * u, 4.86 * u),
+        ...aro(4.4 * u, 4.4 * u),
+        ...aro(3.84 * u, 3.84 * u),
+        ...aro(2.8 * u, 2.8 * u),
+        ...quadro(0.64 * u, -0.2 * u, 2.44 * u, 0.2 * u),
+      ]
+    }
+    case 'parapeitoComAmeias': {
+      // O muro com o pé do talude e as ameias em fila, uma por travessa.
+      const n = Math.max(1, Math.round(largura / altura))
+      const passo = largura / n
+      const ameias = Array.from({ length: n }, (_, i) => quadro(-hw + (i + 0.2) * passo, -hh * 0.92, -hw + (i + 0.8) * passo, hh * 0.43))
+      return [...quadro(-hw, -hh * 0.92, hw, hh * 0.93), linha(-hw, hh * 0.43, hw), ...ameias.flat()]
+    }
+    case 'lanceDeDegraus': {
+      // As quatro fiadas, cada uma um dente para a direita da de baixo, com a linha da quina.
+      const dente = Math.min(altura * 0.2325, largura / 8)
+      const fiada = altura / 4
+      return [0, 1, 2, 3].flatMap((i) => {
+        const [x0, x1, y0] = [-hw + (3 - i) * dente, hw - i * dente, -hh + i * fiada]
+        return [...quadro(x0, y0, x1, y0 + fiada), linha(x0, y0 + fiada * 0.68, x1)]
+      })
+    }
+    case 'frontaoDeTemplo': {
+      // O triângulo, a viga de pedra, as seis colunas e os degraus.
+      const X = (u: number): number => (u * largura) / 8
+      const Y = (v: number): number => (v * altura) / 3
+      const meia = 0.285 * Math.min(largura / 8, altura / 3)
+      const colunas = [0, 1, 2, 3, 4, 5].flatMap((i) => [-meia, meia].map((d): Traco => ({ x1: X(-3.4 + i * 1.36) + d, y1: Y(-0.17), x2: X(-3.4 + i * 1.36) + d, y2: Y(1.14) })))
+      return [...fechado([[X(-4), Y(-0.52)], [0, Y(-1.47)], [X(4), Y(-0.52)]]), ...quadro(X(-3.74), Y(-0.52), X(3.74), Y(-0.17)), ...colunas, ...quadro(X(-3.97), Y(1.14), X(3.97), Y(1.47))]
+    }
+    case 'predioDeJanelas': {
+      // O bloco, a beira da cobertura, o pé, a caixa de ar e as janelas, um traço em pé para cada uma.
+      const beira = -hh + altura * 0.267
+      const pe = hh - altura * 0.035
+      const janelas = Array.from({ length: 25 }, (_, i): Traco => {
+        const x = -hw + (((i % 5) + 0.5) * largura) / 5
+        const y = beira + ((Math.floor(i / 5) + 0.5) * (pe - beira)) / 5
+        return { x1: x, y1: y - altura * 0.034, x2: x, y2: y + altura * 0.034 }
+      })
+      return [...quadro(-hw, -hh, hw, hh), linha(-hw, beira, hw), linha(-hw, pe, hw), ...quadro(-hw + largura * 0.11, -hh + altura * 0.08, -hw + largura * 0.36, -hh + altura * 0.18), ...janelas]
+    }
+    case 'estufaDeVidro': {
+      // O muro, as cinco linhas do caixilho e os arcos de ferro, que entortam para a direita como a abóbada.
+      const raio = altura * 0.45
+      const eixo = -hh + altura * 0.47
+      const [x0, x1] = [-hw * 0.9, hw * 0.9]
+      const alturas = [-1, -0.79, -0.13, 0.61, 0.99].map((v) => eixo + v * raio)
+      const tortos = [0, 0.106, 0.15, 0.106, 0].map((v) => v * raio)
+      const arcos = [0, 1, 2, 3, 4, 5, 6].flatMap((i) => [0, 1, 2, 3].map((n): Traco => {
+        const x = x0 + ((x1 - x0) * i) / 6
+        return { x1: x + tortos[n], y1: alturas[n], x2: x + tortos[n + 1], y2: alturas[n + 1] }
+      }))
+      return [...quadro(-hw, alturas[0], hw, hh), ...alturas.map((y, n) => linha(x0 + tortos[n], y, x1 + tortos[n])), ...arcos]
+    }
+    // A leva de 15/12/2026.
+    case 'bombaDePistao': {
+      // Os dois cilindros à esquerda e o volante à direita, pelo menor lado.
+      const m = Math.min(largura, altura)
+      return [...aro(m * 0.4, m * 0.4), ...aro(m * 0.6, m * 0.6)]
+    }
+    case 'cadinhoDeFundicao': {
+      // O pote redondo e a boca, pelo menor lado.
+      const m = Math.min(largura, altura)
+      return [...aro(m * 0.85, m * 0.85), ...aro(m * 0.7, m * 0.7)]
+    }
+    case 'colunaDeDescarga': {
+      // A bobina e a esfera no meio, pelo menor lado.
+      const m = Math.min(largura, altura)
+      return [...aro(m * 0.8, m * 0.8), ...aro(m * 0.25, m * 0.25)]
+    }
+    case 'cubaDeComposto': {
+      // A borda e o miolo, dois círculos do tamanho do menor lado.
+      const m = Math.min(largura, altura)
+      return [...aro(m * 0.95, m * 0.95), ...aro(m * 0.78, m * 0.78)]
+    }
+    case 'destiladorIndustrial': {
+      // O balão à esquerda e o barril atrás à direita, pelo menor lado.
+      const m = Math.min(largura, altura)
+      return [...aro(m * 0.73, m * 0.73), ...aro(m * 0.5, m * 0.5)]
+    }
+    case 'dinamoGigante': {
+      // A sapata, o tambor com três aletas de cada lado, a janela do rotor no meio, o comutador e o quadro à direita, e o eixo com o acoplamento até a beira da esquerda.
+      const u = Math.min(largura / 6, altura / 4)
+      const aletas = [0.79, 1.28, 1.78].flatMap((x) => [-x, x]).map((x) => ({ x1: x * u, y1: -1.7 * u, x2: x * u, y2: 1.7 * u }))
+      const acoplamento = 0.28 * u - largura / 2
+      return [
+        ...quadro(-2.71 * u, -1.86 * u, 2.86 * u, 1.86 * u),
+        ...quadro(-2.1 * u, -1.61 * u, 2.1 * u, 1.61 * u),
+        ...aletas,
+        ...aro(1.11 * u, 1.11 * u),
+        ...quadro(2.1 * u, -0.55 * u, 2.64 * u, 0.55 * u),
+        ...quadro(2.16 * u, 0.96 * u, 2.71 * u, 1.82 * u),
+        { x1: -2.1 * u, y1: 0, x2: -largura / 2, y2: 0 },
+        { x1: acoplamento, y1: -0.59 * u, x2: acoplamento, y2: 0.59 * u },
+      ]
+    }
+    case 'escadaDeMarinheiro': {
+      // Os dois montantes, que fecham 12% no alto, e os degraus.
+      const pe = Math.min(largura, altura / 3) * 0.3
+      const fecha = pe * 0.12
+      const vaos = Math.max(4, Math.round((altura / pe) * 1.2))
+      const degraus = Array.from({ length: vaos - 1 }, (_, i) => (i + 1) / vaos).map((t) => linha(-pe + fecha * t, hh - altura * t, pe - fecha * t))
+      return [{ x1: -pe, y1: hh, x2: fecha - pe, y2: -hh }, { x1: pe, y1: hh, x2: pe - fecha, y2: -hh }, ...degraus]
+    }
+    case 'quadroDeDisjuntores': {
+      // A placa, os dois medidores das pontas e as seis chaves de pé, da dobradiça ao punho.
+      const u = Math.min(largura / 2, altura / 0.75)
+      const chaves = [0, 1, 2, 3, 4, 5].map((i) => ({ x1: (-0.512 + i * 0.189) * u, y1: 0.014 * u, x2: (-0.512 + i * 0.189) * u, y2: -0.3 * u }))
+      return [
+        ...quadro(-0.98 * u, -0.35 * u, 0.98 * u, 0.35 * u),
+        ...aro(0.3 * u, 0.3 * u, -0.8 * u, -0.02 * u),
+        ...aro(0.3 * u, 0.3 * u, 0.8 * u, -0.02 * u),
+        ...chaves,
+      ]
+    }
+    case 'rodaDeEmpurrar': {
+      // A trilha, o eixo e as oito barras em raio: a primeira a 12 graus da direita, as outras de 45 em 45, no sentido do relógio.
+      const u = Math.min(largura / 8, altura / 8)
+      const barras = Array.from({ length: 8 }, (_, i) => {
+        const a = ((12 + i * 45) * Math.PI) / 180
+        return { x1: Math.cos(a) * 0.84 * u, y1: Math.sin(a) * 0.84 * u, x2: Math.cos(a) * 4 * u, y2: Math.sin(a) * 4 * u }
+      })
+      return [...aro(6.6 * u, 6.6 * u, 0, 0), ...aro(1.57 * u, 1.57 * u, 0, 0), ...barras]
+    }
+    case 'ventiladorGigante': {
+      // O anel, o cubo, as três barras da grade e as cantoneiras em L dos quatro cantos.
+      const u = Math.min(largura / 6, altura / 6)
+      const cantoneiras = [[-1, -1], [1, -1], [-1, 1], [1, 1]].flatMap(([sx, sy]) => [
+        { x1: sx * 3 * u, y1: sy * 3 * u, x2: sx * 2 * u, y2: sy * 3 * u },
+        { x1: sx * 3 * u, y1: sy * 3 * u, x2: sx * 3 * u, y2: sy * 2 * u },
+      ])
+      return [
+        ...aro(5.8 * u, 5.8 * u),
+        ...aro(1.2 * u, 1.2 * u),
+        linha(-2.38 * u, -1.27 * u, 2.38 * u),
+        linha(-2.7 * u, 0, 2.7 * u),
+        linha(-2.38 * u, 1.27 * u, 2.38 * u),
+        ...cantoneiras,
+      ]
+    }
+    case 'canhaoAntiaereo': {
+      // O prato com a coroa, o berço, os dois canos com o funil e os dois assentos (o desenho do duplo); acompanha o menor lado.
+      const u = Math.min(largura, altura) / 2
+      return [
+        ...aro(1.6 * u, 1.6 * u, 0, 0),
+        ...aro(1.41 * u, 1.41 * u, 0, 0),
+        ...quadro(-0.34 * u, -0.27 * u, 0.09 * u, 0.27 * u),
+        ...[-1, 1].flatMap((lado) => [
+          ...quadro(-0.04 * u, lado * 0.07 * u, 0.82 * u, lado * 0.15 * u),
+          ...aro(0.2 * u, 0.2 * u, 0.91 * u, lado * 0.11 * u),
+          ...quadro(-0.45 * u, lado * 0.5 * u, -0.23 * u, lado * 0.68 * u),
+        ]),
+      ]
+    }
+    case 'canhaoDeJato': {
+      // O tanque deitado com o visor, o bico em funil até a boca e as duas rodas. O que sobra vai para o bico.
+      const u = Math.min(largura / 3, altura / 1.5)
+      const sobra = (largura / u - 3) / 2
+      const x = (casas: number): number => (casas - sobra) * u
+      const boca = (1.44 + sobra) * u
+      return [
+        ...quadro(x(-1.33), -0.5 * u, x(-0.13), 0.5 * u),
+        ...fechado([[x(-0.13), -0.19 * u], [x(0.6), -0.09 * u], [boca, -0.1 * u], [boca, 0.1 * u], [x(0.6), 0.09 * u], [x(-0.13), 0.19 * u]]),
+        ...aro(0.31 * u, 0.24 * u, x(-0.91), 0.32 * u),
+        ...[-1, 1].flatMap((lado) => quadro(x(-1), lado * 0.55 * u, x(-0.46), lado * 0.65 * u)),
+      ]
+    }
+    case 'canhaoLongo': {
+      // A culatra com o contrapeso, o cano afinando até a boca e o berço. O que sobra (ou falta) vai para o cano.
+      const u = Math.min(altura, largura / 7)
+      const sobra = largura / u - 8
+      const x = (casas: number): number => (casas - sobra / 2) * u
+      const boca = (3.95 + sobra / 2) * u
+      return [
+        ...fechado([[x(-2.55), -0.275 * u], [boca, -0.19 * u], [boca, 0.19 * u], [x(-2.55), 0.275 * u]]),
+        ...quadro(x(-3.51), -0.45 * u, x(-2.55), 0.45 * u),
+        ...aro(0.6 * u, 0.6 * u, x(-3.82), 0),
+        ...quadro(x(-3.77), -0.47 * u, x(-1.86), 0.47 * u),
+      ]
+    }
+    case 'canhaoOrgao': {
+      // Os doze canos em escada (a boca mais longa no norte), o cepo, as três barras, as duas rodas e a flecha com a argola. O que sobra vai para a flecha.
+      const u = Math.min(largura / 2, altura / 1.5)
+      const sobra = (largura / u - 2) / 2
+      const x = (casas: number): number => (casas + sobra) * u
+      const escada: [number, number][] = [[x(-0.43), -0.42 * u]]
+      for (let c = 0; c < 6; c += 1) {
+        const boca = x(0.971 - 0.091 * c)
+        escada.push([boca, (-0.42 + 0.14 * c) * u], [boca, (-0.28 + 0.14 * c) * u])
+      }
+      escada.push([x(-0.43), 0.42 * u])
+      return [
+        ...fechado(escada),
+        ...quadro(x(-0.54), -0.45 * u, x(-0.43), 0.45 * u),
+        ...[-0.27, 0.04, 0.34].flatMap((b) => quadro(x(b - 0.03), -0.44 * u, x(b + 0.03), 0.44 * u)),
+        ...[-1, 1].flatMap((lado) => quadro(x(-0.29), lado * 0.56 * u, x(0.37), lado * 0.64 * u)),
+        ...quadro(x(-0.96) - 2 * sobra * u, -0.1 * u, x(-0.36), 0.1 * u),
+        ...aro(0.1 * u, 0.1 * u, x(-0.92) - 2 * sobra * u, 0),
+      ]
+    }
+    case 'cupulaBlindada': {
+      // O anel do pé, a beira da calota, o chapéu do lanternim e as doze nervuras. Acompanha o menor lado.
+      const u = Math.min(largura, altura) / 6
+      const nervuras: Traco[] = []
+      for (let i = 0; i < 12; i += 1) {
+        const a = ((i + 0.5) * Math.PI) / 6
+        nervuras.push({ x1: Math.cos(a) * 0.55 * u, y1: Math.sin(a) * 0.55 * u, x2: Math.cos(a) * 2.75 * u, y2: Math.sin(a) * 2.75 * u })
+      }
+      return [...aro(5.82 * u, 5.82 * u, 0, 0), ...aro(5.5 * u, 5.5 * u, 0, 0), ...aro(1.1 * u, 1.1 * u, 0, 0), ...nervuras]
+    }
+    case 'morteiroDeCerco': {
+      // A plataforma de oito lados, o lábio e a alma da boca e os dois mancais. Acompanha o menor lado.
+      const u = Math.min(largura, altura) / 2
+      const oito: [number, number][] = []
+      for (let i = 0; i < 8; i += 1) {
+        const a = ((i + 0.5) * Math.PI) / 4
+        oito.push([Math.cos(a) * 1.044 * u, Math.sin(a) * 1.044 * u])
+      }
+      return [
+        ...fechado(oito),
+        ...aro(1.27 * u, 1.3 * u, 0, 0),
+        ...aro(0.78 * u, 0.8 * u, 0, 0),
+        ...quadro(-0.45 * u, -0.75 * u, 0.16 * u, -0.62 * u),
+        ...quadro(-0.45 * u, 0.62 * u, 0.16 * u, 0.75 * u),
+      ]
+    }
+    case 'prateleiraDeCanos':
+      // Os três canos deitados.
+      return [-0.5, 0, 0.5].map((v) => linha(-hw * 0.9, v * hh, hw * 0.9))
+    case 'bussolaDeAmpulheta': {
+      // A esfera de vidro, pelo menor lado, entre as duas ponteiras.
+      const m = Math.min(largura, altura)
+      return [...aro(m * 0.5, m * 0.5), linha(-hw * 0.6, -hh * 0.85, hw * 0.6), linha(-hw * 0.6, hh * 0.85, hw * 0.6)]
+    }
+    case 'bussolaDeEsfera':
+      // A esfera e a agulha.
+      return [...aro(largura * 0.8, altura * 0.8), linha(-hw * 0.5, 0, hw * 0.5)]
+    case 'bussolaDePedestal':
+      // O pedestal e o mostrador.
+      return [...aro(largura * 0.9, altura * 0.9), ...aro(largura * 0.5, altura * 0.5)]
+    case 'estanteDeBussolas':
+      // O tampo e a borda da prateleira.
+      return [...quadro(-hw * 0.95, -hh * 0.7, hw * 0.95, hh * 0.7), linha(-hw * 0.95, 0, hw * 0.95)]
+    case 'mesaDeCalibragem': {
+      // O tampo e a bússola em cima dele.
+      const recuo = Math.min(largura, altura) * 0.12
+      return [...quadro(-hw + recuo, -hh + recuo, hw - recuo, hh - recuo), ...aro(Math.min(largura, altura) * 0.3, Math.min(largura, altura) * 0.3)]
+    }
+    case 'mastroDeSinais': {
+      // Visto de cima: o mirante com a casinha, os quatro braços em cruz e os estais até os cantos.
+      const k = Math.min(largura, altura) / 4
+      const lados = [0, 1, 2, 3].map((i) => 0.38 + (i * Math.PI) / 2)
+      return [
+        ...aro(1.8 * k, 1.8 * k), ...aro(0.68 * k, 0.68 * k),
+        ...lados.flatMap((a): Traco[] => {
+          const [c, s] = [Math.cos(a) * k, Math.sin(a) * k]
+          return [-1, 1].map((l) => ({ x1: c * 0.9 - s * l * 0.13, y1: s * 0.9 + c * l * 0.13, x2: c * 1.82 - s * l * 0.06, y2: s * 1.82 + c * l * 0.06 }))
+        }),
+        ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]): Traco => ({ x1: x * 0.64 * k, y1: y * 0.64 * k, x2: x * 1.8 * k, y2: y * 1.8 * k })),
+      ]
+    }
+    case 'relogioEmblema': {
+      // O arco, o mostrador com os ponteiros em dez e dez, as duas pilastras, a soleira e o chão.
+      const u = Math.min(largura / 6, altura / 5)
+      const volta = Array.from({ length: 9 }, (_, i): readonly [number, number] => [-Math.cos((i * Math.PI) / 8) * 2.3 * u, -Math.sin((i * Math.PI) / 8) * 2.3 * u])
+      const arco = volta.slice(1).map(([x2, y2], i) => ({ x1: volta[i][0], y1: volta[i][1], x2, y2 }))
+      return [
+        ...arco, ...aro(2.8 * u, 2.8 * u),
+        { x1: 0, y1: 0, x2: -0.63 * u, y2: -0.44 * u }, { x1: 0, y1: 0, x2: 0.93 * u, y2: -0.54 * u },
+        ...quadro(-2.9 * u, 0, -1.9 * u, hh), ...quadro(1.9 * u, 0, 2.9 * u, hh),
+        linha(-1.9 * u, 1.7 * u, 1.9 * u), linha(-hw, hh, hw),
+      ]
+    }
+    case 'sobradoDeArdosia': {
+      // As três águas do telhado, as duas mansardas, o beiral e as quatro janelas.
+      const cume = -hh + altura * 0.1
+      const ombro = hh - altura * 0.774
+      const beiral = hh - altura * 0.3
+      const [ca, cb] = [-hw + largura * 0.22, hw - largura * 0.194]
+      const mansardas = [-0.244, 0.084].flatMap((u) => quadro(largura * (u - 0.057), -hh + altura * 0.43, largura * (u + 0.057), -hh + altura * 0.616))
+      const janelas = [-0.325, -0.112, 0.102, 0.315].flatMap((u) => quadro(largura * (u - 0.04), hh - altura * 0.208, largura * (u + 0.04), hh - altura * 0.052))
+      return [
+        linha(ca, cume, cb), linha(-hw, beiral, hw), linha(-hw, hh, hw),
+        { x1: ca, y1: cume, x2: -hw, y2: ombro }, { x1: cb, y1: cume, x2: hw, y2: ombro },
+        { x1: ca, y1: cume, x2: -hw, y2: beiral }, { x1: cb, y1: cume, x2: hw, y2: beiral },
+        { x1: -hw, y1: ombro, x2: -hw, y2: hh }, { x1: hw, y1: ombro, x2: hw, y2: hh },
+        ...mansardas, ...janelas,
+      ]
+    }
+    case 'tanqueDeVidro': {
+      // A sapata, o vidro e a tampa, três círculos do tamanho do menor lado.
+      const m = Math.min(largura, altura)
+      return [...aro(m * 0.94, m * 0.94), ...aro(m * 0.73, m * 0.73), ...aro(m * 0.65, m * 0.65)]
+    }
   }
 }
 

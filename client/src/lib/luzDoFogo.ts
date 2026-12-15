@@ -153,6 +153,19 @@ export const LUZ_DOS_OBJETOS: Readonly<Partial<Record<TipoMobilia, LuzDoObjeto>>
   // versão (#8ac8a8, #dcac5e, #d86e60, clareados). O Ciclo fica sem luz: o `piscar` ainda não está na tela.
   posteDeLuzModerno: { alcanceEmCasas: 3, cor: 0xf2f2ea, forca: 0.7, fumacaEBrasas: false },
   semaforo: { alcanceEmCasas: 1, cor: 0xc8ead6, forca: 0.45, fumacaEBrasas: false, corDaVersao: { amarelo: 0xf4dcae, vermelho: 0xf4c0b6 }, soNasVersoes: ['verde', 'amarelo', 'vermelho'] },
+  // A leva de 14/12/2026: a fornalha da caldeira colossal, quente e larga, e a estufa acesa por dentro, no claro do vidro. A
+  // Fria e a Rachada da caldeira e a estufa quebrada apagam (`semLuz`).
+  caldeiraColossal: { alcanceEmCasas: 4, cor: 0xffcf9e, forca: 0.8, fumacaEBrasas: false },
+  estufaDeVidro: { alcanceEmCasas: 5, cor: 0xf4e6b8, forca: 0.8, fumacaEBrasas: false },
+  // A leva de 15/12/2026: a bússola de pedestal, o cadinho cheio, a coluna de descarga ativa, o dínamo girando, a lâmpada
+  // da mesa de calibragem, o relógio andando e o tanque de vidro. As versões apagadas apagam (`semLuz` ou `soNasVersoes`).
+  bussolaDePedestal: { alcanceEmCasas: 4, cor: 0xfff0d2, forca: 0.7, fumacaEBrasas: false },
+  cadinhoDeFundicao: { alcanceEmCasas: 4, cor: 0xffc98f, forca: 0.9, fumacaEBrasas: false },
+  colunaDeDescarga: { alcanceEmCasas: 4, cor: 0xcfe3ff, forca: 0.8, fumacaEBrasas: false },
+  dinamoGigante: { alcanceEmCasas: 3, cor: 0xffe2b0, forca: 0.6, fumacaEBrasas: false, soNasVersoes: ['girando'] },
+  mesaDeCalibragem: { alcanceEmCasas: 2.5, cor: 0xffd9a0, forca: 0.7, fumacaEBrasas: false },
+  relogioEmblema: { alcanceEmCasas: 4, cor: 0xfff0d2, forca: 0.6, fumacaEBrasas: false, soNasVersoes: ['andando'] },
+  tanqueDeVidro: { alcanceEmCasas: 3, cor: 0xdcc8f0, forca: 0.5, fumacaEBrasas: false },
 }
 
 /** A luz de um CARIMBO: a do objeto, sem fumaça nem brasas, e se ela treme como a do fogo. */
@@ -187,6 +200,10 @@ export const LUZ_DOS_CARIMBOS: Readonly<Record<string, LuzDoCarimbo>> = {
   // Lote L04 (a onda 2): os cristais vermelhos acendem como os verdes, parados (luz de pedra não treme), no claro rosado
   // da granada, mais fraco que o vermelho da fenda em brasa para não tingir o chão.
   'cristais-vermelhos': { alcanceEmCasas: 2, cor: 0xf6d6d0, forca: 0.55, treme: false },
+  // A leva de 14/12/2026: o clarão de janela no chão, a luz quente de uma sala acesa, parada e mais fraca que a de vitral.
+  'clarao-de-janela': { alcanceEmCasas: 1.5, cor: 0xffe6bc, forca: 0.35, treme: false },
+  // A leva de 15/12/2026: a faísca elétrica, fria e trêmula.
+  'faisca-eletrica': { alcanceEmCasas: 2, cor: 0xcfe3ff, forca: 0.5, treme: true },
 }
 
 /** O carimbo do tipo ilumina? `Object.hasOwn`: o tipo vem do mapa, e `constructor` também tem a forma de um id. */

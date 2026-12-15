@@ -95,7 +95,12 @@ describe('silhueta redonda', () => {
     // esterilizador, a cadeira giratória e o altar redondo das referências (16/11).
     expect(TIPOS_MOBILIA.filter((tipo) => ehMovelRedondo(tipo))).toEqual(['barril', 'fogueira', 'mesaRedonda', 'vaso', 'poco', 'balde', 'moinho', 'caldeirao', 'banqueta', 'candelabroDeChao', 'cestoDeVime', 'canteiroDeFlores', 'tocoDeArvore', 'arvoreSeca', 'tendaDeAdivinha', 'colmeia', 'braseiro', 'circuloMagico', 'bolaDeCristal', 'moedaDeOuro', 'diamante', 'tochaDePe', 'torreDePedra', 'lustreDeVelas', 'ouricoAntitanque', 'frutaDeEspirais', 'pratoDeCarne', 'lanternaDePedra', 'mastroDeFitas', 'globoTerrestre', 'relogioDeSol', 'farol', 'coreto', 'quiosque', 'siloDeGraos', 'carrossel', 'cestoDeRoupa', 'esterilizador', 'cadeiraGiratoria', 'altarRedondo', 'torreDoDragao', 'montanhaPequena', 'montanhaMedia', 'montanhaGrande', 'baldeDeDejetos', 'braseiroComFerros', 'rodaDeTortura', 'fossoDoSalao', 'globoDeLuzRubra', 'seloDeOrbitas', 'plataformaDeRitual', 'colunaLisa', 'braseiroDeChamaFria', 'pedestalEntalhado', 'pocoDeSangue', 'velaNoPires',
       // O esgoto (08/12/2026): os três cachos de fungos e a cisterna.
-      'fungosPequenos', 'fungosMedios', 'fungosGrandes', 'cisterna'])
+      'fungosPequenos', 'fungosMedios', 'fungosGrandes', 'cisterna',
+      // A leva de 14/12/2026.
+      'tubulaoVertical', 'chamineIndustrial', 'caldeiraColossal', 'tamborQuimico', 'torreaoComCanhao',
+      // A leva de 15/12/2026.
+      'cubaDeComposto', 'rodaDeEmpurrar', 'cupulaBlindada', 'bussolaDeEsfera', 'bussolaDePedestal', 'tanqueDeVidro',
+    ])
     expect(ehMovelRedondo('fogueira', 'lado')).toBe(false)
     expect(ehMovelRedondo('barril', 'lado')).toBe(true)
     expect(ehMovelRedondo(undefined)).toBe(false)

@@ -216,7 +216,9 @@ describe('o registro dos móveis que mexem', () => {
         conferidos += 1
       }
     }
-    expect(conferidos).toBe(3)
+    // Três de antes e quatro da leva de 14/12/2026: a chaminé de aço e a de tijolo, a caldeira colossal e o respiro com gás.
+    // E o destilador da leva de 15/12/2026.
+    expect(conferidos).toBe(8)
   })
 })
 

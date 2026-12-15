@@ -436,10 +436,11 @@ export function aceitaCurva(tipo: TipoMobilia | undefined): boolean {
  * ponte levadiça, a prancha, a arquibancada, o bueiro, o tapete de banheiro, o
  * alçapão e o deck por último) leem esta lista. Os degraus para o canal e a
  * cisterna (08/12/2026, o esgoto) moram aqui como o bueiro e o fosso: descem
- * do chão, nada deles sobe.
+ * do chão, nada deles sobe. O lance de degraus (14/12/2026) também: a ficha
+ * sobe por cima dele.
  */
 export function ehMovelDoChao(tipo: TipoMobilia | undefined): boolean {
-  return tipo === 'tapete' || tipo === 'tapeteLongo' || tipo === 'tapeteDeBanheiro' ||tipo === 'ponte' || tipo === 'campinho' || tipo === 'horta' || tipo === 'canteiroDeFlores' || tipo === 'palcoDeBardo' || tipo === 'plantacaoEmFileiras' || tipo === 'ringueDeLuta' || tipo === 'pier' || tipo === 'celaComGrade' || tipo === 'armadilhaDeEspinhos' || tipo === 'circuloMagico' || tipo === 'sangueNoChao' || tipo === 'monteDeOuro' || tipo === 'monteDeMoedasDeOuro' || tipo === 'monteDeDiamantes' || tipo === 'monteDeJoias' || tipo === 'ponteLevadica' || tipo === 'pranchaDoNavio' || tipo === 'arquibancadaDeTorneio' || tipo === 'bueiro' || tipo === 'alcapao' || tipo === 'deckDeMadeira' || tipo === 'esteiraDePalha' || tipo === 'latrinaDeCela' || tipo === 'raloDeMasmorra' || tipo === 'fossoDoSalao' || tipo === 'seloDeOrbitas' || tipo === 'plataformaDeRitual' || tipo === 'ponteDeCorrente' || tipo === 'lajeTumular' || tipo === 'lajeTumularAcesa' || tipo === 'seloDeCristal' || tipo === 'ponteDePedraQuebrada' || tipo === 'ponteDeTabuasQuebrada' || tipo === 'calcadaSobreAgua' || tipo === 'tanqueComBorda' || tipo === 'passarelaDeTabuas' || tipo === 'fossoDeArena' || tipo === 'placaDePressao' || tipo === 'trilhoDeMina' || tipo === 'degrausParaOCanal' || tipo === 'cisterna'
+  return tipo === 'tapete' || tipo === 'tapeteLongo' || tipo === 'tapeteDeBanheiro' ||tipo === 'ponte' || tipo === 'campinho' || tipo === 'horta' || tipo === 'canteiroDeFlores' || tipo === 'palcoDeBardo' || tipo === 'plantacaoEmFileiras' || tipo === 'ringueDeLuta' || tipo === 'pier' || tipo === 'celaComGrade' || tipo === 'armadilhaDeEspinhos' || tipo === 'circuloMagico' || tipo === 'sangueNoChao' || tipo === 'monteDeOuro' || tipo === 'monteDeMoedasDeOuro' || tipo === 'monteDeDiamantes' || tipo === 'monteDeJoias' || tipo === 'ponteLevadica' || tipo === 'pranchaDoNavio' || tipo === 'arquibancadaDeTorneio' || tipo === 'bueiro' || tipo === 'alcapao' || tipo === 'deckDeMadeira' || tipo === 'esteiraDePalha' || tipo === 'latrinaDeCela' || tipo === 'raloDeMasmorra' || tipo === 'fossoDoSalao' || tipo === 'seloDeOrbitas' || tipo === 'plataformaDeRitual' || tipo === 'ponteDeCorrente' || tipo === 'lajeTumular' || tipo === 'lajeTumularAcesa' || tipo === 'seloDeCristal' || tipo === 'ponteDePedraQuebrada' || tipo === 'ponteDeTabuasQuebrada' || tipo === 'calcadaSobreAgua' || tipo === 'tanqueComBorda' || tipo === 'passarelaDeTabuas' || tipo === 'fossoDeArena' || tipo === 'placaDePressao' || tipo === 'trilhoDeMina' || tipo === 'degrausParaOCanal' || tipo === 'cisterna' || tipo === 'lanceDeDegraus'
 }
 
 /**
@@ -468,10 +469,22 @@ export function ehMovelDoChao(tipo: TipoMobilia | undefined): boolean {
  * O CARRO ANTIGO (16/11/2026, lote L2 das referências) barra como a carroça:
  * um veículo cheio de 3 casas. O elevador antigo NÃO barra: a ficha tem de
  * pisar no pino da cabine de transporte que ele cobre.
+ * A LEVA DE 14/12/2026: barram as peças cheias ou mais altas que uma pessoa (o
+ * tubulão, o tubulão em pé, a chaminé, a caldeira colossal, a grua, os canhões com
+ * berço, escudo ou carreta, a torreta, o parapeito, a fachada, o prédio e a
+ * estufa). A grua barra
+ * com a caixa inteira, lança e tudo: a chave do painel a deixa atravessável. Não
+ * barram o feixe de canos, a viga, o tambor, o respiro e o guarda-corpo, que são
+ * baixos ou de uma casa, nem o canhão visto de frente, que é pintura de fundo.
+ * A LEVA DE 15/12/2026: barram as máquinas e os canhões cheios, as bússolas de
+ * pedestal e a estante, o mastro (só pela sapata, em `obstaculosDeObjeto.ts`),
+ * o relógio, o sobrado e o tanque. Não barram as bússolas de mesa, a mesa de
+ * calibragem, a escada de marinheiro, o quadro de disjuntores (ficam na parede ou
+ * em cima de outra peça) nem a roda de empurrar, que se anda por dentro.
  */
 export function ehMovelQueBarra(tipo: TipoMobilia | undefined): boolean {
   if (ehConstrucao(tipo)) return construcaoBarraDeFabrica(tipo)
-  return tipo === 'muroDeFogo' || tipo === 'pedrasERochas' || tipo === 'arvoreSeca' || tipo === 'carroca' || tipo === 'carrocaQuebrada' || tipo === 'tonelDeAdega' || tipo === 'catapulta' || tipo === 'balista' || tipo === 'carroAntigo' || tipo === 'jaulaDeChao' || tipo === 'gradeDeCorredor' || tipo === 'pilarComBraseiro' || tipo === 'colunaLisa' || tipo === 'pilastraQuadrada' || tipo === 'cabecaColossal' || tipo === 'cercaDeAlambrado' || tipo === 'balaustradaDeCamarote' || tipo === 'pocoDeSangue'
+  return tipo === 'muroDeFogo' || tipo === 'pedrasERochas' || tipo === 'arvoreSeca' || tipo === 'carroca' || tipo === 'carrocaQuebrada' || tipo === 'tonelDeAdega' || tipo === 'catapulta' || tipo === 'balista' || tipo === 'carroAntigo' || tipo === 'jaulaDeChao' || tipo === 'gradeDeCorredor' || tipo === 'pilarComBraseiro' || tipo === 'colunaLisa' || tipo === 'pilastraQuadrada' || tipo === 'cabecaColossal' || tipo === 'cercaDeAlambrado' || tipo === 'balaustradaDeCamarote' || tipo === 'pocoDeSangue' || tipo === 'tubulao' || tipo === 'tubulaoVertical' || tipo === 'chamineIndustrial' || tipo === 'caldeiraColossal' || tipo === 'guindasteDeTorre' || tipo === 'canhaoColossal' || tipo === 'canhaoDeCasamata' || tipo === 'canhaoDeMuralha' || tipo === 'torretaEmDomo' || tipo === 'parapeitoComAmeias' || tipo === 'frontaoDeTemplo' || tipo === 'predioDeJanelas' || tipo === 'estufaDeVidro' || tipo === 'bombaDePistao' || tipo === 'cadinhoDeFundicao' || tipo === 'colunaDeDescarga' || tipo === 'cubaDeComposto' || tipo === 'destiladorIndustrial' || tipo === 'dinamoGigante' || tipo === 'ventiladorGigante' || tipo === 'canhaoAntiaereo' || tipo === 'canhaoDeJato' || tipo === 'canhaoLongo' || tipo === 'canhaoOrgao' || tipo === 'cupulaBlindada' || tipo === 'morteiroDeCerco' || tipo === 'prateleiraDeCanos' || tipo === 'bussolaDePedestal' || tipo === 'estanteDeBussolas' || tipo === 'mastroDeSinais' || tipo === 'relogioEmblema' || tipo === 'sobradoDeArdosia' || tipo === 'tanqueDeVidro'
 }
 
 /**
