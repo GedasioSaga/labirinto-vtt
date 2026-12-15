@@ -146,3 +146,36 @@ Robôs: Ana 587 passos aceitos de 587, Bia 596, Caio 606, Duda 624, Eva 617; nen
 - **Conserto:** a soma guarda, por par (memória do jogador, memória da ficha), quantos anéis da ficha já decidiu; a próxima só confere os novos. Volta a conferir todos quando um dos arrays de anéis é trocado (todo `forget*` troca o array) ou a área proibida muda. O resultado é o mesmo: a memória final tem os mesmos anéis e vértices.
 - **Prova sem o app** (`client/src/net/hostSession.herancaDaMemoria.desempenho.test.ts`, projeto `desempenho`; mesa do R0.4 por 4 min de relógio falso, porta norte abrindo e fechando): ms dentro de `mergeExploration` por 10 s, antes 21, 27, 61, 129, 211, 258 (aos 10, 20, 60, 120, 180 e 240 s; teste vermelho); depois 18, 16, 15, 15, 15, 15. A memória do jogador chega a 214 anéis / 1.999 vértices nos dois. A difusão inteira aos 240 s: 538 ms antes, 291 ms depois.
 - A medida no app com o conserto não foi feita nesta rodada.
+
+## Medida depois do degrau 3 (15/12/2026, 19h05 a 19h12)
+
+> **Cabem 80: o mestre ficou em 16,8 ms de 17 nas 3 janelas (no monitor da placa NVIDIA), e não piora mais com o tempo de mesa; a Ana em 16,8 ms, a Bia também.** Nenhuma travada de 200 ms em ninguém: a maior tarefa do mestre foi de 58 ms, uma só, no tiro no pátio.
+
+- **Código:** a main em `7517581b7` (com o conserto da herança, `b6b917b6b`), exportada por `git archive` para `tmp/noite-0640/src045` e montada pelo `montar-app.sh` com `VITE_LAB_SONDA=1` e `VERSAO=0.6.43` (`tmp/noite-0640/app045/labirinto-045.exe`, identificador `com.labirinto.noite44`, sem o Google). A cópia `noite44` foi semeada de novo pelo `semear.ts` (80 figurantes); `com.labirinto.app` não foi tocada.
+- **Como:** o mesmo roteiro (`medir.ts --modo peso --monitor-x 2800 --perfil`), 1 rodada de 3 janelas de 60 s, o tiro no pátio abrindo a 2ª. As 5 jogadoras no Chromium 153 (`chromium-1243`).
+- **Placa e monitor do mestre:** NVIDIA GeForce RTX 3050 Laptop (ANGLE D3D11), monitor de x = 2560, 1536x864 lógicos a 125% e 60 Hz: o mesmo monitor B da `b-80` (16,8 ms na 1ª janela). A janela abriu maximizada ali (conferido pelo user32 aos 186 s: maximizada, não minimizada) e a página ficou `visible` ao fim de cada janela.
+- **Uma tentativa anterior não vale** e ficou fora daqui (`tmp/noite-0640/r045/invalida-minimizada/`): a janela do mestre ficou minimizada durante a medida (o user32 deu `IsIconic` = verdadeiro aos 170 s; o `janela.ts` não minimiza, então veio de fora). Ela deu 33,5 / 49,9 / 33,5 ms no mestre e não entra na conta.
+
+| Meta | Mestre (app) | Ana e Bia (Chromium) | Passa? |
+|---|---|---|---|
+| quadro p95 <= 17 ms | 16,8 / 16,8 / 16,8 ms (p99 16,9 a 17,0; pico 16,8) | 16,8 ms nas 3 janelas e no pico (60 Hz) | **sim** |
+| nenhuma tarefa >= 200 ms | maior 0 / 58 / 0 ms (só 1 tarefa >= 50 ms, no tiro) | 0 | **sim** |
+| <= 5 envios da vida em todo segundo | 5 no pior segundo, saída e chegada, nas 5 jogadoras; 0 segundos acima | - | **sim** |
+| envio com vida p95 <= 1,5 KB (gzip) | pior p95 1.364 B (Caio, janela 2; no pico, Bia 1.351 B); o maior envio, 1,72 KB | - | **sim** |
+| tique da vida p95 <= 8 ms | 3,9 / 5,1 / 5,0 ms (pico 4,5; máx 22,3 no tiro) | - | **sim** |
+| porta até a jogadora p95 <= 250 ms | 162 / 103 / 89 ms (15 chegadas por janela) | - | **sim** |
+
+| Janela | Tela | fps | quadro p50 / p95 / p99 | maior tarefa | CPU ms/s |
+|---|---|---|---|---|---|
+| 1 | mestre | 59,5 | 16,7 / 16,8 / 16,9 | 0 ms | 536 |
+| 1 | Ana / Bia | 60 / 60 | 16,7 / 16,8 / 16,9 | 0 ms | 123 / 120 |
+| 2 (tiro) | mestre | 59,4 | 16,7 / 16,8 / 16,9 | 58 ms | 517 |
+| 2 (tiro) | Ana / Bia | 60 / 60 | 16,7 / 16,8 / 16,9 | 0 ms | 120 / 117 |
+| 3 | mestre | 59,4 | 16,7 / 16,8 / 17,0 | 0 ms | 535 |
+| 3 | Ana / Bia | 60 / 60 | 16,7 / 16,8 / 16,9 | 0 ms | 133 / 128 |
+
+- **A curva ficou plana:** a CPU do mestre ficou em 536, 517 e 535 ms por segundo nas 3 janelas; no mesmo monitor, antes do conserto (`b-80`), subia de 504 para 680 e 810, e o quadro de 16,8 para 33,4 e 50,1 ms. O intervalo entre tiques ficou em p50 228 a 230 ms e p95 249 a 250 ms (na `a-80-depois`, p50 250 a 271 e p95 298 a 326).
+- **Envios por jogadora:** 4 a 5 por segundo para todas, nunca 6; vida gzip média 0,92 KB (Ana, Bia, Caio) e 0,24 KB (Duda, Eva, longe da multidão). A porta chega a Ana, Bia e Caio (as que a veem); as 10 "perdidas" por janela são Duda e Eva, que não a veem, como nas medidas anteriores.
+- **Robôs:** Ana 693 passos aceitos de 693, Bia 706, Caio 706, Duda 703, Eva 694; nenhum erro de página.
+- **Limite:** uma rodada só (ordem do dono), no monitor da NVIDIA. O monitor da Intel (A, 120 Hz), o pior antes, não foi medido de novo. As 6 telas dividiram a máquina, como antes.
+- **Arquivos:** `b-80-degrau3/medida-peso.json`, os prints das janelas e da Ana, e os perfis de CPU do começo e do fim (`mestre-peso.cpuprofile.gz`, `mestre-peso-fim.cpuprofile.gz`), fora das janelas de medida.
