@@ -148,8 +148,9 @@ export interface HostSession {
   /**
    * Snapshot para todo jogador conectado e jogando, cada um da cena ONDE ELE
    * ESTÁ — mas só para quem a tela mudou desde o último que recebeu, e a quem
-   * sabe aplicar só o que mudou nela (`patch`). `rev` sobe a cada chamada,
-   * mande ou não.
+   * sabe aplicar só o que mudou nela (`patch`). O `rev` é de cada conexão
+   * (`revDaConexao`, R0.2b) e só sobe quando sai uma tela para ela: o envio
+   * que não manda nada a ela não mexe no número dela.
    * Quem foi parar em outra cena da aventura sem passar pela sessão (a bordo
    * de um veículo, "Levar para…") recebe antes `scene.changed` `by: 'master'`
    * e perde o pedido de passagem que tinha na cena de antes.
@@ -873,5 +874,9 @@ export interface HostSession {
    * quem ainda não voltou (ou saiu da lista). Só do mestre, só para o disco.
    */
   savedMyNotes(): SavedSeatNotes[]
-  readonly rev: number
+  /**
+   * O `rev` da última tela que saiu para a conexão `clientId` (R0.2b, `sessao/revPorConexao.ts`); 0 = nenhuma
+   * ainda. Cada conexão conta só o que saiu para ela, de 1 em 1.
+   */
+  revDaConexao(clientId: string): number
 }

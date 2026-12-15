@@ -35,6 +35,7 @@ import { type LeituraDoPatch } from '../viewPatch'
 import { type NumerosDaGente } from '../../lib/fogFilter'
 import type { VidaFeita } from '../vidaNoHost'
 import { PATCH_MIN_SNAPSHOT_LENGTH } from './limitesDaSessao'
+import { criarRevPorConexao } from './revPorConexao'
 import { type HazardEntry } from '../../lib/hazards'
 import { type AreaTriggerPresence } from '../../lib/areaTriggers'
 import { type CaravanMemory } from '../../lib/caravan'
@@ -456,6 +457,9 @@ export function criarEstadoNaSessao(ctx: ContextoDoEstado) {
   const sentViews = new Map<string, SentView>()
   // Por clientId: conexões que disseram (`view.patches`) que sabem aplicar `patch`, e o que leem nele.
   const patchClients = porConexao.registrar('conexao', new Map<string, LeituraDoPatch>())
+  // Por clientId: o número de versão de cada conexão (R0.2b, `revPorConexao.ts`). A queda da TV não passa pelo
+  // `porConexao`: o `disconnect` apaga o dela à mão.
+  const revPorConexao = porConexao.registrar('conexao', criarRevPorConexao())
   const patchMinSnapshotLength = options.patchMinSnapshotLength ?? PATCH_MIN_SNAPSHOT_LENGTH
   // GENTE DE FUNDO (R0.2a) — por playerId: o número sorteado de cada figurante à vista dele (`net/vidaNoHost.ts`).
   // Morre com a tela da conexão: a página nova começa sem número nenhum.
@@ -509,7 +513,7 @@ export function criarEstadoNaSessao(ctx: ContextoDoEstado) {
     visionOverrides, visionFactors, ownership, helperLoans, players, ferrolhos, barras, pinAudiences, seenPins, secretReveals,
     loans, memories, tokenMemories, placeCounters, currentScene, lastViews, toldScene, noteSceneOf, telaDoJogador, pendingTravels,
     enteredRooms, cluebooks, colecoesByPlayer, unseenLetters, notebooks, lastNoteByScene, pausedScenes, pausedSent, pendingNotes,
-    planGrants, papeisDaSessao, peeks, bitsAtLastCut, pinReceived, cenarios, fichasDaTela, sentViews, patchClients,
+    planGrants, papeisDaSessao, peeks, bitsAtLastCut, pinReceived, cenarios, fichasDaTela, sentViews, patchClients, revPorConexao,
     patchMinSnapshotLength, numerosDaGente, ondasMandadas, vidaFeita, waits, dancaNoHost, awayPlayers, lostSecretCheckCard, secretChecks, alarmShown, byClient, triggerSeen,
     hazardSeen, tableKey, tableClients, telaDaMesaEnviada, pedidosDePersonagem, pedidosDoLivro, partesPorSistema, personagensEnviados,
     criadasEnviadas, batalhaNoHost, batalhaDBTNoHost, pinRead, lastViewRejectedAt, lastResyncAt, viajouNoVeiculo,

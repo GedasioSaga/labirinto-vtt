@@ -150,8 +150,16 @@ export interface SentView {
 
 export type SnapshotMessage = Extract<HostMessage, { type: 'snapshot' }>
 
-/** O que sai na tela do jogador, sem o `rev` (que muda a cada broadcast). */
-export function contentOf(msg: SnapshotMessage): PlayerViewContent {
+/**
+ * A tela montada, ainda sem o `rev`: o número é de cada conexão e só vai na hora do envio
+ * (`sessao/revPorConexao.ts`, R0.2b). `snapshotFor` e `tableView` devolvem esta.
+ */
+export type TelaSemRev = Omit<SnapshotMessage, 'rev'>
+/** A tela montada para quem não está em cena: a espera, que não leva `rev`. */
+export type TelaMontada = TelaSemRev | Extract<HostMessage, { type: 'lobby.waiting' }>
+
+/** O que sai na tela do jogador, sem o `rev` (que é de cada conexão e sobe a cada envio a ela). */
+export function contentOf(msg: TelaSemRev): PlayerViewContent {
   // GRUPO: muda quando um colega cruza a metade do raio ou a borda da visão; nos extras, era a causa das 51 telas inteiras em 140 passos.
   // Caça 12/11 (O2): as portas por atravessar mudam a cada passo na cidade; nos extras, cada passo ia inteiro (~300 kB).
   // QUEDA DO ALCANCE (peça D das sombras): os olhares mudam a cada passo, como a visão; vão no patch junto dela.
@@ -172,7 +180,7 @@ export function contentOf(msg: SnapshotMessage): PlayerViewContent {
  * perigo, andares, relógio… O `patch` não leva nada disto — o jogador mantém
  * o que já tinha —, então mudou, vai inteiro. As portas por atravessar e o grupo vão no patch (`contentOf`).
  */
-export function extrasOf(msg: SnapshotMessage): string {
+export function extrasOf(msg: TelaSemRev): string {
   const rest: Partial<SnapshotMessage> = { ...msg }
   delete rest.type
   delete rest.rev

@@ -165,7 +165,7 @@ describe('só o que mudou: quem sabe aplicar recebe patch', () => {
       const r = s.broadcast(mundo(salao, cripta(x)))
       expect(paraCliente(r, 'c-ana')).toEqual([])
       const patch = patchPara(r, 'c-bia')
-      expect(patch).toEqual({ type: 'patch', rev: s.rev, base, map: { set: {}, tokens: { change: [{ id: 'npc', set: { x } }], remove: [] } } })
+      expect(patch).toEqual({ type: 'patch', rev: s.revDaConexao('c-bia'), base, map: { set: {}, tokens: { change: [{ id: 'npc', set: { x } }], remove: [] } } })
       base = patch.rev
     }
   })
@@ -294,7 +294,7 @@ describe('edição otimista que o host recusa calado', () => {
     // Só a Ana: a tela dela é a única com a foto B, e só por otimismo.
     expect(recusada.outbound.map((o) => o.clientId)).toEqual(['c-ana'])
     const volta = patchPara(recusada, 'c-ana')
-    expect(volta).toEqual({ type: 'patch', rev: s.rev, base: aceita.rev })
+    expect(volta).toEqual({ type: 'patch', rev: s.revDaConexao('c-ana'), base: aceita.rev })
     expect(volta.rev).toBeGreaterThan(aceita.rev)
   })
 

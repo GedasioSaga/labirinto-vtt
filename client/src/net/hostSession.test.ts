@@ -90,7 +90,7 @@ describe('hostSession', () => {
     s.assignToken(p2.playerId, 'ladino')
 
     const r = s.broadcast(map)
-    expect(s.rev).toBe(1)
+    expect(s.revDaConexao('c1')).toBe(1)
     const toC1 = r.outbound.find((o) => o.clientId === 'c1')?.msg
     if (toC1?.type !== 'snapshot') throw new Error('esperava snapshot para c1')
     expect(toC1.rev).toBe(1)

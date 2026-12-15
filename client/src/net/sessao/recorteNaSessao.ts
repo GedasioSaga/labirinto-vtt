@@ -12,7 +12,8 @@ import { aliadosDe } from '../../lib/batalha/equipes'
 import { type FloorsWire, type HostMessage } from '../protocol'
 import { personagensCegos } from '../../lib/cegueira/fichasCegas'
 import { markAll, markRings, forgetInside, type Exploration } from '../../lib/exploration'
-import { explorationGrewSince, comParedesReveladas, planOfSent, encodeExplorationKept, type SnapshotMessage, contentOf, extrasOf, sameViewInputs, doorsKey, samePlan, type SentView, type ViewInputs } from '../telaEnviadaNoHost'
+import { explorationGrewSince, comParedesReveladas, planOfSent, encodeExplorationKept, type SnapshotMessage, type TelaSemRev, contentOf, extrasOf, sameViewInputs, doorsKey, samePlan, type SentView, type ViewInputs } from '../telaEnviadaNoHost'
+import { type RevPorConexao } from './revPorConexao'
 import { oneWayExitsOf } from '../../lib/pinTravel'
 import { rememberDoor, type PlayerMemory, type SceneMemory } from '../memoriaNoHost'
 import { addToSet, inAnyRing, porAtravessarNoFio } from './utilidadesDaSessao'
@@ -56,9 +57,8 @@ export interface ContextoDoRecorte {
   patchMinSnapshotLength: number
   /** O `ownershipRev` do closure: é `let` e não entra por valor. */
   lerOwnershipRev: () => number
-  /** O `rev` do closure: é `let` e não entra por valor. */
-  lerRev: () => number
-  definirRev: (valor: number) => void
+  /** R0.2b: o número de versão de cada conexão; o carimbo vai no `messageFor`, quando a tela sai para ela. */
+  revPorConexao: RevPorConexao
   factorFor: (playerId: string) => number
   radiusFor: (playerId: string, map?: MapData) => number
   loansFor: (playerId: string) => Map<string, TokenContract>
@@ -98,7 +98,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
   const {
     options, now, players, ownership, lerMemorySeq, definirMemorySeq, papeisDaSessao, peeks, enteredRooms,
     bitsAtLastCut, seenPins, pinAudiences, secretReveals, pinReceived, cenarios, fichasDaTela, telaDoJogador,
-    sentViews, patchClients, patchMinSnapshotLength, lerOwnershipRev, lerRev, definirRev, factorFor, radiusFor,
+    sentViews, patchClients, patchMinSnapshotLength, lerOwnershipRev, revPorConexao, factorFor, radiusFor,
     loansFor, emBatalha, trancasDe, sessionPeriod, tokenRadiusIn, definirCegosDoMundo, pisoOf,
     floorMapOf, existingMemory, rememberedPlaces, memoryFor, esquecerForaDoChao, esquecerSalasQueAbriram,
     inheritFromTokens, recordTokenMemories, sceneFor, elsewhereFor, viewInputsFor, ocupadasKey, roomTextCardsFor,
@@ -181,6 +181,9 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
    * `uso`: `'memoria'` é o recorte que só marca o explorado e nunca sai pela rede
    * (o do dono da ficha emprestada, no `broadcast`). Ele não monta a `vida`: os
    * números da gente de fundo só mudam com a tela que sai para a jogadora.
+   *
+   * A tela sai SEM o `rev` (R0.2b): o número é de cada conexão, e quem a manda carimba na hora do envio
+   * (`revPorConexao.ts`). Montar não sobe contador nenhum.
    */
   const snapshotFor = (
     playerId: string,
@@ -190,7 +193,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     andares: FloorsWire | undefined,
     elsewhere: OwnTokenElsewhere[],
     uso: 'tela' | 'memoria' = 'tela',
-  ): { messages: HostMessage[]; settled: boolean } => {
+  ): { messages: [TelaSemRev, ...HostMessage[]]; settled: boolean } => {
     // A cena dona deste mapa (para "Revelar planta para…", o espiar de porta e a
     // cabine); sem cena correspondente no mundo (não deveria acontecer), uma sem segredos.
     const scene = allScenes(world).find((s) => s.map.id === map.id) ?? { sceneId: null, name: map.name, map }
@@ -353,9 +356,8 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     // LUGARES: o id desta memória e a lista das que ele ainda tem. Nada da cena
     // vai junto — nem id, nem nome —, só o contador dele.
     // VER PELA PORTA ABERTA: sem ficha no vão o campo nem sai.
-    const base: Extract<HostMessage, { type: 'snapshot' }> = {
+    const base: TelaSemRev = {
       type: 'snapshot',
-      rev: lerRev(),
       map: recorte,
       vision: view.vision,
       explored,
@@ -425,7 +427,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     // ENCONTRO MARCADO: sem ficha esperando, o campo nem vai: o snapshot sai idêntico ao de antes da feature.
     if (waiting.length > 0) base.waiting = waiting
     // Sem ficha em outra cena o campo nem sai: o snapshot fica igual ao de sempre.
-    const snapshot: HostMessage = elsewhere.length > 0 ? { ...base, elsewhere } : base
+    const snapshot: TelaSemRev = elsewhere.length > 0 ? { ...base, elsewhere } : base
     return { messages: [snapshot, ...waitEnded, ...roomTextCardsFor(playerId, map.id, view)], settled }
   }
 
@@ -543,13 +545,11 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     if (!force && sameInputs && last.stable) return []
     const planBefore = before === undefined ? null : before.plan
     const doorsBefore = before === undefined ? null : doorsKey(before.doors)
-    const snapshotMsgs =
+    // `snapshotFor` devolve a tela (ainda sem `rev`) e, atrás dela, os cartões.
+    const [snapshot, ...cards]: [TelaSemRev | null, ...HostMessage[]] =
       scene === null
-        ? null
+        ? [null]
         : snapshotFor(playerId, scene.map, world, sceneNameForPlayer(scene), floorsFor(playerId, scene, world), elsewhereFor(playerId, world, scene)).messages
-    // `snapshotFor` sempre devolve o snapshot como primeiro item (`[snapshot, ...cards]`).
-    const snapshot = snapshotMsgs === null ? null : (snapshotMsgs[0] as SnapshotMessage)
-    const cards = snapshotMsgs === null ? [] : snapshotMsgs.slice(1)
     const after = map === null ? undefined : existingMemory(playerId, map)
     // O campo do mapa com os mesmos itens volta como o array da tela anterior: o patch o resolve por identidade.
     const fresh = snapshot === null ? null : contentOf(snapshot)
@@ -558,8 +558,8 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     const out = messageFor(clientId, last, snapshot, view, extras, force)
     const memorySettled =
       after === before && (after === undefined || (planBefore !== null && samePlan(planBefore, after.plan) && doorsKey(after.doors) === doorsBefore))
-    // Nada saiu: a conexão continua com a tela (e o `rev`) de antes.
-    const sentRev = out === null && last !== undefined ? last.rev : lerRev()
+    // Nada saiu: a conexão continua com a tela (e o `rev`) de antes. Saiu: o `rev` é o que o `messageFor` carimbou.
+    const sentRev = out === null && last !== undefined ? last.rev : revPorConexao.revDaConexao(clientId)
     const snapshotLength = snapshotLengthAfter(clientId, last, out)
     sentViews.set(clientId, {
       playerId,
@@ -595,39 +595,43 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     return JSON.stringify(out).length
   }
 
-  /** O que sai para a conexão, dada a última tela dela (`last`) e a de agora. `null` = nada. */
+  /**
+   * O que sai para a conexão, dada a última tela dela (`last`) e a de agora. `null` = nada.
+   * O CARIMBO (R0.2b): a tela e o patch levam o `rev` seguinte DESTA conexão, posto só aqui, quando saem para ela.
+   * O que não sai não sobe o número: o pulo entre dois patches dela não conta o que andou fora da vista.
+   */
   const messageFor = (
     clientId: string,
     last: SentView | undefined,
-    snapshot: SnapshotMessage | null,
+    snapshot: TelaSemRev | null,
     view: PlayerViewContent | null,
     extras: string | null,
     force: boolean,
   ): HostMessage | null => {
     const had = last === undefined ? undefined : last.view
     if (snapshot === null || view === null) return had === null ? null : { type: 'lobby.waiting' }
+    const inteira = (): SnapshotMessage => revPorConexao.carimbarTela(clientId, snapshot)
     // Sem tela anterior (primeira vez, ou saindo da espera): só o snapshot serve.
-    if (last === undefined || had === undefined || had === null) return snapshot
+    if (last === undefined || had === undefined || had === null) return inteira()
     // O que o `patch` não leva mudou (batalha, lugares…): vai inteiro.
-    if (last.extras !== extras) return snapshot
+    if (last.extras !== extras) return inteira()
     const patch = diffView(had, view)
     // Campo que sumiu do mapa não cabe num patch: vai inteiro.
-    if (patch === null) return snapshot
+    if (patch === null) return inteira()
     if (isEmptyViewPatch(patch) && !force) return null
     // Tela pequena vai inteira mesmo para quem aplica patch (PATCH_MIN_SNAPSHOT_LENGTH).
     const le = patchClients.get(clientId)
-    if (le === undefined || last.snapshotLength < patchMinSnapshotLength) return snapshot
+    if (le === undefined || last.snapshotLength < patchMinSnapshotLength) return inteira()
     // GRUPO: a página que não avisou ignoraria a lista nova e ficaria com o colega que virou vulto: vai inteiro, como antes.
-    if (patch.partyTokens !== undefined && !le.grupo) return snapshot
-    return { type: 'patch', rev: lerRev(), base: last.rev, ...patch }
+    if (patch.partyTokens !== undefined && !le.grupo) return inteira()
+    return { type: 'patch', rev: revPorConexao.carimbarRev(clientId), base: last.rev, ...patch }
   }
 
   /**
-   * Manda de novo a tela desta conexão, com `rev` novo: a do jogador não é a
-   * que o host acha que ela é. Sem tela guardada sai o snapshot inteiro.
+   * Manda de novo a tela desta conexão, com `rev` novo (o `messageFor` carimba o seguinte dela): a do jogador não
+   * é a que o host acha que ela é. Sem tela guardada sai o snapshot inteiro.
    */
   const resendView = (clientId: string, playerId: string, world: HostWorld): HostResult => {
-    definirRev(lerRev() + 1)
     const msgs = viewIfChanged(clientId, playerId, world, true)
     return { outbound: msgs.map((msg) => ({ clientId, msg })) }
   }

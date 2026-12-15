@@ -11,7 +11,8 @@ import type { MapData, Pin, TokenContract } from '../../types/map'
 import { mergeExploration } from '../../lib/exploration'
 import { rememberDoor, type PlayerMemory } from '../memoriaNoHost'
 import { pointInRing } from '../../lib/floorContour'
-import { type SnapshotMessage, type ViewInputs } from '../telaEnviadaNoHost'
+import { type SnapshotMessage, type TelaMontada, type ViewInputs } from '../telaEnviadaNoHost'
+import { type RevPorConexao } from './revPorConexao'
 
 // PISTAS, MAPAS E VISTA NA SESSÃO: ler e mostrar a pista do pino, trocar a vista
 // para a cena de outra ficha, passar o mapa e mostrar a rota a um colega. Saiu de
@@ -30,8 +31,8 @@ export interface ContextoDasPistasEMapas {
   lastMapShareAt: Map<string, number>
   lastRouteShowAt: Map<string, number>
   lastViews: Map<string, ViewInputs>
-  /** O `rev += 1` do closure: `rev` é `let` e não entra por valor. */
-  avancarRev: () => void
+  /** R0.2b: a tela do `view.switch` leva o `rev` seguinte da conexão, carimbado quando sai. */
+  revPorConexao: RevPorConexao
   seedSentView: (clientId: string, playerId: string, world: HostWorld, snapshot: SnapshotMessage) => void
   loansFor: (playerId: string) => Map<string, TokenContract>
   statusOf: (playerId: string) => PlayerStatus
@@ -41,7 +42,7 @@ export interface ContextoDasPistasEMapas {
   memoryFor: (playerId: string, map: MapData, world: HostWorld) => PlayerMemory
   sceneFor: (playerId: string, world: HostWorld) => HostScene | null
   sceneOfOwnToken: (playerId: string, tokenId: string, world: HostWorld) => HostScene | null
-  viewFor: (playerId: string, world: HostWorld, arrived: "on_change" | "always") => HostMessage[]
+  viewFor: (playerId: string, world: HostWorld, arrived: "on_change" | "always") => [TelaMontada, ...HostMessage[]]
   rememberClue: (playerId: string, source: string, content: PlayerClueContent, from?: string, peca?: PecaDeColecao | null, tipo?: ClueEntry["tipo"], quem?: string) => ClueEntry
   rememberPiece: (playerId: string, peca: PecaDeColecao | null, clueId: string) => HostMessage | null
   forgetSentView: (playerId: string) => void
@@ -52,7 +53,7 @@ export interface ContextoDasPistasEMapas {
 }
 
 export function criarPistasEMapasNaSessao(ctx: ContextoDasPistasEMapas) {
-  const { now, players, byClient, ownership, currentScene, lastViewSwitchAt, cluebooks, seenPins, lastClueShowAt, lastMapShareAt, lastRouteShowAt, lastViews, avancarRev, seedSentView, loansFor, statusOf, pisoOf, floorMapOf, existingMemory, memoryFor, sceneFor, sceneOfOwnToken, viewFor, rememberClue, rememberPiece, forgetSentView, reply, dropPendingTravel, corParaColegas, chatSceneUpdate } = ctx
+  const { now, players, byClient, ownership, currentScene, lastViewSwitchAt, cluebooks, seenPins, lastClueShowAt, lastMapShareAt, lastRouteShowAt, lastViews, revPorConexao, seedSentView, loansFor, statusOf, pisoOf, floorMapOf, existingMemory, memoryFor, sceneFor, sceneOfOwnToken, viewFor, rememberClue, rememberPiece, forgetSentView, reply, dropPendingTravel, corParaColegas, chatSceneUpdate } = ctx
 
   /**
    * MINHAS PISTAS — o jogador abriu o cartão do pino. Só vale pino do ÚLTIMO
@@ -175,14 +176,15 @@ export function criarPistasEMapasNaSessao(ctx: ContextoDasPistasEMapas) {
     // procuraria o pino na cena nova. O aviso vem antes do snapshot novo.
     const cancelled = dropPendingTravel(playerId, 'player')
     currentScene.set(playerId, sceneKey(target))
-    avancarRev()
     const outbound: Outbound[] = cancelled === null ? [] : [{ clientId, msg: { type: 'pin.travel.cancelled', reason: 'player' } }]
-    for (const view of viewFor(playerId, world, 'on_change')) {
-      outbound.push({ clientId, msg: view })
-      // Esta é a tela que a página tem agora: sem anotar, a ida e volta entre duas cenas fazia o remendo seguinte partir
-      // da tela de antes da ida, e a página tinha de pedir a inteira.
-      if (view.type === 'snapshot') seedSentView(clientId, playerId, world, view)
-    }
+    const [montada, ...cartoes] = viewFor(playerId, world, 'on_change')
+    // O CARIMBO (R0.2b): a tela sai com o `rev` seguinte DESTA conexão, senão a página a descartaria como velha.
+    const tela = revPorConexao.carimbarTela(clientId, montada)
+    outbound.push({ clientId, msg: tela })
+    // Esta é a tela que a página tem agora: sem anotar, a ida e volta entre duas cenas fazia o remendo seguinte partir
+    // da tela de antes da ida, e a página tinha de pedir a inteira.
+    if (tela.type === 'snapshot') seedSentView(clientId, playerId, world, tela)
+    for (const msg of cartoes) outbound.push({ clientId, msg })
     // O chat da cena é o da cena que ele passou a olhar.
     outbound.push(...chatSceneUpdate(clientId, playerId, world))
     return cancelled === null ? { outbound } : { outbound, travelCancelled: cancelled }

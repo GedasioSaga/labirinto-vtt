@@ -18,7 +18,8 @@ import { areaTriggerPresence, newAreaTriggerEntries, regionAreaName, type AreaTr
 import { hazardPresence, newHazardEntries, type HazardEntry } from '../../lib/hazards'
 import { tokensOccupy } from '../../lib/movementRules'
 import { type HostSessionOptions } from '../contratoDaSessao'
-import { type ViewInputs } from '../telaEnviadaNoHost'
+import { type TelaMontada, type TelaSemRev, type ViewInputs } from '../telaEnviadaNoHost'
+import { type RevPorConexao } from './revPorConexao'
 import { type PecaDeColecao } from '../../lib/colecao'
 import { type BarrasParaJogador } from '../../lib/vidaDaFicha'
 import { type FormasVisiveis } from '../../lib/mudarFicha'
@@ -66,7 +67,8 @@ export interface ContextoDasEsperasEMesa {
   barrasDoMapa: (map: MapData, world: HostWorld, playerId?: string | undefined) => BarrasParaJogador | undefined
   formasDoMapa: (map: MapData, world: HostWorld) => FormasVisiveis | undefined
   pastilhasDoMapa: (map: MapData, world: HostWorld) => PastilhasDasFichas | undefined
-  lerRev: () => number
+  /** R0.2b: a TV é uma conexão como as outras; a tela da entrada dela leva o `rev` seguinte dela. */
+  revPorConexao: RevPorConexao
   triggerSeen: Map<string, AreaTriggerPresence>
   hazardSeen: Map<string, Map<string, HazardEntry>>
   options: HostSessionOptions
@@ -80,7 +82,7 @@ export function criarEsperasEMesaNaSessao(ctx: ContextoDasEsperasEMesa) {
     rememberClue, dancaNoHost, pendingTravels, awayPlayers, statusOf, noteSceneOf, lastViews, telaDoJogador, toldScene,
     lostSecretCheckCard, forgetSentView, secretChecks, inRoomOrder, alarmShown, byClient, sceneFor, lerAlarm, loansFor,
     lerTableSceneChoice, tokenRadiusIn, existingMemory, aurasDoMapa, pinAudiences, barrasDoMapa, formasDoMapa, pastilhasDoMapa,
-    lerRev, triggerSeen, hazardSeen, options, tableKey, tableClients,
+    revPorConexao, triggerSeen, hazardSeen, options, tableKey, tableClients,
   } = ctx
 
   /** O dono da ficha, se ela é de algum jogador da sala (NPC não tem). */
@@ -350,8 +352,9 @@ export function criarEsperasEMesaNaSessao(ctx: ContextoDasEsperasEMesa) {
    * passou por ela (quem viajou deixa o que viu). A memória é juntada numa CÓPIA:
    * a tela nunca escreve na memória de ninguém. Sem cena escolhida, ou com a
    * cena fora do que está aberto, a tela espera.
+   * Sai sem `rev` (R0.2b): a mesma tela vai a cada TV com o número dela, carimbado no envio.
    */
-  const tableView = (world: HostWorld): HostMessage => {
+  const tableView = (world: HostWorld): TelaMontada => {
     const choice = lerTableSceneChoice()
     const scene = choice === null ? undefined : allScenes(world).find((s) => tableSceneKey(s) === choice)
     if (scene === undefined) return { type: 'lobby.waiting' }
@@ -407,7 +410,7 @@ export function criarEsperasEMesaNaSessao(ctx: ContextoDasEsperasEMesa) {
     // prédio de teto fechado para o grupo sai dela.
     markRings(merged, view.vision, view.blocked)
     forgetInside(merged, view.roofs)
-    const snapshot: HostMessage = { type: 'snapshot', rev: lerRev(), map: view.map, vision: view.vision, explored: encodeExploration(merged), ownTokens: [], concealed: view.concealed }
+    const snapshot: TelaSemRev = { type: 'snapshot', map: view.map, vision: view.vision, explored: encodeExploration(merged), ownTokens: [], concealed: view.concealed }
     // ZONA DE PERIGO: o que o GRUPO enxerga agora, mesma regra do jogador.
     if (view.hazards.length > 0) snapshot.hazards = view.hazards
     // GATILHO DE ÁREA: o revelado, mesma regra do jogador.
@@ -506,7 +509,7 @@ export function criarEsperasEMesaNaSessao(ctx: ContextoDasEsperasEMesa) {
     if (msg.tableKey !== tableKey) return reply(clientId, { type: 'error', reason: 'bad_table_key' })
     if (tableClients.size >= MAX_TABLE_SCREENS) return reply(clientId, { type: 'error', reason: 'table_full' })
     tableClients.add(clientId)
-    return reply(clientId, tableView(world))
+    return reply(clientId, revPorConexao.carimbarTela(clientId, tableView(world)))
   }
 
   /**

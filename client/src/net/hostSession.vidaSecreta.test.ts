@@ -20,12 +20,11 @@ import type { VidaNoFio } from './protocoloDaVida'
  * mensagens, nos MESMOS instantes: o figurante escondido não aparece, não muda o número de quem se vê e não
  * produz envio nenhum.
  *
- * O `rev` e a `base` ficam FORA da comparação. Hoje o `rev` é um só para a mesa e sobe a cada envio
- * (`net/sessao/difusaoNaSessao.ts`): o tique da gente escondida sobe o contador, e o pulo entre dois patches da
- * jogadora conta que algo andou fora da vista dela. Esse vazamento é do R0.2b (o `rev` por conexão, §4 item 2,
- * ponto "O número de versão passa a ser de cada jogadora"), que só entra depois da 0.6.41 publicada; o R0.2b
- * acrescenta aqui o caso do `rev` (3 envios sem mudança para a Ana e 1 com mudança: `rev = base + 1`) e passa a
- * comparar `rev` e `base` também.
+ * O `rev` e a `base` ENTRAM na comparação (R0.2b, §4 item 2, "O número de versão passa a ser de cada jogadora"):
+ * o `rev` é de cada conexão e só sobe quando sai uma tela para ela (`net/sessao/revPorConexao.ts`). Quando era um
+ * só para a mesa, o tique da gente escondida subia o contador, e o pulo entre dois patches da jogadora contava que
+ * algo andou fora da vista dela. O bloco do R0.2b, no fim, tem o caso do `rev` (3 envios sem mudança para a Ana e
+ * 1 com mudança: `rev = base + 1`), as fichas com vida andando no segredo, a TV e a "Ana (2)".
  */
 
 const CODE = 'VIDA01'
@@ -115,21 +114,23 @@ interface Roteiro {
   guardas?: readonly Token[]
   /** R0.3: os cones e os avisos da praça e da outra cena no tique `t` (o que o `vidaStore` poria na cena). */
   avisos?: (t: number, mapa: MapData) => { praca: { cones?: ConeDaFicha[]; avisos?: AvisosDaCena }; outra: { cones?: ConeDaFicha[]; avisos?: AvisosDaCena } }
+  /** R0.2b: fichas com vida na praça e na outra cena no tique `t` (andando numa mesa, paradas na outra). */
+  fichasComVida?: (t: number) => { praca: readonly Token[]; outra: readonly Token[] }
+  /**
+   * R0.2b, a troca de ficha na mesma conexão: a Ana cai, volta por outra conexão como "Ana (2)", joga com a ficha
+   * da visita (a conexão já tem tela) e o mestre diz "É ela": a mesma conexão passa a ser a Ana.
+   */
+  anaVoltaComoOutra?: true
 }
+
+/** A conexão em que a Ana volta como "Ana (2)" (`Roteiro.anaVoltaComoOutra`). */
+const CONEXAO_DA_VOLTA = 'c-ana-2'
+const FICHA_DA_VISITA = ficha('f-visita', 650, 450)
 
 interface Envio {
   tique: number
   clientId: string
-  msg: unknown
-}
-
-/** A mensagem sem `rev` e `base` (ver o topo: o `rev` por conexão é do R0.2b). */
-function semRev(msg: HostMessage): unknown {
-  if (msg.type !== 'snapshot' && msg.type !== 'patch' && msg.type !== 'delta') return msg
-  const { rev: _rev, ...resto } = msg
-  if (!('base' in resto)) return resto
-  const { base: _base, ...semBase } = resto
-  return semBase
+  msg: HostMessage
 }
 
 /** A mesa inteira: a Ana avisa que lê a vida; a Bia é a página antiga (avisa só o remendo e o grupo). */
@@ -139,24 +140,28 @@ function mesa(r: Roteiro): Envio[] {
   const s = createHostSession({ code: CODE, visionRadius: RADIUS, now: () => agora, randomId: () => `id-${(n += 1)}`, patchMinSnapshotLength: 0, sorteDaGente: mulberry32(11), tableKey: CHAVE_DA_TV })
   const mundo = (t: number): HostWorld => {
     const gente = r.gente(t)
-    const mapa = praca(t, r.guardas)
+    const fichas = r.fichasComVida?.(t)
+    const mapa = praca(t, [...(r.guardas ?? []), ...(fichas?.praca ?? []), ...(r.anaVoltaComoOutra === true ? [FICHA_DA_VISITA] : [])])
+    const outra = fichas === undefined ? OUTRA : { ...OUTRA, tokens: [...OUTRA.tokens, ...fichas.outra] }
     const avisos = r.avisos?.(t, mapa)
     return {
       open: { sceneId: 'praca', name: 'Praça', map: mapa, ...(gente.praca.length > 0 ? { gente: gente.praca } : {}), ...avisos?.praca },
-      background: [{ sceneId: 'outra', name: 'Outra', map: OUTRA, ...(gente.outra.length > 0 ? { gente: gente.outra } : {}), ...avisos?.outra }],
+      background: [{ sceneId: 'outra', name: 'Outra', map: outra, ...(gente.outra.length > 0 ? { gente: gente.outra } : {}), ...avisos?.outra }],
     }
   }
   const saida: Envio[] = []
   const guarda = (tique: number, res: HostResult): void => {
-    for (const o of res.outbound) saida.push({ tique, clientId: o.clientId, msg: semRev(o.msg) })
+    for (const o of res.outbound) saida.push({ tique, clientId: o.clientId, msg: o.msg })
   }
   const inicio = mundo(0)
+  let ana = ''
   for (const [clientId, nome, fichaId] of [['c-ana', 'Ana', 'f-ana'], ['c-bia', 'Bia', 'f-bia']] as const) {
     const res = s.handleMessage(clientId, { type: 'join', code: CODE, name: nome }, inicio)
     const welcome = res.outbound[0]?.msg
     if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
     guarda(-1, res)
     s.assignToken(welcome.playerId, fichaId)
+    if (clientId === 'c-ana') ana = welcome.playerId
   }
   guarda(-1, s.handleMessage('c-ana', { type: 'view.patches', grupo: true, vida: true }, inicio))
   guarda(-1, s.handleMessage('c-bia', { type: 'view.patches', grupo: true }, inicio))
@@ -166,6 +171,21 @@ function mesa(r: Roteiro): Envio[] {
   }
   // A ficha dada depois da entrada: o app difunde na hora, nas duas mesas.
   guarda(-1, s.broadcast(inicio))
+  if (r.anaVoltaComoOutra === true) {
+    guarda(-1, s.disconnect('c-ana'))
+    const volta = s.handleMessage(CONEXAO_DA_VOLTA, { type: 'join', code: CODE, name: 'ana' }, inicio)
+    const outra = volta.outbound[0]?.msg
+    if (outra?.type !== 'welcome' || volta.returnCandidate === undefined) throw new Error('esperava a "Ana (2)" com a pergunta ao mestre')
+    guarda(-1, volta)
+    guarda(-1, s.handleMessage(CONEXAO_DA_VOLTA, { type: 'view.patches', grupo: true, vida: true }, inicio))
+    s.assignToken(outra.playerId, FICHA_DA_VISITA.id)
+    // A "Ana (2)" joga: a conexão já tem tela, com o número dela, quando o mestre diz "É ela".
+    guarda(-1, s.broadcast(inicio))
+    guarda(-1, s.confirmReturn(outra.playerId, ana, inicio))
+    // O "É ela" muda o grupo que a Bia vê: o app difunde na hora, nas duas mesas, antes do primeiro tique. Sem isto a
+    // mesa que difunde a cada tique entregaria a troca no tique 0, e a parada só no 3.
+    guarda(-1, s.broadcast(inicio))
+  }
   for (let t = 0; t < TIQUES; t += 1) {
     agora += TIQUE_MS
     if (r.difunde(t)) guarda(t, s.broadcast(mundo(t)))
@@ -178,7 +198,7 @@ const SO_QUANDO_MUDA = (t: number): boolean => t % 2 === 0 || t === 3
 const A_CADA_TIQUE = (): boolean => true
 
 const genteDaAna = (saida: readonly Envio[]): VidaNoFio[] =>
-  saida.flatMap((e) => (e.clientId === 'c-ana' && typeof e.msg === 'object' && e.msg !== null && 'vida' in e.msg ? [e.msg.vida as VidaNoFio] : [])) // as: o campo `vida` do snapshot e do patch (tipado em `HostMessage`), lido depois do `semRev`
+  saida.flatMap((e) => (e.clientId === 'c-ana' && (e.msg.type === 'snapshot' || e.msg.type === 'patch') && e.msg.vida !== undefined ? [e.msg.vida] : []))
 
 describe('hostSession: a gente de fundo chega à jogadora só pelo recorte (R0.2a)', () => {
   const semEles = mesa({ gente: (t) => ({ praca: aVista(t), outra: [] }), difunde: SO_QUANDO_MUDA })
@@ -195,7 +215,7 @@ describe('hostSession: a gente de fundo chega à jogadora só pelo recorte (R0.2
   })
 
   it('controle: a Ana recebe a gente à vista no patch, a ficha com vida chega sem o campo, e um figurante a mais à vista muda as mensagens', () => {
-    const tipos = new Set(semEles.filter((e) => e.clientId === 'c-ana').map((e) => (e.msg as HostMessage).type)) // as: `semRev` só tira campos
+    const tipos = new Set(semEles.filter((e) => e.clientId === 'c-ana').map((e) => e.msg.type))
     expect([...tipos]).toEqual(expect.arrayContaining(['snapshot', 'patch']))
     const gente = genteDaAna(semEles)
     expect(gente.length).toBeGreaterThan(1)
@@ -209,8 +229,8 @@ describe('hostSession: a gente de fundo chega à jogadora só pelo recorte (R0.2
     expect(new Set(gente.flatMap((v) => v.gente.map(([num]) => num))).size).toBe(3)
     const json = JSON.stringify(semEles)
     expect(json).not.toContain('g-praca')
-    const primeira = semEles.find((e) => e.clientId === 'c-ana' && (e.msg as HostMessage).type === 'snapshot')?.msg as Extract<HostMessage, { type: 'snapshot' }> | undefined // as: idem
-    const npc = primeira?.map.tokens.find((t) => t.id === 'npc-vida')
+    const primeira = semEles.map((e) => (e.clientId === 'c-ana' ? e.msg : null)).find((msg) => msg?.type === 'snapshot')
+    const npc = primeira?.type === 'snapshot' ? primeira.map.tokens.find((t) => t.id === 'npc-vida') : undefined
     expect(npc).toBeDefined()
     expect(npc !== undefined && 'vida' in npc).toBe(false)
     // Sensível: o figurante do cofre andando na praça (à vista) muda as mensagens.
@@ -466,5 +486,74 @@ describe('hostSession: a vida da jogadora depois da auditoria do R0.3', () => {
     const vidas = vidasDaAna([{ mapa, avisos }, { mapa, avisos, queda: true }])
     // A onda ainda no ar chega às duas páginas: a nova não tem a da velha.
     expect(ondasDe(vidas)).toHaveLength(2)
+  })
+})
+
+/**
+ * O NÚMERO DE VERSÃO É DE CADA CONEXÃO (R0.2b, §4 item 2): uma ficha com vida andando na sala secreta e outra na
+ * outra cena, a cada tique, contra a mesma mesa com as duas paradas. As mensagens saem iguais campo a campo, `rev`
+ * e `base` incluídos, nos mesmos instantes: o tique escondido não sobe o número de ninguém. Vale também com a TV na
+ * mesa e com a "Ana (2)" que vira Ana na mesma conexão; nos dois, a tela nova (a Ana anda no tique 3) chega com o
+ * número seguinte ao da última tela daquela conexão.
+ */
+describe('hostSession: o número de versão é de cada conexão (R0.2b)', () => {
+  const ANDANDO = (t: number): { praca: Token[]; outra: Token[] } => ({
+    praca: [ficha('vida-cofre', 1200 + 10 * t, 400, { vida: { sala: 'r-cofre' } })],
+    outra: [ficha('vida-outra', 500 + 10 * t, 400, { vida: { sala: 'r-salao' } })],
+  })
+  const PARADAS = (): { praca: Token[]; outra: Token[] } => ANDANDO(0)
+  /** A gente à vista parada: a primeira coisa que a Ana vê mudar é ela mesma andando, no tique 3. */
+  const genteParada = (): { praca: Figurante[]; outra: Figurante[] } => ({ praca: aVista(0), outra: [] })
+  const SO_A_ANA_ANDA = (t: number): boolean => t === 3
+  /** Cada caso: o nome, o que muda na mesa e a conexão em que a Ana está no fim. */
+  const CASOS: ReadonlyArray<readonly [string, Partial<Roteiro>, string]> = [
+    ['as jogadoras', {}, 'c-ana'],
+    ['a TV na mesa', { tv: true }, 'c-ana'],
+    ['a "Ana (2)" que vira Ana na mesma conexão', { anaVoltaComoOutra: true }, CONEXAO_DA_VOLTA],
+  ]
+
+  interface Tela {
+    tique: number
+    tipo: 'snapshot' | 'delta' | 'patch'
+    rev: number
+    base?: number
+  }
+  /** As telas que saíram para `clientId`, em ordem: só elas levam `rev`. */
+  const telasDe = (saida: readonly Envio[], clientId: string): Tela[] =>
+    saida.flatMap((e): Tela[] => {
+      if (e.clientId !== clientId) return []
+      if (e.msg.type === 'patch') return [{ tique: e.tique, tipo: 'patch', rev: e.msg.rev, base: e.msg.base }]
+      if (e.msg.type === 'snapshot' || e.msg.type === 'delta') return [{ tique: e.tique, tipo: e.msg.type, rev: e.msg.rev }]
+      return []
+    })
+
+  it.each(CASOS)('com %s: as mensagens, `rev` e `base` incluídos, e os instantes são os da mesa com as fichas paradas', (_caso, extra) => {
+    const paradas = mesa({ gente: genteParada, difunde: SO_A_ANA_ANDA, fichasComVida: PARADAS, ...extra })
+    const andando = mesa({ gente: genteParada, difunde: A_CADA_TIQUE, fichasComVida: ANDANDO, ...extra })
+    // Os instantes primeiro: a falha mostra quem recebeu algo a mais, e em que tique.
+    expect(andando.map((e) => [e.tique, e.clientId, e.msg.type]), 'quem recebeu o quê, em que tique').toEqual(paradas.map((e) => [e.tique, e.clientId, e.msg.type]))
+    andando.forEach((e, i) => expect(e, `mensagem ${i}`).toEqual(paradas[i]))
+  })
+
+  it.each(CASOS)('com %s: 3 envios sem mudança para a Ana e 1 com; o patch dela chega com rev = base + 1', (_caso, extra, conexaoDaAna) => {
+    const andando = mesa({ gente: genteParada, difunde: A_CADA_TIQUE, fichasComVida: ANDANDO, ...extra })
+    const daAna = telasDe(andando, conexaoDaAna)
+    // Nos tiques 0, 1 e 2 a mesa difunde e nada sai para ela; no 3 ela anda, e mais nada muda depois.
+    expect(daAna.filter((tela) => tela.tique >= 0).map((tela) => tela.tique)).toEqual([3])
+    const [antes, nova] = daAna.slice(-2)
+    expect(nova?.tipo).toBe('patch')
+    expect(nova?.base).toBe(antes?.rev)
+    expect(nova?.rev).toBe((antes?.rev ?? Number.NaN) + 1)
+    // Cada conexão conta só o que saiu para ela: começa do zero (a primeira tela é a 1) e sobe de 1 em 1, e o patch
+    // parte da tela de antes. Vale para a Bia, para a TV e para a conexão em que a Ana caiu.
+    for (const clientId of new Set(andando.map((e) => e.clientId))) {
+      const telas = telasDe(andando, clientId)
+      telas.forEach((tela, i) => {
+        expect(tela.rev, `${clientId}, tela ${i}`).toBe((telas[i - 1]?.rev ?? 0) + 1)
+        if (tela.tipo === 'patch') expect(tela.base, `${clientId}, base da tela ${i}`).toBe(telas[i - 1]?.rev)
+      })
+    }
+    // A TV também recebe a tela nova no tique 3 (a visão do grupo anda com a Ana).
+    if (extra.tv === true) expect(telasDe(andando, 'c-tv').map((tela) => tela.tique)).toContain(3)
   })
 })

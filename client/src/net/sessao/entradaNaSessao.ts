@@ -31,7 +31,8 @@ import { type SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { type MarcaDaBase } from '../nuvem/emissor'
 import { type CondicaoPropria, type TokenContract } from '../../types/map'
 import { type PecaDeColecao } from '../../lib/colecao'
-import { type SentView, type SnapshotMessage } from '../telaEnviadaNoHost'
+import { type SentView, type SnapshotMessage, type TelaMontada } from '../telaEnviadaNoHost'
+import { type RevPorConexao } from './revPorConexao'
 import { type LeituraDoPatch } from '../viewPatch'
 
 // ENTRADA NA SESSÃO: o jogador chega à mesa. As fichas para escolher (assentos), o join com
@@ -96,6 +97,8 @@ export interface ContextoDaEntrada {
   lostSecretCheckCard: Set<string>
   sentViews: Map<string, SentView>
   patchClients: Map<string, LeituraDoPatch>
+  /** R0.2b: a tela da entrada leva o `rev` seguinte da conexão, carimbado quando sai. */
+  revPorConexao: RevPorConexao
   /** O `ownershipRev += 1` do closure (é `let`). */
   avancarOwnershipRev: () => void
   /** O `viewEpoch += 1` do closure (é `let`). */
@@ -106,7 +109,7 @@ export interface ContextoDaEntrada {
   zerarWaitsEndedInViews: () => void
   statusOf: (playerId: string) => PlayerStatus
   nextPlaceId: (playerId: string) => string
-  viewFor: (playerId: string, world: HostWorld, arrived: 'on_change' | 'always') => HostMessage[]
+  viewFor: (playerId: string, world: HostWorld, arrived: 'on_change' | 'always') => [TelaMontada, ...HostMessage[]]
   colecoesMessage: (playerId: string) => HostMessage | null
   notebookMessage: (book: NoteEntry[], unread: string[]) => HostMessage
   takeUnseenLetters: (playerId: string, book: NoteEntry[]) => string[]
@@ -149,7 +152,7 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     lastMyNotesAt, parkedMyNotes, claimedSeats, helperLoans, pendingLetters, chatSceneSent, chatGlobalSent,
     sentDestinations, pendingSeatClaims, lastSeatOptionsSent, secretReveals, pinReceived, pinRead, cenarios,
     secretChecks, dancaNoHost, fogoNoHost, bolhaNoHost, alavancaNoHost, pescaNoHost, tiroNoHost, jogoDeMesaNoHost,
-    batalhaNoHost, batalhaDBTNoHost, lostSecretCheckCard, sentViews, patchClients, avancarOwnershipRev, avancarViewEpoch, waits,
+    batalhaNoHost, batalhaDBTNoHost, lostSecretCheckCard, sentViews, patchClients, revPorConexao, avancarOwnershipRev, avancarViewEpoch, waits,
     lerWaitsEndedInViews, zerarWaitsEndedInViews, statusOf, nextPlaceId, viewFor, colecoesMessage, notebookMessage, takeUnseenLetters,
     pausedUpdate, pendingNoteFor, dropPlanGrants, seedSentView, forgetSentView, waitStateOf, reply, awayMessage,
     waitingIfLostLast, withPendingSecretChecks, syncAlarms, uniqueName, handleTableJoin, personagensUpdate,
@@ -405,15 +408,18 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
   const entryOutbound = (clientId: string, playerId: string, world: HostWorld): Outbound[] => {
     // ENCONTRO MARCADO: quem chama lê `waitsEndedInViews` depois (a espera acabou no recorte da volta).
     zerarWaitsEndedInViews()
-    const waiting: HostMessage[] = [{ type: 'lobby.waiting' }]
-    // `next`: o snapshot (ou a espera); `cards`: os cartões que vêm atrás dele (texto da Sala, recado da cena).
-    const [next, ...cards] = statusOf(playerId) === 'playing' ? viewFor(playerId, world, 'always') : waiting
+    const waiting: [TelaMontada] = [{ type: 'lobby.waiting' }]
+    // `montada`: o snapshot (ou a espera); `cards`: os cartões que vêm atrás dele (texto da Sala, recado da cena).
+    const [montada, ...cards] = statusOf(playerId) === 'playing' ? viewFor(playerId, world, 'always') : waiting
+    // O CARIMBO (R0.2b): a tela sai agora com o `rev` seguinte DESTA conexão. Se ela já tinha tela (a "Ana (2)" que
+    // virou Ana, a aba que volta na mesma conexão), o número segue o dela e a página não a descarta como velha.
+    const next = revPorConexao.carimbarTela(clientId, montada)
     const outbound: Outbound[] = []
     // Retomada de quem está no Volto já: a tela sabe que está fora ANTES de o mapa chegar.
     if (awayPlayers.has(playerId)) outbound.push({ clientId, msg: awayMessage(playerId) })
     // TESTE SECRETO: o pedido que ficou aberto volta logo depois do mapa.
-    if (next !== undefined) outbound.push(...withPendingSecretChecks(playerId, clientId, next))
-    if (next !== undefined && next.type === 'snapshot') seedSentView(clientId, playerId, world, next)
+    outbound.push(...withPendingSecretChecks(playerId, clientId, next))
+    if (next.type === 'snapshot') seedSentView(clientId, playerId, world, next)
     else sentViews.delete(clientId)
     // O caderno vem antes do cartão: o cliente já tem o recado guardado quando o cartão reabre.
     const book = notebooks.get(playerId) ?? []

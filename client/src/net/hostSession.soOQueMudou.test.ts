@@ -140,7 +140,9 @@ describe('broadcast só para quem a tela mudou', () => {
     recebido.push(...paraCliente(andou, 'c-ana'))
     const snap = snapshotPara(andou, 'c-ana')
     expect(snap.map.tokens.find((t) => t.id === 'ana')?.x).toBe(180)
-    expect(snap.rev).toBe(s.rev)
+    expect(snap.rev).toBe(s.revDaConexao('c-ana'))
+    // R0.2b: os 4 passos do NPC escondido não sobem o número dela; a tela nova é a seguinte à primeira.
+    expect(snap.rev).toBe(snapshotPara(primeiro, 'c-ana').rev + 1)
     expect(recebido).toHaveLength(2)
     expect(JSON.stringify(recebido)).not.toContain('npc-escondido')
   })

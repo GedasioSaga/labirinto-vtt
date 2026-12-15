@@ -8,6 +8,7 @@ import { type SavedSeatNotes, type SavedSeatExploration, type SavedSeat } from '
 import { isUpperFloorMemory, savedSceneOf, type PlayerMemory } from '../memoriaNoHost'
 import { clampVisionFactor } from '../../lib/sceneVision'
 import { type SentView, type ViewInputs } from '../telaEnviadaNoHost'
+import { type RevPorConexao } from './revPorConexao'
 import { type TokenContract } from '../../types/map'
 import { type PersonalNote } from '../../lib/minhasNotas'
 import { type HostResult, type LoanReturn, type HeldTokens } from './resultadoDaSessao'
@@ -73,8 +74,8 @@ export interface ContextoDosJogadoresDoMestre {
   mergeInto: (into: string, from: string) => void
   lastSeatOptionsSent: Map<string, string>
   entryOutbound: (clientId: string, playerId: string, world: HostWorld) => Outbound[]
-  /** O `rev += 1` do closure (é `let`). */
-  avancarRev: () => void
+  /** R0.2b: o número de versão de cada conexão; a TV que cai leva o dela (a queda da TV não passa pelo `porConexao`). */
+  revPorConexao: RevPorConexao
   saidasDeMesaAEnviar: Outbound[]
   inheritPlayerMemories: (heirId: string, fromId: string) => void
   visionOverrides: Map<string, number>
@@ -103,7 +104,7 @@ export function criarJogadoresDoMestreNaSessao(ctx: ContextoDosJogadoresDoMestre
     alavancaNoHost, returnStillValid, pendingReturns, mergeInto, lastSeatOptionsSent, entryOutbound, saidasDeMesaAEnviar,
     inheritPlayerMemories, visionOverrides, clampRadius, claimedSeats, pendingSeats, memories, pendingExploration, buildSavedSeats,
     myNotes, keptNameOf, parkedMyNotes, seatedPlayers, seatNameOf, visionFactors, avancarOwnershipRev, avancarViewEpoch,
-    avancarRev,
+    revPorConexao,
   } = ctx
 
   const metodosDosJogadores: Pick<HostSession, 'assignToken' | 'unassignToken' | 'lendToken' | 'expireLoans' | 'nextLoanDeadline' | 'lendTokens' | 'endLoans' | 'sendFailed' | 'faixaDaBatalhaPerdida' | 'miraDoMestre' | 'mirasDosJogadores' | 'disconnect' | 'kick' | 'confirmReturn' | 'denyReturn' | 'isReturnPending' | 'dismissPlayer' | 'handOverPlayer' | 'closeRoom' | 'setVisionRadius' | 'undoReclaim' | 'savedSeats' | 'savedMyNotes' | 'savedExploration' | 'setVisionFactor'> = {
@@ -208,7 +209,8 @@ export function criarJogadoresDoMestreNaSessao(ctx: ContextoDosJogadoresDoMestre
     },
 
     disconnect(clientId, at) {
-      tableClients.delete(clientId)
+      // A TV que caiu leva o número dela; a da jogadora sai abaixo, com o `porConexao`.
+      if (tableClients.delete(clientId)) revPorConexao.delete(clientId)
       const playerId = byClient.get(clientId)
       if (playerId === undefined) return { outbound: [] }
       byClient.delete(clientId)
@@ -305,9 +307,8 @@ export function criarJogadoresDoMestreNaSessao(ctx: ContextoDosJogadoresDoMestre
       const welcome: HostMessage = { type: 'welcome', playerId: previousId, resumeToken: previous.resumeToken, name: previous.name }
       // O `welcome` apaga a lista no jogador: a chave volta a "nada enviado", e quem segue na espera a recebe de novo.
       lastSeatOptionsSent.delete(clientId)
-      // A conexão é a mesma: a página já tem uma tela com o `rev` de agora (a "Ana (2)" que o mestre pôs em jogo) e
-      // descartaria a da Ana por não ser mais nova. Os remendos seguintes cairiam em cima da tela errada.
-      avancarRev()
+      // A conexão é a mesma: a página já tem a tela da "Ana (2)" que o mestre pôs em jogo. A tela da Ana sai com o
+      // `rev` seguinte DESTA conexão (`entryOutbound` carimba, R0.2b), e a página não a descarta como velha.
       return comDesfechoDaDanca({
         outbound: [{ clientId, msg: welcome }, ...entryOutbound(clientId, previousId, world), ...loanBack.outbound, ...daMesa],
         ...loansReturnedField(loanBack.returned),

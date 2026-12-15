@@ -98,7 +98,6 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   // sala: colega chegou, saiu da cena, prazo passou): quem já tinha recebido o
   // recorte ainda vê a marca, e o integrador manda outro.
   let waitsEndedInViews = false
-  let rev = 0
   // ALARME PARA VÁRIAS CENAS: o alarme soando (no máximo um); `alarmShown` guarda o que cada tela mostra.
   let alarm: SceneAlarm | null = null
   // ESTADO NA SESSÃO (sessao/estadoNaSessao.ts).
@@ -106,7 +105,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     visionOverrides, visionFactors, ownership, helperLoans, players, ferrolhos, barras, pinAudiences, seenPins, secretReveals,
     loans, memories, tokenMemories, placeCounters, currentScene, lastViews, toldScene, noteSceneOf, telaDoJogador, pendingTravels,
     enteredRooms, cluebooks, colecoesByPlayer, unseenLetters, notebooks, lastNoteByScene, pausedScenes, pausedSent, pendingNotes,
-    planGrants, papeisDaSessao, peeks, bitsAtLastCut, pinReceived, cenarios, fichasDaTela, sentViews, patchClients,
+    planGrants, papeisDaSessao, peeks, bitsAtLastCut, pinReceived, cenarios, fichasDaTela, sentViews, patchClients, revPorConexao,
     patchMinSnapshotLength, numerosDaGente, ondasMandadas, vidaFeita, waits, dancaNoHost, awayPlayers, lostSecretCheckCard, secretChecks, alarmShown, byClient, triggerSeen,
     hazardSeen, tableKey, tableClients, telaDaMesaEnviada, pedidosDePersonagem, pedidosDoLivro, partesPorSistema, personagensEnviados,
     criadasEnviadas, batalhaNoHost, batalhaDBTNoHost, pinRead, lastViewRejectedAt, lastResyncAt, viajouNoVeiculo,
@@ -222,7 +221,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     patchMinSnapshotLength, factorFor, radiusFor, loansFor, emBatalha, trancasDe, sessionPeriod, tokenRadiusIn,
     pisoOf, floorMapOf, existingMemory, rememberedPlaces, memoryFor, esquecerForaDoChao, esquecerSalasQueAbriram,
     inheritFromTokens, recordTokenMemories, sceneFor, elsewhereFor, viewInputsFor, ocupadasKey, roomTextCardsFor,
-    floorsFor, planRevealedFor, isOtherPlayersToken, vidaDoJogador,
+    floorsFor, planRevealedFor, isOtherPlayersToken, vidaDoJogador, revPorConexao,
     // Declaradas mais abaixo: entram por uma seta (só rodam depois de a sessão montar).
     waitingTokenIds: (...args) => waitingTokenIds(...args),
     settleWait: (...args) => settleWait(...args),
@@ -234,10 +233,6 @@ export function createHostSession(options: HostSessionOptions): HostSession {
       memorySeq = valor
     },
     lerOwnershipRev: () => ownershipRev,
-    lerRev: () => rev,
-    definirRev: (valor) => {
-      rev = valor
-    },
     definirCegosDoMundo: (valor) => {
       cegosDoMundo = valor
     },
@@ -252,7 +247,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     ownership, waits, players, now, randomId, rememberNote, notebookMessage, notebooks, rememberClue, dancaNoHost, pendingTravels,
     awayPlayers, statusOf, noteSceneOf, lastViews, telaDoJogador, toldScene, lostSecretCheckCard, forgetSentView, secretChecks,
     inRoomOrder, alarmShown, byClient, sceneFor, loansFor, tokenRadiusIn, existingMemory, aurasDoMapa, pinAudiences, barrasDoMapa,
-    formasDoMapa, pastilhasDoMapa, triggerSeen, hazardSeen, options, tableKey, tableClients,
+    formasDoMapa, pastilhasDoMapa, triggerSeen, hazardSeen, options, tableKey, tableClients, revPorConexao,
     marcarWaitsEndedInViews: () => {
       waitsEndedInViews = true
     },
@@ -261,7 +256,6 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     },
     lerAlarm: () => alarm,
     lerTableSceneChoice: () => tableSceneChoice,
-    lerRev: () => rev,
   })
 
   // PERSONAGENS E BATALHA: a ficha de personagem do jogador (criar, editar, ajustar, imagem), (sessao/personagensNaSessao.ts).
@@ -478,9 +472,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     lastMapShareAt,
     lastRouteShowAt,
     lastViews,
-    avancarRev: () => {
-      rev += 1
-    },
+    revPorConexao,
     seedSentView,
     loansFor,
     statusOf,
@@ -606,7 +598,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     lastMyNotesAt, parkedMyNotes, claimedSeats, helperLoans, pendingLetters, chatSceneSent, chatGlobalSent,
     sentDestinations, pendingSeatClaims, lastSeatOptionsSent, secretReveals, pinReceived, pinRead, cenarios,
     secretChecks, dancaNoHost, fogoNoHost, bolhaNoHost, alavancaNoHost, pescaNoHost, tiroNoHost, jogoDeMesaNoHost,
-    batalhaNoHost, batalhaDBTNoHost, lostSecretCheckCard, sentViews, patchClients,
+    batalhaNoHost, batalhaDBTNoHost, lostSecretCheckCard, sentViews, patchClients, revPorConexao,
     avancarOwnershipRev: () => {
       ownershipRev += 1
     },
@@ -682,9 +674,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     avancarViewEpoch: () => {
       viewEpoch += 1
     },
-    avancarRev: () => {
-      rev += 1
-    },
+    revPorConexao,
   })
 
   // REVELAÇÕES DO MESTRE NA SESSÃO (sessao/revelacoesDoMestreNaSessao.ts).
@@ -709,9 +699,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     avancarBroadcastsFeitos: () => {
       broadcastsFeitos += 1
     },
-    avancarRev: () => {
-      rev += 1
-    },
+    revPorConexao,
     lerWaitsEndedInViews: () => waitsEndedInViews,
     zerarWaitsEndedInViews: () => {
       waitsEndedInViews = false
@@ -734,9 +722,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   })
 
   const api: HostSession = {
-    get rev() {
-      return rev
-    },
+    revDaConexao: (clientId) => revPorConexao.revDaConexao(clientId),
 
     handleMessage(clientId, raw, source) {
       const msg = parsePlayerMessage(raw)

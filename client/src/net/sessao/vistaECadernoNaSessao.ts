@@ -1,6 +1,6 @@
 import { type HostScene, type HostWorld, allScenes, sceneKey } from './mundoDaSessao'
 import { type OwnTokenElsewhere, filterMapForPlayer, ownTokensInView, fichasNaCamadaDoJogador, sceneNameForPlayer, type PlayerMapView, roomClueForPlayer, type PlayerClueContent, type FloorMemoryView } from '../../lib/fogFilter'
-import { type ViewInputs, sameViewInputs } from '../telaEnviadaNoHost'
+import { type ViewInputs, type TelaMontada, type TelaSemRev, sameViewInputs } from '../telaEnviadaNoHost'
 import { type HostMessage, type ClueEntry, type NoteEntry, NOTEBOOK_MAX_NOTES, type FloorsWire, type FloorMemoryWire } from '../protocol'
 import { type PecaDeColecao, progressoDasColecoes, guardarPeca, type ColecoesDoJogador } from '../../lib/colecao'
 import { CLUEBOOK_MAX_CLUES } from '../../lib/clues'
@@ -41,7 +41,7 @@ export interface ContextoDaVistaECaderno {
   noteSceneOf: Map<string, string | null>
   seenPins: Map<string, { mapId: string; pins: Pin[]; caladas: ReadonlySet<string> }>
   telaDoJogador: Map<string, MapData>
-  snapshotFor: (playerId: string, map: MapData, world: HostWorld, sceneName: string | undefined, andares: FloorsWire | undefined, elsewhere: OwnTokenElsewhere[]) => { messages: HostMessage[]; settled: boolean }
+  snapshotFor: (playerId: string, map: MapData, world: HostWorld, sceneName: string | undefined, andares: FloorsWire | undefined, elsewhere: OwnTokenElsewhere[]) => { messages: [TelaSemRev, ...HostMessage[]]; settled: boolean }
   pendingTravels: Map<string, PendingTravel>
   enteredRooms: Map<string, Map<string, Set<string>>>
   cluebooks: Map<string, { source: string; entry: ClueEntry; peca: PecaDeColecao | null }[]>
@@ -166,8 +166,9 @@ export function criarVistaECadernoNaSessao(ctx: ContextoDaVistaECaderno) {
    * no fim, o último recado da cena quando isto é uma CHEGADA a ela.
    * `arrived: 'always'` é a entrada/volta à sala: o recado vem mesmo que ele
    * já o tenha (o cartão reaparece).
+   * A tela (o primeiro item) sai sem `rev` (R0.2b): quem a manda à conexão carimba (`revPorConexao.ts`).
    */
-  const viewFor = (playerId: string, world: HostWorld, arrived: 'on_change' | 'always'): HostMessage[] => {
+  const viewFor = (playerId: string, world: HostWorld, arrived: 'on_change' | 'always'): [TelaMontada, ...HostMessage[]] => {
     const scene = sceneFor(playerId, world)
     if (scene === null) toldScene.delete(playerId)
     else tellScene(playerId, scene)

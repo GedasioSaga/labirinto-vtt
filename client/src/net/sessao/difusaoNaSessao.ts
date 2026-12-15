@@ -6,7 +6,8 @@ import { sameDestination } from '../../lib/pinTravel'
 import { readSceneVisionCells } from '../../lib/sceneVision'
 import { type PartyMember, PARTY_TOKEN_IDS_MAX, type FloorsWire, type HostMessage, type NoteEntry, type PartyWhere } from '../protocol'
 import { type PlayerMemory } from '../memoriaNoHost'
-import { type ViewInputs } from '../telaEnviadaNoHost'
+import { type TelaMontada, type TelaSemRev, type ViewInputs } from '../telaEnviadaNoHost'
+import { type RevPorConexao } from './revPorConexao'
 import { type MapData, type TokenContract } from '../../types/map'
 import { type PlayerWait, type PendingTravel, type PlayerRecord } from './registrosDaSessao'
 import { type HostSession } from '../contratoDaSessao'
@@ -45,7 +46,7 @@ export interface ContextoDaDifusao {
   pausedUpdate: (clientId: string, playerId: string, world: HostWorld) => Outbound[]
   tableClients: Set<string>
   telaDaMesaEnviada: Map<string, string>
-  tableView: (world: HostWorld) => HostMessage
+  tableView: (world: HostWorld) => TelaMontada
   syncAlarms: (world: HostWorld) => Outbound[]
   syncChatGlobal: () => Outbound[]
   syncChatScenes: (world: HostWorld) => Outbound[]
@@ -57,7 +58,7 @@ export interface ContextoDaDifusao {
   conexoesNaBatalhaDBT: (world: HostWorld) => ConexaoNaBatalhaDBT[]
   destinationUpdates: (world: HostWorld) => Outbound[]
   loans: Map<string, { ownerId: string; borrowerId: string }>
-  snapshotFor: (playerId: string, map: MapData, world: HostWorld, sceneName: string | undefined, andares: FloorsWire | undefined, elsewhere: OwnTokenElsewhere[], uso?: 'tela' | 'memoria') => { messages: HostMessage[]; settled: boolean }
+  snapshotFor: (playerId: string, map: MapData, world: HostWorld, sceneName: string | undefined, andares: FloorsWire | undefined, elsewhere: OwnTokenElsewhere[], uso?: 'tela' | 'memoria') => { messages: [TelaSemRev, ...HostMessage[]]; settled: boolean }
   floorsFor: (playerId: string, scene: HostScene, world: HostWorld) => FloorsWire | undefined
   elsewhereFor: (playerId: string, world: HostWorld, here: HostScene) => OwnTokenElsewhere[]
   hazardEntriesIn: (world: HostWorld) => { outbound: Outbound[]; entries: HazardEntryNotice[] }
@@ -78,7 +79,8 @@ export interface ContextoDaDifusao {
   lastPartySent: Map<string, string>
   existingMemory: (playerId: string, map: MapData, piso?: number) => PlayerMemory | undefined
   avancarBroadcastsFeitos: () => void
-  avancarRev: () => void
+  /** R0.2b: o número de versão de cada conexão. O broadcast não sobe número nenhum; cada tela que sai carimba o da sua. */
+  revPorConexao: RevPorConexao
   lerWaitsEndedInViews: () => boolean
   zerarWaitsEndedInViews: () => void
   verAVoltaDaMesa: (world: HostWorld) => void
@@ -94,7 +96,7 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
     tableView, syncAlarms, syncChatGlobal, syncChatScenes, syncPersonagens, syncPuzzles, batalhaNoHost, conexoesNaBatalha, batalhaDBTNoHost,
     conexoesNaBatalhaDBT, destinationUpdates, loans, snapshotFor, floorsFor, elsewhereFor, hazardEntriesIn, avisosDepoisDaTela,
     triggerEntriesIn, pruneDestinations, players, ownership, baseRadiusFor, factorFor, pendingTravels, loansFor, namesOf, waits,
-    awayPlayers, destinations, laserColorOf, lastPartySent, existingMemory, avancarBroadcastsFeitos, avancarRev,
+    awayPlayers, destinations, laserColorOf, lastPartySent, existingMemory, avancarBroadcastsFeitos, revPorConexao,
     lerWaitsEndedInViews, zerarWaitsEndedInViews, verAVoltaDaMesa, tirarVidaPorAcertar,
   } = ctx
 
@@ -102,7 +104,6 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
     broadcast(source, partes) {
       const world = toWorld(source)
       avancarBroadcastsFeitos()
-      avancarRev()
       zerarWaitsEndedInViews()
       // Antes dos recortes, e em toda cena: quem está longe da porta também não pode herdar ferrolho morto.
       podarFerrolhosDe(world)
@@ -181,15 +182,16 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
       // TV que caiu: a última tela dela sai da conta (a queda da TV não passa pelo `porConexao`).
       for (const clientId of telaDaMesaEnviada.keys()) if (!tableClients.has(clientId)) telaDaMesaEnviada.delete(clientId)
       if (tableClients.size > 0 && mesaAgora) {
-        const msg = tableView(world)
+        const tela = tableView(world)
         // SÓ QUANDO MUDA: o tique da gente de fundo (R0.2a) difunde 5 vezes por segundo e a TV não recebe gente. Sem
-        // isto, a vida escondida fazia a tela da mesa pulsar a cada tique, inteira. O `rev` fica fora da comparação:
-        // ele sobe a cada envio. TV nova (a resposta do `join` não conta) ou que perdeu a tela (`forgetView`) recebe.
-        const chave = JSON.stringify(msg.type === 'snapshot' ? { ...msg, rev: 0 } : msg)
+        // isto, a vida escondida fazia a tela da mesa pulsar a cada tique, inteira. A tela montada ainda não tem `rev`
+        // (R0.2b): cada TV recebe o seguinte dela, só quando a tela sai. TV nova (a resposta do `join` não conta) ou que
+        // perdeu a tela (`forgetView`) recebe.
+        const chave = JSON.stringify(tela)
         for (const clientId of tableClients) {
           if (telaDaMesaEnviada.get(clientId) === chave) continue
           telaDaMesaEnviada.set(clientId, chave)
-          outbound.push({ clientId, msg })
+          outbound.push({ clientId, msg: revPorConexao.carimbarTela(clientId, tela) })
         }
       }
       // ALARME: quem chegou numa cena com alarme passa a ver; quem saiu de todas, o fim.
