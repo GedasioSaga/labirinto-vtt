@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { MapData, Region, Stair } from '../types/map'
+import type { MapData, Pin, Region, Stair } from '../types/map'
 import { filterMapForPlayer } from './fogFilter'
-import { createEmptyMap } from './mapFactory'
-import { ehEscadaDeBueiro } from './stairs'
+import { createEmptyMap, setStairStepWidth } from './mapFactory'
+import { findStairPinAt } from './selectionHitTest'
+import { stairLength } from './stairCurve'
+import { bocaDoBueiro, ehEscadaDeBueiro, mudarFeitioDaEscada } from './stairs'
 
 /**
  * ESCADA DE BUEIRO (mecânica 3a, 14/12/2026) NO RECORTE: o bueiro segue a
@@ -58,5 +60,64 @@ describe('escada de bueiro: recorte', () => {
     const secreta = filterMapForPlayer(mapa(true), 'p1', POSSE, RAIO)
     expect(secreta.map.stairs).toEqual([])
     expect(JSON.stringify(secreta)).not.toContain(ID_DO_BUEIRO)
+  })
+})
+
+/**
+ * A BOCA É A LARGURA E O TOQUE É O CÍRCULO (volta 1 do conselho, 14/12/2026):
+ * a escada reta de 2 casas por 1 virada bueiro vira a boca de 1 casa (a
+ * Largura), com o lance encolhido para caber e o meio parado; o clique e o
+ * toque do jogador respondem só dentro do círculo desenhado, não na faixa da
+ * reta de antes.
+ */
+const CASA = 50
+const ID_DA_ESCADA = 'escada-2x1'
+
+const PINO_DO_BUEIRO: Pin = {
+  id: 'pino-do-bueiro',
+  x: 100,
+  y: 100,
+  kind: 'viagem',
+  description: '',
+  image: null,
+  passagem: 'livre',
+  destino: { sceneId: 'cena-esgoto', pinId: 'pino-de-baixo' },
+  escadaId: ID_DA_ESCADA,
+}
+
+function reta2x1(): MapData {
+  const escada: Stair = { id: ID_DA_ESCADA, shape: 'straight', direction: 'down', segments: [{ x1: 100, y1: 100, x2: 200, y2: 100 }], stepWidth: CASA }
+  return { ...createEmptyMap('m-rua', 'Rua', 600, 400, CASA), stairs: [escada], pins: [PINO_DO_BUEIRO] }
+}
+
+function aEscada(map: MapData): Stair {
+  const escada = map.stairs.find((s) => s.id === ID_DA_ESCADA)
+  if (escada === undefined) throw new Error('a escada sumiu do mapa')
+  return escada
+}
+
+describe('escada de bueiro: a boca é a Largura e o toque é o círculo', () => {
+  it('ligar o bueiro numa reta 2x1: a boca tem a Largura, o lance cabe nela e o meio fica parado', () => {
+    const bueiro = aEscada(mudarFeitioDaEscada(reta2x1(), ID_DA_ESCADA, 'bueiro'))
+    expect(bocaDoBueiro(bueiro)).toMatchObject({ centro: { x: 150, y: 100 }, raio: CASA / 2 })
+    expect(stairLength(bueiro)).toBe(CASA)
+  })
+
+  it('a Largura muda o tamanho da boca, e o pino da escada vai junto para a boca nova', () => {
+    const ligado = mudarFeitioDaEscada(reta2x1(), ID_DA_ESCADA, 'bueiro')
+    const maior = setStairStepWidth(ligado, ID_DA_ESCADA, 1.5 * CASA)
+    const bueiro = aEscada(maior)
+    expect(bocaDoBueiro(bueiro)).toMatchObject({ centro: { x: 150, y: 100 }, raio: 0.75 * CASA })
+    expect(stairLength(bueiro)).toBe(1.5 * CASA)
+    expect(maior.pins.map((p) => [p.x, p.y])).toEqual([[bueiro.segments[0]?.x1, bueiro.segments[0]?.y1]])
+  })
+
+  it('o toque do jogador: a 0,9 casa do meio, no eixo, não acha o pino; no meio, acha', () => {
+    const map = mudarFeitioDaEscada(reta2x1(), ID_DA_ESCADA, 'bueiro')
+    expect(findStairPinAt(map, { x: 150 + 0.9 * CASA, y: 100 })).toBeNull()
+    expect(findStairPinAt(map, { x: 150 - 0.9 * CASA, y: 100 })).toBeNull()
+    expect(findStairPinAt(map, { x: 150, y: 100 })?.id).toBe(PINO_DO_BUEIRO.id)
+    // A borda do círculo de lado (fora da linha do lance) também responde.
+    expect(findStairPinAt(map, { x: 150, y: 100 + CASA / 2 })?.id).toBe(PINO_DO_BUEIRO.id)
   })
 })

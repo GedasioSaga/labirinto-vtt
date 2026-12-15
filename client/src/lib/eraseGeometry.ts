@@ -1,5 +1,5 @@
 import type { Drawing, DrawingPoint, Prop, Region, Stair, Token, Wall } from '../types/map'
-import { stairSpiralCircle } from './stairs'
+import { circuloDaEscada } from './stairs'
 import { stairCenterline } from './stairCurve'
 import { contornoDaCercaCurva } from './cercaCurva'
 
@@ -416,10 +416,10 @@ export function eraseDecisionForRegion(region: Region, center: Point, radius: nu
  *  'straight' — ver comentário de `Stair.shape` em types/map.ts; 'l'/'double'
  *  do futuro já funcionam de graça aqui, um `.some` sobre o array). Encostar
  *  em QUALQUER segmento do lance remove a escada inteira — não existe
- *  "escada pela metade" no schema atual. Espiral: o que se apaga é o círculo
- *  desenhado (`stairSpiralCircle`), o mesmo que o clique seleciona. */
+ *  "escada pela metade" no schema atual. Espiral e bueiro: o que se apaga é o círculo
+ *  desenhado (`circuloDaEscada`), o mesmo que o clique seleciona. */
 export function eraseDecisionForStair(stair: Stair, center: Point, radius: number): EraseWholeDecision {
-  const circle = stairSpiralCircle(stair)
+  const circle = circuloDaEscada(stair)
   if (circle !== null) return circleOverlapsCircle(center, radius, circle.center, circle.radius) ? 'remove' : 'keep'
   // Escada curva: encostar no arco desenhado, não na corda (`lib/stairCurve.ts`).
   const touchesAnySegment = stairCenterline(stair).some((segment) =>

@@ -11,7 +11,7 @@ import { contextoDeCamadas } from './camadas/consulta'
 import { camadaTravada } from './camadas/trava'
 import { canInteract, isHidden } from './itemTransform'
 import { findPinAt, findPinsAt } from './pins'
-import { stairSpiralCircle } from './stairs'
+import { circuloDaEscada } from './stairs'
 import { stairCenterline } from './stairCurve'
 import { desenhoFicaSobAsSalas } from './desenhoSobAsSalas'
 import { ehPinturaDeBalde } from './baldeDeTinta'
@@ -66,8 +66,8 @@ const STAIR_HIT_TOLERANCE = 8 // mesma tolerância de WALL_HIT_TOLERANCE — lan
 export function findStairAt(stairs: Stair[], point: Point, tolerance = STAIR_HIT_TOLERANCE): Stair | null {
   for (let i = stairs.length - 1; i >= 0; i -= 1) {
     const stair = stairs[i]
-    // Espiral: o que está desenhado é o círculo inteiro (`lib/stairs.ts`), não a faixa do lance.
-    const circle = stairSpiralCircle(stair)
+    // Espiral e bueiro: o que está desenhado é o círculo inteiro (`circuloDaEscada`), não a faixa do lance.
+    const circle = circuloDaEscada(stair)
     if (circle !== null) {
       if (Math.hypot(point.x - circle.center.x, point.y - circle.center.y) <= circle.radius + tolerance) return stair
       continue

@@ -16,11 +16,13 @@ import type { Point } from './world'
  * fiadas que encolhem para o meio (a perspectiva de quem olha de cima) e a
  * ESCADA de madeira presa na parede do lado da boca da escada (x1, y1): os
  * ganchos por cima do aro, os trilhos que se fecham para o meio e os degraus
- * que somem na fundura. Quem DESCE vê o poço escuro; quem SOBE (o piso de
- * baixo) vê a luz que vem de cima, e a escada some nela.
+ * que somem na fundura. Quem DESCE vê o poço escuro, e a escada some nele.
+ * Quem SOBE (volta 1 do conselho: a luz no meio parecia lâmpada) está no piso
+ * de baixo: pela boca se vê o chão dele, liso e sem brilho, e a escada inteira
+ * em pé, sem sumir, com a sombra dela no chão.
  *
- * A boca e o tamanho vêm de `bocaDoBueiro` (`lib/stairs.ts`): o círculo cabe
- * na pegada da escada reta. Só desenho: a regra é a da escada de sempre.
+ * A boca e o tamanho vêm de `bocaDoBueiro` (`lib/stairs.ts`): o diâmetro é a
+ * Largura da ficha. Só desenho: a regra é a da escada de sempre.
  */
 
 /** Os raios, em fração do raio da boca: o colar de pedra, o aro de ferro e o vão do poço. */
@@ -40,25 +42,38 @@ const PERSPECTIVA = 0.45
 const FIADAS = 6
 const PASSO_DA_FIADA = 0.8
 
-/** A escada: a meia largura (fração do vão do poço), o encosto na parede e as funduras dos ganchos e dos degraus. */
-const MEIA_LARGURA_DA_ESCADA = 0.36
+/**
+ * A escada: a meia largura (fração do vão do poço), o encosto na parede e as
+ * funduras dos ganchos e dos degraus. Poucos degraus, largos e grossos: no
+ * bueiro de 1 casa a 81% o vão tem uns 14 px de raio na tela, e sete degraus
+ * finos viravam uma mancha (volta 1 do conselho).
+ */
+const MEIA_LARGURA_DA_ESCADA = 0.4
 const ENCOSTO = 0.93
 const FUNDURA_DOS_GANCHOS = -0.45
-const DEGRAUS = 7
-const PASSO_DO_DEGRAU = 0.55
+const DEGRAUS = 5
+const PASSO_DO_DEGRAU = 0.75
 /** Grossura do trilho e do degrau no topo, em fração do vão do poço (encolhe com a fundura). */
-const GROSSURA_DO_TRILHO = 0.075
-const GROSSURA_DO_DEGRAU = 0.06
-/** O quanto o degrau mais fundo já se perdeu no fundo do poço. */
-const SUMICO_NO_FUNDO = 0.9
+const GROSSURA_DO_TRILHO = 0.13
+const GROSSURA_DO_DEGRAU = 0.1
+/** O quanto o degrau mais fundo já se perdeu no fundo do poço (quem desce), e a curva desse sumiço: o alto fica claro. */
+const SUMICO_NO_FUNDO = 0.85
+const CURVA_DO_SUMICO = 1.6
+/** Quem sobe: a sombra da escada no chão de baixo, para o lado do meio, maior no alto (o alto está mais longe do chão). */
+const SOMBRA_DA_ESCADA = 0.45
+const ALFA_DA_SOMBRA_DA_ESCADA = 0.4
 
-/** A paleta do Meio-Termo (`docs/design/vila-meio-termo/README.md`): pedra, ferro, carvalho e pinho. */
+/**
+ * A paleta do Meio-Termo (`docs/design/vila-meio-termo/README.md`): pedra,
+ * ferro e madeira. A madeira da escada é o carvalho e o pinho num tom mais
+ * claro que o dos móveis, para ler contra a pedra escura do poço.
+ */
 const PEDRA = 0xc3c0b2
 const PEDRA_REALCE = 0xdedbcf
 const FERRO = 0x5d6164
 const FERRO_REALCE = 0x8b9093
-const MADEIRA = 0xa07b51
-const DEGRAU = 0xb9995f
+const MADEIRA = 0xc49d62
+const DEGRAU = 0xdcc08a
 /** A umidade em volta da boca (a mesma do bueiro dos objetos, `texturas/meioTermo/moveis/bueiro.ts`). */
 const UMIDADE = 0x3b352e
 
@@ -73,8 +88,9 @@ interface PaletaDoPoco {
 
 /** Quem desce: o escuro de dentro da terra, um nada frio (o fundo é o do bueiro dos objetos). */
 const POCO_ESCURO: PaletaDoPoco = { boca: 0x5b5750, fundo: 0x2a2b2a, junta: 0x7a746b }
-/** Quem sobe: a pedra na sombra e, no meio, a luz do dia que cai pela boca lá em cima. */
-const POCO_DE_LUZ: PaletaDoPoco = { boca: 0xb3a88f, fundo: 0xfbf3dd, junta: 0xd6ccb3 }
+/** Quem sobe: o chão de pedra do piso de baixo, liso (nada clareia no meio) e na meia-luz da boca. */
+const CHAO_DE_BAIXO = 0x857e71
+const JUNTA_DO_CHAO = 0x6f685c
 
 /** O anel da seleção, por fora do colar: vai por baixo de tudo, como o da escada de sempre. */
 export function desenharAnelDoBueiro(graphics: Graphics, stair: Stair, ringWidth: number, opacity: number): void {
@@ -89,14 +105,15 @@ export function desenharBueiro(graphics: Graphics, stair: Stair, cameraScale: nu
   const boca = bocaDoBueiro(stair)
   if (boca === null) return
   const traco = Math.max(boca.raio * TRACO_DO_CONTORNO, strokeWidthInWorld(pixelGrid(cameraScale, rendererResolution)))
-  const poco = stair.direction === 'up' ? POCO_DE_LUZ : POCO_ESCURO
+  const subindo = stair.direction === 'up'
   const { centro, raio } = boca
   graphics.circle(centro.x, centro.y, raio * R_SOMBRA)
   graphics.fill({ color: UMIDADE, alpha: ALFA_DA_SOMBRA * opacity })
   pintarColarDePedra(graphics, boca, traco, opacity)
   pintarAroDeFerro(graphics, boca, traco, opacity)
-  pintarPoco(graphics, boca, poco, traco, opacity)
-  pintarEscada(graphics, boca, poco, traco, opacity)
+  if (subindo) pintarChaoDeBaixo(graphics, boca, traco, opacity)
+  else pintarPoco(graphics, boca, POCO_ESCURO, traco, opacity)
+  pintarEscada(graphics, boca, subindo, traco, opacity)
 }
 
 function pintarColarDePedra(graphics: Graphics, { centro, raio, eixo }: BocaDoBueiro, traco: number, opacity: number): void {
@@ -156,7 +173,25 @@ function pintarPoco(graphics: Graphics, { centro, raio }: BocaDoBueiro, poco: Pa
   graphics.stroke({ width: traco, color: escurecer(FERRO), alpha: opacity })
 }
 
-function pintarEscada(graphics: Graphics, { centro, raio, eixo }: BocaDoBueiro, poco: PaletaDoPoco, traco: number, opacity: number): void {
+/** Quem sobe: o chão do piso de baixo pela boca, liso, com a sombra do aro em volta (o aro está no alto, perto de quem olha). */
+function pintarChaoDeBaixo(graphics: Graphics, { centro, raio }: BocaDoBueiro, traco: number, opacity: number): void {
+  const vao = raio * R_POCO
+  graphics.circle(centro.x, centro.y, vao)
+  graphics.fill({ color: CHAO_DE_BAIXO, alpha: opacity })
+  graphics.circle(centro.x, centro.y, vao - raio * 0.05)
+  graphics.stroke({ width: raio * 0.1, color: JUNTA_DO_CHAO, alpha: 0.55 * opacity })
+  graphics.circle(centro.x, centro.y, vao)
+  graphics.stroke({ width: traco, color: escurecer(FERRO), alpha: opacity })
+}
+
+/** Um pedaço da escada (degrau ou trecho de trilho): os quatro cantos, a cor e a grossura do contorno. */
+interface Pedaco {
+  cantos: Point[]
+  cor: number
+  contorno: number
+}
+
+function pintarEscada(graphics: Graphics, { centro, raio, eixo }: BocaDoBueiro, subindo: boolean, traco: number, opacity: number): void {
   const vao = raio * R_POCO
   const meia = vao * MEIA_LARGURA_DA_ESCADA
   const recuo = Math.sqrt(vao * vao - meia * meia) * ENCOSTO
@@ -168,7 +203,10 @@ function pintarEscada(graphics: Graphics, { centro, raio, eixo }: BocaDoBueiro, 
     return { x: centro.x + (parede.x * recuo + lado.x * lateral * meia) * t, y: centro.y + (parede.y * recuo + lado.y * lateral * meia) * t }
   }
   const funduraFinal = (DEGRAUS - 1) * PASSO_DO_DEGRAU
-  const sumico = (fundura: number): number => SUMICO_NO_FUNDO * Math.min(1, Math.max(0, fundura / funduraFinal)) ** 1.2
+  // Quem desce perde a escada no escuro; quem sobe a vê inteira, do chão ao aro.
+  const sumico = (fundura: number): number =>
+    subindo ? 0 : SUMICO_NO_FUNDO * Math.min(1, Math.max(0, fundura / funduraFinal)) ** CURVA_DO_SUMICO
+  const pedacos: Pedaco[] = []
 
   // Os degraus primeiro, do fundo para cima; os trilhos passam por cima das pontas.
   for (let k = DEGRAUS - 1; k >= 0; k--) {
@@ -176,29 +214,58 @@ function pintarEscada(graphics: Graphics, { centro, raio, eixo }: BocaDoBueiro, 
     const meiaGrossura = (vao * GROSSURA_DO_DEGRAU * perspectiva(fundura)) / 2
     const a = ponto(fundura, -1)
     const b = ponto(fundura, 1)
-    const cor = misturar(DEGRAU, poco.fundo, sumico(fundura))
-    graphics.poly([deslocar(a, parede, -meiaGrossura), deslocar(b, parede, -meiaGrossura), deslocar(b, parede, meiaGrossura), deslocar(a, parede, meiaGrossura)], true)
-    graphics.fill({ color: cor, alpha: opacity })
-    graphics.stroke({ width: traco * perspectiva(fundura), color: escurecer(cor), alpha: opacity, join: 'round' })
+    pedacos.push({
+      cantos: [deslocar(a, parede, -meiaGrossura), deslocar(b, parede, -meiaGrossura), deslocar(b, parede, meiaGrossura), deslocar(a, parede, meiaGrossura)],
+      cor: misturar(DEGRAU, POCO_ESCURO.fundo, sumico(fundura)),
+      contorno: traco * perspectiva(fundura),
+    })
   }
 
   // Os trilhos, em pedaços entre os degraus, cada um um tom mais perdido no fundo.
-  const pedacos = Array.from({ length: DEGRAUS }, (_, k) => ({
+  const trechos = Array.from({ length: DEGRAUS }, (_, k) => ({
     de: k === 0 ? FUNDURA_DOS_GANCHOS : (k - 1) * PASSO_DO_DEGRAU,
     ate: k === 0 ? 0 : k * PASSO_DO_DEGRAU,
   })).reverse()
   for (const lateral of [-1, 1]) {
-    for (const { de, ate } of pedacos) {
+    for (const { de, ate } of trechos) {
       const largDe = (vao * GROSSURA_DO_TRILHO * perspectiva(de)) / 2
       const largAte = (vao * GROSSURA_DO_TRILHO * perspectiva(ate)) / 2
       const p = ponto(de, lateral)
       const q = ponto(ate, lateral)
-      const cor = misturar(MADEIRA, poco.fundo, sumico((de + ate) / 2))
-      graphics.poly([deslocar(p, lado, -largDe), deslocar(q, lado, -largAte), deslocar(q, lado, largAte), deslocar(p, lado, largDe)], true)
-      graphics.fill({ color: cor, alpha: opacity })
-      graphics.stroke({ width: traco * perspectiva(Math.max(de, 0)), color: escurecer(cor), alpha: opacity, join: 'round' })
+      pedacos.push({
+        cantos: [deslocar(p, lado, -largDe), deslocar(q, lado, -largAte), deslocar(q, lado, largAte), deslocar(p, lado, largDe)],
+        cor: misturar(MADEIRA, POCO_ESCURO.fundo, sumico((de + ate) / 2)),
+        contorno: traco * perspectiva(Math.max(de, 0)),
+      })
     }
   }
+
+  // Quem sobe: a escada em pé no chão de baixo faz sombra para o meio, e o alto (mais longe do chão) a faz mais longe.
+  if (subindo) {
+    for (const { cantos } of pedacos) {
+      graphics.poly(
+        cantos.map((c) => deslocar(c, eixo, vao * SOMBRA_DA_ESCADA * alturaNoPoco(c, centro, recuo))),
+        true,
+      )
+      graphics.fill({ color: UMIDADE, alpha: ALFA_DA_SOMBRA_DA_ESCADA * opacity })
+    }
+  }
+  for (const { cantos, cor, contorno } of pedacos) {
+    graphics.poly(cantos, true)
+    graphics.fill({ color: cor, alpha: opacity })
+    graphics.stroke({ width: contorno, color: escurecer(cor), alpha: opacity, join: 'round' })
+  }
+}
+
+/**
+ * A altura do ponto da escada acima do chão de baixo, de 0 (o pé, no meio) a
+ * 1 (rente ao aro): a distância ao centro, na perspectiva, conta o quanto ele
+ * está perto do aro e de quem olha.
+ */
+function alturaNoPoco(p: Point, centro: Point, recuo: number): number {
+  const pe = recuo * perspectiva((DEGRAUS - 1) * PASSO_DO_DEGRAU)
+  const distancia = Math.hypot(p.x - centro.x, p.y - centro.y)
+  return Math.min(1, Math.max(0, (distancia - pe) / (recuo - pe)))
 }
 
 function perspectiva(fundura: number): number {

@@ -56,9 +56,25 @@ export interface StairControlsProps {
   /**
    * ESCADA DE BUEIRO (mecânica 3a, 14/12/2026): o "Feitio" que a ficha da
    * escada mostra no essencial (`livro/FichaDaEscada.tsx`). Ausente = sem o
-   * campo (quem monta o painel sem essa ligação).
+   * campo (quem monta o painel sem essa ligação). Com o bueiro ligado, o
+   * Comprimento, a Curva e o Acabamento ficam cinza (`SoNaEscada`).
    */
   feitio?: StairFeitioProps
+}
+
+/**
+ * O que só vale na escada de lance (Comprimento, Curva, Acabamento): com o
+ * bueiro ligado, fica cinza e desativado de verdade (o `fieldset` desliga cada
+ * controle de dentro, e o Tab pula), em vez de sumir: o mestre vê o que volta
+ * ao escolher Escada. Sem o bueiro, os filhos como sempre, sem caixa a mais.
+ */
+function SoNaEscada({ bueiro, children }: { bueiro: boolean; children: ReactNode }) {
+  if (!bueiro) return <>{children}</>
+  return (
+    <fieldset className="lb-escada-so-na-escada" disabled>
+      {children}
+    </fieldset>
+  )
 }
 
 export interface StairFeitioProps {
@@ -503,6 +519,7 @@ export function StairControls({
   tamanho,
   giro,
   acabamento,
+  feitio,
   parte,
 }: StairControlsProps & {
   /**
@@ -513,6 +530,7 @@ export function StairControls({
   parte?: 'essencial' | 'destino'
 }) {
   if (parte === 'destino') return travel === null ? null : <StairTravelSection {...travel} direction={direction} />
+  const bueiro = feitio?.bueiro === true
 
   /* Os campos na gramática do Grimório (fatia 17'): seg, número e deslizante.
      Na ficha eles moram direto no cartão do essencial, com o respiro dele;
@@ -544,15 +562,17 @@ export function StairControls({
               números que as alças do mapa mudam, em casas. A largura era em
               px; em casas ela fala a língua do mapa e dos presets acima. */}
           {tamanho !== undefined && (
-            <CampoEmCasas
-              id="lb-stair-length"
-              rotulo="Comprimento"
-              nome="o comprimento"
-              px={tamanho.length}
-              grid={grid}
-              maxCasas={STAIR_MAX_LENGTH_CELLS}
-              onTrocar={tamanho.onLengthChange}
-            />
+            <SoNaEscada bueiro={bueiro}>
+              <CampoEmCasas
+                id="lb-stair-length"
+                rotulo="Comprimento"
+                nome="o comprimento"
+                px={tamanho.length}
+                grid={grid}
+                maxCasas={STAIR_MAX_LENGTH_CELLS}
+                onTrocar={tamanho.onLengthChange}
+              />
+            </SoNaEscada>
           )}
           <CampoEmCasas
             id="lb-stair-step-width"
@@ -564,7 +584,14 @@ export function StairControls({
             onTrocar={onStepWidthChange}
           />
           {tamanho?.curve != null && (
-            <CampoDeCurva degrees={tamanho.curve.degrees} maxDegrees={tamanho.curve.maxDegrees} onCurveChange={tamanho.onCurveChange} />
+            <SoNaEscada bueiro={bueiro}>
+              <CampoDeCurva degrees={tamanho.curve.degrees} maxDegrees={tamanho.curve.maxDegrees} onCurveChange={tamanho.onCurveChange} />
+            </SoNaEscada>
+          )}
+          {bueiro && (
+            <p className="lb-field__hint lb-escada-so-na-escada__dica">
+              O bueiro não curva nem troca o acabamento: para curvar, volte a Escada no Feitio.
+            </p>
           )}
         </>
       )}
@@ -586,7 +613,11 @@ export function StairControls({
       {giro !== undefined && <CampoDeGiro {...giro} />}
 
       {/* Material (16/11/2026): por último, porque é acabamento; Sentido, Forma e tamanho dizem o que a escada é. */}
-      {acabamento !== undefined && <AcabamentoDaEscada {...acabamento} />}
+      {acabamento !== undefined && (
+        <SoNaEscada bueiro={bueiro}>
+          <AcabamentoDaEscada {...acabamento} />
+        </SoNaEscada>
+      )}
     </>
   )
   if (parte === 'essencial') return campos

@@ -10,7 +10,7 @@ import type { MapData, Stair, StairDirection, StairShape } from '../../types/map
 import { sameTransicao, type TransicaoEscolhida } from '../../transicoes/catalogo'
 import { seatStairPins, withoutStairPins } from '../stairTravel'
 import { clampStairLength, withStairLength } from '../stairCurve'
-import { segmentosDaForma, trechosDaUAjustados } from '../stairs'
+import { ehEscadaDeBueiro, lanceNaLarguraDaBoca, segmentosDaForma, trechosDaUAjustados } from '../stairs'
 import { rotateStairBy } from '../stairRotation'
 
 // ─────────────────────────────────────────────────────────────
@@ -80,6 +80,9 @@ export function setStairShape(map: MapData, stairId: string, shape: StairShape):
  *  encostados (`trechosDaUAjustados`). Escada inexistente: `map` sem mudança
  *  (o `.map` abaixo é no-op). */
 export function setStairStepWidth(map: MapData, stairId: string, stepWidth: number): MapData {
+  // No bueiro a Largura é a boca: o lance acompanha e o pino vai para a boca nova (`setStairGeometry`).
+  const bueiro = map.stairs.find((s) => s.id === stairId && ehEscadaDeBueiro(s))
+  if (bueiro !== undefined) return setStairGeometry(map, stairId, { segments: bueiro.segments, stepWidth, curva: bueiro.curva })
   return {
     ...map,
     stairs: map.stairs.map((s) => (s.id === stairId ? { ...s, stepWidth, segments: trechosDaUAjustados({ ...s, stepWidth }) } : s)),
@@ -100,9 +103,12 @@ export type StairGeometry = Pick<Stair, 'segments' | 'stepWidth' | 'curva'>
 export function setStairGeometry(map: MapData, stairId: string, geometry: StairGeometry): MapData {
   const stair = map.stairs.find((s) => s.id === stairId)
   if (stair === undefined) return map
-  const curva = geometry.curva === undefined || geometry.curva === 0 ? undefined : geometry.curva
+  // O bueiro não curva, e o lance dele tem sempre a Largura, com o meio parado (`lanceNaLarguraDaBoca`).
+  const bueiro = ehEscadaDeBueiro(stair)
+  const curva = bueiro || geometry.curva === undefined || geometry.curva === 0 ? undefined : geometry.curva
   // Na U, a travessa volta a ter uma largura depois de a alça mudar a largura ou escalar a escada.
-  const segments = trechosDaUAjustados({ shape: stair.shape, segments: geometry.segments, stepWidth: geometry.stepWidth })
+  const ajustados = trechosDaUAjustados({ shape: stair.shape, segments: geometry.segments, stepWidth: geometry.stepWidth })
+  const segments = bueiro ? lanceNaLarguraDaBoca({ ...stair, segments: ajustados, stepWidth: geometry.stepWidth }).segments : ajustados
   if (stair.segments === segments && stair.stepWidth === geometry.stepWidth && stair.curva === curva) return map
   const { curva: _curvaAntiga, ...semCurva } = stair
   const next: Stair = { ...semCurva, segments, stepWidth: geometry.stepWidth, ...(curva === undefined ? {} : { curva }) }

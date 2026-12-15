@@ -12,6 +12,25 @@
   margin: 0;
 }
 
+/* ESCADA DE BUEIRO (StairControls, `SoNaEscada`): o Comprimento, a Curva e o
+   Acabamento ficam cinza com o bueiro ligado. O fieldset desativa os controles;
+   aqui ele perde a moldura do navegador e mantém o respiro de 12 px do cartão
+   do essencial (`.gr-ficha__dentro`) entre os campos de dentro. */
+.lb-escada-so-na-escada {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0.45;
+}
+
+.lb-escada-so-na-escada__dica {
+  margin: 0;
+}
+
 /* A amostra é uma escadinha vista de cima, do pé (esquerda) ao patamar
    (direita), desenhada a 240 x 48 para a tela de densidade 2: aqui ela ocupa
    a tira inteira em 120 x 24, sem repetir e sem cortar o patamar. */

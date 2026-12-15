@@ -10,7 +10,7 @@ import { contornoDaFaixa, distanciaAoEixo, eixoDoMuro, simplificarEixo, TOLERANC
 import { pisoDe } from './pisos'
 import { rotatePointAround, rotationTrig } from './roomRotation'
 import { stairCenterline } from './stairCurve'
-import { stairSpiralCircle } from './stairs'
+import { circuloDaEscada } from './stairs'
 import type { AlcancePeloObjeto, PontoDoAlcance } from './tipoDoAlcancePeloObjeto'
 
 /**
@@ -522,11 +522,11 @@ export type ObjetosDoAlcance = Pick<MapData, 'grid' | 'props' | 'stairs'>
 
 /**
  * Distância do ponto à escada como ela se desenha e se toca (`findStairAt`):
- * a faixa de `stepWidth` em volta da linha do meio, ou o círculo da espiral.
+ * a faixa de `stepWidth` em volta da linha do meio, ou o círculo da espiral e do bueiro.
  * Zero em cima dela.
  */
 function distanciaAEscada(escada: Stair, p: Point): number {
-  const circulo = stairSpiralCircle(escada)
+  const circulo = circuloDaEscada(escada)
   if (circulo !== null) return Math.max(0, Math.hypot(p.x - circulo.center.x, p.y - circulo.center.y) - circulo.radius)
   let menor = Number.POSITIVE_INFINITY
   for (const lance of stairCenterline(escada)) {

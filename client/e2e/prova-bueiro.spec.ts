@@ -137,7 +137,7 @@ test.afterEach(async () => {
 
 test('prova do bueiro: mestre (zoom normal e alto), jogadora sem o secreto, Feitio por clique e p95', async ({ page: mestre, browser, baseURL }) => {
   test.skip(process.env.PROVA_BUEIRO !== '1', 'só a prova do bueiro (PROVA_BUEIRO=1)')
-  test.setTimeout(240_000)
+  test.setTimeout(300_000)
   mestre.setDefaultTimeout(15_000)
   mestre.setDefaultNavigationTimeout(180_000)
   if (baseURL === undefined) throw new Error('sem baseURL no playwright.config')
@@ -152,7 +152,9 @@ test('prova do bueiro: mestre (zoom normal e alto), jogadora sem o secreto, Feit
 
   const tela = await mestre.locator('canvas').first().boundingBox()
   if (tela === null) throw new Error('sem canvas')
+  const zoom = (): Promise<string> => mestre.evaluate(() => document.body.innerText.match(/\d+%/g)?.at(-1) ?? '?')
   await mestre.screenshot({ path: `${PASTA_DA_PROVA}/1-mestre-zoom-normal.png`, clip: tela })
+  relato.push(`1-mestre-zoom-normal: zoom ${await zoom()}`)
   await jogadora.waitForTimeout(1_500)
   await jogadora.screenshot({ path: `${PASTA_DA_PROVA}/3-jogadora.png` })
 
@@ -196,7 +198,6 @@ test('prova do bueiro: mestre (zoom normal e alto), jogadora sem o secreto, Feit
       await mestre.waitForTimeout(120)
     }
   }
-  const zoom = (): Promise<string> => mestre.evaluate(() => document.body.innerText.match(/\d+%/g)?.at(-1) ?? '?')
   const fotosDePerto = [
     { nome: '2a-mestre-zoom-alto-desce', centro: { x: 250, y: 200 } },
     { nome: '2b-mestre-zoom-alto-sobe', centro: { x: 700, y: 450 } },
@@ -210,6 +211,20 @@ test('prova do bueiro: mestre (zoom normal e alto), jogadora sem o secreto, Feit
     relato.push(`${nome}: zoom ${await zoom()}`)
     await rodar(9, 120)
   }
+
+  // A jogadora com o painel fechado e a tela aproximada nos bueiros grandes (volta 1 do conselho), pelos botões dela.
+  // O botão do painel se chama "Fechar painel" aberto; a classe acha ele nos dois estados.
+  const painel = jogadora.locator('.pp-bar > .pp-toggle')
+  if ((await painel.getAttribute('aria-expanded')) === 'true') await painel.click()
+  await expect(painel).toHaveAttribute('aria-expanded', 'false')
+  const aproximar = jogadora.getByRole('button', { name: 'Aproximar' })
+  for (let i = 0; i < 1; i += 1) {
+    await aproximar.click()
+    await jogadora.waitForTimeout(300)
+  }
+  await jogadora.waitForTimeout(1_000)
+  await jogadora.screenshot({ path: `${PASTA_DA_PROVA}/6-jogadora-painel-fechado.png` })
+  relato.push('6-jogadora-painel-fechado: painel fechado pelo botão Painel, 1 clique em Aproximar')
 
   writeFileSync(`${PASTA_DA_PROVA}/relato.txt`, `${relato.join('\n')}\n`)
   // Com os 5 bueiros na tela: p95 de até 17 ms parado, nos dois lados; no zoom de todo quadro, o bueiro não pode
