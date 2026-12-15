@@ -1,232 +1,540 @@
-// PROVA DA ARTE DA GENTE (R1.3 da rotina de NPC, 15/12/2026): a folha lado a lado, protótipo aprovado × programa, no
-// mesmo zoom (mesmos px por casa), de dia e de noite, com a multidão andando. Só roda com `LAB_PROVA_GENTE=1`, sobre o
-// build com a sonda que o `scripts/medir-desempenho.cjs` deixa em `LAB_DES_DIST`:
+// PROVA DA ARTE DA GENTE (R1.3 da rotina de NPC, volta 2 do conselho, 15/12/2026). Só roda com `LAB_PROVA_GENTE=1`,
+// sobre o build com a sonda que o `scripts/medir-desempenho.cjs` deixa em `LAB_DES_DIST`:
 //   LAB_PROVA_GENTE=1 LAB_DES_DIST=<dist> npx playwright test -c playwright.desempenho.config.ts desempenho/prova-gente-r13.spec.ts
-// Sai em docs/design/imersao/rotina-no-programa/lado-a-lado.png. São 5 capturas de canvas (2 do protótipo, 2 do mestre e 1 da jogadora de noite;
-// os cones escondidos) numa imagem só; o protótipo é o `docs/design/imersao/rotina/index.html` aberto do disco.
+// Sai em docs/design/imersao/rotina-no-programa/:
+// - roupa-do-lugar.png: 7 salas de pedra, uma por lugar, lido pelo mapa (objetos do catálogo, nome da sala ou padrão),
+//   4 figurantes em cada, 37,4 px por casa, cada sala ampliada 2x por vizinho mais próximo;
+// - detalhe-do-boneco.png: 3 bonecos ampliados 8x (a luz no peito, a sombra da cabeça);
+// - folha-do-passo.png: 12 quadros a cada 60 ms de um boneco só, no protótipo e no programa, ampliados 4x;
+// - lado-a-lado.png: a tela da jogadora num pátio de pedra com tochas, de dia e de noite, ao lado da tela do jogador
+//   do protótipo (`docs/design/imersao/rotina/index.html`), no mesmo zoom.
+// Toda ampliação é por vizinho mais próximo (`imageSmoothingEnabled = false`).
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { test, type Page } from '@playwright/test'
+import { test, type Browser, type Page } from '@playwright/test'
+import { buildRoomFromDraft } from '../src/lib/drawingFactory'
+import { serializeMap } from '../src/lib/mapFile'
+import { addDoorOnWall, addRoom, addToken, createEmptyMap } from '../src/lib/mapFactory'
+import { desenhoDasAreas, lugarPeloNome, lugarPelosObjetos } from '../src/lib/vida/gente/lugar'
+import type { AreaDeGente, Light, MapData, Prop } from '../src/types/map'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from '../e2e/helpers/lanDeMentira'
-import { AVENTURA_DA_ROTINA, centroDoPatio, discoDaRotina, GRADE_DA_ROTINA, jogadorasDaRotina } from './mapaDaRotina'
 
 const LIGADA = process.env.LAB_PROVA_GENTE === '1'
 const RAIZ = resolve(fileURLToPath(new URL('.', import.meta.url)), '..', '..')
 const SAIDA = resolve(RAIZ, 'docs', 'design', 'imersao', 'rotina-no-programa')
 const PROTOTIPO = pathToFileURL(resolve(RAIZ, 'docs', 'design', 'imersao', 'rotina', 'index.html')).href
-/** Px por casa nas duas telas (o programa chega perto pela roda; o protótipo recebe o mesmo número). */
-const CASA_ALVO_PX = 40
-const RECORTE = { largura: 720, altura: 440 }
+const G = 64
+/** Px por casa nas fotos (o mesmo da volta 1). */
+const CASA_ALVO_PX = 37.4
 const TELA = { width: 1600, height: 900 }
+const PASTA = 'C:/appdata/maps/map_gente'
+const AVENTURA = 'Mesa da gente'
+const CENA = 'scene_gente'
 
+// ---------------------------------------------------------------- os mapas
+
+interface Sala {
+  id: string
+  nome: string
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+  objetos: string[]
+}
+
+/** Um objeto do catálogo de 1 casa, bem dentro da sala (x e y valem como canto ou como meio). */
+const objeto = (mobilia: string, col: number, lin: number, i: number): Prop => ({ id: `${mobilia}-${i}`, src: '', x: col * G + 8, y: lin * G + 8, width: G - 16, height: G - 16, linkedMapPath: null, mobilia })
+
+function mapaBase(largura: number, altura: number, visao: number, periodo: 'dia' | 'noite'): MapData {
+  const map = createEmptyMap(CENA, AVENTURA, largura, altura, G)
+  return {
+    ...map,
+    background: { type: 'color', src: '#1f1d1a' },
+    floor: [{ id: 'chao', shape: { kind: 'rect', cx: (largura * G) / 2, cy: (altura * G) / 2, w: largura * G, h: altura * G }, op: 'add', modifiers: {}, fillColor: '#4a4338' }],
+    fog: { mode: 'per-token', revealed: [] },
+    visionCells: visao,
+    periodoFixo: periodo,
+  }
+}
+
+/** As salas com parede, o chão de lajotas (balde na região da sala) e os objetos. */
+function comSalas(base: MapData, salas: readonly Sala[], porta: boolean): MapData {
+  let map = base
+  for (const s of salas) {
+    const paredes: [string, string, string, string] = [`${s.id}-cima`, `${s.id}-direita`, `${s.id}-baixo`, `${s.id}-esquerda`]
+    const montada = buildRoomFromDraft(s.id, paredes, { x: s.x0 * G, y: s.y0 * G }, { x: s.x1 * G, y: s.y1 * G }, '#8d8470', undefined, s.nome)
+    map = addRoom(map, montada.region, montada.walls)
+    if (porta) map = addDoorOnWall(map, paredes[2], { x: ((s.x0 + s.x1) / 2) * G, y: s.y1 * G }, G, 'double')
+  }
+  const texturas = salas.map((s) => ({ id: `lajotas-${s.id}`, tipo: 'balde' as const, textura: 'lajotas', forca: 1, alvo: { tipo: 'regiao' as const, id: s.id } }))
+  const props = salas.flatMap((s) => s.objetos.map((m, i) => objeto(m, i === 0 ? s.x0 + 1 : s.x1 - 2, s.y0 + 1, i)))
+  return { ...map, texturas, props }
+}
+
+/** As 7 salas da roupa do lugar: 4 em cima, 3 embaixo, 8 x 7 casas. */
+const SALAS_DOS_LUGARES: readonly Sala[] = [
+  { id: 's-praca', nome: 'Praça', x0: 2, y0: 2, x1: 10, y1: 9, objetos: [] },
+  { id: 's-cais', nome: 'Cais velho', x0: 12, y0: 2, x1: 20, y1: 9, objetos: [] },
+  { id: 's-a', nome: 'Sala A', x0: 22, y0: 2, x1: 30, y1: 9, objetos: ['bigorna', 'fornalha'] },
+  { id: 's-b', nome: 'Sala B', x0: 32, y0: 2, x1: 40, y1: 9, objetos: ['altar', 'braseiro'] },
+  { id: 's-quartel', nome: 'Quartel', x0: 7, y0: 11, x1: 15, y1: 18, objetos: [] },
+  { id: 's-trono', nome: 'Salão do trono', x0: 17, y0: 11, x1: 25, y1: 18, objetos: [] },
+  { id: 's-c', nome: 'Sala C', x0: 27, y0: 11, x1: 35, y1: 18, objetos: ['feno', 'arado'] },
+]
+
+function mapaDosLugares(): MapData {
+  const areas: AreaDeGente[] = SALAS_DOS_LUGARES.map((s) => ({ id: `gente-${s.id}`, sala: s.id, quantidade: 4 }))
+  return { ...comSalas(mapaBase(42, 20, 30, 'dia'), SALAS_DOS_LUGARES, false), gente: areas }
+}
+
+/** Como cada sala foi lida (a mesma conta do app): objetos, nome ou padrão. */
+function leituras(map: MapData): Array<{ sala: Sala; lugar: string; como: string }> {
+  const desenhos = desenhoDasAreas(map)
+  return SALAS_DOS_LUGARES.map((sala) => {
+    const lugar = desenhos.get(`gente-${sala.id}`)?.lugar ?? '?'
+    const regiao = map.regions.find((r) => r.id === sala.id)
+    const pelosObjetos = regiao === undefined ? null : lugarPelosObjetos(regiao, map.props)
+    const como = pelosObjetos !== null ? `objetos: ${sala.objetos.join(' + ')}` : lugarPeloNome(sala.nome) !== null ? `nome: "${sala.nome}"` : 'padrão'
+    return { sala, lugar, como }
+  })
+}
+
+/** O pátio de pedra com tochas: a Ana no meio, 36 figurantes, a vista dela de 9 casas (metade à noite). */
+const PATIO: Sala = { id: 's-patio', nome: 'Pátio', x0: 4, y0: 3, x1: 40, y1: 25, objetos: [] }
+const ANA = { clientId: 'c-ana', nome: 'Ana', ficha: 'Ficha Ana', tokenId: 'tok-ana', personagemId: 'p-ana' }
+
+function mapaDoPatio(periodo: 'dia' | 'noite'): MapData {
+  let map = comSalas(mapaBase(44, 28, 9, periodo), [PATIO], true)
+  const tochas: Light[] = [
+    [23, 12],
+    [12, 8],
+    [31, 19],
+  ].map(([c, l], i) => ({ id: `tocha-${i + 1}`, x: c * G + G / 2, y: l * G + G / 2, radius: 4 * G, color: '#ffb347', intensity: 0.9, ritmo: { tipo: 'crepita' } }))
+  map = { ...map, lights: tochas, gente: [{ id: 'gente-patio', sala: PATIO.id, quantidade: 36 }] }
+  return addToken(map, { id: ANA.tokenId, characterId: ANA.personagemId, name: ANA.ficha, x: 20 * G + G / 2, y: 13 * G + G / 2, size: 1, image: null, color: '#3cff00' })
+}
+
+function disco(map: MapData): Record<string, string> {
+  const atributos = { forca: 30, agilidade: 30, percepcao: 20, resistencia: 30, intuicao: 10, espirito: 10, carisma: 10, determinacao: 20 }
+  const aventura = { version: 1, id: 'adv_gente', name: AVENTURA, startSceneId: CENA, scenes: [{ id: CENA, name: AVENTURA, file: 'map.json' }], sistemaDeRpg: 'one-piece', personagens: [{ id: ANA.personagemId, tipo: 'jogador', nome: ANA.ficha, atributos, recursos: { hp: 100, sp: 50 }, maximos: { hp: 100, sp: 50 } }] }
+  return { [`${PASTA}/adventure.json`]: JSON.stringify(aventura, null, 2), 'C:/appdata/itens/itens.json': JSON.stringify({ version: 1, categorias: [], itens: [] }), [`${PASTA}/map.json`]: serializeMap(map) }
+}
+
+// ---------------------------------------------------------------- a página do programa
+
+interface NoDaSonda {
+  visible: boolean
+  rotation: number
+  position: { x: number; y: number }
+  getGlobalPosition: () => { x: number; y: number }
+  children: NoDaSonda[]
+}
 interface AppNaSonda {
   stage: { children: Array<{ scale: { x: number }; toGlobal: (p: { x: number; y: number }) => { x: number; y: number } }> }
   canvas: HTMLCanvasElement
   screen: { width: number; height: number }
   render: () => void
 }
-interface CamadaNaSonda {
-  container: { children: Array<{ visible: boolean; children: Array<{ visible: boolean }> }> }
-}
+type Lado = 'Mestre' | 'Jogador'
 interface JanelaDoPrograma {
-  __labSonda?: { appMestre?: AppNaSonda; vidaMestre?: CamadaNaSonda; appJogador?: AppNaSonda; vidaJogador?: CamadaNaSonda }
-}
-interface FiguranteDoPrototipo {
-  x: number
-  y: number
-  cena: string
-}
-interface JanelaDoPrototipo {
-  App?: { m?: { fig: FiguranteDoPrototipo[]; periodo: string } }
-  Mestre?: { canvas: HTMLCanvasElement; cam: { x: number; y: number; e: number; ax: number | null }; cena: () => string; limparCache: () => void }
+  __labSonda?: { appMestre?: AppNaSonda; vidaMestre?: { container: NoDaSonda }; appJogador?: AppNaSonda; vidaJogador?: { container: NoDaSonda } }
 }
 
-/** O recorte do meio do canvas, em PNG (base64). */
-type Recorte = string
-
-type Lado = 'appMestre' | 'appJogador'
-
-async function noMeio(page: Page, k: Lado = 'appMestre'): Promise<{ x: number; y: number; escala: number; w: number; h: number }> {
-  const meio = centroDoPatio()
-  return page.evaluate(({ x, y, k }) => {
-    const app = (window as unknown as JanelaDoPrograma).__labSonda?.[k] // as: a sonda pendura no window
-    const mundo = app?.stage.children[0]
-    if (app === undefined || mundo === undefined) throw new Error('sem ' + k + ' na sonda')
-    const g = mundo.toGlobal({ x, y })
-    const r = app.canvas.getBoundingClientRect()
-    return { x: r.left + g.x, y: r.top + g.y, escala: mundo.scale.x, w: app.screen.width, h: app.screen.height }
-  }, { ...meio, k })
+async function esperarAGente(page: Page, lado: Lado, minimo: number): Promise<void> {
+  await page.waitForFunction(
+    ({ lado, minimo }) => ((window as unknown as JanelaDoPrograma).__labSonda?.[`vida${lado}`]?.container.children[2]?.children.filter((s) => s.visible).length ?? 0) >= minimo, // as: a sonda pendura no window
+    { lado, minimo },
+    { timeout: 60_000 },
+  )
 }
 
-/** Programa: o pátio no meio da tela (arrasto com o botão do meio) e a roda até a casa ter `CASA_ALVO_PX`. */
-async function enquadrarOPatio(page: Page, k: Lado = 'appMestre'): Promise<number> {
-  // A jogadora: a câmera segue a ficha dela, que nasce no pátio; só a roda.
-  for (let i = 0; i < (k === 'appMestre' ? 8 : 0); i++) {
-    const c = await noMeio(page)
-    const dx = c.w / 2 - c.x
-    const dy = c.h / 2 - c.y
-    if (Math.hypot(dx, dy) < 30) break
-    const de = { x: c.w / 2 - Math.max(-c.w * 0.4, Math.min(c.w * 0.4, dx)) / 2, y: c.h / 2 - Math.max(-c.h * 0.4, Math.min(c.h * 0.4, dy)) / 2 }
-    await page.mouse.move(de.x, de.y)
+async function escala(page: Page, lado: Lado, ponto: { x: number; y: number }): Promise<{ x: number; y: number; px: number; w: number; h: number }> {
+  return page.evaluate(
+    ({ lado, ponto }) => {
+      const app = (window as unknown as JanelaDoPrograma).__labSonda?.[`app${lado}`] // as: a sonda pendura no window
+      const mundo = app?.stage.children[0]
+      if (app === undefined || mundo === undefined) throw new Error(`sem app${lado} na sonda`)
+      const g = mundo.toGlobal(ponto)
+      return { x: g.x, y: g.y, px: mundo.scale.x * 64, w: app.screen.width, h: app.screen.height }
+    },
+    { lado, ponto },
+  )
+}
+
+/** O ponto do mundo no meio da tela (arrasto com o botão do meio, só no mestre) e a roda até a casa ter o alvo. */
+async function enquadrar(page: Page, lado: Lado, ponto: { x: number; y: number }): Promise<number> {
+  for (let i = 0; i < (lado === 'Mestre' ? 8 : 0); i++) {
+    const c = await escala(page, lado, ponto)
+    const dx = Math.max(-c.w * 0.4, Math.min(c.w * 0.4, c.w / 2 - c.x))
+    const dy = Math.max(-c.h * 0.4, Math.min(c.h * 0.4, c.h / 2 - c.y))
+    if (Math.hypot(dx, dy) < 20) break
+    await page.mouse.move(c.w / 2 - dx / 2, c.h / 2 - dy / 2)
     await page.mouse.down({ button: 'middle' })
-    await page.mouse.move(de.x + Math.max(-c.w * 0.4, Math.min(c.w * 0.4, dx)), de.y + Math.max(-c.h * 0.4, Math.min(c.h * 0.4, dy)), { steps: 12 })
+    await page.mouse.move(c.w / 2 + dx / 2, c.h / 2 + dy / 2, { steps: 12 })
     await page.mouse.up({ button: 'middle' })
     await page.waitForTimeout(150)
   }
   for (let i = 0; i < 60; i++) {
-    const c = await noMeio(page, k)
-    const px = GRADE_DA_ROTINA * c.escala
-    if (Math.abs(px - CASA_ALVO_PX) < 3) break
+    const c = await escala(page, lado, ponto)
+    if (Math.abs(c.px - CASA_ALVO_PX) < 2) break
     await page.mouse.move(c.w / 2, c.h / 2)
-    await page.mouse.wheel(0, px < CASA_ALVO_PX ? -60 : 60)
+    await page.mouse.wheel(0, c.px < CASA_ALVO_PX ? -40 : 40)
     await page.waitForTimeout(80)
   }
-  const c = await noMeio(page, k)
-  return GRADE_DA_ROTINA * c.escala
+  return (await escala(page, lado, ponto)).px
 }
 
-/** O meio do canvas, sem os cones das 30 fichas com vida (o pior caso do R0 cobre o pátio inteiro e esconde a gente). */
-async function recorteDoPrograma(page: Page, k: Lado = 'appMestre'): Promise<Recorte> {
-  return page.evaluate(({ r, k }) => {
-    const sonda = (window as unknown as JanelaDoPrograma).__labSonda // as: a sonda pendura no window
-    const app = sonda?.[k]
-    const cones = sonda?.[k === 'appMestre' ? 'vidaMestre' : 'vidaJogador']?.container.children[0]
-    if (app === undefined) return ''
-    if (cones !== undefined) cones.visible = false
-    app.render()
-    const res = app.canvas.width / app.screen.width
-    const tela = document.createElement('canvas')
-    tela.width = r.largura
-    tela.height = r.altura
-    const x = (app.screen.width - r.largura) / 2
-    const y = (app.screen.height - r.altura) / 2
-    tela.getContext('2d')?.drawImage(app.canvas, x * res, y * res, r.largura * res, r.altura * res, 0, 0, r.largura, r.altura)
-    return tela.toDataURL('image/png').split(',')[1] ?? ''
-  }, { r: RECORTE, k })
+async function abrirOMestre(browser: Browser, baseURL: string, map: MapData) {
+  const ctx = await browser.newContext({ baseURL, viewport: TELA, deviceScaleFactor: 1 })
+  const page = await ctx.newPage()
+  const rede = await mestreAbreAMesa(page, { arquivos: disco(map), aventura: AVENTURA, codigo: 'GENT13', guardaAsGravacoes: false })
+  return { ctx, page, rede }
 }
 
-/** Programa: abre a mesa com o mapa da rotina no período dado e espera a gente andar. */
-async function programa(page: Page, periodo: 'dia' | 'noite', baseURL: string): Promise<{ recorte: Recorte; casaPx: number; jogadora: Recorte | null }> {
-  const { arquivos } = discoDaRotina(1)
-  const chave = Object.keys(arquivos).find((k) => k.endsWith('/map.json'))
-  if (chave === undefined) throw new Error('sem map.json no disco da rotina')
-  const mapa = JSON.parse(arquivos[chave] ?? '{}') as Record<string, unknown> // as: o JSON do mapa, só o campo do período muda
-  arquivos[chave] = JSON.stringify({ ...mapa, periodoFixo: periodo })
-  const rede = await mestreAbreAMesa(page, { arquivos, aventura: AVENTURA_DA_ROTINA, codigo: 'GENT13', guardaAsGravacoes: false })
-  await page.waitForFunction(() => {
-    const camada = (window as unknown as JanelaDoPrograma).__labSonda?.vidaMestre // as: a sonda pendura no window
-    return (camada?.container.children[2]?.children.filter((s) => s.visible).length ?? 0) > 20
-  }, undefined, { timeout: 60_000 })
-  const casaPx = await enquadrarOPatio(page)
-  await page.waitForTimeout(1500)
-  const recorte = await recorteDoPrograma(page)
-  if (periodo === 'dia') return { recorte, casaPx, jogadora: null }
-  // De noite, também a tela da Ana: a tinta da noite cheia (o mestre a vê pela metade) e a penumbra da beira da vista.
-  const ana = jogadorasDaRotina(1).find((j) => j.medida)
-  if (ana === undefined) throw new Error('sem jogadora medida no disco da rotina')
-  const pagina = await jogadoraEntra(page.context().browser() ?? (() => { throw new Error('sem browser') })(), baseURL, rede, { clientId: ana.clientId, nome: ana.nome, viewport: TELA, espera: 20_000 })
-  await mestreAtribui(page, ana.nome, ana.ficha)
-  await pagina.waitForFunction(() => {
-    const camada = (window as unknown as JanelaDoPrograma).__labSonda?.vidaJogador // as: a sonda pendura no window
-    return (camada?.container.children[2]?.children.filter((s) => s.visible).length ?? 0) > 10
-  }, undefined, { timeout: 60_000 })
-  await enquadrarOPatio(pagina, 'appJogador')
-  await pagina.waitForTimeout(1500)
-  const jogadora = await recorteDoPrograma(pagina, 'appJogador')
-  await fecharAsJogadoras()
-  return { recorte, casaPx, jogadora }
+// ---------------------------------------------------------------- as folhas (desenhadas na página)
+
+interface Quadro {
+  titulo: string
+  png: string
 }
 
-/** Protótipo: a cena com mais gente, a câmera no meio dela com a mesma casa, no período dado. */
-async function prototipo(page: Page, periodo: 'D' | 'N', casaPx: number): Promise<Recorte> {
-  await page.goto(PROTOTIPO)
-  await page.waitForFunction(() => ((window as unknown as JanelaDoPrototipo).App?.m?.fig.length ?? 0) > 10, undefined, { timeout: 30_000 }) // as: o protótipo pendura no window
-  await page.waitForTimeout(4000)
-  return page.evaluate(
-    async ({ periodo, casaPx, r }) => {
-      const w = window as unknown as JanelaDoPrototipo // as: o protótipo pendura no window
-      const m = w.App?.m
-      const mestre = w.Mestre
-      if (m === undefined || mestre === undefined) return ''
-      m.periodo = periodo
-      mestre.limparCache()
-      const cena = mestre.cena()
-      const daCena = m.fig.filter((f) => f.cena === cena)
-      const gente = daCena.length > 0 ? daCena : m.fig
-      mestre.cam.ax = null
-      mestre.cam.e = casaPx
-      mestre.cam.x = gente.reduce((s, f) => s + f.x, 0) / gente.length
-      mestre.cam.y = gente.reduce((s, f) => s + f.y, 0) / gente.length
-      await new Promise((ok) => setTimeout(ok, 1200))
-      const origem = mestre.canvas
-      const res = origem.width / origem.getBoundingClientRect().width
-      const tela = document.createElement('canvas')
-      tela.width = r.largura
-      tela.height = r.altura
-      const x = (origem.width / res - r.largura) / 2
-      const y = (origem.height / res - r.altura) / 2
-      tela.getContext('2d')?.drawImage(origem, x * res, y * res, r.largura * res, r.altura * res, 0, 0, r.largura, r.altura)
-      return tela.toDataURL('image/png').split(',')[1] ?? ''
-    },
-    { periodo, casaPx, r: RECORTE },
-  )
-}
-
-/** A folha: 2 linhas (dia, noite) × 2 colunas (protótipo, programa), com o título de cada quadro. */
-async function montarAFolha(page: Page, quadros: Array<{ titulo: string; png: Recorte }>, rodape: string): Promise<Buffer> {
+/** Junta quadros numa folha (`colunas` por linha), com o título em cima de cada um e o rodapé. */
+async function folha(page: Page, quadros: readonly Quadro[], colunas: number, rodape: string): Promise<Buffer> {
   const base64 = await page.evaluate(
-    async ({ quadros, r, rodape }) => {
-      const faixa = 30
-      const folha = document.createElement('canvas')
-      folha.width = 2 * r.largura + 30
-      folha.height = Math.ceil(quadros.length / 2) * (r.altura + faixa) + 50
-      const ctx = folha.getContext('2d')
+    async ({ quadros, colunas, rodape }) => {
+      const imgs = await Promise.all(
+        quadros.map(async (q) => {
+          const img = new Image()
+          img.src = `data:image/png;base64,${q.png}`
+          await img.decode()
+          return img
+        }),
+      )
+      const largura = Math.max(...imgs.map((i) => i.width))
+      const altura = Math.max(...imgs.map((i) => i.height))
+      const faixa = 28
+      const tela = document.createElement('canvas')
+      tela.width = colunas * (largura + 10) + 10
+      tela.height = Math.ceil(imgs.length / colunas) * (altura + faixa + 6) + 44
+      const ctx = tela.getContext('2d')
       if (ctx === null) return ''
       ctx.fillStyle = '#151515'
-      ctx.fillRect(0, 0, folha.width, folha.height)
-      ctx.font = '16px sans-serif'
-      for (let i = 0; i < quadros.length; i++) {
-        const q = quadros[i]
-        if (q === undefined) continue
-        const img = new Image()
-        img.src = `data:image/png;base64,${q.png}`
-        await img.decode()
-        const x = 10 + (i % 2) * (r.largura + 10)
-        const y = 10 + Math.floor(i / 2) * (r.altura + faixa)
+      ctx.fillRect(0, 0, tela.width, tela.height)
+      ctx.font = '15px sans-serif'
+      imgs.forEach((img, i) => {
+        const x = 10 + (i % colunas) * (largura + 10)
+        const y = 8 + Math.floor(i / colunas) * (altura + faixa + 6)
         ctx.fillStyle = '#f0f0f0'
-        ctx.fillText(q.titulo, x, y + 16)
-        ctx.drawImage(img, x, y + 24)
-      }
+        ctx.fillText(quadros[i]?.titulo ?? '', x, y + 16)
+        ctx.drawImage(img, x, y + faixa)
+      })
       ctx.fillStyle = '#b8b8b8'
-      ctx.fillText(rodape, 10, folha.height - 14)
-      return folha.toDataURL('image/png').split(',')[1] ?? ''
+      ctx.fillText(rodape, 10, tela.height - 14)
+      return tela.toDataURL('image/png').split(',')[1] ?? ''
     },
-    { quadros, r: RECORTE, rodape },
+    { quadros: quadros.map((q) => ({ ...q })), colunas, rodape },
   )
   return Buffer.from(base64, 'base64')
 }
 
-test('R1.3: a gente de fundo, protótipo × programa, de dia e de noite', async ({ browser, baseURL }) => {
+/** Recortes do canvas do programa (retângulos em px da tela), cada um ampliado `vezes` por vizinho mais próximo. */
+async function recortesDoPrograma(page: Page, lado: Lado, retangulos: Array<{ x: number; y: number; w: number; h: number }>, vezes: number): Promise<string[]> {
+  return page.evaluate(
+    ({ lado, retangulos, vezes }) => {
+      const app = (window as unknown as JanelaDoPrograma).__labSonda?.[`app${lado}`] // as: a sonda pendura no window
+      if (app === undefined) return []
+      app.render()
+      const res = app.canvas.width / app.screen.width
+      return retangulos.map((r) => {
+        const tela = document.createElement('canvas')
+        tela.width = Math.round(r.w * vezes)
+        tela.height = Math.round(r.h * vezes)
+        const ctx = tela.getContext('2d')
+        if (ctx === null) return ''
+        ctx.imageSmoothingEnabled = false
+        ctx.drawImage(app.canvas, r.x * res, r.y * res, r.w * res, r.h * res, 0, 0, tela.width, tela.height)
+        return tela.toDataURL('image/png').split(',')[1] ?? ''
+      })
+    },
+    { lado, retangulos, vezes },
+  )
+}
+
+/**
+ * Folha do passo do programa: um boneco que anda, longe do meio das salas (onde mora o nome), 12 quadros a cada 60 ms.
+ * Cada quadro guarda uma região larga; no fim, o recorte de cada quadro sai no meio da reta entre a 1ª e a última
+ * posição (o deslize), então o pender e o subir do boneco aparecem, e não são cancelados pelo recorte.
+ */
+async function passoDoPrograma(page: Page, centrosDasSalas: Array<{ x: number; y: number }>): Promise<string[]> {
+  return page.evaluate(
+    async ({ centros }) => {
+      const sonda = (window as unknown as JanelaDoPrograma).__labSonda // as: a sonda pendura no window
+      const app = sonda?.appMestre
+      const pessoas = sonda?.vidaMestre?.container.children[2]?.children ?? []
+      if (app === undefined) return []
+      const casa = app.stage.children[0]?.scale.x ?? 1
+      const px = casa * 64
+      const antes = pessoas.map((s) => ({ ...s.position }))
+      await new Promise((ok) => setTimeout(ok, 150))
+      let escolhido = -1
+      let melhor = -1
+      pessoas.forEach((s, i) => {
+        const a = antes[i]
+        if (!s.visible || a === undefined || Math.hypot(s.position.x - a.x, s.position.y - a.y) < 0.5) return
+        const longe = Math.min(...centros.map((c) => Math.hypot(s.position.x - c.x, s.position.y - c.y)))
+        if (longe > melhor) {
+          melhor = longe
+          escolhido = i
+        }
+      })
+      const s = pessoas[escolhido]
+      if (s === undefined) return []
+      const res = app.canvas.width / app.screen.width
+      const larga = Math.round(px * 3)
+      const guardados: Array<{ img: HTMLCanvasElement; x: number; y: number; t: number }> = []
+      const t0 = performance.now()
+      for (let i = 0; i < 12; i++) {
+        if (i > 0) await new Promise((ok) => setTimeout(ok, Math.max(0, t0 + i * 60 - performance.now())))
+        app.render()
+        const g = s.getGlobalPosition()
+        const c = document.createElement('canvas')
+        c.width = larga
+        c.height = larga
+        c.getContext('2d')?.drawImage(app.canvas, (g.x - larga / 2) * res, (g.y - larga / 2) * res, larga * res, larga * res, 0, 0, larga, larga)
+        guardados.push({ img: c, x: g.x, y: g.y, t: Math.round(performance.now() - t0) })
+      }
+      const primeiro = guardados[0]
+      const ultimo = guardados[guardados.length - 1]
+      if (primeiro === undefined || ultimo === undefined) return []
+      const lado = Math.round(px * 1.6)
+      const vezes = 4
+      return guardados.map((q, i) => {
+        const k = i / (guardados.length - 1)
+        const cx = primeiro.x + (ultimo.x - primeiro.x) * k
+        const cy = primeiro.y + (ultimo.y - primeiro.y) * k
+        const sx = larga / 2 + (cx - q.x) - lado / 2
+        const sy = larga / 2 + (cy - q.y) - lado * 0.6
+        const tela = document.createElement('canvas')
+        tela.width = lado * vezes
+        tela.height = lado * vezes + 20
+        const ctx = tela.getContext('2d')
+        if (ctx === null) return ''
+        ctx.imageSmoothingEnabled = false
+        ctx.drawImage(q.img, sx, sy, lado, lado, 0, 0, lado * vezes, lado * vezes)
+        ctx.fillStyle = '#151515'
+        ctx.fillRect(0, lado * vezes, tela.width, 20)
+        ctx.fillStyle = '#f0f0f0'
+        ctx.font = '14px sans-serif'
+        ctx.fillText(`${q.t} ms`, 6, lado * vezes + 15)
+        return tela.toDataURL('image/png').split(',')[1] ?? ''
+      })
+    },
+    { centros: centrosDasSalas },
+  )
+}
+
+// ---------------------------------------------------------------- o protótipo
+
+interface FiguranteDoPrototipo {
+  x: number
+  y: number
+  est: string
+}
+interface CameraDoPrototipo {
+  x: number
+  y: number
+  e: number
+  ax: number | null
+  tela: (x: number, y: number) => [number, number]
+}
+interface JanelaDoPrototipo {
+  App?: { m?: { fig: FiguranteDoPrototipo[]; periodo: string } }
+  Mestre?: { canvas: HTMLCanvasElement; cam: CameraDoPrototipo; limparCache: () => void }
+  TelaDoJogador?: { canvas: HTMLCanvasElement; cam: CameraDoPrototipo; limpar: () => void }
+}
+
+async function abrirOPrototipo(browser: Browser): Promise<Page> {
+  const ctx = await browser.newContext({ viewport: TELA, deviceScaleFactor: 1 })
+  const page = await ctx.newPage()
+  await page.goto(PROTOTIPO)
+  await page.waitForFunction(() => ((window as unknown as JanelaDoPrototipo).App?.m?.fig.length ?? 0) > 10, undefined, { timeout: 30_000 }) // as: o protótipo pendura no window
+  await page.waitForTimeout(3000)
+  return page
+}
+
+/** A tela do jogador do protótipo no período, com a casa do programa, recortada no meio. */
+async function jogadorDoPrototipo(page: Page, periodo: 'D' | 'N', casaPx: number, r: { w: number; h: number }): Promise<string> {
+  return page.evaluate(
+    async ({ periodo, casaPx, r }) => {
+      const w = window as unknown as JanelaDoPrototipo // as: o protótipo pendura no window
+      const m = w.App?.m
+      const jog = w.TelaDoJogador
+      if (m === undefined || jog === undefined) return ''
+      m.periodo = periodo
+      w.Mestre?.limparCache()
+      jog.limpar()
+      jog.cam.ax = null
+      jog.cam.e = casaPx
+      await new Promise((ok) => setTimeout(ok, 1500))
+      const origem = jog.canvas
+      const res = origem.width / origem.getBoundingClientRect().width
+      const ww = Math.min(r.w, origem.width / res)
+      const hh = Math.min(r.h, origem.height / res)
+      const tela = document.createElement('canvas')
+      tela.width = r.w
+      tela.height = r.h
+      const ctx = tela.getContext('2d')
+      if (ctx === null) return ''
+      ctx.fillStyle = '#151515'
+      ctx.fillRect(0, 0, r.w, r.h)
+      ctx.drawImage(origem, ((origem.width / res - ww) / 2) * res, ((origem.height / res - hh) / 2) * res, ww * res, hh * res, (r.w - ww) / 2, (r.h - hh) / 2, ww, hh)
+      return tela.toDataURL('image/png').split(',')[1] ?? ''
+    },
+    { periodo, casaPx, r },
+  )
+}
+
+/** Folha do passo do protótipo: um figurante que anda, na tela do mestre, recorte no lugar dele (sem o balanço). */
+async function passoDoPrototipo(page: Page, casaPx: number): Promise<string[]> {
+  return page.evaluate(
+    async ({ casaPx }) => {
+      const w = window as unknown as JanelaDoPrototipo // as: o protótipo pendura no window
+      const m = w.App?.m
+      const mestre = w.Mestre
+      if (m === undefined || mestre === undefined) return []
+      m.periodo = 'D'
+      mestre.limparCache()
+      const f = m.fig.find((g) => g.est === 'anda') ?? m.fig[0]
+      if (f === undefined) return []
+      mestre.cam.ax = null
+      mestre.cam.e = casaPx
+      mestre.cam.x = f.x
+      mestre.cam.y = f.y
+      await new Promise((ok) => setTimeout(ok, 400))
+      const origem = mestre.canvas
+      const res = origem.width / origem.getBoundingClientRect().width
+      const lado = Math.round(casaPx * 1.6)
+      const vezes = 4
+      const saida: string[] = []
+      const t0 = performance.now()
+      for (let i = 0; i < 12; i++) {
+        if (i > 0) await new Promise((ok) => setTimeout(ok, Math.max(0, t0 + i * 60 - performance.now())))
+        await new Promise((ok) => requestAnimationFrame(ok))
+        const [sx, sy] = mestre.cam.tela(f.x, f.y)
+        const tela = document.createElement('canvas')
+        tela.width = lado * vezes
+        tela.height = lado * vezes + 20
+        const ctx = tela.getContext('2d')
+        if (ctx === null) return []
+        ctx.imageSmoothingEnabled = false
+        ctx.drawImage(origem, (sx - lado / 2) * res, (sy - lado * 0.6) * res, lado * res, lado * res, 0, 0, lado * vezes, lado * vezes)
+        ctx.fillStyle = '#151515'
+        ctx.fillRect(0, lado * vezes, tela.width, 20)
+        ctx.fillStyle = '#f0f0f0'
+        ctx.font = '14px sans-serif'
+        ctx.fillText(`${Math.round(performance.now() - t0)} ms`, 6, lado * vezes + 15)
+        saida.push(tela.toDataURL('image/png').split(',')[1] ?? '')
+      }
+      return saida
+    },
+    { casaPx },
+  )
+}
+
+// ---------------------------------------------------------------- a prova
+
+const salvar = (nome: string, png: Buffer): void => {
+  mkdirSync(SAIDA, { recursive: true })
+  writeFileSync(resolve(SAIDA, nome), png)
+}
+
+test('R1.3 volta 2: roupa do lugar, detalhe, folha do passo e a jogadora ao lado do protótipo', async ({ browser, baseURL }) => {
   test.skip(!LIGADA, 'só com LAB_PROVA_GENTE=1')
-  test.setTimeout(10 * 60_000)
+  test.setTimeout(12 * 60_000)
   if (baseURL === undefined) throw new Error('sem baseURL')
-  const quadros: Array<{ titulo: string; png: Recorte }> = []
-  let casa = CASA_ALVO_PX
-  for (const [periodo, letra, nome] of [['dia', 'D', 'Dia'], ['noite', 'N', 'Noite']] as const) {
-    const ctxProg = await browser.newContext({ baseURL, viewport: TELA, deviceScaleFactor: 1 })
-    const prog = await programa(await ctxProg.newPage(), periodo, baseURL)
-    casa = prog.casaPx
-    await ctxProg.close()
-    const ctxProto = await browser.newContext({ viewport: TELA, deviceScaleFactor: 1 })
-    const proto = await prototipo(await ctxProto.newPage(), letra, prog.casaPx)
-    quadros.push({ titulo: `${nome}: protótipo aprovado`, png: proto }, { titulo: `${nome}: programa (R1.3), tela do mestre`, png: prog.recorte })
-    if (prog.jogadora !== null) quadros.push({ titulo: 'Noite: programa (R1.3), tela da jogadora (tinta cheia e penumbra)', png: prog.jogadora })
-    if (periodo === 'noite') {
-      const png = await montarAFolha(ctxProto.pages()[0] as Page, quadros, `Mesmo zoom: ${casa.toFixed(1)} px por casa. Programa: mapa da medida da rotina (80 figurantes), período fixo da cena; cones das 30 fichas com vida escondidos na foto.`)
-      mkdirSync(SAIDA, { recursive: true })
-      writeFileSync(resolve(SAIDA, 'lado-a-lado.png'), png)
-    }
-    await ctxProto.close()
+
+  // 1. Roupa do lugar, detalhe e o passo do programa: o mapa das 7 salas, de dia, na tela do mestre.
+  const lugares = mapaDosLugares()
+  const lidas = leituras(lugares)
+  console.log(`[prova] lugares lidos: ${JSON.stringify(lidas.map((l) => [l.sala.nome, l.lugar, l.como]))}`)
+  const mestre = await abrirOMestre(browser, baseURL, lugares)
+  await esperarAGente(mestre.page, 'Mestre', 26)
+  const casa = await enquadrar(mestre.page, 'Mestre', { x: 21 * G, y: 10 * G })
+  await mestre.page.waitForTimeout(2500)
+  const retangulos = []
+  for (const { sala } of lidas) {
+    const a = await escala(mestre.page, 'Mestre', { x: sala.x0 * G, y: sala.y0 * G })
+    const b = await escala(mestre.page, 'Mestre', { x: sala.x1 * G, y: sala.y1 * G })
+    retangulos.push({ x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y })
   }
+  const salas = await recortesDoPrograma(mestre.page, 'Mestre', retangulos, 2)
+  salvar('roupa-do-lugar.png', await folha(mestre.page, salas.map((png, i) => ({ titulo: `${lidas[i]?.lugar ?? '?'} (lido por ${lidas[i]?.como ?? '?'})`, png })), 4, `Roupa do lugar, de dia, tela do mestre, ${casa.toFixed(1)} px por casa, cada sala ampliada 2x por vizinho mais próximo. O lugar é lido do mapa (lib/vida/gente/lugar.ts).`))
+
+  // Detalhe: um boneco da cidade, um do templo e um militar, 8x.
+  const detalhes = await mestre.page.evaluate(
+    ({ salasDoDetalhe }) => {
+      const sonda = (window as unknown as JanelaDoPrograma).__labSonda // as: a sonda pendura no window
+      const pessoas = sonda?.vidaMestre?.container.children[2]?.children ?? []
+      return salasDoDetalhe.map((s) => {
+        const meio = { x: ((s.x0 + s.x1) / 2) * 64, y: ((s.y0 + s.y1) / 2) * 64 }
+        const dentro = pessoas.filter((p) => p.visible && p.position.x > s.x0 * 64 && p.position.x < s.x1 * 64 && p.position.y > s.y0 * 64 && p.position.y < s.y1 * 64)
+        dentro.sort((a, b) => Math.hypot(b.position.x - meio.x, b.position.y - meio.y) - Math.hypot(a.position.x - meio.x, a.position.y - meio.y))
+        const g = dentro[0]?.getGlobalPosition()
+        return g === undefined ? null : { x: g.x, y: g.y }
+      })
+    },
+    { salasDoDetalhe: [0, 3, 4].map((i) => SALAS_DOS_LUGARES[i] as Sala) },
+  )
+  const lado = Math.round(casa * 1.3)
+  const quadrados = detalhes.filter((d): d is { x: number; y: number } => d !== null).map((d) => ({ x: d.x - lado / 2, y: d.y - lado * 0.62, w: lado, h: lado }))
+  const ampliados = await recortesDoPrograma(mestre.page, 'Mestre', quadrados, 8)
+  salvar('detalhe-do-boneco.png', await folha(mestre.page, ampliados.map((png, i) => ({ titulo: ['cidade', 'templo', 'militar'][i] ?? '', png })), 3, `Bonecos do programa ampliados 8x por vizinho mais próximo (${casa.toFixed(1)} px por casa): a luz no peito vem de cima, a cabeça faz sombra no ombro.`))
+
+  // O passo do programa, longe dos nomes das salas.
+  const centros = SALAS_DOS_LUGARES.map((s) => ({ x: ((s.x0 + s.x1) / 2) * G, y: ((s.y0 + s.y1) / 2) * G }))
+  const passoProg = await passoDoPrograma(mestre.page, centros)
+  await mestre.ctx.close()
+
+  // 2. O protótipo: o passo e a tela do jogador de dia e de noite.
+  const proto = await abrirOPrototipo(browser)
+  const passoProto = await passoDoPrototipo(proto, casa)
+  const quadrosDoPasso: Quadro[] = [...passoProto.map((png, i) => ({ titulo: i === 0 ? 'protótipo aprovado' : '', png })), ...passoProg.map((png, i) => ({ titulo: i === 0 ? 'programa (R1.3)' : '', png }))]
+  salvar('folha-do-passo.png', await folha(proto, quadrosDoPasso, 12, `O passo: 12 quadros a cada ~60 ms de um boneco só (protótipo em cima, programa embaixo), ${casa.toFixed(1)} px por casa, ampliados 4x por vizinho mais próximo. O recorte segue o deslize, não o balanço.`))
+  const RECORTE = { w: 640, h: 420 }
+  const protoDia = await jogadorDoPrototipo(proto, 'D', casa, RECORTE)
+  const protoNoite = await jogadorDoPrototipo(proto, 'N', casa, RECORTE)
+
+  // 3. A jogadora no pátio de pedra com tochas, de dia e de noite.
+  const daJogadora: string[] = []
+  for (const periodo of ['dia', 'noite'] as const) {
+    const m = await abrirOMestre(browser, baseURL, mapaDoPatio(periodo))
+    await esperarAGente(m.page, 'Mestre', 20)
+    const ana = await jogadoraEntra(browser, baseURL, m.rede, { clientId: ANA.clientId, nome: ANA.nome, viewport: TELA, espera: 20_000 })
+    await mestreAtribui(m.page, ANA.nome, ANA.ficha)
+    await esperarAGente(ana, 'Jogador', 6)
+    const c = await enquadrar(ana, 'Jogador', { x: 20 * G + G / 2, y: 13 * G + G / 2 })
+    await ana.waitForTimeout(2000)
+    const meio = await escala(ana, 'Jogador', { x: 20 * G + G / 2, y: 13 * G + G / 2 })
+    const [png] = await recortesDoPrograma(ana, 'Jogador', [{ x: meio.x - RECORTE.w / 2, y: meio.y - RECORTE.h / 2, w: RECORTE.w, h: RECORTE.h }], 1)
+    daJogadora.push(png ?? '')
+    console.log(`[prova] jogadora ${periodo}: ${c.toFixed(1)} px por casa`)
+    await fecharAsJogadoras()
+    await m.ctx.close()
+  }
+  salvar(
+    'lado-a-lado.png',
+    await folha(
+      proto,
+      [
+        { titulo: 'Dia: tela do jogador do protótipo', png: protoDia },
+        { titulo: 'Dia: tela da jogadora no programa (R1.3)', png: daJogadora[0] ?? '' },
+        { titulo: 'Noite: tela do jogador do protótipo', png: protoNoite },
+        { titulo: 'Noite: tela da jogadora no programa (R1.3)', png: daJogadora[1] ?? '' },
+      ],
+      2,
+      `Mesmo zoom (${casa.toFixed(1)} px por casa). Programa: pátio de lajotas com 3 tochas, 36 figurantes, a vista da Ana de 9 casas (metade à noite).`,
+    ),
+  )
 })
