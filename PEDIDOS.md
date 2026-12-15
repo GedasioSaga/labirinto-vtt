@@ -7,6 +7,7 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
 ## Em andamento
 
+- **Cartaz aprovado e clique direito decidido.** 15/12 04:17, o dono (literal): "Ok, gostei dor cartaz é feito como um documento, é isso mesmo. Sobre o 4 Sim se o local permitir sim". Cartaz aprovado como está (inclusive o tom da mancha no verde). Clique direito do jogador: continua andando com a ficha, desde que o lugar permita (as mesmas regras de passagem do clique esquerdo); nada a mudar.
 - **Cabine e tique aprovados pelo dono.** 15/12 04:15, o dono (literal): "Eu gostei da cabine. Eu gostei do som cronometro. Abra o cartaz para mim eu quero ver e eu quero ver o 4 tambem". Cabine aprovada como está (5 s, a grade não abre na chegada, o mesmo som nos dois sentidos): pode ir ao pacote de animações e ao aprovadas.json. Tique do cronômetro aprovado como está. Página com o cartaz e o clique direito do jogador (pergunta 4) aberta para ele.
 - **Publicar sozinho nesta sessão.** 14/12 23:03, o dono (literal): "você tem a minha permissão publicar versões por si só nessa sessão. Inclusive você fez ja o sistema da barragem para a agua?"
   Vale só para esta sessão: publicar cada versão pronta (suíte, teste da campanha, jornada por cliques e conselho passando) sem pedir o ok, por scripts/publicar-versao.cjs. Na mesma hora ele escolheu, sobre a comporta: ao abrir, a água empurra a ficha para a margem (e o Ctrl+Z devolve).
@@ -287,7 +288,7 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
 ### Tela do jogador
 - **Fila do bueiro aprovado (15/12 01:08).** O conselho aprovou a escada de bueiro (commit 54944eeed) e deixou na fila: a ficha chega encostada no bueiro, com o nome em cima da pedra (afastar meia casa na chegada; o teste da subida passa a pôr a ficha encostada com um passo); provar que arrastar a ficha a partir da faixa da folga move a ficha e não abre o cartão; tocar o meio da boca que sobe na Galeria abre "Subir".
-- **Achado 14/12 23:31: clique direito da jogadora anda com a ficha.** Na tela do jogador, o clique direito no mapa faz a ficha andar até o ponto clicado (`client/src/player/vista/gestosNoPalco.ts:158`, `canTap` aceita qualquer botão). Achado na prova da comporta (foto 12 em `docs/design/comporta/app/`). Comportamento antigo de todo o mapa; mudar mexe no toque e nos sinais. Espera o dono decidir se o clique direito deve andar.
+- **Achado 14/12 23:31: clique direito da jogadora anda com a ficha.** Na tela do jogador, o clique direito no mapa faz a ficha andar até o ponto clicado (`client/src/player/vista/gestosNoPalco.ts:158`, `canTap` aceita qualquer botão). Achado na prova da comporta (foto 12 em `docs/design/comporta/app/`). Comportamento antigo de todo o mapa; mudar mexe no toque e nos sinais. Espera o dono decidir se o clique direito deve andar. **Resolvido 15/12 04:17: o dono quer que continue andando se o lugar permitir.**
 - 21/09 Troca de cena: atravessar em LAN real nunca conferido; G10 "Viajar junto"; 3 peças perdidas na queda de internet (conferir) (hist. L533, L585, L824)
 - 26/09 Ficha passar rente à quina da parede (conferir) (hist. L895)
 - 27/09 Gaveta Painel cortada, cartão do pino, rótulo "Passar o ferrolho", opção por porta "Jogador pode espiar" (conferir) (hist. L963, L990)
