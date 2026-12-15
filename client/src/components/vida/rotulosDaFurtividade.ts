@@ -1,5 +1,4 @@
 import type { JeitoDeAndar } from '../../lib/vida/furtividade'
-import type { PorQueNaoPedra } from '../../regras/vida/furtividade'
 
 /**
  * OS TEXTOS DA FURTIVIDADE (R5, `docs/design/imersao/rotina/DESENHO.md` §5 e §7): a página Cena do mestre e a tela do
@@ -49,11 +48,3 @@ export function alcancouVoce(nome: string): string {
 }
 
 export const PRESA = 'Um guarda prendeu você. Só o mestre solta.'
-
-export const POR_QUE_NAO_PEDRA: Record<PorQueNaoPedra | 'semCena', string> = {
-  desligada: 'A pedra está desligada nesta cena.',
-  espera: 'Espere um pouco para jogar outra.',
-  longe: 'Longe demais.',
-  naoVe: 'Só onde você vê.',
-  semCena: 'Não dá para jogar agora.',
-}
