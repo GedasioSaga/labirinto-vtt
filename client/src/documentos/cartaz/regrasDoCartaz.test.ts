@@ -21,7 +21,7 @@ describe('comoCartazNovo: o cartaz nasce de papel velho', () => {
     expect(letraDoValor('1.500.000.000') * (10 * 0.62 + 3 * 0.28)).toBeLessThanOrEqual(72)
   })
 
-  it('a mancha do cartaz é um borrão fraco no miolo: nunca encosta na moldura nem na borda, em nenhuma semente', () => {
+  it('a mancha do cartaz é um borrão fraco e visível no miolo: nunca encosta na moldura nem na borda, em nenhuma semente', () => {
     for (let semente = 0; semente < 400; semente++) {
       for (const borrao of manchasDoCartaz(semente, 3)) {
         // A moldura fica a ~8% da borda: o borrão inteiro fica dentro de 18% a 82% do cartaz.
@@ -29,6 +29,8 @@ describe('comoCartazNovo: o cartaz nasce de papel velho', () => {
         expect(borrao.x + borrao.rx).toBeLessThanOrEqual(82)
         expect(borrao.y - borrao.ry).toBeGreaterThanOrEqual(18)
         expect(borrao.y + borrao.ry).toBeLessThanOrEqual(82)
+        // Fraca, mas à vista no cartaz grande: entre 6% e 9% de tinta por pedaço.
+        expect(borrao.alfa).toBeGreaterThanOrEqual(0.06)
         expect(borrao.alfa).toBeLessThanOrEqual(0.09)
       }
     }
