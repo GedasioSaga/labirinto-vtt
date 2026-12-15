@@ -4,14 +4,19 @@
 //  2. o mestre abre "Cronômetro" no topo da sala, escreve 00:10, "Bomba", liga "Mostrar frase" (A ponte desaba!),
 //     "Tremer a tela", "Pausar a cena" e "Trocar o estado do mundo" (Maré vira baixa), "Criar" e "Começar";
 //  3. o mestre vê o relógio contar no cartão; a Bia vê "Bomba" contando no alto da tela;
-//  4. no zero a Bia lê "A ponte desaba!", sente o abalo ("Tudo treme!") e a pílula diz "Cena parada" (nunca "o outro
-//     grupo"); no mestre a cena fica pausada (Grupo) e a Maré está baixa (Aventura);
-//  5. um 2º cronômetro, "Gás" (pelo "Novo cronômetro" recolhido), com frase e tremor mas SEGURADO: zera sem frase e sem abalo.
-//  O recado do abalo abre abaixo da placa, na área livre do mapa (8 px depois do painel aberto, sem cobrir o "Ficha");
-//  o pop do mestre não corta nem rola, nem com o formulário aberto por cima da lista.
+//  4. no zero a Bia lê "A ponte desaba!" e o mapa treme junto da frase, um evento só: nenhum recado "Tudo treme!"
+//     (conselho, volta 4); a pílula diz "Cena parada" (nunca "o outro grupo"); no mestre a cena fica pausada (Grupo) e
+//     a Maré está baixa (Aventura);
+//  5. um 2º cronômetro, "Gás" (pelo "Novo cronômetro" recolhido), com frase e tremor mas SEGURADO: zera sem frase e sem abalo;
+//  6. o mestre dispensa a Bomba zerada pela pastilha do topo: a pílula some do mestre e a placa some da Bia (volta 4);
+//  7. um 3º, "Muralha", só com o tremor (sem frase): o zero dá o recado "Tudo treme!", que abre abaixo da pilha, na área
+//     livre do mapa (8 px depois do painel aberto, sem cobrir o "Ficha").
+//  O pop do mestre não corta nem rola, nem com o formulário aberto por cima da lista.
 //
 // PROVAS (regra de teste de jogos), em docs/design/mecanicas/cronometro/: prints de layout a 1280x800 (mestre criando,
-// mestre vendo contar, jogadora vendo contar, o zero, o formulário aberto com a lista), a folha de contato de 12 quadros do número com o tempo embaixo,
+// mestre vendo contar, jogadora vendo contar, o zero com frase e tremor, o formulário aberto com a lista, a pastilha
+// zerada que dispensa), a folha de contato de 12 quadros do número com o tempo embaixo, o gráfico do zero (a cada
+// 0,1 s: a escala do número de 00:03 a 00:01 e o deslocamento do mapa no zero, com as propriedades viradas teste),
 // o desempenho na tela da Bia durante a contagem (p95 do quadro e a maior tarefa longa) e o som do tique: 10 tiques
 // renderizados offline com o mesmo `montarTique` da página, no volume padrão e no máximo (os .wav + medidas). Só cliques e digitação: sem setState.
 //
@@ -96,6 +101,155 @@ async function lerMedida(pagina: Page): Promise<{ p95: number; quadros: number; 
   })
 }
 
+interface AmostraDoZero {
+  /** `performance.now()` da página da Bia. */
+  t: number
+  /** A escala do número da Bomba (o tique dos últimos 10 s); 1 = em repouso. */
+  escala: number
+  /** O deslocamento do invólucro do mapa (`.pp-mapa-tremor`), em px. */
+  dx: number
+  dy: number
+  /** O que o número mostra ("00:03") e o estado da placa (`urgente`, `zerou`). */
+  texto: string
+  estado: string
+}
+
+interface RegistroDoZero {
+  amostras: AmostraDoZero[]
+  ligado: boolean
+}
+
+/** Liga, na página da Bia, uma amostra por quadro: a escala do número da Bomba e o deslocamento do mapa. */
+async function ligarGrafico(pagina: Page): Promise<void> {
+  await pagina.evaluate(() => {
+    const registro: RegistroDoZero = { amostras: [], ligado: true }
+    Reflect.set(window, '__graficoDoZero', registro)
+    const matriz = (elemento: Element | null): DOMMatrixReadOnly | null => {
+      if (elemento === null) return null
+      const transform = getComputedStyle(elemento).transform
+      return transform === 'none' || transform === '' ? new DOMMatrixReadOnly() : new DOMMatrixReadOnly(transform)
+    }
+    const passo = () => {
+      if (!registro.ligado) return
+      // A placa existe só enquanto a Bomba está na mesa: sem ela, o número em repouso.
+      const placa = document.querySelector('.crono[aria-label^="Bomba"]')
+      const numero = placa === null ? null : placa.querySelector('.crono__numero')
+      const mapa = matriz(document.querySelector('.pp-mapa-tremor'))
+      registro.amostras.push({
+        t: performance.now(),
+        escala: matriz(numero)?.a ?? 1,
+        dx: mapa?.e ?? 0,
+        dy: mapa?.f ?? 0,
+        texto: numero?.textContent ?? '',
+        estado: placa?.getAttribute('data-estado') ?? '',
+      })
+      requestAnimationFrame(passo)
+    }
+    requestAnimationFrame(passo)
+  })
+}
+
+async function lerGrafico(pagina: Page): Promise<AmostraDoZero[]> {
+  return pagina.evaluate(() => {
+    const registro = Reflect.get(window, '__graficoDoZero') as RegistroDoZero // as: é o objeto que ligarGrafico pôs na mesma página logo antes; a página não tem tipo para ele
+    registro.ligado = false
+    return registro.amostras
+  })
+}
+
+/** A janela do gráfico, em s a partir do zero na placa da Bia: do 00:03 (com folga) até o mapa parar de tremer. */
+const GRAFICO_DE_S = -3.2
+const GRAFICO_ATE_S = 1.6
+const FAIXA_DO_GRAFICO_S = 0.1
+
+interface FaixaDoGrafico {
+  /** Início da faixa de 0,1 s, em s a partir do zero. */
+  t: number
+  /** O maior desvio da faixa (`null` = nenhuma amostra nela). */
+  escala: number | null
+  deslocamento: number | null
+  numero: string
+}
+
+/** Uma faixa a cada 0,1 s: em cada uma, a amostra mais longe do repouso (o pico do tique de 180 ms não se perde). */
+function faixasDe100ms(amostras: readonly AmostraDoZero[], zero: number): FaixaDoGrafico[] {
+  const faixas: FaixaDoGrafico[] = []
+  const quantas = Math.round((GRAFICO_ATE_S - GRAFICO_DE_S) / FAIXA_DO_GRAFICO_S)
+  for (let i = 0; i < quantas; i += 1) {
+    const de = GRAFICO_DE_S + i * FAIXA_DO_GRAFICO_S
+    const dentro = amostras.filter((amostra) => {
+      const t = (amostra.t - zero) / 1000
+      return t >= de && t < de + FAIXA_DO_GRAFICO_S
+    })
+    const t = Number(de.toFixed(1))
+    const primeira = dentro[0]
+    if (primeira === undefined) {
+      faixas.push({ t, escala: null, deslocamento: null, numero: '' })
+      continue
+    }
+    const escala = dentro.reduce((pico, amostra) => (Math.abs(amostra.escala - 1) > Math.abs(pico - 1) ? amostra.escala : pico), 1)
+    const deslocamento = Math.max(...dentro.map((amostra) => Math.hypot(amostra.dx, amostra.dy)))
+    faixas.push({ t, escala: Number(escala.toFixed(4)), deslocamento: Number(deslocamento.toFixed(2)), numero: primeira.texto })
+  }
+  return faixas
+}
+
+/** As cores do gráfico (paleta de referência do dataviz, modo claro): uma série por painel, tinta de texto nos rótulos. */
+const COR = { serie: '#257de0', superficie: '#ffffff', tinta: '#191919', tintaFraca: '#666666', grade: '#e7e7e7', eixo: '#c2c2c2' }
+
+/** Um painel: a linha das faixas (quebrada onde não houve amostra), os pontos, a grade e os rótulos do eixo y. */
+function painelDoGrafico(faixas: readonly FaixaDoGrafico[], valor: (faixa: FaixaDoGrafico) => number | null, topo: number, escalaY: { de: number; ate: number; marcas: number[]; formato: (v: number) => string }, titulo: string): string {
+  const LARGURA = 960
+  const ESQUERDA = 64
+  const DIREITA = 24
+  const ALTURA = 180
+  const x = (t: number) => ESQUERDA + ((t + FAIXA_DO_GRAFICO_S / 2 - GRAFICO_DE_S) / (GRAFICO_ATE_S - GRAFICO_DE_S)) * (LARGURA - ESQUERDA - DIREITA)
+  const xDoInstante = (t: number) => ESQUERDA + ((t - GRAFICO_DE_S) / (GRAFICO_ATE_S - GRAFICO_DE_S)) * (LARGURA - ESQUERDA - DIREITA)
+  const y = (v: number) => topo + ALTURA - ((Math.min(escalaY.ate, Math.max(escalaY.de, v)) - escalaY.de) / (escalaY.ate - escalaY.de)) * ALTURA
+  const partes: string[] = [`<text x="${ESQUERDA}" y="${topo - 14}" fill="${COR.tinta}" font-size="14" font-weight="600">${titulo}</text>`]
+  for (const marca of escalaY.marcas) {
+    partes.push(`<line x1="${ESQUERDA}" x2="${LARGURA - DIREITA}" y1="${y(marca)}" y2="${y(marca)}" stroke="${COR.grade}" stroke-width="1"/>`)
+    partes.push(`<text x="${ESQUERDA - 8}" y="${y(marca) + 4}" fill="${COR.tintaFraca}" font-size="11" text-anchor="end">${escalaY.formato(marca)}</text>`)
+  }
+  // Os segundos que a placa mostra: uma linha por virada, mais forte no zero.
+  const viradas: readonly (readonly [number, string])[] = [[-3, '00:03'], [-2, '00:02'], [-1, '00:01'], [0, '00:00 (zero)'], [1, '+1 s']]
+  for (const [t, rotulo] of viradas) {
+    partes.push(`<line x1="${xDoInstante(t)}" x2="${xDoInstante(t)}" y1="${topo}" y2="${topo + ALTURA}" stroke="${t === 0 ? COR.eixo : COR.grade}" stroke-width="1"/>`)
+    partes.push(`<text x="${xDoInstante(t) + 4}" y="${topo + ALTURA + 16}" fill="${COR.tintaFraca}" font-size="11">${rotulo}</text>`)
+  }
+  for (let i = 0; i <= Math.round((GRAFICO_ATE_S - GRAFICO_DE_S) / FAIXA_DO_GRAFICO_S); i += 1) {
+    const xi = xDoInstante(GRAFICO_DE_S + i * FAIXA_DO_GRAFICO_S)
+    partes.push(`<line x1="${xi}" x2="${xi}" y1="${topo + ALTURA}" y2="${topo + ALTURA + 4}" stroke="${COR.eixo}" stroke-width="1"/>`)
+  }
+  partes.push(`<line x1="${ESQUERDA}" x2="${LARGURA - DIREITA}" y1="${topo + ALTURA}" y2="${topo + ALTURA}" stroke="${COR.eixo}" stroke-width="1"/>`)
+  let trecho: string[] = []
+  const trechos: string[][] = []
+  for (const faixa of faixas) {
+    const v = valor(faixa)
+    if (v === null) {
+      if (trecho.length > 0) trechos.push(trecho)
+      trecho = []
+      continue
+    }
+    trecho.push(`${x(faixa.t).toFixed(1)},${y(v).toFixed(1)}`)
+  }
+  if (trecho.length > 0) trechos.push(trecho)
+  for (const pontos of trechos) partes.push(`<polyline points="${pontos.join(' ')}" fill="none" stroke="${COR.serie}" stroke-width="2" stroke-linejoin="round"/>`)
+  for (const faixa of faixas) {
+    const v = valor(faixa)
+    if (v !== null) partes.push(`<circle cx="${x(faixa.t).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4" fill="${COR.serie}" stroke="${COR.superficie}" stroke-width="2"/>`)
+  }
+  return partes.join('')
+}
+
+/** O gráfico do zero numa página só: dois painéis com o mesmo eixo do tempo (duas medidas, nunca dois eixos y). */
+function desenharGrafico(faixas: readonly FaixaDoGrafico[]): string {
+  const escala = painelDoGrafico(faixas, (faixa) => faixa.escala, 96, { de: 1, ate: 1.1, marcas: [1, 1.04, 1.08], formato: (v) => `${v.toFixed(2)}×` }, 'Escala do número da placa (o tique de cada segundo, de 00:03 a 00:01)')
+  const mapa = painelDoGrafico(faixas, (faixa) => faixa.deslocamento, 372, { de: 0, ate: 10, marcas: [0, 4, 8], formato: (v) => `${v} px` }, 'Deslocamento do mapa no zero (o tremor junto da frase)')
+  const subtitulo = 'Tela da Bia, 1280x800. Uma amostra por quadro, resumida em faixas de 0,1 s (cada ponto é o maior desvio da faixa). Tempo a partir do zero na placa.'
+  return `<!doctype html><html><body style="margin:0;background:${COR.superficie};font-family:system-ui,sans-serif"><svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600"><text x="64" y="30" fill="${COR.tinta}" font-size="17" font-weight="600">O zero do cronômetro, a cada 0,1 s</text><text x="64" y="52" fill="${COR.tintaFraca}" font-size="12">${subtitulo}</text>${escala}${mapa}</svg></body></html>`
+}
+
 /** Preenche o "Novo cronômetro" do pop até a frase. */
 async function escreverCronometro(painel: Locator, tempo: string, rotulo: string, frase: string): Promise<void> {
   const campoDoTempo = painel.getByLabel('Tempo (mm:ss)')
@@ -137,7 +291,7 @@ test.afterEach(async () => {
   await fecharAsJogadoras()
 })
 
-test('o mestre cria 10 s com frase, tremor, pausa e estado; a Bia vê contar e o zero; o 2º, segurado, zera calado', async ({ page: mestre, browser, baseURL }) => {
+test('o mestre cria 10 s com frase, tremor, pausa e estado; a Bia vê contar e o zero; o 2º, segurado, zera calado; o zerado se dispensa; sem frase, o tremor é o recado', async ({ page: mestre, browser, baseURL }) => {
   test.setTimeout(360_000)
   mestre.setDefaultTimeout(15_000)
   mestre.setDefaultNavigationTimeout(180_000)
@@ -170,13 +324,13 @@ test('o mestre cria 10 s com frase, tremor, pausa e estado; a Bia vê contar e o
   const comecou = Date.now()
   await ligarMedida(bia)
 
-  // 3. A Bia vê "Bomba" contando. A folha de contato vai do 00:10 ao zero, com o recado do abalo inteiro.
+  // 3. A Bia vê "Bomba" contando. A folha de contato vai do 00:10 ao zero, com a frase do zero inteira.
   //    No meio da contagem, o mestre: o relógio do cartão andou e o "Novo cronômetro" ficou recolhido
   //    numa linha, nada cortado (print 04). Sem esperar o tique do mestre, para não atrasar os quadros.
   await expect(bia.getByRole('timer', { name: /^Bomba: 00:\d\d/ }), 'a Bia deveria ver a Bomba contando').toBeVisible({ timeout: ESPERA })
   const placa = await caixaDe(bia.locator('.crono-pilha'), 'a placa da Bia')
   const centro = placa.x + placa.width / 2
-  // Largo o bastante para o recado inteiro (ele abre depois do painel) e a borda direita do painel.
+  // Largo o bastante para a placa com a frase e a borda direita do painel.
   const recorte = { x: centro - 280, y: 0, width: 560, height: 260 }
   const quadros: { imagem: string; ms: number }[] = []
   // No meio de cada segundo: a vista da Bia conta a partir de quando a mensagem chega, uns décimos depois do clique.
@@ -185,6 +339,8 @@ test('o mestre cria 10 s com frase, tremor, pausa e estado; a Bia vê contar e o
     if (espera > 0) await bia.waitForTimeout(espera)
     quadros.push({ imagem: (await bia.screenshot({ clip: recorte, animations: 'allow' })).toString('base64'), ms: Date.now() - comecou })
     if (momento === 3_600) await bia.screenshot({ path: `${PROVAS}/02-jogadora-vendo-contar.png` })
+    // Por volta do 00:04 na placa da Bia: liga a amostra do gráfico do zero (do 00:03 até o mapa parar de tremer).
+    if (momento === 6_600) await ligarGrafico(bia)
     if (momento === 4_600) {
       await expect(cartao.getByRole('timer'), 'o relógio do mestre anda').not.toHaveText('00:10')
       await expect(cartao, 'o cartão inteiro à vista').toBeInViewport({ ratio: 1 })
@@ -194,27 +350,34 @@ test('o mestre cria 10 s com frase, tremor, pausa e estado; a Bia vê contar e o
   }
   expect(quadros[0]?.ms ?? Infinity, 'o 1º quadro da folha ainda no 00:10').toBeLessThan(1_000)
 
-  // 4. No zero: frase, abalo e "Cena parada" na Bia. O recado abre abaixo da placa e não cobre o "Ficha".
+  // 4. No zero: a frase e o mapa que treme junto dela, um evento só (conselho, volta 4): nenhum recado "Tudo treme!".
+  //    A pílula diz "Cena parada". O gráfico do zero: o tique cresce o número uma vez por segundo e volta ao tamanho; o
+  //    mapa fica parado enquanto conta, treme no zero e para de novo.
   await expect(bia.getByRole('alert').filter({ hasText: FRASE }), 'a Bia deveria ler a frase do zero').toBeVisible({ timeout: ESPERA })
   await expect(bia.getByRole('timer', { name: 'Bomba: acabou o tempo' })).toBeVisible()
-  const recado = bia.locator('.pp-note').filter({ hasText: TREMOR })
-  await expect(recado, 'o abalo do zero chega à Bia').toBeVisible({ timeout: ESPERA })
-  await bia.waitForTimeout(700)
+  await bia.waitForTimeout(GRAFICO_ATE_S * 1000)
+  const amostras = await lerGrafico(bia)
+  await expect(bia.locator('.pp-note').filter({ hasText: TREMOR }), 'com a frase, o tremor não manda recado próprio').toHaveCount(0)
   const medida = await lerMedida(bia)
   const pilula = bia.locator('.pp-notice--pause')
   await expect(pilula, 'a pausa do cronômetro diz "Cena parada"').toHaveText('Cena parada', { timeout: ESPERA })
   await expect(pilula).not.toContainText('grupo')
-  const placaNoZero = await caixaDe(bia.locator('.crono-pilha'), 'a placa no zero')
-  const caixaDoRecado = await caixaDe(recado, 'o recado do abalo')
-  expect(caixaDoRecado.y, 'o recado abre abaixo da placa, com folga').toBeGreaterThanOrEqual(placaNoZero.y + placaNoZero.height + 8)
-  expect(seCruzam(caixaDoRecado, await caixaDe(bia.getByRole('button', { name: 'Ficha de personagem', exact: true }), 'o botão Ficha')), 'o recado não cobre o "Ficha"').toBe(false)
-  // Na área livre do mapa: depois do painel aberto (coluna, a 1280x800), sem encostar no canto de cima à direita nem no zoom.
-  const painelDaBia = await caixaDe(bia.locator('.pp-panel'), 'o painel da Bia')
-  expect(painelDaBia.width, 'o painel da Bia aberto, como coluna').toBeGreaterThan(200)
-  expect(caixaDoRecado.x, 'o recado começa 8 px depois do painel').toBeGreaterThanOrEqual(painelDaBia.x + painelDaBia.width + 8)
-  expect(seCruzam(caixaDoRecado, await caixaDe(bia.getByText('Fora das salas', { exact: true }), '"Fora das salas"')), 'o recado não encosta em "Fora das salas"').toBe(false)
-  expect(seCruzam(caixaDoRecado, await caixaDe(bia.locator('.pp-zoom'), 'o zoom')), 'o recado não encosta no zoom').toBe(false)
   await bia.screenshot({ path: `${PROVAS}/03-o-zero.png` })
+  const zero = amostras.find((amostra) => amostra.estado === 'zerou')?.t
+  if (zero === undefined) throw new Error('a amostra do gráfico não viu a placa zerar')
+  for (const texto of ['00:03', '00:02', '00:01']) {
+    const escalas = amostras.filter((amostra) => amostra.texto === texto && amostra.estado === 'urgente').map((amostra) => amostra.escala)
+    expect(Math.max(...escalas), `${texto}: o tique cresce o número`).toBeGreaterThanOrEqual(1.03)
+    expect(Math.min(...escalas), `${texto}: e o número volta ao tamanho antes do próximo`).toBeLessThanOrEqual(1.002)
+  }
+  const deslocamento = (amostra: AmostraDoZero) => Math.hypot(amostra.dx, amostra.dy)
+  const contando = amostras.filter((amostra) => amostra.t < zero && amostra.t >= zero + GRAFICO_DE_S * 1000)
+  const noZero = amostras.filter((amostra) => amostra.t >= zero && amostra.t < zero + GRAFICO_ATE_S * 1000)
+  expect(Math.max(...contando.map(deslocamento)), 'o mapa parado enquanto conta').toBeLessThanOrEqual(0.5)
+  expect(Math.max(...noZero.map(deslocamento)), 'o mapa treme no zero, junto da frase').toBeGreaterThanOrEqual(3)
+  const ultimaNoZero = noZero.at(-1)
+  if (ultimaNoZero === undefined) throw new Error('a amostra do gráfico parou antes do zero')
+  expect(deslocamento(ultimaNoZero), 'e para de tremer').toBeLessThanOrEqual(0.5)
 
   // 4b. No mestre: zerou, a cena pausada (Grupo) e a Maré baixa (Aventura).
   await expect(cartao.getByText('Zerou', { exact: true }), 'o cartão do mestre deveria dizer que zerou').toBeVisible({ timeout: ESPERA })
@@ -249,6 +412,54 @@ test('o mestre cria 10 s com frase, tremor, pausa e estado; a Bia vê contar e o
   await bia.waitForTimeout(1_500)
   await expect(bia.getByRole('alert').filter({ hasText: FRASE_SEGURADA }), 'segurado: nenhuma frase').toHaveCount(0)
   expect(await bia.getByText(TREMOR).count(), 'segurado: nenhum abalo novo').toBe(tremoresAntes)
+
+  // 6. O mestre dispensa a Bomba zerada pela pastilha do topo, sem abrir o painel (conselho, volta 4): a pílula some do
+  //    mestre e a placa some da Bia; o Gás fica (print 06, com as duas pastilhas zeradas).
+  await mestre.keyboard.press('Escape')
+  await expect(painel, 'o pop fechado').toBeHidden()
+  const dispensarBomba = mestre.getByRole('button', { name: 'Dispensar Bomba', exact: true })
+  await expect(dispensarBomba, 'a pastilha da Bomba zerada é um botão').toBeVisible()
+  await mestre.screenshot({ path: `${PROVAS}/06-mestre-dispensa.png` })
+  await dispensarBomba.click()
+  await expect(dispensarBomba, 'a pílula da Bomba some do mestre').toHaveCount(0)
+  await expect(bia.getByRole('timer', { name: /^Bomba/ }), 'a placa da Bomba some da Bia').toHaveCount(0, { timeout: ESPERA })
+  await expect(bia.getByRole('timer', { name: 'Gás: acabou o tempo' }), 'o Gás, não dispensado, fica').toBeVisible()
+
+  // 7. Sem frase, o tremor é o recado de sempre: "Muralha", 00:02, só "Tremer a tela". O recado abre abaixo da pilha,
+  //    na área livre do mapa (8 px depois do painel aberto), sem cobrir o "Ficha".
+  await mestre.getByRole('button', { name: 'Cronômetro', exact: true }).click()
+  await painel.getByRole('button', { name: /Novo cronômetro/ }).click()
+  const tempoDaMuralha = painel.getByLabel('Tempo (mm:ss)')
+  await tempoDaMuralha.press('Control+a')
+  await tempoDaMuralha.pressSequentially('00:02', { delay: 20 })
+  await painel.getByLabel('Rótulo').pressSequentially('Muralha', { delay: 20 })
+  await painel.getByRole('switch', { name: 'Tremer a tela' }).click()
+  await criar.click()
+  await painel.getByRole('region', { name: 'Cronômetro Muralha' }).getByRole('button', { name: 'Começar', exact: true }).click()
+  const recado = bia.locator('.pp-note').filter({ hasText: TREMOR })
+  await expect(recado, 'sem frase, o abalo do zero chega à Bia').toBeVisible({ timeout: ESPERA })
+  await expect(bia.getByRole('timer', { name: 'Muralha: acabou o tempo' })).toBeVisible()
+  // O cartão entra e sacode (160 ms + 300 ms): mede depois de parado.
+  await bia.waitForTimeout(700)
+  const pilhaNoZero = await caixaDe(bia.locator('.crono-pilha'), 'a pilha no zero')
+  const caixaDoRecado = await caixaDe(recado, 'o recado do abalo')
+  expect(caixaDoRecado.y, 'o recado abre abaixo da pilha, com folga').toBeGreaterThanOrEqual(pilhaNoZero.y + pilhaNoZero.height + 8)
+  expect(seCruzam(caixaDoRecado, await caixaDe(bia.getByRole('button', { name: 'Ficha de personagem', exact: true }), 'o botão Ficha')), 'o recado não cobre o "Ficha"').toBe(false)
+  // Na área livre do mapa: depois do painel aberto (coluna, a 1280x800), sem encostar no canto de cima à direita nem no zoom.
+  const painelDaBia = await caixaDe(bia.locator('.pp-panel'), 'o painel da Bia')
+  expect(painelDaBia.width, 'o painel da Bia aberto, como coluna').toBeGreaterThan(200)
+  expect(caixaDoRecado.x, 'o recado começa 8 px depois do painel').toBeGreaterThanOrEqual(painelDaBia.x + painelDaBia.width + 8)
+  expect(seCruzam(caixaDoRecado, await caixaDe(bia.getByText('Fora das salas', { exact: true }), '"Fora das salas"')), 'o recado não encosta em "Fora das salas"').toBe(false)
+  expect(seCruzam(caixaDoRecado, await caixaDe(bia.locator('.pp-zoom'), 'o zoom')), 'o recado não encosta no zoom').toBe(false)
+
+  // O gráfico do zero, a cada 0,1 s: os números (.json) e o desenho (.png).
+  const faixas = faixasDe100ms(amostras, zero)
+  writeFileSync(`${PROVAS}/grafico-do-zero.json`, `${JSON.stringify({ quando: new Date().toISOString(), tela: '1280x800, jogadora, Bomba com frase e tremor', faixaS: FAIXA_DO_GRAFICO_S, faixas }, null, 2)}\n`)
+  const grafico = await bia.context().newPage()
+  await grafico.setViewportSize({ width: 960, height: 600 })
+  await grafico.setContent(desenharGrafico(faixas))
+  await grafico.screenshot({ path: `${PROVAS}/grafico-do-zero.png` })
+  await grafico.close()
 
   // A folha de contato numa imagem só, montada numa página à parte.
   const folha = await bia.context().newPage()

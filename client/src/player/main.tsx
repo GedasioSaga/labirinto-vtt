@@ -265,7 +265,7 @@ export function Session(props: SessionProps) {
         {painelDoJogador({ ...medidaEConversa, ...fichasEInventario, ...estadoEFerramentas, ...pinoAbertoEPuzzle, ...menusNotasECaminho, ...props, ...telaDaMesa, ...documentos, state })}
         {faixasECantos({ ...props, ...fichasEInventario, ...estadoEFerramentas, ...telaDaMesa, ...menusNotasECaminho, ...documentos, state })}
         {cartoesDaMesa({ ...menusNotasECaminho, ...revelacaoECartoes, ...pinoAbertoEPuzzle, ...props, ...estadoEFerramentas, ...fichasEInventario, ...documentos, ...telaDaMesa, ...medidaEConversa, state })}
-        {recadosERespostas({ ...medidaEConversa, ...telaDaMesa, ...revelacaoECartoes, ...fichasEInventario, ...props, ...pinoAbertoEPuzzle, state })}
+        {recadosERespostas({ ...estadoEFerramentas, ...medidaEConversa, ...telaDaMesa, ...revelacaoECartoes, ...fichasEInventario, ...props, ...pinoAbertoEPuzzle, state })}
         {/* BILHETE NO LUGAR: o bilhete tocado no mapa, no mesmo cartão do recado.
             Espera chegada, recados de fora, recado e texto de Sala fecharem: um cartão de cada vez no mesmo lugar. */}
         <PlayerMarkCard

@@ -3,6 +3,7 @@ import {
   acoesDevidas,
   ajustarCronometro,
   comecarCronometro,
+  comoTremeAoZerar,
   cronometrosParaGuardar,
   lerCronometrosGuardados,
   marcarZerado,
@@ -11,6 +12,7 @@ import {
   proximoZeroEm,
   restanteEm,
   zerouAgora,
+  type AcaoAoZerar,
 } from './cronometro'
 
 describe('cronômetro: a regra pura', () => {
@@ -54,6 +56,18 @@ describe('cronômetro: a regra pura', () => {
     })
     expect(acoesDevidas(ponte).map((acao) => acao.tipo)).toEqual(['frase', 'pausar', 'estado'])
     expect(acoesDevidas({ ...ponte, segurar: true })).toEqual([])
+  })
+
+  it('o tremor do zero: com a frase, um evento só; sem frase, o recado; segurado, nada (conselho, volta 4)', () => {
+    const base = { id: 'c5', rotulo: 'Bomba', totalMs: 10_000, cena: 'cena_porao' }
+    const tremer: AcaoAoZerar = { tipo: 'tremer', ligada: true }
+    const comFrase = novoCronometro({ ...base, aoZerar: [{ tipo: 'frase', ligada: true, texto: 'A ponte desaba!' }, tremer] })
+    expect(comoTremeAoZerar(comFrase)).toBe('com-a-frase')
+    // Frase desligada ou só de espaços não chega ao jogador: o tremor volta a ser o recado.
+    expect(comoTremeAoZerar(novoCronometro({ ...base, aoZerar: [{ tipo: 'frase', ligada: false, texto: 'A ponte desaba!' }, tremer] }))).toBe('recado')
+    expect(comoTremeAoZerar(novoCronometro({ ...base, aoZerar: [{ tipo: 'frase', ligada: true, texto: '   ' }, tremer] }))).toBe('recado')
+    expect(comoTremeAoZerar({ ...comFrase, segurar: true })).toBeNull()
+    expect(comoTremeAoZerar(novoCronometro(base))).toBeNull()
   })
 
   it('vai à mesa pausado e volta pausado; o torto sai sem quebrar o resto', () => {

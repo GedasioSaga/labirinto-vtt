@@ -1,7 +1,7 @@
 /**
  * CRONÔMETRO, a tela do mestre (plano das mecânicas novas, seção 5): criar
  * (tempo, rótulo, quem vê, estilo, tique, pulso e o que acontece ao zerar) e,
- * durante a contagem, Começar/Pausar, −30 s, +30 s, Segurar e Parar.
+ * durante a contagem, Começar/Pausar, −30 s, +30 s, Segurar e Parar (zerado: Dispensar).
  *
  * Lê a regra de `regras/cronometro.ts` e a sessão de `stores/cronometroStore.ts`:
  * nunca de `net/` (muro `tela-sem-rede`). As ações ao zerar ficam aqui e na
@@ -90,8 +90,9 @@ function CartaoDoCronometro({ cronometro, agora }: { cronometro: Cronometro; ago
         <Botao tamanho="p" aria-pressed={cronometro.segurar} title="Ao zerar, nenhuma ação acontece" onClick={() => loja.segurar(cronometro.id, !cronometro.segurar, Date.now())}>
           Segurar
         </Botao>
-        <Botao tamanho="p" variante="perigo" onClick={() => loja.parar(cronometro.id, Date.now())}>
-          Parar
+        {/* Zerado, já parou: o mesmo botão só o dispensa (some daqui e da placa dos jogadores). */}
+        <Botao tamanho="p" variante={cronometro.zerado ? undefined : 'perigo'} onClick={() => loja.parar(cronometro.id, Date.now())}>
+          {cronometro.zerado ? 'Dispensar' : 'Parar'}
         </Botao>
       </Acoes>
     </section>
@@ -220,7 +221,8 @@ function NovoCronometro({ cenaAberta, estados, onFechar }: NovoCronometroProps) 
         />
       </div>
       <fieldset className="crm-novo__zero">
-        <legend>Ao zerar (jogadores só leem a frase)</legend>
+        {/* Os jogadores veem a frase e sentem o tremor, mas nunca a pausa nem o estado por trás (conselho, volta 4). */}
+        <legend>Ao zerar (jogadores só veem o resultado)</legend>
         <div className="crm-novo__par">
           <CampoLiga rotulo="Mostrar frase" ligado={rascunho.frase.ligada} onChange={(ligada) => mudar({ frase: { ...rascunho.frase, ligada } })} />
           <CampoLiga rotulo="Tremer a tela" ligado={rascunho.tremer} onChange={(tremer) => mudar({ tremer })} />

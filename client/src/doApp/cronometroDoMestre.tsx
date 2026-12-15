@@ -3,11 +3,12 @@
  *
  * - `AtalhoDoCronometro`: a linha no topo da sala (livro da mesa), com o botão
  *   "Cronômetro" que abre o painel (`components/painelDaSala/Cronometro.tsx`) e
- *   uma pastilha por cronômetro, com o tempo andando;
+ *   uma pastilha por cronômetro, com o tempo andando; a do zerado o dispensa;
  * - `VigiaDoCronometro`: sempre montado na tela do editor, sem desenho. Vê o
  *   zero, marca e dispara as ações do mestre (tremer, pausar a cena, trocar o
  *   estado do mundo). A frase vai ao jogador pelo fio, sozinha
- *   (`net/cronometroNoHost.ts`). O relógio andando NÃO grava a mesa (conselho,
+ *   (`net/cronometroNoHost.ts`), e o tremor com frase vai junto dela; o abalo
+ *   "Tudo treme!" é só o tremor sem frase. O relógio andando NÃO grava a mesa (conselho,
  *   volta 1: deixaria a aventura por salvar e cancelaria o "Voltar no tempo");
  *   quem grava o restante de agora é o Salvar (`doApp/arquivoDoEditor.tsx`).
  */
@@ -16,24 +17,25 @@ import { Botao } from '../components/grimorio/Botao'
 import { Pop } from '../components/grimorio/Pop'
 import { IconeDoLivro } from '../components/livro/icones'
 import { PainelDoCronometro, useAgoraDoCronometro } from '../components/painelDaSala/Cronometro'
-import { acoesDevidas, estaRodando, formatarTempo, proximoZeroEm, restanteEm, vistoPorTodas, zerouAgora, type Cronometro } from '../regras/cronometro'
+import { acoesDevidas, comoTremeAoZerar, estaRodando, formatarTempo, proximoZeroEm, restanteEm, vistoPorTodas, zerouAgora, type Cronometro } from '../regras/cronometro'
 import type { EstadoDoMundo } from '../lib/estadoDoMundo'
 import type { HostBridge } from '../net/hostBridge'
 import { useAdventureStore } from '../stores/adventureStore'
 import { useCronometroStore } from '../stores/cronometroStore'
 
-/** O que o abalo do zero diz (a frase do mestre, se houver, vai no próprio cronômetro). */
+/** O que o abalo do zero diz quando não há frase (com a frase, a tela treme junto dela, sem recado). */
 const TEXTO_DO_TREMOR = 'Tudo treme!'
 
 export interface VigiaDoCronometroProps {
-  hostBridgeRef: RefObject<HostBridge | null>
+  /** Do mestre, o vigia só usa o abalo (o tremor sem frase). */
+  hostBridgeRef: RefObject<Pick<HostBridge, 'abalo'> | null>
   /** O mesmo "Pausar cena" da lista Cenas (sincroniza a tela do mestre). */
   pausarCena: (sceneId: string) => void
   /** As fichas na mão dos jogadores: a troca de estado não as arranca do lugar. */
   fichasDosJogadores: () => ReadonlySet<string>
 }
 
-function tremer(bridge: HostBridge | null, cronometro: Cronometro): void {
+function tremer(bridge: Pick<HostBridge, 'abalo'> | null, cronometro: Cronometro): void {
   if (bridge === null) return
   const todos = vistoPorTodas(cronometro)
   bridge.abalo({ sceneId: cronometro.cena }, { perto: TEXTO_DO_TREMOR, andar: todos ? TEXTO_DO_TREMOR : '', longe: todos ? TEXTO_DO_TREMOR : '' }, [])
@@ -64,7 +66,8 @@ export function VigiaDoCronometro(props: VigiaDoCronometroProps) {
         const { hostBridgeRef, pausarCena, fichasDosJogadores } = ultimas.current
         for (const cronometro of zerados) {
           for (const acao of acoesDevidas(cronometro)) {
-            if (acao.tipo === 'tremer') tremer(hostBridgeRef.current, cronometro)
+            // Com a frase, o tremor vai no próprio cronômetro (`treme`, cronometroNoHost.ts): um evento só.
+            if (acao.tipo === 'tremer' && comoTremeAoZerar(cronometro) === 'recado') tremer(hostBridgeRef.current, cronometro)
             else if (acao.tipo === 'pausar' && cronometro.cena !== null) pausarCena(cronometro.cena)
             else if (acao.tipo === 'estado') useAdventureStore.getState().trocarEstadoDoMundo(acao.estadoId, acao.valor, fichasDosJogadores())
           }
@@ -94,6 +97,37 @@ export interface AtalhoDoCronometroProps {
   estados: readonly EstadoDoMundo[]
 }
 
+/**
+ * A pastilha de um cronômetro no topo da sala. A do que conta só mostra o tempo; a do zerado é o
+ * botão que o dispensa: some daqui e da placa dos jogadores, sem abrir o painel (conselho, volta 4).
+ */
+function PastilhaDoCronometro({ cronometro, agora }: { cronometro: Cronometro; agora: number }) {
+  const tempo = `${cronometro.rotulo.length > 0 ? `${cronometro.rotulo} ` : ''}${formatarTempo(restanteEm(cronometro, agora))}`
+  if (!cronometro.zerado) {
+    return (
+      <span className="crm-pastilha" aria-hidden="true">
+        {tempo}
+      </span>
+    )
+  }
+  const nome = cronometro.rotulo.length > 0 ? cronometro.rotulo : 'Cronômetro'
+  return (
+    <button
+      type="button"
+      className="crm-pastilha"
+      data-zerado=""
+      aria-label={`Dispensar ${nome}`}
+      title="Dispensar: some daqui e da tela dos jogadores"
+      onClick={() => useCronometroStore.getState().parar(cronometro.id, Date.now())}
+    >
+      {tempo}
+      <span className="crm-pastilha__fechar" aria-hidden="true">
+        ×
+      </span>
+    </button>
+  )
+}
+
 /** "Cronômetro" no topo da sala: o botão que abre o painel e as pastilhas dos que existem. */
 export function AtalhoDoCronometro({ cenaAberta, estados }: AtalhoDoCronometroProps) {
   const [aberto, setAberto] = useState(false)
@@ -107,10 +141,7 @@ export function AtalhoDoCronometro({ cenaAberta, estados }: AtalhoDoCronometroPr
         Cronômetro
       </Botao>
       {lista.map((cronometro) => (
-        <span key={cronometro.id} className="crm-pastilha" data-zerado={cronometro.zerado || undefined} aria-hidden="true">
-          {cronometro.rotulo.length > 0 ? `${cronometro.rotulo} ` : ''}
-          {formatarTempo(restanteEm(cronometro, agora))}
-        </span>
+        <PastilhaDoCronometro key={cronometro.id} cronometro={cronometro} agora={agora} />
       ))}
       <Pop aberto={aberto} gatilho={gatilho} onFechar={() => setAberto(false)} lado="esq" tipo="dialogo" rotulo="Cronômetro" titulo="Cronômetro">
         <PainelDoCronometro cenaAberta={cenaAberta} estados={estados} />

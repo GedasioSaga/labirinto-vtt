@@ -7,8 +7,10 @@ import type { usarRevelacaoECartoes } from './usarRevelacaoECartoes'
 import type { usarFichasEInventario } from './usarFichasEInventario'
 import type { SessionProps, EstadoNaMesa } from './tipos'
 import type { usarPinoAbertoEPuzzle } from './usarPinoAbertoEPuzzle'
+import type { usarEstadoEFerramentas } from './usarEstadoEFerramentas'
 import { PlayerAlarmBanner } from '../PlayerAlarmBanner'
 import { CronometrosDaMesa } from './Cronometro'
+import { tremer } from '../../components/batalha/EfeitosDaBatalha'
 import { PlayerNoteCard, ARRIVAL_CARD_TITLE } from '../PlayerNoteCard'
 import { formatNoteTime } from '../PlayerNotebook'
 import { letterTitle } from '../../lib/correio'
@@ -19,9 +21,12 @@ import { PlayerCallButton } from '../PlayerCallButton'
 import { PlayerSecretCheckCard, SECRET_CHECK_NOTICE_TEXT } from '../PlayerSecretCheckCard'
 import { PlayerNoiseCue } from '../PlayerNoiseCue'
 
-type EntradaDeRecadosERespostas = Pick<ReturnType<typeof usarMedidaEConversa>, 'closeArrival'> & Pick<ReturnType<typeof calcularTelaDaMesa>, 'noCardOnTop' | 'clueCardOpen' | 'actionReply'> & Pick<ReturnType<typeof usarRevelacaoECartoes>, 'awayNotes' | 'closeAwayNotes' | 'closeNote' | 'closeActionReply' | 'closeDoorReply' | 'closeActedOn' | 'closeRoomText'> & Pick<ReturnType<typeof usarFichasEInventario>, 'tradeStock'> & Pick<SessionProps, 'connection'> & Pick<ReturnType<typeof usarPinoAbertoEPuzzle>, 'avisoCongelado'> & {
+type EntradaDeRecadosERespostas = Pick<ReturnType<typeof usarMedidaEConversa>, 'closeArrival'> & Pick<ReturnType<typeof calcularTelaDaMesa>, 'noCardOnTop' | 'clueCardOpen' | 'actionReply'> & Pick<ReturnType<typeof usarRevelacaoECartoes>, 'awayNotes' | 'closeAwayNotes' | 'closeNote' | 'closeActionReply' | 'closeDoorReply' | 'closeActedOn' | 'closeRoomText'> & Pick<ReturnType<typeof usarFichasEInventario>, 'tradeStock'> & Pick<SessionProps, 'connection'> & Pick<ReturnType<typeof usarPinoAbertoEPuzzle>, 'avisoCongelado'> & Pick<ReturnType<typeof usarEstadoEFerramentas>, 'mapaQueTreme'> & {
   state: EstadoNaMesa
 }
+
+/** O tremor do zero do cronômetro: o do meio da batalha (o mesmo invólucro do mapa, 220 ms). */
+const TREMOR_DO_ZERO_PX = 7
 
 /**
  * Os recados e as respostas da mesa, na mesma ordem de antes (antes do cartão do bilhete, que fica no `main.tsx`).
@@ -29,7 +34,7 @@ type EntradaDeRecadosERespostas = Pick<ReturnType<typeof usarMedidaEConversa>, '
 export function recadosERespostas(ctx: EntradaDeRecadosERespostas) {
   const {
     state, closeArrival, noCardOnTop, clueCardOpen, awayNotes, closeAwayNotes, closeNote, actionReply, closeActionReply, closeDoorReply, closeActedOn,
-    closeRoomText, tradeStock, connection, avisoCongelado,
+    closeRoomText, tradeStock, connection, avisoCongelado, mapaQueTreme,
   } = ctx
   return (
     <>
@@ -37,8 +42,9 @@ export function recadosERespostas(ctx: EntradaDeRecadosERespostas) {
         // `key` no id: alarme novo remonta a faixa (anima, anuncia e vibra de novo).
         <PlayerAlarmBanner key={state.alarm.id} text={state.alarm.text} vibrationTarget={typeof navigator === 'undefined' ? undefined : navigator} />
       )}
-      {/* CRONÔMETRO do mestre: no alto, abaixo do alarme; conta sozinho a partir da chegada. */}
-      <CronometrosDaMesa cronometros={state.cronometros} />
+      {/* CRONÔMETRO do mestre: no alto, abaixo do alarme; conta sozinho a partir da chegada. No zero
+          com a frase e o tremor, o mapa treme junto da frase, sem o recado "Tudo treme!". */}
+      <CronometrosDaMesa cronometros={state.cronometros} onTremor={() => tremer(mapaQueTreme.current, TREMOR_DO_ZERO_PX)} />
       {state.arrival ? (
         // TEXTO DE CHEGADA: o mesmo cartão, no mesmo lugar do recado. Os
         // outros esperam, guardados, até este fechar.

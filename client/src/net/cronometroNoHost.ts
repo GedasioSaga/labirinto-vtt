@@ -10,10 +10,11 @@
  * a deriva e cobre quem perdeu uma mensagem.
  *
  * O que sai é LISTA BRANCA (`cronometroParaJogador`): id, rótulo, tempos,
- * estilo, tique, pulso, zerado e a frase depois do zero. Nunca a cena, as ações
+ * estilo, tique, pulso, zerado e, depois do zero, a frase e o tremor que vem com
+ * ela (`treme`). Nunca a cena, as ações
  * ao zerar, o estado do mundo nem o "Segurar".
  */
-import { estaRodando, fraseAoZerar, jogadorVeOCronometro, restanteEm, type Cronometro } from '../regras/cronometro'
+import { comoTremeAoZerar, estaRodando, fraseAoZerar, jogadorVeOCronometro, restanteEm, type Cronometro } from '../regras/cronometro'
 import { REENVIO_DO_CRONOMETRO_MS, type CronometroNoFio } from './protocoloDoCronometro'
 import type { Outbound } from './sessao/tiposDosPedidos'
 
@@ -45,6 +46,8 @@ export function cronometroParaJogador(cronometro: Cronometro, agora: number): Cr
   if (cronometro.zerado) noFio.zerado = true
   const frase = fraseAoZerar(cronometro)
   if (frase !== undefined) noFio.frase = frase
+  // Só junto da frase: sem ela, o tremor vai pelo abalo do vigia ("Tudo treme!").
+  if (frase !== undefined && comoTremeAoZerar(cronometro) === 'com-a-frase') noFio.treme = true
   return noFio
 }
 

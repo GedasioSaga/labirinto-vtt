@@ -141,3 +141,37 @@
   border-color: #e2553f;
   color: #f0a08f;
 }
+
+/* A do zerado é botão: um clique dispensa (some daqui e da placa dos jogadores; conselho, volta 4). */
+button.crm-pastilha {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: inherit;
+  line-height: inherit;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.crm-pastilha:hover {
+    background: rgb(226 85 63 / 16%);
+  }
+}
+
+button.crm-pastilha:active {
+  transform: scale(0.97);
+}
+
+button.crm-pastilha:focus-visible {
+  outline: 2px solid var(--lb-gr-latao-1, #f6cb84);
+  outline-offset: 2px;
+}
+
+.crm-pastilha__fechar {
+  font-size: 14px;
+  line-height: 1;
+}

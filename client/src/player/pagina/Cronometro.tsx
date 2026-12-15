@@ -6,7 +6,8 @@
  *
  * Movimento (skills do Emil): o número só mexe nos últimos 10 s, um tique de
  * 180 ms (`transform` e `opacity`, ease-out forte) por segundo; no zero, o pulso
- * vermelho (anel por `transform`/`opacity`, 3 vezes) se o mestre ligou. A
+ * vermelho (anel por `transform`/`opacity`, 3 vezes) se o mestre ligou; com a
+ * frase e o tremor, o mapa treme uma vez junto da frase (`onTremor`). A
  * ampulheta escoa por `transform: scaleY` linear. Movimento reduzido: só a cor.
  * Um render por segundo; nada roda com tudo pausado.
  */
@@ -18,6 +19,8 @@ import './cronometro.css'
 
 export interface CronometrosDaMesaProps {
   cronometros: { lista: CronometroNoFio[]; recebidoEm: number } | undefined
+  /** O zero chegou com a frase e o tremor (`treme`): a página treme o mapa, uma vez. */
+  onTremor?: () => void
 }
 
 /** O que falta na tela: quem conta anda desde a chegada da lista. */
@@ -70,7 +73,19 @@ function Ampulheta({ fracao, rodando }: { fracao: number; rodando: boolean }) {
   )
 }
 
-function UmCronometro({ cronometro, recebidoEm, agora }: { cronometro: CronometroNoFio; recebidoEm: number; agora: number }) {
+/**
+ * Treme uma vez quando o `treme` chega (o zero com a frase). O reenvio não muda o valor e não treme
+ * de novo; quem já chega com ele (entrou depois do zero) começa do valor de agora e não treme.
+ */
+function useTremorDoZero(treme: boolean, onTremor: (() => void) | undefined): void {
+  const antes = useRef(treme)
+  useEffect(() => {
+    if (treme && !antes.current) onTremor?.()
+    antes.current = treme
+  }, [treme, onTremor])
+}
+
+function UmCronometro({ cronometro, recebidoEm, agora, onTremor }: { cronometro: CronometroNoFio; recebidoEm: number; agora: number; onTremor: (() => void) | undefined }) {
   const restante = restanteLocal(cronometro, recebidoEm, agora)
   const zerou = cronometro.zerado === true || restante <= 0
   const urgente = !zerou && cronometro.rodando && restante <= TIQUE_DOS_ULTIMOS_MS
@@ -80,6 +95,7 @@ function UmCronometro({ cronometro, recebidoEm, agora }: { cronometro: Cronometr
   useEffect(() => {
     if (urgente && cronometro.tique !== undefined) tocarTique(cronometro.tique)
   }, [urgente, segundo, cronometro.tique])
+  useTremorDoZero(cronometro.treme === true, onTremor)
 
   const nome = cronometro.rotulo.trim().length > 0 ? cronometro.rotulo : 'Cronômetro'
   return (
@@ -146,7 +162,7 @@ function PilhaDosCronometros({ children }: { children: ReactNode }) {
 }
 
 /** Os cronômetros que o mestre mostra a este jogador (até 3), empilhados no alto. */
-export function CronometrosDaMesa({ cronometros }: CronometrosDaMesaProps) {
+export function CronometrosDaMesa({ cronometros, onTremor }: CronometrosDaMesaProps) {
   const [agora, setAgora] = useState(() => performance.now())
 
   useEffect(() => {
@@ -162,7 +178,7 @@ export function CronometrosDaMesa({ cronometros }: CronometrosDaMesaProps) {
   return (
     <PilhaDosCronometros>
       {cronometros.lista.map((cronometro) => (
-        <UmCronometro key={cronometro.id} cronometro={cronometro} recebidoEm={cronometros.recebidoEm} agora={visto} />
+        <UmCronometro key={cronometro.id} cronometro={cronometro} recebidoEm={cronometros.recebidoEm} agora={visto} onTremor={onTremor} />
       ))}
     </PilhaDosCronometros>
   )

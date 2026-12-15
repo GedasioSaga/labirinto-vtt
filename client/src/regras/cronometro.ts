@@ -179,6 +179,20 @@ export function fraseAoZerar(cronometro: Cronometro): string | undefined {
   return frase?.tipo === 'frase' ? frase.texto.trim().slice(0, FRASE_DO_CRONOMETRO_MAX) : undefined
 }
 
+/** Como o tremor do zero chega ao jogador: junto da frase, como o recado de sempre, ou não chega. */
+export type TremorAoZerar = 'com-a-frase' | 'recado' | null
+
+/**
+ * O tremor do zero (conselho, volta 4). Com a frase, a tela treme junto dela, sem recado próprio:
+ * no zero o jogador vê um evento só. Sem frase, o tremor é o recado "Tudo treme!" (o abalo de
+ * sempre). Desligado ou segurado, `null`. Vale antes e depois de marcado o zero.
+ */
+export function comoTremeAoZerar(cronometro: Cronometro): TremorAoZerar {
+  const devidas = acoesDevidas(cronometro)
+  if (!devidas.some((acao) => acao.tipo === 'tremer')) return null
+  return devidas.some((acao) => acao.tipo === 'frase') ? 'com-a-frase' : 'recado'
+}
+
 /** Quantos ms até o próximo zero dos que contam; `null` = nenhum contando. */
 export function proximoZeroEm(lista: readonly Cronometro[], agora: number): number | null {
   let menor: number | null = null

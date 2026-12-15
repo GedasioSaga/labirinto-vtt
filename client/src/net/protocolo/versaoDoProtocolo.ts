@@ -353,5 +353,9 @@
  * página conta sozinha a partir do recebimento. Nunca viajam a cena, as ações
  * ao zerar, o estado do mundo nem o "Segurar": no zero, só a frase (se o mestre
  * ligou), e o tremor pelo `abalo` de sempre. Jogador antigo ignora o tipo.
+ * 15/12/2026 (conselho, volta 4): com a frase, o tremor vem no próprio item
+ * (`treme: true`, só depois do zero e junto da frase) e a página treme o mapa,
+ * sem o recado "Tudo treme!"; sem frase, segue pelo `abalo`. Campo opcional e
+ * tolerante: a página antiga o ignora e vê só a frase.
  */
 export const PROTOCOL_VERSION = 1

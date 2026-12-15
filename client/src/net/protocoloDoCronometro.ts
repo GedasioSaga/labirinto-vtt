@@ -8,8 +8,9 @@
  *
  * Nunca viajam as ações ao zerar, a cena, o estado do mundo nem o "Segurar"
  * (lista branca em `cronometroNoHost.ts`). Ao zerar, o jogador recebe só o que
- * perceberia: a frase (`frase`, só depois do zero). O tremor chega pelo `abalo`
- * de sempre.
+ * perceberia: a frase (`frase`, só depois do zero). O tremor com a frase vem
+ * junto dela (`treme`: a página treme o mapa, sem recado próprio); o tremor sem
+ * frase chega pelo `abalo` de sempre ("Tudo treme!").
  *
  * Aditiva: a página antiga cai no `default` do despacho e ignora.
  */
@@ -48,6 +49,8 @@ export interface CronometroNoFio {
   zerado?: true
   /** O que o jogador lê no zero. Só vem depois do zero. */
   frase?: string
+  /** A tela treme junto da frase, sem o recado "Tudo treme!" (conselho, volta 4). Só vem com a frase. */
+  treme?: true
 }
 
 export interface CronometroHostMessage {
@@ -87,6 +90,7 @@ function lerCronometroNoFio(bruto: unknown): CronometroNoFio | null {
   if (ler('zerado', bruto.zerado, lerSoVerdadeiro) !== undefined) lido.zerado = true
   const frase = ler('frase', bruto.frase, lerFrase)
   if (frase !== undefined) lido.frase = frase
+  if (ler('treme', bruto.treme, lerSoVerdadeiro) !== undefined) lido.treme = true
   return lido
 }
 
