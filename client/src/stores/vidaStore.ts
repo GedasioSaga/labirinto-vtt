@@ -172,15 +172,23 @@ function acertarRelogio(): void {
 }
 
 /**
- * O próximo tique conta do FIM deste, e o tique difunde logo depois dele (`notifyVidaChanged` da ponte): entre duas saídas da
- * vida para a mesma jogadora passam sempre mais de `PASSO_DA_VIDA_MS`, e nenhum segundo leva 6 (escada do R0.3,
- * degrau 1; com o `setInterval`, o tique atrasado por uma tarefa longa e o seguinte na hora caíam no mesmo segundo).
+ * O próximo tique conta da SAÍDA da vida deste, não do fim dele: entre duas saídas da vida para a mesma jogadora passam
+ * sempre `PASSO_DA_VIDA_MS`, e nenhum segundo leva 6 (escada do R0.3, degrau 1; com o `setInterval`, o tique atrasado
+ * por uma tarefa longa e o seguinte na hora caíam no mesmo segundo). O tique difunde numa tarefa logo depois dele
+ * (`notifyVidaChanged` da ponte, um `setTimeout` 0 armado durante o `darPasso`); o relógio arma o próximo num
+ * `setTimeout` 0 armado depois, que roda depois dessa difusão. R0.4 (15/12/2026): contado do fim do tique, a saída que
+ * esperou 100 ms atrás de outras tarefas (o app tem o IPC do Tauri na frente) e a seguinte na hora ficavam a 110 ms uma
+ * da outra, e um segundo levava 6 envios da vida.
  */
 function armarOProximoTique(): void {
   const este = setTimeout(() => {
     useVidaStore.getState().darPasso()
     // O passo pode ter desligado o relógio (a vida sumiu da cena) ou outro já ter armado: então não arma de novo.
-    if (relogio === este) armarOProximoTique()
+    if (relogio !== este) return
+    const depoisDaDifusao = setTimeout(() => {
+      if (relogio === depoisDaDifusao) armarOProximoTique()
+    }, 0)
+    relogio = depoisDaDifusao
   }, PASSO_DA_VIDA_MS)
   relogio = este
 }

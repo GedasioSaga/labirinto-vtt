@@ -527,23 +527,25 @@ type SaidaDoMestre = [t: number, clientId: string]
 
 /** O que saiu para uma jogadora entre dois instantes do Node, por segundo. */
 function enviosDoTrecho(fio: Fio, clientId: string, de: number, ate: number, saidas: readonly SaidaDoMestre[]) {
-  const segundos = Math.max(1, Math.round((ate - de) / 1000))
+  // R0.4 (15/12/2026): o último segundo é o pedaço que sobra (o trecho dura 60,03 a 60,10 s), nunca somado ao segundo
+  // 59. Com `Math.round` e o `Math.min`, o segundo 59 durava até 1,10 s e contava 6 envios (os "6 e 7" do R1.3).
+  const segundos = Math.max(1, Math.ceil((ate - de) / 1000))
   const doTrecho = fio.envios.filter((e) => e.clientId === clientId && e.t >= de && e.t < ate)
   const comVida = doTrecho.filter((e) => e.vida)
   const vidaNaSaidaPorSegundo = Array.from({ length: segundos }, () => 0)
-  for (const [t, c] of saidas) if (c === clientId && t >= de && t < ate) vidaNaSaidaPorSegundo[Math.min(segundos - 1, Math.floor((t - de) / 1000))] += 1
+  for (const [t, c] of saidas) if (c === clientId && t >= de && t < ate) vidaNaSaidaPorSegundo[Math.floor((t - de) / 1000)] += 1
   const ordenados = [...comVida].sort((a, b) => b.gzip - a.gzip)
   const vidaPorSegundo = Array.from({ length: segundos }, () => 0)
   const todosPorSegundo = Array.from({ length: segundos }, () => 0)
   const novosPorSegundo = Array.from({ length: segundos }, () => 0)
   const maiorPorSegundo = Array.from({ length: segundos }, () => 0)
   for (const e of comVida) {
-    const s = Math.min(segundos - 1, Math.floor((e.t - de) / 1000))
+    const s = Math.floor((e.t - de) / 1000)
     vidaPorSegundo[s] += 1
     novosPorSegundo[s] += e.novos
   }
   for (const e of doTrecho) {
-    const s = Math.min(segundos - 1, Math.floor((e.t - de) / 1000))
+    const s = Math.floor((e.t - de) / 1000)
     maiorPorSegundo[s] = Math.max(maiorPorSegundo[s], e.gzip)
     todosPorSegundo[s] += 1
   }
