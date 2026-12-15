@@ -73,7 +73,7 @@ async function ligarMedida(pagina: Page): Promise<void> {
 
 async function lerMedida(pagina: Page): Promise<{ p95: number; quadros: number; maiorLonga: number; longas: number }> {
   return pagina.evaluate(() => {
-    const medida = Reflect.get(window, '__medidaDoCronometro') as { quadros: number[]; longas: number[]; ligada: boolean }
+    const medida = Reflect.get(window, '__medidaDoCronometro') as { quadros: number[]; longas: number[]; ligada: boolean } // as: o objeto é o que ligarMedida pôs na mesma página logo antes; a página não tem tipo para ele
     medida.ligada = false
     const quadros = medida.quadros.slice(1).sort((a, b) => a - b)
     const p95 = quadros[Math.min(quadros.length - 1, Math.floor(quadros.length * 0.95))] ?? 0
