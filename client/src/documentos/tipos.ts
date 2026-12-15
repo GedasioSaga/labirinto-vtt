@@ -28,6 +28,20 @@ export const VERSAO_DO_DOCUMENTO = 3
 /** Os 5 papéis do protótipo v2, a imagem própria e o cartaz de procurado (14/12/2026). O app de antes lê o papel que não conhece como `PAPEL_PADRAO`. */
 export const PAPEIS_DO_DOCUMENTO = ['alfinete', 'carta', 'diario', 'bilhete', 'pergaminho', 'imagem', 'cartaz'] as const
 export type PapelDoDocumento = (typeof PAPEIS_DO_DOCUMENTO)[number]
+/** O nome de cada papel (a escolha na ficha, a lista do livro, o site do Lobby). Mora aqui, sem React, para o site ler sem puxar o `Papel.tsx`, que o reexporta. */
+export const NOMES_DOS_PAPEIS: Readonly<Record<PapelDoDocumento, string>> = {
+  alfinete: 'Com alfinete',
+  carta: 'Carta',
+  diario: 'Página de diário',
+  bilhete: 'Bilhete rasgado',
+  pergaminho: 'Pergaminho',
+  imagem: 'Imagem própria',
+  cartaz: 'Cartaz de procurado',
+}
+/** O papel que leva a `imagemDoPapel`: o fundo da imagem própria e o retrato do cartaz. O guardado de outro papel fica no mestre (o resolver e o leitor do fio leem daqui). */
+export function papelLevaImagem(papel: PapelDoDocumento): boolean {
+  return papel === 'imagem' || papel === 'cartaz'
+}
 /** O papel de um documento novo, e o de um papel torto lido do disco (o "Documento novo" do v2). */
 export const PAPEL_PADRAO: PapelDoDocumento = 'alfinete'
 /** O título que o "Novo documento" põe. Enquanto ele está lá, o mestre ainda não deu título: a ficha oferece os exemplos, e o exemplo põe o dele. */

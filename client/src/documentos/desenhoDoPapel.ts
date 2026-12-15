@@ -67,12 +67,8 @@ export const NOMES_DAS_MOSTRAS: Readonly<Record<MostraDoTrecho, string>> = { emb
 
 // ------------------------------------------------------------------ as contas do desenho
 
-/** A cor `#rrggbb` mais clara (`f` > 1) ou mais escura (`f` < 1): a sombra e o brilho da cera. */
-export function tom(hex: string, f: number): string {
-  const n = Number.parseInt(hex.slice(1), 16) || 0
-  const canais = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.max(0, Math.min(255, Math.round(v * f))))
-  return `#${((1 << 24) | (canais[0] << 16) | (canais[1] << 8) | canais[2]).toString(16).slice(1)}`
-}
+/** O tom de uma cor mora em `tomDaCor.ts`, sem imports (a tinta do cartaz também o lê); quem já lia daqui não muda. */
+export { tom } from './tomDaCor'
 
 /** Os lados de cada borda do polígono (o `N` do protótipo). */
 const LADOS_DA_BORDA = 18

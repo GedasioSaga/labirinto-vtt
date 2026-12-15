@@ -9,6 +9,7 @@
  * obra existente. Os textos padrão são os de qualquer cartaz de procurado.
  */
 import { DIGITOS_DO_VALOR_MAX, type CartazDoDocumento, type DesgasteDoPapel, type Documento } from '../tipos'
+import { tom } from '../tomDaCor'
 
 export const TITULO_PADRAO_DO_CARTAZ = 'PROCURADO'
 export const RODAPE_PADRAO_DO_CARTAZ = 'VIVO OU MORTO'
@@ -23,6 +24,14 @@ export const CORES_DO_CARTAZ: readonly { valor: string; nome: string }[] = [
   { valor: '#d2cdc0', nome: 'Cinza de jornal' },
   { valor: '#d9b4a2', nome: 'Rosado' },
   { valor: '#bcc39f', nome: 'Sálvia' },
+]
+
+/** As tintas prontas do editor: o "Cor padrão" volta à tinta que sai do papel (`null`). Nenhuma é preto puro. */
+export const TINTAS_DO_CARTAZ: readonly { valor: string; nome: string }[] = [
+  { valor: '#3b2a1a', nome: 'Sépia escura' },
+  { valor: '#26211f', nome: 'Quase preta' },
+  { valor: '#6e2a20', nome: 'Vermelho velho' },
+  { valor: '#283349', nome: 'Azul de tinta' },
 ]
 
 /** A tinta padrão: o tom escuro da própria cor do papel (o contorno do Meio-Termo, nunca preto puro). */
@@ -52,20 +61,9 @@ export function valorComPontos(valor: string): string {
   return valor.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 }
 
-/**
- * A cor `#rrggbb` escurecida canal a canal (a mesma conta do `tom` de
- * `desenhoDoPapel.ts`, repetida aqui de propósito: aquele módulo puxa o
- * resolver, e este é lido pelo leitor leve, que vai até o Worker do Lobby).
- */
-function escurecida(hex: string, fator: number): string {
-  const n = Number.parseInt(hex.slice(1), 16) || 0
-  const canais = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v * fator))
-  return `#${canais.map((v) => v.toString(16).padStart(2, '0')).join('')}`
-}
-
-/** A tinta do desenho: a que o mestre escolheu ou o tom escuro do papel. */
+/** A tinta do desenho: a que o mestre escolheu ou o tom escuro do papel (`tom`, de `tomDaCor.ts`, sem imports: este arquivo vai até o Worker do Lobby). */
 export function tintaDoCartaz(cartaz: Pick<CartazDoDocumento, 'cor' | 'tinta'>): string {
-  return cartaz.tinta ?? escurecida(cartaz.cor, ESCURO_DA_TINTA)
+  return cartaz.tinta ?? tom(cartaz.cor, ESCURO_DA_TINTA)
 }
 
 /** O texto que aparece no lugar: o do mestre ou o padrão. `null` = desligado. */

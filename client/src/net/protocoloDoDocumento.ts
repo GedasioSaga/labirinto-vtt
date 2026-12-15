@@ -26,6 +26,7 @@ import {
   MOSTRAS_DO_TRECHO,
   PAGINAS_DO_DOCUMENTO_MAX,
   PAPEIS_DO_DOCUMENTO,
+  papelLevaImagem,
   TEXTO_CIFRADO_MAX,
   TEXTO_CLARO_MAX,
   TEXTO_DA_PAGINA_MAX,
@@ -195,7 +196,7 @@ export function lerDocumentoNoFio(value: unknown): DocumentoNoFio | null {
     titulo: value.titulo,
     papel,
     // O fundo do papel 'imagem' e o retrato do cartaz de procurado.
-    imagemDoPapel: papel === 'imagem' || papel === 'cartaz' ? imagemDoFio(value.imagemDoPapel) : null,
+    imagemDoPapel: papelLevaImagem(papel) ? imagemDoFio(value.imagemDoPapel) : null,
     extras: lerExtrasDoFio(value.docId, value.extras),
     paginas,
     // O cartaz pela mesma leitura da biblioteca: campo torto vira o padrão, nenhum campo a mais atravessa.

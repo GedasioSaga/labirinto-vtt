@@ -23,15 +23,8 @@ import './Papel.css'
  * linha em branco separa parágrafos e a quebra simples vira `<br>`.
  */
 
-export const NOMES_DOS_PAPEIS: Readonly<Record<PapelDoDocumento, string>> = {
-  alfinete: 'Com alfinete',
-  carta: 'Carta',
-  diario: 'Página de diário',
-  bilhete: 'Bilhete rasgado',
-  pergaminho: 'Pergaminho',
-  imagem: 'Imagem própria',
-  cartaz: 'Cartaz de procurado',
-}
+/** O nome de cada papel mora em `tipos.ts` (o site do Lobby o lê sem puxar este arquivo); quem já lia daqui não muda. */
+export { NOMES_DOS_PAPEIS } from './tipos'
 
 export interface PapelProps {
   documento: DocumentoNoFio

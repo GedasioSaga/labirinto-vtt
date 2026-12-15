@@ -4,7 +4,7 @@ import { recorteDoPapel } from '../desenhoDoPapel'
 import { sementeDoTexto } from '../resolver'
 import type { DocumentoNoFio } from '../tipos'
 import { fundoDasManchasDoCartaz } from './desenhoDoCartaz'
-import { cartazPadrao, LETRA_DO_CARTAZ, moedaVisivel, RODAPE_PADRAO_DO_CARTAZ, textoVisivel, tintaDoCartaz, TITULO_PADRAO_DO_CARTAZ, valorComPontos } from './regrasDoCartaz'
+import { cartazPadrao, LETRA_DO_CARTAZ, moedaVisivel, RODAPE_PADRAO_DO_CARTAZ, textoVisivel, tintaDoCartaz, TITULO_DO_CARTAZ_SEM_NOME, TITULO_PADRAO_DO_CARTAZ, valorComPontos } from './regrasDoCartaz'
 import './cartaz.css'
 
 /**
@@ -50,7 +50,7 @@ export function Cartaz({ documento, resolver, tamanho = 'cheio', idDoTitulo }: C
   const nome = cartaz.nome.trim()
   const valor = cartaz.valor === '' ? '—' : valorComPontos(cartaz.valor)
   const recortado = desgaste.bordaQueimada || desgaste.rasgos
-  const tituloDoDocumento = documento.titulo.trim() === '' ? 'Cartaz de procurado' : documento.titulo
+  const tituloDoDocumento = documento.titulo.trim() === '' ? TITULO_DO_CARTAZ_SEM_NOME : documento.titulo
 
   // As cores vão em variáveis: o CSS tira delas os fios, a sombra da tinta e o brilho do papel.
   const estilo: CSSProperties & Record<'--cartaz-papel' | '--cartaz-tinta', string> = { '--cartaz-papel': cartaz.cor, '--cartaz-tinta': tintaDoCartaz(cartaz) }

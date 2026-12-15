@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import type { DocumentoNaFicha, PapelDoDocumento } from '../../documentos/tipos'
+import { NOMES_DOS_PAPEIS, type DocumentoNaFicha, type PapelDoDocumento } from '../../documentos/tipos'
 import type { FichaDoSite } from '../dados/sessaoDaCampanha'
 import { Icone, type NomeDoIcone } from './Icone'
 
@@ -19,8 +19,8 @@ const PAPEIS: Record<PapelDoDocumento, { icone: NomeDoIcone; nome: string }> = {
   bilhete: { icone: 'papel-bilhete', nome: 'Bilhete rasgado' },
   pergaminho: { icone: 'papel-pergaminho', nome: 'Pergaminho' },
   imagem: { icone: 'papel-imagem', nome: 'Imagem' },
-  // O cartaz de procurado (14/12/2026) usa o ícone da imagem: o site não tem desenho próprio para ele.
-  cartaz: { icone: 'papel-imagem', nome: 'Cartaz de procurado' },
+  // O cartaz de procurado (14/12/2026) usa o ícone da imagem: o site não tem desenho próprio para ele. O nome é o do app.
+  cartaz: { icone: 'papel-imagem', nome: NOMES_DOS_PAPEIS.cartaz },
 }
 
 /** O título vazio é de documento que o mestre ainda não nomeou (`Documento.titulo`). */

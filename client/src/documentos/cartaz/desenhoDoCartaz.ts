@@ -9,8 +9,10 @@ import type { ManchasDoPapel } from '../tipos'
  * (~9% a 16% da largura, ou o espelho), ao lado da foto e acima da dobra (20% a
  * 40% da altura): não encosta em fio, na foto nem no título, e fica com papel
  * limpo em volta. Cada borrão tem um pedaço grande, três menores de tamanhos
- * diferentes juntos de um lado só dele (o contorno sai irregular, sem ar de
- * osso, e onde eles se cruzam o miolo escurece) e um pingo separado. A tinta é
+ * diferentes na borda dele, num arco de ~70° a ~125° do contorno (o do meio no
+ * lado sorteado, os outros a ~49° dele, cada um com um desvio: o contorno sai
+ * irregular, sem ar de osso, e onde eles se cruzam o miolo escurece) e um
+ * pingo separado. A tinta é
  * marrom de chá com um pouco da cor do papel. Mesma semente, mesmas manchas.
  */
 
@@ -50,8 +52,8 @@ const ZONA_Y: Trecho = { de: 20.2, ate: 39.8 }
 const GRANDE = { r: { de: 1.8, faixa: 0.4 }, esticado: { de: 1, faixa: 0.2 } }
 /**
  * Os menores, em frações do raio do grande: a distância do centro dele, e o
- * arco de um lado só onde eles se juntam (com um desvio cada), para o borrão
- * não sair simétrico.
+ * arco onde eles se juntam (`abertura` em radianos entre um e o próximo, mais
+ * um desvio cada: de ~70° a ~125° do contorno), para o borrão não sair simétrico.
  */
 const MENOR = { distancia: { de: 0.88, faixa: 0.17 }, abertura: 0.85, desvio: 0.25, esticado: { de: 1, faixa: 0.15 } }
 /** Os tamanhos dos três menores, do maior ao menor: o grande continua claramente maior que todos. */
@@ -85,7 +87,7 @@ function centroQueCabe(proximo: () => number, trecho: Trecho, menor: number, mai
   return ate <= de ? de : de + proximo() * (ate - de)
 }
 
-/** Os pedaços de um borrão em volta do centro do grande: o grande, os menores de um lado e o pingo para `pingoPara` (-1 sobe, 1 desce). */
+/** Os pedaços de um borrão em volta do centro do grande: o grande, os menores num arco da borda dele e o pingo para `pingoPara` (-1 sobe, 1 desce). */
 function pedacosSoltos(proximo: () => number, pingoPara: -1 | 1): PedacoSolto[] {
   const alfa = (): number => entre(proximo, ALFA)
   const r = entre(proximo, GRANDE.r)

@@ -6,7 +6,7 @@ import { Nota } from '../grimorio/Nota'
 import { useImagemDaMesa } from '../ImagemDaMesa'
 import { FotoAoLado } from '../../documentos/FotoAoLado'
 import { LEGENDA_DA_FOTO_MAX, type CorDaFoto, type FotoDoDocumento, type LadoDaFoto } from '../../documentos/tipos'
-import { fotoDoArquivo } from './imagemDoDocumento'
+import { ACEITA_IMAGEM, fotoDoArquivo } from './imagemDoDocumento'
 import type { PropsDosExtras } from './SecaoDosExtras'
 
 /**
@@ -70,7 +70,7 @@ export function SecaoDaFoto({ docId, extras, mudar, onErro }: PropsDosExtras & {
       <h3 className="mg-secao" id={idDoTitulo}>
         Foto ao lado <small>opcional</small>
       </h3>
-      <input ref={entrada} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden aria-label="Arquivo da foto" onChange={aoEscolher} />
+      <input ref={entrada} type="file" accept={ACEITA_IMAGEM} hidden aria-label="Arquivo da foto" onChange={aoEscolher} />
       {foto === null ? (
         <>
           <div className="doc-foto-vazia">

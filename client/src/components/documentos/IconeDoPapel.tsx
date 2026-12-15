@@ -47,6 +47,7 @@ function DesenhoDoPapel({ papel }: { papel: PapelDoDocumento }) {
         </>
       )
     case 'cartaz':
+      // O mesmo desenho do cartaz no chão (`pixi/drawDocumentos.ts`, `case 'cartaz'`): mudou um, mude o outro.
       return (
         <>
           <rect x="-14" y="-18" width="28" height="36" fill="#e6d6ab" stroke="#8a7448" strokeWidth="2" />

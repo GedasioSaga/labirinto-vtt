@@ -9,9 +9,9 @@ import { ATRIBUTO_COLA_IMAGEM } from '../PinImageDrop'
 import { NOMES_DAS_MANCHAS } from '../../documentos/desenhoDoPapel'
 import { Papel } from '../../documentos/Papel'
 import { documentoNoFio } from '../../documentos/resolver'
-import { CORES_DO_CARTAZ, RODAPE_PADRAO_DO_CARTAZ, TITULO_PADRAO_DO_CARTAZ, valorComPontos, valorDigitado } from '../../documentos/cartaz/regrasDoCartaz'
+import { CORES_DO_CARTAZ, RODAPE_PADRAO_DO_CARTAZ, TINTAS_DO_CARTAZ, TITULO_PADRAO_DO_CARTAZ, valorComPontos, valorDigitado } from '../../documentos/cartaz/regrasDoCartaz'
 import { MANCHAS_DO_PAPEL, MOEDA_DO_CARTAZ_MAX, NOME_DO_CARTAZ_MAX, TEXTO_DO_CARTAZ_MAX, type CartazDoDocumento, type DesgasteDoPapel, type Documento, type TextoDoCartaz } from '../../documentos/tipos'
-import { fotoDoArquivo } from './imagemDoDocumento'
+import { ACEITA_IMAGEM, fotoDoArquivo, TIPOS_DE_IMAGEM } from './imagemDoDocumento'
 
 /**
  * O CARTAZ DE PROCURADO na ficha do documento (pedido do dono de 14/12/2026:
@@ -22,21 +22,13 @@ import { fotoDoArquivo } from './imagemDoDocumento'
  * Salvar, como o resto da ficha.
  */
 
-/** As tintas prontas: o "Cor padrão" volta à tinta que sai do papel (`null`). Nenhuma é preto puro. */
-const TINTAS_DO_CARTAZ: readonly { valor: string; nome: string }[] = [
-  { valor: '#3b2a1a', nome: 'Sépia escura' },
-  { valor: '#26211f', nome: 'Quase preta' },
-  { valor: '#6e2a20', nome: 'Vermelho velho' },
-  { valor: '#283349', nome: 'Azul de tinta' },
-]
 const OPCOES_DAS_MANCHAS: OpcaoDoSeg<string>[] = MANCHAS_DO_PAPEL.map((nivel) => ({ valor: String(nivel), rotulo: NOMES_DAS_MANCHAS[nivel] }))
 /** A moeda nasce vazia (nenhuma): o campo só sugere. */
 const EXEMPLO_DE_MOEDA = 'Ex.: moedas de ouro'
-const TIPOS_DE_IMAGEM = /^image\/(png|jpeg|webp|gif)$/
 
 /** A primeira imagem de uma lista de arquivos (o arrastar, o colar). */
 function imagemDaLista(arquivos: FileList | null): File | null {
-  for (const arquivo of arquivos ?? []) if (TIPOS_DE_IMAGEM.test(arquivo.type)) return arquivo
+  for (const arquivo of arquivos ?? []) if (TIPOS_DE_IMAGEM.has(arquivo.type)) return arquivo
   return null
 }
 
@@ -174,7 +166,7 @@ export function SecaoDoCartaz({ documento, cartaz, mudarCartaz, mudarImagem, mud
           </label>
         }
       />
-      <input ref={entrada} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden aria-label="Arquivo da imagem do cartaz" onChange={(evento) => {
+      <input ref={entrada} type="file" accept={ACEITA_IMAGEM} hidden aria-label="Arquivo da imagem do cartaz" onChange={(evento) => {
         const arquivo = imagemDaLista(evento.currentTarget.files)
         // Esvazia o campo: escolher o mesmo arquivo de novo também avisa.
         evento.currentTarget.value = ''

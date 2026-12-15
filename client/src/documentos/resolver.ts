@@ -12,6 +12,7 @@
 import type { CarriedItem } from '../types/map'
 import { cartazPadrao } from './cartaz/regrasDoCartaz'
 import { ehIdDeTrecho } from './leitor'
+import { papelLevaImagem } from './tipos'
 import type { BlocoNoFio, CartazDoDocumento, Documento, DocumentoNoFio, ExtrasDoDocumento, FotoDoDocumento, PaginaDoDocumento, PaginaNoFio, SeloDoDocumento, TrechoProtegido } from './tipos'
 
 /** A marca de um trecho protegido no texto da página (`{{cifra:c1}}`, `{{borrado:b1}}`). Nova a cada uso: a global guarda posição. */
@@ -85,7 +86,7 @@ export function documentoNoFio(documento: Documento, itens: ReadonlySet<string>)
     titulo: documento.titulo,
     papel: documento.papel,
     // O fundo do papel 'imagem' e o retrato do cartaz; o guardado de outro papel não vai.
-    imagemDoPapel: documento.papel === 'imagem' || ehCartaz ? documento.imagemDoPapel : null,
+    imagemDoPapel: papelLevaImagem(documento.papel) ? documento.imagemDoPapel : null,
     extras: extrasNoFio(documento.extras),
     paginas: documento.paginas.map((pagina) => paginaNoFio(documento, pagina, itens)),
     // O cartaz guardado de um documento que trocou de papel fica no mestre.

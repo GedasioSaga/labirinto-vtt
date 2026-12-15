@@ -16,6 +16,7 @@
 import { ehIdDeItemDoAcervo } from '../lib/leituraDoItem'
 import { ehRefDeMidia } from '../lib/midia'
 import { lerCartaz } from './cartaz/lerCartaz'
+import { cortado, isRecord, textoAparado } from './leituraBasica'
 import {
   ARTES_DO_DOCUMENTO,
   ASSINATURA_MAX,
@@ -74,23 +75,7 @@ const ORIGEM_PADRAO: DocumentoNaFicha['origem'] = 'mestre'
 const COR_DA_FOTO_PADRAO: CorDaFoto = 'pb'
 const LADO_DA_FOTO_PADRAO: LadoDaFoto = 'direita'
 
-// ------------------------------------------------------------------ peças pequenas
-
-function isRecord(valor: unknown): valor is Record<string, unknown> {
-  return typeof valor === 'object' && valor !== null && !Array.isArray(valor)
-}
-
-/** Corta em `max` unidades UTF-16 sem deixar meio emoji no fim (como `lib/leituraDoItem.ts`). */
-function cortado(valor: string, max: number): string {
-  if (valor.length <= max) return valor
-  const ultima = valor.charCodeAt(max - 1)
-  return valor.slice(0, ultima >= 0xd800 && ultima <= 0xdbff ? max - 1 : max)
-}
-
-/** Texto aparado no teto; o vazio vale. Não é texto: o vazio. */
-function textoAparado(valor: unknown, max: number): string {
-  return typeof valor === 'string' ? cortado(valor.trim(), max) : ''
-}
+// ------------------------------------------------------------------ peças pequenas (`isRecord`, `cortado` e `textoAparado` em `leituraBasica.ts`)
 
 /** Texto como o mestre o escreveu (espaços e quebras de linha contam), só cortado no teto. */
 function textoCru(valor: unknown, max: number): string {

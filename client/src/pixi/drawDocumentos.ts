@@ -121,7 +121,8 @@ function desenharPapel(p: Pincel, papel: PapelDoDocumento): void {
       bola(p, 6, -8, 3.5, 0x8b8270, null, 0)
       return
     case 'cartaz':
-      // O cartaz de procurado (o mesmo desenho do IconeDoPapel): a faixa do título, o retrato, o valor e os pregos.
+      // O cartaz de procurado: a faixa do título, o retrato, o valor e os pregos. O mesmo desenho da miniatura
+      // (`components/documentos/IconeDoPapel.tsx`, `case 'cartaz'`): mudou um, mude o outro.
       retangulo(p, -14, -18, 28, 36, 0xe6d6ab, 0x8a7448, 2)
       traco(p, [-9, -12], [9, -12], 0x4f3e22, 2.6)
       retangulo(p, -7, -7, 14, 13, 0xcdb98c, 0x4f3e22, 1.5)
