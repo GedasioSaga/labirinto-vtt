@@ -21,7 +21,7 @@ describe('comoCartazNovo: o cartaz nasce de papel velho', () => {
     expect(letraDoValor('1.500.000.000') * (10 * 0.62 + 3 * 0.28)).toBeLessThanOrEqual(72)
   })
 
-  it('a mancha do cartaz cai nos lados, longe do retrato e do texto, em pedaços separados e fracos, em nenhuma semente', () => {
+  it('a mancha do cartaz cai nos lados, longe do retrato, do texto, da dobra e da beirada, em pedaços separados, em nenhuma semente', () => {
     // As caixas do cartaz, em % (x da largura, y da altura), com e sem nome: o texto e a moldura do retrato.
     const caixas = [
       { nome: 'título', x0: 12, x1: 88, y0: 6, y1: 17 },
@@ -37,15 +37,24 @@ describe('comoCartazNovo: o cartaz nasce de papel velho', () => {
         for (const p of pedacos) {
           // O centro nunca cai entre o fim da moldura do retrato e o VIVO OU MORTO.
           expect(p.y < 64 || p.y > 78, `semente ${semente}: centro em ${p.y.toFixed(1)}%`).toBe(true)
+          // Nem na faixa da dobra horizontal (volta 5 do conselho).
+          expect(p.y < 44 || p.y > 50, `semente ${semente}: centro na dobra, em ${p.y.toFixed(1)}%`).toBe(true)
           for (const c of caixas) {
             const cobre = p.x + p.rx > c.x0 && p.x - p.rx < c.x1 && p.y + p.ry > c.y0 && p.y - p.ry < c.y1
             expect(cobre, `semente ${semente}: um pedaço cobre ${c.nome}`).toBe(false)
           }
           expect(p.x - p.rx >= 1 && p.x + p.rx <= 99 && p.y - p.ry >= 1 && p.y + p.ry <= 99).toBe(true)
-          // Fraca, mas à vista: entre 6% e 9% de tinta por pedaço.
-          expect(p.alfa).toBeGreaterThanOrEqual(0.06)
-          expect(p.alfa).toBeLessThanOrEqual(0.09)
+          // À vista no tamanho normal (volta 5): entre 12% e 15% de tinta por pedaço.
+          expect(p.alfa).toBeGreaterThanOrEqual(0.12)
+          expect(p.alfa).toBeLessThanOrEqual(0.15)
+          // O pedaço grande não cola na beirada: fica a 4% ou mais da borda do papel, do lado dele (o 3,999 é a folga do arredondamento do espelho).
+          if (p.parte === 'grande') expect(Math.min(p.x - p.rx, 100 - p.x - p.rx), `semente ${semente}: o grande cola na beirada`).toBeGreaterThan(3.999)
         }
+        // Dá para contar: cada borrão tem um grande, um pingo e pelo menos 2 menores.
+        const borroes = nivel === 1 ? 1 : 3
+        expect(pedacos.filter((p) => p.parte === 'grande')).toHaveLength(borroes)
+        expect(pedacos.filter((p) => p.parte === 'pingo')).toHaveLength(borroes)
+        expect(pedacos.filter((p) => p.parte === 'menor').length).toBeGreaterThanOrEqual(2 * borroes)
         // Pedaços que se veem separados (não uma bolota só): pelo menos um par com folga.
         expect(pedacos.some((a, i) => pedacos.some((b, j) => j > i && separados(a, b))), `semente ${semente}: um borrão só`).toBe(true)
       }

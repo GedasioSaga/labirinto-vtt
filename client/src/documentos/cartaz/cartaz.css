@@ -46,6 +46,8 @@
  * o nome e o valor lerem inteiros. A borda gasta se mede pela largura (cqi): na
  * prévia pequena ela não come a moldura.
  */
+/* A mancha por cima da beirada tostada e dos fios (volta 5): mancha de chá molha o papel e a tinta juntos, e o tostado não a apaga. */
+.cartaz .papel__manchas { z-index: 3; }
 .cartaz .papel__dobras {
   background:
     linear-gradient(to bottom, transparent calc(50% - 1.5px), rgba(95, 70, 40, 0.16) calc(50% - 1.5px), rgba(95, 70, 40, 0.16) 50%, rgba(255, 250, 235, 0.42) 50%, rgba(255, 250, 235, 0.42) calc(50% + 1.5px), transparent calc(50% + 1.5px)),
