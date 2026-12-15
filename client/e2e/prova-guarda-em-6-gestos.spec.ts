@@ -29,11 +29,14 @@ const META_DE_GESTOS = 6
 /** A ficha comum (verde) no meio do pátio; o marco (vermelho) parado à esquerda, para a régua da foto. */
 const FICHA = { x: 525, y: 225 }
 const MARCO = { x: 75, y: 425 }
-/** Os 3 pontos da ronda, no chão livre do pátio perto da ficha, longe das barras por cima do mapa (px de mundo). */
+/**
+ * Os 3 pontos da ronda, no chão livre do pátio À ESQUERDA da ficha (px de mundo): o Livro do mestre cobre a tela a partir
+ * de x ≈ 940, e x = 625 de mundo caía sob ele (tela x ≈ 998), onde o clique é fora do mapa e termina o lápis.
+ */
 const RONDA = [
   { x: 375, y: 225 },
-  { x: 625, y: 175 },
-  { x: 625, y: 325 },
+  { x: 225, y: 125 },
+  { x: 225, y: 375 },
 ]
 
 function parede(id: string, x1: number, y1: number, x2: number, y2: number): Wall {
@@ -150,8 +153,11 @@ test('um guarda completo, de ficha comum a ronda de dia, vigia à noite e atenç
   await expect(livro.getByRole('button', { name: /^Pronto/ })).toBeVisible()
 
   // 3, 4 e 5. Três pontos no chão.
-  for (const ponto of RONDA) {
+  for (const [i, ponto] of RONDA.entries()) {
     const p = naTela(ponto)
+    // Só leitura: o ponto tem de estar no chão VISÍVEL. Sob o Livro, o clique é "fora do mapa" e termina o lápis (certo).
+    const noMapa = await mestre.evaluate(({ x, y }) => document.querySelector('.lb-editor__canvas')?.contains(document.elementFromPoint(x, y)) === true, p)
+    expect(noMapa, `o ponto ${i + 1} da ronda (tela ${Math.round(p.x)}, ${Math.round(p.y)}) está no mapa, não sob o Livro`).toBe(true)
     await gesto(() => mestre.mouse.click(p.x, p.y))
   }
   await expect(livro.getByRole('button', { name: 'Pronto (3 pontos)' })).toBeVisible()
