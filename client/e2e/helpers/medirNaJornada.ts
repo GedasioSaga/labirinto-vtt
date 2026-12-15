@@ -7,8 +7,14 @@ import type { Page } from '@playwright/test'
 /** A tarefa longa que reprova (CLAUDE.md §2i: longtask >= 200 ms). */
 export const TAREFA_LONGA_MS = 200
 
-/** O que o `ux-driver medir` devolve. */
-export type Medida = { longtaskMaxMs: number; inpMs: number; frameP95Ms: number | null }
+/** Um quadro ou uma tarefa longa com o instante dela: [início em `performance.now()`, duração em ms]. */
+export type ComInstante = readonly [number, number]
+
+/**
+ * O que o `ux-driver medir` devolve. `instantes` traz os quadros e as tarefas longas com o instante de cada um, para a
+ * jornada recortar uma janela (só a animação, sem o print do meio).
+ */
+export type Medida = { longtaskMaxMs: number; inpMs: number; frameP95Ms: number | null; instantes: { quadros: ComInstante[]; longas: ComInstante[] } }
 
 /** A página veio do vite de dev (o cliente do HMR está nela) e não do build? */
 export async function servidorDeDev(page: Page): Promise<boolean> {
@@ -18,9 +24,12 @@ export async function servidorDeDev(page: Page): Promise<boolean> {
 /** Observa tarefas longas, eventos (INP) e quadros do gesto até 500 ms depois dele; imprime a linha da medida. */
 export async function medir(page: Page, rotulo: string, gesto: () => Promise<void>): Promise<Medida> {
   await page.evaluate(() => {
-    const coleta = { longtasks: [0], eventos: [0], quadros: [] as number[], ativo: true, observadores: [] as PerformanceObserver[] }
+    const coleta = { longtasks: [0], eventos: [0], quadros: [] as number[], instantesDosQuadros: [] as number[], instantesDasLongas: [] as number[], ativo: true, observadores: [] as PerformanceObserver[] }
     const tarefas = new PerformanceObserver((lista) => {
-      for (const entrada of lista.getEntries()) coleta.longtasks.push(entrada.duration)
+      for (const entrada of lista.getEntries()) {
+        coleta.longtasks.push(entrada.duration)
+        coleta.instantesDasLongas.push(entrada.startTime)
+      }
     })
     tarefas.observe({ type: 'longtask' })
     const eventos = new PerformanceObserver((lista) => {
@@ -33,6 +42,7 @@ export async function medir(page: Page, rotulo: string, gesto: () => Promise<voi
     let antes = performance.now()
     const quadro = (agora: number): void => {
       coleta.quadros.push(agora - antes)
+      coleta.instantesDosQuadros.push(agora)
       antes = agora
       if (coleta.ativo) requestAnimationFrame(quadro)
     }
@@ -52,9 +62,11 @@ export async function medir(page: Page, rotulo: string, gesto: () => Promise<voi
       const observadores: unknown = Reflect.get(coleta, 'observadores')
       if (Array.isArray(observadores)) for (const o of observadores) if (o instanceof PerformanceObserver) o.disconnect()
     }
+    const juntar = (instantes: number[], duracoes: number[]): Array<[number, number]> => instantes.map((t, i) => [t, duracoes[i] ?? 0])
+    const instantes = { quadros: juntar(lista('instantesDosQuadros'), lista('quadros')), longas: juntar(lista('instantesDasLongas'), lista('longtasks').slice(1)) }
     const quadros = lista('quadros').sort((a, b) => a - b)
     const p95 = quadros.length < 10 ? null : quadros[Math.min(quadros.length - 1, Math.floor(quadros.length * 0.95))]
-    return { longtaskMaxMs: Math.max(...lista('longtasks')), inpMs: Math.max(...lista('eventos')), frameP95Ms: p95 === undefined ? null : p95 }
+    return { longtaskMaxMs: Math.max(...lista('longtasks')), inpMs: Math.max(...lista('eventos')), frameP95Ms: p95 === undefined ? null : p95, instantes }
   })
   console.log(`MEDIDA ${rotulo}: ${JSON.stringify({ longtask_max_ms: medida.longtaskMaxMs, inp_ms: medida.inpMs, frame_p95_ms: medida.frameP95Ms })}`)
   return medida

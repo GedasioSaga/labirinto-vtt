@@ -10,7 +10,7 @@
  *
  * Grava em provas/:
  *   grafico-movimento.png         a cena amostrada a cada 0,1 s SEM renderizar (as funções puras de
- *                                 `_cabine.ts`, as mesmas que a cena usa): altura da cabine, velocidade,
+ *                                 `_roteiroDaCabine.ts`, as mesmas que a cena usa): altura da cabine, velocidade,
  *                                 grade, lâmpada e cortina, e a envoltória do som, no mesmo tempo
  *   medidas.json                  os números do gráfico (a tabela) e as conferências
  *   folha-de-contato-subindo.png  12 quadros com o tempo embaixo
@@ -23,7 +23,7 @@ const { pathToFileURL } = require('node:url')
 const AQUI = __dirname
 const PROVAS = path.join(AQUI, 'provas')
 const RAIZ = path.resolve(AQUI, '..', '..', '..', '..')
-const CENA = path.join(RAIZ, 'client', 'src', 'animacoes', 'transicao', '_cabine.ts')
+const ROTEIRO = path.join(RAIZ, 'client', 'src', 'animacoes', 'transicao', '_roteiroDaCabine.ts')
 const PASSO = 0.1
 /** Os 12 instantes da folha: a grade fechando, a partida, a viagem, a chegada e o fade. */
 const INSTANTES = [0.3, 0.7, 1.0, 1.2, 1.6, 2.0, 2.4, 2.8, 3.2, 3.6, 4.1, 4.5]
@@ -42,7 +42,7 @@ function modulo(nome) {
 /** As funções puras da cena, empacotadas pelo esbuild (só tipos de three: nada de WebGL aqui). */
 function carregarRoteiro() {
   const esbuild = modulo('esbuild')
-  const saida = esbuild.buildSync({ entryPoints: [CENA], bundle: true, format: 'cjs', platform: 'node', write: false, logLevel: 'silent' })
+  const saida = esbuild.buildSync({ entryPoints: [ROTEIRO], bundle: true, format: 'cjs', platform: 'node', write: false, logLevel: 'silent' })
   const m = { exports: {} }
   new Function('module', 'exports', 'require', saida.outputFiles[0].text)(m, m.exports, require)
   return m.exports
@@ -151,7 +151,7 @@ function grafico(dados, envSobe, envDesce, R) {
   const H = MARGEM.topo + paineis.length * (ALTURA_DO_PAINEL + VAO) + 30
   const partes = [`<svg xmlns="http://www.w3.org/2000/svg" width="${L}" height="${H}" font-family="Segoe UI, sans-serif">`, `<rect width="${L}" height="${H}" fill="${COR.fundo}"/>`]
   partes.push(`<text x="${MARGEM.esq}" y="28" font-size="18" font-weight="600" fill="${COR.tinta}">Cabine subindo e descendo: a cena amostrada a cada 0,1 s, sem renderizar</text>`)
-  partes.push(`<text x="${MARGEM.esq}" y="48" font-size="13" fill="${COR.tinta2}">Funções puras de client/src/animacoes/transicao/_cabine.ts (as mesmas da cena); som dos .wav do conferir-som. Linhas finas: fases do roteiro.</text>`)
+  partes.push(`<text x="${MARGEM.esq}" y="48" font-size="13" fill="${COR.tinta2}">Funções puras de client/src/animacoes/transicao/_roteiroDaCabine.ts (as mesmas da cena); som dos .wav do conferir-som. Linhas finas: fases do roteiro.</text>`)
   paineis.forEach((p, k) => {
     const topo = MARGEM.topo + k * (ALTURA_DO_PAINEL + VAO) + 22
     const y = (v) => topo + ALTURA_DO_PAINEL - ((v - p.min) / (p.max - p.min)) * ALTURA_DO_PAINEL

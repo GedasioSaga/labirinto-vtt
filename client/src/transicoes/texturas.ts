@@ -7,7 +7,8 @@ export function semente(seed: number): () => number {
   return () => (s = (s * 16807) % 2147483647) / 2147483647
 }
 
-function tela(largura: number, altura: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+/** Um canvas 2D do tamanho pedido (a textura de canvas das cenas nasce aqui). */
+export function tela(largura: number, altura: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const canvas = document.createElement('canvas')
   canvas.width = largura
   canvas.height = altura
@@ -141,4 +142,37 @@ export function descartarCena(scene: Three.Scene): void {
       material.dispose()
     }
   })
+}
+
+/** Cor dada em sRGB, guardada linear: o motor desliga o gerenciamento de cor e a saída em sRGB devolve o tom exato. */
+export function corLinear(THREE: ThreeModule, hex: number): Three.Color {
+  return new THREE.Color().setHex(hex, THREE.LinearSRGBColorSpace).convertSRGBToLinear()
+}
+
+/**
+ * UV em metros a partir da posição dos vértices: o ladrilho de `ladoU` x `ladoV` metros repete sem esticar e
+ * peças vizinhas casam. `eixoU`/`eixoV` dizem quais eixos da geometria viram U e V.
+ */
+export function uvDoMundo(geo: Three.BufferGeometry, ladoU: number, ladoV: number, eixoU: 'x' | 'z' = 'x', eixoV: 'y' | 'z' = 'y'): Three.BufferGeometry {
+  const pos = geo.getAttribute('position')
+  const uv = geo.getAttribute('uv')
+  const ler = (i: number, eixo: 'x' | 'y' | 'z') => (eixo === 'x' ? pos.getX(i) : eixo === 'y' ? pos.getY(i) : pos.getZ(i))
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, ler(i, eixoU) / ladoU, ler(i, eixoV) / ladoV)
+  return geo
+}
+
+/** Parada do gradiente do halo: posição (0 a 1) e opacidade. */
+export type ParadaDoHalo = readonly [number, number]
+
+/** O brilho redondo de uma lâmpada: a cor (`r, g, b`) no meio, sumindo até a borda pelas paradas dadas. */
+export function texturaDeHalo(THREE: ThreeModule, paradas: readonly ParadaDoHalo[], cor = '255, 255, 255', lado = 64): Three.CanvasTexture {
+  const [canvas, g] = tela(lado, lado)
+  const meio = lado / 2
+  const grad = g.createRadialGradient(meio, meio, 0, meio, meio, meio)
+  for (const [pos, alfa] of paradas) grad.addColorStop(pos, `rgba(${cor}, ${alfa})`)
+  g.fillStyle = grad
+  g.fillRect(0, 0, lado, lado)
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
 }

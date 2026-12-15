@@ -9,3 +9,6 @@ export const easeInOutSine = (x: number): number => -(Math.cos(Math.PI * x) - 1)
 export const easeOutCubic = (x: number): number => 1 - Math.pow(1 - x, 3)
 export const easeInQuad = (x: number): number => x * x
 export const easeInOutCubic = (x: number): number => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
+
+/** Meia senoide em [0, 1]: 0 nas bordas e fora, 1 no meio (piscada, pulso). */
+export const onda = (u: number): number => (u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u))

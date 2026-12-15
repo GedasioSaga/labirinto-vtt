@@ -5,7 +5,8 @@ import criarDescendo from './cabine-descendo'
 import metaDescendo from './cabine-descendo.json'
 import criarSubindo from './cabine-subindo'
 import metaSubindo from './cabine-subindo.json'
-import { alturaDaCabine, pistasDaCabine, ROTEIRO_DA_CABINE as R, type Sentido } from './_cabine'
+import { alturaDaCabine, ROTEIRO_DA_CABINE as R, type Sentido } from './_roteiroDaCabine'
+import { pistasDaCabine } from './_somDaCabine'
 
 /**
  * A "Cabine" (item 3c de docs/planos/mecanicas-novas/PLANO.md): a cabine de

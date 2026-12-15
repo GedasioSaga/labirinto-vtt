@@ -7,6 +7,7 @@ import { serializeMap } from '../src/lib/mapFile'
 import type { MapData, Pin, Region, Token, Wall } from '../src/types/map'
 import { esconderColunaDireita } from './helpers/colunaDireita'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from './helpers/lanDeMentira'
+import { medir, TAREFA_LONGA_MS } from './helpers/medirNaJornada'
 
 /**
  * JORNADA DA CABINE (item 3c de docs/planos/mecanicas-novas/PLANO.md): só gestos, pela LAN de mentira, sem setState.
@@ -51,7 +52,6 @@ const PINO = { x: 550, y: 260 }
 const POS_LARA = { x: 550, y: 300 }
 const POS_MARCO = { x: 250, y: 150 }
 const QUADRO_MAX_MS = 17
-const TAREFA_LONGA_MS = 200
 
 function parede(id: string, x1: number, y1: number, x2: number, y2: number): Wall {
   return { id, x1, y1, x2, y2, blocksLight: true, blocksMove: true, door: null }
@@ -317,46 +317,35 @@ test('cabine: o mestre escolhe "Cabine subindo" no pino e a jogadora vê a cabin
   const cartao = jogadora.getByRole('dialog').filter({ has: jogadora.getByRole('button', { name: 'Passar', exact: true }) })
   await expect(cartao, 'o toque no pino abre o cartão com "Passar"').toBeVisible({ timeout: ESPERA })
 
-  // Quadros e tarefas longas da página dela, com o instante de cada um (para tirar a janela do print do meio).
-  await jogadora.evaluate(() => {
-    const coleta = { quadros: [] as Array<[number, number]>, longas: [] as Array<[number, number]>, ativo: true }
-    new PerformanceObserver((lista) => {
-      for (const e of lista.getEntries()) coleta.longas.push([e.startTime, e.duration])
-    }).observe({ type: 'longtask' })
-    let antes = performance.now()
-    const quadro = (agora: number) => {
-      coleta.quadros.push([agora, agora - antes])
-      antes = agora
-      if (coleta.ativo) requestAnimationFrame(quadro)
-    }
-    requestAnimationFrame(quadro)
-    Reflect.set(window, '__quadrosDaCabine', coleta)
-  })
-  await cartao.getByRole('button', { name: 'Passar', exact: true }).click()
+  // Quadros e tarefas longas da página dela pelo helper comum, com o instante de cada um: a conta fica só na
+  // transição e tira a janela do print do meio.
   const transicao = jogadora.getByRole('dialog', { name: 'Transição' })
-  await expect(transicao, 'a jogadora vê a transição tocar').toBeVisible({ timeout: ESPERA })
-  const inicio = await jogadora.evaluate(() => performance.now())
-  await expect(transicao.locator('canvas.lb-transicao-tela__cena'), 'o palco 3D da cabine').toBeVisible()
-  await jogadora.waitForTimeout(2_400)
-  const antesDoPrint = await jogadora.evaluate(() => performance.now())
-  await jogadora.screenshot({ path: `${PASTA_DAS_FOTOS}/jornada-2-jogadora-na-cabine.png` })
-  const depoisDoPrint = await jogadora.evaluate(() => performance.now())
-  await expect(transicao, 'a transição termina sozinha').toBeHidden({ timeout: 20_000 })
-  const fim = await jogadora.evaluate(() => performance.now())
+  let inicio = 0
+  let fim = 0
+  let antesDoPrint = 0
+  let depoisDoPrint = 0
+  const agora = () => jogadora.evaluate(() => performance.now())
+  const { instantes } = await medir(jogadora, 'transição da cabine', async () => {
+    await cartao.getByRole('button', { name: 'Passar', exact: true }).click()
+    await expect(transicao, 'a jogadora vê a transição tocar').toBeVisible({ timeout: ESPERA })
+    inicio = await agora()
+    await expect(transicao.locator('canvas.lb-transicao-tela__cena'), 'o palco 3D da cabine').toBeVisible()
+    await jogadora.waitForTimeout(2_400)
+    antesDoPrint = await agora()
+    await jogadora.screenshot({ path: `${PASTA_DAS_FOTOS}/jornada-2-jogadora-na-cabine.png` })
+    depoisDoPrint = await agora()
+    await expect(transicao, 'a transição termina sozinha').toBeHidden({ timeout: 20_000 })
+    fim = await agora()
+  })
   await expect(ondeEstou(SALA_DE_CIMA), 'depois da cabine, ela está no Corredor de cima').toBeVisible({ timeout: ESPERA })
   await jogadora.waitForTimeout(800)
   await jogadora.screenshot({ path: `${PASTA_DAS_FOTOS}/jornada-3-jogadora-chegou.png` })
 
-  const coleta = await jogadora.evaluate(() => {
-    const c = Reflect.get(window, '__quadrosDaCabine') as { quadros: Array<[number, number]>; longas: Array<[number, number]>; ativo: boolean }
-    c.ativo = false
-    return { quadros: c.quadros, longas: c.longas }
-  })
   const fora = (t: number, dur = 0) => t + dur < antesDoPrint || t - dur > depoisDoPrint + 50
-  const naTransicao = coleta.quadros.filter(([t]) => t >= inicio && t <= fim)
+  const naTransicao = instantes.quadros.filter(([t]) => t >= inicio && t <= fim)
   const semPrint = naTransicao.filter(([t, dt]) => fora(t, dt)).map(([, dt]) => dt).sort((a, b) => a - b)
   const p95 = semPrint[Math.min(semPrint.length - 1, Math.floor(semPrint.length * 0.95))] ?? Number.POSITIVE_INFINITY
-  const longas = coleta.longas.filter(([t]) => t >= inicio - 100 && t <= fim)
+  const longas = instantes.longas.filter(([t]) => t >= inicio - 100 && t <= fim)
   const longasSemPrint = longas.filter(([t, dur]) => fora(t, dur))
   const maiorTarefa = Math.max(0, ...longasSemPrint.map(([, dur]) => dur))
   const gl = await jogadora.evaluate(() => {
