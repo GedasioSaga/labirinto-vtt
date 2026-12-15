@@ -120,7 +120,7 @@ export function EnchenteDaSalaControls({ aguas, salaId, onPor, onMudar, onComeca
         texto={`${limiar}%`}
         onChange={(limiarBarra) => onMudar(agua.id, { limiarBarra }, juntar('barra'))}
       />
-      <div className="lb-section__row">
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
         <button type="button" className="lb-btn" disabled={anda && enchente.esvaziando !== true} onClick={() => onComecar(agua.id)}>
           Começar
         </button>

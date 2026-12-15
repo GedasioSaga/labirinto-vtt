@@ -58,7 +58,7 @@ describe('a sala que inunda: o nível no tempo', () => {
 })
 
 describe('a sala que inunda: o gráfico do nível, amostrado a cada 0,1 s sem desenhar', () => {
-  it('10 s de 0 a 100: começa em 0, sobe 1 por amostra sem voltar, a frente cobre a sala no nível 25 e para no 100', () => {
+  it('10 s de 0 a 100: começa em 0, sobe 1 por amostra sem voltar, a frente cobre a sala no NIVEL_QUE_COBRE e para no 100', () => {
     const e = comEnchenteComecada({ ...BASE, segundos: 10 }, 0)
     const origem = { x: 5 * G, y: 5 * G }
     const max = raioMaximo(origem, SALA)
@@ -76,7 +76,7 @@ describe('a sala que inunda: o gráfico do nível, amostrado a cada 0,1 s sem de
     }
     const cobriu = amostras.find((a) => a.raio >= max)
     expect(cobriu?.nivel).toBeCloseTo(NIVEL_QUE_COBRE)
-    expect(cobriu?.t).toBeCloseTo(2.5)
+    expect(cobriu?.t).toBeCloseTo(NIVEL_QUE_COBRE / 10)
     expect(amostras[100]?.nivel).toBeCloseTo(100)
     expect(amostras[120]?.nivel).toBe(100)
   })

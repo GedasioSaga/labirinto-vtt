@@ -685,8 +685,8 @@ void main() {
   }
   // A água rasa da sala que inunda deixa ver o chão; funda, cobre.
   acc = sobre(acc, agua, cobre * mix(1.0, mix(0.3, 1.0, smoothstep(0.0, 0.35, en.w)), enche));
-  // A espuma da frente que anda.
-  acc = sobre(acc, corDaEspuma, enche * smoothstep(0.0, 0.5, foraDaFrente) * (1.0 - smoothstep(0.5, 1.0, foraDaFrente)) * 0.55 * (1.0 - lava));
+  // A espuma da frente que anda, só dentro da sala (a beira da água).
+  acc = sobre(acc, corDaEspuma, enche * smoothstep(-aa, aa, de) * smoothstep(0.0, 0.5, foraDaFrente) * (1.0 - smoothstep(0.5, 1.0, foraDaFrente)) * 0.55 * (1.0 - lava));
   acc = sobre(acc, corDaEspuma, clamp(rendaMar, 0.0, 1.0) * 0.9 * (1.0 - lava));
   // O CANAL por cima da água: a parede da beira de cima, o meio-fio dos dois lados e o chão úmido junto dele.
   if (pedra > 0.01 && lava < 0.99) {

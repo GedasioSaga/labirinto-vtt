@@ -12,7 +12,7 @@ export const SEGUNDOS_DA_ENCHENTE = { min: 10, max: 1800, padrao: 60 } as const
 export const LIMIAR_LENTO_PADRAO = 40
 export const LIMIAR_BARRA_PADRAO = 80
 /** Até este nível a água ainda se espalha pela sala (a frente anda); dele em diante, cobre tudo e só escurece. */
-export const NIVEL_QUE_COBRE = 25
+export const NIVEL_QUE_COBRE = 40
 
 /** O que basta para andar o nível: de onde, para onde, quão rápido e desde quando (`null` = parado). */
 export interface SubidaDaAgua {

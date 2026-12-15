@@ -115,6 +115,7 @@ export function PropertiesPanel({
   estadoDaZona,
   estadoDaLuz,
   perigoDaSala,
+  enchenteDaSala,
   regionSplit,
   regionAgua,
   rotinaDaFicha,
@@ -621,6 +622,12 @@ export function PropertiesPanel({
         {FEATURES.perigoDaSala && selectedRegion?.room && (
           <ToolPropertiesSection group="room" groups={groups}>
             {perigoDaSala}
+          </ToolPropertiesSection>
+        )}
+        {/* A SALA QUE INUNDA (6a, 15/12/2026): a água que sobe, gesto de mesa como o perigo, sem flag. */}
+        {selectedRegion?.room && enchenteDaSala !== undefined && (
+          <ToolPropertiesSection group="room" groups={groups}>
+            {enchenteDaSala}
           </ToolPropertiesSection>
         )}
         {/* Por último no bloco da ferramenta Região (a Sala e a região

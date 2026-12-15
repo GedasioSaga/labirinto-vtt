@@ -80,6 +80,8 @@ export interface PropertiesPanelProps {
   estadoDaLuz?: ReactNode
   /** PERIGO QUE SE ALASTRA — bloco "Perigo" da Sala selecionada (`PerigoDaSalaControls.tsx`), montado pelo App. */
   perigoDaSala?: ReactNode
+  /** A SALA QUE INUNDA (6a) — bloco "Água sobe" da Sala selecionada (`EnchenteDaSalaControls.tsx`), montado pelo App. */
+  enchenteDaSala?: ReactNode
   /** SALA EM DUAS CORES da sala selecionada; ausente = sem o bloco. */
   regionSplit?: RegionSplitControlsProps
   /** "É água" da região selecionada (`Region.agua`); ausente = sem a chave (nada selecionado, continente). */

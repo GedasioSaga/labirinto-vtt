@@ -1,0 +1,17 @@
+{
+  "quando": "2026-12-15T22:41:39.671Z",
+  "mapa": "desempenho/mapaDaRotina.ts (1 cena, 80 de gente, 30 fichas com vida)",
+  "fichasNoMapa": 35,
+  "rotinaAndou": true,
+  "enchente": "sala-patio, 0 a 100 em 30 s",
+  "mestre": {
+    "p95": 16.9,
+    "quadros": 449,
+    "tarefaMaisLonga": 80
+  },
+  "jogadora": {
+    "p95": 16.8,
+    "quadros": 479,
+    "tarefaMaisLonga": 0
+  }
+}
