@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 14/12/2026 23:59.
+Atualizado em 15/12/2026 00:35.
 
 ## Objetivo
 /goal do dono de 14/12 às 11h05, literal no topo de `PEDIDOS.md`: **o mapa novo pronto para jogar, com gente viva dentro**. Itens 1 a 6 até 17/12; 7 a 9 até 21/12; 10 até 24/12. Publicar e instalar só com o ok dele, a cada versão. Regra dita às 11h10: tudo passa pelo conselho; negou, volta e melhora.
@@ -28,8 +28,8 @@ O mapa, o nome dele e os segredos moram fora do repositório (público), na past
 - **Disco:** o hook do graphify refazia o grafo inteiro a cada commit e comia ~10 GB por um tempo; o `graph.json` corrompido foi posto de lado (`graphify-out/graph.json.corrompido-20261214`) e o grafo novo saiu às 20:03.
 
 - **/goal NOVO de 14/12 23:01** (literal no topo do PEDIDOS): mecânicas novas e gente viva; conselho no fim de cada coisa, sem limite; plano no máximo 2 voltas; dono liberou publicar sozinho nesta sessão (23:03).
-- **Mecânicas, parte 1 (plano `docs/planos/mecanicas-novas/PLANO.md`, aprovado):** cartaz `b85bd33c1`..`5950a49` (conselho negou 4 voltas; volta 5 só a mancha, em conserto); bueiro `c26ac3554` (conselho negou: toque do círculo e largura, em conserto); cronômetro `ac3108d8f` (no conselho, volta 1); cabine 3c ainda não começou.
-- **Comporta:** `d6ce75f6e` volta 4 negada (margem livre de parede/borda/ficha; foto da jogadora no empurrão), em conserto. Pedido de cada volta em `scratchpad/comporta-volta4.txt` e nos SendMessage.
+- **Mecânicas, parte 1 (15/12 00:35):** cabine **APROVADA** pelo conselho como rascunho (`03b9f108f`, `2b6120955`; o dono precisa assistir `docs/design/mecanicas/cabine/prototipo.html`, ouvir os .wav e responder: 5 s ou ~11,7 s? grade abre na chegada? som muda com o sentido? depois disso pacote + aprovadas.json); cartaz negado 6 voltas (só a mancha; volta 7 em `scratchpad/cartaz-volta7.txt`); bueiro volta 4 em conserto (`scratchpad/bueiro-volta4.txt`); cronômetro volta 3 em conserto (`scratchpad/cronometro-volta3.txt`). Arrumação da cabine em `scratchpad/cabine-arrumacao.txt`.
+- **Comporta: APROVADA** pelo conselho na volta 5 (`b108c22d4`), item 2 do goal; arrumação do revisor + melhorias em andamento (`scratchpad/comporta-arrumacao.txt`).
 - **Bloqueio de push:** commit `dd4a15d20` tem retrato de arte de terceiros (acervo do dono, com assinatura) nos prints do cartaz; já substituído em `5950a49`, mas o histórico local precisa ser limpo antes de qualquer push (work state "bloqueios-de-publicacao"). Também 5+3 erros de tsc do e2e (`corNaTela`, `luz-com-ritmo`, `cronometro-jornada`).
 ## Próximos passos
 0. **14/12 15:55: o dono pausou o mapa novo depois das 30 peças** e pediu foco nas mecânicas (literal no PEDIDOS). Os passos do mapa abaixo esperam ele voltar.
