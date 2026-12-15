@@ -114,7 +114,7 @@ function UmCronometro({ cronometro, recebidoEm, agora }: { cronometro: Cronometr
 /** Os cronômetros que o mestre mostra a este jogador (até 3), empilhados no alto. */
 /** O pé da pilha (px do alto da janela): o recado do mestre abre abaixo dela (`cronometro.css`, conselho, volta 2). */
 export const FUNDO_DA_PILHA_VAR = '--pp-crono-fundo'
-/** O pulso vermelho do zero cresce 45% na altura (`crono-pulso`): metade disso passa do pé da placa. */
+/** O pulso vermelho do zero, preso no alto, passa do pé da placa em até 20% da altura (`crono-pulso`): 22,5% cobre com sobra. */
 const FOLGA_DO_PULSO = 0.225
 const MARGEM_DO_RECADO_PX = 8
 

@@ -88,6 +88,19 @@ html .pp-note {
   max-height: calc(100% - 12px - max(calc(12px + var(--pp-alarm-space, 0px)), var(--pp-crono-fundo, 0px)));
 }
 
+/* Com placa na tela, o recado abre também na área livre do mapa: começa depois do painel aberto
+   (`--pp-painel-ocupa`, PlayerPanel.tsx, que já soma o vão de 8 px) mais 4 px de sobra para a largura
+   arredondada, o mais perto do meio que couber e sem passar da borda direita (conselho, volta 3).
+   A meia largura é a do cartão inteiro: o conteúdo mais 14 px de respiro e 1 px de borda de cada lado. */
+html:has(.crono-pilha) .pp-note {
+  --crono-recado-meia: calc((min(420px, 100% - 58px - var(--pp-painel-ocupa, 0px)) + 30px) / 2);
+  width: min(420px, calc(100% - 58px - var(--pp-painel-ocupa, 0px)));
+  left: min(
+    max(50%, calc(12px + 4px + var(--pp-painel-ocupa, 0px) + var(--crono-recado-meia))),
+    calc(100% - 12px - var(--crono-recado-meia))
+  );
+}
+
 .crono__parado {
   font-size: 11px;
   color: rgb(246 203 132 / 60%);
@@ -122,7 +135,10 @@ html .pp-note {
   border-color: var(--crono-vermelho);
 }
 
-/* O pulso do fim: um anel que cresce e some, três vezes. Só transform e opacity. */
+/* O pulso do fim: um anel que cresce e some, três vezes. Só transform e opacity.
+   Preso no alto da placa, ele cresce para os lados e para baixo: a placa mora no topo da tela e o
+   brilho fica inteiro dentro dela. O apagar é à parte e acaba em 60% da volta, ainda vermelho: no
+   fim não sobra um retângulo apagado em volta da placa (conselho, volta 3). */
 .crono[data-pulso]::after {
   content: '';
   position: absolute;
@@ -130,17 +146,31 @@ html .pp-note {
   border: 2px solid var(--crono-vermelho);
   border-radius: 12px;
   opacity: 0;
-  animation: crono-pulso 1100ms var(--crono-ease-out) 3;
+  transform-origin: 50% 0;
+  animation:
+    crono-pulso 1100ms var(--crono-ease-out) 3,
+    crono-pulso-some 1100ms linear 3;
 }
 
 @keyframes crono-pulso {
   from {
-    opacity: 0.9;
     transform: scale(1);
   }
   to {
+    transform: scale(1.12, 1.2);
+  }
+}
+
+@keyframes crono-pulso-some {
+  0% {
+    opacity: 0.9;
+  }
+  45% {
+    opacity: 0.6;
+  }
+  60%,
+  100% {
     opacity: 0;
-    transform: scale(1.18, 1.45);
   }
 }
 
