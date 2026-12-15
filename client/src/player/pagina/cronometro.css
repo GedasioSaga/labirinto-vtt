@@ -80,9 +80,12 @@
   letter-spacing: 0.02em;
 }
 
-/* No zero quem fala é a frase: o 00:00 recua e ela cresce. */
-.crono[data-estado='zerou'] .crono__numero {
-  font-size: 22px;
+/* O RECADO DO MESTRE (o abalo do zero, por exemplo) abre abaixo da pilha, com a folga do pulso:
+   placa e recado nunca um sobre o outro (conselho, volta 2). O pé vem de `--pp-crono-fundo`
+   (Cronometro.tsx); sem cronômetro na tela, vale o lugar de sempre (player.css). */
+html .pp-note {
+  top: max(calc(12px + var(--pp-alarm-space, 0px)), var(--pp-crono-fundo, 0px));
+  max-height: calc(100% - 12px - max(calc(12px + var(--pp-alarm-space, 0px)), var(--pp-crono-fundo, 0px)));
 }
 
 .crono__parado {

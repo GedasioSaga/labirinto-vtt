@@ -65,12 +65,20 @@
   gap: 8px;
 }
 
-/* Tique e volume na mesma linha. */
-.crm-novo__tique {
+/* Dois interruptores por linha (tique e pulso; as ações do zero): o formulário inteiro cabe no pop sem rolar. */
+.crm-novo__par {
   display: grid;
-  grid-template-columns: 1fr 88px;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+}
+
+/* A barra do volume do tique, com o rótulo na mesma linha. */
+.crm-novo__volume {
+  display: grid;
+  grid-template-columns: auto 1fr;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  font-size: 13px;
 }
 
 /* Criar fica no pé do pop enquanto o painel rola. */
@@ -79,6 +87,7 @@
   bottom: 0;
   display: flex;
   justify-content: flex-end;
+  gap: 8px;
   padding: 8px 0 2px;
   /* A cor do pé do pop (.gr-pop, grimorio.css). */
   background: #16130e;

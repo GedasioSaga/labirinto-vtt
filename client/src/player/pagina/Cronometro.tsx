@@ -10,7 +10,7 @@
  * ampulheta escoa por `transform: scaleY` linear. Movimento reduzido: só a cor.
  * Um render por segundo; nada roda com tudo pausado.
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { formatarTempo, TIQUE_DOS_ULTIMOS_MS } from '../../regras/cronometro'
 import { montarTique } from './somDoTique'
 import type { CronometroNoFio } from '../../net/protocoloDoCronometro'
@@ -112,6 +112,43 @@ function UmCronometro({ cronometro, recebidoEm, agora }: { cronometro: Cronometr
 }
 
 /** Os cronômetros que o mestre mostra a este jogador (até 3), empilhados no alto. */
+/** O pé da pilha (px do alto da janela): o recado do mestre abre abaixo dela (`cronometro.css`, conselho, volta 2). */
+export const FUNDO_DA_PILHA_VAR = '--pp-crono-fundo'
+/** O pulso vermelho do zero cresce 45% na altura (`crono-pulso`): metade disso passa do pé da placa. */
+const FOLGA_DO_PULSO = 0.225
+const MARGEM_DO_RECADO_PX = 8
+
+/** A pilha no alto da tela, que publica o próprio pé em `--pp-crono-fundo` enquanto está montada. */
+function PilhaDosCronometros({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement | null>(null)
+  useLayoutEffect(() => {
+    const pilha = ref.current
+    if (pilha === null) return
+    const raiz = document.documentElement
+    const aplicar = () => {
+      // Medida de layout (offset*), não a caixa na tela: a entrada desliza 8 px e não pode encolher o espaço.
+      const ultima = pilha.lastElementChild
+      const altoDaUltima = ultima instanceof HTMLElement ? ultima.offsetHeight : pilha.offsetHeight
+      const fundo = pilha.offsetTop + pilha.offsetHeight + Math.ceil(altoDaUltima * FOLGA_DO_PULSO) + MARGEM_DO_RECADO_PX
+      raiz.style.setProperty(FUNDO_DA_PILHA_VAR, `${fundo}px`)
+    }
+    aplicar()
+    const observador = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(aplicar)
+    observador?.observe(pilha)
+    window.addEventListener('resize', aplicar)
+    return () => {
+      observador?.disconnect()
+      window.removeEventListener('resize', aplicar)
+      raiz.style.removeProperty(FUNDO_DA_PILHA_VAR)
+    }
+  }, [])
+  return (
+    <div ref={ref} className="crono-pilha">
+      {children}
+    </div>
+  )
+}
+
 export function CronometrosDaMesa({ cronometros }: CronometrosDaMesaProps) {
   const [agora, setAgora] = useState(() => performance.now())
 
@@ -126,10 +163,10 @@ export function CronometrosDaMesa({ cronometros }: CronometrosDaMesaProps) {
   const visto = Math.max(agora, cronometros.recebidoEm)
   if (visto - cronometros.recebidoEm > CRONOMETRO_SEM_NOTICIA_MS) return null
   return (
-    <div className="crono-pilha">
+    <PilhaDosCronometros>
       {cronometros.lista.map((cronometro) => (
         <UmCronometro key={cronometro.id} cronometro={cronometro} recebidoEm={cronometros.recebidoEm} agora={visto} />
       ))}
-    </div>
+    </PilhaDosCronometros>
   )
 }

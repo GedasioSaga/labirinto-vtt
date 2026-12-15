@@ -131,12 +131,22 @@ function acoesDoRascunho(rascunho: Rascunho): AcaoAoZerar[] {
   ]
 }
 
-function NovoCronometro({ cenaAberta, estados }: PainelDoCronometroProps) {
+interface NovoCronometroProps extends PainelDoCronometroProps {
+  /** Com cronômetros na lista, o formulário abre por cima deles e fecha ao criar ou cancelar. */
+  onFechar?: () => void
+}
+
+function NovoCronometro({ cenaAberta, estados, onFechar }: NovoCronometroProps) {
   const [rascunho, setRascunho] = useState(RASCUNHO)
   const id = useId()
   const mudar = (parte: Partial<Rascunho>) => setRascunho((agora) => ({ ...agora, ...parte }))
   const totalMs = lerTempoDigitado(rascunho.tempo)
   const estadoEscolhido = estados.find((estado) => estado.id === rascunho.estado.estadoId)
+  // Aberto pelo "Novo cronômetro", o foco vai ao tempo: o botão que estava com ele saiu da tela.
+  const [focarNoTempo] = useState(onFechar !== undefined)
+  useEffect(() => {
+    if (focarNoTempo) document.getElementById(`${id}-tempo`)?.focus()
+  }, [focarNoTempo, id])
 
   const criar = () => {
     if (totalMs === null) return
@@ -153,17 +163,19 @@ function NovoCronometro({ cenaAberta, estados }: PainelDoCronometroProps) {
       },
       Date.now(),
     )
-    if (criado !== null) setRascunho(RASCUNHO)
+    if (criado === null) return
+    setRascunho(RASCUNHO)
+    onFechar?.()
   }
 
   return (
     <section className="crm-novo" aria-label="Novo cronômetro">
       <div className="crm-novo__linha">
-        <CampoTexto rotulo="Tempo (mm:ss)" valor={rascunho.tempo} maxLength={5} onChange={(tempo) => mudar({ tempo })} />
+        <CampoTexto id={`${id}-tempo`} rotulo="Tempo (mm:ss)" valor={rascunho.tempo} maxLength={5} onChange={(tempo) => mudar({ tempo })} />
         <CampoTexto rotulo="Rótulo" placeholder="Bomba" valor={rascunho.rotulo} maxLength={ROTULO_DO_CRONOMETRO_MAX} onChange={(rotulo) => mudar({ rotulo })} />
       </div>
       {totalMs === null && <p className="crm-novo__erro">Escreva o tempo como 1:30, de 0:01 a 99:59.</p>}
-      {/* Lado a lado, em lista: o pop tem 300 px e o formulário inteiro cabe sem rolar (conselho, volta 1). */}
+      {/* Lado a lado, em lista: o pop tem 300 px e o formulário inteiro cabe sem rolar (conselho, voltas 1 e 2). */}
       <div className="crm-novo__linha">
         <div className="gr-campo">
           <label className="gr-campo__rot" htmlFor={`${id}-quem`}>
@@ -184,12 +196,16 @@ function NovoCronometro({ cenaAberta, estados }: PainelDoCronometroProps) {
           </select>
         </div>
       </div>
-      <div className="crm-novo__tique">
-        <CampoLiga rotulo="Tique nos 10 s finais" ligado={rascunho.tique} onChange={(tique) => mudar({ tique })} />
+      <div className="crm-novo__par">
+        <CampoLiga rotulo="Tique nos 10 s" ligado={rascunho.tique} onChange={(tique) => mudar({ tique })} />
+        <CampoLiga rotulo="Pulso no fim" ligado={rascunho.pulso} onChange={(pulso) => mudar({ pulso })} />
+      </div>
+      <div className="crm-novo__volume">
+        <label htmlFor={`${id}-volume`}>Volume</label>
         <input
+          id={`${id}-volume`}
           type="range"
           className="gr-faixa"
-          aria-label="Volume do tique"
           aria-valuetext={`${rascunho.volume}%`}
           min={5}
           max={100}
@@ -199,54 +215,54 @@ function NovoCronometro({ cenaAberta, estados }: PainelDoCronometroProps) {
           onChange={(evento) => mudar({ volume: Number(evento.currentTarget.value) })}
         />
       </div>
-      <CampoLiga rotulo="Pulso vermelho no fim" ligado={rascunho.pulso} onChange={(pulso) => mudar({ pulso })} />
       <fieldset className="crm-novo__zero">
-        <legend>Ao zerar</legend>
-        <CampoLiga rotulo="Mostrar uma frase" ligado={rascunho.frase.ligada} onChange={(ligada) => mudar({ frase: { ...rascunho.frase, ligada } })} />
+        <legend>Ao zerar (jogadores só leem a frase)</legend>
+        <div className="crm-novo__par">
+          <CampoLiga rotulo="Mostrar frase" ligado={rascunho.frase.ligada} onChange={(ligada) => mudar({ frase: { ...rascunho.frase, ligada } })} />
+          <CampoLiga rotulo="Tremer a tela" ligado={rascunho.tremer} onChange={(tremer) => mudar({ tremer })} />
+        </div>
         {rascunho.frase.ligada && (
-          <CampoTexto rotulo="Frase" placeholder="A ponte desaba!" valor={rascunho.frase.texto} maxLength={FRASE_DO_CRONOMETRO_MAX} onChange={(texto) => mudar({ frase: { ...rascunho.frase, texto } })} />
+          <input
+            className="gr-entrada"
+            aria-label="Frase"
+            placeholder="A frase do zero, ex.: A ponte desaba!"
+            value={rascunho.frase.texto}
+            maxLength={FRASE_DO_CRONOMETRO_MAX}
+            autoComplete="off"
+            onChange={(evento) => mudar({ frase: { ...rascunho.frase, texto: evento.currentTarget.value } })}
+          />
         )}
-        <CampoLiga rotulo="Tremer a tela" ligado={rascunho.tremer} onChange={(tremer) => mudar({ tremer })} />
-        <CampoLiga rotulo="Pausar a cena" ajuda={cenaAberta === null ? 'Só com aventura aberta.' : undefined} disabled={cenaAberta === null} ligado={rascunho.pausar && cenaAberta !== null} onChange={(pausar) => mudar({ pausar })} />
-        {estados.length > 0 && (
-          <>
-            <CampoLiga rotulo="Trocar o estado do mundo" ligado={rascunho.estado.ligada} onChange={(ligada) => mudar({ estado: { ...rascunho.estado, ligada } })} />
-            {rascunho.estado.ligada && (
-              <div className="crm-novo__linha">
-                <div className="gr-campo">
-                  <label className="gr-campo__rot" htmlFor={`${id}-estado`}>
-                    Estado
-                  </label>
-                  <select id={`${id}-estado`} className="gr-entrada" value={rascunho.estado.estadoId} onChange={(evento) => mudar({ estado: { ...rascunho.estado, estadoId: evento.currentTarget.value, valor: '' } })}>
-                    <option value="">Escolha…</option>
-                    {estados.map((estado) => (
-                      <option key={estado.id} value={estado.id}>
-                        {estado.nome}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="gr-campo">
-                  <label className="gr-campo__rot" htmlFor={`${id}-valor`}>
-                    Vira
-                  </label>
-                  <select id={`${id}-valor`} className="gr-entrada" disabled={estadoEscolhido === undefined} value={rascunho.estado.valor} onChange={(evento) => mudar({ estado: { ...rascunho.estado, valor: evento.currentTarget.value } })}>
-                    <option value="">Escolha…</option>
-                    {(estadoEscolhido?.valores ?? []).map((valor) => (
-                      <option key={valor} value={valor}>
-                        {valor}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            )}
-          </>
+        <div className="crm-novo__par">
+          <CampoLiga rotulo="Pausar a cena" disabled={cenaAberta === null} ligado={rascunho.pausar && cenaAberta !== null} onChange={(pausar) => mudar({ pausar })} />
+          {estados.length > 0 && <CampoLiga rotulo="Trocar estado" ligado={rascunho.estado.ligada} onChange={(ligada) => mudar({ estado: { ...rascunho.estado, ligada } })} />}
+        </div>
+        {estados.length > 0 && rascunho.estado.ligada && (
+          <div className="crm-novo__linha">
+            <select aria-label="Estado" className="gr-entrada" value={rascunho.estado.estadoId} onChange={(evento) => mudar({ estado: { ...rascunho.estado, estadoId: evento.currentTarget.value, valor: '' } })}>
+              <option value="">Estado…</option>
+              {estados.map((estado) => (
+                <option key={estado.id} value={estado.id}>
+                  {estado.nome}
+                </option>
+              ))}
+            </select>
+            <select aria-label="Vira" className="gr-entrada" disabled={estadoEscolhido === undefined} value={rascunho.estado.valor} onChange={(evento) => mudar({ estado: { ...rascunho.estado, valor: evento.currentTarget.value } })}>
+              <option value="">Vira…</option>
+              {(estadoEscolhido?.valores ?? []).map((valor) => (
+                <option key={valor} value={valor}>
+                  {valor}
+                </option>
+              ))}
+            </select>
+          </div>
         )}
-        <p className="crm__nota">Só a frase chega aos jogadores; o resto acontece aqui.</p>
       </fieldset>
-      {/* Fixo no pé do pop: com o painel rolando (cronômetros na lista), Criar continua à mão. */}
       <div className="crm-rodape">
+        {onFechar !== undefined && (
+          <Botao variante="fantasma" onClick={onFechar}>
+            Cancelar
+          </Botao>
+        )}
         <Botao variante="primario" disabled={totalMs === null} onClick={criar}>
           Criar
         </Botao>
@@ -255,17 +271,32 @@ function NovoCronometro({ cenaAberta, estados }: PainelDoCronometroProps) {
   )
 }
 
-/** O painel inteiro: os que existem (até 3) e o "Novo cronômetro". */
+/**
+ * O painel inteiro: os que existem (até 3) e o "Novo cronômetro". Sem nenhum, o formulário
+ * aparece direto. Com algum, ele fica recolhido numa linha e, aberto, toma o lugar dos
+ * cartões: o pop não corta nada nem rola (conselho, volta 2).
+ */
 export function PainelDoCronometro({ cenaAberta, estados }: PainelDoCronometroProps) {
   const lista = useCronometroStore((estado) => estado.lista)
   const agora = useAgoraDoCronometro(lista.some(estaRodando))
+  const [criando, setCriando] = useState(false)
+  const cabeMais = lista.length < CRONOMETROS_MAX
+  if (cabeMais && (lista.length === 0 || criando)) {
+    return (
+      <div className="crm">
+        <NovoCronometro cenaAberta={cenaAberta} estados={estados} onFechar={lista.length === 0 ? undefined : () => setCriando(false)} />
+      </div>
+    )
+  }
   return (
     <div className="crm">
       {lista.map((cronometro) => (
         <CartaoDoCronometro key={cronometro.id} cronometro={cronometro} agora={agora} />
       ))}
-      {lista.length < CRONOMETROS_MAX ? (
-        <NovoCronometro cenaAberta={cenaAberta} estados={estados} />
+      {cabeMais ? (
+        <Botao variante="fantasma" onClick={() => setCriando(true)}>
+          <span aria-hidden="true">+</span> Novo cronômetro
+        </Botao>
       ) : (
         <p className="crm-novo__erro">No máximo {CRONOMETROS_MAX} ao mesmo tempo. Pare um para criar outro.</p>
       )}
