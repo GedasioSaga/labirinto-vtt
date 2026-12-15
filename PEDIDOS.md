@@ -7,6 +7,11 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
 ## Em andamento
 
+- **80 peças aprovadas e conselho com teto de 3 voltas.** 15/12 04:19, o dono (literal):
+
+  > Agora sobre as 80 peças eu já vi e gostei já pode postar tudo e começar o proximo, já que o conselho as vezes podem ficar dando voltas vou colocar que tudo só pode ser passado pelo conselho 3 vezes na terceira correção ja era vai assim esmo a não ser que encontre um bug que comprometa. mas No maximo 3 vezes, E nessa da peças pode postar agora.
+
+  Item 1 do goal fechado pela aprovação dele (as 80 como estão na página ver-agora). Postar = encaixar as 80 no programa e publicar. Regra nova (vale para tudo, plano e resultado): no máximo 3 voltas de conselho; depois da 3ª correção vai como está, salvo bug que comprometa. Depois disso, começar o próximo item.
 - **Cartaz aprovado e clique direito decidido.** 15/12 04:17, o dono (literal): "Ok, gostei dor cartaz é feito como um documento, é isso mesmo. Sobre o 4 Sim se o local permitir sim". Cartaz aprovado como está (inclusive o tom da mancha no verde). Clique direito do jogador: continua andando com a ficha, desde que o lugar permita (as mesmas regras de passagem do clique esquerdo); nada a mudar.
 - **Cabine e tique aprovados pelo dono.** 15/12 04:15, o dono (literal): "Eu gostei da cabine. Eu gostei do som cronometro. Abra o cartaz para mim eu quero ver e eu quero ver o 4 tambem". Cabine aprovada como está (5 s, a grade não abre na chegada, o mesmo som nos dois sentidos): pode ir ao pacote de animações e ao aprovadas.json. Tique do cronômetro aprovado como está. Página com o cartaz e o clique direito do jogador (pergunta 4) aberta para ele.
 - **Publicar sozinho nesta sessão.** 14/12 23:03, o dono (literal): "você tem a minha permissão publicar versões por si só nessa sessão. Inclusive você fez ja o sistema da barragem para a agua?"
