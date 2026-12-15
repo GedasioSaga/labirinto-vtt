@@ -2,9 +2,9 @@
  * O CORPO NA TELA: o movimento da câmera, puro (tempo entra, deslocamento sai). Quem aplica é `corpoNaCamera.ts`;
  * o gráfico a cada 0,1 s das provas lê o mesmo número no `canvas.dataset.corpo`.
  *
- * Tetos (PLANO.md §2, "o balanço do bêbado pode enjoar"): o tremor do veneno vai a 2 px com a força inteira, em
- * arrepios curtos; o balanço vai a 12 px e 0,6° numa volta lenta (no máximo ~22 px/s). Com movimento reduzido, nada
- * se mexe (fica só a cor, na camada de DOM).
+ * Tetos (PLANO.md §2, "o balanço do bêbado pode enjoar"): o tremor do veneno vai a 6,5 px com a força inteira (3,5 a
+ * 4 px na força 60), em arrepios curtos; o balanço vai a 12 px e 0,6° numa volta lenta (no máximo ~22 px/s). Com
+ * movimento reduzido, nada se mexe (fica só a cor, na camada de DOM).
  */
 import type { EfeitosDoCorpo } from '../../regras/corpoNaTela'
 
@@ -17,10 +17,17 @@ export interface DeslocamentoDaCamera {
 
 export const CAMERA_PARADA: DeslocamentoDaCamera = Object.freeze({ dx: 0, dy: 0, rot: 0 })
 
-export const TREMOR_MAX_PX = 2
-/** O arrepio do veneno: 0,9 s de tremor a cada 3,5 s (tremor contínuo cansa e some da atenção). */
+/**
+ * Conselho, volta 2 (15/12/2026): com 2 px a força 60 dava ~1 px, que ninguém via. 6,5 px leva o pico da força 60 a
+ * 3,5-4 px na tela (medido por quadro no `e2e/corpo-na-tela.spec.ts`).
+ */
+export const TREMOR_MAX_PX = 6.5
+/**
+ * O arrepio do veneno: 0,9 s de tremor a cada 2 s (tremor contínuo cansa e some da atenção). Conselho, volta 2: a
+ * cada 3,5 s, uma janela de 4 s via um arrepio só; a cada 2 s, qualquer janela de 4 s vê pelo menos 2.
+ */
 const ARREPIO_MS = 900
-const ENTRE_ARREPIOS_MS = 3500
+const ENTRE_ARREPIOS_MS = 2000
 export const BALANCO_MAX_PX = 12
 const GIRO_MAX_RAD = (0.6 * Math.PI) / 180
 const VOLTA_DO_BALANCO_MS = 3400
@@ -38,7 +45,7 @@ export function envoltoriaDoArrepio(tMs: number): number {
   return s * s
 }
 
-/** O tremor do veneno: dois senos de frequência quebrada por eixo (não repete o desenho), até 2 px. */
+/** O tremor do veneno: dois senos de frequência quebrada por eixo (não repete o desenho), até `TREMOR_MAX_PX`. */
 export function tremorDoVeneno(verde: number, tMs: number): { dx: number; dy: number } {
   const amplitude = TREMOR_MAX_PX * verde * envoltoriaDoArrepio(tMs)
   if (amplitude === 0) return { dx: 0, dy: 0 }

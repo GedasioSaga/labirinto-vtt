@@ -14,6 +14,10 @@ import { medir, TAREFA_LONGA_MS } from './helpers/medirNaJornada'
  * provas por efeito: o gráfico a cada 0,1 s, a folha de contato de 12 quadros, o p95 com tudo ligado e o movimento
  * reduzido. Vida baixa e bêbado acendem por condições do mestre já postas na ficha dela (só a chave da campanha
  * é clicada aqui).
+ *
+ * Volta 2 do conselho (15/12/2026): a Bia e a Ana lado a lado com o mapa ocupando a tela (8), vida baixa + veneno
+ * com a faixa da borda vermelha (9), o mestre com os 3 ligados (10), a opção "Efeitos do corpo" da jogadora (11) e a
+ * tela dela com a opção desligada (12); o tremor medido também por quadro (`pico`) e o gráfico do movimento reduzido.
  */
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
 
@@ -74,6 +78,11 @@ interface Amostra {
   dx: number
   dy: number
   rot: number
+  /**
+   * O maior |dx| ou |dy| desde a amostra anterior, lido a cada quadro. O tremor do veneno anda a 7-13 Hz: a amostra
+   * de 0,1 s cai entre os picos e mostra menos do que a tela mostrou (conselho, volta 2).
+   */
+  pico: number
 }
 
 /** O estado da tela a cada 0,1 s, medido na própria página: o verde, a borda (camada × batida) e a câmera. */
@@ -87,11 +96,33 @@ async function amostrar(jogadora: Page, segundos: number): Promise<Amostra[]> {
           const el = document.querySelector(seletor)
           return el === null ? 0 : Number(getComputedStyle(el).opacity)
         }
-        const relogio = setInterval(() => {
+        const camera = (): number[] => {
           const canvas = document.querySelector('canvas[data-corpo]')
-          const [dx, dy, rot] = (canvas instanceof HTMLCanvasElement ? (canvas.dataset.corpo ?? '0 0 0') : '0 0 0').split(' ').map(Number)
-          amostras.push({ t: Math.round(performance.now() - inicio), verde: opacidade('.pp-corpo__verde'), borda: opacidade('.pp-corpo__borda') * opacidade('.pp-corpo__batida'), dx, dy, rot })
+          return (canvas instanceof HTMLCanvasElement ? (canvas.dataset.corpo ?? '0 0 0') : '0 0 0').split(' ').map(Number)
+        }
+        let pico = 0
+        let medindo = true
+        const quadro = () => {
+          if (!medindo) return
+          const [dx, dy] = camera()
+          pico = Math.max(pico, Math.abs(dx), Math.abs(dy))
+          requestAnimationFrame(quadro)
+        }
+        requestAnimationFrame(quadro)
+        const relogio = setInterval(() => {
+          const [dx, dy, rot] = camera()
+          amostras.push({
+            t: Math.round(performance.now() - inicio),
+            verde: opacidade('.pp-corpo__verde'),
+            borda: opacidade('.pp-corpo__borda') * opacidade('.pp-corpo__batida'),
+            dx,
+            dy,
+            rot,
+            pico: Math.max(pico, Math.abs(dx), Math.abs(dy)),
+          })
+          pico = 0
           if (amostras.length >= n) {
+            medindo = false
             clearInterval(relogio)
             resolve(amostras)
           }
@@ -99,6 +130,21 @@ async function amostrar(jogadora: Page, segundos: number): Promise<Amostra[]> {
       }),
     segundos * 10,
   )
+}
+
+/** Quantos arrepios as amostras pegaram: trechos seguidos com a câmera fora do lugar e pico acima de 1 px. */
+function contarArrepios(amostras: Amostra[]): number {
+  let arrepios = 0
+  let picoDoTrecho = 0
+  for (const a of amostras) {
+    if (a.pico > 0) {
+      picoDoTrecho = Math.max(picoDoTrecho, a.pico)
+      continue
+    }
+    if (picoDoTrecho > 1) arrepios++
+    picoDoTrecho = 0
+  }
+  return picoDoTrecho > 1 ? arrepios + 1 : arrepios
 }
 
 /** O gráfico das amostras (SVG numa página em branco, fotografado) e o JSON ao lado. */
@@ -112,6 +158,7 @@ async function gravarGrafico(browser: Browser, nome: string, titulo: string, amo
     { rotulo: 'borda (0-1)', cor: '#e53935', valor: (a) => a.borda, escala: 1 },
     { rotulo: 'dx (px, ±14)', cor: '#42a5f5', valor: (a) => a.dx, escala: 14 },
     { rotulo: 'dy (px, ±14)', cor: '#ab47bc', valor: (a) => a.dy, escala: 14 },
+    { rotulo: 'pico por quadro de |dx| ou |dy| (px, ±14)', cor: '#ffb74d', valor: (a) => a.pico, escala: 14 },
   ]
   const linhas = series
     .map((s) => {
@@ -154,6 +201,74 @@ async function verdeNaTela(jogadora: Page): Promise<number> {
   })
 }
 
+/** Degraus do + até o mapa da rotina ocupar a tela de 1280 × 800 (em volta do centro da tela). */
+const DEGRAUS_ATE_O_MAPA_ENCHER = 3
+
+/** Painel fechado e o mapa maior, pelos botões da tela (como a jogadora faria), para o verde cair sobre o mapa. */
+async function mapaOcupaATela(jogadora: Page): Promise<void> {
+  await jogadora.getByRole('button', { name: 'Fechar painel' }).click()
+  const aproximar = jogadora.getByRole('button', { name: 'Aproximar' })
+  for (let i = 0; i < DEGRAUS_ATE_O_MAPA_ENCHER; i++) {
+    await aproximar.click()
+    await jogadora.waitForTimeout(350)
+  }
+}
+
+/** Um PNG de tela do Playwright (o projeto não tem `@types/node`, então nada de escrever `Buffer` como tipo). */
+type Png = Awaited<ReturnType<Page['screenshot']>>
+
+/** As telas lado a lado numa imagem só, com o nome embaixo de cada uma. */
+async function ladoALado(browser: Browser, nome: string, telas: Array<{ rotulo: string; png: Png }>): Promise<void> {
+  const celulas = telas.map((q) => `<figure style="margin:0"><img src="data:image/png;base64,${q.png.toString('base64')}" style="width:640px;display:block"/><figcaption style="text-align:center;margin-top:4px">${q.rotulo}</figcaption></figure>`).join('')
+  const folha = await browser.newPage({ viewport: { width: telas.length * 646 + 16, height: 440 } })
+  await folha.setContent(`<body style="margin:0;background:#16151a;color:#ddd;font:14px sans-serif;padding:8px"><div style="display:flex;gap:6px">${celulas}</div></body>`)
+  await folha.screenshot({ path: `${PROVAS}/${nome}.png`, fullPage: true })
+  await folha.close()
+}
+
+interface Cor {
+  r: number
+  g: number
+  b: number
+}
+
+/** A cor média de um retângulo de uma foto da tela (lida num canvas de uma página em branco). */
+async function corMedia(browser: Browser, png: Png, caixa: { x: number; y: number; w: number; h: number }): Promise<Cor> {
+  const folha = await browser.newPage()
+  try {
+    return await folha.evaluate(
+      async ({ dados, c }) => {
+        const img = new Image()
+        img.src = `data:image/png;base64,${dados}`
+        await img.decode()
+        const tela = document.createElement('canvas')
+        tela.width = img.width
+        tela.height = img.height
+        const pincel = tela.getContext('2d')
+        if (pincel === null) throw new Error('sem canvas 2d')
+        pincel.drawImage(img, 0, 0)
+        const { data } = pincel.getImageData(c.x, c.y, c.w, c.h)
+        const soma = { r: 0, g: 0, b: 0 }
+        for (let i = 0; i < data.length; i += 4) {
+          soma.r += data[i]
+          soma.g += data[i + 1]
+          soma.b += data[i + 2]
+        }
+        const n = data.length / 4
+        return { r: Math.round(soma.r / n), g: Math.round(soma.g / n), b: Math.round(soma.b / n) }
+      },
+      { dados: png.toString('base64'), c: caixa },
+    )
+  } finally {
+    await folha.close()
+  }
+}
+
+/** O canto de cima à direita, fora das pílulas da tela (Patio, Tela acesa). */
+const CANTO_DE_CIMA_A_DIREITA = { x: TELA.width - 12, y: 0, w: 12, h: 6 }
+/** O meio da tela, onde o mapa está depois do `mapaOcupaATela`. */
+const MEIO_DA_TELA = { x: TELA.width / 2 - 200, y: TELA.height / 2 - 150, w: 400, h: 300 }
+
 test('o corpo na tela: o mestre liga e põe Envenenado; só a jogadora da ficha vê', async ({ page: mestre, browser, baseURL }) => {
   test.setTimeout(420_000)
   mkdirSync(PROVAS, { recursive: true })
@@ -178,14 +293,52 @@ test('o corpo na tela: o mestre liga e põe Envenenado; só a jogadora da ficha 
   expect(await verdeNaTela(ana), 'a tela da Ana não pode ficar verde com o veneno da Bia').toBe(0)
   await ana.screenshot({ path: `${PROVAS}/2-segredo-tela-da-ana.png` })
 
-  // VENENO: o verde e o arrepio na câmera.
-  await gravarGrafico(browser, '3-veneno', 'Veneno (força 60)', await amostrar(bia, 4))
+  // O VERDE NO MAPA (conselho, volta 2): painel fechado e mapa maior nas duas, a mesma cena lado a lado.
+  await mapaOcupaATela(bia)
+  await mapaOcupaATela(ana)
+  await bia.waitForTimeout(800)
+  const telaDaBia = await bia.screenshot({ scale: 'css' })
+  const telaDaAna = await ana.screenshot({ scale: 'css' })
+  await ladoALado(browser, '8-verde-bia-e-ana', [
+    { rotulo: 'Bia: Envenenado, Veneno na força 60', png: telaDaBia },
+    { rotulo: 'Ana: a mesma cena, sem veneno', png: telaDaAna },
+  ])
+  const meioDaBia = await corMedia(browser, telaDaBia, MEIO_DA_TELA)
+  const meioDaAna = await corMedia(browser, telaDaAna, MEIO_DA_TELA)
+  console.log(`[corpo-na-tela] meio da tela (rgb médio): Bia ${JSON.stringify(meioDaBia)}, Ana ${JSON.stringify(meioDaAna)}`)
+  expect(meioDaBia.g - meioDaBia.r, 'o mapa da Bia mais verde que o da Ana').toBeGreaterThan(meioDaAna.g - meioDaAna.r + 5)
+
+  // VENENO: o verde e o arrepio na câmera (força 60: pico acima de 3 px e pelo menos 2 arrepios em 4 s).
+  const veneno = await amostrar(bia, 4)
+  const picoPorQuadro = Math.max(...veneno.map((a) => a.pico))
+  const picoNaAmostra = Math.max(...veneno.map((a) => Math.max(Math.abs(a.dx), Math.abs(a.dy))))
+  const arrepios = contarArrepios(veneno)
+  console.log(`[corpo-na-tela] veneno força 60: pico ${picoPorQuadro} px por quadro, ${picoNaAmostra} px nas amostras de 0,1 s, ${arrepios} arrepios em 4 s`)
+  await gravarGrafico(browser, '3-veneno', `Veneno (força 60): pico ${picoPorQuadro.toFixed(2)} px por quadro, ${arrepios} arrepios em 4 s`, veneno)
   await folhaDeContato(browser, bia, '3-veneno', 300)
+  expect(picoPorQuadro, 'o tremor da força 60 passa de 3 px').toBeGreaterThan(3)
+  expect(arrepios, 'pelo menos 2 arrepios em 4 s').toBeGreaterThanOrEqual(2)
+
+  // VIDA BAIXA + VENENO: a faixa da borda é do vermelho; a beira verde apaga (antes, verde sob o vermelho = marrom).
+  // A foto sai no alto da batida, para o vermelho da borda aparecer inteiro.
+  const pulso = () => bia.evaluate(() => Number(document.querySelector('.pp-corpo')?.getAttribute('data-pulso') ?? 0))
+  await chave(mestre, 'Vida baixa', true)
+  await expect.poll(pulso, { timeout: ESPERA }).toBeGreaterThan(0.3)
+  await bia.waitForTimeout(900)
+  const opacidadeNaBia = (seletor: string) =>
+    bia.evaluate((s) => {
+      const el = document.querySelector(s)
+      return el === null ? -1 : Number(getComputedStyle(el).opacity)
+    }, seletor)
+  expect(await opacidadeNaBia('.pp-corpo__beira'), 'com a vida baixa acesa, a beira verde apaga').toBe(0)
+  expect(await verdeNaTela(bia), 'o miolo verde continua').toBeGreaterThan(0.3)
+  await expect.poll(() => opacidadeNaBia('.pp-corpo__batida'), { timeout: ESPERA, intervals: [20] }).toBeGreaterThan(0.9)
+  const juntos = await bia.screenshot({ path: `${PROVAS}/9-vida-baixa-e-veneno.png`, scale: 'css' })
+  console.log(`[corpo-na-tela] canto de cima à direita com vida baixa + veneno (rgb médio): ${JSON.stringify(await corMedia(browser, juntos, CANTO_DE_CIMA_A_DIREITA))}`)
 
   // VIDA BAIXA: a condição do mestre com "Efeito na tela: vida baixa" já está na ficha; o mestre só liga a chave.
   await chave(mestre, 'Veneno', false)
-  await chave(mestre, 'Vida baixa', true)
-  await expect.poll(() => bia.evaluate(() => Number(document.querySelector('.pp-corpo')?.getAttribute('data-pulso') ?? 0)), { timeout: ESPERA }).toBeGreaterThan(0.3)
+  await expect.poll(pulso, { timeout: ESPERA }).toBeGreaterThan(0.3)
   await bia.waitForTimeout(800)
   const vida = await amostrar(bia, 4)
   await gravarGrafico(browser, '4-vida-baixa', 'Vida baixa (força 60)', vida)
@@ -219,13 +372,35 @@ test('o corpo na tela: o mestre liga e põe Envenenado; só a jogadora da ficha 
   expect(ligado.longtaskMaxMs, 'nenhuma tarefa longa com o corpo na tela').toBeLessThan(TAREFA_LONGA_MS)
   expect(ligado.frameP95Ms ?? 0, `p95 do quadro com os 3 ligados (teto ${P95_MAX_MS} ms)`).toBeLessThanOrEqual(P95_MAX_MS)
 
-  // MOVIMENTO REDUZIDO: fica só a cor; a câmera e a batida param.
+  // O LIGA/DESLIGA (conselho, volta 2): o mestre com os 3 ligados e as forças, a opção da jogadora, a tela limpa.
   await chave(mestre, 'Veneno', true)
   await chave(mestre, 'Vida baixa', true)
   await chave(mestre, 'Bêbado', true)
+  const secaoDoMestre = grupo(mestre).locator('section.lb-corpo')
+  await secaoDoMestre.scrollIntoViewIfNeeded()
+  await secaoDoMestre.screenshot({ path: `${PROVAS}/10-mestre-corpo-na-tela.png` })
+  await bia.locator('button.pp-toggle[aria-expanded="false"]').click()
+  const opcao = bia.getByRole('checkbox', { name: /^Efeitos do corpo/ })
+  await opcao.scrollIntoViewIfNeeded()
+  await expect(opcao).toBeChecked()
+  await expect.poll(() => bia.evaluate(() => document.querySelector('.pp-corpo')?.getAttribute('data-balanco') ?? '0'), { timeout: ESPERA }).not.toBe('0.00')
+  await bia.waitForTimeout(800)
+  await bia.locator('section.pp-section', { has: opcao }).screenshot({ path: `${PROVAS}/11-opcao-efeitos-do-corpo.png` })
+  await opcao.uncheck()
+  await expect.poll(() => verdeNaTela(bia), { timeout: ESPERA }).toBe(0)
+  // A câmera volta ao lugar em ~1,2 s (constante de 0,2 s até 0,002 da força).
+  await bia.waitForTimeout(1500)
+  const limpa = await amostrar(bia, 1)
+  expect(limpa.every((a) => a.verde === 0 && a.borda === 0 && a.pico === 0 && a.rot === 0), 'com a opção desligada, a tela da Bia fica limpa').toBe(true)
+  await bia.screenshot({ path: `${PROVAS}/12-bia-com-a-opcao-desligada.png` })
+  await opcao.check()
+  await bia.getByRole('button', { name: 'Fechar painel' }).click()
+
+  // MOVIMENTO REDUZIDO: fica só a cor; a câmera e a batida param (os 3 seguem ligados).
   await bia.emulateMedia({ reducedMotion: 'reduce' })
   await bia.waitForTimeout(1500)
-  const reduzido = await amostrar(bia, 2)
+  const reduzido = await amostrar(bia, 4)
+  await gravarGrafico(browser, '7-movimento-reduzido', 'Movimento reduzido com veneno, vida baixa e bêbado acesos', reduzido)
   expect(reduzido.every((a) => a.dx === 0 && a.dy === 0 && a.rot === 0), 'com movimento reduzido a câmera não se mexe').toBe(true)
   expect(Math.max(...reduzido.map((a) => a.borda)) - Math.min(...reduzido.map((a) => a.borda)), 'com movimento reduzido a borda não pulsa').toBeLessThan(0.02)
   expect(Math.min(...reduzido.map((a) => a.verde)), 'com movimento reduzido a cor fica').toBeGreaterThan(0.3)
