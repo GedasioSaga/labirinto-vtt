@@ -5,7 +5,7 @@ import {
   ANCORA_Y_DA_MARCA,
   LADO_DA_MARCA_CASAS,
   LADO_DO_BONECO_CASAS,
-  PX_DA_TEXTURA,
+  degrauDoCarimbo,
   type SinalDaMarca,
   texturaDoBoneco,
   texturasDasMarcas,
@@ -84,6 +84,9 @@ export interface CamadaDaGente {
   /** Quantas marcas e quantas ondas novas chegaram e foram desenhadas desde o começo (a medida do R0.3). */
   readonly marcasDesenhadas: number
   readonly ondasDesenhadas: number
+  /** O lado do carimbo em uso (px da tela) e quantas vezes o zoom trocou de carimbo (a prova da volta 3 lê). */
+  readonly ladoDoCarimbo: number
+  readonly trocasDeCarimbo: number
 }
 
 export interface OpcoesDaCamadaDaGente {
@@ -114,6 +117,8 @@ const ALFA_DO_CONTORNO_DO_CONE = 0.45
 /** A marca entra crescendo de 80% em 0,16 s e aparece em 0,1 s (o protótipo). */
 const MARCA_CRESCE_S = 0.16
 const MARCA_APARECE_S = 0.1
+/** O zoom parado há este tempo pinta o atlas do tamanho novo (a roda não repinta a cada degrau). */
+const ESPERA_DO_ZOOM_MS = 150
 
 interface Deslize {
   sprite: Sprite
@@ -135,10 +140,15 @@ interface Pessoa extends Deslize {
   /** O balanço do passo (`passoDoBoneco.ts`) e a força dele, que vem da área pela aparência. */
   passo: PassoVivo
   forca: number
+  /** A aparência do fio: escolhe a textura de novo quando o zoom troca o tamanho do carimbo. */
+  aparencia: number
 }
 
 interface MarcaViva extends Omit<Deslize, 'andando'> {
   nasceu: number
+  sinal: SinalDaMarca
+  /** O quanto a marca já cresceu (0,8 a 1), para a escala acompanhar o zoom. */
+  cresce: number
 }
 
 interface OndaViva {
@@ -180,6 +190,69 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
   const avisosMs: number[] = []
   let marcasDesenhadas = 0
   let ondasDesenhadas = 0
+  /**
+   * O TAMANHO NA TELA (volta 3 do conselho: o boneco saía borrado). `zoom` é px do aparelho por px de mundo, lido do
+   * container a cada quadro desenhado. As texturas em uso têm `ladoDoBoneco` e `ladoDaMarca` px; a escala põe o boneco
+   * no pixel inteiro mais perto do tamanho de agora, então, com a textura do zoom de agora, 1 texel = 1 px.
+   */
+  let resolucao = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1
+  let zoom = resolucao
+  let zoomVisto = false
+  let ladoDoBoneco = 0
+  let ladoDaMarca = 0
+  let ladoPedido: number | null = null
+  let pedidoDesde = 0
+  let trocasDeCarimbo = 0
+
+  const ladosNaTela = (): { boneco: number; marca: number } => ({
+    boneco: degrauDoCarimbo(LADO_DO_BONECO_CASAS * casa * zoom),
+    marca: degrauDoCarimbo(LADO_DA_MARCA_CASAS * casa * zoom),
+  })
+  const escalaDoBoneco = (): number => ladosNaTela().boneco / (zoom * ladoDoBoneco)
+  const escalaDaMarca = (cresce: number): number => (cresce * ladosNaTela().marca) / (zoom * ladoDaMarca)
+  const reescalar = (): void => {
+    const escala = escalaDoBoneco()
+    for (const p of pessoas.values()) p.sprite.scale.set(escala)
+    for (const m of marcas.values()) m.sprite.scale.set(escalaDaMarca(m.cresce))
+  }
+  /** Todos os bonecos e marcas passam juntos para as texturas do tamanho de agora. */
+  const trocarOsCarimbos = (): void => {
+    const lados = ladosNaTela()
+    ladoDoBoneco = lados.boneco
+    ladoDaMarca = lados.marca
+    ladoPedido = null
+    trocasDeCarimbo += 1
+    for (const p of pessoas.values()) p.sprite.texture = texturaDoBoneco(p.aparencia, ladoDoBoneco)
+    for (const m of marcas.values()) m.sprite.texture = texturasDasMarcas(ladoDaMarca)[m.sinal]
+  }
+  /**
+   * O zoom mudou? A escala acompanha na hora (o boneco cresce com a câmera); o atlas do tamanho novo só é pintado com o
+   * tamanho parado há `ESPERA_DO_ZOOM_MS`. O primeiro quadro desenhado troca na hora (antes dele o zoom é um palpite).
+   */
+  const conferirOZoom = (desenhando: boolean): void => {
+    const mundo = container.worldTransform
+    const novo = Math.hypot(mundo.a, mundo.b) * resolucao
+    if (!(novo > 0)) return
+    const mudou = novo !== zoom
+    zoom = novo
+    const alvo = ladosNaTela().boneco
+    const primeiro = ladoDoBoneco === 0 || (desenhando && !zoomVisto)
+    if (desenhando) zoomVisto = true
+    if (alvo === ladoDoBoneco) ladoPedido = null
+    else if (primeiro || (ladoPedido === alvo && agora() - pedidoDesde >= ESPERA_DO_ZOOM_MS)) {
+      trocarOsCarimbos()
+      reescalar()
+      return
+    } else if (ladoPedido !== alvo) {
+      ladoPedido = alvo
+      pedidoDesde = agora()
+    }
+    if (mudou) reescalar()
+  }
+  container.onRender = (renderer) => {
+    resolucao = renderer.resolution
+    conferirOZoom(true)
+  }
 
   const ligar = (): void => {
     if (ligado) return
@@ -196,6 +269,7 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
     const s = sobra.pop() ?? new Sprite(Texture.WHITE)
     s.anchor.set(ANCORA_X, ANCORA_Y)
     s.alpha = 0.94
+    s.roundPixels = true
     s.visible = true
     pessoasNo.addChild(s)
     return s
@@ -231,7 +305,8 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
       m.sprite.position.set(m.deX + (m.paraX - m.deX) * k, m.deY + (m.paraY - m.deY) * k)
       const idade = (t - m.nasceu) / 1000
       const cresce = calmo || idade >= MARCA_CRESCE_S ? 1 : 0.8 + 0.2 * (1 - (1 - idade / MARCA_CRESCE_S) ** 3)
-      m.sprite.scale.set((cresce * LADO_DA_MARCA_CASAS * casa) / PX_DA_TEXTURA)
+      m.cresce = cresce
+      m.sprite.scale.set(escalaDaMarca(cresce))
       m.sprite.alpha = calmo ? 1 : Math.min(1, idade / MARCA_APARECE_S)
       if (k < 1 || idade < MARCA_CRESCE_S) mexe = true
     }
@@ -251,7 +326,7 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
 
   const mostrarGente = (lista: readonly PessoaNoDesenho[], t: number): void => {
     const vistos = new Set<number>()
-    const escala = (LADO_DO_BONECO_CASAS * casa) / PX_DA_TEXTURA
+    const escala = escalaDoBoneco()
     // A gente mudou (alguém com alvo novo)? Então o deslize de quem mudou dura o intervalo entre as duas últimas mudanças.
     const mudou = lista.some((p) => {
       const antes = pessoas.get(p.id)
@@ -265,7 +340,7 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
     for (const p of lista) {
       vistos.add(p.id)
       const antes = pessoas.get(p.id)
-      const textura = texturaDoBoneco(p.aparencia)
+      const textura = texturaDoBoneco(p.aparencia, ladoDoBoneco)
       const forca = lerAparencia(p.aparencia).forcaDoBalanco
       if (antes === undefined) {
         const sprite = novoBoneco()
@@ -273,12 +348,13 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
         sprite.scale.set(escala)
         sprite.position.set(p.x, p.y)
         sprite.rotation = 0
-        pessoas.set(p.id, { sprite, deX: p.x, deY: p.y, paraX: p.x, paraY: p.y, desde: t, andando: false, duracao: cadenciaDaGente, passo: novoPasso(p.id), forca })
+        pessoas.set(p.id, { sprite, deX: p.x, deY: p.y, paraX: p.x, paraY: p.y, desde: t, andando: false, duracao: cadenciaDaGente, passo: novoPasso(p.id), forca, aparencia: p.aparencia })
         continue
       }
       antes.sprite.texture = textura
       antes.sprite.scale.set(escala)
       antes.forca = forca
+      antes.aparencia = p.aparencia
       // O mesmo alvo: o deslize dele segue como estava; se já chegou, parou de andar (e de balançar).
       if (antes.paraX === p.x && antes.paraY === p.y) {
         if (t - antes.desde >= antes.duracao) antes.andando = false
@@ -308,19 +384,23 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
     const vistas = new Set<string>()
     for (const m of lista) {
       vistas.add(m.id)
-      const textura = texturasDasMarcas()[m.sinal]
+      const textura = texturasDasMarcas(ladoDaMarca)[m.sinal]
       const antes = marcas.get(m.id)
       if (antes === undefined) {
         const sprite = new Sprite(textura)
+        const cresce = opcoes.reducedMotion() ? 1 : 0.8
         sprite.anchor.set(0.5, ANCORA_Y_DA_MARCA)
+        sprite.roundPixels = true
         sprite.position.set(m.x, m.y)
+        sprite.scale.set(escalaDaMarca(cresce))
         marcasNo.addChild(sprite)
-        marcas.set(m.id, { sprite, deX: m.x, deY: m.y, paraX: m.x, paraY: m.y, desde: t, nasceu: t })
+        marcas.set(m.id, { sprite, deX: m.x, deY: m.y, paraX: m.x, paraY: m.y, desde: t, nasceu: t, sinal: m.sinal, cresce })
         marcasDesenhadas += 1
         continue
       }
       const k = Math.min(1, (t - antes.desde) / deslizeMs)
       antes.sprite.texture = textura
+      antes.sinal = m.sinal
       antes.deX += (antes.paraX - antes.deX) * k
       antes.deY += (antes.paraY - antes.deY) * k
       antes.paraX = m.x
@@ -383,10 +463,17 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
     get ondasDesenhadas() {
       return ondasDesenhadas
     },
+    get ladoDoCarimbo() {
+      return ladoDoBoneco
+    },
+    get trocasDeCarimbo() {
+      return trocasDeCarimbo
+    },
     mostrar(vida, novaCasa) {
       const comeco = performance.now()
       const t = agora()
       if (novaCasa > 0) casa = novaCasa
+      conferirOZoom(false)
       if (ultimoTique !== null) deslizeMs = Math.min(DESLIZE_MAX_MS, Math.max(DESLIZE_MIN_MS, t - ultimoTique))
       ultimoTique = vida.gente.length > 0 ? t : null
       mostrarGente(vida.gente, t)

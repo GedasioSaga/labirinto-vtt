@@ -57,7 +57,7 @@ function trajeDe(lugar: LugarDaGente, cara: number): Traje {
     case 'porto':
       return {
         ...base,
-        chapeu: k % 3 === 0 ? 'gorro' : k % 5 === 2 ? 'lenco' : 'nenhum',
+        chapeu: k % 4 === 3 ? 'nenhum' : k % 2 === 0 ? 'gorro' : 'lenco',
         corDoChapeu: escolha(['#3c4f6b', '#9c4a3c', '#56696f'], k),
         detalhe: cara % 2 === 0 ? 'listras' : k % 3 === 1 ? 'lencoNoPescoco' : 'nenhum',
         corDoDetalhe: cara % 2 === 0 ? '#e4dccb' : '#a8453c',

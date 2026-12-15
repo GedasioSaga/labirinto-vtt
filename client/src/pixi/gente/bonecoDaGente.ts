@@ -8,18 +8,29 @@ import { desenharBoneco } from './desenhoDoBoneco'
  * com a arte final do R1.3 (o desenho mora em `desenhoDoBoneco.ts`). Nunca um disco: o conselho pediu gente que se
  * lê como gente até em 10 px.
  *
- * As texturas nascem uma vez por LUGAR, na primeira pessoa daquele lugar que aparece: um atlas de 8 roupas x 5 peles
- * (512 x 320), uma célula por cara. Todo boneco é um sprite de um atlas: o mestre e a jogadora reaproveitam as mesmas
- * texturas, e o Pixi junta tudo em poucos lotes. O lugar e a cara saem da aparência do fio (`lib/vida/gente/aparencia.ts`).
+ * As texturas nascem por LUGAR e por TAMANHO NA TELA: um atlas de 8 roupas x 5 peles, uma célula por cara, pintado no
+ * tamanho em que o boneco aparece (o pixel inteiro mais perto de 0,9 casa na tela, `degrauDoCarimbo`). Assim a textura
+ * cai 1:1 na tela, sem mipmap, como o carimbo do protótipo (`arte.js`, `figurante`: `tam = round(esc * 0.9)`): a volta 3
+ * do conselho achou o boneco borrado com o atlas de 64 px reduzido pelo mipmap. A camada pede o tamanho do zoom de
+ * agora; cada lugar guarda os últimos 4 tamanhos. O lugar e a cara saem da aparência do fio (`lib/vida/gente/aparencia.ts`).
  */
 
 /** O boneco ocupa 0,9 casa; o ponto da ficha (0,45 ; 0,47) é o meio da casa, como no protótipo. */
 export const LADO_DO_BONECO_CASAS = 0.9
 export const ANCORA_X = 0.45 / LADO_DO_BONECO_CASAS
 export const ANCORA_Y = 0.47 / LADO_DO_BONECO_CASAS
-/** Pixels de cada célula do atlas: nítido até uns 70 px por casa na tela. */
-const PX_DO_CARIMBO = 64
 const COLUNAS_DO_ATLAS = 8
+/** O carimbo vai de 10 px (abaixo disso o boneco é um ponto) a 192 px na tela (o atlas, então, tem 1.536 x 960). */
+const MENOR_CARIMBO_PX = 10
+const MAIOR_CARIMBO_PX = 192
+/** Quantos tamanhos cada lugar (e a marca) guarda: o do zoom de agora e os últimos, para ir e voltar sem repintar. */
+const TAMANHOS_GUARDADOS = 4
+
+/** O lado do carimbo, em px do aparelho, para um lado na tela: o pixel inteiro mais perto, entre 10 e 192. */
+export function degrauDoCarimbo(ladoNaTelaPx: number): number {
+  if (!Number.isFinite(ladoNaTelaPx)) return MENOR_CARIMBO_PX
+  return Math.min(MAIOR_CARIMBO_PX, Math.max(MENOR_CARIMBO_PX, Math.round(ladoNaTelaPx)))
+}
 
 /** A marca "?" e "!" sobre a cabeça: 1 casa de largo, de 1,4 a 0,4 casa acima do meio da ficha. */
 export const LADO_DA_MARCA_CASAS = 1
@@ -63,68 +74,93 @@ function novaTela(largura: number, altura: number): { tela: HTMLCanvasElement; q
   return q === null ? null : { tela, q }
 }
 
-/** Os 40 bonecos de um lugar, num atlas só. Sem canvas (teste), todos são `Texture.WHITE`. */
-function atlasDoLugar(lugar: LugarDaGente): readonly Texture[] {
+/** Os 40 bonecos de um lugar, num atlas só, com a célula de `px` px. Sem canvas (teste), todos são `Texture.WHITE`. */
+function atlasDoLugar(lugar: LugarDaGente, px: number): readonly Texture[] {
   const linhas = Math.ceil(CARAS_DO_FIGURANTE / COLUNAS_DO_ATLAS)
-  const atlas = novaTela(COLUNAS_DO_ATLAS * PX_DO_CARIMBO, linhas * PX_DO_CARIMBO)
+  const atlas = novaTela(COLUNAS_DO_ATLAS * px, linhas * px)
   if (atlas === null) return Array.from({ length: CARAS_DO_FIGURANTE }, () => Texture.WHITE)
-  const escala = PX_DO_CARIMBO / LADO_DO_BONECO_CASAS
+  const escala = px / LADO_DO_BONECO_CASAS
   const { q, tela } = atlas
   for (let cara = 0; cara < CARAS_DO_FIGURANTE; cara += 1) {
     q.save()
-    q.translate((cara % COLUNAS_DO_ATLAS) * PX_DO_CARIMBO, Math.floor(cara / COLUNAS_DO_ATLAS) * PX_DO_CARIMBO)
+    q.translate((cara % COLUNAS_DO_ATLAS) * px, Math.floor(cara / COLUNAS_DO_ATLAS) * px)
     q.scale(escala, escala)
     q.translate(0.45, 0.47)
     desenharBoneco(q, lugar, cara)
     q.restore()
   }
-  const fonte = new CanvasSource({ resource: tela, scaleMode: 'linear', autoGenerateMipmaps: true })
+  // Sem mipmap: a célula já tem o tamanho da tela. O mipmap tirava a média do atlas de 64 px e borrava o contorno.
+  const fonte = new CanvasSource({ resource: tela, scaleMode: 'linear', autoGenerateMipmaps: false })
   return Array.from(
     { length: CARAS_DO_FIGURANTE },
-    (_, cara) =>
-      new Texture({ source: fonte, frame: new Rectangle((cara % COLUNAS_DO_ATLAS) * PX_DO_CARIMBO, Math.floor(cara / COLUNAS_DO_ATLAS) * PX_DO_CARIMBO, PX_DO_CARIMBO, PX_DO_CARIMBO) }),
+    (_, cara) => new Texture({ source: fonte, frame: new Rectangle((cara % COLUNAS_DO_ATLAS) * px, Math.floor(cara / COLUNAS_DO_ATLAS) * px, px, px) }),
   )
 }
 
-const atlasProntos = new Map<LugarDaGente, readonly Texture[]>()
-let marcasProntas: Readonly<Record<SinalDaMarca, Texture>> | null = null
+/** Solta as texturas de um atlas que saiu da guarda (a branca do teste fica). */
+function soltar(texturas: readonly Texture[]): void {
+  const fonte = texturas[0]?.source
+  if (fonte === undefined || fonte === Texture.WHITE.source) return
+  for (const t of texturas) t.destroy(false)
+  fonte.destroy()
+}
 
-/** A textura do boneco de uma aparência do fio (o atlas do lugar nasce na primeira vez). */
-export function texturaDoBoneco(aparencia: number): Texture {
-  const { lugar, cara } = lerAparencia(aparencia)
-  let atlas = atlasProntos.get(lugar)
-  if (atlas === undefined) {
-    atlas = atlasDoLugar(lugar)
-    atlasProntos.set(lugar, atlas)
+/**
+ * O pronto do tamanho `px`, ou feito agora. A guarda é por ordem de chegada: passou de 4 tamanhos, o mais velho é solto.
+ * A camada troca todos os bonecos de tamanho de uma vez, então nenhum sprite fica com o atlas solto.
+ */
+function guardado<T>(guarda: Map<number, T>, px: number, fazer: () => T, largar: (v: T) => void): T {
+  const pronto = guarda.get(px)
+  if (pronto !== undefined) return pronto
+  const novo = fazer()
+  guarda.set(px, novo)
+  if (guarda.size > TAMANHOS_GUARDADOS) {
+    const [maisVelho] = guarda.keys()
+    const velho = maisVelho === undefined ? undefined : guarda.get(maisVelho)
+    if (maisVelho !== undefined) guarda.delete(maisVelho)
+    if (velho !== undefined) largar(velho)
   }
+  return novo
+}
+
+const atlasProntos = new Map<LugarDaGente, Map<number, readonly Texture[]>>()
+const marcasProntas = new Map<number, Readonly<Record<SinalDaMarca, Texture>>>()
+
+/** A textura do boneco de uma aparência do fio, com o lado de `px` px na tela (`degrauDoCarimbo`). */
+export function texturaDoBoneco(aparencia: number, px: number): Texture {
+  const { lugar, cara } = lerAparencia(aparencia)
+  let doLugar = atlasProntos.get(lugar)
+  if (doLugar === undefined) {
+    doLugar = new Map()
+    atlasProntos.set(lugar, doLugar)
+  }
+  const lado = degrauDoCarimbo(px)
+  const atlas = guardado(doLugar, lado, () => atlasDoLugar(lugar, lado), soltar)
   return atlas[cara] ?? Texture.WHITE
 }
 
-/** As marcas "?" e "!", feitas na primeira vez. Sem canvas (teste), `Texture.WHITE`. */
-export function texturasDasMarcas(): Readonly<Record<SinalDaMarca, Texture>> {
-  if (marcasProntas !== null) return marcasProntas
-  const marcasTela = novaTela(PX_DO_CARIMBO * 2, PX_DO_CARIMBO)
-  if (marcasTela === null) {
-    marcasProntas = { '?': Texture.WHITE, '!': Texture.WHITE }
-    return marcasProntas
-  }
+/** As marcas "?" e "!" de `px` px de lado na tela. Sem canvas (teste), `Texture.WHITE`. */
+export function texturasDasMarcas(px: number): Readonly<Record<SinalDaMarca, Texture>> {
+  const lado = degrauDoCarimbo(px)
+  return guardado(marcasProntas, lado, () => pintarAsMarcas(lado), (m) => soltar([m['?'], m['!']]))
+}
+
+function pintarAsMarcas(px: number): Readonly<Record<SinalDaMarca, Texture>> {
+  const marcasTela = novaTela(px * 2, px)
+  if (marcasTela === null) return { '?': Texture.WHITE, '!': Texture.WHITE }
   const sinais: readonly SinalDaMarca[] = ['?', '!']
   sinais.forEach((sinal, i) => {
     const { q } = marcasTela
     q.save()
-    q.translate(i * PX_DO_CARIMBO, 0)
-    q.scale(PX_DO_CARIMBO / LADO_DA_MARCA_CASAS, PX_DO_CARIMBO / LADO_DA_MARCA_CASAS)
+    q.translate(i * px, 0)
+    q.scale(px / LADO_DA_MARCA_CASAS, px / LADO_DA_MARCA_CASAS)
     q.translate(0.5, -TOPO_DA_MARCA)
     desenharMarca(q, sinal)
     q.restore()
   })
-  const fonte = new CanvasSource({ resource: marcasTela.tela, scaleMode: 'linear', autoGenerateMipmaps: true })
-  marcasProntas = {
-    '?': new Texture({ source: fonte, frame: new Rectangle(0, 0, PX_DO_CARIMBO, PX_DO_CARIMBO) }),
-    '!': new Texture({ source: fonte, frame: new Rectangle(PX_DO_CARIMBO, 0, PX_DO_CARIMBO, PX_DO_CARIMBO) }),
+  const fonte = new CanvasSource({ resource: marcasTela.tela, scaleMode: 'linear', autoGenerateMipmaps: false })
+  return {
+    '?': new Texture({ source: fonte, frame: new Rectangle(0, 0, px, px) }),
+    '!': new Texture({ source: fonte, frame: new Rectangle(px, 0, px, px) }),
   }
-  return marcasProntas
 }
-
-/** O lado do carimbo em pixels de textura (para a escala do sprite). */
-export const PX_DA_TEXTURA = PX_DO_CARIMBO
