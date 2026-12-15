@@ -36,6 +36,7 @@ import { criarDespachoDosItens } from './conexao/despachoDosItens'
 import { criarDespachoDaBatalha } from './conexao/despachoDaBatalha'
 import { criarDespachoDaEntrada } from './conexao/despachoDaEntrada'
 import { criarDespachoDosPinos } from './conexao/despachoDosPinos'
+import { criarDespachoDoCronometro } from './conexao/despachoDoCronometro'
 import { criarDespachoDasNotas } from './conexao/despachoDasNotas'
 import { criarDespachoDosSons } from './conexao/despachoDosSons'
 import { criarDespachoDoFimDaSessao } from './conexao/despachoDoFimDaSessao'
@@ -461,6 +462,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   const { despacharEntradaECena } = criarDespachoDaEntrada(ctx)
 
   const { despacharPinosEViagem } = criarDespachoDosPinos(ctx)
+  const { despacharCronometro } = criarDespachoDoCronometro(ctx)
 
   const { despacharNotasEConversa } = criarDespachoDasNotas(ctx)
 
@@ -488,6 +490,9 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       case 'scene.note':
       case 'abalo':
         despacharPinosEViagem(data)
+        return
+      case 'cronometro':
+        despacharCronometro(data)
         return
       case 'notes.book':
       case 'notes.away':

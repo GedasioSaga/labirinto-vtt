@@ -31,6 +31,7 @@ import type { AbaloMessage, AccountHostMessage, CallReplyMessage, CallStateMessa
 import type { DestinationsMessage, DiceRolledMessage, ItemGivenMessage, TradeClosedMessage, TradeOfferMessage, VehicleRejection } from './mensagensDoJogador'
 import type { DoorRequestAnswerMessage } from './leitoresDosRecados'
 import type { SomHostMessage } from './somNaRede'
+import type { CronometroHostMessage } from '../protocoloDoCronometro'
 
 /** MAPA POR ANDARES: um andar onde o jogador não está agora, como ele o lembra. */
 export interface FloorMemoryWire {
@@ -242,6 +243,8 @@ export type HostMessage =
   | BatalhaDBTHostMessage
   // SONS AO VIVO: tocar, parar, parar tudo, volume e pré-carga (`parseSomHostMessage`).
   | SomHostMessage
+  // CRONÔMETRO: a lista do que o jogador vê, sem as ações ao zerar (`protocoloDoCronometro.ts`).
+  | CronometroHostMessage
   | { type: 'kicked' }
   | { type: 'room.closed' }
   // A mesma pessoa entrou por outra aba (ou aparelho) com o resume desta

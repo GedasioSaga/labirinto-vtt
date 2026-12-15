@@ -1,4 +1,5 @@
 import type { Adventure } from '../lib/adventure'
+import type { Cronometro } from '../lib/cronometro'
 import {
   loadSavedExploration,
   loadSavedMyNotes,
@@ -78,6 +79,20 @@ export function gravarNotasDaMesa(tableId: string, notas: SavedMyNotes): void {
   const adventure = aventuraDaMesa(tableId)
   if (adventure === null) storeSavedMyNotes(armazemAntigoDaMesa(), tableId, notas)
   else marcarPorSalvar(trocarParteDaMesa(adventure, 'notas', notas))
+}
+
+/** CRONÔMETRO: os da mesa da aventura aberta, pausados. Sem aventura, nenhum (o mapa solto não guarda cronômetro). */
+export function lerCronometrosDaMesa(): Cronometro[] {
+  const { adventure } = useAdventureStore.getState()
+  return adventure === null ? [] : (mesaDaAventura(adventure).cronometros ?? [])
+}
+
+/** CRONÔMETRO: grava na mesa da aventura aberta. Aventura que nunca teve cronômetro não ganha a chave (nem fica por salvar). */
+export function gravarCronometrosDaMesa(cronometros: Cronometro[]): void {
+  const { adventure } = useAdventureStore.getState()
+  if (adventure === null) return
+  if (cronometros.length === 0 && mesaDaAventura(adventure).cronometros === undefined) return
+  marcarPorSalvar(trocarParteDaMesa(adventure, 'cronometros', cronometros))
 }
 
 /** As seis portas da mesa que a ponte da sala recebe (`createHostBridge`), pela chave que `mesaDaSala` devolve na hora. */

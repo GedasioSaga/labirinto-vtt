@@ -22,6 +22,7 @@ import { AvisoDosNpcs, LivroDaMesa } from '../components/livro/LivroDaMesa'
 import { PaginaDaBatalha } from '../components/livro/PaginaDaBatalha'
 import { PaginaMesa } from '../components/livro/PaginaMesa'
 import { TopoDaSala } from '../components/livro/TopoDaSala'
+import { AtalhoDoCronometro, VigiaDoCronometro } from './cronometroDoMestre'
 import type { useFichaAFrente } from '../components/livro/useFichaAFrente'
 import { MundoDoLivro } from '../components/livros/MundoDoLivro'
 import type { ChatUnread } from '../components/MasterChatPanel'
@@ -328,7 +329,15 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
         obstaculoRef={rightColumnRef}
         pedidos={contarPedindo(roomPlayers, sala?.party?.members)}
         naoLidas={chatUnread}
-        topo={sala === undefined ? undefined : <TopoDaSala {...sala} npcs={algumNpcAndando ? { pausados: npcsPausados, onAlternar: alternarPausaDosNpcs } : undefined} />}
+        topo={
+          sala === undefined ? undefined : (
+            <>
+              <TopoDaSala {...sala} npcs={algumNpcAndando ? { pausados: npcsPausados, onAlternar: alternarPausaDosNpcs } : undefined} />
+              {/* CRONÔMETRO: o atalho no topo da sala (o painel abre num pop). */}
+              <AtalhoDoCronometro cenaAberta={activeSceneId} estados={adventure?.estados ?? []} />
+            </>
+          )
+        }
         grupo={
           sala === undefined ? undefined : (
             <>
@@ -451,6 +460,12 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
       {room !== null && <DiceDock rolls={diceRolls} onRoll={(request, hidden) => hostBridgeRef.current?.rollDice(request, hidden)} />}
       {/* A rolagem que chega rola em 3D no pé do mapa (E6 dos dados 3D); a escondida só existe nesta tela. */}
       {room !== null && <CamadaDeRolagens rolls={diceRolls} tela="mestre" />}
+      {/* CRONÔMETRO: o vigia do zero (sem desenho), montado sempre: o zero vale com o livro fechado. */}
+      <VigiaDoCronometro
+        hostBridgeRef={hostBridgeRef}
+        pausarCena={(sceneId) => handleToggleScenePause(sceneId, true)}
+        fichasDosJogadores={() => new Set(roomPlayers.flatMap((player) => player.tokenIds))}
+      />
     </div>
   )
 }

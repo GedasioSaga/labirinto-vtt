@@ -1,4 +1,4 @@
-// Sessão do jogador (`main.tsx`), tela da mesa: o alarme, a chegada e os recados, as respostas do mestre, a troca,
+// Sessão do jogador (`main.tsx`), tela da mesa: o alarme, o cronômetro, a chegada e os recados, as respostas do mestre, a troca,
 // a pausa, o congelado, o chamado, o teste secreto e o ruído.
 
 import type { usarMedidaEConversa } from './usarMedidaEConversa'
@@ -8,6 +8,7 @@ import type { usarFichasEInventario } from './usarFichasEInventario'
 import type { SessionProps, EstadoNaMesa } from './tipos'
 import type { usarPinoAbertoEPuzzle } from './usarPinoAbertoEPuzzle'
 import { PlayerAlarmBanner } from '../PlayerAlarmBanner'
+import { CronometrosDaMesa } from './Cronometro'
 import { PlayerNoteCard, ARRIVAL_CARD_TITLE } from '../PlayerNoteCard'
 import { formatNoteTime } from '../PlayerNotebook'
 import { letterTitle } from '../../lib/correio'
@@ -36,6 +37,8 @@ export function recadosERespostas(ctx: EntradaDeRecadosERespostas) {
         // `key` no id: alarme novo remonta a faixa (anima, anuncia e vibra de novo).
         <PlayerAlarmBanner key={state.alarm.id} text={state.alarm.text} vibrationTarget={typeof navigator === 'undefined' ? undefined : navigator} />
       )}
+      {/* CRONÔMETRO do mestre: no alto, abaixo do alarme; conta sozinho a partir da chegada. */}
+      <CronometrosDaMesa cronometros={state.cronometros} />
       {state.arrival ? (
         // TEXTO DE CHEGADA: o mesmo cartão, no mesmo lugar do recado. Os
         // outros esperam, guardados, até este fechar.

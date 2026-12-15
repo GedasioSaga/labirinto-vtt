@@ -9,6 +9,7 @@
  * o localStorage antigo não é apagado: fica como cópia de segurança, sem
  * leitura depois que o arquivo passa a ter a mesa.
  */
+import { lerCronometrosGuardados, type Cronometro } from './cronometro'
 import { isRecord } from './fio/validar'
 import {
   loadSavedExploration,
@@ -28,13 +29,16 @@ export interface MesaDaAventura {
   donos?: SavedTable
   explorado?: SavedExploration
   notas?: SavedMyNotes
+  /** CRONÔMETRO (plano das mecânicas novas, seção 5): os da sessão, sempre pausados. Ausente = nenhum guardado. */
+  cronometros?: Cronometro[]
 }
 
-function comPartes(donos: SavedTable | null, explorado: SavedExploration | null, notas: SavedMyNotes | null): MesaDaAventura {
+function comPartes(donos: SavedTable | null, explorado: SavedExploration | null, notas: SavedMyNotes | null, cronometros: Cronometro[] | null = null): MesaDaAventura {
   return {
     ...(donos === null ? {} : { donos }),
     ...(explorado === null ? {} : { explorado }),
     ...(notas === null ? {} : { notas }),
+    ...(cronometros === null ? {} : { cronometros }),
   }
 }
 
@@ -45,7 +49,7 @@ function comPartes(donos: SavedTable | null, explorado: SavedExploration | null,
  */
 export function lerMesaDoArquivo(bruto: unknown): MesaDaAventura | undefined {
   if (!isRecord(bruto)) return undefined
-  return comPartes(parseSavedTable(bruto.donos), parseSavedExploration(bruto.explorado), parseSavedMyNotes(bruto.notas))
+  return comPartes(parseSavedTable(bruto.donos), parseSavedExploration(bruto.explorado), parseSavedMyNotes(bruto.notas), lerCronometrosGuardados(bruto.cronometros))
 }
 
 /** A mesa que o localStorage antigo guarda para `tableId` (a migração). Nada lança; sem nada = `{}`. */

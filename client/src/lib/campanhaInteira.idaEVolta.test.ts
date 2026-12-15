@@ -49,6 +49,7 @@ import { ARQUIVO_DA_BATALHA_SALVA } from './batalha/batalhaSalva'
 import { apagarBatalhaSalva, gravarBatalhaSalva, lerBatalhaSalva } from './batalha/batalhaSalvaNoDisco'
 import { hasUnsavedWork, personagensAtivos, useAdventureStore } from '../stores/adventureStore'
 import { useMapStore } from '../stores/mapStore'
+import { useCronometroStore } from '../stores/cronometroStore'
 import { subscribeToDirtyFlag, useSessionStore } from '../stores/sessionStore'
 import { gravarPastaDoMapa } from '../stores/rpgDaPasta'
 import { useCutscenesStore, type Cutscene } from '../stores/cutscenesStore'
@@ -559,6 +560,11 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     gravarDonosDaMesa(tableId, mesa)
     gravarExploradoDaMesa(tableId, explorado)
     gravarNotasDaMesa(tableId, notas)
+    // O CRONÔMETRO da sessão (mecânicas novas, seção 5): contando 30 s de 90, vai à mesa pausado com 60.
+    const cronometros = useCronometroStore.getState()
+    const idDoCronometro = cronometros.criar({ rotulo: 'Bomba', totalMs: 90_000, cena: 'map_vila', aoZerar: [{ tipo: 'frase', ligada: true, texto: 'Bum!' }] }, 1_000) ?? ''
+    cronometros.comecar(idDoCronometro, 1_000)
+    cronometros.guardarNaMesa(31_000)
 
     expect(hasUnsavedWork()).toBe(true)
     await salvarComoOApp()
@@ -573,7 +579,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
 
     // A mesa foi ao `adventure.json` pelo Salvar, e não ao localStorage.
     const aventuraNoDisco: unknown = JSON.parse(disco.textos.get(`${PASTA_DA_AVENTURA}/adventure.json`) ?? 'null')
-    expect(aventuraNoDisco, 'adventure.json: a mesa da sala').toMatchObject({ mesa: { donos: mesa, explorado, notas } })
+    expect(aventuraNoDisco, 'adventure.json: a mesa da sala').toMatchObject({ mesa: { donos: mesa, explorado, notas, cronometros: [{ id: idDoCronometro, restanteMs: 60_000, rodandoDesde: null }] } })
     expect([savedTableKey(tableId), savedExplorationKey(tableId), savedMyNotesKey(tableId)].map((chave) => window.localStorage.getItem(chave)), 'localStorage').toEqual([null, null, null])
 
     // ── Fecha e reabre ──────────────────────────────────────────────────────
@@ -605,6 +611,9 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     // A mesa da sala volta PELO ARQUIVO, pela chave da aventura reaberta (`currentTableId` do App).
     const idDaMesa = reaberta.adventure?.id ?? ''
     expect(lerDonosDaMesa(idDaMesa), 'mesa: donos').toEqual(mesa)
+    expect(useCronometroStore.getState().lista, 'mesa: o cronômetro volta pausado, com o que faltava').toEqual([
+      expect.objectContaining({ id: idDoCronometro, rotulo: 'Bomba', totalMs: 90_000, restanteMs: 60_000, rodandoDesde: null, zerado: false }),
+    ])
     const exploradoLido = lerExploradoDaMesa(idDaMesa)
     expect(exploradoLido, 'mesa: explorado').toEqual(explorado)
     const memoria = decodeExploration(exploradoLido?.seats[0]?.scenes[0]?.explored)

@@ -18,6 +18,7 @@ import { PLAYER_JOINED_TOAST_MS, TRAVEL_DENY_RECENTS_MAX } from './ponte/limites
 import { criarMinijogosNaPonte } from './ponte/minijogosNaPonte'
 import { criarDesafiosNaPonte } from './ponte/desafiosNaPonte'
 import { criarSonsAoVivoNaPonte } from './ponte/sonsAoVivoNaPonte'
+import { criarCronometroNaPonte } from './ponte/cronometroNaPonte'
 import { criarCutsceneEmVideoNaPonte } from './ponte/cutsceneEmVideoNaPonte'
 import { criarGravacoesNaPonte } from './ponte/gravacoesNaPonte'
 import { criarItensETrocasNaPonte } from './ponte/itensETrocasNaPonte'
@@ -302,6 +303,9 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       tirarRegistroDaCutscene = null
     },
   })
+
+  // CRONÔMETRO: a lista do mestre a quem a vê (só liga o relógio com cronômetro na lista).
+  const { esquecerCronometros } = criarCronometroNaPonte({ lerSessao: () => session, world, now, dispatch, reportError })
 
   const { receberDoVideo, tirarDaExibicaoDeVideo, encerrarExibicaoDeVideo, reconciliarCutsceneDeVideo, redeDaCutsceneDestaPonte } = criarCutsceneEmVideoNaPonte({
     lerSessao: () => session,
@@ -704,6 +708,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       // SONS AO VIVO: antes da espera abaixo — nela a sessão ainda vive, e um loop mandado ali
       // sairia depois do `room.closed` (eterno no jogador). O jogador para os dele ao ler `room.closed` (F5).
       limparSons()
+      esquecerCronometros()
       cancelarLargadas()
       // Avisa antes de derrubar: sem `room.closed` o jogador veria queda de rede,
       // não "O mestre encerrou a sala".

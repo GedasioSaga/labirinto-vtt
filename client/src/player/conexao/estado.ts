@@ -1,4 +1,5 @@
 /** O estado imutável da tela do jogador (`PlayerState`). Saiu do `playerConnection.ts`, que o reexporta. */
+import type { CronometroNoFio } from '../../net/protocoloDoCronometro'
 import type { HazardKind, MapData, PinCard, RegionPoint } from '../../types/map'
 import type { TransicaoEscolhida } from '../../transicoes/catalogo'
 import type { PlayerHazard } from '../../lib/hazards'
@@ -462,6 +463,12 @@ export interface PlayerState {
    * Texto puro, como o recado.
    */
   alarm?: { id: string; text: string }
+  /**
+   * CRONÔMETRO do mestre: a lista que ele mandou por último e o instante da
+   * chegada (`performance.now()`). A tela conta sozinha a partir daí; lista
+   * sem reenvio há mais de 25 s some (o mestre parou de mandar).
+   */
+  cronometros?: { lista: CronometroNoFio[]; recebidoEm: number }
   /** CORREIO: esperando a lista de colegas da sala, ou os nomes. */
   letterPeers?: LetterPeers
   /** CORREIO: o último bilhete mandado e a resposta do host (chegou ao mestre ou não). */

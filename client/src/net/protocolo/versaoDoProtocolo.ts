@@ -345,5 +345,13 @@
  * entra (o chamado pelo mestre, ou quem pediu de perto do pino), e o que cada
  * um faz na água vai só ao mestre. O MINIGAME DE TIRO segue o mesmo caminho
  * (`protocoloDoTiro.ts`), com as tentativas contadas no host.
+ *
+ * O CRONÔMETRO (contagem regressiva, plano das mecânicas novas, seção 5) é
+ * aditivo pelo mesmo critério (`protocoloDoCronometro.ts`): `cronometro`
+ * (mestre -> jogador) leva a lista inteira do que ESTE jogador vê (até 3, só
+ * a cena dele ou os marcados para todas), a cada mudança e a cada 10 s. A
+ * página conta sozinha a partir do recebimento. Nunca viajam a cena, as ações
+ * ao zerar, o estado do mundo nem o "Segurar": no zero, só a frase (se o mestre
+ * ligou), e o tremor pelo `abalo` de sempre. Jogador antigo ignora o tipo.
  */
 export const PROTOCOL_VERSION = 1

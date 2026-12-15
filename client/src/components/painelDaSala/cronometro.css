@@ -1,0 +1,122 @@
+/* CRONÔMETRO, a tela do mestre (`painelDaSala/Cronometro.tsx`), dentro do pop do topo da sala. */
+/* O pop tem no máximo 300 px: o painel cabe nele e rola por dentro, sem passar do pé da tela. */
+.crm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-height: min(560px, calc(100vh - 120px));
+  padding-right: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.crm-cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid rgb(224 164 74 / 35%);
+  border-radius: 10px;
+  background: rgb(0 0 0 / 18%);
+}
+
+.crm-cartao[data-zerado] {
+  border-color: rgb(226 85 63 / 70%);
+}
+
+.crm-cartao__topo {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.crm-cartao__nome {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crm-cartao__quem,
+.crm-cartao__estado,
+.crm__nota {
+  margin: 0;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.crm-cartao__tempo {
+  font-family: var(--lb-font-display, Georgia, serif);
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.crm-cartao[data-zerado] .crm-cartao__tempo {
+  color: #e2553f;
+}
+
+.crm-novo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.crm-novo__titulo {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.crm-novo__linha {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.crm-novo__zero {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid rgb(224 164 74 / 25%);
+  border-radius: 8px;
+}
+
+.crm-novo__zero > legend {
+  padding: 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.crm-novo__erro {
+  margin: 0;
+  font-size: 12px;
+  color: #f0a08f;
+}
+
+/* O atalho no topo da sala: os que contam, em pastilhas pequenas ao lado do botão. */
+.crm-atalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.crm-pastilha {
+  padding: 2px 8px;
+  border: 1px solid rgb(224 164 74 / 40%);
+  border-radius: 999px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.crm-pastilha[data-zerado] {
+  border-color: #e2553f;
+  color: #f0a08f;
+}
