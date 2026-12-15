@@ -98,7 +98,7 @@ describe('noise (ruído no mapa)', () => {
     entra(s, 'c4', 'Dora')
     s.disconnect('c1')
     const r = s.noise(RUIDO.x, RUIDO.y, 12, mundo)
-    expect(r).toEqual({ outbound: [] })
+    expect(r).toEqual({ outbound: [], ruidoOuvidoPor: [] })
     // Ana volta: nem a entrada nem o broadcast trazem o ruído antigo.
     const volta = s.handleMessage('c5', { type: 'join', code: CODE, name: 'Ana' }, mundo)
     expect(JSON.stringify(volta.outbound)).not.toContain('"noise"')
@@ -107,8 +107,8 @@ describe('noise (ruído no mapa)', () => {
 
   it('ponto que não é número finito não sai para ninguém', () => {
     const { s } = mesa()
-    expect(s.noise(Number.NaN, RUIDO.y, 12, mundo)).toEqual({ outbound: [] })
-    expect(s.noise(RUIDO.x, Number.POSITIVE_INFINITY, 12, mundo)).toEqual({ outbound: [] })
+    expect(s.noise(Number.NaN, RUIDO.y, 12, mundo)).toEqual({ outbound: [], ruidoOuvidoPor: [] })
+    expect(s.noise(RUIDO.x, Number.POSITIVE_INFINITY, 12, mundo)).toEqual({ outbound: [], ruidoOuvidoPor: [] })
   })
 
   it('mapa solto: vale a cena aberta, com a mesma regra de alcance', () => {
