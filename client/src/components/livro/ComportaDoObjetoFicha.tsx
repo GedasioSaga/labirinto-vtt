@@ -43,6 +43,12 @@ export function ComportaDoObjetoFicha({ prop }: { prop: Prop }) {
       <p className="lb-field__hint" id={`${ids}-corta`}>
         Fechada sobre um rio, o rio seca dela até a foz e dá para andar no leito. Abriu, a água volta.
       </p>
+      {/* Volta 4 do conselho (14/12/2026): o desenho diz fechada, e o rio corre. Aviso no fluxo, não balão. */}
+      {fechada && !corta && (
+        <p className="lb-field__hint lb-field__hint--fixa" role="status">
+          Fechada, mas a água passa: ligue “Corta a água” para secar o rio.
+        </p>
+      )}
       {corta && (
         <div className="lb-field">
           <div className="lb-section__row">

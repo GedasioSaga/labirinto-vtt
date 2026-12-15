@@ -275,9 +275,12 @@ async function primeiroFechamento(page: Page, id: string, mundo: Retangulo, temp
   }, { id, mundo, tempos, ms })
 }
 
-/** Monta a folha (linhas de quadros com o tempo embaixo de cada um) e grava em `caminho`. */
-async function montarFolha(page: Page, linhas: [string, Quadro[]][], caminho: string): Promise<void> {
-  await page.evaluate(async (linhas) => {
+/**
+ * Monta a folha (linhas de quadros com o tempo embaixo de cada um) e grava em `caminho`. `emMs`: a legenda é o tempo
+ * MEDIDO do quadro em ms (volta 4: o "0,1 s" arredondado escondia que o quadro saiu aos 117 ms).
+ */
+async function montarFolha(page: Page, linhas: [string, Quadro[]][], caminho: string, emMs = false): Promise<void> {
+  await page.evaluate(async ({ linhas, emMs }) => {
     const G = 10
     const TOPO = 26
     const ROD = 22
@@ -302,7 +305,7 @@ async function montarFolha(page: Page, linhas: [string, Quadro[]][], caminho: st
         ctx.drawImage(imgs[r][i], x, y + TOPO)
         ctx.fillStyle = '#a2a09a'
         ctx.font = '12px Segoe UI, sans-serif'
-        ctx.fillText(`${(q.ms / 1000).toFixed(1).replace('.', ',')} s`, x, y + TOPO + altDe(r) + 15)
+        ctx.fillText(emMs ? `${q.ms} ms` : `${(q.ms / 1000).toFixed(1).replace('.', ',')} s`, x, y + TOPO + altDe(r) + 15)
       })
       y += TOPO + altDe(r) + ROD
     })
@@ -311,7 +314,7 @@ async function montarFolha(page: Page, linhas: [string, Quadro[]][], caminho: st
     caixa.style.cssText = 'position:fixed;left:0;top:0;z-index:99999;background:#121214'
     caixa.append(cv)
     document.body.append(caixa)
-  }, linhas)
+  }, { linhas, emMs })
   await page.locator('#folha').screenshot({ path: caminho })
   await page.evaluate(() => document.getElementById('folha')?.remove())
 }
@@ -386,7 +389,7 @@ test('1º fechamento da sessão: a comporta já tem as duas versões desenhadas 
     obs.disconnect()
     return { maior: Math.round(maior), longas }
   }, { id: COMPORTAS[2], ms: 1_500 })
-  await montarFolha(mestre, [['1º fechamento da sessão, app do zero: a comporta já fechada desde o 1º quadro', primeiro.quadros]], `${PASTA_DA_PROVA}/15-primeiro-fechamento.png`)
+  await montarFolha(mestre, [['1º fechamento da sessão, app do zero: a comporta já fechada desde o 1º quadro (legenda: ms medidos depois da troca)', primeiro.quadros]], `${PASTA_DA_PROVA}/15-primeiro-fechamento.png`, true)
   writeFileSync(
     `${PASTA_DA_PROVA}/relato-primeiro-fechamento.txt`,
     [

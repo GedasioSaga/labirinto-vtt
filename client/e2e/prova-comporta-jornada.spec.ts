@@ -10,7 +10,8 @@ import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from
  * JORNADA DA COMPORTA SÓ POR GESTO (volta 2 do conselho, 14/12/2026). Nenhuma ação passa pela store: o mestre
  * clica com o direito na comporta e escolhe no menu; a jogadora arrasta a ficha dela. A store do mestre só é LIDA
  * para conferir. O mapa é o de quem já tinha a comporta antes do "Corta a água": a comporta sem o campo, aberta.
- * Só roda com PROVA_COMPORTA=1. Fotos em `docs/design/comporta/app/` (6 a 9).
+ * Volta 4 (14/12/2026): abrir com a ficha no leito seco a EMPURRA para a margem mais perto, e o Ctrl+Z a devolve.
+ * Só roda com PROVA_COMPORTA=1. Fotos em `docs/design/comporta/app/` (6 a 9, 12, 13, 14, 16 e 17).
  */
 test.use({ trace: 'off', video: 'off', viewport: { width: 1280, height: 800 } })
 
@@ -31,7 +32,6 @@ const COMPORTA_Y = 300
 const LINHA = 425
 const ANTES = { x: 425, y: LINHA }
 const NO_LEITO = { x: RIO_X, y: LINHA }
-const DEPOIS = { x: 675, y: LINHA }
 /** A troca leva 3 s: espera ela acabar e o recorte chegar. */
 const DEPOIS_DA_TROCA_MS = 4_000
 
@@ -151,6 +151,31 @@ async function aguaNoMestre(mestre: Page, p: Ponto): Promise<boolean> {
   return b > r
 }
 
+/**
+ * A ficha da Lara (o disco verde `#3cff00`) está no ponto do mundo, na tela de quem olha? Conta os pixels bem verdes
+ * no quadrado de 12 px em volta do ponto, como o olho vê (a letra no meio do disco não engana a conta).
+ */
+async function laraNaTela(pagina: Page, ondeNaTela: Ponto): Promise<boolean> {
+  const LADO = 12
+  const png = await pagina.screenshot({ clip: { x: ondeNaTela.x - LADO / 2, y: ondeNaTela.y - LADO / 2, width: LADO, height: LADO } })
+  const verdes = await pagina.evaluate(async (dados) => {
+    const img = new Image()
+    img.src = `data:image/png;base64,${dados}`
+    await img.decode()
+    const cv = document.createElement('canvas')
+    cv.width = img.width
+    cv.height = img.height
+    const ctx = cv.getContext('2d')
+    if (ctx === null) throw new Error('sem contexto 2d')
+    ctx.drawImage(img, 0, 0)
+    const px = ctx.getImageData(0, 0, cv.width, cv.height).data
+    let n = 0
+    for (let i = 0; i < px.length; i += 4) if (px[i + 1] > 170 && px[i + 1] > px[i] + 70 && px[i + 1] > px[i + 2] + 70) n += 1
+    return n
+  }, png.toString('base64'))
+  return verdes >= (LADO * LADO) / 4
+}
+
 /** Põe duas fotos lado a lado, com o nome embaixo de cada uma, e grava em `caminho`. */
 async function ladoALado(pagina: Page, fotos: { titulo: string; png: Awaited<ReturnType<Page['screenshot']>> }[], caminho: string): Promise<void> {
   await pagina.evaluate(async (fotos) => {
@@ -218,9 +243,19 @@ test('ficha da comporta antiga: um controle só de abrir e fechar, e o rio seca'
   await expect(fechada).toHaveCount(1)
   await fechada.scrollIntoViewIfNeeded()
   await mestre.screenshot({ path: `${PASTA_DA_PROVA}/14-ficha-um-controle-so.png`, clip: { x: 0, y: 0, width: 340, height: 800 } })
+
+  // Fechada com o "Corta a água" desligado: a ficha avisa que a água passa (volta 4), e o rio corre de novo.
+  const aviso = mestre.getByText('Fechada, mas a água passa', { exact: false })
+  await expect(aviso).toHaveCount(0)
+  await mestre.getByRole('checkbox', { name: 'Corta a água' }).click()
+  await expect(aviso).toBeVisible()
+  await mestre.waitForTimeout(DEPOIS_DA_TROCA_MS)
+  expect(await aguaNoMestre(mestre, leito), 'fechada sem cortar: a água volta ao leito').toBe(true)
+  await aviso.scrollIntoViewIfNeeded()
+  await mestre.screenshot({ path: `${PASTA_DA_PROVA}/17-ficha-fechada-mas-a-agua-passa.png`, clip: { x: 0, y: 0, width: 340, height: 800 } })
 })
 
-test('jornada da comporta por gesto: fecha, a jogadora atravessa o leito seco, abre e desfaz', async ({ page: mestre, browser, baseURL }) => {
+test('jornada da comporta por gesto: fecha, a jogadora para no leito seco, abrir a empurra para a margem e o Ctrl+Z a devolve', async ({ page: mestre, browser, baseURL }) => {
   test.skip(process.env.PROVA_COMPORTA !== '1', 'só a prova da comporta (PROVA_COMPORTA=1)')
   test.setTimeout(240_000)
   mestre.setDefaultTimeout(15_000)
@@ -246,28 +281,37 @@ test('jornada da comporta por gesto: fecha, a jogadora atravessa o leito seco, a
   await arrastar(jogadora, ANTES, NO_LEITO)
   await expect.poll(async () => (await oMestreVe(mestre)).lara?.x ?? 0, { timeout: 8_000, message: 'a ficha dela anda até o meio do leito seco' }).toBeGreaterThan(RIO_X - GRADE)
   await mestre.waitForTimeout(800)
+  const noLeito = (await oMestreVe(mestre)).lara
+  if (noLeito === null) throw new Error('a ficha dela sumiu do mapa do mestre')
+  expect(Math.abs(noLeito.x - RIO_X), 'a ficha dela para dentro da largura do rio (o leito seco)').toBeLessThan(GRADE)
   const tela = await mestre.locator('canvas').first().boundingBox()
   if (tela === null) throw new Error('sem canvas')
   await mestre.screenshot({ path: `${PASTA_DA_PROVA}/6-mestre-ficha-no-leito.png`, clip: tela })
   await jogadora.screenshot({ path: `${PASTA_DA_PROVA}/7-jogadora-ficha-no-leito.png` })
 
-  // E atravessa até a outra margem.
-  const agora = (await oMestreVe(mestre)).lara ?? ANTES
-  await arrastar(jogadora, agora, DEPOIS)
-  await expect.poll(async () => (await oMestreVe(mestre)).lara?.x ?? 0, { timeout: 8_000, message: 'a ficha dela atravessa o leito' }).toBeGreaterThan(RIO_X + GRADE)
-
-  // O mestre abre pelo menu: a água volta.
-  await peloMenu(mestre, 'Abrir comporta')
+  // Com ela parada no leito, o mestre abre pelo menu: a água volta e EMPURRA a ficha para a margem mais perto
+  // (decisão do dono de 14/12/2026 23:03). A foto do menu, com a comporta fechada, mostra o "Abrir comporta".
+  await peloMenu(mestre, 'Abrir comporta', `${PASTA_DA_PROVA}/16-menu-com-a-comporta-fechada.png`)
   await expect.poll(async () => (await oMestreVe(mestre)).versao).toBe('aberta')
+  // Meia largura do rio (1 casa) mais meia casa da ficha, do meio do rio.
+  await expect.poll(async () => Math.abs(((await oMestreVe(mestre)).lara?.x ?? RIO_X) - RIO_X), { message: 'a água que volta põe a ficha dela fora do rio' }).toBeGreaterThanOrEqual(GRADE + GRADE / 2)
+  const naMargem = (await oMestreVe(mestre)).lara
+  if (naMargem === null) throw new Error('a ficha dela sumiu do mapa do mestre')
+  expect(naMargem.y, 'o empurrão é de lado, pela normal do rio em pé').toBe(noLeito.y)
+  expect(Math.sign(naMargem.x - RIO_X), 'a margem mais perto: do lado em que ela estava').toBe(Math.sign(noLeito.x - RIO_X) || -1)
   await mestre.waitForTimeout(DEPOIS_DA_TROCA_MS)
+  await expect.poll(async () => laraNaTela(jogadora, await naTelaDela(jogadora, naMargem)), { message: 'na tela dela, a Lara na margem' }).toBe(true)
   await mestre.screenshot({ path: `${PASTA_DA_PROVA}/8-mestre-abriu-pelo-menu.png`, clip: tela })
 
-  // Ctrl+Z no mapa: volta a fechada.
-  const meio = await naTelaDoMestre(mestre, { x: 150, y: 150 })
-  await mestre.mouse.click(meio.x, meio.y)
+  // Ctrl+Z (o Esc tira a seleção, sem clicar no mapa): volta a fechada, e a ficha dela ao ponto da foto 6.
+  await mestre.keyboard.press('Escape')
   await mestre.keyboard.press('Control+z')
   await expect.poll(async () => (await oMestreVe(mestre)).versao, { message: 'o Ctrl+Z desfaz o abrir' }).toBe('fechada')
+  expect((await oMestreVe(mestre)).lara, 'no mestre, o Ctrl+Z devolve a Lara ao ponto exato do leito').toEqual(noLeito)
   await mestre.waitForTimeout(DEPOIS_DA_TROCA_MS)
+  await expect.poll(async () => laraNaTela(jogadora, await naTelaDela(jogadora, noLeito)), { message: 'na tela dela, a Lara de volta ao leito' }).toBe(true)
+  expect(await laraNaTela(jogadora, await naTelaDela(jogadora, naMargem)), 'na tela dela, nada da Lara na margem').toBe(false)
+  expect(await laraNaTela(mestre, await naTelaDoMestre(mestre, noLeito)), 'na tela do mestre, a Lara no leito').toBe(true)
   await jogadora.screenshot({ path: `${PASTA_DA_PROVA}/9-jogadora-depois-do-ctrl-z.png` })
   // Os dois no mesmo estado: a comporta fechada de novo e o leito seco no mestre e na jogadora.
   expect(await aguaNoMestre(mestre, { x: RIO_X, y: 500 }), 'o Ctrl+Z seca o leito de novo no mestre').toBe(false)
@@ -275,12 +319,13 @@ test('jornada da comporta por gesto: fecha, a jogadora atravessa o leito seco, a
   const dela = await jogadora.screenshot()
   await ladoALado(mestre, [{ titulo: 'Mestre, depois do Ctrl+Z', png: doMestre }, { titulo: `${BIA}, no mesmo instante`, png: dela }], `${PASTA_DA_PROVA}/13-lado-a-lado-depois-do-ctrl-z.png`)
 
-  // A jogadora clica na comporta (o esquerdo e o direito): nada para abrir nem fechar, só o mestre mexe.
+  // A jogadora clica com o DIREITO na comporta: nenhum item de abrir nem fechar, e a comporta fica como estava.
   const naComporta = await naTelaDela(jogadora, { x: RIO_X, y: COMPORTA_Y })
-  await jogadora.mouse.click(naComporta.x, naComporta.y)
   await jogadora.mouse.click(naComporta.x, naComporta.y, { button: 'right' })
-  await jogadora.waitForTimeout(600)
+  await jogadora.waitForTimeout(300)
+  await jogadora.screenshot({ path: `${PASTA_DA_PROVA}/12-jogadora-clica-na-comporta.png` })
   await expect(jogadora.getByText(/(Abrir|Fechar) comporta/)).toHaveCount(0)
   await expect(jogadora.getByRole('radio', { name: /^(Aberta|Fechada)$/ })).toHaveCount(0)
-  await jogadora.screenshot({ path: `${PASTA_DA_PROVA}/12-jogadora-clica-na-comporta.png` })
+  await mestre.waitForTimeout(500)
+  expect((await oMestreVe(mestre)).versao, 'o clique dela não mexe na comporta').toBe('fechada')
 })

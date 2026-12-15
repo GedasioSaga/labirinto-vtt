@@ -4,6 +4,7 @@ import { comFichasNoPadrao, comTamanhoAoEntrar, fichasForaDoPadrao } from '../..
 import { comBarraPassagemNoMapa, comTapaVisaoNoMapa } from '../../lib/obstaculosDeObjeto'
 import { comAlarmeNoMapa, comBrilhoNoMapa, comSomNoMapa } from '../../lib/brilhoESomDoObjeto'
 import { comComportaTrocada, comCorteDaComporta } from '../../lib/agua/comporta'
+import { comFichasEmpurradas } from '../../lib/agua/empurraoDaComporta'
 import { comMetalicoNoMapa } from '../../lib/metalDoMapa'
 import * as mapFactory from '../../lib/mapFactory'
 import { comAmbienteDoPeriodo, comAtalhoDaNoite, comCenaExterna, comPeriodoFixo, comVisaoDoPeriodo, semAjusteDoPeriodo } from '../../lib/periodo'
@@ -86,8 +87,10 @@ export function criarFatiaDaCena(ctx: ContextoDaStore) {
     setPropTapaVisao: (id, tapa) => passoSeMudou((map) => comTapaVisaoNoMapa(map, id, tapa)),
     setPropMetalico: (id, metalico) => passoSeMudou((map) => comMetalicoNoMapa(map, id, metalico)),
     setPropBrilho: (id, brilho, arrasto) => passoSeMudou((map) => comBrilhoNoMapa(map, id, brilho), arrasto === undefined ? undefined : `brilho-${arrasto}-${id}`),
-    trocarComporta: (id, versao) => passoSeMudou((map) => comComportaTrocada(mapFactory.trocarVersaoDoMovel(map, id, versao), id)),
-    setPropCortaAgua: (id, corte, arrasto) => passoSeMudou((map) => comCorteDaComporta(map, id, corte), arrasto === undefined ? undefined : `cortaAgua-${arrasto}-${id}`),
+    // A água que volta (abrir, ou desligar o "Corta a água") empurra a ficha do leito seco para a margem, no mesmo
+    // passo: o Ctrl+Z devolve a comporta e as fichas juntas (decisão do dono de 14/12/2026 23:03).
+    trocarComporta: (id, versao) => passoSeMudou((map) => comFichasEmpurradas(map, comComportaTrocada(mapFactory.trocarVersaoDoMovel(map, id, versao), id))),
+    setPropCortaAgua: (id, corte, arrasto) => passoSeMudou((map) => comFichasEmpurradas(map, comCorteDaComporta(map, id, corte)), arrasto === undefined ? undefined : `cortaAgua-${arrasto}-${id}`),
     setPropSom: (id, som, arrasto) => passoSeMudou((map) => comSomNoMapa(map, id, som), arrasto === undefined ? undefined : `som-${arrasto}-${id}`),
     setPropAlarme: (id) => passoSeMudou((map) => comAlarmeNoMapa(map, id)),
     setPropLinkedPath: (id, path) => withHistory((map) => ({

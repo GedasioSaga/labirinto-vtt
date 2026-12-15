@@ -84,6 +84,12 @@ function naPonte(pontes: readonly Prop[], p: RegionPoint): boolean {
   })
 }
 
+/** O ponto cai numa ponte do piso que abre passagem (a mesma de `aguaQueBarra`, sem o recorte do jogador)? */
+export function naPonteDoPiso(props: readonly Prop[] | undefined, piso: number, p: RegionPoint): boolean {
+  const pontes = pontesDoPiso(props ?? [], piso, () => false)
+  return pontes.length > 0 && naPonte(pontes, p)
+}
+
 /**
  * A primeira água que barra o trecho de `de` a `ate` no piso `piso`, ou
  * `null`. A água em que a ficha já está não conta (fora de ponte), nem o ponto
