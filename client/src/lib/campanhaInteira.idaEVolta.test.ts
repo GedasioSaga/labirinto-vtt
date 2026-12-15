@@ -289,7 +289,15 @@ const MOCA_DO_CESTO = boneco('t_moca', 'Moça do cesto', null, 300, 220, {
 })
 
 /** ROTINA DE NPC (R3): a vida da cena (o Ruído do mestre, a sala secreta, o som, quem o guarda estranha) vai ao arquivo da cena, longe do padrão. */
-const VIDA_DA_MASMORRA: NonNullable<MapData['vidaDaCena']> = { ruido: 'avisa', secretaSegura: false, som: { porta: 3, parede: 12 }, estranha: 'proibida', proibidas: ['r_cela'] }
+// R5.1: a Furtividade da cena é dado salvo, ligada e com cada efeito mexido (o "Sempre: 3 casas a cada 2 s", a pedra sem som, a borda de 6 s).
+const VIDA_DA_MASMORRA: NonNullable<MapData['vidaDaCena']> = {
+  ruido: 'avisa',
+  secretaSegura: false,
+  som: { porta: 3, parede: 12 },
+  estranha: 'proibida',
+  proibidas: ['r_cela'],
+  furtividade: { ligada: true, folego: { ligado: true, casas: 3, segundos: 2 }, pedra: { ligada: false, alcance: 12, distancia: 5, esperaS: 20 }, lanterna: { ligada: true, raio: 4 }, anel: { ligado: false }, borda: { ligada: true, segundos: 6 }, contarComoFoiVisto: true },
+}
 
 /** ROTINA DE NPC (R2.1): o jeito e o dia vão ao arquivo da cena com a ficha; a posição de quem anda, não. R3.2: a atenção do guarda também. R4.1: o "Ao flagrar" também (a fase da caçada e a ficha presa são da sessão). */
 const VIDA_DO_GOBLIN: NonNullable<Token['vida']> = {
