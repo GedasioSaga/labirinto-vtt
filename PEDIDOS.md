@@ -77,6 +77,11 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
   Este /goal libera testes no mapa novo além dos 3 que ele tinha permitido. O mapa continua fora deste repositório.
 
+- **Mecânicas em paralelo, organizadas.** 14/12 22:03, o dono (literal):
+
+  > você pode fazer a mecanicas em paralelo contando que não atrapalhe uma em outra, mas não sei se você vai seugir aquilo de cada arquivo pode ter por volta de 1000 linhas e tudo ficar bem organizado e separado.
+
+  Regra aplicada: cada mecânica na própria pasta, arquivos disjuntos entre os escritores (os de costura, um por vez), no máximo 3 escritores juntos, `node scripts/guarda-do-codigo.cjs` (trava de 1.000 linhas e muros de import) antes de cada commit, e um revisor de organização no fim de cada mecânica.
 - **Começar já as 3 primeiras mecânicas.** 14/12 22:02, o dono, perguntado se cartaz, cronômetro e escada de bueiro podem começar antes da rotina, ao custo de a suíte da 0.6.41 esperar: escolheu **"Começar já as 3"**. Também entra na fila a animação da cabine subindo e descendo entre cenas (do pedido dos elevadores), logo depois do bueiro.
 
 - **Mais 3 ideias aceitas.** 14/12 21:27, o dono, da segunda lista (armadilha, caixote, esconderijo, câmera, contagem, fogo, inundação, chuva) (literal):
