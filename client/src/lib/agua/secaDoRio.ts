@@ -1,4 +1,9 @@
-import { curvaDaTroca, TROCA_REDUZIDA_MS } from './trocaDeNivel'
+import { cubicBezier, TROCA_REDUZIDA_MS } from './trocaDeNivel'
+
+/** ABRIU: a água volta correndo (arranca rápido e freia ao chegar na foz). */
+export const curvaDeAbrir = cubicBezier(0.2, 0.6, 0.35, 1)
+/** FECHOU: a água escorre já no primeiro décimo e assenta no fim (o canal esvaziando). */
+export const curvaDeFechar = cubicBezier(0.25, 0.46, 0.45, 0.94)
 
 /**
  * O RIO SECANDO E ENCHENDO no desenho (comporta, pedido de 14/12/2026, `lib/agua/comporta.ts`). Lógica pura: o
@@ -35,6 +40,8 @@ interface Troca {
   p: number
   /** Os segundos da última comporta que fechou este rio (abrir leva o mesmo tempo). */
   segundos: number
+  /** A troca de agora devolve a água (curva de abrir) ou a tira (curva de fechar). */
+  abrindo?: boolean
   /** O pedido que chegou com a troca andando. */
   fila?: { alvo: AlvoDaSeca | null; reduzido: boolean }
 }
@@ -63,6 +70,7 @@ export function criarSecasDosRios(): SecasDosRios {
   function comecar(troca: Troca, alvo: AlvoDaSeca | null, agora: number, reduzido: boolean): void {
     if (alvo !== null) troca.segundos = alvo.segundos
     const para = alvo === null ? null : alvo.s
+    troca.abrindo = para === null
     troca.de = troca.para
     troca.para = para
     troca.t0 = agora
@@ -76,7 +84,7 @@ export function criarSecasDosRios(): SecasDosRios {
     if (!troca.ativa) return false
     const bruto = Math.min(1, Math.max(0, (agora - troca.t0) / troca.dur))
     // `max`: nunca para trás, nem com o relógio de quadro que volta um tico.
-    troca.p = Math.max(troca.p, curvaDaTroca(bruto))
+    troca.p = Math.max(troca.p, (troca.abrindo === true ? curvaDeAbrir : curvaDeFechar)(bruto))
     if (bruto < 1) return true
     troca.p = 1
     troca.ativa = false

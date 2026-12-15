@@ -2,14 +2,15 @@ import { test, expect, type Page } from '@playwright/test'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
-import type { Agua, MapData, Prop, Token, Wall } from '../src/types/map'
+import type { Abismo, Agua, MapData, Prop, Token, Wall } from '../src/types/map'
 import { esconderColunaDireita } from './helpers/colunaDireita'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from './helpers/lanDeMentira'
 
 /**
  * PROVA DA COMPORTA QUE CORTA A ÁGUA (pedido de 14/12/2026, `lib/agua/comporta.ts`). Não é jornada nem portão; só
  * roda com PROVA_COMPORTA=1. O mapa: três rios em pé, cada um com uma comporta deitada no meio (aberta), e a Lara
- * entre os dois primeiros. O mestre abre e fecha pela mesma ação do menu e da ficha (`trocarVersaoDoMovel`).
+ * entre os dois primeiros. O mestre abre e fecha pela troca de versão (`trocarVersaoDoMovel`): estas comportas já
+ * cortam a água, então é o mesmo que o `trocarComporta` do menu e da ficha faz (o gesto está na jornada).
  * Saída: `docs/design/comporta/app/` (as fotos do mestre e da jogadora, a folha de contato e o relato com o p95).
  */
 test.use({ trace: 'off', video: 'off', viewport: { width: 1280, height: 800 } })
@@ -33,6 +34,8 @@ const MEIO = 300
 const COMPORTAS = XS.map((_, i) => `comporta-${i + 1}`)
 /** A troca leva 3 s (o padrão da comporta); a foto espera ela acabar e a mensagem chegar. */
 const DEPOIS_DA_TROCA_MS = 4_000
+const BEIRA_DO_ABISMO = 470
+const FIM_DO_TERCEIRO = 500
 
 function parede(id: string, x1: number, y1: number, x2: number, y2: number): Wall {
   return { id, x1, y1, x2, y2, blocksLight: true, blocksMove: true, door: null }
@@ -41,7 +44,9 @@ function parede(id: string, x1: number, y1: number, x2: number, y2: number): Wal
 function mapa(): MapData {
   const base = createEmptyMap(CHAVE_DO_MAPA, AVENTURA, COLUNAS, LINHAS, GRADE)
   const lara: Token = { id: 'tok-lara', characterId: null, name: FICHA, x: 425, y: 225, size: 1, image: null, color: '#3cff00' }
-  const aguas: Agua[] = XS.map((x, i) => ({ id: `rio-${i + 1}`, tipo: 'rio', cor: '#4b87a8', largura: 2, barra: true, pontos: [{ x, y: 20 }, { x, y: ALTURA - 20 }] }))
+  // O terceiro rio cai num abismo (a cachoeira some com o rio seco e volta ao abrir).
+  const aguas: Agua[] = XS.map((x, i) => ({ id: `rio-${i + 1}`, tipo: 'rio', cor: '#4b87a8', largura: 2, barra: true, pontos: [{ x, y: 20 }, { x, y: i === 2 ? FIM_DO_TERCEIRO : ALTURA - 20 }] }))
+  const abismo: Abismo = { id: 'abismo', pontos: [{ x: XS[2] - 100, y: BEIRA_DO_ABISMO }, { x: XS[2] + 100, y: BEIRA_DO_ABISMO }, { x: XS[2] + 100, y: ALTURA - 10 }, { x: XS[2] - 100, y: ALTURA - 10 }] }
   const props: Prop[] = XS.map((x, i) => ({ id: COMPORTAS[i], src: '', x, y: MEIO, width: 2 * GRADE, height: GRADE, rotation: 0, linkedMapPath: null, mobilia: 'comporta', mobiliaVersao: 'aberta', cortaAgua: { segundos: 3 } }))
   return {
     ...base,
@@ -49,6 +54,7 @@ function mapa(): MapData {
     walls: [parede('w-n', 0, 0, LARGURA, 0), parede('w-l', LARGURA, 0, LARGURA, ALTURA), parede('w-s', LARGURA, ALTURA, 0, ALTURA), parede('w-o', 0, ALTURA, 0, 0)],
     tokens: [lara],
     aguas,
+    abismos: [abismo],
     props,
   }
 }
@@ -59,15 +65,6 @@ function disco(): Record<string, string> {
 }
 
 type Quadro = { url: string; ms: number }
-
-/** Abre ou fecha as comportas `ids` pela ação da store que o menu e a ficha chamam. */
-async function trocar(page: Page, ids: readonly string[], versao: 'aberta' | 'fechada'): Promise<void> {
-  await page.evaluate(async ({ ids, versao }) => {
-    const url = performance.getEntriesByType('resource').map((e) => e.name).find((nome) => new URL(nome).pathname === '/src/stores/mapStore.ts') ?? '/src/stores/mapStore.ts'
-    const mapas: typeof import('/src/stores/mapStore.ts') = await import(/* @vite-ignore */ url)
-    for (const id of ids) mapas.useMapStore.getState().trocarVersaoDoMovel(id, versao)
-  }, { ids, versao })
-}
 
 /** Grava recortes (retângulo de MUNDO) do canvas do mestre nos instantes `tempos` (ms) depois de trocar a comporta. */
 async function gravar(page: Page, mundo: [number, number, number, number], tempos: number[], id: string, versao: 'aberta' | 'fechada'): Promise<Quadro[]> {
@@ -152,12 +149,34 @@ test('prova da comporta: o rio seca e enche no mestre e na jogadora, folha de co
   await mestre.screenshot({ path: `${PASTA_DA_PROVA}/1-mestre-aberta.png`, clip: tela })
   await jogadora.screenshot({ path: `${PASTA_DA_PROVA}/2-jogadora-aberta.png` })
 
-  // A folha: o rio do meio fechando e abrindo, 12 quadros cada, um a cada 0,3 s.
-  const trecho: [number, number, number, number] = [XS[1] - 100, MEIO - 60, 200, ALTURA - MEIO + 40]
+  // A ficha da comporta (a seção Comporta), pelo clique no objeto.
+  const naTela = await mestre.evaluate(async ({ x, y }) => {
+    const url = performance.getEntriesByType('resource').map((e) => e.name).find((nome) => new URL(nome).pathname === '/src/stores/mapStore.ts') ?? '/src/stores/mapStore.ts'
+    const mapas: typeof import('/src/stores/mapStore.ts') = await import(/* @vite-ignore */ url)
+    const caixa = (document.querySelector('canvas') as HTMLCanvasElement).getBoundingClientRect()
+    const cam = mapas.useMapStore.getState().camera
+    return { x: caixa.left + x * cam.scale + cam.x, y: caixa.top + y * cam.scale + cam.y }
+  }, { x: XS[0], y: MEIO })
+  await mestre.mouse.click(naTela.x, naTela.y)
+  await mestre.waitForTimeout(600)
+  // Exato: o resumo da seção ("Aberta, corta a água") também casa por trecho e fica escondido com a seção aberta.
+  await mestre.getByText('Corta a água', { exact: true }).scrollIntoViewIfNeeded()
+  await mestre.screenshot({ path: `${PASTA_DA_PROVA}/10-ficha-da-comporta.png`, clip: { x: 0, y: 0, width: 340, height: 800 } })
+  await mestre.keyboard.press('Escape')
+  await mestre.mouse.move(5, 5)
+  await mestre.waitForTimeout(400)
+
+  // A folha: o rio do meio fechando e abrindo até a foz, e a cachoeira do terceiro sumindo e voltando; 12 quadros, um a cada 0,3 s.
+  const trecho: [number, number, number, number] = [XS[1] - 100, MEIO - 40, 200, ALTURA - MEIO + 40]
+  const queda: [number, number, number, number] = [XS[2] - 110, MEIO - 40, 220, ALTURA - MEIO + 40]
   const passos = Array.from({ length: 12 }, (_, i) => i * 300)
   const fecha = await gravar(mestre, trecho, passos, COMPORTAS[1], 'fechada')
   await mestre.waitForTimeout(1_500)
   const abre = await gravar(mestre, trecho, passos, COMPORTAS[1], 'aberta')
+  await mestre.waitForTimeout(DEPOIS_DA_TROCA_MS)
+  const someACachoeira = await gravar(mestre, queda, passos, COMPORTAS[2], 'fechada')
+  await mestre.waitForTimeout(1_500)
+  const voltaACachoeira = await gravar(mestre, queda, passos, COMPORTAS[2], 'aberta')
   await mestre.waitForTimeout(DEPOIS_DA_TROCA_MS)
 
   // O p95 com as três comportas juntas.
@@ -175,6 +194,8 @@ test('prova da comporta: o rio seca e enche no mestre e na jogadora, folha de co
   const linhas: [string, Quadro[]][] = [
     ['Fechou: a água sai da comporta até a foz (3 s)', fecha],
     ['Abriu: a água volta da comporta até a foz (3 s)', abre],
+    ['Fechou: a cachoeira para quando a água passa por ela', someACachoeira],
+    ['Abriu: a cachoeira volta com a água', voltaACachoeira],
   ]
   await mestre.evaluate(async (linhas) => {
     const G = 10

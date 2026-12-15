@@ -184,6 +184,8 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     pedir: () => ctx.desenho.pedir(),
     reducedMotion: prefersReducedMotion,
     jogador: false,
+    secoNoRio: (id, s) => aguaDoMapa.secoNoRio(id, s),
+    secando: () => aguaDoMapa.secando(),
     aoMudar: (estado) => {
       ctx.el.dataset.cachoeiras = String(estado.cortinas)
       ctx.el.dataset.cachoeiraAnimando = String(estado.animando)

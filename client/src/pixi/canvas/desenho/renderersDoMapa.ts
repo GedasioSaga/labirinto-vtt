@@ -263,6 +263,7 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     ctx.aguaDoMapa.setPontes(aguasDoPiso !== undefined && contextoDeCamadas(map).mestreVe('objetos') ? doPisoDaAgua.props : undefined)
     // O RIO SECO pelas comportas fechadas (14/12): de todos os objetos do mapa, mesmo com a camada Objetos escondida (é o mundo).
     ctx.aguaDoMapa.setSecos(secosDasAguas(aguasDoPiso, map.props, map.grid))
+    ctx.cachoeiraDoMapa.acordar()
     // A CACHOEIRA: as águas do piso nos abismos do piso (as listas guardadas pela referência; igual, nada refaz).
     ctx.cachoeiraDoMapa.atualizar(aguasDoPiso === undefined ? null : { cena: `${map.id}|${pisoAtivo}`, aguas: aguasDoPiso, abismos: abismosDoMapa(map), piso: pisoAtivo, grid: map.grid })
     ctx.aguaDoMapa.setPeriodo(periodoDaNeblina)

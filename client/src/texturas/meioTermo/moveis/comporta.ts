@@ -30,13 +30,16 @@ import { FORCA_NO_METAL, SOMBRA_PINTADA, texDoDomo } from './cano'
 /** O pilar: a largura (fração da largura da pegada) e o meio comprimento (fração da altura). */
 const LARGURA_DO_PILAR = 0.13
 const MEIO_PILAR = 0.42
-/** A ranhura no pilar: a meia largura e a fundura. */
-const MEIA_RANHURA = 4.6
-const FUNDURA_DA_RANHURA = 3
 /** A folha: a meia grossura, quanto entra em cada ranhura e a largura das tábuas. */
 const MEIA_FOLHA = 4
 const FOLHA_NA_RANHURA = 2.4
+/** A meia grossura da folha baixada e da erguida, em MEIA_FOLHA: a baixada passa da caixa da engrenagem (5,6). */
+const FOLHA_BAIXADA = 1.75
+const FOLHA_ERGUIDA = 0.4
 const TABUA = 6.5
+/** A ranhura no pilar: a meia largura (a da folha baixada, com folga) e a fundura. */
+const MEIA_RANHURA = MEIA_FOLHA * FOLHA_BAIXADA + 0.6
+const FUNDURA_DA_RANHURA = 3
 /** O pórtico (meia largura), a caixa (meias medidas) e o volante (raio do aro, largura do aro, raio do cubo). */
 const MEIO_PORTICO = 1.7
 const CAIXA = { x: 7, y: 5.6 } as const
@@ -108,7 +111,9 @@ function aguaRepresada(c: ContextoDoMovel, cena: Cena, M: Medidas): void {
   const { hh, peca: P } = c
   const L = cena.partes
   const x = M.xPilar
-  const beira = -MEIA_FOLHA
+  // Rente à folha baixada, de um lado e do outro.
+  const meia = MEIA_FOLHA * FOLHA_BAIXADA
+  const beira = -meia
   const vao = caixa(-x, -hh - 2, x, hh + 2)
   L.push(P(caixa(-x, beira - 12, x, beira, 3), AGUA, { bisel: 0, contorno: 0, alfa: 0.2, suave: 3, semente: 14001 }))
   L.push(P(caixa(-x, beira - 5.5, x, beira, 1.5), AGUA, { bisel: 0, contorno: 0, alfa: 0.3, suave: 1.6, semente: 14002 }))
@@ -128,14 +133,14 @@ function aguaRepresada(c: ContextoDoMovel, cena: Cena, M: Medidas): void {
   L.push(P(capsula(-x * 0.5, beira - 3.4, -x * 0.27, beira - 2.5, 0.55), LIXO, { bisel: 0.4, contorno: 0.3, semente: 14008 }))
   L.push(P(elipseGirada(x * 0.44, beira - 3.2, 1.8, 1, 0.4), LIXO, { bisel: 0.5, contorno: 0.3, tom: 1.15, semente: 14009 }))
   // A jusante: o úmido rente à folha e os dois fios do vazamento, cada um acabando numa pocinha.
-  L.push(P(caixa(-x, MEIA_FOLHA + 0.5, x, MEIA_FOLHA + 8, 2), UMIDO, { bisel: 0, contorno: 0, alfa: 0.24, suave: 2.4, semente: 14010 }))
+  L.push(P(caixa(-x, meia + 0.5, x, meia + 8, 2), UMIDO, { bisel: 0, contorno: 0, alfa: 0.24, suave: 2.4, semente: 14010 }))
   for (const [k, fx] of [[0, -0.42], [1, 0.3]] as const) {
     const px = fx * x
-    const fim = MEIA_FOLHA + 7 + hash(k, 1, 14011) * 5
-    const fio = capsula(px, MEIA_FOLHA + 0.4, px + 0.9, fim, 0.6)
+    const fim = meia + 7 + hash(k, 1, 14011) * 5
+    const fio = capsula(px, meia + 0.4, px + 0.9, fim, 0.6)
     L.push(P(elipse(px + 0.9, fim + 0.5, 1.7, 0.95), AGUA, { bisel: 0, contorno: 0, alfa: 0.42, suave: 0.8, semente: 14012 + k }))
     L.push(P(fio, AGUA, { bisel: 0, contorno: 0, alfa: 0.5, suave: 0.4, semente: 14014 + k }))
-    L.push(P(dentroDe(capsula(px - 0.15, MEIA_FOLHA + 1, px + 0.45, MEIA_FOLHA + 5, 0.22), fio), REFLEXO, { bisel: 0, contorno: 0, alfa: 0.45, semente: 14016 + k }))
+    L.push(P(dentroDe(capsula(px - 0.15, meia + 1, px + 0.45, meia + 5, 0.22), fio), REFLEXO, { bisel: 0, contorno: 0, alfa: 0.45, semente: 14016 + k }))
   }
 }
 
@@ -210,16 +215,21 @@ function montarEstrutura(c: ContextoDoMovel, cena: Cena, M: Medidas, alturaDaFol
   }
 
   // A folha: as pontas das tábuas de pé, a cantoneira de montante e as duas cintas.
+  // Na escala do mapa (0,7 px de tela por px daqui) as duas folhas eram a mesma barra: a BAIXADA é uma faixa larga de
+  // tábuas que passa da caixa da engrenagem em cima e embaixo e atravessa o canal; a ERGUIDA fica rente ao pórtico, a
+  // montante, quase só a cantoneira, e o vão por onde a água passa fica à vista.
   const xf = M.xPilar + FOLHA_NA_RANHURA
-  const folha = caixa(-xf, -MEIA_FOLHA, xf, MEIA_FOLHA, 0.6)
+  const meia = folhaSuspensa ? MEIA_FOLHA * FOLHA_ERGUIDA : MEIA_FOLHA * FOLHA_BAIXADA
+  const dy = folhaSuspensa ? -(MEIO_PORTICO + meia - 0.6) : 0
+  const folha = caixa(-xf, dy - meia, xf, dy + meia, 0.6)
   if (folhaSuspensa) sombraPintada(c, cena, folha, alturaDaFolha, 0.32, 14210)
   else cena.sombras.push({ forma: folha, z: alturaDaFolha, forca: 0.28 }, contato(folha, 0.3))
   L.push(P(folha, madeira, { eixo: QUARTO, tabua: TABUA, bisel: 0.9, tom: 0.96, contorno: 0.3, semente: 14211, projeta: { dist: 1, forca: 0.3 } }))
-  L.push(P(caixa(-xf, -MEIA_FOLHA, xf, -MEIA_FOLHA + 1.3, 0.3), ferro, { tabua: 0, bisel: 0.4, tom: 0.92, contorno: 0.3, metal: 0.35, semente: 14212 }))
+  L.push(P(caixa(-xf, dy - meia, xf, dy - meia + 1.3, 0.3), ferro, { tabua: 0, bisel: 0.4, tom: 0.92, contorno: 0.3, metal: 0.35, semente: 14212 }))
   for (const fx of [-0.55, 0.55]) {
     const x = fx * M.xPilar
-    L.push(P(caixa(x - 1.3, -MEIA_FOLHA - 0.3, x + 1.3, MEIA_FOLHA + 0.3, 0.4), ferro, { tabua: 0, bisel: 0.5, tom: 0.88, contorno: 0.32, metal: 0.3, semente: 14213, projeta: { dist: 0.6, forca: 0.3 } }))
-    L.push(P(dentroDe(capsula(x + 0.6, MEIA_FOLHA - 1.4, x + 0.9, MEIA_FOLHA + 2.6, 0.5), caixa(x - 1.3, -MEIA_FOLHA, x + 1.3, MEIA_FOLHA + 3)), FERRUGEM, { bisel: 0, contorno: 0, alfa: 0.4, suave: 0.4, semente: 14214 }))
+    L.push(P(caixa(x - 1.3, dy - meia - 0.3, x + 1.3, dy + meia + 0.3, 0.4), ferro, { tabua: 0, bisel: 0.5, tom: 0.88, contorno: 0.32, metal: 0.3, semente: 14213, projeta: { dist: 0.6, forca: 0.3 } }))
+    L.push(P(dentroDe(capsula(x + 0.6, dy + meia - 1.4, x + 0.9, dy + meia + 2.6, 0.5), caixa(x - 1.3, dy - meia, x + 1.3, dy + meia + 3)), FERRUGEM, { bisel: 0, contorno: 0, alfa: 0.4, suave: 0.4, semente: 14214 }))
   }
 
   // O pórtico de pilar a pilar, a caixa da engrenagem, o volante e a ponta da haste: tudo alto, sombra pintada.

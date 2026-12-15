@@ -528,8 +528,9 @@ export function criarMovel(tipo: TipoMobilia, centro: { x: number; y: number }, 
     ...tamanhoPadrao(tipo, 'frente', grade),
     linkedMapPath: null,
     mobilia: tipo,
-    // A COMPORTA nova já corta a água (14/12/2026, `lib/agua/comporta.ts`); a de antes, sem o campo, não.
-    ...(tipo === 'comporta' ? { cortaAgua: { ...CORTE_PADRAO } } : {}),
+    // A COMPORTA nova já corta a água (14/12/2026, `lib/agua/comporta.ts`), mas nasce ABERTA: posta num rio, não seca
+    // nada até o mestre fechar. A de antes, sem o campo, não corta até ser aberta ou fechada pelo menu ou pela ficha.
+    ...(tipo === 'comporta' ? { cortaAgua: { ...CORTE_PADRAO }, mobiliaVersao: 'aberta' } : {}),
   }
 }
 

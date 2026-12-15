@@ -232,7 +232,7 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
   const comporta = objetos.length === 1 && fichas.length === 0 ? map.props.find((p) => p.id === objetos[0] && ehComporta(p)) : undefined
   const abrirOuFecharComporta = () => {
     if (comporta === undefined) return
-    useMapStore.getState().trocarVersaoDoMovel(comporta.id, comportaFechada(comporta) ? 'aberta' : 'fechada')
+    useMapStore.getState().trocarComporta(comporta.id, comportaFechada(comporta) ? 'aberta' : 'fechada')
     onClose()
   }
 

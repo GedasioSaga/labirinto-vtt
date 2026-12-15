@@ -155,6 +155,7 @@ export function criarRedesenho(
       scene.agua.setPontes(hidden.includes('objetos') ? undefined : currentMap.props)
       // O RIO SECO pela comporta vem no recorte da água (`RecorteDaAgua.seco`): nada da comporta é lido aqui.
       scene.agua.setSecos(secosDasAguas(currentMap.aguas, undefined, currentMap.grid))
+      scene.cachoeira.acordar()
       scene.agua.setAnimar(efeitosDoMapaLigados(currentSettings) && !modoLeve)
       scene.cachoeira.setAnimar(efeitosDoMapaLigados(currentSettings) && !modoLeve)
     })

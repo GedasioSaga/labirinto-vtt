@@ -450,6 +450,8 @@ export interface AcoesDaCena {
   setPropBrilho: (id: string, brilho: BrilhoDoObjeto | undefined, arrasto?: string) => void
   /** COMPORTA (14/12/2026): o "Corta a água" (`undefined` tira). `arrasto`: o deslizante dos segundos vira um passo só do desfazer. */
   setPropCortaAgua: (id: string, corte: CorteDaAgua | undefined, arrasto?: string) => void
+  /** Abrir ou fechar a comporta (menu e ficha): a versão do desenho e, na comporta de antes sem o campo, o "Corta a água" ligado, num passo só. */
+  trocarComporta: (id: string, versao: 'aberta' | 'fechada') => void
   setPropSom: (id: string, som: SomDoObjeto | undefined, arrasto?: string) => void
   /** "Virar alarme": os dois de uma vez, em vermelho e no mesmo compasso. */
   setPropAlarme: (id: string) => void

@@ -159,6 +159,21 @@ export function lerCortaAguaDoArquivo(prop: Prop): Prop {
 }
 
 /** O mapa com o "Corta a água" do objeto trocado (`undefined` tira o campo). Nada muda: o mesmo mapa. */
+/**
+ * Abrir ou fechar pelo menu e pela ficha (volta 2 do conselho, 14/12/2026): a comporta de antes do "Corta a água"
+ * (sem o campo) passa a cortar, com o padrão, no mesmo passo do desfazer. A carga do mapa antigo não liga nada.
+ */
+export function comComportaTrocada<M extends { props: Prop[] }>(map: M, id: string): M {
+  const atual = map.props.find((p) => p.id === id)
+  if (atual === undefined || !ehComporta(atual) || atual.cortaAgua !== undefined) return map
+  return comCorteDaComporta(map, id, { ...CORTE_PADRAO })
+}
+
+/** A medida ao longo do rio (px da curva) do ponto mais perto de (x, y): a da cachoeira, para secar junto. */
+export function sNoRio(agua: Agua, grid: number, x: number, y: number): number | null {
+  return pontoMaisPerto(curvaGuardada(agua, grid), x, y)?.s ?? null
+}
+
 export function comCorteDaComporta<M extends { props: Prop[] }>(map: M, id: string, corte: CorteDaAgua | undefined): M {
   const atual = map.props.find((p) => p.id === id)
   if (atual === undefined || !ehComporta(atual)) return map

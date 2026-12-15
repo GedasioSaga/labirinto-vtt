@@ -43,6 +43,10 @@ describe('o rio secando e enchendo (a frente da água por tempo)', () => {
     const abre = amostrar('abrir')
     conferir(fecha)
     conferir(abre)
+    // Volta 2 do conselho: fechar mexe já no primeiro décimo, e abrir tem curva própria (corre antes, freia no fim).
+    const em = (lista: typeof fecha, t: number): number => lista.find((a) => Math.abs(a.t - t) < 0.01)?.frente ?? COMPORTA.s
+    expect(em(fecha, 0.1)).toBeGreaterThan(COMPORTA.s + 5)
+    expect(em(abre, 0.6)).toBeGreaterThan(em(fecha, 0.6) + 40)
     if (typeof GRAFICO === 'string' && GRAFICO !== '') {
       const node = await vi.importActual<{ writeFileSync(caminho: string, dados: string): void }>('node:fs')
       node.writeFileSync(GRAFICO, graficoSvg(fecha, abre))
@@ -79,5 +83,5 @@ function graficoSvg(fecha: { t: number; frente: number | null }[], abre: { t: nu
     return `<polyline fill="none" stroke="${cor}" stroke-width="2" points="${pontos.join(' ')}"/>${bolinhas.join('')}`
   }
   const marcas = [0, 1, 2, 3, 4, 5, 6].map((t) => `<line x1="${px(t)}" y1="${A - m}" x2="${px(t)}" y2="${m}" stroke="#ddd"/><text x="${px(t)}" y="${A - m + 16}" font-size="11" text-anchor="middle">${t} s</text>`).join('')
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${L}" height="${A}" font-family="sans-serif"><rect width="100%" height="100%" fill="#fff"/>${marcas}<line x1="${px(5)}" y1="${m}" x2="${px(5)}" y2="${A - m}" stroke="#c33" stroke-dasharray="4 3"/><text x="${px(5) + 4}" y="${m + 12}" font-size="11" fill="#c33">teto 5 s</text><text x="${m}" y="${m - 18}" font-size="13">Frente da água (px ao longo do rio), amostra a cada 0,1 s; comporta em ${COMPORTA.s}, foz em ${FIM}</text><text x="${m}" y="${py(COMPORTA.s) - 4}" font-size="10" fill="#666">comporta</text><text x="${m}" y="${py(FIM) + 12}" font-size="10" fill="#666">foz</text>${linha(fecha, '#7a5a2a')}${linha(abre, '#2f6f9f')}<text x="${L - m - 150}" y="${A - m - 40}" font-size="11" fill="#7a5a2a">fechou: a água sai</text><text x="${L - m - 150}" y="${A - m - 24}" font-size="11" fill="#2f6f9f">abriu: a água volta</text></svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${L}" height="${A}" font-family="sans-serif"><rect width="100%" height="100%" fill="#fff"/>${marcas}<line x1="${px(3)}" y1="${m}" x2="${px(3)}" y2="${A - m}" stroke="#444" stroke-dasharray="2 2"/><text x="${px(3) + 4}" y="${m + 12}" font-size="11" fill="#444">3 s (a comporta)</text><line x1="${px(5)}" y1="${m}" x2="${px(5)}" y2="${A - m}" stroke="#c33" stroke-dasharray="4 3"/><text x="${px(5) + 4}" y="${m + 12}" font-size="11" fill="#c33">teto 5 s</text><text x="${m}" y="${m - 18}" font-size="13">Frente da água (px ao longo do rio), amostra a cada 0,1 s; comporta em ${COMPORTA.s}, foz em ${FIM}</text><text x="${m}" y="${py(COMPORTA.s) - 4}" font-size="10" fill="#666">comporta</text><text x="${m}" y="${py(FIM) + 12}" font-size="10" fill="#666">foz</text>${linha(fecha, '#7a5a2a')}${linha(abre, '#2f6f9f')}<text x="${L - m - 150}" y="${A - m - 40}" font-size="11" fill="#7a5a2a">fechou: a água sai</text><text x="${L - m - 150}" y="${A - m - 24}" font-size="11" fill="#2f6f9f">abriu: a água volta</text></svg>`
 }

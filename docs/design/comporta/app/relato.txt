@@ -1,4 +1,4 @@
 Chromium do Playwright, 1280 x 800, preserveDrawingBuffer ligado no mestre (para a folha; deixa o quadro um nada mais caro)
-3 comportas fechando juntas (4 s): quadro p95 17.6 ms, maior 53 ms, tarefas longas [52]
-3 comportas abrindo juntas (4 s): quadro p95 17.4 ms, maior 55 ms, tarefas longas [53]
-sem troca, os 3 rios correndo (2 s): quadro p95 17.3 ms, maior 18 ms, tarefas longas []
+3 comportas fechando juntas (4 s): quadro p95 17.1 ms, maior 51 ms, tarefas longas [50]
+3 comportas abrindo juntas (4 s): quadro p95 17.2 ms, maior 45 ms, tarefas longas []
+sem troca, os 3 rios correndo (2 s): quadro p95 17 ms, maior 18 ms, tarefas longas []

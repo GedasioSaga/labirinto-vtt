@@ -153,6 +153,10 @@ export interface AguaDoMapa {
    * Mudou, a água sai ou volta no tempo da comporta (`lib/agua/secaDoRio.ts`); o mesmo conteúdo não faz nada.
    */
   setSecos: (secos: ReadonlyMap<string, SecoParaODesenho>) => void
+  /** O rio `id` está seco na medida `s` (px da curva) agora, no meio da troca? 0 ou 1 (a cachoeira para junto). */
+  secoNoRio: (id: string, s: number) => number
+  /** Alguma água saindo ou voltando agora. */
+  secando: () => boolean
   /** O pedaço do mundo à vista: sem água nele, a água não pede quadro. */
   ajustarAVista: (vista: Caixa | null) => void
   setPeriodo: (periodo: Periodo | null) => void
@@ -212,6 +216,12 @@ interface VagaNaPlaca {
  * A medida da foz do rio (u): a maior posição ao longo dele, em qualquer trecho, mais a ponta redonda e a frente
  * torta do shader (a água sai e volta até depois da ponta, sem a ponta piscar no fim da troca).
  */
+/**
+ * O leito ENCHARCADO logo atrás da água que sai (u): a frente anda até esta medida além da foz, para o rastro molhado
+ * sair do rio antes da troca acabar (sem ele, o rastro sumiria de uma vez no último quadro).
+ */
+const MARGEM_DO_ENCHARCADO_U = 110
+
 function fimDoRio(corpo: CorpoDoCampo): number {
   let fim = 0
   for (const t of corpo.trechos ?? []) if (t.s.length > 0) fim = Math.max(fim, t.s[t.s.length - 1])
@@ -383,7 +393,7 @@ export function criarAguaDoMapa(dep: {
       vagas[4 * i + 2] = volta
       if (nivel > 0.001 || molhada > 0.001) algumaAlta = true
       const seca = secas.estado(id)
-      const faixa = faixaSeca({ de: seca.de === null ? null : seca.de * k, para: seca.para === null ? null : seca.para * k, p: seca.p }, fim, volta)
+      const faixa = faixaSeca({ de: seca.de === null ? null : seca.de * k, para: seca.para === null ? null : seca.para * k, p: seca.p }, fim + MARGEM_DO_ENCHARCADO_U, volta)
       if (faixa !== null) secosNoShader.set([faixa.corte, faixa.lo, faixa.hi, faixa.extra], 4 * i)
     })
     camadaSobreAsPontes.visible = campo !== null && cobertura !== null && cobertura.modo[1] > 0 && algumaAlta
@@ -716,6 +726,19 @@ export function criarAguaDoMapa(dep: {
       if (secas.ativo()) entrarNoTicker()
       dep.pedir()
     },
+    secoNoRio(id, s) {
+      const vaga = vagasNaPlaca.find((v) => v.id === id)
+      if (vaga === undefined) return 0
+      const seca = secas.estado(id)
+      const k = uPorPxDoCampo()
+      const faixa = faixaSeca({ de: seca.de === null ? null : seca.de * k, para: seca.para === null ? null : seca.para * k, p: seca.p }, vaga.fim + MARGEM_DO_ENCHARCADO_U, vaga.volta)
+      if (faixa === null) return 0
+      let d = s * k - faixa.corte
+      if (vaga.volta > 0) d = ((d % vaga.volta) + vaga.volta) % vaga.volta
+      else if (d < 0) return 0
+      return (d >= faixa.lo && d < faixa.hi) || d >= faixa.extra ? 1 : 0
+    },
+    secando: () => secas.ativo(),
     ajustarAVista(nova) {
       vista = nova
       if (precisa()) entrarNoTicker()

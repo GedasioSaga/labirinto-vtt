@@ -4,6 +4,7 @@ import type { Caixa } from '../lib/texturas'
 import { abismosDoPiso } from '../lib/abismo'
 import { CASA_U } from '../lib/agua/campo'
 import { cachoeirasDoAbismo, aguaNoPontoDe, type Cortina } from '../lib/agua/cachoeira'
+import { sNoRio } from '../lib/agua/comporta'
 import { MS_POR_QUADRO, pixelsDoRuidoDaAgua } from './aguaDoMapa'
 import { aquecerPrograma, programaPronto } from './aquecerPrograma'
 
@@ -31,6 +32,7 @@ in vec2 aPosition;
 in vec2 aQueda;
 in vec3 aCor;
 in vec4 aDados;
+in float aSeca;
 uniform mat3 uProjectionMatrix;
 uniform mat3 uWorldTransformMatrix;
 uniform mat3 uTransformMatrix;
@@ -38,6 +40,7 @@ out vec2 vMundo;
 out vec2 vQueda;
 out vec3 vCor;
 out vec4 vDados;
+out float vSeca;
 void main() {
   mat3 mvp = uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix;
   gl_Position = vec4((mvp * vec3(aPosition, 1.0)).xy, 0.0, 1.0);
@@ -45,6 +48,7 @@ void main() {
   vQueda = aQueda;
   vCor = aCor;
   vDados = aDados;
+  vSeca = aSeca;
 }
 `
 
@@ -56,6 +60,8 @@ in vec2 vQueda;
 in vec3 vCor;
 // x: a altura da parede (px); y: a meia largura da água na beira (px); z: esgoto (0 ou 1); w: 1 = só a espuma da beira de baixo.
 in vec4 vDados;
+// 1 = o rio secou aqui (comporta fechada): a cachoeira some.
+in float vSeca;
 uniform sampler2D uRuido;
 // x: u por px de mundo; y: o tempo (s).
 uniform vec4 uCachoeira;
@@ -125,6 +131,7 @@ void main() {
     float dens = desce(0.2, 1.0, en) * (0.45 + 0.55 * contraste(R((w + vec2(t * 3.0, t * 10.0)) / 30.0 + 2.0).g, 1.7));
     acc = sobre(acc, mix(esp, base, 0.4) * 0.55, dens * 0.48);
   }
+  acc *= 1.0 - vSeca;
   if (acc.a <= 0.002) discard;
   finalColor = acc;
 }
@@ -151,10 +158,15 @@ export interface CachoeiraDoMapa {
   atualizar: (entrada: EntradaDaCachoeira | null) => void
   ajustarAVista: (vista: Caixa | null) => void
   setAnimar: (animar: boolean) => void
+  /** Depois de trocar a comporta: a cortina do rio seco some (ou volta) no tempo do rio. */
+  acordar: () => void
   /** Para o teste e a prova: quantas cortinas, a maior tarefa da conta (ms) e quantas vezes ela foi feita. */
   readonly medidas: { cortinas: number; maiorTarefaMs: number; contas: number }
   destruir: () => void
 }
+
+/** A cortina do rio que secou some (ou volta) em 0,35 s, quando a água passa por ela. */
+const SUMIR_S = 0.35
 
 /** Quanto acima da beira a malha começa (casas): a espuma e o brilho antes da quina. */
 const ACIMA_DA_BEIRA_CASAS = 0.75
@@ -210,6 +222,10 @@ export function criarCachoeiraDoMapa(dep: {
   /** Jogador: a cachoeira só da água do recorte (`pontoNoRecorte`). */
   jogador: boolean
   aoMudar?: (estado: { cortinas: number; animando: boolean; maiorTarefaMs: number }) => void
+  /** O rio seco pela comporta (`aguaDoMapa.secoNoRio`): a cortina dele some junto, e volta ao abrir. */
+  secoNoRio?: (id: string, s: number) => number
+  /** Alguma água saindo ou voltando: o tique roda mesmo com a cachoeira parada. */
+  secando?: () => boolean
 }): CachoeiraDoMapa {
   const camada = new Container()
   camada.label = 'cachoeira'
@@ -233,7 +249,38 @@ export function criarCachoeiraDoMapa(dep: {
   let lidas: { aguas: readonly Agua[]; abismos: readonly Abismo[] | undefined; piso: number; grid: number; cena: string } | null = null
 
   const naVista = (): boolean => caixa !== null && (vista === null || (caixa.maxX >= vista.minX && caixa.minX <= vista.maxX && caixa.maxY >= vista.minY && caixa.minY <= vista.maxY))
-  const anda = (): boolean => mesh !== null && camada.visible && animar && !dep.reducedMotion() && naVista()
+  /** Cada cortina montada: o rio, a medida dela nele, os vértices e quanto já sumiu. */
+  let secas: { aguaId: string; s: number | null; de: number; n: number; atual: number }[] = []
+  let secaDosVertices = new Float32Array(0)
+  let desbotando = false
+  let aguasDaConta: readonly Agua[] = []
+  let gradeDaConta = 1
+  const cai = (): boolean => animar && !dep.reducedMotion()
+  const mudaASeca = (): boolean => dep.secoNoRio !== undefined && (desbotando || dep.secando?.() === true)
+  const anda = (): boolean => mesh !== null && camada.visible && naVista() && (cai() || mudaASeca())
+
+  /** A seca de cada cortina anda até a do rio (0,35 s; com movimento reduzido, na hora). Devolve se mudou. */
+  function andarAsSecas(passo: number): boolean {
+    if (dep.secoNoRio === undefined || mesh === null) return false
+    let mudou = false
+    desbotando = false
+    for (const c of secas) {
+      const alvo = c.s === null ? 0 : dep.secoNoRio(c.aguaId, c.s)
+      const novo = dep.reducedMotion() ? alvo : alvo > c.atual ? Math.min(alvo, c.atual + passo / SUMIR_S) : Math.max(alvo, c.atual - passo / SUMIR_S)
+      if (novo !== alvo) desbotando = true
+      if (novo === c.atual) continue
+      c.atual = novo
+      secaDosVertices.fill(novo, c.de, c.de + c.n)
+      mudou = true
+    }
+    if (mudou) mesh.geometry.getBuffer('aSeca').update()
+    return mudou
+  }
+
+  /** Depois de trocar a comporta: o tique acorda para a cortina sumir ou voltar. */
+  function acordar(): void {
+    if (anda()) entrar()
+  }
 
   function avisar(): void {
     dep.aoMudar?.({ cortinas: medidas.cortinas, animando: noTicker, maiorTarefaMs: medidas.maiorTarefaMs })
@@ -245,10 +292,14 @@ export function criarCachoeiraDoMapa(dep: {
       return
     }
     const agora = performance.now()
-    tempo += Math.min(250, agora - ultimoTique) / 1000
+    const passo = Math.min(250, agora - ultimoTique) / 1000
     ultimoTique = agora
-    ajustes[1] = tempo
-    if (agora - ultimoPedido >= MS_POR_QUADRO - 4) {
+    if (cai()) {
+      tempo += passo
+      ajustes[1] = tempo
+    }
+    const secou = andarAsSecas(passo)
+    if (secou || (cai() && agora - ultimoPedido >= MS_POR_QUADRO - 4)) {
       ultimoPedido = agora
       dep.pedir()
     }
@@ -290,8 +341,23 @@ export function criarCachoeiraDoMapa(dep: {
     }
     ruido ??= new BufferImageSource({ resource: pixelsDoRuidoDaAgua(), width: 256, height: 256, format: 'rgba8unorm', scaleMode: 'linear', addressMode: 'repeat', autoGenerateMipmaps: true, alphaMode: 'no-premultiply-alpha' })
     ajustes[0] = CASA_U / Math.max(1, grid)
+    // A seca de cada cortina, vértice a vértice (a malha põe as colunas de cada cortina em ordem, 2 vértices cada).
+    secaDosVertices = new Float32Array(malha.pos.length / 2)
+    let v0 = 0
+    secas = cortinas.map((c) => {
+      const meio = c.colunas[Math.floor(c.colunas.length / 2)]
+      const agua = aguasDaConta.find((a) => a.id === c.aguaId)
+      const s = meio === undefined || agua === undefined ? null : sNoRio(agua, gradeDaConta, meio.x, meio.topo)
+      const atual = s === null || dep.secoNoRio === undefined ? 0 : dep.secoNoRio(c.aguaId, s)
+      const n = c.colunas.length * 2
+      secaDosVertices.fill(atual, v0, v0 + n)
+      const item = { aguaId: c.aguaId, s, de: v0, n, atual }
+      v0 += n
+      return item
+    })
     const geometria = new Geometry({
       attributes: {
+        aSeca: { buffer: secaDosVertices, format: 'float32' },
         aPosition: { buffer: malha.pos, format: 'float32x2' },
         aQueda: { buffer: malha.queda, format: 'float32x2' },
         aCor: { buffer: malha.cor, format: 'float32x3' },
@@ -317,6 +383,8 @@ export function criarCachoeiraDoMapa(dep: {
     const vale = (): boolean => minha === geracao && !destruido
     const compilou = aquecerPrograma(dep.renderer, programaDaCachoeira(), '[cachoeira] o shader não compilou nesta placa; a cachoeira não aparece')
     const aguaPara = aguaNoPontoDe(entrada.aguas, entrada.grid, dep.jogador)
+    aguasDaConta = entrada.aguas
+    gradeDaConta = entrada.grid
     const fila = [...abismos]
     const cortinas: Cortina[] = []
     medidas.maiorTarefaMs = 0
@@ -372,6 +440,7 @@ export function criarCachoeiraDoMapa(dep: {
       vista = nova
       if (anda()) entrar()
     },
+    acordar,
     setAnimar(novo) {
       if (novo === animar) return
       animar = novo

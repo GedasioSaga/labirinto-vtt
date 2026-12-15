@@ -355,6 +355,8 @@ export function montarCena(
     pedir: () => desenho.pedir(),
     reducedMotion: prefersReducedMotion,
     jogador: true,
+    secoNoRio: (id, s) => agua.secoNoRio(id, s),
+    secando: () => agua.secando(),
     aoMudar: (estado) => {
       el.dataset.cachoeiras = String(estado.cortinas)
       el.dataset.cachoeiraAnimando = String(estado.animando)

@@ -1,0 +1,174 @@
+import { test, expect, type Page } from '@playwright/test'
+import { mkdirSync } from 'node:fs'
+import { createEmptyMap } from '../src/lib/mapFactory'
+import { serializeMap } from '../src/lib/mapFile'
+import type { Agua, MapData, Prop, Token, Wall } from '../src/types/map'
+import { esconderColunaDireita } from './helpers/colunaDireita'
+import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from './helpers/lanDeMentira'
+
+/**
+ * JORNADA DA COMPORTA SÓ POR GESTO (volta 2 do conselho, 14/12/2026). Nenhuma ação passa pela store: o mestre
+ * clica com o direito na comporta e escolhe no menu; a jogadora arrasta a ficha dela. A store do mestre só é LIDA
+ * para conferir. O mapa é o de quem já tinha a comporta antes do "Corta a água": a comporta sem o campo, aberta.
+ * Só roda com PROVA_COMPORTA=1. Fotos em `docs/design/comporta/app/` (6 a 9).
+ */
+test.use({ trace: 'off', video: 'off', viewport: { width: 1280, height: 800 } })
+
+const PASTA_DA_PROVA = '../docs/design/comporta/app'
+const AVENTURA = 'TESTE-CLAUDE Comporta Gesto'
+const ID_CENA = 'scene_comporta_gesto'
+const CHAVE_DO_MAPA = 'map_comporta_gesto'
+const PASTA = `C:/appdata/maps/${CHAVE_DO_MAPA}`
+const CODIGO = 'GESTO1'
+const BIA = 'Bia'
+const FICHA = 'Lara'
+const GRADE = 50
+const LARGURA = 20 * GRADE
+const ALTURA = 12 * GRADE
+const TELA = { width: 1280, height: 800 }
+const RIO_X = 550
+const COMPORTA_Y = 300
+const LINHA = 425
+const ANTES = { x: 425, y: LINHA }
+const NO_LEITO = { x: RIO_X, y: LINHA }
+const DEPOIS = { x: 675, y: LINHA }
+/** A troca leva 3 s: espera ela acabar e o recorte chegar. */
+const DEPOIS_DA_TROCA_MS = 4_000
+
+type Ponto = { x: number; y: number }
+
+function parede(id: string, x1: number, y1: number, x2: number, y2: number): Wall {
+  return { id, x1, y1, x2, y2, blocksLight: true, blocksMove: true, door: null }
+}
+
+function mapa(): MapData {
+  const base = createEmptyMap(CHAVE_DO_MAPA, AVENTURA, 20, 12, GRADE)
+  const lara: Token = { id: 'tok-lara', characterId: null, name: FICHA, x: ANTES.x, y: ANTES.y, size: 1, image: null, color: '#3cff00' }
+  const rio: Agua = { id: 'rio', tipo: 'rio', cor: '#4b87a8', largura: 2, barra: true, pontos: [{ x: RIO_X, y: 20 }, { x: RIO_X, y: ALTURA - 20 }] }
+  // A comporta de antes: sem "Corta a água" no arquivo.
+  const comporta: Prop = { id: 'comporta', src: '', x: RIO_X, y: COMPORTA_Y, width: 2 * GRADE, height: GRADE, rotation: 0, linkedMapPath: null, mobilia: 'comporta', mobiliaVersao: 'aberta' }
+  return {
+    ...base,
+    floor: [{ id: 'chao', shape: { kind: 'rect', cx: LARGURA / 2, cy: ALTURA / 2, w: LARGURA - 20, h: ALTURA - 20 }, op: 'add', modifiers: {} }],
+    walls: [parede('w-n', 0, 0, LARGURA, 0), parede('w-l', LARGURA, 0, LARGURA, ALTURA), parede('w-s', LARGURA, ALTURA, 0, ALTURA), parede('w-o', 0, ALTURA, 0, 0)],
+    tokens: [lara],
+    aguas: [rio],
+    props: [comporta],
+  }
+}
+
+function disco(): Record<string, string> {
+  const aventura = { version: 1, id: 'adv_comporta_gesto', name: AVENTURA, startSceneId: ID_CENA, scenes: [{ id: ID_CENA, name: AVENTURA, file: 'map.json' }] }
+  return { [`${PASTA}/map.json`]: serializeMap(mapa()), [`${PASTA}/adventure.json`]: JSON.stringify(aventura, null, 2) }
+}
+
+/** Lê (só lê) a store do mestre: a comporta e a ficha. */
+async function oMestreVe(mestre: Page): Promise<{ versao: string | null; corta: boolean; lara: Ponto | null }> {
+  return mestre.evaluate(async () => {
+    const url = performance.getEntriesByType('resource').map((e) => e.name).find((nome) => new URL(nome).pathname === '/src/stores/mapStore.ts') ?? '/src/stores/mapStore.ts'
+    const mapas: typeof import('/src/stores/mapStore.ts') = await import(/* @vite-ignore */ url)
+    const map = mapas.useMapStore.getState().map
+    const c = map.props.find((p) => p.id === 'comporta')
+    const t = map.tokens.find((k) => k.id === 'tok-lara')
+    // A 1ª versão (fechada) fica sem o campo no arquivo.
+    return { versao: c === undefined ? null : c.mobiliaVersao === 'aberta' ? 'aberta' : 'fechada', corta: c?.cortaAgua !== undefined && c.cortaAgua.desligado !== true, lara: t === undefined ? null : { x: t.x, y: t.y } }
+  })
+}
+
+/** O ponto do mundo na tela do mestre (px da página). */
+async function naTelaDoMestre(mestre: Page, p: Ponto): Promise<Ponto> {
+  return mestre.evaluate(async (p) => {
+    const url = performance.getEntriesByType('resource').map((e) => e.name).find((nome) => new URL(nome).pathname === '/src/stores/mapStore.ts') ?? '/src/stores/mapStore.ts'
+    const mapas: typeof import('/src/stores/mapStore.ts') = await import(/* @vite-ignore */ url)
+    const cv = document.querySelector('canvas') as HTMLCanvasElement
+    const caixa = cv.getBoundingClientRect()
+    const { x, y, scale } = mapas.useMapStore.getState().camera
+    return { x: Math.round(caixa.left + p.x * scale + x), y: Math.round(caixa.top + p.y * scale + y) }
+  }, p)
+}
+
+async function naTelaDela(jogadora: Page, p: Ponto): Promise<Ponto> {
+  const canvas = jogadora.locator('canvas[data-camera]').first()
+  const caixa = await canvas.boundingBox()
+  const camera = (await canvas.getAttribute('data-camera'))?.split(' ').map(Number) ?? []
+  const [x, y, escala] = camera
+  if (caixa === null || x === undefined || y === undefined || escala === undefined || !camera.every(Number.isFinite)) throw new Error('o canvas da jogadora não publica a câmera')
+  return { x: Math.round(caixa.x + p.x * escala + x), y: Math.round(caixa.y + p.y * escala + y) }
+}
+
+/** O mestre escolhe a comporta com um clique e abre o menu com o direito; escolhe o item. */
+async function peloMenu(mestre: Page, item: 'Fechar comporta' | 'Abrir comporta', foto?: string): Promise<void> {
+  const alvo = await naTelaDoMestre(mestre, { x: RIO_X, y: COMPORTA_Y })
+  await mestre.mouse.click(alvo.x, alvo.y)
+  await mestre.mouse.click(alvo.x, alvo.y, { button: 'right' })
+  if (foto !== undefined) {
+    await expect(mestre.getByRole('menuitem', { name: item })).toBeVisible()
+    await mestre.screenshot({ path: foto, clip: { x: Math.max(0, alvo.x - 60), y: Math.max(0, alvo.y - 40), width: 420, height: 420 } })
+  }
+  await mestre.getByRole('menuitem', { name: item }).click()
+}
+
+/** A jogadora arrasta a ficha dela de `de` até `para`, em passos. */
+async function arrastar(jogadora: Page, de: Ponto, para: Ponto): Promise<void> {
+  const a = await naTelaDela(jogadora, de)
+  const b = await naTelaDela(jogadora, para)
+  await jogadora.mouse.move(a.x, a.y)
+  await jogadora.mouse.down()
+  for (let i = 1; i <= 12; i += 1) await jogadora.mouse.move(a.x + ((b.x - a.x) * i) / 12, a.y + ((b.y - a.y) * i) / 12)
+  await jogadora.mouse.up()
+}
+
+test.afterEach(async () => {
+  await fecharAsJogadoras()
+})
+
+test('jornada da comporta por gesto: fecha, a jogadora atravessa o leito seco, abre e desfaz', async ({ page: mestre, browser, baseURL }) => {
+  test.skip(process.env.PROVA_COMPORTA !== '1', 'só a prova da comporta (PROVA_COMPORTA=1)')
+  test.setTimeout(240_000)
+  mestre.setDefaultTimeout(15_000)
+  mestre.setDefaultNavigationTimeout(180_000)
+  if (baseURL === undefined) throw new Error('sem baseURL no playwright.config')
+  mkdirSync(PASTA_DA_PROVA, { recursive: true })
+  const rede = await mestreAbreAMesa(mestre, { arquivos: disco(), aventura: AVENTURA, codigo: CODIGO, guardaAsGravacoes: false })
+  const jogadora = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: BIA, viewport: TELA, espera: 10_000 })
+  jogadora.setDefaultTimeout(15_000)
+  await expect.poll(() => mestre.locator('#lb-rail-panel-room').innerText(), { timeout: 10_000 }).toContain(BIA)
+  await mestreAtribui(mestre, BIA, FICHA)
+  await esconderColunaDireita(mestre)
+  await mestre.waitForTimeout(2_000)
+
+  // O mestre fecha pelo menu do clique direito.
+  await peloMenu(mestre, 'Fechar comporta', `${PASTA_DA_PROVA}/11-menu-do-clique-direito.png`)
+  await expect.poll(async () => (await oMestreVe(mestre)).versao).toBe('fechada')
+  await mestre.waitForTimeout(DEPOIS_DA_TROCA_MS)
+  // O rio de antes tem de cortar também: o "Corta a água" liga junto, no mesmo passo.
+  expect((await oMestreVe(mestre)).corta, 'a comporta que já existia corta a água ao fechar pelo menu').toBe(true)
+
+  // A jogadora entra no leito seco e para no meio dele.
+  await arrastar(jogadora, ANTES, NO_LEITO)
+  await expect.poll(async () => (await oMestreVe(mestre)).lara?.x ?? 0, { timeout: 8_000, message: 'a ficha dela anda até o meio do leito seco' }).toBeGreaterThan(RIO_X - GRADE)
+  await mestre.waitForTimeout(800)
+  const tela = await mestre.locator('canvas').first().boundingBox()
+  if (tela === null) throw new Error('sem canvas')
+  await mestre.screenshot({ path: `${PASTA_DA_PROVA}/6-mestre-ficha-no-leito.png`, clip: tela })
+  await jogadora.screenshot({ path: `${PASTA_DA_PROVA}/7-jogadora-ficha-no-leito.png` })
+
+  // E atravessa até a outra margem.
+  const agora = (await oMestreVe(mestre)).lara ?? ANTES
+  await arrastar(jogadora, agora, DEPOIS)
+  await expect.poll(async () => (await oMestreVe(mestre)).lara?.x ?? 0, { timeout: 8_000, message: 'a ficha dela atravessa o leito' }).toBeGreaterThan(RIO_X + GRADE)
+
+  // O mestre abre pelo menu: a água volta.
+  await peloMenu(mestre, 'Abrir comporta')
+  await expect.poll(async () => (await oMestreVe(mestre)).versao).toBe('aberta')
+  await mestre.waitForTimeout(DEPOIS_DA_TROCA_MS)
+  await mestre.screenshot({ path: `${PASTA_DA_PROVA}/8-mestre-abriu-pelo-menu.png`, clip: tela })
+
+  // Ctrl+Z no mapa: volta a fechada.
+  const meio = await naTelaDoMestre(mestre, { x: 150, y: 150 })
+  await mestre.mouse.click(meio.x, meio.y)
+  await mestre.keyboard.press('Control+z')
+  await expect.poll(async () => (await oMestreVe(mestre)).versao, { message: 'o Ctrl+Z desfaz o abrir' }).toBe('fechada')
+  await mestre.waitForTimeout(DEPOIS_DA_TROCA_MS)
+  await jogadora.screenshot({ path: `${PASTA_DA_PROVA}/9-jogadora-depois-do-ctrl-z.png` })
+})

@@ -406,16 +406,25 @@ void main() {
   // O RIO SECO PELA COMPORTA (14/12/2026, lib/agua/secaDoRio.ts): o pedaço seco desde o corte (no anel, dando a volta).
   // A frente da água não é uma reta de lado a lado: o ruído a entorta um pouco (até ~1/3 de casa), sem listra.
   float seco = 0.0;
+  // ENCHARCADO: o leito logo atrás da água que sai (some com a distância, isto é, com o tempo). RASA: a água logo antes
+  // do leito, mais clara.
+  float encharcado = 0.0;
+  float rasa = 0.0;
   if (rio > 0.01 && lava < 0.99 && vaga >= 0 && vaga < ${VAGAS_DO_CAMPO}) {
     vec4 sc = uSecos[vaga];
     float dd = sRio - sc.x;
     if (volta > 0.0) dd = mod(dd, volta);
-    float dt = dd + (R(w / 26.0 + 4.0).g - 0.5) * 14.0 + (R(w / 9.0 + 8.0).r - 0.5) * 4.0;
+    // A frente é torta: o ruído de través (a borda de régua parecia corte) e um tico mais fino.
+    float dt = dd + (R(w / 11.0 + 4.0).g - 0.5) * 30.0 + (R(w / 4.0 + 8.0).r - 0.5) * 9.0;
     float noMeio = sc.z > sc.y + 0.5 ? smoothstep(sc.y - 6.0, sc.y + 6.0, dt) * (1.0 - smoothstep(sc.z - 6.0, sc.z + 6.0, dt)) : 0.0;
     float noFim = smoothstep(sc.w - 6.0, sc.w + 6.0, dt);
     // Rio acima da comporta (fora do anel), nada seca: a água fica represada nela.
     float abaixo = volta > 0.0 ? 1.0 : smoothstep(-14.0, -6.0, dd);
     seco = clamp(max(noMeio, noFim), 0.0, 1.0) * abaixo * rio * (1.0 - lava);
+    encharcado = noMeio * (1.0 - smoothstep(0.0, 110.0, sc.z - dt));
+    float rasaAtras = sc.z > sc.y + 0.5 ? smoothstep(sc.z + 16.0, sc.z + 4.0, dt) * step(sc.z, dt) : 0.0;
+    float rasaAFrente = sc.w < 1.0e5 ? smoothstep(sc.w - 16.0, sc.w - 4.0, dt) * step(dt, sc.w) : 0.0;
+    rasa = max(rasaAtras, rasaAFrente) * abaixo * rio * (1.0 - lava) * (1.0 - seco);
   }
 
   // O CANAL: a parede da beira de cima (a que olha para quem vê, vista de 3/4) desce do chão até a água; 13 u na
@@ -604,7 +613,8 @@ void main() {
   // água; parado, sem correnteza, espuma nem onda. Cores contidas do Meio-Termo e só ruído (nunca listra).
   if (seco > 0.001) {
     float meioDoLeito = smoothstep(0.0, 18.0, d);
-    vec3 lama = mix(vec3(0.27, 0.23, 0.17), vec3(0.17, 0.14, 0.10), meioDoLeito);
+    // Lama marrom do Meio-Termo: mais escura que o piso, nunca quase preta.
+    vec3 lama = mix(vec3(0.45, 0.36, 0.26), vec3(0.35, 0.27, 0.19), meioDoLeito);
     lama *= 0.92 + 0.16 * R(w / 14.0 + 2.0).r;
     lama = mix(lama, lama * 0.82, smoothstep(0.55, 0.8, R(w / 40.0 + 7.0).a));
     // Os seixos: mais no meio do canal, com a sombra para baixo e à direita (a luz vem de cima, à esquerda). O ruído
@@ -621,7 +631,14 @@ void main() {
     lama = mix(lama, mix(fundo * 0.75, base * 0.6, 0.3) + ceu * 0.8, poca * 0.85);
     // O lustro fosco da lama molhada.
     lama += vec3(0.03) * smoothstep(0.6, 0.85, R(w / 9.0 + 1.0).a) * (1.0 - poca);
+    // O encharcado: mais escuro e com brilho de água parada, secando com a distância da frente.
+    lama = mix(lama, lama * 0.66 + vec3(0.0, 0.012, 0.02), encharcado * 0.85);
+    lama += vec3(0.08, 0.085, 0.08) * encharcado * smoothstep(0.5, 0.8, R(w / 6.0 + 3.0).b);
     agua = mix(agua, clamp(lama + graoDoPapel(w), 0.0, 1.0), seco);
+  }
+  // A água rasa logo antes do leito: mais clara, como a beira.
+  if (rasa > 0.001) {
+    agua = mix(agua, min(agua * 1.22 + vec3(0.05, 0.06, 0.05), vec3(1.0)), rasa * 0.6);
   }
   // A beira rasa deixa ver o chão molhado por baixo; a lava cobre inteira.
   float aa = max(fwidth(de), 0.5);

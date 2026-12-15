@@ -10,7 +10,7 @@ import { Toggle } from '../Toggle'
  * para esvaziar. Só o mestre mexe: o jogador vê o rio secar ou encher.
  */
 export function ComportaDoObjetoFicha({ prop }: { prop: Prop }) {
-  const trocarVersaoDoMovel = useMapStore((state) => state.trocarVersaoDoMovel)
+  const trocarComporta = useMapStore((state) => state.trocarComporta)
   const setPropCortaAgua = useMapStore((state) => state.setPropCortaAgua)
   const ids = useId()
   const fechada = comportaFechada(prop)
@@ -32,7 +32,7 @@ export function ComportaDoObjetoFicha({ prop }: { prop: Prop }) {
             ['aberta', 'Aberta', !fechada],
             ['fechada', 'Fechada', fechada],
           ] as const).map(([versao, nome, marcada]) => (
-            <button key={versao} type="button" role="radio" aria-checked={marcada} className="lb-seg__option" onClick={() => trocarVersaoDoMovel(prop.id, versao)}>
+            <button key={versao} type="button" role="radio" aria-checked={marcada} className="lb-seg__option" onClick={() => trocarComporta(prop.id, versao)}>
               {nome}
             </button>
           ))}
