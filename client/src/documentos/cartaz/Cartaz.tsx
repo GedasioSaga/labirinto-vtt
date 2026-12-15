@@ -1,8 +1,9 @@
 import type { CSSProperties } from 'react'
 import type { ResolverDeImagem } from '../../lib/midia'
-import { fundoDasManchas, recorteDoPapel } from '../desenhoDoPapel'
+import { recorteDoPapel } from '../desenhoDoPapel'
 import { sementeDoTexto } from '../resolver'
 import type { DocumentoNoFio } from '../tipos'
+import { fundoDasManchasDoCartaz } from './desenhoDoCartaz'
 import { cartazPadrao, LETRA_DO_CARTAZ, moedaVisivel, RODAPE_PADRAO_DO_CARTAZ, textoVisivel, tintaDoCartaz, TITULO_PADRAO_DO_CARTAZ, valorComPontos } from './regrasDoCartaz'
 import './cartaz.css'
 
@@ -16,7 +17,8 @@ import './cartaz.css'
  * Desenha SÓ o que o host mandou (`DocumentoNoFio`), como o `Papel`. Tudo se
  * mede pela largura do cartaz (`cqi`), então a prévia do mestre é o mesmo
  * cartaz em ponto menor. O desgaste do papel (manchas, dobras, borda queimada,
- * rasgos) usa as camadas do `Papel`.
+ * rasgos) usa as camadas do `Papel`, com a mancha e o tom próprios do cartaz
+ * (`desenhoDoCartaz.ts` e `cartaz.css`).
  */
 
 interface CartazProps {
@@ -59,7 +61,7 @@ export function Cartaz({ documento, resolver, tamanho = 'cheio', idDoTitulo }: C
     <div className={classesDaFolha}>
       <article className={`cartaz${tamanho === 'previa' ? ' cartaz--previa' : ''}`} style={estilo}>
         <span className="papel__grao" aria-hidden="true" />
-        {desgaste.manchas > 0 && <span className="papel__manchas" aria-hidden="true" style={{ background: fundoDasManchas(semente, desgaste.manchas) }} />}
+        {desgaste.manchas > 0 && <span className="papel__manchas" aria-hidden="true" style={{ background: fundoDasManchasDoCartaz(semente, desgaste.manchas) }} />}
         {desgaste.dobras && <span className="papel__dobras" aria-hidden="true" />}
         {desgaste.bordaQueimada && <span className="papel__queima" aria-hidden="true" />}
         <span className="cartaz__prego cartaz__prego--esq" aria-hidden="true" />

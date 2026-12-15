@@ -40,6 +40,33 @@
 .cartaz__prego--esq { left: 2.6cqi; }
 .cartaz__prego--dir { right: 2.6cqi; }
 
+/*
+ * O desgaste no cartaz (volta 2 do conselho). A dobra do meio na horizontal;
+ * a vertical vale no título e no retrato e quase some do rodapé para baixo, para
+ * o nome e o valor lerem inteiros. A borda gasta se mede pela largura (cqi): na
+ * prévia pequena ela não come a moldura.
+ */
+.cartaz .papel__dobras {
+  background:
+    linear-gradient(to bottom, transparent calc(50% - 1.5px), rgba(95, 70, 40, 0.16) calc(50% - 1.5px), rgba(95, 70, 40, 0.16) 50%, rgba(255, 250, 235, 0.42) 50%, rgba(255, 250, 235, 0.42) calc(50% + 1.5px), transparent calc(50% + 1.5px)),
+    linear-gradient(to bottom, transparent 50%, rgba(60, 40, 20, 0.035) 50%);
+}
+.cartaz .papel__dobras::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to right, transparent calc(50% - 1.5px), rgba(95, 70, 40, 0.16) calc(50% - 1.5px), rgba(95, 70, 40, 0.16) 50%, rgba(255, 250, 235, 0.45) 50%, rgba(255, 250, 235, 0.45) calc(50% + 1.5px), transparent calc(50% + 1.5px)),
+    linear-gradient(to right, rgba(60, 40, 20, 0.04) 50%, transparent 50%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 48%, rgba(0, 0, 0, 0.1) 64%, rgba(0, 0, 0, 0.06) 100%);
+}
+.cartaz .papel__queima {
+  box-shadow:
+    inset 0 0 0 0.5cqi color-mix(in srgb, var(--cartaz-tinta) 72%, transparent),
+    inset 0 0 2.4cqi 1cqi rgba(74, 40, 14, 0.5),
+    inset 0 0 6cqi 2cqi rgba(120, 72, 26, 0.2);
+}
+
 /* A moldura de fio duplo: o grosso por fora e o fino por dentro, os dois na tinta. */
 .cartaz__moldura {
   position: relative;

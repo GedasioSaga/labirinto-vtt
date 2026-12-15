@@ -73,6 +73,13 @@ export function usarDocumentos(ctx: EntradaDeUsarDocumentos) {
     [connection, fecharGavetaDeDocumentos],
   )
   const documentoAberto = state.documento
+  // Abriu: o "novo" sai já, e o selo do "Documentos" baixa com a leitura aberta (volta 2 do conselho do cartaz).
+  // O fechar ainda confere, se a resposta do host não tiver chegado.
+  const docIdAberto = documentoAberto?.documento.docId
+  const abertoEhNovo = docIdAberto !== undefined && linhasDosDocumentos.some((linha) => linha.docId === docIdAberto && linha.novo === true)
+  useEffect(() => {
+    if (abertoEhNovo && docIdAberto !== undefined) connection.documentoLido(docIdAberto)
+  }, [abertoEhNovo, docIdAberto, connection])
   const fecharLeituraDoDocumento = useCallback(
     (rolo: RetanguloNaTela | null, byKeyboard: boolean) => {
       connection.fecharDocumento()

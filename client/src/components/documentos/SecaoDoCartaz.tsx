@@ -146,28 +146,11 @@ export function SecaoDoCartaz({ documento, cartaz, mudarCartaz, mudarImagem, mud
       <h3 className="mg-secao" id={idDoTitulo}>
         Cartaz <small>imagem, valor e cor</small>
       </h3>
-      {/* A prévia fica ACIMA dos campos e pequena: o mestre vê o valor mudar enquanto digita, sem rolar (volta 1 do conselho). */}
+      {/* A prévia fica ACIMA dos campos e pequena: o mestre vê o valor mudar enquanto digita, sem rolar (voltas 1 e 2 do conselho). */}
       <div className="doc-previa doc-cartaz__previa" role="group" aria-label="Prévia do cartaz">
         <Papel documento={documentoNoFio(documento, new Set())} pagina={0} resolver={resolver} tamanho="previa" />
       </div>
-      <input ref={entrada} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden aria-label="Arquivo da imagem do cartaz" onChange={(evento) => {
-        const arquivo = imagemDaLista(evento.currentTarget.files)
-        // Esvazia o campo: escolher o mesmo arquivo de novo também avisa.
-        evento.currentTarget.value = ''
-        usarArquivo(arquivo)
-      }} />
-      <div
-        className={`doc-cartaz__imagem${arrastando ? ' doc-cartaz__imagem--arrastando' : ''}`}
-        onDragOver={aoArrastarPorCima}
-        onDragLeave={() => setArrastando(false)}
-        onDrop={aoSoltar}
-      >
-        <Botao variante="latao" tamanho="p" disabled={preparando} onClick={() => entrada.current?.click()}>
-          {preparando ? 'Preparando a imagem…' : documento.imagemDoPapel === null ? 'Escolher a imagem' : 'Trocar a imagem'}
-        </Botao>
-        <span className="doc-cartaz__dica">ou arraste aqui, ou cole com Ctrl+V</span>
-      </div>
-      <CampoDoValor valor={cartaz.valor} onChange={(valor) => mudarCartaz((atual) => ({ ...atual, valor }))} />
+      {/* As cores logo abaixo da prévia (volta 2 do conselho): trocar a cor e ver o papel mudar, sem rolar. */}
       <CampoCor
         rotulo="Cor do papel"
         opcoes={CORES_DO_CARTAZ}
@@ -191,8 +174,25 @@ export function SecaoDoCartaz({ documento, cartaz, mudarCartaz, mudarImagem, mud
           </label>
         }
       />
+      <input ref={entrada} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden aria-label="Arquivo da imagem do cartaz" onChange={(evento) => {
+        const arquivo = imagemDaLista(evento.currentTarget.files)
+        // Esvazia o campo: escolher o mesmo arquivo de novo também avisa.
+        evento.currentTarget.value = ''
+        usarArquivo(arquivo)
+      }} />
+      <div
+        className={`doc-cartaz__imagem${arrastando ? ' doc-cartaz__imagem--arrastando' : ''}`}
+        onDragOver={aoArrastarPorCima}
+        onDragLeave={() => setArrastando(false)}
+        onDrop={aoSoltar}
+      >
+        <Botao variante="latao" tamanho="p" disabled={preparando} onClick={() => entrada.current?.click()}>
+          {preparando ? 'Preparando a imagem…' : documento.imagemDoPapel === null ? 'Escolher a imagem' : 'Trocar a imagem'}
+        </Botao>
+        <span className="doc-cartaz__dica">ou arraste aqui, ou cole com Ctrl+V</span>
+      </div>
+      <CampoDoValor valor={cartaz.valor} onChange={(valor) => mudarCartaz((atual) => ({ ...atual, valor }))} />
       <CampoTexto rotulo="Nome (opcional)" valor={cartaz.nome} maxLength={NOME_DO_CARTAZ_MAX} placeholder="Ex.: Ruivo das Docas" onChange={(nome) => mudarCartaz((atual) => ({ ...atual, nome }))} />
-
 
       <details className="doc-cartaz__mais">
         <summary>Mais opções</summary>

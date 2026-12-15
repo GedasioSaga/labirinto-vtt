@@ -2381,8 +2381,9 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 <h2 class="gr-titulo-pagina">Documentos</h2>
 <p class="gr-sub-pagina">Escreva uma vez, ponha em qualquer mapa ou entregue direto.</p>
 <div class="lb-zona gr-paginas">
-<div class="mg-nota-pe">
+<div class="mg-nota-pe doc-novos">
 <button type="button" class="gr-bt gr-bt--latao gr-bt--largo" disabled="">Novo documento</button>
+<button type="button" class="gr-bt gr-bt--largo" disabled="">Novo cartaz</button>
 </div>
 <h3 class="mg-secao">Biblioteca <small>0</small>
 </h3>
@@ -4502,8 +4503,9 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <h2 class="gr-titulo-pagina">Documentos</h2>
 <p class="gr-sub-pagina">Escreva uma vez, ponha em qualquer mapa ou entregue direto.</p>
 <div class="lb-zona gr-paginas">
-<div class="mg-nota-pe">
+<div class="mg-nota-pe doc-novos">
 <button type="button" class="gr-bt gr-bt--latao gr-bt--largo" disabled="">Novo documento</button>
+<button type="button" class="gr-bt gr-bt--largo" disabled="">Novo cartaz</button>
 </div>
 <h3 class="mg-secao">Biblioteca <small>0</small>
 </h3>
@@ -6284,8 +6286,9 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <h2 class="gr-titulo-pagina">Documentos</h2>
 <p class="gr-sub-pagina">Escreva uma vez, ponha em qualquer mapa ou entregue direto.</p>
 <div class="lb-zona gr-paginas">
-<div class="mg-nota-pe">
+<div class="mg-nota-pe doc-novos">
 <button type="button" class="gr-bt gr-bt--latao gr-bt--largo" disabled="">Novo documento</button>
+<button type="button" class="gr-bt gr-bt--largo" disabled="">Novo cartaz</button>
 </div>
 <h3 class="mg-secao">Biblioteca <small>0</small>
 </h3>
@@ -8185,8 +8188,9 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <h2 class="gr-titulo-pagina">Documentos</h2>
 <p class="gr-sub-pagina">Escreva uma vez, ponha em qualquer mapa ou entregue direto.</p>
 <div class="lb-zona gr-paginas">
-<div class="mg-nota-pe">
+<div class="mg-nota-pe doc-novos">
 <button type="button" class="gr-bt gr-bt--latao gr-bt--largo" disabled="">Novo documento</button>
+<button type="button" class="gr-bt gr-bt--largo" disabled="">Novo cartaz</button>
 </div>
 <h3 class="mg-secao">Biblioteca <small>0</small>
 </h3>
@@ -9933,8 +9937,9 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <h2 class="gr-titulo-pagina">Documentos</h2>
 <p class="gr-sub-pagina">Escreva uma vez, ponha em qualquer mapa ou entregue direto.</p>
 <div class="lb-zona gr-paginas">
-<div class="mg-nota-pe">
+<div class="mg-nota-pe doc-novos">
 <button type="button" class="gr-bt gr-bt--latao gr-bt--largo" disabled="">Novo documento</button>
+<button type="button" class="gr-bt gr-bt--largo" disabled="">Novo cartaz</button>
 </div>
 <h3 class="mg-secao">Biblioteca <small>0</small>
 </h3>
@@ -11803,8 +11808,9 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <h2 class="gr-titulo-pagina">Documentos</h2>
 <p class="gr-sub-pagina">Escreva uma vez, ponha em qualquer mapa ou entregue direto.</p>
 <div class="lb-zona gr-paginas">
-<div class="mg-nota-pe">
+<div class="mg-nota-pe doc-novos">
 <button type="button" class="gr-bt gr-bt--latao gr-bt--largo" disabled="">Novo documento</button>
+<button type="button" class="gr-bt gr-bt--largo" disabled="">Novo cartaz</button>
 </div>
 <h3 class="mg-secao">Biblioteca <small>0</small>
 </h3>
@@ -13658,8 +13664,9 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <h2 class="gr-titulo-pagina">Documentos</h2>
 <p class="gr-sub-pagina">Escreva uma vez, ponha em qualquer mapa ou entregue direto.</p>
 <div class="lb-zona gr-paginas">
-<div class="mg-nota-pe">
+<div class="mg-nota-pe doc-novos">
 <button type="button" class="gr-bt gr-bt--latao gr-bt--largo" disabled="">Novo documento</button>
+<button type="button" class="gr-bt gr-bt--largo" disabled="">Novo cartaz</button>
 </div>
 <h3 class="mg-secao">Biblioteca <small>0</small>
 </h3>
@@ -15518,8 +15525,9 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <h2 class="gr-titulo-pagina">Documentos</h2>
 <p class="gr-sub-pagina">Escreva uma vez, ponha em qualquer mapa ou entregue direto.</p>
 <div class="lb-zona gr-paginas">
-<div class="mg-nota-pe">
+<div class="mg-nota-pe doc-novos">
 <button type="button" class="gr-bt gr-bt--latao gr-bt--largo" disabled="">Novo documento</button>
+<button type="button" class="gr-bt gr-bt--largo" disabled="">Novo cartaz</button>
 </div>
 <h3 class="mg-secao">Biblioteca <small>0</small>
 </h3>
@@ -17380,8 +17388,9 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <h2 class="gr-titulo-pagina">Documentos</h2>
 <p class="gr-sub-pagina">Escreva uma vez, ponha em qualquer mapa ou entregue direto.</p>
 <div class="lb-zona gr-paginas">
-<div class="mg-nota-pe">
+<div class="mg-nota-pe doc-novos">
 <button type="button" class="gr-bt gr-bt--latao gr-bt--largo" disabled="">Novo documento</button>
+<button type="button" class="gr-bt gr-bt--largo" disabled="">Novo cartaz</button>
 </div>
 <h3 class="mg-secao">Biblioteca <small>0</small>
 </h3>
@@ -19129,8 +19138,9 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <h2 class="gr-titulo-pagina">Documentos</h2>
 <p class="gr-sub-pagina">Escreva uma vez, ponha em qualquer mapa ou entregue direto.</p>
 <div class="lb-zona gr-paginas">
-<div class="mg-nota-pe">
+<div class="mg-nota-pe doc-novos">
 <button type="button" class="gr-bt gr-bt--latao gr-bt--largo" disabled="">Novo documento</button>
+<button type="button" class="gr-bt gr-bt--largo" disabled="">Novo cartaz</button>
 </div>
 <h3 class="mg-secao">Biblioteca <small>0</small>
 </h3>
@@ -20904,8 +20914,9 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <h2 class="gr-titulo-pagina">Documentos</h2>
 <p class="gr-sub-pagina">Escreva uma vez, ponha em qualquer mapa ou entregue direto.</p>
 <div class="lb-zona gr-paginas">
-<div class="mg-nota-pe">
+<div class="mg-nota-pe doc-novos">
 <button type="button" class="gr-bt gr-bt--latao gr-bt--largo" disabled="">Novo documento</button>
+<button type="button" class="gr-bt gr-bt--largo" disabled="">Novo cartaz</button>
 </div>
 <h3 class="mg-secao">Biblioteca <small>0</small>
 </h3>
@@ -22701,8 +22712,9 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <h2 class="gr-titulo-pagina">Documentos</h2>
 <p class="gr-sub-pagina">Escreva uma vez, ponha em qualquer mapa ou entregue direto.</p>
 <div class="lb-zona gr-paginas">
-<div class="mg-nota-pe">
+<div class="mg-nota-pe doc-novos">
 <button type="button" class="gr-bt gr-bt--latao gr-bt--largo" disabled="">Novo documento</button>
+<button type="button" class="gr-bt gr-bt--largo" disabled="">Novo cartaz</button>
 </div>
 <h3 class="mg-secao">Biblioteca <small>0</small>
 </h3>
@@ -24901,8 +24913,9 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <h2 class="gr-titulo-pagina">Documentos</h2>
 <p class="gr-sub-pagina">Escreva uma vez, ponha em qualquer mapa ou entregue direto.</p>
 <div class="lb-zona gr-paginas">
-<div class="mg-nota-pe">
+<div class="mg-nota-pe doc-novos">
 <button type="button" class="gr-bt gr-bt--latao gr-bt--largo" disabled="">Novo documento</button>
+<button type="button" class="gr-bt gr-bt--largo" disabled="">Novo cartaz</button>
 </div>
 <h3 class="mg-secao">Biblioteca <small>0</small>
 </h3>
@@ -26759,8 +26772,9 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <h2 class="gr-titulo-pagina">Documentos</h2>
 <p class="gr-sub-pagina">Escreva uma vez, ponha em qualquer mapa ou entregue direto.</p>
 <div class="lb-zona gr-paginas">
-<div class="mg-nota-pe">
+<div class="mg-nota-pe doc-novos">
 <button type="button" class="gr-bt gr-bt--latao gr-bt--largo" disabled="">Novo documento</button>
+<button type="button" class="gr-bt gr-bt--largo" disabled="">Novo cartaz</button>
 </div>
 <h3 class="mg-secao">Biblioteca <small>0</small>
 </h3>
@@ -28693,8 +28707,9 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <h2 class="gr-titulo-pagina">Documentos</h2>
 <p class="gr-sub-pagina">Escreva uma vez, ponha em qualquer mapa ou entregue direto.</p>
 <div class="lb-zona gr-paginas">
-<div class="mg-nota-pe">
+<div class="mg-nota-pe doc-novos">
 <button type="button" class="gr-bt gr-bt--latao gr-bt--largo" disabled="">Novo documento</button>
+<button type="button" class="gr-bt gr-bt--largo" disabled="">Novo cartaz</button>
 </div>
 <h3 class="mg-secao">Biblioteca <small>0</small>
 </h3>
@@ -30800,8 +30815,9 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <h2 class="gr-titulo-pagina">Documentos</h2>
 <p class="gr-sub-pagina">Escreva uma vez, ponha em qualquer mapa ou entregue direto.</p>
 <div class="lb-zona gr-paginas">
-<div class="mg-nota-pe">
+<div class="mg-nota-pe doc-novos">
 <button type="button" class="gr-bt gr-bt--latao gr-bt--largo" disabled="">Novo documento</button>
+<button type="button" class="gr-bt gr-bt--largo" disabled="">Novo cartaz</button>
 </div>
 <h3 class="mg-secao">Biblioteca <small>0</small>
 </h3>
@@ -32751,8 +32767,9 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <h2 class="gr-titulo-pagina">Documentos</h2>
 <p class="gr-sub-pagina">Escreva uma vez, ponha em qualquer mapa ou entregue direto.</p>
 <div class="lb-zona gr-paginas">
-<div class="mg-nota-pe">
+<div class="mg-nota-pe doc-novos">
 <button type="button" class="gr-bt gr-bt--latao gr-bt--largo" disabled="">Novo documento</button>
+<button type="button" class="gr-bt gr-bt--largo" disabled="">Novo cartaz</button>
 </div>
 <h3 class="mg-secao">Biblioteca <small>0</small>
 </h3>
@@ -34576,8 +34593,9 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <h2 class="gr-titulo-pagina">Documentos</h2>
 <p class="gr-sub-pagina">Escreva uma vez, ponha em qualquer mapa ou entregue direto.</p>
 <div class="lb-zona gr-paginas">
-<div class="mg-nota-pe">
+<div class="mg-nota-pe doc-novos">
 <button type="button" class="gr-bt gr-bt--latao gr-bt--largo" disabled="">Novo documento</button>
+<button type="button" class="gr-bt gr-bt--largo" disabled="">Novo cartaz</button>
 </div>
 <h3 class="mg-secao">Biblioteca <small>0</small>
 </h3>
@@ -36493,8 +36511,9 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <h2 class="gr-titulo-pagina">Documentos</h2>
 <p class="gr-sub-pagina">Escreva uma vez, ponha em qualquer mapa ou entregue direto.</p>
 <div class="lb-zona gr-paginas">
-<div class="mg-nota-pe">
+<div class="mg-nota-pe doc-novos">
 <button type="button" class="gr-bt gr-bt--latao gr-bt--largo" disabled="">Novo documento</button>
+<button type="button" class="gr-bt gr-bt--largo" disabled="">Novo cartaz</button>
 </div>
 <h3 class="mg-secao">Biblioteca <small>0</small>
 </h3>
@@ -38504,8 +38523,9 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <h2 class="gr-titulo-pagina">Documentos</h2>
 <p class="gr-sub-pagina">Escreva uma vez, ponha em qualquer mapa ou entregue direto.</p>
 <div class="lb-zona gr-paginas">
-<div class="mg-nota-pe">
+<div class="mg-nota-pe doc-novos">
 <button type="button" class="gr-bt gr-bt--latao gr-bt--largo" disabled="">Novo documento</button>
+<button type="button" class="gr-bt gr-bt--largo" disabled="">Novo cartaz</button>
 </div>
 <h3 class="mg-secao">Biblioteca <small>0</small>
 </h3>
@@ -40490,8 +40510,9 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <h2 class="gr-titulo-pagina">Documentos</h2>
 <p class="gr-sub-pagina">Escreva uma vez, ponha em qualquer mapa ou entregue direto.</p>
 <div class="lb-zona gr-paginas">
-<div class="mg-nota-pe">
+<div class="mg-nota-pe doc-novos">
 <button type="button" class="gr-bt gr-bt--latao gr-bt--largo" disabled="">Novo documento</button>
+<button type="button" class="gr-bt gr-bt--largo" disabled="">Novo cartaz</button>
 </div>
 <h3 class="mg-secao">Biblioteca <small>0</small>
 </h3>
@@ -42545,8 +42566,9 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <h2 class="gr-titulo-pagina">Documentos</h2>
 <p class="gr-sub-pagina">Escreva uma vez, ponha em qualquer mapa ou entregue direto.</p>
 <div class="lb-zona gr-paginas">
-<div class="mg-nota-pe">
+<div class="mg-nota-pe doc-novos">
 <button type="button" class="gr-bt gr-bt--latao gr-bt--largo" disabled="">Novo documento</button>
+<button type="button" class="gr-bt gr-bt--largo" disabled="">Novo cartaz</button>
 </div>
 <h3 class="mg-secao">Biblioteca <small>0</small>
 </h3>
@@ -44537,8 +44559,9 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <h2 class="gr-titulo-pagina">Documentos</h2>
 <p class="gr-sub-pagina">Escreva uma vez, ponha em qualquer mapa ou entregue direto.</p>
 <div class="lb-zona gr-paginas">
-<div class="mg-nota-pe">
+<div class="mg-nota-pe doc-novos">
 <button type="button" class="gr-bt gr-bt--latao gr-bt--largo" disabled="">Novo documento</button>
+<button type="button" class="gr-bt gr-bt--largo" disabled="">Novo cartaz</button>
 </div>
 <h3 class="mg-secao">Biblioteca <small>0</small>
 </h3>

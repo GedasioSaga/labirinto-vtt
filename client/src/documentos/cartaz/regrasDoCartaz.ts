@@ -89,11 +89,12 @@ export function tituloDoCartaz(cartaz: Pick<CartazDoDocumento, 'nome' | 'valor'>
 }
 
 /**
- * O papel do cartaz novo já nasce velho (volta 1 do conselho, 14/12/2026):
- * manchas leves e dobras, sem queima nem rasgo. Desliga em "Mais opções". O
- * documento que já existe abre como estava: isto vale só para o "Novo cartaz".
+ * O papel do cartaz novo já nasce velho (voltas 1 e 2 do conselho, 14/12/2026):
+ * mancha leve, dobras e a borda gasta e escurecida, sem rasgo. Cada um desliga
+ * em "Mais opções". O documento que já existe abre como estava: isto vale só
+ * para o "Novo cartaz".
  */
-export const DESGASTE_DO_CARTAZ_NOVO: Readonly<DesgasteDoPapel> = { cor: null, manchas: 1, bordaQueimada: false, dobras: true, rasgos: false }
+export const DESGASTE_DO_CARTAZ_NOVO: Readonly<DesgasteDoPapel> = { cor: null, manchas: 1, bordaQueimada: true, dobras: true, rasgos: false }
 
 /** "Novo cartaz": o documento novo da biblioteca virado cartaz (o papel, o título, o cartaz padrão e o papel velho). */
 export function comoCartazNovo(documento: Documento): Documento {

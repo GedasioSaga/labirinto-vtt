@@ -173,6 +173,5 @@
 .doc-cartaz__opcoes { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
 .doc-cartaz__sub { margin: 8px 0 0; font: 600 var(--lb-font-size-sm)/1.3 var(--lb-font-utility); color: var(--lb-color-parchment-dim); }
 /* A prévia pequena acima dos campos: o cartaz inteiro, com o valor, cabe na tela junto da 1ª tela. */
-/* Presa no topo enquanto a ficha rola: o nome e o resto dos campos passam por baixo dela. */
-.doc-cartaz__previa { position: sticky; top: 0; z-index: 2; padding: 12px 8px 10px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4), 0 6px 10px -6px rgba(0, 0, 0, 0.7); }
+.doc-cartaz__previa { padding: 10px 8px 8px; }
 .doc-cartaz__previa .cartaz { width: 172px; }
