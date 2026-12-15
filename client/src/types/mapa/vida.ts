@@ -24,10 +24,42 @@ export interface AreaDeGente {
   quantidade: number
   /** Liga e desliga a área sem apagar (regra do dono: todo efeito liga e desliga). Ausente = ligada. */
   ligada?: boolean
+  /** ROUPA DO LUGAR (R1.3): a roupa da gente segue o lugar. Ausente = ligada e lida do mapa (`ROUPA_DO_LUGAR_PADRAO`). */
+  roupaDoLugar?: RoupaDoLugar
+  /** BALANÇO AO ANDAR (R1.3): o corpo balança no passo. Ausente = ligado, força 1 (`BALANCO_PADRAO`). */
+  balanco?: BalancoDaGente
 }
 
 /** O padrão de `AreaDeGente.ligada`. */
 export const AREA_DE_GENTE_LIGADA_PADRAO = true
+
+/**
+ * Os LUGARES da gente de fundo (R1.3): cada um tem a sua paleta de roupa e o seu chapéu. `cidade` é a gente do
+ * protótipo aprovado (`docs/design/imersao/rotina/gente.js`), o padrão de toda sala que não diz outra coisa.
+ */
+export const LUGARES_DA_GENTE = ['cidade', 'porto', 'oficina', 'templo', 'militar', 'castelo', 'campo'] as const
+export type LugarDaGente = (typeof LUGARES_DA_GENTE)[number]
+
+/**
+ * A roupa do lugar de uma área. Ligada sem `lugar`: o lugar sai do mapa (`lib/vida/gente/lugar.ts`: os objetos da
+ * sala e, sem eles, o nome dela). Ligada com `lugar`: o mestre escolheu. Desligada: a roupa da cidade, a do protótipo.
+ */
+export interface RoupaDoLugar {
+  ligada: boolean
+  lugar?: LugarDaGente
+}
+
+export const ROUPA_DO_LUGAR_PADRAO: RoupaDoLugar = { ligada: true }
+
+/** O balanço do corpo ao andar: `forca` multiplica o do protótipo (0,07 rad e 0,03 casa), de 0,5 a 1,5. */
+export interface BalancoDaGente {
+  ligado: boolean
+  forca: number
+}
+
+export const BALANCO_PADRAO: BalancoDaGente = { ligado: true, forca: 1 }
+export const FORCA_MINIMA_DO_BALANCO = 0.5
+export const FORCA_MAXIMA_DO_BALANCO = 1.5
 
 /** Teto de `AreaDeGente.quantidade` lido do arquivo (o teto da cena é menor; isto só barra número absurdo). */
 export const QUANTIDADE_MAXIMA_DA_AREA = 200

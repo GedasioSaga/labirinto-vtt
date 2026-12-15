@@ -16,9 +16,10 @@ import type { AvisosDaVidaNaTela } from '../../net/protocoloDaVida'
 export type { AvisosDaVidaNaTela }
 
 /**
- * O container da faixa `genteDaVida` do jogador (`lib/camadas/ordem.ts`): acima da névoa e da luz de longe, embaixo
- * dos telhados, das fichas e do mapa de luz, como no editor. A camada da vida mora nele, e não na do último
- * avistamento: lá ela contava como contorno de colega e sumia na foto do telhado que fecha (`telhadosNaCena.ts`).
+ * O container da faixa `genteDaVida` do jogador (`lib/camadas/ordem.ts`): desde o R1.3, sob a névoa, logo acima das
+ * luzes e embaixo do gás, da penumbra, dos telhados, das fichas e do mapa de luz (a gente escurece como o chão em que
+ * pisa). A camada da vida mora nele, e não na do último avistamento: lá ela contava como contorno de colega e sumia
+ * na foto do telhado que fecha (`telhadosNaCena.ts`).
  */
 export function criarFaixaDaGente(): Container {
   const faixa = new Container()

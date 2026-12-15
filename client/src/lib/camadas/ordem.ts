@@ -215,6 +215,12 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   faixa('textLabels', ['desenho'], ['anotacoes'], SOB),
   faixa('propLabels', ['objeto'], ['objetos', 'decoracao'], SOB),
   faixa('lights', ['luz'], ['iluminacao'], SOB),
+  // A VIDA (R0.3 da rotina de NPC, `player/vista/genteNaCena.ts`): a gente de fundo, os cones, as marcas e as ondas do
+  // barulho que o mestre já recortou. Desde o R1.3 fica SOB A NÉVOA, logo acima das luzes e embaixo do gás, da
+  // penumbra e do mapa de luz: a gente escurece na beira da vista e à noite como o chão em que pisa, e quem desliza
+  // para fora da vista entre dois tiques some na névoa. Fica embaixo dos telhados e das fichas, como a faixa
+  // `genteDaVida` do editor. Fixa: não segue a camada Tokens nem o último avistamento.
+  faixa('genteDaVida', [], FIXA, SOB),
   faixa('hazardsMask', [], ['salas'], SOB),
   faixa('hazards', [], ['salas'], SOB),
   faixa('triggers', [], ['salas'], SOB),
@@ -233,10 +239,6 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   // cobrindo o pilar de dentro dela). Só na tela do jogador; no editor ficam com os objetos. Fixa: fora das camadas.
   faixa('construcoes', [], FIXA, SOBRE),
   faixa('farLights', ['luz'], ['iluminacao'], SOBRE),
-  // A VIDA (R0.3 da rotina de NPC, `player/vista/genteNaCena.ts`): a gente de fundo, os cones, as marcas e as ondas do
-  // barulho que o mestre já recortou, acima da névoa e da luz de longe, embaixo dos telhados, das fichas e do mapa de
-  // luz, como a faixa `genteDaVida` do editor. Fixa: não segue a camada Tokens nem o último avistamento.
-  faixa('genteDaVida', [], FIXA, SOBRE),
   faixa('roofCut', ['telhado'], ['telhados'], SOBRE),
   faixa('roofs', ['telhado'], ['telhados'], SOBRE),
   faixa('peekedRoofs', ['telhado'], ['telhados'], SOBRE),

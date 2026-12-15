@@ -46,4 +46,22 @@ describe('vida no arquivo do mapa', () => {
     // Lista toda torta: a chave nem fica no mapa.
     expect('gente' in deserializeMap(JSON.stringify({ ...bruto, gente: 'cheia' }))).toBe(false)
   })
+
+  it('R1.3: a roupa do lugar e o balanço da área vão e voltam; tortos saem e a área fica', () => {
+    const bruto = {
+      ...createEmptyMap('m', 'Vila', 10, 10, 50),
+      gente: [
+        { id: 'g1', sala: 'cais', quantidade: 12, roupaDoLugar: { ligada: true, lugar: 'porto' }, balanco: { ligado: true, forca: 0.5 } },
+        { id: 'g2', sala: 'feira', quantidade: 12, roupaDoLugar: { ligada: false }, balanco: { ligado: false, forca: 9 } },
+        { id: 'g3', sala: 'adega', quantidade: 12, roupaDoLugar: { ligada: true, lugar: 'lua' }, balanco: 'muito' },
+      ],
+    }
+    const lido = deserializeMap(JSON.stringify(bruto))
+    expect(lido.gente).toEqual([
+      { id: 'g1', sala: 'cais', quantidade: 12, roupaDoLugar: { ligada: true, lugar: 'porto' }, balanco: { ligado: true, forca: 0.5 } },
+      { id: 'g2', sala: 'feira', quantidade: 12, roupaDoLugar: { ligada: false }, balanco: { ligado: false, forca: 1.5 } },
+      { id: 'g3', sala: 'adega', quantidade: 12, roupaDoLugar: { ligada: true } },
+    ])
+    expect(deserializeMap(serializeMap(lido))).toEqual(lido)
+  })
 })

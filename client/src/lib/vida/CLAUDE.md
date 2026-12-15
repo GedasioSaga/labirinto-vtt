@@ -20,13 +20,18 @@ O plano é `docs/planos/imersao/ROTINA-ARQUITETURA.md` (R0 a R5). O protótipo q
 - `gente/susto.ts`: quem ouviu foge para o ponto mais longe da origem entre 6 sorteados da sala, a 4 casas/s (`Figurante.fogeAte`, `VELOCIDADE_DA_FUGA`).
 - `tiro.ts` (`tiroNaCena`): o pico "tiro no pátio". Onda, quem ouviu, a gente foge, a ficha que ouviu claro vai ver (marca "!"), a que ouviu de longe para e olha (marca "?"). Marcas duram 4 s e ondas 2,5 s (`avisosQueValem`). `performance.now()` só para a medida (`ouvirMs`).
 
+## Módulos (R1.3, a arte final da gente)
+- `gente/aparencia.ts`: o número da aparência no fio = cara (0 a 39, hash do id) + 40 × lugar + 280 × força do balanço (`FORCAS_NO_FIO`: 1, 0,5, 1,5, 0). De 0 a 39 é a cara da cidade com o balanço do protótipo (a página do R0.3 lê igual). `lerAparencia` dá a volta e nunca lança.
+- `gente/lugar.ts`: a ROUPA DO LUGAR. O lugar de uma área (`LUGARES_DA_GENTE`: cidade, porto, oficina, templo, militar, castelo, campo), nesta ordem: a escolha do mestre (`AreaDeGente.roupaDoLugar`; desligada = cidade); os objetos da sala pelo grupo do catálogo (`LUGAR_DO_GRUPO`, pelo menos 2; empate com a cidade fica com o lugar de cara própria); palavras do nome da sala; cidade. `desenhoDasAreas(mapa)` dá lugar e força por área, em cache pelo array `gente`.
+- O balanço de cada área é opção liga/desliga com força (`AreaDeGente.balanco`, 0,5 a 1,5; `types/mapa/vida.ts`). O desenho e o passo moram em `pixi/gente/` (`desenhoDoBoneco.ts`, `passoDoBoneco.ts`). Ainda não há tela para as duas opções: entram no painel da gente (R1.4); hoje vêm do arquivo.
+
 ## O que vai ao arquivo e ao jogador
 - Arquivo: só `Token.vida` e `MapData.gente` (`types/mapa/vida.ts`), pelo leitor tolerante (`lib/doMapFile/vidaDoArquivo.ts`). Posição de figurante nunca vai.
 - Jogador (R0.2a): `Token.vida` fica fora do `tokenForPlayer` e `gente` é `fica` no recorte. Os figurantes chegam só
   pela `vida.gente` da tela (`[n, x, y, ang, aparência]`, `lib/nevoa/genteParaJogador.ts`): só os à vista dela, com
   número sorteado por aparição, nunca o id nem o total. O app põe a gente no mundo da sala (`mundoComAGenteDaVida`, em
   `stores/vidaStore.ts`) e avisa a ponte a cada tique; quem recorta é `net/vidaNoHost.ts`. A página guarda
-  `state.gente` e desenha o boneco (`pixi/gente/`, R0.3). A aparência sai de um hash do id até o R1.3 dar a de verdade.
+  `state.gente` e desenha o boneco (`pixi/gente/`, R0.3). A aparência é o número de `gente/aparencia.ts` (R1.3).
 - Jogador (R0.3): os cones, as marcas e as ondas vão na mesma `vida` (`cones`, `marcas`, `ondas`), cortados por
   `lib/nevoa/vidaParaJogador.ts`. A cena servida leva `HostScene.cones`/`avisos` (`mundoComAGenteDaVida`).
 

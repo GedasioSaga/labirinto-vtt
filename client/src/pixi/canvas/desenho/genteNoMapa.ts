@@ -1,5 +1,6 @@
 import type { Container, Ticker } from 'pixi.js'
 import { aparenciaDoFigurante } from '../../../lib/fogFilter'
+import { desenhoDasAreas } from '../../../lib/vida/gente/lugar'
 import { registrarNaSonda } from '../../../lib/sondaDeDesempenho'
 import type { MapData } from '../../../types/map'
 import { useMapStore } from '../../../stores/mapStore'
@@ -48,8 +49,10 @@ export function vidaDoMestreNoDesenho(sceneId: string, map: MapData): VidaNoDese
     custo: o.onda.custo,
     alcance: o.onda.alcance,
   }))
+  // A roupa do lugar e o balanço de cada área: a mesma conta do recorte da jogadora (`genteParaJogador`).
+  const desenhos = desenhoDasAreas(map)
   return {
-    gente: (gente.get(sceneId) ?? []).map((f) => ({ id: f.id, x: f.x, y: f.y, aparencia: aparenciaDoFigurante(f.id) })),
+    gente: (gente.get(sceneId) ?? []).map((f) => ({ id: f.id, x: f.x, y: f.y, aparencia: aparenciaDoFigurante(f.id, desenhos.get(f.area)) })),
     cones: (cones.get(sceneId) ?? []).map((c) => c.pontos),
     marcas: marcasDaCena(map, avisos, sceneId),
     ondas,

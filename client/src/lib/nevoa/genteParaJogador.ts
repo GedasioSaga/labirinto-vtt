@@ -13,6 +13,8 @@
  */
 import type { MapData, RegionPoint } from '../../types/map'
 import type { Figurante } from '../vida/tipos'
+import { aparenciaNoFio, CARAS_DO_FIGURANTE, DESENHO_PADRAO, type DesenhoDaArea } from '../vida/gente/aparencia'
+import { desenhoDasAreas } from '../vida/gente/lugar'
 import { contextoDeCamadas } from '../camadas/consulta'
 import { cellKeyAt, unveiledCellsOf } from '../concealBrush'
 import { dentroDoAnel } from '../faixasDoPoligono'
@@ -31,10 +33,10 @@ export const PASSOS_DO_ANGULO = 64
 /** O número sorteado fica de 0 a 4095: curto no fio e folgado para o teto de 80 por cena. */
 export const NUMEROS_DO_FIGURANTE = 4096
 /**
- * Quantas aparências o boneco tem (8 roupas e 5 peles, R1.3). Até o figurante ter a dele, ela sai do id
- * verdadeiro por um sal do processo (`idOpaco`): a mesma pessoa tem sempre a mesma cara, e a cara não diz o id.
+ * Quantas caras o boneco tem (8 roupas e 5 peles). A cara sai do id verdadeiro por um sal do processo (`idOpaco`):
+ * a mesma pessoa tem sempre a mesma cara, e a cara não diz o id. O lugar e o passo entram por cima dela (R1.3).
  */
-export const APARENCIAS_DO_FIGURANTE = 40
+export const APARENCIAS_DO_FIGURANTE = CARAS_DO_FIGURANTE
 /** Quantos números mortos a sessão lembra por jogadora: o número novo nunca repete um deles. */
 const APOSENTADOS_GUARDADOS = 256
 /** Tentativas de sorteio antes de procurar a próxima vaga em ordem. */
@@ -89,7 +91,8 @@ export function genteParaJogador(e: EntradaDaGenteParaJogador): GenteDaJogadora 
     ocupados.add(n)
     porFigurante.set(f.id, n)
   }
-  const lista = aVista.map((f): FiguranteNoFio => [porFigurante.get(f.id) ?? 0, noFio(f.x, mapa.grid), noFio(f.y, mapa.grid), anguloNoFio(f.ang), aparenciaDoFigurante(f.id)])
+  const desenhos = desenhoDasAreas(mapa)
+  const lista = aVista.map((f): FiguranteNoFio => [porFigurante.get(f.id) ?? 0, noFio(f.x, mapa.grid), noFio(f.y, mapa.grid), anguloNoFio(f.ang), aparenciaDoFigurante(f.id, desenhos.get(f.area))])
   lista.sort((a, b) => a[0] - b[0])
   return { lista, numeros: { porFigurante, aposentados } }
 }
@@ -139,7 +142,11 @@ function anguloNoFio(ang: number): number {
   return Number.isFinite(passos) ? (passos + PASSOS_DO_ANGULO) % PASSOS_DO_ANGULO : 0
 }
 
-/** A aparência pelo id verdadeiro, com o sal do processo: estável para a mesma pessoa, sem volta ao id. */
-export function aparenciaDoFigurante(id: number): number {
-  return parseInt(idOpaco(`figurante|${id}`).slice(0, 8), 16) % APARENCIAS_DO_FIGURANTE
+/**
+ * A aparência no fio (`lib/vida/gente/aparencia.ts`): a cara sai do id verdadeiro com o sal do processo (estável para a
+ * mesma pessoa, sem volta ao id), e o lugar da roupa e o balanço saem da área dela (`desenhoDasAreas`). Sem a área,
+ * a cara na roupa da cidade, a do protótipo. O mestre (`pixi/canvas/desenho/genteNoMapa.ts`) usa a mesma conta.
+ */
+export function aparenciaDoFigurante(id: number, desenho: DesenhoDaArea = DESENHO_PADRAO): number {
+  return aparenciaNoFio(parseInt(idOpaco(`figurante|${id}`).slice(0, 8), 16) % APARENCIAS_DO_FIGURANTE, desenho)
 }

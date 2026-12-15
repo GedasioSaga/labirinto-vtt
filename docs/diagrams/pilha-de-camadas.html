@@ -161,6 +161,7 @@
     <li>Fichas são a exceção: o renderer é um só e a vista de cada ficha muda de nó (<code>noDoItem</code>), para o zoom, o "levantar" e o pulso da vez seguirem únicos. <code>noDoItem</code> devolve <code>undefined</code> quando a faixa tem um nó só (caminho rápido). Nó descartado devolve os filhos ao container de hoje antes de ser destruído, senão destruiria a ficha viva.</li>
     <li>Marcas que os testes de ponta a ponta leem, no elemento que guarda o canvas: <code>data-nos-da-pilha</code> (quantos nós tem o mundo; editor e jogador); <code>data-ordem-dos-nos</code> (faixa e camadas de cada nó, de baixo para cima, no formato <code>faixa:camada+camada,…</code>; editor e jogador; lida por <code>e2e/task-camadas-itens-no-no.spec.ts</code>); <code>data-ordem-da-pilha</code> (só as camadas de cada nó, sem a faixa; só no editor); <code>data-alfas-da-pilha</code> (a opacidade de cada nó, em %; só no jogador).</li>
     <li>Jogador, duas zonas fixas: a planta sob a névoa e, por cima dela, luz de longe, telhados, porta no telhado, pílulas, marcas, pinos e fichas. Reordenar a lista só permuta dentro de cada zona.</li>
+    <li>Nota de 15/12/2026 (rotina de NPC, R1.3): a faixa fixa genteDaVida do jogador desceu para baixo da névoa, logo acima das luzes e embaixo do gás e da penumbra: a gente de fundo escurece na beira da vista e à noite como o chão em que pisa (<code>lib/camadas/ordem.ts</code>, <code>player/vista/genteNaCena.ts</code>).</li>
     <li>Recorte do host: <code>camadasDoJogador</code> vai na ordem da lista, só com as camadas que o jogador vê e só quando algo difere do padrão. O nome nunca atravessa.</li>
     <li>Último avistamento (<code>player/lastSeen.ts</code>): a memória guarda a camada de cada ficha vista (<code>LastSeenMemory.camadas</code>). Camada que sai da lista do jogador apaga o contorno daquela ficha. Pegadinha: num mapa v2 com uma camada padrão escondida e o resto padrão a 100%, o host não manda a lista (<code>fogFilter.camadasDoJogador.test.ts</code> fixa isso); o jogador não sabe da camada e o contorno fica. Livre que esvazia também sai da lista, então a última ficha dela, ao sair da visão, perde o contorno. Os contornos em si continuam no container de hoje (ordem e opacidade de Fichas).</li>
     <li>Feito na 3b e na 4b. Editor: fichas (<code>tokensContainer</code>; livre escondida do mestre some, porque agora esconde pelo mapa), pinos (<code>pinsContainer</code>) e telhados (<code>telhadosContainer</code>; a sala com <code>camadaDoTelhado</code> vai ao nó dela). Jogador: fichas (<code>tokens</code>), pinos (<code>pins</code>), luzes de perto (<code>lights</code>) e de longe (<code>farLights</code>), portas (retângulo em <code>doors</code>, halo em <code>doorHints</code> e a cópia sobre o telhado em <code>portasNoTelhado</code>), linhas e marcadores do chão. Os renderers por nó do jogador são <code>luzesPorNo</code>, <code>pinosPorNo</code>, <code>portasPorNo</code> e <code>portasNoTelhadoPorNo</code>. Sem camada escolhida nada muda: um nó por faixa, a mesma lista.</li>
@@ -215,7 +216,7 @@
   <h2>Jogador</h2>
   <svg viewBox="0 0 720 440" role="img" aria-labelledby="pilha-jogador-title pilha-jogador-desc">
     <title id="pilha-jogador-title">Pilha de faixas do jogador</title>
-    <desc id="pilha-jogador-desc">As faixas de desenho do jogador: a planta sob a névoa em três grupos, a névoa fixa no meio, e por cima dela luz de longe, gente de fundo, telhados, porta no telhado, pílulas, marcas, pinos e fichas; reordenar camadas só permuta dentro de cada zona.</desc>
+    <desc id="pilha-jogador-desc">As faixas de desenho do jogador: a planta sob a névoa em três grupos (a gente de fundo entre eles, logo acima das luzes), a névoa fixa no meio, e por cima dela luz de longe, telhados, porta no telhado, pílulas, marcas, pinos e fichas; reordenar camadas só permuta dentro de cada zona.</desc>
     <rect width="100%" height="100%" fill="#f5f5f5"/>
     <rect x="40" y="24" width="640" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
     <text x="56" y="44" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif">Sobre a névoa: pílulas · marcas · pinos · fichas</text>
@@ -223,7 +224,7 @@
 
     <rect x="40" y="84" width="640" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
     <text x="56" y="104" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif">Sobre a névoa: luz de longe · gente de fundo · telhados · porta no telhado</text>
-    <text x="56" y="120" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace">farLights · genteDaVida (FIXO) · roofCut · roofs · peekedRoofs · peekMask · portasNoTelhado</text>
+    <text x="56" y="120" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace">farLights · roofCut · roofs · peekedRoofs · peekMask · portasNoTelhado</text>
 
     <rect x="40" y="144" width="640" height="48" rx="6" fill="#fdf0e9" stroke="#eb6c36" stroke-width="1" stroke-dasharray="4,3"/>
     <text x="56" y="164" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif">Névoa e zonas ocultas</text>
@@ -232,7 +233,7 @@
 
     <rect x="40" y="204" width="640" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
     <text x="56" y="224" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif">Sob a névoa: nomes · texto · rótulos · luzes · perigos</text>
-    <text x="56" y="240" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace">roomNames · textLabels · propLabels · lights · hazards · triggers</text>
+    <text x="56" y="240" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace">roomNames · textLabels · propLabels · lights · genteDaVida (FIXO) · hazards · triggers</text>
 
     <rect x="40" y="264" width="640" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
     <text x="56" y="284" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif">Sob a névoa: móveis · escadas · paredes · portas · nuvens</text>

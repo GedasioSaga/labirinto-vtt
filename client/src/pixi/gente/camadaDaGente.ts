@@ -3,13 +3,15 @@ import {
   ANCORA_X,
   ANCORA_Y,
   ANCORA_Y_DA_MARCA,
-  balancoDoAndar,
   LADO_DA_MARCA_CASAS,
   LADO_DO_BONECO_CASAS,
   PX_DA_TEXTURA,
   type SinalDaMarca,
-  texturasDaGente,
+  texturaDoBoneco,
+  texturasDasMarcas,
 } from './bonecoDaGente'
+import { AMPLITUDE_PARADA, novoPasso, passoNoQuadro, type PassoVivo } from './passoDoBoneco'
+import { lerAparencia } from '../../lib/vida/gente/aparencia'
 import { SONDA_LIGADA } from '../../lib/sondaDeDesempenho'
 
 /**
@@ -121,7 +123,6 @@ interface Deslize {
   paraY: number
   desde: number
   andando: boolean
-  fase: number
 }
 
 /**
@@ -131,9 +132,12 @@ interface Deslize {
  */
 interface Pessoa extends Deslize {
   duracao: number
+  /** O balanço do passo (`passoDoBoneco.ts`) e a força dele, que vem da área pela aparência. */
+  passo: PassoVivo
+  forca: number
 }
 
-interface MarcaViva extends Omit<Deslize, 'fase' | 'andando'> {
+interface MarcaViva extends Omit<Deslize, 'andando'> {
   nasceu: number
 }
 
@@ -168,6 +172,8 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
   let ultimaMudancaDaGente: number | null = null
   let cadenciaDaGente = DESLIZE_PADRAO_MS
   let ligado = false
+  /** O instante do último quadro do relógio (para o passo); `null` com o relógio parado. */
+  let ultimoQuadro: number | null = null
   let ultimoMostrarMs = 0
   let conesDesenhados = 0
   const mostrarMs: number[] = []
@@ -197,16 +203,28 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
 
   function quadro(): void {
     const t = agora()
+    const dtMs = ultimoQuadro === null ? 0 : t - ultimoQuadro
+    ultimoQuadro = t
     const calmo = opcoes.reducedMotion()
     let mexe = false
     for (const p of pessoas.values()) {
       const k = Math.min(1, (t - p.desde) / p.duracao)
       const x = p.deX + (p.paraX - p.deX) * k
       const y = p.deY + (p.paraY - p.deY) * k
-      const balanco = balancoDoAndar(t / 1000, p.fase, p.andando && !calmo)
-      p.sprite.position.set(x, y - Math.abs(balanco) * 0.03 * casa)
-      p.sprite.rotation = balanco * 0.07
-      if (p.andando || k < 1) mexe = true
+      // Anda enquanto desliza; a velocidade (casas/s) dá o ritmo do passo e o lado para onde o corpo pende.
+      const andando = p.andando && k < 1
+      const porS = casa > 0 && p.duracao > 0 ? 1000 / (casa * p.duracao) : 0
+      const pose = passoNoQuadro(p.passo, {
+        dtMs,
+        andando,
+        velocidade: Math.hypot(p.paraX - p.deX, p.paraY - p.deY) * porS,
+        velocidadeX: (p.paraX - p.deX) * porS,
+        forca: p.forca,
+        calmo,
+      })
+      p.sprite.position.set(x, y - pose.subida * casa)
+      p.sprite.rotation = pose.giro
+      if (andando || k < 1 || p.passo.amplitude > AMPLITUDE_PARADA) mexe = true
     }
     for (const m of marcas.values()) {
       const k = Math.min(1, (t - m.desde) / deslizeMs)
@@ -225,11 +243,13 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
         ondas.delete(viva.onda.id)
       }
     }
-    if (!mexe) desligar()
+    if (!mexe) {
+      desligar()
+      ultimoQuadro = null
+    }
   }
 
   const mostrarGente = (lista: readonly PessoaNoDesenho[], t: number): void => {
-    const { bonecos } = lista.length > 0 ? texturasDaGente() : { bonecos: [] }
     const vistos = new Set<number>()
     const escala = (LADO_DO_BONECO_CASAS * casa) / PX_DA_TEXTURA
     // A gente mudou (alguém com alvo novo)? Então o deslize de quem mudou dura o intervalo entre as duas últimas mudanças.
@@ -245,17 +265,20 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
     for (const p of lista) {
       vistos.add(p.id)
       const antes = pessoas.get(p.id)
-      const textura = bonecos[p.aparencia] ?? bonecos[0] ?? Texture.WHITE
+      const textura = texturaDoBoneco(p.aparencia)
+      const forca = lerAparencia(p.aparencia).forcaDoBalanco
       if (antes === undefined) {
         const sprite = novoBoneco()
         sprite.texture = textura
         sprite.scale.set(escala)
         sprite.position.set(p.x, p.y)
-        pessoas.set(p.id, { sprite, deX: p.x, deY: p.y, paraX: p.x, paraY: p.y, desde: t, andando: false, fase: p.id, duracao: cadenciaDaGente })
+        sprite.rotation = 0
+        pessoas.set(p.id, { sprite, deX: p.x, deY: p.y, paraX: p.x, paraY: p.y, desde: t, andando: false, duracao: cadenciaDaGente, passo: novoPasso(p.id), forca })
         continue
       }
       antes.sprite.texture = textura
       antes.sprite.scale.set(escala)
+      antes.forca = forca
       // O mesmo alvo: o deslize dele segue como estava; se já chegou, parou de andar (e de balançar).
       if (antes.paraX === p.x && antes.paraY === p.y) {
         if (t - antes.desde >= antes.duracao) antes.andando = false
@@ -285,7 +308,7 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
     const vistas = new Set<string>()
     for (const m of lista) {
       vistas.add(m.id)
-      const textura = texturasDaGente().marcas[m.sinal]
+      const textura = texturasDasMarcas()[m.sinal]
       const antes = marcas.get(m.id)
       if (antes === undefined) {
         const sprite = new Sprite(textura)

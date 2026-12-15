@@ -1,0 +1,135 @@
+import type { MapData, Prop, Region } from '../../../types/map'
+import { type LugarDaGente, ROUPA_DO_LUGAR_PADRAO } from '../../../types/mapa/vida'
+import { GRUPO_DA_CONSTRUCAO } from '../../mobilia/construcoes'
+import { GRUPO_DO_OBJETO } from '../../mobilia/gruposDoObjeto'
+import { pointInPolygonInclusive } from '../../roomNesting'
+import { type DesenhoDaArea, forcaDoBalanco } from './aparencia'
+
+/**
+ * O LUGAR DA GENTE (R1.3, "roupa do lugar"): de que tipo é a sala onde a área de gente anda, lido do que o mapa
+ * já tem, sem campo novo para o mestre preencher.
+ *
+ * 1. O mestre escolheu (`AreaDeGente.roupaDoLugar.lugar`): vale a escolha. Desligada: `cidade` (a do protótipo).
+ * 2. Os OBJETOS da sala, pelo grupo do catálogo (`GRUPO_DO_OBJETO` e `GRUPO_DA_CONSTRUCAO`): o lugar com mais
+ *    objetos dentro da sala, com pelo menos `MINIMO_DE_OBJETOS`. Âncora e cordame dão porto; bigorna e fornalha,
+ *    oficina; altar e túmulo, templo; barraca de soldado e paliçada, base militar; trono e tesouro, castelo; feno e
+ *    arado, campo. Móvel de casa, de feira e de taverna vota em `cidade`; caixa, barril e o resto não votam.
+ * 3. Sem objeto que decida, o NOME da sala ("Cais", "Capela", "Quartel"...).
+ * 4. Nada disso: `cidade`.
+ *
+ * Puro e barato: a conta de cada área fica guardada enquanto as áreas, os objetos e as salas forem os mesmos.
+ */
+
+/** Uma sala só vira um lugar pelos objetos com pelo menos isto deles dentro. */
+export const MINIMO_DE_OBJETOS = 2
+
+/** O lugar que cada grupo do catálogo puxa. Grupo fora daqui não vota. */
+const LUGAR_DO_GRUPO: Readonly<Record<string, LugarDaGente>> = {
+  portoENavio: 'porto',
+  marEPiratas: 'porto',
+  oficina: 'oficina',
+  destrocosESucata: 'oficina',
+  temploEMasmorra: 'templo',
+  cemiterio: 'templo',
+  magiaEAlquimia: 'templo',
+  baseMilitar: 'militar',
+  cercoEDefesa: 'militar',
+  construcoesDaBaseMilitar: 'militar',
+  salaDeTortura: 'militar',
+  castelo: 'castelo',
+  construcoesDoCastelo: 'castelo',
+  tesouro: 'castelo',
+  fazenda: 'campo',
+  vilaECampo: 'campo',
+  salaEQuarto: 'cidade',
+  cozinha: 'cidade',
+  feira: 'cidade',
+  tavernaEFesta: 'cidade',
+  cidadeEVila: 'cidade',
+  ruaEJardim: 'cidade',
+}
+
+/** As palavras do nome da sala, sem acento e em minúsculas, que dizem o lugar. */
+const PALAVRAS_DO_LUGAR: readonly (readonly [LugarDaGente, RegExp])[] = [
+  ['porto', /\b(porto|cais|doca|docas|pier|navio|barco|conves|estaleiro|pescadores?)\b/],
+  ['oficina', /\b(oficina|ferraria|forja|ferreiro|carpintaria|serraria|mina|fundicao|marcenaria)\b/],
+  ['templo', /\b(templo|igreja|capela|santuario|mosteiro|abadia|cripta|catedral|altar|sacristia)\b/],
+  ['militar', /\b(quartel|forte|fortaleza|guarnicao|caserna|arsenal|guarita|muralha|acampamento|base|patio de armas)\b/],
+  ['castelo', /\b(castelo|palacio|trono|corte|mansao|salao nobre)\b/],
+  ['campo', /\b(fazenda|celeiro|sitio|horta|estabulo|curral|moinho|campo|roca|plantacao|pomar)\b/],
+]
+
+function semAcento(texto: string): string {
+  return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+}
+
+/** O lugar pelo nome da sala; `null` = o nome não diz. */
+export function lugarPeloNome(nome: string | undefined): LugarDaGente | null {
+  if (nome === undefined || nome.trim() === '') return null
+  const limpo = semAcento(nome)
+  for (const [lugar, palavras] of PALAVRAS_DO_LUGAR) if (palavras.test(limpo)) return lugar
+  return null
+}
+
+function grupoDoObjeto(prop: Prop): string | undefined {
+  const tipo = prop.mobilia
+  if (tipo === undefined) return undefined
+  return GRUPO_DO_OBJETO[tipo] ?? (GRUPO_DA_CONSTRUCAO as Readonly<Partial<Record<string, string>>>)[tipo]
+}
+
+/** O lugar pelos objetos dentro da sala; `null` = nenhum lugar com objetos bastantes. */
+export function lugarPelosObjetos(sala: Region, props: readonly Prop[]): LugarDaGente | null {
+  const votos = new Map<LugarDaGente, number>()
+  const piso = sala.piso ?? 0
+  for (const prop of props) {
+    const grupo = grupoDoObjeto(prop)
+    const lugar = grupo === undefined ? undefined : LUGAR_DO_GRUPO[grupo]
+    if (lugar === undefined || (prop.piso ?? 0) !== piso) continue
+    if (!pointInPolygonInclusive({ x: prop.x, y: prop.y }, sala.points)) continue
+    votos.set(lugar, (votos.get(lugar) ?? 0) + 1)
+  }
+  let melhor: LugarDaGente | null = null
+  let quantos = 0
+  for (const [lugar, n] of votos) {
+    // Empate: o lugar com cara própria vence a cidade (uma bigorna e uma cadeira ainda são oficina).
+    if (n > quantos || (n === quantos && melhor === 'cidade')) {
+      melhor = lugar
+      quantos = n
+    }
+  }
+  return quantos >= MINIMO_DE_OBJETOS ? melhor : null
+}
+
+/** O lugar de uma sala pelo que o mapa tem (objetos, depois o nome). Sala que não existe: `cidade`. */
+export function lugarDaSala(mapa: Pick<MapData, 'regions' | 'props'>, salaId: string): LugarDaGente {
+  const sala = mapa.regions.find((r) => r.id === salaId)
+  if (sala === undefined) return 'cidade'
+  return lugarPelosObjetos(sala, mapa.props) ?? lugarPeloNome(sala.room?.name) ?? 'cidade'
+}
+
+interface Guardado {
+  props: readonly Prop[]
+  regions: readonly Region[]
+  desenhos: ReadonlyMap<string, DesenhoDaArea>
+}
+const guardados = new WeakMap<object, Guardado>()
+const SEM_DESENHOS: ReadonlyMap<string, DesenhoDaArea> = new Map()
+
+/**
+ * O desenho de cada área de gente do mapa (o lugar da roupa e a força do balanço), por id da área. É a mesma conta
+ * para o mapa do mestre (`pixi/canvas/desenho/genteNoMapa.ts`) e para o recorte da jogadora (`genteParaJogador`).
+ */
+export function desenhoDasAreas(mapa: Pick<MapData, 'gente' | 'regions' | 'props'>): ReadonlyMap<string, DesenhoDaArea> {
+  const areas = mapa.gente
+  if (areas === undefined || areas.length === 0) return SEM_DESENHOS
+  const antes = guardados.get(areas)
+  if (antes !== undefined && antes.props === mapa.props && antes.regions === mapa.regions) return antes.desenhos
+  const desenhos = new Map<string, DesenhoDaArea>()
+  for (const area of areas) {
+    const roupa = area.roupaDoLugar ?? ROUPA_DO_LUGAR_PADRAO
+    const lugar = !roupa.ligada ? 'cidade' : (roupa.lugar ?? lugarDaSala(mapa, area.sala))
+    desenhos.set(area.id, { lugar, forcaDoBalanco: forcaDoBalanco(area.balanco) })
+  }
+  guardados.set(areas, { props: mapa.props, regions: mapa.regions, desenhos })
+  return desenhos
+}

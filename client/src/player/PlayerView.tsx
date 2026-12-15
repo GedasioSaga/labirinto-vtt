@@ -394,7 +394,7 @@ function PlayerViewDoCanvas({
       ligarCorpoNaCamera(app, scene, () => latestRef.current.corpoNaTela, () => posicionarMundo(scene))
       // CEGUEIRA: as ondas que já chegaram antes do Pixi ficar pronto.
       camadaDasOndas.mostrar(latestRef.current.ondas, latestRef.current.map.grid)
-      // A VIDA (R0.3): a gente de fundo e o que ela vê, na faixa `genteDaVida` (acima da névoa, abaixo dos telhados, das fichas e da luz).
+      // A VIDA (R0.3): a gente de fundo e o que ela vê, na faixa `genteDaVida` (sob a névoa e a penumbra desde o R1.3, abaixo dos telhados, das fichas e da luz).
       genteRef.current = criarGenteNaCena({ pai: genteDaVida, ticker: app.ticker, reducedMotion: prefersReducedMotion })
       genteRef.current.mostrar(latestRef.current.gente, latestRef.current.avisosDaVida, latestRef.current.map)
       // L7 (MUR): a Muralha que já estava de pé quando o Pixi ficou pronto.

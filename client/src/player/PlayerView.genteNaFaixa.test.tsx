@@ -191,7 +191,7 @@ describe('PlayerView — a gente de fundo na faixa dela', () => {
     await vi.waitFor(() => expect(conteiner().dataset.tokensCount).toBe('0'))
   }
 
-  it('mora na faixa genteDaVida, acima da luz de longe e abaixo dos telhados e das fichas, fora do último avistamento', async () => {
+  it('mora na faixa genteDaVida, sob a névoa e a penumbra (R1.3) e abaixo dos telhados e das fichas, fora do último avistamento', async () => {
     await monta(pacote(true))
     const vida = camadaDaVida()
     const lembranca = camadaDosFantasmas()
@@ -199,11 +199,14 @@ describe('PlayerView — a gente de fundo na faixa dela', () => {
 
     const indice = (id: string): number => FAIXAS_JOGADOR.findIndex((faixa) => faixa.id === id)
     const faixa = indice('genteDaVida')
-    expect(faixa).toBeGreaterThan(indice('farLights'))
+    // R1.3: embaixo da luz e da sombra do mapa. A penumbra (o escuro da beira da vista) e a névoa passam por cima.
+    expect(faixa).toBeGreaterThan(indice('lights'))
+    expect(faixa).toBeLessThan(indice('penumbra'))
+    expect(faixa).toBeLessThan(indice('fogUnknown'))
     expect(faixa).toBeLessThan(indice('roofCut'))
     expect(faixa).toBeLessThan(indice('tokens'))
     expect(FAIXAS_JOGADOR[faixa]?.camadas).toEqual([])
-    expect(FAIXAS_JOGADOR[faixa]?.zona).toBe('sobre-a-nevoa')
+    expect(FAIXAS_JOGADOR[faixa]?.zona).toBe('sob-a-nevoa')
     // A camada é filha direta do container da faixa, no lugar dela no mundo, e não pega toque.
     const pai = vida.parent
     expect(pai).not.toBeNull()

@@ -1,5 +1,13 @@
 import type { AreaDeGente, MapData, Token, VidaDaFicha } from '../../types/map'
-import { QUANTIDADE_MAXIMA_DA_AREA } from '../../types/mapa/vida'
+import {
+  type BalancoDaGente,
+  FORCA_MAXIMA_DO_BALANCO,
+  FORCA_MINIMA_DO_BALANCO,
+  type LugarDaGente,
+  LUGARES_DA_GENTE,
+  QUANTIDADE_MAXIMA_DA_AREA,
+  type RoupaDoLugar,
+} from '../../types/mapa/vida'
 import { leitorTolerante } from '../fio/leitorTolerante'
 
 /**
@@ -37,7 +45,24 @@ function lerArea(valor: unknown): AreaDeGente | null {
   if (ligada !== undefined && typeof ligada !== 'boolean') return null
   const area: AreaDeGente = { id: valor.id, sala: valor.sala, quantidade }
   if (ligada !== undefined) area.ligada = ligada
+  // R1.3: a roupa do lugar e o balanço. Torto sai sozinho (volta ao padrão), e a área fica.
+  const roupaDoLugar = lerRoupaDoLugar(valor.roupaDoLugar)
+  if (roupaDoLugar !== undefined) area.roupaDoLugar = roupaDoLugar
+  const balanco = lerBalanco(valor.balanco)
+  if (balanco !== undefined) area.balanco = balanco
   return area
+}
+
+function lerRoupaDoLugar(valor: unknown): RoupaDoLugar | undefined {
+  if (!ehRegistro(valor) || typeof valor.ligada !== 'boolean') return undefined
+  const roupa: RoupaDoLugar = { ligada: valor.ligada }
+  if (typeof valor.lugar === 'string' && (LUGARES_DA_GENTE as readonly string[]).includes(valor.lugar)) roupa.lugar = valor.lugar as LugarDaGente
+  return roupa
+}
+
+function lerBalanco(valor: unknown): BalancoDaGente | undefined {
+  if (!ehRegistro(valor) || typeof valor.ligado !== 'boolean' || typeof valor.forca !== 'number' || !Number.isFinite(valor.forca)) return undefined
+  return { ligado: valor.ligado, forca: Math.min(FORCA_MAXIMA_DO_BALANCO, Math.max(FORCA_MINIMA_DO_BALANCO, valor.forca)) }
 }
 
 /** A lista de áreas: só lista; área torta sai e as boas ficam (lista que sobra vazia some). */
