@@ -29,11 +29,11 @@ const META_DE_GESTOS = 6
 /** A ficha comum (verde) no meio do pátio; o marco (vermelho) parado à esquerda, para a régua da foto. */
 const FICHA = { x: 525, y: 225 }
 const MARCO = { x: 75, y: 425 }
-/** Os 3 pontos da ronda, no chão livre do pátio (px de mundo). */
+/** Os 3 pontos da ronda, no chão livre do pátio perto da ficha, longe das barras por cima do mapa (px de mundo). */
 const RONDA = [
-  { x: 225, y: 125 },
-  { x: 675, y: 125 },
-  { x: 675, y: 375 },
+  { x: 375, y: 225 },
+  { x: 625, y: 175 },
+  { x: 625, y: 325 },
 ]
 
 function parede(id: string, x1: number, y1: number, x2: number, y2: number): Wall {

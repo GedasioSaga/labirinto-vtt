@@ -115,11 +115,13 @@ export function LapisDaRonda({ tokenId, pontos, desenhada, cor }: LapisDaRondaPr
       e.preventDefault()
       e.stopPropagation()
     }
-    // Clicar fora do mapa (outro botão do cartão, outra página) termina e grava; os controles do lápis cuidam de si.
-    const foraDoMapa = (e: PointerEvent) => {
+    // Um ouvinte só, na JANELA em captura: antes do React (o clique no mapa reabriria a Ficha e fecharia o cartão) e do Pixi.
+    // No mapa, é o lápis; fora dele (outro botão do cartão, outra página), termina e grava; os controles do lápis cuidam de si.
+    const apertarNaJanela = (e: PointerEvent) => {
       const alvo = e.target
-      if (!(alvo instanceof Node) || mapa.contains(alvo) || controlesRef.current?.contains(alvo) === true) return
-      terminarRef.current()
+      if (!(alvo instanceof Node)) return
+      if (mapa.contains(alvo)) apertar(e)
+      else if (controlesRef.current?.contains(alvo) !== true) terminarRef.current()
     }
     const teclar = (e: KeyboardEvent) => {
       const alvo = e.target
@@ -139,18 +141,16 @@ export function LapisDaRonda({ tokenId, pontos, desenhada, cor }: LapisDaRondaPr
         if (atual !== null) gravar(atual.pontos.slice(0, -1))
       }
     }
-    mapa.addEventListener('pointerdown', apertar, true)
     mapa.addEventListener('contextmenu', semMenu, true)
     window.addEventListener('pointermove', mover)
     window.addEventListener('pointerup', largar)
-    window.addEventListener('pointerdown', foraDoMapa, true)
+    window.addEventListener('pointerdown', apertarNaJanela, true)
     window.addEventListener('keydown', teclar, true)
     return () => {
-      mapa.removeEventListener('pointerdown', apertar, true)
       mapa.removeEventListener('contextmenu', semMenu, true)
       window.removeEventListener('pointermove', mover)
       window.removeEventListener('pointerup', largar)
-      window.removeEventListener('pointerdown', foraDoMapa, true)
+      window.removeEventListener('pointerdown', apertarNaJanela, true)
       window.removeEventListener('keydown', teclar, true)
     }
   }, [ativo, grid])

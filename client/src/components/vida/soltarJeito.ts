@@ -68,9 +68,12 @@ export function ehFichaDeJogador(token: Token): boolean {
 /** A ficha fica escolhida e o cartão "O dia dele" abre na ficha. */
 export function mostrarODiaDela(tokenId: string): void {
   useMapStore.getState().setSelection(selectionOfItem({ kind: 'token', id: tokenId }))
-  const livro = useLivroDoMestreStore.getState()
-  livro.abrirPagina('ficha')
-  livro.abrirSubFicha(tokenId, 'dia')
+  useLivroDoMestreStore.getState().abrirPagina('ficha')
+  // A seleção nova faz o livro abrir a Ficha DEPOIS da renderização (`useFichaAFrente`), e o `abrirPagina` fecha a
+  // sub-ficha: o cartão abre na volta seguinte do laço, depois desse efeito.
+  window.setTimeout(() => {
+    if (useMapStore.getState().map.tokens.some((t) => t.id === tokenId)) useLivroDoMestreStore.getState().abrirSubFicha(tokenId, 'dia')
+  }, 0)
 }
 
 /** Dá o jeito do gesto à ficha e mostra o dia dela. */
