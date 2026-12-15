@@ -3,7 +3,8 @@
 // conselho). Antes, uma carta comum: a jogadora a abre pela tecla D com o selo de novos e de novo sem ele. Depois o mestre
 // abre "Novo cartaz" (a 1ª tela inteira no topo, sem rolar: prévia, cores, imagem, valor), COLA uma imagem (Ctrl+V) e
 // ARRASTA o retrato para a área, digita o valor, troca a cor e põe o nome, e dá a todos. A jogadora abre o cartaz pela
-// lista: a lista fecha, o selo baixa, e ela vê o retrato, o nome e o valor dentro da moldura. Por fim, um cartaz sem
+// lista: a lista fecha, o selo baixa, e ela vê o retrato, o nome e o valor dentro da moldura; a prévia do mestre tem a
+// mesma mancha que ela (print 7, lado a lado; volta 5 do conselho). Por fim, um cartaz sem
 // nome, na cor Areia, aparece na lista dela como "Procurado: 250.000".
 //
 // COMO PROVA: a LAN de mentira (helpers/lanDeMentira.ts): o mestre é o app inteiro com o disco de mentira, a jogadora é o
@@ -274,6 +275,21 @@ test('carta comum pela tecla D; o mestre faz o cartaz na 1ª tela e dá a todos;
   expect(await cabeDentro(cartaz.locator('.cartaz__numero'), cartaz.locator('.cartaz__moldura')), 'na jogadora o valor também cabe na moldura').toBe(true)
   await retratoCarregado(cartaz)
   await jogadora.screenshot({ path: `${PROVAS}/3-jogadora-ve-o-cartaz.png`, animations: 'disabled' })
+  // A prévia do mestre tem a mesma mancha da jogadora: o mesmo desenho (mesma semente, mesmo nível), lado a lado.
+  const manchasDe = (alvo: Locator): Promise<string | null> => alvo.locator('.papel__manchas').getAttribute('style')
+  const manchasDaJogadora = await manchasDe(cartaz)
+  expect(manchasDaJogadora, 'o cartaz da jogadora tem manchas').not.toBeNull()
+  expect(await manchasDe(previa), 'a prévia do mestre mostra a mesma mancha da jogadora').toBe(manchasDaJogadora)
+  const fotoDaPrevia = (await previa.screenshot({ animations: 'disabled' })).toString('base64')
+  const fotoDaJogadora = (await cartaz.screenshot({ animations: 'disabled' })).toString('base64')
+  const ladoALado = await browser.newPage({ viewport: { width: 720, height: 700 } })
+  await ladoALado.setContent(
+    `<body style="margin:0;padding:16px;background:#121214;color:#ddd;font:14px 'Segoe UI',sans-serif;display:flex;gap:24px;align-items:flex-start">` +
+      `<figure style="margin:0"><img src="data:image/png;base64,${fotoDaPrevia}"><figcaption>Prévia do mestre</figcaption></figure>` +
+      `<figure style="margin:0"><img src="data:image/png;base64,${fotoDaJogadora}"><figcaption>A jogadora</figcaption></figure></body>`,
+  )
+  await ladoALado.screenshot({ path: `${PROVAS}/7-previa-do-mestre-e-jogadora-mesma-mancha.png`, fullPage: true })
+  await ladoALado.close()
   await jogadora.keyboard.press('Escape')
   await expect(leitura).toHaveCount(0)
   await expect(seloDosNovos(jogadora), 'fechado, o "Documentos" fica sem selo').toHaveCount(0)
