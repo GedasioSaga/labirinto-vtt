@@ -43,7 +43,8 @@ uniform sampler2D uF5;
 uniform vec4 uAgua;
 // origem do campo (texels), 1 / largura, 1 / altura (texels).
 uniform vec4 uCampo;
-// Por vaga (a água): o nível de agora (0 Baixa a 1 Alta), a laje molhada (0 a 1), a volta do anel (u; 0 = sem anel).
+// Por vaga (a água): o nível de agora (0 Baixa a 1 Alta), a laje molhada (0 a 1), a volta do anel (u; 0 = sem anel) e
+// a força do leito encharcado da comporta (1; cai a 0 no fim do fechar, junto com a água que sai).
 uniform vec4 uVagas[${VAGAS_DO_CAMPO}];
 // Por vaga, o RIO SECO pela comporta: o corte (u ao longo do rio) e o pedaço seco desde ele: d em [y, z) ou d >= w.
 uniform vec4 uSecos[${VAGAS_DO_CAMPO}];
@@ -421,7 +422,7 @@ void main() {
     // Rio acima da comporta (fora do anel), nada seca: a água fica represada nela.
     float abaixo = volta > 0.0 ? 1.0 : smoothstep(-14.0, -6.0, dd);
     seco = clamp(max(noMeio, noFim), 0.0, 1.0) * abaixo * rio * (1.0 - lava);
-    encharcado = noMeio * (1.0 - smoothstep(0.0, 110.0, sc.z - dt));
+    encharcado = noMeio * (1.0 - smoothstep(0.0, 110.0, sc.z - dt)) * daVaga.w;
     float rasaAtras = sc.z > sc.y + 0.5 ? smoothstep(sc.z + 16.0, sc.z + 4.0, dt) * step(sc.z, dt) : 0.0;
     float rasaAFrente = sc.w < 1.0e5 ? smoothstep(sc.w - 16.0, sc.w - 4.0, dt) * step(dt, sc.w) : 0.0;
     rasa = max(rasaAtras, rasaAFrente) * abaixo * rio * (1.0 - lava) * (1.0 - seco);
@@ -626,8 +627,19 @@ void main() {
     vec3 corDoSeixo = mix(vec3(0.42, 0.40, 0.35), vec3(0.52, 0.49, 0.42), R(w / 3.0).g);
     lama = mix(lama, lama * 0.7, sombraDoSeixo * 0.6);
     lama = mix(lama, corDoSeixo, seixo);
-    // As poças: pequenas, no fundo, da cor funda da água, com um tico do céu.
-    float poca = smoothstep(0.68, 0.74, R(w / 34.0 + 3.0).r * 0.7 + R(ws / 11.0 + 5.0).g * 0.3) * meioDoLeito * (1.0 - seixo);
+    // As poças (volta 3, 14/12/2026: o limiar do ruído saía em risco fino e comprido): curtas e redondas, uma ou outra
+    // no fundo do canal, da cor funda da água com um tico do céu e a lama mais escura em volta. Cada célula de 46 u
+    // sorteia se tem poça, onde fica o meio (longe da borda da célula: nunca sai cortada) e o raio (5 a 9 u).
+    vec2 celDaPoca = floor(w / 46.0);
+    vec2 sorteDaPoca = sorteio(celDaPoca + 3.0);
+    float temPoca = step(0.66, sorteDaPoca.x);
+    vec2 meioDaPoca = (celDaPoca + 0.3 + 0.4 * sorteio(celDaPoca + 7.0)) * 46.0;
+    float raioDaPoca = mix(5.0, 9.0, sorteDaPoca.y);
+    float distDaPoca = length((w - meioDaPoca) * vec2(1.0, 1.25)) + (R(w / 5.0 + 9.0).r - 0.5) * 2.5;
+    // Só onde o MEIO da poça cai no fundo do canal (o do pixel cortaria a poça da beira ao meio).
+    float fundoDaPoca = smoothstep(14.0, 20.0, textureLod(uF1, (meioDaPoca / uAgua.w - uCampo.xy) * uCampo.zw, 0.0).x) * temPoca * (1.0 - seixo);
+    lama = mix(lama, lama * 0.8, (1.0 - smoothstep(raioDaPoca, raioDaPoca + 3.0, distDaPoca)) * fundoDaPoca * 0.6);
+    float poca = (1.0 - smoothstep(raioDaPoca - 1.5, raioDaPoca + 0.5, distDaPoca)) * fundoDaPoca;
     lama = mix(lama, mix(fundo * 0.75, base * 0.6, 0.3) + ceu * 0.8, poca * 0.85);
     // O lustro fosco da lama molhada.
     lama += vec3(0.03) * smoothstep(0.6, 0.85, R(w / 9.0 + 1.0).a) * (1.0 - poca);

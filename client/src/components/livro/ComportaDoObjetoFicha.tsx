@@ -6,8 +6,9 @@ import { Toggle } from '../Toggle'
 
 /**
  * A COMPORTA na ficha do objeto (pedido de 14/12/2026, `lib/agua/comporta.ts`): abrir e fechar (a versão do desenho,
- * no mesmo passo do desfazer que o seletor de Versão) e o "Corta a água", ligado com os segundos que o canal leva
- * para esvaziar. Só o mestre mexe: o jogador vê o rio secar ou encher.
+ * por `trocarComporta`; é o ÚNICO controle disso na ficha: o seletor genérico de Versão não aparece na comporta,
+ * `MobiliaControls.tsx`) e o "Corta a água", ligado com os segundos que o canal leva para esvaziar. Só o mestre
+ * mexe: o jogador vê o rio secar ou encher.
  */
 export function ComportaDoObjetoFicha({ prop }: { prop: Prop }) {
   const trocarComporta = useMapStore((state) => state.trocarComporta)

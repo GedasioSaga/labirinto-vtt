@@ -1,5 +1,7 @@
 import type { Agua, CorteDaAgua, Prop } from '../../types/map'
-import { pisoDe } from '../pisos'
+// Direto do módulo puro: `../pisos` reexporta o mesmo `pisoDe`, mas puxa `carry` e a validação do movimento, e com
+// eles uma store (o catálogo da mobília importa esta regra; `lib/nuvem/pureza.test.ts`).
+import { pisoDe } from '../pisoDaEntidade'
 import { larguraDoRio } from './dados'
 import { curvaGuardada } from './forma'
 

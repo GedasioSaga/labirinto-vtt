@@ -103,6 +103,13 @@ async function peloMenu(mestre: Page, item: 'Fechar comporta' | 'Abrir comporta'
   await mestre.mouse.click(alvo.x, alvo.y, { button: 'right' })
   if (foto !== undefined) {
     await expect(mestre.getByRole('menuitem', { name: item })).toBeVisible()
+    // A foto espera o menu parar: a entrada dele (opacidade e escala) acaba antes do clique da câmera.
+    const menu = mestre.getByRole('menu').first()
+    await menu.evaluate(async (el) => {
+      const animacoes = [el, ...(el.parentElement === null ? [] : [el.parentElement])].flatMap((alvo) => alvo.getAnimations({ subtree: true }))
+      await Promise.all(animacoes.map(async (a) => a.finished))
+    })
+    await expect.poll(() => menu.evaluate((el) => getComputedStyle(el).opacity)).toBe('1')
     await mestre.screenshot({ path: foto, clip: { x: Math.max(0, alvo.x - 60), y: Math.max(0, alvo.y - 40), width: 420, height: 420 } })
   }
   await mestre.getByRole('menuitem', { name: item }).click()
@@ -118,8 +125,99 @@ async function arrastar(jogadora: Page, de: Ponto, para: Ponto): Promise<void> {
   await jogadora.mouse.up()
 }
 
+/** O canvas do mestre mostra água (azul) no ponto do mundo? Lê os pixels da tela, como o olho vê. */
+async function aguaNoMestre(mestre: Page, p: Ponto): Promise<boolean> {
+  const c = await naTelaDoMestre(mestre, p)
+  const png = await mestre.screenshot({ clip: { x: c.x - 4, y: c.y - 4, width: 8, height: 8 } })
+  const { r, b } = await mestre.evaluate(async (dados) => {
+    const img = new Image()
+    img.src = `data:image/png;base64,${dados}`
+    await img.decode()
+    const cv = document.createElement('canvas')
+    cv.width = img.width
+    cv.height = img.height
+    const ctx = cv.getContext('2d')
+    if (ctx === null) throw new Error('sem contexto 2d')
+    ctx.drawImage(img, 0, 0)
+    const px = ctx.getImageData(0, 0, cv.width, cv.height).data
+    let r = 0
+    let b = 0
+    for (let i = 0; i < px.length; i += 4) {
+      r += px[i]
+      b += px[i + 2]
+    }
+    return { r, b }
+  }, png.toString('base64'))
+  return b > r
+}
+
+/** Põe duas fotos lado a lado, com o nome embaixo de cada uma, e grava em `caminho`. */
+async function ladoALado(pagina: Page, fotos: { titulo: string; png: Awaited<ReturnType<Page['screenshot']>> }[], caminho: string): Promise<void> {
+  await pagina.evaluate(async (fotos) => {
+    const imgs = await Promise.all(fotos.map(async (f) => {
+      const i = new Image()
+      i.src = `data:image/png;base64,${f.dados}`
+      await i.decode()
+      return i
+    }))
+    const G = 12
+    const ALTURA_DA_FOTO = 400
+    const larguras = imgs.map((i) => Math.round((i.width * ALTURA_DA_FOTO) / i.height))
+    const cv = document.createElement('canvas')
+    cv.width = larguras.reduce((s, l) => s + l + G, G)
+    cv.height = G + ALTURA_DA_FOTO + 30
+    const ctx = cv.getContext('2d')
+    if (ctx === null) throw new Error('sem contexto 2d')
+    ctx.fillStyle = '#121214'
+    ctx.fillRect(0, 0, cv.width, cv.height)
+    let x = G
+    imgs.forEach((img, i) => {
+      ctx.drawImage(img, x, G, larguras[i], ALTURA_DA_FOTO)
+      ctx.fillStyle = '#eceae4'
+      ctx.font = '600 14px Segoe UI, sans-serif'
+      ctx.fillText(fotos[i].titulo, x, G + ALTURA_DA_FOTO + 20)
+      x += larguras[i] + G
+    })
+    const caixa = document.createElement('div')
+    caixa.id = 'lado-a-lado'
+    caixa.style.cssText = 'position:fixed;left:0;top:0;z-index:99999;background:#121214'
+    caixa.append(cv)
+    document.body.append(caixa)
+  }, fotos.map((f) => ({ titulo: f.titulo, dados: f.png.toString('base64') })))
+  await pagina.locator('#lado-a-lado').screenshot({ path: caminho })
+  await pagina.evaluate(() => document.getElementById('lado-a-lado')?.remove())
+}
+
 test.afterEach(async () => {
   await fecharAsJogadoras()
+})
+
+test('ficha da comporta antiga: um controle só de abrir e fechar, e o rio seca', async ({ page: mestre }) => {
+  test.skip(process.env.PROVA_COMPORTA !== '1', 'só a prova da comporta (PROVA_COMPORTA=1)')
+  test.setTimeout(180_000)
+  mestre.setDefaultTimeout(15_000)
+  mestre.setDefaultNavigationTimeout(180_000)
+  mkdirSync(PASTA_DA_PROVA, { recursive: true })
+  await mestreAbreAMesa(mestre, { arquivos: disco(), aventura: AVENTURA, codigo: CODIGO, guardaAsGravacoes: false })
+  await esconderColunaDireita(mestre)
+  await mestre.waitForTimeout(2_000)
+  const leito = { x: RIO_X, y: 500 }
+  expect(await aguaNoMestre(mestre, leito), 'antes: o rio corre embaixo da comporta').toBe(true)
+
+  // O mestre escolhe a comporta com um clique: a ficha dela abre. Fecha no primeiro "Fechada" que vê (o de cima).
+  const alvo = await naTelaDoMestre(mestre, { x: RIO_X, y: COMPORTA_Y })
+  await mestre.mouse.click(alvo.x, alvo.y)
+  const fechada = mestre.getByRole('radio', { name: 'Fechada', exact: true })
+  await expect(fechada.first()).toBeVisible()
+  await fechada.first().click()
+  await expect.poll(async () => (await oMestreVe(mestre)).versao).toBe('fechada')
+  await mestre.waitForTimeout(DEPOIS_DA_TROCA_MS)
+  expect((await oMestreVe(mestre)).corta, 'a comporta antiga fechada pela ficha passa a cortar a água').toBe(true)
+  expect(await aguaNoMestre(mestre, leito), 'depois: o leito embaixo da comporta secou').toBe(false)
+  // Um controle só para o mesmo estado: nenhum outro "Fechada | Aberta" na ficha.
+  await expect(fechada).toHaveCount(1)
+  await fechada.scrollIntoViewIfNeeded()
+  await mestre.screenshot({ path: `${PASTA_DA_PROVA}/14-ficha-um-controle-so.png`, clip: { x: 0, y: 0, width: 340, height: 800 } })
 })
 
 test('jornada da comporta por gesto: fecha, a jogadora atravessa o leito seco, abre e desfaz', async ({ page: mestre, browser, baseURL }) => {
@@ -171,4 +269,18 @@ test('jornada da comporta por gesto: fecha, a jogadora atravessa o leito seco, a
   await expect.poll(async () => (await oMestreVe(mestre)).versao, { message: 'o Ctrl+Z desfaz o abrir' }).toBe('fechada')
   await mestre.waitForTimeout(DEPOIS_DA_TROCA_MS)
   await jogadora.screenshot({ path: `${PASTA_DA_PROVA}/9-jogadora-depois-do-ctrl-z.png` })
+  // Os dois no mesmo estado: a comporta fechada de novo e o leito seco no mestre e na jogadora.
+  expect(await aguaNoMestre(mestre, { x: RIO_X, y: 500 }), 'o Ctrl+Z seca o leito de novo no mestre').toBe(false)
+  const doMestre = await mestre.screenshot({ clip: tela })
+  const dela = await jogadora.screenshot()
+  await ladoALado(mestre, [{ titulo: 'Mestre, depois do Ctrl+Z', png: doMestre }, { titulo: `${BIA}, no mesmo instante`, png: dela }], `${PASTA_DA_PROVA}/13-lado-a-lado-depois-do-ctrl-z.png`)
+
+  // A jogadora clica na comporta (o esquerdo e o direito): nada para abrir nem fechar, só o mestre mexe.
+  const naComporta = await naTelaDela(jogadora, { x: RIO_X, y: COMPORTA_Y })
+  await jogadora.mouse.click(naComporta.x, naComporta.y)
+  await jogadora.mouse.click(naComporta.x, naComporta.y, { button: 'right' })
+  await jogadora.waitForTimeout(600)
+  await expect(jogadora.getByText(/(Abrir|Fechar) comporta/)).toHaveCount(0)
+  await expect(jogadora.getByRole('radio', { name: /^(Aberta|Fechada)$/ })).toHaveCount(0)
+  await jogadora.screenshot({ path: `${PASTA_DA_PROVA}/12-jogadora-clica-na-comporta.png` })
 })

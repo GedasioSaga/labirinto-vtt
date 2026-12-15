@@ -1,0 +1,4 @@
+Chromium do Playwright, 1280 x 800, preserveDrawingBuffer ligado, app do zero, 1 comporta
+parado (2 s): quadro p95 17.5 ms, maior 18 ms, tarefas longas []
+1º fechamento (1,5 s): quadro p95 17.4 ms, maior 54 ms, tarefas longas [51], imagens novas começadas 0
+controle, travar outro objeto (1,5 s): maior 47 ms, tarefas longas []

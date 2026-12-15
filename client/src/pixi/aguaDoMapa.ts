@@ -213,19 +213,28 @@ interface VagaNaPlaca {
 }
 
 /**
- * A medida da foz do rio (u): a maior posição ao longo dele, em qualquer trecho, mais a ponta redonda e a frente
- * torta do shader (a água sai e volta até depois da ponta, sem a ponta piscar no fim da troca).
+ * A FOLGA DA FRENTE TORTA (u): o shader entorta a frente da água em até ~20 u para cada lado e a borda dela tem 6 u.
+ * A troca anda até a ponta mais isto, e nada além: no último quadro não sobra um dente de água (nem de leito) para
+ * pular. Volta 3 do conselho (14/12/2026): antes a frente ia ~160 u além da ponta (a ponta redonda e a margem do
+ * encharcado), e o trecho que se vê secava no primeiro terço do tempo.
  */
-/**
- * O leito ENCHARCADO logo atrás da água que sai (u): a frente anda até esta medida além da foz, para o rastro molhado
- * sair do rio antes da troca acabar (sem ele, o rastro sumiria de uma vez no último quadro).
- */
-const MARGEM_DO_ENCHARCADO_U = 110
+const FOLGA_DA_FRENTE_U = 30
 
+/**
+ * O trecho do rio escondido embaixo da comporta, desde o meio dela (u): a peça do catálogo tem uma casa de fundo, e a
+ * frente nasce na beira de baixo dela, para o primeiro décimo da troca já aparecer na tela (volta 3, 14/12/2026).
+ */
+const SOB_A_COMPORTA_U = CASA_U / 2
+
+/**
+ * A ponta do rio (u): a maior posição ao longo dele, em qualquer trecho, mais a folga da frente torta. A ponta redonda
+ * não conta: depois da ponta solta o comprimento do campo para (`campo.ts`), então a ponta redonda inteira tem a medida
+ * do último ponto.
+ */
 function fimDoRio(corpo: CorpoDoCampo): number {
   let fim = 0
   for (const t of corpo.trechos ?? []) if (t.s.length > 0) fim = Math.max(fim, t.s[t.s.length - 1])
-  return fim + (corpo.meia ?? 0) + 14
+  return fim + FOLGA_DA_FRENTE_U
 }
 
 const tocam = (a: Caixa, b: Caixa): boolean => a.maxX >= b.minX && a.minX <= b.maxX && a.maxY >= b.minY && a.minY <= b.maxY
@@ -303,7 +312,7 @@ export function criarAguaDoMapa(dep: {
   let secosPedidos: ReadonlyMap<string, SecoParaODesenho> = new Map()
   /** Por vaga: o corte e o pedaço seco desde ele (`faixaSeca`, em u): o `uSecos` do shader. */
   const secosNoShader = new Float32Array(4 * VAGAS_DO_CAMPO)
-  /** Por vaga: nível, laje molhada, volta do anel, livre (o `uVagas` do shader, o mesmo nas três cópias). */
+  /** Por vaga: nível, laje molhada, volta do anel, força do leito encharcado da comporta (o `uVagas` do shader, o mesmo nas três cópias). */
   const vagas = new Float32Array(4 * VAGAS_DO_CAMPO)
   /** Por ponte, dois vec4 (o `uPontes`). */
   const pontesNoShader = new Float32Array(8 * PONTES_NA_AGUA)
@@ -379,13 +388,19 @@ export function criarAguaDoMapa(dep: {
     dep.aoMudar?.({ aguas: feitos.size, animando: noTicker })
   }
 
+  /** O pedaço seco de agora de um rio, em u (o estado do animador está em px), até a ponta dele (`fim`). */
+  function faixaDaSeca(id: string, fim: number, volta: number): ReturnType<typeof faixaSeca> {
+    const seca = secas.estado(id)
+    const k = uPorPxDoCampo()
+    return faixaSeca({ de: seca.de === null ? null : seca.de * k, para: seca.para === null ? null : seca.para * k, p: seca.p, molhado: seca.molhado }, fim, volta, SOB_A_COMPORTA_U)
+  }
+
   /** Os níveis e as lajes de agora no `uVagas`; a cobertura das pontes só aparece com alguma água subindo ou molhada. */
   function escreverVagas(): void {
     let algumaAlta = false
     vagas.fill(0)
     // Sem seco: nenhum pedaço (o `extra` sem fim). O shader seca `lo <= d < hi` ou `d >= extra`.
     for (let i = 0; i < VAGAS_DO_CAMPO; i += 1) secosNoShader.set([0, 0, 0, SEM_FIM], 4 * i)
-    const k = uPorPxDoCampo()
     vagasNaPlaca.forEach(({ id, volta, fim }, i) => {
       const { nivel, molhada } = niveis.estado(id)
       vagas[4 * i] = nivel
@@ -393,7 +408,9 @@ export function criarAguaDoMapa(dep: {
       vagas[4 * i + 2] = volta
       if (nivel > 0.001 || molhada > 0.001) algumaAlta = true
       const seca = secas.estado(id)
-      const faixa = faixaSeca({ de: seca.de === null ? null : seca.de * k, para: seca.para === null ? null : seca.para * k, p: seca.p }, fim + MARGEM_DO_ENCHARCADO_U, volta)
+      // A força do leito encharcado atrás da água que sai (some no fim do fechar, junto com ela).
+      vagas[4 * i + 3] = seca.molhado
+      const faixa = faixaDaSeca(id, fim, volta)
       if (faixa !== null) secosNoShader.set([faixa.corte, faixa.lo, faixa.hi, faixa.extra], 4 * i)
     })
     camadaSobreAsPontes.visible = campo !== null && cobertura !== null && cobertura.modo[1] > 0 && algumaAlta
@@ -729,9 +746,8 @@ export function criarAguaDoMapa(dep: {
     secoNoRio(id, s) {
       const vaga = vagasNaPlaca.find((v) => v.id === id)
       if (vaga === undefined) return 0
-      const seca = secas.estado(id)
       const k = uPorPxDoCampo()
-      const faixa = faixaSeca({ de: seca.de === null ? null : seca.de * k, para: seca.para === null ? null : seca.para * k, p: seca.p }, vaga.fim + MARGEM_DO_ENCHARCADO_U, vaga.volta)
+      const faixa = faixaDaSeca(id, vaga.fim, vaga.volta)
       if (faixa === null) return 0
       let d = s * k - faixa.corte
       if (vaga.volta > 0) d = ((d % vaga.volta) + vaga.volta) % vaga.volta

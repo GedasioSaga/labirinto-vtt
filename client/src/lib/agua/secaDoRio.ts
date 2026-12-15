@@ -1,18 +1,29 @@
 import { cubicBezier, TROCA_REDUZIDA_MS } from './trocaDeNivel'
 
-/** ABRIU: a água volta correndo (arranca rápido e freia ao chegar na foz). */
-export const curvaDeAbrir = cubicBezier(0.2, 0.6, 0.35, 1)
-/** FECHOU: a água escorre já no primeiro décimo e assenta no fim (o canal esvaziando). */
-export const curvaDeFechar = cubicBezier(0.25, 0.46, 0.45, 0.94)
+/**
+ * ABRIU: a água arranca rápido (mais do dobro da média no começo), anda quase reta pelo meio e chega à ponta do rio
+ * no fim do tempo da ficha. Volta 3 do conselho (14/12/2026): a de antes freava cedo e enchia o rio em 0,9 s.
+ */
+export const curvaDeAbrir = cubicBezier(0.1, 0.24, 0.82, 0.68)
+/**
+ * FECHOU: a água já se mexe no primeiro décimo, a ponta de trás dela anda quase reta (a correnteza leva o resto) e o
+ * último trecho escorre um tico mais rápido até a ponta do rio, no fim do tempo da ficha. Volta 3: a de antes fazia
+ * quase tudo no primeiro segundo. Medido na cena: `e2e/prova-comporta.spec.ts`.
+ */
+export const curvaDeFechar = cubicBezier(0.3, 0.22, 0.78, 0.7)
+
+/** Do fechar, a parte final do tempo (0 a 1) em que o leito ENCHARCADO atrás da água seca e some junto com ela. */
+const SECA_O_ENCHARCADO_DESDE = 0.85
 
 /**
  * O RIO SECANDO E ENCHENDO no desenho (comporta, pedido de 14/12/2026, `lib/agua/comporta.ts`). Lógica pura: o
  * shader (`pixi/aguaDoMapa.ts`) só lê, por água, o pedaço seco de agora.
  *
- * - Fechou: a água sai rio abaixo, e a ponta de trás dela anda da comporta até a foz. Abriu: a água volta, e a
- *   ponta da frente anda da comporta até a foz. As duas no tempo da comporta (`segundos`, 1 a 5; 3 por padrão), na
- *   curva das trocas de nível da água (`curvaDaTroca`, devagar-rápido-devagar: é a água se movendo na tela, a mesma
- *   língua da subida e da descida). A frente nunca volta para trás.
+ * - Fechou: a água sai rio abaixo, e a ponta de trás dela anda da comporta até a ponta do rio. Abriu: a água volta,
+ *   e a ponta da frente anda da comporta até a ponta do rio. As duas no tempo da comporta (`segundos`, 1 a 5; 3 por
+ *   padrão), cada uma na sua curva (`curvaDeFechar`, `curvaDeAbrir`). A frente nunca volta para trás.
+ * - A ponta é a do rio de verdade (`fim` de `faixaSeca`): quem desenha passa a medida da ponta mais a folga da frente
+ *   torta, e nada além. O leito encharcado atrás da água que sai some no fim do fechar (`molhado`), junto com ela.
  * - Trocar no meio não corta a troca: o pedido novo espera a de agora acabar (a água não pula de lugar).
  * - Com "menos movimento" ou os efeitos do mapa desligados, a troca leva 200 ms.
  * - O rio que aparece pela primeira vez (mapa aberto, piso trocado) já nasce como está, sem secar na frente de ninguém.
@@ -24,11 +35,15 @@ export interface AlvoDaSeca {
   segundos: number
 }
 
-/** A troca de agora: de onde para onde (`null` = cheio) e o avanço já com a curva (0 a 1). Parado: `de === para`, `p = 1`. */
+/**
+ * A troca de agora: de onde para onde (`null` = cheio) e o avanço já com a curva (0 a 1). Parado: `de === para`,
+ * `p = 1`. `molhado`: a força do leito encharcado atrás da água que sai (1; cai a 0 no fim do fechar).
+ */
 export interface EstadoDaSeca {
   de: number | null
   para: number | null
   p: number
+  molhado: number
 }
 
 interface Troca {
@@ -38,6 +53,7 @@ interface Troca {
   dur: number
   ativa: boolean
   p: number
+  molhado: number
   /** Os segundos da última comporta que fechou este rio (abrir leva o mesmo tempo). */
   segundos: number
   /** A troca de agora devolve a água (curva de abrir) ou a tira (curva de fechar). */
@@ -62,6 +78,12 @@ const SEGUNDOS_SEM_COMPORTA = 3
 /** Duas medidas que diferem menos que isto são o mesmo corte (a conta da curva não treme o rio). */
 const MESMO_CORTE = 0.5
 
+/** O smoothstep de 0 a 1 (fora, preso nas pontas). */
+function suave(x: number): number {
+  const t = Math.min(1, Math.max(0, x))
+  return t * t * (3 - 2 * t)
+}
+
 const mesmo = (a: number | null, b: number | null): boolean => (a === null || b === null ? a === b : Math.abs(a - b) < MESMO_CORTE)
 
 export function criarSecasDosRios(): SecasDosRios {
@@ -77,6 +99,7 @@ export function criarSecasDosRios(): SecasDosRios {
     troca.dur = reduzido ? TROCA_REDUZIDA_MS : Math.max(1, troca.segundos * 1000)
     troca.ativa = !mesmo(troca.de, para)
     troca.p = troca.ativa ? 0 : 1
+    troca.molhado = 1
     if (!troca.ativa) troca.de = para
   }
 
@@ -85,8 +108,10 @@ export function criarSecasDosRios(): SecasDosRios {
     const bruto = Math.min(1, Math.max(0, (agora - troca.t0) / troca.dur))
     // `max`: nunca para trás, nem com o relógio de quadro que volta um tico.
     troca.p = Math.max(troca.p, (troca.abrindo === true ? curvaDeAbrir : curvaDeFechar)(bruto))
+    troca.molhado = troca.abrindo === true ? 1 : 1 - suave((bruto - SECA_O_ENCHARCADO_DESDE) / (1 - SECA_O_ENCHARCADO_DESDE))
     if (bruto < 1) return true
     troca.p = 1
+    troca.molhado = 1
     troca.ativa = false
     troca.de = troca.para
     const fila = troca.fila
@@ -103,7 +128,7 @@ export function criarSecasDosRios(): SecasDosRios {
       const troca = trocas.get(id)
       const para = alvo === null ? null : alvo.s
       if (troca === undefined) {
-        trocas.set(id, { de: para, para, t0: agora, dur: 0, ativa: false, p: 1, segundos: alvo?.segundos ?? SEGUNDOS_SEM_COMPORTA })
+        trocas.set(id, { de: para, para, t0: agora, dur: 0, ativa: false, p: 1, molhado: 1, segundos: alvo?.segundos ?? SEGUNDOS_SEM_COMPORTA })
         return
       }
       if (troca.ativa) {
@@ -128,7 +153,7 @@ export function criarSecasDosRios(): SecasDosRios {
     },
     estado(id) {
       const troca = trocas.get(id)
-      return troca === undefined ? { de: null, para: null, p: 1 } : { de: troca.de, para: troca.para, p: troca.p }
+      return troca === undefined ? { de: null, para: null, p: 1, molhado: 1 } : { de: troca.de, para: troca.para, p: troca.p, molhado: troca.molhado }
     },
     manter(vivas) {
       for (const id of [...trocas.keys()]) if (!vivas.has(id)) trocas.delete(id)
@@ -145,18 +170,25 @@ export const SEM_FIM = 1e6
 
 /**
  * O pedaço seco do rio para o shader, a partir do corte: seco quando `lo <= d < hi` ou `d >= extra`, com `d` a
- * medida desde `corte` (no anel, dando a volta). `null` = o rio cheio. `fim`: a medida da foz; `volta`: o
- * comprimento do anel (0 = não é anel). Tudo na mesma medida do estado.
+ * medida desde `corte` (no anel, dando a volta). `null` = o rio cheio. `fim`: a medida da ponta do rio (já com a folga
+ * da frente torta do desenho); `volta`: o comprimento do anel (0 = não é anel). Tudo na mesma medida do estado.
  */
-export function faixaSeca(estado: EstadoDaSeca, fim: number, volta: number): { corte: number; lo: number; hi: number; extra: number } | null {
+export function faixaSeca(estado: EstadoDaSeca, fim: number, volta: number, sobAComporta = 0): { corte: number; lo: number; hi: number; extra: number } | null {
   const { de, para, p } = estado
   if (de === null && para === null) return null
   if (de !== null && para !== null && (mesmo(de, para) || volta > 0)) return { corte: para, lo: 0, hi: 0, extra: 0 }
   const ate = (c: number): number => (volta > 0 ? volta : Math.max(0, fim - c))
-  // Fechou: a ponta de trás da água sai da comporta e vai até a foz.
-  if (de === null && para !== null) return { corte: para, lo: 0, hi: p * ate(para), extra: SEM_FIM }
-  // Abriu: a frente da água sai da comporta e vai até a foz.
-  if (de !== null && para === null) return { corte: de, lo: 0, hi: 0, extra: p * ate(de) }
+  // A frente nasce na beira de baixo da peça (`sobAComporta`: o trecho escondido embaixo dela), não no meio: o
+  // primeiro décimo da troca já aparece na tela. Volta 3 do conselho (14/12/2026).
+  const andou = (c: number): number => {
+    const total = ate(c)
+    const nasce = Math.min(sobAComporta, total)
+    return nasce + p * (total - nasce)
+  }
+  // Fechou: a ponta de trás da água sai da comporta e vai até a ponta do rio.
+  if (de === null && para !== null) return { corte: para, lo: 0, hi: andou(para), extra: SEM_FIM }
+  // Abriu: a frente da água sai da comporta e vai até a ponta do rio.
+  if (de !== null && para === null) return { corte: de, lo: 0, hi: 0, extra: andou(de) }
   if (de === null || para === null) return null
   // Fechou uma de mais acima: o trecho entre as duas esvazia, e abaixo da de baixo continua seco.
   if (para < de) return { corte: para, lo: 0, hi: p * (de - para), extra: de - para }

@@ -9,13 +9,18 @@ import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from
 /**
  * PROVA DA COMPORTA QUE CORTA A ÁGUA (pedido de 14/12/2026, `lib/agua/comporta.ts`). Não é jornada nem portão; só
  * roda com PROVA_COMPORTA=1. O mapa: três rios em pé, cada um com uma comporta deitada no meio (aberta), e a Lara
- * entre os dois primeiros. O mestre abre e fecha pela troca de versão (`trocarVersaoDoMovel`): estas comportas já
- * cortam a água, então é o mesmo que o `trocarComporta` do menu e da ficha faz (o gesto está na jornada).
+ * entre os dois primeiros. O mestre abre e fecha pelo `trocarComporta` (o mesmo do menu e da ficha; o gesto está na
+ * jornada). Volta 3 do conselho (14/12/2026):
+ * - o 1º fechamento da sessão, num app do zero: o quadro de 0,1 s sem a caixa de linhas provisória, nenhuma imagem
+ *   nova começada e o pico do quadro perto do parado;
+ * - a FRENTE DA ÁGUA medida na cena filmada (os pixels do leito a cada 0,1 s), no tempo da ficha (3 s), com o gráfico
+ *   em `docs/design/comporta/frente-da-agua.svg`.
  * Saída: `docs/design/comporta/app/` (as fotos do mestre e da jogadora, a folha de contato e o relato com o p95).
  */
 test.use({ trace: 'off', video: 'off', viewport: { width: 1280, height: 800 } })
 
 const PASTA_DA_PROVA = '../docs/design/comporta/app'
+const GRAFICO = '../docs/design/comporta/frente-da-agua.svg'
 const AVENTURA = 'TESTE-CLAUDE Comporta'
 const ID_CENA = 'scene_comporta'
 const CHAVE_DO_MAPA = 'map_comporta'
@@ -36,6 +41,11 @@ const COMPORTAS = XS.map((_, i) => `comporta-${i + 1}`)
 const DEPOIS_DA_TROCA_MS = 4_000
 const BEIRA_DO_ABISMO = 470
 const FIM_DO_TERCEIRO = 500
+const PONTA_DO_RIO = ALTURA - 20
+/** O leito filmado no rio do meio (px de mundo): logo abaixo da peça da comporta até a ponta do rio (o último ponto). */
+const LEITO = { x: XS[1], de: MEIO + 35, ate: PONTA_DO_RIO }
+/** A prova da frente: amostra a cada 0,1 s por 3,6 s; a folha, um quadro a cada 0,3 s (12). */
+const FILME_MS = 3_600
 
 function parede(id: string, x1: number, y1: number, x2: number, y2: number): Wall {
   return { id, x1, y1, x2, y2, blocksLight: true, blocksMove: true, door: null }
@@ -45,7 +55,7 @@ function mapa(): MapData {
   const base = createEmptyMap(CHAVE_DO_MAPA, AVENTURA, COLUNAS, LINHAS, GRADE)
   const lara: Token = { id: 'tok-lara', characterId: null, name: FICHA, x: 425, y: 225, size: 1, image: null, color: '#3cff00' }
   // O terceiro rio cai num abismo (a cachoeira some com o rio seco e volta ao abrir).
-  const aguas: Agua[] = XS.map((x, i) => ({ id: `rio-${i + 1}`, tipo: 'rio', cor: '#4b87a8', largura: 2, barra: true, pontos: [{ x, y: 20 }, { x, y: i === 2 ? FIM_DO_TERCEIRO : ALTURA - 20 }] }))
+  const aguas: Agua[] = XS.map((x, i) => ({ id: `rio-${i + 1}`, tipo: 'rio', cor: '#4b87a8', largura: 2, barra: true, pontos: [{ x, y: 20 }, { x, y: i === 2 ? FIM_DO_TERCEIRO : PONTA_DO_RIO }] }))
   const abismo: Abismo = { id: 'abismo', pontos: [{ x: XS[2] - 100, y: BEIRA_DO_ABISMO }, { x: XS[2] + 100, y: BEIRA_DO_ABISMO }, { x: XS[2] + 100, y: ALTURA - 10 }, { x: XS[2] - 100, y: ALTURA - 10 }] }
   const props: Prop[] = XS.map((x, i) => ({ id: COMPORTAS[i], src: '', x, y: MEIO, width: 2 * GRADE, height: GRADE, rotation: 0, linkedMapPath: null, mobilia: 'comporta', mobiliaVersao: 'aberta', cortaAgua: { segundos: 3 } }))
   return {
@@ -64,21 +74,54 @@ function disco(): Record<string, string> {
   return { [`${PASTA}/map.json`]: serializeMap(mapa()), [`${PASTA}/adventure.json`]: JSON.stringify(aventura, null, 2) }
 }
 
+/** O quadro do canvas fica até o próximo: sem isso o drawImage pega o buffer já limpo (deixa o quadro um nada mais caro). */
+async function guardarOQuadro(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext
+    Reflect.set(HTMLCanvasElement.prototype, 'getContext', function (this: HTMLCanvasElement, tipo: string, opcoes?: Record<string, unknown>) {
+      return Reflect.apply(original, this, [tipo, tipo === 'webgl2' || tipo === 'webgl' ? { ...(opcoes ?? {}), preserveDrawingBuffer: true } : opcoes])
+    })
+  })
+}
+
+/** O canvas do mestre já mostra água (azul) no ponto do mundo? (o shader da água aquece em segundo plano) */
+async function aguaNaTela(page: Page, p: { x: number; y: number }): Promise<boolean> {
+  return page.evaluate(async (p) => {
+    const url = performance.getEntriesByType('resource').map((e) => e.name).find((nome) => new URL(nome).pathname === '/src/stores/mapStore.ts') ?? '/src/stores/mapStore.ts'
+    const mapas: typeof import('/src/stores/mapStore.ts') = await import(/* @vite-ignore */ url)
+    const cv = document.querySelector('canvas')
+    if (!(cv instanceof HTMLCanvasElement)) return false
+    const k = cv.width / cv.getBoundingClientRect().width
+    const { x, y, scale } = mapas.useMapStore.getState().camera
+    const c = document.createElement('canvas')
+    c.width = 1
+    c.height = 1
+    const ctx = c.getContext('2d', { willReadFrequently: true })
+    if (ctx === null) return false
+    ctx.drawImage(cv, (p.x * scale + x) * k, (p.y * scale + y) * k, 1, 1, 0, 0, 1, 1)
+    const [r, , b] = ctx.getImageData(0, 0, 1, 1).data
+    return b > r + 10
+  }, p)
+}
+
 type Quadro = { url: string; ms: number }
+type Amostra = { ms: number; pct: number }
+type Retangulo = [number, number, number, number]
 
 /** Grava recortes (retângulo de MUNDO) do canvas do mestre nos instantes `tempos` (ms) depois de trocar a comporta. */
-async function gravar(page: Page, mundo: [number, number, number, number], tempos: number[], id: string, versao: 'aberta' | 'fechada'): Promise<Quadro[]> {
+async function gravar(page: Page, mundo: Retangulo, tempos: number[], id: string, versao: 'aberta' | 'fechada'): Promise<Quadro[]> {
   return page.evaluate(async ({ mundo, tempos, id, versao }) => {
     const url = performance.getEntriesByType('resource').map((e) => e.name).find((nome) => new URL(nome).pathname === '/src/stores/mapStore.ts') ?? '/src/stores/mapStore.ts'
     const mapas: typeof import('/src/stores/mapStore.ts') = await import(/* @vite-ignore */ url)
-    const cv = document.querySelector('canvas') as HTMLCanvasElement
+    const cv = document.querySelector('canvas')
+    if (!(cv instanceof HTMLCanvasElement)) throw new Error('sem canvas')
     const caixa = cv.getBoundingClientRect()
     const k = cv.width / caixa.width
     const { x: cx, y: cy, scale } = mapas.useMapStore.getState().camera
     const [x, y, w, h] = [(mundo[0] * scale + cx) * k, (mundo[1] * scale + cy) * k, mundo[2] * scale * k, mundo[3] * scale * k]
     const quadros: { url: string; ms: number }[] = []
     const t0 = performance.now()
-    mapas.useMapStore.getState().trocarVersaoDoMovel(id, versao)
+    mapas.useMapStore.getState().trocarComporta(id, versao)
     for (const alvo of tempos) {
       while (performance.now() < t0 + alvo) await new Promise((r) => requestAnimationFrame(r))
       await new Promise((r) => requestAnimationFrame(r))
@@ -92,6 +135,71 @@ async function gravar(page: Page, mundo: [number, number, number, number], tempo
   }, { mundo, tempos, id, versao })
 }
 
+/**
+ * FILMA a troca: a cada 0,1 s lê os pixels do leito (7 colunas de través, de 10 em 10 px) e acha a frente da água;
+ * a cada 0,3 s, o recorte `trecho` para a folha. Linha de água = a maioria das colunas azul (a poça, pequena, não
+ * vira maioria). Fechou: a frente é a 1ª linha de água (3 seguidas) descendo da comporta; abriu, a 1ª de leito seco.
+ * `pct`: quanto do leito, da comporta até a ponta do rio, a frente já andou (100 = acabou).
+ */
+async function filmar(page: Page, id: string, versao: 'aberta' | 'fechada', trecho: Retangulo): Promise<{ frente: Amostra[]; quadros: Quadro[] }> {
+  return page.evaluate(async ({ id, versao, trecho, leito, duracao }) => {
+    const url = performance.getEntriesByType('resource').map((e) => e.name).find((nome) => new URL(nome).pathname === '/src/stores/mapStore.ts') ?? '/src/stores/mapStore.ts'
+    const mapas: typeof import('/src/stores/mapStore.ts') = await import(/* @vite-ignore */ url)
+    const cv = document.querySelector('canvas')
+    if (!(cv instanceof HTMLCanvasElement)) throw new Error('sem canvas')
+    const caixa = cv.getBoundingClientRect()
+    const k = cv.width / caixa.width
+    const { x: cx, y: cy, scale } = mapas.useMapStore.getState().camera
+    const naTela = (wx: number, wy: number): [number, number] => [(wx * scale + cx) * k, (wy * scale + cy) * k]
+    const [sx, sy] = naTela(leito.x - 30, leito.de)
+    const [ex, ey] = naTela(leito.x + 30, leito.ate)
+    const sw = Math.max(2, Math.round(ex - sx))
+    const sh = Math.max(4, Math.round(ey - sy))
+    const tira = document.createElement('canvas')
+    tira.width = sw
+    tira.height = sh
+    const ctx = tira.getContext('2d', { willReadFrequently: true })
+    if (ctx === null) throw new Error('sem contexto 2d')
+    const COLUNAS_DA_TIRA = 7
+    const fecha = versao === 'fechada'
+    const frenteAgora = (): number => {
+      ctx.clearRect(0, 0, sw, sh)
+      ctx.drawImage(cv, sx, sy, sw, sh, 0, 0, sw, sh)
+      const px = ctx.getImageData(0, 0, sw, sh).data
+      const ehAgua = (linha: number): boolean => {
+        let n = 0
+        for (let c = 0; c < COLUNAS_DA_TIRA; c += 1) {
+          const i = (linha * sw + Math.round((c / (COLUNAS_DA_TIRA - 1)) * (sw - 1))) * 4
+          if (px[i + 2] > px[i] + 10) n += 1
+        }
+        return n >= 4
+      }
+      for (let linha = 0; linha + 2 < sh; linha += 1) if (ehAgua(linha) === fecha && ehAgua(linha + 1) === fecha && ehAgua(linha + 2) === fecha) return (100 * linha) / (sh - 1)
+      return 100
+    }
+    const [tx, ty] = naTela(trecho[0], trecho[1])
+    const [tw, th] = [trecho[2] * scale * k, trecho[3] * scale * k]
+    const frente: { ms: number; pct: number }[] = []
+    const quadros: { url: string; ms: number }[] = []
+    const t0 = performance.now()
+    mapas.useMapStore.getState().trocarComporta(id, versao)
+    for (let alvo = 0; alvo <= duracao; alvo += 100) {
+      while (performance.now() < t0 + alvo) await new Promise((r) => requestAnimationFrame(r))
+      await new Promise((r) => requestAnimationFrame(r))
+      const ms = Math.round(performance.now() - t0)
+      frente.push({ ms, pct: Math.round(frenteAgora() * 10) / 10 })
+      if (alvo % 300 === 0 && quadros.length < 12) {
+        const c = document.createElement('canvas')
+        c.width = 96
+        c.height = Math.round((96 * th) / tw)
+        c.getContext('2d')?.drawImage(cv, tx, ty, tw, th, 0, 0, c.width, c.height)
+        quadros.push({ url: c.toDataURL('image/png'), ms })
+      }
+    }
+    return { frente, quadros }
+  }, { id, versao, trecho, leito: LEITO, duracao: FILME_MS })
+}
+
 /** Os quadros (rAF) e as tarefas longas durante `ms`, depois de trocar as comportas. */
 async function medir(page: Page, ms: number, ids: readonly string[], versao: 'aberta' | 'fechada'): Promise<{ p95: number; maior: number; longas: number[] }> {
   return page.evaluate(async ({ ms, ids, versao }) => {
@@ -100,7 +208,7 @@ async function medir(page: Page, ms: number, ids: readonly string[], versao: 'ab
     const longas: number[] = []
     const obs = new PerformanceObserver((l) => { for (const e of l.getEntries()) longas.push(Math.round(e.duration)) })
     obs.observe({ type: 'longtask' })
-    for (const id of ids) mapas.useMapStore.getState().trocarVersaoDoMovel(id, versao)
+    for (const id of ids) mapas.useMapStore.getState().trocarComporta(id, versao)
     const deltas: number[] = []
     let antes = performance.now()
     const fim = antes + ms
@@ -117,97 +225,71 @@ async function medir(page: Page, ms: number, ids: readonly string[], versao: 'ab
   }, { ms, ids, versao })
 }
 
-test.afterEach(async () => {
-  await fecharAsJogadoras()
-})
+/**
+ * O 1º FECHAMENTO da sessão: as imagens começadas pelo raster dos móveis antes e depois, os quadros e as tarefas
+ * longas por `ms`, e o recorte da comporta (4x) nos instantes `tempos`.
+ */
+async function primeiroFechamento(page: Page, id: string, mundo: Retangulo, tempos: number[], ms: number): Promise<{ novas: number; p95: number; maior: number; longas: number[]; quadros: Quadro[] }> {
+  return page.evaluate(async ({ id, mundo, tempos, ms }) => {
+    const acha = (caminho: string): string => performance.getEntriesByType('resource').map((e) => e.name).find((nome) => new URL(nome).pathname === caminho) ?? caminho
+    const mapas: typeof import('/src/stores/mapStore.ts') = await import(/* @vite-ignore */ acha('/src/stores/mapStore.ts'))
+    const moveis: typeof import('/src/pixi/rasterDosMoveis.ts') = await import(/* @vite-ignore */ acha('/src/pixi/rasterDosMoveis.ts'))
+    const cv = document.querySelector('canvas')
+    if (!(cv instanceof HTMLCanvasElement)) throw new Error('sem canvas')
+    const caixa = cv.getBoundingClientRect()
+    const k = cv.width / caixa.width
+    const { x: cx, y: cy, scale } = mapas.useMapStore.getState().camera
+    const [x, y, w, h] = [(mundo[0] * scale + cx) * k, (mundo[1] * scale + cy) * k, mundo[2] * scale * k, mundo[3] * scale * k]
+    const antes = moveis.rasterDosMoveis().geradas
+    const longas: number[] = []
+    const obs = new PerformanceObserver((l) => { for (const e of l.getEntries()) longas.push(Math.round(e.duration)) })
+    obs.observe({ type: 'longtask' })
+    const deltas: number[] = []
+    const quadros: { url: string; ms: number }[] = []
+    const t0 = performance.now()
+    mapas.useMapStore.getState().trocarComporta(id, 'fechada')
+    let anterior = t0
+    let proximo = 0
+    while (performance.now() < t0 + ms) {
+      await new Promise((r) => requestAnimationFrame(r))
+      const agora = performance.now()
+      deltas.push(agora - anterior)
+      anterior = agora
+      if (proximo < tempos.length && agora - t0 >= tempos[proximo]) {
+        const c = document.createElement('canvas')
+        c.width = Math.round(w * 2)
+        c.height = Math.round(h * 2)
+        const ctx = c.getContext('2d')
+        if (ctx !== null) {
+          ctx.imageSmoothingEnabled = false
+          ctx.drawImage(cv, x, y, w, h, 0, 0, c.width, c.height)
+        }
+        quadros.push({ url: c.toDataURL('image/png'), ms: Math.round(agora - t0) })
+        proximo += 1
+      }
+    }
+    await new Promise((r) => setTimeout(r, 50))
+    obs.disconnect()
+    deltas.sort((a, b) => a - b)
+    return { novas: moveis.rasterDosMoveis().geradas - antes, p95: Math.round(deltas[Math.floor(0.95 * (deltas.length - 1))] * 10) / 10, maior: Math.round(deltas[deltas.length - 1]), longas, quadros }
+  }, { id, mundo, tempos, ms })
+}
 
-test('prova da comporta: o rio seca e enche no mestre e na jogadora, folha de contato e p95', async ({ page: mestre, browser, baseURL }) => {
-  test.skip(process.env.PROVA_COMPORTA !== '1', 'só a prova da comporta (PROVA_COMPORTA=1)')
-  test.setTimeout(300_000)
-  mestre.setDefaultTimeout(15_000)
-  mestre.setDefaultNavigationTimeout(180_000)
-  if (baseURL === undefined) throw new Error('sem baseURL no playwright.config')
-  mkdirSync(PASTA_DA_PROVA, { recursive: true })
-  const relato: string[] = []
-  // Só para a folha de contato: o quadro fica no canvas até o próximo (sem isso o drawImage pega o buffer já limpo).
-  await mestre.addInitScript(() => {
-    const original = HTMLCanvasElement.prototype.getContext
-    Reflect.set(HTMLCanvasElement.prototype, 'getContext', function (this: HTMLCanvasElement, tipo: string, opcoes?: Record<string, unknown>) {
-      return Reflect.apply(original, this, [tipo, tipo === 'webgl2' || tipo === 'webgl' ? { ...(opcoes ?? {}), preserveDrawingBuffer: true } : opcoes])
-    })
-  })
-  const rede = await mestreAbreAMesa(mestre, { arquivos: disco(), aventura: AVENTURA, codigo: CODIGO, guardaAsGravacoes: false })
-  const jogadora = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: BIA, viewport: TELA, espera: 10_000 })
-  await expect.poll(() => mestre.locator('#lb-rail-panel-room').innerText(), { timeout: 10_000 }).toContain(BIA)
-  await mestreAtribui(mestre, BIA, FICHA)
-  await esconderColunaDireita(mestre)
-  await mestre.waitForTimeout(2_500)
-  relato.push('Chromium do Playwright, 1280 x 800, preserveDrawingBuffer ligado no mestre (para a folha; deixa o quadro um nada mais caro)')
-
-  const tela = await mestre.locator('canvas').first().boundingBox()
-  if (tela === null) throw new Error('sem canvas')
-  await mestre.screenshot({ path: `${PASTA_DA_PROVA}/1-mestre-aberta.png`, clip: tela })
-  await jogadora.screenshot({ path: `${PASTA_DA_PROVA}/2-jogadora-aberta.png` })
-
-  // A ficha da comporta (a seção Comporta), pelo clique no objeto.
-  const naTela = await mestre.evaluate(async ({ x, y }) => {
-    const url = performance.getEntriesByType('resource').map((e) => e.name).find((nome) => new URL(nome).pathname === '/src/stores/mapStore.ts') ?? '/src/stores/mapStore.ts'
-    const mapas: typeof import('/src/stores/mapStore.ts') = await import(/* @vite-ignore */ url)
-    const caixa = (document.querySelector('canvas') as HTMLCanvasElement).getBoundingClientRect()
-    const cam = mapas.useMapStore.getState().camera
-    return { x: caixa.left + x * cam.scale + cam.x, y: caixa.top + y * cam.scale + cam.y }
-  }, { x: XS[0], y: MEIO })
-  await mestre.mouse.click(naTela.x, naTela.y)
-  await mestre.waitForTimeout(600)
-  // Exato: o resumo da seção ("Aberta, corta a água") também casa por trecho e fica escondido com a seção aberta.
-  await mestre.getByText('Corta a água', { exact: true }).scrollIntoViewIfNeeded()
-  await mestre.screenshot({ path: `${PASTA_DA_PROVA}/10-ficha-da-comporta.png`, clip: { x: 0, y: 0, width: 340, height: 800 } })
-  await mestre.keyboard.press('Escape')
-  await mestre.mouse.move(5, 5)
-  await mestre.waitForTimeout(400)
-
-  // A folha: o rio do meio fechando e abrindo até a foz, e a cachoeira do terceiro sumindo e voltando; 12 quadros, um a cada 0,3 s.
-  const trecho: [number, number, number, number] = [XS[1] - 100, MEIO - 40, 200, ALTURA - MEIO + 40]
-  const queda: [number, number, number, number] = [XS[2] - 110, MEIO - 40, 220, ALTURA - MEIO + 40]
-  const passos = Array.from({ length: 12 }, (_, i) => i * 300)
-  const fecha = await gravar(mestre, trecho, passos, COMPORTAS[1], 'fechada')
-  await mestre.waitForTimeout(1_500)
-  const abre = await gravar(mestre, trecho, passos, COMPORTAS[1], 'aberta')
-  await mestre.waitForTimeout(DEPOIS_DA_TROCA_MS)
-  const someACachoeira = await gravar(mestre, queda, passos, COMPORTAS[2], 'fechada')
-  await mestre.waitForTimeout(1_500)
-  const voltaACachoeira = await gravar(mestre, queda, passos, COMPORTAS[2], 'aberta')
-  await mestre.waitForTimeout(DEPOIS_DA_TROCA_MS)
-
-  // O p95 com as três comportas juntas.
-  const fechando = await medir(mestre, 4_000, COMPORTAS, 'fechada')
-  relato.push(`3 comportas fechando juntas (4 s): quadro p95 ${fechando.p95} ms, maior ${fechando.maior} ms, tarefas longas ${JSON.stringify(fechando.longas)}`)
-  await mestre.waitForTimeout(1_000)
-  await mestre.screenshot({ path: `${PASTA_DA_PROVA}/3-mestre-fechada.png`, clip: tela })
-  await jogadora.waitForTimeout(1_000)
-  await jogadora.screenshot({ path: `${PASTA_DA_PROVA}/4-jogadora-fechada.png` })
-  const abrindo = await medir(mestre, 4_000, COMPORTAS, 'aberta')
-  relato.push(`3 comportas abrindo juntas (4 s): quadro p95 ${abrindo.p95} ms, maior ${abrindo.maior} ms, tarefas longas ${JSON.stringify(abrindo.longas)}`)
-  const parado = await medir(mestre, 2_000, [], 'aberta')
-  relato.push(`sem troca, os 3 rios correndo (2 s): quadro p95 ${parado.p95} ms, maior ${parado.maior} ms, tarefas longas ${JSON.stringify(parado.longas)}`)
-
-  const linhas: [string, Quadro[]][] = [
-    ['Fechou: a água sai da comporta até a foz (3 s)', fecha],
-    ['Abriu: a água volta da comporta até a foz (3 s)', abre],
-    ['Fechou: a cachoeira para quando a água passa por ela', someACachoeira],
-    ['Abriu: a cachoeira volta com a água', voltaACachoeira],
-  ]
-  await mestre.evaluate(async (linhas) => {
+/** Monta a folha (linhas de quadros com o tempo embaixo de cada um) e grava em `caminho`. */
+async function montarFolha(page: Page, linhas: [string, Quadro[]][], caminho: string): Promise<void> {
+  await page.evaluate(async (linhas) => {
     const G = 10
     const TOPO = 26
     const ROD = 22
     const cv = document.createElement('canvas')
     const imgs = await Promise.all(linhas.map(async ([, q]) => Promise.all(q.map(async (f) => { const i = new Image(); i.src = f.url; await i.decode(); return i }))))
-    const L = imgs[0][0].width
+    const L = Math.max(...imgs.map((linha) => linha[0].width))
+    const porLinha = Math.max(...imgs.map((linha) => linha.length))
     const altDe = (r: number): number => imgs[r][0].height
-    cv.width = G + 12 * (L + G)
+    cv.width = G + porLinha * (L + G)
     cv.height = linhas.reduce((s, _, r) => s + TOPO + altDe(r) + ROD, G)
-    const ctx = cv.getContext('2d') as CanvasRenderingContext2D
+    const ctx = cv.getContext('2d')
+    if (ctx === null) throw new Error('sem contexto 2d')
     ctx.fillStyle = '#121214'
     ctx.fillRect(0, 0, cv.width, cv.height)
     let y = G
@@ -230,7 +312,192 @@ test('prova da comporta: o rio seca e enche no mestre e na jogadora, folha de co
     caixa.append(cv)
     document.body.append(caixa)
   }, linhas)
-  await mestre.locator('#folha').screenshot({ path: `${PASTA_DA_PROVA}/5-folha-de-contato.png` })
-  await mestre.evaluate(() => document.getElementById('folha')?.remove())
+  await page.locator('#folha').screenshot({ path: caminho })
+  await page.evaluate(() => document.getElementById('folha')?.remove())
+}
+
+/** A frente na amostra mais perto de `s` segundos (%). */
+function frenteEm(amostras: Amostra[], s: number): number {
+  let melhor = amostras[0]
+  for (const a of amostras) if (Math.abs(a.ms - s * 1000) < Math.abs(melhor.ms - s * 1000)) melhor = a
+  return melhor.pct
+}
+
+/** Quando a frente chegou à ponta (ms), ou `null`. */
+function chegouAPonta(amostras: Amostra[]): number | null {
+  return amostras.find((a) => a.pct >= 99.5)?.ms ?? null
+}
+
+/** O gráfico (SVG) da frente medida na cena: tempo em x, quanto do leito a frente andou em y. */
+function graficoSvg(fecha: Amostra[], abre: Amostra[]): string {
+  const L = 680
+  const A = 340
+  const m = 52
+  const px = (ms: number): number => m + (ms / FILME_MS) * (L - 2 * m)
+  const py = (pct: number): number => A - m - (pct / 100) * (A - 2 * m)
+  const linha = (amostras: Amostra[], cor: string): string => {
+    const pontos = amostras.map((a) => `${px(a.ms).toFixed(1)},${py(a.pct).toFixed(1)}`)
+    const bolinhas = amostras.map((a) => `<circle cx="${px(a.ms).toFixed(1)}" cy="${py(a.pct).toFixed(1)}" r="2.2" fill="${cor}"/>`)
+    return `<polyline fill="none" stroke="${cor}" stroke-width="2" points="${pontos.join(' ')}"/>${bolinhas.join('')}`
+  }
+  const marcas = [0, 1, 2, 3].map((s) => `<line x1="${px(s * 1000)}" y1="${A - m}" x2="${px(s * 1000)}" y2="${m}" stroke="#e3e3e3"/><text x="${px(s * 1000)}" y="${A - m + 16}" font-size="11" text-anchor="middle">${s} s</text>`).join('')
+  const nivel = [0, 50, 100].map((p) => `<text x="${m - 6}" y="${py(p) + 4}" font-size="10" text-anchor="end" fill="#666">${p}%</text>`).join('')
+  const faixa = `<rect x="${px(1200)}" y="${m}" width="${px(2700) - px(1200)}" height="${A - 2 * m}" fill="#f3efe6"/><text x="${px(1200) + 4}" y="${m + 12}" font-size="10" fill="#8a7a5a">água ainda andando de 1,2 a 2,7 s</text>`
+  const ficha = `<line x1="${px(3000)}" y1="${m}" x2="${px(3000)}" y2="${A - m}" stroke="#444" stroke-dasharray="3 3"/><text x="${px(3000) + 4}" y="${m + 26}" font-size="10" fill="#444">3 s (a ficha)</text>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${L}" height="${A}" font-family="sans-serif"><rect width="100%" height="100%" fill="#fff"/>${faixa}${marcas}${nivel}${ficha}<text x="${m}" y="${m - 22}" font-size="13">Frente da água MEDIDA NA CENA (pixels do leito, a cada 0,1 s): rio do meio da prova, da comporta à ponta</text><text x="${m}" y="${m - 8}" font-size="10" fill="#666">e2e/prova-comporta.spec.ts, PROVA_COMPORTA=1; 0% = na comporta, 100% = na ponta do rio (leito todo seco ou todo cheio)</text>${linha(fecha, '#7a5a2a')}${linha(abre, '#2f6f9f')}<text x="${L - m - 160}" y="${A - m - 40}" font-size="11" fill="#7a5a2a">fechou: a água sai</text><text x="${L - m - 160}" y="${A - m - 24}" font-size="11" fill="#2f6f9f">abriu: a água volta</text></svg>`
+}
+
+test.afterEach(async () => {
+  await fecharAsJogadoras()
+})
+
+test('1º fechamento da sessão: a comporta já tem as duas versões desenhadas (sem caixa de linhas nem pico)', async ({ page: mestre }) => {
+  test.skip(process.env.PROVA_COMPORTA !== '1', 'só a prova da comporta (PROVA_COMPORTA=1)')
+  test.setTimeout(180_000)
+  mestre.setDefaultTimeout(15_000)
+  mestre.setDefaultNavigationTimeout(180_000)
+  mkdirSync(PASTA_DA_PROVA, { recursive: true })
+  await guardarOQuadro(mestre)
+  await mestreAbreAMesa(mestre, { arquivos: disco(), aventura: AVENTURA, codigo: CODIGO, guardaAsGravacoes: false })
+  await esconderColunaDireita(mestre)
+  await expect.poll(() => aguaNaTela(mestre, { x: XS[0], y: 450 }), { timeout: 60_000, message: 'a água aparece na tela' }).toBe(true)
+  await mestre.waitForTimeout(2_000)
+  const parado = await medir(mestre, 2_000, [], 'aberta')
+  const primeiro = await primeiroFechamento(mestre, COMPORTAS[0], [XS[0] - 70, MEIO - 40, 140, 80], [0, 100, 200, 400], 1_500)
+  await mestre.waitForTimeout(3_500)
+  // O controle: uma mudança qualquer do mapa (travar outro objeto), para separar o custo da comporta do de toda mudança.
+  const controle = await mestre.evaluate(async ({ id, ms }) => {
+    const url = performance.getEntriesByType('resource').map((e) => e.name).find((nome) => new URL(nome).pathname === '/src/stores/mapStore.ts') ?? '/src/stores/mapStore.ts'
+    const mapas: typeof import('/src/stores/mapStore.ts') = await import(/* @vite-ignore */ url)
+    const longas: number[] = []
+    const obs = new PerformanceObserver((l) => { for (const e of l.getEntries()) longas.push(Math.round(e.duration)) })
+    obs.observe({ type: 'longtask' })
+    const t0 = performance.now()
+    mapas.useMapStore.getState().updateProp(id, { locked: true })
+    let anterior = t0
+    let maior = 0
+    while (performance.now() < t0 + ms) {
+      await new Promise((r) => requestAnimationFrame(r))
+      const agora = performance.now()
+      maior = Math.max(maior, agora - anterior)
+      anterior = agora
+    }
+    await new Promise((r) => setTimeout(r, 50))
+    obs.disconnect()
+    return { maior: Math.round(maior), longas }
+  }, { id: COMPORTAS[2], ms: 1_500 })
+  await montarFolha(mestre, [['1º fechamento da sessão, app do zero: a comporta já fechada desde o 1º quadro', primeiro.quadros]], `${PASTA_DA_PROVA}/15-primeiro-fechamento.png`)
+  writeFileSync(
+    `${PASTA_DA_PROVA}/relato-primeiro-fechamento.txt`,
+    [
+      'Chromium do Playwright, 1280 x 800, preserveDrawingBuffer ligado, app do zero, 1 comporta',
+      `parado (2 s): quadro p95 ${parado.p95} ms, maior ${parado.maior} ms, tarefas longas ${JSON.stringify(parado.longas)}`,
+      `1º fechamento (1,5 s): quadro p95 ${primeiro.p95} ms, maior ${primeiro.maior} ms, tarefas longas ${JSON.stringify(primeiro.longas)}, imagens novas começadas ${primeiro.novas}`,
+      `controle, travar outro objeto (1,5 s): maior ${controle.maior} ms, tarefas longas ${JSON.stringify(controle.longas)}`,
+    ].join('\n') + '\n',
+  )
+  expect(primeiro.quadros.find((q) => q.ms >= 100)?.ms ?? Infinity, 'o quadro de 0,1 s existe').toBeLessThan(200)
+  expect(primeiro.novas, 'o 1º fechar não começa imagem nova: a versão fechada já estava pronta').toBe(0)
+  // O pico que sobra é o de qualquer mudança do mapa (o controle), não o da comporta: no máximo um quadro a mais que ele.
+  expect(primeiro.maior, 'o 1º fechar não pesa mais que uma mudança qualquer do mapa').toBeLessThanOrEqual(controle.maior + 17)
+  expect(Math.max(0, ...primeiro.longas), 'nenhuma tarefa de 200 ms ou mais').toBeLessThan(200)
+})
+
+test('prova da comporta: o rio seca e enche no mestre e na jogadora, frente medida, folha de contato e p95', async ({ page: mestre, browser, baseURL }) => {
+  test.skip(process.env.PROVA_COMPORTA !== '1', 'só a prova da comporta (PROVA_COMPORTA=1)')
+  test.setTimeout(300_000)
+  mestre.setDefaultTimeout(15_000)
+  mestre.setDefaultNavigationTimeout(180_000)
+  if (baseURL === undefined) throw new Error('sem baseURL no playwright.config')
+  mkdirSync(PASTA_DA_PROVA, { recursive: true })
+  const relato: string[] = []
+  await guardarOQuadro(mestre)
+  const rede = await mestreAbreAMesa(mestre, { arquivos: disco(), aventura: AVENTURA, codigo: CODIGO, guardaAsGravacoes: false })
+  const jogadora = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: BIA, viewport: TELA, espera: 10_000 })
+  await expect.poll(() => mestre.locator('#lb-rail-panel-room').innerText(), { timeout: 10_000 }).toContain(BIA)
+  await mestreAtribui(mestre, BIA, FICHA)
+  await esconderColunaDireita(mestre)
+  await mestre.waitForTimeout(2_500)
+  relato.push('Chromium do Playwright, 1280 x 800, preserveDrawingBuffer ligado no mestre (para a folha; deixa o quadro um nada mais caro)')
+
+  const tela = await mestre.locator('canvas').first().boundingBox()
+  if (tela === null) throw new Error('sem canvas')
+  await mestre.screenshot({ path: `${PASTA_DA_PROVA}/1-mestre-aberta.png`, clip: tela })
+  await jogadora.screenshot({ path: `${PASTA_DA_PROVA}/2-jogadora-aberta.png` })
+
+  // A ficha da comporta (a seção Comporta), pelo clique no objeto.
+  const naTela = await mestre.evaluate(async ({ x, y }) => {
+    const url = performance.getEntriesByType('resource').map((e) => e.name).find((nome) => new URL(nome).pathname === '/src/stores/mapStore.ts') ?? '/src/stores/mapStore.ts'
+    const mapas: typeof import('/src/stores/mapStore.ts') = await import(/* @vite-ignore */ url)
+    const cv = document.querySelector('canvas')
+    if (!(cv instanceof HTMLCanvasElement)) throw new Error('sem canvas')
+    const caixa = cv.getBoundingClientRect()
+    const cam = mapas.useMapStore.getState().camera
+    return { x: caixa.left + x * cam.scale + cam.x, y: caixa.top + y * cam.scale + cam.y }
+  }, { x: XS[0], y: MEIO })
+  await mestre.mouse.click(naTela.x, naTela.y)
+  await mestre.waitForTimeout(600)
+  // Exato: o resumo da seção ("Aberta, corta a água") também casa por trecho e fica escondido com a seção aberta.
+  await mestre.getByText('Corta a água', { exact: true }).scrollIntoViewIfNeeded()
+  await mestre.screenshot({ path: `${PASTA_DA_PROVA}/10-ficha-da-comporta.png`, clip: { x: 0, y: 0, width: 340, height: 800 } })
+  await mestre.keyboard.press('Escape')
+  await mestre.mouse.move(5, 5)
+  await mestre.waitForTimeout(400)
+
+  // A folha e a frente: o rio do meio fechando e abrindo, filmado; a cachoeira do terceiro sumindo e voltando.
+  const trecho: Retangulo = [XS[1] - 100, MEIO - 40, 200, ALTURA - MEIO + 40]
+  const queda: Retangulo = [XS[2] - 110, MEIO - 40, 220, ALTURA - MEIO + 40]
+  const passos = Array.from({ length: 12 }, (_, i) => i * 300)
+  const fecha = await filmar(mestre, COMPORTAS[1], 'fechada', trecho)
+  await mestre.waitForTimeout(1_500)
+  const abre = await filmar(mestre, COMPORTAS[1], 'aberta', trecho)
+  await mestre.waitForTimeout(DEPOIS_DA_TROCA_MS)
+  const someACachoeira = await gravar(mestre, queda, passos, COMPORTAS[2], 'fechada')
+  await mestre.waitForTimeout(1_500)
+  const voltaACachoeira = await gravar(mestre, queda, passos, COMPORTAS[2], 'aberta')
+  await mestre.waitForTimeout(DEPOIS_DA_TROCA_MS)
+
+  writeFileSync(GRAFICO, graficoSvg(fecha.frente, abre.frente))
+  const resumo = (nome: string, amostras: Amostra[]): string =>
+    `${nome}: frente em 0,3 s ${frenteEm(amostras, 0.3)}%, 1,2 s ${frenteEm(amostras, 1.2)}%, 2,7 s ${frenteEm(amostras, 2.7)}%; chegou à ponta em ${((chegouAPonta(amostras) ?? NaN) / 1000).toFixed(2)} s`
+  relato.push(resumo('fechou (o leito todo seco)', fecha.frente), resumo('abriu (o leito todo cheio)', abre.frente))
+  relato.push(`amostras fechou: ${fecha.frente.map((a) => `${a.ms}:${a.pct}`).join(' ')}`, `amostras abriu: ${abre.frente.map((a) => `${a.ms}:${a.pct}`).join(' ')}`)
+
+  // O p95 com as três comportas juntas.
+  const fechando = await medir(mestre, 4_000, COMPORTAS, 'fechada')
+  relato.push(`3 comportas fechando juntas (4 s): quadro p95 ${fechando.p95} ms, maior ${fechando.maior} ms, tarefas longas ${JSON.stringify(fechando.longas)}`)
+  await mestre.waitForTimeout(1_000)
+  await mestre.screenshot({ path: `${PASTA_DA_PROVA}/3-mestre-fechada.png`, clip: tela })
+  await jogadora.waitForTimeout(1_000)
+  await jogadora.screenshot({ path: `${PASTA_DA_PROVA}/4-jogadora-fechada.png` })
+  const secos = await medir(mestre, 2_000, [], 'fechada')
+  relato.push(`sem troca, os 3 rios secos (2 s): quadro p95 ${secos.p95} ms, maior ${secos.maior} ms, tarefas longas ${JSON.stringify(secos.longas)}`)
+  const abrindo = await medir(mestre, 4_000, COMPORTAS, 'aberta')
+  relato.push(`3 comportas abrindo juntas (4 s): quadro p95 ${abrindo.p95} ms, maior ${abrindo.maior} ms, tarefas longas ${JSON.stringify(abrindo.longas)}`)
+  const parado = await medir(mestre, 2_000, [], 'aberta')
+  relato.push(`sem troca, os 3 rios correndo (2 s): quadro p95 ${parado.p95} ms, maior ${parado.maior} ms, tarefas longas ${JSON.stringify(parado.longas)}`)
+
+  await montarFolha(
+    mestre,
+    [
+      ['Fechou: a água sai da comporta até a ponta do rio (3 s)', fecha.quadros],
+      ['Abriu: a água volta da comporta até a ponta do rio (3 s)', abre.quadros],
+      ['Fechou: a cachoeira para quando a água passa por ela', someACachoeira],
+      ['Abriu: a cachoeira volta com a água', voltaACachoeira],
+    ],
+    `${PASTA_DA_PROVA}/5-folha-de-contato.png`,
+  )
   writeFileSync(`${PASTA_DA_PROVA}/relato.txt`, relato.join('\n') + '\n')
+
+  // As metas da volta 3, escritas antes de medir: no tempo da ficha, sem fazer quase tudo no 1º segundo.
+  expect(frenteEm(fecha.frente, 0.3), 'fechar já mexe no 1º décimo').toBeGreaterThan(2)
+  expect(frenteEm(fecha.frente, 1.2), 'fechar: em 1,2 s, ainda longe da ponta').toBeLessThan(60)
+  expect(frenteEm(fecha.frente, 2.7), 'fechar: em 2,7 s ainda há água no leito').toBeLessThan(100)
+  expect(chegouAPonta(fecha.frente) ?? Infinity, 'fechar: o leito todo seco perto dos 3 s').toBeGreaterThanOrEqual(2_700)
+  expect(chegouAPonta(fecha.frente) ?? Infinity, 'fechar: o leito todo seco até 3,3 s').toBeLessThanOrEqual(3_300)
+  expect(frenteEm(abre.frente, 0.3), 'abrir arranca rápido').toBeGreaterThan(8)
+  expect(frenteEm(abre.frente, 1.2), 'abrir: em 1,2 s, ainda longe da ponta').toBeLessThan(65)
+  expect(frenteEm(abre.frente, 2.7), 'abrir: em 2,7 s a água ainda anda').toBeLessThan(100)
+  expect(chegouAPonta(abre.frente) ?? Infinity, 'abrir: o leito todo cheio até 3,3 s').toBeLessThanOrEqual(3_300)
+  expect(Math.max(fechando.maior, abrindo.maior), 'nenhuma tarefa de 200 ms ou mais').toBeLessThan(200)
 })

@@ -649,7 +649,10 @@ export function MobiliaControls({
         {/* A PINTURA DE PAREDE (28/11/2026): a pintura, a moldura e o tamanho num lugar só, e o encaixe da imagem do
             mestre. Em todo estilo: o tamanho mexe na pegada e a imagem do mestre aparece também no Simples. */}
         {tipo === 'pintura' && onPinturaChange !== undefined && <PinturaControls prop={prop} onChange={onPinturaChange} />}
-        {versoes !== undefined && tipo !== 'pintura' && onVersaoChange !== undefined && meioTermoLigado() && !desenhadoLigado() && (
+        {/* A COMPORTA fica fora (volta 3 do conselho, 14/12/2026): abrir e fechar é a seção Comporta da ficha
+            (`trocarComporta`, que liga o "Corta a água" da comporta antiga). Dois controles do mesmo estado, e o
+            daqui baixava a folha sem secar o rio. */}
+        {versoes !== undefined && tipo !== 'pintura' && tipo !== 'comporta' && onVersaoChange !== undefined && meioTermoLigado() && !desenhadoLigado() && (
           <div className="lb-field">
             <span className="lb-label">{versoes.rotulo}</span>
             <div className="lb-seg" role="radiogroup" aria-label={versoes.rotulo}>
