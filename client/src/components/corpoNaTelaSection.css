@@ -28,6 +28,13 @@
   min-width: 0;
 }
 
+/* O rótulo ("Força", "Abaixo de", "% da vida") nunca quebra: o `overflow-wrap: anywhere` do `.lb-room` (main.css)
+ * partia "Abaixo de" no meio da palavra quando a linha apertava. */
+.lb-corpo__forca > span {
+  flex: none;
+  white-space: nowrap;
+}
+
 .lb-corpo__forca output {
   min-width: 3.5ch;
   text-align: right;
@@ -65,19 +72,40 @@
 
 .lb-corpo__previa--vidaBaixa .lb-corpo__previa-cor {
   background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 40%, rgb(150 6 12 / 0.95) 100%);
-  animation: lb-corpo-batida 1100ms infinite;
+  animation: lb-corpo-batida 1100ms infinite; /* 1100ms: a batida de pp-corpo-batida (player/efeitosDaTela/corpoNaTela.css) */
 }
 
+/*
+ * O verde da prévia é o do efeito de verdade (player/efeitosDaTela/corpoNaTela.css): a beira por cima do miolo, com
+ * as mesmas paradas e os mesmos alfas. A força entra pela opacidade da camada (CorpoNaTelaSection.tsx).
+ */
 .lb-corpo__previa--veneno .lb-corpo__previa-cor {
-  background: radial-gradient(ellipse 80% 75% at 50% 50%, rgb(96 150 40 / 0.3) 0%, rgb(44 104 20 / 0.85) 100%);
+  background:
+    /* a beira: .pp-corpo__beira (0 até 55%, 0,23, 0,5 e 0,66 no canto) */
+    radial-gradient(
+      ellipse 80% 75% at 50% 50%,
+      rgb(66 126 28 / 0) 55%,
+      rgb(66 126 28 / 0.23) 70%,
+      rgb(52 112 22 / 0.5) 85%,
+      rgb(44 104 20 / 0.66) 100%
+    ),
+    /* o miolo: .pp-corpo__verde (0,24 no centro e 0,36 no meio, conselho, volta 2) */
+    radial-gradient(
+      ellipse 80% 75% at 50% 50%,
+      rgb(96 150 40 / 0.24) 0%,
+      rgb(78 138 32 / 0.36) 55%,
+      rgb(66 126 28 / 0.3) 70%,
+      rgb(56 116 24 / 0.12) 85%,
+      rgb(44 104 20 / 0) 100%
+    );
 }
 
 .lb-corpo__previa--veneno {
-  animation: lb-corpo-arrepio 3500ms infinite;
+  animation: lb-corpo-arrepio 2000ms infinite; /* 2000ms: ENTRE_ARREPIOS_MS (player/efeitosDaTela/movimentoDoCorpo.ts) */
 }
 
 .lb-corpo__previa--bebado {
-  animation: lb-corpo-balanco 3400ms ease-in-out infinite;
+  animation: lb-corpo-balanco 3400ms ease-in-out infinite; /* 3400ms: VOLTA_DO_BALANCO_MS (movimentoDoCorpo.ts) */
 }
 
 .lb-corpo__linha:not([data-ligado]) .lb-corpo__previa {
@@ -94,25 +122,29 @@
   }
 }
 
+/*
+ * O arrepio: treme nos primeiros 45% da volta e para no resto, como o efeito (ARREPIO_MS 900 de ENTRE_ARREPIOS_MS
+ * 2000, movimentoDoCorpo.ts). Um passo a cada 7% (140ms, o passo da prévia de antes); 1px porque a prévia tem 64px.
+ */
 @keyframes lb-corpo-arrepio {
   0%,
-  26%,
+  45%,
   100% {
     transform: translate(0, 0);
   }
-  4% {
+  7% {
     transform: translate(1px, -1px);
   }
-  8% {
+  14% {
     transform: translate(-1px, 1px);
   }
-  12% {
+  21% {
     transform: translate(1px, 1px);
   }
-  16% {
+  28% {
     transform: translate(-1px, -1px);
   }
-  20% {
+  35% {
     transform: translate(1px, 0);
   }
 }

@@ -47,10 +47,16 @@ export const FORCA_MAX = 100
 /** Logo abaixo do limiar a borda já aparece com 40% da força; com a vida no zero, com a força inteira. */
 const PULSO_NO_LIMIAR = 0.4
 
-export const EFEITOS_NA_TELA: readonly EfeitoNaTela[] = ['vidaBaixa', 'veneno', 'balanco']
+const EFEITOS_NA_TELA: readonly EfeitoNaTela[] = ['vidaBaixa', 'veneno', 'balanco']
+
+/**
+ * O Envenenado acende o veneno. A condição de fábrica (`lib/condicoes/fabrica.ts`, o `efeitoNaTela` do `envenenado`)
+ * lê daqui: o que a lista mostra ao mestre e o que a tela da jogadora acende são o mesmo valor.
+ */
+export const EFEITO_DO_ENVENENADO: EfeitoNaTela = 'veneno'
 
 /** A condição de fábrica (o id em `Token.conditions`) que já vem com efeito na tela. */
-const EFEITO_DA_CONDICAO_DE_FABRICA: Partial<Record<TokenCondition, EfeitoNaTela>> = { envenenado: 'veneno' }
+const EFEITO_DA_CONDICAO_DE_FABRICA: Partial<Record<TokenCondition, EfeitoNaTela>> = { envenenado: EFEITO_DO_ENVENENADO }
 
 export function ehEfeitoNaTela(valor: unknown): valor is EfeitoNaTela {
   return typeof valor === 'string' && EFEITOS_NA_TELA.some((efeito) => efeito === valor)
@@ -73,6 +79,11 @@ function efeitoLido(cru: unknown): EfeitoDoCorpo | undefined {
   return { ligado: cru.ligado === true, forca: numeroOu(cru.forca, FORCA_PADRAO, 0, FORCA_MAX) }
 }
 
+/** O limiar da vida baixa como vale: inteiro, entre o mínimo e o máximo; o que não é número vira o padrão. */
+export function limiarLido(valor: unknown): number {
+  return numeroOu(valor, LIMIAR_DA_VIDA_PADRAO, LIMIAR_DA_VIDA_MIN, LIMIAR_DA_VIDA_MAX)
+}
+
 /**
  * A leitura tolerante, a mesma no arquivo da aventura e no fio: número torto vira o padrão, número fora da faixa
  * vira a borda dela, chave desconhecida some. Não é objeto: `null` (o leitor tolerante do fio avisa e ignora).
@@ -83,7 +94,7 @@ export function lerCorpoNaTela(cru: unknown): CorpoNaTela | null {
   const vida = efeitoLido(cru.vidaBaixa)
   if (vida !== undefined) {
     const limiar = ehObjeto(cru.vidaBaixa) ? cru.vidaBaixa.limiar : undefined
-    lido.vidaBaixa = { ...vida, limiar: numeroOu(limiar, LIMIAR_DA_VIDA_PADRAO, LIMIAR_DA_VIDA_MIN, LIMIAR_DA_VIDA_MAX) }
+    lido.vidaBaixa = { ...vida, limiar: limiarLido(limiar) }
   }
   const veneno = efeitoLido(cru.veneno)
   if (veneno !== undefined) lido.veneno = veneno
@@ -115,7 +126,7 @@ function forcaDe(efeito: EfeitoDoCorpo | undefined): number {
 export type FichaDoCorpo = Pick<Token, 'health' | 'conditions' | 'condicoesProprias'>
 
 /** Os efeitos que as condições da ficha pedem: o `envenenado` de fábrica e as do mestre com `efeitoNaTela`. */
-export function efeitosDasCondicoes(ficha: FichaDoCorpo): ReadonlySet<EfeitoNaTela> {
+function efeitosDasCondicoes(ficha: FichaDoCorpo): ReadonlySet<EfeitoNaTela> {
   const efeitos = new Set<EfeitoNaTela>()
   for (const condicao of ficha.conditions ?? []) {
     const efeito = EFEITO_DA_CONDICAO_DE_FABRICA[condicao]

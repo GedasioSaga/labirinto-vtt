@@ -28,12 +28,33 @@ export const TREMOR_MAX_PX = 6.5
  */
 const ARREPIO_MS = 900
 const ENTRE_ARREPIOS_MS = 2000
-export const BALANCO_MAX_PX = 12
+/**
+ * O desenho do tremor, por eixo: um seno mais lento (peso 0,6) e um mais rápido (peso 0,4), em Hz que não são
+ * múltiplos um do outro e com fases soltas (rad), para o tremor não repetir o desenho nem andar em diagonal.
+ */
+const PESO_DO_LENTO = 0.6
+const PESO_DO_RAPIDO = 0.4
+const HZ_LENTO_X = 7.3
+const HZ_RAPIDO_X = 11.1
+const FASE_RAPIDA_X = 1.3
+const HZ_LENTO_Y = 8.7
+const FASE_LENTA_Y = 0.7
+const HZ_RAPIDO_Y = 12.9
+const FASE_RAPIDA_Y = 2.1
+const BALANCO_MAX_PX = 12
+/** O oito deitado do balanço: na vertical, metade da largura e o dobro da frequência (é isso que desenha o oito), com fase solta (rad). */
+const ALTURA_DO_OITO = 0.5
+const VOLTAS_DO_OITO_EM_Y = 2
+const FASE_DO_OITO = 0.6
 const GIRO_MAX_RAD = (0.6 * Math.PI) / 180
 const VOLTA_DO_BALANCO_MS = 3400
 const VOLTA_DO_GIRO_MS = 4100
 /** Abaixo disto (px ou rad) o deslocamento vale zero: a câmera para de verdade e o mundo volta ao pixel inteiro. */
 const QUASE_NADA = 0.01
+/** O giro tem a régua 100 vezes mais fina (0,0001 rad): no giro, 0,01 rad já é meio grau de mundo torto. */
+const QUASE_NADA_NO_GIRO = QUASE_NADA / 100
+/** A intensidade a menos disto do alvo já é o alvo: a aproximação termina em vez de andar para sempre. */
+const PERTO_DO_ALVO = 0.002
 
 const DOIS_PI = Math.PI * 2
 
@@ -51,8 +72,8 @@ export function tremorDoVeneno(verde: number, tMs: number): { dx: number; dy: nu
   if (amplitude === 0) return { dx: 0, dy: 0 }
   const t = tMs / 1000
   return {
-    dx: amplitude * (0.6 * Math.sin(DOIS_PI * 7.3 * t) + 0.4 * Math.sin(DOIS_PI * 11.1 * t + 1.3)),
-    dy: amplitude * (0.6 * Math.sin(DOIS_PI * 8.7 * t + 0.7) + 0.4 * Math.sin(DOIS_PI * 12.9 * t + 2.1)),
+    dx: amplitude * (PESO_DO_LENTO * Math.sin(DOIS_PI * HZ_LENTO_X * t) + PESO_DO_RAPIDO * Math.sin(DOIS_PI * HZ_RAPIDO_X * t + FASE_RAPIDA_X)),
+    dy: amplitude * (PESO_DO_LENTO * Math.sin(DOIS_PI * HZ_LENTO_Y * t + FASE_LENTA_Y) + PESO_DO_RAPIDO * Math.sin(DOIS_PI * HZ_RAPIDO_Y * t + FASE_RAPIDA_Y)),
   }
 }
 
@@ -62,7 +83,7 @@ export function balancoDoBebado(balanco: number, tMs: number): DeslocamentoDaCam
   const volta = (DOIS_PI * tMs) / VOLTA_DO_BALANCO_MS
   return {
     dx: BALANCO_MAX_PX * balanco * Math.sin(volta),
-    dy: 0.5 * BALANCO_MAX_PX * balanco * Math.sin(2 * volta + 0.6),
+    dy: ALTURA_DO_OITO * BALANCO_MAX_PX * balanco * Math.sin(VOLTAS_DO_OITO_EM_Y * volta + FASE_DO_OITO),
     rot: GIRO_MAX_RAD * balanco * Math.sin((DOIS_PI * tMs) / VOLTA_DO_GIRO_MS),
   }
 }
@@ -78,7 +99,7 @@ export function deslocamentoDoCorpo(efeitos: Pick<EfeitosDoCorpo, 'verde' | 'bal
   const balanco = balancoDoBebado(efeitos.balanco, tMs)
   const dx = quaseZero(tremor.dx + balanco.dx)
   const dy = quaseZero(tremor.dy + balanco.dy)
-  const rot = Math.abs(balanco.rot) < QUASE_NADA / 100 ? 0 : balanco.rot
+  const rot = Math.abs(balanco.rot) < QUASE_NADA_NO_GIRO ? 0 : balanco.rot
   return dx === 0 && dy === 0 && rot === 0 ? CAMERA_PARADA : { dx, dy, rot }
 }
 
@@ -88,5 +109,5 @@ export function deslocamentoDoCorpo(efeitos: Pick<EfeitosDoCorpo, 'verde' | 'bal
  */
 export function aproximar(atual: number, alvo: number, dtMs: number, tauMs: number): number {
   const proximo = alvo + (atual - alvo) * Math.exp(-Math.max(0, dtMs) / tauMs)
-  return Math.abs(proximo - alvo) < 0.002 ? alvo : proximo
+  return Math.abs(proximo - alvo) < PERTO_DO_ALVO ? alvo : proximo
 }

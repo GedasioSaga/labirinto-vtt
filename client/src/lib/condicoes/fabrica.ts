@@ -5,6 +5,8 @@ import type { DesenhoDeCondicao } from '../condicoesProprias'
 import { camposDoDesenho, corDaPaleta, type NomeDaCorDeCondicao } from './paletaEDesenho'
 import type { GatilhoDaCondicao } from '../itens/modelo'
 import { TOKEN_CONDITION_LABELS, TOKEN_CONDITION_ORDER } from '../tokenConditions'
+// Folha também (só importa tipos): a fábrica usa o valor no topo do módulo sem cair no ciclo de cima.
+import { EFEITO_DO_ENVENENADO } from '../../regras/corpoNaTela'
 import {
   AURA_DESTA_MESMA,
   chaveDaCondicao,
@@ -131,8 +133,9 @@ const nomeDaPastilha = (condicao: TokenCondition): string => TOKEN_CONDITION_LAB
 
 /** As 37, na ordem da lista (as negativas, depois as positivas), como no protótipo. */
 export const LISTA_DA_FABRICA: readonly CondicaoDeFabrica[] = [
-  // O CORPO NA TELA: o Envenenado já vem com o veneno na tela (verde e tremido), aceso só com o Veneno ligado.
-  { ...fabricada('envenenado', nomeDaPastilha('envenenado'), 'negativa', 'Verde', 'caveira', [vez({ v: 3 }), danoCura({ curaV: -50 })], turnos(3, 'pilha', 5), [teste('resistencia', 12)]), efeitoNaTela: 'veneno' },
+  // O CORPO NA TELA: o Envenenado já vem com o veneno na tela (verde e tremido), aceso só com o Veneno ligado. O efeito
+  // vem da regra (`regras/corpoNaTela.ts`), a mesma que acende a tela da jogadora.
+  { ...fabricada('envenenado', nomeDaPastilha('envenenado'), 'negativa', 'Verde', 'caveira', [vez({ v: 3 }), danoCura({ curaV: -50 })], turnos(3, 'pilha', 5), [teste('resistencia', 12)]), efeitoNaTela: EFEITO_DO_ENVENENADO },
   fabricada('sangrando', 'Sangrando', 'negativa', 'Vermelho', 'gota', [vez({ v: 10, direto: true })], turnos(3, 'pilha', 3), [SAI_COM_CURA]),
   fabricada('queimando', 'Queimando', 'negativa', 'Laranja', 'chama', [vez({ v: 10 })], turnos(3), [SAI_PAGANDO_A_ACAO]),
   fabricada(

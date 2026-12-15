@@ -5,6 +5,7 @@ import {
   LIMIAR_DA_VIDA_MAX,
   LIMIAR_DA_VIDA_MIN,
   LIMIAR_DA_VIDA_PADRAO,
+  limiarLido,
   type CorpoNaTela,
   type EfeitoDoCorpo,
 } from '../regras/corpoNaTela'
@@ -33,13 +34,18 @@ const LINHAS: readonly Linha[] = [
 
 export const CORPO_NA_TELA_HINT = 'Só a jogadora daquela ficha vê. Ela pode desligar na própria tela; com movimento reduzido fica só a cor.'
 
+/** A prévia de um efeito ligado nunca some: na força 0 a cor ainda fica a 25%, e chega a 100% na força inteira. */
+const OPACIDADE_MIN_DA_PREVIA = 0.25
+/** De 5 em 5 (%): o passo do deslizador da força e do campo do limiar. */
+const PASSO_DA_FORCA = 5
+
 function efeitoDe(corpo: CorpoNaTela | undefined, chave: Chave): EfeitoDoCorpo {
   return corpo?.[chave] ?? { ligado: false, forca: FORCA_PADRAO }
 }
 
-/** O corpo com um efeito trocado; a vida baixa leva o limiar junto. */
-function comEfeito(corpo: CorpoNaTela | undefined, chave: Chave, efeito: EfeitoDoCorpo): CorpoNaTela {
-  if (chave === 'vidaBaixa') return { ...corpo, vidaBaixa: { ...efeito, limiar: corpo?.vidaBaixa?.limiar ?? LIMIAR_DA_VIDA_PADRAO } }
+/** O corpo com um efeito trocado; a vida baixa leva o limiar junto (o de antes, se não vier outro). */
+function comEfeito(corpo: CorpoNaTela | undefined, chave: Chave, efeito: EfeitoDoCorpo, limiar = corpo?.vidaBaixa?.limiar ?? LIMIAR_DA_VIDA_PADRAO): CorpoNaTela {
+  if (chave === 'vidaBaixa') return { ...corpo, vidaBaixa: { ...efeito, limiar } }
   if (chave === 'veneno') return { ...corpo, veneno: efeito }
   return { ...corpo, bebado: efeito }
 }
@@ -52,7 +58,7 @@ export function CorpoNaTelaSection({ corpo, onChange }: CorpoNaTelaSectionProps)
   const headingId = useId()
   const hintId = useId()
   return (
-    <section className="lb-corpo" aria-labelledby={headingId}>
+    <section className="lb-corpo" aria-labelledby={headingId} aria-describedby={hintId}>
       <h3 id={headingId} className="lb-eyebrow">
         O corpo na tela
       </h3>
@@ -75,7 +81,7 @@ function LinhaDoCorpo({ linha, corpo, onChange }: { linha: Linha; corpo: CorpoNa
       <div className="lb-corpo__topo">
         <Toggle label={linha.rotulo} checked={efeito.ligado} describedBy={dicaId} onChange={(ligado) => onChange(comEfeito(corpo, linha.chave, { ...efeito, ligado }))} />
         <span className={`lb-corpo__previa lb-corpo__previa--${linha.chave}`} aria-hidden="true">
-          <span className="lb-corpo__previa-cor" style={{ opacity: efeito.ligado ? 0.25 + (0.75 * efeito.forca) / FORCA_MAX : 0 }} />
+          <span className="lb-corpo__previa-cor" style={{ opacity: efeito.ligado ? OPACIDADE_MIN_DA_PREVIA + ((1 - OPACIDADE_MIN_DA_PREVIA) * efeito.forca) / FORCA_MAX : 0 }} />
         </span>
       </div>
       <label className="lb-corpo__forca">
@@ -84,7 +90,7 @@ function LinhaDoCorpo({ linha, corpo, onChange }: { linha: Linha; corpo: CorpoNa
           type="range"
           min={0}
           max={FORCA_MAX}
-          step={5}
+          step={PASSO_DA_FORCA}
           value={efeito.forca}
           disabled={!efeito.ligado}
           aria-label={`Força: ${linha.rotulo}`}
@@ -100,15 +106,15 @@ function LinhaDoCorpo({ linha, corpo, onChange }: { linha: Linha; corpo: CorpoNa
             type="number"
             min={LIMIAR_DA_VIDA_MIN}
             max={LIMIAR_DA_VIDA_MAX}
-            step={5}
+            step={PASSO_DA_FORCA}
             value={limiar}
             disabled={!efeito.ligado}
             aria-label="Limiar da vida baixa (%)"
             onChange={(evento) => {
               const valor = Number(evento.target.value)
+              // Campo no meio da digitação: o limiar fica o de antes (o `limiarLido` trocaria pelo padrão).
               if (!Number.isFinite(valor)) return
-              const preso = Math.min(LIMIAR_DA_VIDA_MAX, Math.max(LIMIAR_DA_VIDA_MIN, Math.round(valor)))
-              onChange({ ...corpo, vidaBaixa: { ...efeito, limiar: preso } })
+              onChange(comEfeito(corpo, 'vidaBaixa', efeito, limiarLido(valor)))
             }}
           />
           <span>% da vida</span>

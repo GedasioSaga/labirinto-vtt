@@ -2,7 +2,8 @@
 import type { Token } from '../../types/map'
 import type { Camera } from '../../pixi/world'
 import { vistaDaCamera } from '../../pixi/drawTexturas'
-import { posicionarMundo } from '../efeitosDaTela/corpoNaCamera'
+import { snapToPhysicalPixel } from '../../pixi/pixelAlign'
+import { deslocamentoDaCena } from '../efeitosDaTela/corpoNaCamera'
 import { rebasePinch, zoomStepAnimation, zoomStepNow, type ZoomDirection } from '../playerZoom'
 import { prefersReducedMotion } from './constantes'
 import { syncTokenLift } from './fichas'
@@ -43,6 +44,30 @@ export function applyCamera(scene: Scene, zoomLayers: ZoomLayersTiming = 'agora'
   if (zoomLayers === 'agora') syncZoomLayers(scene)
   scene.textResolution.schedule()
   if (scene.espelho?.modo === 'publica') scene.espelho.espelho.publicar(scene.camera)
+}
+
+/**
+ * Põe o mundo na câmera, mais o deslocamento do corpo na tela (`deslocamentoDaCena`, `efeitosDaTela/corpoNaCamera.ts`).
+ * Parado: o pixel físico inteiro de sempre (traço fino alinhado, `pixelAlign.ts`). Girando: em volta do centro da tela,
+ * sem o encaixe (o giro já sai do pixel). Chamam: o `applyCamera` e o relógio do corpo (`ligarCorpoNaCamera`).
+ */
+export function posicionarMundo(scene: Pick<Scene, 'world' | 'camera' | 'app'>): void {
+  const { world, camera, app } = scene
+  const d = deslocamentoDaCena(scene)
+  if (d.rot === 0) {
+    const res = app.renderer.resolution
+    world.position.set(snapToPhysicalPixel(camera.x + d.dx, res), snapToPhysicalPixel(camera.y + d.dy, res))
+    if (world.rotation !== 0) world.rotation = 0
+    return
+  }
+  const cx = app.screen.width / 2
+  const cy = app.screen.height / 2
+  const cos = Math.cos(d.rot)
+  const sin = Math.sin(d.rot)
+  const vx = camera.x - cx
+  const vy = camera.y - cy
+  world.position.set(cx + cos * vx - sin * vy + d.dx, cy + sin * vx + cos * vy + d.dy)
+  world.rotation = d.rot
 }
 
 /**
