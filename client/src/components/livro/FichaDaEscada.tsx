@@ -1,10 +1,47 @@
 import type { ReactNode } from 'react'
 import { Essencial } from '../grimorio/Cartoes'
+import { CampoSeg, type OpcaoDoSeg } from '../grimorio/CampoSeg'
 import { Fichas } from '../grimorio/Ficha'
 import { PlayerSecretControls, type PlayerSecretControlsProps } from '../PlayerSecretControls'
-import { StairControls, type StairControlsProps, type StairTravelProps } from '../StairControls'
+import { StairControls, type StairControlsProps, type StairFeitioProps, type StairTravelProps } from '../StairControls'
 import { FichaLembrada } from './FichaLembrada'
 import './fichaDoItem.css'
+
+type Feitio = 'escada' | 'bueiro'
+
+const OPCOES_DO_FEITIO: readonly OpcaoDoSeg<Feitio>[] = [
+  { valor: 'escada', rotulo: 'Escada' },
+  { valor: 'bueiro', rotulo: 'Bueiro' },
+]
+
+/**
+ * ESCADA DE BUEIRO (mecânica 3a, 14/12/2026): "Feitio: Escada / Bueiro". O
+ * bueiro é a mesma escada (passo, piso, segredo), desenhada como a boca
+ * redonda com a escada de madeira descendo; ligar numa L, U ou espiral a volta
+ * à reta, e desligar traz a escada de sempre.
+ */
+function CampoDoFeitio({ bueiro, onChange }: StairFeitioProps) {
+  return (
+    // O mesmo arranjo do Acabamento logo acima (campo e dica em coluna, `AcabamentoDaEscada.css`).
+    <div className="lb-escada-acabamento">
+      <CampoSeg
+        rotulo="Feitio"
+        nomeAcessivel="Feitio da escada"
+        opcoes={OPCOES_DO_FEITIO}
+        valor={bueiro ? 'bueiro' : 'escada'}
+        onChange={(valor) => {
+          if (valor === 'bueiro' && !bueiro) onChange('bueiro')
+          if (valor === 'escada' && bueiro) onChange(null)
+        }}
+      />
+      {bueiro && (
+        <p className="lb-field__hint">
+          Boca redonda com a escada de madeira: descendo no escuro, ou subindo para a luz. A Largura é o tamanho da boca.
+        </p>
+      )}
+    </div>
+  )
+}
 
 /*
  * FICHA DA ESCADA (fatia 16b, a ficha base que a fatia 17 usa; decisão 4.1).
@@ -46,6 +83,7 @@ export function FichaDaEscada({ controles, levaAoPiso, piso, transicao, jogadore
       <h2 className="gr-sr">Escada</h2>
       <Essencial>
         <StairControls {...controles} parte="essencial" />
+        {controles.feitio !== undefined && <CampoDoFeitio {...controles.feitio} />}
         {jogadores !== undefined && <PlayerSecretControls {...jogadores} embutido />}
       </Essencial>
       {temDestino && (

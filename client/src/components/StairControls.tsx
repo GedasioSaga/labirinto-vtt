@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react'
 import type { PinPassage, StairDirection, StairShape } from '../types/map'
+import type { FeitioDaEscada } from '../types/mapa/escadas'
 import { stairSizePresetForStepWidth, stairStepWidthForPreset, type StairSizePreset } from '../lib/stairs'
 import { PIN_PASSAGE_LABELS, PIN_PASSAGE_ORDER } from '../lib/pins'
 import { floorSideOf, type StairTravelProps } from '../lib/stairTravel'
@@ -52,6 +53,19 @@ export interface StairControlsProps {
    * sem essa ligação).
    */
   acabamento?: AcabamentoDaEscadaProps
+  /**
+   * ESCADA DE BUEIRO (mecânica 3a, 14/12/2026): o "Feitio" que a ficha da
+   * escada mostra no essencial (`livro/FichaDaEscada.tsx`). Ausente = sem o
+   * campo (quem monta o painel sem essa ligação).
+   */
+  feitio?: StairFeitioProps
+}
+
+export interface StairFeitioProps {
+  /** A escada se desenha como bueiro hoje (`ehEscadaDeBueiro`: o feitio e a forma reta). */
+  bueiro: boolean
+  /** `'bueiro'` liga (e volta a escada à reta); `null` desliga. Um Ctrl+Z por clique (`setStairFeitio`). */
+  onChange: (feitio: FeitioDaEscada | null) => void
 }
 
 export interface StairGiroProps {

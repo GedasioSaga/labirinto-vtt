@@ -80,7 +80,20 @@ export interface Stair extends PlayerSecret, NoPiso, NaCamada {
   estadoDoMetal?: EstadoDoMetalDaEscada
   /** Só vale com `material: 'pedra'`, pelo mesmo motivo. Ausente = cascalho. */
   feitioDaPedra?: FeitioDaPedraDaEscada
+  /**
+   * ESCADA DE BUEIRO (mecânica 3a, 14/12/2026: "uma escada de madeira descendo
+   * por um bueiro redondo"): a mesma escada de trocar de piso, desenhada como a
+   * boca redonda com o aro e a escada de madeira descendo (`pixi/escadaDeBueiro.ts`).
+   * Só vale com `shape: 'straight'`: o app antigo, que não conhece o campo,
+   * desenha a escada reta e não perde nada. A regra (passo, piso, segredo) é a
+   * da escada de sempre. Ausente = a escada de sempre, sem migração; valor que
+   * esta versão não conhece também (`ehEscadaDeBueiro`, `lib/stairs.ts`).
+   */
+  feitio?: FeitioDaEscada
 }
+
+/** Os feitios da escada além do de sempre. */
+export type FeitioDaEscada = 'bueiro'
 
 /** Os materiais da escada, na ordem do pedido do mestre. */
 export type MaterialDaEscada = 'madeira' | 'metal' | 'pedra' | 'ceramica' | 'tijolo'

@@ -10,6 +10,7 @@ import { type Bloco } from '../../lib/floorBlocks'
 import type { AparenciaDoMovelPatch } from '../../lib/mobilia'
 import * as mapFactory from '../../lib/mapFactory'
 import { type MudancaDoMaterialDaEscada } from '../../lib/materialDaEscada'
+import type { FeitioDaEscada } from '../../types/mapa/escadas'
 import { type FormaDoItem } from '../../lib/itemNoMapa'
 import type { TamanhoDoFogo } from '../../lib/mobilia/fogo'
 import { type ConfigDaPatrulha, type PatrolOp } from '../../lib/npcPatrol'
@@ -465,6 +466,8 @@ export interface AcoesDosObjetos {
   setStairShape: (id: string, shape: StairShape) => void
   /** ESCADA COM MATERIAL (16/11/2026): "Só linhas" / "Com textura", o material, o tom e os feitios. Um Ctrl+Z por clique. */
   setStairMaterial: (id: string, mudanca: MudancaDoMaterialDaEscada) => void
+  /** ESCADA DE BUEIRO (14/12/2026): liga (`'bueiro'`) ou desliga (`null`) o feitio, na reta (`mudarFeitioDaEscada`). Um Ctrl+Z por clique. */
+  setStairFeitio: (id: string, feitio: FeitioDaEscada | null) => void
   /** PISOS NA MESMA CENA: o mestre põe a ficha em outro piso. Com histórico; nada muda, nenhuma entrada. */
   setTokenPiso: (id: string, piso: number) => void
   /** PISOS NA MESMA CENA: o piso da escada e/ou o piso a que ela leva (`null` = enfeite). Com histórico. */

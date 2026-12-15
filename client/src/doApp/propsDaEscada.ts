@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react'
 import type { PropertiesPanel } from '../components/PropertiesPanel'
 import { curvaForTurnDegrees, stairCanCurve, stairLength, stairMaxTurnDegrees, stairTurnDegrees } from '../lib/stairCurve'
 import { stairRotationOf } from '../lib/stairRotation'
+import { ehEscadaDeBueiro } from '../lib/stairs'
 import { stairTravelPanel } from '../stores/adventureStore'
 import type { MapStoreState } from '../stores/mapa/estado'
 import { useMapStore } from '../stores/mapStore'
@@ -59,6 +60,11 @@ export function propsDaEscadaNoPainel(ctx: ContextoDaEscadaNoPainel): PropsDaEsc
         selectedStair === null
           ? undefined
           : { escada: selectedStair, onChange: (mudanca) => useMapStore.getState().setStairMaterial(selectedStair.id, mudanca) },
+      // ESCADA DE BUEIRO (14/12/2026): "Feitio: Escada / Bueiro", um Ctrl+Z por clique.
+      feitio:
+        selectedStair === null
+          ? undefined
+          : { bueiro: ehEscadaDeBueiro(selectedStair), onChange: (feitio) => useMapStore.getState().setStairFeitio(selectedStair.id, feitio) },
       // "Leva a…": `null` sem escada selecionada ou fora de uma aventura (a seção some).
       travel: selectedStair === null ? null : stairTravelPanel(cena, map, selectedStair),
     },

@@ -2,7 +2,7 @@ import type { Graphics } from 'pixi.js'
 import type { Stair } from '../types/map'
 import { SELECTION_COLOR, STAIR_COLOR, STAIR_PLATE_COLOR, STROKE_WEIGHT } from './constants'
 import { hairlinePhysicalWidth, pixelGrid, strokeWidthInWorld } from './pixelAlign'
-import { computeSpiralPlan, planoDaEscadaDobrada, spiralPoint, type PlanoDaEscadaDobrada, type SpiralPlan } from '../lib/stairs'
+import { computeSpiralPlan, ehEscadaDeBueiro, planoDaEscadaDobrada, spiralPoint, type PlanoDaEscadaDobrada, type SpiralPlan } from '../lib/stairs'
 import { stairCurveOf } from '../lib/stairCurve'
 import {
   curvedFlightRing,
@@ -21,6 +21,7 @@ import type { Point } from './world'
 import { selectionOutlineWidth } from './drawWalls'
 import { aparenciaDaEscada, type AparenciaDaEscada } from '../lib/materialDaEscada'
 import { pintarDegrausComMaterial, type LanceComMaterial } from './degrausComMaterial'
+import { desenharAnelDoBueiro, desenharBueiro } from './escadaDeBueiro'
 
 /** Degrau, moldura e contorno da espiral: logo abaixo da parede (que é alpha 1). É escada, não parede. */
 export const STAIR_RAIL_ALPHA = 0.85
@@ -104,16 +105,21 @@ export function drawStairs(
   graphics.clear()
   const scale = cameraScale > 0 ? cameraScale : 1
   const ringWidth = selectionOutlineWidth(scale)
-  const spirals = planSpirals(stairs)
-  const folded = stairs.flatMap((stair) => {
+  // ESCADA DE BUEIRO (mecânica 3a): desenho próprio (`escadaDeBueiro.ts`); sem bueiro, a MESMA lista de antes.
+  const bueiros = stairs.filter(ehEscadaDeBueiro)
+  const escadas = bueiros.length === 0 ? stairs : stairs.filter((stair) => !ehEscadaDeBueiro(stair))
+  const spirals = planSpirals(escadas)
+  const folded = escadas.flatMap((stair) => {
     const plano = planoDaEscadaDobrada(stair)
     return plano === null ? [] : [{ stair, plano }]
   })
-  const planned = stairs
+  const planned = escadas
     .filter((stair) => stair.shape !== 'spiral' && !folded.some((entry) => entry.stair === stair))
     .map((stair) => ({ stair, flights: planFlights(stair, cameraScale, rendererResolution) }))
 
-  // O realce vai por baixo de TODA escada, espiral, dobrada ou reta.
+  // O realce vai por baixo de TODA escada, espiral, dobrada, reta ou bueiro.
+  const selectedBueiro = bueiros.find((stair) => stair.id === selectedStairId)
+  if (selectedBueiro) desenharAnelDoBueiro(graphics, selectedBueiro, ringWidth, opacity)
   const selectedSpiral = spirals.find((entry) => entry.stair.id === selectedStairId)
   if (selectedSpiral) {
     const { center, radius } = selectedSpiral.plan
@@ -149,6 +155,7 @@ export function drawStairs(
     if (aparencia === null) paintSpiral(graphics, plan, cameraScale, rendererResolution, opacity)
     else paintSpiralComMaterial(graphics, plan, aparencia, cameraScale, rendererResolution, opacity)
   }
+  for (const bueiro of bueiros) desenharBueiro(graphics, bueiro, cameraScale, rendererResolution, opacity)
 }
 
 /**

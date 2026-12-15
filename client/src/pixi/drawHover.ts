@@ -63,7 +63,7 @@ import { LIGHT_HIT_RADIUS, estimateTextWidth } from '../lib/selectionHitTest'
 import { STROKE_WEIGHT } from './constants'
 import { pieceBounds } from '../lib/floorSdf'
 import { caixaDoCarimbo } from '../lib/carimbos'
-import { stairSpiralCircle } from '../lib/stairs'
+import { bocaDoBueiro, ehEscadaDeBueiro, stairSpiralCircle } from '../lib/stairs'
 import { resolveCameraScale } from './drawWalls'
 import { areaDoPino, type PinosNoToque } from '../lib/marcadorDeContinente'
 
@@ -152,6 +152,9 @@ export function resolveHoverGeometry(map: MapData, target: HoverTarget, pinos?: 
     case 'stair': {
       const stair = map.stairs.find((s) => s.id === target.id)
       if (!stair) return null
+      // ESCADA DE BUEIRO: o realce é a boca redonda desenhada, não o eixo da reta por baixo.
+      const boca = ehEscadaDeBueiro(stair) ? bocaDoBueiro(stair) : null
+      if (boca !== null) return { shape: 'circle', cx: boca.centro.x, cy: boca.centro.y, radius: boca.raio }
       const circle = stairSpiralCircle(stair)
       if (circle !== null) return { shape: 'circle', cx: circle.center.x, cy: circle.center.y, radius: circle.radius }
       return {

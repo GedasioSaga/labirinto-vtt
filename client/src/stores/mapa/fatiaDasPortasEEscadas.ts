@@ -1,6 +1,7 @@
 /** Fatia da store do mapa: portas e vãos, escadas e os pisos da mesma cena. */
 import * as mapFactory from '../../lib/mapFactory'
 import { mudarMaterialDaEscada } from '../../lib/materialDaEscada'
+import { mudarFeitioDaEscada } from '../../lib/stairs'
 import { abrirVaoDosDoisLados, desabarParede as desabarParedeNoMapa } from '../../lib/abrirVao'
 import { abrirSalaParaCorredores as abrirSalaParaCorredoresNoMapa, bloqueioDaSala } from '../../lib/abrirCorredor'
 import { comAlturaDoPiso, comEscadaNosPisos, comFichaNoPiso, comSelecaoNoPiso, ehPiso, mapaDoPiso, pisoDe } from '../../lib/pisos'
@@ -81,6 +82,10 @@ export function criarFatiaDasPortasEEscadas(ctx: ContextoDaStore) {
     setStairDirection: (id, direction) => withHistory((map) => mapFactory.setStairDirection(map, id, direction)),
     setStairShape: (id, shape) => withHistory((map) => mapFactory.setStairShape(map, id, shape)),
     setStairMaterial: (id, mudanca) => withHistory((map) => mudarMaterialDaEscada(map, id, mudanca)),
+    setStairFeitio: (id, feitio) => {
+      if (mudarFeitioDaEscada(get().map, id, feitio) === get().map) return
+      withHistory((map) => mudarFeitioDaEscada(map, id, feitio))
+    },
     // O editor vai junto com a ficha ou a escada que saiu do piso em edição:
     // sem isso ela sumia da tela e continuava selecionada, no painel.
     setTokenPiso: (id, piso) => {

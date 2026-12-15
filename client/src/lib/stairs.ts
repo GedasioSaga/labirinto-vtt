@@ -1,4 +1,5 @@
-import type { Stair, StairDirection, StairSegment, StairShape } from '../types/map'
+import type { MapData, Stair, StairDirection, StairSegment, StairShape } from '../types/map'
+import type { FeitioDaEscada } from '../types/mapa/escadas'
 import type { Point } from '../pixi/world'
 
 /** Mesmo critério de isValidWallDraft (drawingFactory.ts) — arrasto de
@@ -518,4 +519,65 @@ export function planoDaEscadaDobrada(stair: Pick<Stair, 'shape' | 'segments' | '
     patamar: (recuo) => [em(volta, -meia, recuo - meia), em(volta, meia - recuo, recuo - meia), em(outroLado, meia - recuo, meia - recuo), em(outroLado, -meia, meia - recuo)],
     divisa: [em(boca, 0, meia), em(volta, -meia, meia)],
   }
+}
+
+/**
+ * ESCADA DE BUEIRO (mecânica 3a, 14/12/2026): o feitio `'bueiro'` só vale na
+ * escada reta. A que trocou de forma depois (L, U, espiral) guarda o feitio e
+ * se desenha na forma nova; voltar à reta traz o bueiro de volta. Feitio que
+ * esta versão não conhece: a escada de sempre.
+ */
+export function ehEscadaDeBueiro(stair: Pick<Stair, 'feitio' | 'shape'>): boolean {
+  return stair.feitio === 'bueiro' && stair.shape === 'straight'
+}
+
+/** A boca redonda do bueiro, em px de mundo: o meio, o raio e o eixo do lance (unitário, da boca da escada para a ponta). */
+export interface BocaDoBueiro {
+  centro: Point
+  raio: number
+  eixo: Point
+}
+
+/**
+ * A boca do bueiro cabe na pegada da escada reta: o meio é o meio do primeiro
+ * lance e o diâmetro é o menor entre o comprimento e a largura. Assim o
+ * clique, a borracha e a névoa, que leem o retângulo da reta, cobrem o
+ * círculo inteiro, e a Largura da ficha muda o tamanho do bueiro. Lance de
+ * comprimento zero ou largura inválida: `null` (nada a desenhar).
+ */
+export function bocaDoBueiro(stair: Pick<Stair, 'segments' | 'stepWidth'>): BocaDoBueiro | null {
+  const lance = stair.segments[0]
+  if (lance === undefined) return null
+  const dx = lance.x2 - lance.x1
+  const dy = lance.y2 - lance.y1
+  const comprimento = Math.hypot(dx, dy)
+  if (!(comprimento > 0) || !(stair.stepWidth > 0)) return null
+  return {
+    centro: { x: (lance.x1 + lance.x2) / 2, y: (lance.y1 + lance.y2) / 2 },
+    raio: Math.min(comprimento, stair.stepWidth) / 2,
+    eixo: { x: dx / comprimento, y: dy / comprimento },
+  }
+}
+
+/**
+ * Liga (`'bueiro'`) ou desliga (`null`) o feitio de uma escada já colocada,
+ * um Ctrl+Z por chamada no `mapStore`. Ligar numa L, U ou espiral a devolve à
+ * reta (`segmentosDaForma`, a boca no lugar), porque o bueiro só vale na reta.
+ * Desligar tira o campo: a escada de sempre, sem nada sobrando no arquivo.
+ * Escada que não existe, ou que já está assim: o MESMO mapa.
+ */
+export function mudarFeitioDaEscada(map: MapData, id: string, feitio: FeitioDaEscada | null): MapData {
+  const escada = map.stairs.find((s) => s.id === id)
+  if (escada === undefined) return map
+  if (feitio === null ? escada.feitio === undefined : ehEscadaDeBueiro(escada)) return map
+  const nova: Stair =
+    feitio === null
+      ? semFeitio(escada)
+      : { ...escada, feitio, shape: 'straight', segments: segmentosDaForma(escada, 'straight') }
+  return { ...map, stairs: map.stairs.map((s) => (s.id === id ? nova : s)) }
+}
+
+function semFeitio(escada: Stair): Stair {
+  const { feitio: _feitio, ...resto } = escada
+  return resto
 }
