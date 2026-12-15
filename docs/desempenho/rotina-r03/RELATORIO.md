@@ -30,6 +30,12 @@ O tique da vida sozinho foi 250 ms em 10 s (p95 de 9,5 ms com o perfil ligado): 
 - **O que sobra acima de uma marca**: o tique de 2 cenas tem p95 de 9,3 ms (janela do tiro) e 8,5 ms (janela 3), acima dos 8 ms que disparam o Worker. O quadro não sente (p95 de 16,8 ms), mas a régua do R0.4 tem o tique ≤ 8 ms. O próximo passo é o degrau 3 no tique (figurante a cada 400 ms, deslizando); o Worker só depois, com o dono.
 - O p99 de 33 ms numa janela de 2 cenas é 1% dos quadros; a meta é o p95.
 
+## Degrau 3 no tique: a gente a cada 400 ms (A MEDIR)
+
+Commitado depois da medida acima, sem medida ainda (a máquina estava ocupada com outra medida). A gente de fundo anda a cada 400 ms (`PASSO_DA_GENTE_MS`), e com 2 cenas cada tique leva a gente de uma só; as 30 fichas seguem a cada 200 ms. O desenho, igual no mestre e na jogadora (`pixi/gente/camadaDaGente.ts`), faz cada boneco deslizar no intervalo entre as duas últimas mudanças da gente, não entre dois tiques.
+- **A medir:** a prova do andar, com o spec em `LAB_ROTINA_DESLIZE=antes` (HEAD sem o degrau) e `=depois`: a folha de 12 quadros de um figurante andando, antes e depois lado a lado, e o gráfico da posição a cada 0,1 s.
+- **A medir:** a medida do código final, 1 e 2 cenas, 3 janelas de 60 s com o tiro. A meta do degrau é o tique de 2 cenas com p95 ≤ 8 ms.
+
 ## rotina-80-30-5: PASSOU
 
 - Navegador headless (`LAB_DES_JANELA=1` abre com janela).

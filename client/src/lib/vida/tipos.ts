@@ -27,6 +27,11 @@ export type Sorte = () => number
 
 /** O relógio da vida: um tique a cada 200 ms (5 por segundo), como a rotina e a patrulha. */
 export const PASSO_DA_VIDA_MS = 200
+/**
+ * A gente de fundo anda a cada 400 ms (escada do R0.3, degrau 3), um tique sim, um não; as fichas com vida seguem a
+ * cada tique. Com 2 cenas, cada uma anda num tique, e o tique leva a gente de uma só. O desenho desliza no intervalo.
+ */
+export const PASSO_DA_GENTE_MS = 2 * PASSO_DA_VIDA_MS
 /** Janela do mestre escondida: o navegador acorda o relógio menos vezes. Um tique anda até isto, nunca mais. */
 export const MAIOR_PASSO_DA_VIDA_MS = 1000
 /** Teto de figurantes por cena (`DESENHO.md`): a área que pede mais espera vaga. */

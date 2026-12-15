@@ -7,7 +7,7 @@ import { chaveDoFigurante, passoDaGente } from '../lib/vida/gente/passo'
 import { ALCANCE_DO_TIRO } from '../lib/vida/ouvir'
 import { type AvisosDaCena, avisosQueValem, SEM_AVISOS, tiroNaCena } from '../lib/vida/tiro'
 import { algumaCenaComVida, fichasComVidaDe, temGente } from '../lib/vida/naCena'
-import { type CenaDaVida, type Figurante, MAIOR_PASSO_DA_VIDA_MS, PASSO_DA_VIDA_MS, type Ponto } from '../lib/vida/tipos'
+import { type CenaDaVida, type Figurante, MAIOR_PASSO_DA_VIDA_MS, PASSO_DA_GENTE_MS, PASSO_DA_VIDA_MS, type Ponto } from '../lib/vida/tipos'
 import { SONDA_LIGADA } from '../lib/sondaDeDesempenho'
 import type { MapData } from '../types/map'
 import type { HostScene, HostWorld } from '../net/hostSession'
@@ -65,6 +65,24 @@ let tiroPendente: Pick<VidaState, 'gente' | 'fichas' | 'avisos'> | null = null
 /** Quando foi o último tique, no relógio dos NPCs; `null` = o próximo anda um passo comum. */
 let ultimoTique: number | null = null
 let proximoFigurante = 1
+/**
+ * A GENTE A CADA 400 MS (escada do R0.3, degrau 3): quando a gente de cada cena andou pela última vez, no relógio dos
+ * NPCs. Sem entrada, ela anda no próximo tique, o passo comum (relógio que liga, volta da pausa). Depois, a cena de
+ * índice `i` anda nos tiques em que `(numeroDoTique + i)` é par: com 2 cenas, uma por tique. Atrasada além de
+ * `ATRASO_DA_GENTE_MS` (janela escondida, tique lento), anda neste tique, o tempo que passou.
+ */
+const ultimoPassoDaGente = new Map<string, number>()
+let numeroDoTique = 0
+const ATRASO_DA_GENTE_MS = PASSO_DA_GENTE_MS + PASSO_DA_VIDA_MS / 2
+
+/** A gente desta cena anda neste tique? E quanto (ms)? `null` = fica como está. */
+function passoDaGenteNoTique(sceneId: string, indice: number, agora: number, dtDoTique: number): number | null {
+  const ultimo = ultimoPassoDaGente.get(sceneId)
+  if (ultimo === undefined) return dtDoTique
+  const passou = Math.max(agora - ultimo, 0)
+  if ((numeroDoTique + indice) % 2 !== 0 && passou < ATRASO_DA_GENTE_MS) return null
+  return Math.min(passou, MAIOR_PASSO_DA_VIDA_MS)
+}
 
 /** Onde a vida anda agora: a cena aberta e as de fundo que abriram; no mapa solto, só ele. */
 function cenasDaVida(): readonly CenaDaVida[] {
@@ -91,6 +109,7 @@ function acertarRelogio(): void {
   const correr = usePausaDosNpcsStore.getState().pausadaDesde === null && algumaCenaComVida(cenasDaVida())
   if (correr && relogio === null) {
     ultimoTique = null
+    ultimoPassoDaGente.clear()
     armarOProximoTique()
   }
   if (!correr && relogio !== null) {
@@ -172,7 +191,8 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const gente = new Map<string, readonly Figurante[]>()
     const cones = new Map<string, readonly ConeDaFicha[]>()
     const avisos = new Map<string, AvisosDaCena>()
-    for (const cena of cenasDaVida()) {
+    numeroDoTique += 1
+    for (const [indice, cena] of cenasDaVida().entries()) {
       const aviso = avisosQueValem(antes.avisos.get(cena.sceneId) ?? SEM_AVISOS, agora)
       if (aviso !== SEM_AVISOS) avisos.set(cena.sceneId, aviso)
       if (fichasComVidaDe(cena.map).size > 0) {
@@ -190,7 +210,14 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
       }
       const figurantes = antes.gente.get(cena.sceneId) ?? []
       if (figurantes.length === 0 && !temGente(cena.map)) continue
-      const passo = passoDaGente({ sceneId: cena.sceneId, map: cena.map, figurantes, proximoId: proximoFigurante, agora, dtMs, sorte: Math.random, motor: motorDosNpcs })
+      const dtDaGente = passoDaGenteNoTique(cena.sceneId, indice, agora, dtMs)
+      if (dtDaGente === null) {
+        // Não é a vez dela: a mesma lista (o desenho e o recorte veem que nada andou).
+        if (figurantes.length > 0) gente.set(cena.sceneId, figurantes)
+        continue
+      }
+      ultimoPassoDaGente.set(cena.sceneId, agora)
+      const passo = passoDaGente({ sceneId: cena.sceneId, map: cena.map, figurantes, proximoId: proximoFigurante, agora, dtMs: dtDaGente, sorte: Math.random, motor: motorDosNpcs })
       proximoFigurante = passo.proximoId
       if (passo.figurantes.length > 0) gente.set(cena.sceneId, passo.figurantes)
     }
@@ -205,6 +232,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const { gente, fichas, cones, avisos } = get()
     largarPedidos(gente, fichas)
     ultimoTique = null
+    ultimoPassoDaGente.clear()
     tiroPendente = null
     if (gente.size > 0 || fichas.size > 0 || cones.size > 0 || avisos.size > 0) set({ gente: new Map(), fichas: new Map(), cones: new Map(), avisos: new Map() })
     acertarRelogio()
@@ -294,6 +322,7 @@ const seguirAPausa = assinarPausa(
     const { gente, fichas } = useVidaStore.getState()
     if (gente.size > 0 || fichas.size > 0) useVidaStore.setState(adiar(gente, fichas, pausadoMs))
     ultimoTique = null
+    ultimoPassoDaGente.clear()
     acertarRelogio()
   },
 )

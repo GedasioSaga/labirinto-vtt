@@ -8,7 +8,7 @@ O plano é `docs/planos/imersao/ROTINA-ARQUITETURA.md` (R0 a R5). O protótipo q
 - Caminho: reaproveite `lib/caminhamento/` (a agenda, o `TiqueDosNpcs`), nunca copie.
 
 ## Módulos (R0.1)
-- `tipos.ts`: `Figurante`, `CenaDaVida`, os números (tique de 200 ms, teto de 80 por cena, velocidades, corpo).
+- `tipos.ts`: `Figurante`, `CenaDaVida`, os números (tique de 200 ms, a gente a cada 400 ms (`PASSO_DA_GENTE_MS`), teto de 80 por cena, velocidades, corpo).
 - `sala.ts`: a sala de quem tem vida, as barreiras (parede, porta fechada ou trancada, objeto que barra, beira de abismo), o ponto livre sorteado e o `passoPassa`.
 - `gente/passo.ts`: o passo do figurante ("passeia"): nasce, anda até um ponto sorteado da sala, espera, empurra quem está perto por uma grade de casas. Nunca sai da sala nem cruza parede, nem na reta de um tique ao outro (a tela do jogador desliza nela).
 - `fichas.ts`: a ficha com vida passeia na sala dela pelo `TiqueDosNpcs` (o motor da rotina e da patrulha).

@@ -776,6 +776,105 @@ async function folhaDoBalanco(p: Pagina, lado: number): Promise<{ png: Buffer; t
   return r === null ? null : { png: Buffer.from(r.png, 'base64'), tempos: r.tempos }
 }
 
+/**
+ * PROVA DO DESLIZE (`LAB_ROTINA_DESLIZE=1`, escada do R0.3, degrau 3): um boneco que anda, perto do meio da tela, com
+ * a posição na tela a cada quadro por `segundos` (o gráfico) e 12 recortes FIXOS a cada ~100 ms (a folha: o recorte
+ * não segue o boneco, então o andar aparece). Sai em %TEMP%/labirinto-desempenho/deslize, com `rotulo` no nome.
+ */
+async function provaDoDeslize(p: Pagina, rotulo: string, segundos: number): Promise<void> {
+  const r = await p.page.evaluate(
+    async ({ vida, app: chaveDoApp, segundos, quadros, intervalo, lado }) => {
+      const sonda = (window as unknown as JanelaDaRotina).__labSonda // as: a sonda pendura no window
+      const app = sonda?.[chaveDoApp]
+      const camada = sonda?.[vida]
+      if (app === undefined || camada === undefined) return null
+      const pessoas = camada.container.children[2]?.children ?? []
+      const posicoes = () => pessoas.map((s) => (s.visible ? s.getGlobalPosition() : null))
+      const meio = { x: app.screen.width / 2, y: app.screen.height / 2 }
+      // Um que anda há 1 s seguido (3 olhadas), o mais perto do meio.
+      let escolhido = -1
+      for (let tentativa = 0; tentativa < 40 && escolhido < 0; tentativa++) {
+        const olhadas = [posicoes()]
+        for (let k = 0; k < 3; k++) {
+          await new Promise((ok) => setTimeout(ok, 330))
+          olhadas.push(posicoes())
+        }
+        let melhor = Infinity
+        for (let i = 0; i < pessoas.length; i++) {
+          const ps = olhadas.map((o) => o[i])
+          if (ps.some((q) => q === null || q === undefined)) continue
+          const anda = ps.slice(1).every((q, k) => q !== null && q !== undefined && ps[k] !== null && ps[k] !== undefined && Math.hypot(q.x - (ps[k]?.x ?? 0), q.y - (ps[k]?.y ?? 0)) > 2)
+          const ultimo = ps[ps.length - 1]
+          if (!anda || ultimo === null || ultimo === undefined) continue
+          const dentro = ultimo.x > lado && ultimo.y > lado && ultimo.x < app.screen.width - lado && ultimo.y < app.screen.height - lado
+          const dist = Math.hypot(ultimo.x - meio.x, ultimo.y - meio.y)
+          if (dentro && dist < melhor) {
+            melhor = dist
+            escolhido = i
+          }
+        }
+      }
+      const sprite = pessoas[escolhido]
+      if (sprite === undefined) return null
+      // O gráfico: a posição a cada quadro (o relógio da página).
+      const amostras: Array<[number, number, number]> = []
+      const t0 = performance.now()
+      await new Promise<void>((fim) => {
+        const passo = (agora: number) => {
+          const pos = sprite.getGlobalPosition()
+          amostras.push([Math.round((agora - t0) * 10) / 10, Math.round(pos.x * 100) / 100, Math.round(pos.y * 100) / 100])
+          if (agora - t0 < segundos * 1000) requestAnimationFrame(passo)
+          else fim()
+        }
+        requestAnimationFrame(passo)
+      })
+      // A folha: o recorte fica parado, centrado onde o boneco está ao começar.
+      const res = app.renderer.resolution
+      const colunas = 4
+      const faixa = 24
+      const topo = 30
+      const folha = document.createElement('canvas')
+      folha.width = colunas * lado
+      folha.height = topo + Math.ceil(quadros / colunas) * (lado + faixa)
+      const ctx = folha.getContext('2d')
+      if (ctx === null) return null
+      ctx.fillStyle = '#151515'
+      ctx.fillRect(0, 0, folha.width, folha.height)
+      ctx.fillStyle = '#f0f0f0'
+      ctx.font = '15px sans-serif'
+      const centro = sprite.getGlobalPosition()
+      const tempos: number[] = []
+      const t1 = performance.now()
+      for (let i = 0; i < quadros; i++) {
+        if (i > 0) await new Promise((ok) => setTimeout(ok, Math.max(0, t1 + i * intervalo - performance.now())))
+        app.render()
+        const dt = Math.round(performance.now() - t1)
+        tempos.push(dt)
+        const cx = (i % colunas) * lado
+        const cy = topo + Math.floor(i / colunas) * (lado + faixa)
+        ctx.drawImage(app.canvas, (centro.x - lado / 2) * res, (centro.y - lado / 2) * res, lado * res, lado * res, cx, cy, lado, lado)
+        // Uma cruz no ponto de partida: a régua para ver o boneco sair dela.
+        ctx.strokeStyle = 'rgba(255,80,80,0.8)'
+        ctx.beginPath()
+        ctx.moveTo(cx + lado / 2 - 6, cy + lado / 2)
+        ctx.lineTo(cx + lado / 2 + 6, cy + lado / 2)
+        ctx.moveTo(cx + lado / 2, cy + lado / 2 - 6)
+        ctx.lineTo(cx + lado / 2, cy + lado / 2 + 6)
+        ctx.stroke()
+        ctx.fillStyle = '#f0f0f0'
+        ctx.fillText(`${dt} ms`, cx + 8, cy + lado + 17)
+      }
+      return { png: folha.toDataURL('image/png').split(',')[1] ?? '', tempos, amostras }
+    },
+    { vida: p.vida, app: p.app, segundos, quadros: 12, intervalo: 100, lado: 140 },
+  )
+  if (r === null) throw new Error(`${p.nome}: a prova do deslize não achou boneco andando`)
+  const pasta = resolve(process.env.TEMP ?? process.cwd(), 'labirinto-desempenho', 'deslize')
+  mkdirSync(pasta, { recursive: true })
+  writeFileSync(resolve(pasta, `${rotulo}-${p.nome.toLowerCase()}-folha.png`), Buffer.from(r.png, 'base64'))
+  writeFileSync(resolve(pasta, `${rotulo}-${p.nome.toLowerCase()}-amostras.json`), JSON.stringify({ tempos_da_folha: r.tempos, amostras: r.amostras }))
+}
+
 // ---------------------------------------------------------------- o registro
 
 type Tela = Awaited<ReturnType<typeof trecho>>['tela']
@@ -909,6 +1008,17 @@ for (const caso of CASOS) {
       telas.push({ papel: p.papel, nome: p.nome, cena: p.cena, resolucao: `${res.largura}x${res.altura}`, dpr: res.dpr, zoom: r1(c.escala * 1000) / 1000, casa_px: r1(GRADE_DA_ROTINA * c.escala), figurantes_desenhados: c.desenhados, figurantes_na_tela: c.naTela, cones: c.cones })
     }
     marco(`telas: ${JSON.stringify(telas)}`)
+
+    // `LAB_ROTINA_DESLIZE=antes|depois`: só a prova do deslize (gráfico e folha), sem as janelas.
+    const rotuloDoDeslize = process.env.LAB_ROTINA_DESLIZE ?? ''
+    if (rotuloDoDeslize !== '') {
+      const ana = medidas[0]
+      if (ana === undefined) throw new Error('sem jogadora medida para a prova do deslize')
+      await provaDoDeslize(ana, `${rotuloDoDeslize}-${caso.id}`, 4)
+      await provaDoDeslize(mestre, `${rotuloDoDeslize}-${caso.id}`, 4)
+      marco('prova do deslize gravada')
+      return
+    }
 
     // ---- os robôs andam até o fim das janelas
     let robosAtivos = true

@@ -91,7 +91,10 @@ export interface OpcoesDaCamadaDaGente {
   agora?: () => number
 }
 
-/** O deslize dura o intervalo entre os dois últimos tiques (perto de 200 ms), dentro destes limites. */
+/**
+ * O deslize dura o intervalo entre os dois últimos tiques (perto de 200 ms) para as marcas, e entre as duas últimas
+ * mudanças da gente (perto de 400 ms) para os bonecos, dentro destes limites.
+ */
 const DESLIZE_MIN_MS = 120
 const DESLIZE_MAX_MS = 600
 const DESLIZE_PADRAO_MS = 200
@@ -121,6 +124,15 @@ interface Deslize {
   fase: number
 }
 
+/**
+ * O boneco desliza no intervalo entre duas mudanças da GENTE (`duracao`, ms), não entre dois `mostrar`: a gente anda a
+ * cada 400 ms (escada do R0.3, degrau 3), e o `mostrar` vem a cada tique (os cones) ou quando outra coisa da tela muda.
+ * Um `mostrar` com o boneco no mesmo alvo não mexe no deslize dele.
+ */
+interface Pessoa extends Deslize {
+  duracao: number
+}
+
 interface MarcaViva extends Omit<Deslize, 'fase' | 'andando'> {
   nasceu: number
 }
@@ -145,13 +157,16 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
   const marcasNo = new Container()
   container.addChild(cones, ondasNo, pessoasNo, marcasNo)
 
-  const pessoas = new Map<number, Deslize>()
+  const pessoas = new Map<number, Pessoa>()
   const sobra: Sprite[] = []
   const marcas = new Map<string, MarcaViva>()
   const ondas = new Map<number, OndaViva>()
   let casa = 1
   let ultimoTique: number | null = null
   let deslizeMs = DESLIZE_PADRAO_MS
+  /** Quando a gente mudou pela última vez (algum boneco com alvo novo) e o intervalo entre as duas últimas mudanças. */
+  let ultimaMudancaDaGente: number | null = null
+  let cadenciaDaGente = DESLIZE_PADRAO_MS
   let ligado = false
   let ultimoMostrarMs = 0
   let conesDesenhados = 0
@@ -185,7 +200,7 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
     const calmo = opcoes.reducedMotion()
     let mexe = false
     for (const p of pessoas.values()) {
-      const k = Math.min(1, (t - p.desde) / deslizeMs)
+      const k = Math.min(1, (t - p.desde) / p.duracao)
       const x = p.deX + (p.paraX - p.deX) * k
       const y = p.deY + (p.paraY - p.deY) * k
       const balanco = balancoDoAndar(t / 1000, p.fase, p.andando && !calmo)
@@ -217,6 +232,16 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
     const { bonecos } = lista.length > 0 ? texturasDaGente() : { bonecos: [] }
     const vistos = new Set<number>()
     const escala = (LADO_DO_BONECO_CASAS * casa) / PX_DA_TEXTURA
+    // A gente mudou (alguém com alvo novo)? Então o deslize de quem mudou dura o intervalo entre as duas últimas mudanças.
+    const mudou = lista.some((p) => {
+      const antes = pessoas.get(p.id)
+      return antes === undefined || antes.paraX !== p.x || antes.paraY !== p.y
+    })
+    if (mudou) {
+      const intervalo = ultimaMudancaDaGente === null ? null : t - ultimaMudancaDaGente
+      if (intervalo !== null && intervalo <= DESLIZE_MAX_MS) cadenciaDaGente = Math.max(DESLIZE_MIN_MS, intervalo)
+      ultimaMudancaDaGente = t
+    }
     for (const p of lista) {
       vistos.add(p.id)
       const antes = pessoas.get(p.id)
@@ -226,14 +251,20 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
         sprite.texture = textura
         sprite.scale.set(escala)
         sprite.position.set(p.x, p.y)
-        pessoas.set(p.id, { sprite, deX: p.x, deY: p.y, paraX: p.x, paraY: p.y, desde: t, andando: false, fase: p.id })
+        pessoas.set(p.id, { sprite, deX: p.x, deY: p.y, paraX: p.x, paraY: p.y, desde: t, andando: false, fase: p.id, duracao: cadenciaDaGente })
         continue
       }
-      const k = Math.min(1, (t - antes.desde) / deslizeMs)
-      const x = antes.deX + (antes.paraX - antes.deX) * k
-      const y = antes.deY + (antes.paraY - antes.deY) * k
       antes.sprite.texture = textura
       antes.sprite.scale.set(escala)
+      // O mesmo alvo: o deslize dele segue como estava; se já chegou, parou de andar (e de balançar).
+      if (antes.paraX === p.x && antes.paraY === p.y) {
+        if (t - antes.desde >= antes.duracao) antes.andando = false
+        continue
+      }
+      const k = Math.min(1, (t - antes.desde) / antes.duracao)
+      const x = antes.deX + (antes.paraX - antes.deX) * k
+      const y = antes.deY + (antes.paraY - antes.deY) * k
+      antes.duracao = cadenciaDaGente
       antes.andando = Math.hypot(p.x - x, p.y - y) > PARADO_CASAS * casa
       antes.deX = x
       antes.deY = y
