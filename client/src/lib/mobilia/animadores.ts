@@ -90,6 +90,11 @@ export function pivoNoObjeto(a: AnimacaoDoMovel, escala: EscalaDoPivo, largura: 
 export const TIPOS_QUE_MEXEM: readonly string[] = [
   'engrenagem', 'mostradorDeRelogio', 'esferaArmilar', 'portalMagico', 'relogioDePe', 'laminaPendular', 'semaforo',
   'caldeiraAVapor', 'respiradouroVulcanico', 'caldeirao',
+  // A leva de 14/12/2026, só vapor.
+  'chamineIndustrial', 'caldeiraColossal', 'respiroBlindado',
+  // A leva de 15/12/2026: girar (a bússola, o dínamo), piscar (a coluna de descarga) e vapor (o destilador). A bomba, o
+  // relógio de fachada, a roda e o ventilador ficam parados por ora (a sombra da peça, em `texturas/meioTermo/moveis/pecasQueMexem.ts`).
+  'bussolaDePedestal', 'colunaDeDescarga', 'destiladorIndustrial', 'dinamoGigante',
 ]
 
 export function ehMovelQueMexe(tipo: string | undefined): boolean {
@@ -100,7 +105,7 @@ export function ehMovelQueMexe(tipo: string | undefined): boolean {
  * Os tipos com VAPOR em alguma versão (29/11/2026). Na 3/4 a imagem é a inteira, com as peças paradas nela: dos
  * móveis que mexem, só o vapor sobe por cima, da boca levantada pela altura dela. O teste confere com o registro.
  */
-export const TIPOS_COM_VAPOR_NA_TELA: readonly string[] = ['caldeiraAVapor', 'respiradouroVulcanico', 'caldeirao']
+export const TIPOS_COM_VAPOR_NA_TELA: readonly string[] = ['caldeiraAVapor', 'respiradouroVulcanico', 'caldeirao', 'chamineIndustrial', 'caldeiraColossal', 'respiroBlindado', 'destiladorIndustrial']
 
 export function ehMovelComVapor(tipo: string | undefined): boolean {
   return tipo !== undefined && TIPOS_COM_VAPOR_NA_TELA.includes(tipo)

@@ -190,6 +190,53 @@ import { montarManivelaDeValvula } from '../manivelaDeValvula'
 import { montarFungosGrandes, montarFungosMedios, montarFungosPequenos } from '../fungosDeEsgoto'
 import { montarDegrausParaOCanal } from '../degrausParaOCanal'
 import { montarCisterna } from '../cisterna'
+import { montarTubulao } from '../tubulao'
+import { montarTubulaoVertical } from '../tubulaoVertical'
+import { montarFeixeDeCanos } from '../feixeDeCanos'
+import { montarChamineIndustrial } from '../chamineIndustrial'
+import { montarCaldeiraColossal } from '../caldeiraColossal'
+import { montarTamborQuimico } from '../tamborQuimico'
+import { montarVigaTrelicada } from '../vigaTrelicada'
+import { montarGuardaCorpoDeAco } from '../guardaCorpoDeAco'
+import { montarRespiroBlindado } from '../respiroBlindado'
+import { montarGuindasteDeTorre } from '../guindasteDeTorre'
+import { montarCanhaoColossal } from '../canhaoColossal'
+import { montarCanhaoColossalDeFrente } from '../canhaoColossalDeFrente'
+import { montarCanhaoDeCasamata } from '../canhaoDeCasamata'
+import { montarCanhaoDeMuralha } from '../canhaoDeMuralha'
+import { montarTorretaEmDomo } from '../torretaEmDomo'
+import { montarTorreaoComCanhao } from '../torreaoComCanhao'
+import { montarParapeitoComAmeias } from '../parapeitoComAmeias'
+import { montarLanceDeDegraus } from '../lanceDeDegraus'
+import { montarFrontaoDeTemplo } from '../frontaoDeTemplo'
+import { montarPredioDeJanelas } from '../predioDeJanelas'
+import { montarEstufaDeVidro } from '../estufaDeVidro'
+import { montarBombaDePistao } from '../bombaDePistao'
+import { montarCadinhoDeFundicao } from '../cadinhoDeFundicao'
+import { montarColunaDeDescarga } from '../colunaDeDescarga'
+import { montarCubaDeComposto } from '../cubaDeComposto'
+import { montarDestiladorIndustrial } from '../destiladorIndustrial'
+import { montarDinamoGigante } from '../dinamoGigante'
+import { montarEscadaDeMarinheiro } from '../escadaDeMarinheiro'
+import { montarQuadroDeDisjuntores } from '../quadroDeDisjuntores'
+import { montarRodaDeEmpurrar } from '../rodaDeEmpurrar'
+import { montarVentiladorGigante } from '../ventiladorGigante'
+import { montarCanhaoAntiaereo } from '../canhaoAntiaereo'
+import { montarCanhaoDeJato } from '../canhaoDeJato'
+import { montarCanhaoLongo } from '../canhaoLongo'
+import { montarCanhaoOrgao } from '../canhaoOrgao'
+import { montarCupulaBlindada } from '../cupulaBlindada'
+import { montarMorteiroDeCerco } from '../morteiroDeCerco'
+import { montarPrateleiraDeCanos } from '../prateleiraDeCanos'
+import { montarBussolaDeAmpulheta } from '../bussolaDeAmpulheta'
+import { montarBussolaDeEsfera } from '../bussolaDeEsfera'
+import { montarBussolaDePedestalInteira } from '../bussolaDePedestal'
+import { montarEstanteDeBussolas } from '../estanteDeBussolas'
+import { montarMesaDeCalibragem } from '../mesaDeCalibragem'
+import { montarMastroDeSinais } from '../mastroDeSinais'
+import { montarRelogioEmblemaInteiro } from '../relogioEmblema'
+import { montarSobradoDeArdosia } from '../sobradoDeArdosia'
+import { montarTanqueDeVidro } from '../tanqueDeVidro'
 
 export const MONTADORES_DA_SEGUNDA_METADE = {
   // Muro de fogo (15/11/2026): só a faixa de chão queimado ao longo do traço; as chamas são `pixi/fogosDoMapa.ts`.
@@ -403,4 +450,54 @@ export const MONTADORES_DA_SEGUNDA_METADE = {
   fungosGrandes: montarFungosGrandes,
   degrausParaOCanal: montarDegrausParaOCanal,
   cisterna: montarCisterna,
+  // A leva de 14/12/2026 (a fábrica e a fortaleza): o desenho da 1ª versão de cada peça; as outras estão em `versoes/`.
+  tubulao: montarTubulao,
+  tubulaoVertical: montarTubulaoVertical,
+  feixeDeCanos: montarFeixeDeCanos,
+  chamineIndustrial: montarChamineIndustrial,
+  caldeiraColossal: montarCaldeiraColossal,
+  tamborQuimico: montarTamborQuimico,
+  vigaTrelicada: montarVigaTrelicada,
+  guardaCorpoDeAco: montarGuardaCorpoDeAco,
+  respiroBlindado: montarRespiroBlindado,
+  guindasteDeTorre: montarGuindasteDeTorre,
+  canhaoColossal: montarCanhaoColossal,
+  canhaoColossalDeFrente: montarCanhaoColossalDeFrente,
+  canhaoDeCasamata: montarCanhaoDeCasamata,
+  canhaoDeMuralha: montarCanhaoDeMuralha,
+  torretaEmDomo: montarTorretaEmDomo,
+  torreaoComCanhao: montarTorreaoComCanhao,
+  parapeitoComAmeias: montarParapeitoComAmeias,
+  lanceDeDegraus: montarLanceDeDegraus,
+  frontaoDeTemplo: montarFrontaoDeTemplo,
+  predioDeJanelas: montarPredioDeJanelas,
+  estufaDeVidro: montarEstufaDeVidro,
+  // A leva de 15/12/2026: o desenho da 1ª versão de cada peça; as outras estão em `versoes/`. A bússola de pedestal e o
+  // relógio entram inteiros (agulha e ponteiros juntos); a parte parada deles é a de `pecasQueMexem.ts`.
+  bombaDePistao: montarBombaDePistao,
+  cadinhoDeFundicao: montarCadinhoDeFundicao,
+  colunaDeDescarga: montarColunaDeDescarga,
+  cubaDeComposto: montarCubaDeComposto,
+  destiladorIndustrial: montarDestiladorIndustrial,
+  dinamoGigante: montarDinamoGigante,
+  escadaDeMarinheiro: montarEscadaDeMarinheiro,
+  quadroDeDisjuntores: montarQuadroDeDisjuntores,
+  rodaDeEmpurrar: montarRodaDeEmpurrar,
+  ventiladorGigante: montarVentiladorGigante,
+  canhaoAntiaereo: montarCanhaoAntiaereo,
+  canhaoDeJato: montarCanhaoDeJato,
+  canhaoLongo: montarCanhaoLongo,
+  canhaoOrgao: montarCanhaoOrgao,
+  cupulaBlindada: montarCupulaBlindada,
+  morteiroDeCerco: montarMorteiroDeCerco,
+  prateleiraDeCanos: montarPrateleiraDeCanos,
+  bussolaDeAmpulheta: montarBussolaDeAmpulheta,
+  bussolaDeEsfera: montarBussolaDeEsfera,
+  bussolaDePedestal: montarBussolaDePedestalInteira,
+  estanteDeBussolas: montarEstanteDeBussolas,
+  mesaDeCalibragem: montarMesaDeCalibragem,
+  mastroDeSinais: montarMastroDeSinais,
+  relogioEmblema: montarRelogioEmblemaInteiro,
+  sobradoDeArdosia: montarSobradoDeArdosia,
+  tanqueDeVidro: montarTanqueDeVidro,
 } as const satisfies Partial<Record<TipoMobilia, MontarMovel>>

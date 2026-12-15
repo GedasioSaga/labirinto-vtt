@@ -81,6 +81,50 @@ import { versoesDoTenda } from './tendaVersoes'
 import { versoesDoEsfinge } from './esfingeVersoes'
 import { versoesDoColunaEgipcia } from './colunaEgipciaVersoes'
 import { versoesDoPintura } from './pinturaVersoes'
+import { versoesDoTubulao } from './tubulaoVersoes'
+import { versoesDoTubulaoVertical } from './tubulaoVerticalVersoes'
+import { versoesDoFeixeDeCanos } from './feixeDeCanosVersoes'
+import { versoesDaChamineIndustrial } from './chamineIndustrialVersoes'
+import { versoesDaCaldeiraColossal } from './caldeiraColossalVersoes'
+import { versoesDoTamborQuimico } from './tamborQuimicoVersoes'
+import { versoesDaVigaTrelicada } from './vigaTrelicadaVersoes'
+import { versoesDoGuardaCorpoDeAco } from './guardaCorpoDeAcoVersoes'
+import { versoesDoRespiroBlindado } from './respiroBlindadoVersoes'
+import { versoesDoGuindasteDeTorre } from './guindasteDeTorreVersoes'
+import { versoesDoCanhaoColossal } from './canhaoColossalVersoes'
+import { versoesDoCanhaoDeCasamata } from './canhaoDeCasamataVersoes'
+import { versoesDoCanhaoDeMuralha } from './canhaoDeMuralhaVersoes'
+import { versoesDaTorretaEmDomo } from './torretaEmDomoVersoes'
+import { versoesDoTorreaoComCanhao } from './torreaoComCanhaoVersoes'
+import { versoesDoParapeitoComAmeias } from './parapeitoComAmeiasVersoes'
+import { versoesDoLanceDeDegraus } from './lanceDeDegrausVersoes'
+import { versoesDoFrontaoDeTemplo } from './frontaoDeTemploVersoes'
+import { versoesDoPredioDeJanelas } from './predioDeJanelasVersoes'
+import { versoesDaEstufaDeVidro } from './estufaDeVidroVersoes'
+import { versoesDaBombaDePistao } from './bombaDePistaoVersoes'
+import { versoesDoCadinhoDeFundicao } from './cadinhoDeFundicaoVersoes'
+import { versoesDaColunaDeDescarga } from './colunaDeDescargaVersoes'
+import { versoesDaCubaDeComposto } from './cubaDeCompostoVersoes'
+import { versoesDoDestiladorIndustrial } from './destiladorIndustrialVersoes'
+import { versoesDoDinamoGigante } from './dinamoGiganteVersoes'
+import { versoesDaEscadaDeMarinheiro } from './escadaDeMarinheiroVersoes'
+import { versoesDoQuadroDeDisjuntores } from './quadroDeDisjuntoresVersoes'
+import { versoesDaRodaDeEmpurrar } from './rodaDeEmpurrarVersoes'
+import { versoesDoVentiladorGigante } from './ventiladorGiganteVersoes'
+import { versoesDoCanhaoAntiaereo } from './canhaoAntiaereoVersoes'
+import { versoesDoCanhaoDeJato } from './canhaoDeJatoVersoes'
+import { versoesDoCanhaoLongo } from './canhaoLongoVersoes'
+import { versoesDaCupulaBlindada } from './cupulaBlindadaVersoes'
+import { versoesDoMorteiroDeCerco } from './morteiroDeCercoVersoes'
+import { versoesDaPrateleiraDeCanos } from './prateleiraDeCanosVersoes'
+import { versoesDaBussolaDeAmpulheta } from './bussolaDeAmpulhetaVersoes'
+import { versoesDaBussolaDeEsfera } from './bussolaDeEsferaVersoes'
+import { versoesDaBussolaDePedestal } from './bussolaDePedestalVersoes'
+import { versoesDaEstanteDeBussolas } from './estanteDeBussolasVersoes'
+import { versoesDoMastroDeSinais } from './mastroDeSinaisVersoes'
+import { versoesDoRelogioEmblema } from './relogioEmblemaVersoes'
+import { versoesDoSobradoDeArdosia } from './sobradoDeArdosiaVersoes'
+import { versoesDoTanqueDeVidro } from './tanqueDeVidroVersoes'
 
 /** O montador de cada versão, pelo id gravado em `Prop.mobiliaVersao` (a 1ª versão não entra). */
 export type VersoesDesenhadas = Readonly<Record<string, MontarMovel>>
@@ -173,6 +217,52 @@ export const VERSOES_DESENHADAS: Readonly<Partial<Record<TipoMobilia, VersoesDes
   colunaEgipcia: versoesDoColunaEgipcia,
   // A pintura de parede (28/11/2026): as 5 pinturas de fábrica depois da Paisagem e a janela da imagem do mestre.
   pintura: versoesDoPintura,
+  // A leva de 14/12/2026 (a fábrica e a fortaleza); o canhão colossal de frente tem uma versão só.
+  tubulao: versoesDoTubulao,
+  tubulaoVertical: versoesDoTubulaoVertical,
+  feixeDeCanos: versoesDoFeixeDeCanos,
+  chamineIndustrial: versoesDaChamineIndustrial,
+  caldeiraColossal: versoesDaCaldeiraColossal,
+  tamborQuimico: versoesDoTamborQuimico,
+  vigaTrelicada: versoesDaVigaTrelicada,
+  guardaCorpoDeAco: versoesDoGuardaCorpoDeAco,
+  respiroBlindado: versoesDoRespiroBlindado,
+  guindasteDeTorre: versoesDoGuindasteDeTorre,
+  canhaoColossal: versoesDoCanhaoColossal,
+  canhaoDeCasamata: versoesDoCanhaoDeCasamata,
+  canhaoDeMuralha: versoesDoCanhaoDeMuralha,
+  torretaEmDomo: versoesDaTorretaEmDomo,
+  torreaoComCanhao: versoesDoTorreaoComCanhao,
+  parapeitoComAmeias: versoesDoParapeitoComAmeias,
+  lanceDeDegraus: versoesDoLanceDeDegraus,
+  frontaoDeTemplo: versoesDoFrontaoDeTemplo,
+  predioDeJanelas: versoesDoPredioDeJanelas,
+  estufaDeVidro: versoesDaEstufaDeVidro,
+  // A leva de 15/12/2026; o canhão órgão e a mesa de calibragem têm uma versão só.
+  bombaDePistao: versoesDaBombaDePistao,
+  cadinhoDeFundicao: versoesDoCadinhoDeFundicao,
+  colunaDeDescarga: versoesDaColunaDeDescarga,
+  cubaDeComposto: versoesDaCubaDeComposto,
+  destiladorIndustrial: versoesDoDestiladorIndustrial,
+  dinamoGigante: versoesDoDinamoGigante,
+  escadaDeMarinheiro: versoesDaEscadaDeMarinheiro,
+  quadroDeDisjuntores: versoesDoQuadroDeDisjuntores,
+  rodaDeEmpurrar: versoesDaRodaDeEmpurrar,
+  ventiladorGigante: versoesDoVentiladorGigante,
+  canhaoAntiaereo: versoesDoCanhaoAntiaereo,
+  canhaoDeJato: versoesDoCanhaoDeJato,
+  canhaoLongo: versoesDoCanhaoLongo,
+  cupulaBlindada: versoesDaCupulaBlindada,
+  morteiroDeCerco: versoesDoMorteiroDeCerco,
+  prateleiraDeCanos: versoesDaPrateleiraDeCanos,
+  bussolaDeAmpulheta: versoesDaBussolaDeAmpulheta,
+  bussolaDeEsfera: versoesDaBussolaDeEsfera,
+  bussolaDePedestal: versoesDaBussolaDePedestal,
+  estanteDeBussolas: versoesDaEstanteDeBussolas,
+  mastroDeSinais: versoesDoMastroDeSinais,
+  relogioEmblema: versoesDoRelogioEmblema,
+  sobradoDeArdosia: versoesDoSobradoDeArdosia,
+  tanqueDeVidro: versoesDoTanqueDeVidro,
 }
 
 /** O montador da versão (`undefined` = a 1ª, versão sem desenho ou tipo sem versão: vale o de `MONTADORES`). */

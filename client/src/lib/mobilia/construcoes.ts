@@ -118,6 +118,8 @@ export const GRUPO_DA_CONSTRUCAO = {
   iglu: 'abrigosEPassagens',
   // A onda 4, L12: a esfinge, monumento do deserto.
   esfinge: 'monumentosEColunas',
+  // A leva de 14/12/2026: o torreão com canhão, torre de castelo (decisão do Claude, como a torre de pedra).
+  torreaoComCanhao: 'construcoesDoCastelo',
 } as const satisfies Partial<Record<TipoMobilia, IdDoGrupoDeConstrucao>>
 
 export type TipoDeConstrucao = keyof typeof GRUPO_DA_CONSTRUCAO
@@ -239,6 +241,8 @@ const REGRA_DE_FABRICA: Readonly<Record<TipoDeConstrucao, RegraDeFabrica>> = {
   iglu: { barra: true, tapa: true },
   // A esfinge (decisão do Claude, como o obelisco): pedra maciça, barra a passagem; baixa, não tapa a visão.
   esfinge: { barra: true },
+  // O torreão com canhão (decisão do Claude, como a torre de pedra): barra, pelo menor lado, e tapa a visão.
+  torreaoComCanhao: { barra: true, peloMenorLado: true, tapa: true },
 }
 
 /** A construção barra a passagem de fábrica? */

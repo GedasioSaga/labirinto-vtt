@@ -11,7 +11,13 @@
 import type { AnimacaoDoMovel, EscalaDoPivo } from '../../../lib/mobilia/animadores'
 import { TIPOS_MOBILIA, type TipoMobilia } from '../../../lib/mobilia/tipos'
 import type { MontarMovel } from './contexto'
+import { montarBussolaDePedestal, PECAS_QUE_GIRAM_DA_BUSSOLA_DE_PEDESTAL } from './bussolaDePedestal'
 import { ANIMACAO_DO_CALDEIRA_A_VAPOR } from './caldeiraAVapor'
+import { ANIMACAO_DA_CALDEIRA_COLOSSAL } from './caldeiraColossal'
+import { ANIMACAO_DA_CHAMINE_INDUSTRIAL } from './chamineIndustrial'
+import { ANIMACAO_DA_COLUNA_DE_DESCARGA, montarColunaDeDescargaQueMexe, montarColunaDeDescargaSemArcos } from './colunaDeDescarga'
+import { ANIMACAO_DO_DESTILADOR_INDUSTRIAL } from './destiladorIndustrial'
+import { ANIMACAO_DO_DINAMO_GIGANTE, montarDinamoGiganteFixo, montarDinamoGiganteQueMexe } from './dinamoGigante'
 import { PARTES_PARADAS_DA_ENGRENAGEM, PECAS_QUE_GIRAM_DA_ENGRENAGEM } from './engrenagem'
 import { PARTES_PARADAS_DA_ESFERA_ARMILAR, PECAS_QUE_GIRAM_DA_ESFERA_ARMILAR } from './esferaArmilar'
 import { ANIMACAO_DO_LAMINA_PENDULAR, montarLaminaPendular, montarLaminaPendularQueMexe } from './laminaPendular'
@@ -19,6 +25,7 @@ import { montarMostradorDeRelogio, PECAS_QUE_GIRAM_DO_MOSTRADOR_DE_RELOGIO } fro
 import { ANIMACAO_DO_PORTAL_MAGICO, PARTES_PARADAS_DO_PORTAL_MAGICO, VORTICE_DO_PORTAL_MAGICO } from './portalMagico'
 import { ANIMACAO_DO_RELOGIO_DE_PE, montarRelogioDePe, montarRelogioDePeQueMexe } from './relogioDePe'
 import { ANIMACAO_DO_RESPIRADOURO_VULCANICO } from './respiradouroVulcanico'
+import { ANIMACAO_DO_RESPIRO_BLINDADO } from './respiroBlindado'
 import { ANIMACAO_DO_SEMAFORO, montarSemaforoCicloParado, montarSemaforoQueMexe } from './semaforo'
 import { ANIMACAO_DO_CALDEIRAO_VERDE } from './versoes/caldeiraoVersoes'
 
@@ -91,12 +98,25 @@ const MOVEIS_QUE_MEXEM: Readonly<Partial<Record<TipoMobilia, PelaVersao<MovelQue
   laminaPendular: soNaVersao('balancando', { parada: montarLaminaPendular, pecas: [{ montar: montarLaminaPendularQueMexe, animacao: ANIMACAO_DO_LAMINA_PENDULAR, sentido: 1, escala: 'pegada' }] }),
   // piscar: a cabeça no vermelho tampa a do verde na 1ª metade do ciclo; só na versão Ciclo.
   semaforo: soNaVersao('ciclo', { parada: montarSemaforoCicloParado, pecas: [{ montar: montarSemaforoQueMexe, animacao: ANIMACAO_DO_SEMAFORO, sentido: 1, escala: 'pegada' }] }),
+  // A leva de 15/12/2026. A bomba de pistão, o relógio de fachada, a roda de empurrar e o ventilador gigante ficam parados
+  // por ora: com a peça separada, a sombra que a tela projeta dela não bate com a imagem inteira (o teste da sombra em
+  // `pixi/pecasQueMexem.test.ts`). O desenho deles entra; a animação volta quando a sombra da peça bater.
+  // girar: a agulha da bússola Girando (a 1ª).
+  bussolaDePedestal: soNaPrimeira({ parada: montarBussolaDePedestal, pecas: giram(PECAS_QUE_GIRAM_DA_BUSSOLA_DE_PEDESTAL, 'quadrada') }),
+  // piscar: os arcos da coluna Ativa (a 1ª); a Apagada não tem.
+  colunaDeDescarga: soNaPrimeira({ parada: montarColunaDeDescargaSemArcos, pecas: [{ montar: montarColunaDeDescargaQueMexe, animacao: ANIMACAO_DA_COLUNA_DE_DESCARGA, sentido: 1, escala: 'pegada' }] }),
+  // girar: o rotor do dínamo Girando (a 1ª).
+  dinamoGigante: soNaPrimeira({ parada: montarDinamoGiganteFixo, pecas: [{ montar: montarDinamoGiganteQueMexe, animacao: ANIMACAO_DO_DINAMO_GIGANTE, sentido: 1, escala: 'quadrada' }] }),
 }
 
-/** O vapor claro de água (a caldeira), o cinza quente da terra (o respiradouro) e o verde da poção (o caldeirão). */
+/**
+ * O vapor claro de água (as caldeiras), o cinza quente da terra (o respiradouro) e da fumaça (a chaminé), o verde da
+ * poção (o caldeirão) e o roxo apagado do gás (o respiro blindado).
+ */
 const COR_DO_VAPOR_DA_CALDEIRA = 0xdcdad4
 const COR_DO_VAPOR_DO_RESPIRADOURO = 0xa89c92
 const COR_DO_VAPOR_DO_CALDEIRAO = 0xa9d3a0
+const COR_DO_GAS_DO_RESPIRO = 0x84708f
 
 const VAPORES: Readonly<Partial<Record<TipoMobilia, PelaVersao<VaporDoMovel>>>> = {
   // A Ligada (a 1ª); a Fria não solta vapor.
@@ -105,6 +125,14 @@ const VAPORES: Readonly<Partial<Record<TipoMobilia, PelaVersao<VaporDoMovel>>>> 
   respiradouroVulcanico: (versao) => (versao === undefined ? { animacao: ANIMACAO_DO_RESPIRADOURO_VULCANICO, escala: 'quadrada', cor: COR_DO_VAPOR_DO_RESPIRADOURO } : null),
   // Só o Verde borbulhando; o de hoje (o 1º) é o caldeirão parado.
   caldeirao: (versao) => (versao === 'verde' ? { animacao: ANIMACAO_DO_CALDEIRAO_VERDE, escala: 'quadrada', cor: COR_DO_VAPOR_DO_CALDEIRAO } : null),
+  // A leva de 14/12/2026. A chaminé de aço e a de tijolo fumegam; a Apagada, não.
+  chamineIndustrial: (versao) => (versao === 'apagada' ? null : { animacao: ANIMACAO_DA_CHAMINE_INDUSTRIAL, escala: 'quadrada', cor: COR_DO_VAPOR_DO_RESPIRADOURO }),
+  // A Acesa (a 1ª); a Fria e a Rachada não soltam vapor.
+  caldeiraColossal: (versao) => (versao === undefined ? { animacao: ANIMACAO_DA_CALDEIRA_COLOSSAL, escala: 'quadrada', cor: COR_DO_VAPOR_DA_CALDEIRA } : null),
+  // Só a Soltando gás; a Redonda (a 1ª) e a Persiana são a grade parada.
+  respiroBlindado: (versao) => (versao === 'soltandoGas' ? { animacao: ANIMACAO_DO_RESPIRO_BLINDADO, escala: 'quadrada', cor: COR_DO_GAS_DO_RESPIRO } : null),
+  // A leva de 15/12/2026: o destilador Fervendo (o 1º), no vapor claro da caldeira; o Parado não solta vapor.
+  destiladorIndustrial: (versao) => (versao === undefined ? { animacao: ANIMACAO_DO_DESTILADOR_INDUSTRIAL, escala: 'quadrada', cor: COR_DO_VAPOR_DA_CALDEIRA } : null),
 }
 
 /** Os tipos com peça que mexe (girar, oscilar, piscar) em alguma versão. */

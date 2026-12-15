@@ -228,6 +228,22 @@ export const TIPOS_MOBILIA = [
   // os degraus de pedra que descem da beira até a água do canal e a cisterna redonda. A ponte ganhou a forma Laje na
   // mesma leva (`lib/mobilia/ponte.ts`); as correntes por cima da cisterna são a `correntePendurada`.
   'fungosPequenos', 'fungosMedios', 'fungosGrandes', 'degrausParaOCanal', 'cisterna',
+  // A leva de 14/12/2026 (a fábrica e a fortaleza, peças grandes de pedra e de metal velho). A fábrica: os canos grossos e
+  // os finos, a chaminé, a caldeira de quatro casas, o tambor, a viga, o guarda-corpo, o respiro e a grua.
+  'tubulao', 'tubulaoVertical', 'feixeDeCanos', 'chamineIndustrial', 'caldeiraColossal', 'tamborQuimico',
+  'vigaTrelicada', 'guardaCorpoDeAco', 'respiroBlindado', 'guindasteDeTorre',
+  // A fortaleza: os canhões (o colossal de lado e de frente, o de casamata e o de muralha), a torreta, o torreão
+  // (construção), o parapeito, a escadaria, a fachada de templo, o prédio e a estufa.
+  'canhaoColossal', 'canhaoColossalDeFrente', 'canhaoDeCasamata', 'canhaoDeMuralha', 'torretaEmDomo',
+  'torreaoComCanhao', 'parapeitoComAmeias', 'lanceDeDegraus', 'frontaoDeTemplo', 'predioDeJanelas', 'estufaDeVidro',
+  // A leva de 15/12/2026: as máquinas da oficina (a bomba, o cadinho, a coluna de descarga, a cuba, o destilador, o
+  // dínamo, a escada de marinheiro, o quadro de disjuntores, a roda de empurrar e o ventilador), os canhões e a cúpula,
+  // as bússolas, o mastro de sinais, o relógio, o sobrado e o tanque de vidro.
+  'bombaDePistao', 'cadinhoDeFundicao', 'colunaDeDescarga', 'cubaDeComposto', 'destiladorIndustrial', 'dinamoGigante',
+  'escadaDeMarinheiro', 'quadroDeDisjuntores', 'rodaDeEmpurrar', 'ventiladorGigante', 'canhaoAntiaereo', 'canhaoDeJato',
+  'canhaoLongo', 'canhaoOrgao', 'cupulaBlindada', 'morteiroDeCerco', 'prateleiraDeCanos', 'bussolaDeAmpulheta',
+  'bussolaDeEsfera', 'bussolaDePedestal', 'estanteDeBussolas', 'mesaDeCalibragem', 'mastroDeSinais', 'relogioEmblema',
+  'sobradoDeArdosia', 'tanqueDeVidro',
 ] as const
 
 /** Móveis do catálogo da mobília desenhada (`lib/mobilia.ts`). */

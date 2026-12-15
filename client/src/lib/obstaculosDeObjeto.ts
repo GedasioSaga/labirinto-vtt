@@ -64,6 +64,10 @@ const PEGADA_SOLIDA: Partial<Record<TipoMobilia, number>> = {
   montanhaPequena: 0.86,
   montanhaMedia: 0.86,
   montanhaGrande: 0.86,
+  // O torreão com canhão (14/12/2026): o pé da torre, que enche quase a caixa toda; o cano sai por cima e não barra.
+  torreaoComCanhao: 0.97,
+  // O mastro de sinais (15/12/2026): só a sapata da coluna; os estais e o mirante ficam no alto.
+  mastroDeSinais: 0.28,
 }
 
 /** O obstáculo de um objeto: o contorno fechado e as paredes dele. */

@@ -76,7 +76,11 @@ describe('rasterDosMoveis: as chaves de antes do corte', () => {
     }
     linhas.push(JSON.stringify([0.3, 1, 1.2, 2.5, 4].map((e) => nivelDeResolucao(e, 1.25))))
     expect(linhas.length).toBe(TIPOS.length * 3 * 5 + 1)
-    expect(contagem).toEqual({ chaves: 5748, erros: 0 })
-    expect(await hash(linhas.join('\n'))).toBe('494b9b6c9e7862b490f6fa5b143e1ea5a80c79fe2fedf198022f766a918852e6')
-  })
+    // A leva de 14/12/2026 entrou no fim da tabela: sem ela a conta dá as 5748 chaves e o hash de antes (494b9b6c…8852e6).
+    // A leva de 15/12/2026 entrou no meio da tabela, cada tipo no grupo dele: sem as duas levas (as 47 peças), a conta dá
+    // as 5748 chaves e o hash de antes (494b9b6c…8852e6), conferido com a tabela filtrada.
+    expect(contagem).toEqual({ chaves: 6312, erros: 0 })
+    expect(await hash(linhas.join('\n'))).toBe('d545641dffe0128c52fe90e0bc189cda38ebda5de9245870b6c00ebbd9e31e8f')
+    // Com as 6312 chaves, a máquina ocupada passou dos 5 s do padrão (15/12/2026).
+  }, 60_000)
 })

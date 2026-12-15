@@ -1,6 +1,6 @@
-import type { Prop } from '../../types/map'
+import type { Prop, TipoMobilia } from '../../types/map'
 import { cordaDaCerca, ehCama, formaDoTapete, normalizarCorDeTecido, normalizarCorDoMovel, varianteDoFogo, varianteDosPratos, vistaDoMovel, voltaDaCerca } from '../../lib/mobilia'
-import { varianteDaLapide } from '../../lib/mobilia/pecasNovas'
+import { varianteDaLapide, varianteDoId } from '../../lib/mobilia/pecasNovas'
 import { ehMovelDePilha, varianteDaPilha } from '../../lib/mobilia/pilhas'
 import { varianteDoChafariz } from '../../lib/mobilia/chafariz'
 import { varianteDaPonte } from '../../lib/mobilia/ponte'
@@ -44,6 +44,12 @@ export const PASSO_DA_CURVA = 5
  * ~0,05 casa em 10 casas, ~0,55 em 100) e volta abaixo de 2,5° saía reta.
  */
 export const PASSO_DA_FLECHA = 0.02
+/**
+ * Peças da leva de 14/12/2026 que saem diferentes umas das outras, como a lápide: o mapa as põe às dezenas, e a fileira de
+ * tambores não pode parecer carimbo. O número é quantos jeitos cada uma tem; o de cada objeto sai do id dele
+ * (`varianteDoId`), e a mesma peça guarda no máximo esse tanto de imagens por tamanho.
+ */
+const JEITOS_PELO_ID: Readonly<Partial<Record<TipoMobilia, number>>> = { tamborQuimico: 5, vigaTrelicada: 4, guardaCorpoDeAco: 4, respiroBlindado: 6 }
 
 export interface ChaveDoMovel {
   readonly desenho: DesenhoDoMovel
@@ -61,7 +67,7 @@ export type MovelParaImagem = Pick<
   Prop,
   'width' | 'height' | 'mobilia' | 'mobiliaCor' | 'mobiliaCorDaLinha' | 'mobiliaVista' | 'mobiliaCurva' | 'mobiliaForma' | 'mobiliaVersao' | 'mobiliaCorDoTravesseiro' | 'mobiliaCorDoCobertor' | 'tracado'
 > &
-  // Só a lápide lê o id: a variação do desenho sai dele (`varianteDaLapide`).
+  // A lápide e as peças de `JEITOS_PELO_ID` leem o id: a variação do desenho sai dele (`varianteDoId`).
   // O giro: o quarto de volta é pintado na imagem (`giroDaImagem`).
   Partial<Pick<Prop, 'id' | 'rotation'>>
 
@@ -186,6 +192,7 @@ export function chaveDoMovel(prop: MovelParaImagem, cameraScale: number, rendere
   const tipo = prop.mobilia
   if (!temTextura(tipo)) return null
   const giro = giroDaImagem(prop)
+  const jeitos = JEITOS_PELO_ID[tipo]
   const semSemente = {
     tipo,
     lado: vistaDoMovel(prop),
@@ -194,6 +201,8 @@ export function chaveDoMovel(prop: MovelParaImagem, cameraScale: number, rendere
     casasH: casasDe(prop.height),
     semente: 0,
     ...(prop.mobilia === 'lapide' ? { variante: varianteDaLapide(prop.id) } : {}),
+    // O tambor, a viga, o guarda-corpo e o respiro (14/12/2026): o jeito sai do id, como na lápide.
+    ...(jeitos !== undefined ? { variante: varianteDoId(prop.id, jeitos) } : {}),
     // Os pratos: a forma (cheio, vazio, pilha) é a variante do desenho.
     ...(prop.mobilia === 'pratos' ? { variante: varianteDosPratos(prop) } : {}),
     // A lareira, a fornalha e o forno de pão: o fogo (aceso, apagado) é a variante do desenho (as brasas e o halo só no aceso).

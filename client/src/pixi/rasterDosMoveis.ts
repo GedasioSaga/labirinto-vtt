@@ -61,7 +61,15 @@ export type { ParteDoMovel } from '../texturas/meioTermo/moveis'
  * A sebe e o tapete longo (MT5) também têm comprimento livre e saem do mesmo jeito.
  */
 // O muro de fogo (15/11/2026) também: o traço do mestre atravessa o mapa, e a caixa dele é a do traço inteiro.
-const TIPOS_EM_LADRILHOS: ReadonlySet<string> = new Set(['cerca', 'sebe', 'tapeteLongo', 'muroDeFogo'])
+// As peças grandes da leva de 14/12/2026 também: os mapas as esticam até 24 casas, e numa imagem só de 1024 px elas saíam
+// borradas de perto. O prédio, a estufa, o canhão de casamata, o de muralha e a torreta cabem na imagem no tamanho de fábrica.
+const TIPOS_EM_LADRILHOS: ReadonlySet<string> = new Set([
+  'cerca', 'sebe', 'tapeteLongo', 'muroDeFogo',
+  'tubulao', 'tubulaoVertical', 'feixeDeCanos', 'chamineIndustrial', 'caldeiraColossal', 'vigaTrelicada', 'guardaCorpoDeAco', 'guindasteDeTorre',
+  'canhaoColossal', 'canhaoColossalDeFrente', 'torreaoComCanhao', 'lanceDeDegraus', 'frontaoDeTemplo',
+  // A leva de 15/12/2026: as que os mapas esticam além de 1024 px a 300% (o desenhista de cada uma pediu).
+  'cubaDeComposto', 'cupulaBlindada', 'dinamoGigante', 'mastroDeSinais', 'relogioEmblema', 'rodaDeEmpurrar', 'tanqueDeVidro',
+])
 const MEGABYTE = 1024 * 1024
 export const TETO_NO_COMPUTADOR = 64 * MEGABYTE
 export const TETO_NO_TOQUE = 24 * MEGABYTE

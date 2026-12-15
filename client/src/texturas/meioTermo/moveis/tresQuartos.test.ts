@@ -88,6 +88,13 @@ describe('vista 3/4: o catálogo inteiro', () => {
     'portaoComGradeLevadica', 'obelisco', 'torreDoSino', 'torreDeCerco', 'conteiner', 'estatuaEquestre', 'torreDeRadio', 'forcaComCadafalso',
     'guindasteDePorto', 'coreto', 'quiosque', 'baiaDeCavalo', 'siloDeGraos', 'farol', 'posteComRelogio',
     'chiqueiroCercado', 'rodaDagua', 'pombal',
+    // A leva de 14/12/2026: as peças grandes que levam de 0,9 a 3,1 s nas seis pinturas deste teste com a máquina livre.
+    'tubulaoVertical', 'caldeiraColossal', 'guindasteDeTorre', 'canhaoColossal', 'canhaoColossalDeFrente', 'canhaoDeCasamata',
+    'torreaoComCanhao', 'frontaoDeTemplo', 'predioDeJanelas', 'estufaDeVidro',
+    // A leva de 15/12/2026: o relógio e o sobrado, que o desenhista mediu acima de 1 s com a máquina ocupada.
+    'relogioEmblema', 'sobradoDeArdosia',
+    // A roda de empurrar passou do prazo padrão com a suíte em paralelo e passa sozinha (15/12/2026).
+    'rodaDeEmpurrar',
   ]
   // Os objetos RENTES ao chão, como o fogo (a plantação em fileiras, o círculo mágico e o sangue no chão,
   // 11/11/2026, e a teia de aranha, 12/11/2026): nenhuma sombra deles tem altura, então nada sobe e a 3/4 sai
@@ -106,6 +113,8 @@ describe('vista 3/4: o catálogo inteiro', () => {
     'alavancaDeParede', 'painelDeAlavancas',
     // O esgoto (08/12/2026): os degraus para o canal e a cisterna descem do chão; a fundura é pintada, nada sobe.
     'degrausParaOCanal', 'cisterna',
+    // O lance de degraus (14/12/2026): os quatro degraus são pintados no plano do chão, como os do canal.
+    'lanceDeDegraus',
   ]
   // Os quatro MONTES do tesouro (12/11/2026) são chão com altura: o anel e o miolo sobem em degraus baixos (a 3/4
   // muda o desenho), mas a beira de cima da imagem é uma peça solta no chão, que não sobe. A regra do tampo não
@@ -120,10 +129,13 @@ describe('vista 3/4: o catálogo inteiro', () => {
   const GANHO_DA_SOMBRA: Partial<Record<TipoMobilia, number>> = { cataVentoBrinquedo: 1.005, ponte: 1.005, arcossolio: 1.01 }
   // O OSSÁRIO (24/11/2026) é desenhado de frente nas duas vistas e a base dele enche a pegada: a sombra da 3/4 cai
   // embaixo do próprio desenho e a imagem sai igual. Segue as regras de cor; fica fora da troca do desenho e da sombra.
-  const IGUAIS_NA_TRES_QUARTOS: readonly TipoMobilia[] = ['ossario']
+  // O canhão colossal visto de frente (14/12/2026) também: o desenho já é a vista de quem está na frente da boca.
+  const IGUAIS_NA_TRES_QUARTOS: readonly TipoMobilia[] = ['ossario', 'canhaoColossalDeFrente']
   // A CABEÇA COLOSSAL (24/11/2026) tem 3/4 própria: a cabeça de pé, de frente, cujo alto fica 3,5 px abaixo do alto da
   // vista de cima (que mostra o topo da cabeça). A regra do tampo não se aplica a ela, como aos montes.
-  const SEM_REGRA_DO_TAMPO: readonly TipoMobilia[] = ['cabecaColossal']
+  // A bússola de pedestal (15/12/2026) também: a 3/4 dela é a bússola de frente, desenhada à parte da de cima (o octógono
+  // visto do alto), e a sombra de baixo é a do desenho de frente, não a de cima que sobe.
+  const SEM_REGRA_DO_TAMPO: readonly TipoMobilia[] = ['cabecaColossal', 'bussolaDePedestal']
   // O muro de fogo (15/11/2026) fica de fora como o fogo: só chão queimado, plano, sem contorno nem tampo.
   for (const tipo of TIPOS_MOBILIA.filter((t) => t !== 'fogo' && t !== 'muroDeFogo')) {
     const rente = RENTES.includes(tipo) || IGUAIS_NA_TRES_QUARTOS.includes(tipo)
