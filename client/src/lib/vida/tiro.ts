@@ -1,4 +1,4 @@
-import type { MapData } from '../../types/map'
+import type { MapData, Region } from '../../types/map'
 import type { FichaComVida, FichasComVida } from './fichas'
 import { assustarGente } from './gente/susto'
 import { type OndaDoBarulho, ondaDoBarulho, quemOuviu } from './ouvir'
@@ -20,10 +20,21 @@ export const ONDA_DURA_MS = 2500
 /** Quem só virou o rosto fica olhando isto (ms) antes de voltar ao passeio. */
 const OLHANDO_MS = 3000
 
+/**
+ * Por que a marca nasceu (R3.3). A jogadora só recebe a marca quando VÊ a causa: um barulho que ela também ouviu, a
+ * ficha dela ou a de um colega que ela vê (`lib/nevoa/vidaParaJogador.ts`). `mestre` (o mestre mandou ver) nunca vai.
+ * Sem causa: a marca do tiro do R0.3, que segue a regra de antes (vai a quem vê a ficha).
+ */
+export type CausaDaMarca =
+  | { readonly tipo: 'barulho'; readonly ouviram: readonly string[] }
+  | { readonly tipo: 'ficha'; readonly tokenId: string }
+  | { readonly tipo: 'mestre' }
+
 export interface MarcaDaVida {
   readonly tokenId: string
   readonly sinal: '?' | '!'
   readonly ate: number
+  readonly causa?: CausaDaMarca
 }
 
 export interface OndaNoAr {
@@ -32,6 +43,8 @@ export interface OndaNoAr {
   readonly onda: OndaDoBarulho
   readonly piso: number
   readonly ate: number
+  /** R3.1: a sala secreta que segurou o som; a onda refeita para a jogadora para na parede dela também. */
+  readonly presaEm?: Region
 }
 
 export interface AvisosDaCena {

@@ -69,3 +69,42 @@ export const FORCA_MAXIMA_DO_BALANCO = 1.5
 
 /** Teto de `AreaDeGente.quantidade` lido do arquivo (o teto da cena é menor; isto só barra número absurdo). */
 export const QUANTIDADE_MAXIMA_DA_AREA = 200
+
+/**
+ * A linha de um barulho na Cena (R3.3, `DESENHO.md` §3): Não (os NPCs não reagem, a história conta), Me avisa (os NPCs
+ * não reagem, um cartão conta) ou Ouvem (os NPCs reagem). Nos três, o som chega igual à tela dos jogadores.
+ */
+export const MODOS_DO_BARULHO = ['nao', 'avisa', 'ouvem'] as const
+export type ModoDoBarulho = (typeof MODOS_DO_BARULHO)[number]
+
+/** Quem o guarda estranha (R3.2): qualquer jogador, ou só quem está em área proibida. */
+export const ESTRANHA_QUEM = ['todos', 'proibida'] as const
+export type EstranhaQuem = (typeof ESTRANHA_QUEM)[number]
+
+/**
+ * A VIDA DA CENA (`MapData.vidaDaCena`, R3): os ajustes do barulho e dos olhos desta cena. Cada um liga e desliga e
+ * tem valor (regra do dono); ausente = o padrão de `VIDA_DA_CENA_PADRAO`, sem linha de migração. Nunca vai ao jogador
+ * (`fica` no recorte, `lib/nevoa/pacoteDoRecorte.ts`).
+ */
+export interface VidaDaCena {
+  /** A linha "Ruído do mestre" da Cena. */
+  ruido?: ModoDoBarulho
+  /** A sala secreta segura o som até o mestre clicar em "Deixar ouvirem". */
+  secretaSegura?: boolean
+  /** O que custa ao som cruzar porta fechada e parede, em casas. */
+  som?: { porta: number; parede: number }
+  /** Quem os guardas desta cena estranham. */
+  estranha?: EstranhaQuem
+  /** As salas proibidas (ids de `Region` com `room`): com "só em área proibida", só quem está nelas enche a suspeita. */
+  proibidas?: string[]
+}
+
+export const VIDA_DA_CENA_PADRAO: Readonly<Required<VidaDaCena>> = { ruido: 'ouvem', secretaSegura: true, som: { porta: 4, parede: 8 }, estranha: 'todos', proibidas: [] }
+
+/** Teto do custo do som lido do arquivo, em casas. */
+export const CUSTO_MAXIMO_DO_SOM = 60
+
+/** A vida da cena com os padrões no que falta. */
+export function vidaDaCenaCompleta(v: VidaDaCena | undefined): Readonly<Required<VidaDaCena>> {
+  return v === undefined ? VIDA_DA_CENA_PADRAO : { ...VIDA_DA_CENA_PADRAO, ...v }
+}

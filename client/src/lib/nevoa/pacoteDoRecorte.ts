@@ -218,6 +218,8 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   scenarioLink: 'vai',
   // GENTE DE FUNDO (R0.1): as áreas são do mestre; o jogador recebe só a posição recortada (R0.2a, `genteParaJogador`).
   gente: 'fica',
+  // A VIDA DA CENA (R3): o barulho e os olhos são do mestre; ao jogador vão só o som e a marca, já recortados.
+  vidaDaCena: 'fica',
   movement: 'vai',
   hazards: 'fica',
   perigos: 'vai',

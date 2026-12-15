@@ -35,6 +35,11 @@ export interface FichaComVida {
   iRonda?: number
   /** R2.3: já chegou ao lugar fixo (ponto, móvel) e fica lá. */
   noLugar?: boolean
+  /**
+   * R3.1: ouviu um barulho claro e vai ver (`lib/vida/barulho.ts`). Enquanto há ponto, ele manda mais que o dia: ela vai
+   * até lá a 2,5 casas/s, olha em volta e volta ao que a hora pede.
+   */
+  vaiVer?: Ponto
 }
 
 export type FichasComVida = ReadonlyMap<string, FichaComVida>
@@ -89,6 +94,13 @@ export function passoDasFichasComVida(e: EntradaDasFichas): TiqueDasFichas {
     const estado = comALinha(antes ?? { sala: token.vida.sala ?? salaOnde(e.map, token, pisoDe(token)), alvo: null, esperaAte: 0 }, token, linha)
     fichas.set(token.id, estado)
     if (e.paradas.has(token.id) || estaCongelada(token) || e.agora < estado.esperaAte) continue
+    // R3.1: o que ouviu manda mais que o dia dela.
+    if (estado.vaiVer !== undefined) {
+      const ver = passoDeIrVer(e, mundo, token, estado, estado.vaiVer)
+      fichas.set(token.id, ver.estado)
+      if (ver.movimento !== null) movimentos.push(ver.movimento)
+      continue
+    }
     // R2.3: a ficha com dia vai aonde a hora manda; a sem dia (R0) passeia na sala dela, como antes.
     if (linha !== null) {
       const dia = passoDoDia(e, mundo, token, linha, estado)
@@ -136,6 +148,24 @@ export function comFichasMovidas(map: MapData, movimentos: readonly MovimentoDaV
   return mudou ? { ...map, tokens } : map
 }
 
+/** R3.1: quem vai ver um barulho anda a isto, em casas por segundo (o `guarda.vaiver` do protótipo). */
+export const VELOCIDADE_DE_IR_VER = 2.5
+/** Chegou ao barulho: olha em volta isto (ms) antes de voltar ao dia. */
+export const OLHANDO_EM_VOLTA_MS = 2500
+
+/** Um tique de quem vai ver um barulho: anda até o ponto; chegou (ou desistiu), olha em volta e larga o ponto. */
+function passoDeIrVer(e: EntradaDasFichas, mundo: TiqueDosNpcs, token: Token, estado: FichaComVida, ponto: Ponto): { estado: FichaComVida; movimento: MovimentoDaVida | null } {
+  const passo = (e.map.grid * VELOCIDADE_DE_IR_VER * Math.min(Math.max(e.dtMs, PASSO_DA_VIDA_MS), MAIOR_PASSO_DA_VIDA_MS)) / 1000
+  const tique = mundo.andar(chaveDaVida(token.id), e.sceneId, e.map, token.id, ponto, estado.andarilho, passo)
+  if (tique === null) return { estado, movimento: null }
+  const andou = tique.para.x !== token.x || tique.para.y !== token.y
+  const movimento = andou ? { tokenId: token.id, x: tique.para.x, y: tique.para.y } : null
+  const ang = andou ? Math.atan2(tique.para.y - token.y, tique.para.x - token.x) : estado.ang
+  if (tique.situacao !== 'chegou' && tique.situacao !== 'desistiu') return { estado: { ...estado, andarilho: tique.andarilho, ang }, movimento }
+  const { vaiVer: _visto, ...semPonto } = estado
+  return { estado: { ...semPonto, alvo: null, andarilho: tique.andarilho, ang, noLugar: false, esperaAte: e.agora + OLHANDO_EM_VOLTA_MS }, movimento }
+}
+
 /** A hora das fichas do R0 quando quem chama não diz (o teste do R0, o relógio sem aventura): o Dia. */
 const PERIODO_DO_R0: Periodo = 'dia'
 /** Quem já está no lugar fixo (ponto, móvel) confere de novo a cada isto se segue lá. */
@@ -147,8 +177,8 @@ function comALinha(estado: FichaComVida, token: Token, linha: LinhaDoDia | null)
   const chave = chaveDaLinha(linha)
   if (estado.linha === chave) return estado
   const { onde } = linha
-  // Sem `ang` novo: ela segue olhando para onde olhava até o primeiro passo.
-  return { sala: estado.sala, alvo: null, andarilho: estado.andarilho, esperaAte: 0, ang: estado.ang, linha: chave, ...(onde.t === 'ronda' ? { iRonda: pontoDaRondaMaisPerto(onde.pontos, token) } : {}) }
+  // Sem `ang` novo: ela segue olhando para onde olhava até o primeiro passo. Quem ia ver um barulho segue indo (R3.1).
+  return { sala: estado.sala, alvo: null, andarilho: estado.andarilho, esperaAte: 0, ang: estado.ang, linha: chave, ...(estado.vaiVer === undefined ? {} : { vaiVer: estado.vaiVer }), ...(onde.t === 'ronda' ? { iRonda: pontoDaRondaMaisPerto(onde.pontos, token) } : {}) }
 }
 
 /** Um tique da ficha com dia: o alvo da linha, o passo pelo motor dos NPCs e o que fazer ao chegar. */

@@ -31,6 +31,11 @@ O plano é `docs/planos/imersao/ROTINA-ARQUITETURA.md` (R0 a R5). O protótipo q
 - `dia.ts` (R2.3): o DIA. A linha da hora (`linhaDoPeriodo`, com "Sempre igual") diz o que ela faz e onde; `fichas.ts` recebe `periodo` (`periodoDaSessao`, ausente = Dia) e, na ficha COM dia, troca o "para onde": ronda em ordem com 1,2 s em cada ponto, móvel ou ponto vai e fica (volta se a arrastarem), sala ou "perto" passeia; velocidade do jeito. A ficha SEM dia (R0, `vida: {}`) passeia na sala como antes. Hora trocada = linha nova (`chaveDaLinha`): ela larga o que fazia e vai andando. "Já estar lá" é `lugarDaHora` (aplicado por `porNaHora` do `vidaStore`, fora do Ctrl+Z); `quantosMudamNaHora` conta para a pergunta. Teste: `dia.test.ts`; a jornada só por cliques é `e2e/prova-dia-do-npc.spec.ts`.
 - O jeito e o dia moram no `Token.vida` (`types/mapa/diaDaFicha.ts`) e são lidos do disco por `regras/vida/diaNoArquivo.ts`. Nunca vão ao jogador: a prova é o bloco R2.1 do `net/hostSession.vidaSecreta.test.ts`.
 
+## Módulos (R3, o barulho e os olhos)
+- `ouvir.ts` virou fachada (R3.1): a onda mora em `regras/vida/onda.ts`, com os custos como opção e a sala secreta que segura o som.
+- `barulho.ts` (R3.1, `barulhoNaCena`): um barulho numa cena com a linha da Cena (`ModoDoBarulho`: `nao`, `avisa`, `ouvem`). Em `ouvem`, dos guardas que ouviram, o mais perto que ouviu claro vai ver (`FichaComVida.vaiVer`), os outros olham; o terceiro no mesmo lugar deixa arisco (`OuvidosDoGuarda.ariscoAte`, 120 s); quem não é guarda vira o rosto (2,5 s). A marca é sempre "?" (barulho nunca flagra), com a causa `barulho` e os jogadores que ouviram. Barulho de 18 casas ou mais assusta a gente, nunca de dentro da sala secreta presa. A onda no ar leva `presaEm`. O tiro (`tiro.ts`) segue a regra do R0.3. Teste: `barulho.test.ts`.
+- `fichas.ts` (R3.1): com `vaiVer`, o barulho manda mais que o dia: ela vai a 2,5 casas/s (`VELOCIDADE_DE_IR_VER`), olha em volta 2,5 s (`OLHANDO_EM_VOLTA_MS`) e volta ao que a hora pede.
+
 ## O que vai ao arquivo e ao jogador
 - Arquivo: só `Token.vida` e `MapData.gente` (`types/mapa/vida.ts`), pelo leitor tolerante (`lib/doMapFile/vidaDoArquivo.ts`). Posição de figurante nunca vai.
 - Jogador (R0.2a): `Token.vida` fica fora do `tokenForPlayer` e `gente` é `fica` no recorte. Os figurantes chegam só
