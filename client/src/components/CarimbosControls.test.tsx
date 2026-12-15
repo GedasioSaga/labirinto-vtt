@@ -165,6 +165,27 @@ describe('CarimbosControls', () => {
       'Árvore de ossos',
       // L12.
       'Tamareira',
+      // A leva de 14/12/2026.
+      'Poça roxa',
+      'Escorrido roxo',
+      'Nuvem de gás roxo',
+      'Nuvem de fumaça escura',
+      'Clarão de janela no chão',
+      'Mancha de ferrugem',
+      // A leva de 15/12/2026.
+      'Fuligem',
+      'Vapor de cano',
+      'Pegadas roxas',
+      'Bolhas do composto',
+      'Cristal de composto seco',
+      'Peixes mortos',
+      'Cabos no chão',
+      'Faísca elétrica',
+      'Cartuchos espalhados',
+      'Riscos de contagem',
+      'Marcas de garra',
+      'Nuvem de fumaça rosa',
+      'Telhados lá embaixo',
     ])
     expect(objetos[0].getAttribute('aria-checked')).toBe('true')
     // Um só ponto de parada do Tab no grupo.
@@ -182,7 +203,7 @@ describe('CarimbosControls', () => {
     tecla('ArrowRight')
     expect(useMapStore.getState().carimboEscolhido).toBe('arvore-morta')
     tecla('End')
-    expect(useMapStore.getState().carimboEscolhido).toBe('tamareira')
+    expect(useMapStore.getState().carimboEscolhido).toBe('telhados-la-embaixo')
     tecla('Home')
     expect(useMapStore.getState().carimboEscolhido).toBe('pinheiro')
   })

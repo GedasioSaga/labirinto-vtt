@@ -75,6 +75,25 @@ import { carimbo as pedrasComNeve, paleta as paletaDasPedrasComNeve } from './pe
 import { carimbo as pegadasNaNeve, paleta as paletaDasPegadasNaNeve } from './pegadasNaNeve'
 import { carimbo as arvoreDeOssos, paleta as paletaDaArvoreDeOssos } from './arvoreDeOssos'
 import { carimbo as tamareira, paleta as paletaDaTamareira } from './tamareira'
+import { carimbo as pocaRoxa, paleta as paletaDaPocaRoxa } from './pocaRoxa'
+import { carimbo as escorridoRoxo, paleta as paletaDoEscorridoRoxo } from './escorridoRoxo'
+import { carimbo as nuvemDeGasRoxo, paleta as paletaDaNuvemDeGasRoxo } from './nuvemDeGasRoxo'
+import { carimbo as nuvemDeFumacaEscura, paleta as paletaDaNuvemDeFumacaEscura } from './nuvemDeFumacaEscura'
+import { carimbo as claraoDeJanela, paleta as paletaDoClaraoDeJanela } from './claraoDeJanela'
+import { carimbo as manchaDeFerrugem, paleta as paletaDaManchaDeFerrugem } from './manchaDeFerrugem'
+import { carimbo as fuligem, paleta as paletaDaFuligem } from './fuligem'
+import { carimbo as vaporDeCano, paleta as paletaDoVaporDeCano } from './vaporDeCano'
+import { carimbo as pegadasRoxas, paleta as paletaDasPegadasRoxas } from './pegadasRoxas'
+import { carimbo as bolhasDoComposto, paleta as paletaDasBolhasDoComposto } from './bolhasDoComposto'
+import { carimbo as cristalRoxoSeco, paleta as paletaDoCristalRoxoSeco } from './cristalRoxoSeco'
+import { carimbo as peixesMortos, paleta as paletaDosPeixesMortos } from './peixesMortos'
+import { carimbo as cabosNoChao, paleta as paletaDosCabosNoChao } from './cabosNoChao'
+import { carimbo as faiscaEletrica, brilho as brilhoDaFaiscaEletrica, paleta as paletaDaFaiscaEletrica } from './faiscaEletrica'
+import { carimbo as cartuchosEspalhados, paleta as paletaDosCartuchosEspalhados } from './cartuchosEspalhados'
+import { carimbo as riscosDeContagem, paleta as paletaDosRiscosDeContagem } from './riscosDeContagem'
+import { carimbo as marcasDeGarra, paleta as paletaDasMarcasDeGarra } from './marcasDeGarra'
+import { carimbo as nuvemDeFumacaRosa, paleta as paletaDaNuvemDeFumacaRosa } from './nuvemDeFumacaRosa'
+import { carimbo as telhadosLaEmbaixo, paleta as paletaDosTelhadosLaEmbaixo } from './telhadosLaEmbaixo'
 
 /**
  * OS CARIMBOS NOVOS de 14/11/2026 (itens 111 a 152 da lista do mestre,
@@ -218,6 +237,31 @@ export const CARIMBOS_NOVOS: readonly DefinicaoDeCarimbo[] = [
   arvoreDeOssos,
   // L12: o deserto. A tamareira ficou fora até pintar no tempo das outras árvores (29/11/2026: 616 ms para 259 ms na régua).
   tamareira,
+  // A leva de 14/12/2026: a poça e o escorrido roxos, as duas nuvens, o clarão de janela (ilumina fraco, por
+  // `LUZ_DOS_CARIMBOS`) e a mancha de ferrugem. A beira mole dos líquidos e os tons das nuvens são divididos em
+  // `_beiraMole.ts` e `_nuvemEmTons.ts`, que não são carimbos.
+  pocaRoxa,
+  escorridoRoxo,
+  nuvemDeGasRoxo,
+  nuvemDeFumacaEscura,
+  claraoDeJanela,
+  manchaDeFerrugem,
+  // A leva de 15/12/2026: a fuligem, o vapor de cano, as pegadas e as bolhas roxas, o cristal seco, os peixes mortos, os
+  // cabos, a faísca (com brilho e luz, por `LUZ_DOS_CARIMBOS`), os cartuchos, os riscos, as garras, a nuvem rosa e os
+  // telhados vistos do alto. Os gomos das nuvens são divididos em `_gomosDeNuvem.ts`, que não é carimbo.
+  fuligem,
+  vaporDeCano,
+  pegadasRoxas,
+  bolhasDoComposto,
+  cristalRoxoSeco,
+  peixesMortos,
+  cabosNoChao,
+  { ...faiscaEletrica, brilho: brilhoDaFaiscaEletrica },
+  cartuchosEspalhados,
+  riscosDeContagem,
+  marcasDeGarra,
+  nuvemDeFumacaRosa,
+  telhadosLaEmbaixo,
 ]
 
 /** Todas as cores chapadas dos novos, para o teste de "não estoura" (`embutidos.test.ts`). */
@@ -305,4 +349,25 @@ export const PALETA_DOS_NOVOS: readonly Rgb[] = [
   ...paletaDasPegadasNaNeve,
   ...paletaDaArvoreDeOssos,
   ...paletaDaTamareira,
+  // A leva de 14/12/2026.
+  ...paletaDaPocaRoxa,
+  ...paletaDoEscorridoRoxo,
+  ...paletaDaNuvemDeGasRoxo,
+  ...paletaDaNuvemDeFumacaEscura,
+  ...paletaDoClaraoDeJanela,
+  ...paletaDaManchaDeFerrugem,
+  // A leva de 15/12/2026.
+  ...paletaDaFuligem,
+  ...paletaDoVaporDeCano,
+  ...paletaDasPegadasRoxas,
+  ...paletaDasBolhasDoComposto,
+  ...paletaDoCristalRoxoSeco,
+  ...paletaDosPeixesMortos,
+  ...paletaDosCabosNoChao,
+  ...paletaDaFaiscaEletrica,
+  ...paletaDosCartuchosEspalhados,
+  ...paletaDosRiscosDeContagem,
+  ...paletaDasMarcasDeGarra,
+  ...paletaDaNuvemDeFumacaRosa,
+  ...paletaDosTelhadosLaEmbaixo,
 ]

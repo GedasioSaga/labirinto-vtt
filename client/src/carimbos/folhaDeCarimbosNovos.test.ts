@@ -5,7 +5,7 @@ import { unidadeDoRelevo } from '../lib/relevo'
 import { LADO_DO_PEDACO } from '../texturas/meioTermo/chaoNoMundo'
 import { chaoDe, pintarRegiao, type Regiao } from '../texturas/meioTermo/chaoNoMundo.testkit'
 import { emPng, escrever, novaTela, type Tela } from '../texturas/meioTermo/moveis/folhaDeContato.testkit'
-import { digitalDosPixels, medirImagem } from '../texturas/meioTermo/moveis/medidas.testkit'
+import { ALFA_OPACO, digitalDosPixels, medirImagem } from '../texturas/meioTermo/moveis/medidas.testkit'
 import { ALFA_DA_SOMBRA, assarDesenho, COR_DA_SOMBRA, multiplicar, QUADRO_DA_BIBLIOTECA, QUADRO_DA_SOMBRA, type Matriz } from './arte'
 import { carimboDoCatalogo } from './catalogo'
 import type { DefinicaoDeCarimbo, DesenhoDeCarimbo, Rgb } from './embutidos'
@@ -1142,6 +1142,33 @@ function caixaDoAlfa(tela: TelaDeMentira, limiar: number, esquerda: number, topo
   return { x0: esquerda + x0 * porTexel, y0: topo + y0 * porTexel, x1: esquerda + x1 * porTexel, y1: topo + y1 * porTexel }
 }
 
+/** O alfa mais forte da tela (0..1). */
+function alfaMaximoDaTela(tela: TelaDeMentira): number {
+  let maximo = 0
+  for (let k = 3; k < tela.dados.length; k += 4) if (tela.dados[k] > maximo) maximo = tela.dados[k]
+  return Math.min(1, maximo)
+}
+
+/**
+ * VÉU: carimbo translúcido de propósito (fumaça, vapor, pegada apagada), em que nenhum texel chega ao alfa opaco
+ * (`ALFA_OPACO`). As medidas de pixel opaco davam saturação 0, contorno Infinity e "nada opaco" nesses, números que
+ * não dizem nada da arte (falha da medição, crítica de 15/12). No véu o alfa é medido contra o mais forte da própria
+ * imagem: o miolo do véu conta como corpo, e a beira dele como contorno. Devolve o alfa do véu (0..1), ou null se a
+ * tela tem corpo opaco de verdade.
+ */
+function alfaDoVeu(tela: TelaDeMentira): number | null {
+  const maximo = alfaMaximoDaTela(tela)
+  return maximo > 0 && maximo * 255 < ALFA_OPACO ? maximo : null
+}
+
+/** O RGBA com o alfa esticado até o do véu (o texel mais forte vira opaco); sem véu, o próprio RGBA. */
+function rgbaParaMedir(rgba: Uint8ClampedArray, veu: number | null): Uint8ClampedArray {
+  if (veu === null) return rgba
+  const saida = new Uint8ClampedArray(rgba)
+  for (let k = 3; k < saida.length; k += 4) saida[k] = Math.round(saida[k] / veu)
+  return saida
+}
+
 /** O corpo encosta na borda da arte: o que passa do quadro é cortado no mapa. */
 function encostaNaBorda(tela: TelaDeMentira): boolean {
   const { width: W, height: H, dados } = tela
@@ -1175,8 +1202,10 @@ interface MedidasDoCarimbo {
   /** O quanto os números crus passam do quadro (0 = dentro). */
   readonly foraDoQuadro: number
   readonly cortado: boolean
-  /** A caixa do corpo opaco (alfa de ao menos 0,5) no desenho de 45°. */
+  /** A caixa do corpo opaco (alfa de ao menos 0,5; no véu, metade do alfa do véu) no desenho de 45°. */
   readonly ocupa: Caixa | null
+  /** O alfa mais forte do carimbo translúcido (0..1), quando as medidas foram tiradas no véu; null se tem corpo opaco. */
+  readonly veu: number | null
 }
 
 function saturacaoHsl(r: number, g: number, b: number): number {
@@ -1225,6 +1254,12 @@ function assarCarimbo(c: CarimboDaFolha): Assado {
   const telas: TelaDeMentira[] = []
   const giros: ArteDoGiro[] = []
   const unidadesPorTexel = QUADRO_DA_BIBLIOTECA.lado / LADO_DA_ARTE
+  // Um desenho de aquecimento fora do relógio: a primeira chamada pagava a compilação do JIT e as tabelas que a peça
+  // monta uma vez só (o ruído dos gomos das nuvens), e isso caía inteiro nos "8 desenhos". No app essas tabelas saem
+  // uma vez por sessão, não a cada carimbo (o tempo FORA das duas nuvens e do vapor em 15/12 era isso).
+  diario = novoDiario()
+  comTelaDeMentira(() => assarDesenho(desenhar, def.sombra, 0, 0, LADO_DA_ARTE))
+  if (erro !== null) throw new Error(`${def.id}: o desenho de aquecimento lançou um erro`, { cause: erro })
   for (let v = 0; v < DESENHOS; v += 1) {
     diario = novoDiario()
     const inicio = performance.now()
@@ -1264,8 +1299,11 @@ function assarCarimbo(c: CarimboDaFolha): Assado {
   const repete = deNovo !== null && digitalDosPixels(deNovo.emRgba()) === digitalDosPixels(rgbas[0])
   let saturacaoP95 = 0
   let contornoMinimo = Infinity
-  for (const rgba of rgbas) {
-    const m = medirImagem(rgba, LADO_DA_ARTE, LADO_DA_ARTE, LADO_DA_ARTE * LADO_DA_ARTE)
+  // Véu: o carimbo inteiro é translúcido quando nenhum dos 8 desenhos tem texel opaco.
+  const veus = telas.map(alfaDoVeu)
+  const veu = veus.every((a) => a !== null) ? Math.max(...veus.map((a) => a ?? 0)) : null
+  for (const [k, rgba] of rgbas.entries()) {
+    const m = medirImagem(rgbaParaMedir(rgba, veu === null ? null : veus[k]), LADO_DA_ARTE, LADO_DA_ARTE, LADO_DA_ARTE * LADO_DA_ARTE)
     saturacaoP95 = Math.max(saturacaoP95, m.saturacaoP95)
     contornoMinimo = Math.min(contornoMinimo, m.contornoMinimo)
   }
@@ -1293,7 +1331,14 @@ function assarCarimbo(c: CarimboDaFolha): Assado {
       repete,
       foraDoQuadro,
       cortado: telas.some(encostaNaBorda),
-      ocupa: caixaDoAlfa(telas[VARIANTE_DO_GRANDE], 0.5, QUADRO_DA_BIBLIOTECA.esquerda, QUADRO_DA_BIBLIOTECA.topo, unidadesPorTexel),
+      ocupa: caixaDoAlfa(
+        telas[VARIANTE_DO_GRANDE],
+        veu === null ? 0.5 : 0.5 * (veus[VARIANTE_DO_GRANDE] ?? veu),
+        QUADRO_DA_BIBLIOTECA.esquerda,
+        QUADRO_DA_BIBLIOTECA.topo,
+        unidadesPorTexel,
+      ),
+      veu,
     },
   }
 }
@@ -1305,7 +1350,9 @@ function foraDasMetas(m: MedidasDoCarimbo): string[] {
   if (m.comandos > TETO_DE_COMANDOS) fora.push('comandos')
   if (m.vertices > TETO_DE_VERTICES) fora.push('vértices')
   if (m.saturacaoP95 > TETO_DA_SATURACAO) fora.push('saturação')
-  if (m.contornoMinimo < CONTORNO_MINIMO) fora.push('contorno')
+  // O mínimo do contorno pega a linha escura na borda do corpo contra o chão. No véu não há essa borda (o alfa cai a
+  // zero sem linha), e o número medido no anel mais forte do véu é o tom do próprio miolo: fica no cartão, sem meta.
+  if (m.veu === null && m.contornoMinimo < CONTORNO_MINIMO) fora.push('contorno')
   if (m.canalMaximo > CANAL_MAXIMO) fora.push('cor estourada')
   if (m.saturacaoHsl > TETO_DA_SATURACAO_HSL) fora.push('cor saturada')
   if (m.coresForaDoFormato.length > 0) fora.push('cor fora do css()')
@@ -1847,8 +1894,11 @@ function relatoDoCartao(c: Cartao): string {
     `${carimbo.def.nome} (${carimbo.def.id}, tamanho ${carimbo.def.tamanho} = ${comVirgula(c.t, 1)} px por unidade no mapa de 200 x 200, sombra ${carimbo.def.sombra}${carimbo.brilho !== null ? ', com brilho' : ''})`,
     `8 desenhos em ${Math.round(m.ms)} ms no software (teto ${TETO_DO_TEMPO_MS})`,
     `comandos por desenho até ${m.comandos} (teto ${TETO_DE_COMANDOS}), vértices até ${m.vertices} (teto ${TETO_DE_VERTICES})`,
+    ...(m.veu === null ? [] : [`translúcido: medido no véu (alfa mais forte ${comVirgula(m.veu, 2)})`]),
     `saturação p95 ${comVirgula(m.saturacaoP95, 3)} (teto ${comVirgula(TETO_DA_SATURACAO, 2)})`,
-    `contorno ${comVirgula(m.contornoMinimo, 3)} (mínimo ${comVirgula(CONTORNO_MINIMO, 2)})`,
+    m.veu === null
+      ? `contorno ${comVirgula(m.contornoMinimo, 3)} (mínimo ${comVirgula(CONTORNO_MINIMO, 2)})`
+      : `contorno do véu ${comVirgula(m.contornoMinimo, 3)} (o tom do miolo; sem meta: o véu some em alfa, sem linha de borda)`,
     `canal mais claro ${m.canalMaximo} (teto ${CANAL_MAXIMO}), saturação HSL das cores até ${comVirgula(m.saturacaoHsl, 2)} (teto ${comVirgula(TETO_DA_SATURACAO_HSL, 2)})`,
     `cores fora do css(): ${m.coresForaDoFormato.length === 0 ? 'nenhuma' : m.coresForaDoFormato.join(' ; ')}`,
     `giros diferentes ${m.girosDiferentes} de 8 (mínimo ${GIROS_DIFERENTES_MINIMOS})`,

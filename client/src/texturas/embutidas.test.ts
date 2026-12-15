@@ -101,6 +101,16 @@ describe('biblioteca inicial de texturas', () => {
       // O cartão Esgoto (08/12/2026): as Lajotas do esgoto e a Galeria redonda logo antes do Tijolo de esgoto.
       'chao-de-mina', 'lajotas-do-esgoto', 'galeria-redonda', 'tijolo-de-esgoto', 'calcada-em-leque', 'rua-de-lama',
       'terra-arada', 'neve-pisada', 'gelo', 'cinzas', 'basalto-com-brasa', 'mosaico-de-engrenagem', 'faixa-de-pedestres', 'faixa-de-pedestres-em-pe', 'calcada-portuguesa', 'arenito-em-lajes',
+      // A leva de 14/12/2026: o cartão Chapa de ferro e o piso manchado.
+      'chapa-enferrujada', 'chapa-azulada', 'chapa-vinho', 'chao-manchado-de-composto',
+      // E a sombra de pintar por cima de outro chão.
+      'sombra-lisa',
+      // A leva de 15/12/2026.
+      'grade-sobre-composto',
+      'placa-creme',
+      'faixa-de-perigo',
+      'mar-de-fumaca',
+      'mar-de-fumaca-escura',
     ])
     // As formas de um grupo dividem o nome do cartão; o nome da forma as separa.
     expect(new Set(TEXTURAS_EMBUTIDAS.map(rotulo)).size).toBe(ids.length)
