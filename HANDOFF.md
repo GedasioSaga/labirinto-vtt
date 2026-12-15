@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 15/12/2026 01:45.
+Atualizado em 15/12/2026 04:40.
 
 ## Objetivo
 /goal do dono de 14/12 às 11h05, literal no topo de `PEDIDOS.md`: **o mapa novo pronto para jogar, com gente viva dentro**. Itens 1 a 6 até 17/12; 7 a 9 até 21/12; 10 até 24/12. Publicar e instalar só com o ok dele, a cada versão. Regra dita às 11h10: tudo passa pelo conselho; negou, volta e melhora.
@@ -31,6 +31,9 @@ O mapa, o nome dele e os segredos moram fora do repositório (público), na past
 - **Mecânicas, parte 1 (15/12 01:45): as 4 APROVADAS pelo conselho.** Cartaz (volta 7, `a7e1f8480`), bueiro (volta 5, `54944eeed`), cronômetro (volta 4, `4b86812`), cabine (rascunho, `03b9f108f` + arrumação `8b5ca3d`; o dono precisa assistir `docs/design/mecanicas/cabine/prototipo.html`, ouvir os .wav e responder 3 perguntas: duração 5 s ou ~11,7 s, grade abre na chegada, som muda com o sentido; só então pacote + aprovadas.json). Arrumações dos revisores: comporta feita (`06ec58762`, `b7aa80eaa`, cachoeira na jogadora `1f477de0e`), cabine feita, cartaz e bueiro em andamento (briefs em scratchpad/*-arrumacao.txt; fila do bueiro no PEDIDOS). Camada da gente da jogadora consertada (`ad974270f`). Melhorias do cronômetro na fila: recado fixo "Tudo treme!" junto da frase, título "Ao zerar" honesto, dispensar o zerado, gráfico do pulso/tremor.
 - **Comporta: APROVADA** pelo conselho na volta 5 (`b108c22d4`), item 2 do goal; arrumação do revisor + melhorias em andamento (`scratchpad/comporta-arrumacao.txt`).
 - **Bloqueio de push:** commit `dd4a15d20` tem retrato de arte de terceiros (acervo do dono, com assinatura) nos prints do cartaz; já substituído em `5950a49`, mas o histórico local precisa ser limpo antes de qualquer push (work state "bloqueios-de-publicacao"). Também 5+3 erros de tsc do e2e (`corNaTela`, `luz-com-ritmo`, `cronometro-jornada`).
+- **15/12 04:40, decisões do dono (PEDIDOS):** aprovou cabine (como está), tique, cartaz e as 80 peças ("pode postar"); clique direito do jogador continua andando se o lugar permitir; **conselho no máximo 3 voltas para tudo** (depois vai como está, salvo bug grave); publicar sozinho liberado nesta sessão.
+- **0.6.41 em preparo** (agente operario): histórico limpo da arte de terceiros (ramo `backup/antes-limpeza-arte-20261215`, árvore idêntica); suíte nível 2: tsc 0, e2e 918/0, vitest 3 falhas (digitais de `cenasDoCatalogo.test.ts`, provável comporta), última parte do navegador rodando. Depois: campanha, conselho da versão, pacote da cabine + aprovadas.json, publicar. Ele grava `tmp/rel-0.6.41/fim.txt` ao terminar.
+- **Esperando fim.txt para escrever:** encaixe das 80 peças (próxima versão), corpo na tela e poças (mecânicas parte 2). Chuva de fogo depois da 0.6.41. Rotina: próximo é o item 8 (gente de fundo bonita) quando vagar escritor; R0.4 (peso no app) depois da 0.6.41.
 ## Próximos passos
 0. **14/12 15:55: o dono pausou o mapa novo depois das 30 peças** e pediu foco nas mecânicas (literal no PEDIDOS). Os passos do mapa abaixo esperam ele voltar.
 1. Rotina: conferir o R0.1; terminar o R0.2a; depois R0.3 (boneco e peso) e R0.4 (WebView2, 5 jogadoras, fora de foco), números ao dono no formato "Cabem X...". O texto do R0.2b e do R0.3 ainda pede a 5ª volta do conselho, ou o limite de 2 voltas se o dono aceitar.
