@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { documentoNovo } from '../biblioteca'
 import { lerDocumento } from '../leitor'
-import { manchasDoCartaz } from './desenhoDoCartaz'
+import { manchasDoCartaz, type BorraoDoCartaz } from './desenhoDoCartaz'
 import { comoCartazNovo, letraDoValor, tituloDoCartaz } from './regrasDoCartaz'
 
 /** O CARTAZ NOVO (volta 1 do conselho, 14/12/2026): o papel nasce velho, e o título da lista sai do nome ou do valor. */
@@ -21,17 +21,33 @@ describe('comoCartazNovo: o cartaz nasce de papel velho', () => {
     expect(letraDoValor('1.500.000.000') * (10 * 0.62 + 3 * 0.28)).toBeLessThanOrEqual(72)
   })
 
-  it('a mancha do cartaz é um borrão fraco e visível no miolo: nunca encosta na moldura nem na borda, em nenhuma semente', () => {
+  it('a mancha do cartaz cai nos lados, longe do retrato e do texto, em pedaços separados e fracos, em nenhuma semente', () => {
+    // As caixas do cartaz, em % (x da largura, y da altura), com e sem nome: o texto e a moldura do retrato.
+    const caixas = [
+      { nome: 'título', x0: 12, x1: 88, y0: 6, y1: 17 },
+      { nome: 'moldura do retrato', x0: 16, x1: 84, y0: 17, y1: 70 },
+      { nome: 'VIVO OU MORTO', x0: 10, x1: 90, y0: 68, y1: 78 },
+      { nome: 'nome', x0: 12, x1: 88, y0: 75, y1: 84 },
+      { nome: 'valor', x0: 12, x1: 88, y0: 82, y1: 93 },
+    ]
+    const separados = (a: BorraoDoCartaz, b: BorraoDoCartaz): boolean => Math.abs(a.x - b.x) - a.rx - b.rx >= 1 || Math.abs(a.y - b.y) - a.ry - b.ry >= 1
     for (let semente = 0; semente < 400; semente++) {
-      for (const borrao of manchasDoCartaz(semente, 3)) {
-        // A moldura fica a ~8% da borda: o borrão inteiro fica dentro de 18% a 82% do cartaz.
-        expect(borrao.x - borrao.rx).toBeGreaterThanOrEqual(18)
-        expect(borrao.x + borrao.rx).toBeLessThanOrEqual(82)
-        expect(borrao.y - borrao.ry).toBeGreaterThanOrEqual(18)
-        expect(borrao.y + borrao.ry).toBeLessThanOrEqual(82)
-        // Fraca, mas à vista no cartaz grande: entre 6% e 9% de tinta por pedaço.
-        expect(borrao.alfa).toBeGreaterThanOrEqual(0.06)
-        expect(borrao.alfa).toBeLessThanOrEqual(0.09)
+      for (const nivel of [1, 3] as const) {
+        const pedacos = manchasDoCartaz(semente, nivel)
+        for (const p of pedacos) {
+          // O centro nunca cai entre o fim da moldura do retrato e o VIVO OU MORTO.
+          expect(p.y < 64 || p.y > 78, `semente ${semente}: centro em ${p.y.toFixed(1)}%`).toBe(true)
+          for (const c of caixas) {
+            const cobre = p.x + p.rx > c.x0 && p.x - p.rx < c.x1 && p.y + p.ry > c.y0 && p.y - p.ry < c.y1
+            expect(cobre, `semente ${semente}: um pedaço cobre ${c.nome}`).toBe(false)
+          }
+          expect(p.x - p.rx >= 1 && p.x + p.rx <= 99 && p.y - p.ry >= 1 && p.y + p.ry <= 99).toBe(true)
+          // Fraca, mas à vista: entre 6% e 9% de tinta por pedaço.
+          expect(p.alfa).toBeGreaterThanOrEqual(0.06)
+          expect(p.alfa).toBeLessThanOrEqual(0.09)
+        }
+        // Pedaços que se veem separados (não uma bolota só): pelo menos um par com folga.
+        expect(pedacos.some((a, i) => pedacos.some((b, j) => j > i && separados(a, b))), `semente ${semente}: um borrão só`).toBe(true)
       }
     }
   })

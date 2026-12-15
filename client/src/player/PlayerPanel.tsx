@@ -510,12 +510,10 @@ export function PlayerPanel({
             <IconeDoJogador nome="documento" className="pp-docs-btn__icon" />
             {/* "DOCS": "Documentos" passava da borda do botão quadrado (pedido do dono, 21/11). */}
             <span className="pp-docs-btn__rotulo">DOCS</span>
-            {/* Com o selo de novos, a tecla sai: o selo e a tecla no mesmo canto liam como "1 sobre 0". */}
-            {documentos.novos === 0 && (
-              <kbd className="pp-bag__key" aria-hidden="true">
-                D
-              </kbd>
-            )}
+            {/* Com o selo de novos, a tecla some (liam juntos como "1 sobre 0"), mas guarda o lugar: o botão não muda de largura. */}
+            <kbd className="pp-bag__key" aria-hidden="true" data-sob-o-selo={documentos.novos > 0 ? '' : undefined}>
+              D
+            </kbd>
             {documentos.novos > 0 && (
               <span className="pp-docs-btn__novo" aria-hidden="true">
                 {documentos.novos > NOVOS_NO_SELO_MAX ? `${NOVOS_NO_SELO_MAX}+` : documentos.novos}
