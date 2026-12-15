@@ -1,3 +1,5 @@
-escala 1.504, folga 12.0 px de mundo, toque de fora em x = 268.5 (aro em 250)
-toque fora do aro: nenhum cartão, continua na Calçada
-toque dentro: cartão da Escada, Passar, chegou na Galeria
+escala 1.504; aro desenhado em x = 250; folga de dedo 18 px de tela = 12.0 px de mundo; fim da folga em x = 262.0 (y = 325 nos quatro toques)
+1. x = 247.0 (3 dentro do aro): abre o cartão da Escada (jornada-0a)
+2. x = 263.5 (1.5 além do fim da folga): nenhum cartão, continua na Calçada (jornada-0b)
+3. x = 268.5 (6.5 além do fim da folga): nenhum cartão, continua na Calçada (jornada-1 e 2)
+4. x = 225 (meio da boca): cartão da Escada, Passar, chegou na Galeria, junto do bueiro que sobe (jornada-3, 4 e 5)

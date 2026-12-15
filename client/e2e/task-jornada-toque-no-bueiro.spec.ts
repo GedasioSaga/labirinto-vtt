@@ -8,13 +8,17 @@ import { esconderColunaDireita } from './helpers/colunaDireita'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from './helpers/lanDeMentira'
 
 /**
- * JORNADA DO TOQUE NO BUEIRO (volta 2 do conselho, 14/12/2026): só gestos, pela LAN de mentira, sem setState. A
- * jogadora está na Calçada, ao lado de um bueiro de 1 casa que desce para a Galeria do esgoto (outra cena, pino livre).
- *   1. Toca logo FORA do aro, no eixo da escada, já contando a folga de dedo (`DOOR_TAP_TOLERANCE_PX / escala`,
- *      `player/vista/toquesNaTela.ts:48`): nenhum cartão abre e ela continua na Calçada.
- *   2. Toca DENTRO (no meio da boca): o cartão da Escada abre, ela toca "Passar" e chega à Galeria.
- * Uma foto antes e outra depois de cada toque, com um anel no ponto do toque (só enfeite da foto: `pointer-events:
- * none`, posto depois de a câmera parar). Saída: `docs/design/mecanicas/bueiro/jornada-*.png`.
+ * JORNADA DO TOQUE NO BUEIRO (voltas 2 e 4 do conselho, 14-15/12/2026): só gestos, pela LAN de mentira, sem setState.
+ * A jogadora está na Calçada, ao lado de um bueiro de 1 casa que desce para a Galeria do esgoto (outra cena, pino
+ * livre), onde o par dele SOBE de volta. Os quatro toques ficam no eixo da escada:
+ *   0a. Logo DENTRO do aro desenhado: o cartão da Escada abre; "Fechar".
+ *   0b. Logo ALÉM do fim da folga de dedo (`DOOR_TAP_TOLERANCE_PX / escala`, `player/vista/toquesNaTela.ts:48`): nada
+ *       abre e ela continua na Calçada. Depois ela volta ao lugar de partida, para não ficar sob o toque seguinte.
+ *   1. Mais longe, ainda fora: nada abre e ela continua na Calçada.
+ *   2. No meio da boca: o cartão da Escada abre, ela toca "Passar" e chega à Galeria, junto do bueiro que sobe.
+ * Com o cartão aberto, a foto espera ele parar e confere que nada da página fica por cima dele. Cada foto leva um anel
+ * no ponto do toque (só enfeite: `pointer-events: none`, posto depois de a câmera parar). Saída:
+ * `docs/design/mecanicas/bueiro/jornada-*.png` e `jornada-relato.txt`.
  *
  * O ponto de fora fica no meio entre o círculo com a folga e a faixa da escada reta com a folga: o código de antes do
  * 697044446 (o toque na faixa da reta) abria o cartão ali, e o de agora (o toque no círculo desenhado) não abre.
@@ -45,6 +49,9 @@ const POS_LARA = { x: 225, y: 375 }
 /** A escala mínima da câmera para caber um ponto entre o círculo com a folga e a faixa da reta com a folga. */
 const ESCALA_MINIMA = 1.2
 const FOLGA_MINIMA_MUNDO = 4
+/** Volta 4 do conselho: o toque logo dentro do aro desenhado e o logo além do fim da folga, em px de mundo. */
+const DENTRO_DO_ARO = 3
+const ALEM_DA_FOLGA = 1.5
 
 function parede(id: string, x1: number, y1: number, x2: number, y2: number): Wall {
   return { id, x1, y1, x2, y2, blocksLight: true, blocksMove: true, door: null }
@@ -98,18 +105,22 @@ function disco(): Record<string, string> {
     destino: { sceneId: ID_ESGOTO, pinId: 'pino-da-galeria' },
     escadaId: bueiro.id,
   }
+  // Embaixo, o par do bueiro: o mesmo poço visto do fundo, que SOBE de volta para a rua (fundo claro).
+  const bueiroDaGaleria: Stair = { ...bueiro, id: 'bueiro-da-galeria', direction: 'up' }
   const pinoDaGaleria: Pin = {
     id: 'pino-da-galeria',
-    x: BOCA.x,
+    x: BOCA.x - RAIO,
     y: BOCA.y,
     kind: 'viagem',
-    description: 'Escada para a rua',
+    description: '',
     image: null,
+    passagem: 'livre',
     destino: { sceneId: ID_RUA, pinId: pinoDoBueiro.id },
+    escadaId: bueiroDaGaleria.id,
   }
   const lara: Token = { id: 'tok-lara', characterId: null, name: FICHA, x: POS_LARA.x, y: POS_LARA.y, size: 1, image: null, color: '#3cff00' }
   const rua = cena('map_toque_bueiro', AVENTURA, '#a87a6c', { tokens: [lara], stairs: [bueiro], pins: [pinoDoBueiro], regions: [sala('r-calcada', SALA_DA_RUA, '#a87a6c')] })
-  const esgoto = cena('map_galeria', 'Esgoto', '#4f6b6a', { pins: [pinoDaGaleria], regions: [sala('r-galeria', SALA_DO_ESGOTO, '#4f6b6a')] })
+  const esgoto = cena('map_galeria', 'Esgoto', '#4f6b6a', { stairs: [bueiroDaGaleria], pins: [pinoDaGaleria], regions: [sala('r-galeria', SALA_DO_ESGOTO, '#4f6b6a')] })
   const aventura = {
     version: 1,
     id: 'adv_toque_bueiro',
@@ -171,6 +182,36 @@ async function tocar(page: Page, p: { x: number; y: number }): Promise<void> {
   await page.mouse.up()
 }
 
+/** Espera o véu e o cartão terminarem de entrar (o CSS os traz de opacidade 0 em 160 ms): a foto sai com o cartão parado. */
+async function cartaoParado(page: Page): Promise<void> {
+  await page
+    .locator('.pp-pincard__backdrop')
+    .evaluate((veu) => Promise.all(veu.getAnimations({ subtree: true }).map((animacao) => animacao.finished)).then(() => undefined))
+  await expect.poll(() => page.locator('.pp-pincard').evaluate((cartao) => getComputedStyle(cartao).opacity), { timeout: ESPERA }).toBe('1')
+}
+
+/**
+ * O que aparece por cima ou através do cartão: os pontos de uma grade 6×6 por dentro dele que outra coisa da página
+ * cobre e, se houver, o fundo translúcido. O nome da sala é desenhado no canvas do mapa: com o cartão opaco e por cima
+ * do canvas em todo ponto, nenhum rótulo do mapa fica sobre ele nem aparece dentro dele.
+ */
+async function pontosDoCartaoCobertos(page: Page): Promise<string[]> {
+  return page.locator('.pp-pincard').evaluate((cartao) => {
+    const caixa = cartao.getBoundingClientRect()
+    const fundo = getComputedStyle(cartao).backgroundColor
+    const cobertos: string[] = fundo.startsWith('rgb(') ? [] : [`fundo translúcido: ${fundo}`]
+    for (let i = 0; i < 6; i += 1) {
+      for (let j = 0; j < 6; j += 1) {
+        const x = caixa.left + 6 + ((caixa.width - 12) * i) / 5
+        const y = caixa.top + 6 + ((caixa.height - 12) * j) / 5
+        const topo = document.elementFromPoint(x, y)
+        if (topo === null || !cartao.contains(topo)) cobertos.push(`${Math.round(x)},${Math.round(y)}: ${topo === null ? 'nada' : `${topo.tagName}.${topo.getAttribute('class') ?? ''}`}`)
+      }
+    }
+    return cobertos
+  })
+}
+
 test.afterEach(async () => {
   await fecharAsJogadoras()
 })
@@ -202,10 +243,42 @@ test('bueiro de 1 casa: o toque logo fora do aro não troca de andar; o toque de
   const bordaDoCirculo = BOCA.x + RAIO + folga
   const bordaDaFaixa = BOCA.x + RAIO + Math.max(folga, RAIO)
   expect(bordaDaFaixa - bordaDoCirculo, `escala ${camera.escala}: sem folga entre o círculo e a faixa`).toBeGreaterThanOrEqual(FOLGA_MINIMA_MUNDO)
-  const fora = camera.paraTela({ x: (bordaDoCirculo + bordaDaFaixa) / 2, y: BOCA.y })
+  const xDeFora = (bordaDoCirculo + bordaDaFaixa) / 2
+  const xDentroDaBorda = BOCA.x + RAIO - DENTRO_DO_ARO
+  const xAlemDaFolga = bordaDoCirculo + ALEM_DA_FOLGA
+  const fora = camera.paraTela({ x: xDeFora, y: BOCA.y })
   const dentro = camera.paraTela(BOCA)
+  const dentroDaBorda = camera.paraTela({ x: xDentroDaBorda, y: BOCA.y })
+  const alemDaFolga = camera.paraTela({ x: xAlemDaFolga, y: BOCA.y })
   const cartao = jogadora.getByRole('dialog').filter({ hasText: 'Escada' })
-  const relato = [`escala ${camera.escala}, folga ${folga.toFixed(1)} px de mundo, toque de fora em x = ${((bordaDoCirculo + bordaDaFaixa) / 2).toFixed(1)} (aro em ${BOCA.x + RAIO})`]
+  const relato = [
+    `escala ${camera.escala}; aro desenhado em x = ${BOCA.x + RAIO}; folga de dedo ${DOOR_TAP_TOLERANCE_PX} px de tela = ${folga.toFixed(1)} px de mundo; fim da folga em x = ${bordaDoCirculo.toFixed(1)} (y = ${BOCA.y} nos quatro toques)`,
+  ]
+
+  // 0a. Logo DENTRO do aro, perto da borda: o cartão da Escada abre, parado e por cima de tudo; "Fechar" o tira.
+  await marcarOToque(jogadora, dentroDaBorda)
+  await tocar(jogadora, dentroDaBorda)
+  await expect(cartao, 'o toque logo dentro do aro abre o cartão da escada').toBeVisible({ timeout: ESPERA })
+  await cartaoParado(jogadora)
+  expect(await pontosDoCartaoCobertos(jogadora), 'nada da página por cima do cartão').toEqual([])
+  await jogadora.screenshot({ path: `${PASTA_DAS_FOTOS}/jornada-0a-toque-dentro-perto-da-borda.png` })
+  await cartao.getByRole('button', { name: 'Fechar', exact: true }).click()
+  await expect(cartao).toHaveCount(0)
+  relato.push(`1. x = ${xDentroDaBorda.toFixed(1)} (${DENTRO_DO_ARO} dentro do aro): abre o cartão da Escada (jornada-0a)`)
+
+  // 0b. Logo ALÉM do fim da folga: nada abre, ela continua na Calçada (a ficha anda até o ponto, o passo de sempre).
+  await marcarOToque(jogadora, alemDaFolga)
+  await jogadora.screenshot({ path: `${PASTA_DAS_FOTOS}/jornada-0b-antes-do-toque-alem-da-folga.png` })
+  await tocar(jogadora, alemDaFolga)
+  await jogadora.waitForTimeout(1_500)
+  await jogadora.screenshot({ path: `${PASTA_DAS_FOTOS}/jornada-0b-depois-do-toque-alem-da-folga.png` })
+  await expect(cartao, 'o toque além da folga não pode abrir o cartão da escada').toHaveCount(0)
+  await expect(ondeEstou(SALA_DA_RUA), 'o toque além da folga não pode trocar de andar').toBeVisible()
+  relato.push(`2. x = ${xAlemDaFolga.toFixed(1)} (${ALEM_DA_FOLGA} além do fim da folga): nenhum cartão, continua na Calçada (jornada-0b)`)
+  // Ela volta ao lugar de partida, longe do eixo: parada em cima do próximo ponto, o toque seguinte cairia na ficha dela.
+  await tocar(jogadora, camera.paraTela(POS_LARA))
+  await jogadora.waitForTimeout(2_000)
+  await expect(cartao).toHaveCount(0)
 
   // 1. Logo fora do aro: nada abre e ela continua na Calçada.
   await marcarOToque(jogadora, fora)
@@ -215,19 +288,23 @@ test('bueiro de 1 casa: o toque logo fora do aro não troca de andar; o toque de
   await jogadora.screenshot({ path: `${PASTA_DAS_FOTOS}/jornada-2-depois-do-toque-fora.png` })
   await expect(cartao, 'o toque fora do aro não pode abrir o cartão da escada').toHaveCount(0)
   await expect(ondeEstou(SALA_DA_RUA), 'o toque fora do aro não pode trocar de andar').toBeVisible()
-  relato.push('toque fora do aro: nenhum cartão, continua na Calçada')
+  relato.push(`3. x = ${xDeFora.toFixed(1)} (${(xDeFora - bordaDoCirculo).toFixed(1)} além do fim da folga): nenhum cartão, continua na Calçada (jornada-1 e 2)`)
 
   // 2. Dentro da boca: o cartão da Escada abre, "Passar" e ela chega à Galeria.
   await marcarOToque(jogadora, dentro)
   await jogadora.screenshot({ path: `${PASTA_DAS_FOTOS}/jornada-3-antes-do-toque-dentro.png` })
   await tocar(jogadora, dentro)
   await expect(cartao, 'o toque dentro da boca abre o cartão da escada').toBeVisible({ timeout: ESPERA })
+  await cartaoParado(jogadora)
+  for (const texto of ['Escada', 'Descer']) await expect(cartao.getByText(texto, { exact: true }).first()).toBeVisible()
+  for (const botao of ['Passar', 'Barrar a passagem', 'Fechar']) await expect(cartao.getByRole('button', { name: botao, exact: true })).toBeVisible()
+  expect(await pontosDoCartaoCobertos(jogadora), 'nada da página por cima do cartão').toEqual([])
   await jogadora.screenshot({ path: `${PASTA_DAS_FOTOS}/jornada-4-depois-do-toque-dentro.png` })
   await jogadora.evaluate(() => document.getElementById('marca-do-toque')?.remove())
   await cartao.getByRole('button', { name: 'Passar', exact: true }).click()
   await expect(ondeEstou(SALA_DO_ESGOTO), 'depois de passar, ela está na Galeria do esgoto').toBeVisible({ timeout: ESPERA })
-  await jogadora.waitForTimeout(1_000)
+  await cameraParada(jogadora)
   await jogadora.screenshot({ path: `${PASTA_DAS_FOTOS}/jornada-5-chegou-na-galeria.png` })
-  relato.push('toque dentro: cartão da Escada, Passar, chegou na Galeria')
+  relato.push(`4. x = ${BOCA.x} (meio da boca): cartão da Escada, Passar, chegou na Galeria, junto do bueiro que sobe (jornada-3, 4 e 5)`)
   writeFileSync(`${PASTA_DAS_FOTOS}/jornada-relato.txt`, `${relato.join('\n')}\n`)
 })

@@ -3639,7 +3639,9 @@ html.pp-arrastando * {
   overflow: auto;
   font-family: var(--lb-font-sans, system-ui, sans-serif);
   color: var(--lb-color-parchment, #eceae4);
-  background: var(--lb-color-stone, #131317);
+  /* Opaco: o `stone` do tema é 94% e deixava o nome da sala do mapa (desenhado no canvas, embaixo) aparecer
+     dentro do cartão, atrás dos botões (volta 4 do conselho do bueiro, 15/12/2026). */
+  background: var(--lb-color-stone-solid, #1a1a1e);
   border: 1px solid var(--lb-color-line-panel, rgba(255, 255, 255, 0.12));
   border-radius: 14px;
   box-shadow: var(--lb-shadow-float, 0 8px 24px rgba(0, 0, 0, 0.45));
