@@ -7,14 +7,14 @@ import {
   type EntradaDaChuvaDeFogo,
   type PedraDeFogo,
   type VistaDaChuva,
-} from '../../lib/chuvaDeFogo'
+} from '../../regras/chuvaDeFogo'
 import type { RegionPoint } from '../../types/map'
 
 /**
  * CHUVA DE FOGO no palco (mecânica 7, 15/12/2026): pedras de fogo caindo, com
  * rastro e brilho, a sombra que cresce no chão antes da batida, o clarão e as
  * faíscas da batida e a marca de queimado que some devagar. O movimento é o
- * de `lib/chuvaDeFogo.ts` (a mesma pedra no mestre e no jogador); aqui só se
+ * de `regras/chuvaDeFogo.ts` (a mesma pedra no mestre e no jogador); aqui só se
  * desenha, num `ParticleContainer` com um atlas pintado uma vez por código.
  *
  * - Estilo Meio-Termo: laranja queimado e brasa, sem neon; a marca é carvão.
@@ -25,13 +25,29 @@ import type { RegionPoint } from '../../types/map'
 
 /** OS NÚMEROS DO DESENHO (casas = o lado da casa do mapa). */
 export const DESENHO_DA_CHUVA_DE_FOGO = {
-  pedraEmCasas: 0.3,
-  brilhoEmCasas: 1.05,
-  rastroLarguraEmCasas: 0.26,
+  /** Volta 2 (conselho): a pedra lia como um ponto de 2 a 3 px no chão claro. Pedra, brilho e rastro cresceram. */
+  pedraEmCasas: 0.48,
+  brilhoEmCasas: 1.5,
+  /** O miolo quente do brilho, em fração do brilho. */
+  nucleoNoBrilho: 0.5,
+  rastroLarguraEmCasas: 0.42,
   /** O rastro cresce com a velocidade: do começo da queda até a batida. */
-  rastroEmCasas: [0.7, 2.3],
-  sombraEmCasas: [0.3, 0.62],
-  marcaEmCasas: 0.62,
+  rastroEmCasas: [1.3, 3.4],
+  sombraEmCasas: [0.34, 0.7],
+  marcaEmCasas: 0.8,
+  /** A marca chega em `marcaChegaS` e some devagar até o fim de `marcaS` (regra). */
+  marcaChegaS: 0.15,
+  /** A brasa da marca, em casas. */
+  brasaEmCasas: 0.55,
+  /** O clarão nasce em `claraoEmCasas` e abre `claraoAbreEmCasasPorS` por segundo. */
+  claraoEmCasas: 0.8,
+  claraoAbreEmCasasPorS: 4,
+  /** A força de cada peça (alfa de 0 a 1, antes do aparecer e sumir da chuva). */
+  alfas: { sombra: 0.4, rastro: 0.92, brilho: 0.55, nucleo: 0.8, marca: 0.85, brasa: 0.65, clarao: 0.8 },
+  /** O giro da pedra durante a queda (voltas inteiras de 2π na queda toda). */
+  giroNaQueda: 5,
+  /** Os embaralhadores das faíscas (o mesmo desenho no mestre e no jogador): ângulo torto, folga do ângulo e da velocidade. */
+  sementes: { angulo: 12.9898, mistura: 78.233, folgaDoAngulo: 0.5, velocidade: 0.37 },
   /** O clarão da batida, as faíscas (quantas, a que velocidade em casas/s, o tamanho) e a brasa da marca (s). */
   claraoS: 0.2,
   faiscas: 5,
@@ -51,6 +67,8 @@ export const DESENHO_DA_CHUVA_DE_FOGO = {
     brasa: 0xc4501f,
   },
 } as const
+
+const VOLTA = Math.PI * 2
 
 const LADO = 64
 const CELULAS = ['rastro', 'brilho', 'pedra', 'marca'] as const
@@ -94,23 +112,38 @@ function pintarAtlas(): Record<Celula, Texture> {
   pedra.addColorStop(1, 'rgba(60,26,14,0)')
   g.fillStyle = pedra
   g.beginPath()
-  g.arc(x2 + meio, meio, meio - 4, 0, Math.PI * 2)
+  g.arc(x2 + meio, meio, meio - 4, 0, VOLTA)
   g.fill()
-  // A marca de queimado: carvão no meio, borda rasgada por manchas fixas (o mesmo desenho sempre).
+  // A marca de queimado (volta 2: lia como sujeira, perto da sombra dos bonecos): chão CHAMUSCADO. Miolo de fuligem,
+  // um anel de chão queimado avermelhado, respingos finos em estrela e cinza clara na beira. O mesmo desenho sempre.
   const x3 = LADO * 3
-  const marca = g.createRadialGradient(x3 + meio, meio, 0, x3 + meio, meio, meio)
-  marca.addColorStop(0, 'rgba(18,12,9,0.85)')
-  marca.addColorStop(0.45, 'rgba(34,22,15,0.6)')
-  marca.addColorStop(0.8, 'rgba(48,32,22,0.18)')
-  marca.addColorStop(1, 'rgba(48,32,22,0)')
+  const cx = x3 + meio
+  const marca = g.createRadialGradient(cx, meio, 0, cx, meio, meio)
+  marca.addColorStop(0, 'rgba(20,13,9,0.9)')
+  marca.addColorStop(0.3, 'rgba(38,22,13,0.78)')
+  marca.addColorStop(0.55, 'rgba(104,46,20,0.5)')
+  marca.addColorStop(0.8, 'rgba(120,70,40,0.16)')
+  marca.addColorStop(1, 'rgba(120,70,40,0)')
   g.fillStyle = marca
   g.fillRect(x3, 0, LADO, LADO)
-  g.fillStyle = 'rgba(26,17,12,0.35)'
-  for (let i = 0; i < 7; i += 1) {
-    const angulo = (i / 7) * Math.PI * 2 + (i % 2) * 0.4
-    const raio = meio * (0.42 + ((i * 37) % 10) / 40)
+  g.strokeStyle = 'rgba(28,17,11,0.55)'
+  g.lineCap = 'round'
+  for (let i = 0; i < 11; i += 1) {
+    const angulo = (i / 11) * VOLTA + (i % 3) * 0.21
+    const de = meio * 0.22
+    const ate = meio * (0.62 + ((i * 37) % 10) / 34)
+    g.lineWidth = 1.2 + (i % 2)
     g.beginPath()
-    g.arc(x3 + meio + Math.cos(angulo) * raio, meio + Math.sin(angulo) * raio, 3 + (i % 3) * 2, 0, Math.PI * 2)
+    g.moveTo(cx + Math.cos(angulo) * de, meio + Math.sin(angulo) * de)
+    g.lineTo(cx + Math.cos(angulo) * ate, meio + Math.sin(angulo) * ate)
+    g.stroke()
+  }
+  g.fillStyle = 'rgba(176,164,150,0.45)'
+  for (let i = 0; i < 9; i += 1) {
+    const angulo = (i / 9) * VOLTA + 0.35
+    const raio = meio * (0.66 + ((i * 53) % 10) / 45)
+    g.beginPath()
+    g.arc(cx + Math.cos(angulo) * raio, meio + Math.sin(angulo) * raio, 1 + (i % 2), 0, VOLTA)
     g.fill()
   }
   const fonte = new CanvasSource({ resource: tela, scaleMode: 'linear', addressMode: 'clamp-to-edge' })
@@ -157,7 +190,8 @@ export function criarChuvaDeFogo(): ChuvaDeFogoNaTela {
   let desenhadas = 0
 
   function particula(celula: Celula, x: number, y: number, escala: number, cor: number, alfa: number, giro = 0, escalaY = escala, ancoraY = 0.5): void {
-    const textura = (atlas ?? pintarAtlas())[celula]
+    if (atlas === null) return
+    const textura = atlas[celula]
     let p = reserva[usadas]
     if (p === undefined) {
       p = new Particle({ texture: textura, anchorX: 0.5, anchorY: 0.5 })
@@ -181,13 +215,13 @@ export function criarChuvaDeFogo(): ChuvaDeFogoNaTela {
     const p = pedra.progresso
     const escala = casa / LADO
     const sombra = d.sombraEmCasas[0] + (d.sombraEmCasas[1] - d.sombraEmCasas[0]) * p
-    particula('brilho', pedra.alvoX, pedra.alvoY, sombra * escala * pedra.tamanho, cores.sombra, 0.35 * p * forca)
+    particula('brilho', pedra.alvoX, pedra.alvoY, sombra * escala * pedra.tamanho, cores.sombra, d.alfas.sombra * p * forca)
     const giro = Math.atan2(pedra.dirY, pedra.dirX) - Math.PI / 2
     const comprimento = d.rastroEmCasas[0] + (d.rastroEmCasas[1] - d.rastroEmCasas[0]) * p
-    particula('rastro', pedra.x, pedra.y, d.rastroLarguraEmCasas * escala * pedra.tamanho, cores.rastro, 0.75 * forca, giro, comprimento * escala, 0.88)
-    particula('brilho', pedra.x, pedra.y, d.brilhoEmCasas * escala * pedra.tamanho, cores.brilho, 0.38 * forca)
-    particula('brilho', pedra.x, pedra.y, d.brilhoEmCasas * 0.45 * escala * pedra.tamanho, cores.nucleo, 0.5 * forca)
-    particula('pedra', pedra.x, pedra.y, d.pedraEmCasas * escala * pedra.tamanho, 0xffffff, forca, pedra.semente * 6.283 + p * 5)
+    particula('rastro', pedra.x, pedra.y, d.rastroLarguraEmCasas * escala * pedra.tamanho, cores.rastro, d.alfas.rastro * forca, giro, comprimento * escala, 0.88)
+    particula('brilho', pedra.x, pedra.y, d.brilhoEmCasas * escala * pedra.tamanho, cores.brilho, d.alfas.brilho * forca)
+    particula('brilho', pedra.x, pedra.y, d.brilhoEmCasas * d.nucleoNoBrilho * escala * pedra.tamanho, cores.nucleo, d.alfas.nucleo * forca)
+    particula('pedra', pedra.x, pedra.y, d.pedraEmCasas * escala * pedra.tamanho, 0xffffff, forca, (pedra.semente + p * d.giroNaQueda) * VOLTA)
   }
 
   function noChao(pedra: PedraDeFogo, casa: number, forca: number): void {
@@ -197,17 +231,19 @@ export function criarChuvaDeFogo(): ChuvaDeFogoNaTela {
     const escala = casa / LADO
     const marcaS = AJUSTE_DA_CHUVA_DE_FOGO.marcaS
     // A marca chega rápido e some devagar, sem degrau no fim.
-    const some = Math.min(1, Math.max(0, (s - 0.15) / (marcaS - 0.15)))
-    const marca = s < 0.15 ? s / 0.15 : 1 - some * some * (3 - 2 * some)
-    particula('marca', pedra.alvoX, pedra.alvoY, d.marcaEmCasas * escala * (0.8 + pedra.tamanho * 0.3), 0xffffff, 0.8 * marca * forca, pedra.semente * 6.283)
-    if (s < d.brasaS) particula('brilho', pedra.alvoX, pedra.alvoY, 0.5 * escala * pedra.tamanho, cores.brasa, 0.6 * (1 - s / d.brasaS) * forca)
-    if (s < d.claraoS) particula('brilho', pedra.alvoX, pedra.alvoY, (0.7 + s * 4) * escala * pedra.tamanho, cores.clarao, 0.75 * (1 - s / d.claraoS) * forca)
+    const chega = d.marcaChegaS
+    const some = Math.min(1, Math.max(0, (s - chega) / (marcaS - chega)))
+    const marca = s < chega ? s / chega : 1 - some * some * (3 - 2 * some)
+    particula('marca', pedra.alvoX, pedra.alvoY, d.marcaEmCasas * escala * pedra.tamanho, 0xffffff, d.alfas.marca * marca * forca, pedra.semente * VOLTA)
+    if (s < d.brasaS) particula('brilho', pedra.alvoX, pedra.alvoY, d.brasaEmCasas * escala * pedra.tamanho, cores.brasa, d.alfas.brasa * (1 - s / d.brasaS) * forca)
+    if (s < d.claraoS) particula('brilho', pedra.alvoX, pedra.alvoY, (d.claraoEmCasas + s * d.claraoAbreEmCasasPorS) * escala * pedra.tamanho, cores.clarao, d.alfas.clarao * (1 - s / d.claraoS) * forca)
     const faiscaS = AJUSTE_DA_CHUVA_DE_FOGO.faiscaS
     if (s >= faiscaS) return
     const vida = 1 - s / faiscaS
     for (let j = 0; j < d.faiscas; j += 1) {
-      const angulo = pedra.semente * 6.283 + (j / d.faiscas) * 6.283 + Math.sin(j * 12.9898 + pedra.semente * 78.233) * 0.5
-      const velocidade = d.faiscaVelocidade[0] + (d.faiscaVelocidade[1] - d.faiscaVelocidade[0]) * ((j * 0.37 + pedra.semente) % 1)
+      const { sementes } = d
+      const angulo = (pedra.semente + j / d.faiscas) * VOLTA + Math.sin(j * sementes.angulo + pedra.semente * sementes.mistura) * sementes.folgaDoAngulo
+      const velocidade = d.faiscaVelocidade[0] + (d.faiscaVelocidade[1] - d.faiscaVelocidade[0]) * ((j * sementes.velocidade + pedra.semente) % 1)
       // Freia até parar no fim da vida: anda v·s·(1 - s/2T).
       const longe = velocidade * casa * s * (1 - s / (2 * faiscaS))
       particula('brilho', pedra.alvoX + Math.cos(angulo) * longe, pedra.alvoY + Math.sin(angulo) * longe, d.faiscaEmCasas * escala * (0.6 + vida * 0.6), cores.faisca, vida * forca)

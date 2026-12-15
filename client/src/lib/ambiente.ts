@@ -157,12 +157,15 @@ export function chaoMolhaLigado(map: Pick<MapData, 'ambiente'>): boolean {
 
 // ---------- a chuva de fogo (mecânica 7, 15/12/2026) ----------
 
-/** Com que intensidade a chuva de fogo liga da primeira vez. */
+/** Com que intensidade a chuva de fogo liga da primeira vez, e o passo da régua dela. */
 export const INTENSIDADE_DA_CHUVA_DE_FOGO = 55
+export const PASSO_DA_INTENSIDADE_DA_CHUVA_DE_FOGO = 5
+/** Os nomes da intensidade: abaixo de `chuva` é "Esparsa"; de `tempestade` em diante, "Tempestade de fogo". */
+export const LIMIARES_DA_CHUVA_DE_FOGO = { chuva: 35, tempestade: 75 } as const
 /** "Acende o chão": de quantos em quantos segundos a Caixa propõe um fogo. */
-export const ACENDE_A_CADA_S = { minimo: 15, maximo: 300, padrao: 60 } as const
+export const ACENDE_A_CADA_S = { minimo: 15, maximo: 300, padrao: 60, passo: 15 } as const
 /** "Dano a céu aberto": quanto de vida sai por turno. */
-export const DANO_DO_CEU = { minimo: 1, maximo: 20, padrao: 2 } as const
+export const DANO_DO_CEU = { minimo: 1, maximo: 20, padrao: 2, passo: 1 } as const
 
 /** A chuva de fogo já com os padrões: desligada, e as duas chaves de jogo desligadas de fábrica. */
 export function chuvaDeFogoDoMapa(map: Pick<MapData, 'ambiente'>): Required<ChuvaDeFogo> {
@@ -183,14 +186,7 @@ export function intensidadeDaChuvaDeFogo(map: Pick<MapData, 'ambiente'>): number
 }
 
 export function nomeDaChuvaDeFogo(valor: number): string {
-  return valor < 35 ? 'Esparsa' : valor < 75 ? 'Chuva de fogo' : 'Tempestade de fogo'
-}
-
-/** Quanto de vida a chuva tira por turno de quem está a céu aberto; 0 = não tira (chuva ou "Dano" desligados). */
-export function danoDaChuvaDeFogo(map: Pick<MapData, 'ambiente'>): number {
-  const dano = map.ambiente?.chuvaDeFogo?.dano
-  if (intensidadeDaChuvaDeFogo(map) <= 0 || dano === undefined || !dano.ligado) return 0
-  return dano.porTurno
+  return valor < LIMIARES_DA_CHUVA_DE_FOGO.chuva ? 'Esparsa' : valor < LIMIARES_DA_CHUVA_DE_FOGO.tempestade ? 'Chuva de fogo' : 'Tempestade de fogo'
 }
 
 /** De quantos em quantos segundos a chuva propõe um fogo ao mestre; `null` = não propõe. */
@@ -204,7 +200,7 @@ export function acendeDaChuvaDeFogo(map: Pick<MapData, 'ambiente'>): number | nu
  * O ambiente que vai ao jogador: a chuva de fogo só com a chave e a
  * intensidade (o que ele vê cair). "Acende" e "Dano" são do mestre e nunca vão.
  */
-export function chaveDoAmbienteParaJogador(ambiente: AmbienteDoMapa | undefined): AmbienteDoMapa | undefined {
+export function ambienteSemOsSegredosDoMestre(ambiente: AmbienteDoMapa | undefined): AmbienteDoMapa | undefined {
   const fogo = ambiente?.chuvaDeFogo
   if (ambiente === undefined || fogo === undefined) return ambiente
   return { ...ambiente, chuvaDeFogo: { ligada: fogo.ligada, intensidade: fogo.intensidade } }

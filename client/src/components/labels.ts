@@ -133,7 +133,7 @@ export const TOOL_HINTS: Partial<Record<DrawingTool, string>> = {
   texturas:
     'Escolha uma textura no painel e pinte por cima do mapa: o pincel arrasta, o balde enche com um clique uma área fechada por paredes, uma região ou um desenho, a borracha tira. Segure Alt para apagar, com o pincel ou no clique do balde.',
   neblina:
-    'Neblina, chuva, brasas, neve, folhas e cinzas e fumaça: escolha o efeito no painel e pinte por cima do mapa, ou ligue no mapa inteiro. O vento é um só para a cena. Chuva, neve e folhas não caem dentro de casa de teto fechado. Segure Alt para apagar.',
+    'Neblina, chuva, brasas, neve, folhas e cinzas e fumaça: escolha o efeito no painel e pinte por cima do mapa, ou ligue no mapa inteiro. A chuva de fogo é só no mapa inteiro, com dano e fogo opcionais. O vento é um só para a cena. Chuva, neve, folhas e pedras de fogo não caem dentro de casa de teto fechado. Segure Alt para apagar.',
   // O painel da Poça (`PocaControls.tsx`) mostra esta mesma dica: um texto só, aqui.
   poca:
     'Clique no chão para pôr uma poça de líquido (água, sangue, óleo, lama, ácido ou lava); arraste para abrir o raio. Clique numa poça para escolher: arraste o meio para mover e a beira para mudar o raio. No painel: a cor, Oculta para jogadores e os efeitos ao pisar. Alt+clique ou Delete apaga, Esc solta.',

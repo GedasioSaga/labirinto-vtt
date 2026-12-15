@@ -6,6 +6,7 @@ import { ESTRATEGIAS_NO_MENU, OPCOES_DO_BALANCEADOR, OPCOES_NO_MENU, type ChaveD
 import { ehRegistro } from './protocoloDasLutas'
 import { ehLutaDoBalanco, listaDe, type RespostaDoBalanceador } from './protocoloDoBalanceador'
 import { lerCatalogoDeCondicoes } from '../condicoesProprias'
+import { DANO_DO_CEU } from '../ambiente'
 import type { CondicaoPropria } from '../../types/map'
 
 /**
@@ -77,9 +78,9 @@ export function opcoesDoFio(valor: unknown): OpcoesDoRobo | null {
   // B9: a estratégia ausente vale a do balanceador (a Esperta); fora das duas = erro de forma.
   const estrategia = valor.estrategia === undefined ? OPCOES_DO_BALANCEADOR.estrategia : ESTRATEGIAS_NO_MENU.find((uma) => uma.estrategia === valor.estrategia)?.estrategia
   if (estrategia === undefined) return null
-  // Mecânica 7: o dano da chuva de fogo da cena aberta (o valor da opção `chuvaDeFogo`); torto ou fora de 0 a 99 = sem chuva.
+  // Mecânica 7: o dano da chuva de fogo da cena aberta (o valor da opção `chuvaDeFogo`); torto ou fora da faixa do painel = sem chuva.
   const doCeu = valor.danoDoCeu
-  const danoDoCeu = typeof doCeu === 'number' && Number.isInteger(doCeu) && doCeu > 0 && doCeu < 100 ? doCeu : undefined
+  const danoDoCeu = typeof doCeu === 'number' && Number.isInteger(doCeu) && doCeu >= DANO_DO_CEU.minimo && doCeu <= DANO_DO_CEU.maximo ? doCeu : undefined
   return { ...ligadas, estrategia, ...(danoDoCeu === undefined ? {} : { danoDoCeu }) }
 }
 

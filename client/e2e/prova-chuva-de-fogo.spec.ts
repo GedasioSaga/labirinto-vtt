@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { pedrasNoInstante, type PedraDeFogo } from '../src/lib/chuvaDeFogo'
+import { pedrasNoInstante, type PedraDeFogo } from '../src/regras/chuvaDeFogo'
 import { pointInPolygonInclusive } from '../src/lib/roomNesting'
 import type { RegionPoint } from '../src/types/map'
 import { AVENTURA_DA_ROTINA, discoDaRotina, jogadorasDaRotina } from '../desempenho/mapaDaRotina'
@@ -24,7 +24,16 @@ const PASTA_DA_PROVA = '../docs/design/mecanicas/chuva-de-fogo'
 const CODIGO = 'FOGO01'
 const MEDIR_MS = 4_000
 const ANA = jogadorasDaRotina(1)[0]
-const QUADROS_DA_FOLHA = 14
+const QUADROS_DA_FOLHA = 16
+/** Menor mancha de fogo que conta como pedra na tela (px). */
+const MANCHA_MINIMA = 12
+/**
+ * A RÉGUA DA VOLTA 2 (conselho): com a chuva cheia, a tela aproximada da Ana mostra pelo menos isto de manchas de fogo
+ * no chão em TODO quadro de `QUADROS_DA_REGUA` (a volta 1 mostrava umas 4), e pelo menos `PIXELS_NO_MINIMO` de fogo.
+ */
+const MANCHAS_NO_MINIMO = 12
+const PIXELS_NO_MINIMO = 1500
+const QUADROS_DA_REGUA = 5
 
 /** O que o `screenshot` devolve (o Buffer do Node, sem os tipos do Node no tsconfig das jornadas). */
 type Print = Awaited<ReturnType<Page['screenshot']>>
@@ -54,10 +63,25 @@ async function medir(page: Page, ms: number): Promise<Medida> {
   }, ms)
 }
 
-/** Quantos pixels do mapa (fora do painel) têm cor de fogo: laranja quente e saturado, que o chão e a luz da rotina não têm. */
-async function pixelsDeFogo(page: Page): Promise<number> {
+/** O fogo que a tela mostra DENTRO do chão do mapa: os pixels laranja quentes e saturados e as manchas (pedras, brasas). */
+type FogoNaTela = { pixels: number; manchas: number }
+
+/** O retângulo do mapa na tela, pela câmera que o canvas publica (`data-camera`: x, y e escala). */
+async function chaoNaTela(page: Page, largura: number, altura: number): Promise<{ x0: number; y0: number; x1: number; y1: number }> {
+  const canvas = page.locator('canvas[data-camera]').first()
+  const [cx, cy, escala] = ((await canvas.getAttribute('data-camera')) ?? '').split(' ').map(Number)
+  const caixa = await canvas.boundingBox()
+  if (caixa === null || cx === undefined || cy === undefined || escala === undefined) throw new Error('sem mapa na tela')
+  return { x0: caixa.x + cx, y0: caixa.y + cy, x1: caixa.x + cx + largura * escala, y1: caixa.y + cy + altura * escala }
+}
+
+/**
+ * Conta o fogo do print só dentro do chão do mapa (a névoa preta de fora não conta): o laranja quente e saturado que o
+ * chão, a luz e a gente da rotina não têm. Mancha = pixels de fogo colados (8 vizinhos) com pelo menos `MANCHA_MINIMA`.
+ */
+async function fogoNoChao(page: Page, chao: { x0: number; y0: number; x1: number; y1: number }): Promise<FogoNaTela> {
   const png = await page.screenshot()
-  return page.evaluate(async (b64) => {
+  return page.evaluate(async ({ b64, chao, minima }) => {
     const img = new Image()
     img.src = `data:image/png;base64,${b64}`
     await img.decode()
@@ -68,16 +92,49 @@ async function pixelsDeFogo(page: Page): Promise<number> {
     if (g === null) throw new Error('sem canvas 2d')
     g.drawImage(img, 0, 0)
     const d = g.getImageData(0, 0, img.width, img.height).data
-    let n = 0
-    for (let i = 0; i < d.length; i += 4) {
-      if ((i / 4) % img.width < 60) continue
-      const r = d[i] ?? 0
-      const gr = d[i + 1] ?? 0
-      const b = d[i + 2] ?? 0
-      if (r > 200 && r - gr > 70 && r - b > 130) n += 1
+    const L = img.width
+    const x0 = Math.max(0, Math.ceil(chao.x0))
+    const y0 = Math.max(0, Math.ceil(chao.y0))
+    const x1 = Math.min(img.width, Math.floor(chao.x1))
+    const y1 = Math.min(img.height, Math.floor(chao.y1))
+    const fogo = new Uint8Array(img.width * img.height)
+    let pixels = 0
+    for (let y = y0; y < y1; y += 1) {
+      for (let x = x0; x < x1; x += 1) {
+        const i = (y * L + x) * 4
+        const r = d[i] ?? 0
+        const gr = d[i + 1] ?? 0
+        const b = d[i + 2] ?? 0
+        if (r > 200 && r - gr > 70 && r - b > 130) {
+          fogo[y * L + x] = 1
+          pixels += 1
+        }
+      }
     }
-    return n
-  }, png.toString('base64'))
+    let manchas = 0
+    const pilha: number[] = []
+    for (let k = 0; k < fogo.length; k += 1) {
+      if (fogo[k] !== 1) continue
+      fogo[k] = 2
+      pilha.push(k)
+      let tamanho = 0
+      while (pilha.length > 0) {
+        const p = pilha.pop() ?? 0
+        tamanho += 1
+        const px = p % L
+        for (let dy = -1; dy <= 1; dy += 1) {
+          for (let dx = -1; dx <= 1; dx += 1) {
+            const q = p + dy * L + dx
+            if (px + dx < 0 || px + dx >= L || q < 0 || q >= fogo.length || fogo[q] !== 1) continue
+            fogo[q] = 2
+            pilha.push(q)
+          }
+        }
+      }
+      if (tamanho >= minima) manchas += 1
+    }
+    return { pixels, manchas }
+  }, { b64: png.toString('base64'), chao, minima: MANCHA_MINIMA })
 }
 
 /** O gráfico do movimento: o caminho de 12 pedras por vento, amostrado a cada 0,1 s pela conta do desenho. */
@@ -146,7 +203,9 @@ test('prova da chuva de fogo: jornada por cliques, p95 com a rotina, gráfico, f
   const relato: string[] = ['Chromium do Playwright, 1280 x 800, Vite de dev sem vigia de arquivo; mesa da rotina (8 salas, gente de fundo andando), a Ana na praça']
   relato.push(graficoDoMovimento())
 
-  const { arquivos } = discoDaRotina(1)
+  const { arquivos, mapas } = discoDaRotina(1)
+  const mapaDaAna = [...mapas.values()][0]
+  if (mapaDaAna === undefined) throw new Error('sem o mapa da rotina')
   const rede = await mestreAbreAMesa(mestre, { arquivos, aventura: AVENTURA_DA_ROTINA, codigo: CODIGO, guardaAsGravacoes: false })
   const ana = await jogadoraEntra(browser, baseURL, rede, { clientId: ANA.clientId, nome: ANA.nome, viewport: { width: 1280, height: 800 }, espera: 20_000 })
   await expect.poll(() => mestre.locator('#lb-rail-panel-room').innerText(), { timeout: 20_000 }).toContain(ANA.nome)
@@ -165,7 +224,8 @@ test('prova da chuva de fogo: jornada por cliques, p95 com a rotina, gráfico, f
 
   // A: sem chuva, a rotina andando.
   const texto = (m: Medida): string => `p95 ${m.p95} ms, maior ${m.maior} ms, ${m.quadros} quadros, tarefas longas [${m.longas.join(', ')}]`
-  const fogoAntes = await pixelsDeFogo(ana)
+  const chao = await chaoNaTela(ana, mapaDaAna.width * mapaDaAna.grid, mapaDaAna.height * mapaDaAna.grid)
+  const fogoAntes = await fogoNoChao(ana, chao)
   const semMestre = await medir(mestre, MEDIR_MS)
   const semAna = await medir(ana, MEDIR_MS)
 
@@ -181,9 +241,18 @@ test('prova da chuva de fogo: jornada por cliques, p95 com a rotina, gráfico, f
   await expect(intensidade).toHaveValue('100')
   await expect(mestre.getByText('Tempestade de fogo · 100%')).toBeVisible()
   await ana.waitForTimeout(2_500)
-  const fogoDepois = await pixelsDeFogo(ana)
-  relato.push(`jornada: pixels de fogo na tela da Ana antes ${fogoAntes}, com a chuva ${fogoDepois}`)
-  expect(fogoDepois, 'a Ana deveria ver as pedras de fogo').toBeGreaterThan(fogoAntes + 40)
+  // A chuva já cheia (o aparecer leva ~1 s): a régua olha vários quadros, e TODO quadro tem de passar.
+  const quadrosDaRegua: FogoNaTela[] = []
+  for (let i = 0; i < QUADROS_DA_REGUA; i += 1) {
+    quadrosDaRegua.push(await fogoNoChao(ana, chao))
+    await ana.waitForTimeout(300)
+  }
+  const pior = { pixels: Math.min(...quadrosDaRegua.map((q) => q.pixels)), manchas: Math.min(...quadrosDaRegua.map((q) => q.manchas)) }
+  const regua = `jornada (régua da volta 2): no chão do mapa na tela da Ana, antes ${fogoAntes.manchas} manchas e ${fogoAntes.pixels} px de fogo; com a chuva, por quadro [${quadrosDaRegua.map((q) => `${q.manchas} manchas/${q.pixels} px`).join(', ')}]; pior quadro ${pior.manchas} manchas e ${pior.pixels} px (mínimo ${MANCHAS_NO_MINIMO} e ${PIXELS_NO_MINIMO})`
+  relato.push(regua)
+  writeFileSync(`${PASTA_DA_PROVA}/relato.txt`, `${relato.join('\n')}\n`)
+  expect(pior.manchas, regua).toBeGreaterThanOrEqual(MANCHAS_NO_MINIMO)
+  expect(pior.pixels, regua).toBeGreaterThanOrEqual(PIXELS_NO_MINIMO)
 
   // Os prints: o mestre com o painel e a Ana, lado a lado.
   const printMestre = await mestre.screenshot()
@@ -195,13 +264,13 @@ test('prova da chuva de fogo: jornada por cliques, p95 com a rotina, gráfico, f
   const comMestre = await medir(mestre, MEDIR_MS)
   const comAna = await medir(ana, MEDIR_MS)
 
-  // A folha de contato: 14 quadros da tela da Ana, com o tempo de cada um.
+  // A folha de contato: 16 quadros da tela da Ana com a chuva cheia há vários segundos, cobrindo a vida de uma marca.
   const quadros: Array<{ png: Print; legenda: string }> = []
   const zero = Date.now()
   for (let i = 0; i < QUADROS_DA_FOLHA; i += 1) {
     const png = await ana.screenshot({ clip: { x: 340, y: 200, width: 600, height: 400 } })
     quadros.push({ png, legenda: `t = ${((Date.now() - zero) / 1000).toFixed(2).replace('.', ',')} s` })
-    await ana.waitForTimeout(60)
+    await ana.waitForTimeout(90)
   }
 
   // A2: desligada pelo mesmo clique, a rotina andando.

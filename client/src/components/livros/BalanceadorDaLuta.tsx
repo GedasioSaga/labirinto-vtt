@@ -10,7 +10,7 @@ import { ESTRATEGIAS_NO_MENU, NOMES_DAS_ESTRATEGIAS, OPCOES_NO_MENU, opcoesDesli
 import { ALVO_TODOS, chaveDaMontagem, chaveDasOpcoes, useBalanceadorStore, vagasNoLado, type FichaNoLado } from '../../stores/balanceadorStore'
 import { useCondicoesPropriasStore } from '../../stores/condicoesPropriasStore'
 import { useMapStore } from '../../stores/mapStore'
-import { danoDaChuvaDeFogo } from '../../lib/ambiente'
+import { danoDaChuvaDeFogo } from '../../regras/chuvaDeFogo'
 import { useMundoDoLivroStore } from '../../stores/mundoDoLivroStore'
 import { useToastStore } from '../../stores/toastStore'
 import { formatarNumero, gravarNoMundo, Retrato } from './comum'

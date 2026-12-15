@@ -19,6 +19,7 @@ import { fracoesDaCor } from '../lib/corDoAmbiente'
 import { BORDA_DA_MASCARA, caixaDaMascara, pintarMascara, pintarMascaraDaCor, telaVazia, type CaixaDaMascara } from './drawNeblina'
 import { PIXEL_DAS_PARTICULAS, VERTICE_DAS_PARTICULAS } from './ambiente/shaderDasParticulas'
 import { criarChuvaDeFogo } from './ambiente/chuvaDeFogo'
+import { VOLTA_DO_RELOGIO_DO_AMBIENTE_S } from '../regras/chuvaDeFogo'
 
 /**
  * AMBIENTE no palco (`lib/ambiente.ts`, pedido de 12/11/2026): chuva, neve,
@@ -81,7 +82,7 @@ export const AJUSTE_DO_AMBIENTE = {
   /** O som de quem só pintou chuva numa área (sem a chuva do mapa inteiro): uma garoa. */
   chuvaDoPincelNoSom: 0.4,
   /** O relógio volta a zero a cada hora (a precisão do float da placa). */
-  voltaDoRelogioS: 3600,
+  voltaDoRelogioS: VOLTA_DO_RELOGIO_DO_AMBIENTE_S,
 } as const
 
 /** O VÉU DO RELÂMPAGO: um retângulo claro sobre a vista. Não tem forma: não revela nada do escuro. */

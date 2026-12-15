@@ -45,7 +45,7 @@ O estado vivo do app do mestre, em stores zustand.
     - `reacaoComTecnica.ts`: a porta da reação com técnica, a reação gravada e o "passar sem dano". Recebe o `agirNaCena` do `golpe.ts` por uma função que o chama depois (o golpe da volta "com a reação de quem atacou").
     - `golpesSemResposta.ts`: o "Não reagiu" sozinho, na virada ou com golpes demais esperando.
   - `batalha/doNucleo/rastro.ts`: o `rastrear` e o `anotarAcao` do núcleo (REQUISITOS B3). Recebe a mesa e o `empilharGatilho`: a fila dos gatilhos continua no `nucleo.ts`, que a dispara no `avisarQuemCaiu` e a esvazia no `recusarAcao`.
-  - `batalha/daVez/condicoesDaVez.ts`: o que a condição de cada selo faz sozinha na vez (REWORK DAS CONDIÇÕES, E5). O `comecarAVez` do `vez.ts` a chama. Ali também mora o "Dano a céu aberto" da chuva de fogo (mecânica 7): no começo da vez, `mesa.danoDoCeu` (na aventura, `mesaDaAventura.ts` pela regra `danoDoCeuNaFicha` de `lib/chuvaDeFogo.ts`; no balanceador, o valor da opção `chuvaDeFogo`), na mesma linha "Condições na vez" com desfazer.
+  - `batalha/daVez/condicoesDaVez.ts`: o que a condição de cada selo faz sozinha na vez (REWORK DAS CONDIÇÕES, E5). O `comecarAVez` do `vez.ts` a chama. Ali também mora o "Dano a céu aberto" da chuva de fogo (mecânica 7): no começo da vez, `mesa.danoDoCeu` (na aventura, `mesaDaAventura.ts` pela regra `danoDoCeuNaFicha` de `regras/chuvaDeFogo.ts`; no balanceador, o valor da opção `chuvaDeFogo`), na mesma linha "Condições na vez" com desfazer.
   - `batalhaStore.ts` é a instância da aventura (`useBatalhaStore`, `ponteDaBatalha`).
   - `batalhaSalvaNaMesa.ts` guarda a batalha salva.
 - Batalha Dragon Ball: `batalhaDBTStore.ts`.

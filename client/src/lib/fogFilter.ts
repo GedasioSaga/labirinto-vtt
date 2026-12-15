@@ -14,7 +14,7 @@ import type { DoorState, HazardKind, MapData, Pin, RegionPoint, Token, TokenCont
 import { cellCenter, cellRunRects } from './concealBrush'
 import { areaPassaPorParede, importadasParaJogador, texturasParaJogador } from './texturas'
 import { comNeblinaPintada, neblinaParaJogador, temNeblina } from './neblina'
-import { ambienteParaJogador, chaveDoAmbienteParaJogador, comAmbientePintado, temAmbiente } from './ambiente'
+import { ambienteParaJogador, ambienteSemOsSegredosDoMestre, comAmbientePintado, temAmbiente } from './ambiente'
 import { foraDoChaoLivre } from './offFloor'
 import { type BarrasParaJogador } from './vidaDaFicha'
 import type { LeiturasDoJogador } from '../types/cenarioEFalas'
@@ -367,7 +367,7 @@ function recorteDoGrupo(
   const recorte: MapData = {
     ...comCamadas,
     // CHUVA DE FOGO: "Acende" e "Dano" são do mestre; vai só o que se vê cair.
-    ...(map.ambiente === undefined ? {} : { ambiente: chaveDoAmbienteParaJogador(map.ambiente) }),
+    ...(map.ambiente === undefined ? {} : { ambiente: ambienteSemOsSegredosDoMestre(map.ambiente) }),
     ambienteSeco: temAmbiente(map) || temNeblina(map) ? salasSecasDoRecorte(map.regions, comCamadas.regions, closedRoofIds) : undefined,
     ambienteCoberto: temAmbiente(map) && editandoUmPiso(mapaInteiro, 0) ? cobertasDoPisoDeCima(mapaDoPiso(mapaInteiro, pisoDoGrupo(mapaInteiro, viewers, loans) + 1), map, conhecidoSemASalaSecreta) : undefined,
   }

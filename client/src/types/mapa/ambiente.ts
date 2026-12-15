@@ -84,7 +84,7 @@ export type FrequenciaDoRelampago = 'nao' | 'raro' | 'frequente'
  * CHUVA DE FOGO (mecânica 7 do plano, 15/12/2026): pedras de fogo caindo no
  * mapa inteiro, sem pincel. `intensidade` de 0 a 100. As duas chaves de jogo
  * nascem desligadas e são do mestre: `lib/fogFilter.ts` tira as duas do
- * recorte (`chuvaDeFogoParaJogador`), então nunca chegam ao jogador.
+ * recorte (`ambienteSemOsSegredosDoMestre`, `lib/ambiente.ts`), então nunca chegam ao jogador.
  * - `acende`: de tempos em tempos (`aCadaS` segundos), propõe ao mestre, na
  *   Caixa, um fogo de perigo numa Sala a céu aberto onde a pedra caiu.
  * - `dano`: tira `porTurno` de vida, no começo da vez, de quem está a céu

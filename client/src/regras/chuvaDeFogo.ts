@@ -1,14 +1,15 @@
 import type { MapData, RegionPoint, Token } from '../types/map'
-import { abrigoDoMestre, cobertasDoPisoDeCima, salaSecaDoMestre, type AbrigoDoAmbiente } from './abrigoDoAmbiente'
-import { danoDaChuvaDeFogo } from './ambiente'
-import { pisoDe } from './pisoDaEntidade'
-import { editandoUmPiso, mapaDoPiso } from './pisos'
-import { pointInPolygonInclusive } from './roomNesting'
+import { abrigoDoMestre, cobertasDoPisoDeCima, salaSecaDoMestre, type AbrigoDoAmbiente } from '../lib/abrigoDoAmbiente'
+import { intensidadeDaChuvaDeFogo } from '../lib/ambiente'
+import { pisoDe } from '../lib/pisoDaEntidade'
+import { editandoUmPiso, mapaDoPiso } from '../lib/pisos'
+import { pointInPolygonInclusive } from '../lib/roomNesting'
 
 /**
- * CHUVA DE FOGO: o MOVIMENTO das pedras (mecânica 7, 15/12/2026). O dado e a
- * regra de jogo moram em `lib/ambiente.ts`; o desenho, em
- * `pixi/ambiente/chuvaDeFogo.ts`. Puro e sem estado: a mesma conta no mestre e
+ * CHUVA DE FOGO: a REGRA (mecânica 7, 15/12/2026; veio de `lib/` na volta 2
+ * do conselho): o movimento das pedras, o abrigo, o dano a céu aberto e a Sala
+ * que acende. A leitura do dado e os padrões moram em `lib/ambiente.ts`; o
+ * desenho, em `pixi/ambiente/chuvaDeFogo.ts`. Puro e sem estado: a mesma conta no mestre e
  * no jogador, pelo relógio de parede, então a mesma pedra cai no mesmo lugar e
  * na mesma hora nas duas telas.
  *
@@ -21,20 +22,31 @@ import { pointInPolygonInclusive } from './roomNesting'
  * - A QUEDA é para baixo na tela, acelerando; o VENTO inclina: a pedra começa
  *   do lado de onde ele vem e anda junto com ele.
  */
+/**
+ * A volta do relógio do Ambiente (s): o desenho conta o tempo de parede módulo isto (a precisão do float no shader),
+ * e quem procura uma pedra num instante (o vigia do "Acende") usa o mesmo número.
+ */
+export const VOLTA_DO_RELOGIO_DO_AMBIENTE_S = 3600
+
 export const AJUSTE_DA_CHUVA_DE_FOGO = {
   /** O ladrilho de mundo, em casas. */
   ladrilhoEmCasas: [14, 10],
-  /** Vagas por ladrilho (na intensidade 100 todas têm pedra a cada ciclo). */
-  vagasPorLadrilho: 12,
+  /** Vagas por ladrilho (na intensidade 100 todas têm pedra a cada ciclo). Volta 2: 12 → 40 (a tempestade lia como brasa solta). */
+  vagasPorLadrilho: 40,
+  /** A identidade da vaga: até `vagasNoLadrilhoNoMaximo` por ladrilho e `ladrilhosPorLinha` numa linha de ladrilhos, sem repetir. */
+  vagasNoLadrilhoNoMaximo: 64,
+  ladrilhosPorLinha: 4096,
   /** O teto de vagas na tela: de longe, cada ladrilho fica com menos. */
-  tetoDeVagas: 150,
+  tetoDeVagas: 640,
   /** Quanto dura a queda, do menor ao maior sorteio (s). */
   quedaS: [0.75, 1.1],
   /** Quanto a marca de queimado fica no chão depois da batida (s). As faíscas duram `faiscaS`. */
-  marcaS: 2.6,
+  marcaS: 2,
   faiscaS: 0.5,
   /** O descanso da vaga entre um ciclo e outro, do menor ao maior sorteio (s). */
-  descansoS: [0.5, 3.4],
+  descansoS: [0.2, 1.2],
+  /** O tamanho de cada pedra, do menor ao maior sorteio (1 = o do desenho). */
+  tamanho: [0.75, 1.25],
   /** Quanto a pedra anda na tela durante a queda, sem vento (casas, para baixo). */
   alturaEmCasas: 4.5,
   /** Quanto o vento máximo a empurra (casas). */
@@ -141,6 +153,13 @@ export function abrigoDoMestreNoPiso(map: MapData, piso: number): AbrigoDoAmbien
   return abrigoDoMestre(doPiso, deCima === null ? [] : cobertasDoPisoDeCima(deCima, doPiso))
 }
 
+/** Quanto de vida a chuva tira por turno de quem está a céu aberto; 0 = não tira (chuva ou "Dano" desligados). */
+export function danoDaChuvaDeFogo(map: Pick<MapData, 'ambiente'>): number {
+  const dano = map.ambiente?.chuvaDeFogo?.dano
+  if (intensidadeDaChuvaDeFogo(map) <= 0 || dano === undefined || !dano.ligado) return 0
+  return dano.porTurno
+}
+
 /**
  * "DANO A CÉU ABERTO": quanto a ficha perde no começo da vez. É o dano da
  * chuva de fogo (`danoDaChuvaDeFogo`: 0 com a chuva ou a chave desligadas)
@@ -186,7 +205,8 @@ function ladrilhosDaVista(e: EntradaDaChuvaDeFogo, vista: VistaDaChuva): { tx0: 
   const tx1 = Math.min(Math.ceil(e.largura / lw), Math.ceil((vista.x + vista.largura + folga) / lw))
   const ty1 = Math.min(Math.ceil(e.altura / lh), Math.ceil((vista.y + vista.altura + folga) / lh))
   const ladrilhos = Math.max(1, (tx1 - tx0) * (ty1 - ty0))
-  const vagas = Math.max(1, Math.min(AJUSTE_DA_CHUVA_DE_FOGO.vagasPorLadrilho, Math.floor(AJUSTE_DA_CHUVA_DE_FOGO.tetoDeVagas / ladrilhos)))
+  const { vagasPorLadrilho, vagasNoLadrilhoNoMaximo, tetoDeVagas } = AJUSTE_DA_CHUVA_DE_FOGO
+  const vagas = Math.max(1, Math.min(vagasPorLadrilho, vagasNoLadrilhoNoMaximo, Math.floor(tetoDeVagas / ladrilhos)))
   return { tx0, ty0, tx1, ty1, vagas, lw, lh }
 }
 
@@ -200,7 +220,7 @@ export function pedrasNoInstante(t: number, e: EntradaDaChuvaDeFogo, vista: Vist
     saida.length = 0
     return saida
   }
-  const { quedaS, marcaS, descansoS } = AJUSTE_DA_CHUVA_DE_FOGO
+  const { quedaS, marcaS, descansoS, tamanho, ladrilhosPorLinha, vagasNoLadrilhoNoMaximo } = AJUSTE_DA_CHUVA_DE_FOGO
   const { tx0, ty0, tx1, ty1, vagas, lw, lh } = ladrilhosDaVista(e, vista)
   const { dx, dy } = caminhoDaQueda(e.vento, e.grid)
   const queda = Math.hypot(dx, dy)
@@ -210,7 +230,7 @@ export function pedrasNoInstante(t: number, e: EntradaDaChuvaDeFogo, vista: Vist
   for (let ty = ty0; ty < ty1; ty += 1) {
     for (let tx = tx0; tx < tx1; tx += 1) {
       for (let i = 0; i < vagas; i += 1) {
-        const vaga = (ty * 4096 + tx) * 16 + i
+        const vaga = (ty * ladrilhosPorLinha + tx) * vagasNoLadrilhoNoMaximo + i
         const periodo = quedaS[1] + marcaS + entre(descansoS, sorteioDoFogo(vaga, 0, 1))
         const local = t + sorteioDoFogo(vaga, 0, 2) * periodo
         const ciclo = Math.floor(local / periodo)
@@ -238,7 +258,7 @@ export function pedrasNoInstante(t: number, e: EntradaDaChuvaDeFogo, vista: Vist
         pedra.dirX = dirX
         pedra.dirY = dirY
         pedra.queda = queda
-        pedra.tamanho = 0.75 + sorteioDoFogo(vaga, ciclo, 7) * 0.5
+        pedra.tamanho = entre(tamanho, sorteioDoFogo(vaga, ciclo, 7))
         pedra.semente = sorteioDoFogo(vaga, ciclo, 8)
         saida[n] = pedra
         n += 1

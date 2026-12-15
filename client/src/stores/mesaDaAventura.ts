@@ -1,7 +1,7 @@
 import { direcaoDaRotacao } from '../lib/batalha/area'
 import { fotoDoCartao } from '../lib/batalha/fotoDoCartao'
 import { mapaDoAlcance } from '../lib/batalha/alcance/segmentos'
-import { danoDoCeuNaFicha } from '../lib/chuvaDeFogo'
+import { danoDoCeuNaFicha } from '../regras/chuvaDeFogo'
 import { fichaNaLuz } from '../lib/luzNaFicha'
 import { casasDeMetal as casasDosObjetosMetalicos } from '../lib/metalDoMapa'
 import { pisoDe } from '../lib/pisos'

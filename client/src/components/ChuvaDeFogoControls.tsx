@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { ACENDE_A_CADA_S, DANO_DO_CEU, INTENSIDADE_MAX, INTENSIDADE_MIN, chuvaDeFogoDoMapa, nomeDaChuvaDeFogo } from '../lib/ambiente'
+import { ACENDE_A_CADA_S, DANO_DO_CEU, INTENSIDADE_MAX, INTENSIDADE_MIN, PASSO_DA_INTENSIDADE_DA_CHUVA_DE_FOGO, chuvaDeFogoDoMapa, nomeDaChuvaDeFogo } from '../lib/ambiente'
 import { useMapStore } from '../stores/mapStore'
 import { Toggle } from './Toggle'
 
@@ -56,7 +56,7 @@ export function ChuvaDeFogoControls() {
           type="range"
           min={INTENSIDADE_MIN}
           max={INTENSIDADE_MAX}
-          step={5}
+          step={PASSO_DA_INTENSIDADE_DA_CHUVA_DE_FOGO}
           value={fogo.intensidade}
           aria-label="Intensidade da chuva de fogo"
           disabled={!fogo.ligada}
@@ -74,6 +74,8 @@ export function ChuvaDeFogoControls() {
         <p id={acendeId} className="lb-field__hint">
           {TEXTOS.acendeDica}
         </p>
+        {/* Com a chave desligada, a régua inteira (nome, valor e trilho) fica esmaecida, não só o trilho. */}
+        <div className="lb-regua-da-chave" data-apagada={!fogo.ligada || !fogo.acende.ligado ? '' : undefined}>
         <div className="lb-section__row">
           <label className="lb-label" htmlFor={aCadaId}>
             {TEXTOS.aCada}
@@ -86,17 +88,19 @@ export function ChuvaDeFogoControls() {
           type="range"
           min={ACENDE_A_CADA_S.minimo}
           max={ACENDE_A_CADA_S.maximo}
-          step={15}
+          step={ACENDE_A_CADA_S.passo}
           value={fogo.acende.aCadaS}
           disabled={!fogo.ligada || !fogo.acende.ligado}
           onChange={(event) => trocar({ acende: { ligado: true, aCadaS: Number(event.target.value) } }, 'chuvaDeFogo-acende')}
         />
+        </div>
       </div>
       <div className="lb-field">
         <Toggle label={TEXTOS.dano} checked={fogo.dano.ligado} disabled={!fogo.ligada} describedBy={danoId} onChange={(ligado) => trocar({ dano: { ...fogo.dano, ligado } })} />
         <p id={danoId} className="lb-field__hint">
           {TEXTOS.danoDica}
         </p>
+        <div className="lb-regua-da-chave" data-apagada={!fogo.ligada || !fogo.dano.ligado ? '' : undefined}>
         <div className="lb-section__row">
           <label className="lb-label" htmlFor={porTurnoId}>
             {TEXTOS.porTurno}
@@ -109,11 +113,12 @@ export function ChuvaDeFogoControls() {
           type="range"
           min={DANO_DO_CEU.minimo}
           max={DANO_DO_CEU.maximo}
-          step={1}
+          step={DANO_DO_CEU.passo}
           value={fogo.dano.porTurno}
           disabled={!fogo.ligada || !fogo.dano.ligado}
           onChange={(event) => trocar({ dano: { ligado: true, porTurno: Number(event.target.value) } }, 'chuvaDeFogo-dano')}
         />
+        </div>
       </div>
       <p className="lb-field__hint">{TEXTOS.segredo}</p>
     </>

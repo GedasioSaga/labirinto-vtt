@@ -1,13 +1,11 @@
 import { useEffect } from 'react'
 import { acendeDaChuvaDeFogo, intensidadeDaChuvaDeFogo, ventoDoMapa, vetorDoVento } from '../lib/ambiente'
-import { salaQueAcende } from '../lib/chuvaDeFogo'
+import { salaQueAcende, VOLTA_DO_RELOGIO_DO_AMBIENTE_S } from '../regras/chuvaDeFogo'
 import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'
 
 /** De quanto em quanto tempo o vigia olha se uma pedra caiu numa Sala aberta, depois do prazo (ms). */
 const OLHAR_A_CADA_MS = 1000
-/** O relógio do desenho volta a zero a cada hora (`AJUSTE_DO_AMBIENTE.voltaDoRelogioS`): o mesmo instante das pedras. */
-const VOLTA_DO_RELOGIO_S = 3600
 const GRUPO = 'Chuva de fogo'
 const CHAVE = 'chuva-de-fogo-acende'
 
@@ -28,7 +26,7 @@ export function useVigiaDaChuvaDeFogo(): void {
       const agora = Date.now()
       if (agora < proxima) return
       const { map, pisoAtivo } = useMapStore.getState()
-      const sala = salaQueAcende(map, pisoAtivo, (agora / 1000) % VOLTA_DO_RELOGIO_S, intensidadeDaChuvaDeFogo(map), vetorDoVento(ventoDoMapa(map)))
+      const sala = salaQueAcende(map, pisoAtivo, (agora / 1000) % VOLTA_DO_RELOGIO_DO_AMBIENTE_S, intensidadeDaChuvaDeFogo(map), vetorDoVento(ventoDoMapa(map)))
       if (sala === null) return
       proxima = agora + aCadaS * 1000
       const cena = map.id

@@ -5,9 +5,9 @@
  * amostras) sai do `e2e/prova-chuva-de-fogo.spec.ts`, pela mesma conta.
  */
 import { describe, expect, it } from 'vitest'
-import { pointInPolygonInclusive } from './roomNesting'
+import { pointInPolygonInclusive } from '../lib/roomNesting'
 import { danoDoCeuNaFicha, pedrasNoInstante, type PedraDeFogo } from './chuvaDeFogo'
-import { createEmptyMap } from './mapFactory'
+import { createEmptyMap } from '../lib/mapFactory'
 import type { ChuvaDeFogo, MapData, Region, RegionPoint } from '../types/map'
 
 const G = 50

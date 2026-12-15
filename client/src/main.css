@@ -692,6 +692,16 @@ body {
   opacity: 0.5;
 }
 
+/* A régua que só vale com a chave de cima ligada (chuva de fogo: "A cada", "Por turno"): desligada, o nome, o valor
+   e o trilho esmaecem juntos, no mesmo alfa da chave desabilitada. */
+.lb-regua-da-chave[data-apagada] {
+  opacity: 0.5;
+}
+
+.lb-regua-da-chave[data-apagada] .lb-range {
+  cursor: not-allowed;
+}
+
 /* -------------------------------------------------- segmented (grid shape) */
 
 .lb-seg {
