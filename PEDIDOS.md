@@ -77,6 +77,11 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
   Este /goal libera testes no mapa novo além dos 3 que ele tinha permitido. O mapa continua fora deste repositório.
 
+- **Mais 3 ideias aceitas.** 14/12 21:27, o dono, da segunda lista (armadilha, caixote, esconderijo, câmera, contagem, fogo, inundação, chuva) (literal):
+
+  > Dessas novas que você me disse: 5- Sim, pode colocar um contagem regressiva de uma cronometro, com uma contagem regressiva  7-Tambem, criar poças de liquido tambem 8-Chuva de fogo tambem
+
+  Aceitas: contagem regressiva na tela (cronômetro que todos veem, o mestre escolhe o que acontece ao zerar); sala que inunda, mais poças de líquido que o mestre cria; chuva e vento por cena, mais chuva de fogo. Sem resposta sobre 1-4 e 6 (armadilha, caixote, esconderijo, câmera, fogo que se espalha): ficam de fora até ele falar. Mesma fila e regra das ideias aceitas acima.
 - **Ideias novas aceitas.** 14/12 21:12, o dono, com 1 imagem (escada de madeira descendo por um bueiro redondo) (literal):
 
   > Sobre os pedidos e ideias novas, as aceitas: 1-Rastros 4-O Corpo na tela 5-Ele vadores e plataformas, seria legal ter animação subindo e descendo, poderia colocar escadas desse tipo [imagem] 6-Seria bem bom mas teria que ser igual ao de one piece https://yuskawu.github.io/one-piece-wanted-poster/dist/ tipo assim e ser facil de fazer, só para colocar o vlaor e a imagem e modificar a cor. O Resto eu nego. Pode procurar mais ideias.
