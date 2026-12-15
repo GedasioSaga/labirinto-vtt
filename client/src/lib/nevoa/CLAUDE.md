@@ -68,6 +68,7 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
     com o ângulo do mestre (`ConeDaFicha.ang`), e cada raio para no primeiro ponto (a cada meia casa) que ela não vê.
     Em 1/16 de casa, em ordem de posição.
   - Marca "?"/"!": só sobre a ficha que ela vê.
+  - R3.3, a causa da marca (`MarcaDaVida.causa`, `causaQueElaVe`): a do barulho só vai a quem ouviu (`ouviram`, os playerIds; `EntradaDaVidaParaJogador.jogador` vem de `net/vidaNoHost.ts`); a da ficha (o guarda estranhou), só a quem vê essa ficha; a do mestre, a ninguém; sem causa (o tiro do R0.3), como antes. A onda presa na sala secreta (`presaEm`) é refeita presa nela, e com os custos do som da Cena (`vidaDaCena.som`). Prova: o bloco R3 do `net/hostSession.vidaSecreta.test.ts`.
   - Onda do barulho: só do piso dela, nunca a que nasce em sala secreta fechada ou em zona oculta não revelada
     (`lugarEscondidoDela`). Só as casas que ela vê, numa caixa cortada nelas, com o custo contado da primeira casa
     que ela vê (a menor fica 0) e, no lugar do alcance, o maior custo mais 1. Cada onda vai uma vez

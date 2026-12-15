@@ -3,6 +3,7 @@ import { type Outbound, type PlayerStatus } from './tiposDosPedidos'
 import { clampNoteText, type NoteEntry, AWAY_NOTES_MAX, clampAlarmText, clampSecretCheckLabel, type HostMessage } from '../protocol'
 import { MAX_SCENE_NOTES } from './limitesDaSessao'
 import { clampNoiseRangeCells } from '../../lib/noise'
+import { cenaComVida, fichasQueOuviram, ondaDoRuidoDoMestre } from '../../lib/vida/ruidoDoMestre'
 import { noiseCueForPlayer, abaloSetaForPlayer, type SceneAlarm } from '../../lib/fogFilter'
 import { type AbaloContagem, type AbaloFaixa, faixaDoAbalo } from '../../lib/abalo'
 import { type MapData } from '../../types/map'
@@ -186,23 +187,29 @@ export function criarAvisosDoMestreNaSessao(ctx: ContextoDosAvisosDoMestre) {
       return { outbound: [{ clientId, msg: onlyYouMessage(note) }], delivery: 'sent' }
     },
 
-    noise(x, y, rangeCells, source) {
-      if (!Number.isFinite(x) || !Number.isFinite(y)) return { outbound: [] }
+    noise(x, y, rangeCells, source, opcoes) {
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return { outbound: [], ruidoOuvidoPor: [] }
       const world = toWorld(source)
       const scene = world.open
-      const rangePx = clampNoiseRangeCells(rangeCells) * scene.map.grid
+      const alcance = clampNoiseRangeCells(rangeCells)
+      const rangePx = alcance * scene.map.grid
+      // R3.3: numa cena com vida, quem ouve é a onda (a mesma dos NPCs); fora dela, a linha reta de antes.
+      const naOnda = cenaComVida(scene.map) ? ondaDoRuidoDoMestre(scene.map, { x, y }, alcance, opcoes) : null
       const id = randomId()
       const outbound: Outbound[] = []
+      const ruidoOuvidoPor: string[] = []
       for (const [clientId, playerId] of byClient) {
         if (statusOf(playerId) !== 'playing') continue
         // A cena DELE, não a do editor: quem está na Cripta não ouve o Salão,
         // mesmo com a ficha na mesma coordenada.
         if (sceneFor(playerId, world) !== scene) continue
+        if (naOnda !== null && fichasQueOuviram(scene.map, new Set(ownership[playerId] ?? []), naOnda, opcoes?.piso ?? 0).length === 0) continue
         const dir = noiseCueForPlayer(scene.map, playerId, ownership, { x, y }, rangePx)
         if (dir === null) continue
         outbound.push({ clientId, msg: { type: 'noise', id, dir } })
+        if (!ruidoOuvidoPor.includes(playerId)) ruidoOuvidoPor.push(playerId)
       }
-      return { outbound }
+      return { outbound, ruidoOuvidoPor }
     },
 
     secretCheck(label, playerIds) {

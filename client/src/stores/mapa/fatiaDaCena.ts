@@ -1,5 +1,6 @@
 /** Fatia da store do mapa: as escolhas da cena (escala, medida, regras de movimento, mapa-múndi, relevo, nomes, nuvens, período, visão, chão, tamanho das fichas, ligações dos objetos). */
 import { comCliqueParaAndar } from '../../lib/cliqueParaAndar'
+import { comRuidoDaCena } from '../../lib/vida/ruidoDoMestre'
 import { comFichasNoPadrao, comTamanhoAoEntrar, fichasForaDoPadrao } from '../../lib/tamanhoAoEntrar'
 import { comBarraPassagemNoMapa, comTapaVisaoNoMapa } from '../../lib/obstaculosDeObjeto'
 import { comAlarmeNoMapa, comBrilhoNoMapa, comSomNoMapa } from '../../lib/brilhoESomDoObjeto'
@@ -44,6 +45,10 @@ export function criarFatiaDaCena(ctx: ContextoDaStore) {
       // O mesmo valor devolve o mesmo mapa: sem passo vazio no desfazer.
       if (comCliqueParaAndar(get().map, ligado) === get().map) return
       withHistory((map) => comCliqueParaAndar(map, ligado))
+    },
+    setRuidoDaCena: (modo) => {
+      if (comRuidoDaCena(get().map, modo) === get().map) return
+      withHistory((map) => comRuidoDaCena(map, modo))
     },
     setArrivalText: (text) => {
       // O mesmo texto devolve o mesmo mapa: sem passo vazio no desfazer.

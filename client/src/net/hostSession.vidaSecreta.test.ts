@@ -638,6 +638,49 @@ describe('hostSession: a área da gente e o figurante virado ficha não vazam (R
 })
 
 /**
+ * R3 (o barulho e os olhos): o que o barulho, o arisco e a suspeita mudam no mestre nunca chega a quem não podia saber.
+ * Cada caso põe na praça o que o `vidaStore` poria (a onda e as marcas com causa) e compara, mensagem a mensagem e nos
+ * mesmos instantes (`rev` e `base` incluídos), com a mesa sem eles. O guarda arisco está À VISTA dela: só a causa
+ * (`lib/nevoa/vidaParaJogador.ts`, "?" só com causa que ela vê) segura a marca.
+ */
+describe('hostSession: barulho, arisco e suspeita não vazam (R3)', () => {
+  const ARISCO = ficha('g-arisco', 700, 600, { vida: { sala: 'r-praca', jeito: 'guarda' } })
+  const NO_COFRE = ficha('g-cofre', 1250, 400, { vida: { sala: 'r-cofre', jeito: 'guarda' } })
+  const guardas = [ARISCO, NO_COFRE]
+  const MARCA_DA_PRACA = { tokenId: 'npc-vida', sinal: '?' as const, ate: Number.POSITIVE_INFINITY }
+  const base = (mapa: MapData, extra: Partial<AvisosDaCena> = {}) => ({
+    praca: { cones: conesDasFichasComVida(mapa, new Map([['npc-vida', 0]])), avisos: { marcas: [MARCA_DA_PRACA, ...(extra.marcas ?? [])], ondas: extra.ondas ?? [] } },
+    outra: {},
+  })
+  const semEles = mesa({ gente: (t) => ({ praca: aVista(t), outra: [] }), difunde: A_CADA_TIQUE, guardas, avisos: (_t, mapa) => base(mapa) })
+  const CASOS: Readonly<Record<string, (t: number, mapa: MapData) => Partial<AvisosDaCena>>> = {
+    'barulho na sala secreta (a onda presa no cofre e o "?" do guarda de lá)': (t, mapa) => {
+      const cofre = mapa.regions.find((r) => r.id === 'r-cofre')
+      return {
+        marcas: [{ tokenId: 'g-cofre', sinal: '?', ate: Number.POSITIVE_INFINITY, causa: { tipo: 'barulho', ouviram: [] } }],
+        ondas: t < 2 ? [] : [{ id: 300 + t, onda: ondaDoBarulho(mapa, { x: 1250, y: 400 }, 18), piso: 0, ate: Number.POSITIVE_INFINITY, ...(cofre === undefined ? {} : { presaEm: cofre }) }],
+      }
+    },
+    'guarda arisco de um barulho que ela não ouviu': () => ({ marcas: [{ tokenId: 'g-arisco', sinal: '?', ate: Number.POSITIVE_INFINITY, causa: { tipo: 'barulho', ouviram: ['p-outra'] } }] }),
+    'suspeita subindo fora da vista (o guarda à vista estranhou uma ficha que ela não vê)': () => ({ marcas: [{ tokenId: 'g-arisco', sinal: '?', ate: Number.POSITIVE_INFINITY, causa: { tipo: 'ficha', tokenId: 'f-escondida' } }] }),
+    'o "?" que o mestre pôs': () => ({ marcas: [{ tokenId: 'g-arisco', sinal: '?', ate: Number.POSITIVE_INFINITY, causa: { tipo: 'mestre' } }] }),
+  }
+
+  it.each(Object.keys(CASOS))('%s: as mesmas mensagens nos mesmos instantes', (caso) => {
+    const fazer = CASOS[caso]
+    if (fazer === undefined) throw new Error(caso)
+    const comEles = mesa({ gente: (t) => ({ praca: aVista(t), outra: [] }), difunde: A_CADA_TIQUE, guardas, avisos: (t, mapa) => base(mapa, fazer(t, mapa)) })
+    expect(comEles.length).toBe(semEles.length)
+    comEles.forEach((e, i) => expect(e, `mensagem ${i}`).toEqual(semEles[i]))
+  })
+
+  it('controle: a marca sem causa sobre o mesmo guarda à vista chega a ela', () => {
+    const comMarca = mesa({ gente: (t) => ({ praca: aVista(t), outra: [] }), difunde: A_CADA_TIQUE, guardas, avisos: (_t, mapa) => base(mapa, { marcas: [{ tokenId: 'g-arisco', sinal: '?', ate: Number.POSITIVE_INFINITY }] }) })
+    expect(genteDaAna(comMarca).at(-1)?.marcas).toEqual([['g-arisco', 0], ['npc-vida', 0]])
+  })
+})
+
+/**
  * R2.4 (o acervo dos jeitos, o lápis e "Meus jeitos"): a ficha com um jeito guardado, a ronda desenhada à mão, a cor do
  * mestre, a atenção e o cone ligado chega à jogadora igual à ficha sem vida. Nem o nome do jeito guardado, nem a cor.
  */

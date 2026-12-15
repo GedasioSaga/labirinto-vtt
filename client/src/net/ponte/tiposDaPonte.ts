@@ -5,6 +5,7 @@
  * `hostBridge.ts` reexporta tudo: quem importa de lá não muda.
  */
 import type { InvokeArgs } from '@tauri-apps/api/core'
+import type { OpcoesDoRuido } from '../../lib/vida/ruidoDoMestre'
 import type { FalasDitas, LeiturasDosCenarios } from '../../types/cenarioEFalas'
 import type { UnlistenFn } from '@tauri-apps/api/event'
 import type { ToastSink } from '../avisosDaPonte'
@@ -632,7 +633,8 @@ export interface HostBridge extends RedeDosSons {
    * direção, só para quem está perto. Devolve quantos ouviram (0 = ninguém
    * perto), ou `null` com a sala fechada.
    */
-  noise(x: number, y: number, rangeCells: number): number | null
+  /** R3.3: `opcoes` leva o piso, o "Deixar ouvirem" e `aoOuvir` (os playerIds de quem ouviu, para o aviso do mestre). */
+  noise(x: number, y: number, rangeCells: number, opcoes?: OpcoesDoRuido & { aoOuvir?: (playerIds: readonly string[]) => void }): number | null
   /**
    * TESTE SECRETO: pede o teste `label` a estes jogadores. Devolve quantos
    * foram pedidos (0 = nenhum escolhido joga agora), ou `null` com a sala

@@ -142,6 +142,7 @@ export function criarVidaNoHost(ctx: ContextoDaVidaNoHost) {
       piso,
       vista: view,
       zonaReveladaAEla: (zoneId) => secretReveals.get(zoneId)?.has(playerId) === true,
+      jogador: playerId,
     })
     const noAr = new Set(avisosDaCena.ondas.map((o) => o.id))
     const lembradas = new Set([...(jaForam ?? []), ...alem.ondasMandadas].filter((id) => noAr.has(id)))

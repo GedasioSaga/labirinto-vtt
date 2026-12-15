@@ -76,6 +76,7 @@
       - `metodosDasRevelacoesNaPonte.ts`: o raio e o fator da visão, quem vê o pino, o cenário e a fala, o segredo, a planta, a memória, a vista do grupo e os mapas dados.
       - `metodosDasPassagensEAvisosNaPonte.ts`: mandar e trazer, desfazer a viagem, a volta, a caravana, o `answerTravel`, a nota da cena, o alarme, a cena da mesa, a pausa e a nota ao jogador.
       - `metodosDaMesaNaPonte.ts`: a entrega do NPC, a troca proposta, o dado, o chat do mestre, o barulho e o teste secreto.
+        - R3.3: o `noise` leva `opcoes` (piso, "Deixar ouvirem" e `aoOuvir`, os playerIds que receberam o som). Numa cena com vida, a sessão decide quem ouve pela onda (`lib/vida/ruidoDoMestre.ts`, em `sessao/avisosDoMestreNaSessao.ts`) e devolve `ruidoOuvidoPor`; cena sem vida segue a linha reta de antes. A jogadora recebe só a direção, como sempre.
       - `metodosDosMinijogosNaPonte.ts`: os comandos e as leituras dos minijogos e o abalo.
       - `metodosDasFichasNaPonte.ts`: dar, tirar e emprestar a ficha, o `kick`, guardar, dispensar e passar o jogador, a lista, as telas e quem vê cada ficha.
     - O que roda por baixo de tudo (rodada 3), na ordem em que nasce no `createHostBridge`:

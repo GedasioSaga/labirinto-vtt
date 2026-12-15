@@ -24,7 +24,7 @@ import { PaginaMesa } from '../components/livro/PaginaMesa'
 import { TopoDaSala } from '../components/livro/TopoDaSala'
 import { AtalhoDoCronometro, VigiaDoCronometro } from './cronometroDoMestre'
 import { VigiaDasPocas } from './vigiaDasPocas'
-import { VigiaDosJogadoresDaVida } from './vidaNoEditor'
+import { ruidoDoMestre, VigiaDosJogadoresDaVida } from './vidaNoEditor'
 import type { useFichaAFrente } from '../components/livro/useFichaAFrente'
 import { MundoDoLivro } from '../components/livros/MundoDoLivro'
 import type { ChatUnread } from '../components/MasterChatPanel'
@@ -43,7 +43,6 @@ import type { GridAlignResult } from '../lib/gridAlign'
 import { contarPedindo } from '../lib/grupoPorCena'
 import { PAUSE_NPCS_SHORTCUT } from '../lib/keymap'
 import type { MapImageExporter } from '../lib/mapImageExport'
-import { noiseFeedbackText } from '../lib/noise'
 import { PixiCanvas } from '../pixi/PixiCanvas'
 import type { Bounds } from '../pixi/world'
 import { sceneMaps } from '../stores/adventureStore'
@@ -55,7 +54,6 @@ import { consertarNaAventura } from '../stores/revisaoAventura'
 import { useMundoDoLivroStore } from '../stores/mundoDoLivroStore'
 import { useNoiseStore } from '../stores/noiseStore'
 import { alternarPausaDosNpcs } from '../stores/npcsAndando'
-import { useToastStore } from '../stores/toastStore'
 import type { Token } from '../types/map'
 import type { DrawingTool } from '../types/tools'
 import type { AcoesDoArquivo, EstadoDaExportacao } from './arquivoDoEditor'
@@ -222,11 +220,8 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
             abrir: (tokenId, x, y) => setTokenMenu({ tokenId, x, y }),
           }}
           onLaserMove={(x, y) => hostBridgeRef.current?.laserMove(x, y)}
-          onNoise={(x, y) => {
-            // Sala fechada devolve `null`: o aviso diz por que o ruído não saiu.
-            const heard = hostBridgeRef.current?.noise(x, y, useNoiseStore.getState().rangeCells) ?? null
-            useToastStore.getState().push('info', noiseFeedbackText(heard))
-          }}
+          // Sala fechada: o ruído não sai aos jogadores e o aviso diz por quê; numa cena com vida, os NPCs ouvem igual (R3.3).
+          onNoise={(x, y) => ruidoDoMestre({ x, y, alcance: useNoiseStore.getState().rangeCells, bridge: hostBridgeRef.current, jogadores: roomPlayers })}
           onPlaceToken={handleAddToken}
           onShowShortcuts={() => setShortcutsOpen(true)}
           onImageExporterChange={(exporter) => {

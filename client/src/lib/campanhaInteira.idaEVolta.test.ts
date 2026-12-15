@@ -256,7 +256,7 @@ function cenaDaVila(): MapData {
 }
 
 function cenaDaMasmorra(): MapData {
-  const mapa = createEmptyMap('map_masmorra', 'Masmorra', 1536, 1152, 64)
+  const mapa = { ...createEmptyMap('map_masmorra', 'Masmorra', 1536, 1152, 64), vidaDaCena: VIDA_DA_MASMORRA }
   return { ...mapa, tokens: [boneco('t_goblin', 'Goblin', null, 160, 160, { health: { current: 10, max: 10, shownToPlayers: false }, vida: VIDA_DO_GOBLIN }), MOCA_DO_CESTO], gente: [GENTE_DO_PATIO] }
 }
 
@@ -281,9 +281,13 @@ const MOCA_DO_CESTO = boneco('t_moca', 'Moça do cesto', null, 300, 220, {
   vida: { sala: 'r_patio', jeito: 'morador', dia: { dia: { faz: 'passeia', onde: { t: 'sala', id: 'r_patio' } }, tarde: { faz: 'passeia', onde: { t: 'sala', id: 'r_patio' } }, noite: { faz: 'dorme', onde: { t: 'ponto', x: 300, y: 220 } } } },
 })
 
-/** ROTINA DE NPC (R2.1): o jeito e o dia vão ao arquivo da cena com a ficha; a posição de quem anda, não. */
+/** ROTINA DE NPC (R3): a vida da cena (o Ruído do mestre, a sala secreta, o som, quem o guarda estranha) vai ao arquivo da cena, longe do padrão. */
+const VIDA_DA_MASMORRA: NonNullable<MapData['vidaDaCena']> = { ruido: 'avisa', secretaSegura: false, som: { porta: 3, parede: 12 }, estranha: 'proibida', proibidas: ['r_cela'] }
+
+/** ROTINA DE NPC (R2.1): o jeito e o dia vão ao arquivo da cena com a ficha; a posição de quem anda, não. R3.2: a atenção do guarda também. */
 const VIDA_DO_GOBLIN: NonNullable<Token['vida']> = {
   jeito: 'guarda',
+  atencao: 'esperto',
   dia: {
     dia: { faz: 'ronda', onde: { t: 'ronda', pontos: [{ x: 160, y: 160 }, { x: 416, y: 160 }, { x: 416, y: 352 }] } },
     tarde: { faz: 'ronda', onde: { t: 'ronda', pontos: [{ x: 160, y: 160 }, { x: 416, y: 160 }] } },

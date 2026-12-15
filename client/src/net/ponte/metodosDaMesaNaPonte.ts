@@ -121,11 +121,13 @@ export function criarMetodosDaMesaNaPonte(ctx: ContextoDaMesa): Pick<HostBridge,
       return true
     },
 
-    noise(x, y, rangeCells) {
+    noise(x, y, rangeCells, opcoes) {
       const session = lerSessao()
       if (session === null) return null
-      const result = session.noise(x, y, rangeCells, world())
+      const { aoOuvir, ...doRuido } = opcoes ?? {}
+      const result = session.noise(x, y, rangeCells, world(), doRuido)
       void dispatch(result)
+      aoOuvir?.(result.ruidoOuvidoPor)
       return result.outbound.length
     },
 

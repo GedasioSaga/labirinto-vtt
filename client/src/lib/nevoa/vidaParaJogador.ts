@@ -27,6 +27,9 @@ import { watchConePolygon } from '../npcWatch'
 import { type Segment, visionSegments } from '../visibility'
 import { ABERTURA_DO_CONE_GRAUS, ALCANCE_DO_CONE_CASAS } from '../vida/cones'
 import { ondaDoBarulho } from '../vida/ouvir'
+import { type CustosDoSom, ondaPresaNaSala } from '../../regras/vida/onda'
+import { vidaDaCenaCompleta } from '../../types/mapa/vida'
+import type { MarcaDaVida } from '../vida/tiro'
 import { POSICAO_POR_CASA } from './genteParaJogador'
 import { activeConcealZones } from './salaSecreta'
 import type { PlayerMapView } from './tiposDaVista'
@@ -56,6 +59,8 @@ export interface EntradaDaVidaParaJogador {
   /** O recorte dela agora: o mapa recortado (as fichas que ela vê), a visão, os tetos e as salas secretas fechadas. */
   vista: Pick<PlayerMapView, 'map' | 'vision' | 'roofs' | 'closedSecretRooms'>
   zonaReveladaAEla: (zoneId: string) => boolean
+  /** R3.3: quem é ela (o playerId). A marca do barulho só vai a quem ouviu; sem isso, nenhuma marca com causa vai. */
+  jogador?: string
 }
 
 export interface VidaDaJogadoraAlemDaGente {
@@ -192,8 +197,10 @@ function ondaPerto(origem: RegionPoint, alcanceCasas: number, vision: readonly (
  * `null` se nenhuma casa à vista. O custo conta da primeira casa que ela vê (a menor fica 0), e no lugar do alcance vai o
  * maior custo mais 1: nada diz de onde veio o som nem até onde ele iria.
  */
-function ondaCortada(o: AvisosDaCena['ondas'][number], mapaDela: MapData, ve: (p: RegionPoint) => boolean, grid: number): number[] | null {
-  const onda = ondaDoBarulho(mapaDela, o.onda.origem, o.onda.alcance, o.piso)
+function ondaCortada(o: AvisosDaCena['ondas'][number], mapaDela: MapData, ve: (p: RegionPoint) => boolean, grid: number, som: CustosDoSom): number[] | null {
+  // R3.3: os custos do som da Cena, e a onda presa na sala secreta (ela está lá dentro) fica presa nela também.
+  const solta = ondaDoBarulho(mapaDela, o.onda.origem, o.onda.alcance, o.piso, som)
+  const onda = o.presaEm === undefined ? solta : ondaPresaNaSala(solta, o.presaEm, grid)
   const vistas: number[] = []
   let menor = Number.POSITIVE_INFINITY
   let c1 = Number.POSITIVE_INFINITY
@@ -227,6 +234,19 @@ function ondaCortada(o: AvisosDaCena['ondas'][number], mapaDela: MapData, ve: (p
   return [c1, l1, largura, maior + 1, ...custos]
 }
 
+/**
+ * R3.3, "?" SÓ COM CAUSA QUE ELA VÊ: a marca do barulho vai a quem ouviu o barulho; a da ficha (o guarda estranhou),
+ * a quem vê essa ficha; a do mestre, a ninguém. A marca sem causa (o tiro do R0.3) segue indo a quem vê o guarda.
+ */
+function causaQueElaVe(m: MarcaDaVida, jogador: string | undefined, fichasQueEla: ReadonlyMap<string, RegionPoint>, ve: (p: RegionPoint) => boolean): boolean {
+  const causa = m.causa
+  if (causa === undefined) return true
+  if (causa.tipo === 'mestre' || jogador === undefined) return false
+  if (causa.tipo === 'barulho') return causa.ouviram.includes(jogador)
+  const ficha = fichasQueEla.get(causa.tokenId)
+  return ficha !== undefined && ve(ficha)
+}
+
 export function vidaParaJogador(e: EntradaDaVidaParaJogador): VidaDaJogadoraAlemDaGente {
   const grid = e.mapa.grid
   const avisos: AvisosDaVidaNoFio = {}
@@ -251,7 +271,7 @@ export function vidaParaJogador(e: EntradaDaVidaParaJogador): VidaDaJogadoraAlem
   const marcas: [string, number][] = []
   for (const m of e.avisos.marcas) {
     const t = fichasQueEla.get(m.tokenId)
-    if (t !== undefined && ve(t)) marcas.push([m.tokenId, m.sinal === '!' ? 1 : 0])
+    if (t !== undefined && ve(t) && causaQueElaVe(m, e.jogador, fichasQueEla, ve)) marcas.push([m.tokenId, m.sinal === '!' ? 1 : 0])
   }
   marcas.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
   if (marcas.length > 0) avisos.marcas = marcas
@@ -259,7 +279,7 @@ export function vidaParaJogador(e: EntradaDaVidaParaJogador): VidaDaJogadoraAlem
   const escondido = lugarEscondidoDela(e)
   for (const o of e.avisos.ondas) {
     if (e.ondaJaMandada(o.id) || o.piso !== e.piso || escondido(o.onda.origem) || !ondaPerto(o.onda.origem, o.onda.alcance, e.vista.vision, grid)) continue
-    const fio = ondaCortada(o, e.vista.map, veOChao, grid)
+    const fio = ondaCortada(o, e.vista.map, veOChao, grid, vidaDaCenaCompleta(e.mapa.vidaDaCena).som)
     if (fio === null) continue
     ondas.push(fio)
     ondasMandadas.push(o.id)

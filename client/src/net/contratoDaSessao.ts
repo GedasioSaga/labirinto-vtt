@@ -8,6 +8,7 @@
  * `sessao/opcoesDaSessao.ts`; este arquivo reexporta.
  */
 import type { AbaloOrigem, AbaloTextos } from '../lib/abalo'
+import type { OpcoesDoRuido } from '../lib/vida/ruidoDoMestre'
 import type { BolhaAoVivo, BolhaConviteResultado } from './bolhaNoHost'
 import type { AlavancaAoVivo, AlavancaConviteResultado, AlavancaDesfechoSinal, AlavancaVivoNoMestre } from './alavancaNoHost'
 import type { DancaAoVivo, DancaConviteResultado } from './dancaNoHost'
@@ -250,8 +251,10 @@ export interface HostSession {
    * até `rangeCells` casas (preso na faixa de `lib/noise.ts`) recebe `noise`
    * só com a DIREÇÃO, pelo recorte de `noiseCueForPlayer`. Nada fica guardado:
    * quem entra depois não ouve. `outbound.length` é quantos ouviram.
+   * Numa cena com vida (R3.3, `lib/vida/ruidoDoMestre.ts`), quem ouve é a onda do barulho (parede, porta, a sala
+   * secreta que segura), no piso de `opcoes.piso`; `ruidoOuvidoPor` diz quem ouviu (para o aviso do mestre).
    */
-  noise(x: number, y: number, rangeCells: number, source: HostMapSource): HostResult
+  noise(x: number, y: number, rangeCells: number, source: HostMapSource, opcoes?: OpcoesDoRuido): HostResult & { ruidoOuvidoPor: string[] }
   /**
    * TESTE SECRETO: `secret.check` (só id e nome do teste, aparado e cortado
    * no teto) para os escolhidos que estão na sala e jogando, estejam em que

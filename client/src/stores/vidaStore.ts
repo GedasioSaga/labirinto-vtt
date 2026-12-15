@@ -9,7 +9,8 @@ import { chaveDoFigurante, passoDaGente } from '../lib/vida/gente/passo'
 import { ALCANCE_DO_TIRO } from '../lib/vida/ouvir'
 import { type AvisosDaCena, avisosQueValem, SEM_AVISOS, tiroNaCena } from '../lib/vida/tiro'
 import { algumaCenaComVida, fichasComVidaDe, temGente } from '../lib/vida/naCena'
-import type { OuvidosDoGuarda } from '../lib/vida/barulho'
+import { type BarulhoNaCena, barulhoNaCena, type OuvidosDoGuarda } from '../lib/vida/barulho'
+import { vidaDaCenaCompleta } from '../types/mapa/vida'
 import { type AndarDoJogador, olhosNaCena } from '../lib/vida/olhosNaCena'
 import type { SuspeitaDeUm } from '../lib/vida/suspeita'
 import { JANELA_DO_PASSO_MS } from '../regras/vida/passo'
@@ -62,6 +63,11 @@ interface VidaState {
   definirFichasDosJogadores: (ids: ReadonlySet<string>) => void
   /** Um tiro (o pico do R0.3) em `origem`, na cena `sceneId` (padrão: a aberta). Devolve quantos ouviram. */
   tiro: (origem: Ponto, opcoes?: { sceneId?: string; piso?: number; alcance?: number; sustoMs?: number }) => { gente: number; fichas: number }
+  /**
+   * R3.3, O RUÍDO DO MESTRE: o barulho numa cena com vida, com o mesmo alcance do som dos jogadores. A linha da Cena
+   * (Não, Me avisa, Ouvem) diz se os NPCs reagem; `jogadoresQueOuviram` vira a causa das marcas. `null` = cena sem vida.
+   */
+  barulho: (origem: Ponto, opcoes: { alcance: number; jogadoresQueOuviram: readonly string[]; sceneId?: string; piso?: number; deixado?: boolean }) => BarulhoNaCena | null
   /** Um tique do relógio. */
   darPasso: () => void
   /** R2.3, "Já estar lá": cada ficha com dia aparece no lugar da hora da sessão de agora. Devolve quantas mudaram. */
@@ -86,7 +92,7 @@ let relogio: ReturnType<typeof setTimeout> | null = null
  * o retorno) mas só muda a vida no próximo tique. Mudada na hora, a vida saía fora do tique, colada no anterior. A vida
  * só muda nos tiques, então o tiro feito entre dois tiques parte do mesmo estado que o tique seguinte encontra.
  */
-let tiroPendente: Pick<VidaState, 'gente' | 'fichas' | 'avisos'> | null = null
+let tiroPendente: (Pick<VidaState, 'gente' | 'fichas' | 'avisos'> & Partial<Pick<VidaState, 'ouvidos'>>) | null = null
 /** Quando foi o último tique, no relógio dos NPCs; `null` = o próximo anda um passo comum. */
 let ultimoTique: number | null = null
 let proximoFigurante = 1
@@ -397,6 +403,45 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     if (relogio === null) set({ gente, fichas: tiro.fichas, avisos })
     else tiroPendente = { gente, fichas: tiro.fichas, avisos }
     return { gente: tiro.figurantesQueFugiram.length, fichas: tiro.avisos.marcas.length }
+  },
+  barulho: (origem, opcoes) => {
+    const sceneId = opcoes.sceneId ?? cenaAbertaDaVida()
+    const cena = cenasDaVida().find((c) => c.sceneId === sceneId)
+    if (cena === undefined) return null
+    const antes = tiroPendente === null ? get() : { ...get(), ...tiroPendente }
+    const daCena = vidaDaCenaCompleta(cena.map.vidaDaCena)
+    const feito = barulhoNaCena({
+      map: cena.map,
+      origem,
+      piso: opcoes.piso ?? 0,
+      alcance: opcoes.alcance,
+      modo: daCena.ruido,
+      secretaSegura: daCena.secretaSegura,
+      deixado: opcoes.deixado === true,
+      custos: daCena.som,
+      fichas: antes.fichas,
+      ouvidos: antes.ouvidos,
+      figurantes: antes.gente.get(sceneId) ?? [],
+      paradas: paradasDaVida(),
+      pausado: usePausaDosNpcsStore.getState().pausadaDesde !== null,
+      jogadoresQueOuviram: opcoes.jogadoresQueOuviram,
+      sustoMs: SUSTO_DO_TIRO_MS,
+      agora: agoraDosNpcs(),
+      sorte: Math.random,
+      ondaId: proximaOnda,
+      avisos: antes.avisos.get(sceneId) ?? SEM_AVISOS,
+    })
+    proximaOnda += 1
+    for (const id of feito.figurantesQueFugiram) motorDosNpcs.agenda.cancelar(chaveDoFigurante(sceneId, id))
+    for (const id of feito.fichasQueForamVer) motorDosNpcs.agenda.cancelar(chaveDaVida(id))
+    const gente = new Map(antes.gente)
+    if (feito.figurantes.length > 0) gente.set(sceneId, feito.figurantes)
+    const avisos = new Map(antes.avisos)
+    avisos.set(sceneId, feito.avisos)
+    const mudou = { gente, fichas: feito.fichas, avisos, ouvidos: feito.ouvidos }
+    if (relogio === null) set(mudou)
+    else tiroPendente = mudou
+    return feito
   },
 }))
 

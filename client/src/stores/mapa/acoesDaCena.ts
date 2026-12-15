@@ -6,6 +6,7 @@
  * dos desenhos, abrir o mapa e o desfazer.
  */
 import type { MapData, Token, FeitioDaParede, MaterialDaParede, MapScale, MeasurementMode, DrawingCap, DrawingDash, PinIcon, PinKind, RoomMeta, MovementRules, HazardKind, AreaTriggerKind, SceneFloor, NivelAlerta, TipoDePerigo, ParedesDoDesenho, TracoDePenhasco, RegionPoint as PontoDoMundo, Carimbo, Periodo, AmbienteDoPeriodo, NeblinaDoMapa, QuantidadeDeParticulas, EfeitoDoAmbiente } from '../../types/map'
+import type { ModoDoBarulho } from '../../types/mapa/vida'
 import { type PatchDoDesafio } from '../../lib/desafios'
 import type { Desafio } from '../../types/map'
 import type { OffFloor } from '../../lib/offFloor'
@@ -285,6 +286,8 @@ export interface AcoesDaCena {
   setNuvens: (ligado: boolean) => void
   /** Chave "Clicar para andar" da cena aberta (`lib/cliqueParaAndar.ts`): o jogador clica no chão e a ficha anda. Com desfazer. */
   setCliqueParaAndar: (ligado: boolean) => void
+  /** R3.3: a linha "Ruído do mestre" da cena aberta (`lib/vida/ruidoDoMestre.ts`): Não, Me avisa ou Ouvem. Com desfazer. */
+  setRuidoDaCena: (modo: ModoDoBarulho) => void
   /**
    * PENHASCO (`lib/penhasco.ts`): solta um risco do pincel. Um risco é UM passo
    * no desfazer; risco que não muda nada (sem costa debaixo, borracha no
