@@ -2,10 +2,12 @@ Chromium do Playwright, 1280 x 800, Vite de dev sem vigia de arquivo; mesa da ro
 vento calmo: 12 pedras no gráfico, deslocamento de lado de 0 a 0 px; pedras com alvo dentro da casa: 0
 vento leste: 12 pedras no gráfico, deslocamento de lado de 93 a 135 px; pedras com alvo dentro da casa: 0
 vento oeste: 12 pedras no gráfico, deslocamento de lado de -135 a -94 px; pedras com alvo dentro da casa: 0
-jornada (régua da volta 2): no chão do mapa na tela da Ana, antes 0 manchas e 0 px de fogo; com a chuva, por quadro [64 manchas/3024 px, 50 manchas/2353 px, 69 manchas/3248 px, 65 manchas/3126 px, 59 manchas/2821 px]; pior quadro 50 manchas e 2353 px (mínimo 12 e 1500)
-A  sem chuva, mestre: p95 8.5 ms, maior 67 ms, 422 quadros, tarefas longas [60, 62, 69, 71, 61, 57, 57, 56]
-A  sem chuva, Ana: p95 8.5 ms, maior 9 ms, 481 quadros, tarefas longas []
-B  chuva 100%, mestre: p95 8.5 ms, maior 67 ms, 430 quadros, tarefas longas [62, 59, 58, 60, 57, 58, 56]
-B  chuva 100%, Ana: p95 8.4 ms, maior 17 ms, 476 quadros, tarefas longas []
-A2 sem chuva de novo, mestre: p95 16.8 ms, maior 100 ms, 369 quadros, tarefas longas [101, 98, 50, 78, 97, 53, 104, 93, 51, 111, 104]
-A2 sem chuva de novo, Ana: p95 8.4 ms, maior 17 ms, 478 quadros, tarefas longas []
+jornada (régua da volta 2): no chão do mapa na tela da Ana, antes 0 manchas e 0 px de fogo; com a chuva, por quadro [62 manchas/2838 px, 55 manchas/2688 px, 47 manchas/2248 px, 49 manchas/2346 px, 53 manchas/2427 px]; pior quadro 47 manchas e 2248 px (mínimo 12 e 1500)
+corte no mapa (volta 3): fogo na faixa de 56 px fora do mapa, na tela do mestre (em cima, à esquerda, à direita): 0 px, 0 px, 0 px
+folha ampliada da marca: vaga 262217, ciclo 15, batida em (446, 345) px da tela da Ana; recorte 150 px = 4 casas; 4 outras batidas previstas no recorte durante a folha (a conta, com a vista da Ana aproximada); 12 quadros de batida −0,20 s a batida +2,01 s
+A  sem chuva, mestre: p95 8.5 ms, maior 67 ms, 438 quadros, tarefas longas [58, 77, 62, 53, 52, 55, 58, 63]
+A  sem chuva, Ana: p95 8.4 ms, maior 9 ms, 481 quadros, tarefas longas []
+B  chuva 100%, mestre: p95 8.5 ms, maior 58 ms, 435 quadros, tarefas longas [54, 59, 57, 58, 57, 56, 55, 64]
+B  chuva 100%, Ana: p95 8.4 ms, maior 9 ms, 481 quadros, tarefas longas []
+A2 sem chuva de novo, mestre: p95 8.5 ms, maior 58 ms, 434 quadros, tarefas longas [53, 59, 53, 54, 52, 65, 54, 55]
+A2 sem chuva de novo, Ana: p95 8.5 ms, maior 9 ms, 481 quadros, tarefas longas []

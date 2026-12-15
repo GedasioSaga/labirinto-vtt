@@ -71,6 +71,18 @@ function menuIconFor(tool: DrawingTool): ReactNode {
 const EDGE_GAP = parseFloat(theme.layout.edgeGap)
 /** Primeiro x livre à direita do livro do mestre. */
 const HINT_MIN_LEFT = parseFloat(theme.layout.livroDoMestre) + EDGE_GAP
+/** O canto de baixo à direita, acima do zoom: o "Dados" (Dice.css) e o piso em edição (PisoHud.css) pintam por cima da dica. */
+const CANTO_DA_DIREITA = '.lb-dice-dock__toggle, .lb-pisohud'
+
+/** A borda direita útil da dica para antes do canto da direita (15/12: o "Dados" tapava o fim da dica do Clima). */
+function bordaAntesDoCanto(raiz: Element | null, borda: number): number {
+  let menor = borda
+  for (const el of raiz?.querySelectorAll(CANTO_DA_DIREITA) ?? []) {
+    const caixa = el.getBoundingClientRect()
+    if (caixa.width > 0) menor = Math.min(menor, caixa.left)
+  }
+  return menor
+}
 
 /* ---------------------------------------------- eco da escolha de variante */
 
@@ -472,8 +484,11 @@ export function Toolbar({ activeTool, onSelectTool, lastDrawingTool, variantBind
           anchorCenter: buttonBox.left + buttonBox.width / 2,
           originLeft: dock.getBoundingClientRect().left,
           hintWidth: balloon.offsetWidth,
-          // A borda direita útil é a janela menos o livro da direita.
-          viewportWidth: window.innerWidth - ((Number.isFinite(rightGuard) ? rightGuard : HINT_MIN_LEFT) - EDGE_GAP),
+          // A borda direita útil é a janela menos o livro da direita, e antes do canto do "Dados".
+          viewportWidth: bordaAntesDoCanto(
+            dock.closest('.lb-editor'),
+            window.innerWidth - ((Number.isFinite(rightGuard) ? rightGuard : HINT_MIN_LEFT) - EDGE_GAP),
+          ),
           minLeft: HINT_MIN_LEFT,
           edgeGap: EDGE_GAP,
         }),

@@ -1,4 +1,4 @@
-import { CanvasSource, Particle, ParticleContainer, Rectangle, Texture } from 'pixi.js'
+import { CanvasSource, Container, Graphics, Particle, ParticleContainer, Rectangle, Texture } from 'pixi.js'
 import type { AbrigoDoAmbiente } from '../../lib/abrigoDoAmbiente'
 import {
   AJUSTE_DA_CHUVA_DE_FOGO,
@@ -34,7 +34,8 @@ export const DESENHO_DA_CHUVA_DE_FOGO = {
   /** O rastro cresce com a velocidade: do começo da queda até a batida. */
   rastroEmCasas: [1.3, 3.4],
   sombraEmCasas: [0.34, 0.7],
-  marcaEmCasas: 0.8,
+  /** Volta 3 (depois da aprovação): a marca chamava mais atenção que as fichas; ficou menor e mais fraca. */
+  marcaEmCasas: 0.55,
   /** A marca chega em `marcaChegaS` e some devagar até o fim de `marcaS` (regra). */
   marcaChegaS: 0.15,
   /** A brasa da marca, em casas. */
@@ -43,7 +44,7 @@ export const DESENHO_DA_CHUVA_DE_FOGO = {
   claraoEmCasas: 0.8,
   claraoAbreEmCasasPorS: 4,
   /** A força de cada peça (alfa de 0 a 1, antes do aparecer e sumir da chuva). */
-  alfas: { sombra: 0.4, rastro: 0.92, brilho: 0.55, nucleo: 0.8, marca: 0.85, brasa: 0.65, clarao: 0.8 },
+  alfas: { sombra: 0.4, rastro: 0.92, brilho: 0.55, nucleo: 0.8, marca: 0.4, brasa: 0.65, clarao: 0.8 },
   /** O giro da pedra durante a queda (voltas inteiras de 2π na queda toda). */
   giroNaQueda: 5,
   /** Os embaralhadores das faíscas (o mesmo desenho no mestre e no jogador): ângulo torto, folga do ângulo e da velocidade. */
@@ -152,7 +153,8 @@ function pintarAtlas(): Record<Celula, Texture> {
 }
 
 export interface ChuvaDeFogoNaTela {
-  readonly camada: ParticleContainer
+  /** As partículas, cortadas no retângulo do mapa (fora dele é o preto: nada de fogo ali). */
+  readonly camada: Container
   /** A entrada desta cena (`null` = desligada: as pedras somem de leve). */
   definir: (entrada: EntradaDaChuvaDeFogo | null) => void
   setAbrigo: (abrigo: AbrigoDoAmbiente) => void
@@ -174,10 +176,14 @@ function aproximar(atual: number, alvo: number, dt: number): number {
 }
 
 export function criarChuvaDeFogo(): ChuvaDeFogoNaTela {
-  const camada = new ParticleContainer({ dynamicProperties: { position: true, rotation: true, vertex: true, uvs: true, color: true } })
-  camada.label = 'chuvaDeFogo'
-  camada.eventMode = 'none'
-  camada.visible = false
+  const particulas = new ParticleContainer({ dynamicProperties: { position: true, rotation: true, vertex: true, uvs: true, color: true } })
+  // Volta 3: a pedra que nasce perto da borda caía sobre o preto de fora do mapa. O corte é o retângulo do mapa.
+  const corte = new Graphics()
+  const camada = new Container({ label: 'chuvaDeFogo', eventMode: 'none', visible: false })
+  camada.addChild(particulas, corte)
+  camada.mask = corte
+  let largura = 0
+  let altura = 0
   let atlas: Record<Celula, Texture> | null = null
   let entrada: EntradaDaChuvaDeFogo | null = null
   /** A última entrada ligada: a chuva que some continua caindo enquanto apaga. */
@@ -257,7 +263,12 @@ export function criarChuvaDeFogo(): ChuvaDeFogoNaTela {
       if (entrada !== null) {
         ultima = entrada
         camada.visible = true
-        camada.boundsArea = new Rectangle(0, 0, entrada.largura, entrada.altura)
+        if (entrada.largura !== largura || entrada.altura !== altura) {
+          largura = entrada.largura
+          altura = entrada.altura
+          particulas.boundsArea = new Rectangle(0, 0, largura, altura)
+          corte.clear().rect(0, 0, largura, altura).fill(0xffffff)
+        }
       }
     },
     setAbrigo(abrigo) {
@@ -284,16 +295,16 @@ export function criarChuvaDeFogo(): ChuvaDeFogoNaTela {
         for (const pedra of pedras) if (pedra.fase === 'chao') noChao(pedra, e.grid, forca)
         for (const pedra of pedras) if (pedra.fase === 'caindo') caindo(pedra, e.grid, forca)
       }
-      const lista = camada.particleChildren
+      const lista = particulas.particleChildren
       const mudou = lista.length !== usadas
       for (let i = 0; i < usadas; i += 1) lista[i] = reserva[i]
       lista.length = usadas
       desenhadas = usadas
-      if (mudou) camada.update()
+      if (mudou) particulas.update()
     },
     contagem: () => desenhadas,
     destruir() {
-      camada.destroy()
+      camada.destroy({ children: true })
       if (atlas !== null) {
         atlas.rastro.source.destroy()
         for (const textura of Object.values(atlas)) textura.destroy()
