@@ -3617,7 +3617,10 @@ html.pp-arrastando * {
      justamente a região onde o jogador acabou de tocar. */
   align-items: flex-start;
   justify-content: flex-end;
-  padding: 24px;
+  /* O alto e a direita na régua da coluna do canto (`.pp-canto`: 12 px do alto, `--pp-canto-direita` da borda): o
+     cartão cobre inteiros o "Onde estou" e o "Tela acesa", que moram ali, em vez de deixar a ponta deles para fora
+     (volta 4 do conselho do bueiro, 15/12/2026). Mais para baixo não: o cartão sobe, nunca desce. */
+  padding: 12px var(--pp-canto-direita, 12px) 24px 24px;
   /* Véu assimétrico, não chapado: escurecer a tela inteira a 0,62 anulava o
      ganho de encostar o cartão à direita — o mapa sumia do mesmo jeito. O
      escuro se concentra atrás do cartão, e a metade esquerda (onde está o pino
