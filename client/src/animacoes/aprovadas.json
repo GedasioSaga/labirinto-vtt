@@ -28,5 +28,7 @@
   "porta/grade",
   "porta/arrombada",
   "porta/sanfona",
-  "porta/cortina"
+  "porta/cortina",
+  "transicao/cabine-subindo",
+  "transicao/cabine-descendo"
 ]
