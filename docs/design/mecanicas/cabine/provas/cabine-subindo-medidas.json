@@ -1,0 +1,42 @@
+{
+  "id": "cabine-subindo",
+  "fonte": "client/src/animacoes/transicao/cabine-subindo.ts",
+  "geradoEm": "2026-12-15T02:58:41.190Z",
+  "veredito": "aprovado",
+  "motivos": [],
+  "referencia": {
+    "ids": [
+      "porta",
+      "escada-pedra",
+      "escada-pedra-descendo",
+      "portao-pesado"
+    ],
+    "medianaLufsIntegrado": -18.6,
+    "toleranciaLU": 3
+  },
+  "medidas": {
+    "duracaoS": 5.25,
+    "canais": 2,
+    "taxa": 48000,
+    "picoDbfs": -1.88,
+    "picoVerdadeiroDbtp": -1.88,
+    "lufsIntegrado": -18.88,
+    "lufsCurtoPrazoMax": -18.2,
+    "dcPct": 0.0267,
+    "cortes": 0,
+    "cliques": [],
+    "ataques": [],
+    "trensDePulsos": [],
+    "silenciosNoMeio": [],
+    "equilibrioLRdb": 0.06,
+    "centroideHzPorSegundo": [
+      503,
+      131,
+      133,
+      111,
+      72,
+      null
+    ],
+    "duracaoNaturalS": 5
+  }
+}
