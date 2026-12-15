@@ -285,6 +285,7 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 - 09/12 Vulto com nome vazio sem e2e (hist. L3343). O campo torto da mesma linha foi consertado na 0.6.39 (40163cd4b)
 
 ### Tela do jogador
+- **Fila do bueiro aprovado (15/12 01:08).** O conselho aprovou a escada de bueiro (commit 54944eeed) e deixou na fila: a ficha chega encostada no bueiro, com o nome em cima da pedra (afastar meia casa na chegada; o teste da subida passa a pôr a ficha encostada com um passo); provar que arrastar a ficha a partir da faixa da folga move a ficha e não abre o cartão; tocar o meio da boca que sobe na Galeria abre "Subir".
 - **Achado 14/12 23:31: clique direito da jogadora anda com a ficha.** Na tela do jogador, o clique direito no mapa faz a ficha andar até o ponto clicado (`client/src/player/vista/gestosNoPalco.ts:158`, `canTap` aceita qualquer botão). Achado na prova da comporta (foto 12 em `docs/design/comporta/app/`). Comportamento antigo de todo o mapa; mudar mexe no toque e nos sinais. Espera o dono decidir se o clique direito deve andar.
 - 21/09 Troca de cena: atravessar em LAN real nunca conferido; G10 "Viajar junto"; 3 peças perdidas na queda de internet (conferir) (hist. L533, L585, L824)
 - 26/09 Ficha passar rente à quina da parede (conferir) (hist. L895)
