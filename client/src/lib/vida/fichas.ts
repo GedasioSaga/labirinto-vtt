@@ -47,6 +47,8 @@ export interface FichaComVida {
   ignora?: Readonly<Record<string, number>>
   /** R4.2, "Parar o Tomé": parado pelo mestre desde tal instante; segue de onde está com "Fazer o Tomé andar". */
   parado?: { readonly desde: number }
+  /** R4.3: os alarmes que ele achou de corda cortada (ids de objeto): não corre mais a eles. Da sessão. */
+  sabeCorda?: readonly string[]
 }
 
 export type FichasComVida = ReadonlyMap<string, FichaComVida>
@@ -70,6 +72,8 @@ export interface EntradaDasFichas {
   paradas: ReadonlySet<string>
   /** R2.3: a hora da sessão (`periodoDaSessao`). Ausente: o Dia. */
   periodo?: Periodo
+  /** R4.3, A CAÇADA: quem tem jeito e não é guarda se recolhe (segue a linha da Noite). Ausente: ninguém se recolhe. */
+  recolhe?: boolean
 }
 
 export interface TiqueDasFichas {
@@ -97,7 +101,7 @@ export function passoDasFichasComVida(e: EntradaDasFichas): TiqueDasFichas {
   for (const token of e.map.tokens) {
     if (token.vida === undefined) continue
     const antes = e.fichas.get(token.id)
-    const linha = linhaDeAgora(token, e.periodo ?? PERIODO_DO_R0)
+    const linha = linhaDeAgora(token, e.recolhe === true && token.vida.jeito !== undefined && token.vida.jeito !== 'guarda' ? 'noite' : (e.periodo ?? PERIODO_DO_R0))
     const estado = comALinha(antes ?? { sala: token.vida.sala ?? salaOnde(e.map, token, pisoDe(token)), alvo: null, esperaAte: 0 }, token, linha)
     fichas.set(token.id, estado)
     if (e.paradas.has(token.id) || estaCongelada(token) || estado.parado !== undefined || e.agora < estado.esperaAte) continue
@@ -186,8 +190,8 @@ const PERIODO_DO_R0: Periodo = 'dia'
 const ESPERA_NO_LUGAR_MS = 2000
 
 /** O que a ficha carrega de guarda (R4.1) e que a troca de linha ou de ponto não apaga. */
-function doGuarda(estado: FichaComVida): Pick<FichaComVida, 'guarda' | 'ignora' | 'parado'> {
-  return { ...(estado.guarda === undefined ? {} : { guarda: estado.guarda }), ...(estado.ignora === undefined ? {} : { ignora: estado.ignora }), ...(estado.parado === undefined ? {} : { parado: estado.parado }) }
+function doGuarda(estado: FichaComVida): Pick<FichaComVida, 'guarda' | 'ignora' | 'parado' | 'sabeCorda'> {
+  return { ...(estado.guarda === undefined ? {} : { guarda: estado.guarda }), ...(estado.ignora === undefined ? {} : { ignora: estado.ignora }), ...(estado.parado === undefined ? {} : { parado: estado.parado }), ...(estado.sabeCorda === undefined ? {} : { sabeCorda: estado.sabeCorda }) }
 }
 
 /** O estado com a linha da hora: a linha mudou (a hora trocou, ou o mestre deu outro jeito), larga o que fazia. */

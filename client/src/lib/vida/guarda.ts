@@ -5,6 +5,8 @@ import type { VistaDoJuiz } from '../../regras/vida/juiz'
 import { segmentsIntersect } from '../collision'
 import type { TiqueDosNpcs } from '../caminhamento/tiqueDosNpcs'
 import { pisoDe } from '../pisos'
+import { ALARME } from '../../regras/vida/alarme'
+import { alarmeDoMapa, alarmeMaisPerto } from './alarmes'
 import { segmentosDoPiso } from './cones'
 import type { FichaComVida, FichasComVida, MovimentoDaVida } from './fichas'
 import { salaDaVida, salaOnde, sortearPontoNaSala } from './sala'
@@ -65,10 +67,16 @@ export const GUARDA = {
   conversaLongeCasas: 4,
   /** Volta: chega à rotina ou, passado isto, já conta como de volta. */
   voltaMaxMs: 30_000,
+  /** R4.3, "Vai ao alarme": leva isto para tocar, já no alarme. */
+  puxaMs: ALARME.puxaMs,
+  /** R4.3: só corre a um alarme a até isto (casas, em linha reta). */
+  alarmeLongeCasas: ALARME.longeCasas,
+  /** R4.3: tantos pontos perto do alarme sem caminho e ele desiste e corre atrás. */
+  alarmeTentativas: 6,
 } as const
 export type AjusteDoGuarda = { readonly [K in keyof typeof GUARDA]: number }
 
-export type FaseDoGuarda = 'estranhou' | 'vaiVer' | 'flagrou' | 'corre' | 'procura' | 'alcancou' | 'prendeu' | 'pergunta' | 'conversa' | 'luta' | 'volta'
+export type FaseDoGuarda = 'estranhou' | 'vaiVer' | 'flagrou' | 'corre' | 'procura' | 'alcancou' | 'prendeu' | 'pergunta' | 'conversa' | 'luta' | 'aoAlarme' | 'tocando' | 'volta'
 
 /** O guarda fora da rotina. Ausente na `FichaComVida` = na rotina. */
 export interface GuardaAtivo {
@@ -88,14 +96,19 @@ export interface GuardaAtivo {
   /** Procura: chegou ao ponto e olha os 4 lados desde isto, a partir deste ângulo. */
   readonly olhandoDesde?: number
   readonly angBase?: number
+  /** R4.3, "Vai ao alarme": o objeto e o ponto livre colado nele para onde corre. */
+  readonly alarme?: string
+  readonly pontoDoAlarme?: Ponto
 }
 
 /** Fases em que o guarda está com a ficha (um guarda basta: os outros não a disputam). */
 const COM_A_FICHA: ReadonlySet<FaseDoGuarda> = new Set(['flagrou', 'corre', 'alcancou', 'prendeu', 'pergunta', 'conversa', 'luta'])
 /** Fases em que o passo do guarda é deste módulo (o resto anda pelo dia, ou pelo "vai ver" de `fichas.ts`). */
-const ANDA_POR_AQUI: ReadonlySet<FaseDoGuarda> = new Set(['estranhou', 'flagrou', 'corre', 'procura', 'alcancou', 'prendeu', 'pergunta', 'conversa', 'luta'])
+const ANDA_POR_AQUI: ReadonlySet<FaseDoGuarda> = new Set(['estranhou', 'flagrou', 'corre', 'procura', 'alcancou', 'prendeu', 'pergunta', 'conversa', 'luta', 'aoAlarme', 'tocando'])
+/** R4.3: indo ao alarme ou tocando, ele não flagra de novo (mas outro guarda pode correr atrás dela). */
+const OCUPADO: ReadonlySet<FaseDoGuarda> = new Set([...COM_A_FICHA, 'aoAlarme', 'tocando'])
 /** Fases que contam como "longe da rotina" para o cartão e o "Todos esquecem". */
-export const FASES_ATIVAS: ReadonlySet<FaseDoGuarda> = new Set(['vaiVer', 'flagrou', 'corre', 'procura', 'alcancou', 'prendeu', 'pergunta', 'conversa', 'luta'])
+export const FASES_ATIVAS: ReadonlySet<FaseDoGuarda> = new Set(['vaiVer', 'flagrou', 'corre', 'procura', 'alcancou', 'prendeu', 'pergunta', 'conversa', 'luta', 'aoAlarme', 'tocando'])
 
 export const ehGuarda = (t: Token): boolean => t.vida?.jeito === 'guarda'
 const aoFlagrarDe = (t: Token): AoFlagrar => t.vida?.aoFlagrar ?? 'corre'
@@ -111,7 +124,7 @@ export function paradoDeProposito(estado: FichaComVida, agora: number): boolean 
   const g = estado.guarda
   if (g === undefined) return false
   if (g.fase === 'procura') return g.olhandoDesde !== undefined
-  return g.fase !== 'corre' && g.fase !== 'vaiVer' && g.fase !== 'volta'
+  return g.fase !== 'corre' && g.fase !== 'vaiVer' && g.fase !== 'volta' && g.fase !== 'aoAlarme'
 }
 
 /** Ao chegar à rotina, quem voltava está na rotina de novo. */
@@ -183,6 +196,20 @@ export function passoDoGuardaAtivo(p: PassoDoGuarda, mundo: TiqueDosNpcs, token:
     const ang = r.movimento === null && (g.foco.x !== token.x || g.foco.y !== token.y) ? Math.atan2(g.foco.y - token.y, g.foco.x - token.x) : r.estado.ang
     return { estado: { ...r.estado, ...(ang === undefined ? {} : { ang }), guarda: { ...g, ...(tentativa === undefined ? {} : { tentativa }) } }, movimento: r.movimento }
   }
+  if (g.fase === 'luta' && g.alvo === undefined && g.foco !== undefined && Math.hypot(g.foco.x - token.x, g.foco.y - token.y) > p.map.grid * ajuste.alcanceCasas) {
+    // R4.4: o mestre disse "Entram": ele corre à luta e fica nela.
+    const r = andar(pontoPertoDoAlvo(p.map, g.foco, token, pisoDe(token), g.tentativa ?? 0), ajuste.corre)
+    if (r === null) return { estado, movimento: null }
+    return r.situacao === 'desistiu' ? { estado: { ...r.estado, guarda: { ...g, tentativa: (g.tentativa ?? 0) + 1 } }, movimento: r.movimento } : r
+  }
+  if (g.fase === 'aoAlarme' && g.pontoDoAlarme !== undefined) {
+    // R4.3: corre ao alarme pelo caminho (o mesmo motor); chegou, começa a tocar.
+    const r = andar(g.pontoDoAlarme, ajuste.corre)
+    if (r === null) return { estado, movimento: null }
+    if (r.situacao === 'chegou') return { estado: { ...r.estado, guarda: { ...g, fase: 'tocando', desde: p.agora } }, movimento: r.movimento }
+    if (r.situacao === 'desistiu') return { estado: { ...r.estado, guarda: { ...g, tentativa: (g.tentativa ?? 0) + 1 } }, movimento: r.movimento }
+    return r
+  }
   if (g.fase === 'procura' && g.pontos !== undefined) {
     if (g.olhandoDesde !== undefined) {
       const k = Math.min(3, Math.floor((p.agora - g.olhandoDesde) / ajuste.olharCadaLadoMs))
@@ -214,15 +241,19 @@ export interface EntradaDosGuardas {
   avisos: AvisosDaCena
   sorte: Sorte
   ajuste?: AjusteDoGuarda
+  /** R4.3: as cordas cortadas da cena (ids de objeto) e se algum alarme já toca. Ausente = nenhuma, nenhum. */
+  alarmes?: { readonly cortadas: ReadonlySet<string>; readonly tocando: boolean }
 }
 
-export type TipoDoEvento = 'flagrou' | 'viu' | 'pergunta' | 'alcancou' | 'procura' | 'voltou'
+export type TipoDoEvento = 'flagrou' | 'viu' | 'pergunta' | 'alcancou' | 'procura' | 'voltou' | 'aoAlarme' | 'tocou' | 'corda'
 
 /** O que aconteceu neste tique, para o cartão do mestre e para a prova. */
 export interface EventoDoGuarda {
   tipo: TipoDoEvento
   guarda: string
   ficha?: string
+  /** R4.3: o alarme (id do objeto) de 'aoAlarme', 'tocou' e 'corda'. */
+  objeto?: string
   em: number
 }
 
@@ -299,13 +330,13 @@ export function guardasNaCena(e: EntradaDosGuardas): GuardasNaCena {
       eventos.push({ tipo: 'voltou', guarda: token.id, em: agora })
     }
     // Flagrou: 100 de suspeita, fora de uma perseguição, e nenhum outro guarda com ela.
-    const podeFlagrar = maior !== null && mv >= 100 && (g === undefined || !COM_A_FICHA.has(g.fase)) && !ignorada(maior) && comQuem(fichas, token.id, maior) === null
+    const podeFlagrar = maior !== null && mv >= 100 && (g === undefined || !OCUPADO.has(g.fase)) && !ignorada(maior) && comQuem(fichas, token.id, maior) === null
     if (podeFlagrar && maior !== null) {
       const ela = porId.get(maior)
       const foco = ela === undefined ? undefined : { x: ela.x, y: ela.y }
       const modo = aoFlagrarDe(token)
-      if (modo === 'avisa' || modo === 'alarme') {
-        // "Só me avisa" (e "Vai ao alarme" até o R4.3): encara um instante, avisa o mestre e segue; 30 s sem estranhá-la.
+      if (modo === 'avisa') {
+        // "Só me avisa": encara um instante, avisa o mestre e segue; 30 s sem estranhá-la.
         ir('estranhou', { alvo: maior, ...(foco === undefined ? {} : { foco }) })
         estado = { ...encarar(maior), esperaAte: agora + ajuste.estranhouMs, ignora: { ...antes.ignora, [maior]: agora + ajuste.folgaMs } }
         marcar(token.id, '!', maior)
@@ -360,10 +391,38 @@ export function guardasNaCena(e: EntradaDosGuardas): GuardasNaCena {
         if (veEla && ela !== undefined) estado = { ...estado, guarda: { ...g, foco: { x: ela.x, y: ela.y } } }
         estado = encarar(alvo)
         if (tempo < ajuste.flagrouMs) break
+        const alarme = aoFlagrarDe(token) === 'alarme' && e.alarmes?.tocando !== true ? alarmeMaisPerto(map, token, antes.sabeCorda ?? [], ajuste.alarmeLongeCasas) : null
         if (aoFlagrarDe(token) === 'pergunta') {
           ir('pergunta')
           eventos.push({ tipo: 'pergunta', guarda: token.id, ...(alvo === undefined ? {} : { ficha: alvo }), em: agora })
+        } else if (alarme !== null) {
+          // R4.3, "Vai ao alarme": corre até o alarme mais perto (sem alarme perto, ou já tocando, corre atrás dela).
+          ir('aoAlarme', { alarme: alarme.id, pontoDoAlarme: pontoPertoDoAlvo(map, alarme.centro, token, pisoDe(token), 0), tentativa: 0 })
+          eventos.push({ tipo: 'aoAlarme', guarda: token.id, ...(alvo === undefined ? {} : { ficha: alvo }), objeto: alarme.id, em: agora })
         } else ir('corre', { semVerDesde: agora })
+        break
+      }
+      case 'aoAlarme': {
+        // Sem caminho até o alarme, demorando demais ou com outro alarme já tocando: corre atrás dela.
+        if ((g.tentativa ?? 0) >= ajuste.alarmeTentativas || tempo > ajuste.correMaxMs || e.alarmes?.tocando === true) ir('corre', { semVerDesde: agora })
+        else if ((g.tentativa ?? 0) > 0 && g.alarme !== undefined) {
+          // O ponto colado no alarme não deu caminho: tenta outro lado dele.
+          const a = alarmeDoMapa(map, g.alarme)
+          if (a !== null) estado = { ...estado, guarda: { ...g, pontoDoAlarme: pontoPertoDoAlvo(map, a.centro, token, pisoDe(token), g.tentativa ?? 0) } }
+        }
+        break
+      }
+      case 'tocando': {
+        const objeto = g.alarme
+        if (objeto !== undefined && e.alarmes?.cortadas.has(objeto) === true) {
+          // A corda foi cortada antes do toque: ele vê, lembra e corre atrás.
+          ir('corre', { semVerDesde: agora })
+          estado = { ...estado, sabeCorda: [...(estado.sabeCorda ?? []).filter((id) => id !== objeto), objeto] }
+          eventos.push({ tipo: 'corda', guarda: token.id, ...(alvo === undefined ? {} : { ficha: alvo }), objeto, em: agora })
+        } else if (tempo >= ajuste.puxaMs) {
+          ir('corre', { semVerDesde: agora })
+          if (objeto !== undefined) eventos.push({ tipo: 'tocou', guarda: token.id, ...(alvo === undefined ? {} : { ficha: alvo }), objeto, em: agora })
+        }
         break
       }
       case 'corre': {
@@ -415,8 +474,11 @@ export function guardasNaCena(e: EntradaDosGuardas): GuardasNaCena {
         break
       }
       case 'prendeu':
-      case 'luta':
         estado = encarar(alvo)
+        break
+      case 'luta':
+        // R4.4: quem entrou na luta pelo mestre corre ao ponto dela (`foco`); com a ficha, encara a ficha.
+        if (alvo !== undefined) estado = encarar(alvo)
         break
     }
     fichas.set(token.id, estado)
@@ -518,12 +580,27 @@ export function parar(fichas: Fichas, guarda: string, agora: number): Map<string
 export function fazerAndar(fichas: Fichas, guarda: string, agora: number): Map<string, FichaComVida> {
   return comOGuarda(fichas, guarda, (f) => {
     if (f.parado === undefined) return null
-    const ms = Math.max(agora - f.parado.desde, 0)
     const { parado: _p, ...resto } = f
-    const g = resto.guarda
-    const guarda = g === undefined ? undefined : { ...g, desde: g.desde + ms, ...(g.semVerDesde === undefined ? {} : { semVerDesde: g.semVerDesde + ms }), ...(g.olhandoDesde === undefined ? {} : { olhandoDesde: g.olhandoDesde + ms }) }
-    return { ...resto, esperaAte: resto.esperaAte + ms, ...(guarda === undefined ? {} : { guarda }) }
+    return adiarFicha(resto, Math.max(agora - f.parado.desde, 0))
   })
+}
+
+/**
+ * Os prazos de uma ficha andam `ms`: a espera, a fase do guarda, a folga e o "parado desde". O "Fazer andar" e a PAUSA
+ * (R4.4: o relógio dos NPCs parou; o da mesa, não) usam o mesmo empurrão, e nada vence no tempo parado.
+ */
+export function adiarFicha(f: FichaComVida, ms: number): FichaComVida {
+  if (ms <= 0) return f
+  const g = f.guarda
+  const guarda = g === undefined ? undefined : { ...g, desde: g.desde + ms, ...(g.semVerDesde === undefined ? {} : { semVerDesde: g.semVerDesde + ms }), ...(g.olhandoDesde === undefined ? {} : { olhandoDesde: g.olhandoDesde + ms }) }
+  const ignora = f.ignora === undefined ? undefined : Object.fromEntries(Object.entries(f.ignora).map(([id, ate]): [string, number] => [id, ate + ms]))
+  return {
+    ...f,
+    esperaAte: f.esperaAte + ms,
+    ...(guarda === undefined ? {} : { guarda }),
+    ...(ignora === undefined ? {} : { ignora }),
+    ...(f.parado === undefined ? {} : { parado: { desde: f.parado.desde + ms } }),
+  }
 }
 
 /** As fichas presas agora e quem prendeu cada uma. */

@@ -78,11 +78,13 @@ export function forte(tokens: Token[]): MapData {
     walls,
     regions: [sala('A', 'Guarita', 0, 0, 600, 350), sala('B', 'Pátio', 0, 350, 600, 700), sala('C', 'Depósito', 600, 0, 1200, 350), sala('D', 'Cozinha', 600, 350, 1200, 700)],
     tokens,
+    // R4.3: o sino da guarita, um alarme pendurado perto da porta do depósito.
+    props: [{ id: 'sino', src: '', x: 525, y: 175, width: 50, height: 50, linkedMapPath: null, alarme: { alcance: 40 } }],
   }
 }
 
-export function tome(x = RONDA[0].x, y = RONDA[0].y): Token {
-  return { ...ficha('tome', x, y), name: 'Tomé', vida: { jeito: 'guarda', dia: DIA, sala: 'A' } }
+export function tome(x = RONDA[0].x, y = RONDA[0].y, aoFlagrar?: 'alarme'): Token {
+  return { ...ficha('tome', x, y), name: 'Tomé', vida: { jeito: 'guarda', dia: DIA, sala: 'A', ...(aoFlagrar === undefined ? {} : { aoFlagrar }) } }
 }
 
 /** Uma semente fixa (mulberry32): a mesma semente, a mesma partida. */
@@ -143,21 +145,25 @@ export interface Perseguicao {
   amostras: Amostra[]
   /** O que deu errado, para quem for consertar: parede atravessada e guarda preso, com o instante e o lugar. */
   incidentes: string[]
+  /** R4.3: a semente joga com "Vai ao alarme", e quantas vezes o Tomé tocou o sino. */
+  alarme: boolean
+  toques: number
 }
 
 /** Uma perseguição inteira, da ronda à volta ao posto. Para em 200 s de relógio. */
-export function perseguir(semente: number, { mestre = semente % 2 === 0 ? 'escapar' : 'prender', grafico = false }: { mestre?: 'escapar' | 'prender'; grafico?: boolean } = {}): Perseguicao {
+export function perseguir(semente: number, { mestre = semente % 2 === 0 ? 'escapar' : 'prender', grafico = false, alarme = Math.floor(semente / 4) % 2 === 1 }: { mestre?: 'escapar' | 'prender'; grafico?: boolean; alarme?: boolean } = {}): Perseguicao {
   const sorte = sorteio(semente)
   const velocidadeDaCris = VELOCIDADES_DA_CRIS[Math.floor(semente / 2) % 2] ?? 3
   const motor = motorImediato()
   const inicio = { x: 100 + Math.floor(sorte() * 8) * GRID + 25, y: 125 + Math.floor(sorte() * 4) * GRID }
   const fuga = FUGAS[Math.floor(sorte() * FUGAS.length)] ?? FUGAS[0]
-  let map = forte([tome(), { ...ficha('cris', inicio.x, inicio.y), name: 'Cris' }])
+  let map = forte([tome(RONDA[0].x, RONDA[0].y, alarme ? 'alarme' : undefined), { ...ficha('cris', inicio.x, inicio.y), name: 'Cris' }])
+  let tocandoAte = 0
   let fichas = new Map<string, FichaComVida>()
   let suspeitas: ReadonlyMap<string, ReadonlyMap<string, SuspeitaDeUm>> = new Map()
   let avisos: AvisosDaCena = SEM_AVISOS
   let juiz = novoJuiz('cris')
-  const r: Perseguicao = { semente, comecou: false, paredes: 0, presos: 0, voltouAoPosto: false, alcances: 0, juiz, maiorVelocidade: new Map(), flagrouParadoMs: [], amostras: [], incidentes: [] }
+  const r: Perseguicao = { semente, comecou: false, paredes: 0, presos: 0, voltouAoPosto: false, alcances: 0, juiz, maiorVelocidade: new Map(), flagrouParadoMs: [], amostras: [], incidentes: [], alarme, toques: 0 }
   const vistas: Array<{ t: number; guarda: Ponto; viuMarca: boolean }> = []
   let fugindo = false
   let destino: Ponto | null = null
@@ -205,7 +211,7 @@ export function perseguir(semente: number, { mestre = semente % 2 === 0 ? 'escap
       while (andanca.length > 0 && t - (andanca[0]?.t ?? t) >= 3000) andanca.shift()
       const jogadores = new Map<string, AndarDoJogador>([['cris', { andouCasas: andou, casasEm3s: andanca.reduce((s, p) => s + p.casas, 0) }]])
       const olhos = olhosNaCena({ map, fichas: tique.fichas, suspeitas, ouvidos: new Map(), jogadores, figurantes: [], agora: t, dtMs: TIQUE_MS, avisos })
-      const cabeca = guardasNaCena({ map, fichas: olhos.fichas, suspeitas: olhos.suspeitas, vendo: olhos.vendo, estranharam: olhos.estranharam, agora: t, avisos: olhos.avisos, sorte })
+      const cabeca = guardasNaCena({ map, fichas: olhos.fichas, suspeitas: olhos.suspeitas, vendo: olhos.vendo, estranharam: olhos.estranharam, agora: t, avisos: olhos.avisos, sorte, alarmes: { cortadas: new Set(), tocando: t < tocandoAte } })
       fichas = cabeca.fichas
       suspeitas = olhos.suspeitas
       avisos = avisosQueValem(cabeca.avisos, t)
@@ -215,6 +221,10 @@ export function perseguir(semente: number, { mestre = semente % 2 === 0 ? 'escap
           comecouEm = t
         }
         if (ev.tipo === 'alcancou') r.alcances += 1
+        if (ev.tipo === 'tocou') {
+          r.toques += 1
+          tocandoAte = t + 8000
+        }
       }
       juiz = juizDepois(juiz, vistaDoJuiz(fichas, 'cris'), t)
       // O robô do mestre lê o cartão e responde de 5 a 15 s depois.

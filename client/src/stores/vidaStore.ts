@@ -12,7 +12,12 @@ import { algumaCenaComVida, fichasComVidaDe, temGente } from '../lib/vida/naCena
 import { type BarulhoNaCena, barulhoNaCena, type OuvidosDoGuarda } from '../lib/vida/barulho'
 import { vidaDaCenaCompleta } from '../types/mapa/vida'
 import { type AndarDoJogador, olhosNaCena } from '../lib/vida/olhosNaCena'
-import { ehGuarda, type EventoDoGuarda, GUARDA, guardasNaCena, vistaDoJuiz } from '../lib/vida/guarda'
+import { adiarFicha, ehGuarda, type EventoDoGuarda, GUARDA, guardasNaCena, todosEsquecem, vistaDoJuiz } from '../lib/vida/guarda'
+import { acalmar, adiarAlarme, type AlarmeDaCena, CENA_CALMA, cenaSemNada, comNivel, type NivelDaCena, nivelDepois } from '../regras/vida/alarme'
+import { comecarLuta, guardasEntram, guardasNaoEntram, type LutaDaCena, paradosPelaLuta, terminarLuta } from '../lib/vida/luta'
+import { pisoDe } from '../lib/pisos'
+import { chamarACacada, toqueNaCena } from '../lib/vida/alarmeNaCena'
+import { gritoNaCena } from '../lib/vida/grito'
 import { type JuizDaFicha, juizDepois, novoJuiz } from '../regras/vida/juiz'
 import type { SuspeitaDeUm } from '../lib/vida/suspeita'
 import { JANELA_DO_PASSO_MS } from '../regras/vida/passo'
@@ -69,6 +74,30 @@ interface VidaState {
   /** R4.1, "Só me avisa": quem viu quem, até quando a linha fica no cartão do mestre. */
   vistos: ReadonlyArray<{ readonly guarda: string; readonly ficha: string; readonly ate: number }>
   /**
+   * R4.3, O ALARME E O NÍVEL DE CADA CENA (`regras/vida/alarme.ts`): Calmo, Atento ou Caçada, o alarme que toca e as cordas
+   * cortadas. Da sessão: nunca vai ao mapa, ao arquivo nem ao jogador. Cena ausente = calma.
+   */
+  alarmes: ReadonlyMap<string, AlarmeDaCena>
+  /** R4.3: muda o alarme da cena (calar, cortar a corda, consertar) na hora, mesmo com o relógio andando. */
+  mudarOAlarme: (mudar: (a: AlarmeDaCena, agora: number) => AlarmeDaCena, sceneId?: string) => void
+  /** R4.3: o mestre põe a cena num nível; a Caçada manda os guardas ao último lugar visto (se houver). */
+  mudarNivel: (nivel: NivelDaCena, sceneId?: string) => void
+  /** R4.3: o mestre toca o alarme `objeto` (a corda cortada não toca). Devolve se tocou. */
+  tocarAlarme: (objeto: string, sceneId?: string) => boolean
+  /** R4.3, "Acalmar também": todos esquecem (as presas ficam soltas) e a cena volta a Calmo, sem som. */
+  acalmarACena: (sceneId?: string) => void
+  /**
+   * R4.4, A LUTA DE CADA CENA (`lib/vida/luta.ts`): onde, desde quando, os guardas que ouviram e os que entraram. Da
+   * sessão: nunca vai ao mapa, ao arquivo nem ao jogador. Enquanto dura, os NPCs com vida da cena param.
+   */
+  lutas: ReadonlyMap<string, LutaDaCena>
+  /** R4.4: a luta começa junto da ficha `ficha` ("Abrir batalha"); `dentro` = os guardas que já estão nela. */
+  comecarALuta: (ficha: string, dentro: readonly string[], sceneId?: string) => void
+  /** R4.4: o mestre decide se os guardas que ouviram entram. */
+  guardasDaLuta: (entram: boolean, sceneId?: string) => void
+  /** R4.4, "A luta acabou": quem estava nela volta à rotina e ninguém mais fica parado. */
+  terminarALuta: (sceneId?: string) => void
+  /**
    * R4.2, A MÃO DO MESTRE NOS GUARDAS: aplica uma ação pura de `lib/vida/guarda.ts` (prender, soltar, deixar passar,
    * parar...) no estado de agora; `folga` zera a suspeita de todos os guardas sobre essa ficha (solto por um, solto por
    * todos). O juiz e a ficha presa se acertam na hora.
@@ -108,7 +137,9 @@ let relogio: ReturnType<typeof setTimeout> | null = null
  * o retorno) mas só muda a vida no próximo tique. Mudada na hora, a vida saía fora do tique, colada no anterior. A vida
  * só muda nos tiques, então o tiro feito entre dois tiques parte do mesmo estado que o tique seguinte encontra.
  */
-let tiroPendente: (Pick<VidaState, 'gente' | 'fichas' | 'avisos'> & Partial<Pick<VidaState, 'ouvidos'>>) | null = null
+let tiroPendente: (Pick<VidaState, 'gente' | 'fichas' | 'avisos'> & Partial<Pick<VidaState, 'ouvidos' | 'alarmes'>>) | null = null
+/** R4.3: a última ficha que um guarda flagrou em cada cena e onde (a Caçada vai lá). Da sessão. */
+const ultimoVisto = new Map<string, { ficha: string; x: number; y: number }>()
 /** Quando foi o último tique, no relógio dos NPCs; `null` = o próximo anda um passo comum. */
 let ultimoTique: number | null = null
 let proximoFigurante = 1
@@ -201,13 +232,21 @@ function largarPedidos(gente: VidaState['gente'], fichas: VidaState['fichas']): 
   regarAgenda()
 }
 
-/** Ao retomar da pausa, as esperas andam junto com o tempo pausado (como as da rotina). */
-function adiar(gente: VidaState['gente'], fichas: VidaState['fichas'], ms: number): Pick<VidaState, 'gente' | 'fichas'> {
+/**
+ * Ao retomar da pausa, as esperas andam junto com o tempo pausado (como as da rotina). R4.4, OS DOIS RELÓGIOS: o dos
+ * NPCs parou (`agoraDosNpcs`), então tudo o que conta nele anda o tempo pausado: as fases do guarda, a folga, o
+ * alarme tocando, o nível da cena e a luta. O relógio da mesa (o mestre, os jogadores, a batalha) nunca parou.
+ */
+function adiar(s: Pick<VidaState, 'gente' | 'fichas' | 'alarmes' | 'lutas'>, ms: number): Pick<VidaState, 'gente' | 'fichas' | 'alarmes' | 'lutas'> {
   const genteDepois = new Map<string, readonly Figurante[]>()
-  for (const [sceneId, lista] of gente) genteDepois.set(sceneId, lista.map((f) => ({ ...f, esperaAte: f.esperaAte + ms, desisteEm: f.desisteEm + ms })))
+  for (const [sceneId, lista] of s.gente) genteDepois.set(sceneId, lista.map((f) => ({ ...f, esperaAte: f.esperaAte + ms, desisteEm: f.desisteEm + ms })))
   const fichasDepois = new Map<string, FichaComVida>()
-  for (const [tokenId, f] of fichas) fichasDepois.set(tokenId, { ...f, esperaAte: f.esperaAte + ms })
-  return { gente: genteDepois, fichas: fichasDepois }
+  for (const [tokenId, f] of s.fichas) fichasDepois.set(tokenId, adiarFicha(f, ms))
+  const alarmes = new Map<string, AlarmeDaCena>()
+  for (const [sceneId, a] of s.alarmes) alarmes.set(sceneId, adiarAlarme(a, ms))
+  const lutas = new Map<string, LutaDaCena>()
+  for (const [sceneId, l] of s.lutas) lutas.set(sceneId, { ...l, desde: l.desde + ms })
+  return { gente: genteDepois, fichas: fichasDepois, alarmes, lutas }
 }
 
 /**
@@ -262,6 +301,8 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
   ouvidos: new Map(),
   juizes: new Map(),
   vistos: [],
+  alarmes: new Map(),
+  lutas: new Map(),
   fichasDosJogadores: new Set(),
   definirFichasDosJogadores: (ids) => {
     const antes = get().fichasDosJogadores
@@ -284,11 +325,17 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const avisos = new Map<string, AvisosDaCena>()
     const suspeitas = new Map<string, ReadonlyMap<string, SuspeitaDeUm>>()
     const eventos: EventoDoGuarda[] = []
+    const alarmes = new Map(antes.alarmes)
     numeroDoTique += 1
     for (const [indice, cena] of cenasDaVida().entries()) {
       let aviso = avisosQueValem(antes.avisos.get(cena.sceneId) ?? SEM_AVISOS, agora)
+      let alarme = antes.alarmes.get(cena.sceneId) ?? CENA_CALMA
+      let genteDoToque: readonly Figurante[] | null = null
+      // R4.4: com luta na cena, os NPCs com vida param (menos os guardas que entraram nela).
+      const luta = antes.lutas.get(cena.sceneId)
+      const paradasDaCena = luta === undefined ? paradas : new Set([...paradas, ...paradosPelaLuta(cena.map, antes.fichas, luta)])
       if (fichasComVidaDe(cena.map).size > 0) {
-        const tique = passoDasFichasComVida({ sceneId: cena.sceneId, map: cena.map, fichas: antes.fichas, agora, dtMs, sorte: Math.random, motor: motorDosNpcs, paradas, periodo })
+        const tique = passoDasFichasComVida({ sceneId: cena.sceneId, map: cena.map, fichas: antes.fichas, agora, dtMs, sorte: Math.random, motor: motorDosNpcs, paradas: paradasDaCena, periodo, recolhe: alarme.nivel === 'cacada' })
         // Escada do R0.3, degrau 2: a ficha com vida para em pixel inteiro; a posição viaja ao jogador a cada tique.
         const movimentos = tique.movimentos.map((m) => ({ ...m, x: Math.round(m.x), y: Math.round(m.y) }))
         const { portas } = tique
@@ -301,7 +348,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
         if (daCena.length > 0) cones.set(cena.sceneId, daCena)
         // R3.2: os olhos dos guardas sobre as fichas dos jogadores desta cena.
         const jogadores = andarDosJogadores(cena.sceneId, depois, antes.fichasDosJogadores, agora)
-        const olhos = jogadores.size > 0 ? olhosNaCena({ map: depois, fichas, suspeitas: antes.suspeitas, ouvidos: antes.ouvidos, jogadores, figurantes: antes.gente.get(cena.sceneId) ?? [], agora, dtMs, avisos: aviso }) : null
+        const olhos = jogadores.size > 0 ? olhosNaCena({ map: depois, fichas, suspeitas: antes.suspeitas, ouvidos: antes.ouvidos, jogadores, figurantes: antes.gente.get(cena.sceneId) ?? [], agora, dtMs, avisos: aviso, nivel: alarme.nivel }) : null
         if (olhos !== null) {
           for (const [tokenId, ficha] of olhos.fichas) fichas.set(tokenId, ficha)
           for (const [guarda, dele] of olhos.suspeitas) suspeitas.set(guarda, dele)
@@ -309,14 +356,24 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
         }
         // R4.1: a cabeça dos guardas (estranhou, vai ver, flagrou, corre, procura, alcançou, volta), depois dos olhos.
         if (depois.tokens.some(ehGuarda)) {
-          const cabeca = guardasNaCena({ map: depois, fichas, suspeitas: olhos?.suspeitas ?? new Map(), vendo: olhos?.vendo ?? new Map(), estranharam: olhos?.estranharam ?? [], agora, avisos: aviso, sorte: Math.random })
+          const cabeca = guardasNaCena({ map: depois, fichas, suspeitas: olhos?.suspeitas ?? new Map(), vendo: olhos?.vendo ?? new Map(), estranharam: olhos?.estranharam ?? [], agora, avisos: aviso, sorte: Math.random, alarmes: { cortadas: new Set(alarme.cortadas), tocando: alarme.tocando !== null } })
           for (const [tokenId, ficha] of cabeca.fichas) fichas.set(tokenId, ficha)
           aviso = cabeca.avisos
           eventos.push(...cabeca.eventos)
+          // R4.3: o grito do flagra chama os vizinhos; o alarme tocado põe a Caçada.
+          const depoisDoAlarme = gritosEToques({ sceneId: cena.sceneId, map: depois, fichas, eventos: cabeca.eventos, alarme, avisos: aviso, figurantes: antes.gente.get(cena.sceneId) ?? [], agora, paradas: paradasDaCena })
+          for (const [tokenId, ficha] of depoisDoAlarme.fichas) fichas.set(tokenId, ficha)
+          aviso = depoisDoAlarme.avisos
+          alarme = depoisDoAlarme.alarme
+          genteDoToque = depoisDoAlarme.figurantes
         }
+        const correndo = depois.tokens.some((t) => { const fase = fichas.get(t.id)?.guarda?.fase; return fase === 'corre' || fase === 'alcancou' || fase === 'aoAlarme' || fase === 'tocando' })
+        alarme = nivelDepois(alarme, agora, correndo)
       }
+      if (cenaSemNada(alarme)) alarmes.delete(cena.sceneId)
+      else alarmes.set(cena.sceneId, alarme)
       if (aviso !== SEM_AVISOS && (aviso.marcas.length > 0 || aviso.ondas.length > 0)) avisos.set(cena.sceneId, aviso)
-      const figurantes = antes.gente.get(cena.sceneId) ?? []
+      const figurantes = genteDoToque ?? antes.gente.get(cena.sceneId) ?? []
       if (figurantes.length === 0 && !temGente(cena.map)) continue
       const dtDaGente = passoDaGenteNoTique(cena.sceneId, indice, agora, dtMs)
       if (dtDaGente === null) {
@@ -336,7 +393,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const ouvidos = new Map([...antes.ouvidos].filter(([tokenId]) => fichas.has(tokenId)))
     const juizes = juizesDepois(fichas, antes.juizes, agora)
     const vistos = vistosDepois(antes.vistos, eventos, agora)
-    set({ gente, fichas, cones, avisos, suspeitas, ouvidos: ouvidos.size === antes.ouvidos.size ? antes.ouvidos : ouvidos, juizes, vistos })
+    set({ gente, fichas, cones, avisos, suspeitas, ouvidos: ouvidos.size === antes.ouvidos.size ? antes.ouvidos : ouvidos, juizes, vistos, alarmes: mesmoMapa(alarmes, antes.alarmes) ? antes.alarmes : alarmes })
     acertarAsPresas(juizes)
     regarAgenda()
     anotar(medidasDaVida.conesMs, conesMs)
@@ -352,6 +409,102 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const juizes = juizesDepois(fichas, estado.juizes, agora)
     set({ fichas, suspeitas, juizes })
     acertarAsPresas(juizes)
+  },
+  mudarOAlarme: (mudar, sceneIdPedido) => {
+    const sceneId = sceneIdPedido ?? cenaAbertaDaVida()
+    const base = tiroPendente?.alarmes ?? get().alarmes
+    const antes = base.get(sceneId) ?? CENA_CALMA
+    const depois = mudar(antes, agoraDosNpcs())
+    if (depois === antes) return
+    const alarmes = new Map(base)
+    if (cenaSemNada(depois)) alarmes.delete(sceneId)
+    else alarmes.set(sceneId, depois)
+    if (tiroPendente !== null) tiroPendente = { ...tiroPendente, alarmes }
+    set({ alarmes })
+  },
+  mudarNivel: (nivel, sceneIdPedido) => {
+    const sceneId = sceneIdPedido ?? cenaAbertaDaVida()
+    get().mudarOAlarme((a, agora) => (nivel === 'calmo' ? acalmar(a) : comNivel(a, nivel, agora)), sceneId)
+    const visto = ultimoVisto.get(sceneId)
+    const cena = cenasDaVida().find((c) => c.sceneId === sceneId)
+    if (nivel !== 'cacada' || visto === undefined || cena === undefined) return
+    get().mudarOsGuardas((fichas, agora) => chamarACacada(cena.map, fichas, visto, agora, { tipo: 'ficha', tokenId: visto.ficha }, null).fichas)
+  },
+  tocarAlarme: (objeto, sceneIdPedido) => {
+    const sceneId = sceneIdPedido ?? cenaAbertaDaVida()
+    const cena = cenasDaVida().find((c) => c.sceneId === sceneId)
+    if (cena === undefined) return false
+    const antes = tiroPendente === null ? get() : { ...get(), ...tiroPendente }
+    const daCena = vidaDaCenaCompleta(cena.map.vidaDaCena)
+    const visto = ultimoVisto.get(sceneId)
+    const toque = toqueNaCena({ map: cena.map, fichas: antes.fichas, figurantes: antes.gente.get(sceneId) ?? [], alarme: (antes.alarmes ?? get().alarmes).get(sceneId) ?? CENA_CALMA, objeto, por: null, ...(visto === undefined ? {} : { ultimoVisto: visto }), agora: agoraDosNpcs(), ondaId: proximaOnda, avisos: antes.avisos.get(sceneId) ?? SEM_AVISOS, custos: daCena.som, secretaSegura: daCena.secretaSegura, sustoMs: SUSTO_DO_ALARME_MS, sorte: Math.random })
+    if (!toque.tocou) return false
+    proximaOnda += 1
+    for (const id of toque.figurantesQueFugiram) motorDosNpcs.agenda.cancelar(chaveDoFigurante(sceneId, id))
+    for (const id of toque.chamados) motorDosNpcs.agenda.cancelar(chaveDaVida(id))
+    const gente = new Map(antes.gente)
+    if (toque.figurantes.length > 0) gente.set(sceneId, toque.figurantes)
+    const avisos = new Map(antes.avisos)
+    avisos.set(sceneId, toque.avisos)
+    const alarmes = new Map(antes.alarmes ?? get().alarmes)
+    alarmes.set(sceneId, toque.alarme)
+    const mudou = { gente, fichas: toque.fichas, avisos, alarmes }
+    if (relogio === null) set(mudou)
+    else tiroPendente = { ...mudou, ...(antes.ouvidos === undefined ? {} : { ouvidos: antes.ouvidos }) }
+    return true
+  },
+  acalmarACena: (sceneIdPedido) => {
+    const sceneId = sceneIdPedido ?? cenaAbertaDaVida()
+    const cena = cenasDaVida().find((c) => c.sceneId === sceneId)
+    const naCena = new Set(cena?.map.tokens.map((t) => t.id) ?? [])
+    const alvos = [...get().fichas.values()].flatMap((f) => (f.guarda?.alvo !== undefined && naCena.has(f.guarda.alvo) ? [f.guarda.alvo] : []))
+    get().mudarOsGuardas((fichas, agora) => todosEsquecem(fichas, agora), alvos)
+    get().mudarOAlarme((a) => acalmar(a), sceneId)
+  },
+  comecarALuta: (ficha, dentro, sceneIdPedido) => {
+    const sceneId = sceneIdPedido ?? cenaAbertaDaVida()
+    const cena = cenasDaVida().find((c) => c.sceneId === sceneId)
+    const ela = cena?.map.tokens.find((t) => t.id === ficha)
+    if (cena === undefined || ela === undefined || get().lutas.has(sceneId)) return
+    const antes = tiroPendente === null ? get() : { ...get(), ...tiroPendente }
+    const daCena = vidaDaCenaCompleta(cena.map.vidaDaCena)
+    const r = comecarLuta({ map: cena.map, figurantes: antes.gente.get(sceneId) ?? [], ponto: { x: ela.x, y: ela.y }, piso: pisoDe(ela), agora: agoraDosNpcs(), dentro, custos: daCena.som, secretaSegura: daCena.secretaSegura, sustoMs: SUSTO_DO_ALARME_MS, sorte: Math.random })
+    for (const id of r.figurantesQueFugiram) motorDosNpcs.agenda.cancelar(chaveDoFigurante(sceneId, id))
+    const lutas = new Map(get().lutas)
+    lutas.set(sceneId, r.luta)
+    set({ lutas })
+    if (r.figurantesQueFugiram.length === 0) return
+    const gente = new Map(antes.gente)
+    gente.set(sceneId, r.figurantes)
+    if (relogio === null) set({ gente })
+    else tiroPendente = { gente, fichas: antes.fichas, avisos: antes.avisos, ...(antes.ouvidos === undefined ? {} : { ouvidos: antes.ouvidos }) }
+  },
+  guardasDaLuta: (entram, sceneIdPedido) => {
+    const sceneId = sceneIdPedido ?? cenaAbertaDaVida()
+    const luta = get().lutas.get(sceneId)
+    if (luta === undefined) return
+    const lutas = new Map(get().lutas)
+    if (!entram) {
+      lutas.set(sceneId, guardasNaoEntram(luta))
+      set({ lutas })
+      return
+    }
+    let depois = luta
+    get().mudarOsGuardas((fichas, agora) => {
+      const r = guardasEntram(fichas, luta, agora)
+      depois = r.luta
+      return r.fichas
+    })
+    lutas.set(sceneId, depois)
+    set({ lutas })
+  },
+  terminarALuta: (sceneIdPedido) => {
+    const sceneId = sceneIdPedido ?? cenaAbertaDaVida()
+    if (!get().lutas.has(sceneId)) return
+    get().mudarOsGuardas((fichas, agora) => terminarLuta(fichas, agora))
+    const lutas = new Map(get().lutas)
+    lutas.delete(sceneId)
+    set({ lutas })
   },
   porNaHora: () => {
     const periodo = periodoDaSessao(useAdventureStore.getState())
@@ -411,10 +564,11 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     mudarAGente(sceneId, lista.filter((f) => f.id !== id))
   },
   reset: () => {
-    const { gente, fichas, cones, avisos, suspeitas, ouvidos, juizes, vistos } = get()
+    const { gente, fichas, cones, avisos, suspeitas, ouvidos, juizes, vistos, alarmes } = get()
     largarPedidos(gente, fichas)
     congeladasPelaVida.clear()
-    if (juizes.size > 0 || vistos.length > 0) set({ juizes: new Map(), vistos: [] })
+    ultimoVisto.clear()
+    if (juizes.size > 0 || vistos.length > 0 || alarmes.size > 0 || get().lutas.size > 0) set({ juizes: new Map(), vistos: [], alarmes: new Map(), lutas: new Map() })
     ultimoTique = null
     ultimoPassoDaGente.clear()
     ultimaPosicao.clear()
@@ -568,6 +722,50 @@ function acertarAsPresas(juizes: ReadonlyMap<string, JuizDaFicha>): void {
 
 /** O susto do tiro dura isto (ms): a fuga e a volta cabem nos 10 s do pico da medida. */
 const SUSTO_DO_TIRO_MS = 6000
+/** R4.3: o susto do alarme, da luta e do tiro da história: corre para longe e volta aos poucos em 60 s (`DESENHO.md` §6). */
+const SUSTO_DO_ALARME_MS = 60_000
+
+/** Dois mapas com as mesmas entradas, pela referência de cada valor. */
+function mesmoMapa<V>(a: ReadonlyMap<string, V>, b: ReadonlyMap<string, V>): boolean {
+  if (a.size !== b.size) return false
+  for (const [k, v] of a) if (b.get(k) !== v) return false
+  return true
+}
+
+/**
+ * R4.3, DEPOIS DA CABEÇA DOS GUARDAS: cada flagra grita (a onda de 10 casas chama até 2 vizinhos que ouvem claro) e
+ * põe a cena Calma em Atento; cada toque de alarme põe a Caçada e chama os guardas (`lib/vida/alarmeNaCena.ts`).
+ */
+function gritosEToques(e: { sceneId: string; map: MapData; fichas: ReadonlyMap<string, FichaComVida>; eventos: readonly EventoDoGuarda[]; alarme: AlarmeDaCena; avisos: AvisosDaCena; figurantes: readonly Figurante[]; agora: number; paradas: ReadonlySet<string> }): { fichas: ReadonlyMap<string, FichaComVida>; avisos: AvisosDaCena; alarme: AlarmeDaCena; figurantes: readonly Figurante[] | null } {
+  let { fichas, avisos, alarme } = e
+  let figurantes: readonly Figurante[] | null = null
+  const daCena = vidaDaCenaCompleta(e.map.vidaDaCena)
+  for (const ev of e.eventos) {
+    const ela = ev.ficha === undefined ? undefined : e.map.tokens.find((t) => t.id === ev.ficha)
+    if (ela !== undefined && (ev.tipo === 'flagrou' || ev.tipo === 'aoAlarme' || ev.tipo === 'alcancou')) ultimoVisto.set(e.sceneId, { ficha: ela.id, x: ela.x, y: ela.y })
+    if (ev.tipo === 'flagrou' && ev.ficha !== undefined) {
+      const grito = gritoNaCena({ map: e.map, fichas, quem: ev.guarda, alvo: ev.ficha, agora: e.agora, ondaId: proximaOnda, avisos, custos: daCena.som, secretaSegura: daCena.secretaSegura, paradas: e.paradas })
+      proximaOnda += 1
+      for (const id of grito.chamados) motorDosNpcs.agenda.cancelar(chaveDaVida(id))
+      fichas = grito.fichas
+      avisos = grito.avisos
+      if (alarme.nivel === 'calmo') alarme = comNivel(alarme, 'atento', e.agora)
+    }
+    if (ev.tipo === 'tocou' && ev.objeto !== undefined) {
+      const visto = ultimoVisto.get(e.sceneId)
+      const toque = toqueNaCena({ map: e.map, fichas, figurantes: figurantes ?? e.figurantes, alarme, objeto: ev.objeto, por: ev.guarda, ...(visto === undefined ? {} : { ultimoVisto: visto }), agora: e.agora, ondaId: proximaOnda, avisos, custos: daCena.som, secretaSegura: daCena.secretaSegura, sustoMs: SUSTO_DO_ALARME_MS, sorte: Math.random })
+      if (!toque.tocou) continue
+      proximaOnda += 1
+      for (const id of toque.chamados) motorDosNpcs.agenda.cancelar(chaveDaVida(id))
+      for (const id of toque.figurantesQueFugiram) motorDosNpcs.agenda.cancelar(chaveDoFigurante(e.sceneId, id))
+      fichas = toque.fichas
+      avisos = toque.avisos
+      alarme = toque.alarme
+      figurantes = toque.figurantes
+    }
+  }
+  return { fichas, avisos, alarme, figurantes }
+}
 
 /** A cena aberta como a vida a chama: o id dela na aventura, `''` no mapa solto. */
 export function cenaAbertaDaVida(): string {
@@ -615,8 +813,8 @@ const seguirAsCenas = useAdventureStore.subscribe((estado, antes) => {
 const seguirAPausa = assinarPausa(
   () => acertarRelogio(),
   (pausadoMs) => {
-    const { gente, fichas } = useVidaStore.getState()
-    if (gente.size > 0 || fichas.size > 0) useVidaStore.setState(adiar(gente, fichas, pausadoMs))
+    const s = useVidaStore.getState()
+    if (s.gente.size > 0 || s.fichas.size > 0 || s.alarmes.size > 0 || s.lutas.size > 0) useVidaStore.setState(adiar(s, pausadoMs))
     ultimoTique = null
     ultimoPassoDaGente.clear()
     acertarRelogio()

@@ -257,8 +257,15 @@ function cenaDaVila(): MapData {
 
 function cenaDaMasmorra(): MapData {
   const mapa = { ...createEmptyMap('map_masmorra', 'Masmorra', 1536, 1152, 64), vidaDaCena: VIDA_DA_MASMORRA }
-  return { ...mapa, tokens: [boneco('t_goblin', 'Goblin', null, 160, 160, { health: { current: 10, max: 10, shownToPlayers: false }, vida: VIDA_DO_GOBLIN }), MOCA_DO_CESTO], gente: [GENTE_DO_PATIO] }
+  return { ...mapa, tokens: [boneco('t_goblin', 'Goblin', null, 160, 160, { health: { current: 10, max: 10, shownToPlayers: false }, vida: VIDA_DO_GOBLIN }), MOCA_DO_CESTO], gente: [GENTE_DO_PATIO], props: [SINO_DA_MASMORRA, SINO_DESLIGADO] }
 }
+
+/**
+ * ROTINA DE NPC (R4.3): "Este é um alarme" é dado salvo na peça, ligado ou desligado, com o alcance. O nível da cena, o
+ * alarme tocando e a corda cortada são da sessão: nunca vão.
+ */
+const SINO_DA_MASMORRA: MapData['props'][number] = { id: 'p_sino', src: '', x: 480, y: 288, width: 64, height: 64, linkedMapPath: null, alarme: { alcance: 25 } }
+const SINO_DESLIGADO: MapData['props'][number] = { id: 'p_sino_velho', src: '', x: 608, y: 288, width: 64, height: 64, linkedMapPath: null, alarme: { alcance: 60, desligado: true } }
 
 /**
  * ROTINA DE NPC (R1.1 a R1.4): a área de gente vai ao arquivo com o que faz, a hora, o susto, a roupa e o balanço; o

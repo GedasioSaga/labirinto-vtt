@@ -125,6 +125,8 @@ interface Roteiro {
   anaVoltaComoOutra?: true
   /** R1: as áreas de gente da praça no lugar das de sempre (com o que faz, a hora, o susto, a roupa e o balanço). */
   genteDoMapa?: NonNullable<MapData['gente']>
+  /** R4.3: os objetos da praça no tique `t` (o sino marcado como alarme, ou não). */
+  props?: (t: number) => MapData['props']
 }
 
 /** A conexão em que a Ana volta como "Ana (2)" (`Roteiro.anaVoltaComoOutra`). */
@@ -146,7 +148,8 @@ function mesa(r: Roteiro): Envio[] {
     const gente = r.gente(t)
     const fichas = r.fichasComVida?.(t)
     const daPraca = praca(t, [...(r.guardas ?? []), ...(fichas?.praca ?? []), ...(r.anaVoltaComoOutra === true ? [FICHA_DA_VISITA] : [])])
-    const mapa = r.genteDoMapa === undefined ? daPraca : { ...daPraca, gente: r.genteDoMapa }
+    const comGente = r.genteDoMapa === undefined ? daPraca : { ...daPraca, gente: r.genteDoMapa }
+    const mapa = r.props === undefined ? comGente : { ...comGente, props: r.props(t) }
     const outra = fichas === undefined ? OUTRA : { ...OUTRA, tokens: [...OUTRA.tokens, ...fichas.outra] }
     const avisos = r.avisos?.(t, mapa)
     return {
@@ -752,8 +755,80 @@ describe('hostSession: a caçada e o alcance do guarda não vazam (R4)', () => {
     expect(JSON.stringify(comCacada)).not.toContain('pergunta')
   })
 
-  it('controle: o "!" do vigia sem causa chega a ela', () => {
+  it('controle: o "!" do vigia sem causa chega a ela (R4)', () => {
     const semCausa = mesa({ gente: (t) => ({ praca: aVista(t), outra: [] }), difunde: A_CADA_TIQUE, guardas: [vigia()], fichasComVida: parados, avisos: (_t, mapa) => avisosDaPraca(mapa, [{ tokenId: 'g-vigia', sinal: '!', ate: Number.POSITIVE_INFINITY }]) })
     expect(genteDaAna(semCausa).at(-1)?.marcas).toEqual([['g-vigia', 1], ['npc-vida', 0]])
+  })
+})
+
+/**
+ * R4.3 e R4.4 (o alarme, o nível da cena e a luta): o sino à vista dela marcado como alarme, o alarme do cofre tocando
+ * (a onda presa na sala secreta e os guardas de lá chamados), a cena em Caçada (os guardas do cofre indo ver uma ficha
+ * que ela não vê e a moradora de lá se recolhendo) e uma luta no cofre (a gente de lá fugindo, o NPC parado) chegam a
+ * ela iguais à mesa calma: as mesmas mensagens, nos mesmos instantes, `rev` e `base` incluídos. O nível e a corda nunca
+ * entram no mundo da sala; aqui entra o que eles mudam.
+ */
+describe('hostSession: o alarme, o nível da cena e a luta não vazam (R4.3 e R4.4)', () => {
+  const MARCA_DA_PRACA = { tokenId: 'npc-vida', sinal: '?' as const, ate: Number.POSITIVE_INFINITY }
+  const SINO = { id: 'p-sino', src: '', x: 640, y: 380, width: 40, height: 40, linkedMapPath: null }
+  const SINO_DO_COFRE = { id: 'p-sino-cofre', src: '', x: 1250, y: 430, width: 40, height: 40, linkedMapPath: null }
+  const semAlarme = (): MapData['props'] => [SINO, SINO_DO_COFRE]
+  const comAlarme = (): MapData['props'] => [
+    { ...SINO, alarme: { alcance: 40 } },
+    { ...SINO_DO_COFRE, alarme: { alcance: 60 } },
+  ]
+  const avisosDaPraca = (mapa: MapData, extra: Partial<AvisosDaCena> = {}) => ({
+    praca: { cones: conesDasFichasComVida(mapa, new Map([['npc-vida', 0]])), avisos: { marcas: [MARCA_DA_PRACA, ...(extra.marcas ?? [])], ondas: extra.ondas ?? [] } },
+    outra: {},
+  })
+  const guardaDoCofre = (x: number, y: number) => ficha('g-tome', x, y, { vida: { sala: 'r-cofre', jeito: 'guarda', aoFlagrar: 'alarme' } })
+  const moradora = (x: number, y: number) => ficha('t-moca', x, y, { vida: { sala: 'r-cofre', jeito: 'morador' } })
+  /** A mesa calma: o guarda e a moradora parados no cofre, a gente de lá parada. */
+  const parados = () => ({ praca: [guardaDoCofre(1180, 340), moradora(1320, 360)], outra: [] })
+  const genteParada = (t: number) => ({ praca: [...aVista(t), figurante(10, 'g-cofre', 1200, 350), figurante(11, 'g-cofre', 1300, 450)], outra: [] })
+  const calma = () => mesa({ gente: genteParada, difunde: A_CADA_TIQUE, fichasComVida: parados, props: semAlarme, avisos: (_t, mapa) => avisosDaPraca(mapa) })
+  const CASOS: Readonly<Record<string, () => Envio[]>> = {
+    'o sino à vista dela marcado como alarme': () => mesa({ gente: genteParada, difunde: A_CADA_TIQUE, fichasComVida: parados, props: comAlarme, avisos: (_t, mapa) => avisosDaPraca(mapa) }),
+    'o alarme do cofre tocando (a onda presa e o guarda de lá chamado)': () =>
+      mesa({
+        gente: genteParada,
+        difunde: A_CADA_TIQUE,
+        fichasComVida: (t) => ({ praca: [guardaDoCofre(1180 + Math.min(t, 4) * 15, 340), moradora(1320, 360)], outra: [] }),
+        props: comAlarme,
+        avisos: (t, mapa) => {
+          const cofre = mapa.regions.find((r) => r.id === 'r-cofre')
+          return avisosDaPraca(mapa, {
+            marcas: t >= 2 ? [{ tokenId: 'g-tome', sinal: '?', ate: Number.POSITIVE_INFINITY, causa: { tipo: 'mestre' } }] : [],
+            ondas: t < 2 ? [] : [{ id: 400 + t, onda: ondaDoBarulho(mapa, { x: 1250, y: 430 }, 60), piso: 0, ate: Number.POSITIVE_INFINITY, ...(cofre === undefined ? {} : { presaEm: cofre }) }],
+          })
+        },
+      }),
+    'a cena em Caçada (o guarda do cofre vai ver uma ficha que ela não vê; a moradora se recolhe)': () =>
+      mesa({
+        gente: genteParada,
+        difunde: A_CADA_TIQUE,
+        fichasComVida: (t) => ({ praca: [guardaDoCofre(1180 + t * 10, 340 + t * 5), moradora(1320 - t * 8, 360 + t * 4)], outra: [] }),
+        props: comAlarme,
+        avisos: (_t, mapa) => avisosDaPraca(mapa, { marcas: [{ tokenId: 'g-tome', sinal: '?', ate: Number.POSITIVE_INFINITY, causa: { tipo: 'ficha', tokenId: 'f-escondida' } }] }),
+      }),
+    'uma luta no cofre (a gente de lá foge, o guarda fica parado)': () =>
+      mesa({
+        gente: (t) => ({ praca: [...aVista(t), figurante(10, 'g-cofre', 1200 + 15 * t, 350), figurante(11, 'g-cofre', 1300 - 10 * t, 450 + 5 * t)], outra: [] }),
+        difunde: A_CADA_TIQUE,
+        fichasComVida: parados,
+        props: comAlarme,
+        avisos: (_t, mapa) => avisosDaPraca(mapa),
+      }),
+  }
+
+  it.each(Object.keys(CASOS))('%s: as mesmas mensagens nos mesmos instantes da mesa calma', (caso) => {
+    const fazer = CASOS[caso]
+    if (fazer === undefined) throw new Error(caso)
+    const semNada = calma()
+    const comEles = fazer()
+    expect(comEles.length).toBe(semNada.length)
+    comEles.forEach((e, i) => expect(e, `mensagem ${i}`).toEqual(semNada[i]))
+    const json = JSON.stringify(comEles)
+    for (const segredo of ['alarme', 'alcance', 'cacada', 'p-sino-cofre']) expect(json, segredo).not.toContain(segredo)
   })
 })

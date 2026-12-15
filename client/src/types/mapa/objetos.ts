@@ -124,9 +124,23 @@ export interface CorteDaAgua {
   desligado?: true
 }
 
+/**
+ * "ESTE É UM ALARME" (R4.3 da rotina de NPC, `regras/vida/alarme.ts`): qualquer peça que o mestre pendurar. O guarda
+ * com "Vai ao alarme" corre até ele e leva 3 s para tocar; o som anda `alcance` casas pela onda do barulho. Só do
+ * mestre: o recorte do jogador nunca leva o campo (`lib/nevoa/pecasParaJogador.ts` é lista branca).
+ */
+export interface AlarmeDoObjeto {
+  /** Até onde o toque se ouve, em casas (`ALCANCE_DO_ALARME`). */
+  alcance: number
+  /** Desligado pelo mestre sem perder o valor. Ausente = ligado. */
+  desligado?: true
+}
+
 export interface Prop extends PlayerSecret, NoPiso, NaCamada {
   id: string
   src: string
+  /** R4.3: a peça é um alarme (`AlarmeDoObjeto`). Ausente = não é. */
+  alarme?: AlarmeDoObjeto
   /**
    * "Corta a água" da comporta (`CorteDaAgua`). Só na comporta. A comporta nova nasce com ele ligado; ausente =
    * desligado (a comporta de antes de 14/12/2026 não mexe na água, então mapa antigo abre igual).

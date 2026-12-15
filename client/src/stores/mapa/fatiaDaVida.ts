@@ -5,6 +5,8 @@ import type { AoFlagrar, AtencaoDoGuarda, VidaDaFicha } from '../../types/mapa/v
 import { vidaComJeito } from '../../lib/vida/jeitos/palpite'
 import { comVidaNaFicha, semVidaNaFicha } from '../../lib/vida/naFicha'
 import { diaComRonda } from '../../regras/vida/ronda'
+import { comAlarmeNaPeca } from '../../regras/vida/alarme'
+import type { AlarmeDoObjeto } from '../../types/mapa/objetos'
 import type { ContextoDaStore } from './contexto'
 
 export interface AcoesDaVida {
@@ -27,6 +29,8 @@ export interface AcoesDaVida {
   ligarConeDaFicha: (tokenId: string, ligado: boolean) => void
   /** R4.1: o "Ao flagrar" do guarda (Corre atrás, o padrão, tira o campo). */
   darAoFlagrar: (tokenId: string, ao: AoFlagrar) => void
+  /** R4.3, "Este é um alarme" na peça (`undefined` tira o campo); `arrasto` junta o deslizante num passo só. */
+  darAlarmeAPeca: (id: string, alarme: AlarmeDoObjeto | undefined, arrasto?: string) => void
 }
 
 /** A ficha com vida muda a vida por `mudar`; sem a ficha ou sem vida, o mapa fica (e o passo não conta). */
@@ -93,6 +97,9 @@ export function criarFatiaDaVida(ctx: ContextoDaStore) {
           return ao === 'corre' ? resto : { ...resto, aoFlagrar: ao }
         }),
       )
+    },
+    darAlarmeAPeca: (id: string, alarme: AlarmeDoObjeto | undefined, arrasto?: string) => {
+      ctx.passoSeMudou((map) => comAlarmeNaPeca(map, id, alarme), arrasto === undefined ? undefined : `alarme-${arrasto}-${id}`)
     },
   } satisfies AcoesDaVida
 }

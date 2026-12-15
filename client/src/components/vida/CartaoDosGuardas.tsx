@@ -17,13 +17,16 @@ import { useMapStore } from '../../stores/mapStore'
 import { useVidaStore } from '../../stores/vidaStore'
 import type { Token } from '../../types/map'
 import { BotaoQuePergunta } from './BotaoQuePergunta'
+import { AlarmeNoCartao, useAlarmeDaCenaAberta, useLutaDaCenaAberta } from './AlarmeNoCartao'
+import { cenaSemNada } from '../../regras/vida/alarme'
+import * as A from './rotulosDoAlarme'
 import * as R from './rotulosDoGuarda'
 import './guarda.css'
 
 /** O cartão mostra no máximo isto de linhas; o resto vira "mais N guardas". */
 export const LINHAS_DO_CARTAO = 3
 
-type TipoDaLinha = 'alcancou' | 'pergunta' | 'viu' | 'prendeu' | 'conversa' | 'luta' | 'corre' | 'procura'
+type TipoDaLinha = 'alcancou' | 'pergunta' | 'viu' | 'prendeu' | 'conversa' | 'luta' | 'tocando' | 'aoAlarme' | 'corre' | 'procura'
 
 export interface LinhaDoCartao {
   readonly tipo: TipoDaLinha
@@ -32,13 +35,15 @@ export interface LinhaDoCartao {
 }
 
 /** A ordem do cartão: primeiro o que espera o mestre. */
-const ORDEM: readonly TipoDaLinha[] = ['alcancou', 'pergunta', 'viu', 'conversa', 'prendeu', 'luta', 'corre', 'procura']
+const ORDEM: readonly TipoDaLinha[] = ['alcancou', 'pergunta', 'viu', 'conversa', 'prendeu', 'luta', 'tocando', 'aoAlarme', 'corre', 'procura']
 const FASE_NA_LINHA: Partial<Record<FaseDoGuarda, TipoDaLinha>> = {
   alcancou: 'alcancou',
   pergunta: 'pergunta',
   prendeu: 'prendeu',
   conversa: 'conversa',
   luta: 'luta',
+  aoAlarme: 'aoAlarme',
+  tocando: 'tocando',
   corre: 'corre',
   procura: 'procura',
 }
@@ -98,6 +103,8 @@ function BotoesDaLinha({ linha, tokens }: { linha: LinhaDoCartao; tokens: readon
       onClick={() => {
         // Quem liga a luta é a batalha que já existe: o guarda fica com ela e a página Batalha abre para o mestre.
         mandar((fs, agora) => paraALuta(fs, guarda, agora))
+        // R4.4: a luta na cena: a gente foge, os NPCs param e os guardas que ouviram esperam o mestre.
+        useVidaStore.getState().comecarALuta(ficha, [guarda])
         useLivroDaMesaStore.getState().abrirPagina('batalha', true)
       }}
     >
@@ -140,6 +147,8 @@ function BotoesDaLinha({ linha, tokens }: { linha: LinhaDoCartao; tokens: readon
       return soltarA
     case 'corre':
     case 'procura':
+    case 'aoAlarme':
+    case 'tocando':
       return <Botao onClick={() => mandar((fs, agora) => esquecer(fs, guarda, agora))}>{R.esquece(nomeDe(tokens, guarda))}</Botao>
   }
 }
@@ -151,6 +160,8 @@ const TEXTO_DA_LINHA: Readonly<Record<TipoDaLinha, (guarda: string, ficha: strin
   prendeu: R.prendeu,
   conversa: R.conversa,
   luta: R.emLuta,
+  aoAlarme: A.correAoAlarme,
+  tocando: (guarda) => A.tocaOAlarme(guarda),
   corre: R.correAtras,
   procura: R.procura,
 }
@@ -172,11 +183,14 @@ export function CartaoDosGuardas() {
   useVidaStore((s) => chaveDoCartao(s.fichas, s.vistos))
   // A cena trocada (outras fichas) também muda o cartão.
   useMapStore((s) => s.map.tokens.map((t) => t.id).join())
+  const alarme = useAlarmeDaCenaAberta()
+  const luta = useLutaDaCenaAberta()
   const { fichas, vistos } = useVidaStore.getState()
   const tokens = useMapStore.getState().map.tokens
   const naCena = new Set(tokens.map((t) => t.id))
   const linhas = linhasDoCartao(fichas, vistos, naCena)
-  if (linhas.length === 0) return null
+  // R4.3: com a cena fora do Calmo ou um alarme tocando, o cartão fica, mesmo sem guarda ativo.
+  if (linhas.length === 0 && cenaSemNada({ ...alarme, cortadas: [] }) && luta === undefined) return null
   const presas = [...presasDe(fichas).keys()].filter((id) => naCena.has(id))
   const cacando = linhas.some((l) => l.tipo !== 'viu')
   const pergunta = R.perguntaDoTodosEsquecem(presas.map((id) => nomeDe(tokens, id)), cacando)
@@ -197,7 +211,8 @@ export function CartaoDosGuardas() {
         ))}
       </ul>
       {fora > 0 && <p className="lb-guardas__mais">{R.maisGuardas(fora)}</p>}
-      {pergunta === null ? (
+      <AlarmeNoCartao />
+      {linhas.length === 0 ? null : pergunta === null ? (
         <button type="button" className="lb-btn lb-btn--ghost lb-guardas__acalmar" onClick={acalmar}>
           {R.TODOS_ESQUECEM}
         </button>

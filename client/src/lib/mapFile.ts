@@ -45,6 +45,7 @@ import { lerVistaDosMoveis, propMobiliaFromFile } from './mobilia'
 import { lerBarraPassagem, lerTapaVisao } from './obstaculosDeObjeto'
 import { lerBrilhoESom } from './brilhoESomDoObjeto'
 import { lerCortaAguaDoArquivo } from './agua/comporta'
+import { lerAlarmeDoArquivo } from '../regras/vida/alarme'
 import { lerMetalico } from './metalDoMapa'
 import { propComConteudoDoArquivo } from './conteudoDoObjeto'
 import { comVersaoDoFormato, versaoDoFormatoDoArquivo, type DestinoDoMapa } from './versaoDoFormato'
@@ -590,7 +591,8 @@ function deserializeMapFields(json: string): MapData {
       // METÁLICO (`metalico`, L7g, `lib/metalDoMapa.ts`): novo e opcional, só o `true` fica.
       // BRILHO E SOM (0.6.41, `lib/brilhoESomDoObjeto.ts`): novos e opcionais, cor, número ou som que não vale sai.
       // CORTA A ÁGUA da comporta (14/12/2026, `lib/agua/comporta.ts`): novo e opcional, só na comporta.
-      lerCortaAguaDoArquivo(lerBrilhoESom(lerMetalico(propComConteudoDoArquivo(lerTapaVisao(lerBarraPassagem(propMobiliaFromFile(readPropItem(readPropPlayerLook({ ...p, linkedMapPath: p.linkedMapPath ?? null }))))))))),
+      // ESTE É UM ALARME (R4.3 da rotina de NPC, `regras/vida/alarme.ts`): novo e opcional, torto sai.
+      lerAlarmeDoArquivo(lerCortaAguaDoArquivo(lerBrilhoESom(lerMetalico(propComConteudoDoArquivo(lerTapaVisao(lerBarraPassagem(propMobiliaFromFile(readPropItem(readPropPlayerLook({ ...p, linkedMapPath: p.linkedMapPath ?? null })))))))))),
     ),
     // TRANSIÇÃO ESPECIAL da escada: mesma regra do pino de viagem.
     // ESCADA COM MATERIAL (16/11/2026): material, tom ou feitio que esta versão não conhece caem fora (a escada sai como linha).

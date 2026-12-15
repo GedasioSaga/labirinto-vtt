@@ -11,6 +11,7 @@ import { Fichas } from '../grimorio/Ficha'
 import { Nota } from '../grimorio/Nota'
 import { ChaveCliqueParaAndar } from './ChaveCliqueParaAndar'
 import { LinhaDoRuidoDaCena } from '../vida/LinhaDoRuidoDaCena'
+import { NivelDaCenaEscolha } from '../vida/AlarmeNoCartao'
 import { EscolhaDoEstilo } from './EscolhaDoEstilo'
 import { FichaDaPagina } from './FichaDaPagina'
 import { TituloDaPagina } from './FolhaDoLivro'
@@ -70,6 +71,8 @@ export function PaginaCena({ mapName, mapWidth, mapHeight, mapGrid, objetos, ter
       {/* CLICAR PARA ANDAR: a chave é desta cena e o mestre a mexe durante o jogo, então fica à vista, fora das fichas. */}
       <ChaveCliqueParaAndar />
       <LinhaDoRuidoDaCena />
+      {/* R4.3: o nível da cena (Calmo, Atento, Caçada), da sessão. */}
+      <NivelDaCenaEscolha />
       {/* ESTILO DO MAPA: também desta cena e também à vista, ao lado da chave de andar. */}
       <EscolhaDoEstilo />
       <div className="lb-zona gr-paginas">

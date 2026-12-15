@@ -20,6 +20,9 @@ import { FichaLembrada, type FichaLembradaProps } from './FichaLembrada'
 import { BrilhoESomDoObjetoFicha, resumoDoBrilhoESom } from './BrilhoESomDoObjetoFicha'
 import { ConteudoDoObjetoFicha } from './ConteudoDoObjetoFicha'
 import { ComportaDoObjetoFicha, resumoDaComporta } from './ComportaDoObjetoFicha'
+import { AlarmeDoObjetoFicha } from '../vida/AlarmeDoObjetoFicha'
+import { resumoDoAlarme, SECAO_DO_ALARME } from '../vida/rotulosDoAlarme'
+import { alarmeLigado, alcanceDoAlarme } from '../../regras/vida/alarme'
 import { ehComporta } from '../../lib/agua/comporta'
 import { conteudoDe, minigameLigado, resumoDoConteudo } from '../../lib/conteudoDoObjeto'
 import { ehMesaDeJogo } from '../../lib/mesasDeJogo'
@@ -190,6 +193,12 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
         {ehComporta(prop) && (
           <FichaDoObjetoLembrada id="comporta" titulo="Comporta" icone="cadeado" padrao resumo={resumoDaComporta(prop)}>
             <ComportaDoObjetoFicha prop={prop} />
+          </FichaDoObjetoLembrada>
+        )}
+        {/* R4.3 da rotina de NPC: qualquer peça vira alarme (o item no chão, não). */}
+        {!ehItem && (
+          <FichaDoObjetoLembrada id="alarme" titulo={SECAO_DO_ALARME} icone="som" padrao={false} resumo={resumoDoAlarme(alarmeLigado(prop), alcanceDoAlarme(prop))}>
+            <AlarmeDoObjetoFicha prop={prop} />
           </FichaDoObjetoLembrada>
         )}
         {/* BRILHO E SOM (0.6.41): o item no chão tem a luz dele na ficha do item. */}

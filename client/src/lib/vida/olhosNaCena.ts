@@ -8,7 +8,7 @@ import { estaArisco, type OuvidosDoGuarda } from './barulho'
 import { segmentosDoPiso } from './cones'
 import type { FichaComVida, FichasComVida } from './fichas'
 import { salaOnde } from './sala'
-import { acabouDeEstranhar, distanciaNoCone, passoDaSuspeita, SUSPEITA_ZERO, type SuspeitaDeUm } from './suspeita'
+import { acabouDeEstranhar, distanciaNoCone, type NivelDaCena, passoDaSuspeita, SUSPEITA_ZERO, type SuspeitaDeUm } from './suspeita'
 import { type AvisosDaCena, MARCA_DURA_MS, type MarcaDaVida } from './tiro'
 import type { Figurante } from './tipos'
 
@@ -48,6 +48,8 @@ export interface EntradaDosOlhos {
   agora: number
   dtMs: number
   avisos: AvisosDaCena
+  /** R4.3: o nível da cena (Calmo, Atento, Caçada) multiplica a suspeita do guarda. Ausente: Calmo. */
+  nivel?: NivelDaCena
 }
 
 export interface OlhosNaCena {
@@ -104,7 +106,7 @@ export function olhosNaCena(e: EntradaDosOlhos): OlhosNaCena {
         dCasas,
         andouCasas: andar.andouCasas,
         como: { casasEm3s: andar.casasEm3s, noEscuro: false, naGente },
-        ajustes: { atencao: g.vida?.atencao ?? 'normal', arisco: estaArisco(e.ouvidos.get(g.id), e.agora), alerta: 'calmo' },
+        ajustes: { atencao: g.vida?.atencao ?? 'normal', arisco: estaArisco(e.ouvidos.get(g.id), e.agora), alerta: e.nivel ?? 'calmo' },
         estranha: cena.estranha,
         emAreaProibida: salaDela !== null && proibidas.has(salaDela),
         veOGuarda,

@@ -1,0 +1,36 @@
+/* R4.3 e R4.4 da rotina de NPC: o nível da cena, o alarme e a luta no cartão dos guardas (`AlarmeNoCartao.tsx`). */
+.lb-alarme {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.lb-alarme__nivel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lb-alarme__rotulo {
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.lb-alarme__linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.lb-alarme__linha[data-tom='ruim'] {
+  color: #f0a39a;
+}
+
+.lb-alarme__nivel .lb-seg__option[aria-checked='true'][data-nivel='cacada'] {
+  background: #8e2b22;
+  color: #fff;
+}

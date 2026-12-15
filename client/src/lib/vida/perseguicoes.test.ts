@@ -31,6 +31,10 @@ describe('o guarda que investiga: 200 perseguições (R4.1)', () => {
     const alcances = todas.reduce((s, p) => s + p.alcances, 0)
     const pegas = todas.filter((p) => p.juiz.fim === 'pega').length
     const escapadas = todas.reduce((s, p) => s + p.juiz.escapou, 0)
+    const comAlarme = todas.filter((p) => p.alarme)
+    console.info(`[R4.3] ${comAlarme.length} sementes com "Vai ao alarme", ${comAlarme.filter((p) => p.toques > 0).length} tocaram o sino`)
+    expect(comAlarme.length).toBe(100)
+    expect(comAlarme.filter((p) => p.toques > 0).length).toBeGreaterThan(0)
     console.info(`[R4.1] ${contagem.comecaram} perseguições, ${alcances} alcances, ${pegas} pegas (presa), ${escapadas} deixadas escapar; paredes ${contagem.paredes}, presos ${contagem.presos}, não voltaram ${contagem.naoVoltaram.length}`)
     expect(contagem).toEqual({ comecaram: 200, paredes: 0, presos: 0, naoVoltaram: [] })
     // O juiz: só as sementes em que o mestre prendeu acabam em "pega"; nas outras o alcance foi deixado escapar.
@@ -47,6 +51,8 @@ describe('o guarda que investiga: 200 perseguições (R4.1)', () => {
     const folga = 0.11
     expect(maior.get('corre') ?? 0).toBeLessThanOrEqual(GUARDA.corre + folga)
     expect(maior.get('procura') ?? 0).toBeLessThanOrEqual(GUARDA.procura + folga)
+    expect(maior.get('aoAlarme') ?? 0).toBeLessThanOrEqual(GUARDA.corre + folga)
+    expect(maior.get('tocando') ?? 0).toBe(0)
     expect(maior.get('vaiVer') ?? 0).toBeLessThanOrEqual(2.5 + folga)
     expect(maior.get('rotina') ?? 0).toBeLessThanOrEqual(2 + folga)
     for (const fase of ['estranhou', 'flagrou', 'alcancou', 'prendeu']) expect(maior.get(fase) ?? 0).toBe(0)
