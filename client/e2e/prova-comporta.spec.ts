@@ -16,6 +16,8 @@ import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from
  * - a FRENTE DA ÁGUA medida na cena filmada (os pixels do leito a cada 0,1 s), no tempo da ficha (3 s), com o gráfico
  *   em `docs/design/comporta/frente-da-agua.svg`.
  * Saída: `docs/design/comporta/app/` (as fotos do mestre e da jogadora, a folha de contato e o relato com o p95).
+ * A cachoeira na tela DA JOGADORA (15/12/2026, o `sNoRio` do rio do recorte): a tela dela filmada ao fechar e abrir,
+ * a folha `20-cachoeira-na-jogadora.png` e os pixels da cortina em `relato-cachoeira-na-jogadora.txt`.
  */
 test.use({ trace: 'off', video: 'off', viewport: { width: 1280, height: 800 } })
 
@@ -46,6 +48,22 @@ const PONTA_DO_RIO = ALTURA - 20
 const LEITO = { x: XS[1], de: MEIO + 35, ate: PONTA_DO_RIO }
 /** A prova da frente: amostra a cada 0,1 s por 3,6 s; a folha, um quadro a cada 0,3 s (12). */
 const FILME_MS = 3_600
+/**
+ * A CACHOEIRA NA TELA DA JOGADORA (15/12/2026, o `sNoRio` do rio do recorte): o trecho da folha (o terceiro rio e o
+ * abismo, como na folha do mestre) e a área medida, dentro do abismo logo abaixo da beira, onde a cortina cai.
+ */
+const TRECHO_DA_QUEDA: Retangulo = [XS[2] - 110, MEIO - 40, 220, ALTURA - MEIO + 40]
+const AREA_DA_CORTINA: Retangulo = [XS[2] - 30, BEIRA_DO_ABISMO + 10, 60, 45]
+/** Pixel da cortina: claro e azulado (o fundo do abismo é escuro e neutro). Luminância 0-255; azul acima do vermelho. */
+const PIXEL_DA_CORTINA = { luz: 70, azul: 8 }
+/** Metas escritas antes de medir (% da área com pixel da cortina): com ela, ao menos 15%; sem ela, no máximo 2%. */
+const CORTINA_PRESENTE = 15
+const CORTINA_AUSENTE = 2
+/** A água leva uns 2,3 s da comporta à beira (3 s até a ponta): até 1,2 s ela ainda não chegou ao abismo. */
+const ANTES_DA_AGUA_MS = 1_200
+/** De 3,6 s em diante a troca acabou (3 s da ficha, 0,35 s da cortina e o fio de mentira). */
+const DEPOIS_DA_AGUA_MS = 3_600
+const FILME_DA_JOGADORA_MS = 4_500
 
 function parede(id: string, x1: number, y1: number, x2: number, y2: number): Wall {
   return { id, x1, y1, x2, y2, blocksLight: true, blocksMove: true, door: null }
@@ -198,6 +216,82 @@ async function filmar(page: Page, id: string, versao: 'aberta' | 'fechada', trec
     }
     return { frente, quadros }
   }, { id, versao, trecho, leito: LEITO, duracao: FILME_MS })
+}
+
+/** O mestre troca a comporta (o `trocarComporta` do menu e da ficha) e diz quando (`Date.now()`, o relógio da máquina). */
+async function trocarNoMestre(mestre: Page, id: string, versao: 'aberta' | 'fechada'): Promise<number> {
+  return mestre.evaluate(async ({ id, versao }) => {
+    const url = performance.getEntriesByType('resource').map((e) => e.name).find((nome) => new URL(nome).pathname === '/src/stores/mapStore.ts') ?? '/src/stores/mapStore.ts'
+    const mapas: typeof import('/src/stores/mapStore.ts') = await import(/* @vite-ignore */ url)
+    mapas.useMapStore.getState().trocarComporta(id, versao)
+    return Date.now()
+  }, { id, versao })
+}
+
+const LARGADA_DO_FILME = '__largadaDoFilmeDaJogadora'
+
+/**
+ * FILMA a tela DA JOGADORA a partir do instante que `largada` devolve (`Date.now()`): a cada 0,1 s, quanto da área
+ * `area` tem pixel da cortina (`PIXEL_DA_CORTINA`, em %); a cada 0,3 s, o recorte `trecho` para a folha. O tempo conta
+ * do clique do mestre (o mesmo relógio da máquina), então a demora do fio entra na conta, como ela vê. A câmera vem do
+ * `data-camera` do canvas dela (x, y e escala em px da página). `duracao` 0 = uma amostra só, sem troca nenhuma.
+ */
+async function filmarAJogadora(jogadora: Page, trecho: Retangulo, area: Retangulo, duracao: number, largada: () => Promise<number>): Promise<{ cortina: Amostra[]; quadros: Quadro[] }> {
+  const filme = jogadora.evaluate(async ({ trecho, area, duracao, chave, pixel }) => {
+    while (typeof Reflect.get(window, chave) !== 'number') await new Promise((r) => requestAnimationFrame(r))
+    const t0 = Number(Reflect.get(window, chave))
+    Reflect.deleteProperty(window, chave)
+    const cv = document.querySelector('canvas[data-camera]')
+    if (!(cv instanceof HTMLCanvasElement)) throw new Error('sem o canvas da jogadora')
+    const k = cv.width / cv.getBoundingClientRect().width
+    const naTela = (r: [number, number, number, number]): [number, number, number, number] => {
+      const [x, y, escala] = (cv.dataset.camera ?? '').split(' ').map(Number)
+      if (![x, y, escala].every(Number.isFinite)) throw new Error('o canvas da jogadora não publica a câmera')
+      return [(r[0] * escala + x) * k, (r[1] * escala + y) * k, r[2] * escala * k, r[3] * escala * k]
+    }
+    const tira = document.createElement('canvas')
+    const ctx = tira.getContext('2d', { willReadFrequently: true })
+    if (ctx === null) throw new Error('sem contexto 2d')
+    const cortinaAgora = (): number => {
+      const [ax, ay, aw, ah] = naTela(area).map(Math.round)
+      tira.width = aw
+      tira.height = ah
+      ctx.drawImage(cv, ax, ay, aw, ah, 0, 0, aw, ah)
+      const px = ctx.getImageData(0, 0, aw, ah).data
+      let daCortina = 0
+      for (let i = 0; i < px.length; i += 4) if (0.3 * px[i] + 0.59 * px[i + 1] + 0.11 * px[i + 2] > pixel.luz && px[i + 2] > px[i] + pixel.azul) daCortina += 1
+      return (100 * daCortina) / (aw * ah)
+    }
+    const cortina: { ms: number; pct: number }[] = []
+    const quadros: { url: string; ms: number }[] = []
+    for (let alvo = 0; alvo <= duracao; alvo += 100) {
+      while (Date.now() < t0 + alvo) await new Promise((r) => requestAnimationFrame(r))
+      await new Promise((r) => requestAnimationFrame(r))
+      const ms = Date.now() - t0
+      cortina.push({ ms, pct: Math.round(cortinaAgora() * 10) / 10 })
+      if (alvo % 300 === 0) {
+        const [tx, ty, tw, th] = naTela(trecho)
+        const c = document.createElement('canvas')
+        c.width = 110
+        c.height = Math.round((110 * th) / tw)
+        c.getContext('2d')?.drawImage(cv, tx, ty, tw, th, 0, 0, c.width, c.height)
+        quadros.push({ url: c.toDataURL('image/png'), ms })
+      }
+    }
+    return { cortina, quadros }
+  }, { trecho, area, duracao, chave: LARGADA_DO_FILME, pixel: PIXEL_DA_CORTINA })
+  // Se a largada falhar, o erro dela é o que sobe; o filme que fica esperando não vira rejeição solta.
+  filme.catch(() => undefined)
+  const t0 = await largada()
+  await jogadora.evaluate(({ chave, t0 }) => Reflect.set(window, chave, t0), { chave: LARGADA_DO_FILME, t0 })
+  return filme
+}
+
+/** O menor e o maior % de cortina entre as amostras de `de` a `ate` ms. */
+function faixaDaCortina(amostras: Amostra[], de: number, ate: number): { menor: number; maior: number } {
+  const dentro = amostras.filter((a) => a.ms >= de && a.ms <= ate).map((a) => a.pct)
+  if (dentro.length === 0) throw new Error(`nenhuma amostra de ${de} a ${ate} ms`)
+  return { menor: Math.min(...dentro), maior: Math.max(...dentro) }
 }
 
 /** Os quadros (rAF) e as tarefas longas durante `ms`, depois de trocar as comportas. */
@@ -503,4 +597,56 @@ test('prova da comporta: o rio seca e enche no mestre e na jogadora, frente medi
   expect(frenteEm(abre.frente, 2.7), 'abrir: em 2,7 s a água ainda anda').toBeLessThan(100)
   expect(chegouAPonta(abre.frente) ?? Infinity, 'abrir: o leito todo cheio até 3,3 s').toBeLessThanOrEqual(3_300)
   expect(Math.max(fechando.maior, abrindo.maior), 'nenhuma tarefa de 200 ms ou mais').toBeLessThan(200)
+})
+
+test('a cachoeira na tela DA JOGADORA: some quando a água passa ao fechar e volta com ela ao abrir', async ({ page: mestre, browser, baseURL }) => {
+  test.skip(process.env.PROVA_COMPORTA !== '1', 'só a prova da comporta (PROVA_COMPORTA=1)')
+  test.setTimeout(180_000)
+  mestre.setDefaultTimeout(15_000)
+  mestre.setDefaultNavigationTimeout(180_000)
+  if (baseURL === undefined) throw new Error('sem baseURL no playwright.config')
+  mkdirSync(PASTA_DA_PROVA, { recursive: true })
+  const rede = await mestreAbreAMesa(mestre, { arquivos: disco(), aventura: AVENTURA, codigo: CODIGO, guardaAsGravacoes: false })
+  const jogadora = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: BIA, viewport: TELA, espera: 10_000, antesDeAbrir: guardarOQuadro })
+  await expect.poll(() => mestre.locator('#lb-rail-panel-room').innerText(), { timeout: 10_000 }).toContain(BIA)
+  await mestreAtribui(mestre, BIA, FICHA)
+  await expect(jogadora.locator('canvas[data-camera]'), 'o mapa aparece na tela dela').toHaveCount(1, { timeout: 60_000 })
+  const agora = async (): Promise<number> => (await filmarAJogadora(jogadora, TRECHO_DA_QUEDA, AREA_DA_CORTINA, 0, async () => Date.now())).cortina[0].pct
+  await expect.poll(agora, { timeout: 60_000, message: 'a cachoeira do terceiro rio aparece na tela dela' }).toBeGreaterThanOrEqual(CORTINA_PRESENTE)
+  await jogadora.waitForTimeout(1_000)
+
+  const fecha = await filmarAJogadora(jogadora, TRECHO_DA_QUEDA, AREA_DA_CORTINA, FILME_DA_JOGADORA_MS, () => trocarNoMestre(mestre, COMPORTAS[2], 'fechada'))
+  await jogadora.waitForTimeout(1_500)
+  const abre = await filmarAJogadora(jogadora, TRECHO_DA_QUEDA, AREA_DA_CORTINA, FILME_DA_JOGADORA_MS, () => trocarNoMestre(mestre, COMPORTAS[2], 'aberta'))
+
+  // A legenda diz o que a tela mostrou: o instante medido em que a cortina sumiu e voltou.
+  const emSegundos = (ms: number | undefined): string => (ms === undefined ? 'nunca, no filme' : `${(ms / 1000).toFixed(1).replace('.', ',')} s`)
+  const sumiu = fecha.cortina.find((a) => a.pct <= CORTINA_AUSENTE)?.ms
+  const voltou = abre.cortina.find((a) => a.pct >= CORTINA_PRESENTE)?.ms
+  await montarFolha(
+    mestre,
+    [
+      [`Tela da ${BIA}, o mestre fechou: a cachoeira some aos ${emSegundos(sumiu)} (no mestre, só quando a água passa: folha 5)`, fecha.quadros],
+      [`Tela da ${BIA}, o mestre abriu: a cachoeira volta aos ${emSegundos(voltou)}, quando a água chega à beira`, abre.quadros],
+    ],
+    `${PASTA_DA_PROVA}/20-cachoeira-na-jogadora.png`,
+  )
+  const serie = (amostras: Amostra[]): string => amostras.map((a) => `${a.ms}:${a.pct}`).join(' ')
+  writeFileSync(
+    `${PASTA_DA_PROVA}/relato-cachoeira-na-jogadora.txt`,
+    [
+      `Tela da ${BIA} (1280 x 800), terceiro rio: % da área da cortina (mundo ${AREA_DA_CORTINA.join(', ')}) com pixel claro e azulado, a cada 0,1 s depois do clique do mestre (ms:%)`,
+      `fechou (sumiu aos ${sumiu ?? '-'} ms): ${serie(fecha.cortina)}`,
+      `abriu (voltou aos ${voltou ?? '-'} ms): ${serie(abre.cortina)}`,
+    ].join('\n') + '\n',
+  )
+
+  expect(faixaDaCortina(fecha.cortina, DEPOIS_DA_AGUA_MS, FILME_DA_JOGADORA_MS).maior, 'fechou: a cachoeira some na tela dela').toBeLessThanOrEqual(CORTINA_AUSENTE)
+  // Abriu: a cortina só volta quando a água chega à beira (o `sNoRio` do recorte); com a medida nula, voltava no
+  // instante em que o aviso chegava, com o leito ainda seco.
+  expect(faixaDaCortina(abre.cortina, 0, ANTES_DA_AGUA_MS).maior, 'abriu: até 1,2 s a água ainda não chegou ao abismo').toBeLessThanOrEqual(CORTINA_AUSENTE)
+  expect(faixaDaCortina(abre.cortina, DEPOIS_DA_AGUA_MS, FILME_DA_JOGADORA_MS).menor, 'abriu: a cachoeira volta na tela dela').toBeGreaterThanOrEqual(CORTINA_PRESENTE)
+  // O fechar não tem a meta do tempo: na tela dela a cortina some quando o recorte com o rio seco chega (o
+  // `pontoNoRecorte` já não vê água na beira e a cortina nem é montada), antes de a água passar. Defeito anotado em
+  // 15/12/2026, fora desta prova; o instante medido fica na legenda e no relato.
 })
