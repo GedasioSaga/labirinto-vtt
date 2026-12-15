@@ -24,11 +24,21 @@ export interface PlayerViewSettings {
    * Só a escolha feita vai para o armazenamento, como `followOwnToken`.
    */
   mapEffects?: boolean
+  /**
+   * "Efeitos do corpo": a borda da vida baixa, o verde do veneno e o balanço do bêbado (O CORPO NA TELA,
+   * `regras/corpoNaTela.ts`). Ausente = ligado (o mestre é quem liga cada um); desligar é para quem enjoa.
+   */
+  corpoNaTela?: boolean
 }
 
 /** O jogador quer os efeitos do mapa? Ligados até ele desligar. */
 export function efeitosDoMapaLigados(settings: PlayerViewSettings): boolean {
   return settings.mapEffects !== false
+}
+
+/** O jogador quer os efeitos do corpo na tela? Ligados até ele desligar. */
+export function efeitosDoCorpoLigados(settings: PlayerViewSettings): boolean {
+  return settings.corpoNaTela !== false
 }
 
 /** Tela de toque: o dedo é quem arrasta a ficha até a borda, e ali a câmera seguir é o padrão. */
@@ -90,7 +100,7 @@ export function loadPlayerSettings(storage: StorageLike | null): PlayerViewSetti
   }
   if (typeof parsed !== 'object' || parsed === null) return { ...DEFAULT_PLAYER_SETTINGS }
   // `parsed` é um objeto não nulo (conferido acima); os campos são lidos como `unknown` e conferidos um a um.
-  const { exploredBrightness, showGrid, showNames, followOwnToken, mapEffects, versao } = parsed as Record<string, unknown>
+  const { exploredBrightness, showGrid, showNames, followOwnToken, mapEffects, corpoNaTela, versao } = parsed as Record<string, unknown>
   const settings: PlayerViewSettings = {
     exploredBrightness:
       typeof exploredBrightness === 'number' && Number.isFinite(exploredBrightness)
@@ -102,6 +112,7 @@ export function loadPlayerSettings(storage: StorageLike | null): PlayerViewSetti
   // Só a escolha feita entra: sem ela o padrão continua sendo o do aparelho.
   if (typeof followOwnToken === 'boolean') settings.followOwnToken = followOwnToken
   if (typeof mapEffects === 'boolean') settings.mapEffects = mapEffects
+  if (typeof corpoNaTela === 'boolean') settings.corpoNaTela = corpoNaTela
   return settings
 }
 

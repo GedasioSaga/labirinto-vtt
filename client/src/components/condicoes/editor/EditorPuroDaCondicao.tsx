@@ -33,6 +33,7 @@ import { OndeAparece } from './OndeAparece'
 import { PapelDaCondicao, type AlvoDoPapel } from './PapelDaCondicao'
 import { GlifoDaCondicao } from './pecas/glifos'
 import { PrazoESaida } from './PrazoESaida'
+import { EfeitoNaTelaDaCondicao, comEfeitoNaTela } from './EfeitoNaTelaDaCondicao'
 import { entradaDaPecaDaCondicao, REGISTRO_DAS_PECAS_DA_CONDICAO, type MotorDoBoneco } from './registro'
 import './pecas/estilo'
 import './editor.css'
@@ -788,6 +789,12 @@ export function EditorPuroDaCondicao({ modo, catalogo, comSombreadas = catalogo,
               pastilhaDe={pastilhaDe}
             />
           </Secao>
+          {/* O CORPO NA TELA: só na condição salva (a da habilidade não leva o campo). */}
+          {naHabilidade === null && (
+            <Secao id={secao('efeito')} titulo="Efeito na tela" sub="Opcional: o que a tela de quem joga com a ficha mostra enquanto ela dura." brilho={0}>
+              <EfeitoNaTelaDaCondicao valor={rascunho.efeitoNaTela} aoMudar={(efeito) => mudar(comEfeitoNaTela(rascunho, efeito), 'efeitoNaTela')} />
+            </Secao>
+          )}
           <Secao id={secao('onde')} titulo="Onde ela aparece" sub={naHabilidade === null ? 'O que você salva aqui já pode ser usado em todos estes lugares.' : 'Na habilidade, e só nela.'} brilho={0}>
             {naHabilidade === null ? <OndeAparece tipo={montada.tipo} usos={usosDaSalva.usos} citadaPor={citadaPor} nomeDaCondicao={nomeDaCondicao} /> : <OndeNaHabilidade modo={naHabilidade} />}
             {nota !== undefined && <p className="lb-cde-nota">{nota}</p>}

@@ -35,6 +35,7 @@ export function useVisaoDeTesteNoEditor(hostBridgeRef: RefObject<HostBridge | nu
       getWorld: () => mundoComAGenteDaVida(mundoComAsCondicoesCriadas(hostWorldOf(useAdventureStore.getState(), useMapStore.getState().map, useRpgStore.getState().biblioteca))),
       getBatalha: (sceneKey) => useBatalhaStore.getState().ligada(sceneKey) || useBatalhaDBTStore.getState().ligada(sceneKey),
       getPeriodo: () => periodoDaSessao(useAdventureStore.getState()),
+      getCorpoNaTela: () => useAdventureStore.getState().adventure?.corpoNaTela ?? null,
       avisos: PILHA_DO_EDITOR,
       abrirCanal: () => abrirCanalDoNavegador(),
       criarJanela: criarJanelaDoSistema,

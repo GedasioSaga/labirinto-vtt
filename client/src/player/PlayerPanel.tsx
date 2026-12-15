@@ -23,6 +23,7 @@ import {
   EXPLORED_BRIGHTNESS_MIN,
   EXPLORED_BRIGHTNESS_STEP,
   clampBrightness,
+  efeitosDoCorpoLigados,
   efeitosDoMapaLigados,
   followsOwnToken,
 } from './painel/ajustes'
@@ -832,6 +833,14 @@ export function PlayerPanel({
                   onChange={(e) => onSettingsChange({ ...settings, mapEffects: e.target.checked })}
                 />
                 <span>Efeitos do mapa</span>
+              </label>
+              <label className="pp-check">
+                <input
+                  type="checkbox"
+                  checked={efeitosDoCorpoLigados(settings)}
+                  onChange={(e) => onSettingsChange({ ...settings, corpoNaTela: e.target.checked })}
+                />
+                <span>Efeitos do corpo (vida baixa, veneno, bêbado)</span>
               </label>
             </section>
             {/* No pé da aba: sair é a última coisa que se faz na mesa. */}

@@ -18,8 +18,8 @@ import {
 } from './modelo'
 
 /**
- * AS 36 CONDIÇÕES DE FÁBRICA (rework das condições, PLANO.md §2 e decisão 9 do protótipo, E1; a Intangível, de 27/11/2026): todas
- * montadas com as mesmas peças das criadas (`fabrica()`, prototipo.html:616-653), 26 negativas e 10
+ * AS 37 CONDIÇÕES DE FÁBRICA (rework das condições, PLANO.md §2 e decisão 9 do protótipo, E1; a Intangível, de 27/11/2026): todas
+ * montadas com as mesmas peças das criadas (`fabrica()`, prototipo.html:616-653), 27 negativas (o Bêbado, de 15/12/2026) e 10
  * positivas. As 10 de antes (`IDS_DE_HOJE`) ficam com o MESMO id: fichas, itens e batalhas salvas não
  * mudam. Vale no app, no site, no jogador e no Worker (é código, não pasta).
  *
@@ -36,7 +36,7 @@ import {
  * Condições personalizáveis (docs/design/condicoes-personalizaveis/PLANO.md D7, E1): as 6 "Das fichas"
  * (`LISTA_DAS_FICHAS`), que moravam escondidas na tabela pelo nome de `lib/batalha/condicoes.ts`, viram de fábrica
  * montadas com as mesmas peças, o mesmo nome e o mesmo começo de nome; o que peça não expressa vai numa Nota com o
- * texto de hoje. Ficam FORA das 36 (e de `condicaoDaFabrica`/`condicaoDaFabricaDoSelo`): quem as lê é a E3, que tira
+ * texto de hoje. Ficam FORA das 37 (e de `condicaoDaFabrica`/`condicaoDaFabricaDoSelo`): quem as lê é a E3, que tira
  * a tabela; até lá a batalha segue pela tabela, igual.
  *
  * API pública: `CondicaoDeFabrica`, `LISTA_DA_FABRICA`, `IDS_DE_HOJE`, `condicaoDaFabrica`, `ehDaFabrica`,
@@ -127,11 +127,12 @@ function fabricada(
 
 const nomeDaPastilha = (condicao: TokenCondition): string => TOKEN_CONDITION_LABELS[condicao]
 
-// ─── As 36 ─────────────────────────────────────────────────────────────────
+// ─── As 37 ─────────────────────────────────────────────────────────────────
 
-/** As 36, na ordem da lista (as negativas, depois as positivas), como no protótipo. */
+/** As 37, na ordem da lista (as negativas, depois as positivas), como no protótipo. */
 export const LISTA_DA_FABRICA: readonly CondicaoDeFabrica[] = [
-  fabricada('envenenado', nomeDaPastilha('envenenado'), 'negativa', 'Verde', 'caveira', [vez({ v: 3 }), danoCura({ curaV: -50 })], turnos(3, 'pilha', 5), [teste('resistencia', 12)]),
+  // O CORPO NA TELA: o Envenenado já vem com o veneno na tela (verde e tremido), aceso só com o Veneno ligado.
+  { ...fabricada('envenenado', nomeDaPastilha('envenenado'), 'negativa', 'Verde', 'caveira', [vez({ v: 3 }), danoCura({ curaV: -50 })], turnos(3, 'pilha', 5), [teste('resistencia', 12)]), efeitoNaTela: 'veneno' },
   fabricada('sangrando', 'Sangrando', 'negativa', 'Vermelho', 'gota', [vez({ v: 10, direto: true })], turnos(3, 'pilha', 3), [SAI_COM_CURA]),
   fabricada('queimando', 'Queimando', 'negativa', 'Laranja', 'chama', [vez({ v: 10 })], turnos(3), [SAI_PAGANDO_A_ACAO]),
   fabricada(
@@ -175,6 +176,9 @@ export const LISTA_DA_FABRICA: readonly CondicaoDeFabrica[] = [
     ATE_TIRAR,
     [{ tipo: 'pagar', como: 'e', paga: 'acao', atr: 'agilidade', cd: 12 }, { tipo: 'dano', dano: 'gelo' }],
   ),
+  // O CORPO NA TELA (15/12/2026, PLANO.md das mecânicas novas §2): a vista balança. Nada na luta (só a nota): o efeito
+  // é da tela de quem joga e só acende com o Bêbado ligado em Grupo › O corpo na tela.
+  { ...fabricada('bebado', 'Bêbado', 'negativa', 'Amarelo', 'estrela', [nota('A vista balança.')], ATE_TIRAR, [SAI_COM_CURA]), efeitoNaTela: 'balanco' },
   fabricada('regenerando', 'Regenerando', 'positiva', 'Verde', 'coracao', [vez({ faz: 'da', v: 15 })], turnos(3)),
   fabricada('fortalecido', 'Fortalecido', 'positiva', 'Laranja', 'sobe', [atributo('forca', { faz: 'soma', v: 20 }), danoCura({ cauV: 10 })], turnos(3)),
   fabricada('acelerado', 'Acelerado', 'positiva', 'Turquesa', 'sobe', [atributo('velocidade', { faz: 'soma', v: 15 }), atributo('agilidade', { faz: 'soma', v: 10 })], turnos(2)),
@@ -246,7 +250,7 @@ export function condicaoDaFabrica(id: string): CondicaoDeFabrica | null {
   return POR_ID.get(id) ?? null
 }
 
-/** O id é de uma das 36? */
+/** O id é de uma das 37? */
 export function ehDaFabrica(id: string): boolean {
   return POR_ID.has(id)
 }

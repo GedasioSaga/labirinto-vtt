@@ -1,0 +1,63 @@
+/* O CORPO NA TELA (player/efeitosDaTela/CorpoNaTela.tsx): a cor por cima do mapa, sem pegar toque. */
+.pp-corpo {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pp-corpo__verde,
+.pp-corpo__borda,
+.pp-corpo__batida {
+  position: absolute;
+  inset: 0;
+}
+
+/* Acender devagar (0,6 s), apagar mais rápido (0,4 s): o corpo piora aos poucos e o alívio é imediato. */
+.pp-corpo__verde,
+.pp-corpo__borda {
+  transition: opacity 400ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.pp-corpo__verde[data-acesa],
+.pp-corpo__borda[data-acesa] {
+  transition-duration: 600ms;
+}
+
+/* Veneno: o mapa todo levemente verde, mais forte nas bordas, como enjoo. */
+.pp-corpo__verde {
+  background: radial-gradient(ellipse 80% 75% at 50% 50%, rgb(96 150 40 / 0.16) 0%, rgb(78 138 32 / 0.26) 55%, rgb(44 104 20 / 0.66) 100%);
+}
+
+/* Vida baixa: a vinheta vermelha que bate como coração, no máximo 1 batida por segundo (1,1 s). */
+.pp-corpo__batida {
+  background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, rgb(118 0 8 / 0.5) 80%, rgb(150 6 12 / 0.92) 100%);
+  opacity: 0.4;
+}
+
+.pp-corpo__borda[data-acesa] .pp-corpo__batida {
+  animation: pp-corpo-batida 1100ms infinite;
+  will-change: opacity;
+}
+
+/* Sobe rápido e desce devagar: a batida sente como pulso, não como pisca-pisca. */
+@keyframes pp-corpo-batida {
+  0% {
+    opacity: 0.4;
+    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  22% {
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  100% {
+    opacity: 0.4;
+  }
+}
+
+/* Movimento reduzido: fica só a cor, parada. */
+@media (prefers-reduced-motion: reduce) {
+  .pp-corpo__borda[data-acesa] .pp-corpo__batida {
+    animation: none;
+    opacity: 0.8;
+  }
+}

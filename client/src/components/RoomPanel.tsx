@@ -24,6 +24,7 @@ import type { PartySectionProps } from './PartySection'
 import { GrupoCompacto } from './GrupoCompacto'
 import type { CenaNaOrdem } from '../lib/grupoPorCena'
 import { PeriodoDaSessaoSection, type PeriodoDaSessaoSectionProps } from './PeriodoDaSessaoSection'
+import { CorpoNaTelaSection, type CorpoNaTelaSectionProps } from './CorpoNaTelaSection'
 import type { TableScreenSectionProps } from './TableScreenSection'
 import type { TravelLogSectionProps } from './TravelLogSection'
 import { FEATURES, type FeatureFlags } from '../lib/features'
@@ -70,6 +71,8 @@ export interface RoomPanelProps {
   secretCheck?: SecretCheckSectionProps
   /** Seção "Período" (Dia/Tarde/Noite da sessão e cena externa). Ausente = sem a seção. Aparece com a sala aberta ou fechada. */
   periodo?: PeriodoDaSessaoSectionProps
+  /** Seção "O corpo na tela" (vida baixa, veneno, bêbado na tela de quem joga). Ausente = sem a seção. Logo abaixo do Período. */
+  corpoNaTela?: CorpoNaTelaSectionProps
   /** "Diário de viagens" (G15), logo abaixo do Grupo. Ausente = sem a seção (mapa solto: não há viagem). */
   travelLog?: TravelLogSectionProps
   tunnel: TunnelState
@@ -784,6 +787,7 @@ export function RoomPanel({
   tokens,
   party,
   periodo,
+  corpoNaTela,
   onAssign,
   onUnassign,
   onLend,
@@ -824,6 +828,7 @@ export function RoomPanel({
         {rpg}
         {/* DIA/TARDE/NOITE também sem sala: o mestre escolhe o período antes de abrir a mesa. */}
         {periodo !== undefined && <PeriodoDaSessaoSection {...periodo} />}
+        {corpoNaTela !== undefined && <CorpoNaTelaSection {...corpoNaTela} />}
       </section>
     )
   }
@@ -865,6 +870,7 @@ export function RoomPanel({
 
       {/* O período depois do Grupo e das Pistas: muda entre as cenas. */}
       {periodo !== undefined && <PeriodoDaSessaoSection {...periodo} />}
+      {corpoNaTela !== undefined && <CorpoNaTelaSection {...corpoNaTela} />}
 
       {/* Personagens e Contas no fim: o Grupo é o que o mestre consulta a cada cena. */}
       {rpg}

@@ -295,6 +295,8 @@ export interface HostBridgeDeps {
   onEsbarrouNaParede?: HostSessionOptions['onEsbarrouNaParede']
   /** DIA/TARDE/NOITE: o período da sessão no mestre. O jogador só recebe o da cena dele (`luzParaJogador`). */
   getPeriodo?: () => PeriodoLido | null
+  /** O CORPO NA TELA: os efeitos ligados na aventura (`HostSessionOptions.getCorpoNaTela`). */
+  getCorpoNaTela?: HostSessionOptions['getCorpoNaTela']
   /** TELA DA MESA: quantas telas estão conectadas mudou (entrou, caiu, sala fechou). */
   onTableScreensChange?: (screens: number) => void
   /** Chamado NOVO de um jogador: o bipe. A linha na caixa "Chamados" a ponte já põe. */

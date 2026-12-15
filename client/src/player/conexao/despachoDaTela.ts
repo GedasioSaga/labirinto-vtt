@@ -8,6 +8,7 @@ import { parsePlayerHazards, isHazardKind } from '../../lib/hazards'
 import { parseSnapshotPlaces, parseElsewhere } from '../../net/protocol'
 import { parsePlayerAreaTriggers } from '../../lib/areaTriggers'
 import { lerLuzDoJogador } from '../../lib/periodo'
+import { lerCorpoNaTela } from '../../regras/corpoNaTela'
 import { lerPortasPorAtravessar } from '../../lib/portasPorAtravessar'
 import type { criarTelaDoMestre } from './telaDoMestre'
 import type { criarNotasAcoesELaser } from './notasAcoesELaser'
@@ -75,7 +76,9 @@ export function criarDespachoDaTela(ctx: ContextoDoDespachoDaTela) {
         const gente = opcional('vida', data.vida, lerGenteDaVida)
         // R0.3: os cones, as marcas e as ondas na mesma `vida`; ausente = nenhum.
         const avisosDaVida = data.vida === undefined ? undefined : opcional('vida', data.vida, lerAvisosDaVida)
-        ctx.applySnapshot(data.rev, data.map, data.vision, explored, ownTokens, concealed, batalha, caminhos, partyTokens, hazards, sceneName, where, gatilhos, andares, luz, glimpses, elsewhere, peek, waiting, porAtravessar, olhares, alto, lerOndas(data.ondas), gente, avisosDaVida, explored === undefined ? undefined : (data.explored as ExploredWire)) // as: `decodeExploration` validou o fio acima (torto = `explored` undefined)
+        // O CORPO NA TELA: só a configuração do mestre; torto sai sozinho (tolerante) e vale "nenhum".
+        const corpoNaTela = opcional('corpoNaTela', data.corpoNaTela, lerCorpoNaTela) ?? undefined
+        ctx.applySnapshot(data.rev, data.map, data.vision, explored, ownTokens, concealed, batalha, caminhos, partyTokens, hazards, sceneName, where, gatilhos, andares, luz, glimpses, elsewhere, peek, waiting, porAtravessar, olhares, alto, lerOndas(data.ondas), gente, avisosDaVida, corpoNaTela, explored === undefined ? undefined : (data.explored as ExploredWire)) // as: `decodeExploration` validou o fio acima (torto = `explored` undefined)
         // TRANSIÇÃO ESPECIAL: o mapa da travessia chegou (e o `sceneName` dele); a cena que esperava por ele pode tocar.
         ctx.soltarMapaDaTransicao?.(true)
         return

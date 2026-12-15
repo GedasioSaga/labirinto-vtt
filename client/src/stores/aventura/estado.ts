@@ -10,6 +10,7 @@ import type { Bounds, Camera, Point } from '../../pixi/world'
 import type { OffFloor } from '../../lib/offFloor'
 import type { CenaDaRotina, MovimentoDaRotina } from '../../lib/rotinaDoNpc'
 import type { Adventure } from '../../lib/adventure'
+import type { CorpoNaTela } from '../../regras/corpoNaTela'
 import type { AgendaDaCampanha } from '../../lib/agendaDaCampanha'
 import type { Personagem } from '../../lib/personagem'
 import type { PastaAberta, RpgDaPasta } from '../../lib/pastasDeMapas'
@@ -278,6 +279,12 @@ export interface AdventureState {
    * aventura vira uma antes (`virarAventura`). O mesmo período de novo não muda nada.
    */
   setPeriodo: (periodo: Periodo) => void
+  /**
+   * O CORPO NA TELA (`regras/corpoNaTela.ts`): troca os 3 efeitos da tela de quem joga. Grava em
+   * `adventure.corpoNaTela` e pede Salvar como o período, fora do desfazer da cena aberta. Mapa que ainda
+   * não era aventura vira uma antes (`virarAventura`).
+   */
+  setCorpoNaTela: (corpo: CorpoNaTela) => void
   /**
    * SISTEMA DE RPG da aventura (um só, para todas as cenas); `null` tira. Pede
    * Salvar como a agenda, fora do desfazer da cena aberta. `false` no mapa

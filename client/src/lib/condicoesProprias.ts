@@ -5,6 +5,7 @@ import { CORES_DE_CONDICAO, DESENHO_NOVO_ORDEM, ehDesenhoDoRework, type DesenhoD
 import { desenhoDoIcone, ehIconeDoCatalogo, nomeDoIcone, type IdDoIcone } from './iconesDeCondicao/catalogo'
 import { gatilhoLido } from './itens/pecasDoItem'
 import { parseHexColor } from './tokenColor'
+import { ehEfeitoNaTela } from '../regras/corpoNaTela'
 import { CONDITION_INK, TOKEN_CONDITION_SYMBOLS, type ConditionSymbol, type ConditionSymbolPoint } from './tokenConditions'
 
 export { camposDoDesenho, CORES_DE_CONDICAO, corDaPaleta, type NomeDaCorDeCondicao } from './condicoes/paletaEDesenho'
@@ -596,6 +597,9 @@ function comCamposDoRework(lida: CondicaoPropria, cru: object): CondicaoPropria 
   if (confira !== null) comCampos.confira = confira
   const origem = origemLida(campoDe(cru, 'origem'))
   if (origem !== null) comCampos.origem = origem
+  // O CORPO NA TELA: o efeito que este app não conhece só some (a condição continua igual).
+  const efeitoNaTela = campoDe(cru, 'efeitoNaTela')
+  if (ehEfeitoNaTela(efeitoNaTela)) comCampos.efeitoNaTela = efeitoNaTela
   return comCampos
 }
 
@@ -651,7 +655,8 @@ export function temCampoDoRework(condicao: CondicaoPropria): boolean {
     condicao.prazo !== undefined ||
     condicao.saidas !== undefined ||
     condicao.confira !== undefined ||
-    condicao.origem !== undefined
+    condicao.origem !== undefined ||
+    condicao.efeitoNaTela !== undefined
   )
 }
 

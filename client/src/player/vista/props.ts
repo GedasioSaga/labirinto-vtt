@@ -21,6 +21,7 @@ import type { SharedRoute } from '../playerConnection'
 import type { ZoomLimits, ZoomStepRequest } from '../playerZoom'
 import type { PersonalNote } from '../personalNotes'
 import type { EspelhoDaCamera } from '../espelhoDaCamera'
+import type { EfeitosDoCorpo } from '../../regras/corpoNaTela'
 
 /** Pedido de "leve a câmera até este ponto" (Minhas notas e os pontos conhecidos da aba Lugares). */
 export interface FocusPointRequest {
@@ -323,6 +324,11 @@ export interface PlayerViewProps {
    * do piso de baixo (segue, com `vistaDeBaixo`). Referência estável. Ausente = câmera só desta tela.
    */
   espelhoDaCamera?: EspelhoDaCamera
+  /**
+   * O CORPO NA TELA: os efeitos de agora da ficha dela (`efeitosDaJogadora`, `regras/corpoNaTela.ts`). Só o balanço
+   * e o tremor entram aqui (na câmera, `efeitosDaTela/corpoNaCamera.ts`); a cor é da camada da página. Ausente = parado.
+   */
+  corpoNaTela?: EfeitosDoCorpo
   /** TERRENO ALTO: fundo do canvas e do mapa transparentes, para a vista do piso de baixo aparecer por trás. */
   fundoTransparente?: boolean
   /**

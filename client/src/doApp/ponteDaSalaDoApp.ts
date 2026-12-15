@@ -216,6 +216,8 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
       useToastStore.getState().push('info', invisivel ? `${nome} esbarrou na parede invisível` : `${nome} esbarrou numa parede que ainda estava na névoa`),
     // O período vai no snapshot recortado (`luzParaJogador`): só o da cena de cada jogador, nunca hora.
     getPeriodo: () => periodoDaSessao(useAdventureStore.getState()),
+    // O CORPO NA TELA: só a configuração viaja; o efeito sai da ficha de cada jogadora na página dela.
+    getCorpoNaTela: () => useAdventureStore.getState().adventure?.corpoNaTela ?? null,
     onTableScreensChange: setTableScreens,
     // B1 — sinal do jogador: o canvas desenha pela store e o bipe avisa quem não está olhando.
     // G6 — sinal de cena de FUNDO não vira ping aqui (as coordenadas são de

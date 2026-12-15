@@ -2,7 +2,7 @@
 import type { Token } from '../../types/map'
 import type { Camera } from '../../pixi/world'
 import { vistaDaCamera } from '../../pixi/drawTexturas'
-import { snapToPhysicalPixel } from '../../pixi/pixelAlign'
+import { posicionarMundo } from '../efeitosDaTela/corpoNaCamera'
 import { rebasePinch, zoomStepAnimation, zoomStepNow, type ZoomDirection } from '../playerZoom'
 import { prefersReducedMotion } from './constantes'
 import { syncTokenLift } from './fichas'
@@ -22,9 +22,9 @@ export function applyCamera(scene: Scene, zoomLayers: ZoomLayersTiming = 'agora'
   if (seguida !== null) scene.camera = { ...seguida }
   // A câmera em px de tela, como o `dataset.camera` do palco da Arena: a jornada por cliques acha a casa na tela.
   scene.app.canvas.dataset.camera = `${scene.camera.x} ${scene.camera.y} ${scene.camera.scale}`
-  const res = scene.app.renderer.resolution
-  // Pixel físico inteiro: traço fino alinhado (pixelAlign.ts) não depende do pan.
-  scene.world.position.set(snapToPhysicalPixel(scene.camera.x, res), snapToPhysicalPixel(scene.camera.y, res))
+  // Pixel físico inteiro: traço fino alinhado (pixelAlign.ts) não depende do pan. Com o corpo na tela ligado
+  // (veneno, bêbado), soma o deslocamento de agora, sem o encaixe quando gira.
+  posicionarMundo(scene)
   // O mundo escala já, em todo caminho: o ponto sob o dedo nunca espera o quadro.
   scene.world.scale.set(scene.camera.scale)
   // A textura repetida cobre só o que está à vista (`ajustarAVista`, drawTexturas.ts).

@@ -37,6 +37,9 @@ import { recadosERespostas } from './pagina/recadosERespostas'
 import { avisosERecusas } from './pagina/avisosERecusas'
 import { telasPorCima } from './pagina/telasPorCima'
 import { telaForaDaMesa } from './pagina/telaForaDaMesa'
+import { CorpoNaTela } from './efeitosDaTela/CorpoNaTela'
+import { efeitosDaJogadora, SEM_EFEITOS_DO_CORPO } from '../regras/corpoNaTela'
+import { efeitosDoCorpoLigados } from './painel/ajustes'
 import './player.css'
 export { welcomeName } from './pagina/memoriaDaEntrada'
 
@@ -88,6 +91,8 @@ export function Session(props: SessionProps) {
   if (estaNaMesa(state)) {
     const telaDaMesa = calcularTelaDaMesa({ ...fichasEInventario, ...menusNotasECaminho, ...revelacaoECartoes, state })
     const { otherFloor, walkerId, playingMap, noCardOnTop, clueCardOpen, actionReply } = telaDaMesa
+    // O CORPO NA TELA: o efeito sai só das fichas DELA (o recorte já não traz a vida de outra), com o que o mestre ligou.
+    const efeitosDoCorpo = efeitosDoCorpoLigados(settings) ? efeitosDaJogadora(state.map.tokens, ownTokens, state.corpoNaTela) : SEM_EFEITOS_DO_CORPO
     return (
       <PlayerErrorBoundary onReconnect={() => connection.reconnect()}>
         {/* BATALHA F2 (S8): o invólucro que treme. Absoluto e sem z-index: não muda a pilha nem o bloco das peças fixas do mapa. */}
@@ -126,6 +131,7 @@ export function Session(props: SessionProps) {
               arrivalKey={state.map.id}
               vistaDeBaixo={{ filtro: filtroDaAltura }}
               espelhoDaCamera={espelhoDaCamera}
+              corpoNaTela={efeitosDoCorpo}
             />
           )}
           <PlayerView
@@ -257,9 +263,11 @@ export function Session(props: SessionProps) {
             fundoTransparente={vistaDeBaixo !== undefined}
             espelhoDaCamera={espelhoDaCamera}
             fichasDeCima={fichasDeCima}
+            corpoNaTela={efeitosDoCorpo}
           />
           </>
         )}
+        <CorpoNaTela efeitos={efeitosDoCorpo} />
         </div>
         {batalhaNoMapa({ ...telaDaMesa, ...fichasEInventario, ...props, ...estadoEFerramentas, state })}
         {painelDoJogador({ ...medidaEConversa, ...fichasEInventario, ...estadoEFerramentas, ...pinoAbertoEPuzzle, ...menusNotasECaminho, ...props, ...telaDaMesa, ...documentos, state })}

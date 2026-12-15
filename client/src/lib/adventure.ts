@@ -1,6 +1,7 @@
 import type { MapData, ModeloDeCamadas, Periodo } from '../types/map'
 import { lerModeloDeCamadas } from './camadas/arquivo'
 import { lerPeriodo, PERIODO_PADRAO } from './periodo'
+import { lerCorpoNaTela, type CorpoNaTela } from '../regras/corpoNaTela'
 import { lerAgenda, type AgendaDaCampanha } from './agendaDaCampanha'
 import { estadosDoArquivo, type EstadoDoMundo } from './estadoDoMundo'
 import { cabinesDoArquivo, type CabineDeTransporte } from './cabine'
@@ -120,6 +121,11 @@ export interface Adventure {
    * abre como 'dia'; valor torto sai. Aditivo: `ADVENTURE_VERSION` não muda.
    */
   periodo?: Periodo
+  /**
+   * O CORPO NA TELA (`regras/corpoNaTela.ts`): os 3 efeitos da tela de quem joga (vida baixa, veneno, bêbado), cada
+   * um com chave e força. Ausente = todos desligados. Vai ao jogador só ligado (`corpoParaOFio`). Aditivo, como o período.
+   */
+  corpoNaTela?: CorpoNaTela
   /**
    * MOCHILA NA FICHA (`lib/mochila/marcador.ts`): a versão da migração que já
    * trouxe a mochila e a bolsa dos bonecos para as fichas DESTA aventura
@@ -313,6 +319,8 @@ export function parseAdventure(json: string): Adventure {
   const camadas = lerModeloDeCamadas(parsed.camadas)
   // PERÍODO DA SESSÃO: idem; 'manha' antigo abre como 'dia' e nunca volta ao arquivo.
   const periodo = lerPeriodo(parsed.periodo)
+  // O CORPO NA TELA: idem; torto abre sem o campo (tudo desligado).
+  const corpoNaTela = lerCorpoNaTela(parsed.corpoNaTela) ?? undefined
   // MOCHILA NA FICHA: o marcador torto conta como ausente (aventura ainda não migrada).
   const mochilaMigrada = marcadorDaMochilaDoArquivo(parsed.mochilaMigrada)
   // HOJE NA SESSÃO: só ids de cenas que existem; lista vazia ou torta grava sem a chave.
@@ -334,6 +342,7 @@ export function parseAdventure(json: string): Adventure {
     ...(fichasNoAcervo === undefined ? {} : { fichasNoAcervo }),
     ...(camadas === undefined ? {} : { camadas }),
     ...(periodo === undefined ? {} : { periodo }),
+    ...(corpoNaTela === undefined ? {} : { corpoNaTela }),
     ...(mochilaMigrada === undefined ? {} : { mochilaMigrada }),
     ...(fixadas === undefined ? {} : { fixadas }),
     ...(mesa === undefined ? {} : { mesa }),

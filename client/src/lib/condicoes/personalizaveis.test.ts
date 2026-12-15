@@ -50,9 +50,9 @@ function efeitoDaFicha(ficha: CondicaoDeFabrica): Record<string, unknown> {
 }
 
 describe('E1 (1): a foto de hoje', () => {
-  it('as 36 de fábrica traduzem igual à foto, em cada pedido', () => {
+  it('as 37 de fábrica traduzem igual à foto, em cada pedido', () => {
     expect(foto.pedidos).toEqual(PEDIDOS)
-    expect(LISTA_DA_FABRICA).toHaveLength(36)
+    expect(LISTA_DA_FABRICA).toHaveLength(37)
     expect(Object.keys(foto.traducoes)).toEqual(LISTA_DA_FABRICA.map((condicao) => condicao.id))
     for (const [id, esperadas] of Object.entries(foto.traducoes)) {
       const condicao = condicaoDaFabrica(id)

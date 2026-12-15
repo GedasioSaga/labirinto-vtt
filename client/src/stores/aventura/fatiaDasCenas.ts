@@ -295,6 +295,14 @@ export function criarFatiaDasCenas(ctx: ContextoDaAventura) {
       set({ adventure: comPeriodo(adventure, periodo), structureDirty: true })
     },
 
+    setCorpoNaTela: (corpo) => {
+      // Como o período: o mapa sem aventura vira uma, para ter onde guardar.
+      if (get().adventure === null) get().virarAventura(null)
+      const { adventure } = get()
+      if (adventure === null) return
+      set({ adventure: { ...adventure, corpoNaTela: corpo }, structureDirty: true })
+    },
+
     definirCenaInicial: (sceneId) => {
       const { adventure } = get()
       if (adventure === null || adventure.startSceneId === sceneId || !adventure.scenes.some((entry) => entry.id === sceneId)) return false

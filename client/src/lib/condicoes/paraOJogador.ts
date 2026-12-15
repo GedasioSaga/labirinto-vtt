@@ -20,5 +20,7 @@ export function condicaoParaOJogador(propria: CondicaoPropria): CondicaoPropria 
   if (propria.pecas !== undefined || pecas.length > 0) vista.pecas = pecas
   if (prazo !== undefined) vista.prazo = prazo
   if (saidas !== undefined) vista.saidas = saidas
+  // O CORPO NA TELA: o efeito vai à página da jogadora, que o acende só na ficha dela (`regras/corpoNaTela.ts`).
+  if (propria.efeitoNaTela !== undefined) vista.efeitoNaTela = propria.efeitoNaTela
   return vista
 }

@@ -143,6 +143,7 @@ export interface DepsDaVisao extends FontesDaSemente {
   getWorld: () => HostWorld
   getBatalha?: HostBridgeDeps['getBatalha']
   getPeriodo?: HostBridgeDeps['getPeriodo']
+  getCorpoNaTela?: HostBridgeDeps['getCorpoNaTela']
   /** A pilha de avisos do editor: os do teste entram nela marcados "Teste ·". */
   avisos: ToastSink
   abrirCanal: () => Canal
@@ -519,6 +520,7 @@ export function criarControladorDaVisao(deps: DepsDaVisao): ControladorDaVisao {
       getWorld: () => mundoDoTeste(s),
       getBatalha: deps.getBatalha,
       getPeriodo: deps.getPeriodo,
+      getCorpoNaTela: deps.getCorpoNaTela,
       // Tudo o que o jogador de teste muda vai para a camada da sessão, nada para as stores.
       ...criarEscritoresDeTeste(s.camada, deps.getWorld),
       // A ficha pode já estar em outro lugar no teste (geração nova depois de "Trocar ficha").

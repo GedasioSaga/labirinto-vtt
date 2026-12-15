@@ -3291,6 +3291,110 @@
     }
    }
   ],
+  "bebado": [
+   {
+    "nome": "Bêbado",
+    "turnos": null,
+    "regras": {
+     "condId": "bebado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "notas": [
+      "A vista balança."
+     ],
+     "saidas": [
+      {
+       "tipo": "cura"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Bêbado",
+    "turnos": null,
+    "regras": {
+     "condId": "bebado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "notas": [
+      "A vista balança."
+     ],
+     "saidas": [
+      {
+       "tipo": "cura"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Bêbado",
+    "turnos": null,
+    "regras": {
+     "condId": "bebado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "notas": [
+      "A vista balança."
+     ],
+     "saidas": [
+      {
+       "tipo": "cura"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "regras": {
+     "condId": "bebado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "notas": [
+      "A vista balança."
+     ],
+     "saidas": [
+      {
+       "tipo": "cura"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Bêbado",
+    "turnos": null,
+    "regras": {
+     "condId": "bebado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "notas": [
+      "A vista balança."
+     ],
+     "saidas": [
+      {
+       "tipo": "cura"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Bêbado",
+    "turnos": null,
+    "regras": {
+     "condId": "bebado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "notas": [
+      "A vista balança."
+     ],
+     "saidas": [
+      {
+       "tipo": "cura"
+      }
+     ]
+    }
+   }
+  ],
   "regenerando": [
    {
     "nome": "Regenerando",

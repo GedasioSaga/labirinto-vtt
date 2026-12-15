@@ -26,6 +26,7 @@ import { type HostSessionOptions } from '../contratoDaSessao'
 import { type PlayerRecord } from './registrosDaSessao'
 import { type PapeisDosDocumentos } from '../../documentos/recorte'
 import { type VidaNoFio } from '../protocoloDaVida'
+import { corpoParaOFio } from '../../regras/corpoNaTela'
 
 // RECORTE NA SESSÃO: a vista que vai a cada jogador. O snapshot (com as camadas do mapa:
 // barras, formas, pastilhas, auras), a chave da tela, o patch contra a última tela mandada
@@ -405,6 +406,9 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     const pisoDele = pisoOf(playerId, map)
     const luz = luzParaJogador(map, sessao, pisoDele)
     if (luz !== null) base.luz = luz
+    // O CORPO NA TELA: só a configuração (3 chaves e números, só os ligados); nunca a vida nem a condição de outra ficha.
+    const corpoNaTela = corpoParaOFio(options.getCorpoNaTela?.())
+    if (corpoNaTela !== null) base.corpoNaTela = corpoNaTela
     // A vista do piso de baixo leva a tinta DELE quando é outra (cada piso no seu tema); igual, nada a mais sai.
     const luzDeBaixo = alto?.abaixo === undefined ? undefined : luzDoPisoDeBaixo(map, sessao, pisoDele)
     if (alto !== null) base.alto = alto.abaixo === undefined || luzDeBaixo === undefined ? alto : { ...alto, abaixo: { ...alto.abaixo, luz: luzDeBaixo } }
@@ -463,6 +467,8 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
       map === null || periodoAqui === null ? null : periodoDaCena(map, periodoAqui),
       factorFor(playerId),
       equipe === null ? null : [...equipe].sort(),
+      // O CORPO NA TELA: o mestre ligou ou mudou a força, e a tela sai de novo sem o mapa mudar.
+      corpoParaOFio(options.getCorpoNaTela?.()),
     ])
   }
 

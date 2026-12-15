@@ -168,6 +168,7 @@ export function criarAberturaDaSalaNaPonte(ctx: ContextoDaAberturaDaSala) {
         motivoDoDarNaLuta: deps.motivoDoDarNaLuta,
         onEsbarrouNaParede: deps.onEsbarrouNaParede,
         getPeriodo: deps.getPeriodo,
+        getCorpoNaTela: deps.getCorpoNaTela,
         jogosDeMesa: deps.jogosDeMesa,
         restoreSeats,
         restoreExploration,

@@ -89,6 +89,7 @@ type PropsSemPadrao =
   | 'arrivalKey'
   | 'vistaDeBaixo'
   | 'espelhoDaCamera'
+  | 'corpoNaTela'
 
 /** O `latest` do `PlayerViewDoCanvas`: o que as funções da cena leem por `latestRef.current`. */
 export type UltimasDaVista = {

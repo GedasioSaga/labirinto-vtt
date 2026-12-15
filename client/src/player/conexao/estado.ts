@@ -6,6 +6,7 @@ import type { PlayerHazard } from '../../lib/hazards'
 import type { PlayerAreaTrigger } from '../../lib/areaTriggers'
 import type { Exploration } from '../../lib/exploration'
 import type { LuzDoJogador } from '../../lib/periodo'
+import type { CorpoNaTela } from '../../regras/corpoNaTela'
 import type { TokenDoPersonagem } from '../../net/protocoloDoPersonagem'
 import type { ResumoDoLivro } from '../../lib/livroDeRegras'
 import type { Personagem } from '../../lib/personagem'
@@ -123,6 +124,8 @@ export interface PlayerState {
   andares?: PlayerFloors
   /** DIA/TARDE/NOITE: o período da cena dele e a tinta desse período. Ausente = dia (ou mestre sem período). */
   luz?: LuzDoJogador
+  /** O CORPO NA TELA: os efeitos que o mestre ligou (só a configuração). Ausente = nenhum; o efeito sai da ficha dela (`efeitosDaJogadora`). */
+  corpoNaTela?: CorpoNaTela
   /**
    * PORTAS POR ATRAVESSAR: ids das portas do mapa recebido cujo outro lado ainda
    * está na névoa para ele (a tela desenha um ponto claro nelas). Só id de porta

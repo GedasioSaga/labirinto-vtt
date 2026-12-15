@@ -10,6 +10,7 @@ import type { ChatHistory } from '../../lib/chatStore'
 import type { ContasNaSala } from '../../lib/contasDosJogadores'
 import type { RollDie } from '../../lib/dice'
 import type { PeriodoLido } from '../../lib/periodo'
+import type { CorpoNaTela } from '../../regras/corpoNaTela'
 import type { CatalogoDeJogosDeMesa } from '../jogoDeMesaNoHost'
 import type { PecaDoAcervo } from '../../puzzles/tipos'
 import type { Documento } from '../../documentos/tipos'
@@ -102,6 +103,11 @@ export interface HostSessionOptions {
    * dele (`luzParaJogador`); à noite a visão dele cai (`raioNoPeriodo`).
    */
   getPeriodo?: () => PeriodoLido | null
+  /**
+   * O CORPO NA TELA (`regras/corpoNaTela.ts`): os 3 efeitos que o mestre ligou na aventura, lidos a cada recorte.
+   * Vão no snapshot só ligados (`corpoParaOFio`); a página calcula o efeito com a ficha DELA. Ausente = nada sai.
+   */
+  getCorpoNaTela?: () => CorpoNaTela | null
   /**
    * JOGOS DE MESA: os motores que as mesas do mapa oferecem (id → motor do
    * contrato, `lib/jogosDeMesa/contrato.ts`). Ausente = os do app

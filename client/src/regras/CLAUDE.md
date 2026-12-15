@@ -30,6 +30,8 @@ A regra que o mestre (`net/hostSession.ts` e os módulos de `net/sessao/`, que d
   - `vistoPorTodas` (Todos ou mapa solto): `jogadorVeOCronometro`, o abalo do vigia e o "Todos veem" do cartão do mestre.
 - `pocas.ts` (POÇAS DE LÍQUIDO, 15/12/2026): os líquidos e as cores, os limites do raio e dos efeitos, a poça num ponto, a poça PISADA (entrou numa com efeito ligado; ficar dentro não conta) e a frase do aviso.
   - Quem chama: `components/PocaControls.tsx`, `stores/mapa/fatiaDasPocas.ts`, `pixi/pocaNoEditor.ts`, `pixi/pocasDoMapa.ts`, `lib/doMapFile/pocasDoArquivo.ts` e `doApp/vigiaDasPocas.tsx` (o aviso na Caixa do mestre). Os efeitos só avisam; quem aplica é o mestre.
+- `corpoNaTela.ts` (O CORPO NA TELA, 15/12/2026): os 3 efeitos que o mestre liga na aventura (vida baixa com limiar, veneno, bêbado; cada um com força), a leitura tolerante (`lerCorpoNaTela`), o que vai ao fio (`corpoParaOFio`, só os ligados) e o efeito de uma ficha (`efeitosDoCorpo`: vida abaixo do limiar, `envenenado` e a condição com `efeitoNaTela`) e da jogadora (`efeitosDaJogadora`, só as fichas DELA, o maior de cada).
+  - Quem chama: `lib/adventure.ts` (o campo `corpoNaTela`), `lib/condicoesProprias.ts` (`ehEfeitoNaTela`), `net/sessao/recorteNaSessao.ts` (o snapshot e a chave da sessão), `player/conexao/despachoDaTela.ts` (a leitura), `player/main.tsx` (o efeito da tela dela) e `components/CorpoNaTelaSection.tsx` (Grupo › O corpo na tela).
 - `batalha/`: as regras da batalha (alcance dos selos, selos da carta, caixa REAÇÃO). Leia o `CLAUDE.md` de lá.
 
 ## Como testar

@@ -38,6 +38,7 @@ import { OWN_TOKEN_CSS } from './vista/fichas'
 import { avisarCamadaQueFalhou } from './vista/naCamada'
 import { NENHUMA_FICHA_NA_TELA, type PlayerViewProps } from './vista/props'
 import type { Scene } from './vista/cena'
+import { ligarCorpoNaCamera } from './efeitosDaTela/corpoNaCamera'
 import { criarGenteNaCena, type GenteNaCena } from './vista/genteNaCena'
 import { desenharChaoDaBatalha, sincronizarChaoDaBatalha, ajustarGradeDaBatalhaAVista, syncAnelDaVez, syncJudge } from './vista/batalhaNaCena'
 import { applyCamera, startOwnerPulse, setCameraFromApp, stepZoom, snapTokenToMap } from './vista/cameraDaCena'
@@ -170,6 +171,7 @@ function PlayerViewDoCanvas({
   arrivalKey,
   vistaDeBaixo,
   espelhoDaCamera,
+  corpoNaTela,
   fundoTransparente = false,
   fichasDeCima = SEM_FICHAS_DE_CIMA,
 }: PlayerViewProps & { onContextoPerdido: () => void; onNaoIniciou: (motivo: string) => void; modoLeve: boolean }) {
@@ -262,6 +264,7 @@ function PlayerViewDoCanvas({
     arrivalKey,
     vistaDeBaixo,
     espelhoDaCamera,
+    corpoNaTela,
     fundoTransparente,
     fichasDeCima,
   }
@@ -387,6 +390,8 @@ function PlayerViewDoCanvas({
         reportZoomLimits(scene.camera.scale)
       }
       sceneRef.current = scene
+      // O CORPO NA TELA: o tremor e o balanço na câmera; o relógio se solta sozinho com o mundo destruído.
+      ligarCorpoNaCamera(app, scene, () => latestRef.current.corpoNaTela)
       // CEGUEIRA: as ondas que já chegaram antes do Pixi ficar pronto.
       camadaDasOndas.mostrar(latestRef.current.ondas, latestRef.current.map.grid)
       // A VIDA (R0.3): a gente de fundo e o que ela vê, na faixa `genteDaVida` (acima da névoa, abaixo dos telhados, das fichas e da luz).

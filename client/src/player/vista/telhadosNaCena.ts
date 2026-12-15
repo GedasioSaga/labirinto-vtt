@@ -92,6 +92,8 @@ export function fotografarArea(scene: Scene, points: readonly RegionPoint[]): Co
   const { world, tokens, lastSeen } = scene
   const posicao = { x: world.position.x, y: world.position.y }
   const escala = { x: world.scale.x, y: world.scale.y }
+  // O CORPO NA TELA gira o mundo (o balanço do bêbado, `efeitosDaTela/corpoNaCamera.ts`): a foto sai sem o giro.
+  const giro = world.rotation
   const fichasVisiveis = tokens.visible
   const lembrancaVisivel = lastSeen.visible
   let textura: Texture | null = null
@@ -99,6 +101,7 @@ export function fotografarArea(scene: Scene, points: readonly RegionPoint[]): Co
     // O mundo sem a câmera: o recorte é em px do mapa, seja qual for o zoom.
     world.position.set(0, 0)
     world.scale.set(1)
+    world.rotation = 0
     tokens.visible = false
     lastSeen.visible = false
     textura = scene.app.renderer.generateTexture({ target: world, frame: new Rectangle(x, y, w, h), resolution })
@@ -108,6 +111,7 @@ export function fotografarArea(scene: Scene, points: readonly RegionPoint[]): Co
   } finally {
     world.position.set(posicao.x, posicao.y)
     world.scale.set(escala.x, escala.y)
+    world.rotation = giro
     tokens.visible = fichasVisiveis
     lastSeen.visible = lembrancaVisivel
   }

@@ -44,6 +44,9 @@ export interface TokenHealth {
  */
 export type TokenCondition = 'envenenado' | 'caido' | 'dormindo' | 'atordoado' | 'invisivel' | 'lento'
 
+/** O CORPO NA TELA (`regras/corpoNaTela.ts`): o efeito que uma condição pede na tela de quem joga com a ficha. */
+export type EfeitoNaTela = 'vidaBaixa' | 'veneno' | 'balanco'
+
 /**
  * PRAZO DE UMA CONDIÇÃO NA FICHA (Fase 3, 15/11/2026): quantos turnos a
  * pastilha de mesmo nome ainda dura e, se for o caso, quanta vida ela tira por
@@ -118,6 +121,11 @@ export interface CondicaoPropria {
    * Lida em `lerCondicaoPropria` (lib/condicoesProprias.ts); torta some (a condição fica do Mestre).
    */
   origem?: OrigemDaCondicao
+  /**
+   * O CORPO NA TELA (PLANO.md das mecânicas novas, §2): o efeito na tela de quem joga com a ficha, se o mestre o
+   * ligou em Grupo › O corpo na tela. Ausente = nenhum. Lido em `lerCondicaoPropria`; torto some.
+   */
+  efeitoNaTela?: EfeitoNaTela
 }
 
 /** De que jogador e de que ficha a condição veio (`CondicaoPropria.origem`). */

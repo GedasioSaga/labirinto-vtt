@@ -7,6 +7,7 @@ import { type SnapshotPlaces, type OwnTokenElsewhere, type CampoDaTela, VIEW_REJ
 import type { PlayerAreaTrigger } from '../../lib/areaTriggers'
 import type { PlayerFloors } from './partesDoEstado'
 import type { LuzDoJogador } from '../../lib/periodo'
+import type { CorpoNaTela } from '../../regras/corpoNaTela'
 import type { RoofPeek, OlharDaVisao } from '../../lib/fogFilter'
 import type { TerrenoAlto } from '../../lib/terrenoAlto'
 import { comCamadasDoJogadorLidas } from '../../lib/camadas/doJogador'
@@ -89,6 +90,7 @@ export function criarTelaDoMestre(ctx: ContextoDaTela) {
     ondas: RegionPoint[] | undefined,
     gente: FiguranteNoFio[] | undefined,
     avisosDaVida: AvisosDaVidaNaTela | undefined,
+    corpoNaTela: CorpoNaTela | undefined,
     exploredWire?: ExploredWire,
   ): void {
     if (rev <= ctx.state.rev) return
@@ -155,6 +157,7 @@ export function criarTelaDoMestre(ctx: ContextoDaTela) {
       gatilhos,
       andares,
       luz,
+      corpoNaTela,
       porAtravessar: doorsToCross,
       olhares,
       ondas,
@@ -295,6 +298,8 @@ export function criarTelaDoMestre(ctx: ContextoDaTela) {
       ondas,
       gente,
       avisosDaVida,
+      // O CORPO NA TELA fica fora do patch (`extrasOf`): mudou, o mestre manda a tela inteira.
+      ctx.state.corpoNaTela,
       exploredWire,
     )
   }
