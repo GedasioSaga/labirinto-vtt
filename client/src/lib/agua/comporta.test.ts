@@ -9,7 +9,7 @@ import { filterMapForPlayer } from '../fogFilter'
 import { deserializeMap, serializeMap } from '../mapFile'
 import { createEmptyMap } from '../mapFactory'
 import { validateTokenMove } from '../moveValidation'
-import { corteDoRio, noTrechoSeco, noTrechoSecoDoRecorte } from './comporta'
+import { corteDoRio, noTrechoSeco, noTrechoSecoDoRecorte, sNoRio } from './comporta'
 import { pontoNoRecorte } from './regra'
 
 const GRADE = 40
@@ -70,6 +70,14 @@ describe('comporta: o recorte da jogadora', () => {
       expect(noTrechoSecoDoRecorte(rio, x, 400)).toBe(noTrechoSeco(RIO, corteDoMestre, GRADE, x, 400))
       expect(pontoNoRecorte(rio, GRADE, x, 400)).toBe(!noTrechoSeco(RIO, corteDoMestre, GRADE, x, 400))
     }
+  })
+
+  it('a cachoeira de rio seco some na jogadora: a medida dela no rio do recorte (sem pontos) é a mesma do mestre', () => {
+    const dela = filterMapForPlayer(cena([comporta()], heroiEm(600, 300)), 'p1', POSSE, 800).map
+    const rio = dela.aguas?.find((a) => a.id === 'rio')
+    if (rio === undefined) throw new Error('o rio não chegou')
+    expect(rio.pontos).toEqual([])
+    for (const x of [120, 520, 600, 760]) expect(sNoRio(rio, GRADE, x, 400)).toBeCloseTo(sNoRio(RIO, GRADE, x, 400) ?? Number.NaN, 0)
   })
 })
 

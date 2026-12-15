@@ -154,8 +154,13 @@ export function comComportaTrocada<M extends { props: Prop[] }>(map: M, id: stri
   return comCorteDaComporta(map, id, { ...CORTE_PADRAO })
 }
 
-/** A medida ao longo do rio (px da curva) do ponto mais perto de (x, y): a da cachoeira, para secar junto. */
+/**
+ * A medida ao longo do rio (px da curva) do ponto mais perto de (x, y): a da cachoeira, para secar junto.
+ * O rio da jogadora chega sem `pontos` (só os trechos do recorte, com o `s0` na medida do mestre), então a
+ * medida dela sai do recorte; sem isso a cachoeira nunca secava na tela dela.
+ */
 export function sNoRio(agua: Agua, grid: number, x: number, y: number): number | null {
+  if (agua.recorte !== undefined) return medidaNoRecorte(agua, x, y)?.s ?? null
   return pontoMaisPerto(curvaGuardada(agua, grid), x, y)?.s ?? null
 }
 
