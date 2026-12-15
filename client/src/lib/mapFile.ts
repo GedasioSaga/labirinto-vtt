@@ -37,7 +37,7 @@ import { lerCarimbos, lerCarimbosImportados } from './carimbos'
 import { readHazards } from './hazards'
 import { withoutContract, withoutLentMark } from './tokenLoan'
 import { fichaComRotinaDoArquivo } from './rotinaDoNpc'
-import { fichaComVidaDoArquivo, genteDoArquivo } from './doMapFile/vidaDoArquivo'
+import { fichaComVidaDoArquivo, genteDoArquivo, vidaDaCenaDoArquivo } from './doMapFile/vidaDoArquivo'
 import { fichaComAuraDoArquivo } from './auras'
 import { fichaComFormaDoArquivo } from './formaVisivel'
 import { perigosFromFile } from './perigo'
@@ -665,6 +665,7 @@ function deserializeMapFields(json: string): MapData {
     ...gruposDoArquivo(parsed.grupos),
     // GENTE DE FUNDO (R0.1): as áreas, pelo leitor tolerante; ausente continua ausente (`doMapFile/vidaDoArquivo.ts`).
     ...genteDoArquivo(parsed.gente),
+    ...vidaDaCenaDoArquivo(parsed.vidaDaCena),
     frame: parsed.frame ?? null,
     fog: parsed.fog ?? { mode: 'none', revealed: [] },
     hiddenLayers: camadasDoArquivo(parsed.hiddenLayers, lerVersaoDasCamadas(parsed.versaoDasCamadas) === 2),

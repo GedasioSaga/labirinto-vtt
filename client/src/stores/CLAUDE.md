@@ -60,6 +60,7 @@ O estado vivo do app do mestre, em stores zustand.
 - `mapa/fatiaDaVida.ts` (rotina de NPC, R2.1, 15/12/2026): `passarParaODiaDele` e `tirarDoDiaDele`, cada um um passo do Ctrl+Z (`passoSeMudou`). A regra é `lib/vida/naFicha.ts`. A posição de quem anda segue fora do desfazer (o tique da vida usa `applyPlayerChange`).
   - R2.2: `darJeito(tokenId, jeito)` dá ou troca o jeito, com o dia de fábrica e o lugar de cada coisa pelo palpite (`lib/vida/jeitos/palpite.ts`), num passo do Ctrl+Z.
 - `vidaStore.ts`, R2.3 (15/12/2026): o tique passa `periodoDaSessao` ao passo das fichas; `porNaHora()` ("Já estar lá") põe cada ficha com dia no lugar da hora, uma mudança do mapa por cena, fora do Ctrl+Z, e cancela o trecho na agenda; `quantosMudamNaHoraDaSessao(para)` conta para a pergunta do painel Período (`components/vida/EscolhaDaHora.tsx`, ligada em `doApp/propsDaSala.tsx`).
+- `vidaStore.ts`, R3.2 (15/12/2026): o tique anota o caminho de cada ficha de jogador (casas por tique e nos últimos 3 s; `fichasDosJogadores` vem de `doApp/vidaNoEditor.tsx`, pela sala) e roda os olhos dos guardas (`lib/vida/olhosNaCena.ts`): `suspeitas` (guarda × ficha, 0 a 100) e `ouvidos` (o que cada guarda ouviu e o arisco) são da sessão, nunca vão ao mapa, ao arquivo nem ao jogador; aos 30 o guarda estranha (marca "?" com a ficha como causa, para e vira 2,5 s).
 - Dezenas de stores pequenas, uma por assunto: `toastStore`, `somStore`, `cutscenesStore`, `documentosStore`, `iaStore`, `nuvemStore`...
 - `*Subscription.ts`: assinaturas finas que o Pixi usa para redesenhar só o que mudou.
 

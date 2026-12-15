@@ -1,6 +1,11 @@
 import type { AreaDeGente, MapData, Token, VidaDaFicha } from '../../types/map'
 import {
+  ATENCOES_DO_GUARDA,
   type BalancoDaGente,
+  CUSTO_MAXIMO_DO_SOM,
+  ESTRANHA_QUEM,
+  MODOS_DO_BARULHO,
+  type VidaDaCena,
   FORCA_MAXIMA_DO_BALANCO,
   FORCA_MINIMA_DO_BALANCO,
   type LugarDaGente,
@@ -40,6 +45,9 @@ function lerVida(valor: unknown): VidaDaFicha | null {
   if (jeito !== undefined) vida.jeito = jeito
   const dia = lerDia(valor.dia)
   if (dia !== undefined) vida.dia = dia
+  // R3.2: a Atenção torta sai sozinha (volta ao Normal).
+  const atencao = ATENCOES_DO_GUARDA.find((a) => a === valor.atencao)
+  if (atencao !== undefined) vida.atencao = atencao
   return vida
 }
 
@@ -94,4 +102,36 @@ export function fichaComVidaDoArquivo(token: Token): Token {
 export function genteDoArquivo(valor: unknown): Pick<MapData, 'gente'> {
   const gente = opcionalDoMapa('gente', valor, lerAreas)
   return gente === undefined || gente.length === 0 ? {} : { gente }
+}
+
+/** Um custo do som lido do disco: número de 0 ao teto; senão `undefined`. */
+function custoDoSom(valor: unknown): number | undefined {
+  return typeof valor === 'number' && Number.isFinite(valor) && valor >= 0 && valor <= CUSTO_MAXIMO_DO_SOM ? valor : undefined
+}
+
+/** A vida da cena (R3); `null` = torta. Cada ajuste torto sai sozinho (volta ao padrão), e os bons ficam. */
+function lerVidaDaCena(valor: unknown): VidaDaCena | null {
+  if (!ehRegistro(valor)) return null
+  const v: VidaDaCena = {}
+  const ruido = MODOS_DO_BARULHO.find((m) => m === valor.ruido)
+  if (ruido !== undefined) v.ruido = ruido
+  if (typeof valor.secretaSegura === 'boolean') v.secretaSegura = valor.secretaSegura
+  if (ehRegistro(valor.som)) {
+    const porta = custoDoSom(valor.som.porta)
+    const parede = custoDoSom(valor.som.parede)
+    if (porta !== undefined && parede !== undefined) v.som = { porta, parede }
+  }
+  const estranha = ESTRANHA_QUEM.find((e) => e === valor.estranha)
+  if (estranha !== undefined) v.estranha = estranha
+  if (Array.isArray(valor.proibidas)) {
+    const proibidas = [...new Set(valor.proibidas.filter(idBom))]
+    if (proibidas.length > 0) v.proibidas = proibidas
+  }
+  return v
+}
+
+/** O campo `vidaDaCena` do mapa lido do disco, para espalhar no mapa: `{}` quando ausente, torto ou vazio. */
+export function vidaDaCenaDoArquivo(valor: unknown): Pick<MapData, 'vidaDaCena'> {
+  const vidaDaCena = opcionalDoMapa('vidaDaCena', valor, lerVidaDaCena)
+  return vidaDaCena === undefined || Object.keys(vidaDaCena).length === 0 ? {} : { vidaDaCena }
 }

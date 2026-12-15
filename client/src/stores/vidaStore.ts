@@ -9,6 +9,10 @@ import { chaveDoFigurante, passoDaGente } from '../lib/vida/gente/passo'
 import { ALCANCE_DO_TIRO } from '../lib/vida/ouvir'
 import { type AvisosDaCena, avisosQueValem, SEM_AVISOS, tiroNaCena } from '../lib/vida/tiro'
 import { algumaCenaComVida, fichasComVidaDe, temGente } from '../lib/vida/naCena'
+import type { OuvidosDoGuarda } from '../lib/vida/barulho'
+import { type AndarDoJogador, olhosNaCena } from '../lib/vida/olhosNaCena'
+import type { SuspeitaDeUm } from '../lib/vida/suspeita'
+import { JANELA_DO_PASSO_MS } from '../regras/vida/passo'
 import { type CenaDaVida, type Figurante, MAIOR_PASSO_DA_VIDA_MS, PASSO_DA_GENTE_MS, PASSO_DA_VIDA_MS, type Ponto } from '../lib/vida/tipos'
 import { SONDA_LIGADA } from '../lib/sondaDeDesempenho'
 import type { MapData, Periodo } from '../types/map'
@@ -46,6 +50,13 @@ interface VidaState {
   cones: ReadonlyMap<string, readonly ConeDaFicha[]>
   /** As marcas "?"/"!" e as ondas do barulho no ar, por cena (R0.3). */
   avisos: ReadonlyMap<string, AvisosDaCena>
+  /** R3.2: a suspeita de cada guarda (id da ficha) sobre cada ficha de jogador. Da sessão: nunca vai ao jogador nem ao arquivo. */
+  suspeitas: ReadonlyMap<string, ReadonlyMap<string, SuspeitaDeUm>>
+  /** R3.1: o que cada guarda ouviu e até quando está arisco. Da sessão. */
+  ouvidos: ReadonlyMap<string, OuvidosDoGuarda>
+  /** R3.2: as fichas dos jogadores da sala (quem a doApp diz que joga): só elas enchem a suspeita. */
+  fichasDosJogadores: ReadonlySet<string>
+  definirFichasDosJogadores: (ids: ReadonlySet<string>) => void
   /** Um tiro (o pico do R0.3) em `origem`, na cena `sceneId` (padrão: a aberta). Devolve quantos ouviram. */
   tiro: (origem: Ponto, opcoes?: { sceneId?: string; piso?: number; alcance?: number; sustoMs?: number }) => { gente: number; fichas: number }
   /** Um tique do relógio. */
@@ -177,11 +188,44 @@ function angulosDaCena(map: MapData, fichas: ReadonlyMap<string, FichaComVida>):
 
 let proximaOnda = 1
 
+/**
+ * R3.2, O CAMINHO DE CADA JOGADOR: onde cada ficha de jogador estava no último tique (e em que cena) e quantas casas
+ * andou em cada tique dos últimos 3 s. A suspeita conta o caminho, não só a chegada.
+ */
+const ultimaPosicao = new Map<string, { sceneId: string; x: number; y: number }>()
+const andanca = new Map<string, Array<{ t: number; casas: number }>>()
+
+/** O andar de cada ficha de jogador desta cena neste tique (e anota a posição para o próximo). */
+function andarDosJogadores(sceneId: string, map: MapData, jogadores: ReadonlySet<string>, agora: number): Map<string, AndarDoJogador> {
+  const andar = new Map<string, AndarDoJogador>()
+  if (jogadores.size === 0 || map.grid <= 0) return andar
+  for (const t of map.tokens) {
+    if (!jogadores.has(t.id)) continue
+    const antes = ultimaPosicao.get(t.id)
+    const andouCasas = antes === undefined || antes.sceneId !== sceneId ? 0 : Math.hypot(t.x - antes.x, t.y - antes.y) / map.grid
+    ultimaPosicao.set(t.id, { sceneId, x: t.x, y: t.y })
+    const lista = (andanca.get(t.id) ?? []).filter((p) => agora - p.t < JANELA_DO_PASSO_MS)
+    if (andouCasas > 0) lista.push({ t: agora, casas: andouCasas })
+    if (lista.length > 0) andanca.set(t.id, lista)
+    else andanca.delete(t.id)
+    andar.set(t.id, { andouCasas, casasEm3s: lista.reduce((soma, p) => soma + p.casas, 0) })
+  }
+  return andar
+}
+
 export const useVidaStore = create<VidaState>()((set, get) => ({
   gente: new Map(),
   fichas: new Map(),
   cones: new Map(),
   avisos: new Map(),
+  suspeitas: new Map(),
+  ouvidos: new Map(),
+  fichasDosJogadores: new Set(),
+  definirFichasDosJogadores: (ids) => {
+    const antes = get().fichasDosJogadores
+    if (antes.size === ids.size && [...ids].every((id) => antes.has(id))) return
+    set({ fichasDosJogadores: new Set(ids) })
+  },
   darPasso: () => {
     const comeco = performance.now()
     let conesMs = 0
@@ -196,10 +240,10 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const gente = new Map<string, readonly Figurante[]>()
     const cones = new Map<string, readonly ConeDaFicha[]>()
     const avisos = new Map<string, AvisosDaCena>()
+    const suspeitas = new Map<string, ReadonlyMap<string, SuspeitaDeUm>>()
     numeroDoTique += 1
     for (const [indice, cena] of cenasDaVida().entries()) {
-      const aviso = avisosQueValem(antes.avisos.get(cena.sceneId) ?? SEM_AVISOS, agora)
-      if (aviso !== SEM_AVISOS) avisos.set(cena.sceneId, aviso)
+      let aviso = avisosQueValem(antes.avisos.get(cena.sceneId) ?? SEM_AVISOS, agora)
       if (fichasComVidaDe(cena.map).size > 0) {
         const tique = passoDasFichasComVida({ sceneId: cena.sceneId, map: cena.map, fichas: antes.fichas, agora, dtMs, sorte: Math.random, motor: motorDosNpcs, paradas, periodo })
         // Escada do R0.3, degrau 2: a ficha com vida para em pixel inteiro; a posição viaja ao jogador a cada tique.
@@ -212,7 +256,16 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
         const daCena = conesDasFichasComVida(depois, angulosDaCena(depois, tique.fichas))
         conesMs += performance.now() - antesDosCones
         if (daCena.length > 0) cones.set(cena.sceneId, daCena)
+        // R3.2: os olhos dos guardas sobre as fichas dos jogadores desta cena.
+        const jogadores = andarDosJogadores(cena.sceneId, depois, antes.fichasDosJogadores, agora)
+        if (jogadores.size > 0) {
+          const olhos = olhosNaCena({ map: depois, fichas, suspeitas: antes.suspeitas, ouvidos: antes.ouvidos, jogadores, figurantes: antes.gente.get(cena.sceneId) ?? [], agora, dtMs, avisos: aviso })
+          for (const [tokenId, ficha] of olhos.fichas) fichas.set(tokenId, ficha)
+          for (const [guarda, dele] of olhos.suspeitas) suspeitas.set(guarda, dele)
+          aviso = olhos.avisos
+        }
       }
+      if (aviso !== SEM_AVISOS && (aviso.marcas.length > 0 || aviso.ondas.length > 0)) avisos.set(cena.sceneId, aviso)
       const figurantes = antes.gente.get(cena.sceneId) ?? []
       if (figurantes.length === 0 && !temGente(cena.map)) continue
       const dtDaGente = passoDaGenteNoTique(cena.sceneId, indice, agora, dtMs)
@@ -228,7 +281,9 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     }
     // A ficha que perdeu a vida, saiu do mapa ou da cena carregada larga o pedido de caminho.
     for (const tokenId of antes.fichas.keys()) if (!fichas.has(tokenId)) motorDosNpcs.agenda.cancelar(chaveDaVida(tokenId))
-    set({ gente, fichas, cones, avisos })
+    // O que um guarda ouviu fica enquanto ele tem vida numa cena carregada.
+    const ouvidos = new Map([...antes.ouvidos].filter(([tokenId]) => fichas.has(tokenId)))
+    set({ gente, fichas, cones, avisos, suspeitas, ouvidos: ouvidos.size === antes.ouvidos.size ? antes.ouvidos : ouvidos })
     regarAgenda()
     anotar(medidasDaVida.conesMs, conesMs)
     anotar(medidasDaVida.tiqueMs, performance.now() - comeco)
@@ -259,12 +314,14 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     return mudaram
   },
   reset: () => {
-    const { gente, fichas, cones, avisos } = get()
+    const { gente, fichas, cones, avisos, suspeitas, ouvidos } = get()
     largarPedidos(gente, fichas)
     ultimoTique = null
     ultimoPassoDaGente.clear()
+    ultimaPosicao.clear()
+    andanca.clear()
     tiroPendente = null
-    if (gente.size > 0 || fichas.size > 0 || cones.size > 0 || avisos.size > 0) set({ gente: new Map(), fichas: new Map(), cones: new Map(), avisos: new Map() })
+    if (gente.size > 0 || fichas.size > 0 || cones.size > 0 || avisos.size > 0 || suspeitas.size > 0 || ouvidos.size > 0) set({ gente: new Map(), fichas: new Map(), cones: new Map(), avisos: new Map(), suspeitas: new Map(), ouvidos: new Map() })
     acertarRelogio()
   },
   tiro: (origem, opcoes = {}) => {

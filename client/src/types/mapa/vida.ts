@@ -19,7 +19,13 @@ export interface VidaDaFicha {
   jeito?: JeitoDaFicha
   /** R2.3: o que ela faz e onde, de Dia, de Tarde e de Noite. Ausente: passeia na sala, como no R0. */
   dia?: DiaDaFicha
+  /** R3.2: a Atenção do guarda (multiplica a suspeita: 0,6, 1 ou 1,5). Ausente: normal. */
+  atencao?: AtencaoDoGuarda
 }
+
+/** A Atenção do guarda (R3.2, `DESENHO.md` §3): Distraído, Normal ou Esperto. Os números moram em `lib/vida/suspeita.ts`. */
+export const ATENCOES_DO_GUARDA = ['distraido', 'normal', 'esperto'] as const
+export type AtencaoDoGuarda = (typeof ATENCOES_DO_GUARDA)[number]
 
 /** Uma ÁREA DE GENTE (`MapData.gente`): figurantes que passeiam numa sala. Os figurantes em si nunca vão ao mapa. */
 export interface AreaDeGente {

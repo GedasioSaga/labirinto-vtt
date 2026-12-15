@@ -35,7 +35,8 @@ interface SegmentosDoPiso {
 /** Os segmentos de visão de cada piso, guardados pela lista de paredes: porta que abre troca a lista e refaz. */
 const guardados = new WeakMap<MapData['walls'], Map<number, SegmentosDoPiso>>()
 
-function segmentosDoPiso(map: MapData, piso: number): readonly Segment[] {
+/** Os segmentos de visão do piso (parede, porta fechada, o que tapa), em cache: também servem à linha dos olhos (R3.2). */
+export function segmentosDoPiso(map: MapData, piso: number): readonly Segment[] {
   let porPiso = guardados.get(map.walls)
   if (porPiso === undefined) {
     porPiso = new Map()
