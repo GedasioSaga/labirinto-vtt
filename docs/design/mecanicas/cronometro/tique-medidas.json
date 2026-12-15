@@ -1,0 +1,67 @@
+{
+  "duracaoS": 10,
+  "canais": 1,
+  "taxa": 48000,
+  "picoDbfs": -19.36,
+  "picoVerdadeiroDbtp": -19.35,
+  "lufsIntegrado": -42.09,
+  "lufsCurtoPrazoMax": -46.07,
+  "dcPct": 0.0001,
+  "cortes": 0,
+  "cliques": [],
+  "ataques": [],
+  "trensDePulsos": [],
+  "silenciosNoMeio": [
+    {
+      "inicio": 0.095,
+      "fim": 1.05
+    },
+    {
+      "inicio": 1.095,
+      "fim": 2.05
+    },
+    {
+      "inicio": 2.095,
+      "fim": 3.05
+    },
+    {
+      "inicio": 3.095,
+      "fim": 4.05
+    },
+    {
+      "inicio": 4.095,
+      "fim": 5.05
+    },
+    {
+      "inicio": 5.095,
+      "fim": 6.05
+    },
+    {
+      "inicio": 6.095,
+      "fim": 7.05
+    },
+    {
+      "inicio": 7.095,
+      "fim": 8.05
+    },
+    {
+      "inicio": 8.095,
+      "fim": 9.05
+    }
+  ],
+  "equilibrioLRdb": null,
+  "centroideHzPorSegundo": [
+    1150,
+    1150,
+    1150,
+    1150,
+    1150,
+    1150,
+    1150,
+    1150,
+    1150,
+    1150
+  ],
+  "volume": 0.5,
+  "tiques": 10
+}
