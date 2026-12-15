@@ -132,11 +132,20 @@ export function aguaQueBarra(
  * frase da recusa).
  */
 export function pontoNoRecorte(agua: Agua, grid: number, x: number, y: number): boolean {
+  return pontoNoLeitoDoRecorte(agua, grid, x, y) && !noTrechoSecoDoRecorte(agua, x, y)
+}
+
+/**
+ * O ponto (px de mundo) está no LEITO da água que o jogador recebeu, com água ou seco pela comporta? A forma do
+ * recorte, como o `pontoNaAgua` é a do mestre. A cachoeira lê este (`cachoeira.ts`): a cortina do rio seco continua
+ * montada e some no tempo da água que passa (`pixi/cachoeiraDoMapa.ts`, pelo `secoNoRio`), como no mestre.
+ */
+export function pontoNoLeitoDoRecorte(agua: Agua, grid: number, x: number, y: number): boolean {
   const r = agua.recorte
   if (r === undefined) return false
   if (agua.tipo === 'rio') {
     const meia = (larguraDoRio(agua) * grid) / 2
-    return (r.trechos ?? []).some((t) => distanciaAoTraco(t.pontos, x, y) <= meia) && !noTrechoSecoDoRecorte(agua, x, y)
+    return (r.trechos ?? []).some((t) => distanciaAoTraco(t.pontos, x, y) <= meia)
   }
   if (!(r.celula > 0) || r.celulas === undefined) return false
   return r.celulas.includes(`${Math.floor(x / r.celula)},${Math.floor(y / r.celula)}`)

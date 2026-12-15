@@ -35,4 +35,10 @@ describe('a cachoeira na boca do abismo', () => {
     expect(cachoeirasDoMapa([ABISMO], [longe], GRID, true)).toEqual([])
     expect(cachoeirasDoMapa([ABISMO], [perto], GRID, true).map((c) => c.tipo)).toEqual(['cortina'])
   })
+
+  it('no jogador, o rio seco pela comporta continua com a cortina (o desenho a apaga no tempo da água, como no mestre)', () => {
+    // Seco desde a medida 50 (bem antes da beira, em 200): o recorte chega assim logo depois do fechar.
+    const seco = rio('rio', [200, 0], [200, 200], { pontos: [], recorte: { celula: 40, trechos: [{ s0: 0, pontos: [200, 0, 200, 200] }], seco: { desde: 50, segundos: 3 } } })
+    expect(cachoeirasDoMapa([ABISMO], [seco], GRID, true).map((c) => c.tipo)).toEqual(['cortina'])
+  })
 })

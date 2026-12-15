@@ -17,7 +17,8 @@ import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from
  *   em `docs/design/comporta/frente-da-agua.svg`.
  * Saída: `docs/design/comporta/app/` (as fotos do mestre e da jogadora, a folha de contato e o relato com o p95).
  * A cachoeira na tela DA JOGADORA (15/12/2026, o `sNoRio` do rio do recorte): a tela dela filmada ao fechar e abrir,
- * a folha `20-cachoeira-na-jogadora.png` e os pixels da cortina em `relato-cachoeira-na-jogadora.txt`.
+ * a folha `20-cachoeira-na-jogadora.png` e os pixels da cortina em `relato-cachoeira-na-jogadora.txt`. Ao fechar, a
+ * cortina some quando a água passa, como no mestre; o 1º fechar é vigiado (sem a caixa provisória da comporta).
  */
 test.use({ trace: 'off', video: 'off', viewport: { width: 1280, height: 800 } })
 
@@ -63,6 +64,11 @@ const CORTINA_AUSENTE = 2
 const ANTES_DA_AGUA_MS = 1_200
 /** De 3,6 s em diante a troca acabou (3 s da ficha, 0,35 s da cortina e o fio de mentira). */
 const DEPOIS_DA_AGUA_MS = 3_600
+/**
+ * Fechou: no mestre a cortina some quando a água passa pela beira (~2,4 s, folha 5). Meta escrita antes de medir: na
+ * tela dela, a cortina não some antes de 2 s (antes do conserto de 15/12/2026, sumia aos 0,2 s, com o recorte seco).
+ */
+const SUMIR_NAO_ANTES_MS = 2_000
 const FILME_DA_JOGADORA_MS = 4_500
 
 function parede(id: string, x1: number, y1: number, x2: number, y2: number): Wall {
@@ -292,6 +298,84 @@ function faixaDaCortina(amostras: Amostra[], de: number, ate: number): { menor: 
   const dentro = amostras.filter((a) => a.ms >= de && a.ms <= ate).map((a) => a.pct)
   if (dentro.length === 0) throw new Error(`nenhuma amostra de ${de} a ${ate} ms`)
   return { menor: Math.min(...dentro), maior: Math.max(...dentro) }
+}
+
+/**
+ * Um pedido ao raster dos móveis para uma comporta, na tela DA JOGADORA: quando (`Date.now()`), a peça, a versão, quem
+ * pediu (o DESENHO da peça ou o PRÉ-PINTAR da outra versão, logo depois do desenho da mesma peça) e o que deu para
+ * colar: a imagem pedida, a de outro nível, 'nada' (nenhuma pronta: o desenho põe a caixa de linhas provisória) ou
+ * 'nula' (sem desenho com textura: as linhas de sempre).
+ */
+type PedidoDaComporta = { ms: number; id: string; versao: string; papel: 'desenho' | 'pre'; colou: 'pedida' | 'vizinha' | 'nada' | 'nula'; nivel: number }
+const VIGIA_DA_COMPORTA = '__vigiaDaComporta'
+const CAIXAS_DA_COMPORTA = '__caixasDaComporta'
+/**
+ * O fundo da caixa provisória: `PROP_SILHOUETTE_FILL_COLOR` e `PROP_SILHOUETTE_FILL_ALPHA` de
+ * `pixi/drawPropSilhouettes.ts` (o `DEFAULT_FILL` do móvel sem cor própria, como as comportas desta prova). Copiados à
+ * mão: importar o módulo puxaria o Pixi para o Node do Playwright.
+ */
+const FUNDO_DA_CAIXA = { cor: 0x000000, alfa: 0.35 }
+
+/**
+ * VIGIA o provisório da comporta na tela DA JOGADORA (15/12/2026), por dois lados:
+ * - embrulha o `imagemParaDesenhar` do raster dela e guarda cada pedido para uma comporta (`PedidoDaComporta`);
+ * - embrulha o `fill` do `Graphics` do Pixi dela e guarda o instante de cada fundo da caixa provisória
+ *   (`FUNDO_DA_CAIXA`), venha de onde vier (o mapa desta prova só tem as comportas de móvel).
+ * Devolve as imagens já começadas e as que esperam na fila.
+ */
+async function vigiarAComporta(jogadora: Page): Promise<{ geradas: number; naFila: number }> {
+  return jogadora.evaluate(async ({ chave, chaveDasCaixas, fundo }) => {
+    const nomes = performance.getEntriesByType('resource').map((e) => e.name)
+    const url = nomes.find((nome) => new URL(nome).pathname === '/src/pixi/rasterDosMoveis.ts') ?? '/src/pixi/rasterDosMoveis.ts'
+    const moveis: typeof import('/src/pixi/rasterDosMoveis.ts') = await import(/* @vite-ignore */ url)
+    // O Pixi da página é o pré-empacotado do vite (com o `?v=` dele): a mesma URL dá o mesmo módulo, a mesma classe.
+    const urlDoPixi = nomes.find((nome) => new URL(nome).pathname.endsWith('/pixi__js.js'))
+    if (urlDoPixi === undefined) throw new Error('a página dela não carregou o pixi.js pré-empacotado')
+    const pixi: typeof import('pixi.js') = await import(/* @vite-ignore */ urlDoPixi)
+    const caixas: number[] = []
+    Reflect.set(window, chaveDasCaixas, caixas)
+    const fillDoPixi = pixi.Graphics.prototype.fill
+    Reflect.set(pixi.Graphics.prototype, 'fill', function (this: InstanceType<typeof pixi.Graphics>, ...args: Parameters<typeof fillDoPixi>) {
+      const estilo = args[0]
+      if (typeof estilo === 'object' && estilo !== null && Reflect.get(estilo, 'color') === fundo.cor && Reflect.get(estilo, 'alpha') === fundo.alfa) caixas.push(Date.now())
+      return fillDoPixi.apply(this, args)
+    })
+    const raster = moveis.rasterDosMoveis()
+    const original = raster.imagemParaDesenhar.bind(raster)
+    const pedidos: PedidoDaComporta[] = []
+    Reflect.set(window, chave, pedidos)
+    const vigiado: typeof raster.imagemParaDesenhar = (prop, ...resto) => {
+      const r = original(prop, ...resto)
+      if (prop.mobilia !== 'comporta') return r
+      const id = prop.id ?? '?'
+      const versao = prop.mobiliaVersao ?? 'fechada'
+      const anterior = pedidos[pedidos.length - 1]
+      // O desenho da peça pede a versão de agora e, logo em seguida, o pré-pintar pede a outra (`drawPropSilhouettes.ts`).
+      const papel = anterior !== undefined && anterior.papel === 'desenho' && anterior.id === id && anterior.versao !== versao ? 'pre' : 'desenho'
+      const colou = r === null ? 'nula' : r.mostrar === null ? 'nada' : r.mostrar === r.pedida ? 'pedida' : 'vizinha'
+      pedidos.push({ ms: Date.now(), id, versao, papel, colou, nivel: r?.pedida.nivel ?? 0 })
+      return r
+    }
+    raster.imagemParaDesenhar = vigiado
+    return { geradas: raster.geradas, naFila: raster.naFila }
+  }, { chave: VIGIA_DA_COMPORTA, chaveDasCaixas: CAIXAS_DA_COMPORTA, fundo: FUNDO_DA_CAIXA })
+}
+
+/** Lê o que a vigia guardou (os pedidos e os instantes das caixas) e as imagens começadas até agora. */
+async function lerAVigia(jogadora: Page): Promise<{ pedidos: PedidoDaComporta[]; caixas: number[]; geradas: number }> {
+  return jogadora.evaluate(async ({ chave, chaveDasCaixas }) => {
+    const url = performance.getEntriesByType('resource').map((e) => e.name).find((nome) => new URL(nome).pathname === '/src/pixi/rasterDosMoveis.ts') ?? '/src/pixi/rasterDosMoveis.ts'
+    const moveis: typeof import('/src/pixi/rasterDosMoveis.ts') = await import(/* @vite-ignore */ url)
+    const guardados: unknown = Reflect.get(window, chave)
+    const lista: unknown[] = Array.isArray(guardados) ? guardados : []
+    const texto = (p: object, campo: string, valores: readonly string[]): boolean => valores.includes(String(Reflect.get(p, campo)))
+    const ehPedido = (p: unknown): p is PedidoDaComporta =>
+      typeof p === 'object' && p !== null && typeof Reflect.get(p, 'ms') === 'number' && typeof Reflect.get(p, 'id') === 'string' && typeof Reflect.get(p, 'versao') === 'string' && typeof Reflect.get(p, 'nivel') === 'number' && texto(p, 'papel', ['desenho', 'pre']) && texto(p, 'colou', ['pedida', 'vizinha', 'nada', 'nula'])
+    const instantes: unknown = Reflect.get(window, chaveDasCaixas)
+    const listaDeInstantes: unknown[] = Array.isArray(instantes) ? instantes : []
+    const caixas = listaDeInstantes.filter((ms): ms is number => typeof ms === 'number')
+    return { pedidos: lista.filter(ehPedido), caixas, geradas: moveis.rasterDosMoveis().geradas }
+  }, { chave: VIGIA_DA_COMPORTA, chaveDasCaixas: CAIXAS_DA_COMPORTA })
 }
 
 /** Os quadros (rAF) e as tarefas longas durante `ms`, depois de trocar as comportas. */
@@ -607,7 +691,12 @@ test('a cachoeira na tela DA JOGADORA: some quando a água passa ao fechar e vol
   if (baseURL === undefined) throw new Error('sem baseURL no playwright.config')
   mkdirSync(PASTA_DA_PROVA, { recursive: true })
   const rede = await mestreAbreAMesa(mestre, { arquivos: disco(), aventura: AVENTURA, codigo: CODIGO, guardaAsGravacoes: false })
-  const jogadora = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: BIA, viewport: TELA, espera: 10_000, antesDeAbrir: guardarOQuadro })
+  // A lista de recursos da página dela guarda todos (o padrão, 250, deixava o pixi.js de fora às vezes: a vigia o acha por ela).
+  const antesDeAbrir = async (pagina: Page): Promise<void> => {
+    await guardarOQuadro(pagina)
+    await pagina.addInitScript(() => performance.setResourceTimingBufferSize(10_000))
+  }
+  const jogadora = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: BIA, viewport: TELA, espera: 10_000, antesDeAbrir })
   await expect.poll(() => mestre.locator('#lb-rail-panel-room').innerText(), { timeout: 10_000 }).toContain(BIA)
   await mestreAtribui(mestre, BIA, FICHA)
   await expect(jogadora.locator('canvas[data-camera]'), 'o mapa aparece na tela dela').toHaveCount(1, { timeout: 60_000 })
@@ -615,7 +704,16 @@ test('a cachoeira na tela DA JOGADORA: some quando a água passa ao fechar e vol
   await expect.poll(agora, { timeout: 60_000, message: 'a cachoeira do terceiro rio aparece na tela dela' }).toBeGreaterThanOrEqual(CORTINA_PRESENTE)
   await jogadora.waitForTimeout(1_000)
 
-  const fecha = await filmarAJogadora(jogadora, TRECHO_DA_QUEDA, AREA_DA_CORTINA, FILME_DA_JOGADORA_MS, () => trocarNoMestre(mestre, COMPORTAS[2], 'fechada'))
+  // O 1º fechar da sessão na tela dela, vigiado (relato de 15/12/2026: a caixa provisória em 1 de 3 rodadas, de 0,2 a 0,6 s).
+  const antesDoFechar = await vigiarAComporta(jogadora)
+  let fechouEm = 0
+  const fecha = await filmarAJogadora(jogadora, TRECHO_DA_QUEDA, AREA_DA_CORTINA, FILME_DA_JOGADORA_MS, async () => (fechouEm = await trocarNoMestre(mestre, COMPORTAS[2], 'fechada')))
+  const vigiado = await lerAVigia(jogadora)
+  const vigia = { geradasAntes: antesDoFechar.geradas, geradasDepois: vigiado.geradas, naFilaAntes: antesDoFechar.naFila }
+  const pedidosDaPeca = vigiado.pedidos.filter((p) => p.id === COMPORTAS[2]).map((p) => ({ ...p, ms: p.ms - fechouEm }))
+  const provisorio = pedidosDaPeca.filter((p) => p.papel === 'desenho' && (p.colou === 'nada' || p.colou === 'nula'))
+  // Os fundos da caixa provisória pintados na tela dela do clique do mestre ao fim do filme (ms depois do clique).
+  const caixas = vigiado.caixas.map((ms) => ms - fechouEm).filter((ms) => ms >= 0)
   await jogadora.waitForTimeout(1_500)
   const abre = await filmarAJogadora(jogadora, TRECHO_DA_QUEDA, AREA_DA_CORTINA, FILME_DA_JOGADORA_MS, () => trocarNoMestre(mestre, COMPORTAS[2], 'aberta'))
 
@@ -626,7 +724,7 @@ test('a cachoeira na tela DA JOGADORA: some quando a água passa ao fechar e vol
   await montarFolha(
     mestre,
     [
-      [`Tela da ${BIA}, o mestre fechou: a cachoeira some aos ${emSegundos(sumiu)} (no mestre, só quando a água passa: folha 5)`, fecha.quadros],
+      [`Tela da ${BIA}, o mestre fechou: a cachoeira some aos ${emSegundos(sumiu)}, quando a água passa (como no mestre, folha 5)`, fecha.quadros],
       [`Tela da ${BIA}, o mestre abriu: a cachoeira volta aos ${emSegundos(voltou)}, quando a água chega à beira`, abre.quadros],
     ],
     `${PASTA_DA_PROVA}/20-cachoeira-na-jogadora.png`,
@@ -638,15 +736,23 @@ test('a cachoeira na tela DA JOGADORA: some quando a água passa ao fechar e vol
       `Tela da ${BIA} (1280 x 800), terceiro rio: % da área da cortina (mundo ${AREA_DA_CORTINA.join(', ')}) com pixel claro e azulado, a cada 0,1 s depois do clique do mestre (ms:%)`,
       `fechou (sumiu aos ${sumiu ?? '-'} ms): ${serie(fecha.cortina)}`,
       `abriu (voltou aos ${voltou ?? '-'} ms): ${serie(abre.cortina)}`,
+      `1º fechar, a comporta na tela dela: imagens esperando na fila antes ${vigia.naFilaAntes}, imagens novas começadas ${vigia.geradasDepois - vigia.geradasAntes}, pedidos do desenho sem imagem para colar (a caixa provisória) ${provisorio.length}, fundos da caixa provisória pintados no filme ${caixas.length}${caixas.length > 0 ? ` (ms: ${caixas.join(' ')})` : ''}`,
+      `pedidos ao raster da ${COMPORTAS[2]} (ms depois do clique do mestre, versão, quem pediu, o que colou, nível da imagem pedida): ${pedidosDaPeca.map((p) => `${p.ms}:${p.versao}:${p.papel}:${p.colou}:n${p.nivel}`).join(' ')}`,
     ].join('\n') + '\n',
   )
 
+  // Fechou: a cortina segue a frente da água, como no mestre. Antes do conserto (15/12/2026) ela sumia aos 0,2 s: o
+  // recorte com o rio seco chegava, o `pontoNoRecorte` já não via água na beira e a cortina nem era montada.
+  expect(faixaDaCortina(fecha.cortina, 0, ANTES_DA_AGUA_MS).menor, 'fechou: até 1,2 s a água ainda não passou pela beira').toBeGreaterThanOrEqual(CORTINA_PRESENTE)
+  expect(sumiu ?? Infinity, 'fechou: a cachoeira só some quando a água passa (não antes de 2 s)').toBeGreaterThanOrEqual(SUMIR_NAO_ANTES_MS)
   expect(faixaDaCortina(fecha.cortina, DEPOIS_DA_AGUA_MS, FILME_DA_JOGADORA_MS).maior, 'fechou: a cachoeira some na tela dela').toBeLessThanOrEqual(CORTINA_AUSENTE)
   // Abriu: a cortina só volta quando a água chega à beira (o `sNoRio` do recorte); com a medida nula, voltava no
   // instante em que o aviso chegava, com o leito ainda seco.
   expect(faixaDaCortina(abre.cortina, 0, ANTES_DA_AGUA_MS).maior, 'abriu: até 1,2 s a água ainda não chegou ao abismo').toBeLessThanOrEqual(CORTINA_AUSENTE)
   expect(faixaDaCortina(abre.cortina, DEPOIS_DA_AGUA_MS, FILME_DA_JOGADORA_MS).menor, 'abriu: a cachoeira volta na tela dela').toBeGreaterThanOrEqual(CORTINA_PRESENTE)
-  // O fechar não tem a meta do tempo: na tela dela a cortina some quando o recorte com o rio seco chega (o
-  // `pontoNoRecorte` já não vê água na beira e a cortina nem é montada), antes de a água passar. Defeito anotado em
-  // 15/12/2026, fora desta prova; o instante medido fica na legenda e no relato.
+  // O 1º fechar da sessão na tela dela: nenhum pedido do DESENHO da comporta ficou sem imagem para colar (seria a
+  // caixa de linhas provisória por cima da peça), e nenhuma imagem nova começou (a versão fechada já estava pintada).
+  expect(provisorio, 'fechou: a comporta não mostra a caixa provisória na tela dela').toEqual([])
+  expect(caixas, 'fechou: nenhum fundo da caixa provisória foi pintado na tela dela').toEqual([])
+  expect(vigia.geradasDepois - vigia.geradasAntes, 'fechou: nenhuma imagem nova da comporta começou na tela dela').toBe(0)
 })

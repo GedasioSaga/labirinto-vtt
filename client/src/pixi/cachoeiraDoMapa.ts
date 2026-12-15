@@ -1,5 +1,5 @@
 import { BufferImageSource, Container, Geometry, GlProgram, Mesh, Shader, UniformGroup, type Renderer, type TextureSource, type Ticker } from 'pixi.js'
-import type { Abismo, Agua } from '../types/map'
+import type { Abismo, Agua, RecorteDaAgua } from '../types/map'
 import type { Caixa } from '../lib/texturas'
 import { abismosDoPiso } from '../lib/abismo'
 import { CASA_U } from '../lib/agua/campo'
@@ -168,6 +168,13 @@ export interface CachoeiraDoMapa {
 /** A cortina do rio que secou some (ou volta) em 0,35 s, quando a água passa por ela. */
 const SUMIR_S = 0.35
 
+/** O recorte da água sem o seco da comporta: a assinatura da cortina não muda quando o rio seca ou enche. */
+function recorteSemSeco(recorte: Agua['recorte']): Omit<RecorteDaAgua, 'seco'> | undefined {
+  if (recorte === undefined) return undefined
+  const { seco: _seco, ...resto } = recorte
+  return resto
+}
+
 /** Quanto acima da beira a malha começa (casas): a espuma e o brilho antes da quina. */
 const ACIMA_DA_BEIRA_CASAS = 0.75
 
@@ -219,7 +226,7 @@ export function criarCachoeiraDoMapa(dep: {
   ticker: Pick<Ticker, 'add' | 'remove'>
   pedir: () => void
   reducedMotion: () => boolean
-  /** Jogador: a cachoeira só da água do recorte (`pontoNoRecorte`). */
+  /** Jogador: a cachoeira só da água do recorte (`pontoNoLeitoDoRecorte`, com o trecho seco junto). */
   jogador: boolean
   aoMudar?: (estado: { cortinas: number; animando: boolean; maiorTarefaMs: number }) => void
   /** O rio seco pela comporta (`aguaDoMapa.secoNoRio`): a cortina dele some junto, e volta ao abrir. */
@@ -430,8 +437,9 @@ export function criarCachoeiraDoMapa(dep: {
       }
       if (lidas !== null && lidas.aguas === entrada.aguas && lidas.abismos === entrada.abismos && lidas.piso === entrada.piso && lidas.grid === entrada.grid && lidas.cena === entrada.cena) return
       lidas = { aguas: entrada.aguas, abismos: entrada.abismos, piso: entrada.piso, grid: entrada.grid, cena: entrada.cena }
-      // O recorte do jogador chega novo a cada passo, quase sempre igual: o conteúdo decide (a cor e o nível não mudam a cortina de lugar).
-      const nova = `${entrada.cena}|${entrada.grid}|${JSON.stringify(abismos)}|${JSON.stringify(entrada.aguas.map((a) => [a.id, a.tipo, a.pontos, a.largura, a.reto, a.liquido, a.cor, a.corPronta, a.recorte]))}`
+      // O recorte do jogador chega novo a cada passo, quase sempre igual: o conteúdo decide (a cor e o nível não mudam a
+      // cortina de lugar). O seco da comporta também não: ele só a apaga, no tempo da água (`secoNoRio`), como no mestre.
+      const nova = `${entrada.cena}|${entrada.grid}|${JSON.stringify(abismos)}|${JSON.stringify(entrada.aguas.map((a) => [a.id, a.tipo, a.pontos, a.largura, a.reto, a.liquido, a.cor, a.corPronta, recorteSemSeco(a.recorte)]))}`
       if (nova === assinatura) return
       assinatura = nova
       refazer(entrada, abismos)

@@ -2,7 +2,7 @@ import type { Abismo, Agua, RegionPoint } from '../../types/map'
 import { caixaDoAbismo, profundidadeDoAbismo } from '../abismo'
 import { caixaDaAgua, pontoNaAgua } from './forma'
 import { ehAguaDeEsgoto } from './corpos'
-import { pontoNoRecorte } from './regra'
+import { pontoNoLeitoDoRecorte } from './regra'
 
 /**
  * CACHOEIRA (pedido de 08/12/2026, protótipo aprovado `docs/design/agua-niveis/`,
@@ -18,8 +18,11 @@ import { pontoNoRecorte } from './regra'
  * Rio chegando de lado não faz cortina (a parede do lado não aparece).
  *
  * O mestre testa com a forma da água (`pontoNaAgua`); o jogador, com o recorte
- * dele (`pontoNoRecorte`): ele não vê cachoeira de água que não conhece. A lava
- * fica de fora.
+ * dele (`pontoNoLeitoDoRecorte`): ele não vê cachoeira de água que não conhece. A lava
+ * fica de fora. Os dois contam o trecho seco pela comporta: a cortina do rio seco
+ * continua achada e some no tempo da água (`secoNoRio`, em `pixi/cachoeiraDoMapa.ts`).
+ * Com o `pontoNoRecorte` (que pula o seco), a da jogadora sumia quando o recorte
+ * seco chegava, antes de a água passar (15/12/2026).
  */
 
 /** Uma coluna da cortina (px de mundo): onde a beira está e quanto da queda a boca deixa ver. */
@@ -87,7 +90,7 @@ export function aguaNoPontoDe(aguas: readonly Agua[], grid: number, jogador: boo
       const c = caixaDaAgua(a, grid)
       return c.x1 >= caixa.minX && c.x0 <= caixa.maxX && c.y1 >= caixa.minY && c.y0 <= caixa.maxY
     })
-    return (x, y) => perto.find((a) => (jogador ? pontoNoRecorte(a, grid, x, y) : pontoNaAgua(a, grid, x, y))) ?? null
+    return (x, y) => perto.find((a) => (jogador ? pontoNoLeitoDoRecorte(a, grid, x, y) : pontoNaAgua(a, grid, x, y))) ?? null
   }
 }
 

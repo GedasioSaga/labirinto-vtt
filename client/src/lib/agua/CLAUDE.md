@@ -12,6 +12,7 @@ A lógica da água, igual no mestre e no jogador: a forma, a regra do passo, o c
 - `forma.ts`: a curva de cada água em px (`curvaDaAgua`, `curvaGuardada`), a geometria da polilinha (`pontoMaisPerto`, `distanciaAoTraco`, `dentroDoContorno`) e o ponto na água (`pontoNaAgua`, `aguaNoPonto`, `caixaDaAgua`).
   - Quem chama: quase toda a pasta, `pixi/world.ts`, `pixi/aguaNoEditor.ts`, `pixi/muroDeFogoNoEditor.ts`, `lib/batalha/alcance/`, `lib/nevoa/escondidoDosJogadores.ts`, `lib/miniaturaDaCena.ts` e `lib/terrenoNaSelecao.ts`.
 - `regra.ts`: a água que barra o passo (`aguaQueBarra` no mestre, `aguaDoRecorteQueBarra` no jogador, `pontoNoRecorte`), a ponte por cima (`naPonteDoPiso`, `ehCaminhoSobreAAgua`). Pula o trecho seco pela comporta.
+  - `pontoNoLeitoDoRecorte` (15/12/2026) é o recorte com o trecho seco junto, como o `pontoNaAgua` do mestre: a cachoeira da jogadora lê este, e a cortina do rio seco some no tempo da água (`secoNoRio`), não quando o recorte seco chega.
   - Quem chama: `lib/moveValidation.ts` (mestre), `player/conexao/movimento.ts` (jogador), `pixi/aguaDoMapa.ts`, `cachoeira.ts` e `empurraoDaComporta.ts`.
 - `recorte.ts`: o que o jogador recebe de cada água (`aguasParaJogador`, `aguaParaJogador`, `moraEm`, `chaveDoEscondido`), com o `seco` do rio cortado pela comporta.
   - Quem chama: `lib/nevoa/faseDoPacote.ts`, `faseDosComodos.ts`, `escondidoDosJogadores.ts` e `documentos/noMapa.ts`.
