@@ -77,7 +77,7 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
   Este /goal libera testes no mapa novo além dos 3 que ele tinha permitido. O mapa continua fora deste repositório.
 
-- **Ideias novas aceitas.** 14/12 21:22, o dono, com 1 imagem (escada de madeira descendo por um bueiro redondo) (literal):
+- **Ideias novas aceitas.** 14/12 21:12, o dono, com 1 imagem (escada de madeira descendo por um bueiro redondo) (literal):
 
   > Sobre os pedidos e ideias novas, as aceitas: 1-Rastros 4-O Corpo na tela 5-Ele vadores e plataformas, seria legal ter animação subindo e descendo, poderia colocar escadas desse tipo [imagem] 6-Seria bem bom mas teria que ser igual ao de one piece https://yuskawu.github.io/one-piece-wanted-poster/dist/ tipo assim e ser facil de fazer, só para colocar o vlaor e a imagem e modificar a cor. O Resto eu nego. Pode procurar mais ideias.
 
