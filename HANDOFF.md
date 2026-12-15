@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 15/12/2026 04:40.
+Atualizado em 15/12/2026 06:30.
 
 ## Objetivo
 /goal do dono de 14/12 às 11h05, literal no topo de `PEDIDOS.md`: **o mapa novo pronto para jogar, com gente viva dentro**. Itens 1 a 6 até 17/12; 7 a 9 até 21/12; 10 até 24/12. Publicar e instalar só com o ok dele, a cada versão. Regra dita às 11h10: tudo passa pelo conselho; negou, volta e melhora.
@@ -34,6 +34,7 @@ O mapa, o nome dele e os segredos moram fora do repositório (público), na past
 - **15/12 04:40, decisões do dono (PEDIDOS):** aprovou cabine (como está), tique, cartaz e as 80 peças ("pode postar"); clique direito do jogador continua andando se o lugar permitir; **conselho no máximo 3 voltas para tudo** (depois vai como está, salvo bug grave); publicar sozinho liberado nesta sessão.
 - **0.6.41 em preparo** (agente operario): histórico limpo da arte de terceiros (ramo `backup/antes-limpeza-arte-20261215`, árvore idêntica); suíte nível 2: tsc 0, e2e 918/0, vitest 3 falhas (digitais de `cenasDoCatalogo.test.ts`, provável comporta), última parte do navegador rodando. Depois: campanha, conselho da versão, pacote da cabine + aprovadas.json, publicar. Ele grava `tmp/rel-0.6.41/fim.txt` ao terminar.
 - **Esperando fim.txt para escrever:** encaixe das 80 peças (próxima versão), corpo na tela e poças (mecânicas parte 2). Chuva de fogo depois da 0.6.41. Rotina: próximo é o item 8 (gente de fundo bonita) quando vagar escritor; R0.4 (peso no app) depois da 0.6.41.
+- **15/12 06:30, 0.6.41: conselho da versão volta 1 NEGOU (embalagem, não código).** O publicar-versao.cjs publica o HEAD e exige HEAD igual ao remoto; o HEAD da main já tem as poças (a534d895a, em conselho volta 2) e outras frentes. Plano: release num worktree próprio (../labirinto-release, junções node_modules, apagar antes do worktree remove) num ramo release/0.6.41 = 21e5d594e + cherry-pick ea96d63ce (conserto do segundo que sumia do cronômetro); suíte N2 nesse commit exato e árvore limpa; campanha 4/4 de novo; barranco e peças-lote2 sozinhos 2x cada; passeio curto no app Tauri de prova (sem nuvem/Google; som dos objetos, cronômetro, cabine pelo pacote, comporta, névoa); pacote de animações com a cabine (scripts/pacote-animacoes.cjs + aprovadas.json); nota da versão só com o que o mestre vê. Depois conselho volta 2 e publicar (dono liberou). Escritores na main: encaixe das 80 peças, corpo na tela, poças volta 2.
 ## Próximos passos
 0. **14/12 15:55: o dono pausou o mapa novo depois das 30 peças** e pediu foco nas mecânicas (literal no PEDIDOS). Os passos do mapa abaixo esperam ele voltar.
 1. Rotina: conferir o R0.1; terminar o R0.2a; depois R0.3 (boneco e peso) e R0.4 (WebView2, 5 jogadoras, fora de foco), números ao dono no formato "Cabem X...". O texto do R0.2b e do R0.3 ainda pede a 5ª volta do conselho, ou o limite de 2 voltas se o dono aceitar.
