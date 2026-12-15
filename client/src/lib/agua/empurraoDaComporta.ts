@@ -1,4 +1,6 @@
-import type { Agua, MapData, RegionPoint, Token } from '../../types/map'
+import type { Agua, MapData, RegionPoint, Token, Wall } from '../../types/map'
+import { moveCrossesWall } from '../collision'
+import { obstaculosDeObjeto, paredesParaAndarDoJogador, pontoNoObstaculo } from '../obstaculosDeObjeto'
 import { pisoDe } from '../pisoDaEntidade'
 import { corteDoRio, noTrechoSeco, pontoMaisPerto } from './comporta'
 import { larguraDoRio } from './dados'
@@ -8,84 +10,132 @@ import { naPonteDoPiso } from './regra'
 /**
  * A ÁGUA QUE VOLTA EMPURRA (decisão do dono de 14/12/2026 23:03, PEDIDOS.md "Comporta que corta a água"). Ao abrir
  * a comporta (ou desligar o "Corta a água" dela), a ficha que estava no leito seco e fica embaixo da água que volta
- * sai para a margem mais perto: fora do rio pela normal dele, a meia largura do rio mais meia ficha do meio, do
- * lado em que ela estava. Quem chama faz isso no MESMO passo do desfazer da troca: o Ctrl+Z devolve as fichas ao
- * ponto exato de antes, de graça (elas moram em `map.tokens`).
+ * sai para a margem mais perto: fora do rio pela normal dele, a meia largura do rio mais meia ficha do meio. Quem
+ * chama faz isso no MESMO passo do desfazer da troca: o Ctrl+Z devolve as fichas ao ponto exato de antes, de graça
+ * (elas moram em `map.tokens`).
  *
  * - Só a ficha do mesmo piso do rio, no rio (dentro da largura), seca antes e molhada depois.
  * - A ficha numa ponte do piso fica (a ponte é caminho por cima da água), menos na água Alta, que cobre a ponte.
  * - O rio secreto não empurra: o empurrão contaria à jogadora que ele existe (como a recusa, `regra.ts`).
+ * - A MARGEM É LUGAR LIVRE (volta 4 do conselho): dentro do mapa, sem parede (nem objeto que barra, barranco,
+ *   carimbo ou abismo) entre o leito e o ponto novo, fora de objeto com "Barra a passagem" e sem outra ficha do
+ *   piso em cima (a já empurrada conta no lugar novo). Primeiro o lado em que a ficha estava; preso, o outro; os
+ *   dois presos, ela fica onde está.
+ * - Ficha bem no meio do rio: primeiro o lado que fica mais perto do meio do mapa (onde costuma haver chão).
  */
 
 /** Passos extras de meia casa quando a margem calculada ainda cai na água (a parte de dentro de uma curva fechada). */
 const PASSOS_EXTRAS = 4
+/** Folga para duas fichas encostadas (a distância igual à soma dos raios) não contarem como uma em cima da outra. */
+const FOLGA_DO_ENCOSTO = 0.5
 
 /** Sem o ruído da conta em ponto flutuante (425.00000000000006): a ficha fica no centésimo de px. */
 function emCentesimos(v: number): number {
   return Math.round(v * 100) / 100
 }
 
-/** O ponto da margem, a `distancia` do meio do rio, do lado em que `p` está. */
-function naMargem(xy: readonly number[], p: RegionPoint, distancia: number): RegionPoint {
+function raioDaFicha(ficha: Pick<Token, 'size'>, grid: number): number {
+  return ((Number.isFinite(ficha.size) && ficha.size > 0 ? ficha.size : 1) * grid) / 2
+}
+
+/** O ponto do meio do rio mais perto de `p` e a direção (unitária) do meio para o lado em que `p` está; `null` no meio exato. */
+function meioEDirecao(xy: readonly number[], p: RegionPoint): { meio: RegionPoint; direcao: RegionPoint | null; normal: RegionPoint } | null {
   const perto = pontoMaisPerto(xy, p.x, p.y)
-  if (perto === null) return p
+  if (perto === null) return null
   const pontos = xy.length / 2
   const i = Math.max(0, Math.min(Math.floor(perto.indice), pontos - 2))
   const t = pontos < 2 ? 0 : perto.indice - i
-  const ax = xy[2 * i]
-  const ay = xy[2 * i + 1]
-  const vx = pontos < 2 ? 0 : xy[2 * i + 2] - ax
-  const vy = pontos < 2 ? 0 : xy[2 * i + 3] - ay
-  const cx = ax + vx * t
-  const cy = ay + vy * t
-  let nx = p.x - cx
-  let ny = p.y - cy
-  const d = Math.hypot(nx, ny)
-  if (d > 1e-6) {
-    nx /= d
-    ny /= d
-  } else {
-    // Bem no meio do rio: a esquerda de quem desce com a água (sempre o mesmo lado, para o mesmo mapa).
-    const l = Math.hypot(vx, vy)
-    nx = l > 0 ? -vy / l : 1
-    ny = l > 0 ? vx / l : 0
+  const vx = pontos < 2 ? 0 : xy[2 * i + 2] - xy[2 * i]
+  const vy = pontos < 2 ? 0 : xy[2 * i + 3] - xy[2 * i + 1]
+  const meio = { x: xy[2 * i] + vx * t, y: xy[2 * i + 1] + vy * t }
+  const l = Math.hypot(vx, vy)
+  const normal = l > 0 ? { x: -vy / l, y: vx / l } : { x: 1, y: 0 }
+  const d = Math.hypot(p.x - meio.x, p.y - meio.y)
+  return { meio, normal, direcao: d > 1e-6 ? { x: (p.x - meio.x) / d, y: (p.y - meio.y) / d } : null }
+}
+
+/** O ponto da margem na `direcao`, a `distancia` do meio; ainda na água (dentro de curva), mais meia casa por vez. */
+function naMargem(agua: Agua, grid: number, meio: RegionPoint, direcao: RegionPoint, distancia: number): RegionPoint {
+  let alvo = { x: emCentesimos(meio.x + direcao.x * distancia), y: emCentesimos(meio.y + direcao.y * distancia) }
+  for (let k = 1; k <= PASSOS_EXTRAS && pontoNaAgua(agua, grid, alvo.x, alvo.y); k += 1) {
+    const mais = distancia + (k * grid) / 2
+    alvo = { x: emCentesimos(meio.x + direcao.x * mais), y: emCentesimos(meio.y + direcao.y * mais) }
   }
-  return { x: emCentesimos(cx + nx * distancia), y: emCentesimos(cy + ny * distancia) }
+  return alvo
+}
+
+interface Contexto {
+  mapa: MapData
+  piso: number
+  /** Onde cada ficha do mapa fica depois do empurrão (as já empurradas no lugar novo). */
+  onde: Map<string, RegionPoint>
+}
+
+/** O ponto `para` é lugar livre para a `ficha` que sai de `de`? */
+function lugarLivre(ctx: Contexto, ficha: Token, paredes: readonly Wall[], de: RegionPoint, para: RegionPoint): boolean {
+  const { mapa, piso } = ctx
+  if (!(para.x >= 0 && para.y >= 0 && para.x <= mapa.width * mapa.grid && para.y <= mapa.height * mapa.grid)) return false
+  if (paredes.some((parede) => moveCrossesWall(de, para, parede))) return false
+  if (obstaculosDeObjeto(mapa.props, mapa.grid, piso).some((o) => pontoNoObstaculo(o, para))) return false
+  const raio = raioDaFicha(ficha, mapa.grid)
+  return !mapa.tokens.some((outra) => {
+    if (outra.id === ficha.id || pisoDe(outra) !== piso) return false
+    const p = ctx.onde.get(outra.id) ?? outra
+    return Math.hypot(p.x - para.x, p.y - para.y) < raio + raioDaFicha(outra, mapa.grid) - FOLGA_DO_ENCOSTO
+  })
+}
+
+/** Para onde a água empurra a `ficha`: a margem do lado dela, a do outro lado, ou `null` (as duas presas: fica). */
+function paraOndeVai(ctx: Contexto, agua: Agua, xy: readonly number[], ficha: Token): RegionPoint | null {
+  const grid = ctx.mapa.grid
+  const base = meioEDirecao(xy, ficha)
+  if (base === null) return null
+  const distancia = (larguraDoRio(agua) * grid) / 2 + raioDaFicha(ficha, grid)
+  const meioDoMapa = { x: (ctx.mapa.width * grid) / 2, y: (ctx.mapa.height * grid) / 2 }
+  const { meio, normal } = base
+  // No meio exato, o lado que olha para o meio do mapa primeiro.
+  const rumo = base.direcao ?? ((meioDoMapa.x - meio.x) * normal.x + (meioDoMapa.y - meio.y) * normal.y >= 0 ? normal : { x: -normal.x, y: -normal.y })
+  const paredes = paredesParaAndarDoJogador(ctx.mapa.walls, ctx.mapa, ctx.piso, ficha)
+  for (const lado of [rumo, { x: -rumo.x, y: -rumo.y }]) {
+    const alvo = naMargem(agua, grid, meio, lado, distancia)
+    if (!pontoNaAgua(agua, grid, alvo.x, alvo.y) && lugarLivre(ctx, ficha, paredes, ficha, alvo)) return alvo
+  }
+  return null
 }
 
 /** O mapa `depois`, com as fichas que a água que voltou cobriria postas na margem. Nada a empurrar: o mesmo `depois`. */
-export function comFichasEmpurradas<M extends Pick<MapData, 'aguas' | 'props' | 'tokens' | 'grid'>>(antes: M, depois: M): M {
+export function comFichasEmpurradas(antes: MapData, depois: MapData): MapData {
   const grid = depois.grid
   if (!(grid > 0) || depois.tokens.length === 0) return depois
+  const onde = new Map<string, RegionPoint>()
   const novas = new Map<string, RegionPoint>()
+  const vistas = new Set<string>()
   for (const agua of depois.aguas ?? []) {
     if (agua.tipo !== 'rio' || agua.secret === true) continue
     const corteAntes = corteDoRio(agua, antes.props, grid)
     if (corteAntes === null) continue
     const corteDepois = corteDoRio(agua, depois.props, grid)
     const piso = pisoDe(agua)
-    const meia = (larguraDoRio(agua) * grid) / 2
     const xy = curvaGuardada(agua, grid)
+    const ctx: Contexto = { mapa: depois, piso, onde }
     for (const ficha of depois.tokens) {
-      if (novas.has(ficha.id) || pisoDe(ficha) !== piso || !Number.isFinite(ficha.x) || !Number.isFinite(ficha.y)) continue
+      if (vistas.has(ficha.id) || pisoDe(ficha) !== piso || !Number.isFinite(ficha.x) || !Number.isFinite(ficha.y)) continue
       if (!pontoNaAgua(agua, grid, ficha.x, ficha.y)) continue
       if (!noTrechoSeco(agua, corteAntes, grid, ficha.x, ficha.y) || noTrechoSeco(agua, corteDepois, grid, ficha.x, ficha.y)) continue
       if (agua.nivel !== 'alta' && naPonteDoPiso(depois.props, piso, ficha)) continue
-      novas.set(ficha.id, foraDaAgua(agua, xy, grid, ficha, meia))
+      vistas.add(ficha.id)
+      const alvo = paraOndeVai(ctx, agua, xy, ficha)
+      if (alvo === null) continue
+      novas.set(ficha.id, alvo)
+      onde.set(ficha.id, alvo)
     }
   }
   if (novas.size === 0) return depois
-  return { ...depois, tokens: depois.tokens.map((t) => { const p = novas.get(t.id); return p === undefined ? t : { ...t, x: p.x, y: p.y } }) }
-}
-
-/** A margem para a ficha: meia largura do rio mais meia ficha; ainda na água (dentro de curva), mais meia casa por vez. */
-function foraDaAgua(agua: Agua, xy: readonly number[], grid: number, ficha: Token, meia: number): RegionPoint {
-  const metadeDaFicha = ((Number.isFinite(ficha.size) && ficha.size > 0 ? ficha.size : 1) * grid) / 2
-  let distancia = meia + metadeDaFicha
-  let alvo = naMargem(xy, ficha, distancia)
-  for (let k = 0; k < PASSOS_EXTRAS && pontoNaAgua(agua, grid, alvo.x, alvo.y); k += 1) {
-    distancia += grid / 2
-    alvo = naMargem(xy, ficha, distancia)
+  return {
+    ...depois,
+    tokens: depois.tokens.map((t) => {
+      const p = novas.get(t.id)
+      return p === undefined ? t : { ...t, x: p.x, y: p.y }
+    }),
   }
-  return alvo
 }

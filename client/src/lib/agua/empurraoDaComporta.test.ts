@@ -3,7 +3,8 @@
  * 2 casas de largura, correndo para a direita; a comporta em (440, 400). Rio abaixo é x > 440.
  */
 import { describe, expect, it } from 'vitest'
-import type { Agua, Prop, Token } from '../../types/map'
+import type { Agua, MapData, Prop, Token } from '../../types/map'
+import { createEmptyMap } from '../mapFactory'
 import { comFichasEmpurradas } from './empurraoDaComporta'
 import { pontoNaAgua } from './forma'
 
@@ -13,7 +14,7 @@ const fechada: Prop = { id: 'comporta', src: '', x: 440, y: 400, width: 40, heig
 const aberta: Prop = { ...fechada, mobiliaVersao: 'aberta' }
 const ponte: Prop = { id: 'ponte', src: '', x: 700, y: 400, width: 80, height: 120, linkedMapPath: null, mobilia: 'ponte' }
 const ficha = (id: string, x: number, y: number, extra: Partial<Token> = {}): Token => ({ id, characterId: null, name: id, x, y, size: 1, image: null, ...extra })
-const mapa = (props: Prop[], tokens: Token[], aguas: Agua[] = [RIO]) => ({ grid: GRADE, aguas, props, tokens })
+const mapa = (props: Prop[], tokens: Token[], aguas: Agua[] = [RIO]): MapData => ({ ...createEmptyMap('m', 'M', 25, 25, GRADE), aguas, props, tokens })
 
 describe('comporta: quem a água que volta não empurra', () => {
   it('na ponte, em outro piso, num rio secreto e na Alta sobre a ponte: só a última sai, e sai da água', () => {

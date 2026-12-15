@@ -11,7 +11,7 @@ import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from
  * clica com o direito na comporta e escolhe no menu; a jogadora arrasta a ficha dela. A store do mestre só é LIDA
  * para conferir. O mapa é o de quem já tinha a comporta antes do "Corta a água": a comporta sem o campo, aberta.
  * Volta 4 (14/12/2026): abrir com a ficha no leito seco a EMPURRA para a margem mais perto, e o Ctrl+Z a devolve.
- * Só roda com PROVA_COMPORTA=1. Fotos em `docs/design/comporta/app/` (6 a 9, 12, 13, 14, 16 e 17).
+ * Só roda com PROVA_COMPORTA=1. Fotos em `docs/design/comporta/app/` (6 a 9, 12 a 14, 16 a 18).
  */
 test.use({ trace: 'off', video: 'off', viewport: { width: 1280, height: 800 } })
 
@@ -127,9 +127,13 @@ async function arrastar(jogadora: Page, de: Ponto, para: Ponto): Promise<void> {
 
 /** O canvas do mestre mostra água (azul) no ponto do mundo? Lê os pixels da tela, como o olho vê. */
 async function aguaNoMestre(mestre: Page, p: Ponto): Promise<boolean> {
-  const c = await naTelaDoMestre(mestre, p)
-  const png = await mestre.screenshot({ clip: { x: c.x - 4, y: c.y - 4, width: 8, height: 8 } })
-  const { r, b } = await mestre.evaluate(async (dados) => {
+  return azulNaTela(mestre, await naTelaDoMestre(mestre, p))
+}
+
+/** A tela de quem olha está azul (água) em volta do ponto da página? */
+async function azulNaTela(pagina: Page, c: Ponto): Promise<boolean> {
+  const png = await pagina.screenshot({ clip: { x: c.x - 4, y: c.y - 4, width: 8, height: 8 } })
+  const { r, b } = await pagina.evaluate(async (dados) => {
     const img = new Image()
     img.src = `data:image/png;base64,${dados}`
     await img.decode()
@@ -298,13 +302,16 @@ test('jornada da comporta por gesto: fecha, a jogadora para no leito seco, abrir
   const naMargem = (await oMestreVe(mestre)).lara
   if (naMargem === null) throw new Error('a ficha dela sumiu do mapa do mestre')
   expect(naMargem.y, 'o empurrão é de lado, pela normal do rio em pé').toBe(noLeito.y)
-  expect(Math.sign(naMargem.x - RIO_X), 'a margem mais perto: do lado em que ela estava').toBe(Math.sign(noLeito.x - RIO_X) || -1)
+  // Do lado em que ela estava; no meio exato do rio, o lado que olha para o meio do mapa.
+  const ladoEsperado = noLeito.x === RIO_X ? Math.sign(LARGURA / 2 - RIO_X) : Math.sign(noLeito.x - RIO_X)
+  expect(Math.sign(naMargem.x - RIO_X), 'a margem mais perto: do lado em que ela estava').toBe(ladoEsperado)
   await mestre.waitForTimeout(DEPOIS_DA_TROCA_MS)
   await expect.poll(async () => laraNaTela(jogadora, await naTelaDela(jogadora, naMargem)), { message: 'na tela dela, a Lara na margem' }).toBe(true)
+  expect(await azulNaTela(jogadora, await naTelaDela(jogadora, { x: RIO_X, y: 500 })), 'na tela dela, o rio cheio de novo').toBe(true)
+  await jogadora.screenshot({ path: `${PASTA_DA_PROVA}/18-jogadora-depois-de-abrir.png` })
   await mestre.screenshot({ path: `${PASTA_DA_PROVA}/8-mestre-abriu-pelo-menu.png`, clip: tela })
 
-  // Ctrl+Z (o Esc tira a seleção, sem clicar no mapa): volta a fechada, e a ficha dela ao ponto da foto 6.
-  await mestre.keyboard.press('Escape')
+  // Ctrl+Z logo depois de abrir pelo menu (sem Esc nem clique): volta a fechada, e a ficha dela ao ponto da foto 6.
   await mestre.keyboard.press('Control+z')
   await expect.poll(async () => (await oMestreVe(mestre)).versao, { message: 'o Ctrl+Z desfaz o abrir' }).toBe('fechada')
   expect((await oMestreVe(mestre)).lara, 'no mestre, o Ctrl+Z devolve a Lara ao ponto exato do leito').toEqual(noLeito)
@@ -317,13 +324,20 @@ test('jornada da comporta por gesto: fecha, a jogadora para no leito seco, abrir
   expect(await aguaNoMestre(mestre, { x: RIO_X, y: 500 }), 'o Ctrl+Z seca o leito de novo no mestre').toBe(false)
   const doMestre = await mestre.screenshot({ clip: tela })
   const dela = await jogadora.screenshot()
-  await ladoALado(mestre, [{ titulo: 'Mestre, depois do Ctrl+Z', png: doMestre }, { titulo: `${BIA}, no mesmo instante`, png: dela }], `${PASTA_DA_PROVA}/13-lado-a-lado-depois-do-ctrl-z.png`)
+  await ladoALado(mestre, [{ titulo: 'Mestre: abriu pelo menu e, em seguida, Ctrl+Z', png: doMestre }, { titulo: `${BIA}, no mesmo instante`, png: dela }], `${PASTA_DA_PROVA}/13-lado-a-lado-depois-do-ctrl-z.png`)
 
   // A jogadora clica com o DIREITO na comporta: nenhum item de abrir nem fechar, e a comporta fica como estava.
+  const antesDoClique = (await oMestreVe(mestre)).lara
   const naComporta = await naTelaDela(jogadora, { x: RIO_X, y: COMPORTA_Y })
   await jogadora.mouse.click(naComporta.x, naComporta.y, { button: 'right' })
   await jogadora.waitForTimeout(300)
-  await jogadora.screenshot({ path: `${PASTA_DA_PROVA}/12-jogadora-clica-na-comporta.png` })
+  const fotoDoClique = await jogadora.screenshot()
+  await mestre.waitForTimeout(500)
+  const depoisDoClique = (await oMestreVe(mestre)).lara
+  // A legenda diz o que a foto mostra: o clique direito dela anda com a ficha (gesto da tela dela, pedido à parte).
+  const andou = antesDoClique !== null && depoisDoClique !== null && (antesDoClique.x !== depoisDoClique.x || antesDoClique.y !== depoisDoClique.y)
+  const legenda = andou ? 'O clique direito da jogadora só fez a ficha andar; não apareceu Abrir nem Fechar' : 'O clique direito da jogadora não abriu Abrir nem Fechar'
+  await ladoALado(jogadora, [{ titulo: legenda, png: fotoDoClique }], `${PASTA_DA_PROVA}/12-jogadora-clica-na-comporta.png`)
   await expect(jogadora.getByText(/(Abrir|Fechar) comporta/)).toHaveCount(0)
   await expect(jogadora.getByRole('radio', { name: /^(Aberta|Fechada)$/ })).toHaveCount(0)
   await mestre.waitForTimeout(500)
