@@ -7,6 +7,7 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
 ## Em andamento
 
+- **Publicar a 0.6.41 já, sem mais testes.** 15/12 09:53 (hora do `date` ao registrar), o dono (literal): "chega de tanto teste, publica logo, agora." Os testes foram parados assim: campanha 2/2 e navegador com 6 de 8 lotes (660 passaram, 0 falharam); ficaram de fora os lotes 6 e 7, o navegador de tempo, o desempenho, o barranco e o lote2 sozinhos, o passeio no app de prova e o conselho da versão (volta 2). Corte por ordem do dono. As travas do próprio `publicar-versao.cjs` (árvore limpa, guarda, campanha) e o `conferir-repo-publico` continuam.
 - **Poças de líquido: aprovadas pelo conselho na volta 2 (`25676cfab`).** Registro de 15/12 08:33 (hora do `date`). Duas escolhas do Claude que valem anotar: o "molha a pegada" do plano virou "escorrega" (a poça avisa ao pisar e pode fazer escorregar); o dano da poça (ácido, lava) ficou fora do balanceador e é aplicado à mão pelo mestre. O REPROVOU do relatório de desempenho vem do envio do Caio (1672 B contra 1536 B), causado pela visão e pelas edições exploradas, não pelas poças: entra na fila da rotina. Falta: revisor de organização e as provas extras pedidas pelo conselho (aviso "Avisa ao pisar" na Caixa, mestre com poça oculta e névoa, óleo em chão escuro, lava sob o cone âmbar, poças na borda do pátio).
 - **80 peças aprovadas e conselho com teto de 3 voltas.** 15/12 04:19, o dono (literal):
 
