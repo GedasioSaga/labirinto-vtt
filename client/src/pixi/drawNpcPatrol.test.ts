@@ -72,4 +72,15 @@ describe('drawPatrolRoutes', () => {
     drawPatrolRoutes(g, mapa([ficha('guarda', 100, 100)]))
     expect(g.context.instructions).toHaveLength(0)
   })
+
+  it('RONDA DA VIDA (R2.4): a ronda do dia da ficha com jeito sai sem o lápis; a ficha da Sala e a oculta, não', () => {
+    const linha = { faz: 'ronda' as const, onde: { t: 'ronda' as const, pontos: RONDA.pontos, desenhada: true as const } }
+    const vida = { jeito: 'guarda' as const, dia: { dia: linha, tarde: linha, noite: linha } }
+    const g = desenhar(mapa([ficha('tome', 100, 100, { vida })]))
+    const caixa = g.getLocalBounds()
+    expect(caixa.maxX).toBeGreaterThanOrEqual(600)
+    expect(caixa.maxY).toBeGreaterThanOrEqual(400)
+    expect(desenhar(mapa([ficha('sala', 100, 100, { vida: { sala: 'r-patio' } })])).context.instructions).toHaveLength(0)
+    expect(desenhar(mapa([ficha('tome', 100, 100, { vida, hidden: true })])).context.instructions).toHaveLength(0)
+  })
 })

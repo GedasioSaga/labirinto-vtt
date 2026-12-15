@@ -59,11 +59,12 @@
   }
 }
 
-/* A LEGENDA do mapa do mestre: três linhas, recolhível. */
+/* A LEGENDA do mapa do mestre: três linhas, recolhível. Mora no mapa, ao lado do Livro do mestre e acima da barra do pé
+   (o mesmo vão do `AvisoDaRotina.css`): no canto da janela ela tampava o fim da página do Livro. */
 .lb-legenda-da-gente {
   position: absolute;
-  left: var(--lb-space-3);
-  bottom: var(--lb-space-3);
+  left: calc(var(--lb-livroesq-espaco, var(--lb-layout-livro-do-mestre)) + var(--lb-layout-edge-gap));
+  bottom: calc(var(--lb-layout-edge-gap) * 2 + var(--lb-base-altura, 56px));
   z-index: 20;
   max-width: min(18rem, calc(100% - 2 * var(--lb-space-3)));
   padding: var(--lb-space-1) var(--lb-space-2);

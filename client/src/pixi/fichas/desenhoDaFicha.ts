@@ -1,6 +1,6 @@
 import { Graphics } from 'pixi.js'
 import { theme } from '../../theme'
-import { TURN_RING_BEAT_MIN_ALPHA, TURN_RING_BEAT_SCALE, TURN_RING_PULSE_FROM_SCALE } from '../constants'
+import { TOKEN_FRAME_WIDTH, TURN_RING_BEAT_MIN_ALPHA, TURN_RING_BEAT_SCALE, TURN_RING_PULSE_FROM_SCALE } from '../constants'
 
 /*
  * O DESENHO MIÚDO DA FICHA (saiu de `tokensRenderer.ts` na Fase 3 da
@@ -60,6 +60,14 @@ export const NO_AWAY_TOKENS: ReadonlySet<string> = new Set()
  * "Oculto no editor" (tracejado na borda) e para continuar visível sobre a foto.
  */
 export const SECRET_RING_GAP = 4
+
+/**
+ * ROTINA DE NPC: o aro da COR DO JEITO no disco sem foto, por dentro da borda e da seleção (que fica por fora dele), da
+ * largura da moldura da foto. Na ficha com foto a cor vai na própria moldura (`tokensRenderer.ts`).
+ */
+export function desenharAroDoJeito(graphics: Graphics, radius: number, cor: number): void {
+  graphics.circle(0, 0, radius - TOKEN_FRAME_WIDTH).stroke({ width: TOKEN_FRAME_WIDTH, color: cor })
+}
 
 /** Contorno tracejado: metade de cada fatia do círculo é traço, metade é vão. */
 export function strokeDashedCircle(graphics: Graphics, radius: number): void {

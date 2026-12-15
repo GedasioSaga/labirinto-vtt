@@ -12,7 +12,7 @@ import { tokenWatchOf } from '../lib/npcWatch'
 import { chaoQueLimita } from '../lib/offFloor'
 import { luzesDosItensLembradas } from '../lib/luzDoItem'
 import { tokenPatrolOf } from '../lib/npcPatrol'
-import type { PontoDaRotaAberto } from './drawNpcPatrol'
+import { rondaDaVidaDe, type PontoDaRotaAberto } from './drawNpcPatrol'
 import { relevoLigado } from '../lib/relevo'
 import { nomesDosLugaresLigados } from '../lib/nomesDosLugares'
 import { nuvensLigadas } from '../lib/nuvens'
@@ -281,8 +281,8 @@ export function shapesLayerDeps(layer: ShapesLayer, snapshot: ShapesSnapshot): r
       return map.tokens.some((t) => tokenWatchOf(t) !== null) ? [map.tokens, map.walls, chaoQueLimita(map), hidden, map.grid] : ['sem guarda']
     case 'patrolRoutes':
       // ROTA DE PATRULHA: a rota mora na ficha (marcar ponto, avançar), e a camada Fichas esconde junto.
-      // O ponto aberto no painel ganha o anel de destaque.
-      return map.tokens.some((t) => tokenPatrolOf(t) !== null) ? [map.tokens, hidden, map.grid, snapshot.pontoDaPatrulhaAberto ?? null] : ['sem patrulha']
+      // O ponto aberto no painel ganha o anel de destaque. A ronda do dia da ficha com vida (R2.4) entra junto.
+      return map.tokens.some((t) => tokenPatrolOf(t) !== null || rondaDaVidaDe(t) !== null) ? [map.tokens, hidden, map.grid, snapshot.pontoDaPatrulhaAberto ?? null] : ['sem patrulha']
     case 'concealZones':
       return [map.concealZones, map.grid, snapshot.selectedConcealZoneId]
     case 'pins':

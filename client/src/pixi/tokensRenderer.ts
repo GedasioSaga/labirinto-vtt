@@ -17,6 +17,7 @@ import { drawTokenCircle, tokenCircleRadius } from './drawTokens'
 import { tokenLabelTop } from './drawTokenHealth'
 import { mesmaVida, type VidasDaCena } from '../lib/vidaDaFicha'
 import { parseHexColor, tokenFillColor } from '../lib/tokenColor'
+import { corDaFicha } from '../regras/vida/corDoJeito'
 import { isHidden, rotationToRadians } from '../lib/itemTransform'
 import { isTokenPhotoData, tokenPhotoLabel, tokenPhotoRef } from '../lib/tokenPhoto'
 import {
@@ -42,7 +43,7 @@ import { descidaDosNomes, type NomeNoMapa } from '../lib/nomesEncostados'
 import { criarVistaDoMarcador, escalarVistaDoMarcador, pintarVistaDoMarcador, posarVistaDoMarcador } from './vistaDoMarcador'
 import { lerAura } from '../lib/auras'
 import { criarAurasNoMapa } from './auras/vistaDaAura'
-import { AWAY_TOKEN_ALPHA, drawAwaySeal, HIDDEN_TOKEN_GHOST_ALPHA, NO_AWAY_TOKENS, poseDaBatida, poseDaChegada, SECRET_RING_GAP, strokeDashedCircle, TOKEN_LABEL_FONT_SIZE, TOKEN_LIFT_MS, TOKEN_LIFT_SCALE, TOKEN_SETTLE_MS, TURN_RING_LABEL, TURN_RING_PULSE_MS, type PulsoDaVez } from './fichas/desenhoDaFicha'
+import { AWAY_TOKEN_ALPHA, desenharAroDoJeito, drawAwaySeal, HIDDEN_TOKEN_GHOST_ALPHA, NO_AWAY_TOKENS, poseDaBatida, poseDaChegada, SECRET_RING_GAP, strokeDashedCircle, TOKEN_LABEL_FONT_SIZE, TOKEN_LIFT_MS, TOKEN_LIFT_SCALE, TOKEN_SETTLE_MS, TURN_RING_LABEL, TURN_RING_PULSE_MS, type PulsoDaVez } from './fichas/desenhoDaFicha'
 import type { TokenGlideContext, TokensMotion, TokensRenderer } from './fichas/tiposDoRenderer'
 import { ensureGraphics, ensureSprite, syncAlerta, syncHealthBar, textureDoArquivo } from './fichas/pecasDaFicha'
 import { DEGRAU_DO_PULSO_MS, easeOutCubic, MARCADOR_SELECAO_RX, MARCADOR_SELECAO_RY, NO_PINS, NO_REMOTE_MOVES, paintIsCurrent, progressOf, SEM_ALERTAS, SEM_CAMPO, SEM_FORMAS, SEM_SELOS, SEM_VIDAS, SINAL_RAIO, SINAL_VAO, VIDA_NA_HORA_MS, type ScaleTween, type TokenEntry, type TokenPaint } from './fichas/entradaDaFicha'
@@ -679,6 +680,8 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
       /** O raio do disco em que o anel do lado encosta (a foto fica dentro da moldura). */
       let baseDoLado: number
       const corDoCampo = corDoLado(marcaDoCampo?.lado ?? null)
+      // ROTINA DE NPC: a cor do jeito (ou a que o mestre deu) na ficha com vida. Só no mestre: a ficha chega à jogadora sem `vida`.
+      const corDoJeito = token.vida === undefined ? null : parseHexColor(corDaFicha(token.vida))
 
       // `tokenPhotoRef` devolve `null` (e não `undefined`) para token
       // construído fora do type-checker — mapa legado antes da migração, ou o
@@ -782,7 +785,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
         else
           entry.ring
             .circle(0, 0, radius - TOKEN_FRAME_WIDTH / 2)
-            .stroke({ width: TOKEN_FRAME_WIDTH, color: parseHexColor(token.color) ?? TOKEN_FRAME_COLOR })
+            .stroke({ width: TOKEN_FRAME_WIDTH, color: corDoJeito ?? parseHexColor(token.color) ?? TOKEN_FRAME_COLOR })
         if (selected) {
           entry.ring.circle(0, 0, radius).stroke({ width: 4, color: SELECTION_COLOR })
         }
@@ -798,6 +801,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
         outlineRadius = radius
         baseDoLado = radius
         if (corDoCampo !== null) desenharLado(entry.ring, radius, corDoCampo)
+        else if (corDoJeito !== null) desenharAroDoJeito(entry.ring, radius, corDoJeito)
       }
 
       // Barra de vida SOB o disco, e o nome logo abaixo dela. A vida é a da

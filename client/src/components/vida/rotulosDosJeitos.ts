@@ -1,4 +1,3 @@
-import type { JeitoDaFicha } from '../../types/mapa/diaDaFicha'
 import type { AtencaoDoGuarda } from '../../types/mapa/vida'
 
 /**
@@ -7,14 +6,8 @@ import type { AtencaoDoGuarda } from '../../types/mapa/vida'
  * as do protótipo aprovado (`docs/design/imersao/rotina/vida.js`, `JEITOS`, e `app.js`). Nada daqui vai ao jogador.
  */
 
-/** A cor de cada jeito (a "A cor diz o jeito" da legenda do protótipo). */
-export const COR_DO_JEITO: Readonly<Record<JeitoDaFicha, string>> = {
-  guarda: '#b5493f',
-  trabalhador: '#c98a3d',
-  vendedor: '#8a66ad',
-  morador: '#5f93a8',
-  bicho: '#8d7a5c',
-}
+/** A cor de cada jeito: mora na regra (`regras/vida/corDoJeito.ts`), que o mapa do mestre também lê. */
+export { COR_DO_JEITO } from '../../regras/vida/corDoJeito'
 
 /** O acervo dos jeitos. */
 export const TITULO_DOS_JEITOS = 'Jeitos'

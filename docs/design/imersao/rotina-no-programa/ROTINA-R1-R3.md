@@ -24,7 +24,7 @@ Commits mostrados: R1 `703814f0c`, `5641d2d74`, `e870b6f45`; R2 `0cabd04c0`, `f4
 
 ## O que as fotos mostraram fora do esperado
 
-Nada foi consertado aqui; fica para o conselho decidir.
+Consertados em 15/12/2026, sem refazer as fotos (ordem do dono: o conselho da rotina não roda mais): 1 (a ficha com vida ganha o aro na cor do jeito no mapa do mestre, regra em `client/src/regras/vida/corDoJeito.ts`), 2 (a ronda do dia aparece no mapa do mestre com o lápis fechado, em `pixi/drawNpcPatrol.ts`) e 3 (a legenda fica no mapa, depois do Livro e acima da barra do pé, em `components/gente/gente.css`). O 4 fica como está.
 
 1. **A cor do jeito não aparece na ficha do mapa do mestre.** O Tomé, Guarda e com cor própria (`#2e86de`, a bola azul de "Guarda do Tomé" no Acervo), continua cinza no mapa (fotos 3b, 3c e 5). A cor só existe no cartão e no Acervo: `corDaFicha` (`components/vida/JeitoNaFicha.tsx:36`) não tem leitor no `pixi/`. A legenda do mapa promete "Cor da ficha: o jeito dela".
 2. **A ronda do R2 só aparece no mapa com o lápis aberto.** Fechado o lápis, o mapa do mestre não mostra a ronda: `pixi/drawNpcPatrol.ts` desenha só a patrulha antiga (`tokenPatrolOf`), e o `LapisDaRonda` desenha só durante a edição. Por isso a foto 5 sai com o lápis aberto.
