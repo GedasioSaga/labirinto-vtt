@@ -77,6 +77,8 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
   Este /goal libera testes no mapa novo além dos 3 que ele tinha permitido. O mapa continua fora deste repositório.
 
+- **Começar já as 3 primeiras mecânicas.** 14/12 22:02, o dono, perguntado se cartaz, cronômetro e escada de bueiro podem começar antes da rotina, ao custo de a suíte da 0.6.41 esperar: escolheu **"Começar já as 3"**. Também entra na fila a animação da cabine subindo e descendo entre cenas (do pedido dos elevadores), logo depois do bueiro.
+
 - **Mais 3 ideias aceitas.** 14/12 21:27, o dono, da segunda lista (armadilha, caixote, esconderijo, câmera, contagem, fogo, inundação, chuva) (literal):
 
   > Dessas novas que você me disse: 5- Sim, pode colocar um contagem regressiva de uma cronometro, com uma contagem regressiva  7-Tambem, criar poças de liquido tambem 8-Chuva de fogo tambem
