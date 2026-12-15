@@ -1,5 +1,5 @@
 import type { Adventure } from '../lib/adventure'
-import type { Cronometro } from '../lib/cronometro'
+import type { Cronometro } from '../regras/cronometro'
 import {
   loadSavedExploration,
   loadSavedMyNotes,

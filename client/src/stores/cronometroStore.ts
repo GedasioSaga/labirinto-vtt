@@ -9,20 +9,21 @@ import {
   pausarCronometro,
   type Cronometro,
   type DadosDoCronometroNovo,
-} from '../lib/cronometro'
+} from '../regras/cronometro'
 import { useAdventureStore } from './adventureStore'
 import { gravarCronometrosDaMesa, lerCronometrosDaMesa } from './mesaDaSalaNoApp'
 
 /**
  * OS CRONÔMETROS DA SESSÃO (plano das mecânicas novas, seção 5). Estado da
  * sessão, não do mapa: não entra no desfazer. Vai à mesa da aventura
- * (`adventure.json`, chave `mesa.cronometros`) sempre pausado, a cada mudança
- * do mestre e, contando, a cada 10 s (`doApp/usarCronometroDoMestre.ts`); ao
- * abrir a aventura, volta pausado.
+ * (`adventure.json`, chave `mesa.cronometros`) sempre pausado: a cada ação do
+ * mestre (criar, começar, pausar, ajustar, segurar, parar), no zero e no Salvar
+ * (`guardarNaMesa`, de `doApp/arquivoDoEditor.tsx`). O relógio andando sozinho
+ * não grava: a aventura não fica por salvar. Ao abrir a aventura, volta pausado.
  *
  * Quem escreve é a tela do mestre (`components/painelDaSala/Cronometro.tsx`,
  * pela fachada `servicos/cronometro.ts`) e o vigia do zero. Quem lê para a rede
- * é `net/ponte/cronometroNaPonte.ts`. A regra é `lib/cronometro.ts`.
+ * é `net/ponte/cronometroNaPonte.ts`. A regra é `regras/cronometro.ts`.
  */
 
 export type DadosDoCronometroNaTela = Omit<DadosDoCronometroNovo, 'id'>

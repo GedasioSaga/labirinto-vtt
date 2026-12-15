@@ -1,11 +1,12 @@
 /* CRONÔMETRO, a tela do mestre (`painelDaSala/Cronometro.tsx`), dentro do pop do topo da sala. */
-/* O pop tem no máximo 300 px: o painel cabe nele e rola por dentro, sem passar do pé da tela. */
+/* O pop tem no máximo 300 px. A altura para antes da dica da barra de baixo (conselho, volta 1):
+   o formulário novo cabe inteiro a 800 px de altura; com cronômetros na lista, rola por dentro. */
 .crm {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  max-height: min(560px, calc(100vh - 120px));
+  max-height: max(260px, calc(100vh - 330px));
   padding-right: 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -50,7 +51,7 @@
 .crm-cartao__tempo {
   font-family: var(--lb-font-display, Georgia, serif);
   font-size: 30px;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
   line-height: 1.1;
 }
 
@@ -64,12 +65,23 @@
   gap: 8px;
 }
 
-.crm-novo__titulo {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+/* Tique e volume na mesma linha. */
+.crm-novo__tique {
+  display: grid;
+  grid-template-columns: 1fr 88px;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Criar fica no pé do pop enquanto o painel rola. */
+.crm-rodape {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 0 2px;
+  /* A cor do pé do pop (.gr-pop, grimorio.css). */
+  background: #16130e;
 }
 
 .crm-novo__linha {
@@ -81,7 +93,7 @@
 .crm-novo__zero {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   margin: 0;
   padding: 8px 10px;
   border: 1px solid rgb(224 164 74 / 25%);
@@ -113,7 +125,7 @@
   border: 1px solid rgb(224 164 74 / 40%);
   border-radius: 999px;
   font-size: 12px;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .crm-pastilha[data-zerado] {

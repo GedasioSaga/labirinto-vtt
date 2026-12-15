@@ -7,7 +7,7 @@
  *
  * O relógio só liga com cronômetro na lista: sem nenhum (os testes da ponte, a
  * mesa que não usa), nada roda. Quem dispara as ações do zero é o app
- * (`doApp/usarCronometroDoMestre.ts`), não a ponte.
+ * (`doApp/cronometroDoMestre.tsx`), não a ponte.
  */
 import { useCronometroStore } from '../../stores/cronometroStore'
 import { criarCronometroNoHost, type JogadorDoCronometro } from '../cronometroNoHost'

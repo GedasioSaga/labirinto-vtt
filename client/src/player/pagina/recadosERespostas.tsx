@@ -149,7 +149,7 @@ export function recadosERespostas(ctx: EntradaDeRecadosERespostas) {
       {state.paused && (
         // Fixo enquanto durar a pausa: é o que explica por que a ficha volta ao lugar.
         <p className="pp-notice pp-notice--pause" role="status" aria-live="polite">
-          O mestre está com o outro grupo
+          {state.pausaDoCronometro ? 'Cena parada' : 'O mestre está com o outro grupo'}
         </p>
       )}
       {!state.paused && avisoCongelado !== null && (

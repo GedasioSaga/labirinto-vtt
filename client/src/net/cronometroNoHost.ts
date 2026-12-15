@@ -12,7 +12,7 @@
  * estilo, tique, pulso, zerado e a frase depois do zero. Nunca a cena, as ações
  * ao zerar, o estado do mundo nem o "Segurar".
  */
-import { estaRodando, fraseAoZerar, jogadorVeOCronometro, restanteEm, type Cronometro } from '../lib/cronometro'
+import { estaRodando, fraseAoZerar, jogadorVeOCronometro, restanteEm, type Cronometro } from '../regras/cronometro'
 import type { CronometroNoFio } from './protocoloDoCronometro'
 import type { Outbound } from './sessao/tiposDosPedidos'
 

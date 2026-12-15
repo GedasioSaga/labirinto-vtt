@@ -9,7 +9,7 @@
  * o localStorage antigo não é apagado: fica como cópia de segurança, sem
  * leitura depois que o arquivo passa a ter a mesa.
  */
-import { lerCronometrosGuardados, type Cronometro } from './cronometro'
+import { lerCronometrosGuardados, type Cronometro } from '../regras/cronometro'
 import { isRecord } from './fio/validar'
 import {
   loadSavedExploration,

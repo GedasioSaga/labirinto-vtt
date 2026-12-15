@@ -7,22 +7,21 @@
  * - `VigiaDoCronometro`: sempre montado na tela do editor, sem desenho. Vê o
  *   zero, marca e dispara as ações do mestre (tremer, pausar a cena, trocar o
  *   estado do mundo). A frase vai ao jogador pelo fio, sozinha
- *   (`net/cronometroNoHost.ts`). Contando, regrava a mesa a cada 10 s, para o
- *   app fechado no meio voltar pausado perto de onde parou.
+ *   (`net/cronometroNoHost.ts`). O relógio andando NÃO grava a mesa (conselho,
+ *   volta 1: deixaria a aventura por salvar e cancelaria o "Voltar no tempo");
+ *   quem grava o restante de agora é o Salvar (`doApp/arquivoDoEditor.tsx`).
  */
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Botao } from '../components/grimorio/Botao'
 import { Pop } from '../components/grimorio/Pop'
 import { IconeDoLivro } from '../components/livro/icones'
 import { PainelDoCronometro, useAgoraDoCronometro } from '../components/painelDaSala/Cronometro'
-import { acoesDevidas, estaRodando, formatarTempo, proximoZeroEm, restanteEm, zerouAgora, type Cronometro } from '../lib/cronometro'
+import { acoesDevidas, estaRodando, formatarTempo, proximoZeroEm, restanteEm, zerouAgora, type Cronometro } from '../regras/cronometro'
 import type { EstadoDoMundo } from '../lib/estadoDoMundo'
 import type { HostBridge } from '../net/hostBridge'
 import { useAdventureStore } from '../stores/adventureStore'
 import { useCronometroStore } from '../stores/cronometroStore'
 
-/** Contando, a mesa é regravada com o restante de agora nesse passo. */
-const REGRAVAR_A_MESA_MS = 10_000
 /** O que o abalo do zero diz (a frase do mestre, se houver, vai no próprio cronômetro). */
 const TEXTO_DO_TREMOR = 'Tudo treme!'
 
@@ -40,7 +39,7 @@ function tremer(bridge: HostBridge | null, cronometro: Cronometro): void {
   bridge.abalo({ sceneId: cronometro.cena }, { perto: TEXTO_DO_TREMOR, andar: todos ? TEXTO_DO_TREMOR : '', longe: todos ? TEXTO_DO_TREMOR : '' }, [])
 }
 
-/** Sem desenho: o relógio do zero e a regravação da mesa. */
+/** Sem desenho: o relógio do zero. */
 export function VigiaDoCronometro(props: VigiaDoCronometroProps) {
   const ultimas = useRef(props)
   useEffect(() => {
@@ -49,7 +48,6 @@ export function VigiaDoCronometro(props: VigiaDoCronometroProps) {
 
   useEffect(() => {
     let prazo: number | null = null
-    let regravar: number | null = null
 
     const dispararZeros = () => {
       if (prazo !== null) window.clearTimeout(prazo)
@@ -77,26 +75,14 @@ export function VigiaDoCronometro(props: VigiaDoCronometroProps) {
       if (falta !== null) prazo = window.setTimeout(dispararZeros, falta)
     }
 
-    const acertarRegravacao = () => {
-      const contando = useCronometroStore.getState().lista.some(estaRodando)
-      if (contando && regravar === null) regravar = window.setInterval(() => useCronometroStore.getState().guardarNaMesa(Date.now()), REGRAVAR_A_MESA_MS)
-      if (!contando && regravar !== null) {
-        window.clearInterval(regravar)
-        regravar = null
-      }
-    }
-
     const desassinar = useCronometroStore.subscribe((agora, antes) => {
       if (agora.lista === antes.lista) return
       dispararZeros()
-      acertarRegravacao()
     })
     dispararZeros()
-    acertarRegravacao()
     return () => {
       desassinar()
       if (prazo !== null) window.clearTimeout(prazo)
-      if (regravar !== null) window.clearInterval(regravar)
     }
   }, [])
 

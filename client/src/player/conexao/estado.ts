@@ -358,6 +358,11 @@ export interface PlayerState {
    */
   paused?: true
   /**
+   * CRONÔMETRO: a pausa chegou logo depois de um cronômetro zerar (a ação do zero
+   * do mestre). A tela diz "Cena parada" no lugar de "com o outro grupo".
+   */
+  pausaDoCronometro?: true
+  /**
    * Os OUTROS jogadores da mesa e onde estão para ele (aqui, longe, fora).
    * Ausente até o primeiro `party.update`. Sobrevive à espera no lobby: o host
    * só reenvia quando muda, então apagar aqui deixaria a lista vazia na volta.
@@ -468,7 +473,7 @@ export interface PlayerState {
    * chegada (`performance.now()`). A tela conta sozinha a partir daí; lista
    * sem reenvio há mais de 25 s some (o mestre parou de mandar).
    */
-  cronometros?: { lista: CronometroNoFio[]; recebidoEm: number }
+  cronometros?: { lista: CronometroNoFio[]; recebidoEm: number; ultimoZeroEm?: number }
   /** CORREIO: esperando a lista de colegas da sala, ou os nomes. */
   letterPeers?: LetterPeers
   /** CORREIO: o último bilhete mandado e a resposta do host (chegou ao mestre ou não). */

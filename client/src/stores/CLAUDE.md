@@ -23,7 +23,7 @@ O estado vivo do app do mestre, em stores zustand.
   - Os módulos de `aventura/` não importam `adventureStore.ts` (nem `useAdventureStore`): recebem o `ctx`. Isso evita o ciclo de import.
 - `recoveryAutosave.ts`: o salvamento automático da cópia de recuperação. A cópia em disco fica em `lib/recoveryCopy.ts`. Desde a Fase 2, item 3, ela leva também a batalha em andamento da mesa.
 - `mesaDaSala.ts` + `mesaDaSalaNoApp.ts`: a mesa da sala (donos, névoa explorada, notas) da aventura aberta, que vai ao `adventure.json` no Salvar.
-- `cronometroStore.ts` (CRONÔMETRO, 14/12/2026): os cronômetros da sessão (até 3). A regra é de `lib/cronometro.ts`; cada mudança regrava a mesa por `gravarCronometrosDaMesa` (`mesaDaSalaNoApp.ts`, chave `cronometros`, sempre pausados) e a aventura trocada relê a lista. A ponte (`net/ponte/cronometroNaPonte.ts`) assina; o zero e as ações são do `doApp/cronometroDoMestre.tsx`. Entra no teste da campanha.
+- `cronometroStore.ts` (CRONÔMETRO, 14/12/2026): os cronômetros da sessão (até 3). A regra é de `regras/cronometro.ts`; cada mudança regrava a mesa por `gravarCronometrosDaMesa` (`mesaDaSalaNoApp.ts`, chave `cronometros`, sempre pausados) e a aventura trocada relê a lista. A ponte (`net/ponte/cronometroNaPonte.ts`) assina; o zero e as ações são do `doApp/cronometroDoMestre.tsx`. Entra no teste da campanha.
 - Os pontos da campanha ("Voltar no tempo", 0.6.40): quem grava pede um com `pedirPonto('salvar')` (`lib/pontos/pedirPonto.ts`), sem esperar por ele.
   - Pedem: o Salvar (`doApp/arquivoDoEditor.tsx`), `editarRpgDaPasta`, a mudança no índice das pastas, renomear, duplicar e importar mapa. A abertura (`main.tsx`) pede com `'abrir'`.
   - Não pedem: o gravador leve do Lobby, a cópia de recuperação e as conversões de abertura.

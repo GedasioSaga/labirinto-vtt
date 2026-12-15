@@ -13,7 +13,7 @@
  *
  * Aditiva: a página antiga cai no `default` do despacho e ignora.
  */
-import { ESTILOS_DO_CRONOMETRO, FRASE_DO_CRONOMETRO_MAX, ID_DO_CRONOMETRO_MAX, ROTULO_DO_CRONOMETRO_MAX, TEMPO_DO_CRONOMETRO_MAX_MS, type EstiloDoCronometro } from '../lib/cronometro'
+import { ESTILOS_DO_CRONOMETRO, FRASE_DO_CRONOMETRO_MAX, ID_DO_CRONOMETRO_MAX, ROTULO_DO_CRONOMETRO_MAX, TEMPO_DO_CRONOMETRO_MAX_MS, type EstiloDoCronometro } from '../regras/cronometro'
 import { avisarCampoIgnorado, leitorTolerante, lerSoVerdadeiro } from '../lib/fio/leitorTolerante'
 import { ehNumeroFinito, ehTextoAte, isRecord } from '../lib/fio/validar'
 

@@ -11,16 +11,13 @@
  * Um render por segundo; nada roda com tudo pausado.
  */
 import { useEffect, useState } from 'react'
-import { formatarTempo, TIQUE_DOS_ULTIMOS_MS } from '../../lib/cronometro'
+import { formatarTempo, TIQUE_DOS_ULTIMOS_MS } from '../../regras/cronometro'
+import { montarTique } from './somDoTique'
 import type { CronometroNoFio } from '../../net/protocoloDoCronometro'
 import './cronometro.css'
 
 /** Sem reenvio há mais que isso, o mestre parou de mandar (outra cena, sala fechada): some. */
 export const CRONOMETRO_SEM_NOTICIA_MS = 25_000
-/** O tique: um estalo curto, baixo, que não briga com os sons da mesa. */
-const TIQUE_HZ = 1_150
-const TIQUE_MS = 45
-const TIQUE_GANHO_MAX = 0.22
 
 export interface CronometrosDaMesaProps {
   cronometros: { lista: CronometroNoFio[]; recebidoEm: number } | undefined
@@ -49,15 +46,7 @@ let audio: AudioContext | null = null
 function tocarTique(volume: number): void {
   try {
     audio ??= new AudioContext()
-    const inicio = audio.currentTime
-    const osc = audio.createOscillator()
-    const ganho = audio.createGain()
-    osc.frequency.value = TIQUE_HZ
-    ganho.gain.setValueAtTime(TIQUE_GANHO_MAX * Math.min(1, Math.max(0, volume)), inicio)
-    ganho.gain.exponentialRampToValueAtTime(0.0001, inicio + TIQUE_MS / 1000)
-    osc.connect(ganho).connect(audio.destination)
-    osc.start(inicio)
-    osc.stop(inicio + TIQUE_MS / 1000)
+    montarTique(audio, audio.currentTime, volume)
   } catch {
     // Sem Web Audio: o número continua contando.
   }

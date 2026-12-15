@@ -74,9 +74,15 @@
   display: inline-block;
   font-family: var(--lb-font-display, Georgia, serif);
   font-size: 34px;
-  font-variant-numeric: tabular-nums;
+  /* A fonte de título tem algarismos de texto (o 5 desce): alinhados e da mesma largura, o número não pula. */
+  font-variant-numeric: lining-nums tabular-nums;
   line-height: 1.1;
   letter-spacing: 0.02em;
+}
+
+/* No zero quem fala é a frase: o 00:00 recua e ela cresce. */
+.crono[data-estado='zerou'] .crono__numero {
+  font-size: 22px;
 }
 
 .crono__parado {
@@ -137,9 +143,10 @@
 
 .crono__frase {
   max-width: 280px;
-  margin: 4px 0 0;
-  font-size: 14px;
-  line-height: 1.35;
+  margin: 2px 0 0;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.3;
   text-align: center;
   color: var(--lb-color-parchment, #f1e6cf);
 }

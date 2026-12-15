@@ -23,6 +23,7 @@ import { guardarCopiaDasCondicoesAoAbrir } from '../stores/conversaoDasCondicoes
 import { guardarCopiaDasHabilidadesAoAbrir } from '../stores/conversaoDasHabilidades'
 import { converterItensAoAbrir } from '../stores/conversaoDosItens'
 import { useMapStore } from '../stores/mapStore'
+import { useCronometroStore } from '../stores/cronometroStore'
 import { usePatrulhaAndandoStore } from '../stores/patrulhaAndandoStore'
 import { restoreRecoveryCopy, type RecoveryAutosave } from '../stores/recoveryAutosave'
 import { useRotinaAndandoStore } from '../stores/rotinaAndandoStore'
@@ -122,6 +123,8 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
     // "Guardar ficha" tira a ficha do mapa, não do arquivo: gravar sem ela e
     // fechar a janela a apagaria para sempre (a cópia só vive na ponte da sala).
     const stored = hostBridgeRef.current?.storedTokens() ?? []
+    // CRONÔMETRO: o que está contando vai à mesa com o restante de agora (pausado). Só aqui: o relógio sozinho não grava.
+    useCronometroStore.getState().guardarNaMesa(Date.now())
     const adventureState = useAdventureStore.getState()
     if (adventureState.adventure !== null) {
       const path = await adventureState.flush(stored)

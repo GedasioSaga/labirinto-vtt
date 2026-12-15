@@ -20,6 +20,7 @@ import {
 import { DICE_FEED_MAX } from '../../lib/dice'
 import { receberCriadasDasFichas } from '../../lib/condicoes/recebidasDoMestre'
 import type { PlayerState } from './estado'
+import { pausaPeloCronometro } from './despachoDoCronometro'
 import { appendNotes, appendIds } from './ajudantesDoEstado'
 
 /** O que criarDespachoDasNotas usa da conexão do jogador (a closure de `createPlayerConnection`). */
@@ -187,7 +188,11 @@ export function criarDespachoDasNotas(ctx: ContextoDoDespachoDasNotas) {
         // manda quando MUDA, então guardar o último é o que mantém os dois
         // lados de acordo (voltar à cena pausada não reenvia `true`).
         if (typeof data.paused !== 'boolean') return
-        ctx.setState({ paused: data.paused ? true : undefined })
+        ctx.setState({
+          paused: data.paused ? true : undefined,
+          // CRONÔMETRO: a pausa que vem colada num zero é a ação dele, não "o outro grupo".
+          pausaDoCronometro: data.paused && pausaPeloCronometro(ctx.state.cronometros, performance.now()) ? true : undefined,
+        })
         return
       case 'party.update': {
         // Vale também na espera: é a lista que ele vê assim que ganhar ficha.

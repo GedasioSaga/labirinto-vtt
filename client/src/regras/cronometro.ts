@@ -5,14 +5,14 @@
  * Um relógio que os jogadores veem (bomba, gás chegando, ponte caindo). O mestre
  * escolhe o tempo e o que acontece ao zerar. A regra é pura: o restante num
  * instante, se zerou e as ações devidas. Quem dispara as ações é o mestre
- * (`doApp/usarCronometroDoMestre.ts`); o que vai ao jogador sai pela lista branca
+ * (`doApp/cronometroDoMestre.tsx`); o que vai ao jogador sai pela lista branca
  * de `net/cronometroNoHost.ts`, nunca daqui.
  *
  * O relógio é o do mestre (`agora` em ms). O cronômetro guarda o restante no
  * instante em que voltou a contar (`rodandoDesde`), e não um horário de fim: a
  * pausa e o +30 s só trocam esses dois números.
  */
-import { ehNumeroFinito, ehTextoAte, isRecord } from './fio/validar'
+import { ehNumeroFinito, ehTextoAte, isRecord } from '../lib/fio/validar'
 
 /** No máximo três ao mesmo tempo (o plano). */
 export const CRONOMETROS_MAX = 3

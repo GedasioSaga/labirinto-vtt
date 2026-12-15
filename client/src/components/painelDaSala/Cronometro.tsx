@@ -8,7 +8,7 @@
  * store; o jogador recebe só a contagem e, no zero, a frase.
  */
 import { useEffect, useId, useState } from 'react'
-import type { AcaoAoZerar, Cronometro, EstiloDoCronometro, QuemVeOCronometro } from '../../lib/cronometro'
+import type { AcaoAoZerar, Cronometro, EstiloDoCronometro, QuemVeOCronometro } from '../../regras/cronometro'
 import type { EstadoDoMundo } from '../../lib/estadoDoMundo'
 import {
   AJUSTE_DO_CRONOMETRO_MS,
@@ -17,15 +17,12 @@ import {
   formatarTempo,
   FRASE_DO_CRONOMETRO_MAX,
   lerTempoDigitado,
-  REENVIO_DO_CRONOMETRO_MS,
   restanteEm,
   ROTULO_DO_CRONOMETRO_MAX,
   useCronometroStore,
 } from '../../servicos/cronometro'
 import { Acoes, Botao } from '../grimorio/Botao'
-import { CampoFaixa } from '../grimorio/CampoFaixa'
 import { CampoLiga } from '../grimorio/CampoLiga'
-import { CampoSeg } from '../grimorio/CampoSeg'
 import { CampoTexto } from '../grimorio/CampoTexto'
 import './cronometro.css'
 
@@ -160,27 +157,56 @@ function NovoCronometro({ cenaAberta, estados }: PainelDoCronometroProps) {
   }
 
   return (
-    <section className="crm-novo" aria-labelledby={`${id}-titulo`}>
-      <h3 className="crm-novo__titulo" id={`${id}-titulo`}>
-        Novo cronômetro
-      </h3>
+    <section className="crm-novo" aria-label="Novo cronômetro">
       <div className="crm-novo__linha">
         <CampoTexto rotulo="Tempo (mm:ss)" valor={rascunho.tempo} maxLength={5} onChange={(tempo) => mudar({ tempo })} />
         <CampoTexto rotulo="Rótulo" placeholder="Bomba" valor={rascunho.rotulo} maxLength={ROTULO_DO_CRONOMETRO_MAX} onChange={(rotulo) => mudar({ rotulo })} />
       </div>
       {totalMs === null && <p className="crm-novo__erro">Escreva o tempo como 1:30, de 0:01 a 99:59.</p>}
-      <CampoSeg rotulo="Quem vê" valor={rascunho.quemVe} onChange={(quemVe) => mudar({ quemVe })} opcoes={[{ valor: 'cena', rotulo: 'Esta cena' }, { valor: 'todas', rotulo: 'Todos' }]} />
-      <CampoSeg rotulo="Estilo" valor={rascunho.estilo} onChange={(estilo) => mudar({ estilo })} opcoes={[{ valor: 'digital', rotulo: 'Digital' }, { valor: 'ampulheta', rotulo: 'Ampulheta' }]} />
-      <CampoLiga rotulo="Tique nos últimos 10 s" ligado={rascunho.tique} onChange={(tique) => mudar({ tique })} />
-      {rascunho.tique && <CampoFaixa rotulo="Volume do tique" valor={rascunho.volume} min={5} max={100} passo={5} unidade="%" onChange={(volume) => mudar({ volume })} />}
+      {/* Lado a lado, em lista: o pop tem 300 px e o formulário inteiro cabe sem rolar (conselho, volta 1). */}
+      <div className="crm-novo__linha">
+        <div className="gr-campo">
+          <label className="gr-campo__rot" htmlFor={`${id}-quem`}>
+            Quem vê
+          </label>
+          <select id={`${id}-quem`} className="gr-entrada" value={rascunho.quemVe} onChange={(evento) => mudar({ quemVe: evento.currentTarget.value === 'todas' ? 'todas' : 'cena' })}>
+            <option value="cena">Esta cena</option>
+            <option value="todas">Todos</option>
+          </select>
+        </div>
+        <div className="gr-campo">
+          <label className="gr-campo__rot" htmlFor={`${id}-estilo`}>
+            Estilo
+          </label>
+          <select id={`${id}-estilo`} className="gr-entrada" value={rascunho.estilo} onChange={(evento) => mudar({ estilo: evento.currentTarget.value === 'ampulheta' ? 'ampulheta' : 'digital' })}>
+            <option value="digital">Digital</option>
+            <option value="ampulheta">Ampulheta</option>
+          </select>
+        </div>
+      </div>
+      <div className="crm-novo__tique">
+        <CampoLiga rotulo="Tique nos 10 s finais" ligado={rascunho.tique} onChange={(tique) => mudar({ tique })} />
+        <input
+          type="range"
+          className="gr-faixa"
+          aria-label="Volume do tique"
+          aria-valuetext={`${rascunho.volume}%`}
+          min={5}
+          max={100}
+          step={5}
+          value={rascunho.volume}
+          disabled={!rascunho.tique}
+          onChange={(evento) => mudar({ volume: Number(evento.currentTarget.value) })}
+        />
+      </div>
       <CampoLiga rotulo="Pulso vermelho no fim" ligado={rascunho.pulso} onChange={(pulso) => mudar({ pulso })} />
       <fieldset className="crm-novo__zero">
         <legend>Ao zerar</legend>
-        <CampoLiga rotulo="Mostrar uma frase" ajuda="Os jogadores leem no zero." ligado={rascunho.frase.ligada} onChange={(ligada) => mudar({ frase: { ...rascunho.frase, ligada } })} />
+        <CampoLiga rotulo="Mostrar uma frase" ligado={rascunho.frase.ligada} onChange={(ligada) => mudar({ frase: { ...rascunho.frase, ligada } })} />
         {rascunho.frase.ligada && (
           <CampoTexto rotulo="Frase" placeholder="A ponte desaba!" valor={rascunho.frase.texto} maxLength={FRASE_DO_CRONOMETRO_MAX} onChange={(texto) => mudar({ frase: { ...rascunho.frase, texto } })} />
         )}
-        <CampoLiga rotulo="Tremer a tela" ajuda="Um abalo forte em quem vê." ligado={rascunho.tremer} onChange={(tremer) => mudar({ tremer })} />
+        <CampoLiga rotulo="Tremer a tela" ligado={rascunho.tremer} onChange={(tremer) => mudar({ tremer })} />
         <CampoLiga rotulo="Pausar a cena" ajuda={cenaAberta === null ? 'Só com aventura aberta.' : undefined} disabled={cenaAberta === null} ligado={rascunho.pausar && cenaAberta !== null} onChange={(pausar) => mudar({ pausar })} />
         {estados.length > 0 && (
           <>
@@ -217,12 +243,14 @@ function NovoCronometro({ cenaAberta, estados }: PainelDoCronometroProps) {
             )}
           </>
         )}
+        <p className="crm__nota">Só a frase chega aos jogadores; o resto acontece aqui.</p>
       </fieldset>
-      <Acoes>
+      {/* Fixo no pé do pop: com o painel rolando (cronômetros na lista), Criar continua à mão. */}
+      <div className="crm-rodape">
         <Botao variante="primario" disabled={totalMs === null} onClick={criar}>
           Criar
         </Botao>
-      </Acoes>
+      </div>
     </section>
   )
 }
@@ -241,7 +269,6 @@ export function PainelDoCronometro({ cenaAberta, estados }: PainelDoCronometroPr
       ) : (
         <p className="crm-novo__erro">No máximo {CRONOMETROS_MAX} ao mesmo tempo. Pare um para criar outro.</p>
       )}
-      <p className="crm__nota">Os jogadores contam sozinhos e acertam o relógio a cada {REENVIO_DO_CRONOMETRO_MS / 1000} s. As ações ao zerar nunca vão a eles; só a frase.</p>
     </div>
   )
 }
