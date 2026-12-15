@@ -64,9 +64,13 @@ export function usarDocumentos(ctx: EntradaDeUsarDocumentos) {
   )
   const lerDaLista = useCallback(
     (docId: string, byKeyboard: boolean) => {
-      if (connection.lerDocumentoDaLista(docId)) setPedidoDeLeitura({ de: null, instant: byKeyboard })
+      if (!connection.lerDocumentoDaLista(docId)) return
+      setPedidoDeLeitura({ de: null, instant: byKeyboard })
+      // A lista fecha: a leitura abre por cima de tudo, e a gaveta não fica acesa atrás dela (volta 1 do conselho do cartaz).
+      // O foco volta ao "Documentos" antes: é a ele que o fechar da leitura devolve, não a uma linha que sumiu.
+      fecharGavetaDeDocumentos(true)
     },
-    [connection],
+    [connection, fecharGavetaDeDocumentos],
   )
   const documentoAberto = state.documento
   const fecharLeituraDoDocumento = useCallback(

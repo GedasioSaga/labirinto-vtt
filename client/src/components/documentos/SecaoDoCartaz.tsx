@@ -5,6 +5,7 @@ import { CampoLiga } from '../grimorio/CampoLiga'
 import { CampoSeg, type OpcaoDoSeg } from '../grimorio/CampoSeg'
 import { CampoTexto } from '../grimorio/CampoTexto'
 import { useImagemDaMesa } from '../ImagemDaMesa'
+import { ATRIBUTO_COLA_IMAGEM } from '../PinImageDrop'
 import { NOMES_DAS_MANCHAS } from '../../documentos/desenhoDoPapel'
 import { Papel } from '../../documentos/Papel'
 import { documentoNoFio } from '../../documentos/resolver'
@@ -135,10 +136,20 @@ export function SecaoDoCartaz({ documento, cartaz, mudarCartaz, mudarImagem, mud
   }
 
   return (
-    <section className="doc-secao doc-cartaz" aria-labelledby={idDoTitulo} onPaste={aoColar}>
+    <section
+      className="doc-secao doc-cartaz"
+      aria-labelledby={idDoTitulo}
+      // Atalhos do mapa (`alvoDoAtalho` em pixi/canvas/teclado.ts): o Ctrl+V aqui é da imagem, não dos itens do mapa.
+      {...{ [ATRIBUTO_COLA_IMAGEM]: '' }}
+      onPaste={aoColar}
+    >
       <h3 className="mg-secao" id={idDoTitulo}>
         Cartaz <small>imagem, valor e cor</small>
       </h3>
+      {/* A prévia fica ACIMA dos campos e pequena: o mestre vê o valor mudar enquanto digita, sem rolar (volta 1 do conselho). */}
+      <div className="doc-previa doc-cartaz__previa" role="group" aria-label="Prévia do cartaz">
+        <Papel documento={documentoNoFio(documento, new Set())} pagina={0} resolver={resolver} tamanho="previa" />
+      </div>
       <input ref={entrada} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden aria-label="Arquivo da imagem do cartaz" onChange={(evento) => {
         const arquivo = imagemDaLista(evento.currentTarget.files)
         // Esvazia o campo: escolher o mesmo arquivo de novo também avisa.
@@ -182,9 +193,6 @@ export function SecaoDoCartaz({ documento, cartaz, mudarCartaz, mudarImagem, mud
       />
       <CampoTexto rotulo="Nome (opcional)" valor={cartaz.nome} maxLength={NOME_DO_CARTAZ_MAX} placeholder="Ex.: Ruivo das Docas" onChange={(nome) => mudarCartaz((atual) => ({ ...atual, nome }))} />
 
-      <div className="doc-previa doc-cartaz__previa">
-        <Papel documento={documentoNoFio(documento, new Set())} pagina={0} resolver={resolver} tamanho="previa" />
-      </div>
 
       <details className="doc-cartaz__mais">
         <summary>Mais opções</summary>

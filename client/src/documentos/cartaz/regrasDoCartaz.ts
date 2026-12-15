@@ -8,7 +8,7 @@
  * Desenho próprio, de cartaz antigo qualquer: nenhum texto, marca ou moeda de
  * obra existente. Os textos padrão são os de qualquer cartaz de procurado.
  */
-import { DIGITOS_DO_VALOR_MAX, type CartazDoDocumento, type Documento } from '../tipos'
+import { DIGITOS_DO_VALOR_MAX, type CartazDoDocumento, type DesgasteDoPapel, type Documento } from '../tipos'
 
 export const TITULO_PADRAO_DO_CARTAZ = 'PROCURADO'
 export const RODAPE_PADRAO_DO_CARTAZ = 'VIVO OU MORTO'
@@ -81,16 +81,24 @@ export function moedaVisivel(cartaz: Pick<CartazDoDocumento, 'moeda'>): string |
   return cartaz.moeda.ligado && escrita !== '' ? escrita : null
 }
 
-/** O título do documento segue o nome do cartaz: "Procurado: Ruivo das Docas", ou o padrão sem nome. */
-export function tituloDoCartaz(cartaz: Pick<CartazDoDocumento, 'nome'>): string {
+/** O título do documento segue o cartaz: "Procurado: Ruivo das Docas"; sem nome, "Procurado: 1.500.000"; sem os dois, o padrão. */
+export function tituloDoCartaz(cartaz: Pick<CartazDoDocumento, 'nome' | 'valor'>): string {
   const nome = cartaz.nome.trim()
-  return nome === '' ? TITULO_DO_CARTAZ_SEM_NOME : `Procurado: ${nome}`
+  if (nome !== '') return `Procurado: ${nome}`
+  return cartaz.valor === '' ? TITULO_DO_CARTAZ_SEM_NOME : `Procurado: ${valorComPontos(cartaz.valor)}`
 }
 
-/** "Novo cartaz": o documento novo da biblioteca virado cartaz (o papel, o título e o cartaz padrão). */
+/**
+ * O papel do cartaz novo já nasce velho (volta 1 do conselho, 14/12/2026):
+ * manchas leves e dobras, sem queima nem rasgo. Desliga em "Mais opções". O
+ * documento que já existe abre como estava: isto vale só para o "Novo cartaz".
+ */
+export const DESGASTE_DO_CARTAZ_NOVO: Readonly<DesgasteDoPapel> = { cor: null, manchas: 1, bordaQueimada: false, dobras: true, rasgos: false }
+
+/** "Novo cartaz": o documento novo da biblioteca virado cartaz (o papel, o título, o cartaz padrão e o papel velho). */
 export function comoCartazNovo(documento: Documento): Documento {
   const cartaz = cartazPadrao()
-  return { ...documento, papel: 'cartaz', titulo: tituloDoCartaz(cartaz), cartaz }
+  return { ...documento, papel: 'cartaz', titulo: tituloDoCartaz(cartaz), cartaz, extras: { ...documento.extras, desgaste: { ...DESGASTE_DO_CARTAZ_NOVO } } }
 }
 
 /**
@@ -107,5 +115,18 @@ export const LETRA_DO_CARTAZ = {
   titulo: (texto: string) => letraQueCabe(texto, 12, 100),
   rodape: (texto: string) => letraQueCabe(texto, 5.6, 62),
   nome: (texto: string) => letraQueCabe(texto, 8, 170, 5),
-  valor: (texto: string) => letraQueCabe(texto, 13, 135),
+  valor: (texto: string) => letraDoValor(texto),
 } as const
+
+/** A largura útil da moldura (100 cqi menos as margens, o fio grosso e o recuo de dentro), com folga. */
+const LARGURA_UTIL_DO_VALOR = 72
+/** Na serifada pesada do título (Sitka Banner), o algarismo tem ~0,62 em e o ponto ~0,28 em. */
+const EM_DO_ALGARISMO = 0.62
+const EM_DO_PONTO = 0.28
+
+/** O valor na mesma letra do título: grande quando é curto, e o de 16 algarismos ainda cabe numa linha da moldura. */
+export function letraDoValor(textoComPontos: string): number {
+  let largura = 0
+  for (const letra of textoComPontos) largura += letra === '.' ? EM_DO_PONTO : EM_DO_ALGARISMO
+  return Math.min(13, LARGURA_UTIL_DO_VALOR / Math.max(1, largura))
+}

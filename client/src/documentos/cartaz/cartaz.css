@@ -5,8 +5,8 @@
  * Tudo se mede pela largura do cartaz (cqi): a prévia do mestre é o mesmo
  * cartaz menor. Nada anima: o cartaz se lê parado, como o Papel.
  *
- * Só fontes do sistema (Windows 11): a Sitka Banner de cartaz no título e a
- * Bahnschrift condensada no valor.
+ * Só fontes do sistema (Windows 11): a Sitka Banner de cartaz no título e no
+ * valor, a mesma família serifada e pesada (volta 1 do conselho).
  */
 .cartaz {
   --cartaz-fio: var(--cartaz-tinta);
@@ -81,13 +81,17 @@
   border: 0.8cqi solid var(--cartaz-fio);
   background: color-mix(in srgb, var(--cartaz-papel) 84%, var(--cartaz-tinta));
 }
-/* O retrato impresso no papel: sépia contida e misturado à cor dele. */
+/*
+ * O retrato impresso no papel: sépia contida e misturado à cor dele. A foto
+ * clareia ANTES de misturar (brilho acima de 1, contraste abaixo): no
+ * multiply, o rosto de arte escura viraria um bloco preto.
+ */
 .cartaz__retrato img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: sepia(0.38) saturate(0.78) contrast(1.06);
+  filter: sepia(0.3) saturate(0.82) brightness(1.24) contrast(0.9);
   mix-blend-mode: multiply;
 }
 .cartaz__sem-retrato { width: 62%; fill: var(--cartaz-tinta); opacity: 0.26; }
@@ -112,9 +116,8 @@
 
 .cartaz__valor { display: flex; flex-direction: column; align-items: center; gap: 0.8cqi; }
 .cartaz__numero {
-  font-family: 'Bahnschrift Condensed', 'Bahnschrift', 'Arial Narrow', 'Segoe UI', sans-serif;
+  font-family: 'Sitka Banner', 'Sitka Heading', Georgia, 'Times New Roman', serif;
   font-weight: 700;
-  font-stretch: condensed;
   font-size: 13cqi;
   line-height: 1;
   font-variant-numeric: lining-nums tabular-nums;
