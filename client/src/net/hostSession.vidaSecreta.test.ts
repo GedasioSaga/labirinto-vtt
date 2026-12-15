@@ -123,6 +123,8 @@ interface Roteiro {
    * da visita (a conexão já tem tela) e o mestre diz "É ela": a mesma conexão passa a ser a Ana.
    */
   anaVoltaComoOutra?: true
+  /** R1: as áreas de gente da praça no lugar das de sempre (com o que faz, a hora, o susto, a roupa e o balanço). */
+  genteDoMapa?: NonNullable<MapData['gente']>
 }
 
 /** A conexão em que a Ana volta como "Ana (2)" (`Roteiro.anaVoltaComoOutra`). */
@@ -143,7 +145,8 @@ function mesa(r: Roteiro): Envio[] {
   const mundo = (t: number): HostWorld => {
     const gente = r.gente(t)
     const fichas = r.fichasComVida?.(t)
-    const mapa = praca(t, [...(r.guardas ?? []), ...(fichas?.praca ?? []), ...(r.anaVoltaComoOutra === true ? [FICHA_DA_VISITA] : [])])
+    const daPraca = praca(t, [...(r.guardas ?? []), ...(fichas?.praca ?? []), ...(r.anaVoltaComoOutra === true ? [FICHA_DA_VISITA] : [])])
+    const mapa = r.genteDoMapa === undefined ? daPraca : { ...daPraca, gente: r.genteDoMapa }
     const outra = fichas === undefined ? OUTRA : { ...OUTRA, tokens: [...OUTRA.tokens, ...fichas.outra] }
     const avisos = r.avisos?.(t, mapa)
     return {
@@ -587,6 +590,50 @@ describe('hostSession: o jeito e o dia da ficha não chegam à jogadora (R2.1)',
     // Sensível: a ficha à vista com outra cor (o que o protótipo fazia ao dar o jeito) muda o que a Ana recebe.
     const comCor = mesa({ gente: (t) => ({ praca: aVista(t), outra: [] }), difunde: SO_QUANDO_MUDA, guardas: [...NO_COFRE.map(([t]) => t), { ...A_VISTA, color: '#b5493f' }] })
     expect(JSON.stringify(comCor)).not.toBe(json)
+  })
+})
+
+/**
+ * R1 (a gente que o mestre monta): a área com tudo ligado (o que faz, a hora, o susto, a roupa e o balanço) numa sala
+ * secreta, e a figura do cofre que vira ficha ("Falo com aquele ali") fora da vista dela. A jogadora recebe as mesmas
+ * mensagens, nos mesmos instantes (`rev` e `base` incluídos), da mesa sem nada disso.
+ */
+describe('hostSession: a área da gente e o figurante virado ficha não vazam (R1)', () => {
+  const AREAS_DO_R1: NonNullable<MapData['gente']> = [
+    { id: 'g-praca', sala: 'r-praca', quantidade: 3 },
+    { id: 'g-tenda', sala: 'r-praca', quantidade: 2 },
+    {
+      id: 'g-cofre',
+      sala: 'r-cofre',
+      quantidade: 40,
+      fazer: 'fila',
+      porHora: { ligada: true, dia: 100, tarde: 60, noite: 10 },
+      susto: { ligado: true, volta: 60 },
+      roupaDoLugar: { ligada: true, lugar: 'militar' },
+      balanco: { ligado: true, forca: 1.4 },
+    },
+    { id: 'g-beco', sala: 'r-beco', quantidade: 2 },
+  ]
+  /** No tique 4 a figura do cofre vira a Moça do cesto, Morador, no mesmo lugar. */
+  const VIROU = 4
+  const moca = (x: number, y: number): Token => ficha('t-moca', x, y, { name: 'Moça do cesto', color: '#3f5a7a', npc: true, vida: { sala: 'r-cofre', jeito: 'morador' } })
+  const roteiro = (onde: { x: number; y: number }) => ({
+    gente: (t: number) => ({ praca: [...aVista(t), ...(t < VIROU ? [figurante(50, 'g-cofre', onde.x, onde.y)] : [])], outra: [] }),
+    fichasComVida: (t: number) => ({ praca: t >= VIROU ? [moca(onde.x, onde.y)] : [], outra: [] }),
+  })
+  const semEles = mesa({ gente: (t) => ({ praca: aVista(t), outra: [] }), difunde: SO_QUANDO_MUDA })
+
+  it('área com tudo ligado na sala secreta e a figura que vira ficha fora da vista: as mesmas mensagens, nos mesmos instantes', () => {
+    const comEles = mesa({ ...roteiro({ x: 1250, y: 420 }), difunde: A_CADA_TIQUE, genteDoMapa: AREAS_DO_R1 })
+    expect(comEles.map((e) => [e.tique, e.clientId, e.msg.type]), 'quem recebeu o quê, em que tique').toEqual(semEles.map((e) => [e.tique, e.clientId, e.msg.type]))
+    comEles.forEach((e, i) => expect(e, `mensagem ${i}`).toEqual(semEles[i]))
+    const json = JSON.stringify(comEles)
+    for (const segredo of ['g-cofre', 'fila', 'militar', 't-moca', 'Moça do cesto']) expect(json, segredo).not.toContain(segredo)
+  })
+
+  it('controle: a mesma figura virada ficha à vista da Ana muda as mensagens', () => {
+    const aVistaDela = mesa({ ...roteiro({ x: 650, y: 450 }), difunde: A_CADA_TIQUE, genteDoMapa: AREAS_DO_R1 })
+    expect(JSON.stringify(aVistaDela)).toContain('Moça do cesto')
   })
 })
 

@@ -1,0 +1,70 @@
+/**
+ * Os TEXTOS DA GENTE DE FUNDO (rotina de NPC, R1.1, R1.2 e R1.4): o painel da sala, o "Falo com aquele ali" e a
+ * legenda do mapa. Arquivo próprio, fora do `labels.ts`.
+ */
+import type { FazerDaGente, NivelDaGente } from '../../types/mapa/genteDeFundo'
+import type { LugarDaGente } from '../../types/mapa/vida'
+
+export const TITULO_DA_GENTE = 'Gente de fundo'
+export const DICA_SEM_GENTE = 'Gente que anda pela sala, sem ficha. Ninguém nasce à vista dos jogadores: chegam andando.'
+export const ROTULO_DO_NIVEL = 'Quanta gente'
+export const NOME_DO_NIVEL: Readonly<Record<NivelDaGente, string>> = { pouca: 'Pouca', media: 'Média', cheia: 'Cheia' }
+export const ROTULO_DO_FAZER = 'O que fazem'
+export const NOME_DO_FAZER: Readonly<Record<FazerDaGente, string>> = { passeia: 'Passeia', assiste: 'Assiste', trabalha: 'Trabalha', fila: 'Faz fila' }
+export const DICA_DO_FAZER: Readonly<Record<FazerDaGente, string>> = {
+  passeia: 'Andam pela sala toda.',
+  assiste: 'Fazem roda em volta do objeto do meio da sala.',
+  trabalha: 'Ficam nas bancadas e nos objetos da sala.',
+  fila: 'Fazem fila no balcão da sala.',
+}
+export const LIGADA = 'Gente andando'
+export const ASSUSTAR = 'Assustar'
+export const DICA_DE_ASSUSTAR = 'Correm para longe do meio da sala e voltam aos poucos.'
+export const FALO_COM_AQUELE_ALI = 'Falo com aquele ali'
+export const DICA_DO_FALO = 'Clique num figurante no mapa: ele vira ficha no mesmo lugar, com nome e dia.'
+export const TIRAR_A_GENTE = 'Tirar a gente'
+export const AJUSTES = 'Ajustes'
+export const POR_HORA = 'Muda com a hora'
+export const NOME_DA_HORA = { dia: 'Dia', tarde: 'Tarde', noite: 'Noite' } as const
+export const ROUPA_DO_LUGAR = 'Roupa do lugar'
+export const LUGAR_DO_MAPA = 'Pelo mapa'
+export const NOME_DO_LUGAR: Readonly<Record<LugarDaGente, string>> = {
+  cidade: 'Cidade',
+  porto: 'Porto',
+  oficina: 'Oficina',
+  templo: 'Templo',
+  militar: 'Quartel',
+  castelo: 'Castelo',
+  campo: 'Campo',
+}
+export const BALANCO = 'Balanço ao andar'
+export const FORCA = 'Força'
+export const SUSTO = 'Foge com barulho'
+export const VOLTA = 'Volta em'
+
+/** "24 pessoas · Passeia": o resumo da ficha fechada. */
+export function resumoDaGente(quantos: number, fazer: FazerDaGente): string {
+  return `${quantos} ${quantos === 1 ? 'pessoa' : 'pessoas'} · ${NOME_DO_FAZER[fazer]}`
+}
+
+/** "Agora, de Tarde: 14". */
+export function agoraNaHora(hora: 'dia' | 'tarde' | 'noite', quantos: number): string {
+  return `Agora, de ${NOME_DA_HORA[hora]}: ${quantos}`
+}
+
+export const AVISO_DO_FALO = 'Clique no figurante com quem quer falar'
+export const CANCELAR = 'Cancelar'
+export const NINGUEM_ALI = 'Nenhum figurante ali. Clique mais perto de um.'
+export function viraramFicha(nome: string): string {
+  return `Figurante virou ficha: ${nome}. Agora tem nome, dia e conversa.`
+}
+export function correram(quantos: number): string {
+  return quantos === 0 ? 'Ninguém para assustar agora.' : `${quantos} correram. Voltam aos poucos.`
+}
+
+export const LEGENDA = 'Legenda'
+export const LINHAS_DA_LEGENDA = [
+  { marca: 'cor', texto: 'Cor da ficha: o jeito dela' },
+  { marca: 'proibida', texto: 'Hachura vermelha: área proibida' },
+  { marca: 'figurante', texto: 'Figura pequena: figurante (sem ficha)' },
+] as const
