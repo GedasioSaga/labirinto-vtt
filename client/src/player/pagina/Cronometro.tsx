@@ -167,8 +167,12 @@ export function CronometrosDaMesa({ cronometros, onTremor }: CronometrosDaMesaPr
 
   useEffect(() => {
     if (cronometros === undefined) return
-    const espera = proximaMudanca(cronometros.lista, cronometros.recebidoEm, performance.now())
-    const prazo = window.setTimeout(() => setAgora(performance.now()), espera)
+    // A próxima mudança conta do MESMO instante que desenhou a tela (o `visto` do render), não de um `performance.now()` novo:
+    // o prazo dispara até ~1 ms antes da virada; desenhado o segundo velho e medido já depois da virada, o efeito
+    // agendava a virada seguinte e um segundo inteiro sumia da tela (o 00:01 pulava para o zero).
+    const desenhado = Math.max(agora, cronometros.recebidoEm)
+    const espera = proximaMudanca(cronometros.lista, cronometros.recebidoEm, desenhado) - (performance.now() - desenhado)
+    const prazo = window.setTimeout(() => setAgora(performance.now()), Math.max(0, espera))
     return () => window.clearTimeout(prazo)
   }, [cronometros, agora])
 

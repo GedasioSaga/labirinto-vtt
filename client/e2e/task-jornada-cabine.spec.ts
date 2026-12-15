@@ -26,7 +26,21 @@ import { medir, TAREFA_LONGA_MS } from './helpers/medirNaJornada'
  * pontos conhecidos dão a escala e o deslocamento; a cabeça do pino é a mancha sólida fora da cor do chão, logo acima
  * do ponto do pino. Saída: docs/design/mecanicas/cabine/jornada-*.png e jornada-relato.txt.
  */
-test.use({ trace: 'off', video: 'off', viewport: { width: 1280, height: 800 }, launchOptions: { args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] } })
+const ARGS_DA_GPU = ['--use-angle=d3d11', '--ignore-gpu-blocklist']
+test.use({
+  trace: 'off',
+  video: 'off',
+  viewport: { width: 1280, height: 800 },
+  // SOMA a GPU ao que o playwright.config.ts escolheu (como em b2-lutas-em-paralelo.spec.ts): um `launchOptions` fixo
+  // aqui apagava o `executablePath` do `LAB_NAVEGADOR`, e o Playwright procurava o Chromium da revisão dele.
+  launchOptions: [
+    async ({ launchOptions }, use) => {
+      const args = launchOptions.args ?? []
+      await use({ ...launchOptions, args: [...args, ...ARGS_DA_GPU.filter((arg) => !args.includes(arg))] })
+    },
+    { scope: 'worker' },
+  ],
+})
 
 const PASTA_DAS_FOTOS = '../docs/design/mecanicas/cabine'
 const AVENTURA = 'TESTE-CLAUDE Cabine'
