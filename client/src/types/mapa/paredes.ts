@@ -69,6 +69,10 @@ export type MaterialDaParede =
   | 'chapa-de-latao'
   | 'blocos-de-arenito'
   | 'adobe'
+  | 'ferro-remendado'
+  | 'parede-de-janelas'
+  | 'casco-vinho'
+  | 'parede-de-canos'
 
 /** Preferência da PRÓXIMA parede na ferramenta: o traço de hoje ou a textura do material escolhido. Não vai para o mapa. */
 export type AcabamentoDaParede = 'linhas' | 'textura'

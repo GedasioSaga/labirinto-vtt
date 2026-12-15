@@ -192,6 +192,27 @@ describe('biblioteca de carimbos', () => {
       'arvore-de-ossos',
       // L12.
       'tamareira',
+      // A leva de 14/12/2026.
+      'poca-roxa',
+      'escorrido-roxo',
+      'nuvem-de-gas-roxo',
+      'nuvem-de-fumaca-escura',
+      'clarao-de-janela',
+      'mancha-de-ferrugem',
+      // A leva de 15/12/2026.
+      'fuligem',
+      'vapor-de-cano',
+      'pegadas-roxas',
+      'bolhas-do-composto',
+      'cristal-roxo-seco',
+      'peixes-mortos',
+      'cabos-no-chao',
+      'faisca-eletrica',
+      'cartuchos-espalhados',
+      'riscos-de-contagem',
+      'marcas-de-garra',
+      'nuvem-de-fumaca-rosa',
+      'telhados-la-embaixo',
     ])
     for (const id of IDS_DA_BIBLIOTECA) expect(id).toMatch(/^[a-z0-9-]{1,40}$/)
     expect(new Set(IDS_DA_BIBLIOTECA).size).toBe(IDS_DA_BIBLIOTECA.length)

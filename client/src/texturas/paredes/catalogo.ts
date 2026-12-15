@@ -84,6 +84,11 @@ export interface ReceitaDaParede {
   /** A tampa (canto e ponta) leva bisel nas arestas? A redonda (mourão, feixe) não. */
   readonly tampaComBisel: boolean
   readonly detalhe: DetalheDaParede
+  /**
+   * O passo do desenho pintado na faixa (a janela da Parede de janelinhas), em texels da folha: a peça começa e acaba no meio
+   * de um vão, e a janela não sai cortada. Ausente: a faixa começa em qualquer ponto da folha.
+   */
+  readonly modulo?: number
 }
 
 export interface MaterialDoCatalogo {
@@ -315,6 +320,35 @@ export const MATERIAIS_DA_PAREDE: readonly MaterialDoCatalogo[] = [
     nome: 'Adobe',
     descricao: 'Reboco de barro claro alisado à mão, rachado, com os tijolos de adobe aparecendo onde o reboco caiu.',
     receita: { fiadasAte: [], passo: { porFundura: 0, min: 72, max: 72 }, varia: 0.2, funde: 0.1, junta: 1, tremor: 0, bisel: 1.2, luz: 0.32, sombra: 0.38, face: 'reta', tampaComBisel: true, detalhe: 'nenhum' },
+  },
+  // A leva de 14/12/2026, com a montagem que o desenhista apontou no estúdio. O Ferro remendado é irmão do Ferro, de chapa
+  // mais comprida e de comprimentos desiguais.
+  {
+    id: 'ferro-remendado',
+    nome: 'Ferro remendado',
+    descricao: 'Chapas de ferro velho de comprimentos desiguais, rebitadas, com cintas de remendo aparafusadas e ferrugem nas juntas.',
+    receita: { fiadasAte: [], passo: { porFundura: 5.5, min: 78, max: 140 }, varia: 0.4, funde: 0.2, junta: 1.5, tremor: 0, bisel: 1.3, luz: 0.4, sombra: 0.5, face: 'reta', tampaComBisel: true, detalhe: 'rebites' },
+  },
+  // A Parede de janelinhas é um muro corrido: a fileira de nichos está pintada na faixa, doze por folha (o `modulo`).
+  {
+    id: 'parede-de-janelas',
+    nome: 'Parede de janelinhas',
+    descricao: 'Muro de pedra azulada com uma fileira de nichos de vidro no topo, uns acesos e outros escuros.',
+    receita: { fiadasAte: [], passo: { porFundura: 0, min: 512, max: 512 }, varia: 0, funde: 1, junta: 1, tremor: 0, bisel: 1.3, luz: 0.3, sombra: 0.46, face: 'reta', tampaComBisel: true, detalhe: 'nenhum', modulo: 512 / 12 },
+  },
+  // A leva de 15/12/2026: o casco vinho rebitado e a parede de canos, de passo certo como a de janelinhas (a cobre-junta e
+  // a braçadeira caem na dobra, com junta 0).
+  {
+    id: 'casco-vinho',
+    nome: 'Casco vinho rebitado',
+    descricao: 'Chapa grossa e curva, cor de vinho escuro, com cobre-junta de ferro a cada duas casas e fiada dupla de rebites.',
+    receita: { fiadasAte: [], passo: { porFundura: 0, min: 512, max: 512 }, varia: 0, funde: 1, junta: 0, tremor: 0, bisel: 1.4, luz: 0.2, sombra: 0.46, face: 'rolica', tampaComBisel: true, detalhe: 'nenhum', modulo: 128 },
+  },
+  {
+    id: 'parede-de-canos',
+    nome: 'Parede de canos',
+    descricao: 'Três canos deitados lado a lado, de cobre, de ferro e de aço arroxeado, presos por braçadeiras, com uma válvula de latão aqui e ali.',
+    receita: { fiadasAte: [], passo: { porFundura: 0, min: 512, max: 512 }, varia: 0, funde: 1, junta: 0, tremor: 0, bisel: 1.4, luz: 0.1, sombra: 0.22, face: 'rolica', tampaComBisel: true, detalhe: 'nenhum', modulo: 512 / 5 },
   },
 ]
 

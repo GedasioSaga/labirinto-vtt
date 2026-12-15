@@ -50,6 +50,16 @@ import { texturaMosaicoDeEngrenagem } from './chaos/mosaicoDeEngrenagem'
 import { texturaFaixaDePedestres, texturaFaixaDePedestresEmPe } from './chaos/faixaDePedestres'
 import { texturaCalcadaPortuguesa } from './chaos/calcadaPortuguesa'
 import { texturaArenitoEmLajes } from './chaos/arenitoEmLajes'
+import { texturaChapaEnferrujada } from './chaos/chapaEnferrujada'
+import { texturaChapaAzulada } from './chaos/chapaAzulada'
+import { texturaChapaVinho } from './chaos/chapaVinho'
+import { texturaChaoManchadoDeComposto } from './chaos/chaoManchadoDeComposto'
+import { texturaSombraLisa } from './chaos/sombraLisa'
+import { texturaGradeSobreComposto } from './chaos/gradeSobreComposto'
+import { texturaPlacaCreme } from './chaos/placaCreme'
+import { texturaFaixaDePerigo } from './chaos/faixaDePerigo'
+import { texturaMarDeFumaca } from './chaos/marDeFumaca'
+import { texturaMarDeFumacaEscura } from './chaos/marDeFumacaEscura'
 import { cobertura, espalhar, naVolta, pontosPerto, pontosQueAlcancam, sorteador, type Cobertura, type Espalhamento } from './espalhar'
 import type { VidaDoChao } from './meioTermo/chaoNoMundo'
 import {
@@ -1541,6 +1551,21 @@ export const TEXTURAS_EMBUTIDAS: readonly DefinicaoDeTextura[] = [
   { id: 'calcada-portuguesa', nome: 'Rua e calçada', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'rua-e-calcada', nome: 'Calçada portuguesa' }, cor: texturaCalcadaPortuguesa },
   // L12: o deserto, lajes de arenito cor de mel.
   { id: 'arenito-em-lajes', nome: 'Arenito em lajes', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, cor: texturaArenitoEmLajes },
+  // A leva de 14/12/2026: o cartão Chapa de ferro, para casco, telhado e muralha vistos de cima (a Remendada é a padrão, e as
+  // três dividem a tinta e o rebite de `chaos/tintaDeChapa.ts`), e o piso manchado pelo que vazou dos canos.
+  { id: 'chapa-enferrujada', nome: 'Chapa de ferro', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'chapa-de-ferro', nome: 'Remendada' }, cor: texturaChapaEnferrujada },
+  { id: 'chapa-azulada', nome: 'Chapa de ferro', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'chapa-de-ferro', nome: 'Aço azulado' }, cor: texturaChapaAzulada },
+  { id: 'chapa-vinho', nome: 'Chapa de ferro', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'chapa-de-ferro', nome: 'Curva cor de vinho' }, cor: texturaChapaVinho },
+  { id: 'chao-manchado-de-composto', nome: 'Piso manchado de composto', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, cor: texturaChaoManchadoDeComposto },
+  // E a sombra de pintar por cima de outro chão, com força de 0,3 a 0,5: com força 1 vira um retângulo quase preto.
+  { id: 'sombra-lisa', nome: 'Sombra lisa', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, cor: texturaSombraLisa },
+  // A leva de 15/12/2026: a grade sobre o composto, a placa creme e a faixa de perigo, e os dois mares de fumaça (o
+  // ladrilho de 16 casas, rolo por rolo igual nos dois, para um passar por cima do outro).
+  { id: 'grade-sobre-composto', nome: 'Grade sobre o composto', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, cor: texturaGradeSobreComposto },
+  { id: 'placa-creme', nome: 'Placa de pedra creme', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, cor: texturaPlacaCreme },
+  { id: 'faixa-de-perigo', nome: 'Faixa amarela e preta', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, cor: texturaFaixaDePerigo },
+  { id: 'mar-de-fumaca', nome: 'Mar de fumaça', escala: 64, casas: 16, lado: LADO_MAIOR, cor: texturaMarDeFumaca },
+  { id: 'mar-de-fumaca-escura', nome: 'Mar de fumaça escura', escala: 64, casas: 16, lado: LADO_MAIOR, cor: texturaMarDeFumacaEscura },
 ]
 
 /** Ids da biblioteca: o pacote não pode usar (a embutida ganha, como nas animações). */

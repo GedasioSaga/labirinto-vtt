@@ -116,6 +116,19 @@ const HASH_ANTES_DA_F5: Record<string, string> = {
   'faixa-de-pedestres-em-pe': '5762f844b1812bc0c8cf4c9cc84322a3bf10da8bbeea2a1c3755443a4e115be9',
   'calcada-portuguesa': '1d99a40749b7d67450328dbb1c508073236b3ab1666d23b97f271ad74516acf2',
   'arenito-em-lajes': 'd30f1ff71ffc3c6c880f72dc214d2a49f964b491bcaf1331d272a0c1c3d2169b',
+  // A leva de 14/12/2026: o hash do ladrilho como o desenhista o entregou.
+  'chapa-enferrujada': '458ff5773fbc4fee1b0243f6a251bcae10e5ef9a9b7eb16e3dc0aedb4d85ba99',
+  'chapa-azulada': 'd2acf1a2deecd1ee7fecdd55ef0d99c0f7ac0fcd6d056d946f8eb8114bb16cee',
+  'chapa-vinho': '0a93967932ae1eac4d8d8d01221f39618d08ad177286ca763f3ad14b99037d39',
+  // O chão manchado de composto foi redesenhado na última rodada da crítica (15/12/2026): o hash é o do desenho novo.
+  'chao-manchado-de-composto': 'c6b54808d92bcaa8f0a576278132ad6fb9ca5e725443c920a1f3ec174de66978',
+  'sombra-lisa': 'aff773f084eece5e0c89400179c43b3310f26062b1cb51a945caf094d8100f1c',
+  // A leva de 15/12/2026: o hash do ladrilho como o desenhista o entregou.
+  'grade-sobre-composto': '319e0e36e2acce58e12bc719b22d6de5513bc0e7ccc2c1361ab4ef4996f431a7',
+  'placa-creme': '82b9858ebe28bdcd180ef1542c27a46b8d90e971a3ca498ec93ab24a51b96fba',
+  'faixa-de-perigo': '92e5f565d417fb87e519e50ab6116ff5b32289ad18fb11d98a99989addfc2c20',
+  'mar-de-fumaca': '788aa7fada99164f8a403636c5115c154a6ed2d7305ea06648b2e6aa6acac869',
+  'mar-de-fumaca-escura': '63ba070571cff159b55c41a8496109ef7768f5bb9fdddb9be418e1de9e3ea8eb',
 }
 
 async function sha256(bytes: Uint8ClampedArray): Promise<string> {
