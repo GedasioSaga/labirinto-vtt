@@ -39,6 +39,12 @@ export interface VersoesDoMovel {
   readonly rotulo: string
   /** A ordem do painel; a 1ª é a de partida (o desenho de hoje, sem campo no mapa). */
   readonly opcoes: readonly [OpcaoDeVersao, OpcaoDeVersao, ...OpcaoDeVersao[]]
+  /**
+   * A versão troca NO MEIO DO JOGO (abrir e fechar), não só no editor: o desenho com textura já pede as outras
+   * versões junto com a de agora, e a troca não mostra o desenho de linhas provisório até a imagem nova ficar pronta
+   * (`pixi/drawPropSilhouettes.ts`). Ausente = troca só no editor, sem pré-pintar nada.
+   */
+  readonly trocaEmJogo?: true
 }
 
 /**
@@ -93,7 +99,8 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   // Lote L05: o esgoto. A saída Escorrendo tem o fio de água do animador (`pixi/fioDeAgua.ts`).
   cano: { rotulo: 'Versão', opcoes: [{ id: 'reto', nome: 'Reto' }, { id: 'cotovelo', nome: 'Cotovelo' }, { id: 'juncaoEmT', nome: 'Junção em T' }, { id: 'comValvula', nome: 'Com válvula' }] },
   saidaDeEsgoto: { rotulo: 'Versão', opcoes: [{ id: 'seca', nome: 'Seca' }, { id: 'escorrendo', nome: 'Escorrendo' }] },
-  comporta: { rotulo: 'Versão', opcoes: [{ id: 'fechada', nome: 'Fechada' }, { id: 'aberta', nome: 'Aberta' }] },
+  // A comporta abre e fecha no meio do jogo (14/12/2026, `lib/agua/comporta.ts`): a outra versão fica pré-pintada.
+  comporta: { rotulo: 'Versão', opcoes: [{ id: 'fechada', nome: 'Fechada' }, { id: 'aberta', nome: 'Aberta' }], trocaEmJogo: true },
   bueiro: { rotulo: 'Versão', opcoes: [{ id: 'fechado', nome: 'Fechado' }, { id: 'aberto', nome: 'Aberto' }] },
   // A cisterna do esgoto (08/12/2026, protótipo aprovado `docs/design/agua-niveis/`): com água parada (a de partida) ou seca.
   cisterna: { rotulo: 'Água', opcoes: [{ id: 'comAgua', nome: 'Com água' }, { id: 'seca', nome: 'Seca' }] },
@@ -183,4 +190,17 @@ export function versaoEmVigor(tipo: TipoMobilia | undefined, valor: unknown): st
   const versoes = versoesDoMovel(tipo)
   if (versoes === undefined) return undefined
   return normalizarVersaoDoMovel(tipo, valor) ?? versoes.opcoes[0].id
+}
+
+const NENHUMA_VERSAO: readonly string[] = []
+
+/**
+ * As versões que o desenho pede junto com a de agora (`trocaEmJogo`): todas menos a que vale. O tipo que troca só no
+ * editor devolve a lista vazia (a mesma, sem criar lista nova: quem chama passa aqui a cada móvel desenhado).
+ */
+export function versoesParaPrePintar(tipo: TipoMobilia | undefined, valor: unknown): readonly string[] {
+  const versoes = versoesDoMovel(tipo)
+  if (versoes?.trocaEmJogo !== true) return NENHUMA_VERSAO
+  const agora = versaoEmVigor(tipo, valor)
+  return versoes.opcoes.filter((opcao) => opcao.id !== agora).map((opcao) => opcao.id)
 }

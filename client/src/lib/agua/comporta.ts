@@ -3,7 +3,7 @@ import type { Agua, CorteDaAgua, Prop } from '../../types/map'
 // eles uma store (o catálogo da mobília importa esta regra; `lib/nuvem/pureza.test.ts`).
 import { pisoDe } from '../pisoDaEntidade'
 import { larguraDoRio } from './dados'
-import { curvaGuardada } from './forma'
+import { curvaGuardada, pontoMaisPerto } from './forma'
 
 /**
  * COMPORTA QUE CORTA A ÁGUA (pedido do dono de 14/12/2026, PEDIDOS.md "Comporta que corta a água"). Lógica pura,
@@ -48,27 +48,6 @@ export function cortaAAgua(prop: Pick<Prop, 'mobilia' | 'cortaAgua'>): boolean {
   return ehComporta(prop) && prop.cortaAgua !== undefined && prop.cortaAgua.desligado !== true
 }
 
-/** O ponto da polilinha [x, y, ...] mais perto de (x, y): o índice fracionário, a distância ao longo dela e até ela. */
-export function pontoMaisPerto(xy: readonly number[], x: number, y: number): { indice: number; s: number; distancia: number } | null {
-  if (xy.length < 2) return null
-  if (xy.length < 4) return { indice: 0, s: 0, distancia: Math.hypot(x - xy[0], y - xy[1]) }
-  let melhor = { indice: 0, s: 0, distancia: Infinity }
-  let andado = 0
-  for (let i = 0; i + 3 < xy.length; i += 2) {
-    const ax = xy[i]
-    const ay = xy[i + 1]
-    const vx = xy[i + 2] - ax
-    const vy = xy[i + 3] - ay
-    const l2 = vx * vx + vy * vy
-    const t = l2 > 0 ? Math.min(1, Math.max(0, ((x - ax) * vx + (y - ay) * vy) / l2)) : 0
-    const d = Math.hypot(x - ax - vx * t, y - ay - vy * t)
-    const l = Math.sqrt(l2)
-    if (d < melhor.distancia) melhor = { indice: i / 2 + t, s: andado + l * t, distancia: d }
-    andado += l
-  }
-  return melhor
-}
-
 /** Onde a comporta corta o rio: o índice fracionário na curva (`curvaGuardada`), a distância ao longo dela (px) e os segundos. */
 export interface CorteDoRio {
   indice: number
@@ -110,16 +89,21 @@ export function noTrechoSecoDoRecorte(agua: Agua, x: number, y: number): boolean
   const seco = agua.recorte?.seco
   if (agua.tipo !== 'rio' || seco === undefined) return false
   if (agua.anel === true) return true
-  let distancia = Infinity
-  let s = 0
+  const perto = medidaNoRecorte(agua, x, y)
+  return perto !== null && perto.s >= seco.desde
+}
+
+/**
+ * O ponto do rio que o JOGADOR recebeu (`Agua.recorte`, sem os pontos) mais perto de (x, y): a medida ao longo do rio
+ * (px da curva do mestre, a mesma do `seco.desde`) e a distância até o traço. `null` sem trecho perto.
+ */
+export function medidaNoRecorte(agua: Agua, x: number, y: number): { s: number; distancia: number } | null {
+  let melhor: { s: number; distancia: number } | null = null
   for (const t of agua.recorte?.trechos ?? []) {
     const perto = pontoMaisPerto(t.pontos, x, y)
-    if (perto !== null && perto.distancia < distancia) {
-      distancia = perto.distancia
-      s = t.s0 + perto.s
-    }
+    if (perto !== null && perto.distancia < (melhor?.distancia ?? Infinity)) melhor = { s: t.s0 + perto.s, distancia: perto.distancia }
   }
-  return distancia < Infinity && s >= seco.desde
+  return melhor
 }
 
 /** O seco de uma água para o desenho: de onde (px, na medida do traço que o desenho recebe) e em quantos segundos. */
@@ -160,7 +144,6 @@ export function lerCortaAguaDoArquivo(prop: Prop): Prop {
   return { ...sem, cortaAgua: corte }
 }
 
-/** O mapa com o "Corta a água" do objeto trocado (`undefined` tira o campo). Nada muda: o mesmo mapa. */
 /**
  * Abrir ou fechar pelo menu e pela ficha (volta 2 do conselho, 14/12/2026): a comporta de antes do "Corta a água"
  * (sem o campo) passa a cortar, com o padrão, no mesmo passo do desfazer. A carga do mapa antigo não liga nada.
@@ -176,6 +159,7 @@ export function sNoRio(agua: Agua, grid: number, x: number, y: number): number |
   return pontoMaisPerto(curvaGuardada(agua, grid), x, y)?.s ?? null
 }
 
+/** O mapa com o "Corta a água" do objeto trocado (`undefined` tira o campo). Nada muda: o mesmo mapa. */
 export function comCorteDaComporta<M extends { props: Prop[] }>(map: M, id: string, corte: CorteDaAgua | undefined): M {
   const atual = map.props.find((p) => p.id === id)
   if (atual === undefined || !ehComporta(atual)) return map

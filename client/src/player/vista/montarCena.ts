@@ -22,8 +22,6 @@ import { criarDesenhoDoBarranco } from '../../pixi/drawBarranco'
 import { criarDesenhoDoAbismo } from '../../pixi/drawAbismo'
 import { createTexturasRenderer } from '../../pixi/drawTexturas'
 import { criarTerrenoDoChao } from '../../pixi/terrenoDoChao'
-import { criarAguaDoMapa } from '../../pixi/aguaDoMapa'
-import { criarCachoeiraDoMapa } from '../../pixi/cachoeiraDoMapa'
 import { createCarimbosRenderer, LADO_DA_ARTE, TEXELS_DO_PEDACO } from '../../pixi/drawCarimbos'
 import { createNomesDosLugaresRenderer } from '../../pixi/drawNomesDosLugares'
 import { createNuvensRenderer, definirOpacidadeDasNuvens, lerOpacidadeDasNuvens } from '../../pixi/drawNuvens'
@@ -66,6 +64,7 @@ import { EMPTY_LAST_SEEN, LAST_SEEN_LAYER_LABEL } from '../lastSeen'
 import { prefersReducedMotion, NO_OWN_LASER } from './constantes'
 import { emptyContentKey } from './chaoDoMapa'
 import { avisarCamadaQueFalhou } from './naCamada'
+import { montarAguaNaCena } from './aguaNaCena'
 import type { Scene } from './cena'
 import { novoAnelDaVez } from './batalhaNaCena'
 import type { ContextoDaVista } from './contexto'
@@ -324,48 +323,11 @@ export function montarCena(
   )
   const fogDim = new Graphics()
   const visionMask = new Graphics()
-  // ÁGUA (12/11/2026): a viva só na visão de agora; a parada (o tempo congelado) em todo o
-  // resto, sob a névoa do lembrado, que a escurece. O nunca visto fica sob o preto da névoa, e o
-  // recorte nem manda a água de lá. As duas máscaras são a visão (contexto compartilhado).
-  const aguaParadaMask = new Graphics(visionMask.context)
-  const aguaParadaContainer = new Container()
-  aguaParadaContainer.eventMode = 'none'
-  aguaParadaContainer.interactiveChildren = false
-  const aguaVivaMask = new Graphics(visionMask.context)
-  const aguaContainer = new Container()
-  aguaContainer.eventMode = 'none'
-  aguaContainer.interactiveChildren = false
-  const agua = criarAguaDoMapa({
-    renderer: app.renderer,
-    ticker: app.ticker,
-    pedir: () => desenho.pedir(),
-    reducedMotion: prefersReducedMotion,
-    comCopiaParada: true,
-    aoMudar: (estado) => {
-      el.dataset.aguas = String(estado.aguas)
-      el.dataset.aguaAnimando = String(estado.animando)
-    },
-  })
-  aguaContainer.addChild(agua.camada)
-  aguaContainer.mask = aguaVivaMask
-  // CACHOEIRA: logo acima do abismo, sob a mesma máscara do conhecido; só da água que ele conhece.
-  const cachoeira = criarCachoeiraDoMapa({
-    renderer: app.renderer,
-    ticker: app.ticker,
-    pedir: () => desenho.pedir(),
-    reducedMotion: prefersReducedMotion,
-    jogador: true,
-    secoNoRio: (id, s) => agua.secoNoRio(id, s),
-    secando: () => agua.secando(),
-    aoMudar: (estado) => {
-      el.dataset.cachoeiras = String(estado.cortinas)
-      el.dataset.cachoeiraAnimando = String(estado.animando)
-      el.dataset.cachoeiraMaiorTarefa = String(Math.round(estado.maiorTarefaMs))
-    },
-  })
-  barrancoContainer.addChildAt(cachoeira.camada, barrancoContainer.getChildIndex(abismo.camada) + 1)
-  if (agua.camadaParada !== null) aguaParadaContainer.addChild(agua.camadaParada)
-  aguaParadaContainer.setMask({ mask: aguaParadaMask, inverse: true })
+  // ÁGUA E CACHOEIRA (`aguaNaCena.ts`): a viva na visão de agora, a parada no resto, a cachoeira logo acima do abismo.
+  const { agua, cachoeira, aguaParadaMask, aguaParadaContainer, aguaVivaMask, aguaContainer } = montarAguaNaCena(
+    { app, el, desenho },
+    { visionMask, barrancoContainer, abismo: abismo.camada },
+  )
   // PENUMBRA POR DENTRO: a faixa existe sempre (a conta das faixas cobra); vazia no modo leve e sem WebGL2.
   const penumbraCamada = new Container()
   penumbraCamada.label = 'penumbra'

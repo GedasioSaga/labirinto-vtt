@@ -80,20 +80,39 @@ export function decimarTraco(bruto: readonly RegionPoint[], passo: number): Regi
   return out
 }
 
-/** Distância do ponto à polilinha aberta [x, y, ...]. */
-export function distanciaAoTraco(xy: readonly number[], x: number, y: number): number {
-  let melhor = Infinity
+/**
+ * O ponto da polilinha aberta [x, y, ...] mais perto de (x, y): o índice fracionário, a distância ao longo dela e até
+ * ela. `null` sem ponto nenhum. Sem objeto por trecho: o `pontoNaAgua` passa aqui a cada ponto testado.
+ */
+export function pontoMaisPerto(xy: readonly number[], x: number, y: number): { indice: number; s: number; distancia: number } | null {
+  if (xy.length < 2) return null
+  if (xy.length < 4) return { indice: 0, s: 0, distancia: Math.hypot(x - xy[0], y - xy[1]) }
+  let indice = 0
+  let s = 0
+  let distancia = Infinity
+  let andado = 0
   for (let i = 0; i + 3 < xy.length; i += 2) {
     const ax = xy[i]
     const ay = xy[i + 1]
     const vx = xy[i + 2] - ax
     const vy = xy[i + 3] - ay
-    const l2 = vx * vx + vy * vy || 1e-9
-    const t = Math.min(1, Math.max(0, ((x - ax) * vx + (y - ay) * vy) / l2))
-    melhor = Math.min(melhor, Math.hypot(x - ax - vx * t, y - ay - vy * t))
+    const l2 = vx * vx + vy * vy
+    const t = l2 > 0 ? Math.min(1, Math.max(0, ((x - ax) * vx + (y - ay) * vy) / l2)) : 0
+    const d = Math.hypot(x - ax - vx * t, y - ay - vy * t)
+    const l = Math.sqrt(l2)
+    if (d < distancia) {
+      indice = i / 2 + t
+      s = andado + l * t
+      distancia = d
+    }
+    andado += l
   }
-  if (xy.length === 2) melhor = Math.hypot(x - xy[0], y - xy[1])
-  return melhor
+  return { indice, s, distancia }
+}
+
+/** Distância do ponto à polilinha aberta [x, y, ...] (`Infinity` sem ponto nenhum). */
+export function distanciaAoTraco(xy: readonly number[], x: number, y: number): number {
+  return pontoMaisPerto(xy, x, y)?.distancia ?? Infinity
 }
 
 /** O ponto está dentro do polígono fechado [x, y, ...]? (par ou ímpar) */

@@ -1,10 +1,11 @@
 import type { Agua, MapData, RegionPoint, Token, Wall } from '../../types/map'
+import { raioDaFicha } from '../caminhamento/daFicha'
 import { moveCrossesWall } from '../collision'
 import { obstaculosDeObjeto, paredesParaAndarDoJogador, pontoNoObstaculo } from '../obstaculosDeObjeto'
 import { pisoDe } from '../pisoDaEntidade'
-import { corteDoRio, noTrechoSeco, pontoMaisPerto } from './comporta'
+import { corteDoRio, noTrechoSeco } from './comporta'
 import { larguraDoRio } from './dados'
-import { curvaGuardada, pontoNaAgua } from './forma'
+import { curvaGuardada, pontoMaisPerto, pontoNaAgua } from './forma'
 import { naPonteDoPiso } from './regra'
 
 /**
@@ -32,10 +33,6 @@ const FOLGA_DO_ENCOSTO = 0.5
 /** Sem o ruído da conta em ponto flutuante (425.00000000000006): a ficha fica no centésimo de px. */
 function emCentesimos(v: number): number {
   return Math.round(v * 100) / 100
-}
-
-function raioDaFicha(ficha: Pick<Token, 'size'>, grid: number): number {
-  return ((Number.isFinite(ficha.size) && ficha.size > 0 ? ficha.size : 1) * grid) / 2
 }
 
 /** O ponto do meio do rio mais perto de `p` e a direção (unitária) do meio para o lado em que `p` está; `null` no meio exato. */

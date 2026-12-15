@@ -27,7 +27,7 @@ import { formaDoChafariz, varianteDaFormaDoChafariz } from '../lib/mobilia/chafa
 import { varianteDaPonte } from '../lib/mobilia/ponte'
 import { formaDoMoinho } from '../lib/mobilia/cataVento'
 import { emOrdemDasVistas, movelEmTresQuartos } from '../lib/mobilia/vistaTresQuartos'
-import { comportaFechada, ehComporta } from '../lib/agua/comporta'
+import { versoesParaPrePintar } from '../lib/mobilia/versoes'
 import { WALL_COLOR } from './drawWalls'
 import { alignToPixel, pixelGrid, strokeWidthInWorld, type PixelGrid } from './pixelAlign'
 // Só o tipo: o raster dos móveis do Meio-Termo (o motor e as tabelas de ruído) carrega sob demanda.
@@ -515,11 +515,12 @@ function drawTexturedFurniture(
   // O móvel que mexe (I0-e) cola só a parte parada: as peças vêm por cima, no nó da tela (`pecasQueMexem.ts`).
   const imagem = raster.imagemParaDesenhar(prop, cameraScale, rendererResolution, vista, gradeDoMapa, modulo.parteParadaDoMovel(prop, vista))
   if (imagem === null) return false
-  // A COMPORTA abre e fecha no meio do jogo (volta 3 do conselho, 14/12/2026): a outra versão fica pedida nesta mesma
-  // passada (a fila a pinta enquanto nada acontece, e ela não sai do cache enquanto a comporta estiver na tela). Sem
-  // isso, o 1º fechar da sessão mostrava o desenho de linhas provisório até a imagem nova ficar pronta.
-  if (ehComporta(prop)) {
-    const outra = { ...prop, mobiliaVersao: comportaFechada(prop) ? 'aberta' : 'fechada' }
+  // O móvel cuja versão troca no meio do jogo (`trocaEmJogo` em `lib/mobilia/versoes.ts`; volta 3 do conselho da
+  // comporta, 14/12/2026): as outras versões ficam pedidas nesta mesma passada (a fila as pinta enquanto nada
+  // acontece, e elas não saem do cache enquanto o móvel estiver na tela). Sem isso, a 1ª troca da sessão mostrava o
+  // desenho de linhas provisório até a imagem nova ficar pronta.
+  for (const versao of versoesParaPrePintar(prop.mobilia, prop.mobiliaVersao)) {
+    const outra = { ...prop, mobiliaVersao: versao }
     raster.imagemParaDesenhar(outra, cameraScale, rendererResolution, vista, gradeDoMapa, modulo.parteParadaDoMovel(outra, vista))
   }
   const mostrar = imagem.mostrar
