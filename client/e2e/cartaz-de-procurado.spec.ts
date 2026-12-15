@@ -274,7 +274,9 @@ test('carta comum pela tecla D; o mestre faz o cartaz na 1ª tela e dá a todos;
   await expect(cartaz.locator('.cartaz__numero')).toHaveText('1.500.000.000')
   expect(await cabeDentro(cartaz.locator('.cartaz__numero'), cartaz.locator('.cartaz__moldura')), 'na jogadora o valor também cabe na moldura').toBe(true)
   await retratoCarregado(cartaz)
-  await jogadora.screenshot({ path: `${PROVAS}/3-jogadora-ve-o-cartaz.png`, animations: 'disabled' })
+  // A semente das manchas (do id do documento) e o nível com que o cartaz nasce vão no nome do print.
+  const semente = await cartaz.getAttribute('data-semente')
+  await jogadora.screenshot({ path: `${PROVAS}/3-jogadora-ve-o-cartaz-semente-${semente}-nivel-1.png`, animations: 'disabled' })
   // A prévia do mestre tem a mesma mancha da jogadora: o mesmo desenho (mesma semente, mesmo nível), lado a lado.
   const manchasDe = (alvo: Locator): Promise<string | null> => alvo.locator('.papel__manchas').getAttribute('style')
   const manchasDaJogadora = await manchasDe(cartaz)
@@ -285,10 +287,10 @@ test('carta comum pela tecla D; o mestre faz o cartaz na 1ª tela e dá a todos;
   const ladoALado = await browser.newPage({ viewport: { width: 720, height: 700 } })
   await ladoALado.setContent(
     `<body style="margin:0;padding:16px;background:#121214;color:#ddd;font:14px 'Segoe UI',sans-serif;display:flex;gap:24px;align-items:flex-start">` +
-      `<figure style="margin:0"><img src="data:image/png;base64,${fotoDaPrevia}"><figcaption>Prévia do mestre</figcaption></figure>` +
-      `<figure style="margin:0"><img src="data:image/png;base64,${fotoDaJogadora}"><figcaption>A jogadora</figcaption></figure></body>`,
+      `<figure style="margin:0"><img src="data:image/png;base64,${fotoDaPrevia}"><figcaption>Prévia do mestre (semente ${semente}, nível 1)</figcaption></figure>` +
+      `<figure style="margin:0"><img src="data:image/png;base64,${fotoDaJogadora}"><figcaption>A jogadora (semente ${semente}, nível 1)</figcaption></figure></body>`,
   )
-  await ladoALado.screenshot({ path: `${PROVAS}/7-previa-do-mestre-e-jogadora-mesma-mancha.png`, fullPage: true })
+  await ladoALado.screenshot({ path: `${PROVAS}/7-previa-do-mestre-e-jogadora-semente-${semente}-nivel-1.png`, fullPage: true })
   await ladoALado.close()
   await jogadora.keyboard.press('Escape')
   await expect(leitura).toHaveCount(0)
@@ -315,5 +317,5 @@ test('carta comum pela tecla D; o mestre faz o cartaz na 1ª tela e dá a todos;
   const areia = jogadora.getByRole('dialog', { name: 'Procurado: 250.000' }).locator('.cartaz')
   await expect(areia).toHaveCSS('background-color', AREIA)
   await expect(areia.locator('.cartaz__numero')).toHaveText('250.000')
-  await jogadora.screenshot({ path: `${PROVAS}/6-cartaz-areia-sem-nome.png`, animations: 'disabled' })
+  await jogadora.screenshot({ path: `${PROVAS}/6-cartaz-areia-sem-nome-semente-${await areia.getAttribute('data-semente')}-nivel-1.png`, animations: 'disabled' })
 })
