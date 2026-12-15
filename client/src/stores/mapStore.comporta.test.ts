@@ -64,6 +64,16 @@ describe('comporta: a água que volta empurra a ficha', () => {
     expect(onde('b')).toEqual({ x: 550, y: 425 })
   })
 
+  it('a ficha parada EM CIMA da comporta ao abrir vai para a margem ao lado da peça, e o Ctrl+Z a devolve', () => {
+    s().loadMap({ ...s().map, tokens: [ficha('lara', 550, 300)] })
+    s().trocarComporta('comporta', 'aberta')
+    // No meio exato do rio, o lado que olha para o meio do mapa (x = 500): fora do rio e fora da peça (x de 500 a 600).
+    expect(onde('lara')).toEqual({ x: 475, y: 300 })
+    s().undo()
+    expect(s().map.props[0].mobiliaVersao).toBeUndefined()
+    expect(onde('lara')).toEqual({ x: 550, y: 300 })
+  })
+
   it('desligar o "Corta a água" da comporta fechada também devolve a água, e empurra no mesmo passo', () => {
     const antes = s().past.length
     s().setPropCortaAgua('comporta', { segundos: 3, desligado: true })

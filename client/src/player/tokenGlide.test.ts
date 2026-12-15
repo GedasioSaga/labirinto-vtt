@@ -123,6 +123,30 @@ describe('deslize da ficha na tela do jogador', () => {
     expect(inicio).toBeGreaterThan(fim * 2)
   })
 
+  it('com espera (a água que volta empurra a ficha): fica parada no ponto antigo até a espera acabar e só então desliza', () => {
+    const glides = createTokenGlides()
+    const ESPERA = 1200
+    expect(syncGlide(glides, 'lara', { shown: ORIGEM, target: DESTINO, now: 1000, animate: true, espera: ESPERA })).toEqual(ORIGEM)
+    // Parada durante a espera, no quadro do ticker e no redraw que traz o mesmo alvo.
+    expect(stepGlides(glides, 1000 + ESPERA - 1)).toEqual([{ id: 'lara', ...ORIGEM }])
+    expect(syncGlide(glides, 'lara', { shown: ORIGEM, target: DESTINO, now: 1000 + ESPERA / 2, animate: true, espera: ESPERA })).toEqual(ORIGEM)
+    // Depois dela, o deslize de sempre: sai, passa do meio e chega em TOKEN_GLIDE_MS.
+    const andando = stepGlides(glides, 1000 + ESPERA + TOKEN_GLIDE_MS / 2)[0]
+    expect(andando.x).toBeGreaterThan(ORIGEM.x)
+    expect(andando.x).toBeLessThan(DESTINO.x)
+    expect(stepGlides(glides, 1000 + ESPERA + TOKEN_GLIDE_MS)).toEqual([{ id: 'lara', ...DESTINO }])
+    expect(glides.size).toBe(0)
+  })
+
+  it('espera zero ou sem animar: o mesmo de sempre', () => {
+    const glides = createTokenGlides()
+    syncGlide(glides, 'a', { shown: ORIGEM, target: DESTINO, now: 0, animate: true, espera: 0 })
+    syncGlide(glides, 'b', { shown: ORIGEM, target: DESTINO, now: 0, animate: true })
+    const [a, b] = stepGlides(glides, 100)
+    expect({ x: a.x, y: a.y }).toEqual({ x: b.x, y: b.y })
+    expect(syncGlide(glides, 'c', { shown: ORIGEM, target: DESTINO, now: 0, animate: false, espera: 900 })).toEqual(DESTINO)
+  })
+
   it('cada ficha desliza por conta própria', () => {
     const glides = createTokenGlides()
     syncGlide(glides, 'a', { shown: { x: 0, y: 0 }, target: { x: 100, y: 0 }, now: 0, animate: true })

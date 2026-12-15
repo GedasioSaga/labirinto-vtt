@@ -73,6 +73,11 @@ export interface GlideSync {
   animate: boolean
   /** A curva de um deslize NOVO (a da pedra, para quem empurra uma estátua); omitida = a de sempre. */
   curva?: (t: number) => number
+  /**
+   * Quanto um deslize NOVO espera parado no ponto antigo antes de sair, em ms (a ficha que a água da comporta
+   * empurra só sai quando a frente da água chega a ela: `player/vista/redesenho.ts`). Omitida ou 0 = sai na hora.
+   */
+  espera?: number
 }
 
 /**
@@ -83,7 +88,7 @@ export interface GlideSync {
  * constante.
  */
 export function syncGlide(glides: TokenGlides, id: string, sync: GlideSync): GlidePoint {
-  const { shown, target, now, animate, curva } = sync
+  const { shown, target, now, animate, curva, espera } = sync
   if (!animate || shown === null) {
     glides.delete(id)
     return { x: target.x, y: target.y }
@@ -102,7 +107,9 @@ export function syncGlide(glides: TokenGlides, id: string, sync: GlideSync): Gli
   // desenhado — senão a ficha perde o trecho entre o quadro e a chegada do passo.
   const emenda = current === undefined ? null : glidePosition(current, now)
   const from = emenda !== null && !emenda.done ? emenda : shown
-  const track: GlideTrack = { fromX: from.x, fromY: from.y, toX: target.x, toY: target.y, start: now }
+  // A espera só vale para quem parte parado: o emendado já está andando (`glidePosition` segura antes do `start`).
+  const atraso = from !== emenda && espera !== undefined && Number.isFinite(espera) && espera > 0 ? espera : 0
+  const track: GlideTrack = { fromX: from.x, fromY: from.y, toX: target.x, toY: target.y, start: now + atraso }
   if (from === emenda) track.linear = true
   else if (curva !== undefined) track.curva = curva
   glides.set(id, track)

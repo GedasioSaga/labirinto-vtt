@@ -67,6 +67,28 @@ describe('o rio secando e enchendo (a frente da água por tempo)', () => {
     expect(abre.every((a) => a.molhado === 1)).toBe(true)
   })
 
+  it('quanto falta para a frente chegar a um ponto do caminho (a ficha empurrada espera a água)', () => {
+    const secas = criarSecasDosRios()
+    secas.mirar('rio', COMPORTA, 0, false)
+    secas.mirar('rio', null, 0, false)
+    // No começo do caminho, nada a esperar; na ponta, o tempo inteiro da ficha; no meio, entre os dois.
+    expect(secas.msAte('rio', 0, 0)).toBe(0)
+    expect(secas.msAte('rio', 1, 0)).toBeCloseTo(3000, -1)
+    const meio = secas.msAte('rio', 0.5, 0)
+    expect(meio).toBeGreaterThan(500)
+    expect(meio).toBeLessThan(2500)
+    // Bate com a frente amostrada: quando a espera acaba, a troca já passou do ponto.
+    secas.andar(meio + 1)
+    expect(secas.estado('rio').p).toBeGreaterThanOrEqual(0.5)
+    // Com o tempo andando, a espera encolhe; o ponto já alcançado não espera nada.
+    expect(secas.msAte('rio', 1, 1000)).toBeCloseTo(2000, -1)
+    expect(secas.msAte('rio', 0.3, meio + 1)).toBe(0)
+    // Sem troca andando (rio parado, rio desconhecido), zero.
+    secas.andar(4000)
+    expect(secas.msAte('rio', 1, 4000)).toBe(0)
+    expect(secas.msAte('outro', 1, 0)).toBe(0)
+  })
+
   it('pedido no meio da troca espera ela acabar (a água não pula), e o rio visto pela primeira vez já nasce seco', () => {
     const secas = criarSecasDosRios()
     secas.mirar('rio', null, 0, false)

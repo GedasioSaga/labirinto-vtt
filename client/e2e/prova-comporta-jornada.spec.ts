@@ -296,6 +296,13 @@ test('jornada da comporta por gesto: fecha, a jogadora para no leito seco, abrir
   // Com ela parada no leito, o mestre abre pelo menu: a água volta e EMPURRA a ficha para a margem mais perto
   // (decisão do dono de 14/12/2026 23:03). A foto do menu, com a comporta fechada, mostra o "Abrir comporta".
   await peloMenu(mestre, 'Abrir comporta', `${PASTA_DA_PROVA}/16-menu-com-a-comporta-fechada.png`)
+  // A FICHA ESPERA A ÁGUA (conselho da comporta aprovada, 14/12/2026): na tela dela, a água já voltou logo abaixo da
+  // comporta e a Lara ainda está no leito; ela só desliza para a margem quando a frente chega a ela (~1 s depois).
+  const logoAbaixo = await naTelaDela(jogadora, { x: RIO_X, y: COMPORTA_Y + GRADE })
+  await expect.poll(async () => azulNaTela(jogadora, logoAbaixo), { timeout: 3_000, intervals: [30], message: 'na tela dela, a água começa a voltar logo abaixo da comporta' }).toBe(true)
+  const esperando = await jogadora.screenshot()
+  expect(await laraNaTela(jogadora, await naTelaDela(jogadora, noLeito)), 'na tela dela, a Lara espera a água no leito').toBe(true)
+  await ladoALado(jogadora, [{ titulo: `Tela da ${BIA} logo depois de abrir: a água já passou da comporta e a Lara ainda espera no leito`, png: esperando }], `${PASTA_DA_PROVA}/19-jogadora-a-ficha-espera-a-agua.png`)
   await expect.poll(async () => (await oMestreVe(mestre)).versao).toBe('aberta')
   // Meia largura do rio (1 casa) mais meia casa da ficha, do meio do rio.
   await expect.poll(async () => Math.abs(((await oMestreVe(mestre)).lara?.x ?? RIO_X) - RIO_X), { message: 'a água que volta põe a ficha dela fora do rio' }).toBeGreaterThanOrEqual(GRADE + GRADE / 2)
@@ -308,7 +315,8 @@ test('jornada da comporta por gesto: fecha, a jogadora para no leito seco, abrir
   await mestre.waitForTimeout(DEPOIS_DA_TROCA_MS)
   await expect.poll(async () => laraNaTela(jogadora, await naTelaDela(jogadora, naMargem)), { message: 'na tela dela, a Lara na margem' }).toBe(true)
   expect(await azulNaTela(jogadora, await naTelaDela(jogadora, { x: RIO_X, y: 500 })), 'na tela dela, o rio cheio de novo').toBe(true)
-  await jogadora.screenshot({ path: `${PASTA_DA_PROVA}/18-jogadora-depois-de-abrir.png` })
+  // A legenda diz o que a foto mostra (conselho da comporta aprovada, 14/12/2026): a foto 18 saía sem nenhuma.
+  await ladoALado(jogadora, [{ titulo: `Tela da ${BIA} depois que o mestre abriu: o rio cheio de novo e a água pôs a Lara na margem`, png: await jogadora.screenshot() }], `${PASTA_DA_PROVA}/18-jogadora-depois-de-abrir.png`)
   await mestre.screenshot({ path: `${PASTA_DA_PROVA}/8-mestre-abriu-pelo-menu.png`, clip: tela })
 
   // Ctrl+Z logo depois de abrir pelo menu (sem Esc nem clique): volta a fechada, e a ficha dela ao ponto da foto 6.

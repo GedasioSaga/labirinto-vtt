@@ -1,9 +1,9 @@
 Chromium do Playwright, 1280 x 800, preserveDrawingBuffer ligado no mestre (para a folha; deixa o quadro um nada mais caro)
-fechou (o leito todo seco): frente em 0,3 s 4.6%, 1,2 s 32.5%, 2,7 s 98.5%; chegou à ponta em 2.82 s
-abriu (o leito todo cheio): frente em 0,3 s 10.7%, 1,2 s 43.1%, 2,7 s 97.5%; chegou à ponta em 2.82 s
-amostras fechou: 51:0 126:0 223:1 323:4.6 423:7.6 523:9.1 624:14.7 723:16.8 824:19.3 924:24.9 1024:27.9 1124:31 1224:32.5 1324:37.6 1424:40.1 1524:48.7 1624:51.8 1724:54.3 1824:59.9 1924:63.5 2024:66 2124:72.6 2224:75.1 2324:77.7 2424:83.2 2524:87.3 2624:94.9 2724:98.5 2824:100 2924:100 3024:100 3124:100 3224:100 3324:100 3425:100 3525:100 3625:100
-amostras abriu: 59:0 133:3 233:7.1 333:10.7 433:16.8 533:19.3 633:24.4 733:27.9 833:30.5 933:32 1033:36.5 1133:42.1 1233:43.1 1333:49.2 1433:51.8 1533:54.3 1633:56.9 1733:60.9 1833:64.5 1933:68 2033:72.6 2117:73.6 2216:76.1 2317:80.7 2417:82.7 2516:87.3 2617:94.4 2717:97.5 2817:100 2917:100 3017:100 3117:100 3217:100 3317:100 3417:100 3517:100 3618:100
-3 comportas fechando juntas (4 s): quadro p95 17.1 ms, maior 47 ms, tarefas longas []
-sem troca, os 3 rios secos (2 s): quadro p95 17.1 ms, maior 18 ms, tarefas longas []
-3 comportas abrindo juntas (4 s): quadro p95 17.2 ms, maior 53 ms, tarefas longas [52]
-sem troca, os 3 rios correndo (2 s): quadro p95 17.1 ms, maior 17 ms, tarefas longas []
+fechou (o leito todo seco): frente em 0,3 s 4.6%, 1,2 s 34.5%, 2,7 s 98.5%; chegou à ponta em 2.83 s
+abriu (o leito todo cheio): frente em 0,3 s 10.7%, 1,2 s 43.1%, 2,7 s 98.5%; chegou à ponta em 2.83 s
+amostras fechou: 52:0 130:0 230:1 330:4.6 430:7.6 530:9.6 630:14.7 730:17.3 830:19.3 930:25.9 1030:27.9 1130:31 1230:34.5 1330:37.6 1430:41.6 1530:48.7 1630:51.8 1731:54.3 1831:59.9 1930:64 2030:66 2130:72.6 2230:75.1 2331:77.7 2431:83.2 2531:87.3 2631:95.4 2731:98.5 2830:100 2930:100 3030:100 3131:100 3231:100 3331:100 3431:100 3531:100 3631:100
+amostras abriu: 48:0 132:1.5 232:7.1 332:10.7 432:16.8 532:18.8 632:24.4 732:27.9 832:29.9 932:32 1032:36 1132:41.1 1232:43.1 1332:48.7 1432:51.3 1533:54.3 1632:56.9 1733:60.9 1833:64.5 1933:66 2033:72.6 2133:74.6 2233:76.6 2333:81.2 2433:85.8 2533:87.8 2633:94.9 2733:98.5 2833:100 2933:100 3033:100 3133:100 3233:100 3333:100 3433:100 3533:100 3633:100
+3 comportas fechando juntas (4 s): quadro p95 17 ms, maior 49 ms, tarefas longas []
+sem troca, os 3 rios secos (2 s): quadro p95 17 ms, maior 17 ms, tarefas longas []
+3 comportas abrindo juntas (4 s): quadro p95 17.1 ms, maior 64 ms, tarefas longas [61]
+sem troca, os 3 rios correndo (2 s): quadro p95 17.1 ms, maior 18 ms, tarefas longas []

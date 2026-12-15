@@ -54,7 +54,8 @@ describe('aguaDoMapa: o shader e as constantes de antes do corte', () => {
     // O Pixi põe o nome ('agua-do-mapa') no texto do shader: o hash prende os dois.
     expect(await hash(programa.vertex)).toBe('ef3fbc4ab868cc5249e4dffb72342ad43f16a1e057d1db56e7cccbb8ab1b6c86')
     // 14/12/2026: o rio seco pela comporta (uSecos e o leito seco) mudou o texto de propósito. Volta 3: a força do
-    // encharcado no uVagas.w e as poças redondas sorteadas por célula.
-    expect(await hash(programa.fragment)).toBe('4ba8f9a97a155045a34fe35c7e29fdd4e23c1bcb6a0e0bbc9f8d35440e86ce8c')
+    // encharcado no uVagas.w e as poças redondas sorteadas por célula. Depois da comporta aprovada: a poça barrenta,
+    // de borda macia (o azul cheio lia como um quadradinho azul no leito).
+    expect(await hash(programa.fragment)).toBe('69f48fa66a05e2868d238fb05b7fa677f6fd8dac51edc8aaa24194dc3a199102')
   })
 })

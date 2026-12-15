@@ -1,6 +1,11 @@
 import { Container, Graphics } from 'pixi.js'
-import { criarAguaDoMapa } from '../../pixi/aguaDoMapa'
+import { medidaNoRecorte } from '../../lib/agua/comporta'
+import { larguraDoRio } from '../../lib/agua/dados'
+import { curvaGuardada, pontoMaisPerto } from '../../lib/agua/forma'
+import { criarAguaDoMapa, type AguaDoMapa } from '../../pixi/aguaDoMapa'
 import { criarCachoeiraDoMapa } from '../../pixi/cachoeiraDoMapa'
+import type { Agua } from '../../types/map'
+import type { GlidePoint } from '../tokenGlide'
 import { prefersReducedMotion } from './constantes'
 import type { Scene } from './cena'
 
@@ -75,3 +80,20 @@ export function montarAguaNaCena(palco: PalcoDaAgua, apoios: ApoiosDaAgua) {
   return { agua, cachoeira, aguaParadaMask, aguaParadaContainer, aguaVivaMask, aguaContainer }
 }
 
+/**
+ * A ÁGUA QUE VOLTA EMPURRA (comporta, conselho de 14/12/2026): quanto a ficha desenhada em `ponto` (no leito seco)
+ * espera, em ms, a frente da água que volta chegar a ela antes de deslizar para a margem. Sem rio voltando ali, 0.
+ * O mestre já manda a ficha na margem; aqui só se decide QUANDO ela sai (`syncGlide`, `espera`).
+ */
+export function esperaDaAguaQueVolta(agua: Pick<AguaDoMapa, 'secando' | 'esperaDaFrente'>, aguas: readonly Agua[] | undefined, grid: number, ponto: GlidePoint): number {
+  if (!agua.secando() || !(grid > 0)) return 0
+  let espera = 0
+  for (const a of aguas ?? []) {
+    if (a.tipo !== 'rio') continue
+    // O rio do jogador chega sem os pontos (só os trechos do recorte); o da Visão de jogador, inteiro.
+    const perto = a.recorte === undefined ? pontoMaisPerto(curvaGuardada(a, grid), ponto.x, ponto.y) : medidaNoRecorte(a, ponto.x, ponto.y)
+    if (perto === null || perto.distancia > (larguraDoRio(a) * grid) / 2) continue
+    espera = Math.max(espera, agua.esperaDaFrente(a.id, perto.s))
+  }
+  return espera
+}

@@ -68,12 +68,20 @@ export interface SecasDosRios {
   andar: (agora: number) => boolean
   ativo: () => boolean
   estado: (id: string) => EstadoDaSeca
+  /**
+   * Quanto falta, em ms desde `agora`, para o avanço da troca de agora (`p`, já com a curva) chegar a `alvo` (0 a 1):
+   * a ficha que a água empurra espera a frente chegar a ela. Sem troca andando, ou já passou: 0.
+   */
+  msAte: (id: string, alvo: number, agora: number) => number
   manter: (vivas: ReadonlySet<string>) => void
   limpar: () => void
 }
 
 /** Abrir sem nunca ter visto a comporta fechar (a página que chegou com o rio já seco): o padrão dela. */
 const SEGUNDOS_SEM_COMPORTA = 3
+
+/** Passos da busca pelo meio em `msAte`: 2^-20 de 5 s é bem menos que 1 ms. */
+const PASSOS_DA_BUSCA = 20
 
 /** Duas medidas que diferem menos que isto são o mesmo corte (a conta da curva não treme o rio). */
 const MESMO_CORTE = 0.5
@@ -154,6 +162,20 @@ export function criarSecasDosRios(): SecasDosRios {
     estado(id) {
       const troca = trocas.get(id)
       return troca === undefined ? { de: null, para: null, p: 1, molhado: 1 } : { de: troca.de, para: troca.para, p: troca.p, molhado: troca.molhado }
+    },
+    msAte(id, alvo, agora) {
+      const troca = trocas.get(id)
+      if (troca === undefined || !troca.ativa || troca.p >= alvo) return 0
+      const curva = troca.abrindo === true ? curvaDeAbrir : curvaDeFechar
+      // A curva só sobe: a busca pelo meio acha o tempo (0 a 1) em que ela passa do alvo.
+      let baixo = 0
+      let alto = 1
+      for (let i = 0; i < PASSOS_DA_BUSCA; i += 1) {
+        const meio = (baixo + alto) / 2
+        if (curva(meio) >= alvo) alto = meio
+        else baixo = meio
+      }
+      return Math.max(0, troca.t0 + alto * troca.dur - agora)
     },
     manter(vivas) {
       for (const id of [...trocas.keys()]) if (!vivas.has(id)) trocas.delete(id)

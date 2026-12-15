@@ -157,6 +157,11 @@ export interface AguaDoMapa {
   secoNoRio: (id: string, s: number) => number
   /** Alguma água saindo ou voltando agora. */
   secando: () => boolean
+  /**
+   * Quanto falta, em ms, para a água que VOLTA ao rio `id` (a comporta abriu) chegar à medida `s` (px da curva): a
+   * ficha que a água empurra só desliza quando a frente chega a ela. Sem água voltando ali, ou já chegou: 0.
+   */
+  esperaDaFrente: (id: string, s: number) => number
   /** O pedaço do mundo à vista: sem água nele, a água não pede quadro. */
   ajustarAVista: (vista: Caixa | null) => void
   setPeriodo: (periodo: Periodo | null) => void
@@ -755,6 +760,21 @@ export function criarAguaDoMapa(dep: {
       return (d >= faixa.lo && d < faixa.hi) || d >= faixa.extra ? 1 : 0
     },
     secando: () => secas.ativo(),
+    esperaDaFrente(id, s) {
+      const vaga = vagasNaPlaca.find((v) => v.id === id)
+      const seca = secas.estado(id)
+      // Só a água que volta inteira (abriu: de um corte para cheio), a mesma conta da faixa de `faixaSeca`.
+      if (vaga === undefined || seca.de === null || seca.para !== null) return 0
+      const k = uPorPxDoCampo()
+      const corte = seca.de * k
+      let d = s * k - corte
+      if (vaga.volta > 0) d = ((d % vaga.volta) + vaga.volta) % vaga.volta
+      else if (d < 0) return 0
+      const total = vaga.volta > 0 ? vaga.volta : Math.max(0, vaga.fim - corte)
+      const nasce = Math.min(SOB_A_COMPORTA_U, total)
+      if (total - nasce <= 0) return 0
+      return secas.msAte(id, Math.min(1, Math.max(0, (d - nasce) / (total - nasce))), performance.now())
+    },
     ajustarAVista(nova) {
       vista = nova
       if (precisa()) entrarNoTicker()

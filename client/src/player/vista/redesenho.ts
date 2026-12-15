@@ -67,6 +67,7 @@ import { corposDaNevoa, redrawFog, atualizarPenumbra, redrawHazards, redrawTrigg
 import { redrawNomesNoGas } from './gasNaCena'
 import { redrawRoofs, fotografarTelhadosQueFecham } from './telhadosNaCena'
 import type { ContextoDaVista } from './contexto'
+import { esperaDaAguaQueVolta } from './aguaNaCena'
 import type { criarMedidaERotulos } from './medidaERotulos'
 import type { criarCamadasDoMapa } from './camadasDoMapa'
 import type { criarGestos } from './gestos'
@@ -483,7 +484,10 @@ export function criarRedesenho(
       const animate = sameScene && !reducedMotion && token.id !== draggedId
       // QUEM EMPURRA ACOMPANHA: a ficha que empurra ou puxa uma estátua anda na curva e no relógio da pedra.
       const curva = animate ? scene.estatuasDeslizando.curvaDaFicha(shown, { x: token.x, y: token.y }, currentMap.grid) : undefined
-      const at = syncGlide(scene.tokenGlides, token.id, { shown, target: { x: token.x, y: token.y }, now, animate, ...(curva === undefined ? {} : { curva }) })
+      // A ÁGUA QUE VOLTA EMPURRA (comporta): a ficha do leito seco só desliza para a margem quando a frente chega a ela.
+      const moveu = shown !== null && (shown.x !== token.x || shown.y !== token.y)
+      const espera = animate && moveu ? esperaDaAguaQueVolta(scene.agua, currentMap.aguas, currentMap.grid, shown) : 0
+      const at = syncGlide(scene.tokenGlides, token.id, { shown, target: { x: token.x, y: token.y }, now, animate, ...(curva === undefined ? {} : { curva }), ...(espera > 0 ? { espera } : {}) })
       view.wrapper.position.set(at.x, at.y)
     })
     // Depois de toda ficha com o nome no lugar e no tamanho do zoom: nenhum nome por cima do outro.
