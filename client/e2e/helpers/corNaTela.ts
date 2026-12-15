@@ -1,7 +1,8 @@
 // A COR DE UM PONTO DO MAPA na tela de verdade (mestre ou jogadora): o ponto vai pela câmera que o mapa publica no
 // `data-camera`, e a cor é a média de um recorte do print. Nasceu na jornada do clima com cor; a da luz com ritmo também usa.
+// Sem `node:path`: o projeto não instala @types/node e o tipo de mentira do e2e (`recreate/node-shim.d.ts`) só tem o
+// `resolve`. O caminho vai montado à mão (`pasta/nome.png`), como no cronômetro.
 import { mkdirSync } from 'node:fs'
-import path from 'node:path'
 import { expect, type Page } from '@playwright/test'
 
 export type Cor = [number, number, number]
@@ -58,5 +59,5 @@ export async function corNoChao(page: Page, x: number, y: number): Promise<Cor> 
 export async function fotoEm(pasta: string, page: Page, nome: string): Promise<void> {
   if (pasta === '') return
   mkdirSync(pasta, { recursive: true })
-  await page.screenshot({ path: path.join(pasta, `${nome}.png`) })
+  await page.screenshot({ path: `${pasta}/${nome}.png` })
 }

@@ -10,8 +10,8 @@
 //
 // COMO RODAR: npx playwright test e2e/luz-com-ritmo.spec.ts --workers=1 --trace=off --reporter=line
 // Fotos (só layout, dados inventados): RITMO_PROVAS=<pasta fora do repositório>
+// Sem `node:path` (o e2e não tem @types/node): o caminho das provas vai montado à mão, `pasta/nome.json`.
 import { writeFileSync } from 'node:fs'
-import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { sala } from '../src/lib/__fixtures__/hazardTower'
 import { createEmptyMap } from '../src/lib/mapFactory'
@@ -222,7 +222,7 @@ test('o ritmo escolhido no painel da luz bate igual no mestre e na jogadora', as
       curvas[nome] = await vermelhoNoTempo(tela, 6000)
       await foto(mestre, `5-mestre-${nome.toLowerCase()}`)
     }
-    writeFileSync(path.join(PROVAS, 'curvas.json'), JSON.stringify(curvas))
+    writeFileSync(`${PROVAS}/curvas.json`, JSON.stringify(curvas))
   }
 
   // 4. Três sirenes rápidas, sem mexer em mais nada: o mesmo instante, e a soma delas não passa de 2 claros por segundo.
@@ -240,7 +240,7 @@ test('o ritmo escolhido no painel da luz bate igual no mestre e na jogadora', as
   await foto(mestre, '7-mestre-tres-sirenes')
   await foto(tela, '7-jogadora-tres-sirenes')
   const trio = await trioNoTempo(tela, 6000)
-  if (PROVAS !== '') writeFileSync(path.join(PROVAS, 'trio.json'), JSON.stringify(trio))
+  if (PROVAS !== '') writeFileSync(`${PROVAS}/trio.json`, JSON.stringify(trio))
   const juntas = trio.filter(({ claros }) => Math.max(...claros) - Math.min(...claros) < 0.35).length
   expect(juntas / trio.length, 'as três acendem e apagam no mesmo instante').toBeGreaterThan(0.95)
   ateDoisPorSegundo(clarosVistos(trio), 'três sirenes rápidas')
@@ -257,7 +257,7 @@ test('o ritmo escolhido no painel da luz bate igual no mestre e na jogadora', as
   await mestre.waitForTimeout(ASSENTAR_MS)
   await foto(mestre, '8-mestre-tres-falhas')
   const falhas = await trioNoTempo(tela, 8000)
-  if (PROVAS !== '') writeFileSync(path.join(PROVAS, 'falhas.json'), JSON.stringify(falhas))
+  if (PROVAS !== '') writeFileSync(`${PROVAS}/falhas.json`, JSON.stringify(falhas))
   ateDoisPorSegundo(clarosVistos(falhas), 'três falhas rápidas')
 
   // 6. A primeira vira sirene rápida; as duas falhas ficam. Ritmos diferentes que batem junto escurecem nas mesmas batidas.
@@ -283,7 +283,7 @@ test('o ritmo escolhido no painel da luz bate igual no mestre e na jogadora', as
   await mestre.mouse.move(5, 5)
   await mestre.waitForTimeout(ASSENTAR_MS)
   const mistura = await trioNoTempo(tela, 8000)
-  if (PROVAS !== '') writeFileSync(path.join(PROVAS, 'mistura.json'), JSON.stringify(mistura))
+  if (PROVAS !== '') writeFileSync(`${PROVAS}/mistura.json`, JSON.stringify(mistura))
   ateDoisPorSegundo(clarosVistos(mistura), 'uma sirene e duas falhas, rápidas')
 })
 
