@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 15/12/2026 08:35.
+Atualizado em 15/12/2026 10:12.
 
 ## Objetivo
 /goal do dono de 14/12 às 23:01, literal no topo de `PEDIDOS.md`: **mecânicas novas e gente viva no programa** (itens 1 a 10). Prazos: 1 a 3 até 16/12; 4 até 17/12; 5 até 20/12; 7 a 9 até 21/12; 6 até 24/12; 10 até 28/12. Conselho no fim de cada coisa, **no máximo 3 voltas** (decisão de 15/12 04:19; depois vai como está, salvo bug grave). O dono liberou publicar sozinho nesta sessão (14/12 23:03), com suíte, campanha, jornada e conselho passando.
@@ -13,22 +13,20 @@ O mapa novo, o nome dele e os segredos moram fora do repositório (público), em
 |---|---|
 | 1. 80 peças | FECHADO pelo dono (15/12 04:19). Encaixadas na main: `5888e1082`, `1793dc3a3`. Pendente: 4 animações desligadas (sombra da parte que mexe reprova `pixi/pecasQueMexem.test.ts`) e 2 carimbos sem verificação no print; entram numa versão depois da 0.6.41 |
 | 2. Comporta | APROVADA pelo conselho (volta 5, `b108c22d4`) |
-| 3. 0.6.41 | Em preparo pelo agente de release, no worktree `C:/dev/labirinto-release`, ramo `release/0.6.41` = `093dafd2a` (21e5d594e + conserto do cronômetro `ea96d63ce`). Campanha 2/2 passou (07:21). Navegador em 8 lotes desde 08:21 (`tmp/rel-0.6.41/e2e-juntos.log`): lote 0 com 54 passando e 0 falhas. Faltam: os outros lotes, e2e de tempo, desempenho, barranco e lote2 sozinhos, passeio no app de prova (`%APPDATA%/com.labirinto.noite41`), pacote da cabine + `aprovadas.json`, bump, `publicar-versao.cjs` sem `--publicar`, `conferir-repo-publico`. Depois: conselho da versão, volta 2 de 3 (a volta 1 negou só pela embalagem), publicar |
+| 3. 0.6.41 | **PUBLICADA** em 15/12 às 10:08, por ordem do dono (09:53: "chega de tanto teste, publica logo, agora"), do ramo `release/0.6.41` = `71d75a11b`. Testes antes do corte: campanha 2/2 e navegador com 6 de 8 lotes (660/0). Não rodaram: os lotes 6 e 7, o navegador de tempo, o desempenho, o passeio e o conselho da versão. Pacote de animações índice 19, com a cabine. Worktree de release removido |
 | 4. Parte 1 | Cartaz, bueiro, cronômetro e cabine aprovados pelo conselho e pelo dono |
 | 5. Parte 2 | Poças APROVADAS (volta 2, `25676cfab`; revisor de organização rodando; fila de provas no work state "mecanicas-novas"). Corpo na tela `7a3a96e20`: volta 1 negou só pelo veneno; o brief da volta 2 está em `scratchpad/corpo-volta2.txt` e será lançado quando a suíte da release terminar. Chuva de fogo depois da 0.6.41 |
 | 6. Parte 3 | Não começou (rastros, plataformas e elevadores, sala que inunda) |
 | 7 a 9. Rotina | R0.1 a R0.3 na main; medida no navegador: cabem 80, p95 16,8 ms. Falta R0.4 no WebView2 (item 7), gente de fundo bonita (item 8) e a rotina completa (item 9). O envio do Caio (1672 B contra 1536 B) está na fila da rotina |
 | 10. Protótipos | Depois da rotina, um por vez |
 
-- **Disco:** ~12 GB livres. O vigia `scratchpad/disco/quem-escreve.ps1` grava em `tmp/rel-0.6.41/vigia-n2.log`; abaixo de 5 GB, os testes são derrubados. O arquivo de troca do Windows cresce ~10 GB num pico de memória. Reiniciar o PC devolve ~35 GB (perguntar ao dono antes).
-- **Regra da máquina agora:** só a suíte da release roda pesado. Nenhum escritor em `client/src` na main até ela acabar.
-- **Ramo de release:** apagar as 3 junções `node_modules` (raiz, client, lobby/nuvem) antes de `git worktree remove`. Acrescentar `"transicao/cabine-subindo"` e `"transicao/cabine-descendo"` ao `aprovadas.json` também na main.
+- **Disco:** ~13 GB livres (10:12). Sem vigia ligado agora. O arquivo de troca do Windows cresce ~10 GB num pico de memória. Reiniciar o PC devolve ~35 GB (perguntar ao dono antes).
+- **Escritores na main agora (arquivos disjuntos):** corpo na tela volta 2 (`scratchpad/corpo-volta2.txt`) e arrumação das poças (`scratchpad/pocas-arrumacao.txt`, 13 achados leves do revisor de organização).
 
 ## Próximos passos
-1. Esperar o relatório do agente de release; se vier verde, conselho da versão (volta 2 de 3), depois publicar (`--publicar --notas tmp/rel-0.6.41/notas.md`), pacote de animações e push (só com `conferir-repo-publico` saindo 0).
-2. Corpo na tela, volta 2 (brief pronto), depois conselho e revisor de organização.
-3. Poças: aplicar o que o revisor achar; provas extras do conselho.
-4. Chuva de fogo; depois a parte 3 e a rotina (R0.4, item 8, item 9).
+1. Corpo na tela volta 2 em construção; depois conselho (volta 2 de 3) e revisor de organização.
+2. Poças: arrumação em construção; depois as provas extras do conselho.
+3. Chuva de fogo; depois a parte 3 e a rotina (R0.4, item 8, item 9).
 
 **Para o dono decidir:**
    - as pastas soltas `../labirinto-backup`, `-f6`, `-mesas` e `-mt8`;
@@ -64,6 +62,8 @@ Suíte completa: `node scripts/teste-rapido.cjs --nivel 2` (2h20; `--so vitest` 
 Os 10 itens do /goal, cada um com a prova mostrada na conversa. As medidas de cada item estão no texto literal do `PEDIDOS.md`.
 
 ## Evidência da 0.6.41
+- **Publicada, 15/12 09:55 a 10:08** (`tmp/rel-0.6.41/publicar-r1.log`, saída 0): "trava: passou (pasta limpa, campanha inteira volta igual).", "assinatura do setup confere com a chave pública do app", "[conferir-repo-publico] nada bloqueia.", "release v0.6.41 publicada com latest.json." Por fora: o `latest.json` do GitHub diz "version": "0.6.41".
+- **Navegador no ramo, lotes 0 a 5, 15/12 08:21 a 09:41** (`tmp/rel-0.6.41/e2e-juntos.log`): 54, 56, 52, 194, 153 e 151 passaram, 0 falharam.
 - **Campanha no ramo de release 093dafd2a, 15/12 07:21** (`tmp/rel-0.6.41/campanha.log`): rodada 1 `Tests 4 passed (4)`, rodada 2 `Tests 4 passed (4)`.
 - **Navegador no ramo, lote 0 de 8, 15/12 08:32** (`tmp/rel-0.6.41/e2e-juntos.log`): `54 passaram, 0 falharam (0 novas), 613 s`.
 - **Campanha, névoa, arquivo do mapa e ficha do objeto, 14/12 14:11:** `Test Files 193 passed (193)`, `Tests 1460 passed (1460)`, com as partes 2 e 3 no código.
