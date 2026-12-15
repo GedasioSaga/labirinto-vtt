@@ -1,5 +1,6 @@
 import type { CamadaId, ConcealZone, DoorState, FloorStyle, Light, MapData, Prop, Region, Token, Wall } from '../types/map'
 import { pocasDoArquivo } from './doMapFile/pocasDoArquivo'
+import { comEnchentesParaGravar } from './doMapFile/enchenteDoArquivo'
 import { comPinosDeMinigameComoDesafios } from './desafios'
 import { parseTransicao } from '../transicoes/catalogo'
 import { idDeAnimacaoDePortaValido } from '../portas/animacoesDePorta'
@@ -86,7 +87,8 @@ export const LEGACY_FLOOR_STYLE: FloorStyle = { fillColor: '#006b00', strokeColo
  */
 export function serializeMap(mapa: MapData, destino: DestinoDoMapa = 'arquivo'): string {
   // GUARDA DO FORMATO (08/12/2026): o número só vai com campo novo; o de app mais novo recusa o arquivo (`lib/versaoDoFormato.ts`).
-  const map = comVersaoDoFormato(mapa, destino)
+  // A SALA QUE INUNDA (6a): a água que sobe vai parada no nível de agora (`enchenteParaGravar`).
+  const map = comVersaoDoFormato(comEnchentesParaGravar(mapa, Date.now()), destino)
   // CAMADAS: `modeloCamadas` é cópia em memória do modelo da aventura (para o Ctrl+Z); não vai ao arquivo.
   if (map.modeloCamadas === undefined) return JSON.stringify(map)
   const { modeloCamadas: _soEmMemoria, ...semModelo } = map

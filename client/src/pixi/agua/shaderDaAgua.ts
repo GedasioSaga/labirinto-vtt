@@ -48,6 +48,8 @@ uniform vec4 uCampo;
 uniform vec4 uVagas[${VAGAS_DO_CAMPO}];
 // Por vaga, o RIO SECO pela comporta: o corte (u ao longo do rio) e o pedaço seco desde ele: d em [y, z) ou d >= w.
 uniform vec4 uSecos[${VAGAS_DO_CAMPO}];
+// Por vaga, a SALA QUE INUNDA (6a, lib/agua/enchente.ts): a origem (u), o raio da frente (u; < 0 = não enche) e o nível (0 a 1).
+uniform vec4 uEnchentes[${VAGAS_DO_CAMPO}];
 // x: 0 = a água; 1 = a água POR CIMA das pontes (a cobertura da Alta, num container acima dos objetos). y: quantas pontes.
 uniform vec4 uModo;
 // Por ponte, dois: o centro e a meia largura e altura (px de mundo); o cosseno e o seno do giro.
@@ -385,11 +387,17 @@ void main() {
   int vaga = int(texelFetch(uF5, clamp(ivec2(uv * vec2(tam5)), ivec2(0), tam5 - 1), 0).b * 255.0 + 0.5) - 1;
   vec4 daVaga = vaga >= 0 && vaga < ${VAGAS_DO_CAMPO} ? uVagas[vaga] : vec4(0.0);
   float nivel = daVaga.x, molhada = daVaga.y, volta = daVaga.z;
+  // A SALA QUE INUNDA: a água anda da origem numa frente torta pelo ruído (como a da comporta); fora dela, nada.
+  vec4 en = vaga >= 0 && vaga < ${VAGAS_DO_CAMPO} ? uEnchentes[vaga] : vec4(0.0, 0.0, -1.0, 0.0);
+  float enche = step(0.0, en.z);
+  float foraDaFrente = enche * smoothstep(en.z - 8.0, en.z + 8.0, length(w - en.xy) + (R(w / 11.0 + 4.0).g - 0.5) * 28.0);
+  if (enche > 0.5 && (foraDaFrente >= 0.999 || en.w <= 0.001)) discard;
   // O LAGO PARADO (alfa de f4), o ESGOTO e a MARGEM DE PEDRA (f5).
   float parada = f4.a, esgoto = f5.r, pedra = f5.g;
   float t = uAgua.y * (1.0 - parada);
   float noite = uAgua.z;
-  vec3 base = f2.rgb;
+  // O fundo escurece com o nível da sala que inunda.
+  vec3 base = f2.rgb * mix(1.0, 0.55, en.w * enche);
   float mar = f2.a, rio = f1.w, lago = clamp(1.0 - mar - rio, 0.0, 1.0);
   float vel = f3.r, ondas = f3.g, espuma = f3.b;
   // LAVA: o peso (1 = lava), misturado na foz como as ondas. Na lava, as "ondas" são as bolhas.
@@ -675,14 +683,17 @@ void main() {
     finalColor = sobreAPonte;
     return;
   }
-  acc = sobre(acc, agua, cobre);
+  // A água rasa da sala que inunda deixa ver o chão; funda, cobre.
+  acc = sobre(acc, agua, cobre * mix(1.0, mix(0.3, 1.0, smoothstep(0.0, 0.35, en.w)), enche));
+  // A espuma da frente que anda.
+  acc = sobre(acc, corDaEspuma, enche * smoothstep(0.0, 0.5, foraDaFrente) * (1.0 - smoothstep(0.5, 1.0, foraDaFrente)) * 0.55 * (1.0 - lava));
   acc = sobre(acc, corDaEspuma, clamp(rendaMar, 0.0, 1.0) * 0.9 * (1.0 - lava));
   // O CANAL por cima da água: a parede da beira de cima, o meio-fio dos dois lados e o chão úmido junto dele.
   if (pedra > 0.01 && lava < 0.99) {
     vec4 canal = pedraDoCanal(w, d, sRio, f1.z, banda, molhada, esgoto, volta);
     acc = sobre(acc, canal.rgb, canal.a * pedra);
   }
-  acc *= semChao;
+  acc *= semChao * (1.0 - foraDaFrente);
   if (acc.a <= 0.002) discard;
   finalColor = acc;
 }

@@ -11,6 +11,7 @@ import { rotationTrig } from '../lib/roomRotation'
 import type { EntornoDaAgua } from '../lib/agua/entorno'
 import { aquecerPrograma, programaPronto } from './aquecerPrograma'
 import { PIXEL_DA_AGUA, PONTES_NA_AGUA, VERTICE_DA_AGUA } from './agua/shaderDaAgua'
+import { criarEnchentesNoDesenho, SEM_ENCHENTE } from './agua/enchenteNoDesenho'
 
 /**
  * ÁGUA no palco (pedido de 12/11/2026, protótipo aprovado
@@ -317,6 +318,9 @@ export function criarAguaDoMapa(dep: {
   let secosPedidos: ReadonlyMap<string, SecoParaODesenho> = new Map()
   /** Por vaga: o corte e o pedaço seco desde ele (`faixaSeca`, em u): o `uSecos` do shader. */
   const secosNoShader = new Float32Array(4 * VAGAS_DO_CAMPO)
+  /** A SALA QUE INUNDA (6a): o nível de cada água que enche, no `uEnchentes` (`agua/enchenteNoDesenho.ts`). */
+  const enchentesNoShader = new Float32Array(4 * VAGAS_DO_CAMPO)
+  const enchentes = criarEnchentesNoDesenho()
   /** Por vaga: nível, laje molhada, volta do anel, força do leito encharcado da comporta (o `uVagas` do shader, o mesmo nas três cópias). */
   const vagas = new Float32Array(4 * VAGAS_DO_CAMPO)
   /** Por ponte, dois vec4 (o `uPontes`). */
@@ -348,6 +352,7 @@ export function criarAguaDoMapa(dep: {
       uModo: { value: modo, type: 'vec4<f32>' },
       uVagas: { value: vagas, type: 'vec4<f32>', size: VAGAS_DO_CAMPO },
       uSecos: { value: secosNoShader, type: 'vec4<f32>', size: VAGAS_DO_CAMPO },
+      uEnchentes: { value: enchentesNoShader, type: 'vec4<f32>', size: VAGAS_DO_CAMPO },
       uPontes: { value: pontesNoShader, type: 'vec4<f32>', size: 2 * PONTES_NA_AGUA },
     })
     const vazio = fontes[0] ?? ruido
@@ -387,7 +392,7 @@ export function criarAguaDoMapa(dep: {
   /** A água corre (o tempo anda): há água que mexe na tela, com os efeitos ligados e sem "menos movimento". */
   const corre = (): boolean => campo !== null && animar && !dep.reducedMotion() && haAguaQueMexeNaVista()
   /** Precisa de quadro: a água corre, ou um nível troca, ou uma laje seca (só a cor; vale com menos movimento). */
-  const precisa = (): boolean => campo !== null && (corre() || niveis.ativo() || secas.ativo())
+  const precisa = (): boolean => campo !== null && (corre() || niveis.ativo() || secas.ativo() || enchentes.ativo())
 
   function avisar(): void {
     dep.aoMudar?.({ aguas: feitos.size, animando: noTicker })
@@ -405,7 +410,10 @@ export function criarAguaDoMapa(dep: {
     let algumaAlta = false
     vagas.fill(0)
     // Sem seco: nenhum pedaço (o `extra` sem fim). O shader seca `lo <= d < hi` ou `d >= extra`.
-    for (let i = 0; i < VAGAS_DO_CAMPO; i += 1) secosNoShader.set([0, 0, 0, SEM_FIM], 4 * i)
+    for (let i = 0; i < VAGAS_DO_CAMPO; i += 1) {
+      secosNoShader.set([0, 0, 0, SEM_FIM], 4 * i)
+      enchentesNoShader.set(SEM_ENCHENTE, 4 * i)
+    }
     vagasNaPlaca.forEach(({ id, volta, fim }, i) => {
       const { nivel, molhada } = niveis.estado(id)
       vagas[4 * i] = nivel
@@ -417,6 +425,7 @@ export function criarAguaDoMapa(dep: {
       vagas[4 * i + 3] = seca.molhado
       const faixa = faixaDaSeca(id, fim, volta)
       if (faixa !== null) secosNoShader.set([faixa.corte, faixa.lo, faixa.hi, faixa.extra], 4 * i)
+      if (id !== '') enchentes.escrever(id, uPorPxDoCampo(), enchentesNoShader, i)
     })
     camadaSobreAsPontes.visible = campo !== null && cobertura !== null && cobertura.modo[1] > 0 && algumaAlta
   }
@@ -428,7 +437,7 @@ export function criarAguaDoMapa(dep: {
     const trocando = niveis.andar(agora)
     const secando = secas.andar(agora)
     escreverVagas()
-    if (!corre() && !trocando && !secando) {
+    if (!corre() && !trocando && !secando && !enchentes.ativo()) {
       sairDoTicker()
       return
     }
@@ -694,8 +703,16 @@ export function criarAguaDoMapa(dep: {
     camadaParada,
     camadaSobreAsPontes,
     medidas,
-    atualizar(entrada) {
+    atualizar(entradaCrua) {
       if (destruido) return
+      // A SALA QUE INUNDA: o nível anda no uniform; a lista sem ele não refaz o campo nem a assinatura.
+      const separadas = entradaCrua === null ? null : enchentes.separar(entradaCrua.aguas)
+      const entrada = entradaCrua === null || separadas === null ? null : { ...entradaCrua, aguas: separadas.aguas }
+      if (separadas?.mudou === true) {
+        escreverVagas()
+        entrarNoTicker()
+        dep.pedir()
+      }
       const cenaNova = (entrada?.cena ?? null) !== cenaPedida
       cenaPedida = entrada?.cena ?? null
       if (entrada === null || entrada.aguas.length === 0) {

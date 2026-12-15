@@ -252,7 +252,18 @@ function boneco(id: string, nome: string, characterId: string | null, x: number,
 function cenaDaVila(): MapData {
   // Largura e altura em px (20 x 16 casas de 64).
   const mapa = createEmptyMap('map_vila', 'Vila Foosha', 1280, 1024, 64)
-  return { ...mapa, tokens: [boneco('t_luffy', 'Luffy', 'p_luffy', 96, 96), boneco('t_nami', 'Nami', 'p_nami', 224, 96)] }
+  return { ...mapa, regions: [PORAO_QUE_INUNDA], tokens: [boneco('t_luffy', 'Luffy', 'p_luffy', 96, 96), boneco('t_nami', 'Nami', 'p_nami', 224, 96)] }
+}
+
+/** A SALA QUE INUNDA (6a): o porão da Vila, onde o mestre põe a água que sobe. */
+const PORAO_QUE_INUNDA: MapData['regions'][number] = {
+  id: 'r_porao',
+  points: [{ x: 640, y: 640 }, { x: 960, y: 640 }, { x: 960, y: 896 }, { x: 640, y: 896 }],
+  tag: 'sala',
+  fillColor: '#444444',
+  fillPattern: 'solid',
+  data: {},
+  room: { shape: 'rect', name: 'Porão' },
 }
 
 function cenaDaMasmorra(): MapData {
@@ -628,6 +639,15 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const idDoCronometro = cronometros.criar({ rotulo: 'Bomba', totalMs: 90_000, cena: 'map_vila', aoZerar: [{ tipo: 'frase', ligada: true, texto: 'Bum!' }] }, 1_000) ?? ''
     cronometros.comecar(idDoCronometro, 1_000)
     cronometros.guardarNaMesa(31_000)
+    // A SALA QUE INUNDA (6a): a água sobe no porão e o mestre pausa; vai ao map.json parada no nível guardado (formato 3).
+    const idDaEnchente = useMapStore.getState().porEnchenteNaSala('r_porao') ?? ''
+    useMapStore.getState().mudarEnchente(idDaEnchente, { segundos: 30, ate: 90, limiarBarra: 70 })
+    useMapStore.getState().comecarEnchente(idDaEnchente)
+    useMapStore.getState().pausarEnchente(idDaEnchente)
+    const enchenteGravada = useMapStore.getState().map.aguas?.find((a) => a.id === idDaEnchente)?.enchente
+    expect(enchenteGravada).toMatchObject({ sala: 'r_porao', de: 0, ate: 90, segundos: 30, limiarBarra: 70 })
+    expect(enchenteGravada?.desde).toBeUndefined()
+    expect(enchenteGravada?.nivelGuardado).toBeGreaterThanOrEqual(0)
 
     expect(hasUnsavedWork()).toBe(true)
     await salvarComoOApp()
@@ -671,6 +691,8 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(useMapStore.getState().map.tokens.find((t) => t.id === 't_nami')).toMatchObject({ x: 352, y: 160 })
     expect(mapaDaCenaDeFundo(MASMORRA).tokens.find((t) => t.id === 't_goblin')?.health).toEqual({ current: 3, max: 10, shownToPlayers: false })
     expect(reaberta.adventure?.jeitos, 'Meus jeitos (R2.4)').toEqual([JEITO_DO_GOBLIN])
+    expect(useMapStore.getState().map.aguas?.find((a) => a.id === idDaEnchente)?.enchente, 'a sala que inunda volta parada no nível guardado').toEqual(enchenteGravada)
+    expect(JSON.parse(disco.textos.get(CAMINHO_DA_VILA) ?? 'null'), 'map.json no formato 3').toMatchObject({ versaoDoFormato: 3 })
 
     // A mesa da sala volta PELO ARQUIVO, pela chave da aventura reaberta (`currentTableId` do App).
     const idDaMesa = reaberta.adventure?.id ?? ''

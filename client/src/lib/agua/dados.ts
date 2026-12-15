@@ -1,5 +1,6 @@
 import type { Agua, CorProntaDaAgua, MapData, RegionPoint, TipoDeAgua, TracoDeAreia } from '../../types/map'
 import { pisoLido } from '../pisoDaEntidade'
+import { lerEnchenteDoArquivo } from '../doMapFile/enchenteDoArquivo'
 
 /**
  * ÁGUA (pedido de 12/11/2026, protótipo aprovado `docs/design/agua/`): o dado
@@ -141,6 +142,8 @@ export function semCamposVazios(agua: Agua): Agua {
   if (agua.tipo === 'rio' && agua.beira === 'pedra') limpa.beira = 'pedra'
   if (agua.tipo === 'lago' && agua.parada === true) limpa.parada = true
   if (agua.tipo === 'rio' && agua.anel === true) limpa.anel = true
+  // A SALA QUE INUNDA (6a): a enchente segue a água que o painel muda (a cor, o nome).
+  if (agua.tipo === 'lago' && agua.enchente !== undefined) limpa.enchente = agua.enchente
   if (agua.secret === true) limpa.secret = true
   if (agua.piso !== undefined) limpa.piso = agua.piso
   return limpa
@@ -230,6 +233,8 @@ export function lerAgua(raw: unknown): Agua | null {
   if (tipo === 'rio' && r.beira === 'pedra') agua.beira = 'pedra'
   if (tipo === 'lago' && r.parada === true) agua.parada = true
   if (tipo === 'rio' && r.anel === true) agua.anel = true
+  const enchente = tipo === 'lago' ? lerEnchenteDoArquivo(r.enchente) : undefined
+  if (enchente !== undefined) agua.enchente = enchente
   if (r.secret === true) agua.secret = true
   return { ...agua, ...pisoLido(r) }
 }

@@ -126,6 +126,54 @@ export interface RecorteDaAgua {
    * ignora o campo (mostra o rio cheio).
    */
   seco?: { desde: number; segundos: number }
+  /**
+   * A SALA QUE INUNDA (6a, 15/12/2026, `lib/agua/enchente.ts`): o nível na hora do pacote e para onde ele vai. A tela
+   * dele anda o nível sozinha, contada da chegada (sem relógio do mestre). `origem` só vai quando ele conhece a casa
+   * dela; sem ela, a água aparece aos poucos, sem frente. Nunca vão a sala, o ralo escondido nem o nível guardado.
+   */
+  enchente?: RecorteDaEnchente
+}
+
+/** A enchente como o jogador a recebe (`RecorteDaAgua.enchente`). */
+export interface RecorteDaEnchente {
+  /** O nível (0 a 100) quando o pacote saiu. */
+  nivel: number
+  /** Para onde o nível vai (0 a 100). */
+  alvo: number
+  /** Quanto o nível anda por segundo (sempre positivo), quando corre. */
+  porSegundo: number
+  /** O nível está andando (ausente = parado). */
+  correndo?: true
+  /** Por onde a água entra (px de mundo), só se ele conhece a casa. */
+  origem?: { x: number; y: number }
+}
+
+/**
+ * A SALA QUE INUNDA (6a, 15/12/2026, `docs/planos/mecanicas-novas/PLANO.md`): o lago desenhado no contorno da sala
+ * enche no tempo. Os níveis vão de 0 a 100. Acima de `limiarBarra` vale a regra de hoje (`barra` com nível `'alta'`).
+ * Ao pausar ou gravar, o nível de agora vai para `nivelGuardado`; `desde` e `esvaziando` só vivem no app aberto.
+ */
+export interface EnchenteDaAgua {
+  /** A sala (id da região) em que a água sobe. Só do mestre: o recorte nunca leva. */
+  sala: string
+  /** O nível de partida (0 a 100). */
+  de: number
+  /** Até onde a água sobe (0 a 100). */
+  ate: number
+  /** Quanto leva de `de` a `ate` (10 s a 30 min). */
+  segundos: number
+  /** A partir de que nível "anda devagar" (reservado; o passo dobrado ainda não existe). Ausente = 40. */
+  limiarLento?: number
+  /** A partir de que nível a água barra a passagem. Ausente = 80. */
+  limiarBarra?: number
+  /** Por onde a água entra (px de mundo). Ausente = o meio da sala. */
+  ralo?: { x: number; y: number }
+  /** O nível de quando parou (pausa ou gravação). Ausente = `de`. */
+  nivelGuardado?: number
+  /** SÓ NO APP ABERTO: desde quando (relógio de parede, ms) o nível anda. Ausente = parado. Nunca vai ao arquivo. */
+  desde?: number
+  /** SÓ NO APP ABERTO: a água desce até 0 (o "Esvaziar"). Nunca vai ao arquivo. */
+  esvaziando?: true
 }
 
 /**
@@ -192,6 +240,8 @@ export interface Agua extends PlayerSecret, NoPiso {
    * inteiro; com ele, a correnteza dá a volta sem nascente nem foz.
    */
   anel?: true
+  /** Só lago: a SALA QUE INUNDA (6a, 15/12/2026). Ausente = a água de sempre. O app de antes do formato 3 perde o campo ao gravar. */
+  enchente?: EnchenteDaAgua
   /** SÓ NO RECORTE DO JOGADOR: a água cortada ao que ele conhece. */
   recorte?: RecorteDaAgua
 }

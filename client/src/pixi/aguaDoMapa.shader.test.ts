@@ -56,6 +56,6 @@ describe('aguaDoMapa: o shader e as constantes de antes do corte', () => {
     // 14/12/2026: o rio seco pela comporta (uSecos e o leito seco) mudou o texto de propósito. Volta 3: a força do
     // encharcado no uVagas.w e as poças redondas sorteadas por célula. Depois da comporta aprovada: a poça barrenta,
     // de borda macia (o azul cheio lia como um quadradinho azul no leito).
-    expect(await hash(programa.fragment)).toBe('69f48fa66a05e2868d238fb05b7fa677f6fd8dac51edc8aaa24194dc3a199102')
+    expect(await hash(programa.fragment)).toBe('f4f150d105cbeac7817174c658a1cf51e2afbf902a36fab0d33b0b343cafdb1c')
   })
 })

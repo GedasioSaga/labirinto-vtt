@@ -2,6 +2,7 @@ import type { Agua, MapData, Prop, RegionPoint, TipoMobilia } from '../../types/
 import { pointInPropAxis, propBoundingBox } from '../objectTransform'
 import { pisoDe } from '../pisos'
 import { corteDoRio, noTrechoSeco, noTrechoSecoDoRecorte } from './comporta'
+import { aguasNoInstante } from './enchente'
 import { larguraDoRio } from './dados'
 import { distanciaAoTraco, pontoNaAgua } from './forma'
 
@@ -102,8 +103,10 @@ export function aguaQueBarra(
   ate: RegionPoint,
   escondida: (agua: Agua, p: RegionPoint) => boolean = () => false,
   ponteEscondida: (prop: Prop) => boolean = () => false,
+  /** O relógio de parede (ms): a SALA QUE INUNDA (6a, `enchente.ts`) só barra acima do limiar. */
+  agora: number = Date.now(),
 ): Agua | null {
-  const aguas = (map.aguas ?? []).filter((a) => a.barra === true && a.secret !== true && a.recorte === undefined && pisoDe(a) === piso)
+  const aguas = aguasNoInstante(map.aguas, agora).filter((a) => a.barra === true && a.secret !== true && a.recorte === undefined && pisoDe(a) === piso)
   if (aguas.length === 0) return null
   const grid = map.grid
   // `?? []`: mapa montado fora do `deserializeMap` (teste, cena antiga em cache) pode vir sem a lista.

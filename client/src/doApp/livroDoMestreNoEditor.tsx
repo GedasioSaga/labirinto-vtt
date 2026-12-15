@@ -7,6 +7,7 @@ import { MapSettingsButton } from '../components/MapSettingsDialog'
 import { MarcasDaCena } from '../components/MarcasDaCena'
 import { avisoDaParedePresa, paredesAoRedorDoPainel } from '../components/paredesAoRedorNoPainel'
 import { PerigoDaSalaControls } from '../components/PerigoDaSalaControls'
+import { EnchenteDaSalaControls } from '../components/EnchenteDaSalaControls'
 import { PinsSection } from '../components/PinsSection'
 import { PlaceTreeSection } from '../components/PlaceTreeSection'
 import { PropertiesPanel } from '../components/PropertiesPanel'
@@ -276,13 +277,26 @@ export function livroDoMestreNoEditor(ctx: ContextoDoLivroDoMestre) {
             }
             perigoDaSala={
               selectedRegion?.room === undefined ? undefined : (
-                <PerigoDaSalaControls
-                  map={map}
-                  salaId={selectedRegion.id}
-                  onPor={(tipo) => useMapStore.getState().porPerigoNaSala(selectedRegion.id, tipo)}
-                  onAvancar={(perigoId) => useMapStore.getState().avancarPerigo(perigoId)}
-                  onApagar={(perigoId) => useMapStore.getState().apagarPerigo(perigoId)}
-                />
+                <>
+                  <PerigoDaSalaControls
+                    map={map}
+                    salaId={selectedRegion.id}
+                    onPor={(tipo) => useMapStore.getState().porPerigoNaSala(selectedRegion.id, tipo)}
+                    onAvancar={(perigoId) => useMapStore.getState().avancarPerigo(perigoId)}
+                    onApagar={(perigoId) => useMapStore.getState().apagarPerigo(perigoId)}
+                  />
+                  {/* A SALA QUE INUNDA (6a): a água que sobe na sala, com tempo, até onde e limiar. */}
+                  <EnchenteDaSalaControls
+                    aguas={map.aguas}
+                    salaId={selectedRegion.id}
+                    onPor={() => useMapStore.getState().porEnchenteNaSala(selectedRegion.id)}
+                    onMudar={(aguaId, mudanca, juntar) => useMapStore.getState().mudarEnchente(aguaId, mudanca, juntar)}
+                    onComecar={(aguaId) => useMapStore.getState().comecarEnchente(aguaId)}
+                    onPausar={(aguaId) => useMapStore.getState().pausarEnchente(aguaId)}
+                    onEsvaziar={(aguaId) => useMapStore.getState().esvaziarEnchente(aguaId)}
+                    onTirar={(aguaId) => useMapStore.getState().tirarEnchente(aguaId)}
+                  />
+                </>
               )
             }
             nesteMapa={{ map, onIr: goToMapObject }}

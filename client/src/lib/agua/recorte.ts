@@ -1,6 +1,7 @@
 import type { Agua, Prop, RecorteDaAgua, RegionPoint } from '../../types/map'
 import { type CorteDoRio, corteDoRio } from './comporta'
 import { larguraDoRio } from './dados'
+import { aguaNoInstante, enchenteParaJogador, origemDaEnchente } from './enchente'
 import { curvaGuardada } from './forma'
 import { areiaParaJogador } from './entorno'
 import { caixaDosPontos, caixasDosTrechos, type Conhecido, PONTOS_POR_TRECHO, talvezConhecido } from '../conhecidoPorCaixa'
@@ -380,8 +381,15 @@ export function aguaParaJogador(
   mora: (p: RegionPoint) => boolean = () => false,
   chave?: string,
   props?: readonly Prop[],
+  agora: number = Date.now(),
 ): Agua | null {
   if (agua.secret === true || grid <= 0) return null
+  // A SALA QUE INUNDA (6a, `enchente.ts`): vai o nível e quanto falta, nunca a sala; a origem, só se ele conhece a
+  // casa dela. A água seca e parada não sai: contaria que a sala vai encher.
+  const origem = agua.enchente === undefined ? null : origemDaEnchente(agua)
+  const enchente = agua.enchente === undefined || origem === null ? null : enchenteParaJogador(agua.enchente, origem, conhece(origem) && !escondido(origem), agora)
+  if (agua.enchente !== undefined && enchente === null) return null
+  const noInstante = aguaNoInstante(agua, agora)
   const xy = curvaGuardada(agua, grid)
   const guardado = chave === undefined ? null : guardadoDaCurva(xy, chave)
   const escondidoEm = lembrar(guardado === null ? new Map() : guardado.porProva, escondido)
@@ -392,9 +400,9 @@ export function aguaParaJogador(
   const recorte = agua.tipo === 'rio' ? recorteDoRio(xy, (larguraDoRio(agua) * grid) / 2, grid, livre, escondidoEm, corteDoRio(agua, props, grid), agua.anel === true) : recorteDaArea(xy, grid, livre, (caixa) => talvezConhecido(conhece, caixa))
   if (recorte === null) return null
   // Sem nome (é do mestre) e sem a forma: só o que o desenho precisa.
-  const saida: Agua = { id: agua.id, tipo: agua.tipo, pontos: [], cor: agua.cor, recorte }
+  const saida: Agua = { id: agua.id, tipo: agua.tipo, pontos: [], cor: agua.cor, recorte: enchente === null ? recorte : { ...recorte, enchente } }
   if (agua.tipo === 'rio') saida.largura = larguraDoRio(agua)
-  if (agua.barra === true) saida.barra = true
+  if (noInstante.barra === true) saida.barra = true
   // LAVA: o jogador vê a lava como lava (e a recusa do passo diz "A lava barra a passagem").
   if (agua.liquido === 'lava') saida.liquido = 'lava'
   if (agua.velocidade !== undefined) saida.velocidade = agua.velocidade
@@ -402,7 +410,7 @@ export function aguaParaJogador(
   if (agua.espuma !== undefined) saida.espuma = agua.espuma
   // NÍVEL, MARGEM, PARADA E ANEL (08/12/2026): não são segredo, o jogador vê a água coberta ou baixa. A alavanca
   // ligada a ela (`Pin.aguaLigada`) mora no pino e nunca vem por aqui.
-  if (agua.nivel === 'alta') saida.nivel = 'alta'
+  if (noInstante.nivel === 'alta') saida.nivel = 'alta'
   if (agua.tipo === 'rio' && agua.beira === 'pedra') saida.beira = 'pedra'
   if (agua.tipo === 'lago' && agua.parada === true) saida.parada = true
   if (agua.tipo === 'rio' && agua.anel === true) saida.anel = true
@@ -423,8 +431,10 @@ export function aguasParaJogador(
   chave?: string,
   /** Os objetos do mapa inteiro: as comportas fechadas secam o rio (`lib/agua/comporta.ts`). */
   props?: readonly Prop[],
+  /** O relógio de parede (ms): o nível da SALA QUE INUNDA de agora. */
+  agora: number = Date.now(),
 ): Agua[] | undefined {
   if (aguas === undefined || aguas.length === 0) return undefined
-  const saida = aguas.map((a) => aguaParaJogador(a, grid, conhece, escondido, mora, chave, props)).filter((a): a is Agua => a !== null)
+  const saida = aguas.map((a) => aguaParaJogador(a, grid, conhece, escondido, mora, chave, props, agora)).filter((a): a is Agua => a !== null)
   return saida.length > 0 ? saida : undefined
 }
