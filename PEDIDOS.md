@@ -7,6 +7,7 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
 ## Em andamento
 
+- **Cabine e tique aprovados pelo dono.** 15/12 04:15, o dono (literal): "Eu gostei da cabine. Eu gostei do som cronometro. Abra o cartaz para mim eu quero ver e eu quero ver o 4 tambem". Cabine aprovada como está (5 s, a grade não abre na chegada, o mesmo som nos dois sentidos): pode ir ao pacote de animações e ao aprovadas.json. Tique do cronômetro aprovado como está. Página com o cartaz e o clique direito do jogador (pergunta 4) aberta para ele.
 - **Publicar sozinho nesta sessão.** 14/12 23:03, o dono (literal): "você tem a minha permissão publicar versões por si só nessa sessão. Inclusive você fez ja o sistema da barragem para a agua?"
   Vale só para esta sessão: publicar cada versão pronta (suíte, teste da campanha, jornada por cliques e conselho passando) sem pedir o ok, por scripts/publicar-versao.cjs. Na mesma hora ele escolheu, sobre a comporta: ao abrir, a água empurra a ficha para a margem (e o Ctrl+Z devolve).
 - **/goal NOVO (substitui o de 11:05).** 14/12 23:01, o dono colou (literal):
