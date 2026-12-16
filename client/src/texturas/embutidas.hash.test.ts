@@ -127,8 +127,8 @@ const HASH_ANTES_DA_F5: Record<string, string> = {
   'grade-sobre-composto': '319e0e36e2acce58e12bc719b22d6de5513bc0e7ccc2c1361ab4ef4996f431a7',
   'placa-creme': '82b9858ebe28bdcd180ef1542c27a46b8d90e971a3ca498ec93ab24a51b96fba',
   'faixa-de-perigo': '92e5f565d417fb87e519e50ab6116ff5b32289ad18fb11d98a99989addfc2c20',
-  'mar-de-fumaca': '788aa7fada99164f8a403636c5115c154a6ed2d7305ea06648b2e6aa6acac869',
-  'mar-de-fumaca-escura': '63ba070571cff159b55c41a8496109ef7768f5bb9fdddb9be418e1de9e3ea8eb',
+  'mar-de-fumaca': 'e9c8f4689ded68802688e820dea676952ef713da0a6260d6a135e88423c6b8a8',
+  'mar-de-fumaca-escura': '01dec169a8f6289cbd50e555ca65bc9cb0b3ce80d530adfeea74d6092d1dc955',
 }
 
 async function sha256(bytes: Uint8ClampedArray): Promise<string> {

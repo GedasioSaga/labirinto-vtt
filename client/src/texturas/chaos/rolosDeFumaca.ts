@@ -64,8 +64,12 @@ const ALCANCE_DA_MASSA = 1.2
 const FORA = -1
 /** Onde o lençol começa no campo dele: o do fundo mostra a massa quase inteira, o da frente só o miolo. */
 const LIMIAR = { fundo: -0.2, frente: 0.1 }
-/** A largura da beira, no campo: nítida do lado da luz, perdida do outro. */
-const BEIRA = { nitida: 0.03, perdida: 0.42 }
+/**
+ * A largura da beira, no campo: nítida do lado da luz, perdida do outro. A do lado da luz no lençol da frente
+ * (`daFrente`) é a beira dos topos claros: 0,3 no campo dá uns 0,4 a 0,5 casa de degradê (quarta crítica de 16/12: com
+ * 0,03 ela era um recorte de ~3 px na mesa).
+ */
+const BEIRA = { nitida: 0.03, daFrente: 0.3, perdida: 0.42 }
 /** Até onde se olha, em pontos, para saber de que lado está a luz (a dobra) e o declive largo (o volume). */
 const OLHO = { dobra: 12, volume: 26 }
 
@@ -83,7 +87,7 @@ const TOPO = { tom: 0.86 } as const
  * O feitio dos topos: o recuo do centro para o lado da luz (em raios do campo do rolo), o degradê da beira (casas),
  * o quanto ele se estica e o quanto o ruído entorta a beira (em raios do topo): um morro macio, nunca um disco.
  */
-const TOPOS = { recuo: 0.24, recuoNoPreso: 0.18, degrade: 0.45, estica: 1.45, torto: 0.3 } as const
+const TOPOS = { recuo: 0.24, recuoNoPreso: 0.18, degrade: 0.9, estica: 1.45, torto: 0.3 } as const
 /**
  * Perto dos rolos dominantes (até `alcance` raios do campo de cada massa da frente, apagando até `ate`), o tom que fica
  * abaixo de `piso` é apertado para `aperto` da distância: o mais fundo ali fica em ~0,35 da rampa, um tom abaixo do
@@ -133,7 +137,16 @@ const FILA: readonly (readonly [number, number])[] = [
   [1, 0.69],
 ]
 /** O degradê da beira do creme: o raio de cada passada do alisamento, em pontos (duas passadas: uns 0,3 casa). */
-const BEIRA_DO_CREME = 4
+const BEIRA_DO_CREME = 6
+/**
+ * Quarta crítica de 16/12 (a beira dos topos ainda era recorte duro de ~3 px na mesa, nos dois mares): o creme
+ * seguia a beira nítida do lençol da frente, do lado da luz, e era cortado nela. Agora ele apaga ANTES dela, num
+ * degradê de meia casa (16 pontos da tabela, ~25 px na mesa) medido para dentro do lençol: a beira do rolo continua
+ * nítida, mas o topo claro não encosta nela.
+ */
+const BEIRA_DO_TOPO = 16
+/** O alisamento da cobertura do lençol da frente, em pontos por passada (duas passadas: a beira ganha ~0,25 casa). */
+const BEIRA_DA_FRENTE = 4
 
 interface Massa {
   readonly x: number
@@ -315,11 +328,14 @@ function gomosDaBeira(semente: number): Mapa {
   })
 }
 
-/** Pinta um lençol por cima do tom que já está lá. `frente`: 0 no do fundo, 1 no da frente. */
-function pintarLencol(tom: Float32Array, creme: Float32Array, sol: Mapa, largo: Float32Array, topos: Float32Array, k: number, semente: number): void {
+/**
+ * Pinta um lençol por cima do tom que já está lá. `frente`: 0 no do fundo, 1 no da frente. No da frente, guarda em
+ * `mascara` o quanto cada ponto está dentro dele (o creme é apagado perto da beira dele depois, em `pintarRolos`).
+ */
+function pintarLencol(tom: Float32Array, creme: Float32Array, mascara: Float32Array, sol: Mapa, largo: Float32Array, topos: Float32Array, k: number, semente: number): void {
   const frente = k / (LENCOIS - 1)
   const daFrente = k === LENCOIS - 1
-  const nitida = daFrente ? BEIRA.nitida : ATRAS.beira
+  const nitida = daFrente ? BEIRA.daFrente : ATRAS.beira
   const pesoDaCrista = daFrente ? CRISTA : CRISTA * ATRAS.crista
   const gomos = gomosDaBeira(semente + 40)
   const campo = new Float32Array(LADO * LADO)
@@ -329,11 +345,15 @@ function pintarLencol(tom: Float32Array, creme: Float32Array, sol: Mapa, largo: 
   const limiar = LIMIAR.fundo + frente * (LIMIAR.frente - LIMIAR.fundo)
   /** O valor de um campo `d` pontos adiante no rumo da luz (para baixo e para a direita). */
   const adiante = (m: Float32Array, x: number, y: number, d: number): number => m[((y + d) & ULTIMO) * LADO + ((x + d) & ULTIMO)]
+  // O da frente guarda o corpo e o quanto cobre em cada ponto (até fora dele) e só pinta no fim, com a cobertura
+  // alisada em pontos: onde o relevo é íngreme a beira no campo virava 3 px na tela, e o alisamento garante o degradê.
+  const corpos = daFrente ? new Float32Array(LADO * LADO) : null
+  const cobertura = daFrente ? new Float32Array(LADO * LADO) : null
   for (let y = 0; y < LADO; y += 1) {
     for (let x = 0; x < LADO; x += 1) {
       const i = y * LADO + x
       const f = campo[i]
-      if (f <= limiar - 0.02) continue
+      if (!daFrente && f <= limiar - 0.02) continue
       const contra = adiante(campo, x, y, -OLHO.dobra)
       const favor = adiante(campo, x, y, OLHO.dobra)
       const olhaParaALuz = passoSuave(-0.35, 0.3, (favor - contra) * 1.5)
@@ -344,13 +364,25 @@ function pintarLencol(tom: Float32Array, creme: Float32Array, sol: Mapa, largo: 
       const costas = limitar01((f - favor) * 1.4)
       const lado = adiante(largo, x, y, OLHO.volume) - adiante(largo, x, y, -OLHO.volume)
       const corpo = 0.36 + frente * 0.06 + lado * VOLUME + (favor - contra) * DOBRA * (0.3 + 0.7 * pertoDaBeira) + crista * pesoDaCrista - costas * COSTAS
-      tom[i] += (corpo - tom[i]) * dentro
       // O creme é o morro macio do topo (`toposDosRolos`), só no lençol da frente e recuado da beira dele: seguir a
       // beira recortada fazia a "cabeça de urso" de recorte duro (terceira crítica de 15/12). O lençol da frente tapa
       // o de trás, como a tinta; o de trás só aparece pelos vãos e não ganha creme (cada pedaço aceso marcava a grade).
-      const flanco = daFrente ? topos[i] : 0
-      creme[i] += (flanco * passoSuave(0.04, 0.4, f - limiar) - creme[i]) * dentro
+      // No da frente o creme não é cortado pela beira dele aqui: a máscara o apaga em degradê depois.
+      if (corpos !== null && cobertura !== null) {
+        corpos[i] = corpo
+        cobertura[i] = f <= limiar - 0.02 ? 0 : dentro
+        creme[i] = f <= limiar - 0.02 ? 0 : topos[i] * passoSuave(0.04, 0.4, f - limiar)
+        continue
+      }
+      tom[i] += (corpo - tom[i]) * dentro
+      creme[i] -= creme[i] * dentro
     }
+  }
+  if (corpos === null || cobertura === null) return
+  const macia = esfumar(cobertura, BEIRA_DA_FRENTE, 2)
+  for (let i = 0; i < tom.length; i += 1) {
+    tom[i] += (corpos[i] - tom[i]) * macia[i]
+    mascara[i] = macia[i]
   }
 }
 
@@ -486,9 +518,14 @@ export function pintarRolos(semente: number = SEMENTE): Mapa {
   const cru = new Float32Array(LADO * LADO)
   const massas = espalharMassas(semente + 1)
   const topos = toposDosRolos(massas, semente)
+  const mascara = new Float32Array(LADO * LADO)
   for (let k = 0; k < LENCOIS; k += 1) {
-    pintarLencol(tom, cru, sol, campoDasMassas(massas.filter((m) => m.k === k)), topos, k, semente + 50 + k * 17)
+    pintarLencol(tom, cru, mascara, sol, campoDasMassas(massas.filter((m) => m.k === k)), topos, k, semente + 50 + k * 17)
   }
+  // A máscara alisada vale 0,5 na beira do lençol da frente e 1 a meia casa para dentro: o creme vai de zero a cheio
+  // nessa faixa, e a beira do topo deixa de ser o recorte da beira do rolo.
+  const dentroDaFrente = esfumar(mascara, BEIRA_DO_TOPO / 2, 2)
+  for (let i = 0; i < cru.length; i += 1) cru[i] *= passoSuave(0.5, 0.98, dentroDaFrente[i])
   const creme = semRiscos(cru)
   // O relevo em desvios: assim o contraste do corpo é um número só, seja qual for a fumaça.
   const n = tom.length
