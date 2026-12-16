@@ -4,7 +4,9 @@
  * se abre num lábio grosso; as duas ASAS (os munhões) presas em MANCAIS de ferro, cada um com a cinta por cima e dois
  * parafusos; tudo em cima da PLATAFORMA octogonal de vigas de 2 casas, com a moldura de oito vigas, o assoalho de
  * tábuas e uma CAVILHA de ferro em cada canto. No assoalho, à frente da boca, o ARCO graduado de latão com nove traços.
- * O cano está inclinado para a frente: visto de cima ele é quase só a boca, um anel um nada oval com a alma escura.
+ * O cano sobe a 50 graus, como o morteiro de cerco de verdade: visto de cima ele se lê ao comprido (a culatra em degraus
+ * atrás, a barriga com os munhões nos mancais e a boca oval à frente), e não como um buraco redondo virado para quem olha
+ * (o dono achou estranho o canhão de cima do protótipo, 15/12/2026: corpo redondo e boca grande de frente).
  *
  * VERSÕES: `vazio` (a primeira, aqui) e `carregado` (`versoes/morteiroDeCercoVersoes.ts`: a bala de ferro com a cinta
  * roxa fosca enchendo a boca). As duas saem de `montarMorteiroCom`. MATERIAIS: `corpo` (o cano) e `base` (a plataforma).
@@ -35,11 +37,11 @@ const LADO = 112
 /** A plataforma: o apótema de fora, o de dentro da moldura de vigas, a altura, a largura das tábuas e o raio da cavilha. */
 const PLATAFORMA = { apotema: 54, dentro: 46, alto: 12, tabua: 9.2, cavilha: 1.9 } as const
 /**
- * O eixo dos munhões: onde fica (ao comprido da peça e de altura) e quanto o cano sobe a partir do chão. Quase em pé (13
- * graus fora do prumo): de cima o lábio cobre o corpo, e a boca fica só um nada oval.
+ * O eixo dos munhões: onde fica (ao comprido da peça e de altura) e quanto o cano sobe a partir do chão. A 50 graus a
+ * culatra ainda passa por cima do assoalho, e de cima o cano mostra o comprimento até a boca.
  */
 const PIVO = { ao: -8, z: 46 } as const
-const ELEVA = (77 * Math.PI) / 180
+const ELEVA = (50 * Math.PI) / 180
 const CE = Math.cos(ELEVA)
 const SE = Math.sin(ELEVA)
 /**
