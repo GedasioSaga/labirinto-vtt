@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 15/12/2026 23:23.
+Atualizado em 15/12/2026 23:58.
 
 ## Objetivo
 /goal do dono de 14/12 às 23:01, literal no topo de `PEDIDOS.md`: **mecânicas novas e gente viva no programa** (itens 1 a 10). Prazos: 1 a 3 até 16/12; 4 até 17/12; 5 até 20/12; 7 a 9 até 21/12; 6 até 24/12; 10 até 28/12. Conselho no fim de cada coisa, **no máximo 3 voltas**. O dono liberou publicar sozinho nesta sessão (14/12 23:03). Em 15/12 ele pediu duas vezes menos teste: às 09:53 ("chega de tanto teste, publica logo") e às 18:12, sobre a rotina ("já gostei do resultado, vá em frente"). Com isso a rotina fica aprovada por ele, sem conselho, e cada parte leva só o teste essencial: tipos, guarda, segredo, campanha e 1 jornada por cliques.
@@ -14,12 +14,12 @@ Noite de 15/12, por ordem do dono (22:03): máximo de 3 testes certeiros por coi
 | Item | Situação |
 |---|---|
 | 1 a 5 | FECHADOS e publicados (0.6.41, 0.6.42, 0.6.43) |
-| 6. Parte 3 | Sala que inunda: o conselho negou a volta 1 (sincronia mestre/jogadora, o lago seguir a sala, a medida com a sala cheia); a volta 2 e a arrumação estão em construção (`scratchpad/inundacao-volta2.txt`). Rastros em construção (`scratchpad/rastros.txt`). A plataforma ainda não começou |
+| 6. Parte 3 | Sala que inunda: volta 3 (última) feita `52c93c99a` (a água absolvida: a rotina sozinha já dá 33 ms no mestre a 1920x1080), conselho final rodando. Rastros em construção (caíram 2x pela API). Plataforma não começou |
 | 7. Peso no app | PASSOU (`3cb68e74a`) |
 | 8. Gente de fundo | FECHADO |
-| 9. Rotina | Toda construída e arrumada (`3a863a47f`, `d2e63abb0`, `e39445bec`). O robô dá 41,5 / 73,5 / 49,5% contra as metas ≥70 / 35-60 / ≤15, com 0 parede e 0 preso. Uma análise só de leitura do protótipo contra o programa está rodando. O esconderijo continua fora |
-| 10. Protótipos | Canhão em construção (`scratchpad/canhao.txt`). Depois: som pela porta, mundo que muda, vista |
-| Pedido novo (21:58) | Ferramenta Perigo com a Poça e o Gás pintado: FEITA (`833522c46`); o conselho volta 1 está rodando |
+| 9. Rotina | Toda construída. Robô 41,5/73,5/49,5%; a análise achou 4 regras do protótipo faltando; o conserto (com os guardas presos) está em construção (`scratchpad/robo-regras.txt`); esperado ~30/38/0; o cuidado só chega perto de 70% com o esconderijo (fora do goal) |
+| 10. Protótipos | Canhão: conselho v1 negou (tiro e desenho); v2 em construção (`scratchpad/canhao-volta2.txt`). Som pela porta em construção. Depois: mundo que muda, vista |
+| Pedido novo (21:58) | Perigo/Gás APROVADO na volta 2 (`833522c46`, `27567e57a`, `16402d587`) |
 
 - **Agentes agora:** canhão, inundação volta 2, rastros, análise do robô e o conselho do gás.
 - **Testes vermelhos da main:** arrumados (`ce99a73e2`, `e134e2c93`); os 2 da barra saíram com o gás (degraus 38/32/28 px).
