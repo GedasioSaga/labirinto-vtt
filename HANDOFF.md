@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 15/12/2026 20:50.
+Atualizado em 15/12/2026 23:59.
 
 ## Objetivo
 /goal do dono de 14/12 às 23:01, literal no topo de `PEDIDOS.md`: **mecânicas novas e gente viva no programa** (itens 1 a 10). Prazos: 1 a 3 até 16/12; 4 até 17/12; 5 até 20/12; 7 a 9 até 21/12; 6 até 24/12; 10 até 28/12. Conselho no fim de cada coisa, **no máximo 3 voltas**. O dono liberou publicar sozinho nesta sessão (14/12 23:03). Em 15/12 ele pediu duas vezes menos teste: às 09:53 ("chega de tanto teste, publica logo") e às 18:12, sobre a rotina ("já gostei do resultado, vá em frente"). Com isso a rotina fica aprovada por ele, sem conselho, e cada parte leva só o teste essencial: tipos, guarda, segredo, campanha e 1 jornada por cliques.
@@ -9,31 +9,28 @@ O mapa novo, o nome dele e os segredos moram fora do repositório (público), em
 
 ## Estado atual
 
-| Item do goal | Situação |
-|---|---|
-| 1. 80 peças | FECHADO; publicadas na 0.6.42 |
-| 2. Comporta | FECHADO; publicada na 0.6.41 |
-| 3. 0.6.41 | PUBLICADA 15/12 10:08 |
-| 4. Parte 1 | FECHADO; publicada na 0.6.41 |
-| 5. Parte 2 | FECHADO: poças, corpo na tela e chuva de fogo aprovados e publicados na **0.6.43** (15/12 14:59, `release/0.6.43` = `276f1d04c`) |
-| 6. Parte 3 | Sala que inunda feita (`449bf80a1`, `5f66940d2`; faltam a entrada pela porta, o transbordar, o "anda devagar" e a água que aparece 2,1 s depois na jogadora). Rastros e plataforma não começaram |
-| 7. Peso no app | **PASSOU** (`3cb68e74a`): mestre em 16,8 ms nas 3 janelas no app, sem piorar com o tempo, depois do conserto da herança da exploração (`b6b917b6b`) |
-| 8. Gente de fundo | **FECHADO**: arte aprovada pelo conselho na volta 3 (`c0ff5f84d`, `a6de34206`); áreas, susto, "Falo com aquele ali" e painel (`703814f0c`, `5641d2d74`, `e870b6f45`) |
-| 9. Rotina completa | Feito: o dia de cada um (R2), barulho e olhos (R3), guarda que investiga, cartão, alarme, nível, luta e pausa (R4, com 200 perseguições, 0 parede e 0 preso), furtividade por cena e tela da jogadora (R5: `38cbc76ba`, `ae43d0d25`, `c792807c1`, `3b5475c42`), guarda que persegue a jogadora (`cad468d26`). **Falta o robô bater as metas:** dá 42 / 83 / 53% (cuidado / direto / correndo) contra ≥70 / 35-60 / ≤15. Um agente traz 2 regras do protótipo (o olhar que balança e o estranhar a cada +20) e mede 1 vez (brief `scratchpad/r5-regras-prototipo.txt`). O "com cuidado" depende do esconderijo, que o goal deixa fora: **perguntado ao dono** |
-| 10. Protótipos | Depois da rotina. O dono perguntou do canhão: a resposta foi "depois da rotina, como no plano", **perguntado se ele quer antes** |
+Noite de 15/12, por ordem do dono (22:03): máximo de 3 testes certeiros por coisa, conselho com no máximo 3 voltas, versões publicadas sem pedir, de 3 a 4 agentes ao mesmo tempo (PEDIDOS; memória autonomia-15-12-noite).
 
-- **Na main agora:** o agente das 2 regras do guarda e um testador arrumando ~31 testes vermelhos (snapshots `App.caracterizacao`, `propsDaSala`, `PropertiesPanel.*`, velhos por causa das mecânicas de hoje). Briefs em `scratchpad/`.
-- **Perguntas abertas ao dono:** (1) o esconder entra na furtividade, como no protótipo? (2) canhão antes ou depois da rotina? (3) apagar `tmp\indice-r43` (121 MB, com 2 junções `node_modules`; o modo automático bloqueou o agente, e eu não apago sem o ok dele).
-- **Disco:** oscila entre 2 e 15 GB por causa de builds de outros projetos dele (`sistema-de-credito` em Rust, um compilador de C#). Os agentes conferem antes de comando pesado. As pastas datadas de `graphify-out` foram apagadas (só ficou a de 2026-12-15).
-- **Regras desta sessão:** no máximo 3 escritores, em arquivos disjuntos, com commit por índice parcial quando o arquivo é dividido. Release sempre de commit fixo, num worktree, apagando as 3 junções `node_modules` antes de `git worktree remove`. Agente que bate o limite de 200 passos: comece um novo com o relatório dele. Agente que terminou e ainda tem trabalho em segundo plano: TaskStop, para não acordar e mexer nos mesmos arquivos.
+| Item | Situação |
+|---|---|
+| 1 a 5 | FECHADOS e publicados (0.6.41, 0.6.42, 0.6.43) |
+| 6. Parte 3 | Sala que inunda: o conselho negou a volta 1 (sincronia mestre/jogadora, o lago seguir a sala, a medida com a sala cheia); a volta 2 e a arrumação estão em construção (`scratchpad/inundacao-volta2.txt`). Rastros em construção (`scratchpad/rastros.txt`). A plataforma ainda não começou |
+| 7. Peso no app | PASSOU (`3cb68e74a`) |
+| 8. Gente de fundo | FECHADO |
+| 9. Rotina | Toda construída e arrumada (`3a863a47f`, `d2e63abb0`, `e39445bec`). O robô dá 41,5 / 73,5 / 49,5% contra as metas ≥70 / 35-60 / ≤15, com 0 parede e 0 preso. Uma análise só de leitura do protótipo contra o programa está rodando. O esconderijo continua fora |
+| 10. Protótipos | Canhão em construção (`scratchpad/canhao.txt`). Depois: som pela porta, mundo que muda, vista |
+| Pedido novo (21:58) | Ferramenta Perigo com a Poça e o Gás pintado: FEITA (`833522c46`); o conselho volta 1 está rodando |
+
+- **Agentes agora:** canhão, inundação volta 2, rastros, análise do robô e o conselho do gás.
+- **Testes vermelhos da main:** arrumados (`ce99a73e2`, `e134e2c93`); os 2 da barra saíram com o gás (degraus 38/32/28 px).
+- **Próxima versão (0.6.44):** rotina inteira, gente no mapa, sala que inunda, gás e canhão, quando o que estiver no conselho passar. Release de commit fixo, num worktree, com testes focados.
 
 ## Próximos passos
-1. O relatório das 2 regras do guarda. Se o robô ainda não bater, levar os números ao dono com o motivo (e o esconderijo).
-2. Os testes vermelhos zerados.
-3. **0.6.44**: rotina inteira, gente de fundo, sala que inunda e os consertos (de um commit fixo da main, testes focados, como a 0.6.43).
-4. Parte 3: rastros e plataforma (planos em `docs/planos/mecanicas-novas/PLANO.md`, seções 1 e 3b). Depois o conselho da parte 3 e o revisor de organização da rotina e da inundação.
-5. Faltas da R5: o botão de pedra e de lanterna na jogadora, o fôlego que limita o movimento real, o anel em volta da ficha e o olhar que some aos poucos.
-6. Item 10, um protótipo por vez (canhão primeiro, com o desenho de cima refeito).
+1. Os vereditos do conselho (gás; inundação v2) e as voltas de conserto (no máximo 3).
+2. A análise do robô: aplicar o que for regra do protótipo e medir 1 vez.
+3. O canhão: o conselho compara com o protótipo.
+4. Rastros, depois a plataforma; o som pela porta, o mundo que muda e a vista (item 10).
+5. A 0.6.44, e as versões seguintes conforme as coisas fecharem.
 
 **Para o dono decidir:**
    - as pastas soltas `../labirinto-backup`, `-f6`, `-mesas` e `-mt8`;
