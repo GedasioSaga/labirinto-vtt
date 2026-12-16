@@ -20,6 +20,7 @@ import type { PlayerMemory } from './memoriaNoHost'
 import type { Figurante } from '../lib/vida/tipos'
 import type { ConeDaFicha } from '../lib/vida/cones'
 import type { AvisosDaCena } from '../lib/vida/tiro'
+import type { MarcaDeRastro } from '../types/mapa/rastros'
 
 /**
  * Com o que o último recorte de um jogador foi feito. Igual no broadcast
@@ -68,6 +69,8 @@ export interface ViewInputs {
   conesDaVida?: readonly ConeDaFicha[]
   /** R0.3: as marcas e as ondas no ar na cena dele, por referência, só se ele lê a vida. */
   avisosDaVida?: AvisosDaCena
+  /** RASTROS: as marcas da cena dele, por referência, só se ele as lê (`rastrosQueSeguem`, `net/rastrosNoHost.ts`). */
+  rastros?: readonly MarcaDeRastro[]
 }
 
 export function sameViewInputs(a: ViewInputs, b: ViewInputs): boolean {
@@ -76,6 +79,7 @@ export function sameViewInputs(a: ViewInputs, b: ViewInputs): boolean {
     a.gente === b.gente &&
     a.conesDaVida === b.conesDaVida &&
     a.avisosDaVida === b.avisosDaVida &&
+    a.rastros === b.rastros &&
     a.owned === b.owned &&
     a.radius === b.radius &&
     a.epoch === b.epoch &&
@@ -172,6 +176,8 @@ export function contentOf(msg: TelaSemRev): PlayerViewContent {
   if (msg.caminhos !== undefined) tela.caminhos = msg.caminhos
   // GENTE DE FUNDO (R0.2a): anda a cada tique da vida; nos extras, cada passo da gente iria como a tela inteira.
   if (msg.vida !== undefined) tela.vida = msg.vida
+  // RASTROS: mudam a cada passo de quem anda; nos extras, cada passo iria como a tela inteira.
+  if (msg.rastros !== undefined) tela.rastros = msg.rastros
   return tela
 }
 
@@ -196,6 +202,7 @@ export function extrasOf(msg: TelaSemRev): string {
   delete rest.alto
   delete rest.caminhos
   delete rest.vida
+  delete rest.rastros
   return JSON.stringify(rest)
 }
 

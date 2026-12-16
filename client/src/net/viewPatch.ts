@@ -5,6 +5,7 @@ import type { OlharDaVisao } from '../lib/fogFilter'
 import type { TerrenoAlto } from '../lib/terrenoAlto'
 import type { AlturaDoPiso, MapData, RegionPoint, Token } from '../types/map'
 import { type VidaNoFio, vidaVazia } from './protocoloDaVida'
+import type { RastrosNoFio } from '../regras/rastrosNoFio'
 
 /**
  * SÓ O QUE MUDOU na tela do jogador. O host guarda, por conexão, a última tela
@@ -114,6 +115,11 @@ export interface PlayerViewContent {
    * só a quem avisou que lê (`LeituraDoPatch.vida`); a tela de quem não avisou nunca tem o campo.
    */
   vida?: VidaNoFio
+  /**
+   * RASTROS (`snapshot.rastros`, mecânica 1), ausente = nenhuma marca à vista. Muda a cada passo de quem anda: viaja
+   * no patch, e só a quem avisou que lê (`LeituraDoPatch.rastros`); a tela de quem não avisou nunca tem o campo.
+   */
+  rastros?: RastrosNoFio
 }
 
 /**
@@ -144,6 +150,12 @@ export interface LeituraDoPatch {
    * não recebe figurante nenhum, e o passo da gente não lhe manda nada (`net/vidaNoHost.ts`).
    */
   vida: boolean
+  /**
+   * RASTROS (mecânica 1): lê as marcas no chão (`snapshot.rastros`, `patch.rastros`). Terceiro campo com aviso, no
+   * molde da vida: só quem avisou recebe; a página antiga não recebe marca nenhuma (`net/rastrosNoHost.ts`).
+   * Ausente = não avisou.
+   */
+  rastros?: boolean
 }
 
 /** Só os pedaços da tela que mudaram; tudo ausente = a tela é a mesma. */
@@ -172,6 +184,8 @@ export interface ViewPatch {
   caminhos?: CaminhosDaBatalha | null
   /** GENTE DE FUNDO: a lista inteira de agora; `{ gente: [] }` = ninguém à vista (ausente = a mesma de antes). */
   vida?: VidaNoFio
+  /** RASTROS: as marcas à vista de agora; `null` = nenhuma (ausente = as mesmas de antes). */
+  rastros?: RastrosNoFio | null
 }
 
 /** A gente de uma tela sem ninguém à vista: é como a tela sem o campo `vida`. */
@@ -605,6 +619,8 @@ export function diffView(prev: PlayerViewContent, next: PlayerViewContent): View
   if (!sameValue(prev.caminhos ?? null, caminhos)) patch.caminhos = caminhos
   const vida = next.vida ?? SEM_VIDA
   if (!sameValue(prev.vida ?? SEM_VIDA, vida)) patch.vida = vida
+  const rastros = next.rastros ?? null
+  if (!sameValue(prev.rastros ?? null, rastros)) patch.rastros = rastros
   return patch
 }
 
@@ -702,6 +718,9 @@ export function applyViewPatch(prev: PlayerViewContent, patch: ViewPatch): Playe
   // GENTE DE FUNDO: ninguém à vista (nem cone, marca ou onda, R0.3) é a tela sem o campo, como o snapshot sai.
   const vida = patch.vida ?? prev.vida
   if (vida !== undefined && !vidaVazia(vida)) tela.vida = vida
+  // RASTROS: nenhuma marca à vista é a tela sem o campo, como o snapshot sai.
+  const rastros = patch.rastros === undefined ? prev.rastros : patch.rastros
+  if (rastros !== undefined && rastros !== null) tela.rastros = rastros
   return tela
 }
 
@@ -719,6 +738,7 @@ export function isEmptyViewPatch(patch: ViewPatch): boolean {
     patch.ondas === undefined &&
     patch.alto === undefined &&
     patch.caminhos === undefined &&
-    patch.vida === undefined
+    patch.vida === undefined &&
+    patch.rastros === undefined
   )
 }

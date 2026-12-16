@@ -11,7 +11,7 @@ import { parsePlayerMessage, type PinReadMessage } from './protocol'
 import { TRAVEL_REQUEST_MIN_INTERVAL_MS, TRAVEL_REQUEST_PLAYER_MIN_INTERVAL_MS, VIEW_RESYNC_MIN_INTERVAL_MS, VIEW_REJECTED_MIN_INTERVAL_MS, type ViewRejectedMessage } from './protocol'
 import { parseMochilaPlayerMessage } from './protocoloDaMochila'
 import { parseTrocaPlayerMessage } from './protocoloDaTroca'
-import { toWorld, type HostWorld } from './sessao/mundoDaSessao'
+import { toWorld, type HostScene, type HostWorld } from './sessao/mundoDaSessao'
 import { valorDoFio, addToSet } from './sessao/utilidadesDaSessao'
 import { type PlayerStatus } from './sessao/tiposDosPedidos'
 import { type HostResult } from './sessao/resultadoDaSessao'
@@ -32,6 +32,7 @@ import { criarRecorteNaSessao } from './sessao/recorteNaSessao'
 import { criarMemoriaNaSessao } from './sessao/memoriaNaSessao'
 import { criarPlantaLembradaNaSessao } from './sessao/plantaLembradaNaSessao'
 import { criarVidaNoHost } from './vidaNoHost'
+import { criarRastrosNoHost } from './rastrosNoHost'
 import { criarRespostasDoMestreNaSessao } from './sessao/respostasDoMestreNaSessao'
 import { criarPassagensDoMestreNaSessao } from './sessao/passagensDoMestreNaSessao'
 import { criarJogadoresDoMestreNaSessao } from './sessao/jogadoresDoMestreNaSessao'
@@ -107,7 +108,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     loans, memories, tokenMemories, placeCounters, currentScene, lastViews, toldScene, noteSceneOf, telaDoJogador, pendingTravels,
     enteredRooms, cluebooks, colecoesByPlayer, unseenLetters, notebooks, lastNoteByScene, pausedScenes, pausedSent, pendingNotes,
     planGrants, papeisDaSessao, peeks, bitsAtLastCut, pinReceived, cenarios, fichasDaTela, sentViews, patchClients, revPorConexao,
-    patchMinSnapshotLength, numerosDaGente, ondasMandadas, vidaFeita, waits, dancaNoHost, awayPlayers, lostSecretCheckCard, secretChecks, alarmShown, byClient, triggerSeen,
+    patchMinSnapshotLength, numerosDaGente, ondasMandadas, vidaFeita, rastrosFeitos, waits, dancaNoHost, awayPlayers, lostSecretCheckCard, secretChecks, alarmShown, byClient, triggerSeen,
     hazardSeen, tableKey, tableClients, telaDaMesaEnviada, pedidosDePersonagem, pedidosDoLivro, partesPorSistema, personagensEnviados,
     criadasEnviadas, batalhaNoHost, batalhaDBTNoHost, pinRead, lastViewRejectedAt, lastResyncAt, viajouNoVeiculo,
     lastPeekAt, lastLockAnswerAt, lastMarkAt, lastTravelRequestAt, lastTravelRequestByPlayer, lastCabineCallAt, pendingLetters,
@@ -179,6 +180,11 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     fichasDe: (playerId) => ownership[playerId] ?? [],
     sorte: options.sorteDaGente ?? Math.random,
   })
+  // RASTROS (net/rastrosNoHost.ts): as marcas no chão de cada tela, só a quem as lê e só as que ela vê.
+  const { rastrosQueSeguem, rastrosDoJogador } = criarRastrosNoHost({
+    byClient, patchClients, rastrosFeitos, secretReveals, floorMapOf, pisoOf, agora: now,
+  })
+  const avisosERastrosQueSeguem = (playerId: string, scene: HostScene) => ({ ...avisosQueSeguem(playerId, scene), ...rastrosQueSeguem(playerId, scene) })
 
   // PLANTA LEMBRADA: a aba de outro andar mostra o que ele viu lá (sessao/plantaLembradaNaSessao.ts).
   const { verAVoltaDaMesa, voltouComAMesa, plantaEmDia, guardarPlanta, levarPlanta, vistaDoAndar } = criarPlantaLembradaNaSessao({
@@ -204,7 +210,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   } = criarVistaECadernoNaSessao({
     ownership, currentScene, existingMemory, tokenRadiusIn, pinAudiences, loansFor, radiusFor, lastViews, toldScene, noteSceneOf,
     seenPins, telaDoJogador, pendingTravels, enteredRooms, cluebooks, randomId, now, memories, colecoesByPlayer, unseenLetters,
-    statusOf, notebooks, lastNoteByScene, pausedScenes, pausedSent, pendingNotes, planGrants, vistaDoAndar, genteQueSegue, avisosQueSeguem,
+    statusOf, notebooks, lastNoteByScene, pausedScenes, pausedSent, pendingNotes, planGrants, vistaDoAndar, genteQueSegue,
+    avisosQueSeguem: avisosERastrosQueSeguem,
     lerViewEpoch: () => viewEpoch,
     formasDoMapa: (...args) => formasDoMapa(...args),
     pastilhasDoMapa: (...args) => pastilhasDoMapa(...args),
@@ -223,7 +230,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     patchMinSnapshotLength, factorFor, radiusFor, loansFor, emBatalha, trancasDe, sessionPeriod, tokenRadiusIn,
     pisoOf, floorMapOf, existingMemory, rememberedPlaces, memoryFor, esquecerForaDoChao, esquecerSalasQueAbriram,
     inheritFromTokens, recordTokenMemories, sceneFor, elsewhereFor, viewInputsFor, ocupadasKey, roomTextCardsFor,
-    floorsFor, planRevealedFor, isOtherPlayersToken, vidaDoJogador, revPorConexao,
+    floorsFor, planRevealedFor, isOtherPlayersToken, vidaDoJogador, rastrosDoJogador, revPorConexao,
     // Declaradas mais abaixo: entram por uma seta (só rodam depois de a sessão montar).
     waitingTokenIds: (...args) => waitingTokenIds(...args),
     settleWait: (...args) => settleWait(...args),

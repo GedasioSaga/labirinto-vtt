@@ -27,6 +27,7 @@ import { type HostSessionOptions } from '../contratoDaSessao'
 import { type PlayerRecord } from './registrosDaSessao'
 import { type PapeisDosDocumentos } from '../../documentos/recorte'
 import { type VidaNoFio } from '../protocoloDaVida'
+import type { RastrosNoFio } from '../../regras/rastrosNoFio'
 import { corpoParaOFio } from '../../regras/corpoNaTela'
 
 // RECORTE NA SESSÃO: a vista que vai a cada jogador. O snapshot (com as camadas do mapa:
@@ -92,6 +93,8 @@ export interface ContextoDoRecorte {
   ocupadasPorOutros: (playerId: string, world: HostWorld) => Set<string>
   /** GENTE DE FUNDO (R0.2a, `net/vidaNoHost.ts`): a `vida` da tela dele; `undefined` = o campo nem sai. */
   vidaDoJogador: (playerId: string, scene: HostScene, view: PlayerMapView) => VidaNoFio | undefined
+  /** RASTROS (`net/rastrosNoHost.ts`): as marcas no chão que a tela dele leva; `undefined` = o campo nem sai. */
+  rastrosDoJogador: (playerId: string, scene: HostScene, view: PlayerMapView) => RastrosNoFio | undefined
 }
 
 export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
@@ -103,7 +106,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     floorMapOf, existingMemory, rememberedPlaces, memoryFor, esquecerForaDoChao, esquecerSalasQueAbriram,
     inheritFromTokens, recordTokenMemories, sceneFor, elsewhereFor, viewInputsFor, ocupadasKey, roomTextCardsFor,
     floorsFor, planRevealedFor, isOtherPlayersToken, waitingTokenIds, settleWait, meusPersonagensDe,
-    fichasDoPersonagem, ocupadasPorOutros, vidaDoJogador,
+    fichasDoPersonagem, ocupadasPorOutros, vidaDoJogador, rastrosDoJogador,
   } = ctx
 
   /**
@@ -424,6 +427,9 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     // dela agora e com número sorteado (`net/vidaNoHost.ts`); sem ninguém à vista, o campo nem sai.
     const vida = uso === 'tela' ? vidaDoJogador(playerId, scene, view) : undefined
     if (vida !== undefined) base.vida = vida
+    // RASTROS: o único lugar que monta os `rastros` de uma tela, no molde da vida (`net/rastrosNoHost.ts`).
+    const rastros = uso === 'tela' ? rastrosDoJogador(playerId, scene, view) : undefined
+    if (rastros !== undefined) base.rastros = rastros
     // ENCONTRO MARCADO: sem ficha esperando, o campo nem vai: o snapshot sai idêntico ao de antes da feature.
     if (waiting.length > 0) base.waiting = waiting
     // Sem ficha em outra cena o campo nem sai: o snapshot fica igual ao de sempre.

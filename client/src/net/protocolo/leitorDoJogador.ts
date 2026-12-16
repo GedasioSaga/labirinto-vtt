@@ -332,7 +332,7 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
     }
     case 'view.patches':
       // `grupo` e `vida` tortos valem como ausentes: o aviso do remendo não pode cair por um campo a mais.
-      return { type: 'view.patches', ...(value.grupo === true ? { grupo: true } : {}), ...(value.vida === true ? { vida: true } : {}) }
+      return { type: 'view.patches', ...(value.grupo === true ? { grupo: true } : {}), ...(value.vida === true ? { vida: true } : {}), ...(value.rastros === true ? { rastros: true } : {}) }
     case 'signal':
       return parseSignal(value)
     case 'destination':

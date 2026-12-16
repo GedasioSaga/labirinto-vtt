@@ -11,6 +11,7 @@ import type { TokenMoveLanding } from '../../lib/moveValidation'
 import type { PointActionAnswer, PointActionKind, PointActionRejection } from '../../lib/pointActions'
 import type { ViewPatch } from '../viewPatch'
 import type { VidaNoFio } from '../protocoloDaVida'
+import type { RastrosNoFio } from '../../regras/rastrosNoFio'
 import type { OlharDaVisao, OwnTokenElsewhere, RoofPeek } from '../../lib/fogFilter'
 import type { TerrenoAlto } from '../../lib/terrenoAlto'
 import type { PersonagemHostMessage } from '../protocoloDoPersonagem'
@@ -87,8 +88,10 @@ export type HostMessage =
   // id nem nome; só quando há alguma; viaja no `patch`. Jogador antigo ignora.
   // `vida` (GENTE DE FUNDO, R0.2a, `net/protocoloDaVida.ts`): os figurantes à vista dele, `[n, x, y, ang, aparência]`
   // com número sorteado; só a quem avisou `vida` no `view.patches`, e só quando há alguém à vista; viaja no `patch`.
-  | { type: 'snapshot'; rev: number; map: MapData; vision: RegionPoint[][]; explored: ExploredWire; ownTokens: string[]; concealed: RegionPoint[][]; batalha?: true; caminhos?: CaminhosDaBatalha; partyTokens?: string[]; hazards?: PlayerHazard[]; sceneName?: string; place?: string; places?: string[]; gatilhos?: PlayerAreaTrigger[]; andares?: FloorsWire; luz?: LuzDoJogador; corpoNaTela?: CorpoNaTela; glimpses?: RegionPoint[][]; elsewhere?: OwnTokenElsewhere[]; peek?: RoofPeek; waiting?: string[]; porAtravessar?: string[]; olhares?: OlharDaVisao[]; ondas?: RegionPoint[]; alto?: TerrenoAlto; vida?: VidaNoFio }
-  | { type: 'delta'; rev: number; map: MapData; vision: RegionPoint[][]; explored: ExploredWire; ownTokens: string[]; concealed: RegionPoint[][]; partyTokens?: string[]; hazards?: PlayerHazard[]; sceneName?: string; place?: string; places?: string[]; gatilhos?: PlayerAreaTrigger[]; andares?: FloorsWire; luz?: LuzDoJogador; corpoNaTela?: CorpoNaTela; glimpses?: RegionPoint[][]; elsewhere?: OwnTokenElsewhere[]; peek?: RoofPeek; waiting?: string[]; porAtravessar?: string[]; olhares?: OlharDaVisao[]; ondas?: RegionPoint[]; alto?: TerrenoAlto; vida?: VidaNoFio }
+  // `rastros` (RASTROS, mecânica 1, `regras/rastrosNoFio.ts`): as marcas no chão que ele vê agora, com a idade e sem
+  // ficha nem piso; só a quem avisou `rastros` no `view.patches`, e só quando há alguma à vista; viaja no `patch`.
+  | { type: 'snapshot'; rev: number; map: MapData; vision: RegionPoint[][]; explored: ExploredWire; ownTokens: string[]; concealed: RegionPoint[][]; batalha?: true; caminhos?: CaminhosDaBatalha; partyTokens?: string[]; hazards?: PlayerHazard[]; sceneName?: string; place?: string; places?: string[]; gatilhos?: PlayerAreaTrigger[]; andares?: FloorsWire; luz?: LuzDoJogador; corpoNaTela?: CorpoNaTela; glimpses?: RegionPoint[][]; elsewhere?: OwnTokenElsewhere[]; peek?: RoofPeek; waiting?: string[]; porAtravessar?: string[]; olhares?: OlharDaVisao[]; ondas?: RegionPoint[]; alto?: TerrenoAlto; vida?: VidaNoFio; rastros?: RastrosNoFio }
+  | { type: 'delta'; rev: number; map: MapData; vision: RegionPoint[][]; explored: ExploredWire; ownTokens: string[]; concealed: RegionPoint[][]; partyTokens?: string[]; hazards?: PlayerHazard[]; sceneName?: string; place?: string; places?: string[]; gatilhos?: PlayerAreaTrigger[]; andares?: FloorsWire; luz?: LuzDoJogador; corpoNaTela?: CorpoNaTela; glimpses?: RegionPoint[][]; elsewhere?: OwnTokenElsewhere[]; peek?: RoofPeek; waiting?: string[]; porAtravessar?: string[]; olhares?: OlharDaVisao[]; ondas?: RegionPoint[]; alto?: TerrenoAlto; vida?: VidaNoFio; rastros?: RastrosNoFio }
   // Só o que mudou desde a tela `base` desta conexão (ver o topo do arquivo).
   | ({ type: 'patch'; rev: number; base: number } & ViewPatch)
   // ZONA DE PERIGO: a ficha DESTE jogador entrou num perigo. Só o tipo — nem a sala, nem a zona.

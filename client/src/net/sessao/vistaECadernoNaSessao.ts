@@ -34,7 +34,7 @@ export interface ContextoDaVistaECaderno {
   /** GENTE DE FUNDO (R0.2a, `net/vidaNoHost.ts`): a gente que o recorte dele acompanha (`ViewInputs.gente`). */
   genteQueSegue: (playerId: string, scene: HostScene) => ViewInputs['gente']
   /** R0.3 (`net/vidaNoHost.ts`): os cones e os avisos que o recorte dele acompanha. */
-  avisosQueSeguem: (playerId: string, scene: HostScene) => Pick<ViewInputs, 'conesDaVida' | 'avisosDaVida'>
+  avisosQueSeguem: (playerId: string, scene: HostScene) => Pick<ViewInputs, 'conesDaVida' | 'avisosDaVida' | 'rastros'>
   ocupadasPorOutros: (playerId: string, world: HostWorld) => Set<string>
   lastViews: Map<string, ViewInputs>
   toldScene: Map<string, string>

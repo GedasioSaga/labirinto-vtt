@@ -12,6 +12,7 @@ import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import type { Figurante } from '../../lib/vida/tipos'
 import type { ConeDaFicha } from '../../lib/vida/cones'
 import type { AvisosDaCena } from '../../lib/vida/tiro'
+import type { MarcaDeRastro } from '../../types/mapa/rastros'
 
 // O MUNDO DA SESSÃO: as cenas que o host serve e as contas pequenas sobre elas.
 // Saiu de hostSession.ts (Fase 3); hostSession.ts reexporta o que era público.
@@ -44,6 +45,11 @@ export interface HostScene {
   avisos?: AvisosDaCena
   /** R5.2: a tela da furtividade de cada ficha de jogador desta cena (`lib/vida/furtividade.ts`). Sai só pelo `vidaNoHost`, para a dona da ficha. */
   furtiva?: ReadonlyMap<string, FurtividadeNoFio>
+  /**
+   * RASTROS: as marcas vivas desta cena, todos os pisos (`stores/rastrosStore.ts`, `mundoComOsRastros`). Ausente =
+   * nenhuma. Nunca vão como estão: saem só pelo `rastrosParaJogador`, sem número, ficha nem piso (`net/rastrosNoHost.ts`).
+   */
+  rastros?: readonly MarcaDeRastro[]
 }
 
 /**
