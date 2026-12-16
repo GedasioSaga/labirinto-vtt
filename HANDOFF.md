@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 16/12/2026 01:30.
+Atualizado em 16/12/2026 07:13.
 
 ## Objetivo
 /goal do dono de 14/12 às 23:01, literal no topo de `PEDIDOS.md`: **mecânicas novas e gente viva no programa** (itens 1 a 10). Prazos: 1 a 3 até 16/12; 4 até 17/12; 5 até 20/12; 7 a 9 até 21/12; 6 até 24/12; 10 até 28/12. Conselho no fim de cada coisa, **no máximo 3 voltas**. O dono liberou publicar sozinho nesta sessão (14/12 23:03). Em 15/12 ele pediu duas vezes menos teste: às 09:53 ("chega de tanto teste, publica logo") e às 18:12, sobre a rotina ("já gostei do resultado, vá em frente"). Com isso a rotina fica aprovada por ele, sem conselho, e cada parte leva só o teste essencial: tipos, guarda, segredo, campanha e 1 jornada por cliques.
@@ -14,27 +14,27 @@ Noite de 15/12, por ordem do dono (22:03): máximo de 3 testes certeiros por coi
 | Item | Situação |
 |---|---|
 | 1 a 5 | FECHADOS e publicados (0.6.41, 0.6.42, 0.6.43) |
-| 6. Parte 3 | Sala que inunda APROVADA na volta 3 (`52c93c99a`; dívida do item 7: o mestre dá 33 ms a 1920 no navegador com a rotina, sem água). Rastros PRONTOS (`2b9096c7f`, `94d46a6a9`, `22ac00d52`, `19455be31`, `ad8831f93`, `378994252`; p95 16,8 ms; vazamento vermelho e depois verde; jornada por gesto verde): conselho volta 1 rodando. Plataforma não começou |
-| 7. Peso no app | PASSOU (`3cb68e74a`) |
-| 8. Gente de fundo | FECHADO |
-| 9. Rotina | Toda construída. Com as 4 regras do protótipo (`8af8018b6`), robô 29,5/38,5/0% e 0 parede/0 preso. Direto e correndo na meta; o cuidado (meta 70) depende do esconderijo, que está fora do goal: decisão do dono (PEDIDOS `c7a6219`) |
-| 10. Protótipos | Canhão APROVADO na volta 3 (PEDIDOS `f1cee05`; fila: morteiro inimigo sem círculo, marca do alvo no voo, círculo pequeno, fumaça, carta velha). Som pela porta: conselho NEGOU a volta 1 (tela sobe ao abrir a porta, arcos do peão sumiram, pausa saiu, faltam provas da sala secreta e de quem não ouve); volta 2 em construção (`scratchpad/som-v2.txt`). Mundo que muda em construção (`scratchpad/mundo-que-muda.txt`; os 3 erros TS2305 PedidoDoMundo são dele, ainda fora do git). Depois: vista |
-| Pedido novo (21:58) | Perigo/Gás APROVADO na volta 2; revisor de organização APROVADO com 6 leves (`%TEMP%/claude/s/788769819896/gas-org.txt`) |
+| 6. Parte 3 | FECHADO: sala que inunda (volta 3), rastros (volta 2), plataformas (volta 2; p95 16,8/16,8 em `eaf34c678`). Publicado: inundação na 0.6.44, rastros e plataformas na 0.6.45 |
+| 7. Peso no app | PASSOU (`3cb68e74a`); dívida: mestre 33 ms a 1920 no navegador com a rotina |
+| 8. Gente de fundo | FECHADO (0.6.44) |
+| 9. Rotina | Publicada na 0.6.44 (aprovada pelo dono 15/12 18:12). Robô 29,5/38,5/0%, 0 parede/0 preso: direto e correndo na meta; o cuidado depende do esconderijo (fora do goal) |
+| 10. Protótipos | Canhão (volta 3, 0.6.44), som pela porta (volta 3, 0.6.45), mundo que muda (volta 2, 0.6.45) APROVADOS. Vista: 3 abas construídas (`92aa46686`, `a54d6eb43`), regra e vazamento verdes; jornada, provas e p95 em curso (`scratchpad/vista-2.txt`); depois o conselho |
+| Pedido novo (21:58) | Perigo/Gás APROVADO (0.6.44) |
+| Organização | Revisores: gás, rastros, som, canhão, mundo, plataformas; arrumações feitas (`71464b0cf`, `108aafcb6`, `9cb323354`, `d580cb9d6`, `e58155489`, `8e53fd40d`) |
 
-- **Agentes agora (16/12 01:30):** release 0.6.44 (`scratchpad/rel-0644.txt`: corte `09d080908` + cherry-pick `8af8018b6`, worktree `../labirinto-release`), mundo que muda, som pela porta v2, conselho dos rastros.
-- **0.6.44 leva:** rotina inteira com as regras do robô, gente no mapa, gás, sala que inunda, canhão. NÃO leva som pela porta nem rastros (vêm na 0.6.45).
+- **Versões desta noite:** 0.6.44 às 04:10 (rotina, gente, gás, inundação, canhão) e 0.6.45 às 07:10 (rastros, som pela porta, mundo que muda, plataformas, arrumações). Os dois `latest.json` foram conferidos por fora.
+- **Disco:** é o gargalo. As duas publicações esperaram de 1 a 1,5 h pelo piso de 8 GB. Liberei `_npx`, chromium-1200 e 22 caches `.vite-<porta>`.
 
 ## Próximos passos
-1. Conferir o relatório da 0.6.44 (latest.json público em 0.6.44) e registrar no PEDIDOS.
-2. Vereditos: rastros (volta 1), som pela porta (volta 2); no máximo 3 voltas cada.
-3. Mundo que muda: conselho ao terminar. Depois a vista (item 10) e a plataforma (item 6).
-4. Revisores de organização: canhão, rastros, som, mundo. Arrumação do gás (`gas-org.txt`).
-5. 0.6.45 com rastros, som e mundo quando aprovados.
+1. Vista: a jornada por cliques, as provas, o p95 e o RELATORIO; depois o conselho (no máximo 3 voltas); depois o revisor de organização.
+2. A 0.6.46 com a vista, quando aprovada.
+3. Filas de acabamento no PEDIDOS: canhão (o morteiro inimigo sem círculo vem primeiro), som (conferir a cunha na névoa), mundo (o menu Trancar depois da tranca), plataformas (quem fica para trás vê sair vazia; chão que pinta aos poucos), rastros, gás e inundação.
 
 **Para o dono decidir:**
    - liberar o esconderijo na furtividade (o "com cuidado" do robô só sobe com ele) ou aceitar 29,5%;
    - apagar `tmp\\indice-r43` (121 MB, 2 junções node_modules; o modo automático barrou);
    - a dívida dos 33 ms do mestre a 1920 no navegador com a rotina;
+   - a pegada molhada com valor de casas no painel; a viagem do elevador obedecer à chave "efeitos do mapa" da jogadora;
    - as pastas soltas `../labirinto-backup`, `-f6`, `-mesas` e `-mt8`; 2 pastas em `.claude/worktrees` não registradas; 82 branches fora da main;
    - `client/src/lib/condicoes/conversao.ts` (ligar ou apagar); porta que acompanha a parede no Prelúdio; "Deixar Fácil/Justo/Duro";
    - peças do Meio-Termo lentas; a pergunta repetida ao sair sem salvar; as suspeitas de `VAZAMENTOS.md`.
