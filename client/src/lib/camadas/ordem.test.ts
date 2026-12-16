@@ -57,6 +57,7 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['lightsContainer', ['iluminacao']],
   ['watchConesGraphics', []],
   ['patrolRoutesGraphics', []],
+  ['rastrosDoMapa', []],
   ['genteDaVida', []],
   ['gradeDaBatalha', []],
   ['nomesDosLugaresContainer', ['salas']],
@@ -137,6 +138,7 @@ const JOGADOR_HOJE: [string, string[]][] = [
   ['lights', ['iluminacao']],
   // A VIDA (R0.3 da rotina de NPC, 15/12/2026): a gente de fundo na faixa dela, como `genteDaVida` no editor, e não
   // dentro do último avistamento. Desde o R1.3, sob a névoa: embaixo do gás, da penumbra e dos telhados.
+  ['rastrosDoMapa', []],
   ['genteDaVida', []],
   ['hazardsMask', ['salas']],
   ['hazards', ['salas']],

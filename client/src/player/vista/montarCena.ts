@@ -50,6 +50,7 @@ import { criarAlcanceDaBatalha } from '../../pixi/alcanceDaBatalha'
 import { criarAlcanceDoGolpe } from '../../pixi/alcanceDoGolpe'
 import { criarCamadaDasOndas } from '../camadaDasOndas'
 import { criarFaixaDaGente } from './genteNaCena'
+import { criarFaixaDosRastros } from './rastrosNaCena'
 import { criarCalculoDoAlcance } from '../../lib/batalha/alcanceNoCampo'
 import { criarAurasNoMapa } from '../../pixi/auras/vistaDaAura'
 import { createRoomNamesRenderer } from '../../pixi/drawRoomNames'
@@ -390,6 +391,8 @@ export function montarCena(
   lastSeen.addChild(camadaDasOndas.container)
   // A VIDA (R0.3): a gente de fundo na faixa dela, fora do último avistamento (`genteNaCena.ts`).
   const genteDaVida = criarFaixaDaGente()
+  // RASTROS: as marcas no chão, logo abaixo da gente (`rastrosNaCena.ts`).
+  const rastrosDoMapa = criarFaixaDosRastros()
   const tokens = new Container()
   prepareTokenLayer(tokens)
   // A ORDEM DO MUNDO sai de FAIXAS_JOGADOR (`lib/camadas/ordem.ts`), a MESMA
@@ -490,6 +493,7 @@ export function montarCena(
     // Luz vista de longe ACIMA da névoa: é o ponto aceso no escuro. O
     // recorte do mestre só manda o ponto (raio 0), nunca o que ele ilumina.
     farLights,
+    rastrosDoMapa,
     genteDaVida,
     // Telhado acima da névoa e abaixo dos tokens: o token do jogador está
     // do lado de fora (senão o teto teria aberto) e nunca fica sob o prédio.
@@ -966,6 +970,6 @@ export function montarCena(
   }
 
   return {
-    world, camadaDasOndas, genteDaVida, signalsLayer, laserLayer, pulseLayer, revisitLayer, personalNotesLayer, scene,
+    world, camadaDasOndas, genteDaVida, rastrosDoMapa, signalsLayer, laserLayer, pulseLayer, revisitLayer, personalNotesLayer, scene,
   }
 }

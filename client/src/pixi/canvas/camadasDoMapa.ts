@@ -289,6 +289,9 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   // A VIDA (R0.3): a camada de `pixi/gente/` entra aqui (`desenho/genteNoMapa.ts`), embaixo das fichas e da luz.
   const genteDaVida = new Container()
   genteDaVida.eventMode = 'none'
+  // RASTROS (`desenho/rastrosNoMapa.ts`): as marcas no chão, logo abaixo da gente.
+  const rastrosDoMapa = new Container()
+  rastrosDoMapa.eventMode = 'none'
   patrolRoutesGraphics.eventMode = 'none'
   // MODO BATALHA (B5): a grade de batalha, só com a batalha ligada na cena aberta.
   const gradeDaBatalha = criarGradeDaBatalha()
@@ -506,6 +509,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     lightsContainer,
     watchConesGraphics,
     patrolRoutesGraphics,
+    rastrosDoMapa,
     genteDaVida,
     gradeDaBatalha: gradeDaBatalha.camada,
     nomesDosLugaresContainer,
@@ -627,7 +631,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     carimbos, nuvens, nuvensContainer, perigosGraphics, roomNamesContainer, nomesDosLugares,
     nomesDosLugaresContainer, wallsGraphics, doorsGraphics, drawingsGraphics, secretDrawingsGraphics, caminhos,
     pathsContainer, secretPathsContainer, textLabelsContainer, propsContainer, lightsContainer, watchConesGraphics,
-    patrolRoutesGraphics, genteDaVida, gradeDaBatalha, fiosDaBatalha, alcanceDaBatalha, alcanceDoGolpe, aurasDaBatalha,
+    patrolRoutesGraphics, rastrosDoMapa, genteDaVida, gradeDaBatalha, fiosDaBatalha, alcanceDaBatalha, alcanceDoGolpe, aurasDaBatalha,
     calcularAlcance, tokensContainer, concealZonesContainer, perigosDasSalas, hazardsGraphics, areaTriggersGraphics,
     faccoesGraphics, conveyorsGraphics, pinsContainer, telhadosContainer, fantasmaDeTesteContainer,
     straightenGhostGraphics, handlesGraphics, floorSelectionGraphics, hoverGraphics, draftGraphics,

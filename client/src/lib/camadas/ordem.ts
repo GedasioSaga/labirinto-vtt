@@ -118,6 +118,8 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('patrolRoutesGraphics', [], FIXA),
   // A VIDA (R0.3 da rotina de NPC, `pixi/gente/`): a gente de fundo, os cones, as marcas e as ondas do barulho,
   // embaixo das fichas e do mapa de luz. Só o mestre desenha todos; vazia sem vida na cena.
+  // RASTROS (mecânica 1): as marcas no chão, logo abaixo da gente. Fixa; vazia sem rastro na cena.
+  faixa('rastrosDoMapa', [], FIXA),
   faixa('genteDaVida', [], FIXA),
   // MODO BATALHA (B5): a grade de batalha por cima da planta e abaixo de nomes,
   // fichas e pinos. No editor o telhado já fica acima das fichas, então ela fica abaixo dele.
@@ -222,6 +224,8 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   // penumbra e do mapa de luz: a gente escurece na beira da vista e à noite como o chão em que pisa, e quem desliza
   // para fora da vista entre dois tiques some na névoa. Fica embaixo dos telhados e das fichas, como a faixa
   // `genteDaVida` do editor. Fixa: não segue a camada Tokens nem o último avistamento.
+  // RASTROS: como no editor, logo abaixo da gente e sob a névoa (escurecem na beira da vista e à noite como o chão).
+  faixa('rastrosDoMapa', [], FIXA, SOB),
   faixa('genteDaVida', [], FIXA, SOB),
   faixa('hazardsMask', [], ['salas'], SOB),
   faixa('hazards', [], ['salas'], SOB),

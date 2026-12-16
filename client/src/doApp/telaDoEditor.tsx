@@ -26,6 +26,7 @@ import { PaginaMesa } from '../components/livro/PaginaMesa'
 import { TopoDaSala } from '../components/livro/TopoDaSala'
 import { AtalhoDoCronometro, VigiaDoCronometro } from './cronometroDoMestre'
 import { VigiaDasPocas } from './vigiaDasPocas'
+import { VigiaDosRastros } from './vigiaDosRastros'
 import { CanhaoNoEditor } from './canhaoNoEditor'
 import { VigiaDoGas } from './vigiaDoGas'
 import { ruidoDoMestre, VigiaDosJogadoresDaVida } from './vidaNoEditor'
@@ -468,6 +469,7 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
       {/* A rolagem que chega rola em 3D no pé do mapa (E6 dos dados 3D); a escondida só existe nesta tela. */}
       {room !== null && <CamadaDeRolagens rolls={diceRolls} tela="mestre" />}
       <VigiaDasPocas />
+      <VigiaDosRastros />
       {/* GÁS PINTADO: a ficha de jogador que entra no gás faz a Caixa perguntar (dano, condição ou nada). */}
       <VigiaDoGas />
       <VigiaDosJogadoresDaVida jogadores={roomPlayers} />

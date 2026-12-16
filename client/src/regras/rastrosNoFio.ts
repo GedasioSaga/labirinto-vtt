@@ -26,6 +26,12 @@ export interface RastrosNoFio {
   m: MarcaNoFio[]
 }
 
+/** O que a página da jogadora guarda (`PlayerState.rastros`): o fio e quando chegou, no relógio dela. */
+export interface RastrosRecebidos {
+  fio: RastrosNoFio
+  recebidoEm: number
+}
+
 /** O que o desenho (`pixi/rastrosDoMapa.ts`) precisa de uma marca, nos dois lados. */
 export type MarcaParaDesenho = Pick<MarcaDeRastro, 'x' | 'y' | 'ang' | 'tipo' | 'nasceu' | 'liquido'>
 

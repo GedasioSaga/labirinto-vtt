@@ -52,6 +52,7 @@ type PropsSemPadrao =
   | 'ondas'
   | 'gente'
   | 'avisosDaVida'
+  | 'rastros'
   | 'ownTokens'
   | 'muralhas'
   | 'armadilhas'

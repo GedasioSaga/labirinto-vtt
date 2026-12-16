@@ -1,6 +1,7 @@
 /** As props da tela do jogador e os tipos que o `main.tsx` usa (saíram do `PlayerView.tsx`, Fase 3). */
 import type { MapData, RegionPoint, Token } from '../../types/map'
 import type { FiguranteNoFio, OlharDaVisao, RoofPeek } from '../../lib/fogFilter'
+import type { RastrosRecebidos } from '../../regras/rastrosNoFio'
 import type { AvisosDaVidaNaTela } from './genteNaCena'
 import type { Exploration } from '../../lib/exploration'
 import type { PlayerHazard } from '../../lib/hazards'
@@ -77,6 +78,8 @@ export interface PlayerViewProps {
   gente?: readonly FiguranteNoFio[]
   /** Os cones, as marcas e as ondas do barulho que ele vê (`vida`, R0.3). Ausente = nenhum. */
   avisosDaVida?: AvisosDaVidaNaTela
+  /** RASTROS: as marcas no chão que ela vê (`vista/rastrosNaCena.ts`, faixa `rastrosDoMapa`). Ausente = nenhuma. */
+  rastros?: RastrosRecebidos
   ownTokens: string[]
   /**
    * LUZ (Luz L4b): o período da cena DESTE jogador e a tinta dele

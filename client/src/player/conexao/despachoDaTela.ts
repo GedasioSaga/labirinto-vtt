@@ -1,5 +1,6 @@
 /** O leitor das mensagens da tela e do movimento: `snapshot`/`delta` (só `rev`, `map` e `vision` obrigatórios), `patch`, a espera, o perigo e a resposta ao passo (`token.move.*`). Saiu da closure de `createPlayerConnection`. */
 import { ehNumeroFinito as isFiniteNumber, ehListaDeTextos as isStringList } from '../../lib/fio/validar'
+import { lerRastrosNoFio } from '../../regras/rastrosNoFio'
 import { isMapShape, isVision, isSceneName, parseFloors, isRoofPeek, lerOlhares, lerTerrenoAlto, lerOndas, lerGenteDaVida, lerAvisosDaVida } from './leitoresDaVista'
 import { leitorTolerante, comoLeitor, lerSoVerdadeiro } from '../../lib/fio/leitorTolerante'
 import { decodeExploration, type ExploredWire } from '../../lib/exploration'
@@ -78,7 +79,10 @@ export function criarDespachoDaTela(ctx: ContextoDoDespachoDaTela) {
         const avisosDaVida = data.vida === undefined ? undefined : opcional('vida', data.vida, lerAvisosDaVida)
         // O CORPO NA TELA: só a configuração do mestre; torto sai sozinho (tolerante) e vale "nenhum".
         const corpoNaTela = opcional('corpoNaTela', data.corpoNaTela, lerCorpoNaTela) ?? undefined
-        ctx.applySnapshot(data.rev, data.map, data.vision, explored, ownTokens, concealed, batalha, caminhos, partyTokens, hazards, sceneName, where, gatilhos, andares, luz, glimpses, elsewhere, peek, waiting, porAtravessar, olhares, alto, lerOndas(data.ondas), gente, avisosDaVida, corpoNaTela, explored === undefined ? undefined : (data.explored as ExploredWire)) // as: `decodeExploration` validou o fio acima (torto = `explored` undefined)
+        // RASTROS: as marcas que ela vê agora, com a idade; ausente = nenhuma. A idade conta da chegada.
+        const fioDosRastros = opcional('rastros', data.rastros, lerRastrosNoFio)
+        const rastros = fioDosRastros === undefined ? undefined : { fio: fioDosRastros, recebidoEm: Date.now() }
+        ctx.applySnapshot(data.rev, data.map, data.vision, explored, ownTokens, concealed, batalha, caminhos, partyTokens, hazards, sceneName, where, gatilhos, andares, luz, glimpses, elsewhere, peek, waiting, porAtravessar, olhares, alto, lerOndas(data.ondas), gente, avisosDaVida, corpoNaTela, rastros, explored === undefined ? undefined : (data.explored as ExploredWire)) // as: `decodeExploration` validou o fio acima (torto = `explored` undefined)
         // TRANSIÇÃO ESPECIAL: o mapa da travessia chegou (e o `sceneName` dele); a cena que esperava por ele pode tocar.
         ctx.soltarMapaDaTransicao?.(true)
         return

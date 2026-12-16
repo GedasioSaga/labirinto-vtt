@@ -21,6 +21,7 @@ import type { DiceRollEntry } from '../../lib/dice'
 import type { ColecaoProgresso } from '../../lib/colecao'
 import type { ObjetosLembrados } from '../objetosLembrados'
 import type { FiguranteNoFio, OlharDaVisao, RoofPeek } from '../../lib/fogFilter'
+import type { RastrosRecebidos } from '../../regras/rastrosNoFio'
 import type { AvisosDaVidaNaTela } from '../../net/protocoloDaVida'
 import type { TerrenoAlto } from '../../lib/terrenoAlto'
 import type { PointNotice } from '../../lib/pointActions'
@@ -103,6 +104,8 @@ export interface PlayerState {
    * Ausente = ninguém à vista (ou mestre antigo).
    */
   gente?: FiguranteNoFio[]
+  /** RASTROS (`snapshot.rastros`/`patch.rastros`): as marcas no chão que ela vê, e quando chegaram. Ausente = nenhuma. */
+  rastros?: RastrosRecebidos
   /**
    * R0.3: os cones dos guardas, as marcas "?"/"!" e as ondas do barulho que ele vê (`vida.cones`, `marcas`, `ondas`),
    * já cortados pelo mestre. Ausente = nenhum.

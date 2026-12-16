@@ -290,7 +290,7 @@ export function criarSocketEVoltaDeQueda(ctx: ContextoDoSocket) {
       // `join`, na mesma conexão: o host só aceita o aviso de quem já entrou.
       // `grupo`: lê nele as fichas de colega (`partyTokens`); `vida`: a gente de fundo (`vida.gente`, R0.2a).
       // Mestre antigo ignora os campos.
-      ctx.send({ type: 'view.patches', grupo: true, vida: true })
+      ctx.send({ type: 'view.patches', grupo: true, vida: true, rastros: true })
       stopPing()
       ctx.ultimoTiqueDoPing = Date.now()
       ctx.pingTimer = setInterval(pingOrGiveUp, PING_INTERVAL_MS)

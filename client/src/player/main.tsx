@@ -156,6 +156,7 @@ export function Session(props: SessionProps) {
             // A VIDA (R0.3): a gente de fundo à vista dele, desenhada como gente.
             gente={state.gente}
             avisosDaVida={state.avisosDaVida}
+            rastros={state.rastros}
             ownTokens={ownTokens}
             // A tinta do período da cena dele (Luz L4b); o andar de memória acima fica sem.
             luz={state.luz}

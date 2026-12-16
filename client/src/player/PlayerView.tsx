@@ -40,6 +40,7 @@ import { NENHUMA_FICHA_NA_TELA, type PlayerViewProps } from './vista/props'
 import type { Scene } from './vista/cena'
 import { ligarCorpoNaCamera } from './efeitosDaTela/corpoNaCamera'
 import { criarGenteNaCena, type GenteNaCena } from './vista/genteNaCena'
+import { criarRastrosNaCena, type RastrosNaCena } from './vista/rastrosNaCena'
 import { desenharChaoDaBatalha, sincronizarChaoDaBatalha, ajustarGradeDaBatalhaAVista, syncAnelDaVez, syncJudge } from './vista/batalhaNaCena'
 import { applyCamera, posicionarMundo, startOwnerPulse, setCameraFromApp, stepZoom, snapTokenToMap } from './vista/cameraDaCena'
 import type { ContextoDaVista, UltimasDaVista } from './vista/contexto'
@@ -105,6 +106,7 @@ function PlayerViewDoCanvas({
   ondas,
   gente,
   avisosDaVida,
+  rastros,
   ownTokens,
   luz = null,
   batalha = false,
@@ -188,6 +190,7 @@ function PlayerViewDoCanvas({
   const veilRef = useRef<HTMLDivElement | null>(null)
   const sceneRef = useRef<Scene | null>(null)
   const genteRef = useRef<GenteNaCena | null>(null)
+  const rastrosRef = useRef<RastrosNaCena | null>(null)
   // ITEM NO CHÃO: de onde vem a imagem do item (a URL da sala; na janela de teste, a ponte de arquivos).
   const imagemDaMesa = useImagemDaMesa()
   const latest: UltimasDaVista = {
@@ -203,6 +206,7 @@ function PlayerViewDoCanvas({
     olhares,
     ondas,
     gente,
+    rastros,
     avisosDaVida,
     ownTokens,
     luz,
@@ -379,7 +383,7 @@ function PlayerViewDoCanvas({
       const destruido = (): boolean => destroyed
       // As camadas do Pixi, na ordem do palco, e a cena (`vista/montarCena.ts`).
       const {
-        world, camadaDasOndas, genteDaVida, signalsLayer, laserLayer, pulseLayer, revisitLayer, personalNotesLayer, scene,
+        world, camadaDasOndas, genteDaVida, rastrosDoMapa, signalsLayer, laserLayer, pulseLayer, revisitLayer, personalNotesLayer, scene,
       } = montarCena(ctx, {
         redrawPropsLayer,
       }, {
@@ -397,6 +401,9 @@ function PlayerViewDoCanvas({
       // A VIDA (R0.3): a gente de fundo e o que ela vê, na faixa `genteDaVida` (sob a névoa e a penumbra desde o R1.3, abaixo dos telhados, das fichas e da luz).
       genteRef.current = criarGenteNaCena({ pai: genteDaVida, ticker: app.ticker, reducedMotion: prefersReducedMotion })
       genteRef.current.mostrar(latestRef.current.gente, latestRef.current.avisosDaVida, latestRef.current.map)
+      // RASTROS: as marcas no chão que ela vê, na faixa `rastrosDoMapa` (sob a névoa, logo abaixo da gente).
+      rastrosRef.current = criarRastrosNaCena({ pai: rastrosDoMapa, el })
+      rastrosRef.current.mostrar(latestRef.current.rastros, latestRef.current.map.grid)
       // L7 (MUR): a Muralha que já estava de pé quando o Pixi ficou pronto.
       redrawMuralhas(scene)
       // Fase E do alcance: a mira abriu, virou ou o mouse mudou de casa: só o chão da batalha redesenha.
@@ -482,6 +489,8 @@ function PlayerViewDoCanvas({
         scene.ondas.destruir()
         genteRef.current?.destruir()
         genteRef.current = null
+        rastrosRef.current?.destruir()
+        rastrosRef.current = null
         app.ticker.remove(tickRevisit)
         app.ticker.remove(tickMapaDeLuz)
         scene.mapaDeLuz.destruir()
@@ -578,6 +587,11 @@ function PlayerViewDoCanvas({
   useEffect(() => {
     genteRef.current?.mostrar(gente, avisosDaVida, map)
   }, [gente, avisosDaVida, map])
+
+  // RASTROS: cada tela nova traz as marcas já recortadas; o desbotar é da camada.
+  useEffect(() => {
+    rastrosRef.current?.mostrar(rastros, map.grid)
+  }, [rastros, map.grid])
 
   // TERRENO ALTO: fundo transparente (a vista do piso de baixo por trás) ou o de sempre. O fundo do mapa se refaz na grade.
   useEffect(() => {

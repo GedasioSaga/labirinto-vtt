@@ -8,6 +8,7 @@ import { mapChangeCause, useMapStore } from '../stores/mapStore'
 import { subscribeToPlayerWorldChanges } from '../stores/playerWorldSubscription'
 import { useRpgStore } from '../stores/rpgStore'
 import { useVidaStore } from '../stores/vidaStore'
+import { useRastrosStore } from '../stores/rastrosStore'
 
 /**
  * OS AVISOS ÀS PONTES: cada store que muda o que os jogadores veem (o mapa, a
@@ -100,6 +101,15 @@ export function useAvisosAsPontes(notificarPontes: (avisar: (ponte: HostBridge) 
         // R0.3: os cones e os avisos (o tiro) mudam a tela de quem os vê, como a gente.
         const mudou = (a: ReadonlyMap<string, unknown>, b: ReadonlyMap<string, unknown>): boolean => a !== b && (a.size > 0 || b.size > 0)
         if (mudou(state.gente, previous.gente) || mudou(state.cones, previous.cones) || mudou(state.avisos, previous.avisos)) notificarPontes((ponte) => ponte.notifyVidaChanged())
+      }),
+    [],
+  )
+  // RASTROS: marca nova (ou a cena limpa) refaz a tela de quem lê os rastros; quem não vê a marca não recebe nada
+  // (`net/rastrosNoHost.ts`: o mesmo conjunto à vista é o mesmo objeto, e o patch sai vazio).
+  useEffect(
+    () =>
+      useRastrosStore.subscribe((state, previous) => {
+        if (state.porCena !== previous.porCena) notificarPontes((ponte) => ponte.notifyMapChanged())
       }),
     [],
   )
