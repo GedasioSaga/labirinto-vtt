@@ -1,49 +1,49 @@
 {
-  "quando": "2026-12-16T02:11:33.704Z",
+  "quando": "2026-12-16T02:56:09.291Z",
   "fotos": {
-    "01-mestre-painel-agua-subindo.png": 2.92,
-    "02-jogadora-ve-a-agua-subir.png": 2.9205
+    "01-mestre-painel-agua-subindo.png": 2.9225,
+    "02-jogadora-ve-a-agua-subir.png": 2.923
   },
   "colunas": [
     {
-      "tMestre": 0.04,
+      "tMestre": 0.03,
       "tDela": 0.04,
       "azulMestre": 0,
       "azulDela": 0
     },
     {
-      "tMestre": 0.73,
-      "tDela": 0.73,
+      "tMestre": 0.74,
+      "tDela": 0.74,
       "azulMestre": 0.023,
-      "azulDela": 0.018
+      "azulDela": 0.02
     },
     {
       "tMestre": 1.43,
-      "tDela": 1.43,
+      "tDela": 1.44,
       "azulMestre": 0.119,
-      "azulDela": 0.112
+      "azulDela": 0.115
     },
     {
-      "tMestre": 2.13,
-      "tDela": 2.13,
+      "tMestre": 2.14,
+      "tDela": 2.14,
       "azulMestre": 0.273,
-      "azulDela": 0.265
+      "azulDela": 0.27
     },
     {
-      "tMestre": 2.83,
-      "tDela": 2.82,
-      "azulMestre": 0.453,
-      "azulDela": 0.446
+      "tMestre": 2.84,
+      "tDela": 2.84,
+      "azulMestre": 0.454,
+      "azulDela": 0.45
     },
     {
-      "tMestre": 3.53,
-      "tDela": 3.52,
+      "tMestre": 3.54,
+      "tDela": 3.53,
       "azulMestre": 0.563,
-      "azulDela": 0.556
+      "azulDela": 0.557
     },
     {
-      "tMestre": 4.23,
-      "tDela": 4.23,
+      "tMestre": 4.24,
+      "tDela": 4.24,
       "azulMestre": 0.576,
       "azulDela": 0.571
     },
@@ -55,49 +55,49 @@
     },
     {
       "tMestre": 5.64,
-      "tDela": 5.63,
+      "tDela": 5.64,
       "azulMestre": 0.575,
       "azulDela": 0.57
     },
     {
-      "tMestre": 6.35,
-      "tDela": 6.35,
+      "tMestre": 6.34,
+      "tDela": 6.34,
       "azulMestre": 0.575,
       "azulDela": 0.57
     },
     {
-      "tMestre": 7.05,
-      "tDela": 7.05,
+      "tMestre": 7.04,
+      "tDela": 7.04,
       "azulMestre": 0.575,
       "azulDela": 0.57
     },
     {
-      "tMestre": 7.74,
+      "tMestre": 7.75,
       "tDela": 7.74,
       "azulMestre": 0.574,
       "azulDela": 0.569
     },
     {
-      "tMestre": 8.44,
-      "tDela": 8.44,
+      "tMestre": 8.45,
+      "tDela": 8.45,
       "azulMestre": 0.574,
       "azulDela": 0.569
     },
     {
-      "tMestre": 9.15,
-      "tDela": 9.15,
+      "tMestre": 9.14,
+      "tDela": 9.14,
       "azulMestre": 0.573,
       "azulDela": 0.568
     },
     {
-      "tMestre": 9.85,
-      "tDela": 9.85,
+      "tMestre": 9.84,
+      "tDela": 9.84,
       "azulMestre": 0.572,
       "azulDela": 0.567
     },
     {
-      "tMestre": 10.53,
-      "tDela": 10.53,
+      "tMestre": 10.54,
+      "tDela": 10.54,
       "azulMestre": 0.572,
       "azulDela": 0.567
     }

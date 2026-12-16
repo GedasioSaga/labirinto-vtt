@@ -1,69 +1,127 @@
 {
-  "quando": "2026-12-16T02:12:28.986Z",
+  "quando": "2026-12-16T02:53:58.597Z",
   "mapa": "desempenho/mapaDaRotina.ts (1 cena, 80 de gente, 30 fichas com vida)",
   "tela": "1920x1080",
   "fichasNoMapa": 35,
   "rotinaAndou": true,
   "janelaMs": 8000,
-  "enchente": "sala-patio, 0 a 100 em 10 s, a janela de 3 a 11 s (cheia, escura e barrando aos 10 s)",
-  "base": {
-    "mestre": {
-      "p95": 16.9,
-      "quadros": 448,
-      "perdidos": 17,
-      "tarefaMaisLonga": 103
-    },
-    "jogadora": {
-      "p95": 16.8,
-      "quadros": 479,
-      "perdidos": 0,
-      "tarefaMaisLonga": 0
-    }
-  },
-  "rodadas": [
+  "perdido": "intervalo entre quadros acima de 25 ms",
+  "enchente": "sala-patio, 0 a 100 em 10 s",
+  "janelas": [
     {
-      "nivelNoFim": 100,
+      "nome": "base 1, a água nunca ligada",
+      "lago": false,
+      "aguaJaLigada": false,
+      "nivel": -1,
       "mestre": {
-        "p95": 16.9,
-        "quadros": 449,
-        "perdidos": 19,
-        "tarefaMaisLonga": 96
+        "p95": 33.2,
+        "quadros": 424,
+        "perdidos": 24,
+        "tarefaMaisLonga": 117
       },
       "jogadora": {
         "p95": 16.8,
         "quadros": 480,
         "perdidos": 0,
         "tarefaMaisLonga": 0
-      }
+      },
+      "perdidosDoMestre": "5.7%"
     },
     {
-      "nivelNoFim": 100,
+      "nome": "base 2, a água nunca ligada",
+      "lago": false,
+      "aguaJaLigada": false,
+      "nivel": -1,
+      "mestre": {
+        "p95": 17,
+        "quadros": 438,
+        "perdidos": 21,
+        "tarefaMaisLonga": 119
+      },
+      "jogadora": {
+        "p95": 16.8,
+        "quadros": 480,
+        "perdidos": 0,
+        "tarefaMaisLonga": 0
+      },
+      "perdidosDoMestre": "4.8%"
+    },
+    {
+      "nome": "base 3, a água nunca ligada",
+      "lago": false,
+      "aguaJaLigada": false,
+      "nivel": -1,
       "mestre": {
         "p95": 16.9,
-        "quadros": 441,
+        "quadros": 442,
+        "perdidos": 16,
+        "tarefaMaisLonga": 118
+      },
+      "jogadora": {
+        "p95": 16.8,
+        "quadros": 480,
+        "perdidos": 0,
+        "tarefaMaisLonga": 0
+      },
+      "perdidosDoMestre": "3.6%"
+    },
+    {
+      "nome": "enchente subindo até cheia (de 3 a 11 s)",
+      "lago": true,
+      "aguaJaLigada": true,
+      "nivel": 100,
+      "mestre": {
+        "p95": 16.9,
+        "quadros": 450,
+        "perdidos": 16,
+        "tarefaMaisLonga": 81
+      },
+      "jogadora": {
+        "p95": 16.8,
+        "quadros": 480,
+        "perdidos": 0,
+        "tarefaMaisLonga": 0
+      },
+      "perdidosDoMestre": "3.6%"
+    },
+    {
+      "nome": "enchente cheia, parada",
+      "lago": true,
+      "aguaJaLigada": true,
+      "nivel": 100,
+      "mestre": {
+        "p95": 16.9,
+        "quadros": 431,
         "perdidos": 20,
         "tarefaMaisLonga": 95
+      },
+      "jogadora": {
+        "p95": 16.8,
+        "quadros": 480,
+        "perdidos": 0,
+        "tarefaMaisLonga": 0
+      },
+      "perdidosDoMestre": "4.6%"
+    },
+    {
+      "nome": "base depois de tirar a água",
+      "lago": false,
+      "aguaJaLigada": true,
+      "nivel": -1,
+      "mestre": {
+        "p95": 33.2,
+        "quadros": 416,
+        "perdidos": 21,
+        "tarefaMaisLonga": 126
       },
       "jogadora": {
         "p95": 16.8,
         "quadros": 479,
         "perdidos": 0,
         "tarefaMaisLonga": 0
-      }
+      },
+      "perdidosDoMestre": "5.0%"
     }
   ],
-  "baseDepois": {
-    "mestre": {
-      "p95": 33.2,
-      "quadros": 425,
-      "perdidos": 23,
-      "tarefaMaisLonga": 106
-    },
-    "jogadora": {
-      "p95": 16.8,
-      "quadros": 480,
-      "perdidos": 0,
-      "tarefaMaisLonga": 0
-    }
-  }
+  "veredito": "água absolvida: a rotina sozinha já chega a 33 ms ou passa de 5% de perdidos (item 7)"
 }

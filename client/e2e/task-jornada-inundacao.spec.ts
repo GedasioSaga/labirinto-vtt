@@ -212,22 +212,62 @@ async function fotoNaHora(pagina: Page, comeco: number, opcoes: Parameters<Page[
 }
 
 /** O retângulo do mundo na tela da página (`naTela`), afastando o zoom pela roda até ele caber no canvas. */
-async function clipQueCabe(pagina: Page, canvas: string, naTela: (p: Ponto) => Promise<Ponto>, de: Ponto, ate: Ponto): Promise<{ x: number; y: number; width: number; height: number }> {
+async function clipQueCabe(pagina: Page, canvas: string, naTela: (p: Ponto) => Promise<Ponto>, de: Ponto, ate: Ponto, conferirCantos = canvas === '.lb-editor__canvas'): Promise<{ x: number; y: number; width: number; height: number }> {
+  const noCanvas = (pontos: Ponto[]): Promise<boolean> => pagina.evaluate(({ pontos, sel }) => pontos.every((p) => document.elementFromPoint(p.x, p.y)?.closest(sel) !== null), { pontos, sel: canvas })
   for (let tentativa = 0; tentativa < 8; tentativa += 1) {
     const a = await naTela(de)
     const b = await naTela(ate)
     const caixa = await pagina.locator(canvas).first().boundingBox()
     if (caixa === null) throw new Error(`sem ${canvas}`)
     const dentro = a.x >= caixa.x && a.y >= caixa.y && b.x <= caixa.x + caixa.width && b.y <= caixa.y + caixa.height
-    // No mestre o Livro cobre a direita do canvas: os quatro cantos têm de cair no canvas, e não no painel.
+    // No mestre o Livro (e na jogadora o Painel) cobre parte do canvas: os quatro cantos têm de cair no canvas, e não no painel.
     const cantos = [a, b, { x: a.x, y: b.y }, { x: b.x, y: a.y }].map((p) => ({ x: Math.min(p.x, b.x - 2), y: Math.min(p.y, b.y - 2) }))
-    const semPainel = !dentro || canvas !== '.lb-editor__canvas' || (await pagina.evaluate(({ cantos, sel }) => cantos.every((p) => document.elementFromPoint(p.x, p.y)?.closest(sel) !== null), { cantos, sel: canvas }))
+    const semPainel = !dentro || !conferirCantos || (await noCanvas(cantos))
     if (dentro && semPainel) return { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y }
-    await pagina.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2)
+    const meio = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+    if (!(await noCanvas([meio]))) {
+      // O meio da sala está sob um painel: o botão do meio arrasta o mapa até ele cair no meio da faixa livre do canvas.
+      const livre = await pagina.evaluate((sel) => {
+        const y = innerHeight / 2
+        let ini = -1
+        let fim = -1
+        for (let x = 0; x < innerWidth; x += 10) {
+          const ok = document.elementFromPoint(x, y)?.closest(sel) !== null
+          if (ok && ini < 0) ini = x
+          if (ok) fim = x
+          else if (fim >= 0 && x - fim > 20) break
+        }
+        return { x: (ini + fim) / 2, y }
+      }, canvas)
+      const dx = meio.x - livre.x
+      const dy = meio.y - livre.y
+      await pagina.mouse.move(livre.x + dx / 2, livre.y + dy / 2)
+      await pagina.mouse.down({ button: 'middle' })
+      for (let i = 1; i <= 10; i += 1) await pagina.mouse.move(livre.x + dx / 2 - (dx * i) / 10, livre.y + dy / 2 - (dy * i) / 10)
+      await pagina.mouse.up({ button: 'middle' })
+      await pagina.waitForTimeout(400)
+      continue
+    }
+    // A roda afasta em volta do cursor, no meio da sala.
+    const ancora = meio
+    await pagina.mouse.move(ancora.x, ancora.y)
     await pagina.mouse.wheel(0, 240)
     await pagina.waitForTimeout(400)
   }
   throw new Error(`a sala não coube em ${canvas}`)
+}
+
+/** A foto com a sala inteira à vista (`clipQueCabe`); sem caber, a tela inteira, e o motivo vai no retorno. */
+async function fotoDaSala(pagina: Page, canvas: string, naTela: (p: Ponto) => Promise<Ponto>, de: Ponto, ate: Ponto, path: string): Promise<string> {
+  const folga = GRADE / 2
+  try {
+    const clip = await clipQueCabe(pagina, canvas, naTela, { x: de.x - folga, y: de.y - folga }, { x: ate.x + folga, y: ate.y + folga }, true)
+    await pagina.screenshot({ path, clip })
+    return 'sala inteira'
+  } catch (erro) {
+    await pagina.screenshot({ path })
+    return `tela inteira: ${String(erro)}`
+  }
 }
 
 /** A jogadora arrasta a ficha dela de `de` até `para`, em passos. */
@@ -370,13 +410,18 @@ test('jornada da sala que inunda por gesto: o mestre faz a água subir, a jogado
   expect(depois.lago, 'o lago foi junto com a sala').toEqual(depois.sala)
   const aguaNoLugarNovo = await azulNaTela(mestre, await naTelaDoMestre(mestre, { x: NA_SALA.x + ARRASTO_DA_SALA, y: NA_SALA.y }))
   const aguaNoLugarVelho = await azulNaTela(mestre, await naTelaDoMestre(mestre, NA_SALA))
-  await mestre.screenshot({ path: `${PASTA_DA_PROVA}/05-mestre-sala-movida-com-a-agua.png` })
+  const SALA_MOVIDA_DE = { x: SALA.x0 + ARRASTO_DA_SALA, y: SALA.y0 }
+  const SALA_MOVIDA_ATE = { x: SALA.x1 + ARRASTO_DA_SALA, y: SALA.y1 }
+  const foto05 = await fotoDaSala(mestre, '.lb-editor__canvas', (p) => naTelaDoMestre(mestre, p), SALA_MOVIDA_DE, SALA_MOVIDA_ATE, `${PASTA_DA_PROVA}/05-mestre-sala-movida-com-a-agua.png`)
+  expect.soft(foto05, 'a 05 mostra a sala movida inteira').toBe('sala inteira')
   expect(aguaNoLugarNovo, `a água está na sala movida (azul ${aguaNoLugarNovo.toFixed(1)}; onde ela estava, ${aguaNoLugarVelho.toFixed(1)})`).toBeGreaterThan(aguaNoLugarVelho + 15)
 
   // Onde a sala estava não há mais água: a Lara entra na casa e o passo é aceito.
   await arrastar(jogadora, FORA, DENTRO)
   await expect.poll(() => lerAStore(mestre, (m) => m.tokens.find((t) => t.id === 'tok-lara') ?? null).then((t) => ({ x: t?.x, y: t?.y })), { timeout: 5_000, message: 'sem a sala ali, a Lara anda para dentro' }).toEqual(DENTRO)
-  await jogadora.screenshot({ path: `${PASTA_DA_PROVA}/06-jogadora-anda-onde-a-sala-estava.png` })
+  // A 06: a Lara onde a sala estava e a sala inteira, cheia, no lugar novo.
+  const foto06 = await fotoDaSala(jogadora, 'canvas[data-camera]', (p) => naTelaDela(jogadora, p), { x: FORA.x - GRADE, y: SALA.y0 }, SALA_MOVIDA_ATE, `${PASTA_DA_PROVA}/06-jogadora-anda-onde-a-sala-estava.png`)
+  expect.soft(foto06, 'a 06 mostra a sala movida inteira').toBe('sala inteira')
 })
 
 test('a sala que inunda com a rotina ligada: p95 do quadro no mestre e na jogadora', async ({ page: mestre, browser, baseURL }) => {
@@ -417,26 +462,48 @@ test('a sala que inunda com a rotina ligada: p95 do quadro no mestre e na jogado
     return e?.desde === undefined ? -1 : Math.min(100, ((Date.now() - e.desde) / (e.segundos * 1000)) * 100)
   })
   const guardasAntes = await lerAStore(mestre, posDosGuardas)
-  // A base sem água e as 2 rodadas com o pátio enchendo até cheio, na mesma sessão.
-  const base = await medir()
-  const rodadas: { nivelNoFim: number; mestre: Awaited<ReturnType<typeof lerOMedidor>>; jogadora: Awaited<ReturnType<typeof lerOMedidor>> }[] = []
-  for (let r = 0; r < 2; r += 1) {
-    await encherOPatio()
-    await mestre.waitForTimeout(ANTES_DA_JANELA_MS)
-    const medida = await medir()
-    rodadas.push({ nivelNoFim: Math.round(await nivelDoPatio()), ...medida })
+  /** O pátio tem lago agora? (a store do mestre: alguma água presa à sala do pátio). */
+  const temLago = (): Promise<boolean> => lerAStore(mestre, (m) => (m.aguas ?? []).some((a) => a.enchente?.sala === 'sala-patio'))
+  type Janela = { nome: string; lago: boolean; aguaJaLigada: boolean; nivel: number; mestre: Awaited<ReturnType<typeof lerOMedidor>>; jogadora: Awaited<ReturnType<typeof lerOMedidor>>; perdidosDoMestre: string }
+  const janelas: Janela[] = []
+  let aguaJaLigada = false
+  const janela = async (nome: string): Promise<Janela> => {
+    const lagoAntes = await temLago()
+    const m = await medir()
+    const lagoDepois = await temLago()
+    if (lagoAntes !== lagoDepois) throw new Error(`o lago mudou no meio da janela ${nome}`)
+    const pct = m.mestre.quadros === 0 ? 0 : (m.mestre.perdidos / m.mestre.quadros) * 100
+    const feita = { nome, lago: lagoDepois, aguaJaLigada, nivel: lagoDepois ? Math.round(await nivelDoPatio()) : -1, ...m, perdidosDoMestre: `${pct.toFixed(1)}%` }
+    janelas.push(feita)
+    return feita
   }
+  // Volta 3 do conselho, numa sessão só e nesta ordem: 3 bases com a água NUNCA ligada; a enchente subindo até
+  // cheia e cheia parada; "Tirar a água da sala", conferindo na store que o lago sumiu; mais 1 base.
+  for (let i = 1; i <= 3; i += 1) await janela(`base ${i}, a água nunca ligada`)
+  await encherOPatio()
+  aguaJaLigada = true
+  await mestre.waitForTimeout(ANTES_DA_JANELA_MS)
+  await janela('enchente subindo até cheia (de 3 a 11 s)')
+  await janela('enchente cheia, parada')
   await ana.screenshot({ path: `${PASTA_DA_PROVA}/04-jogadora-patio-inundando-com-a-rotina.png` })
-  // A base de novo, sem a água, depois das rodadas: o mestre pesa mais com o tempo de mesa, e as duas bases cercam as rodadas.
   await mestre.evaluate(async () => {
     const url = performance.getEntriesByType('resource').map((e) => e.name).find((nome) => new URL(nome).pathname === '/src/stores/mapStore.ts') ?? '/src/stores/mapStore.ts'
     const mapas: typeof import('/src/stores/mapStore.ts') = await import(/* @vite-ignore */ url)
     const velha = mapas.useMapStore.getState().map.aguas?.find((a) => a.enchente?.sala === 'sala-patio')
     if (velha !== undefined) mapas.useMapStore.getState().tirarEnchente(velha.id)
   })
+  expect(await temLago(), 'Tirar a água da sala: o lago sumiu da store').toBe(false)
   await mestre.waitForTimeout(1_000)
-  const baseDepois = await medir()
+  await janela('base depois de tirar a água')
   const rotinaAndou = guardasAntes !== (await lerAStore(mestre, posDosGuardas))
+  // A regra do conselho: se a rotina sozinha (as 3 bases sem água nunca ligada) já chega a 33 ms ou passa de 5% de
+  // quadros perdidos, a água está absolvida (o peso é do item 7, a rotina).
+  const bases = janelas.slice(0, 3)
+  const pctDe = (j: Janela): number => (j.mestre.quadros === 0 ? 0 : (j.mestre.perdidos / j.mestre.quadros) * 100)
+  const rotinaSozinhaPesa = bases.some((j) => j.mestre.p95 >= 33 || pctDe(j) > 5)
+  const piorBase = Math.max(TETO_DO_QUADRO_MS, ...bases.map((j) => j.mestre.p95))
+  const comAgua = janelas.filter((j) => j.lago)
+  const aguaPesa = comAgua.some((j) => j.mestre.p95 > piorBase + 1 || pctDe(j) > Math.max(5, ...bases.map(pctDe)))
   const medida = {
     quando: new Date().toISOString(),
     mapa: 'desempenho/mapaDaRotina.ts (1 cena, 80 de gente, 30 fichas com vida)',
@@ -444,19 +511,19 @@ test('a sala que inunda com a rotina ligada: p95 do quadro no mestre e na jogado
     fichasNoMapa: mapas.get('scene_rotina_a')?.tokens.length,
     rotinaAndou,
     janelaMs: JANELA_DA_MEDIDA_MS,
-    enchente: `sala-patio, 0 a 100 em ${SUBIDA_DA_MEDIDA_S} s, a janela de ${ANTES_DA_JANELA_MS / 1000} a ${(ANTES_DA_JANELA_MS + JANELA_DA_MEDIDA_MS) / 1000} s (cheia, escura e barrando aos 10 s)`,
-    base,
-    rodadas,
-    baseDepois,
+    perdido: 'intervalo entre quadros acima de 25 ms',
+    enchente: `sala-patio, 0 a 100 em ${SUBIDA_DA_MEDIDA_S} s`,
+    janelas,
+    veredito: rotinaSozinhaPesa ? 'água absolvida: a rotina sozinha já chega a 33 ms ou passa de 5% de perdidos (item 7)' : aguaPesa ? 'a água pesa: alguma janela com lago passa da pior base' : 'a água não passa da pior base sem água',
   }
   writeFileSync(`${PASTA_DA_PROVA}/medida-p95.json`, `${JSON.stringify(medida, null, 2)}\n`)
   expect(rotinaAndou, 'a rotina está ligada (as fichas com vida andaram)').toBe(true)
-  for (const [i, rodada] of rodadas.entries()) {
-    expect(rodada.nivelNoFim, `rodada ${i + 1}: o pátio chegou a 100% dentro da janela`).toBe(100)
-    // Acima de 17 ms só conta contra a água o que passar da base da mesma sessão (+1 ms de folga do relógio).
-    expect.soft(rodada.mestre.p95, `rodada ${i + 1}, p95 do mestre (${JSON.stringify(rodada.mestre)}; bases ${JSON.stringify([base.mestre, baseDepois.mestre])})`).toBeLessThanOrEqual(Math.max(TETO_DO_QUADRO_MS, base.mestre.p95 + 1, baseDepois.mestre.p95 + 1))
-    expect.soft(rodada.jogadora.p95, `rodada ${i + 1}, p95 da jogadora (${JSON.stringify(rodada.jogadora)}; bases ${JSON.stringify([base.jogadora, baseDepois.jogadora])})`).toBeLessThanOrEqual(Math.max(TETO_DO_QUADRO_MS, base.jogadora.p95 + 1, baseDepois.jogadora.p95 + 1))
-    expect.soft(rodada.mestre.tarefaMaisLonga).toBeLessThan(TETO_DA_TAREFA_MS)
-    expect.soft(rodada.jogadora.tarefaMaisLonga).toBeLessThan(TETO_DA_TAREFA_MS)
+  expect(janelas.map((j) => j.lago), 'o lago só existe nas 2 janelas da enchente').toEqual([false, false, false, true, true, false])
+  expect(janelas[4].nivel, 'a janela da enchente cheia está a 100%').toBe(100)
+  expect.soft(rotinaSozinhaPesa || !aguaPesa, `a água não pesa além da rotina: ${JSON.stringify(janelas.map((j) => [j.nome, j.mestre.p95, j.perdidosDoMestre]))}`).toBe(true)
+  for (const j of comAgua) {
+    expect.soft(j.jogadora.p95, `${j.nome}, p95 da jogadora`).toBeLessThanOrEqual(Math.max(TETO_DO_QUADRO_MS, ...bases.map((b) => b.jogadora.p95 + 1)))
+    expect.soft(j.mestre.tarefaMaisLonga).toBeLessThan(TETO_DA_TAREFA_MS)
+    expect.soft(j.jogadora.tarefaMaisLonga).toBeLessThan(TETO_DA_TAREFA_MS)
   }
 })

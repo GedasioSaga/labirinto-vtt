@@ -43,6 +43,25 @@ O pátio sobe de 0 a 100 em 10 s, e a janela vai de 3 s a 11 s. Dentro dela, a f
 
 Leitura: a jogadora fica em 16,8-16,9 ms, sem nenhuma tarefa longa, nas 7 janelas. O p95 do mestre pula entre 16,9 e 33 ms com água e sem ela: na 2ª sessão, a base sem água de depois deu 33,2 ms. Com a água, o mestre perdeu 19 e 20 quadros, entre os 17 e os 23 das duas bases sem água em volta. Pela regra do plano, o que passou de 17 ms não é culpa da água: ela continua ligada. O 33 do mestre vem do peso da mesa da rotina (item 7), e não da água. Nenhuma tarefa chegou a 200 ms.
 
+## Volta 3 (15/12, 23:53 no relógio do Windows): a medida limpa e a borda da jogadora
+
+Uma sessão nova, a 1920x1080, com a rotina ligada (as fichas com vida andaram) e janelas de 8 s, nesta ordem. O `medida-p95.json` foi regravado com as 6 janelas em ordem e, em cada uma, se havia lago na store (`lago`) e se a água já tinha sido ligada na sessão (`aguaJaLigada`).
+
+| Ordem | Janela | Lago | Mestre p95 | Perdidos | Mais longa | Jogadora p95 | Perdidos |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | base 1, a água nunca ligada | não | 33,2 ms | 24 de 424 (5,7%) | 117 ms | 16,8 ms | 0 |
+| 2 | base 2, a água nunca ligada | não | 17,0 ms | 21 de 438 (4,8%) | 119 ms | 16,8 ms | 0 |
+| 3 | base 3, a água nunca ligada | não | 16,9 ms | 16 de 442 (3,6%) | 118 ms | 16,8 ms | 0 |
+| 4 | enchente subindo até cheia (3 a 11 s) | sim | 16,9 ms | 16 de 450 (3,6%) | 81 ms | 16,8 ms | 0 |
+| 5 | enchente cheia, parada (100%) | sim | 16,9 ms | 20 de 431 (4,6%) | 95 ms | 16,8 ms | 0 |
+| 6 | base depois de "Tirar a água da sala" (o lago saiu da store) | não | 33,2 ms | 21 de 416 (5,0%) | 126 ms | 16,8 ms | 0 |
+
+O veredito, pela regra do conselho: a rotina sozinha, antes de qualquer água, já chega a 33 ms e passa de 5% de perdidos (janela 1). A água está absolvida, e o peso é do item 7. As duas janelas com água ficaram entre as bases, e nenhuma tarefa chegou a 200 ms.
+
+A borda da sala cheia da jogadora: a jogadora recebe a margem do lago pelo recorte, e o campo dela pintava a faixa de barro (de 9 a 17 u) além da parede. O mestre não tem margem ali e não pintava nada. Depois que a frente cobria a sala (40%, aos 4 s), nada mais segurava essa faixa. O conserto está no shader (`pixi/agua/shaderDaAgua.ts`): na água da enchente, nada se desenha fora da água (`d < 0`). Na `folha-de-contato.png` nova, a sala cheia dela tem a borda reta do mestre, sem sombra no chão de fora e sem os pontinhos.
+
+As fotos: a 06 mostra a sala inteira, cheia, no lugar novo, mas pequena. A 05 ainda sai com a sala sob o painel da direita, porque o enquadramento automático (roda e arrasto pelo botão do meio) não fez a sala caber.
+
 ## Fora desta entrega
 
 Está no `PEDIDOS.md`, em "Sala que inunda (6a): o que ficou de fora": o "anda devagar" (o `limiarLento` saiu do código), o Transbordar, a entrada pela porta, o gesto de pôr o ralo e a tarefa de 153 ms da 1ª rodada da jogadora na volta 1. Nesta volta, a jogadora não teve nenhuma tarefa longa.

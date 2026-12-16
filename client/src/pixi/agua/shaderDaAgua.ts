@@ -392,6 +392,9 @@ void main() {
   float enche = step(0.0, en.z);
   float foraDaFrente = enche * smoothstep(en.z - 8.0, en.z + 8.0, length(w - en.xy) + (R(w / 11.0 + 4.0).g - 0.5) * 28.0);
   if (enche > 0.5 && (foraDaFrente >= 0.999 || en.w <= 0.001)) discard;
+  // A beira da sala que inunda é a parede: fora da água, nem barro nem sombra (volta 3 do conselho, 15/12). O jogador
+  // recebe a margem pelo recorte e pintava a faixa de barro além da parede; o mestre, sem margem ali, já não pintava.
+  if (enche > 0.5 && d < 0.0) discard;
   // O LAGO PARADO (alfa de f4), o ESGOTO e a MARGEM DE PEDRA (f5).
   float parada = f4.a, esgoto = f5.r, pedra = f5.g;
   float t = uAgua.y * (1.0 - parada);
