@@ -1,5 +1,7 @@
 # Som pela porta no programa (ideia 7), 16/12/2026
 
+Volta 2 do conselho (16/12/2026): a tela que subia, os arcos, as duas pausas, as provas da sala secreta e das duas fichas, a frase sem vírgula solta, o que sai e o que fica embaixo do mapa e o gráfico com a Lara. Os prints são da janela inteira, sem recorte.
+
 Protótipo aprovado: `docs/design/imersao/som-pela-porta/`. A folha lado a lado está em `folha-lado-a-lado.png` (a fonte é `folha-lado-a-lado.html`), e o gráfico em `grafico-volume-e-filtro.svg`.
 
 ## O que o mestre faz e vê
@@ -11,11 +13,16 @@ Protótipo aprovado: `docs/design/imersao/som-pela-porta/`. A folha lado a lado 
   - ligar "Deixar vazar" faz sair o próprio som da sala, baixo e abafado, sem dizer de que lado;
   - o ouvido pode reconhecer o som mesmo com o texto "Algo atrás da parede".
 - Para abrir ou fechar a porta, o mestre usa o menu dela no mapa (botão direito, Abrir ou Fechar). A linha de "Quem ouve agora" muda na hora.
+- Abrir pelo menu já não sobe o app. A causa: o menu põe o foco no item quando o ponteiro passa nele, e a casca do app (`.lb-editor`, do tamanho da janela, com `overflow: hidden`) ainda rolava por código, 150 px. Agora ela é `overflow: clip` e nunca rola (`client/src/main.css`).
+- Em cima do mapa ficam as duas pílulas: "Da cena" (música e efeitos) e "Das salas" (quantas soam). Um clique pausa, outro traz de volta. As salas pausadas mandam a lista vazia a todas; a cena pausada vai a volume 0 na mesa e no app, e volta ao volume pedido.
+- Embaixo do mapa: "Sai para a Lara: Oficina" e "Fica com você: ..." com o porquê (sala secreta, longe, portas demais, ninguém na mesa ou "você pausou").
+- A frase de "Deixar vazar" fica sempre à vista (é aviso, não balão).
 
 ## O que a jogadora ouve e lê
 - Ela recebe só o que a ficha dela ouviria: o som sem nome, o volume, o corte do agudo, se está abafado, o lado em 8 direções e o texto. Nunca recebe a sala, o nome do arquivo, o "abafa" nem nada da sala secreta.
 - O som toca pelo mesmo tocador dos objetos, agora com um filtro passa-baixa por voz.
-- Embaixo do mapa aparece uma frase, por exemplo "Um som, abafado, vem de baixo, à esquerda". Ela serve a quem joga sem som e some quando não chega nada.
+- Embaixo do mapa aparece uma frase, por exemplo "Um som, abafado, vem de baixo, à esquerda" ou, claro, "Um som vem de baixo, à esquerda". Ela serve a quem joga sem som e some quando não chega nada.
+- Em volta do peão dela, arcos azuis do lado de onde vem o som: de 1 a 3 pelo volume, tracejados quando abafado. O que vaza pela parede não tem lado, então não ganha arco. Eles só levam o lado e a força.
 - Números da jornada:
 
   | Porta | Volume | Corte do agudo |
@@ -29,18 +36,20 @@ Protótipo aprovado: `docs/design/imersao/som-pela-porta/`. A folha lado a lado 
 - A curva suave do gráfico é a rampa `setTargetAtTime` do tocador (sobe em 0,12 s e desce em 0,22 s). Ela foi calculada a partir desse pedido, não gravada da placa de som.
 - Ninguém ouviu, e não há `.wav`.
 
-## Provas (3 testes)
+## Provas (3 testes, volta 2)
 1. `client/src/regras/somPelaPorta.test.ts`: porta fechada abafa, porta aberta deixa passar mais alto e claro, e a parede corta.
 2. `client/src/net/hostSession.somPelaPorta.test.ts`, o vazamento:
    - nasceu vermelho, porque o recorte levava `regions[].som` com o nome do arquivo do mestre;
    - ficou verde com o `som` fora do `regionForPlayer`;
-   - confere também a sala secreta calada e o controle com "Deixar vazar".
-3. `client/e2e/som-pela-porta-jornada.spec.ts`, só por cliques, com a LAN de mentira: o mestre liga o som da Oficina, a Bia ouve abafado, ele abre a porta e ela ouve claro; ele fecha e volta abafado.
+   - confere também a sala secreta calada e o controle com "Deixar vazar";
+   - volta 2: os arcos levam só lado, força e abafado, o vazamento não tem arco, e as salas pausadas chegam vazias a ela.
+3. `client/e2e/som-pela-porta-jornada.spec.ts`, só por cliques, com a LAN de mentira: o mestre liga o som da Oficina, a Bia (com a Lara) ouve abafado e vê o arco, ele abre a porta pelo menu (o topo do mapa fica no mesmo lugar e a casca não rola) e ela ouve claro; ele fecha e volta abafado; as duas pílulas pausam e trazem de volta. O segundo teste do arquivo prova a ficha: duas fichas (o Tomé longe demais) e o Cofre secreto com as frases inteiras em 1280 e 1920. Cada clique no mapa confere com `document.elementFromPoint` que cai no próprio canvas.
 
 O som da Oficina também entrou no teste da campanha inteira (ida e volta do arquivo).
 
 ## O que ficou de fora
 - O barulho da própria porta ("Uma porta bateu") e a opção "portas que ele ainda não viu também soam".
-- Pausar as salas e a cena (as duas pílulas do protótipo), destacar o som ou mandá-lo para o fundo, e o seletor "Você ouve" do mestre.
+- Destacar o som ou mandá-lo para o fundo, e o seletor "Você ouve" do mestre.
+- A cena pausada cala (volume 0): o loop segue correndo calado, e volta do ponto onde está, não de onde parou. A pílula "Da cena" não diz o nome do que toca.
 - Som que atravessa pisos: só conta o piso da sala.
 - O caminho escolhido é o de menor custo (distância + 4 por porta fechada), não o de maior volume como no protótipo. Muda pouco: só em mapa com caminhos quase iguais.

@@ -1,18 +1,18 @@
 [
  {
-  "t": 101,
+  "t": 111,
   "volume": null,
   "filtroHz": null,
   "abafado": null
  },
  {
-  "t": 201,
+  "t": 203,
   "volume": null,
   "filtroHz": null,
   "abafado": null
  },
  {
-  "t": 308,
+  "t": 300,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
@@ -24,79 +24,79 @@
   "abafado": "sim"
  },
  {
-  "t": 511,
+  "t": 500,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 602,
+  "t": 601,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 712,
+  "t": 708,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 807,
+  "t": 816,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 900,
+  "t": 903,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 1009,
+  "t": 1016,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 1100,
+  "t": 1106,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 1201,
+  "t": 1200,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 1307,
+  "t": 1300,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 1413,
+  "t": 1400,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 1501,
+  "t": 1500,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 1600,
+  "t": 1601,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 1711,
+  "t": 1701,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
@@ -114,7 +114,7 @@
   "abafado": "sim"
  },
  {
-  "t": 2008,
+  "t": 2001,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
@@ -138,25 +138,25 @@
   "abafado": "sim"
  },
  {
-  "t": 2414,
+  "t": 2401,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 2507,
+  "t": 2501,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 2602,
+  "t": 2601,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 2710,
+  "t": 2701,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
@@ -174,73 +174,73 @@
   "abafado": "sim"
  },
  {
-  "t": 3006,
+  "t": 3001,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 3102,
+  "t": 3101,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 3210,
+  "t": 3201,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 3302,
+  "t": 3301,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 3402,
+  "t": 3423,
+  "volume": 0.12,
+  "filtroHz": 680,
+  "abafado": "sim"
+ },
+ {
+  "t": 3502,
   "volume": 0.38,
   "filtroHz": 13500,
   "abafado": "nao"
  },
  {
-  "t": 3506,
+  "t": 3602,
   "volume": 0.38,
   "filtroHz": 13500,
   "abafado": "nao"
  },
  {
-  "t": 3613,
+  "t": 3702,
   "volume": 0.38,
   "filtroHz": 13500,
   "abafado": "nao"
  },
  {
-  "t": 3701,
+  "t": 3801,
   "volume": 0.38,
   "filtroHz": 13500,
   "abafado": "nao"
  },
  {
-  "t": 3803,
+  "t": 3901,
   "volume": 0.38,
   "filtroHz": 13500,
   "abafado": "nao"
  },
  {
-  "t": 3910,
+  "t": 4001,
   "volume": 0.38,
   "filtroHz": 13500,
   "abafado": "nao"
  },
  {
-  "t": 4000,
-  "volume": 0.38,
-  "filtroHz": 13500,
-  "abafado": "nao"
- },
- {
-  "t": 4113,
+  "t": 4101,
   "volume": 0.38,
   "filtroHz": 13500,
   "abafado": "nao"
@@ -252,7 +252,7 @@
   "abafado": "nao"
  },
  {
-  "t": 4302,
+  "t": 4300,
   "volume": 0.38,
   "filtroHz": 13500,
   "abafado": "nao"
@@ -264,85 +264,85 @@
   "abafado": "nao"
  },
  {
-  "t": 4506,
+  "t": 4501,
   "volume": 0.38,
   "filtroHz": 13500,
   "abafado": "nao"
  },
  {
-  "t": 4615,
+  "t": 4602,
   "volume": 0.38,
   "filtroHz": 13500,
   "abafado": "nao"
  },
  {
-  "t": 4708,
+  "t": 4702,
   "volume": 0.38,
   "filtroHz": 13500,
   "abafado": "nao"
  },
  {
-  "t": 4801,
+  "t": 4802,
   "volume": 0.38,
   "filtroHz": 13500,
   "abafado": "nao"
  },
  {
-  "t": 4910,
+  "t": 4900,
   "volume": 0.38,
   "filtroHz": 13500,
   "abafado": "nao"
  },
  {
-  "t": 5003,
+  "t": 5000,
   "volume": 0.38,
   "filtroHz": 13500,
   "abafado": "nao"
  },
  {
-  "t": 5101,
+  "t": 5102,
   "volume": 0.38,
   "filtroHz": 13500,
   "abafado": "nao"
  },
  {
-  "t": 5201,
+  "t": 5202,
   "volume": 0.38,
   "filtroHz": 13500,
   "abafado": "nao"
  },
  {
-  "t": 5301,
+  "t": 5302,
   "volume": 0.38,
   "filtroHz": 13500,
   "abafado": "nao"
  },
  {
-  "t": 5401,
+  "t": 5402,
   "volume": 0.38,
   "filtroHz": 13500,
   "abafado": "nao"
  },
  {
-  "t": 5502,
+  "t": 5501,
   "volume": 0.38,
   "filtroHz": 13500,
   "abafado": "nao"
  },
  {
-  "t": 5608,
+  "t": 5603,
   "volume": 0.38,
   "filtroHz": 13500,
   "abafado": "nao"
  },
  {
-  "t": 5700,
+  "t": 5701,
   "volume": 0.38,
   "filtroHz": 13500,
   "abafado": "nao"
  },
  {
-  "t": 5800,
+  "t": 5802,
   "volume": 0.38,
   "filtroHz": 13500,
   "abafado": "nao"
@@ -354,7 +354,7 @@
   "abafado": "nao"
  },
  {
-  "t": 6011,
+  "t": 6000,
   "volume": 0.38,
   "filtroHz": 13500,
   "abafado": "nao"
@@ -366,73 +366,73 @@
   "abafado": "nao"
  },
  {
-  "t": 6200,
+  "t": 6201,
   "volume": 0.38,
   "filtroHz": 13500,
   "abafado": "nao"
  },
  {
-  "t": 6306,
+  "t": 6302,
   "volume": 0.38,
   "filtroHz": 13500,
   "abafado": "nao"
  },
  {
-  "t": 6400,
+  "t": 6402,
   "volume": 0.38,
   "filtroHz": 13500,
   "abafado": "nao"
  },
  {
-  "t": 6501,
+  "t": 6502,
   "volume": 0.38,
   "filtroHz": 13500,
   "abafado": "nao"
  },
  {
-  "t": 6614,
+  "t": 6601,
+  "volume": 0.38,
+  "filtroHz": 13500,
+  "abafado": "nao"
+ },
+ {
+  "t": 6703,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 6709,
+  "t": 6803,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 6801,
+  "t": 6902,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 6913,
+  "t": 7001,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 7005,
+  "t": 7101,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 7114,
+  "t": 7201,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 7202,
-  "volume": 0.12,
-  "filtroHz": 680,
-  "abafado": "sim"
- },
- {
-  "t": 7303,
+  "t": 7301,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
@@ -444,31 +444,31 @@
   "abafado": "sim"
  },
  {
-  "t": 7502,
+  "t": 7503,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 7602,
+  "t": 7601,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 7701,
+  "t": 7702,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 7802,
+  "t": 7801,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 7901,
+  "t": 7902,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
@@ -480,31 +480,31 @@
   "abafado": "sim"
  },
  {
-  "t": 8112,
+  "t": 8102,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 8200,
+  "t": 8203,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 8301,
+  "t": 8303,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 8400,
+  "t": 8403,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 8500,
+  "t": 8503,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
@@ -516,25 +516,31 @@
   "abafado": "sim"
  },
  {
-  "t": 8700,
+  "t": 8701,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 8801,
+  "t": 8803,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 8901,
+  "t": 8902,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
  },
  {
-  "t": 9001,
+  "t": 9003,
+  "volume": 0.12,
+  "filtroHz": 680,
+  "abafado": "sim"
+ },
+ {
+  "t": 9101,
   "volume": 0.12,
   "filtroHz": 680,
   "abafado": "sim"
