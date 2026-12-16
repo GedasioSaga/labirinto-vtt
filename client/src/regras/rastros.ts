@@ -5,10 +5,10 @@
  * - `marcarPasso`: as marcas que um passo deixa (uma por casa a cada passagem,
  *   teto de `TETO_DE_MARCAS` por cena, a mais velha sai primeiro);
  * - `rastrosQueValem`: as marcas que ainda aparecem agora, com o desbotar;
- * - `alfaDaMarca`: o desbotar de uma marca pela idade (o desenho dos dois lados).
+ * - `alfaDaMarca`: o desbotar de uma marca pela idade (o desenho dos dois lados);
+ * - `marcaViva`: a marca ainda à vista pela idade (a loja do mestre e `rastrosQueValem`).
  */
-import type { Poca } from '../types/mapa/pocas'
-import type { LiquidoDaPoca } from '../types/mapa/pocas'
+import type { LiquidoDaPoca, Poca } from '../types/mapa/pocas'
 import type { MarcaDeRastro, QuemDeixaRastro, RastrosDoMapa, TipoDeMarca } from '../types/mapa/rastros'
 import { pocaEm } from './pocas'
 
@@ -195,10 +195,15 @@ export function marcarPasso(
   return { marcas: todas.length > TETO_DE_MARCAS ? todas.slice(todas.length - TETO_DE_MARCAS) : todas, proximoId: id, molhada }
 }
 
+/** A marca ainda à vista: idade menor que a duração (é quando o `alfaDaMarca` passa de 0). */
+export function marcaViva(idadeMs: number, duracaoMin: number): boolean {
+  return idadeMs < limitarDuracao(duracaoMin) * MS_POR_MINUTO
+}
+
 /** O desbotar: 1 inteira, 0 sumiu. Inteira até `INTEIRA_ATE` da duração, depois cai em linha reta. */
 export function alfaDaMarca(idadeMs: number, duracaoMin: number): number {
+  if (!marcaViva(idadeMs, duracaoMin)) return 0
   const duracaoMs = limitarDuracao(duracaoMin) * MS_POR_MINUTO
-  if (idadeMs >= duracaoMs) return 0
   const t = Math.max(0, idadeMs) / duracaoMs
   if (t <= INTEIRA_ATE) return 1
   return 1 - (t - INTEIRA_ATE) / (1 - INTEIRA_ATE)
@@ -216,6 +221,5 @@ export function rastrosQueValem(
 ): MarcaDeRastro[] {
   const { config, piso } = opcoes
   if (!config.ligado) return []
-  const duracaoMs = config.duracaoMin * MS_POR_MINUTO
-  return marcas.filter((m) => (piso === undefined || m.piso === piso) && tipoLigado(config, m.tipo) && agora - m.nasceu < duracaoMs)
+  return marcas.filter((m) => (piso === undefined || m.piso === piso) && tipoLigado(config, m.tipo) && marcaViva(agora - m.nasceu, config.duracaoMin))
 }

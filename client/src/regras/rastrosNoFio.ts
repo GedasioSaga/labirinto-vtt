@@ -11,7 +11,7 @@
 import type { MarcaDeRastro, TipoDeMarca } from '../types/mapa/rastros'
 import { isRecord } from '../lib/fio/validar'
 import { ORDEM_DOS_LIQUIDOS } from './pocas'
-import { limitarDuracao, TETO_DE_MARCAS } from './rastros'
+import { DURACAO_MAXIMA_MIN, DURACAO_MINIMA_MIN, limitarDuracao, TETO_DE_MARCAS } from './rastros'
 
 export const TIPOS_NO_FIO: readonly TipoDeMarca[] = ['pegada', 'sangue', 'arrasto', 'molhada']
 export const PASSOS_DO_ANGULO_DO_RASTRO = 64
@@ -36,6 +36,8 @@ export interface RastrosRecebidos {
 export type MarcaParaDesenho = Pick<MarcaDeRastro, 'x' | 'y' | 'ang' | 'tipo' | 'nasceu' | 'liquido'>
 
 const VOLTA = Math.PI * 2
+/** A idade vai ao fio em segundos inteiros. */
+const MS_POR_SEGUNDO = 1000
 
 function anguloNoFio(ang: number): number {
   const passo = Math.round((ang / VOLTA) * PASSOS_DO_ANGULO_DO_RASTRO)
@@ -51,7 +53,7 @@ export function rastrosParaOFio(marcas: readonly MarcaDeRastro[], agora: number,
       const y = Math.round(marca.y)
       const a = anguloNoFio(marca.ang)
       const t = TIPOS_NO_FIO.indexOf(marca.tipo)
-      const i = Math.max(0, Math.floor((agora - marca.nasceu) / 1000))
+      const i = Math.max(0, Math.floor((agora - marca.nasceu) / MS_POR_SEGUNDO))
       const liquido = marca.liquido === undefined ? -1 : ORDEM_DOS_LIQUIDOS.indexOf(marca.liquido)
       const noFio: MarcaNoFio = liquido < 0 ? [x, y, a, t, i] : [x, y, a, t, i, liquido]
       return noFio
@@ -84,7 +86,7 @@ function marcaLida(valor: unknown): MarcaNoFio | null {
 export function lerRastrosNoFio(valor: unknown): RastrosNoFio | null {
   if (!isRecord(valor)) return null
   const { d, m } = valor
-  const duracao = inteiroEntre(d, 1, 120)
+  const duracao = inteiroEntre(d, DURACAO_MINIMA_MIN, DURACAO_MAXIMA_MIN)
   if (duracao === null || !Array.isArray(m) || m.length > RASTROS_NO_FIO_MAX) return null
   const marcas: MarcaNoFio[] = []
   for (const item of m) {
@@ -103,7 +105,7 @@ export function marcasDoFio(fio: RastrosNoFio, recebidoEm: number): MarcaParaDes
       y,
       ang: (a / PASSOS_DO_ANGULO_DO_RASTRO) * VOLTA,
       tipo: TIPOS_NO_FIO[t] ?? 'pegada',
-      nasceu: recebidoEm - i * 1000,
+      nasceu: recebidoEm - i * MS_POR_SEGUNDO,
       ...(liquido === undefined ? {} : { liquido }),
     }
   })

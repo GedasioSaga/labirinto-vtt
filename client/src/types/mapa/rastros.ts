@@ -43,7 +43,7 @@ export type TipoDeMarca = 'pegada' | 'sangue' | 'arrasto' | 'molhada'
 
 /**
  * Uma marca viva, do lado do mestre. Nunca vai ao arquivo; ao jogador vai só
- * pelo recorte, sem `id`, `fichaId` nem `piso` (`RastroNoFio`).
+ * pelo recorte, sem `id`, `fichaId` nem `piso` (`MarcaNoFio`, `regras/rastrosNoFio.ts`).
  */
 export interface MarcaDeRastro {
   /** Número de ordem da marca na sessão (só o mestre; serve à chave do recorte). */

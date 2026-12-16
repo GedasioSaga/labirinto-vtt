@@ -60,8 +60,8 @@ import { motorDosNpcs, regarAgenda, useRotinaAndandoStore } from './rotinaAndand
  * mais lenta. Se o relógio ficar de todo parado, é a pausa do R0.4.
  */
 
-/** O id da "cena" do mapa solto: fora de aventura só existe o mapa aberto. */
-const MAPA_SOLTO = ''
+/** O id da "cena" do mapa solto: fora de aventura só existe o mapa aberto (`rastrosStore` usa a mesma chave). */
+export const MAPA_SOLTO = ''
 
 let relogio: ReturnType<typeof setTimeout> | null = null
 /**

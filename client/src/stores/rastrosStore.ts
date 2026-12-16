@@ -6,14 +6,11 @@
  */
 import { create } from 'zustand'
 import type { HostScene, HostWorld } from '../net/hostSession'
-import type { MarcaDeRastro } from '../types/mapa/rastros'
+import type { MarcaDeRastro, RastrosDoMapa } from '../types/mapa/rastros'
 import type { Poca } from '../types/mapa/pocas'
-import { alfaDaMarca, marcarPasso, rastrosDe, type Molhada, type Passo } from '../regras/rastros'
-import type { RastrosDoMapa } from '../types/mapa/rastros'
+import { marcaViva, marcarPasso, rastrosDe, type Molhada, type Passo } from '../regras/rastros'
 import { subscribeToOpenings } from './adventureStore'
-
-/** A chave do mapa solto (sem aventura), a mesma do `vidaStore`. */
-export const CENA_SOLTA = ''
+import { MAPA_SOLTO } from './vidaStore'
 
 const SEM_MARCAS: readonly MarcaDeRastro[] = []
 
@@ -31,7 +28,7 @@ export interface RastrosState {
 
 /** As marcas ainda à vista (as que já sumiram saem da lista). */
 function vivas(marcas: readonly MarcaDeRastro[], agora: number, duracaoMin: number): readonly MarcaDeRastro[] {
-  const restam = marcas.filter((m) => alfaDaMarca(agora - m.nasceu, duracaoMin) > 0)
+  const restam = marcas.filter((m) => marcaViva(agora - m.nasceu, duracaoMin))
   return restam.length === marcas.length ? marcas : restam
 }
 
@@ -77,7 +74,7 @@ export function mundoComOsRastros(world: HostWorld): HostWorld {
   const { porCena } = useRastrosStore.getState()
   if (porCena.size === 0) return world
   const comRastros = (scene: HostScene): HostScene => {
-    const marcas = porCena.get(scene.sceneId ?? CENA_SOLTA)
+    const marcas = porCena.get(scene.sceneId ?? MAPA_SOLTO)
     return marcas === undefined || marcas.length === 0 ? scene : { ...scene, rastros: marcas }
   }
   return { ...world, open: comRastros(world.open), background: world.background.map(comRastros) }
