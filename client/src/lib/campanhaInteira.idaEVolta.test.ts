@@ -268,7 +268,7 @@ const PORAO_QUE_INUNDA: MapData['regions'][number] = {
 
 function cenaDaMasmorra(): MapData {
   const mapa = { ...createEmptyMap('map_masmorra', 'Masmorra', 1536, 1152, 64), vidaDaCena: VIDA_DA_MASMORRA }
-  return { ...mapa, tokens: [boneco('t_goblin', 'Goblin', null, 160, 160, { health: { current: 10, max: 10, shownToPlayers: false }, vida: VIDA_DO_GOBLIN }), MOCA_DO_CESTO], gente: [GENTE_DO_PATIO], props: [SINO_DA_MASMORRA, SINO_DESLIGADO] }
+  return { ...mapa, tokens: [boneco('t_goblin', 'Goblin', null, 160, 160, { health: { current: 10, max: 10, shownToPlayers: false }, vida: VIDA_DO_GOBLIN }), MOCA_DO_CESTO], gente: [GENTE_DO_PATIO], props: [SINO_DA_MASMORRA, SINO_DESLIGADO, CANHAO_DA_MURALHA] }
 }
 
 /**
@@ -277,6 +277,8 @@ function cenaDaMasmorra(): MapData {
  */
 const SINO_DA_MASMORRA: MapData['props'][number] = { id: 'p_sino', src: '', x: 480, y: 288, width: 64, height: 64, linkedMapPath: null, alarme: { alcance: 25 } }
 const SINO_DESLIGADO: MapData['props'][number] = { id: 'p_sino_velho', src: '', x: 608, y: 288, width: 64, height: 64, linkedMapPath: null, alarme: { alcance: 60, desligado: true } }
+/** CANHÃO QUE ATIRA (ideia 18, `regras/canhao.ts`): a especialidade, o lado, quem pega e os números do mestre vão e voltam. */
+const CANHAO_DA_MURALHA: MapData['props'][number] = { id: 'p_canhao', src: '', x: 736, y: 288, width: 192, height: 96, rotation: 90, linkedMapPath: null, mobilia: 'canhaoDeMuralha', canhao: { modelo: 'gigante', lado: 'inimigo', quem: 'mestre', alcance: 22, dano: 90, tremor: 1 } }
 
 /**
  * ROTINA DE NPC (R1.1 a R1.4): a área de gente vai ao arquivo com o que faz, a hora, o susto, a roupa e o balanço; o

@@ -8,6 +8,7 @@
  * `sessao/opcoesDaSessao.ts`; este arquivo reexporta.
  */
 import type { AbaloOrigem, AbaloTextos } from '../lib/abalo'
+import type { TiroDoMestre } from './canhaoNoHost'
 import type { OpcoesDoRuido } from '../lib/vida/ruidoDoMestre'
 import type { BolhaAoVivo, BolhaConviteResultado } from './bolhaNoHost'
 import type { AlavancaAoVivo, AlavancaConviteResultado, AlavancaDesfechoSinal, AlavancaVivoNoMestre } from './alavancaNoHost'
@@ -402,6 +403,8 @@ export interface HostSession {
    * instante, não um recado da cena). `porFaixa`: o aviso do mestre.
    */
   abalo(origem: AbaloOrigem, textos: AbaloTextos, vizinhas: readonly string[], source: HostMapSource): AbaloResult
+  /** CANHÃO QUE ATIRA (ideia 18, `sessao/canhaoNaSessao.ts`): o tiro a cada jogadora da cena, cortado pela luz dela. */
+  tiroDeCanhao(tiro: TiroDoMestre, source: HostMapSource): HostResult
   /**
    * "Deixar ir": revalida o pedido contra o mundo de AGORA (o token pode ter
    * andado, o pino sumido) e devolve `applyTransfer` + `scene.changed` ao

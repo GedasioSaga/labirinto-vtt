@@ -1,0 +1,73 @@
+/**
+ * CANHÃO QUE ATIRA (ideia 18), o vazamento: o canhão inimigo atira do escuro, atrás da parede, numa jogadora no claro.
+ * Ela recebe a queda que cai na luz dela e o pedaço do caminho que ela vê; nunca a boca do canhão, o pedaço da faixa
+ * atrás da parede, o id da peça nem a ficha do canhão (o recorte do mapa é lista branca). O controle prova que, com o
+ * canhão à vista, a boca vai: o teste enxerga a diferença.
+ */
+import { describe, expect, it } from 'vitest'
+import { createEmptyMap } from '../lib/mapFactory'
+import type { MapData, Prop, Token, Wall } from '../types/map'
+import { createHostSession, type HostResult, type HostWorld } from './hostSession'
+import type { TiroDoMestre } from './canhaoNoHost'
+
+const CODE = 'CN12AB'
+const G = 50
+const PAREDE_X = 15 * G
+const BOCA = { x: 25 * G, y: 5 * G }
+const QUEDA = { x: 5 * G, y: 5 * G }
+
+function mapa(comParede: boolean): MapData {
+  const base = createEmptyMap('m-patio', 'Patio', 30, 10, G)
+  const ana: Token = { id: 'tok-ana', characterId: null, name: 'Ana', x: 3 * G + G / 2, y: 5 * G + G / 2, size: 1, image: null }
+  const canhao = { id: 'p-canhao-inimigo', src: '', x: BOCA.x, y: BOCA.y, width: 3 * G, height: 1.5 * G, rotation: 180, linkedMapPath: null, mobilia: 'canhaoDeMuralha', canhao: { modelo: 'muralha', lado: 'inimigo', quem: 'mestre' } } as Prop
+  const parede: Wall = { id: 'w-meio', x1: PAREDE_X, y1: 0, x2: PAREDE_X, y2: 10 * G, blocksLight: true, blocksMove: true, door: null }
+  return {
+    ...base,
+    floor: [{ id: 'chao', shape: { kind: 'rect', cx: 15 * G, cy: 5 * G, w: 30 * G - 20, h: 10 * G - 20 }, op: 'add', modifiers: {} }],
+    walls: comParede ? [parede] : [],
+    props: [canhao],
+    tokens: [ana],
+  } as MapData
+}
+
+const tiro: TiroDoMestre = { id: 'tiro-1', mapId: 'm-patio', modelo: 'muralha', forma: 'reta', voo: 0.8, area: 0.5, tremor: 2, origem: BOCA, quedas: [QUEDA] }
+
+function mesa(comParede: boolean) {
+  let n = 0
+  const mundo: HostWorld = { open: { sceneId: 's-patio', name: 'Patio', map: mapa(comParede) }, background: [] }
+  const s = createHostSession({ code: CODE, visionRadius: 1400, now: () => 0, randomId: () => `id-${(n += 1)}` })
+  const entrada = s.handleMessage('c1', { type: 'join', code: CODE, name: 'Ana' }, mundo)
+  const welcome = entrada.outbound[0]?.msg
+  if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
+  s.assignToken(welcome.playerId, 'tok-ana')
+  const tela = s.broadcast(mundo)
+  return { s, mundo, telas: [entrada, tela] as HostResult[] }
+}
+
+describe('tiro de canhão: a jogadora só recebe o que a luz dela vê', () => {
+  it('o canhão inimigo no escuro atira: vai a queda e o pedaço de faixa no claro, nunca a boca nem o que está atrás da parede', () => {
+    const { s, mundo, telas } = mesa(true)
+    const r = s.tiroDeCanhao(tiro, mundo)
+    const dela = r.outbound.filter((o) => o.clientId === 'c1').map((o) => o.msg)
+    expect(dela).toHaveLength(1)
+    const msg = dela[0]
+    if (msg.type !== 'canhao.tiro') throw new Error('esperava canhao.tiro')
+    expect(msg.tiro.quedas).toEqual([QUEDA])
+    expect(msg.tiro.origem).toBeUndefined()
+    expect(msg.tiro.faixa?.length ?? 0).toBeGreaterThan(0)
+    for (const [a, b] of msg.tiro.faixa ?? []) {
+      expect(a.x).toBeLessThan(PAREDE_X)
+      expect(b.x).toBeLessThan(PAREDE_X)
+    }
+    // Nada do canhão viaja: nem no tiro, nem na tela do mapa que ela recebeu.
+    const tudo = JSON.stringify([...telas.map((t) => t.outbound), r.outbound])
+    for (const segredo of ['p-canhao-inimigo', '"lado"', '"inimigo"', String(BOCA.x)]) expect(tudo).not.toContain(segredo)
+  })
+
+  it('controle: sem a parede, ela vê o canhão e recebe a boca', () => {
+    const { s, mundo } = mesa(false)
+    const msg = s.tiroDeCanhao(tiro, mundo).outbound.find((o) => o.clientId === 'c1')?.msg
+    if (msg?.type !== 'canhao.tiro') throw new Error('esperava canhao.tiro')
+    expect(msg.tiro.origem).toEqual(BOCA)
+  })
+})

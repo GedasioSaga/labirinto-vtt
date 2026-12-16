@@ -1,5 +1,6 @@
 /** O estado imutável da tela do jogador (`PlayerState`). Saiu do `playerConnection.ts`, que o reexporta. */
 import type { CronometroNoFio } from '../../net/protocoloDoCronometro'
+import type { TiroDeCanhaoNoFio } from '../../net/protocoloDoCanhao'
 import type { HazardKind, MapData, PinCard, RegionPoint } from '../../types/map'
 import type { TransicaoEscolhida } from '../../transicoes/catalogo'
 import type { PlayerHazard } from '../../lib/hazards'
@@ -477,6 +478,8 @@ export interface PlayerState {
    * sem reenvio há mais de 25 s some (o mestre parou de mandar).
    */
   cronometros?: { lista: CronometroNoFio[]; recebidoEm: number; ultimoZeroEm?: number }
+  /** CANHÃO QUE ATIRA (ideia 18): os tiros que chegaram há pouco, cortados pela luz dela (`protocoloDoCanhao.ts`). */
+  canhao?: { tiros: Array<TiroDeCanhaoNoFio & { recebidoEm: number }> }
   /** CORREIO: esperando a lista de colegas da sala, ou os nomes. */
   letterPeers?: LetterPeers
   /** CORREIO: o último bilhete mandado e a resposta do host (chegou ao mestre ou não). */

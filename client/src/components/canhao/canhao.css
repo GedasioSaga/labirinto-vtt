@@ -1,0 +1,183 @@
+/* CANHÃO QUE ATIRA (ideia 18): a ficha do objeto, o palco por cima do mapa, a barra do canhão pego e a carta do tiro. */
+
+/* A ficha: as especialidades em grade de 2, como botões de escolha. */
+.lb-canhao-ficha {
+  display: grid;
+  gap: var(--lb-space-2);
+}
+
+.lb-canhao-ficha__pegar {
+  justify-content: center;
+  gap: var(--lb-space-2);
+}
+
+.lb-canhao-ficha__tecla {
+  font-family: var(--lb-font-utility);
+  font-size: var(--lb-font-size-xs);
+  padding: 0 5px;
+  border-radius: var(--lb-radius-sm);
+  border: 1px solid currentColor;
+  opacity: 0.75;
+}
+
+.lb-canhao-ficha__modelos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.lb-canhao-ficha__modelo {
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: var(--lb-radius-sm);
+  border: 1px solid var(--lb-color-stone-edge);
+  background: var(--lb-color-stone-sunken);
+  color: var(--lb-color-parchment-dim);
+  font-size: var(--lb-font-size-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--lb-motion-fast) var(--lb-motion-ease), color var(--lb-motion-fast) var(--lb-motion-ease), transform 120ms var(--lb-motion-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lb-canhao-ficha__modelo:hover {
+    color: var(--lb-color-parchment);
+  }
+}
+
+.lb-canhao-ficha__modelo:active {
+  transform: scale(0.97);
+}
+
+.lb-canhao-ficha__modelo[aria-checked='true'] {
+  border-color: var(--lb-color-brass);
+  background: var(--lb-color-brass-soft);
+  color: var(--lb-color-brass-bright);
+}
+
+.lb-canhao-ficha__modelo:focus-visible {
+  outline: none;
+  box-shadow: var(--lb-shadow-focus);
+}
+
+.lb-canhao-ficha__numero {
+  width: 6ch;
+  text-align: right;
+}
+
+/* O palco: do tamanho do canvas do mapa, ao lado dele, sem toque (o clique continua caindo no mapa). */
+.lb-canhao-palco {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* O topo do mapa: a barra do canhão pego e, embaixo, as cartas dos tiros. */
+.lb-canhao-topo {
+  position: absolute;
+  top: var(--lb-space-3);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: var(--lb-space-2);
+  width: min(420px, calc(100% - 2 * var(--lb-space-3)));
+  pointer-events: none;
+}
+
+.lb-canhao-barra,
+.lb-canhao-carta {
+  pointer-events: auto;
+  border-radius: var(--lb-radius-md);
+  border: 1px solid var(--lb-gr-filete-latao);
+  background: rgba(19, 19, 23, 0.92);
+  box-shadow: var(--lb-shadow-float);
+  color: var(--lb-color-parchment);
+}
+
+.lb-canhao-barra {
+  display: flex;
+  align-items: center;
+  gap: var(--lb-space-2);
+  padding: 6px 6px 6px 12px;
+  font-size: var(--lb-font-size-sm);
+}
+
+.lb-canhao-barra__nome {
+  color: var(--lb-color-brass-bright);
+  white-space: nowrap;
+}
+
+.lb-canhao-barra__guia {
+  color: var(--lb-color-parchment-dim);
+  min-width: 0;
+}
+
+.lb-canhao-carta {
+  width: 100%;
+  padding: var(--lb-space-2) var(--lb-space-3);
+  display: grid;
+  gap: var(--lb-space-2);
+  transition: opacity 180ms var(--lb-motion-ease), transform 180ms var(--lb-motion-ease);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.lb-canhao-carta[data-estado='nao-vale'] {
+  opacity: 0.7;
+}
+
+.lb-canhao-carta__cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lb-space-2);
+}
+
+.lb-canhao-carta__titulo {
+  margin: 0;
+  font-family: var(--lb-font-display);
+  font-size: var(--lb-font-size-md);
+}
+
+.lb-canhao-carta__lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.lb-canhao-carta__linha {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--lb-space-2);
+  font-size: var(--lb-font-size-sm);
+}
+
+.lb-canhao-carta__dano {
+  font-variant-numeric: tabular-nums;
+  color: #f0a39a;
+}
+
+.lb-canhao-carta__nada,
+.lb-canhao-carta__nota {
+  margin: 0;
+  font-size: var(--lb-font-size-sm);
+  color: var(--lb-color-parchment-dim);
+}
+
+.lb-canhao-carta__acoes {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--lb-space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-canhao-carta {
+    transition: opacity 180ms var(--lb-motion-ease);
+  }
+}

@@ -38,6 +38,7 @@ import { criarJogadoresDoMestreNaSessao } from './sessao/jogadoresDoMestreNaSess
 import { criarRevelacoesDoMestreNaSessao } from './sessao/revelacoesDoMestreNaSessao'
 import { criarDifusaoNaSessao } from './sessao/difusaoNaSessao'
 import { criarAvisosDoMestreNaSessao } from './sessao/avisosDoMestreNaSessao'
+import { criarCanhaoNaSessao } from './sessao/canhaoNaSessao'
 import { criarFichasRaiosETrancasNaSessao } from './sessao/fichasRaiosETrancasNaSessao'
 import { criarVistaECadernoNaSessao } from './sessao/vistaECadernoNaSessao'
 import { criarEsperasEMesaNaSessao } from './sessao/esperasEMesaNaSessao'
@@ -707,6 +708,9 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     },
   })
 
+  // CANHÃO QUE ATIRA (sessao/canhaoNaSessao.ts): o tiro do mestre cortado pela luz de cada jogadora.
+  const { metodosDoCanhao } = criarCanhaoNaSessao({ byClient, statusOf, sceneFor, existingMemory, ownership })
+
   // AVISOS DO MESTRE NA SESSÃO (sessao/avisosDoMestreNaSessao.ts).
   const { metodosDosAvisos } = criarAvisosDoMestreNaSessao({
     tableClients, tableKey, pausedScenes, byClient, pausedUpdate, statusOf, sceneFor, randomId, now, lastNoteByScene, rememberNote,
@@ -768,6 +772,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     ...metodosDosPuzzles,
 
     ...metodosDoTiro,
+    ...metodosDoCanhao,
 
 
   }

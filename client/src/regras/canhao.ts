@@ -1,0 +1,335 @@
+import type { MapData, Prop } from '../types/map'
+import type { CanhaoDoObjeto, ModeloDoCanhao } from '../types/mapa/objetos'
+
+/**
+ * O CANHÃO QUE ATIRA (ideia 18 da imersão; protótipo aprovado em `docs/design/imersao/canhao/`, números de
+ * `modelos.js`, `contas.js` e `regras.js`). Puro: o mestre e a jogadora fazem a mesma conta. Quem desenha é
+ * `pixi/canhao/`; quem guarda o tiro em voo é `stores/canhaoStore.ts`; o fio é `net/canhaoNoHost.ts`.
+ *
+ * - O mestre marca "Canhão que atira" num objeto-canhão (`Prop.canhao`): especialidade, alcance, dano, tremor, lado e
+ *   quem pega. Cada número é opção; ausente = o do modelo.
+ * - A mira vale dentro do anel do alcance e da abertura do cano; fora dele ela para na beira e diz por quê.
+ * - Onde a bala cai é sorteado no clique: quanto mais firme a mira (parada), menos espalha.
+ * - O dano NUNCA sai sozinho: a regra só PROPÕE quem foi atingido e quanto; quem aplica é o mestre, na carta.
+ * - A faixa do aviso do canhão inimigo vai à jogadora só nos pedaços que caem na luz dela (`pedacosNaLuz`).
+ */
+
+export const MODELOS_DO_CANHAO: readonly ModeloDoCanhao[] = ['muralha', 'morteiro', 'orgao', 'antiaereo', 'jato', 'gigante']
+
+/** Como a bala vai: reta (para na parede), em arco (passa por cima), leque de canos, rajada ou jato de fogo. */
+export type FormaDoTiro = 'reta' | 'arco' | 'leque' | 'rajada' | 'jato'
+
+export interface FichaDoModelo {
+  readonly nome: string
+  /** A especialidade numa frase, para a ficha do mestre. */
+  readonly especialidade: string
+  readonly forma: FormaDoTiro
+  /** O alcance, em casas: mais perto que `min` não vale; `max` é o padrão do teto (o mestre muda). */
+  readonly min: number
+  readonly max: number
+  /** Quanto o cano vira para os lados, em graus (360 = volta inteira). */
+  readonly abertura: number
+  /** O raio da área da queda, em casas (0 = só a casa da bala). */
+  readonly area: number
+  readonly dano: number
+  /** Balas por tiro (o órgão solta 9 em leque; o antiaéreo, uma rajada de 3). */
+  readonly balas: number
+  /** O tremor de fábrica da queda (0 a 3). */
+  readonly tremor: 0 | 1 | 2 | 3
+  /** Velocidade da bala na reta, em casas/s; ou o voo em arco: `voo` s mais `vooPorCasa` s por casa. */
+  readonly velocidade: number
+  readonly voo: number
+  readonly vooPorCasa: number
+  /** O peso da mira: giro máximo (graus/s), passo máximo (casas/s), quanto leva para firmar (s), o espalho solta e firme. */
+  readonly vAng: number
+  readonly vDist: number
+  readonly fecha: number
+  readonly abre: number
+  readonly firme: number
+  /** A volta de entrada da mira, em s. */
+  readonly entrada: number
+}
+
+const CASA = 1
+
+/** Os 6 canhões do protótipo (`modelos.js:9-64`), com o nome que a ficha mostra. */
+export const MODELO_DO_CANHAO: Readonly<Record<ModeloDoCanhao, FichaDoModelo>> = {
+  muralha: { nome: 'Canhão de muralha', especialidade: 'Tiro reto e longo. Para na parede e arromba porta.', forma: 'reta', min: 2.5, max: 17, abertura: 60, area: 0.5, dano: 160, balas: 1, tremor: 2, velocidade: 25, voo: 0, vooPorCasa: 0, vAng: 62, vDist: 11, fecha: 0.9, abre: 1.75, firme: 1.05, entrada: 0.78 },
+  morteiro: { nome: 'Morteiro', especialidade: 'Atira por cima do muro e cai numa área larga.', forma: 'arco', min: 6, max: 14, abertura: 360, area: 2.1, dano: 130, balas: 1, tremor: 2, velocidade: 0, voo: 0.95, vooPorCasa: 0.03, vAng: 48, vDist: 5.5, fecha: 1.2, abre: 3.4, firme: 0.75, entrada: 0.78 },
+  orgao: { nome: 'Canhão órgão', especialidade: 'Nove canos de uma vez, em leque, de perto.', forma: 'leque', min: 0.8, max: 6, abertura: 120, area: 0, dano: 46, balas: 9, tremor: 1, velocidade: 22, voo: 0, vooPorCasa: 0, vAng: 120, vDist: 30, fecha: 0.6, abre: 27, firme: 17, entrada: 0.7 },
+  antiaereo: { nome: 'Antiaéreo', especialidade: 'Rajada rápida que pega quem corre ou voa.', forma: 'rajada', min: 2, max: 13, abertura: 360, area: 0.4, dano: 28, balas: 3, tremor: 1, velocidade: 30, voo: 0, vooPorCasa: 0, vAng: 300, vDist: 34, fecha: 0.45, abre: 2.6, firme: 1.85, entrada: 0.5 },
+  jato: { nome: 'Canhão de jato', especialidade: 'Jorro de fogo curto que segue a mira.', forma: 'jato', min: 0.8, max: 5.5, abertura: 140, area: 0.55, dano: 70, balas: 1, tremor: 0, velocidade: 0, voo: 0.25, vooPorCasa: 0, vAng: 95, vDist: 9, fecha: 0.5, abre: 0.9, firme: 0.3, entrada: 0.7 },
+  gigante: { nome: 'Gigante', especialidade: 'O mais longe e o maior estrago. Demora a firmar.', forma: 'arco', min: 9, max: 19, abertura: 48, area: 4.2, dano: 200, balas: 1, tremor: 3, velocidade: 0, voo: 1.3, vooPorCasa: 0.025, vAng: 19, vDist: 5.5, fecha: 1.9, abre: 4.2, firme: 1, entrada: 0.78 },
+}
+
+/** O teto do alcance que a ficha deixa escolher, em casas. */
+export const ALCANCE_DO_CANHAO = { min: 2, max: 40 } as const
+/** O teto do dano por bala que a ficha deixa escolher. */
+export const DANO_DO_CANHAO = { min: 0, max: 999 } as const
+
+/** O tremor por nível (`contas.js:151-153`): força em px, duração em s e até onde se sente, em casas. */
+export const TREMOR_DO_CANHAO = {
+  forca: [0, 3, 7, 12],
+  duracao: [0, 0.3, 0.5, 1.2],
+  alcance: [1, 7, 16, 999],
+} as const
+
+/** A folga da recusa da mira (`contas.js:86-102`), em casas. */
+const FOLGA_DA_MIRA = 0.3
+/** A ficha está a até isto da beira do canhão para pegar (`regras.js:122`), em casas. */
+export const PEGA_DE_PERTO_CASAS = 1.7
+/** O espalho cresce com a distância: 55% no pé do canhão, 100% no alcance máximo (`contas.js:105-108`). */
+const ESPALHO_PERTO = 0.55
+/** O sorteio da queda puxa para o centro (`regras.js:250-259`). */
+const PUXA_PARA_O_CENTRO = 0.62
+/** O raio de uma ficha de tamanho 1, em casas. */
+const RAIO_DA_FICHA = 0.5
+/** O raio de uma bala miúda (órgão, rajada) que pega quem está perto da queda, em casas. */
+const RAIO_DA_BALA_MIUDA = 0.45
+/** Os canos do órgão abrem no leque em graus (o espalho do órgão é em graus). */
+const RUIDO_DO_LEQUE_GRAUS = 2.5
+
+/** Os objetos do catálogo que viram canhão, e a especialidade que cada um sugere. */
+const MODELO_PELA_PECA: Readonly<Record<string, ModeloDoCanhao>> = {
+  canhaoDeMuralha: 'muralha', canhaoLongo: 'muralha', canhaoDeCasamata: 'muralha', canhao: 'muralha', torreaoComCanhao: 'muralha',
+  torretaEmDomo: 'muralha', cupulaBlindada: 'gigante', canhaoColossal: 'gigante', canhaoColossalDeFrente: 'gigante',
+  morteiroDeCerco: 'morteiro', canhaoOrgao: 'orgao', canhaoAntiaereo: 'antiaereo', canhaoDeJato: 'jato',
+}
+
+export const RECUSAS_DA_MIRA = ['Longe demais', 'Perto demais', 'Não vira tanto'] as const
+export type RecusaDaMira = (typeof RECUSAS_DA_MIRA)[number]
+export type RecusaDoPegar = 'Desligado' | 'Só o mestre usa este' | 'Chegue mais perto'
+
+export interface Ponto {
+  readonly x: number
+  readonly y: number
+}
+
+/** O canhão com os números resolvidos (o do mestre por cima do modelo). */
+export interface CanhaoResolvido extends FichaDoModelo {
+  readonly modelo: ModeloDoCanhao
+  readonly lado: CanhaoDoObjeto['lado']
+  readonly quem: CanhaoDoObjeto['quem']
+}
+
+export function ehPecaDeCanhao(mobilia: string | undefined): boolean {
+  return mobilia !== undefined && MODELO_PELA_PECA[mobilia] !== undefined
+}
+
+/** O canhão que a ficha do mestre oferece ao ligar "Canhão que atira" nesta peça. */
+export function canhaoPadraoDaPeca(mobilia: string | undefined): CanhaoDoObjeto {
+  return { modelo: (mobilia !== undefined ? MODELO_PELA_PECA[mobilia] : undefined) ?? 'muralha', lado: 'grupo', quem: 'todos' }
+}
+
+export function canhaoLigado(p: Pick<Prop, 'canhao'>): p is Pick<Prop, 'canhao'> & { canhao: CanhaoDoObjeto } {
+  return p.canhao !== undefined && p.canhao.desligado !== true
+}
+
+const prender = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max)
+
+export function resolverCanhao(c: CanhaoDoObjeto): CanhaoResolvido {
+  const m = MODELO_DO_CANHAO[c.modelo]
+  const max = c.alcance !== undefined ? prender(c.alcance, Math.max(ALCANCE_DO_CANHAO.min, m.min + CASA), ALCANCE_DO_CANHAO.max) : m.max
+  const dano = c.dano !== undefined ? prender(Math.round(c.dano), DANO_DO_CANHAO.min, DANO_DO_CANHAO.max) : m.dano
+  return { ...m, max, dano, tremor: c.tremor ?? m.tremor, modelo: c.modelo, lado: c.lado, quem: c.quem }
+}
+
+/** Para onde a boca olha, em radianos (tela: x para a direita, y para baixo). A arte tem a boca para a direita no giro 0. */
+export function frenteDaPeca(p: Pick<Prop, 'rotation'>): number {
+  return ((p.rotation ?? 0) * Math.PI) / 180
+}
+
+const anguloEntre = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b))
+
+export interface MiraNoMapa {
+  /** Onde a mira fica de fato (presa na beira quando o pedido passa dela). */
+  readonly ponto: Ponto
+  readonly recusa: RecusaDaMira | null
+  /** A distância do ponto ao canhão, em casas. */
+  readonly casas: number
+}
+
+/** A mira no ponto pedido: dentro do anel `min..max` e da abertura; fora, presa na beira com o motivo. */
+export function mirar(c: CanhaoResolvido, origem: Ponto, frente: number, pedido: Ponto, grid: number): MiraNoMapa {
+  const dx = pedido.x - origem.x
+  const dy = pedido.y - origem.y
+  const casas = Math.hypot(dx, dy) / grid
+  let angulo = casas > 0 ? Math.atan2(dy, dx) : frente
+  let recusa: RecusaDaMira | null = null
+  const meia = (c.abertura * Math.PI) / 360
+  if (c.abertura < 360) {
+    const desvio = anguloEntre(angulo, frente)
+    if (Math.abs(desvio) > meia) {
+      if (Math.abs(desvio) > meia + FOLGA_DA_MIRA / Math.max(casas, CASA)) recusa = 'Não vira tanto'
+      angulo = frente + Math.sign(desvio) * meia
+    }
+  }
+  let dist = casas
+  if (casas > c.max) {
+    if (casas > c.max + FOLGA_DA_MIRA) recusa ??= 'Longe demais'
+    dist = c.max
+  } else if (casas < c.min) {
+    if (casas < c.min - FOLGA_DA_MIRA) recusa ??= 'Perto demais'
+    dist = c.min
+  }
+  return { ponto: { x: origem.x + Math.cos(angulo) * dist * grid, y: origem.y + Math.sin(angulo) * dist * grid }, recusa, casas: dist }
+}
+
+/** Quanto a bala pode desviar do ponto: em casas (no leque, em graus). `firmeza` de 0 (mexendo) a 1 (firme). */
+export function espalhamento(c: FichaDoModelo, casas: number, firmeza: number): number {
+  const q = prender(firmeza, 0, 1)
+  const suave = q * q * (3 - 2 * q)
+  return (c.abre + (c.firme - c.abre) * suave) * (ESPALHO_PERTO + (1 - ESPALHO_PERTO) * Math.min(casas / c.max, 1))
+}
+
+/** A firmeza depois de `dt` s: sobe parada (menos de 1 casa/s), cai mexendo (`contas.js:140-143`). */
+export function firmezaDepois(q: number, dt: number, casasPorSegundo: number, c: FichaDoModelo): number {
+  const sobe = casasPorSegundo < CASA ? dt / c.fecha : -Math.min(6, (casasPorSegundo - CASA) * 0.3) * dt
+  return prender(q + sobe, 0, 1)
+}
+
+/** O tempo de voo até a queda, em s. */
+export function tempoDeVoo(c: FichaDoModelo, casas: number): number {
+  if (c.forma === 'arco' || c.forma === 'jato') return c.voo + c.vooPorCasa * casas
+  return casas / c.velocidade
+}
+
+/**
+ * Onde cada bala cai. `sorte` devolve [0, 1) (o mestre sorteia; o teste passa uma fixa). Um ponto por bala: 9 no órgão
+ * (leque com ruído), 3 na rajada, 1 nos outros. A queda nunca passa do alcance máximo.
+ */
+export function quedasDoTiro(c: CanhaoResolvido, origem: Ponto, mira: MiraNoMapa, firmeza: number, sorte: () => number, grid: number): Ponto[] {
+  const rumo = Math.atan2(mira.ponto.y - origem.y, mira.ponto.x - origem.x)
+  const espalho = espalhamento(c, mira.casas, firmeza)
+  if (c.forma === 'leque') {
+    const abre = (espalho * Math.PI) / 180
+    return Array.from({ length: c.balas }, (_, i) => {
+      const t = c.balas === 1 ? 0 : i / (c.balas - 1) - 0.5
+      const a = rumo + t * abre + ((sorte() - 0.5) * 2 * RUIDO_DO_LEQUE_GRAUS * Math.PI) / 180
+      return { x: origem.x + Math.cos(a) * mira.casas * grid, y: origem.y + Math.sin(a) * mira.casas * grid }
+    })
+  }
+  return Array.from({ length: c.balas }, () => {
+    const a = sorte() * Math.PI * 2
+    const r = espalho * Math.pow(sorte(), PUXA_PARA_O_CENTRO) * grid
+    const p = { x: mira.ponto.x + Math.cos(a) * r, y: mira.ponto.y + Math.sin(a) * r }
+    const casas = Math.hypot(p.x - origem.x, p.y - origem.y) / grid
+    if (casas <= c.max) return p
+    const k = c.max / casas
+    return { x: origem.x + (p.x - origem.x) * k, y: origem.y + (p.y - origem.y) * k }
+  })
+}
+
+export interface FichaNoChao {
+  readonly id: string
+  readonly x: number
+  readonly y: number
+  readonly size?: number
+}
+
+export interface Atingido {
+  readonly id: string
+  /** O dano PROPOSTO (soma das balas que pegaram). Quem aplica é o mestre. */
+  readonly dano: number
+  readonly balas: number
+}
+
+const pertoDoSegmento = (p: Ponto, a: Ponto, b: Ponto): number => {
+  const vx = b.x - a.x
+  const vy = b.y - a.y
+  const l2 = vx * vx + vy * vy
+  const t = l2 === 0 ? 0 : prender(((p.x - a.x) * vx + (p.y - a.y) * vy) / l2, 0, 1)
+  return Math.hypot(p.x - (a.x + vx * t), p.y - (a.y + vy * t))
+}
+
+/** Quem cada bala pega e o dano proposto. O jato queima tudo no caminho do jorro; as outras, quem está na área da queda. */
+export function atingidos(c: CanhaoResolvido, origem: Ponto, quedas: readonly Ponto[], fichas: readonly FichaNoChao[], grid: number): Atingido[] {
+  const raioDaBala = c.balas > 1 ? Math.max(c.area, RAIO_DA_BALA_MIUDA) : Math.max(c.area, RAIO_DA_BALA_MIUDA)
+  const conta = new Map<string, number>()
+  for (const q of quedas) {
+    for (const f of fichas) {
+      const raio = (raioDaBala + RAIO_DA_FICHA * (f.size ?? 1)) * grid
+      const d = c.forma === 'jato' ? pertoDoSegmento(f, origem, q) : Math.hypot(f.x - q.x, f.y - q.y)
+      if (d <= raio) conta.set(f.id, (conta.get(f.id) ?? 0) + 1)
+    }
+  }
+  return [...conta].map(([id, balas]) => ({ id, balas, dano: balas * c.dano }))
+}
+
+/** O tremor que uma queda dá a quem está a `casas` dela: px e duração. Fora do alcance do nível, nada. */
+export function tremorDaQueda(nivel: 0 | 1 | 2 | 3, casas: number): { readonly px: number; readonly s: number } {
+  const alcance = TREMOR_DO_CANHAO.alcance[nivel]
+  if (nivel === 0 || casas > alcance) return { px: 0, s: 0 }
+  const queda = Math.max(0, 1 - casas / alcance)
+  return { px: TREMOR_DO_CANHAO.forca[nivel] * (0.35 + 0.65 * queda), s: TREMOR_DO_CANHAO.duracao[nivel] }
+}
+
+/** Quem pode pegar: o mestre sempre (ligado); a jogadora só no canhão do grupo, com "todos", e de perto. */
+export function podePegar(p: Pick<Prop, 'canhao' | 'x' | 'y' | 'width' | 'height'>, quem: 'mestre' | FichaNoChao, grid: number): RecusaDoPegar | null {
+  if (!canhaoLigado(p)) return 'Desligado'
+  if (quem === 'mestre') return null
+  if (p.canhao.quem !== 'todos' || p.canhao.lado !== 'grupo') return 'Só o mestre usa este'
+  const corpo = Math.min(p.width, p.height) / 2
+  return Math.hypot(quem.x - p.x, quem.y - p.y) <= corpo + PEGA_DE_PERTO_CASAS * grid ? null : 'Chegue mais perto'
+}
+
+/**
+ * Os pedaços do segmento `de → ate` que caem na luz (`naLuz`), amostrados em `passos`. A faixa do aviso do canhão
+ * inimigo vai à jogadora só assim: o canhão no escuro não aparece, nem o começo da faixa que sai dele.
+ */
+export function pedacosNaLuz(de: Ponto, ate: Ponto, naLuz: (p: Ponto) => boolean, passos = 32): Array<readonly [Ponto, Ponto]> {
+  const pedacos: Array<readonly [Ponto, Ponto]> = []
+  let inicio: Ponto | null = null
+  let anterior: Ponto = de
+  for (let i = 0; i <= passos; i++) {
+    const t = i / passos
+    const p = { x: de.x + (ate.x - de.x) * t, y: de.y + (ate.y - de.y) * t }
+    if (naLuz(p)) {
+      inicio ??= p
+      anterior = p
+    } else if (inicio !== null) {
+      pedacos.push([inicio, anterior])
+      inicio = null
+    }
+  }
+  if (inicio !== null) pedacos.push([inicio, anterior])
+  return pedacos
+}
+
+/** LEITOR TOLERANTE do disco: forma certa fica limpa; torta sai e a peça volta a ser só enfeite. */
+export function lerCanhaoDoArquivo(prop: Prop): Prop {
+  const bruto: unknown = prop.canhao
+  if (bruto === undefined) return prop
+  const { canhao: _fora, ...sem } = prop
+  if (typeof bruto !== 'object' || bruto === null) return sem
+  const lido: Record<string, unknown> = { ...bruto }
+  if (typeof lido.modelo !== 'string' || !(MODELOS_DO_CANHAO as readonly string[]).includes(lido.modelo)) return sem
+  const canhao: CanhaoDoObjeto = {
+    modelo: lido.modelo as ModeloDoCanhao,
+    lado: lido.lado === 'inimigo' ? 'inimigo' : 'grupo',
+    quem: lido.quem === 'mestre' ? 'mestre' : 'todos',
+  }
+  const numero = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+  if (numero(lido.alcance)) canhao.alcance = prender(lido.alcance, ALCANCE_DO_CANHAO.min, ALCANCE_DO_CANHAO.max)
+  if (numero(lido.dano)) canhao.dano = prender(Math.round(lido.dano), DANO_DO_CANHAO.min, DANO_DO_CANHAO.max)
+  if (lido.tremor === 0 || lido.tremor === 1 || lido.tremor === 2 || lido.tremor === 3) canhao.tremor = lido.tremor
+  if (lido.desligado === true) canhao.desligado = true
+  return { ...sem, canhao }
+}
+
+/** O mapa com o canhão da peça `id` trocado (`undefined` tira o campo). Sem a peça ou sem mudança, o mesmo mapa. */
+export function comCanhaoNaPeca(map: MapData, id: string, canhao: CanhaoDoObjeto | undefined): MapData {
+  const atual = map.props.find((p) => p.id === id)
+  if (atual === undefined || JSON.stringify(atual.canhao ?? null) === JSON.stringify(canhao ?? null)) return map
+  return {
+    ...map,
+    props: map.props.map((p) => {
+      if (p.id !== id) return p
+      if (canhao === undefined) {
+        const { canhao: _fora, ...sem } = p
+        return sem
+      }
+      return { ...p, canhao }
+    }),
+  }
+}

@@ -5,6 +5,7 @@
  * `hostBridge.ts` reexporta tudo: quem importa de lá não muda.
  */
 import type { InvokeArgs } from '@tauri-apps/api/core'
+import type { TiroDoMestre } from '../canhaoNoHost'
 import type { OpcoesDoRuido } from '../../lib/vida/ruidoDoMestre'
 import type { FalasDitas, LeiturasDosCenarios } from '../../types/cenarioEFalas'
 import type { UnlistenFn } from '@tauri-apps/api/event'
@@ -748,6 +749,8 @@ export interface HostBridge extends RedeDosSons {
    * a sala fechada.
    */
   abalo(origem: AbaloOrigem, textos: AbaloTextos, vizinhas: readonly string[]): AbaloContagem | null
+  /** CANHÃO QUE ATIRA (ideia 18): manda o tiro a cada jogadora da cena, cortado pela luz dela (`hostSession.tiroDeCanhao`). */
+  tiroDeCanhao(tiro: TiroDoMestre): void
   /**
    * A tela do jogador como o "Visto por" a lê: o último recorte que SAIU pelo
    * fio para ele (a cena dele, com a névoa e a zona oculta já aplicadas), a

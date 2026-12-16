@@ -357,5 +357,8 @@
  * (`treme: true`, só depois do zero e junto da frase) e a página treme o mapa,
  * sem o recado "Tudo treme!"; sem frase, segue pelo `abalo`. Campo opcional e
  * tolerante: a página antiga o ignora e vê só a frase.
+ * 15/12/2026 (CANHÃO QUE ATIRA, ideia 18): `canhao.tiro` (`protocoloDoCanhao.ts`), um por tiro e por
+ * jogadora, já cortado pela luz dela: a boca só se ela vê o canhão, a faixa só nos pedaços à vista, a queda
+ * fora da luz não viaja e o tremor vai sem ponto. Jogador antigo ignora o tipo.
  */
 export const PROTOCOL_VERSION = 1

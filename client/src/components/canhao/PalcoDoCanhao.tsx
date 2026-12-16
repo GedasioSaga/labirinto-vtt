@@ -1,0 +1,117 @@
+import { useEffect, useRef, useState, type MutableRefObject } from 'react'
+import { createPortal } from 'react-dom'
+import { desenharAlcance, desenharMira, desenharTiro, duracaoDoTiro, type Camera, type MiraNaTela, type TiroNaTela } from '../../lib/canhao/desenhoDoTiro'
+import './canhao.css'
+
+/**
+ * O PALCO DO CANHÃO (ideia 18): um canvas 2D posto ao lado do canvas do mapa (o mesmo pai), do mesmo tamanho, sem
+ * toque. Lê a câmera que o mapa publica (`data-camera`: x, y e escala em px de tela) a cada quadro e desenha a mira do
+ * mestre, a bala em voo, a queda e a fumaça. Na queda de um tiro com tremor, treme o pai do mapa (o mapa e o palco
+ * juntos), menos com movimento reduzido. Igual no mestre (`doApp/canhaoNoEditor.tsx`) e na jogadora (`player/main.tsx`).
+ *
+ * Prova: `data-tiros-vistos` conta os tiros com alguma queda desenhada; `data-ultima-queda` = "x,y" da última, em px
+ * do mundo.
+ */
+export interface PalcoDoCanhaoProps {
+  /** O canvas do mapa (com `data-camera`). */
+  readonly seletorDoMapa: string
+  readonly tiros: readonly TiroNaTela[]
+  readonly grid: number
+  /** A mira do canhão pego (só no mestre), lida a cada quadro. */
+  readonly miraRef?: MutableRefObject<MiraNaTela | null>
+}
+
+/** Tremor de 13 Hz que perde força até o fim (`contas.js:159-163`), com a vertical a 70%. */
+function tremer(el: HTMLElement, px: number, s: number): void {
+  if (typeof el.animate !== 'function' || px <= 0 || s <= 0) return
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true) return
+  const passos = Math.max(3, Math.round(s * 13))
+  const quadros = Array.from({ length: passos + 1 }, (_, i) => {
+    const resta = 1 - i / passos
+    const lado = i % 2 === 0 ? 1 : -1
+    return { transform: `translate(${(lado * px * resta).toFixed(2)}px, ${(-lado * px * 0.7 * resta * (i % 3 === 0 ? 1 : 0.5)).toFixed(2)}px)` }
+  })
+  quadros[quadros.length - 1] = { transform: 'translate(0px, 0px)' }
+  el.animate(quadros, { duration: s * 1000, easing: 'linear' })
+}
+
+function cameraDo(alvo: HTMLCanvasElement): Camera | null {
+  const partes = alvo.dataset.camera?.split(' ').map(Number)
+  if (partes === undefined || partes.length < 3 || partes.some((n) => !Number.isFinite(n)) || partes[2] <= 0) return null
+  return { x: partes[0], y: partes[1], escala: partes[2] }
+}
+
+export function PalcoDoCanhao({ seletorDoMapa, tiros, grid, miraRef }: PalcoDoCanhaoProps) {
+  const [alvo, setAlvo] = useState<HTMLCanvasElement | null>(null)
+  const palcoRef = useRef<HTMLCanvasElement | null>(null)
+  const tirosRef = useRef(tiros)
+  tirosRef.current = tiros
+  const tremidos = useRef(new Set<string>())
+  const vistos = useRef(new Set<string>())
+
+  useEffect(() => {
+    let quadro = 0
+    const achar = () => {
+      const el = document.querySelector<HTMLCanvasElement>(seletorDoMapa)
+      if (el !== null && el.isConnected) setAlvo((antes) => (antes === el ? antes : el))
+      quadro = window.setTimeout(achar, 500)
+    }
+    achar()
+    return () => window.clearTimeout(quadro)
+  }, [seletorDoMapa])
+
+  useEffect(() => {
+    if (alvo === null) return
+    let quadro = 0
+    let sujo = false
+    const desenhar = () => {
+      quadro = requestAnimationFrame(desenhar)
+      const palco = palcoRef.current
+      const c = palco?.getContext('2d') ?? null
+      const cam = cameraDo(alvo)
+      if (palco === null || c === null || cam === null) return
+      const agora = performance.now()
+      const vivos = tirosRef.current.filter((t) => (agora - t.inicio) / 1000 < duracaoDoTiro(t))
+      const mira = miraRef?.current ?? null
+      if (vivos.length === 0 && mira === null) {
+        if (sujo) c.clearRect(0, 0, palco.width, palco.height)
+        sujo = false
+        return
+      }
+      const dpr = window.devicePixelRatio || 1
+      const w = alvo.clientWidth
+      const h = alvo.clientHeight
+      if (palco.width !== Math.round(w * dpr) || palco.height !== Math.round(h * dpr)) {
+        palco.width = Math.round(w * dpr)
+        palco.height = Math.round(h * dpr)
+      }
+      palco.style.left = `${alvo.offsetLeft}px`
+      palco.style.top = `${alvo.offsetTop}px`
+      palco.style.width = `${w}px`
+      palco.style.height = `${h}px`
+      c.setTransform(dpr, 0, 0, dpr, 0, 0)
+      c.clearRect(0, 0, w, h)
+      sujo = true
+      if (mira !== null) desenharAlcance(c, cam, mira, grid)
+      for (const tiro of vivos) {
+        const caidas = desenharTiro(c, cam, tiro, grid, (agora - tiro.inicio) / 1000)
+        if (caidas > 0 && !vistos.current.has(tiro.id)) {
+          vistos.current.add(tiro.id)
+          palco.dataset.tirosVistos = String(vistos.current.size)
+          const q = tiro.quedas[0]
+          palco.dataset.ultimaQueda = `${Math.round(q.x)},${Math.round(q.y)}`
+        }
+        if (caidas > 0 && tiro.tremor !== undefined && !tremidos.current.has(tiro.id)) {
+          tremidos.current.add(tiro.id)
+          if (alvo.parentElement !== null) tremer(alvo.parentElement, tiro.tremor.px, tiro.tremor.s)
+        }
+      }
+      if (mira !== null) desenharMira(c, cam, mira, grid, agora / 1000)
+    }
+    quadro = requestAnimationFrame(desenhar)
+    return () => cancelAnimationFrame(quadro)
+  }, [alvo, grid, miraRef])
+
+  if (alvo === null || alvo.parentElement === null) return null
+  return createPortal(<canvas ref={palcoRef} className="lb-canhao-palco" aria-hidden="true" data-tiros-vistos="0" />, alvo.parentElement)
+}

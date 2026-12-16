@@ -11,6 +11,8 @@ import { FaixaTocarParaOuvir } from './FaixaTocarParaOuvir'
 import { pedeGzip } from '../net/pacoteComprimido'
 import type { PlayerConnection } from './playerConnection'
 import { PlayerView } from './PlayerView'
+import { PalcoDoCanhao } from '../components/canhao/PalcoDoCanhao'
+const SEM_TIROS: never[] = []
 import { PlayerMarkCard } from './PlayerMarkCard'
 import { isPointInsideMap } from '../lib/pointActions'
 import { PlayerErrorBoundary } from './ErrorBoundary'
@@ -98,6 +100,8 @@ export function Session(props: SessionProps) {
       <PlayerErrorBoundary onReconnect={() => connection.reconnect()}>
         {/* BATALHA F2 (S8): o invólucro que treme. Absoluto e sem z-index: não muda a pilha nem o bloco das peças fixas do mapa. */}
         <div ref={mapaQueTreme} className="pp-mapa-tremor">
+        {/* CANHÃO QUE ATIRA (ideia 18): a bala, a queda e o tremor do que o mestre mandou, já cortado pela luz dela. */}
+        <PalcoDoCanhao seletorDoMapa="canvas[data-camera]" tiros={(state.canhao?.tiros ?? SEM_TIROS).map((t) => ({ ...t, inicio: t.recebidoEm }))} grid={state.map.grid} />
         {otherFloor !== null ? (
           <PlayerView
             map={otherFloor.map}

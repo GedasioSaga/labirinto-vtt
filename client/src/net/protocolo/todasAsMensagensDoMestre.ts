@@ -33,6 +33,7 @@ import type { DestinationsMessage, DiceRolledMessage, ItemGivenMessage, TradeClo
 import type { DoorRequestAnswerMessage } from './leitoresDosRecados'
 import type { SomHostMessage } from './somNaRede'
 import type { CronometroHostMessage } from '../protocoloDoCronometro'
+import type { CanhaoHostMessage } from '../protocoloDoCanhao'
 
 /** MAPA POR ANDARES: um andar onde o jogador não está agora, como ele o lembra. */
 export interface FloorMemoryWire {
@@ -246,6 +247,8 @@ export type HostMessage =
   | SomHostMessage
   // CRONÔMETRO: a lista do que o jogador vê, sem as ações ao zerar (`protocoloDoCronometro.ts`).
   | CronometroHostMessage
+  // CANHÃO QUE ATIRA: o tiro cortado pela luz dela (`protocoloDoCanhao.ts`).
+  | CanhaoHostMessage
   | { type: 'kicked' }
   | { type: 'room.closed' }
   // A mesma pessoa entrou por outra aba (ou aparelho) com o resume desta

@@ -23,6 +23,9 @@ import { ComportaDoObjetoFicha, resumoDaComporta } from './ComportaDoObjetoFicha
 import { AlarmeDoObjetoFicha } from '../vida/AlarmeDoObjetoFicha'
 import { resumoDoAlarme, SECAO_DO_ALARME } from '../vida/rotulosDoAlarme'
 import { alarmeLigado, alcanceDoAlarme } from '../../regras/vida/alarme'
+import { canhaoLigado, ehPecaDeCanhao, resolverCanhao } from '../../regras/canhao'
+import { CanhaoDoObjetoFicha } from '../canhao/CanhaoDoObjetoFicha'
+import { resumoDoCanhao, SECAO_DO_CANHAO } from '../canhao/rotulosDoCanhao'
 import { ehComporta } from '../../lib/agua/comporta'
 import { conteudoDe, minigameLigado, resumoDoConteudo } from '../../lib/conteudoDoObjeto'
 import { ehMesaDeJogo } from '../../lib/mesasDeJogo'
@@ -193,6 +196,12 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
         {ehComporta(prop) && (
           <FichaDoObjetoLembrada id="comporta" titulo="Comporta" icone="cadeado" padrao resumo={resumoDaComporta(prop)}>
             <ComportaDoObjetoFicha prop={prop} />
+          </FichaDoObjetoLembrada>
+        )}
+        {/* CANHÃO QUE ATIRA (ideia 18): só nos objetos-canhão do catálogo. */}
+        {ehPecaDeCanhao(prop.mobilia) && (
+          <FichaDoObjetoLembrada id="canhao" titulo={SECAO_DO_CANHAO} icone="mira" padrao resumo={resumoDoCanhao(canhaoLigado(prop), prop.canhao === undefined ? '' : resolverCanhao(prop.canhao).nome, prop.canhao === undefined ? 0 : resolverCanhao(prop.canhao).max)}>
+            <CanhaoDoObjetoFicha prop={prop} />
           </FichaDoObjetoLembrada>
         )}
         {/* R4.3 da rotina de NPC: qualquer peça vira alarme (o item no chão, não). */}

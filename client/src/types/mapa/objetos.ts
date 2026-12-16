@@ -136,11 +136,37 @@ export interface AlarmeDoObjeto {
   desligado?: true
 }
 
+/** As especialidades do canhão que atira (`regras/canhao.ts`, `MODELOS_DO_CANHAO`). */
+export type ModeloDoCanhao = 'muralha' | 'morteiro' | 'orgao' | 'antiaereo' | 'jato' | 'gigante'
+
+/**
+ * "CANHÃO QUE ATIRA" (ideia 18 da imersão, protótipo `docs/design/imersao/canhao/`): o mestre marca num objeto-canhão a
+ * especialidade, o alcance, o dano, o tremor, de que lado ele é e quem pode pegar. Cada número é opção: ausente = o do
+ * modelo. Só do mestre: o recorte do jogador nunca leva o campo (`lib/nevoa/pecasParaJogador.ts` é lista branca).
+ */
+export interface CanhaoDoObjeto {
+  modelo: ModeloDoCanhao
+  /** Do grupo (a jogadora perto pode pegar, se `quem` deixa) ou inimigo (só o mestre pega). */
+  lado: 'grupo' | 'inimigo'
+  /** Quem pode pegar: só o mestre, ou o mestre e as jogadoras perto. */
+  quem: 'mestre' | 'todos'
+  /** O alcance máximo, em casas. Ausente = o do modelo. */
+  alcance?: number
+  /** O dano de cada bala. Ausente = o do modelo. */
+  dano?: number
+  /** O tremor da queda: 0 nada, 1 leve, 2 médio, 3 o andar inteiro. Ausente = o do modelo. */
+  tremor?: 0 | 1 | 2 | 3
+  /** Desligado pelo mestre sem perder os valores. Ausente = ligado. */
+  desligado?: true
+}
+
 export interface Prop extends PlayerSecret, NoPiso, NaCamada {
   id: string
   src: string
   /** R4.3: a peça é um alarme (`AlarmeDoObjeto`). Ausente = não é. */
   alarme?: AlarmeDoObjeto
+  /** Ideia 18: a peça é um canhão que atira (`CanhaoDoObjeto`). Ausente = só enfeite. */
+  canhao?: CanhaoDoObjeto
   /**
    * "Corta a água" da comporta (`CorteDaAgua`). Só na comporta. A comporta nova nasce com ele ligado; ausente =
    * desligado (a comporta de antes de 14/12/2026 não mexe na água, então mapa antigo abre igual).

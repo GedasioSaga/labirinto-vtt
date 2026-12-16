@@ -26,6 +26,7 @@ import { PaginaMesa } from '../components/livro/PaginaMesa'
 import { TopoDaSala } from '../components/livro/TopoDaSala'
 import { AtalhoDoCronometro, VigiaDoCronometro } from './cronometroDoMestre'
 import { VigiaDasPocas } from './vigiaDasPocas'
+import { CanhaoNoEditor } from './canhaoNoEditor'
 import { ruidoDoMestre, VigiaDosJogadoresDaVida } from './vidaNoEditor'
 import type { useFichaAFrente } from '../components/livro/useFichaAFrente'
 import { MundoDoLivro } from '../components/livros/MundoDoLivro'
@@ -473,6 +474,8 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
         pausarCena={(sceneId) => handleToggleScenePause(sceneId, true)}
         fichasDosJogadores={() => new Set(roomPlayers.flatMap((player) => player.tokenIds))}
       />
+      {/* CANHÃO QUE ATIRA (ideia 18): a mira do canhão pego, a bala, a queda e a carta do tiro. */}
+      <CanhaoNoEditor hostBridgeRef={hostBridgeRef} />
     </div>
   )
 }
