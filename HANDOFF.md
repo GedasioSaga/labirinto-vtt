@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 16/12/2026 11:05.
+Atualizado em 16/12/2026 12:27.
 
 ## Objetivo
 /goal do dono de 14/12 às 23:01, literal no topo de `PEDIDOS.md`: **mecânicas novas e gente viva no programa** (itens 1 a 10). Prazos: 1 a 3 até 16/12; 4 até 17/12; 5 até 20/12; 7 a 9 até 21/12; 6 até 24/12; 10 até 28/12. Conselho no fim de cada coisa, **no máximo 3 voltas**. O dono liberou publicar sozinho nesta sessão (14/12 23:03). Em 15/12 ele pediu duas vezes menos teste: às 09:53 ("chega de tanto teste, publica logo") e às 18:12, sobre a rotina ("já gostei do resultado, vá em frente"). Com isso a rotina fica aprovada por ele, sem conselho, e cada parte leva só o teste essencial: tipos, guarda, segredo, campanha e 1 jornada por cliques.
@@ -17,22 +17,20 @@ Noite de 15/12, por ordem do dono (22:03): máximo de 3 testes certeiros por coi
 | 6. Parte 3 | FECHADO: sala que inunda (volta 3), rastros (volta 2), plataformas (volta 2; p95 16,8/16,8 em `eaf34c678`). Publicado: inundação na 0.6.44, rastros e plataformas na 0.6.45 |
 | 7. Peso no app | PASSOU (`3cb68e74a`); dívida: mestre 33 ms a 1920 no navegador com a rotina |
 | 8. Gente de fundo | FECHADO (0.6.44) |
-| 9. Rotina | Publicada na 0.6.44 (aprovada pelo dono 15/12 18:12). Robô 29,5/38,5/0%, 0 parede/0 preso: direto e correndo na meta; o cuidado depende do esconderijo (fora do goal) |
+| 9. Rotina | FECHADO: robô 71,0 / 43,0 / 0%, 0 parede/0 preso (`b28b47b23`, publicado na 0.6.47) |
 | 10. Protótipos | FECHADO: canhão (0.6.44), som pela porta e mundo que muda (0.6.45), vista (volta 3, 0.6.46) |
 | Pedido novo (21:58) | Perigo/Gás APROVADO (0.6.44) |
 | Organização | Revisores: gás, rastros, som, canhão, mundo, plataformas; arrumações feitas (`71464b0cf`, `108aafcb6`, `9cb323354`, `d580cb9d6`, `e58155489`, `8e53fd40d`) |
 
-- **Versões desta sessão:** 0.6.44 às 04:10, 0.6.45 às 07:10 e 0.6.46 às 11:03 (conserto da gente de fundo e vista). Os três `latest.json` foram conferidos por fora.
-- **Na main, fora de versão:** a arrumação da vista (`bf18b6e97`, `f9e2f06bb`).
+- **Versões desta sessão:** 0.6.44 (04:10), 0.6.45 (07:10), 0.6.46 (11:03) e 0.6.47 (12:25). Os quatro `latest.json` foram conferidos por fora.
 - **Disco:** é o gargalo. As duas publicações esperaram de 1 a 1,5 h pelo piso de 8 GB. Liberei `_npx`, chromium-1200 e 22 caches `.vite-<porta>`.
 
 ## Próximos passos
-1. O goal de 14/12 está fechado (itens 1 a 10), salvo o "com cuidado" do robô, que depende do esconderijo. Esperar o dono.
-2. A próxima versão leva a arrumação da vista; antes, rodar a jornada da vista uma vez com disco (não rodou após a arrumação).
+1. O goal de 14/12 está FECHADO (itens 1 a 10). Esperar o dono.
+2. Rodar uma vez, com disco, a jornada da vista e a `e2e/rotina-guarda-alcanca.spec.ts` (cortadas na 0.6.47 pelo "faz logo").
 3. As filas de acabamento no PEDIDOS: canhão (o morteiro inimigo sem círculo primeiro), vista (a miniatura do mestre no Ao vivo), som (conferir a cunha na névoa), mundo (o menu Trancar), plataformas (quem fica vê sair vazia), rastros, gás, inundação.
 
 **Para o dono decidir:**
-   - liberar o esconderijo na furtividade (o "com cuidado" do robô só sobe com ele) ou aceitar 29,5%;
    - apagar `tmp\\indice-r43` (121 MB, 2 junções node_modules; o modo automático barrou);
    - a dívida dos 33 ms do mestre a 1920 no navegador com a rotina;
    - a pegada molhada com valor de casas no painel; a viagem do elevador obedecer à chave "efeitos do mapa" da jogadora;
