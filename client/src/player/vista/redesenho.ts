@@ -226,9 +226,15 @@ export function criarRedesenho(
     // camada de sombras — a parte que pesa na memória do celular fraco.
     // POÇAS: só o desenho do recorte; repinta só quando ele muda (`pocasNaCena.ts`).
     naCamada('pocas', () => scene.pocas.atualizar(currentMap.pocas, currentMap.grid))
-    // PLATAFORMAS: a do piso dela ou o vão; a viagem anda pelo relógio do desenho, nunca com movimento reduzido.
+    // PLATAFORMAS: a do piso dela ou o vão; a viagem anda pelo relógio do desenho, nunca com movimento reduzido nem
+    // com "Efeitos do mapa" desligado (aí troca de parada direto, como o gás logo abaixo fica parado).
     // A ficha em cima da plataforma que anda vai na pose dela (encolhe e escurece junto; `pixi/fichasNaPlataforma.ts`).
-    naCamada('plataformas', () => scene.plataformas.atualizar(currentMap.plataformasVistas, currentMap.grid, !prefersReducedMotion(), currentMap.tokens))
+    naCamada('plataformas', () => scene.plataformas.atualizar(
+      currentMap.plataformasVistas,
+      currentMap.grid,
+      !prefersReducedMotion() && efeitosDoMapaLigados(currentSettings),
+      currentMap.tokens,
+    ))
     // GÁS PINTADO: só as casas do recorte; repinta só quando o desenho muda (`gasPintadoNaCena.ts`).
     naCamada('gas pintado', () => scene.gasPintado.atualizar(currentMap.gas, currentMap.grid, { animar: efeitosDoMapaLigados(currentSettings), leve: modoLeve }))
     naCamada('carimbos', () => scene.carimbos.atualizar(
