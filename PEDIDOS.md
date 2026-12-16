@@ -7,6 +7,7 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
 ## Em andamento
 
+- **Ferramenta Perigo com o Gás pintado: APROVADA pelo conselho na volta 2, 15/12 23:51 (hora do `date`)** (`833522c46`, `27567e57a`, `16402d587`). O botão Perigo, com Poça e Gás, fica no lugar da Poça. O gás se pinta a pincel (1 a 8 casas, cor, Pintar/Apagar, Alt, Ctrl+Z, "Tirar todo o gás da cena" com 2 cliques). Quem entra ou atravessa o gás faz a Caixa perguntar ("Lara entrou no gás." [Dano 2] [Envenenado] [Nada]); nada sai sozinho. A jogadora vê só o que conhece. p95 de 16,8 ms com a rotina ligada. Acabamentos que não travam, para depois: prints do gás apagado, da travessia e da resposta pronta acesa; contorno nos botões da Caixa; o rótulo do "Outro dano"; a cor do gás na frase; a ficha que anda em L (o vigia confere a reta); a borda esfumada.
 - **Sala que inunda (6a): o que ficou de fora das voltas 1 e 2 do conselho.** 15/12 22:57 (hora do `date`), anotado pelo Claude na volta 2 (uma linha por pendência; nenhuma impede a aprovação):
   - O "anda devagar": não existe. O campo `limiarLento` saiu do código na volta 2 (era lido e gravado sem efeito); voltar a ele pede o passo dobrado no `moveValidation`, nos dois lados.
   - O "Transbordar" (a água que passa da sala para as vizinhas): não feito.
