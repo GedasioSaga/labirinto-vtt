@@ -3,6 +3,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import type { HostBridgeDeps } from '../net/hostBridge'
 import { hostPlayerChanges } from '../net/playerChanges'
+import { mundoQueMudaNoApp } from './mundoQueMudaNoApp'
 import { setPinPassageFromRequest } from '../net/pinPassageFromRequest'
 import { createSignalRouter } from '../net/chamadoDeFundo'
 import type { SalaNoLobby } from '../net/nuvem/salaNoLobby'
@@ -117,6 +118,8 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
     applyCaravanMoves,
     // "Destrancar e abrir" do mestre ao pedido da porta trancada (passo do Ctrl+Z dele).
     unlockAndOpenDoor: unlockAndOpenDoorFromRequest,
+    // O MUNDO QUE MUDA (ideia 8): o gatilho acionado muda o estado da aventura, como o painel de estados.
+    ...mundoQueMudaNoApp,
     // "Deixar" do mestre ao pedido de esconder-se (passo do Ctrl+Z dele).
     hideToken: hideTokenFromRequest,
     // "Passar para pede" do pedido pelo pino trancado: o pino muda de modo

@@ -8,7 +8,7 @@ import { type PedidoDevagar } from '../protocoloDoDevagar'
 import { type HostResult } from './resultadoDaSessao'
 import { type DoorToggleMessage, type DoorToggleRejection, type DoorUseKeyMessage, type DoorBarMessage, type PinBarMessage, type DoorRequestMessage, type DoorRequestRejection, type DoorRequestAnswer, type HostMessage, type TokenHideRequestMessage, type TokenHideRejection, type PinTakeRejection, type PinTakeMessage, type PinBuyMessage, type PinBuyRejection, type PinLeverMessage, type PinLeverRejection } from '../protocol'
 import { fichaDoLadoAlcanca, type LadoDaPorta, ladoDaPorta } from '../../lib/ferrolho'
-import { type DoorKeyUse, type BarDispute, type TrancaAviso, type DoorRequest, type HideRequest, type ItemRequest, type PurchaseRequest, type PlayerStatus } from './tiposDosPedidos'
+import { type DoorKeyUse, type BarDispute, type TrancaAviso, type DoorRequest, type HideRequest, type ItemRequest, type PurchaseRequest, type PlayerStatus, type PedidoDoMundo } from './tiposDosPedidos'
 import { type Ferrolho, type PendingDoor, type PendingHide, type PendingItem, type PendingPurchase, type PlayerRecord, type PendingBarDispute, type Barra } from './registrosDaSessao'
 import { passageOf, pinSummary } from '../../lib/pins'
 import { alcancaPino } from '../../regras/alcance'
@@ -21,6 +21,8 @@ import { itemAVenda, textoDoPrecoDaBanca, precoEmMoedas } from '../../lib/loja'
 import { bolsaPaga } from '../../lib/vendaDaLoja'
 import { moedasDe } from '../../lib/troca'
 import { aguaLigadaDe, nivelAoPuxar, linkedDoorOf } from '../../lib/lever'
+import { objetoMudaOMundo } from '../../regras/mundoQueMuda'
+import { fichaAlcancaObjeto } from '../objetoNoHost'
 import { type PlayerMemory } from '../memoriaNoHost'
 
 // PORTAS E PINOS NA SESSÃO: abrir e fechar porta, a chave, o ferrolho e a barra do pino,
@@ -606,26 +608,66 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
     const owned = new Set(ownership[playerId] ?? [])
     // ALCANCE PELO OBJETO (J9): pelo recorte dele, a mesma conta da tela.
     if (!view.map.tokens.some((t) => owned.has(t.id) && alcancaPino(t, pin, map.grid, alcancePeloObjeto(view.map)))) return reject('far')
+    // O MUNDO QUE MUDA (ideia 8): a alavanca ligada a um estado pede a mudança ao app, que decide com a aventura
+    // (perguntar ao mestre, o valor, a volta). A mão desce na hora com a frase de sempre: a demora e o que muda não
+    // contam nada a quem puxou, nem quando o mundo já está no valor.
+    const mundo = pin.mudaOMundo === undefined ? {} : { mudarOMundo: pedidoDoMundo('pino', pin.id, scene, world, playerId, record.name) }
+    const pulled: HostResult['outbound'] = [{ clientId, msg: { type: 'pin.lever.answer', answer: 'pulled' } }]
     // A água ligada (08/12/2026): troca o nível, sem precisar estar à vista (a válvula mexe na água de outra sala).
     const agua = aguaLigadaDe(map, pin)
     if (agua !== null) {
       return {
-        outbound: [{ clientId, msg: { type: 'pin.lever.answer', answer: 'pulled' } }],
+        outbound: pulled,
         applyNivelDaAgua: { aguaId: agua.id, nivel: nivelAoPuxar(agua), ...backgroundSceneId(scene, world), ...backgroundSceneName(scene, world), playerId, playerName: record.name },
+        ...mundo,
       }
     }
     const door = linkedDoorOf(map, pin)
-    if (door === null || door.door.locked) return reject('stuck')
+    if (door === null || door.door.locked) return pin.mudaOMundo === undefined ? reject('stuck') : { outbound: pulled, ...mundo }
 
     return {
-      outbound: [{ clientId, msg: { type: 'pin.lever.answer', answer: 'pulled' } }],
+      outbound: pulled,
       applyDoor: { wallId: door.id, open: !door.door.open, ...backgroundSceneId(scene, world), playerId, playerName: record.name },
+      ...mundo,
     }
+  }
+
+  /** O pedido de mudança do mundo que vai ao app: só de onde veio e quem puxou. O que muda o app decide. */
+  function pedidoDoMundo(tipo: PedidoDoMundo['origem']['tipo'], id: string, scene: HostScene, world: HostWorld, playerId: string, playerName: string): PedidoDoMundo {
+    return { origem: { tipo, id }, ...backgroundSceneId(scene, world), ...backgroundSceneName(scene, world), playerId, playerName }
+  }
+
+  /**
+   * O MUNDO QUE MUDA (ideia 8) pelo OBJETO: alavanca de parede, roda de válvula, painel, disjuntor. As mesmas regras
+   * da alavanca: jogando, cena sem pausa, o objeto no recorte DELE e uma ficha dele encostada. Todo objeto desses
+   * responde igual, ligado ou não: o jogador nunca descobre qual faz alguma coisa pela resposta.
+   */
+  function handleObjetoAcionar(clientId: string, msg: { propId: string }, world: HostWorld): HostResult {
+    const playerId = byClient.get(clientId)
+    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
+    const record = players.get(playerId)
+    if (record === undefined || statusOf(playerId) !== 'playing') return { outbound: [] }
+    const scene = sceneFor(playerId, world)
+    if (scene === null || inPausedScene(scene)) return { outbound: [] }
+    if (!withinDoorLimit(lastLeverAt, playerId)) return { outbound: [] }
+    const reject = (reason: PinLeverRejection): HostResult => reply(clientId, { type: 'pin.lever.rejected', reason })
+    const map = scene.map
+    const prop = map.props.find((p) => p.id === msg.propId)
+    if (prop === undefined || !objetoMudaOMundo(prop.mobilia)) return reject('unavailable')
+    const memory = memoryFor(playerId, map, world)
+    const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
+    if (!view.map.props.some((p) => p.id === prop.id)) return reject('unavailable')
+    const owned = new Set(ownership[playerId] ?? [])
+    const pelosObjetos = alcancePeloObjeto(view.map)
+    if (!view.map.tokens.some((t) => owned.has(t.id) && fichaAlcancaObjeto(t, prop, map.grid, pelosObjetos))) return reject('far')
+    const pulled: HostResult['outbound'] = [{ clientId, msg: { type: 'pin.lever.answer', answer: 'pulled' } }]
+    if (prop.mudaOMundo === undefined) return { outbound: pulled }
+    return { outbound: pulled, mudarOMundo: pedidoDoMundo('objeto', prop.id, scene, world, playerId, record.name) }
   }
 
   return {
     esperaDaJanela, darDevagar, backgroundSceneName, doorSeenBy, handleDoorToggle, handleDoorRequest,
-    handleHideRequest, handleDoorUseKey, handleDoorBar, handlePinBar, handlePinTake, handlePinBuy, handlePinLever,
+    handleHideRequest, handleDoorUseKey, handleDoorBar, handlePinBar, handlePinTake, handlePinBuy, handlePinLever, handleObjetoAcionar,
     findPendingItem, takeResult, findPendingPurchase, findPendingDoor, doorAnswer, findPendingHide, hideableTokenOf,
   }
 }

@@ -72,6 +72,7 @@ export interface ContextoDaRota {
   handlePointAction: (clientId: string, msg: PointActionMessage, world: HostWorld) => HostResult
   handleDiceRoll: (clientId: string, msg: DiceRollMessage) => HostResult
   handlePinLever: (clientId: string, msg: PinLeverMessage, world: HostWorld) => HostResult
+  handleObjetoAcionar: (clientId: string, msg: { propId: string }, world: HostWorld) => HostResult
   handleSeatClaim: (clientId: string, msg: SeatClaimMessage, world: HostWorld) => HostResult
   handlePinRead: (clientId: string, msg: PinReadMessage) => HostResult
   handleCenarioLido: (clientId: string, msg: CenarioLidoMessage, world: HostWorld) => HostResult
@@ -112,7 +113,7 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
     handleCabineCall, handlePlayerLaser, handleMedidaDoJogador, handleMiraDaBatalha, handleBatalha, handleBatalhaDBT,
     handleClueRead, handleCluePeers, handleClueShow, handlePinTake, handlePinBuy, handleItemGive, handleCoinsGive,
     handleTradeAnswer, handleTradeCounter, handleCallRaise, handleMyNotesSet, handleCallLower, handlePointAction, handleDiceRoll,
-    handlePinLever, handleSeatClaim, handlePinRead, handleCenarioLido, handleSecretCheckAnswer, handleViewSwitch, handleMapShare,
+    handlePinLever, handleObjetoAcionar, handleSeatClaim, handlePinRead, handleCenarioLido, handleSecretCheckAnswer, handleViewSwitch, handleMapShare,
     handlePinAnswer, handleMarkPlace, handleTokenAction, handleWaitSet, handleWaitClear, handleAway, handleRouteShow,
     handleLetterPeers, handleLetterSend, handleTokenPiso, handleVehicleBoard, handleVehicleLeave, handleChatSend, handleDanca,
     handleFogo, handleBolha, handleAlavanca, handlePesca, handleObjeto, handlePuzzle, handleDocumento, handleTiro,
@@ -312,6 +313,8 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
       case 'objeto.abrir':
       case 'objeto.venceu':
         return handleObjeto(clientId, msg, world)
+      case 'objeto.acionar':
+        return handleObjetoAcionar(clientId, msg, world)
       case 'puzzle.entrar':
       case 'puzzle.acao':
       case 'puzzle.sair':

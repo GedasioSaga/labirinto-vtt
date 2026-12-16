@@ -2,6 +2,7 @@ import type { Pin } from '../../types/map'
 import { parseTransicao } from '../../transicoes/catalogo'
 import { parseCenario } from '../../cenario/catalogo'
 import { regraDePinoDoArquivo } from '../estadoDoMundo'
+import { gatilhoDoArquivo } from '../../regras/mundoQueMuda'
 import { readDoorKey } from '../doorKey'
 import { readFonteNoPreludio } from '../fonteNoPreludio'
 import { ehCasasAoChegar, ehQuandoDoCenario } from '../cenarioDoPino'
@@ -149,6 +150,8 @@ export function lerPinoDoArquivo(p: Pin): Pin {
     portaLigada: readPinLeverDoor(p.portaLigada),
     // ALAVANCA LIGADA A UMA ÁGUA (08/12/2026): a mesma leitura. As duas ligações juntas (arquivo editado à mão): vale a porta.
     aguaLigada: readPinLeverDoor(p.portaLigada) === undefined ? readPinLeverDoor(p.aguaLigada) : undefined,
+    // O MUNDO QUE MUDA (ideia 8): só da alavanca; sem estado ou sem valor sai (a alavanca fica como era), o resto tem padrão.
+    mudaOMundo: p.kind === 'alavanca' ? gatilhoDoArquivo(p.mudaOMundo) : undefined,
     // MINIGAME: campo NOVO e OPCIONAL, só do pino de minigame — conferido
     // campo a campo por `lerMinigameDoArquivo`. Pino de minigame sem desafio
     // que preste ganha o padrão (sem ele não haveria o que propor); em outro

@@ -51,7 +51,7 @@ export { VISION_RADIUS_MIN, VISION_RADIUS_MAX, VISION_RADIUS_STEP, PLAYER_LASER_
 export { ownTokenIdsOf } from './sessao/resultadoDaSessao'
 export type { HostResult, GiveMapOutcome, AbaloResult, TradeUpdate, TradeProposeRefusal, TradeProposeResult, SeatClaim, ReturnCandidate, ReclaimedSeat, ContaEntrou, PersonagemSemToken, FichasPeloNome, EntradaComConta, AreaTriggerEntryNotice, HazardEntryNotice, SecretCheckState, HeldTokens, PassagemNoPainel, PlayerInfo, PlayerNoteDelivery, PinClueState } from './sessao/resultadoDaSessao'
 export { PEEK_DURATION_MS, peekNoticeText } from './sessao/tiposDosPedidos'
-export type { Outbound, AppliedMove, AppliedDoor, AppliedNivelDaAgua, DoorRequest, HideRequest, DoorKeyUse, PinKeyUse, ItemRequest, PedidoAoNpc, EntregaDoNpc, AlvoDaEntrega, AvisoDaFichaQueDeu, PurchaseRequest, AppliedItems, AppliedPiso, AppliedVehicle, AppliedTokenEdit, AppliedPersonagem, TravelRequest, ChamadaParaMestre, TravelCancelled, FrozenTravel, TrancaAviso, Doacao, BarDispute, TravelRequestStatus, TokenActionRequest, AppliedTransfer, CaravanStop, MapChangeCause, CaravanFollow, CaravanArrival, EntourageSeat, GatherArrival, AppliedLock, AppliedMark, LockAttempt, HostSignal, HostPlayerLaser, HostMedidaDoJogador, MasterCall, CallTarget, PointActionRequest, HostPeek, LetterRequest, MasterChatState, PartesDoBroadcast } from './sessao/tiposDosPedidos'
+export type { Outbound, AppliedMove, AppliedDoor, AppliedNivelDaAgua, PedidoDoMundo, DoorRequest, HideRequest, DoorKeyUse, PinKeyUse, ItemRequest, PedidoAoNpc, EntregaDoNpc, AlvoDaEntrega, AvisoDaFichaQueDeu, PurchaseRequest, AppliedItems, AppliedPiso, AppliedVehicle, AppliedTokenEdit, AppliedPersonagem, TravelRequest, ChamadaParaMestre, TravelCancelled, FrozenTravel, TrancaAviso, Doacao, BarDispute, TravelRequestStatus, TokenActionRequest, AppliedTransfer, CaravanStop, MapChangeCause, CaravanFollow, CaravanArrival, EntourageSeat, GatherArrival, AppliedLock, AppliedMark, LockAttempt, HostSignal, HostPlayerLaser, HostMedidaDoJogador, MasterCall, CallTarget, PointActionRequest, HostPeek, LetterRequest, MasterChatState, PartesDoBroadcast } from './sessao/tiposDosPedidos'
 export { singleSceneWorld, travelPinsClearance, tableSceneKey, MAX_TABLE_SCREENS } from './sessao/mundoDaSessao'
 export type { HostScene, HostWorld, HostMapSource } from './sessao/mundoDaSessao'
 
@@ -429,7 +429,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   // PORTAS E PINOS: a porta, a chave, o ferrolho, a barra, esconder-se, pegar, comprar e a alavanca (sessao/portasEPinosNaSessao.ts).
   const {
     esperaDaJanela, darDevagar, backgroundSceneName, doorSeenBy, handleDoorToggle, handleDoorRequest,
-    handleHideRequest, handleDoorUseKey, handleDoorBar, handlePinBar, handlePinTake, handlePinBuy, handlePinLever,
+    handleHideRequest, handleDoorUseKey, handleDoorBar, handlePinBar, handlePinTake, handlePinBuy, handlePinLever, handleObjetoAcionar,
     findPendingItem, takeResult, findPendingPurchase, findPendingDoor, doorAnswer, findPendingHide, hideableTokenOf,
   } = criarPortasEPinosNaSessao({
     now, randomId, players, byClient, ownership, lastDoorToggleAt, pendingDoors, lastDoorRequestAt, pendingHides,
@@ -639,7 +639,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     handleCabineCall, handlePlayerLaser, handleMedidaDoJogador, handleMiraDaBatalha, handleBatalha, handleBatalhaDBT,
     handleClueRead, handleCluePeers, handleClueShow, handlePinTake, handlePinBuy, handleItemGive, handleCoinsGive,
     handleTradeAnswer, handleTradeCounter, handleCallRaise, handleMyNotesSet, handleCallLower, handlePointAction, handleDiceRoll,
-    handlePinLever, handleSeatClaim, handlePinRead, handleCenarioLido, handleSecretCheckAnswer, handleViewSwitch, handleMapShare,
+    handlePinLever, handleObjetoAcionar, handleSeatClaim, handlePinRead, handleCenarioLido, handleSecretCheckAnswer, handleViewSwitch, handleMapShare,
     handlePinAnswer, handleMarkPlace, handleTokenAction, handleWaitSet, handleWaitClear, handleAway, handleRouteShow,
     handleLetterPeers, handleLetterSend, handleTokenPiso, handleVehicleBoard, handleVehicleLeave, handleChatSend, handleDanca,
     handleFogo, handleBolha, handleAlavanca, handlePesca, handleObjeto, handlePuzzle, handleDocumento, handleTiro,

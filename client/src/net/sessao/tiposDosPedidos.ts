@@ -55,6 +55,20 @@ export interface AppliedDoor {
  * trocou ao puxar. O integrador aplica no mapa do mestre (fora do Ctrl+Z dele)
  * e mostra quem puxou; o jogador vê a água pelo recorte, como a porta.
  */
+/**
+ * O MUNDO QUE MUDA (ideia 8): o jogador acionou um gatilho (pino de alavanca ou objeto) ligado a um estado da
+ * aventura. Vai só ao app do mestre: ele lê a ligação na cena e decide (perguntar, o valor, a volta). Nada disto vai
+ * ao jogador, que recebeu o "pulled" de sempre.
+ */
+export interface PedidoDoMundo {
+  origem: { tipo: 'pino' | 'objeto'; id: string }
+  /** Cena de FUNDO onde está o gatilho (ausente = a aberta). */
+  sceneId?: string
+  sceneName?: string
+  playerId: string
+  playerName: string
+}
+
 export interface AppliedNivelDaAgua {
   aguaId: string
   nivel: 'alta' | 'baixa'

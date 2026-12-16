@@ -13,7 +13,7 @@ import type { ToastSink } from '../avisosDaPonte'
 import type { DancaDesfechoSinal } from '../dancaNoHost'
 import type { AppliedDocumento } from '../documentoNoHost'
 import type { PortaDasContas, VeredictoDaConta } from '../entradaComConta'
-import type { AppliedDoor, AppliedItems, AppliedMark, AppliedNivelDaAgua, AppliedTransfer, BarDispute, ChamadaParaMestre, ContaEntrou, Doacao, DoorRequest, FichasPeloNome, HideRequest, HostPeek, HostResult, HostSession, HostWorld, ItemRequest, LetterRequest, LockAttempt, MasterCall, PartesDoBroadcast, PedidoAoNpc, PersonagemSemToken, PlayerInfo, PointActionRequest, PurchaseRequest, ReclaimedSeat, ReturnCandidate, SeatClaim, TokenActionRequest, TradeUpdate, TrancaAviso, TravelCancelled, TravelRequest } from '../hostSession'
+import type { AppliedDoor, AppliedItems, AppliedMark, AppliedNivelDaAgua, AppliedTransfer, BarDispute, ChamadaParaMestre, ContaEntrou, Doacao, DoorRequest, FichasPeloNome, HideRequest, HostPeek, HostResult, HostSession, HostWorld, ItemRequest, LetterRequest, LockAttempt, MasterCall, PartesDoBroadcast, PedidoAoNpc, PedidoDoMundo, PersonagemSemToken, PlayerInfo, PointActionRequest, PurchaseRequest, ReclaimedSeat, ReturnCandidate, SeatClaim, TokenActionRequest, TradeUpdate, TrancaAviso, TravelCancelled, TravelRequest } from '../hostSession'
 import type { AppliedObjetoAberto } from '../objetoNoHost'
 import { lerCutsceneCarregando, lerCutscenePronta, lerCutsceneVideoDoJogador, parsePlayerMessage, parseSomFalhou, type CutsceneVideoDoJogador, type SomFalhouMessage } from '../protocol'
 import type { AppliedPuzzle } from '../puzzleNoHost'
@@ -77,6 +77,8 @@ export interface ContextoDasMensagens {
   announceTrade: (update: TradeUpdate) => void
   applyDoorAndBroadcast: (door: AppliedDoor) => void
   applyNivelDaAguaAndBroadcast: (agua: AppliedNivelDaAgua) => void
+  /** O MUNDO QUE MUDA (ideia 8): o gatilho acionado, para o mestre deixar (ou mudar na hora). */
+  pedirMudancaDoMundo: (pedido: PedidoDoMundo) => void
   announceTranca: (aviso: TrancaAviso) => void
   announceDoacao: (doacao: Doacao) => void
   askBarDispute: (dispute: BarDispute) => void
@@ -151,6 +153,7 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
     announceTrade,
     applyDoorAndBroadcast,
     applyNivelDaAguaAndBroadcast,
+    pedirMudancaDoMundo,
     announceTranca,
     announceDoacao,
     askBarDispute,
@@ -358,6 +361,7 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
       if (result.applyDoor.unlock !== true && result.trancaAviso === undefined) announceDoor(result.applyDoor)
     }
     if (result.applyNivelDaAgua !== undefined) applyNivelDaAguaAndBroadcast(result.applyNivelDaAgua)
+    if (result.mudarOMundo !== undefined) pedirMudancaDoMundo(result.mudarOMundo)
     if (result.trancaAviso !== undefined) {
       announceTranca(result.trancaAviso)
       // Ferrolho sem porta a mexer, ou barra de pino: só a sessão mudou, e a

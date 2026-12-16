@@ -436,6 +436,7 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
       return parsePescaPlayerMessage(value)
     case 'objeto.abrir':
     case 'objeto.venceu':
+    case 'objeto.acionar':
       return parseObjetoPlayerMessage(value)
     case 'puzzle.entrar':
     case 'puzzle.acao':

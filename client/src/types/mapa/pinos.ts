@@ -5,7 +5,7 @@ import type { CenarioDoPino } from '../../cenario/catalogo'
 import type { FalaDoPino, FalaParaJogador, QuandoDoCenario } from '../cenarioEFalas'
 import type { MinigameDoPino, MinigameVisivel } from '../../minigames/tipos'
 import type { NaCamada, PlayerSecret } from './camadas'
-import type { RegraDeEstado } from './estadoDoMundo'
+import type { GatilhoDoMundo, RegraDeEstado } from './estadoDoMundo'
 import type { DadosDoItem, PinItem } from './itens'
 import type { NoPiso } from './pisos'
 
@@ -500,6 +500,12 @@ export interface Pin extends PlayerSecret, NoPiso, NaCamada {
    * jogador, como `portaLigada`. A 0.6.30 ignora: a alavanca fica solta.
    */
   aguaLigada?: string
+  /**
+   * O MUNDO QUE MUDA (ideia 8), só da ALAVANCA: o estado da aventura que ela troca ao ser puxada
+   * (`regras/mundoQueMuda.ts`). Vale junto com a porta ou a água ligada. NUNCA sai no recorte do jogador: ele só vê
+   * o mundo depois da mudança. Ausente = a alavanca não mexe em estado nenhum, que é todo mapa de antes.
+   */
+  mudaOMundo?: GatilhoDoMundo
   /**
    * Só do MINIGAME: o desafio inteiro do jogo escolhido — a dança (NPC, fala,
    * música, nota mínima, prêmio e consequência) ou a pesca (NPC, fala, lago,

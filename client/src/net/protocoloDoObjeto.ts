@@ -5,7 +5,8 @@
  * `error invalid_message`.
  *
  *  - jogador → mestre: `objeto.abrir` (encostou e tocou no objeto) e
- *    `objeto.venceu` (o minigame da tela dele abriu);
+ *    `objeto.venceu` (o minigame da tela dele abriu); `objeto.acionar` (O MUNDO QUE
+ *    MUDA, ideia 8: puxou a alavanca, girou a roda; a resposta é a da alavanca, `pin.lever.*`);
  *  - mestre → jogador: `objeto.jogo` (o jogo, a semente e a dificuldade, só a
  *    quem pediu), `objeto.desfecho` (o que havia dentro e a armadilha, SÓ
  *    depois da vitória) e `objeto.recusado`.
@@ -65,7 +66,10 @@ export interface DesfechoDoObjetoNoFio {
   turnos: number
 }
 
-export type ObjetoPlayerMessage = { type: 'objeto.abrir'; propId: string } | { type: 'objeto.venceu'; sessao: string; propId: string }
+export type ObjetoPlayerMessage =
+  | { type: 'objeto.abrir'; propId: string }
+  | { type: 'objeto.venceu'; sessao: string; propId: string }
+  | { type: 'objeto.acionar'; propId: string }
 
 export type ObjetoHostMessage =
   | { type: 'objeto.jogo'; sessao: string; propId: string; jogo: JogoDoObjetoNoFio; nome: string; semente: number; dificuldade: DificuldadeDoObjeto }
@@ -88,6 +92,7 @@ function umDaLista<T extends string>(lista: readonly T[], value: unknown): T | u
 export function parseObjetoPlayerMessage(value: unknown): ObjetoPlayerMessage | null {
   if (!isRecord(value) || !textoAte(value.propId, OBJETO_ID_MAX)) return null
   if (value.type === 'objeto.abrir') return { type: 'objeto.abrir', propId: value.propId }
+  if (value.type === 'objeto.acionar') return { type: 'objeto.acionar', propId: value.propId }
   if (value.type === 'objeto.venceu' && textoAte(value.sessao, OBJETO_SESSAO_MAX)) return { type: 'objeto.venceu', sessao: value.sessao, propId: value.propId }
   return null
 }

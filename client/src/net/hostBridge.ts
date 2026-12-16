@@ -24,6 +24,7 @@ import { criarCutsceneEmVideoNaPonte } from './ponte/cutsceneEmVideoNaPonte'
 import { criarGravacoesNaPonte } from './ponte/gravacoesNaPonte'
 import { criarItensETrocasNaPonte } from './ponte/itensETrocasNaPonte'
 import { criarPortasEEsconderijosNaPonte } from './ponte/portasEEsconderijosNaPonte'
+import { criarMundoQueMudaNaPonte } from './ponte/mundoQueMudaNaPonte'
 import { criarChamadasEAcoesNaPonte } from './ponte/chamadasEAcoesNaPonte'
 import { criarPassagensNaPonte } from './ponte/passagensNaPonte'
 import { criarVoltasEAvisosNaPonte } from './ponte/voltasEAvisosNaPonte'
@@ -457,6 +458,9 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     broadcastNow,
   })
 
+  // O MUNDO QUE MUDA (ideia 8): o gatilho acionado vira pedido ao mestre (ou muda na hora), pela store do app.
+  const { pedirMudancaDoMundo } = criarMundoQueMudaNaPonte({ deps, toastSink, lerSessao: () => session, broadcastNow })
+
   /** Guarda o motivo no topo dos recentes: repetido sobe, e só os `TRAVEL_DENY_RECENTS_MAX` mais novos ficam. */
   const rememberDenyReason = (motivo: string) => {
     travelDenyRecents = [motivo, ...travelDenyRecents.filter((texto) => texto !== motivo)].slice(0, TRAVEL_DENY_RECENTS_MAX)
@@ -584,6 +588,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     announceTrade,
     applyDoorAndBroadcast,
     applyNivelDaAguaAndBroadcast,
+    pedirMudancaDoMundo,
     announceTranca,
     announceDoacao,
     askBarDispute,

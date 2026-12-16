@@ -1,6 +1,7 @@
 /** O objeto do mapa (Prop): armadilha, conteúdo, abertura e as formas da mobília (saíram do `types/map.ts`, Fase 3). */
 
 import type { NaCamada, PlayerSecret } from './camadas'
+import type { GatilhoDoMundo } from './estadoDoMundo'
 import type { PinItem } from './itens'
 import type { RitmoDaLuz } from './luzes'
 import type { NoPiso } from './pisos'
@@ -172,6 +173,12 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
    * desligado (a comporta de antes de 14/12/2026 não mexe na água, então mapa antigo abre igual).
    */
   cortaAgua?: CorteDaAgua
+  /**
+   * O MUNDO QUE MUDA (ideia 8): o objeto (alavanca, roda de válvula, painel, disjuntor; `OBJETOS_QUE_MUDAM_O_MUNDO`)
+   * troca um estado da aventura quando o jogador o aciona (`regras/mundoQueMuda.ts`). Só do mestre: nunca sai no
+   * recorte. Ausente = enfeite, como todo mapa de antes.
+   */
+  mudaOMundo?: GatilhoDoMundo
   x: number
   y: number
   width: number

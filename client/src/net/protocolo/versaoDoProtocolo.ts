@@ -360,5 +360,9 @@
  * 15/12/2026 (CANHÃO QUE ATIRA, ideia 18): `canhao.tiro` (`protocoloDoCanhao.ts`), um por tiro e por
  * jogadora, já cortado pela luz dela: a boca só se ela vê o canhão, a faixa só nos pedaços à vista, a queda
  * fora da luz não viaja e o tremor vai sem ponto. Jogador antigo ignora o tipo.
+ *
+ * 16/12/2026 (O MUNDO QUE MUDA, ideia 8): `objeto.acionar` (`protocoloDoObjeto.ts`), o jogador puxa a alavanca de
+ * parede, gira a roda de válvula ou o disjuntor encostado. A resposta é a da alavanca (`pin.lever.answer` ou
+ * `pin.lever.rejected`), igual para todo objeto desses, ligado ou não. Mestre antigo responde `error invalid_message`.
  */
 export const PROTOCOL_VERSION = 1

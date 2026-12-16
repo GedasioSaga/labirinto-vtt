@@ -51,6 +51,7 @@ import { lerSomDaSalaDoArquivo } from '../regras/somPelaPorta'
 import { lerCortaAguaDoArquivo } from './agua/comporta'
 import { lerAlarmeDoArquivo } from '../regras/vida/alarme'
 import { lerCanhaoDoArquivo } from '../regras/canhao'
+import { comGatilhoDoArquivo } from '../regras/mundoQueMuda'
 import { lerMetalico } from './metalDoMapa'
 import { propComConteudoDoArquivo } from './conteudoDoObjeto'
 import { comVersaoDoFormato, versaoDoFormatoDoArquivo, type DestinoDoMapa } from './versaoDoFormato'
@@ -600,7 +601,7 @@ function deserializeMapFields(json: string): MapData {
       // CORTA A ÁGUA da comporta (14/12/2026, `lib/agua/comporta.ts`): novo e opcional, só na comporta.
       // ESTE É UM ALARME (R4.3 da rotina de NPC, `regras/vida/alarme.ts`): novo e opcional, torto sai.
       // CANHÃO QUE ATIRA (ideia 18, `regras/canhao.ts`): novo e opcional, torto sai e a peça volta a ser enfeite.
-      lerCanhaoDoArquivo(lerAlarmeDoArquivo(lerCortaAguaDoArquivo(lerBrilhoESom(lerMetalico(propComConteudoDoArquivo(lerTapaVisao(lerBarraPassagem(propMobiliaFromFile(readPropItem(readPropPlayerLook({ ...p, linkedMapPath: p.linkedMapPath ?? null }))))))))))),
+      comGatilhoDoArquivo(lerCanhaoDoArquivo(lerAlarmeDoArquivo(lerCortaAguaDoArquivo(lerBrilhoESom(lerMetalico(propComConteudoDoArquivo(lerTapaVisao(lerBarraPassagem(propMobiliaFromFile(readPropItem(readPropPlayerLook({ ...p, linkedMapPath: p.linkedMapPath ?? null })))))))))))),
     ),
     // TRANSIÇÃO ESPECIAL da escada: mesma regra do pino de viagem.
     // ESCADA COM MATERIAL (16/11/2026): material, tom ou feitio que esta versão não conhece caem fora (a escada sai como linha).

@@ -6,6 +6,8 @@
  */
 import type { InvokeArgs } from '@tauri-apps/api/core'
 import type { TiroDoMestre } from '../canhaoNoHost'
+import type { MudancaDoMundoFeita, PreviaDoMundo } from './mundoQueMudaNaPonte'
+import type { PedidoDoMundo } from '../sessao/tiposDosPedidos'
 import type { OpcoesDoRuido } from '../../lib/vida/ruidoDoMestre'
 import type { FalasDitas, LeiturasDosCenarios } from '../../types/cenarioEFalas'
 import type { UnlistenFn } from '@tauri-apps/api/event'
@@ -99,6 +101,13 @@ export interface HostBridgeDeps {
   applyDoor: (wallId: string, open: boolean, sceneId?: string) => void
   /** ALAVANCA LIGADA A UMA ÁGUA (08/12/2026): o nível novo, já validado pela sessão. Ausente = a alavanca não mexe na água. */
   applyNivelDaAgua?: (aguaId: string, nivel: 'alta' | 'baixa', sceneId?: string) => void
+  /**
+   * O MUNDO QUE MUDA (ideia 8): o app lê a ligação do gatilho na cena e diz o que mudaria (`null` = nada), muda o
+   * estado da aventura (com as fichas dos jogadores paradas) e desfaz. Ausentes = o gatilho não faz nada.
+   */
+  previaDoMundo?: (pedido: PedidoDoMundo) => PreviaDoMundo | null
+  mudarOMundo?: (pedido: PedidoDoMundo, fixas: ReadonlySet<string>) => MudancaDoMundoFeita | null
+  desfazerMudancaDoMundo?: (feita: MudancaDoMundoFeita, fixas: ReadonlySet<string>) => void
   /**
    * "Destrancar e abrir" do pedido da porta trancada: tirar o cadeado e abrir
    * a porta `wallId` (na cena de fundo `sceneId`, quando vier). Sem este
