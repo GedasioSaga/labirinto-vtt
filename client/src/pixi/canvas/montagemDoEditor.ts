@@ -504,8 +504,9 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
   const { clearMapRaster, redrawMapRaster, redrawMapFrame, tokensRenderer, soltarImpactoDasFichas, fantasmaRenderer, dimensionLabelRenderer, hasDrawnFurniture, redrawProps, redrawBackground, redrawPisoDeBaixo, redrawScene } = criarCenaDoMapa(contextoDaCenaDoMapa)
   // A VIDA (R0.3): a gente de fundo, os cones e o barulho da cena aberta, pelo `vidaStore`. Sem vida, parada.
   const genteNoMapa = criarGenteNoMapa({ camada: genteDaVida, relogio: desenho.relogio, reducedMotion: prefersReducedMotion })
-  // RASTROS: as marcas da cena aberta no piso em edição, pelo `rastrosStore`; `data-rastros` conta as desenhadas.
-  const rastrosNoMapa = criarRastrosNoMapa({ camada: rastrosDoMapa, aoDesenhar: (quantas) => { el.dataset.rastros = String(quantas) } })
+  // RASTROS: as marcas da cena aberta no piso em edição, pelo `rastrosStore`; `data-rastros` conta as marcas e
+  // `data-rastros-pecas` as peças que a camada mostra (pés, gotas, riscos).
+  const rastrosNoMapa = criarRastrosNoMapa({ camada: rastrosDoMapa, aoDesenhar: (quantas, pecas) => { el.dataset.rastros = String(quantas); el.dataset.rastrosPecas = String(pecas) } })
   redrawGrid()
   redrawMapBounds()
   redrawShapes()

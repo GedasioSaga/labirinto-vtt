@@ -27,8 +27,9 @@ const SEM_MARCAS: never[] = []
 export function criarRastrosNaCena(ctx: { pai: Container; el: HTMLElement }): RastrosNaCena {
   const desenho = criarRastrosDoMapa({
     pai: ctx.pai,
-    aoDesenhar: (quantas) => {
+    aoDesenhar: (quantas, pecas) => {
       ctx.el.dataset.rastros = String(quantas)
+      ctx.el.dataset.rastrosPecas = String(pecas)
     },
   })
   let ultimo: RastrosRecebidos | undefined

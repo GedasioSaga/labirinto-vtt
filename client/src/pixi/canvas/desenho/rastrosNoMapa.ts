@@ -13,7 +13,8 @@ import { criarRastrosDoMapa } from '../../rastrosDoMapa'
 export interface ContextoDosRastrosNoMapa {
   /** O container da faixa `rastrosDoMapa` (`canvas/camadasDoMapa.ts`). */
   camada: Container
-  aoDesenhar?: (quantas: number) => void
+  /** As marcas e as peças (pés, gotas, riscos) que a camada mostra agora. */
+  aoDesenhar?: (quantas: number, pecas: number) => void
 }
 
 export interface RastrosNoMapa {
