@@ -2,18 +2,19 @@ import type { MapData, Token } from '../../types/map'
 import type { Periodo } from '../../types/mapa/ambiente'
 import type { FurtividadeDaCena } from '../../types/mapa/furtividade'
 import { CASAS_NO_FIO_MAXIMAS, CASAS_POR_PASSO, type Furtividade, type FurtividadeNoFio, GRAU_MAXIMO_DO_MEDIDOR, JEITOS_NO_FIO, alcanceDoAnel, bordaAcesa, grauDoMedidor, perigoAteVendo } from '../../regras/vida/furtividade'
+import { suspeitaPeloBarulho } from '../../regras/vida/onda'
 import { ANEL_DO_PASSO, PARADO_ATE_CASAS } from '../../regras/vida/passo'
 import { segmentsIntersect } from '../collision'
 import { fichaNaLuz } from '../luzNaFicha'
 import { fichasNaCamadaDoJogador } from '../nevoa/escondidoDosJogadores'
 import { pisoDe } from '../pisos'
 import { segmentosDoPiso } from './cones'
-import { type OuvidosDoGuarda, barulhoNaCena } from './barulho'
+import { type OuvidosDoGuarda, type QuemReagiu, barulhoNaCena } from './barulho'
 import type { FichaComVida, FichasComVida } from './fichas'
 import { ehGuarda, emVolta, type EventoDoGuarda } from './guarda'
 import type { AndarDoJogador } from './olhosNaCena'
 import { salaOnde } from './sala'
-import type { SuspeitaDeUm } from './suspeita'
+import { type SuspeitaDeUm, SUSPEITA_ZERO } from './suspeita'
 import { type AvisosDaCena } from './tiro'
 import type { Figurante, Ponto, Sorte } from './tipos'
 
@@ -189,6 +190,8 @@ export interface EntradaDosPassos {
   estados: FurtividadeDasFichas
   fichas: FichasComVida
   ouvidos: ReadonlyMap<string, OuvidosDoGuarda>
+  /** A suspeita de cada guarda sobre cada ficha de jogador, depois dos olhos deste tique. */
+  suspeitas: ReadonlyMap<string, ReadonlyMap<string, SuspeitaDeUm>>
   figurantes: readonly Figurante[]
   paradas: ReadonlySet<string>
   agora: number
@@ -198,17 +201,46 @@ export interface EntradaDosPassos {
   avisos: AvisosDaCena
 }
 
+export interface PassosNaCena {
+  estados: Map<string, FurtividadeDaFicha>
+  fichas: Map<string, FichaComVida>
+  avisos: AvisosDaCena
+  ondas: number
+  foramVer: string[]
+  /** Os ouvidos depois dos passos: o passo fica na memória do guarda (o 2º de longe em 10 s conta como claro). */
+  ouvidos: ReadonlyMap<string, OuvidosDoGuarda>
+  /** A suspeita depois dos passos: o passo ouvido sobe a do guarda sobre quem andou até 40 (longe) ou 60 (claro). */
+  suspeitas: ReadonlyMap<string, ReadonlyMap<string, SuspeitaDeUm>>
+}
+
+/** A suspeita de cada guarda que ouviu o passo sobe pelo `suspeitaPeloBarulho` (só chama: no máximo 99, nunca flagra). */
+function suspeitasPeloPasso(suspeitas: Map<string, ReadonlyMap<string, SuspeitaDeUm>>, reagiram: readonly QuemReagiu[], fichas: FichasComVida, quemAndou: string, agora: number): void {
+  for (const r of reagiram) {
+    // O guarda arisco não sobe (o protótipo pula); o com folga para ela não liga para ela.
+    if (!r.guarda || r.reacao === 'arisco' || (fichas.get(r.tokenId)?.ignora?.[quemAndou] ?? 0) > agora) continue
+    const dele = new Map(suspeitas.get(r.tokenId) ?? [])
+    const antes = dele.get(quemAndou) ?? SUSPEITA_ZERO
+    const valor = suspeitaPeloBarulho(antes.valor, r.claro)
+    if (valor === antes.valor) continue
+    dele.set(quemAndou, { ...antes, valor })
+    suspeitas.set(r.tokenId, dele)
+  }
+}
+
 /**
  * Os passos que soaram neste tique viram barulho (`barulhoNaCena`, o mesmo do R3), só para os GUARDAS: quem não é
- * guarda não liga para passo (o protótipo). O passo não conta para o "terceiro barulho no mesmo lugar" (os ouvidos
- * não guardam passo) e não vira onda na tela de ninguém: a tela dela mostra o anel.
+ * guarda não liga para passo (o protótipo). O passo fica nos ouvidos do guarda, mas não conta para o "terceiro
+ * barulho no mesmo lugar" (`passo` do `reacaoAoBarulho`), sobe a suspeita de quem ouviu sobre quem andou e não vira
+ * onda na tela de ninguém: a tela dela mostra o anel.
  */
-export function passosNaCena(e: EntradaDosPassos): { estados: Map<string, FurtividadeDaFicha>; fichas: Map<string, FichaComVida>; avisos: AvisosDaCena; ondas: number; foramVer: string[] } {
+export function passosNaCena(e: EntradaDosPassos): PassosNaCena {
   const { estados, passos } = passosQueSoam(e.map, e.f, e.andar, e.estados)
   let fichas = new Map(e.fichas)
   let avisos = e.avisos
+  let ouvidos = e.ouvidos
+  const suspeitas = new Map(e.suspeitas)
   const foramVer: string[] = []
-  if (passos.length === 0) return { estados, fichas, avisos, ondas: 0, foramVer }
+  if (passos.length === 0) return { estados, fichas, avisos, ondas: 0, foramVer, ouvidos, suspeitas: e.suspeitas }
   const cena = e.map.vidaDaCena
   const naoGuardas = e.map.tokens.filter((t) => t.vida !== undefined && !ehGuarda(t)).map((t) => t.id)
   const paradas = new Set([...e.paradas, ...naoGuardas])
@@ -220,13 +252,15 @@ export function passosNaCena(e: EntradaDosPassos): { estados: Map<string, Furtiv
       const sala = salaOnde(e.map, p.origem, p.piso)
       if (sala === null || !proibidas.has(sala)) continue
     }
-    const feito = barulhoNaCena({ map: e.map, origem: p.origem, piso: p.piso, alcance: p.alcance, modo: 'ouvem', secretaSegura: cena?.secretaSegura ?? true, deixado: false, custos: cena?.som ?? { porta: 4, parede: 8 }, fichas, ouvidos: e.ouvidos, figurantes: e.figurantes, paradas: new Set([...paradas, p.tokenId]), pausado: false, jogadoresQueOuviram: [], sustoMs: 0, agora: e.agora, sorte: e.sorte, ondaId: e.ondaId + ondas, avisos })
+    const feito = barulhoNaCena({ map: e.map, origem: p.origem, piso: p.piso, alcance: p.alcance, modo: 'ouvem', secretaSegura: cena?.secretaSegura ?? true, deixado: false, custos: cena?.som ?? { porta: 4, parede: 8 }, fichas, ouvidos, figurantes: e.figurantes, paradas: new Set([...paradas, p.tokenId]), pausado: false, jogadoresQueOuviram: [], sustoMs: 0, agora: e.agora, sorte: e.sorte, ondaId: e.ondaId + ondas, avisos, passo: true })
     ondas += 1
     fichas = feito.fichas
+    ouvidos = feito.ouvidos
+    suspeitasPeloPasso(suspeitas, feito.reagiram, fichas, p.tokenId, e.agora)
     foramVer.push(...feito.fichasQueForamVer)
     avisos = { marcas: feito.avisos.marcas, ondas: avisos.ondas }
   }
-  return { estados, fichas, avisos, ondas, foramVer }
+  return { estados, fichas, avisos, ondas, foramVer, ouvidos, suspeitas }
 }
 
 /** As fases que a Furtividade desligada encerra: o guarda volta ao posto (o `definirFurtividade` do protótipo). */

@@ -12,16 +12,17 @@
  *   Sem tempo: 4 minutos.
  */
 import type { MapData, Token, Wall } from '../../types/map'
-import type { DiaDaFicha } from '../../types/mapa/diaDaFicha'
+import type { DiaDaFicha, PontoDaRonda } from '../../types/mapa/diaDaFicha'
 import type { FurtividadeDaCena } from '../../types/mapa/furtividade'
 import { type Furtividade, folegoQueResta, furtividadeDe, pedraPode, proximaPedra, VOO_DA_PEDRA_MS } from '../../regras/vida/furtividade'
 import { foiPega, juizDepois, novoJuiz } from '../../regras/vida/juiz'
+import { casasQueContam } from '../../regras/vida/passo'
 import { segmentsIntersect } from '../collision'
 import { papelDaParede } from '../caminhamento/malha'
 import { comPortasDoNpc, motorImediato, TiqueDosNpcs } from '../caminhamento/tiqueDosNpcs'
 import { createEmptyMap } from '../mapFactory'
 import { ficha, parede, porta, sala } from '../perigoPlanta.fixture'
-import { barulhoNaCena } from './barulho'
+import { barulhoNaCena, type OuvidosDoGuarda } from './barulho'
 import { comFichasMovidas, type FichaComVida, passoDasFichasComVida } from './fichas'
 import { depoisDosGuardas, FURTIVIDADE_DA_FICHA_ZERO, type FurtividadeDaFicha, guardaNaTelaDela, passosNaCena } from './furtividade'
 import { guardasNaCena, paradoDeProposito, prender, vistaDoJuiz } from './guarda'
@@ -44,6 +45,9 @@ const DENTRO_MS = 6000
 export const LIMITE_MS = 240_000
 /** O arrasto: a ficha corre até 14 casas/s (o protótipo); o fôlego é que segura. */
 const ARRASTO = 14
+/** Quantas casas cada arrasto do robô leva (o `rumo(10)` do "reto" e o `rumo(2)`/`rumo(6)` do "distraído", `robo.js`). */
+const ARRASTO_CORRENDO_CASAS = 10
+const ARRASTO_DIRETO_CASAS = { andando: 2, fugindo: 6 } as const
 /** Casa (coluna, linha) para px, no centro da casa. */
 const em = (cx: number, cy: number): Ponto => ({ x: (cx + 0.5) * GRID, y: (cy + 0.5) * GRID })
 /** A Ana quer chegar aqui, dentro do Comando (o `META` do protótipo). */
@@ -53,14 +57,20 @@ const INICIO: Ponto = em(9, 29)
 
 export type JeitoDoRobo = 'cuidado' | 'direto' | 'correndo'
 
-const ronda = (pontos: readonly Ponto[]): DiaDaFicha => {
+const ronda = (pontos: readonly PontoDaRonda[]): DiaDaFicha => {
   const dia = { faz: 'ronda' as const, onde: { t: 'ronda' as const, pontos: [...pontos] } }
   return { dia, tarde: dia, noite: dia }
 }
-/** As rondas do protótipo (`cenario.js`): o Tomé no meio do pátio e o Bento na frente do Comando. */
-export const RONDAS: Record<'tome' | 'bento', readonly Ponto[]> = {
+/** O sul, em radianos (o `S` do protótipo). */
+const SUL = Math.PI / 2
+/**
+ * As rondas do protótipo (`cenario.js`): o Tomé no meio do pátio e o Bento na frente do Comando, com a espera e o
+ * olhar de cada ponto (sem eles, 1,2 s olhando para onde chegou): o Bento fica 2 s na porta do Comando olhando para
+ * o sul e passa direto (0 s) na volta por (10, 8) e (22, 11).
+ */
+export const RONDAS: Record<'tome' | 'bento', readonly PontoDaRonda[]> = {
   tome: [em(10, 14), em(10, 24), em(15, 25), em(19, 20), em(19, 15), em(15, 13)],
-  bento: [em(15, 8), em(10, 8), em(3, 8), em(10, 8), em(19, 9), em(22, 11), em(27, 11), em(22, 11)],
+  bento: [{ ...em(15, 8), espera: 2, olha: SUL }, em(10, 8), em(3, 8), { ...em(10, 8), espera: 0 }, em(19, 9), em(22, 11), em(27, 11), { ...em(22, 11), espera: 0 }],
 }
 
 /** Uma sala fechada (as quatro paredes), em casas. */
@@ -172,6 +182,8 @@ export function atravessar(semente: number, jeito: JeitoDoRobo, furtividade: Fur
   let suspeitas: ReadonlyMap<string, ReadonlyMap<string, SuspeitaDeUm>> = new Map()
   let avisos: AvisosDaCena = SEM_AVISOS
   let estados: ReadonlyMap<string, FurtividadeDaFicha> = new Map()
+  // O que cada guarda ouviu fica de um tique ao outro (o `ouvidos` do `vidaStore`): o 2º passo de longe conta como claro.
+  let ouvidos: ReadonlyMap<string, OuvidosDoGuarda> = new Map()
   let juiz = novoJuiz('ana')
   let ondaId = 1
   const r: Partida = { semente, jeito, fim: 'tempo', t: LIMITE_MS, paredes: 0, presos: 0, corridas: 0, alcances: 0, pedras: 0, ondeAcabou: { ...INICIO }, incidentes: [] }
@@ -191,6 +203,8 @@ export function atravessar(semente: number, jeito: JeitoDoRobo, furtividade: Fur
   let correuEm = Number.NEGATIVE_INFINITY
   let prox = 300
   let destino: Ponto | null = null
+  /** O que resta do arrasto de agora (casas): o anel e o "devagar" contam com ele (`casasQueContam`). */
+  let arrastoResta = 0
   let velocidade = ARRASTO
   let parada = 0
   let pedraEm = 0
@@ -276,6 +290,8 @@ export function atravessar(semente: number, jeito: JeitoDoRobo, furtividade: Fur
     const alvo = erra ? { x: p.x + (sorte() < 0.5 ? -GRID : GRID), y: p.y } : p
     const { cx, cy } = casaDe(alvo)
     destino = centro(cx, cy)
+    // O arrasto do "com cuidado" vai até a casa escolhida: a falta é o caminho até ela.
+    arrastoResta = Number.POSITIVE_INFINITY
   }
   const fugir = (eu: Ponto, gs: Lembranca[]): number => {
     let melhor: Ponto | null = null
@@ -354,9 +370,10 @@ export function atravessar(semente: number, jeito: JeitoDoRobo, furtividade: Fur
   for (let t = AMOSTRA_MS; t <= LIMITE_MS; t += AMOSTRA_MS) {
     // --- a pedra que cai faz barulho (o mesmo do Ruído, com os NPCs ouvindo)
     for (const p of noAr.filter((q) => q.em <= t)) {
-      const feito = barulhoNaCena({ map, origem: p.alvo, piso: 0, alcance: f.pedra.alcance, modo: 'ouvem', secretaSegura: true, deixado: false, custos: { porta: 4, parede: 8 }, fichas, ouvidos: new Map(), figurantes: [], paradas: new Set(), pausado: false, jogadoresQueOuviram: ['ana'], sustoMs: 0, agora: t, sorte, ondaId, avisos })
+      const feito = barulhoNaCena({ map, origem: p.alvo, piso: 0, alcance: f.pedra.alcance, modo: 'ouvem', secretaSegura: true, deixado: false, custos: { porta: 4, parede: 8 }, fichas, ouvidos, figurantes: [], paradas: new Set(), pausado: false, jogadoresQueOuviram: ['ana'], sustoMs: 0, agora: t, sorte, ondaId, avisos })
       ondaId += 1
       fichas = feito.fichas
+      ouvidos = feito.ouvidos
       avisos = feito.avisos
     }
     for (let i = noAr.length - 1; i >= 0; i -= 1) if ((noAr[i]?.em ?? 0) <= t) noAr.splice(i, 1)
@@ -374,13 +391,16 @@ export function atravessar(semente: number, jeito: JeitoDoRobo, furtividade: Fur
       const a = pos('ana')
       const andou = Math.hypot(a.x - anaNoTique.x, a.y - anaNoTique.y) / GRID
       anaNoTique = { x: a.x, y: a.y }
-      const jogadores = new Map<string, AndarDoJogador>([['ana', { andouCasas: andou, casasEm3s: casasEm(t, 3000) }]])
-      const olhos = olhosNaCena({ map, fichas: tique.fichas, suspeitas, ouvidos: new Map(), jogadores, figurantes: [], agora: t, dtMs: TIQUE_MS, avisos, escuros: new Set() })
-      const passos = passosNaCena({ map, f, andar: jogadores, estados, fichas: olhos.fichas, ouvidos: new Map(), figurantes: [], paradas: new Set(), agora: t, sorte, ondaId, avisos: olhos.avisos })
+      // O passo conta o arrasto que ainda vai andar (o `passosEm` do protótipo), não só as casas andadas.
+      const falta = destino === null ? 0 : Math.min(arrastoResta, Math.hypot(destino.x - a.x, destino.y - a.y) / GRID)
+      const jogadores = new Map<string, AndarDoJogador>([['ana', { andouCasas: andou, casasEm3s: casasQueContam(casasEm(t, 3000), falta) }]])
+      const olhos = olhosNaCena({ map, fichas: tique.fichas, suspeitas, ouvidos, jogadores, figurantes: [], agora: t, dtMs: TIQUE_MS, avisos, escuros: new Set() })
+      const passos = passosNaCena({ map, f, andar: jogadores, estados, fichas: olhos.fichas, ouvidos, suspeitas: olhos.suspeitas, figurantes: [], paradas: new Set(), agora: t, sorte, ondaId, avisos: olhos.avisos })
       ondaId += passos.ondas
-      const cabeca = guardasNaCena({ map, fichas: passos.fichas, suspeitas: olhos.suspeitas, vendo: olhos.vendo, estranharam: olhos.estranharam, agora: t, avisos: passos.avisos, sorte })
+      ouvidos = passos.ouvidos
+      const cabeca = guardasNaCena({ map, fichas: passos.fichas, suspeitas: passos.suspeitas, vendo: olhos.vendo, estranharam: olhos.estranharam, agora: t, avisos: passos.avisos, sorte })
       fichas = cabeca.fichas
-      suspeitas = olhos.suspeitas
+      suspeitas = passos.suspeitas
       avisos = avisosQueValem(cabeca.avisos, t)
       estados = depoisDosGuardas({ map, f, fichas, eventos: cabeca.eventos, andar: jogadores, escuros: new Set(), estados: passos.estados, agora: t })
       for (const ev of cabeca.eventos) if (ev.tipo === 'alcancou') r.alcances += 1
@@ -439,8 +459,8 @@ export function atravessar(semente: number, jeito: JeitoDoRobo, furtividade: Fur
     const comEla = [...fichas.values()].some((fc) => fc.guarda?.alvo === 'ana' && (fc.guarda.fase === 'alcancou' || fc.guarda.fase === 'prendeu' || fc.guarda.fase === 'conversa'))
     if (comEla || eu.congelado === true) { destino = null; continue }
     if (t >= prox) {
-      if (jeito === 'correndo') { velocidade = ARRASTO; destino = META; prox = t + 800 }
-      else if (jeito === 'direto') { velocidade = foge ? 7.5 : 2; destino = META; prox = t + (foge ? 800 : 1000) }
+      if (jeito === 'correndo') { velocidade = ARRASTO; destino = META; arrastoResta = ARRASTO_CORRENDO_CASAS; prox = t + 800 }
+      else if (jeito === 'direto') { velocidade = foge ? 7.5 : 2; destino = META; arrastoResta = foge ? ARRASTO_DIRETO_CASAS.fugindo : ARRASTO_DIRETO_CASAS.andando; prox = t + (foge ? 800 : 1000) }
       else prox = t + cuidadoso(eu, foge, t)
     }
     if (destino === null) continue
@@ -459,6 +479,7 @@ export function atravessar(semente: number, jeito: JeitoDoRobo, furtividade: Fur
     if (w !== null) { r.paredes += 1; r.incidentes.push(`t=${t} Ana atravessou ${w}`) }
     const casas = Math.hypot(para.x - eu.x, para.y - eu.y) / GRID
     if (casas > 0) andanca.push({ t, casas })
+    arrastoResta = Math.max(0, arrastoResta - casas)
     while (andanca.length > 0 && t - (andanca[0]?.t ?? t) >= 10_000) andanca.shift()
     if (foi.situacao === 'desistiu') destino = null
   }

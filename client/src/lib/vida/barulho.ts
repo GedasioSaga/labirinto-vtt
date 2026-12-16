@@ -65,6 +65,8 @@ export interface EntradaDoBarulho {
   sorte: Sorte
   ondaId: number
   avisos: AvisosDaCena
+  /** O barulho é um passo de jogador: fica nos ouvidos, mas nunca deixa arisco (`reacaoAoBarulho`). Ausente = não. */
+  passo?: boolean
 }
 
 /** O que um NPC com vida fez com o barulho (para o texto do mestre). */
@@ -117,7 +119,7 @@ export function barulhoNaCena(e: EntradaDoBarulho): BarulhoNaCena {
       continue
     }
     const memoria = ouvidos.get(q.id) ?? { ouvidos: [], ariscoAte: 0 }
-    const r = reacaoAoBarulho(memoria.ouvidos, e.origem, e.agora, q.claro, !alguemVai, grid)
+    const r = reacaoAoBarulho(memoria.ouvidos, e.origem, e.agora, q.claro, !alguemVai, grid, e.passo === true)
     ouvidos.set(q.id, { ouvidos: r.ouvidos, ariscoAte: r.reacao === 'arisco' ? e.agora + OUVIDO.ariscoMs : memoria.ariscoAte })
     if (r.reacao === 'vai') {
       alguemVai = true

@@ -24,6 +24,20 @@ export const ANEL_DO_PASSO = {
  */
 export const PARADO_ATE_CASAS = 0.2
 
+/** Do arrasto que ainda vai andar, conta no máximo isto (casas): o `Math.min(9, j.mov.falta)` do protótipo. */
+export const FALTA_DO_ARRASTO_ATE_CASAS = 9
+
+/**
+ * AS CASAS QUE CONTAM no anel e no "devagar" da suspeita (o `passosEm` do protótipo, `vida.js`): o que andou nos
+ * últimos 3 s MAIS o que o arrasto ainda vai andar, até 9. Conta o caminho, não só a chegada: com o fôlego segurando o
+ * passo, correr soa como correr. No app a ficha do jogador cai inteira no destino num tique (o arraste, e cada trecho
+ * até a esquina do "Andar até aqui", é um `token.move` só), então a falta lá é 0 e as casas andadas já levam o
+ * arrasto todo (`lib/vida/caminhoDosJogadores.ts`). Quem tem falta de verdade é o robô de `travessia.fixture.ts`.
+ */
+export function casasQueContam(andouEm3s: number, faltaDoArrasto: number): number {
+  return andouEm3s + Math.min(FALTA_DO_ARRASTO_ATE_CASAS, Math.max(0, faltaDoArrasto))
+}
+
 /** O alcance do passo (casas) para quem andou `casas` nos últimos 3 s; parado não faz barulho. */
 export function alcanceDoPasso(casas: number): number {
   if (!(casas > 0)) return 0

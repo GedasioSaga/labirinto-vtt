@@ -72,6 +72,28 @@ describe('o dia de cada um (R2.3)', () => {
     expect(posicao(depois.map)).toEqual(fim)
   })
 
+  it('a ronda com espera e olhar por ponto: 3 s no primeiro olhando para o sul, passa direto (0 s) pelo segundo', () => {
+    const pontos = [{ ...RONDA[0], espera: 3, olha: Math.PI / 2 }, { ...RONDA[1], espera: 0 }, RONDA[2]]
+    const ronda = { faz: 'ronda' as const, onde: { t: 'ronda' as const, pontos } }
+    // Começa em cima do primeiro ponto: no primeiro tique ele chega.
+    const guarda: Token = { ...ficha('guarda', RONDA[0].x, RONDA[0].y), vida: { jeito: 'guarda', dia: { dia: ronda, tarde: ronda, noite: ronda } } }
+    let r = rodar(patio([guarda]), new Map(), 0, 'dia', 2.8)
+    expect(posicao(r.map)).toEqual(RONDA[0])
+    // Olha para o sul, com o balanço do olhar em volta (0,55 rad para cada lado).
+    expect(Math.abs((r.fichas.get('guarda')?.ang ?? 0) - Math.PI / 2)).toBeLessThanOrEqual(0.56)
+    r = rodar(r.map, r.fichas, r.agora, 'dia', 0.6)
+    expect(posicao(r.map)).not.toEqual(RONDA[0])
+    // No segundo ponto, nenhum tique parado: o de sempre seriam 1,2 s (6 tiques).
+    let noSegundo = 0
+    for (let i = 0; i < 60; i += 1) {
+      r = rodar(r.map, r.fichas, r.agora, 'dia', 0.2)
+      const p = posicao(r.map)
+      if (p.x === RONDA[1].x && p.y === RONDA[1].y) noSegundo += 1
+    }
+    expect(noSegundo).toBeGreaterThanOrEqual(1)
+    expect(noSegundo).toBeLessThanOrEqual(2)
+  })
+
   it('"Já estar lá": a ficha aparece no lugar da hora; a sem dia e a de "Sempre igual" não contam como quem muda', () => {
     const guarda: Token = { ...ficha('guarda', 200, 300), vida: { jeito: 'guarda', dia: DIA_DO_GUARDA } }
     const r0: Token = { ...ficha('r0', 300, 300), vida: {} }

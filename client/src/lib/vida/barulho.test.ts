@@ -5,12 +5,14 @@
 import { describe, expect, it } from 'vitest'
 import type { MapData, Token } from '../../types/map'
 import type { DiaDaFicha } from '../../types/mapa/diaDaFicha'
+import { furtividadeDe } from '../../regras/vida/furtividade'
 import { CUSTOS_DO_SOM } from '../../regras/vida/onda'
 import { motorImediato } from '../caminhamento/tiqueDosNpcs'
 import { createEmptyMap } from '../mapFactory'
 import { ficha, parede, sala } from '../perigoPlanta.fixture'
 import { barulhoNaCena, type EntradaDoBarulho, estaArisco, type OuvidosDoGuarda } from './barulho'
 import { comFichasMovidas, type FichaComVida, passoDasFichasComVida } from './fichas'
+import { type PassosNaCena, passosNaCena } from './furtividade'
 import { SEM_AVISOS } from './tiro'
 
 const GRID = 50
@@ -97,5 +99,25 @@ describe('o barulho numa cena (R3.1)', () => {
     expect(naAdega.avisos.ondas[0]?.presaEm?.id).toBe('adega')
     // "Deixar ouvirem": o mesmo barulho, solto, chama o Tomé.
     expect(barulhoNaCena(entrada(patio([guarda('tome', 325, 325)], true), { deixado: true })).reagiram.map((q) => q.reacao)).toEqual(['vai'])
+  })
+
+  it('o passo ouvido sobe a suspeita (40 de longe; o 2º de longe em 10 s conta como claro, 60), fica nos ouvidos e nunca deixa arisco', () => {
+    // A Ana correndo (anel de 7) a 5 casas do Tomé: ele ouve de longe. Cada chamada é um passo que soa, 1 s depois do outro.
+    const map = patio([guarda('tome', 775, 325), { ...ficha('ana', 525, 325), name: 'Ana' }])
+    const fichas = new Map<string, FichaComVida>([['tome', { sala: 'patio', alvo: null, esperaAte: 0 }]])
+    const andar = new Map([['ana', { andouCasas: 3, casasEm3s: 9 }]])
+    let ouvidos: ReadonlyMap<string, OuvidosDoGuarda> = new Map()
+    let suspeitas: PassosNaCena['suspeitas'] = new Map()
+    const valores: number[] = []
+    for (let i = 0; i < 4; i += 1) {
+      const p = passosNaCena({ map, f: furtividadeDe({ ligada: true }), andar, estados: new Map(), fichas, ouvidos, suspeitas, figurantes: [], paradas: new Set(), agora: 1000 + i * 1000, sorte: () => 0.5, ondaId: 1, avisos: SEM_AVISOS })
+      ouvidos = p.ouvidos
+      suspeitas = p.suspeitas
+      valores.push(p.suspeitas.get('tome')?.get('ana')?.valor ?? 0)
+    }
+    expect(valores).toEqual([40, 60, 60, 60])
+    expect(ouvidos.get('tome')?.ouvidos).toHaveLength(4)
+    // Foi ver o 2º e o 3º no mesmo lugar: um barulho qualquer o deixaria arisco no 4º; o passo, não.
+    expect(estaArisco(ouvidos.get('tome'), 5000)).toBe(false)
   })
 })

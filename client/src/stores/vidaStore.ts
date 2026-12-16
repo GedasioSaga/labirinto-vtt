@@ -237,6 +237,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const alarmes = new Map(antes.alarmes)
     let furtividade: ReadonlyMap<string, FurtividadeDaFicha> = antes.furtividade
     const telas = new Map<string, ReadonlyMap<string, FurtividadeNoFio>>()
+    let ouvidosVivos = antes.ouvidos
     numeroDoTique += 1
     for (const [indice, cena] of cenasDaVida().entries()) {
       let aviso = avisosQueValem(antes.avisos.get(cena.sceneId) ?? SEM_AVISOS, agora)
@@ -262,30 +263,35 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
         // R5.1: o escuro sem luz própria entra na suspeita; com a Furtividade ligada, o passo soa para os guardas.
         const furtiva = furtividadeDe(depois.vidaDaCena?.furtividade)
         const escuros = jogadores.size > 0 ? escurosDaCena({ map: depois, f: furtiva, jogadores: jogadores.keys(), estados: furtividade, periodo }) : undefined
-        const olhos = jogadores.size > 0 ? olhosNaCena({ map: depois, fichas, suspeitas: antes.suspeitas, ouvidos: antes.ouvidos, jogadores, figurantes: antes.gente.get(cena.sceneId) ?? [], agora, dtMs, avisos: aviso, nivel: alarme.nivel, escuros }) : null
+        const olhos = jogadores.size > 0 ? olhosNaCena({ map: depois, fichas, suspeitas: antes.suspeitas, ouvidos: ouvidosVivos, jogadores, figurantes: antes.gente.get(cena.sceneId) ?? [], agora, dtMs, avisos: aviso, nivel: alarme.nivel, escuros }) : null
         if (olhos !== null) {
           for (const [tokenId, ficha] of olhos.fichas) fichas.set(tokenId, ficha)
           for (const [guarda, dele] of olhos.suspeitas) suspeitas.set(guarda, dele)
           aviso = olhos.avisos
         }
+        // A suspeita que a cabeça dos guardas e a tela leem: a dos olhos e, com a Furtividade, a do passo ouvido.
+        let suspeitasDaCena: ReadonlyMap<string, ReadonlyMap<string, SuspeitaDeUm>> = olhos?.suspeitas ?? new Map()
         if (furtiva.ligada && jogadores.size > 0) {
-          const passos = passosNaCena({ map: depois, f: furtiva, andar: jogadores, estados: furtividade, fichas, ouvidos: antes.ouvidos, figurantes: antes.gente.get(cena.sceneId) ?? [], paradas: paradasDaCena, agora, sorte: Math.random, ondaId: proximaOnda, avisos: aviso })
+          const passos = passosNaCena({ map: depois, f: furtiva, andar: jogadores, estados: furtividade, fichas, ouvidos: ouvidosVivos, suspeitas: suspeitasDaCena, figurantes: antes.gente.get(cena.sceneId) ?? [], paradas: paradasDaCena, agora, sorte: Math.random, ondaId: proximaOnda, avisos: aviso })
           proximaOnda += passos.ondas
           furtividade = passos.estados
+          ouvidosVivos = passos.ouvidos
+          suspeitasDaCena = passos.suspeitas
+          for (const [guarda, dele] of passos.suspeitas) suspeitas.set(guarda, dele)
           for (const [tokenId, ficha] of passos.fichas) fichas.set(tokenId, ficha)
           for (const id of passos.foramVer) motorDosNpcs.agenda.cancelar(chaveDaVida(id))
           aviso = passos.avisos
         }
         // R4.1: a cabeça dos guardas (estranhou, vai ver, flagrou, corre, procura, alcançou, volta), depois dos olhos.
         if (depois.tokens.some(ehGuarda)) {
-          const cabeca = guardasNaCena({ map: depois, fichas, suspeitas: olhos?.suspeitas ?? new Map(), vendo: olhos?.vendo ?? new Map(), estranharam: olhos?.estranharam ?? [], agora, avisos: aviso, sorte: Math.random, alarmes: { cortadas: new Set(alarme.cortadas), tocando: alarme.tocando !== null } })
+          const cabeca = guardasNaCena({ map: depois, fichas, suspeitas: suspeitasDaCena, vendo: olhos?.vendo ?? new Map(), estranharam: olhos?.estranharam ?? [], agora, avisos: aviso, sorte: Math.random, alarmes: { cortadas: new Set(alarme.cortadas), tocando: alarme.tocando !== null } })
           for (const [tokenId, ficha] of cabeca.fichas) fichas.set(tokenId, ficha)
           aviso = cabeca.avisos
           eventos.push(...cabeca.eventos)
           // R5.1: a borda e o "Te viram" de quem tem o guarda na tela.
           if (furtiva.ligada && jogadores.size > 0) furtividade = depoisDosGuardas({ map: depois, f: furtiva, fichas, eventos: cabeca.eventos, andar: jogadores, escuros: escuros ?? new Set(), estados: furtividade, agora })
           // R5.2: o que a tela de cada uma mostra (o anel, o medidor, "Te viram", a borda, o alcance, a prisão).
-          if (furtiva.ligada && jogadores.size > 0) telas.set(cena.sceneId, telasDaFurtividade({ map: depois, f: furtiva, fichas, suspeitas: olhos?.suspeitas ?? new Map(), estados: furtividade, andar: jogadores, agora }))
+          if (furtiva.ligada && jogadores.size > 0) telas.set(cena.sceneId, telasDaFurtividade({ map: depois, f: furtiva, fichas, suspeitas: suspeitasDaCena, estados: furtividade, andar: jogadores, agora }))
           // R4.3: o grito do flagra chama os vizinhos; o alarme tocado põe a Caçada.
           const depoisDoAlarme = gritosEToques({ sceneId: cena.sceneId, map: depois, fichas, eventos: cabeca.eventos, alarme, avisos: aviso, figurantes: antes.gente.get(cena.sceneId) ?? [], agora, paradas: paradasDaCena, ultimoVisto, ondaId: proximaOnda, motor: motorDosNpcs, sorte: Math.random })
           proximaOnda += depoisDoAlarme.ondas
@@ -317,10 +323,11 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     // A ficha que perdeu a vida, saiu do mapa ou da cena carregada larga o pedido de caminho.
     for (const tokenId of antes.fichas.keys()) if (!fichas.has(tokenId)) motorDosNpcs.agenda.cancelar(chaveDaVida(tokenId))
     // O que um guarda ouviu fica enquanto ele tem vida numa cena carregada.
-    const ouvidos = new Map([...antes.ouvidos].filter(([tokenId]) => fichas.has(tokenId)))
+    // O passo ouvido também fica (`passosNaCena`): o 2º de longe em 10 s conta como claro.
+    const ouvidos = new Map([...ouvidosVivos].filter(([tokenId]) => fichas.has(tokenId)))
     const juizes = juizesDepois(fichas, antes.juizes, agora)
     const vistos = vistosDepois(antes.vistos, eventos, agora)
-    set({ gente, fichas, cones, avisos, suspeitas, ouvidos: ouvidos.size === antes.ouvidos.size ? antes.ouvidos : ouvidos, juizes, vistos, alarmes: mesmoMapa(alarmes, antes.alarmes) ? antes.alarmes : alarmes, furtividade, telasDaFurtividade: telas.size === 0 && antes.telasDaFurtividade.size === 0 ? antes.telasDaFurtividade : telas })
+    set({ gente, fichas, cones, avisos, suspeitas, ouvidos: ouvidosVivos === antes.ouvidos && ouvidos.size === antes.ouvidos.size ? antes.ouvidos : ouvidos, juizes, vistos, alarmes: mesmoMapa(alarmes, antes.alarmes) ? antes.alarmes : alarmes, furtividade, telasDaFurtividade: telas.size === 0 && antes.telasDaFurtividade.size === 0 ? antes.telasDaFurtividade : telas })
     acertarAsPresas(juizes)
     regarAgenda()
     anotar(medidasDaVida.conesMs, conesMs)
