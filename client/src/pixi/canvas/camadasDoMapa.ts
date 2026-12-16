@@ -34,6 +34,7 @@ import { createJudgeDoMapa } from '../judgeDoMapa'
 import { criarGestoDoMuroDeFogo } from '../muroDeFogoNoEditor'
 import { criarGestoDaNeblina } from '../neblinaNoEditor'
 import { criarPocasNoEditor } from '../pocaNoEditor'
+import { criarPlataformasNoEditor } from '../plataformasNoEditor'
 import { criarGasNoEditor } from '../gasNoEditor'
 import { alfaProprioDaFaixaNoEditor, criarPilha } from '../pilhaDeCamadas'
 import { criarPisoDeBaixoNoEditor } from '../pisoDeBaixoNoEditor'
@@ -382,6 +383,8 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     avisar: avisarSemRepetir,
   })
   // POÇAS DE LÍQUIDO (`pocaNoEditor.ts`): a camada das poças do piso em edição e o gesto da ferramenta; o rascunho usa o draft.
+  // PLATAFORMAS (mecânica 3b, `plataformasNoEditor.ts`): a do piso em edição, o vão e a viagem; assina a store sozinha.
+  const plataformasNoEditor = criarPlataformasNoEditor({ el: ctx.el, animar: () => !prefersReducedMotion() })
   const pocasNoEditor = criarPocasNoEditor({
     rascunho: draftGraphics,
     avisar: avisarSemRepetir,
@@ -459,6 +462,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     regionsContainer,
     perigosGraphics,
     pocasDoMapa: pocasNoEditor.camada,
+    plataformasDoMapa: plataformasNoEditor.camada,
     gasPintadoDoMapa: gasNoEditor.camada,
     gridFloorMask,
     gridOutsideMask,

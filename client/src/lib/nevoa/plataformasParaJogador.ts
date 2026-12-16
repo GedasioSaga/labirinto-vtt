@@ -1,0 +1,25 @@
+/**
+ * PLATAFORMAS NO RECORTE DO JOGADOR (mecânica 3b, `types/mapa/plataformas.ts`): sai só a plataforma do piso do
+ * grupo (ou o vão dela, quando ela está noutra parada), com o meio numa casa que ele conhece, fora de lugar
+ * escondido e de zona oculta (`mostra`, montado em `faseDoPacote.ts`), e nunca a marcada "Oculta para jogadores".
+ * Vai o desenho e, só com a plataforma ali, se há parada acima ou abaixo (`vistaNoPiso`). Nunca vão as paradas, o
+ * piso em que ela está, a sala, o tempo, o "jogador chama" nem o id do mestre (vai um id da ordem do envio).
+ */
+import type { Plataforma, PlataformaVista } from '../../types/mapa/plataformas'
+import { vistaNoPiso } from '../../regras/plataforma'
+
+export function plataformasParaJogador(
+  lista: readonly Plataforma[] | undefined,
+  piso: number,
+  mostra: (meio: { x: number; y: number }) => boolean,
+  agora: number,
+): PlataformaVista[] | undefined {
+  if (lista === undefined || lista.length === 0) return undefined
+  const vao: PlataformaVista[] = []
+  for (const p of lista) {
+    if (p.secret === true || !mostra({ x: p.x + p.largura / 2, y: p.y + p.altura / 2 })) continue
+    const vista = vistaNoPiso(p, piso, agora, `plataforma-${vao.length + 1}`)
+    if (vista !== null) vao.push(vista)
+  }
+  return vao.length > 0 ? vao : undefined
+}

@@ -34,6 +34,7 @@ import type { AguaDoMapa } from '../../pixi/aguaDoMapa'
 import type { CachoeiraDoMapa } from '../../pixi/cachoeiraDoMapa'
 import type { CarimbosRenderer } from '../../pixi/drawCarimbos'
 import type { PocasNaCena } from './pocasNaCena'
+import type { PlataformasNaCena } from './plataformasNaCena'
 import type { GasPintadoNaCena } from './gasPintadoNaCena'
 import type { NomesDosLugaresRenderer } from '../../pixi/drawNomesDosLugares'
 import type { LugarComNome } from '../../lib/nomesDosLugares'
@@ -337,6 +338,8 @@ export interface Scene {
   carimbos: CarimbosRenderer
   /** POÇAS DE LÍQUIDO (`pocasNaCena.ts`): só as do recorte dele, paradas. */
   pocas: PocasNaCena
+  /** PLATAFORMAS (`plataformasNaCena.ts`): a do piso dela ou o vão, e a viagem andando. */
+  plataformas: PlataformasNaCena
   /** GÁS PINTADO (`gasPintadoNaCena.ts`): só as casas do recorte dele, sob a máscara da visão de agora. */
   gasPintado: GasPintadoNaCena
   /**

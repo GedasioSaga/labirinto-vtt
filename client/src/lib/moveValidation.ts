@@ -17,6 +17,7 @@ import { clampToMaxStep, findOccupant, passoMaximoDaFicha, tokensOccupy } from '
 import { passoEmBatalha, type PedidoEmBatalha } from './batalha/movimentoEmBatalha'
 import type { Casa, ParedeDoPasso } from './batalha/blocos'
 import { estaCongelada } from '../regras/congelado'
+import { vaoQueBarra } from '../regras/plataforma'
 
 /**
  * Validação autoritativa de movimento de token (modo jogador). O servidor/host
@@ -501,6 +502,14 @@ export function validateTokenMove(
       const foiUmaQueEleVe = aVista === undefined || barraNoCaminho((agua, p) => !aVista(agua) || aguaEscondida(agua, p))
       return { ok: false, reason: foiUmaQueEleVe ? 'agua' : 'wall' }
     }
+  }
+
+  // O VÃO DA PLATAFORMA (mecânica 3b, `regras/plataforma.ts`): no piso em que ela não está, a área dela é poço e barra
+  // só o JOGADOR, como a água; a secreta não barra. A recusa é a do buraco.
+  if ((!options.isHost || options.objetosBarram === true) && map.plataformas !== undefined) {
+    const piso = pisoDe(token)
+    const plataformas = map.plataformas
+    if (path.some((b, i) => i > 0 && vaoQueBarra(plataformas, piso, path[i - 1] ?? b, b, map.grid) !== null)) return { ok: false, reason: 'abismo' }
   }
 
   // "Lugar ocupado" só depois de saber que o caminho existe, senão

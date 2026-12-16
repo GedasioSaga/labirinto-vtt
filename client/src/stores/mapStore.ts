@@ -40,6 +40,7 @@ import { criarFatiaDasSalasEPinos } from './mapa/fatiaDasSalasEPinos'
 import { criarFatiaDaCena } from './mapa/fatiaDaCena'
 import { criarFatiaDoTerreno } from './mapa/fatiaDoTerreno'
 import { criarFatiaDasPocas } from './mapa/fatiaDasPocas'
+import { criarFatiaDasPlataformas } from './mapa/fatiaDasPlataformas'
 import { criarFatiaDosRastros } from './mapa/fatiaDosRastros'
 import { criarFatiaDoGas } from './mapa/fatiaDoGas'
 import { criarFatiaDaEnchente } from './mapa/fatiaDaEnchente'
@@ -411,6 +412,7 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     ...criarFatiaDaCena(ctx),
     ...criarFatiaDoTerreno(ctx),
     ...criarFatiaDasPocas(ctx),
+    ...criarFatiaDasPlataformas(ctx),
     ...criarFatiaDosRastros(ctx),
     ...criarFatiaDoGas(ctx),
     ...criarFatiaDaEnchente(ctx),

@@ -85,6 +85,8 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('aguaDoMapa', [], ['chao']),
   // POÇAS DE LÍQUIDO (14/12/2026, `pixi/pocaNoEditor.ts`): acima da água, abaixo do relevo. Contam como Chão.
   faixa('pocasDoMapa', [], ['chao']),
+  // PLATAFORMAS (mecânica 3b, `pixi/plataformasNoEditor.ts`): acima das poças, abaixo do relevo. Contam como Chão.
+  faixa('plataformasDoMapa', [], ['chao']),
   faixa('relevoContainer', [], ['terreno']),
   // GRADE POR CIMA DO CHÃO (qualidade de vida, 26/11/2026): antes ficava logo acima das salas e
   // o chão com material (Tábuas), as Texturas e a água cobriam a grade que a batalha usa. Agora
@@ -183,6 +185,9 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   // POÇAS DE LÍQUIDO (14/12/2026, `player/vista/pocasNaCena.ts`): sob a máscara do conhecido, como os objetos.
   faixa('pocasMask', [], ['chao'], SOB),
   faixa('pocasContainer', [], ['chao'], SOB),
+  // PLATAFORMAS (mecânica 3b, `player/vista/plataformasNaCena.ts`): sob a máscara do conhecido, acima das poças.
+  faixa('plataformasMask', [], ['chao'], SOB),
+  faixa('plataformasContainer', [], ['chao'], SOB),
   faixa('relevoMask', [], ['terreno'], SOB),
   faixa('relevoContainer', [], ['terreno'], SOB),
   // BARRANCO: em Terreno, logo acima do relevo, com a máscara do conhecido (no editor mora dentro do relevoContainer).

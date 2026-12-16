@@ -4,6 +4,7 @@ import type { CamadaDoJogador, CamadaId, ModeloDeCamadas } from './mapa/camadas'
 import type { Wall } from './mapa/paredes'
 import type { Light } from './mapa/luzes'
 import type { Poca } from './mapa/pocas'
+import type { Plataforma, PlataformaVista } from './mapa/plataformas'
 import type { GasDaCena } from './mapa/gas'
 import type { RastrosDoMapa } from './mapa/rastros'
 import type { RegionPoint } from './mapa/salas'
@@ -30,6 +31,7 @@ export type { DoorKind, DoorState, DoorSide } from './mapa/portas'
 export type { RegraDeEstado, EfeitoDeEstado, EfeitoNaPorta, EfeitoNaZona, EfeitoNaLuz, GatilhoDoMundo, PuxarDeNovo } from './mapa/estadoDoMundo'
 export type { Light, RitmoDaLuz, TipoDeRitmoDaLuz, VelocidadeDoRitmo } from './mapa/luzes'
 export type { Poca, LiquidoDaPoca, EfeitosDaPoca, EfeitoComValor } from './mapa/pocas'
+export type { Plataforma, PlataformaVista, AparenciaDaPlataforma, SentidoDaPlataforma, ViagemDaPlataforma } from './mapa/plataformas'
 export type { GasDaCena, GasPintado, CasasDoGas, RespostaProntaDoGas } from './mapa/gas'
 export type { RegionPoint, RoomMeta } from './mapa/salas'
 export type { NoPiso, AlturaDoPiso, AlturaDeUmPiso, IdDoTema, EscolhaDoTema, TemaDeUmPiso } from './mapa/pisos'
@@ -346,6 +348,13 @@ export interface MapData {
    * Ausente = nenhuma, sem linha de migração. O jogador recebe só as que conhece, sem id nem efeitos.
    */
   pocas?: Poca[]
+  /**
+   * PLATAFORMAS E ELEVADORES NA MESMA CENA (mecânica 3b, `types/mapa/plataformas.ts`). Ausente = nenhuma, sem
+   * linha de migração. Nunca vai ao jogador: ele recebe só `plataformasVistas`, montada no recorte.
+   */
+  plataformas?: Plataforma[]
+  /** Só no recorte do jogador (`lib/nevoa/plataformasParaJogador.ts`): a plataforma ou o vão do piso dele, sem as paradas. */
+  plataformasVistas?: PlataformaVista[]
   /**
    * GÁS PINTADO (pedido de 15/12/2026, `types/mapa/gas.ts`): casas de gás pintadas a pincel, uma grade de bits por
    * gás e por andar. Ausente = nenhum. Grava o formato 4 do mapa. O jogador recebe só o que conhece, sem a resposta pronta.

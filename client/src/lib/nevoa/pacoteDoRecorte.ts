@@ -253,6 +253,9 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   carimbosImportados: 'vai',
   pocas: 'vai',
   gas: 'vai',
+  // PLATAFORMAS (mecânica 3b): a lista do mestre leva as paradas e nunca vai; a jogadora recebe só a vista do piso dela.
+  plataformas: 'fica',
+  plataformasVistas: 'vai',
   // A configuração dos rastros fica: o jogador recebe só as marcas que vê, pela tela (`lib/nevoa/rastrosParaJogador.ts`).
   rastros: 'fica',
   textoChegada: 'fica',

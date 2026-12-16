@@ -68,6 +68,7 @@ import { emptyContentKey } from './chaoDoMapa'
 import { avisarCamadaQueFalhou } from './naCamada'
 import { montarAguaNaCena } from './aguaNaCena'
 import { montarPocasNaCena } from './pocasNaCena'
+import { montarPlataformasNaCena } from './plataformasNaCena'
 import { montarGasPintadoNaCena } from './gasPintadoNaCena'
 import type { Scene } from './cena'
 import { novoAnelDaVez } from './batalhaNaCena'
@@ -334,6 +335,7 @@ export function montarCena(
   )
   // POÇAS DE LÍQUIDO (`pocasNaCena.ts`): acima da água, sob a máscara do conhecido.
   const { pocasMask, pocasContainer, pocas } = montarPocasNaCena(el, knownMask)
+  const { plataformasMask, plataformasContainer, plataformas } = montarPlataformasNaCena(el, knownMask)
   // GÁS PINTADO (`gasPintadoNaCena.ts`): o desenho do gás da zona de perigo, sob a máscara da visão de agora.
   const dependenciasDoGas = { renderer: app.renderer, ticker: app.ticker, pedir: () => desenho.pedir(), reducedMotion: prefersReducedMotion }
   const { gasPintadoMask, gasPintadoContainer, gasPintado } = montarGasPintadoNaCena(el, dependenciasDoGas, hazardsMask)
@@ -433,6 +435,8 @@ export function montarCena(
     aguaContainer,
     pocasMask,
     pocasContainer,
+    plataformasMask,
+    plataformasContainer,
     gasPintadoMask,
     gasPintadoContainer,
     relevoMask,
@@ -834,6 +838,7 @@ export function montarCena(
     proximaBatida: 0,
     carimbos,
     pocas,
+    plataformas,
     gasPintado,
     nomesDosLugares,
     fogos,

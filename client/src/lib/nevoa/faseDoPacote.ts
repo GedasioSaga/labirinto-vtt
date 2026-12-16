@@ -10,6 +10,7 @@ import { abismosDoMapa } from '../abismoPintado'
 import { aguasParaJogador } from '../agua/recorte'
 import { pocasParaJogador } from './pocasParaJogador'
 import { gasParaJogador } from './gasParaJogador'
+import { plataformasParaJogador } from './plataformasParaJogador'
 import { recalledList } from './memoriaDaPlanta'
 import { contourSamples, drawingSamplePoints, interiorSamples } from './amostras'
 import { drawingOutline } from './pincelNoChao'
@@ -238,6 +239,11 @@ export function faseDoPacote(ctx: {
     // GÁS PINTADO (15/12/2026, `gasParaJogador`): só a casa do andar do grupo que ele conhece, fora de lugar escondido
     // e de sala secreta; sem resposta pronta nem o gás oculto. Sempre presente, para nunca vir pelo `...map`.
     gas: camadas.jogadorVe('chao') ? gasParaJogador(map.gas, pisoDoGrupo(mapaInteiro, viewers, loans), (p) => !inHiddenPlace(p) && isPointKnown(p)) : undefined,
+    // PLATAFORMAS (mecânica 3b, `plataformasParaJogador`): a do piso do grupo, ou o vão dela, com o meio conhecido e
+    // fora de lugar escondido e de zona oculta; sem paradas nem id do mestre. A lista do mestre fica (`CHAVES_DO_RECORTE`).
+    plataformasVistas: camadas.jogadorVe('chao')
+      ? plataformasParaJogador(map.plataformas, pisoDoGrupo(mapaInteiro, viewers, loans), (p) => !moraEscondido(p) && !inHiddenPlace(p) && isPointKnown(p), Date.now())
+      : undefined,
     tokens,
     // Marcador (camada Portas) e linha (camada Paredes) seguem o olho da camada, como o resto.
     markers: naCamadaDoJogador('marcador', recalledList(map.markers, markers, memoryMode)).filter(

@@ -8,6 +8,7 @@ import { MarcasDaCena } from '../components/MarcasDaCena'
 import { avisoDaParedePresa, paredesAoRedorDoPainel } from '../components/paredesAoRedorNoPainel'
 import { PerigoDaSalaControls } from '../components/PerigoDaSalaControls'
 import { EnchenteDaSalaControls } from '../components/EnchenteDaSalaControls'
+import { PlataformaDaSalaControls } from '../components/PlataformaDaSalaControls'
 import { PinsSection } from '../components/PinsSection'
 import { PlaceTreeSection } from '../components/PlaceTreeSection'
 import { PropertiesPanel } from '../components/PropertiesPanel'
@@ -298,6 +299,20 @@ export function livroDoMestreNoEditor(ctx: ContextoDoLivroDoMestre) {
                   onPausar={(aguaId) => useMapStore.getState().pausarEnchente(aguaId)}
                   onEsvaziar={(aguaId) => useMapStore.getState().esvaziarEnchente(aguaId)}
                   onTirar={(aguaId) => useMapStore.getState().tirarEnchente(aguaId)}
+                />
+              )
+            }
+            // PLATAFORMAS (mecânica 3b): o elevador da sala, que sobe e desce entre os pisos com quem está em cima.
+            plataformaDaSala={
+              selectedRegion?.room === undefined ? undefined : (
+                <PlataformaDaSalaControls
+                  plataformas={map.plataformas}
+                  salaId={selectedRegion.id}
+                  grid={map.grid}
+                  onPor={() => useMapStore.getState().porPlataformaNaSala(selectedRegion.id)}
+                  onMudar={(id, mudanca, juntar) => useMapStore.getState().mudarPlataforma(id, mudanca, juntar)}
+                  onAcionar={(id, sentido) => useMapStore.getState().acionarPlataforma(id, sentido)}
+                  onTirar={(id) => useMapStore.getState().tirarPlataforma(id)}
                 />
               )
             }

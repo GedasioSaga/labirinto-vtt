@@ -1,5 +1,6 @@
 import type { CamadaId, ConcealZone, DoorState, FloorStyle, Light, MapData, Prop, Region, Token, Wall } from '../types/map'
 import { pocasDoArquivo } from './doMapFile/pocasDoArquivo'
+import { plataformasDoArquivo } from './doMapFile/plataformasDoArquivo'
 import { gasDoArquivo } from './doMapFile/gasDoArquivo'
 import { rastrosDoArquivo } from './doMapFile/rastrosDoArquivo'
 import { comEnchentesParaGravar } from './doMapFile/enchenteDoArquivo'
@@ -748,6 +749,8 @@ function deserializeMapFields(json: string): MapData {
     ...carimbosDoArquivo(parsed.carimbos, parsed.carimbosImportados),
     // POÇAS DE LÍQUIDO (14/12/2026): campo opcional, mapa sem ele abre igual.
     ...pocasDoArquivo(parsed.pocas),
+    // PLATAFORMAS (mecânica 3b, 16/12/2026): campo opcional, mapa sem ele abre igual; a viagem em curso nunca vem do arquivo.
+    ...plataformasDoArquivo(parsed.plataformas),
     // GÁS PINTADO (15/12/2026): campo opcional, grava o formato 4; mapa sem ele abre igual.
     ...gasDoArquivo(parsed.gas),
     // RASTROS (16/12/2026): campo opcional, grava o formato 5; mapa sem ele abre igual (as marcas nunca vão ao arquivo).

@@ -117,6 +117,7 @@ export function PropertiesPanel({
   estadoDaLuz,
   perigoDaSala,
   enchenteDaSala,
+  plataformaDaSala,
   regionSplit,
   regionAgua,
   rotinaDaFicha,
@@ -632,6 +633,12 @@ export function PropertiesPanel({
         {selectedRegion?.room && enchenteDaSala !== undefined && (
           <ToolPropertiesSection group="room" groups={groups}>
             {enchenteDaSala}
+          </ToolPropertiesSection>
+        )}
+        {/* PLATAFORMAS (mecânica 3b, 16/12/2026): o elevador da sala, gesto de mesa como a água, sem flag. */}
+        {selectedRegion?.room && plataformaDaSala !== undefined && (
+          <ToolPropertiesSection group="room" groups={groups}>
+            {plataformaDaSala}
           </ToolPropertiesSection>
         )}
         {/* Por último no bloco da ferramenta Região (a Sala e a região

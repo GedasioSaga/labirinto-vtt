@@ -691,6 +691,11 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(enchenteGravada).toMatchObject({ sala: 'r_porao', de: 0, ate: 90, segundos: 30, limiarBarra: 70 })
     expect(enchenteGravada?.desde).toBeUndefined()
     expect(enchenteGravada?.nivelGuardado).toBeGreaterThanOrEqual(0)
+    // PLATAFORMAS (mecânica 3b): o elevador do porão, de gaiola, com 3 paradas; vai ao map.json e volta igual (a viagem é da sessão e não entra: a foto da memória não a teria).
+    const idDaPlataforma = useMapStore.getState().porPlataformaNaSala('r_porao') ?? ''
+    useMapStore.getState().mudarPlataforma(idDaPlataforma, { aparencia: 'gaiola', segundos: 2, paradas: [-1, 0, 1] })
+    const plataformaGravada = useMapStore.getState().map.plataformas?.find((p) => p.id === idDaPlataforma)
+    expect(plataformaGravada).toMatchObject({ sala: 'r_porao', aparencia: 'gaiola', segundos: 2, paradas: [-1, 0, 1], atual: 0 })
 
     expect(hasUnsavedWork()).toBe(true)
     await salvarComoOApp()
@@ -739,6 +744,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(mapaDaCenaDeFundo(MASMORRA).tokens.find((t) => t.id === 't_goblin')?.semRastro, 'a ficha que não deixa rastro').toBe(true)
     expect(mapaDaCenaDeFundo(MASMORRA).regions, 'o som da sala (som pela porta) volta com o abafa, o texto e o vazamento').toEqual([OFICINA_QUE_MARTELA])
     expect(useMapStore.getState().map.aguas?.find((a) => a.id === idDaEnchente)?.enchente, 'a sala que inunda volta parada no nível guardado').toEqual(enchenteGravada)
+    expect(useMapStore.getState().map.plataformas?.find((p) => p.id === idDaPlataforma), 'a plataforma volta igual').toEqual(plataformaGravada)
     expect(JSON.parse(disco.textos.get(CAMINHO_DA_VILA) ?? 'null'), 'map.json no formato 3').toMatchObject({ versaoDoFormato: 3 })
 
     // A mesa da sala volta PELO ARQUIVO, pela chave da aventura reaberta (`currentTableId` do App).
