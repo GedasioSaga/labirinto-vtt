@@ -10,7 +10,8 @@ import type { GatilhoDoMundo, MapData } from '../types/map'
 import { useAdventureStore } from '../stores/adventureStore'
 import { useMapStore } from '../stores/mapStore'
 import { ROTULO_MOBILIA } from '../lib/doMobilia/catalogo'
-import { gatilhoDepois, gatilhoDesfeito, objetoMudaOMundo, proximaMudanca } from '../regras/mundoQueMuda'
+import { aplicarEstadoNoMapa } from '../lib/estadoDoMundo'
+import { coisasQueMudaram, gatilhoDepois, gatilhoDesfeito, linhaDaCoisa, objetoMudaOMundo, proximaMudanca, quemFicaPreso } from '../regras/mundoQueMuda'
 import type { HostBridgeDeps } from '../net/ponte/tiposDaPonte'
 import type { MudancaDoMundoFeita, PreviaDoMundo } from '../net/ponte/mundoQueMudaNaPonte'
 import type { PedidoDoMundo } from '../net/hostSession'
@@ -74,10 +75,35 @@ function preverMudanca(pedido: PedidoDoMundo) {
   return { achado, proxima, mudanca: `${nomeDoEstado(proxima.estadoId)}: ${proxima.antes} → ${proxima.valor}` }
 }
 
+/**
+ * A conta do pedido (volta 2): em cada cena carregada, o mapa como fica (`aplicarEstadoNoMapa`, a mesma troca do
+ * painel de estados), as coisas que mudam e quem fica presa. Nada é gravado: é só para o mestre ler antes de decidir.
+ */
+function contaDoPedido(estadoId: string, valor: string, fichasDosJogadores: ReadonlySet<string>): Pick<PreviaDoMundo, 'quantas' | 'lista' | 'presos'> {
+  const aventura = useAdventureStore.getState()
+  const carregadas = aventura.cenasDaRotina()
+  const cenas = carregadas.length > 0 ? carregadas : [{ sceneId: '', map: useMapStore.getState().map }]
+  const porCena = cenas.map(({ sceneId, map }) => {
+    const depois = aplicarEstadoNoMapa(map, estadoId, valor)
+    const nome = aventura.adventure?.scenes.find((s) => s.id === sceneId)?.name ?? map.name
+    const fichas = map.tokens.filter((t) => fichasDosJogadores.has(t.id)).map((t) => ({ x: t.x, y: t.y, nome: t.name, piso: t.piso ?? 0 }))
+    return { nome, linhas: coisasQueMudaram(map, depois).map(linhaDaCoisa), presos: quemFicaPreso(map, depois, fichas) }
+  })
+  const comMudanca = porCena.filter((c) => c.linhas.length > 0)
+  const comCena = comMudanca.length > 1
+  return {
+    quantas: comMudanca.reduce((soma, c) => soma + c.linhas.length, 0),
+    lista: comMudanca.flatMap((c) => c.linhas.map((linha) => (comCena ? `${c.nome}: ${linha}` : linha))),
+    presos: porCena.flatMap((c) => c.presos),
+  }
+}
+
 export const mundoQueMudaNoApp: Pick<HostBridgeDeps, 'previaDoMundo' | 'mudarOMundo' | 'desfazerMudancaDoMundo'> = {
-  previaDoMundo: (pedido): PreviaDoMundo | null => {
+  previaDoMundo: (pedido, fichasDosJogadores): PreviaDoMundo | null => {
     const previa = preverMudanca(pedido)
-    return previa === null ? null : { perguntar: previa.achado.gatilho.perguntar, nome: previa.achado.nome, mudanca: previa.mudanca }
+    if (previa === null) return null
+    const conta = contaDoPedido(previa.proxima.estadoId, previa.proxima.valor, fichasDosJogadores)
+    return { perguntar: previa.achado.gatilho.perguntar, nome: previa.achado.nome, mudanca: previa.mudanca, ...conta }
   },
 
   mudarOMundo: (pedido, fixas): MudancaDoMundoFeita | null => {

@@ -29,7 +29,7 @@ import type { JogoDeMesaHostMessage } from '../protocoloDoJogoDeMesa'
 import type { BatalhaHostMessage } from '../protocoloDaBatalha'
 import type { BatalhaDBTHostMessage } from '../protocoloDaBatalhaDBT'
 import type { BatalhaIniciadaMessage, CutsceneAquecerMessage, CutsceneTocarMessage, CutsceneVideoPararMessage, CutsceneVideoPrepararMessage, CutsceneVideoTocarMessage } from './cutsceneEBatalha'
-import type { AbaloMessage, AccountHostMessage, CallReplyMessage, CallStateMessage, CenarioLerMessage, ChatHostMessage, ClueHostMessage, CoinsGiveRejection, ColecoesMessage, CondicoesCriadasMessage, DoorRequestRejection, DoorToggleRejection, HostErrorReason, ItemGiveRejection, LaserMessage, LetterHostMessage, MapShareHostMessage, MarkPlaceResultMessage, MyNotesHostMessage, NoiseMessage, NotebookMessage, NotesAwayMessage, PartyUpdateMessage, PeekHostMessage, PinAnswerResultMessage, PinBuyRejection, PinLeverRejection, PinShowMessage, PinTakeRejection, PinTravelCancelReason, PinTravelRejection, RelayedLaserMessage, RoomTextMessage, RouteHostMessage, SceneAlarmEndMessage, SceneAlarmMessage, SceneNoteMessage, ScenePausedMessage, SeatClaimState, SeatOptionsMessage, SecretCheckClosedMessage, SecretCheckMessage, TokenActionHostMessage, TokenHideRejection, TokenMoveRejectionReason, WaitHostMessage } from './mensagensDoMestre'
+import type { AbaloMessage, AccountHostMessage, CallReplyMessage, CallStateMessage, CenarioLerMessage, ChatHostMessage, ClueHostMessage, CoinsGiveRejection, ColecoesMessage, CondicoesCriadasMessage, DoorRequestRejection, DoorToggleRejection, HostErrorReason, ItemGiveRejection, LaserMessage, LetterHostMessage, MapShareHostMessage, MarkPlaceResultMessage, MyNotesHostMessage, NoiseMessage, NotebookMessage, NotesAwayMessage, NotesRecolherMessage, PartyUpdateMessage, PeekHostMessage, PinAnswerResultMessage, PinBuyRejection, PinLeverRejection, PinShowMessage, PinTakeRejection, PinTravelCancelReason, PinTravelRejection, RelayedLaserMessage, RoomTextMessage, RouteHostMessage, SceneAlarmEndMessage, SceneAlarmMessage, SceneNoteMessage, ScenePausedMessage, SeatClaimState, SeatOptionsMessage, SecretCheckClosedMessage, SecretCheckMessage, TokenActionHostMessage, TokenHideRejection, TokenMoveRejectionReason, WaitHostMessage } from './mensagensDoMestre'
 import type { DestinationsMessage, DiceRolledMessage, ItemGivenMessage, TradeClosedMessage, TradeOfferMessage, VehicleRejection } from './mensagensDoJogador'
 import type { DoorRequestAnswerMessage } from './leitoresDosRecados'
 import type { SomHostMessage } from './somNaRede'
@@ -183,6 +183,7 @@ export type HostMessage =
   | LaserMessage
   | RelayedLaserMessage
   | SceneNoteMessage
+  | NotesRecolherMessage
   | AbaloMessage
   | RoomTextMessage
   | NotebookMessage

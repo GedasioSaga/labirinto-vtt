@@ -204,7 +204,10 @@ export function PinLeverControls({ value, options, aguas = [], onChange, onPull,
           ? 'Ponha uma porta ou uma água no mapa para ligar a alavanca.'
           : ligadaAAgua
             ? 'Puxar a alavanca sobe ou baixa esta água, mesmo em outra sala.'
-            : 'Puxar a alavanca abre ou fecha esta porta, mesmo em outra sala.'}
+            : atual === ''
+              ? // O MUNDO QUE MUDA (volta 2): sem porta nem água, a ajuda fala do estado, não de uma porta que não existe.
+                'Sem porta nem água. Para mudar um estado da aventura, use "Muda o estado" logo abaixo.'
+              : 'Puxar a alavanca abre ou fecha esta porta, mesmo em outra sala.'}
       </span>
       {atual !== '' && (
         <>

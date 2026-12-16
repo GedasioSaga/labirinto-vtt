@@ -1,0 +1,100 @@
+import type { MapData } from '../../types/map'
+import { coisasQueMudaram, recadosDaFicha } from '../../regras/mundoQueMuda'
+import type { PlayerMemory } from '../memoriaNoHost'
+import type { HostMessage } from '../protocol'
+import { allScenes, type HostMapSource, type HostScene, type HostWorld, toWorld } from './mundoDaSessao'
+import type { HostResult } from './resultadoDaSessao'
+import type { Outbound, PlayerStatus } from './tiposDosPedidos'
+import { inAnyRing } from './utilidadesDaSessao'
+
+/**
+ * O MUNDO QUE MUDA (ideia 8, volta 2 do conselho): os RECADOS de quem viu ou ouviu a mudança. Cada jogadora em jogo
+ * recebe só o que as fichas dela perceberam (`recadosDaFicha` em `regras/mundoQueMuda.ts`): "Uma porta trancou" se a
+ * porta estava na luz dela antes da troca (`PlayerMemory.vision` menos o coberto, como o canhão), "Você ouve uma
+ * tranca" se só ouviu. Vai como o `scene.note` de sempre, com um id da mudança; o Desfazer do mestre recolhe o recado
+ * da tela de quem o recebeu (`notes.recolher`). Não muda o mapa nem a memória, e não entra no caderno guardado no
+ * host: é um instante, como o abalo.
+ */
+export interface ContextoDosRecadosDoMundo {
+  byClient: Map<string, string>
+  statusOf: (playerId: string) => PlayerStatus
+  sceneFor: (playerId: string, world: HostWorld) => HostScene | null
+  existingMemory: (playerId: string, map: MapData) => PlayerMemory | undefined
+  ownership: Record<string, string[]>
+  randomId: () => string
+  now: () => number
+}
+
+/** Os recados de uma mudança e o id para o Desfazer recolher; `null` = ninguém percebeu nada. */
+export interface RecadosDoMundo extends HostResult {
+  idDosRecados: string | null
+}
+
+/** Quantas mudanças o host lembra para recolher: o Desfazer dura 12 s, então só as últimas importam. */
+const MUDANCAS_LEMBRADAS = 32
+
+export function criarRecadosDoMundoNaSessao(ctx: ContextoDosRecadosDoMundo) {
+  /** id da mudança → quem recebeu recado dela. */
+  const quemRecebeu = new Map<string, Set<string>>()
+
+  /** O texto da jogadora: as linhas de todas as fichas dela, sem repetir. `''` = não percebeu nada. */
+  const textoDaJogadora = (playerId: string, antes: HostWorld, depois: HostWorld): string => {
+    const scene = ctx.sceneFor(playerId, depois)
+    if (scene === null) return ''
+    const mapaDeAntes = allScenes(antes).find((s) => s.map.id === scene.map.id)?.map
+    if (mapaDeAntes === undefined) return ''
+    const coisas = coisasQueMudaram(mapaDeAntes, scene.map)
+    if (coisas.length === 0) return ''
+    const memoria = ctx.existingMemory(playerId, mapaDeAntes)
+    const ve = (p: { x: number; y: number }) => memoria !== undefined && inAnyRing(memoria.vision, p) && !inAnyRing(memoria.covered, p)
+    const minhas = new Set(ctx.ownership[playerId] ?? [])
+    const linhas = scene.map.tokens
+      .filter((t) => minhas.has(t.id))
+      .flatMap((t) => recadosDaFicha(coisas, { x: t.x, y: t.y, piso: t.piso ?? 0 }, scene.map.grid, ve))
+    return [...new Set(linhas)].join(' ')
+  }
+
+  const metodosDosRecadosDoMundo = {
+    /** Chamar ANTES de difundir o mundo novo: a luz de antes é a da última vista mandada. */
+    recadosDoMundo(antes: HostMapSource, depois: HostMapSource): RecadosDoMundo {
+      const mundoAntes = toWorld(antes)
+      const mundoDepois = toWorld(depois)
+      const id = `mundo-${ctx.randomId()}`
+      const outbound: Outbound[] = []
+      const jogadoras = new Set<string>()
+      const textos = new Map<string, string>()
+      const at = ctx.now()
+      for (const [clientId, playerId] of ctx.byClient) {
+        if (ctx.statusOf(playerId) !== 'playing') continue
+        const text = textos.get(playerId) ?? textoDaJogadora(playerId, mundoAntes, mundoDepois)
+        textos.set(playerId, text)
+        if (text === '') continue
+        const msg: HostMessage = { type: 'scene.note', id, text, at }
+        outbound.push({ clientId, msg })
+        jogadoras.add(playerId)
+      }
+      if (jogadoras.size === 0) return { outbound, idDosRecados: null }
+      quemRecebeu.set(id, jogadoras)
+      for (const velho of quemRecebeu.keys()) {
+        if (quemRecebeu.size <= MUDANCAS_LEMBRADAS) break
+        quemRecebeu.delete(velho)
+      }
+      return { outbound, idDosRecados: id }
+    },
+
+    /** O Desfazer: tira o recado daquela mudança da tela de cada jogadora que o recebeu (todas as conexões dela). */
+    recolherRecadosDoMundo(id: string): HostResult {
+      const jogadoras = quemRecebeu.get(id)
+      quemRecebeu.delete(id)
+      if (jogadoras === undefined) return { outbound: [] }
+      const outbound: Outbound[] = []
+      for (const [clientId, playerId] of ctx.byClient) {
+        if (!jogadoras.has(playerId)) continue
+        const msg: HostMessage = { type: 'notes.recolher', ids: [id] }
+        outbound.push({ clientId, msg })
+      }
+      return { outbound }
+    },
+  }
+  return { metodosDosRecadosDoMundo }
+}

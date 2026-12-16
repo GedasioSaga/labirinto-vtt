@@ -12,7 +12,7 @@ import { TOKEN_ACTION_REPLY_MAX_LENGTH } from '../../lib/tokenActions'
 import { ESPIAR_DURACAO_MAX_MS, parseEspiada } from '../../lib/espiar'
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos que o jogador usa; os nomes de antes ficam por apelido.
 import { ehTextoAte as isBoundedString, ehNumeroFinito as isFiniteNumber, isRecord } from '../../lib/fio/validar'
-import { type AbaloMessage, type DoorRequestAnswer, type NoiseMessage, type NotebookMessage, type NoteEntry, type NotesAwayMessage, PARTY_MAX_MEMBERS, PARTY_NAME_SUFFIX_MAX, PARTY_TOKEN_IDS_MAX, type PartyMember, type PartyUpdateMessage, type PeekHostMessage, type PinShowMessage, type RoomTextMessage, type SceneAlarmEndMessage, type SceneAlarmMessage, type SceneNoteMessage, SEAT_OPTION_NAME_MAX_LENGTH, SEAT_OPTIONS_MAX, type SeatOption, type SeatOptionsMessage, type SecretCheckClosedMessage, type SecretCheckMessage } from './mensagensDoMestre'
+import { type AbaloMessage, type DoorRequestAnswer, type NoiseMessage, type NotebookMessage, type NoteEntry, type NotesAwayMessage, type NotesRecolherMessage, PARTY_MAX_MEMBERS, PARTY_NAME_SUFFIX_MAX, PARTY_TOKEN_IDS_MAX, type PartyMember, type PartyUpdateMessage, type PeekHostMessage, type PinShowMessage, type RoomTextMessage, type SceneAlarmEndMessage, type SceneAlarmMessage, type SceneNoteMessage, SEAT_OPTION_NAME_MAX_LENGTH, SEAT_OPTIONS_MAX, type SeatOption, type SeatOptionsMessage, type SecretCheckClosedMessage, type SecretCheckMessage } from './mensagensDoMestre'
 import { ALARM_MAX_LENGTH, AWAY_NOTES_MAX, NAME_MAX_LENGTH, NAME_MIN_LENGTH, NOTE_MAX_LENGTH, NOTEBOOK_MAX_NOTES, REQ_ID_MAX_LENGTH, SECRET_CHECK_LABEL_MAX_LENGTH, SECRET_CHECK_RESULT_MAX, SECRET_CHECK_RESULT_MIN, TRAVEL_DENY_TEXT_MAX_LENGTH } from './limitesDoProtocolo'
 import type { HostMessage } from './todasAsMensagensDoMestre'
 
@@ -90,6 +90,13 @@ export function parseSceneNote(value: unknown): SceneNoteMessage | null {
   // Só `true` marca: qualquer outro valor é recado comum, sem faixa.
   if (value.onlyYou === true) note.onlyYou = true
   return sender === undefined ? note : { ...note, ...sender }
+}
+
+/** O `notes.recolher` do Desfazer do mestre: só ids bons; lista vazia ou torta recusa a mensagem. */
+export function parseNotesRecolher(value: unknown): NotesRecolherMessage | null {
+  if (!isRecord(value) || value.type !== 'notes.recolher' || !Array.isArray(value.ids)) return null
+  const ids = value.ids.filter((id): id is string => isBoundedString(id, 1, REQ_ID_MAX_LENGTH)).slice(0, NOTEBOOK_MAX_NOTES)
+  return ids.length === 0 ? null : { type: 'notes.recolher', ids }
 }
 
 export function isNoteTime(value: unknown): value is number {

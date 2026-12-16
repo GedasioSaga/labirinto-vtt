@@ -9,6 +9,7 @@
  */
 import type { AbaloOrigem, AbaloTextos } from '../lib/abalo'
 import type { TiroDoMestre } from './canhaoNoHost'
+import type { RecadosDoMundo } from './sessao/recadosDoMundoNaSessao'
 import type { OpcoesDoRuido } from '../lib/vida/ruidoDoMestre'
 import type { BolhaAoVivo, BolhaConviteResultado } from './bolhaNoHost'
 import type { AlavancaAoVivo, AlavancaConviteResultado, AlavancaDesfechoSinal, AlavancaVivoNoMestre } from './alavancaNoHost'
@@ -407,6 +408,13 @@ export interface HostSession {
   tiroDeCanhao(tiro: TiroDoMestre, source: HostMapSource): HostResult
   /** SOM PELA PORTA (ideia 7, `sessao/somPelaPortaNaSessao.ts`): a lista do que cada jogadora ouve, só a quem mudou. */
   somPelaPorta(source: HostMapSource): HostResult
+  /**
+   * O MUNDO QUE MUDA (ideia 8, volta 2; `sessao/recadosDoMundoNaSessao.ts`): o recado de cada jogadora que viu ou ouviu
+   * a mudança, com o id para o Desfazer. Chamar antes de difundir o mundo novo (a luz de antes é a da última vista).
+   */
+  recadosDoMundo(antes: HostMapSource, depois: HostMapSource): RecadosDoMundo
+  /** O Desfazer: tira da tela de quem recebeu os recados daquela mudança. */
+  recolherRecadosDoMundo(id: string): HostResult
   /**
    * "Deixar ir": revalida o pedido contra o mundo de AGORA (o token pode ter
    * andado, o pino sumido) e devolve `applyTransfer` + `scene.changed` ao

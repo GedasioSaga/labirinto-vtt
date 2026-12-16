@@ -7,8 +7,12 @@
  * Regra pura, igual para o mestre e o jogador: sem React, Pixi, rede nem store. A ligação nunca sai no recorte do
  * jogador (o `pinForPlayer` e o `pecasParaJogador` são listas do que vai): ele só vê o mundo depois da mudança.
  */
-import type { EstadoDoMundo } from '../lib/estadoDoMundo'
-import type { GatilhoDoMundo } from '../types/map'
+import { efeitoDaLuz, efeitoDaPorta, efeitoDaZona, type EstadoDoMundo } from '../lib/estadoDoMundo'
+import { passageOf } from '../lib/pins'
+import { mapaDoPiso } from '../lib/pisos'
+import { pointInPolygonInclusive, roomsAt } from '../lib/roomNesting'
+import type { GatilhoDoMundo, MapData, Region, Wall } from '../types/map'
+import { ondaDoBarulho } from './vida/onda'
 
 export type { GatilhoDoMundo, PuxarDeNovo } from '../types/map'
 
@@ -106,4 +110,180 @@ export function comGatilhoDoArquivo<T extends { mudaOMundo?: GatilhoDoMundo }>(e
   if (gatilho !== undefined) return { ...entidade, mudaOMundo: gatilho }
   const { mudaOMundo: _fora, ...sem } = entidade
   return { ...sem } as T // o mesmo T sem um campo opcional: a forma continua valendo
+}
+
+// ------------------------------------------------------------------ o que mudou, o que cada ficha percebe, quem fica presa
+
+interface Ponto {
+  x: number
+  y: number
+}
+
+/** Uma coisa do mapa que a mudança mexeu (volta 2 do conselho). O nome é só do mestre: o recado nunca o leva. */
+export interface CoisaQueMudou {
+  tipo: 'porta' | 'luz' | 'zona' | 'pino'
+  id: string
+  de: string
+  para: string
+  /** "Porta entre Salão e Cozinha", "Luz (Salão)", o nome da zona ou a descrição do pino. */
+  nome: string
+  ponto: Ponto
+  piso: number
+  /** Porta secreta: nunca vira recado, nem perto. */
+  secreta: boolean
+  /** O raio da luz; 0 no resto. */
+  raio: number
+}
+
+/** Até onde a ficha ouve uma porta, em casas, em linha reta (o "Ouvem portas até 6 casas" do protótipo). */
+export const OUVE_PORTAS_ATE_CASAS = 6
+/** O raio da busca de quem fica presa, em casas: sala maior que isto nunca dá aviso (o "antes" também ficaria preso). */
+const BUSCA_DO_PRESO_CASAS = 40
+
+const salaEm = (map: MapData, piso: number, p: Ponto): Region | undefined =>
+  roomsAt(mapaDoPiso(map, piso).regions, p).find((r) => r.room !== undefined && r.room.name.trim() !== '')
+
+/** As salas dos dois lados da porta, para o mestre saber qual é. */
+function nomeDaPorta(map: MapData, w: Wall): string {
+  const piso = w.piso ?? 0
+  const dx = w.x2 - w.x1
+  const dy = w.y2 - w.y1
+  const comprimento = Math.hypot(dx, dy) || 1
+  const meio = { x: (w.x1 + w.x2) / 2, y: (w.y1 + w.y2) / 2 }
+  const passo = map.grid / 2
+  const lados = [1, -1].map((s) => salaEm(map, piso, { x: meio.x + (-dy / comprimento) * passo * s, y: meio.y + (dx / comprimento) * passo * s })?.room?.name.trim())
+  const nomes = [...new Set(lados.filter((n): n is string => n !== undefined))]
+  if (nomes.length === 2) return `Porta entre ${nomes[0]} e ${nomes[1]}`
+  return nomes.length === 1 ? `Porta (${nomes[0]})` : 'Porta'
+}
+
+/** As coisas que mudaram entre o mapa de antes e o de depois da troca do estado, na ordem do mapa. */
+export function coisasQueMudaram(antes: MapData, depois: MapData): CoisaQueMudou[] {
+  if (antes === depois) return []
+  const coisas: CoisaQueMudou[] = []
+  const paredesDeAntes = new Map(antes.walls.map((w) => [w.id, w]))
+  for (const w of depois.walls) {
+    const era = paredesDeAntes.get(w.id)
+    if (w.door === null || era === undefined || era.door === null || era === w) continue
+    const de = efeitoDaPorta(era.door)
+    const para = efeitoDaPorta(w.door)
+    if (de === para) continue
+    coisas.push({ tipo: 'porta', id: w.id, de, para, nome: nomeDaPorta(depois, w), ponto: { x: (w.x1 + w.x2) / 2, y: (w.y1 + w.y2) / 2 }, piso: w.piso ?? 0, secreta: w.door.secret === true, raio: 0 })
+  }
+  const luzesDeAntes = new Map(antes.lights.map((l) => [l.id, l]))
+  for (const l of depois.lights) {
+    const era = luzesDeAntes.get(l.id)
+    if (era === undefined || efeitoDaLuz(era) === efeitoDaLuz(l)) continue
+    const sala = salaEm(depois, l.piso ?? 0, l)?.room?.name.trim()
+    coisas.push({ tipo: 'luz', id: l.id, de: efeitoDaLuz(era), para: efeitoDaLuz(l), nome: sala === undefined ? 'Luz' : `Luz (${sala})`, ponto: { x: l.x, y: l.y }, piso: l.piso ?? 0, secreta: false, raio: l.radius })
+  }
+  const zonasDeAntes = new Map(antes.concealZones.map((z) => [z.id, z]))
+  for (const z of depois.concealZones) {
+    const era = zonasDeAntes.get(z.id)
+    if (era === undefined || efeitoDaZona(era) === efeitoDaZona(z)) continue
+    const p = z.points[0] ?? { x: 0, y: 0 }
+    coisas.push({ tipo: 'zona', id: z.id, de: efeitoDaZona(era), para: efeitoDaZona(z), nome: z.name.trim() === '' ? 'Zona oculta' : z.name.trim(), ponto: { x: p.x, y: p.y }, piso: z.piso ?? 0, secreta: true, raio: 0 })
+  }
+  const pinosDeAntes = new Map(antes.pins.map((p) => [p.id, p]))
+  for (const p of depois.pins) {
+    const era = pinosDeAntes.get(p.id)
+    if (era === undefined || passageOf(era) === passageOf(p)) continue
+    coisas.push({ tipo: 'pino', id: p.id, de: passageOf(era), para: passageOf(p), nome: p.description.trim() === '' ? 'Pino de viagem' : p.description.trim(), ponto: { x: p.x, y: p.y }, piso: p.piso ?? 0, secreta: true, raio: 0 })
+  }
+  return coisas
+}
+
+const VERBO: Readonly<Record<string, string>> = {
+  aberta: 'abre',
+  fechada: 'fecha',
+  trancada: 'tranca',
+  acesa: 'acende',
+  apagada: 'apaga',
+  revelada: 'aparece',
+  oculta: 'some',
+  livre: 'passa a deixar passar',
+  pede: 'passa a pedir',
+  passe: 'passa a pedir o passe',
+}
+
+/** A linha da lista do mestre: "Porta entre Salão e Cozinha tranca". */
+export function linhaDaCoisa(coisa: CoisaQueMudou): string {
+  const verbo = coisa.tipo === 'pino' && coisa.para === 'trancada' ? 'tranca' : VERBO[coisa.para] ?? 'muda'
+  return `${coisa.nome} ${verbo}`
+}
+
+const PORTA_VISTA: Readonly<Record<string, string>> = { aberta: 'Uma porta abriu.', fechada: 'Uma porta fechou.', trancada: 'Uma porta trancou.' }
+const PORTA_OUVIDA: Readonly<Record<string, string>> = { aberta: 'Você ouve uma porta abrir.', fechada: 'Você ouve uma porta bater.', trancada: 'Você ouve uma tranca.' }
+
+/** Onde a ficha olha a porta: um pouco para o lado dela, para o meio do vão não cair na própria parede. */
+function pontoParaOlhar(coisa: CoisaQueMudou, ficha: Ponto, grid: number): Ponto {
+  const d = Math.hypot(ficha.x - coisa.ponto.x, ficha.y - coisa.ponto.y)
+  if (d === 0) return coisa.ponto
+  const passo = Math.min(d, grid * 0.3) / d
+  return { x: coisa.ponto.x + (ficha.x - coisa.ponto.x) * passo, y: coisa.ponto.y + (ficha.y - coisa.ponto.y) * passo }
+}
+
+/**
+ * O que UMA ficha percebe da mudança (o `percepcoes` do protótipo): a luz em cujo raio ela está e a porta mais perto
+ * que ela VIU mexer (`ve`: o ponto estava na luz dela antes da troca) ou, sem nenhuma vista, a que ela ouviu até
+ * `OUVE_PORTAS_ATE_CASAS`. Porta que só tranca ou só destranca, sem abrir nem fechar, não se vê: se ouve. Passagem
+ * secreta, zona e pino nunca viram texto. O recado nunca diz o nome do estado, o valor nem qual porta.
+ */
+export function recadosDaFicha(coisas: readonly CoisaQueMudou[], ficha: Ponto & { piso: number }, grid: number, ve: (p: Ponto) => boolean): string[] {
+  const daqui = coisas.filter((c) => c.piso === ficha.piso && !c.secreta)
+  const dist = (c: CoisaQueMudou) => Math.hypot(c.ponto.x - ficha.x, c.ponto.y - ficha.y)
+  const linhas: string[] = []
+  const luzes = daqui.filter((c) => c.tipo === 'luz' && dist(c) < c.raio)
+  const apagou = luzes.some((c) => c.para === 'apagada')
+  const voltou = luzes.some((c) => c.para === 'acesa')
+  if (voltou) linhas.push('A luz voltou.')
+  else if (apagou) linhas.push('A luz apagou.')
+  const portas = daqui.filter((c) => c.tipo === 'porta').sort((a, b) => dist(a) - dist(b))
+  const mexeuAFolha = (c: CoisaQueMudou) => (c.de === 'aberta') !== (c.para === 'aberta')
+  const vista = portas.find((c) => mexeuAFolha(c) && ve(pontoParaOlhar(c, ficha, grid)))
+  const ouvida = portas.find((c) => dist(c) <= OUVE_PORTAS_ATE_CASAS * grid)
+  if (vista !== undefined) linhas.push(PORTA_VISTA[vista.para] ?? 'Uma porta mexeu.')
+  else if (ouvida !== undefined) linhas.push(ouvida.de === 'trancada' && ouvida.para === 'fechada' ? 'Você ouve uma tranca abrir.' : PORTA_OUVIDA[ouvida.para] ?? 'Você ouve uma porta.')
+  // Na ordem em que acontece: a porta se mexe às claras, a luz apaga depois.
+  return apagou && !voltou ? linhas.reverse() : linhas
+}
+
+/** O mapa como os pés o veem: porta destrancada abre com a mão (vira vão), trancada e secreta viram parede. */
+function mapaDosPes(map: MapData): MapData {
+  const walls = map.walls.map((w): Wall => {
+    if (w.door === null) return w
+    if (w.door.locked || w.door.secret === true) return { ...w, door: null }
+    return w.door.open ? w : { ...w, door: { ...w.door, open: true } }
+  })
+  return { ...map, walls }
+}
+
+const PAREDE_QUE_NAO_SE_PASSA = { porta: Number.POSITIVE_INFINITY, parede: Number.POSITIVE_INFINITY }
+
+/** A ficha não sai da sala a pé: toda casa aonde ela chega tem o meio dentro da sala. */
+function presaNaSala(map: MapData, ficha: Ponto & { piso: number }, sala: Region): boolean {
+  const onda = ondaDoBarulho(mapaDosPes(map), ficha, BUSCA_DO_PRESO_CASAS, ficha.piso, PAREDE_QUE_NAO_SE_PASSA)
+  for (let i = 0; i < onda.custo.length; i += 1) {
+    if (!Number.isFinite(onda.custo[i] ?? Number.POSITIVE_INFINITY)) continue
+    const meio = { x: (onda.coluna + (i % onda.largura) + 0.5) * map.grid, y: (onda.linha + Math.floor(i / onda.largura) + 0.5) * map.grid }
+    if (!pointInPolygonInclusive(meio, sala.points)) return false
+  }
+  return true
+}
+
+/**
+ * Quem a troca prende (foto 4 do protótipo): a ficha que antes saía da sala dela a pé e depois não sai mais. Porta só
+ * fechada abre com a mão; trancada e secreta, não. Ficha fora de sala com nome não entra. Linha pronta para o mestre:
+ * "Lara fica presa na Cozinha".
+ */
+export function quemFicaPreso(antes: MapData, depois: MapData, fichas: readonly (Ponto & { nome: string; piso?: number })[]): string[] {
+  if (antes === depois) return []
+  const linhas: string[] = []
+  for (const f of fichas) {
+    const ficha = { x: f.x, y: f.y, piso: f.piso ?? 0 }
+    const sala = salaEm(depois, ficha.piso, ficha)
+    if (sala?.room === undefined) continue
+    if (presaNaSala(depois, ficha, sala) && !presaNaSala(antes, ficha, sala)) linhas.push(`${f.nome} fica presa na ${sala.room.name.trim()}`)
+  }
+  return linhas
 }

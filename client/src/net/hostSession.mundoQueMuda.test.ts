@@ -9,6 +9,10 @@ import { createHostSession, DOOR_TOGGLE_MIN_INTERVAL_MS, type HostResult } from 
  * ligadas à Energia → Desligada. Ela recebe só a resposta de sempre e, depois da mudança, a porta que ela VÊ trancada.
  * Nunca recebe o nome do estado, o valor futuro, a ligação, nem a porta da sala do outro lado do muro (que também
  * obedece à Energia). A roda ligada e a alavanca de parede solta respondem igual: ela não descobre qual faz algo.
+ *
+ * Volta 2 do conselho, os RECADOS: a Lara, que VÊ a porta da cozinha trancar, lê "Uma porta trancou."; o Caio, do
+ * outro lado do muro e atrás de um biombo, só OUVE a porta escondida: "Você ouve uma tranca.". Nenhum recado diz o
+ * estado, o valor nem qual porta, e o Desfazer do mestre recolhe o recado das duas telas.
  */
 const CODE = 'AB12CD'
 const ENERGIA = 'estado_energia_4f1'
@@ -33,16 +37,18 @@ function objeto(id: string, mobilia: string, x: number, y: number, ligado: boole
 function salao(): MapData {
   const chave: Pin = { ...buildPin('chave', { x: 200, y: 200 }, 'alavanca'), description: 'Chave geral', mudaOMundo: { estadoId: ENERGIA, valor: 'Desligada', perguntar: false, deNovo: 'nada' } }
   const lara: Token = { id: 'lara', characterId: null, name: 'Lara', x: 200, y: 240, size: 1, image: null }
+  const teo: Token = { id: 'teo', characterId: null, name: 'Téo', x: 650, y: 240, size: 1, image: null }
   return {
     ...createEmptyMap('salao', 'Salão', 1000, 1000, 40),
     walls: [
       parede('muro', 500, 0, 500, 1000, null),
       parede('porta-cozinha', 120, 400, 280, 400, obedeceAEnergia(true)),
       parede('porta-escondida-7c1', 700, 400, 860, 400, obedeceAEnergia(true)),
+      parede('biombo', 600, 320, 900, 320, null),
     ],
     pins: [chave],
     props: [objeto('roda', 'manivelaDeValvula', 150, 240, true), objeto('decoy', 'alavancaDeParede', 250, 240, false)],
-    tokens: [lara],
+    tokens: [lara, teo],
   }
 }
 
@@ -59,6 +65,9 @@ describe('o mundo que muda não vaza para o jogador', () => {
     const welcome = entrada.outbound[0]?.msg
     if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
     s.assignToken(welcome.playerId, 'lara')
+    const doCaio = s.handleMessage('c2', { type: 'join', code: CODE, name: 'Caio' }, antes).outbound[0]?.msg
+    if (doCaio?.type !== 'welcome') throw new Error('esperava welcome do Caio')
+    s.assignToken(doCaio.playerId, 'teo')
     guardar(s.broadcast(antes))
 
     // A Chave geral (pino): a resposta de sempre; o pedido vai só ao app, sem dizer o que muda.
@@ -80,12 +89,31 @@ describe('o mundo que muda não vaza para o jogador', () => {
     expect(roda.mudarOMundo?.origem).toEqual({ tipo: 'objeto', id: 'roda' })
     expect(solta.mudarOMundo).toBeUndefined()
 
-    // O app muda o mundo; a vista dela traz a porta que ela vê, trancada.
+    // O app muda o mundo. Antes de difundir, o recado de cada um: só o que a ficha dele percebeu.
     const depois = aplicarEstadoNoMapa(antes, ENERGIA, 'Desligada')
+    const recados = s.recadosDoMundo(antes, depois)
+    guardar(recados)
+    const id = recados.idDosRecados
+    expect(id).not.toBeNull()
+    expect(recados.outbound).toEqual([
+      { clientId: 'c1', msg: { type: 'scene.note', id, text: 'Uma porta trancou.', at: clock } },
+      { clientId: 'c2', msg: { type: 'scene.note', id, text: 'Você ouve uma tranca.', at: clock } },
+    ])
+
+    // A vista dela traz a porta que ela vê, trancada.
     const mudou = s.broadcast(depois)
     guardar(mudou)
     const vistaNova = JSON.stringify(mudou.outbound.filter((o) => o.clientId === 'c1'))
     expect(vistaNova).toMatch(/"porta-cozinha"[^}]*"door":\{[^}]*"open":false/)
+
+    // O Desfazer recolhe o recado da tela dos dois, e só uma vez.
+    const recolhe = s.recolherRecadosDoMundo(id ?? '')
+    guardar(recolhe)
+    expect(recolhe.outbound).toEqual([
+      { clientId: 'c1', msg: { type: 'notes.recolher', ids: [id] } },
+      { clientId: 'c2', msg: { type: 'notes.recolher', ids: [id] } },
+    ])
+    expect(s.recolherRecadosDoMundo(id ?? '').outbound).toEqual([])
 
     // Nada do que ela recebeu, em nenhuma mensagem, diz o que o mestre preparou ou o que está escondido.
     const tudo = JSON.stringify(recebido)

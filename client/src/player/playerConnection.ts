@@ -492,6 +492,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       case 'pin.show':
       case 'cenario.ler':
       case 'scene.note':
+      case 'notes.recolher':
       case 'abalo':
         despacharPinosEViagem(data)
         return

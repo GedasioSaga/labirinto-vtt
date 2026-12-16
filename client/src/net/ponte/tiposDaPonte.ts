@@ -105,7 +105,7 @@ export interface HostBridgeDeps {
    * O MUNDO QUE MUDA (ideia 8): o app lê a ligação do gatilho na cena e diz o que mudaria (`null` = nada), muda o
    * estado da aventura (com as fichas dos jogadores paradas) e desfaz. Ausentes = o gatilho não faz nada.
    */
-  previaDoMundo?: (pedido: PedidoDoMundo) => PreviaDoMundo | null
+  previaDoMundo?: (pedido: PedidoDoMundo, fichasDosJogadores: ReadonlySet<string>) => PreviaDoMundo | null
   mudarOMundo?: (pedido: PedidoDoMundo, fixas: ReadonlySet<string>) => MudancaDoMundoFeita | null
   desfazerMudancaDoMundo?: (feita: MudancaDoMundoFeita, fixas: ReadonlySet<string>) => void
   /**

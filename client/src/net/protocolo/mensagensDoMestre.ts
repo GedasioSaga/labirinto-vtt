@@ -256,6 +256,15 @@ export interface SceneNoteMessage {
 }
 
 /**
+ * O MUNDO QUE MUDA (volta 2): o mestre desfez a mudança e os recados dela (`scene.note` com estes ids) saem da tela e
+ * do caderno da jogadora. Id que ela não tem não faz nada.
+ */
+export interface NotesRecolherMessage {
+  type: 'notes.recolher'
+  ids: string[]
+}
+
+/**
  * ABALO: o texto da faixa DESTE jogador. `forte` = ele está na cena da origem
  * (vibra); `seta` só vem junto de `forte`, e só quando o mestre marcou um ponto
  * e a ficha dele está no mapa. Entra no caderno como um recado.

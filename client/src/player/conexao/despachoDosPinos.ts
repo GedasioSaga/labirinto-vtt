@@ -6,6 +6,7 @@ import {
   parsePinShow,
   parseCenarioLer,
   parseSceneNote,
+  parseNotesRecolher,
   parseTravelDenyText,
   type NoteEntry,
 } from '../../net/protocol'
@@ -120,6 +121,19 @@ export function criarDespachoDosPinos(ctx: ContextoDoDespachoDosPinos) {
           note: open,
           notebook: [...book, entry].slice(-NOTEBOOK_MAX_NOTES),
           unreadNotes: [...(ctx.state.unreadNotes ?? []), note.id].slice(-NOTEBOOK_MAX_NOTES),
+        })
+        return
+      }
+      case 'notes.recolher': {
+        // O MUNDO QUE MUDA: o mestre desfez a mudança; os recados dela saem do cartão aberto e do caderno.
+        const recolher = parseNotesRecolher(data)
+        if (recolher === null) return
+        const fora = new Set(recolher.ids)
+        const aberto = ctx.state.note
+        ctx.setState({
+          ...(aberto !== undefined && fora.has(aberto.id) ? { note: undefined } : {}),
+          notebook: (ctx.state.notebook ?? []).filter((entry) => !fora.has(entry.id)),
+          unreadNotes: (ctx.state.unreadNotes ?? []).filter((id) => !fora.has(id)),
         })
         return
       }

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
 import { deserializeMap, serializeMap } from '../lib/mapFile'
 import { aplicarEstadoNoMapa, comValorAtual, type EstadoDoMundo } from '../lib/estadoDoMundo'
-import type { DoorState, Light, MapData, Pin, Prop } from '../types/map'
-import { gatilhoDepois, novoGatilho, objetoMudaOMundo, proximaMudanca, type GatilhoDoMundo } from './mundoQueMuda'
+import type { DoorState, Light, MapData, Pin, Prop, Region, Wall } from '../types/map'
+import { coisasQueMudaram, gatilhoDepois, linhaDaCoisa, novoGatilho, objetoMudaOMundo, proximaMudanca, quemFicaPreso, recadosDaFicha, type GatilhoDoMundo } from './mundoQueMuda'
 
 /**
  * O MUNDO QUE MUDA (ideia 8): o gatilho, pino de alavanca ou objeto, troca o estado e o mundo muda. A "Chave geral"
@@ -81,5 +81,40 @@ describe('o mundo que muda pelo pino e pelo objeto', () => {
     expect(lidoTorto.pins[0].mudaOMundo).toBeUndefined()
     expect(lidoTorto.props[0]).not.toHaveProperty('mudaOMundo')
     expect(lidoTorto.pins[0].kind).toBe('alavanca')
+  })
+
+  it('cada ficha percebe só o que viu ou ouviu, o mestre lê a lista e quem fica presa', () => {
+    // O Salão (com a Entrada embaixo, sem parede) e a Cozinha, ligados por uma porta que tranca; o Téo está na Cozinha,
+    // atrás de um biombo: ouve a porta e não a vê. A porta secreta do fundo também obedece, e nunca vira recado.
+    const G = 50
+    const sala = (id: string, nome: string, x1: number, y1: number, x2: number, y2: number): Region => ({ id, tag: 'sala', fillColor: '#444', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: nome }, points: [{ x: x1 * G, y: y1 * G }, { x: x2 * G, y: y1 * G }, { x: x2 * G, y: y2 * G }, { x: x1 * G, y: y2 * G }] })
+    const parede = (id: string, x1: number, y1: number, x2: number, y2: number, door: DoorState | null = null): Wall => ({ id, x1: x1 * G, y1: y1 * G, x2: x2 * G, y2: y2 * G, blocksLight: true, blocksMove: true, door })
+    const antes: MapData = {
+      ...createEmptyMap('map_predio', 'Térreo', 14, 10, G),
+      regions: [sala('salao', 'Salão', 0, 0, 6, 7), sala('entrada', 'Entrada', 0, 7, 6, 10), sala('cozinha', 'Cozinha', 6, 0, 14, 10)],
+      walls: [parede('cima', 6, 0, 6, 4), parede('porta', 6, 4, 6, 5, porta), parede('baixo', 6, 5, 6, 10), parede('biombo', 9, 0, 9, 8), parede('secreta', 14, 8, 14, 9, { ...porta, secret: true })],
+      lights: [{ ...luz, x: 3 * G, y: 3 * G, radius: 4 * G }],
+    }
+    const depois = aplicarEstadoNoMapa(antes, ENERGIA, 'Desligada')
+
+    const coisas = coisasQueMudaram(antes, depois)
+    expect(coisas.map(linhaDaCoisa)).toEqual(['Porta entre Salão e Cozinha tranca', 'Porta (Cozinha) tranca', 'Luz (Salão) apaga'])
+    expect(coisasQueMudaram(antes, antes)).toEqual([])
+
+    // A Lara vê a porta e está na luz: a porta primeiro, a luz apaga depois. O Téo só ouve. Longe, nada.
+    const lara = { x: 4.5 * G, y: 4.5 * G, piso: 0 }
+    const teo = { x: 10.5 * G, y: 4.5 * G, piso: 0 }
+    const longe = { x: 13.5 * G, y: 1.5 * G, piso: 0 }
+    expect(recadosDaFicha(coisas, lara, G, () => true)).toEqual(['Uma porta trancou.', 'A luz apagou.'])
+    expect(recadosDaFicha(coisas, teo, G, () => false)).toEqual(['Você ouve uma tranca.'])
+    expect(recadosDaFicha(coisas, longe, G, () => false), 'nem viu nem ouviu').toEqual([])
+    expect(recadosDaFicha(coisas, { ...lara, piso: 1 }, G, () => true), 'outro andar não percebe').toEqual([])
+    for (const linha of [...recadosDaFicha(coisas, lara, G, () => true), ...recadosDaFicha(coisas, teo, G, () => false)]) {
+      for (const segredo of ['Energia', 'Desligada', 'Cozinha', 'Salão', 'entre']) expect(linha, segredo).not.toContain(segredo)
+    }
+
+    // Quem fica presa: o Téo não sai mais da Cozinha; a Lara ainda vai à Entrada. Já presa antes não conta.
+    expect(quemFicaPreso(antes, depois, [{ ...lara, nome: 'Lara' }, { ...teo, nome: 'Téo' }])).toEqual(['Téo fica presa na Cozinha'])
+    expect(quemFicaPreso(depois, depois, [{ ...teo, nome: 'Téo' }])).toEqual([])
   })
 })

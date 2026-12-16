@@ -364,5 +364,8 @@
  * 16/12/2026 (O MUNDO QUE MUDA, ideia 8): `objeto.acionar` (`protocoloDoObjeto.ts`), o jogador puxa a alavanca de
  * parede, gira a roda de válvula ou o disjuntor encostado. A resposta é a da alavanca (`pin.lever.answer` ou
  * `pin.lever.rejected`), igual para todo objeto desses, ligado ou não. Mestre antigo responde `error invalid_message`.
+ *
+ * 16/12/2026 (O MUNDO QUE MUDA, volta 2): `notes.recolher` (mestre -> jogador, `ids`), o Desfazer do mestre tira da
+ * tela e do caderno o recado da mudança (o `scene.note` de quem viu ou ouviu). Página antiga ignora: o recado fica.
  */
 export const PROTOCOL_VERSION = 1

@@ -40,6 +40,7 @@ import { criarRevelacoesDoMestreNaSessao } from './sessao/revelacoesDoMestreNaSe
 import { criarDifusaoNaSessao } from './sessao/difusaoNaSessao'
 import { criarAvisosDoMestreNaSessao } from './sessao/avisosDoMestreNaSessao'
 import { criarCanhaoNaSessao } from './sessao/canhaoNaSessao'
+import { criarRecadosDoMundoNaSessao } from './sessao/recadosDoMundoNaSessao'
 import { criarSomPelaPortaNaSessao } from './sessao/somPelaPortaNaSessao'
 import { criarFichasRaiosETrancasNaSessao } from './sessao/fichasRaiosETrancasNaSessao'
 import { criarVistaECadernoNaSessao } from './sessao/vistaECadernoNaSessao'
@@ -718,6 +719,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
   // CANHÃO QUE ATIRA (sessao/canhaoNaSessao.ts): o tiro do mestre cortado pela luz de cada jogadora.
   const { metodosDoCanhao } = criarCanhaoNaSessao({ byClient, statusOf, sceneFor, existingMemory, ownership })
+  // O MUNDO QUE MUDA (sessao/recadosDoMundoNaSessao.ts): o recado de quem viu ou ouviu a mudança, e o Desfazer que o recolhe.
+  const { metodosDosRecadosDoMundo } = criarRecadosDoMundoNaSessao({ byClient, statusOf, sceneFor, existingMemory, ownership, randomId, now })
   // SOM PELA PORTA (sessao/somPelaPortaNaSessao.ts): o som das salas que cada jogadora ouve, abafado pela porta.
   const { metodosDoSomPelaPorta } = criarSomPelaPortaNaSessao({ byClient, statusOf, sceneFor, existingMemory, ownership })
 
@@ -783,6 +786,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
     ...metodosDoTiro,
     ...metodosDoCanhao,
+    ...metodosDosRecadosDoMundo,
     ...metodosDoSomPelaPorta,
 
 
