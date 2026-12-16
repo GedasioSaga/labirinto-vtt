@@ -1,6 +1,7 @@
 import type { CamadaId, ConcealZone, DoorState, FloorStyle, Light, MapData, Prop, Region, Token, Wall } from '../types/map'
 import { pocasDoArquivo } from './doMapFile/pocasDoArquivo'
 import { gasDoArquivo } from './doMapFile/gasDoArquivo'
+import { rastrosDoArquivo } from './doMapFile/rastrosDoArquivo'
 import { comEnchentesParaGravar } from './doMapFile/enchenteDoArquivo'
 import { comPinosDeMinigameComoDesafios } from './desafios'
 import { parseTransicao } from '../transicoes/catalogo'
@@ -46,6 +47,7 @@ import { perigosFromFile } from './perigo'
 import { lerVistaDosMoveis, propMobiliaFromFile } from './mobilia'
 import { lerBarraPassagem, lerTapaVisao } from './obstaculosDeObjeto'
 import { lerBrilhoESom } from './brilhoESomDoObjeto'
+import { lerSomDaSalaDoArquivo } from '../regras/somPelaPorta'
 import { lerCortaAguaDoArquivo } from './agua/comporta'
 import { lerAlarmeDoArquivo } from '../regras/vida/alarme'
 import { lerCanhaoDoArquivo } from '../regras/canhao'
@@ -534,8 +536,9 @@ function deserializeMapFields(json: string): MapData {
     lights: entityList(parsed.lights).map(lightFromFile).map(semCamadaTorta),
     // inalterado — `room` ausente fica undefined (região comum); o ângulo do
     // giro da sala passa como veio, desde que seja número (`roomRotationFromFile`)
+    // SOM PELA PORTA (`regras/somPelaPorta.ts`): som de sala torto some e a sala fica calada.
     regions: entityList(parsed.regions).map((r) =>
-      semCamadaTorta(roomChamineFromFile(roomRoofLayerFromFile(roomRoofStyleFromFile(roomLabelStyleFromFile(roomVisionRadiusFromFile(roomFaccaoFromFile(roomSeeThroughFromFile(roomDarkFromFile(roomTextsFromFile(roomRotationFromFile({ ...r, fillColor: r.fillColor ?? '#3a7ad0', fillPattern: r.fillPattern ?? 'solid' }))))))))))),
+      lerSomDaSalaDoArquivo(semCamadaTorta(roomChamineFromFile(roomRoofLayerFromFile(roomRoofStyleFromFile(roomLabelStyleFromFile(roomVisionRadiusFromFile(roomFaccaoFromFile(roomSeeThroughFromFile(roomDarkFromFile(roomTextsFromFile(roomRotationFromFile({ ...r, fillColor: r.fillColor ?? '#3a7ad0', fillPattern: r.fillPattern ?? 'solid' })))))))))))),
     ),
     // MUDA de cru para .map(): Token.image é obrigatório.
     // `imageData` (a cópia embutida que viaja até o jogador) NÃO ganha linha
@@ -746,6 +749,8 @@ function deserializeMapFields(json: string): MapData {
     ...pocasDoArquivo(parsed.pocas),
     // GÁS PINTADO (15/12/2026): campo opcional, grava o formato 4; mapa sem ele abre igual.
     ...gasDoArquivo(parsed.gas),
+    // RASTROS (16/12/2026): campo opcional, grava o formato 5; mapa sem ele abre igual (as marcas nunca vão ao arquivo).
+    ...rastrosDoArquivo(parsed.rastros),
     // NEBLINA: campos NOVOS e OPCIONAIS. Chave ou passo torto sai; ausente = sem neblina (`lib/neblina.ts`).
     ...neblinaDoArquivo(parsed.neblina, parsed.neblinaPintada),
     // PARTÍCULAS: campo NOVO e OPCIONAL. Quantidade torta sai; ausente = sem partículas (`lib/particulasDaCena.ts`).

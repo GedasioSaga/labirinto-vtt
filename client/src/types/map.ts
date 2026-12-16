@@ -5,6 +5,7 @@ import type { Wall } from './mapa/paredes'
 import type { Light } from './mapa/luzes'
 import type { Poca } from './mapa/pocas'
 import type { GasDaCena } from './mapa/gas'
+import type { RastrosDoMapa } from './mapa/rastros'
 import type { RegionPoint } from './mapa/salas'
 import type { AlturaDeUmPiso, EscolhaDoTema, TemaDeUmPiso } from './mapa/pisos'
 import type { Pin } from './mapa/pinos'
@@ -34,7 +35,7 @@ export type { RegionPoint, RoomMeta } from './mapa/salas'
 export type { NoPiso, AlturaDoPiso, AlturaDeUmPiso, IdDoTema, EscolhaDoTema, TemaDeUmPiso } from './mapa/pisos'
 export type { PinKind, PinDestination, PinExitLabel, ExitPassage, PinExit, PinPassage, PinPass, PinBlockReason, CabineNaParada, PinIcon, PinLockForm, PinLock, PinLockPublic, PinColecao, FonteNoPreludio, Pin, LojaItem, PinCard } from './mapa/pinos'
 export type { PinItem, DadosDoItem, RequisitosNaVaga, EfeitoDoItem, PecasDoEfeito, ValorDasPecas, LuzDoItem, CarriedItem } from './mapa/itens'
-export type { ConcealZone, HazardKind, Hazard, AreaTriggerKind, AreaTrigger, ConveyorDirection, Conveyor, Region, RegionSplitDirection, RegionSplit } from './mapa/regioesEAreas'
+export type { ConcealZone, HazardKind, Hazard, AreaTriggerKind, AreaTrigger, ConveyorDirection, Conveyor, Region, RegionSplitDirection, RegionSplit, SomDaSala } from './mapa/regioesEAreas'
 export type { TokenHealth, TokenCondition, PrazoDeCondicao, CondicaoPropria, OrigemDaCondicao, RegraDaCondicao, TokenWatch, TokenVehicle, WatchAlert, TokenPatrol, ModoDaPatrulha, PontoDaPatrulha, PassoDaPatrulha, TipoDePassoDaPatrulha, Token, TokenAboard, TokenCompanion, RotinaDoNpc, PostoDaRotina, TokenContract } from './mapa/fichas'
 export type { TipoDeArmadilha, ArmadilhaDoObjeto, ItemNoConteudo, AberturaDoObjeto, ConteudoDoObjeto, Prop, TipoMobilia, VistaMobilia, FormaDoTapete, FormaDosPratos, FogoDoMovel, FormaDaPilha, FormaGravadaDaPilha, FormaDoChafariz, AguaDoChafariz, FormaGravadaDoChafariz, VentoDoMovel, FormaDoMoinho, FormaGravadaDoVento, FormaDaPonte, FormaGravadaDaPonte, FormaDaCova, FormaGravadaDaCova, FormaGravadaDaMontanha, FormaGravadaDaPintura, ImagemDaPintura, BrilhoDoObjeto, SomDoObjeto, CorteDaAgua } from './mapa/objetos'
 export type { DrawingPoint, DrawingCap, FreehandTexture, DrawingDash, PontosChave, PassagemDaParede, ParedesDoDesenho, ComParedesAoRedor, ComTrava, Drawing } from './mapa/desenhos'
@@ -350,6 +351,12 @@ export interface MapData {
    * gás e por andar. Ausente = nenhum. Grava o formato 4 do mapa. O jogador recebe só o que conhece, sem a resposta pronta.
    */
   gas?: GasDaCena
+  /**
+   * RASTROS (mecânica 1, 16/12/2026, `types/mapa/rastros.ts`): a configuração das marcas que quem anda deixa.
+   * Ausente = desligado. Grava o formato 5 do mapa. As marcas são estado vivo e nunca vão ao arquivo; a
+   * configuração não vai ao jogador (ele recebe só as marcas que vê, pelo caminho da tela).
+   */
+  rastros?: RastrosDoMapa
   /**
    * GUARDA DO FORMATO (08/12/2026, `lib/versaoDoFormato.ts`): gravado só
    * quando o mapa usa um campo que a 0.6.30 perderia ao gravar (o nível da

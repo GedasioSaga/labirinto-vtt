@@ -253,6 +253,8 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   carimbosImportados: 'vai',
   pocas: 'vai',
   gas: 'vai',
+  // A configuração dos rastros fica: o jogador recebe só as marcas que vê, pela tela (`lib/nevoa/rastrosParaJogador.ts`).
+  rastros: 'fica',
   textoChegada: 'fica',
   externa: 'fica',
   periodoFixo: 'fica',

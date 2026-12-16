@@ -347,6 +347,13 @@ export interface Token extends PlayerSecret, NoPiso, NaCamada {
    * e o aviso "Congelado pelo mestre".
    */
   congelado?: boolean
+  /**
+   * RASTROS: "Não deixa rastro" (clique direito na ficha). Ausente = deixa, como
+   * a cena manda (`regras/rastros.ts`). Nunca vai ao jogador (`tokenForPlayer` é
+   * lista branca). O arquivo antigo guarda o campo sem código (a leitura das
+   * fichas leva o resto inteiro).
+   */
+  semRastro?: true
   /** Não renderiza NO EDITOR — organização de cena para o próprio mestre.
    *  NÃO significa "invisível para o jogador": este app não tem segunda
    *  tela/modo jogador, então essa promessa não existe. `undefined` === false
