@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { useMapStore } from '../stores/mapStore'
+import { usePausaDosSonsDaMesa } from '../stores/pausaDosSonsDaMesa'
 import type { Region, SomDaSala, SomDoObjeto } from '../types/map'
 import { chegadaDoSom, palavraDoVolume, porQueNaoOuve, salaEscondida, type ChegadaDoSom, type PorQueNaoOuve, SOM_PELA_PORTA, TEXTO_PADRAO_DO_SOM, TEXTO_PADRAO_DO_VAZAMENTO } from '../regras/somPelaPorta'
 import { AjustesDoSom, Deslizante } from './livro/BrilhoESomDoObjetoFicha'
@@ -40,9 +41,14 @@ const MOTIVO: Record<PorQueNaoOuve, string> = {
 const casasEPortas = (c: ChegadaDoSom): string =>
   `a ${c.casas} ${c.casas === 1 ? 'casa' : 'casas'}${c.portas > 0 ? `, ${c.portas} ${c.vaza ? (c.portas === 1 ? 'parede' : 'paredes') : c.portas === 1 ? 'porta fechada' : 'portas fechadas'}` : ''}`
 
-/** Quem ouve agora: a ficha, a barrinha do volume, como chega e por onde (como no protótipo). Pela mesma regra do fio. */
+/**
+ * Quem ouve agora: a ficha, a barrinha do volume, como chega e por onde (como no protótipo). Pela mesma regra do fio.
+ * Com "Das salas" pausada (a pílula em cima do mapa), quem ouviria lê "pausado" e a barrinha zera: bate com
+ * "Sai para a …: nada" embaixo do mapa (volta 3 do conselho).
+ */
 function QuemOuve({ sala }: { sala: Region }) {
   const map = useMapStore((state) => state.map)
+  const pausada = usePausaDosSonsDaMesa((state) => state.salas)
   const fichas = map.tokens.filter((t) => t.hidden !== true && t.vida === undefined && (t.piso ?? 0) === (sala.piso ?? 0)).slice(0, FICHAS_NA_LISTA)
   return (
     <div className="lb-field">
@@ -53,13 +59,15 @@ function QuemOuve({ sala }: { sala: Region }) {
         <ul className="lb-som-da-sala__quem" aria-label="Quem ouve agora">
           {fichas.map((t) => {
             const c = chegadaDoSom(map, sala, t, { conhece: false })
-            const como = c === null ? 'não ouve' : c.dentro ? 'ouve inteiro' : `${palavraDoVolume(c.volume)}${c.abafado ? ', abafado' : ''}`
-            const onde = c === null ? MOTIVO[porQueNaoOuve(map, sala, t, { conhece: false })] : c.dentro ? 'está na sala' : casasEPortas(c)
+            const ouviria = c === null ? 'não ouve' : c.dentro ? 'ouve inteiro' : `${palavraDoVolume(c.volume)}${c.abafado ? ', abafado' : ''}`
+            const como = c !== null && pausada ? 'pausado' : ouviria
+            const caminho = c === null ? MOTIVO[porQueNaoOuve(map, sala, t, { conhece: false })] : c.dentro ? 'está na sala' : casasEPortas(c)
+            const onde = c !== null && pausada ? `você pausou "Das salas" (${caminho})` : caminho
             return (
               <li key={t.id} className="lb-som-da-sala__ficha">
                 <span className="lb-som-da-sala__nome">{t.name}</span>
                 <span className="lb-som-da-sala__barra" aria-hidden="true">
-                  <i style={{ width: porcento(c?.volume ?? 0) }} />
+                  <i style={{ width: porcento(pausada ? 0 : (c?.volume ?? 0)) }} />
                 </span>
                 <span className="lb-som-da-sala__como">{como}</span>
                 <span className="lb-field__hint lb-som-da-sala__onde">{onde}</span>
