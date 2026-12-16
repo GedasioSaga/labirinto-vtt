@@ -8,7 +8,7 @@ import { type MotorDosNpcs, type PortaDoNpc, TiqueDosNpcs } from '../caminhament
 import { pisoDe } from '../pisos'
 import { estaCongelada } from '../../regras/congelado'
 import { chaveDaLinha, ESPERA_NA_RONDA_MS, FORA_DO_LUGAR_CASAS, linhaDeAgora, lugarFixo, pontoDaRondaMaisPerto, pontoDoPasseio } from './dia'
-import { type GuardaAtivo, guardaAndaSozinho, passoDoGuardaAtivo, semVolta } from './guarda'
+import { type AjusteDoGuarda, GUARDA, type GuardaAtivo, guardaAndaSozinho, olharEmVolta, passoDoGuardaAtivo, semVolta } from './guarda'
 import { salaDaVida, salaOnde, sortearPontoNaSala } from './sala'
 import { MAIOR_PASSO_DA_VIDA_MS, PASSO_DA_VIDA_MS, type Ponto, type Sorte, VELOCIDADE_DA_FICHA_COM_VIDA } from './tipos'
 
@@ -49,6 +49,11 @@ export interface FichaComVida {
   parado?: { readonly desde: number }
   /** R4.3: os alarmes que ele achou de corda cortada (ids de objeto): não corre mais a eles. Da sessão. */
   sabeCorda?: readonly string[]
+  /**
+   * R5: parado no ponto da ronda ou no lugar do "fica", o olhar balança em volta de `base` (`olharEmVolta` de
+   * `guarda.ts`, o do protótipo). Vale só enquanto a espera é esta (`ate`): outra espera (estranhou, barulho) não balança.
+   */
+  olhaEmVolta?: { readonly ate: number; readonly base: number }
 }
 
 export type FichasComVida = ReadonlyMap<string, FichaComVida>
@@ -74,6 +79,8 @@ export interface EntradaDasFichas {
   periodo?: Periodo
   /** R4.3, A CAÇADA: quem tem jeito e não é guarda se recolhe (segue a linha da Noite). Ausente: ninguém se recolhe. */
   recolhe?: boolean
+  /** R5: os números do olhar que balança (`GUARDA.olharEmVolta*`). Ausente: os de fábrica. */
+  ajuste?: AjusteDoGuarda
 }
 
 export interface TiqueDasFichas {
@@ -104,7 +111,13 @@ export function passoDasFichasComVida(e: EntradaDasFichas): TiqueDasFichas {
     const linha = linhaDeAgora(token, e.recolhe === true && token.vida.jeito !== undefined && token.vida.jeito !== 'guarda' ? 'noite' : (e.periodo ?? PERIODO_DO_R0))
     const estado = comALinha(antes ?? { sala: token.vida.sala ?? salaOnde(e.map, token, pisoDe(token)), alvo: null, esperaAte: 0 }, token, linha)
     fichas.set(token.id, estado)
-    if (e.paradas.has(token.id) || estaCongelada(token) || estado.parado !== undefined || e.agora < estado.esperaAte) continue
+    if (e.paradas.has(token.id) || estaCongelada(token) || estado.parado !== undefined) continue
+    if (e.agora < estado.esperaAte) {
+      // R5: parado no ponto, ele olha em volta (o cone gira de um lado para o outro), como no protótipo.
+      const olha = estado.olhaEmVolta
+      if (olha !== undefined && olha.ate === estado.esperaAte) fichas.set(token.id, { ...estado, ang: olharEmVolta(olha.base, token.id, e.agora, e.ajuste ?? GUARDA) })
+      continue
+    }
     // R4.1: o guarda que corre, procura ou fica com a ficha anda pela cabeça dele (`guarda.ts`), com o mesmo motor.
     if (guardaAndaSozinho(estado)) {
       const guarda = passoDoGuardaAtivo({ map: e.map, sceneId: e.sceneId, agora: e.agora, dtMs: e.dtMs, chave: chaveDaVida(token.id) }, mundo, token, estado)
@@ -209,7 +222,8 @@ function passoDoDia(e: EntradaDasFichas, mundo: TiqueDosNpcs, token: Token, linh
   const { onde } = linha
   const fixo = lugarFixo(onde)
   if (fixo !== null && estado.noLugar === true && Math.hypot(token.x - fixo.x, token.y - fixo.y) <= FORA_DO_LUGAR_CASAS * e.map.grid) {
-    return { estado: { ...estado, esperaAte: e.agora + ESPERA_NO_LUGAR_MS }, movimento: null }
+    const esperaAte = e.agora + ESPERA_NO_LUGAR_MS
+    return { estado: { ...estado, esperaAte, ...olhandoEmVolta(linha.faz, esperaAte, estado.olhaEmVolta?.base ?? estado.ang) }, movimento: null }
   }
   const iRonda = estado.iRonda ?? 0
   const alvo = fixo ?? (onde.t === 'ronda' ? (onde.pontos[iRonda % onde.pontos.length] ?? null) : (estado.alvo ?? (onde.t === 'sala' || onde.t === 'perto' ? pontoDoPasseio(e.map, token, onde, e.sorte) : null)))
@@ -225,14 +239,26 @@ function passoDoDia(e: EntradaDasFichas, mundo: TiqueDosNpcs, token: Token, linh
   if (tique.situacao !== 'chegou' && tique.situacao !== 'desistiu') return { estado: base, movimento }
   const chegou = tique.situacao === 'chegou'
   // R4.1: quem voltava de uma perseguição chegou à rotina.
-  if (chegou) return passoDoDiaAcabado(e, semVolta(base), fixo, onde, iRonda, chegou, movimento)
-  return passoDoDiaAcabado(e, base, fixo, onde, iRonda, chegou, movimento)
+  if (chegou) return passoDoDiaAcabado(e, semVolta(base), fixo, linha, iRonda, chegou, movimento)
+  return passoDoDiaAcabado(e, base, fixo, linha, iRonda, chegou, movimento)
+}
+
+/** R5: chegou ao ponto da ronda ou ao lugar do "fica": nesta espera o olhar balança em volta de onde ele olha (o protótipo). */
+function olhandoEmVolta(faz: LinhaDoDia['faz'], ate: number, base: number | undefined): Pick<FichaComVida, 'olhaEmVolta'> {
+  return (faz === 'ronda' || faz === 'fica') && base !== undefined ? { olhaEmVolta: { ate, base } } : {}
 }
 
 /** O trecho do dia acabou (chegou ou desistiu): o que fazer agora. */
-function passoDoDiaAcabado(e: EntradaDasFichas, base: FichaComVida, fixo: Ponto | null, onde: LinhaDoDia['onde'], iRonda: number, chegou: boolean, movimento: MovimentoDaVida | null): { estado: FichaComVida; movimento: MovimentoDaVida | null } {
-  if (fixo !== null) return { estado: { ...base, alvo: null, noLugar: chegou, esperaAte: e.agora + (chegou ? ESPERA_NO_LUGAR_MS : ESPERA_DEPOIS_DE_DESISTIR_MS) }, movimento }
-  if (onde.t === 'ronda') return { estado: { ...base, alvo: null, iRonda: (iRonda + 1) % onde.pontos.length, esperaAte: e.agora + (chegou ? ESPERA_NA_RONDA_MS : ESPERA_DEPOIS_DE_DESISTIR_MS) }, movimento }
+function passoDoDiaAcabado(e: EntradaDasFichas, base: FichaComVida, fixo: Ponto | null, linha: LinhaDoDia, iRonda: number, chegou: boolean, movimento: MovimentoDaVida | null): { estado: FichaComVida; movimento: MovimentoDaVida | null } {
+  const { onde } = linha
+  if (fixo !== null) {
+    const esperaAte = e.agora + (chegou ? ESPERA_NO_LUGAR_MS : ESPERA_DEPOIS_DE_DESISTIR_MS)
+    return { estado: { ...base, alvo: null, noLugar: chegou, esperaAte, ...(chegou ? olhandoEmVolta(linha.faz, esperaAte, base.ang) : {}) }, movimento }
+  }
+  if (onde.t === 'ronda') {
+    const esperaAte = e.agora + (chegou ? ESPERA_NA_RONDA_MS : ESPERA_DEPOIS_DE_DESISTIR_MS)
+    return { estado: { ...base, alvo: null, iRonda: (iRonda + 1) % onde.pontos.length, esperaAte, ...(chegou ? olhandoEmVolta(linha.faz, esperaAte, base.ang) : {}) }, movimento }
+  }
   const espera = chegou ? ESPERA_NO_PONTO_MIN_MS + e.sorte() * ESPERA_NO_PONTO_SORTEIO_MS : ESPERA_DEPOIS_DE_DESISTIR_MS
   return { estado: { ...base, alvo: null, esperaAte: e.agora + espera }, movimento }
 }

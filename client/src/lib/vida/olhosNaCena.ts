@@ -6,6 +6,7 @@ import { fichasNaCamadaDoJogador } from '../nevoa/escondidoDosJogadores'
 import { pisoDe } from '../pisos'
 import { estaArisco, type OuvidosDoGuarda } from './barulho'
 import { segmentosDoPiso } from './cones'
+import { type AjusteDoGuarda, estranhaDeNovoEm, GUARDA } from './guarda'
 import type { FichaComVida, FichasComVida } from './fichas'
 import { salaOnde } from './sala'
 import { acabouDeEstranhar, distanciaNoCone, type NivelDaCena, passoDaSuspeita, SUSPEITA_ZERO, type SuspeitaDeUm } from './suspeita'
@@ -52,6 +53,8 @@ export interface EntradaDosOlhos {
   nivel?: NivelDaCena
   /** R5.1: as fichas de jogador no escuro sem luz própria (`escurosDaCena` de `furtividade.ts`): a suspeita leva o 0,3. Ausente: ninguém. */
   escuros?: ReadonlySet<string>
+  /** R5: o passo do "estranha de novo" (`GUARDA.estranhaDeNovo*`). Ausente: os de fábrica. */
+  ajuste?: AjusteDoGuarda
 }
 
 export interface OlhosNaCena {
@@ -118,7 +121,10 @@ export function olhosNaCena(e: EntradaDosOlhos): OlhosNaCena {
       // R4.1: quem já está fora da rotina (corre, procura...) não para para estranhar; a cabeça dele é `guarda.ts`.
       const naRotina = estado?.guarda === undefined || estado.guarda.fase === 'volta'
       if (naRotina && acabouDeEstranhar(anterior, depois)) {
-        depois = { ...depois, estranhou: true }
+        // R5: ele estranha de novo quando a suspeita subir mais 20 (o `limiar` do protótipo), sem esperar baixar de 12.
+        const { limiar: _antigo, ...semLimiar } = depois
+        const limiar = estranhaDeNovoEm(depois.valor, e.ajuste ?? GUARDA)
+        depois = { ...semLimiar, estranhou: true, ...(limiar === undefined ? {} : { limiar }) }
         estranharam.push({ guarda: g.id, ficha: j.id })
         novas.push({ tokenId: g.id, sinal: '?', ate: e.agora + MARCA_DURA_MS, causa: { tipo: 'ficha', tokenId: j.id } })
         const atual = fichas.get(g.id)

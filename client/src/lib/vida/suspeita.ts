@@ -79,6 +79,11 @@ export interface SuspeitaDeUm {
   vistoEm: number
   /** Já estranhou desde a última vez que a suspeita baixou de `rearma`. */
   estranhou: boolean
+  /**
+   * Já estranhou: estranha DE NOVO quando a suspeita chegar aqui (o `limiar` do protótipo, `estranhaDeNovoEm` de
+   * `guarda.ts`: a de quando estranhou + 20, até 95). Ausente: só depois de baixar de `rearma`.
+   */
+  limiar?: number
 }
 
 export const SUSPEITA_ZERO: SuspeitaDeUm = { valor: 0, paradoS: 0, refD: null, vistoEm: Number.NEGATIVE_INFINITY, estranhou: false }
@@ -178,10 +183,11 @@ export function passoDaSuspeita(antes: SuspeitaDeUm, e: EntradaDaSuspeita): Susp
   }
   const teto = e.veOGuarda ? SUSPEITA.cheia : SUSPEITA.foraDaTela
   const valor = Math.min(teto, antes.valor + ganho * multiplicadorDaSuspeita(e.como, e.ajustes))
-  return { valor: Math.max(valor, Math.min(antes.valor, teto)), paradoS, refD: recomeca ? d : (antes.refD ?? d), vistoEm: e.agora, estranhou: antes.estranhou && valor >= SUSPEITA.rearma }
+  return { ...antes, valor: Math.max(valor, Math.min(antes.valor, teto)), paradoS, refD: recomeca ? d : (antes.refD ?? d), vistoEm: e.agora, estranhou: antes.estranhou && valor >= SUSPEITA.rearma }
 }
 
-/** A suspeita passou agora do ponto de estranhar (e ele ainda não tinha estranhado desta vez). */
+/** A suspeita passou agora do ponto de estranhar: a primeira vez aos 30, ou de novo ao chegar ao `limiar` (o protótipo). */
 export function acabouDeEstranhar(antes: SuspeitaDeUm, depois: SuspeitaDeUm): boolean {
-  return !antes.estranhou && depois.valor >= SUSPEITA.estranha
+  if (!antes.estranhou) return depois.valor >= SUSPEITA.estranha
+  return antes.limiar !== undefined && depois.valor >= antes.limiar
 }

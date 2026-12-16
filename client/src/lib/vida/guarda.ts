@@ -74,6 +74,22 @@ export const GUARDA = {
   alarmeLongeCasas: ALARME.longeCasas,
   /** R4.3: tantos pontos perto do alarme sem caminho e ele desiste e corre atrás. */
   alarmeTentativas: 6,
+  /**
+   * R5, o `olharEmVolta` do protótipo (`vida.js`): parado no ponto da ronda (ou no lugar do "fica"), o olhar balança
+   * tanto (radianos, ~31°) para cada lado da direção em que chegou. 0 = desligado (o cone fica fixo).
+   */
+  olharEmVoltaRad: 0.55,
+  /** ...nesta rapidez (radianos da onda por segundo: uma ida e volta em ~7 s). */
+  olharEmVoltaPorS: 0.9,
+  /**
+   * R5, o `limiar` do protótipo: já estranhou e a suspeita subiu tanto acima de quando estranhou (na rotina ou na
+   * volta): estranha de novo ("?", para e vira). 0 = desligado (estranha de novo só depois de baixar de 12).
+   */
+  estranhaDeNovoPasso: 20,
+  /** O ponto do "estranha de novo" não passa disto. */
+  estranhaDeNovoTeto: 95,
+  /** Vai ver e não há caminho até lá (outra ficha no vão, porta trancada): passado isto na fase, volta (o `tempo > 4` do protótipo). */
+  vaiVerSemCaminhoMs: 4000,
 } as const
 export type AjusteDoGuarda = { readonly [K in keyof typeof GUARDA]: number }
 
@@ -119,6 +135,23 @@ const aoFlagrarDe = (t: Token): AoFlagrar => t.vida?.aoFlagrar ?? 'corre'
 /** O passo deste módulo vale para a ficha agora? (`fichas.ts` pergunta antes do dia dela.) */
 export function guardaAndaSozinho(estado: FichaComVida): boolean {
   return estado.guarda !== undefined && ANDA_POR_AQUI.has(estado.guarda.fase)
+}
+
+/** A fase da onda do olhar de cada ficha (0 a 2π), estável pelo id: dois guardas parados não balançam juntos (o `hx` do protótipo). */
+function faseDoOlhar(tokenId: string): number {
+  let h = 0
+  for (let i = 0; i < tokenId.length; i += 1) h = (h * 31 + tokenId.charCodeAt(i)) % 6283
+  return h / 1000
+}
+
+/** O olhar que balança parado (`olharEmVolta` do protótipo): o ângulo agora, em volta da `base` (radianos). */
+export function olharEmVolta(base: number, tokenId: string, agora: number, ajuste: AjusteDoGuarda = GUARDA): number {
+  return base + Math.sin((agora / 1000) * ajuste.olharEmVoltaPorS + faseDoOlhar(tokenId)) * ajuste.olharEmVoltaRad
+}
+
+/** Estranhou com a suspeita em `valor`: estranha de novo ao chegar a `valor + passo`, até o teto. Passo 0: desligado. */
+export function estranhaDeNovoEm(valor: number, ajuste: AjusteDoGuarda = GUARDA): number | undefined {
+  return ajuste.estranhaDeNovoPasso > 0 ? Math.min(ajuste.estranhaDeNovoTeto, valor + ajuste.estranhaDeNovoPasso) : undefined
 }
 
 /** Parado de propósito agora (para a prova do guarda preso): o mestre o parou, ou a fase é ficar. */
@@ -401,8 +434,11 @@ export function guardasNaCena(e: EntradaDosGuardas): GuardasNaCena {
         break
       }
       case 'vaiVer': {
+        // O protótipo (`vida.js`, vaiver): sem caminho até lá (outra ficha no vão, porta trancada), passado isto ele volta.
+        const semCaminho = estado.andarilho !== undefined && estado.andarilho.pontos === null && estado.andarilho.falhas > 0
+        if (semCaminho && tempo > ajuste.vaiVerSemCaminhoMs) voltar()
         // Vê de novo enquanto vai: o ponto acompanha. Chegou e olhou em volta (o "vai ver" de `fichas.ts` larga o ponto): volta.
-        if (veEla && ela !== undefined && estado.vaiVer !== undefined) estado = { ...estado, vaiVer: pontoPertoDoAlvo(map, ela, token, pisoDe(token), 0) }
+        else if (veEla && ela !== undefined && estado.vaiVer !== undefined) estado = { ...estado, vaiVer: pontoPertoDoAlvo(map, ela, token, pisoDe(token), 0) }
         else if ((estado.vaiVer === undefined && agora >= estado.esperaAte) || tempo > ajuste.voltaMaxMs) voltar()
         break
       }
@@ -618,6 +654,7 @@ export function adiarFicha(f: FichaComVida, ms: number): FichaComVida {
   return {
     ...f,
     esperaAte: f.esperaAte + ms,
+    ...(f.olhaEmVolta === undefined ? {} : { olhaEmVolta: { ...f.olhaEmVolta, ate: f.olhaEmVolta.ate + ms } }),
     ...(guarda === undefined ? {} : { guarda }),
     ...(ignora === undefined ? {} : { ignora }),
     ...(f.parado === undefined ? {} : { parado: { desde: f.parado.desde + ms } }),
