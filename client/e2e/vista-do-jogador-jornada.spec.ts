@@ -59,14 +59,15 @@ const casa = (cx: number, cy: number): Ponto => ({ x: cx * GRADE, y: cy * GRADE 
 const SACADA = { x0: 6 * GRADE, y0: 2 * GRADE, x1: 10 * GRADE, y1: 5 * GRADE }
 /** A Lara, encostada na beira da Sacada ("Só na beira": a até 1 casa da caixa dela). */
 const LARA = casa(5.5, 3.5)
-/** O Vigia, lá embaixo (N06), bem debaixo do meio da Sacada. */
-const VIGIA = casa(8, 3.5)
 /**
  * Onde o Vigia aparece na tela de cima, pela conta do protótipo (regras/olharParaBaixo.ts): o foco puxa metade do
- * caminho do meio da Sacada para o olho da Lara (x = 400 − 125 × 0,5 = 337,5), e o andar de baixo encolhe a 0,6
- * ("Média"): 337,5 + (400 − 337,5) × 0,6 = 375.
+ * caminho do meio da Sacada para o olho da Lara (x = 400 − 125 × 0,5 = 337,5; y = 175, a altura dela), e o andar de
+ * baixo encolhe a 0,6 ("Média"): x = 337,5 + (400 − 337,5) × 0,6 = 375. Na parte de baixo da Sacada: os nomes das
+ * salas (Sacada e Salão) ficam por cima da abertura, no meio dela.
  */
-const VIGIA_NA_SACADA: Ponto = { x: 375, y: 175 }
+const VIGIA_NA_SACADA: Ponto = { x: 375, y: 228 }
+/** O Vigia, lá embaixo (N06): debaixo da Sacada, onde a conta acima o põe (y = 175 + (228 − 175) / 0,6). */
+const VIGIA = { x: 8 * GRADE, y: 175 + (VIGIA_NA_SACADA.y - 175) / 0.6 }
 /** Acima disto a cor mudou de verdade; abaixo, é ruído do desenho. */
 const MUDOU = 30
 
@@ -74,13 +75,23 @@ function sala(id: string, nome: string, x0: number, y0: number, x1: number, y1: 
   return { id, tag: 'sala', fillColor, fillPattern: 'solid', data: {}, room: { shape: 'rect', name: nome }, points: [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }] }
 }
 
-function muro(id: string, x1: number, y1: number, x2: number, y2: number): Wall {
-  return { id, x1, y1, x2, y2, blocksLight: true, blocksMove: true, door: null }
+function muro(id: string, x1: number, y1: number, x2: number, y2: number, barraALuz = true): Wall {
+  return { id, x1, y1, x2, y2, blocksLight: barraALuz, blocksMove: true, door: null }
 }
 
 const LARGURA = COLUNAS * GRADE
 const ALTURA = LINHAS * GRADE
 const contorno = (): Wall[] => [muro('w-n', 0, 0, LARGURA, 0), muro('w-l', LARGURA, 0, LARGURA, ALTURA), muro('w-s', LARGURA, ALTURA, 0, ALTURA), muro('w-o', 0, ALTURA, 0, 0)]
+/** O Mirante não enche o retângulo do mapa: uma casa de vazio em cima e dos lados, onde o céu tem de aparecer. */
+const PREDIO_DO_MIRANTE = { x0: GRADE, y0: GRADE, x1: LARGURA - GRADE, y1: ALTURA }
+/** O parapeito do Mirante: barra o passo, não o olhar (ela vê o vazio lá fora). */
+const parapeito = (): Wall[] => {
+  const { x0, y0, x1, y1 } = PREDIO_DO_MIRANTE
+  return [muro('w-n', x0, y0, x1, y0, false), muro('w-l', x1, y0, x1, y1, false), muro('w-s', x1, y1, x0, y1, false), muro('w-o', x0, y1, x0, y0, false)]
+}
+/** Um ponto do vazio dentro do retângulo do mapa (fora de toda sala) e um ponto do chão do Salão. */
+const VAZIO_DENTRO: Ponto = casa(0.5, 2)
+const CHAO_DO_SALAO: Ponto = casa(3, 5.5)
 
 /** O Mirante (N08), onde a Bia está: sem andar marcado (o mestre marca por cliques). Com a medida, a rotina no Pátio. */
 function mirante(): MapData {
@@ -91,21 +102,41 @@ function mirante(): MapData {
   const gente: NonNullable<MapData['gente']> = [{ id: 'gente-r-patio-1', sala: 'r-patio', quantidade: 24, fazer: 'fila', porHora: { ligada: true, dia: 100, tarde: 100, noite: 100 }, susto: { ligado: true, volta: 90 }, roupaDoLugar: { ligada: false, lugar: 'porto' }, balanco: { ligado: false, forca: 1.2 } }]
   return {
     ...base,
-    regions: [sala('r-salao', 'Salão', 0, 0, LARGURA, 7 * GRADE, '#5b5348'), sala('r-sacada', 'Sacada', SACADA.x0, SACADA.y0, SACADA.x1, SACADA.y1, '#8a7a5c'), sala('r-patio', 'Pátio', 0, 7 * GRADE, LARGURA, ALTURA, '#444444')],
-    walls: contorno(),
+    regions: [
+      sala('r-salao', 'Salão', PREDIO_DO_MIRANTE.x0, PREDIO_DO_MIRANTE.y0, PREDIO_DO_MIRANTE.x1, 7 * GRADE, '#5b5348'),
+      sala('r-sacada', 'Sacada', SACADA.x0, SACADA.y0, SACADA.x1, SACADA.y1, '#8a7a5c'),
+      sala('r-patio', 'Pátio', PREDIO_DO_MIRANTE.x0, 7 * GRADE, PREDIO_DO_MIRANTE.x1, ALTURA, '#444444'),
+    ],
+    walls: parapeito(),
     tokens: MEDIR ? [lara, guarda] : [lara],
     ...(MEDIR ? { gente } : {}),
   }
 }
 
-function andarDe(chave: string, cena: { nome: string; rotulo: string }, secreto: boolean, cor: string, tokens: Token[]): MapData {
+function andarDe(chave: string, cena: { nome: string; rotulo: string }, secreto: boolean, cor: string, tokens: Token[], mobilia: { regions: Region[]; walls: Wall[] } = { regions: [], walls: [] }): MapData {
   const base = createEmptyMap(chave, cena.nome, COLUNAS, LINHAS, GRADE)
   return {
     ...base,
     andar: secreto ? { predio: PREDIO, rotulo: cena.rotulo, secreto: true } : { predio: PREDIO, rotulo: cena.rotulo },
-    regions: [sala(`r-${chave}`, cena.nome, 0, 0, LARGURA, ALTURA, cor)],
-    walls: [...contorno(), muro(`w-meio-${chave}`, 8 * GRADE, GRADE, 8 * GRADE, 2 * GRADE)],
+    regions: [sala(`r-${chave}`, cena.nome, 0, 0, LARGURA, ALTURA, cor), ...mobilia.regions],
+    walls: [...contorno(), muro(`w-meio-${chave}`, 8 * GRADE, GRADE, 8 * GRADE, 2 * GRADE), ...mobilia.walls],
     tokens,
+  }
+}
+
+/** A Cozinha (N06) com o que se vê de cima pela Sacada: a despensa murada, o balcão e o fogão. */
+function cozinha(): { regions: Region[]; walls: Wall[] } {
+  return {
+    regions: [
+      sala('r-despensa', 'Despensa', 8.6 * GRADE, 0.8 * GRADE, 11 * GRADE, 2.6 * GRADE, '#4f5d3c'),
+      sala('r-balcao', 'Balcão', 4 * GRADE, 4.6 * GRADE, 7 * GRADE, 5.4 * GRADE, '#3a2a1c'),
+      sala('r-fogao', 'Fogão', 9.4 * GRADE, 4.4 * GRADE, 10.4 * GRADE, 5.4 * GRADE, '#2a2a30'),
+    ],
+    walls: [
+      muro('w-despensa-o', 8.6 * GRADE, 0.8 * GRADE, 8.6 * GRADE, 2.6 * GRADE),
+      muro('w-despensa-s', 8.6 * GRADE, 2.6 * GRADE, 10 * GRADE, 2.6 * GRADE),
+      muro('w-cozinha-meio', 4 * GRADE, 3.4 * GRADE, 6 * GRADE, 3.4 * GRADE),
+    ],
   }
 }
 
@@ -125,7 +156,7 @@ function disco(): Record<string, string> {
   return {
     [`${PASTA}/map.json`]: serializeMap(mirante()),
     [`${PASTA}/scenes/${CENA_N07.id}/map.json`]: serializeMap(andarDe('map_n07', CENA_N07, true, '#3a2c3c', [])),
-    [`${PASTA}/scenes/${CENA_N06.id}/map.json`]: serializeMap(andarDe('map_n06', CENA_N06, false, '#7a6040', [vigia])),
+    [`${PASTA}/scenes/${CENA_N06.id}/map.json`]: serializeMap(andarDe('map_n06', CENA_N06, false, '#7a6040', [vigia], cozinha())),
     [`${PASTA}/adventure.json`]: JSON.stringify(aventura, null, 2),
   }
 }
@@ -209,12 +240,25 @@ async function print(pagina: Page, nome: string): Promise<void> {
 }
 
 /** Uma página só com as imagens lado a lado, fotografada inteira: a folha do conselho. */
-async function folha(page: Page, arquivo: string, titulo: string, figuras: { src: string; legenda: string }[], colunas: number): Promise<void> {
+/** Uma figura da folha; `metade` corta a foto do protótipo no lado que mostra a mesma cena (mestre à esquerda, jogadora à direita). */
+interface FiguraDaFolha {
+  src: string
+  legenda: string
+  metade?: 'esquerda' | 'direita'
+}
+
+function figuraHtml(f: FiguraDaFolha): string {
+  const borda = 'border:1px solid #4a3f33'
+  const img = f.metade === undefined
+    ? `<img src="${urlDoArquivo(resolve(PRINTS, f.src)).href}" style="width:100%;display:block;${borda}">`
+    : `<div style="overflow:hidden;${borda}"><img src="${urlDoArquivo(resolve(PRINTS, f.src)).href}" style="width:200%;display:block;margin-left:${f.metade === 'direita' ? '-100%' : '0'}"></div>`
+  return `<figure style="margin:0">${img}<figcaption style="padding:4px 0">${f.legenda}</figcaption></figure>`
+}
+
+async function folha(page: Page, arquivo: string, titulo: string, figuras: FiguraDaFolha[], colunas: number): Promise<void> {
   const html = `<!doctype html><meta charset="utf-8"><body style="margin:0;padding:16px;background:#14110f;color:#e9dcc3;font:14px system-ui">
 <h1 style="font-size:18px;margin:0 0 12px">${titulo}</h1>
-<div style="display:grid;grid-template-columns:repeat(${colunas},1fr);gap:10px">${figuras
-    .map((f) => `<figure style="margin:0"><img src="${urlDoArquivo(resolve(PRINTS, f.src)).href}" style="width:100%;display:block;border:1px solid #4a3f33"><figcaption style="padding:4px 0">${f.legenda}</figcaption></figure>`)
-    .join('')}</div></body>`
+<div style="display:grid;grid-template-columns:repeat(${colunas},1fr);gap:10px;align-items:start">${figuras.map(figuraHtml).join('')}</div></body>`
   const caminho = resolve(PRINTS, `${arquivo}.html`)
   writeFileSync(caminho, html)
   await page.goto(urlDoArquivo(caminho).href)
@@ -250,6 +294,9 @@ test('Vista do jogador: o mestre marca o andar, o retrato, o lado de fora e a Sa
   const foraAntes = await corNoChao(jogadora, pontoDeFora.x, pontoDeFora.y)
   await noMapaDela(jogadora, VIGIA_NA_SACADA)
   const sacadaAntes = await corNoChao(jogadora, VIGIA_NA_SACADA.x, VIGIA_NA_SACADA.y)
+  const laraAntes = await corNoChao(jogadora, LARA.x, LARA.y)
+  const vazioAntes = await corNoChao(jogadora, VAZIO_DENTRO.x, VAZIO_DENTRO.y)
+  const salaoAntes = await corNoChao(jogadora, CHAO_DO_SALAO.x, CHAO_DO_SALAO.y)
 
   // 1) Livro › Esta cena › "A vista do jogador": o mestre marca o andar do Mirante.
   await abrirPaginaDoLivro(mestre, 'Cena')
@@ -265,7 +312,11 @@ test('Vista do jogador: o mestre marca o andar, o retrato, o lado de fora e a Sa
   await farol.click()
   await expect(farol).toHaveAttribute('aria-pressed', 'true')
   await expect(vista.getByText(`${CENA_N07.rotulo} (secreto)`), 'a divisa do N07 aparece no ajuste, marcada secreta').toBeVisible()
-  await expect(vista.getByText(/Os números entregam o andar secreto/), 'com "Iguais aos seus" o pulo de N06 para N08 entrega o N07').toBeVisible()
+  const entrega = vista.getByText(/Os números entregam o andar secreto: pula de N06 para N08/)
+  await expect(entrega, 'com "Iguais aos seus" o pulo de N06 para N08 entrega o N07').toBeVisible()
+  await expect(vista.getByRole('button', { name: 'Mostrar sem números' })).toBeVisible()
+  await entrega.scrollIntoViewIfNeeded()
+  await print(mestre, 'programa-mestre-retrato-entrega-1280')
   await vista.getByRole('radio', { name: 'Sem número' }).check()
   await expect(vista.getByText(/Os números não entregam/)).toBeVisible()
   await vista.getByText(/Os números não entregam/).scrollIntoViewIfNeeded()
@@ -307,6 +358,8 @@ test('Vista do jogador: o mestre marca o andar, o retrato, o lado de fora e a Sa
   await print(mestre, 'programa-mestre-fora-1280')
   await expect.poll(async () => (await camadaDela(jogadora))?.fora, { timeout: ESPERA, message: 'a paisagem chega à Bia' }).toBe('ceuAlto')
   await expect.poll(async () => distancia(await corNoChao(jogadora, pontoDeFora.x, pontoDeFora.y), foraAntes), { timeout: ESPERA, message: 'além da beira do mapa a tela da Bia mostra a paisagem' }).toBeGreaterThan(MUDOU)
+  await expect.poll(async () => distancia(await corNoChao(jogadora, VAZIO_DENTRO.x, VAZIO_DENTRO.y), vazioAntes), { timeout: ESPERA, message: 'o céu chega até a beira das salas: o vazio dentro do retângulo mostra a paisagem' }).toBeGreaterThan(MUDOU)
+  expect(distancia(await corNoChao(jogadora, CHAO_DO_SALAO.x, CHAO_DO_SALAO.y), salaoAntes), 'nada de céu por cima do chão do Salão').toBeLessThan(MUDOU)
   await print(jogadora, 'programa-jogadora-fora-1280')
 
   // 4) A Sacada vira abertura para a Cozinha (N06), em "Imagem parada": o cenário, nunca quem está lá.
@@ -314,7 +367,16 @@ test('Vista do jogador: o mestre marca o andar, o retrato, o lado de fora e a Sa
   await abertura.getByLabel('Sala ou buraco').selectOption({ label: 'Sacada' })
   await abertura.getByRole('button', { name: 'Abrir para o andar de baixo' }).click()
   // O select mora dentro do <label>: o nome acessível leva a opção escolhida junto ("Andar de baixo Nenhum…").
+  // Primeiro o andar secreto: o aviso vermelho aparece (a prova do conselho); depois a Cozinha.
+  await abertura.getByLabel(/^Andar de baixo/).selectOption({ label: `${CENA_N07.nome} (${CENA_N07.rotulo})` })
+  await expect(abertura.getByText('Este andar é secreto: pela abertura os jogadores vão vê-lo.')).toBeVisible()
+  await abertura.scrollIntoViewIfNeeded()
+  await print(mestre, 'programa-mestre-baixo-secreto-1280')
   await abertura.getByLabel(/^Andar de baixo/).selectOption({ label: `${CENA_N06.nome} (${CENA_N06.rotulo})` })
+  // O contorno verdadeiro no mapa do mestre: a área que os jogadores podem ver, o encaixe e a legenda.
+  await expect(vista.getByText('Daqui os jogadores podem ver', { exact: true })).toBeVisible()
+  await expect(mestre.locator('canvas.lb-vista-contorno'), 'o contorno da Sacada no mapa do mestre').toHaveAttribute('data-contornos', '1')
+  await expect(abertura.getByRole('button', { name: 'Abrir para o andar de baixo' }), 'sem a 2ª cópia do "Sala ou buraco" embaixo do Tirar').toHaveCount(0)
   await expect(abertura.getByRole('radio', { name: /Imagem parada/ }), 'a abertura nasce em "Imagem parada"').toBeChecked()
   await expect(abertura.getByText(/Este andar é secreto/), 'o N06 não é secreto: nada de aviso').toHaveCount(0)
   await abertura.scrollIntoViewIfNeeded()
@@ -324,6 +386,9 @@ test('Vista do jogador: o mestre marca o andar, o retrato, o lado de fora e a Sa
   expect((await camadaDela(jogadora))?.fichas, 'na "Imagem parada" nenhuma ficha de baixo chega').toBe('0')
   await noMapaDela(jogadora, VIGIA_NA_SACADA)
   await expect.poll(async () => distancia(await corNoChao(jogadora, VIGIA_NA_SACADA.x, VIGIA_NA_SACADA.y), sacadaAntes), { timeout: ESPERA, message: 'pela Sacada a Bia vê o andar de baixo' }).toBeGreaterThan(MUDOU)
+  // A abertura fica entre o chão e as fichas: a ficha dela, encostada na beira, continua por cima e com a cor dela.
+  await noMapaDela(jogadora, LARA)
+  expect(distancia(await corNoChao(jogadora, LARA.x, LARA.y), laraAntes), 'a ficha da Lara não fica coberta pela abertura').toBeLessThan(MUDOU)
   await jogadora.waitForTimeout(300)
   const sacadaParada = await corNoChao(jogadora, VIGIA_NA_SACADA.x, VIGIA_NA_SACADA.y)
   await print(jogadora, 'programa-jogadora-baixo-parada-1280')
@@ -350,22 +415,65 @@ test('Vista do jogador: o mestre marca o andar, o retrato, o lado de fora e a Sa
   if (PRINTS !== '' && !MEDIR) {
     const prototipo = await mestre.context().newPage()
     await prototipo.setViewportSize(TELA)
-    await folha(prototipo, 'folha-lado-a-lado', 'Protótipo × programa: o retrato, o lado de fora e o olhar para baixo (mestre e jogadora, 1280)', [
-      { src: '../vista/fotos/3-retrato-sem-numeros-para-os-tres.png', legenda: 'Protótipo, foto 3: "Sem número" vale para todos' },
-      { src: 'programa-mestre-retrato-1280.png', legenda: 'Programa, mestre: o Farol com as divisas (N07 secreto) e "Sem número"' },
-      { src: '../vista/fotos/1-retrato-predio-alto-o-numero-entrega.png', legenda: 'Protótipo, foto 1: o retrato que a jogadora vê' },
-      { src: 'programa-jogadora-retrato-1280.png', legenda: 'Programa, Bia: o andar dela aceso, a fumaça, nenhum N07' },
-      { src: '../vista/fotos/5-fora-os-ajustes-estao-bons.png', legenda: 'Protótipo, foto 5: "Os ajustes estão bons"' },
-      { src: 'programa-mestre-fora-1280.png', legenda: 'Programa, mestre: Lado de fora ligado, a mesma frase' },
-      { src: '../vista/fotos/5-fora-os-ajustes-estao-bons.png', legenda: 'Protótipo, foto 5: a paisagem além da beira' },
-      { src: 'programa-jogadora-fora-1280.png', legenda: 'Programa, Bia: a paisagem além da beira do mapa' },
-      { src: '../vista/fotos/6-baixo-parada-ou-ao-vivo-e-a-recomendada.png', legenda: 'Protótipo, foto 6: "Imagem parada" ou "Ao vivo" (recomendada)' },
-      { src: 'programa-mestre-baixo-aovivo-1280.png', legenda: 'Programa, mestre: a Sacada para a Cozinha (N06), "Ao vivo"' },
-      { src: '../vista/fotos/7-baixo-a-area-que-os-jogadores-podem-ver.png', legenda: 'Protótipo, foto 7: a área que os jogadores podem ver' },
-      { src: 'programa-jogadora-baixo-parada-1280.png', legenda: 'Programa, Bia, "Imagem parada": o andar de baixo, sem ninguém' },
-      { src: 'programa-mestre-baixo-parada-1280.png', legenda: 'Programa, mestre: a abertura nasce em "Imagem parada"' },
-      { src: 'programa-jogadora-baixo-aovivo-1280.png', legenda: 'Programa, Bia, "Ao vivo": o Vigia lá embaixo, pela Sacada' },
+    // A MESMA cena dos dois lados: a metade da foto do protótipo com a mesma situação, ao lado do print do programa.
+    await folha(prototipo, 'folha-lado-a-lado', 'Protótipo × programa, a mesma cena: à esquerda o protótipo (a metade que mostra a situação), à direita o programa (1280)', [
+      { src: '../vista/fotos/1-retrato-predio-alto-o-numero-entrega.png', metade: 'esquerda', legenda: 'Protótipo, mestre: "O número pula de N06 para N08" e "Mostrar sem números"' },
+      { src: 'programa-mestre-retrato-entrega-1280.png', legenda: 'Programa, mestre: o mesmo aviso vermelho, com "Mostrar sem números"' },
+      { src: '../vista/fotos/3-retrato-sem-numeros-para-os-tres.png', metade: 'direita', legenda: 'Protótipo, Bia: "Sem número", o andar aceso, a fumaça até o fim do quadro e "Vocês estão aqui"' },
+      { src: 'programa-jogadora-retrato-1280.png', legenda: 'Programa, Bia: o farol na escala do mestre, a fumaça macia e "Você está aqui" com a ficha dela' },
+      { src: '../vista/fotos/5-fora-os-ajustes-estao-bons.png', metade: 'direita', legenda: 'Protótipo, Bia: o céu chega até a beira das salas' },
+      { src: 'programa-jogadora-fora-1280.png', legenda: 'Programa, Bia: o céu por baixo do mapa, até a beira das salas, sem linha clara' },
+      { src: '../vista/fotos/6-baixo-parada-ou-ao-vivo-e-a-recomendada.png', metade: 'direita', legenda: 'Protótipo, Bia: a sacada para o andar de baixo, o guarda por cima' },
+      { src: 'programa-jogadora-baixo-aovivo-1280.png', legenda: 'Programa, Bia, "Ao vivo": a Cozinha pela Sacada, o Vigia por cima, a ficha dela por cima da beira' },
+      { src: '../vista/fotos/7-baixo-a-area-que-os-jogadores-podem-ver.png', metade: 'esquerda', legenda: 'Protótipo, mestre: a área pintada e "Daqui os jogadores podem ver"' },
+      { src: 'programa-mestre-baixo-aovivo-1280.png', legenda: 'Programa, mestre: o contorno verdadeiro e o encaixe no mapa, com a legenda' },
+      { src: '../vista/fotos/8-baixo-a-adega-e-secreta.png', metade: 'esquerda', legenda: 'Protótipo, mestre: a adega é secreta' },
+      { src: 'programa-mestre-baixo-secreto-1280.png', legenda: 'Programa, mestre: "Este andar é secreto: pela abertura os jogadores vão vê-lo."' },
     ], 2)
     await prototipo.close()
   }
+})
+
+/** O "Prédio alto" do protótipo (foto 2): 13 andares, do N11 (a cena inicial) ao SUB. */
+const ANDARES_DO_PREDIO_ALTO = ['N11', 'N10', 'N09', 'N08', 'N07', 'N06', 'N05', 'N04', 'N03', 'N02', 'N01', 'SOLO', 'SUB']
+
+function discoDoPredioAlto(): { arquivos: Record<string, string>; inicial: string } {
+  const cenas = ANDARES_DO_PREDIO_ALTO.map((rotulo, i) => ({ id: `scene_alto_${i}`, nome: `Andar ${rotulo}`, rotulo, file: i === 0 ? 'map.json' : `scenes/scene_alto_${i}/map.json` }))
+  const arquivos: Record<string, string> = {}
+  for (const [i, cena] of cenas.entries()) arquivos[`${PASTA}/${cena.file}`] = serializeMap(andarDe(`map_alto_${i}`, cena, false, '#5b5348', []))
+  const inicial = cenas[0]?.nome ?? ''
+  arquivos[`${PASTA}/adventure.json`] = JSON.stringify({ version: 1, id: 'adv_alto', name: AVENTURA, startSceneId: cenas[0]?.id, scenes: cenas.map(({ id, nome, file }) => ({ id, name: nome, file })) }, null, 2)
+  return { arquivos, inicial }
+}
+
+test('Prédio alto: os 13 andares levam nome no retrato do mestre, sem um nome encavalar no outro', async ({ page: mestre }) => {
+  test.setTimeout(180_000)
+  mestre.setDefaultTimeout(15_000)
+  mestre.setDefaultNavigationTimeout(180_000)
+  if (PRINTS !== '') mkdirSync(PRINTS, { recursive: true })
+  const { arquivos, inicial } = discoDoPredioAlto()
+  await mestreAbreAMesa(mestre, { arquivos, aventura: inicial, codigo: CODIGO, guardaAsGravacoes: false })
+  await abrirPaginaDoLivro(mestre, 'Cena')
+  const vista = mestre.getByRole('region', { name: 'A vista do jogador' })
+  await vista.scrollIntoViewIfNeeded()
+  const farol = vista.getByRole('button', { name: 'Farol', exact: true })
+  await farol.click()
+  await expect(farol).toHaveAttribute('aria-pressed', 'true')
+  // Os nomes das divisas que estão à vista: a caixa de cada um, de cima para baixo.
+  const nomes = await vista.evaluate((el, padrao) => {
+    const casa = new RegExp(padrao)
+    return [...el.querySelectorAll('*')]
+      // O elemento mais fundo que traz o nome (o nome da divisa vem com o traço dela dentro).
+      .filter((n) => casa.test((n.textContent ?? '').trim()) && ![...n.children].some((c) => casa.test((c.textContent ?? '').trim())))
+      .map((n) => ({ texto: (n.textContent ?? '').trim(), caixa: n.getBoundingClientRect() }))
+      .filter((n) => n.caixa.height > 0)
+      .map((n) => ({ texto: n.texto, topo: n.caixa.top, pe: n.caixa.bottom, esq: n.caixa.left, dir: n.caixa.right }))
+      .sort((a, b) => a.topo - b.topo)
+  }, '^(N[0-9][0-9]|SOLO|SUB)$')
+  // O retrato inteiro à vista: o botão Farol no alto da coluna e a figura logo abaixo.
+  await farol.evaluate((el) => el.scrollIntoView({ block: 'start' }))
+  await print(mestre, 'programa-mestre-predio-alto-1280')
+  expect(new Set(nomes.map((n) => n.texto)), 'os 13 andares levam nome no retrato do mestre').toEqual(new Set(ANDARES_DO_PREDIO_ALTO))
+  const encavalados = nomes.flatMap((a, i) => nomes.slice(i + 1).filter((b) => b.topo < a.pe - 0.5 && b.esq < a.dir && a.esq < b.dir).map((b) => `${a.texto}/${b.texto}`))
+  expect(encavalados, 'nenhum nome por cima de outro').toEqual([])
 })
