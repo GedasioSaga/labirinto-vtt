@@ -16,6 +16,8 @@ export interface PlataformaDaSalaControlsProps {
 }
 
 const NOME_DA_APARENCIA: Readonly<Record<AparenciaDaPlataforma, string>> = { madeira: 'Madeira', metal: 'Metal', gaiola: 'Gaiola' }
+/** O painel relê um pouco depois do fim da viagem, para o relógio já dar a plataforma parada. */
+const FOLGA_DO_FIM_DA_VIAGEM_MS = 50
 
 /** "0, 1, 2" → os pisos; o que não é número sai. */
 function pisosDoTexto(texto: string): number[] {
@@ -103,7 +105,7 @@ export function PlataformaDaSalaControls({ plataformas, salaId, grid, onPor, onM
   // Na viagem, o painel relê uma vez no fim (o Subir e o Descer voltam a valer).
   useEffect(() => {
     if (!andando) return
-    const espera = setTimeout(() => setRelogio((n) => n + 1), Math.max(0, fimDaViagem - Date.now()) + 50)
+    const espera = setTimeout(() => setRelogio((n) => n + 1), Math.max(0, fimDaViagem - Date.now()) + FOLGA_DO_FIM_DA_VIAGEM_MS)
     return () => clearTimeout(espera)
   }, [andando, fimDaViagem])
 

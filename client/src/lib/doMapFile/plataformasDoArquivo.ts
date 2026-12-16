@@ -7,25 +7,13 @@
 import type { MapData } from '../../types/map'
 import type { Plataforma } from '../../types/mapa/plataformas'
 import { ehAparenciaDaPlataforma, paradasValidas, segundosDaPlataforma, SEGUNDOS_DA_PLATAFORMA, TETO_DE_PLATAFORMAS } from '../../regras/plataforma'
-
-function ehRegistro(valor: unknown): valor is Record<string, unknown> {
-  return typeof valor === 'object' && valor !== null && !Array.isArray(valor)
-}
-
-function numeroFinito(valor: unknown): number | null {
-  return typeof valor === 'number' && Number.isFinite(valor) ? valor : null
-}
+import { ehNumeroFinito, isRecord } from '../fio/validar'
 
 function lerPlataforma(valor: unknown): Plataforma | null {
-  if (!ehRegistro(valor)) return null
-  const x = numeroFinito(valor.x)
-  const y = numeroFinito(valor.y)
-  const largura = numeroFinito(valor.largura)
-  const altura = numeroFinito(valor.altura)
+  if (!isRecord(valor)) return null
   const paradas = Array.isArray(valor.paradas) ? paradasValidas(valor.paradas) : null
-  const { id, atual, sala } = valor
-  if (typeof id !== 'string' || id === '' || x === null || y === null || largura === null || altura === null || largura <= 0 || altura <= 0 || paradas === null) return null
-  const segundos = numeroFinito(valor.segundos)
+  const { id, atual, sala, x, y, largura, altura, segundos } = valor
+  if (typeof id !== 'string' || id === '' || !ehNumeroFinito(x) || !ehNumeroFinito(y) || !ehNumeroFinito(largura) || !ehNumeroFinito(altura) || largura <= 0 || altura <= 0 || paradas === null) return null
   return {
     id,
     x,
@@ -35,7 +23,7 @@ function lerPlataforma(valor: unknown): Plataforma | null {
     paradas,
     // O piso torto ou fora das paradas volta à primeira parada.
     atual: typeof atual === 'number' && paradas.includes(atual) ? atual : (paradas[0] ?? 0),
-    segundos: segundos === null ? SEGUNDOS_DA_PLATAFORMA.padrao : segundosDaPlataforma(segundos),
+    segundos: ehNumeroFinito(segundos) ? segundosDaPlataforma(segundos) : SEGUNDOS_DA_PLATAFORMA.padrao,
     aparencia: ehAparenciaDaPlataforma(valor.aparencia) ? valor.aparencia : 'madeira',
     ...(valor.jogadorChama === true ? { jogadorChama: true as const } : {}),
     ...(typeof sala === 'string' && sala !== '' ? { sala } : {}),

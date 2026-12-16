@@ -11,6 +11,7 @@
 import type { Graphics } from 'pixi.js'
 import type { AparenciaDaPlataforma, PlataformaVista } from '../types/mapa/plataformas'
 import { pontoNaPlataforma, progressoDaViagem } from '../regras/plataforma'
+import { easeInOutCubic } from '../transicoes/curvas'
 
 /** As cores de cada aparência: o tampo, a linha das tábuas/chapas e a borda. */
 const CORES: Readonly<Record<AparenciaDaPlataforma, { tampo: number; linha: number; borda: number }>> = {
@@ -37,11 +38,27 @@ const TABUAS_POR_CASA = 4
 const CHAPAS_POR_CASA = 1
 /** A gaiola: as barras da grade por casa. */
 const BARRAS_POR_CASA = 3
-/** A seta de sobe/desce: a largura e a altura em fração da casa, e a cor (creme, lida em madeira, chapa e gaiola). */
-const SETA = { largura: 0.34, altura: 0.2 } as const
+/**
+ * A seta de sobe/desce: a largura e a altura em fração da casa, a folga da beira em bordas, o alfa do miolo, e a cor
+ * (creme, lida em madeira, chapa e gaiola).
+ */
+const SETA = { largura: 0.34, altura: 0.2, folga: 2.5, alfa: 0.9 } as const
 const COR_DA_SETA = 0xf2e6c4
-
-const suave = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
+/** O vão: o alfa da boca e do fundo do poço. */
+const VAO = { alfaDaBoca: 0.95, alfaDoFundo: 0.97 } as const
+/** Os trilhos do poço: a grossura em vezes o traço da linha, o recuo da beira em bordas, e o alfa. */
+const TRILHO = { grossura: 1.6, recuo: 2.2, alfa: 0.45 } as const
+/** A sombra em volta, lá embaixo: a folga em fração da casa na sombra máxima, e a cor (a mesma do escuro). */
+const FOLGA_DA_SOMBRA = 0.18
+const COR_DA_SOMBRA = 0x000000
+/** A chapa de metal: a faixa de aviso (altura em bordas, alfa), o raio do rebite em fração da casa e o recuo dele em bordas. */
+const CHAPA = { aviso: 1.6, alfaDoAviso: 0.8, rebite: 0.045, recuoDoRebite: 3 } as const
+/** A gaiola: a grade (grossura em vezes o traço da linha, alfa) e a borda (em vezes o traço da borda). */
+const GAIOLA = { grade: 1.4, alfaDaGrade: 0.85, borda: 1.8 } as const
+/** Abaixo deste alfa a plataforma não se desenha (já sumiu). */
+const ALFA_INVISIVEL = 0.01
+/** O esmaecido da plataforma "Oculta para jogadores", na tela do mestre. */
+const ALFA_DA_OCULTA = 0.5
 
 interface Pose {
   escala: number
@@ -59,7 +76,7 @@ export function poseDaPlataforma(p: PlataformaVista, agora: number, animar: bool
   if (v === undefined || !animar) return parada
   const t = progressoDaViagem(v.inicio, v.ms, agora)
   if (t >= 1) return parada
-  const e = suave(t)
+  const e = easeInOutCubic(t)
   // Saindo: de 0 (inteira) a 1 (sumiu). Chegando: o mesmo caminho ao contrário.
   const ida = v.fase === 'sai' ? e : 1 - e
   if (v.sentido === 'desce' ? v.fase === 'sai' : v.fase === 'chega') {
@@ -103,15 +120,15 @@ export function poseDaFichaNaViagem(lista: readonly PlataformaVista[] | undefine
 function desenharVao(g: Graphics, p: PlataformaVista, grid: number): void {
   const borda = Math.max(TRACO.minimo, grid * TRACO.borda)
   g.rect(p.x, p.y, p.largura, p.altura)
-  g.fill({ color: COR_DA_BOCA, alpha: 0.95 })
+  g.fill({ color: COR_DA_BOCA, alpha: VAO.alfaDaBoca })
   g.rect(p.x + borda, p.y + borda, p.largura - 2 * borda, p.altura - 2 * borda)
-  g.fill({ color: COR_DO_VAO, alpha: 0.97 })
+  g.fill({ color: COR_DO_VAO, alpha: VAO.alfaDoFundo })
   // Os trilhos do poço, nas duas laterais.
-  const trilho = Math.max(TRACO.minimo, grid * TRACO.linha * 1.6)
-  for (const x of [p.x + borda * 2.2, p.x + p.largura - borda * 2.2]) {
+  const trilho = Math.max(TRACO.minimo, grid * TRACO.linha * TRILHO.grossura)
+  for (const x of [p.x + borda * TRILHO.recuo, p.x + p.largura - borda * TRILHO.recuo]) {
     g.moveTo(x, p.y + borda).lineTo(x, p.y + p.altura - borda)
   }
-  g.stroke({ width: trilho, color: COR_DO_TRILHO, alpha: 0.45 })
+  g.stroke({ width: trilho, color: COR_DO_TRILHO, alpha: TRILHO.alfa })
 }
 
 /**
@@ -122,11 +139,11 @@ function desenharSetas(g: Graphics, p: PlataformaVista, t: { x: number; y: numbe
   if (p.sobe !== true && p.desce !== true) return
   const meia = Math.min(t.w, t.casa) * SETA.largura / 2
   const altura = Math.min(t.h / 4, t.casa * SETA.altura)
-  const folga = t.borda * 2.5
+  const folga = t.borda * SETA.folga
   const cx = t.x + t.w / 2
   if (p.sobe === true) g.poly([cx - meia, t.y + folga + altura, cx + meia, t.y + folga + altura, cx, t.y + folga])
   if (p.desce === true) g.poly([cx - meia, t.y + t.h - folga - altura, cx + meia, t.y + t.h - folga - altura, cx, t.y + t.h - folga])
-  g.fill({ color: COR_DA_SETA, alpha: t.alfa * 0.9 })
+  g.fill({ color: COR_DA_SETA, alpha: t.alfa * SETA.alfa })
   g.stroke({ width: Math.max(TRACO.minimo, t.casa * TRACO.linha), color: t.cor, alpha: t.alfa })
 }
 
@@ -138,15 +155,15 @@ function desenharTampo(g: Graphics, p: PlataformaVista, grid: number, pose: Pose
   const x = cx - w / 2
   const y = cy - h / 2
   const alfa = pose.alfa * alfaExtra
-  if (alfa <= 0.01) return
+  if (alfa <= ALFA_INVISIVEL) return
   const cores = CORES[p.aparencia]
   const casa = grid * pose.escala
   const borda = Math.max(TRACO.minimo, casa * TRACO.borda)
   const linha = Math.max(TRACO.minimo, casa * TRACO.linha)
   if (pose.sombra > 0) {
-    const folga = casa * 0.18 * (pose.sombra / SOMBRA_MAXIMA)
+    const folga = casa * FOLGA_DA_SOMBRA * (pose.sombra / SOMBRA_MAXIMA)
     g.rect(x - folga, y - folga, w + 2 * folga, h + 2 * folga)
-    g.fill({ color: 0x000000, alpha: pose.sombra * alfaExtra })
+    g.fill({ color: COR_DA_SOMBRA, alpha: pose.sombra * alfaExtra })
   }
   g.rect(x, y, w, h)
   g.fill({ color: cores.tampo, alpha: alfa })
@@ -159,25 +176,26 @@ function desenharTampo(g: Graphics, p: PlataformaVista, grid: number, pose: Pose
     for (let xx = x + passo; xx < x + w - passo / 2; xx += passo) g.moveTo(xx, y + borda).lineTo(xx, y + h - borda)
     for (let yy = y + passo; yy < y + h - passo / 2; yy += passo) g.moveTo(x + borda, yy).lineTo(x + w - borda, yy)
     g.stroke({ width: linha, color: cores.linha, alpha: alfa })
-    const aviso = borda * 1.6
+    const aviso = borda * CHAPA.aviso
     g.rect(x + borda, y + borda, w - 2 * borda, aviso)
     g.rect(x + borda, y + h - borda - aviso, w - 2 * borda, aviso)
-    g.fill({ color: COR_DO_AVISO, alpha: alfa * 0.8 })
-    const r = Math.max(TRACO.minimo, casa * 0.045)
-    for (const [rx, ry] of [[x + borda * 3, y + borda * 3], [x + w - borda * 3, y + borda * 3], [x + borda * 3, y + h - borda * 3], [x + w - borda * 3, y + h - borda * 3]] as const) g.circle(rx, ry, r)
+    g.fill({ color: COR_DO_AVISO, alpha: alfa * CHAPA.alfaDoAviso })
+    const r = Math.max(TRACO.minimo, casa * CHAPA.rebite)
+    const recuo = borda * CHAPA.recuoDoRebite
+    for (const [rx, ry] of [[x + recuo, y + recuo], [x + w - recuo, y + recuo], [x + recuo, y + h - recuo], [x + w - recuo, y + h - recuo]] as const) g.circle(rx, ry, r)
     g.fill({ color: COR_DO_REBITE, alpha: alfa })
   } else {
     const passo = casa / BARRAS_POR_CASA
     for (let xx = x + passo; xx < x + w - passo / 2; xx += passo) g.moveTo(xx, y).lineTo(xx, y + h)
     for (let yy = y + passo; yy < y + h - passo / 2; yy += passo) g.moveTo(x, yy).lineTo(x + w, yy)
-    g.stroke({ width: linha * 1.4, color: cores.linha, alpha: alfa * 0.85 })
+    g.stroke({ width: linha * GAIOLA.grade, color: cores.linha, alpha: alfa * GAIOLA.alfaDaGrade })
   }
   g.rect(x, y, w, h)
-  g.stroke({ width: borda * (p.aparencia === 'gaiola' ? 1.8 : 1), color: cores.borda, alpha: alfa })
+  g.stroke({ width: borda * (p.aparencia === 'gaiola' ? GAIOLA.borda : 1), color: cores.borda, alpha: alfa })
   desenharSetas(g, p, { x, y, w, h, casa, borda, alfa, cor: cores.borda })
   if (pose.escuro > 0) {
     g.rect(x, y, w, h)
-    g.fill({ color: 0x000000, alpha: pose.escuro * alfaExtra })
+    g.fill({ color: COR_DA_SOMBRA, alpha: pose.escuro * alfaExtra })
   }
 }
 
@@ -192,16 +210,13 @@ export interface OpcoesDoDesenho {
 /** Pinta todas as plataformas da lista no instante `agora`. Devolve se alguma ainda anda (quem chama pede outro quadro). */
 export function desenharPlataformas(g: Graphics, lista: readonly PlataformaVista[] | undefined, o: OpcoesDoDesenho): boolean {
   g.clear()
-  let andando = false
   for (const p of lista ?? []) {
     const pose = poseDaPlataforma(p, o.agora, o.animar)
-    const v = p.viagem
-    if (o.animar && v !== undefined && progressoDaViagem(v.inicio, v.ms, o.agora) < 1) andando = true
-    const alfaExtra = o.esmaecidas?.has(p.id) === true ? 0.5 : 1
+    const alfaExtra = o.esmaecidas?.has(p.id) === true ? ALFA_DA_OCULTA : 1
     if (pose.vao) desenharVao(g, p, o.grid)
     desenharTampo(g, p, o.grid, pose, alfaExtra)
   }
-  return andando
+  return algumaAnda(lista, o.agora, o.animar)
 }
 
 export interface DesenhoDasPlataformas {
