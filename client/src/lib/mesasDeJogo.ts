@@ -21,6 +21,8 @@ export const TIPOS_DE_MESA_DE_JOGO: ReadonlySet<TipoMobilia> = new Set<TipoMobil
   'mesaDeAutopsia', 'mesaDeLaboratorio',
   'mesaDeFerro', 'mesaDoCarcereiro',
   'mesaDeCaixote', 'mesinhaDeCela', 'mesaDePatio', 'mesaComComputador',
+  // Arte dos mapas aprovada (15/12, 1793dc3a3).
+  'mesaDeCalibragem',
 ])
 
 /** O objeto é uma mesa do catálogo. Item no chão desenhado como mesa não conta: é coisa de pegar. */
