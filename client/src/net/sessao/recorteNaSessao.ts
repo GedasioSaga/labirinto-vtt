@@ -95,6 +95,8 @@ export interface ContextoDoRecorte {
   vidaDoJogador: (playerId: string, scene: HostScene, view: PlayerMapView) => VidaNoFio | undefined
   /** RASTROS (`net/rastrosNoHost.ts`): as marcas no chão que a tela dele leva; `undefined` = o campo nem sai. */
   rastrosDoJogador: (playerId: string, scene: HostScene, view: PlayerMapView) => RastrosNoFio | undefined
+  /** A VISTA DO JOGADOR (`net/vistaDoPredioNoHost.ts`): a `vista.predio` desta tela, só quando mudou. */
+  vistaDoPredioPara: (playerId: string, scene: HostScene, world: HostWorld, view: PlayerMapView) => HostMessage[]
 }
 
 export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
@@ -106,7 +108,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     floorMapOf, existingMemory, rememberedPlaces, memoryFor, esquecerForaDoChao, esquecerSalasQueAbriram,
     inheritFromTokens, recordTokenMemories, sceneFor, elsewhereFor, viewInputsFor, ocupadasKey, roomTextCardsFor,
     floorsFor, planRevealedFor, isOtherPlayersToken, waitingTokenIds, settleWait, meusPersonagensDe,
-    fichasDoPersonagem, ocupadasPorOutros, vidaDoJogador, rastrosDoJogador,
+    fichasDoPersonagem, ocupadasPorOutros, vidaDoJogador, rastrosDoJogador, vistaDoPredioPara,
   } = ctx
 
   /**
@@ -434,7 +436,8 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     if (waiting.length > 0) base.waiting = waiting
     // Sem ficha em outra cena o campo nem sai: o snapshot fica igual ao de sempre.
     const snapshot: TelaSemRev = elsewhere.length > 0 ? { ...base, elsewhere } : base
-    return { messages: [snapshot, ...waitEnded, ...roomTextCardsFor(playerId, map.id, view)], settled }
+    const vista = uso === 'tela' ? vistaDoPredioPara(playerId, scene, world, view) : []
+    return { messages: [snapshot, ...waitEnded, ...roomTextCardsFor(playerId, map.id, view), ...vista], settled }
   }
 
   /**

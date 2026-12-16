@@ -1,0 +1,143 @@
+/**
+ * OLHAR PARA BAIXO, regra pura (ideia 5; protótipo `docs/design/imersao/vista/baixo.js`): a abertura no chão (sacada
+ * ou buraco) mostra o andar de baixo, que é OUTRA cena, pequeno e azulado. A conta é a do protótipo: o andar de
+ * baixo encolhe a `tamanho` em volta de um foco que segue o olho um pouco (o fundo anda quando ela anda), e o foco
+ * nunca sai da caixa da abertura. A mesma conta faz a tela da jogadora e o contorno do mestre:
+ * - `contornoVerdadeiro`: a área do andar de baixo que dá para ver de QUALQUER ponto permitido em "De onde a ficha
+ *   vê" (a envoltória de todos os focos possíveis). Nada fora dela aparece na tela de ninguém.
+ * - `areaVistaDeCima`: o que UM olho vê agora (sempre dentro do contorno).
+ * - `quemApareceDeCima`: "Imagem parada" nunca mostra ninguém; "Ao vivo", só quem cai dentro da abertura.
+ * Ver de cima não conta como visitar: nada aqui toca a memória. Quem chama: `net/vistaDoPredioNoHost.ts`,
+ * `components/vista/AberturaControls.tsx` e `player/vista/VistaDoPredio.tsx`.
+ */
+import type { AberturaParaBaixo, AlturaDoPiso, RegionPoint } from '../types/map'
+
+/** O andar de baixo encolhido na abertura, por altura: mais alto, menor. */
+export const TAMANHO_DE_BAIXO: Readonly<Record<AlturaDoPiso, number>> = { baixa: 0.75, media: 0.6, alta: 0.45 }
+/** O quanto o foco segue o olho (0 = parado no centro, 1 = junto com o olho). */
+export const SEGUE_O_OLHO = 0.5
+/** "Só na beira": encostada na abertura, a até 1 casa da caixa dela. */
+export const BEIRA_CASAS = 1
+
+interface Caixa {
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+}
+
+export function caixaDe(pontos: readonly RegionPoint[]): Caixa {
+  const xs = pontos.map((p) => p.x)
+  const ys = pontos.map((p) => p.y)
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }
+}
+
+const limitar = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
+
+/** O foco de quem olha do ponto `olho`: o centro da abertura puxado um pouco para o olho, preso na caixa dela. */
+export function focoDoOlho(abertura: Pick<AberturaParaBaixo, 'pontos' | 'altura'>, olho: RegionPoint): RegionPoint {
+  const c = caixaDe(abertura.pontos)
+  const cx = (c.x0 + c.x1) / 2
+  const cy = (c.y0 + c.y1) / 2
+  const k = SEGUE_O_OLHO * Math.min(1, TAMANHO_DE_BAIXO[abertura.altura] / TAMANHO_DE_BAIXO.media)
+  return { x: limitar(cx + (olho.x - cx) * k, c.x0, c.x1), y: limitar(cy + (olho.y - cy) * k, c.y0, c.y1) }
+}
+
+/** O ponto da tela de cima (dentro da abertura) que mostra o ponto `l` do andar de baixo, com o foco `f`. Px de cima. */
+export function deBaixoParaCima(l: RegionPoint, f: RegionPoint, abertura: Pick<AberturaParaBaixo, 'altura' | 'prumo'>): RegionPoint {
+  const s = TAMANHO_DE_BAIXO[abertura.altura]
+  const p = abertura.prumo ?? { x: 0, y: 0 }
+  return { x: f.x + (l.x - p.x - f.x) * s, y: f.y + (l.y - p.y - f.y) * s }
+}
+
+/** O ponto do andar de baixo (px de lá) que aparece no ponto `x` da abertura, com o foco `f`. */
+export function deCimaParaBaixo(x: RegionPoint, f: RegionPoint, abertura: Pick<AberturaParaBaixo, 'altura' | 'prumo'>): RegionPoint {
+  const s = TAMANHO_DE_BAIXO[abertura.altura]
+  const p = abertura.prumo ?? { x: 0, y: 0 }
+  return { x: f.x + (x.x - f.x) / s + p.x, y: f.y + (x.y - f.y) / s + p.y }
+}
+
+/** O olho preso no que "De onde a ficha vê" permite: com "Só na beira", na caixa da abertura com a beira. */
+export function olhoPermitido(abertura: AberturaParaBaixo, olho: RegionPoint, casa: number): RegionPoint {
+  if (abertura.deOnde === 'qualquer') return olho
+  const c = caixaDe(abertura.pontos)
+  const folga = BEIRA_CASAS * casa
+  return { x: limitar(olho.x, c.x0 - folga, c.x1 + folga), y: limitar(olho.y, c.y0 - folga, c.y1 + folga) }
+}
+
+/** A área do andar de baixo (px de lá) que UM olho vê agora pela abertura: a abertura levada para baixo. */
+export function areaVistaDeCima(abertura: AberturaParaBaixo, olho: RegionPoint, casa: number): RegionPoint[] {
+  const f = focoDoOlho(abertura, olhoPermitido(abertura, olho, casa))
+  return abertura.pontos.map((x) => deCimaParaBaixo(x, f, abertura))
+}
+
+/** Os olhos mais longe que "De onde a ficha vê" permite: os cantos da caixa com a beira, ou longe de tudo. */
+function olhosExtremos(abertura: AberturaParaBaixo, casa: number): RegionPoint[] {
+  const c = caixaDe(abertura.pontos)
+  const folga = abertura.deOnde === 'beira' ? BEIRA_CASAS * casa : 1e6
+  return [
+    { x: c.x0 - folga, y: c.y0 - folga },
+    { x: c.x1 + folga, y: c.y0 - folga },
+    { x: c.x1 + folga, y: c.y1 + folga },
+    { x: c.x0 - folga, y: c.y1 + folga },
+  ]
+}
+
+/** A envoltória convexa (Andrew), no sentido horário da tela. */
+export function envoltoria(pontos: readonly RegionPoint[]): RegionPoint[] {
+  const ps = [...pontos].sort((a, b) => a.x - b.x || a.y - b.y)
+  if (ps.length < 3) return ps
+  const cruz = (o: RegionPoint, a: RegionPoint, b: RegionPoint) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
+  const meia = (lista: RegionPoint[]) => {
+    const h: RegionPoint[] = []
+    for (const p of lista) {
+      while (h.length >= 2 && cruz(h[h.length - 2] ?? p, h[h.length - 1] ?? p, p) <= 0) h.pop()
+      h.push(p)
+    }
+    h.pop()
+    return h
+  }
+  return [...meia(ps), ...meia([...ps].reverse())]
+}
+
+/**
+ * CONTORNO VERDADEIRO: a área do andar de baixo (px de lá) que dá para ver de qualquer ponto permitido. O foco anda
+ * numa caixa (convexa) e a conta é linear no foco, então a envoltória dos vértices levados pelos focos dos cantos
+ * cobre tudo o que qualquer olho vê.
+ */
+export function contornoVerdadeiro(abertura: AberturaParaBaixo, casa: number): RegionPoint[] {
+  const focos = olhosExtremos(abertura, casa).map((o) => focoDoOlho(abertura, o))
+  return envoltoria(focos.flatMap((f) => abertura.pontos.map((x) => deCimaParaBaixo(x, f, abertura))))
+}
+
+/** Ponto dentro do polígono (borda conta). */
+export function dentroDoPoligono(p: RegionPoint, poligono: readonly RegionPoint[]): boolean {
+  let dentro = false
+  for (let i = 0, j = poligono.length - 1; i < poligono.length; j = i, i += 1) {
+    const a = poligono[i]
+    const b = poligono[j]
+    if (a === undefined || b === undefined) continue
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) dentro = !dentro
+  }
+  return dentro
+}
+
+/**
+ * Ela alcança a abertura? `enxerga` diz se um ponto está na visão dela. "Só na beira": uma ficha dela a até 1 casa
+ * da caixa e algum ponto da abertura à vista; "De qualquer lugar": algum ponto da abertura à vista.
+ */
+export function alcancaAbertura(abertura: AberturaParaBaixo, olhos: readonly RegionPoint[], enxerga: (p: RegionPoint) => boolean, casa: number): RegionPoint | null {
+  const c = caixaDe(abertura.pontos)
+  const amostras = [...abertura.pontos, { x: (c.x0 + c.x1) / 2, y: (c.y0 + c.y1) / 2 }]
+  if (!amostras.some(enxerga)) return null
+  if (abertura.deOnde === 'qualquer') return olhos[0] ?? null
+  const folga = BEIRA_CASAS * casa
+  return olhos.find((o) => o.x >= c.x0 - folga && o.x <= c.x1 + folga && o.y >= c.y0 - folga && o.y <= c.y1 + folga) ?? null
+}
+
+/** Quem lá embaixo aparece pela abertura: "Imagem parada" ou outro fundo, ninguém; "Ao vivo", só quem cai dentro. */
+export function quemApareceDeCima<T extends RegionPoint>(abertura: AberturaParaBaixo, olho: RegionPoint, fichasDeBaixo: readonly T[], casa: number): T[] {
+  if (abertura.fundo !== 'andar' || abertura.mostrar !== 'aoVivo') return []
+  const area = areaVistaDeCima(abertura, olho, casa)
+  return fichasDeBaixo.filter((f) => dentroDoPoligono(f, area))
+}

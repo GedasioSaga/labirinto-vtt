@@ -43,7 +43,9 @@ export function readSceneFloor(raw: unknown): SceneFloor | undefined {
   if (typeof predio !== 'string' || typeof rotulo !== 'string') return undefined
   const building = cleanBuildingName(predio)
   const label = cleanFloorLabel(rotulo)
-  return building === null || label === null ? undefined : { predio: building, rotulo: label }
+  if (building === null || label === null) return undefined
+  // A VISTA DO JOGADOR: andar secreto, só `true`.
+  return raw.secreto === true ? { predio: building, rotulo: label, secreto: true } : { predio: building, rotulo: label }
 }
 
 /** Chave de comparação do prédio: sem maiúsculas e sem espaços, como o nome do jogador. */

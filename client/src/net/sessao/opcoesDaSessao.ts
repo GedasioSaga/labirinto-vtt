@@ -4,6 +4,7 @@
  */
 
 import type { AcervoDaMochila } from '../../lib/mochila/armaNaMochila'
+import type { ComporRetrato } from '../vistaDoPredioNoHost'
 import type { CaminhosNoMestre } from '../../lib/batalha/caminhoAndado'
 import type { Casa } from '../../lib/batalha/blocos'
 import type { ChatHistory } from '../../lib/chatStore'
@@ -108,6 +109,11 @@ export interface HostSessionOptions {
    * Vão no snapshot só ligados (`corpoParaOFio`); a página calcula o efeito com a ficha DELA. Ausente = nada sai.
    */
   getCorpoNaTela?: () => CorpoNaTela | null
+  /**
+   * A VISTA DO JOGADOR (`net/vistaDoPredioNoHost.ts`): monta a imagem do retrato de uma jogadora só com os andares
+   * que ela conhece (a ponte passa `lib/vista/comporRetrato.ts`). Ausente = o retrato não sai.
+   */
+  comporRetrato?: ComporRetrato
   /**
    * JOGOS DE MESA: os motores que as mesas do mapa oferecem (id → motor do
    * contrato, `lib/jogosDeMesa/contrato.ts`). Ausente = os do app

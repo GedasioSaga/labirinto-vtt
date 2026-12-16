@@ -1,6 +1,7 @@
 import type { CamadaId, ConcealZone, DoorState, FloorStyle, Light, MapData, Prop, Region, Token, Wall } from '../types/map'
 import { pocasDoArquivo } from './doMapFile/pocasDoArquivo'
 import { plataformasDoArquivo } from './doMapFile/plataformasDoArquivo'
+import { vistaDoArquivo } from './doMapFile/vistaDoArquivo'
 import { gasDoArquivo } from './doMapFile/gasDoArquivo'
 import { rastrosDoArquivo } from './doMapFile/rastrosDoArquivo'
 import { comEnchentesParaGravar } from './doMapFile/enchenteDoArquivo'
@@ -751,6 +752,8 @@ function deserializeMapFields(json: string): MapData {
     ...pocasDoArquivo(parsed.pocas),
     // PLATAFORMAS (mecânica 3b, 16/12/2026): campo opcional, mapa sem ele abre igual; a viagem em curso nunca vem do arquivo.
     ...plataformasDoArquivo(parsed.plataformas),
+    // A VISTA DO JOGADOR (16/12/2026): retrato do prédio, lado de fora e aberturas; opcionais, mapa sem eles abre igual.
+    ...vistaDoArquivo(parsed.retrato, parsed.ladoDeFora, parsed.aberturas),
     // GÁS PINTADO (15/12/2026): campo opcional, grava o formato 4; mapa sem ele abre igual.
     ...gasDoArquivo(parsed.gas),
     // RASTROS (16/12/2026): campo opcional, grava o formato 5; mapa sem ele abre igual (as marcas nunca vão ao arquivo).

@@ -256,6 +256,11 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   // PLATAFORMAS (mecânica 3b): a lista do mestre leva as paradas e nunca vai; a jogadora recebe só a vista do piso dela.
   plataformas: 'fica',
   plataformasVistas: 'vai',
+  // A VISTA DO JOGADOR: o retrato leva os nomes de todos os andares e a imagem inteira, a abertura leva a cena de baixo.
+  // Nada vai: a jogadora recebe só a vista pronta, cortada por ela (`net/vistaDoPredioNoHost.ts`).
+  retrato: 'fica',
+  ladoDeFora: 'fica',
+  aberturas: 'fica',
   // A configuração dos rastros fica: o jogador recebe só as marcas que vê, pela tela (`lib/nevoa/rastrosParaJogador.ts`).
   rastros: 'fica',
   textoChegada: 'fica',

@@ -5,6 +5,7 @@ import type { Wall } from './mapa/paredes'
 import type { Light } from './mapa/luzes'
 import type { Poca } from './mapa/pocas'
 import type { Plataforma, PlataformaVista } from './mapa/plataformas'
+import type { AberturaParaBaixo, LadoDeFora, RetratoDoPredio } from './mapa/vista'
 import type { GasDaCena } from './mapa/gas'
 import type { RastrosDoMapa } from './mapa/rastros'
 import type { RegionPoint } from './mapa/salas'
@@ -32,6 +33,7 @@ export type { RegraDeEstado, EfeitoDeEstado, EfeitoNaPorta, EfeitoNaZona, Efeito
 export type { Light, RitmoDaLuz, TipoDeRitmoDaLuz, VelocidadeDoRitmo } from './mapa/luzes'
 export type { Poca, LiquidoDaPoca, EfeitosDaPoca, EfeitoComValor } from './mapa/pocas'
 export type { Plataforma, PlataformaVista, AparenciaDaPlataforma, SentidoDaPlataforma, ViagemDaPlataforma } from './mapa/plataformas'
+export type { AberturaParaBaixo, AjusteDaImagem, AjusteFinoDeFora, DivisaDoAndar, FundoDaAbertura, IdDaPaisagem, IdDoRetrato, LadoDeFora, RetratoDoPredio, TipoDaAbertura } from './mapa/vista'
 export type { GasDaCena, GasPintado, CasasDoGas, RespostaProntaDoGas } from './mapa/gas'
 export type { RegionPoint, RoomMeta } from './mapa/salas'
 export type { NoPiso, AlturaDoPiso, AlturaDeUmPiso, IdDoTema, EscolhaDoTema, TemaDeUmPiso } from './mapa/pisos'
@@ -353,6 +355,10 @@ export interface MapData {
    * linha de migração. Nunca vai ao jogador: ele recebe só `plataformasVistas`, montada no recorte.
    */
   plataformas?: Plataforma[]
+  /** A VISTA DO JOGADOR (`types/mapa/vista.ts`): ausentes = nada, sem linha de migração. Nunca saem no recorte do jogador. */
+  retrato?: RetratoDoPredio
+  ladoDeFora?: LadoDeFora
+  aberturas?: AberturaParaBaixo[]
   /** Só no recorte do jogador (`lib/nevoa/plataformasParaJogador.ts`): a plataforma ou o vão do piso dele, sem as paradas. */
   plataformasVistas?: PlataformaVista[]
   /**
@@ -604,6 +610,8 @@ export interface SceneFloor {
   predio: string
   /** Rótulo da aba (1F, 2F, B1): até 4 letras e dígitos maiúsculos (`cleanFloorLabel`). */
   rotulo: string
+  /** A VISTA DO JOGADOR: andar secreto. Sai do retrato de quem ainda não pisou nele, e nem o nome viaja. */
+  secreto?: true
 }
 
 /** Calmo → atento → caçada: o quanto a cena já sabe que o grupo está lá. */

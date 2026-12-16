@@ -389,6 +389,8 @@ const AVENTURA: Adventure = {
   personagens: [ZORO],
   mochilaMigrada: 1,
   jeitos: [JEITO_DO_GOBLIN],
+  // O MUNDO QUE MUDA: o que os jogadores percebem, fora do padrão (a luz não avisa, ouvem portas até 3 casas).
+  percebemDoMundo: { luz: false, ouvirCasas: 3 },
 }
 
 const VIDEO_A = `${'a'.repeat(64)}.mp4`
@@ -696,6 +698,14 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     useMapStore.getState().mudarPlataforma(idDaPlataforma, { aparencia: 'gaiola', segundos: 2, paradas: [-1, 0, 1] })
     const plataformaGravada = useMapStore.getState().map.plataformas?.find((p) => p.id === idDaPlataforma)
     expect(plataformaGravada).toMatchObject({ sala: 'r_porao', aparencia: 'gaiola', segundos: 2, paradas: [-1, 0, 1], atual: 0 })
+    // A VISTA DO JOGADOR: o andar secreto, o retrato do prédio (nomes sem número, divisas), o lado de fora e a sacada do porão.
+    useMapStore.getState().setSceneFloor({ predio: 'Torre', rotulo: 'N07', secreto: true })
+    useMapStore.getState().setRetratoDoPredio({ imagem: 'farol', ajuste: { cx: 0.5, cy: 0.4, k: 1.2 }, divisas: [{ rotulo: 'N07', fim: 0.6 }, { rotulo: 'N08', fim: 1 }], nomes: 'semNumero' })
+    useMapStore.getState().setLadoDeFora({ paisagem: 'mar', altura: 'alta', fino: { desfoque: 3 } })
+    const idDaAbertura = useMapStore.getState().porAberturaEm('r_porao') ?? ''
+    useMapStore.getState().mudarAbertura(idDaAbertura, { mostrar: 'aoVivo', cenaDeBaixo: 'cena-de-baixo' })
+    const vistaGravada = { andar: useMapStore.getState().map.andar, retrato: useMapStore.getState().map.retrato, ladoDeFora: useMapStore.getState().map.ladoDeFora, aberturas: useMapStore.getState().map.aberturas }
+    expect(vistaGravada.aberturas?.[0]).toMatchObject({ id: 'r_porao', tipo: 'sacada', mostrar: 'aoVivo' })
 
     expect(hasUnsavedWork()).toBe(true)
     await salvarComoOApp()
@@ -739,12 +749,15 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(useMapStore.getState().map.tokens.find((t) => t.id === 't_nami')).toMatchObject({ x: 352, y: 160 })
     expect(mapaDaCenaDeFundo(MASMORRA).tokens.find((t) => t.id === 't_goblin')?.health).toEqual({ current: 3, max: 10, shownToPlayers: false })
     expect(reaberta.adventure?.jeitos, 'Meus jeitos (R2.4)').toEqual([JEITO_DO_GOBLIN])
+    expect(reaberta.adventure?.percebemDoMundo, 'o que os jogadores percebem (mundo que muda)').toEqual({ luz: false, ouvirCasas: 3 })
     expect(mapaDaCenaDeFundo(MASMORRA).gas, 'o gás pintado (Perigo › Gás) volta com a grade, o oculto e a resposta pronta').toEqual(GAS_DA_MASMORRA)
     expect(mapaDaCenaDeFundo(MASMORRA).rastros, 'os rastros da cena voltam com cada tipo, a duração e o limiar').toEqual(RASTROS_DA_MASMORRA)
     expect(mapaDaCenaDeFundo(MASMORRA).tokens.find((t) => t.id === 't_goblin')?.semRastro, 'a ficha que não deixa rastro').toBe(true)
     expect(mapaDaCenaDeFundo(MASMORRA).regions, 'o som da sala (som pela porta) volta com o abafa, o texto e o vazamento').toEqual([OFICINA_QUE_MARTELA])
     expect(useMapStore.getState().map.aguas?.find((a) => a.id === idDaEnchente)?.enchente, 'a sala que inunda volta parada no nível guardado').toEqual(enchenteGravada)
     expect(useMapStore.getState().map.plataformas?.find((p) => p.id === idDaPlataforma), 'a plataforma volta igual').toEqual(plataformaGravada)
+    const vistaReaberta = { andar: useMapStore.getState().map.andar, retrato: useMapStore.getState().map.retrato, ladoDeFora: useMapStore.getState().map.ladoDeFora, aberturas: useMapStore.getState().map.aberturas }
+    expect(vistaReaberta, 'a vista do jogador (andar secreto, retrato, lado de fora, abertura) volta igual').toEqual(vistaGravada)
     expect(JSON.parse(disco.textos.get(CAMINHO_DA_VILA) ?? 'null'), 'map.json no formato 3').toMatchObject({ versaoDoFormato: 3 })
 
     // A mesa da sala volta PELO ARQUIVO, pela chave da aventura reaberta (`currentTableId` do App).

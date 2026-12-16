@@ -33,6 +33,7 @@ import { criarMemoriaNaSessao } from './sessao/memoriaNaSessao'
 import { criarPlantaLembradaNaSessao } from './sessao/plantaLembradaNaSessao'
 import { criarVidaNoHost } from './vidaNoHost'
 import { criarRastrosNoHost } from './rastrosNoHost'
+import { criarVistaDoPredioNoHost } from './vistaDoPredioNoHost'
 import { criarRespostasDoMestreNaSessao } from './sessao/respostasDoMestreNaSessao'
 import { criarPassagensDoMestreNaSessao } from './sessao/passagensDoMestreNaSessao'
 import { criarJogadoresDoMestreNaSessao } from './sessao/jogadoresDoMestreNaSessao'
@@ -203,6 +204,9 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     ownsTokenIn: (...args) => ownsTokenIn(...args),
   })
 
+  // A VISTA DO JOGADOR (net/vistaDoPredioNoHost.ts): retrato, lado de fora e olhar para baixo, só quando muda.
+  const { vistaDoPredioPara } = criarVistaDoPredioNoHost({ enviadas: porJogador.registrar('conexao', new Map<string, string>()), existingMemory, ownership, comporRetrato: options.comporRetrato })
+
   // VISTA E CADERNO NA SESSÃO (sessao/vistaECadernoNaSessao.ts).
   const {
     rememberNote, noteMessage, ownsTokenIn, sceneFor, elsewhereFor, viewInputsFor, ocupadasKey, roomTextCardsFor, floorsFor,
@@ -232,7 +236,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     patchMinSnapshotLength, factorFor, radiusFor, loansFor, emBatalha, trancasDe, sessionPeriod, tokenRadiusIn,
     pisoOf, floorMapOf, existingMemory, rememberedPlaces, memoryFor, esquecerForaDoChao, esquecerSalasQueAbriram,
     inheritFromTokens, recordTokenMemories, sceneFor, elsewhereFor, viewInputsFor, ocupadasKey, roomTextCardsFor,
-    floorsFor, planRevealedFor, isOtherPlayersToken, vidaDoJogador, rastrosDoJogador, revPorConexao,
+    floorsFor, planRevealedFor, isOtherPlayersToken, vidaDoJogador, rastrosDoJogador, vistaDoPredioPara, revPorConexao,
     // Declaradas mais abaixo: entram por uma seta (só rodam depois de a sessão montar).
     waitingTokenIds: (...args) => waitingTokenIds(...args),
     settleWait: (...args) => settleWait(...args),

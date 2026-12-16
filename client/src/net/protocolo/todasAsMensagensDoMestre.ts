@@ -35,6 +35,7 @@ import type { DoorRequestAnswerMessage } from './leitoresDosRecados'
 import type { SomHostMessage } from './somNaRede'
 import type { CronometroHostMessage } from '../protocoloDoCronometro'
 import type { CanhaoHostMessage } from '../protocoloDoCanhao'
+import type { VistaDoPredioHostMessage } from '../protocoloDaVista'
 import type { SomPelaPortaHostMessage } from '../protocoloDoSomPelaPorta'
 
 /** MAPA POR ANDARES: um andar onde o jogador não está agora, como ele o lembra. */
@@ -256,6 +257,8 @@ export type HostMessage =
   | CanhaoHostMessage
   // SOM PELA PORTA: o que as fichas dela ouvem do som das salas, abafado pela porta fechada (`protocoloDoSomPelaPorta.ts`).
   | SomPelaPortaHostMessage
+  // A VISTA DO JOGADOR: retrato do prédio, lado de fora e olhar para baixo, já cortados por jogadora (`protocoloDaVista.ts`).
+  | VistaDoPredioHostMessage
   | { type: 'kicked' }
   | { type: 'room.closed' }
   // A mesma pessoa entrou por outra aba (ou aparelho) com o resume desta
