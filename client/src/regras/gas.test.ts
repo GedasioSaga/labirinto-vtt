@@ -54,12 +54,22 @@ describe('Gás pintado: pincel, borracha e entrada', () => {
     const fora = centro(0, 2)
     const dentro = centro(2, 2)
     const maisDentro = centro(3, 2)
-    expect(entrouNoGas(fora, dentro, gas, 0)?.cor).toBe(VERDE)
-    expect(entrouNoGas(dentro, maisDentro, gas, 0)).toBeNull()
-    expect(entrouNoGas(maisDentro, maisDentro, gas, 0)).toBeNull()
-    expect(entrouNoGas(maisDentro, fora, gas, 0)).toBeNull()
-    expect(entrouNoGas(fora, maisDentro, gas, 0)?.cor).toBe(VERDE)
+    const cores = (gases: readonly { cor: string }[]) => gases.map((g) => g.cor)
+    expect(cores(entrouNoGas(fora, dentro, gas, 0))).toEqual([VERDE])
+    expect(entrouNoGas(dentro, maisDentro, gas, 0)).toEqual([])
+    expect(entrouNoGas(maisDentro, maisDentro, gas, 0)).toEqual([])
+    expect(entrouNoGas(maisDentro, fora, gas, 0)).toEqual([])
+    expect(cores(entrouNoGas(fora, maisDentro, gas, 0))).toEqual([VERDE])
     // Outro andar: a ficha lá em cima não entra no gás do térreo.
-    expect(entrouNoGas(fora, dentro, gas, 1)).toBeNull()
+    expect(entrouNoGas(fora, dentro, gas, 1)).toEqual([])
+  })
+
+  it('quem ATRAVESSA o corredor de gás num passo só também é perguntado, uma vez por gás', () => {
+    // Corredor de 2 casas (2 e 3) e um gás roxo na casa 6: a ficha vai da casa 1 à 4, e depois da 1 à 7.
+    const corredor = pintar(pintar(undefined, { casas: [[2, 2], [3, 2]] }), { casas: [[6, 2]], cor: ROXO })
+    expect(entrouNoGas(centro(1, 2), centro(4, 2), corredor, 0).map((g) => g.cor)).toEqual([VERDE])
+    expect(entrouNoGas(centro(1, 2), centro(7, 2), corredor, 0).map((g) => g.cor)).toEqual([VERDE, ROXO])
+    // Saindo de dentro do verde e passando pelo roxo: só o roxo.
+    expect(entrouNoGas(centro(3, 2), centro(7, 2), corredor, 0).map((g) => g.cor)).toEqual([ROXO])
   })
 })

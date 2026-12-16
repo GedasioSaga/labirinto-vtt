@@ -785,7 +785,7 @@ function AcoesDoAviso({ toast, rascunhos, classeDoPrimeiro, classeDosOutros = 'l
           <button
             key={action.label}
             type="button"
-            className={index === 0 ? classeDoPrimeiro : classeDosOutros}
+            className={index === 0 && toast.botoesIguais !== true ? classeDoPrimeiro : classeDosOutros}
             onClick={() => {
               if (action.mantem !== true) onResponder()
               // Aviso sem campo acima dos botões chama como sempre chamou: sem argumento.

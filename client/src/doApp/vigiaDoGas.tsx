@@ -58,6 +58,19 @@ export function acoesDaPergunta(ficha: Pick<Token, 'id'>, gas: Pick<GasPintado, 
   return resposta.tipo === 'dano' ? [dano, condicao, nada] : [condicao, dano, nada]
 }
 
+/** A pergunta na Caixa do mestre: uma por ficha e por gás (a entrada nova troca a que ficou sem resposta). */
+function perguntar(ficha: Token, gas: GasPintado, cena: string): void {
+  useToastStore.getState().push('info', textoDaPergunta(ficha.name), null, {
+    grupo: GRUPO_DO_GAS,
+    sempreEmCaixa: true,
+    chave: `gas:${cena}:${ficha.id}:${gas.id}`,
+    // Sem resposta pronta, nenhum botão é o esperado: os três com o mesmo peso.
+    botoesIguais: !respostaDoGas(gas.resposta).ligada,
+    resposta: CAMPO_DO_DANO,
+    actions: acoesDaPergunta(ficha, gas, cena),
+  })
+}
+
 export function VigiaDoGas() {
   useEffect(
     () =>
@@ -69,16 +82,9 @@ export function VigiaDoGas() {
         for (const ficha of map.tokens) {
           const anterior = deAntes.get(ficha.id)
           if (anterior === undefined || (anterior.x === ficha.x && anterior.y === ficha.y && anterior.piso === ficha.piso)) continue
-          const gas = entrouNoGas(anterior, ficha, map.gas, ficha.piso ?? 0)
-          if (gas === null || !ehFichaDeJogador(ficha)) continue
-          useToastStore.getState().push('info', textoDaPergunta(ficha.name), null, {
-            grupo: GRUPO_DO_GAS,
-            sempreEmCaixa: true,
-            // Uma pergunta por ficha: a entrada nova troca a que ficou sem resposta.
-            chave: `gas:${map.id}:${ficha.id}`,
-            resposta: CAMPO_DO_DANO,
-            actions: acoesDaPergunta(ficha, gas, map.id),
-          })
+          if (!ehFichaDeJogador(ficha)) continue
+          // Quem atravessa também: uma pergunta por gás do caminho.
+          for (const gas of entrouNoGas(anterior, ficha, map.gas, ficha.piso ?? 0)) perguntar(ficha, gas, map.id)
         }
       }),
     [],

@@ -145,14 +145,26 @@ export function gasEm(gas: GasDaCena | undefined, ponto: { x: number; y: number 
   return null
 }
 
+/** Quantos pontos por casa o passo reto confere: um quarto de casa não pula a quina de uma casa. */
+const AMOSTRAS_POR_CASA = 4
+
 /**
- * O gás em que a ficha ENTROU neste passo: está nele agora e não estava nele
- * antes. Ficar parada ou andar dentro não conta de novo; sair e voltar conta.
+ * Os gases em que a ficha ENTROU neste passo, na ordem do caminho: os que
+ * cobrem alguma casa do caminho reto da saída à chegada (quem atravessa um
+ * corredor de gás também conta) e não cobriam a saída. Um por gás. Ficar
+ * parada ou andar dentro não conta de novo; sair e voltar conta.
  */
-export function entrouNoGas(antes: { x: number; y: number }, depois: { x: number; y: number }, gas: GasDaCena | undefined, piso: number): GasPintado | null {
-  const agora = gasEm(gas, depois, piso)
-  if (agora === null) return null
-  return gasEm(gas, antes, piso)?.id === agora.id ? null : agora
+export function entrouNoGas(antes: { x: number; y: number }, depois: { x: number; y: number }, gas: GasDaCena | undefined, piso: number): readonly GasPintado[] {
+  if (gas === undefined || gas.casa <= 0) return []
+  const daSaida = gasEm(gas, antes, piso)?.id
+  const pontos = Math.max(1, Math.ceil((Math.hypot(depois.x - antes.x, depois.y - antes.y) / gas.casa) * AMOSTRAS_POR_CASA))
+  const entrou: GasPintado[] = []
+  for (let k = 1; k <= pontos; k += 1) {
+    const t = k / pontos
+    const g = gasEm(gas, { x: antes.x + (depois.x - antes.x) * t, y: antes.y + (depois.y - antes.y) * t }, piso)
+    if (g !== null && g.id !== daSaida && !entrou.some((e) => e.id === g.id)) entrou.push(g)
+  }
+  return entrou
 }
 
 /* ------------------------------------------------------------ pincel e borracha */

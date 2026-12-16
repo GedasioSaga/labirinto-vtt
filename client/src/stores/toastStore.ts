@@ -123,6 +123,8 @@ export interface ToastMessage {
    * Ausente = só o aviso simples (sem extras) se funde, por tipo e texto.
    */
   chave?: string
+  /** Nenhum botão é a resposta esperada: todos com o mesmo peso (a pergunta do gás sem resposta pronta). */
+  botoesIguais?: boolean
   /** TROCA COM NPC (N1, 02/12): a imagem do item do pedido (a referência da vaga, `useImagemDaMesa` resolve). Ausente = sem desenho. */
   imagem?: string
 }
@@ -137,6 +139,8 @@ export interface ToastExtras {
   urgente?: boolean
   detalhe?: () => string
   chave?: string
+  /** Nenhum botão é a resposta esperada: todos com o mesmo peso (a pergunta do gás sem resposta pronta). */
+  botoesIguais?: boolean
   imagem?: string
 }
 
@@ -254,6 +258,7 @@ export const useToastStore = create<ToastState>()((set, get) => {
       if (extras.onDismiss !== undefined) toast.onDismiss = extras.onDismiss
       if (extras.grupo !== undefined) toast.grupo = extras.grupo
       if (extras.sempreEmCaixa === true) toast.sempreEmCaixa = true
+      if (extras.botoesIguais === true) toast.botoesIguais = true
       if (extras.resposta !== undefined) toast.resposta = extras.resposta
       if (extras.urgente === true) toast.urgente = true
       if (extras.detalhe !== undefined) toast.detalhe = extras.detalhe

@@ -13,7 +13,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
-import type { MapData, Token } from '../src/types/map'
+import type { MapData, Region, Token } from '../src/types/map'
 import { naTela } from './helpers/corNaTela'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from './helpers/lanDeMentira'
 import { pickTool } from './helpers/tools'
@@ -48,10 +48,32 @@ const GAS_DE = centro(6, 4)
 const GAS_ATE = centro(8, 4)
 const LARA_NO_GAS = centro(7, 4)
 
+/** O pátio da ROTINA DE NPC (a medida é com a rotina ligada): 24 figurantes e um guarda, abaixo da linha do gás. */
+const PATIO: Region = {
+  id: 'r-patio',
+  tag: 'sala',
+  fillColor: '#444444',
+  fillPattern: 'solid',
+  data: {},
+  room: { shape: 'rect', name: 'Pátio' },
+  points: [{ x: 0, y: 300 }, { x: 700, y: 300 }, { x: 700, y: 500 }, { x: 0, y: 500 }],
+}
+
 function mapa(): MapData {
   const base = createEmptyMap(CHAVE_DO_MAPA, AVENTURA, 14, 10, GRADE)
   const lara: Token = { id: 'tok-lara', characterId: ID_PERSONAGEM, name: FICHA, ...LARA_ANTES, size: 1, image: null, color: '#3cff00' }
-  return { ...base, tokens: [lara] }
+  const guarda: Token = { id: 'tok-guarda', characterId: null, name: 'Guarda', ...centro(10, 8), size: 1, image: null, color: '#aa3333', npc: true, vida: { sala: 'r-patio', jeito: 'guarda' } }
+  const gente: NonNullable<MapData['gente']> = [{ id: 'gente-r-patio-1', sala: 'r-patio', quantidade: 24, fazer: 'fila', porHora: { ligada: true, dia: 100, tarde: 100, noite: 100 }, susto: { ligado: true, volta: 90 }, roupaDoLugar: { ligada: false, lugar: 'porto' }, balanco: { ligado: false, forca: 1.2 } }]
+  return { ...base, regions: [PATIO], tokens: [lara, guarda], gente }
+}
+
+/** Só para os prints: a roda que põe o mapa a 100% também rola a página; volta tudo ao topo antes da foto. */
+async function semRolagem(pagina: Page): Promise<void> {
+  await pagina.evaluate(() => {
+    window.scrollTo(0, 0)
+    for (let el = document.querySelector('canvas[data-camera]'); el !== null; el = el.parentElement) if (el.scrollTop !== 0) el.scrollTop = 0
+  })
+  await pagina.waitForTimeout(300)
 }
 
 function disco(): Record<string, string> {
@@ -170,9 +192,16 @@ test('Gás: o mestre pinta 3 casas, a Lara entra, a Caixa pergunta, "Dano 2" tir
   await expect(naBia, 'a Bia deveria ver o gás que o mestre pintou').toHaveAttribute('data-gas-pintado', '1', { timeout: ESPERA })
   if (PRINTS !== '') {
     await mestre.getByRole('button', { name: 'Opções de Perigo', exact: true }).click()
-    await mestre.waitForTimeout(400)
+    await semRolagem(mestre)
     await mestre.screenshot({ path: `${PRINTS}/gas-01-mestre-pinta-com-o-perigo-1280.png` })
     await mestre.keyboard.press('Escape')
+    // O painel com a resposta pronta ligada e o "Tirar todo o gás da cena"; depois desliga (a pergunta sai sem resposta pronta).
+    const pronta = mestre.getByRole('checkbox', { name: /Resposta pronta/ })
+    await pronta.check()
+    await mestre.getByRole('button', { name: 'Tirar todo o gás da cena' }).scrollIntoViewIfNeeded()
+    await semRolagem(mestre)
+    await mestre.screenshot({ path: `${PRINTS}/gas-04-painel-com-a-resposta-pronta-1280.png` })
+    await pronta.uncheck()
     await jogadora.screenshot({ path: `${PRINTS}/gas-03-bia-ve-o-gas-1280.png` })
   }
 
@@ -180,7 +209,10 @@ test('Gás: o mestre pinta 3 casas, a Lara entra, a Caixa pergunta, "Dano 2" tir
   await arrastar(jogadora, await naTela(jogadora, LARA_ANTES.x, LARA_ANTES.y), await naTela(jogadora, LARA_NO_GAS.x, LARA_NO_GAS.y))
   const caixa = mestre.getByRole('region', { name: /^Gás/ })
   await expect(caixa, 'a Caixa do mestre deveria perguntar').toContainText(`${FICHA} entrou no gás.`, { timeout: ESPERA })
-  if (PRINTS !== '') await mestre.screenshot({ path: `${PRINTS}/gas-02-caixa-pergunta-1280.png` })
+  if (PRINTS !== '') {
+    await semRolagem(mestre)
+    await mestre.screenshot({ path: `${PRINTS}/gas-02-caixa-pergunta-1280.png` })
+  }
 
   // 3) "Dano 2": a vida da Lara cai 2 (o aviso da vida diz de quanto para quanto).
   await caixa.getByRole('button', { name: 'Dano 2', exact: true }).click()
@@ -194,6 +226,10 @@ test('Gás: o mestre pinta 3 casas, a Lara entra, a Caixa pergunta, "Dano 2" tir
   await expect(naBia, 'a borracha deveria tirar o gás da tela da Bia').toHaveAttribute('data-gas-pintado', '0', { timeout: ESPERA })
 
   if (!MEDIR) return
+  // 5a) A medida sem gás, com a rotina ligada (o pátio com 24 figurantes e o guarda): a base para comparar.
+  await mestre.mouse.move(1, 1)
+  const [semGasMestre, semGasBia] = await Promise.all([quadros(mestre), quadros(jogadora)])
+  console.log(`MEDIDA SEM GÁS (rotina ligada): mestre p95 ${semGasMestre.p95} ms (tarefa longa máx ${semGasMestre.longaMax} ms); Bia p95 ${semGasBia.p95} ms (tarefa longa máx ${semGasBia.longaMax} ms)`)
   // 5) A medida: pincel de 8 casas, uma faixa larga de gás por quase todo o mapa, e os quadros das duas telas por 3 s.
   await mestre.getByRole('radio', { name: 'Pintar', exact: true }).click()
   await pincelEm(mestre, 'End')
@@ -201,6 +237,6 @@ test('Gás: o mestre pinta 3 casas, a Lara entra, a Caixa pergunta, "Dano 2" tir
   const casas = Number(await noMestre.getAttribute('data-gas'))
   await mestre.mouse.move(1, 1)
   const [doMestre, daBia] = await Promise.all([quadros(mestre), quadros(jogadora)])
-  console.log(`MEDIDA DO GÁS: ${casas} casas; mestre p95 ${doMestre.p95} ms (tarefa longa máx ${doMestre.longaMax} ms); Bia p95 ${daBia.p95} ms (tarefa longa máx ${daBia.longaMax} ms)`)
+  console.log(`MEDIDA COM GÁS (rotina ligada): ${casas} casas; mestre p95 ${doMestre.p95} ms (tarefa longa máx ${doMestre.longaMax} ms); Bia p95 ${daBia.p95} ms (tarefa longa máx ${daBia.longaMax} ms)`)
   expect(casas, 'a medida precisa de muito gás').toBeGreaterThan(80)
 })

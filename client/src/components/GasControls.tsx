@@ -104,7 +104,7 @@ export function GasControls() {
         <label className="lb-label" htmlFor={tamanhoId}>
           Tamanho do pincel: {tamanho === 1 ? '1 casa' : `${tamanho} casas`}
         </label>
-        <input id={tamanhoId} type="range" min={PINCEL_DO_GAS.minimo} max={PINCEL_DO_GAS.maximo} step={1} value={tamanho} onChange={(event) => escolherTamanho(Number(event.target.value))} />
+        <input id={tamanhoId} className="lb-range" type="range" min={PINCEL_DO_GAS.minimo} max={PINCEL_DO_GAS.maximo} step={1} value={tamanho} onChange={(event) => escolherTamanho(Number(event.target.value))} />
       </div>
       <EscolhaDeCorDoAmbiente
         rotulo="Cor do gás"
