@@ -146,6 +146,7 @@ describe('protocol.ts: o que sai do módulo', () => {
         "parseNoiseMessage:function",
         "parseNotebook:function",
         "parseNotesAway:function",
+        "parseNotesRecolher:function",
         "parsePartyUpdate:function",
         "parsePeekHostMessage:function",
         "parsePinShow:function",
