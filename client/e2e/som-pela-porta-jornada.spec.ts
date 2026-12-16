@@ -3,11 +3,15 @@
 // abafado (corte do agudo abaixo de 1600 Hz) e vê os arcos do lado da porta. O mestre abre a porta pelo menu dela (o
 // app não sobe), e a Bia ouve claro; fecha, e volta a ouvir abafado. As pílulas "Das salas" e "Da cena" pausam e trazem
 // de volta. O segundo teste prova a ficha: duas fichas (uma longe demais) e o Cofre secreto com "Deixar vazar".
+// A PAUSA CALA DE VERDADE (volta 3 do conselho): um loop da aba Sons tocando, as duas pílulas pausadas, e o que sai do
+// mestre, da Bia e da Ana (as duas sem frase nem arco) fica em silêncio por segundos; dois cliques e o som volta.
 //
 // COMO PROVA: a LAN de mentira (helpers/lanDeMentira.ts): o mestre é o app inteiro em modo Tauri com o disco de mentira,
-// a jogadora é o `player.html` inteiro noutro contexto, e só o transporte Rust é falso. Nenhum setState nem store
-// direto. A tela da jogadora diz o que pediu ao áudio: `data-abafado`, `data-volume` e `data-filtro-hz` em cada som.
-// MEDIR NÃO É OUVIR: a prova lê o volume e o corte pedidos ao áudio, nunca o som que saiu da caixa.
+// a jogadora é o `player.html` inteiro noutro contexto, e só o transporte Rust é falso (inclusive o `midia.chave` e o
+// `/sons/<id>` do servidor da sala). Nenhum setState nem store direto. A tela da jogadora diz o que pediu ao áudio:
+// `data-abafado`, `data-volume` e `data-filtro-hz` em cada som. O volume da pausa é o que SAI de cada página, medido na
+// última ligação antes do alto-falante (helpers/volumeDaPagina.ts).
+// MEDIR NÃO É OUVIR: a prova lê o volume pedido e o sinal que chegou ao destino do áudio, nunca o som da caixa.
 //
 // COMO RODAR: LAB_PORTA=<porta> LAB_REUSA_SERVIDOR=1 LAB_NAVEGADOR=<chrome.exe> npx playwright test e2e/som-pela-porta-jornada.spec.ts --workers=1
 // Prints e amostras: LAB_PRINTS=<pasta> (docs/design/imersao/som-pela-porta-no-programa/).
@@ -15,10 +19,12 @@ import { writeFileSync } from 'node:fs'
 import { test, expect, type Page } from '@playwright/test'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
+import { bibliotecaDeSonsVazia, comEfeitoNovo, serializarBiblioteca } from '../src/lib/sons/biblioteca'
 import type { MapData, Region, SomDaSala, Token, Wall } from '../src/types/map'
 import { naTela } from './helpers/corNaTela'
-import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from './helpers/lanDeMentira'
+import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui, type RedeDeMentira } from './helpers/lanDeMentira'
 import { pickTool } from './helpers/tools'
+import { medirOVolume, volumeDaPagina } from './helpers/volumeDaPagina'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
 
@@ -39,6 +45,57 @@ const ABAFADO_HZ = 1600
 /** Quanto tempo cada estado da porta fica nas amostras do gráfico. */
 const TRECHO_MS = 2_500
 const AMOSTRA_MS = 100
+/** A segunda jogadora da prova da pausa, com a ficha do Rui no Corredor (também ouve a Oficina pela porta). */
+const ANA = 'Ana'
+const FICHA_2 = 'Rui'
+const ID_PERSONAGEM_2 = 'p-rui'
+/** Abaixo disto (RMS) a página está calada (o mesmo da jornada do objeto que faz som). */
+const SILENCIO = 0.0005
+/** Quanto tempo cada página fica medida, pausada, para dizer que nada sai. */
+const PAUSADO_MS = 3_000
+const OUVIR_MS = 1_500
+/** A chave da mídia que o servidor da sala mandaria no primeiro frame (`midia.chave`). */
+const CHAVE_DA_MIDIA = 'ab'.repeat(32)
+
+/** Um seno de 440 Hz, 1 s, 8 kHz, 16 bits, mono: o loop da aba Sons (sem os tipos do Node, como os outros specs). */
+function wavDeSeno(): Uint8Array {
+  const taxa = 8000
+  const amostras = taxa
+  const bytes = new Uint8Array(44 + amostras * 2)
+  const vista = new DataView(bytes.buffer)
+  const texto = (pos: number, valor: string) => [...valor].forEach((letra, i) => vista.setUint8(pos + i, letra.charCodeAt(0)))
+  texto(0, 'RIFF')
+  vista.setUint32(4, 36 + amostras * 2, true)
+  texto(8, 'WAVEfmt ')
+  vista.setUint32(16, 16, true)
+  vista.setUint16(20, 1, true)
+  vista.setUint16(22, 1, true)
+  vista.setUint32(24, taxa, true)
+  vista.setUint32(28, taxa * 2, true)
+  vista.setUint16(32, 2, true)
+  vista.setUint16(34, 16, true)
+  texto(36, 'data')
+  vista.setUint32(40, amostras * 2, true)
+  for (let i = 0; i < amostras; i++) vista.setInt16(44 + i * 2, Math.round(Math.sin((2 * Math.PI * 440 * i) / taxa) * 16_000), true)
+  return bytes
+}
+
+const WAV = wavDeSeno()
+const WAV_B64 = btoa(Array.from(WAV, (byte) => String.fromCharCode(byte)).join(''))
+const NOME_DO_LOOP = 'Vento'
+
+/** O id do áudio guardado (`<sha256>.wav`), como o app dá a quem importa. */
+async function idDoAudio(): Promise<string> {
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', WAV))
+  return `${Array.from(hash, (byte) => byte.toString(16).padStart(2, '0')).join('')}.wav`
+}
+
+/** A biblioteca global da aba Sons com um loop só. */
+function bibliotecaComOLoop(id: string): string {
+  const passo = comEfeitoNovo(bibliotecaDeSonsVazia(), { nome: NOME_DO_LOOP, fonte: { tipo: 'arquivo', ref: `midia:${id}`, bytes: WAV.length }, loop: true }, 'som_vento')
+  if (passo === null) throw new Error('o loop da aba Sons não montou')
+  return serializarBiblioteca(passo.biblioteca)
+}
 
 interface Ponto {
   x: number
@@ -70,22 +127,55 @@ function parede(id: string, y1: number, y2: number, door: Wall['door']): Wall {
 function mapa(): MapData {
   const base = createEmptyMap(CHAVE_DO_MAPA, AVENTURA, 14, 10, GRADE)
   const lara: Token = { id: 'tok-lara', characterId: ID_PERSONAGEM, name: FICHA, ...LARA, size: 1, image: null, color: '#3cff00' }
+  // O Rui no Corredor, mais embaixo: também ouve a Oficina pela porta fechada.
+  const rui: Token = { id: 'tok-rui', characterId: ID_PERSONAGEM_2, name: FICHA_2, x: 10 * GRADE + GRADE / 2, y: 6 * GRADE + GRADE / 2, size: 1, image: null, color: '#00b7ff' }
   return {
     ...base,
     regions: [sala('r-oficina', 'Oficina', 0, X_DA_PORTA), sala('r-corredor', 'Corredor', X_DA_PORTA, 14 * GRADE)],
     walls: [parede('w-cima', 0, 4 * GRADE, null), parede('w-porta', 4 * GRADE, 5 * GRADE, { open: false, locked: false, kind: 'normal' }), parede('w-baixo', 5 * GRADE, 10 * GRADE, null)],
-    tokens: [lara],
+    tokens: [lara, rui],
   }
 }
 
-function disco(m: MapData = mapa()): Record<string, string> {
-  const personagens = [{ id: ID_PERSONAGEM, tipo: 'jogador', nome: FICHA, atributos: { forca: 30, agilidade: 30, percepcao: 20, resistencia: 30, intuicao: 10, espirito: 10, carisma: 10, determinacao: 20 }, recursos: { hp: 100, sp: 50 }, maximos: { hp: 100, sp: 50 } }]
+function disco(m: MapData = mapa(), idDoLoop?: string): Record<string, string> {
+  const atributos = { forca: 30, agilidade: 30, percepcao: 20, resistencia: 30, intuicao: 10, espirito: 10, carisma: 10, determinacao: 20 }
+  const ficha = (id: string, nome: string) => ({ id, tipo: 'jogador', nome, atributos, recursos: { hp: 100, sp: 50 }, maximos: { hp: 100, sp: 50 } })
+  const personagens = [ficha(ID_PERSONAGEM, FICHA), ficha(ID_PERSONAGEM_2, FICHA_2)]
   const aventura = { version: 1, id: 'adv_som', name: AVENTURA, startSceneId: ID_CENA, scenes: [{ id: ID_CENA, name: AVENTURA, file: 'map.json' }], sistemaDeRpg: 'one-piece', personagens }
   return {
     [`${PASTA}/map.json`]: serializeMap(m),
     [`${PASTA}/adventure.json`]: JSON.stringify(aventura, null, 2),
     'C:/appdata/itens/itens.json': JSON.stringify({ version: 1, categorias: [], itens: [] }),
+    // A biblioteca global da aba Sons (`<appData>/sons/sons.json`), com o loop que a prova da pausa toca.
+    ...(idDoLoop === undefined ? {} : { 'C:/appdata/sons/sons.json': bibliotecaComOLoop(idDoLoop) }),
   }
+}
+
+/**
+ * Na página da jogadora, antes de abrir: o medidor do que sai dela e o `/sons/<id>` do servidor da sala (só com a
+ * chave no cabeçalho, como o Rust; sem ela, o mesmo 404).
+ */
+async function ouvidoDaJogadora(page: Page): Promise<void> {
+  await medirOVolume(page)
+  // Só o `/sons/<sha256>.<ext>` da raiz: os módulos do app (`/src/lib/sons/...`) passam direto.
+  await page.route((url) => /^\/sons\/[0-9a-f]{64}\.\w+$/.test(url.pathname), (rota) =>
+    rota.request().headers()['x-labirinto-chave'] === CHAVE_DA_MIDIA ? rota.fulfill({ status: 200, contentType: 'audio/wav', body: Buffer.from(WAV_B64, 'base64') }) : rota.fulfill({ status: 404 }),
+  )
+}
+
+/** O primeiro frame do servidor da sala a cada jogadora: a chave da mídia (o transporte Rust é o falso). */
+function mandarAChave(rede: RedeDeMentira, clientId: string): void {
+  const socket = rede.sockets.get(clientId)
+  if (socket === undefined) throw new Error(`sem socket de ${clientId}`)
+  socket.send(JSON.stringify({ type: 'midia.chave', chave: CHAVE_DA_MIDIA }))
+}
+
+const QUEM = ['o mestre', 'a Bia', 'a Ana'] as const
+
+/** O volume (RMS) que sai de cada página no mesmo intervalo: mestre, Bia, Ana. */
+async function volumesDasTres(paginas: readonly Page[], ms: number): Promise<number[]> {
+  const medidos = await Promise.all(paginas.map((p) => volumeDaPagina(p, ms)))
+  return medidos.map((v) => Math.round(v * 100_000) / 100_000)
 }
 
 /** O ponto do mapa na tela, conferido: o clique cai no canvas do editor, não num livro por cima dele. */
@@ -161,11 +251,19 @@ test('Som pela porta: o mestre liga o som da Oficina, a Bia ouve abafado; ele ab
   mestre.setDefaultTimeout(15_000)
   mestre.setDefaultNavigationTimeout(180_000)
   if (baseURL === undefined) throw new Error('sem baseURL no playwright.config')
-  const rede = await mestreAbreAMesa(mestre, { arquivos: disco(), aventura: AVENTURA, codigo: CODIGO, guardaAsGravacoes: false })
-  const jogadora = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: BIA, viewport: TELA, espera: ESPERA })
+  await medirOVolume(mestre)
+  // O áudio do loop no disco do mestre (`<appData>/midia`, de onde o carregador do mestre lê o que a biblioteca não tem).
+  const id = await idDoAudio()
+  const rede = await mestreAbreAMesa(mestre, { arquivos: disco(mapa(), id), binarios: { [`C:/appdata/midia/${id}`]: Array.from(WAV) }, aventura: AVENTURA, codigo: CODIGO, guardaAsGravacoes: false })
+  const jogadora = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: BIA, viewport: TELA, espera: ESPERA, antesDeAbrir: ouvidoDaJogadora })
   jogadora.setDefaultTimeout(15_000)
-  await expect.poll(() => mestre.locator('#lb-rail-panel-room').innerText(), { timeout: ESPERA }).toContain(BIA)
+  const ana = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-ana', nome: ANA, viewport: TELA, espera: ESPERA, antesDeAbrir: ouvidoDaJogadora })
+  ana.setDefaultTimeout(15_000)
+  mandarAChave(rede, 'c-bia')
+  mandarAChave(rede, 'c-ana')
+  await expect.poll(() => mestre.locator('#lb-rail-panel-room').innerText(), { timeout: ESPERA }).toContain(ANA)
   await mestreAtribui(mestre, BIA, FICHA)
+  await mestreAtribui(mestre, ANA, FICHA_2)
 
   const som = jogadora.locator('.pp-sons-porta__som')
   // Vista VERMELHA: a Oficina ainda calada, nada chega à Bia.
@@ -228,26 +326,70 @@ test('Som pela porta: o mestre liga o som da Oficina, a Bia ouve abafado; ele ab
     writeFileSync(`${PRINTS}/amostras-volume-e-filtro.json`, JSON.stringify(amostras, null, 1))
   }
 
-  // 5) As pausas em cima do mapa: "Das salas" cala o som das salas para todas; "Da cena", a música e os efeitos.
+  // 5) A PAUSA CALA DE VERDADE. Um loop da aba Sons toca para a mesa inteira, por clique no botão dele.
+  const paginas = [mestre, jogadora, ana] as const
+  const somDaAna = ana.locator('.pp-sons-porta__som')
+  await expect(somDaAna, 'a Ana (com o Rui) também ouve a Oficina').toHaveCount(1, { timeout: ESPERA })
+  const arcosDaAna = ana.locator('[data-arcos-do-som]').first()
+  await expect(arcosDaAna, 'a Ana vê os arcos do som').not.toHaveAttribute('data-arcos-do-som', '')
+  const marcadorSons = mestre.getByRole('complementary', { name: 'Livro da mesa' }).getByRole('tab', { name: 'Sons', exact: true })
+  await marcadorSons.click()
+  await mestre.getByRole('region', { name: 'Sons', exact: true }).getByRole('button', { name: new RegExp(`^${NOME_DO_LOOP}`) }).click()
+  // O navegador só solta o áudio depois de um gesto: cada jogadora toca a faixinha "Toque para ouvir", como faria.
+  for (const tela of [jogadora, ana]) {
+    const faixa = tela.getByRole('button', { name: 'Toque para ouvir' })
+    await faixa.click()
+    await expect(faixa, 'o toque tira a faixinha').toBeHidden()
+  }
+  let tocando = await volumesDasTres(paginas, 500)
+  for (let tentativa = 0; tentativa < 10 && Math.min(...tocando) <= SILENCIO * 4; tentativa++) tocando = await volumesDasTres(paginas, 500)
+  for (const [i, volume] of tocando.entries()) expect(volume, `o loop da aba Sons sai de ${QUEM[i]} (RMS ${tocando.join(' / ')})`).toBeGreaterThan(SILENCIO * 4)
+  tocando = await volumesDasTres(paginas, OUVIR_MS)
+
+  // "Das salas" e "Da cena" pausadas: nada sai do mestre nem das duas, por segundos.
   const salas = mestre.getByRole('button', { name: /^Das salas/ })
   const cena = mestre.getByRole('button', { name: /^Da cena/ })
   await salas.click()
   await expect(salas).toHaveAttribute('aria-pressed', 'true')
-  await expect(jogadora.locator('.pp-sons-porta'), 'salas pausadas: a frase some para a Bia').toHaveAttribute('data-sons', '0', { timeout: ESPERA })
-  await expect(arcos, 'salas pausadas: nenhum arco').toHaveAttribute('data-arcos-do-som', '')
+  for (const tela of [jogadora, ana]) {
+    await expect(tela.locator('.pp-sons-porta'), 'salas pausadas: a frase some para as duas').toHaveAttribute('data-sons', '0', { timeout: ESPERA })
+    await expect(tela.locator('[data-arcos-do-som]').first(), 'salas pausadas: nenhum arco nas duas').toHaveAttribute('data-arcos-do-som', '')
+  }
+  // A ficha "Quem ouve agora" segue a pausa das salas: "pausado" e a barrinha a zero, como "Sai para a Lara: nada".
+  const linhaDaLara = mestre.getByLabel('Quem ouve agora').getByRole('listitem').filter({ hasText: FICHA })
+  await expect(linhaDaLara, 'salas pausadas: a Lara lê "pausado"').toContainText('pausado')
+  await expect(linhaDaLara.locator('.lb-som-da-sala__barra i'), 'salas pausadas: a barrinha da Lara zera').toHaveAttribute('style', /width: 0%/)
+  const queSai = mestre.getByRole('group', { name: 'O que sai e o que fica' })
+  await expect(queSai).toContainText(new RegExp(`Sai para a ${FICHA}\\s*nada`))
   await cena.click()
   await expect(cena).toHaveAttribute('aria-pressed', 'true')
-  await expect(mestre.getByRole('group', { name: 'O que sai e o que fica' })).toContainText('Oficina (você pausou)')
+  await expect(queSai).toContainText('Oficina (você pausou)')
+  // A rampa do áudio desce em décimos de segundo: mede depois dela, por segundos seguidos.
+  await mestre.waitForTimeout(800)
+  const pausado = await volumesDasTres(paginas, PAUSADO_MS)
+  for (const [i, volume] of pausado.entries()) expect(volume, `pausado: nada sai de ${QUEM[i]} (RMS ${pausado.join(' / ')})`).toBeLessThan(SILENCIO)
   if (PRINTS !== '') {
     await mestre.screenshot({ path: `${PRINTS}/programa-mestre-pausado-1280.png` })
     await jogadora.screenshot({ path: `${PRINTS}/programa-jogadora-pausado-1280.png` })
+    await ana.screenshot({ path: `${PRINTS}/programa-jogadora-2-pausado-1280.png` })
   }
-  // Outro clique traz de volta.
+
+  // Um clique em cada pílula traz tudo de volta: o som da Oficina ao volume de antes e o loop ao volume pedido.
   await salas.click()
   await cena.click()
   await expect(salas).toHaveAttribute('aria-pressed', 'false')
   await expect(cena).toHaveAttribute('aria-pressed', 'false')
   await expect(som, 'de volta: o som da Oficina chega de novo').toHaveCount(1, { timeout: ESPERA })
+  await expect(somDaAna, 'de volta: também para a Ana').toHaveCount(1, { timeout: ESPERA })
+  await expect.poll(async () => Number(await som.getAttribute('data-volume')), { timeout: ESPERA, message: 'de volta: o volume pedido para a Bia é o de antes' }).toBe(volumeFechada)
+  await expect(linhaDaLara, 'de volta: a Lara ouve de novo').toContainText('abafado')
+  await mestre.waitForTimeout(800)
+  const deVolta = await volumesDasTres(paginas, OUVIR_MS)
+  for (const [i, volume] of deVolta.entries()) expect(volume, `de volta: ${QUEM[i]} ao volume de antes (RMS ${tocando.join(' / ')} -> ${deVolta.join(' / ')})`).toBeGreaterThan((tocando[i] ?? 0) * 0.7)
+  if (PRINTS !== '') {
+    await mestre.screenshot({ path: `${PRINTS}/programa-mestre-de-volta-1280.png` })
+    writeFileSync(`${PRINTS}/volumes-da-pausa.json`, JSON.stringify({ paginas: ['mestre', 'Bia', 'Ana'], tocando, pausado, deVolta, silencio: SILENCIO }, null, 1))
+  }
 })
 
 // PROVAS DA FICHA (volta 2 do conselho): sem jogadora. Duas fichas, uma que ouve a Oficina e outra longe demais; e o
@@ -306,7 +448,13 @@ test('Som pela porta, provas da ficha: duas fichas (uma ouve, outra longe demais
   await expect(mestre.getByRole('checkbox', { name: 'Deixar vazar', exact: true })).toBeChecked()
   for (const largura of [1280, 1920] as const) {
     if (largura === 1920) await mestre.setViewportSize({ width: 1920, height: 1080 })
-    await calada.evaluate((el) => el.scrollIntoView({ block: 'start' }))
+    await calada.evaluate((el) => {
+      el.scrollIntoView({ block: 'start' })
+      // 8 px de folga no topo: com o topo da rolagem em fração de pixel, o recorte comia 0,4 px da 1ª linha (16/12).
+      let rolagem = el.parentElement
+      while (rolagem !== null && !/(auto|scroll)/.test(getComputedStyle(rolagem).overflowY)) rolagem = rolagem.parentElement
+      if (rolagem !== null) rolagem.scrollTop -= 8
+    })
     // Visível de verdade (não um balão fechado) e inteira na janela.
     for (const frase of [calada, vaza]) await expect(frase).toBeVisible()
     await expect(calada, `${largura}: "sala escondida ou passagem não achada" inteira`).toBeInViewport({ ratio: 1 })

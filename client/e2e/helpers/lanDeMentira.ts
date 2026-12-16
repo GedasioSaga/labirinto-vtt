@@ -33,6 +33,8 @@ export interface MesaDeMentira {
    * dela deixam de ser arma (anotado no PLANO do laboratório, LC-3b).
    */
   guardaAsGravacoes: boolean
+  /** Arquivos binários do disco (caminho → bytes), só para ler: o áudio de um som da aba Sons. Ausente = nenhum. */
+  binarios?: Record<string, number[]>
 }
 
 export interface RedeDeMentira {
@@ -52,14 +54,14 @@ export async function mestreAbreAMesa(mestre: Page, mesa: MesaDeMentira): Promis
     rede.sockets.get(clientId)?.send(texto)
   })
   await mestre.addInitScript(
-    ({ arquivos, codigo, guardaAsGravacoes }: { arquivos: Record<string, string>; codigo: string; guardaAsGravacoes: boolean }) => {
+    ({ arquivos, binarios, codigo, guardaAsGravacoes }: { arquivos: Record<string, string>; binarios: Record<string, number[]>; codigo: string; guardaAsGravacoes: boolean }) => {
       // Só o editor: o popup da Visão de jogador é outra página e não leva o disco.
       if (location.pathname.indexOf('visao-jogador') !== -1) return
       performance.setResourceTimingBufferSize(10_000)
       const textos: Record<string, string> = { ...arquivos }
       const pastas = new Set<string>()
       const semBarraFinal = (p: string): string => p.replace(/[/]+$/, '')
-      const todos = (): string[] => Object.keys(textos).concat(Array.from(pastas))
+      const todos = (): string[] => Object.keys(textos).concat(Object.keys(binarios), Array.from(pastas))
       const existe = (caminho: string): boolean => {
         const c = semBarraFinal(caminho)
         return todos().some((p) => p === c || p.indexOf(`${c}/`) === 0)
@@ -133,6 +135,22 @@ export async function mestreAbreAMesa(mestre: Page, mesa: MesaDeMentira): Promis
               if (!(caminho in textos)) throw new Error(`arquivo não existe: ${caminho}`)
               return Array.from(new TextEncoder().encode(textos[caminho]))
             }
+            case 'plugin:fs|read_file': {
+              const caminho = String(campo('path'))
+              if (!(caminho in binarios)) throw new Error(`arquivo não existe: ${caminho}`)
+              return binarios[caminho]
+            }
+            // Só o disco com áudio responde o `stat` (a biblioteca de sons confere o tamanho antes de ler); sem
+            // binários, segue como sempre foi (nada), para não mudar o caminho das outras jornadas.
+            case 'plugin:fs|stat': {
+              if (Object.keys(binarios).length === 0) return null
+              const caminho = semBarraFinal(String(campo('path')))
+              const bytes = binarios[caminho]
+              const texto = textos[caminho]
+              const tamanho = bytes !== undefined ? bytes.length : texto !== undefined ? new TextEncoder().encode(texto).length : null
+              if (tamanho === null && !existe(caminho)) throw new Error(`não existe: ${caminho}`)
+              return { isFile: tamanho !== null, isDirectory: tamanho === null, isSymlink: false, size: tamanho ?? 0, mtime: null, atime: null, birthtime: null, readonly: false }
+            }
             case 'plugin:fs|read_dir': {
               const prefixo = `${semBarraFinal(String(campo('path')))}/`
               const filhos = new Map<string, boolean>()
@@ -159,7 +177,7 @@ export async function mestreAbreAMesa(mestre: Page, mesa: MesaDeMentira): Promis
         },
       })
     },
-    { arquivos: mesa.arquivos, codigo: mesa.codigo, guardaAsGravacoes: mesa.guardaAsGravacoes },
+    { arquivos: mesa.arquivos, binarios: mesa.binarios ?? {}, codigo: mesa.codigo, guardaAsGravacoes: mesa.guardaAsGravacoes },
   )
 
   // A queda intermitente do preparo (15 s sem "Carregar Mapa existente") sai com print e diário da página: menuInicial.ts.
