@@ -1,0 +1,80 @@
+/**
+ * SOM PELA PORTA (ideia 7) no lado do host: par com `protocoloDoSomPelaPorta.ts`. Puro: o mapa da cena dela, as fichas
+ * dela (os ouvidos) e as salas secretas que ela já conhece entram; sai a lista do que ela ouve, pela regra de
+ * `regras/somPelaPorta.ts`. Quem chama: `sessao/somPelaPortaNaSessao.ts`.
+ *
+ * O que sai é LISTA BRANCA: apelido opaco da sala, fonte, volume, de vez em quando, trecho, corte do agudo, abafado,
+ * lado e o texto do mestre. Nunca o id, o nome nem o lugar da sala; sala secreta que ela não conhece só aparece se o
+ * mestre deixou vazar, e aí sem lado e com o texto do vazamento.
+ */
+import { pisoDe } from '../lib/pisoDaEntidade'
+import { SONS_AO_MESMO_TEMPO_MAX } from '../lib/sons/sonsDosObjetos/mistura'
+import { chegadaParaOuvidos, somDaSalaLigado, TEXTO_PADRAO_DO_SOM, TEXTO_PADRAO_DO_VAZAMENTO } from '../regras/somPelaPorta'
+import type { MapData, Token } from '../types/map'
+import type { SomPelaPortaNoFio } from './protocoloDoSomPelaPorta'
+
+/** Volume em passos de 1%, corte em passos de 10 Hz (abaixo de 2 kHz) ou 100 Hz: andar meia casa não vira mensagem. */
+function arredondado(volume: number, filtroHz: number): { volume: number; filtroHz: number } {
+  const passo = filtroHz < 2_000 ? 10 : 100
+  return { volume: Math.round(volume * 100) / 100, filtroHz: Math.round(filtroHz / passo) * passo }
+}
+
+/**
+ * O que UMA jogadora ouve agora. `fichas`: as dela na cena (só as que ouvem: à mostra). `conhecidas`: as salas
+ * secretas que ela já descobriu. `apelido`: o nome opaco da sala nesta sessão.
+ */
+export function sonsPelaPortaParaJogadora(map: MapData, fichas: readonly Token[], conhecidas: ReadonlySet<string>, apelido: (salaId: string) => string): SomPelaPortaNoFio[] {
+  const lista: SomPelaPortaNoFio[] = []
+  for (const sala of map.regions) {
+    const som = somDaSalaLigado(sala)
+    if (som === undefined) continue
+    const piso = sala.piso ?? 0
+    const ouvidos = fichas.filter((t) => t.hidden !== true && pisoDe(t) === piso).map(({ x, y }) => ({ x, y }))
+    if (ouvidos.length === 0) continue
+    const chegada = chegadaParaOuvidos(map, sala, ouvidos, { conhece: conhecidas.has(sala.id) })
+    if (chegada === null) continue
+    const { volume, filtroHz } = arredondado(chegada.volume, chegada.filtroHz)
+    if (volume <= 0) continue
+    const tocar = { fonte: som.fonte, volume, alcance: 1, ...(som.aCada === undefined ? {} : { aCada: som.aCada }), ...(som.corte === undefined ? {} : { corte: som.corte }) }
+    const texto = (chegada.vaza ? (som.vaza?.texto ?? TEXTO_PADRAO_DO_VAZAMENTO) : (som.texto ?? TEXTO_PADRAO_DO_SOM)).trim() || TEXTO_PADRAO_DO_SOM
+    const item: SomPelaPortaNoFio = { chave: apelido(sala.id), som: tocar, filtroHz, texto }
+    if (chegada.abafado) item.abafado = true
+    if (chegada.lado !== null) item.lado = chegada.lado
+    lista.push(item)
+  }
+  // Só os mais fortes tocam: o resto ficaria por baixo, sem se ouvir.
+  return lista.sort((a, b) => b.som.volume - a.som.volume || (a.chave < b.chave ? -1 : 1)).slice(0, SONS_AO_MESMO_TEMPO_MAX)
+}
+
+export interface SomPelaPortaNoHost {
+  /** O apelido da sala nesta sessão: sempre o mesmo para a mesma sala, sem dizer qual. */
+  apelido(salaId: string): string
+  /** Guarda e diz se a lista desta conexão mudou desde o último envio (a primeira vazia não conta). */
+  mudou(clientId: string, lista: readonly SomPelaPortaNoFio[]): boolean
+  /** Esquece quem não está mais: quem voltar recebe de novo. */
+  manterSo(presentes: ReadonlySet<string>): void
+}
+
+export function criarSomPelaPortaNoHost(): SomPelaPortaNoHost {
+  const apelidos = new Map<string, string>()
+  const enviados = new Map<string, string>()
+  return {
+    apelido(salaId) {
+      const ja = apelidos.get(salaId)
+      if (ja !== undefined) return ja
+      const novo = `s${(apelidos.size + 1).toString(36)}`
+      apelidos.set(salaId, novo)
+      return novo
+    },
+    mudou(clientId, lista) {
+      const chave = JSON.stringify(lista)
+      const antes = enviados.get(clientId)
+      if (antes === chave || (antes === undefined && lista.length === 0)) return false
+      enviados.set(clientId, chave)
+      return true
+    },
+    manterSo(presentes) {
+      for (const clientId of [...enviados.keys()]) if (!presentes.has(clientId)) enviados.delete(clientId)
+    },
+  }
+}

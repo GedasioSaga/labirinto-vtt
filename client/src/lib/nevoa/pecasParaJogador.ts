@@ -165,10 +165,12 @@ function pontaETracejado<C, T>(d: { cap?: C; dash?: T }): { cap?: C; dash?: T } 
  * rótulo que o mestre dá à região, que nomeia a área no aviso de gatilho) e
  * `locked` (trava do editor) ficam no mestre — nada em `player/` nem em
  * `pixi/` os lê. `tag` e `data` são obrigatórios no tipo, então saem vazios.
- * A `room` segue para a regra dela logo em seguida no recorte.
+ * A `room` segue para a regra dela logo em seguida no recorte. O `som` da sala
+ * (SOM PELA PORTA, ideia 7) também fica: a jogadora recebe só o que ouviria,
+ * pelo `somPelaPorta` (`net/somPelaPortaNoHost.ts`), nunca o arquivo nem o "abafa".
  */
 export function regionForPlayer(region: Region): Region {
-  const { data: _data, tag: _tag, locked: _locked, ...drawn } = region
+  const { data: _data, tag: _tag, locked: _locked, som: _som, ...drawn } = region
   return { ...drawn, tag: '', data: {} }
 }
 

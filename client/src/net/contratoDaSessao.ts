@@ -405,6 +405,8 @@ export interface HostSession {
   abalo(origem: AbaloOrigem, textos: AbaloTextos, vizinhas: readonly string[], source: HostMapSource): AbaloResult
   /** CANHÃO QUE ATIRA (ideia 18, `sessao/canhaoNaSessao.ts`): o tiro a cada jogadora da cena, cortado pela luz dela. */
   tiroDeCanhao(tiro: TiroDoMestre, source: HostMapSource): HostResult
+  /** SOM PELA PORTA (ideia 7, `sessao/somPelaPortaNaSessao.ts`): a lista do que cada jogadora ouve, só a quem mudou. */
+  somPelaPorta(source: HostMapSource): HostResult
   /**
    * "Deixar ir": revalida o pedido contra o mundo de AGORA (o token pode ter
    * andado, o pino sumido) e devolve `applyTransfer` + `scene.changed` ao

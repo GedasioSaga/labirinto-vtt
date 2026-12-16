@@ -10,6 +10,7 @@ import type { usarPinoAbertoEPuzzle } from './usarPinoAbertoEPuzzle'
 import type { usarEstadoEFerramentas } from './usarEstadoEFerramentas'
 import { PlayerAlarmBanner } from '../PlayerAlarmBanner'
 import { CronometrosDaMesa } from './Cronometro'
+import { SonsPelaPorta } from './SonsPelaPorta'
 import { tremer } from '../../components/batalha/EfeitosDaBatalha'
 import { PlayerNoteCard, ARRIVAL_CARD_TITLE } from '../PlayerNoteCard'
 import { formatNoteTime } from '../PlayerNotebook'
@@ -45,6 +46,8 @@ export function recadosERespostas(ctx: EntradaDeRecadosERespostas) {
       {/* CRONÔMETRO do mestre: no alto, abaixo do alarme; conta sozinho a partir da chegada. No zero
           com a frase e o tremor, o mapa treme junto da frase, sem o recado "Tudo treme!". */}
       <CronometrosDaMesa cronometros={state.cronometros} onTremor={() => tremer(mapaQueTreme.current, TREMOR_DO_ZERO_PX)} />
+      {/* SOM PELA PORTA: a frase do que as fichas dela ouvem do som das salas, embaixo do mapa. */}
+      <SonsPelaPorta lista={state.somPelaPorta} />
       {state.arrival ? (
         // TEXTO DE CHEGADA: o mesmo cartão, no mesmo lugar do recado. Os
         // outros esperam, guardados, até este fechar.

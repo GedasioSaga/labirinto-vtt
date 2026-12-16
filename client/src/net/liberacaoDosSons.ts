@@ -1,6 +1,7 @@
 import { idDaRefDeAudio } from '../lib/midia'
 import { parseSomHostMessage } from './protocol'
 import { parseDancaHostMessage } from './protocoloDaDanca'
+import { parseSomPelaPortaHostMessage } from './protocoloDoSomPelaPorta'
 
 /** Quantos arquivos de objeto uma tela libera. O servidor recusa a mensagem inteira acima de 32 ids: fica folga. */
 export const SONS_DE_OBJETO_LIBERADOS_MAX = 24
@@ -25,6 +26,8 @@ export function midiasDaMensagem(carga: object): string[] {
   const tipo: unknown = Reflect.get(carga, 'type')
   if (tipo === 'danca.convite') return musicaDoConvite(carga)
   if (tipo === 'snapshot' || tipo === 'delta' || tipo === 'patch') return sonsDosObjetosDaTela(carga)
+  // SOM PELA PORTA: o arquivo do som da sala que chega a ESTA jogadora (o pronto não baixa nada).
+  if (tipo === 'somPelaPorta') return arquivosDoSomPelaPorta(carga)
   const msg = parseSomHostMessage(carga)
   if (msg === null) return []
   // O YouTube não passa pelo servidor da sala (cada aparelho abre o player dele): não libera nada.
@@ -51,6 +54,14 @@ function sonsDosObjetosDaTela(carga: object): string[] {
     }
   }
   return [...ids]
+}
+
+/** Os arquivos dos sons de sala que a lista leva, pelo mesmo leitor do jogador. */
+function arquivosDoSomPelaPorta(carga: object): string[] {
+  const msg = parseSomPelaPortaHostMessage(carga)
+  if (msg === null) return []
+  const ids = msg.lista.map((item) => idDaRefDeAudio(item.som.fonte)).filter((id): id is string => id !== null)
+  return [...new Set(ids)]
 }
 
 /** A música importada do convite, pelo id que `/sons/<id>` serve; faixa demo ou convite torto, nada. */

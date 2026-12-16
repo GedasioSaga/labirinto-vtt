@@ -38,8 +38,7 @@ const ESPERA = 10_000
 /** O morteiro (2 x 2 casas) com a boca para a direita; a mira a 7 casas da boca (o morteiro vai de 6 a 14) e a Lara 1,5 casa adiante. */
 const CANHAO = { x: 2 * GRADE, y: 5 * GRADE }
 const LARA = { x: 11 * GRADE + GRADE / 2, y: 5 * GRADE }
-/** A mira vai em cima da Lara: a cruz tem de terminar sobre ela (volta 3 do conselho). */
-const ALVO = LARA
+const ALVO = { x: 10 * GRADE, y: 5 * GRADE }
 /** No escuro: a parede em x = 15 casas, o canhão inimigo atrás dela (boca para a esquerda) e a Lara no claro. */
 const PAREDE_X = 15 * GRADE
 const CANHAO_INIMIGO = { x: 25 * GRADE, y: 5 * GRADE }
@@ -47,7 +46,7 @@ const LARA_NO_CLARO = { x: 3 * GRADE + GRADE / 2, y: 5 * GRADE + GRADE / 2 }
 const ALVO_NO_ESCURO = { x: 6 * GRADE, y: 5 * GRADE }
 /** Os quadros da folha da mira saem de 150 em 150 ms; os do tiro, de 140 em 140. */
 const PASSO_DA_MIRA_MS = 150
-/** O quadro da linha "Queda" do lado a lado: o primeiro depois da bala cair (o voo do morteiro a 8,6 casas é ~1,21 s). */
+/** O quadro da linha "Queda" do lado a lado: o primeiro depois da bala cair (o voo do morteiro a 7 casas é ~1,16 s). */
 const DEPOIS_DA_QUEDA_MS = 1350
 const PRINTS = process.env.LAB_PRINTS ?? ''
 const ANTES = process.env.LAB_ANTES === '1'
@@ -204,13 +203,11 @@ test('Canhão que atira: o mestre pega o morteiro, mira e atira, a carta pede o 
   // Da beira de cima do mapa (a barra) até embaixo do alvo, do canhão até depois da barra e do alvo.
   const recorteDaMira = juntas({ ...caixaDaBarra, y: caixaDoEditor.y }, juntas(recorte(noCanhao, 3), recorte(noAlvo, 4)))
   const quadrosDaMira: Quadro[] = []
-  // Até o anel parar de mudar: a mira chega na Lara perto de 0,9 s e o morteiro firma em 1,2 s parado (~2,1 s); os
-  // últimos quadros, iguais, provam que parou.
-  const PASSOS_DA_MIRA = 19
+  const PASSOS_DA_MIRA = 10
   for (let i = 0; i < PASSOS_DA_MIRA; i++) {
     const t = Date.now() - largadaDaMira
     if (PRINTS !== '') quadrosDaMira.push({ t, png: await mestre.screenshot({ clip: recorteDaMira }) })
-    // Um quadro parado (a entrada girando), quatro levando o mouse até o alvo, o resto parado (a mira firma).
+    // Dois quadros parados (a entrada girando), quatro levando o mouse até o alvo, o resto parado (a mira firma).
     if (i >= 1 && i <= 4) {
       await mestre.mouse.move(deOnde.x + ((noAlvo.x - deOnde.x) * i) / 4, deOnde.y + ((noAlvo.y - deOnde.y) * i) / 4, { steps: 3 })
     }
@@ -280,7 +277,7 @@ test('Canhão que atira: o mestre pega o morteiro, mira e atira, a carta pede o 
     await pagina.screenshot({ path: `${PRINTS}/canhao-lado-a-lado.png`, fullPage: true })
     await pagina.close()
     await folha(browser, quadros, 4, 280, `${PRINTS}/canhao-folha-de-contato.png`)
-    await folha(browser, quadrosDaMira, 4, 330, `${PRINTS}/canhao-folha-da-mira.png`)
+    await folha(browser, quadrosDaMira, 3, 420, `${PRINTS}/canhao-folha-da-mira.png`)
   }
 })
 

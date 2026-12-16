@@ -168,3 +168,5 @@ import '../PlayerFloorTabs'
 import '../../lib/encontroMarcado'
 import '../pilhaDoPe'
 import '../efeitosDaTela/CorpoNaTela'
+// SOM PELA PORTA (ideia 7): a frase do que se ouve (`sonsPelaPorta.css`).
+import './SonsPelaPorta'

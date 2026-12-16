@@ -9,6 +9,8 @@ import { AdvancedField, AdvancedSection } from '../AdvancedSection'
 import { RegionJoinField, RegionLinkWallsButton, RegionSmoothButton, RegionStrokeWidthFields, RegionStyleControls } from '../RegionStyleControls'
 import { RoomControls } from '../RoomControls'
 import { GenteDaSala } from '../gente/GenteDaSala'
+import { SomDaSalaControls } from '../SomDaSalaControls'
+import { somDaSalaLigado, TEXTO_PADRAO_DO_SOM } from '../../regras/somPelaPorta'
 import { resumoDaGente } from '../gente/rotulosDaGente'
 import { areaDaSala, fazerDaArea } from '../../lib/vida/gente/area'
 import { useMapStore } from '../../stores/mapStore'
@@ -144,6 +146,8 @@ export function montarSecaoDaSala({ selectedRegion, groups, regionStyle, room }:
           trava={trava}
           gente={<GenteDaSala salaId={selectedRegion.id} />}
           resumoDaGente={resumoDaGenteDaSala(selectedRegion.id)}
+          som={<SomDaSalaControls sala={selectedRegion} />}
+          resumoDoSom={somDaSalaLigado(selectedRegion) === undefined ? 'Calada' : (selectedRegion.som?.texto ?? TEXTO_PADRAO_DO_SOM)}
           {...room}
         />
       </ToolPropertiesSection>

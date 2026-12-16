@@ -9,7 +9,7 @@ import type { MapData, Token, FeitioDaParede, MaterialDaParede, MapScale, Measur
 import type { ModoDoBarulho } from '../../types/mapa/vida'
 import type { FurtividadeDaCena } from '../../types/mapa/furtividade'
 import { type PatchDoDesafio } from '../../lib/desafios'
-import type { Desafio } from '../../types/map'
+import type { Desafio, SomDaSala } from '../../types/map'
 import type { OffFloor } from '../../lib/offFloor'
 import type { Point } from '../../pixi/world'
 import type { RoomCorner } from '../../lib/roomOps'
@@ -461,6 +461,8 @@ export interface AcoesDaCena {
   setPropSom: (id: string, som: SomDoObjeto | undefined, arrasto?: string) => void
   /** "Virar alarme": os dois de uma vez, em vermelho e no mesmo compasso. */
   setPropAlarme: (id: string) => void
+  /** SOM PELA PORTA (ideia 7, `regras/somPelaPorta.ts`): o som da sala; `undefined` tira. */
+  setRegionSom: (id: string, som: SomDaSala | undefined, arrasto?: string) => void
   updateCurvePoint: (drawingId: string, index: number, x: number, y: number) => void
   insertCurvePoint: (drawingId: string, afterIndex: number, x: number, y: number) => void
   removeCurvePoint: (drawingId: string, index: number) => void

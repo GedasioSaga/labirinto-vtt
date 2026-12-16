@@ -32,6 +32,10 @@ export interface SonsDosObjetos {
 interface Voz {
   som: SomDoObjeto
   ganho: GainNode
+  /** O corte do agudo (SOM PELA PORTA): só na voz que pediu `filtroHz`; `null` = sem filtro. */
+  filtro: BiquadFilterNode | null
+  /** Onde as fontes entram: o filtro, ou direto o ganho. */
+  entrada: AudioNode
   fontes: Set<AudioBufferSourceNode>
   alvo: number
   fechada: boolean
@@ -118,7 +122,7 @@ export function criarSonsDosObjetos(carregar: CarregadorDeBytes, opcoes: OpcoesD
     fonte.loop = true
     fonte.loopStart = de
     fonte.loopEnd = ate
-    fonte.connect(voz.ganho)
+    fonte.connect(voz.entrada)
     fonte.onended = () => soltar(voz, fonte)
     voz.fontes.add(fonte)
     fonte.start(0, de + inicioDoLaco(voz.som.fonte, agoraDosRitmos() / 1000, ate - de))
@@ -134,7 +138,7 @@ export function criarSonsDosObjetos(carregar: CarregadorDeBytes, opcoes: OpcoesD
       if (voz.fontes.size === 0) {
         const fonte = ctx.createBufferSource()
         fonte.buffer = som
-        fonte.connect(voz.ganho)
+        fonte.connect(voz.entrada)
         fonte.onended = () => soltar(voz, fonte)
         voz.fontes.add(fonte)
         fonte.start(0, de, ate - de)
@@ -143,11 +147,19 @@ export function criarSonsDosObjetos(carregar: CarregadorDeBytes, opcoes: OpcoesD
     }, Math.max(0, (quando - agora) * 1000))
   }
 
-  function abrir(ctx: AudioContext, entrada: AudioNode, { voz: nome, som }: SomAOuvir): Voz {
+  function abrir(ctx: AudioContext, entrada: AudioNode, { voz: nome, som, filtroHz }: SomAOuvir): Voz {
     const ganho = ctx.createGain()
     ganho.gain.value = 0
     ganho.connect(entrada)
-    const voz: Voz = { som, ganho, fontes: new Set(), alvo: 0, fechada: false, relogio: null, fechando: null }
+    let filtro: BiquadFilterNode | null = null
+    if (filtroHz !== undefined) {
+      filtro = ctx.createBiquadFilter()
+      filtro.type = 'lowpass'
+      filtro.Q.value = 0.7
+      filtro.frequency.value = filtroHz
+      filtro.connect(ganho)
+    }
+    const voz: Voz = { som, ganho, filtro, entrada: filtro ?? ganho, fontes: new Set(), alvo: 0, fechada: false, relogio: null, fechando: null }
     vozes.set(nome, voz)
     void buffer(ctx, som.fonte).then((pronto) => {
       if (voz.fechada) return
@@ -171,6 +183,7 @@ export function criarSonsDosObjetos(carregar: CarregadorDeBytes, opcoes: OpcoesD
       fonte.disconnect()
     }
     voz.fontes.clear()
+    voz.filtro?.disconnect()
     voz.ganho.disconnect()
     if (vozes.get(nome) === voz) vozes.delete(nome)
   }
@@ -202,6 +215,8 @@ export function criarSonsDosObjetos(carregar: CarregadorDeBytes, opcoes: OpcoesD
         clearTimeout(voz.fechando)
         voz.fechando = null
       }
+      // A porta que abre ou fecha: o agudo volta ou some no mesmo ritmo do volume (antes do `levar`, que troca o alvo).
+      if (voz.filtro !== null && pedido.filtroHz !== undefined) voz.filtro.frequency.setTargetAtTime(pedido.filtroHz, ctx.currentTime, pedido.ganho > voz.alvo ? SUBIDA_S : DESCIDA_S)
       levar(ctx, voz, pedido.ganho)
     }
     for (const [nome, voz] of vozes) {

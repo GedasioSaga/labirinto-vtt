@@ -47,6 +47,7 @@ import { perigosFromFile } from './perigo'
 import { lerVistaDosMoveis, propMobiliaFromFile } from './mobilia'
 import { lerBarraPassagem, lerTapaVisao } from './obstaculosDeObjeto'
 import { lerBrilhoESom } from './brilhoESomDoObjeto'
+import { lerSomDaSalaDoArquivo } from '../regras/somPelaPorta'
 import { lerCortaAguaDoArquivo } from './agua/comporta'
 import { lerAlarmeDoArquivo } from '../regras/vida/alarme'
 import { lerCanhaoDoArquivo } from '../regras/canhao'
@@ -535,8 +536,9 @@ function deserializeMapFields(json: string): MapData {
     lights: entityList(parsed.lights).map(lightFromFile).map(semCamadaTorta),
     // inalterado — `room` ausente fica undefined (região comum); o ângulo do
     // giro da sala passa como veio, desde que seja número (`roomRotationFromFile`)
+    // SOM PELA PORTA (`regras/somPelaPorta.ts`): som de sala torto some e a sala fica calada.
     regions: entityList(parsed.regions).map((r) =>
-      semCamadaTorta(roomChamineFromFile(roomRoofLayerFromFile(roomRoofStyleFromFile(roomLabelStyleFromFile(roomVisionRadiusFromFile(roomFaccaoFromFile(roomSeeThroughFromFile(roomDarkFromFile(roomTextsFromFile(roomRotationFromFile({ ...r, fillColor: r.fillColor ?? '#3a7ad0', fillPattern: r.fillPattern ?? 'solid' }))))))))))),
+      lerSomDaSalaDoArquivo(semCamadaTorta(roomChamineFromFile(roomRoofLayerFromFile(roomRoofStyleFromFile(roomLabelStyleFromFile(roomVisionRadiusFromFile(roomFaccaoFromFile(roomSeeThroughFromFile(roomDarkFromFile(roomTextsFromFile(roomRotationFromFile({ ...r, fillColor: r.fillColor ?? '#3a7ad0', fillPattern: r.fillPattern ?? 'solid' })))))))))))),
     ),
     // MUDA de cru para .map(): Token.image é obrigatório.
     // `imageData` (a cópia embutida que viaja até o jogador) NÃO ganha linha

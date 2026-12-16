@@ -39,6 +39,11 @@ export interface OndaDoBarulho {
   readonly altura: number
   /** O custo até cada casa da caixa (linha a linha); `Infinity` = o som não chega. */
   readonly custo: Float32Array
+  /**
+   * Quantas paredes ou portas fechadas o caminho mais barato cruzou até cada casa (o som pela porta lê para abafar:
+   * `regras/somPelaPorta.ts`). Ausente na onda montada à mão (os testes); quem lê trata como 0.
+   */
+  readonly barreiras?: Uint8Array
   readonly alcance: number
   readonly origem: { readonly x: number; readonly y: number }
 }
@@ -154,7 +159,8 @@ export function ondaDoBarulho(map: MapData, origem: Ponto, alcance: number, piso
   const largura = (dentro ? Math.min(map.width - 1, c0 + raio) : c0 + raio) - coluna + 1
   const altura = (dentro ? Math.min(map.height - 1, l0 + raio) : l0 + raio) - linha + 1
   const custo = new Float32Array(largura * altura).fill(Number.POSITIVE_INFINITY)
-  if (grid <= 0 || !(alcance > 0)) return { coluna, linha, largura, altura, custo, alcance, origem }
+  const barreiras = new Uint8Array(largura * altura)
+  if (grid <= 0 || !(alcance > 0)) return { coluna, linha, largura, altura, custo, barreiras, alcance, origem }
   const perto = paredesPorCasa(mapaDoPiso(map, piso).walls, custos, { coluna, linha, largura, altura }, grid)
   const a: Ponto = { x: 0, y: 0 }
   const b: Ponto = { x: 0, y: 0 }
@@ -202,12 +208,13 @@ export function ondaDoBarulho(map: MapData, origem: Ponto, alcance: number, piso
         const novo = k + (diagonal ? DIAGONAL : 1) + extra
         if (novo < (custo[n] ?? Number.POSITIVE_INFINITY) && novo < alcance) {
           custo[n] = novo
+          barreiras[n] = Math.min(255, (barreiras[c] ?? 0) + (extra > 0 ? 1 : 0))
           fila.por(n, novo)
         }
       }
     }
   }
-  return { coluna, linha, largura, altura, custo, alcance, origem }
+  return { coluna, linha, largura, altura, custo, barreiras, alcance, origem }
 }
 
 /** O custo do som até o ponto `p` (px de mundo); `Infinity` fora da caixa ou onde não chega. */

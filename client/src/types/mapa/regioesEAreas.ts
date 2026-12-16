@@ -4,6 +4,21 @@ import type { NaCamada, PlayerSecret } from './camadas'
 import type { EfeitoNaZona, RegraDeEstado } from './estadoDoMundo'
 import type { NoPiso } from './pisos'
 import type { RegionPoint, RoomMeta } from './salas'
+import type { SomDoObjeto } from './objetos'
+
+/**
+ * O SOM DA SALA (ideia 7): o mesmo som de um objeto (fonte, volume, alcance, de vez em quando, trecho, desligado), mais
+ * o que é da porta. Cada efeito é uma chave com valor: `abafa` (quanto cada porta fechada abafa) e `vaza` (sala secreta
+ * deixa sair o som, abafado como por parede).
+ */
+export interface SomDaSala extends SomDoObjeto {
+  /** Quanto cada porta fechada no caminho tira, de 0,1 a 1 (1 = a porta cala). Ausente = o padrão (0,6). */
+  abafa?: number
+  /** O que a jogadora lê embaixo da tela ("Marteladas"). Ausente = "Um som". Nunca o nome da sala nem de quem fez. */
+  texto?: string
+  /** Sala secreta: o som sai pela parede, baixo e abafado, com o texto `vaza.texto`. Ausente = calado de todo. */
+  vaza?: { volume: number; texto?: string }
+}
 
 /**
  * A5 — área desenhada pelo mestre que o jogador não vê: tudo que tem ponto
@@ -135,6 +150,12 @@ export interface Region extends PlayerSecret, NoPiso, NaCamada {
    * No continente não muda nada.
    */
   agua?: boolean
+  /**
+   * SOM PELA PORTA (ideia 7, `regras/somPelaPorta.ts`): o som da sala. Enche a sala e sai pelas portas: cada porta
+   * fechada no caminho abafa, parede corta. Só do mestre: o recorte do jogador nunca leva o campo; ele recebe só o que a
+   * ficha dele ouviria (`net/somPelaPortaNoHost.ts`). Ausente = sala calada.
+   */
+  som?: SomDaSala
   /**
    * Espessura do contorno em px de mundo — Fase 6, pedido literal do usuário:
    * "as propriedades das paredes/sala ... se eu quero poligono finos ou

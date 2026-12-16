@@ -25,6 +25,8 @@ export interface SomAOuvir {
   som: SomDoObjeto
   /** De 0 a 1, já com a distância. */
   ganho: number
+  /** SOM PELA PORTA: o corte do agudo em Hz (porta fechada no caminho). Ausente = sem filtro. */
+  filtroHz?: number
 }
 
 /** A altura do som na distância (em casas): inteiro perto, mudo no alcance, sem degrau. */

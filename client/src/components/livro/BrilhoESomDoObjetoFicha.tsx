@@ -77,7 +77,7 @@ interface DeslizanteProps {
   onChange: (valor: number) => void
 }
 
-function Deslizante({ rotulo, valor, mostra, min, max, passo, onChange }: DeslizanteProps) {
+export function Deslizante({ rotulo, valor, mostra, min, max, passo, onChange }: DeslizanteProps) {
   const id = useId()
   return (
     <div className="lb-field">
@@ -130,8 +130,13 @@ function AjustesDoBrilho({ propId, brilho }: { propId: string; brilho: BrilhoDoO
   )
 }
 
-function QualSom({ propId, som }: { propId: string; som: SomDoObjeto }) {
-  const setPropSom = useMapStore((state) => state.setPropSom)
+/** O som e quem grava a mudança: o objeto (`setPropSom`) ou a sala (SOM PELA PORTA, `components/SomDaSalaControls.tsx`). */
+export interface AjustesDoSomProps {
+  som: SomDoObjeto
+  mudar: (som: SomDoObjeto, arrasto?: string) => void
+}
+
+function QualSom({ som, mudar }: AjustesDoSomProps) {
   const biblioteca = useBibliotecaDeSonsStore((state) => state.biblioteca)
   const id = useId()
   const [ouvindo, setOuvindo] = useState(false)
@@ -147,11 +152,11 @@ function QualSom({ propId, som }: { propId: string; som: SomDoObjeto }) {
     pararAmostra()
     const id = somProntoDaFonte(escolhido)
     if (id !== null) {
-      setPropSom(propId, comPronto(som, id))
+      mudar(comPronto(som, id))
       return
     }
     const efeito = grupos.flatMap((g) => g.sons).find((e) => e.id === escolhido)
-    if (efeito !== undefined) setPropSom(propId, comArquivo(som, efeito))
+    if (efeito !== undefined) mudar(comArquivo(som, efeito))
   }
   const ouvir = () => {
     if (ouvindo) {
@@ -234,8 +239,7 @@ function Segundos({ rotulo, valor, onChange }: { rotulo: string; valor: number; 
   )
 }
 
-function QuandoToca({ propId, som }: { propId: string; som: SomDoObjeto }) {
-  const setPropSom = useMapStore((state) => state.setPropSom)
+function QuandoToca({ som, mudar }: AjustesDoSomProps) {
   const rotuloId = useId()
   const { aCada, ...semParar } = som
   return (
@@ -244,31 +248,30 @@ function QuandoToca({ propId, som }: { propId: string; som: SomDoObjeto }) {
         Quando toca
       </span>
       <div className="lb-seg" role="radiogroup" aria-labelledby={rotuloId}>
-        <button type="button" role="radio" aria-checked={aCada === undefined} className="lb-seg__option" onClick={() => setPropSom(propId, semParar)}>
+        <button type="button" role="radio" aria-checked={aCada === undefined} className="lb-seg__option" onClick={() => mudar(semParar)}>
           Sem parar
         </button>
-        <button type="button" role="radio" aria-checked={aCada !== undefined} className="lb-seg__option" onClick={() => setPropSom(propId, { ...som, aCada: aCada ?? { ...DE_VEZ_EM_QUANDO } })}>
+        <button type="button" role="radio" aria-checked={aCada !== undefined} className="lb-seg__option" onClick={() => mudar({ ...som, aCada: aCada ?? { ...DE_VEZ_EM_QUANDO } })}>
           De vez em quando
         </button>
       </div>
       {aCada !== undefined && (
         <div className="lb-brilho-e-som__intervalo">
-          <Segundos rotulo="De (segundos)" valor={aCada.min} onChange={(min) => setPropSom(propId, { ...som, aCada: { min, max: Math.max(min, aCada.max) } }, 'de')} />
-          <Segundos rotulo="Até (segundos)" valor={aCada.max} onChange={(max) => setPropSom(propId, { ...som, aCada: { min: Math.min(aCada.min, max), max } }, 'ate')} />
+          <Segundos rotulo="De (segundos)" valor={aCada.min} onChange={(min) => mudar({ ...som, aCada: { min, max: Math.max(min, aCada.max) } }, 'de')} />
+          <Segundos rotulo="Até (segundos)" valor={aCada.max} onChange={(max) => mudar({ ...som, aCada: { min: Math.min(aCada.min, max), max } }, 'ate')} />
         </div>
       )}
     </div>
   )
 }
 
-function AjustesDoSom({ propId, som }: { propId: string; som: SomDoObjeto }) {
-  const setPropSom = useMapStore((state) => state.setPropSom)
+export function AjustesDoSom({ som, mudar }: AjustesDoSomProps) {
   return (
     <>
-      <QualSom propId={propId} som={som} />
-      <Deslizante rotulo="Volume" valor={som.volume} mostra={porcento(som.volume)} min={0.05} max={1} passo={0.05} onChange={(volume) => setPropSom(propId, { ...som, volume }, 'volume')} />
-      <Deslizante rotulo="Ouve-se até" valor={som.alcance} mostra={casas(som.alcance)} {...ALCANCE_DO_SOM} passo={1} onChange={(alcance) => setPropSom(propId, { ...som, alcance }, 'alcance')} />
-      <QuandoToca propId={propId} som={som} />
+      <QualSom som={som} mudar={mudar} />
+      <Deslizante rotulo="Volume" valor={som.volume} mostra={porcento(som.volume)} min={0.05} max={1} passo={0.05} onChange={(volume) => mudar({ ...som, volume }, 'volume')} />
+      <Deslizante rotulo="Ouve-se até" valor={som.alcance} mostra={casas(som.alcance)} {...ALCANCE_DO_SOM} passo={1} onChange={(alcance) => mudar({ ...som, alcance }, 'alcance')} />
+      <QuandoToca som={som} mudar={mudar} />
     </>
   )
 }
@@ -310,7 +313,7 @@ export function BrilhoESomDoObjetoFicha({ prop }: { prop: Prop }) {
       </p>
       {faz && (
         <>
-          <AjustesDoSom propId={prop.id} som={som} />
+          <AjustesDoSom som={som} mudar={(novo, arrasto) => setPropSom(prop.id, novo, arrasto)} />
           <Toggle label="Ouvir neste computador" checked={ouveAqui} describedBy={`${ids}-aqui`} onChange={ouvirOsObjetosNoEditor} />
           <p className="lb-field__hint" id={`${ids}-aqui`}>
             Vale para todos os objetos, só aqui no seu editor. Os jogadores continuam ouvindo.

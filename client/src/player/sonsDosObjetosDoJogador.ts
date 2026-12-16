@@ -1,5 +1,6 @@
 import type { CarregadorDeBytes } from '../lib/sons/aoVivo/motor'
-import { sonsAOuvir, type Ponto } from '../lib/sons/sonsDosObjetos/mistura'
+import { sonsAOuvir, type Ponto, type SomAOuvir } from '../lib/sons/sonsDosObjetos/mistura'
+import type { SomPelaPortaNoFio } from '../net/protocoloDoSomPelaPorta'
 import { criarSonsDosObjetos, type SonsDosObjetos } from '../lib/sons/sonsDosObjetos/tocador'
 import { PREFERENCIA_DE_SOM_PADRAO } from '../stores/somStore'
 import { criarCarregadorDaSala } from './carregadorDeSons'
@@ -31,17 +32,24 @@ export function ouvidosDaTela(state: Pick<EstadoDaTela, 'map' | 'ownTokens' | 'p
   return (state.map?.tokens ?? []).filter((token) => donos.has(token.id)).map(({ x, y }) => ({ x, y }))
 }
 
+/** SOM PELA PORTA (ideia 7): o som da sala chega pronto do mestre (volume e corte do agudo); vira uma voz do mesmo tocador. */
+export function vozDoSomPelaPorta(item: SomPelaPortaNoFio): SomAOuvir {
+  return { voz: `porta:${item.chave}`, som: item.som, ganho: item.som.volume, filtroHz: item.filtroHz }
+}
+
 export function instalarSonsDosObjetos(conexao: ConexaoDosObjetos, opcoes: OpcoesDosSonsDosObjetos = {}): () => void {
   const carregar = opcoes.carregar ?? criarCarregadorDaSala({ chave: () => conexao.chaveDaMidia(), buscar: (url, init) => fetch(url, init) })
   const tocador = opcoes.tocador ?? criarSonsDosObjetos(carregar, opcoes.ignorarPreferenciaGuardada === true ? { preferencia: () => PREFERENCIA_DE_SOM_PADRAO } : {})
-  let lidos: { map: EstadoDaTela['map']; own: EstadoDaTela['ownTokens']; grupo: EstadoDaTela['partyTokens']; status: EstadoDaTela['status'] } | null = null
+  let lidos: { map: EstadoDaTela['map']; own: EstadoDaTela['ownTokens']; grupo: EstadoDaTela['partyTokens']; status: EstadoDaTela['status']; porta: EstadoDaTela['somPelaPorta'] } | null = null
   const passo = (): void => {
-    const { map, ownTokens: own, partyTokens: grupo, status } = conexao.getState()
+    const { map, ownTokens: own, partyTokens: grupo, status, somPelaPorta: porta } = conexao.getState()
     // O estado muda por chat, dado, aviso: só interessa quando o mapa, as fichas dele ou a sala mudaram.
-    if (lidos !== null && lidos.map === map && lidos.own === own && lidos.grupo === grupo && lidos.status === status) return
-    lidos = { map, own, grupo, status }
+    if (lidos !== null && lidos.map === map && lidos.own === own && lidos.grupo === grupo && lidos.status === status && lidos.porta === porta) return
+    lidos = { map, own, grupo, status, porta }
     const comSom = status === 'playing' && map !== undefined ? map.props.filter((prop) => prop.som !== undefined) : []
-    tocador.atualizar(map === undefined || comSom.length === 0 ? [] : sonsAOuvir(comSom, ouvidosDaTela({ map, ownTokens: own, partyTokens: grupo }), map.grid))
+    const dosObjetos = map === undefined || comSom.length === 0 ? [] : sonsAOuvir(comSom, ouvidosDaTela({ map, ownTokens: own, partyTokens: grupo }), map.grid)
+    const pelaPorta = status === 'playing' ? (porta ?? []).map(vozDoSomPelaPorta) : []
+    tocador.atualizar([...dosObjetos, ...pelaPorta])
   }
   const desligar = conexao.subscribe(passo)
   passo()

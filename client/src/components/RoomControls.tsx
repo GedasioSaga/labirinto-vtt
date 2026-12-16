@@ -138,6 +138,10 @@ export interface RoomControlsProps {
   gente?: ReactNode
   /** O resumo da Gente fechada: "24 pessoas · Passeia". */
   resumoDaGente?: string
+  /** Ficha SOM DA SALA (som pela porta, ideia 7): `SomDaSalaControls`. Ausente omite a ficha. */
+  som?: ReactNode
+  /** O resumo do Som fechado: "Marteladas" ou "Calada". */
+  resumoDoSom?: string
 }
 
 interface RoomRotationFieldProps {
@@ -579,6 +583,8 @@ export function RoomControls({
   trava,
   gente,
   resumoDaGente,
+  som,
+  resumoDoSom,
 }: RoomControlsProps) {
   // Da store: ligar a chave "Nomes dos lugares" no Configurar cena, ou apagar
   // o nome, troca o estilo do título pela dica sem passar pelo App.
@@ -797,6 +803,12 @@ export function RoomControls({
         {gente !== undefined && (
           <FichaDaSalaLembrada id="gente" titulo="Gente de fundo" icone="grupo" padrao={false} resumo={resumoDaGente}>
             {gente}
+          </FichaDaSalaLembrada>
+        )}
+
+        {som !== undefined && (
+          <FichaDaSalaLembrada id="som" titulo="Som da sala" icone="som" padrao={false} resumo={resumoDoSom}>
+            {som}
           </FichaDaSalaLembrada>
         )}
 

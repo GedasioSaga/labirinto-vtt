@@ -1,0 +1,293 @@
+import type { MapData, Region, SomDaSala, Wall } from '../types/map'
+import { lerSomDoObjeto } from '../lib/brilhoESomDoObjeto'
+import { mapaDoPiso } from '../lib/pisos'
+import { ancestorsOf, pointInPolygonInclusive } from '../lib/roomNesting'
+import { CUSTO_DA_PORTA_FECHADA, custoAte, ondaDoBarulho, type OndaDoBarulho } from './vida/onda'
+
+/**
+ * O SOM PELA PORTA (ideia 7; protótipo aprovado em `docs/design/imersao/som-pela-porta/`, a conta em `ouvir.js`). O som
+ * da sala enche a sala e sai pelas portas: fora dela, o volume cai com a distância do CAMINHO, e cada porta fechada no
+ * meio abafa (tira volume e o agudo). Parede corta. A sala secreta fica calada para quem não a conhece, a menos que o
+ * mestre deixe vazar (aí sai baixo e abafado, sem lado).
+ *
+ * O caminho é a onda do barulho da rotina (`vida/onda.ts`), com a parede infinita (corta) e a porta fechada pesando
+ * `PESO_DA_PORTA` casas na escolha do caminho; a onda conta as portas fechadas do caminho (`barreiras`). O lado é a
+ * entrada do som na sala de quem ouve: a casa dela por onde a onda chega primeiro, nunca o lugar de verdade.
+ *
+ * Puro: o mapa, a sala e o ouvido entram; sai o que chega. Quem chama: `net/somPelaPortaNoHost.ts` (o que vai a cada
+ * jogadora) e `components/SomDaSalaControls.tsx` (o "quem ouve" do mestre).
+ */
+
+export const SOM_PELA_PORTA = {
+  /** Quanto cada porta fechada tira, quando a sala não diz (o 0,6 do protótipo). */
+  abafaPadrao: 0.6,
+  abafa: { min: 0.1, max: 1 },
+  vazaVolume: { min: 0.05, max: 1 },
+  /** Mais portas fechadas que isto no caminho, o som não passa. */
+  maxPortas: 3,
+  /** Corte do agudo (Hz): sem nada no meio, o pior abafado e a linha abaixo da qual se diz "abafado". */
+  aberto: 18_000,
+  fechado: 250,
+  abafado: 1_600,
+  /** O som que vaza da sala secreta: abafado como por uma parede grossa. */
+  corteDoVazamento: 420,
+  /** Abaixo disto ninguém percebe: não sai do mestre. */
+  minimo: 0.02,
+} as const
+
+/** O que a porta fechada pesa na escolha do caminho, em casas: a mesma porta da onda da rotina. */
+const PESO_DA_PORTA = CUSTO_DA_PORTA_FECHADA
+const TEXTO_MAX = 60
+export const TEXTO_PADRAO_DO_SOM = 'Um som'
+export const TEXTO_PADRAO_DO_VAZAMENTO = 'Algo atrás da parede'
+/** De que lado vem, em 8 lados, a partir de cima e no sentido do relógio. */
+export const LADOS_DO_SOM = ['vem de cima', 'vem de cima, à direita', 'vem da direita', 'vem de baixo, à direita', 'vem de baixo', 'vem de baixo, à esquerda', 'vem da esquerda', 'vem de cima, à esquerda'] as const
+
+export interface Ponto {
+  x: number
+  y: number
+}
+
+/** O que chega a um ouvido. */
+export interface ChegadaDoSom {
+  /** De 0 a 1, já com a distância e as portas. */
+  volume: number
+  /** O corte do agudo, em Hz. */
+  filtroHz: number
+  /** Portas fechadas (ou paredes, no vazamento) no caminho. */
+  portas: number
+  abafado: boolean
+  /** Índice em `LADOS_DO_SOM`; `null` = dentro da sala, vazamento, ou perto demais da entrada. */
+  lado: number | null
+  dentro: boolean
+  vaza: boolean
+}
+
+function preso(valor: unknown, { min, max }: { min: number; max: number }): number | null {
+  return typeof valor === 'number' && Number.isFinite(valor) ? Math.min(max, Math.max(min, valor)) : null
+}
+
+function textoLimpo(valor: unknown): string | undefined {
+  if (typeof valor !== 'string') return undefined
+  // Só o começo é aparado: quem digita 'Duas palavras' passa por 'Duas ' (o fim é aparado no fio).
+  const limpo = valor.replace(/\s+/g, ' ').replace(/^ /, '').slice(0, TEXTO_MAX)
+  return limpo === '' ? undefined : limpo
+}
+
+/** O som da sala lido do arquivo ou do painel: a base é a do objeto; o que é da porta, torto, só sai. */
+export function lerSomDaSala(valor: unknown): SomDaSala | undefined {
+  const base = lerSomDoObjeto(valor)
+  if (base === undefined || typeof valor !== 'object' || valor === null) return undefined
+  const som: SomDaSala = base
+  const abafa = preso(Reflect.get(valor, 'abafa'), SOM_PELA_PORTA.abafa)
+  if (abafa !== null) som.abafa = abafa
+  const texto = textoLimpo(Reflect.get(valor, 'texto'))
+  if (texto !== undefined) som.texto = texto
+  const vaza: unknown = Reflect.get(valor, 'vaza')
+  if (typeof vaza === 'object' && vaza !== null) {
+    const volume = preso(Reflect.get(vaza, 'volume'), SOM_PELA_PORTA.vazaVolume)
+    const textoDoVazamento = textoLimpo(Reflect.get(vaza, 'texto'))
+    if (volume !== null) som.vaza = textoDoVazamento === undefined ? { volume } : { volume, texto: textoDoVazamento }
+  }
+  return som
+}
+
+/** A sala lida do disco: som torto some e a sala fica calada. */
+export function lerSomDaSalaDoArquivo(sala: Region): Region {
+  if (!Object.hasOwn(sala, 'som')) return sala
+  const som = lerSomDaSala(sala.som)
+  const { som: _cru, ...resto } = sala
+  return som === undefined ? resto : { ...resto, som }
+}
+
+/** A sala como vai ao jogador: sem o som (ele recebe só o que ouviria, pelo `somPelaPorta`). */
+export function salaSemSom(sala: Region): Region {
+  if (!Object.hasOwn(sala, 'som')) return sala
+  const { som: _som, ...resto } = sala
+  return resto
+}
+
+/** Troca o som de uma sala; `undefined` tira. O mesmo som devolve o mesmo mapa (sem passo vazio no desfazer). */
+export function comSomDaSalaNoMapa<M extends { regions: Region[] }>(map: M, id: string, som: SomDaSala | undefined): M {
+  const antes = map.regions.find((r) => r.id === id)
+  if (antes === undefined) return map
+  const lido = som === undefined ? undefined : lerSomDaSala(som)
+  const { som: _velho, ...semSom } = antes
+  const depois: Region = lido === undefined ? semSom : { ...semSom, som: lido }
+  if (JSON.stringify(depois) === JSON.stringify(antes)) return map
+  return { ...map, regions: map.regions.map((r) => (r === antes ? depois : r)) }
+}
+
+/** O som tocando agora, ou nada: sem som ou desligado pelo mestre. */
+export function somDaSalaLigado(sala: Pick<Region, 'som'>): SomDaSala | undefined {
+  return sala.som === undefined || sala.som.desligado === true ? undefined : sala.som
+}
+
+/** Escondida dos jogadores: secreta ou oculta, ela ou a sala de fora. */
+export function salaEscondida(regions: readonly Region[], sala: Region): boolean {
+  return [sala, ...ancestorsOf(regions, sala.id)].some((r) => r.secret === true || r.hidden === true)
+}
+
+/** Quanto sobra depois de `n` portas fechadas. */
+export function pelaPorta(abafa: number, n: number): number {
+  return Math.pow(1 - abafa, 1.3 * n)
+}
+
+/** Quanto sobra na distância `d` (casas) de um alcance. */
+export function pelaDistancia(d: number, alcance: number): number {
+  return alcance > 0 ? Math.pow(Math.max(0, 1 - d / alcance), 1.6) : 0
+}
+
+/** O corte do agudo: porta fechada tira o agudo, e o ar tira um pouco. */
+export function corteDoAgudo(abafa: number, n: number, d: number): number {
+  const { aberto, fechado } = SOM_PELA_PORTA
+  const k = 1 - Math.pow(1 - abafa, n)
+  const ar = aberto * Math.pow(0.35, Math.min(1, d / 14))
+  return Math.max(fechado, ar * Math.pow(fechado / aberto, Math.pow(k, 0.7)))
+}
+
+/** A palavra do volume, a mesma do protótipo. */
+export function palavraDoVolume(v: number): string {
+  return v >= 0.5 ? 'alto' : v >= 0.2 ? 'médio' : v >= 0.07 ? 'baixinho' : 'quase nada'
+}
+
+function caixaDe(pontos: readonly Ponto[]): { x1: number; y1: number; x2: number; y2: number } {
+  let x1 = Infinity
+  let y1 = Infinity
+  let x2 = -Infinity
+  let y2 = -Infinity
+  for (const p of pontos) {
+    x1 = Math.min(x1, p.x)
+    y1 = Math.min(y1, p.y)
+    x2 = Math.max(x2, p.x)
+    y2 = Math.max(y2, p.y)
+  }
+  return { x1, y1, x2, y2 }
+}
+
+/** Um ponto de dentro da sala, de onde a onda sai: o meio, ou o meio da caixa, ou o primeiro canto. */
+function meioDaSala(sala: Region): Ponto {
+  const n = sala.points.length
+  const meio = { x: sala.points.reduce((s, p) => s + p.x, 0) / Math.max(1, n), y: sala.points.reduce((s, p) => s + p.y, 0) / Math.max(1, n) }
+  if (pointInPolygonInclusive(meio, sala.points)) return meio
+  const c = caixaDe(sala.points)
+  const daCaixa = { x: (c.x1 + c.x2) / 2, y: (c.y1 + c.y2) / 2 }
+  return pointInPolygonInclusive(daCaixa, sala.points) ? daCaixa : (sala.points[0] ?? meio)
+}
+
+/** As casas da onda com o meio dentro (ou fora) de um contorno, com a distância pura (sem o peso das portas). */
+function menorDistancia(onda: OndaDoBarulho, grid: number, contorno: readonly Ponto[], dentro: boolean): { d: number; meio: Ponto } | null {
+  const c = dentro ? caixaDe(contorno) : null
+  const col1 = c === null ? onda.coluna : Math.max(onda.coluna, Math.floor(c.x1 / grid))
+  const col2 = c === null ? onda.coluna + onda.largura - 1 : Math.min(onda.coluna + onda.largura - 1, Math.floor(c.x2 / grid))
+  const lin1 = c === null ? onda.linha : Math.max(onda.linha, Math.floor(c.y1 / grid))
+  const lin2 = c === null ? onda.linha + onda.altura - 1 : Math.min(onda.linha + onda.altura - 1, Math.floor(c.y2 / grid))
+  let melhor: { d: number; meio: Ponto } | null = null
+  for (let l = lin1; l <= lin2; l += 1) {
+    for (let col = col1; col <= col2; col += 1) {
+      const i = (l - onda.linha) * onda.largura + (col - onda.coluna)
+      const custo = onda.custo[i] ?? Infinity
+      if (!Number.isFinite(custo)) continue
+      const d = custo - PESO_DA_PORTA * (onda.barreiras?.[i] ?? 0)
+      if (melhor !== null && d >= melhor.d) continue
+      const meio = { x: (col + 0.5) * grid, y: (l + 0.5) * grid }
+      if (pointInPolygonInclusive(meio, contorno) !== dentro) continue
+      melhor = { d, meio }
+    }
+  }
+  return melhor
+}
+
+/** A onda de uma sala com som, já com o quanto o som anda dentro dela até sair (o "enche a sala"). */
+interface OndaDaSala {
+  onda: OndaDoBarulho
+  /** Distância pura do meio da sala até a primeira casa de fora: o que se desconta de quem está fora. */
+  saida: number
+}
+
+const guardadas = new WeakMap<readonly Wall[], WeakMap<Region, Map<string, OndaDaSala>>>()
+
+function ondaDaSala(map: MapData, sala: Region, alcance: number, vaza: boolean): OndaDaSala {
+  const piso = sala.piso ?? 0
+  const paredes = mapaDoPiso(map, piso).walls
+  const porSala = guardadas.get(paredes) ?? new WeakMap<Region, Map<string, OndaDaSala>>()
+  guardadas.set(paredes, porSala)
+  const daSala = porSala.get(sala) ?? new Map<string, OndaDaSala>()
+  porSala.set(sala, daSala)
+  const chave = `${map.grid}|${alcance}|${vaza ? 1 : 0}`
+  const guardada = daSala.get(chave)
+  if (guardada !== undefined) return guardada
+  const c = caixaDe(sala.points)
+  const raio = Math.hypot(c.x2 - c.x1, c.y2 - c.y1) / 2 / Math.max(1, map.grid)
+  // Vazando, a parede conta como mais uma porta fechada; sem vazar, a parede corta (custo infinito).
+  const custos = { porta: PESO_DA_PORTA, parede: vaza ? PESO_DA_PORTA : Number.POSITIVE_INFINITY }
+  const onda = ondaDoBarulho(map, meioDaSala(sala), alcance + raio + PESO_DA_PORTA * SOM_PELA_PORTA.maxPortas + 1, piso, custos)
+  const fora = menorDistancia(onda, map.grid, sala.points, false)
+  const nova = { onda, saida: fora === null ? 0 : fora.d }
+  daSala.set(chave, nova)
+  return nova
+}
+
+/** De que lado vem, arredondado aos 8 lados; `null` perto demais. */
+function ladoDe(ouvido: Ponto, entrada: Ponto, grid: number): number | null {
+  const dx = entrada.x - ouvido.x
+  const dy = entrada.y - ouvido.y
+  if (Math.hypot(dx, dy) < 0.6 * grid) return null
+  return ((Math.round((Math.atan2(dx, -dy) * 180) / Math.PI / 45) % 8) + 8) % 8
+}
+
+export interface OpcoesDoOuvido {
+  /** Quem ouve já conhece a sala escondida (descobriu, ou está dentro). */
+  conhece: boolean
+}
+
+/**
+ * O que chega a UM ouvido vindo do som da sala; `null` = nada (longe, as portas seguram, parede, ou sala secreta).
+ * O ouvido dentro da sala ouve inteiro, mesmo escondida.
+ */
+export function chegadaDoSom(map: MapData, sala: Region, ouvido: Ponto, opcoes: OpcoesDoOuvido): ChegadaDoSom | null {
+  const som = somDaSalaLigado(sala)
+  if (som === undefined || !(map.grid > 0) || sala.points.length < 3) return null
+  const { aberto, minimo } = SOM_PELA_PORTA
+  if (pointInPolygonInclusive(ouvido, sala.points)) return { volume: som.volume, filtroHz: aberto, portas: 0, abafado: false, lado: null, dentro: true, vaza: false }
+  const escondida = salaEscondida(map.regions, sala) && !opcoes.conhece
+  if (escondida && som.vaza === undefined) return null
+  const abafa = som.abafa ?? SOM_PELA_PORTA.abafaPadrao
+  const { onda, saida } = ondaDaSala(map, sala, som.alcance, escondida)
+  const custo = custoAte(onda, ouvido, map.grid)
+  if (!Number.isFinite(custo)) return null
+  const casa = { c: Math.floor(ouvido.x / map.grid) - onda.coluna, l: Math.floor(ouvido.y / map.grid) - onda.linha }
+  const portas = onda.barreiras?.[casa.l * onda.largura + casa.c] ?? 0
+  if (portas > SOM_PELA_PORTA.maxPortas) return null
+  const d = Math.max(0, custo - PESO_DA_PORTA * portas - saida)
+  if (escondida && som.vaza !== undefined) {
+    const volume = som.volume * som.vaza.volume * pelaDistancia(d, som.alcance)
+    return volume < minimo ? null : { volume, filtroHz: SOM_PELA_PORTA.corteDoVazamento, portas, abafado: true, lado: null, dentro: false, vaza: true }
+  }
+  const volume = som.volume * pelaDistancia(d, som.alcance) * pelaPorta(abafa, portas)
+  if (volume < minimo) return null
+  const filtroHz = corteDoAgudo(abafa, portas, d)
+  // O lado é a entrada do som na sala de quem ouve (a casa dela onde a onda chega primeiro); fora de sala, sem lado.
+  const ondeOuve = map.regions.find((r) => r.room !== undefined && r.id !== sala.id && (r.piso ?? 0) === (sala.piso ?? 0) && pointInPolygonInclusive(ouvido, r.points))
+  const entrada = ondeOuve === undefined ? null : menorDistancia(onda, map.grid, ondeOuve.points, true)
+  return { volume, filtroHz, portas, abafado: filtroHz < SOM_PELA_PORTA.abafado, lado: entrada === null ? null : ladoDe(ouvido, entrada.meio, map.grid), dentro: false, vaza: false }
+}
+
+/** O melhor que chega a qualquer um dos ouvidos (as fichas de uma jogadora). */
+export function chegadaParaOuvidos(map: MapData, sala: Region, ouvidos: readonly Ponto[], opcoes: OpcoesDoOuvido): ChegadaDoSom | null {
+  let melhor: ChegadaDoSom | null = null
+  for (const ouvido of ouvidos) {
+    const chegada = chegadaDoSom(map, sala, ouvido, opcoes)
+    if (chegada !== null && (melhor === null || chegada.volume > melhor.volume)) melhor = chegada
+  }
+  return melhor
+}
+
+/** A frase do que se ouve: "Marteladas, abafado, vem da direita". */
+export function fraseDoSom(texto: string, abafado: boolean, lado: number | null): string {
+  const partes = [texto]
+  if (abafado) partes.push('abafado')
+  const ladoTexto = lado === null ? undefined : LADOS_DO_SOM[lado]
+  if (ladoTexto !== undefined) partes.push(ladoTexto)
+  return partes.join(', ')
+}

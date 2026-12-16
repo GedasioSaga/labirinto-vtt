@@ -5,6 +5,7 @@ import { comFurtividadeDaCena } from '../../lib/vida/furtividade'
 import { comFichasNoPadrao, comTamanhoAoEntrar, fichasForaDoPadrao } from '../../lib/tamanhoAoEntrar'
 import { comBarraPassagemNoMapa, comTapaVisaoNoMapa } from '../../lib/obstaculosDeObjeto'
 import { comAlarmeNoMapa, comBrilhoNoMapa, comSomNoMapa } from '../../lib/brilhoESomDoObjeto'
+import { comSomDaSalaNoMapa } from '../../regras/somPelaPorta'
 import { comComportaTrocada, comCorteDaComporta } from '../../lib/agua/comporta'
 import { comFichasEmpurradas } from '../../lib/agua/empurraoDaComporta'
 import { comMetalicoNoMapa } from '../../lib/metalDoMapa'
@@ -100,6 +101,8 @@ export function criarFatiaDaCena(ctx: ContextoDaStore) {
     setPropCortaAgua: (id, corte, arrasto) => passoSeMudou((map) => comFichasEmpurradas(map, comCorteDaComporta(map, id, corte)), arrasto === undefined ? undefined : `cortaAgua-${arrasto}-${id}`),
     setPropSom: (id, som, arrasto) => passoSeMudou((map) => comSomNoMapa(map, id, som), arrasto === undefined ? undefined : `som-${arrasto}-${id}`),
     setPropAlarme: (id) => passoSeMudou((map) => comAlarmeNoMapa(map, id)),
+    // SOM PELA PORTA (ideia 7): o arrasto de um deslizante vira um passo só no desfazer.
+    setRegionSom: (id, som, arrasto) => passoSeMudou((map) => comSomDaSalaNoMapa(map, id, som), arrasto === undefined ? undefined : `som-sala-${arrasto}-${id}`),
     setPropLinkedPath: (id, path) => withHistory((map) => ({
       ...map,
       props: map.props.map((p) => (p.id === id ? { ...p, linkedMapPath: path } : p)),

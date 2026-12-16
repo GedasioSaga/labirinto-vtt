@@ -269,7 +269,20 @@ const PORAO_QUE_INUNDA: MapData['regions'][number] = {
 
 function cenaDaMasmorra(): MapData {
   const mapa = { ...createEmptyMap('map_masmorra', 'Masmorra', 1536, 1152, 64), vidaDaCena: VIDA_DA_MASMORRA }
-  return { ...mapa, tokens: [boneco('t_goblin', 'Goblin', null, 160, 160, { health: { current: 10, max: 10, shownToPlayers: false }, vida: VIDA_DO_GOBLIN }), MOCA_DO_CESTO], gente: [GENTE_DO_PATIO], props: [SINO_DA_MASMORRA, SINO_DESLIGADO, CANHAO_DA_MURALHA], gas: GAS_DA_MASMORRA }
+  return { ...mapa, tokens: [boneco('t_goblin', 'Goblin', null, 160, 160, { health: { current: 10, max: 10, shownToPlayers: false }, vida: VIDA_DO_GOBLIN }), MOCA_DO_CESTO], gente: [GENTE_DO_PATIO], props: [SINO_DA_MASMORRA, SINO_DESLIGADO, CANHAO_DA_MURALHA], gas: GAS_DA_MASMORRA, regions: [OFICINA_QUE_MARTELA] }
+}
+
+/** SOM PELA PORTA (ideia 7): a oficina da Masmorra, com o som que sai pela porta, o abafa, o texto e o vazamento da secreta. */
+const OFICINA_QUE_MARTELA: MapData['regions'][number] = {
+  id: 'r_oficina',
+  points: [{ x: 0, y: 0 }, { x: 320, y: 0 }, { x: 320, y: 320 }, { x: 0, y: 320 }],
+  tag: 'sala',
+  fillColor: '#444444',
+  fillPattern: 'solid',
+  data: {},
+  room: { shape: 'rect', name: 'Oficina' },
+  secret: true,
+  som: { fonte: 'pronto:maquina', volume: 0.7, alcance: 12, aCada: { min: 8, max: 20 }, abafa: 0.45, texto: 'Marteladas', vaza: { volume: 0.35, texto: 'Algo bate do outro lado' } },
 }
 
 /**
@@ -714,6 +727,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(mapaDaCenaDeFundo(MASMORRA).tokens.find((t) => t.id === 't_goblin')?.health).toEqual({ current: 3, max: 10, shownToPlayers: false })
     expect(reaberta.adventure?.jeitos, 'Meus jeitos (R2.4)').toEqual([JEITO_DO_GOBLIN])
     expect(mapaDaCenaDeFundo(MASMORRA).gas, 'o gás pintado (Perigo › Gás) volta com a grade, o oculto e a resposta pronta').toEqual(GAS_DA_MASMORRA)
+    expect(mapaDaCenaDeFundo(MASMORRA).regions, 'o som da sala (som pela porta) volta com o abafa, o texto e o vazamento').toEqual([OFICINA_QUE_MARTELA])
     expect(useMapStore.getState().map.aguas?.find((a) => a.id === idDaEnchente)?.enchente, 'a sala que inunda volta parada no nível guardado').toEqual(enchenteGravada)
     expect(JSON.parse(disco.textos.get(CAMINHO_DA_VILA) ?? 'null'), 'map.json no formato 3').toMatchObject({ versaoDoFormato: 3 })
 
