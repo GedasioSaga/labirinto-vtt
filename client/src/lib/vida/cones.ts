@@ -4,6 +4,8 @@ import { watchConePolygon } from '../npcWatch'
 import { chaoQueLimita } from '../offFloor'
 import { mapaDoPiso, pisoDe } from '../pisos'
 import { type Segment, visionSegments } from '../visibility'
+import type { FichaComVida } from './fichas'
+import { fichasComVidaDe } from './naCena'
 
 /**
  * OS CONES DOS GUARDAS (R0.3 da rotina de NPC): cada ficha com vida olha para onde anda, num cone de 80° e 9 casas
@@ -58,6 +60,13 @@ function pertoDe(segmentos: readonly Segment[], x: number, y: number, alcance: n
   const y1 = y - alcance
   const y2 = y + alcance
   return segmentos.filter((s) => Math.max(s.x1, s.x2) >= x1 && Math.min(s.x1, s.x2) <= x2 && Math.max(s.y1, s.y2) >= y1 && Math.min(s.y1, s.y2) <= y2)
+}
+
+/** Os ângulos das fichas com vida desta cena (a que ainda não andou olha para leste). */
+export function angulosDaCena(map: MapData, fichas: ReadonlyMap<string, FichaComVida>): Map<string, number> {
+  const angulos = new Map<string, number>()
+  for (const id of fichasComVidaDe(map)) angulos.set(id, fichas.get(id)?.ang ?? 0)
+  return angulos
 }
 
 /**

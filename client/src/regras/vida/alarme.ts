@@ -36,6 +36,10 @@ export const ALARME = {
   gritoCasas: 10,
   /** O grito chama no máximo tantos vizinhos. */
   vizinhos: 2,
+  /** O susto do tiro e do barulho do mestre: a fuga e a volta cabem nos 10 s do pico da medida (R0.3). */
+  sustoDoTiroMs: 6000,
+  /** O susto do alarme, da luta e do tiro da história: corre para longe e volta aos poucos em 60 s (`DESENHO.md` §6). */
+  sustoDoAlarmeMs: 60_000,
 } as const
 export type AjusteDoAlarme = { readonly [K in keyof typeof ALARME]: number }
 

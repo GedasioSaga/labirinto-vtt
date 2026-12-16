@@ -4,29 +4,30 @@ import { comPortasDoNpc } from '../lib/caminhamento/tiqueDosNpcs'
 import { chaveDaVida, comFichasMovidas, type FichaComVida, type MovimentoDaVida, passoDasFichasComVida } from '../lib/vida/fichas'
 import { chaveDaLinha, linhaDeAgora, lugarDaHora, lugarFixo, quantosMudamNaHora } from '../lib/vida/dia'
 import { estaCongelada } from '../regras/congelado'
-import { conesDasFichasComVida, type ConeDaFicha } from '../lib/vida/cones'
+import { angulosDaCena, conesDasFichasComVida, type ConeDaFicha } from '../lib/vida/cones'
 import { chaveDoFigurante, passoDaGente } from '../lib/vida/gente/passo'
 import { ALCANCE_DO_TIRO } from '../lib/vida/ouvir'
 import { type AvisosDaCena, avisosQueValem, SEM_AVISOS, tiroNaCena } from '../lib/vida/tiro'
 import { algumaCenaComVida, fichasComVidaDe, temGente } from '../lib/vida/naCena'
-import { type BarulhoNaCena, barulhoNaCena, type OuvidosDoGuarda } from '../lib/vida/barulho'
+import { barulhoNaCena } from '../lib/vida/barulho'
 import { vidaDaCenaCompleta } from '../types/mapa/vida'
-import { type AndarDoJogador, olhosNaCena } from '../lib/vida/olhosNaCena'
-import { adiarFicha, ehGuarda, type EventoDoGuarda, GUARDA, guardasNaCena, todosEsquecem, vistaDoJuiz } from '../lib/vida/guarda'
-import { acalmar, adiarAlarme, type AlarmeDaCena, CENA_CALMA, cenaSemNada, comNivel, type NivelDaCena, nivelDepois } from '../regras/vida/alarme'
-import { comecarLuta, guardasEntram, guardasNaoEntram, type LutaDaCena, paradosPelaLuta, terminarLuta } from '../lib/vida/luta'
+import { olhosNaCena } from '../lib/vida/olhosNaCena'
+import { andarDosJogadores, esquecerOCaminho, novoCaminhoDosJogadores } from '../lib/vida/caminhoDosJogadores'
+import { juizesDepois, vistosDepois } from '../lib/vida/juizes'
+import { gritosEToques } from '../lib/vida/gritosEToques'
+import { adiarAVida } from '../lib/vida/pausaDaVida'
+import { ehGuarda, type EventoDoGuarda, guardasNaCena, todosEsquecem } from '../lib/vida/guarda'
+import { acalmar, ALARME, CENA_CALMA, cenaSemNada, comNivel, nivelDepois } from '../regras/vida/alarme'
+import { comecarLuta, guardasEntram, guardasNaoEntram, paradosPelaLuta, terminarLuta } from '../lib/vida/luta'
 import { pisoDe } from '../lib/pisos'
 import { chamarACacada, toqueNaCena } from '../lib/vida/alarmeNaCena'
-import { gritoNaCena } from '../lib/vida/grito'
-import { type JuizDaFicha, juizDepois, novoJuiz } from '../regras/vida/juiz'
+import type { JuizDaFicha } from '../regras/vida/juiz'
 import type { SuspeitaDeUm } from '../lib/vida/suspeita'
-import { JANELA_DO_PASSO_MS } from '../regras/vida/passo'
-import { furtividadeDe, type FurtividadeNoFio, type PorQueNaoPedra, pedraPode, proximaPedra, VOO_DA_PEDRA_MS } from '../regras/vida/furtividade'
+import { furtividadeDe, type FurtividadeNoFio, pedraPode, proximaPedra, VOO_DA_PEDRA_MS } from '../regras/vida/furtividade'
 import { depoisDosGuardas, escurosDaCena, FURTIVIDADE_DA_FICHA_ZERO, telasDaFurtividade, type FurtividadeDaFicha, passosNaCena } from '../lib/vida/furtividade'
 import { segmentosDoPiso } from '../lib/vida/cones'
 import { segmentsIntersect } from '../lib/collision'
-import type { ModoDoBarulho } from '../types/mapa/vida'
-import { type CenaDaVida, type Figurante, MAIOR_PASSO_DA_VIDA_MS, PASSO_DA_GENTE_MS, PASSO_DA_VIDA_MS, type Ponto } from '../lib/vida/tipos'
+import { type CenaDaVida, type Figurante, MAIOR_PASSO_DA_VIDA_MS, PASSO_DA_GENTE_MS, PASSO_DA_VIDA_MS } from '../lib/vida/tipos'
 import { SONDA_LIGADA } from '../lib/sondaDeDesempenho'
 import type { MapData, Periodo } from '../types/map'
 import { sustoDaArea } from '../lib/vida/gente/area'
@@ -34,6 +35,7 @@ import { vistaDosJogadores } from '../lib/vida/gente/aVista'
 import { assustarGente } from '../lib/vida/gente/susto'
 import type { HostScene, HostWorld } from '../net/hostSession'
 import { periodoDaSessao, subscribeToOpenings, useAdventureStore } from './adventureStore'
+import type { VidaState } from './vida/estado'
 import { useMapStore } from './mapStore'
 import { agoraDosNpcs, assinarPausa, usePausaDosNpcsStore } from './pausaDosNpcsStore'
 import { usePatrulhaAndandoStore } from './patrulhaAndandoStore'
@@ -57,92 +59,6 @@ import { motorDosNpcs, regarAgenda, useRotinaAndandoStore } from './rotinaAndand
  * tempo que passou de verdade (até `MAIOR_PASSO_DA_VIDA_MS`), então a gente não fica
  * mais lenta. Se o relógio ficar de todo parado, é a pausa do R0.4.
  */
-interface VidaState {
-  /** Os figurantes de cada cena (id da cena; `''` no mapa solto). */
-  gente: ReadonlyMap<string, readonly Figurante[]>
-  /** O passeio de cada ficha com vida (a sala, o alvo, o trecho, a espera). */
-  fichas: ReadonlyMap<string, FichaComVida>
-  /** O cone de cada ficha com vida, por cena (R0.3), refeito a cada tique. */
-  cones: ReadonlyMap<string, readonly ConeDaFicha[]>
-  /** As marcas "?"/"!" e as ondas do barulho no ar, por cena (R0.3). */
-  avisos: ReadonlyMap<string, AvisosDaCena>
-  /** R3.2: a suspeita de cada guarda (id da ficha) sobre cada ficha de jogador. Da sessão: nunca vai ao jogador nem ao arquivo. */
-  suspeitas: ReadonlyMap<string, ReadonlyMap<string, SuspeitaDeUm>>
-  /** R3.1: o que cada guarda ouviu e até quando está arisco. Da sessão. */
-  ouvidos: ReadonlyMap<string, OuvidosDoGuarda>
-  /**
-   * R4.2, O JUIZ DE CADA FICHA DE JOGADOR (`regras/vida/juiz.ts`, o mesmo da prova das 200 perseguições): o alcance que
-   * espera o mestre e a "pega" (presa ou na luta). Da sessão. Só a "pega" chega à jogadora (a ficha presa fica
-   * congelada), e só depois da decisão do mestre.
-   */
-  juizes: ReadonlyMap<string, JuizDaFicha>
-  /** R4.1, "Só me avisa": quem viu quem, até quando a linha fica no cartão do mestre. */
-  vistos: ReadonlyArray<{ readonly guarda: string; readonly ficha: string; readonly ate: number }>
-  /**
-   * R4.3, O ALARME E O NÍVEL DE CADA CENA (`regras/vida/alarme.ts`): Calmo, Atento ou Caçada, o alarme que toca e as cordas
-   * cortadas. Da sessão: nunca vai ao mapa, ao arquivo nem ao jogador. Cena ausente = calma.
-   */
-  alarmes: ReadonlyMap<string, AlarmeDaCena>
-  /** R4.3: muda o alarme da cena (calar, cortar a corda, consertar) na hora, mesmo com o relógio andando. */
-  mudarOAlarme: (mudar: (a: AlarmeDaCena, agora: number) => AlarmeDaCena, sceneId?: string) => void
-  /** R4.3: o mestre põe a cena num nível; a Caçada manda os guardas ao último lugar visto (se houver). */
-  mudarNivel: (nivel: NivelDaCena, sceneId?: string) => void
-  /** R4.3: o mestre toca o alarme `objeto` (a corda cortada não toca). Devolve se tocou. */
-  tocarAlarme: (objeto: string, sceneId?: string) => boolean
-  /** R4.3, "Acalmar também": todos esquecem (as presas ficam soltas) e a cena volta a Calmo, sem som. */
-  acalmarACena: (sceneId?: string) => void
-  /**
-   * R4.4, A LUTA DE CADA CENA (`lib/vida/luta.ts`): onde, desde quando, os guardas que ouviram e os que entraram. Da
-   * sessão: nunca vai ao mapa, ao arquivo nem ao jogador. Enquanto dura, os NPCs com vida da cena param.
-   */
-  lutas: ReadonlyMap<string, LutaDaCena>
-  /** R4.4: a luta começa junto da ficha `ficha` ("Abrir batalha"); `dentro` = os guardas que já estão nela. */
-  comecarALuta: (ficha: string, dentro: readonly string[], sceneId?: string) => void
-  /** R4.4: o mestre decide se os guardas que ouviram entram. */
-  guardasDaLuta: (entram: boolean, sceneId?: string) => void
-  /** R4.4, "A luta acabou": quem estava nela volta à rotina e ninguém mais fica parado. */
-  terminarALuta: (sceneId?: string) => void
-  /**
-   * R4.2, A MÃO DO MESTRE NOS GUARDAS: aplica uma ação pura de `lib/vida/guarda.ts` (prender, soltar, deixar passar,
-   * parar...) no estado de agora; `folga` zera a suspeita de todos os guardas sobre essa ficha (solto por um, solto por
-   * todos). O juiz e a ficha presa se acertam na hora.
-   */
-  mudarOsGuardas: (mudar: (fichas: ReadonlyMap<string, FichaComVida>, agora: number) => Map<string, FichaComVida>, folga?: readonly string[]) => void
-  /** R3.2: as fichas dos jogadores da sala (quem a doApp diz que joga): só elas enchem a suspeita. */
-  fichasDosJogadores: ReadonlySet<string>
-  definirFichasDosJogadores: (ids: ReadonlySet<string>) => void
-  /** Um tiro (o pico do R0.3) em `origem`, na cena `sceneId` (padrão: a aberta). Devolve quantos ouviram. */
-  tiro: (origem: Ponto, opcoes?: { sceneId?: string; piso?: number; alcance?: number; sustoMs?: number }) => { gente: number; fichas: number }
-  /**
-   * R3.3, O RUÍDO DO MESTRE: o barulho numa cena com vida, com o mesmo alcance do som dos jogadores. A linha da Cena
-   * (Não, Me avisa, Ouvem) diz se os NPCs reagem; `jogadoresQueOuviram` vira a causa das marcas. `null` = cena sem vida.
-   */
-  barulho: (origem: Ponto, opcoes: { alcance: number; jogadoresQueOuviram: readonly string[]; sceneId?: string; piso?: number; deixado?: boolean; modo?: ModoDoBarulho }) => BarulhoNaCena | null
-  /**
-   * R5.1, A FURTIVIDADE DE CADA FICHA DE JOGADOR (`lib/vida/furtividade.ts`): o passo que soa, a pedra, a lanterna, a
-   * borda e o "Te viram". Da sessão: nunca vai ao mapa nem ao arquivo; ao jogador vai só o que a tela dele mostra.
-   */
-  furtividade: ReadonlyMap<string, FurtividadeDaFicha>
-  /** R5.2: a tela da furtividade de cada ficha de jogador, por cena (`telasDaFurtividade`). Sai só pelo `net/vidaNoHost.ts`. */
-  telasDaFurtividade: ReadonlyMap<string, ReadonlyMap<string, FurtividadeNoFio>>
-  /** R5.1: a ficha joga uma pedra em `alvo` (até 6 casas, onde ela vê, uma a cada 10 s); o barulho sai onde ela cai. */
-  jogarPedra: (tokenId: string, alvo: Ponto, opcoes?: { sceneId?: string; jogadoresQueOuviram?: readonly string[] }) => { ok: true } | { ok: false; porque: PorQueNaoPedra | 'semCena' }
-  /** R5.1: acende ou apaga a lanterna da ficha (só vale com a Furtividade ligada na cena). */
-  acenderLanterna: (tokenId: string, acesa: boolean) => void
-  /** Um tique do relógio. */
-  darPasso: () => void
-  /** R2.3, "Já estar lá": cada ficha com dia aparece no lugar da hora da sessão de agora. Devolve quantas mudaram. */
-  porNaHora: () => number
-  /**
-   * R1.2, O SUSTO DA ÁREA (o botão do painel da gente): a gente dela corre para longe do meio da sala e volta aos poucos,
-   * todos até o fim da volta da área (`AreaDeGente.susto`, 60 s); enquanto isso, ninguém nasce nela. Devolve quantos correram.
-   */
-  assustarAArea: (areaId: string, sceneId?: string) => number
-  /** R1.2, "Falo com aquele ali": o figurante sai da multidão (virou ficha no mapa). */
-  tirarFigurante: (id: number, sceneId?: string) => void
-  /** Tira os figurantes e esquece os passeios (o mapa fica como está). */
-  reset: () => void
-}
 
 /** O id da "cena" do mapa solto: fora de aventura só existe o mapa aberto. */
 const MAPA_SOLTO = ''
@@ -249,23 +165,6 @@ function largarPedidos(gente: VidaState['gente'], fichas: VidaState['fichas']): 
 }
 
 /**
- * Ao retomar da pausa, as esperas andam junto com o tempo pausado (como as da rotina). R4.4, OS DOIS RELÓGIOS: o dos
- * NPCs parou (`agoraDosNpcs`), então tudo o que conta nele anda o tempo pausado: as fases do guarda, a folga, o
- * alarme tocando, o nível da cena e a luta. O relógio da mesa (o mestre, os jogadores, a batalha) nunca parou.
- */
-function adiar(s: Pick<VidaState, 'gente' | 'fichas' | 'alarmes' | 'lutas'>, ms: number): Pick<VidaState, 'gente' | 'fichas' | 'alarmes' | 'lutas'> {
-  const genteDepois = new Map<string, readonly Figurante[]>()
-  for (const [sceneId, lista] of s.gente) genteDepois.set(sceneId, lista.map((f) => ({ ...f, esperaAte: f.esperaAte + ms, desisteEm: f.desisteEm + ms })))
-  const fichasDepois = new Map<string, FichaComVida>()
-  for (const [tokenId, f] of s.fichas) fichasDepois.set(tokenId, adiarFicha(f, ms))
-  const alarmes = new Map<string, AlarmeDaCena>()
-  for (const [sceneId, a] of s.alarmes) alarmes.set(sceneId, adiarAlarme(a, ms))
-  const lutas = new Map<string, LutaDaCena>()
-  for (const [sceneId, l] of s.lutas) lutas.set(sceneId, { ...l, desde: l.desde + ms })
-  return { gente: genteDepois, fichas: fichasDepois, alarmes, lutas }
-}
-
-/**
  * A MEDIDA DO R0.3: quanto levou cada tique, a conta dos cones e a de quem ouviu (ms). Só guarda com a sonda ligada
  * (`scripts/medir-desempenho.cjs`); o spec lê por `window.__labSonda.medidasDaVida`.
  */
@@ -274,39 +173,10 @@ function anotar(lista: number[], ms: number): void {
   if (SONDA_LIGADA) lista.push(ms)
 }
 
-/** Os ângulos das fichas com vida desta cena (a que ainda não andou olha para leste). */
-function angulosDaCena(map: MapData, fichas: ReadonlyMap<string, FichaComVida>): Map<string, number> {
-  const angulos = new Map<string, number>()
-  for (const id of fichasComVidaDe(map)) angulos.set(id, fichas.get(id)?.ang ?? 0)
-  return angulos
-}
-
 let proximaOnda = 1
 
-/**
- * R3.2, O CAMINHO DE CADA JOGADOR: onde cada ficha de jogador estava no último tique (e em que cena) e quantas casas
- * andou em cada tique dos últimos 3 s. A suspeita conta o caminho, não só a chegada.
- */
-const ultimaPosicao = new Map<string, { sceneId: string; x: number; y: number }>()
-const andanca = new Map<string, Array<{ t: number; casas: number }>>()
-
-/** O andar de cada ficha de jogador desta cena neste tique (e anota a posição para o próximo). */
-function andarDosJogadores(sceneId: string, map: MapData, jogadores: ReadonlySet<string>, agora: number): Map<string, AndarDoJogador> {
-  const andar = new Map<string, AndarDoJogador>()
-  if (jogadores.size === 0 || map.grid <= 0) return andar
-  for (const t of map.tokens) {
-    if (!jogadores.has(t.id)) continue
-    const antes = ultimaPosicao.get(t.id)
-    const andouCasas = antes === undefined || antes.sceneId !== sceneId ? 0 : Math.hypot(t.x - antes.x, t.y - antes.y) / map.grid
-    ultimaPosicao.set(t.id, { sceneId, x: t.x, y: t.y })
-    const lista = (andanca.get(t.id) ?? []).filter((p) => agora - p.t < JANELA_DO_PASSO_MS)
-    if (andouCasas > 0) lista.push({ t: agora, casas: andouCasas })
-    if (lista.length > 0) andanca.set(t.id, lista)
-    else andanca.delete(t.id)
-    andar.set(t.id, { andouCasas, casasEm3s: lista.reduce((soma, p) => soma + p.casas, 0) })
-  }
-  return andar
-}
+/** R3.2: onde cada ficha de jogador estava e quanto andou nos últimos 3 s (`lib/vida/caminhoDosJogadores.ts`). */
+const caminhoDosJogadores = novoCaminhoDosJogadores()
 
 export const useVidaStore = create<VidaState>()((set, get) => ({
   gente: new Map(),
@@ -388,7 +258,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
         conesMs += performance.now() - antesDosCones
         if (daCena.length > 0) cones.set(cena.sceneId, daCena)
         // R3.2: os olhos dos guardas sobre as fichas dos jogadores desta cena.
-        const jogadores = andarDosJogadores(cena.sceneId, depois, antes.fichasDosJogadores, agora)
+        const jogadores = andarDosJogadores(caminhoDosJogadores, cena.sceneId, depois, antes.fichasDosJogadores, agora)
         // R5.1: o escuro sem luz própria entra na suspeita; com a Furtividade ligada, o passo soa para os guardas.
         const furtiva = furtividadeDe(depois.vidaDaCena?.furtividade)
         const escuros = jogadores.size > 0 ? escurosDaCena({ map: depois, f: furtiva, jogadores: jogadores.keys(), estados: furtividade, periodo }) : undefined
@@ -417,7 +287,8 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
           // R5.2: o que a tela de cada uma mostra (o anel, o medidor, "Te viram", a borda, o alcance, a prisão).
           if (furtiva.ligada && jogadores.size > 0) telas.set(cena.sceneId, telasDaFurtividade({ map: depois, f: furtiva, fichas, suspeitas: olhos?.suspeitas ?? new Map(), estados: furtividade, andar: jogadores, agora }))
           // R4.3: o grito do flagra chama os vizinhos; o alarme tocado põe a Caçada.
-          const depoisDoAlarme = gritosEToques({ sceneId: cena.sceneId, map: depois, fichas, eventos: cabeca.eventos, alarme, avisos: aviso, figurantes: antes.gente.get(cena.sceneId) ?? [], agora, paradas: paradasDaCena })
+          const depoisDoAlarme = gritosEToques({ sceneId: cena.sceneId, map: depois, fichas, eventos: cabeca.eventos, alarme, avisos: aviso, figurantes: antes.gente.get(cena.sceneId) ?? [], agora, paradas: paradasDaCena, ultimoVisto, ondaId: proximaOnda, motor: motorDosNpcs, sorte: Math.random })
+          proximaOnda += depoisDoAlarme.ondas
           for (const [tokenId, ficha] of depoisDoAlarme.fichas) fichas.set(tokenId, ficha)
           aviso = depoisDoAlarme.avisos
           alarme = depoisDoAlarme.alarme
@@ -493,7 +364,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const antes = tiroPendente === null ? get() : { ...get(), ...tiroPendente }
     const daCena = vidaDaCenaCompleta(cena.map.vidaDaCena)
     const visto = ultimoVisto.get(sceneId)
-    const toque = toqueNaCena({ map: cena.map, fichas: antes.fichas, figurantes: antes.gente.get(sceneId) ?? [], alarme: (antes.alarmes ?? get().alarmes).get(sceneId) ?? CENA_CALMA, objeto, por: null, ...(visto === undefined ? {} : { ultimoVisto: visto }), agora: agoraDosNpcs(), ondaId: proximaOnda, avisos: antes.avisos.get(sceneId) ?? SEM_AVISOS, custos: daCena.som, secretaSegura: daCena.secretaSegura, sustoMs: SUSTO_DO_ALARME_MS, sorte: Math.random })
+    const toque = toqueNaCena({ map: cena.map, fichas: antes.fichas, figurantes: antes.gente.get(sceneId) ?? [], alarme: (antes.alarmes ?? get().alarmes).get(sceneId) ?? CENA_CALMA, objeto, por: null, ...(visto === undefined ? {} : { ultimoVisto: visto }), agora: agoraDosNpcs(), ondaId: proximaOnda, avisos: antes.avisos.get(sceneId) ?? SEM_AVISOS, custos: daCena.som, secretaSegura: daCena.secretaSegura, sustoMs: ALARME.sustoDoAlarmeMs, sorte: Math.random })
     if (!toque.tocou) return false
     proximaOnda += 1
     for (const id of toque.figurantesQueFugiram) motorDosNpcs.agenda.cancelar(chaveDoFigurante(sceneId, id))
@@ -524,7 +395,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     if (cena === undefined || ela === undefined || get().lutas.has(sceneId)) return
     const antes = tiroPendente === null ? get() : { ...get(), ...tiroPendente }
     const daCena = vidaDaCenaCompleta(cena.map.vidaDaCena)
-    const r = comecarLuta({ map: cena.map, figurantes: antes.gente.get(sceneId) ?? [], ponto: { x: ela.x, y: ela.y }, piso: pisoDe(ela), agora: agoraDosNpcs(), dentro, custos: daCena.som, secretaSegura: daCena.secretaSegura, sustoMs: SUSTO_DO_ALARME_MS, sorte: Math.random })
+    const r = comecarLuta({ map: cena.map, figurantes: antes.gente.get(sceneId) ?? [], ponto: { x: ela.x, y: ela.y }, piso: pisoDe(ela), agora: agoraDosNpcs(), dentro, custos: daCena.som, secretaSegura: daCena.secretaSegura, sustoMs: ALARME.sustoDoAlarmeMs, sorte: Math.random })
     for (const id of r.figurantesQueFugiram) motorDosNpcs.agenda.cancelar(chaveDoFigurante(sceneId, id))
     const lutas = new Map(get().lutas)
     lutas.set(sceneId, r.luta)
@@ -628,8 +499,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     if (get().furtividade.size > 0 || get().telasDaFurtividade.size > 0) set({ furtividade: new Map(), telasDaFurtividade: new Map() })
     ultimoTique = null
     ultimoPassoDaGente.clear()
-    ultimaPosicao.clear()
-    andanca.clear()
+    esquecerOCaminho(caminhoDosJogadores)
     tiroPendente = null
     if (gente.size > 0 || fichas.size > 0 || cones.size > 0 || avisos.size > 0 || suspeitas.size > 0 || ouvidos.size > 0) set({ gente: new Map(), fichas: new Map(), cones: new Map(), avisos: new Map(), suspeitas: new Map(), ouvidos: new Map() })
     acertarRelogio()
@@ -647,7 +517,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
       origem,
       piso: opcoes.piso ?? 0,
       alcance: opcoes.alcance ?? ALCANCE_DO_TIRO,
-      sustoMs: opcoes.sustoMs ?? SUSTO_DO_TIRO_MS,
+      sustoMs: opcoes.sustoMs ?? ALARME.sustoDoTiroMs,
       agora,
       sorte: Math.random,
       ondaId: proximaOnda,
@@ -686,7 +556,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
       paradas: paradasDaVida(),
       pausado: usePausaDosNpcsStore.getState().pausadaDesde !== null,
       jogadoresQueOuviram: opcoes.jogadoresQueOuviram,
-      sustoMs: SUSTO_DO_TIRO_MS,
+      sustoMs: ALARME.sustoDoTiroMs,
       agora: agoraDosNpcs(),
       sorte: Math.random,
       ondaId: proximaOnda,
@@ -726,31 +596,6 @@ function mudarAGente(sceneId: string, lista: readonly Figurante[]): void {
 }
 
 /**
- * R4.2: o juiz de cada ficha que um guarda tem na mão, depois do tique ou do clique. A pega que o guarda largou (soltou,
- * esqueceu, a luta acabou) recomeça: a ficha pode ser pega de novo. Sem alcance nem pega, o juiz sai.
- */
-function juizesDepois(fichas: ReadonlyMap<string, FichaComVida>, antes: ReadonlyMap<string, JuizDaFicha>, agora: number): Map<string, JuizDaFicha> {
-  const quem = new Set(antes.keys())
-  for (const f of fichas.values()) if (f.guarda?.alvo !== undefined) quem.add(f.guarda.alvo)
-  const juizes = new Map<string, JuizDaFicha>()
-  for (const ficha of quem) {
-    const vista = vistaDoJuiz(fichas, ficha)
-    let q = antes.get(ficha) ?? novoJuiz(ficha)
-    if (q.fim === 'pega' && vista.presaPor === null && vista.emLutaCom === null) q = novoJuiz(ficha)
-    q = juizDepois(q, vista, agora)
-    if (q.fim !== null || q.alcance !== null) juizes.set(ficha, q)
-  }
-  return juizes
-}
-
-/** R4.1, "Só me avisa": a linha do cartão dura `GUARDA.avisoMs`. */
-function vistosDepois(antes: VidaState['vistos'], eventos: readonly EventoDoGuarda[], agora: number): VidaState['vistos'] {
-  const novos = eventos.flatMap((e) => (e.tipo === 'viu' && e.ficha !== undefined ? [{ guarda: e.guarda, ficha: e.ficha, ate: agora + GUARDA.avisoMs }] : []))
-  const valem = antes.filter((v) => v.ate > agora)
-  return novos.length === 0 && valem.length === antes.length ? antes : [...valem.filter((v) => !novos.some((n) => n.guarda === v.guarda)), ...novos]
-}
-
-/**
  * R4.2, A FICHA PRESA NÃO ANDA: o juiz disse "pega" (presa), e só então, a ficha fica congelada (`Token.congelado`, a
  * mesma trava do "Congelar" do mestre: o passo dela é recusado e a jogadora vê o floco). Solta, volta a andar. A ficha
  * que já estava congelada antes fica como estava. Fora do Ctrl+Z, como o resto da vida.
@@ -777,51 +622,11 @@ function acertarAsPresas(juizes: ReadonlyMap<string, JuizDaFicha>): void {
   }
 }
 
-/** O susto do tiro dura isto (ms): a fuga e a volta cabem nos 10 s do pico da medida. */
-const SUSTO_DO_TIRO_MS = 6000
-/** R4.3: o susto do alarme, da luta e do tiro da história: corre para longe e volta aos poucos em 60 s (`DESENHO.md` §6). */
-const SUSTO_DO_ALARME_MS = 60_000
-
 /** Dois mapas com as mesmas entradas, pela referência de cada valor. */
 function mesmoMapa<V>(a: ReadonlyMap<string, V>, b: ReadonlyMap<string, V>): boolean {
   if (a.size !== b.size) return false
   for (const [k, v] of a) if (b.get(k) !== v) return false
   return true
-}
-
-/**
- * R4.3, DEPOIS DA CABEÇA DOS GUARDAS: cada flagra grita (a onda de 10 casas chama até 2 vizinhos que ouvem claro) e
- * põe a cena Calma em Atento; cada toque de alarme põe a Caçada e chama os guardas (`lib/vida/alarmeNaCena.ts`).
- */
-function gritosEToques(e: { sceneId: string; map: MapData; fichas: ReadonlyMap<string, FichaComVida>; eventos: readonly EventoDoGuarda[]; alarme: AlarmeDaCena; avisos: AvisosDaCena; figurantes: readonly Figurante[]; agora: number; paradas: ReadonlySet<string> }): { fichas: ReadonlyMap<string, FichaComVida>; avisos: AvisosDaCena; alarme: AlarmeDaCena; figurantes: readonly Figurante[] | null } {
-  let { fichas, avisos, alarme } = e
-  let figurantes: readonly Figurante[] | null = null
-  const daCena = vidaDaCenaCompleta(e.map.vidaDaCena)
-  for (const ev of e.eventos) {
-    const ela = ev.ficha === undefined ? undefined : e.map.tokens.find((t) => t.id === ev.ficha)
-    if (ela !== undefined && (ev.tipo === 'flagrou' || ev.tipo === 'aoAlarme' || ev.tipo === 'alcancou')) ultimoVisto.set(e.sceneId, { ficha: ela.id, x: ela.x, y: ela.y })
-    if (ev.tipo === 'flagrou' && ev.ficha !== undefined) {
-      const grito = gritoNaCena({ map: e.map, fichas, quem: ev.guarda, alvo: ev.ficha, agora: e.agora, ondaId: proximaOnda, avisos, custos: daCena.som, secretaSegura: daCena.secretaSegura, paradas: e.paradas })
-      proximaOnda += 1
-      for (const id of grito.chamados) motorDosNpcs.agenda.cancelar(chaveDaVida(id))
-      fichas = grito.fichas
-      avisos = grito.avisos
-      if (alarme.nivel === 'calmo') alarme = comNivel(alarme, 'atento', e.agora)
-    }
-    if (ev.tipo === 'tocou' && ev.objeto !== undefined) {
-      const visto = ultimoVisto.get(e.sceneId)
-      const toque = toqueNaCena({ map: e.map, fichas, figurantes: figurantes ?? e.figurantes, alarme, objeto: ev.objeto, por: ev.guarda, ...(visto === undefined ? {} : { ultimoVisto: visto }), agora: e.agora, ondaId: proximaOnda, avisos, custos: daCena.som, secretaSegura: daCena.secretaSegura, sustoMs: SUSTO_DO_ALARME_MS, sorte: Math.random })
-      if (!toque.tocou) continue
-      proximaOnda += 1
-      for (const id of toque.chamados) motorDosNpcs.agenda.cancelar(chaveDaVida(id))
-      for (const id of toque.figurantesQueFugiram) motorDosNpcs.agenda.cancelar(chaveDoFigurante(e.sceneId, id))
-      fichas = toque.fichas
-      avisos = toque.avisos
-      alarme = toque.alarme
-      figurantes = toque.figurantes
-    }
-  }
-  return { fichas, avisos, alarme, figurantes }
 }
 
 /** A cena aberta como a vida a chama: o id dela na aventura, `''` no mapa solto. */
@@ -873,7 +678,7 @@ const seguirAPausa = assinarPausa(
   () => acertarRelogio(),
   (pausadoMs) => {
     const s = useVidaStore.getState()
-    if (s.gente.size > 0 || s.fichas.size > 0 || s.alarmes.size > 0 || s.lutas.size > 0) useVidaStore.setState(adiar(s, pausadoMs))
+    if (s.gente.size > 0 || s.fichas.size > 0 || s.alarmes.size > 0 || s.lutas.size > 0) useVidaStore.setState(adiarAVida(s, pausadoMs))
     ultimoTique = null
     ultimoPassoDaGente.clear()
     acertarRelogio()
