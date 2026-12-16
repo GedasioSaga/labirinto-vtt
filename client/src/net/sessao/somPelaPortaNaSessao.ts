@@ -11,7 +11,7 @@ import type { Outbound, PlayerStatus } from './tiposDosPedidos'
  * (`net/somPelaPortaNoHost.ts`, pela regra de `regras/somPelaPorta.ts`). Sai só para quem a lista mudou. As salas
  * secretas que ela conhece vêm da memória dela (`PlayerMemory.secretRooms`). Não muda o mapa nem a memória.
  */
-export interface ContextoDoSomPelaPorta {
+export interface ContextoDoSomPelaPortaNaSessao {
   byClient: Map<string, string>
   statusOf: (playerId: string) => PlayerStatus
   sceneFor: (playerId: string, world: HostWorld) => HostScene | null
@@ -19,7 +19,7 @@ export interface ContextoDoSomPelaPorta {
   ownership: Record<string, string[]>
 }
 
-export function criarSomPelaPortaNaSessao(ctx: ContextoDoSomPelaPorta) {
+export function criarSomPelaPortaNaSessao(ctx: ContextoDoSomPelaPortaNaSessao) {
   const noHost = criarSomPelaPortaNoHost()
   const metodosDoSomPelaPorta = {
     /** As listas que mudaram desde a última vez; chame depois de qualquer mudança no mapa ou nas fichas. */

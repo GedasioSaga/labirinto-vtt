@@ -10,12 +10,11 @@ import { lerSomDoObjeto } from '../lib/brilhoESomDoObjeto'
 import { avisarCampoIgnorado } from '../lib/fio/leitorTolerante'
 import { ehNumeroFinito, ehTextoAte, isRecord } from '../lib/fio/validar'
 import { SONS_AO_MESMO_TEMPO_MAX } from '../lib/sons/sonsDosObjetos/mistura'
-import { LADOS_DO_SOM, SOM_PELA_PORTA } from '../regras/somPelaPorta'
+import { LADOS_DO_SOM, SOM_PELA_PORTA, TEXTO_MAX_DO_SOM } from '../regras/somPelaPorta'
 import type { SomDoObjeto } from '../types/map'
 
 const ROTA = 'somPelaPorta'
 const FORMA_DA_CHAVE = /^[a-z0-9]{1,12}$/
-const TEXTO_MAX = 60
 
 /** Um som que chega. `som` leva só o que toca: fonte, volume, de vez em quando e trecho (o `alcance` vai fixo em 1). */
 export interface SomPelaPortaNoFio {
@@ -39,7 +38,7 @@ function lerItem(bruto: unknown): SomPelaPortaNoFio | null {
   if (!isRecord(bruto)) return null
   const { chave, filtroHz, texto, lado } = bruto
   const som = lerSomDoObjeto(bruto.som)
-  if (typeof chave !== 'string' || !FORMA_DA_CHAVE.test(chave) || som === undefined || !ehTextoAte(texto, 1, TEXTO_MAX)) return null
+  if (typeof chave !== 'string' || !FORMA_DA_CHAVE.test(chave) || som === undefined || !ehTextoAte(texto, 1, TEXTO_MAX_DO_SOM)) return null
   if (!ehNumeroFinito(filtroHz) || filtroHz < SOM_PELA_PORTA.fechado || filtroHz > SOM_PELA_PORTA.aberto) return null
   // O nome do arquivo nunca deveria vir; se vier, não fica.
   const { nome: _nome, ...semNome } = som

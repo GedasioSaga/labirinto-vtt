@@ -22,6 +22,8 @@ const SUBIDA_S = 0.12
 const DESCIDA_S = 0.22
 /** Depois deste tempo calada, a voz fecha. */
 const FECHAR_DEPOIS_MS = 1400
+/** O Q do corte do agudo: 0,7 é quase o Butterworth, sem pico na frequência do corte. */
+const Q_DO_FILTRO = 0.7
 
 export interface SonsDosObjetos {
   /** Quem se ouve agora; lista vazia cala todos. */
@@ -155,7 +157,7 @@ export function criarSonsDosObjetos(carregar: CarregadorDeBytes, opcoes: OpcoesD
     if (filtroHz !== undefined) {
       filtro = ctx.createBiquadFilter()
       filtro.type = 'lowpass'
-      filtro.Q.value = 0.7
+      filtro.Q.value = Q_DO_FILTRO
       filtro.frequency.value = filtroHz
       filtro.connect(ganho)
     }

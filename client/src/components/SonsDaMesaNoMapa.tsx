@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useMapStore } from '../stores/mapStore'
 import { usePausaDosSonsDaMesa } from '../stores/pausaDosSonsDaMesa'
 import type { MapData, Region } from '../types/map'
-import { chegadaDoSom, porQueNaoOuve, somDaSalaLigado, type PorQueNaoOuve } from '../regras/somPelaPorta'
+import { chegadaDoSom, ouvidosDaSala, porQueNaoOuve, somDaSalaLigado, type PorQueNaoOuve } from '../regras/somPelaPorta'
 import './sonsDaMesaNoMapa.css'
 
 /**
@@ -44,8 +44,9 @@ function saidaDosSons(map: MapData, fichas: readonly string[], pausadas: boolean
   for (const sala of salas) {
     let chegou = false
     let motivo: PorQueNaoOuve | 'ninguem' = 'ninguem'
+    const ouvem = new Set(ouvidosDaSala(sala, naMesa.map((f) => f.token)))
     naMesa.forEach((f, i) => {
-      if ((f.token.piso ?? 0) !== (sala.piso ?? 0)) return
+      if (!ouvem.has(f.token)) return
       if (chegadaDoSom(map, sala, f.token, { conhece: false }) !== null) {
         chegou = true
         vai[i]?.salas.push(nomeDaSala(sala))

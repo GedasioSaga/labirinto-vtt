@@ -15,7 +15,7 @@ export const PAUSA_DO_SOM_PELA_PORTA_MS = 120
 /** De quanto em quanto a ponte confere quem precisa da lista, com sala com som na cena. */
 export const PASSO_DO_SOM_PELA_PORTA_MS = 1_000
 
-export interface ContextoDoSomPelaPorta {
+export interface ContextoDoSomPelaPortaNaPonte {
   lerSessao: () => HostSession | null
   world: () => HostWorld
   dispatch: (result: HostResult) => Promise<void>
@@ -24,7 +24,7 @@ export interface ContextoDoSomPelaPorta {
 
 const temSomDeSala = (map: MapData): boolean => map.regions.some((r) => r.som !== undefined)
 
-export function criarSomPelaPortaNaPonte(ctx: ContextoDoSomPelaPorta) {
+export function criarSomPelaPortaNaPonte(ctx: ContextoDoSomPelaPortaNaPonte) {
   const { lerSessao, world, dispatch, reportError } = ctx
   let agendado: ReturnType<typeof setTimeout> | null = null
   let relogio: ReturnType<typeof setInterval> | null = null

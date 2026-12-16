@@ -1,4 +1,4 @@
-import type { MapData, Region, SomDaSala, Wall } from '../types/map'
+import type { MapData, Region, SomDaSala, Token, Wall } from '../types/map'
 import { lerSomDoObjeto } from '../lib/brilhoESomDoObjeto'
 import { mapaDoPiso } from '../lib/pisos'
 import { ancestorsOf, pointInPolygonInclusive } from '../lib/roomNesting'
@@ -15,7 +15,8 @@ import { CUSTO_DA_PORTA_FECHADA, custoAte, ondaDoBarulho, type OndaDoBarulho } f
  * entrada do som na sala de quem ouve: a casa dela por onde a onda chega primeiro, nunca o lugar de verdade.
  *
  * Puro: o mapa, a sala e o ouvido entram; sai o que chega. Quem chama: `net/somPelaPortaNoHost.ts` (o que vai a cada
- * jogadora) e `components/SomDaSalaControls.tsx` (o "quem ouve" do mestre).
+ * jogadora), `components/SomDaSalaControls.tsx` (o "quem ouve" do mestre) e `components/SonsDaMesaNoMapa.tsx` (o que
+ * sai e o que fica, embaixo do mapa). Os três escolhem quem ouve por `ouvidosDaSala`.
  */
 
 export const SOM_PELA_PORTA = {
@@ -33,11 +34,30 @@ export const SOM_PELA_PORTA = {
   corteDoVazamento: 420,
   /** Abaixo disto ninguém percebe: não sai do mestre. */
   minimo: 0.02,
+  /** A curva do protótipo (`ouvir.js`): o expoente das portas fechadas e o da distância. */
+  expoenteDaPorta: 1.3,
+  expoenteDaDistancia: 1.6,
+  /** O ar tira o agudo: o que sobra dele (35%) a `arAteCasas` casas, e a curva do corte pelas portas. */
+  arSobra: 0.35,
+  arAteCasas: 14,
+  expoenteDoCorte: 0.7,
+  /** A régua da palavra do volume: alto, médio, baixinho; abaixo, quase nada. */
+  palavra: { alto: 0.5, medio: 0.2, baixinho: 0.07 },
+  /** Mais perto que isto da entrada (em casas), o som não tem lado. */
+  ladoAte: 0.6,
+  /** A régua dos arcos: 3 acima de `tres` de volume, 2 acima de `dois`, senão 1. */
+  arcos: { tres: 0.4, dois: 0.15 },
 } as const
+
+/** O som de quem acabou de ligar: a máquina pronta, médio, 12 casas, a porta tirando 60%. */
+export const SOM_DA_SALA_PADRAO: SomDaSala = { fonte: 'pronto:maquina', volume: 0.7, alcance: 12, abafa: SOM_PELA_PORTA.abafaPadrao }
+/** O vazamento de quem liga "Deixar vazar" na sala secreta. */
+export const VAZAMENTO_PADRAO: NonNullable<SomDaSala['vaza']> = { volume: 0.35 }
 
 /** O que a porta fechada pesa na escolha do caminho, em casas: a mesma porta da onda da rotina. */
 const PESO_DA_PORTA = CUSTO_DA_PORTA_FECHADA
-const TEXTO_MAX = 60
+/** Letras do texto do som e do vazamento: o painel, a leitura e o fio usam o mesmo. */
+export const TEXTO_MAX_DO_SOM = 60
 export const TEXTO_PADRAO_DO_SOM = 'Um som'
 export const TEXTO_PADRAO_DO_VAZAMENTO = 'Algo atrás da parede'
 /** De que lado vem, em 8 lados, a partir de cima e no sentido do relógio. */
@@ -75,7 +95,7 @@ function preso(valor: unknown, { min, max }: { min: number; max: number }): numb
 function textoLimpo(valor: unknown): string | undefined {
   if (typeof valor !== 'string') return undefined
   // Só o começo é aparado: quem digita 'Duas palavras' passa por 'Duas ' (o fim é aparado no fio).
-  const limpo = valor.replace(/\s+/g, ' ').replace(/^ /, '').slice(0, TEXTO_MAX)
+  const limpo = valor.replace(/\s+/g, ' ').replace(/^ /, '').slice(0, TEXTO_MAX_DO_SOM)
   return limpo === '' ? undefined : limpo
 }
 
@@ -135,25 +155,26 @@ export function salaEscondida(regions: readonly Region[], sala: Region): boolean
 
 /** Quanto sobra depois de `n` portas fechadas. */
 export function pelaPorta(abafa: number, n: number): number {
-  return Math.pow(1 - abafa, 1.3 * n)
+  return Math.pow(1 - abafa, SOM_PELA_PORTA.expoenteDaPorta * n)
 }
 
 /** Quanto sobra na distância `d` (casas) de um alcance. */
 export function pelaDistancia(d: number, alcance: number): number {
-  return alcance > 0 ? Math.pow(Math.max(0, 1 - d / alcance), 1.6) : 0
+  return alcance > 0 ? Math.pow(Math.max(0, 1 - d / alcance), SOM_PELA_PORTA.expoenteDaDistancia) : 0
 }
 
 /** O corte do agudo: porta fechada tira o agudo, e o ar tira um pouco. */
 export function corteDoAgudo(abafa: number, n: number, d: number): number {
-  const { aberto, fechado } = SOM_PELA_PORTA
+  const { aberto, fechado, arSobra, arAteCasas, expoenteDoCorte } = SOM_PELA_PORTA
   const k = 1 - Math.pow(1 - abafa, n)
-  const ar = aberto * Math.pow(0.35, Math.min(1, d / 14))
-  return Math.max(fechado, ar * Math.pow(fechado / aberto, Math.pow(k, 0.7)))
+  const ar = aberto * Math.pow(arSobra, Math.min(1, d / arAteCasas))
+  return Math.max(fechado, ar * Math.pow(fechado / aberto, Math.pow(k, expoenteDoCorte)))
 }
 
 /** A palavra do volume, a mesma do protótipo. */
 export function palavraDoVolume(v: number): string {
-  return v >= 0.5 ? 'alto' : v >= 0.2 ? 'médio' : v >= 0.07 ? 'baixinho' : 'quase nada'
+  const { alto, medio, baixinho } = SOM_PELA_PORTA.palavra
+  return v >= alto ? 'alto' : v >= medio ? 'médio' : v >= baixinho ? 'baixinho' : 'quase nada'
 }
 
 function caixaDe(pontos: readonly Ponto[]): { x1: number; y1: number; x2: number; y2: number } {
@@ -237,7 +258,7 @@ function ondaDaSala(map: MapData, sala: Region, alcance: number, vaza: boolean):
 function ladoDe(ouvido: Ponto, entrada: Ponto, grid: number): number | null {
   const dx = entrada.x - ouvido.x
   const dy = entrada.y - ouvido.y
-  if (Math.hypot(dx, dy) < 0.6 * grid) return null
+  if (Math.hypot(dx, dy) < SOM_PELA_PORTA.ladoAte * grid) return null
   return ((Math.round((Math.atan2(dx, -dy) * 180) / Math.PI / 45) % 8) + 8) % 8
 }
 
@@ -291,6 +312,15 @@ export function porQueNaoOuve(map: MapData, sala: Region, ouvido: Ponto, opcoes:
   return (onda.barreiras?.[casa.l * onda.largura + casa.c] ?? 0) > SOM_PELA_PORTA.maxPortas ? 'portas' : 'longe'
 }
 
+/**
+ * QUEM OUVE a sala, das fichas dadas: as à mostra no piso da sala. A semântica é a do host (o que a jogadora recebe
+ * manda); o painel do mestre e a linha embaixo do mapa usam a mesma, para mostrar o que vai de verdade.
+ */
+export function ouvidosDaSala<T extends Pick<Token, 'hidden' | 'piso'>>(sala: Pick<Region, 'piso'>, fichas: readonly T[]): T[] {
+  const piso = sala.piso ?? 0
+  return fichas.filter((t) => t.hidden !== true && (t.piso ?? 0) === piso)
+}
+
 /** O melhor que chega a qualquer um dos ouvidos (as fichas de uma jogadora). */
 export function chegadaParaOuvidos(map: MapData, sala: Region, ouvidos: readonly Ponto[], opcoes: OpcoesDoOuvido): ChegadaDoSom | null {
   let melhor: ChegadaDoSom | null = null
@@ -332,5 +362,5 @@ export function arcosDoSom(lista: readonly { lado?: number; abafado?: true; som:
     const antes = maisForte.get(item.lado)
     if (antes === undefined || antes.volume < item.som.volume) maisForte.set(item.lado, { volume: item.som.volume, abafado: item.abafado === true })
   }
-  return [...maisForte].map(([lado, { volume, abafado }]) => ({ lado, arcos: volume > 0.4 ? 3 : volume > 0.15 ? 2 : 1, abafado }))
+  return [...maisForte].map(([lado, { volume, abafado }]) => ({ lado, arcos: volume > SOM_PELA_PORTA.arcos.tres ? 3 : volume > SOM_PELA_PORTA.arcos.dois ? 2 : 1, abafado }))
 }

@@ -131,7 +131,7 @@ function AjustesDoBrilho({ propId, brilho }: { propId: string; brilho: BrilhoDoO
 }
 
 /** O som e quem grava a mudança: o objeto (`setPropSom`) ou a sala (SOM PELA PORTA, `components/SomDaSalaControls.tsx`). */
-export interface AjustesDoSomProps {
+interface AjustesDoSomProps {
   som: SomDoObjeto
   mudar: (som: SomDoObjeto, arrasto?: string) => void
 }

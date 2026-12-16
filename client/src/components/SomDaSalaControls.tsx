@@ -2,21 +2,18 @@ import { useId } from 'react'
 import { useMapStore } from '../stores/mapStore'
 import { usePausaDosSonsDaMesa } from '../stores/pausaDosSonsDaMesa'
 import type { Region, SomDaSala, SomDoObjeto } from '../types/map'
-import { chegadaDoSom, palavraDoVolume, porQueNaoOuve, salaEscondida, type ChegadaDoSom, type PorQueNaoOuve, SOM_PELA_PORTA, TEXTO_PADRAO_DO_SOM, TEXTO_PADRAO_DO_VAZAMENTO } from '../regras/somPelaPorta'
+import { chegadaDoSom, ouvidosDaSala, palavraDoVolume, porQueNaoOuve, salaEscondida, type ChegadaDoSom, type PorQueNaoOuve, SOM_DA_SALA_PADRAO, SOM_PELA_PORTA, TEXTO_MAX_DO_SOM, TEXTO_PADRAO_DO_SOM, TEXTO_PADRAO_DO_VAZAMENTO, VAZAMENTO_PADRAO } from '../regras/somPelaPorta'
 import { AjustesDoSom, Deslizante } from './livro/BrilhoESomDoObjetoFicha'
 import { Toggle } from './Toggle'
 import './somDaSala.css'
 
 /**
  * SOM PELA PORTA (ideia 7), a ficha "Som da sala" do painel da Sala: o som enche a sala e sai pelas portas; cada porta
- * fechada no caminho abafa, parede corta. Cada efeito é uma chave com valor: "Faz som", "Porta fechada abafa" e, na
- * sala secreta, "Deixar vazar". Embaixo, quem ouve agora e como (a mesma regra que vai a cada jogadora,
+ * fechada no caminho abafa, parede corta. "Faz som" e, na sala secreta, "Deixar vazar" são chaves com valor;
+ * "Porta fechada abafa" é um deslizante (de 10% a 100%, nunca desligado). Embaixo, quem ouve agora e como (a mesma regra que vai a cada jogadora,
  * `regras/somPelaPorta.ts`). Clicar numa porta no mapa abre ou fecha, e a linha muda na hora.
  */
 
-/** O som de quem acabou de ligar: a máquina pronta, médio, 12 casas, a porta tirando 60%. */
-export const SOM_DA_SALA_PADRAO: SomDaSala = { fonte: 'pronto:maquina', volume: 0.7, alcance: 12, abafa: SOM_PELA_PORTA.abafaPadrao }
-const VAZA_PADRAO = { volume: 0.35 }
 /** Até quantas fichas a linha "Quem ouve agora" lista. */
 const FICHAS_NA_LISTA = 6
 
@@ -49,7 +46,8 @@ const casasEPortas = (c: ChegadaDoSom): string =>
 function QuemOuve({ sala }: { sala: Region }) {
   const map = useMapStore((state) => state.map)
   const pausada = usePausaDosSonsDaMesa((state) => state.salas)
-  const fichas = map.tokens.filter((t) => t.hidden !== true && t.vida === undefined && (t.piso ?? 0) === (sala.piso ?? 0)).slice(0, FICHAS_NA_LISTA)
+  // A ficha com vida (o NPC da rotina) não é de jogadora: fica fora da lista; quem ouve é a regra do host.
+  const fichas = ouvidosDaSala(sala, map.tokens.filter((t) => t.vida === undefined)).slice(0, FICHAS_NA_LISTA)
   return (
     <div className="lb-field">
       <span className="lb-label">Quem ouve agora</span>
@@ -114,7 +112,7 @@ export function SomDaSalaControls({ sala }: { sala: Region }) {
             <label className="lb-label" htmlFor={`${ids}-texto`}>
               O que o jogador lê
             </label>
-            <input id={`${ids}-texto`} className="lb-input" type="text" maxLength={60} placeholder={TEXTO_PADRAO_DO_SOM} value={som.texto ?? ''} onChange={(event) => mudar({ ...som, texto: event.target.value }, 'texto')} />
+            <input id={`${ids}-texto`} className="lb-input" type="text" maxLength={TEXTO_MAX_DO_SOM} placeholder={TEXTO_PADRAO_DO_SOM} value={som.texto ?? ''} onChange={(event) => mudar({ ...som, texto: event.target.value }, 'texto')} />
           </div>
           {secreta && (
             <>
@@ -127,7 +125,7 @@ export function SomDaSalaControls({ sala }: { sala: Region }) {
                 describedBy={`${ids}-vaza`}
                 onChange={(ligado) => {
                   const { vaza: _vaza, ...semVaza } = som
-                  mudar(ligado ? { ...semVaza, vaza: VAZA_PADRAO } : semVaza)
+                  mudar(ligado ? { ...semVaza, vaza: VAZAMENTO_PADRAO } : semVaza)
                 }}
               />
               {/* `--fixa`: é aviso, não explicação (volta 2 do conselho: as três frases da sala secreta à vista, inteiras). */}

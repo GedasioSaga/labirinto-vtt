@@ -7,9 +7,8 @@
  * lado e o texto do mestre. Nunca o id, o nome nem o lugar da sala; sala secreta que ela não conhece só aparece se o
  * mestre deixou vazar, e aí sem lado e com o texto do vazamento.
  */
-import { pisoDe } from '../lib/pisoDaEntidade'
 import { SONS_AO_MESMO_TEMPO_MAX } from '../lib/sons/sonsDosObjetos/mistura'
-import { chegadaParaOuvidos, salaSemSom, somDaSalaLigado, TEXTO_PADRAO_DO_SOM, TEXTO_PADRAO_DO_VAZAMENTO } from '../regras/somPelaPorta'
+import { chegadaParaOuvidos, ouvidosDaSala, salaSemSom, somDaSalaLigado, TEXTO_PADRAO_DO_SOM, TEXTO_PADRAO_DO_VAZAMENTO } from '../regras/somPelaPorta'
 import type { MapData, Token } from '../types/map'
 import type { SomPelaPortaNoFio } from './protocoloDoSomPelaPorta'
 import type { HostScene, HostWorld } from './sessao/mundoDaSessao'
@@ -24,10 +23,17 @@ export function mundoComSalasCaladas(mundo: HostWorld): HostWorld {
   return { ...mundo, open: calar(mundo.open), background: mundo.background.map(calar) }
 }
 
+/** Abaixo deste corte (Hz) o passo é fino; acima, grosso. */
+const CORTE_DO_PASSO_FINO_HZ = 2_000
+const PASSO_FINO_HZ = 10
+const PASSO_GROSSO_HZ = 100
+/** Passos do volume: 100 = de 1 em 1%. */
+const PASSOS_DO_VOLUME = 100
+
 /** Volume em passos de 1%, corte em passos de 10 Hz (abaixo de 2 kHz) ou 100 Hz: andar meia casa não vira mensagem. */
 function arredondado(volume: number, filtroHz: number): { volume: number; filtroHz: number } {
-  const passo = filtroHz < 2_000 ? 10 : 100
-  return { volume: Math.round(volume * 100) / 100, filtroHz: Math.round(filtroHz / passo) * passo }
+  const passo = filtroHz < CORTE_DO_PASSO_FINO_HZ ? PASSO_FINO_HZ : PASSO_GROSSO_HZ
+  return { volume: Math.round(volume * PASSOS_DO_VOLUME) / PASSOS_DO_VOLUME, filtroHz: Math.round(filtroHz / passo) * passo }
 }
 
 /**
@@ -39,8 +45,7 @@ export function sonsPelaPortaParaJogadora(map: MapData, fichas: readonly Token[]
   for (const sala of map.regions) {
     const som = somDaSalaLigado(sala)
     if (som === undefined) continue
-    const piso = sala.piso ?? 0
-    const ouvidos = fichas.filter((t) => t.hidden !== true && pisoDe(t) === piso).map(({ x, y }) => ({ x, y }))
+    const ouvidos = ouvidosDaSala(sala, fichas).map(({ x, y }) => ({ x, y }))
     if (ouvidos.length === 0) continue
     const chegada = chegadaParaOuvidos(map, sala, ouvidos, { conhece: conhecidas.has(sala.id) })
     if (chegada === null) continue
