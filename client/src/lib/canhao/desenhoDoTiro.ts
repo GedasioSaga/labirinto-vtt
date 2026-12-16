@@ -150,7 +150,8 @@ export function desenharMira(c: CanvasRenderingContext2D, cam: Camera, mira: Mir
   const giro = -2 * Math.PI * Math.pow(1 - u, 1.4) * Math.cos(u * Math.PI * 0.58)
   const escala = 1.75 - 0.75 * suave(u)
   const espalho = mira.canhao.forma === 'leque' ? Math.max(mira.casas * Math.tan((espalhamento(mira.canhao, mira.casas, mira.firmeza) * Math.PI) / 360), 0.5) : espalhamento(mira.canhao, mira.casas, mira.firmeza)
-  // O anel é o espalho (até onde a bala pode desviar), com meia área de piso: no morteiro fecha de ~2,6 casas a ~1 casa.
+  // O anel é o espalho (até onde a bala pode desviar), com meia área de piso: no morteiro, a 7-9 casas, fecha de ~2,6-2,9
+  // casas a ~1 casa.
   // Somar a área ao espalho deixava o anel quase do mesmo tamanho aberto e fechado.
   const raio = Math.max(10, Math.max(espalho, mira.canhao.area * 0.5) * k) * escala
   const cor = mira.recusa === null ? LATAO : BRASA
