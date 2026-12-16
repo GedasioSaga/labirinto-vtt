@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 15/12/2026 23:58.
+Atualizado em 16/12/2026 00:33.
 
 ## Objetivo
 /goal do dono de 14/12 às 23:01, literal no topo de `PEDIDOS.md`: **mecânicas novas e gente viva no programa** (itens 1 a 10). Prazos: 1 a 3 até 16/12; 4 até 17/12; 5 até 20/12; 7 a 9 até 21/12; 6 até 24/12; 10 até 28/12. Conselho no fim de cada coisa, **no máximo 3 voltas**. O dono liberou publicar sozinho nesta sessão (14/12 23:03). Em 15/12 ele pediu duas vezes menos teste: às 09:53 ("chega de tanto teste, publica logo") e às 18:12, sobre a rotina ("já gostei do resultado, vá em frente"). Com isso a rotina fica aprovada por ele, sem conselho, e cada parte leva só o teste essencial: tipos, guarda, segredo, campanha e 1 jornada por cliques.
@@ -14,14 +14,14 @@ Noite de 15/12, por ordem do dono (22:03): máximo de 3 testes certeiros por coi
 | Item | Situação |
 |---|---|
 | 1 a 5 | FECHADOS e publicados (0.6.41, 0.6.42, 0.6.43) |
-| 6. Parte 3 | Sala que inunda: volta 3 (última) feita `52c93c99a` (a água absolvida: a rotina sozinha já dá 33 ms no mestre a 1920x1080), conselho final rodando. Rastros em construção (caíram 2x pela API). Plataforma não começou |
+| 6. Parte 3 | Sala que inunda APROVADA na volta 3 (`52c93c99a`; dívida do item 7: o mestre dá 33 ms a 1920 no navegador com a rotina, sem água). Rastros: um agente novo começou do zero (o anterior caiu 3x pela API, `scratchpad/rastros.txt`). Plataforma não começou |
 | 7. Peso no app | PASSOU (`3cb68e74a`) |
 | 8. Gente de fundo | FECHADO |
 | 9. Rotina | Toda construída. Robô 41,5/73,5/49,5%; a análise achou 4 regras do protótipo faltando; o conserto (com os guardas presos) está em construção (`scratchpad/robo-regras.txt`); esperado ~30/38/0; o cuidado só chega perto de 70% com o esconderijo (fora do goal) |
-| 10. Protótipos | Canhão: conselho v1 negou (tiro e desenho); v2 em construção (`scratchpad/canhao-volta2.txt`). Som pela porta em construção. Depois: mundo que muda, vista |
+| 10. Protótipos | Canhão: o conselho negou as voltas 1 e 2 (a 2ª só pela mira que não fecha nem gira e pelo círculo da queda da jogadora); a volta 3, a última, está em construção (`scratchpad/canhao-volta3.txt`). Som pela porta em construção (`scratchpad/som-pela-porta.txt`). Depois: mundo que muda, vista |
 | Pedido novo (21:58) | Perigo/Gás APROVADO na volta 2 (`833522c46`, `27567e57a`, `16402d587`) |
 
-- **Agentes agora:** canhão, inundação volta 2, rastros, análise do robô e o conselho do gás.
+- **Agentes agora (16/12 00:30):** canhão v3, som pela porta, robô (4 regras do protótipo + guardas presos, `scratchpad/robo-regras.txt`), rastros. A 0.6.44 sai depois do conselho final do canhão: rotina, gente, gás e inundação já aprovados.
 - **Testes vermelhos da main:** arrumados (`ce99a73e2`, `e134e2c93`); os 2 da barra saíram com o gás (degraus 38/32/28 px).
 - **Próxima versão (0.6.44):** rotina inteira, gente no mapa, sala que inunda, gás e canhão, quando o que estiver no conselho passar. Release de commit fixo, num worktree, com testes focados.
 
