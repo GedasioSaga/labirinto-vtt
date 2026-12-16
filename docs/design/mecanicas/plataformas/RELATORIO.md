@@ -30,10 +30,14 @@
 
 Com a rotina ligada (24 figurantes e um guarda no pátio) e a plataforma subindo e descendo em 5 s, janela de 10,5 s nas duas telas ao mesmo tempo (`medida-p95.json`, LAB_MEDIR=1):
 
-- Mestre: p95 de 16,8 ms (parada: 16,8 ms). Maior tarefa longa na janela andando: 123 ms (parada: nenhuma).
-- Jogadora: p95 de 16,8 ms (parada: 16,8 ms). Maior tarefa longa na janela andando: 83 ms (parada: nenhuma).
+Volta 2 (commit 2713e4c8b, medida refeita em 16/12/2026 às 04h47, com a pose da ficha mexendo em 4 campos de cada ficha levada a cada quadro da viagem):
 
-Abaixo do teto de 17 ms e sem tarefa de 200 ms ou mais: a mecânica nasce ligada. A medida é da volta 1; a volta 2 não a refez (a pose da ficha mexe em 4 campos de cada ficha levada, a cada quadro da viagem).
+- Mestre: p95 de 16,8 ms (parada: 16,8 ms). Maior tarefa longa na janela andando: 126 ms (parada: 110 ms).
+- Jogadora: p95 de 16,8 ms (parada: 16,8 ms). Maior tarefa longa na janela andando: 119 ms (parada: nenhuma).
+
+Volta 1, para comparar: 16,8 ms nas quatro janelas; tarefa longa máxima andando de 123 ms no mestre e 83 ms na jogadora.
+
+Abaixo do teto de 17 ms e sem tarefa de 200 ms ou mais: a mecânica nasce ligada. A campanha inteira também passou com a volta 2: 4/4 em `client/src/lib/campanhaInteira.idaEVolta.test.ts` (vitest, 16/12/2026, 04h41).
 
 ## O que ficou de fora
 
