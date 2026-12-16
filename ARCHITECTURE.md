@@ -131,6 +131,7 @@ Os testes ficam em `desktop/src-tauri/tests/`: `net_server.rs`, `net_sons.rs`, `
 - `lib/fogFilter.ts` (765 linhas) é a porta: `filterMapForPlayer` (`:118`) monta o recorte de cada jogador. As fases (visão, salas secretas, portas vistas, telhado, ajudantes) moram em `lib/nevoa/` (`fase*.ts`; o `CLAUDE.md` de lá lista cada módulo).
 - `lib/exploration.ts` guarda a memória do que já foi explorado.
 - O desenho fica nos dois lados: `pixi/PixiCanvas.tsx` desenha o editor (montagem em `pixi/canvas/`) e `player/PlayerView.tsx` desenha o jogador (módulos em `player/vista/`). A pilha de camadas comum é `lib/camadas/ordem.ts` (diagrama `pilha-de-camadas`).
+- A vista do jogador (item 10: retrato do prédio, lado de fora, olhar para baixo): a regra em `regras/vistaDoPredio.ts` e `regras/olharParaBaixo.ts`; o corte de cada jogadora em `net/vistaDoPredioNoHost.ts`; o painel do mestre e a miniatura do andar de baixo no mapa dele em `components/vista/`; a arte pronta, o compositor do retrato e as cores do andar de baixo em `lib/vista/` (`arteDaVista.ts`, `comporRetrato.ts`, `coresDaVista.ts`); o desenho dela em `player/vista/` (`VistaDoPredioNaTela.tsx`, `aberturasNaCena.ts`, `desenhoDaAbertura.ts`).
 
 ### Batalha
 - **One Piece** (o padrão):

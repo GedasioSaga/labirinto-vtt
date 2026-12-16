@@ -43,7 +43,7 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
 - `gasParaJogador.ts` (15/12/2026): o gás pintado como o jogador o recebe: só o andar do grupo, só as casas cujo meio ele conhece (fora de lugar escondido), sem o gás oculto, com id opaco `gas-N`, sem a resposta pronta e sem a marca de segredo. Quem filtra: `faseDoPacote.ts` (Chão visível) e `zonaComoChao.ts` (zona oculta). Teste: `lib/fogFilter.gas.test.ts`.
 - `plataformasParaJogador.ts` (16/12/2026, mecânica 3b): a plataforma do piso do grupo ou o vão dela (`vistaNoPiso`, `regras/plataforma.ts`), com o meio conhecido, fora de lugar escondido e de zona oculta; nunca a secreta, as paradas, o piso em que ela está, a sala nem o id do mestre (vai `plataforma-N`). Sai em `plataformasVistas`; a lista do mestre (`plataformas`) é `fica` em `CHAVES_DO_RECORTE`. Quem filtra: `faseDoPacote.ts` (Chão visível). Teste: `lib/fogFilter.plataformas.test.ts`.
 - `avisosParaJogador.ts`: alarme, nome da cena, dado rolado, seta do abalo, fichas esperando e ruído.
-- `pacoteDoRecorte.ts`: as chaves do mapa que vão (`soChavesDoRecorte`), camadas ocultas e livres, céu e carimbos do pacote.
+- `pacoteDoRecorte.ts`: as chaves do mapa que vão (`soChavesDoRecorte`), camadas ocultas e livres, céu e carimbos do pacote. As chaves da vista do jogador (`retrato`, `ladoDeFora`, `aberturas`) são `fica`: ficam no mestre, e a jogadora recebe a vista pronta e cortada por `net/vistaDoPredioNoHost.ts` (mensagem `vista.predio`).
 - `olhos.ts`: as fichas que enxergam, o piso do grupo, as luzes acesas no período e a ficha própria vista em outro lugar.
 
 - `zonaComoChao.ts`: o mapa do recorte sem o que mora na zona oculta (parede, chão, Sala, desenho, terreno, objeto, ficha
