@@ -10,6 +10,7 @@
 import type { AbaloOrigem, AbaloTextos } from '../lib/abalo'
 import type { TiroDoMestre } from './canhaoNoHost'
 import type { RecadosDoMundo } from './sessao/recadosDoMundoNaSessao'
+import type { PercebemDoMundo } from '../regras/mundoQueMuda'
 import type { OpcoesDoRuido } from '../lib/vida/ruidoDoMestre'
 import type { BolhaAoVivo, BolhaConviteResultado } from './bolhaNoHost'
 import type { AlavancaAoVivo, AlavancaConviteResultado, AlavancaDesfechoSinal, AlavancaVivoNoMestre } from './alavancaNoHost'
@@ -411,8 +412,9 @@ export interface HostSession {
   /**
    * O MUNDO QUE MUDA (ideia 8, volta 2; `sessao/recadosDoMundoNaSessao.ts`): o recado de cada jogadora que viu ou ouviu
    * a mudança, com o id para o Desfazer. Chamar antes de difundir o mundo novo (a luz de antes é a da última vista).
+   * `percebem`: as opções do mestre (a luz avisa? até quantas casas ouvem portas?); ausente = o padrão.
    */
-  recadosDoMundo(antes: HostMapSource, depois: HostMapSource): RecadosDoMundo
+  recadosDoMundo(antes: HostMapSource, depois: HostMapSource, percebem?: PercebemDoMundo): RecadosDoMundo
   /** O Desfazer: tira da tela de quem recebeu os recados daquela mudança. */
   recolherRecadosDoMundo(id: string): HostResult
   /**

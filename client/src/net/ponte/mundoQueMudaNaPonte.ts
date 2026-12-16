@@ -34,7 +34,6 @@ export interface PreviaDoMundo {
 export interface MudancaDoMundoFeita {
   pedido: PedidoDoMundo
   estadoId: string
-  valor: string
   antes: string
   nome: string
   mudanca: string
@@ -89,7 +88,7 @@ export function criarMundoQueMudaNaPonte(ctx: ContextoDoMundoQueMuda) {
     if (feita === null) return
     // Os recados saem ANTES do broadcast: a luz de antes de cada jogadora é a da última vista mandada.
     const sessao = lerSessao()
-    const recados = sessao === null ? null : sessao.recadosDoMundo(antes, world())
+    const recados = sessao === null ? null : sessao.recadosDoMundo(antes, world(), deps.percebemDoMundo?.())
     broadcastNow()
     if (recados !== null && recados.outbound.length > 0) void dispatch(recados)
     const onde = pedido.sceneName === undefined ? '' : ` (${pedido.sceneName})`

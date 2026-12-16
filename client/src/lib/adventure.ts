@@ -3,6 +3,7 @@ import { lerModeloDeCamadas } from './camadas/arquivo'
 import { lerPeriodo, PERIODO_PADRAO } from './periodo'
 import { lerCorpoNaTela, type CorpoNaTela } from '../regras/corpoNaTela'
 import { lerMeusJeitos } from '../regras/vida/meusJeitos'
+import { percebemDoArquivo, type PercebemDoMundo } from '../regras/mundoQueMuda'
 import type { JeitoSalvo } from '../types/mapa/diaDaFicha'
 import { lerAgenda, type AgendaDaCampanha } from './agendaDaCampanha'
 import { estadosDoArquivo, type EstadoDoMundo } from './estadoDoMundo'
@@ -76,6 +77,11 @@ export interface Adventure {
    * nunca vai pela rede. Ausente = aventura antiga, que grava sem a chave.
    */
   estados?: EstadoDoMundo[]
+  /**
+   * O MUNDO QUE MUDA: o que os jogadores percebem quando uma alavanca muda o mundo (`regras/mundoQueMuda.ts`): a luz
+   * avisa? até quantas casas ouvem portas? Ausente = o padrão (a luz avisa, 6 casas); voltar ao padrão tira a chave.
+   */
+  percebemDoMundo?: PercebemDoMundo
   /**
    * CABINE DE TRANSPORTE: elevador, paternoster, cesto — as paradas e onde a
    * cabine está (`lib/cabine.ts`). Mora aqui porque cruza cenas e tem uma
@@ -312,6 +318,8 @@ export function parseAdventure(json: string): Adventure {
   const startSceneId = typeof parsed.startSceneId === 'string' && seen.has(parsed.startSceneId) ? parsed.startSceneId : scenes[0].id
   // ESTADO DO MUNDO: campo novo e opcional. Aventura antiga não ganha a chave.
   const estados = estadosDoArquivo(parsed.estados)
+  // O MUNDO QUE MUDA, o que os jogadores percebem: idem; torto volta ao padrão campo a campo.
+  const percebemDoMundo = percebemDoArquivo(parsed.percebemDoMundo)
   // CABINE DE TRANSPORTE: idem — sem a chave, a aventura continua sem ela.
   const cabines = cabinesDoArquivo(parsed.cabines)
   // SISTEMA DE RPG e PERSONAGENS: idem — sem a chave, a aventura continua sem ela.
@@ -344,6 +352,7 @@ export function parseAdventure(json: string): Adventure {
     startSceneId,
     scenes: sanitizeSceneParents(scenes),
     ...(estados === undefined ? {} : { estados }),
+    ...(percebemDoMundo === undefined ? {} : { percebemDoMundo }),
     ...(cabines === undefined ? {} : { cabines }),
     ...(sistemaDeRpg === undefined ? {} : { sistemaDeRpg }),
     ...(personagens === undefined ? {} : { personagens }),

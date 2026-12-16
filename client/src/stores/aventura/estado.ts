@@ -11,6 +11,7 @@ import type { OffFloor } from '../../lib/offFloor'
 import type { CenaDaRotina, MovimentoDaRotina } from '../../lib/rotinaDoNpc'
 import type { Adventure } from '../../lib/adventure'
 import type { CorpoNaTela } from '../../regras/corpoNaTela'
+import type { PercebemDoMundo } from '../../regras/mundoQueMuda'
 import type { JeitoSalvo } from '../../types/mapa/diaDaFicha'
 import type { AgendaDaCampanha } from '../../lib/agendaDaCampanha'
 import type { Personagem } from '../../lib/personagem'
@@ -508,6 +509,11 @@ export interface AdventureState {
    * sem valor. Muda só a aventura (pede Salvar).
    */
   criarEstadoDoMundo: (nome: string, valores: string) => string | null
+  /**
+   * O MUNDO QUE MUDA: o que os jogadores percebem (a luz avisa? até quantas casas ouvem portas?). Grava em
+   * `adventure.percebemDoMundo` e pede Salvar, fora do Ctrl+Z; o padrão tira a chave. Sem aventura, nada muda.
+   */
+  setPercebemDoMundo: (percebem: PercebemDoMundo) => void
   /**
    * ESTADO DO MUNDO: põe `estadoId` em `valor` e grava o efeito em cada porta,
    * pino e zona amarrados, na cena aberta e em todas as de fundo que abriram.

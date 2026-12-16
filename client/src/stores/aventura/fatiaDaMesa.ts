@@ -1,7 +1,8 @@
 /**
  * Fatia da store da aventura: a MESA que muda em toda cena carregada — o
- * estado do mundo (e o apito da rotina), as fichas que vão ao posto, as
- * cabines de transporte e o congelar. Mudança de mesa fica fora do Ctrl+Z.
+ * estado do mundo (e o apito da rotina, e o que os jogadores percebem quando
+ * ele muda), as fichas que vão ao posto, as cabines de transporte e o
+ * congelar. Mudança de mesa fica fora do Ctrl+Z.
  */
 import type { MapData } from '../../types/map'
 import { congelarNoMapa, descongelarTudoNoMapa } from '../../lib/congelar'
@@ -9,6 +10,8 @@ import { moverNaCena, planejarRotina, type MovimentoDaRotina } from '../../lib/r
 import { aplicarEstadoNoMapa, comValorAtual, contarMudancas, novoEstadoDoMundo, type ResumoDaTroca } from '../../lib/estadoDoMundo'
 import { comCabineEm, comChamada, comParada, novaCabine, proximaChamada, semFila } from '../../lib/cabine'
 import { removeSelectionItem, selectionHas, type SelectionItem } from '../../lib/selectionModel'
+import { limitarNaFaixa } from '../../regras/faixa'
+import { OUVIR_PORTAS_CASAS, PERCEBEM_PADRAO, type PercebemDoMundo } from '../../regras/mundoQueMuda'
 import { useMapStore } from '../mapStore'
 import { cenasCarregadas } from './seletores'
 import { avisarApito } from './apito'
@@ -48,6 +51,16 @@ export function criarFatiaDaMesa(ctx: ContextoDaAventura) {
       if (estado === null) return null
       set({ adventure: { ...adventure, estados: [...(adventure.estados ?? []), estado] }, structureDirty: true })
       return estado.id
+    },
+
+    setPercebemDoMundo: (percebem) => {
+      const { adventure } = get()
+      if (adventure === null) return
+      const novo: PercebemDoMundo = { luz: percebem.luz, ouvirCasas: limitarNaFaixa(percebem.ouvirCasas, OUVIR_PORTAS_CASAS) }
+      const { percebemDoMundo: _antes, ...sem } = adventure
+      // O padrão tira a chave: a aventura que volta ao padrão grava igual à de antes das opções.
+      const ehPadrao = novo.luz === PERCEBEM_PADRAO.luz && novo.ouvirCasas === PERCEBEM_PADRAO.ouvirCasas
+      set({ adventure: ehPadrao ? sem : { ...sem, percebemDoMundo: novo }, structureDirty: true })
     },
 
     trocarEstadoDoMundo: (estadoId, valor, fixas) => {

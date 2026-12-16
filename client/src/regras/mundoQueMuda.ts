@@ -11,10 +11,10 @@ import { efeitoDaLuz, efeitoDaPorta, efeitoDaZona, type EstadoDoMundo } from '..
 import { passageOf } from '../lib/pins'
 import { mapaDoPiso } from '../lib/pisos'
 import { pointInPolygonInclusive, roomsAt } from '../lib/roomNesting'
+import { ehNumeroFinito, isRecord } from '../lib/fio/validar'
 import type { GatilhoDoMundo, MapData, Region, Wall } from '../types/map'
+import { limitarNaFaixa, type Faixa } from './faixa'
 import { ondaDoBarulho } from './vida/onda'
-
-export type { GatilhoDoMundo, PuxarDeNovo } from '../types/map'
 
 /** O que a próxima puxada faria. `nada` diz por quê, para o mestre (o jogador lê a mesma frase de sempre). */
 export type ProximaMudanca =
@@ -135,8 +135,29 @@ export interface CoisaQueMudou {
   raio: number
 }
 
-/** Até onde a ficha ouve uma porta, em casas, em linha reta (o "Ouvem portas até 6 casas" do protótipo). */
-export const OUVE_PORTAS_ATE_CASAS = 6
+/**
+ * O QUE OS JOGADORES PERCEBEM (cartão do protótipo, `docs/design/imersao/mundo/paineis.js`): no prédio todo, seja qual
+ * for a alavanca. Mora na aventura (`Adventure.percebemDoMundo`); ausente = `PERCEBEM_PADRAO`, o de antes das opções.
+ */
+export interface PercebemDoMundo {
+  /** "Avisar quando a luz muda": a ficha no raio da luz que apagou ou voltou recebe o recado. */
+  luz: boolean
+  /** "Ouvem portas até": em casas, em linha reta, de 0 (não ouvem) a 15. */
+  ouvirCasas: number
+}
+
+/** A faixa do "Ouvem portas até", em casas: 0 = não ouvem; o padrão é o de antes das opções. */
+export const OUVIR_PORTAS_CASAS: Faixa = { minimo: 0, maximo: 15, padrao: 6 }
+
+export const PERCEBEM_PADRAO: Readonly<PercebemDoMundo> = { luz: true, ouvirCasas: OUVIR_PORTAS_CASAS.padrao }
+
+/** LEITOR TOLERANTE do disco: não é objeto = ausente; luz torta = ligada; casas tortas = o padrão, fora da faixa = a beira. */
+export function percebemDoArquivo(bruto: unknown): PercebemDoMundo | undefined {
+  if (!isRecord(bruto)) return undefined
+  const { luz, ouvirCasas } = bruto
+  return { luz: luz !== false, ouvirCasas: ehNumeroFinito(ouvirCasas) ? limitarNaFaixa(ouvirCasas, OUVIR_PORTAS_CASAS) : OUVIR_PORTAS_CASAS.padrao }
+}
+
 /** O raio da busca de quem fica presa, em casas: sala maior que isto nunca dá aviso (o "antes" também ficaria preso). */
 const BUSCA_DO_PRESO_CASAS = 40
 
@@ -215,25 +236,35 @@ export function linhaDaCoisa(coisa: CoisaQueMudou): string {
 const PORTA_VISTA: Readonly<Record<string, string>> = { aberta: 'Uma porta abriu.', fechada: 'Uma porta fechou.', trancada: 'Uma porta trancou.' }
 const PORTA_OUVIDA: Readonly<Record<string, string>> = { aberta: 'Você ouve uma porta abrir.', fechada: 'Você ouve uma porta bater.', trancada: 'Você ouve uma tranca.' }
 
+/** Quanto a ficha olha para o lado dela a partir do meio da porta, em casas. */
+const OLHAR_DO_LADO_DA_PORTA_CASAS = 0.3
+
 /** Onde a ficha olha a porta: um pouco para o lado dela, para o meio do vão não cair na própria parede. */
 function pontoParaOlhar(coisa: CoisaQueMudou, ficha: Ponto, grid: number): Ponto {
   const d = Math.hypot(ficha.x - coisa.ponto.x, ficha.y - coisa.ponto.y)
   if (d === 0) return coisa.ponto
-  const passo = Math.min(d, grid * 0.3) / d
+  const passo = Math.min(d, grid * OLHAR_DO_LADO_DA_PORTA_CASAS) / d
   return { x: coisa.ponto.x + (ficha.x - coisa.ponto.x) * passo, y: coisa.ponto.y + (ficha.y - coisa.ponto.y) * passo }
 }
 
 /**
- * O que UMA ficha percebe da mudança (o `percepcoes` do protótipo): a luz em cujo raio ela está e a porta mais perto
- * que ela VIU mexer (`ve`: o ponto estava na luz dela antes da troca) ou, sem nenhuma vista, a que ela ouviu até
- * `OUVE_PORTAS_ATE_CASAS`. Porta que só tranca ou só destranca, sem abrir nem fechar, não se vê: se ouve. Passagem
- * secreta, zona e pino nunca viram texto. O recado nunca diz o nome do estado, o valor nem qual porta.
+ * O que UMA ficha percebe da mudança (o `percepcoes` do protótipo): a luz em cujo raio ela está (só com
+ * `percebem.luz`) e a porta mais perto que ela VIU mexer (`ve`: o ponto estava na luz dela antes da troca) ou, sem
+ * nenhuma vista, a que ela ouviu até `percebem.ouvirCasas` (0 = não ouve). Porta que só tranca ou só destranca, sem
+ * abrir nem fechar, não se vê: se ouve. Passagem secreta, zona e pino nunca viram texto. O recado nunca diz o nome do
+ * estado, o valor nem qual porta.
  */
-export function recadosDaFicha(coisas: readonly CoisaQueMudou[], ficha: Ponto & { piso: number }, grid: number, ve: (p: Ponto) => boolean): string[] {
+export function recadosDaFicha(
+  coisas: readonly CoisaQueMudou[],
+  ficha: Ponto & { piso: number },
+  grid: number,
+  ve: (p: Ponto) => boolean,
+  percebem: Readonly<PercebemDoMundo> = PERCEBEM_PADRAO,
+): string[] {
   const daqui = coisas.filter((c) => c.piso === ficha.piso && !c.secreta)
   const dist = (c: CoisaQueMudou) => Math.hypot(c.ponto.x - ficha.x, c.ponto.y - ficha.y)
   const linhas: string[] = []
-  const luzes = daqui.filter((c) => c.tipo === 'luz' && dist(c) < c.raio)
+  const luzes = percebem.luz ? daqui.filter((c) => c.tipo === 'luz' && dist(c) < c.raio) : []
   const apagou = luzes.some((c) => c.para === 'apagada')
   const voltou = luzes.some((c) => c.para === 'acesa')
   if (voltou) linhas.push('A luz voltou.')
@@ -241,7 +272,7 @@ export function recadosDaFicha(coisas: readonly CoisaQueMudou[], ficha: Ponto & 
   const portas = daqui.filter((c) => c.tipo === 'porta').sort((a, b) => dist(a) - dist(b))
   const mexeuAFolha = (c: CoisaQueMudou) => (c.de === 'aberta') !== (c.para === 'aberta')
   const vista = portas.find((c) => mexeuAFolha(c) && ve(pontoParaOlhar(c, ficha, grid)))
-  const ouvida = portas.find((c) => dist(c) <= OUVE_PORTAS_ATE_CASAS * grid)
+  const ouvida = percebem.ouvirCasas > 0 ? portas.find((c) => dist(c) <= percebem.ouvirCasas * grid) : undefined
   if (vista !== undefined) linhas.push(PORTA_VISTA[vista.para] ?? 'Uma porta mexeu.')
   else if (ouvida !== undefined) linhas.push(ouvida.de === 'trancada' && ouvida.para === 'fechada' ? 'Você ouve uma tranca abrir.' : PORTA_OUVIDA[ouvida.para] ?? 'Você ouve uma porta.')
   // Na ordem em que acontece: a porta se mexe às claras, a luz apaga depois.

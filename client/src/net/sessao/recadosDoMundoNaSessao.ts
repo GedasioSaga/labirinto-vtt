@@ -1,5 +1,5 @@
 import type { MapData } from '../../types/map'
-import { coisasQueMudaram, recadosDaFicha } from '../../regras/mundoQueMuda'
+import { coisasQueMudaram, PERCEBEM_PADRAO, recadosDaFicha, type PercebemDoMundo } from '../../regras/mundoQueMuda'
 import type { PlayerMemory } from '../memoriaNoHost'
 import type { HostMessage } from '../protocol'
 import { allScenes, type HostMapSource, type HostScene, type HostWorld, toWorld } from './mundoDaSessao'
@@ -38,7 +38,7 @@ export function criarRecadosDoMundoNaSessao(ctx: ContextoDosRecadosDoMundo) {
   const quemRecebeu = new Map<string, Set<string>>()
 
   /** O texto da jogadora: as linhas de todas as fichas dela, sem repetir. `''` = não percebeu nada. */
-  const textoDaJogadora = (playerId: string, antes: HostWorld, depois: HostWorld): string => {
+  const textoDaJogadora = (playerId: string, antes: HostWorld, depois: HostWorld, percebem: PercebemDoMundo): string => {
     const scene = ctx.sceneFor(playerId, depois)
     if (scene === null) return ''
     const mapaDeAntes = allScenes(antes).find((s) => s.map.id === scene.map.id)?.map
@@ -50,13 +50,13 @@ export function criarRecadosDoMundoNaSessao(ctx: ContextoDosRecadosDoMundo) {
     const minhas = new Set(ctx.ownership[playerId] ?? [])
     const linhas = scene.map.tokens
       .filter((t) => minhas.has(t.id))
-      .flatMap((t) => recadosDaFicha(coisas, { x: t.x, y: t.y, piso: t.piso ?? 0 }, scene.map.grid, ve))
+      .flatMap((t) => recadosDaFicha(coisas, { x: t.x, y: t.y, piso: t.piso ?? 0 }, scene.map.grid, ve, percebem))
     return [...new Set(linhas)].join(' ')
   }
 
   const metodosDosRecadosDoMundo = {
-    /** Chamar ANTES de difundir o mundo novo: a luz de antes é a da última vista mandada. */
-    recadosDoMundo(antes: HostMapSource, depois: HostMapSource): RecadosDoMundo {
+    /** Chamar ANTES de difundir o mundo novo: a luz de antes é a da última vista mandada. Sem `percebem`, o padrão. */
+    recadosDoMundo(antes: HostMapSource, depois: HostMapSource, percebem: PercebemDoMundo = PERCEBEM_PADRAO): RecadosDoMundo {
       const mundoAntes = toWorld(antes)
       const mundoDepois = toWorld(depois)
       const id = `mundo-${ctx.randomId()}`
@@ -66,7 +66,7 @@ export function criarRecadosDoMundoNaSessao(ctx: ContextoDosRecadosDoMundo) {
       const at = ctx.now()
       for (const [clientId, playerId] of ctx.byClient) {
         if (ctx.statusOf(playerId) !== 'playing') continue
-        const text = textos.get(playerId) ?? textoDaJogadora(playerId, mundoAntes, mundoDepois)
+        const text = textos.get(playerId) ?? textoDaJogadora(playerId, mundoAntes, mundoDepois, percebem)
         textos.set(playerId, text)
         if (text === '') continue
         const msg: HostMessage = { type: 'scene.note', id, text, at }

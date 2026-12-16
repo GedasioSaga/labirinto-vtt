@@ -7,6 +7,7 @@
 import type { InvokeArgs } from '@tauri-apps/api/core'
 import type { TiroDoMestre } from '../canhaoNoHost'
 import type { MudancaDoMundoFeita, PreviaDoMundo } from './mundoQueMudaNaPonte'
+import type { PercebemDoMundo } from '../../regras/mundoQueMuda'
 import type { PedidoDoMundo } from '../sessao/tiposDosPedidos'
 import type { OpcoesDoRuido } from '../../lib/vida/ruidoDoMestre'
 import type { FalasDitas, LeiturasDosCenarios } from '../../types/cenarioEFalas'
@@ -108,6 +109,8 @@ export interface HostBridgeDeps {
   previaDoMundo?: (pedido: PedidoDoMundo, fichasDosJogadores: ReadonlySet<string>) => PreviaDoMundo | null
   mudarOMundo?: (pedido: PedidoDoMundo, fixas: ReadonlySet<string>) => MudancaDoMundoFeita | null
   desfazerMudancaDoMundo?: (feita: MudancaDoMundoFeita, fixas: ReadonlySet<string>) => void
+  /** O que os jogadores percebem da mudança (Livro › Aventura), lido na hora dos recados. Ausente = o padrão. */
+  percebemDoMundo?: () => PercebemDoMundo
   /**
    * "Destrancar e abrir" do pedido da porta trancada: tirar o cadeado e abrir
    * a porta `wallId` (na cena de fundo `sceneId`, quando vier). Sem este

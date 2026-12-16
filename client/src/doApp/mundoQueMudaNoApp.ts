@@ -4,14 +4,15 @@
  * painel de estados (`trocarEstadoDoMundo`): todas as cenas carregadas mudam juntas, fora do Ctrl+Z do mestre.
  * O valor de antes fica guardado na ligação (para a volta), também fora do Ctrl+Z.
  *
- * São os retornos `previaDoMundo`, `mudarOMundo` e `desfazerMudancaDoMundo` da ponte (`net/ponte/tiposDaPonte.ts`).
+ * São os retornos `previaDoMundo`, `mudarOMundo`, `desfazerMudancaDoMundo` e `percebemDoMundo` da ponte
+ * (`net/ponte/tiposDaPonte.ts`).
  */
 import type { GatilhoDoMundo, MapData } from '../types/map'
 import { useAdventureStore } from '../stores/adventureStore'
 import { useMapStore } from '../stores/mapStore'
 import { ROTULO_MOBILIA } from '../lib/doMobilia/catalogo'
 import { aplicarEstadoNoMapa } from '../lib/estadoDoMundo'
-import { coisasQueMudaram, gatilhoDepois, gatilhoDesfeito, linhaDaCoisa, objetoMudaOMundo, proximaMudanca, quemFicaPreso } from '../regras/mundoQueMuda'
+import { coisasQueMudaram, gatilhoDepois, gatilhoDesfeito, linhaDaCoisa, objetoMudaOMundo, PERCEBEM_PADRAO, proximaMudanca, quemFicaPreso } from '../regras/mundoQueMuda'
 import type { HostBridgeDeps } from '../net/ponte/tiposDaPonte'
 import type { MudancaDoMundoFeita, PreviaDoMundo } from '../net/ponte/mundoQueMudaNaPonte'
 import type { PedidoDoMundo } from '../net/hostSession'
@@ -45,10 +46,8 @@ function gatilhoNaCena(pedido: PedidoDoMundo): GatilhoAchado | null {
 
 /** Só `antes` e `usado` mudam: o resto da ligação é do mestre, e a troca entra também nos passos do desfazer. */
 function comMarcasDoGatilho(map: MapData, origem: PedidoDoMundo['origem'], novo: GatilhoDoMundo): MapData {
-  const marcar = (g: GatilhoDoMundo): GatilhoDoMundo => {
-    const { antes: _a, usado: _u, ...base } = g
-    return { ...base, ...(novo.antes === undefined ? {} : { antes: novo.antes }), ...(novo.usado === true ? { usado: true as const } : {}) }
-  }
+  // A ligação do mestre com as marcas (`antes`, `usado`) de `novo`: a mesma conta do Desfazer.
+  const marcar = (g: GatilhoDoMundo): GatilhoDoMundo => gatilhoDesfeito(g, novo)
   if (origem.tipo === 'pino') {
     if (!map.pins.some((p) => p.id === origem.id && p.mudaOMundo !== undefined)) return map
     return { ...map, pins: map.pins.map((p) => (p.id === origem.id && p.mudaOMundo !== undefined ? { ...p, mudaOMundo: marcar(p.mudaOMundo) } : p)) }
@@ -98,7 +97,7 @@ function contaDoPedido(estadoId: string, valor: string, fichasDosJogadores: Read
   }
 }
 
-export const mundoQueMudaNoApp: Pick<HostBridgeDeps, 'previaDoMundo' | 'mudarOMundo' | 'desfazerMudancaDoMundo'> = {
+export const mundoQueMudaNoApp: Pick<HostBridgeDeps, 'previaDoMundo' | 'mudarOMundo' | 'desfazerMudancaDoMundo' | 'percebemDoMundo'> = {
   previaDoMundo: (pedido, fichasDosJogadores): PreviaDoMundo | null => {
     const previa = preverMudanca(pedido)
     if (previa === null) return null
@@ -113,8 +112,11 @@ export const mundoQueMudaNoApp: Pick<HostBridgeDeps, 'previaDoMundo' | 'mudarOMu
     const { achado, proxima } = previa
     if (useAdventureStore.getState().trocarEstadoDoMundo(proxima.estadoId, proxima.valor, fixas) === null) return null
     gravarGatilho(pedido, gatilhoDepois(achado.gatilho, proxima))
-    return { pedido, estadoId: proxima.estadoId, valor: proxima.valor, antes: proxima.antes, nome: achado.nome, mudanca: previa.mudanca, gatilhoAntes: achado.gatilho }
+    return { pedido, estadoId: proxima.estadoId, antes: proxima.antes, nome: achado.nome, mudanca: previa.mudanca, gatilhoAntes: achado.gatilho }
   },
+
+  // Ausente na aventura = o padrão (a luz avisa, ouvem portas até 6 casas): é o que valia antes das opções.
+  percebemDoMundo: () => useAdventureStore.getState().adventure?.percebemDoMundo ?? PERCEBEM_PADRAO,
 
   desfazerMudancaDoMundo: (feita, fixas) => {
     useAdventureStore.getState().trocarEstadoDoMundo(feita.estadoId, feita.antes, fixas)

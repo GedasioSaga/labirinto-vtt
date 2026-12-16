@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
 import { deserializeMap, serializeMap } from '../lib/mapFile'
 import { aplicarEstadoNoMapa, comValorAtual, type EstadoDoMundo } from '../lib/estadoDoMundo'
-import type { DoorState, Light, MapData, Pin, Prop, Region, Wall } from '../types/map'
-import { coisasQueMudaram, gatilhoDepois, linhaDaCoisa, novoGatilho, objetoMudaOMundo, proximaMudanca, quemFicaPreso, recadosDaFicha, type GatilhoDoMundo } from './mundoQueMuda'
+import type { DoorState, GatilhoDoMundo, Light, MapData, Pin, Prop, Region, Wall } from '../types/map'
+import { coisasQueMudaram, gatilhoDepois, linhaDaCoisa, novoGatilho, objetoMudaOMundo, PERCEBEM_PADRAO, proximaMudanca, quemFicaPreso, recadosDaFicha } from './mundoQueMuda'
 
 /**
  * O MUNDO QUE MUDA (ideia 8): o gatilho, pino de alavanca ou objeto, troca o estado e o mundo muda. A "Chave geral"
@@ -109,6 +109,9 @@ describe('o mundo que muda pelo pino e pelo objeto', () => {
     expect(recadosDaFicha(coisas, teo, G, () => false)).toEqual(['Você ouve uma tranca.'])
     expect(recadosDaFicha(coisas, longe, G, () => false), 'nem viu nem ouviu').toEqual([])
     expect(recadosDaFicha(coisas, { ...lara, piso: 1 }, G, () => true), 'outro andar não percebe').toEqual([])
+    // As opções do mestre (Livro › Aventura › O que os jogadores percebem): luz desligada não avisa; até 0 casas, não ouvem.
+    expect(recadosDaFicha(coisas, lara, G, () => true, { ...PERCEBEM_PADRAO, luz: false }), 'luz desligada').toEqual(['Uma porta trancou.'])
+    expect(recadosDaFicha(coisas, teo, G, () => false, { ...PERCEBEM_PADRAO, ouvirCasas: 0 }), 'ouvem portas até 0').toEqual([])
     for (const linha of [...recadosDaFicha(coisas, lara, G, () => true), ...recadosDaFicha(coisas, teo, G, () => false)]) {
       for (const segredo of ['Energia', 'Desligada', 'Cozinha', 'Salão', 'entre']) expect(linha, segredo).not.toContain(segredo)
     }

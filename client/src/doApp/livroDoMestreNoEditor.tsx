@@ -15,6 +15,8 @@ import { PlaceTreeSection } from '../components/PlaceTreeSection'
 import { PropertiesPanel } from '../components/PropertiesPanel'
 import type { ToolVariantBindings } from '../components/ToolVariantMenu'
 import { WorldStateSection } from '../components/WorldStateSection'
+import { PercebemDoMundoFicha } from '../components/livro/PercebemDoMundoFicha'
+import { PERCEBEM_PADRAO } from '../regras/mundoQueMuda'
 import type { selectionSecretState } from '../lib/batchSecret'
 import { contarItensPorCamada } from '../lib/camadas/estado'
 import { amarradosPorEstado } from '../lib/estadoDoMundo'
@@ -249,18 +251,27 @@ export function livroDoMestreNoEditor(ctx: ContextoDoLivroDoMestre) {
             // ESTADO DO MUNDO: só com aventura (o estado cruza cenas). O jogador recebe o efeito pelo broadcast de sempre.
             worldState={
               adventure === null ? undefined : (
-                <WorldStateSection
-                  estados={adventure.estados ?? []}
-                  // Conta só quando há estado: sem estado, nenhuma passada pelas cenas.
-                  amarrados={(adventure.estados ?? []).length === 0 ? new Map() : amarradosPorEstado(sceneMaps({ adventure, activeSceneId, cache: sceneCache }, map).values())}
-                  onCriar={(nome, valores) => useAdventureStore.getState().criarEstadoDoMundo(nome, valores)}
-                  // ROTINA DO NPC: a troca é também o apito. Ficha na mão de um jogador (a dele ou o ajudante) não é arrancada.
-                  onTrocar={(estadoId, valor) =>
-                    useAdventureStore.getState().trocarEstadoDoMundo(estadoId, valor, new Set(roomPlayers.flatMap((player) => player.tokenIds)))
-                  }
-                  // CAMINHOS F4: o apito faz andar; o pulo de uma vez é só este botão, com a mesma regra da mão do jogador.
-                  onPular={(estadoId) => useRotinaAndandoStore.getState().pularParaOPosto(estadoId, new Set(roomPlayers.flatMap((player) => player.tokenIds)))}
-                />
+                <>
+                  <WorldStateSection
+                    estados={adventure.estados ?? []}
+                    // Conta só quando há estado: sem estado, nenhuma passada pelas cenas.
+                    amarrados={(adventure.estados ?? []).length === 0 ? new Map() : amarradosPorEstado(sceneMaps({ adventure, activeSceneId, cache: sceneCache }, map).values())}
+                    onCriar={(nome, valores) => useAdventureStore.getState().criarEstadoDoMundo(nome, valores)}
+                    // ROTINA DO NPC: a troca é também o apito. Ficha na mão de um jogador (a dele ou o ajudante) não é arrancada.
+                    onTrocar={(estadoId, valor) =>
+                      useAdventureStore.getState().trocarEstadoDoMundo(estadoId, valor, new Set(roomPlayers.flatMap((player) => player.tokenIds)))
+                    }
+                    // CAMINHOS F4: o apito faz andar; o pulo de uma vez é só este botão, com a mesma regra da mão do jogador.
+                    onPular={(estadoId) => useRotinaAndandoStore.getState().pularParaOPosto(estadoId, new Set(roomPlayers.flatMap((player) => player.tokenIds)))}
+                  />
+                  {/* O MUNDO QUE MUDA: o que os jogadores percebem só aparece com um estado (sem ele, nenhuma alavanca muda nada). */}
+                  {(adventure.estados ?? []).length > 0 && (
+                    <PercebemDoMundoFicha
+                      percebem={adventure.percebemDoMundo ?? PERCEBEM_PADRAO}
+                      onChange={(percebem) => useAdventureStore.getState().setPercebemDoMundo(percebem)}
+                    />
+                  )}
+                </>
               )
             }
             // ESTADO DO MUNDO: "Depende do estado" do elemento aberto no painel —
