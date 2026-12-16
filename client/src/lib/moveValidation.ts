@@ -8,7 +8,10 @@ import { pisoDe } from './pisos'
 import { pointInRing } from './floorContour'
 import { compileFloor, pieceBounds, type CompiledFloor } from './floorSdf'
 import { chaoQueLimita } from './offFloor'
-import { abismoEscondidoDosJogadores, aguaEscondidaDosJogadores, carimboEscondidoDosJogadores, objetoEscondidoDosJogadores, playerHiddenRings } from './fogFilter'
+// Direto das peças, não da fachada `fogFilter`: ela reexporta `nevoa/vidaParaJogador`, que chega
+// em `regras/vida/onda` → `pisos` → `carry` → aqui, e fechava um ciclo de import.
+import { abismoEscondidoDosJogadores, aguaEscondidaDosJogadores, carimboEscondidoDosJogadores, objetoEscondidoDosJogadores } from './nevoa/escondidoDosJogadores'
+import { playerHiddenRings } from './nevoa/salaSecreta'
 import { paredesParaAndarDoJogador, semParedesDeObjeto } from './obstaculosDeObjeto'
 import { clampToMaxStep, findOccupant, passoMaximoDaFicha, tokensOccupy } from './movementRules'
 import { passoEmBatalha, type PedidoEmBatalha } from './batalha/movimentoEmBatalha'
