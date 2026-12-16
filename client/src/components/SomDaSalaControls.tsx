@@ -122,7 +122,8 @@ export function SomDaSalaControls({ sala }: { sala: Region }) {
                   mudar(ligado ? { ...semVaza, vaza: VAZA_PADRAO } : semVaza)
                 }}
               />
-              <p className="lb-field__hint" id={`${ids}-vaza`}>
+              {/* `--fixa`: é aviso, não explicação (volta 2 do conselho: as três frases da sala secreta à vista, inteiras). */}
+              <p className="lb-field__hint lb-field__hint--fixa" id={`${ids}-vaza`}>
                 Sai o próprio som da sala, baixo e abafado, sem dizer de que lado. O ouvido pode reconhecer o som mesmo com o texto “{som.vaza?.texto ?? TEXTO_PADRAO_DO_VAZAMENTO}”.
               </p>
               {som.vaza !== undefined && (
