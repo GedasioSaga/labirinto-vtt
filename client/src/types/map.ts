@@ -4,6 +4,7 @@ import type { CamadaDoJogador, CamadaId, ModeloDeCamadas } from './mapa/camadas'
 import type { Wall } from './mapa/paredes'
 import type { Light } from './mapa/luzes'
 import type { Poca } from './mapa/pocas'
+import type { GasDaCena } from './mapa/gas'
 import type { RegionPoint } from './mapa/salas'
 import type { AlturaDeUmPiso, EscolhaDoTema, TemaDeUmPiso } from './mapa/pisos'
 import type { Pin } from './mapa/pinos'
@@ -28,6 +29,7 @@ export type { DoorKind, DoorState, DoorSide } from './mapa/portas'
 export type { RegraDeEstado, EfeitoDeEstado, EfeitoNaPorta, EfeitoNaZona, EfeitoNaLuz } from './mapa/estadoDoMundo'
 export type { Light, RitmoDaLuz, TipoDeRitmoDaLuz, VelocidadeDoRitmo } from './mapa/luzes'
 export type { Poca, LiquidoDaPoca, EfeitosDaPoca, EfeitoComValor } from './mapa/pocas'
+export type { GasDaCena, GasPintado, CasasDoGas, RespostaProntaDoGas } from './mapa/gas'
 export type { RegionPoint, RoomMeta } from './mapa/salas'
 export type { NoPiso, AlturaDoPiso, AlturaDeUmPiso, IdDoTema, EscolhaDoTema, TemaDeUmPiso } from './mapa/pisos'
 export type { PinKind, PinDestination, PinExitLabel, ExitPassage, PinExit, PinPassage, PinPass, PinBlockReason, CabineNaParada, PinIcon, PinLockForm, PinLock, PinLockPublic, PinColecao, FonteNoPreludio, Pin, LojaItem, PinCard } from './mapa/pinos'
@@ -343,6 +345,11 @@ export interface MapData {
    * Ausente = nenhuma, sem linha de migração. O jogador recebe só as que conhece, sem id nem efeitos.
    */
   pocas?: Poca[]
+  /**
+   * GÁS PINTADO (pedido de 15/12/2026, `types/mapa/gas.ts`): casas de gás pintadas a pincel, uma grade de bits por
+   * gás e por andar. Ausente = nenhum. Grava o formato 4 do mapa. O jogador recebe só o que conhece, sem a resposta pronta.
+   */
+  gas?: GasDaCena
   /**
    * GUARDA DO FORMATO (08/12/2026, `lib/versaoDoFormato.ts`): gravado só
    * quando o mapa usa um campo que a 0.6.30 perderia ao gravar (o nível da

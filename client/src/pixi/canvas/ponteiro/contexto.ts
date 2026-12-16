@@ -29,6 +29,7 @@ import type { createLaserGesture } from '../../laserGesture'
 import type { criarGestoDoMuroDeFogo } from '../../muroDeFogoNoEditor'
 import type { criarGestoDaNeblina } from '../../neblinaNoEditor'
 import type { PocasNoEditor } from '../../pocaNoEditor'
+import type { GasNoEditor } from '../../gasNoEditor'
 import type { createNoiseGesture } from '../../noiseGesture'
 import type { createPapelNoMapaGesture } from '../../papelNoMapaGesture'
 import type { criarPassadaDaBorracha } from '../../passadaDaBorracha'
@@ -112,6 +113,7 @@ export interface ContextoDoPonteiro {
   readonly gestoDaAgua: ReturnType<typeof criarGestoDaAgua>
   readonly gestoDaNeblina: ReturnType<typeof criarGestoDaNeblina>
   readonly pocasNoEditor: PocasNoEditor
+  readonly gasNoEditor: GasNoEditor
   readonly gestoDaTextura: ReturnType<typeof criarGestoDaTextura>
   readonly gestoDoAbismo: ReturnType<typeof criarGestoDoAbismo>
   readonly gestoDoBarranco: ReturnType<typeof criarGestoDoBarranco>

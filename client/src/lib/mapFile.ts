@@ -1,5 +1,6 @@
 import type { CamadaId, ConcealZone, DoorState, FloorStyle, Light, MapData, Prop, Region, Token, Wall } from '../types/map'
 import { pocasDoArquivo } from './doMapFile/pocasDoArquivo'
+import { gasDoArquivo } from './doMapFile/gasDoArquivo'
 import { comEnchentesParaGravar } from './doMapFile/enchenteDoArquivo'
 import { comPinosDeMinigameComoDesafios } from './desafios'
 import { parseTransicao } from '../transicoes/catalogo'
@@ -743,6 +744,8 @@ function deserializeMapFields(json: string): MapData {
     ...carimbosDoArquivo(parsed.carimbos, parsed.carimbosImportados),
     // POÇAS DE LÍQUIDO (14/12/2026): campo opcional, mapa sem ele abre igual.
     ...pocasDoArquivo(parsed.pocas),
+    // GÁS PINTADO (15/12/2026): campo opcional, grava o formato 4; mapa sem ele abre igual.
+    ...gasDoArquivo(parsed.gas),
     // NEBLINA: campos NOVOS e OPCIONAIS. Chave ou passo torto sai; ausente = sem neblina (`lib/neblina.ts`).
     ...neblinaDoArquivo(parsed.neblina, parsed.neblinaPintada),
     // PARTÍCULAS: campo NOVO e OPCIONAL. Quantidade torta sai; ausente = sem partículas (`lib/particulasDaCena.ts`).

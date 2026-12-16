@@ -74,6 +74,7 @@ export type ModoDoGesto =
   // Água: o traço do rio ou o contorno do lago e do mar (`aguaNoEditor.ts`).
   | 'painting-agua'
   | 'painting-poca'
+  | 'painting-gas'
   // Muro de fogo: o traço à mão ou o canto do ponto a ponto (`muroDeFogoNoEditor.ts`).
   | 'painting-muro-de-fogo'
   // Texturas: arrasto do pincel (ou da borracha) de textura.

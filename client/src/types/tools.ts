@@ -71,6 +71,8 @@ export type DrawingTool =
   | 'agua'
   // POÇAS DE LÍQUIDO (14/12/2026, `pixi/pocaNoEditor.ts`): o clique põe, o arrasto abre o raio; ferramenta própria, fora da água.
   | 'poca'
+  // GÁS PINTADO (15/12/2026, `pixi/gasNoEditor.ts`): o pincel pinta casas de gás; Alt ou o modo Apagar tira. Mora no botão Perigo, com a Poça.
+  | 'gas'
   /**
    * Carimbos: o mestre solta objetos da biblioteca (pinheiro, palmeira,
    * pedras, poça...) — o clique solta um, arrastar espalha vários, a

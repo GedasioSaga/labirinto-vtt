@@ -67,6 +67,7 @@ import { emptyContentKey } from './chaoDoMapa'
 import { avisarCamadaQueFalhou } from './naCamada'
 import { montarAguaNaCena } from './aguaNaCena'
 import { montarPocasNaCena } from './pocasNaCena'
+import { montarGasPintadoNaCena } from './gasPintadoNaCena'
 import type { Scene } from './cena'
 import { novoAnelDaVez } from './batalhaNaCena'
 import type { ContextoDaVista } from './contexto'
@@ -332,6 +333,9 @@ export function montarCena(
   )
   // POÇAS DE LÍQUIDO (`pocasNaCena.ts`): acima da água, sob a máscara do conhecido.
   const { pocasMask, pocasContainer, pocas } = montarPocasNaCena(el, knownMask)
+  // GÁS PINTADO (`gasPintadoNaCena.ts`): o desenho do gás da zona de perigo, sob a máscara da visão de agora.
+  const dependenciasDoGas = { renderer: app.renderer, ticker: app.ticker, pedir: () => desenho.pedir(), reducedMotion: prefersReducedMotion }
+  const { gasPintadoMask, gasPintadoContainer, gasPintado } = montarGasPintadoNaCena(el, dependenciasDoGas, hazardsMask)
   // PENUMBRA POR DENTRO: a faixa existe sempre (a conta das faixas cobra); vazia no modo leve e sem WebGL2.
   const penumbraCamada = new Container()
   penumbraCamada.label = 'penumbra'
@@ -426,6 +430,8 @@ export function montarCena(
     aguaContainer,
     pocasMask,
     pocasContainer,
+    gasPintadoMask,
+    gasPintadoContainer,
     relevoMask,
     relevoContainer,
     barrancoMask,
@@ -824,6 +830,7 @@ export function montarCena(
     proximaBatida: 0,
     carimbos,
     pocas,
+    gasPintado,
     nomesDosLugares,
     fogos,
     estrelas,

@@ -9,6 +9,7 @@ import { abismosParaJogador } from '../abismo'
 import { abismosDoMapa } from '../abismoPintado'
 import { aguasParaJogador } from '../agua/recorte'
 import { pocasParaJogador } from './pocasParaJogador'
+import { gasParaJogador } from './gasParaJogador'
 import { recalledList } from './memoriaDaPlanta'
 import { contourSamples, drawingSamplePoints, interiorSamples } from './amostras'
 import { drawingOutline } from './pincelNoChao'
@@ -234,6 +235,9 @@ export function faseDoPacote(ctx: {
     ),
     // POÇAS (14/12/2026, `pocasParaJogador`): a que ele conhece, fora de lugar escondido, inteira e só o desenho; segue o olho do Chão.
     pocas: camadas.jogadorVe('chao') ? pocasParaJogador(map.pocas, (p) => !inHiddenPlace(p) && isPointKnown(p)) : undefined,
+    // GÁS PINTADO (15/12/2026, `gasParaJogador`): só a casa do andar do grupo que ele conhece, fora de lugar escondido
+    // e de sala secreta; sem resposta pronta nem o gás oculto. Sempre presente, para nunca vir pelo `...map`.
+    gas: camadas.jogadorVe('chao') ? gasParaJogador(map.gas, pisoDoGrupo(mapaInteiro, viewers, loans), (p) => !inHiddenPlace(p) && isPointKnown(p)) : undefined,
     tokens,
     // Marcador (camada Portas) e linha (camada Paredes) seguem o olho da camada, como o resto.
     markers: naCamadaDoJogador('marcador', recalledList(map.markers, markers, memoryMode)).filter(

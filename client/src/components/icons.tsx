@@ -189,6 +189,28 @@ export function PocaIcon(props: IconProps) {
   )
 }
 
+/** Gás (Perigo › Gás): três faixas baixas e onduladas, o gás rente ao chão. */
+export function GasIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3.5 9.5c1.6-1.6 3.2-1.6 4.8 0s3.2 1.6 4.8 0 3.2-1.6 4.8 0 1.6.8 2.6.4" />
+      <path d="M5 14c1.4-1.4 2.9-1.4 4.3 0s2.9 1.4 4.3 0 2.9-1.4 4.3 0" />
+      <path d="M3.5 18.5c1.6-1.4 3.2-1.4 4.8 0s3.2 1.4 4.8 0 3.2-1.4 4.8 0 1.6.7 2.6.3" />
+    </Icon>
+  )
+}
+
+/** Perigo (o botão que junta a Poça e o Gás): o triângulo de aviso com a exclamação. */
+export function PerigoIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 4 21 19.5H3z" strokeLinejoin="round" />
+      <path d="M12 10v4.5" />
+      <path d="M12 17.2v.1" />
+    </Icon>
+  )
+}
+
 /** Água: duas ondas, uma sobre a outra (rio, lago e mar animados, `lib/agua/`). */
 export function AguaIcon(props: IconProps) {
   return (

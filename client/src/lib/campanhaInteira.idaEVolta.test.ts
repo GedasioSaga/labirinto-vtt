@@ -86,6 +86,7 @@ import { bibliotecaDeSonsVazia } from './sons/biblioteca'
 import { gravarBibliotecaGlobal } from './sons/bibliotecaNoDisco'
 import { anotarAventurasMigradas } from './sons/migracaoDosSons'
 import { criarPastaNoAcervo } from './tokenLibrary'
+import { gravarBits } from '../regras/gas'
 
 /**
  * O disco em memória no lugar do `@tauri-apps/plugin-fs`: texto, binário e
@@ -268,7 +269,26 @@ const PORAO_QUE_INUNDA: MapData['regions'][number] = {
 
 function cenaDaMasmorra(): MapData {
   const mapa = { ...createEmptyMap('map_masmorra', 'Masmorra', 1536, 1152, 64), vidaDaCena: VIDA_DA_MASMORRA }
-  return { ...mapa, tokens: [boneco('t_goblin', 'Goblin', null, 160, 160, { health: { current: 10, max: 10, shownToPlayers: false }, vida: VIDA_DO_GOBLIN }), MOCA_DO_CESTO], gente: [GENTE_DO_PATIO], props: [SINO_DA_MASMORRA, SINO_DESLIGADO, CANHAO_DA_MURALHA] }
+  return { ...mapa, tokens: [boneco('t_goblin', 'Goblin', null, 160, 160, { health: { current: 10, max: 10, shownToPlayers: false }, vida: VIDA_DO_GOBLIN }), MOCA_DO_CESTO], gente: [GENTE_DO_PATIO], props: [SINO_DA_MASMORRA, SINO_DESLIGADO, CANHAO_DA_MURALHA], gas: GAS_DA_MASMORRA }
+}
+
+/**
+ * GÁS PINTADO (Perigo › Gás, 15/12/2026): a grade, a cor, o oculto, a resposta pronta e as casas de dois andares vão
+ * e voltam (o mapa grava o formato 4).
+ */
+const GAS_DA_MASMORRA: NonNullable<MapData['gas']> = {
+  casa: 64,
+  colunas: 24,
+  linhas: 18,
+  gases: [
+    {
+      id: 'gas_do_pantano',
+      cor: '#6fa452',
+      secret: true,
+      resposta: { ligada: true, tipo: 'condicao', dano: 3, condicao: 'envenenado' },
+      casas: [{ bits: gravarBits(Uint8Array.from({ length: 54 }, (_, i) => (i === 10 ? 0b111 : 0))) }, { piso: 1, bits: gravarBits(Uint8Array.of(1)) }],
+    },
+  ],
 }
 
 /**
@@ -693,6 +713,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(useMapStore.getState().map.tokens.find((t) => t.id === 't_nami')).toMatchObject({ x: 352, y: 160 })
     expect(mapaDaCenaDeFundo(MASMORRA).tokens.find((t) => t.id === 't_goblin')?.health).toEqual({ current: 3, max: 10, shownToPlayers: false })
     expect(reaberta.adventure?.jeitos, 'Meus jeitos (R2.4)').toEqual([JEITO_DO_GOBLIN])
+    expect(mapaDaCenaDeFundo(MASMORRA).gas, 'o gás pintado (Perigo › Gás) volta com a grade, o oculto e a resposta pronta').toEqual(GAS_DA_MASMORRA)
     expect(useMapStore.getState().map.aguas?.find((a) => a.id === idDaEnchente)?.enchente, 'a sala que inunda volta parada no nível guardado').toEqual(enchenteGravada)
     expect(JSON.parse(disco.textos.get(CAMINHO_DA_VILA) ?? 'null'), 'map.json no formato 3').toMatchObject({ versaoDoFormato: 3 })
 

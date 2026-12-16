@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import type { DrawingTool } from '../types/tools'
+import type { ToolClusterId } from './labels'
 import {
   BrushIcon,
   CircleIcon,
@@ -16,6 +17,8 @@ import {
   NeblinaIcon,
   AguaIcon,
   PocaIcon,
+  GasIcon,
+  PerigoIcon,
   ObjetosIcon,
   ConstrucaoIcon,
   PathIcon,
@@ -82,8 +85,17 @@ export const TOOL_ICONS: Partial<Record<DrawingTool, ComponentType<{ size?: numb
   neblina: NeblinaIcon,
   agua: AguaIcon,
   poca: PocaIcon,
+  gas: GasIcon,
   carimbos: CarimbosIcon,
   pin: PinIcon,
   mobilia: ObjetosIcon,
   construcao: ConstrucaoIcon,
+}
+
+/**
+ * O ícone próprio de um botão que agrupa ferramentas. Sem entrada, o botão mostra a forma que o clique arma (D5);
+ * o Perigo mostra sempre o aviso (pedido do dono de 15/12/2026), e a forma escolhida vai no balão e no menu.
+ */
+export const CLUSTER_ICONS: Partial<Record<ToolClusterId, ComponentType<{ size?: number }>>> = {
+  perigo: PerigoIcon,
 }

@@ -50,6 +50,7 @@ export const TOOL_LABELS: Partial<Record<DrawingTool, string>> = {
   neblina: 'Clima',
   agua: 'Água',
   poca: 'Poça',
+  gas: 'Gás',
   carimbos: 'Carimbos',
   pin: 'Pino',
   mobilia: 'Objeto',
@@ -134,6 +135,8 @@ export const TOOL_HINTS: Partial<Record<DrawingTool, string>> = {
     'Escolha uma textura no painel e pinte por cima do mapa: o pincel arrasta, o balde enche com um clique uma área fechada por paredes, uma região ou um desenho, a borracha tira. Segure Alt para apagar, com o pincel ou no clique do balde.',
   neblina:
     'Neblina, chuva, brasas, neve, folhas e cinzas e fumaça: escolha o efeito no painel e pinte por cima do mapa, ou ligue no mapa inteiro. A chuva de fogo é só no mapa inteiro, com dano e fogo opcionais. O vento é um só para a cena. Chuva, neve, folhas e pedras de fogo não caem dentro de casa de teto fechado. Segure Alt para apagar.',
+  gas:
+    'Pinte o gás no chão com o pincel (o tamanho e a cor no painel). Quando a ficha de um jogador entra no gás, a Caixa pergunta: dano, condição ou nada. Segure Alt, ou escolha Apagar no painel, para tirar o gás; Ctrl+Z desfaz a pincelada.',
   // O painel da Poça (`PocaControls.tsx`) mostra esta mesma dica: um texto só, aqui.
   poca:
     'Clique no chão para pôr uma poça de líquido (água, sangue, óleo, lama, ácido ou lava); arraste para abrir o raio. Clique numa poça para escolher: arraste o meio para mover e a beira para mudar o raio. No painel: a cor, Oculta para jogadores e os efeitos ao pisar. Alt+clique ou Delete apaga, Esc solta.',
@@ -202,6 +205,7 @@ export const DICAS_DA_FICHA: Partial<Record<DrawingTool, string>> = {
   neblina: 'Pinte o efeito do clima por cima do mapa.',
   agua: 'Trace a água ou a lava; clique nela para mexer.',
   poca: 'Clique para pôr uma poça; arraste para abrir o raio.',
+  gas: 'Pinte o gás; Alt apaga.',
   carimbos: 'Clique para soltar; arraste para espalhar.',
   pin: 'Clique no mapa para fincar o pino.',
   mobilia: 'Clique no mapa para colocar.',
@@ -235,7 +239,7 @@ export interface ToolCluster {
   tools: DrawingTool[]
 }
 
-export type ToolClusterId = 'drawing' | 'sala' | 'objeto' | 'desnivel'
+export type ToolClusterId = 'drawing' | 'sala' | 'objeto' | 'desnivel' | 'perigo'
 
 export const TOOL_CLUSTERS: Record<ToolClusterId, ToolCluster> = {
   // Ordem do usuário. Cada forma continua sendo uma ferramenta própria, com a
@@ -250,6 +254,8 @@ export const TOOL_CLUSTERS: Record<ToolClusterId, ToolCluster> = {
   // duas caras. Cada uma segue ferramenta própria, com o seu dado e a sua letra: o mapa salvo abre igual.
   // ABISMO (16/11/2026): a terceira cara, o buraco fundo (`lib/abismo.ts`).
   desnivel: { label: 'Desnível', tools: ['barranco', 'penhasco', 'abismo'] },
+  // PERIGO (pedido do dono de 15/12/2026): a Poça e o Gás pintado num botão só, no lugar do botão Poça.
+  perigo: { label: 'Perigo', tools: ['poca', 'gas'] },
 }
 
 /** Uma posição da barra: uma ferramenta, ou um grupo (`cluster:<id>`). */
@@ -274,7 +280,7 @@ export const TOOLBAR_GROUPS: ToolbarGroup[] = [
   // CONSTRUÇÕES (12/11/2026, decisão do mestre): a Construção tem botão próprio, colado no Objeto.
   { nome: 'Construir', slots: ['wall', 'door', 'cluster:sala', 'floor', 'stair', 'cluster:objeto', 'construcao', 'light'] },
   // Decisão 6 do plano: o terreno aparece em todo mapa (Texturas serve em qualquer um).
-  { nome: 'Terreno', slots: ['cluster:desnivel', 'texturas', 'agua', 'poca', 'carimbos', 'neblina'] },
+  { nome: 'Terreno', slots: ['cluster:desnivel', 'texturas', 'agua', 'cluster:perigo', 'carimbos', 'neblina'] },
   // O Pincel de revelar mora colado na Zona oculta: só age dentro de uma, e é
   // ali que o mestre procura "como mostro só um pedaço".
   { nome: 'Esconder e revelar', slots: ['concealZone', 'revealBrush'] },
@@ -293,6 +299,7 @@ const CLUSTER_OF_SLOT: Record<ClusterSlot, ToolClusterId> = {
   'cluster:sala': 'sala',
   'cluster:objeto': 'objeto',
   'cluster:desnivel': 'desnivel',
+  'cluster:perigo': 'perigo',
 }
 
 function isClusterSlot(slot: ToolbarSlot): slot is ClusterSlot {
@@ -304,7 +311,7 @@ export function clusterIdOf(slot: ToolbarSlot): ToolClusterId | null {
   return isClusterSlot(slot) ? CLUSTER_OF_SLOT[slot] : null
 }
 
-const CLUSTER_IDS: readonly ToolClusterId[] = ['drawing', 'sala', 'objeto', 'desnivel']
+const CLUSTER_IDS: readonly ToolClusterId[] = ['drawing', 'sala', 'objeto', 'desnivel', 'perigo']
 
 /** O grupo de ferramentas que contém esta ferramenta, ou `null` se ela é avulsa. */
 export function clusterOfTool(tool: DrawingTool): ToolClusterId | null {

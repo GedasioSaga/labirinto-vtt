@@ -371,6 +371,13 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
     return
   }
 
+  // GÁS (`gasNoEditor.ts`): sem snap; o pincel pinta casas, Alt (ou o modo Apagar do painel) apaga.
+  if (activeTool === 'gas') {
+    ctx.gasNoEditor.comecar(worldPoint, event.altKey)
+    ctx.gesto.mode = 'painting-gas'
+    return
+  }
+
   // NEBLINA: sem snap, como as Texturas; Alt troca pincel e borracha só nesta pincelada.
   if (activeTool === 'neblina') {
     ctx.gestoDaNeblina.comecar(worldPoint, event.altKey)

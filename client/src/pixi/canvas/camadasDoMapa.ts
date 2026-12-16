@@ -34,6 +34,7 @@ import { createJudgeDoMapa } from '../judgeDoMapa'
 import { criarGestoDoMuroDeFogo } from '../muroDeFogoNoEditor'
 import { criarGestoDaNeblina } from '../neblinaNoEditor'
 import { criarPocasNoEditor } from '../pocaNoEditor'
+import { criarGasNoEditor } from '../gasNoEditor'
 import { alfaProprioDaFaixaNoEditor, criarPilha } from '../pilhaDeCamadas'
 import { criarPisoDeBaixoNoEditor } from '../pisoDeBaixoNoEditor'
 import { type ContextoDoPiso, criarCamadaDePiso } from '../pisoDesenhado'
@@ -385,6 +386,17 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
       ctx.el.dataset.pocas = String(quantas)
     },
   })
+  // GÁS PINTADO (`gasNoEditor.ts`, Perigo › Gás): a camada do gás do piso em edição e o pincel; o rascunho usa o draft.
+  const gasNoEditor = criarGasNoEditor({
+    renderer: ctx.app.renderer,
+    ticker: ctx.app.ticker,
+    pedir: () => ctx.desenho.pedir(),
+    reducedMotion: prefersReducedMotion,
+    rascunho: draftGraphics,
+    aoMudar: (casas) => {
+      ctx.el.dataset.gas = String(casas)
+    },
+  })
   // ÁGUA (`aguaNoEditor.ts`): traçar rio, lago e mar e escolher a água; o rascunho e o contorno da escolhida usam o draft.
   const gestoDaAgua = criarGestoDaAgua({
     rascunho: draftGraphics,
@@ -444,6 +456,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     regionsContainer,
     perigosGraphics,
     pocasDoMapa: pocasNoEditor.camada,
+    gasPintadoDoMapa: gasNoEditor.camada,
     gridFloorMask,
     gridOutsideMask,
     gridOutsideGraphics,
@@ -618,7 +631,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     calcularAlcance, tokensContainer, concealZonesContainer, perigosDasSalas, hazardsGraphics, areaTriggersGraphics,
     faccoesGraphics, conveyorsGraphics, pinsContainer, telhadosContainer, fantasmaDeTesteContainer,
     straightenGhostGraphics, handlesGraphics, floorSelectionGraphics, hoverGraphics, draftGraphics,
-    gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, gestoDaAgua, escolhaNoCanvas, gestoDoMuroDeFogo,
+    gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDaAgua, escolhaNoCanvas, gestoDoMuroDeFogo,
     anelDoPincelGraphics, angleIndicatorContainer, guidesGraphics, paredesTortasGraphics, tracosRetosGraphics,
     areaSelectionOutlineGraphics, areaMarqueeGraphics, baseDaFaixa, aoDescartarNo, pilha, marqueeHint, guideLabels,
   }

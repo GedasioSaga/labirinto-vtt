@@ -21,6 +21,7 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['regionsContainer', ['salas']],
   ['perigosGraphics', ['salas']],
   ['hazardsGraphics', ['salas']],
+  ['gasPintadoDoMapa', ['salas']],
   ['areaTriggersGraphics', ['salas']],
   ['faccoesGraphics', []],
   ['conveyorsGraphics', ['salas']],
@@ -139,6 +140,8 @@ const JOGADOR_HOJE: [string, string[]][] = [
   ['genteDaVida', []],
   ['hazardsMask', ['salas']],
   ['hazards', ['salas']],
+  ['gasPintadoMask', ['salas']],
+  ['gasPintadoContainer', ['salas']],
   ['triggers', ['salas']],
   // PENUMBRA (sombras da caça de 12/11/2026, `3733856b`): só escurece, DEBAIXO do nunca visto e da zona oculta.
   ['penumbra', []],

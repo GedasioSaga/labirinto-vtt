@@ -250,6 +250,7 @@ export const TOOL_SHORTCUTS: Record<DrawingTool, string> = {
   // Água nasce SEM letra, como o Barranco e o Ambiente: não sobrou nenhuma livre.
   agua: '',
   poca: '',
+  gas: '',
   // Carimbos: a mesma família de Shift+letra. O A sozinho é do Polígono;
   // Shift+A estava livre e é o A de "árvore", o carimbo mais usado.
   carimbos: 'Shift+A',

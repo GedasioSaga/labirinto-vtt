@@ -16,7 +16,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
     redrawFantasmaRef, redrawJudgeRef, redrawTokensRef, resetZoomRequestRef } = ctx
   const { aguaDoMapa, alcanceDoGolpe, animadorDePortas, aurasDaBatalha, cachoeiraDoMapa, caminhos, carimbos,
     contaGotasGesture, containerResizeObserver, desenho, desenhoDoAbismo, desenhoDoBarranco, estrelasDosItens,
-    fantasmaRenderer, fogos, genteNoMapa, gestoDaAgua, gestoDaNeblina, pocasNoEditor, gestoDoAbismo, gestoDoBarranco, gestoDoMuroDeFogo,
+    fantasmaRenderer, fogos, genteNoMapa, gestoDaAgua, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDoAbismo, gestoDoBarranco, gestoDoMuroDeFogo,
     glideDaCamera, judgeDoMapa, judgeGesture, laserGesture, lightsRenderer, mapaDeLuz, montagemDaCena,
     neblinaDoEditor, noiseGesture, nomesDosLugares, nuvens, onCanvasPointerLeave, onWindowBlur, pararDeOuvirAMira,
     paredesPorNo, particulasDoMapa, perigosDasSalas, pilha, pisoDoChao, propsRenderer, releaseLaserKey, relevo, soltarCameraDaBatalha,
@@ -126,6 +126,8 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
   gestoDaAgua.destruir()
   // Poças: as assinaturas das stores saem com o editor.
   pocasNoEditor.destruir()
+  // Gás pintado: a assinatura da store e o relógio do gás saem com o editor.
+  gasNoEditor.destruir()
   gestoDoMuroDeFogo.destruir()
   // O pintor das paredes do nó de hoje (o dos nós criados sai com a pilha).
   paredesPorNo.de(wallsGraphics).destroy()

@@ -31,7 +31,7 @@ import { ToolVariantMenu, readVariantValue, type ToolVariantBindings } from './T
 import { ComSaida } from './grimorio/ComSaida'
 import { Balao } from './grimorio/Balao'
 import { movimentoReduzido } from './grimorio/comum'
-import { TOOL_ICONS } from './toolIcons'
+import { CLUSTER_ICONS, TOOL_ICONS } from './toolIcons'
 import { LuzDaCenaRapida } from './LuzDaCenaRapida'
 
 /**
@@ -250,7 +250,7 @@ function slotView(slot: ToolbarSlot, activeTool: DrawingTool, ultima: UltimaDoGr
     const pressed = cluster.tools.includes(activeTool)
     // O ícone diz o que o clique fará (D5): a forma ativa, ou a última usada.
     const shape = pressed ? activeTool : ultima[clusterId]
-    const Icon = TOOL_ICONS[shape]
+    const Icon = CLUSTER_ICONS[clusterId] ?? TOOL_ICONS[shape]
     if (!Icon) return null
     return {
       label: cluster.label,
@@ -348,7 +348,7 @@ export function Toolbar({ activeTool, onSelectTool, lastDrawingTool, variantBind
    * troca por tecla: apertar J e voltar ao Selecionar deixa o botão Sala na
    * Circular, como o Desenho faz com a forma.
    */
-  const [ultimasLocais, setUltimasLocais] = useState<Omit<UltimaDoGrupo, 'drawing'>>({ sala: 'room', objeto: 'mobilia', desnivel: 'barranco' })
+  const [ultimasLocais, setUltimasLocais] = useState<Omit<UltimaDoGrupo, 'drawing'>>({ sala: 'room', objeto: 'mobilia', desnivel: 'barranco', perigo: 'poca' })
   const grupoDaAtiva = clusterOfTool(activeTool)
   if (grupoDaAtiva && grupoDaAtiva !== 'drawing' && ultimasLocais[grupoDaAtiva] !== activeTool) {
     setUltimasLocais({ ...ultimasLocais, [grupoDaAtiva]: activeTool })

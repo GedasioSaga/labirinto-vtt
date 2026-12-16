@@ -66,6 +66,8 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('regionsContainer', ['regiao'], ['salas']),
   faixa('perigosGraphics', [], ['salas']),
   faixa('hazardsGraphics', [], ['salas']),
+  // GÁS PINTADO (15/12/2026, `pixi/gasNoEditor.ts`): o pincel do Perigo › Gás, logo acima da zona de perigo.
+  faixa('gasPintadoDoMapa', [], ['salas']),
   faixa('areaTriggersGraphics', [], ['salas']),
   faixa('faccoesGraphics', [], FIXA),
   faixa('conveyorsGraphics', [], ['salas']),
@@ -223,6 +225,9 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   faixa('genteDaVida', [], FIXA, SOB),
   faixa('hazardsMask', [], ['salas'], SOB),
   faixa('hazards', [], ['salas'], SOB),
+  // GÁS PINTADO (15/12/2026, `player/vista/gasPintadoNaCena.ts`): o recorte dele, sob a máscara da visão de agora.
+  faixa('gasPintadoMask', [], ['salas'], SOB),
+  faixa('gasPintadoContainer', [], ['salas'], SOB),
   faixa('triggers', [], ['salas'], SOB),
   // PENUMBRA POR DENTRO (sombras da caça de 12/11/2026, `pixi/mapaDePenumbra.ts`):
   // o escuro macio do visto e a tinta fria do lembrado, em multiply, DEBAIXO do

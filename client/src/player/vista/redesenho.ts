@@ -226,6 +226,8 @@ export function criarRedesenho(
     // camada de sombras — a parte que pesa na memória do celular fraco.
     // POÇAS: só o desenho do recorte; repinta só quando ele muda (`pocasNaCena.ts`).
     naCamada('pocas', () => scene.pocas.atualizar(currentMap.pocas, currentMap.grid))
+    // GÁS PINTADO: só as casas do recorte; repinta só quando o desenho muda (`gasPintadoNaCena.ts`).
+    naCamada('gas pintado', () => scene.gasPintado.atualizar(currentMap.gas, currentMap.grid, { animar: efeitosDoMapaLigados(currentSettings), leve: modoLeve }))
     naCamada('carimbos', () => scene.carimbos.atualizar(
       currentMap.carimbos !== undefined
         ? {

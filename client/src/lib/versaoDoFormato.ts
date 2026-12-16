@@ -15,7 +15,7 @@ import { exigirFormatoConhecido, FORMATO_CONHECIDO } from './formatoDosArquivos'
  * número e grava por cima sem os campos novos.
  */
 
-/** O formato que esta versão do app conhece. 1 = nível, margem, parada e anel da água; alavanca ligada a uma água. 2 = a chuva de fogo do Ambiente. 3 = a sala que inunda. */
+/** O formato que esta versão do app conhece. 1 = nível, margem, parada e anel da água; alavanca ligada a uma água. 2 = a chuva de fogo do Ambiente. 3 = a sala que inunda. 4 = o gás pintado. */
 export const VERSAO_DO_FORMATO_DO_MAPA = FORMATO_CONHECIDO.mapa
 
 export const AVISO_DE_FORMATO_NOVO =
@@ -37,8 +37,14 @@ function usaCampoDoFormato3(map: Pick<MapData, 'aguas'>): boolean {
   return (map.aguas ?? []).some((a) => a.enchente !== undefined)
 }
 
+/** O mapa usa campo do formato 4 (o gás pintado, `MapData.gas`, 15/12/2026, que o app de antes dele perderia ao gravar)? */
+function usaCampoDoFormato4(map: Pick<MapData, 'gas'>): boolean {
+  return map.gas !== undefined
+}
+
 /** O menor formato que guarda tudo o que o mapa usa; `null` = nenhum campo novo (o mapa de antes). */
-function formatoQueOMapaUsa(map: Pick<MapData, 'aguas' | 'pins' | 'ambiente'>): number | null {
+function formatoQueOMapaUsa(map: Pick<MapData, 'aguas' | 'pins' | 'ambiente' | 'gas'>): number | null {
+  if (usaCampoDoFormato4(map)) return 4
   if (usaCampoDoFormato3(map)) return 3
   if (usaCampoDoFormato2(map)) return 2
   return usaCampoDoFormato1(map) ? 1 : null

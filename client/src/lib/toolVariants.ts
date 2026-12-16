@@ -594,6 +594,16 @@ export const DESNIVEL_SHAPE_GROUP: Extract<ToolVariantGroup, { storeKey: 'drawSh
   ],
 }
 
+/** Grupo "Tipo" do botão Perigo (15/12/2026): a Poça de líquido e o Gás pintado a pincel. Mesmo eixo `drawShape`. */
+export const PERIGO_SHAPE_GROUP: Extract<ToolVariantGroup, { storeKey: 'drawShape' }> = {
+  storeKey: 'drawShape',
+  label: 'Tipo',
+  options: [
+    { id: 'poca', label: 'Poça', value: 'poca', description: comAtalho('Poça de líquido, com o raio e a cor', 'poca') },
+    { id: 'gas', label: 'Gás', value: 'gas', description: comAtalho('Gás pintado a pincel que pergunta ao mestre', 'gas') },
+  ],
+}
+
 /** Grupo "Colocar" do botão Objeto: o móvel desenhado ou uma imagem (a Peça). Mesmo eixo `drawShape`. */
 export const OBJETO_KIND_GROUP: Extract<ToolVariantGroup, { storeKey: 'drawShape' }> = {
   storeKey: 'drawShape',
@@ -655,6 +665,7 @@ const CLUSTER_SHAPE_GROUP: Record<ToolClusterId, Extract<ToolVariantGroup, { sto
   sala: SALA_SHAPE_GROUP,
   objeto: OBJETO_KIND_GROUP,
   desnivel: DESNIVEL_SHAPE_GROUP,
+  perigo: PERIGO_SHAPE_GROUP,
 }
 
 /** O rótulo da ferramenta dentro do botão que a agrupa ("Circular" no botão Sala). */

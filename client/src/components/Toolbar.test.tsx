@@ -119,7 +119,8 @@ describe('Toolbar — grupos do protótipo consolidado (fatia 6)', () => {
       ['Parede', 'Porta', 'Sala', 'Chão', 'Escada', 'Objeto', 'Construção', 'Luz'],
       // 16/11/2026 (Fase 6): o Ambiente virou Clima, e o Penhasco e o Barranco viraram um botão, o Desnível.
       // 15/12/2026: a Poça (ferramenta própria, fora da Água) entra logo depois dela.
-      ['Desnível', 'Texturas', 'Água', 'Poça', 'Carimbos', 'Clima'],
+      // 15/12/2026: a Poça virou o Perigo (Poça e Gás), no mesmo lugar.
+      ['Desnível', 'Texturas', 'Água', 'Perigo', 'Carimbos', 'Clima'],
       ['Zona oculta', 'Pincel de revelar'],
       ['Desenho', 'Texto', 'Pino', 'Medir', 'Borracha'],
     ])

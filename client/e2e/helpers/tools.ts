@@ -62,4 +62,7 @@ const FERRAMENTA_AGRUPADA: Record<string, { botao: string; opcao: string } | und
   Peça: { botao: 'Objeto', opcao: 'Imagem' },
   // 16/11/2026 (ac4939cf6): o Penhasco mora no botão Desnível, com o Barranco e o Abismo (DESNIVEL_SHAPE_GROUP).
   Penhasco: { botao: 'Desnível', opcao: 'Penhasco' },
+  // 15/12/2026: a Poça e o Gás moram no botão Perigo (PERIGO_SHAPE_GROUP).
+  Poça: { botao: 'Perigo', opcao: 'Poça' },
+  Gás: { botao: 'Perigo', opcao: 'Gás' },
 }

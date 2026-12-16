@@ -9,6 +9,8 @@
  * Só roda com zona ativa para este jogador: sem ela, o recorte segue com o mapa de sempre, sem custo.
  */
 import type { ConcealZone, Drawing, FloorPiece, Light, MapData, PinceladaDeTextura, Region, RegionPoint, Token, Wall } from '../../types/map'
+import { gasOndePassa } from '../../regras/gas'
+import type { GasDaCena } from '../../types/mapa/gas'
 import type { PlanMemory } from './tiposDaVista'
 import type { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import { drawingSamplePoints, floorPieceSamples, interiorSamples, isStrokeDrawing, mostly, propSamplePoints, stairSamples, wallMidpoint, wallSamples } from './amostras'
@@ -90,6 +92,11 @@ function chaveDasZonas(zonas: readonly ConcealZone[]): string {
 }
 
 /** A mesma referência quando nada saiu: quem guarda conta pela lista não refaz nada. */
+/** O gás sem as casas da zona: `{ gas }` com o que sobra, ou `{ gas: undefined }` (o campo sai do recorte). */
+function comGasForaDaZona(gas: GasDaCena, foraDaZona: (p: RegionPoint) => boolean): { gas: GasDaCena | undefined } {
+  return { gas: gasOndePassa(gas, foraDaZona) }
+}
+
 function ficam<T>(lista: T[], fica: (item: T) => boolean): T[] {
   const restam = lista.filter(fica)
   return restam.length === lista.length ? lista : restam
@@ -355,6 +362,8 @@ export function mapaSemOQueMoraNaZona(ctx: {
         }),
     ...(map.carimbos === undefined ? {} : { carimbos: ficam(map.carimbos, foraDaZona) }),
     ...(map.pocas === undefined ? {} : { pocas: ficam(map.pocas, foraDaZona) }),
+    // GÁS PINTADO: a casa cujo centro mora na zona sai (o gás que sobra fica; sem casa, o campo some).
+    ...(map.gas === undefined ? {} : comGasForaDaZona(map.gas, foraDaZona)),
     ...(map.marcas === undefined ? {} : { marcas: ficam(map.marcas, foraDaZona) }),
     ...(map.documentos === undefined ? {} : { documentos: ficam(map.documentos, noLugarFica) }),
     // O selo do desafio é um pino no lugar dele (`pinosDosDesafios`); o posto num objeto some com o objeto.

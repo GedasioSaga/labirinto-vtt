@@ -67,8 +67,9 @@ describe('resolveShortcut — letras de ferramenta', () => {
     // letra nenhuma ficam oito (Sala livre, Caminho, Pincel de revelar, Objetos,
     // Barranco, Neblina, Construção e Água); com Shift+letra, quatro; mais o token.
     // E o 14º, Poça (15/12/2026), no Terreno ao lado da Água, também sem letra: sem letra ficam nove.
-    expect(Object.keys(TOOL_SHORTCUTS)).toHaveLength(ALL_TOOLS.length + 14)
-    expect(Object.values(TOOL_SHORTCUTS).filter((atalho) => atalho === '')).toHaveLength(9)
+    // E o 15º, Gás (15/12/2026), no botão Perigo com a Poça, também sem letra: sem letra ficam dez.
+    expect(Object.keys(TOOL_SHORTCUTS)).toHaveLength(ALL_TOOLS.length + 15)
+    expect(Object.values(TOOL_SHORTCUTS).filter((atalho) => atalho === '')).toHaveLength(10)
     expect(Object.values(TOOL_SHORTCUTS).filter((atalho) => atalho.startsWith('Shift+'))).toHaveLength(4)
     expect(TOOL_SHORTCUTS.barranco).toBe('')
     expect(TOOL_SHORTCUTS.abismo).toBe('Shift+F')
@@ -76,6 +77,7 @@ describe('resolveShortcut — letras de ferramenta', () => {
     expect(TOOL_SHORTCUTS.construcao).toBe('')
     expect(TOOL_SHORTCUTS.agua).toBe('')
     expect(TOOL_SHORTCUTS.poca).toBe('')
+    expect(TOOL_SHORTCUTS.gas).toBe('')
     expect(TOOL_SHORTCUTS.penhasco).toBe('Shift+C')
     expect(TOOL_SHORTCUTS.texturas).toBe('Shift+T')
     expect(TOOL_SHORTCUTS.carimbos).toBe('Shift+A')

@@ -537,6 +537,11 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     return
   }
 
+  if (ctx.gesto.mode === 'painting-gas') {
+    ctx.gasNoEditor.mover(ctx.toWorldPoint(event.global.x, event.global.y))
+    return
+  }
+
   if (ctx.gesto.mode === 'painting-poca') {
     ctx.pocasNoEditor.mover(ctx.toWorldPoint(event.global.x, event.global.y))
     return

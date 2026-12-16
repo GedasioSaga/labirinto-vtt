@@ -6,6 +6,8 @@ import { drawHazardAreas } from './drawHazards'
 import { texturaDoRuido } from './drawNeblina'
 import { erroNoContexto } from './malhaDoTraco'
 import { AJUSTE_DA_PENUMBRA } from './mapaDePenumbra'
+import { retangulosDoGas, type RetanguloDoGas } from '../regras/gas'
+import type { GasDaCena } from '../types/mapa/gas'
 
 /**
  * AS SALAS TOMADAS PELO PERIGO, no mestre e no jogador. O fogo, a água e todo
@@ -63,8 +65,30 @@ export interface OlhoNoGas {
   raio: number
 }
 
+/**
+ * O GÁS PINTADO (Perigo › Gás, `types/mapa/gas.ts`): as casas de um gás, em faixas, com o mesmo desenho do gás da
+ * sala. `chave` muda quando o desenho muda (a malha é refeita só então).
+ */
+export interface MalhaDoGas {
+  chave: string
+  cor: string
+  retangulos: readonly RetanguloDoGas[]
+}
+
+/** As malhas do gás do piso: uma por gás, com a chave do desenho (o texto dos bits muda quando as casas mudam). */
+export function malhasDoGas(gas: GasDaCena | undefined, piso: number): MalhaDoGas[] {
+  if (gas === undefined) return []
+  return gas.gases.flatMap((g) => {
+    const doPiso = g.casas.find((c) => (c.piso ?? 0) === piso)
+    if (doPiso === undefined) return []
+    return [{ chave: `${g.cor}|${gas.casa}|${gas.colunas}|${doPiso.bits}`, cor: g.cor, retangulos: retangulosDoGas(gas, g, piso) }]
+  })
+}
+
 export interface EntradaDosPerigos {
   areas: readonly PlayerHazard[]
+  /** O gás pintado: fora de qualquer sala, sem os olhos do jogador (o recorte e a máscara já cortam). */
+  malhas?: readonly MalhaDoGas[]
   grid: number
   /** Os olhos do jogador; ausente = mestre (a sala inteira igual). */
   olhos?: readonly OlhoNoGas[]
@@ -300,6 +324,24 @@ export function criarPerigosDasSalas(dep: DependenciasDoGas): PerigosDasSalas {
     })
     const indices = earcut(pontos)
     if (indices.length === 0) return null
+    return montarSala(pontos, new Uint32Array(indices), cor, chave, grid)
+  }
+
+  /** A malha do gás pintado: dois triângulos por faixa de casas. */
+  function criarMalha(malha: MalhaDoGas, chave: string, grid: number): GasDeUmaSala | null {
+    const cor = lerCorDoAmbiente(malha.cor)
+    if (cor === undefined || malha.retangulos.length === 0) return null
+    const pontos = new Float32Array(malha.retangulos.length * 8)
+    const indices = new Uint32Array(malha.retangulos.length * 6)
+    malha.retangulos.forEach((r, i) => {
+      pontos.set([r.x, r.y, r.x + r.w, r.y, r.x + r.w, r.y + r.h, r.x, r.y + r.h], i * 8)
+      const v = i * 4
+      indices.set([v, v + 1, v + 2, v, v + 2, v + 3], i * 6)
+    })
+    return montarSala(pontos, indices, cor, chave, grid)
+  }
+
+  function montarSala(pontos: Float32Array, indices: Uint32Array, cor: string, chave: string, grid: number): GasDeUmaSala {
     ruido ??= texturaDoRuido()
     tempo ??= new UniformGroup({ uDeriva: { value: new Float32Array(4), type: 'vec4<f32>' } })
     const { alfaRalo, alfaDenso, alfaPertoRalo, alfaPertoDenso, alfaLongeRalo, alfaLongeDenso, claroLonge, ladrilhoEmCasas } = AJUSTE_DO_GAS
@@ -311,7 +353,7 @@ export function criarPerigosDasSalas(dep: DependenciasDoGas): PerigosDasSalas {
       uFichas: { value: new Float32Array(OLHOS_NO_GAS * 4), type: 'vec4<f32>', size: OLHOS_NO_GAS },
     })
     const mesh = new Mesh<Geometry, Shader>({
-      geometry: new Geometry({ attributes: { aPosition: { buffer: pontos, format: 'float32x2' } }, indexBuffer: new Uint32Array(indices) }),
+      geometry: new Geometry({ attributes: { aPosition: { buffer: pontos, format: 'float32x2' } }, indexBuffer: indices }),
       shader: new Shader({
         glProgram: programaDoGas(),
         // Sem penumbra ninguém está "dentro" no shader: a textura dos campos só precisa existir.
@@ -362,9 +404,11 @@ export function criarPerigosDasSalas(dep: DependenciasDoGas): PerigosDasSalas {
       salas = []
     },
     gases: () => salas.length,
-    desenhar({ areas, grid, olhos, animar, leve }) {
-      const comGas = leve !== true && areas.some(ehGas) && gasCompila(dep.renderer)
+    desenhar({ areas, malhas = [], grid, olhos, animar, leve }) {
+      const comGas = leve !== true && (areas.some(ehGas) || malhas.length > 0) && gasCompila(dep.renderer)
       drawHazardAreas(chapado, comGas ? areas.filter((a) => !ehGas(a)) : areas)
+      // Sem o shader (placa antiga, modo leve): o gás pintado em cor chapada, como o perigo sem cor.
+      if (!comGas) for (const malha of malhas) for (const r of malha.retangulos) chapado.rect(r.x, r.y, r.w, r.h).fill({ color: malha.cor, alpha: AJUSTE_DO_GAS.alfaRalo })
       const livres = new Map(salas.map((s) => [s.chave, s]))
       const proximas: GasDeUmaSala[] = []
       for (const area of comGas ? areas : []) {
@@ -376,6 +420,15 @@ export function criarPerigosDasSalas(dep: DependenciasDoGas): PerigosDasSalas {
         sala.alvos = penumbra === null ? [] : olhosNaSala(area, olhos ?? [])
         const pai = sala.alvos.length > 0 ? gasDaSala : gasDeFora
         if (sala.mesh.parent !== pai) pai.addChild(sala.mesh)
+        proximas.push(sala)
+      }
+      for (const malha of comGas ? malhas : []) {
+        const chave = `malha|${grid}|${malha.chave}`
+        const sala = livres.get(chave) ?? criarMalha(malha, chave, grid)
+        if (sala === null) continue
+        livres.delete(chave)
+        sala.alvos = []
+        if (sala.mesh.parent !== gasDeFora) gasDeFora.addChild(sala.mesh)
         proximas.push(sala)
       }
       for (const sobra of livres.values()) soltar(sobra)
