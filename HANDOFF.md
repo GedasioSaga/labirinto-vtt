@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 16/12/2026 15:18.
+Atualizado em 16/12/2026 15:45.
 
 ## Objetivo
 /goal do dono de 14/12 às 23:01, literal no topo de `PEDIDOS.md`: **mecânicas novas e gente viva no programa** (itens 1 a 10). Prazos: 1 a 3 até 16/12; 4 até 17/12; 5 até 20/12; 7 a 9 até 21/12; 6 até 24/12; 10 até 28/12. Conselho no fim de cada coisa, **no máximo 3 voltas**. O dono liberou publicar sozinho nesta sessão (14/12 23:03). Em 15/12 ele pediu duas vezes menos teste: às 09:53 ("chega de tanto teste, publica logo") e às 18:12, sobre a rotina ("já gostei do resultado, vá em frente"). Com isso a rotina fica aprovada por ele, sem conselho, e cada parte leva só o teste essencial: tipos, guarda, segredo, campanha e 1 jornada por cliques.
@@ -27,6 +27,7 @@ Noite de 15/12, por ordem do dono (22:03): máximo de 3 testes certeiros por coi
 - **Disco:** é o gargalo. As duas publicações esperaram de 1 a 1,5 h pelo piso de 8 GB. Liberei `_npx`, chromium-1200 e 22 caches `.vite-<porta>`.
 
 ## Próximos passos
+0. **Item 1 (as 80 peças pelo crítico cego):** o crítico tinha 61 passa, 17 corrigir e 2 só do dono. A rodada 4 (16/12, 3 críticos; ~/jogos/<mapa>/arte/critica/rodada-4.txt) aprovou mais 9: **70 de 80**. As 10 que faltam (cristal-roxo-seco, faisca-eletrica, tanqueDeVidro, cubaDeComposto, destiladorIndustrial, bombaDePistao, mar-de-fumaca, mar-de-fumaca-escura, vapor-de-cano, tubulao) estão sendo corrigidas no código do app por um designer (`%TEMP%/claude/s/788769819896/arte-10.txt`). Depois: o crítico de novo (rodada 5), com o mesmo método de `arte/critica/entrada-conferencia.cjs`; com 80/80, abrir para o dono a página ver-agora; depois, versão.
 1. O goal de 14/12 está FECHADO (itens 1 a 10). Esperar o dono.
 2. Rodar uma vez, com disco, a jornada da vista e a `e2e/rotina-guarda-alcanca.spec.ts` (cortadas na 0.6.47 pelo "faz logo").
 3. As filas de acabamento no PEDIDOS: canhão (o morteiro inimigo sem círculo primeiro), vista (a miniatura do mestre no Ao vivo), som (conferir a cunha na névoa), mundo (o menu Trancar), plataformas (quem fica vê sair vazia), rastros, gás, inundação.
