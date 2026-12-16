@@ -110,6 +110,60 @@ export function contornoVerdadeiro(abertura: AberturaParaBaixo, casa: number): R
   return envoltoria(focos.flatMap((f) => abertura.pontos.map((x) => deCimaParaBaixo(x, f, abertura))))
 }
 
+/** Uma sala do andar de baixo: o chão, e se ela fica fora da tela de quem olha de cima (secreta ou escondida). */
+export interface SalaDeBaixo {
+  readonly points: readonly RegionPoint[]
+  readonly secret?: boolean
+  readonly hidden?: boolean
+}
+
+/** A área com sinal (o sinal diz o sentido do polígono). */
+function areaComSinal(ps: readonly RegionPoint[]): number {
+  let soma = 0
+  ps.forEach((p, i) => {
+    const q = ps[(i + 1) % ps.length] ?? p
+    soma += p.x * q.y - q.x * p.y
+  })
+  return soma / 2
+}
+
+/** O polígono `sujeito` cortado pela `janela` CONVEXA (Sutherland-Hodgman); o sentido da janela tanto faz. */
+export function cortarPelaJanela(sujeito: readonly RegionPoint[], janela: readonly RegionPoint[]): RegionPoint[] {
+  const sinal = areaComSinal(janela) >= 0 ? 1 : -1
+  let saida: RegionPoint[] = [...sujeito]
+  janela.forEach((a, i) => {
+    const b = janela[(i + 1) % janela.length] ?? a
+    const lado = (p: RegionPoint) => sinal * ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x))
+    const corte = (p: RegionPoint, q: RegionPoint): RegionPoint => {
+      const t = lado(p) / (lado(p) - lado(q))
+      return { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t }
+    }
+    const entrada = saida
+    saida = []
+    entrada.forEach((p, j) => {
+      const q = entrada[(j + 1) % entrada.length] ?? p
+      if (lado(q) >= 0) {
+        if (lado(p) < 0) saida.push(corte(p, q))
+        saida.push(q)
+      } else if (lado(p) >= 0) saida.push(corte(p, q))
+    })
+  })
+  return saida
+}
+
+/**
+ * A ÁREA QUE DÁ PARA VER, cortada pelas paredes (volta 3 do conselho, foto 7 do protótipo): o contorno verdadeiro
+ * só sobre o chão das salas à mostra do andar de baixo, um pedaço por sala (sala secreta ou escondida nunca entra,
+ * como no fio da jogadora). Andar sem sala à mostra (um mapa só de imagem): o contorno inteiro, que é por onde o fundo
+ * dele aparece. Px do andar de baixo.
+ */
+export function areaQueDaParaVer(abertura: AberturaParaBaixo, casa: number, salas: readonly SalaDeBaixo[]): RegionPoint[][] {
+  const contorno = contornoVerdadeiro(abertura, casa)
+  const chao = salas.filter((s) => s.secret !== true && s.hidden !== true && s.points.length >= 3)
+  if (chao.length === 0) return contorno.length >= 3 ? [contorno] : []
+  return chao.map((s) => cortarPelaJanela(s.points, contorno)).filter((p) => p.length >= 3 && Math.abs(areaComSinal(p)) > 1e-6)
+}
+
 /** Ponto dentro do polígono (borda conta). */
 export function dentroDoPoligono(p: RegionPoint, poligono: readonly RegionPoint[]): boolean {
   let dentro = false

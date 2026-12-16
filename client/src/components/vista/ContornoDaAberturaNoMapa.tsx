@@ -1,33 +1,56 @@
 /**
- * O CONTORNO VERDADEIRO no mapa do mestre (volta 2 do conselho, 16/12/2026; fotos 6 a 8 do protótipo): para cada
- * abertura, a área pintada do andar de baixo que os jogadores podem ver de algum lugar permitido
- * (`contornoVerdadeiro`, `regras/olharParaBaixo.ts`, a mesma conta da tela deles), a linha laranja do encaixe e a
- * legenda "Daqui os jogadores podem ver". Um canvas sobre o mapa do editor, que lê a câmera publicada (`data-camera`),
- * no molde do `PalcoDoCanhao`. Só desenha: nada aqui vai à rede.
+ * O CONTORNO VERDADEIRO no mapa do mestre (voltas 2 e 3 do conselho, 16/12/2026; foto 7 do protótipo): no lugar de
+ * cada abertura, o andar de baixo em miniatura e azulado, como a jogadora o vê, e por cima dele a área que os
+ * jogadores podem ver de algum lugar permitido, cortada pelas paredes (`areaQueDaParaVer`, `regras/olharParaBaixo.ts`,
+ * a mesma conta da tela deles). A miniatura cabe inteira na abertura: o mestre vê toda a área, não só a de um olho.
+ * Por fora, a linha laranja do encaixe e a legenda "Daqui os jogadores podem ver". Nada passa da abertura: o andar de
+ * cima e as fichas dele ficam como estão. Um canvas sobre o mapa do editor, que lê a câmera publicada
+ * (`data-camera`), no molde do `PalcoDoCanhao`. Só desenha: nada aqui vai à rede.
  */
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { cameraDoCanvas } from '../../lib/canhao/cameraDoMapa'
-import { contornoVerdadeiro } from '../../regras/olharParaBaixo'
-import type { AberturaParaBaixo, RegionPoint } from '../../types/map'
+import { areaQueDaParaVer, caixaDe, contornoVerdadeiro } from '../../regras/olharParaBaixo'
+import type { AberturaParaBaixo, MapData, RegionPoint } from '../../types/map'
 
 const SELETOR_DO_MAPA = '.lb-editor__canvas canvas[data-camera]'
 const PROCURA_DO_MAPA_MS = 400
 export const LEGENDA_DO_CONTORNO = 'Daqui os jogadores podem ver'
-const AZUL_AREA = 'rgb(110 160 235 / 0.24)'
-const AZUL_LINHA = 'rgb(140 186 250 / 0.95)'
+const AZUL_AREA = 'rgb(110 160 235 / 0.34)'
+const AZUL_LINHA = 'rgb(169 211 255 / 0.95)'
 const LARANJA_ENCAIXE = '#e8a948'
 const FONTE_DA_LEGENDA = '600 12px system-ui, sans-serif'
+/** O andar de baixo como a jogadora o vê (`player/vista/desenhoDaAbertura.ts`): o fundo, a tinta azul e as paredes. */
+const FUNDO_DE_BAIXO = '#0b1424'
+const TINTA_AZUL = 'rgb(34 70 128 / 0.42)'
+const PAREDE_DE_BAIXO = 'rgb(196 204 220 / 0.85)'
+const COR_DA_SALA = '#5b6170'
+/** Quanto da abertura a miniatura ocupa (uma folga para a área não encostar na beira). */
+const FOLGA_DA_MINIATURA = 0.9
+/** A grossura da linha da área, em px da tela (a parte de dentro da mancha). */
+const LINHA_DA_AREA_PX = 2
 
 type Cam = { x: number; y: number; escala: number }
+type ParaTela = (p: RegionPoint) => RegionPoint
+export interface CenaDeBaixo {
+  sceneId: string
+  map: MapData
+}
+/** As telas de rascunho da mancha da área (a máscara, a máscara gasta e a tinta). */
+interface Rascunhos {
+  mascara: HTMLCanvasElement
+  miolo: HTMLCanvasElement
+  tinta: HTMLCanvasElement
+}
 
-function caminho(c: CanvasRenderingContext2D, cam: Cam, pontos: readonly RegionPoint[]): void {
+const corBoa = (c: string) => (/^#[0-9a-fA-F]{6}$/.test(c) ? c : COR_DA_SALA)
+
+function caminho(c: CanvasRenderingContext2D, pontos: readonly RegionPoint[], tela: ParaTela): void {
   c.beginPath()
   pontos.forEach((p, i) => {
-    const x = p.x * cam.escala + cam.x
-    const y = p.y * cam.escala + cam.y
-    if (i === 0) c.moveTo(x, y)
-    else c.lineTo(x, y)
+    const t = tela(p)
+    if (i === 0) c.moveTo(t.x, t.y)
+    else c.lineTo(t.x, t.y)
   })
   c.closePath()
 }
@@ -51,32 +74,133 @@ function legenda(c: CanvasRenderingContext2D, x: number, y: number): void {
   c.fillText(LEGENDA_DO_CONTORNO, x + 24, topo + alto / 2 + 0.5)
 }
 
-function desenharContornos(c: CanvasRenderingContext2D, cam: Cam, aberturas: readonly AberturaParaBaixo[], casa: number): void {
-  for (const a of aberturas) {
-    const area = contornoVerdadeiro(a, casa)
-    if (area.length >= 3) {
-      caminho(c, cam, area)
-      c.fillStyle = AZUL_AREA
-      c.fill()
-      c.setLineDash([])
-      c.strokeStyle = AZUL_LINHA
-      c.lineWidth = 2
-      c.stroke()
+/** A tela de rascunho `t` com a cor `cor` onde a máscara tem tinta. */
+function tingir(t: HTMLCanvasElement, mascara: HTMLCanvasElement, cor: string): CanvasRenderingContext2D | null {
+  const g = t.getContext('2d')
+  if (g === null) return null
+  g.globalCompositeOperation = 'copy'
+  g.drawImage(mascara, 0, 0)
+  g.globalCompositeOperation = 'source-in'
+  g.fillStyle = cor
+  g.fillRect(0, 0, t.width, t.height)
+  g.globalCompositeOperation = 'source-over'
+  return g
+}
+
+/**
+ * A área como uma mancha só (os pedaços de cada sala se juntam, sem linha por dentro): a tinta azul e a linha clara
+ * do lado de dentro da beira, como no protótipo (a linha não promete mais do que dá para ver). Px da tela.
+ */
+function pintarArea(c: CanvasRenderingContext2D, pedacos: readonly (readonly RegionPoint[])[], r: Rascunhos): void {
+  const { width: w, height: h } = c.canvas
+  for (const t of [r.mascara, r.miolo, r.tinta]) {
+    if (t.width !== w || t.height !== h) {
+      t.width = w
+      t.height = h
     }
-    // O encaixe: onde a abertura cai no andar de baixo (o prumo desloca; sem prumo, logo embaixo).
-    const prumo = a.prumo ?? { x: 0, y: 0 }
-    caminho(c, cam, a.pontos.map((p) => ({ x: p.x + prumo.x, y: p.y + prumo.y })))
+  }
+  const m = r.mascara.getContext('2d')
+  const e = r.miolo.getContext('2d')
+  if (m === null || e === null) return
+  m.setTransform(c.getTransform())
+  m.clearRect(0, 0, w, h)
+  m.fillStyle = '#fff'
+  for (const p of pedacos) {
+    caminho(m, p, (q) => q)
+    m.fill()
+  }
+  m.setTransform(1, 0, 0, 1, 0, 0)
+  // O miolo: a máscara gasta pela beira (a interseção dela andada em 8 direções).
+  const passo = LINHA_DA_AREA_PX * c.getTransform().a
+  e.globalCompositeOperation = 'copy'
+  e.drawImage(r.mascara, 0, 0)
+  e.globalCompositeOperation = 'destination-in'
+  for (let k = 0; k < 8; k += 1) e.drawImage(r.mascara, Math.cos((k * Math.PI) / 4) * passo, Math.sin((k * Math.PI) / 4) * passo)
+  e.globalCompositeOperation = 'source-over'
+  c.save()
+  c.setTransform(1, 0, 0, 1, 0, 0)
+  if (tingir(r.tinta, r.mascara, AZUL_AREA) !== null) c.drawImage(r.tinta, 0, 0)
+  const linha = tingir(r.tinta, r.mascara, AZUL_LINHA)
+  if (linha !== null) {
+    linha.globalCompositeOperation = 'destination-out'
+    linha.drawImage(r.miolo, 0, 0)
+    linha.globalCompositeOperation = 'source-over'
+    c.drawImage(r.tinta, 0, 0)
+  }
+  c.restore()
+}
+
+/** O andar de baixo dentro da abertura, com a área por cima; devolve a assinatura da área (px de lá) para a prova. */
+function desenharAndarDeBaixo(c: CanvasRenderingContext2D, tela: ParaTela, a: AberturaParaBaixo, deBaixo: MapData, casa: number, r: Rascunhos): string {
+  const caixa = caixaDe(a.pontos)
+  const contorno = contornoVerdadeiro(a, casa)
+  const cb = caixaDe(contorno)
+  const esc = FOLGA_DA_MINIATURA * Math.min((caixa.x1 - caixa.x0) / Math.max(1, cb.x1 - cb.x0), (caixa.y1 - caixa.y0) / Math.max(1, cb.y1 - cb.y0))
+  const meioX = (caixa.x0 + caixa.x1) / 2
+  const meioY = (caixa.y0 + caixa.y1) / 2
+  const mini: ParaTela = (l) => tela({ x: meioX + (l.x - (cb.x0 + cb.x1) / 2) * esc, y: meioY + (l.y - (cb.y0 + cb.y1) / 2) * esc })
+  const area = areaQueDaParaVer(a, casa, deBaixo.regions)
+  c.save()
+  caminho(c, a.pontos, tela)
+  c.clip()
+  const t0 = tela({ x: caixa.x0, y: caixa.y0 })
+  const t1 = tela({ x: caixa.x1, y: caixa.y1 })
+  c.fillStyle = FUNDO_DE_BAIXO
+  c.fillRect(t0.x, t0.y, t1.x - t0.x, t1.y - t0.y)
+  // Só a planta à mostra, como no fio dela: sala secreta ou escondida e parede secreta ficam de fora.
+  for (const sala of deBaixo.regions) {
+    if (sala.secret === true || sala.hidden === true || sala.points.length < 3) continue
+    caminho(c, sala.points, mini)
+    c.fillStyle = corBoa(sala.fillColor)
+    c.fill()
+  }
+  c.strokeStyle = PAREDE_DE_BAIXO
+  c.lineWidth = Math.max(1, 2.2 * esc * (t1.x - t0.x) / Math.max(1, caixa.x1 - caixa.x0))
+  c.lineCap = 'round'
+  c.beginPath()
+  for (const w of deBaixo.walls) {
+    if (w.door?.secret === true) continue
+    const p = mini({ x: w.x1, y: w.y1 })
+    const q = mini({ x: w.x2, y: w.y2 })
+    c.moveTo(p.x, p.y)
+    c.lineTo(q.x, q.y)
+  }
+  c.stroke()
+  c.fillStyle = TINTA_AZUL
+  c.fillRect(t0.x, t0.y, t1.x - t0.x, t1.y - t0.y)
+  pintarArea(c, area.map((p) => p.map(mini)), r)
+  // Onde a abertura cai lá embaixo (o prumo desloca; sem prumo, logo embaixo), tracejado por dentro da área.
+  const prumo = a.prumo ?? { x: 0, y: 0 }
+  caminho(c, a.pontos.map((p) => ({ x: p.x + prumo.x, y: p.y + prumo.y })), mini)
+  c.setLineDash([5, 4])
+  c.strokeStyle = LARANJA_ENCAIXE
+  c.lineWidth = 1.5
+  c.stroke()
+  c.setLineDash([])
+  c.restore()
+  const tudo = caixaDe(area.flat().length > 0 ? area.flat() : contorno)
+  return `${area.length}:${[tudo.x0, tudo.y0, tudo.x1, tudo.y1].map(Math.round).join(',')}`
+}
+
+function desenharContornos(c: CanvasRenderingContext2D, cam: Cam, aberturas: readonly AberturaParaBaixo[], casa: number, cenas: readonly CenaDeBaixo[], r: Rascunhos): string[] {
+  const tela: ParaTela = (p) => ({ x: p.x * cam.escala + cam.x, y: p.y * cam.escala + cam.y })
+  const formas: string[] = []
+  for (const a of aberturas) {
+    const deBaixo = a.fundo === 'andar' ? cenas.find((s) => s.sceneId === a.cenaDeBaixo)?.map : undefined
+    formas.push(deBaixo === undefined ? '' : desenharAndarDeBaixo(c, tela, a, deBaixo, casa, r))
+    // A linha laranja do encaixe: a beira da abertura no mapa de cima.
+    caminho(c, a.pontos, tela)
     c.strokeStyle = LARANJA_ENCAIXE
     c.lineWidth = 3
     c.stroke()
-    const base = area.length >= 3 ? area : a.pontos
-    const x0 = Math.min(...base.map((p) => p.x)) * cam.escala + cam.x
-    const y0 = Math.min(...base.map((p) => p.y)) * cam.escala + cam.y
-    legenda(c, x0, y0)
+    const caixa = caixaDe(a.pontos)
+    const canto = tela({ x: caixa.x0, y: caixa.y0 })
+    legenda(c, canto.x, canto.y)
   }
+  return formas
 }
 
-export function ContornoDaAberturaNoMapa({ aberturas, casa }: { aberturas: readonly AberturaParaBaixo[]; casa: number }) {
+export function ContornoDaAberturaNoMapa({ aberturas, casa, cenas }: { aberturas: readonly AberturaParaBaixo[]; casa: number; cenas: readonly CenaDeBaixo[] }) {
   const [alvo, setAlvo] = useState<HTMLCanvasElement | null>(null)
   const palcoRef = useRef<HTMLCanvasElement>(null)
 
@@ -96,6 +220,7 @@ export function ContornoDaAberturaNoMapa({ aberturas, casa }: { aberturas: reado
     const c = palco?.getContext('2d') ?? null
     if (alvo === null || palco === null || c === null) return
     palco.dataset.contornos = String(aberturas.length)
+    const rascunhos: Rascunhos = { mascara: document.createElement('canvas'), miolo: document.createElement('canvas'), tinta: document.createElement('canvas') }
     let quadro = 0
     let ultima = ''
     const desenhar = () => {
@@ -119,11 +244,11 @@ export function ContornoDaAberturaNoMapa({ aberturas, casa }: { aberturas: reado
       palco.style.height = `${h}px`
       c.setTransform(dpr, 0, 0, dpr, 0, 0)
       c.clearRect(0, 0, w, h)
-      desenharContornos(c, cam, aberturas, casa)
+      palco.dataset.formas = desenharContornos(c, cam, aberturas, casa, cenas, rascunhos).join('|')
     }
     desenhar()
     return () => cancelAnimationFrame(quadro)
-  }, [alvo, aberturas, casa])
+  }, [alvo, aberturas, casa, cenas])
 
   if (alvo === null || alvo.parentElement === null || aberturas.length === 0) return null
   return createPortal(<canvas ref={palcoRef} className="lb-vista-contorno" aria-hidden="true" />, alvo.parentElement)

@@ -8,6 +8,7 @@ import { hostWorldOf } from '../../stores/aventura/seletores'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
 import type { AberturaParaBaixo, AlturaDoPiso, DivisaDoAndar, IdDaPaisagem, MapData, RetratoDoPredio } from '../../types/map'
+import { Toggle } from '../Toggle'
 import { ContornoDaAberturaNoMapa, LEGENDA_DO_CONTORNO } from './ContornoDaAberturaNoMapa'
 import './vistaDoJogador.css'
 
@@ -187,10 +188,7 @@ function LadoDeForaControls({ fora }: { fora: MapData['ladoDeFora'] }) {
   return (
     <fieldset className="lb-vista__grupo">
       <legend>{T.fora}</legend>
-      <label className="lb-vista__linha">
-        <input type="checkbox" checked={fora !== undefined} onChange={(e) => setFora(e.target.checked ? { paisagem: 'ceuAlto', altura: 'media' } : undefined)} />
-        Mostrar a paisagem além da beira do prédio
-      </label>
+      <Toggle label="Mostrar a paisagem além da beira do prédio" checked={fora !== undefined} onChange={(ligado) => setFora(ligado ? { paisagem: 'ceuAlto', altura: 'media' } : undefined)} />
       {fora !== undefined && (
         <>
           <label className="lb-vista__linha">
@@ -288,10 +286,7 @@ export function VistaDoJogadorDaCena() {
               {T.rotulo}
               <input value={andar.rotulo} maxLength={4} onChange={(e) => setSceneFloor({ ...andar, rotulo: cleanFloorLabel(e.target.value) || andar.rotulo })} />
             </label>
-            <label className="lb-vista__linha">
-              <input type="checkbox" checked={andar.secreto === true} onChange={(e) => { const { secreto: _fora, ...resto } = andar; setSceneFloor(e.target.checked ? { ...resto, secreto: true } : resto) }} />
-              {T.secreto}
-            </label>
+            <Toggle label={T.secreto} checked={andar.secreto === true} onChange={(ligado) => { const { secreto: _fora, ...resto } = andar; setSceneFloor(ligado ? { ...resto, secreto: true } : resto) }} />
           </>
         )}
       </fieldset>
@@ -301,13 +296,17 @@ export function VistaDoJogadorDaCena() {
         <legend>{T.abertura}</legend>
         {aberturas.map((a) => <AberturaControls key={a.id} abertura={a} cenas={cenas} />)}
         {aberturas.length > 0 && (
-          <label className="lb-vista__linha lb-vista__legenda">
-            <input type="checkbox" checked={contorno} onChange={(e) => setContorno(e.target.checked)} />
-            <span className="lb-vista__quadradinho" aria-hidden="true" />
-            {LEGENDA_DO_CONTORNO}
+          <label className="lb-switch lb-vista__legenda">
+            <span className="lb-vista__linha">
+              <span className="lb-vista__quadradinho" aria-hidden="true" />
+              {LEGENDA_DO_CONTORNO}
+            </span>
+            <span className="lb-switch__track">
+              <input className="lb-switch__input" type="checkbox" checked={contorno} onChange={(e) => setContorno(e.target.checked)} />
+            </span>
           </label>
         )}
-        {contorno && aberturas.length > 0 && <ContornoDaAberturaNoMapa aberturas={aberturas} casa={map.grid} />}
+        {contorno && aberturas.length > 0 && <ContornoDaAberturaNoMapa aberturas={aberturas} casa={map.grid} cenas={cenas} />}
         {origens.length > 0 && aberturas.length > 0 && !outra && (
           <button type="button" className="lb-btn lb-btn--compact lb-vista__outra" onClick={() => setOutra(true)}>{T.outra}</button>
         )}

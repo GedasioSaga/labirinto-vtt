@@ -25,10 +25,25 @@
 /* Volta 2 do conselho: os controles com o estilo do Livro (`lb-input`, `lb-range`, `lb-seg`, `lb-btn`). */
 .lb-vista .lb-input { width: auto; min-width: 0; flex: 1 1 8em; }
 .lb-vista .lb-seg { max-width: 100%; }
-.lb-vista__mostrar input[type='radio'], .lb-vista__legenda input[type='checkbox'] { accent-color: #e0a64a; }
+.lb-vista__mostrar input[type='radio'] { accent-color: #e0a64a; }
+/* Volta 3: as listas sem a seta do navegador, com a seta fina do Livro; as caixas de marcar viraram o interruptor
+   do Livro (`Toggle`, `lb-switch`). */
+.lb-vista select.lb-input {
+  appearance: none;
+  padding-right: 28px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23d8c39a' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 10px 6px;
+  cursor: pointer;
+}
+.lb-vista select.lb-input option { background: var(--lb-color-stone-sunken, #1b1814); color: var(--lb-color-parchment, #f1e6cf); }
+.lb-vista .lb-switch { font-size: 13px; }
 .lb-vista__mostrar label { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: baseline; padding: 6px 8px; border: 1px solid rgb(127 127 127 / 0.25); border-radius: 6px; }
 .lb-vista__mostrar label:has(input:checked) { border-color: #e0a64a; background: rgb(224 166 74 / 0.08); }
 .lb-vista__tirar, .lb-vista__outra { justify-self: start; }
 .lb-vista__legenda { font-size: 12px; }
 .lb-vista__quadradinho { width: 10px; height: 10px; border: 1.5px solid rgb(140 186 250); background: rgb(110 160 235 / 0.3); }
 .lb-vista-contorno { position: absolute; pointer-events: none; }
+/* A legenda do contorno no interruptor: o quadradinho e a frase na mesma linha. */
+.lb-switch.lb-vista__legenda > .lb-vista__linha { flex-wrap: nowrap; min-width: 0; }

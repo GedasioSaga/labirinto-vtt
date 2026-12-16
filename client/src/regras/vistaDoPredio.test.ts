@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { AberturaParaBaixo, AlturaDoPiso } from '../types/map'
-import { areaVistaDeCima, contornoVerdadeiro, dentroDoPoligono, quemApareceDeCima } from './olharParaBaixo'
+import { areaQueDaParaVer, areaVistaDeCima, caixaDe, contornoVerdadeiro, dentroDoPoligono, quemApareceDeCima } from './olharParaBaixo'
 import { andaresNaImagem, avisoDoSecreto, comporRetrato, divisasIguais, FUMACA_DO_RETRATO, MAX_ANDARES_DO_RETRATO, nivelDoAndar, ordemDosAndares } from './vistaDoPredio'
 
 /** "Prédio alto": SUB, SOLO e N01 a N11, com o N07 secreto. */
@@ -78,6 +78,22 @@ describe('Olhar para baixo: o contorno verdadeiro', () => {
         }
       }
     }
+  })
+
+  it('a área pintada fica cortada pelas paredes: só sobre o chão das salas à mostra, e sem sala é o contorno inteiro', () => {
+    const a = sacada('media', 'beira')
+    const contorno = contornoVerdadeiro(a, CASA)
+    const c = caixaDe(contorno)
+    const meio = (c.x0 + c.x1) / 2
+    // A adega acaba numa parede no meio do contorno; do outro lado, uma sala secreta que nunca entra.
+    const retangulo = (x0: number, x1: number) => [{ x: x0, y: c.y0 - 100 }, { x: x1, y: c.y0 - 100 }, { x: x1, y: c.y1 + 100 }, { x: x0, y: c.y1 + 100 }]
+    const area = areaQueDaParaVer(a, CASA, [{ points: retangulo(c.x0 - 100, meio) }, { points: retangulo(meio, c.x1 + 100), secret: true }])
+    expect(area).toHaveLength(1)
+    const xs = (area[0] ?? []).map((p) => p.x)
+    expect(Math.max(...xs)).toBeCloseTo(meio, 6)
+    expect(Math.min(...xs)).toBeCloseTo(c.x0, 6)
+    for (const p of area[0] ?? []) expect(dentroDoPoligono(p, contorno) || naBorda(p, contorno)).toBe(true)
+    expect(areaQueDaParaVer(a, CASA, [])).toEqual([contorno])
   })
 
   it('Imagem parada nunca mostra quem está lá; Ao vivo mostra só quem cai dentro da abertura', () => {
