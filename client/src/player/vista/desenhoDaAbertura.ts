@@ -5,17 +5,16 @@
  * sombra da fundura na beira e o parapeito claro em volta. No "Ao vivo", as fichas de lá ficam sob a tinta, apagadas.
  */
 import type { BaixoNoFio } from '../../net/protocoloDaVista'
+import { FUNDO_DO_ANDAR_DE_BAIXO, PAREDE_CLARA_DE_BAIXO, TINTA_AZUL_DE_BAIXO } from '../../lib/vista/coresDaVista'
 
 const FUNDOS: Record<BaixoNoFio['fundo'], [string, string]> = {
   nada: ['#05060a', '#11131a'],
   brasa: ['#2a0804', '#c2461a'],
   verde: ['#04140c', '#2f7a4a'],
-  andar: ['#0b1424', '#1d3150'],
+  andar: [FUNDO_DO_ANDAR_DE_BAIXO, '#1d3150'],
 }
 /** O escuro da distância, por altura: mais alto, mais longe e mais escuro. */
 const ESCURO_DA_ALTURA: Record<BaixoNoFio['altura'], number> = { baixa: 0.12, media: 0.24, alta: 0.38 }
-/** A tinta azul do andar de baixo (a luz de longe). */
-const TINTA_AZUL = 'rgb(34 70 128 / 0.42)'
 /** A sombra da fundura, em px do mapa, da beira para dentro. */
 const SOMBRA_DA_BEIRA = 18
 /** O parapeito: a borda escura de fora e a clara de dentro, em px do mapa. */
@@ -23,7 +22,7 @@ const BEIRA_ESCURA = { cor: 'rgb(34 24 14)', largura: 7 }
 const BEIRA_CLARA = { cor: 'rgb(226 208 170)', largura: 3.5 }
 /** As paredes de baixo: o traço escuro e a luz em cima, em px do mapa. */
 const PAREDE_ESCURA = { cor: 'rgb(18 20 28 / 0.9)', largura: 5 }
-const PAREDE_CLARA = { cor: 'rgb(196 204 220 / 0.85)', largura: 2.2 }
+const PAREDE_CLARA = { cor: PAREDE_CLARA_DE_BAIXO, largura: 2.2 }
 /** O traço escuro em volta de cada sala de baixo, para o chão ter forma. */
 const BORDA_DA_SALA = 'rgb(10 14 24 / 0.55)'
 const RAIO_MINIMO_DA_FICHA = 4
@@ -107,7 +106,7 @@ function desenharAndarDeBaixo(c: CanvasRenderingContext2D, b: BaixoNoFio, k: num
   tracarParedes(c, b.paredes ?? [], k, ox, oy)
   // As fichas de lá antes da tinta: ficam apagadas e azuladas como o andar delas (o "G" da foto 6), nunca vivas.
   desenharFichas(c, b.fichas ?? [], k, ox, oy)
-  c.fillStyle = TINTA_AZUL
+  c.fillStyle = TINTA_AZUL_DE_BAIXO
   c.fillRect(0, 0, largura, altura)
   c.fillStyle = `rgb(6 12 26 / ${ESCURO_DA_ALTURA[b.altura]})`
   c.fillRect(0, 0, largura, altura)

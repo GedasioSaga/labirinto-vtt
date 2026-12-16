@@ -9,21 +9,16 @@
  * - Olhar para baixo: cada abertura que ela enxerga; o andar de baixo já levado para a tela dela, só o que cai na
  *   abertura, e as fichas só no "Ao vivo". Ver de cima não conta como visitar: nada aqui cria memória.
  */
-import type { MapData, RegionPoint, Token } from '../types/map'
+import type { AberturaParaBaixo, MapData, PedidoDoRetrato, RegionPoint, Token } from '../types/map'
 import type { PlayerMapView } from '../lib/fogFilter'
-import { sameBuilding } from '../lib/buildingFloors'
-import { andaresNaImagem, comporRetrato, efeitoDeFora, ordemDosAndares, type PedacoDoRetrato } from '../regras/vistaDoPredio'
-import { alcancaAbertura, areaVistaDeCima, caixaDe, deBaixoParaCima, dentroDoPoligono, focoDoOlho, olhoPermitido, quemApareceDeCima, TAMANHO_DE_BAIXO } from '../regras/olharParaBaixo'
-import type { AjusteDaImagem, AberturaParaBaixo } from '../types/map'
+import { COR_DA_SALA_DE_BAIXO, corBoa, letraECorDaFicha } from '../lib/vista/coresDaVista'
+import { andaresDoPredio, andaresNaImagem, comporRetrato, efeitoDeFora, ordemDosAndares, retratoQueVale } from '../regras/vistaDoPredio'
+import { alcancaAbertura, amostrasDaAbertura, areaVistaDeCima, caixaDe, deBaixoParaCima, dentroDoPoligono, focoDoOlho, olhoPermitido, paredesAMostra, quemApareceDeCima, salasAMostra, TAMANHO_DE_BAIXO } from '../regras/olharParaBaixo'
 import type { BaixoNoFio, ForaNoFio, RetratoNoFio, VistaDoPredioHostMessage } from './protocoloDaVista'
 import { allScenes, type HostScene, type HostWorld } from './sessao/mundoDaSessao'
 
-/** O que o mestre monta: a imagem do prédio e os pedaços que ela conhece (com a faixa de cada um na imagem dele). */
-export interface PedidoDoRetrato {
-  imagem: string
-  ajuste?: AjusteDaImagem
-  pedacos: readonly PedacoDoRetrato[]
-}
+/** O tipo mora em `types/mapa/vista.ts` (o compositor de `lib/vista/` também o lê); a sessão e o teste leem daqui. */
+export type { PedidoDoRetrato }
 
 /** Monta a imagem da jogadora (`data:image/...`); `null` = ainda não dá (a imagem do mestre está carregando). */
 export type ComporRetrato = (pedido: PedidoDoRetrato) => string | null
@@ -36,30 +31,13 @@ export interface ContextoDaVistaNoHost {
   comporRetrato?: ComporRetrato
 }
 
-const COR_DA_SALA = '#5b6170'
-const COR_DA_FICHA = '#c0503a'
-const corBoa = (c: string | null | undefined, padrao: string) => (typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c) ? c : padrao)
-
-/** O andar de cada cena do prédio: o primeiro com cada nome vale, e o andar dela vence o de outra com o mesmo nome. */
-function andaresDoPredio(scene: HostScene, world: HostWorld): { rotulo: string; secreto: boolean; map: MapData }[] {
-  const aqui = scene.map.andar
-  if (aqui === undefined) return []
-  const lista = [{ rotulo: aqui.rotulo, secreto: aqui.secreto === true, map: scene.map }]
-  for (const outra of allScenes(world)) {
-    const andar = outra.map.andar
-    if (andar === undefined || outra.map.id === scene.map.id || !sameBuilding(aqui, andar) || lista.some((a) => a.rotulo === andar.rotulo)) continue
-    lista.push({ rotulo: andar.rotulo, secreto: andar.secreto === true, map: outra.map })
-  }
-  return lista
-}
-
 export function criarVistaDoPredioNoHost(ctx: ContextoDaVistaNoHost) {
   const { enviadas, existingMemory, ownership, comporRetrato: compor } = ctx
 
   /** O pedido do retrato da jogadora (só os andares que ela conhece levam faixa), ou `null`. */
   function pedidoDoRetrato(playerId: string, scene: HostScene, world: HostWorld): PedidoDoRetrato | null {
-    const andares = andaresDoPredio(scene, world)
-    const retrato = andares.map((a) => a.map.retrato).reduce<MapData['retrato']>((mais, r) => (r !== undefined && (mais === undefined || r.em > mais.em) ? r : mais), undefined)
+    const andares = andaresDoPredio(scene.map, allScenes(world).map((s) => s.map))
+    const retrato = retratoQueVale(andares)
     if (retrato === undefined || retrato.desligado === true) return null
     const naImagem = andaresNaImagem(ordemDosAndares(andares, retrato.divisas), retrato.divisas)
     const conhece = (rotulo: string) => {
@@ -95,11 +73,11 @@ export function criarVistaDoPredioNoHost(ctx: ContextoDaVistaNoHost) {
       return b.x1 >= c.x0 && b.x0 <= c.x1 && b.y1 >= c.y0 && b.y0 <= c.y1
     }
     // Só a planta à mostra: sala secreta ou escondida, parede secreta e o nome de nada viajam.
-    const salas = deBaixo.regions
-      .filter((r) => r.secret !== true && r.hidden !== true && r.points.length >= 3 && naCaixa(r.points))
-      .map((r) => ({ pontos: r.points.map(levar), cor: corBoa(r.fillColor, COR_DA_SALA) }))
-    const paredes = deBaixo.walls
-      .filter((w) => w.door?.secret !== true && naCaixa([{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }]))
+    const salas = salasAMostra(deBaixo.regions)
+      .filter((r) => naCaixa(r.points))
+      .map((r) => ({ pontos: r.points.map(levar), cor: corBoa(r.fillColor, COR_DA_SALA_DE_BAIXO) }))
+    const paredes = paredesAMostra(deBaixo.walls)
+      .filter((w) => naCaixa([{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }]))
       .map((w): [number, number, number, number] => {
         const a = levar({ x: w.x1, y: w.y1 })
         const b = levar({ x: w.x2, y: w.y2 })
@@ -108,7 +86,8 @@ export function criarVistaDoPredioNoHost(ctx: ContextoDaVistaNoHost) {
     const visiveis = deBaixo.tokens.filter((t: Token) => t.hidden !== true && t.secret !== true)
     const fichas = quemApareceDeCima(abertura, olho, visiveis.map((t) => ({ x: t.x - (abertura.prumo?.x ?? 0), y: t.y - (abertura.prumo?.y ?? 0), t })), casa).map(({ t }) => {
       const p = levar({ x: t.x, y: t.y })
-      return { x: p.x, y: p.y, r: ((t.size ?? 1) * casa * TAMANHO_DE_BAIXO[abertura.altura]) / 2, cor: corBoa(t.color, COR_DA_FICHA), letra: (t.name.trim()[0] ?? '?').toUpperCase() }
+      const { letra, cor } = letraECorDaFicha(t)
+      return { x: p.x, y: p.y, r: ((t.size ?? 1) * casa * TAMANHO_DE_BAIXO[abertura.altura]) / 2, cor, letra }
     })
     return { ...base, ...(salas.length > 0 ? { salas } : {}), ...(paredes.length > 0 ? { paredes } : {}), ...(fichas.length > 0 ? { fichas } : {}) }
   }
@@ -121,8 +100,7 @@ export function criarVistaDoPredioNoHost(ctx: ContextoDaVistaNoHost) {
     const enxerga = (p: RegionPoint) => view.vision.some((anel) => dentroDoPoligono(p, anel))
     const lista: BaixoNoFio[] = []
     for (const a of aberturas) {
-      const pontos = [...a.pontos, { x: (caixaDe(a.pontos).x0 + caixaDe(a.pontos).x1) / 2, y: (caixaDe(a.pontos).y0 + caixaDe(a.pontos).y1) / 2 }]
-      if (!pontos.some(enxerga)) continue
+      if (!amostrasDaAbertura(a).some(enxerga)) continue
       const deBaixo = a.cenaDeBaixo === undefined ? undefined : allScenes(world).find((s) => s.sceneId === a.cenaDeBaixo)?.map
       lista.push(baixoDe(a, alcancaAbertura(a, olhos, enxerga, casa), deBaixo, casa))
     }

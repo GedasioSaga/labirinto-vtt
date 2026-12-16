@@ -2,7 +2,7 @@
  * A VISTA DO JOGADOR (`types/mapa/vista.ts`) na leitura do arquivo: os três campos são opcionais e o mapa sem eles
  * abre igual. Campo torto sai só ele (a divisa torta, a abertura sem pontos); o resto fica.
  */
-import type { AberturaParaBaixo, AjusteFinoDeFora, AlturaDoPiso, DivisaDoAndar, LadoDeFora, MapData, RegionPoint, RetratoDoPredio } from '../../types/map'
+import { PAISAGENS, type AberturaParaBaixo, type AjusteFinoDeFora, type AlturaDoPiso, type DivisaDoAndar, type LadoDeFora, type MapData, type RegionPoint, type RetratoDoPredio } from '../../types/map'
 import { MAX_ANDARES_DO_RETRATO } from '../../regras/vistaDoPredio'
 import { cleanFloorLabel } from '../buildingFloors'
 import { ehNumeroFinito, isRecord } from '../fio/validar'
@@ -10,7 +10,7 @@ import { ehNumeroFinito, isRecord } from '../fio/validar'
 /** A imagem do mestre guardada no mapa: até 8 MB de `data:image/...`. */
 export const IMAGEM_DA_VISTA_MAX = 8 * 1024 * 1024
 const RETRATOS = new Set(['farol', 'mina', 'observatorio'])
-const PAISAGENS = new Set(['ceuAlto', 'telhados', 'mar'])
+const PAISAGENS_PRONTAS: ReadonlySet<string> = new Set(PAISAGENS)
 export const ABERTURAS_MAX = 16
 const PONTOS_MAX = 64
 
@@ -71,7 +71,7 @@ function lerFino(v: unknown): AjusteFinoDeFora | undefined {
 
 export function lerLadoDeFora(v: unknown): LadoDeFora | undefined {
   if (!isRecord(v)) return undefined
-  const paisagem = imagemDaVista(v.paisagem, PAISAGENS)
+  const paisagem = imagemDaVista(v.paisagem, PAISAGENS_PRONTAS)
   if (paisagem === null) return undefined
   const fino = lerFino(v.fino)
   return { paisagem, altura: ehAltura(v.altura) ? v.altura : 'media', ...(fino === undefined ? {} : { fino }), ...(v.desligado === true ? { desligado: true as const } : {}) }

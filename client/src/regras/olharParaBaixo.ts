@@ -7,10 +7,11 @@
  *   vê" (a envoltória de todos os focos possíveis). Nada fora dela aparece na tela de ninguém.
  * - `areaVistaDeCima`: o que UM olho vê agora (sempre dentro do contorno).
  * - `quemApareceDeCima`: "Imagem parada" nunca mostra ninguém; "Ao vivo", só quem cai dentro da abertura.
- * Ver de cima não conta como visitar: nada aqui toca a memória. Quem chama: `net/vistaDoPredioNoHost.ts`,
- * `components/vista/AberturaControls.tsx` e `player/vista/VistaDoPredio.tsx`.
+ * - `salasAMostra`/`paredesAMostra`: a planta do andar de baixo que pode aparecer (o fio dela e a miniatura do mestre).
+ * Ver de cima não conta como visitar: nada aqui toca a memória. Quem chama: `net/vistaDoPredioNoHost.ts` (o fio
+ * dela) e `components/vista/ContornoDaAberturaNoMapa.tsx` (a miniatura no mapa do mestre).
  */
-import type { AberturaParaBaixo, AlturaDoPiso, RegionPoint } from '../types/map'
+import type { AberturaParaBaixo, AlturaDoPiso, RegionPoint, Wall } from '../types/map'
 
 /** O andar de baixo encolhido na abertura, por altura: mais alto, menor. */
 export const TAMANHO_DE_BAIXO: Readonly<Record<AlturaDoPiso, number>> = { baixa: 0.75, media: 0.6, alta: 0.45 }
@@ -117,6 +118,16 @@ export interface SalaDeBaixo {
   readonly hidden?: boolean
 }
 
+/** A planta à mostra do andar de baixo: sala nem secreta nem escondida, com chão (3+ pontos). */
+export function salasAMostra<S extends SalaDeBaixo>(salas: readonly S[]): S[] {
+  return salas.filter((s) => s.secret !== true && s.hidden !== true && s.points.length >= 3)
+}
+
+/** As paredes à mostra do andar de baixo: todas, menos a porta secreta. */
+export function paredesAMostra<W extends Pick<Wall, 'door'>>(paredes: readonly W[]): W[] {
+  return paredes.filter((w) => w.door?.secret !== true)
+}
+
 /** A área com sinal (o sinal diz o sentido do polígono). */
 function areaComSinal(ps: readonly RegionPoint[]): number {
   let soma = 0
@@ -159,7 +170,7 @@ export function cortarPelaJanela(sujeito: readonly RegionPoint[], janela: readon
  */
 export function areaQueDaParaVer(abertura: AberturaParaBaixo, casa: number, salas: readonly SalaDeBaixo[]): RegionPoint[][] {
   const contorno = contornoVerdadeiro(abertura, casa)
-  const chao = salas.filter((s) => s.secret !== true && s.hidden !== true && s.points.length >= 3)
+  const chao = salasAMostra(salas)
   if (chao.length === 0) return contorno.length >= 3 ? [contorno] : []
   return chao.map((s) => cortarPelaJanela(s.points, contorno)).filter((p) => p.length >= 3 && Math.abs(areaComSinal(p)) > 1e-6)
 }
@@ -176,14 +187,19 @@ export function dentroDoPoligono(p: RegionPoint, poligono: readonly RegionPoint[
   return dentro
 }
 
+/** Os pontos que dizem se a abertura está à vista: os vértices dela e o meio da caixa. */
+export function amostrasDaAbertura(abertura: Pick<AberturaParaBaixo, 'pontos'>): RegionPoint[] {
+  const c = caixaDe(abertura.pontos)
+  return [...abertura.pontos, { x: (c.x0 + c.x1) / 2, y: (c.y0 + c.y1) / 2 }]
+}
+
 /**
  * Ela alcança a abertura? `enxerga` diz se um ponto está na visão dela. "Só na beira": uma ficha dela a até 1 casa
  * da caixa e algum ponto da abertura à vista; "De qualquer lugar": algum ponto da abertura à vista.
  */
 export function alcancaAbertura(abertura: AberturaParaBaixo, olhos: readonly RegionPoint[], enxerga: (p: RegionPoint) => boolean, casa: number): RegionPoint | null {
+  if (!amostrasDaAbertura(abertura).some(enxerga)) return null
   const c = caixaDe(abertura.pontos)
-  const amostras = [...abertura.pontos, { x: (c.x0 + c.x1) / 2, y: (c.y0 + c.y1) / 2 }]
-  if (!amostras.some(enxerga)) return null
   if (abertura.deOnde === 'qualquer') return olhos[0] ?? null
   const folga = BEIRA_CASAS * casa
   return olhos.find((o) => o.x >= c.x0 - folga && o.x <= c.x1 + folga && o.y >= c.y0 - folga && o.y <= c.y1 + folga) ?? null

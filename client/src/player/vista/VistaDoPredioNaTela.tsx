@@ -15,17 +15,23 @@ import './vistaDoPredio.css'
 import type { ForaNoFio, PedacoNoFio, VistaDoPredioHostMessage } from '../../net/protocoloDaVista'
 import { cameraDoCanvas } from '../../lib/canhao/cameraDoMapa'
 import { paisagemPronta } from '../../lib/vista/arteDaVista'
-import type { IdDaPaisagem, Token } from '../../types/map'
+import { letraECorDaFicha } from '../../lib/vista/coresDaVista'
+import { PAISAGENS, type IdDaPaisagem, type Token } from '../../types/map'
 
 const PROCURA_DO_MAPA_MS = 400
-const PAISAGENS: readonly IdDaPaisagem[] = ['ceuAlto', 'telhados', 'mar']
 const ehPaisagem = (v: string): v is IdDaPaisagem => PAISAGENS.some((p) => p === v)
 /** Quanto a fumaça entra no andar aceso para a beira sumir macia (fração da figura). */
 const BEIRA_DA_FUMACA = 0.06
 /** Fresta menor que isto entre dois andares acesos não vira fumaça. */
 const FRESTA_MINIMA = 0.005
-/** A ficha sem cor própria, na bolinha do retrato. */
-const COR_DA_FICHA_SEM_COR = '#7a6f60'
+/** A paisagem cobre o lado maior da tela com esta folga, para a paralaxe e o vento não mostrarem a beira dela. */
+const FOLGA_DA_PAISAGEM = 1.4
+/** O vento: o seno anda 1 radiano a cada este tanto de ms. */
+const VENTO_MS = 2400
+/** Quanto o vento leva a paisagem por ponto de `mexe`, em px. */
+const VENTO_POR_MEXE = 0.4
+/** A paralaxe: quanto a paisagem anda com o mapa (0 = parada, 1 = junto). */
+const PARALAXE_DA_PAISAGEM = 0.35
 
 /** Uma ficha dela ao lado do "Você está aqui": a letra e a cor. */
 export interface FichaNoRetrato {
@@ -33,9 +39,9 @@ export interface FichaNoRetrato {
   cor: string
 }
 
-/** As fichas dela no mapa de agora, para o retrato (a letra do nome e a cor). */
+/** As fichas dela no mapa de agora, para o retrato (a letra do nome e a cor, como as fichas do andar de baixo). */
 export function fichasNoRetrato(tokens: readonly Token[], minhas: readonly string[]): FichaNoRetrato[] {
-  return tokens.filter((t) => minhas.includes(t.id)).map((t) => ({ letra: (t.name.trim()[0] ?? '?').toUpperCase(), cor: t.color ?? COR_DA_FICHA_SEM_COR }))
+  return tokens.filter((t) => minhas.includes(t.id)).map(letraECorDaFicha)
 }
 
 interface Props {
@@ -68,11 +74,11 @@ function paisagemComEfeito(fora: ForaNoFio): HTMLCanvasElement | null {
 /** O céu na tela inteira, por baixo do mapa: o chão das salas e a névoa o cobrem; sobra onde não há chão. */
 function desenharFora(c: CanvasRenderingContext2D, cam: Cam, fora: ForaNoFio, img: HTMLCanvasElement, w: number, h: number, agora: number): void {
   // A paisagem fica parada como o chão lá embaixo: anda menos que o mapa (paralaxe) e mexe de leve com o vento.
-  const tamanho = (fora.tamanho / 100) * Math.max(w, h) * 1.4
+  const tamanho = (fora.tamanho / 100) * Math.max(w, h) * FOLGA_DA_PAISAGEM
   const escalaDaImagem = tamanho / img.width
-  const vento = fora.mexe > 0 ? Math.sin(agora / 2400) * fora.mexe * 0.4 : 0
-  const ox = w / 2 + (cam.x - w / 2) * 0.35 - tamanho / 2 + vento
-  const oy = h / 2 + (cam.y - h / 2) * 0.35 - (img.height * escalaDaImagem) / 2
+  const vento = fora.mexe > 0 ? Math.sin(agora / VENTO_MS) * fora.mexe * VENTO_POR_MEXE : 0
+  const ox = w / 2 + (cam.x - w / 2) * PARALAXE_DA_PAISAGEM - tamanho / 2 + vento
+  const oy = h / 2 + (cam.y - h / 2) * PARALAXE_DA_PAISAGEM - (img.height * escalaDaImagem) / 2
   c.drawImage(img, ox, oy, tamanho, img.height * escalaDaImagem)
 }
 

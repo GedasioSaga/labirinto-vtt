@@ -10,7 +10,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { cameraDoCanvas } from '../../lib/canhao/cameraDoMapa'
-import { areaQueDaParaVer, caixaDe, contornoVerdadeiro } from '../../regras/olharParaBaixo'
+import { COR_DA_SALA_DE_BAIXO, corBoa, FUNDO_DO_ANDAR_DE_BAIXO, PAREDE_CLARA_DE_BAIXO, TINTA_AZUL_DE_BAIXO } from '../../lib/vista/coresDaVista'
+import { areaQueDaParaVer, caixaDe, contornoVerdadeiro, paredesAMostra, salasAMostra } from '../../regras/olharParaBaixo'
 import type { AberturaParaBaixo, MapData, RegionPoint } from '../../types/map'
 
 const SELETOR_DO_MAPA = '.lb-editor__canvas canvas[data-camera]'
@@ -20,11 +21,6 @@ const AZUL_AREA = 'rgb(110 160 235 / 0.34)'
 const AZUL_LINHA = 'rgb(169 211 255 / 0.95)'
 const LARANJA_ENCAIXE = '#e8a948'
 const FONTE_DA_LEGENDA = '600 12px system-ui, sans-serif'
-/** O andar de baixo como a jogadora o vê (`player/vista/desenhoDaAbertura.ts`): o fundo, a tinta azul e as paredes. */
-const FUNDO_DE_BAIXO = '#0b1424'
-const TINTA_AZUL = 'rgb(34 70 128 / 0.42)'
-const PAREDE_DE_BAIXO = 'rgb(196 204 220 / 0.85)'
-const COR_DA_SALA = '#5b6170'
 /** Quanto da abertura a miniatura ocupa (uma folga para a área não encostar na beira). */
 const FOLGA_DA_MINIATURA = 0.9
 /** A grossura da linha da área, em px da tela (a parte de dentro da mancha). */
@@ -42,8 +38,6 @@ interface Rascunhos {
   miolo: HTMLCanvasElement
   tinta: HTMLCanvasElement
 }
-
-const corBoa = (c: string) => (/^#[0-9a-fA-F]{6}$/.test(c) ? c : COR_DA_SALA)
 
 function caminho(c: CanvasRenderingContext2D, pontos: readonly RegionPoint[], tela: ParaTela): void {
   c.beginPath()
@@ -145,28 +139,27 @@ function desenharAndarDeBaixo(c: CanvasRenderingContext2D, tela: ParaTela, a: Ab
   c.clip()
   const t0 = tela({ x: caixa.x0, y: caixa.y0 })
   const t1 = tela({ x: caixa.x1, y: caixa.y1 })
-  c.fillStyle = FUNDO_DE_BAIXO
+  // O andar de baixo com as cores do desenho dela (`lib/vista/coresDaVista.ts`): o fundo, as salas, as paredes e a tinta.
+  c.fillStyle = FUNDO_DO_ANDAR_DE_BAIXO
   c.fillRect(t0.x, t0.y, t1.x - t0.x, t1.y - t0.y)
   // Só a planta à mostra, como no fio dela: sala secreta ou escondida e parede secreta ficam de fora.
-  for (const sala of deBaixo.regions) {
-    if (sala.secret === true || sala.hidden === true || sala.points.length < 3) continue
+  for (const sala of salasAMostra(deBaixo.regions)) {
     caminho(c, sala.points, mini)
-    c.fillStyle = corBoa(sala.fillColor)
+    c.fillStyle = corBoa(sala.fillColor, COR_DA_SALA_DE_BAIXO)
     c.fill()
   }
-  c.strokeStyle = PAREDE_DE_BAIXO
+  c.strokeStyle = PAREDE_CLARA_DE_BAIXO
   c.lineWidth = Math.max(1, 2.2 * esc * (t1.x - t0.x) / Math.max(1, caixa.x1 - caixa.x0))
   c.lineCap = 'round'
   c.beginPath()
-  for (const w of deBaixo.walls) {
-    if (w.door?.secret === true) continue
+  for (const w of paredesAMostra(deBaixo.walls)) {
     const p = mini({ x: w.x1, y: w.y1 })
     const q = mini({ x: w.x2, y: w.y2 })
     c.moveTo(p.x, p.y)
     c.lineTo(q.x, q.y)
   }
   c.stroke()
-  c.fillStyle = TINTA_AZUL
+  c.fillStyle = TINTA_AZUL_DE_BAIXO
   c.fillRect(t0.x, t0.y, t1.x - t0.x, t1.y - t0.y)
   pintarArea(c, area.map((p) => p.map(mini)), r)
   // Onde a abertura cai lá embaixo (o prumo desloca; sem prumo, logo embaixo), tracejado por dentro da área.

@@ -4,8 +4,7 @@
  * emendas entre eles e a faixa de fumaça no lugar do que ela não sabe (a fumaça que mexe a página desenha por cima).
  * Quem chama é a sessão (`HostSessionOptions.comporRetrato`), injetada pela ponte; o painel do mestre usa o quadro.
  */
-import type { AjusteDaImagem, IdDoRetrato } from '../../types/map'
-import type { PedidoDoRetrato } from '../../net/vistaDoPredioNoHost'
+import type { AjusteDaImagem, IdDoRetrato, PedidoDoRetrato } from '../../types/map'
 import { RETRATO_A, RETRATO_L, retratoPronto } from './arteDaVista'
 
 /** O tamanho da figura que vai à jogadora (o do protótipo). */

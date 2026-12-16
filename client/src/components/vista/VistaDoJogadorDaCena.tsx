@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
-import { cleanFloorLabel } from '../../lib/buildingFloors'
+import { cleanFloorLabel, FLOOR_BUILDING_MAX_LENGTH, FLOOR_LABEL_MAX_LENGTH } from '../../lib/buildingFloors'
 import { IMAGEM_DA_VISTA_MAX } from '../../lib/doMapFile/vistaDoArquivo'
 import { RETRATO_A, RETRATO_L } from '../../lib/vista/arteDaVista'
 import { quadroDoRetrato } from '../../lib/vista/comporRetrato'
-import { andaresNaImagem, avisoDoSecreto, divisasIguais, efeitoDeFora, frasedeFora, ordemDosAndares } from '../../regras/vistaDoPredio'
+import { andaresDoPredio, andaresNaImagem, avisoDoSecreto, divisasIguais, efeitoDeFora, frasedeFora, MAX_ANDARES_DO_RETRATO, ordemDosAndares, retratoQueVale } from '../../regras/vistaDoPredio'
 import { hostWorldOf } from '../../stores/aventura/seletores'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
-import type { AberturaParaBaixo, AlturaDoPiso, DivisaDoAndar, IdDaPaisagem, MapData, RetratoDoPredio } from '../../types/map'
+import { PAISAGENS, type AberturaParaBaixo, type AlturaDoPiso, type DivisaDoAndar, type IdDaPaisagem, type MapData, type RetratoDoPredio } from '../../types/map'
 import { Toggle } from '../Toggle'
 import { ContornoDaAberturaNoMapa, LEGENDA_DO_CONTORNO } from './ContornoDaAberturaNoMapa'
 import './vistaDoJogador.css'
@@ -47,11 +47,7 @@ const T = {
   outra: 'Outra abertura',
 } as const
 
-const PAISAGENS: readonly { id: IdDaPaisagem; nome: string }[] = [
-  { id: 'ceuAlto', nome: 'Céu alto' },
-  { id: 'telhados', nome: 'Telhados à noite' },
-  { id: 'mar', nome: 'Mar com neblina' },
-]
+const NOME_DA_PAISAGEM: Readonly<Record<IdDaPaisagem, string>> = { ceuAlto: 'Céu alto', telhados: 'Telhados à noite', mar: 'Mar com neblina' }
 const ALTURAS: readonly { id: AlturaDoPiso; nome: string }[] = [
   { id: 'baixa', nome: 'Baixa' },
   { id: 'media', nome: 'Média' },
@@ -64,8 +60,13 @@ const FUNDOS: readonly { id: AberturaParaBaixo['fundo']; nome: string }[] = [
   { id: 'verde', nome: 'Água verde' },
 ]
 const PREVIA_L = 160
+/** O arquivo cresce ~4/3 no `data:` em base64: a imagem lida tem de caber no teto do mapa, com folga para o cabeçalho. */
+const ARQUIVO_POR_BASE64 = 0.74
 
-/** Os andares do prédio desta cena, em todas as cenas carregadas, e o retrato que vale (o mais novo). */
+/**
+ * Os andares do prédio desta cena, em todas as cenas carregadas, e o retrato que vale (o mais novo): a mesma conta
+ * do corte da jogadora (`regras/vistaDoPredio.ts`), para o aviso do secreto falar da lista que ela recebe.
+ */
 function usarPredio(map: MapData) {
   const adventure = useAdventureStore((s) => s.adventure)
   const cache = useAdventureStore((s) => s.cache)
@@ -73,9 +74,8 @@ function usarPredio(map: MapData) {
   return useMemo(() => {
     const mundo = hostWorldOf({ adventure, cache, activeSceneId }, map)
     const cenas = [mundo.open, ...mundo.background]
-    const predio = map.andar?.predio
-    const andares = predio === undefined ? [] : cenas.flatMap((c) => (c.map.andar?.predio === predio ? [{ rotulo: c.map.andar.rotulo, secreto: c.map.andar.secreto === true, retrato: c.map.retrato }] : []))
-    const retrato = andares.map((a) => a.retrato).reduce<RetratoDoPredio | undefined>((mais, r) => (r !== undefined && (mais === undefined || r.em > mais.em) ? r : mais), undefined)
+    const andares = andaresDoPredio(map, cenas.map((c) => c.map))
+    const retrato = retratoQueVale(andares)
     // A cena sem id (mapa solto, sem aventura) não pode ser o andar de baixo: a abertura guarda o id.
     const outras = cenas.flatMap((c) => (c.sceneId === null || c.sceneId === mundo.open.sceneId ? [] : [{ sceneId: c.sceneId, name: c.name, map: c.map }]))
     return { cenas: outras, andares, retrato }
@@ -107,7 +107,7 @@ function PreviaDoRetrato({ retrato }: { retrato: RetratoDoPredio }) {
 function lerImagem(e: ChangeEvent<HTMLInputElement>, aoLer: (dados: string) => void): void {
   const arquivo = e.target.files?.[0]
   e.target.value = ''
-  if (arquivo === undefined || !arquivo.type.startsWith('image/') || arquivo.size > IMAGEM_DA_VISTA_MAX * 0.74) return
+  if (arquivo === undefined || !arquivo.type.startsWith('image/') || arquivo.size > IMAGEM_DA_VISTA_MAX * ARQUIVO_POR_BASE64) return
   const leitor = new FileReader()
   leitor.onload = () => {
     if (typeof leitor.result === 'string' && leitor.result.startsWith('data:image/')) aoLer(leitor.result)
@@ -118,7 +118,6 @@ function lerImagem(e: ChangeEvent<HTMLInputElement>, aoLer: (dados: string) => v
 function RetratoDoPredioControls({ andares, retrato }: { andares: { rotulo: string; secreto: boolean }[]; retrato: RetratoDoPredio | undefined }) {
   const setRetrato = useMapStore((s) => s.setRetratoDoPredio)
   const [acabouDeEnviar, setAcabouDeEnviar] = useState(false)
-  const rotulos = andares.map((a) => a.rotulo)
   const novo = (imagem: string): Omit<RetratoDoPredio, 'em'> => ({ imagem, divisas: divisasIguais(ordemDosAndares(andares, []).map((a) => a.rotulo)), ...(retrato?.nomes === undefined ? {} : { nomes: retrato.nomes }) })
   const mudar = (m: Partial<Omit<RetratoDoPredio, 'em'>>, juntar?: string) => {
     if (retrato !== undefined) setRetrato({ ...retrato, ...m }, juntar)
@@ -175,7 +174,7 @@ function RetratoDoPredioControls({ andares, retrato }: { andares: { rotulo: stri
             </p>
           )}
           {aviso?.tipo === 'naoEntrega' && <p className="lb-vista__aviso lb-vista__aviso--bom">{T.naoEntrega}</p>}
-          {rotulos.length > 20 && <p className="lb-vista__aviso lb-vista__aviso--ruim">O retrato mostra até 20 andares.</p>}
+          {andares.length > MAX_ANDARES_DO_RETRATO && <p className="lb-vista__aviso lb-vista__aviso--ruim">O retrato mostra até {MAX_ANDARES_DO_RETRATO} andares.</p>}
         </>
       )}
     </fieldset>
@@ -193,8 +192,8 @@ function LadoDeForaControls({ fora }: { fora: MapData['ladoDeFora'] }) {
         <>
           <label className="lb-vista__linha">
             {T.paisagem}
-            <select className="lb-input" value={fora.paisagem} onChange={(e) => setFora({ ...fora, paisagem: PAISAGENS.find((p) => p.id === e.target.value)?.id ?? fora.paisagem })}>
-              {PAISAGENS.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+            <select className="lb-input" value={fora.paisagem} onChange={(e) => setFora({ ...fora, paisagem: PAISAGENS.find((p) => p === e.target.value) ?? fora.paisagem })}>
+              {PAISAGENS.map((p) => <option key={p} value={p}>{NOME_DA_PAISAGEM[p]}</option>)}
             </select>
           </label>
           <label className="lb-vista__linha">
@@ -278,13 +277,13 @@ export function VistaDoJogadorDaCena() {
         <legend>{T.andar}</legend>
         <label className="lb-vista__linha">
           {T.predio}
-          <input value={andar?.predio ?? ''} maxLength={40} onChange={(e) => setSceneFloor(e.target.value.trim() === '' ? undefined : { predio: e.target.value, rotulo: andar?.rotulo ?? 'T', ...(andar?.secreto === true ? { secreto: true } : {}) })} />
+          <input value={andar?.predio ?? ''} maxLength={FLOOR_BUILDING_MAX_LENGTH} onChange={(e) => setSceneFloor(e.target.value.trim() === '' ? undefined : { predio: e.target.value, rotulo: andar?.rotulo ?? 'T', ...(andar?.secreto === true ? { secreto: true } : {}) })} />
         </label>
         {andar !== undefined && (
           <>
             <label className="lb-vista__linha">
               {T.rotulo}
-              <input value={andar.rotulo} maxLength={4} onChange={(e) => setSceneFloor({ ...andar, rotulo: cleanFloorLabel(e.target.value) || andar.rotulo })} />
+              <input value={andar.rotulo} maxLength={FLOOR_LABEL_MAX_LENGTH} onChange={(e) => setSceneFloor({ ...andar, rotulo: cleanFloorLabel(e.target.value) || andar.rotulo })} />
             </label>
             <Toggle label={T.secreto} checked={andar.secreto === true} onChange={(ligado) => { const { secreto: _fora, ...resto } = andar; setSceneFloor(ligado ? { ...resto, secreto: true } : resto) }} />
           </>

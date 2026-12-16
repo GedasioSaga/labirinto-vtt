@@ -3,11 +3,13 @@
  * - RETRATO DO PRÉDIO: os andares na imagem, o que cada jogador conhece, a fumaça de tamanho fixo (não conta
  *   quantos andares faltam), o andar secreto que some sem deixar o nome, os nomes "Sem número" iguais para todos e
  *   o aviso do mestre quando a conta dos números entrega o secreto (nomes de até 4 letras: SUB, SOLO, N07, B2, 7F).
+ * - OS ANDARES DO PRÉDIO e o retrato que vale, numa conta só para o corte da jogadora e o painel do mestre.
  * - LADO DE FORA: o efeito de cada altura e a conferência "parece chão".
- * Quem chama: `net/vistaDoPredioNoHost.ts` (o corte por jogador), `lib/vista/comporRetrato.ts` (a imagem),
- * `components/vista/` (o painel do mestre) e `player/vista/VistaDoPredio.tsx`.
+ * Quem chama: `net/vistaDoPredioNoHost.ts` (o corte por jogador), `components/vista/VistaDoJogadorDaCena.tsx` (o
+ * painel do mestre) e `lib/doMapFile/vistaDoArquivo.ts` (o teto de andares na leitura).
  */
-import type { AjusteFinoDeFora, AlturaDoPiso, DivisaDoAndar, LadoDeFora, RetratoDoPredio } from '../types/map'
+import { sameBuilding } from '../lib/buildingFloors'
+import type { AjusteFinoDeFora, AlturaDoPiso, DivisaDoAndar, LadoDeFora, MapData, PedacoDoRetrato, RetratoDoPredio } from '../types/map'
 
 /** O prédio mais alto que o retrato aceita. */
 export const MAX_ANDARES_DO_RETRATO = 20
@@ -54,6 +56,32 @@ export interface AndarDoPredio {
 export interface AndarNaImagem extends AndarDoPredio {
   y0: number
   y1: number
+}
+
+/** Um andar do prédio com o mapa da cena dele. */
+export interface AndarComMapa<M> extends AndarDoPredio {
+  map: M
+}
+
+/**
+ * Os andares do prédio do mapa `aqui`, entre os `mapas` carregados, como a jogadora os recebe: o prédio comparado
+ * sem maiúscula nem espaço (`sameBuilding`), o andar de `aqui` primeiro, e de cada nome vale o primeiro.
+ */
+export function andaresDoPredio<M extends Pick<MapData, 'id' | 'andar'>>(aqui: M, mapas: readonly M[]): AndarComMapa<M>[] {
+  const andar = aqui.andar
+  if (andar === undefined) return []
+  const lista: AndarComMapa<M>[] = [{ rotulo: andar.rotulo, secreto: andar.secreto === true, map: aqui }]
+  for (const outro of mapas) {
+    const dele = outro.andar
+    if (dele === undefined || outro.id === aqui.id || !sameBuilding(andar, dele) || lista.some((a) => a.rotulo === dele.rotulo)) continue
+    lista.push({ rotulo: dele.rotulo, secreto: dele.secreto === true, map: outro })
+  }
+  return lista
+}
+
+/** O retrato que vale no prédio: o mais novo (`em`) entre os andares; nenhum = `undefined`. */
+export function retratoQueVale(andares: readonly { map: Pick<MapData, 'retrato'> }[]): RetratoDoPredio | undefined {
+  return andares.map((a) => a.map.retrato).reduce<RetratoDoPredio | undefined>((mais, r) => (r !== undefined && (mais === undefined || r.em > mais.em) ? r : mais), undefined)
 }
 
 /**
@@ -105,23 +133,6 @@ export function andaresNaImagem(andares: readonly AndarDoPredio[], divisas: read
 }
 
 /* ------------------------------------------------------------ a imagem de cada jogador */
-
-/** Um pedaço da imagem do jogador: um andar aceso (de `y0` a `y1` da imagem do mestre) ou fumaça sem medida. */
-export interface PedacoDoRetrato {
-  tipo: 'aceso' | 'fumaca'
-  /** O nome que ele lê ('' com "Sem número"); fumaça não tem nome. */
-  nome: string
-  /** O nome de verdade do andar aceso, só para o mestre ligar o pedaço ao andar; fumaça: ''. Nunca viaja. */
-  rotulo: string
-  y0: number
-  y1: number
-  /** Onde o pedaço cai na imagem dele (0 a 1). */
-  d0: number
-  d1: number
-  /** O quanto o pedaço cresce na imagem dele (1 = igual). */
-  zoom: number
-  aqui: boolean
-}
 
 /**
  * Que pedaço de cada andar entra na imagem de UM jogador, e onde. O andar secreto que ele não conhece some sem
@@ -219,6 +230,9 @@ export const EFEITO_DE_FORA: Readonly<Record<AlturaDoPiso, Readonly<EfeitoDeFora
   alta: { tamanho: 72, desfoque: 6, escuro: 42, mexe: 7, beirada: true },
 }
 
+/** Onde a paisagem passa a parecer chão: anda com o mapa acima disto (%), desfoque abaixo (px), escuro abaixo (%). */
+const PARECE_CHAO = { mexeAcima: 55, desfoqueAbaixo: 1.5, escuroAbaixo: 15 } as const
+
 /** O efeito valendo: o da altura, com o ajuste fino do mestre por cima. */
 export function efeitoDeFora(fora: Pick<LadoDeFora, 'altura' | 'fino'>): EfeitoDeFora {
   return { ...EFEITO_DE_FORA[fora.altura], ...fora.fino }
@@ -227,9 +241,9 @@ export function efeitoDeFora(fora: Pick<LadoDeFora, 'altura' | 'fino'>): EfeitoD
 /** O que faz a paisagem parecer chão. Uma falha só já engana; cada uma diz o porquê e o campo que arruma. */
 export function enganosDeFora(efeito: EfeitoDeFora): { porque: string; campo: keyof AjusteFinoDeFora }[] {
   const lista: { porque: string; campo: keyof AjusteFinoDeFora }[] = []
-  if (efeito.mexe > 55) lista.push({ porque: 'ela anda junto com o mapa', campo: 'mexe' })
-  if (efeito.desfoque < 1.5) lista.push({ porque: 'está nítida', campo: 'desfoque' })
-  if (efeito.escuro < 15) lista.push({ porque: 'está tão clara quanto o andar', campo: 'escuro' })
+  if (efeito.mexe > PARECE_CHAO.mexeAcima) lista.push({ porque: 'ela anda junto com o mapa', campo: 'mexe' })
+  if (efeito.desfoque < PARECE_CHAO.desfoqueAbaixo) lista.push({ porque: 'está nítida', campo: 'desfoque' })
+  if (efeito.escuro < PARECE_CHAO.escuroAbaixo) lista.push({ porque: 'está tão clara quanto o andar', campo: 'escuro' })
   if (!efeito.beirada) lista.push({ porque: 'falta a beirada', campo: 'beirada' })
   return lista
 }
@@ -240,12 +254,4 @@ export function frasedeFora(efeito: EfeitoDeFora, quem: string): { bom: boolean;
   if (enganos.length === 0) return { bom: true, texto: `Os ajustes estão bons. Confira na tela ${quem}.` }
   const juntos = enganos.length < 2 ? enganos.join('') : `${enganos.slice(0, -1).join(', ')} e ${enganos[enganos.length - 1] ?? ''}`
   return { bom: false, texto: `Parece chão: ${juntos}.` }
-}
-
-/** O ajuste fino sem os campos que enganam: o "Arrumar" volta só esses ao padrão da altura. */
-export function arrumarFora(fora: LadoDeFora): LadoDeFora {
-  const errados = new Set(enganosDeFora(efeitoDeFora(fora)).map((e) => e.campo))
-  const fino = Object.fromEntries(Object.entries(fora.fino ?? {}).filter(([campo]) => !errados.has(campo as keyof AjusteFinoDeFora))) // as: as chaves vêm de `AjusteFinoDeFora` (Object.entries perde o tipo da chave)
-  const { fino: _antes, ...resto } = fora
-  return Object.keys(fino).length === 0 ? resto : { ...resto, fino }
 }

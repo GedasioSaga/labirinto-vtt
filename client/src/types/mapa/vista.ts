@@ -42,8 +42,9 @@ export interface RetratoDoPredio {
   em: number
 }
 
-/** As paisagens prontas do lado de fora, desenhadas por código. */
-export type IdDaPaisagem = 'ceuAlto' | 'telhados' | 'mar'
+/** As paisagens prontas do lado de fora, desenhadas por código, na ordem do painel do mestre: a lista única. */
+export const PAISAGENS = ['ceuAlto', 'telhados', 'mar'] as const
+export type IdDaPaisagem = (typeof PAISAGENS)[number]
 
 /** LADO DE FORA (ideia 4): a paisagem em volta do andar, vista de cima, e o quanto ela fica longe. */
 export interface LadoDeFora {
@@ -84,4 +85,28 @@ export interface AberturaParaBaixo {
   /** A cena do andar de baixo (`sceneId`); ausente = só o fundo. */
   cenaDeBaixo?: string
   prumo?: RegionPoint
+}
+
+/** Um pedaço da imagem do jogador: um andar aceso (de `y0` a `y1` da imagem do mestre) ou fumaça sem medida. */
+export interface PedacoDoRetrato {
+  tipo: 'aceso' | 'fumaca'
+  /** O nome que ele lê ('' com "Sem número"); fumaça não tem nome. */
+  nome: string
+  /** O nome de verdade do andar aceso, só para o mestre ligar o pedaço ao andar; fumaça: ''. Nunca viaja. */
+  rotulo: string
+  y0: number
+  y1: number
+  /** Onde o pedaço cai na imagem dele (0 a 1). */
+  d0: number
+  d1: number
+  /** O quanto o pedaço cresce na imagem dele (1 = igual). */
+  zoom: number
+  aqui: boolean
+}
+
+/** O que o mestre monta para uma jogadora: a imagem do prédio e os pedaços que ela conhece (com a faixa de cada um). */
+export interface PedidoDoRetrato {
+  imagem: string
+  ajuste?: AjusteDaImagem
+  pedacos: readonly PedacoDoRetrato[]
 }
