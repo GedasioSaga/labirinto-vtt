@@ -7,6 +7,12 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
 ## Em andamento
 
+- **Três sim do dono, 16/12 14:16 (hora do `date`), literal:**
+  > - Tela do mestre: no navegador em tela cheia ela fica em 33 ms. Conserto agora? Sim
+  > - Pegada molhada: quer o campo de quantas casas ela dura? Sim
+  > - Elevador: deve obedecer à chave "efeitos do mapa"? Sim
+
+  Fila: (1) a tela do mestre a 1920 no navegador, com a rotina ligada, de 33 ms para até 17 ms (p95, sem travada de 200 ms); (2) o campo "casas" da pegada molhada no painel Rastros (hoje `CASAS_MOLHADAS` fixo em `regras/rastros.ts:22`); (3) a viagem do elevador obedecer à chave "efeitos do mapa" da jogadora (`player/vista/redesenho.ts:231`). Em curso.
 - **Suíte completa no HEAD, 16/12 ~13:30 (prova do item 3), NÃO fechou.** Vitest: 24275 testes passaram, 46 falharam. Desses, 3 eram só tempo sob carga e passaram sozinhos; os outros 43 são novos desde a 0.6.41 (no `71d75a11b` os mesmos 13 arquivos dão 145/145): snapshots de caracterização de App, ponteDaSala, painel e leitura do mapa, mais duas de texturas; a lista do PropertiesPanel; o export PAISAGENS; o campo novo no join/patch do jogador; PlayerView genteNaFaixa e reguaColega. A campanha deu 4/4. Jornadas: objeto que brilha 2/2, comporta 2/2, gás 1/1; `clima-com-cor.spec.ts:218` é nova (o seletor 'Perigo' acha 2 botões); `luz-com-ritmo.spec.ts:287` é antiga (falha igual na 0.6.41). Conserto em curso: separar mudança intencional (atualizar a expectativa lendo o diff) de defeito (consertar na raiz).
 - **0.6.47 PUBLICADA, 16/12 12:25 (hora do `date`).** O `latest.json` público diz 0.6.47 (pub_date 15:21Z), conferido por fora às 12:26. Ramo `release/0.6.47`: corte `b28b47b23` e bump `2dd606df3`. Leva a meta do robô da furtividade (o guarda vira a cabeça em ~0,5 s e vê pior pelo canto do olho) e a arrumação da vista. **Provas:** tsc do app e do e2e com 0 erro; guarda OK; trava da campanha 4/4; `conferir-repo-publico` com "nada bloqueia"; assinatura confere. Disco: começou com 6,82 GB, mínimo de 4,78 GB, fim com 11 GB. Os e2e (a jornada da vista e `rotina-guarda-alcanca`) ficaram para depois, por ordem do dono ("faz logo").
 - **"faz logo a publicação"**, 16/12 12:07, o dono (literal), sobre a 0.6.47 parada no disco (7,27 GB contra o piso de 8). Decisão do Claude: piso de início de 6,5 GB só nesta publicação (a 0.6.46 desceu ~2,9 GB do início ao mínimo; o piso crítico de 2 GB continua); testes reduzidos, por ordem do dono, a tsc e guarda (a campanha roda na trava do `publicar-versao`).
