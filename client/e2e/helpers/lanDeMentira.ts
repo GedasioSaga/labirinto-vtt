@@ -35,6 +35,8 @@ export interface MesaDeMentira {
   guardaAsGravacoes: boolean
   /** Arquivos binários do disco (caminho → bytes), só para ler: o áudio de um som da aba Sons. Ausente = nenhum. */
   binarios?: Record<string, number[]>
+  /** A aventura traz mesa guardada (`mesa` no adventure.json): o "Abrir mesa online" pergunta, e o mestre retoma. */
+  retomar?: boolean
 }
 
 export interface RedeDeMentira {
@@ -188,6 +190,7 @@ export async function mestreAbreAMesa(mestre: Page, mesa: MesaDeMentira): Promis
   await mostrarColunaDireita(mestre)
   await mestre.getByRole('tab', { name: 'Grupo' }).click()
   await mestre.getByRole('button', { name: 'Abrir mesa online' }).click()
+  if (mesa.retomar === true) await mestre.getByRole('button', { name: 'Retomar a mesa' }).click()
   await expect(mestre.getByText(mesa.codigo).first()).toBeVisible()
   return rede
 }
@@ -217,6 +220,8 @@ export interface JogadoraQueEntra {
   toque?: boolean
   /** Roda na página dela antes do `goto` (o registro do som, `helpers/somDoDado.ts`). Ausente = nada. */
   antesDeAbrir?: (page: Page) => Promise<void>
+  /** Ela volta a um assento da mesa guardada: entra direto na mesa, com a ficha, sem a sala de espera. */
+  retomaAssento?: boolean
 }
 
 /** A jogadora abre o `player.html`, digita o código e o nome e entra; o socket dela fala com o mestre pela rede de mentira. */
@@ -252,6 +257,7 @@ export async function jogadoraEntra(browser: Browser, baseURL: string, rede: Red
   await campoNome.click()
   await campoNome.pressSequentially(jogadora.nome, { delay: 20 })
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('status')).toHaveText(/Aguardando o mestre/, { timeout: jogadora.espera })
+  if (jogadora.retomaAssento === true) await expect(page.locator('canvas[data-camera]').first()).toBeVisible({ timeout: jogadora.espera })
+  else await expect(page.getByRole('status')).toHaveText(/Aguardando o mestre/, { timeout: jogadora.espera })
   return page
 }

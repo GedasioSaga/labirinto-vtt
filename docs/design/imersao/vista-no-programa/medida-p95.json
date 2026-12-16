@@ -1,5 +1,5 @@
 {
-  "quando": "2026-12-16T11:22:59.507Z",
+  "quando": "2026-12-16T12:06:32.682Z",
   "rotina": "24 figurantes e um guarda no Pátio do Mirante",
   "abertura": "Sacada em Ao vivo, Vigia à vista",
   "ladoDeFora": "Céu alto",
@@ -7,6 +7,6 @@
   "jogadora": {
     "p95": 16.8,
     "longaMax": 0,
-    "quadros": 360
+    "quadros": 361
   }
 }

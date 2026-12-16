@@ -15,6 +15,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { createEmptyMap } from '../src/lib/mapFactory'
+import { createExploration, encodeExploration } from '../src/lib/exploration'
 import { serializeMap } from '../src/lib/mapFile'
 import type { MapData, Region, Token, Wall } from '../src/types/map'
 import { corNoChao, naTela, type Cor } from './helpers/corNaTela'
@@ -82,16 +83,19 @@ function muro(id: string, x1: number, y1: number, x2: number, y2: number, barraA
 const LARGURA = COLUNAS * GRADE
 const ALTURA = LINHAS * GRADE
 const contorno = (): Wall[] => [muro('w-n', 0, 0, LARGURA, 0), muro('w-l', LARGURA, 0, LARGURA, ALTURA), muro('w-s', LARGURA, ALTURA, 0, ALTURA), muro('w-o', 0, ALTURA, 0, 0)]
-/** O Mirante não enche o retângulo do mapa: uma casa de vazio em cima e dos lados, onde o céu tem de aparecer. */
+/**
+ * O Mirante não enche o retângulo do mapa: uma casa de vazio em cima e dos lados e, no canto de cima à esquerda, um
+ * vão de 3 × 2 casas sem sala (a Galeria começa depois dele), onde o céu tem de chegar até a beira das salas. Sem
+ * parapeito: a parede dele era o fio claro na beira (a cor de parede do programa) que o conselho viu na volta 2.
+ */
 const PREDIO_DO_MIRANTE = { x0: GRADE, y0: GRADE, x1: LARGURA - GRADE, y1: ALTURA }
-/** O parapeito do Mirante: barra o passo, não o olhar (ela vê o vazio lá fora). */
-const parapeito = (): Wall[] => {
-  const { x0, y0, x1, y1 } = PREDIO_DO_MIRANTE
-  return [muro('w-n', x0, y0, x1, y0, false), muro('w-l', x1, y0, x1, y1, false), muro('w-s', x1, y1, x0, y1, false), muro('w-o', x0, y1, x0, y0, false)]
-}
-/** Um ponto do vazio dentro do retângulo do mapa (fora de toda sala) e um ponto do chão do Salão. */
+const GALERIA = { x0: 4 * GRADE, y0: GRADE, x1: LARGURA - GRADE, y1: 3 * GRADE }
+/** Um ponto do vazio dentro do retângulo do mapa (fora de toda sala), um no canto vazio e um do chão do Salão. */
 const VAZIO_DENTRO: Ponto = casa(0.5, 2)
+const CANTO_VAZIO: Ponto = casa(2.5, 2)
 const CHAO_DO_SALAO: Ponto = casa(3, 5.5)
+/** O meio da Sacada no mapa do mestre: o contorno pinta ali (a miniatura do andar de baixo). */
+const MEIO_DA_SACADA: Ponto = { x: (SACADA.x0 + SACADA.x1) / 2, y: (SACADA.y0 + SACADA.y1) / 2 }
 
 /** O Mirante (N08), onde a Bia está: sem andar marcado (o mestre marca por cliques). Com a medida, a rotina no Pátio. */
 function mirante(): MapData {
@@ -103,26 +107,31 @@ function mirante(): MapData {
   return {
     ...base,
     regions: [
-      sala('r-salao', 'Salão', PREDIO_DO_MIRANTE.x0, PREDIO_DO_MIRANTE.y0, PREDIO_DO_MIRANTE.x1, 7 * GRADE, '#5b5348'),
+      sala('r-galeria', 'Galeria', GALERIA.x0, GALERIA.y0, GALERIA.x1, GALERIA.y1, '#5b5348'),
+      sala('r-salao', 'Salão', PREDIO_DO_MIRANTE.x0, GALERIA.y1, PREDIO_DO_MIRANTE.x1, 7 * GRADE, '#5b5348'),
       sala('r-sacada', 'Sacada', SACADA.x0, SACADA.y0, SACADA.x1, SACADA.y1, '#8a7a5c'),
       sala('r-patio', 'Pátio', PREDIO_DO_MIRANTE.x0, 7 * GRADE, PREDIO_DO_MIRANTE.x1, ALTURA, '#444444'),
     ],
-    walls: parapeito(),
+    walls: [],
     tokens: MEDIR ? [lara, guarda] : [lara],
     ...(MEDIR ? { gente } : {}),
   }
 }
 
-function andarDe(chave: string, cena: { nome: string; rotulo: string }, secreto: boolean, cor: string, tokens: Token[], mobilia: { regions: Region[]; walls: Wall[] } = { regions: [], walls: [] }): MapData {
+/** Um andar do prédio; `chao` é a sala grande dele (de fábrica, o retângulo inteiro do mapa). */
+function andarDe(chave: string, cena: { nome: string; rotulo: string }, secreto: boolean, cor: string, tokens: Token[], mobilia: { regions: Region[]; walls: Wall[] } = { regions: [], walls: [] }, chao = { x0: 0, y0: 0, x1: LARGURA, y1: ALTURA }): MapData {
   const base = createEmptyMap(chave, cena.nome, COLUNAS, LINHAS, GRADE)
   return {
     ...base,
     andar: secreto ? { predio: PREDIO, rotulo: cena.rotulo, secreto: true } : { predio: PREDIO, rotulo: cena.rotulo },
-    regions: [sala(`r-${chave}`, cena.nome, 0, 0, LARGURA, ALTURA, cor), ...mobilia.regions],
+    regions: [sala(`r-${chave}`, cena.nome, chao.x0, chao.y0, chao.x1, chao.y1, cor), ...mobilia.regions],
     walls: [...contorno(), muro(`w-meio-${chave}`, 8 * GRADE, GRADE, 8 * GRADE, 2 * GRADE), ...mobilia.walls],
     tokens,
   }
 }
+
+/** Onde acaba a Adega (N07): a parede do fundo dela, no meio do que a Sacada mostra. */
+const FIM_DA_ADEGA = 9 * GRADE
 
 /** A Cozinha (N06) com o que se vê de cima pela Sacada: a despensa murada, o balcão e o fogão. */
 function cozinha(): { regions: Region[]; walls: Wall[] } {
@@ -155,7 +164,8 @@ function disco(): Record<string, string> {
   }
   return {
     [`${PASTA}/map.json`]: serializeMap(mirante()),
-    [`${PASTA}/scenes/${CENA_N07.id}/map.json`]: serializeMap(andarDe('map_n07', CENA_N07, true, '#3a2c3c', [])),
+    // A Adega acaba numa parede a 9 casas: a área que dá para ver é cortada ali, e na Cozinha não (formas diferentes).
+    [`${PASTA}/scenes/${CENA_N07.id}/map.json`]: serializeMap(andarDe('map_n07', CENA_N07, true, '#3a2c3c', [], { regions: [], walls: [muro('w-adega-fundo', FIM_DA_ADEGA, 0, FIM_DA_ADEGA, ALTURA)] }, { x0: 0, y0: 0, x1: FIM_DA_ADEGA, y1: ALTURA })),
     [`${PASTA}/scenes/${CENA_N06.id}/map.json`]: serializeMap(andarDe('map_n06', CENA_N06, false, '#7a6040', [vigia], cozinha())),
     [`${PASTA}/adventure.json`]: JSON.stringify(aventura, null, 2),
   }
@@ -194,6 +204,20 @@ async function camadaDela(jogadora: Page): Promise<{ aberturas: string; fichas: 
     const c = document.querySelector<HTMLCanvasElement>('canvas.pp-vista-predio')
     return c === null ? null : { aberturas: c.dataset.aberturas ?? '', fichas: c.dataset.fichasDeBaixo ?? '', fora: c.dataset.fora ?? '' }
   })
+}
+
+/** O contorno no mapa do mestre: a assinatura da área de cada abertura (`data-formas`) e a tinta (alfa) num ponto do mapa. */
+async function contornoDoMestre(mestre: Page, p: Ponto): Promise<{ formas: string; tinta: number }> {
+  return mestre.evaluate(({ x, y }) => {
+    const mapa = document.querySelector<HTMLCanvasElement>('.lb-editor__canvas canvas[data-camera]')
+    const palco = document.querySelector<HTMLCanvasElement>('canvas.lb-vista-contorno')
+    const c = palco === null ? null : palco.getContext('2d')
+    const [cx, cy, k] = (mapa?.dataset.camera ?? '').split(' ').map(Number)
+    if (palco === null || c === null || cx === undefined || cy === undefined || k === undefined || palco.clientWidth === 0) return { formas: '', tinta: -1 }
+    const dpr = palco.width / palco.clientWidth
+    const tinta = c.getImageData(Math.round((cx + x * k) * dpr), Math.round((cy + y * k) * dpr), 1, 1).data[3] ?? -1
+    return { formas: palco.dataset.formas ?? '', tinta }
+  }, p)
 }
 
 /** Quanto a coluna do Livro que rola a vista passa da própria largura (a vista transbordava e a coluna rolava de lado). */
@@ -296,6 +320,8 @@ test('Vista do jogador: o mestre marca o andar, o retrato, o lado de fora e a Sa
   const sacadaAntes = await corNoChao(jogadora, VIGIA_NA_SACADA.x, VIGIA_NA_SACADA.y)
   const laraAntes = await corNoChao(jogadora, LARA.x, LARA.y)
   const vazioAntes = await corNoChao(jogadora, VAZIO_DENTRO.x, VAZIO_DENTRO.y)
+  await noMapaDela(jogadora, CANTO_VAZIO)
+  const cantoAntes = await corNoChao(jogadora, CANTO_VAZIO.x, CANTO_VAZIO.y)
   const salaoAntes = await corNoChao(jogadora, CHAO_DO_SALAO.x, CHAO_DO_SALAO.y)
 
   // 1) Livro › Esta cena › "A vista do jogador": o mestre marca o andar do Mirante.
@@ -359,6 +385,8 @@ test('Vista do jogador: o mestre marca o andar, o retrato, o lado de fora e a Sa
   await expect.poll(async () => (await camadaDela(jogadora))?.fora, { timeout: ESPERA, message: 'a paisagem chega à Bia' }).toBe('ceuAlto')
   await expect.poll(async () => distancia(await corNoChao(jogadora, pontoDeFora.x, pontoDeFora.y), foraAntes), { timeout: ESPERA, message: 'além da beira do mapa a tela da Bia mostra a paisagem' }).toBeGreaterThan(MUDOU)
   await expect.poll(async () => distancia(await corNoChao(jogadora, VAZIO_DENTRO.x, VAZIO_DENTRO.y), vazioAntes), { timeout: ESPERA, message: 'o céu chega até a beira das salas: o vazio dentro do retângulo mostra a paisagem' }).toBeGreaterThan(MUDOU)
+  await noMapaDela(jogadora, CANTO_VAZIO)
+  await expect.poll(async () => distancia(await corNoChao(jogadora, CANTO_VAZIO.x, CANTO_VAZIO.y), cantoAntes), { timeout: ESPERA, message: 'no canto sem sala do Mirante o céu chega até a beira da Galeria e do Salão' }).toBeGreaterThan(MUDOU)
   expect(distancia(await corNoChao(jogadora, CHAO_DO_SALAO.x, CHAO_DO_SALAO.y), salaoAntes), 'nada de céu por cima do chão do Salão').toBeLessThan(MUDOU)
   await print(jogadora, 'programa-jogadora-fora-1280')
 
@@ -370,12 +398,18 @@ test('Vista do jogador: o mestre marca o andar, o retrato, o lado de fora e a Sa
   // Primeiro o andar secreto: o aviso vermelho aparece (a prova do conselho); depois a Cozinha.
   await abertura.getByLabel(/^Andar de baixo/).selectOption({ label: `${CENA_N07.nome} (${CENA_N07.rotulo})` })
   await expect(abertura.getByText('Este andar é secreto: pela abertura os jogadores vão vê-lo.')).toBeVisible()
+  // O contorno verdadeiro: o mestre vê a Adega no lugar da Sacada, com a área pintada cortada pela parede do fundo dela.
+  await expect.poll(async () => (await contornoDoMestre(mestre, MEIO_DA_SACADA)).formas, { timeout: ESPERA, message: 'a área da Adega no mapa do mestre' }).toMatch(/^\d+:/)
+  const formaDaAdega = (await contornoDoMestre(mestre, MEIO_DA_SACADA)).formas
   await abertura.scrollIntoViewIfNeeded()
   await print(mestre, 'programa-mestre-baixo-secreto-1280')
   await abertura.getByLabel(/^Andar de baixo/).selectOption({ label: `${CENA_N06.nome} (${CENA_N06.rotulo})` })
   // O contorno verdadeiro no mapa do mestre: a área que os jogadores podem ver, o encaixe e a legenda.
   await expect(vista.getByText('Daqui os jogadores podem ver', { exact: true })).toBeVisible()
   await expect(mestre.locator('canvas.lb-vista-contorno'), 'o contorno da Sacada no mapa do mestre').toHaveAttribute('data-contornos', '1')
+  await expect.poll(async () => (await contornoDoMestre(mestre, MEIO_DA_SACADA)).formas, { timeout: ESPERA, message: 'a Cozinha tem outra forma que a Adega (a parede do fundo da Adega corta a área)' }).not.toBe(formaDaAdega)
+  expect((await contornoDoMestre(mestre, MEIO_DA_SACADA)).tinta, 'no lugar da Sacada, o andar de baixo e a área pintada').toBeGreaterThan(0)
+  expect((await contornoDoMestre(mestre, LARA)).tinta, 'o contorno não pinta o andar de cima nem a ficha da Lara').toBe(0)
   await expect(abertura.getByRole('button', { name: 'Abrir para o andar de baixo' }), 'sem a 2ª cópia do "Sala ou buraco" embaixo do Tirar').toHaveCount(0)
   await expect(abertura.getByRole('radio', { name: /Imagem parada/ }), 'a abertura nasce em "Imagem parada"').toBeChecked()
   await expect(abertura.getByText(/Este andar é secreto/), 'o N06 não é secreto: nada de aviso').toHaveCount(0)
@@ -422,11 +456,11 @@ test('Vista do jogador: o mestre marca o andar, o retrato, o lado de fora e a Sa
       { src: '../vista/fotos/3-retrato-sem-numeros-para-os-tres.png', metade: 'direita', legenda: 'Protótipo, Bia: "Sem número", o andar aceso, a fumaça até o fim do quadro e "Vocês estão aqui"' },
       { src: 'programa-jogadora-retrato-1280.png', legenda: 'Programa, Bia: o farol na escala do mestre, a fumaça macia e "Você está aqui" com a ficha dela' },
       { src: '../vista/fotos/5-fora-os-ajustes-estao-bons.png', metade: 'direita', legenda: 'Protótipo, Bia: o céu chega até a beira das salas' },
-      { src: 'programa-jogadora-fora-1280.png', legenda: 'Programa, Bia: o céu por baixo do mapa, até a beira das salas, sem linha clara' },
+      { src: 'programa-jogadora-fora-1280.png', legenda: 'Programa, Bia: o céu por baixo do mapa entra no canto sem sala do Mirante e chega à beira da Galeria e do Salão (sem parapeito, sem fio claro)' },
       { src: '../vista/fotos/6-baixo-parada-ou-ao-vivo-e-a-recomendada.png', metade: 'direita', legenda: 'Protótipo, Bia: a sacada para o andar de baixo, o guarda por cima' },
       { src: 'programa-jogadora-baixo-aovivo-1280.png', legenda: 'Programa, Bia, "Ao vivo": a Cozinha pela Sacada, o Vigia por cima, a ficha dela por cima da beira' },
       { src: '../vista/fotos/7-baixo-a-area-que-os-jogadores-podem-ver.png', metade: 'esquerda', legenda: 'Protótipo, mestre: a área pintada e "Daqui os jogadores podem ver"' },
-      { src: 'programa-mestre-baixo-aovivo-1280.png', legenda: 'Programa, mestre: o contorno verdadeiro e o encaixe no mapa, com a legenda' },
+      { src: 'programa-mestre-baixo-aovivo-1280.png', legenda: 'Programa, mestre: a Cozinha no lugar da Sacada, com a área pintada cortada pelas salas, o encaixe tracejado e a legenda' },
       { src: '../vista/fotos/8-baixo-a-adega-e-secreta.png', metade: 'esquerda', legenda: 'Protótipo, mestre: a adega é secreta' },
       { src: 'programa-mestre-baixo-secreto-1280.png', legenda: 'Programa, mestre: "Este andar é secreto: pela abertura os jogadores vão vê-lo."' },
     ], 2)
@@ -434,25 +468,46 @@ test('Vista do jogador: o mestre marca o andar, o retrato, o lado de fora e a Sa
   }
 })
 
-/** O "Prédio alto" do protótipo (foto 2): 13 andares, do N11 (a cena inicial) ao SUB. */
+/** O "Prédio alto" do protótipo (fotos 1 e 2): 13 andares, do N11 (a cena inicial) ao SUB, com o N07 secreto no meio. */
 const ANDARES_DO_PREDIO_ALTO = ['N11', 'N10', 'N09', 'N08', 'N07', 'N06', 'N05', 'N04', 'N03', 'N02', 'N01', 'SOLO', 'SUB']
+const SECRETO_DO_PREDIO_ALTO = 'N07'
+/** O Caio da foto 2: conhece os 13 andares (a memória dele nas 13 cenas, na mesa guardada da aventura). */
+const CAIO = 'Caio'
+const FICHA_DO_CAIO = 'Ruivo'
 
 function discoDoPredioAlto(): { arquivos: Record<string, string>; inicial: string } {
   const cenas = ANDARES_DO_PREDIO_ALTO.map((rotulo, i) => ({ id: `scene_alto_${i}`, nome: `Andar ${rotulo}`, rotulo, file: i === 0 ? 'map.json' : `scenes/scene_alto_${i}/map.json` }))
+  const ruivo: Token = { id: 'tok-caio', characterId: null, name: FICHA_DO_CAIO, ...casa(3, 3), size: 1, image: null, color: '#e07030' }
   const arquivos: Record<string, string> = {}
-  for (const [i, cena] of cenas.entries()) arquivos[`${PASTA}/${cena.file}`] = serializeMap(andarDe(`map_alto_${i}`, cena, false, '#5b5348', []))
+  const mapas = cenas.map((cena, i) => andarDe(`map_alto_${i}`, cena, cena.rotulo === SECRETO_DO_PREDIO_ALTO, '#5b5348', i === 0 ? [ruivo] : []))
+  for (const [i, cena] of cenas.entries()) {
+    const mapa = mapas[i]
+    if (mapa !== undefined) arquivos[`${PASTA}/${cena.file}`] = serializeMap(mapa)
+  }
+  // A memória do Caio em cada cena, como a mesa grava (`lib/savedTable.ts`): o explorado vazio já conta como "conhece".
+  const memoria = mapas.map((m) => ({ mapId: m.id, width: m.width, height: m.height, grid: m.grid, explored: encodeExploration(createExploration({ width: m.width * m.grid, height: m.height * m.grid, grid: m.grid })), doors: [] }))
+  const mesa = {
+    donos: { version: 1, code: CODIGO, seats: [{ name: CAIO, tokenIds: [ruivo.id], visionRadius: null, sceneKey: null }] },
+    explorado: { version: 1, seats: [{ name: CAIO, scenes: memoria }] },
+  }
   const inicial = cenas[0]?.nome ?? ''
-  arquivos[`${PASTA}/adventure.json`] = JSON.stringify({ version: 1, id: 'adv_alto', name: AVENTURA, startSceneId: cenas[0]?.id, scenes: cenas.map(({ id, nome, file }) => ({ id, name: nome, file })) }, null, 2)
+  arquivos[`${PASTA}/adventure.json`] = JSON.stringify({ version: 1, id: 'adv_alto', name: AVENTURA, startSceneId: cenas[0]?.id, scenes: cenas.map(({ id, nome, file }) => ({ id, name: nome, file })), mesa }, null, 2)
   return { arquivos, inicial }
 }
 
-test('Prédio alto: os 13 andares levam nome no retrato do mestre, sem um nome encavalar no outro', async ({ page: mestre }) => {
-  test.setTimeout(180_000)
+/** Os pares de caixas (texto, topo, pé, esquerda, direita) que se cobrem. */
+function encavalados(caixas: readonly { texto: string; topo: number; pe: number; esq: number; dir: number }[]): string[] {
+  return caixas.flatMap((a, i) => caixas.slice(i + 1).filter((b) => b.topo < a.pe - 0.5 && a.topo < b.pe - 0.5 && b.esq < a.dir && a.esq < b.dir).map((b) => `${a.texto}/${b.texto}`))
+}
+
+test('Prédio alto: o N07 secreto no meio, o aviso "pula de N06 para N08" e os 13 nomes sem encavalar, no mestre e no Caio', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(240_000)
   mestre.setDefaultTimeout(15_000)
   mestre.setDefaultNavigationTimeout(180_000)
+  if (baseURL === undefined) throw new Error('sem baseURL no playwright.config')
   if (PRINTS !== '') mkdirSync(PRINTS, { recursive: true })
   const { arquivos, inicial } = discoDoPredioAlto()
-  await mestreAbreAMesa(mestre, { arquivos, aventura: inicial, codigo: CODIGO, guardaAsGravacoes: false })
+  const rede = await mestreAbreAMesa(mestre, { arquivos, aventura: inicial, codigo: CODIGO, guardaAsGravacoes: false, retomar: true })
   await abrirPaginaDoLivro(mestre, 'Cena')
   const vista = mestre.getByRole('region', { name: 'A vista do jogador' })
   await vista.scrollIntoViewIfNeeded()
@@ -469,11 +524,38 @@ test('Prédio alto: os 13 andares levam nome no retrato do mestre, sem um nome e
       .filter((n) => n.caixa.height > 0)
       .map((n) => ({ texto: n.texto, topo: n.caixa.top, pe: n.caixa.bottom, esq: n.caixa.left, dir: n.caixa.right }))
       .sort((a, b) => a.topo - b.topo)
-  }, '^(N[0-9][0-9]|SOLO|SUB)$')
-  // O retrato inteiro à vista: o botão Farol no alto da coluna e a figura logo abaixo.
-  await farol.evaluate((el) => el.scrollIntoView({ block: 'start' }))
+  }, '^(N[0-9][0-9]|SOLO|SUB)( \\(secreto\\))?$')
+  // A divisa do secreto vem marcada: "N07 (secreto)".
+  expect(new Set(nomes.map((n) => n.texto.replace(' (secreto)', ''))), 'os 13 andares levam nome no retrato do mestre').toEqual(new Set(ANDARES_DO_PREDIO_ALTO))
+  expect(encavalados(nomes), 'nenhum nome por cima de outro no mestre').toEqual([])
+  // O secreto no meio: a divisa dele marcada e o aviso vermelho do pulo, com o conserto ao lado.
+  const secreto = vista.getByText(`${SECRETO_DO_PREDIO_ALTO} (secreto)`)
+  const aviso = vista.getByText(/Os números entregam o andar secreto: pula de N06 para N08/)
+  await expect(secreto).toBeVisible()
+  await expect(aviso).toBeVisible()
+  await expect(aviso).toHaveCSS('color', 'rgb(217, 83, 79)')
+  await expect(vista.getByRole('button', { name: 'Mostrar sem números' })).toBeVisible()
+  await aviso.evaluate((el) => el.scrollIntoView({ block: 'end' }))
+  await expect(secreto, 'a divisa "N07 (secreto)" no print').toBeInViewport()
+  await expect(aviso, 'o aviso no print').toBeInViewport()
   await print(mestre, 'programa-mestre-predio-alto-1280')
-  expect(new Set(nomes.map((n) => n.texto)), 'os 13 andares levam nome no retrato do mestre').toEqual(new Set(ANDARES_DO_PREDIO_ALTO))
-  const encavalados = nomes.flatMap((a, i) => nomes.slice(i + 1).filter((b) => b.topo < a.pe - 0.5 && b.esq < a.dir && a.esq < b.dir).map((b) => `${a.texto}/${b.texto}`))
-  expect(encavalados, 'nenhum nome por cima de outro').toEqual([])
+
+  // O Caio volta à mesa com o nome dele: a ficha e a memória das 13 cenas. O retrato dele traz os 13 nomes.
+  const caio = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-caio', nome: CAIO, viewport: TELA, espera: ESPERA, retomaAssento: true })
+  caio.setDefaultTimeout(15_000)
+  const botao = caio.getByRole('button', { name: 'Retrato do prédio' })
+  await expect(botao, 'o retrato chega ao Caio').toBeVisible({ timeout: ESPERA })
+  await botao.click()
+  const dialogo = caio.getByRole('dialog', { name: 'Retrato do prédio' })
+  await expect(dialogo.locator('img')).toHaveJSProperty('complete', true)
+  await dialogo.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+  await expect(dialogo.locator('.pp-retrato__nome'), 'os 13 andares que o Caio conhece levam nome').toHaveCount(ANDARES_DO_PREDIO_ALTO.length)
+  await expect(dialogo.locator('.pp-retrato__fumaca'), 'ele conhece todos: nada de fumaça').toHaveCount(0)
+  const nomesDoCaio = await dialogo.locator('.pp-retrato__nome').evaluateAll((lis) => lis.map((li) => {
+    const r = li.getBoundingClientRect()
+    return { texto: (li.querySelector('.pp-retrato__rotulo')?.textContent ?? '').trim(), topo: r.top, pe: r.bottom, esq: r.left, dir: r.right }
+  }))
+  expect(new Set(nomesDoCaio.map((n) => n.texto)), 'os 13 nomes na tela do Caio').toEqual(new Set(ANDARES_DO_PREDIO_ALTO))
+  expect(encavalados(nomesDoCaio), 'nenhum nome por cima de outro na tela do Caio').toEqual([])
+  await print(caio, 'programa-jogadora-predio-alto-1280')
 })
