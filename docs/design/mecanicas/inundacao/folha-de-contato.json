@@ -1,0 +1,105 @@
+{
+  "quando": "2026-12-16T02:11:33.704Z",
+  "fotos": {
+    "01-mestre-painel-agua-subindo.png": 2.92,
+    "02-jogadora-ve-a-agua-subir.png": 2.9205
+  },
+  "colunas": [
+    {
+      "tMestre": 0.04,
+      "tDela": 0.04,
+      "azulMestre": 0,
+      "azulDela": 0
+    },
+    {
+      "tMestre": 0.73,
+      "tDela": 0.73,
+      "azulMestre": 0.023,
+      "azulDela": 0.018
+    },
+    {
+      "tMestre": 1.43,
+      "tDela": 1.43,
+      "azulMestre": 0.119,
+      "azulDela": 0.112
+    },
+    {
+      "tMestre": 2.13,
+      "tDela": 2.13,
+      "azulMestre": 0.273,
+      "azulDela": 0.265
+    },
+    {
+      "tMestre": 2.83,
+      "tDela": 2.82,
+      "azulMestre": 0.453,
+      "azulDela": 0.446
+    },
+    {
+      "tMestre": 3.53,
+      "tDela": 3.52,
+      "azulMestre": 0.563,
+      "azulDela": 0.556
+    },
+    {
+      "tMestre": 4.23,
+      "tDela": 4.23,
+      "azulMestre": 0.576,
+      "azulDela": 0.571
+    },
+    {
+      "tMestre": 4.94,
+      "tDela": 4.94,
+      "azulMestre": 0.576,
+      "azulDela": 0.571
+    },
+    {
+      "tMestre": 5.64,
+      "tDela": 5.63,
+      "azulMestre": 0.575,
+      "azulDela": 0.57
+    },
+    {
+      "tMestre": 6.35,
+      "tDela": 6.35,
+      "azulMestre": 0.575,
+      "azulDela": 0.57
+    },
+    {
+      "tMestre": 7.05,
+      "tDela": 7.05,
+      "azulMestre": 0.575,
+      "azulDela": 0.57
+    },
+    {
+      "tMestre": 7.74,
+      "tDela": 7.74,
+      "azulMestre": 0.574,
+      "azulDela": 0.569
+    },
+    {
+      "tMestre": 8.44,
+      "tDela": 8.44,
+      "azulMestre": 0.574,
+      "azulDela": 0.569
+    },
+    {
+      "tMestre": 9.15,
+      "tDela": 9.15,
+      "azulMestre": 0.573,
+      "azulDela": 0.568
+    },
+    {
+      "tMestre": 9.85,
+      "tDela": 9.85,
+      "azulMestre": 0.572,
+      "azulDela": 0.567
+    },
+    {
+      "tMestre": 10.53,
+      "tDela": 10.53,
+      "azulMestre": 0.572,
+      "azulDela": 0.567
+    }
+  ]
+}

@@ -1,17 +1,69 @@
 {
-  "quando": "2026-12-15T22:41:39.671Z",
+  "quando": "2026-12-16T02:12:28.986Z",
   "mapa": "desempenho/mapaDaRotina.ts (1 cena, 80 de gente, 30 fichas com vida)",
+  "tela": "1920x1080",
   "fichasNoMapa": 35,
   "rotinaAndou": true,
-  "enchente": "sala-patio, 0 a 100 em 30 s",
-  "mestre": {
-    "p95": 16.9,
-    "quadros": 449,
-    "tarefaMaisLonga": 80
+  "janelaMs": 8000,
+  "enchente": "sala-patio, 0 a 100 em 10 s, a janela de 3 a 11 s (cheia, escura e barrando aos 10 s)",
+  "base": {
+    "mestre": {
+      "p95": 16.9,
+      "quadros": 448,
+      "perdidos": 17,
+      "tarefaMaisLonga": 103
+    },
+    "jogadora": {
+      "p95": 16.8,
+      "quadros": 479,
+      "perdidos": 0,
+      "tarefaMaisLonga": 0
+    }
   },
-  "jogadora": {
-    "p95": 16.8,
-    "quadros": 479,
-    "tarefaMaisLonga": 0
+  "rodadas": [
+    {
+      "nivelNoFim": 100,
+      "mestre": {
+        "p95": 16.9,
+        "quadros": 449,
+        "perdidos": 19,
+        "tarefaMaisLonga": 96
+      },
+      "jogadora": {
+        "p95": 16.8,
+        "quadros": 480,
+        "perdidos": 0,
+        "tarefaMaisLonga": 0
+      }
+    },
+    {
+      "nivelNoFim": 100,
+      "mestre": {
+        "p95": 16.9,
+        "quadros": 441,
+        "perdidos": 20,
+        "tarefaMaisLonga": 95
+      },
+      "jogadora": {
+        "p95": 16.8,
+        "quadros": 479,
+        "perdidos": 0,
+        "tarefaMaisLonga": 0
+      }
+    }
+  ],
+  "baseDepois": {
+    "mestre": {
+      "p95": 33.2,
+      "quadros": 425,
+      "perdidos": 23,
+      "tarefaMaisLonga": 106
+    },
+    "jogadora": {
+      "p95": 16.8,
+      "quadros": 480,
+      "perdidos": 0,
+      "tarefaMaisLonga": 0
+    }
   }
 }
