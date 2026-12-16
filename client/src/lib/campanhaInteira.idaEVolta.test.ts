@@ -269,7 +269,7 @@ const PORAO_QUE_INUNDA: MapData['regions'][number] = {
 
 function cenaDaMasmorra(): MapData {
   const mapa = { ...createEmptyMap('map_masmorra', 'Masmorra', 1536, 1152, 64), vidaDaCena: VIDA_DA_MASMORRA }
-  return { ...mapa, tokens: [boneco('t_goblin', 'Goblin', null, 160, 160, { health: { current: 10, max: 10, shownToPlayers: false }, vida: VIDA_DO_GOBLIN, semRastro: true }), MOCA_DO_CESTO], gente: [GENTE_DO_PATIO], props: [SINO_DA_MASMORRA, SINO_DESLIGADO, CANHAO_DA_MURALHA], gas: GAS_DA_MASMORRA, regions: [OFICINA_QUE_MARTELA], rastros: RASTROS_DA_MASMORRA }
+  return { ...mapa, tokens: [boneco('t_goblin', 'Goblin', null, 160, 160, { health: { current: 10, max: 10, shownToPlayers: false }, vida: VIDA_DO_GOBLIN, semRastro: true }), MOCA_DO_CESTO], gente: [GENTE_DO_PATIO], props: [SINO_DA_MASMORRA, SINO_DESLIGADO, CANHAO_DA_MURALHA, RODA_QUE_MUDA_O_MUNDO], pins: [CHAVE_QUE_MUDA_O_MUNDO], gas: GAS_DA_MASMORRA, regions: [OFICINA_QUE_MARTELA], rastros: RASTROS_DA_MASMORRA }
 }
 
 /** SOM PELA PORTA (ideia 7): a oficina da Masmorra, com o som que sai pela porta, o abafa, o texto e o vazamento da secreta. */
@@ -313,6 +313,10 @@ const GAS_DA_MASMORRA: NonNullable<MapData['gas']> = {
  */
 const SINO_DA_MASMORRA: MapData['props'][number] = { id: 'p_sino', src: '', x: 480, y: 288, width: 64, height: 64, linkedMapPath: null, alarme: { alcance: 25 } }
 const SINO_DESLIGADO: MapData['props'][number] = { id: 'p_sino_velho', src: '', x: 608, y: 288, width: 64, height: 64, linkedMapPath: null, alarme: { alcance: 60, desligado: true } }
+/** O MUNDO QUE MUDA (ideia 8, `regras/mundoQueMuda.ts`): a ligação do objeto e do pino de alavanca, com o valor de antes e o gasto, vão e voltam. */
+const RODA_QUE_MUDA_O_MUNDO: MapData['props'][number] = { id: 'p_roda', src: '', x: 512, y: 512, width: 64, height: 64, linkedMapPath: null, mobilia: 'manivelaDeValvula', mudaOMundo: { estadoId: 'estado_mare', valor: 'alta', perguntar: false, deNovo: 'volta', antes: 'baixa' } }
+const CHAVE_QUE_MUDA_O_MUNDO: MapData['pins'][number] = { id: 'pin_chave', x: 448, y: 512, kind: 'alavanca', description: 'Chave geral', image: null, mudaOMundo: { estadoId: 'estado_mare', valor: 'baixa', perguntar: true, deNovo: 'nada', usado: true } }
+
 /** CANHÃO QUE ATIRA (ideia 18, `regras/canhao.ts`): a especialidade, o lado, quem pega e os números do mestre vão e voltam. */
 const CANHAO_DA_MURALHA: MapData['props'][number] = { id: 'p_canhao', src: '', x: 736, y: 288, width: 192, height: 96, rotation: 90, linkedMapPath: null, mobilia: 'canhaoDeMuralha', canhao: { modelo: 'gigante', lado: 'inimigo', quem: 'mestre', alcance: 22, dano: 90, tremor: 1 } }
 
