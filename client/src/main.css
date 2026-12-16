@@ -977,11 +977,14 @@ body {
 
 /* ------------------------------------------------------------ shell do editor */
 
+/* `clip`, e não `hidden`: a casca nunca rola. Com `hidden` ela ainda rolava por código, e o foco que o menu da porta
+   põe no item (`DoorContextMenu.tsx`, pelo ponteiro) subia o app inteiro 150 px (a barra de cima sumia e ficava a
+   faixa preta embaixo; som pela porta, volta 2 do conselho, 16/12/2026). */
 .lb-editor {
   position: relative;
   width: 100vw;
   height: 100vh;
-  overflow: hidden;
+  overflow: clip;
 }
 
 .lb-editor__canvas {
