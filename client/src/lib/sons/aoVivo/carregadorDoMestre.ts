@@ -6,9 +6,11 @@ import { lerAudioGuardado } from '../../midiaNoDisco'
 import { useAdventureStore } from '../../../stores/adventureStore'
 import { useBibliotecaDeSonsStore } from '../../../stores/bibliotecaDeSonsStore'
 import { useToastStore } from '../../../stores/toastStore'
+import { usePausaDosSonsDaMesa } from '../../../stores/pausaDosSonsDaMesa'
 import type { BibliotecaDeSons } from '../biblioteca'
 import type { CarregadorDeBytes, MotorAoVivo } from './motor'
 import { criarMotorDoNavegadorComYoutube } from './motorComYoutube'
+import { comPausaDaCena } from './pausaDaCena'
 
 /**
  * O LADO DO MESTRE dos sons ao vivo (Sistema 4, fatia F3): de onde vêm os
@@ -73,10 +75,17 @@ export const carregarBytesDoMestre: CarregadorDeBytes = criarCarregadorDoMestre(
 
 let motorDoMestre: MotorAoVivo | null = null
 
-/** O motor dos sons ao vivo do app do mestre: um só, criado no primeiro pedido (a aba Sons fica sempre montada). */
+/**
+ * O motor dos sons ao vivo do app do mestre: um só, criado no primeiro pedido (a aba Sons fica sempre montada). Segue
+ * a pílula "Da cena" em cima do mapa (`stores/pausaDosSonsDaMesa.ts`): pausada, o mestre também não ouve a cena.
+ */
 export function obterMotorDoMestre(): MotorAoVivo {
-  motorDoMestre ??= criarMotorDoNavegadorComYoutube(carregarBytesDoMestre)
-  return motorDoMestre
+  if (motorDoMestre !== null) return motorDoMestre
+  const motor = comPausaDaCena(criarMotorDoNavegadorComYoutube(carregarBytesDoMestre))
+  motor.pausar(usePausaDosSonsDaMesa.getState().cena)
+  usePausaDosSonsDaMesa.subscribe((agora) => motor.pausar(agora.cena))
+  motorDoMestre = motor
+  return motor
 }
 
 /** Nome de cada arquivo de uma pasta de mídia e o tamanho dele, em bytes. */

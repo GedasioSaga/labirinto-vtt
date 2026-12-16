@@ -9,6 +9,7 @@ import { destinatarios, type TelasDaMesa } from '../audienciaDosSons'
 import { avisarFalhaDeSom, registrarRedeDosSons, type PedidoDeSomAoVivo, type RedeDosSons, type ResultadoDoSomNaRede } from '../ponteDosSons'
 import type { AlvoDosSons } from '../../lib/sons/biblioteca'
 import { MAX_LOOPS } from '../../lib/sons/aoVivo/motor'
+import { usePausaDosSonsDaMesa } from '../../stores/pausaDosSonsDaMesa'
 import type { HostBridgeDeps } from './tiposDaPonte'
 
 /** SONS AO VIVO: um loop tocando na mesa e quem o ouve agora (a reconciliação mantém). */
@@ -78,6 +79,14 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
    * ali chegaria depois do aviso de sala fechada, eterno no jogador.
    */
   let salaDosSonsAberta = false
+  /**
+   * A PAUSA DA CENA (a pílula "Da cena" em cima do mapa, `stores/pausaDosSonsDaMesa.ts`): pausada, tudo sai à mesa
+   * com volume 0 (toque novo, quem chega ao loop, volume mudado); o volume pedido fica guardado no loop e no efeito.
+   */
+  let cenaPausada = usePausaDosSonsDaMesa.getState().cena
+  const naMesa = (volume: number): number => (cenaPausada ? 0 : volume)
+  /** O volume pedido de cada efeito curto lembrado: é o que volta quando a pausa sai. */
+  const volumesDosEfeitos = new Map<string, number>()
 
   // ─── SONS AO VIVO (fatia F4; `docs/planos/sons-ao-vivo-2026-10-23.md`, seção 2) ───
   // Só mestre → jogador e TV. Toda mensagem passa pelo MESMO parser do jogador
@@ -106,14 +115,17 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
   const esquecerSom = (instancia: string) => {
     loopsAoVivo.delete(instancia)
     efeitosAoVivo.delete(instancia)
+    volumesDosEfeitos.delete(instancia)
     falhasDosSons.delete(instancia)
   }
 
-  const lembrarEfeitoCurto = (instancia: string, ouvintes: Set<string>) => {
+  const lembrarEfeitoCurto = (instancia: string, ouvintes: Set<string>, volume: number) => {
     efeitosAoVivo.set(instancia, ouvintes)
+    volumesDosEfeitos.set(instancia, volume)
     for (const antigo of efeitosAoVivo.keys()) {
       if (efeitosAoVivo.size <= EFEITOS_AO_VIVO_LEMBRADOS) break
       efeitosAoVivo.delete(antigo)
+      volumesDosEfeitos.delete(antigo)
       falhasDosSons.delete(antigo)
     }
   }
@@ -170,7 +182,7 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
       const deslocamentoS = deslocamentoDoLoop(loop)
       for (const clientId of agora) {
         if (loop.ouvintes.has(clientId)) continue
-        outbound.push({ clientId, msg: { type: 'som.tocar', instancia, fonte: loop.fonte, volume: loop.volume, loop: true, deslocamentoS } })
+        outbound.push({ clientId, msg: { type: 'som.tocar', instancia, fonte: loop.fonte, volume: naMesa(loop.volume), loop: true, deslocamentoS } })
         liberarMidias([clientId], midiasDaFonte(loop.fonte))
       }
       const falhas = falhasDosSons.get(instancia)
@@ -202,10 +214,11 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
     const outbound: { clientId: string; msg: SomHostMessage }[] = [...antes]
       .filter((clientId) => !ouvintes.includes(clientId) && conectados.has(clientId))
       .map((clientId) => ({ clientId, msg: parar }))
-    outbound.push(...ouvintes.map((clientId) => ({ clientId, msg })))
+    const naMesaAgora: SomHostMessage = { ...msg, volume: naMesa(msg.volume) }
+    outbound.push(...ouvintes.map((clientId) => ({ clientId, msg: naMesaAgora })))
     esquecerSom(instancia)
     if (msg.loop) loopsAoVivo.set(instancia, { fonte: msg.fonte, volume: msg.volume, alvo: copiaDoAlvo(alvo), inicioEmMs: now(), ouvintes: new Set(ouvintes) })
-    else lembrarEfeitoCurto(instancia, new Set(ouvintes))
+    else lembrarEfeitoCurto(instancia, new Set(ouvintes), msg.volume)
     liberarMidias(ouvintes, midiasDaFonte(msg.fonte))
     if (outbound.length > 0) void dispatch({ outbound })
     return { ok: true, enviados: ouvintes.length }
@@ -224,6 +237,7 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
     if (somSemSala()) return 0
     loopsAoVivo.clear()
     efeitosAoVivo.clear()
+    volumesDosEfeitos.clear()
     falhasDosSons.clear()
     // A todos os conectados, mesmo quem nunca recebeu: é o botão de pânico, e Parar tudo no jogador sem som não faz nada.
     return enviarSom(ouvintesDoAlvo({ tipo: 'todos' }), { type: 'som.pararTudo' })
@@ -236,9 +250,22 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
     const loop = loopsAoVivo.get(instancia)
     // Quem chegar depois ao loop recebe o volume novo no `som.tocar`.
     if (loop !== undefined) loop.volume = msg.volume
+    if (volumesDosEfeitos.has(instancia)) volumesDosEfeitos.set(instancia, msg.volume)
     const ouvintes = loop?.ouvintes ?? efeitosAoVivo.get(instancia)
+    // Com a cena pausada, o volume novo fica guardado e só sai quando ela voltar.
+    if (cenaPausada) return 0
     return ouvintes === undefined ? 0 : enviarSom(ouvintes, msg)
   }
+
+  /** A pílula "Da cena": pausa (todos os toques vivos a 0) e volta (cada um ao volume que pediu por último). */
+  const pausarCena = (pausada: boolean) => {
+    if (pausada === cenaPausada) return
+    cenaPausada = pausada
+    if (somSemSala()) return
+    for (const [instancia, loop] of loopsAoVivo) enviarSom(loop.ouvintes, { type: 'som.volume', instancia, volume: naMesa(loop.volume) })
+    for (const [instancia, ouvintes] of efeitosAoVivo) enviarSom(ouvintes, { type: 'som.volume', instancia, volume: naMesa(volumesDosEfeitos.get(instancia) ?? 0) })
+  }
+  usePausaDosSonsDaMesa.subscribe((agora) => pausarCena(agora.cena))
 
   /** Só à audiência (o seletor); a pré-carga nova troca a anterior, e quem passar a ser dela recebe na reconciliação. */
   const precarregarSonsAoVivo = (midias: readonly string[], alvo: AlvoDosSons = { tipo: 'todos' }): number => {
@@ -309,6 +336,7 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
     soltarRegistroDaCutscene()
     loopsAoVivo.clear()
     efeitosAoVivo.clear()
+    volumesDosEfeitos.clear()
     falhasDosSons.clear()
     janelasDeFalhaDeSom.clear()
     midiasLiberadas.clear()

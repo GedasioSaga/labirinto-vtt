@@ -1,0 +1,100 @@
+/* SOM PELA PORTA (ideia 7, volta 2 do conselho): as pausas em cima do mapa do mestre e o que sai e o que fica embaixo
+   dele (`SonsDaMesaNoMapa.tsx`; protótipo, fotos 1, 5 e 7). Os dois blocos centrados no mapa, entre os livros. */
+
+.lb-sons-mesa__pausas,
+.lb-sons-mesa__saida {
+  position: absolute;
+  left: 50%;
+  z-index: 15;
+  transform: translateX(-50%);
+  max-width: min(40rem, calc(100% - 2 * var(--lb-layout-edge-gap, 16px)));
+}
+
+.lb-sons-mesa__pausas {
+  top: calc(var(--lb-topo-altura, 42px) + var(--lb-layout-edge-gap, 16px) * 2);
+  display: flex;
+  gap: var(--lb-space-2);
+}
+
+.lb-sons-mesa__pilula {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lb-space-2);
+  min-height: 32px;
+  padding: 4px var(--lb-space-3);
+  border: 1px solid var(--lb-color-line-panel);
+  border-radius: 999px;
+  background: var(--lb-color-stone-solid);
+  color: var(--lb-color-parchment);
+  font: inherit;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--lb-shadow-float);
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+
+.lb-sons-mesa__pilula:hover {
+  border-color: var(--lb-color-line);
+}
+
+.lb-sons-mesa__pilula:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.lb-sons-mesa__pilula:active {
+  transform: scale(0.97);
+}
+
+/* Pausada: a pílula apaga um pouco e o ícone vira o "tocar". */
+.lb-sons-mesa__pilula[aria-pressed='true'] {
+  color: color-mix(in srgb, var(--lb-color-parchment) 70%, transparent);
+}
+
+.lb-sons-mesa__icone {
+  flex: none;
+  opacity: 0.8;
+}
+
+.lb-sons-mesa__saida {
+  bottom: calc(var(--lb-layout-edge-gap, 16px) * 2 + var(--lb-base-altura, 56px));
+  display: grid;
+  gap: 2px;
+  padding: var(--lb-space-1) var(--lb-space-3);
+  border: 1px solid var(--lb-color-line-panel);
+  border-radius: var(--lb-radius-md);
+  background: var(--lb-color-stone-solid);
+  font-size: 0.8125rem;
+  /* Só leitura: o clique passa até o mapa. */
+  pointer-events: none;
+}
+
+.lb-sons-mesa__linha {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--lb-space-3);
+  margin: 0;
+}
+
+.lb-sons-mesa__linha > b {
+  font-weight: 600;
+}
+
+.lb-sons-mesa__linha > span {
+  overflow-wrap: anywhere;
+}
+
+.lb-sons-mesa__linha--fica > b {
+  color: color-mix(in srgb, var(--lb-color-parchment) 75%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-sons-mesa__pilula {
+    transition: none;
+  }
+
+  .lb-sons-mesa__pilula:active {
+    transform: none;
+  }
+}

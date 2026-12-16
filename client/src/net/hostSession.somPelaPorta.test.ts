@@ -8,7 +8,9 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
 import type { MapData, Region, SomDaSala, Token, Wall } from '../types/map'
+import { arcosDoSom } from '../regras/somPelaPorta'
 import { createHostSession, type HostResult, type HostWorld } from './hostSession'
+import { mundoComSalasCaladas } from './somPelaPortaNoHost'
 
 const CODE = 'SP12AB'
 const G = 50
@@ -82,8 +84,15 @@ describe('som pela porta: a jogadora recebe só o que a ficha dela ouviria', () 
     for (const segredo of ['r-oficina', 'Oficina', 'r-corredor', 'r-cofre', 'Cofre', 'Coração', 'pronto:cristal', 'segredo-do-mestre', '"abafa"']) expect(doSom).not.toContain(segredo)
     const daTela = JSON.stringify(telas.map((t) => t.outbound))
     for (const segredo of ['Coração', 'pronto:cristal', 'segredo-do-mestre', '"abafa"', 'Marteladas', 'Passos']) expect(daTela).not.toContain(segredo)
+    // Os arcos em volta da ficha dela só levam o lado e a força: um, o da Oficina (o Corredor, onde ela está, não tem lado).
+    const arcos = arcosDoSom(lista)
+    expect(arcos).toEqual([{ lado: martelada?.lado, arcos: expect.any(Number), abafado: true }])
+    for (const arco of arcos) expect(Object.keys(arco).sort()).toEqual(['abafado', 'arcos', 'lado'])
     // Sem mudança, nada sai de novo.
     expect(s.somPelaPorta(mundo).outbound).toEqual([])
+    // A pílula "Das salas" do mestre: pausadas, a lista vai vazia; o mundo de volta, chega tudo de novo.
+    expect(oQueEla(s.somPelaPorta(mundoComSalasCaladas(mundo)))).toEqual([])
+    expect(oQueEla(s.somPelaPorta(mundo)).map((i) => i.texto).sort()).toEqual(['Marteladas', 'Passos'])
   })
 
   it('controle: o mestre deixa o Cofre vazar, e chega baixo, abafado, sem lado e com o texto do vazamento', () => {
@@ -93,5 +102,7 @@ describe('som pela porta: a jogadora recebe só o que a ficha dela ouviria', () 
     expect(vazou?.abafado).toBe(true)
     expect(vazou?.lado).toBeUndefined()
     expect(vazou?.som.volume).toBeLessThan(0.5)
+    // Pela parede não há lado: o que vaza não ganha arco (foto 6 do protótipo), só a frase.
+    expect(vazou === undefined ? null : arcosDoSom([vazou])).toEqual([])
   })
 })

@@ -5,8 +5,10 @@
  * entrou agora, quem trocou de cena). Sem sala com som, nada roda: o relógio nem liga.
  */
 import { useMapStore } from '../../stores/mapStore'
+import { usePausaDosSonsDaMesa } from '../../stores/pausaDosSonsDaMesa'
 import type { MapData } from '../../types/map'
 import type { HostResult, HostSession, HostWorld } from '../hostSession'
+import { mundoComSalasCaladas } from '../somPelaPortaNoHost'
 
 /** Junta as mudanças de um arrasto num envio só. */
 export const PAUSA_DO_SOM_PELA_PORTA_MS = 120
@@ -31,7 +33,8 @@ export function criarSomPelaPortaNaPonte(ctx: ContextoDoSomPelaPorta) {
     agendado = null
     const session = lerSessao()
     if (session === null) return
-    const result = session.somPelaPorta(world())
+    // Salas pausadas para todos (a pílula "Das salas"): a sessão vê o mundo sem som de sala e manda a lista vazia.
+    const result = session.somPelaPorta(usePausaDosSonsDaMesa.getState().salas ? mundoComSalasCaladas(world()) : world())
     if (result.outbound.length === 0) return
     dispatch(result).catch((error: unknown) => reportError('somPelaPorta', error))
   }
@@ -51,6 +54,9 @@ export function criarSomPelaPortaNaPonte(ctx: ContextoDoSomPelaPorta) {
     acertarRelogio(temSomDeSala(agora.map))
   })
   acertarRelogio(temSomDeSala(useMapStore.getState().map))
+  usePausaDosSonsDaMesa.subscribe((agora, antes) => {
+    if (agora.salas !== antes.salas && agendado === null) agendado = setTimeout(enviar, PAUSA_DO_SOM_PELA_PORTA_MS)
+  })
 
   return {
     /** Sala fechada: nada fica agendado (a próxima sessão manda tudo de novo a quem entrar). */

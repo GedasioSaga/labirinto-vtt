@@ -9,9 +9,20 @@
  */
 import { pisoDe } from '../lib/pisoDaEntidade'
 import { SONS_AO_MESMO_TEMPO_MAX } from '../lib/sons/sonsDosObjetos/mistura'
-import { chegadaParaOuvidos, somDaSalaLigado, TEXTO_PADRAO_DO_SOM, TEXTO_PADRAO_DO_VAZAMENTO } from '../regras/somPelaPorta'
+import { chegadaParaOuvidos, salaSemSom, somDaSalaLigado, TEXTO_PADRAO_DO_SOM, TEXTO_PADRAO_DO_VAZAMENTO } from '../regras/somPelaPorta'
 import type { MapData, Token } from '../types/map'
 import type { SomPelaPortaNoFio } from './protocoloDoSomPelaPorta'
+import type { HostScene, HostWorld } from './sessao/mundoDaSessao'
+
+/**
+ * As salas pausadas para todos (a pílula "Das salas" do mestre, `stores/pausaDosSonsDaMesa.ts`): o mesmo mundo sem o
+ * som das salas, para a sessão mandar a lista vazia a quem ouvia. Não muda o mapa do mestre nem o arquivo.
+ */
+export function mundoComSalasCaladas(mundo: HostWorld): HostWorld {
+  const calar = (cena: HostScene): HostScene =>
+    cena.map.regions.some((r) => r.som !== undefined) ? { ...cena, map: { ...cena.map, regions: cena.map.regions.map(salaSemSom) } } : cena
+  return { ...mundo, open: calar(mundo.open), background: mundo.background.map(calar) }
+}
 
 /** Volume em passos de 1%, corte em passos de 10 Hz (abaixo de 2 kHz) ou 100 Hz: andar meia casa não vira mensagem. */
 function arredondado(volume: number, filtroHz: number): { volume: number; filtroHz: number } {

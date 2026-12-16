@@ -8,6 +8,7 @@ import { FaixaDoMestre } from '../components/batalha/FaixaDoMestre'
 import { AvisoDaColocacao } from '../components/batalha/InvocacoesDoMestre'
 import { AvisoDoFalo, LegendaDaGente } from '../components/gente/GenteNoMapa'
 import { CartaoDosGuardas, soltarDoMenu } from '../components/vida/CartaoDosGuardas'
+import { SonsDaMesaNoMapa } from '../components/SonsDaMesaNoMapa'
 import { consultaDoMestre, escolherFichaDoMestre, guardarConsultaDoMestre } from '../components/batalha/miraDoMestre'
 import { BotaoDaVisaoDosJogadores } from '../components/BotaoDaVisaoDosJogadores'
 import { CamadaDeRolagens } from '../components/dados3d/CamadaDeRolagens'
@@ -264,6 +265,8 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
         <LegendaDaGente />
         {/* ROTINA DE NPC (R4.2): o cartão dos guardas (alcance, presa, caçada), no canto de cima à esquerda. */}
         <CartaoDosGuardas />
+        {/* SOM PELA PORTA: as pausas da cena e das salas em cima do mapa, e o que sai e o que fica embaixo dele. */}
+        <SonsDaMesaNoMapa fichasDosJogadores={roomPlayers.flatMap((player) => player.tokenIds)} />
         {/* Fechado, o menu ainda sai em 120 ms com os rótulos de quando fechou (`ComSaida`). */}
         <ComSaida>
         {tokenMenu !== null && tokenDoMenu !== undefined && jogadoresDoMenu.length > 0 && (
