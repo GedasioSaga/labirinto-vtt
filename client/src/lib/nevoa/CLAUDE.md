@@ -78,6 +78,8 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
     R0.3" (a mesa com a tenda e a mesma sem ela dão a ela o mesmo cone e a mesma onda; piso; origem escondida;
     custo relativo).
 
+- `rastrosParaJogador.ts` (RASTROS, 16/12/2026): as marcas no chão que a jogadora vê agora, pelo mesmo `pontoAVistaDela` da vida (visão, menos teto, sala secreta fechada e zona oculta não revelada a ela), em cima do mapa do piso dela. Quem chama é `net/rastrosNoHost.ts`; a prova é `net/hostSession.rastrosSecretos.test.ts`.
+
 - `visaoNoFio.ts` (R0.3, envio menor): a `vision` da tela inteira e do `patch` sai em pixel inteiro do mundo, sem
   o ponto repetido (`comAVisaoNoFio`). Só no fio: quem chama é `net/ponte/saidaNaPonte.ts`, depois do espelho das
   janelas; a sessão, o recorte e os patches seguem com a visão exata, e a visão vai sempre inteira, sem erro somado.

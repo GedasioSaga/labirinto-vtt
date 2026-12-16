@@ -23,9 +23,9 @@ const OPACIDADE_DA_MARCA = 0.62
 const PONTOS_DO_PE = 8
 
 // As medidas do pé em fração da casa.
-const PE_MEIA_LARGURA = 0.065
-const PE_MEIO_COMPRIMENTO = 0.11
-const PE_AFASTADO = 0.085
+const PE_MEIA_LARGURA = 0.08
+const PE_MEIO_COMPRIMENTO = 0.14
+const PE_AFASTADO = 0.1
 const PE_ADIANTE = 0.07
 const GOTA = 0.04
 const ARRASTO_MEIO = 0.42
