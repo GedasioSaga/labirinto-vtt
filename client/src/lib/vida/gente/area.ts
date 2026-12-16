@@ -1,5 +1,6 @@
 import type { MapData, Periodo } from '../../../types/map'
-import type { AreaDeGente } from '../../../types/mapa/vida'
+import { AREA_DE_GENTE_LIGADA_PADRAO, type AreaDeGente } from '../../../types/mapa/vida'
+import type { Figurante } from '../tipos'
 import {
   FAZER_DA_GENTE_PADRAO,
   type FazerDaGente,
@@ -93,4 +94,15 @@ export function semArea(map: MapData, areaId: string): MapData {
   if (resto.length > 0) return { ...map, gente: resto }
   const { gente: _sai, ...semCampo } = map
   return semCampo
+}
+
+/**
+ * Os figurantes cuja área segue no mapa e ligada: a mesma régua do tique (`quemFica` de `gente/passo.ts`, área apagada
+ * ou desligada leva todos na hora). A store aplica fora do tique também, porque tirar a última área desliga o relógio
+ * e nenhum tique viria levá-los. Ninguém sai: a MESMA lista.
+ */
+export function genteComAreaViva(map: Pick<MapData, 'gente'>, figurantes: readonly Figurante[]): readonly Figurante[] {
+  const vivas = new Set((map.gente ?? []).filter((a) => a.ligada ?? AREA_DE_GENTE_LIGADA_PADRAO).map((a) => a.id))
+  const ficam = figurantes.filter((f) => vivas.has(f.area))
+  return ficam.length === figurantes.length ? figurantes : ficam
 }

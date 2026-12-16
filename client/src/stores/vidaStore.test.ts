@@ -215,6 +215,26 @@ describe('o relógio da vida', () => {
   })
 })
 
+describe('"Tirar a gente" (bug de 16/12/2026: os figurantes ficavam parados no mapa)', () => {
+  it('pôr, tirar, pôr, tirar: cada "Tirar a gente" leva os figurantes da área na hora, sem esperar tique', () => {
+    useMapStore.getState().loadMap(salao([]))
+    for (let volta = 0; volta < 2; volta += 1) {
+      useMapStore.getState().porGenteNaSala('salao', 'pouca')
+      for (let k = 0; k < 3; k += 1) {
+        proximoTique()
+        useVidaStore.getState().darPasso()
+      }
+      expect((useVidaStore.getState().gente.get(MAPA_SOLTO) ?? []).length).toBeGreaterThan(0)
+      const area = useMapStore.getState().map.gente?.find((a) => a.sala === 'salao')
+      if (area === undefined) throw new Error('a área não nasceu')
+      useMapStore.getState().tirarAGente(area.id)
+      // A lista que o desenho do mestre e o recorte da jogadora leem fica sem ninguém, e nenhum relógio sobra ligado.
+      expect(useVidaStore.getState().gente.get(MAPA_SOLTO) ?? []).toEqual([])
+      expect(vi.getTimerCount()).toBe(0)
+    }
+  })
+})
+
 describe('janela escondida: o navegador segura o relógio', () => {
   it('um tique de 5 s anda o mesmo que um de 1 s (MAIOR_PASSO_DA_VIDA_MS), sem cruzar parede nem sair da sala', () => {
     // 1) Um figurante numa reta longa (y=100, de x=100 a x=700, longe do muro): a distância é exata.

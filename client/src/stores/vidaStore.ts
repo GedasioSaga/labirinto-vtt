@@ -30,7 +30,7 @@ import { segmentsIntersect } from '../lib/collision'
 import { type CenaDaVida, type Figurante, MAIOR_PASSO_DA_VIDA_MS, PASSO_DA_GENTE_MS, PASSO_DA_VIDA_MS } from '../lib/vida/tipos'
 import { SONDA_LIGADA } from '../lib/sondaDeDesempenho'
 import type { MapData, Periodo } from '../types/map'
-import { sustoDaArea } from '../lib/vida/gente/area'
+import { genteComAreaViva, sustoDaArea } from '../lib/vida/gente/area'
 import { vistaDosJogadores } from '../lib/vida/gente/aVista'
 import { assustarGente } from '../lib/vida/gente/susto'
 import type { HostScene, HostWorld } from '../net/hostSession'
@@ -132,6 +132,32 @@ function acertarRelogio(): void {
       useVidaStore.setState(pendente)
     }
   }
+  largarGenteSemArea()
+}
+
+/**
+ * "TIRAR A GENTE" LEVA A GENTE NA HORA (bug de 16/12/2026): a área tirada ou desligada leva os figurantes dela já, sem
+ * esperar tique. O tique faz o mesmo (`quemFica`), mas tirar a última área desliga o relógio, e os figurantes ficavam
+ * parados no mapa do mestre e no recorte da jogadora. A cena que não está carregada fica para o tique ou o `reset`.
+ */
+function largarGenteSemArea(): void {
+  const { gente } = useVidaStore.getState()
+  if (gente.size === 0) return
+  const mapas = new Map(cenasDaVida().map((c) => [c.sceneId, c.map]))
+  let nova: Map<string, readonly Figurante[]> | null = null
+  for (const [sceneId, lista] of gente) {
+    const map = mapas.get(sceneId)
+    if (map === undefined) continue
+    const ficam = genteComAreaViva(map, lista)
+    if (ficam === lista) continue
+    for (const f of lista) if (!ficam.includes(f)) motorDosNpcs.agenda.cancelar(chaveDoFigurante(sceneId, f.id))
+    nova ??= new Map(gente)
+    if (ficam.length > 0) nova.set(sceneId, ficam)
+    else nova.delete(sceneId)
+  }
+  if (nova === null) return
+  regarAgenda()
+  useVidaStore.setState({ gente: nova })
 }
 
 /**
