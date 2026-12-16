@@ -22,3 +22,13 @@
 .lb-vista__abertura { display: grid; gap: 6px; padding-bottom: 8px; border-bottom: 1px dashed rgb(127 127 127 / 0.3); }
 .lb-vista__mostrar { display: grid; gap: 4px; font-size: 12px; }
 .lb-vista__selo { padding: 1px 6px; border-radius: 999px; background: #3e9b5c; color: #fff; font-size: 11px; }
+/* Volta 2 do conselho: os controles com o estilo do Livro (`lb-input`, `lb-range`, `lb-seg`, `lb-btn`). */
+.lb-vista .lb-input { width: auto; min-width: 0; flex: 1 1 8em; }
+.lb-vista .lb-seg { max-width: 100%; }
+.lb-vista__mostrar input[type='radio'], .lb-vista__legenda input[type='checkbox'] { accent-color: #e0a64a; }
+.lb-vista__mostrar label { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: baseline; padding: 6px 8px; border: 1px solid rgb(127 127 127 / 0.25); border-radius: 6px; }
+.lb-vista__mostrar label:has(input:checked) { border-color: #e0a64a; background: rgb(224 166 74 / 0.08); }
+.lb-vista__tirar, .lb-vista__outra { justify-self: start; }
+.lb-vista__legenda { font-size: 12px; }
+.lb-vista__quadradinho { width: 10px; height: 10px; border: 1.5px solid rgb(140 186 250); background: rgb(110 160 235 / 0.3); }
+.lb-vista-contorno { position: absolute; pointer-events: none; }
