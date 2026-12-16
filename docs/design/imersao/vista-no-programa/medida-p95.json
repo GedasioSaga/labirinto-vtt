@@ -1,0 +1,12 @@
+{
+  "quando": "2026-12-16T10:22:54.647Z",
+  "rotina": "24 figurantes e um guarda no Pátio do Mirante",
+  "abertura": "Sacada em Ao vivo, Vigia à vista",
+  "ladoDeFora": "Céu alto",
+  "janelaMs": 6000,
+  "jogadora": {
+    "p95": 16.9,
+    "longaMax": 0,
+    "quadros": 361
+  }
+}
