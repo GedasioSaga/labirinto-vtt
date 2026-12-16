@@ -1,38 +1,36 @@
-# O mundo que muda no programa (ideia 8): relatório para o conselho
+# O mundo que muda no programa (ideia 8): relatório para o conselho, volta 2
 
-16/12/2026, 02:19. O protótipo aprovado está em `docs/design/imersao/mundo/`. A regra fica em `client/src/regras/mundoQueMuda.ts`.
+16/12/2026. O protótipo aprovado está em `docs/design/imersao/mundo/`. A regra fica em `client/src/regras/mundoQueMuda.ts`. A volta 1 está no histórico do git (f721b9abe).
 
-## O que entrou
+## O que a volta 2 consertou
 
-- **O mestre liga.** Na ficha do pino de alavanca e na de 7 objetos (alavanca de parede e de chão, painel de alavancas, manivela de válvula, painel de válvulas, quadro de disjuntores, roda de empurrar), há uma seção "Muda o mundo". Ela tem quatro escolhas:
-  - "Muda o estado": um estado da aventura, ou Nenhum.
-  - "Para": o valor que o estado vai ganhar.
-  - "Perguntar antes": liga ou desliga.
-  - "Puxar de novo": "Volta ao que era" ou "Não faz nada (vale uma vez)".
+1. **Os recados de quem viu ou ouviu** (foto 8). Depois do Deixar, cada jogadora recebe só o que as fichas dela perceberam:
+   - viu a porta abrir ou fechar (a porta estava na luz dela antes da troca): "Uma porta trancou.", "Uma porta abriu.", "Uma porta fechou.";
+   - só ouviu (até 6 casas em linha reta, como o "Ouvem portas até 6 casas" do protótipo): "Você ouve uma tranca.", "Você ouve uma porta abrir.", "Você ouve uma porta bater.";
+   - está no raio de uma luz que apagou ou acendeu: "A luz apagou.", "A luz voltou.";
+   - quem puxou continua lendo "Você puxou a alavanca", a resposta de sempre.
 
-  O que muda junto com o estado continua vindo dos estados da aventura, montados no lugar de sempre. A ficha diz isso com a frase "O que muda vem de Energia Desligada, que você já monta nos estados da aventura", que o conselho pediu.
-- **A jogadora puxa.** Ela toca o pino (o cartão de sempre, com "Puxar a alavanca") ou o objeto direto, como faz com um baú. A resposta é sempre a mesma: "Você puxou a alavanca". Isso vale para qualquer objeto desses, ligado ou não, e para a porta, trancada ou não. Ela nunca lê o nome do estado nem o valor.
-- **O mestre decide.**
-  - Com "Perguntar antes" ligado, o pedido entra em Pedidos: "Bia puxou Chave geral. Deixar mudar? Energia: Ligada → Desligada", com os botões Deixar e Recusar. Cada gatilho tem um pedido só.
-  - Com "Perguntar antes" desligado, a mudança acontece na hora, e um aviso com Desfazer fica na tela por 12 s.
-  - A conta é refeita com o mundo da hora do Deixar.
-- **O mundo muda.** A mudança passa por `trocarEstadoDoMundo`, o mesmo caminho da troca manual, em todas as cenas carregadas. A jogadora recebe só o mundo depois da mudança, pelo recorte de sempre.
-- **Correções que o conselho pediu no protótipo:**
-  - A porta que a jogadora vê obedece à mudança. A jornada prova isso pelo desenho.
-  - Puxar de novo não inverte a mudança. "Volta" leva ao valor de antes, guardado no gatilho; sem ele, leva à outra ponta da lista. "Uma vez" fica gasto.
-
-## Animação
-
-A folha de contato mostra a tela da Bia depois do Deixar, com 14 quadros entre 0,02 s e 2,65 s. A porta já está fechada no quadro de 0,25 s, bem abaixo do teto de 5 s.
+   O recado nunca traz o nome do estado, o valor nem qual porta. Passagem secreta, zona e pino nunca viram texto. O teste de vazamento (`net/hostSession.mundoQueMuda.test.ts`) confere agora a Lara, que vê a porta, e o Caio, que só ouve a porta escondida atrás de um biombo.
+2. **O Desfazer recolhe os recados.** O recado sai da tela e do caderno de cada jogadora que o recebeu (mensagem `notes.recolher`). O aviso diz "Os recados dessa mudança saíram da tela deles", a troca de texto que o conselho pediu.
+3. **O pedido conta o que muda** (foto 4). A linha em Pedidos diz "Energia: Ligada → Desligada · 2 coisas mudam". O botão "Ver a lista (2)" abre a lista na mesma linha, sem tela nova. A lista vem dos estados da aventura (a mesma troca do painel de estados, em todas as cenas carregadas): "Porta entre Salão e Cozinha tranca · Porta entre Entrada e Salão fecha". Quando a troca tranca a única saída de alguém, a linha avisa: "Téo fica presa na Cozinha". Porta só fechada não prende, porque abre com a mão.
+4. **As provas na tela da jogadora:** a folha de contato começa com um quadro de ANTES: pelo vão aberto a Lara vê o chão da Cozinha, cinza e aceso. Do primeiro quadro depois do Deixar (0,00 s) em diante esse chão fica escuro: a porta fechou. Os 9 quadros de depois são iguais, porque a troca é na hora, sem animação da folha. A porta fechada se reconhece pelo escuro além do vão; o desenho da folha no vão quase não muda. A folha dos recados traz ainda a Bia tocando a Chave geral ("Você puxou a alavanca") e as duas jogadoras em salas diferentes, cada uma com o seu recado, ao lado da foto 8.
+5. **"Liga a: Nenhuma"**: a ajuda não fala mais de abrir ou fechar uma porta que não existe. Ela diz "Sem porta nem água. Para mudar um estado da aventura, use "Muda o estado" logo abaixo." A frase "O que muda vem de Energia Desligada…" é o balão do "?" da linha "Para": abre quando o mestre para o ponteiro em cima (print `programa-mestre-liga`). O print rolado mostra a seção até "Puxar de novo", com o balão fechado e a ajuda "Sem porta nem água" inteira.
+6. **O aviso do Desfazer diz quem puxou:** "Energia: Ligada → Desligada, da Bia".
 
 ## As folhas
 
-- `folha-lado-a-lado.png`: o protótipo e três telas do programa (o mestre liga, o pedido em Pedidos, a tela da Bia com a porta trancada).
-- `folha-de-contato.png`: os 14 quadros com o tempo.
-- Os prints soltos são `programa-*-1280.png`, `prototipo-1280.png` e `quadro-NN.png`. Todos saem do mesmo teste, `client/e2e/mundo-que-muda-jornada.spec.ts`, rodado com `LAB_PRINTS`.
+- `folha-recados.png`: a foto 8 do protótipo; a Bia tocando a Chave geral ("Você puxou a alavanca"); a tela da Bia ("Uma porta trancou.") e a do Caio ("Você ouve uma tranca."); e as duas depois do Desfazer, sem recado (na da Bia a porta abriu de novo).
+- `folha-lado-a-lado.png`: a foto 4 do protótipo; o pedido com a conta, o preso e a lista aberta; o balão "O que muda vem de Energia Desligada…"; a ficha rolada até "Puxar de novo"; o aviso "Energia: Ligada → Desligada, da Bia." com Desfazer; e o Desfeito.
+- `folha-de-contato.png`: o quadro de antes e 9 quadros depois do Deixar (0,00 s a 2,04 s), recortados perto da porta, com o tempo.
+- Os prints soltos são `programa-*-1280.png`, `prototipo-1280.png` e `quadro-00.png` a `quadro-09.png`. Todos saem do teste `client/e2e/mundo-que-muda-jornada.spec.ts`, rodado com `LAB_PRINTS` (passou em 27,9 s em 16/12/2026).
 
-## O que ficou de fora (decisão do Claude, para caber nesta entrega)
+## O que as imagens mostram e merece olho
 
-- Os recados em texto para quem está perto ("Uma porta trancou", "A luz apagou"), o bloco "O que eles percebem" na página Aventura e o Desfazer que recolhe os recados.
-- O Fingir, os conjuntos de alavancas (puzzle, "Em ordem", "Se errarem a ordem: Recomeça") e o vão da porta.
-- A alavanca que volta na mão quando o mestre recusa e o gesto de 600 ms do protótipo. Hoje a resposta vem na hora.
+- A troca é na hora: a folha da porta não anima, só o chão além do vão escurece.
+- O aviso do preso é sempre no feminino: "Téo fica presa na Cozinha".
+- Depois da tranca, a Bia ainda vê "Espiar pela porta" e "Trancar deste lado" na porta: o menu dela não sabe que a porta já trancou.
+- O recado chega com o título "Recado do mestre", embora venha do mundo.
+
+## O que ficou para depois (já no PEDIDOS)
+
+O Fingir, o gesto de 600 ms, a alavanca que volta na mão, o vão da porta, os conjuntos ("Em ordem", "Recomeça"), o "Ver como fica", o painel de Cenas e o bloco "O que eles percebem" na Aventura.
