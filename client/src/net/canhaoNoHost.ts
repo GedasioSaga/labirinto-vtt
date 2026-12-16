@@ -9,7 +9,7 @@
  */
 import { pedacosNaLuz, tremorDaQueda, type FormaDoTiro, type Ponto } from '../regras/canhao'
 import type { ModeloDoCanhao } from '../types/mapa/objetos'
-import type { TiroDeCanhaoNoFio } from './protocoloDoCanhao'
+import { PEDACOS_MAX, type TiroDeCanhaoNoFio } from './protocoloDoCanhao'
 
 /** O tiro como o mestre o vê (tudo): o que sai do "Atirar" do editor. */
 export interface TiroDoMestre {
@@ -40,7 +40,7 @@ export function tiroParaJogadora(tiro: TiroDoMestre, naLuz: (p: Ponto) => boolea
     area: tiro.area,
     quedas,
     ...(veOCanhao ? { origem: tiro.origem } : {}),
-    ...(faixa.length > 0 ? { faixa: faixa.slice(0, 16) } : {}),
+    ...(faixa.length > 0 ? { faixa: faixa.slice(0, PEDACOS_MAX) } : {}),
     ...(tremor.px > 0 ? { tremor } : {}),
   }
 }

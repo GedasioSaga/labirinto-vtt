@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MutableRefObject } from 'react'
 import { createPortal } from 'react-dom'
-import { desenharAlcance, desenharMira, desenharTiro, duracaoDoTiro, type Camera, type MiraNaTela, type TiroNaTela } from '../../lib/canhao/desenhoDoTiro'
+import { cameraDoCanvas } from '../../lib/canhao/cameraDoMapa'
+import { desenharAlcance, desenharMira, desenharTiro, duracaoDoTiro, type MiraNaTela, type TiroNaTela } from '../../lib/canhao/desenhoDoTiro'
 import * as R from './rotulosDoCanhao'
 import './canhao.css'
 
@@ -22,24 +23,27 @@ export interface PalcoDoCanhaoProps {
   readonly miraRef?: MutableRefObject<MiraNaTela | null>
 }
 
+const TREMOR_HZ = 13
+const TREMOR_PASSOS_MIN = 3
+/** A vertical treme a 70%; nos quadros fora do ritmo de 3, a metade disso. */
+const TREMOR_VERTICAL = 0.7
+const TREMOR_VERTICAL_FORA_DO_RITMO = 0.5
+/** De quanto em quanto tempo o palco procura o canvas do mapa (ele pode nascer ou trocar depois). */
+const PROCURA_DO_MAPA_MS = 500
+
 /** Tremor de 13 Hz que perde força até o fim (`contas.js:159-163`), com a vertical a 70%. */
 function tremer(el: HTMLElement, px: number, s: number): void {
   if (typeof el.animate !== 'function' || px <= 0 || s <= 0) return
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true) return
-  const passos = Math.max(3, Math.round(s * 13))
+  const passos = Math.max(TREMOR_PASSOS_MIN, Math.round(s * TREMOR_HZ))
   const quadros = Array.from({ length: passos + 1 }, (_, i) => {
     const resta = 1 - i / passos
     const lado = i % 2 === 0 ? 1 : -1
-    return { transform: `translate(${(lado * px * resta).toFixed(2)}px, ${(-lado * px * 0.7 * resta * (i % 3 === 0 ? 1 : 0.5)).toFixed(2)}px)` }
+    const vertical = -lado * px * TREMOR_VERTICAL * resta * (i % 3 === 0 ? 1 : TREMOR_VERTICAL_FORA_DO_RITMO)
+    return { transform: `translate(${(lado * px * resta).toFixed(2)}px, ${vertical.toFixed(2)}px)` }
   })
   quadros[quadros.length - 1] = { transform: 'translate(0px, 0px)' }
   el.animate(quadros, { duration: s * 1000, easing: 'linear' })
-}
-
-function cameraDo(alvo: HTMLCanvasElement): Camera | null {
-  const partes = alvo.dataset.camera?.split(' ').map(Number)
-  if (partes === undefined || partes.length < 3 || partes.some((n) => !Number.isFinite(n)) || partes[2] <= 0) return null
-  return { x: partes[0], y: partes[1], escala: partes[2] }
 }
 
 export function PalcoDoCanhao({ seletorDoMapa, tiros, grid, miraRef }: PalcoDoCanhaoProps) {
@@ -55,7 +59,7 @@ export function PalcoDoCanhao({ seletorDoMapa, tiros, grid, miraRef }: PalcoDoCa
     const achar = () => {
       const el = document.querySelector<HTMLCanvasElement>(seletorDoMapa)
       if (el !== null && el.isConnected) setAlvo((antes) => (antes === el ? antes : el))
-      quadro = window.setTimeout(achar, 500)
+      quadro = window.setTimeout(achar, PROCURA_DO_MAPA_MS)
     }
     achar()
     return () => window.clearTimeout(quadro)
@@ -69,7 +73,7 @@ export function PalcoDoCanhao({ seletorDoMapa, tiros, grid, miraRef }: PalcoDoCa
       quadro = requestAnimationFrame(desenhar)
       const palco = palcoRef.current
       const c = palco?.getContext('2d') ?? null
-      const cam = cameraDo(alvo)
+      const cam = cameraDoCanvas(alvo)
       if (palco === null || c === null || cam === null) return
       const agora = performance.now()
       const vivos = tirosRef.current.filter((t) => (agora - t.inicio) / 1000 < duracaoDoTiro(t))

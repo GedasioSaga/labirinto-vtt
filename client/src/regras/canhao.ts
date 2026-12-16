@@ -4,7 +4,7 @@ import type { CanhaoDoObjeto, ModeloDoCanhao } from '../types/mapa/objetos'
 /**
  * O CANHÃO QUE ATIRA (ideia 18 da imersão; protótipo aprovado em `docs/design/imersao/canhao/`, números de
  * `modelos.js`, `contas.js` e `regras.js`). Puro: o mestre e a jogadora fazem a mesma conta. Quem desenha é
- * `pixi/canhao/`; quem guarda o tiro em voo é `stores/canhaoStore.ts`; o fio é `net/canhaoNoHost.ts`.
+ * `lib/canhao/desenhoDoTiro.ts`, com `components/canhao/PalcoDoCanhao.tsx`; quem guarda o tiro em voo é `stores/canhaoStore.ts`; o fio é `net/canhaoNoHost.ts`.
  *
  * - O mestre marca "Canhão que atira" num objeto-canhão (`Prop.canhao`): especialidade, alcance, dano, tremor, lado e
  *   quem pega. Cada número é opção; ausente = o do modelo.
@@ -96,7 +96,7 @@ const MODELO_PELA_PECA: Readonly<Record<string, ModeloDoCanhao>> = {
   morteiroDeCerco: 'morteiro', canhaoOrgao: 'orgao', canhaoAntiaereo: 'antiaereo', canhaoDeJato: 'jato',
 }
 
-export const RECUSAS_DA_MIRA = ['Longe demais', 'Perto demais', 'Não vira tanto'] as const
+const RECUSAS_DA_MIRA =['Longe demais', 'Perto demais', 'Não vira tanto'] as const
 export type RecusaDaMira = (typeof RECUSAS_DA_MIRA)[number]
 export type RecusaDoPegar = 'Desligado' | 'Só o mestre usa este' | 'Chegue mais perto'
 
@@ -127,9 +127,14 @@ export function canhaoLigado(p: Pick<Prop, 'canhao'>): p is Pick<Prop, 'canhao'>
 
 const prender = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max)
 
+/** O menor alcance que a ficha aceita para o modelo: uma casa além do mínimo dele, nunca abaixo do piso geral. */
+export function alcanceMinimoDaFicha(modelo: ModeloDoCanhao): number {
+  return Math.max(ALCANCE_DO_CANHAO.min, MODELO_DO_CANHAO[modelo].min + CASA)
+}
+
 export function resolverCanhao(c: CanhaoDoObjeto): CanhaoResolvido {
   const m = MODELO_DO_CANHAO[c.modelo]
-  const max = c.alcance !== undefined ? prender(c.alcance, Math.max(ALCANCE_DO_CANHAO.min, m.min + CASA), ALCANCE_DO_CANHAO.max) : m.max
+  const max = c.alcance !== undefined ? prender(c.alcance, alcanceMinimoDaFicha(c.modelo), ALCANCE_DO_CANHAO.max) : m.max
   const dano = c.dano !== undefined ? prender(Math.round(c.dano), DANO_DO_CANHAO.min, DANO_DO_CANHAO.max) : m.dano
   return { ...m, max, dano, tremor: c.tremor ?? m.tremor, modelo: c.modelo, lado: c.lado, quem: c.quem }
 }
@@ -244,7 +249,7 @@ const pertoDoSegmento = (p: Ponto, a: Ponto, b: Ponto): number => {
 
 /** Quem cada bala pega e o dano proposto. O jato queima tudo no caminho do jorro; as outras, quem está na área da queda. */
 export function atingidos(c: CanhaoResolvido, origem: Ponto, quedas: readonly Ponto[], fichas: readonly FichaNoChao[], grid: number): Atingido[] {
-  const raioDaBala = c.balas > 1 ? Math.max(c.area, RAIO_DA_BALA_MIUDA) : Math.max(c.area, RAIO_DA_BALA_MIUDA)
+  const raioDaBala = Math.max(c.area, RAIO_DA_BALA_MIUDA)
   const conta = new Map<string, number>()
   for (const q of quedas) {
     for (const f of fichas) {

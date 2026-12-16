@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { CartaDoTiro } from '../components/canhao/CartaDoTiro'
 import { PalcoDoCanhao } from '../components/canhao/PalcoDoCanhao'
 import * as R from '../components/canhao/rotulosDoCanhao'
+import { cameraDoCanvas } from '../lib/canhao/cameraDoMapa'
 import { atrasoDaBala, type MiraNaTela } from '../lib/canhao/desenhoDoTiro'
 import { atingidos, canhaoLigado, firmezaDepois, frenteDaPeca, mirar, quedasDoTiro, resolverCanhao, tempoDeVoo, tremorDaQueda, type Ponto } from '../regras/canhao'
 import { useCanhaoStore, type CartaDoTiro as Carta } from '../stores/canhaoStore'
@@ -27,7 +28,13 @@ const MIRA_VOLTA_DEPOIS_DA_QUEDA_MS = 800
  * fechada; e rola 0,9 rad a cada casa que a mira anda, como roda (`contas.js:145`).
  */
 const GIRO_DA_SETA_RAD_S = 2 * Math.PI
+const GIRO_FECHADA_VOLTAS = 0.35
+const GIRO_A_MAIS_ABERTA_VOLTAS = 0.9
 const ROLA_POR_CASA_RAD = 0.9
+/** A boca do canhão fica a esta fração da meia largura da peça, a partir do meio (a ponta da arte). */
+const BOCA_NA_MEIA_LARGURA = 0.95
+/** Um quadro atrasado (aba escondida, máquina presa) anda no máximo isto, para a mira não pular. */
+const PASSO_MAXIMO_S = 0.1
 
 interface PecaNaMao {
   readonly nome: string
@@ -42,17 +49,17 @@ function pecaNaMao(id: string): PecaNaMao | null {
   const canhao = resolverCanhao(p.canhao)
   const frente = frenteDaPeca(p)
   // A arte do canhão tem a boca à direita no giro 0: a boca é a ponta do comprimento.
-  const meio = (p.width / 2) * 0.95
+  const meio = (p.width / 2) * BOCA_NA_MEIA_LARGURA
   return { nome: canhao.nome, canhao, frente, origem: { x: p.x + Math.cos(frente) * meio, y: p.y + Math.sin(frente) * meio } }
 }
 
 function pontoNoMundo(e: { clientX: number; clientY: number }): Ponto | null {
   const alvo = document.elementFromPoint(e.clientX, e.clientY)
   if (!(alvo instanceof HTMLCanvasElement) || alvo.closest('.lb-editor__canvas') === null) return null
-  const partes = alvo.dataset.camera?.split(' ').map(Number)
-  if (partes === undefined || partes.length < 3 || partes.some((n) => !Number.isFinite(n)) || partes[2] <= 0) return null
+  const cam = cameraDoCanvas(alvo)
+  if (cam === null) return null
   const caixa = alvo.getBoundingClientRect()
-  return { x: (e.clientX - caixa.left - partes[0]) / partes[2], y: (e.clientY - caixa.top - partes[1]) / partes[2] }
+  return { x: (e.clientX - caixa.left - cam.x) / cam.escala, y: (e.clientY - caixa.top - cam.y) / cam.escala }
 }
 
 const novoId = () => `canhao-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
@@ -89,7 +96,7 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pic
       }
       const { canhao, origem, frente } = peca
       const agora = performance.now()
-      const dt = Math.min((agora - estado.ultimo) / 1000, 0.1)
+      const dt = Math.min((agora - estado.ultimo) / 1000, PASSO_MAXIMO_S)
       estado.ultimo = agora
       const meioDoAlcance = ((canhao.min + canhao.max) / 2) * grid
       const pedido = estado.pedido ?? { x: origem.x + Math.cos(frente) * meioDoAlcance, y: origem.y + Math.sin(frente) * meioDoAlcance }
@@ -99,7 +106,7 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pic
       const anda = Math.min(falta, canhao.vDist * grid * dt)
       estado.ponto = falta === 0 ? atual : { x: atual.x + ((quer.ponto.x - atual.x) / falta) * anda, y: atual.y + ((quer.ponto.y - atual.y) / falta) * anda }
       estado.firmeza = firmezaDepois(estado.firmeza, dt, dt > 0 ? anda / grid / dt : 0, canhao)
-      estado.giro += dt * GIRO_DA_SETA_RAD_S * (0.35 + 0.9 * (1 - estado.firmeza)) + (anda / grid) * ROLA_POR_CASA_RAD
+      estado.giro += dt * GIRO_DA_SETA_RAD_S * (GIRO_FECHADA_VOLTAS + GIRO_A_MAIS_ABERTA_VOLTAS * (1 - estado.firmeza)) + (anda / grid) * ROLA_POR_CASA_RAD
       const m = mirar(canhao, origem, frente, estado.ponto, grid)
       const entrada = Math.min(1, (agora - useCanhaoStore.getState().pegadoEm) / 1000 / canhao.entrada)
       miraRef.current = agora < estado.escondeMiraAte ? null : { canhao, origem, frente, ponto: m.ponto, casas: m.casas, firmeza: estado.firmeza, recusa: quer.recusa, entrada, giro: estado.giro }

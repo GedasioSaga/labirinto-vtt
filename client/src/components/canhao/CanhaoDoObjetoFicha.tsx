@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { ALCANCE_DO_CANHAO, canhaoLigado, canhaoPadraoDaPeca, DANO_DO_CANHAO, MODELO_DO_CANHAO, MODELOS_DO_CANHAO, resolverCanhao } from '../../regras/canhao'
+import { ALCANCE_DO_CANHAO, alcanceMinimoDaFicha, canhaoLigado, canhaoPadraoDaPeca, DANO_DO_CANHAO, MODELO_DO_CANHAO, MODELOS_DO_CANHAO, resolverCanhao } from '../../regras/canhao'
 import { useCanhaoStore } from '../../stores/canhaoStore'
 import { useMapStore } from '../../stores/mapStore'
 import type { Prop } from '../../types/map'
@@ -71,7 +71,7 @@ export function CanhaoDoObjetoFicha({ prop }: { prop: Prop }) {
               id={`${ids}-alcance`}
               className="lb-range"
               type="range"
-              min={Math.max(ALCANCE_DO_CANHAO.min, Math.ceil(modelo.min + 1))}
+              min={alcanceMinimoDaFicha(atual.modelo)}
               max={ALCANCE_DO_CANHAO.max}
               step={0.5}
               value={resolvido.max}

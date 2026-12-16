@@ -7,9 +7,8 @@
 import { espalhamento, type CanhaoResolvido, type FormaDoTiro, type Ponto, type RecusaDaMira } from '../../regras/canhao'
 import type { ModeloDoCanhao } from '../../types/mapa/objetos'
 
-export const LATAO = '#f3ba66'
-export const BRASA = '#f0796c'
-export const CREME = '#eceae4'
+const LATAO = '#f3ba66'
+const BRASA = '#f0796c'
 const CONTORNO = 'rgba(12, 12, 14, 0.72)'
 /** As nuvens do protótipo (`efeitos.js:29`), em "r, g, b": a fumaça clara da pólvora, a escura e a poeira da queda. */
 const FUMACA_CLARA = '206, 200, 190'
@@ -26,6 +25,17 @@ const RASTRO = { passos: 5, s: 0.03 } as const
 /** A fumaça da queda some até aqui, em s; a cratera fica inteira até `CRATERA_FICA_S` e apaga no resto da queda. */
 const FUMACA_DA_QUEDA_S = 1.6
 const CRATERA_FICA_S = 1.8
+/** O que fica no chão depois da queda: a fumaça (2,4 s) ou o fogo do jato (6 s). */
+const FUMACA_NO_CHAO_S = 2.4
+const FOGO_DO_JATO_S = 6
+/** A espera entre as balas do leque e da rajada, em s. */
+const ENTRE_BALAS_DO_LEQUE_S = 0.035
+const ENTRE_BALAS_DA_RAJADA_S = 0.1
+/** O clarão da queda e o anel que abre do tamanho da área, em s. */
+const CLARAO_DA_QUEDA_S = 0.25
+const ANEL_DA_QUEDA_S = 0.6
+/** A altura do arco no meio do voo, em casas: sobe com a distância (`contas.js`). */
+const alturaDoArco = (casas: number): number => 1.6 + 0.24 * casas
 /** O creme da seta e do anel que fecha (`mira.js:178`). */
 const MARFIM = '#fff1d2'
 /** A firmeza em que a mira conta como fechada: a marca some e o anel claro acende. */
@@ -72,13 +82,13 @@ export interface MiraNaTela {
 
 /** Quanto cada bala espera depois da primeira (o leque solta em 0,035 s; a rajada, em 0,1 s). */
 export function atrasoDaBala(forma: FormaDoTiro, i: number): number {
-  if (forma === 'leque') return i * 0.035
-  if (forma === 'rajada') return i * 0.1
+  if (forma === 'leque') return i * ENTRE_BALAS_DO_LEQUE_S
+  if (forma === 'rajada') return i * ENTRE_BALAS_DA_RAJADA_S
   return 0
 }
 /** Quanto dura o que fica no chão depois da queda (fumaça; o jato queima 6 s), em s. */
 export function duracaoDaQueda(forma: FormaDoTiro): number {
-  return forma === 'jato' ? 6 : 2.4
+  return forma === 'jato' ? FOGO_DO_JATO_S : FUMACA_NO_CHAO_S
 }
 /** O tiro inteiro, do disparo ao fim da fumaça, em s. */
 export function duracaoDoTiro(t: Pick<TiroNaTela, 'forma' | 'voo' | 'quedas'>): number {
@@ -132,7 +142,7 @@ export function desenharAlcance(c: CanvasRenderingContext2D, cam: Camera, mira: 
   c.beginPath()
   c.moveTo(o.x, o.y)
   if (mira.canhao.forma === 'arco') {
-    const alto = (1.6 + 0.24 * mira.casas) * k * 0.8
+    const alto = alturaDoArco(mira.casas) * k * 0.8
     c.quadraticCurveTo((o.x + p.x) / 2, (o.y + p.y) / 2 - alto * 2, p.x, p.y)
   } else c.lineTo(p.x, p.y)
   c.stroke()
@@ -466,7 +476,7 @@ function ondeEstaABala(cam: Camera, tiro: TiroNaTela, q: Ponto, u: number, grid:
   const chao = { x: po.x + (pq.x - po.x) * u, y: po.y + (pq.y - po.y) * u }
   if (tiro.forma !== 'arco') return { x: chao.x, y: chao.y, chao, r: raio }
   const casas = Math.hypot(q.x - tiro.origem.x, q.y - tiro.origem.y) / grid
-  const alto = (1.6 + 0.24 * casas) * k * 4 * u * (1 - u)
+  const alto = alturaDoArco(casas) * k * 4 * u * (1 - u)
   return { x: chao.x, y: chao.y - alto, chao, r: raio * (1 + (alto / k) * 0.12) }
 }
 
@@ -576,7 +586,7 @@ function desenharQueda(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTel
   c.save()
   // A marca no chão (o órgão não marca; o jato deixa fogo).
   if (tiro.forma === 'jato') {
-    const vida = 1 - s / 6
+    const vida = 1 - s / duracaoDaQueda('jato')
     for (let j = 0; j < 5; j++) {
       const bruxa = 0.75 + 0.25 * Math.sin(s * 9 + j * 2.1)
       c.fillStyle = `rgba(243, ${120 + j * 12}, 60, ${0.55 * vida * bruxa})`
@@ -589,8 +599,8 @@ function desenharQueda(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTel
     desenharCratera(c, p, Math.max(0.45 * k, area * 0.55), i, fica)
   }
   // Clarão (0,25 s).
-  if (s < 0.25) {
-    const forca = (tiro.modelo === 'gigante' ? 0.9 : 0.7) * (1 - s / 0.25)
+  if (s < CLARAO_DA_QUEDA_S) {
+    const forca = (tiro.modelo === 'gigante' ? 0.9 : 0.7) * (1 - s / CLARAO_DA_QUEDA_S)
     const halo = c.createRadialGradient(p.x, p.y - noAr, 0, p.x, p.y - noAr, area * 2.2 + 12)
     halo.addColorStop(0, `rgba(255, 241, 210, ${forca})`)
     halo.addColorStop(1, 'rgba(255, 200, 120, 0)')
@@ -600,8 +610,8 @@ function desenharQueda(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTel
     c.fill()
   }
   // Anel que abre (0,6 s), do tamanho da área.
-  if (s < 0.6 && !miuda) {
-    const u = suave(s / 0.6)
+  if (s < ANEL_DA_QUEDA_S && !miuda) {
+    const u = suave(s / ANEL_DA_QUEDA_S)
     c.strokeStyle = `rgba(243, 186, 102, ${0.8 * (1 - u)})`
     c.lineWidth = 3
     c.beginPath()

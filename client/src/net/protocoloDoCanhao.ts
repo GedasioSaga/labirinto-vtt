@@ -10,7 +10,7 @@ import { ehNumeroFinito, ehTextoAte, isRecord } from '../lib/fio/validar'
 const FORMAS: readonly FormaDoTiro[] = ['reta', 'arco', 'leque', 'rajada', 'jato']
 /** Teto do que a página aceita: 9 balas do órgão com folga, e a faixa em até 16 pedaços. */
 const QUEDAS_MAX = 12
-const PEDACOS_MAX = 16
+export const PEDACOS_MAX = 16
 const ID_MAX = 64
 /** Ninguém voa mais que isto, nem treme mais que isto (px, s). */
 const VOO_MAX_S = 5

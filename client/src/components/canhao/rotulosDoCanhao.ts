@@ -30,6 +30,7 @@ export const GUIA_DO_JATO = 'O jato segue a mira. Clique para soltar o fogo.'
 export const VAI_CAIR_CORRA = 'Vai cair aqui. Corra!'
 
 export const TIRO_DO_MESTRE = 'Seu tiro'
+/** PENDÊNCIA (morteiro inimigo, na fila do PEDIDOS): os dois rótulos abaixo ainda não têm quem chame; ficam para a carta dele. */
 export const TIRO_INIMIGO = 'Tiro do canhão inimigo'
 export const tiroDe = (nome: string) => `Tiro de ${nome}`
 export const VALE = ': vale?'
