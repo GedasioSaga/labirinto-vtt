@@ -39,11 +39,16 @@ const FIO_CHEIO = 1.4
  * (~0,45 a 0,55 do vidro), numa beira serrilhada que desce em degraus da quebra do meio e corre a meia altura, com cinco
  * pontas de vidro em pé. Do anel de cima até ela não sobra vidro nem na frente nem atrás. Antes a direita caía até um
  * palmo do anel de baixo, a quebra corria em pé pelo meio da tela e, na mesa, lia como rachadura numa parede inteira.
+ *
+ * Quarta crítica de 16/12 (a quebra virou uma boca dentada no meio da frente, com vidro tingido em volta): a frente
+ * inteira perde a metade de cima, de flanco a flanco. A beira desce no flanco esquerdo (~-1,1 rad) e corre a ~0,4 da
+ * altura do vidro (52 a 64 px) com dentes miúdos e desiguais, sem a fila de dentes grandes; no flanco direito ela sobe
+ * de volta, e a parede de trás fica quase inteira, para o rombo mostrar o escuro de dentro e a parede de trás.
  */
 const BEIRA: readonly Ponto[] = [
-  [-Math.PI, 121], [-0.32, 121], [-0.24, 100], [-0.17, 110], [-0.09, 84], [-0.02, 94], [0.06, 70], [0.16, 78], [0.26, 58],
-  [0.4, 64], [0.55, 54], [0.7, 76], [0.82, 56], [1.0, 62], [1.2, 52], [1.45, 70], [1.7, 56], [1.97, 80], [2.15, 58],
-  [2.42, 54], [2.62, 62], [2.8, 90], [2.92, 68], [3.03, 98], [3.1, 110], [Math.PI, 121],
+  [-Math.PI, 121], [-1.28, 121], [-1.14, 104], [-1.02, 96], [-0.9, 78], [-0.72, 68], [-0.62, 64], [-0.44, 60], [-0.36, 63],
+  [-0.12, 57], [0.1, 60], [0.17, 79], [0.23, 61], [0.46, 56], [0.52, 59], [0.8, 54], [0.98, 57], [1.04, 72], [1.1, 58],
+  [1.34, 55], [1.5, 66], [1.6, 78], [1.72, 72], [1.84, 96], [1.96, 90], [2.12, 112], [2.3, 121], [Math.PI, 121],
 ]
 
 function alturaDaBeira(ang: number): number {
@@ -101,7 +106,7 @@ function ateALinha(pontos: readonly Ponto[], x: number, y: number): number {
 }
 
 /** As rachaduras que sobem dos dentes pela metade que ficou: o lado da volta e a altura de onde saem, e para onde vão. */
-const RACHAS: readonly (readonly [number, number, number, number])[] = [[-0.24, 100, -0.62, 116], [-0.09, 84, -0.45, 98], [-3.1, 112, -2.7, 119]]
+const RACHAS: readonly (readonly [number, number, number, number])[] = [[1.84, 96, 2.24, 114], [1.96, 90, 2.5, 104], [-3.1, 112, -2.7, 119]]
 
 function ateARacha(ang: number, z: number): number {
   let menor = 1e3
@@ -218,17 +223,18 @@ export function interiorQuebrado(q: Tanque, olhar: Olhar): PecaNaVista {
           }
           // Vidro de dentro: deixa ver o chão atrás, escurecido, com a marca de até onde o líquido chegou.
           for (let c = 0; c < 3; c += 1) s[c] = BEIRA_DO_VIDRO[c]
-          puxar(s, CEU, (0.14 + 0.1 * degrau(0.5, 1, Math.abs(x / R))) * (1 - 0.7 * furo))
+          puxar(s, CEU, (0.14 + 0.1 * degrau(0.5, 1, Math.abs(x / R))) * (1 - 0.9 * furo))
           // Rodada 4 (15/12): pelo rombo o tanque é escuro por dentro, mais ainda debaixo do anel de cima. Antes a parede de
-          // trás tinha o mesmo véu do vidro da frente, e a meia parede que falta lia como vidro inteiro e tingido.
-          puxar(s, ESCURO_DE_DENTRO, furo * (0.8 + 0.15 * degrau(70, 116, z)))
-          clarear(s, 1 - 0.2 * furo)
-          puxar(s, MARCA, 0.6 * degrau(108, 104, z + ruido(x * 0.2, 4) * 3) * degrau(-0.1, 0.3, ruido(x * 0.12, z * 0.03 + 2)))
+          // trás tinha o mesmo véu do vidro da frente, e a meia parede que falta lia como vidro inteiro e tingido. Rodada 5
+          // (16/12): ainda lia tingida; pelo rombo agora é quase só o escuro de dentro, com um reflexo fraco na parede.
+          puxar(s, ESCURO_DE_DENTRO, furo * (0.9 + 0.08 * degrau(70, 116, z)))
+          clarear(s, 1 - 0.22 * furo)
+          puxar(s, MARCA, 0.6 * (1 - 0.7 * furo) * degrau(108, 104, z + ruido(x * 0.2, 4) * 3) * degrau(-0.1, 0.3, ruido(x * 0.12, z * 0.03 + 2)))
           // O resto de líquido no pé da parede, até ~0,15 da altura: o resto do tanque está vazio.
           puxar(s, RESTO, 0.55 * degrau(NIVEL_DO_RESTO + 1.5, NIVEL_DO_RESTO - 1.5, z + ruido(x * 0.15, 6) * 2))
-          reflexoDePe(s, -Math.asin(x / R), (z - PE_DO_VIDRO) / (ALTO_DO_VIDRO - PE_DO_VIDRO), 0.8 * (1 - 0.6 * furo))
+          reflexoDePe(s, -Math.asin(x / R), (z - PE_DO_VIDRO) / (ALTO_DO_VIDRO - PE_DO_VIDRO), 0.8 * (1 - 0.8 * furo))
           puxar(s, CLARAO_DO_VIDRO, 0.6 * quina(beira - z, 1.4) + 0.5 * quina(ateARacha(ang + vira, z), 0.7))
-          s[5] = 0.68 + 0.14 * furo + 0.32 * quina(beira - z, 1.4)
+          s[5] = 0.68 + 0.26 * furo + 0.32 * quina(beira - z, 1.4)
           return
         }
         const y = naTela + PE_DO_VIDRO
@@ -277,9 +283,12 @@ export function frenteQuebrada(q: Tanque): PecaNaVista {
         // medido na tela (a distância de verdade à linha dos dentes). Antes era medida só na altura e virava pontilhado.
         const perto = Y / k > altoDaLinha - FIO * 2 && Y / k < baixoDaLinha + FIO * 2
         const ateABeira = perto ? ateALinha(linhaDaBeira, X / k, Y / k) : FIO * 3
+        // Rodada 5 (16/12): o fio acende em trechos (de 0,5 a 1): branco por igual de um flanco ao outro, ele desenhava
+        // uma boca dentada.
+        const acende = 0.5 + 0.5 * degrau(-0.35, 0.35, ruido(x * 0.08 + 3, 1.7))
         if (z > beira) {
           // Fora do vidro só a meia quina de fora do fio, para a beira não serrilhar em escada.
-          const fora = degrau(0.7, 0, ateABeira)
+          const fora = degrau(0.7, 0, ateABeira) * acende
           if (fora <= 0) {
             s[5] = 0
             return
@@ -288,7 +297,7 @@ export function frenteQuebrada(q: Tanque): PecaNaVista {
           s[5] = 0.9 * fora
           return
         }
-        const fio = degrau(FIO, FIO_CHEIO, ateABeira)
+        const fio = degrau(FIO, FIO_CHEIO, ateABeira) * acende
         for (let c = 0; c < 3; c += 1) s[c] = BEIRA_DO_VIDRO[c]
         const lado = Math.abs(x / R)
         // Um véu do céu fosco no vidro que ficou: mais presente que o vão aberto, para a metade que falta ler como falta
