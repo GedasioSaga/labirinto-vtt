@@ -305,19 +305,30 @@ function alargar(b: Caixa, m: number): Caixa {
 }
 
 /**
- * A beira da espuma: um ruído manso, de lóbulos pequenos, como o da beira das ilhas. O de antes (lóbulos de 2,2 px e
- * caroços de 1,5) fazia estrelas.
+ * A beira da espuma: lóbulos em três tamanhos, como a das ilhas (rodada 5, 16/12: com o ruído manso de antes, as
+ * cápsulas de largura igual e a gota redonda na ponta, o transbordo lia como bastão ou osso liso). O lóbulo largo
+ * (~14 px) tira a forma da cápsula; os miúdos fazem a beira de espuma.
  */
+const LOBOS_DA_ESPUMA = [
+  { freq: 0.07, forca: 2.6 },
+  { freq: 0.16, forca: 1.3 },
+  { freq: 0.36, forca: 0.6 },
+] as const
 function beiraDeEspuma(base: Forma, k: number, i: number): Forma {
   return {
-    b: alargar(base.b, 1.6 * k),
-    d: (x, y) => base.d(x, y) + 0.9 * k * ruido((x * 0.16) / k + i * 4, (y * 0.16) / k) + 0.5 * k * ruido((x * 0.36) / k + i * 2, (y * 0.36) / k - 3),
+    b: alargar(base.b, 4.6 * k),
+    d: (x, y) => LOBOS_DA_ESPUMA.reduce((d, l, n) => d + l.forca * k * ruido((x * l.freq) / k + i * (4 - n), (y * l.freq) / k - n * 3), base.d(x, y)),
   }
 }
 
-/** Quanta espuma há no ponto do lençol (0 a 1), pela distância à beira dele: mole como a beira das ilhas. */
+/**
+ * Quanta espuma há no ponto do lençol (0 a 1): a mesma beira mole e desfeita das ilhas (`conteudo.ts`: some de 5 px
+ * para dentro até 2 px para fora, comida por um ruído de manchas de 2,4 px), para a ilha e o transbordo lerem iguais.
+ */
+const BEIRA_DO_LENCOL = { dentro: -5, fora: 2, desfaz: 2.4 } as const
 function espumaDoLencol(forma: Forma, k: number, X: number, Y: number): number {
-  return degrau(0.6 * k, -3.6 * k, forma.d(X, Y))
+  const desfaz = BEIRA_DO_LENCOL.desfaz * k * ruido((X * 0.36) / k + 3.3, (Y * 0.36) / k - 1.7)
+  return degrau(BEIRA_DO_LENCOL.fora * k, BEIRA_DO_LENCOL.dentro * k, forma.d(X, Y) + desfaz)
 }
 
 /**
@@ -398,24 +409,42 @@ export function linguasDeEspuma(q: Cuba, olhar: Olhar): PecaNaVista[] {
       // Pela quina da borda, pela face de baixo dela e pela parede, até 0,4 casa abaixo da borda.
       const [f0x, f0y] = noOlhar(noAngulo(l.ang, RAIO_DA_BORDA + 0.6, ALTURA - 3.6), 1)
       const [f1x, f1y] = noOlhar(noAngulo(l.ang + torto * 0.3, RAIO_DA_BORDA - 0.4, BAIXO_DA_BORDA), 1)
-      const [f2x, f2y] = noOlhar(noAngulo(l.ang + torto * 0.6, RAIO_DA_PAREDE + 1.8, BAIXO_DA_BORDA - ESCORRE * 0.45), 1)
-      const [f3x, f3y] = noOlhar(noAngulo(l.ang + torto, RAIO_DA_PAREDE + 1.4, BAIXO_DA_BORDA - ESCORRE), 1)
+      // Pela parede, uma cortina de espuma: a língua do meio desce 0,4 casa e duas mais curtas, de lado, uma até ~0,6 dela
+      // e outra até ~0,35, todas afinando (sem a gota redonda na ponta, que fazia o osso).
+      const desce = (lado: number, quanto: number): Ponto => noOlhar(noAngulo(l.ang + torto + lado, RAIO_DA_PAREDE + 1.4, BAIXO_DA_BORDA - ESCORRE * quanto), 1)
+      const [f3x, f3y] = desce(0, 1)
+      const [mx, my] = desce(0, 0.55)
+      const [d1x, d1y] = desce(abre * 0.5, 0.6)
+      const [d2x, d2y] = desce(-abre * 0.55, 0.35)
+      const [r1x, r1y] = noOlhar(noAngulo(l.ang + abre * 0.5, RAIO_DA_BORDA - 0.4, BAIXO_DA_BORDA), 1)
+      const [r2x, r2y] = noOlhar(noAngulo(l.ang - abre * 0.55, RAIO_DA_BORDA - 0.4, BAIXO_DA_BORDA), 1)
       const fio = beiraDeEspuma(uniaoDe([
-        capsula(f0x, f0y, f1x, f1y, largura * 0.95),
-        capsula(f1x, f1y, f2x, f2y, largura * 0.8),
-        capsula(f2x, f2y, f3x, f3y, largura * 0.52),
-        elipse(f3x, f3y + 1.2 * k, largura * 0.5, largura * 0.6),
-      ]), k * 0.6, i + 7)
-      // De 0 na quina da borda a 1 no fim da gota da ponta, pela altura na tela.
-      const ponta = f3y + 1.2 * k + largura * 0.6
+        capsula(f0x, f0y, f1x, f1y, largura * 1.05),
+        capsula(r2x, r2y, r1x, r1y, largura * 0.62),
+        capsula(f1x, f1y, mx, my, largura * 0.72),
+        capsula(mx, my, f3x, f3y, largura * 0.34),
+        capsula(r1x, r1y, d1x, d1y, largura * 0.42),
+        capsula(r2x, r2y, d2x, d2y, largura * 0.4),
+      ]), k, i + 7)
+      // De 0 na quina da borda a 1 na ponta da língua do meio, pela altura na tela.
+      const ponta = f3y + largura * 0.34
       return [fioQueDesce(q, fio, i, (_X, Y) => limitar((Y - f0y) / (ponta - f0y), 0, 1)), espumaNaBorda(q, topo, i, olhar)]
     }
     if (olhar === 0) {
       // De cima: a espuma passa do anel e vai 0,4 casa além dele.
-      const [ox, oy] = noOlhar(noAngulo(l.ang + torto, RAIO_DA_BORDA + ESCORRE - l.largura * 0.27, 0), 0)
-      const fio = beiraDeEspuma(uniaoDe([capsula(bx, by, ox, oy, largura * 0.75), elipse(ox, oy, largura * 0.55, largura * 0.55)]), k * 0.6, i + 7)
+      // Três línguas em leque, de comprimentos desiguais, que afinam para fora (sem a gota redonda da ponta).
+      const fora = (lado: number, quanto: number): Ponto => noOlhar(noAngulo(l.ang + torto + lado, RAIO_DA_BORDA + ESCORRE * quanto - l.largura * 0.2, 0), 0)
+      const [ox, oy] = fora(0, 1)
+      const [o1x, o1y] = fora(abre * 0.55, 0.62)
+      const [o2x, o2y] = fora(-abre * 0.6, 0.4)
+      const fio = beiraDeEspuma(uniaoDe([
+        capsula(bx, by, ox, oy, largura * 0.5),
+        capsula(bx, by, o1x, o1y, largura * 0.46),
+        capsula(bx, by, o2x, o2y, largura * 0.44),
+        elipse(bx, by, largura * 0.9, largura * 0.8),
+      ]), k, i + 7)
       const anel = RAIO_DA_BORDA * k
-      const ponta = Math.hypot(ox, oy) + largura * 0.55
+      const ponta = Math.hypot(ox, oy) + largura * 0.5
       return [fioQueDesce(q, fio, i, (X, Y) => limitar((Math.hypot(X, Y) - anel) / (ponta - anel), 0, 1)), espumaNaBorda(q, topo, i, olhar)]
     }
     return [espumaNaBorda(q, topo, i, olhar)]
