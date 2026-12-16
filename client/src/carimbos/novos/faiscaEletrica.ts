@@ -35,18 +35,15 @@ const HALO: Rgb = [143, 156, 200]
 const CHAMUSCO: Rgb = [43, 35, 38]
 const CHAMUSCO_ALFA = 0.45
 /**
- * O halo em volta de cada raio, em unidades (1 unidade = 1,93 casa no tamanho natural): três faixas de lavanda, uma
- * dentro da outra, cada uma com a meia largura que passa da beira do núcleo e o alfa dela. Até 0,0415 unidade (~0,08
- * casa) de cada lado o halo fica em ~0,3, e perto do núcleo em 0,35; a de fora, rala, só amacia a beira até 0,05. Sem contorno (a beira funda
- * #5c6494 de antes lia como contorno cinza), e numa faixa só fraca por fora (três, de 0,14, sumiam no verde a 1 ou 2
- * px). Ele corre o raio inteiro e se fecha junto com a ponta, no último `fecha` do comprido.
+ * O halo em volta de cada raio, em unidades (1 unidade = 1,93 casa no tamanho natural): cinco faixas de lavanda, uma
+ * dentro da outra, todas com o mesmo alfa ralo, de 0,012 a 0,056 unidade de meia largura. Somadas, dão 0,35 colado no
+ * núcleo e caem por igual até zero a ~0,1 casa de cada lado: luz macia, sem beira (quarta crítica de 16/12: a faixa
+ * de 0,25 no meio de duas ralas lia como fita dura cinza). Sem contorno. Ele corre o raio inteiro, é mais largo na
+ * saída (`origem`: até 1,6 vez, caindo até o meio do raio) e se fecha junto com a ponta, no último `fecha` do comprido.
  */
 const HALO_LARGO = {
-  faixas: [
-    { meia: 0.05, alfa: 0.07 },
-    { meia: 0.0415, alfa: 0.25 },
-    { meia: 0.024, alfa: 0.07 },
-  ],
+  faixas: [0.056, 0.045, 0.034, 0.023, 0.012].map((meia) => ({ meia, alfa: 1 - 0.65 ** (1 / 5) })),
+  origem: 0.6,
   fecha: 0.3,
   colado: { saida: 0.03 },
   alfa: 0.35,
@@ -108,9 +105,13 @@ function larguraDoNucleo(grosso: number, t: number): number {
   return grosso * Math.max(0, 1 - t) ** NUCLEO_LARGO.curva
 }
 
-/** A largura total de uma faixa do halo a `t`: o núcleo mais a meia largura de cada lado, que se fecha junto com a ponta. */
-function larguraDoHalo(nucleo: number, meia: number, t: number): number {
-  return nucleo + 2 * meia * Math.min(1, Math.max(0, 1 - t) / HALO_LARGO.fecha)
+/**
+ * A largura total de uma faixa do halo a `t`: o núcleo mais a meia largura de cada lado, que se fecha junto com a
+ * ponta; no raio (não no galho, que nasce no meio dele), mais larga perto da saída.
+ */
+function larguraDoHalo(nucleo: number, meia: number, t: number, daSaida = true): number {
+  const saida = daSaida ? 1 + HALO_LARGO.origem * Math.max(0, 1 - 2 * t) ** 2 : 1
+  return nucleo + 2 * meia * saida * Math.min(1, Math.max(0, 1 - t) / HALO_LARGO.fecha)
 }
 
 /** O quanto do comprido do raio já foi andado em cada ponto (0 na saída, 1 na ponta). */
@@ -256,7 +257,7 @@ function pintarDescarga(g: CanvasRenderingContext2D, raios: readonly Raio[], for
     for (const faixa of HALO_LARGO.faixas) {
       const fitas = [
         ...raios.map((r) => fitaDoRaio(r.pontos, (t) => larguraDoHalo(larguraDoNucleo(r.grosso, t), faixa.meia, t))),
-        ...raios.flatMap((r) => r.galhos.map((gl) => fitaDoRaio(gl.pontos, (t) => larguraDoHalo(gl.grosso * (1 - t), faixa.meia * GALHO.halo, t)))),
+        ...raios.flatMap((r) => r.galhos.map((gl) => fitaDoRaio(gl.pontos, (t) => larguraDoHalo(gl.grosso * (1 - t), faixa.meia * GALHO.halo, t, false)))),
       ]
       encher(g, fitas, css(HALO, faixa.alfa))
     }
@@ -326,33 +327,33 @@ function mancha(g: CanvasRenderingContext2D, x: number, y: number, r: number, pa
   g.restore()
 }
 
-/** O raio da queimada debaixo da saída, em unidades: ~0,4 casa de largo no tamanho natural (0,112 a 0,122 unidade de raio, uns 0,43 a 0,47 casa de largo, cheia até 0,7 dele: o clarão cobre o miolo, e a beira escura tem de aparecer em volta dele). */
-const QUEIMADA = { raio: 0.112, sobra: 0.01 } as const
+/**
+ * O raio da queimada debaixo da saída, em unidades: 0,138 a 0,148 unidade de raio (0,53 a 0,57 casa de largo no
+ * tamanho natural), cheia até 0,75 dele, para a parte escura que se vê, fora do clarão, ter os ~0,4 casa pedidos
+ * (quarta crítica de 16/12: com 0,112 e cheia até 0,7, o que se via escuro tinha ~0,15 casa).
+ */
+const QUEIMADA = { raio: 0.138, sobra: 0.01, cheia: 0.75 } as const
 
-function pintarChamusco(g: CanvasRenderingContext2D, raios: readonly Raio[], s: number): void {
+function pintarChamusco(g: CanvasRenderingContext2D, s: number): void {
   const { x, y } = FONTE
   // A cor de calor: um bafo de bronze e roxo em volta, sem anel marcado, no mesmo meio dos raios.
   mancha(g, x, y, 0.2, [[0, css(CALOR_ROXO, 0.16)], [0.45, css(CALOR_BRONZE, 0.1)], [1, css(CALOR_BRONZE, 0)]])
   // A queimada (#2b2326): debaixo da saída, cheia no miolo (0,45) e se apagando até a beira; dois lóbulos tortos a
   // tiram do redondo. Sem fundo duplo no miolo: os lóbulos ficam para fora, onde a principal já está rala.
   const r = QUEIMADA.raio + sorteio(s, 30) * QUEIMADA.sobra
-  const paradas = [[0, css(CHAMUSCO, CHAMUSCO_ALFA)], [0.7, css(CHAMUSCO, CHAMUSCO_ALFA * 0.95)], [0.88, css(CHAMUSCO, CHAMUSCO_ALFA * 0.45)], [1, css(CHAMUSCO, 0)]] as const
+  const paradas = [[0, css(CHAMUSCO, CHAMUSCO_ALFA)], [QUEIMADA.cheia, css(CHAMUSCO, CHAMUSCO_ALFA * 0.95)], [0.9, css(CHAMUSCO, CHAMUSCO_ALFA * 0.45)], [1, css(CHAMUSCO, 0)]] as const
   mancha(g, x, y, r, paradas)
   for (const k of [0, 1]) {
     const lobulo = sorteio(s, 31 + k) * 6.28
     const rl = r * (0.42 + 0.14 * sorteio(s, 33 + k))
     mancha(g, x + Math.cos(lobulo) * r * 0.62, y + Math.sin(lobulo) * r * 0.62 * ACHATA, rl, [[0, css(CHAMUSCO, CHAMUSCO_ALFA * 0.45)], [1, css(CHAMUSCO, 0)]])
   }
-  // Onde a ponta de cada raio bateu no piso, um chamusco miúdo e mais ralo.
-  for (const raio of raios) {
-    const [px, py] = raio.pontos[raio.pontos.length - 1]
-    mancha(g, px, py, 0.026 + raio.grosso * 0.8, [[0, css(CHAMUSCO, CHAMUSCO_ALFA * 0.6)], [1, css(CHAMUSCO, 0)]])
-  }
+  // Sem chamusco na ponta dos raios: na mesa ele lia como um ponto escuro solto (quarta crítica de 16/12).
 }
 
 function desenhar(g: CanvasRenderingContext2D, giro: number, semente: number): void {
   const raios = montarRaios(giro, semente)
-  pintarChamusco(g, raios, semente)
+  pintarChamusco(g, semente)
   pintarDescarga(g, raios, 0.8, semente, true)
 }
 
