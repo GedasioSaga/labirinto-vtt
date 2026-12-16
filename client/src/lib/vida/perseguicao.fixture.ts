@@ -13,7 +13,7 @@ import { comPortasDoNpc, motorImediato, TiqueDosNpcs } from '../caminhamento/tiq
 import { createEmptyMap } from '../mapFactory'
 import { ficha, parede, porta, sala } from '../perigoPlanta.fixture'
 import { comFichasMovidas, type FichaComVida, passoDasFichasComVida } from './fichas'
-import { type FaseDoGuarda, deixarPassar, GUARDA, guardasNaCena, paradoDeProposito, prender, soltar, vistaDoJuiz } from './guarda'
+import { comGiroDoOlhar, type FaseDoGuarda, deixarPassar, GUARDA, guardasNaCena, paradoDeProposito, prender, soltar, vistaDoJuiz } from './guarda'
 import { type AndarDoJogador, olhosNaCena } from './olhosNaCena'
 import type { SuspeitaDeUm } from './suspeita'
 import { type AvisosDaCena, avisosQueValem, SEM_AVISOS } from './tiro'
@@ -214,7 +214,8 @@ export function perseguir(semente: number, { mestre = semente % 2 === 0 ? 'escap
       const jogadores = new Map<string, AndarDoJogador>([['cris', { andouCasas: andou, casasEm3s: andanca.reduce((s, p) => s + p.casas, 0) }]])
       const olhos = olhosNaCena({ map, fichas: tique.fichas, suspeitas, ouvidos: new Map(), jogadores, figurantes: [], agora: t, dtMs: TIQUE_MS, avisos })
       const cabeca = guardasNaCena({ map, fichas: olhos.fichas, suspeitas: olhos.suspeitas, vendo: olhos.vendo, estranharam: olhos.estranharam, agora: t, avisos: olhos.avisos, sorte, alarmes: { cortadas: new Set(), tocando: t < tocandoAte } })
-      fichas = cabeca.fichas
+      // O giro do olhar (`GUARDA.giroRadPorS`), como o `vidaStore`.
+      fichas = comGiroDoOlhar(fichas, cabeca.fichas, TIQUE_MS)
       suspeitas = olhos.suspeitas
       avisos = avisosQueValem(cabeca.avisos, t)
       for (const ev of cabeca.eventos) {

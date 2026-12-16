@@ -6,7 +6,7 @@ import { fichasNaCamadaDoJogador } from '../nevoa/escondidoDosJogadores'
 import { pisoDe } from '../pisos'
 import { estaArisco, type OuvidosDoGuarda } from './barulho'
 import { segmentosDoPiso } from './cones'
-import { type AjusteDoGuarda, ehGuarda, estranhaDeNovoEm, GUARDA } from './guarda'
+import { type AjusteDoGuarda, cantoDoOlho, ehGuarda, estranhaDeNovoEm, GUARDA } from './guarda'
 import type { FichaComVida, FichasComVida } from './fichas'
 import { salaOnde } from './sala'
 import { acabouDeEstranhar, distanciaNoCone, type NivelDaCena, passoDaSuspeita, SUSPEITA_ZERO, type SuspeitaDeUm } from './suspeita'
@@ -53,7 +53,7 @@ export interface EntradaDosOlhos {
   nivel?: NivelDaCena
   /** R5.1: as fichas de jogador no escuro sem luz própria (`escurosDaCena` de `furtividade.ts`): a suspeita leva o 0,3. Ausente: ninguém. */
   escuros?: ReadonlySet<string>
-  /** R5: o passo do "estranha de novo" (`GUARDA.estranhaDeNovo*`). Ausente: os de fábrica. */
+  /** R5: o passo do "estranha de novo" (`GUARDA.estranhaDeNovo*`) e o canto do olho (`GUARDA.cantoDoOlho*`). Ausente: os de fábrica. */
   ajuste?: AjusteDoGuarda
 }
 
@@ -108,7 +108,7 @@ export function olhosNaCena(e: EntradaDosOlhos): OlhosNaCena {
       let depois = passoDaSuspeita(anterior, {
         dCasas,
         andouCasas: andar.andouCasas,
-        como: { casasEm3s: andar.casasEm3s, noEscuro: e.escuros?.has(j.id) === true, naGente },
+        como: { casasEm3s: andar.casasEm3s, noEscuro: e.escuros?.has(j.id) === true, naGente, cantoDoOlho: cantoDoOlho(g, ang, j, dCasas, e.ajuste ?? GUARDA) },
         ajustes: { atencao: g.vida?.atencao ?? 'normal', arisco: estaArisco(e.ouvidos.get(g.id), e.agora), alerta: e.nivel ?? 'calmo' },
         estranha: cena.estranha,
         emAreaProibida: salaDela !== null && proibidas.has(salaDela),

@@ -114,6 +114,8 @@ export interface ComoEleEsta {
   noEscuro: boolean
   /** No meio de gente (3 figurantes ou mais colados). */
   naGente: boolean
+  /** O multiplicador do canto do olho (`cantoDoOlho` de `guarda.ts`). Ausente: 1. */
+  cantoDoOlho?: number
 }
 
 export interface AjustesDoOlhar {
@@ -128,6 +130,7 @@ export function multiplicadorDaSuspeita(j: ComoEleEsta, a: AjustesDoOlhar): numb
   if (j.casasEm3s <= SUSPEITA.devagarAteCasas) k *= SUSPEITA.devagar
   if (j.noEscuro) k *= SUSPEITA.escuro
   if (j.naGente) k *= SUSPEITA.gente
+  if (j.cantoDoOlho !== undefined) k *= j.cantoDoOlho
   k = Math.max(SUSPEITA.menorMultiplicador, Math.min(SUSPEITA.maiorMultiplicador, k))
   return k * ATENCAO[a.atencao] * Math.max(a.arisco ? SUSPEITA.arisco : 1, ALERTA_DA_CENA[a.alerta])
 }

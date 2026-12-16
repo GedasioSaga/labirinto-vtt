@@ -16,7 +16,7 @@ import { andarDosJogadores, esquecerOCaminho, novoCaminhoDosJogadores } from '..
 import { juizesDepois, vistosDepois } from '../lib/vida/juizes'
 import { gritosEToques } from '../lib/vida/gritosEToques'
 import { adiarAVida } from '../lib/vida/pausaDaVida'
-import { ehGuarda, type EventoDoGuarda, guardasNaCena, todosEsquecem } from '../lib/vida/guarda'
+import { comGiroDoOlhar, ehGuarda, type EventoDoGuarda, guardasNaCena, todosEsquecem } from '../lib/vida/guarda'
 import { acalmar, ALARME, CENA_CALMA, cenaSemNada, comNivel, nivelDepois } from '../regras/vida/alarme'
 import { comecarLuta, guardasEntram, guardasNaoEntram, paradosPelaLuta, terminarLuta } from '../lib/vida/luta'
 import { pisoDe } from '../lib/pisos'
@@ -351,6 +351,8 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     // O que um guarda ouviu fica enquanto ele tem vida numa cena carregada.
     // O passo ouvido também fica (`passosNaCena`): o 2º de longe em 10 s conta como claro.
     const ouvidos = new Map([...ouvidosVivos].filter(([tokenId]) => fichas.has(tokenId)))
+    // O giro do olhar (`GUARDA.giroRadPorS`, o `girar` do protótipo): o cone vira aos poucos desde o tique anterior.
+    for (const [tokenId, ficha] of comGiroDoOlhar(antes.fichas, fichas, dtMs)) fichas.set(tokenId, ficha)
     const juizes = juizesDepois(fichas, antes.juizes, agora)
     const vistos = vistosDepois(antes.vistos, eventos, agora)
     set({ gente, fichas, cones, avisos, suspeitas, ouvidos: ouvidosVivos === antes.ouvidos && ouvidos.size === antes.ouvidos.size ? antes.ouvidos : ouvidos, juizes, vistos, alarmes: mesmoMapa(alarmes, antes.alarmes) ? antes.alarmes : alarmes, furtividade, telasDaFurtividade: telas.size === 0 && antes.telasDaFurtividade.size === 0 ? antes.telasDaFurtividade : telas })

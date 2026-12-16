@@ -11,9 +11,9 @@ import { alarmeDoMapa, alarmeMaisPerto } from './alarmes'
 import { segmentosDoPiso } from './cones'
 import type { FichaComVida, FichasComVida, MovimentoDaVida } from './fichas'
 import { salaDaVida, salaOnde, sortearPontoNaSala } from './sala'
-import type { SuspeitaDeUm } from './suspeita'
+import { SUSPEITA, type SuspeitaDeUm } from './suspeita'
 import { type AvisosDaCena, MARCA_DURA_MS, type MarcaDaVida } from './tiro'
-import { MAIOR_PASSO_DA_VIDA_MS, PASSO_DA_VIDA_MS, type Ponto, type Sorte } from './tipos'
+import { MAIOR_PASSO_DA_VIDA_MS, PASSO_DA_VIDA_MS, type Ponto, type Sorte, virar } from './tipos'
 
 /**
  * O GUARDA, DO COMEÇO AO FIM (R4.1 da rotina de NPC, `docs/design/imersao/rotina/DESENHO.md` §4; a tabela é a lei):
@@ -98,6 +98,18 @@ export const GUARDA = {
   correParadoMs: 4000,
   /** Quem largou a caçada assim não liga para ela por isto (ms): outro guarda, que chega, fica com ela. */
   correParadoFolgaMs: 10_000,
+  /**
+   * O GIRO, o `girar` do protótipo (`vida.js`, 6,5 rad/s): de um tique ao outro, o olhar de cada ficha com vida vira
+   * no máximo isto (radianos por segundo); estranhar, ir ver ou olhar em volta não viram o cone de uma vez. 0 = desligado.
+   */
+  giroRadPorS: 6.5,
+  /**
+   * O CANTO DO OLHO: quem está no cone mas a mais que isto (graus) do meio do olhar enche a suspeita mais devagar
+   * (`cantoDoOlho`); encostado (1,1 casa) não conta. 0 = desligado (o cone vê igual de ponta a ponta).
+   */
+  cantoDoOlhoGraus: 20,
+  /** ...multiplicada por isto (entra com o devagar, o escuro e a gente, antes do teto de 0,1 a 2). */
+  cantoDoOlho: 0.3,
 } as const
 /** Andar menos que isto (casas) não conta como sair do lugar na corrida (`correParadoMs`). */
 const PARADO_NA_CORRIDA_CASAS = 0.25
@@ -159,6 +171,33 @@ function faseDoOlhar(tokenId: string): number {
 /** O olhar que balança parado (`olharEmVolta` do protótipo): o ângulo agora, em volta da `base` (radianos). */
 export function olharEmVolta(base: number, tokenId: string, agora: number, ajuste: AjusteDoGuarda = GUARDA): number {
   return base + Math.sin((agora / 1000) * ajuste.olharEmVoltaPorS + faseDoOlhar(tokenId)) * ajuste.olharEmVoltaRad
+}
+
+/**
+ * O multiplicador do canto do olho de um guarda em `guarda` (olhar `ang`) sobre quem está em `jogador`, a `dCasas`
+ * casas no cone (null = não vê): `ajuste.cantoDoOlho` fora de ±`cantoDoOlhoGraus` do meio, 1 no miolo, encostado ou desligado.
+ */
+export function cantoDoOlho(guarda: Ponto, ang: number, jogador: Ponto, dCasas: number | null, ajuste: AjusteDoGuarda = GUARDA): number {
+  if (ajuste.cantoDoOlhoGraus <= 0 || dCasas === null || dCasas <= SUSPEITA.encostadoCasas) return 1
+  const fora = Math.abs(virar(ang, Math.atan2(jogador.y - guarda.y, jogador.x - guarda.x)))
+  return fora > (ajuste.cantoDoOlhoGraus * Math.PI) / 180 ? ajuste.cantoDoOlho : 1
+}
+
+/**
+ * O giro do olhar (`GUARDA.giroRadPorS`, o `girar` do protótipo): o ângulo de cada ficha de `depois` que já estava
+ * em `antes` anda no máximo o giro de `dtMs`. Quem roda o tique chama depois da cabeça dos guardas.
+ */
+export function comGiroDoOlhar(antes: FichasComVida, depois: FichasComVida, dtMs: number, ajuste: AjusteDoGuarda = GUARDA): Map<string, FichaComVida> {
+  const saida = new Map(depois)
+  if (ajuste.giroRadPorS <= 0) return saida
+  const teto = (ajuste.giroRadPorS * dtMs) / 1000
+  for (const [id, ficha] of depois) {
+    const de = antes.get(id)?.ang
+    if (de === undefined) continue
+    const d = virar(de, ficha.ang ?? 0)
+    if (Math.abs(d) > teto) saida.set(id, { ...ficha, ang: de + Math.sign(d) * teto })
+  }
+  return saida
 }
 
 /** Estranhou com a suspeita em `valor`: estranha de novo ao chegar a `valor + passo`, até o teto. Passo 0: desligado. */

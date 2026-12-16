@@ -25,7 +25,7 @@ import { ficha, parede, porta, sala } from '../perigoPlanta.fixture'
 import { barulhoNaCena, type OuvidosDoGuarda } from './barulho'
 import { comFichasMovidas, type FichaComVida, passoDasFichasComVida } from './fichas'
 import { depoisDosGuardas, FURTIVIDADE_DA_FICHA_ZERO, type FurtividadeDaFicha, guardaNaTelaDela, passosNaCena } from './furtividade'
-import { guardasNaCena, paradoDeProposito, prender, vistaDoJuiz } from './guarda'
+import { comGiroDoOlhar, guardasNaCena, paradoDeProposito, prender, vistaDoJuiz } from './guarda'
 import { type AndarDoJogador, olhosNaCena } from './olhosNaCena'
 import { atravessou, PRESO_MS, sorteio } from './perseguicao.fixture'
 import { salaOnde } from './sala'
@@ -249,7 +249,12 @@ export function atravessar(semente: number, jeito: JeitoDoRobo, furtividade: Fur
     perigoCache.set(chave, v)
     return v
   }
-  /** O caminho que desvia do olhar de guarda: Dijkstra nas casas, com o custo do perigo. */
+  /**
+   * O caminho que desvia do olhar de guarda: Dijkstra nas casas, com o custo do perigo. O custo é inteiro, então é um
+   * balde por custo e o empate sai na ordem de chegada, como o `caminhoSeguro` do robô do protótipo
+   * (`docs/design/imersao/rotina/robo.js`, linhas 100 a 113). O desempate antigo, pelo menor índice de casa, levava a
+   * Ana colada à moradia, em cima da perna da ronda do Tomé (semente 102); o do protótipo vai pela coluna 15.
+   */
   const caminhoSeguro = (de: Ponto, t: number): Ponto[] | null => {
     const n = COLUNAS * LINHAS
     const dist = new Float64Array(n).fill(Infinity)
@@ -260,23 +265,30 @@ export function atravessar(semente: number, jeito: JeitoDoRobo, furtividade: Fur
     const i0 = ini.cy * COLUNAS + ini.cx
     const iFim = fim.cy * COLUNAS + fim.cx
     dist[i0] = 0
-    for (;;) {
-      let c = -1
-      let melhor = Infinity
-      for (let i = 0; i < n; i += 1) if (feito[i] === 0 && (dist[i] ?? Infinity) < melhor) { melhor = dist[i] ?? Infinity; c = i }
-      if (c < 0 || c === iFim) break
-      feito[c] = 1
-      const cx = c % COLUNAS
-      const cy = Math.floor(c / COLUNAS)
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-        const nx = cx + dx
-        const ny = cy + dy
-        if (nx < 0 || ny < 0 || nx >= COLUNAS || ny >= LINHAS) continue
-        const v = ny * COLUNAS + nx
-        if (feito[v] === 1 || !passa(map, centro(cx, cy), centro(nx, ny))) continue
-        const longe = Math.hypot(nx - de.x / GRID, ny - de.y / GRID) >= 11
-        const custo = melhor + 1 + (longe ? 0 : [0, 6, 0, 22][perigoDaCasa(nx, ny, t)] ?? 0)
-        if (custo < (dist[v] ?? Infinity)) { dist[v] = custo; pai[v] = c }
+    const baldes: number[][] = [[i0]]
+    for (let k = 0; k < baldes.length && feito[iFim] === 0; k += 1) {
+      for (const c of baldes[k] ?? []) {
+        if (feito[c] === 1 || dist[c] !== k) continue
+        feito[c] = 1
+        if (c === iFim) break
+        const cx = c % COLUNAS
+        const cy = Math.floor(c / COLUNAS)
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          const nx = cx + dx
+          const ny = cy + dy
+          if (nx < 0 || ny < 0 || nx >= COLUNAS || ny >= LINHAS) continue
+          const v = ny * COLUNAS + nx
+          if (feito[v] === 1 || !passa(map, centro(cx, cy), centro(nx, ny))) continue
+          const longe = Math.hypot(nx - de.x / GRID, ny - de.y / GRID) >= 11
+          const custo = k + 1 + (longe ? 0 : [0, 6, 0, 22][perigoDaCasa(nx, ny, t)] ?? 0)
+          if (custo < (dist[v] ?? Infinity)) {
+            dist[v] = custo
+            pai[v] = c
+            const balde = baldes[custo]
+            if (balde === undefined) baldes[custo] = [v]
+            else balde.push(v)
+          }
+        }
       }
     }
     if (!Number.isFinite(dist[iFim] ?? Infinity)) return null
@@ -399,7 +411,8 @@ export function atravessar(semente: number, jeito: JeitoDoRobo, furtividade: Fur
       ondaId += passos.ondas
       ouvidos = passos.ouvidos
       const cabeca = guardasNaCena({ map, fichas: passos.fichas, suspeitas: passos.suspeitas, vendo: olhos.vendo, estranharam: olhos.estranharam, agora: t, avisos: passos.avisos, sorte })
-      fichas = cabeca.fichas
+      // O giro do olhar (`GUARDA.giroRadPorS`), como o `vidaStore`: o cone vira aos poucos a partir do tique anterior.
+      fichas = comGiroDoOlhar(fichas, cabeca.fichas, TIQUE_MS)
       suspeitas = passos.suspeitas
       avisos = avisosQueValem(cabeca.avisos, t)
       estados = depoisDosGuardas({ map, f, fichas, eventos: cabeca.eventos, andar: jogadores, escuros: new Set(), estados: passos.estados, agora: t })

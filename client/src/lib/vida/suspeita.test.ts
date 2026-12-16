@@ -8,6 +8,7 @@ import { createEmptyMap } from '../mapFactory'
 import { ficha, parede, sala } from '../perigoPlanta.fixture'
 import type { OuvidosDoGuarda } from './barulho'
 import type { FichaComVida } from './fichas'
+import { cantoDoOlho, GUARDA } from './guarda'
 import { olhosNaCena } from './olhosNaCena'
 import { type AjustesDoOlhar, type ComoEleEsta, type EntradaDaSuspeita, ganhoDaSuspeita, multiplicadorDaSuspeita, passoDaSuspeita, SUSPEITA_ZERO, type SuspeitaDeUm } from './suspeita'
 import { SEM_AVISOS } from './tiro'
@@ -73,6 +74,16 @@ describe('os multiplicadores (R3.2)', () => {
     expect(umaCasa({}, { arisco: true, alerta: 'atento' })).toBeCloseTo(13.5, 5)
     expect(umaCasa({}, { alerta: 'cacada' })).toBeCloseTo(18, 5)
     expect(umaCasa({}, { arisco: true, alerta: 'cacada' })).toBeCloseTo(18, 5)
+  })
+
+  it('o canto do olho: fora de ±20° do meio do cone vale 0,3; no miolo, encostado, sem ver ou desligado, 1', () => {
+    const g = { x: 0, y: 0 }
+    const a = (graus: number, casas = 5): { x: number; y: number } => ({ x: Math.cos((graus * Math.PI) / 180) * casas, y: Math.sin((graus * Math.PI) / 180) * casas })
+    expect([0, 15, 25, 35, -35].map((graus) => cantoDoOlho(g, 0, a(graus), 5))).toEqual([1, 1, 0.3, 0.3, 0.3])
+    expect(cantoDoOlho(g, 0, a(35, 1), 1)).toBe(1)
+    expect(cantoDoOlho(g, 0, a(35), null)).toBe(1)
+    expect(cantoDoOlho(g, 0, a(35), 5, { ...GUARDA, cantoDoOlhoGraus: 0 })).toBe(1)
+    expect(umaCasa({ cantoDoOlho: cantoDoOlho(g, 0, a(35), 5) })).toBeCloseTo(2.7, 5)
   })
 })
 
