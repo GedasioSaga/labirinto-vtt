@@ -1,7 +1,8 @@
 /** Fatia da store do mapa: a configuração dos RASTROS da cena (`types/mapa/rastros.ts`) e a ficha que não deixa rastro, com desfazer. */
 import type { Token } from '../../types/map'
 import type { RastrosDoMapa } from '../../types/mapa/rastros'
-import { limitarDuracao, limitarLimiar, rastrosNovos } from '../../regras/rastros'
+import { limitarNaFaixa } from '../../regras/faixa'
+import { CASAS_MOLHADAS, limitarDuracao, limitarLimiar, rastrosNovos } from '../../regras/rastros'
 import type { ContextoDaStore } from './contexto'
 
 export interface AcoesDosRastros {
@@ -14,6 +15,7 @@ export interface AcoesDosRastros {
 function comLimites(rastros: RastrosDoMapa): RastrosDoMapa {
   const limitado: RastrosDoMapa = { ...rastros, duracaoMin: limitarDuracao(rastros.duracaoMin) }
   if (rastros.sangue !== undefined) limitado.sangue = { ...rastros.sangue, limiarDaVida: limitarLimiar(rastros.sangue.limiarDaVida) }
+  if (rastros.casasMolhadas !== undefined) limitado.casasMolhadas = limitarNaFaixa(rastros.casasMolhadas, CASAS_MOLHADAS)
   return limitado
 }
 

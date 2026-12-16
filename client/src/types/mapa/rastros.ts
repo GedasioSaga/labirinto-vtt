@@ -36,6 +36,8 @@ export interface RastrosDoMapa {
   arrasto?: boolean
   /** A pegada molhada de quem saiu de uma poça (`regras/pocas.ts`). Sem poça no mapa, o painel esconde a opção. */
   molhada?: boolean
+  /** Quantas casas a pegada molhada segue fora da poça (1 a 20, padrão 6). Guardado mesmo com a molhada desligada: religar volta com o mesmo número. */
+  casasMolhadas?: number
   quem: QuemDeixaRastro
 }
 

@@ -59,16 +59,16 @@ describe('rastros: a regra', () => {
     expect(depois.at(-1)?.nasceu).toBe(9_999)
   })
 
-  it('a pegada molhada pela poça: dentro da poça nada, ao sair segue molhada da cor do líquido por CASAS_MOLHADAS casas, depois volta a pegada', () => {
+  it('a pegada molhada pela poça: dentro da poça nada, ao sair segue molhada da cor do líquido por CASAS_MOLHADAS.padrao casas (6), depois volta a pegada', () => {
     const poca: Poca = { id: 'p', x: 2 * GRID + 25, y: 25, raio: 0.4, liquido: 'sangue' }
     // Dois passos de 5 casas: a molhada que sobra do primeiro segue no segundo.
     const a = andar(ANA, 0, 5, rastrosDe(LIGADOS), mundo({ pocas: [poca] }))
     const r = andar(ANA, 5, 5, rastrosDe(LIGADOS), mundo({ pocas: [poca], proximoId: a.proximoId, molhada: a.molhada }), a.marcas)
     expect(r.marcas.map((m) => [Math.floor(m.x / GRID), m.tipo, m.liquido ?? null])).toEqual([
       [1, 'pegada', null],
-      ...Array.from({ length: CASAS_MOLHADAS }, (_, i) => [3 + i, 'molhada', 'sangue']),
-      [3 + CASAS_MOLHADAS, 'pegada', null],
-      [4 + CASAS_MOLHADAS, 'pegada', null],
+      ...Array.from({ length: CASAS_MOLHADAS.padrao }, (_, i) => [3 + i, 'molhada', 'sangue']),
+      [3 + CASAS_MOLHADAS.padrao, 'pegada', null],
+      [4 + CASAS_MOLHADAS.padrao, 'pegada', null],
     ])
     expect(r.molhada).toBeNull()
     // Sem a molhada ligada, a poça não muda nada; o resto do caminho segue com pegada.
@@ -76,6 +76,25 @@ describe('rastros: a regra', () => {
     expect(sem.marcas.map((m) => m.tipo)).toEqual(['pegada', 'pegada', 'pegada', 'pegada'])
     // A molhada que sobrou passa para o próximo passo.
     const meio = andar(ANA, 0, 4, rastrosDe(LIGADOS), mundo({ pocas: [poca] }))
-    expect(meio.molhada).toEqual({ casas: CASAS_MOLHADAS - 2, liquido: 'sangue' })
+    expect(meio.molhada).toEqual({ casas: CASAS_MOLHADAS.padrao - 2, liquido: 'sangue' })
+  })
+
+  it('as casas da pegada molhada são do mestre: com 2, só 2 casas molhadas; fora da faixa vai à beira (1 a 20), torto ou ausente vale 6', () => {
+    const poca: Poca = { id: 'p', x: 2 * GRID + 25, y: 25, raio: 0.4, liquido: 'agua' }
+    const duas = andar(ANA, 0, 8, rastrosDe({ ...LIGADOS, casasMolhadas: 2 }), mundo({ pocas: [poca] }))
+    expect(duas.marcas.map((m) => [Math.floor(m.x / GRID), m.tipo])).toEqual([
+      [1, 'pegada'],
+      [3, 'molhada'],
+      [4, 'molhada'],
+      [5, 'pegada'],
+      [6, 'pegada'],
+      [7, 'pegada'],
+      [8, 'pegada'],
+    ])
+    expect(duas.molhada).toBeNull()
+    expect(rastrosDe({ ...LIGADOS, casasMolhadas: 99 }).casasMolhadas).toBe(20)
+    expect(rastrosDe({ ...LIGADOS, casasMolhadas: 0 }).casasMolhadas).toBe(1)
+    expect(rastrosDe({ ...LIGADOS, casasMolhadas: Number.NaN }).casasMolhadas).toBe(6)
+    expect(rastrosDe(LIGADOS).casasMolhadas).toBe(6)
   })
 })

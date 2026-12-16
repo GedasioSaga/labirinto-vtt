@@ -1,11 +1,13 @@
 /**
  * RASTROS na leitura do arquivo (`types/mapa/rastros.ts`): campo opcional, mapa
  * sem ele abre igual. Sem `ligado` booleano o campo inteiro sai; o resto torto
- * sai sozinho (a duração e o limiar voltam ao padrão).
+ * sai sozinho (a duração e o limiar voltam ao padrão; as casas molhadas tortas
+ * saem e valem o padrão; fora da faixa, vão para a beira dela).
  */
 import type { MapData } from '../../types/map'
 import type { RastrosDoMapa } from '../../types/mapa/rastros'
-import { limitarDuracao, limitarLimiar, LIMIAR_PADRAO_DA_VIDA, DURACAO_PADRAO_MIN } from '../../regras/rastros'
+import { limitarNaFaixa } from '../../regras/faixa'
+import { CASAS_MOLHADAS, limitarDuracao, limitarLimiar, LIMIAR_PADRAO_DA_VIDA, DURACAO_PADRAO_MIN } from '../../regras/rastros'
 import { isRecord } from '../fio/validar'
 
 function numeroOu(valor: unknown, padrao: number): number {
@@ -24,6 +26,7 @@ export function lerRastros(valor: unknown): RastrosDoMapa | undefined {
     ...(sangue === undefined ? {} : { sangue }),
     ...(valor.arrasto === true ? { arrasto: true } : {}),
     ...(valor.molhada === true ? { molhada: true } : {}),
+    ...(typeof valor.casasMolhadas === 'number' && Number.isFinite(valor.casasMolhadas) ? { casasMolhadas: limitarNaFaixa(valor.casasMolhadas, CASAS_MOLHADAS) } : {}),
     quem: valor.quem === 'todos' ? 'todos' : 'jogadores',
   }
 }

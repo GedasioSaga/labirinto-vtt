@@ -10,6 +10,7 @@
  */
 import type { LiquidoDaPoca, Poca } from '../types/mapa/pocas'
 import type { MarcaDeRastro, QuemDeixaRastro, RastrosDoMapa, TipoDeMarca } from '../types/mapa/rastros'
+import { limitarNaFaixa, type Faixa } from './faixa'
 import { pocaEm } from './pocas'
 
 export const DURACAO_MINIMA_MIN = 1
@@ -18,8 +19,8 @@ export const DURACAO_PADRAO_MIN = 20
 export const LIMIAR_PADRAO_DA_VIDA = 30
 /** Marcas por cena: passou disso, a mais velha sai (o peso do desenho e do fio fica parado). */
 export const TETO_DE_MARCAS = 600
-/** Quantas casas a pegada molhada segue depois de sair da poça. */
-export const CASAS_MOLHADAS = 6
+/** Quantas casas a pegada molhada segue depois de sair da poça (`RastrosDoMapa.casasMolhadas`, opção do mestre). */
+export const CASAS_MOLHADAS: Faixa = { minimo: 1, maximo: 20, padrao: 6 }
 /** Passo maior que isto é um salto do mestre (arrastou a ficha longe): só a casa de chegada ganha marca. */
 export const PASSO_MAXIMO_CASAS = 8
 /** Até esta fração da duração a marca fica inteira; depois desbota até sumir. */
@@ -36,6 +37,8 @@ export interface RastrosResolvidos {
   limiarDaVida: number
   arrasto: boolean
   molhada: boolean
+  /** As casas que a pegada molhada segue fora da poça (`CASAS_MOLHADAS`). */
+  casasMolhadas: number
   quem: QuemDeixaRastro
 }
 
@@ -59,6 +62,7 @@ export function rastrosDe(rastros: RastrosDoMapa | undefined): RastrosResolvidos
     limiarDaVida: limitarLimiar(rastros?.sangue?.limiarDaVida ?? LIMIAR_PADRAO_DA_VIDA),
     arrasto: rastros?.arrasto === true,
     molhada: rastros?.molhada === true,
+    casasMolhadas: limitarNaFaixa(rastros?.casasMolhadas ?? CASAS_MOLHADAS.padrao, CASAS_MOLHADAS),
     quem: rastros?.quem === 'todos' ? 'todos' : 'jogadores',
   }
 }
@@ -171,7 +175,7 @@ export function marcarPasso(
     const poca = config.molhada ? pocaEm(mundo.pocas, ponto, mundo.grid, passo.piso) : null
     if (poca !== null) {
       // Dentro da poça não há pegada: a água a apaga. Ao sair, a molhada segue.
-      molhada = { casas: CASAS_MOLHADAS, liquido: poca.liquido }
+      molhada = { casas: config.casasMolhadas, liquido: poca.liquido }
       continue
     }
     const tipo = tipoDaMarca(config, passo.ficha, molhada)

@@ -290,7 +290,7 @@ const OFICINA_QUE_MARTELA: MapData['regions'][number] = {
  * e voltam (o mapa grava o formato 4).
  */
 // RASTROS (mecânica 1): a configuração da cena vai ao arquivo (as marcas, não: são da sessão).
-const RASTROS_DA_MASMORRA: NonNullable<MapData['rastros']> = { ligado: true, duracaoMin: 45, pegadas: true, sangue: { ligado: true, limiarDaVida: 40 }, arrasto: true, quem: 'todos' }
+const RASTROS_DA_MASMORRA: NonNullable<MapData['rastros']> = { ligado: true, duracaoMin: 45, pegadas: true, sangue: { ligado: true, limiarDaVida: 40 }, arrasto: true, molhada: true, casasMolhadas: 9, quem: 'todos' }
 
 const GAS_DA_MASMORRA: NonNullable<MapData['gas']> = {
   casa: 64,
@@ -751,7 +751,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(reaberta.adventure?.jeitos, 'Meus jeitos (R2.4)').toEqual([JEITO_DO_GOBLIN])
     expect(reaberta.adventure?.percebemDoMundo, 'o que os jogadores percebem (mundo que muda)').toEqual({ luz: false, ouvirCasas: 3 })
     expect(mapaDaCenaDeFundo(MASMORRA).gas, 'o gás pintado (Perigo › Gás) volta com a grade, o oculto e a resposta pronta').toEqual(GAS_DA_MASMORRA)
-    expect(mapaDaCenaDeFundo(MASMORRA).rastros, 'os rastros da cena voltam com cada tipo, a duração e o limiar').toEqual(RASTROS_DA_MASMORRA)
+    expect(mapaDaCenaDeFundo(MASMORRA).rastros, 'os rastros da cena voltam com cada tipo, a duração, o limiar e as casas da pegada molhada').toEqual(RASTROS_DA_MASMORRA)
     expect(mapaDaCenaDeFundo(MASMORRA).tokens.find((t) => t.id === 't_goblin')?.semRastro, 'a ficha que não deixa rastro').toBe(true)
     expect(mapaDaCenaDeFundo(MASMORRA).regions, 'o som da sala (som pela porta) volta com o abafa, o texto e o vazamento').toEqual([OFICINA_QUE_MARTELA])
     expect(useMapStore.getState().map.aguas?.find((a) => a.id === idDaEnchente)?.enchente, 'a sala que inunda volta parada no nível guardado').toEqual(enchenteGravada)

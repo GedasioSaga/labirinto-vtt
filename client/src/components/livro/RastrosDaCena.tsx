@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { DURACAO_MAXIMA_MIN, DURACAO_MINIMA_MIN, LIMIAR_PADRAO_DA_VIDA, rastrosDe } from '../../regras/rastros'
+import { CASAS_MOLHADAS, DURACAO_MAXIMA_MIN, DURACAO_MINIMA_MIN, LIMIAR_PADRAO_DA_VIDA, rastrosDe } from '../../regras/rastros'
 import { useMapStore } from '../../stores/mapStore'
 import { useRastrosStore } from '../../stores/rastrosStore'
 import { cenaAbertaDaVida } from '../../stores/vidaStore'
@@ -19,8 +19,11 @@ const TEXTOS = {
   limiar: 'Abaixo de',
   arrasto: 'Risco de quem é arrastado (caído)',
   molhada: 'Pegada molhada ao sair de poça',
+  casasMolhadas: 'Por',
   limpar: 'Limpar rastros desta cena',
 } as const
+
+const casasNoTexto = (n: number): string => `${n} ${n === 1 ? 'casa' : 'casas'}`
 
 const QUEM: readonly { valor: QuemDeixaRastro; nome: string }[] = [
   { valor: 'jogadores', nome: 'Só jogadores' },
@@ -32,8 +35,9 @@ const LIMIAR_MAXIMO = 95
 
 /**
  * OS RASTROS DA CENA (mecânica 1) na página "Esta cena" do Livro: a chave, quanto duram, quem deixa e cada tipo de
- * marca, cada um liga e desliga. A pegada molhada só aparece com poça no mapa. "Limpar" tira as marcas da cena
- * (são da sessão, não do arquivo: não entra no desfazer). Cada deslizante arrastado é um passo só no desfazer.
+ * marca, cada um liga e desliga. A pegada molhada só aparece com poça no mapa, e o "por N casas" dela só com a chave
+ * ligada. "Limpar" tira as marcas da cena (são da sessão, não do arquivo: não entra no desfazer). Cada deslizante
+ * arrastado é um passo só no desfazer.
  */
 export function RastrosDaCena() {
   const salvos = useMapStore((s) => s.map.rastros)
@@ -45,6 +49,7 @@ export function RastrosDaCena() {
   const quemId = useId()
   const duracaoId = useId()
   const limiarId = useId()
+  const casasMolhadasId = useId()
   const sobreId = useId()
   return (
     <div className="lb-field" data-rastros-da-cena="">
@@ -104,6 +109,26 @@ export function RastrosDaCena() {
           </div>
           <Toggle label={TEXTOS.arrasto} checked={config.arrasto} onChange={(arrasto) => mudarRastros({ arrasto })} />
           {temPoca && <Toggle label={TEXTOS.molhada} checked={config.molhada} onChange={(molhada) => mudarRastros({ molhada })} />}
+          {temPoca && config.molhada && (
+            <div className="lb-regua-da-chave" data-casas-molhadas="">
+              <div className="lb-section__row">
+                <label className="lb-label" htmlFor={casasMolhadasId}>
+                  {TEXTOS.casasMolhadas}
+                </label>
+                <span className="lb-num">{casasNoTexto(config.casasMolhadas)}</span>
+              </div>
+              <input
+                id={casasMolhadasId}
+                className="lb-range"
+                type="range"
+                min={CASAS_MOLHADAS.minimo}
+                max={CASAS_MOLHADAS.maximo}
+                step={1}
+                value={config.casasMolhadas}
+                onChange={(event) => mudarRastros({ casasMolhadas: Number(event.target.value) }, 'rastros-casas-molhadas')}
+              />
+            </div>
+          )}
           <button type="button" className="lb-btn lb-btn--ghost" disabled={marcas === 0} onClick={() => useRastrosStore.getState().limpar(cenaAbertaDaVida())}>
             {TEXTOS.limpar}
           </button>
