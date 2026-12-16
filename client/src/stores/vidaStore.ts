@@ -40,6 +40,7 @@ import { useMapStore } from './mapStore'
 import { agoraDosNpcs, assinarPausa, usePausaDosNpcsStore } from './pausaDosNpcsStore'
 import { usePatrulhaAndandoStore } from './patrulhaAndandoStore'
 import { motorDosNpcs, regarAgenda, useRotinaAndandoStore } from './rotinaAndandoStore'
+import { emFundo } from './mudancaDeFundo'
 
 /**
  * O RELÓGIO DA VIDA (R0.1 de `docs/planos/imersao/ROTINA-ARQUITETURA.md`): um tique a
@@ -100,11 +101,16 @@ function cenasDaVida(): readonly CenaDaVida[] {
   return cenas.length > 0 ? cenas : [{ sceneId: MAPA_SOLTO, map: useMapStore.getState().map }]
 }
 
-/** Uma mudança de mesa (fora do Ctrl+Z) na cena `sceneId`: a aberta pelo mapa vivo, a de fundo pela aventura. */
+/**
+ * Uma mudança de mesa (fora do Ctrl+Z) na cena `sceneId`: a aberta pelo mapa vivo, a de fundo pela aventura. É de
+ * fundo (`emFundo`): a tela do editor a recebe como transição do React, sem refazer tudo num bloco a cada tique.
+ */
 function mudarNaCena(sceneId: string, transform: (map: MapData) => MapData): void {
   const aventura = useAdventureStore.getState()
-  if (aventura.adventure === null || sceneId === aventura.activeSceneId) useMapStore.getState().applyPlayerChange(transform)
-  else aventura.applyPlayerChangeToBackgroundScene(sceneId, transform)
+  emFundo(() => {
+    if (aventura.adventure === null || sceneId === aventura.activeSceneId) useMapStore.getState().applyPlayerChange(transform)
+    else aventura.applyPlayerChangeToBackgroundScene(sceneId, transform)
+  })
 }
 
 /** As fichas que não andam agora: as que um jogador segura e as que o mestre arrasta. */

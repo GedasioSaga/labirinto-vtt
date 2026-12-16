@@ -3,6 +3,7 @@ import { NO_GROUPS } from '../lib/itemGroups'
 import { temPisos } from '../lib/pisos'
 import { selectAlignableUnitCount, useMapStore } from '../stores/mapStore'
 import { useArrivalTextSettings } from '../stores/useArrivalTextSettings'
+import { useMapaDaTela } from './useMapaDaTela'
 
 /**
  * O QUE O EDITOR LÊ DA STORE DO MAPA: o mapa aberto, o piso, a ferramenta, a
@@ -13,7 +14,8 @@ import { useArrivalTextSettings } from '../stores/useArrivalTextSettings'
 export function useLeiturasDoMapa() {
   const showGrid = useMapStore((state) => state.map.showGrid)
   const setShowGrid = useMapStore((state) => state.setShowGrid)
-  const map = useMapStore((state) => state.map)
+  // O mapa pela tela: a mudança de fundo (o tique da vida) entra como transição do React (`useMapaDaTela.ts`).
+  const map = useMapaDaTela()
   const pisoAtivo = useMapStore((state) => state.pisoAtivo)
   const mapaTemPisos = useMemo(() => temPisos(map), [map])
   const setBackground = useMapStore((state) => state.setBackground)
