@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import type { Token } from '../../types/map'
 import { JEITOS_DA_FICHA } from '../../types/mapa/diaDaFicha'
+import { PERIODOS } from '../../lib/periodo'
 import { linhaDoPeriodo } from '../../regras/vida/jeitos'
 import { useMapStore } from '../../stores/mapStore'
 import {
@@ -21,7 +22,6 @@ export interface DiaDaFichaControlsProps {
   token: Token
 }
 
-const HORAS = ['dia', 'tarde', 'noite'] as const
 
 /**
  * O DIA DELE, na ficha do NPC (rotina de NPC, R2): "Passar para o dia dele" tira a ficha da rotina e da ronda de hoje
@@ -64,7 +64,7 @@ export function DiaDaFichaControls({ token }: DiaDaFichaControlsProps) {
       </div>
       {dia !== undefined && (
         <dl className="lb-dia-da-ficha__horas" aria-label="O dia dele">
-          {HORAS.map((hora) => (
+          {PERIODOS.map((hora) => (
             <div key={hora} className="lb-dia-da-ficha__hora">
               <dt className="lb-label">{NOME_DA_HORA[hora]}</dt>
               <dd className="lb-field__hint">{textoDaLinha(linhaDoPeriodo(dia, hora))}</dd>

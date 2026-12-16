@@ -10,6 +10,8 @@ import { fazerDaArea, quantosNaHora } from './area'
 import { type AlvoDoFazer, alvoDoFazer } from './fazer'
 import {
   CORPO_DO_FIGURANTE,
+  ESPERA_NO_PONTO_MIN_MS,
+  ESPERA_NO_PONTO_SORTEIO_MS,
   type Figurante,
   MAIOR_PASSO_DA_VIDA_MS,
   type Ponto,
@@ -78,8 +80,6 @@ const GIRO_POR_SEGUNDO = 7
 const ESPERA_AO_NASCER_MS = 6000
 const ESPERA_SEM_PONTO_MS = 3000
 const ESPERA_SEM_CAMINHO_MS = 2000
-const ESPERA_NO_PONTO_MIN_MS = 2000
-const ESPERA_NO_PONTO_SORTEIO_MS = 7000
 /** Desiste do alvo depois de 2,5 vezes o tempo do caminho, mais 4 s (o `presoEm` do protótipo). */
 const FOLGA_DO_CAMINHO = 2.5
 const FOLGA_FIXA_MS = 4000

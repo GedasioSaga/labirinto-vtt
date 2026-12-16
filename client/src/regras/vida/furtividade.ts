@@ -44,17 +44,16 @@ export function folegoQueResta(f: Furtividade, casasNaJanela: number): number {
   return Math.max(0, f.folego.casas - Math.max(0, casasNaJanela))
 }
 
-/** A fração do fôlego que sobra (0 a 1) para a tela dela; `null` = sem fôlego nesta cena. */
-export function folegoNaTela(f: Furtividade, casasNaJanela: number): number | null {
-  if (!folegoVale(f)) return null
-  return folegoQueResta(f, casasNaJanela) / f.folego.casas
-}
-
 /** O alcance do anel do passo (casas) para quem andou `casasEm3s`; 0 = parado ou anel desligado. */
 export function alcanceDoAnel(f: Furtividade, casasEm3s: number): number {
   if (!f.ligada || !f.anel.ligado) return 0
   return alcanceDoPasso(casasEm3s)
 }
+
+/** O medidor tem 4 degraus; o guarda com ela na mão (alcançou, prendeu) mostra o cheio. */
+export const GRAU_MAXIMO_DO_MEDIDOR = 4
+/** A distância do "Te viram" vai no fio presa a isto (casas). */
+export const CASAS_NO_FIO_MAXIMAS = 99
 
 /** O degrau do medidor (0 a 4) para uma suspeita de 0 a 100: 0 abaixo de 8, 1 até 30, 2 até 60, 3 até 100, 4 cheio. */
 export function grauDoMedidor(suspeita: number): 0 | 1 | 2 | 3 | 4 {
@@ -62,7 +61,7 @@ export function grauDoMedidor(suspeita: number): 0 | 1 | 2 | 3 | 4 {
   if (suspeita < 30) return 1
   if (suspeita < 60) return 2
   if (suspeita < 100) return 3
-  return 4
+  return GRAU_MAXIMO_DO_MEDIDOR
 }
 
 export type PorQueNaoPedra = 'desligada' | 'espera' | 'longe' | 'naoVe'
@@ -103,41 +102,37 @@ export function perigoAteVendo(f: Furtividade, agora: number): number {
 
 // ------------------------------------------------------------------------------------------- leitura do arquivo
 
-function ehRegistro(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v)
-}
-
 function numeroEntre(v: unknown, limite: { readonly min: number; readonly max: number }): number | undefined {
   return typeof v === 'number' && Number.isFinite(v) && v >= limite.min && v <= limite.max ? v : undefined
 }
 
 /** A furtividade lida do disco; `null` = torta. Cada efeito torto sai (volta ao padrão) e os bons ficam. */
 export function lerFurtividade(valor: unknown): FurtividadeDaCena | null {
-  if (!ehRegistro(valor) || typeof valor.ligada !== 'boolean') return null
+  if (!isRecord(valor) || typeof valor.ligada !== 'boolean') return null
   const f: FurtividadeDaCena = { ligada: valor.ligada }
   const L = LIMITES_DA_FURTIVIDADE
   const folego = valor.folego
-  if (ehRegistro(folego) && typeof folego.ligado === 'boolean') {
+  if (isRecord(folego) && typeof folego.ligado === 'boolean') {
     const casas = numeroEntre(folego.casas, L.folegoCasas)
     const segundos = numeroEntre(folego.segundos, L.folegoSegundos)
     if (casas !== undefined && segundos !== undefined) f.folego = { ligado: folego.ligado, casas, segundos }
   }
   const pedra = valor.pedra
-  if (ehRegistro(pedra) && typeof pedra.ligada === 'boolean') {
+  if (isRecord(pedra) && typeof pedra.ligada === 'boolean') {
     const alcance = numeroEntre(pedra.alcance, L.pedraAlcance)
     const distancia = numeroEntre(pedra.distancia, L.pedraDistancia)
     const esperaS = numeroEntre(pedra.esperaS, L.pedraEsperaS)
     if (alcance !== undefined && distancia !== undefined && esperaS !== undefined) f.pedra = { ligada: pedra.ligada, alcance, distancia, esperaS }
   }
   const lanterna = valor.lanterna
-  if (ehRegistro(lanterna) && typeof lanterna.ligada === 'boolean') {
+  if (isRecord(lanterna) && typeof lanterna.ligada === 'boolean') {
     const raio = numeroEntre(lanterna.raio, L.lanternaRaio)
     if (raio !== undefined) f.lanterna = { ligada: lanterna.ligada, raio }
   }
   const anel = valor.anel
-  if (ehRegistro(anel) && typeof anel.ligado === 'boolean') f.anel = { ligado: anel.ligado }
+  if (isRecord(anel) && typeof anel.ligado === 'boolean') f.anel = { ligado: anel.ligado }
   const borda = valor.borda
-  if (ehRegistro(borda) && typeof borda.ligada === 'boolean') {
+  if (isRecord(borda) && typeof borda.ligada === 'boolean') {
     const segundos = numeroEntre(borda.segundos, L.bordaSegundos)
     if (segundos !== undefined) f.borda = { ligada: borda.ligada, segundos }
   }
@@ -185,14 +180,14 @@ export function lerFurtividadeNoFio(valor: unknown): FurtividadeNoFio | null | u
     if (!Array.isArray(m) || m.length > MEDIDOR_NO_FIO_MAX) return null
     const medidor: [string, number][] = []
     for (const item of m) {
-      if (!Array.isArray(item) || item.length !== 2 || typeof item[0] !== 'string' || !inteiroEntre(item[1], 1, 4)) return null
+      if (!Array.isArray(item) || item.length !== 2 || typeof item[0] !== 'string' || !inteiroEntre(item[1], 1, GRAU_MAXIMO_DO_MEDIDOR)) return null
       medidor.push([item[0], item[1]])
     }
     lido.m = medidor
   }
   if (v !== undefined) {
     if (v === 1) lido.v = 1
-    else if (Array.isArray(v) && v.length === 3 && inteiroEntre(v[0], 0, 99) && inteiroEntre(v[1], 0, 1) && inteiroEntre(v[2], 0, JEITOS_NO_FIO.length - 1)) lido.v = [v[0], v[1], v[2]]
+    else if (Array.isArray(v) && v.length === 3 && inteiroEntre(v[0], 0, CASAS_NO_FIO_MAXIMAS) && inteiroEntre(v[1], 0, 1) && inteiroEntre(v[2], 0, JEITOS_NO_FIO.length - 1)) lido.v = [v[0], v[1], v[2]]
     else return null
   }
   if (b !== undefined) { if (b !== 1) return null; lido.b = 1 }

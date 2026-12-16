@@ -1,4 +1,5 @@
 import type { JeitoDeAndar } from '../../lib/vida/furtividade'
+import { GRAU_MAXIMO_DO_MEDIDOR } from '../../regras/vida/furtividade'
 
 /**
  * OS TEXTOS DA FURTIVIDADE (R5, `docs/design/imersao/rotina/DESENHO.md` §5 e §7): a página Cena do mestre e a tela do
@@ -33,6 +34,18 @@ export function resumoDoFolego(casas: number, segundos: number): string {
 // ---------------------------------------------------------------------------------------------- a tela do jogador
 
 export const TE_VIRAM = 'Te viram'
+
+/** O anel do passo: a dica e o texto ("Parada: sem som", "Passo: 1 casa", "Passo: 3 casas"). */
+export const DICA_DO_ANEL = 'O seu passo soa até aqui'
+export function passoNoAnel(casas: number): string {
+  return casas === 0 ? 'Parada: sem som' : `Passo: ${casas} ${casas === 1 ? 'casa' : 'casas'}`
+}
+
+/** O medidor de um guarda que ela vê: "Tomé: 2 de 4"; sem nome, "Guarda". */
+export const GUARDA_SEM_NOME = 'Guarda'
+export function grauDoGuarda(nome: string, grau: number): string {
+  return `${nome}: ${grau} de ${GRAU_MAXIMO_DO_MEDIDOR}`
+}
 
 const PALAVRA_DO_ANDAR: Record<JeitoDeAndar, string> = { parado: 'sem se mexer', devagar: 'devagar', andando: 'andando', correndo: 'correndo' }
 

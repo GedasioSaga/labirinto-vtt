@@ -81,6 +81,9 @@ export interface Figurante {
   esperaNoAlvoMs?: number
 }
 
+/** Quem chega ao ponto do passeio espera isto, mais um sorteio de até `ESPERA_NO_PONTO_SORTEIO_MS` (figurante e ficha com vida). */
+export const ESPERA_NO_PONTO_MIN_MS = 2000
+export const ESPERA_NO_PONTO_SORTEIO_MS = 7000
 /** A velocidade de quem foge de um susto, em casas por segundo (o `gente.foge` do protótipo). */
 export const VELOCIDADE_DA_FUGA = 4
 

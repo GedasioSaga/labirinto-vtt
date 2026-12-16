@@ -9,6 +9,7 @@ import { QUANTIDADE_DO_NIVEL, NIVEIS_DA_GENTE, FAZERES_DA_GENTE, VOLTA_MAXIMA_DO
 import { FORCA_MAXIMA_DO_BALANCO, FORCA_MINIMA_DO_BALANCO, LUGARES_DA_GENTE, type AreaDeGente } from '../../types/mapa/vida'
 import { areaDaSala, fazerDaArea, horaDaArea, nivelDaArea, quantosNaHora, sustoDaArea } from '../../lib/vida/gente/area'
 import { lugarDaSala } from '../../lib/vida/gente/lugar'
+import { PERIODOS } from '../../lib/periodo'
 import { periodoDaSessao, useAdventureStore } from '../../stores/adventureStore'
 import { useEscolhaNoMapaStore } from '../../stores/escolhaNoMapaStore'
 import { useMapStore } from '../../stores/mapStore'
@@ -23,7 +24,6 @@ export interface GenteDaSalaProps {
   salaId: string
 }
 
-const HORAS = ['dia', 'tarde', 'noite'] as const
 
 export function GenteDaSala({ salaId }: GenteDaSalaProps) {
   const area = useMapStore((s) => areaDaSala(s.map, salaId))
@@ -163,7 +163,7 @@ function AjustesDaArea({ area, salaId }: { area: AreaDeGente; salaId: string }) 
   return (
     <div className="lb-gente__ajustes-corpo">
       <Toggle label={R.POR_HORA} checked={hora.ligada} onChange={(ligada) => mudar(area.id, { porHora: { ...hora, ligada } })} />
-      {HORAS.map((h) => (
+      {PERIODOS.map((h) => (
         <Deslizante
           key={h}
           rotulo={R.NOME_DA_HORA[h]}

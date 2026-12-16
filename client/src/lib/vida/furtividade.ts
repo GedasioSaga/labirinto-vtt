@@ -1,7 +1,8 @@
 import type { MapData, Token } from '../../types/map'
 import type { Periodo } from '../../types/mapa/ambiente'
 import type { FurtividadeDaCena } from '../../types/mapa/furtividade'
-import { CASAS_POR_PASSO, type Furtividade, type FurtividadeNoFio, JEITOS_NO_FIO, alcanceDoAnel, bordaAcesa, grauDoMedidor, perigoAteVendo } from '../../regras/vida/furtividade'
+import { CASAS_NO_FIO_MAXIMAS, CASAS_POR_PASSO, type Furtividade, type FurtividadeNoFio, GRAU_MAXIMO_DO_MEDIDOR, JEITOS_NO_FIO, alcanceDoAnel, bordaAcesa, grauDoMedidor, perigoAteVendo } from '../../regras/vida/furtividade'
+import { ANEL_DO_PASSO, PARADO_ATE_CASAS } from '../../regras/vida/passo'
 import { segmentsIntersect } from '../collision'
 import { fichaNaLuz } from '../luzNaFicha'
 import { fichasNaCamadaDoJogador } from '../nevoa/escondidoDosJogadores'
@@ -9,7 +10,7 @@ import { pisoDe } from '../pisos'
 import { segmentosDoPiso } from './cones'
 import { type OuvidosDoGuarda, barulhoNaCena } from './barulho'
 import type { FichaComVida, FichasComVida } from './fichas'
-import { emVolta, type EventoDoGuarda } from './guarda'
+import { ehGuarda, emVolta, type EventoDoGuarda } from './guarda'
 import type { AndarDoJogador } from './olhosNaCena'
 import { salaOnde } from './sala'
 import type { SuspeitaDeUm } from './suspeita'
@@ -68,13 +69,11 @@ export type FurtividadeDasFichas = ReadonlyMap<string, FurtividadeDaFicha>
 
 /** O jeito de andar pelas casas andadas nos últimos 3 s (os degraus do anel, `regras/vida/passo.ts`). */
 export function jeitoDeAndar(casasEm3s: number): JeitoDeAndar {
-  if (!(casasEm3s > 0.2)) return 'parado'
-  if (casasEm3s <= 3) return 'devagar'
-  if (casasEm3s <= 8) return 'andando'
+  if (!(casasEm3s > PARADO_ATE_CASAS)) return 'parado'
+  if (casasEm3s <= ANEL_DO_PASSO.devagar.ateCasas) return 'devagar'
+  if (casasEm3s <= ANEL_DO_PASSO.andando.ateCasas) return 'andando'
   return 'correndo'
 }
-
-const ehGuarda = (t: Token): boolean => t.vida?.jeito === 'guarda'
 
 /**
  * O guarda está na tela dela? Mesmo piso, à mostra para os jogadores, fora de sala secreta que não é a dela e com a
@@ -278,7 +277,7 @@ export function telasDaFurtividade(e: EntradaDaTela): Map<string, FurtividadeNoF
       const guarda = porId.get(gid)
       if (guarda === undefined || !guardaNaTelaDela(e.map, ela, guarda)) continue
       const fase = ficha.guarda?.alvo === id ? ficha.guarda.fase : undefined
-      const grau = fase !== undefined && PEGA.has(fase) ? 4 : grauDoMedidor(e.suspeitas.get(gid)?.get(id)?.valor ?? 0)
+      const grau = fase !== undefined && PEGA.has(fase) ? GRAU_MAXIMO_DO_MEDIDOR : grauDoMedidor(e.suspeitas.get(gid)?.get(id)?.valor ?? 0)
       if (grau > 0) medidor.push([gid, grau])
       if (fase === 'alcancou') tela.al = guarda.name
       if (fase === 'prendeu') tela.p = 1
@@ -286,7 +285,7 @@ export function telasDaFurtividade(e: EntradaDaTela): Map<string, FurtividadeNoF
     if (medidor.length > 0) tela.m = medidor.sort((x, y) => (x[0] < y[0] ? -1 : 1))
     const visto = estado.teViram
     if (visto !== null && visto.ate > e.agora) {
-      tela.v = e.f.contarComoFoiVisto ? [Math.min(99, Math.round(visto.como.casas)), visto.como.noClaro ? 1 : 0, JEITOS_NO_FIO.indexOf(visto.como.andar)] : 1
+      tela.v = e.f.contarComoFoiVisto ? [Math.min(CASAS_NO_FIO_MAXIMAS, Math.round(visto.como.casas)), visto.como.noClaro ? 1 : 0, JEITOS_NO_FIO.indexOf(visto.como.andar)] : 1
     }
     if (bordaAcesa(e.f, estado.perigoAte, e.agora)) tela.b = 1
     telas.set(id, tela)

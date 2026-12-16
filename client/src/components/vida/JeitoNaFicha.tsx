@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { temCone } from '../../lib/vida/cones'
+import { corDaFicha } from '../../regras/vida/corDoJeito'
 import { jeitoSalvoDaVida, nomeDoJeitoSalvo } from '../../regras/vida/meusJeitos'
 import { rondaDoDia } from '../../regras/vida/ronda'
 import { useAdventureStore } from '../../stores/adventureStore'
@@ -31,11 +32,6 @@ import './jeitos.css'
 export interface JeitoNaFichaProps {
   token: Token
   vida: VidaDaFicha
-}
-
-/** A cor da ficha na tela do mestre: a dela, ou a do jeito. */
-export function corDaFicha(vida: VidaDaFicha): string | null {
-  return vida.cor ?? (vida.jeito === undefined ? null : COR_DO_JEITO[vida.jeito])
 }
 
 /** "Guardar em Meus jeitos": o nome nasce sugerido ("Guarda do Tomé"); Enter guarda, Esc desiste. */

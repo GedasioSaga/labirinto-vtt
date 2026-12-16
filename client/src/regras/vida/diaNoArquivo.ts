@@ -1,4 +1,5 @@
 import type { Periodo } from '../../types/map'
+import { isRecord } from '../../lib/fio/validar'
 import { type DiaDaFicha, FAZERES_DO_DIA, type MarcasDoJeito, type FazerDoDia, JEITOS_DA_FICHA, type JeitoDaFicha, type LinhaDoDia, type OndeDoDia, type PontoDoDia } from '../../types/mapa/diaDaFicha'
 
 /**
@@ -7,23 +8,20 @@ import { type DiaDaFicha, FAZERES_DO_DIA, type MarcasDoJeito, type FazerDoDia, J
  * `lib/doMapFile/vidaDoArquivo.ts`. Puro (muro `regras-puras`).
  */
 
-/** Teto do tamanho de um id lido do disco (sala, objeto): ids são curtos. */
-const ID_MAXIMO = 200
+/** Teto do tamanho de um id lido do disco (sala, objeto, área): ids são curtos. */
+export const ID_MAXIMO = 200
 /** Teto de pontos de uma ronda lida do disco (o palpite faz até 5; o lápis do R2.4, mais). */
 export const PONTOS_DA_RONDA_NO_ARQUIVO = 32
 /** Teto do raio do "passeia por perto", em casas. */
 const RAIO_MAXIMO_CASAS = 50
 const PERIODOS_DO_DIA: readonly Periodo[] = ['dia', 'tarde', 'noite']
 
-function ehRegistro(valor: unknown): valor is Record<string, unknown> {
-  return typeof valor === 'object' && valor !== null && !Array.isArray(valor)
-}
-
 function numero(valor: unknown): valor is number {
   return typeof valor === 'number' && Number.isFinite(valor)
 }
 
-function idBom(valor: unknown): valor is string {
+/** Um id do disco: texto não vazio de até `ID_MAXIMO` letras. */
+export function idBom(valor: unknown): valor is string {
   return typeof valor === 'string' && valor.length > 0 && valor.length <= ID_MAXIMO
 }
 
@@ -37,12 +35,12 @@ export function lerJeito(valor: unknown): JeitoDaFicha | undefined {
 }
 
 function lerPonto(valor: unknown): PontoDoDia | null {
-  if (!ehRegistro(valor) || !numero(valor.x) || !numero(valor.y)) return null
+  if (!isRecord(valor) || !numero(valor.x) || !numero(valor.y)) return null
   return { x: valor.x, y: valor.y }
 }
 
 function lerOnde(valor: unknown): OndeDoDia | null {
-  if (!ehRegistro(valor)) return null
+  if (!isRecord(valor)) return null
   const ponto = lerPonto(valor)
   switch (valor.t) {
     case 'ponto':
@@ -66,7 +64,7 @@ function lerOnde(valor: unknown): OndeDoDia | null {
 }
 
 function lerLinha(valor: unknown): LinhaDoDia | null {
-  if (!ehRegistro(valor)) return null
+  if (!isRecord(valor)) return null
   const faz: FazerDoDia | undefined = umDe(FAZERES_DO_DIA, valor.faz)
   const onde = lerOnde(valor.onde)
   return faz === undefined || onde === null ? null : { faz, onde }
@@ -74,7 +72,7 @@ function lerLinha(valor: unknown): LinhaDoDia | null {
 
 /** O dia; `undefined` = ausente ou torto (uma hora torta tira o dia inteiro: meio dia não vale). */
 export function lerDia(valor: unknown): DiaDaFicha | undefined {
-  if (!ehRegistro(valor)) return undefined
+  if (!isRecord(valor)) return undefined
   const [dia, tarde, noite] = PERIODOS_DO_DIA.map((periodo) => lerLinha(valor[periodo]))
   if (dia === null || dia === undefined || tarde === null || tarde === undefined || noite === null || noite === undefined) return undefined
   const lido: DiaDaFicha = { dia, tarde, noite }

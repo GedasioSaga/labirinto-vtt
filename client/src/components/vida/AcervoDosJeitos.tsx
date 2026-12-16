@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { createPortal } from 'react-dom'
+import { corOuDoJeito } from '../../regras/vida/corDoJeito'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
 import { useToastStore } from '../../stores/toastStore'
@@ -141,7 +142,7 @@ export function AcervoDosJeitos() {
     </button>
   )
 
-  const corDoSalvo = (salvo: JeitoSalvo) => salvo.cor ?? COR_DO_JEITO[salvo.base]
+  const corDoSalvo = (salvo: JeitoSalvo) => corOuDoJeito(salvo.cor, salvo.base)
 
   return (
     <section className="lb-jeitos" aria-label={TITULO_DOS_JEITOS}>
@@ -178,7 +179,7 @@ export function AcervoDosJeitos() {
               if (no !== null) posicionar(no, ultimoRef.current)
             }}
             className="lb-jeitos__fantasma" aria-hidden="true">
-            <span className="lb-jeitos__bola" style={{ background: noGesto.salvo?.cor ?? COR_DO_JEITO[noGesto.base] }} />
+            <span className="lb-jeitos__bola" style={{ background: corOuDoJeito(noGesto.salvo?.cor, noGesto.base) }} />
             <b>{noGesto.nome}</b>
           </div>,
           document.body,

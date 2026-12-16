@@ -23,7 +23,8 @@ import {
   VOLTA_MAXIMA_DO_SUSTO,
   VOLTA_MINIMA_DO_SUSTO,
 } from '../../types/mapa/genteDeFundo'
-import { lerDia, lerJeito, lerMarcasDoJeito } from '../../regras/vida/diaNoArquivo'
+import { idBom, lerDia, lerJeito, lerMarcasDoJeito } from '../../regras/vida/diaNoArquivo'
+import { isRecord } from '../fio/validar'
 import { lerFurtividade } from '../../regras/vida/furtividade'
 
 /**
@@ -35,20 +36,9 @@ import { lerFurtividade } from '../../regras/vida/furtividade'
 const opcionalDaFicha = leitorTolerante('arquivo:mapa.tokens')
 const opcionalDoMapa = leitorTolerante('arquivo:mapa')
 
-/** Teto do tamanho de um id lido do disco: id de sala e de área são curtos. */
-const ID_MAXIMO = 200
-
-function ehRegistro(valor: unknown): valor is Record<string, unknown> {
-  return typeof valor === 'object' && valor !== null && !Array.isArray(valor)
-}
-
-function idBom(valor: unknown): valor is string {
-  return typeof valor === 'string' && valor.length > 0 && valor.length <= ID_MAXIMO
-}
-
 /** A vida da ficha; `null` = torta. O jeito e o dia (R2) tortos saem sozinhos, e a vida fica. */
 function lerVida(valor: unknown): VidaDaFicha | null {
-  if (!ehRegistro(valor)) return null
+  if (!isRecord(valor)) return null
   if (valor.sala !== undefined && !idBom(valor.sala)) return null
   const vida: VidaDaFicha = valor.sala === undefined ? {} : { sala: valor.sala }
   const jeito = lerJeito(valor.jeito)
@@ -68,7 +58,7 @@ function lerVida(valor: unknown): VidaDaFicha | null {
 
 /** Uma área de gente; `null` = torta. */
 function lerArea(valor: unknown): AreaDeGente | null {
-  if (!ehRegistro(valor) || !idBom(valor.id) || !idBom(valor.sala)) return null
+  if (!isRecord(valor) || !idBom(valor.id) || !idBom(valor.sala)) return null
   const { quantidade, ligada } = valor
   if (typeof quantidade !== 'number' || !Number.isInteger(quantidade) || quantidade < 0 || quantidade > QUANTIDADE_MAXIMA_DA_AREA) return null
   if (ligada !== undefined && typeof ligada !== 'boolean') return null
@@ -95,7 +85,7 @@ function numeroEntre(valor: unknown, min: number, max: number): number | undefin
 }
 
 function lerPorHora(valor: unknown): GenteNaHora | undefined {
-  if (!ehRegistro(valor) || typeof valor.ligada !== 'boolean') return undefined
+  if (!isRecord(valor) || typeof valor.ligada !== 'boolean') return undefined
   const dia = numeroEntre(valor.dia, 0, PORCENTAGEM_MAXIMA_DA_HORA)
   const tarde = numeroEntre(valor.tarde, 0, PORCENTAGEM_MAXIMA_DA_HORA)
   const noite = numeroEntre(valor.noite, 0, PORCENTAGEM_MAXIMA_DA_HORA)
@@ -104,20 +94,20 @@ function lerPorHora(valor: unknown): GenteNaHora | undefined {
 }
 
 function lerSusto(valor: unknown): SustoDaGente | undefined {
-  if (!ehRegistro(valor) || typeof valor.ligado !== 'boolean') return undefined
+  if (!isRecord(valor) || typeof valor.ligado !== 'boolean') return undefined
   const volta = numeroEntre(valor.volta, VOLTA_MINIMA_DO_SUSTO, VOLTA_MAXIMA_DO_SUSTO)
   return volta === undefined ? undefined : { ligado: valor.ligado, volta }
 }
 
 function lerRoupaDoLugar(valor: unknown): RoupaDoLugar | undefined {
-  if (!ehRegistro(valor) || typeof valor.ligada !== 'boolean') return undefined
+  if (!isRecord(valor) || typeof valor.ligada !== 'boolean') return undefined
   const roupa: RoupaDoLugar = { ligada: valor.ligada }
   if (typeof valor.lugar === 'string' && (LUGARES_DA_GENTE as readonly string[]).includes(valor.lugar)) roupa.lugar = valor.lugar as LugarDaGente
   return roupa
 }
 
 function lerBalanco(valor: unknown): BalancoDaGente | undefined {
-  if (!ehRegistro(valor) || typeof valor.ligado !== 'boolean' || typeof valor.forca !== 'number' || !Number.isFinite(valor.forca)) return undefined
+  if (!isRecord(valor) || typeof valor.ligado !== 'boolean' || typeof valor.forca !== 'number' || !Number.isFinite(valor.forca)) return undefined
   return { ligado: valor.ligado, forca: Math.min(FORCA_MAXIMA_DO_BALANCO, Math.max(FORCA_MINIMA_DO_BALANCO, valor.forca)) }
 }
 
@@ -153,12 +143,12 @@ function custoDoSom(valor: unknown): number | undefined {
 
 /** A vida da cena (R3); `null` = torta. Cada ajuste torto sai sozinho (volta ao padrão), e os bons ficam. */
 function lerVidaDaCena(valor: unknown): VidaDaCena | null {
-  if (!ehRegistro(valor)) return null
+  if (!isRecord(valor)) return null
   const v: VidaDaCena = {}
   const ruido = MODOS_DO_BARULHO.find((m) => m === valor.ruido)
   if (ruido !== undefined) v.ruido = ruido
   if (typeof valor.secretaSegura === 'boolean') v.secretaSegura = valor.secretaSegura
-  if (ehRegistro(valor.som)) {
+  if (isRecord(valor.som)) {
     const porta = custoDoSom(valor.som.porta)
     const parede = custoDoSom(valor.som.parede)
     if (porta !== undefined && parede !== undefined) v.som = { porta, parede }

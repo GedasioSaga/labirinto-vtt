@@ -34,8 +34,6 @@ export interface OuvidosDoGuarda {
   ariscoAte: number
 }
 
-export const SEM_OUVIDOS: OuvidosDoGuarda = { ouvidos: [], ariscoAte: 0 }
-
 /** O guarda está arisco agora (soma na suspeita, `lib/vida/suspeita.ts`). */
 export function estaArisco(o: OuvidosDoGuarda | undefined, agora: number): boolean {
   return o !== undefined && o.ariscoAte > agora

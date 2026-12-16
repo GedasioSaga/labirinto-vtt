@@ -4,8 +4,11 @@
  */
 import type { FazerDaGente, NivelDaGente } from '../../types/mapa/genteDeFundo'
 import type { LugarDaGente } from '../../types/mapa/vida'
+import { NOME_DA_HORA } from '../vida/rotulosDaVida'
 
-export const TITULO_DA_GENTE = 'Gente de fundo'
+/** O nome da hora é um só, o da vida (`components/vida/rotulosDaVida.ts`). */
+export { NOME_DA_HORA }
+
 export const DICA_SEM_GENTE = 'Gente que anda pela sala, sem ficha. Ninguém nasce à vista dos jogadores: chegam andando.'
 export const ROTULO_DO_NIVEL = 'Quanta gente'
 export const NOME_DO_NIVEL: Readonly<Record<NivelDaGente, string>> = { pouca: 'Pouca', media: 'Média', cheia: 'Cheia' }
@@ -25,7 +28,6 @@ export const DICA_DO_FALO = 'Clique num figurante no mapa: ele vira ficha no mes
 export const TIRAR_A_GENTE = 'Tirar a gente'
 export const AJUSTES = 'Ajustes'
 export const POR_HORA = 'Muda com a hora'
-export const NOME_DA_HORA = { dia: 'Dia', tarde: 'Tarde', noite: 'Noite' } as const
 export const ROUPA_DO_LUGAR = 'Roupa do lugar'
 export const LUGAR_DO_MAPA = 'Pelo mapa'
 export const NOME_DO_LUGAR: Readonly<Record<LugarDaGente, string>> = {

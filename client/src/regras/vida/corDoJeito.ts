@@ -17,6 +17,11 @@ export const COR_DO_JEITO: Readonly<Record<JeitoDaFicha, string>> = {
   bicho: '#8d7a5c',
 }
 
+/** A cor que o mestre escolheu, ou a do jeito de base (o Acervo e o fantasma do arrastar). */
+export function corOuDoJeito(cor: string | undefined, base: JeitoDaFicha): string {
+  return cor ?? COR_DO_JEITO[base]
+}
+
 /** A cor da ficha com vida: a que o mestre escolheu para ela, ou a do jeito; `null` = sem cor nem jeito. */
 export function corDaFicha(vida: VidaDaFicha): string | null {
   return vida.cor ?? (vida.jeito === undefined ? null : COR_DO_JEITO[vida.jeito])

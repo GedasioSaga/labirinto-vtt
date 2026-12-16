@@ -6,7 +6,7 @@ import { fichasNaCamadaDoJogador } from '../nevoa/escondidoDosJogadores'
 import { pisoDe } from '../pisos'
 import { estaArisco, type OuvidosDoGuarda } from './barulho'
 import { segmentosDoPiso } from './cones'
-import { type AjusteDoGuarda, estranhaDeNovoEm, GUARDA } from './guarda'
+import { type AjusteDoGuarda, ehGuarda, estranhaDeNovoEm, GUARDA } from './guarda'
 import type { FichaComVida, FichasComVida } from './fichas'
 import { salaOnde } from './sala'
 import { acabouDeEstranhar, distanciaNoCone, type NivelDaCena, passoDaSuspeita, SUSPEITA_ZERO, type SuspeitaDeUm } from './suspeita'
@@ -66,8 +66,6 @@ export interface OlhosNaCena {
   /** R4.1: a que distância (casas) cada guarda vê cada ficha neste tique (no cone e com a linha livre). */
   vendo: Map<string, ReadonlyMap<string, number>>
 }
-
-const ehGuarda = (t: Token): boolean => t.vida?.jeito === 'guarda'
 
 export function olhosNaCena(e: EntradaDosOlhos): OlhosNaCena {
   const { map } = e

@@ -10,7 +10,7 @@ import { estaCongelada } from '../../regras/congelado'
 import { chaveDaLinha, ESPERA_NA_RONDA_MS, FORA_DO_LUGAR_CASAS, linhaDeAgora, lugarFixo, pontoDaRondaMaisPerto, pontoDoPasseio } from './dia'
 import { type AjusteDoGuarda, GUARDA, type GuardaAtivo, guardaAndaSozinho, olharEmVolta, passoDoGuardaAtivo, semVolta } from './guarda'
 import { salaDaVida, salaOnde, sortearPontoNaSala } from './sala'
-import { MAIOR_PASSO_DA_VIDA_MS, PASSO_DA_VIDA_MS, type Ponto, type Sorte, VELOCIDADE_DA_FICHA_COM_VIDA } from './tipos'
+import { ESPERA_NO_PONTO_MIN_MS, ESPERA_NO_PONTO_SORTEIO_MS, MAIOR_PASSO_DA_VIDA_MS, PASSO_DA_VIDA_MS, type Ponto, type Sorte, VELOCIDADE_DA_FICHA_COM_VIDA } from './tipos'
 
 /**
  * A FICHA COM VIDA (R0.1): no motor mínimo ela passeia na sala dela como o figurante —
@@ -91,8 +91,6 @@ export interface TiqueDasFichas {
 
 const ESPERA_SEM_SALA_MS = 3000
 const ESPERA_DEPOIS_DE_DESISTIR_MS = 2000
-const ESPERA_NO_PONTO_MIN_MS = 2000
-const ESPERA_NO_PONTO_SORTEIO_MS = 7000
 
 /** O nome do pedido de caminho da ficha com vida na agenda do motor (a rotina e a patrulha usam outros). */
 export function chaveDaVida(tokenId: string): string {

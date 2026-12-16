@@ -14,7 +14,6 @@ export const CORDA_CORTADA = 'Corda cortada: o alarme não toca.'
 
 export const NOME_DO_NIVEL: Readonly<Record<NivelDaCena, string>> = { calmo: 'Calmo', atento: 'Atento', cacada: 'Caçada' }
 export const NIVEL_DA_CENA = 'Nível da cena'
-export const ALARME_TOCANDO = 'O alarme está tocando.'
 export const CALAR_O_ALARME = 'Calar o alarme'
 export const ACALMAR_TAMBEM = 'Acalmar também'
 

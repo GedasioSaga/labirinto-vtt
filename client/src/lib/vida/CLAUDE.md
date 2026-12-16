@@ -32,6 +32,7 @@ O plano é `docs/planos/imersao/ROTINA-ARQUITETURA.md` (R0 a R5). O protótipo q
 - `gente/aVista.ts`: NINGUÉM NASCE À VISTA. `vistaDosJogadores` (linha livre de qualquer ficha de jogador, até 40 casas, mesmo piso) entra no `passoDaGente` (`aVista`): o nascimento tenta 8 pontos fora da vista e desiste no tique; quem sobra da hora só sai fora da vista. Sem jogador, nasce em qualquer lugar.
 - `gente/susto.ts` (R1.2): `aosPoucos` dá a cada um a volta entre 30% e 100% do tempo; a área com o susto desligado não foge (vale também para o tiro e o barulho). Enquanto alguém da área foge, ninguém nasce nela. O botão é `assustarAArea` do `vidaStore`.
 - `gente/virarFicha.ts` (R1.2, "Falo com aquele ali"): o figurante vira ficha no mesmo lugar, Morador pelo palpite, nome do protótipo, na sala da área. A cor da roupa e o clique no mapa são de `components/gente/faloComAqueleAli.ts`.
+- A tela: `components/gente/GenteDaSala.tsx` (o painel da sala), `components/gente/GenteNoMapa.tsx` (o aviso do "Falo com aquele ali" e a legenda sobre o mapa do mestre) e os textos em `components/gente/rotulosDaGente.ts`; o nome da hora é um só, o de `components/vida/rotulosDaVida.ts` (os textos da vida, R2), e a lista das horas é `PERIODOS` (`lib/periodo.ts`).
 - Testes: `gente/area.test.ts`, `gente/sustoDaArea.test.ts`; o segredo, o bloco R1 do `net/hostSession.vidaSecreta.test.ts`; a jornada só por cliques, `e2e/prova-gente-de-fundo.spec.ts`.
 
 ## Módulos (R2, o jeito e o dia de cada um)
@@ -80,6 +81,11 @@ O plano é `docs/planos/imersao/ROTINA-ARQUITETURA.md` (R0 a R5). O protótipo q
   - Junto veio a saída do vai ver sem caminho, também do protótipo: na fase `vaiVer`, o trecho sem caminho (outra ficha no vão, porta trancada) por mais de 4 s (`vaiVerSemCaminhoMs`) faz o guarda voltar. Sem ela, o "estranha de novo" deixava o Tomé parado atrás do Bento na porta do Comando (13 guardas presos em 200 partidas "andando direto").
 - O estado da sessão (`furtividade` por ficha, `jogarPedra`, `acenderLanterna`) mora no `stores/vidaStore.ts`. A tela do mestre é `components/vida/FurtividadeDaCena.tsx` (página Cena), com os textos em `rotulosDaFurtividade.ts`.
 - Prova: `travessia.test.ts` (o robô da Ana em "A travessia" de `travessia.fixture.ts`, 200 partidas por jeito, sementes 101 a 300; imprime os 3 números e falha só em parede, guarda preso ou corrida com a furtividade desligada). O esconderijo fica fora (goal de 15/12/2026).
+
+## O tique da store (arrumação de 15/12/2026)
+- O que o `stores/vidaStore.ts` fazia por dentro e é mecânica mora aqui, com o estado da sessão por parâmetro: `caminhoDosJogadores.ts` (`andarDosJogadores`: o caminho de cada ficha de jogador e as casas nos últimos 3 s; o estado `CaminhoDosJogadores` é da store), `juizes.ts` (`juizesDepois`, `vistosDepois`), `gritosEToques.ts` (o grito e o toque depois da cabeça dos guardas; `ultimoVisto` e o id da onda entram, `ondas` diz quantas gastou), `pausaDaVida.ts` (`adiarAVida`) e `angulosDaCena` (`cones.ts`).
+- `tipos.ts`: `ESPERA_NO_PONTO_MIN_MS` e `ESPERA_NO_PONTO_SORTEIO_MS`, a espera no ponto do passeio do figurante e da ficha com vida.
+- `guarda.ts` tem o `ehGuarda` de todos (`furtividade.ts` e `olhosNaCena.ts` importam de lá).
 
 ## O que vai ao arquivo e ao jogador
 - Arquivo: só `Token.vida` e `MapData.gente` (`types/mapa/vida.ts`), pelo leitor tolerante (`lib/doMapFile/vidaDoArquivo.ts`). Posição de figurante nunca vai.

@@ -13,9 +13,6 @@ export type NivelDaGente = (typeof NIVEIS_DA_GENTE)[number]
 /** Quantos figurantes cada nível quer, de Dia. */
 export const QUANTIDADE_DO_NIVEL: Readonly<Record<NivelDaGente, number>> = { pouca: 12, media: 24, cheia: 40 }
 
-/** O nível da área nova (o protótipo: `nivel: 'media'`). */
-export const NIVEL_DA_GENTE_PADRAO: NivelDaGente = 'media'
-
 /** O que a gente faz: passeia pela sala, assiste a algo, trabalha perto dos móveis ou faz fila num balcão. */
 export const FAZERES_DA_GENTE = ['passeia', 'assiste', 'trabalha', 'fila'] as const
 export type FazerDaGente = (typeof FAZERES_DA_GENTE)[number]

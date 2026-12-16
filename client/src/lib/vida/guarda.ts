@@ -668,12 +668,6 @@ export function presasDe(fichas: Fichas): Map<string, string> {
   return presas
 }
 
-/** Há algum guarda longe da rotina? (o "Todos esquecem" pergunta antes) */
-export function algumGuardaAtivo(fichas: Fichas): boolean {
-  for (const f of fichas.values()) if (f.guarda !== undefined && FASES_ATIVAS.has(f.guarda.fase)) return true
-  return false
-}
-
 /** O que o juiz lê de uma ficha: quem a alcançou e espera o mestre, quem a prendeu, quem foi à luta com ela. */
 export function vistaDoJuiz(fichas: Fichas, ficha: string): VistaDoJuiz {
   let alcancadaPor: string | null = null
