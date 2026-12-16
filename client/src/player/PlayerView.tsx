@@ -41,6 +41,7 @@ import type { Scene } from './vista/cena'
 import { ligarCorpoNaCamera } from './efeitosDaTela/corpoNaCamera'
 import { criarGenteNaCena, type GenteNaCena } from './vista/genteNaCena'
 import { criarRastrosNaCena, type RastrosNaCena } from './vista/rastrosNaCena'
+import { criarArcosDoSomNaCena, type ArcosDoSomNaCena } from './vista/arcosDoSomNaCena'
 import { desenharChaoDaBatalha, sincronizarChaoDaBatalha, ajustarGradeDaBatalhaAVista, syncAnelDaVez, syncJudge } from './vista/batalhaNaCena'
 import { applyCamera, posicionarMundo, startOwnerPulse, setCameraFromApp, stepZoom, snapTokenToMap } from './vista/cameraDaCena'
 import type { ContextoDaVista, UltimasDaVista } from './vista/contexto'
@@ -107,6 +108,7 @@ function PlayerViewDoCanvas({
   gente,
   avisosDaVida,
   rastros,
+  somPelaPorta,
   ownTokens,
   luz = null,
   batalha = false,
@@ -192,6 +194,7 @@ function PlayerViewDoCanvas({
   const sceneRef = useRef<Scene | null>(null)
   const genteRef = useRef<GenteNaCena | null>(null)
   const rastrosRef = useRef<RastrosNaCena | null>(null)
+  const arcosDoSomRef = useRef<ArcosDoSomNaCena | null>(null)
   // ITEM NO CHÃO: de onde vem a imagem do item (a URL da sala; na janela de teste, a ponte de arquivos).
   const imagemDaMesa = useImagemDaMesa()
   const latest: UltimasDaVista = {
@@ -208,6 +211,7 @@ function PlayerViewDoCanvas({
     ondas,
     gente,
     rastros,
+    somPelaPorta,
     avisosDaVida,
     ownTokens,
     luz,
@@ -406,6 +410,9 @@ function PlayerViewDoCanvas({
       // RASTROS: as marcas no chão que ela vê, na faixa `rastrosDoMapa` (sob a névoa, logo abaixo da gente).
       rastrosRef.current = criarRastrosNaCena({ pai: rastrosDoMapa, el })
       rastrosRef.current.mostrar(latestRef.current.rastros, latestRef.current.map.grid)
+      // SOM PELA PORTA: os arcos em volta da ficha dela, logo acima do pulso da própria ficha (`vista/arcosDoSomNaCena.ts`).
+      arcosDoSomRef.current = criarArcosDoSomNaCena({ app, world, scene, acimaDe: pulseLayer, el })
+      arcosDoSomRef.current.mostrar(latestRef.current.somPelaPorta, latestRef.current.ownTokens, latestRef.current.map.grid)
       // L7 (MUR): a Muralha que já estava de pé quando o Pixi ficou pronto.
       redrawMuralhas(scene)
       // Fase E do alcance: a mira abriu, virou ou o mouse mudou de casa: só o chão da batalha redesenha.
@@ -493,6 +500,8 @@ function PlayerViewDoCanvas({
         genteRef.current = null
         rastrosRef.current?.destruir()
         rastrosRef.current = null
+        arcosDoSomRef.current?.destruir()
+        arcosDoSomRef.current = null
         app.ticker.remove(tickRevisit)
         app.ticker.remove(tickMapaDeLuz)
         scene.mapaDeLuz.destruir()
@@ -594,6 +603,11 @@ function PlayerViewDoCanvas({
   useEffect(() => {
     rastrosRef.current?.mostrar(rastros, map.grid)
   }, [rastros, map.grid])
+
+  // SOM PELA PORTA: cada lista nova traz o lado e o volume do que chega; o relógio da camada segue a ficha.
+  useEffect(() => {
+    arcosDoSomRef.current?.mostrar(somPelaPorta, ownTokens, map.grid)
+  }, [somPelaPorta, ownTokens, map.grid])
 
   // TERRENO ALTO: fundo transparente (a vista do piso de baixo por trás) ou o de sempre. O fundo do mapa se refaz na grade.
   useEffect(() => {

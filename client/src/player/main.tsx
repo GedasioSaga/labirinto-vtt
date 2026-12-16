@@ -157,6 +157,8 @@ export function Session(props: SessionProps) {
             gente={state.gente}
             avisosDaVida={state.avisosDaVida}
             rastros={state.rastros}
+            // SOM PELA PORTA: os arcos do lado de onde vem o som, em volta da ficha dela.
+            somPelaPorta={state.somPelaPorta}
             ownTokens={ownTokens}
             // A tinta do período da cena dele (Luz L4b); o andar de memória acima fica sem.
             luz={state.luz}

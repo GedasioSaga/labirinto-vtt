@@ -301,11 +301,36 @@ export function chegadaParaOuvidos(map: MapData, sala: Region, ouvidos: readonly
   return melhor
 }
 
-/** A frase do que se ouve: "Marteladas, abafado, vem da direita". */
+/**
+ * A frase do que se ouve: "Marteladas, abafado, vem da direita" e, claro, "Um som vem de baixo, à esquerda" (sem a
+ * vírgula solta entre o som e o lado; a vírgula só cerca o "abafado").
+ */
 export function fraseDoSom(texto: string, abafado: boolean, lado: number | null): string {
-  const partes = [texto]
-  if (abafado) partes.push('abafado')
+  const comoChega = abafado ? `${texto}, abafado` : texto
   const ladoTexto = lado === null ? undefined : LADOS_DO_SOM[lado]
-  if (ladoTexto !== undefined) partes.push(ladoTexto)
-  return partes.join(', ')
+  if (ladoTexto === undefined) return comoChega
+  return abafado ? `${comoChega}, ${ladoTexto}` : `${comoChega} ${ladoTexto}`
+}
+
+/** Um arco em volta da ficha da jogadora: o lado de onde o som vem e a força (1 a 3 arcos). Nada da sala. */
+export interface ArcoDoSom {
+  /** Índice em `LADOS_DO_SOM` (0 = de cima, no sentido do relógio). */
+  lado: number
+  /** Quantos arcos: 3 acima de 0,4 de volume, 2 acima de 0,15, senão 1 (a mesma régua do protótipo). */
+  arcos: 1 | 2 | 3
+  abafado: boolean
+}
+
+/**
+ * Os arcos do que chega (protótipo, foto 2): um por lado, o som mais forte daquele lado manda. Som sem lado (dentro da
+ * sala, ou o que vaza pela parede da sala secreta) não ganha arco: só a frase.
+ */
+export function arcosDoSom(lista: readonly { lado?: number; abafado?: true; som: { volume: number } }[]): ArcoDoSom[] {
+  const maisForte = new Map<number, { volume: number; abafado: boolean }>()
+  for (const item of lista) {
+    if (item.lado === undefined) continue
+    const antes = maisForte.get(item.lado)
+    if (antes === undefined || antes.volume < item.som.volume) maisForte.set(item.lado, { volume: item.som.volume, abafado: item.abafado === true })
+  }
+  return [...maisForte].map(([lado, { volume, abafado }]) => ({ lado, arcos: volume > 0.4 ? 3 : volume > 0.15 ? 2 : 1, abafado }))
 }
