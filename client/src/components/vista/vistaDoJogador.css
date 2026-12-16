@@ -1,0 +1,21 @@
+/* A VISTA DO JOGADOR (item 10): o painel na página "Esta cena" do Livro (`VistaDoJogadorDaCena.tsx`). */
+.lb-vista { display: grid; gap: 10px; margin: 10px 0; }
+.lb-vista__titulo { margin: 0; font-size: 14px; }
+.lb-vista__grupo { display: grid; gap: 8px; margin: 0; padding: 8px 10px; border: 1px solid rgb(127 127 127 / 0.3); border-radius: 6px; }
+.lb-vista__grupo legend { padding: 0 4px; font-weight: 600; }
+.lb-vista__linha { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.lb-vista__linha button[aria-pressed='true'] { outline: 2px solid currentColor; }
+.lb-vista__enviar { position: relative; cursor: pointer; text-decoration: underline; }
+.lb-vista__enviar input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.lb-vista__enviar:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
+.lb-vista__retrato { display: flex; gap: 10px; align-items: flex-start; }
+.lb-vista__previa { border-radius: 4px; background: #14161c; }
+.lb-vista__divisas { display: grid; gap: 4px; font-size: 12px; }
+.lb-vista__divisas label { display: grid; grid-template-columns: 6em 1fr; align-items: center; }
+.lb-vista__dica { margin: 0; font-size: 12px; opacity: 0.8; }
+.lb-vista__aviso { margin: 0; font-size: 12px; font-weight: 600; }
+.lb-vista__aviso--ruim { color: #d9534f; }
+.lb-vista__aviso--bom { color: #3e9b5c; }
+.lb-vista__abertura { display: grid; gap: 6px; padding-bottom: 8px; border-bottom: 1px dashed rgb(127 127 127 / 0.3); }
+.lb-vista__mostrar { display: grid; gap: 4px; font-size: 12px; }
+.lb-vista__selo { padding: 1px 6px; border-radius: 999px; background: #3e9b5c; color: #fff; font-size: 11px; }

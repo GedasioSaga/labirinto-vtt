@@ -1,0 +1,308 @@
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { cleanFloorLabel } from '../../lib/buildingFloors'
+import { IMAGEM_DA_VISTA_MAX } from '../../lib/doMapFile/vistaDoArquivo'
+import { RETRATO_A, RETRATO_L } from '../../lib/vista/arteDaVista'
+import { quadroDoRetrato } from '../../lib/vista/comporRetrato'
+import { andaresNaImagem, avisoDoSecreto, divisasIguais, efeitoDeFora, frasedeFora, ordemDosAndares } from '../../regras/vistaDoPredio'
+import { hostWorldOf } from '../../stores/aventura/seletores'
+import { useAdventureStore } from '../../stores/adventureStore'
+import { useMapStore } from '../../stores/mapStore'
+import type { AberturaParaBaixo, AlturaDoPiso, DivisaDoAndar, IdDaPaisagem, MapData, RetratoDoPredio } from '../../types/map'
+import './vistaDoJogador.css'
+
+/** Os textos da vista do jogador moram aqui, junto do único lugar que os mostra. */
+const T = {
+  titulo: 'A vista do jogador',
+  andar: 'Andar do prédio',
+  predio: 'Prédio',
+  rotulo: 'Nome do andar (até 4 letras)',
+  secreto: 'Andar secreto',
+  retrato: 'Retrato do prédio',
+  semRetrato: 'Sem retrato',
+  farol: 'Farol',
+  minha: 'Enviar a minha',
+  arraste: 'Agora arraste cada linha até o andar dela.',
+  nomes: 'Nomes',
+  iguais: 'Iguais aos seus',
+  semNumero: 'Sem número',
+  mostrarSem: 'Mostrar sem números',
+  naoEntrega: 'Os números não entregam. Confira a emenda do desenho na tela de um jogador.',
+  fora: 'Lado de fora',
+  paisagem: 'Paisagem',
+  altura: 'Altura',
+  abertura: 'Abertura',
+  porAbertura: 'Abrir para o andar de baixo',
+  daqui: 'Daqui os jogadores podem ver o andar de baixo, até a beira da abertura.',
+  parada: 'Imagem parada',
+  paradaSobre: 'Cenário bonito. Nunca mostra quem está lá.',
+  aoVivo: 'Ao vivo',
+  aoVivoSobre: 'Mostra o guarda andando. Pesa mais no computador do jogador.',
+  recomendado: 'Recomendado',
+  motivo: 'Motivo: ver quem passa embaixo.',
+  novidade: 'O programa já faz o ao vivo entre pisos da mesma cena. A novidade é entre cenas diferentes.',
+  secretoAbaixo: 'Este andar é secreto: pela abertura os jogadores vão vê-lo.',
+  tirar: 'Tirar',
+} as const
+
+const PAISAGENS: readonly { id: IdDaPaisagem; nome: string }[] = [
+  { id: 'ceuAlto', nome: 'Céu alto' },
+  { id: 'telhados', nome: 'Telhados à noite' },
+  { id: 'mar', nome: 'Mar com neblina' },
+]
+const ALTURAS: readonly { id: AlturaDoPiso; nome: string }[] = [
+  { id: 'baixa', nome: 'Baixa' },
+  { id: 'media', nome: 'Média' },
+  { id: 'alta', nome: 'Alta' },
+]
+const FUNDOS: readonly { id: AberturaParaBaixo['fundo']; nome: string }[] = [
+  { id: 'andar', nome: 'O andar de baixo' },
+  { id: 'nada', nome: 'Escuro' },
+  { id: 'brasa', nome: 'Brasa' },
+  { id: 'verde', nome: 'Água verde' },
+]
+const PREVIA_L = 160
+
+/** Os andares do prédio desta cena, em todas as cenas carregadas, e o retrato que vale (o mais novo). */
+function usarPredio(map: MapData) {
+  const adventure = useAdventureStore((s) => s.adventure)
+  const cache = useAdventureStore((s) => s.cache)
+  const activeSceneId = useAdventureStore((s) => s.activeSceneId)
+  return useMemo(() => {
+    const mundo = hostWorldOf({ adventure, cache, activeSceneId }, map)
+    const cenas = [mundo.open, ...mundo.background]
+    const predio = map.andar?.predio
+    const andares = predio === undefined ? [] : cenas.flatMap((c) => (c.map.andar?.predio === predio ? [{ rotulo: c.map.andar.rotulo, secreto: c.map.andar.secreto === true, retrato: c.map.retrato }] : []))
+    const retrato = andares.map((a) => a.retrato).reduce<RetratoDoPredio | undefined>((mais, r) => (r !== undefined && (mais === undefined || r.em > mais.em) ? r : mais), undefined)
+    // A cena sem id (mapa solto, sem aventura) não pode ser o andar de baixo: a abertura guarda o id.
+    const outras = cenas.flatMap((c) => (c.sceneId === null || c.sceneId === mundo.open.sceneId ? [] : [{ sceneId: c.sceneId, name: c.name, map: c.map }]))
+    return { cenas: outras, andares, retrato }
+  }, [adventure, cache, activeSceneId, map])
+}
+
+function PreviaDoRetrato({ retrato }: { retrato: RetratoDoPredio }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const [carregou, setCarregou] = useState(0)
+  useEffect(() => {
+    const c = ref.current
+    const ctx = c?.getContext('2d') ?? null
+    if (c === null || ctx === null) return
+    const quadro = quadroDoRetrato(retrato.imagem, retrato.ajuste, () => setCarregou((n) => n + 1))
+    ctx.clearRect(0, 0, c.width, c.height)
+    if (quadro !== null) ctx.drawImage(quadro, 0, 0, c.width, c.height)
+    // As divisas ficam à vista no ajuste: uma linha por andar, com o nome.
+    ctx.font = '600 11px system-ui, sans-serif'
+    for (const d of retrato.divisas) {
+      const y = d.fim * c.height
+      ctx.fillStyle = 'rgb(255 214 120 / 0.95)'
+      ctx.fillRect(0, y - 1, c.width, 2)
+      ctx.fillText(d.rotulo, 4, y - 4)
+    }
+  }, [retrato, carregou])
+  return <canvas ref={ref} className="lb-vista__previa" width={PREVIA_L} height={Math.round((PREVIA_L * RETRATO_A) / RETRATO_L)} aria-label={T.retrato} />
+}
+
+function lerImagem(e: ChangeEvent<HTMLInputElement>, aoLer: (dados: string) => void): void {
+  const arquivo = e.target.files?.[0]
+  e.target.value = ''
+  if (arquivo === undefined || !arquivo.type.startsWith('image/') || arquivo.size > IMAGEM_DA_VISTA_MAX * 0.74) return
+  const leitor = new FileReader()
+  leitor.onload = () => {
+    if (typeof leitor.result === 'string' && leitor.result.startsWith('data:image/')) aoLer(leitor.result)
+  }
+  leitor.readAsDataURL(arquivo)
+}
+
+function RetratoDoPredioControls({ andares, retrato }: { andares: { rotulo: string; secreto: boolean }[]; retrato: RetratoDoPredio | undefined }) {
+  const setRetrato = useMapStore((s) => s.setRetratoDoPredio)
+  const [acabouDeEnviar, setAcabouDeEnviar] = useState(false)
+  const rotulos = andares.map((a) => a.rotulo)
+  const novo = (imagem: string): Omit<RetratoDoPredio, 'em'> => ({ imagem, divisas: divisasIguais(ordemDosAndares(andares, []).map((a) => a.rotulo)), ...(retrato?.nomes === undefined ? {} : { nomes: retrato.nomes }) })
+  const mudar = (m: Partial<Omit<RetratoDoPredio, 'em'>>, juntar?: string) => {
+    if (retrato !== undefined) setRetrato({ ...retrato, ...m }, juntar)
+  }
+  const naImagem = retrato === undefined ? [] : andaresNaImagem(ordemDosAndares(andares, retrato.divisas), retrato.divisas)
+  const aviso = retrato === undefined ? null : avisoDoSecreto(naImagem, retrato.nomes)
+  const divisa = (d: DivisaDoAndar, fim: number) => mudar({ divisas: (retrato?.divisas ?? []).map((x) => (x.rotulo === d.rotulo ? { ...x, fim } : x)) }, `divisa:${d.rotulo}`)
+  return (
+    <fieldset className="lb-vista__grupo">
+      <legend>{T.retrato}</legend>
+      <div className="lb-vista__linha" role="group" aria-label={T.retrato}>
+        <button type="button" aria-pressed={retrato === undefined} onClick={() => setRetrato(undefined)}>{T.semRetrato}</button>
+        <button type="button" aria-pressed={retrato?.imagem === 'farol'} onClick={() => setRetrato(novo('farol'))}>{T.farol}</button>
+        <label className="lb-vista__enviar">
+          {T.minha}
+          <input type="file" accept="image/*" onChange={(e) => lerImagem(e, (dados) => { setRetrato(novo(dados)); setAcabouDeEnviar(true) })} />
+        </label>
+      </div>
+      {retrato !== undefined && (
+        <>
+          {acabouDeEnviar && <p className="lb-vista__dica" role="status">{T.arraste}</p>}
+          <div className="lb-vista__retrato">
+            <PreviaDoRetrato retrato={retrato} />
+            <div className="lb-vista__divisas">
+              {ordemDosAndares(andares, retrato.divisas).map((a) => {
+                const d = retrato.divisas.find((x) => x.rotulo === a.rotulo)
+                return d === undefined ? null : (
+                  <label key={a.rotulo}>
+                    {a.rotulo}
+                    {a.secreto ? ' (secreto)' : ''}
+                    <input type="range" min={0} max={1} step={0.01} value={d.fim} onChange={(e) => divisa(d, Number(e.target.value))} />
+                  </label>
+                )
+              })}
+              {!retrato.imagem.startsWith('data:') ? null : (
+                <label>
+                  Tamanho
+                  <input type="range" min={0.5} max={3} step={0.05} value={retrato.ajuste?.k ?? 1} onChange={(e) => mudar({ ajuste: { cx: retrato.ajuste?.cx ?? 0.5, cy: retrato.ajuste?.cy ?? 0.5, k: Number(e.target.value) } }, 'ajuste')} />
+                </label>
+              )}
+            </div>
+          </div>
+          <div className="lb-vista__linha" role="radiogroup" aria-label={T.nomes}>
+            <span>{T.nomes}</span>
+            <label><input type="radio" checked={retrato.nomes !== 'semNumero'} onChange={() => mudar({ nomes: undefined })} />{T.iguais}</label>
+            <label><input type="radio" checked={retrato.nomes === 'semNumero'} onChange={() => mudar({ nomes: 'semNumero' })} />{T.semNumero}</label>
+          </div>
+          {aviso?.tipo === 'entrega' && (
+            <p className="lb-vista__aviso lb-vista__aviso--ruim" role="alert">
+              Os números entregam o andar secreto: pula de {aviso.de} para {aviso.para}.{' '}
+              <button type="button" onClick={() => mudar({ nomes: 'semNumero' })}>{T.mostrarSem}</button>
+            </p>
+          )}
+          {aviso?.tipo === 'naoEntrega' && <p className="lb-vista__aviso lb-vista__aviso--bom">{T.naoEntrega}</p>}
+          {rotulos.length > 20 && <p className="lb-vista__aviso lb-vista__aviso--ruim">O retrato mostra até 20 andares.</p>}
+        </>
+      )}
+    </fieldset>
+  )
+}
+
+function LadoDeForaControls({ fora }: { fora: MapData['ladoDeFora'] }) {
+  const setFora = useMapStore((s) => s.setLadoDeFora)
+  const frase = fora === undefined ? null : frasedeFora(efeitoDeFora(fora), 'de um jogador')
+  return (
+    <fieldset className="lb-vista__grupo">
+      <legend>{T.fora}</legend>
+      <label className="lb-vista__linha">
+        <input type="checkbox" checked={fora !== undefined} onChange={(e) => setFora(e.target.checked ? { paisagem: 'ceuAlto', altura: 'media' } : undefined)} />
+        Mostrar a paisagem além da beira do prédio
+      </label>
+      {fora !== undefined && (
+        <>
+          <label className="lb-vista__linha">
+            {T.paisagem}
+            <select value={fora.paisagem} onChange={(e) => setFora({ ...fora, paisagem: PAISAGENS.find((p) => p.id === e.target.value)?.id ?? fora.paisagem })}>
+              {PAISAGENS.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+            </select>
+          </label>
+          <label className="lb-vista__linha">
+            {T.altura}
+            <select value={fora.altura} onChange={(e) => setFora({ ...fora, altura: ALTURAS.find((a) => a.id === e.target.value)?.id ?? fora.altura })}>
+              {ALTURAS.map((a) => <option key={a.id} value={a.id}>{a.nome}</option>)}
+            </select>
+          </label>
+          <label className="lb-vista__linha">
+            Desfoque
+            <input type="range" min={0} max={12} step={1} value={efeitoDeFora(fora).desfoque} onChange={(e) => setFora({ ...fora, fino: { ...fora.fino, desfoque: Number(e.target.value) } }, 'fora:desfoque')} />
+          </label>
+          {frase !== null && <p className={frase.bom ? 'lb-vista__aviso lb-vista__aviso--bom' : 'lb-vista__aviso lb-vista__aviso--ruim'}>{frase.texto}</p>}
+        </>
+      )}
+    </fieldset>
+  )
+}
+
+function AberturaControls({ abertura, cenas }: { abertura: AberturaParaBaixo; cenas: { sceneId: string; name: string; map: MapData }[] }) {
+  const mudar = useMapStore((s) => s.mudarAbertura)
+  const tirar = useMapStore((s) => s.tirarAbertura)
+  const deBaixo = cenas.find((c) => c.sceneId === abertura.cenaDeBaixo)
+  return (
+    <div className="lb-vista__abertura">
+      <label className="lb-vista__linha">
+        Andar de baixo
+        <select value={abertura.cenaDeBaixo ?? ''} onChange={(e) => mudar(abertura.id, { cenaDeBaixo: e.target.value === '' ? undefined : e.target.value })}>
+          <option value="">Nenhum</option>
+          {cenas.map((c) => <option key={c.sceneId} value={c.sceneId}>{c.name}{c.map.andar === undefined ? '' : ` (${c.map.andar.rotulo})`}</option>)}
+        </select>
+      </label>
+      {deBaixo?.map.andar?.secreto === true && <p className="lb-vista__aviso lb-vista__aviso--ruim">{T.secretoAbaixo}</p>}
+      <label className="lb-vista__linha">
+        Fundo
+        <select value={abertura.fundo} onChange={(e) => mudar(abertura.id, { fundo: FUNDOS.find((f) => f.id === e.target.value)?.id ?? abertura.fundo })}>
+          {FUNDOS.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}
+        </select>
+      </label>
+      <div className="lb-vista__mostrar" role="radiogroup" aria-label="O que se vê lá embaixo">
+        <label><input type="radio" checked={abertura.mostrar === 'parada'} onChange={() => mudar(abertura.id, { mostrar: 'parada' })} /><b>{T.parada}</b> {T.paradaSobre}</label>
+        <label><input type="radio" checked={abertura.mostrar === 'aoVivo'} onChange={() => mudar(abertura.id, { mostrar: 'aoVivo' })} /><b>{T.aoVivo}</b> <span className="lb-vista__selo">{T.recomendado}</span> {T.aoVivoSobre} {T.motivo}</label>
+        <p className="lb-vista__dica">{T.novidade}</p>
+      </div>
+      <div className="lb-vista__linha" role="radiogroup" aria-label="De onde se vê">
+        <label><input type="radio" checked={abertura.deOnde === 'beira'} onChange={() => mudar(abertura.id, { deOnde: 'beira' })} />Só na beira</label>
+        <label><input type="radio" checked={abertura.deOnde === 'qualquer'} onChange={() => mudar(abertura.id, { deOnde: 'qualquer' })} />De qualquer lugar</label>
+      </div>
+      <label className="lb-vista__linha">
+        {T.altura}
+        <select value={abertura.altura} onChange={(e) => mudar(abertura.id, { altura: ALTURAS.find((a) => a.id === e.target.value)?.id ?? abertura.altura })}>
+          {ALTURAS.map((a) => <option key={a.id} value={a.id}>{a.nome}</option>)}
+        </select>
+      </label>
+      <p className="lb-vista__dica">{T.daqui}</p>
+      <button type="button" onClick={() => tirar(abertura.id)}>{T.tirar}</button>
+    </div>
+  )
+}
+
+/**
+ * A VISTA DO JOGADOR (item 10) na página "Esta cena" do Livro: o andar do prédio (com o secreto), o retrato do prédio,
+ * o lado de fora e as aberturas para o andar de baixo. Cada mudança tem desfazer (`stores/mapa/fatiaDaVista.ts`); o
+ * que cada jogadora vê sai cortado pela sessão (`net/vistaDoPredioNoHost.ts`).
+ */
+export function VistaDoJogadorDaCena() {
+  const map = useMapStore((s) => s.map)
+  const setSceneFloor = useMapStore((s) => s.setSceneFloor)
+  const porAbertura = useMapStore((s) => s.porAberturaEm)
+  const { cenas, andares, retrato } = usarPredio(map)
+  const [origem, setOrigem] = useState('')
+  const andar = map.andar
+  const origens = [...map.regions.filter((r) => r.room !== undefined && r.points.length >= 3).map((r) => ({ id: r.id, nome: r.room?.name ?? 'Sala' })), ...(map.abismos ?? []).map((a, i) => ({ id: a.id, nome: `Buraco ${i + 1}` }))].filter((o) => !(map.aberturas ?? []).some((a) => a.id === o.id))
+  return (
+    <section className="lb-vista" aria-label={T.titulo}>
+      <h3 className="lb-vista__titulo">{T.titulo}</h3>
+      <fieldset className="lb-vista__grupo">
+        <legend>{T.andar}</legend>
+        <label className="lb-vista__linha">
+          {T.predio}
+          <input value={andar?.predio ?? ''} maxLength={40} onChange={(e) => setSceneFloor(e.target.value.trim() === '' ? undefined : { predio: e.target.value, rotulo: andar?.rotulo ?? 'T', ...(andar?.secreto === true ? { secreto: true } : {}) })} />
+        </label>
+        {andar !== undefined && (
+          <>
+            <label className="lb-vista__linha">
+              {T.rotulo}
+              <input value={andar.rotulo} maxLength={4} onChange={(e) => setSceneFloor({ ...andar, rotulo: cleanFloorLabel(e.target.value) || andar.rotulo })} />
+            </label>
+            <label className="lb-vista__linha">
+              <input type="checkbox" checked={andar.secreto === true} onChange={(e) => { const { secreto: _fora, ...resto } = andar; setSceneFloor(e.target.checked ? { ...resto, secreto: true } : resto) }} />
+              {T.secreto}
+            </label>
+          </>
+        )}
+      </fieldset>
+      {andar !== undefined && <RetratoDoPredioControls andares={andares} retrato={retrato} />}
+      <LadoDeForaControls fora={map.ladoDeFora} />
+      <fieldset className="lb-vista__grupo">
+        <legend>{T.abertura}</legend>
+        {(map.aberturas ?? []).map((a) => <AberturaControls key={a.id} abertura={a} cenas={cenas} />)}
+        {origens.length > 0 && (
+          <div className="lb-vista__linha">
+            <select value={origem} onChange={(e) => setOrigem(e.target.value)} aria-label="Sala ou buraco">
+              <option value="">Sala ou buraco…</option>
+              {origens.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}
+            </select>
+            <button type="button" disabled={origem === ''} onClick={() => { porAbertura(origem); setOrigem('') }}>{T.porAbertura}</button>
+          </div>
+        )}
+      </fieldset>
+    </section>
+  )
+}

@@ -59,7 +59,7 @@ export function criarVistaDoPredioNoHost(ctx: ContextoDaVistaNoHost) {
   /** O pedido do retrato da jogadora (só os andares que ela conhece levam faixa), ou `null`. */
   function pedidoDoRetrato(playerId: string, scene: HostScene, world: HostWorld): PedidoDoRetrato | null {
     const andares = andaresDoPredio(scene, world)
-    const retrato = andares.map((a) => a.map.retrato).reduce((mais, r) => (r !== undefined && (mais === undefined || r.em > mais.em) ? r : mais), undefined as MapData['retrato'])
+    const retrato = andares.map((a) => a.map.retrato).reduce<MapData['retrato']>((mais, r) => (r !== undefined && (mais === undefined || r.em > mais.em) ? r : mais), undefined)
     if (retrato === undefined || retrato.desligado === true) return null
     const naImagem = andaresNaImagem(ordemDosAndares(andares, retrato.divisas), retrato.divisas)
     const conhece = (rotulo: string) => {

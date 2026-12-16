@@ -27,6 +27,7 @@ import { registrarRedeDaCutscene, type LugarDaCutscene, type RedeDaCutscene } fr
 import { parseRoomInfo } from './leitoresDaPonte'
 import { DEFAULT_VISION_RADIUS } from './limitesDaPonte'
 import type { HostBridgeDeps, ListenFn, RoomInfo, StartOptions } from './tiposDaPonte'
+import { criarCompositorDoRetrato } from '../../lib/vista/comporRetrato'
 
 const SEM_FICHAS: readonly Token[] = []
 
@@ -169,6 +170,8 @@ export function criarAberturaDaSalaNaPonte(ctx: ContextoDaAberturaDaSala) {
         onEsbarrouNaParede: deps.onEsbarrouNaParede,
         getPeriodo: deps.getPeriodo,
         getCorpoNaTela: deps.getCorpoNaTela,
+        // A VISTA DO JOGADOR: o retrato montado aqui; a imagem do mestre que acaba de carregar pede outra difusão.
+        comporRetrato: criarCompositorDoRetrato(() => scheduleBroadcast()),
         jogosDeMesa: deps.jogosDeMesa,
         restoreSeats,
         restoreExploration,

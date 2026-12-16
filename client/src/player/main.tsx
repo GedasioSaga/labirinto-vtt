@@ -12,6 +12,7 @@ import { pedeGzip } from '../net/pacoteComprimido'
 import type { PlayerConnection } from './playerConnection'
 import { PlayerView } from './PlayerView'
 import { PalcoDoCanhao } from '../components/canhao/PalcoDoCanhao'
+import { VistaDoPredioNaTela } from './vista/VistaDoPredioNaTela'
 const SEM_TIROS: never[] = []
 import { PlayerMarkCard } from './PlayerMarkCard'
 import { isPointInsideMap } from '../lib/pointActions'
@@ -102,6 +103,8 @@ export function Session(props: SessionProps) {
         <div ref={mapaQueTreme} className="pp-mapa-tremor">
         {/* CANHÃO QUE ATIRA (ideia 18): a bala, a queda e o tremor do que o mestre mandou, já cortado pela luz dela. */}
         <PalcoDoCanhao seletorDoMapa="canvas[data-camera]" tiros={(state.canhao?.tiros ?? SEM_TIROS).map((t) => ({ ...t, inicio: t.recebidoEm }))} grid={state.map.grid} />
+        {/* A VISTA DO JOGADOR (item 10): o retrato do prédio, o lado de fora e as aberturas, já cortados para ela. */}
+        <VistaDoPredioNaTela vista={state.vistaDoPredio} larguraDoMapa={state.map.width * state.map.grid} alturaDoMapa={state.map.height * state.map.grid} />
         {otherFloor !== null ? (
           <PlayerView
             map={otherFloor.map}

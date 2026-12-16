@@ -2,6 +2,7 @@
 import type { CronometroNoFio } from '../../net/protocoloDoCronometro'
 import type { SomPelaPortaNoFio } from '../../net/protocoloDoSomPelaPorta'
 import type { TiroDeCanhaoNoFio } from '../../net/protocoloDoCanhao'
+import type { VistaDoPredioHostMessage } from '../../net/protocoloDaVista'
 import type { HazardKind, MapData, PinCard, RegionPoint } from '../../types/map'
 import type { TransicaoEscolhida } from '../../transicoes/catalogo'
 import type { PlayerHazard } from '../../lib/hazards'
@@ -486,6 +487,8 @@ export interface PlayerState {
   somPelaPorta?: SomPelaPortaNoFio[]
   /** CANHÃO QUE ATIRA (ideia 18): os tiros que chegaram há pouco, cortados pela luz dela (`protocoloDoCanhao.ts`). */
   canhao?: { tiros: Array<TiroDeCanhaoNoFio & { recebidoEm: number }> }
+  /** A VISTA DO JOGADOR (item 10): o retrato do prédio, o lado de fora e as aberturas, já cortados para ela (`net/protocoloDaVista.ts`). */
+  vistaDoPredio?: VistaDoPredioHostMessage
   /** CORREIO: esperando a lista de colegas da sala, ou os nomes. */
   letterPeers?: LetterPeers
   /** CORREIO: o último bilhete mandado e a resposta do host (chegou ao mestre ou não). */

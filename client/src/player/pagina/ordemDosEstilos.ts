@@ -170,3 +170,5 @@ import '../pilhaDoPe'
 import '../efeitosDaTela/CorpoNaTela'
 // SOM PELA PORTA (ideia 7): a frase do que se ouve (`sonsPelaPorta.css`).
 import './SonsPelaPorta'
+// A VISTA DO JOGADOR (item 10): a camada sobre o mapa e o retrato do prédio (`vistaDoPredio.css`).
+import '../vista/VistaDoPredioNaTela'

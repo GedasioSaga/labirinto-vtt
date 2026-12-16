@@ -39,6 +39,7 @@ import { criarDespachoDosPinos } from './conexao/despachoDosPinos'
 import { criarDespachoDoCronometro } from './conexao/despachoDoCronometro'
 import { criarDespachoDoSomPelaPorta } from './conexao/despachoDoSomPelaPorta'
 import { criarDespachoDoCanhao } from './conexao/despachoDoCanhao'
+import { criarDespachoDaVista } from './conexao/despachoDaVista'
 import { criarDespachoDasNotas } from './conexao/despachoDasNotas'
 import { criarDespachoDosSons } from './conexao/despachoDosSons'
 import { criarDespachoDoFimDaSessao } from './conexao/despachoDoFimDaSessao'
@@ -467,6 +468,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   const { despacharCronometro } = criarDespachoDoCronometro(ctx)
   const { despacharSomPelaPorta } = criarDespachoDoSomPelaPorta(ctx)
   const { despacharCanhao } = criarDespachoDoCanhao(ctx)
+  const { despacharVista } = criarDespachoDaVista(ctx)
 
   const { despacharNotasEConversa } = criarDespachoDasNotas(ctx)
 
@@ -504,6 +506,9 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         return
       case 'canhao.tiro':
         despacharCanhao(data)
+        return
+      case 'vista.predio':
+        despacharVista(data)
         return
       case 'notes.book':
       case 'notes.away':

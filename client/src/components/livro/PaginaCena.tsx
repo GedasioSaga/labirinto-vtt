@@ -14,6 +14,7 @@ import { LinhaDoRuidoDaCena } from '../vida/LinhaDoRuidoDaCena'
 import { NivelDaCenaEscolha } from '../vida/AlarmeNoCartao'
 import { FurtividadeDaCena } from '../vida/FurtividadeDaCena'
 import { RastrosDaCena } from './RastrosDaCena'
+import { VistaDoJogadorDaCena } from '../vista/VistaDoJogadorDaCena'
 import { EscolhaDoEstilo } from './EscolhaDoEstilo'
 import { FichaDaPagina } from './FichaDaPagina'
 import { TituloDaPagina } from './FolhaDoLivro'
@@ -79,6 +80,8 @@ export function PaginaCena({ mapName, mapWidth, mapHeight, mapGrid, objetos, ter
       <FurtividadeDaCena />
       {/* RASTROS (mecânica 1): quem anda deixa pegadas que somem com o tempo, desligado de fábrica. */}
       <RastrosDaCena />
+      {/* A VISTA DO JOGADOR (item 10): o retrato do prédio, o lado de fora e a abertura para o andar de baixo. */}
+      <VistaDoJogadorDaCena />
       {/* ESTILO DO MAPA: também desta cena e também à vista, ao lado da chave de andar. */}
       <EscolhaDoEstilo />
       <div className="lb-zona gr-paginas">
