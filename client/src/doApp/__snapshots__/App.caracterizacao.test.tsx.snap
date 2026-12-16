@@ -238,6 +238,7 @@ exports[`App: caracterização antes de partir o arquivo > cada caixa de marcar 
   "Deixa ver (a visão atravessa): [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":false,"door":null,"janela":true,"grade":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
   "Parede interna: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
   "Clicar para andar: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
+  "Furtividade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
   "Quem manda aqui: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
   "Contorno: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
   "Manchas do chão: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
@@ -261,6 +262,7 @@ exports[`App: caracterização antes de partir o arquivo > cada caixa de marcar 
   "Jogador pode espiar: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
   "Parede interna: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
   "Clicar para andar: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
+  "Furtividade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
   "Quem manda aqui: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
   "Contorno: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
   "Manchas do chão: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
@@ -283,6 +285,7 @@ exports[`App: caracterização antes de partir o arquivo > cada caixa de marcar 
   "Travado: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Paredes ao redor: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Clicar para andar: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Furtividade: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Quem manda aqui: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Contorno: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Manchas do chão: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
@@ -307,6 +310,7 @@ exports[`App: caracterização antes de partir o arquivo > cada caixa de marcar 
   "Travado: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Oculto para jogadores: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Clicar para andar: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Furtividade: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Quem manda aqui: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Contorno: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Manchas do chão: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
@@ -499,6 +503,16 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 <path d="M3.5 10c1.4-1.3 2.8-1.3 4.2 0s2.8 1.3 4.3 0 2.8-1.3 4.3 0 2.8 1.3 4.2 0">
 </path>
 <path d="M3.5 15c1.4-1.3 2.8-1.3 4.2 0s2.8 1.3 4.3 0 2.8-1.3 4.3 0 2.8 1.3 4.2 0">
+</path>
+</svg>
+</button>
+</div>
+<div class="lb-toolvariant-anchor">
+<button type="button" class="lb-ferr" aria-label="Poça" aria-pressed="false">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M4.5 16c0-2 2.3-3.1 4.8-3.1 1.6 0 2.5-.8 4.1-.8 3 0 5.6 1.5 5.6 3.7S16.6 19.5 12 19.5 4.5 18.1 4.5 16z">
+</path>
+<path d="M12 3.5c1.4 1.8 2.3 3 2.3 4.2a2.3 2.3 0 0 1-4.6 0c0-1.2.9-2.4 2.3-4.2z">
 </path>
 </svg>
 </button>
@@ -843,6 +857,32 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 </span>
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
+</div>
+<div class="lb-field">
+<span id="<id>" class="lb-field__title">Ruído do mestre</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
+<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
+</div>
+<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+</div>
+<div class="lb-alarme__nivel">
+<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
+<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
+</div>
+</div>
+<div class="lb-field lb-furtividade">
+<label class="lb-switch">
+<span>Furtividade</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
+</span>
+</label>
+<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
@@ -2324,6 +2364,15 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 </svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="12" cy="8" r="3.5">
+</circle>
+<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
+</path>
+</svg>
+<span>Jeitos</span>
+</button>
 </div>
 </div>
 <div class="lb-acervo-pagina__parte">
@@ -2344,6 +2393,50 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 <p class="lb-acervo__vazio-estado">
 <span>Nenhum item no acervo ainda.</span> <span>O acervo de itens mora no aplicativo instalado.</span>
 </p>
+</section>
+</div>
+<div class="lb-acervo-pagina__parte" hidden="">
+<section class="lb-jeitos" aria-label="Jeitos">
+<p class="lb-field__hint">Arraste um jeito até uma ficha para ela viver o dia dela, ou até o chão para nascer um NPC novo. Clicar dá o jeito à ficha escolhida.</p>
+<ul class="lb-jeitos__lista" aria-label="Jeitos">
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(181, 73, 63);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Guarda</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(201, 138, 61);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Trabalhador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(138, 102, 173);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Vendedor</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(95, 147, 168);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Morador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(141, 122, 92);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Bicho</span>
+</button>
+</li>
+</ul>
+<h3 class="lb-label lb-jeitos__titulo">Meus jeitos</h3>
+<p class="lb-field__hint">Ajuste um jeito na ficha e clique em "Guardar em Meus jeitos" para reusar aqui, em qualquer cena desta aventura.</p>
 </section>
 </div>
 </div>
@@ -2966,6 +3059,32 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="lb-field">
+<span id="<id>" class="lb-field__title">Ruído do mestre</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
+<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
+</div>
+<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+</div>
+<div class="lb-alarme__nivel">
+<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
+<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
+</div>
+</div>
+<div class="lb-field lb-furtividade">
+<label class="lb-switch">
+<span>Furtividade</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
+</span>
+</label>
+<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+</div>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -4446,6 +4565,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="12" cy="8" r="3.5">
+</circle>
+<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
+</path>
+</svg>
+<span>Jeitos</span>
+</button>
 </div>
 </div>
 <div class="lb-acervo-pagina__parte">
@@ -4466,6 +4594,50 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="lb-acervo__vazio-estado">
 <span>Nenhum item no acervo ainda.</span> <span>O acervo de itens mora no aplicativo instalado.</span>
 </p>
+</section>
+</div>
+<div class="lb-acervo-pagina__parte" hidden="">
+<section class="lb-jeitos" aria-label="Jeitos">
+<p class="lb-field__hint">Arraste um jeito até uma ficha para ela viver o dia dela, ou até o chão para nascer um NPC novo. Clicar dá o jeito à ficha escolhida.</p>
+<ul class="lb-jeitos__lista" aria-label="Jeitos">
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(181, 73, 63);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Guarda</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(201, 138, 61);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Trabalhador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(138, 102, 173);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Vendedor</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(95, 147, 168);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Morador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(141, 122, 92);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Bicho</span>
+</button>
+</li>
+</ul>
+<h3 class="lb-label lb-jeitos__titulo">Meus jeitos</h3>
+<p class="lb-field__hint">Ajuste um jeito na ficha e clique em "Guardar em Meus jeitos" para reusar aqui, em qualquer cena desta aventura.</p>
 </section>
 </div>
 </div>
@@ -4749,6 +4921,32 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="lb-field">
+<span id="<id>" class="lb-field__title">Ruído do mestre</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
+<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
+</div>
+<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+</div>
+<div class="lb-alarme__nivel">
+<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
+<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
+</div>
+</div>
+<div class="lb-field lb-furtividade">
+<label class="lb-switch">
+<span>Furtividade</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
+</span>
+</label>
+<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+</div>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -6229,6 +6427,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="12" cy="8" r="3.5">
+</circle>
+<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
+</path>
+</svg>
+<span>Jeitos</span>
+</button>
 </div>
 </div>
 <div class="lb-acervo-pagina__parte">
@@ -6249,6 +6456,50 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="lb-acervo__vazio-estado">
 <span>Nenhum item no acervo ainda.</span> <span>O acervo de itens mora no aplicativo instalado.</span>
 </p>
+</section>
+</div>
+<div class="lb-acervo-pagina__parte" hidden="">
+<section class="lb-jeitos" aria-label="Jeitos">
+<p class="lb-field__hint">Arraste um jeito até uma ficha para ela viver o dia dela, ou até o chão para nascer um NPC novo. Clicar dá o jeito à ficha escolhida.</p>
+<ul class="lb-jeitos__lista" aria-label="Jeitos">
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(181, 73, 63);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Guarda</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(201, 138, 61);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Trabalhador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(138, 102, 173);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Vendedor</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(95, 147, 168);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Morador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(141, 122, 92);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Bicho</span>
+</button>
+</li>
+</ul>
+<h3 class="lb-label lb-jeitos__titulo">Meus jeitos</h3>
+<p class="lb-field__hint">Ajuste um jeito na ficha e clique em "Guardar em Meus jeitos" para reusar aqui, em qualquer cena desta aventura.</p>
 </section>
 </div>
 </div>
@@ -6651,6 +6902,32 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="lb-field">
+<span id="<id>" class="lb-field__title">Ruído do mestre</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
+<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
+</div>
+<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+</div>
+<div class="lb-alarme__nivel">
+<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
+<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
+</div>
+</div>
+<div class="lb-field lb-furtividade">
+<label class="lb-switch">
+<span>Furtividade</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
+</span>
+</label>
+<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+</div>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -8131,6 +8408,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="12" cy="8" r="3.5">
+</circle>
+<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
+</path>
+</svg>
+<span>Jeitos</span>
+</button>
 </div>
 </div>
 <div class="lb-acervo-pagina__parte">
@@ -8151,6 +8437,50 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="lb-acervo__vazio-estado">
 <span>Nenhum item no acervo ainda.</span> <span>O acervo de itens mora no aplicativo instalado.</span>
 </p>
+</section>
+</div>
+<div class="lb-acervo-pagina__parte" hidden="">
+<section class="lb-jeitos" aria-label="Jeitos">
+<p class="lb-field__hint">Arraste um jeito até uma ficha para ela viver o dia dela, ou até o chão para nascer um NPC novo. Clicar dá o jeito à ficha escolhida.</p>
+<ul class="lb-jeitos__lista" aria-label="Jeitos">
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(181, 73, 63);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Guarda</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(201, 138, 61);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Trabalhador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(138, 102, 173);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Vendedor</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(95, 147, 168);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Morador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(141, 122, 92);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Bicho</span>
+</button>
+</li>
+</ul>
+<h3 class="lb-label lb-jeitos__titulo">Meus jeitos</h3>
+<p class="lb-field__hint">Ajuste um jeito na ficha e clique em "Guardar em Meus jeitos" para reusar aqui, em qualquer cena desta aventura.</p>
 </section>
 </div>
 </div>
@@ -8400,6 +8730,32 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="lb-field">
+<span id="<id>" class="lb-field__title">Ruído do mestre</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
+<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
+</div>
+<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+</div>
+<div class="lb-alarme__nivel">
+<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
+<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
+</div>
+</div>
+<div class="lb-field lb-furtividade">
+<label class="lb-switch">
+<span>Furtividade</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
+</span>
+</label>
+<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+</div>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -9880,6 +10236,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="12" cy="8" r="3.5">
+</circle>
+<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
+</path>
+</svg>
+<span>Jeitos</span>
+</button>
 </div>
 </div>
 <div class="lb-acervo-pagina__parte">
@@ -9900,6 +10265,50 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="lb-acervo__vazio-estado">
 <span>Nenhum item no acervo ainda.</span> <span>O acervo de itens mora no aplicativo instalado.</span>
 </p>
+</section>
+</div>
+<div class="lb-acervo-pagina__parte" hidden="">
+<section class="lb-jeitos" aria-label="Jeitos">
+<p class="lb-field__hint">Arraste um jeito até uma ficha para ela viver o dia dela, ou até o chão para nascer um NPC novo. Clicar dá o jeito à ficha escolhida.</p>
+<ul class="lb-jeitos__lista" aria-label="Jeitos">
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(181, 73, 63);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Guarda</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(201, 138, 61);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Trabalhador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(138, 102, 173);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Vendedor</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(95, 147, 168);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Morador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(141, 122, 92);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Bicho</span>
+</button>
+</li>
+</ul>
+<h3 class="lb-label lb-jeitos__titulo">Meus jeitos</h3>
+<p class="lb-field__hint">Ajuste um jeito na ficha e clique em "Guardar em Meus jeitos" para reusar aqui, em qualquer cena desta aventura.</p>
 </section>
 </div>
 </div>
@@ -10271,6 +10680,32 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="lb-field">
+<span id="<id>" class="lb-field__title">Ruído do mestre</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
+<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
+</div>
+<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+</div>
+<div class="lb-alarme__nivel">
+<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
+<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
+</div>
+</div>
+<div class="lb-field lb-furtividade">
+<label class="lb-switch">
+<span>Furtividade</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
+</span>
+</label>
+<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+</div>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -11751,6 +12186,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="12" cy="8" r="3.5">
+</circle>
+<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
+</path>
+</svg>
+<span>Jeitos</span>
+</button>
 </div>
 </div>
 <div class="lb-acervo-pagina__parte">
@@ -11771,6 +12215,50 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="lb-acervo__vazio-estado">
 <span>Nenhum item no acervo ainda.</span> <span>O acervo de itens mora no aplicativo instalado.</span>
 </p>
+</section>
+</div>
+<div class="lb-acervo-pagina__parte" hidden="">
+<section class="lb-jeitos" aria-label="Jeitos">
+<p class="lb-field__hint">Arraste um jeito até uma ficha para ela viver o dia dela, ou até o chão para nascer um NPC novo. Clicar dá o jeito à ficha escolhida.</p>
+<ul class="lb-jeitos__lista" aria-label="Jeitos">
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(181, 73, 63);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Guarda</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(201, 138, 61);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Trabalhador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(138, 102, 173);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Vendedor</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(95, 147, 168);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Morador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(141, 122, 92);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Bicho</span>
+</button>
+</li>
+</ul>
+<h3 class="lb-label lb-jeitos__titulo">Meus jeitos</h3>
+<p class="lb-field__hint">Ajuste um jeito na ficha e clique em "Guardar em Meus jeitos" para reusar aqui, em qualquer cena desta aventura.</p>
 </section>
 </div>
 </div>
@@ -12127,6 +12615,32 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="lb-field">
+<span id="<id>" class="lb-field__title">Ruído do mestre</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
+<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
+</div>
+<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+</div>
+<div class="lb-alarme__nivel">
+<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
+<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
+</div>
+</div>
+<div class="lb-field lb-furtividade">
+<label class="lb-switch">
+<span>Furtividade</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
+</span>
+</label>
+<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+</div>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -13607,6 +14121,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="12" cy="8" r="3.5">
+</circle>
+<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
+</path>
+</svg>
+<span>Jeitos</span>
+</button>
 </div>
 </div>
 <div class="lb-acervo-pagina__parte">
@@ -13627,6 +14150,50 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="lb-acervo__vazio-estado">
 <span>Nenhum item no acervo ainda.</span> <span>O acervo de itens mora no aplicativo instalado.</span>
 </p>
+</section>
+</div>
+<div class="lb-acervo-pagina__parte" hidden="">
+<section class="lb-jeitos" aria-label="Jeitos">
+<p class="lb-field__hint">Arraste um jeito até uma ficha para ela viver o dia dela, ou até o chão para nascer um NPC novo. Clicar dá o jeito à ficha escolhida.</p>
+<ul class="lb-jeitos__lista" aria-label="Jeitos">
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(181, 73, 63);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Guarda</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(201, 138, 61);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Trabalhador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(138, 102, 173);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Vendedor</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(95, 147, 168);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Morador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(141, 122, 92);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Bicho</span>
+</button>
+</li>
+</ul>
+<h3 class="lb-label lb-jeitos__titulo">Meus jeitos</h3>
+<p class="lb-field__hint">Ajuste um jeito na ficha e clique em "Guardar em Meus jeitos" para reusar aqui, em qualquer cena desta aventura.</p>
 </section>
 </div>
 </div>
@@ -13988,6 +14555,32 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="lb-field">
+<span id="<id>" class="lb-field__title">Ruído do mestre</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
+<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
+</div>
+<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+</div>
+<div class="lb-alarme__nivel">
+<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
+<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
+</div>
+</div>
+<div class="lb-field lb-furtividade">
+<label class="lb-switch">
+<span>Furtividade</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
+</span>
+</label>
+<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+</div>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -15468,6 +16061,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="12" cy="8" r="3.5">
+</circle>
+<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
+</path>
+</svg>
+<span>Jeitos</span>
+</button>
 </div>
 </div>
 <div class="lb-acervo-pagina__parte">
@@ -15488,6 +16090,50 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="lb-acervo__vazio-estado">
 <span>Nenhum item no acervo ainda.</span> <span>O acervo de itens mora no aplicativo instalado.</span>
 </p>
+</section>
+</div>
+<div class="lb-acervo-pagina__parte" hidden="">
+<section class="lb-jeitos" aria-label="Jeitos">
+<p class="lb-field__hint">Arraste um jeito até uma ficha para ela viver o dia dela, ou até o chão para nascer um NPC novo. Clicar dá o jeito à ficha escolhida.</p>
+<ul class="lb-jeitos__lista" aria-label="Jeitos">
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(181, 73, 63);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Guarda</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(201, 138, 61);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Trabalhador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(138, 102, 173);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Vendedor</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(95, 147, 168);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Morador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(141, 122, 92);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Bicho</span>
+</button>
+</li>
+</ul>
+<h3 class="lb-label lb-jeitos__titulo">Meus jeitos</h3>
+<p class="lb-field__hint">Ajuste um jeito na ficha e clique em "Guardar em Meus jeitos" para reusar aqui, em qualquer cena desta aventura.</p>
 </section>
 </div>
 </div>
@@ -15851,6 +16497,32 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="lb-field">
+<span id="<id>" class="lb-field__title">Ruído do mestre</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
+<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
+</div>
+<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+</div>
+<div class="lb-alarme__nivel">
+<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
+<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
+</div>
+</div>
+<div class="lb-field lb-furtividade">
+<label class="lb-switch">
+<span>Furtividade</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
+</span>
+</label>
+<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+</div>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -17331,6 +18003,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="12" cy="8" r="3.5">
+</circle>
+<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
+</path>
+</svg>
+<span>Jeitos</span>
+</button>
 </div>
 </div>
 <div class="lb-acervo-pagina__parte">
@@ -17351,6 +18032,50 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="lb-acervo__vazio-estado">
 <span>Nenhum item no acervo ainda.</span> <span>O acervo de itens mora no aplicativo instalado.</span>
 </p>
+</section>
+</div>
+<div class="lb-acervo-pagina__parte" hidden="">
+<section class="lb-jeitos" aria-label="Jeitos">
+<p class="lb-field__hint">Arraste um jeito até uma ficha para ela viver o dia dela, ou até o chão para nascer um NPC novo. Clicar dá o jeito à ficha escolhida.</p>
+<ul class="lb-jeitos__lista" aria-label="Jeitos">
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(181, 73, 63);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Guarda</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(201, 138, 61);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Trabalhador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(138, 102, 173);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Vendedor</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(95, 147, 168);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Morador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(141, 122, 92);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Bicho</span>
+</button>
+</li>
+</ul>
+<h3 class="lb-label lb-jeitos__titulo">Meus jeitos</h3>
+<p class="lb-field__hint">Ajuste um jeito na ficha e clique em "Guardar em Meus jeitos" para reusar aqui, em qualquer cena desta aventura.</p>
 </section>
 </div>
 </div>
@@ -17601,6 +18326,32 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="lb-field">
+<span id="<id>" class="lb-field__title">Ruído do mestre</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
+<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
+</div>
+<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+</div>
+<div class="lb-alarme__nivel">
+<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
+<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
+</div>
+</div>
+<div class="lb-field lb-furtividade">
+<label class="lb-switch">
+<span>Furtividade</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
+</span>
+</label>
+<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+</div>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -19081,6 +19832,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="12" cy="8" r="3.5">
+</circle>
+<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
+</path>
+</svg>
+<span>Jeitos</span>
+</button>
 </div>
 </div>
 <div class="lb-acervo-pagina__parte">
@@ -19101,6 +19861,50 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="lb-acervo__vazio-estado">
 <span>Nenhum item no acervo ainda.</span> <span>O acervo de itens mora no aplicativo instalado.</span>
 </p>
+</section>
+</div>
+<div class="lb-acervo-pagina__parte" hidden="">
+<section class="lb-jeitos" aria-label="Jeitos">
+<p class="lb-field__hint">Arraste um jeito até uma ficha para ela viver o dia dela, ou até o chão para nascer um NPC novo. Clicar dá o jeito à ficha escolhida.</p>
+<ul class="lb-jeitos__lista" aria-label="Jeitos">
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(181, 73, 63);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Guarda</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(201, 138, 61);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Trabalhador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(138, 102, 173);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Vendedor</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(95, 147, 168);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Morador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(141, 122, 92);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Bicho</span>
+</button>
+</li>
+</ul>
+<h3 class="lb-label lb-jeitos__titulo">Meus jeitos</h3>
+<p class="lb-field__hint">Ajuste um jeito na ficha e clique em "Guardar em Meus jeitos" para reusar aqui, em qualquer cena desta aventura.</p>
 </section>
 </div>
 </div>
@@ -19377,6 +20181,32 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="lb-field">
+<span id="<id>" class="lb-field__title">Ruído do mestre</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
+<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
+</div>
+<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+</div>
+<div class="lb-alarme__nivel">
+<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
+<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
+</div>
+</div>
+<div class="lb-field lb-furtividade">
+<label class="lb-switch">
+<span>Furtividade</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
+</span>
+</label>
+<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+</div>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -20857,6 +21687,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="12" cy="8" r="3.5">
+</circle>
+<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
+</path>
+</svg>
+<span>Jeitos</span>
+</button>
 </div>
 </div>
 <div class="lb-acervo-pagina__parte">
@@ -20877,6 +21716,50 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="lb-acervo__vazio-estado">
 <span>Nenhum item no acervo ainda.</span> <span>O acervo de itens mora no aplicativo instalado.</span>
 </p>
+</section>
+</div>
+<div class="lb-acervo-pagina__parte" hidden="">
+<section class="lb-jeitos" aria-label="Jeitos">
+<p class="lb-field__hint">Arraste um jeito até uma ficha para ela viver o dia dela, ou até o chão para nascer um NPC novo. Clicar dá o jeito à ficha escolhida.</p>
+<ul class="lb-jeitos__lista" aria-label="Jeitos">
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(181, 73, 63);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Guarda</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(201, 138, 61);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Trabalhador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(138, 102, 173);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Vendedor</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(95, 147, 168);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Morador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(141, 122, 92);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Bicho</span>
+</button>
+</li>
+</ul>
+<h3 class="lb-label lb-jeitos__titulo">Meus jeitos</h3>
+<p class="lb-field__hint">Ajuste um jeito na ficha e clique em "Guardar em Meus jeitos" para reusar aqui, em qualquer cena desta aventura.</p>
 </section>
 </div>
 </div>
@@ -21175,6 +22058,32 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="lb-field">
+<span id="<id>" class="lb-field__title">Ruído do mestre</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
+<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
+</div>
+<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+</div>
+<div class="lb-alarme__nivel">
+<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
+<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
+</div>
+</div>
+<div class="lb-field lb-furtividade">
+<label class="lb-switch">
+<span>Furtividade</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
+</span>
+</label>
+<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+</div>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -22655,6 +23564,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="12" cy="8" r="3.5">
+</circle>
+<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
+</path>
+</svg>
+<span>Jeitos</span>
+</button>
 </div>
 </div>
 <div class="lb-acervo-pagina__parte">
@@ -22675,6 +23593,50 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="lb-acervo__vazio-estado">
 <span>Nenhum item no acervo ainda.</span> <span>O acervo de itens mora no aplicativo instalado.</span>
 </p>
+</section>
+</div>
+<div class="lb-acervo-pagina__parte" hidden="">
+<section class="lb-jeitos" aria-label="Jeitos">
+<p class="lb-field__hint">Arraste um jeito até uma ficha para ela viver o dia dela, ou até o chão para nascer um NPC novo. Clicar dá o jeito à ficha escolhida.</p>
+<ul class="lb-jeitos__lista" aria-label="Jeitos">
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(181, 73, 63);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Guarda</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(201, 138, 61);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Trabalhador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(138, 102, 173);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Vendedor</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(95, 147, 168);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Morador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(141, 122, 92);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Bicho</span>
+</button>
+</li>
+</ul>
+<h3 class="lb-label lb-jeitos__titulo">Meus jeitos</h3>
+<p class="lb-field__hint">Ajuste um jeito na ficha e clique em "Guardar em Meus jeitos" para reusar aqui, em qualquer cena desta aventura.</p>
 </section>
 </div>
 </div>
@@ -23339,6 +24301,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <span class="gr-cartao__rot">Mochila</span>
 <span class="gr-cartao__resumo">Vazia</span>
 </button>
+<button type="button" class="gr-cartao">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="12" cy="8" r="3.5">
+</circle>
+<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
+</path>
+</svg>
+<span class="gr-cartao__rot">O dia dele</span>
+<span class="gr-cartao__resumo">Rotina de hoje</span>
+</button>
 <button type="button" class="gr-cartao" disabled="">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M9 4.5h6 M12 2.5v2 M8 8.5h8l-1 10H9z M8 8.5l1.2-4h5.6l1.2 4 M12 12v3">
@@ -23375,6 +24347,32 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </span>
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
+</div>
+<div class="lb-field">
+<span id="<id>" class="lb-field__title">Ruído do mestre</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
+<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
+</div>
+<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+</div>
+<div class="lb-alarme__nivel">
+<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
+<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
+</div>
+</div>
+<div class="lb-field lb-furtividade">
+<label class="lb-switch">
+<span>Furtividade</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
+</span>
+</label>
+<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
@@ -24856,6 +25854,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="12" cy="8" r="3.5">
+</circle>
+<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
+</path>
+</svg>
+<span>Jeitos</span>
+</button>
 </div>
 </div>
 <div class="lb-acervo-pagina__parte">
@@ -24876,6 +25883,50 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="lb-acervo__vazio-estado">
 <span>Nenhum item no acervo ainda.</span> <span>O acervo de itens mora no aplicativo instalado.</span>
 </p>
+</section>
+</div>
+<div class="lb-acervo-pagina__parte" hidden="">
+<section class="lb-jeitos" aria-label="Jeitos">
+<p class="lb-field__hint">Arraste um jeito até uma ficha para ela viver o dia dela, ou até o chão para nascer um NPC novo. Clicar dá o jeito à ficha escolhida.</p>
+<ul class="lb-jeitos__lista" aria-label="Jeitos">
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(181, 73, 63);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Guarda</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(201, 138, 61);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Trabalhador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(138, 102, 173);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Vendedor</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(95, 147, 168);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Morador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(141, 122, 92);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Bicho</span>
+</button>
+</li>
+</ul>
+<h3 class="lb-label lb-jeitos__titulo">Meus jeitos</h3>
+<p class="lb-field__hint">Ajuste um jeito na ficha e clique em "Guardar em Meus jeitos" para reusar aqui, em qualquer cena desta aventura.</p>
 </section>
 </div>
 </div>
@@ -25234,6 +26285,32 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </span>
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
+</div>
+<div class="lb-field">
+<span id="<id>" class="lb-field__title">Ruído do mestre</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
+<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
+</div>
+<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+</div>
+<div class="lb-alarme__nivel">
+<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
+<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
+</div>
+</div>
+<div class="lb-field lb-furtividade">
+<label class="lb-switch">
+<span>Furtividade</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
+</span>
+</label>
+<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
@@ -26715,6 +27792,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="12" cy="8" r="3.5">
+</circle>
+<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
+</path>
+</svg>
+<span>Jeitos</span>
+</button>
 </div>
 </div>
 <div class="lb-acervo-pagina__parte">
@@ -26735,6 +27821,50 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="lb-acervo__vazio-estado">
 <span>Nenhum item no acervo ainda.</span> <span>O acervo de itens mora no aplicativo instalado.</span>
 </p>
+</section>
+</div>
+<div class="lb-acervo-pagina__parte" hidden="">
+<section class="lb-jeitos" aria-label="Jeitos">
+<p class="lb-field__hint">Arraste um jeito até uma ficha para ela viver o dia dela, ou até o chão para nascer um NPC novo. Clicar dá o jeito à ficha escolhida.</p>
+<ul class="lb-jeitos__lista" aria-label="Jeitos">
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(181, 73, 63);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Guarda</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(201, 138, 61);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Trabalhador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(138, 102, 173);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Vendedor</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(95, 147, 168);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Morador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(141, 122, 92);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Bicho</span>
+</button>
+</li>
+</ul>
+<h3 class="lb-label lb-jeitos__titulo">Meus jeitos</h3>
+<p class="lb-field__hint">Ajuste um jeito na ficha e clique em "Guardar em Meus jeitos" para reusar aqui, em qualquer cena desta aventura.</p>
 </section>
 </div>
 </div>
@@ -27170,6 +28300,32 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="lb-field">
+<span id="<id>" class="lb-field__title">Ruído do mestre</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
+<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
+</div>
+<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+</div>
+<div class="lb-alarme__nivel">
+<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
+<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
+</div>
+</div>
+<div class="lb-field lb-furtividade">
+<label class="lb-switch">
+<span>Furtividade</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
+</span>
+</label>
+<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+</div>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -28650,6 +29806,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="12" cy="8" r="3.5">
+</circle>
+<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
+</path>
+</svg>
+<span>Jeitos</span>
+</button>
 </div>
 </div>
 <div class="lb-acervo-pagina__parte">
@@ -28670,6 +29835,50 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="lb-acervo__vazio-estado">
 <span>Nenhum item no acervo ainda.</span> <span>O acervo de itens mora no aplicativo instalado.</span>
 </p>
+</section>
+</div>
+<div class="lb-acervo-pagina__parte" hidden="">
+<section class="lb-jeitos" aria-label="Jeitos">
+<p class="lb-field__hint">Arraste um jeito até uma ficha para ela viver o dia dela, ou até o chão para nascer um NPC novo. Clicar dá o jeito à ficha escolhida.</p>
+<ul class="lb-jeitos__lista" aria-label="Jeitos">
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(181, 73, 63);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Guarda</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(201, 138, 61);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Trabalhador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(138, 102, 173);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Vendedor</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(95, 147, 168);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Morador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(141, 122, 92);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Bicho</span>
+</button>
+</li>
+</ul>
+<h3 class="lb-label lb-jeitos__titulo">Meus jeitos</h3>
+<p class="lb-field__hint">Ajuste um jeito na ficha e clique em "Guardar em Meus jeitos" para reusar aqui, em qualquer cena desta aventura.</p>
 </section>
 </div>
 </div>
@@ -29278,6 +30487,32 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="lb-field">
+<span id="<id>" class="lb-field__title">Ruído do mestre</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
+<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
+</div>
+<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+</div>
+<div class="lb-alarme__nivel">
+<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
+<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
+</div>
+</div>
+<div class="lb-field lb-furtividade">
+<label class="lb-switch">
+<span>Furtividade</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
+</span>
+</label>
+<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+</div>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -30758,6 +31993,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="12" cy="8" r="3.5">
+</circle>
+<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
+</path>
+</svg>
+<span>Jeitos</span>
+</button>
 </div>
 </div>
 <div class="lb-acervo-pagina__parte">
@@ -30778,6 +32022,50 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="lb-acervo__vazio-estado">
 <span>Nenhum item no acervo ainda.</span> <span>O acervo de itens mora no aplicativo instalado.</span>
 </p>
+</section>
+</div>
+<div class="lb-acervo-pagina__parte" hidden="">
+<section class="lb-jeitos" aria-label="Jeitos">
+<p class="lb-field__hint">Arraste um jeito até uma ficha para ela viver o dia dela, ou até o chão para nascer um NPC novo. Clicar dá o jeito à ficha escolhida.</p>
+<ul class="lb-jeitos__lista" aria-label="Jeitos">
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(181, 73, 63);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Guarda</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(201, 138, 61);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Trabalhador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(138, 102, 173);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Vendedor</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(95, 147, 168);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Morador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(141, 122, 92);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Bicho</span>
+</button>
+</li>
+</ul>
+<h3 class="lb-label lb-jeitos__titulo">Meus jeitos</h3>
+<p class="lb-field__hint">Ajuste um jeito na ficha e clique em "Guardar em Meus jeitos" para reusar aqui, em qualquer cena desta aventura.</p>
 </section>
 </div>
 </div>
@@ -31230,6 +32518,32 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="lb-field">
+<span id="<id>" class="lb-field__title">Ruído do mestre</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
+<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
+</div>
+<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+</div>
+<div class="lb-alarme__nivel">
+<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
+<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
+</div>
+</div>
+<div class="lb-field lb-furtividade">
+<label class="lb-switch">
+<span>Furtividade</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
+</span>
+</label>
+<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+</div>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -32710,6 +34024,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="12" cy="8" r="3.5">
+</circle>
+<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
+</path>
+</svg>
+<span>Jeitos</span>
+</button>
 </div>
 </div>
 <div class="lb-acervo-pagina__parte">
@@ -32730,6 +34053,50 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="lb-acervo__vazio-estado">
 <span>Nenhum item no acervo ainda.</span> <span>O acervo de itens mora no aplicativo instalado.</span>
 </p>
+</section>
+</div>
+<div class="lb-acervo-pagina__parte" hidden="">
+<section class="lb-jeitos" aria-label="Jeitos">
+<p class="lb-field__hint">Arraste um jeito até uma ficha para ela viver o dia dela, ou até o chão para nascer um NPC novo. Clicar dá o jeito à ficha escolhida.</p>
+<ul class="lb-jeitos__lista" aria-label="Jeitos">
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(181, 73, 63);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Guarda</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(201, 138, 61);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Trabalhador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(138, 102, 173);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Vendedor</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(95, 147, 168);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Morador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(141, 122, 92);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Bicho</span>
+</button>
+</li>
+</ul>
+<h3 class="lb-label lb-jeitos__titulo">Meus jeitos</h3>
+<p class="lb-field__hint">Ajuste um jeito na ficha e clique em "Guardar em Meus jeitos" para reusar aqui, em qualquer cena desta aventura.</p>
 </section>
 </div>
 </div>
@@ -33056,6 +34423,32 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="lb-field">
+<span id="<id>" class="lb-field__title">Ruído do mestre</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
+<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
+</div>
+<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+</div>
+<div class="lb-alarme__nivel">
+<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
+<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
+</div>
+</div>
+<div class="lb-field lb-furtividade">
+<label class="lb-switch">
+<span>Furtividade</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
+</span>
+</label>
+<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+</div>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -34536,6 +35929,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="12" cy="8" r="3.5">
+</circle>
+<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
+</path>
+</svg>
+<span>Jeitos</span>
+</button>
 </div>
 </div>
 <div class="lb-acervo-pagina__parte">
@@ -34556,6 +35958,50 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="lb-acervo__vazio-estado">
 <span>Nenhum item no acervo ainda.</span> <span>O acervo de itens mora no aplicativo instalado.</span>
 </p>
+</section>
+</div>
+<div class="lb-acervo-pagina__parte" hidden="">
+<section class="lb-jeitos" aria-label="Jeitos">
+<p class="lb-field__hint">Arraste um jeito até uma ficha para ela viver o dia dela, ou até o chão para nascer um NPC novo. Clicar dá o jeito à ficha escolhida.</p>
+<ul class="lb-jeitos__lista" aria-label="Jeitos">
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(181, 73, 63);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Guarda</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(201, 138, 61);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Trabalhador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(138, 102, 173);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Vendedor</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(95, 147, 168);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Morador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(141, 122, 92);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Bicho</span>
+</button>
+</li>
+</ul>
+<h3 class="lb-label lb-jeitos__titulo">Meus jeitos</h3>
+<p class="lb-field__hint">Ajuste um jeito na ficha e clique em "Guardar em Meus jeitos" para reusar aqui, em qualquer cena desta aventura.</p>
 </section>
 </div>
 </div>
@@ -34973,6 +36419,32 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </span>
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
+</div>
+<div class="lb-field">
+<span id="<id>" class="lb-field__title">Ruído do mestre</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
+<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
+</div>
+<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+</div>
+<div class="lb-alarme__nivel">
+<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
+<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
+</div>
+</div>
+<div class="lb-field lb-furtividade">
+<label class="lb-switch">
+<span>Furtividade</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
+</span>
+</label>
+<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
@@ -36454,6 +37926,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="12" cy="8" r="3.5">
+</circle>
+<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
+</path>
+</svg>
+<span>Jeitos</span>
+</button>
 </div>
 </div>
 <div class="lb-acervo-pagina__parte">
@@ -36474,6 +37955,50 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="lb-acervo__vazio-estado">
 <span>Nenhum item no acervo ainda.</span> <span>O acervo de itens mora no aplicativo instalado.</span>
 </p>
+</section>
+</div>
+<div class="lb-acervo-pagina__parte" hidden="">
+<section class="lb-jeitos" aria-label="Jeitos">
+<p class="lb-field__hint">Arraste um jeito até uma ficha para ela viver o dia dela, ou até o chão para nascer um NPC novo. Clicar dá o jeito à ficha escolhida.</p>
+<ul class="lb-jeitos__lista" aria-label="Jeitos">
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(181, 73, 63);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Guarda</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(201, 138, 61);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Trabalhador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(138, 102, 173);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Vendedor</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(95, 147, 168);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Morador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(141, 122, 92);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Bicho</span>
+</button>
+</li>
+</ul>
+<h3 class="lb-label lb-jeitos__titulo">Meus jeitos</h3>
+<p class="lb-field__hint">Ajuste um jeito na ficha e clique em "Guardar em Meus jeitos" para reusar aqui, em qualquer cena desta aventura.</p>
 </section>
 </div>
 </div>
@@ -36986,6 +38511,32 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="lb-field">
+<span id="<id>" class="lb-field__title">Ruído do mestre</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
+<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
+</div>
+<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+</div>
+<div class="lb-alarme__nivel">
+<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
+<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
+</div>
+</div>
+<div class="lb-field lb-furtividade">
+<label class="lb-switch">
+<span>Furtividade</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
+</span>
+</label>
+<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+</div>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -38466,6 +40017,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="12" cy="8" r="3.5">
+</circle>
+<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
+</path>
+</svg>
+<span>Jeitos</span>
+</button>
 </div>
 </div>
 <div class="lb-acervo-pagina__parte">
@@ -38486,6 +40046,50 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="lb-acervo__vazio-estado">
 <span>Nenhum item no acervo ainda.</span> <span>O acervo de itens mora no aplicativo instalado.</span>
 </p>
+</section>
+</div>
+<div class="lb-acervo-pagina__parte" hidden="">
+<section class="lb-jeitos" aria-label="Jeitos">
+<p class="lb-field__hint">Arraste um jeito até uma ficha para ela viver o dia dela, ou até o chão para nascer um NPC novo. Clicar dá o jeito à ficha escolhida.</p>
+<ul class="lb-jeitos__lista" aria-label="Jeitos">
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(181, 73, 63);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Guarda</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(201, 138, 61);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Trabalhador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(138, 102, 173);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Vendedor</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(95, 147, 168);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Morador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(141, 122, 92);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Bicho</span>
+</button>
+</li>
+</ul>
+<h3 class="lb-label lb-jeitos__titulo">Meus jeitos</h3>
+<p class="lb-field__hint">Ajuste um jeito na ficha e clique em "Guardar em Meus jeitos" para reusar aqui, em qualquer cena desta aventura.</p>
 </section>
 </div>
 </div>
@@ -38973,6 +40577,32 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="lb-field">
+<span id="<id>" class="lb-field__title">Ruído do mestre</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
+<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
+</div>
+<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+</div>
+<div class="lb-alarme__nivel">
+<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
+<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
+</div>
+</div>
+<div class="lb-field lb-furtividade">
+<label class="lb-switch">
+<span>Furtividade</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
+</span>
+</label>
+<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+</div>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -40453,6 +42083,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="12" cy="8" r="3.5">
+</circle>
+<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
+</path>
+</svg>
+<span>Jeitos</span>
+</button>
 </div>
 </div>
 <div class="lb-acervo-pagina__parte">
@@ -40473,6 +42112,50 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="lb-acervo__vazio-estado">
 <span>Nenhum item no acervo ainda.</span> <span>O acervo de itens mora no aplicativo instalado.</span>
 </p>
+</section>
+</div>
+<div class="lb-acervo-pagina__parte" hidden="">
+<section class="lb-jeitos" aria-label="Jeitos">
+<p class="lb-field__hint">Arraste um jeito até uma ficha para ela viver o dia dela, ou até o chão para nascer um NPC novo. Clicar dá o jeito à ficha escolhida.</p>
+<ul class="lb-jeitos__lista" aria-label="Jeitos">
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(181, 73, 63);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Guarda</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(201, 138, 61);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Trabalhador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(138, 102, 173);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Vendedor</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(95, 147, 168);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Morador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(141, 122, 92);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Bicho</span>
+</button>
+</li>
+</ul>
+<h3 class="lb-label lb-jeitos__titulo">Meus jeitos</h3>
+<p class="lb-field__hint">Ajuste um jeito na ficha e clique em "Guardar em Meus jeitos" para reusar aqui, em qualquer cena desta aventura.</p>
 </section>
 </div>
 </div>
@@ -41029,6 +42712,32 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="lb-field">
+<span id="<id>" class="lb-field__title">Ruído do mestre</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
+<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
+</div>
+<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+</div>
+<div class="lb-alarme__nivel">
+<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
+<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
+</div>
+</div>
+<div class="lb-field lb-furtividade">
+<label class="lb-switch">
+<span>Furtividade</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
+</span>
+</label>
+<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+</div>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -42509,6 +44218,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="12" cy="8" r="3.5">
+</circle>
+<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
+</path>
+</svg>
+<span>Jeitos</span>
+</button>
 </div>
 </div>
 <div class="lb-acervo-pagina__parte">
@@ -42529,6 +44247,50 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="lb-acervo__vazio-estado">
 <span>Nenhum item no acervo ainda.</span> <span>O acervo de itens mora no aplicativo instalado.</span>
 </p>
+</section>
+</div>
+<div class="lb-acervo-pagina__parte" hidden="">
+<section class="lb-jeitos" aria-label="Jeitos">
+<p class="lb-field__hint">Arraste um jeito até uma ficha para ela viver o dia dela, ou até o chão para nascer um NPC novo. Clicar dá o jeito à ficha escolhida.</p>
+<ul class="lb-jeitos__lista" aria-label="Jeitos">
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(181, 73, 63);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Guarda</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(201, 138, 61);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Trabalhador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(138, 102, 173);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Vendedor</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(95, 147, 168);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Morador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(141, 122, 92);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Bicho</span>
+</button>
+</li>
+</ul>
+<h3 class="lb-label lb-jeitos__titulo">Meus jeitos</h3>
+<p class="lb-field__hint">Ajuste um jeito na ficha e clique em "Guardar em Meus jeitos" para reusar aqui, em qualquer cena desta aventura.</p>
 </section>
 </div>
 </div>
@@ -43021,6 +44783,32 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </span>
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
+</div>
+<div class="lb-field">
+<span id="<id>" class="lb-field__title">Ruído do mestre</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
+<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
+</div>
+<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+</div>
+<div class="lb-alarme__nivel">
+<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
+<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
+<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
+<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
+</div>
+</div>
+<div class="lb-field lb-furtividade">
+<label class="lb-switch">
+<span>Furtividade</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
+</span>
+</label>
+<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
@@ -44502,6 +46290,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="12" cy="8" r="3.5">
+</circle>
+<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
+</path>
+</svg>
+<span>Jeitos</span>
+</button>
 </div>
 </div>
 <div class="lb-acervo-pagina__parte">
@@ -44522,6 +46319,50 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="lb-acervo__vazio-estado">
 <span>Nenhum item no acervo ainda.</span> <span>O acervo de itens mora no aplicativo instalado.</span>
 </p>
+</section>
+</div>
+<div class="lb-acervo-pagina__parte" hidden="">
+<section class="lb-jeitos" aria-label="Jeitos">
+<p class="lb-field__hint">Arraste um jeito até uma ficha para ela viver o dia dela, ou até o chão para nascer um NPC novo. Clicar dá o jeito à ficha escolhida.</p>
+<ul class="lb-jeitos__lista" aria-label="Jeitos">
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(181, 73, 63);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Guarda</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(201, 138, 61);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Trabalhador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(138, 102, 173);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Vendedor</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(95, 147, 168);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Morador</span>
+</button>
+</li>
+<li>
+<button type="button" class="lb-jeitos__peca">
+<span class="lb-jeitos__bola" style="background: rgb(141, 122, 92);" aria-hidden="true">
+</span>
+<span class="lb-jeitos__nome">Bicho</span>
+</button>
+</li>
+</ul>
+<h3 class="lb-label lb-jeitos__titulo">Meus jeitos</h3>
+<p class="lb-field__hint">Ajuste um jeito na ficha e clique em "Guardar em Meus jeitos" para reusar aqui, em qualquer cena desta aventura.</p>
 </section>
 </div>
 </div>

@@ -99,7 +99,9 @@ describe('FichaDoObjeto', () => {
     expect(essencial?.querySelector('select')).not.toBeNull()
     expect(essencial?.querySelector('[role="radiogroup"][aria-label="Forma"]')).not.toBeNull()
     // 0.6.41: todo objeto que não é item ganha a ficha Brilho e som, fechada de fábrica.
-    expect(titulosDasFichas()).toEqual(['Aparência', 'No mapa', 'Brilho e som', 'Para os jogadores'])
+    // R4.3 da rotina (15/12, 8ef3a9ac1): qualquer objeto pode ser alarme, com a ficha Alarme fechada de fábrica.
+    expect(titulosDasFichas()).toEqual(['Aparência', 'No mapa', 'Alarme', 'Brilho e som', 'Para os jogadores'])
+    expect(fechada('Alarme')).toBe(true)
     expect(fechada('Brilho e som')).toBe(true)
     expect(fechada('Aparência')).toBe(true)
     expect(fechada('No mapa')).toBe(false)
@@ -117,12 +119,13 @@ describe('FichaDoObjeto', () => {
     expect(container.querySelector('.gr-essencial')?.textContent).not.toContain('Cor do travesseiro')
   })
 
-  it('imagem sem nenhum campo opcional: sem essencial, só No mapa, Brilho e som e Para os jogadores', () => {
+  it('imagem sem nenhum campo opcional: sem essencial, só No mapa, Alarme, Brilho e som e Para os jogadores', () => {
     const imagem: Prop = { id: 'img', src: 'x.png', x: 100, y: 100, width: 64, height: 64, linkedMapPath: null }
     montar(<FichaDoObjeto prop={imagem} {...ligacoes()} />)
     expect(tituloOculto()).toBe('Objeto')
     expect(container.querySelector('.gr-essencial')).toBeNull()
-    expect(titulosDasFichas()).toEqual(['No mapa', 'Brilho e som', 'Para os jogadores'])
+    // R4.3 da rotina (15/12, 8ef3a9ac1): o objeto de imagem também pode ser alarme.
+    expect(titulosDasFichas()).toEqual(['No mapa', 'Alarme', 'Brilho e som', 'Para os jogadores'])
     expect(ficha('Para os jogadores')?.textContent).toContain('Só a silhueta')
   })
 })

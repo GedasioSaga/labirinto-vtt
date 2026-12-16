@@ -85,6 +85,10 @@ describe('livro da mesa (propsDaSala)', () => {
         "onExternaChange": [Function],
         "onPeriodoChange": [Function],
         "periodo": "dia",
+        "vida": {
+          "onTrocar": [Function],
+          "quantosMudam": [Function],
+        },
       }
     `)
   })
