@@ -687,6 +687,11 @@ export interface PlayerConnection {
    * com outro objeto em jogo na tela ou com o socket fechado.
    */
   abrirObjeto(propId: string): boolean
+  /**
+   * O MUNDO QUE MUDA (ideia 8): puxou a alavanca de parede, girou a roda de válvula ou o disjuntor `propId`. A resposta
+   * é a da alavanca (`pin.lever.*`), igual para todo objeto desses. `false` (nada sai) fora do jogo ou noutro objeto.
+   */
+  acionarObjeto(propId: string): boolean
   /** JOGOS DE MESA: tocou numa mesa do mapa (`ehMesaDeJogo`); o host responde a oferta ou recusa. */
   abrirMesaDeJogo(propId: string): boolean
   /** JOGOS DE MESA: assistir a partida que já está na mesa. */

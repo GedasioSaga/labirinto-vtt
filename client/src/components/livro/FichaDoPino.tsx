@@ -28,6 +28,7 @@ import {
   ShowPinNowControlsFor,
   type PinControlsProps,
 } from '../PinControls'
+import { MudaOMundoFicha } from './MudaOMundoFicha'
 import { PinIconControls, type PinIconControlsProps } from '../PinIconControls'
 import { PinImageDrop } from '../PinImageDrop'
 import { PinLockControls } from '../PinLockControls'
@@ -375,6 +376,8 @@ function EssencialDoPino({
       {kind === 'exclamacao' && <CenarioDoPinoNaFicha pinId={pinId} candidatos={showNow === null ? null : showNow.candidates} />}
       {travel !== null && <PinTravelControls {...semPinId(travel)} parte="essencial" />}
       {kind === 'alavanca' && lever !== null && <PinLeverControls {...lever} />}
+      {/* O MUNDO QUE MUDA (ideia 8): a alavanca também troca um estado da aventura. */}
+      {kind === 'alavanca' && lever !== null && <MudaOMundoFicha alvo={{ tipo: 'pino', id: pinId }} />}
       {/* O rascunho e a prévia de música não passam de um desafio a outro. */}
       {kind === 'minigame' && desafio !== null && <MinigameControls key={desafio.pinId} {...desafio} />}
       {quemVe !== null && <PlayerSecretControls {...quemVe} embutido />}

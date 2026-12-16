@@ -148,6 +148,7 @@ function PlayerViewDoCanvas({
   onTokenOpen,
   onItemNoChaoOpen,
   onObjetoAbrir,
+  onObjetoAcionar,
   onMesaTocar,
   onPinsChoose,
   onRoomOpen,
@@ -244,6 +245,7 @@ function PlayerViewDoCanvas({
     onTokenOpen,
     onItemNoChaoOpen,
     onObjetoAbrir,
+    onObjetoAcionar,
     onMesaTocar,
     onPinsChoose,
     onRoomOpen,
@@ -312,7 +314,7 @@ function PlayerViewDoCanvas({
   } = criarCamadasDoMapa(ctx)
   const {
     tapTargetAtScreen, pinAtScreen, markAtScreen, papelAtScreen, papelNaTela, otherTokenAtScreen, fichaDaMiraAtScreen,
-    fichaNaTela, itemNoChaoAtScreen, objetoAbrivelAtScreen, mesaDeJogoAtScreen, pinsAtScreen, roomTextAtScreen, toqueAcionaria,
+    fichaNaTela, itemNoChaoAtScreen, objetoAbrivelAtScreen, objetoAcionavelAtScreen, mesaDeJogoAtScreen, pinsAtScreen, roomTextAtScreen, toqueAcionaria,
   } = criarToquesNaTela(ctx)
   const { endOwnLaser, recenterOnDrop, reframeOnResize, pararDeSegurarAFicha, startTokenDrag } = criarGestos(ctx, { readObstacles, syncTokenDrag })
   const { redraw } = criarRedesenho(ctx, {
@@ -439,7 +441,7 @@ function PlayerViewDoCanvas({
         cancelLongPress, onPointerCancel, onPointerLeave, onContextMenu, onWheel,
       } = ligarGestosNoPalco(ctx, {
         syncMeasure, syncTokenDrag, preverArrasto, applyMeasureEvent, tapTargetAtScreen, pinAtScreen, markAtScreen, papelAtScreen,
-        papelNaTela, otherTokenAtScreen, fichaDaMiraAtScreen, itemNoChaoAtScreen, objetoAbrivelAtScreen, mesaDeJogoAtScreen,
+        papelNaTela, otherTokenAtScreen, fichaDaMiraAtScreen, itemNoChaoAtScreen, objetoAbrivelAtScreen, objetoAcionavelAtScreen, mesaDeJogoAtScreen,
         pinsAtScreen, roomTextAtScreen, toqueAcionaria, endOwnLaser, recenterOnDrop,
       }, {
         app, scene, pointOwnLaser,

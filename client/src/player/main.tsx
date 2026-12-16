@@ -242,6 +242,7 @@ export function Session(props: SessionProps) {
             onTokenOpen={openTokenCard}
             onItemNoChaoOpen={openItemNoChao}
             onObjetoAbrir={(propId) => connection.abrirObjeto(propId)}
+            onObjetoAcionar={(propId) => connection.acionarObjeto(propId)}
             onMesaTocar={(propId) => connection.abrirMesaDeJogo(propId)}
             onPinsChoose={openPinChoice}
             onRoomOpen={(regionId) => connection.openRoomText(regionId)}

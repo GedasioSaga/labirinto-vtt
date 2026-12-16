@@ -32,14 +32,14 @@ export interface PalcoDosGestos {
 export function ligarGestosNoPalco(
   ctx: Pick<ContextoDaVista, 'latestRef' | 'direitoNaFichaRef'>,
   deps: Pick<ReturnType<typeof criarMedidaERotulos>, 'syncMeasure' | 'syncTokenDrag' | 'preverArrasto' | 'applyMeasureEvent'> &
-    Pick<ReturnType<typeof criarToquesNaTela>, 'tapTargetAtScreen' | 'pinAtScreen' | 'markAtScreen' | 'papelAtScreen' | 'papelNaTela' | 'otherTokenAtScreen' | 'fichaDaMiraAtScreen' | 'itemNoChaoAtScreen' | 'objetoAbrivelAtScreen' | 'mesaDeJogoAtScreen' | 'pinsAtScreen' | 'roomTextAtScreen' | 'toqueAcionaria'> &
+    Pick<ReturnType<typeof criarToquesNaTela>, 'tapTargetAtScreen' | 'pinAtScreen' | 'markAtScreen' | 'papelAtScreen' | 'papelNaTela' | 'otherTokenAtScreen' | 'fichaDaMiraAtScreen' | 'itemNoChaoAtScreen' | 'objetoAbrivelAtScreen' | 'objetoAcionavelAtScreen' | 'mesaDeJogoAtScreen' | 'pinsAtScreen' | 'roomTextAtScreen' | 'toqueAcionaria'> &
     Pick<ReturnType<typeof criarGestos>, 'endOwnLaser' | 'recenterOnDrop'>,
   palco: PalcoDosGestos,
 ) {
   const { latestRef, direitoNaFichaRef } = ctx
   const {
     syncMeasure, syncTokenDrag, preverArrasto, applyMeasureEvent, tapTargetAtScreen, pinAtScreen, markAtScreen, papelAtScreen,
-    papelNaTela, otherTokenAtScreen, fichaDaMiraAtScreen, itemNoChaoAtScreen, objetoAbrivelAtScreen, mesaDeJogoAtScreen,
+    papelNaTela, otherTokenAtScreen, fichaDaMiraAtScreen, itemNoChaoAtScreen, objetoAbrivelAtScreen, objetoAcionavelAtScreen, mesaDeJogoAtScreen,
     pinsAtScreen, roomTextAtScreen, toqueAcionaria, endOwnLaser, recenterOnDrop,
   } = deps
   const {
@@ -360,6 +360,12 @@ export function ligarGestosNoPalco(
       const objetoAbrivel = objetoAbrivelAtScreen(scene, drag.startX, drag.startY)
       if (objetoAbrivel !== null) {
         latestRef.current.onObjetoAbrir?.(objetoAbrivel)
+        return
+      }
+      // O MUNDO QUE MUDA (ideia 8): a alavanca, a roda ou o disjuntor, na mesma camada do baú.
+      const objetoAcionavel = objetoAcionavelAtScreen(scene, drag.startX, drag.startY)
+      if (objetoAcionavel !== null) {
+        latestRef.current.onObjetoAcionar?.(objetoAcionavel)
         return
       }
       // JOGOS DE MESA (F6): a mesa de jogo, depois do baú e antes da porta.

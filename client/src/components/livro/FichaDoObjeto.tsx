@@ -20,6 +20,8 @@ import { FichaLembrada, type FichaLembradaProps } from './FichaLembrada'
 import { BrilhoESomDoObjetoFicha, resumoDoBrilhoESom } from './BrilhoESomDoObjetoFicha'
 import { ConteudoDoObjetoFicha } from './ConteudoDoObjetoFicha'
 import { ComportaDoObjetoFicha, resumoDaComporta } from './ComportaDoObjetoFicha'
+import { MudaOMundoFicha } from './MudaOMundoFicha'
+import { objetoMudaOMundo } from '../../regras/mundoQueMuda'
 import { AlarmeDoObjetoFicha } from '../vida/AlarmeDoObjetoFicha'
 import { resumoDoAlarme, SECAO_DO_ALARME } from '../vida/rotulosDoAlarme'
 import { alarmeLigado, alcanceDoAlarme } from '../../regras/vida/alarme'
@@ -193,6 +195,12 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
           )}
         </FichaDoObjetoLembrada>
         {/* A COMPORTA (14/12/2026): abrir, fechar e o "Corta a água". */}
+        {/* O MUNDO QUE MUDA (ideia 8): alavanca, roda de válvula, painel e disjuntor trocam um estado da aventura. */}
+        {objetoMudaOMundo(prop.mobilia) && (
+          <FichaDoObjetoLembrada id="muda-o-mundo" titulo="Muda o mundo" icone="cadeado" padrao resumo={prop.mudaOMundo === undefined ? 'Nada' : 'Ligado'}>
+            <MudaOMundoFicha alvo={{ tipo: 'objeto', id: prop.id }} />
+          </FichaDoObjetoLembrada>
+        )}
         {ehComporta(prop) && (
           <FichaDoObjetoLembrada id="comporta" titulo="Comporta" icone="cadeado" padrao resumo={resumoDaComporta(prop)}>
             <ComportaDoObjetoFicha prop={prop} />

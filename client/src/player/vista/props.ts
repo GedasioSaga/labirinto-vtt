@@ -231,6 +231,8 @@ export interface PlayerViewProps {
    * (`Prop.abrivel === 'fechado'`) pede ao mestre o minigame dele. Ausente = o objeto não é tocável.
    */
   onObjetoAbrir?: (propId: string) => void
+  /** O MUNDO QUE MUDA (ideia 8): tocou numa alavanca de parede, roda de válvula, painel ou disjuntor (`objetoMudaOMundo`). */
+  onObjetoAcionar?: (propId: string) => void
   /**
    * JOGOS DE MESA (F6): toque curto numa mesa de jogo (`ehMesaDeJogo`) pede ao
    * host a oferta dela ("Jogar nesta mesa"). Ausente = a mesa não é tocável.

@@ -287,7 +287,7 @@ export interface AcoesDosObjetos {
   moveProp: (id: string, x: number, y: number) => void
   /** Mesmo contrato de `updateToken`, para Prop. `playerLabel`/`playerImage`
    *  com `undefined` apagam o rótulo/a imagem do jogador (`stores/propPlayerLook.ts`). */
-  updateProp: (id: string, patch: Partial<Pick<Prop, 'rotation' | 'locked' | 'hidden' | 'playerLabel' | 'playerImage' | 'item' | 'conteudo' | 'mobilia' | 'width' | 'height'>>) => void
+  updateProp: (id: string, patch: Partial<Pick<Prop, 'rotation' | 'locked' | 'hidden' | 'playerLabel' | 'playerImage' | 'item' | 'conteudo' | 'mobilia' | 'width' | 'height' | 'mudaOMundo'>>) => void
   /**
    * ITEM NO MAPA: põe o item `id` na `forma` — imagem no chão, estrela ou pino
    * de item (`lib/itemNoMapa.ts`) —, com histórico, e a seleção segue o item na

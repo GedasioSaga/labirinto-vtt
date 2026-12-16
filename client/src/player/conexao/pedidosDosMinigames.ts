@@ -22,6 +22,7 @@ import { TIRO_VIVO_INTERVALO_MS, type TiroPlayerMessage } from '../../net/protoc
 import { tiroAceitaPronto, tiroAtirando } from '../estadoDoTiro'
 import type { PlayerState } from './estado'
 import type { PlayerConnection } from './contrato'
+import { objetoMudaOMundo } from '../../regras/mundoQueMuda'
 
 /** O que criarPedidosDosMinigames usa da conexão do jogador (a closure de `createPlayerConnection`). */
 export interface ContextoDosMinigames {
@@ -91,6 +92,7 @@ export type PedidosDosMinigames = Pick<
   | 'fecharPartidaDeMesa'
   | 'fecharEscolhaDeMesa'
   | 'abrirObjeto'
+  | 'acionarObjeto'
   | 'venceuObjeto'
   | 'fecharObjeto'
   | 'entrarNoPuzzle'
@@ -403,6 +405,13 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
       const prop = ctx.state.map?.props.find((p) => p.id === propId)
       if (prop?.abrivel !== 'fechado') return false
       return ctx.enviarObjeto({ type: 'objeto.abrir', propId })
+    },
+
+    acionarObjeto(propId) {
+      if (ctx.state.status !== 'playing') return false
+      const prop = ctx.state.map?.props.find((p) => p.id === propId)
+      if (prop === undefined || !objetoMudaOMundo(prop.mobilia)) return false
+      return ctx.enviarObjeto({ type: 'objeto.acionar', propId })
     },
 
     venceuObjeto() {

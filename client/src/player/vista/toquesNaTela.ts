@@ -5,6 +5,7 @@ import { findPinAt, findPinsAt, pinSizeFloor, pinSizeScale, pinTapTolerance } fr
 import { visiblePins } from '../../lib/layers'
 import { distanciaAoObjeto, itemNoChaoNoPonto } from '../../lib/itemNoMapa'
 import { ehMesaDeJogo } from '../../lib/mesasDeJogo'
+import { objetoMudaOMundo } from '../../regras/mundoQueMuda'
 import { acharBilheteEm } from '../../lib/marcas'
 import type { RetanguloNaTela } from '../documentosDoJogador'
 import { nomesDosLugaresLigados, regioesSemPilula } from '../../lib/nomesDosLugares'
@@ -148,6 +149,19 @@ export function criarToquesNaTela(
     return null
   }
 
+  /** O MUNDO QUE MUDA (ideia 8): a alavanca, a roda ou o disjuntor sob o dedo (o de cima vence), com a folga da porta. */
+  function objetoAcionavelAtScreen(scene: Scene, screenX: number, screenY: number): string | null {
+    const { map, onObjetoAcionar: acionar } = latestRef.current
+    if (acionar === undefined) return null
+    const point = scene.world.toLocal({ x: screenX, y: screenY })
+    const props = visibleProps(map.props, map.hiddenLayers)
+    for (let i = props.length - 1; i >= 0; i--) {
+      const prop = props[i]
+      if (objetoMudaOMundo(prop.mobilia) && distanciaAoObjeto(prop, point) <= DOOR_TAP_TOLERANCE_PX / scene.camera.scale) return prop.id
+    }
+    return null
+  }
+
   /**
    * JOGOS DE MESA: a mesa de jogo sob o dedo (a de cima vence). Sem folga: só
    * DENTRO do tampo, para o toque perto da porta continuar sendo da porta.
@@ -222,6 +236,7 @@ export function criarToquesNaTela(
       otherTokenAtScreen(scene, screenX, screenY) !== null ||
       itemNoChaoAtScreen(scene, screenX, screenY) !== null ||
       objetoAbrivelAtScreen(scene, screenX, screenY) !== null ||
+      objetoAcionavelAtScreen(scene, screenX, screenY) !== null ||
       mesaDeJogoAtScreen(scene, screenX, screenY) !== null ||
       tapTargetAtScreen(scene, screenX, screenY).kind !== 'map' ||
       roomTextAtScreen(scene, screenX, screenY) !== null
@@ -230,6 +245,6 @@ export function criarToquesNaTela(
 
   return {
     tapTargetAtScreen, pinAtScreen, markAtScreen, papelAtScreen, papelNaTela, otherTokenAtScreen, fichaDaMiraAtScreen,
-    fichaNaTela, itemNoChaoAtScreen, objetoAbrivelAtScreen, mesaDeJogoAtScreen, pinsAtScreen, roomTextAtScreen, toqueAcionaria,
+    fichaNaTela, itemNoChaoAtScreen, objetoAbrivelAtScreen, objetoAcionavelAtScreen, mesaDeJogoAtScreen, pinsAtScreen, roomTextAtScreen, toqueAcionaria,
   }
 }
