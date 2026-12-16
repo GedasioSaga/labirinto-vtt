@@ -7,6 +7,7 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
 ## Em andamento
 
+- **0.6.48 PUBLICADA, 16/12 15:15 (hora do `date`).** O `latest.json` público diz 0.6.48 (pub_date 18:11Z), conferido por fora às 15:17. Ramo `release/0.6.48`: corte `77da1a76b` e bump `da255418d`. Leva os três "Sim" de 14:16 (a tela do mestre sem travadas, a pegada molhada com casas, o elevador nos efeitos do mapa), o conserto da faixa da abertura da vista e os testes atualizados. **Provas:** tsc do app e do e2e com 0 erro; guarda OK; vitest focado 267/267; e2e clima-com-cor 1 passed; `conferir-repo-publico` com "nada bloqueia"; trava da campanha passou; assinatura confere. Disco: começou com 7,1 GB, mínimo de 4,14 GB, fim com 7,7 GB.
 - **Três sim do dono, 16/12 14:16 (hora do `date`), literal:**
   > - Tela do mestre: no navegador em tela cheia ela fica em 33 ms. Conserto agora? Sim
   > - Pegada molhada: quer o campo de quantas casas ela dura? Sim

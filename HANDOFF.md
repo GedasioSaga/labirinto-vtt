@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 16/12/2026 12:27.
+Atualizado em 16/12/2026 15:18.
 
 ## Objetivo
 /goal do dono de 14/12 às 23:01, literal no topo de `PEDIDOS.md`: **mecânicas novas e gente viva no programa** (itens 1 a 10). Prazos: 1 a 3 até 16/12; 4 até 17/12; 5 até 20/12; 7 a 9 até 21/12; 6 até 24/12; 10 até 28/12. Conselho no fim de cada coisa, **no máximo 3 voltas**. O dono liberou publicar sozinho nesta sessão (14/12 23:03). Em 15/12 ele pediu duas vezes menos teste: às 09:53 ("chega de tanto teste, publica logo") e às 18:12, sobre a rotina ("já gostei do resultado, vá em frente"). Com isso a rotina fica aprovada por ele, sem conselho, e cada parte leva só o teste essencial: tipos, guarda, segredo, campanha e 1 jornada por cliques.
@@ -22,7 +22,8 @@ Noite de 15/12, por ordem do dono (22:03): máximo de 3 testes certeiros por coi
 | Pedido novo (21:58) | Perigo/Gás APROVADO (0.6.44) |
 | Organização | Revisores: gás, rastros, som, canhão, mundo, plataformas; arrumações feitas (`71464b0cf`, `108aafcb6`, `9cb323354`, `d580cb9d6`, `e58155489`, `8e53fd40d`) |
 
-- **Versões desta sessão:** 0.6.44 (04:10), 0.6.45 (07:10), 0.6.46 (11:03) e 0.6.47 (12:25). Os quatro `latest.json` foram conferidos por fora.
+- **Versões desta sessão:** 0.6.44 (04:10), 0.6.45 (07:10), 0.6.46 (11:03), 0.6.47 (12:25) e 0.6.48 (15:15). Os cinco `latest.json` foram conferidos por fora.
+- **Suíte completa VERDE** em 16/12 13:46 (24316 passaram; as 5 falhas eram de tempo e passaram sozinhas, 574/574): 0 falhas novas desde a 0.6.41.
 - **Disco:** é o gargalo. As duas publicações esperaram de 1 a 1,5 h pelo piso de 8 GB. Liberei `_npx`, chromium-1200 e 22 caches `.vite-<porta>`.
 
 ## Próximos passos
@@ -32,8 +33,6 @@ Noite de 15/12, por ordem do dono (22:03): máximo de 3 testes certeiros por coi
 
 **Para o dono decidir:**
    - apagar `tmp\\indice-r43` (121 MB, 2 junções node_modules; o modo automático barrou);
-   - a dívida dos 33 ms do mestre a 1920 no navegador com a rotina;
-   - a pegada molhada com valor de casas no painel; a viagem do elevador obedecer à chave "efeitos do mapa" da jogadora;
    - as pastas soltas `../labirinto-backup`, `-f6`, `-mesas` e `-mt8`; 2 pastas em `.claude/worktrees` não registradas; 82 branches fora da main;
    - `client/src/lib/condicoes/conversao.ts` (ligar ou apagar); porta que acompanha a parede no Prelúdio; "Deixar Fácil/Justo/Duro";
    - peças do Meio-Termo lentas; a pergunta repetida ao sair sem salvar; as suspeitas de `VAZAMENTOS.md`.
