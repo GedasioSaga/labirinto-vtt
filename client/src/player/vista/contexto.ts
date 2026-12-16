@@ -53,6 +53,7 @@ type PropsSemPadrao =
   | 'gente'
   | 'avisosDaVida'
   | 'rastros'
+  | 'aberturasDaVista'
   | 'somPelaPorta'
   | 'ownTokens'
   | 'muralhas'

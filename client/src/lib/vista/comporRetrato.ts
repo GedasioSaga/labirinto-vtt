@@ -13,6 +13,15 @@ export const FIGURA_L = 480
 export const FIGURA_A = 750
 const QUALIDADE_DO_JPEG = 0.86
 const FIGURAS_GUARDADAS = 24
+const FUMACA_FUNDO = 'rgb(52 56 66)'
+/** A emenda entre dois andares acesos: uma linha escura, para não parecer que o prédio é inteiro. */
+const EMENDA = 'rgb(10 10 14 / 0.85)'
+/** Quanto a beira de um andar aceso some na fumaça, em px da figura. */
+const BEIRA_MACIA = 26
+/** As nuvens fixas da fumaça: centro (fração da figura), raio (fração da largura) e força. */
+const NUVENS: readonly (readonly [number, number, number, number])[] = [
+  [0.2, 0.15, 0.55, 0.5], [0.78, 0.32, 0.5, 0.45], [0.3, 0.55, 0.6, 0.4], [0.7, 0.75, 0.55, 0.45], [0.4, 0.92, 0.6, 0.4],
+]
 
 const imagens = new Map<string, HTMLImageElement | 'falhou'>()
 const figuras = new Map<string, string>()
@@ -53,13 +62,28 @@ export function quadroDoRetrato(imagem: string, ajuste: AjusteDaImagem | undefin
   return c
 }
 
-function pintarFumaca(ctx: CanvasRenderingContext2D, y0: number, y1: number): void {
-  const g = ctx.createLinearGradient(0, y0, 0, y1)
-  g.addColorStop(0, 'rgb(46 50 60)')
-  g.addColorStop(0.5, 'rgb(70 74 84)')
-  g.addColorStop(1, 'rgb(46 50 60)')
+/** A fumaça cobre todo o quadro antes dos andares acesos: nada fica vazio, até o fim do quadro. */
+function pintarFumaca(ctx: CanvasRenderingContext2D): void {
+  ctx.fillStyle = FUMACA_FUNDO
+  ctx.fillRect(0, 0, FIGURA_L, FIGURA_A)
+  // Nuvens largas e macias por cima (fixas: quem mexe é a fumaça da página).
+  for (const [x, y, r, a] of NUVENS) {
+    const g = ctx.createRadialGradient(x * FIGURA_L, y * FIGURA_A, 0, x * FIGURA_L, y * FIGURA_A, r * FIGURA_L)
+    g.addColorStop(0, `rgb(128 134 148 / ${a})`)
+    g.addColorStop(1, 'rgb(128 134 148 / 0)')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, FIGURA_L, FIGURA_A)
+  }
+}
+
+/** A beira de um andar aceso que encosta na fumaça some devagar nela (`para`: 1 desce, -1 sobe). */
+function esfumarBeira(ctx: CanvasRenderingContext2D, y: number, para: 1 | -1): void {
+  const fim = y + para * BEIRA_MACIA
+  const g = ctx.createLinearGradient(0, y, 0, fim)
+  g.addColorStop(0, FUMACA_FUNDO)
+  g.addColorStop(1, 'rgb(52 56 66 / 0)')
   ctx.fillStyle = g
-  ctx.fillRect(0, y0, FIGURA_L, y1 - y0)
+  ctx.fillRect(0, Math.min(y, fim), FIGURA_L, BEIRA_MACIA)
 }
 
 /** A figura da jogadora (data URL), ou `null` enquanto a imagem do mestre carrega. Guarda as últimas feitas. */
@@ -75,21 +99,23 @@ export function criarCompositorDoRetrato(aoCarregar: () => void): (pedido: Pedid
     c.height = FIGURA_A
     const ctx = c.getContext('2d')
     if (ctx === null) return null
-    ctx.fillStyle = '#0e1015'
-    ctx.fillRect(0, 0, FIGURA_L, FIGURA_A)
-    for (const p of pedido.pedacos) {
-      const d0 = p.d0 * FIGURA_A
-      const d1 = p.d1 * FIGURA_A
-      if (p.tipo === 'fumaca') {
-        pintarFumaca(ctx, d0, d1)
-        continue
-      }
+    // Volta 2 do conselho: a fumaça cobre o quadro inteiro e os andares acesos entram por cima, na escala do mestre.
+    pintarFumaca(ctx)
+    const acesos = pedido.pedacos.filter((p) => p.tipo === 'aceso')
+    for (const p of acesos) {
       const largura = FIGURA_L * p.zoom
-      ctx.drawImage(quadro, 0, p.y0 * RETRATO_A, RETRATO_L, (p.y1 - p.y0) * RETRATO_A, (FIGURA_L - largura) / 2, d0, largura, d1 - d0)
+      ctx.drawImage(quadro, 0, p.y0 * RETRATO_A, RETRATO_L, (p.y1 - p.y0) * RETRATO_A, (FIGURA_L - largura) / 2, p.d0 * FIGURA_A, largura, (p.d1 - p.d0) * FIGURA_A)
     }
-    // As emendas: uma linha escura entre dois pedaços, para não parecer que o prédio é inteiro.
-    ctx.fillStyle = 'rgb(10 10 14 / 0.85)'
-    for (const p of pedido.pedacos.slice(1)) ctx.fillRect(0, p.d0 * FIGURA_A - 1, FIGURA_L, 2)
+    // A beira que encosta na fumaça (ou no vazio) some macia; a que encosta noutro andar aceso vira emenda.
+    for (const p of acesos) {
+      const emCima = acesos.some((q) => q !== p && Math.abs(q.d1 - p.d0) < 1e-6)
+      const embaixo = acesos.some((q) => q !== p && Math.abs(q.d0 - p.d1) < 1e-6)
+      if (emCima) {
+        ctx.fillStyle = EMENDA
+        ctx.fillRect(0, p.d0 * FIGURA_A - 1, FIGURA_L, 2)
+      } else if (p.d0 > 0) esfumarBeira(ctx, p.d0 * FIGURA_A, 1)
+      if (!embaixo && p.d1 < 1) esfumarBeira(ctx, p.d1 * FIGURA_A, -1)
+    }
     const url = c.toDataURL('image/jpeg', QUALIDADE_DO_JPEG)
     if (figuras.size >= FIGURAS_GUARDADAS) figuras.delete(figuras.keys().next().value ?? '')
     figuras.set(chave, url)

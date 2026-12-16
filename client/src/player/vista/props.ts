@@ -2,6 +2,7 @@
 import type { MapData, RegionPoint, Token } from '../../types/map'
 import type { FiguranteNoFio, OlharDaVisao, RoofPeek } from '../../lib/fogFilter'
 import type { RastrosRecebidos } from '../../regras/rastrosNoFio'
+import type { BaixoNoFio } from '../../net/protocoloDaVista'
 import type { SomPelaPortaNoFio } from '../../net/protocoloDoSomPelaPorta'
 import type { AvisosDaVidaNaTela } from './genteNaCena'
 import type { Exploration } from '../../lib/exploration'
@@ -81,6 +82,8 @@ export interface PlayerViewProps {
   avisosDaVida?: AvisosDaVidaNaTela
   /** RASTROS: as marcas no chão que ela vê (`vista/rastrosNaCena.ts`, faixa `rastrosDoMapa`). Ausente = nenhuma. */
   rastros?: RastrosRecebidos
+  /** OLHAR PARA BAIXO: as aberturas já cortadas pelo mestre (`vista/aberturasNaCena.ts`, entre o chão e as fichas). */
+  aberturasDaVista?: readonly BaixoNoFio[]
   /** SOM PELA PORTA: o que as fichas dela ouvem (`vista/arcosDoSomNaCena.ts` desenha o lado e a força). Ausente = nada. */
   somPelaPorta?: readonly SomPelaPortaNoFio[]
   ownTokens: string[]

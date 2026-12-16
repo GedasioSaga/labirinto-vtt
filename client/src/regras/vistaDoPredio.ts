@@ -15,7 +15,6 @@ export const MAX_ANDARES_DO_RETRATO = 20
 export const FAIXA_MINIMA = 0.04
 /** A altura da fumaça na imagem do jogador, sempre esta: falte um andar ou faltem vários. */
 export const FUMACA_DO_RETRATO = 0.24
-const ZOOM_MAX = 1.75
 
 /* ------------------------------------------------------------ os nomes */
 
@@ -145,20 +144,24 @@ export function comporRetrato(andares: readonly AndarNaImagem[], conhece: (rotul
   const fumacas = pedacos.filter((p) => p.tipo === 'fumaca').length
   const claro = Math.max(0.001, pedacos.filter((p) => p.tipo === 'aceso').reduce((s, p) => s + p.y1 - p.y0, 0))
   let y = 0
-  let zoom = 1 / pedacos.reduce((s, p) => s + p.y1 - p.y0, 0)
+  // Na escala do mestre (volta 2 do conselho): o andar aceso nunca amplia; só encolhe se não couber com a fumaça.
+  let zoom = Math.min(1, 1 / pedacos.reduce((s, p) => s + p.y1 - p.y0, 0))
   if (fumacas > 0) {
-    zoom = Math.min(ZOOM_MAX, Math.max(0.1, (1 - fumacas * FUMACA_DO_RETRATO) / claro))
+    zoom = Math.min(1, Math.max(0.1, (1 - fumacas * FUMACA_DO_RETRATO) / claro))
     const total = claro * zoom + fumacas * FUMACA_DO_RETRATO
     const emCima = pedacos[0]?.tipo === 'fumaca'
     const embaixo = pedacos[pedacos.length - 1]?.tipo === 'fumaca'
     y = emCima && !embaixo ? 1 - total : embaixo && !emCima ? 0 : (1 - total) / 2
+  } else {
+    // Sem fumaça (só o secreto saiu): o chão do prédio fica no pé do quadro.
+    y = Math.max(0, 1 - claro * zoom)
   }
   for (const p of pedacos) {
     const alto = p.tipo === 'fumaca' && fumacas > 0 ? FUMACA_DO_RETRATO : (p.y1 - p.y0) * zoom
     p.d0 = y
     y += alto
     p.d1 = y
-    p.zoom = Math.max(1, zoom)
+    p.zoom = zoom
   }
   return pedacos
 }

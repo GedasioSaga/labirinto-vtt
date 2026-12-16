@@ -1,6 +1,9 @@
 /* A VISTA DO JOGADOR (item 10): a camada sobre o mapa, o botão e o retrato do prédio (`VistaDoPredioNaTela.tsx`). */
+/* O céu do lado de fora, POR BAIXO do canvas do mapa: o invólucro do mapa é fixo (um contexto de empilhamento), e o
+   z-index negativo o põe atrás do canvas, que fica com o fundo transparente. */
 .pp-vista-predio {
   position: absolute;
+  z-index: -1;
   pointer-events: none;
 }
 
@@ -50,18 +53,42 @@
 }
 
 .pp-retrato__quadro {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px 16px;
+  border: 1px solid rgb(232 220 196 / 0.18);
+  border-radius: 12px;
+  background: rgb(26 22 18 / 0.97);
+  box-shadow: 0 18px 48px rgb(0 0 0 / 0.5);
+}
+
+.pp-retrato__cabeca {
   display: flex;
-  gap: 14px;
-  align-items: stretch;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pp-retrato__titulo {
+  margin: 0;
+  color: #f1e6cf;
+  font: 500 18px/1.2 Georgia, 'Times New Roman', serif;
+}
+
+/* A figura e, por cima dela sem cortar, o rótulo do andar e o "Você está aqui" (que passa para fora, à direita). */
+.pp-retrato__palco {
+  position: relative;
+  margin-right: 190px;
 }
 
 .pp-retrato__figura {
   position: relative;
-  height: min(78vh, 750px);
+  height: min(76vh, 700px);
   aspect-ratio: 480 / 750;
   overflow: hidden;
-  border: 1px solid rgb(232 220 196 / 0.25);
+  border: 1px solid rgb(232 220 196 / 0.22);
   border-radius: 6px;
+  background: rgb(52 56 66);
 }
 
 .pp-retrato__figura img {
@@ -71,21 +98,25 @@
   user-select: none;
 }
 
-/* A fumaça mexe devagar por cima do que ela não sabe; com movimento reduzido, fica parada. */
+/* A fumaça mexe devagar por cima do que ela não sabe, macia na beira (a máscara vem do componente); com movimento
+   reduzido, fica parada. */
 .pp-retrato__fumaca {
   position: absolute;
   left: 0;
   right: 0;
   background:
-    radial-gradient(60% 120% at 20% 50%, rgb(150 156 170 / 0.55), transparent 70%),
-    radial-gradient(50% 110% at 75% 40%, rgb(120 126 140 / 0.5), transparent 70%),
-    rgb(52 56 66 / 0.92);
-  background-size: 200% 100%, 180% 100%, auto;
-  animation: pp-fumaca 9s linear infinite;
+    /* Cada nuvem cabe inteira no ladrilho dela (o centro a 50% e o raio abaixo disso): o ladrilho que se repete ao
+       andar não corta nenhuma em linha reta. */
+    radial-gradient(45% 34% at 50% 38%, rgb(150 156 170 / 0.5), transparent 70%),
+    radial-gradient(45% 30% at 50% 62%, rgb(126 132 146 / 0.45), transparent 70%),
+    radial-gradient(45% 26% at 50% 72%, rgb(110 116 130 / 0.4), transparent 70%),
+    rgb(52 56 66 / 0.78);
+  background-size: 200% 100%, 180% 100%, 220% 100%, auto;
+  animation: pp-fumaca 14s linear infinite;
 }
 
 @keyframes pp-fumaca {
-  to { background-position: -200% 0, 180% 0, 0 0; }
+  to { background-position: -200% 0, 180% 0, -220% 0, 0 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -93,39 +124,105 @@
 }
 
 .pp-retrato__nomes {
-  position: relative;
-  width: 7.5em;
+  position: absolute;
+  inset: 0;
   margin: 0;
   padding: 0;
   list-style: none;
-  color: #f1e6cf;
-  font: 600 15px/1 system-ui, sans-serif;
+  pointer-events: none;
 }
 
 .pp-retrato__nome {
   position: absolute;
   left: 0;
+  right: 0;
   transform: translateY(-50%);
+}
+
+.pp-retrato__rotulo {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 4px 8px;
+  border: 1px solid rgb(232 220 196 / 0.3);
+  border-radius: 6px;
+  background: rgb(18 16 14 / 0.88);
+  color: #f1e6cf;
+  font: 600 13px/1 system-ui, sans-serif;
+}
+
+.pp-retrato__nome--aqui .pp-retrato__rotulo {
+  border-color: #e0a64a;
+  background: #e0a64a;
+  color: #1c1408;
+}
+
+/* "Você está aqui" preso ao andar aceso, do lado de fora do quadro, com as fichas dela. */
+.pp-retrato__aqui {
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 5px 12px 5px 6px;
+  border: 1px solid rgb(232 220 196 / 0.28);
+  border-radius: 999px;
+  background: rgb(22 20 18 / 0.95);
+  color: #f1e6cf;
+  font: 600 14px/1 system-ui, sans-serif;
   white-space: nowrap;
 }
 
-.pp-retrato__nome--aqui {
-  color: #f2c592;
+.pp-retrato__aqui::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 50%;
+  border: 6px solid transparent;
+  border-right-color: rgb(232 220 196 / 0.28);
+  border-left-width: 0;
+  transform: translateY(-50%);
 }
 
-.pp-retrato__aqui {
-  display: block;
-  margin-top: 4px;
-  font-size: 12px;
-  font-weight: 500;
+.pp-retrato__bolas {
+  display: flex;
+}
+
+.pp-retrato__bola {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: -5px;
+  border: 2px solid #f1e6cf;
+  border-radius: 50%;
+  color: #fff;
+  font: 700 11px/1 system-ui, sans-serif;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.6);
+}
+
+.pp-retrato__bola:first-child {
+  margin-left: 0;
 }
 
 .pp-retrato__fechar {
-  padding: 8px 18px;
+  padding: 6px 14px;
   border: 1px solid rgb(232 220 196 / 0.35);
   border-radius: 8px;
   background: rgb(20 18 16 / 0.9);
   color: #f1e6cf;
   font: 600 14px/1.2 system-ui, sans-serif;
   cursor: pointer;
+  transition: background-color 120ms ease-out, transform 120ms ease-out;
+}
+
+.pp-retrato__fechar:hover {
+  background: rgb(36 32 28 / 0.95);
+}
+
+.pp-retrato__fechar:active {
+  transform: scale(0.97);
 }
