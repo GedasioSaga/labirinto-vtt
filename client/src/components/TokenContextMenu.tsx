@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import type { PlayerNoteDelivery } from '../tipos/rede'
 import { opcoesDoEnvio } from '../lib/enviarParaCena'
 import { useAdventureStore } from '../stores/adventureStore'
+import { useMapStore } from '../stores/mapStore'
 import { enviarParaCena } from '../stores/enviarParaCena'
 import { useToastStore } from '../stores/toastStore'
 import { ItensDaAparenciaDaFicha, type AparenciaAberta } from './ItensDaAparenciaDaFicha'
@@ -68,6 +69,10 @@ export function TokenContextMenu({ tokenId, tokenName, x, y, congelado, onCongel
   // Quem tinha o foco antes de o menu abrir: o Esc devolve a ele.
   const focusBefore = useRef<Element | null>(document.activeElement)
   const [escrevendoPara, setEscrevendoPara] = useState<JogadorDoToken | null>(null)
+  // RASTROS: com rastros ligados na cena, a ficha pode deixar de deixar rastro (o fantasma, quem voa).
+  const rastrosLigados = useMapStore((s) => s.map.rastros?.ligado === true)
+  const semRastro = useMapStore((s) => s.map.tokens.find((t) => t.id === tokenId)?.semRastro === true)
+  const marcarSemRastro = useMapStore((s) => s.marcarSemRastro)
   // "Enviar para cena ›" aberto; `focar` = abriu pelo teclado.
   const [cenasAbertas, setCenasAbertas] = useState<{ focar: boolean } | null>(null)
   const cenaRef = useRef<HTMLButtonElement | null>(null)
@@ -175,6 +180,17 @@ export function TokenContextMenu({ tokenId, tokenName, x, y, congelado, onCongel
             onClose()
           },
         },
+    ...(rastrosLigados
+      ? [
+          {
+            label: semRastro ? 'Volta a deixar rastro' : 'Não deixa rastro',
+            onSelect: () => {
+              marcarSemRastro(tokenId, !semRastro)
+              onClose()
+            },
+          },
+        ]
+      : []),
     ...(onMensagem === undefined
       ? []
       : jogadores.map((jogador) => ({
