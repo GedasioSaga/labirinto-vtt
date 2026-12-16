@@ -310,7 +310,8 @@ test('jornada da plataforma por gesto: o mestre põe e aciona, a jogadora vê a 
   expect({ x: depoisDeSubir.lara?.x, y: depoisDeSubir.lara?.y, piso: depoisDeSubir.lara?.piso, atual: depoisDeSubir.atual }, 'a Lara subiu com a plataforma, na mesma casa').toEqual({ ...LARA, piso: 1, atual: 1 })
   expect(await estadosDela(jogadora), 'no piso 1 a jogadora está em cima da plataforma').toBe('aqui')
   expect(await estadosNaPagina(mestre), 'o mestre, no térreo, vê o vão').toBe('vao')
-  await expect(mestre.getByRole('status').filter({ hasText: 'Parada no piso 1.' })).toBeVisible()
+  // O painel diz o piso pelo nome do seletor de pisos ("1º piso"), nunca o número cru (volta 2 do conselho).
+  await expect(mestre.getByRole('status').filter({ hasText: 'Parada no 1º piso.' })).toBeVisible()
   if (FOTOS) {
     await mestre.screenshot({ path: `${PASTA_DA_PROVA}/03-mestre-o-poco-no-terreo-1280.png` })
     await jogadora.screenshot({ path: `${PASTA_DA_PROVA}/04-bia-chegou-no-piso-de-cima-1280.png` })

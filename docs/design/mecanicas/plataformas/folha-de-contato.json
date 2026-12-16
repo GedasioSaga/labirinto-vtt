@@ -1,5 +1,5 @@
 {
-  "quando": "2026-12-16T06:58:21.054Z",
+  "quando": "2026-12-16T07:33:41.338Z",
   "viagemS": 5,
   "recorte": {
     "mestre": true,
@@ -8,68 +8,68 @@
   "colunas": [
     {
       "legenda": "Subir +0,0",
-      "tMestre": 0.26,
-      "tDela": 0.45
+      "tMestre": 0.44,
+      "tDela": 0.68
     },
     {
       "legenda": "Subir +0,7",
-      "tMestre": 0.97,
-      "tDela": 0.98
+      "tMestre": 1.15,
+      "tDela": 1.15
     },
     {
       "legenda": "Subir +1,4",
-      "tMestre": 1.67,
-      "tDela": 1.67
+      "tMestre": 1.85,
+      "tDela": 1.85
     },
     {
       "legenda": "Subir +2,1",
-      "tMestre": 2.38,
-      "tDela": 2.38
+      "tMestre": 2.56,
+      "tDela": 2.56
     },
     {
       "legenda": "Subir +2,8",
-      "tMestre": 3.08,
-      "tDela": 3.08
+      "tMestre": 3.26,
+      "tDela": 3.26
     },
     {
       "legenda": "Subir +3,5",
-      "tMestre": 3.8,
-      "tDela": 3.78
+      "tMestre": 3.96,
+      "tDela": 3.96
     },
     {
       "legenda": "Subir +4,2",
-      "tMestre": 4.48,
-      "tDela": 4.48
+      "tMestre": 4.65,
+      "tDela": 4.65
     },
     {
       "legenda": "Subir +4,9",
-      "tMestre": 5.17,
-      "tDela": 5.17
+      "tMestre": 5.33,
+      "tDela": 5.35
     },
     {
       "legenda": "Descer +0,0",
-      "tMestre": 5.93,
-      "tDela": 5.96
+      "tMestre": 5.94,
+      "tDela": 5.95
     },
     {
       "legenda": "Descer +0,7",
-      "tMestre": 6.63,
-      "tDela": 6.65
+      "tMestre": 6.66,
+      "tDela": 6.66
     },
     {
       "legenda": "Descer +1,4",
-      "tMestre": 7.35,
-      "tDela": 7.35
+      "tMestre": 7.36,
+      "tDela": 7.36
     },
     {
       "legenda": "Descer +2,1",
-      "tMestre": 8.04,
-      "tDela": 8.04
+      "tMestre": 8.09,
+      "tDela": 8.05
     },
     {
       "legenda": "Descer +2,8",
-      "tMestre": 8.74,
-      "tDela": 8.74
+      "tMestre": 8.81,
+      "tDela": 8.76
     },
     {
       "legenda": "Descer +3,5",
@@ -78,13 +78,13 @@
     },
     {
       "legenda": "Descer +4,2",
-      "tMestre": 10.15,
+      "tMestre": 10.14,
       "tDela": 10.14
     },
     {
       "legenda": "Descer +4,9",
-      "tMestre": 10.84,
-      "tDela": 10.84
+      "tMestre": 10.85,
+      "tDela": 10.85
     }
   ]
 }

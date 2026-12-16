@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import { Toggle } from './Toggle'
+import { nomeDoPiso } from '../lib/pisos'
 import { APARENCIAS_DA_PLATAFORMA, emViagem, LADO_DA_PLATAFORMA_CASAS, paradaNoSentido, paradasValidas, SEGUNDOS_DA_PLATAFORMA } from '../regras/plataforma'
 import type { MudancaDaPlataforma } from '../stores/mapa/fatiaDasPlataformas'
 import type { AparenciaDaPlataforma, Plataforma, SentidoDaPlataforma } from '../types/mapa/plataformas'
@@ -120,7 +121,8 @@ export function PlataformaDaSalaControls({ plataformas, salaId, grid, onPor, onM
 
   const acima = paradaNoSentido(p, 'sobe')
   const abaixo = paradaNoSentido(p, 'desce')
-  const situacao = andando ? `${p.atual > (p.viagem?.de ?? p.atual) ? 'Subindo' : 'Descendo'} para o piso ${p.atual}.` : `Parada no piso ${p.atual}.`
+  // O piso pelo mesmo nome do seletor de pisos ("térreo", "1º piso"), nunca o número cru.
+  const situacao = andando ? `${p.atual > (p.viagem?.de ?? p.atual) ? 'Subindo' : 'Descendo'} para o ${nomeDoPiso(p.atual)}.` : `Parada no ${nomeDoPiso(p.atual)}.`
   const casas = (px: number): number => Math.round(px / grid)
   const juntar = (campo: string): string => `plataforma:${p.id}:${campo}`
   const mover = (dx: number, dy: number): void => onMudar(p.id, { x: p.x + dx * grid, y: p.y + dy * grid })
@@ -132,10 +134,10 @@ export function PlataformaDaSalaControls({ plataformas, salaId, grid, onPor, onM
         {situacao}
       </p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
-        <button type="button" className="lb-btn" disabled={andando || acima === null} title={acima === null ? 'Não há parada acima.' : `Leva quem está em cima ao piso ${acima}.`} onClick={() => onAcionar(p.id, 'sobe')}>
+        <button type="button" className="lb-btn" disabled={andando || acima === null} title={acima === null ? 'Não há parada acima.' : `Leva quem está em cima ao ${nomeDoPiso(acima)}.`} onClick={() => onAcionar(p.id, 'sobe')}>
           Subir
         </button>
-        <button type="button" className="lb-btn" disabled={andando || abaixo === null} title={abaixo === null ? 'Não há parada abaixo.' : `Leva quem está em cima ao piso ${abaixo}.`} onClick={() => onAcionar(p.id, 'desce')}>
+        <button type="button" className="lb-btn" disabled={andando || abaixo === null} title={abaixo === null ? 'Não há parada abaixo.' : `Leva quem está em cima ao ${nomeDoPiso(abaixo)}.`} onClick={() => onAcionar(p.id, 'desce')}>
           Descer
         </button>
       </div>

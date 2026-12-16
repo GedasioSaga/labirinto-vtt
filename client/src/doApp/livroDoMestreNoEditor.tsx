@@ -9,6 +9,7 @@ import { avisoDaParedePresa, paredesAoRedorDoPainel } from '../components/parede
 import { PerigoDaSalaControls } from '../components/PerigoDaSalaControls'
 import { EnchenteDaSalaControls } from '../components/EnchenteDaSalaControls'
 import { PlataformaDaSalaControls } from '../components/PlataformaDaSalaControls'
+import { nomeForaDaPlataforma } from '../pixi/plataformasNoEditor'
 import { PinsSection } from '../components/PinsSection'
 import { PlaceTreeSection } from '../components/PlaceTreeSection'
 import { PropertiesPanel } from '../components/PropertiesPanel'
@@ -309,7 +310,7 @@ export function livroDoMestreNoEditor(ctx: ContextoDoLivroDoMestre) {
                   plataformas={map.plataformas}
                   salaId={selectedRegion.id}
                   grid={map.grid}
-                  onPor={() => useMapStore.getState().porPlataformaNaSala(selectedRegion.id)}
+                  onPor={() => useMapStore.getState().porPlataformaNaSala(selectedRegion.id, nomeForaDaPlataforma)}
                   onMudar={(id, mudanca, juntar) => useMapStore.getState().mudarPlataforma(id, mudanca, juntar)}
                   onAcionar={(id, sentido) => useMapStore.getState().acionarPlataforma(id, sentido)}
                   onTirar={(id) => useMapStore.getState().tirarPlataforma(id)}

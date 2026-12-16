@@ -10,7 +10,7 @@
  */
 import type { Graphics } from 'pixi.js'
 import type { AparenciaDaPlataforma, PlataformaVista } from '../types/mapa/plataformas'
-import { progressoDaViagem } from '../regras/plataforma'
+import { pontoNaPlataforma, progressoDaViagem } from '../regras/plataforma'
 
 /** As cores de cada aparência: o tampo, a linha das tábuas/chapas e a borda. */
 const CORES: Readonly<Record<AparenciaDaPlataforma, { tampo: number; linha: number; borda: number }>> = {
@@ -37,6 +37,9 @@ const TABUAS_POR_CASA = 4
 const CHAPAS_POR_CASA = 1
 /** A gaiola: as barras da grade por casa. */
 const BARRAS_POR_CASA = 3
+/** A seta de sobe/desce: a largura e a altura em fração da casa, e a cor (creme, lida em madeira, chapa e gaiola). */
+const SETA = { largura: 0.34, altura: 0.2 } as const
+const COR_DA_SETA = 0xf2e6c4
 
 const suave = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
 
@@ -67,6 +70,36 @@ export function poseDaPlataforma(p: PlataformaVista, agora: number, animar: bool
   return { escala: 1 + (ESCALA_PERTO - 1) * ida, escuro: 0, alfa: 1 - ida, sombra: 0, vao: true }
 }
 
+/** A pose de uma ficha levada pela plataforma: o meio da plataforma (px do mundo), a escala, o escuro e o alfa dela. */
+export interface PoseDaFicha {
+  cx: number
+  cy: number
+  escala: number
+  escuro: number
+  alfa: number
+}
+
+/** Alguma plataforma da lista ainda anda no instante `agora` (com movimento reduzido, nenhuma)? */
+export function algumaAnda(lista: readonly PlataformaVista[] | undefined, agora: number, animar: boolean): boolean {
+  return animar && (lista ?? []).some((p) => p.viagem !== undefined && progressoDaViagem(p.viagem.inicio, p.viagem.ms, agora) < 1)
+}
+
+/**
+ * A ficha com o centro em cima de uma plataforma que anda vai na MESMA pose dela (PLANO.md 3b: "a plataforma e as
+ * fichas encolhem e escurecem"): encolhe ou cresce em volta do meio da plataforma, escurece e some junto. Assim a
+ * ficha nunca fica sobre o poço sem a plataforma embaixo. Fora de viagem (ou com movimento reduzido): `null`.
+ */
+export function poseDaFichaNaViagem(lista: readonly PlataformaVista[] | undefined, ficha: { x: number; y: number }, agora: number, animar: boolean): PoseDaFicha | null {
+  if (!animar) return null
+  for (const p of lista ?? []) {
+    const v = p.viagem
+    if (v === undefined || progressoDaViagem(v.inicio, v.ms, agora) >= 1 || !pontoNaPlataforma(p, ficha)) continue
+    const pose = poseDaPlataforma(p, agora, true)
+    return { cx: p.x + p.largura / 2, cy: p.y + p.altura / 2, escala: pose.escala, escuro: pose.escuro, alfa: pose.alfa }
+  }
+  return null
+}
+
 function desenharVao(g: Graphics, p: PlataformaVista, grid: number): void {
   const borda = Math.max(TRACO.minimo, grid * TRACO.borda)
   g.rect(p.x, p.y, p.largura, p.altura)
@@ -79,6 +112,22 @@ function desenharVao(g: Graphics, p: PlataformaVista, grid: number): void {
     g.moveTo(x, p.y + borda).lineTo(x, p.y + p.altura - borda)
   }
   g.stroke({ width: trilho, color: COR_DO_TRILHO, alpha: 0.45 })
+}
+
+/**
+ * As SETAS de sobe e desce, como as luzes de chamada de um elevador: um triângulo na beira de cima (há parada acima)
+ * e outro na de baixo (há parada abaixo), no meio da largura, onde a ficha de pé numa casa não as cobre.
+ */
+function desenharSetas(g: Graphics, p: PlataformaVista, t: { x: number; y: number; w: number; h: number; casa: number; borda: number; alfa: number; cor: number }): void {
+  if (p.sobe !== true && p.desce !== true) return
+  const meia = Math.min(t.w, t.casa) * SETA.largura / 2
+  const altura = Math.min(t.h / 4, t.casa * SETA.altura)
+  const folga = t.borda * 2.5
+  const cx = t.x + t.w / 2
+  if (p.sobe === true) g.poly([cx - meia, t.y + folga + altura, cx + meia, t.y + folga + altura, cx, t.y + folga])
+  if (p.desce === true) g.poly([cx - meia, t.y + t.h - folga - altura, cx + meia, t.y + t.h - folga - altura, cx, t.y + t.h - folga])
+  g.fill({ color: COR_DA_SETA, alpha: t.alfa * 0.9 })
+  g.stroke({ width: Math.max(TRACO.minimo, t.casa * TRACO.linha), color: t.cor, alpha: t.alfa })
 }
 
 function desenharTampo(g: Graphics, p: PlataformaVista, grid: number, pose: Pose, alfaExtra: number): void {
@@ -125,6 +174,7 @@ function desenharTampo(g: Graphics, p: PlataformaVista, grid: number, pose: Pose
   }
   g.rect(x, y, w, h)
   g.stroke({ width: borda * (p.aparencia === 'gaiola' ? 1.8 : 1), color: cores.borda, alpha: alfa })
+  desenharSetas(g, p, { x, y, w, h, casa, borda, alfa, cor: cores.borda })
   if (pose.escuro > 0) {
     g.rect(x, y, w, h)
     g.fill({ color: 0x000000, alpha: pose.escuro * alfaExtra })

@@ -3,6 +3,27 @@ import type { Plataforma, PlataformaVista } from '../types/mapa/plataformas'
 import { vistaNoPiso } from '../regras/plataforma'
 import { useMapStore } from '../stores/mapStore'
 import { criarDesenhoDasPlataformas } from './plataformasDoMapa'
+import { roomLabelBounds } from './drawRoomNames'
+import type { NomeForaDaPlataforma } from '../stores/mapa/fatiaDasPlataformas'
+
+/** A folga entre o nome da sala e a plataforma, em fração da casa. */
+const FOLGA_DO_NOME_CASAS = 0.15
+
+/**
+ * O nome da sala mora no meio dela, onde a plataforma nasce: sem isto o nome cobre a ficha de pé na plataforma (e a
+ * ficha cobre o nome; volta 2 do conselho). Se o rótulo (`roomLabelBounds`) cai em cima da plataforma, ele sobe para
+ * logo acima dela ou, sem lugar em cima, desce para logo abaixo, desde que caiba na caixa da sala. `null` = fica.
+ */
+export const nomeForaDaPlataforma: NomeForaDaPlataforma = (sala, regioes, grid, p) => {
+  const caixa = roomLabelBounds(sala, grid, 1, [...regioes])
+  if (caixa === null || caixa.maxX <= p.x || caixa.minX >= p.x + p.largura || caixa.maxY <= p.y || caixa.minY >= p.y + p.altura) return null
+  const ys = sala.points.map((ponto) => ponto.y)
+  const folga = grid * FOLGA_DO_NOME_CASAS
+  const subir = p.y - folga - caixa.maxY
+  const descer = p.y + p.altura + folga - caixa.minY
+  if (caixa.minY + subir >= Math.min(...ys)) return { x: 0, y: subir }
+  return caixa.maxY + descer <= Math.max(...ys) ? { x: 0, y: descer } : null
+}
 
 /**
  * AS PLATAFORMAS NO EDITOR DO MESTRE (mecânica 3b, `types/mapa/plataformas.ts`): a camada da faixa

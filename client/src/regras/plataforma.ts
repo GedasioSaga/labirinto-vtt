@@ -90,6 +90,17 @@ export function planejarViagem(p: Plataforma, sentido: SentidoDaPlataforma, fich
 }
 
 /**
+ * As fichas que a viagem em curso leva do piso `piso`: já trocaram de piso (estão no de chegada, com o centro em cima
+ * da plataforma), mas quem olha o piso de partida as vê ir embora junto com ela até a viagem acabar (o mestre; a
+ * jogadora não recebe ficha de outro piso). Sem viagem saindo daqui: lista vazia.
+ */
+export function quemSaiDoPiso<T extends FichaNoChao>(plataformas: readonly Plataforma[] | undefined, fichas: readonly T[], piso: number, agora: number): T[] {
+  const saindo = (plataformas ?? []).filter((p) => p.viagem !== undefined && p.viagem.de === piso && p.atual !== piso && emViagem(p, agora))
+  if (saindo.length === 0) return []
+  return fichas.filter((f) => saindo.some((p) => pisoDe(f) === p.atual && pontoNaPlataforma(p, f)))
+}
+
+/**
  * A plataforma cujo VÃO barra o trecho de `de` a `ate` no piso `piso`, ou `null`. O vão é a área dela num piso das
  * paradas em que ela não está: ali o chão é um poço. Quem já está no vão pode sair dele; a plataforma `secret` não
  * barra (a recusa contaria que ela existe).

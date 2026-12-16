@@ -25,8 +25,11 @@ export interface MudancaDaPlataforma {
 }
 
 export interface AcoesDasPlataformas {
-  /** Põe uma plataforma de 2 x 2 casas no meio da sala, parada no piso dela e com parada no de cima. Devolve o id, ou `null`. */
-  porPlataformaNaSala: (salaId: string) => string | null
+  /**
+   * Põe uma plataforma de 2 x 2 casas no meio da sala, parada no piso dela e com parada no de cima. Devolve o id, ou
+   * `null`. `nomeFora`: tira o nome da sala de cima da plataforma, no mesmo passo do desfazer.
+   */
+  porPlataformaNaSala: (salaId: string, nomeFora?: NomeForaDaPlataforma) => string | null
   /** `juntar`: a mesma chave em sequência é um passo só do desfazer (o deslizante). */
   mudarPlataforma: (id: string, mudanca: MudancaDaPlataforma, juntar?: string) => void
   /** Sobe ou desce para a parada seguinte com quem está em cima. `false` = sem parada no sentido ou ainda andando. */
@@ -70,6 +73,12 @@ function mudada(p: Plataforma, m: MudancaDaPlataforma, grid: number): Plataforma
   return nova
 }
 
+/**
+ * Onde o nome da sala vai para não ficar embaixo da plataforma que nasce (o `labelOffset` novo), ou `null` (não
+ * mexe). Quem chama passa a conta (`pixi/plataformasNoEditor.ts`, que mede o rótulo): a store não puxa desenho.
+ */
+export type NomeForaDaPlataforma = (sala: Region, regioes: readonly Region[], grid: number, p: Pick<Plataforma, 'x' | 'y' | 'largura' | 'altura'>) => { x: number; y: number } | null
+
 /** O meio da caixa da sala, na casa da grade. */
 function meioDaSala(sala: Region, grid: number): { x: number; y: number } {
   const xs = sala.points.map((p) => p.x)
@@ -83,7 +92,7 @@ export function criarFatiaDasPlataformas(ctx: ContextoDaStore): AcoesDasPlatafor
   const { get, withHistory } = ctx
   const existe = (id: string): Plataforma | undefined => (get().map.plataformas ?? []).find((p) => p.id === id)
   return {
-    porPlataformaNaSala: (salaId) => {
+    porPlataformaNaSala: (salaId, nomeFora) => {
       const { map } = get()
       const sala = map.regions.find((r) => r.id === salaId)
       if (sala === undefined || sala.points.length < 3 || (map.plataformas ?? []).length >= TETO_DE_PLATAFORMAS) return null
@@ -104,7 +113,11 @@ export function criarFatiaDasPlataformas(ctx: ContextoDaStore): AcoesDasPlatafor
         aparencia: 'madeira',
         sala: salaId,
       }
-      withHistory((m) => comPlataformas(m, [...(m.plataformas ?? []), nova]))
+      // O mesmo passo do desfazer põe a plataforma e tira o nome da sala de cima dela (o nome já arrastado fica).
+      const room = sala.room
+      const offset = room === undefined || room.labelOffset !== undefined ? null : (nomeFora?.(sala, map.regions, grid, nova) ?? null)
+      const salaComNome: Region | null = room === undefined || offset === null ? null : { ...sala, room: { ...room, labelOffset: offset } }
+      withHistory((m) => comPlataformas(salaComNome === null ? m : { ...m, regions: m.regions.map((r) => (r.id === salaId ? salaComNome : r)) }, [...(m.plataformas ?? []), nova]))
       return id
     },
     mudarPlataforma: (id, mudanca, juntar) => {

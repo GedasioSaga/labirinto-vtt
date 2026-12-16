@@ -335,7 +335,8 @@ export function montarCena(
   )
   // POÇAS DE LÍQUIDO (`pocasNaCena.ts`): acima da água, sob a máscara do conhecido.
   const { pocasMask, pocasContainer, pocas } = montarPocasNaCena(el, knownMask)
-  const { plataformasMask, plataformasContainer, plataformas } = montarPlataformasNaCena(el, knownMask)
+  const tokenViews: Scene['tokenViews'] = new Map()
+  const { plataformasMask, plataformasContainer, plataformas } = montarPlataformasNaCena(el, knownMask, { buscar: (id) => tokenViews.get(id)?.wrapper ?? null, relogio: desenho.relogio })
   // GÁS PINTADO (`gasPintadoNaCena.ts`): o desenho do gás da zona de perigo, sob a máscara da visão de agora.
   const dependenciasDoGas = { renderer: app.renderer, ticker: app.ticker, pedir: () => desenho.pedir(), reducedMotion: prefersReducedMotion }
   const { gasPintadoMask, gasPintadoContainer, gasPintado } = montarGasPintadoNaCena(el, dependenciasDoGas, hazardsMask)
@@ -923,7 +924,7 @@ export function montarCena(
     ghostViews: new Map(),
     lastSeenCount: 0,
     tokens,
-    tokenViews: new Map(),
+    tokenViews,
     tokenGlides: createTokenGlides(),
     tokenTurns: createTokenTurns(),
     marcadores: new Set(),

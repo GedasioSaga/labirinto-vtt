@@ -21,7 +21,11 @@ import { type criarPilha, noDoItem } from '../../pilhaDeCamadas'
 import type { FotosDaForma, SelosNasFichas } from '../../tokenPhotoSprite'
 import type { createTokensRenderer } from '../../tokensRenderer'
 import type { Camera } from '../../world'
-import type { Container } from 'pixi.js'
+import type { Container, Ticker } from 'pixi.js'
+import { quemSaiDoPiso, vistaNoPiso } from '../../../regras/plataforma'
+import type { PlataformaVista } from '../../../types/mapa/plataformas'
+import { criarFichasNaPlataforma } from '../../fichasNaPlataforma'
+import { prefersReducedMotion } from '../apoioDoCanvas'
 import type { CampoDaBatalha } from '../../../lib/batalha/marcasNoCampo'
 import type { ShapesLayer } from '../../shapesRedraw'
 import type { MapStoreState } from '../../../stores/mapa/estado'
@@ -52,6 +56,8 @@ export interface ContextoDasFichasNoMapa {
   readonly aurasDasFormasDoMapaAgora: (map: MapData) => ReadonlyMap<string, TipoDeAura> | undefined
   readonly tokensRenderer: ReturnType<typeof createTokensRenderer>
   readonly tokensContainer: Container
+  /** O relógio do desenho sob pedido: a pose das fichas na plataforma que anda entra a cada tique, antes do quadro. */
+  readonly relogio: Pick<Ticker, 'add' | 'remove'>
   readonly camera: Camera
   readonly pinosDaCena: (map: MapData) => ReadonlyMap<string, string>
   readonly vidasDoMapa: (map: MapData) => VidasDaCena
@@ -82,11 +88,32 @@ export function criarFichasNoMapa(ctx: ContextoDasFichasNoMapa) {
     ctx.judgeDoMapa.definir({ judge: ctx.judgeRef.current, tamanhoDaCasa: map.grid, alvo: ficha === undefined ? null : { x: ficha.x, y: ficha.y } })
   }
 
+  /**
+   * PLATAFORMAS (volta 2 do conselho): a ficha levada vai na pose da plataforma que anda (`fichasNaPlataforma.ts`).
+   * No fim da viagem, as fichas são redesenhadas: a que saiu deste piso com a plataforma deixa de aparecer aqui.
+   */
+  const naPlataforma = criarFichasNaPlataforma({
+    buscar: (tokenId) => ctx.tokensRenderer.involucroDe?.(tokenId) ?? null,
+    relogio: ctx.relogio,
+    aoAcabar: () => redrawTokens(),
+  })
+  /** As vistas do piso em edição e as fichas que a viagem leva dele (ainda desenhadas aqui, partindo junto). */
+  const plataformasDoPiso = (): { vistas: PlataformaVista[]; saindo: Token[] } => {
+    if (ctx.exportScene !== null) return { vistas: [], saindo: [] }
+    const { map: inteiro, pisoAtivo } = useMapStore.getState()
+    const agora = Date.now()
+    const vistas = (inteiro.plataformas ?? []).flatMap((p) => vistaNoPiso(p, pisoAtivo, agora, p.id) ?? [])
+    // Com movimento reduzido a viagem pula para o fim: quem saiu já não aparece aqui (e nenhum relógio a tiraria depois).
+    return { vistas, saindo: prefersReducedMotion() ? [] : quemSaiDoPiso(inteiro.plataformas, inteiro.tokens, pisoAtivo, agora) }
+  }
+
   const redrawTokens = () => {
     const pilhaMudou = ctx.atualizarPilha()
     if (pilhaMudou.formas) ctx.redrawShapes()
     if (pilhaMudou.moveis) ctx.redrawProps()
     const { map, selection } = ctx.sceneState()
+    const { vistas, saindo } = plataformasDoPiso()
+    const fichasDoPiso = visibleTokens(saindo.length === 0 ? map.tokens : [...map.tokens, ...saindo], map)
     const single = selectionSingle(selection)
     // VOLTO JÁ: selo de ausente na ficha de quem saiu da mesa. A imagem
     // exportada é do mapa, não da sessão: sai sem selo.
@@ -108,7 +135,7 @@ export function criarFichasNoMapa(ctx: ContextoDasFichasNoMapa) {
     const aurasDasFormas = ctx.exportScene === null ? ctx.aurasDasFormasDoMapaAgora(map) : undefined
     const changedLabels = ctx.tokensRenderer.draw(
       ctx.tokensContainer,
-      tokensComAsAurasDasFormas(tokensComAsPastilhas(visibleTokens(map.tokens, map), pastilhas), aurasDasFormas),
+      tokensComAsAurasDasFormas(tokensComAsPastilhas(fichasDoPiso, pastilhas), aurasDasFormas),
       map.grid,
       single?.kind === 'token' ? single.id : null,
       ctx.camera.scale,
@@ -127,6 +154,7 @@ export function criarFichasNoMapa(ctx: ContextoDasFichasNoMapa) {
       ctx.exportScene === null ? alertasNoEditor(map, personagensAtivos(useAdventureStore.getState()), useDonosDasFichasStore.getState().posse) : undefined,
       campo.fichas,
     )
+    naPlataforma.mostrar(vistas, fichasDoPiso, !prefersReducedMotion())
     ctx.redesenharFios(campo)
     ctx.redesenharAlcance(campo)
     // O cone acompanha o guarda no arrasto e a direção escolhida no painel, e
