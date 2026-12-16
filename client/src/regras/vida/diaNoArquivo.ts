@@ -1,6 +1,6 @@
 import type { Periodo } from '../../types/map'
 import { isRecord } from '../../lib/fio/validar'
-import { type DiaDaFicha, FAZERES_DO_DIA, type MarcasDoJeito, type FazerDoDia, JEITOS_DA_FICHA, type JeitoDaFicha, type LinhaDoDia, type OndeDoDia, type PontoDoDia } from '../../types/mapa/diaDaFicha'
+import { type DiaDaFicha, FAZERES_DO_DIA, type MarcasDoJeito, type FazerDoDia, JEITOS_DA_FICHA, type JeitoDaFicha, type LinhaDoDia, type OndeDoDia, type PontoDaRonda, type PontoDoDia } from '../../types/mapa/diaDaFicha'
 
 /**
  * O JEITO E O DIA LIDOS DO ARQUIVO (R2.1 da rotina de NPC): a leitura tolerante dos campos novos do `Token.vida`.
@@ -39,6 +39,22 @@ function lerPonto(valor: unknown): PontoDoDia | null {
   return { x: valor.x, y: valor.y }
 }
 
+/** Teto da espera num ponto da ronda lida do disco (s). */
+export const ESPERA_DA_RONDA_MAXIMA_S = 600
+
+/**
+ * Um ponto da ronda: o ponto e, opcionais, a espera (0 a 600 s) e o olhar (radianos, levado a -π..π). A espera ou o
+ * olhar torto sai sozinho; o ponto fica.
+ */
+function lerPontoDaRonda(valor: unknown): PontoDaRonda | null {
+  const ponto = lerPonto(valor)
+  if (ponto === null || !isRecord(valor)) return null
+  const lido: PontoDaRonda = { ...ponto }
+  if (numero(valor.espera) && valor.espera >= 0 && valor.espera <= ESPERA_DA_RONDA_MAXIMA_S) lido.espera = valor.espera
+  if (numero(valor.olha)) lido.olha = Math.atan2(Math.sin(valor.olha), Math.cos(valor.olha))
+  return lido
+}
+
 function lerOnde(valor: unknown): OndeDoDia | null {
   if (!isRecord(valor)) return null
   const ponto = lerPonto(valor)
@@ -53,8 +69,8 @@ function lerOnde(valor: unknown): OndeDoDia | null {
       return ponto === null || !numero(valor.raio) || valor.raio <= 0 || valor.raio > RAIO_MAXIMO_CASAS ? null : { t: 'perto', ...ponto, raio: valor.raio }
     case 'ronda': {
       if (!Array.isArray(valor.pontos) || valor.pontos.length < 2 || valor.pontos.length > PONTOS_DA_RONDA_NO_ARQUIVO) return null
-      const pontos = valor.pontos.map(lerPonto)
-      if (!pontos.every((p): p is PontoDoDia => p !== null)) return null
+      const pontos = valor.pontos.map(lerPontoDaRonda)
+      if (!pontos.every((p): p is PontoDaRonda => p !== null)) return null
       // R2.4: a ronda do lápis; ausente = a do palpite.
       return valor.desenhada === true ? { t: 'ronda', pontos, desenhada: true } : { t: 'ronda', pontos }
     }

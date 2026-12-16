@@ -254,8 +254,12 @@ function passoDoDiaAcabado(e: EntradaDasFichas, base: FichaComVida, fixo: Ponto 
     return { estado: { ...base, alvo: null, noLugar: chegou, esperaAte, ...(chegou ? olhandoEmVolta(linha.faz, esperaAte, base.ang) : {}) }, movimento }
   }
   if (onde.t === 'ronda') {
-    const esperaAte = e.agora + (chegou ? ESPERA_NA_RONDA_MS : ESPERA_DEPOIS_DE_DESISTIR_MS)
-    return { estado: { ...base, alvo: null, iRonda: (iRonda + 1) % onde.pontos.length, esperaAte, ...(chegou ? olhandoEmVolta(linha.faz, esperaAte, base.ang) : {}) }, movimento }
+    // O ponto pode ter a espera e o olhar dele (o `esp` e o `olha` do protótipo); sem eles, o de sempre.
+    const ponto = onde.pontos[iRonda % onde.pontos.length]
+    const espera = ponto?.espera === undefined ? ESPERA_NA_RONDA_MS : ponto.espera * 1000
+    const esperaAte = e.agora + (chegou ? espera : ESPERA_DEPOIS_DE_DESISTIR_MS)
+    const olha = ponto?.olha ?? base.ang
+    return { estado: { ...base, alvo: null, iRonda: (iRonda + 1) % onde.pontos.length, esperaAte, ...(chegou ? { ang: olha, ...olhandoEmVolta(linha.faz, esperaAte, olha) } : {}) }, movimento }
   }
   const espera = chegou ? ESPERA_NO_PONTO_MIN_MS + e.sorte() * ESPERA_NO_PONTO_SORTEIO_MS : ESPERA_DEPOIS_DE_DESISTIR_MS
   return { estado: { ...base, alvo: null, esperaAte: e.agora + espera }, movimento }

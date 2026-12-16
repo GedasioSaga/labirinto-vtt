@@ -22,7 +22,11 @@ export function esquecerOCaminho(caminho: CaminhoDosJogadores): void {
   caminho.andanca.clear()
 }
 
-/** O andar de cada ficha de jogador desta cena neste tique (e anota a posição em `caminho` para o próximo). */
+/**
+ * O andar de cada ficha de jogador desta cena neste tique (e anota a posição em `caminho` para o próximo). O anel do
+ * passo conta também o arrasto que ainda vai andar (`casasQueContam`, `regras/vida/passo.ts`); aqui essa falta é 0:
+ * no app a ficha cai inteira no destino de cada `token.move`, então as casas andadas já levam o arrasto todo.
+ */
 export function andarDosJogadores(caminho: CaminhoDosJogadores, sceneId: string, map: MapData, jogadores: ReadonlySet<string>, agora: number): Map<string, AndarDoJogador> {
   const { ultimaPosicao, andanca } = caminho
   const andar = new Map<string, AndarDoJogador>()

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../../lib/mapFactory'
 import type { MapData, Region, Wall } from '../../types/map'
 import { CUSTOS_DO_SOM, custoAte, ondaDoBarulho, ondaDoBarulhoNaCena, OUVIDO, type OuvidoDoGuarda, quemOuviu, reacaoAoBarulho, suspeitaPeloBarulho } from './onda'
-import { alcanceDoPasso } from './passo'
+import { alcanceDoPasso, casasQueContam, FALTA_DO_ARRASTO_ATE_CASAS } from './passo'
 
 /**
  * A ONDA DO BARULHO (R3.1): a tabela do `DESENHO.md` §3 virando teste. Um corredor de 30 × 10 casas de 50 px; a
@@ -105,5 +105,14 @@ describe('barulho só chama; no terceiro no mesmo lugar o guarda não vai e fica
 describe('o anel do passo', () => {
   it('parado não faz barulho; até 3 casas em 3 s, 1; até 8, 3; mais, 7', () => {
     expect([0, 1, 3, 3.1, 8, 8.1, 20].map(alcanceDoPasso)).toEqual([0, 1, 1, 3, 3, 7, 7])
+  })
+
+  it('conta o arrasto que ainda vai andar (o `passosEm` do protótipo): andou 3 e faltam 6 soa como correr; a falta para em 9', () => {
+    // O fôlego segura em 5 casas a cada 3 s: só as andadas nunca passam de "andando".
+    expect(alcanceDoPasso(casasQueContam(3, 0))).toBe(1)
+    expect(alcanceDoPasso(casasQueContam(3, 6))).toBe(7)
+    expect(alcanceDoPasso(casasQueContam(1, 1.5))).toBe(1)
+    expect(casasQueContam(1, 50)).toBe(1 + FALTA_DO_ARRASTO_ATE_CASAS)
+    expect(casasQueContam(2, -1)).toBe(2)
   })
 })

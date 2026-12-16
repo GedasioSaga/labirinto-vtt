@@ -25,18 +25,30 @@ export interface PontoDoDia {
 }
 
 /**
+ * Um ponto da ronda, com a espera e o olhar dele (o `esp` e o `olha` do protótipo, `cenario.js`). Os dois opcionais:
+ * sem `espera`, o guarda espera o de sempre (`ESPERA_NA_RONDA_MS`, `lib/vida/fichas.ts`); sem `olha`, olha para onde
+ * chegou.
+ */
+export interface PontoDaRonda extends PontoDoDia {
+  /** Quanto ele fica neste ponto, em segundos (0 = passa direto). */
+  espera?: number
+  /** Para onde ele olha enquanto espera, em radianos (0 = leste, π/2 = sul). */
+  olha?: number
+}
+
+/**
  * ONDE ela faz o que faz:
  * - `ponto`: fica num ponto (o lugar onde o mestre a pôs, quando o palpite não achou móvel);
  * - `movel`: junto de um objeto do mapa (`Prop.id`), de pé no lugar livre ao lado dele (`x`, `y`, achado no palpite);
  * - `ronda`: anda de ponto em ponto, em ordem, e volta ao primeiro (`desenhada`: o mestre a fez no lápis do R2.4;
- *   ausente = a do palpite, que o primeiro clique do lápis troca por uma nova);
+ *   ausente = a do palpite, que o primeiro clique do lápis troca por uma nova); cada ponto pode ter espera e olhar;
  * - `sala`: passeia numa Sala (id da `Region` com `room`);
  * - `perto`: passeia até `raio` casas de um ponto (o bicho).
  */
 export type OndeDoDia =
   | { t: 'ponto'; x: number; y: number }
   | { t: 'movel'; id: string; x: number; y: number }
-  | { t: 'ronda'; pontos: PontoDoDia[]; desenhada?: true }
+  | { t: 'ronda'; pontos: PontoDaRonda[]; desenhada?: true }
   | { t: 'sala'; id: string }
   | { t: 'perto'; x: number; y: number; raio: number }
 

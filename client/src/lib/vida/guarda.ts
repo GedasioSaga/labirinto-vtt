@@ -90,7 +90,17 @@ export const GUARDA = {
   estranhaDeNovoTeto: 95,
   /** Vai ver e não há caminho até lá (outra ficha no vão, porta trancada): passado isto na fase, volta (o `tempo > 4` do protótipo). */
   vaiVerSemCaminhoMs: 4000,
+  /**
+   * Corre e não sai do lugar por isto (outra ficha no vão da porta, nenhum caminho até ela): larga a caçada e volta,
+   * a saída do vai ver sem caminho levada à corrida. Sem ela, o Tomé ficava preso atrás do Bento na porta do Comando
+   * vendo a Ana pelo vão (o "sem ver" nunca vencia). 0 = desligado.
+   */
+  correParadoMs: 4000,
+  /** Quem largou a caçada assim não liga para ela por isto (ms): outro guarda, que chega, fica com ela. */
+  correParadoFolgaMs: 10_000,
 } as const
+/** Andar menos que isto (casas) não conta como sair do lugar na corrida (`correParadoMs`). */
+const PARADO_NA_CORRIDA_CASAS = 0.25
 export type AjusteDoGuarda = { readonly [K in keyof typeof GUARDA]: number }
 
 export type FaseDoGuarda = 'estranhou' | 'vaiVer' | 'flagrou' | 'corre' | 'procura' | 'alcancou' | 'prendeu' | 'pergunta' | 'conversa' | 'luta' | 'aoAlarme' | 'tocando' | 'volta'
@@ -109,6 +119,8 @@ export interface GuardaAtivo {
   readonly semVerDesde?: number
   /** Corre: quantos pontos perto dela já não deram caminho (o próximo tenta outro). */
   readonly tentativa?: number
+  /** Corre: onde ele está parado e desde quando (ms), para o `correParadoMs`. */
+  readonly paradoEm?: { readonly x: number; readonly y: number; readonly desde: number }
   /** Procura: os pontos e o da vez. */
   readonly pontos?: readonly Ponto[]
   readonly iPonto?: number
@@ -490,11 +502,18 @@ export function guardasNaCena(e: EntradaDosGuardas): GuardasNaCena {
         }
         const semVerDesde = veEla ? agora : (g.semVerDesde ?? g.desde)
         const foco = veEla ? { x: ela.x, y: ela.y } : (g.foco ?? { x: ela.x, y: ela.y })
-        estado = { ...estado, guarda: { ...g, semVerDesde, foco, ...comVista } }
+        const p0 = g.paradoEm
+        const paradoEm = p0 !== undefined && Math.hypot(p0.x - token.x, p0.y - token.y) < PARADO_NA_CORRIDA_CASAS * grid ? p0 : { x: token.x, y: token.y, desde: agora }
+        estado = { ...estado, guarda: { ...g, semVerDesde, foco, paradoEm, ...comVista } }
         if (veEla && casasAte <= ajuste.alcanceCasas) {
           ir('alcancou', { foco, ...comVista })
           estado = encarar(alvo)
           eventos.push({ tipo: 'alcancou', guarda: token.id, ...(alvo === undefined ? {} : { ficha: alvo }), em: agora })
+        } else if (ajuste.correParadoMs > 0 && agora - paradoEm.desde > ajuste.correParadoMs && alvo !== undefined) {
+          // Não chega até ela (outra ficha no vão, nenhum caminho) e a vê pelo vão: larga a caçada e volta, sem ligar
+          // para ela por um tempo (outro guarda, que chega, fica com ela). O "vai ver sem caminho" do protótipo.
+          voltar()
+          estado = { ...estado, ignora: { ...estado.ignora, [alvo]: agora + ajuste.correParadoFolgaMs } }
         } else if (tempo > ajuste.correMaxMs || agora - semVerDesde > ajuste.semVerMs) {
           ir('procura', { foco, pontos: pontosDaProcura(map, foco, token, pisoDe(token), e.sorte, ajuste), iPonto: 0 })
           marcar(token.id, '?', alvo)
@@ -649,7 +668,7 @@ export function fazerAndar(fichas: Fichas, guarda: string, agora: number): Map<s
 export function adiarFicha(f: FichaComVida, ms: number): FichaComVida {
   if (ms <= 0) return f
   const g = f.guarda
-  const guarda = g === undefined ? undefined : { ...g, desde: g.desde + ms, ...(g.semVerDesde === undefined ? {} : { semVerDesde: g.semVerDesde + ms }), ...(g.vistaEm === undefined ? {} : { vistaEm: g.vistaEm + ms }), ...(g.olhandoDesde === undefined ? {} : { olhandoDesde: g.olhandoDesde + ms }) }
+  const guarda = g === undefined ? undefined : { ...g, desde: g.desde + ms, ...(g.semVerDesde === undefined ? {} : { semVerDesde: g.semVerDesde + ms }), ...(g.vistaEm === undefined ? {} : { vistaEm: g.vistaEm + ms }), ...(g.olhandoDesde === undefined ? {} : { olhandoDesde: g.olhandoDesde + ms }), ...(g.paradoEm === undefined ? {} : { paradoEm: { ...g.paradoEm, desde: g.paradoEm.desde + ms } }) }
   const ignora = f.ignora === undefined ? undefined : Object.fromEntries(Object.entries(f.ignora).map(([id, ate]): [string, number] => [id, ate + ms]))
   return {
     ...f,

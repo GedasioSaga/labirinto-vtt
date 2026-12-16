@@ -338,7 +338,8 @@ const VIDA_DO_GOBLIN: NonNullable<Token['vida']> = {
   atencao: 'esperto',
   aoFlagrar: 'pergunta',
   dia: {
-    dia: { faz: 'ronda', onde: { t: 'ronda', pontos: [{ x: 160, y: 160 }, { x: 416, y: 160 }, { x: 416, y: 352 }] } },
+    // A espera e o olhar de cada ponto da ronda (o Bento da travessia: 2 s olhando para o sul, 0 s na volta).
+    dia: { faz: 'ronda', onde: { t: 'ronda', pontos: [{ x: 160, y: 160, espera: 2, olha: 1.5707963267948966 }, { x: 416, y: 160, espera: 0 }, { x: 416, y: 352 }] } },
     tarde: { faz: 'ronda', onde: { t: 'ronda', pontos: [{ x: 160, y: 160 }, { x: 416, y: 160 }] } },
     noite: { faz: 'fica', onde: { t: 'ponto', x: 160, y: 160 } },
   },

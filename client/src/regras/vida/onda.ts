@@ -340,14 +340,16 @@ export interface ReacaoAoBarulho {
 /**
  * Como o guarda reage a um barulho que ouviu: vai ver (claro, e ninguém foi antes dele), só olha, ou, no TERCEIRO no
  * mesmo lugar (já foi ver dois), não vai e fica arisco. `podeIr` é falso quando outro guarda já vai ver este barulho.
+ * `passo`: o barulho é um passo de jogador. Fica na memória (o 2º de longe em 10 s conta como claro), mas fica fora da
+ * regra do terceiro barulho: passo nunca deixa arisco (o `b.tipo !== 'passo'` do protótipo, `vida.js`).
  */
-export function reacaoAoBarulho(ouvidos: readonly OuvidoDoGuarda[], barulho: Ponto, agora: number, claroDeVerdade: boolean, podeIr: boolean, grid: number): ReacaoAoBarulho {
+export function reacaoAoBarulho(ouvidos: readonly OuvidoDoGuarda[], barulho: Ponto, agora: number, claroDeVerdade: boolean, podeIr: boolean, grid: number, passo = false): ReacaoAoBarulho {
   const lembra = ouvidos.filter((o) => agora - o.t < OUVIDO.memoriaMs)
   const perto = OUVIDO.mesmoLugarCasas * grid
   const jaFoi = lembra.filter((o) => o.foi && Math.hypot(o.x - barulho.x, o.y - barulho.y) < perto).length
   const recente = lembra.some((o) => agora - o.t < OUVIDO.recenteMs && !o.claro)
   const claro = claroDeVerdade || recente
-  if (jaFoi >= OUVIDO.vezesAteArisco) return { reacao: 'arisco', ouvidos: [...lembra, { x: barulho.x, y: barulho.y, t: agora, claro: claroDeVerdade, foi: false }], claro }
+  if (!passo && jaFoi >= OUVIDO.vezesAteArisco) return { reacao: 'arisco', ouvidos: [...lembra, { x: barulho.x, y: barulho.y, t: agora, claro: claroDeVerdade, foi: false }], claro }
   const vai = claro && podeIr
   return { reacao: vai ? 'vai' : 'olha', ouvidos: [...lembra, { x: barulho.x, y: barulho.y, t: agora, claro: claroDeVerdade, foi: vai }], claro }
 }
