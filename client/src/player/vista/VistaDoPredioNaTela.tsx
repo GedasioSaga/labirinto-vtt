@@ -8,6 +8,7 @@
  * Tudo já chega cortado (`net/vistaDoPredioNoHost.ts`); aqui só se desenha.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import './vistaDoPredio.css'
 import type { BaixoNoFio, ForaNoFio, VistaDoPredioHostMessage } from '../../net/protocoloDaVista'
 import { cameraDoCanvas } from '../../lib/canhao/cameraDoMapa'
@@ -239,15 +240,20 @@ export function VistaDoPredioNaTela({ vista, larguraDoMapa, alturaDoMapa, seleto
     if (retrato === undefined) setAberto(false)
   }, [retrato])
 
+  // O canvas mora no mesmo pai do canvas do mapa, logo depois dele (o molde do `PalcoDoCanhao`): fora dali ele ficava
+  // por baixo do mapa e com outro `offsetParent`, e a paisagem e as aberturas não apareciam.
+  const temDesenho = fora !== undefined || (baixo ?? []).length > 0
   return (
     <>
-      {fora !== undefined || (baixo ?? []).length > 0 ? <canvas ref={palcoRef} className="pp-vista-predio" aria-hidden="true" /> : null}
+      {temDesenho && alvo !== null && alvo.parentElement !== null ? createPortal(<canvas ref={palcoRef} className="pp-vista-predio" aria-hidden="true" />, alvo.parentElement) : null}
       {retrato !== undefined ? (
         <button type="button" className="pp-vista-predio__botao" onClick={() => setAberto(true)} aria-haspopup="dialog">
           Retrato do prédio
         </button>
       ) : null}
-      {aberto && retrato !== undefined ? <RetratoAberto retrato={retrato} aoFechar={fecharRetrato} /> : null}
+      {/* O retrato é modal: vai para o <body>, senão o z-index dele fica preso no invólucro do mapa e o painel dela
+          cobre a figura. */}
+      {aberto && retrato !== undefined ? createPortal(<RetratoAberto retrato={retrato} aoFechar={fecharRetrato} />, document.body) : null}
     </>
   )
 }
