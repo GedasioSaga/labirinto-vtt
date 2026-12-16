@@ -220,6 +220,9 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   // (`pixi/drawZonas.ts`). Sob a névoa como as paredes: na visão, inteira; no lembrado, escurecida; no nunca visto, preto.
   faixa('muralhasDaBatalha', [], FIXA, SOB),
   faixa('nuvens', [], ['terreno'], SOB),
+  // OLHAR PARA BAIXO (A VISTA DO JOGADOR, 16/12/2026, `player/vista/aberturasNaCena.ts`): a imagem de cada abertura,
+  // acima do chão, das paredes e dos objetos, logo abaixo dos nomes das salas e sob a névoa. Fixa.
+  faixa('aberturasDaVista', [], FIXA, SOB),
   faixa('roomNames', ['regiao'], ['salas'], SOB),
   faixa('textLabels', ['desenho'], ['anotacoes'], SOB),
   faixa('propLabels', ['objeto'], ['objetos', 'decoracao'], SOB),

@@ -19,11 +19,16 @@ export interface AberturasNaCena {
   destruir(): void
 }
 
-/** O filho do mundo que contém `alvo` (a faixa dele), ou `null` se ele não mora no mundo. */
-function faixaNoMundo(world: Container, alvo: Container): Container | null {
-  let atual: Container | null = alvo
-  while (atual !== null && atual.parent !== world) atual = atual.parent
-  return atual
+/**
+ * A faixa `aberturasDaVista` (`FAIXAS_JOGADOR` em `lib/camadas/ordem.ts`): logo abaixo dos nomes das salas, sob a
+ * névoa. Quem monta o mundo (`montarCena.ts`) a põe no lugar dela; a pilha de camadas não a perde de vista.
+ */
+export function criarFaixaDasAberturas(): Container {
+  const faixa = new Container()
+  faixa.label = 'aberturasDaVista'
+  faixa.eventMode = 'none'
+  faixa.interactiveChildren = false
+  return faixa
 }
 
 function imagemDaAbertura(b: BaixoNoFio): Sprite | null {
@@ -43,13 +48,8 @@ function imagemDaAbertura(b: BaixoNoFio): Sprite | null {
   return sprite
 }
 
-export function criarAberturasNaCena(ctx: { world: Container; abaixoDe: Container; el: HTMLElement }): AberturasNaCena {
-  const camada = new Container()
-  camada.label = 'aberturasDaVista'
-  camada.eventMode = 'none'
-  camada.interactiveChildren = false
-  const faixa = faixaNoMundo(ctx.world, ctx.abaixoDe)
-  ctx.world.addChildAt(camada, faixa === null ? ctx.world.children.length : ctx.world.getChildIndex(faixa))
+export function criarAberturasNaCena(ctx: { pai: Container; el: HTMLElement }): AberturasNaCena {
+  const camada = ctx.pai
   let ultimo: readonly BaixoNoFio[] | undefined
   const limpar = () => {
     for (const filho of camada.removeChildren()) filho.destroy({ texture: true, textureSource: true })
@@ -66,8 +66,8 @@ export function criarAberturasNaCena(ctx: { world: Container; abaixoDe: Containe
       ctx.el.dataset.aberturasNaCena = String(camada.children.length)
     },
     destruir() {
+      // A faixa é do mundo (sai com ele); aqui só saem as imagens.
       limpar()
-      camada.destroy()
     },
   }
 }

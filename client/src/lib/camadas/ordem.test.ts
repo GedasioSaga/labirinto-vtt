@@ -135,6 +135,8 @@ const JOGADOR_HOJE: [string, string[]][] = [
   // L7 (MUR, 01/12/2026): a Muralha da batalha, sob a névoa como as paredes. Fixa.
   ['muralhasDaBatalha', []],
   ['nuvens', ['terreno']],
+  // OLHAR PARA BAIXO (A VISTA DO JOGADOR, 16/12/2026): as aberturas logo abaixo dos nomes das salas, sob a névoa. Fixa.
+  ['aberturasDaVista', []],
   ['roomNames', ['salas']],
   ['textLabels', ['anotacoes']],
   ['propLabels', ['objetos', 'decoracao']],

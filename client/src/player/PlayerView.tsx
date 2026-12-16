@@ -393,7 +393,7 @@ function PlayerViewDoCanvas({
       const destruido = (): boolean => destroyed
       // As camadas do Pixi, na ordem do palco, e a cena (`vista/montarCena.ts`).
       const {
-        world, camadaDasOndas, genteDaVida, rastrosDoMapa, signalsLayer, laserLayer, pulseLayer, revisitLayer, personalNotesLayer, scene,
+        world, camadaDasOndas, genteDaVida, rastrosDoMapa, aberturasDaVista: faixaDasAberturas, signalsLayer, laserLayer, pulseLayer, revisitLayer, personalNotesLayer, scene,
       } = montarCena(ctx, {
         redrawPropsLayer,
       }, {
@@ -418,7 +418,7 @@ function PlayerViewDoCanvas({
       arcosDoSomRef.current = criarArcosDoSomNaCena({ app, world, scene, acimaDe: pulseLayer, el })
       arcosDoSomRef.current.mostrar(latestRef.current.somPelaPorta, latestRef.current.ownTokens, latestRef.current.map.grid)
       // OLHAR PARA BAIXO: as aberturas entre o chão e as fichas, logo abaixo dos nomes das salas (`vista/aberturasNaCena.ts`).
-      aberturasRef.current = criarAberturasNaCena({ world, abaixoDe: scene.roomNames, el })
+      aberturasRef.current = criarAberturasNaCena({ pai: faixaDasAberturas, el })
       aberturasRef.current.mostrar(latestRef.current.aberturasDaVista)
       // L7 (MUR): a Muralha que já estava de pé quando o Pixi ficou pronto.
       redrawMuralhas(scene)

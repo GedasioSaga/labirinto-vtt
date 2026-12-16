@@ -51,6 +51,7 @@ import { criarAlcanceDoGolpe } from '../../pixi/alcanceDoGolpe'
 import { criarCamadaDasOndas } from '../camadaDasOndas'
 import { criarFaixaDaGente } from './genteNaCena'
 import { criarFaixaDosRastros } from './rastrosNaCena'
+import { criarFaixaDasAberturas } from './aberturasNaCena'
 import { criarCalculoDoAlcance } from '../../lib/batalha/alcanceNoCampo'
 import { criarAurasNoMapa } from '../../pixi/auras/vistaDaAura'
 import { createRoomNamesRenderer } from '../../pixi/drawRoomNames'
@@ -396,6 +397,8 @@ export function montarCena(
   const genteDaVida = criarFaixaDaGente()
   // RASTROS: as marcas no chão, logo abaixo da gente (`rastrosNaCena.ts`).
   const rastrosDoMapa = criarFaixaDosRastros()
+  // OLHAR PARA BAIXO: as aberturas logo abaixo dos nomes das salas (`aberturasNaCena.ts`).
+  const aberturasDaVista = criarFaixaDasAberturas()
   const tokens = new Container()
   prepareTokenLayer(tokens)
   // A ORDEM DO MUNDO sai de FAIXAS_JOGADOR (`lib/camadas/ordem.ts`), a MESMA
@@ -474,6 +477,7 @@ export function montarCena(
     // NUVENS sobre a planta e SOB a névoa e os nomes: só passam pelo que o
     // jogador conhece, e o nome do lugar segue legível por cima delas.
     nuvens: nuvens.camada,
+    aberturasDaVista,
     roomNames,
     textLabels,
     propLabels,
@@ -976,6 +980,6 @@ export function montarCena(
   }
 
   return {
-    world, camadaDasOndas, genteDaVida, rastrosDoMapa, signalsLayer, laserLayer, pulseLayer, revisitLayer, personalNotesLayer, scene,
+    world, camadaDasOndas, genteDaVida, rastrosDoMapa, aberturasDaVista, signalsLayer, laserLayer, pulseLayer, revisitLayer, personalNotesLayer, scene,
   }
 }
