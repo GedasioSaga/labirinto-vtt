@@ -38,9 +38,9 @@ describe('caracterização do motor dos móveis', () => {
       tresQuartos: digitalDoTexto(tresQuartos.join(';')),
     }).toMatchInlineSnapshot(`
       {
-        "deCima": 2302066646,
+        "deCima": 4226607094,
         "tipos": 526,
-        "tresQuartos": 3231911018,
+        "tresQuartos": 2027062947,
       }
     `)
   }, 600_000)

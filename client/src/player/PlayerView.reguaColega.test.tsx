@@ -92,11 +92,13 @@ function mundo(): Container {
  * A camada do caminho do colega: logo abaixo da régua
  * (`addChild(world, revisit, personalNotes, pulse, caminhos, numerosDoCaminho, route, measure, …)`).
  * A revisita, as anotações pessoais e o caminho andado da batalha (B6, com os
- * números dele) entraram antes dela.
+ * números dele) entraram antes dela. Os arcos do som pela porta (16/12/2026,
+ * `vista/arcosDoSomNaCena.ts`) entram logo acima do pulso e, como as partículas,
+ * não contam na posição.
  */
 function camadaDoCaminho(): Graphics {
-  // A camada das partículas (fumaça e brasas) entra logo acima do mundo e não conta na posição.
-  const camada = palco().children.filter((filho) => filho.label !== 'particulas')[6]
+  // A camada das partículas (fumaça e brasas) entra logo acima do mundo e não conta na posição; os arcos do som, idem.
+  const camada = palco().children.filter((filho) => filho.label !== 'particulas' && filho.label !== 'arcosDoSom')[6]
   if (!(camada instanceof Graphics)) throw new Error('a PlayerView não montou a camada do caminho')
   return camada
 }

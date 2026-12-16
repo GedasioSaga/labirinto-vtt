@@ -52,8 +52,9 @@ type TodosOsTiposDoMapa = [
 ]
 
 describe('types/map: o que o arquivo exporta', () => {
-  it('o único valor em tempo de execução é LAYER_IDS', () => {
-    expect(Object.keys(mapa)).toEqual(['LAYER_IDS'])
+  // PAISAGENS (A VISTA DO JOGADOR, 16/12/2026, bf18b6e97): a lista do lado de fora, reexportada de `types/mapa/vista.ts`.
+  it('os únicos valores em tempo de execução são LAYER_IDS e PAISAGENS', () => {
+    expect(Object.keys(mapa)).toEqual(['LAYER_IDS', 'PAISAGENS'])
   })
 
   it('LAYER_IDS guarda as 9 camadas na ordem de hoje', () => {

@@ -239,6 +239,8 @@ exports[`App: caracterização antes de partir o arquivo > cada caixa de marcar 
   "Parede interna: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
   "Clicar para andar: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
   "Furtividade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
+  "Quem anda deixa rastro: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
+  "Mostrar a paisagem além da beira do prédio: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
   "Quem manda aqui: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
   "Contorno: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
   "Manchas do chão: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
@@ -263,6 +265,8 @@ exports[`App: caracterização antes de partir o arquivo > cada caixa de marcar 
   "Parede interna: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
   "Clicar para andar: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
   "Furtividade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
+  "Quem anda deixa rastro: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
+  "Mostrar a paisagem além da beira do prédio: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
   "Quem manda aqui: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
   "Contorno: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
   "Manchas do chão: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
@@ -286,6 +290,8 @@ exports[`App: caracterização antes de partir o arquivo > cada caixa de marcar 
   "Paredes ao redor: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Clicar para andar: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Furtividade: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Quem anda deixa rastro: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Mostrar a paisagem além da beira do prédio: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Quem manda aqui: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Contorno: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Manchas do chão: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
@@ -311,6 +317,8 @@ exports[`App: caracterização antes de partir o arquivo > cada caixa de marcar 
   "Oculto para jogadores: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Clicar para andar: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Furtividade: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Quem anda deixa rastro: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Mostrar a paisagem além da beira do prédio: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Quem manda aqui: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Contorno: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Manchas do chão: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
@@ -888,6 +896,36 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 </label>
 <p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
+<div class="lb-field" data-rastros-da-cena="">
+<h2 class="lb-eyebrow">Rastros</h2>
+<label class="lb-switch">
+<span>Quem anda deixa rastro</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<section class="lb-vista" aria-label="A vista do jogador">
+<h3 class="lb-vista__titulo">A vista do jogador</h3>
+<fieldset class="lb-vista__grupo">
+<legend>Andar do prédio</legend>
+<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Lado de fora</legend>
+<label class="lb-switch">
+<span>Mostrar a paisagem além da beira do prédio</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Abertura</legend>
+</fieldset>
+</section>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -3089,6 +3127,36 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
+<div class="lb-field" data-rastros-da-cena="">
+<h2 class="lb-eyebrow">Rastros</h2>
+<label class="lb-switch">
+<span>Quem anda deixa rastro</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<section class="lb-vista" aria-label="A vista do jogador">
+<h3 class="lb-vista__titulo">A vista do jogador</h3>
+<fieldset class="lb-vista__grupo">
+<legend>Andar do prédio</legend>
+<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Lado de fora</legend>
+<label class="lb-switch">
+<span>Mostrar a paisagem além da beira do prédio</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Abertura</legend>
+</fieldset>
+</section>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -4951,6 +5019,36 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
+<div class="lb-field" data-rastros-da-cena="">
+<h2 class="lb-eyebrow">Rastros</h2>
+<label class="lb-switch">
+<span>Quem anda deixa rastro</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<section class="lb-vista" aria-label="A vista do jogador">
+<h3 class="lb-vista__titulo">A vista do jogador</h3>
+<fieldset class="lb-vista__grupo">
+<legend>Andar do prédio</legend>
+<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Lado de fora</legend>
+<label class="lb-switch">
+<span>Mostrar a paisagem além da beira do prédio</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Abertura</legend>
+</fieldset>
+</section>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -6932,6 +7030,36 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
+<div class="lb-field" data-rastros-da-cena="">
+<h2 class="lb-eyebrow">Rastros</h2>
+<label class="lb-switch">
+<span>Quem anda deixa rastro</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<section class="lb-vista" aria-label="A vista do jogador">
+<h3 class="lb-vista__titulo">A vista do jogador</h3>
+<fieldset class="lb-vista__grupo">
+<legend>Andar do prédio</legend>
+<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Lado de fora</legend>
+<label class="lb-switch">
+<span>Mostrar a paisagem além da beira do prédio</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Abertura</legend>
+</fieldset>
+</section>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -8760,6 +8888,36 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
+<div class="lb-field" data-rastros-da-cena="">
+<h2 class="lb-eyebrow">Rastros</h2>
+<label class="lb-switch">
+<span>Quem anda deixa rastro</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<section class="lb-vista" aria-label="A vista do jogador">
+<h3 class="lb-vista__titulo">A vista do jogador</h3>
+<fieldset class="lb-vista__grupo">
+<legend>Andar do prédio</legend>
+<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Lado de fora</legend>
+<label class="lb-switch">
+<span>Mostrar a paisagem além da beira do prédio</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Abertura</legend>
+</fieldset>
+</section>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -10710,6 +10868,36 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
+<div class="lb-field" data-rastros-da-cena="">
+<h2 class="lb-eyebrow">Rastros</h2>
+<label class="lb-switch">
+<span>Quem anda deixa rastro</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<section class="lb-vista" aria-label="A vista do jogador">
+<h3 class="lb-vista__titulo">A vista do jogador</h3>
+<fieldset class="lb-vista__grupo">
+<legend>Andar do prédio</legend>
+<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Lado de fora</legend>
+<label class="lb-switch">
+<span>Mostrar a paisagem além da beira do prédio</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Abertura</legend>
+</fieldset>
+</section>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -12645,6 +12833,36 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
+<div class="lb-field" data-rastros-da-cena="">
+<h2 class="lb-eyebrow">Rastros</h2>
+<label class="lb-switch">
+<span>Quem anda deixa rastro</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<section class="lb-vista" aria-label="A vista do jogador">
+<h3 class="lb-vista__titulo">A vista do jogador</h3>
+<fieldset class="lb-vista__grupo">
+<legend>Andar do prédio</legend>
+<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Lado de fora</legend>
+<label class="lb-switch">
+<span>Mostrar a paisagem além da beira do prédio</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Abertura</legend>
+</fieldset>
+</section>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -14585,6 +14803,36 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
+<div class="lb-field" data-rastros-da-cena="">
+<h2 class="lb-eyebrow">Rastros</h2>
+<label class="lb-switch">
+<span>Quem anda deixa rastro</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<section class="lb-vista" aria-label="A vista do jogador">
+<h3 class="lb-vista__titulo">A vista do jogador</h3>
+<fieldset class="lb-vista__grupo">
+<legend>Andar do prédio</legend>
+<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Lado de fora</legend>
+<label class="lb-switch">
+<span>Mostrar a paisagem além da beira do prédio</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Abertura</legend>
+</fieldset>
+</section>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -16527,6 +16775,36 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
+<div class="lb-field" data-rastros-da-cena="">
+<h2 class="lb-eyebrow">Rastros</h2>
+<label class="lb-switch">
+<span>Quem anda deixa rastro</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<section class="lb-vista" aria-label="A vista do jogador">
+<h3 class="lb-vista__titulo">A vista do jogador</h3>
+<fieldset class="lb-vista__grupo">
+<legend>Andar do prédio</legend>
+<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Lado de fora</legend>
+<label class="lb-switch">
+<span>Mostrar a paisagem além da beira do prédio</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Abertura</legend>
+</fieldset>
+</section>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -18356,6 +18634,36 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
+<div class="lb-field" data-rastros-da-cena="">
+<h2 class="lb-eyebrow">Rastros</h2>
+<label class="lb-switch">
+<span>Quem anda deixa rastro</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<section class="lb-vista" aria-label="A vista do jogador">
+<h3 class="lb-vista__titulo">A vista do jogador</h3>
+<fieldset class="lb-vista__grupo">
+<legend>Andar do prédio</legend>
+<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Lado de fora</legend>
+<label class="lb-switch">
+<span>Mostrar a paisagem além da beira do prédio</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Abertura</legend>
+</fieldset>
+</section>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -20211,6 +20519,36 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
+<div class="lb-field" data-rastros-da-cena="">
+<h2 class="lb-eyebrow">Rastros</h2>
+<label class="lb-switch">
+<span>Quem anda deixa rastro</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<section class="lb-vista" aria-label="A vista do jogador">
+<h3 class="lb-vista__titulo">A vista do jogador</h3>
+<fieldset class="lb-vista__grupo">
+<legend>Andar do prédio</legend>
+<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Lado de fora</legend>
+<label class="lb-switch">
+<span>Mostrar a paisagem além da beira do prédio</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Abertura</legend>
+</fieldset>
+</section>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -22088,6 +22426,36 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
+<div class="lb-field" data-rastros-da-cena="">
+<h2 class="lb-eyebrow">Rastros</h2>
+<label class="lb-switch">
+<span>Quem anda deixa rastro</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<section class="lb-vista" aria-label="A vista do jogador">
+<h3 class="lb-vista__titulo">A vista do jogador</h3>
+<fieldset class="lb-vista__grupo">
+<legend>Andar do prédio</legend>
+<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Lado de fora</legend>
+<label class="lb-switch">
+<span>Mostrar a paisagem além da beira do prédio</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Abertura</legend>
+</fieldset>
+</section>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -24378,6 +24746,36 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
+<div class="lb-field" data-rastros-da-cena="">
+<h2 class="lb-eyebrow">Rastros</h2>
+<label class="lb-switch">
+<span>Quem anda deixa rastro</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<section class="lb-vista" aria-label="A vista do jogador">
+<h3 class="lb-vista__titulo">A vista do jogador</h3>
+<fieldset class="lb-vista__grupo">
+<legend>Andar do prédio</legend>
+<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Lado de fora</legend>
+<label class="lb-switch">
+<span>Mostrar a paisagem além da beira do prédio</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Abertura</legend>
+</fieldset>
+</section>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -26316,6 +26714,36 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
+<div class="lb-field" data-rastros-da-cena="">
+<h2 class="lb-eyebrow">Rastros</h2>
+<label class="lb-switch">
+<span>Quem anda deixa rastro</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<section class="lb-vista" aria-label="A vista do jogador">
+<h3 class="lb-vista__titulo">A vista do jogador</h3>
+<fieldset class="lb-vista__grupo">
+<legend>Andar do prédio</legend>
+<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Lado de fora</legend>
+<label class="lb-switch">
+<span>Mostrar a paisagem além da beira do prédio</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Abertura</legend>
+</fieldset>
+</section>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -28330,6 +28758,36 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
+<div class="lb-field" data-rastros-da-cena="">
+<h2 class="lb-eyebrow">Rastros</h2>
+<label class="lb-switch">
+<span>Quem anda deixa rastro</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<section class="lb-vista" aria-label="A vista do jogador">
+<h3 class="lb-vista__titulo">A vista do jogador</h3>
+<fieldset class="lb-vista__grupo">
+<legend>Andar do prédio</legend>
+<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Lado de fora</legend>
+<label class="lb-switch">
+<span>Mostrar a paisagem além da beira do prédio</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Abertura</legend>
+</fieldset>
+</section>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -30517,6 +30975,36 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
+<div class="lb-field" data-rastros-da-cena="">
+<h2 class="lb-eyebrow">Rastros</h2>
+<label class="lb-switch">
+<span>Quem anda deixa rastro</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<section class="lb-vista" aria-label="A vista do jogador">
+<h3 class="lb-vista__titulo">A vista do jogador</h3>
+<fieldset class="lb-vista__grupo">
+<legend>Andar do prédio</legend>
+<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Lado de fora</legend>
+<label class="lb-switch">
+<span>Mostrar a paisagem além da beira do prédio</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Abertura</legend>
+</fieldset>
+</section>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -32548,6 +33036,36 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
+<div class="lb-field" data-rastros-da-cena="">
+<h2 class="lb-eyebrow">Rastros</h2>
+<label class="lb-switch">
+<span>Quem anda deixa rastro</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<section class="lb-vista" aria-label="A vista do jogador">
+<h3 class="lb-vista__titulo">A vista do jogador</h3>
+<fieldset class="lb-vista__grupo">
+<legend>Andar do prédio</legend>
+<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Lado de fora</legend>
+<label class="lb-switch">
+<span>Mostrar a paisagem além da beira do prédio</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Abertura</legend>
+</fieldset>
+</section>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -34453,6 +34971,36 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
+<div class="lb-field" data-rastros-da-cena="">
+<h2 class="lb-eyebrow">Rastros</h2>
+<label class="lb-switch">
+<span>Quem anda deixa rastro</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<section class="lb-vista" aria-label="A vista do jogador">
+<h3 class="lb-vista__titulo">A vista do jogador</h3>
+<fieldset class="lb-vista__grupo">
+<legend>Andar do prédio</legend>
+<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Lado de fora</legend>
+<label class="lb-switch">
+<span>Mostrar a paisagem além da beira do prédio</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Abertura</legend>
+</fieldset>
+</section>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -36289,6 +36837,9 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </select>
 <span id="lb-pin-lever-door-efeito" class="lb-label">Ponha uma porta ou uma água no mapa para ligar a alavanca.</span>
 </div>
+<section class="lb-section">
+<p class="lb-field__hint">Para a alavanca mudar o mundo, crie antes um estado da aventura (Livro › Aventura › Estados do mundo), como Energia: Ligada, Desligada.</p>
+</section>
 <label class="lb-switch">
 <span>Oculto para jogadores</span>
 <span class="lb-switch__track">
@@ -36450,6 +37001,36 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
+<div class="lb-field" data-rastros-da-cena="">
+<h2 class="lb-eyebrow">Rastros</h2>
+<label class="lb-switch">
+<span>Quem anda deixa rastro</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<section class="lb-vista" aria-label="A vista do jogador">
+<h3 class="lb-vista__titulo">A vista do jogador</h3>
+<fieldset class="lb-vista__grupo">
+<legend>Andar do prédio</legend>
+<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Lado de fora</legend>
+<label class="lb-switch">
+<span>Mostrar a paisagem além da beira do prédio</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Abertura</legend>
+</fieldset>
+</section>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -38541,6 +39122,36 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
+<div class="lb-field" data-rastros-da-cena="">
+<h2 class="lb-eyebrow">Rastros</h2>
+<label class="lb-switch">
+<span>Quem anda deixa rastro</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<section class="lb-vista" aria-label="A vista do jogador">
+<h3 class="lb-vista__titulo">A vista do jogador</h3>
+<fieldset class="lb-vista__grupo">
+<legend>Andar do prédio</legend>
+<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Lado de fora</legend>
+<label class="lb-switch">
+<span>Mostrar a paisagem além da beira do prédio</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Abertura</legend>
+</fieldset>
+</section>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -40607,6 +41218,36 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
+<div class="lb-field" data-rastros-da-cena="">
+<h2 class="lb-eyebrow">Rastros</h2>
+<label class="lb-switch">
+<span>Quem anda deixa rastro</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<section class="lb-vista" aria-label="A vista do jogador">
+<h3 class="lb-vista__titulo">A vista do jogador</h3>
+<fieldset class="lb-vista__grupo">
+<legend>Andar do prédio</legend>
+<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Lado de fora</legend>
+<label class="lb-switch">
+<span>Mostrar a paisagem além da beira do prédio</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Abertura</legend>
+</fieldset>
+</section>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -42742,6 +43383,36 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
+<div class="lb-field" data-rastros-da-cena="">
+<h2 class="lb-eyebrow">Rastros</h2>
+<label class="lb-switch">
+<span>Quem anda deixa rastro</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<section class="lb-vista" aria-label="A vista do jogador">
+<h3 class="lb-vista__titulo">A vista do jogador</h3>
+<fieldset class="lb-vista__grupo">
+<legend>Andar do prédio</legend>
+<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Lado de fora</legend>
+<label class="lb-switch">
+<span>Mostrar a paisagem além da beira do prédio</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Abertura</legend>
+</fieldset>
+</section>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
@@ -44814,6 +45485,36 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
 </div>
+<div class="lb-field" data-rastros-da-cena="">
+<h2 class="lb-eyebrow">Rastros</h2>
+<label class="lb-switch">
+<span>Quem anda deixa rastro</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<section class="lb-vista" aria-label="A vista do jogador">
+<h3 class="lb-vista__titulo">A vista do jogador</h3>
+<fieldset class="lb-vista__grupo">
+<legend>Andar do prédio</legend>
+<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Lado de fora</legend>
+<label class="lb-switch">
+<span>Mostrar a paisagem além da beira do prédio</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</fieldset>
+<fieldset class="lb-vista__grupo">
+<legend>Abertura</legend>
+</fieldset>
+</section>
 <div class="lb-field gr-paginas__estilo">
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Estilo do mapa</span>
