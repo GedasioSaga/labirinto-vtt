@@ -3,11 +3,13 @@ import { fundir, LUZ_X, LUZ_Y, ondular, sorteio, type Grade } from './_beiraMole
 import { macio, naRampa, pintarForca, pintarLuz } from './_nuvemEmTons'
 
 /**
- * Vapor de cano: o jato que escapa de uma junta frouxa. Sai de um PONTO, fino,
- * cheio e claro (o vapor ainda com pressão), e abre num cone de uns 30 graus que
- * treme nas beiras; da metade para fora três ROLINHOS cheios e desiguais (de 0,4 a 0,6
- * casa) se colam na boca e a abrem até uns 0,9 casa, com uns 0,3 de alfa por igual. É volume: a luz do céu pega em
- * cima à esquerda de cada um, sem aro nenhum.
+ * Vapor de cano: o jato que escapa de uma junta frouxa. Sai de um PONTO, com
+ * largura quase zero, e abre CONTÍNUO num cone de uns 25 graus (quarta crítica de
+ * 16/12: o cabo estreito que estrangulava antes de uma cabeça redonda lia como
+ * casquinha de sorvete): a largura cresce por igual da junta até o fim, sem
+ * pescoço. Na boca, três ROLINHOS separados, desiguais, abertos para fora do
+ * jato, cada um com a meia-volta clara por cima (o vapor que se enrola) e o miolo
+ * um tom mais escuro. O alfa cai de 0,5 na junta até zero na ponta dos rolinhos.
  *
  * Branco-rosado, translúcido: tapa metade do piso no eixo da junta e cai a zero
  * na beira e na ponta, sem linha (o fio escuro em volta lia como uma lesma, crítica
@@ -49,11 +51,18 @@ const DEGRAUS = Array.from({ length: QUANTOS_DEGRAUS }, (_, k): readonly [number
 const MEIO = { x: 0, y: -0.45 } as const
 const ATRAS = 0.6
 const CONE = 0.86
-/** O raio do cone na junta e o quanto ele abre até o fim. */
-const BOCA = 0.035
-const ABRE = 0.25
-/** Quase reto: o cone abre por igual (com 0,55 ele abria logo e seguia de lados retos, uma lança). */
-const ABERTURA = 0.9
+/**
+ * O raio do cone na junta (quase zero) e o quanto ele abre até o fim: 0,19 de raio a 0,86 de comprimento são os
+ * ~25 graus de abertura, com o meio na metade da largura do fim.
+ */
+const BOCA = 0.006
+const ABRE = 0.19
+/** Reto: o cone abre por igual, da junta até o fim (abaixo de 1 ele abria logo e seguia de lados retos, uma lança). */
+const ABERTURA = 1
+/** O tremor da beira do cone, em fração do raio: pouco, para ele não estrangular em lugar nenhum. */
+const TREMOR = 0.1
+/** O alfa ao longo do jato: cheio na junta, caindo devagar no cone e chegando a zero na ponta dos rolinhos. */
+const CAI = 5
 /** O quanto dois volumes vizinhos se fundem. */
 const LIGA = 0.06
 /**
@@ -63,22 +72,23 @@ const LIGA = 0.06
  * quadro (1 unidade = 1,6 casa), cada um tem de 0,2 a 0,45 casa de largura. Nunca uma fileira de calombos iguais na
  * ponta de um corpo comprido: isso parecia uma luva, ou os dedos de uma pegada.
  */
-const LEQUE = { raio: [0.125, 0.19] as const, alto: 1 } as const
+const LEQUE = { raio: [0.08, 0.11] as const, alto: 1 } as const
 /**
- * Os três rolinhos da boca (segunda crítica de 15/12: os de antes eram círculos quase vazios, de aro fino, e sumiam na
- * mesa; o jato lia como espeto): cheios, de 0,4 a 0,6 casa com 2,4 casas de quadro, colados na boca do cone e
- * abrindo-a até uns 0,9 casa (o bico tem uns 0,15). Onde cada um fica, no rumo do jato (em comprimentos do cone) e
- * de lado (em raios do cone ali): um de cada lado, o de trás um pouco antes, e o terceiro na ponta.
+ * Os três rolinhos da boca (quarta crítica de 16/12: os de antes se fundiam num bolo só, de beira lisa e sem giro):
+ * separados, cada um de um terço a metade da largura do fim do cone, saindo pela beira dele para fora do jato. Onde
+ * cada um fica, no rumo do jato (em comprimentos do cone) e de lado (em raios do cone ali): um de cada lado, o de
+ * trás um pouco antes, e o terceiro adiante da ponta.
  */
 const BOCA_DOS_ROLINHOS: readonly (readonly [ao: number, lado: number])[] = [
-  [0.8, 0.55],
-  [0.92, 0.6],
-  [1.04, 0.1],
+  [0.96, 0.75],
+  [1.03, 0.8],
+  [1.07, 0.1],
 ]
 /** Os tamanhos dos rolinhos, do menor ao maior, repartidos em ordem sorteada: nunca dois iguais. */
 const TAMANHOS = [0, 0.55, 1] as const
-/** A força do rolinho, no miolo: uns 0,3 de alfa (a força cheia da folha é 0,5), por igual, sem aro. */
-const FORCA_DO_ROLINHO = 0.6
+/** A meia-volta clara (em raios do rolinho, de onde a onde) e o quanto ela clareia; o quanto o miolo escurece. */
+const MEIA_VOLTA = { de: 0.42, cheia: 0.66, ate: 0.95, luz: 0.42 } as const
+const MIOLO_ESCURO = 0.16
 /** Nada passa desta distância do meio do quadro. */
 const ALCANCE = 0.72
 
@@ -104,6 +114,8 @@ interface Jato {
   /** O quanto o cone entorta para um lado até a ponta. */
   readonly curva: number
   readonly rolinhos: readonly Rolinho[]
+  /** Até onde vai o vapor, no rumo do jato: a ponta do rolinho mais adiante (onde o alfa chega a zero). */
+  readonly fim: number
 }
 
 function montarJato(giro: number, semente: number): Jato {
@@ -123,14 +135,20 @@ function montarJato(giro: number, semente: number): Jato {
       r: LEQUE.raio[0] + (LEQUE.raio[1] - LEQUE.raio[0]) * TAMANHOS[ordem[k]],
     }
   })
-  return { jx: MEIO.x - Math.cos(giro) * ATRAS, jy: MEIO.y - Math.sin(giro) * ATRAS, c: Math.cos(giro), s: Math.sin(giro), curva, rolinhos }
+  const fim = Math.max(...rolinhos.map((r) => r.ao + r.r))
+  return { jx: MEIO.x - Math.cos(giro) * ATRAS, jy: MEIO.y - Math.sin(giro) * ATRAS, c: Math.cos(giro), s: Math.sin(giro), curva, rolinhos, fim }
+}
+
+/** A força ao longo do jato: 1 na junta, caindo devagar pelo cone e chegando a zero na ponta dos rolinhos. */
+function forcaNoRumo(j: Jato, ao: number): number {
+  return 1 - Math.min(1, Math.max(0, ao / j.fim)) ** CAI
 }
 
 /** A altura do cone em (ao, lado): o raio dele ali menos a distância até o eixo. */
 function alturaDoCone(j: Jato, ao: number, lado: number, semente: number): number {
   const t = Math.min(1, Math.max(0, ao / CONE))
   const eixo = j.curva * t * t + ondular(t * 4, 2.5, semente + 22) * 0.03 * t
-  const raio = BOCA + ABRE * t ** ABERTURA * (1 + 0.25 * ondular(t * 6, 1.5, semente + 21))
+  const raio = BOCA + ABRE * t ** ABERTURA * (1 + TREMOR * ondular(t * 6, 1.5, semente + 21))
   return raio - Math.hypot(ao - t * CONE, lado - eixo)
 }
 
@@ -141,6 +159,8 @@ function lerCampos(j: Jato, semente: number): { readonly forca: Grade; readonly 
   const dobra = new Float32Array(total)
   const rumo = new Float32Array(total)
   const doRolinho = new Float32Array(total)
+  const voltaClara = new Float32Array(total)
+  const mioloEscuro = new Float32Array(total)
   for (let n = 0; n < total; n += 1) {
     const x = X0 + (n % COLUNAS) * PASSO
     const y = Y0 + Math.floor(n / COLUNAS) * PASSO
@@ -163,17 +183,28 @@ function lerCampos(j: Jato, semente: number): { readonly forca: Grade; readonly 
     let segunda = -1
     let rolinho = -1
     for (const r of j.rolinhos) {
-      const a = LEQUE.alto * (r.r - ((ao - r.ao) ** 2 + (lado - r.lado) ** 2) / r.r)
+      const da = ao - r.ao
+      const dl = lado - r.lado
+      const a = LEQUE.alto * (r.r - (da * da + dl * dl) / r.r)
       if (a > h - LIGA) h = -fundir(-h, -a, LIGA)
       if (a > primeira) [primeira, segunda] = [a, primeira]
       else if (a > segunda) segunda = a
-      rolinho = Math.max(rolinho, a)
+      if (a <= rolinho) continue
+      rolinho = a
+      // O rolinho de cima manda no tom: a meia-volta clara do lado da luz (no rumo da tela, cima à esquerda) e o
+      // miolo um tom abaixo; é o que faz cada um ler como vapor que se enrola, e não como bola chapada.
+      const d = Math.hypot(da, dl) / r.r
+      const sx = da * j.c - dl * j.s
+      const sy = da * j.s + dl * j.c
+      const paraALuz = -(sx * LUZ_X + sy * LUZ_Y) / (Math.hypot(sx, sy) || 1)
+      voltaClara[n] = macio(MEIA_VOLTA.de, MEIA_VOLTA.cheia, d) * macio(1, MEIA_VOLTA.ate, d) * macio(-0.15, 0.55, paraALuz)
+      mioloEscuro[n] = macio(0.5, 0.1, d)
     }
     alto[n] = h
     // A dobra entre dois volumes: onde o segundo quase alcança o primeiro.
     dobra[n] = macio(0.035, 0, primeira - segunda) * macio(-0.03, 0.01, segunda)
     // O quanto o ponto está dentro de um rolinho: cheio do miolo até perto da beira, que é mole.
-    doRolinho[n] = macio(-0.03, 0.05, rolinho)
+    doRolinho[n] = macio(-0.03, 0.04, rolinho)
   }
   const forca = new Float32Array(total)
   const luz = new Float32Array(total).fill(-1)
@@ -183,15 +214,15 @@ function lerCampos(j: Jato, semente: number): { readonly forca: Grade; readonly 
       const x = X0 + i * PASSO
       const y = Y0 + jj * PASSO
       const h = alto[n]
-      // Sem beira: do eixo (cheio) até a borda (zero) o vapor rareia devagar, e a faixa mole cresce com o cone.
+      // Sem beira dura: o cone é cheio na largura toda e só a faixa de fora (um terço do raio) rareia até zero, para
+      // a largura que se vê crescer por igual da junta até o fim, sem pescoço.
       const t = Math.min(1, Math.max(0, rumo[n] / CONE))
       const raio = BOCA + ABRE * t ** ABERTURA
-      const cobre = macio(-0.04, 0.02 + raio * 0.55, h)
+      const cobre = macio(-0.025, 0.015 + raio * 0.3, h)
       if (cobre <= 0 && doRolinho[n] <= 0) continue
-      // Denso na boca, ralo na ponta: tapa metade do piso no eixo da junta e cai a zero além dos rolinhos.
-      const ate = macio(-0.02, CONE + 0.36, rumo[n])
+      // Alfa 0,5 na junta caindo até zero na ponta dos rolinhos (a força cheia da folha é 0,5).
       const perto = macio(ALCANCE + 0.02, ALCANCE - 0.06, Math.hypot(x - MEIO.x, y - MEIO.y))
-      const f = Math.max(cobre * (1 - 0.85 * ate), FORCA_DO_ROLINHO * doRolinho[n]) * perto
+      const f = Math.max(cobre, doRolinho[n]) * forcaNoRumo(j, rumo[n]) * perto
       forca[n] = f + ondular(x * 29 + y * 7, y * 31, semente + 33) * 0.25 * f * (1 - f)
       const gx = (alto[n + 1] - alto[n - 1]) / (2 * PASSO)
       const gy = (alto[n + COLUNAS] - alto[n - COLUNAS]) / (2 * PASSO)
@@ -200,8 +231,9 @@ function lerCampos(j: Jato, semente: number): { readonly forca: Grade; readonly 
       const aceso = macio(-0.6, 1, (sobe * 0.7 + 0.5) / Math.sqrt(inclina * inclina + 1))
       // O fio de vapor com pressão, perto da junta, é o mais claro.
       const pressao = macio(0.3, 0, rumo[n]) * macio(-0.02, 0.02, h) * 0.07
-      // O rolinho clareia por igual (o claro a mais na beira dele desenhava um aro).
-      luz[n] = (0.34 - LUZ_DE + aceso * 0.18 + doRolinho[n] * 0.1 + pressao - dobra[n] * 0.05 + ondular(x * 15 + y * 8, y * 21, semente + 34) * 0.03) / (1 - LUZ_DE)
+      // O rolinho: a meia-volta clara por cima e o miolo um tom abaixo; a dobra separa um volume do outro.
+      const enrola = voltaClara[n] * MEIA_VOLTA.luz - mioloEscuro[n] * MIOLO_ESCURO
+      luz[n] = (0.34 - LUZ_DE + aceso * 0.18 + doRolinho[n] * (0.06 + enrola) + pressao - dobra[n] * 0.08 + ondular(x * 15 + y * 8, y * 21, semente + 34) * 0.03) / (1 - LUZ_DE)
     }
   }
   estenderALuz(luz)
