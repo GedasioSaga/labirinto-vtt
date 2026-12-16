@@ -28,6 +28,19 @@ const SOMBRA_POR_PX: Ponto = [0.46, 0.36]
 const SOMBRA_MAIS_LONGA = 36
 /** A torção da roda: nenhum raio alinhado com o cano. */
 const TORCAO = 0.26
+/**
+ * Na 3/4 a roda vem achatada na altura da tela (deitada, como o castelo): a 3/4 do motor não encurta o que é
+ * horizontal, e a roda redonda, de frente, lia como timão em pé (quarta crítica de 16/12).
+ */
+const DEITADA = 0.5
+
+/** Achata uma peça da roda em volta da linha `cy` (a forma e a textura, que segue lendo as medidas da roda redonda). */
+function deitar(p: PecaNaVista, cy: number): PecaNaVista {
+  const f = p.forma
+  const forma: Forma = { b: [f.b[0], cy + (f.b[1] - cy) * DEITADA, f.b[2], cy + (f.b[3] - cy) * DEITADA], d: (x, y) => f.d(x, cy + (y - cy) / DEITADA) * DEITADA }
+  const textura = p.o.textura
+  return { ...p, forma, o: { ...p.o, textura: textura === undefined ? undefined : (u, v, X, Y, peca, s) => textura(u, v, X, cy + (Y - cy) / DEITADA, peca, s) } }
+}
 
 /** De onde vem a luz e para onde está virado o lombo claro de uma barra redonda (iguais aos do motor e dos tubos). */
 const LUZ = [-0.62, -0.48, 0.62] as const
@@ -173,10 +186,10 @@ function rodaNaVista(cano: CanoPronto, roda: Roda, olhar: Olhar, mat: MaterialDa
       mat,
       o: { bisel: 1 * k, contorno: 0.3, metal: 0, semente: 61430, textura: (_u, _v, X, _Y, _p, s) => pintarBarra(cores.porca, (X - cx) / (5.4 * k), 1, 0, s) },
     })
-    // A espessura da roda: a mesma forma, um pouco mais baixa e na sombra.
+    // A espessura da roda: a mesma forma, um pouco mais baixa e na sombra (já contando o achatado da roda deitada).
     for (const [i, f] of [aro, ...raios].entries()) {
       pecas.push({
-        forma: subir(f, -3.6 * k),
+        forma: subir(f, (-4.4 * k) / DEITADA),
         mat,
         o: { bisel: 0, contorno: 0.24, metal: 0, semente: 61440 + i, textura: (_u, _v, _X, _Y, _p, s) => pintarTom(tons, 0.06, s) },
       })
@@ -247,7 +260,8 @@ function rodaNaVista(cano: CanoPronto, roda: Roda, olhar: Olhar, mat: MaterialDa
       textura: (_u, _v, X, Y, _p, s) => pintarTom(cores.porca, 0.6 - (X - cx + (Y - cy)) * (0.04 / k), s),
     },
   })
-  return pecas
+  // Na 3/4 tudo da roda deita, menos a haste (a primeira peça), que continua em pé até o castelo.
+  return olhar === 1 ? pecas.map((p, i) => (i === 0 ? p : deitar(p, cy))) : pecas
 }
 
 /** A válvula em cima do meio do cano. */
