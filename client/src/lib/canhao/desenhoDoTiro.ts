@@ -26,6 +26,13 @@ const RASTRO = { passos: 5, s: 0.03 } as const
 /** A fumaça da queda some até aqui, em s; a cratera fica inteira até `CRATERA_FICA_S` e apaga no resto da queda. */
 const FUMACA_DA_QUEDA_S = 1.6
 const CRATERA_FICA_S = 1.8
+/** O creme da seta e do anel que fecha (`mira.js:178`). */
+const MARFIM = '#fff1d2'
+/** A firmeza em que a mira conta como fechada: a marca some e o anel claro acende. */
+const FECHADA = 0.98
+/** O vermelho do aviso do canhão inimigo, em "r, g, b" (`efeitos.js:165`), e o raio mínimo do círculo, em casas. */
+const VERMELHO_DO_AVISO = '240, 100, 88'
+const AVISO_MINIMO_CASAS = 1
 
 /** O tiro que o palco desenha: o do mestre (tudo) ou o que chegou à jogadora (só o que ela vê). */
 export interface TiroNaTela {
@@ -59,6 +66,8 @@ export interface MiraNaTela {
   readonly recusa: RecusaDaMira | null
   /** 0 a 1: a volta de entrada da mira depois de pegar. */
   readonly entrada: number
+  /** Onde a marca do anel está agora, em radianos: roda enquanto a mira fecha e rola quando ela anda (`contas.js:145`). */
+  readonly giro: number
 }
 
 /** Quanto cada bala espera depois da primeira (o leque solta em 0,035 s; a rajada, em 0,1 s). */
@@ -130,7 +139,10 @@ export function desenharAlcance(c: CanvasRenderingContext2D, cam: Camera, mira: 
   c.restore()
 }
 
-/** A mira: o anel do espalho (fecha quando ela firma), as garras que entram girando e a cruz. A recusa sai numa pílula. */
+/**
+ * A mira: o anel do espalho (fecha quando ela firma), as garras que entram girando, a cruz no ponto e a seta que corre em
+ * volta do anel enquanto ele fecha (`mira.js:169`). A recusa sai numa pílula.
+ */
 export function desenharMira(c: CanvasRenderingContext2D, cam: Camera, mira: MiraNaTela, grid: number, agoraS: number): void {
   const p = naTela(cam, mira.ponto)
   const k = grid * cam.escala
@@ -138,7 +150,9 @@ export function desenharMira(c: CanvasRenderingContext2D, cam: Camera, mira: Mir
   const giro = -2 * Math.PI * Math.pow(1 - u, 1.4) * Math.cos(u * Math.PI * 0.58)
   const escala = 1.75 - 0.75 * suave(u)
   const espalho = mira.canhao.forma === 'leque' ? Math.max(mira.casas * Math.tan((espalhamento(mira.canhao, mira.casas, mira.firmeza) * Math.PI) / 360), 0.5) : espalhamento(mira.canhao, mira.casas, mira.firmeza)
-  const raio = Math.max(10, (espalho + mira.canhao.area * 0.5) * k) * escala
+  // O anel é o espalho (até onde a bala pode desviar), com meia área de piso: no morteiro fecha de ~2,6 casas a ~1 casa.
+  // Somar a área ao espalho deixava o anel quase do mesmo tamanho aberto e fechado.
+  const raio = Math.max(10, Math.max(espalho, mira.canhao.area * 0.5) * k) * escala
   const cor = mira.recusa === null ? LATAO : BRASA
   const garras = mira.canhao.modelo === 'gigante' ? 8 : mira.canhao.modelo === 'morteiro' ? 6 : mira.canhao.modelo === 'jato' ? 5 : mira.canhao.modelo === 'antiaereo' ? 3 : 4
   const girando = mira.canhao.modelo === 'antiaereo' ? agoraS * 0.7 : 0
@@ -166,7 +180,10 @@ export function desenharMira(c: CanvasRenderingContext2D, cam: Camera, mira: Mir
     c.stroke()
   }
   c.restore()
-  if (mira.firmeza >= 0.98 && mira.recusa === null) {
+  // A seta só corre com a mira aberta: chegando a fechar, apaga em 0,08 de firmeza e o anel claro toma o lugar.
+  const marca = Math.min(1, Math.max(0, (FECHADA - mira.firmeza) / 0.08))
+  if (marca > 0 && mira.recusa === null) seta(c, p.x, p.y, raio, giro + mira.giro, marca, cor)
+  if (mira.firmeza >= FECHADA && mira.recusa === null) {
     c.save()
     c.strokeStyle = 'rgba(255, 241, 210, 0.85)'
     c.lineWidth = 1.5
@@ -176,6 +193,43 @@ export function desenharMira(c: CanvasRenderingContext2D, cam: Camera, mira: Mir
     c.restore()
   }
   if (mira.recusa !== null) pilula(c, mira.recusa, p.x, p.y - raio - 22, BRASA)
+}
+
+/** A seta do anel (`mira.js:169-180`): a ponta para o meio, em cima do anel, com o rastro que apaga para trás. */
+function seta(c: CanvasRenderingContext2D, x: number, y: number, r: number, ang: number, alfa: number, cor: string): void {
+  const rabo = 1.6
+  const partes = 12
+  c.save()
+  c.translate(x, y)
+  c.lineCap = 'butt'
+  for (let i = 0; i < partes; i++) {
+    const de = ang - rabo * (1 - i / partes)
+    const ate = ang - rabo * (1 - (i + 1) / partes) + 0.01
+    const f = (i + 1) / partes
+    for (const [largura, tinta, forca] of [[5 + 4 * f, CONTORNO, 0.5], [1.5 + 3.5 * f, cor, 0.95]] as const) {
+      c.globalAlpha = alfa * f * f * forca
+      c.strokeStyle = tinta
+      c.lineWidth = largura
+      c.beginPath()
+      c.arc(0, 0, r, de, ate)
+      c.stroke()
+    }
+  }
+  c.globalAlpha = alfa
+  c.rotate(ang)
+  c.translate(r, 0)
+  c.beginPath()
+  c.moveTo(-9, 0)
+  c.lineTo(7, -7.5)
+  c.lineTo(7, 7.5)
+  c.closePath()
+  c.lineJoin = 'round'
+  c.strokeStyle = CONTORNO
+  c.lineWidth = 3
+  c.stroke()
+  c.fillStyle = MARFIM
+  c.fill()
+  c.restore()
 }
 
 function pilula(c: CanvasRenderingContext2D, texto: string, x: number, y: number, cor: string): void {
@@ -219,14 +273,107 @@ function desenharFaixa(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTel
   c.restore()
 }
 
-/** A frase da jogadora junto da faixa, na ponta mais perto da queda, até a bala cair. */
-function desenharAvisoDeCorrer(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTela, grid: number, t: number, aviso: string | undefined): void {
-  if (aviso === undefined || tiro.faixa === undefined || tiro.faixa.length === 0 || t >= tiro.voo) return
-  const fim = naTela(cam, tiro.faixa[tiro.faixa.length - 1][1])
-  const largura = Math.max(tiro.area, 0.5) * 1.6 * grid * cam.escala
+/** O raio do círculo do aviso, em px: a área do tiro, com piso de 1 casa (`regras.js:244` usa 0,6; pequeno demais longe). */
+const raioDoAviso = (tiro: TiroNaTela, k: number) => Math.max(14, Math.max(tiro.area, AVISO_MINIMO_CASAS) * k)
+
+/**
+ * A área da queda na tela da jogadora (`efeitos.js:163-180`): o círculo vermelho no chão desde o primeiro quadro, com os
+ * cantos de alvo, e o vermelho de dentro que enche do meio até a borda na hora da queda. Só com a faixa (o canhão que
+ * ela não manda) e só nas quedas que vieram: a queda fora da luz dela não viaja (`net/canhaoNoHost.ts`).
+ */
+function desenharAreaDaQueda(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTela, grid: number, t: number): void {
+  if (tiro.faixa === undefined) return
+  const r = raioDoAviso(tiro, grid * cam.escala)
   c.save()
-  c.globalAlpha = Math.min(1, t / 0.12)
-  pilula(c, aviso, fim.x, fim.y - largura / 2 - 20, BRASA)
+  tiro.quedas.forEach((q, i) => {
+    const voo = tiro.voo + atrasoDaBala(tiro.forma, i)
+    if (t >= voo) return
+    const { x, y } = naTela(cam, q)
+    const enche = Math.min(Math.max(t / Math.max(voo, 0.1), 0), 1)
+    c.fillStyle = `rgba(${VERMELHO_DO_AVISO}, 0.2)`
+    c.beginPath()
+    c.arc(x, y, r, 0, Math.PI * 2)
+    c.fill()
+    if (enche > 0) {
+      c.fillStyle = `rgba(${VERMELHO_DO_AVISO}, 0.42)`
+      c.beginPath()
+      c.arc(x, y, r * enche, 0, Math.PI * 2)
+      c.fill()
+    }
+    c.lineWidth = 2.5
+    c.strokeStyle = 'rgba(12, 12, 14, 0.6)'
+    c.beginPath()
+    c.arc(x, y, r - 3.75, 0, Math.PI * 2)
+    c.stroke()
+    c.strokeStyle = `rgba(${VERMELHO_DO_AVISO}, 1)`
+    c.beginPath()
+    c.arc(x, y, r - 1.25, 0, Math.PI * 2)
+    c.stroke()
+    // Os cantos de alvo: quatro setas nas diagonais, apontando para fora (o lado de correr).
+    if (r <= 18) return
+    c.strokeStyle = `rgba(${VERMELHO_DO_AVISO}, 0.95)`
+    c.lineWidth = 2.4
+    c.lineJoin = 'round'
+    for (let j = 0; j < 4; j++) {
+      const a = Math.PI / 4 + (j * Math.PI) / 2
+      const d = r * 0.66
+      const em = (ao: number, lado: number) => [x + Math.cos(a) * ao - Math.sin(a) * lado, y + Math.sin(a) * ao + Math.cos(a) * lado] as const
+      c.beginPath()
+      c.moveTo(...em(d - 5, -6))
+      c.lineTo(...em(d + 2, 0))
+      c.lineTo(...em(d - 5, 6))
+      c.stroke()
+    }
+  })
+  c.restore()
+}
+
+/**
+ * A frase da jogadora presa em cima do círculo da queda (embaixo, se em cima não cabe), da primeira imagem até a bala
+ * cair. Sem queda na luz dela, vai na ponta da faixa mais perto da queda.
+ */
+function desenharAvisoDeCorrer(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTela, grid: number, t: number, aviso: string | undefined): void {
+  if (aviso === undefined || tiro.faixa === undefined || t >= tiro.voo) return
+  const k = grid * cam.escala
+  const q = tiro.quedas[0]
+  if (q !== undefined) {
+    const p = naTela(cam, q)
+    const r = raioDoAviso(tiro, k)
+    placaDoAviso(c, aviso, p.x, p.y - r - 4, p.y + r + 4)
+    return
+  }
+  if (tiro.faixa.length === 0) return
+  const fim = naTela(cam, tiro.faixa[tiro.faixa.length - 1][1])
+  const meia = Math.max(tiro.area, 0.5) * 0.8 * k
+  placaDoAviso(c, aviso, fim.x, fim.y - meia - 4, fim.y + meia + 4)
+}
+
+/** A placa vermelha do aviso (`tela.js:257`), com o bico apontando para o círculo: em cima de `cima` ou embaixo de `baixo`. */
+function placaDoAviso(c: CanvasRenderingContext2D, texto: string, x: number, cima: number, baixo: number): void {
+  const altura = 28
+  const bico = 7
+  c.save()
+  c.font = '600 13.5px system-ui, sans-serif'
+  const largura = c.measureText(texto).width + 28
+  const embaixo = cima - bico - altura < 4
+  const topo = embaixo ? baixo + bico : cima - bico - altura
+  const ponta = embaixo ? baixo : cima
+  const base = embaixo ? topo : topo + altura
+  c.fillStyle = 'rgba(150, 38, 34, 0.96)'
+  c.strokeStyle = `rgba(${VERMELHO_DO_AVISO}, 0.9)`
+  c.lineWidth = 1.2
+  c.beginPath()
+  c.roundRect(x - largura / 2, topo, largura, altura, 14)
+  c.moveTo(x - bico, base)
+  c.lineTo(x, ponta)
+  c.lineTo(x + bico, base)
+  c.closePath()
+  c.fill()
+  c.stroke()
+  c.fillStyle = MARFIM
+  c.textAlign = 'center'
+  c.textBaseline = 'middle'
+  c.fillText(texto, x, topo + altura / 2 + 0.5)
   c.restore()
 }
 
@@ -258,7 +405,8 @@ function desenharBoca(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTela
     const a = ang + (semente(j, 31) - 0.5) * abre
     const d = (0.25 + 1.3 * semente(j, 33)) * k * m * suave(u)
     const r = (0.28 + 0.75 * u) * k * m * (0.7 + 0.4 * semente(j, 35))
-    bafo(c, o.x + Math.cos(a) * d, o.y + Math.sin(a) * d, r, j % 3 === 2 ? FUMACA_ESCURA : FUMACA_CLARA, 0.6 * Math.pow(1 - u, 1.3))
+    // Densa de 0,15 a 0,45 s: com 0,6 a nuvem clara sumia no chão bege.
+    bafo(c, o.x + Math.cos(a) * d, o.y + Math.sin(a) * d, r, j % 3 === 2 ? FUMACA_ESCURA : FUMACA_CLARA, 0.86 * Math.pow(1 - u, 1.05))
   }
   if (t < CLARAO_DA_BOCA_S) {
     const f = 1 - t / CLARAO_DA_BOCA_S
@@ -376,11 +524,15 @@ function desenharCratera(c: CanvasRenderingContext2D, p: Ponto, raio: number, i:
   c.save()
   c.globalAlpha = alfa
   const raios = 8 + Math.floor(semente(i, 51) * 3)
-  c.fillStyle = 'rgba(30, 24, 20, 0.42)'
   for (let j = 0; j < raios; j++) {
     const a = ((j + semente(i, 60 + j) * 0.7) / raios) * Math.PI * 2
     const longe = raio * (1.25 + 0.75 * semente(i, 80 + j))
     const meia = 0.09 + 0.07 * semente(i, 100 + j)
+    // Cada raio escuro perto do miolo e sumindo até a ponta (cheio até a ponta, lia como estrela recortada).
+    const some = c.createLinearGradient(p.x + Math.cos(a) * raio * 0.55, p.y + Math.sin(a) * raio * 0.55, p.x + Math.cos(a) * longe, p.y + Math.sin(a) * longe)
+    some.addColorStop(0, 'rgba(30, 24, 20, 0.5)')
+    some.addColorStop(1, 'rgba(30, 24, 20, 0)')
+    c.fillStyle = some
     c.beginPath()
     c.moveTo(p.x + Math.cos(a - meia) * raio * 0.55, p.y + Math.sin(a - meia) * raio * 0.55)
     c.lineTo(p.x + Math.cos(a) * longe, p.y + Math.sin(a) * longe)
@@ -472,11 +624,11 @@ function desenharQueda(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTel
 
 /**
  * Um tiro inteiro no instante `t` (s desde o início). Devolve quantas quedas já aconteceram. `aviso` é a frase que a
- * jogadora lê junto da faixa do canhão inimigo (só sai com `tiro.faixa`, até a queda).
+ * jogadora lê presa no círculo da queda do canhão inimigo (só sai com `tiro.faixa`, até a queda).
  */
 export function desenharTiro(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTela, grid: number, t: number, aviso?: string): number {
   desenharFaixa(c, cam, tiro, grid, t)
-  desenharAvisoDeCorrer(c, cam, tiro, grid, t, aviso)
+  desenharAreaDaQueda(c, cam, tiro, grid, t)
   desenharBoca(c, cam, tiro, grid, t)
   let caidas = 0
   tiro.quedas.forEach((q, i) => {
@@ -488,5 +640,7 @@ export function desenharTiro(c: CanvasRenderingContext2D, cam: Camera, tiro: Tir
       if (local - tiro.voo < duracaoDaQueda(tiro.forma)) desenharQueda(c, cam, tiro, q, i, local - tiro.voo, grid)
     }
   })
+  // A placa por último: a bala que passa não tapa a frase.
+  desenharAvisoDeCorrer(c, cam, tiro, grid, t, aviso)
   return caidas
 }

@@ -114,8 +114,10 @@
   min-width: 0;
 }
 
+/* A carta é opaca: com o fundo translúcido, a grade e o arco da mira passavam por trás do texto. */
 .lb-canhao-carta {
   width: 100%;
+  background: rgb(19, 19, 23);
   padding: var(--lb-space-2) var(--lb-space-3);
   display: grid;
   gap: var(--lb-space-2);
@@ -127,8 +129,15 @@
   }
 }
 
-.lb-canhao-carta[data-estado='nao-vale'] {
-  opacity: 0.7;
+/* "Não vale": o dano proposto fica cinza e riscado (não sai), sem apagar a carta inteira. */
+.lb-canhao-carta[data-estado='nao-vale'] .lb-canhao-carta__linha {
+  color: var(--lb-color-parchment-dim);
+}
+
+.lb-canhao-carta[data-estado='nao-vale'] .lb-canhao-carta__dano {
+  color: var(--lb-color-parchment-dim);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
 }
 
 .lb-canhao-carta__cab {
