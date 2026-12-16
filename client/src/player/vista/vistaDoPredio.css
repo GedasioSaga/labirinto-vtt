@@ -91,6 +91,15 @@
   background: rgb(52 56 66);
 }
 
+/* As bordas da figura na sombra, por cima da fumaça que mexe (foto 3): o miolo limpo. */
+.pp-retrato__figura::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 72% 66% at 50% 45%, transparent 58%, rgb(6 7 10 / 0.5) 100%);
+}
+
 .pp-retrato__figura img {
   display: block;
   width: 100%;
@@ -110,7 +119,8 @@
     radial-gradient(45% 34% at 50% 38%, rgb(150 156 170 / 0.5), transparent 70%),
     radial-gradient(45% 30% at 50% 62%, rgb(126 132 146 / 0.45), transparent 70%),
     radial-gradient(45% 26% at 50% 72%, rgb(110 116 130 / 0.4), transparent 70%),
-    rgb(52 56 66 / 0.78);
+    /* Volta 3 do conselho: o véu é leve, para a nuvem e as bordas escuras da figura aparecerem por baixo. */
+    rgb(40 44 54 / 0.32);
   background-size: 200% 100%, 180% 100%, 220% 100%, auto;
   animation: pp-fumaca 14s linear infinite;
 }

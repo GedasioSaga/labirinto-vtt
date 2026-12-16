@@ -2,7 +2,7 @@
  * OLHAR PARA BAIXO, o desenho de uma abertura num canvas 2D (`aberturasNaCena.ts` o leva para o Pixi, entre o chão e
  * as fichas). Tudo em px do mapa dela, multiplicado por `k` (px do canvas por px do mapa) a partir de `(ox, oy)`.
  * Como a foto 6 do protótipo: o chão de baixo com as salas e as paredes, azulado e mais escuro quanto mais longe, a
- * sombra da fundura na beira e o parapeito claro em volta. No "Ao vivo", as fichas de lá ficam por cima da tinta.
+ * sombra da fundura na beira e o parapeito claro em volta. No "Ao vivo", as fichas de lá ficam sob a tinta, apagadas.
  */
 import type { BaixoNoFio } from '../../net/protocoloDaVista'
 
@@ -105,11 +105,12 @@ function desenharAndarDeBaixo(c: CanvasRenderingContext2D, b: BaixoNoFio, k: num
     c.stroke()
   }
   tracarParedes(c, b.paredes ?? [], k, ox, oy)
+  // As fichas de lá antes da tinta: ficam apagadas e azuladas como o andar delas (o "G" da foto 6), nunca vivas.
+  desenharFichas(c, b.fichas ?? [], k, ox, oy)
   c.fillStyle = TINTA_AZUL
   c.fillRect(0, 0, largura, altura)
   c.fillStyle = `rgb(6 12 26 / ${ESCURO_DA_ALTURA[b.altura]})`
   c.fillRect(0, 0, largura, altura)
-  desenharFichas(c, b.fichas ?? [], k, ox, oy)
 }
 
 /** Uma abertura inteira no canvas `c` (do tamanho da caixa vezes `k`). */

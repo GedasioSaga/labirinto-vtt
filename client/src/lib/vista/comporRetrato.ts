@@ -13,15 +13,23 @@ export const FIGURA_L = 480
 export const FIGURA_A = 750
 const QUALIDADE_DO_JPEG = 0.86
 const FIGURAS_GUARDADAS = 24
-const FUMACA_FUNDO = 'rgb(52 56 66)'
+const FUMACA_FUNDO = 'rgb(40 44 54)'
 /** A emenda entre dois andares acesos: uma linha escura, para não parecer que o prédio é inteiro. */
 const EMENDA = 'rgb(10 10 14 / 0.85)'
-/** Quanto a beira de um andar aceso some na fumaça, em px da figura. */
-const BEIRA_MACIA = 26
-/** As nuvens fixas da fumaça: centro (fração da figura), raio (fração da largura) e força. */
-const NUVENS: readonly (readonly [number, number, number, number])[] = [
-  [0.2, 0.15, 0.55, 0.5], [0.78, 0.32, 0.5, 0.45], [0.3, 0.55, 0.6, 0.4], [0.7, 0.75, 0.55, 0.45], [0.4, 0.92, 0.6, 0.4],
+/** Quanto a beira livre de um andar aceso some na fumaça, em px da figura (por alfa: nunca vira linha). */
+const BEIRA_MACIA = 64
+/** O alfa da beira macia ao longo dela (suave nas duas pontas, sem quina de degradê). */
+const ALFA_DA_BEIRA: readonly (readonly [number, number])[] = [[0, 0], [0.25, 0.16], [0.5, 0.5], [0.75, 0.84], [1, 1]]
+/** As nuvens da fumaça (volta 3 do conselho, foto 3): centro (fração da figura), raio (fração da largura), força e se é clara. */
+const NUVENS: readonly (readonly [number, number, number, number, boolean])[] = [
+  [0.15, 0.06, 0.75, 0.6, false], [0.85, 0.14, 0.6, 0.5, false], [0.3, 0.3, 0.55, 0.45, true], [0.78, 0.42, 0.6, 0.42, true],
+  [0.12, 0.5, 0.5, 0.4, false], [0.55, 0.6, 0.65, 0.42, true], [0.88, 0.7, 0.5, 0.45, false], [0.3, 0.8, 0.6, 0.4, true],
+  [0.62, 0.96, 0.75, 0.6, false], [0.05, 0.36, 0.45, 0.35, true],
 ]
+const NUVEM_CLARA = '132 138 152'
+const NUVEM_ESCURA = '12 14 20'
+/** As nuvens são mais largas que altas. */
+const ACHATAR = 0.45
 
 const imagens = new Map<string, HTMLImageElement | 'falhou'>()
 const figuras = new Map<string, string>()
@@ -66,24 +74,59 @@ export function quadroDoRetrato(imagem: string, ajuste: AjusteDaImagem | undefin
 function pintarFumaca(ctx: CanvasRenderingContext2D): void {
   ctx.fillStyle = FUMACA_FUNDO
   ctx.fillRect(0, 0, FIGURA_L, FIGURA_A)
-  // Nuvens largas e macias por cima (fixas: quem mexe é a fumaça da página).
-  for (const [x, y, r, a] of NUVENS) {
-    const g = ctx.createRadialGradient(x * FIGURA_L, y * FIGURA_A, 0, x * FIGURA_L, y * FIGURA_A, r * FIGURA_L)
-    g.addColorStop(0, `rgb(128 134 148 / ${a})`)
-    g.addColorStop(1, 'rgb(128 134 148 / 0)')
+  // Nuvens claras e escuras alternadas, achatadas (fixas: quem mexe é a fumaça da página).
+  for (const [x, y, r, forca, clara] of NUVENS) {
+    const cor = clara ? NUVEM_CLARA : NUVEM_ESCURA
+    const raio = r * FIGURA_L
+    ctx.save()
+    ctx.translate(x * FIGURA_L, y * FIGURA_A)
+    ctx.scale(1, ACHATAR)
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, raio)
+    g.addColorStop(0, `rgb(${cor} / ${forca})`)
+    g.addColorStop(0.55, `rgb(${cor} / ${forca * 0.45})`)
+    g.addColorStop(1, `rgb(${cor} / 0)`)
     ctx.fillStyle = g
-    ctx.fillRect(0, 0, FIGURA_L, FIGURA_A)
+    ctx.fillRect(-raio, -raio, raio * 2, raio * 2)
+    ctx.restore()
   }
 }
 
-/** A beira de um andar aceso que encosta na fumaça some devagar nela (`para`: 1 desce, -1 sobe). */
-function esfumarBeira(ctx: CanvasRenderingContext2D, y: number, para: 1 | -1): void {
-  const fim = y + para * BEIRA_MACIA
-  const g = ctx.createLinearGradient(0, y, 0, fim)
-  g.addColorStop(0, FUMACA_FUNDO)
-  g.addColorStop(1, 'rgb(52 56 66 / 0)')
+/** As bordas do quadro na sombra, por cima de tudo (foto 3): o miolo limpo, a beira escura. */
+function escurecerBordas(ctx: CanvasRenderingContext2D): void {
+  const g = ctx.createRadialGradient(FIGURA_L / 2, FIGURA_A * 0.45, FIGURA_L * 0.32, FIGURA_L / 2, FIGURA_A * 0.45, FIGURA_A * 0.72)
+  g.addColorStop(0, 'rgb(6 7 10 / 0)')
+  g.addColorStop(1, 'rgb(6 7 10 / 0.72)')
   ctx.fillStyle = g
-  ctx.fillRect(0, Math.min(y, fim), FIGURA_L, BEIRA_MACIA)
+  ctx.fillRect(0, 0, FIGURA_L, FIGURA_A)
+}
+
+/**
+ * Um andar aceso pronto para entrar sobre a fumaça: a faixa dele na escala do mestre e a beira livre (a que encosta
+ * na fumaça) apagando por alfa, para a fumaça de baixo aparecer sem linha. A beira que encosta noutro andar aceso
+ * fica inteira (vira emenda). `null` sem canvas.
+ */
+function andarAceso(quadro: HTMLCanvasElement, p: PedidoDoRetrato['pedacos'][number], someEmCima: boolean, someEmbaixo: boolean): HTMLCanvasElement | null {
+  const alto = Math.max(1, Math.round((p.d1 - p.d0) * FIGURA_A))
+  const largura = FIGURA_L * p.zoom
+  const t = document.createElement('canvas')
+  t.width = FIGURA_L
+  t.height = alto
+  const g = t.getContext('2d')
+  if (g === null) return null
+  g.drawImage(quadro, 0, p.y0 * RETRATO_A, RETRATO_L, (p.y1 - p.y0) * RETRATO_A, (FIGURA_L - largura) / 2, 0, largura, alto)
+  const macia = Math.min(BEIRA_MACIA, alto / 2) / alto
+  if (!someEmCima && !someEmbaixo) return t
+  const m = g.createLinearGradient(0, 0, 0, alto)
+  for (const [k, alfa] of ALFA_DA_BEIRA) {
+    if (someEmCima) m.addColorStop(k * macia, `rgb(0 0 0 / ${alfa})`)
+    if (someEmbaixo) m.addColorStop(1 - k * macia, `rgb(0 0 0 / ${alfa})`)
+  }
+  if (!someEmCima) m.addColorStop(0, '#000')
+  if (!someEmbaixo) m.addColorStop(1, '#000')
+  g.globalCompositeOperation = 'destination-in'
+  g.fillStyle = m
+  g.fillRect(0, 0, FIGURA_L, alto)
+  return t
 }
 
 /** A figura da jogadora (data URL), ou `null` enquanto a imagem do mestre carrega. Guarda as últimas feitas. */
@@ -99,23 +142,22 @@ export function criarCompositorDoRetrato(aoCarregar: () => void): (pedido: Pedid
     c.height = FIGURA_A
     const ctx = c.getContext('2d')
     if (ctx === null) return null
-    // Volta 2 do conselho: a fumaça cobre o quadro inteiro e os andares acesos entram por cima, na escala do mestre.
+    // A fumaça cobre o quadro inteiro e os andares acesos entram por cima, na escala do mestre; a beira livre de cada
+    // um some por alfa na fumaça (volta 3 do conselho: sem a faixa sólida que fazia linha) e a que encosta noutro
+    // andar aceso vira emenda.
     pintarFumaca(ctx)
     const acesos = pedido.pedacos.filter((p) => p.tipo === 'aceso')
     for (const p of acesos) {
-      const largura = FIGURA_L * p.zoom
-      ctx.drawImage(quadro, 0, p.y0 * RETRATO_A, RETRATO_L, (p.y1 - p.y0) * RETRATO_A, (FIGURA_L - largura) / 2, p.d0 * FIGURA_A, largura, (p.d1 - p.d0) * FIGURA_A)
-    }
-    // A beira que encosta na fumaça (ou no vazio) some macia; a que encosta noutro andar aceso vira emenda.
-    for (const p of acesos) {
       const emCima = acesos.some((q) => q !== p && Math.abs(q.d1 - p.d0) < 1e-6)
       const embaixo = acesos.some((q) => q !== p && Math.abs(q.d0 - p.d1) < 1e-6)
+      const faixa = andarAceso(quadro, p, !emCima && p.d0 > 0, !embaixo && p.d1 < 1)
+      if (faixa !== null) ctx.drawImage(faixa, 0, p.d0 * FIGURA_A)
       if (emCima) {
         ctx.fillStyle = EMENDA
         ctx.fillRect(0, p.d0 * FIGURA_A - 1, FIGURA_L, 2)
-      } else if (p.d0 > 0) esfumarBeira(ctx, p.d0 * FIGURA_A, 1)
-      if (!embaixo && p.d1 < 1) esfumarBeira(ctx, p.d1 * FIGURA_A, -1)
+      }
     }
+    escurecerBordas(ctx)
     const url = c.toDataURL('image/jpeg', QUALIDADE_DO_JPEG)
     if (figuras.size >= FIGURAS_GUARDADAS) figuras.delete(figuras.keys().next().value ?? '')
     figuras.set(chave, url)
