@@ -215,7 +215,8 @@ test('a névoa, o pincel, o perigo e a fumaça com cor aparecem iguais no mestre
   await mestre.getByRole('button', { name: 'Selecionar', exact: true }).click()
   const naSala = await naTela(mestre, 640, 330)
   await mestre.mouse.click(naSala.x, naSala.y)
-  await mestre.getByRole('button', { name: 'Perigo', exact: true }).click()
+  // O chip "Perigo" da ficha da sala (Livro), não o botão Perigo da barra de ferramentas (poça e gás, 15/12).
+  await mestre.locator('.gr-folha[data-pagina="ficha"]').getByRole('button', { name: 'Perigo', exact: true }).click()
   await mestre.getByRole('radiogroup', { name: 'Perigo na sala' }).getByRole('radio', { name: 'Fumaça' }).click()
   await cores(mestre, 'Cor do perigo').getByRole('radio', { name: 'Roxa' }).click()
   await mestre.getByRole('button', { name: 'Avançar um passo' }).click()
