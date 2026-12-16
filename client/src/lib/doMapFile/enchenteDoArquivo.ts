@@ -5,14 +5,14 @@
  */
 import type { MapData } from '../../types/map'
 import type { EnchenteDaAgua } from '../../types/mapa/chaoEAgua'
-import { enchenteParaGravar, segundosValidos } from '../agua/enchente'
+import { enchenteParaGravar, nivelValido, segundosValidos } from '../agua/enchente'
 
 function ehRegistro(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor)
 }
 
 function nivelLido(valor: unknown): number | undefined {
-  return typeof valor === 'number' && Number.isFinite(valor) ? Math.min(100, Math.max(0, valor)) : undefined
+  return typeof valor === 'number' && Number.isFinite(valor) ? nivelValido(valor) : undefined
 }
 
 function pontoLido(valor: unknown): { x: number; y: number } | undefined {
@@ -28,8 +28,6 @@ export function lerEnchenteDoArquivo(valor: unknown): EnchenteDaAgua | undefined
   const { sala, segundos } = valor
   if (typeof sala !== 'string' || sala === '' || de === undefined || ate === undefined || typeof segundos !== 'number') return undefined
   const enchente: EnchenteDaAgua = { sala, de, ate, segundos: segundosValidos(segundos) }
-  const limiarLento = nivelLido(valor.limiarLento)
-  if (limiarLento !== undefined) enchente.limiarLento = limiarLento
   const limiarBarra = nivelLido(valor.limiarBarra)
   if (limiarBarra !== undefined) enchente.limiarBarra = limiarBarra
   const ralo = pontoLido(valor.ralo)

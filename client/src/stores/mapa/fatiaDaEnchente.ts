@@ -3,7 +3,7 @@
  * contorno da sala, seco e parado; Começar, Pausar e Esvaziar trocam o relógio dele. Cada passo entra no desfazer.
  */
 import { corProntaDaAgua } from '../../lib/agua/dados'
-import { comEnchenteComecada, comEnchenteEsvaziando, comEnchentePausada, LIMIAR_BARRA_PADRAO, segundosValidos, SEGUNDOS_DA_ENCHENTE } from '../../lib/agua/enchente'
+import { ATE_PADRAO, comEnchenteComecada, comEnchenteEsvaziando, comEnchentePausada, LIMIAR_BARRA_PADRAO, NIVEL_DE_PARTIDA_PADRAO, nivelValido, segundosValidos, SEGUNDOS_DA_ENCHENTE } from '../../lib/agua/enchente'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { Agua, MapData } from '../../types/map'
 import type { EnchenteDaAgua } from '../../types/mapa/chaoEAgua'
@@ -29,7 +29,7 @@ export interface AcoesDaEnchente {
   tirarEnchente: (aguaId: string) => void
 }
 
-const nivel = (v: number): number => Math.min(100, Math.max(0, Math.round(v)))
+const nivel = (v: number): number => nivelValido(Math.round(v))
 
 function mudada(e: EnchenteDaAgua, m: MudancaDaEnchente): EnchenteDaAgua {
   const nova: EnchenteDaAgua = { ...e }
@@ -70,7 +70,7 @@ export function criarFatiaDaEnchente(ctx: ContextoDaStore) {
         parada: true,
         cor: corProntaDaAgua('rio'),
         corPronta: 'rio',
-        enchente: { sala: salaId, de: 0, ate: 100, segundos: SEGUNDOS_DA_ENCHENTE.padrao, limiarBarra: LIMIAR_BARRA_PADRAO },
+        enchente: { sala: salaId, de: NIVEL_DE_PARTIDA_PADRAO, ate: ATE_PADRAO, segundos: SEGUNDOS_DA_ENCHENTE.padrao, limiarBarra: LIMIAR_BARRA_PADRAO },
         ...(piso === 0 ? {} : { piso }),
       }
       withHistory((m) => ({ ...m, aguas: [...(m.aguas ?? []), agua] }))

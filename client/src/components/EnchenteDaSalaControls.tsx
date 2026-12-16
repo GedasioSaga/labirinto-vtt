@@ -1,12 +1,13 @@
 import { useEffect, useId, useState } from 'react'
-import { andando, limiarBarraDa, msParaOAlvo, nivelNoInstante, segundosValidos, SEGUNDOS_DA_ENCHENTE, subidaDaEnchente } from '../lib/agua/enchente'
+import { andando, limiarBarraDa, msParaOAlvo, NIVEL_MAXIMO, nivelNoInstante, segundosValidos, SEGUNDOS_DA_ENCHENTE, subidaDaEnchente } from '../lib/agua/enchente'
+import type { MudancaDaEnchente } from '../stores/mapa/fatiaDaEnchente'
 import type { Agua } from '../types/map'
 
 export interface EnchenteDaSalaControlsProps {
   aguas: readonly Agua[] | undefined
   salaId: string
   onPor: () => void
-  onMudar: (aguaId: string, mudanca: { ate?: number; segundos?: number; limiarBarra?: number }, juntar: string) => void
+  onMudar: (aguaId: string, mudanca: MudancaDaEnchente, juntar: string) => void
   onComecar: (aguaId: string) => void
   onPausar: (aguaId: string) => void
   onEsvaziar: (aguaId: string) => void
@@ -15,6 +16,9 @@ export interface EnchenteDaSalaControlsProps {
 
 /** O painel relê o nível 4 vezes por segundo só enquanto a água anda. */
 const RELER_MS = 250
+/** O passo dos deslizantes: o tempo (s) e os níveis (até onde, o limiar). */
+const PASSO_DO_TEMPO_S = 10
+const PASSO_DO_NIVEL = 5
 
 function textoDoTempo(segundos: number): string {
   const s = Math.round(segundos)
@@ -105,18 +109,27 @@ export function EnchenteDaSalaControls({ aguas, salaId, onPor, onMudar, onComeca
         valor={segundosValidos(enchente.segundos)}
         min={SEGUNDOS_DA_ENCHENTE.min}
         max={SEGUNDOS_DA_ENCHENTE.max}
-        passo={10}
+        passo={PASSO_DO_TEMPO_S}
         texto={textoDoTempo(enchente.segundos)}
         onChange={(segundos) => onMudar(agua.id, { segundos }, juntar('segundos'))}
       />
-      <Deslizador id={`${id}-ate`} rotulo="Até onde" valor={enchente.ate} min={0} max={100} passo={5} texto={`${enchente.ate}%`} onChange={(ate) => onMudar(agua.id, { ate }, juntar('ate'))} />
+      <Deslizador
+        id={`${id}-ate`}
+        rotulo="Até onde"
+        valor={enchente.ate}
+        min={0}
+        max={NIVEL_MAXIMO}
+        passo={PASSO_DO_NIVEL}
+        texto={`${enchente.ate}%`}
+        onChange={(ate) => onMudar(agua.id, { ate }, juntar('ate'))}
+      />
       <Deslizador
         id={`${id}-barra`}
         rotulo="Barra a passagem a partir de"
         valor={limiar}
         min={0}
-        max={100}
-        passo={5}
+        max={NIVEL_MAXIMO}
+        passo={PASSO_DO_NIVEL}
         texto={`${limiar}%`}
         onChange={(limiarBarra) => onMudar(agua.id, { limiarBarra }, juntar('barra'))}
       />
@@ -127,11 +140,23 @@ export function EnchenteDaSalaControls({ aguas, salaId, onPor, onMudar, onComeca
         <button type="button" className="lb-btn" disabled={!anda} onClick={() => onPausar(agua.id)}>
           Pausar
         </button>
-        <button type="button" className="lb-btn" disabled={nivel <= 0 && !anda} onClick={() => onEsvaziar(agua.id)}>
+        <button
+          type="button"
+          className="lb-btn"
+          disabled={nivel <= 0 && !anda}
+          title="Baixa a água até secar, no mesmo tempo da subida. A sala continua pronta para encher de novo."
+          onClick={() => onEsvaziar(agua.id)}
+        >
           Esvaziar
         </button>
       </div>
-      <button type="button" className="lb-btn lb-btn--block lb-btn--danger" onClick={() => onTirar(agua.id)}>
+      <p className="lb-field__hint">Esvaziar baixa a água aos poucos e a sala continua pronta para encher. Tirar a água apaga o lago da sala na hora.</p>
+      <button
+        type="button"
+        className="lb-btn lb-btn--block lb-btn--danger"
+        title="Apaga o lago desta sala na hora (Ctrl+Z devolve). Para baixar a água no tempo, use Esvaziar."
+        onClick={() => onTirar(agua.id)}
+      >
         Tirar a água da sala
       </button>
     </section>

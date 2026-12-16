@@ -1,11 +1,12 @@
 /**
  * A SALA QUE INUNDA (6a, 15/12/2026, `lib/agua/enchente.ts`) no desenho da água: o nível anda no uniform
  * `uEnchentes` do shader (a origem e o raio da frente em u, e o nível), sem refazer o campo. Serve o mestre
- * (`Agua.enchente`, relógio de parede) e o jogador (`RecorteDaAgua.enchente`, contado da chegada do pacote).
+ * (`Agua.enchente`) e o jogador (`RecorteDaAgua.enchente`) com a mesma conta: o nível no relógio de parede, contado do
+ * mesmo instante (`subidaDoRecorte`), e o raio da sala que dá a mesma frente (`raioDoRecorte`).
  * `aguaDoMapa.ts` só chama: `separar` na entrada, `escrever` por vaga, `ativo` para o ticker.
  */
-import { andando, coberturaDoNivel, meioDosPontos, nivelNoInstante, raioDaFrente, raioMaximo, subidaDaEnchente, subidaDoRecorte, type SubidaDaAgua } from '../../lib/agua/enchente'
-import type { Agua, RecorteDaAgua, RegionPoint } from '../../types/map'
+import { andando, coberturaDoNivel, nivelNoInstante, origemDaEnchente, raioDaFrente, raioDoRecorte, raioMaximo, subidaDaEnchente, subidaDoRecorte, type SubidaDaAgua } from '../../lib/agua/enchente'
+import type { Agua, RegionPoint } from '../../types/map'
 
 /** A vaga sem enchente: raio negativo (o shader não mexe nela). */
 export const SEM_ENCHENTE: readonly number[] = [0, 0, -1, 0]
@@ -29,30 +30,20 @@ export interface EnchentesNoDesenho {
   ativo: () => boolean
 }
 
-/** A distância da origem à casa conhecida mais longe (px): o jogador mede a sala pelo que conhece, nunca pela forma. */
-function raioDasCelulas(origem: RegionPoint, recorte: RecorteDaAgua): number {
-  const c = recorte.celula
-  if (!(c > 0)) return 0
-  let r = 0
-  for (const chave of recorte.celulas ?? []) {
-    const [col, lin] = chave.split(',').map(Number)
-    if (col === undefined || lin === undefined || !Number.isFinite(col) || !Number.isFinite(lin)) continue
-    r = Math.max(r, Math.hypot((col + 0.5) * c - origem.x, (lin + 0.5) * c - origem.y) + c * 0.71)
-  }
-  return r
-}
-
 function lida(agua: Agua, agora: number): EnchenteLida | null {
   const doMestre = agua.enchente
   if (doMestre !== undefined) {
-    const origem = doMestre.ralo ?? meioDosPontos(agua.pontos)
-    return { assinatura: JSON.stringify(doMestre), subida: subidaDaEnchente(doMestre), origem, raioMax: raioMaximo(origem, agua.pontos) }
+    const origem = origemDaEnchente(agua)
+    // A forma entra na assinatura: a sala movida leva o lago, e a frente sai do lugar novo.
+    return { assinatura: JSON.stringify([doMestre, agua.pontos]), subida: subidaDaEnchente(doMestre), origem, raioMax: raioMaximo(origem, agua.pontos) }
   }
   const recorte = agua.recorte
   const doRecorte = recorte?.enchente
   if (recorte === undefined || doRecorte === undefined) return null
   const origem = doRecorte.origem ?? null
-  return { assinatura: JSON.stringify(doRecorte), subida: subidaDoRecorte(doRecorte, agora), origem, raioMax: origem === null ? 0 : raioDasCelulas(origem, recorte) }
+  // O que ela conhece da sala entra na assinatura (pelo tamanho, sem pagar o texto das casas): conhecer mais muda o raio.
+  const conhecido = `${recorte.celulas?.length ?? 0}|${(recorte.margens ?? []).map((m) => m.length).join(',')}`
+  return { assinatura: `${JSON.stringify(doRecorte)}|${conhecido}`, subida: subidaDoRecorte(doRecorte, agora), origem, raioMax: origem === null ? 0 : raioDoRecorte(origem, recorte) }
 }
 
 /** A água sem a enchente: a forma e a cor não mudam com o nível. */

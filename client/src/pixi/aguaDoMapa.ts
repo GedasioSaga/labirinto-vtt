@@ -254,8 +254,15 @@ export function criarAguaDoMapa(dep: {
   reducedMotion: () => boolean
   /** Jogador: faz também a cópia parada para o lembrado. */
   comCopiaParada?: boolean
+  /**
+   * Jogador: compila o shader já na montagem, em segundo plano. A primeira água dele chega no meio do jogo (a sala que
+   * começa a encher), e compilar só então a deixava seca por ~2 s enquanto a do mestre já subia (volta 2 do conselho).
+   */
+  aquecerCedo?: boolean
   aoMudar?: (estado: { aguas: number; animando: boolean }) => void
 }): AguaDoMapa {
+  // Só na placa WebGL: sem ela, o aviso de "não compilou" sairia antes de haver água (e sai na primeira, como antes).
+  if (dep.aquecerCedo === true && 'gl' in dep.renderer) void aquecerAgua(dep.renderer)
   const camada = new Container()
   camada.label = 'agua'
   camada.eventMode = 'none'

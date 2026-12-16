@@ -53,6 +53,7 @@ export function montarAguaNaCena(palco: PalcoDaAgua, apoios: ApoiosDaAgua) {
     pedir: () => desenho.pedir(),
     reducedMotion: prefersReducedMotion,
     comCopiaParada: true,
+    aquecerCedo: true,
     aoMudar: (estado) => {
       el.dataset.aguas = String(estado.aguas)
       el.dataset.aguaAnimando = String(estado.animando)

@@ -128,7 +128,7 @@ export interface RecorteDaAgua {
   seco?: { desde: number; segundos: number }
   /**
    * A SALA QUE INUNDA (6a, 15/12/2026, `lib/agua/enchente.ts`): o nível na hora do pacote e para onde ele vai. A tela
-   * dele anda o nível sozinha, contada da chegada (sem relógio do mestre). `origem` só vai quando ele conhece a casa
+   * dele anda o nível sozinha, contada do instante do pacote (`em`), no mesmo relógio do mestre. `origem` só vai quando ele conhece a casa
    * dela; sem ela, a água aparece aos poucos, sem frente. Nunca vão a sala, o ralo escondido nem o nível guardado.
    */
   enchente?: RecorteDaEnchente
@@ -136,7 +136,7 @@ export interface RecorteDaAgua {
 
 /** A enchente como o jogador a recebe (`RecorteDaAgua.enchente`). */
 export interface RecorteDaEnchente {
-  /** O nível (0 a 100) quando o pacote saiu. */
+  /** O nível (0 a 100) no instante `em` (parado: o de sempre). */
   nivel: number
   /** Para onde o nível vai (0 a 100). */
   alvo: number
@@ -144,6 +144,11 @@ export interface RecorteDaEnchente {
   porSegundo: number
   /** O nível está andando (ausente = parado). */
   correndo?: true
+  /**
+   * Com `correndo`: o instante do `nivel` (relógio de parede do mestre, ms). A tela dela conta dele, como o mestre
+   * conta do `desde`, e não da chegada do pacote (volta 2 do conselho, 15/12/2026). Ausente = mestre antigo.
+   */
+  em?: number
   /** Por onde a água entra (px de mundo), só se ele conhece a casa. */
   origem?: { x: number; y: number }
 }
@@ -162,8 +167,6 @@ export interface EnchenteDaAgua {
   ate: number
   /** Quanto leva de `de` a `ate` (10 s a 30 min). */
   segundos: number
-  /** A partir de que nível "anda devagar" (reservado; o passo dobrado ainda não existe). Ausente = 40. */
-  limiarLento?: number
   /** A partir de que nível a água barra a passagem. Ausente = 80. */
   limiarBarra?: number
   /** Por onde a água entra (px de mundo). Ausente = o meio da sala. */

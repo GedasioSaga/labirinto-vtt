@@ -1,16 +1,25 @@
 /**
  * A SALA QUE INUNDA (6a, 15/12/2026, `docs/planos/mecanicas-novas/PLANO.md`): a regra pura da água que sobe numa
  * sala. O nível no instante (com pausa e esvaziar), a frente que anda da origem, a água que barra acima do limiar e
- * o que o jogador recebe. A mesma conta serve o mestre (`Agua.enchente`, relógio de parede) e o jogador
- * (`RecorteDaAgua.enchente`, contado da chegada do pacote): os dois passam por `nivelNoInstante`.
+ * o que o jogador recebe. A mesma conta serve o mestre (`Agua.enchente`) e o jogador (`RecorteDaAgua.enchente`): os
+ * dois passam por `nivelNoInstante`, no relógio de parede e contados do mesmo instante (o `em` do pacote).
  */
-import type { Agua, EnchenteDaAgua, RecorteDaEnchente } from '../../types/mapa/chaoEAgua'
-import type { RegionPoint } from '../../types/map'
+import type { Agua, EnchenteDaAgua, RecorteDaAgua, RecorteDaEnchente } from '../../types/mapa/chaoEAgua'
+import type { MapData, RegionPoint } from '../../types/map'
 
 /** Os limites do que o mestre escolhe. */
 export const SEGUNDOS_DA_ENCHENTE = { min: 10, max: 1800, padrao: 60 } as const
-export const LIMIAR_LENTO_PADRAO = 40
 export const LIMIAR_BARRA_PADRAO = 80
+/** A água que o mestre põe na sala: seca, e sobe até a sala cheia. */
+export const NIVEL_DE_PARTIDA_PADRAO = 0
+export const ATE_PADRAO = 100
+/** O nível vai de 0 a `NIVEL_MAXIMO`. */
+export const NIVEL_MAXIMO = 100
+/**
+ * O `em` do pacote vale se o relógio da jogadora concorda com o do mestre até aqui (a rede mais a folga); mais longe,
+ * o relógio de um dos dois está errado e a conta volta à chegada do pacote.
+ */
+const RELOGIO_CONFIAVEL_MS = 5_000
 /** Até este nível a água ainda se espalha pela sala (a frente anda); dele em diante, cobre tudo e só escurece. */
 export const NIVEL_QUE_COBRE = 40
 
@@ -22,7 +31,8 @@ export interface SubidaDaAgua {
   desde: number | null
 }
 
-const nivelValido = (v: number): number => Math.min(100, Math.max(0, Number.isFinite(v) ? v : 0))
+/** A trava do nível (0 a `NIVEL_MAXIMO`; o que não é número vira 0): a regra, a store e a leitura do arquivo. */
+export const nivelValido = (v: number): number => Math.min(NIVEL_MAXIMO, Math.max(0, Number.isFinite(v) ? v : 0))
 
 export function segundosValidos(v: number): number {
   if (!Number.isFinite(v)) return SEGUNDOS_DA_ENCHENTE.padrao
@@ -48,9 +58,14 @@ export function subidaDaEnchente(e: EnchenteDaAgua): SubidaDaAgua {
   }
 }
 
-/** A subida do jogador: o nível do pacote, andando desde `chegou` (o relógio da tela dele). */
+/**
+ * A subida do jogador: o nível do pacote, andando desde o instante dele (`em`, o relógio do mestre), como a do mestre.
+ * Contar da chegada (`chegou`) atrasava a jogadora pela rede e recomeçava a conta a cada reenvio; a chegada só vale
+ * para o pacote sem `em` (mestre antigo) ou com o relógio de um dos dois errado.
+ */
 export function subidaDoRecorte(r: RecorteDaEnchente, chegou: number): SubidaDaAgua {
-  return { base: nivelValido(r.nivel), alvo: nivelValido(r.alvo), porSegundo: Math.max(0, r.porSegundo), desde: r.correndo === true ? chegou : null }
+  const em = r.em !== undefined && Number.isFinite(r.em) && Math.abs(chegou - r.em) <= RELOGIO_CONFIAVEL_MS ? r.em : chegou
+  return { base: nivelValido(r.nivel), alvo: nivelValido(r.alvo), porSegundo: Math.max(0, r.porSegundo), desde: r.correndo === true ? em : null }
 }
 
 /** O nível (0 a 100) no instante `agora` (ms): parado na base, ou andando para o alvo sem passar dele. */
@@ -108,6 +123,35 @@ export function meioDosPontos(pontos: readonly RegionPoint[]): RegionPoint {
 
 export function origemDaEnchente(agua: Pick<Agua, 'pontos' | 'enchente'>): RegionPoint {
   return agua.enchente?.ralo ?? meioDosPontos(agua.pontos)
+}
+
+/** Da origem ao canto mais longe da casa: do meio dela, mais meia diagonal. */
+const MEIA_DIAGONAL_DA_CASA = Math.SQRT1_2
+
+/**
+ * A distância da origem ao ponto conhecido mais longe da água (px): a jogadora mede a sala pelo que conhece, nunca
+ * pela forma, e com a sala inteira à vista dá o `raioMaximo` do mestre (a mesma frente). A beira conhecida vale ponto a
+ * ponto. A casa da beira fica de fora: o ponto da parede de baixo ou da direita cai na casa de FORA da sala
+ * (`recorteDaArea` põe a casa pelo `floor`), e medir até o canto dela punha a frente da jogadora 28% adiantada.
+ */
+export function raioDoRecorte(origem: RegionPoint, recorte: Pick<RecorteDaAgua, 'celula' | 'celulas' | 'margens'>): number {
+  const c = recorte.celula
+  if (!(c > 0)) return 0
+  let r = 0
+  const daBeira = new Set<string>()
+  for (const m of recorte.margens ?? []) {
+    for (let i = 0; i + 1 < m.length; i += 2) {
+      r = Math.max(r, Math.hypot(m[i] - origem.x, m[i + 1] - origem.y))
+      daBeira.add(`${Math.floor(m[i] / c)},${Math.floor(m[i + 1] / c)}`)
+    }
+  }
+  for (const chave of recorte.celulas ?? []) {
+    if (daBeira.has(chave)) continue
+    const [col, lin] = chave.split(',').map(Number)
+    if (col === undefined || lin === undefined || !Number.isFinite(col) || !Number.isFinite(lin)) continue
+    r = Math.max(r, Math.hypot((col + 0.5) * c - origem.x, (lin + 0.5) * c - origem.y) + c * MEIA_DIAGONAL_DA_CASA)
+  }
+  return r
 }
 
 // ---------- a regra do passo ----------
@@ -172,7 +216,39 @@ export function enchenteParaJogador(e: EnchenteDaAgua, origem: RegionPoint, orig
   const correndo = andando(s, agora)
   if (nivel <= 0 && !correndo) return null
   const saida: RecorteDaEnchente = { nivel, alvo: s.alvo, porSegundo: s.porSegundo }
-  if (correndo) saida.correndo = true
+  if (correndo) {
+    saida.correndo = true
+    saida.em = agora
+  }
   if (origemConhecida) saida.origem = { x: origem.x, y: origem.y }
   return saida
+}
+
+// ---------- o lago preso à sala ----------
+
+function mesmosPontos(a: readonly RegionPoint[], b: readonly RegionPoint[]): boolean {
+  return a.length === b.length && a.every((p, i) => p.x === b[i]?.x && p.y === b[i]?.y)
+}
+
+/**
+ * O lago que enche segue a sala dele (`enchente.sala`): a sala movida, girada ou mudada leva a água junto, e o ralo anda
+ * com o meio da sala. Quem chama compara o mapa de agora (`antes`) com o novo (a store, no mesmo lugar das paredes
+ * presas): sem sala trocada, o mesmo mapa volta, sem conta.
+ */
+export function comLagosPresosAsSalas(antes: Pick<MapData, 'regions'>, depois: MapData): MapData {
+  const aguas = depois.aguas
+  if (antes.regions === depois.regions || aguas === undefined || !aguas.some((a) => a.enchente !== undefined)) return depois
+  let mudou = false
+  const novas = aguas.map((agua) => {
+    const e = agua.enchente
+    const sala = e === undefined ? undefined : depois.regions.find((r) => r.id === e.sala)
+    if (e === undefined || sala === undefined || mesmosPontos(sala.points, agua.pontos)) return agua
+    mudou = true
+    const pontos = sala.points.map((p) => ({ x: p.x, y: p.y }))
+    if (e.ralo === undefined) return { ...agua, pontos }
+    const de = meioDosPontos(agua.pontos)
+    const para = meioDosPontos(pontos)
+    return { ...agua, pontos, enchente: { ...e, ralo: { x: e.ralo.x + para.x - de.x, y: e.ralo.y + para.y - de.y } } }
+  })
+  return mudou ? { ...depois, aguas: novas } : depois
 }

@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { subscribeWithSelector } from 'zustand/middleware'
 import type { MapData } from '../types/map'
 import { sincronizarParedesDosDesenhos } from '../lib/paredesPresas'
+import { comLagosPresosAsSalas } from '../lib/agua/enchente'
 import * as mapFactory from '../lib/mapFactory'
 import { MATERIAL_PADRAO } from '../texturas/paredes/catalogo'
 import { type CorteNaParede } from '../lib/abrirVao'
@@ -183,7 +184,8 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     setDaStore((state) => {
       const pedido = typeof parcial === 'function' ? parcial(state) : parcial
       if (pedido.map === undefined || pedido.map === state.map) return pedido
-      const sincronizado = sincronizarParedesDosDesenhos(state.map, pedido.map)
+      // A SALA QUE INUNDA: o lago preso à sala anda com ela, pelo mesmo lugar (`comLagosPresosAsSalas`).
+      const sincronizado = comLagosPresosAsSalas(state.map, sincronizarParedesDosDesenhos(state.map, pedido.map))
       // GRUPOS SALVOS: o espelho `itemGroups` acompanha `MapData.grupos` (`comGruposEspelhados`).
       const comParedes = comGruposEspelhados(state, sincronizado === pedido.map ? pedido : { ...pedido, map: sincronizado }, sincronizado)
       // GRADE LEMBRA A ESCOLHA: OUTRO mapa virou o atual (abrir, trocar de cena)
@@ -221,7 +223,7 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     // As paredes presas já saem certas AQUI (o `set` refaria igual): o mapa
     // guardado na edição contínua é o mesmo que vira estado.
     // SALA POR CIMA DA TEXTURA (`salasPorCimaDasTexturas`): a sala nova num piso com textura ganha o passo dela, no mesmo desfazer.
-    const nextMap = sincronizarParedesDosDesenhos(prevMap, salasPorCimaDasTexturas(prevMap, nascemNoPiso(prevMap, updater(prevMap), pisoDoQueNasce ?? get().pisoAtivo)))
+    const nextMap = comLagosPresosAsSalas(prevMap, sincronizarParedesDosDesenhos(prevMap, salasPorCimaDasTexturas(prevMap, nascemNoPiso(prevMap, updater(prevMap), pisoDoQueNasce ?? get().pisoAtivo))))
     const continuesTyping = typingKey !== undefined && typingEdit !== null && typingEdit.key === typingKey && typingEdit.map === prevMap
     typingEdit = typingKey === undefined ? null : { key: typingKey, map: nextMap }
     if (continuesTyping) {
