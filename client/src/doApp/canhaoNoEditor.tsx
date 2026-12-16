@@ -22,6 +22,12 @@ const FIRMEZA_DEPOIS_DO_TIRO = 0.15
 const FOLEGO_MS = 400
 /** A mira volta isto depois da última queda: a explosão assenta sem o anel por cima. */
 const MIRA_VOLTA_DEPOIS_DA_QUEDA_MS = 800
+/**
+ * A seta do anel corre em volta dele enquanto a mira fecha: 1,25 volta/s aberta (~67° a cada 150 ms), 0,35 quase
+ * fechada; e rola 0,9 rad a cada casa que a mira anda, como roda (`contas.js:145`).
+ */
+const GIRO_DA_SETA_RAD_S = 2 * Math.PI
+const ROLA_POR_CASA_RAD = 0.9
 
 interface PecaNaMao {
   readonly nome: string
@@ -72,7 +78,7 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pic
       return
     }
     // `escondeMiraAte`: depois do tiro, a mira some até a explosão assentar (o anel não fica por cima da queda).
-    const estado = { pedido: null as Ponto | null, ponto: null as Ponto | null, firmeza: 0, ultimo: performance.now(), proximo: 0, escondeMiraAte: 0 }
+    const estado = { pedido: null as Ponto | null, ponto: null as Ponto | null, firmeza: 0, giro: 0, ultimo: performance.now(), proximo: 0, escondeMiraAte: 0 }
     let quadro = 0
     const passo = () => {
       quadro = requestAnimationFrame(passo)
@@ -93,9 +99,10 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pic
       const anda = Math.min(falta, canhao.vDist * grid * dt)
       estado.ponto = falta === 0 ? atual : { x: atual.x + ((quer.ponto.x - atual.x) / falta) * anda, y: atual.y + ((quer.ponto.y - atual.y) / falta) * anda }
       estado.firmeza = firmezaDepois(estado.firmeza, dt, dt > 0 ? anda / grid / dt : 0, canhao)
+      estado.giro += dt * GIRO_DA_SETA_RAD_S * (0.35 + 0.9 * (1 - estado.firmeza)) + (anda / grid) * ROLA_POR_CASA_RAD
       const m = mirar(canhao, origem, frente, estado.ponto, grid)
       const entrada = Math.min(1, (agora - useCanhaoStore.getState().pegadoEm) / 1000 / canhao.entrada)
-      miraRef.current = agora < estado.escondeMiraAte ? null : { canhao, origem, frente, ponto: m.ponto, casas: m.casas, firmeza: estado.firmeza, recusa: quer.recusa, entrada }
+      miraRef.current = agora < estado.escondeMiraAte ? null : { canhao, origem, frente, ponto: m.ponto, casas: m.casas, firmeza: estado.firmeza, recusa: quer.recusa, entrada, giro: estado.giro }
     }
     quadro = requestAnimationFrame(passo)
 
