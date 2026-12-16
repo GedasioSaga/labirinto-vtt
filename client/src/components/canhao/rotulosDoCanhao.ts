@@ -26,6 +26,9 @@ export const VOLTAR_AO_PADRAO = 'Voltar ao padrão'
 export const GUIA_DA_MIRA = 'Pare o mouse, sem apertar. Quando a mira fechar, clique para atirar.'
 export const GUIA_DO_JATO = 'O jato segue a mira. Clique para soltar o fogo.'
 
+/** O que a jogadora lê junto da faixa do canhão inimigo, antes da queda (`regras.js:823` do protótipo). */
+export const VAI_CAIR_CORRA = 'Vai cair aqui. Corra!'
+
 export const TIRO_DO_MESTRE = 'Seu tiro'
 export const TIRO_INIMIGO = 'Tiro do canhão inimigo'
 export const tiroDe = (nome: string) => `Tiro de ${nome}`

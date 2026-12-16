@@ -11,8 +11,21 @@ export const LATAO = '#f3ba66'
 export const BRASA = '#f0796c'
 export const CREME = '#eceae4'
 const CONTORNO = 'rgba(12, 12, 14, 0.72)'
-const FUMACA = 'rgba(46, 42, 40, 0.55)'
-const MANCHA = 'rgba(20, 16, 14, 0.5)'
+/** As nuvens do protótipo (`efeitos.js:29`), em "r, g, b": a fumaça clara da pólvora, a escura e a poeira da queda. */
+const FUMACA_CLARA = '206, 200, 190'
+const FUMACA_ESCURA = '54, 48, 50'
+const POEIRA = '186, 170, 140'
+const FOGO = '255, 168, 70'
+/** O tamanho do fogo da boca por especialidade (`efeitos.js:62`); o jato não tem clarão. */
+const FOGO_DA_BOCA: Partial<Record<ModeloDoCanhao, number>> = { muralha: 1, morteiro: 0.9, orgao: 1.1, antiaereo: 0.45, gigante: 2.1 }
+/** O clarão da boca e a nuvem do disparo, em s (no protótipo, de 3,00 a 3,90 s). */
+const CLARAO_DA_BOCA_S = 0.16
+const NUVEM_DA_BOCA_S = 0.9
+/** O rastro da bala: quantas posições de antes e de quanto em quanto tempo, em s. */
+const RASTRO = { passos: 5, s: 0.03 } as const
+/** A fumaça da queda some até aqui, em s; a cratera fica inteira até `CRATERA_FICA_S` e apaga no resto da queda. */
+const FUMACA_DA_QUEDA_S = 1.6
+const CRATERA_FICA_S = 1.8
 
 /** O tiro que o palco desenha: o do mestre (tudo) ou o que chegou à jogadora (só o que ela vê). */
 export interface TiroNaTela {
@@ -206,6 +219,70 @@ function desenharFaixa(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTel
   c.restore()
 }
 
+/** A frase da jogadora junto da faixa, na ponta mais perto da queda, até a bala cair. */
+function desenharAvisoDeCorrer(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTela, grid: number, t: number, aviso: string | undefined): void {
+  if (aviso === undefined || tiro.faixa === undefined || tiro.faixa.length === 0 || t >= tiro.voo) return
+  const fim = naTela(cam, tiro.faixa[tiro.faixa.length - 1][1])
+  const largura = Math.max(tiro.area, 0.5) * 1.6 * grid * cam.escala
+  c.save()
+  c.globalAlpha = Math.min(1, t / 0.12)
+  pilula(c, aviso, fim.x, fim.y - largura / 2 - 20, BRASA)
+  c.restore()
+}
+
+/** Uma nuvem macia (o miolo cheio, a beira some), para a fumaça não virar disco chapado. */
+function bafo(c: CanvasRenderingContext2D, x: number, y: number, r: number, rgb: string, alfa: number): void {
+  if (alfa <= 0.01 || r <= 0.5) return
+  const g = c.createRadialGradient(x, y, 0, x, y, r)
+  g.addColorStop(0, `rgba(${rgb}, ${alfa})`)
+  g.addColorStop(0.55, `rgba(${rgb}, ${alfa * 0.6})`)
+  g.addColorStop(1, `rgba(${rgb}, 0)`)
+  c.fillStyle = g
+  c.beginPath()
+  c.arc(x, y, r, 0, Math.PI * 2)
+  c.fill()
+}
+
+/** O disparo na boca (`efeitos.js:60-71`): o clarão de fogo e a nuvem que sai para a frente, cresce e some. Só com a boca à vista. */
+function desenharBoca(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTela, grid: number, t: number): void {
+  if (tiro.origem === undefined || tiro.forma === 'jato' || t > NUVEM_DA_BOCA_S || tiro.quedas.length === 0) return
+  const k = grid * cam.escala
+  const m = FOGO_DA_BOCA[tiro.modelo] ?? 1
+  const o = naTela(cam, tiro.origem)
+  const alvo = naTela(cam, tiro.quedas[0])
+  const ang = Math.atan2(alvo.y - o.y, alvo.x - o.x)
+  const abre = tiro.modelo === 'orgao' ? 1.1 : 0.7
+  const u = t / NUVEM_DA_BOCA_S
+  c.save()
+  for (let j = 0; j < 7; j++) {
+    const a = ang + (semente(j, 31) - 0.5) * abre
+    const d = (0.25 + 1.3 * semente(j, 33)) * k * m * suave(u)
+    const r = (0.28 + 0.75 * u) * k * m * (0.7 + 0.4 * semente(j, 35))
+    bafo(c, o.x + Math.cos(a) * d, o.y + Math.sin(a) * d, r, j % 3 === 2 ? FUMACA_ESCURA : FUMACA_CLARA, 0.6 * Math.pow(1 - u, 1.3))
+  }
+  if (t < CLARAO_DA_BOCA_S) {
+    const f = 1 - t / CLARAO_DA_BOCA_S
+    c.globalCompositeOperation = 'lighter'
+    const cx = o.x + Math.cos(ang) * 0.3 * k * m
+    const cy = o.y + Math.sin(ang) * 0.3 * k * m
+    const r = (0.75 + 0.35 * (1 - f)) * k * m
+    const g = c.createRadialGradient(cx, cy, 0, cx, cy, r)
+    g.addColorStop(0, `rgba(255, 244, 214, ${0.95 * f})`)
+    g.addColorStop(0.35, `rgba(${FOGO}, ${0.8 * f})`)
+    g.addColorStop(1, 'rgba(240, 96, 40, 0)')
+    c.fillStyle = g
+    c.beginPath()
+    c.arc(cx, cy, r, 0, Math.PI * 2)
+    c.fill()
+    for (let j = 0; j < 4; j++) {
+      const a = ang + (semente(j, 41) - 0.5) * abre * 0.7
+      const d = (0.5 + 0.8 * semente(j, 43)) * k * m * (0.4 + 0.6 * (1 - f))
+      bafo(c, o.x + Math.cos(a) * d, o.y + Math.sin(a) * d, 0.3 * k * m * (0.6 + 0.6 * f), FOGO, 0.7 * f)
+    }
+  }
+  c.restore()
+}
+
 function bala(c: CanvasRenderingContext2D, x: number, y: number, r: number): void {
   c.fillStyle = '#1b1a1c'
   c.strokeStyle = 'rgba(236, 234, 228, 0.35)'
@@ -216,11 +293,38 @@ function bala(c: CanvasRenderingContext2D, x: number, y: number, r: number): voi
   c.stroke()
 }
 
-/** Uma bala em voo: na reta corre do cano à queda; no arco sobe e desce, com a sombra no chão; sem a boca, só desce. */
-function desenharVoo(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTela, q: Ponto, u: number, grid: number): void {
+interface BalaNaTela {
+  readonly x: number
+  readonly y: number
+  /** O ponto do chão embaixo dela (onde vai a sombra). */
+  readonly chao: Ponto
+  readonly r: number
+}
+
+/** Onde a bala está em `u` (0 a 1 do voo): na reta corre do cano à queda; no arco sobe e desce; sem a boca, só desce. */
+function ondeEstaABala(cam: Camera, tiro: TiroNaTela, q: Ponto, u: number, grid: number): BalaNaTela | null {
   const k = grid * cam.escala
   const pq = naTela(cam, q)
   const raio = Math.max(3, (tiro.modelo === 'gigante' ? 0.32 : tiro.forma === 'leque' || tiro.forma === 'rajada' ? 0.1 : 0.2) * k)
+  if (tiro.origem === undefined) {
+    // Ela não vê o canhão: a bala aparece só na descida, já em cima da queda.
+    if (tiro.forma !== 'arco' || u < 0.65) return null
+    const desce = (1 - u) / 0.35
+    return { x: pq.x, y: pq.y - desce * 2.2 * k, chao: pq, r: raio * (1 + desce * 0.5) }
+  }
+  if (u < 0) return null
+  const po = naTela(cam, tiro.origem)
+  const chao = { x: po.x + (pq.x - po.x) * u, y: po.y + (pq.y - po.y) * u }
+  if (tiro.forma !== 'arco') return { x: chao.x, y: chao.y, chao, r: raio }
+  const casas = Math.hypot(q.x - tiro.origem.x, q.y - tiro.origem.y) / grid
+  const alto = (1.6 + 0.24 * casas) * k * 4 * u * (1 - u)
+  return { x: chao.x, y: chao.y - alto, chao, r: raio * (1 + (alto / k) * 0.12) }
+}
+
+/** Uma bala em voo, com o rastro curto das últimas posições (cada uma mais apagada) e, no arco, a sombra no chão. */
+function desenharVoo(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTela, q: Ponto, u: number, grid: number): void {
+  const k = grid * cam.escala
+  const pq = naTela(cam, q)
   if (tiro.forma === 'jato') {
     if (tiro.origem === undefined) return
     const po = naTela(cam, tiro.origem)
@@ -235,31 +339,78 @@ function desenharVoo(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTela,
     }
     return
   }
-  if (tiro.origem === undefined) {
-    // Ela não vê o canhão: a bala aparece só na descida, já em cima da queda.
-    if (tiro.forma !== 'arco' || u < 0.65) return
-    const desce = (1 - u) / 0.35
-    c.fillStyle = 'rgba(12, 12, 14, 0.35)'
+  const agora = ondeEstaABala(cam, tiro, q, u, grid)
+  if (agora === null) return
+  c.save()
+  c.lineCap = 'round'
+  let depois: BalaNaTela = agora
+  for (let j = 1; j <= RASTRO.passos; j++) {
+    const antes = ondeEstaABala(cam, tiro, q, u - (j * RASTRO.s) / Math.max(tiro.voo, 0.1), grid)
+    if (antes === null) break
+    const vida = 1 - j / (RASTRO.passos + 1)
+    c.strokeStyle = `rgba(${FUMACA_CLARA}, ${0.42 * vida})`
+    c.lineWidth = 2 * antes.r * (0.35 + 0.5 * vida)
     c.beginPath()
-    c.ellipse(pq.x, pq.y, raio * (1.6 - desce * 0.6), raio * (0.9 - desce * 0.3), 0, 0, Math.PI * 2)
-    c.fill()
-    bala(c, pq.x, pq.y - desce * 2.2 * k, raio * (1 + desce * 0.5))
-    return
+    c.moveTo(depois.x, depois.y)
+    c.lineTo(antes.x, antes.y)
+    c.stroke()
+    depois = antes
   }
-  const po = naTela(cam, tiro.origem)
-  const x = po.x + (pq.x - po.x) * u
-  const y = po.y + (pq.y - po.y) * u
+  c.restore()
   if (tiro.forma === 'arco') {
-    const casas = Math.hypot(q.x - tiro.origem.x, q.y - tiro.origem.y) / grid
-    const alto = (1.6 + 0.24 * casas) * k * 4 * u * (1 - u)
+    const base = agora.r / (1 + Math.max(0, agora.chao.y - agora.y) / k * 0.12)
     c.fillStyle = 'rgba(12, 12, 14, 0.35)'
     c.beginPath()
-    c.ellipse(x, y, raio * 1.3, raio * 0.8, 0, 0, Math.PI * 2)
+    c.ellipse(agora.chao.x, agora.chao.y, base * 1.3, base * 0.8, 0, 0, Math.PI * 2)
     c.fill()
-    bala(c, x, y - alto, raio * (1 + (alto / k) * 0.12))
-    return
   }
-  bala(c, x, y, raio)
+  bala(c, agora.x, agora.y, agora.r)
+}
+
+/**
+ * A cratera: os raios da explosão (8 a 10, sorteados pela semente da bala, nos dois lados iguais), o anel claro da terra
+ * jogada e o miolo escuro e torto. Não é uma mancha lisa: a oval marrom lia como poça.
+ */
+function desenharCratera(c: CanvasRenderingContext2D, p: Ponto, raio: number, i: number, alfa: number): void {
+  if (alfa <= 0.01) return
+  c.save()
+  c.globalAlpha = alfa
+  const raios = 8 + Math.floor(semente(i, 51) * 3)
+  c.fillStyle = 'rgba(30, 24, 20, 0.42)'
+  for (let j = 0; j < raios; j++) {
+    const a = ((j + semente(i, 60 + j) * 0.7) / raios) * Math.PI * 2
+    const longe = raio * (1.25 + 0.75 * semente(i, 80 + j))
+    const meia = 0.09 + 0.07 * semente(i, 100 + j)
+    c.beginPath()
+    c.moveTo(p.x + Math.cos(a - meia) * raio * 0.55, p.y + Math.sin(a - meia) * raio * 0.55)
+    c.lineTo(p.x + Math.cos(a) * longe, p.y + Math.sin(a) * longe)
+    c.lineTo(p.x + Math.cos(a + meia) * raio * 0.55, p.y + Math.sin(a + meia) * raio * 0.55)
+    c.closePath()
+    c.fill()
+  }
+  const torto = (fator: number, k: number) => {
+    c.beginPath()
+    for (let j = 0; j < 14; j++) {
+      const a = (j / 14) * Math.PI * 2
+      const r = raio * fator * (0.84 + 0.16 * semente(i, k + j))
+      if (j === 0) c.moveTo(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r)
+      else c.lineTo(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r)
+    }
+    c.closePath()
+  }
+  torto(1, 120)
+  c.fillStyle = 'rgba(150, 132, 108, 0.5)'
+  c.fill()
+  torto(0.66, 140)
+  const miolo = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, raio * 0.66)
+  miolo.addColorStop(0, 'rgba(8, 6, 5, 0.88)')
+  miolo.addColorStop(1, 'rgba(36, 28, 22, 0.72)')
+  c.fillStyle = miolo
+  c.fill()
+  c.strokeStyle = 'rgba(196, 178, 150, 0.42)'
+  c.lineWidth = Math.max(1, raio * 0.07)
+  c.stroke()
+  c.restore()
 }
 
 /** A queda: clarão, anel, fumaça e a marca, cada especialidade do seu jeito (`efeitos.js:74-90` do protótipo). */
@@ -281,12 +432,8 @@ function desenharQueda(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTel
       c.fill()
     }
   } else if (!miuda && tiro.modelo !== 'antiaereo') {
-    c.fillStyle = MANCHA
-    c.globalAlpha = Math.max(0, 1 - s / 2.4)
-    c.beginPath()
-    c.ellipse(p.x, p.y, Math.max(area, 0.6 * k), Math.max(area, 0.6 * k) * 0.82, semente(i, 9) * Math.PI, 0, Math.PI * 2)
-    c.fill()
-    c.globalAlpha = 1
+    const fica = s < CRATERA_FICA_S ? 1 : Math.max(0, 1 - (s - CRATERA_FICA_S) / (duracaoDaQueda(tiro.forma) - CRATERA_FICA_S))
+    desenharCratera(c, p, Math.max(0.45 * k, area * 0.55), i, fica)
   }
   // Clarão (0,25 s).
   if (s < 0.25) {
@@ -308,24 +455,29 @@ function desenharQueda(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTel
     c.arc(p.x, p.y - noAr, (area * 1.6 + 0.6 * k) * u, 0, Math.PI * 2)
     c.stroke()
   }
-  // Fumaça que sobe e some.
-  const nuvens = miuda ? 2 : tiro.modelo === 'gigante' ? 9 : 6
-  for (let j = 0; j < nuvens; j++) {
-    const u = Math.min(s / 2.2, 1)
-    const a = semente(i, j) * Math.PI * 2
-    const longe = area * (0.3 + 0.9 * semente(i, j + 11)) * suave(u)
-    c.fillStyle = tiro.forma === 'jato' ? 'rgba(60, 40, 30, 0.35)' : FUMACA
-    c.globalAlpha = 0.9 * (1 - u)
-    c.beginPath()
-    c.arc(p.x + Math.cos(a) * longe, p.y - noAr + Math.sin(a) * longe * 0.7 - u * 0.8 * k, (0.25 + 0.35 * u) * k * (miuda ? 0.5 : 1), 0, Math.PI * 2)
-    c.fill()
+  // Fumaça e poeira que sobem, abrem e somem até 1,6 s (a beira macia: nada de disco chapado parado no chão).
+  const u = s / FUMACA_DA_QUEDA_S
+  if (u < 1) {
+    const nuvens = miuda ? 2 : tiro.modelo === 'gigante' ? 9 : 6
+    for (let j = 0; j < nuvens; j++) {
+      const a = semente(i, j) * Math.PI * 2
+      const longe = area * (0.3 + 0.9 * semente(i, j + 11)) * suave(u)
+      const r = (0.3 + 0.95 * u) * k * (miuda ? 0.5 : 1) * (0.8 + 0.4 * semente(i, j + 21))
+      const cor = tiro.forma === 'jato' ? '60, 40, 30' : j % 3 === 0 ? FUMACA_ESCURA : POEIRA
+      bafo(c, p.x + Math.cos(a) * longe, p.y - noAr + Math.sin(a) * longe * 0.7 - u * 0.8 * k, r, cor, 0.7 * Math.pow(1 - u, 1.4))
+    }
   }
   c.restore()
 }
 
-/** Um tiro inteiro no instante `t` (s desde o início). Devolve quantas quedas já aconteceram. */
-export function desenharTiro(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTela, grid: number, t: number): number {
+/**
+ * Um tiro inteiro no instante `t` (s desde o início). Devolve quantas quedas já aconteceram. `aviso` é a frase que a
+ * jogadora lê junto da faixa do canhão inimigo (só sai com `tiro.faixa`, até a queda).
+ */
+export function desenharTiro(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTela, grid: number, t: number, aviso?: string): number {
   desenharFaixa(c, cam, tiro, grid, t)
+  desenharAvisoDeCorrer(c, cam, tiro, grid, t, aviso)
+  desenharBoca(c, cam, tiro, grid, t)
   let caidas = 0
   tiro.quedas.forEach((q, i) => {
     const local = t - atrasoDaBala(tiro.forma, i)

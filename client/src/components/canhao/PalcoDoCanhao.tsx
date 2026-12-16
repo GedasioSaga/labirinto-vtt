@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MutableRefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { desenharAlcance, desenharMira, desenharTiro, duracaoDoTiro, type Camera, type MiraNaTela, type TiroNaTela } from '../../lib/canhao/desenhoDoTiro'
+import * as R from './rotulosDoCanhao'
 import './canhao.css'
 
 /**
@@ -94,7 +95,7 @@ export function PalcoDoCanhao({ seletorDoMapa, tiros, grid, miraRef }: PalcoDoCa
       sujo = true
       if (mira !== null) desenharAlcance(c, cam, mira, grid)
       for (const tiro of vivos) {
-        const caidas = desenharTiro(c, cam, tiro, grid, (agora - tiro.inicio) / 1000)
+        const caidas = desenharTiro(c, cam, tiro, grid, (agora - tiro.inicio) / 1000, R.VAI_CAIR_CORRA)
         if (caidas > 0 && !vistos.current.has(tiro.id)) {
           vistos.current.add(tiro.id)
           palco.dataset.tirosVistos = String(vistos.current.size)

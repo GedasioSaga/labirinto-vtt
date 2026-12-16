@@ -55,21 +55,25 @@ const CULATRA: readonly Gomo[] = [
   { de: -21.2, ate: -16, r0: 28, r1: 29.4 },
   { de: -16.2, ate: -12.4, r0: 30.6, r1: 30.6, anel: true },
 ]
+/**
+ * Volta 2 do conselho (15/12/2026): o cano ficou mais comprido e afinando até a boca, e a boca menor que a barriga. Com a
+ * boca de 36,4 maior que o corpo e o cano curto, de cima ele lia como um pote, não como canhão no tamanho do mapa.
+ */
 const CORPO: readonly Gomo[] = [
   { de: -12.6, ate: -2.6, r0: 30.2, r1: 29.8 },
   { de: -2.8, ate: 2.8, r0: 30.8, r1: 30.8, anel: true },
-  { de: 2.6, ate: 14, r0: 29.6, r1: 27.2 },
-  { de: 13.8, ate: 22.2, r0: 27.2, r1: 25.4 },
-  { de: 22, ate: 30.4, r0: 25.4, r1: 33 },
-  { de: 30.2, ate: 34, r0: 36.4, r1: 36.4, anel: true },
+  { de: 2.6, ate: 18, r0: 29.6, r1: 25 },
+  { de: 17.8, ate: 34, r0: 25, r1: 20.5 },
+  { de: 33.8, ate: 44.4, r0: 20.5, r1: 22.4 },
+  { de: 44.2, ate: 48, r0: 24, r1: 24, anel: true },
 ]
 /** A boca: onde fica a face do lábio, o raio dela e o raio da alma. */
-const BOCA = { em: 34, labio: 36.4, alma: 22.4 } as const
+const BOCA = { em: 48, labio: 24, alma: 14 } as const
 /**
  * A bala do `carregado`: onde fica o centro (ao comprido do cano), o raio e a meia largura da cinta (fração do raio). O
  * centro fica abaixo do lábio: a bala enche a boca, sobra um anel escuro entre ela e a alma, e a calota sai um pouco.
  */
-const BALA = { em: 22, raio: 21.5, cinta: 0.2 } as const
+const BALA = { em: 40, raio: 13.4, cinta: 0.2 } as const
 /**
  * O mancal de cada lado: a bochecha de ferro em trapézio, de pé no assoalho (o perfil em `ao` e altura), de través (de
  * dentro para fora), e a cinta que prende o munhão por cima (raio e de onde a onde de través).
@@ -331,14 +335,14 @@ function porOLabio(q: Praca, e: Eixo, cores: Cores, semente: number): void {
     const paraALuz = (l * ll + u * lu) / Math.max(r, 0.5)
     // A meia-cana de fora do lábio é larga e leva a luz de cima à esquerda; o martelo fica por baixo dela (com o peso de
     // antes ele competia com a luz, e o lado claro do aro não se lia).
-    const fora = passoSuave(BOCA.labio - 7, BOCA.labio - 0.4, r)
-    const raspado = passoSuave(BOCA.alma + 6, BOCA.alma + 1.6, r + ruido(l * 0.3 + p.su, u * 0.3 + p.sv) * 2.4)
+    const fora = passoSuave(BOCA.labio - 5, BOCA.labio - 0.4, r)
+    const raspado = passoSuave(BOCA.alma + 4.5, BOCA.alma + 1.2, r + ruido(l * 0.3 + p.su, u * 0.3 + p.sv) * 2.4)
     let t = daFace + 0.28 * paraALuz * fora - 0.05 * fora + 0.24 * raspado * (0.6 + 0.4 * paraALuz)
     // A face inteira desce do lado da luz para o outro: sem isso o meio do lábio só tinha o martelo e a fuligem.
     t += 0.12 * paraALuz * (1 - fora) * (1 - raspado)
     t += batida(l * 1.5, u * 1.5, p) * 0.42
     // A fuligem fica no meio do lábio: rente à alma o soquete raspa, e a beira clara separa o buraco do aro.
-    const fuligem = passoSuave(BOCA.alma + 11, BOCA.alma + 5, r + ruido(l * 0.12 + p.sv, u * 0.12 + p.su) * 3.5) * (1 - raspado)
+    const fuligem = passoSuave(BOCA.alma + 8, BOCA.alma + 3.5, r + ruido(l * 0.12 + p.sv, u * 0.12 + p.su) * 3.5) * (1 - raspado)
     tingir(s, cores.corpo.tons, t - 0.08 * fuligem)
     sujar(s, FERRUGEM, 0.3 * escorrido(l * 1.4, u * 1.4, 0.18 * fora, p))
   }, { contorno: 0.3, semente })

@@ -20,6 +20,8 @@ const SELETOR_DO_MAPA = '.lb-editor__canvas canvas[data-camera]'
 const FIRMEZA_DEPOIS_DO_TIRO = 0.15
 /** O mesmo canhão não atira de novo antes disto (o protótipo tem recarga; aqui, só o fôlego do disparo). */
 const FOLEGO_MS = 400
+/** A mira volta isto depois da última queda: a explosão assenta sem o anel por cima. */
+const MIRA_VOLTA_DEPOIS_DA_QUEDA_MS = 800
 
 interface PecaNaMao {
   readonly nome: string
@@ -69,7 +71,8 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pic
       miraRef.current = null
       return
     }
-    const estado = { pedido: null as Ponto | null, ponto: null as Ponto | null, firmeza: 0, ultimo: performance.now(), proximo: 0 }
+    // `escondeMiraAte`: depois do tiro, a mira some até a explosão assentar (o anel não fica por cima da queda).
+    const estado = { pedido: null as Ponto | null, ponto: null as Ponto | null, firmeza: 0, ultimo: performance.now(), proximo: 0, escondeMiraAte: 0 }
     let quadro = 0
     const passo = () => {
       quadro = requestAnimationFrame(passo)
@@ -92,7 +95,7 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pic
       estado.firmeza = firmezaDepois(estado.firmeza, dt, dt > 0 ? anda / grid / dt : 0, canhao)
       const m = mirar(canhao, origem, frente, estado.ponto, grid)
       const entrada = Math.min(1, (agora - useCanhaoStore.getState().pegadoEm) / 1000 / canhao.entrada)
-      miraRef.current = { canhao, origem, frente, ponto: m.ponto, casas: m.casas, firmeza: estado.firmeza, recusa: quer.recusa, entrada }
+      miraRef.current = agora < estado.escondeMiraAte ? null : { canhao, origem, frente, ponto: m.ponto, casas: m.casas, firmeza: estado.firmeza, recusa: quer.recusa, entrada }
     }
     quadro = requestAnimationFrame(passo)
 
@@ -111,6 +114,7 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pic
       estado.firmeza = FIRMEZA_DEPOIS_DO_TIRO
       const ultimaQueda = (voo + atrasoDaBala(canhao.forma, quedas.length - 1)) * 1000
       estado.proximo = agora + Math.max(FOLEGO_MS, ultimaQueda)
+      estado.escondeMiraAte = agora + ultimaQueda + MIRA_VOLTA_DEPOIS_DA_QUEDA_MS
       window.setTimeout(() => {
         const agoraNoMapa = useMapStore.getState().map
         const pegos = atingidos(canhao, origem, quedas, agoraNoMapa.tokens.map((t) => ({ id: t.id, x: t.x, y: t.y, size: t.size })), grid)

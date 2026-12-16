@@ -71,10 +71,12 @@
   pointer-events: none;
 }
 
-/* O topo do mapa: a barra do canhão pego e, embaixo, as cartas dos tiros. */
+/* O topo do mapa: a barra do canhão pego e, embaixo, as cartas dos tiros. Fica logo abaixo do chip da cena
+   (`.lb-editor__top`, também centrado no alto): em cima dele, a barra sumia atrás do chip. */
 .lb-canhao-topo {
+  --lb-canhao-altura-do-chip: 44px;
   position: absolute;
-  top: var(--lb-space-3);
+  top: calc(var(--lb-layout-edge-gap) + var(--lb-canhao-altura-do-chip) + var(--lb-space-2));
   left: 50%;
   transform: translateX(-50%);
   display: grid;
