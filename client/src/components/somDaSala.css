@@ -1,0 +1,43 @@
+/* SOM PELA PORTA (ideia 7): "Quem ouve agora" na ficha Som da sala, como no protótipo (nome, barrinha, como chega; embaixo, por onde). */
+.lb-som-da-sala__quem {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lb-som-da-sala__ficha {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(40px, 1fr) auto;
+  align-items: center;
+  gap: 2px 10px;
+}
+.lb-som-da-sala__nome {
+  color: var(--lb-color-parchment);
+  overflow-wrap: anywhere;
+}
+.lb-som-da-sala__barra {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--lb-color-stone-sunken);
+  overflow: hidden;
+}
+.lb-som-da-sala__barra i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--lb-color-brass);
+  transition: width 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.lb-som-da-sala__como {
+  color: var(--lb-color-parchment-dim);
+  text-align: right;
+}
+.lb-som-da-sala__onde {
+  grid-column: 1 / -1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-som-da-sala__barra i {
+    transition: none;
+  }
+}

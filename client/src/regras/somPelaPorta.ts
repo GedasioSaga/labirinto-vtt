@@ -61,7 +61,12 @@ export interface ChegadaDoSom {
   lado: number | null
   dentro: boolean
   vaza: boolean
+  /** Casas andadas fora da sala, sem o peso das portas (só a ficha do mestre lê; nunca vai ao fio). */
+  casas: number
 }
+
+/** Por que um ouvido fora da sala não ouve (só a ficha do mestre lê; nunca vai ao fio). */
+export type PorQueNaoOuve = 'segredo' | 'portas' | 'longe'
 
 function preso(valor: unknown, { min, max }: { min: number; max: number }): number | null {
   return typeof valor === 'number' && Number.isFinite(valor) ? Math.min(max, Math.max(min, valor)) : null
@@ -249,7 +254,7 @@ export function chegadaDoSom(map: MapData, sala: Region, ouvido: Ponto, opcoes: 
   const som = somDaSalaLigado(sala)
   if (som === undefined || !(map.grid > 0) || sala.points.length < 3) return null
   const { aberto, minimo } = SOM_PELA_PORTA
-  if (pointInPolygonInclusive(ouvido, sala.points)) return { volume: som.volume, filtroHz: aberto, portas: 0, abafado: false, lado: null, dentro: true, vaza: false }
+  if (pointInPolygonInclusive(ouvido, sala.points)) return { volume: som.volume, filtroHz: aberto, portas: 0, abafado: false, lado: null, dentro: true, vaza: false, casas: 0 }
   const escondida = salaEscondida(map.regions, sala) && !opcoes.conhece
   if (escondida && som.vaza === undefined) return null
   const abafa = som.abafa ?? SOM_PELA_PORTA.abafaPadrao
@@ -260,9 +265,10 @@ export function chegadaDoSom(map: MapData, sala: Region, ouvido: Ponto, opcoes: 
   const portas = onda.barreiras?.[casa.l * onda.largura + casa.c] ?? 0
   if (portas > SOM_PELA_PORTA.maxPortas) return null
   const d = Math.max(0, custo - PESO_DA_PORTA * portas - saida)
+  const casas = Math.round(d)
   if (escondida && som.vaza !== undefined) {
     const volume = som.volume * som.vaza.volume * pelaDistancia(d, som.alcance)
-    return volume < minimo ? null : { volume, filtroHz: SOM_PELA_PORTA.corteDoVazamento, portas, abafado: true, lado: null, dentro: false, vaza: true }
+    return volume < minimo ? null : { volume, filtroHz: SOM_PELA_PORTA.corteDoVazamento, portas, abafado: true, lado: null, dentro: false, vaza: true, casas }
   }
   const volume = som.volume * pelaDistancia(d, som.alcance) * pelaPorta(abafa, portas)
   if (volume < minimo) return null
@@ -270,7 +276,19 @@ export function chegadaDoSom(map: MapData, sala: Region, ouvido: Ponto, opcoes: 
   // O lado é a entrada do som na sala de quem ouve (a casa dela onde a onda chega primeiro); fora de sala, sem lado.
   const ondeOuve = map.regions.find((r) => r.room !== undefined && r.id !== sala.id && (r.piso ?? 0) === (sala.piso ?? 0) && pointInPolygonInclusive(ouvido, r.points))
   const entrada = ondeOuve === undefined ? null : menorDistancia(onda, map.grid, ondeOuve.points, true)
-  return { volume, filtroHz, portas, abafado: filtroHz < SOM_PELA_PORTA.abafado, lado: entrada === null ? null : ladoDe(ouvido, entrada.meio, map.grid), dentro: false, vaza: false }
+  return { volume, filtroHz, portas, abafado: filtroHz < SOM_PELA_PORTA.abafado, lado: entrada === null ? null : ladoDe(ouvido, entrada.meio, map.grid), dentro: false, vaza: false, casas }
+}
+
+/** Quando `chegadaDoSom` dá `null`, o porquê: sala secreta calada, portas demais, ou longe (ou atrás de parede). */
+export function porQueNaoOuve(map: MapData, sala: Region, ouvido: Ponto, opcoes: OpcoesDoOuvido): PorQueNaoOuve {
+  const som = somDaSalaLigado(sala)
+  if (som === undefined || !(map.grid > 0)) return 'longe'
+  const escondida = salaEscondida(map.regions, sala) && !opcoes.conhece
+  if (escondida && som.vaza === undefined) return 'segredo'
+  const { onda } = ondaDaSala(map, sala, som.alcance, escondida)
+  if (!Number.isFinite(custoAte(onda, ouvido, map.grid))) return 'longe'
+  const casa = { c: Math.floor(ouvido.x / map.grid) - onda.coluna, l: Math.floor(ouvido.y / map.grid) - onda.linha }
+  return (onda.barreiras?.[casa.l * onda.largura + casa.c] ?? 0) > SOM_PELA_PORTA.maxPortas ? 'portas' : 'longe'
 }
 
 /** O melhor que chega a qualquer um dos ouvidos (as fichas de uma jogadora). */

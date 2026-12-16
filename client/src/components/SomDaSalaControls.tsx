@@ -1,9 +1,10 @@
 import { useId } from 'react'
 import { useMapStore } from '../stores/mapStore'
 import type { Region, SomDaSala, SomDoObjeto } from '../types/map'
-import { chegadaDoSom, palavraDoVolume, salaEscondida, SOM_PELA_PORTA, TEXTO_PADRAO_DO_SOM, TEXTO_PADRAO_DO_VAZAMENTO } from '../regras/somPelaPorta'
+import { chegadaDoSom, palavraDoVolume, porQueNaoOuve, salaEscondida, type ChegadaDoSom, type PorQueNaoOuve, SOM_PELA_PORTA, TEXTO_PADRAO_DO_SOM, TEXTO_PADRAO_DO_VAZAMENTO } from '../regras/somPelaPorta'
 import { AjustesDoSom, Deslizante } from './livro/BrilhoESomDoObjetoFicha'
 import { Toggle } from './Toggle'
+import './somDaSala.css'
 
 /**
  * SOM PELA PORTA (ideia 7), a ficha "Som da sala" do painel da Sala: o som enche a sala e sai pelas portas; cada porta
@@ -30,27 +31,44 @@ function comOQueEDaSala(base: SomDoObjeto, som: SomDaSala): SomDaSala {
   }
 }
 
+const MOTIVO: Record<PorQueNaoOuve, string> = {
+  segredo: 'sala secreta: calada para quem não a conhece',
+  portas: 'portas fechadas demais no caminho',
+  longe: 'longe demais ou atrás de parede',
+}
+
+const casasEPortas = (c: ChegadaDoSom): string =>
+  `a ${c.casas} ${c.casas === 1 ? 'casa' : 'casas'}${c.portas > 0 ? `, ${c.portas} ${c.vaza ? (c.portas === 1 ? 'parede' : 'paredes') : c.portas === 1 ? 'porta fechada' : 'portas fechadas'}` : ''}`
+
+/** Quem ouve agora: a ficha, a barrinha do volume, como chega e por onde (como no protótipo). Pela mesma regra do fio. */
 function QuemOuve({ sala }: { sala: Region }) {
   const map = useMapStore((state) => state.map)
   const fichas = map.tokens.filter((t) => t.hidden !== true && t.vida === undefined && (t.piso ?? 0) === (sala.piso ?? 0)).slice(0, FICHAS_NA_LISTA)
-  if (fichas.length === 0) return <p className="lb-field__hint">Ponha uma ficha no mapa para ver quem ouve.</p>
   return (
-    <ul className="lb-field__hint" aria-label="Quem ouve agora" data-quem-ouve>
-      {fichas.map((t) => {
-        const c = chegadaDoSom(map, sala, t, { conhece: false })
-        const como =
-          c === null
-            ? 'não ouve'
-            : c.dentro
-              ? 'ouve inteiro (está na sala)'
-              : `${palavraDoVolume(c.volume)}${c.abafado ? ', abafado' : ''}${c.portas > 0 ? ` (${c.portas} ${c.vaza ? 'parede' : c.portas === 1 ? 'porta fechada' : 'portas fechadas'})` : ''}`
-        return (
-          <li key={t.id}>
-            {t.name}: {como}
-          </li>
-        )
-      })}
-    </ul>
+    <div className="lb-field">
+      <span className="lb-label">Quem ouve agora</span>
+      {fichas.length === 0 ? (
+        <p className="lb-field__hint">Ponha uma ficha no mapa para ver quem ouve.</p>
+      ) : (
+        <ul className="lb-som-da-sala__quem" aria-label="Quem ouve agora">
+          {fichas.map((t) => {
+            const c = chegadaDoSom(map, sala, t, { conhece: false })
+            const como = c === null ? 'não ouve' : c.dentro ? 'ouve inteiro' : `${palavraDoVolume(c.volume)}${c.abafado ? ', abafado' : ''}`
+            const onde = c === null ? MOTIVO[porQueNaoOuve(map, sala, t, { conhece: false })] : c.dentro ? 'está na sala' : casasEPortas(c)
+            return (
+              <li key={t.id} className="lb-som-da-sala__ficha">
+                <span className="lb-som-da-sala__nome">{t.name}</span>
+                <span className="lb-som-da-sala__barra" aria-hidden="true">
+                  <i style={{ width: porcento(c?.volume ?? 0) }} />
+                </span>
+                <span className="lb-som-da-sala__como">{como}</span>
+                <span className="lb-field__hint lb-som-da-sala__onde">{onde}</span>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
   )
 }
 
@@ -74,6 +92,7 @@ export function SomDaSalaControls({ sala }: { sala: Region }) {
       </p>
       {faz && (
         <>
+          <QuemOuve sala={sala} />
           <AjustesDoSom som={som} mudar={(base, arrasto) => mudar(comOQueEDaSala(base, som), arrasto)} />
           <Deslizante
             rotulo="Porta fechada abafa"
@@ -111,8 +130,6 @@ export function SomDaSalaControls({ sala }: { sala: Region }) {
               )}
             </>
           )}
-          <span className="lb-label">Quem ouve agora</span>
-          <QuemOuve sala={sala} />
         </>
       )}
     </section>
