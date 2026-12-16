@@ -1,0 +1,90 @@
+{
+  "quando": "2026-12-16T06:58:21.054Z",
+  "viagemS": 5,
+  "recorte": {
+    "mestre": true,
+    "jogadora": true
+  },
+  "colunas": [
+    {
+      "legenda": "Subir +0,0",
+      "tMestre": 0.26,
+      "tDela": 0.45
+    },
+    {
+      "legenda": "Subir +0,7",
+      "tMestre": 0.97,
+      "tDela": 0.98
+    },
+    {
+      "legenda": "Subir +1,4",
+      "tMestre": 1.67,
+      "tDela": 1.67
+    },
+    {
+      "legenda": "Subir +2,1",
+      "tMestre": 2.38,
+      "tDela": 2.38
+    },
+    {
+      "legenda": "Subir +2,8",
+      "tMestre": 3.08,
+      "tDela": 3.08
+    },
+    {
+      "legenda": "Subir +3,5",
+      "tMestre": 3.8,
+      "tDela": 3.78
+    },
+    {
+      "legenda": "Subir +4,2",
+      "tMestre": 4.48,
+      "tDela": 4.48
+    },
+    {
+      "legenda": "Subir +4,9",
+      "tMestre": 5.17,
+      "tDela": 5.17
+    },
+    {
+      "legenda": "Descer +0,0",
+      "tMestre": 5.93,
+      "tDela": 5.96
+    },
+    {
+      "legenda": "Descer +0,7",
+      "tMestre": 6.63,
+      "tDela": 6.65
+    },
+    {
+      "legenda": "Descer +1,4",
+      "tMestre": 7.35,
+      "tDela": 7.35
+    },
+    {
+      "legenda": "Descer +2,1",
+      "tMestre": 8.04,
+      "tDela": 8.04
+    },
+    {
+      "legenda": "Descer +2,8",
+      "tMestre": 8.74,
+      "tDela": 8.74
+    },
+    {
+      "legenda": "Descer +3,5",
+      "tMestre": 9.45,
+      "tDela": 9.45
+    },
+    {
+      "legenda": "Descer +4,2",
+      "tMestre": 10.15,
+      "tDela": 10.14
+    },
+    {
+      "legenda": "Descer +4,9",
+      "tMestre": 10.84,
+      "tDela": 10.84
+    }
+  ]
+}

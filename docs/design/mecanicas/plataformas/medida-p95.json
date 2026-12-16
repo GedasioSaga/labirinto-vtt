@@ -1,0 +1,25 @@
+{
+  "quando": "2026-12-16T06:59:25.870Z",
+  "rotina": "24 figurantes e um guarda no pátio",
+  "viagemS": 5,
+  "parada": {
+    "mestre": {
+      "p95": 16.8,
+      "longaMax": 0
+    },
+    "jogadora": {
+      "p95": 16.8,
+      "longaMax": 0
+    }
+  },
+  "andando": {
+    "mestre": {
+      "p95": 16.8,
+      "longaMax": 123
+    },
+    "jogadora": {
+      "p95": 16.8,
+      "longaMax": 83
+    }
+  }
+}
