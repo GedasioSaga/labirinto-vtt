@@ -95,10 +95,17 @@ const CALOR: Rgb = [0x52, 0x36, 0x34]
  * A pele de cobre do balão e do capacete, nas versões de cobre: o cobre (#9a5a3a), a luz (#d29a6e) e a sombra
  * (#4a2e2c), com manchas de azinhavre #6f8a7a, foscas. Só com o tom do metal velho, o balão e o pescoço saíam
  * marrom-vinho fosco e liam como pote de barro.
+ *
+ * Rodada 5 (16/12): esse cobre saía laranja-abóbora vivo (saturação p95 0,56) e, na mesa, o balão lia como cabaça e
+ * saltava mais que tudo em volta. Agora é cobre velho da pintura: meio #7a564c (o #7a5044 pedido tem saturação 0,44,
+ * acima do teto de 0,40), luz #a8806e e sombra #4a3030, puxado
+ * quase por inteiro por cima do tom do material (que é o cobre de todas as peças e continua o mesmo).
  */
-const COBRE: Rgb = [0x9a, 0x5a, 0x3a]
-const COBRE_BRILHO: Rgb = [0xd2, 0x9a, 0x6e]
-const COBRE_SOMBRA: Rgb = [0x4a, 0x2e, 0x2c]
+const COBRE: Rgb = [0x7a, 0x56, 0x4c]
+const COBRE_BRILHO: Rgb = [0xa8, 0x80, 0x6e]
+const COBRE_SOMBRA: Rgb = [0x4a, 0x30, 0x30]
+/** O quanto o cobre velho cobre o tom do material. */
+const PESO_DO_COBRE_VELHO = 0.9
 const PATINA: Rgb = [0x6f, 0x8a, 0x7a]
 /** As manchas de azinhavre: o lado da volta (0 = de frente), a altura e o raio, em px do objeto. */
 const MANCHAS_DE_PATINA: readonly (readonly [number, number, number])[] = [[-0.75, 27, 6], [0.4, 24, 4.8], [1.15, 30, 5.4]]
@@ -111,9 +118,19 @@ function deCobre(q: Destilador): boolean {
   return r - b > 40 && r > g
 }
 
-/** A pele de cobre (a luz, a sombra e o brilho); a pátina vem depois da fuligem, para não sumir nela. */
-function peleDeCobre(luz: LuzNoCorpo, s: Float32Array): void {
-  puxar(s, COBRE, 0.66)
+/**
+ * A pele de cobre (a luz, a sombra e o brilho); a pátina vem depois da fuligem, para não sumir nela. Na 3/4 o brilho é
+ * uma faixa de beira firme (metal, não barro). De cima, rodada 5 (16/12), é um degradê só: a faixa em meia-lua deixava
+ * o miolo da luz mais escuro que ela, um feijão escuro no quarto de cima à esquerda; agora o brilho cresce macio até o
+ * ponto mais aceso (~0,4 casa) e cai contínuo para a sombra embaixo à direita.
+ */
+function peleDeCobre(luz: LuzNoCorpo, s: Float32Array, olhar: Olhar): void {
+  puxar(s, COBRE, PESO_DO_COBRE_VELHO)
+  if (olhar === 0) {
+    puxar(s, COBRE_SOMBRA, 0.75 * degrau(0.45, -0.1, luz.direta))
+    puxar(s, COBRE_BRILHO, 0.9 * degrau(0.45, 0.85, luz.direta))
+    return
+  }
   // Metal, não barro: a sombra fecha depressa do lado de lá e a faixa de brilho tem beira firme.
   puxar(s, COBRE_SOMBRA, 0.8 * degrau(0.32, -0.15, luz.direta))
   // A faixa: uma meia-lua entre dois níveis de luz (larga, ela virava uma mancha clara de um quarto do balão).
@@ -148,13 +165,13 @@ function janelasDoQueimador(q: Destilador): PorCima {
 }
 
 /** O fundo do balão que o fogo lambe: escurecido, com fuligem; aceso, ainda guarda o reflexo do fogo. */
-function calorNaPanela(q: Destilador): PorCima {
+function calorNaPanela(q: Destilador, olhar: Olhar): PorCima {
   const { k } = q
   const aceso = q.versao === 'fervendo'
   const cobre = deCobre(q)
   return (v, luz, s) => {
     const z = v.z / k
-    if (cobre) peleDeCobre(luz, s)
+    if (cobre) peleDeCobre(luz, s, olhar)
     puxar(s, CALOR, (cobre ? 0.42 : 0.5) * degrau(cobre ? 28 : 34, 16, z) * (0.7 + 0.6 * ruido(v.ang * 5, z * 0.15)))
     if (aceso) {
       puxar(s, FOGO_FUNDO, 0.35 * degrau(20, 14.5, z))
@@ -195,7 +212,7 @@ function balao(q: Destilador, olhar: Olhar): PecaNaVista[] {
   const parado = q.versao === 'parado'
   const pecas = [
     torneado(comoTanque(q, 'ferro'), olhar, 68100, { perfil: QUEIMADOR, cx, cy, ferro: true, ferrugem: 1.3, porCima: janelasDoQueimador(q) }),
-    torneado(comoTanque(q, 'cobre'), olhar, 68110, { perfil: parado ? PANELA_ABERTA : PANELA, cx, cy, ferro: true, ferrugem: 0.7, porCima: calorNaPanela(q) }),
+    torneado(comoTanque(q, 'cobre'), olhar, 68110, { perfil: parado ? PANELA_ABERTA : PANELA, cx, cy, ferro: true, ferrugem: 0.7, porCima: calorNaPanela(q, olhar) }),
   ]
   if (parado) pecas.push(bocaAberta(q, olhar, cx, cy))
   return pecas
@@ -209,7 +226,7 @@ function noChaoDoCapacete(q: Destilador): [number, number] {
 /** O capacete tirado do balão parado, pousado no chão ao lado dele. */
 function capacete(q: Destilador, olhar: Olhar): PecaNaVista {
   const [cx, cy] = noLugar(q, LUGAR_DO_CAPACETE.x, LUGAR_DO_CAPACETE.y, 0)
-  const pele: PorCima | undefined = deCobre(q) ? (_v, luz, s) => peleDeCobre(luz, s) : undefined
+  const pele: PorCima | undefined = deCobre(q) ? (_v, luz, s) => peleDeCobre(luz, s, olhar) : undefined
   return torneado(comoTanque(q, 'cobre'), olhar, 68115, { perfil: CAPACETE, cx, cy, ferro: true, ferrugem: 0.8, porCima: pele })
 }
 
@@ -229,8 +246,9 @@ function valvula(q: Destilador, olhar: Olhar): PecaNaVista[] {
 function pescoco(q: Destilador, olhar: Olhar): PecaNaVista {
   const caminho = q.versao === 'parado' ? [[-24, -11, 91] as const, ...PESCOCO.slice(3)] : PESCOCO
   const pontos = caminho.map(([x, y, z]) => noLugar(q, x, y, z))
-  // Nas versões de cobre, o mesmo brilho do balão corre o pescoço numa linha fina.
-  return canoLiso(pontos, 5.4 * q.kd, olhar, q.latao, q.matLatao, 68130, 8 * q.k, 0.5, deCobre(q) ? COBRE_BRILHO : undefined)
+  // Nas versões de cobre, o mesmo brilho do balão corre o pescoço numa linha fina, só na 3/4: de cima (rodada 5, 16/12)
+  // ela lia como uma faixa clara solta no meio do pescoço, uma emenda; pela mesma razão, de cima a ferrugem é rala.
+  return canoLiso(pontos, 5.4 * q.kd, olhar, q.latao, q.matLatao, 68130, 8 * q.k, olhar === 1 ? 0.5 : 0.12, deCobre(q) && olhar === 1 ? COBRE_BRILHO : undefined)
 }
 
 /** Tudo, de trás para a frente pelo y já girado; os tubos, a válvula e o pescoço passam por cima. */
