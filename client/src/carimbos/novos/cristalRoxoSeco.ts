@@ -6,7 +6,7 @@ import { ateAElipse, contornos, fundir, lerCampo, LUZ_X, LUZ_Y, ondular, pintarL
  * na beira de uma poça ou embaixo de um vazamento. Uma placa esbranquiçada de
  * sal, rachada, que tinge o piso de roxo em volta, e dela brotam, de um ou dois
  * núcleos, de 5 a 9 lâminas chatas, roxo-leitosas, abertas em leque (as 2 ou 3
- * grandes mais em pé, as miúdas deitadas na volta, e de 2 a 4 miúdas espalhadas
+ * grandes mais em pé, as miúdas deitadas na volta, e 3 ou 4 miúdas espalhadas
  * pela beira do sal, deitadas em rumos diferentes): nenhuma passa de 0,35 casa
  * de comprido nem se levanta mais que uns 0,15 casa na vista de 3/4. É crosta,
  * não drusa. Fosco como sal: as duas facetas de cada lâmina quase não mudam de
@@ -60,9 +60,13 @@ const MIUDA = { menor: 0.052, maior: 0.1 } as const
  * duas pontas numa bolacha): 2 a 4, de 0,12 a 0,15 casa (0,06 a 0,078 unidade), com o pé a `raio` do raio da placa,
  * espalhadas pela frente e pelos lados (atrás, as grandes em pé as cobririam), deitadas quase rentes em rumos
  * sorteados, mais para fora (a ponta passa do sal e lê sobre o piso). Com as 2 ou 3 grandes, nenhuma semente fica com
- * menos de 4 lâminas à vista.
+ * menos de 4 lâminas à vista. Quarta crítica (16/12): na MESA, duas sementes ainda mostravam 1 lâmina só (a miúda de
+ * 0,12 casa vira 3 px e o lilás claro dela some no sal). Agora são 3 ou 4 sempre, de 0,16 a 0,2 casa (0,085 a 0,105
+ * unidade, abaixo das grandes e dos 0,35), com o pé na beira do sal e um contorno mais firme, para cada uma ler solta.
  */
-const DA_BEIRA = { menor: 0.06, maior: 0.078, larga: 1.25, raio: 0.95, deita: 1.15, deitaSobra: 0.2, desvio: 1.4, arco: [-0.2, 1.2] } as const
+const DA_BEIRA = { menor: 0.085, maior: 0.105, larga: 1.35, raio: 1.02, deita: 1.15, deitaSobra: 0.2, desvio: 1.2, arco: [-0.2, 1.2] } as const
+/** O contorno da miúda da beira: mais firme que o das do miolo, para ela não se fundir no sal da crosta na mesa. */
+const CONTORNO_DA_BEIRA = { alfa: 0.9, largura: 0.011 } as const
 /** Até que fração do comprido o sal sobe pela lâmina (na tela) e a acompanha no chão: na miúda da beira, pouco, para a ponta sair sobre o piso. */
 const SAL_NA_LAMINA = { doMiolo: 0.26, daBeira: 0.12 } as const
 const SAL_ATE_NA_BEIRA = 0.3
@@ -192,8 +196,8 @@ function criarLamina(pe: V3, rumo: number, inclina: number, comprido: number, s:
  * deitada para um rumo sorteado (para fora, de lado ou de volta para o miolo).
  */
 function laminasDaBeira(s: number, meioX: number, grandes: number): Lamina[] {
-  // De 2 a 4; com só 2 grandes, 3 ou 4 (uma grande pode ficar atrás da outra, e o tufo nunca mostra menos de 4).
-  const quantas = grandes >= 3 ? 2 + Math.floor(sorteio(s, 5) * 2.99) : 3 + Math.floor(sorteio(s, 5) * 1.99)
+  // 3 ou 4 sempre (uma grande pode ficar atrás da outra, e o tufo nunca mostra menos de 4); com só 2 grandes, 4.
+  const quantas = grandes >= 3 ? 3 + Math.floor(sorteio(s, 5) * 1.99) : 4
   // O raio da placa principal, o mesmo de `campoDaCrosta` (na tela; o y do chão desfaz o achatado).
   const raio = 0.12 + sorteio(s, 90) * 0.015
   const [de, ate] = DA_BEIRA.arco
@@ -310,8 +314,8 @@ function desenharLamina(g: CanvasRenderingContext2D, l: Lamina): void {
   g.fillRect(x0, y0, x1 - x0, y1 - y0)
   g.restore()
   // O contorno na cor da própria lâmina, escurecida.
-  g.strokeStyle = css(LAMINA_CONTORNO, 0.55)
-  g.lineWidth = 0.007
+  g.strokeStyle = css(LAMINA_CONTORNO, l.daBeira ? CONTORNO_DA_BEIRA.alfa : 0.55)
+  g.lineWidth = l.daBeira ? CONTORNO_DA_BEIRA.largura : 0.007
   g.lineJoin = 'round'
   g.beginPath()
   for (const p of silhueta) poligono(g, p)
