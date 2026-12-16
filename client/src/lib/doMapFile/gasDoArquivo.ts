@@ -8,20 +8,17 @@ import type { MapData } from '../../types/map'
 import type { CasasDoGas, GasDaCena, GasPintado, RespostaProntaDoGas } from '../../types/mapa/gas'
 import { respostaDoGas, TETO_DE_CASAS_DO_GAS, TETO_DE_GASES } from '../../regras/gas'
 import { lerCorDoAmbiente } from '../corDoAmbiente'
+import { isRecord } from '../fio/validar'
 import { pisoLido } from '../pisoDaEntidade'
 
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/
-
-function ehRegistro(valor: unknown): valor is Record<string, unknown> {
-  return typeof valor === 'object' && valor !== null && !Array.isArray(valor)
-}
 
 function inteiroPositivo(valor: unknown): number | null {
   return typeof valor === 'number' && Number.isInteger(valor) && valor > 0 ? valor : null
 }
 
 function lerResposta(valor: unknown): RespostaProntaDoGas | undefined {
-  if (!ehRegistro(valor) || typeof valor.ligada !== 'boolean') return undefined
+  if (!isRecord(valor) || typeof valor.ligada !== 'boolean') return undefined
   if (valor.tipo !== 'dano' && valor.tipo !== 'condicao') return undefined
   if (typeof valor.dano !== 'number' || typeof valor.condicao !== 'string' || valor.condicao === '') return undefined
   return respostaDoGas({ ligada: valor.ligada, tipo: valor.tipo, dano: valor.dano, condicao: valor.condicao })
@@ -32,7 +29,7 @@ function lerCasas(valor: unknown): CasasDoGas[] {
   const vistos = new Set<number>()
   const casas: CasasDoGas[] = []
   for (const item of valor) {
-    if (!ehRegistro(item) || typeof item.bits !== 'string' || item.bits === '' || !BASE64.test(item.bits)) continue
+    if (!isRecord(item) || typeof item.bits !== 'string' || item.bits === '' || !BASE64.test(item.bits)) continue
     const piso = pisoLido(item)
     const andar = piso.piso ?? 0
     if (vistos.has(andar)) continue
@@ -43,7 +40,7 @@ function lerCasas(valor: unknown): CasasDoGas[] {
 }
 
 function lerGas(valor: unknown): GasPintado | null {
-  if (!ehRegistro(valor) || typeof valor.id !== 'string' || valor.id === '') return null
+  if (!isRecord(valor) || typeof valor.id !== 'string' || valor.id === '') return null
   const cor = lerCorDoAmbiente(valor.cor)
   const casas = lerCasas(valor.casas)
   if (cor === undefined || casas.length === 0) return null
@@ -58,7 +55,7 @@ function lerGas(valor: unknown): GasPintado | null {
 }
 
 export function lerGasDaCena(valor: unknown): GasDaCena | undefined {
-  if (!ehRegistro(valor) || !Array.isArray(valor.gases)) return undefined
+  if (!isRecord(valor) || !Array.isArray(valor.gases)) return undefined
   const casa = typeof valor.casa === 'number' && Number.isFinite(valor.casa) && valor.casa > 0 ? valor.casa : null
   const colunas = inteiroPositivo(valor.colunas)
   const linhas = inteiroPositivo(valor.linhas)

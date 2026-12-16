@@ -6,7 +6,7 @@ import { drawHazardAreas } from './drawHazards'
 import { texturaDoRuido } from './drawNeblina'
 import { erroNoContexto } from './malhaDoTraco'
 import { AJUSTE_DA_PENUMBRA } from './mapaDePenumbra'
-import { retangulosDoGas, type RetanguloDoGas } from '../regras/gas'
+import { casasDoPiso, retangulosDoGas, type RetanguloDoGas } from '../regras/gas'
 import type { GasDaCena } from '../types/mapa/gas'
 
 /**
@@ -79,7 +79,7 @@ export interface MalhaDoGas {
 export function malhasDoGas(gas: GasDaCena | undefined, piso: number): MalhaDoGas[] {
   if (gas === undefined) return []
   return gas.gases.flatMap((g) => {
-    const doPiso = g.casas.find((c) => (c.piso ?? 0) === piso)
+    const doPiso = casasDoPiso(g, piso)
     if (doPiso === undefined) return []
     return [{ chave: `${g.cor}|${gas.casa}|${gas.colunas}|${doPiso.bits}`, cor: g.cor, retangulos: retangulosDoGas(gas, g, piso) }]
   })

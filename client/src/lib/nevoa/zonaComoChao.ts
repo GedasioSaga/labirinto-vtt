@@ -91,12 +91,12 @@ function chaveDasZonas(zonas: readonly ConcealZone[]): string {
     .join(',')
 }
 
-/** A mesma referência quando nada saiu: quem guarda conta pela lista não refaz nada. */
 /** O gás sem as casas da zona: `{ gas }` com o que sobra, ou `{ gas: undefined }` (o campo sai do recorte). */
 function comGasForaDaZona(gas: GasDaCena, foraDaZona: (p: RegionPoint) => boolean): { gas: GasDaCena | undefined } {
   return { gas: gasOndePassa(gas, foraDaZona) }
 }
 
+/** A mesma referência quando nada saiu: quem guarda conta pela lista não refaz nada. */
 function ficam<T>(lista: T[], fica: (item: T) => boolean): T[] {
   const restam = lista.filter(fica)
   return restam.length === lista.length ? lista : restam

@@ -5,31 +5,29 @@
  */
 import type { MapData } from '../../types/map'
 import type { EfeitoComValor, EfeitosDaPoca, Poca } from '../../types/mapa/pocas'
-import { DANO, ESCORREGA, efeitosLimpos, ehCorDaPoca, ehLiquidoDaPoca, limitarRaioDaPoca, limitarValor, TETO_DE_POCAS, type FaixaDoEfeito } from '../../regras/pocas'
+import { DANO, ESCORREGA, efeitosLimpos, ehCorDaPoca, ehLiquidoDaPoca, limitarRaioDaPoca, TETO_DE_POCAS } from '../../regras/pocas'
+import { limitarNaFaixa, type Faixa } from '../../regras/faixa'
+import { isRecord } from '../fio/validar'
 import { pisoLido } from '../pisoDaEntidade'
-
-function ehRegistro(valor: unknown): valor is Record<string, unknown> {
-  return typeof valor === 'object' && valor !== null && !Array.isArray(valor)
-}
 
 function numeroFinito(valor: unknown): number | null {
   return typeof valor === 'number' && Number.isFinite(valor) ? valor : null
 }
 
-function efeitoLido(valor: unknown, faixa: FaixaDoEfeito): EfeitoComValor | undefined {
-  if (!ehRegistro(valor) || typeof valor.ligado !== 'boolean') return undefined
+function efeitoLido(valor: unknown, faixa: Faixa): EfeitoComValor | undefined {
+  if (!isRecord(valor) || typeof valor.ligado !== 'boolean') return undefined
   const numero = numeroFinito(valor.valor)
-  return { ligado: valor.ligado, valor: numero === null ? faixa.padrao : limitarValor(numero, faixa) }
+  return { ligado: valor.ligado, valor: numero === null ? faixa.padrao : limitarNaFaixa(numero, faixa) }
 }
 
 function efeitosLidos(valor: unknown): EfeitosDaPoca | undefined {
-  if (!ehRegistro(valor)) return undefined
+  if (!isRecord(valor)) return undefined
   const lidos = efeitosLimpos({ avisaAoPisar: valor.avisaAoPisar === true, escorrega: efeitoLido(valor.escorrega, ESCORREGA), dano: efeitoLido(valor.dano, DANO) })
   return Object.keys(lidos).length > 0 ? lidos : undefined
 }
 
 function lerPoca(valor: unknown): Poca | null {
-  if (!ehRegistro(valor)) return null
+  if (!isRecord(valor)) return null
   const x = numeroFinito(valor.x)
   const y = numeroFinito(valor.y)
   const raio = numeroFinito(valor.raio)

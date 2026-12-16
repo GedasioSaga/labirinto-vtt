@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import type { GasPintado, RespostaProntaDoGas } from '../types/mapa/gas'
-import { COR_PADRAO_DO_GAS, DANO_DO_GAS, limitarNaFaixa, PINCEL_DO_GAS, quantasCasas, respostaDoGas } from '../regras/gas'
+import { COR_PADRAO_DO_GAS, DANO_DO_GAS, PINCEL_DO_GAS, quantasCasas, respostaDoGas } from '../regras/gas'
+import { limitarNaFaixa } from '../regras/faixa'
 import { LISTA_DA_FABRICA } from '../lib/condicoes/fabrica'
 import { CORES_DO_AMBIENTE } from '../lib/corDoAmbiente'
 import { useMapStore } from '../stores/mapStore'

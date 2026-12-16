@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import type { EfeitoComValor, EfeitosDaPoca, LiquidoDaPoca, Poca } from '../types/mapa/pocas'
-import { corDaPoca, DANO, efeitosLimpos, ESCORREGA, LIQUIDOS_DA_POCA, limitarValor, ORDEM_DOS_LIQUIDOS, RAIO_MAXIMO_DA_POCA, RAIO_MINIMO_DA_POCA, type FaixaDoEfeito } from '../regras/pocas'
+import { corDaPoca, DANO, efeitosLimpos, ESCORREGA, LIQUIDOS_DA_POCA, ORDEM_DOS_LIQUIDOS, RAIO_MAXIMO_DA_POCA, RAIO_MINIMO_DA_POCA } from '../regras/pocas'
+import { limitarNaFaixa, type Faixa } from '../regras/faixa'
 import { useMapStore } from '../stores/mapStore'
 import { useFerramentaDaPoca } from '../stores/ferramentaDaPoca'
 import { TOOL_HINTS } from './labels'
@@ -30,7 +31,7 @@ interface EfeitoComNumeroProps {
   rotulo: string
   unidade: string
   efeito: EfeitoComValor | undefined
-  faixa: FaixaDoEfeito
+  faixa: Faixa
   aoMudar: (efeito: EfeitoComValor) => void
 }
 
@@ -57,7 +58,7 @@ function EfeitoComNumero({ rotulo, unidade, efeito, faixa, aoMudar }: EfeitoComN
           disabled={!ligado}
           onChange={(event) => {
             const numero = Number(event.target.value)
-            if (Number.isFinite(numero) && event.target.value !== '') aoMudar({ ligado, valor: limitarValor(numero, faixa) })
+            if (Number.isFinite(numero) && event.target.value !== '') aoMudar({ ligado, valor: limitarNaFaixa(numero, faixa) })
           }}
         />
       </div>

@@ -1,5 +1,6 @@
 import { create } from 'zustand'
-import { COR_PADRAO_DO_GAS, limitarNaFaixa, PINCEL_DO_GAS } from '../regras/gas'
+import { COR_PADRAO_DO_GAS, PINCEL_DO_GAS } from '../regras/gas'
+import { limitarNaFaixa } from '../regras/faixa'
 
 /**
  * A FERRAMENTA GÁS do mestre (Perigo › Gás; `pixi/gasNoEditor.ts`, `components/GasControls.tsx`):

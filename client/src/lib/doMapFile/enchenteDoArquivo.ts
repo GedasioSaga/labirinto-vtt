@@ -6,23 +6,20 @@
 import type { MapData } from '../../types/map'
 import type { EnchenteDaAgua } from '../../types/mapa/chaoEAgua'
 import { enchenteParaGravar, nivelValido, segundosValidos } from '../agua/enchente'
-
-function ehRegistro(valor: unknown): valor is Record<string, unknown> {
-  return typeof valor === 'object' && valor !== null && !Array.isArray(valor)
-}
+import { isRecord } from '../fio/validar'
 
 function nivelLido(valor: unknown): number | undefined {
   return typeof valor === 'number' && Number.isFinite(valor) ? nivelValido(valor) : undefined
 }
 
 function pontoLido(valor: unknown): { x: number; y: number } | undefined {
-  if (!ehRegistro(valor)) return undefined
+  if (!isRecord(valor)) return undefined
   const { x, y } = valor
   return typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y) ? { x, y } : undefined
 }
 
 export function lerEnchenteDoArquivo(valor: unknown): EnchenteDaAgua | undefined {
-  if (!ehRegistro(valor)) return undefined
+  if (!isRecord(valor)) return undefined
   const de = nivelLido(valor.de)
   const ate = nivelLido(valor.ate)
   const { sala, segundos } = valor

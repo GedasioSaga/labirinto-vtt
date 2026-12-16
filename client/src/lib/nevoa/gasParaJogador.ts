@@ -7,14 +7,14 @@
  * resposta pronta, a marca de segredo nem as casas de outro andar.
  */
 import type { GasDaCena, GasPintado } from '../../types/mapa/gas'
-import { bitsQuePassam } from '../../regras/gas'
+import { bitsQuePassam, casasDoPiso } from '../../regras/gas'
 
 export function gasParaJogador(gas: GasDaCena | undefined, piso: number, mostra: (centro: { x: number; y: number }) => boolean): GasDaCena | undefined {
   if (gas === undefined) return undefined
   const gases: GasPintado[] = []
   for (const g of gas.gases) {
     if (g.secret === true) continue
-    const doAndar = g.casas.find((c) => (c.piso ?? 0) === piso)
+    const doAndar = casasDoPiso(g, piso)
     const bits = doAndar === undefined ? null : bitsQuePassam(gas, doAndar, mostra)
     if (bits === null) continue
     gases.push({ id: `gas-${gases.length + 1}`, cor: g.cor, casas: [{ ...(piso === 0 ? {} : { piso }), bits }] })

@@ -5,18 +5,12 @@
  * desta pasta.
  */
 import type { CasasDoGas, GasDaCena, GasPintado, RespostaProntaDoGas } from '../types/mapa/gas'
-
-/** A faixa de um número da ferramenta: o mínimo, o máximo e o valor com que nasce. */
-export interface FaixaDoGas {
-  readonly minimo: number
-  readonly maximo: number
-  readonly padrao: number
-}
+import { limitarNaFaixa, type Faixa } from './faixa'
 
 /** O pincel, em casas de lado. */
-export const PINCEL_DO_GAS: FaixaDoGas = { minimo: 1, maximo: 8, padrao: 2 }
+export const PINCEL_DO_GAS: Faixa = { minimo: 1, maximo: 8, padrao: 2 }
 /** O dano da resposta e do botão da pergunta. */
-export const DANO_DO_GAS: FaixaDoGas = { minimo: 1, maximo: 99, padrao: 2 }
+export const DANO_DO_GAS: Faixa = { minimo: 1, maximo: 99, padrao: 2 }
 /** Casas da grade da cena: 512 x 512 passa de qualquer mapa da mesa e fica em 32 KB por andar de um gás. */
 export const TETO_DE_CASAS_DO_GAS = 512 * 512
 /** Gases (cores) por cena: mais que isto vira peso sem ganho para a mesa (o arquivo corta, o pincel recusa). */
@@ -49,11 +43,6 @@ export interface RetanguloDoGas {
   y: number
   w: number
   h: number
-}
-
-export function limitarNaFaixa(valor: number, faixa: FaixaDoGas): number {
-  if (!Number.isFinite(valor)) return faixa.padrao
-  return Math.min(faixa.maximo, Math.max(faixa.minimo, Math.round(valor)))
 }
 
 /* ------------------------------------------------------------ grade de bits */
@@ -102,7 +91,8 @@ function vazio(bits: Uint8Array): boolean {
   return bits.every((b) => b === 0)
 }
 
-function casasDoPiso(gas: GasPintado, piso: number): CasasDoGas | undefined {
+/** As casas de um gás num andar (o térreo é `piso` ausente). */
+export function casasDoPiso(gas: GasPintado, piso: number): CasasDoGas | undefined {
   return gas.casas.find((c) => (c.piso ?? 0) === piso)
 }
 

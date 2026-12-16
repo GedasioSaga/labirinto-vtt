@@ -3,6 +3,7 @@
  * Pura: entra dado, sai resposta. Quem chama está no `CLAUDE.md` desta pasta.
  */
 import type { EfeitosDaPoca, LiquidoDaPoca, Poca } from '../types/mapa/pocas'
+import { limitarNaFaixa, type Faixa } from './faixa'
 
 export const RAIO_MINIMO_DA_POCA = 0.3
 export const RAIO_MAXIMO_DA_POCA = 3
@@ -10,15 +11,9 @@ export const RAIO_PADRAO_DA_POCA = 1
 /** Mais poças que isto num mapa vira peso na tela do jogador sem ganho para a mesa (o arquivo corta, a ferramenta recusa). */
 export const TETO_DE_POCAS = 300
 
-/** A faixa de um efeito com valor, e o valor com que ele liga da primeira vez. */
-export interface FaixaDoEfeito {
-  readonly minimo: number
-  readonly maximo: number
-  readonly padrao: number
-}
-
-export const ESCORREGA: FaixaDoEfeito = { minimo: 1, maximo: 5, padrao: 1 }
-export const DANO: FaixaDoEfeito = { minimo: 1, maximo: 99, padrao: 2 }
+/** A faixa de cada efeito com valor (`faixa.ts`): o padrão é o valor com que ele liga da primeira vez. */
+export const ESCORREGA: Faixa = { minimo: 1, maximo: 5, padrao: 1 }
+export const DANO: Faixa = { minimo: 1, maximo: 99, padrao: 2 }
 
 export interface DadosDoLiquido {
   nome: string
@@ -65,12 +60,6 @@ export function limitarRaioDaPoca(casas: number): number {
   return Math.round(dentro * 10) / 10
 }
 
-/** O valor de um efeito dentro da faixa dele, inteiro. */
-export function limitarValor(valor: number, faixa: FaixaDoEfeito): number {
-  if (!Number.isFinite(valor)) return faixa.padrao
-  return Math.min(faixa.maximo, Math.max(faixa.minimo, Math.round(valor)))
-}
-
 /**
  * Os efeitos como vão para o mapa e o arquivo: "Avisa ao pisar" só quando ligado
  * (desligado não deixa `false` gravado) e o efeito com valor só quando existe.
@@ -112,8 +101,8 @@ export function efeitosLigados(efeitos: EfeitosDaPoca | undefined): EfeitoLigado
   if (efeitos === undefined) return []
   const ligados: EfeitoLigado[] = []
   if (efeitos.avisaAoPisar === true) ligados.push({ tipo: 'avisa' })
-  if (efeitos.escorrega?.ligado === true) ligados.push({ tipo: 'escorrega', casas: limitarValor(efeitos.escorrega.valor, ESCORREGA) })
-  if (efeitos.dano?.ligado === true) ligados.push({ tipo: 'dano', valor: limitarValor(efeitos.dano.valor, DANO) })
+  if (efeitos.escorrega?.ligado === true) ligados.push({ tipo: 'escorrega', casas: limitarNaFaixa(efeitos.escorrega.valor, ESCORREGA) })
+  if (efeitos.dano?.ligado === true) ligados.push({ tipo: 'dano', valor: limitarNaFaixa(efeitos.dano.valor, DANO) })
   return ligados
 }
 
