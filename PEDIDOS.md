@@ -18,6 +18,10 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
     - Zonas? "Uso + padrão", a opção recomendada.
     Plano em `docs/planos/cidade-viva/PLANO.md`, com as partes 1 a 4.
     **Mais um, 17/12 22:43 (hora do `date`), literal:** "Seria legal tambem, interior de casa ter tipo alguns interiores pre prontos para eu não ter que ficar montando um a um tipo aqui na vila tasmaturi tem duas casa não tem nada, seria legal poder clicar e escolher um modelo e eu ir mudando." (print da Vila Tasmaturi, com duas casas vazias.) Vira a frente (g): interiores prontos.
+    **Ideias futuras do conselho, volta 1 do plano, 17/12 23:04 (decisão do Claude: não entram agora, para não gastar a folga de 0,2 ms do mestre):**
+    - cena do crime com Bagunça de 0 a 100% e pista oculta;
+    - "Mobiliar salas vazias" da cena e por zona: entra na versão das zonas só se a cota de ms provar folga;
+    - Taverna e Loja mobiliadas levando a "Marcar estabelecimento" e "Pôr a equipe": depois de a População ficar estável.
     Fila: (a) prédio no programa (sobrado, apartamento, fachada, corte, ficha sempre visível); (b) zonas de uso (moradia, comércio, porto, obra, parque); (c) NPC senta na cadeira e usa a mesa (loja, taverna); (d) mapa de até 1000x1000 (continente); (e) objetos modernos para investigação no ano atual; (f) categorias do catálogo melhores. O protótipo sai do conselho (regra "protótipo aprovado encerra"); os defeitos dele viram requisito da construção.
   - **Ok do dono + pedido novo, 17/12 21:41 (hora do `date`), literal:** "Sim faz um prototipo, outra coisa hoje as salas são só salas como se fossem casa de 1 andar, tem como fazer salas que parecem predios? pode fazer no prototipo tambem". Protótipo em `docs/design/imersao/populacao/` (designer-opus), com a aba População e a sala-prédio (andares, fachada, telhado); passa pelo conselho (máx. 3 voltas) antes de ir ao dono.
 

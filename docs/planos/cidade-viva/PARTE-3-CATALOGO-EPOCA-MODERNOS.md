@@ -84,8 +84,7 @@ Regra para objeto novo (vai no `CLAUDE.md` de `lib/mobilia`):
 - Roupa da gente de fundo e fachada dos prédios (partes 1 e 2) seguem `MapData.epoca`. Recomendação: cada prédio e cada grupo de gente pode ter a própria época, e ausente segue a cena. Quem desenha e quem guarda esse campo do prédio ou da gente são as partes 1 e 2.
 
 ## A marca de uso: assento e mesa (para a parte 1)
-- Arquivo novo `client/src/lib/mobilia/usoDoObjeto.ts`: `USO_DO_OBJETO`, um registro parcial do tipo para `{ assento: { lugares } }` ou `{ mesa: true }`, mais a função `usoDoObjeto(tipo)`. Puro, sem React, Pixi nem store.
-- Esta parte preenche quem é assento e quem é mesa: os 14 de Mesas e assentos, os bancos (bancoDePraca, bancoCorrido, bancoDeTronco, bancoDePedra, bancosDeCapela), o balcão da taverna, a cadeira giratória e os novos (banco de espera, longarina, banquinho de balcão, mesa de lanchonete, mesa de interrogatório).
+- Quem cria e preenche `client/src/lib/mobilia/usoDoObjeto.ts` é a C1 da parte 1, na Onda 0 (28 tipos: assento com `lugares`, mesa e balcão, com a frente; lista numerada lá). Esta parte só acrescenta, pelo integrador, a linha de cada peça nova que senta ou apoia (banco de espera, longarina, banquinho de balcão, mesa de lanchonete, mesa de interrogatório, mesa de escritório, e a `mesaComComputador` no M1).
 - A pose e o lado de onde a pessoa senta, pelo giro do móvel, são da parte 1 (`client/src/regras/`).
 - Para as zonas (parte 2), as categorias que cada zona puxa: moradia = Casa; comércio = Loja e mercado, Feira e barraca, Taverna, Escritório; porto = Porto e navio, Armazenagem, Veículos; obra = Obra e canteiro, Destroços; parque = Jardim, Lazer, Rua e calçada. Se a parte 2 quiser a etiqueta rico/médio/pobre, ela usa o mesmo molde num arquivo dela.
 
@@ -106,24 +105,24 @@ Regra para objeto novo (vai no `CLAUDE.md` de `lib/mobilia`):
 Ordem: M7 e M1 juntos primeiro. Com o que já existe (carro, poste, semáforo, hidrante, banheiro, sofá, mesa de autópsia), eles dão a primeira cena jogável: o local do crime e a delegacia. Depois vêm M8 e M9, M2 e M3, M4 e M5, e por fim M6 e M10.
 
 Como cada lote é feito (o molde dos lotes de 11/11 e 14/11):
-- A lista numerada de cada lote fica em `tmp/cidade-viva/lote-Mx/LISTA.md`.
-- Desenhistas (`designer-opus`, xhigh) com 3 ou 4 objetos cada. Cada um escreve só em arquivo novo em `client/src/texturas/meioTermo/moveis/` (o objeto complexo ganha a pasta `do<Nome>/`) e gera a própria folha com `moveis/folhaDeObjetosNovos.test.ts`, em `tmp/cidade-viva/lote-Mx/<letra>/folha.png`. A sessão principal olha a folha e aceita, e a folha vai também para a página do dono.
+- A lista numerada de cada lote fica em `tmp/cidade-viva/lote-Mx/LISTA.md` e é escrita **antes** da onda em que o lote é desenhado; sem a LISTA, o desenhista não começa.
+- Desenhistas (`designer-opus`, xhigh) com 3 ou 4 objetos cada. Na onda, o W3 é **1 desenhista** por vez (ele conta como escritor); o lote de 10 a 14 objetos anda em sequência dentro da onda. Cada um escreve só em arquivo novo em `client/src/texturas/meioTermo/moveis/` (o objeto complexo ganha a pasta `do<Nome>/`) e gera a própria folha com `moveis/folhaDeObjetosNovos.test.ts`, em `tmp/cidade-viva/lote-Mx/<letra>/folha.png`. A sessão principal olha a folha e aceita, e a folha vai também para a página do dono.
 - Um integrador único (`programador-frontend`) registra o lote nos arquivos que todos dividem: `lib/mobilia/tipos.ts`, `pecasNovas.ts`, a tabela de grupos, `epocaDoObjeto.ts`, `usoDoObjeto.ts`, `moveis/index.ts`, `moveis/contexto.ts`, `components/icons.tsx` (leia com offset) e, se precisar, `materiais.ts` e `tresQuartos.ts`. O integrador roda só o `tsc`.
 - No fim de cada par de lotes: atualizar a impressão digital da pintura (`moveis/doMotor/pinturaDoMotor.test.ts`, commit "refresh the furniture paint fingerprint") e a auditoria item por item contra a LISTA (`verificador-realidade`). No fim de tudo, a vitrine numerada.
 - Arte original. Nenhuma marca real: a polícia, o mercado e o banco ganham emblema inventado.
 
 ## Etapas
-1. Partir a tabela de grupos. `gruposDoObjeto.ts` vira fachada, e `lib/mobilia/doGrupoDoObjeto/` ganha `grupos.ts`, `grupoPorTipo.ts`, `palavras.ts` e `busca.ts`. Agente: `programador`. Pronto quando: guarda e `tsc` passam, cada arquivo tem menos de 1.000 linhas e o painel continua igual.
+1. Partir a tabela de grupos (Onda 0, W3). `gruposDoObjeto.ts` vira fachada, e `lib/mobilia/doGrupoDoObjeto/` ganha `grupos.ts`, `grupoPorTipo.ts`, `palavras.ts` e `busca.ts`. Agente: `programador`. Pronto quando, verificável: antes de partir, um teste de caracterização grava `grupoDoObjeto(tipo)` dos 449 tipos; depois, os 449 saem iguais. Ficam verdes `client/src/lib/toolVariants.test.ts` e `client/src/components/Toolbar.test.tsx`, sem mudar número. Guarda e `tsc` passam, e cada arquivo tem menos de 1.000 linhas.
 2. Arrumar as categorias como na tabela. Arquivos: `doGrupoDoObjeto/grupos.ts`, `grupoPorTipo.ts`, `lib/toolVariants.test.ts`, `components/Toolbar.test.tsx`. Pronto quando: soma 449, nenhum em "Outros" que antes tinha grupo e o mapa de teste abre igual.
-3. Época e uso. Arquivos novos `epocaDoObjeto.ts` e `usoDoObjeto.ts`, preenchidos, e o `lib/mobilia/CLAUDE.md` novo. 1 teste: todo tipo do catálogo tem grupo e época declarados. Agente: `operario`. Pronto quando: o teste passa e a parte 1 consegue importar `usoDoObjeto`.
+3. Época (Onda 2). Arquivo novo `epocaDoObjeto.ts`, preenchido, e o `lib/mobilia/CLAUDE.md` novo. O `usoDoObjeto.ts` já existe (C1). 1 teste: todo tipo do catálogo tem grupo e época declarados. Agente: `operario`. Pronto quando: o teste passa.
 4. Época da cena e o filtro. Arquivos: `types/mapa/` (`epoca`), a ficha da cena, `EscolhaDoObjeto.tsx` com o seu css, e o recorte que vai ao jogador. Agente: `programador-frontend`. Pronto quando: a jornada só de cliques passa (vista vermelha antes), e ela abre o painel, escolhe Moderno, vê Castelo sumir, busca "trono", acha em "De outra época" e põe no mapa. O mapa antigo abre com o filtro em Tudo.
-5. Lotes M7 e M1. Os desenhistas começam já, em paralelo com as etapas 1 a 4; o integrador começa depois da 3. Pronto quando: 22 objetos no catálogo, folhas aceitas, a impressão digital está em dia e a cena de investigação montada na vitrine.
+5. Lotes M7 e M1. O desenho do M7 é da Onda 1 e o do M1, da Onda 2 (1 desenhista em cada); a integração dos dois é da Onda 3, depois da etapa 3. Pronto quando: 22 objetos no catálogo, folhas aceitas, a impressão digital está em dia e a cena de investigação montada na vitrine.
 6. Lotes M8 e M9, M2 e M3, M4 e M5, M6 e M10, no mesmo molde. Pronto quando: 104 objetos e a auditoria contra as listas sem falta.
 7. Fecho: vitrine numerada para o dono, teste da campanha, auditoria contra o pedido literal e publicação.
 
 ## O que anda em paralelo
-- Desenhistas de qualquer lote, a qualquer hora: só escrevem arquivo novo. Teto: 5 agentes em voo, contando o integrador.
-- A etapa 3 anda junto com a 1 e a 2, porque mexe só em arquivo novo.
+- O desenhista do lote é o W3 da onda (1 por vez, com a LISTA pronta antes) e só escreve arquivo novo. Teto: 5 agentes em voo e 3 escritores, contando o desenhista e o integrador. As ondas estão no `PLANO.md`.
+- A etapa 3 anda junto com a 2, porque mexe só em arquivo novo.
 - Em sequência, um escritor por vez: etapa 1, depois 2, depois cada integração, porque todas mexem na mesma tabela. A etapa 4 anda junto com as integrações, sem arquivo em comum.
 - Combinar com as partes 1 e 2: `tipos.ts`, `pecasNovas.ts` e `icons.tsx` são de um integrador por vez entre as três partes. Commit só dos próprios caminhos.
 

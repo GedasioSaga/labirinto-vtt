@@ -18,11 +18,12 @@ As partes 2 (zonas, População, censo e continente) e 3 (catálogo, época e ob
    Por quê: com uma conta só, o mestre e a página não divergem, e a porta secreta não aparece na fachada da jogadora.
 4. **A ficha nunca fica tapada e o clique é sempre da ficha.** O prédio que cobre uma ficha fica translúcido (véu com valor), como `lib/mobilia/construcaoComFichaAtras.ts` já faz com a construção. A fachada é só desenho: não pega clique (`eventMode` none), então o clique continua indo à ficha, depois à sala pelo chão, como hoje.
    Na jogadora, o véu sai só das fichas que estão no pacote dela. Senão, um prédio que ficasse translúcido sem motivo entregaria a ficha escondida.
-5. **O que serve para sentar é dado do catálogo, não regra pela forma.** O arquivo novo `lib/mobilia/usoDoObjeto.ts` tem uma tabela por `TipoMobilia`, no molde de `GRUPO_DO_OBJETO`. Ela diz o papel de cada tipo (`assento`, `banco` com N lugares, `mesa`, `atende`, `trabalha`, `deita`) e a frente da peça.
+5. **O que serve para sentar é dado do catálogo, não regra pela forma.** O arquivo novo `lib/mobilia/usoDoObjeto.ts` tem uma tabela por `TipoMobilia`, no molde de `GRUPO_DO_OBJETO`. Ela diz o papel de cada tipo (`assento`, com `lugares`; `mesa`; `balcao`) e a frente da peça. Só esses três papéis (veja a C1); `atende`, `trabalha` e `deita` ficam em `lib/vida/jeitos/moveis.ts` como hoje.
    A geometria sai do objeto no mapa (x, y, giro, tamanho). Uma cadeira a até 1,5 casa de uma mesa olha para a mesa; sem mesa, olha para a frente dela.
    Por quê: pela forma, um caixote viraria cadeira. Com a tabela, a parte 3 só acrescenta uma linha por cadeira, banco ou mesa moderna. Ela também substitui as listas `SENTA`/`ATENDE`/`TRABALHA`/`DEITA` de `lib/vida/jeitos/moveis.ts`: uma coisa, um lugar.
 6. **A Rotina de NPC usa o mesmo mecanismo.** O `conversa` do palpite (`jeitos/palpite.ts`) passa a escolher um assento da mesa, e a ficha com vida fica nele, olhando a mesa.
    A ocupação dos assentos é uma só para a cena, é da sessão e fica no `vidaStore`. A ficha com vida tem prioridade: o figurante que está no lugar dela levanta.
+   **Escada:** na 1ª versão, o figurante senta só no piso da área dele, e a ficha com vida só no piso em que está. A busca de assento filtra pelo piso e não usa a escada `levaAoPiso`. Subir a escada para sentar no andar de cima vai ao PEDIDOS como ideia.
    A ficha (o disco) não muda de desenho ao sentar, só de lugar e de olhar. O boneco sentado é só do figurante.
 7. **Sentar é mais um fazer da área: `senta`.** Ele entra em `FAZERES_DA_GENTE`, com a opção `senta: { ligado, minS 20, maxS 90 }` na `AreaDeGente`.
    Sem assento livre, a pessoa passeia, como os outros fazeres. Mapa ou app antigo que lê `senta` cai em `passeia` pelo leitor tolerante.
@@ -67,16 +68,20 @@ Ausente quer dizer os padrões acima, mas só para a sala que tem `predio`. Mapa
 **A5. A jogadora.** Arquivos: `lib/nevoa/faseDoPacote.ts` (`predio` e efeitos só junto da silhueta com teto, como a `chamine`), `player/vista/` (o mesmo renderer), o bloco novo em `net/hostSession.vidaSecreta.test.ts` ou num `fogFilter.predio.test.ts` novo.
 - Pronto quando, caso 1: a sala secreta com prédio não sai, e o "figurante abre" não sai.
 - Pronto quando, caso 2: o véu não acende por ficha fora do pacote. E a Visão de jogador mostra o corte só com a ficha dela dentro.
+- **A placa** (`predio.placa`) só vai à jogadora depois de ela ver o prédio pela primeira vez: alguma casa da face sul já está na exploração dela. Antes disso o `predio` vai sem `placa`; depois, a placa fica, como o mapa explorado. Pronto quando, teste de segredo (no mesmo arquivo): (a) a silhueta com teto no pacote, mas a face sul nunca vista: sem `placa`; (b) a jogadora viu a fachada e saiu da vista: a `placa` continua; a sala secreta com prédio nunca manda a placa.
 
-**A6. A medida.** O harness `client/desempenho/rotina-no-app/` (janela.ts) roda com 80 figurantes, 30 fichas, 5 jogadoras, 30 prédios e a noite ligada, gravando em `docs/desempenho/cidade-viva/`.
-- Pronto quando: p95 ≤ 17 ms; nenhuma tarefa ≥ 200 ms; pintura de fachada ≤ 50 ms por tarefa; o corte de 10 prédios ao mesmo tempo não passa de 17 ms.
+**A6. A medida.** A cidade cheia (`client/desempenho/rotina-no-app/cidadeCheia.ts`, arquivo novo; o `janela.ts` não é tocado, veja o `PLANO.md`) roda com 80 figurantes, 30 fichas, 5 jogadoras, 30 prédios e a noite ligada, gravando em `docs/desempenho/cidade-viva/`.
+- Pronto quando: o mestre fica na cota (A 1,0 ms sobre a base); a aba da jogadora tem p95 ≤ 17 ms; nenhuma tarefa ≥ 200 ms; pintura de fachada ≤ 50 ms por tarefa; o corte de 10 prédios ao mesmo tempo não passa de 17 ms.
 
-**C1. A tabela de uso.** Arquivos: `lib/mobilia/usoDoObjeto.ts` (novo); `lib/vida/jeitos/moveis.ts` passa a ler a tabela.
-- Pronto quando: `jeitos/palpite.test.ts` (o robô de 24 lugares) segue verde sem mudar número; `tsc` limpo.
+**C1. A tabela de uso (Onda 0, porque a V1 dos interiores precisa dela).** Arquivos: `lib/mobilia/usoDoObjeto.ts` (novo); em `lib/vida/jeitos/moveis.ts`, a lista `SENTA` e o balcão do `ATENDE` passam a ler a tabela (as barracas, `TRABALHA` e `DEITA` ficam como estão). Só assentos, mesas e balcões, 28 tipos, cada um com a frente:
+- Assentos (1 lugar, salvo dito): 1 `cadeira`, 2 `cadeiraDeEspaldarAlto`, 3 `cadeiraRemendada`, 4 `cadeiraDePlastico`, 5 `cadeiraGiratoria`, 6 `cadeiraDeFerro`, 7 `cadeiraDeInterrogatorio`, 8 `banqueta`, 9 `poltrona`, 10 `tronoReal`, 11 `sofa` (2), 12 `bancoCorrido` (3), 13 `bancoDePraca` (2), 14 `bancoDeTronco` (2), 15 `bancoDePedra` (2), 16 `bancosDeCapela` (3).
+- Mesas: 17 `mesa`, 18 `mesaQuadrada`, 19 `mesaRedonda`, 20 `mesaDeCaixote`, 21 `mesaDeFerro`, 22 `mesaDePatio`, 23 `mesaDeJogo`, 24 `mesaDeBanquete`, 25 `mesaDoCarcereiro`, 26 `mesinhaDeCela`.
+- Balcões: 27 `balcao`, 28 `balcaoDeTaverna`.
+- Pronto quando: `jeitos/palpite.test.ts` (o robô de 24 lugares) segue verde; se um dos 7 tipos que não estavam em `SENTA` mudar um número, o commit diz qual e por quê; `tsc` limpo. A `mesaComComputador` continua `trabalha` e entra na tabela só com o M1.
 
-**C2. Os assentos da sala.** Arquivos: `lib/vida/assentos.ts` e `assentos.test.ts` (novos). Para cada assento, a regra dá o ponto de sentar, o ponto de chegada livre ao lado e para onde olha; o cache é um WeakMap pelos `props`, como `gente/lugar.ts`.
-- Pronto quando, caso 1: a cadeira ao lado da mesa olha a mesa, e a girada também.
-- Pronto quando, caso 2: o banco corrido dá N lugares, e a cadeira sem chegada livre não conta.
+**C2. Sentar é regra pura.** Arquivos: `regras/vida/assentos.ts` e `assentos.test.ts` (novos, muro `regras-puras`), `regras/CLAUDE.md`. Para cada assento, a regra dá o ponto de sentar, o ponto de chegada livre ao lado, para onde olha e o piso. A mesma função serve ao mestre (onde sentar) e à jogadora (como desenhar o sentado que chega em `vida.sentados`). O cache (WeakMap pelos `props`, como `gente/lugar.ts`) fica fora da regra, em `lib/vida/assentosDaCena.ts`.
+- Pronto quando, caso 1: a cadeira ao lado da mesa olha a mesa, e a girada também; o banco corrido dá N lugares, e a cadeira sem chegada livre não conta.
+- Pronto quando, caso 2: o mestre e a jogadora dão o mesmo resultado. A regra roda no mapa inteiro do mestre e no mapa recortado da jogadora (`pacoteDoRecorte`), e cada assento que ela vê sai com o mesmo ponto, o mesmo olhar e o mesmo piso.
 
 **C3. O figurante senta.** Arquivos: `types/mapa/genteDeFundo.ts` (`senta`), `lib/vida/tipos.ts` (`Figurante.sentadoEm`), `gente/fazer.ts`, `gente/passo.ts`, `stores/vidaStore.ts` (a ocupação).
 - O figurante anda até a chegada, desliza 0,3 s até o assento, fica pelo tempo sorteado e levanta para a chegada. O susto levanta na hora.
@@ -114,7 +119,7 @@ Ausente quer dizer os padrões acima, mas só para a sala que tem `predio`. Mapa
 ## O que vai à jogadora pela rede, e o que nunca vai
 
 - **Vai:**
-  - o `predio` da sala (andares, jeito, material, cor, altura do andar), só junto da silhueta com teto que ela já recebe;
+  - o `predio` da sala (andares, jeito, material, cor, altura do andar), só junto da silhueta com teto que ela já recebe; a `placa`, só depois de ela ver a fachada uma vez (A5);
   - os efeitos de desenho (altura, sombra, janelas, corte, véu);
   - `vida.sentados`: os números sorteados dos figurantes sentados que estão à vista.
 - **Nunca vai:**
