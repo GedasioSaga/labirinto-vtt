@@ -108,6 +108,10 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
       - corrente de 1 dono até a Casa de família aparecer no app;
       - tela com "Dividir em cômodos", "Outra planta" e "Outros móveis" separados, Ctrl+Z por troca e "Tirar a planta";
       - a folha das plantas mostrada ao dono no chat antes da tela.
+    - **Conselho do plano, volta 2, 18/12 ~08:20:** o Executor APROVA; o Contrário e o De Fora dão FALTA. Furos: a conta em dobro do crescimento e, na casa pobre de 31x15, ~120 casas vazias de pátio, mais textos da tela.
+      Consertado em d5e88812d: tabela de programa sem repetição, anexos mobiliados (Estábulo, Paiol e Quintal com peças que já existem), régua de vazio em todo lugar e a colagem tirando a marca da planta.
+    - **Volta 3, 18/12 08:31 (hora do `date`): APROVA** (Contrário e De Fora). As ressalvas foram para o P5 e o P7a (4ee00a6d6).
+    - Construção começou às ~08:25 com dois escritores em caminhos disjuntos: o P4 (tapete embaixo, banheira no canto, bancada em linha ou L) e o P0 (contrato das marcas).
   - **Ok do dono + pedido novo, 17/12 21:41 (hora do `date`), literal:** "Sim faz um prototipo, outra coisa hoje as salas são só salas como se fossem casa de 1 andar, tem como fazer salas que parecem predios? pode fazer no prototipo tambem". Protótipo em `docs/design/imersao/populacao/` (designer-opus), com a aba População e a sala-prédio (andares, fachada, telhado); passa pelo conselho (máx. 3 voltas) antes de ir ao dono.
 
 - **0.6.48 PUBLICADA, 16/12 15:15 (hora do `date`).** O `latest.json` público diz 0.6.48 (pub_date 18:11Z), conferido por fora às 15:17. Ramo `release/0.6.48`: corte `77da1a76b` e bump `da255418d`. Leva os três "Sim" de 14:16 (a tela do mestre sem travadas, a pegada molhada com casas, o elevador nos efeitos do mapa), o conserto da faixa da abertura da vista e os testes atualizados. **Provas:** tsc do app e do e2e com 0 erro; guarda OK; vitest focado 267/267; e2e clima-com-cor 1 passed; `conferir-repo-publico` com "nada bloqueia"; trava da campanha passou; assinatura confere. Disco: começou com 7,1 GB, mínimo de 4,14 GB, fim com 7,7 GB.
