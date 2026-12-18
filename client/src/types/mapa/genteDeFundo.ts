@@ -43,3 +43,27 @@ export interface SustoDaGente {
 export const SUSTO_DA_GENTE_PADRAO: Readonly<SustoDaGente> = { ligado: true, volta: 60 }
 export const VOLTA_MINIMA_DO_SUSTO = 10
 export const VOLTA_MAXIMA_DO_SUSTO = 180
+
+/**
+ * SENTA (Cidade viva, parte 1, C3; o dono em 17/12/2026: "os npcs interagissem com a cadeira e mesa tipo na loja eles
+ * se sentam na cadeira"). Liga por cima do que a área faz (não é um 5º fazer): cada vez que um figurante escolhe o que
+ * fazer, com `chance`% ele procura um assento livre da sala (`regras/vida/assentos.ts`), anda até a chegada, desliza
+ * até o lugar e fica sentado de `minS` a `maxS` segundos, olhando para a mesa. No máximo `quantos`% da área sentam ao
+ * mesmo tempo. Sem assento livre, faz o que a área faz. Ausente = desligado: o mapa de antes abre e grava igual.
+ */
+export interface SentaDaGente {
+  ligado: boolean
+  /** % de cada escolha que vai sentar (0 a 100). */
+  chance: number
+  /** % da área que pode estar sentada ao mesmo tempo (0 a 100). */
+  quantos: number
+  /** Quanto fica sentado, em segundos: sorteado entre os dois a cada vez. */
+  minS: number
+  maxS: number
+}
+
+export const SENTA_DA_GENTE_PADRAO: Readonly<SentaDaGente> = { ligado: false, chance: 60, quantos: 75, minS: 20, maxS: 90 }
+/** Quem liga o Senta no painel começa com isto (os números do padrão, ligado). */
+export const SENTA_LIGADO: Readonly<SentaDaGente> = { ...SENTA_DA_GENTE_PADRAO, ligado: true }
+export const TEMPO_MINIMO_SENTADO_S = 5
+export const TEMPO_MAXIMO_SENTADO_S = 300

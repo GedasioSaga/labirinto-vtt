@@ -79,6 +79,32 @@ export interface Figurante {
   olhaNoAlvo?: number
   /** R1.1: quanto fica no alvo, em ms (assiste e fila 12 s, trabalha 7 s); ausente = a espera do passeio. */
   esperaNoAlvoMs?: number
+  /**
+   * Cidade viva, C3: o assento dele (`gente/senta.ts`), da reserva até levantar. Ausente = em pé. Da sessão, como o
+   * figurante: nunca vai ao arquivo; à jogadora vai só o número de quem está sentado à vista (`vida.sentados`).
+   */
+  sentadoEm?: AssentoDoFigurante
+}
+
+/**
+ * A fase no assento: `indo` (reservado, anda até a chegada), `senta` (desliza da chegada ao lugar), `sentado` (até
+ * `esperaAte` do figurante) e `levanta` (desliza de volta à chegada; ao chegar, o assento fica livre).
+ */
+export type FaseNoAssento = 'indo' | 'senta' | 'sentado' | 'levanta'
+
+/** O assento de um figurante. Troca-se o objeto inteiro a cada fase: a lista do tique anterior divide os objetos. */
+export interface AssentoDoFigurante {
+  /** A chave do lugar (`<id do objeto>#<n>`, `regras/vida/assentos.ts`). */
+  readonly chave: string
+  /** Onde fica sentado e onde para de andar (px de mundo), e para onde olha sentado (rad). */
+  readonly ponto: Ponto
+  readonly chegada: Ponto
+  readonly olha: number
+  /** Quanto fica sentado (ms), sorteado ao escolher. */
+  readonly ficaMs: number
+  readonly fase: FaseNoAssento
+  /** Quando a fase começou (ms do relógio dos NPCs): o deslize conta daqui. */
+  readonly desde: number
 }
 
 /** Quem chega ao ponto do passeio espera isto, mais um sorteio de até `ESPERA_NO_PONTO_SORTEIO_MS` (figurante e ficha com vida). */

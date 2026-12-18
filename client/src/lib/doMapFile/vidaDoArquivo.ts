@@ -19,7 +19,10 @@ import {
   FAZERES_DA_GENTE,
   type GenteNaHora,
   PORCENTAGEM_MAXIMA_DA_HORA,
+  type SentaDaGente,
   type SustoDaGente,
+  TEMPO_MAXIMO_SENTADO_S,
+  TEMPO_MINIMO_SENTADO_S,
   VOLTA_MAXIMA_DO_SUSTO,
   VOLTA_MINIMA_DO_SUSTO,
 } from '../../types/mapa/genteDeFundo'
@@ -76,6 +79,9 @@ function lerArea(valor: unknown): AreaDeGente | null {
   if (porHora !== undefined) area.porHora = porHora
   const susto = lerSusto(valor.susto)
   if (susto !== undefined) area.susto = susto
+  // Cidade viva, C3: o Senta. Torto sai sozinho (volta ao desligado), e a área fica.
+  const senta = lerSenta(valor.senta)
+  if (senta !== undefined) area.senta = senta
   return area
 }
 
@@ -97,6 +103,17 @@ function lerSusto(valor: unknown): SustoDaGente | undefined {
   if (!isRecord(valor) || typeof valor.ligado !== 'boolean') return undefined
   const volta = numeroEntre(valor.volta, VOLTA_MINIMA_DO_SUSTO, VOLTA_MAXIMA_DO_SUSTO)
   return volta === undefined ? undefined : { ligado: valor.ligado, volta }
+}
+
+/** O Senta: as porcentagens de 0 a 100 e o tempo no teto; o mínimo maior que o máximo vira o máximo. */
+function lerSenta(valor: unknown): SentaDaGente | undefined {
+  if (!isRecord(valor) || typeof valor.ligado !== 'boolean') return undefined
+  const chance = numeroEntre(valor.chance, 0, PORCENTAGEM_MAXIMA_DA_HORA)
+  const quantos = numeroEntre(valor.quantos, 0, PORCENTAGEM_MAXIMA_DA_HORA)
+  const maxS = numeroEntre(valor.maxS, TEMPO_MINIMO_SENTADO_S, TEMPO_MAXIMO_SENTADO_S)
+  const minS = numeroEntre(valor.minS, TEMPO_MINIMO_SENTADO_S, TEMPO_MAXIMO_SENTADO_S)
+  if (chance === undefined || quantos === undefined || minS === undefined || maxS === undefined) return undefined
+  return { ligado: valor.ligado, chance, quantos, minS: Math.min(minS, maxS), maxS }
 }
 
 function lerRoupaDoLugar(valor: unknown): RoupaDoLugar | undefined {

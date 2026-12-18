@@ -1,6 +1,6 @@
 import type { DiaDaFicha, JeitoDaFicha, MarcasDoJeito } from './diaDaFicha'
 import { FURTIVIDADE_PADRAO, type FurtividadeDaCena } from './furtividade'
-import type { FazerDaGente, GenteNaHora, SustoDaGente } from './genteDeFundo'
+import type { FazerDaGente, GenteNaHora, SentaDaGente, SustoDaGente } from './genteDeFundo'
 
 /**
  * VIDA (rotina de NPC e gente de fundo, R0.1 de `docs/planos/imersao/ROTINA-ARQUITETURA.md`):
@@ -57,6 +57,8 @@ export interface AreaDeGente {
   porHora?: GenteNaHora
   /** R1.2: o susto e a volta. Ausente = ligado, volta em 60 s (`SUSTO_DA_GENTE_PADRAO`). */
   susto?: SustoDaGente
+  /** Cidade viva, C3: a gente senta nas cadeiras e bancos da sala. Ausente = desligado (`SENTA_DA_GENTE_PADRAO`). */
+  senta?: SentaDaGente
 }
 
 /** O padrão de `AreaDeGente.ligada`. */

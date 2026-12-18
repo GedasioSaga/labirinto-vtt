@@ -322,7 +322,7 @@ const CHAVE_QUE_MUDA_O_MUNDO: MapData['pins'][number] = { id: 'pin_chave', x: 44
 const CANHAO_DA_MURALHA: MapData['props'][number] = { id: 'p_canhao', src: '', x: 736, y: 288, width: 192, height: 96, rotation: 90, linkedMapPath: null, mobilia: 'canhaoDeMuralha', canhao: { modelo: 'gigante', lado: 'inimigo', quem: 'mestre', alcance: 22, dano: 90, tremor: 1 } }
 
 /**
- * ROTINA DE NPC (R1.1 a R1.4): a área de gente vai ao arquivo com o que faz, a hora, o susto, a roupa e o balanço; o
+ * ROTINA DE NPC (R1.1 a R1.4): a área de gente vai ao arquivo com o que faz, a hora, o susto, a roupa, o balanço e o Senta; o
  * figurante que virou ficha ("Falo com aquele ali") é uma ficha com vida como as outras. A posição de cada figurante
  * é da sessão e nunca vai.
  */
@@ -335,6 +335,8 @@ const GENTE_DO_PATIO: NonNullable<MapData['gente']>[number] = {
   susto: { ligado: true, volta: 90 },
   roupaDoLugar: { ligada: true, lugar: 'porto' },
   balanco: { ligado: false, forca: 1.2 },
+  // Cidade viva, C3: o Senta vai e volta com os 4 valores (os sentados são da sessão e nunca vão).
+  senta: { ligado: true, chance: 70, quantos: 50, minS: 15, maxS: 45 },
 }
 const MOCA_DO_CESTO = boneco('t_moca', 'Moça do cesto', null, 300, 220, {
   color: '#3f5a7a',
@@ -760,6 +762,8 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(useMapStore.getState().map.tokens.find((t) => t.id === 't_nami')).toMatchObject({ x: 352, y: 160 })
     expect(mapaDaCenaDeFundo(MASMORRA).tokens.find((t) => t.id === 't_goblin')?.health).toEqual({ current: 3, max: 10, shownToPlayers: false })
     expect(reaberta.adventure?.jeitos, 'Meus jeitos (R2.4)').toEqual([JEITO_DO_GOBLIN])
+    // Contra o que foi escrito, não contra a foto (que já passou pelo leitor): a área de gente com o Senta (Cidade viva, C3).
+    expect(mapaDaCenaDeFundo(MASMORRA).gente, 'a área de gente com o Senta').toEqual([GENTE_DO_PATIO])
     expect(reaberta.adventure?.arranjos, 'Meus arranjos (interiores prontos)').toEqual([ARRANJO_DA_TAVERNA, ARRANJO_DO_QUARTO])
     expect(reaberta.adventure?.percebemDoMundo, 'o que os jogadores percebem (mundo que muda)').toEqual({ luz: false, ouvirCasas: 3 })
     expect(mapaDaCenaDeFundo(MASMORRA).gas, 'o gás pintado (Perigo › Gás) volta com a grade, o oculto e a resposta pronta').toEqual(GAS_DA_MASMORRA)
