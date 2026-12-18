@@ -6,29 +6,56 @@ import { MODELOS_DE_INTERIOR, type ModeloDeInterior } from './modelos'
 import { EPOCAS, PADROES_DA_ZONA } from '../../types/mapa/epoca'
 import { formaDeL, retangulo, salaDeProva, salaSorteada, type SalaDeProva } from './salasDeProva.fixture'
 import { ehMovelDoChao } from '../../lib/doMobilia/catalogo'
+import type { RegionPoint } from '../../types/map'
+import { tocaACaixa } from './paredeTorta'
 
 /*
  * Os 2 testes da I1 (PARTE-4): "nunca bloqueia porta" (200 sementes) e "cabe de 3x3 a 20x20". A conferência aqui não
- * usa o estado do arranjo: lê os móveis como vão ao mapa (centro, giro e pegada em px) e refaz as casas que eles
- * cobrem.
+ * usa o estado do arranjo: lê os móveis como vão ao mapa (centro, giro e pegada em px), refaz as casas que a pegada
+ * de verdade cobre e mede a sobreposição pela pegada, não pela casa (a peça "junto" anda até a beira do móvel e entra
+ * na sobra do bloco dele; a peça da parede torta gira e entra na sobra da borda).
  */
 
+/** Os cantos da pegada no quadro da grade, em casas, encolhidos 1 px. */
+function cantosNaGrade(g: GradeDaSala, p: Arranjo['pecas'][number]): RegionPoint[] {
+  return cantosDoObjeto({ x: p.x, y: p.y, width: p.largura, height: p.altura, rotation: p.giro }, 1)
+    .map((c) => doMundoAoQuadro(g.quadro, c))
+    .map((c) => ({ x: (c.x - g.quadro.origem.x) / g.lado, y: (c.y - g.quadro.origem.y) / g.lado }))
+}
 
-/** As casas que o móvel cobre (a pegada encolhida 1 px, no quadro da grade). */
-function casasDoMovel(g: GradeDaSala, p: Arranjo['pecas'][number]): number[] {
-  const cantos = cantosDoObjeto({ x: p.x, y: p.y, width: p.largura, height: p.altura, rotation: p.giro }, 1).map((c) => doMundoAoQuadro(g.quadro, c))
-  const xs = cantos.map((c) => (c.x - g.quadro.origem.x) / g.lado)
-  const ys = cantos.map((c) => (c.y - g.quadro.origem.y) / g.lado)
+/** As casas que a pegada cobre de verdade (-1 = fora da grade). */
+function casasDoMovel(g: GradeDaSala, cantos: readonly RegionPoint[]): number[] {
+  const xs = cantos.map((c) => c.x)
+  const ys = cantos.map((c) => c.y)
   const out: number[] = []
   for (let l = Math.floor(Math.min(...ys)); l <= Math.floor(Math.max(...ys)); l += 1) {
-    for (let c = Math.floor(Math.min(...xs)); c <= Math.floor(Math.max(...xs)); c += 1) out.push(l < 0 || c < 0 || c >= g.colunas || l >= g.linhas ? -1 : l * g.colunas + c)
+    for (let c = Math.floor(Math.min(...xs)); c <= Math.floor(Math.max(...xs)); c += 1) {
+      if (!tocaACaixa(cantos, c, l, c + 1, l + 1)) continue
+      out.push(l < 0 || c < 0 || c >= g.colunas || l >= g.linhas ? -1 : l * g.colunas + c)
+    }
   }
   return out
+}
+
+/** Dois quadriláteros convexos se sobrepõem (encostar não conta): separação por eixos. */
+function sobrepoem(a: readonly RegionPoint[], b: readonly RegionPoint[]): boolean {
+  for (const q of [a, b]) {
+    for (let k = 0; k < 4; k += 1) {
+      const ex = -(q[(k + 1) % 4].y - q[k].y)
+      const ey = q[(k + 1) % 4].x - q[k].x
+      const pa = a.map((p) => p.x * ex + p.y * ey)
+      const pb = b.map((p) => p.x * ex + p.y * ey)
+      const tam = Math.hypot(ex, ey)
+      if (Math.max(...pa) <= Math.min(...pb) + 0.01 * tam || Math.max(...pb) <= Math.min(...pa) + 0.01 * tam) return false
+    }
+  }
+  return true
 }
 
 interface Defeitos {
   fora: number
   sobreposta: number
+  chaoSobMovel: number
   naFaixa: number
   portaSemCaminho: number
   semChegada: number
@@ -39,26 +66,37 @@ function conferir(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Arranjo)
   const g = gradeDaSala(sala.mapa, sala.salaId)
   if (g === null) throw new Error(`sem grade: ${sala.nome}`)
   const poligono = sala.mapa.regions[0].points
+  const contorno = (g.poligono ?? []).map((p) => ({ x: (p.x - g.quadro.origem.x) / g.lado, y: (p.y - g.quadro.origem.y) / g.lado }))
+  const casaInteiraNaSala = (i: number): boolean => {
+    const c = i % g.colunas
+    const l = Math.floor(i / g.colunas)
+    return [{ x: c + 0.05, y: l + 0.05 }, { x: c + 0.95, y: l + 0.05 }, { x: c + 0.95, y: l + 0.95 }, { x: c + 0.05, y: l + 0.95 }].every((q) => noPoligono(q, contorno, 0))
+  }
   const faixa = faixaLivre(g)
-  const d: Defeitos = { fora: 0, sobreposta: 0, naFaixa: 0, portaSemCaminho: 0, semChegada: 0 }
-  const dono = new Int32Array(g.dentro.length).fill(-1)
+  const d: Defeitos = { fora: 0, sobreposta: 0, chaoSobMovel: 0, naFaixa: 0, portaSemCaminho: 0, semChegada: 0 }
+  const bloqueada = new Uint8Array(g.dentro.length)
   const casasDe: number[][] = []
+  const cantosDe = arranjo.pecas.map((p) => cantosNaGrade(g, p))
   arranjo.pecas.forEach((p, k) => {
-    const casas = casasDoMovel(g, p)
+    const casas = casasDoMovel(g, cantosDe[k])
     casasDe.push(casas)
     const cantos = cantosDoObjeto({ x: p.x, y: p.y, width: p.largura, height: p.altura, rotation: p.giro }, 1)
-    if (casas.includes(-1) || !cantos.every((c) => noPoligono(c, poligono))) d.fora += 1
+    // Fora: um canto fora do contorno, ou uma casa fora da sala que não é a sobra da borda (a sub-sala, por exemplo).
+    if (casas.includes(-1) || !cantos.every((c) => noPoligono(c, poligono)) || casas.some((i) => i >= 0 && g.dentro[i] === 0 && casaInteiraNaSala(i))) d.fora += 1
+    for (let j = 0; j < k; j += 1) {
+      if (!sobrepoem(cantosDe[k], cantosDe[j])) continue
+      const chao = Number(ehMovelDoChao(p.tipo)) + Number(ehMovelDoChao(arranjo.pecas[j].tipo))
+      if (chao === 1) d.chaoSobMovel += 1
+      else d.sobreposta += 1
+    }
     if (ehMovelDoChao(p.tipo)) return
     for (const i of casas) {
-      if (i < 0) continue
-      if (g.dentro[i] === 0) d.fora += 1
-      if (dono[i] >= 0) d.sobreposta += 1
-      dono[i] = k
+      if (i < 0 || g.dentro[i] === 0) continue
+      bloqueada[i] = 1
       if (faixa.reservada[i] === 1) d.naFaixa += 1
     }
   })
-  const bloqueada = new Uint8Array(g.dentro.length)
-  for (let i = 0; i < bloqueada.length; i += 1) bloqueada[i] = dono[i] >= 0 || g.ocupada[i] === 1 ? 1 : 0
+  for (let i = 0; i < bloqueada.length; i += 1) if (g.ocupada[i] === 1) bloqueada[i] = 1
   const alcancada = new Uint8Array(g.dentro.length)
   const fila = [g.portas[0].ancora].filter((i) => bloqueada[i] === 0)
   for (const i of fila) alcancada[i] = 1
@@ -77,7 +115,7 @@ function conferir(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Arranjo)
     // A mesa se usa pelas cadeiras em volta: quem precisa de chegada é a cadeira (o id dela termina em ':cadeira').
     const mesaCercada = papel === 'mesaComCadeiras' && !p.peca.endsWith(':cadeira')
     if (ehMovelDoChao(p.tipo) || papel === 'enfeite' || mesaCercada) return
-    const chega = casasDe[k].some((i) => i >= 0 && LADOS.some((lado) => {
+    const chega = casasDe[k].some((i) => i >= 0 && g.dentro[i] === 1 && LADOS.some((lado) => {
       const j = vizinha(g, i, lado)
       return j >= 0 && (g.barra[i] & BIT_DO_LADO[lado]) === 0 && alcancada[j] === 1
     }))
@@ -88,7 +126,7 @@ function conferir(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Arranjo)
 
 describe('arranjo dos interiores (I1 e I2, os 12 modelos)', () => {
   it('teste 1, nunca bloqueia porta: 200 sementes, 12 modelos nas 2 épocas e 3 padrões, salas de 3x3 a 20x20 e em L, de 1 a 4 portas', () => {
-    const total: Defeitos = { fora: 0, sobreposta: 0, naFaixa: 0, portaSemCaminho: 0, semChegada: 0 }
+    const total: Defeitos = { fora: 0, sobreposta: 0, chaoSobMovel: 0, naFaixa: 0, portaSemCaminho: 0, semChegada: 0 }
     const exemplos: string[] = []
     let pecas = 0
     for (let semente = 1; semente <= 200; semente += 1) {
@@ -105,7 +143,7 @@ describe('arranjo dos interiores (I1 e I2, os 12 modelos)', () => {
       }
     }
     expect(exemplos).toEqual([])
-    expect(total).toEqual({ fora: 0, sobreposta: 0, naFaixa: 0, portaSemCaminho: 0, semChegada: 0 })
+    expect(total).toEqual({ fora: 0, sobreposta: 0, chaoSobMovel: 0, naFaixa: 0, portaSemCaminho: 0, semChegada: 0 })
     expect(pecas).toBeGreaterThan(200 * 12 * 2)
   })
 

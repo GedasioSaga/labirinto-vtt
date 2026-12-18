@@ -18,6 +18,8 @@ export const TAVERNA: ModeloDeInterior = {
       onde: { em: 'parede', porta: 'longe' },
       quantas: { min: 1, max: 1 },
       obrigatoria: true,
+      // Em ordem: na taverna medieval, o balcão de taverna; o de loja só se ele não couber.
+      ordem: true,
       candidatos: [{ tipo: 'balcaoDeTaverna', epoca: 'medieval' }, { tipo: 'balcao' }],
     },
     {

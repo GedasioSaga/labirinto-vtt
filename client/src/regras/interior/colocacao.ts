@@ -25,6 +25,11 @@ export interface Posicao {
   readonly giro: GiroReto
   /** O lado do bloco em que a peça encosta (a parede, a mesa); ausente = no meio do bloco. */
   readonly abraca?: Lado
+  /**
+   * Quanto a peça anda, em casas, depois de posta no bloco: a peça "junto" e a cadeira andam até encostar na beira do
+   * móvel de referência quando ele é menor que o bloco dele. Só anda para dentro do bloco do outro, que é dele.
+   */
+  readonly desvio?: { readonly dx: number; readonly dy: number }
 }
 
 /** Uma peça posta: o bloco, o tipo e os lados (no quadro) de onde ela tem de ser alcançável. */
@@ -35,6 +40,16 @@ export interface Colocada {
   readonly chao: boolean
   /** Lados do bloco de onde se chega à peça; ao menos uma casa vizinha num deles tem de ser alcançável. Vazio = não confere. */
   readonly chegada: readonly Lado[]
+  /** O lado do quadro em que as costas encostam na parede (a peça "na parede" e "no canto"); ausente = solta. */
+  readonly costas?: Lado
+}
+
+/** Um retângulo no quadro da grade, em casas (a coluna é o x; a linha, o y). */
+export interface Retangulo {
+  readonly x1: number
+  readonly y1: number
+  readonly x2: number
+  readonly y2: number
 }
 
 export interface EstadoDoArranjo {
@@ -107,13 +122,17 @@ export function beiraDoBloco(g: GradeDaSala, pos: Posicao, lado: Lado): number[]
   return out
 }
 
-/** A posição está toda em casas da sala, sem bloqueio, fora da faixa (a peça de chão pode pisá-la) e sem outro do chão. */
+/**
+ * A posição está toda em casas da sala, sem bloqueio e fora da faixa (a peça de chão pode pisá-la). O de chão e o
+ * móvel nunca dividem casa: o tapete não fica debaixo da privada, nem a cama em cima da esteira.
+ */
 export function cabe(e: EstadoDoArranjo, pos: Posicao, chao: boolean): boolean {
   const casas = casasDoBloco(e.grade, pos)
   if (casas === null) return false
   for (const i of casas) {
     if (e.grade.dentro[i] === 0 || e.grade.ocupada[i] === 1) return false
-    if (chao ? e.chao[i] === 1 : e.bloqueada[i] === 1 || e.reservada[i] === 1) return false
+    if (e.chao[i] === 1 || e.bloqueada[i] === 1) return false
+    if (!chao && e.reservada[i] === 1) return false
   }
   return true
 }
@@ -264,18 +283,72 @@ export interface PecaPosta {
   readonly altura: number
 }
 
-/** A peça posta no mundo: o centro do bloco, encostado no lado que ela abraça, e o giro do quadro somado. */
-export function pecaNoMundo(g: GradeDaSala, col: Colocada): PecaPosta {
-  const { pos } = col
-  const p = pegadaGirada(col.tipo, pos.giro)
+/** O retângulo da pegada no quadro, em casas: no bloco, encostado no lado que ela abraça, mais o desvio. */
+export function retanguloNoQuadro(tipo: TipoMobilia, pos: Posicao): Retangulo {
+  const p = pegadaGirada(tipo, pos.giro)
   let cx = pos.c + pos.cw / 2
   let cy = pos.l + pos.ch / 2
   if (pos.abraca === 'norte') cy = pos.l + p.altura / 2
   if (pos.abraca === 'sul') cy = pos.l + pos.ch - p.altura / 2
   if (pos.abraca === 'oeste') cx = pos.c + p.largura / 2
   if (pos.abraca === 'leste') cx = pos.c + pos.cw - p.largura / 2
+  cx += pos.desvio?.dx ?? 0
+  cy += pos.desvio?.dy ?? 0
+  return { x1: cx - p.largura / 2, y1: cy - p.altura / 2, x2: cx + p.largura / 2, y2: cy + p.altura / 2 }
+}
+
+/**
+ * O desvio que leva a peça nova, posta no bloco colado ao lado `lado` da outra (`ref`), a encostar na beira do MÓVEL
+ * de referência, e não só na do bloco dele (a mesa redonda de 1,25 casa num bloco de 2; a cama de 1,5 num de 2). Só
+ * anda se o bloco novo fica, de través, dentro do bloco da outra: assim ela só entra na sobra do bloco da outra, onde
+ * nada mais cabe. Sem folga, nenhum desvio.
+ */
+export function desvioAteORef(tipo: TipoMobilia, pos: Posicao, ref: Colocada, lado: Lado): Posicao {
+  const r = ref.pos
+  const horizontal = lado === 'leste' || lado === 'oeste'
+  const dentroDeTraves = horizontal ? pos.l >= r.l && pos.l + pos.ch <= r.l + r.ch : pos.c >= r.c && pos.c + pos.cw <= r.c + r.cw
+  if (!dentroDeTraves) return pos
+  const novo = retanguloNoQuadro(tipo, pos)
+  const outro = retanguloNoQuadro(ref.tipo, r)
+  const folga = lado === 'leste' ? novo.x1 - outro.x2 : lado === 'oeste' ? outro.x1 - novo.x2 : lado === 'sul' ? novo.y1 - outro.y2 : outro.y1 - novo.y2
+  if (!(folga > 1e-6)) return pos
+  const sinal = lado === 'leste' || lado === 'sul' ? -1 : 1
+  const dx = (pos.desvio?.dx ?? 0) + (horizontal ? sinal * folga : 0)
+  const dy = (pos.desvio?.dy ?? 0) + (horizontal ? 0 : sinal * folga)
+  return { ...pos, desvio: { dx, dy } }
+}
+
+/** Dois retângulos do quadro se sobrepõem (encostar não conta). */
+export function sobrepoemRetangulos(a: Retangulo, b: Retangulo): boolean {
+  const eps = 1e-3
+  return a.x1 < b.x2 - eps && b.x1 < a.x2 - eps && a.y1 < b.y2 - eps && b.y1 < a.y2 - eps
+}
+
+/**
+ * O desvio só vale se a peça, andada, não fica por cima de outra já posta (duas cadeiras de lados vizinhos da mesa
+ * redonda andam para o mesmo canto da sobra): senão ela fica no bloco dela, sem desvio.
+ */
+export function semSobrepor(e: EstadoDoArranjo, tipo: TipoMobilia, pos: Posicao): Posicao {
+  if (pos.desvio === undefined) return pos
+  const r = retanguloNoQuadro(tipo, pos)
+  if (!e.colocadas.some((c) => sobrepoemRetangulos(r, retanguloNoQuadro(c.tipo, c.pos)))) return pos
+  return { c: pos.c, l: pos.l, cw: pos.cw, ch: pos.ch, giro: pos.giro, abraca: pos.abraca }
+}
+
+/** O ajuste da peça encostada na parede torta (`paredeTorta.ts`): quanto anda, em casas, e quanto gira, em graus. */
+export interface AjusteNaParede {
+  readonly dx: number
+  readonly dy: number
+  readonly graus: number
+}
+
+/** A peça posta no mundo: o centro do bloco, encostado no lado que ela abraça, e o giro do quadro somado. */
+export function pecaNoMundo(g: GradeDaSala, col: Colocada, ajuste?: AjusteNaParede | null): PecaPosta {
+  const r = retanguloNoQuadro(col.tipo, col.pos)
+  const cx = (r.x1 + r.x2) / 2 + (ajuste?.dx ?? 0)
+  const cy = (r.y1 + r.y2) / 2 + (ajuste?.dy ?? 0)
   const centro: RegionPoint = doQuadroAoMundo(g.quadro, noQuadro(g, cx, cy))
   const semGiro = tamanhoPadrao(col.tipo, 'frente', g.lado)
-  const giro = (((pos.giro + g.quadro.giro) % 360) + 360) % 360
+  const giro = (((col.pos.giro + g.quadro.giro + (ajuste?.graus ?? 0)) % 360) + 360) % 360
   return { peca: col.peca, tipo: col.tipo, x: centro.x, y: centro.y, giro, largura: semGiro.width, altura: semGiro.height }
 }

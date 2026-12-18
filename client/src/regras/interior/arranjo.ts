@@ -7,7 +7,10 @@ import {
   blocoDaPegada,
   cabe,
   desfazer,
+  desvioAteORef,
   ehDeChao,
+  retanguloNoQuadro,
+  semSobrepor,
   giroPara,
   ladoGirado,
   novoEstado,
@@ -22,6 +25,7 @@ import {
 } from './colocacao'
 import { cadeirasEmVolta } from './conjunto'
 import { faixaLivre, type OpcoesDaFaixa } from './faixaLivre'
+import { ajusteNaParedeTorta, cantosGirados } from './paredeTorta'
 import { BIT_DO_LADO, LADOS, OPOSTO, vizinha, type GradeDaSala, type Lado } from './gradeDaSala'
 import type { CandidatoDaPeca, ModeloDeInterior, PecaDoModelo } from './modelos'
 
@@ -90,22 +94,23 @@ export function sorteioDaSemente(semente: number): () => number {
 }
 
 /**
- * Os candidatos da época e do padrão, na ordem de tentar: o sorteado entre os da época (falta, entre os `ambas`),
- * depois os outros da mesma leva, depois os `ambas` (a peça que não coube tenta a menor antes de faltar). Vazio = falta
- * tudo.
+ * Os candidatos da época e do padrão, na ordem de tentar: o sorteado entre os da época e os `ambas`, juntos (a revisão
+ * de 18/12: o `ambas` também entra no sorteio, e as prateleiras da loja saem variadas), depois os outros (a peça que
+ * não coube tenta a seguinte antes de faltar). `emOrdem` (a peça com `ordem`, como o banco do templo e o balcão da
+ * taverna): sem sorteio, na ordem do modelo. Vazio = falta tudo.
  */
-export function candidatosEmOrdem(candidatos: readonly CandidatoDaPeca[], epoca: Epoca, padrao: PadraoDaZona, sorte: () => number): TipoMobilia[] {
-  const doPadrao = candidatos.filter((c) => c.padroes === undefined || c.padroes.includes(padrao))
-  const daEpoca = doPadrao.filter((c) => c.epoca === epoca).map((c) => c.tipo)
-  const deAmbas = doPadrao.filter((c) => c.epoca === undefined || c.epoca === 'ambas').map((c) => c.tipo)
-  const primeira = daEpoca.length > 0 ? daEpoca : deAmbas
-  if (primeira.length === 0) return []
-  const k = Math.floor(sorte() * primeira.length)
-  const ordem = [primeira[k], ...primeira.filter((_, i) => i !== k), ...(primeira === daEpoca ? deAmbas : [])]
-  return ordem.filter((t, i) => ordem.indexOf(t) === i)
+export function candidatosEmOrdem(candidatos: readonly CandidatoDaPeca[], epoca: Epoca, padrao: PadraoDaZona, sorte: () => number, emOrdem = false): TipoMobilia[] {
+  const servem = candidatos
+    .filter((c) => c.padroes === undefined || c.padroes.includes(padrao))
+    .filter((c) => c.epoca === undefined || c.epoca === 'ambas' || c.epoca === epoca)
+    .map((c) => c.tipo)
+  const unicos = servem.filter((t, i) => servem.indexOf(t) === i)
+  if (unicos.length === 0 || emOrdem) return unicos
+  const k = Math.floor(sorte() * unicos.length)
+  return [unicos[k], ...unicos.filter((_, i) => i !== k)]
 }
 
-/** O candidato da época e do padrão: o da época primeiro; falta, o `ambas`; falta tudo, nenhum. */
+/** O candidato da época e do padrão, sorteado entre os da época e os `ambas`; falta tudo, nenhum. */
 export function candidatoDaPeca(candidatos: readonly CandidatoDaPeca[], epoca: Epoca, padrao: PadraoDaZona, sorte: () => number): TipoMobilia | null {
   return candidatosEmOrdem(candidatos, epoca, padrao, sorte)[0] ?? null
 }
@@ -225,21 +230,48 @@ function noMeio(cx: Contexto, tipo: TipoMobilia, peca: PecaDoModelo): Candidata[
   return out
 }
 
-/** Junto de outra peça já posta: colado num lado dela, com o mesmo giro, encostado na mesma parede. */
+/** O bloco `b` fica colado (ou a uma casa) do bloco `r`. */
+function vizinhoDoBloco(b: Posicao, r: Posicao): boolean {
+  return b.c <= r.c + r.cw && b.c + b.cw >= r.c && b.l <= r.l + r.ch && b.l + b.ch >= r.l
+}
+
+/** De que lado de `r` (no quadro) fica o bloco `b`: o eixo em que os meios mais se afastam. */
+function ladoDoBloco(b: Posicao, r: Posicao): Lado {
+  const dx = b.c + b.cw / 2 - (r.c + r.cw / 2)
+  const dy = b.l + b.ch / 2 - (r.l + r.ch / 2)
+  if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? 'leste' : 'oeste'
+  return dy >= 0 ? 'sul' : 'norte'
+}
+
+/**
+ * Junto de outra peça já posta: colado num lado dela, com o mesmo giro. As três beiras, da revisão de 18/12:
+ * - pela frente (o lado oposto à parede) ou em volta da peça solta, ela abraça a outra e anda até a beira do MÓVEL, não
+ *   só do bloco dele (`desvioAteORef`); atrás (o barril atrás do balcão), ela abraça a parede de trás;
+ * - ao longo da parede (o criado-mudo da cama, o fole da fornalha), ela fica rente à outra e, se a outra encosta numa
+ *   parede, encosta na mesma parede: nunca solta no meio do chão;
+ * - `cadaLado`: um de cada lado da outra (os dois criados-mudos), o lado ainda vazio primeiro.
+ */
 function juntoDe(cx: Contexto, tipo: TipoMobilia, peca: PecaDoModelo): Candidata[] {
   if (peca.onde.em !== 'junto') return []
-  const de = peca.onde.de
-  const refs = cx.e.colocadas.filter((c) => c.peca === de)
+  const onde = peca.onde
+  const refs = cx.e.colocadas.filter((c) => c.peca === onde.de)
   if (refs.length === 0) return []
-  const ref = refs[Math.floor(cx.sorte() * refs.length)]
-  const lados = peca.onde.lado === undefined ? LADOS : [ladoGirado(peca.onde.lado, ref.pos.giro)]
-  const giro = ref.pos.giro
-  const { cw, ch } = blocoDaPegada(tipo, giro)
+  const irmas = cx.e.colocadas.filter((c) => c.peca === peca.id)
+  const ref = onde.cadaLado === true
+    ? refs.reduce((a, b) => (irmas.filter((x) => vizinhoDoBloco(x.pos, b.pos)).length < irmas.filter((x) => vizinhoDoBloco(x.pos, a.pos)).length ? b : a))
+    : refs[Math.floor(cx.sorte() * refs.length)]
+  const g = cx.e.grade
   const r = ref.pos
+  const lados = onde.cadaLado === true ? [ladoGirado('leste', r.giro), ladoGirado('oeste', r.giro)] : onde.lado === undefined ? LADOS : [ladoGirado(onde.lado, r.giro)]
+  const ocupados = new Set(irmas.filter((x) => vizinhoDoBloco(x.pos, r)).map((x) => ladoDoBloco(x.pos, r)))
+  const naParede = r.abraca !== undefined && encostaNoLado(g, r, r.abraca)
+  const giro = r.giro
+  const { cw, ch } = blocoDaPegada(tipo, giro)
   const out: Candidata[] = []
   for (const lado of lados) {
     const paralelo = r.abraca !== undefined && (lado === r.abraca || lado === OPOSTO[r.abraca])
-    const abraca = paralelo || r.abraca === undefined ? lado : r.abraca
+    const atras = r.abraca !== undefined && lado === r.abraca
+    const abraca = atras ? lado : paralelo || r.abraca === undefined ? OPOSTO[lado] : r.abraca
     const posicoes: Posicao[] = []
     if (lado === 'norte' || lado === 'sul') {
       const l = lado === 'norte' ? r.l - ch : r.l + r.ch
@@ -248,9 +280,12 @@ function juntoDe(cx: Contexto, tipo: TipoMobilia, peca: PecaDoModelo): Candidata
       const c = lado === 'oeste' ? r.c - cw : r.c + r.cw
       for (let l = r.l - ch + 1; l < r.l + r.ch; l += 1) posicoes.push({ c, l, cw, ch, giro, abraca })
     }
+    const vazio = onde.cadaLado === true && !ocupados.has(lado) ? 4 * RUIDO : 0
     for (const pos of posicoes) {
+      const ao = paralelo || r.abraca === undefined ? undefined : r.abraca
       const alinhada = (abraca === 'norte' && pos.l === r.l) || (abraca === 'sul' && pos.l + ch === r.l + r.ch) || (abraca === 'oeste' && pos.c === r.c) || (abraca === 'leste' && pos.c + cw === r.c + r.cw)
-      out.push({ pos, costas: r.abraca !== undefined && !paralelo ? r.abraca : undefined, nota: (alinhada ? RUIDO : 0) + cx.sorte() * RUIDO })
+      if (ao !== undefined && (!alinhada || (naParede && !encostaNoLado(g, pos, ao)))) continue
+      out.push({ pos: atras ? pos : semSobrepor(cx.e, tipo, desvioAteORef(tipo, pos, ref, lado)), costas: ao, nota: (alinhada ? RUIDO : 0) + vazio + cx.sorte() * RUIDO })
     }
   }
   return out
@@ -367,7 +402,9 @@ function porUmaDoTipo(cx: Contexto, item: Item, modelo: ModeloDeInterior, opcoes
       if (!cabe(cx.e, c.pos, chao)) continue
       tentativas += 1
       const mesa = item.peca.papel === 'mesaComCadeiras'
-      const col: Colocada = { peca: item.peca.id, tipo: item.tipo, pos: c.pos, chao, chegada: mesa ? [] : chegadaDa(item.peca, item.tipo, c, corredor) }
+      // As costas só valem na parede de verdade (o balcão com o corredor atrás não encosta): a parede torta lê delas.
+      const costas = c.costas !== undefined && !corredor && encostaNoLado(cx.e.grade, c.pos, c.costas) ? c.costas : undefined
+      const col: Colocada = { peca: item.peca.id, tipo: item.tipo, pos: c.pos, chao, chegada: mesa ? [] : chegadaDa(item.peca, item.tipo, c, corredor), costas }
       if (!tentar(cx.e, col)) continue
       if (!mesa || cadeira === null) return true
       const vagas = Math.min(nCadeiras.max, cx.teto - cx.e.colocadas.length)
@@ -417,6 +454,25 @@ function quantasDaPeca(peca: PecaDoModelo, area: number, opcoes: OpcoesDoArranjo
   return Math.max(0, Math.min(max, min + Math.round(extra * fator)))
 }
 
+/**
+ * Os móveis como vão ao mapa. A peça de costas na parede torta gira e anda até ela (`paredeTorta.ts`), uma por vez,
+ * sem cair por cima de nenhuma outra (das já ajustadas, a pegada final; das outras, a do bloco).
+ */
+function pecasNaParede(grade: GradeDaSala, colocadas: readonly Colocada[]): PecaPosta[] {
+  const finais = colocadas.map((c) => {
+    const r = retanguloNoQuadro(c.tipo, c.pos)
+    return cantosGirados({ x: (r.x1 + r.x2) / 2, y: (r.y1 + r.y2) / 2 }, (r.x2 - r.x1) / 2, (r.y2 - r.y1) / 2, 0)
+  })
+  return colocadas.map((c, k) => {
+    const ajuste = ajusteNaParedeTorta(grade, c, finais.filter((_, j) => j !== k))
+    if (ajuste !== null) {
+      const r = retanguloNoQuadro(c.tipo, c.pos)
+      finais[k] = cantosGirados({ x: (r.x1 + r.x2) / 2 + ajuste.dx, y: (r.y1 + r.y2) / 2 + ajuste.dy }, (r.x2 - r.x1) / 2, (r.y2 - r.y1) / 2, ajuste.graus)
+    }
+    return pecaNoMundo(grade, c, ajuste)
+  })
+}
+
 /** Arranja o modelo na sala. Nada aqui muda a grade; o resultado é a lista de móveis e o que faltou. */
 export function arranjar(grade: GradeDaSala, modelo: ModeloDeInterior, opcoes: OpcoesDoArranjo = {}): Arranjo {
   const sorte = sorteioDaSemente(opcoes.semente ?? 1)
@@ -440,7 +496,7 @@ export function arranjar(grade: GradeDaSala, modelo: ModeloDeInterior, opcoes: O
     if (peca.papel === 'enfeite' && opcoes.enfeites === false) continue
     const quantas = quantasDaPeca(peca, area, opcoes)
     if (quantas === 0) continue
-    const tipos = candidatosEmOrdem(peca.candidatos, epoca, padrao, sorte)
+    const tipos = candidatosEmOrdem(peca.candidatos, epoca, padrao, sorte, peca.ordem === true)
     if (tipos.length === 0) {
       if (peca.obrigatoria || peca.quantas.min > 0) faltou.push({ peca: peca.id, motivo: 'sem-candidato' })
       continue
@@ -458,5 +514,5 @@ export function arranjar(grade: GradeDaSala, modelo: ModeloDeInterior, opcoes: O
     for (let k = 0; k < item.quantas && e.colocadas.length < cx.teto; k += 1) if (porUma(cx, item, modelo, opcoes)) postas += 1
     if (postas < Math.max(item.peca.quantas.min, item.peca.obrigatoria ? 1 : 0) && e.colocadas.length < cx.teto) faltou.push({ peca: item.peca.id, motivo: 'nao-coube' })
   }
-  return { pecas: e.colocadas.map((c) => pecaNoMundo(grade, c)), faltou }
+  return { pecas: pecasNaParede(grade, e.colocadas), faltou }
 }

@@ -50,7 +50,13 @@ export type OndeFica =
       readonly porta?: 'longe' | 'perto'
       readonly costas?: LadoDoObjeto
     }
-  | { readonly em: 'junto'; readonly de: string; readonly lado?: LadoDoObjeto }
+  | {
+      readonly em: 'junto'
+      readonly de: string
+      readonly lado?: LadoDoObjeto
+      /** Um de cada lado da outra (os dois criados-mudos da cama): leste e oeste dela, o lado vazio primeiro. */
+      readonly cadaLado?: boolean
+    }
 
 /**
  * Quantas peças entram por cômodo: `min` sempre (se couberem), mais uma a cada `porCasas` casas de chão do cômodo, até
@@ -94,6 +100,11 @@ export interface PecaDoModelo {
   readonly candidatos: readonly CandidatoDaPeca[]
   /** Só do papel `mesaComCadeiras`. */
   readonly cadeiras?: CadeirasDaMesa
+  /**
+   * Os candidatos na ordem do modelo, sem sorteio: o primeiro da época (ou `ambas`) que cabe. Para quando um é o certo e
+   * o outro só tapa buraco (o banco de capela antes do banco corrido; o balcão de taverna antes do de loja).
+   */
+  readonly ordem?: boolean
 }
 
 /** Um modelo de interior pronto (Quarto, Taverna, Templo...). */

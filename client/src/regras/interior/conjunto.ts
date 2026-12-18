@@ -1,6 +1,6 @@
 import type { TipoMobilia } from '../../types/map'
 import { LADOS_DO_OBJETO, usoDoObjeto, type LadoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
-import { blocoDaPegada, giroPara, ladoGirado, tentar, type Colocada, type EstadoDoArranjo, type Posicao } from './colocacao'
+import { blocoDaPegada, desvioAteORef, giroPara, ladoGirado, semSobrepor, tentar, type Colocada, type EstadoDoArranjo, type Posicao } from './colocacao'
 import { LADOS, OPOSTO, type Lado } from './gradeDaSala'
 
 /*
@@ -62,12 +62,14 @@ export function cadeirasEmVolta(e: EstadoDoArranjo, mesa: Colocada, tipo: TipoMo
   // A mesa encostada (a escrivaninha, a do carcereiro) senta primeiro de frente, do lado oposto à parede.
   const encostada = mesa.pos.abraca
   const ordem = embaralhar(lados.slice(), sorte).sort((a, b) => Number(encostada !== undefined && b === OPOSTO[encostada]) - Number(encostada !== undefined && a === OPOSTO[encostada]))
-  const porLado = ordem.map((lado) => embaralhar(vagasDoLado(mesa.pos, lado, tipo), sorte))
+  // Cada cadeira anda até a beira da MESA (a redonda de 1,25 casa num bloco de 2 ficava longe das cadeiras).
+  const porLado = ordem.map((lado) => embaralhar(vagasDoLado(mesa.pos, lado, tipo).map((pos) => desvioAteORef(tipo, pos, mesa, lado)), sorte))
   const vagas: Posicao[] = []
   for (let k = 0; porLado.some((v) => k < v.length); k += 1) for (const v of porLado) if (k < v.length) vagas.push(v[k])
   const postas: Colocada[] = []
-  for (const pos of vagas) {
+  for (const vaga of vagas) {
     if (postas.length >= quantas) break
+    const pos = semSobrepor(e, tipo, vaga)
     const olha = pos.abraca ?? 'sul'
     const cadeira: Colocada = { peca: `${mesa.peca}:cadeira`, tipo, pos, chao: false, chegada: LADOS.filter((l) => l !== olha) }
     if (tentar(e, cadeira)) postas.push(cadeira)

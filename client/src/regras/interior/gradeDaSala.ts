@@ -66,6 +66,8 @@ export interface GradeDaSala {
   readonly portas: readonly PortaDaSala[]
   /** Os ids dos objetos que ficam e ocupam casas. */
   readonly obstaculos: readonly string[]
+  /** O contorno da sala no quadro (px, sem giro): a peça na parede torta da sala redonda anda até ele (`paredeTorta.ts`). */
+  readonly poligono?: readonly RegionPoint[]
 }
 
 export interface OpcoesDaGrade {
@@ -563,5 +565,5 @@ export function gradeDaSala(map: MapaDaGrade, salaId: string, opcoes: OpcoesDaGr
   ]
   const portas = portasDaSala(k, dentro, passagens, encosto)
   const { ocupada, ids } = casasOcupadas(k, dentro, opcoes.obstaculos ?? objetosDaSala(map, sala))
-  return { salaId, piso, lado, colunas, linhas, quadro, dentro, ocupada, barra, encosto, portas, obstaculos: ids }
+  return { salaId, piso, lado, colunas, linhas, quadro, dentro, ocupada, barra, encosto, portas, obstaculos: ids, poligono }
 }

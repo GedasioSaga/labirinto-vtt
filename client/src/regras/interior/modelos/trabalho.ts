@@ -74,6 +74,7 @@ export const TEMPLO: ModeloDeInterior = {
     // A revisão da folha (I2). Cada banco tenta o de capela (2x2) e, se não cabe, o banco corrido (2 casas de largo,
     // meia de fundo): a sala redonda e a da porta secreta, onde o de capela só cabia de um lado, enchem a fila com o
     // corrido. Os candidatos levam época para o sorteio não pular o de capela (o da época vem antes do `ambas`).
+    // Com `ordem`, o de capela vem sempre antes do corrido (o sorteio agora mistura a época com o `ambas`).
     // Sem banqueta: ela enchia as frestas do templo grande de banquinhos soltos. No de 4x3 e no de 2x2 nenhum banco
     // de 2 casas cabe ao lado do corredor do meio (ou não sobra fila depois do altar): o templo pequeno é um oratório,
     // altar e velas, e por isso o mínimo é 0 (sem banco não é falta).
@@ -83,6 +84,7 @@ export const TEMPLO: ModeloDeInterior = {
       onde: { em: 'fileira' },
       quantas: { min: 0, max: 10, porCasas: 6 },
       obrigatoria: false,
+      ordem: true,
       candidatos: [
         { tipo: 'bancosDeCapela', epoca: 'medieval', padroes: ['rico', 'medio'] },
         { tipo: 'bancosDeCapela', epoca: 'moderno', padroes: ['rico', 'medio'] },
