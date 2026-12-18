@@ -23,6 +23,16 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
     - "Mobiliar salas vazias" da cena e por zona: entra na versão das zonas só se a cota de ms provar folga;
     - Taverna e Loja mobiliadas levando a "Marcar estabelecimento" e "Pôr a equipe": depois de a População ficar estável.
     **Bug achado pelo Claude, 17/12 (comparação com o Foundry):** "Apagar todos os objetos" (`CarimbosControls.tsx:364` chama `apagarTodosOsCarimbos` em `stores/mapa/fatiaDoTerreno.ts:298`) só poupa a camada travada (linha 303). O objeto travado um a um (`carimboDestravado`, `lib/carimbos.ts:382`) é apagado do mesmo jeito. Conserto: poupar também o item travado.
+    **Fila do Foundry, 17/12 23:50 (hora do `date`), literal:** "Interesante, você fará na seguinte ordem, usando o conselho(Vai funcionar desse jeito cada item vai passar pelo conselho no maximo 3 vezes, e no maximo 3 tester certeiros se não vai ficar eternamento construindo algo: 5,7,8,10,11,13,14(ter a opção é claro de colocar em um segunda tela)." Logo depois: "mas só depois de terminar o que está trabalhando".
+    Os números são os da lista do Claude que compara o Labirinto com as notas do Foundry v13 e v14:
+    - 5: altura da ficha (voar, subir no telhado) e tipo de movimento (andar, nadar, voar, escalar);
+    - 7: efeito que muda a ficha (cego reduz a visão, encolher muda o tamanho, tocha acende luz);
+    - 8: área de efeito presa à ficha fora da batalha (aura, nuvem que anda junto), com casas escolhidas a dedo e furos para poupar aliados;
+    - 10: luz que pulsa no ritmo da música;
+    - 11: editar vários objetos de uma vez (cor, tamanho, travado);
+    - 13: ping de cada jogador na lista do mestre;
+    - 14: mapa, ficha ou chat numa janela para o 2º monitor, sempre como opção.
+    Regra dele para cada item: no máximo 3 passagens pelo conselho e no máximo 3 testes certeiros. Começa depois que a cidade viva terminar, na ordem acima.
     Fila: (a) prédio no programa (sobrado, apartamento, fachada, corte, ficha sempre visível); (b) zonas de uso (moradia, comércio, porto, obra, parque); (c) NPC senta na cadeira e usa a mesa (loja, taverna); (d) mapa de até 1000x1000 (continente); (e) objetos modernos para investigação no ano atual; (f) categorias do catálogo melhores. O protótipo sai do conselho (regra "protótipo aprovado encerra"); os defeitos dele viram requisito da construção.
   - **Ok do dono + pedido novo, 17/12 21:41 (hora do `date`), literal:** "Sim faz um prototipo, outra coisa hoje as salas são só salas como se fossem casa de 1 andar, tem como fazer salas que parecem predios? pode fazer no prototipo tambem". Protótipo em `docs/design/imersao/populacao/` (designer-opus), com a aba População e a sala-prédio (andares, fachada, telhado); passa pelo conselho (máx. 3 voltas) antes de ir ao dono.
 
