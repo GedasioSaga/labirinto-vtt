@@ -3,6 +3,7 @@ import { mulberry32 } from '../../../lib/dados3d/acaso'
 import type { Epoca, PadraoDaZona } from '../../../types/mapa/epoca'
 import type { Lado } from '../gradeDaSala'
 import { candidatasDaCasa, casasDaArestaNaGrade, diferencaEntrePlantas, escolherDiferentes, type EntradaDaPlanta, type GradeDaPlanta, type PlantaGerada } from './gerador'
+import { violacoesDeAcesso } from './acesso'
 import { opcoesDaPlanta } from './limitesDaPlanta'
 import { programaDaCasa } from './programa'
 
@@ -16,8 +17,11 @@ import { programaDaCasa } from './programa'
  * - 0 portas a menos de 1 casa do canto (a casa de cada lado é parede entre os mesmos dois cômodos);
  * - 0 vazios maiores que 8x8 fora o corredor (sem móvel, o maior quadrado do cômodo);
  * - entre a melhor do corredor reto e a melhor do hall central, ao menos 30% das arestas de parede diferentes;
- * - a 31x15 sempre com planta e com as duas estratégias em 95% das casas; a 10x8 e a 18x12 sem planta em até 10%
+ * - a 31x15 sempre com planta (as duas estratégias em 95% valeu até o P3a.1; ver abaixo); a 10x8 e a 18x12 sem planta em até 10%
  *   (meta posta no meio do P3a, 18/12: a casa moderna média com banheiro e a porta no lado comprido fica sem planta).
+ * - P3a.1 (18/12, a revisão de arquiteto): 0 violações da hierarquia de acesso (`acesso.ts`, conferida por fora: cada
+ *   cômodo com um caminho pela tabela e a cadeia de anexos até 1; nenhum social ou privado só pelo serviço); a 31x15
+ *   pobre medieval sem anexo repetido nas plantas da tela (a lista do pobre tem 5 tipos de anexo).
  */
 
 const pedidas: unknown = import.meta.env.PLANTA_SEMENTES
@@ -25,8 +29,8 @@ const SEMENTES = typeof pedidas === 'string' && Number(pedidas) > 0 ? Math.floor
 const RIQUEZAS: readonly PadraoDaZona[] = ['pobre', 'medio', 'rico']
 const LADOS: readonly Lado[] = ['norte', 'leste', 'sul', 'oeste']
 const MARGEM = 1
-/** Na 31x15, a fração mínima de casas com as duas estratégias. */
-const MINIMO_COM_AS_DUAS = 0.95
+/** Na 31x15, as candidatas por casa, em média (P3a.1: o corredor reto saiu da 31x15; o hall central dá de 2 a 6). */
+const MINIMO_DE_PLANTAS_NA_31X15 = 2
 /** Na 10x8 e na 18x12, a fração máxima de casas sem planta nenhuma (recusa `semArrumacao`). */
 const SEM_PLANTA_MAXIMO = 0.1
 
@@ -60,9 +64,16 @@ interface Falhas {
   vazioMaiorQue8: number
   naoRetangulo: number
   arestaSemParede: number
+  acessoSemCaminho: number
+  acessoPeloServico: number
+  anexoRepetidoNoPobre: number
 }
 
-const novasFalhas = (): Falhas => ({ inalcancadas: 0, abaixoDoMinimo: 0, acimaDoTeto: 0, acimaDaProporcao: 0, portaNoCanto: 0, vazioMaiorQue8: 0, naoRetangulo: 0, arestaSemParede: 0 })
+const novasFalhas = (): Falhas => ({
+  inalcancadas: 0, abaixoDoMinimo: 0, acimaDoTeto: 0, acimaDaProporcao: 0, portaNoCanto: 0, vazioMaiorQue8: 0, naoRetangulo: 0, arestaSemParede: 0,
+  acessoSemCaminho: 0, acessoPeloServico: 0, anexoRepetidoNoPobre: 0,
+})
+const OPCOES = opcoesDaPlanta()
 
 /** Confere uma planta na grade e soma as falhas. */
 function conferir(c: Casa, p: PlantaGerada, f: Falhas): void {
@@ -129,6 +140,18 @@ function conferir(c: Casa, p: PlantaGerada, f: Falhas): void {
       if (!ok) f.portaNoCanto += 1
     })
   }
+  // A hierarquia de acesso, conferida por fora (as portas e as passagens da planta pronta).
+  const ligacoes = [
+    ...p.portas.map((q) => ({ a: q.comodos[0], b: q.comodos[1], passagem: false })),
+    ...p.passagens.map((chave) => {
+      const [x, y] = casasDaArestaNaGrade(colunas, chave)
+      return { a: dono[x], b: dono[y], passagem: true }
+    }),
+  ]
+  for (const v of violacoesDeAcesso(p.comodos.map((cm) => cm.comodo), ligacoes, dono[c.entrada.casa], c.padrao, OPCOES.hierarquiaDeAcesso)) {
+    if (v.tipo === 'semAcesso') f.acessoSemCaminho += 1
+    else f.acessoPeloServico += 1
+  }
 }
 
 interface Resumo {
@@ -167,12 +190,15 @@ it(`robô das plantas: Casa de família, ${SEMENTES} sementes x 3 tamanhos x 3 r
         const { candidatas } = candidatasDaCasa(c.grade, { entrada: c.entrada, programa, vez: s })
         const escolhidas = escolherDiferentes(candidatas, opcoes)
         const ms = performance.now() - t0
-        const r = resumo.get(c.nome) ?? { plantas: 0, casas: 0, semPlanta: 0, comAsDuas: 0, duasDiferentes: 0, menorDiferenca: 1, naTela: [], ms: [] }
-        resumo.set(c.nome, r)
+        // A 31x15 sai por riqueza (a pobre é a mais apertada: 5 anexos de trabalho com acesso).
+        const chave = c.nome === '31x15' ? `${c.nome} ${c.padrao}` : c.nome
+        const r = resumo.get(chave) ?? { plantas: 0, casas: 0, semPlanta: 0, comAsDuas: 0, duasDiferentes: 0, menorDiferenca: 1, naTela: [], ms: [] }
+        resumo.set(chave, r)
         r.casas += 1
         r.ms.push(ms)
         r.naTela.push(escolhidas.length)
         if (candidatas.length === 0) r.semPlanta += 1
+        if (c.nome === '31x15' && c.padrao === 'pobre') for (const p of escolhidas) if (p.comodos.some((cm) => cm.comodo.repetido)) falhas.anexoRepetidoNoPobre += 1
         for (const p of candidatas) {
           r.plantas += 1
           conferir(c, p, falhas)
@@ -208,9 +234,11 @@ it(`robô das plantas: Casa de família, ${SEMENTES} sementes x 3 tamanhos x 3 r
     expect(r.duasDiferentes, `${nome}: as duas estratégias com menos de 30% de diferença`).toBe(r.comAsDuas)
     // A 31x15 é o caso obrigatório: sempre com planta, e com as duas estratégias em 95% das casas ou mais. As outras
     // ficam sem planta em até 10% (a casa moderna média, com banheiro e a porta no lado comprido: falta estratégia, P3b).
-    if (nome === '31x15') {
+    if (nome.startsWith('31x15')) {
       expect(r.semPlanta, `${nome}: casa sem planta`).toBe(0)
-      expect(r.comAsDuas / r.casas, `${nome}: as duas estratégias`).toBeGreaterThanOrEqual(MINIMO_COM_AS_DUAS)
+      // P3a.1: com a hierarquia de acesso, o corredor reto (um corredor só) não dá porta aos 10 cômodos da 31x15; quem
+      // serve é o hall central, com a barra e o T. A meta das duas estratégias fica para o P3b (as outras estratégias).
+      expect(r.plantas / r.casas, `${nome}: ao menos 2 plantas por casa`).toBeGreaterThanOrEqual(MINIMO_DE_PLANTAS_NA_31X15)
     } else expect(r.semPlanta / r.casas, `${nome}: casas sem planta`).toBeLessThanOrEqual(SEM_PLANTA_MAXIMO)
   }
 }, 600_000)

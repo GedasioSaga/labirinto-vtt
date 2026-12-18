@@ -1,6 +1,8 @@
+import type { PadraoDaZona } from '../../../types/mapa/epoca'
 import type { OpcoesResolvidas } from './limitesDaPlanta'
 import { areaMinima, type ComodoDoPrograma } from './programa'
 import { arestaFundo, comodoDeCirculacao, montarRascunho, type ComodoPosto, type EstrategiaDaPlanta, type Rascunho } from './rascunho'
+import { trocarParaOAcesso } from './troca'
 import { alvosNaArea, area, cabeNoRet, faixaDoComprimento, treemap, type Ancora, type ItemDoTreemap, type Ret } from './treemap'
 
 /*
@@ -16,6 +18,7 @@ import { alvosNaArea, area, cabeNoRet, faixaDoComprimento, treemap, type Ancora,
  * corre o corredor, até onde vai a barra); a tentativa pega os mais perto da área que o programa pede, reparte os
  * cômodos por uma busca com poda (cada região entre a soma dos mínimos e a dos tetos) e só então chama o treemap.
  * Os privados só vão a regiões ancoradas na circulação e encostam nela; o resto pode encadear (porta para o vizinho).
+ * P3a.1: depois do treemap, os cômodos trocam de retângulo até a hierarquia de acesso fechar (`troca.ts`).
  */
 
 export interface ContextoDaTentativa {
@@ -26,6 +29,8 @@ export interface ContextoDaTentativa {
   readonly comodos: readonly ComodoDoPrograma[]
   readonly opcoes: OpcoesResolvidas
   readonly sorte: () => number
+  /** A riqueza: a suíte do rico na hierarquia de acesso. */
+  readonly padrao: PadraoDaZona
 }
 
 interface Regiao {
@@ -68,6 +73,8 @@ const PESO_DO_PRIVADO_NA_FRENTE = 0.25
 /** O corredor a menos de tantas colunas da porta da rua perde nota (quem entra veria as portas dos quartos). */
 const LONGE_DA_PORTA = 4
 const PESO_DO_ALINHADO = 0.75
+/** Quanto cada coluna de barra que não chega à parede pesa na nota do molde do hall central (P3a.1). */
+const PESO_DA_PONTA_DA_BARRA = 0.3
 
 const entre = (a: number, b: number): number[] => (b < a ? [] : Array.from({ length: b - a + 1 }, (_, i) => a + i))
 /** Uma faixa de 1 casa não comporta cômodo. */
@@ -89,9 +96,16 @@ function toqueNaAncora(r: Ret, R: Ret, ancora: Ancora): number {
 }
 
 const ehFrente = (c: ComodoDoPrograma): boolean => c.lugar === 'frente'
-/** O privado e a sala encostam na circulação (a porta deles sai dela). */
-const precisaEncostar = (c: ComodoDoPrograma): boolean => c.lugar === 'privado' || c.uso === 'salaDeEstar'
-const ordemNaRegiao = (c: ComodoDoPrograma): number => (c.lugar === 'privado' ? 0 : c.uso === 'salaDeEstar' ? 1 : c.uso === 'cozinha' ? 2 : 3)
+/**
+ * O privado e a sala encostam na circulação (a porta deles sai dela). O quintal também, nas regiões do fundo (P3a.1): ele
+ * distribui os anexos (o estábulo e o paiol abrem para ele), então fica colado ao corredor, com os anexos atrás.
+ */
+const precisaEncostar = (c: ComodoDoPrograma, r?: Regiao): boolean =>
+  c.lugar === 'privado' || c.uso === 'salaDeEstar' || (c.uso === 'quintal' && r !== undefined && !r.frente && r.daCirculacao)
+/** O serviço pequeno (a despensa, o porão, a adega) vem logo depois da cozinha: no treemap, fica colado a ela (P3a.1). */
+const DO_LADO_DA_COZINHA = new Set(['despensa', 'porao', 'adega'])
+const ordemNaRegiao = (c: ComodoDoPrograma): number =>
+  c.lugar === 'privado' ? 0 : c.uso === 'quintal' ? 0.5 : c.uso === 'salaDeEstar' ? 1 : c.uso === 'cozinha' ? 2 : DO_LADO_DA_COZINHA.has(c.uso) ? 3 : 5
 
 function regiao(ret: Ret, ancora: Ancora, frente: boolean, pesoDoPrivado: number, pesoDoAnexo: number, daCirculacao = true): Regiao {
   return { ret, ancora, frente, pesoDoPrivado, pesoDoAnexo, daCirculacao }
@@ -204,10 +218,41 @@ function moldesDoHallCentral(ctx: ContextoDaTentativa, alvo: (c: ComodoDoProgram
             regiao({ x: bx1, y: Df, w: W - bx1, h: H - Df }, 'x0', false, 0, 2, false),
           ]
           const postos = [doHall, { comodo: comodoDeCirculacao('corredor', o, W * H), partes: [haste, barra] }]
-          saida.push({ postos, passagens, regioes, nota: Math.abs(Df - DfEstimada) + sorte() * SORTE_DO_MOLDE })
+          // P3a.1: a ponta da barra que não chega à parede deixa uma região sem acesso (o anexo de lá só se liga por
+          // outro anexo); com a hierarquia de acesso, a barra de parede a parede vem antes.
+          const pontas = o.hierarquiaDeAcesso.ligado ? (bx0 + W - bx1) * PESO_DA_PONTA_DA_BARRA : 0
+          saida.push({ postos, passagens, regioes, nota: Math.abs(Df - DfEstimada) + pontas + sorte() * SORTE_DO_MOLDE })
+          if (bx0 === 0 && bx1 === W) saida.push(...moldesEmT(ctx, Df, doHall, haste, barra, passagens, hx0, Math.abs(Df - DfEstimada)))
         }
       }
     }
+  }
+  return saida
+}
+
+/**
+ * O CORREDOR EM T (P3a.1, "o corredor cresce"): com a barra de parede a parede, uma segunda haste sobe da barra até a
+ * parede do fundo e reparte o fundo em duas regiões ancoradas nela. Na casa grande com muitos anexos (a 31x15 pobre),
+ * a barra sozinha não dá porta a todos; com a haste do fundo, cada anexo encosta num corredor.
+ */
+function moldesEmT(ctx: ContextoDaTentativa, Df: number, doHall: ComodoPosto, haste: Ret, barra: Ret, passagens: readonly number[], hx0: number, base: number): Molde[] {
+  const { W, H, opcoes: o, sorte } = ctx
+  const wc = o.larguraDoCorredor
+  const fundo = H - Df - wc
+  if (fundo < FUNDURA_DOS_PRIVADOS) return []
+  const saida: Molde[] = []
+  for (const xh of entre(FUNDURA_DOS_PRIVADOS, W - FUNDURA_DOS_PRIVADOS - wc)) {
+    // Longe da haste da frente (senão é o corredor reto) e só a cada 2 colunas (os moldes não explodem).
+    if (Math.abs(xh - hx0) < 2 * FUNDURA_DOS_PRIVADOS || xh % 2 !== 0) continue
+    const doFundo: Ret = { x: xh, y: Df + wc, w: wc, h: fundo }
+    const regioes = [
+      regiao({ x: 0, y: 0, w: hx0, h: Df }, 'x1', true, 0, 1),
+      regiao({ x: hx0 + LARGURA_DO_HALL, y: 0, w: W - hx0 - LARGURA_DO_HALL, h: Df }, 'x0', true, 0, 1),
+      regiao({ x: 0, y: Df + wc, w: xh, h: fundo }, 'x1', false, 2, 1),
+      regiao({ x: xh + wc, y: Df + wc, w: W - xh - wc, h: fundo }, 'x0', false, 2, 1),
+    ]
+    const postos = [doHall, { comodo: comodoDeCirculacao('corredor', o, W * H), partes: [haste, barra, doFundo] }]
+    saida.push({ postos, passagens: [...passagens], regioes, nota: base + sorte() * SORTE_DO_MOLDE })
   }
   return saida
 }
@@ -226,9 +271,9 @@ function pesoNaRegiao(c: ComodoDoPrograma, r: Regiao): number {
  * isto, a área fecha e a forma não (dois quartos numa coluna de 11 casas de fundo deixam 5 colunas sem cômodo).
  */
 function regiaoServe(r: Regiao, cs: readonly ComodoDoPrograma[], run: number, o: OpcoesResolvidas): boolean {
-  const tocam = cs.filter(precisaEncostar)
+  const tocam = cs.filter((c) => precisaEncostar(c, r))
   if (tocam.length === 0) return true
-  const outros = cs.filter((c) => !precisaEncostar(c))
+  const outros = cs.filter((c) => !precisaEncostar(c, r))
   const emPe = r.ancora === 'x0' || r.ancora === 'x1'
   const L = emPe ? r.ret.h : r.ret.w
   const T = emPe ? r.ret.w : r.ret.h
@@ -295,8 +340,9 @@ function repartirNasRegioes(regioes: readonly Regiao[], cs: readonly ComodoDoPro
     const c = ordem[i]
     const ks = c.uso === 'cozinha' && regiaoDaSala >= 0 ? [...escolhas[i].filter((k) => k !== regiaoDaSala), ...escolhas[i].filter((k) => k === regiaoDaSala)] : escolhas[i]
     for (const k of ks) {
-      if (sMin[k] + areaMinima(c) > A[k] || (precisaEncostar(c) && encostam[k] >= naAncora[k])) continue
-      if (precisaEncostar(c)) encostam[k] += 1
+      const encosta = precisaEncostar(c, regioes[k])
+      if (sMin[k] + areaMinima(c) > A[k] || (encosta && encostam[k] >= naAncora[k])) continue
+      if (encosta) encostam[k] += 1
       sMin[k] += areaMinima(c)
       sTeto[k] += c.teto
       cont[k] += 1
@@ -307,7 +353,7 @@ function repartirNasRegioes(regioes: readonly Regiao[], cs: readonly ComodoDoPro
       sMin[k] -= areaMinima(c)
       sTeto[k] -= c.teto
       cont[k] -= 1
-      if (precisaEncostar(c)) encostam[k] -= 1
+      if (encosta) encostam[k] -= 1
     }
     return false
   }
@@ -340,7 +386,7 @@ function encherOMolde(molde: Molde, ctx: ContextoDaTentativa): ComodoPosto[] | n
     const rets = treemap(r.ret, {
       itens: cs.map((c, i) => itemDe(c, alvos[i], o)),
       ancora: r.ancora,
-      aceita: (i, ret) => !precisaEncostar(cs[i]) || toqueNaAncora(ret, r.ret, r.ancora) >= run,
+      aceita: (i, ret) => !precisaEncostar(cs[i], r) || toqueNaAncora(ret, r.ret, r.ancora) >= run,
       sorte,
     })
     if (rets === null) return null
@@ -364,7 +410,8 @@ export function tentarEstrategia(estrategia: EstrategiaDaPlanta, ctx: ContextoDa
     const postos = encherOMolde(molde, ctx)
     if (postos === null) continue
     const r = montarRascunho(W, H, estrategia, ctx.ex, postos, molde.passagens)
-    if (r !== null) return r
+    const trocado = r === null ? null : trocarParaOAcesso(r, o, ctx.padrao, trechoDaPorta(o))
+    if (trocado !== null) return trocado
   }
   return null
 }

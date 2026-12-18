@@ -1,4 +1,5 @@
 import type { Faixa } from '../../faixa'
+import type { UsoDoComodo } from './programa'
 
 /*
  * OS NÚMEROS DA PLANTA (Cidade viva, parte 5, `docs/planos/cidade-viva/PARTE-5-PLANTA.md` §2.1): a faixa e o padrão de
@@ -73,12 +74,25 @@ export const FAIXAS_DA_PLANTA = {
   vazioMaximo: { minimo: 4, maximo: 12, padrao: 8 },
   /** A soma dos mínimos vezes isto (a circulação) tem de caber na casa; senão, o programa encolhe. */
   circulacao: { minimo: 1, maximo: 1.6, padrao: 1.25 },
+  /** Quantos anexos de trabalho em fila a porta pode atravessar até o cômodo, ele incluído (`acesso.ts`). */
+  cadeiaDeAnexos: { minimo: 1, maximo: 3, padrao: 1 },
 } satisfies Record<string, Faixa>
 
 export interface PortasAbertas {
   readonly ligado: boolean
   /** A porta entre dois cômodos de nível até este nasce aberta (0 a 2). */
   readonly ateONivel: number
+}
+
+/** A hierarquia de acesso (`acesso.ts`): quem pode dar porta para quem. */
+export interface HierarquiaDeAcesso {
+  readonly ligado: boolean
+  /** O anexo de trabalho não se alcança por uma fila de mais anexos que isto (ele incluído); o quintal distribui. */
+  readonly cadeiaDeAnexos: number
+  /** No rico, o banho também abre para o quarto de casal (a suíte). */
+  readonly suite: boolean
+  /** Troca a linha de um uso na tabela `ACESSO_DO_USO` (de quem ele pode receber a porta). */
+  readonly tabela?: Partial<Record<UsoDoComodo, readonly UsoDoComodo[]>>
 }
 
 /** As opções da planta. Tudo opcional: o que falta é o padrão de `FAIXAS_DA_PLANTA` e `MINIMO_DO_COMODO`. */
@@ -103,6 +117,7 @@ export interface OpcoesDaPlanta {
   readonly diferencaMinima?: number
   readonly vazioMaximo?: number
   readonly circulacao?: number
+  readonly hierarquiaDeAcesso?: Partial<HierarquiaDeAcesso>
 }
 
 /** As opções com todos os campos, dentro das faixas. */
@@ -127,6 +142,7 @@ export interface OpcoesResolvidas {
   readonly diferencaMinima: number
   readonly vazioMaximo: number
   readonly circulacao: number
+  readonly hierarquiaDeAcesso: HierarquiaDeAcesso
 }
 
 /** O número dentro da faixa, sem arredondar; torto (ausente, NaN, infinito) = o padrão. */
@@ -185,5 +201,11 @@ export function opcoesDaPlanta(o: OpcoesDaPlanta = {}): OpcoesResolvidas {
     diferencaMinima: naFaixa(o.diferencaMinima, F.diferencaMinima),
     vazioMaximo: inteiroNaFaixa(o.vazioMaximo, F.vazioMaximo),
     circulacao: naFaixa(o.circulacao, F.circulacao),
+    hierarquiaDeAcesso: {
+      ligado: o.hierarquiaDeAcesso?.ligado ?? true,
+      cadeiaDeAnexos: inteiroNaFaixa(o.hierarquiaDeAcesso?.cadeiaDeAnexos, F.cadeiaDeAnexos),
+      suite: o.hierarquiaDeAcesso?.suite ?? true,
+      ...(o.hierarquiaDeAcesso?.tabela === undefined ? {} : { tabela: o.hierarquiaDeAcesso.tabela }),
+    },
   }
 }

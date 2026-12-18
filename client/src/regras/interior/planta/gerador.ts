@@ -286,20 +286,33 @@ function candidata(ctx: Contexto, estrategia: EstrategiaDaPlanta, espelho: boole
   }
   const sorte = mulberry32(semente)
   const precisa = q.W * q.H - circulacaoEstimada(estrategia, q.W, q.H, o)
-  let programa = pedido.programa
-  for (let k = 0; k < CRESCIMENTOS && somaDoTeto(programa) < precisa * FOLGA_DOS_TETOS; k += 1) programa = crescerOPrograma(programa, pedido.opcoes) ?? programa
+  // Cresce até a folga dos tetos, primeiro só com o que não se repete (P3a.1: um 2º estábulo só depois de a casa não
+  // fechar sem ele, e nunca enquanto houver outro tipo de anexo na fila).
+  const crescerAteAFolga = (p: ProgramaDaCasa, repetir: boolean): ProgramaDaCasa => {
+    let atual = p
+    for (let k = 0; k < CRESCIMENTOS && somaDoTeto(atual) < precisa * FOLGA_DOS_TETOS; k += 1) {
+      const proximo = atual.proximos[0]
+      if (proximo === undefined || (!repetir && proximo.repetido)) break
+      atual = crescerOPrograma(atual, pedido.opcoes) ?? atual
+    }
+    return atual
+  }
+  const semRepetir = crescerAteAFolga(pedido.programa, false)
   const tentar = (p: ProgramaDaCasa, vezes: number): PlantaGerada | null => {
     for (let t = 0; t < vezes; t += 1) {
-      const r = tentarEstrategia(estrategia, { W: q.W, H: q.H, ex: onde.x, comodos: p.comodos, opcoes: o, sorte })
+      const r = tentarEstrategia(estrategia, { W: q.W, H: q.H, ex: onde.x, comodos: p.comodos, opcoes: o, sorte, padrao: p.padrao })
       if (r === null) continue
-      const portas = porAsPortas(r, o, sorte)
+      const portas = porAsPortas(r, o, sorte, p.padrao)
       if (portas === null || !valida(r, portas, o, reservas)) continue
       return naGrade(ctx, q, r, portas, p, estrategia, semente)
     }
     return null
   }
-  const primeira = tentar(programa, TENTATIVAS)
+  const primeira = tentar(semRepetir, TENTATIVAS)
   if (primeira !== null) return primeira
+  const programa = crescerAteAFolga(semRepetir, true)
+  const comRepetidos = programa === semRepetir ? null : tentar(programa, TENTATIVAS)
+  if (comRepetidos !== null) return comRepetidos
   // §2.3: faixa grande demais para os tetos, o programa cresce; nada cabe, tira o último (no máximo 3 vezes).
   const maior = crescerOPrograma(programa, pedido.opcoes)
   const comMais = maior === null ? null : tentar(maior, TENTATIVAS / 2)

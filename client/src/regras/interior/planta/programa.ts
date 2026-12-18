@@ -138,6 +138,8 @@ export const PROGRAMAS: Readonly<Record<TipoDeCasa, TabelaDoTipo>> = {
           linha('paiol', 'paiol', 'paiol', 'paiol', 'base'),
           linha('deposito', 'depósito de caixas e barris', 'deposito', 'deposito', 'base', 'garagem'),
           QUINTAL,
+          // P3a.1: a despensa entra antes de qualquer anexo repetido (a 31x15 pobre saía com 2 estábulos).
+          linha('despensa', 'despensa', 'despensa', 'deposito', 'despensa', 'despensa'),
         ],
       },
       medio: {

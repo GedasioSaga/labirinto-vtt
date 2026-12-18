@@ -1,3 +1,5 @@
+import type { PadraoDaZona } from '../../../types/mapa/epoca'
+import { acessoPermitido, cadeiaPelaPorta, portaAMaisPermitida } from './acesso'
 import type { OpcoesResolvidas } from './limitesDaPlanta'
 import type { ComodoDoPrograma } from './programa'
 import { arestasDeParede, chaveDoPar, vizinhanca, type Trecho } from './corredor'
@@ -5,7 +7,9 @@ import { casasDaAresta, type Rascunho } from './rascunho'
 
 /*
  * AS PORTAS (§2.4), tiradas do grafo de vizinhança: uma árvore a partir do cômodo da entrada (e de quem a passagem já
- * liga a ele), na ordem público com público, social com hall ou sala, privado com corredor ou hall. O privado é folha:
+ * liga a ele), na ordem público com público, social com hall ou sala, privado com corredor ou hall. Quem pode dar porta
+ * para quem é a tabela da hierarquia de acesso (`acesso.ts`, P3a.1), com a cadeia de anexos: o cômodo sem vizinho
+ * permitido deixa a planta sem portas (`null`), e o gerador tenta outra. O privado é folha (fora a suíte do rico):
  * ninguém passa por um quarto para chegar a outro cômodo. Cada porta fica num trecho de parede comum com
  * `portaLongeDoCanto` casas de parede de cada lado, no meio, puxada pela sorte. Proibido: banheiro abrindo para a
  * cozinha, quarto visto da porta da rua (com as portas de dentro abertas) e duas portas no mesmo canto. A segunda
@@ -30,13 +34,21 @@ const ehCirculacao = (c: ComodoDoPrograma): boolean => c.uso === 'corredor' || c
 const SOCIAL = new Set(['salaDeEstar', 'jantar', 'cozinha', 'escritorio', 'lavabo', 'loja'])
 const DESPENSAS = new Set(['despensa', 'porao', 'adega'])
 
-/** O cômodo `para` pode ganhar a porta que dá para `de` (já ligado à entrada). */
-function podeLigar(de: ComodoDoPrograma, para: ComodoDoPrograma, o: OpcoesResolvidas): boolean {
-  if (de.lugar === 'privado') return false
+/** O cômodo `para` pode ganhar a porta que dá para `de` (já ligado à entrada), sem contar a cadeia de anexos. */
+function podeLigar(de: ComodoDoPrograma, para: ComodoDoPrograma, padrao: PadraoDaZona, o: OpcoesResolvidas): boolean {
   if (o.banheiroNaoAbreNaCozinha && ((para.uso === 'banheiro' && de.uso === 'cozinha') || (para.uso === 'cozinha' && de.uso === 'banheiro'))) return false
+  if (o.hierarquiaDeAcesso.ligado) return acessoPermitido(de, para, padrao, o.hierarquiaDeAcesso)
+  if (de.lugar === 'privado') return false
   if (para.uso === 'banheiro') return ehCirculacao(de)
   if (para.uso === 'quarto') return ehCirculacao(de) || de.uso === 'salaDeEstar'
   return true
+}
+
+/** A segunda porta entre `a` e `b`: a tabela num dos sentidos ou a porta a mais (o jantar com a cozinha). */
+function segundaPermitida(a: ComodoDoPrograma, b: ComodoDoPrograma, padrao: PadraoDaZona, o: OpcoesResolvidas): boolean {
+  if (o.banheiroNaoAbreNaCozinha && ((a.uso === 'banheiro' && b.uso === 'cozinha') || (a.uso === 'cozinha' && b.uso === 'banheiro'))) return false
+  if (o.hierarquiaDeAcesso.ligado) return portaAMaisPermitida(a, b, padrao, o.hierarquiaDeAcesso)
+  return podeLigar(a, b, padrao, o) || podeLigar(b, a, padrao, o)
 }
 
 /** Quanto antes a porta entre `de` e `para` entra na árvore (menor primeiro). */
@@ -169,11 +181,14 @@ function distanciaDosComodos(r: Rascunho, dist: Int32Array): number[] {
 }
 
 /** As portas da planta; `null` = algum cômodo ficou sem porta possível. */
-export function porAsPortas(r: Rascunho, o: OpcoesResolvidas, sorte: () => number): PortaDoRascunho[] | null {
+export function porAsPortas(r: Rascunho, o: OpcoesResolvidas, sorte: () => number, padrao: PadraoDaZona): PortaDoRascunho[] | null {
   const n = r.comodos.length
   const viz = vizinhanca(r)
   const paredes = arestasDeParede(r)
   const ligado = new Uint8Array(n)
+  // A fila de anexos de trabalho de cada cômodo já ligado (a passagem não conta: é a boca do corredor).
+  const cadeia = new Array<number>(n).fill(0)
+  const h = o.hierarquiaDeAcesso
   const espalhar = (k: number): void => {
     ligado[k] = 1
     for (const p of r.passagens) {
@@ -191,7 +206,8 @@ export function porAsPortas(r: Rascunho, o: OpcoesResolvidas, sorte: () => numbe
       if (ligado[a] === ligado[b] || sem.has(chaveDoPar(a, b))) continue
       const de = ligado[a] === 1 ? a : b
       const para = de === a ? b : a
-      if (!podeLigar(r.comodos[de].comodo, r.comodos[para].comodo, o)) continue
+      if (!podeLigar(r.comodos[de].comodo, r.comodos[para].comodo, padrao, o)) continue
+      if (h.ligado && cadeiaPelaPorta(r.comodos[de].comodo, cadeia[de], r.comodos[para].comodo) > h.cadeiaDeAnexos) continue
       const nota = prioridade(r.comodos[de].comodo, r.comodos[para].comodo) + sorte() * 0.5
       if (melhor === null || nota < melhor.nota) melhor = { de, para, nota }
     }
@@ -201,10 +217,11 @@ export function porAsPortas(r: Rascunho, o: OpcoesResolvidas, sorte: () => numbe
       sem.add(chaveDoPar(melhor.de, melhor.para))
       continue
     }
+    cadeia[melhor.para] = cadeiaPelaPorta(r.comodos[melhor.de].comodo, cadeia[melhor.de], r.comodos[melhor.para].comodo)
     espalhar(melhor.para)
   }
   if (ligado.some((l) => l === 0)) return null
-  segundasPortas(r, viz, paredes, e, o, sorte)
+  segundasPortas(r, viz, paredes, e, o, sorte, padrao)
   return e.portas.map((p) => ({ ...p, aberta: abreANivel(r.comodos[p.a].comodo, r.comodos[p.b].comodo, o) }))
 }
 
@@ -212,7 +229,7 @@ export function porAsPortas(r: Rascunho, o: OpcoesResolvidas, sorte: () => numbe
 const abreANivel = (a: ComodoDoPrograma, b: ComodoDoPrograma, o: OpcoesResolvidas): boolean => o.portasAbertas.ligado && Math.max(a.nivel, b.nivel) <= o.portasAbertas.ateONivel
 
 /** A segunda porta: só entre cômodos de fora do privado, e só se encurta o caminho de alguém em `ATALHO_MINIMO`. */
-function segundasPortas(r: Rascunho, viz: Map<number, Trecho[]>, paredes: readonly number[], e: Estado, o: OpcoesResolvidas, sorte: () => number): void {
+function segundasPortas(r: Rascunho, viz: Map<number, Trecho[]>, paredes: readonly number[], e: Estado, o: OpcoesResolvidas, sorte: () => number, padrao: PadraoDaZona): void {
   const comPorta = new Set(e.portas.map((p) => chaveDoPar(p.a, p.b)))
   const quartos = (): PortaDoRascunho[] => e.portas.filter((p) => r.comodos[p.a].comodo.uso === 'quarto' || r.comodos[p.b].comodo.uso === 'quarto')
   let antes = distanciaDosComodos(r, distanciasDaEntrada(r, paredes, e.abertas))
@@ -222,7 +239,7 @@ function segundasPortas(r: Rascunho, viz: Map<number, Trecho[]>, paredes: readon
     const { a, b } = trechos[0]
     const ca = r.comodos[a].comodo
     const cb = r.comodos[b].comodo
-    if (comPorta.has(k) || ca.lugar === 'privado' || cb.lugar === 'privado' || !podeLigar(ca, cb, o)) continue
+    if (comPorta.has(k) || ca.lugar === 'privado' || cb.lugar === 'privado' || !segundaPermitida(ca, cb, padrao, o)) continue
     const copia: Estado = { portas: [...e.portas], vertices: new Set(e.vertices), abertas: new Set(e.abertas) }
     if (!porNoPar(r, trechos, a, b, paredes, copia, o, sorte)) continue
     const depois = distanciaDosComodos(r, distanciasDaEntrada(r, paredes, copia.abertas))
