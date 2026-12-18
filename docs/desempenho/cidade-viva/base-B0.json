@@ -1,0 +1,297 @@
+{
+ "versao": "B0",
+ "casas": 0,
+ "medido_em": "2026-12-18T02:48:35.434Z",
+ "fonte": "docs/desempenho/cidade-viva/b0/medida-peso.json",
+ "montagem": "app de prova com.labirinto.noitecv (VITE_LAB_SONDA=1, versão 0.6.48), do código da main em f0b25c048 exportado por git archive; o beforeBuildCommand rodou só o vite build, porque o tsc da main falha em client/src/texturas/meioTermo/moveis/doTubulao/valvula.ts(42,108) TS2554 (commit b33ea4e91, 16/12), fora da rotina medida. Cópia da campanha de 13/12, mesa semeada por cidadeCheia.ts semear --casas 0. Placa do mestre diferente da do R0.4 (Intel UHD): não comparar os números com a pasta rotina-r04-app.",
+ "mesa": "80 figurantes, 30 fichas com vida, 5 jogadoras (Ana e Bia medidas, 1920x1080), 3 janelas de 60 s, a 2ª com o tiro no pátio",
+ "placa_do_mestre": "NVIDIA GeForce RTX 3050 6GB Laptop GPU (ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.15.8195))",
+ "placa_das_jogadoras": "NVIDIA GeForce RTX 3050 6GB Laptop GPU (ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.15.8195))",
+ "telas": [
+  {
+   "nome": "mestre",
+   "resolucao": "1536x794",
+   "dpr": 1.25,
+   "zoom": 0.31,
+   "casa_px": 24.8,
+   "figurantes_desenhados": 80,
+   "figurantes_na_tela": 72,
+   "visivel": "visible",
+   "navegador": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+   "monitor": "1536x864",
+   "x_da_janela": 2560
+  },
+  {
+   "nome": "Ana",
+   "resolucao": "1920x1080",
+   "dpr": 1,
+   "zoom": 0.403,
+   "casa_px": 25.8,
+   "figurantes_desenhados": 50,
+   "figurantes_na_tela": 50,
+   "visivel": "visible",
+   "navegador": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36",
+   "monitor": "1920x1080",
+   "x_da_janela": 10
+  },
+  {
+   "nome": "Bia",
+   "resolucao": "1920x1080",
+   "dpr": 1,
+   "zoom": 0.403,
+   "casa_px": 25.8,
+   "figurantes_desenhados": 50,
+   "figurantes_na_tela": 50,
+   "visivel": "visible",
+   "navegador": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36",
+   "monitor": "1920x1080",
+   "x_da_janela": 20
+  }
+ ],
+ "mestre": {
+  "trabalho_do_quadro_ms": {
+   "n": 10727,
+   "p50": 1,
+   "p95": 2,
+   "max": 18.6
+  },
+  "trabalho_por_janela_ms": [
+   {
+    "janela": 1,
+    "com_pico": false,
+    "n": 3577,
+    "p50": 1,
+    "p95": 2.1,
+    "max": 18.6
+   },
+   {
+    "janela": 2,
+    "com_pico": true,
+    "n": 3575,
+    "p50": 1.1,
+    "p95": 2.1,
+    "max": 4.5
+   },
+   {
+    "janela": 3,
+    "com_pico": false,
+    "n": 3575,
+    "p50": 0.8,
+    "p95": 1.8,
+    "max": 5.4
+   }
+  ],
+  "intervalo_raf_ms": [
+   {
+    "janela": 1,
+    "p50": 16.7,
+    "p95": 16.8,
+    "max": 50
+   },
+   {
+    "janela": 2,
+    "p50": 16.7,
+    "p95": 16.8,
+    "max": 100.1
+   },
+   {
+    "janela": 3,
+    "p50": 16.7,
+    "p95": 16.8,
+    "max": 33.4
+   }
+  ],
+  "quadros_perdidos": 66,
+  "tarefas_longas": {
+   "n": 1,
+   "max_ms": 95
+  }
+ },
+ "jogadoras": {
+  "Ana": {
+   "trabalho_do_quadro_ms": {
+    "n": 10799,
+    "p50": 1,
+    "p95": 2,
+    "max": 7.1
+   },
+   "trabalho_por_janela_ms": [
+    {
+     "janela": 1,
+     "com_pico": false,
+     "n": 3600,
+     "p50": 0.9,
+     "p95": 1.7,
+     "max": 7.1
+    },
+    {
+     "janela": 2,
+     "com_pico": true,
+     "n": 3600,
+     "p50": 0.9,
+     "p95": 1.7,
+     "max": 2.9
+    },
+    {
+     "janela": 3,
+     "com_pico": false,
+     "n": 3599,
+     "p50": 1.3,
+     "p95": 2.5,
+     "max": 6.2
+    }
+   ],
+   "intervalo_raf_ms": [
+    {
+     "janela": 1,
+     "p50": 16.7,
+     "p95": 16.8,
+     "max": 17.5
+    },
+    {
+     "janela": 2,
+     "p50": 16.7,
+     "p95": 16.8,
+     "max": 17
+    },
+    {
+     "janela": 3,
+     "p50": 16.7,
+     "p95": 16.8,
+     "max": 17.4
+    }
+   ],
+   "quadros_perdidos": 0,
+   "tarefas_longas": {
+    "n": 0,
+    "max_ms": 0
+   }
+  },
+  "Bia": {
+   "trabalho_do_quadro_ms": {
+    "n": 10799,
+    "p50": 1,
+    "p95": 1.9,
+    "max": 7.5
+   },
+   "trabalho_por_janela_ms": [
+    {
+     "janela": 1,
+     "com_pico": false,
+     "n": 3600,
+     "p50": 0.9,
+     "p95": 1.6,
+     "max": 7.5
+    },
+    {
+     "janela": 2,
+     "com_pico": true,
+     "n": 3600,
+     "p50": 0.9,
+     "p95": 1.6,
+     "max": 2.7
+    },
+    {
+     "janela": 3,
+     "com_pico": false,
+     "n": 3599,
+     "p50": 1.2,
+     "p95": 2.3,
+     "max": 5.5
+    }
+   ],
+   "intervalo_raf_ms": [
+    {
+     "janela": 1,
+     "p50": 16.7,
+     "p95": 16.8,
+     "max": 17.4
+    },
+    {
+     "janela": 2,
+     "p50": 16.7,
+     "p95": 16.8,
+     "max": 17
+    },
+    {
+     "janela": 3,
+     "p50": 16.7,
+     "p95": 16.8,
+     "max": 17.3
+    }
+   ],
+   "quadros_perdidos": 0,
+   "tarefas_longas": {
+    "n": 0,
+    "max_ms": 0
+   }
+  }
+ },
+ "vida": [
+  {
+   "jogadora": "Ana",
+   "vida_gzip_bytes_por_segundo": [
+    4019,
+    3921,
+    4010
+   ],
+   "vida_gzip_bytes_por_segundo_media": 3983,
+   "maior_envio_gzip_bytes": 1744
+  },
+  {
+   "jogadora": "Bia",
+   "vida_gzip_bytes_por_segundo": [
+    4014,
+    3856,
+    4049
+   ],
+   "vida_gzip_bytes_por_segundo_media": 3973,
+   "maior_envio_gzip_bytes": 1613
+  },
+  {
+   "jogadora": "Caio",
+   "vida_gzip_bytes_por_segundo": [
+    4013,
+    3889,
+    4004
+   ],
+   "vida_gzip_bytes_por_segundo_media": 3969,
+   "maior_envio_gzip_bytes": 1634
+  },
+  {
+   "jogadora": "Duda",
+   "vida_gzip_bytes_por_segundo": [
+    791,
+    731,
+    882
+   ],
+   "vida_gzip_bytes_por_segundo_media": 801,
+   "maior_envio_gzip_bytes": 652
+  },
+  {
+   "jogadora": "Eva",
+   "vida_gzip_bytes_por_segundo": [
+    739,
+    603,
+    719
+   ],
+   "vida_gzip_bytes_por_segundo_media": 687,
+   "maior_envio_gzip_bytes": 652
+  }
+ ],
+ "cota": {
+  "fatias_ms": {
+   "I": 0.5,
+   "C": 1,
+   "A": 1,
+   "B": 0.5
+  },
+  "soma_das_fatias_ms": 3,
+  "teto_ms": 12,
+  "b0_p95_mestre_ms": 2,
+  "b0_p95_pior_tela_ms": 2,
+  "b0_mais_fatias_ms": 5,
+  "passa_do_teto": false,
+  "nota": "B0 é o p95 do trabalho do quadro das 3 janelas juntas; vale a pior tela (mestre, Ana ou Bia), porque o teto é o mesmo para a jogadora"
+ }
+}
