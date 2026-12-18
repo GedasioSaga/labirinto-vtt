@@ -3,13 +3,26 @@
  * desfazer. A regra é `lib/vida/gente/area.ts` e `lib/vida/gente/virarFicha.ts`; os figurantes em si (e a posição de
  * cada um) moram no `vidaStore`, fora do desfazer e do arquivo.
  */
-import type { NivelDaGente } from '../../types/mapa/genteDeFundo'
-import { comAreaMudada, comGenteNaSala, type MudancaDaArea, semArea } from '../../lib/vida/gente/area'
+import type { MapData } from '../../types/map'
+import { SENTA_LIGADO, type NivelDaGente } from '../../types/mapa/genteDeFundo'
+import { areaDaSala, comAreaMudada, comGenteNaSala, type MudancaDaArea, semArea } from '../../lib/vida/gente/area'
 import { comFichaDoFigurante, type FiguranteQueViraFicha } from '../../lib/vida/gente/virarFicha'
 import type { ContextoDaStore } from './contexto'
 
+/**
+ * A ÁREA NOVA NASCE SENTANDO (volta 1 do conselho da V2, 18/12/2026: o mestre punha gente na loja e ninguém sentava,
+ * porque o Senta nascia desligado). A área criada agora grava `senta` ligado no arquivo; a que já existe e não tem o
+ * campo segue desligada (o padrão de leitura, `SENTA_DA_GENTE_PADRAO`, não muda: o mapa de antes abre igual). Trocar o
+ * nível de uma área que já existe não mexe no Senta dela.
+ */
+export function comGenteNovaSentando(map: MapData, salaId: string, nivel: NivelDaGente): MapData {
+  const depois = comGenteNaSala(map, salaId, nivel)
+  const nova = areaDaSala(map, salaId) === null ? areaDaSala(depois, salaId) : null
+  return nova === null ? depois : comAreaMudada(depois, nova.id, { senta: { ...SENTA_LIGADO } })
+}
+
 export interface AcoesDaGente {
-  /** Pôr gente na sala (ou mudar o nível da que já tem): Pouca 12, Média 24, Cheia 40. */
+  /** Pôr gente na sala (ou mudar o nível da que já tem): Pouca 12, Média 24, Cheia 40. A área nova nasce com o Senta ligado. */
   porGenteNaSala: (salaId: string, nivel: NivelDaGente) => void
   /** Mudar uma opção da área. `arrasto` junta os passos de um mesmo controle deslizante num só Ctrl+Z. */
   mudarAreaDeGente: (areaId: string, mudanca: MudancaDaArea, arrasto?: string) => void
@@ -22,7 +35,7 @@ export interface AcoesDaGente {
 export function criarFatiaDaGente(ctx: ContextoDaStore) {
   return {
     porGenteNaSala: (salaId: string, nivel: NivelDaGente) => {
-      ctx.passoSeMudou((map) => comGenteNaSala(map, salaId, nivel))
+      ctx.passoSeMudou((map) => comGenteNovaSentando(map, salaId, nivel))
     },
     mudarAreaDeGente: (areaId: string, mudanca: MudancaDaArea, arrasto?: string) => {
       ctx.passoSeMudou((map) => comAreaMudada(map, areaId, mudanca), arrasto === undefined ? undefined : `gente:${areaId}:${arrasto}`)
