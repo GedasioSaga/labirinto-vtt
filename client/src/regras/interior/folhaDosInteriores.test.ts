@@ -2,10 +2,12 @@ import { it, vi } from 'vitest'
 import type { RegionPoint } from '../../types/map'
 import { tracosDoGlifo } from '../../lib/mobilia'
 import { emPng, escrever, novaTela, type Tela } from '../../texturas/meioTermo/moveis/folhaDeContato.testkit'
-import { arranjar, type OpcoesDoArranjo } from './arranjo'
+import type { OpcoesDoArranjo } from './arranjo'
+import { arranjarNaSala } from './casaInteira'
 import { faixaLivre } from './faixaLivre'
-import { cantosDoObjeto, doQuadroAoMundo, girar, gradeDaSala, noQuadro } from './gradeDaSala'
-import { MODELOS_DE_INTERIOR, type ModeloDeInterior, type PapelDaPeca } from './modelos'
+import { cantosDoObjeto, doMundoAoQuadro, doQuadroAoMundo, girar, gradeDaSala, noQuadro, type GradeDaSala } from './gradeDaSala'
+import type { PecaPosta } from './colocacao'
+import { CASA_INTEIRA, MODELOS_DE_INTERIOR, modeloDeInterior, type ModeloDeInterior, type PapelDaPeca } from './modelos'
 import { todasAsVariantes, varianteDoModelo } from './variantes'
 import { formaDeL, GRADE_DE_PROVA, redonda, retangulo, salaDeProva, type SalaDeProva } from './salasDeProva.fixture'
 
@@ -31,6 +33,10 @@ const SAIDA_DAS_VARIANTES = '../docs/design/cidade-viva/variantes.png'
 const LARGURA_DA_VARIANTE = 270
 const ALTURA_DA_VARIANTE = 230
 const PEDIDO: unknown = import.meta.env.FOLHA_DOS_INTERIORES
+/** A folha das casas grandes (18/12) sai sozinha, com a sua variável: as duas de cima não mudam. */
+const PEDIDO_DAS_CASAS: unknown = import.meta.env.FOLHA_DAS_CASAS_GRANDES
+const SAIDA_DAS_CASAS = '../docs/design/cidade-viva/casas-grandes.png'
+const ZONA: Cor = [250, 245, 235]
 /** Pixels por casa na folha. */
 const PX_POR_CASA = 20
 const LARGURA_DO_QUADRO = 230
@@ -102,6 +108,42 @@ function semAcento(texto: string): string {
   return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
 }
 
+/** O papel de cada tipo em qualquer modelo (a Casa inteira põe peças de vários): o da primeira peça que o tem. */
+const PAPEL_DO_TIPO: ReadonlyMap<string, PapelDaPeca | 'cadeira'> = (() => {
+  const m = new Map<string, PapelDaPeca | 'cadeira'>()
+  for (const modelo of MODELOS_DE_INTERIOR) {
+    for (const v of todasAsVariantes(modelo)) {
+      for (const p of v.pecas) {
+        for (const c of p.candidatos) if (!m.has(c.tipo)) m.set(c.tipo, p.papel)
+        for (const c of p.cadeiras?.candidatos ?? []) if (!m.has(c.tipo)) m.set(c.tipo, 'cadeira')
+      }
+    }
+  }
+  return m
+})()
+
+/** O lado do maior quadrado de casas da sala sem peça nenhuma em cima (o tapete conta). */
+function vazioDoArranjo(g: GradeDaSala, pecas: readonly PecaPosta[]): number {
+  const cheia = new Uint8Array(g.dentro.length)
+  for (const p of pecas) {
+    const cantos = cantosDoObjeto({ x: p.x, y: p.y, width: p.largura, height: p.altura, rotation: p.giro }).map((q) => doMundoAoQuadro(g.quadro, q))
+    const xs = cantos.map((q) => (q.x - g.quadro.origem.x) / g.lado)
+    const ys = cantos.map((q) => (q.y - g.quadro.origem.y) / g.lado)
+    for (let l = Math.max(0, Math.floor(Math.min(...ys) + 0.05)); l < Math.min(g.linhas, Math.ceil(Math.max(...ys) - 0.05)); l += 1) {
+      for (let c = Math.max(0, Math.floor(Math.min(...xs) + 0.05)); c < Math.min(g.colunas, Math.ceil(Math.max(...xs) - 0.05)); c += 1) cheia[l * g.colunas + c] = 1
+    }
+  }
+  const lado = new Int32Array(g.dentro.length)
+  let maior = 0
+  for (let i = 0; i < g.dentro.length; i += 1) {
+    if (g.dentro[i] === 0 || g.ocupada[i] === 1 || cheia[i] === 1) continue
+    const c = i % g.colunas
+    lado[i] = c === 0 || i < g.colunas ? 1 : 1 + Math.min(lado[i - 1], lado[i - g.colunas], lado[i - g.colunas - 1])
+    maior = Math.max(maior, lado[i])
+  }
+  return maior
+}
+
 interface SalaDaFolha {
   readonly rotulo: string
   readonly sala: SalaDeProva
@@ -156,10 +198,15 @@ function quadro(t: Tela, ox: number, oy: number, q: QuadroDaFolha): void {
       const cantos = [noQuadro(g, c, l), noQuadro(g, c + 1, l), noQuadro(g, c + 1, l + 1), noQuadro(g, c, l + 1)].map((p) => naFolha(doQuadroAoMundo(g.quadro, p)))
       encher(t, cantos, FAIXA, 0.55)
     }
-    const a = arranjar(g, modelo, q.opcoes)
+    const a = arranjarNaSala(g, modelo, q.opcoes)
     const pecasDaVariante = varianteDoModelo(modelo, a.variante).pecas
+    // As zonas da Casa inteira: o contorno tracejado claro, por baixo dos móveis.
+    for (const z of a.zonas ?? []) {
+      const cantos = z.cantos.map(naFolha)
+      for (let k = 0; k < 4; k += 1) linha(t, cantos[k], cantos[(k + 1) % 4], ZONA, 1, true)
+    }
     for (const p of a.pecas) {
-      const papel = p.peca.endsWith(':cadeira') ? 'cadeira' : (pecasDaVariante.find((x) => x.id === p.peca)?.papel ?? 'enfeite')
+      const papel = p.peca.endsWith(':cadeira') ? 'cadeira' : (pecasDaVariante.find((x) => x.id === p.peca)?.papel ?? PAPEL_DO_TIPO.get(p.tipo) ?? 'enfeite')
       const cantos = cantosDoObjeto({ x: p.x, y: p.y, width: p.largura, height: p.altura, rotation: p.giro }).map(naFolha)
       encher(t, cantos, COR_DO_PAPEL[papel], papel === 'enfeite' ? 0.6 : 0.95)
       for (let k = 0; k < 4; k += 1) linha(t, cantos[k], cantos[(k + 1) % 4], PAREDE, 1)
@@ -170,7 +217,8 @@ function quadro(t: Tela, ox: number, oy: number, q: QuadroDaFolha): void {
         linha(t, de, ate, [245, 240, 225], 1)
       }
     }
-    linhas.push({ texto: `${a.pecas.length} PECAS`, cor: TEXTO })
+    linhas.push({ texto: `${a.pecas.length} PECAS, VAZIO ${vazioDoArranjo(g, a.pecas)}X${vazioDoArranjo(g, a.pecas)}`, cor: TEXTO })
+    if (a.zonas !== undefined) linhas.push({ texto: semAcento(a.zonas.map((z) => `${modeloDeInterior(z.modelo)?.nome ?? z.modelo} ${z.pecas}`).join(', ')), cor: TEXTO })
     if (a.faltou.length > 0) linhas.push({ texto: semAcento(`FALTOU ${a.faltou.map((f) => f.peca).join(' ')}`), cor: FALTOU })
   }
   for (const w of mapa.walls) {
@@ -229,4 +277,57 @@ it.skipIf(PEDIDO === undefined)('folha de contato das variantes', async () => {
     }),
   )
   await gravar(t, SAIDA_DAS_VARIANTES)
+})
+
+/** As casas grandes da folha de 18/12: as portas em lados diferentes (0 = em cima, 1 = direita, 2 = embaixo, 3 = esquerda). */
+const CASAS_GRANDES: readonly SalaDaFolha[] = [
+  { rotulo: '31X15 PORTA EMBAIXO', sala: salaDeProva({ nome: '31x15', pontos: retangulo(31, 15), portas: [{ aresta: 2, casa: 15 }] }) },
+  { rotulo: '13X19 PORTA A ESQUERDA', sala: salaDeProva({ nome: '13x19', pontos: retangulo(13, 19), portas: [{ aresta: 3, casa: 9 }] }) },
+  { rotulo: '20X12 PORTA A DIREITA', sala: salaDeProva({ nome: '20x12', pontos: retangulo(20, 12), portas: [{ aresta: 1, casa: 4 }] }) },
+  { rotulo: '10X10 PORTA EM CIMA', sala: salaDeProva({ nome: '10x10', pontos: retangulo(10, 10), portas: [{ aresta: 0, casa: 6 }] }) },
+  { rotulo: '8X14 PORTA EMBAIXO', sala: salaDeProva({ nome: '8x14', pontos: retangulo(8, 14), portas: [{ aresta: 2, casa: 3 }] }) },
+]
+/** As colunas de cada casa: a Casa inteira e 3 modelos comuns (dois que se repetem e um que fica compacto). */
+const COLUNAS_DAS_CASAS: readonly string[] = ['casaInteira', 'salaDeEstar', 'quarto', 'banheiro']
+/** A última linha: a casa de 31x15 em cada versão da Casa inteira, na época e na riqueza dela. */
+const VERSOES_NA_FOLHA: readonly { id: string; epoca: 'medieval' | 'moderno'; padrao: 'rico' | 'medio' | 'pobre' }[] = [
+  { id: 'casaDeFamilia', epoca: 'medieval', padrao: 'medio' },
+  { id: 'casaDeUmComodo', epoca: 'medieval', padrao: 'pobre' },
+  { id: 'casaDoMercador', epoca: 'medieval', padrao: 'medio' },
+  { id: 'casaDoSenhor', epoca: 'medieval', padrao: 'rico' },
+  { id: 'apartamento', epoca: 'moderno', padrao: 'medio' },
+]
+const LARGURA_DA_CASA = 420
+const ALTURA_DA_CASA = 300
+
+it.skipIf(PEDIDO_DAS_CASAS === undefined)('folha de contato das casas grandes', async () => {
+  const alturaDoQuadro = ALTURA_DA_CASA + ALTURA_DO_TEXTO + 24
+  const colunas = Math.max(COLUNAS_DAS_CASAS.length, VERSOES_NA_FOLHA.length)
+  const t = novaTela(MARGEM * 2 + colunas * LARGURA_DA_CASA, MARGEM * 2 + (CASAS_GRANDES.length + 1) * alturaDoQuadro, FUNDO)
+  CASAS_GRANDES.forEach((sd, s) =>
+    COLUNAS_DAS_CASAS.forEach((id, k) => {
+      const modelo = modeloDeInterior(id) ?? CASA_INTEIRA
+      quadro(t, MARGEM + k * LARGURA_DA_CASA, MARGEM + s * alturaDoQuadro, {
+        sala: sd.sala,
+        modelo,
+        opcoes: { semente: 1 },
+        titulo: [`${modelo.nome} ${sd.rotulo}`],
+        largura: LARGURA_DA_CASA,
+        altura: ALTURA_DA_CASA,
+        letras: 68,
+      })
+    }),
+  )
+  VERSOES_NA_FOLHA.forEach((v, k) =>
+    quadro(t, MARGEM + k * LARGURA_DA_CASA, MARGEM + CASAS_GRANDES.length * alturaDoQuadro, {
+      sala: CASAS_GRANDES[0].sala,
+      modelo: CASA_INTEIRA,
+      opcoes: { semente: 1, epoca: v.epoca, padrao: v.padrao, variante: v.id },
+      titulo: [`${varianteDoModelo(CASA_INTEIRA, v.id).nome} ${v.epoca} ${v.padrao}`],
+      largura: LARGURA_DA_CASA,
+      altura: ALTURA_DA_CASA,
+      letras: 68,
+    }),
+  )
+  await gravar(t, SAIDA_DAS_CASAS)
 })

@@ -96,6 +96,46 @@
   text-align: center;
 }
 
+/* O nome do modelo, o da versão e, na Casa inteira, a dica: empilhados e centrados no cartão comum. */
+.lb-interior__texto {
+  display: grid;
+  justify-items: center;
+  gap: var(--lb-space-1);
+  min-width: 0;
+}
+
+/* A CASA INTEIRA (18/12/2026): a sala grande sem divisões vira uma casa. O cartão ocupa a linha toda no topo da
+   grade, com a miniatura larga (as zonas pedem espaço para ler) e o texto embaixo, alinhado à esquerda: no trilho
+   estreito, texto ao lado da miniatura quebrava a cada palavra. */
+.lb-interior .lb-interior__cartao--casa {
+  grid-column: 1 / -1;
+  align-items: stretch;
+  padding: var(--lb-space-1) var(--lb-space-1) var(--lb-space-2);
+}
+
+.lb-interior__cartao--casa .lb-interior__quadro {
+  aspect-ratio: 2 / 1;
+}
+
+.lb-interior__cartao--casa .lb-interior__texto {
+  justify-items: start;
+  text-align: start;
+  padding-inline: var(--lb-space-1);
+}
+
+.lb-interior__cartao--casa .lb-interior__nome,
+.lb-interior__cartao--casa .lb-interior__variante {
+  text-align: start;
+}
+
+.lb-interior__dica-da-casa {
+  font-size: var(--lb-font-size-xs);
+  font-weight: var(--lb-font-weight-regular);
+  line-height: var(--lb-font-leading-tight);
+  color: var(--lb-color-parchment-dim);
+  white-space: normal;
+}
+
 /* ------------------------------------------------------------- versões do modelo */
 
 /* Duas colunas, não três: as versões diferem no detalhe do arranjo (a lareira, o baú ao pé da cama), e a miniatura
@@ -191,6 +231,16 @@
   fill: var(--lb-color-stone-sunken);
   stroke: var(--lb-color-line-strong);
   stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* As zonas da Casa inteira: cada cômodo sem parede, num tracejado fino e apagado (não é parede de verdade). */
+.lb-miniatura__zona {
+  fill: none;
+  stroke: var(--lb-color-parchment-faint);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  stroke-opacity: 0.7;
   vector-effect: non-scaling-stroke;
 }
 

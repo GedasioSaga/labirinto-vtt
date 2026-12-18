@@ -4,8 +4,8 @@ import { mobiliarSala, type PedidoDoInterior, type RecusaDoInterior } from '../.
 import { objetosDoComodo, tirarOsSoltos, type ListasDeFora } from '../../regras/interior/citados'
 import { faixaLivre, type OpcoesDaFaixa } from '../../regras/interior/faixaLivre'
 import { doQuadroAoMundo, gradeDaSala, noQuadro } from '../../regras/interior/gradeDaSala'
-import { modeloDeInterior, type ModeloDeInterior, type PapelDaPeca } from '../../regras/interior/modelos'
-import { VARIANTE_DE_BASE, varianteDoModelo } from '../../regras/interior/variantes'
+import { MODELOS_DE_INTERIOR, modeloDeInterior, type ModeloDeInterior, type PapelDaPeca } from '../../regras/interior/modelos'
+import { todasAsVariantes, VARIANTE_DE_BASE, varianteDoModelo } from '../../regras/interior/variantes'
 import type { MapData, Prop, RegionPoint, TipoMobilia } from '../../types/map'
 
 /*
@@ -58,6 +58,8 @@ export interface DesenhoDaMiniatura {
   /** O nome da variante que o clique põe (`nomeDaVariante`); `null` na base do modelo. */
   readonly variante: string | null
   readonly recusa: RecusaDoInterior | null
+  /** Só da Casa inteira: o contorno de cada zona (sala, cozinha, quarto), no formato do atributo `points`. */
+  readonly zonas?: readonly string[]
 }
 
 export interface PortaNaPlanta {
@@ -165,10 +167,26 @@ export function faixaDaSala(map: MapData, salaId: string, opcoes: OpcoesDaFaixa,
 /** O tom de cada tipo do catálogo no modelo: o da primeira peça que o tem; as cadeiras da mesa são assento. */
 function tonsDoModelo(modelo: ModeloDeInterior): ReadonlyMap<TipoMobilia, TomDaPeca> {
   const tons = new Map<TipoMobilia, TomDaPeca>()
-  for (const peca of modelo.pecas) {
-    for (const c of peca.candidatos) if (!tons.has(c.tipo)) tons.set(c.tipo, TOM_DO_PAPEL[peca.papel])
-    for (const c of peca.cadeiras?.candidatos ?? []) if (!tons.has(c.tipo)) tons.set(c.tipo, 'assento')
+  // A Casa inteira põe peças de vários modelos: o tom de cada tipo vem de todos eles, com as variantes.
+  const modelos = modelo.casaInteira === true ? MODELOS_DE_INTERIOR : [modelo]
+  for (const m of modelos) {
+    for (const v of todasAsVariantes(m)) {
+      for (const peca of v.pecas) {
+        for (const c of peca.candidatos) if (!tons.has(c.tipo)) tons.set(c.tipo, TOM_DO_PAPEL[peca.papel])
+        for (const c of peca.cadeiras?.candidatos ?? []) if (!tons.has(c.tipo)) tons.set(c.tipo, 'assento')
+      }
+    }
   }
+  return tons
+}
+
+/** Os tons de cada modelo, calculados uma vez (a fila das miniaturas pede o mesmo modelo várias vezes). */
+const TONS = new Map<string, ReadonlyMap<TipoMobilia, TomDaPeca>>()
+function tonsGuardados(modelo: ModeloDeInterior): ReadonlyMap<TipoMobilia, TomDaPeca> {
+  const ja = TONS.get(modelo.id)
+  if (ja !== undefined) return ja
+  const tons = tonsDoModelo(modelo)
+  TONS.set(modelo.id, tons)
   return tons
 }
 
@@ -198,7 +216,7 @@ export function desenhoDaMiniatura(map: MapData, pedido: PedidoDoInterior): Dese
     return { pecas: [], postas: 0, faltou: 0, variante: null, recusa: resultado.recusa ?? (modelo === undefined ? 'sem-modelo' : 'sem-sala') }
   }
   const postos = new Set(resultado.postos)
-  const tons = tonsDoModelo(modelo)
+  const tons = tonsGuardados(modelo)
   const pecas = objetosDoComodo(resultado.map, sala).map(
     (p): PecaDaMiniatura => ({
       id: p.id,
@@ -214,5 +232,6 @@ export function desenhoDaMiniatura(map: MapData, pedido: PedidoDoInterior): Dese
   )
   // O de chão primeiro: o tapete fica por baixo da mesa, como no mapa.
   pecas.sort((a, b) => Number(b.chao) - Number(a.chao))
-  return { pecas, postas: resultado.postos.length, faltou: resultado.faltou.length, variante: nomeDaVariante(modelo, resultado.variante), recusa: null }
+  const zonas = resultado.zonas?.map((z) => pontos(z.cantos))
+  return { pecas, postas: resultado.postos.length, faltou: resultado.faltou.length, variante: nomeDaVariante(modelo, resultado.variante), recusa: null, ...(zonas === undefined ? {} : { zonas }) }
 }

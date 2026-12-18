@@ -2,6 +2,7 @@ import type { LadoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
 import type { TipoMobilia } from '../../lib/mobilia/tipos'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
 import { BANHEIRO, COZINHA, QUARTO, SALA_DE_ESTAR } from './modelos/casa'
+import { CASA_INTEIRA } from './modelos/casaInteira'
 import { DEPOSITO, LOJA, TAVERNA } from './modelos/comercio'
 import { CELA, DELEGACIA } from './modelos/misterio'
 import { ESCRITORIO, FERRARIA, TEMPLO } from './modelos/trabalho'
@@ -115,6 +116,29 @@ export interface PecaDoModelo {
    * o outro só tapa buraco (o banco de capela antes do banco corrido; o balcão de taverna antes do de loja).
    */
   readonly ordem?: boolean
+  /**
+   * A peça se repete na sala grande até dar a densidade da sala ideal (`salaGrande.ts`). Ausente = pelo papel: a mesa
+   * com cadeiras, a cama, a estante e o que fica em fileira se repetem; o resto não.
+   */
+  readonly repetivel?: boolean
+}
+
+/**
+ * Uma zona da CASA INTEIRA (18/12/2026): um pedaço retangular da sala grande sem divisões, arrumado por um modelo comum
+ * como se fosse uma sala. `onde` diz a faixa da casa: `entrada` (a zona da porta), `frente` (perto da porta) ou
+ * `fundo` (longe dela). A ordem da lista do plano é a prioridade: a sala pequena fica só com as primeiras.
+ */
+export interface ZonaDoPlano {
+  readonly modelo: string
+  readonly onde: 'entrada' | 'frente' | 'fundo'
+  /** As variantes do modelo de preferência, na ordem: a primeira que serve à zona. Nenhuma serve: a da vez. */
+  readonly variantes?: readonly string[]
+  /** O tamanho da zona perto das outras da mesma faixa (1 = comum). */
+  readonly peso?: number
+  /** Só nestes padrões; ausente = os três. */
+  readonly padroes?: readonly PadraoDaZona[]
+  /** Só nesta época; ausente = as duas. */
+  readonly epoca?: Epoca
 }
 
 /** Um tamanho de sala em casas, um lado e o outro (a sala vale girada também). */
@@ -140,6 +164,8 @@ export interface VarianteDoInterior {
   readonly pecas: readonly PecaDoModelo[]
   /** O meio vazio: nenhuma peça que barra pisa casa a esta folga da parede ou mais (a nave da capela sem bancos). */
   readonly meioLivre?: number
+  /** Só da Casa inteira: as zonas da casa, na ordem da prioridade (`casaInteira.ts`). As `pecas` ficam vazias. */
+  readonly zonas?: readonly ZonaDoPlano[]
 }
 
 /** Um modelo de interior pronto (Quarto, Taverna, Templo...). */
@@ -157,6 +183,11 @@ export interface ModeloDeInterior {
   readonly subSala?: string
   /** As variantes da pesquisa (`modelos/variantes/`). As `pecas` e a `principal` daqui são a variante de base. */
   readonly variantes?: readonly VarianteDoInterior[]
+  /**
+   * A Casa inteira (`modelos/casaInteira.ts`): não tem peças nem base; cada versão (`variantes`) é um plano de zonas,
+   * e quem a arruma é `casaInteira.ts`. Fica fora de `MODELOS_DE_INTERIOR` (os cartões e os testes dos 12).
+   */
+  readonly casaInteira?: boolean
 }
 
 /** Os 12 modelos da primeira leva (I2), na ordem dos cartões. Os dados moram em `modelos/`. */
@@ -175,10 +206,12 @@ export const MODELOS_DE_INTERIOR: readonly ModeloDeInterior[] = [
   DEPOSITO,
 ]
 
-/** O modelo pelo `id`, ou `undefined`. */
+/** O modelo pelo `id` (a Casa inteira também), ou `undefined`. */
 export function modeloDeInterior(id: string): ModeloDeInterior | undefined {
-  return MODELOS_DE_INTERIOR.find((m) => m.id === id)
+  return id === CASA_INTEIRA.id ? CASA_INTEIRA : MODELOS_DE_INTERIOR.find((m) => m.id === id)
 }
+
+export { CASA_INTEIRA }
 
 /** O nome do modelo na época (a Taverna vira Bar no moderno). */
 export function nomeDoModelo(modelo: ModeloDeInterior, epoca: Epoca): string {

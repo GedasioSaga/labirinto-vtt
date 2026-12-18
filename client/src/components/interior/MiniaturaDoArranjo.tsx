@@ -22,6 +22,10 @@ export function MiniaturaDoArranjo({ planta, desenho, faixa }: Props) {
       {planta.subSalas.map((s, i) => (
         <polygon key={i} className="lb-miniatura__sub" points={s} />
       ))}
+      {/* As zonas da Casa inteira: o contorno tracejado de cada cômodo, por baixo da faixa e dos móveis. */}
+      {desenho?.zonas?.map((z, i) => (
+        <polygon key={`zona-${i}`} className="lb-miniatura__zona" points={z} />
+      ))}
       {faixa !== null && faixa.caminho.length > 0 && <path className="lb-miniatura__faixa" d={faixa.caminho} />}
       {desenho !== null && (
         <g className="lb-miniatura__pecas">

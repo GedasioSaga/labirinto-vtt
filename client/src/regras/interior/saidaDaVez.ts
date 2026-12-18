@@ -1,4 +1,5 @@
-import { arranjar, type Arranjo, type OpcoesDoArranjo } from './arranjo'
+import type { Arranjo, OpcoesDoArranjo } from './arranjo'
+import { arranjarNaSala } from './casaInteira'
 import type { GradeDaSala } from './gradeDaSala'
 import type { ModeloDeInterior } from './modelos'
 
@@ -21,7 +22,7 @@ const sementeDaVez = (vez: number): number => Math.max(1, Math.floor(vez))
 
 /** O arranjo do modelo na vez `vez`: a mesma vez, na mesma sala, dá o mesmo arranjo. */
 export function saidaDaVez(grade: GradeDaSala, modelo: ModeloDeInterior, opcoes: OpcoesDaSaida, vez: number): Arranjo {
-  return arranjar(grade, modelo, { ...opcoes, semente: sementeDaVez(vez) })
+  return arranjarNaSala(grade, modelo, { ...opcoes, semente: sementeDaVez(vez) })
 }
 
 /** A cara do arranjo: tipo, centro (em px inteiros) e giro de cada peça. Dois arranjos iguais têm a mesma. */

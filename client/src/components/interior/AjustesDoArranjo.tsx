@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { TETO_DE_PECAS, type QuantidadeDoInterior } from '../../regras/interior/arranjo'
 import { FAIXA_DA_PORTA } from '../../regras/interior/faixaLivre'
+import { SALA_GRANDE } from '../../regras/interior/salaGrande'
 import { Toggle } from '../Toggle'
 import { ajustesDeFabrica, type AjustesDoArranjo as Ajustes } from './escolhaLembrada'
 import * as R from './rotulosDoInterior'
@@ -23,6 +24,8 @@ export function AjustesDoArranjo({ ajustes, onMudar }: Props) {
   const idDosEnfeites = useId()
   const idDoTeto = useId()
   const idDoTetoDica = useId()
+  const idDaSalaGrande = useId()
+  const idDaSalaGrandeDica = useId()
   return (
     <details className="lb-interior__ajustes">
       <summary>
@@ -98,6 +101,31 @@ export function AjustesDoArranjo({ ajustes, onMudar }: Props) {
           <p id={idDoTetoDica} className="lb-field__hint lb-field__hint--fixa">
             {R.dicaDoTeto(ajustes.teto)}
           </p>
+        </div>
+        <div className="lb-field">
+          <Toggle label={R.SALA_GRANDE} checked={ajustes.salaGrande} describedBy={idDaSalaGrandeDica} onChange={(salaGrande) => onMudar({ salaGrande })} />
+          <p id={idDaSalaGrandeDica} className="lb-field__hint">
+            {R.DICA_DA_SALA_GRANDE}
+          </p>
+          <div className="lb-regua-da-chave" data-apagada={ajustes.salaGrande ? undefined : ''}>
+            <div className="lb-section__row">
+              <label className="lb-label" htmlFor={idDaSalaGrande}>
+                {R.VEZES_DA_SALA_GRANDE}
+              </label>
+              <span className="lb-num">{R.vezes(ajustes.salaGrandeVezes)}</span>
+            </div>
+            <input
+              id={idDaSalaGrande}
+              className="lb-range"
+              type="range"
+              min={SALA_GRANDE.minimo}
+              max={SALA_GRANDE.maximo}
+              step={1}
+              value={ajustes.salaGrandeVezes}
+              disabled={!ajustes.salaGrande}
+              onChange={(e) => onMudar({ salaGrandeVezes: Number(e.target.value) })}
+            />
+          </div>
         </div>
       </div>
     </details>

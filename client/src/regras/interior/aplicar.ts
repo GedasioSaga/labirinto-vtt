@@ -1,6 +1,6 @@
 import type { MapData, Prop, Region } from '../../types/map'
 import { criarMovel } from '../../lib/doMobilia/catalogo'
-import type { FaltaDoArranjo } from './arranjo'
+import type { FaltaDoArranjo, ZonaDoArranjo } from './arranjo'
 import { tirarOsSoltos, trocarOsMoveis, type CitadoQueFicou, type ListasDeFora } from './citados'
 import type { PecaPosta } from './colocacao'
 import { gradeDaSala, noPoligono } from './gradeDaSala'
@@ -54,6 +54,8 @@ export interface ResultadoDoInterior<M extends MapData = MapData> {
   readonly faltou: readonly FaltaDoArranjo[]
   /** A variante que o arranjo usou (`Arranjo.variante`; `base` = as peças do modelo). As peças de `faltou` são as dela. */
   readonly variante?: string
+  /** Só da Casa inteira: as zonas (o modelo, a variante e os cantos no mundo), para a miniatura e o status. */
+  readonly zonas?: readonly ZonaDoArranjo[]
   readonly recusa?: RecusaDoInterior
 }
 
@@ -101,6 +103,7 @@ export function mobiliarSala<M extends MapData>(map: M, pedido: PedidoDoInterior
     ficaram,
     faltou: arranjo.faltou,
     ...(arranjo.variante === undefined ? {} : { variante: arranjo.variante }),
+    ...(arranjo.zonas === undefined ? {} : { zonas: arranjo.zonas }),
   }
 }
 

@@ -1,9 +1,10 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 import { comodosDaCasa, comodosDosPisos, type ModoDoInterior, type PedidoDoInterior } from '../../regras/interior/aplicar'
 import { objetosDoComodo, type CitadoQueFicou } from '../../regras/interior/citados'
-import { modeloDeInterior, nomeDoModelo, type ModeloDeInterior } from '../../regras/interior/modelos'
+import { casaInteiraServe } from '../../regras/interior/casaInteira'
+import { CASA_INTEIRA, modeloDeInterior, nomeDoModelo, type ModeloDeInterior } from '../../regras/interior/modelos'
 import { PRIMEIRA_VEZ, type OpcoesDaSaida } from '../../regras/interior/saidaDaVez'
-import { modeloSugerido, modelosNaOrdem } from '../../regras/interior/sugestao'
+import { modeloPeloNome, modeloSugerido, modelosNaOrdem } from '../../regras/interior/sugestao'
 import { todasAsVariantes, VARIANTE_DE_BASE } from '../../regras/interior/variantes'
 import { useMapStore } from '../../stores/mapStore'
 import type { ResultadoDaEscolha } from '../../stores/mapa/fatiaDoInterior'
@@ -37,6 +38,8 @@ interface Aplicado {
   readonly postos: readonly string[]
   /** O id da versão posta (`VARIANTE_DE_BASE` na base): fica marcada, e a época ou a riqueza nova a mantém se servir. */
   readonly variante: string
+  /** Só da Casa inteira: o modelo de cada zona, na ordem (o status diz "sala, cozinha, 2 quartos"). */
+  readonly zonas?: readonly string[]
 }
 
 interface Props {
@@ -89,9 +92,14 @@ export function EscolhaDoInterior({ salaId, onFechar }: Props) {
     setNota(null)
   }, [postosNoMapa])
 
-  const sugerido = sala === undefined ? 'quarto' : modeloSugerido(sala.room?.name ?? '', casasDaSala(sala, grade))
-  const modelos = useMemo(() => modelosNaOrdem(sugerido).filter((m) => modeloDaEpoca(m, epoca)), [sugerido, epoca])
   const casa = useMemo(() => comodosDaCasa({ regions }, salaId), [regions, salaId])
+  // A Casa inteira: só na sala grande sem divisões (a com sub-salas tem o "Mobiliar a casa"). Vem sugerida quando o
+  // nome da sala não diz um modelo ("Casa do Tomé" sim; "Taverna" continua a Taverna).
+  const casasLivres = sala === undefined ? 0 : casasDaSala(sala, grade)
+  const comCasaInteira = casaInteiraServe(casasLivres, casa.length > 1)
+  const nomeDaSala = sala?.room?.name ?? ''
+  const sugerido = sala === undefined ? 'quarto' : comCasaInteira && modeloPeloNome(nomeDaSala) === undefined ? CASA_INTEIRA.id : modeloSugerido(nomeDaSala, casasLivres)
+  const modelos = useMemo(() => [...(comCasaInteira ? [CASA_INTEIRA] : []), ...modelosNaOrdem(sugerido).filter((m) => modeloDaEpoca(m, epoca))], [comCasaInteira, sugerido, epoca])
   const pisos = useMemo(() => comodosDosPisos({ regions }, salaId), [regions, salaId])
   const planta = useMemo(() => plantaDaSala({ regions, walls, grid: grade }, salaId), [regions, walls, grade, salaId])
   const opcoes = useMemo(() => opcoesDaSaida(epoca, padrao, ajustes), [epoca, padrao, ajustes])
@@ -144,7 +152,8 @@ export function EscolhaDoInterior({ salaId, onFechar }: Props) {
       setNota(R.TEXTO_DA_RECUSA[resultado.recusa])
       return
     }
-    setAplicado({ modeloId: modelo.id, modo: modoUsado, vez: resultado.vez, postos: resultado.postos, variante: resultado.variante ?? VARIANTE_DE_BASE })
+    const zonas = resultado.zonas?.map((z) => z.modelo)
+    setAplicado({ modeloId: modelo.id, modo: modoUsado, vez: resultado.vez, postos: resultado.postos, variante: resultado.variante ?? VARIANTE_DE_BASE, ...(zonas === undefined ? {} : { zonas }) })
     // O aviso dos citados vem do primeiro Trocar; os cliques seguintes da mesma escolha não tiram de novo.
     if (resultado.ficaram.length > 0) setFicaram(resultado.ficaram)
     setNota(R.textoDoQueFaltou(modelo, resultado.faltou, resultado.variante))
@@ -263,6 +272,7 @@ export function EscolhaDoInterior({ salaId, onFechar }: Props) {
               nome={nomeDoModelo(m, epoca)}
               marcado={aplicado?.modeloId === m.id}
               sugerido={m.id === sugerido}
+              casaInteira={m.casaInteira === true}
               idDoSugerido={idDoSugerido}
               planta={planta}
               desenho={miniaturas.desenhos.get(m.id) ?? null}
@@ -288,7 +298,11 @@ export function EscolhaDoInterior({ salaId, onFechar }: Props) {
       <div className="lb-interior__status" role="status">
         {aberto !== undefined && aplicado !== null && (
           <p className="lb-interior__posto">
-            {aplicado.postos.length > 0 ? R.textoDoPosto(nomeDoModelo(aberto, epoca), nomeDaVariante(aberto, aplicado.variante)) : R.nadaCoube(nomeDoModelo(aberto, epoca))}
+            {aplicado.postos.length === 0
+              ? R.nadaCoube(nomeDoModelo(aberto, epoca))
+              : aberto.casaInteira === true
+                ? R.textoDaCasaInteira(nomeDaVariante(aberto, aplicado.variante), (aplicado.zonas ?? []).map((id) => ({ id, nome: modeloDeInterior(id)?.nome ?? id })))
+                : R.textoDoPosto(nomeDoModelo(aberto, epoca), nomeDaVariante(aberto, aplicado.variante))}
           </p>
         )}
         {nota !== null && <p className="lb-field__hint">{nota}</p>}
@@ -319,6 +333,8 @@ interface PropsDoCartao {
   nome: string
   marcado: boolean
   sugerido: boolean
+  /** O cartão da Casa inteira: largura cheia, no topo, com a dica do que ele faz. */
+  casaInteira?: boolean
   idDoSugerido: string
   planta: PlantaDaSala | null
   desenho: DesenhoDaMiniatura | null
@@ -331,13 +347,14 @@ interface PropsDoCartao {
  * O nome acessível é só o do modelo (`aria-label`): a jornada e o leitor de tela acham "Quarto", e o arranjo vai na
  * descrição.
  */
-function CartaoDoModelo({ nome, marcado, sugerido, idDoSugerido, planta, desenho, faixa, onEscolher }: PropsDoCartao) {
+function CartaoDoModelo({ nome, marcado, sugerido, casaInteira = false, idDoSugerido, planta, desenho, faixa, onEscolher }: PropsDoCartao) {
   const idDaVariante = useId()
   const idDoNaoCabe = useId()
+  const idDaDica = useId()
   const variante = desenho?.variante ?? null
   // Desenho pronto sem nenhuma peça posta: o modelo não cabe nesta sala (o clique diria o que faltou).
   const naoCabe = desenho !== null && desenho.postas === 0
-  const descricao = [sugerido ? idDoSugerido : null, variante !== null ? idDaVariante : null, naoCabe ? idDoNaoCabe : null].filter((id) => id !== null).join(' ')
+  const descricao = [sugerido ? idDoSugerido : null, variante !== null ? idDaVariante : null, naoCabe ? idDoNaoCabe : null, casaInteira ? idDaDica : null].filter((id) => id !== null).join(' ')
   return (
     <button
       type="button"
@@ -345,7 +362,7 @@ function CartaoDoModelo({ nome, marcado, sugerido, idDoSugerido, planta, desenho
       aria-checked={marcado}
       aria-label={nome}
       aria-describedby={descricao.length > 0 ? descricao : undefined}
-      className="lb-seg__option lb-interior__cartao"
+      className={casaInteira ? 'lb-seg__option lb-interior__cartao lb-interior__cartao--casa' : 'lb-seg__option lb-interior__cartao'}
       data-sugerido={sugerido ? 'sim' : undefined}
       data-pronta={desenho !== null ? '' : undefined}
       onClick={onEscolher}
@@ -358,12 +375,19 @@ function CartaoDoModelo({ nome, marcado, sugerido, idDoSugerido, planta, desenho
           </span>
         )}
       </span>
-      <span className="lb-interior__nome">{nome}</span>
-      {variante !== null && (
-        <span id={idDaVariante} className="lb-interior__variante">
-          {variante}
-        </span>
-      )}
+      <span className="lb-interior__texto">
+        <span className="lb-interior__nome">{nome}</span>
+        {variante !== null && (
+          <span id={idDaVariante} className="lb-interior__variante">
+            {variante}
+          </span>
+        )}
+        {casaInteira && (
+          <span id={idDaDica} className="lb-interior__dica-da-casa">
+            {R.DICA_DA_CASA_INTEIRA}
+          </span>
+        )}
+      </span>
     </button>
   )
 }

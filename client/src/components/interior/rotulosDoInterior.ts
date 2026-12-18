@@ -80,8 +80,46 @@ export function resumoDosAjustes(a: AjustesDoArranjo): string {
   if (!a.faixaLigada) partes.push('portas sem faixa livre')
   else if (a.faixaCasas !== AJUSTES_PADRAO.faixaCasas) partes.push(`porta livre ${casas(a.faixaCasas)}`)
   if (a.teto !== AJUSTES_PADRAO.teto) partes.push(`limite de ${pecas(a.teto)}`)
+  if (!a.salaGrande) partes.push('sala grande como as outras')
+  else if (a.salaGrandeVezes !== AJUSTES_PADRAO.salaGrandeVezes) partes.push(`sala grande a partir de ${vezes(a.salaGrandeVezes)}`)
   return partes.join(', ')
 }
+
+export const SALA_GRANDE = 'Sala grande'
+export const DICA_DA_SALA_GRANDE = 'Na sala bem maior que o modelo, repete mesas, camas e estantes; o modelo sem nada que se repita fica num canto, e o resto da sala fica livre.'
+export const VEZES_DA_SALA_GRANDE = 'Conta como grande a partir de'
+export const vezes = (n: number): string => `${n}x o tamanho ideal`
+
+/** O nome de cada zona da Casa inteira no status, no singular e no plural. Sem nome aqui, o nome do modelo. */
+const NOME_DA_ZONA: Readonly<Record<string, readonly [string, string]>> = {
+  salaDeEstar: ['sala', 'salas'],
+  cozinha: ['cozinha', 'cozinhas'],
+  quarto: ['quarto', 'quartos'],
+  banheiro: ['banheiro', 'banheiros'],
+  deposito: ['depósito', 'depósitos'],
+  loja: ['loja', 'lojas'],
+  escritorio: ['escritório', 'escritórios'],
+}
+
+/** O status da Casa inteira: "Casa inteira: Casa de família (sala, cozinha, 2 quartos)." */
+export function textoDaCasaInteira(versao: string | null, zonas: readonly { readonly id: string; readonly nome: string }[]): string {
+  const ordem: string[] = []
+  const quantas = new Map<string, number>()
+  for (const z of zonas) {
+    if (!quantas.has(z.id)) ordem.push(z.id)
+    quantas.set(z.id, (quantas.get(z.id) ?? 0) + 1)
+  }
+  const partes = ordem.map((id) => {
+    const n = quantas.get(id) ?? 1
+    const nome = NOME_DA_ZONA[id] ?? [zonas.find((z) => z.id === id)?.nome.toLowerCase() ?? id, zonas.find((z) => z.id === id)?.nome.toLowerCase() ?? id]
+    return n === 1 ? nome[0] : `${n} ${nome[1]}`
+  })
+  const lista = partes.length === 0 ? '' : ` (${partes.join(', ')})`
+  return `Casa inteira: ${versao ?? 'casa'}${lista}.`
+}
+
+/** A dica do cartão da Casa inteira (só na sala grande sem divisões). */
+export const DICA_DA_CASA_INTEIRA = 'A sala vira uma casa: sala perto da porta, cozinha e quartos, sem levantar parede. Outra versão troca a casa.'
 
 /** "Mobiliar a casa": quantos cômodos e o que o botão faz. */
 export function dicaDaCasa(comodos: number): string {

@@ -71,6 +71,8 @@ export interface GradeDaSala {
   readonly obstaculos: readonly string[]
   /** O contorno da sala no quadro (px, sem giro): a peça na parede torta da sala redonda anda até ele (`paredeTorta.ts`). */
   readonly poligono?: readonly RegionPoint[]
+  /** Só no recorte de uma zona (`zonas.ts`): as casas que a faixa livre da sala inteira já reservou. Nada as pisa. */
+  readonly reservada?: Uint8Array
 }
 
 export interface OpcoesDaGrade {

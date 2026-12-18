@@ -1,5 +1,6 @@
 import { EPOCA_PADRAO, PADRAO_PADRAO, TETO_DE_PECAS, type QuantidadeDoInterior } from '../../regras/interior/arranjo'
 import { FAIXA_DA_PORTA } from '../../regras/interior/faixaLivre'
+import { SALA_GRANDE } from '../../regras/interior/salaGrande'
 import type { OpcoesDaSaida } from '../../regras/interior/saidaDaVez'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
 
@@ -20,6 +21,10 @@ export interface AjustesDoArranjo {
   readonly enfeites: boolean
   /** Teto de peças por cômodo (`TETO_DE_PECAS`, 8 a 40); as cadeiras contam. */
   readonly teto: number
+  /** O modelo único na sala muito maior que a ideal: repete o que se repete ou junta tudo num canto (`salaGrande.ts`). */
+  readonly salaGrande: boolean
+  /** A partir de quantas vezes a sala ideal (`SALA_GRANDE`, 2 a 6). */
+  readonly salaGrandeVezes: number
 }
 
 export interface EscolhaLembrada {
@@ -34,6 +39,8 @@ export const AJUSTES_PADRAO: AjustesDoArranjo = {
   quantidade: 'media',
   enfeites: true,
   teto: TETO_DE_PECAS.padrao,
+  salaGrande: true,
+  salaGrandeVezes: SALA_GRANDE.padrao,
 }
 
 let lembrada: EscolhaLembrada = { epoca: EPOCA_PADRAO, padrao: PADRAO_PADRAO, ajustes: AJUSTES_PADRAO }
@@ -57,6 +64,7 @@ export function opcoesDaSaida(epoca: Epoca, padrao: PadraoDaZona, ajustes: Ajust
     enfeites: ajustes.enfeites,
     teto: ajustes.teto,
     faixa: { ligada: ajustes.faixaLigada, casas: ajustes.faixaCasas },
+    salaGrande: { ligada: ajustes.salaGrande, vezes: ajustes.salaGrandeVezes },
   }
 }
 
@@ -67,6 +75,8 @@ export function ajustesDeFabrica(a: AjustesDoArranjo): boolean {
     a.faixaCasas === AJUSTES_PADRAO.faixaCasas &&
     a.quantidade === AJUSTES_PADRAO.quantidade &&
     a.enfeites === AJUSTES_PADRAO.enfeites &&
-    a.teto === AJUSTES_PADRAO.teto
+    a.teto === AJUSTES_PADRAO.teto &&
+    a.salaGrande === AJUSTES_PADRAO.salaGrande &&
+    a.salaGrandeVezes === AJUSTES_PADRAO.salaGrandeVezes
   )
 }

@@ -19,14 +19,15 @@ export function varianteDeBase(modelo: ModeloDeInterior): VarianteDoInterior {
   return { id: VARIANTE_DE_BASE, codigo: '', nome: modelo.nome, epoca: modelo.epoca, minimo: [1, 1], ideal: IDEAL_DA_BASE, principal: modelo.principal, pecas: modelo.pecas }
 }
 
-/** A base e as variantes da pesquisa, nessa ordem. */
+/** A base e as variantes da pesquisa, nessa ordem. A Casa inteira não tem base: só as versões dela (os planos). */
 export function todasAsVariantes(modelo: ModeloDeInterior): readonly VarianteDoInterior[] {
+  if (modelo.casaInteira === true && (modelo.variantes?.length ?? 0) > 0) return modelo.variantes ?? []
   return [varianteDeBase(modelo), ...(modelo.variantes ?? [])]
 }
 
-/** A variante pelo id; desconhecida ou ausente, a base. */
+/** A variante pelo id; desconhecida ou ausente, a base (na Casa inteira, a primeira versão). */
 export function varianteDoModelo(modelo: ModeloDeInterior, id: string | undefined): VarianteDoInterior {
-  return (id === undefined ? undefined : modelo.variantes?.find((v) => v.id === id)) ?? varianteDeBase(modelo)
+  return (id === undefined ? undefined : modelo.variantes?.find((v) => v.id === id)) ?? todasAsVariantes(modelo)[0] ?? varianteDeBase(modelo)
 }
 
 /** A peça tem algum candidato nesta época e neste padrão. */
@@ -71,6 +72,8 @@ export function cabeOMinimo(t: TamanhoDaSala, [a, b]: TamanhoEmCasas): boolean {
 function serveNaCena(v: VarianteDoInterior, epoca: Epoca, padrao: PadraoDaZona, comPadrao: boolean): boolean {
   if (v.epoca !== 'ambas' && v.epoca !== epoca) return false
   if (comPadrao && v.padroes !== undefined && !v.padroes.includes(padrao)) return false
+  // A versão da Casa inteira não tem peça principal: cada zona é de um modelo, que dá a falta dele.
+  if (v.zonas !== undefined) return true
   const principal = v.pecas.find((p) => p.id === v.principal)
   if (principal === undefined) return false
   // A principal sem candidato no padrão ainda serve quando o padrão já foi largado (a última volta).

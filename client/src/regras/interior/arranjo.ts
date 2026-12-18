@@ -1,4 +1,4 @@
-import type { TipoMobilia } from '../../types/map'
+import type { RegionPoint, TipoMobilia } from '../../types/map'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
 import { usoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
 import { limitarNaFaixa, type Faixa } from '../faixa'
@@ -27,8 +27,10 @@ import { cadeirasEmVolta } from './conjunto'
 import { faixaLivre, type OpcoesDaFaixa } from './faixaLivre'
 import { ajusteNaParedeTorta, cantosGirados } from './paredeTorta'
 import { BIT_DO_LADO, LADOS, OPOSTO, vizinha, type GradeDaSala, type Lado } from './gradeDaSala'
-import type { CandidatoDaPeca, ModeloDeInterior, PecaDoModelo } from './modelos'
+import type { CandidatoDaPeca, ModeloDeInterior, PecaDoModelo, VarianteDoInterior } from './modelos'
+import { ehRepetivel, fatorDaSalaGrande, temRepetivel, type OpcoesDaSalaGrande } from './salaGrande'
 import { VARIANTE_DE_BASE, varianteDaVez } from './variantes'
+import { dividirEmZonas, ladoDaPorta, passagensDaZona, recorteDaGrade, zonaCompacta } from './zonas'
 
 /*
  * O ARRANJO (interiores prontos, I1): `arranjar(grade, modelo, opções)` põe as peças do modelo na sala com uma
@@ -77,6 +79,10 @@ export interface OpcoesDoArranjo {
   readonly faixa?: OpcoesDaFaixa
   /** A variante forçada (o id, `variantes.ts`). Ausente = a da semente, entre as que servem à cena e à sala. */
   readonly variante?: string
+  /** O modelo único na sala muito maior que a ideal: repete o que se repete ou junta tudo numa zona (`salaGrande.ts`). */
+  readonly salaGrande?: OpcoesDaSalaGrande
+  /** Só da Casa inteira (`casaInteira.ts`): a divisa entre zonas aceita as costas de um móvel; a área de cada zona. */
+  readonly casa?: { readonly costasNaDivisa?: boolean; readonly areaDaZona?: number }
 }
 
 /** Uma peça do modelo que ficou de fora: sem candidato para a época e o padrão, ou sem lugar na sala. */
@@ -92,6 +98,16 @@ export interface Arranjo {
   readonly faltou: readonly FaltaDoArranjo[]
   /** A variante usada (`variantes.ts`; `base` = as peças do modelo). As peças de `faltou` são as dela. */
   readonly variante?: string
+  /** Só da Casa inteira: as zonas, na ordem do plano (a da porta primeiro). */
+  readonly zonas?: readonly ZonaDoArranjo[]
+}
+
+/** Uma zona da Casa inteira: o modelo e a variante que a arrumaram, os 4 cantos no mundo e quantas peças pôs. */
+export interface ZonaDoArranjo {
+  readonly modelo: string
+  readonly variante: string
+  readonly cantos: readonly RegionPoint[]
+  readonly pecas: number
 }
 
 /** O sorteio da semente (mulberry32): a mesma semente, a mesma sequência. */
@@ -176,14 +192,6 @@ function distanciaAPorta(cx: Contexto, pos: Posicao): number {
   let menor = Number.POSITIVE_INFINITY
   for (const a of cx.portas) menor = Math.min(menor, Math.hypot((a % g.colunas) + 0.5 - mc, Math.floor(a / g.colunas) + 0.5 - ml))
   return Number.isFinite(menor) ? menor : 0
-}
-
-/** O lado do quadro em que a porta está: o da casa colada que dá para fora da sala sem parede lisa. */
-function ladoDaPorta(g: GradeDaSala, ancora: number): Lado | undefined {
-  return LADOS.find((lado) => {
-    const j = vizinha(g, ancora, lado)
-    return (j < 0 || g.dentro[j] === 0) && (g.encosto[ancora] & BIT_DO_LADO[lado]) === 0
-  })
 }
 
 /** De quem a peça depende para ser posta: a outra do "junto", do "defronte" e da parede oposta. */
@@ -445,6 +453,8 @@ interface Item {
   /** Os tipos na ordem de tentar: o que não cabe passa ao seguinte antes de faltar. */
   readonly tipos: readonly TipoMobilia[]
   readonly quantas: number
+  /** Na sala grande, as cópias a mais da peça que se repete (`salaGrande.ts`), postas em rodízio depois de todas. */
+  readonly extra: number
 }
 
 function candidatasDa(cx: Contexto, item: Item, modelo: ModeloDeInterior, corredor: boolean): Candidata[] {
@@ -544,6 +554,94 @@ function quantasDaPeca(peca: PecaDoModelo, area: number, opcoes: OpcoesDoArranjo
 }
 
 /**
+ * Na sala grande, quantas cópias da peça que se repete: as da sala ideal (na quantidade Normal e no padrão Médio)
+ * vezes quantas salas ideais cabem, vezes a quantidade e o padrão escolhidos. O teto de peças corta o resto.
+ */
+function alvoNaSalaGrande(peca: PecaDoModelo, areaIdeal: number, vezes: number, opcoes: OpcoesDoArranjo): number {
+  const naIdeal = quantasDaPeca(peca, areaIdeal, {})
+  const fator = FATOR_DA_QUANTIDADE[opcoes.quantidade ?? 'media'] * FATOR_DO_PADRAO[opcoes.padrao ?? PADRAO_PADRAO]
+  return Math.round(naIdeal * vezes * fator)
+}
+
+/**
+ * O modelo sem nada que se repita na sala grande: o arranjo numa zona do tamanho ideal (`zonaCompacta`), no fundo se a
+ * principal fica longe da porta, senão na parede da porta. A faixa livre da sala inteira vale dentro da zona.
+ */
+function arranjoCompacto(grade: GradeDaSala, modeloDaEscolha: ModeloDeInterior, modelo: ModeloDeInterior, ideal: readonly [number, number], reservada: Uint8Array, opcoes: OpcoesDoArranjo, variante: string): Arranjo | null {
+  const principal = modelo.pecas.find((p) => p.id === modelo.principal)
+  const noFundo = principal !== undefined && (principal.onde.em === 'parede' || principal.onde.em === 'canto') && principal.onde.porta === 'longe'
+  const d = zonaCompacta(grade, ideal, noFundo)
+  if (d === null) return null
+  const zona = recorteDaGrade(grade, d.zonas[0].r, passagensDaZona(d, 0), { reservada })
+  return arranjar(zona, modeloDaEscolha, { ...opcoes, variante, salaGrande: { ...opcoes.salaGrande, ligada: false } })
+}
+
+/**
+ * As peças que se repetem, prontas para uma zona sem a principal: a que dependia de uma peça que não veio (a mesa junto
+ * do sofá) vai para o meio, e a que pedia a parede oposta a outra fica só na parede.
+ */
+function pecasQueSeRepetem(pecas: readonly PecaDoModelo[]): PecaDoModelo[] {
+  const ficam = pecas.filter((p) => ehRepetivel(p, pecas))
+  const ids = new Set(ficam.map((p) => p.id))
+  return ficam.map((p): PecaDoModelo => {
+    const onde = p.onde
+    if ((onde.em === 'junto' || onde.em === 'defronte') && !ids.has(onde.de)) return { ...p, onde: { em: 'meio' } }
+    if ((onde.em === 'parede' || onde.em === 'canto') && onde.oposta !== undefined && onde.oposta !== 'porta' && !ids.has(onde.oposta)) return { ...p, onde: { em: onde.em } }
+    return p
+  })
+}
+
+/** As peças em grupos (a mesa e as cadeiras dela vêm juntas): o teto corta um grupo inteiro, nunca a cadeira solta. */
+function emGrupos(pecas: readonly PecaPosta[]): PecaPosta[][] {
+  const grupos: PecaPosta[][] = []
+  for (const p of pecas) {
+    const ultimo = grupos[grupos.length - 1]
+    if (ultimo !== undefined && p.peca === `${ultimo[0].peca}:cadeira`) ultimo.push(p)
+    else grupos.push([p])
+  }
+  return grupos
+}
+
+/**
+ * O modelo que se repete, na sala grande: a sala vira zonas do tamanho ideal (`dividirEmZonas`); a da porta leva o
+ * modelo inteiro e cada outra, só o que se repete (as mesas com cadeiras, as camas, as estantes), arrumado como numa
+ * sala, com as costas na divisa. As zonas enchem da porta para longe até o teto de peças (que vale para a sala). A
+ * fileira (os bancos do templo) não entra aqui: ela se repete no lugar, virada para a principal.
+ */
+function arranjoRepetido(grade: GradeDaSala, modeloDaEscolha: ModeloDeInterior, modelo: ModeloDeInterior, area: number, reservada: Uint8Array, opcoes: OpcoesDoArranjo, variante: VarianteDoInterior): Arranjo | null {
+  const areaIdeal = Math.max(1, variante.ideal[0] * variante.ideal[1])
+  const soRepetem = pecasQueSeRepetem(modelo.pecas)
+  if (soRepetem.length === 0) return null
+  const pedidas = Array.from({ length: Math.max(2, Math.floor(area / areaIdeal)) }, (_, k) => ({ onde: k === 0 ? ('entrada' as const) : ('fundo' as const), peso: 1 }))
+  const d = dividirEmZonas(grade, pedidas, areaIdeal)
+  if (d === null || d.zonas.length < 2) return null
+  const repete: ModeloDeInterior = { ...modeloDaEscolha, principal: soRepetem[0].id, pecas: soRepetem, variantes: undefined }
+  const teto = limitarNaFaixa(opcoes.teto ?? TETO_DE_PECAS.padrao, TETO_DE_PECAS)
+  const semSalaGrande: OpcoesDoArranjo = { ...opcoes, salaGrande: { ...opcoes.salaGrande, ligada: false } }
+  const pecas: PecaPosta[] = []
+  let faltou: readonly FaltaDoArranjo[] = []
+  d.zonas.forEach((z, k) => {
+    if (pecas.length >= teto) return
+    const zona = recorteDaGrade(grade, z.r, passagensDaZona(d, k), { reservada, costasNaDivisa: opcoes.casa?.costasNaDivisa ?? true })
+    const a =
+      k === 0
+        ? arranjar(zona, modeloDaEscolha, { ...semSalaGrande, variante: variante.id })
+        : arranjar(zona, repete, { ...semSalaGrande, semente: (opcoes.semente ?? 1) * 31 + k, variante: VARIANTE_DE_BASE })
+    if (k === 0) faltou = a.faltou
+    for (const grupo of emGrupos(a.pecas)) if (pecas.length + grupo.length <= teto) pecas.push(...grupo)
+  })
+  return { pecas, faltou, variante: variante.id }
+}
+
+/** O que a faixa livre desta grade reserva somado ao que a sala inteira já reservou (a grade de uma zona). */
+function comAReservaDeFora(grade: GradeDaSala, reservada: Uint8Array): Uint8Array {
+  if (grade.reservada === undefined) return reservada
+  const out = reservada.slice()
+  for (let i = 0; i < out.length; i += 1) out[i] |= grade.reservada[i]
+  return out
+}
+
+/**
  * Os móveis como vão ao mapa. A peça de costas na parede torta gira e anda até ela (`paredeTorta.ts`), uma por vez,
  * sem cair por cima de nenhuma outra (das já ajustadas, a pegada final; das outras, a do bloco).
  */
@@ -571,8 +669,21 @@ export function arranjar(grade: GradeDaSala, modeloDaEscolha: ModeloDeInterior, 
   // A variante da semente (ou a forçada): daqui em diante o "modelo" é ela, com a principal e as peças dela.
   const variante = varianteDaVez(grade, modeloDaEscolha, epoca, padrao, semente, opcoes.variante)
   const modelo: ModeloDeInterior = variante.id === VARIANTE_DE_BASE ? modeloDaEscolha : { ...modeloDaEscolha, principal: variante.principal, pecas: variante.pecas }
-  const faixa = faixaLivre(grade, opcoes.faixa)
-  const e = novoEstado(grade, faixa.reservada)
+  const reservada = comAReservaDeFora(grade, faixaLivre(grade, opcoes.faixa).reservada)
+  let area = 0
+  for (let i = 0; i < grade.dentro.length; i += 1) if (grade.dentro[i] === 1 && grade.ocupada[i] === 0) area += 1
+  // A sala muito maior que a ideal: repete o que se repete, ou junta tudo numa zona do tamanho ideal.
+  const vezes = fatorDaSalaGrande(area, variante.ideal, opcoes.salaGrande)
+  const emFileira = modelo.pecas.some((p) => p.onde.em === 'fileira')
+  if (vezes !== null && !temRepetivel(modelo.pecas)) {
+    const compacto = arranjoCompacto(grade, modeloDaEscolha, modelo, variante.ideal, reservada, opcoes, variante.id)
+    if (compacto !== null) return compacto
+  }
+  if (vezes !== null && !emFileira) {
+    const repetido = arranjoRepetido(grade, modeloDaEscolha, modelo, area, reservada, opcoes, variante)
+    if (repetido !== null) return repetido
+  }
+  const e = novoEstado(grade, reservada)
   const portas = grade.portas.filter((p) => !p.secreta)
   const cx: Contexto = {
     e,
@@ -584,8 +695,7 @@ export function arranjar(grade: GradeDaSala, modeloDaEscolha: ModeloDeInterior, 
   }
   // O meio vazio (a nave da capela sem bancos, o lugar do cavalo no ferrador): nenhum móvel a esta folga da parede.
   if (variante.meioLivre !== undefined) for (let i = 0; i < grade.dentro.length; i += 1) if (cx.folga[i] >= variante.meioLivre) e.reservada[i] = 1
-  let area = 0
-  for (let i = 0; i < grade.dentro.length; i += 1) if (grade.dentro[i] === 1 && grade.ocupada[i] === 0) area += 1
+  const areaIdeal = variante.ideal[0] * variante.ideal[1]
   const faltou: FaltaDoArranjo[] = []
   const itens: Item[] = []
   for (const peca of modelo.pecas) {
@@ -598,7 +708,8 @@ export function arranjar(grade: GradeDaSala, modeloDaEscolha: ModeloDeInterior, 
       if (peca.obrigatoria || peca.quantas.min > 0) faltou.push({ peca: peca.id, motivo: 'sem-candidato', tipo: peca.candidatos[0]?.tipo })
       continue
     }
-    itens.push({ peca, tipo: tipos[0], tipos, quantas })
+    const extra = vezes === null || !emFileira || !ehRepetivel(peca, modelo.pecas) ? 0 : Math.max(0, alvoNaSalaGrande(peca, areaIdeal, vezes, opcoes) - quantas)
+    itens.push({ peca, tipo: tipos[0], tipos, quantas, extra })
   }
   let corredorMarcado = false
   for (const item of ordemDasPecas(modelo, itens)) {
@@ -610,6 +721,16 @@ export function arranjar(grade: GradeDaSala, modeloDaEscolha: ModeloDeInterior, 
     let postas = 0
     for (let k = 0; k < item.quantas && e.colocadas.length < cx.teto; k += 1) if (porUma(cx, item, modelo, opcoes)) postas += 1
     if (postas < Math.max(item.peca.quantas.min, item.peca.obrigatoria ? 1 : 0) && e.colocadas.length < cx.teto) faltou.push({ peca: item.peca.id, motivo: 'nao-coube', tipo: item.tipo })
+  }
+  // A sala grande: as cópias a mais em rodízio (uma mesa, uma cama, uma mesa...), até o teto ou até nenhuma caber.
+  const feitas = new Map<Item, number>()
+  let maisUma = itens.filter((it) => it.extra > 0)
+  while (maisUma.length > 0 && e.colocadas.length < cx.teto) {
+    maisUma = maisUma.filter((it) => {
+      if (e.colocadas.length >= cx.teto || !porUma(cx, it, modelo, opcoes)) return false
+      feitas.set(it, (feitas.get(it) ?? 0) + 1)
+      return (feitas.get(it) ?? 0) < it.extra
+    })
   }
   return { pecas: pecasNaParede(grade, e.colocadas), faltou, variante: variante.id }
 }
