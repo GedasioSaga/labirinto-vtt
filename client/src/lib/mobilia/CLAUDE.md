@@ -45,8 +45,9 @@ Porto e navio), Aventura (Castelo, Cerco e defesa, Base militar, Mar e piratas, 
   nenhum grupo declarado fica vazio.
 - Quem marca um grupo guarda o id, nunca o título: o atalho da árvore (`PARTE_COM_O_ATALHO_DA_ARVORE` em
   `lib/toolVariants.ts`) é `tituloDoGrupo('ruaEJardim')`.
-- Quem lê o id do grupo fora daqui: `lib/vida/gente/lugar.ts` (`LUGAR_DO_GRUPO`, o voto da roupa do lugar) ainda não
-  conhece os ids novos; peça de grupo novo não vota até alguém dar a linha a ele.
+- Quem lê o id do grupo fora daqui: `lib/vida/gente/lugar.ts` (`LUGAR_DO_GRUPO`, o voto da roupa do lugar) mapeia
+  todos os grupos desde `8092132ac`. O tipo `Record<Exclude<IdDoGrupoDeObjeto, 'outros'>, LugarDaGente>` obriga a
+  linha do grupo novo: sem ela, o tsc quebra.
 - Prova: `doGrupoDoObjeto/categorias.test.ts` (os 445 tipos são os de antes, pelo SHA-256 dos ids e pela foto
   `gruposAntesDe18-12.json`; cada um foi pelo caminho da tabela da PARTE-3; o título de antes ainda acha as mesmas
   peças) e as contas do menu em `lib/toolVariants.test.ts` e `components/Toolbar.test.tsx`.
