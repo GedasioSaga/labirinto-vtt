@@ -38,7 +38,8 @@ describe('Meus arranjos: a receita em outra sala', () => {
   it('na 6x5 e na 9x7 dá o Quarto na mesma versão; na 3x3, onde ela não serve, cai para uma que serve', () => {
     const pequena = aplicarNa(salaDeProva({ nome: '6x5', pontos: retangulo(6, 5), portas: [{ aresta: 2, casa: 2 }] }))
     const grande = aplicarNa(salaDeProva({ nome: '9x7', pontos: retangulo(9, 7), portas: [{ aresta: 2, casa: 4 }, { aresta: 1, casa: 3 }] }))
-    for (const [nome, r] of [['6x5', pequena], ['9x7', grande]] as const) {
+    const casos: ReadonlyArray<readonly [string, ReturnType<typeof aplicarNa>]> = [['6x5', pequena], ['9x7', grande]]
+    for (const [nome, r] of casos) {
       expect(r.versaoCaiu, `${nome}: a versão serve`).toBe(false)
       expect(r.pedido.modeloId, nome).toBe('quarto')
       expect(r.resultado.recusa, nome).toBeUndefined()
