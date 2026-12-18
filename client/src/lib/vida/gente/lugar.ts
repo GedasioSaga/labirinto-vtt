@@ -1,7 +1,7 @@
 import type { MapData, Prop, Region } from '../../../types/map'
 import { type LugarDaGente, ROUPA_DO_LUGAR_PADRAO } from '../../../types/mapa/vida'
 import { GRUPO_DA_CONSTRUCAO } from '../../mobilia/construcoes'
-import { GRUPO_DO_OBJETO } from '../../mobilia/gruposDoObjeto'
+import { GRUPO_DO_OBJETO, type IdDoGrupoDeObjeto } from '../../mobilia/gruposDoObjeto'
 import { pointInPolygonInclusive } from '../../roomNesting'
 import { type DesenhoDaArea, forcaDoBalanco } from './aparencia'
 
@@ -24,29 +24,62 @@ import { type DesenhoDaArea, forcaDoBalanco } from './aparencia'
 export const MINIMO_DE_OBJETOS = 2
 
 /** O lugar que cada grupo do catálogo puxa. Grupo fora daqui não vota. */
-const LUGAR_DO_GRUPO: Readonly<Record<string, LugarDaGente>> = {
-  portoENavio: 'porto',
-  marEPiratas: 'porto',
-  oficina: 'oficina',
-  destrocosESucata: 'oficina',
-  temploEMasmorra: 'templo',
-  cemiterio: 'templo',
-  magiaEAlquimia: 'templo',
-  baseMilitar: 'militar',
-  cercoEDefesa: 'militar',
-  construcoesDaBaseMilitar: 'militar',
-  salaDeTortura: 'militar',
-  castelo: 'castelo',
-  construcoesDoCastelo: 'castelo',
-  tesouro: 'castelo',
-  fazenda: 'campo',
-  vilaECampo: 'campo',
-  salaEQuarto: 'cidade',
+const LUGAR_DO_GRUPO: Readonly<Record<Exclude<IdDoGrupoDeObjeto, 'outros'>, LugarDaGente>> = {
+  // Casa.
+  mesasEAssentos: 'cidade',
+  sala: 'cidade',
+  quarto: 'cidade',
   cozinha: 'cidade',
+  banheiro: 'cidade',
+  // Cidade.
+  ruaECalcada: 'cidade',
+  veiculos: 'cidade',
+  ruaEJardim: 'cidade',
+  esgotoECanal: 'cidade',
   feira: 'cidade',
   tavernaEFesta: 'cidade',
-  cidadeEVila: 'cidade',
-  ruaEJardim: 'cidade',
+  esporteELazer: 'cidade',
+  armazenagem: 'cidade',
+  // Trabalho.
+  escritorioEDelegacia: 'cidade',
+  necroterioELaboratorio: 'cidade',
+  periciaELaboratorio: 'cidade',
+  obra: 'oficina',
+  oficina: 'oficina',
+  fabricaEUsina: 'oficina',
+  fazenda: 'campo',
+  portoENavio: 'porto',
+  // Aventura.
+  castelo: 'castelo',
+  cercoEDefesa: 'militar',
+  baseMilitar: 'militar',
+  marEPiratas: 'porto',
+  tesouro: 'castelo',
+  destrocosESucata: 'oficina',
+  // Mistério.
+  temploEMasmorra: 'templo',
+  prisaoECela: 'templo',
+  masmorraEArmadilha: 'templo',
+  salaDeTortura: 'militar',
+  cemiterio: 'templo',
+  magiaEAlquimia: 'templo',
+  // Construção.
+  torresEPredios: 'cidade',
+  pracaRuaECampo: 'cidade',
+  monumentosEColunas: 'cidade',
+  abrigosEPassagens: 'cidade',
+  construcoesDoCastelo: 'castelo',
+  construcoesDaBaseMilitar: 'militar',
+  cidadeEPorto: 'cidade',
+  vilaECampo: 'campo',
+  lazer: 'cidade',
+  naturezaERelevo: 'campo',
+}
+const LUGAR_POR_GRUPO: ReadonlyMap<string, LugarDaGente> = new Map(Object.entries(LUGAR_DO_GRUPO))
+
+/** O lugar em que as peças de um grupo do Objeto ou da Construção votam; `undefined` = "Outros" (não vota). */
+export function lugarDoGrupo(grupo: string): LugarDaGente | undefined {
+  return LUGAR_POR_GRUPO.get(grupo)
 }
 
 /** As palavras do nome da sala, sem acento e em minúsculas, que dizem o lugar. */
@@ -83,7 +116,7 @@ export function lugarPelosObjetos(sala: Region, props: readonly Prop[]): LugarDa
   const piso = sala.piso ?? 0
   for (const prop of props) {
     const grupo = grupoDoObjeto(prop)
-    const lugar = grupo === undefined ? undefined : LUGAR_DO_GRUPO[grupo]
+    const lugar = grupo === undefined ? undefined : lugarDoGrupo(grupo)
     if (lugar === undefined || (prop.piso ?? 0) !== piso) continue
     if (!pointInPolygonInclusive({ x: prop.x, y: prop.y }, sala.points)) continue
     votos.set(lugar, (votos.get(lugar) ?? 0) + 1)

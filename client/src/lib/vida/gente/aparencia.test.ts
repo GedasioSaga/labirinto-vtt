@@ -3,7 +3,8 @@ import type { MapData, Prop, Region } from '../../../types/map'
 import type { AreaDeGente } from '../../../types/mapa/vida'
 import { LUGARES_DA_GENTE } from '../../../types/mapa/vida'
 import { APARENCIAS_NO_FIO, aparenciaNoFio, lerAparencia } from './aparencia'
-import { desenhoDasAreas, lugarDaSala, lugarPeloNome } from './lugar'
+import { GRUPO_DO_OBJETO, GRUPOS_DE_OBJETO } from '../../mobilia/gruposDoObjeto'
+import { desenhoDasAreas, lugarDaSala, lugarDoGrupo, lugarPeloNome } from './lugar'
 
 /** Uma sala quadrada de 10 casas (40 px) com nome. */
 function sala(id: string, nome: string, x0 = 0): Region {
@@ -55,6 +56,12 @@ describe('o lugar da sala (roupa do lugar)', () => {
     // Um objeto só não basta; o de fora da sala não conta.
     expect(lugarDaSala(mapa([cais], [objeto('bigorna', 100, 100), objeto('bigorna', 900, 100)]), 's1')).toBe('cidade')
     expect(lugarDaSala(mapa([cais], [objeto('bigorna', 100, 100), objeto('fornalha', 150, 150), objeto('cadeira', 200, 200), objeto('mesa', 250, 250)]), 's1')).toBe('oficina')
+    // As categorias de 18/12/2026: todo grupo do Objeto e da Construção tem lugar (só "Outros" não vota), e as peças de
+    // um grupo novo votam (duas da "Fábrica e usina" fazem a oficina).
+    expect(GRUPOS_DE_OBJETO.filter((g) => g.id !== 'outros' && lugarDoGrupo(g.id) === undefined).map((g) => g.id)).toEqual([])
+    const daFabrica = Object.entries(GRUPO_DO_OBJETO).filter(([, g]) => g === 'fabricaEUsina').map(([tipo]) => tipo)
+    expect(daFabrica.length).toBeGreaterThan(1)
+    expect(lugarDaSala(mapa([cais], daFabrica.slice(0, 2).map((tipo, i) => objeto(tipo, 100 + 100 * i, 100))), 's1')).toBe('oficina')
   })
 
   it('sem objeto que decida, vale o nome da sala; sem nada, cidade', () => {
