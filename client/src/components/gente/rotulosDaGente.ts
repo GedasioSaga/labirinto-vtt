@@ -79,7 +79,7 @@ export function chanceDeSentar(chance: number): string {
   return `${chance}% de chance de sentar, a cada vez que a pessoa escolhe o que fazer`
 }
 export function quantosSentam(quantos: number): string {
-  return `Até ${quantos}% da gente sentada ao mesmo tempo`
+  return `Até ${quantos}% das pessoas da sala sentadas ao mesmo tempo`
 }
 export const SENTADO_PELO_MENOS = 'Pelo menos'
 export const SENTADO_NO_MAXIMO = 'No máximo'
@@ -90,5 +90,5 @@ export function tempoSentado(minS: number, maxS: number): string {
 /** "8 lugares para sentar nesta sala" ou o aviso de que não há nenhum, com os dois caminhos para pôr assento. */
 export function lugaresParaSentar(quantos: number): string {
   if (quantos === 0) return 'Nenhum lugar para sentar nesta sala. Ponha cadeiras ou bancos: painel Objeto › Mesas e assentos, ou Mobiliar na ficha Interior.'
-  return `${quantos} ${quantos === 1 ? 'lugar' : 'lugares'} para sentar nesta sala. Sem lugar livre, fazem o de sempre.`
+  return `${quantos} ${quantos === 1 ? 'lugar' : 'lugares'} para sentar nesta sala. Sem lugar livre, seguem o que está em “${ROTULO_DO_FAZER}”.`
 }

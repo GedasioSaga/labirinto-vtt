@@ -296,7 +296,7 @@ function AjustesDaArea({ area, salaId }: { area: AreaDeGente; salaId: string }) 
 
 interface DeslizanteProps {
   /**
-   * O nome, com o número ao lado; ou a FRASE inteira com o número dentro ("Até 75% da gente sentada ao mesmo tempo"),
+   * O nome, com o número ao lado; ou a FRASE inteira com o número dentro ("Até 75% das pessoas da sala sentadas ao mesmo tempo"),
    * que ocupa a linha toda e se lê de uma vez (volta 1 do conselho da V2: o rótulo solto ao lado do número era ambíguo).
    */
   rotulo: string | ((valor: number) => string)

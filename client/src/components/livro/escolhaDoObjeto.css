@@ -37,6 +37,14 @@
   flex: 1 1 auto;
 }
 
+/* Só aparece com Medieval ou Moderno: diz que o filtro não tranca nada (volta 2 do conselho da V2, 18/12). */
+.lb-escolha-objeto__epoca-dica {
+  margin: 4px 0 0;
+  font-size: var(--lb-font-size-sm);
+  color: var(--lb-color-parchment-faint);
+  line-height: 1.3;
+}
+
 /* ---------------------------------------------------------------- busca */
 .lb-escolha-objeto__busca {
   position: relative;

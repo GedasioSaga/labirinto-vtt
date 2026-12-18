@@ -325,6 +325,10 @@ export function EscolhaDoObjeto({ rotulo, opcoes, marcada, escolher, daOutraFerr
       {/* Logo abaixo da busca, acima de "Usados há pouco": só esconde da lista, nunca tranca (PARTE-3). */}
       <div className="lb-escolha-objeto__epoca">
         <CampoSeg rotulo="Época" opcoes={OPCOES_DA_EPOCA} valor={filtro} onChange={mudarFiltro} />
+        {/* Volta 2 do conselho da V2 (18/12): sem a frase, "Medieval" parecia mudar a cena ou proibir o moderno. */}
+        {filtro !== FILTRO_PADRAO && (
+          <p className="lb-escolha-objeto__epoca-dica">Só esconde desta lista. Não muda o mapa nem proíbe nada: a busca acha todos.</p>
+        )}
       </div>
 
       <div className="lb-escolha-objeto__lista" id={`${ids}-lista`} ref={listaRef} onKeyDown={aoTeclarNaLista}>
