@@ -4,15 +4,34 @@
  * clique passa pelo `withHistory` com a mesma `typingKey` da escolha (`interior:<sala>:<vez>`), o molde do
  * `setRoomLabelStyle` (`fatiaDasSalasEPinos.ts`). A regra é `regras/interior/aplicar.ts` (pura); a escolha aberta
  * (a vez, os móveis do último clique) é estado da tela, que os passa a cada pedido.
+ *
+ * A PLANTA DA CASA (parte 5, P6): `porPlanta`, `outrosMoveis` e `tirarAPlanta`, pelo adaptador puro `plantaNaCasa.ts`.
+ * Cada planta aplicada é um passo próprio (a tela muda a chave a cada planta, `planta:<sala>:<n>`), "Outros móveis"
+ * emenda no passo da planta (a mesma chave) e "Tirar a planta" é um passo sem chave.
  */
 import { avisarCamadaOculta, avisarCamadaTravada } from '../../lib/avisoCamadaTravada'
 import { isLayerLocked, isLayerVisible } from '../../lib/layers'
 import { mobiliarSala, type PedidoDoInterior, type ResultadoDoInterior } from '../../regras/interior/aplicar'
-import type { LayerId } from '../../types/map'
+import type { LayerId, MapData } from '../../types/map'
 import type { ContextoDaStore } from './contexto'
+import {
+  comAPlanta,
+  comOutrosMoveis,
+  semAPlanta,
+  type MoveisDaPlanta,
+  type OpcoesDoTirar,
+  type PedidoDaPlantaNaCasa,
+  type PedidoDosOutrosMoveis,
+  type PlantaNaCasa,
+  type PlantaTirada,
+} from './plantaNaCasa'
 
 /** O que a tela recebe de cada sala mobiliada (o mapa fica na store). */
 export type ResultadoDaEscolha = Omit<ResultadoDoInterior, 'map'>
+/** O que a tela recebe da planta posta, dos outros móveis e da planta tirada (o mapa fica na store). */
+export type ResultadoDaPlanta = Omit<PlantaNaCasa, 'map'>
+export type ResultadoDosOutrosMoveis = Omit<MoveisDaPlanta, 'map'>
+export type ResultadoDoTirar = Omit<PlantaTirada, 'map'>
 
 export interface AcoesDoInterior {
   /**
@@ -22,31 +41,51 @@ export interface AcoesDoInterior {
   mobiliarSala: (pedido: PedidoDoInterior, chave: string) => ResultadoDaEscolha | null
   /** "Mobiliar a casa" e "Mobiliar todos os pisos": um cômodo por pedido, todos num passo só do Ctrl+Z. */
   mobiliarComodos: (pedidos: readonly PedidoDoInterior[], chave: string) => ResultadoDaEscolha[] | null
+  /**
+   * PLANTA DA CASA: põe a planta escolhida (paredes, portas, móveis e a marca da sala), tirando antes a planta de antes
+   * (todas as paredes marcadas e os móveis marcados soltos). `chave` = `planta:<sala>:<n>`, uma por planta: cada planta
+   * é um passo do Ctrl+Z, e o Ctrl+Z volta à planta anterior (na 1ª, à casa vazia). `null` = a camada Paredes, Portas
+   * ou Objetos recusou (travada ou oculta), com o aviso; `recusa` no resultado = a sala sumiu ou não vira grade.
+   */
+  porPlanta: (pedido: PedidoDaPlantaNaCasa, chave: string) => ResultadoDaPlanta | null
+  /**
+   * "Outros móveis": as paredes ficam, os móveis da planta saem (o citado fica) e voltam na `vez` pedida. `chave` = a
+   * da planta atual: emenda no passo dela. `null` = a camada Objetos recusou.
+   */
+  outrosMoveis: (pedido: PedidoDosOutrosMoveis, chave: string) => ResultadoDosOutrosMoveis | null
+  /**
+   * "Tirar a planta", em qualquer dia, num passo: as paredes marcadas com assinatura que confere, os móveis marcados
+   * soltos e a marca da sala. O que ficou (a parede mudada, o móvel citado) volta no resultado, para o aviso. Com
+   * `todas`, tira também as paredes mudadas ("Escolher outra planta (refaz as paredes)"). Nada a tirar = sem passo.
+   * `null` = a camada Paredes, Portas ou Objetos recusou.
+   */
+  tirarAPlanta: (salaId: string, opcoes?: OpcoesDoTirar) => ResultadoDoTirar | null
 }
 
 /** Onde os móveis nascem: a camada dos objetos, a mesma do móvel posto à mão (`stores/mobiliaNoPonto.ts`). */
 const CAMADA_DO_MOVEL: LayerId = 'objetos'
+/** O que a planta põe e tira: as paredes lisas, as portas (`layerOf`, `lib/layers.ts`) e os móveis. */
+const CAMADAS_DA_PLANTA: readonly LayerId[] = ['paredes', 'portas', CAMADA_DO_MOVEL]
 
 const novoId = (): string => crypto.randomUUID()
 
-function semMapa(resultado: ResultadoDoInterior): ResultadoDaEscolha {
+function semMapa<R extends { readonly map: unknown }>(resultado: R): Omit<R, 'map'> {
   const { map: _mapa, ...resto } = resultado
   return resto
 }
 
 export function criarFatiaDoInterior(ctx: ContextoDaStore) {
-  /** Travada, o móvel nasceria fora do alcance do Selecionar; oculta, invisível. O aviso traz o botão que libera. */
-  const camadaRecusa = (): boolean => {
+  /**
+   * Travada, o que nasce ficaria fora do alcance do Selecionar (e o que sai passaria por cima do cadeado); oculta,
+   * invisível. Um aviso por camada que recusa, todos de uma vez, cada um com o botão que libera.
+   */
+  const camadaRecusa = (camadas: readonly LayerId[]): boolean => {
     const { map } = ctx.get()
-    if (isLayerLocked(map.lockedLayers, CAMADA_DO_MOVEL)) {
-      avisarCamadaTravada(CAMADA_DO_MOVEL)
-      return true
-    }
-    if (!isLayerVisible(map.hiddenLayers, CAMADA_DO_MOVEL)) {
-      avisarCamadaOculta(CAMADA_DO_MOVEL)
-      return true
-    }
-    return false
+    const travadas = camadas.filter((c) => isLayerLocked(map.lockedLayers, c))
+    const ocultas = camadas.filter((c) => !isLayerVisible(map.hiddenLayers, c))
+    for (const c of travadas) avisarCamadaTravada(c)
+    for (const c of ocultas) avisarCamadaOculta(c)
+    return travadas.length > 0 || ocultas.length > 0
   }
 
   /** Um cômodo: o resultado entra no passo da `chave`, com os móveis no piso da sala (não no piso em edição). */
@@ -59,25 +98,55 @@ export function criarFatiaDoInterior(ctx: ContextoDaStore) {
   /** O que saiu do mapa sai da seleção: o Delete seguinte não apagaria o que o mestre já não vê. */
   const limparSelecao = (): void => {
     const { map, selection, setSelection } = ctx.get()
-    const existe = new Set(map.props.map((p) => p.id))
-    const fica = selection.filter((item) => item.kind !== 'prop' || existe.has(item.id))
+    const props = new Set(map.props.map((p) => p.id))
+    const walls = new Set(map.walls.map((w) => w.id))
+    const existe = (item: (typeof selection)[number]): boolean => {
+      if (item.kind === 'prop') return props.has(item.id)
+      if (item.kind === 'wall') return walls.has(item.id)
+      return true
+    }
+    const fica = selection.filter(existe)
     if (fica.length !== selection.length) setSelection(fica)
+  }
+
+  /** A planta e os outros móveis: o mapa novo entra no passo da `chave`, com o que nasce no piso da casa. */
+  const noPassoDaChave = <R extends { readonly map: MapData; readonly piso: number }>(resultado: R, chave: string): Omit<R, 'map'> => {
+    if (resultado.map !== ctx.get().map) ctx.withHistory(() => resultado.map, chave, resultado.piso)
+    limparSelecao()
+    return semMapa(resultado)
   }
 
   return {
     mobiliarSala: (pedido: PedidoDoInterior, chave: string) => {
-      if (camadaRecusa()) return null
+      if (camadaRecusa([CAMADA_DO_MOVEL])) return null
       const resultado = umComodo(pedido, chave)
       limparSelecao()
       return resultado
     },
     mobiliarComodos: (pedidos: readonly PedidoDoInterior[], chave: string) => {
-      if (camadaRecusa()) return null
+      if (camadaRecusa([CAMADA_DO_MOVEL])) return null
       // Cada cômodo é um `withHistory` com a mesma chave: o primeiro abre o passo, os outros emendam nele, cada um
       // com o piso da sua sala (um `withHistory` só poria todos os móveis num piso).
       const resultados = pedidos.map((pedido) => umComodo(pedido, chave))
       limparSelecao()
       return resultados
+    },
+    porPlanta: (pedido: PedidoDaPlantaNaCasa, chave: string) => {
+      if (camadaRecusa(CAMADAS_DA_PLANTA)) return null
+      return noPassoDaChave(comAPlanta(ctx.get().map, pedido, novoId), chave)
+    },
+    outrosMoveis: (pedido: PedidoDosOutrosMoveis, chave: string) => {
+      // Só os móveis mudam: as camadas das paredes não seguram este clique.
+      if (camadaRecusa([CAMADA_DO_MOVEL])) return null
+      return noPassoDaChave(comOutrosMoveis(ctx.get().map, pedido, novoId), chave)
+    },
+    tirarAPlanta: (salaId: string, opcoes?: OpcoesDoTirar) => {
+      if (camadaRecusa(CAMADAS_DA_PLANTA)) return null
+      const resultado = semAPlanta(ctx.get().map, salaId, opcoes)
+      // Sem chave: um passo próprio, que não emenda em nada (nem na planta da escolha aberta).
+      if (resultado.map !== ctx.get().map) ctx.withHistory(() => resultado.map)
+      limparSelecao()
+      return semMapa(resultado)
     },
   } satisfies AcoesDoInterior
 }

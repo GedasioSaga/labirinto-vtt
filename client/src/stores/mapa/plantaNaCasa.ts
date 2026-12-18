@@ -1,0 +1,210 @@
+/**
+ * A PLANTA DA CASA NO MAPA (Cidade viva, parte 5, P6; plano `docs/planos/cidade-viva/PARTE-5-PLANTA.md` §5): o
+ * adaptador puro entre a regra e a fatia. `aplicarPlanta` (`regras/interior/planta/aplicarPlanta.ts`) devolve só as
+ * peças da planta (paredes, móveis, a sala marcada); aqui elas viram o mapa inteiro que a fatia
+ * (`fatiaDoInterior.ts`) põe no Ctrl+Z, e daqui sai o "Tirar a planta", que a regra ainda não tem.
+ *
+ * Mora do lado da store porque o P6 não mexe na assinatura de `aplicarPlanta.ts` (outro escritor anda na pasta da
+ * planta ao mesmo tempo). Se a regra ganhar um `tirarAPlanta` ou uma semente própria dos móveis, este arquivo passa a
+ * chamá-los no lugar de `semAPlanta` e de `sementeDosMoveis`.
+ *
+ * O que é da planta sai só pelas marcas: a parede com `planta.casa` e a assinatura que confere, o móvel com
+ * `planta.casa` (pelo filtro do Trocar seguro, `tirarOsSoltos`) e a marca da sala. A parede que o dono mudou e o móvel
+ * posto à mão (sem marca) ficam.
+ */
+import type { MapData, Region, Wall } from '../../types/map'
+import type { FaltaDoArranjo } from '../../regras/interior/arranjo'
+import { objetosDoComodo, tirarOsSoltos, type CitadoQueFicou, type ListasDeFora } from '../../regras/interior/citados'
+import { gradeDaSala } from '../../regras/interior/gradeDaSala'
+import { aplicarPlanta, type PedidoDeAplicar, type PlantaAplicada } from '../../regras/interior/planta/aplicarPlanta'
+import type { PlantaGerada } from '../../regras/interior/planta/gerador'
+import { assinaturaDaParede } from '../../regras/interior/planta/paredes'
+
+/** "Dividir em cômodos" com uma planta: a escolhida na tela, gerada na grade da casa sem a planta (`casaSemAPlanta`). */
+export interface PedidoDaPlantaNaCasa extends PedidoDeAplicar {
+  readonly salaId: string
+  readonly planta: PlantaGerada
+  /** O que a sessão sabe e o mapa não (a mesa com jogo, o assento ocupado): o móvel citado fica. */
+  readonly fora?: ListasDeFora
+}
+
+/** "Outros móveis": a mesma planta, as mesmas paredes, outra vez dos móveis. */
+export interface PedidoDosOutrosMoveis extends PedidoDaPlantaNaCasa {
+  /** A vez dos móveis: 1 = os da planta aplicada; cada "Outros móveis" passa à seguinte. */
+  readonly vez: number
+}
+
+/** Por que a planta não foi posta: a sala sumiu, ou não vira grade (`gradeDaSala`). */
+export type RecusaDaPlantaNaCasa = 'sem-sala' | 'sem-casa'
+
+/** Um cômodo mobiliado, para o status ("ficou sem...") e a miniatura. */
+export interface ComodoComMoveis {
+  /** O índice em `PlantaGerada.comodos`. */
+  readonly indice: number
+  readonly moveis: readonly string[]
+  readonly faltou: readonly FaltaDoArranjo[]
+  readonly variante?: string
+}
+
+export interface MoveisDaPlanta<M extends MapData = MapData> {
+  readonly map: M
+  readonly salaId: string
+  /** O piso da sala: é onde as paredes e os móveis nascem. */
+  readonly piso: number
+  /** Os ids dos móveis postos agora. */
+  readonly moveis: readonly string[]
+  readonly comodos: readonly ComodoComMoveis[]
+  /** Os móveis da planta de antes que ficaram (citados ou com algo dentro), com quem os cita: vão ao aviso. */
+  readonly ficaram: readonly CitadoQueFicou[]
+  readonly recusa?: RecusaDaPlantaNaCasa
+}
+
+export interface PlantaNaCasa<M extends MapData = MapData> extends MoveisDaPlanta<M> {
+  /** Os ids das paredes da planta postas agora, as portas inclusive. */
+  readonly paredes: readonly string[]
+  /** O id da parede de cada porta, na ordem de `PlantaGerada.portas`. */
+  readonly portas: readonly string[]
+}
+
+export interface OpcoesDoTirar {
+  /**
+   * Tira também as paredes da planta que o dono mudou ("Escolher outra planta (refaz as paredes)", e a troca de
+   * planta). Ausente = só as de assinatura que confere ("Tirar a planta").
+   */
+  readonly todas?: boolean
+  readonly fora?: ListasDeFora
+}
+
+export interface PlantaTirada<M extends MapData = MapData> {
+  readonly map: M
+  readonly salaId: string
+  readonly paredesTiradas: readonly string[]
+  /** As paredes da planta que o dono mudou (moveu, trancou, fez secreta): ficam, e o aviso as nomeia. */
+  readonly paredesQueFicaram: readonly string[]
+  readonly moveisTirados: readonly string[]
+  /** Os móveis da planta que ficaram (citados ou com algo dentro), com quem os cita: vão ao aviso. */
+  readonly ficaram: readonly CitadoQueFicou[]
+  /** A sala tinha a marca `planta` e a perdeu. */
+  readonly marcaTirada: boolean
+}
+
+/** Um salto grande entre as vezes dos móveis: a semente de cada cômodo (`semente * 97 + k * 13 + 1`) não se repete. */
+const SALTO_DA_VEZ_DOS_MOVEIS = 10_007
+
+/**
+ * A semente dos móveis na vez: a 1ª é a da planta (os mesmos móveis do "Dividir"). Adaptador: `aplicarPlanta` tira a
+ * semente de cada cômodo de `PlantaGerada.semente`, que nas paredes não entra (`paredes.ts`, `recorteDoComodo.ts`).
+ */
+export function sementeDosMoveis(semente: number, vez: number): number {
+  return vez <= 1 ? semente : semente + (vez - 1) * SALTO_DA_VEZ_DOS_MOVEIS
+}
+
+const pisoDe = (coisa: { readonly piso?: number }): number => coisa.piso ?? 0
+
+const salaDaCasa = (map: Pick<MapData, 'regions'>, salaId: string): Region | undefined =>
+  map.regions.find((r) => r.id === salaId && r.room !== undefined)
+
+/** Os móveis com a marca desta casa, dentro dela (o marcado que o dono levou para fora não é puxado). */
+function moveisMarcados(map: Pick<MapData, 'regions' | 'props'>, sala: Region): string[] {
+  return objetosDoComodo(map, sala).filter((p) => p.planta?.casa === sala.id).map((p) => p.id)
+}
+
+function semMarca(r: Region): Region {
+  const { planta: _planta, ...resto } = r
+  return resto
+}
+
+/** A parede ainda é como a planta a pôs: a assinatura confere (abrir a porta e repintar não contam). */
+const comoAPlantaPos = (w: Wall): boolean => w.planta !== undefined && assinaturaDaParede(w) === w.planta.assinatura
+
+/**
+ * Tira a planta da casa: as paredes marcadas (só as de assinatura que confere, sem `todas`), os móveis marcados pelo
+ * filtro do Trocar seguro e a marca da sala. Nada a tirar = o mesmo mapa (não vira passo do Ctrl+Z).
+ */
+export function semAPlanta<M extends MapData>(map: M, salaId: string, opcoes: OpcoesDoTirar = {}): PlantaTirada<M> {
+  const paredesTiradas: string[] = []
+  const paredesQueFicaram: string[] = []
+  for (const w of map.walls) {
+    if (w.planta?.casa !== salaId) continue
+    if (opcoes.todas === true || comoAPlantaPos(w)) paredesTiradas.push(w.id)
+    else paredesQueFicaram.push(w.id)
+  }
+  const sai = new Set(paredesTiradas)
+  const semParedes: M = sai.size === 0 ? map : { ...map, walls: map.walls.filter((w) => !sai.has(w.id)) }
+  const sala = salaDaCasa(semParedes, salaId)
+  const moveis = tirarOsSoltos(semParedes, sala === undefined ? [] : moveisMarcados(semParedes, sala), opcoes.fora)
+  const marcaTirada = sala?.planta !== undefined
+  const semAMarca: M = marcaTirada ? { ...moveis.map, regions: moveis.map.regions.map((r) => (r.id === salaId ? semMarca(r) : r)) } : moveis.map
+  return { map: semAMarca, salaId, paredesTiradas, paredesQueFicaram, moveisTirados: moveis.tirados, ficaram: moveis.ficaram, marcaTirada }
+}
+
+/** A casa como a planta a recebe: sem nenhuma parede da planta e sem os móveis dela. A tela gera as plantas nesta. */
+export function casaSemAPlanta<M extends MapData>(map: M, salaId: string, fora?: ListasDeFora): M {
+  return semAPlanta(map, salaId, { todas: true, fora }).map
+}
+
+const comodosComMoveis = (aplicada: PlantaAplicada): ComodoComMoveis[] =>
+  aplicada.comodos.map((c) => ({
+    indice: c.indice,
+    moveis: c.moveis,
+    faltou: c.arranjo.faltou,
+    ...(c.arranjo.variante === undefined ? {} : { variante: c.arranjo.variante }),
+  }))
+
+/**
+ * Põe a planta na casa: tira a planta de antes (todas as paredes marcadas, os móveis marcados soltos), refaz a grade e
+ * aplica a pedida, com as paredes, os móveis e a marca da sala. Recusa = o mesmo mapa.
+ */
+export function comAPlanta<M extends MapData>(map: M, pedido: PedidoDaPlantaNaCasa, novoId: () => string): PlantaNaCasa<M> {
+  const sala = salaDaCasa(map, pedido.salaId)
+  const vazio = { map, salaId: pedido.salaId, piso: sala === undefined ? 0 : pisoDe(sala), moveis: [], comodos: [], ficaram: [], paredes: [], portas: [] }
+  if (sala === undefined) return { ...vazio, recusa: 'sem-sala' }
+  const limpo = semAPlanta(map, sala.id, { todas: true, fora: pedido.fora })
+  const grade = gradeDaSala(limpo.map, sala.id)
+  if (grade === null) return { ...vazio, recusa: 'sem-casa' }
+  const aplicada = aplicarPlanta(limpo.map, grade, pedido.planta, pedido, novoId)
+  if (aplicada === null) return { ...vazio, recusa: 'sem-sala' }
+  const posto: M = {
+    ...limpo.map,
+    walls: [...limpo.map.walls, ...aplicada.paredes],
+    props: [...limpo.map.props, ...aplicada.moveis],
+    regions: limpo.map.regions.map((r) => (r.id === aplicada.sala.id ? aplicada.sala : r)),
+  }
+  return {
+    map: posto,
+    salaId: sala.id,
+    piso: grade.piso,
+    paredes: aplicada.paredes.map((w) => w.id),
+    portas: aplicada.portas,
+    moveis: aplicada.moveis.map((p) => p.id),
+    comodos: comodosComMoveis(aplicada),
+    ficaram: limpo.ficaram,
+  }
+}
+
+/**
+ * "Outros móveis": as paredes ficam (os mesmos ids, a porta aberta ou fechada como está), os móveis marcados saem pelo
+ * filtro do Trocar e a planta é mobiliada de novo na vez pedida. A grade é a da casa sem as paredes da planta (a da
+ * geração), só para a conta.
+ */
+export function comOutrosMoveis<M extends MapData>(map: M, pedido: PedidoDosOutrosMoveis, novoId: () => string): MoveisDaPlanta<M> {
+  const sala = salaDaCasa(map, pedido.salaId)
+  const vazio = { map, salaId: pedido.salaId, piso: sala === undefined ? 0 : pisoDe(sala), moveis: [], comodos: [], ficaram: [] }
+  if (sala === undefined) return { ...vazio, recusa: 'sem-sala' }
+  const semMoveis = tirarOsSoltos(map, moveisMarcados(map, sala), pedido.fora)
+  const daGeracao: M = { ...semMoveis.map, walls: semMoveis.map.walls.filter((w) => w.planta?.casa !== sala.id) }
+  const grade = gradeDaSala(daGeracao, sala.id)
+  if (grade === null) return { ...vazio, recusa: 'sem-casa' }
+  const planta: PlantaGerada = { ...pedido.planta, semente: sementeDosMoveis(pedido.planta.semente, pedido.vez) }
+  const aplicada = aplicarPlanta(daGeracao, grade, planta, pedido, novoId)
+  if (aplicada === null) return { ...vazio, recusa: 'sem-sala' }
+  // Só os móveis: as paredes que a regra refez ficam de fora (as do mapa seguem, com os mesmos ids).
+  return {
+    map: { ...semMoveis.map, props: [...semMoveis.map.props, ...aplicada.moveis] },
+    salaId: sala.id,
+    piso: grade.piso,
+    moveis: aplicada.moveis.map((p) => p.id),
+    comodos: comodosComMoveis(aplicada),
+    ficaram: semMoveis.ficaram,
+  }
+}
