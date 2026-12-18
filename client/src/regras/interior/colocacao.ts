@@ -1,0 +1,241 @@
+import type { RegionPoint, TipoMobilia } from '../../types/map'
+import { ehMovelDoChao, tamanhoPadrao } from '../../lib/doMobilia/catalogo'
+import { LADOS_DO_OBJETO, type LadoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
+import { buscaEmLargura } from './faixaLivre'
+import { BIT_DO_LADO, doQuadroAoMundo, LADOS, noQuadro, vizinha, type GradeDaSala, type Lado } from './gradeDaSala'
+
+/*
+ * A COLOCAÇÃO (interiores prontos, I1): o estado do arranjo enquanto as peças entram, e a conferência de cada uma.
+ * Uma peça cabe se todas as casas do bloco dela estão na sala, livres e fora da faixa livre; e entra se, depois dela,
+ * toda porta ainda alcança as outras do mesmo grupo e toda peça posta ainda tem a chegada alcançável. O tapete e o
+ * que mora no chão não barram: só não pisam outro do chão. Quem escolhe as posições é `arranjo.ts` e `conjunto.ts`.
+ */
+
+/** Giro no quadro da grade, em graus: só os quatro retos. */
+export type GiroReto = 0 | 90 | 180 | 270
+
+/** Um bloco de casas na grade e o giro da peça dentro dele. */
+export interface Posicao {
+  /** A casa do canto de cima à esquerda do bloco. */
+  readonly c: number
+  readonly l: number
+  /** Largura e altura do bloco, em casas inteiras. */
+  readonly cw: number
+  readonly ch: number
+  readonly giro: GiroReto
+  /** O lado do bloco em que a peça encosta (a parede, a mesa); ausente = no meio do bloco. */
+  readonly abraca?: Lado
+}
+
+/** Uma peça posta: o bloco, o tipo e os lados (no quadro) de onde ela tem de ser alcançável. */
+export interface Colocada {
+  readonly peca: string
+  readonly tipo: TipoMobilia
+  readonly pos: Posicao
+  readonly chao: boolean
+  /** Lados do bloco de onde se chega à peça; ao menos uma casa vizinha num deles tem de ser alcançável. Vazio = não confere. */
+  readonly chegada: readonly Lado[]
+}
+
+export interface EstadoDoArranjo {
+  readonly grade: GradeDaSala
+  /** 1 = casa da faixa livre (ou do corredor do templo): peça que barra não pisa. */
+  readonly reservada: Uint8Array
+  /** 1 = casa que barra o passo: objeto que fica ou peça posta. */
+  readonly bloqueada: Uint8Array
+  /** 1 = casa com peça de chão (tapete). */
+  readonly chao: Uint8Array
+  readonly colocadas: Colocada[]
+  /** As casas coladas das portas, agrupadas pelo que já se alcançava antes do arranjo. */
+  readonly grupos: readonly (readonly number[])[]
+  /** Sem porta: a casa de onde toda chegada tem de ser alcançável (a do meio da maior área livre). */
+  readonly fonte: number
+}
+
+/** A pegada do tipo em casas, sem giro (a de frente do catálogo). */
+export function tamanhoEmCasas(tipo: TipoMobilia): { largura: number; altura: number } {
+  const t = tamanhoPadrao(tipo, 'frente', 1)
+  return { largura: t.width, altura: t.height }
+}
+
+/** A pegada do tipo no quadro, com o giro. */
+export function pegadaGirada(tipo: TipoMobilia, giro: GiroReto): { largura: number; altura: number } {
+  const t = tamanhoEmCasas(tipo)
+  return giro === 90 || giro === 270 ? { largura: t.altura, altura: t.largura } : t
+}
+
+/** O bloco de casas inteiras que a pegada ocupa. */
+export function blocoDaPegada(tipo: TipoMobilia, giro: GiroReto): { cw: number; ch: number } {
+  const p = pegadaGirada(tipo, giro)
+  return { cw: Math.max(1, Math.ceil(p.largura - 1e-6)), ch: Math.max(1, Math.ceil(p.altura - 1e-6)) }
+}
+
+/** O lado do quadro para onde olha o lado `lado` da peça, depois do giro. */
+export function ladoGirado(lado: LadoDoObjeto, giro: GiroReto): Lado {
+  const i = LADOS_DO_OBJETO.indexOf(lado)
+  return LADOS[(i + giro / 90) % 4]
+}
+
+/** O giro que leva o lado `lado` da peça a olhar para `para` no quadro. */
+export function giroPara(lado: LadoDoObjeto, para: Lado): GiroReto {
+  const passos = (LADOS.indexOf(para) - LADOS_DO_OBJETO.indexOf(lado) + 8) % 4
+  return (passos * 90) as GiroReto // passos é 0 a 3: o produto é um dos quatro giros retos
+}
+
+/** As casas do bloco, na ordem das linhas. */
+export function casasDoBloco(g: GradeDaSala, pos: Posicao): number[] | null {
+  if (pos.c < 0 || pos.l < 0 || pos.c + pos.cw > g.colunas || pos.l + pos.ch > g.linhas) return null
+  const out: number[] = []
+  for (let l = pos.l; l < pos.l + pos.ch; l += 1) for (let c = pos.c; c < pos.c + pos.cw; c += 1) out.push(l * g.colunas + c)
+  return out
+}
+
+/** As casas do bloco que encostam no lado `lado` dele (a beira de dentro). */
+export function beiraDoBloco(g: GradeDaSala, pos: Posicao, lado: Lado): number[] {
+  const out: number[] = []
+  if (lado === 'norte' || lado === 'sul') {
+    const l = lado === 'norte' ? pos.l : pos.l + pos.ch - 1
+    for (let c = pos.c; c < pos.c + pos.cw; c += 1) out.push(l * g.colunas + c)
+  } else {
+    const c = lado === 'oeste' ? pos.c : pos.c + pos.cw - 1
+    for (let l = pos.l; l < pos.l + pos.ch; l += 1) out.push(l * g.colunas + c)
+  }
+  return out
+}
+
+/** A posição está toda em casas da sala, sem bloqueio, fora da faixa (a peça de chão pode pisá-la) e sem outro do chão. */
+export function cabe(e: EstadoDoArranjo, pos: Posicao, chao: boolean): boolean {
+  const casas = casasDoBloco(e.grade, pos)
+  if (casas === null) return false
+  for (const i of casas) {
+    if (e.grade.dentro[i] === 0 || e.grade.ocupada[i] === 1) return false
+    if (chao ? e.chao[i] === 1 : e.bloqueada[i] === 1 || e.reservada[i] === 1) return false
+  }
+  return true
+}
+
+function alcancaPeloLado(e: EstadoDoArranjo, alcancada: Uint8Array, col: Colocada): boolean {
+  for (const lado of col.chegada) {
+    for (const i of beiraDoBloco(e.grade, col.pos, lado)) {
+      if ((e.grade.barra[i] & BIT_DO_LADO[lado]) !== 0) continue
+      const j = vizinha(e.grade, i, lado)
+      if (j >= 0 && alcancada[j] === 1) return true
+    }
+  }
+  return false
+}
+
+/** Toda porta alcança as do grupo dela, e toda peça posta tem a chegada alcançável (de uma porta, ou da fonte). */
+export function tudoLigado(e: EstadoDoArranjo): boolean {
+  const origens = e.grupos.length > 0 ? e.grupos.map((g) => g[0]) : [e.fonte]
+  const alcancada = new Uint8Array(e.grade.dentro.length)
+  for (let k = 0; k < origens.length; k += 1) {
+    const busca = buscaEmLargura(e.grade, e.bloqueada, [origens[k]])
+    if (e.grupos.length > 0 && !e.grupos[k].every((i) => busca.alcancada[i] === 1)) return false
+    if (e.grupos.length === 0 && origens[k] >= 0 && busca.alcancada[origens[k]] === 0) return false
+    for (let i = 0; i < alcancada.length; i += 1) alcancada[i] |= busca.alcancada[i]
+  }
+  return e.colocadas.every((col) => col.chao || col.chegada.length === 0 || alcancaPeloLado(e, alcancada, col))
+}
+
+function marcar(e: EstadoDoArranjo, col: Colocada, valor: 0 | 1): void {
+  const casas = casasDoBloco(e.grade, col.pos)
+  if (casas === null) return
+  const alvo = col.chao ? e.chao : e.bloqueada
+  for (const i of casas) alvo[i] = valor
+}
+
+/** Põe a peça se ela cabe e deixa tudo ligado; senão não muda nada. */
+export function tentar(e: EstadoDoArranjo, col: Colocada): boolean {
+  if (!cabe(e, col.pos, col.chao)) return false
+  marcar(e, col, 1)
+  e.colocadas.push(col)
+  if (col.chao || tudoLigado(e)) return true
+  desfazer(e, col)
+  return false
+}
+
+/** Tira a peça posta por último, se for ela. */
+export function desfazer(e: EstadoDoArranjo, col: Colocada): void {
+  const k = e.colocadas.lastIndexOf(col)
+  if (k < 0) return
+  e.colocadas.splice(k, 1)
+  marcar(e, col, 0)
+}
+
+/** As portas agrupadas pelo que se alcançava antes do arranjo (a porta tapada por objeto que fica não conta). */
+function gruposDasPortas(g: GradeDaSala): number[][] {
+  const grupos: number[][] = []
+  const ja = new Set<number>()
+  for (const porta of g.portas) {
+    const a = porta.ancora
+    if (ja.has(a) || g.ocupada[a] === 1) continue
+    const { alcancada } = buscaEmLargura(g, g.ocupada, [a])
+    const grupo = g.portas.map((p) => p.ancora).filter((i, k, todas) => alcancada[i] === 1 && todas.indexOf(i) === k)
+    for (const i of grupo) ja.add(i)
+    grupos.push(grupo)
+  }
+  return grupos
+}
+
+/** Sem porta: a casa livre mais perto do meio da sala. */
+function casaDoMeio(g: GradeDaSala): number {
+  const cm = (g.colunas - 1) / 2
+  const lm = (g.linhas - 1) / 2
+  let melhor = -1
+  let menor = Number.POSITIVE_INFINITY
+  for (let i = 0; i < g.dentro.length; i += 1) {
+    if (g.dentro[i] === 0 || g.ocupada[i] === 1) continue
+    const d = Math.abs((i % g.colunas) - cm) + Math.abs(Math.floor(i / g.colunas) - lm)
+    if (d < menor) {
+      menor = d
+      melhor = i
+    }
+  }
+  return melhor
+}
+
+export function novoEstado(g: GradeDaSala, reservada: Uint8Array): EstadoDoArranjo {
+  return {
+    grade: g,
+    reservada: reservada.slice(),
+    bloqueada: g.ocupada.slice(),
+    chao: new Uint8Array(g.dentro.length),
+    colocadas: [],
+    grupos: gruposDasPortas(g),
+    fonte: casaDoMeio(g),
+  }
+}
+
+/** O móvel é de chão (tapete): não barra o passo. */
+export function ehDeChao(tipo: TipoMobilia): boolean {
+  return ehMovelDoChao(tipo)
+}
+
+/** Uma peça posta como ela vai ao mapa: o centro no mundo, o giro (`Prop.rotation`) e a pegada sem giro, em px. */
+export interface PecaPosta {
+  /** O `id` da peça do modelo (a cadeira da mesa leva o da mesa). */
+  readonly peca: string
+  readonly tipo: TipoMobilia
+  readonly x: number
+  readonly y: number
+  readonly giro: number
+  readonly largura: number
+  readonly altura: number
+}
+
+/** A peça posta no mundo: o centro do bloco, encostado no lado que ela abraça, e o giro do quadro somado. */
+export function pecaNoMundo(g: GradeDaSala, col: Colocada): PecaPosta {
+  const { pos } = col
+  const p = pegadaGirada(col.tipo, pos.giro)
+  let cx = pos.c + pos.cw / 2
+  let cy = pos.l + pos.ch / 2
+  if (pos.abraca === 'norte') cy = pos.l + p.altura / 2
+  if (pos.abraca === 'sul') cy = pos.l + pos.ch - p.altura / 2
+  if (pos.abraca === 'oeste') cx = pos.c + p.largura / 2
+  if (pos.abraca === 'leste') cx = pos.c + pos.cw - p.largura / 2
+  const centro: RegionPoint = doQuadroAoMundo(g.quadro, noQuadro(g, cx, cy))
+  const semGiro = tamanhoPadrao(col.tipo, 'frente', g.lado)
+  const giro = (((pos.giro + g.quadro.giro) % 360) + 360) % 360
+  return { peca: col.peca, tipo: col.tipo, x: centro.x, y: centro.y, giro, largura: semGiro.width, altura: semGiro.height }
+}

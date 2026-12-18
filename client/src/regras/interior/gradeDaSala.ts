@@ -1,0 +1,567 @@
+import type { MapData, NoPiso, Prop, Region, RegionPoint, Wall } from '../../types/map'
+import { ehMovelDoChao } from '../../lib/doMobilia/catalogo'
+
+/*
+ * A GRADE DA SALA (interiores prontos, I1): a sala vira casas inteiras dentro do polígono, no quadro da parede mais
+ * longa (a sala girada é arranjada deitada e volta girada). Cada casa sabe que lado barra o passo (parede, janela,
+ * borda) e em que lado dá para encostar um móvel (parede lisa, nunca porta nem vão). Dá também as portas (a secreta
+ * inclusive, e o vão sem parede), as sub-salas tiradas e os objetos que ficam como obstáculo. Pura: entra o mapa,
+ * sai a grade.
+ */
+
+/** Os 4 lados de uma casa, no quadro da grade: norte é y menor. */
+export type Lado = 'norte' | 'leste' | 'sul' | 'oeste'
+
+export const LADOS: readonly Lado[] = ['norte', 'leste', 'sul', 'oeste']
+
+/** O bit de cada lado nas máscaras `barra` e `encosto`. */
+export const BIT_DO_LADO: Readonly<Record<Lado, number>> = { norte: 1, leste: 2, sul: 4, oeste: 8 }
+
+/** Para onde anda um passo em cada lado, em casas. */
+export const PASSO_DO_LADO: Readonly<Record<Lado, { readonly dc: number; readonly dl: number }>> = {
+  norte: { dc: 0, dl: -1 },
+  leste: { dc: 1, dl: 0 },
+  sul: { dc: 0, dl: 1 },
+  oeste: { dc: -1, dl: 0 },
+}
+
+export const OPOSTO: Readonly<Record<Lado, Lado>> = { norte: 'sul', leste: 'oeste', sul: 'norte', oeste: 'leste' }
+
+/** Uma porta da sala, a secreta e o vão sem parede inclusive. */
+export interface PortaDaSala {
+  /** O id da parede com a porta, ou `vao:<aresta>:<n>` para o vão sem parede. */
+  readonly id: string
+  readonly secreta: boolean
+  readonly vao: boolean
+  /** As casas da frente por profundidade: `frente[0]` encosta na porta; vão até 3. */
+  readonly frente: readonly (readonly number[])[]
+  /** A casa colada à porta que fica no meio dela: daqui parte o caminho até as outras. */
+  readonly ancora: number
+}
+
+/** O quadro da grade: do quadro ao mundo é girar `giro` graus (horário, como `Prop.rotation`) em volta de `pivo`. */
+export interface QuadroDaGrade {
+  readonly pivo: RegionPoint
+  readonly giro: number
+  /** O canto da casa (0, 0), no quadro. */
+  readonly origem: RegionPoint
+}
+
+export interface GradeDaSala {
+  readonly salaId: string
+  readonly piso: number
+  /** O lado de uma casa, em px de mundo (a grade do mapa). */
+  readonly lado: number
+  readonly colunas: number
+  readonly linhas: number
+  readonly quadro: QuadroDaGrade
+  /** 1 = a casa inteira está na sala e fora das sub-salas. Índice = linha × colunas + coluna. */
+  readonly dentro: Uint8Array
+  /** 1 = um objeto que fica ocupa a casa. */
+  readonly ocupada: Uint8Array
+  /** Máscara (`BIT_DO_LADO`) dos lados que barram o passo: borda da sala, parede ou janela. */
+  readonly barra: Uint8Array
+  /** Máscara dos lados com parede lisa, onde um móvel encosta as costas. */
+  readonly encosto: Uint8Array
+  readonly portas: readonly PortaDaSala[]
+  /** Os ids dos objetos que ficam e ocupam casas. */
+  readonly obstaculos: readonly string[]
+}
+
+export interface OpcoesDaGrade {
+  /** Os objetos que ficam. Ausente = todos os da sala no piso dela (menos os de chão, como o tapete). */
+  readonly obstaculos?: readonly Prop[]
+}
+
+/** O mapa como a grade o lê. */
+export type MapaDaGrade = Pick<MapData, 'grid' | 'regions' | 'walls' | 'props'>
+
+/** Maior lado aceito, em casas: sala maior que isto não é arranjada (o continente inteiro não é uma sala). */
+export const MAX_CASAS_DE_LADO = 120
+/** Folga de conta, em px. */
+const EPS = 1e-6
+/** O canto da casa é conferido um pouco para dentro: a casa que só encosta na borda conta como dentro. */
+const RECUO_DO_CANTO = 0.02
+/** A parede conta como colada à aresta até esta distância, em casas. */
+const TOLERANCIA_DA_ARESTA = 0.2
+/** Vão sem parede menor que isto, em casas, não é passagem (é fresta do desenho). */
+const MENOR_VAO = 0.75
+/** A porta é desta sala se o meio dela fica a até esta distância da borda, em casas, ou dentro. */
+const PORTA_PERTO_DA_BORDA = 0.6
+/** Quanto a frente colada pode ficar para dentro da porta, em casas, na parede torta (a sala redonda). */
+const PASSOS_ATE_A_CASA: readonly number[] = [0, 0.25, 0.5, 0.75, 1]
+/** Profundidade máxima da frente de uma porta, em casas (a faixa livre vai de 1 a 3). */
+export const FRENTE_MAXIMA = 3
+/** O objeto encolhe isto, em casas, antes de conferir que casas ocupa: encostar na casa não a ocupa. */
+const RECUO_DO_OBJETO = 0.05
+/** Arestas que não são paralelas nem perpendiculares à mais longa (mais que isto, em graus) deixam a sala sem giro. */
+const TOLERANCIA_DO_ANGULO = 1
+
+const pisoDe = (coisa: NoPiso): number => coisa.piso ?? 0
+
+/** Gira `p` `graus` (horário na tela, y para baixo) em volta de `pivo`. */
+export function girar(p: RegionPoint, pivo: RegionPoint, graus: number): RegionPoint {
+  if (graus === 0) return { x: p.x, y: p.y }
+  const r = (graus * Math.PI) / 180
+  const cos = Math.cos(r)
+  const sen = Math.sin(r)
+  const dx = p.x - pivo.x
+  const dy = p.y - pivo.y
+  return { x: pivo.x + dx * cos - dy * sen, y: pivo.y + dx * sen + dy * cos }
+}
+
+/** Do quadro da grade ao mundo. */
+export function doQuadroAoMundo(q: QuadroDaGrade, p: RegionPoint): RegionPoint {
+  return girar(p, q.pivo, q.giro)
+}
+
+/** Do mundo ao quadro da grade. */
+export function doMundoAoQuadro(q: QuadroDaGrade, p: RegionPoint): RegionPoint {
+  return girar(p, q.pivo, -q.giro)
+}
+
+/** O centro, no quadro, de um ponto dado em casas (coluna e linha podem ser fracionárias). */
+export function noQuadro(g: GradeDaSala, coluna: number, linha: number): RegionPoint {
+  return { x: g.quadro.origem.x + coluna * g.lado, y: g.quadro.origem.y + linha * g.lado }
+}
+
+/** A casa vizinha de `i` no `lado`; -1 fora da grade. */
+export function vizinha(g: GradeDaSala, i: number, lado: Lado): number {
+  const c = (i % g.colunas) + PASSO_DO_LADO[lado].dc
+  const l = Math.floor(i / g.colunas) + PASSO_DO_LADO[lado].dl
+  if (c < 0 || l < 0 || c >= g.colunas || l >= g.linhas) return -1
+  return l * g.colunas + c
+}
+
+function distanciaAoSegmento(p: RegionPoint, a: RegionPoint, b: RegionPoint): number {
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const c2 = dx * dx + dy * dy
+  const t = c2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / c2))
+  return Math.hypot(p.x - (a.x + dx * t), p.y - (a.y + dy * t))
+}
+
+function naBorda(p: RegionPoint, poligono: readonly RegionPoint[], tolerancia: number): boolean {
+  for (let i = 0, j = poligono.length - 1; i < poligono.length; j = i, i += 1) {
+    if (distanciaAoSegmento(p, poligono[j], poligono[i]) <= tolerancia) return true
+  }
+  return false
+}
+
+/** Raio que cruza o polígono: dentro estrito (a borda dá qualquer coisa). */
+function dentroEstrito(p: RegionPoint, poligono: readonly RegionPoint[]): boolean {
+  let dentro = false
+  for (let i = 0, j = poligono.length - 1; i < poligono.length; j = i, i += 1) {
+    const a = poligono[i]
+    const b = poligono[j]
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) dentro = !dentro
+  }
+  return dentro
+}
+
+/** Dentro do polígono, a borda contando. */
+export function noPoligono(p: RegionPoint, poligono: readonly RegionPoint[], tolerancia = 0.5): boolean {
+  if (poligono.length < 3) return false
+  return naBorda(p, poligono, tolerancia) || dentroEstrito(p, poligono)
+}
+
+/** Os dois segmentos se cruzam de verdade (encostar a ponta não conta). */
+function cruzam(a: RegionPoint, b: RegionPoint, c: RegionPoint, d: RegionPoint): boolean {
+  const o = (p: RegionPoint, q: RegionPoint, r: RegionPoint): number => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)
+  const d1 = o(c, d, a)
+  const d2 = o(c, d, b)
+  const d3 = o(a, b, c)
+  const d4 = o(a, b, d)
+  return ((d1 > EPS && d2 < -EPS) || (d1 < -EPS && d2 > EPS)) && ((d3 > EPS && d4 < -EPS) || (d3 < -EPS && d4 > EPS))
+}
+
+/**
+ * O giro do quadro: o da aresta mais longa, entre -45 e 45 graus, se toda aresta é paralela ou perpendicular a ela
+ * (retângulo ou L girados); senão 0 (a sala redonda e o polígono torto ficam no quadro do mapa).
+ */
+export function giroDoQuadro(pontos: readonly RegionPoint[]): number {
+  let maior = -1
+  let angulo = 0
+  const angulos: number[] = []
+  for (let i = 0; i < pontos.length; i += 1) {
+    const a = pontos[i]
+    const b = pontos[(i + 1) % pontos.length]
+    const comprimento = Math.hypot(b.x - a.x, b.y - a.y)
+    if (comprimento < EPS) continue
+    const graus = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI
+    angulos.push(graus)
+    if (comprimento > maior) {
+      maior = comprimento
+      angulo = graus
+    }
+  }
+  const noQuarto = (g: number): number => ((((g + 45) % 90) + 90) % 90) - 45
+  const base = noQuarto(angulo)
+  for (const g of angulos) {
+    const desvio = Math.abs(noQuarto(g - base))
+    if (desvio > TOLERANCIA_DO_ANGULO) return 0
+  }
+  return Math.abs(base) < 0.01 ? 0 : base
+}
+
+function caixa(pontos: readonly RegionPoint[]): { x1: number; y1: number; x2: number; y2: number } {
+  let x1 = Number.POSITIVE_INFINITY
+  let y1 = Number.POSITIVE_INFINITY
+  let x2 = Number.NEGATIVE_INFINITY
+  let y2 = Number.NEGATIVE_INFINITY
+  for (const p of pontos) {
+    x1 = Math.min(x1, p.x)
+    y1 = Math.min(y1, p.y)
+    x2 = Math.max(x2, p.x)
+    y2 = Math.max(y2, p.y)
+  }
+  return { x1, y1, x2, y2 }
+}
+
+function centroide(pontos: readonly RegionPoint[]): RegionPoint {
+  let x = 0
+  let y = 0
+  for (const p of pontos) {
+    x += p.x
+    y += p.y
+  }
+  return { x: x / pontos.length, y: y / pontos.length }
+}
+
+interface ParedeNoQuadro {
+  readonly parede: Wall
+  readonly a: RegionPoint
+  readonly b: RegionPoint
+}
+
+/** A parede barra o passo de uma casa à outra: parede ou janela. A porta (a secreta inclusive) deixa passar. */
+function barraOPasso(w: Wall): boolean {
+  if (w.door !== null) return false
+  return w.blocksMove || w.janela === true
+}
+
+/** A parede tapa a aresta (não é vão): parede que barra, janela ou porta. */
+function fechaAPassagem(w: Wall): boolean {
+  return w.door !== null || w.blocksMove || w.janela === true
+}
+
+/** O retângulo da casa (com recuo) e o quadrilátero do objeto se tocam: eixos separadores. */
+function seTocam(retangulo: readonly RegionPoint[], quad: readonly RegionPoint[]): boolean {
+  const eixos: RegionPoint[] = [{ x: 1, y: 0 }, { x: 0, y: 1 }]
+  for (let i = 0; i < 2; i += 1) {
+    const a = quad[i]
+    const b = quad[i + 1]
+    eixos.push({ x: -(b.y - a.y), y: b.x - a.x })
+  }
+  for (const e of eixos) {
+    let min1 = Number.POSITIVE_INFINITY
+    let max1 = Number.NEGATIVE_INFINITY
+    let min2 = Number.POSITIVE_INFINITY
+    let max2 = Number.NEGATIVE_INFINITY
+    for (const p of retangulo) {
+      const v = p.x * e.x + p.y * e.y
+      min1 = Math.min(min1, v)
+      max1 = Math.max(max1, v)
+    }
+    for (const p of quad) {
+      const v = p.x * e.x + p.y * e.y
+      min2 = Math.min(min2, v)
+      max2 = Math.max(max2, v)
+    }
+    if (max1 <= min2 || max2 <= min1) return false
+  }
+  return true
+}
+
+/** Os 4 cantos do objeto, no mundo, encolhidos `recuo` px de cada lado. */
+export function cantosDoObjeto(p: Pick<Prop, 'x' | 'y' | 'width' | 'height' | 'rotation'>, recuo = 0): RegionPoint[] {
+  const mw = Math.max(0, p.width / 2 - recuo)
+  const mh = Math.max(0, p.height / 2 - recuo)
+  const centro = { x: p.x, y: p.y }
+  return [
+    { x: p.x - mw, y: p.y - mh },
+    { x: p.x + mw, y: p.y - mh },
+    { x: p.x + mw, y: p.y + mh },
+    { x: p.x - mw, y: p.y + mh },
+  ].map((c) => girar(c, centro, p.rotation ?? 0))
+}
+
+interface Construcao {
+  readonly salaId: string
+  readonly piso: number
+  readonly lado: number
+  readonly quadro: QuadroDaGrade
+  readonly poligono: readonly RegionPoint[]
+  readonly colunas: number
+  readonly linhas: number
+}
+
+function cantosDaCasa(k: Construcao, i: number, recuo: number): RegionPoint[] {
+  const c = i % k.colunas
+  const l = Math.floor(i / k.colunas)
+  const x = k.quadro.origem.x + c * k.lado
+  const y = k.quadro.origem.y + l * k.lado
+  const r = recuo * k.lado
+  return [
+    { x: x + r, y: y + r },
+    { x: x + k.lado - r, y: y + r },
+    { x: x + k.lado - r, y: y + k.lado - r },
+    { x: x + r, y: y + k.lado - r },
+  ]
+}
+
+function centroDaCasa(k: Construcao, i: number): RegionPoint {
+  return { x: k.quadro.origem.x + ((i % k.colunas) + 0.5) * k.lado, y: k.quadro.origem.y + (Math.floor(i / k.colunas) + 0.5) * k.lado }
+}
+
+/** A casa onde cai o ponto do quadro; -1 fora da grade. */
+function casaDoPonto(k: Construcao, p: RegionPoint): number {
+  const c = Math.floor((p.x - k.quadro.origem.x) / k.lado)
+  const l = Math.floor((p.y - k.quadro.origem.y) / k.lado)
+  if (c < 0 || l < 0 || c >= k.colunas || l >= k.linhas) return -1
+  return l * k.colunas + c
+}
+
+function casasDentro(k: Construcao, subSalas: readonly (readonly RegionPoint[])[]): Uint8Array {
+  const dentro = new Uint8Array(k.colunas * k.linhas)
+  for (let i = 0; i < dentro.length; i += 1) {
+    const centro = centroDaCasa(k, i)
+    const cantos = cantosDaCasa(k, i, RECUO_DO_CANTO)
+    if (!noPoligono(centro, k.poligono) || !cantos.every((c) => noPoligono(c, k.poligono))) continue
+    const naSub = subSalas.some((s) => dentroEstrito(centro, s) || cantos.some((c) => dentroEstrito(c, s) && !naBorda(c, s, 0.5)))
+    if (!naSub) dentro[i] = 1
+  }
+  return dentro
+}
+
+/** As paredes do piso perto da sala, no quadro. */
+function paredesPerto(k: Construcao, walls: readonly Wall[]): ParedeNoQuadro[] {
+  const c = caixa(k.poligono)
+  const folga = k.lado
+  const out: ParedeNoQuadro[] = []
+  for (const w of walls) {
+    if (pisoDe(w) !== k.piso) continue
+    const a = doMundoAoQuadro(k.quadro, { x: w.x1, y: w.y1 })
+    const b = doMundoAoQuadro(k.quadro, { x: w.x2, y: w.y2 })
+    if (Math.max(a.x, b.x) < c.x1 - folga || Math.min(a.x, b.x) > c.x2 + folga) continue
+    if (Math.max(a.y, b.y) < c.y1 - folga || Math.min(a.y, b.y) > c.y2 + folga) continue
+    out.push({ parede: w, a, b })
+  }
+  return out
+}
+
+/** A parede de dentro entre duas casas vizinhas barra o passo e serve de encosto dos dois lados. */
+function marcarParedes(k: Construcao, dentro: Uint8Array, paredes: readonly ParedeNoQuadro[], barra: Uint8Array, encosto: Uint8Array): void {
+  const barreiras = paredes.filter((p) => barraOPasso(p.parede))
+  for (let i = 0; i < dentro.length; i += 1) {
+    if (dentro[i] === 0) continue
+    for (const lado of LADOS) {
+      const bit = BIT_DO_LADO[lado]
+      const c = (i % k.colunas) + PASSO_DO_LADO[lado].dc
+      const l = Math.floor(i / k.colunas) + PASSO_DO_LADO[lado].dl
+      const fora = c < 0 || l < 0 || c >= k.colunas || l >= k.linhas
+      const j = fora ? -1 : l * k.colunas + c
+      if (j < 0 || dentro[j] === 0) {
+        barra[i] |= bit
+        encosto[i] |= bit
+        continue
+      }
+      if (j < i) continue
+      const de = centroDaCasa(k, i)
+      const para = centroDaCasa(k, j)
+      if (barreiras.some((p) => cruzam(de, para, p.a, p.b))) {
+        barra[i] |= bit
+        encosto[i] |= bit
+        barra[j] |= BIT_DO_LADO[OPOSTO[lado]]
+        encosto[j] |= BIT_DO_LADO[OPOSTO[lado]]
+      }
+    }
+  }
+}
+
+interface Passagem {
+  readonly id: string
+  readonly secreta: boolean
+  readonly vao: boolean
+  readonly a: RegionPoint
+  readonly b: RegionPoint
+}
+
+/** Os trechos de cada aresta da sala sem parede nenhuma por cima: o vão por onde se entra. */
+function vaosDaSala(k: Construcao, paredes: readonly ParedeNoQuadro[]): Passagem[] {
+  const tolerancia = TOLERANCIA_DA_ARESTA * k.lado
+  const out: Passagem[] = []
+  let algumaCoberta = false
+  const porAresta: { a: RegionPoint; b: RegionPoint; comprimento: number; cobertos: [number, number][] }[] = []
+  for (let e = 0; e < k.poligono.length; e += 1) {
+    const a = k.poligono[e]
+    const b = k.poligono[(e + 1) % k.poligono.length]
+    const comprimento = Math.hypot(b.x - a.x, b.y - a.y)
+    const cobertos: [number, number][] = []
+    if (comprimento > EPS) {
+      const ux = (b.x - a.x) / comprimento
+      const uy = (b.y - a.y) / comprimento
+      for (const p of paredes) {
+        if (!fechaAPassagem(p.parede)) continue
+        if (distanciaAoReta(p.a, a, ux, uy) > tolerancia || distanciaAoReta(p.b, a, ux, uy) > tolerancia) continue
+        const t1 = (p.a.x - a.x) * ux + (p.a.y - a.y) * uy
+        const t2 = (p.b.x - a.x) * ux + (p.b.y - a.y) * uy
+        const de = Math.max(0, Math.min(t1, t2))
+        const ate = Math.min(comprimento, Math.max(t1, t2))
+        if (ate - de > EPS) cobertos.push([de, ate])
+      }
+    }
+    if (cobertos.length > 0) algumaCoberta = true
+    porAresta.push({ a, b, comprimento, cobertos })
+  }
+  if (!algumaCoberta) return out
+  porAresta.forEach((aresta, e) => {
+    const { a, b, comprimento } = aresta
+    if (comprimento <= EPS) return
+    const cobertos = [...aresta.cobertos].sort((x, y) => x[0] - y[0])
+    let cursor = 0
+    let n = 0
+    const fechar = (de: number, ate: number): void => {
+      if (ate - de < MENOR_VAO * k.lado) return
+      const ponto = (t: number): RegionPoint => ({ x: a.x + ((b.x - a.x) * t) / comprimento, y: a.y + ((b.y - a.y) * t) / comprimento })
+      out.push({ id: `vao:${e}:${n}`, secreta: false, vao: true, a: ponto(de), b: ponto(ate) })
+      n += 1
+    }
+    for (const [de, ate] of cobertos) {
+      if (de > cursor + tolerancia) fechar(cursor, de)
+      cursor = Math.max(cursor, ate)
+    }
+    if (comprimento > cursor + tolerancia) fechar(cursor, comprimento)
+  })
+  return out
+}
+
+function distanciaAoReta(p: RegionPoint, a: RegionPoint, ux: number, uy: number): number {
+  return Math.abs((p.x - a.x) * uy - (p.y - a.y) * ux)
+}
+
+/** O lado da casa que olha para o ponto (o eixo de maior diferença). */
+function ladoParaOPonto(centro: RegionPoint, p: RegionPoint): Lado {
+  const dx = p.x - centro.x
+  const dy = p.y - centro.y
+  if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? 'leste' : 'oeste'
+  return dy >= 0 ? 'sul' : 'norte'
+}
+
+/** As frentes de cada porta e de cada vão: as casas de dentro em 1, 2 e 3 casas de distância, dos dois lados. */
+function portasDaSala(k: Construcao, dentro: Uint8Array, passagens: readonly Passagem[], encosto: Uint8Array): PortaDaSala[] {
+  const out: PortaDaSala[] = []
+  for (const pas of passagens) {
+    const comprimento = Math.hypot(pas.b.x - pas.a.x, pas.b.y - pas.a.y)
+    if (comprimento < EPS) continue
+    const meio = { x: (pas.a.x + pas.b.x) / 2, y: (pas.a.y + pas.b.y) / 2 }
+    if (!naBorda(meio, k.poligono, PORTA_PERTO_DA_BORDA * k.lado) && !noPoligono(meio, k.poligono)) continue
+    const ux = (pas.b.x - pas.a.x) / comprimento
+    const uy = (pas.b.y - pas.a.y) / comprimento
+    const amostras = Math.max(1, Math.round(comprimento / (k.lado / 2)))
+    const camadaEm = (recuo: number, ja: readonly number[][]): number[] => {
+      const camada: number[] = []
+      for (let s = 0; s < amostras; s += 1) {
+        const t = ((s + 0.5) / amostras) * comprimento
+        const base = { x: pas.a.x + ux * t, y: pas.a.y + uy * t }
+        for (const sinal of [1, -1]) {
+          const d = recuo * k.lado * sinal
+          const i = casaDoPonto(k, { x: base.x - uy * d, y: base.y + ux * d })
+          if (i >= 0 && dentro[i] === 1 && !camada.includes(i) && !ja.some((f) => f.includes(i))) camada.push(i)
+        }
+      }
+      return camada
+    }
+    // Na parede torta (a sala redonda) a primeira casa inteira pode ficar até uma casa para dentro: procura até achar.
+    const folga = PASSOS_ATE_A_CASA.find((f) => camadaEm(0.5 + f, []).length > 0)
+    if (folga === undefined) continue
+    const frente: number[][] = []
+    for (let prof = 1; prof <= FRENTE_MAXIMA; prof += 1) frente.push(camadaEm(prof - 0.5 + folga, frente))
+    if (frente[0].length === 0) continue
+    // A frente colada não encosta móvel no lado da porta.
+    for (const i of frente[0]) encosto[i] &= ~BIT_DO_LADO[ladoParaOPonto(centroDaCasa(k, i), maisPerto(centroDaCasa(k, i), pas.a, pas.b))]
+    let ancora = frente[0][0]
+    let melhor = Number.POSITIVE_INFINITY
+    for (const i of frente[0]) {
+      const d = Math.hypot(centroDaCasa(k, i).x - meio.x, centroDaCasa(k, i).y - meio.y)
+      if (d < melhor - EPS) {
+        melhor = d
+        ancora = i
+      }
+    }
+    out.push({ id: pas.id, secreta: pas.secreta, vao: pas.vao, frente, ancora })
+  }
+  return out
+}
+
+function maisPerto(p: RegionPoint, a: RegionPoint, b: RegionPoint): RegionPoint {
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const c2 = dx * dx + dy * dy
+  const t = c2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / c2))
+  return { x: a.x + dx * t, y: a.y + dy * t }
+}
+
+function casasOcupadas(k: Construcao, dentro: Uint8Array, obstaculos: readonly Prop[]): { ocupada: Uint8Array; ids: string[] } {
+  const ocupada = new Uint8Array(dentro.length)
+  const ids: string[] = []
+  for (const p of obstaculos) {
+    const quad = cantosDoObjeto(p, RECUO_DO_OBJETO * k.lado).map((c) => doMundoAoQuadro(k.quadro, c))
+    const cx = caixa(quad)
+    const c1 = Math.max(0, Math.floor((cx.x1 - k.quadro.origem.x) / k.lado))
+    const c2 = Math.min(k.colunas - 1, Math.floor((cx.x2 - k.quadro.origem.x) / k.lado))
+    const l1 = Math.max(0, Math.floor((cx.y1 - k.quadro.origem.y) / k.lado))
+    const l2 = Math.min(k.linhas - 1, Math.floor((cx.y2 - k.quadro.origem.y) / k.lado))
+    let ocupou = false
+    for (let l = l1; l <= l2; l += 1) {
+      for (let c = c1; c <= c2; c += 1) {
+        const i = l * k.colunas + c
+        if (dentro[i] === 1 && seTocam(cantosDaCasa(k, i, 0), quad)) {
+          ocupada[i] = 1
+          ocupou = true
+        }
+      }
+    }
+    if (ocupou) ids.push(p.id)
+  }
+  return { ocupada, ids }
+}
+
+/** Os objetos da sala que ficam por padrão: os do piso dela com o centro dentro, menos os de chão. */
+export function objetosDaSala(map: MapaDaGrade, sala: Region): Prop[] {
+  const piso = pisoDe(sala)
+  return map.props.filter((p) => pisoDe(p) === piso && !ehMovelDoChao(p.mobilia) && noPoligono({ x: p.x, y: p.y }, sala.points))
+}
+
+/** A grade da Sala `salaId`; `null` se ela não existe, não é Sala, é grande demais ou não tem uma casa inteira. */
+export function gradeDaSala(map: MapaDaGrade, salaId: string, opcoes: OpcoesDaGrade = {}): GradeDaSala | null {
+  const sala = map.regions.find((r) => r.id === salaId)
+  if (sala === undefined || sala.room === undefined || sala.points.length < 3 || !(map.grid > 0)) return null
+  const piso = pisoDe(sala)
+  const giro = giroDoQuadro(sala.points)
+  const pivo = centroide(sala.points)
+  const poligono = sala.points.map((p) => girar(p, pivo, -giro))
+  const cx = caixa(poligono)
+  const lado = map.grid
+  const colunas = Math.floor((cx.x2 - cx.x1) / lado + 1e-6)
+  const linhas = Math.floor((cx.y2 - cx.y1) / lado + 1e-6)
+  if (colunas < 1 || linhas < 1 || colunas > MAX_CASAS_DE_LADO || linhas > MAX_CASAS_DE_LADO) return null
+  const quadro: QuadroDaGrade = { pivo, giro, origem: { x: cx.x1, y: cx.y1 } }
+  const k: Construcao = { salaId, piso, lado, quadro, poligono, colunas, linhas }
+  const subSalas = map.regions
+    .filter((r) => r.parentId === salaId && r.id !== salaId && r.points.length >= 3 && pisoDe(r) === piso)
+    .map((r) => r.points.map((p) => doMundoAoQuadro(quadro, p)))
+  const dentro = casasDentro(k, subSalas)
+  if (!dentro.some((v) => v === 1)) return null
+  const barra = new Uint8Array(dentro.length)
+  const encosto = new Uint8Array(dentro.length)
+  const paredes = paredesPerto(k, map.walls)
+  marcarParedes(k, dentro, paredes, barra, encosto)
+  const passagens: Passagem[] = [
+    ...paredes.filter((p) => p.parede.door !== null).map((p) => ({ id: p.parede.id, secreta: p.parede.door?.secret === true, vao: false, a: p.a, b: p.b })),
+    ...vaosDaSala(k, paredes),
+  ]
+  const portas = portasDaSala(k, dentro, passagens, encosto)
+  const { ocupada, ids } = casasOcupadas(k, dentro, opcoes.obstaculos ?? objetosDaSala(map, sala))
+  return { salaId, piso, lado, colunas, linhas, quadro, dentro, ocupada, barra, encosto, portas, obstaculos: ids }
+}
