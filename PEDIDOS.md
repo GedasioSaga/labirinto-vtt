@@ -143,6 +143,19 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
         - porta dos fundos para estábulo e quintal dentro da casa;
         - a opção "trancar quartos" (casa gerada vira cenário de invasão ou furto);
         - a gente nascer pelo uso do cômodo (de dia na sala e na cozinha, à noite no quarto), que é o começo da rotina da V4.
+    - **Feito:**
+      - P6, a store (505fb91d4);
+      - a gente respeita porta fechada (032402366): presos por porta de 34 para 0;
+      - P5.1 (12a2201b6): 95,8% dos cômodos na faixa de densidade, anexos 0/0/0, 4 de 2.000 casas sem planta e a 31x15 com 4 plantas ou mais nas 6 combinações.
+    - **Conselho da folha, volta 2, 18/12 13:14 (hora do `date`): FALTA (De Fora e Contrário, o mesmo defeito).**
+      - Na 31x15 os cômodos foram esticados até 2,5 vezes o ideal: na pobre, quarto 12x6 e jantar 12x6 (a pobre parece mais rica que a rica); na média, sala 15x8 ao lado de quartos 4x3.
+      - **P5.2, construindo:**
+        - esticar no máximo 1,5 vez o ideal;
+        - a sobra vira quarto ou despensa a mais;
+        - a sala nunca passa de 2 vezes o maior quarto;
+        - o quarto nunca fica abaixo do mínimo da riqueza;
+        - o gerador da 31x15 com mediana de até 600 ms (hoje 1.386).
+      - A volta 3 é a última.
   - **Ok do dono + pedido novo, 17/12 21:41 (hora do `date`), literal:** "Sim faz um prototipo, outra coisa hoje as salas são só salas como se fossem casa de 1 andar, tem como fazer salas que parecem predios? pode fazer no prototipo tambem". Protótipo em `docs/design/imersao/populacao/` (designer-opus), com a aba População e a sala-prédio (andares, fachada, telhado); passa pelo conselho (máx. 3 voltas) antes de ir ao dono.
 
 - **0.6.48 PUBLICADA, 16/12 15:15 (hora do `date`).** O `latest.json` público diz 0.6.48 (pub_date 18:11Z), conferido por fora às 15:17. Ramo `release/0.6.48`: corte `77da1a76b` e bump `da255418d`. Leva os três "Sim" de 14:16 (a tela do mestre sem travadas, a pegada molhada com casas, o elevador nos efeitos do mapa), o conserto da faixa da abertura da vista e os testes atualizados. **Provas:** tsc do app e do e2e com 0 erro; guarda OK; vitest focado 267/267; e2e clima-com-cor 1 passed; `conferir-repo-publico` com "nada bloqueia"; trava da campanha passou; assinatura confere. Disco: começou com 7,1 GB, mínimo de 4,14 GB, fim com 7,7 GB.
