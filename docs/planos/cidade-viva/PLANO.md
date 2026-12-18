@@ -11,9 +11,9 @@ O prazo conta dias de trabalho desde o começo e é **estimativa**, não medida.
 | 1 | "interiores pre prontos ... clicar e escolher um modelo e eu ir mudando" | V1 | Você abre a Vila Tasmaturi, clica numa das duas casas vazias, depois em Mobiliar, e escolhe Quarto: a cama encosta na parede, longe da porta vermelha; Outro troca o arranjo; Ctrl+Z esvazia | ~3 dias |
 | 2 | "os npcs interagissem com a cadeira e mesa tipo na loja eles se sentam na cadeira" | V2 | Você abre a taverna que mobiliou, liga Senta no cartão da gente e, em até 30 s, vê gente sentada virada para a mesa | ~6 dias |
 | 3 | "da para melhorar essas categorias" | V2 | Você abre o painel Objeto e vê Mesas e assentos, Quarto e Rua e calçada no lugar de Sala e quarto e Cidade e vila; nenhum objeto sumiu | ~6 dias |
-| 4 | "coisa modernas de cidades pois quero fazer um de investigação no ano atual" | V3 (1ª cena); V4 a V6 (o resto) | Você marca a cena como Moderna, o painel esconde o Castelo, você põe a fita de isolamento e o contorno de giz e mobilia a delegacia com o modelo Delegacia | ~9 dias |
+| 4 | "coisa modernas de cidades pois quero fazer um de investigação no ano atual" | V3 (1ª cena); os outros objetos modernos chegam aos poucos até a V6 (~22 dias) | Você marca a cena como Moderna, o painel esconde o Castelo, você põe a fita de isolamento e o contorno de giz e mobilia a delegacia com o modelo Delegacia | ~9 dias |
 | 5 | "casas de dois andares e apartamentos" | V4 | Você clica numa sala com teto, liga Prédio e escolhe Sobrado: a fachada ganha o 2º andar | ~14 dias |
-| 6 | "cidades que são de moradia, ... comercio, porto, lugar de construção, parque" | V4 (zonas); V5 (gente de nome) | Você pinta 3 salas de Porto pobre e a roupa e o que a gente faz mudam; na V5, "Falo com aquele ali" e ele lembra de você na sessão seguinte | ~14 e ~18 dias |
+| 6 | "cidades que são de moradia, ... comercio, porto, lugar de construção, parque" | V4 (zonas); V5 (gente de nome) | Você pinta 3 salas de Porto pobre e a roupa e o que a gente faz mudam; na V5, você escolhe um morador qualquer ("Falo com aquele ali"), ele ganha nome e lembra de você na sessão seguinte | ~14 e ~18 dias |
 | 7 | "o mapa mais grande que eu faria seria 1000x1000 que seria um continente" | V6 | Você cria um continente de 1000x1000, pinta floresta e montanha, aperta "Criar cidade aqui", entra e volta pelo pino | ~22 dias |
 
 **Total: cerca de 22 dias de trabalho (estimativa), mais 2 se a onda de otimização entrar.**
@@ -23,7 +23,7 @@ Legenda: **I** interiores prontos (parte 4) · **C** a gente que senta e **A** o
 ## Ficou de fora, e o que o Claude decidiu
 Ideias para depois. O Claude anota cada uma no PEDIDOS como ideia, para você confirmar:
 - Cena do crime pronta, com "Bagunça" de 0 a 100% e pista oculta.
-- "Mobiliar salas vazias da cena" e "Mobiliar por zona": entram na V4 (a das zonas) só se a cidade cheia provar folga de ms; senão ficam no PEDIDOS.
+- "Mobiliar salas vazias da cena" e "Mobiliar por zona": entram na V4 (a das zonas) só se a cidade não ficar lenta com tudo ligado; senão ficam no PEDIDOS.
 - Os modelos Taverna e Loja levando direto a "Marcar estabelecimento" e "Pôr a equipe": só depois que a População estiver estável (V5 ou depois).
 - Também fora: peça que tapa janela; levar um modelo de uma campanha a outra; viagem simulada pelo continente (tempo de estrada e encontro no caminho); a jogadora mandar a ficha dela sentar; o figurante subir a escada para sentar no andar de cima; época própria por prédio ou por grupo de gente.
 
@@ -31,9 +31,9 @@ Decidido pelo Claude (você pode desfazer qualquer um):
 - O interior põe só móveis, nunca gente. A gente vem do "Senta" (V2) e do "Pôr a equipe" (V5).
 - "Trocar os móveis" nunca apaga o que outra coisa usa (a cadeira do dia de um NPC, o objeto de um desafio, a mesa com partida aberta, o assento ocupado): fica no lugar, e um aviso diz quem usa. Desfazer em 1 clique.
 - Sem época na cena, o interior escolhe Medieval e o painel mostra Tudo. Sem zona, o padrão é Médio.
-- O disco da ficha não muda ao sentar. O figurante senta só no piso dele.
+- O círculo do personagem não muda ao sentar. O figurante senta só no piso dele.
 - Prédio liga o teto; os andares de fora não se ajustam aos pisos de dentro (só um aviso para você); a placa só vai à jogadora depois de ela ver o prédio.
-- A cidade mora na campanha; 5.000 moradores de fábrica; uma cena por cidade; os usos campo e serviço foram acrescentados.
+- A cidade mora na campanha; a cidade começa com 5.000 moradores por padrão; uma cena por cidade; os usos campo e serviço foram acrescentados.
 
 ## O que a V1 leva e do que precisa
 - Leva: I1 a I3 (parte 4), com o Trocar seguro, "Mobiliar a casa" (as sub-salas) e "Mobiliar todos os pisos do prédio".
@@ -54,15 +54,16 @@ Os 3 testes de todo contrato, em `client/src/lib/`: `mapFile.legacy.test.ts` (ma
 ## A cidade cheia (o termômetro de toda versão)
 - Arquivo novo `client/desempenho/rotina-no-app/cidadeCheia.ts`, ao lado de `semear.ts` e `medir.ts`. O `janela.ts` não é tocado (outro agente o edita agora). Ele monta a cena e semeia a cópia no molde do `semear.ts`; a medida é a do `medir.ts --modo peso`: o mestre no app de prova, as jogadoras Ana e Bia no Chromium, pela LAN de verdade.
 - Mede no mestre o p95 do quadro e as tarefas longas; na aba da jogadora, o p95 do quadro, os bytes gzip da `vida` por segundo e o maior envio. Grava em `docs/desempenho/cidade-viva/<versão>.json`.
-- Cresce a cada onda: Onda 0 = a rotina de hoje (80 figurantes, 30 fichas, 5 jogadoras) mais 10 casas mobiliadas (~240 móveis); V2 soma os 80 sentando; V4, 30 prédios e 3 zonas; V5, a equipe, os eventos e a Feira.
-- **Trava:** a versão só publica com a cidade cheia dentro da cota. O mestre está hoje em 16,8 de 17 ms, então a cota é: base até 14,0 ms, mais as fatias I 0,5 · C 1,0 · A 1,0 · B 0,5 (soma 17,0). O continente é outra cena e mede à parte (pan p95 até 20 ms). Jogadora: quadro p95 até 17 ms; bytes da `vida` até a base mais 10% (C) mais 10% (B); o prédio vai uma vez, não por segundo. Nenhuma tarefa de 200 ms ou mais em ninguém.
-- **Onda O:** se a base da Onda 0 passar de 14 ms (o esperado, com 0,2 ms de folga), uma onda de otimização entra antes da Onda 2, com a meta de base até 14 ms sem cortar nada. O conselho escolhe o alvo pela medida.
+- Cresce a cada onda, pela opção `--casas 0|10`: a Onda 0 grava a base com a rotina de hoje (80 figurantes, 30 fichas, 5 jogadoras) e `--casas 0`; a Onda 1 soma 10 casas mobiliadas (`--casas 10`, cerca de 240 móveis). As 10 casas saem de uma lista fixa por `criarMovel` (não pelo arranjo, que é do W2) e ficam fora do caminho dos robôs (o `medir.ts:601` anda pelo `mapaA` original). V2 soma os 80 sentando; V4, 30 prédios e 3 zonas; V5, a equipe, os eventos e a Feira.
+- **O que se mede (conserto da volta 2):** o "16,8 de 17 ms" de antes não era folga. O `medir.ts:95-104` mede o intervalo entre quadros do `requestAnimationFrame`, que fica preso aos 60 Hz da tela (16,7 ms); a base 0.6.39 deu 16,8 na mediana, no p95, no mínimo e no máximo. A medida que conta é o **trabalho do quadro** (script mais render do Pixi, por `long-animation-frame` ou `performance.measure` em volta do ticker), no mestre e na aba da jogadora. O intervalo vira só piso: p95 até 17 ms e nenhum quadro perdido. Onde as partes dizem "16,8 de 17 ms", vale esta seção.
+- **Trava:** a versão só publica com a cidade cheia dentro da cota. A Onda 0 mede a base de hoje (B0, trabalho do quadro p95). Cota: B0 mais as fatias I 0,5 · C 1,0 · A 1,0 · B 0,5 ms, com teto de 12 ms de trabalho (o resto do quadro fica para o navegador). O continente é outra cena e mede à parte (pan p95 até 20 ms). Jogadora: o mesmo teto de trabalho; bytes da `vida` até a base mais 10% (C) mais 10% (B); o prédio vai uma vez, não por segundo. Nenhuma tarefa de 200 ms ou mais em ninguém.
+- **Onda O:** só se B0 mais 3,0 ms (a soma das fatias) passar de 12 ms. Entra logo depois da Onda 0, antes do fecho da V1, com até 3 otimizadores em caminhos disjuntos. Saída: se em 2 dias a meta não for batida, o conselho reabre a cota com a medida na mão (corta fatia ou peça); a onda nunca segura as versões para sempre.
 
 ## As ondas
 Até 3 escritores (W1 a W3) em caminhos que não se cruzam, mais até 2 leitores (`testador`, `verificador-realidade`). Tudo direto na main, commit só dos próprios caminhos. Rust: nenhum previsto; se surgir, 1 escritor por vez. Piso de 8 GB no C: antes de cada onda. Antes da Onda 0, o conselho lê este plano (no máximo 3 voltas).
-- **Onda 0:** W1 o contrato da V1, a C1 e a cidade cheia com a medida base; W2 I1 (começa pela grade e pela faixa livre; o arranjo entra depois do commit da C1), depois I2; W3 a etapa 1 da parte 3 (partir `gruposDoObjeto.ts`; a tela não muda). Leitor: a folha da I2.
+- **Onda 0:** W1 o contrato da V1, a C1 e a cidade cheia com a medida base; W2 I1 (começa pela grade e pela faixa livre; o arranjo entra depois do commit da C1), depois I2; W3 a etapa 1 da parte 3 (partir `gruposDoObjeto.ts`; a tela não muda) e, no fim, a `LISTA.md` do M7 (`PARTE-3:108`). Leitor: a folha da I2.
 - **Onda 1, fecha a V1:** W1 I3 (a tela, o Trocar seguro, Mobiliar a casa, Mobiliar todos os pisos); W2 C2 (a regra de sentar em `regras/vida/`, sem tela); W3 desenhos do M7 (1 desenhista, só arquivo novo, nada registrado no catálogo). Leitores: a jornada da I3 e a cidade cheia.
-- **Onda O (só se a base passar de 14 ms):** até 3 otimizadores em caminhos disjuntos; antes da Onda 2.
+- **Onda O (só se B0 mais 3,0 ms passar de 12 ms):** até 3 otimizadores em caminhos disjuntos; logo depois da Onda 0, antes do fecho da V1.
 - **Onda 2, fecha a V2:** W1 o contrato da V2, depois C3 a C6; W2 as etapas 2 e 3 da parte 3 (categorias e `epocaDoObjeto.ts`); W3 desenhos do M1. Leitor: o robô da C3.
 - **Onda 3, fecha a V3:** W1 o contrato da V3, depois a etapa 4 da parte 3 (época da cena e filtro); W3 a integração M7 + M1 (o integrador); W2 I4 (Meus modelos), depois a I5 do escritório e da delegacia, que espera o W3.
 - **Onda 4:** W1 o contrato da V4 (A0 e os campos de B), depois A1 a A3; W2 B1 a B3; W3 a pintura das fachadas no estúdio (arte da A2), depois M8 + M9.
