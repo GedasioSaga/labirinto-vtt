@@ -61,6 +61,22 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
     - Peça escondida ou secreta não serve de assento nem de mesa, para o mestre e a jogadora não verem coisas diferentes.
     - Na 1ª versão, o figurante senta só no piso dele.
     Fila: (a) prédio no programa (sobrado, apartamento, fachada, corte, ficha sempre visível); (b) zonas de uso (moradia, comércio, porto, obra, parque); (c) NPC senta na cadeira e usa a mesa (loja, taverna); (d) mapa de até 1000x1000 (continente); (e) objetos modernos para investigação no ano atual; (f) categorias do catálogo melhores. O protótipo sai do conselho (regra "protótipo aprovado encerra"); os defeitos dele viram requisito da construção.
+    **V2 construída, 18/12 de 04:50 a 05:50 (hora do `date`).**
+    - Gente senta: commits 2659886bb a 08c77cabc. Robô: 78,1% sentados em 30 s, 0 falhas. Segredo: 6 verdes. Jornada só de cliques: ff4885ff4.
+    - Categorias: 7e2026b2d. São 33 grupos, os 445 tipos de antes.
+    - Época: 63b0c4009. Filtro Medieval / Moderno / Tudo.
+    - Roupa do lugar: 8092132ac.
+    - **Decisão do W1, aceita pelo Claude:** o Senta é uma opção por cima do fazer, não um 5º fazer.
+    - **Cidade cheia C3 (529d3059f):** a jogadora deu p95 de 3,7 ms, acima da cota de 3,5 ms (B0 2,0 + I 0,5 + C 1,0). O mestre ficou em 2,5 ms, mas os quadros perdidos subiram de 120 para 381. Otimizador em curso; a meta é jogadora ≤ 3,3 ms e mestre com ≤ 200 perdidos.
+    **Conselho da V2, volta 1, 18/12 06:03 (hora do `date`): FALTA.**
+    - Votos: o Contrário, os Primeiros Princípios, o Expansionista e o De Fora deram FALTA; o Executor deu APROVA.
+    - O defeito comum: o pedido literal era "na loja", mas a Loja pronta (`regras/interior/modelos/comercio.ts:66-93`) não tem assento, e a prova usou só a taverna.
+    - Vai para a volta 2:
+      - assento do lojista junto ao balcão, e um banco de espera nas variantes médias e ricas (também na Casa do mercador);
+      - área de gente nova nasce com o Senta ligado (proposta dos Primeiros Princípios; a área antiga fica igual);
+      - textos: "75% da gente presente", "Chance de sentar" dizendo quando vale, "de 20 a 90 s", a dica de sala sem assento apontando o painel Objeto e o Mobiliar, e "De outra época (pode usar)";
+      - jornada: um caso da Loja, e a taverna esperando 30% dos assentos.
+    - Fica para a V3 a V6 (do Expansionista): o botão "Ligar Senta" depois do Mobiliar; o lojista com dia de mesa; o sentado com gesto; a fila no balcão; o Senta em Meus arranjos.
   - **Ok do dono + pedido novo, 17/12 21:41 (hora do `date`), literal:** "Sim faz um prototipo, outra coisa hoje as salas são só salas como se fossem casa de 1 andar, tem como fazer salas que parecem predios? pode fazer no prototipo tambem". Protótipo em `docs/design/imersao/populacao/` (designer-opus), com a aba População e a sala-prédio (andares, fachada, telhado); passa pelo conselho (máx. 3 voltas) antes de ir ao dono.
 
 - **0.6.48 PUBLICADA, 16/12 15:15 (hora do `date`).** O `latest.json` público diz 0.6.48 (pub_date 18:11Z), conferido por fora às 15:17. Ramo `release/0.6.48`: corte `77da1a76b` e bump `da255418d`. Leva os três "Sim" de 14:16 (a tela do mestre sem travadas, a pegada molhada com casas, o elevador nos efeitos do mapa), o conserto da faixa da abertura da vista e os testes atualizados. **Provas:** tsc do app e do e2e com 0 erro; guarda OK; vitest focado 267/267; e2e clima-com-cor 1 passed; `conferir-repo-publico` com "nada bloqueia"; trava da campanha passou; assinatura confere. Disco: começou com 7,1 GB, mínimo de 4,14 GB, fim com 7,7 GB.
