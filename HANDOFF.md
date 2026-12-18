@@ -1,12 +1,13 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 18/12/2026 03:32.
+Atualizado em 18/12/2026 04:44.
 
 ## Frente atual: Cidade viva (desde 17/12)
 - **Objetivo:** os 7 pedidos da cidade viva (o PEDIDOS a partir de 17/12 22:31; plano em `docs/planos/cidade-viva/PLANO.md` + as partes 1 a 4), em versões V1 a V6. Depois disso, a fila do Foundry (5, 7, 8, 10, 11, 13, 14), com no máximo 3 conselhos e 3 testes por item, ordem do dono das 17/12 23:50.
 - **Estado:** a **V1 (interiores prontos) foi PUBLICADA como 0.6.49** (18/12, 03:19 a 03:31). Ela traz o Mobiliar na ficha Interior, 12 modelos, 69 versões, a Casa inteira para sala grande, a Sala grande, o Trocar seguro e os Ajustes. O código está em `client/src/regras/interior/` e `client/src/components/interior/`, com a fatia `stores/mapa/fatiaDoInterior.ts`. O conselho passou pelas 3 voltas e a 3ª aprovou. A C2 (regra de sentar, `regras/vida/assentos.ts`) está pronta para a V2. A LISTA do M7 (cena do crime) está na volta 2 em `docs/planos/cidade-viva/lote-M7/LISTA.md`; o desenho espera a V3 e a pasta `texturas/meioTermo/moveis/` limpa.
+- **0.6.50 PUBLICADA** em 18/12, das 04:31 às 04:44 (`tmp/rel-0.6.50/publicar-r1.log` com saída 0 e o `latest.json` dizendo 0.6.50). Ela traz "Meus arranjos", a estrela que guarda a receita em `Adventure.arranjos` e entra no teste da campanha, e os acertos da Casa inteira (`9c0d1b7f6`). O teto do vazio passou para 8x8, decisão a confirmar com o dono jogando.
 - **Próximos passos:**
-  1. Os acertos depois da V1 (o PEDIDOS, bloco das 18/12 03:19): a sala da Casa do senhor com variantes da Loja, a cama de casal repetida (Quitinete, Quarto rico), banquetas soltas, prints novos e a estrela "Guardar este arranjo".
+  1. Esperar o dono jogar a 0.6.49 e a 0.6.50 e ajustar só os números.
   2. A V2 (Senta + categorias): a C3 (cache `lib/vida/assentosDaCena.ts`, ocupação no vidaStore, robô de 200 sementes).
   3. As ondas 2 a 7 do PLANO.
 - **Critério de pronto da V1 (cumprido):**
