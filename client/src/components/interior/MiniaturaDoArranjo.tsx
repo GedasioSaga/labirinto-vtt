@@ -1,4 +1,5 @@
 import type { DesenhoDaMiniatura, FaixaDaSala, PlantaDaSala } from './desenhoDaMiniatura'
+import * as R from './rotulosDoInterior'
 
 interface Props {
   planta: PlantaDaSala
@@ -37,5 +38,39 @@ export function MiniaturaDoArranjo({ planta, desenho, faixa }: Props) {
         <line key={i} className="lb-miniatura__porta" data-secreta={d.secreta ? '' : undefined} x1={d.x1} y1={d.y1} x2={d.x2} y2={d.y2} />
       ))}
     </svg>
+  )
+}
+
+/**
+ * A LEGENDA DAS MARCAS da miniatura (volta 2 do conselho): o traço vermelho é a porta; o tracejado violeta, a secreta;
+ * o verde, a passagem que nenhum móvel pisa. Só a marca que a sala tem aparece. Decorativa como a miniatura.
+ */
+export function LegendaDaMiniatura({ planta, faixa }: { planta: PlantaDaSala | null; faixa: FaixaDaSala | null }) {
+  if (planta === null) return null
+  const porta = planta.portas.some((d) => !d.secreta)
+  const secreta = planta.portas.some((d) => d.secreta)
+  const passagem = faixa !== null && faixa.caminho.length > 0
+  if (!porta && !secreta && !passagem) return null
+  return (
+    <p className="lb-interior__chaves" aria-hidden="true">
+      {porta && (
+        <span className="lb-interior__chave">
+          <span className="lb-interior__marca" data-marca="porta" />
+          {R.LEGENDA_DA_PORTA}
+        </span>
+      )}
+      {secreta && (
+        <span className="lb-interior__chave">
+          <span className="lb-interior__marca" data-marca="secreta" />
+          {R.LEGENDA_DA_SECRETA}
+        </span>
+      )}
+      {passagem && (
+        <span className="lb-interior__chave">
+          <span className="lb-interior__marca" data-marca="faixa" />
+          {R.LEGENDA_DA_FAIXA}
+        </span>
+      )}
+    </p>
   )
 }

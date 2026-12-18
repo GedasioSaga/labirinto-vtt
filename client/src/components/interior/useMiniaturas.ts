@@ -6,7 +6,7 @@ import { desenhoDaMiniatura, faixaDaSala, type DesenhoDaMiniatura, type FaixaDaS
 
 /*
  * AS MINIATURAS SAEM UMA POR QUADRO OCIOSO (PARTE-4, "Rede, segredo e desempenho"): cada miniatura é um arranjo
- * inteiro (até 50 ms numa sala de 20x20). Calcular as 12 de uma vez travaria o painel; a fila roda uma por
+ * inteiro (até 50 ms numa sala de 20x20). Calcular os 12 modelos e as versões de uma vez travaria o painel; a fila roda uma por
  * `requestIdleCallback` e entrega cada uma assim que fica pronta. Mudou a sala, a vez ou um ajuste: a fila recomeça, e o
  * desenho de antes fica na tela até o novo chegar (o cartão não pisca vazio).
  */
@@ -30,35 +30,42 @@ function cancelar(alca: Alca): void {
   else clearTimeout(alca.id)
 }
 
+/** Uma miniatura a calcular: o id do cartão (o modelo, ou o modelo e a versão) e o clique que ele faria. */
+export interface ItemDaMiniatura {
+  readonly id: string
+  readonly pedido: PedidoDoInterior
+}
+
 export interface Miniaturas {
-  /** O desenho de cada modelo pelo id; o que ainda não saiu da fila falta. */
+  /** O desenho de cada cartão pelo id do item; o que ainda não saiu da fila falta. */
   readonly desenhos: ReadonlyMap<string, DesenhoDaMiniatura>
   readonly faixa: FaixaDaSala | null
 }
 
 /**
- * Os desenhos dos `pedidos` (um por modelo, na ordem dos cartões), calculados fora do caminho do clique. `chave` diz
- * quando a fila recomeça: tudo o que muda o pedido (modo, vez, ajustes, modelos) tem de estar nela. O mapa entra
- * pelas referências da sala (objetos, salas, paredes, grade): a ficha que anda não recomeça nada.
+ * Os desenhos dos `itens` (um por cartão, na ordem da fila: quem vem primeiro sai primeiro), calculados fora do
+ * caminho do clique. `chave` diz quando a fila recomeça: tudo o que muda um pedido (modo, vez, ajustes, modelos,
+ * versões) tem de estar nela. O mapa entra pelas referências da sala (objetos, salas, paredes, grade): a ficha que
+ * anda não recomeça nada.
  */
-export function useMiniaturas(salaId: string, pedidos: readonly PedidoDoInterior[], faixa: OpcoesDaFaixa, chave: string): Miniaturas {
+export function useMiniaturas(salaId: string, itens: readonly ItemDaMiniatura[], faixa: OpcoesDaFaixa, chave: string): Miniaturas {
   const props = useMapStore((s) => s.map.props)
   const regions = useMapStore((s) => s.map.regions)
   const walls = useMapStore((s) => s.map.walls)
   const grid = useMapStore((s) => s.map.grid)
   const [desenhos, setDesenhos] = useState<ReadonlyMap<string, DesenhoDaMiniatura>>(() => new Map())
   const [faixaDesenhada, setFaixaDesenhada] = useState<FaixaDaSala | null>(null)
-  // A fila lê os pedidos e a faixa da hora em que roda; quem diz quando recomeçar é a `chave`.
-  const pedidosAgora = useRef(pedidos)
-  pedidosAgora.current = pedidos
+  // A fila lê os itens e a faixa da hora em que roda; quem diz quando recomeçar é a `chave`.
+  const itensAgora = useRef(itens)
+  itensAgora.current = itens
   const faixaAgora = useRef(faixa)
   faixaAgora.current = faixa
 
   useEffect(() => {
     let viva = true
     let alca: Alca | null = null
-    const fila = [...pedidosAgora.current]
-    // O primeiro passo é a faixa livre (a mesma em todo cartão); depois, um modelo por passo.
+    const fila = [...itensAgora.current]
+    // O primeiro passo é a faixa livre (a mesma em todo cartão); depois, um cartão por passo.
     let faixaFeita = false
     const passo = (): void => {
       alca = null
@@ -66,12 +73,12 @@ export function useMiniaturas(salaId: string, pedidos: readonly PedidoDoInterior
       const { map } = useMapStore.getState()
       if (!faixaFeita) {
         faixaFeita = true
-        setFaixaDesenhada(faixaDaSala(map, salaId, faixaAgora.current, fila[0]?.tirarAntes))
+        setFaixaDesenhada(faixaDaSala(map, salaId, faixaAgora.current, fila[0]?.pedido.tirarAntes))
       } else {
-        const pedido = fila.shift()
-        if (pedido === undefined) return
-        const desenho = desenhoDaMiniatura(map, pedido)
-        setDesenhos((antes) => new Map(antes).set(pedido.modeloId, desenho))
+        const item = fila.shift()
+        if (item === undefined) return
+        const desenho = desenhoDaMiniatura(map, item.pedido)
+        setDesenhos((antes) => new Map(antes).set(item.id, desenho))
       }
       if (fila.length > 0) alca = quandoOcioso(passo)
     }

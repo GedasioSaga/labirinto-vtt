@@ -19,8 +19,10 @@ export function AjustesDoArranjo({ ajustes, onMudar }: Props) {
   const idDaFaixa = useId()
   const idDaFaixaDica = useId()
   const idDaQuantidade = useId()
+  const idDaQuantidadeDica = useId()
   const idDosEnfeites = useId()
   const idDoTeto = useId()
+  const idDoTetoDica = useId()
   return (
     <details className="lb-interior__ajustes">
       <summary>
@@ -57,13 +59,17 @@ export function AjustesDoArranjo({ ajustes, onMudar }: Props) {
           <span id={idDaQuantidade} className="lb-label">
             {R.ROTULO_DA_QUANTIDADE}
           </span>
-          <div className="lb-seg" role="radiogroup" aria-labelledby={idDaQuantidade}>
+          <div className="lb-seg" role="radiogroup" aria-labelledby={idDaQuantidade} aria-describedby={idDaQuantidadeDica}>
             {R.QUANTIDADES.map((q: QuantidadeDoInterior) => (
               <button key={q} type="button" role="radio" aria-checked={ajustes.quantidade === q} className="lb-seg__option" onClick={() => onMudar({ quantidade: q })}>
                 {R.NOME_DA_QUANTIDADE[q]}
               </button>
             ))}
           </div>
+          {/* A quantidade e o limite ficam à vista, não em balão: um é o quanto tenta pôr, o outro é o corte. */}
+          <p id={idDaQuantidadeDica} className="lb-field__hint lb-field__hint--fixa">
+            {R.DICA_DA_QUANTIDADE}
+          </p>
         </div>
         <div className="lb-field">
           <Toggle label={R.ENFEITES} checked={ajustes.enfeites} describedBy={idDosEnfeites} onChange={(enfeites) => onMudar({ enfeites })} />
@@ -86,8 +92,12 @@ export function AjustesDoArranjo({ ajustes, onMudar }: Props) {
             max={TETO_DE_PECAS.maximo}
             step={1}
             value={ajustes.teto}
+            aria-describedby={idDoTetoDica}
             onChange={(e) => onMudar({ teto: Number(e.target.value) })}
           />
+          <p id={idDoTetoDica} className="lb-field__hint lb-field__hint--fixa">
+            {R.dicaDoTeto(ajustes.teto)}
+          </p>
         </div>
       </div>
     </details>

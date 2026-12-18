@@ -14,9 +14,9 @@
 
 /* ------------------------------------------------------------ cartões de modelo */
 
-/* O cartão é a pastilha do segmented em grade, com a miniatura em cima do nome. O aperto é o do .lb-btn (3%, 110 ms):
-   um retorno de clique só no app inteiro. */
-.lb-interior__modelos .lb-interior__cartao {
+/* O cartão (de modelo ou de versão) é a pastilha do segmented em grade, com a miniatura em cima do nome. O aperto é o
+   do .lb-btn (3%, 110 ms): um retorno de clique só no app inteiro. */
+.lb-interior .lb-interior__cartao {
   justify-content: flex-start;
   gap: var(--lb-space-1);
   padding: var(--lb-space-1) var(--lb-space-1) var(--lb-space-2);
@@ -27,7 +27,7 @@
     transform var(--lb-motion-fast) var(--lb-motion-ease);
 }
 
-.lb-interior__modelos .lb-interior__cartao:active:not(:disabled) {
+.lb-interior .lb-interior__cartao:active:not(:disabled) {
   transform: scale(0.97);
 }
 
@@ -96,6 +96,38 @@
   text-align: center;
 }
 
+/* ------------------------------------------------------------- versões do modelo */
+
+/* Duas colunas, não três: as versões diferem no detalhe do arranjo (a lareira, o baú ao pé da cama), e a miniatura
+   maior deixa comparar; o nome da pesquisa ("Casal moderno com cantinho de trabalho") cabe em 2 ou 3 linhas. */
+.lb-interior .lb-interior__grade-de-versoes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.lb-interior__nome-da-versao {
+  font-size: var(--lb-font-size-xs);
+  line-height: var(--lb-font-leading-tight);
+  text-align: center;
+  hyphens: auto;
+}
+
+/* As versões aparecem com o primeiro clique num modelo: sobem 4 px e acendem, para o olho achar o que surgiu embaixo
+   dos modelos. Só na entrada: trocar de modelo ou de versão não mexe no bloco (é ação de dezenas de vezes). */
+.lb-interior__versoes {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity var(--lb-motion-base) var(--lb-gr-ease-out),
+    transform var(--lb-motion-base) var(--lb-gr-ease-out);
+}
+
+@starting-style {
+  .lb-interior__versoes {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
 .lb-interior__legenda {
   display: inline-flex;
   align-items: center;
@@ -106,6 +138,40 @@
 
 .lb-interior__ponto {
   flex: none;
+}
+
+/* A legenda das marcas da miniatura, colada embaixo da grade dos modelos. */
+.lb-interior__chaves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lb-space-1) var(--lb-space-3);
+  margin: 0;
+  font-size: var(--lb-font-size-xs);
+  color: var(--lb-color-parchment-faint);
+}
+
+.lb-interior__chave {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lb-space-1);
+}
+
+/* Cada marca é a da miniatura, no mesmo token: a porta no vermelho do mapa, a secreta tracejada, a passagem em verde. */
+.lb-interior__marca {
+  flex: none;
+  width: 12px;
+  height: 3px;
+  background: var(--lb-color-ember);
+}
+
+.lb-interior__marca[data-marca='secreta'] {
+  background: repeating-linear-gradient(90deg, var(--lb-color-arcane) 0 2px, transparent 2px 4px);
+}
+
+.lb-interior__marca[data-marca='faixa'] {
+  width: 8px;
+  height: 8px;
+  background: color-mix(in srgb, var(--lb-color-online) 30%, transparent);
 }
 
 /* ------------------------------------------------------------------ miniatura */
@@ -360,7 +426,19 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lb-interior__modelos .lb-interior__cartao:active:not(:disabled) {
+  .lb-interior .lb-interior__cartao:active:not(:disabled) {
     transform: none;
+  }
+
+  /* Sem movimento, as versões só acendem. */
+  .lb-interior__versoes {
+    transform: none;
+    transition: opacity var(--lb-motion-base) var(--lb-gr-ease-out);
+  }
+
+  @starting-style {
+    .lb-interior__versoes {
+      transform: none;
+    }
   }
 }

@@ -2,8 +2,9 @@ import { useEffect, useId, useMemo, useState } from 'react'
 import { comodosDaCasa, comodosDosPisos, type ModoDoInterior, type PedidoDoInterior } from '../../regras/interior/aplicar'
 import { objetosDoComodo, type CitadoQueFicou } from '../../regras/interior/citados'
 import { modeloDeInterior, nomeDoModelo, type ModeloDeInterior } from '../../regras/interior/modelos'
-import { PRIMEIRA_VEZ } from '../../regras/interior/saidaDaVez'
+import { PRIMEIRA_VEZ, type OpcoesDaSaida } from '../../regras/interior/saidaDaVez'
 import { modeloSugerido, modelosNaOrdem } from '../../regras/interior/sugestao'
+import { todasAsVariantes, VARIANTE_DE_BASE } from '../../regras/interior/variantes'
 import { useMapStore } from '../../stores/mapStore'
 import type { ResultadoDaEscolha } from '../../stores/mapa/fatiaDoInterior'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
@@ -12,17 +13,20 @@ import { casasDaSala, listasDeFora, modeloDaEpoca, novaChave, passoDosMoveisNoTo
 import { AvisoDosCitados } from './AvisoDosCitados'
 import { nomeDaVariante, plantaDaSala, type DesenhoDaMiniatura, type FaixaDaSala, type PlantaDaSala } from './desenhoDaMiniatura'
 import { escolhaLembrada, lembrarEscolha, opcoesDaSaida, type AjustesDoArranjo as Ajustes } from './escolhaLembrada'
-import { MiniaturaDoArranjo } from './MiniaturaDoArranjo'
+import { LegendaDaMiniatura, MiniaturaDoArranjo } from './MiniaturaDoArranjo'
 import { MobiliarVarios } from './MobiliarVarios'
 import * as R from './rotulosDoInterior'
-import { useMiniaturas } from './useMiniaturas'
+import { useMiniaturas, type ItemDaMiniatura } from './useMiniaturas'
+import { proximaVersao, versaoServe, versoesDaSala } from './versoesDaSala'
+import { VersoesDoModelo } from './VersoesDoModelo'
 import './interior.css'
 
 /*
  * A ESCOLHA DO INTERIOR (Cidade viva, parte 4, I3): os modelos em cartões, cada um com a miniatura do arranjo nesta
- * sala; a época, o padrão e os ajustes. Clicar num modelo enche a sala; "Outro" sorteia outro arranjo; outro modelo
- * troca. Tudo é um passo só do Ctrl+Z: a escolha aberta tem uma chave (`interior:<sala>:<n>`) e lembra os móveis do
- * último clique, que o seguinte tira antes de pôr.
+ * sala; a época, a riqueza e os ajustes. Clicar num modelo enche a sala e abre as versões dele (`VersoesDoModelo`):
+ * clicar numa versão a põe, "Outra versão" passa à próxima; outro modelo troca. Tudo é um passo só do Ctrl+Z: a
+ * escolha aberta tem uma chave (`interior:<sala>:<n>`) e lembra os móveis do último clique, que o seguinte tira antes
+ * de pôr.
  */
 
 /** O que o último clique desta escolha pôs. */
@@ -31,7 +35,8 @@ interface Aplicado {
   readonly modo: ModoDoInterior
   readonly vez: number
   readonly postos: readonly string[]
-  readonly variante: string | null
+  /** O id da versão posta (`VARIANTE_DE_BASE` na base): fica marcada, e a época ou a riqueza nova a mantém se servir. */
+  readonly variante: string
 }
 
 interface Props {
@@ -39,8 +44,9 @@ interface Props {
   onFechar: () => void
 }
 
-/** O que muda num clique além do modelo: o "Outro" e as opções novas (época, padrão, ajustes). */
+/** O que muda num clique além do modelo: a versão escolhida, o sorteio de outro arranjo e as opções novas. */
 interface Mudanca {
+  readonly variante?: string
   readonly outro?: boolean
   readonly epoca?: Epoca
   readonly padrao?: PadraoDaZona
@@ -48,6 +54,7 @@ interface Mudanca {
 }
 
 export function EscolhaDoInterior({ salaId, onFechar }: Props) {
+  const props = useMapStore((s) => s.map.props)
   const regions = useMapStore((s) => s.map.regions)
   const walls = useMapStore((s) => s.map.walls)
   const grade = useMapStore((s) => s.map.grid)
@@ -102,19 +109,42 @@ export function EscolhaDoInterior({ salaId, onFechar }: Props) {
     opcoes: o,
     fora: listasDeFora(),
   })
-  const pedidosDosCartoes = modelos.map((m) => pedidoDe(m.id))
-  const chaveDosCartoes = JSON.stringify([modelos.map((m) => m.id), modoDaVez, vezDaEscolha, aplicado?.postos ?? [], opcoes])
-  const miniaturas = useMiniaturas(salaId, pedidosDosCartoes, opcoes.faixa ?? {}, chaveDosCartoes)
+  const comVariante = (variante: string): OpcoesDaSaida => ({ ...opcoes, variante })
+
+  // As versões do modelo aberto nesta sala, da mesma grade que o clique usa. O mapa entra pelas referências da sala:
+  // a ficha que anda não refaz a lista.
+  const versoes = useMemo(
+    () => (aplicado === null ? [] : versoesDaSala(useMapStore.getState().map, { salaId, modeloId: aplicado.modeloId, modo: aplicado.modo, vez: aplicado.vez, tirarAntes: aplicado.postos, opcoes, fora: listasDeFora() })),
+    [aplicado, opcoes, salaId, props, regions, walls, grade],
+  )
+  // A versão posta continua forçada enquanto servir: o cartão do modelo aberto mostra ela, e clicar nele não a troca.
+  const varianteAberta = aplicado !== null && versaoServe(versoes, aplicado.variante) ? aplicado.variante : undefined
+
+  // A fila das miniaturas: as versões primeiro (é para onde o mestre olha depois do clique), depois os modelos.
+  const idDaVersao = (varianteId: string): string => `${aplicado?.modeloId ?? ''}:${varianteId}`
+  const itensDasVersoes: ItemDaMiniatura[] =
+    aplicado === null || versoes.length < 2 ? [] : versoes.map((v) => ({ id: idDaVersao(v.id), pedido: pedidoDe(aplicado.modeloId, comVariante(v.id)) }))
+  const itensDosCartoes: ItemDaMiniatura[] = modelos.map((m) => ({
+    id: m.id,
+    pedido: m.id === aplicado?.modeloId && varianteAberta !== undefined ? pedidoDe(m.id, comVariante(varianteAberta)) : pedidoDe(m.id),
+  }))
+  const itens = [...itensDasVersoes, ...itensDosCartoes]
+  const chaveDosCartoes = JSON.stringify([itens.map((i) => i.id), modoDaVez, vezDaEscolha, aplicado?.postos ?? [], opcoes, varianteAberta ?? null])
+  const miniaturas = useMiniaturas(salaId, itens, opcoes.faixa ?? {}, chaveDosCartoes)
 
   if (sala === undefined) return null
 
   const mostrar = (modelo: ModeloDeInterior, resultado: ResultadoDaEscolha | null, modoUsado: ModoDoInterior) => {
-    if (resultado === null) return
+    // `null`: a camada Objetos recusou (travada ou escondida). O clique não fica mudo: diz o porquê.
+    if (resultado === null) {
+      setNota(R.CAMADA_RECUSOU)
+      return
+    }
     if (resultado.recusa !== undefined) {
       setNota(R.TEXTO_DA_RECUSA[resultado.recusa])
       return
     }
-    setAplicado({ modeloId: modelo.id, modo: modoUsado, vez: resultado.vez, postos: resultado.postos, variante: nomeDaVariante(modelo, resultado.variante) })
+    setAplicado({ modeloId: modelo.id, modo: modoUsado, vez: resultado.vez, postos: resultado.postos, variante: resultado.variante ?? VARIANTE_DE_BASE })
     // O aviso dos citados vem do primeiro Trocar; os cliques seguintes da mesma escolha não tiram de novo.
     if (resultado.ficaram.length > 0) setFicaram(resultado.ficaram)
     setNota(R.textoDoQueFaltou(modelo, resultado.faltou, resultado.variante))
@@ -125,8 +155,23 @@ export function EscolhaDoInterior({ salaId, onFechar }: Props) {
     if (modelo === undefined) return
     const modoUsado = aplicado?.modo ?? modo
     const o = opcoesDaSaida(mudanca.epoca ?? epoca, mudanca.padrao ?? padrao, mudanca.ajustes ?? ajustes)
-    const pedido: PedidoDoInterior = { ...pedidoDe(modeloId, o), outro: mudanca.outro === true }
+    const semVersao = pedidoDe(modeloId, o)
+    const variante = mudanca.variante ?? versaoQueFica(modeloId, semVersao)
+    const pedido: PedidoDoInterior = { ...semVersao, opcoes: variante === undefined ? o : { ...o, variante }, outro: mudanca.outro === true }
     mostrar(modelo, useMapStore.getState().mobiliarSala(pedido, chave), modoUsado)
+  }
+
+  /** No mesmo modelo, a versão posta fica enquanto servir às opções novas (a Câmara do nobre é só Rica). */
+  const versaoQueFica = (modeloId: string, pedido: PedidoDoInterior): string | undefined => {
+    if (aplicado === null || aplicado.modeloId !== modeloId) return undefined
+    return versaoServe(versoesDaSala(useMapStore.getState().map, pedido), aplicado.variante) ? aplicado.variante : undefined
+  }
+
+  /** "Outra versão": a próxima da grade; com uma versão só, outro arranjo dela. */
+  const outraVersao = () => {
+    if (aplicado === null) return
+    const proxima = proximaVersao(versoes, aplicado.variante)
+    aplicar(aplicado.modeloId, proxima === null ? { outro: true } : { variante: proxima })
   }
 
   const trocarEpoca = (nova: Epoca) => {
@@ -226,19 +271,31 @@ export function EscolhaDoInterior({ salaId, onFechar }: Props) {
             />
           ))}
         </div>
+        <LegendaDaMiniatura planta={planta} faixa={miniaturas.faixa} />
       </div>
+      {aberto !== undefined && aplicado !== null && (
+        <VersoesDoModelo
+          versoes={versoes}
+          total={todasAsVariantes(aberto).length}
+          marcada={aplicado.variante}
+          planta={planta}
+          faixa={miniaturas.faixa}
+          desenhoDe={(id) => miniaturas.desenhos.get(idDaVersao(id)) ?? null}
+          onEscolher={(variante) => aplicar(aberto.id, { variante })}
+          onOutra={outraVersao}
+        />
+      )}
       <div className="lb-interior__status" role="status">
         {aberto !== undefined && aplicado !== null && (
-          <p className="lb-interior__posto">{aplicado.postos.length > 0 ? R.textoDoPosto(nomeDoModelo(aberto, epoca), aplicado.variante) : R.nadaCoube(nomeDoModelo(aberto, epoca))}</p>
+          <p className="lb-interior__posto">
+            {aplicado.postos.length > 0 ? R.textoDoPosto(nomeDoModelo(aberto, epoca), nomeDaVariante(aberto, aplicado.variante)) : R.nadaCoube(nomeDoModelo(aberto, epoca))}
+          </p>
         )}
         {nota !== null && <p className="lb-field__hint">{nota}</p>}
         {aplicado !== null && aplicado.postos.length > 0 && <p className="lb-field__hint">{R.DICA_DEPOIS}</p>}
       </div>
-      <AvisoDosCitados ficaram={ficaram} onDesfazer={desfazer} podeDesfazer={podeDesfazer} />
+      <AvisoDosCitados ficaram={ficaram} />
       <div className="lb-interior__acoes">
-        <button type="button" className="lb-btn" disabled={aplicado === null} aria-describedby={idDaDicaDasAcoes} onClick={() => aplicado !== null && aplicar(aplicado.modeloId, { outro: true })}>
-          {R.OUTRO}
-        </button>
         <button type="button" className="lb-btn" disabled={!podeDesfazer} aria-describedby={idDaDicaDasAcoes} onClick={desfazer}>
           {R.DESFAZER}
         </button>

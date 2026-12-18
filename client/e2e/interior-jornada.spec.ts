@@ -1,9 +1,10 @@
 // INTERIORES PRONTOS (Cidade viva, parte 4, I3; pedido do dono de 17/12/2026: "interior de casa ter tipo alguns interiores
 // pre prontos ... seria legal poder clicar e escolher um modelo e eu ir mudando"). Só com cliques, numa cópia da vila com
 // duas casas vazias (salas retangulares, chão de madeira, porta na borda de baixo): o mestre abre a Casa 1, clica em
-// Mobiliar e escolhe Quarto; a cama sai encostada na parede e a frente da porta fica livre. Outro muda o arranjo e passa
-// a uma variante do Quarto, cujo nome aparece no status e no cartão; Ctrl+Z deixa a sala vazia. Depois mobilia as duas
-// casas e arrasta a cama.
+// Mobiliar e escolhe Quarto; a cama sai encostada na parede e a frente da porta fica livre. "Outra versão" muda o
+// arranjo e passa a uma variante do Quarto, cujo nome aparece no status e no cartão; um clique na miniatura de outra
+// versão, na grade "Versões", põe aquela, com o nome no status; Ctrl+Z deixa a sala vazia. Depois mobilia as duas casas
+// e arrasta a cama.
 //
 // COMO PROVA: o app inteiro do mestre em modo Tauri de mentira (helpers/mestreDeMentira.ts). Todo gesto é clique, tecla
 // ou arrasto na tela; o mapa da store só é LIDO, para medir onde os móveis ficaram (nada é escrito por código).
@@ -141,7 +142,7 @@ async function abrirACasa(page: Page, c: Casa): Promise<void> {
   await expect(page.locator('#lb-room-name')).toHaveValue(c.nome)
 }
 
-test('Interior pronto: Mobiliar, Quarto, Outro, Ctrl+Z, as duas casas e arrastar a cama', async ({ page }) => {
+test('Interior pronto: Mobiliar, Quarto, Outra versão, uma versão pela miniatura, Ctrl+Z, as duas casas e arrastar a cama', async ({ page }) => {
   test.setTimeout(240_000)
   page.setDefaultTimeout(15_000)
   page.setDefaultNavigationTimeout(180_000)
@@ -156,17 +157,28 @@ test('Interior pronto: Mobiliar, Quarto, Outro, Ctrl+Z, as duas casas e arrastar
   const primeiro = (await moveis(page)).filter((m) => naCasa(m, CASA_1))
   confereQuarto(primeiro, CASA_1)
 
-  // Outro: o arranjo muda, e a cama continua encostada com a porta livre.
-  await page.getByRole('button', { name: 'Outro', exact: true }).click()
+  // Outra versão: o arranjo muda, e a cama continua encostada com a porta livre.
+  await page.getByRole('button', { name: 'Outra versão', exact: true }).click()
   await expect.poll(async () => assinatura((await moveis(page)).filter((m) => naCasa(m, CASA_1)))).not.toBe(assinatura(primeiro))
   confereQuarto(await moveis(page), CASA_1)
-  // O Outro passa à variante seguinte do Quarto: o nome dela aparece no status ("Quarto: Casal com lareira.") e embaixo
-  // da miniatura do cartão (a descrição dele).
+  // A Outra versão passa à variante seguinte do Quarto: o nome dela aparece no status ("Quarto: Casal com lareira.") e
+  // embaixo da miniatura do cartão (a descrição dele).
   const umaVariante = new RegExp(`(${NOMES_DAS_VARIANTES_DO_QUARTO.map(escapar).join('|')})`)
   await expect(page.getByRole('status').filter({ hasText: new RegExp(`Quarto: ${umaVariante.source}\\.`) })).toBeVisible()
   await expect(page.getByRole('radio', { name: 'Quarto', exact: true })).toHaveAccessibleDescription(umaVariante)
 
-  // Ctrl+Z: a casa volta vazia num passo só (o Quarto e o Outro eram o mesmo passo).
+  // Uma versão pela miniatura: a grade "Versões" mostra as que servem nesta sala, cada uma com o nome. Um clique numa
+  // que não está marcada a põe: o nome dela vai ao status, ela fica marcada e os móveis mudam.
+  const versoes = page.getByRole('radiogroup', { name: 'Versões', exact: true })
+  const nomeDaVersao = (await versoes.getByRole('radio', { checked: false }).last().getAttribute('aria-label')) ?? ''
+  expect(NOMES_DAS_VARIANTES_DO_QUARTO, `a versão "${nomeDaVersao}" não é uma variante do Quarto`).toContain(nomeDaVersao)
+  const antesDaVersao = assinatura((await moveis(page)).filter((m) => naCasa(m, CASA_1)))
+  await versoes.getByRole('radio', { name: nomeDaVersao, exact: true }).click()
+  await expect(page.getByRole('status').filter({ hasText: `Quarto: ${nomeDaVersao}.` })).toBeVisible()
+  await expect(versoes.getByRole('radio', { name: nomeDaVersao, exact: true })).toBeChecked()
+  await expect.poll(async () => assinatura((await moveis(page)).filter((m) => naCasa(m, CASA_1)))).not.toBe(antesDaVersao)
+
+  // Ctrl+Z: a casa volta vazia num passo só (o Quarto, a Outra versão e a versão da miniatura eram o mesmo passo).
   await page.keyboard.press('Control+z')
   await expect.poll(async () => (await moveis(page)).filter((m) => naCasa(m, CASA_1)).length).toBe(0)
 
