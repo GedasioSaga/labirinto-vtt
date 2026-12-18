@@ -1,0 +1,152 @@
+import type { MapData, Prop, Region, TipoMobilia } from '../../types/map'
+import type { Periodo } from '../../types/mapa/ambiente'
+import type { Desafio } from '../../types/mapa/desafios'
+import { estatuasDoPuzzle } from '../../puzzles/estatuas/estatuas'
+import { noPoligono } from './gradeDaSala'
+
+type MinigameDoPino = Desafio['minigame']
+
+/*
+ * O TROCAR SEGURO (interiores prontos, I3; PARTE-4, decisão 3): "Trocar os móveis" tira só os móveis SOLTOS da sala.
+ * Fica, no mesmo lugar, todo objeto que outra coisa usa: o que guarda algo (conteúdo, alarme, gatilho do mundo,
+ * canhão, item, comporta), o travado, o de grupo salvo e o CITADO POR ID. Quem cita:
+ * - a linha do dia de uma ficha (`{ t: 'movel', id }`, `types/mapa/diaDaFicha.ts`);
+ * - o desafio no objeto (`lugar` ou `outrosLugares`, `types/mapa/desafios.ts`);
+ * - as estátuas e as marcas do puzzle de estátuas no mapa (`puzzle.futuro.noMapa`), no desafio ou no pino de antes;
+ * - a mesa com convite ou partida aberta de jogo de mesa (da sessão: a tela lê e passa em `fora`);
+ * - o assento ocupado (da sessão, a partir da V2: a tela passa em `fora`).
+ * Nada aqui lê store nem rede: o que é da sessão chega por parâmetro.
+ */
+
+/** Uma coisa que cita um objeto pelo id, com o nome que o aviso mostra. */
+export type Citacao =
+  | { readonly tipo: 'dia'; readonly ficha: string; readonly periodo: Periodo }
+  | { readonly tipo: 'desafio'; readonly desafio: string }
+  | { readonly tipo: 'estatua'; readonly desafio: string; readonly papel: 'estatua' | 'marca' }
+  | { readonly tipo: 'jogoDeMesa'; readonly jogo: string }
+  | { readonly tipo: 'assento'; readonly quem: string }
+
+/** A mesa com convite ou partida aberta: o objeto e o nome do jogo ("Xadrez"). */
+export interface MesaComJogo {
+  readonly propId: string
+  readonly jogo: string
+}
+
+/** O assento com gente sentada (V2): o objeto e quem está nele. */
+export interface AssentoOcupado {
+  readonly propId: string
+  readonly quem: string
+}
+
+/** O que é da sessão e não mora no mapa: a tela lê e passa. Ausente = nenhum. */
+export interface ListasDeFora {
+  readonly mesasComJogo?: readonly MesaComJogo[]
+  readonly assentosOcupados?: readonly AssentoOcupado[]
+}
+
+/** O mapa como os citados o leem. */
+export type MapaDosCitados = Pick<MapData, 'regions' | 'props' | 'tokens' | 'pins' | 'desafios' | 'grupos'>
+
+/** Um objeto citado que ficou na sala, com quem o cita. */
+export interface CitadoQueFicou {
+  readonly propId: string
+  readonly tipo: TipoMobilia | null
+  readonly citacoes: readonly Citacao[]
+}
+
+/** O que o Trocar fez: o mapa sem os soltos, quem saiu e os citados que ficaram (para o aviso). */
+export interface TrocaDaSala {
+  readonly map: MapData
+  readonly tirados: readonly string[]
+  readonly ficaram: readonly CitadoQueFicou[]
+}
+
+const PERIODOS: readonly Periodo[] = ['dia', 'tarde', 'noite']
+
+const pisoDe = (coisa: { readonly piso?: number }): number => coisa.piso ?? 0
+
+function citar(porId: Map<string, Citacao[]>, propId: string, citacao: Citacao): void {
+  const lista = porId.get(propId)
+  if (lista === undefined) porId.set(propId, [citacao])
+  else lista.push(citacao)
+}
+
+/** As estátuas e as marcas do puzzle de estátuas no mapa, num minigame (do desafio ou do pino de antes). */
+function citarEstatuas(porId: Map<string, Citacao[]>, minigame: MinigameDoPino | undefined, desafio: string): void {
+  if (minigame === undefined || minigame.jogo !== 'puzzle') return
+  // O leitor do próprio puzzle (`futuro` aceita mecânica de versão mais nova, de tipo aberto): só a galeria de estátuas.
+  const noMapa = estatuasDoPuzzle(minigame.puzzle)?.noMapa
+  if (noMapa === undefined) return
+  for (const e of noMapa.estatuas) citar(porId, e.propId, { tipo: 'estatua', desafio, papel: 'estatua' })
+  for (const m of noMapa.marcas) citar(porId, m.propId, { tipo: 'estatua', desafio, papel: 'marca' })
+}
+
+/** Quem cita cada objeto do mapa, pelo id. O objeto que ninguém cita não aparece. */
+export function quemCita(map: MapaDosCitados, fora: ListasDeFora = {}): ReadonlyMap<string, readonly Citacao[]> {
+  const porId = new Map<string, Citacao[]>()
+  for (const ficha of map.tokens) {
+    const dia = ficha.vida?.dia
+    if (dia === undefined) continue
+    for (const periodo of PERIODOS) {
+      const onde = dia[periodo].onde
+      if (onde.t === 'movel') citar(porId, onde.id, { tipo: 'dia', ficha: ficha.name, periodo })
+    }
+  }
+  for (const d of map.desafios ?? []) {
+    const lugares = [d.lugar, ...(d.outrosLugares ?? []).map((o) => o.lugar)]
+    for (const lugar of lugares) if (lugar.tipo === 'objeto') citar(porId, lugar.propId, { tipo: 'desafio', desafio: d.nome })
+    citarEstatuas(porId, d.minigame, d.nome)
+  }
+  for (const pin of map.pins) citarEstatuas(porId, pin.minigame, pin.description)
+  for (const mesa of fora.mesasComJogo ?? []) citar(porId, mesa.propId, { tipo: 'jogoDeMesa', jogo: mesa.jogo })
+  for (const assento of fora.assentosOcupados ?? []) citar(porId, assento.propId, { tipo: 'assento', quem: assento.quem })
+  return porId
+}
+
+/** Os ids dos objetos em grupo salvo (`MapData.grupos`): o grupo é do mestre e não se desmancha por um clique. */
+export function idsEmGrupo(map: Pick<MapData, 'grupos'>): ReadonlySet<string> {
+  const ids = new Set<string>()
+  for (const grupo of map.grupos ?? []) for (const membro of grupo.members) if (membro.kind === 'prop') ids.add(membro.id)
+  return ids
+}
+
+/** Móvel solto: é móvel, não guarda nada, não está travado nem em grupo salvo. O citado é conferido à parte. */
+export function ehMovelSolto(p: Prop, emGrupo: ReadonlySet<string>): boolean {
+  if (p.mobilia === undefined) return false
+  if (p.conteudo !== undefined || p.alarme !== undefined || p.mudaOMundo !== undefined || p.canhao !== undefined) return false
+  if (p.item !== undefined || p.cortaAgua !== undefined || p.locked === true) return false
+  return !emGrupo.has(p.id)
+}
+
+/** Os objetos da sala: os do piso dela com o centro dentro, fora das sub-salas (cada cômodo cuida dos seus). */
+export function objetosDoComodo(map: Pick<MapData, 'regions' | 'props'>, sala: Region): Prop[] {
+  const piso = pisoDe(sala)
+  const subSalas = map.regions.filter((r) => r.parentId === sala.id && r.id !== sala.id && pisoDe(r) === piso && r.points.length >= 3)
+  return map.props.filter((p) => {
+    if (pisoDe(p) !== piso) return false
+    const centro = { x: p.x, y: p.y }
+    return noPoligono(centro, sala.points) && !subSalas.some((s) => noPoligono(centro, s.points))
+  })
+}
+
+/**
+ * Trocar os móveis da sala: tira os soltos que ninguém cita; o resto fica no mesmo x, y e giro. Os citados que
+ * ficaram voltam com quem os cita, para o aviso. Sala que não existe: o mapa igual.
+ */
+export function trocarOsMoveis<M extends MapData>(map: M, salaId: string, fora: ListasDeFora = {}): TrocaDaSala & { readonly map: M } {
+  const sala = map.regions.find((r) => r.id === salaId)
+  if (sala === undefined) return { map, tirados: [], ficaram: [] }
+  const citados = quemCita(map, fora)
+  const emGrupo = idsEmGrupo(map)
+  const tirados: string[] = []
+  const ficaram: CitadoQueFicou[] = []
+  for (const p of objetosDoComodo(map, sala)) {
+    if (!ehMovelSolto(p, emGrupo)) continue
+    const citacoes = citados.get(p.id)
+    if (citacoes === undefined) tirados.push(p.id)
+    else ficaram.push({ propId: p.id, tipo: p.mobilia ?? null, citacoes })
+  }
+  if (tirados.length === 0) return { map, tirados, ficaram }
+  const sai = new Set(tirados)
+  return { map: { ...map, props: map.props.filter((p) => !sai.has(p.id)) }, tirados, ficaram }
+}

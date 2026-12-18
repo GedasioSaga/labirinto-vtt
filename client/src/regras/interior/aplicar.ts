@@ -1,0 +1,136 @@
+import type { MapData, Prop, Region } from '../../types/map'
+import { criarMovel } from '../../lib/doMobilia/catalogo'
+import type { FaltaDoArranjo } from './arranjo'
+import { trocarOsMoveis, type CitadoQueFicou, type ListasDeFora } from './citados'
+import type { PecaPosta } from './colocacao'
+import { gradeDaSala, noPoligono } from './gradeDaSala'
+import { modeloDeInterior } from './modelos'
+import { outraSaida, saidaDaVez, type OpcoesDaSaida } from './saidaDaVez'
+
+/*
+ * MOBILIAR UMA SALA (interiores prontos, I3): o mapa com o modelo posto na sala. Puro: a fatia
+ * (`stores/mapa/fatiaDoInterior.ts`) chama e põe o resultado no Ctrl+Z. Os móveis viram `Prop` com `mobilia`, iguais
+ * aos postos à mão, no piso da sala, fora de grupo (Ctrl+G fica com o mestre).
+ */
+
+/** Sala já mobiliada: tira os soltos ("Trocar os móveis") ou põe por cima ("Somar aos que estão"). */
+export type ModoDoInterior = 'trocar' | 'somar'
+
+export interface PedidoDoInterior {
+  readonly salaId: string
+  readonly modeloId: string
+  readonly modo: ModoDoInterior
+  /** A vez da escolha (`saidaDaVez`). No "Outro", a vez atual: a regra acha a próxima diferente. */
+  readonly vez: number
+  /** O "Outro": sorteia outro arranjo do mesmo modelo, diferente do da vez atual. */
+  readonly outro?: boolean
+  /** Os móveis que o clique anterior desta escolha pôs: saem antes (o Outro e a troca de modelo não somam). */
+  readonly tirarAntes?: readonly string[]
+  readonly opcoes?: OpcoesDaSaida
+  readonly fora?: ListasDeFora
+}
+
+/** Por que a sala não foi mobiliada. */
+export type RecusaDoInterior = 'sem-sala' | 'sem-modelo' | 'sem-casa'
+
+export interface ResultadoDoInterior<M extends MapData = MapData> {
+  readonly map: M
+  readonly salaId: string
+  /** O piso da sala: é onde os móveis nascem. */
+  readonly piso: number
+  readonly vez: number
+  /** Os ids dos móveis postos agora. */
+  readonly postos: readonly string[]
+  /** Os soltos que o "Trocar" tirou (os do clique anterior desta escolha não contam). */
+  readonly tirados: readonly string[]
+  /** Os citados que o "Trocar" deixou, com quem os cita. */
+  readonly ficaram: readonly CitadoQueFicou[]
+  readonly faltou: readonly FaltaDoArranjo[]
+  readonly recusa?: RecusaDoInterior
+}
+
+const pisoDe = (coisa: { readonly piso?: number }): number => coisa.piso ?? 0
+
+/** A peça do arranjo como objeto do mapa: o móvel do catálogo, no centro, giro e pegada que o arranjo deu. */
+export function movelDaPeca(peca: PecaPosta, grade: number, id: string, piso: number): Prop {
+  const movel = criarMovel(peca.tipo, { x: peca.x, y: peca.y }, grade, id)
+  return {
+    ...movel,
+    width: peca.largura,
+    height: peca.altura,
+    ...(peca.giro === 0 ? {} : { rotation: peca.giro }),
+    ...(piso === 0 ? {} : { piso }),
+  }
+}
+
+/** Mobilia a sala: tira os do clique anterior, troca (ou soma), arranja na vez e põe os móveis. Recusa = o mapa igual. */
+export function mobiliarSala<M extends MapData>(map: M, pedido: PedidoDoInterior, novoId: () => string): ResultadoDoInterior<M> {
+  const sala = map.regions.find((r) => r.id === pedido.salaId)
+  const piso = sala === undefined ? 0 : pisoDe(sala)
+  const vazio = { map, salaId: pedido.salaId, piso, vez: pedido.vez, postos: [], tirados: [], ficaram: [], faltou: [] }
+  if (sala === undefined || sala.room === undefined) return { ...vazio, recusa: 'sem-sala' }
+  const modelo = modeloDeInterior(pedido.modeloId)
+  if (modelo === undefined) return { ...vazio, recusa: 'sem-modelo' }
+  const sai = new Set(pedido.tirarAntes ?? [])
+  const base: M = sai.size === 0 || !map.props.some((p) => sai.has(p.id)) ? map : { ...map, props: map.props.filter((p) => !sai.has(p.id)) }
+  const troca = pedido.modo === 'trocar' ? trocarOsMoveis(base, sala.id, pedido.fora) : { map: base, tirados: [], ficaram: [] }
+  const grade = gradeDaSala(troca.map, sala.id)
+  if (grade === null) return { ...vazio, recusa: 'sem-casa' }
+  const opcoes = pedido.opcoes ?? {}
+  const { vez, arranjo } = pedido.outro === true ? outraSaida(grade, modelo, opcoes, pedido.vez) : { vez: pedido.vez, arranjo: saidaDaVez(grade, modelo, opcoes, pedido.vez) }
+  const moveis = arranjo.pecas.map((peca) => movelDaPeca(peca, map.grid, novoId(), piso))
+  return {
+    map: { ...troca.map, props: [...troca.map.props, ...moveis] },
+    salaId: sala.id,
+    piso,
+    vez,
+    postos: moveis.map((m) => m.id),
+    tirados: troca.tirados,
+    ficaram: troca.ficaram,
+    faltou: arranjo.faltou,
+  }
+}
+
+/** "Mobiliar a casa": a sala e as sub-salas dela (toda a descendência, no mesmo piso), na ordem de cima para baixo. */
+export function comodosDaCasa(map: Pick<MapData, 'regions'>, salaId: string): Region[] {
+  const sala = map.regions.find((r) => r.id === salaId && r.room !== undefined)
+  if (sala === undefined) return []
+  const piso = pisoDe(sala)
+  const fila: Region[] = [sala]
+  for (let i = 0; i < fila.length; i += 1) {
+    const pai = fila[i]
+    for (const r of map.regions) if (r.parentId === pai.id && r.room !== undefined && pisoDe(r) === piso && !fila.includes(r)) fila.push(r)
+  }
+  return fila
+}
+
+/** O ponto do meio de um polígono (média dos vértices): basta para dizer se uma sala fica sobre a outra. */
+function meio(pontos: readonly { x: number; y: number }[]): { x: number; y: number } {
+  let x = 0
+  let y = 0
+  for (const p of pontos) {
+    x += p.x
+    y += p.y
+  }
+  return { x: x / Math.max(1, pontos.length), y: y / Math.max(1, pontos.length) }
+}
+
+/**
+ * "Mobiliar todos os pisos do prédio": a sala clicada e, em cada outro piso, as salas que ficam sobre ela (o meio de
+ * uma cai dentro da outra), cada uma com as sub-salas. Ordem: por piso, do térreo para cima.
+ */
+export function comodosDosPisos(map: Pick<MapData, 'regions'>, salaId: string): Region[] {
+  const sala = map.regions.find((r) => r.id === salaId && r.room !== undefined)
+  if (sala === undefined) return []
+  const piso = pisoDe(sala)
+  const meioDaSala = meio(sala.points)
+  const sobre = map.regions.filter((r) => {
+    if (r.room === undefined || pisoDe(r) === piso || r.points.length < 3) return false
+    // A sala de outro piso que é sub-sala de outra que também fica sobre esta entra pela casa dela.
+    const pai = r.parentId === undefined ? undefined : map.regions.find((p) => p.id === r.parentId)
+    if (pai !== undefined && pai.room !== undefined && pisoDe(pai) === pisoDe(r)) return false
+    return noPoligono(meio(r.points), sala.points) || noPoligono(meioDaSala, r.points)
+  })
+  const raizes = [sala, ...sobre].sort((a, b) => pisoDe(a) - pisoDe(b))
+  return raizes.flatMap((r) => comodosDaCasa(map, r.id))
+}
