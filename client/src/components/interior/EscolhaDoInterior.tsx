@@ -114,10 +114,10 @@ export function EscolhaDoInterior({ salaId, onFechar }: Props) {
       setNota(R.TEXTO_DA_RECUSA[resultado.recusa])
       return
     }
-    setAplicado({ modeloId: modelo.id, modo: modoUsado, vez: resultado.vez, postos: resultado.postos, variante: nomeDaVariante(resultado, modelo) })
+    setAplicado({ modeloId: modelo.id, modo: modoUsado, vez: resultado.vez, postos: resultado.postos, variante: nomeDaVariante(modelo, resultado.variante) })
     // O aviso dos citados vem do primeiro Trocar; os cliques seguintes da mesma escolha não tiram de novo.
     if (resultado.ficaram.length > 0) setFicaram(resultado.ficaram)
-    setNota(R.textoDoQueFaltou(modelo, resultado.faltou))
+    setNota(R.textoDoQueFaltou(modelo, resultado.faltou, resultado.variante))
   }
 
   const aplicar = (modeloId: string, mudanca: Mudanca = {}) => {

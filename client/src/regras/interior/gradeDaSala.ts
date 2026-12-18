@@ -389,11 +389,15 @@ interface Passagem {
   readonly b: RegionPoint
 }
 
-/** Os trechos de cada aresta da sala sem parede nenhuma por cima: o vão por onde se entra. */
+/**
+ * Os trechos sem parede por cima de cada aresta que TEM parede: o vão por onde se entra. A aresta sem parede nenhuma
+ * não é vão: é o lado que o desenho não fechou (como a sala sem parede alguma), e conta como borda. Antes ela virava um
+ * vão da aresta inteira, a faixa livre reservava a fileira toda e a sala de 3x3 com parede só no lado da porta não
+ * recebia móvel nenhum (print `docs/design/cidade-viva/tela-interior-pequena.png`, 18/12/2026).
+ */
 function vaosDaSala(k: Construcao, paredes: readonly ParedeNoQuadro[]): Passagem[] {
   const tolerancia = TOLERANCIA_DA_ARESTA * k.lado
   const out: Passagem[] = []
-  let algumaCoberta = false
   const porAresta: { a: RegionPoint; b: RegionPoint; comprimento: number; cobertos: [number, number][] }[] = []
   for (let e = 0; e < k.poligono.length; e += 1) {
     const a = k.poligono[e]
@@ -413,13 +417,11 @@ function vaosDaSala(k: Construcao, paredes: readonly ParedeNoQuadro[]): Passagem
         if (ate - de > EPS) cobertos.push([de, ate])
       }
     }
-    if (cobertos.length > 0) algumaCoberta = true
     porAresta.push({ a, b, comprimento, cobertos })
   }
-  if (!algumaCoberta) return out
   porAresta.forEach((aresta, e) => {
     const { a, b, comprimento } = aresta
-    if (comprimento <= EPS) return
+    if (comprimento <= EPS || aresta.cobertos.length === 0) return
     const cobertos = [...aresta.cobertos].sort((x, y) => x[0] - y[0])
     let cursor = 0
     let n = 0

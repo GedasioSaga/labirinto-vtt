@@ -6,6 +6,7 @@ import { ROTULO_MOBILIA } from '../../lib/mobilia'
 import type { FaltaDoArranjo, QuantidadeDoInterior } from '../../regras/interior/arranjo'
 import type { Citacao, CitadoQueFicou } from '../../regras/interior/citados'
 import type { ModeloDeInterior } from '../../regras/interior/modelos'
+import { varianteDoModelo } from '../../regras/interior/variantes'
 import type { ModoDoInterior } from '../../regras/interior/aplicar'
 import type { RecusaDoInterior } from '../../regras/interior/aplicar'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
@@ -127,11 +128,16 @@ export function linhaDoCitado(citado: CitadoQueFicou): string {
   return `${nomeDoMovel(citado.tipo)}, ${citado.citacoes.map(textoDaCitacao).join('; ')}`
 }
 
-/** O que faltou, pelo nome do primeiro candidato da peça: "Faltou: Guarda-roupa (não coube)". */
-export function textoDoQueFaltou(modelo: ModeloDeInterior, faltou: readonly FaltaDoArranjo[]): string | null {
+/**
+ * O que faltou, pelo nome do móvel: "Faltou: Guarda-roupa (não coube)". O tipo vem da falta (o sorteado, ou o primeiro
+ * candidato); sem ele, o primeiro candidato da peça na variante usada (`variante`, o id), porque as peças de uma
+ * variante não estão em `modelo.pecas` e o nome sairia cru ("banquinhos").
+ */
+export function textoDoQueFaltou(modelo: ModeloDeInterior, faltou: readonly FaltaDoArranjo[], variante?: string): string | null {
   if (faltou.length === 0) return null
+  const pecas = varianteDoModelo(modelo, variante).pecas
   const nomes = faltou.map((f) => {
-    const tipo = modelo.pecas.find((p) => p.id === f.peca)?.candidatos[0]?.tipo
+    const tipo = f.tipo ?? pecas.find((p) => p.id === f.peca)?.candidatos[0]?.tipo
     const nome = tipo === undefined ? f.peca : ROTULO_MOBILIA[tipo]
     return `${nome} (${f.motivo === 'nao-coube' ? 'não coube' : 'sem peça nesta época'})`
   })

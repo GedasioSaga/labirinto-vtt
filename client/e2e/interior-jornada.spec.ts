@@ -1,8 +1,9 @@
 // INTERIORES PRONTOS (Cidade viva, parte 4, I3; pedido do dono de 17/12/2026: "interior de casa ter tipo alguns interiores
 // pre prontos ... seria legal poder clicar e escolher um modelo e eu ir mudando"). Só com cliques, numa cópia da vila com
 // duas casas vazias (salas retangulares, chão de madeira, porta na borda de baixo): o mestre abre a Casa 1, clica em
-// Mobiliar e escolhe Quarto; a cama sai encostada na parede e a frente da porta fica livre. Outro muda o arranjo; Ctrl+Z
-// deixa a sala vazia. Depois mobilia as duas casas e arrasta a cama.
+// Mobiliar e escolhe Quarto; a cama sai encostada na parede e a frente da porta fica livre. Outro muda o arranjo e passa
+// a uma variante do Quarto, cujo nome aparece no status e no cartão; Ctrl+Z deixa a sala vazia. Depois mobilia as duas
+// casas e arrasta a cama.
 //
 // COMO PROVA: o app inteiro do mestre em modo Tauri de mentira (helpers/mestreDeMentira.ts). Todo gesto é clique, tecla
 // ou arrasto na tela; o mapa da store só é LIDO, para medir onde os móveis ficaram (nada é escrito por código).
@@ -11,6 +12,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
+import { modeloDeInterior } from '../src/regras/interior/modelos'
 import type { MapData, Region, Wall } from '../src/types/map'
 import { naTela } from './helpers/corNaTela'
 import { abrirAventuraDeMentira } from './helpers/mestreDeMentira'
@@ -105,6 +107,10 @@ function caixa(m: Movel): { x1: number; y1: number; x2: number; y2: number } {
   return { x1: m.x - meiaL, y1: m.y - meiaA, x2: m.x + meiaL, y2: m.y + meiaA }
 }
 
+/** Os nomes das variantes da pesquisa do Quarto (a base não tem nome próprio na tela). */
+const NOMES_DAS_VARIANTES_DO_QUARTO: readonly string[] = modeloDeInterior('quarto')?.variantes?.map((v) => v.nome) ?? []
+const escapar = (texto: string): string => texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
 const naCasa = (m: Movel, c: Casa): boolean => m.x > c.x1 && m.x < c.x2 && m.y > 0 && m.y < ALTURA
 const ehCama = (m: Movel): boolean => m.tipo.startsWith('cama') || m.tipo === 'catre'
 const deChao = (m: Movel): boolean => m.tipo === 'tapete'
@@ -154,6 +160,11 @@ test('Interior pronto: Mobiliar, Quarto, Outro, Ctrl+Z, as duas casas e arrastar
   await page.getByRole('button', { name: 'Outro', exact: true }).click()
   await expect.poll(async () => assinatura((await moveis(page)).filter((m) => naCasa(m, CASA_1)))).not.toBe(assinatura(primeiro))
   confereQuarto(await moveis(page), CASA_1)
+  // O Outro passa à variante seguinte do Quarto: o nome dela aparece no status ("Quarto: Casal com lareira.") e embaixo
+  // da miniatura do cartão (a descrição dele).
+  const umaVariante = new RegExp(`(${NOMES_DAS_VARIANTES_DO_QUARTO.map(escapar).join('|')})`)
+  await expect(page.getByRole('status').filter({ hasText: new RegExp(`Quarto: ${umaVariante.source}\\.`) })).toBeVisible()
+  await expect(page.getByRole('radio', { name: 'Quarto', exact: true })).toHaveAccessibleDescription(umaVariante)
 
   // Ctrl+Z: a casa volta vazia num passo só (o Quarto e o Outro eram o mesmo passo).
   await page.keyboard.press('Control+z')

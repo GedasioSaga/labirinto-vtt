@@ -46,6 +46,8 @@ export interface ResultadoDoInterior<M extends MapData = MapData> {
   /** Os citados que o "Trocar" deixou, com quem os cita. */
   readonly ficaram: readonly CitadoQueFicou[]
   readonly faltou: readonly FaltaDoArranjo[]
+  /** A variante que o arranjo usou (`Arranjo.variante`; `base` = as peças do modelo). As peças de `faltou` são as dela. */
+  readonly variante?: string
   readonly recusa?: RecusaDoInterior
 }
 
@@ -88,6 +90,7 @@ export function mobiliarSala<M extends MapData>(map: M, pedido: PedidoDoInterior
     tirados: troca.tirados,
     ficaram: troca.ficaram,
     faltou: arranjo.faltou,
+    ...(arranjo.variante === undefined ? {} : { variante: arranjo.variante }),
   }
 }
 

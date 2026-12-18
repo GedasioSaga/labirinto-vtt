@@ -5,6 +5,7 @@ import { objetosDoComodo } from '../../regras/interior/citados'
 import { faixaLivre, type OpcoesDaFaixa } from '../../regras/interior/faixaLivre'
 import { doQuadroAoMundo, gradeDaSala, noQuadro, type MapaDaGrade } from '../../regras/interior/gradeDaSala'
 import { modeloDeInterior, type ModeloDeInterior, type PapelDaPeca } from '../../regras/interior/modelos'
+import { VARIANTE_DE_BASE, varianteDoModelo } from '../../regras/interior/variantes'
 import type { MapData, Prop, RegionPoint, TipoMobilia } from '../../types/map'
 
 /*
@@ -54,7 +55,7 @@ export interface DesenhoDaMiniatura {
   readonly postas: number
   /** Quantas peças do modelo ficaram de fora (não couberam, ou sem peça na época). */
   readonly faltou: number
-  /** O nome do arranjo sorteado, quando a regra o der (as variantes por modelo); `null` até lá. */
+  /** O nome da variante que o clique põe (`nomeDaVariante`); `null` na base do modelo. */
   readonly variante: string | null
   readonly recusa: RecusaDoInterior | null
 }
@@ -175,31 +176,13 @@ function glifoDe(p: Prop): string {
     .join('')
 }
 
-/** O `nome` de um registro (`{ nome: 'Taverna de porto' }`), ou `null`. */
-function nomeDe(coisa: unknown): string | null {
-  if (typeof coisa !== 'object' || coisa === null) return null
-  const nome: unknown = Reflect.get(coisa, 'nome')
-  return typeof nome === 'string' && nome.length > 0 ? nome : null
-}
-
 /**
- * O nome do arranjo sorteado, se a regra o expuser no resultado (`variante`: a variante com `nome`, ou o `id`/`codigo`
- * dela, procurado nas `variantes` do modelo). Lido pela forma, sem o tipo: hoje o resultado ainda não traz a variante
- * (as variantes estão chegando em `regras/interior/modelos/`), sai `null` e o cartão não mostra a linha. Quando o
- * campo chegar, o nome aparece embaixo da miniatura sem mudar a tela.
+ * O nome da variante que o arranjo usou (`ResultadoDoInterior.variante`, o id): "Casal com lareira". A base (as peças
+ * do modelo) não tem nome próprio, só o do modelo, que o cartão já mostra: `null`, e a linha não aparece.
  */
-export function nomeDaVariante(resultado: object, modelo?: ModeloDeInterior): string | null {
-  const v: unknown = Reflect.get(resultado, 'variante')
-  if (typeof v !== 'string') return nomeDe(v)
-  if (v.length === 0) return null
-  const variantes: unknown = modelo === undefined ? undefined : Reflect.get(modelo, 'variantes')
-  if (Array.isArray(variantes)) {
-    for (const variante of variantes) {
-      if (typeof variante !== 'object' || variante === null) continue
-      if (Reflect.get(variante, 'id') === v || Reflect.get(variante, 'codigo') === v) return nomeDe(variante) ?? v
-    }
-  }
-  return v
+export function nomeDaVariante(modelo: ModeloDeInterior, id: string | undefined): string | null {
+  const variante = varianteDoModelo(modelo, id)
+  return variante.id === VARIANTE_DE_BASE ? null : variante.nome
 }
 
 /** O desenho de um modelo nesta sala: o clique simulado, sem store. A mesma vez e as mesmas opções dão o mesmo. */
@@ -228,5 +211,5 @@ export function desenhoDaMiniatura(map: MapData, pedido: PedidoDoInterior): Dese
   )
   // O de chão primeiro: o tapete fica por baixo da mesa, como no mapa.
   pecas.sort((a, b) => Number(b.chao) - Number(a.chao))
-  return { pecas, postas: resultado.postos.length, faltou: resultado.faltou.length, variante: nomeDaVariante(resultado, modelo), recusa: null }
+  return { pecas, postas: resultado.postos.length, faltou: resultado.faltou.length, variante: nomeDaVariante(modelo, resultado.variante), recusa: null }
 }
