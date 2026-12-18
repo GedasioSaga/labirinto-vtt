@@ -73,7 +73,9 @@ export function useMiniaturas(salaId: string, itens: readonly ItemDaMiniatura[],
       const { map } = useMapStore.getState()
       if (!faixaFeita) {
         faixaFeita = true
-        setFaixaDesenhada(faixaDaSala(map, salaId, faixaAgora.current, fila[0]?.pedido.tirarAntes))
+        // Os do clique anterior saem pelo filtro do clique (`tirarOsSoltos`): o mantido continua ocupando casas.
+        const primeiro = fila[0]?.pedido
+        setFaixaDesenhada(faixaDaSala(map, salaId, faixaAgora.current, primeiro?.tirarAntes, primeiro?.fora))
       } else {
         const item = fila.shift()
         if (item === undefined) return

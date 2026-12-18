@@ -1,9 +1,9 @@
 import { ehMovelDoChao } from '../../lib/doMobilia/catalogo'
 import { tracosDoGlifo } from '../../lib/mobilia'
 import { mobiliarSala, type PedidoDoInterior, type RecusaDoInterior } from '../../regras/interior/aplicar'
-import { objetosDoComodo } from '../../regras/interior/citados'
+import { objetosDoComodo, tirarOsSoltos, type ListasDeFora } from '../../regras/interior/citados'
 import { faixaLivre, type OpcoesDaFaixa } from '../../regras/interior/faixaLivre'
-import { doQuadroAoMundo, gradeDaSala, noQuadro, type MapaDaGrade } from '../../regras/interior/gradeDaSala'
+import { doQuadroAoMundo, gradeDaSala, noQuadro } from '../../regras/interior/gradeDaSala'
 import { modeloDeInterior, type ModeloDeInterior, type PapelDaPeca } from '../../regras/interior/modelos'
 import { VARIANTE_DE_BASE, varianteDoModelo } from '../../regras/interior/variantes'
 import type { MapData, Prop, RegionPoint, TipoMobilia } from '../../types/map'
@@ -141,10 +141,13 @@ export function plantaDaSala(map: Pick<MapData, 'regions' | 'walls' | 'grid'>, s
   }
 }
 
-/** A faixa livre como a regra a reserva (`faixaLivre`), sem os móveis que o próximo clique tira. `null` = sem grade. */
-export function faixaDaSala(map: MapaDaGrade, salaId: string, opcoes: OpcoesDaFaixa, tirarAntes: readonly string[] = []): FaixaDaSala | null {
-  const sai = new Set(tirarAntes)
-  const base = sai.size === 0 ? map : { ...map, props: map.props.filter((p) => !sai.has(p.id)) }
+/**
+ * A faixa livre como a regra a reserva (`faixaLivre`), sem os móveis do clique anterior que o próximo clique tira. Eles
+ * saem pelo mesmo filtro do `mobiliarSala` (`tirarOsSoltos`): o que ganhou uso no meio (citado, ou com algo dentro)
+ * fica e ocupa casas, como no clique. `null` = sem grade.
+ */
+export function faixaDaSala(map: MapData, salaId: string, opcoes: OpcoesDaFaixa, tirarAntes: readonly string[] = [], fora: ListasDeFora = {}): FaixaDaSala | null {
+  const base = tirarOsSoltos(map, tirarAntes, fora).map
   const g = gradeDaSala(base, salaId)
   if (g === null) return null
   const { reservada } = faixaLivre(g, opcoes)
