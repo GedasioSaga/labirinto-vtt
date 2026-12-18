@@ -59,7 +59,9 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   ela (a célula do pincel de revelar vale), em sala de camada apagada, fora da visão ou de outra cena; nem o id
   verdadeiro, nem o total. O `n` é sorteado por aparição e por jogadora: quem sai da vista perde o número, e o
   número morto não volta logo (`aposentados`). Quem chama é `net/vidaNoHost.ts`; a prova é
-  `net/hostSession.vidaSecreta.test.ts` (no molde do `zonaOculta.test.ts`).
+  `net/hostSession.vidaSecreta.test.ts` (no molde do `zonaOculta.test.ts`). Desde a Cidade viva (C4, 18/12/2026) devolve
+  também `sentados`: os números, em ordem, dos figurantes À VISTA dela sentados (`sentadoEm.fase === 'sentado'`); o
+  assento nunca sai daqui.
 - `vidaParaJogador.ts` (R0.3): o resto da `vida` que vai à jogadora, com o mesmo ponto à vista do
   `genteParaJogador` (`pontoAVistaDela`: visão, menos teto, sala secreta fechada e zona oculta não revelada).
   - **A geometria dela (auditoria de 14/12):** o cone e a onda são REFEITOS sobre o mapa do recorte dela
