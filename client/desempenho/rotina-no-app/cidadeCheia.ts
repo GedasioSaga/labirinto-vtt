@@ -13,7 +13,7 @@
 // COMO RODA (bash, da raiz):
 //   node_modules/.bin/esbuild client/desempenho/rotina-no-app/cidadeCheia.ts --bundle --platform=node --format=cjs \
 //     --outfile=<scratch>/cidadeCheia.cjs
-//   node <scratch>/cidadeCheia.cjs semear com.labirinto.noite<...> --casas 0|10
+//   node <scratch>/cidadeCheia.cjs semear com.labirinto.noite<...> --casas 0|10 [--senta]
 //   (o medir.ts --modo peso, ver o cabeçalho dele, com --saida <pasta>)
 //   node <scratch>/cidadeCheia.cjs resumir <pasta>/medida-peso.json --casas 0 --versao B0 \
 //     --saida docs/desempenho/cidade-viva/base-B0.json
@@ -25,6 +25,7 @@ import { addDoorOnWall, addProp, addRoom } from '../../src/lib/mapFactory'
 import { serializeMap } from '../../src/lib/mapFile'
 import type { TipoMobilia } from '../../src/lib/mobilia/tipos'
 import type { MapData } from '../../src/types/map'
+import { SENTA_LIGADO } from '../../src/types/mapa/genteDeFundo'
 import { CENA_A, discoDaRotina, GRADE_DA_ROTINA } from '../mapaDaRotina'
 
 // ---------------------------------------------------------------- as casas
@@ -72,6 +73,20 @@ export function comCasas(mapa: MapData, casas: number): MapData {
   return map
 }
 
+/** Quantos figurantes cada casa ganha com `--senta` (10 casas = 30, e o pátio fica com os 50 de sempre). */
+const GENTE_POR_CASA = 3
+
+/**
+ * C3 da V2 (`--senta`): a gente que senta. Cada casa ganha uma área de 3 figurantes com o Senta ligado, ANTES das da
+ * rotina (o teto de 80 por cena enche na ordem das áreas); o pátio segue com 50, também com o Senta, e as salas 1 e 5
+ * saem para a conta fechar em 80.
+ */
+export function comSenta(mapa: MapData, casas: number): MapData {
+  const doPatio = (mapa.gente ?? []).filter((a) => a.sala === 'sala-patio').map((a) => ({ ...a, senta: { ...SENTA_LIGADO } }))
+  const dasCasas = CANTOS_DAS_CASAS.slice(0, casas).map((_, n) => ({ id: `gente-casa-${n + 1}`, sala: `casa-${n + 1}`, quantidade: GENTE_POR_CASA, senta: { ...SENTA_LIGADO } }))
+  return { ...mapa, gente: [...dasCasas, ...doPatio] }
+}
+
 // ---------------------------------------------------------------- argumentos
 
 function arg(nome: string, padrao = ''): string {
@@ -100,7 +115,8 @@ function semear(identificador: string, casas: number): void {
   for (const [caminho, original] of Object.entries(arquivos)) {
     if (!caminho.startsWith('C:/appdata/maps/')) continue
     // Sem casas, o mapa sai byte a byte igual ao do `semear.ts` (a base B0).
-    const texto = casas > 0 && caminho.endsWith('/map.json') ? serializeMap(comCasas(mapaA, casas)) : original
+    const comAsCasas = comCasas(mapaA, casas)
+    const texto = casas > 0 && caminho.endsWith('/map.json') ? serializeMap(process.argv.includes('--senta') ? comSenta(comAsCasas, casas) : comAsCasas) : original
     const destino = join(dados, caminho.slice('C:/appdata/'.length))
     mkdirSync(dirname(destino), { recursive: true })
     writeFileSync(destino, texto)
@@ -171,6 +187,7 @@ function resumir(arquivo: string, casas: number, versao: string, saida: string):
     medido_em: campo(medida, 'gerado_em'),
     fonte: arquivo,
     mesa: '80 figurantes, 30 fichas com vida, 5 jogadoras (Ana e Bia medidas, 1920x1080), 3 janelas de 60 s, a 2ª com o tiro no pátio',
+    ...(arg('nota') === '' ? {} : { nota_da_mesa: arg('nota') }),
     placa_do_mestre: campo(medida, 'placa_do_mestre'),
     placa_das_jogadoras: campo(medida, 'placa_das_jogadoras'),
     telas: campo(medida, 'telas'),
