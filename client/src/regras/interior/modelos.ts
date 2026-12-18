@@ -72,7 +72,21 @@ export type OndeFica =
        * sem corredor, encostado na parede, deixa o lojista ao lado dele, na mesma parede). O lado pedido vem sempre antes.
        */
       readonly senaoAoLado?: boolean
+      /**
+       * EM LINHA (P4 da parte 5, 18/12/2026: a bancada da cozinha): de costas na parede, colada à outra (`de`) ou a uma
+       * peça já posta que a segue (esta, ou outra `emLinha` da mesma `de`), na mesma parede (em linha) ou, no canto, na
+       * parede do lado (em L). O `lado` e o `cadaLado` não valem aqui. A cópia que precisa entrar e não acha lugar na
+       * linha vai a qualquer parede (`encostado.ts`).
+       */
+      readonly emLinha?: boolean
     }
+  /**
+   * SOB outra peça (P4 da parte 5, 18/12/2026: o tapete embaixo da cama ou do sofá). Centrado no eixo da outra (`de`),
+   * com o lado comprido ao longo da parede dela; `cobre` (0 a 1) é quanto da fundura do tapete fica embaixo dela, e o
+   * resto sai pela frente (ausente = `COBRE_DO_TAPETE`). Divide casa só com ela e com as que ficam junto ou defronte
+   * dela; é posto depois de todas e, sem a outra, não entra (nunca solto no chão). Só peça de chão (`ehDeChao`).
+   */
+  | { readonly em: 'sob'; readonly de: string; readonly cobre?: number }
 
 /**
  * Quantas peças entram por cômodo: `min` sempre (se couberem), mais uma a cada `porCasas` casas de chão do cômodo, até

@@ -1,5 +1,5 @@
 import type { VarianteDoInterior } from '../../modelos'
-import { c, CANTO, cadeiras, junto, MEDIEVAL, MEIO, MODERNO, OBRIG, oposta, PAREDE, PAREDE_LONGE, PAREDE_PERTO, peca } from './pecas'
+import { c, CANTO, cadeiras, emLinha, junto, MEDIEVAL, MEIO, MODERNO, OBRIG, oposta, PAREDE, PAREDE_LONGE, PAREDE_PERTO, peca } from './pecas'
 
 /*
  * AS VARIANTES DA COZINHA (pesquisa de 17/12, VARIACOES-CASA.md, C1 a C6). Fora, por FALTA: a pia de pedra, a tina
@@ -14,7 +14,7 @@ export const VARIANTES_DA_COZINHA: readonly VarianteDoInterior[] = [
       peca('forno', 'fogo', junto('fogo', 'leste'), [0, 1], [c('fornoDePao')]),
       peca('caldeirao', 'fogo', junto('fogo', 'sul'), [0, 1], [c('caldeirao')]),
       peca('mesas', 'bancada', MEIO, [1, 2, 20], [c('mesaDeCorte'), c('mesa')]),
-      peca('bancadas', 'bancada', PAREDE, [1, 3, 10], [c('aparador'), c('armario')]),
+      peca('bancadas', 'bancada', emLinha('fogo'), [1, 3, 10], [c('aparador'), c('armario')]),
       peca('carne', 'guarda', PAREDE, [0, 2, 14], [c('ganchoComCarne')]),
       peca('barris', 'guarda', CANTO, [0, 3, 10], [c('barril'), c('sacosDeGrao')]),
       peca('potes', 'estante', PAREDE, [0, 2, 14], [c('prateleiraDePotes')]),
@@ -39,7 +39,7 @@ export const VARIANTES_DA_COZINHA: readonly VarianteDoInterior[] = [
       peca('fogao', 'fogo', PAREDE, [1, 1], [c('fogao')], OBRIG),
       // A pia na parede de frente para o fogão: as duas filas do corredor.
       peca('pia', 'bancada', oposta('fogao'), [0, 1, 4], [c('pia', MODERNO)]),
-      peca('bancadas', 'bancada', PAREDE, [2, 4, 5], [c('armario'), c('aparador')], OBRIG),
+      peca('bancadas', 'bancada', emLinha('fogao'), [2, 4, 5], [c('armario'), c('aparador')], OBRIG),
       peca('fria', 'guarda', PAREDE_PERTO, [0, 1], [c('geladeira', MODERNO), c('barril', MEDIEVAL)]),
       peca('potes', 'estante', PAREDE, [0, 1, 10], [c('prateleiraDePotes')]),
       peca('lixo', 'guarda', CANTO, [0, 1, 12], [c('lixeiraDePedal', MODERNO)]),
@@ -49,10 +49,10 @@ export const VARIANTES_DA_COZINHA: readonly VarianteDoInterior[] = [
     id: 'cozinhaEmU', codigo: 'C4', nome: 'Cozinha em U com mesa', epoca: 'ambas', padroes: ['medio'], minimo: [4, 4], ideal: [5, 5], principal: 'fogao',
     pecas: [
       peca('fogao', 'fogo', PAREDE_LONGE, [1, 1], [c('fogao')], OBRIG),
-      peca('bancadas', 'bancada', PAREDE, [1, 4, 6], [c('armario'), c('aparador')], OBRIG),
+      peca('bancadas', 'bancada', emLinha('fogao'), [1, 4, 6], [c('armario'), c('aparador')], OBRIG),
       peca('mesa', 'mesaComCadeiras', MEIO, [1, 1], [c('mesaRedonda'), c('mesa')], { obrigatoria: true, cadeiras: cadeiras([c('cadeira')], 2, 4) }),
-      peca('cantos', 'bancada', CANTO, [0, 2, 8], [c('aparador')]),
-      peca('pia', 'bancada', PAREDE, [0, 1], [c('pia', MODERNO)]),
+      peca('cantos', 'bancada', emLinha('fogao'), [0, 2, 8], [c('aparador')]),
+      peca('pia', 'bancada', emLinha('fogao'), [0, 1], [c('pia', MODERNO)]),
       peca('fria', 'guarda', CANTO, [0, 1], [c('geladeira', MODERNO), c('barril', MEDIEVAL)]),
     ],
   },
@@ -61,8 +61,8 @@ export const VARIANTES_DA_COZINHA: readonly VarianteDoInterior[] = [
     pecas: [
       peca('fogao', 'fogo', PAREDE, [1, 1], [c('fogao')], OBRIG),
       peca('ilha', 'balcao', MEIO, [1, 1], [c('balcao')], OBRIG),
-      peca('bancadas', 'bancada', PAREDE, [2, 4, 6], [c('armario')], OBRIG),
-      peca('pia', 'bancada', PAREDE, [1, 1], [c('pia')]),
+      peca('bancadas', 'bancada', emLinha('fogao'), [2, 4, 6], [c('armario')], OBRIG),
+      peca('pia', 'bancada', emLinha('fogao'), [1, 1], [c('pia')]),
       peca('geladeira', 'guarda', CANTO, [1, 1], [c('geladeira')]),
       peca('banquetas', 'assento', junto('ilha', 'sul'), [2, 2], [c('banqueta')]),
       peca('lixo', 'guarda', CANTO, [0, 1], [c('lixeiraDePedal')]),

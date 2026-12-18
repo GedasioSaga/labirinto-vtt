@@ -1,5 +1,5 @@
 import type { VarianteDoInterior } from '../../modelos'
-import { c, CANTO, CANTO_LONGE, cadeiras, junto, MEDIEVAL, MEIO, MODERNO, EM_FILA, OBRIG, OBRIG_EM_FILA, OBRIG_UNICA, PAREDE, PAREDE_LONGE, peca } from './pecas'
+import { c, CANTO, CANTO_LONGE, cadeiras, junto, MEDIEVAL, MEIO, MODERNO, EM_FILA, OBRIG, OBRIG_EM_FILA, OBRIG_UNICA, PAREDE, PAREDE_LONGE, peca, sob } from './pecas'
 
 /*
  * AS VARIANTES DA CELA (pesquisa de 17/12, VARIACOES-CASA.md, X1 a X5). Fora, por FALTA: a caneca e o prato do
@@ -52,7 +52,7 @@ export const VARIANTES_DA_CELA: readonly VarianteDoInterior[] = [
       peca('escrita', 'mesaComCadeiras', PAREDE, [0, 1], [c('escrivaninha')], { repetivel: false, cadeiras: cadeiras([c('cadeira')], 1, 1) }),
       peca('vela', 'enfeite', junto('escrita', 'leste'), [0, 1], [c('velaNoPires')]),
       peca('bau', 'guarda', PAREDE, [0, 1], [c('bau')]),
-      peca('tapete', 'enfeite', MEIO, [0, 1, 12], [c('tapete')]),
+      peca('tapete', 'enfeite', sob('cama'), [0, 1, 12], [c('tapete')]),
     ],
   },
 ]

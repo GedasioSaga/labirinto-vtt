@@ -70,7 +70,8 @@ export const QUARTO: ModeloDeInterior = {
       obrigatoria: false,
       candidatos: [{ tipo: 'bau', padroes: ['rico', 'medio'] }, { tipo: 'caixa', padroes: ['pobre'] }],
     },
-    { id: 'tapete', papel: 'enfeite', onde: { em: 'meio' }, quantas: { min: 0, max: 1, porCasas: 16 }, obrigatoria: false, padroes: ['rico', 'medio'], candidatos: [{ tipo: 'tapete' }] },
+    // O tapete embaixo do pé da cama (P4 da parte 5, 18/12/2026; antes, no meio do chão, longe de tudo).
+    { id: 'tapete', papel: 'enfeite', onde: { em: 'sob', de: 'cama' }, quantas: { min: 0, max: 1, porCasas: 16 }, obrigatoria: false, padroes: ['rico', 'medio'], candidatos: [{ tipo: 'tapete' }] },
     { id: 'vaso', papel: 'enfeite', onde: { em: 'canto' }, quantas: { min: 0, max: 1, porCasas: 20 }, obrigatoria: false, padroes: ['rico'], candidatos: [{ tipo: 'vaso' }] },
   ],
 }
@@ -119,11 +120,12 @@ export const SALA_DE_ESTAR: ModeloDeInterior = {
     // A lareira dá a cara de sala à casa de padrão médio também (antes, só a rica), e vale no moderno (a sala vitoriana).
     { id: 'lareira', papel: 'fogo', onde: { em: 'parede' }, quantas: { min: 0, max: 1, porCasas: 20 }, obrigatoria: false, padroes: ['rico', 'medio'], candidatos: [{ tipo: 'lareira' }] },
     { id: 'piano', papel: 'enfeite', onde: { em: 'parede' }, quantas: { min: 0, max: 1, porCasas: 30 }, obrigatoria: false, padroes: ['rico'], candidatos: [{ tipo: 'piano' }] },
-    // O tapete só a partir de 20 casas (na sala pequena ele cobria o chão todo) e, no pobre, a esteira de palha.
+    // O tapete só a partir de 20 casas (na sala pequena ele cobria o chão todo) e, no pobre, a esteira de palha. Fica
+    // embaixo do sofá e da mesinha (P4 da parte 5, 18/12/2026; antes, na frente do sofá, sem nada em cima).
     {
       id: 'tapete',
       papel: 'enfeite',
-      onde: { em: 'junto', de: 'assento', lado: 'sul' },
+      onde: { em: 'sob', de: 'assento' },
       quantas: { min: 0, max: 1, porCasas: 20 },
       obrigatoria: false,
       candidatos: [{ tipo: 'tapete', padroes: ['rico', 'medio'] }, { tipo: 'esteiraDePalha', padroes: ['pobre'] }],
@@ -147,15 +149,17 @@ export const COZINHA: ModeloDeInterior = {
       obrigatoria: true,
       candidatos: [{ tipo: 'fogao' }, { tipo: 'fornoDePao', epoca: 'medieval', padroes: ['rico'] }, { tipo: 'salamandra', padroes: ['pobre'] }],
     },
+    // As bancadas e a pia numa linha só, a partir do fogão, dobrando o canto em L (P4 da parte 5, 18/12/2026; antes,
+    // cada uma numa parede).
     {
       id: 'bancada',
       papel: 'bancada',
-      onde: { em: 'parede' },
+      onde: { em: 'junto', de: 'fogao', emLinha: true },
       quantas: { min: 1, max: 3, porCasas: 10 },
       obrigatoria: true,
       candidatos: [{ tipo: 'armario', padroes: ['rico', 'medio'] }, { tipo: 'aparador', padroes: ['rico', 'medio'] }, { tipo: 'mesaDeCorte', padroes: ['pobre'] }],
     },
-    { id: 'pia', papel: 'bancada', onde: { em: 'parede' }, quantas: { min: 0, max: 1, porCasas: 9 }, obrigatoria: false, padroes: ['rico', 'medio'], candidatos: [{ tipo: 'pia' }] },
+    { id: 'pia', papel: 'bancada', onde: { em: 'junto', de: 'fogao', emLinha: true }, quantas: { min: 0, max: 1, porCasas: 9 }, obrigatoria: false, padroes: ['rico', 'medio'], candidatos: [{ tipo: 'pia' }] },
     {
       id: 'mesa',
       papel: 'mesaComCadeiras',
@@ -197,10 +201,11 @@ export const BANHEIRO: ModeloDeInterior = {
       obrigatoria: true,
       candidatos: [{ tipo: 'privada', epoca: 'medieval' }, { tipo: 'vasoSanitarioModerno', epoca: 'moderno' }],
     },
+    // A banheira no canto longe da porta, encostada em duas paredes (P4 da parte 5, 18/12/2026).
     {
       id: 'banho',
       papel: 'banheiro',
-      onde: { em: 'parede' },
+      onde: { em: 'canto', porta: 'longe' },
       quantas: { min: 0, max: 1, porCasas: 5 },
       obrigatoria: false,
       candidatos: [
@@ -230,8 +235,9 @@ export const BANHEIRO: ModeloDeInterior = {
     },
     // O tapete na frente da banheira (antes ficava solto no meio do chão); sem banheira, não entra.
     { id: 'tapete', papel: 'enfeite', onde: { em: 'junto', de: 'banho', lado: 'sul' }, quantas: { min: 0, max: 1, porCasas: 6 }, obrigatoria: false, padroes: ['rico', 'medio'], candidatos: [{ tipo: 'tapeteDeBanheiro' }] },
-    // O balde de encher a banheira, ao lado dela; o biombo e o cesto de roupa enchem o banheiro grande.
-    { id: 'balde', papel: 'guarda', onde: { em: 'junto', de: 'banho', lado: 'leste' }, quantas: { min: 0, max: 1, porCasas: 10 }, obrigatoria: false, candidatos: [{ tipo: 'balde', epoca: 'medieval' }] },
+    // O balde de encher a banheira, ao lado dela, no lado que o canto deixa livre; o biombo e o cesto de roupa enchem o
+    // banheiro grande.
+    { id: 'balde', papel: 'guarda', onde: { em: 'junto', de: 'banho', cadaLado: true }, quantas: { min: 0, max: 1, porCasas: 10 }, obrigatoria: false, candidatos: [{ tipo: 'balde', epoca: 'medieval' }] },
     { id: 'biombo', papel: 'armario', onde: { em: 'parede' }, quantas: { min: 0, max: 1, porCasas: 16 }, obrigatoria: false, padroes: ['rico', 'medio'], candidatos: [{ tipo: 'biombo', epoca: 'medieval' }] },
     {
       id: 'cesto',

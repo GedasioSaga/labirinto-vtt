@@ -12,6 +12,7 @@ import {
   ehDeChao,
   retanguloNoQuadro,
   semSobrepor,
+  sobrepoemRetangulos,
   giroPara,
   ladoGirado,
   novoEstado,
@@ -25,10 +26,11 @@ import {
   type Posicao,
 } from './colocacao'
 import { cadeirasEmVolta } from './conjunto'
+import { abreALinha, naLinha, noCanto, porSob, type OpcoesDoEncostado } from './encostado'
 import { faixaLivre, type OpcoesDaFaixa } from './faixaLivre'
 import { ajusteNaParedeTorta, cantosGirados } from './paredeTorta'
 import { BIT_DO_LADO, LADOS, OPOSTO, vizinha, type GradeDaSala, type Lado } from './gradeDaSala'
-import type { CandidatoDaPeca, ModeloDeInterior, PapelDaPeca, PecaDoModelo, VarianteDoInterior } from './modelos'
+import type { CandidatoDaPeca, ModeloDeInterior, OndeFica, PapelDaPeca, PecaDoModelo, VarianteDoInterior } from './modelos'
 import { ehRepetivel, fatorDaSalaGrande, temRepetivel, type OpcoesDaSalaGrande } from './salaGrande'
 import { VARIANTE_DE_BASE, varianteDaVez } from './variantes'
 import { dividirEmZonas, ladoDaPorta, passagensDaZona, portaPrincipal, recorteDaGrade, recortesDasZonas, zonaCompacta, type OpcoesDaDivisa } from './zonas'
@@ -71,6 +73,8 @@ const PESO_DO_EIXO = 2
 const ALEM_DA_FOLGA = 2
 /** O "junto" com `senaoAoLado`: o lado de reserva perde isto, então só entra quando o lado pedido não coube. */
 const PESO_DO_LADO_DE_RESERVA = 1000
+/** O canto de duas paredes de verdade (nenhuma é a divisa de uma zona) vale mais que a sorte (P4). */
+const PESO_DO_CANTO_DE_VERDADE = 2 * RUIDO
 /** Os dois lados da peça que ladeiam cada lado (sem giro): o de reserva do "junto" com `senaoAoLado`. */
 const LADOS_AO_LADO: Readonly<Record<Lado, readonly Lado[]>> = { norte: ['leste', 'oeste'], sul: ['leste', 'oeste'], leste: ['norte', 'sul'], oeste: ['norte', 'sul'] }
 
@@ -116,6 +120,8 @@ export interface OpcoesDoArranjo {
   readonly salaGrande?: OpcoesDaSalaGrande
   /** As zonas (a Casa inteira, `casaInteira.ts`, e a sala grande repetida): a divisa, a área e as paredes de verdade. */
   readonly casa?: OpcoesDaCasa
+  /** O encostado (P4): o tapete `sob` e a bancada `emLinha`, cada um liga e desliga (`encostado.ts`). */
+  readonly encostado?: OpcoesDoEncostado
 }
 
 /** Uma peça do modelo que ficou de fora: sem candidato para a época e o padrão, ou sem lugar na sala. */
@@ -192,6 +198,7 @@ interface Contexto {
   readonly altosNaParede: ReadonlySet<PapelDaPeca>
   /** Numa zona: a fundura mínima, em casas, do móvel de costas na divisa (`FUNDURA_NA_DIVISA`). */
   readonly funduraNaDivisa: number
+  readonly encostado: OpcoesDoEncostado
 }
 
 interface Candidata {
@@ -232,10 +239,10 @@ function distanciaAPorta(cx: Contexto, pos: Posicao): number {
   return Number.isFinite(menor) ? menor : 0
 }
 
-/** De quem a peça depende para ser posta: a outra do "junto", do "defronte" e da parede oposta. */
+/** De quem a peça depende para ser posta: a outra do "junto", do "defronte", do "sob" e da parede oposta. */
 function deQuemDepende(peca: PecaDoModelo): string | null {
   const onde = peca.onde
-  if (onde.em === 'junto' || onde.em === 'defronte') return onde.de
+  if (onde.em === 'junto' || onde.em === 'defronte' || onde.em === 'sob') return onde.de
   if (onde.em !== 'meio' && onde.em !== 'fileira' && onde.oposta !== undefined && onde.oposta !== 'porta') return onde.oposta
   return null
 }
@@ -308,6 +315,8 @@ function naParede(cx: Contexto, tipo: TipoMobilia, peca: PecaDoModelo, corredor:
       if (corredor ? !temCorredorAtras(g, pos, parede) : !encostaNoLado(g, pos, parede, verdade)) continue
       const costasNaDivisa = g.divisa !== undefined && !corredor && !encostaNoLado(g, pos, parede, true)
       if (costasNaDivisa && fundura < cx.funduraNaDivisa) continue
+      let posta = pos
+      let deVerdade = 0
       if (peca.onde.em === 'canto') {
         // O canto: as costas e um lado em encosto, e um dos dois é parede de verdade (o barril no fim da parede, rente à
         // divisa, é um canto; o cruzamento de duas divisas, no meio do piso, não).
@@ -315,10 +324,15 @@ function naParede(cx: Contexto, tipo: TipoMobilia, peca: PecaDoModelo, corredor:
         const ladoB = LADOS[(LADOS.indexOf(parede) + 3) % 4]
         if (!encostaNoLado(g, pos, ladoA) && !encostaNoLado(g, pos, ladoB)) continue
         if (costasNaDivisa && !encostaNoLado(g, pos, ladoA, true) && !encostaNoLado(g, pos, ladoB, true)) continue
+        // P4 (18/12/2026): a peça anda até a parede do lado (a de verdade primeiro), e o canto de duas paredes de verdade
+        // vale mais que o da divisa (a banheira da sala grande ficava rente à divisa, no meio do chão).
+        const lado = [ladoA, ladoB].find((l) => encostaNoLado(g, pos, l, true)) ?? (encostaNoLado(g, pos, ladoA) ? ladoA : ladoB)
+        posta = noCanto(tipo, pos, lado)
+        deVerdade = !costasNaDivisa && encostaNoLado(g, pos, lado, true) ? PESO_DO_CANTO_DE_VERDADE : 0
       }
       const meio = noMeioDaParede ? -PESO_DO_MEIO_DA_PAREDE * foraDoMeio(g, pos, parede) : 0
       const defronte = oposta === null || oposta.lado !== parede ? 0 : PESO_DA_OPOSTA - (oposta.ref === undefined ? 0 : PESO_DO_EIXO * foraDoEixo(pos, oposta.ref.pos, parede))
-      out.push({ pos, costas: parede, nota: notaDaPorta(cx, pos, peca.onde.porta) + meio + defronte + cx.sorte() * RUIDO })
+      out.push({ pos: posta, costas: parede, nota: notaDaPorta(cx, pos, peca.onde.porta) + meio + defronte + deVerdade + cx.sorte() * RUIDO })
     }
   }
   return out
@@ -326,7 +340,7 @@ function naParede(cx: Contexto, tipo: TipoMobilia, peca: PecaDoModelo, corredor:
 
 function noMeio(cx: Contexto, tipo: TipoMobilia, peca: PecaDoModelo): Candidata[] {
   const g = cx.e.grade
-  const porta = peca.onde.em === 'junto' || peca.onde.em === 'defronte' ? undefined : peca.onde.porta
+  const porta = peca.onde.em === 'junto' || peca.onde.em === 'defronte' || peca.onde.em === 'sob' ? undefined : peca.onde.porta
   const out: Candidata[] = []
   const t = tamanhoEmCasas(tipo)
   const giros: GiroReto[] = Math.abs(t.largura - t.altura) < 1e-6 ? [0] : [0, 90]
@@ -549,7 +563,8 @@ function candidatasDa(cx: Contexto, item: Item, modelo: ModeloDeInterior, corred
   switch (peca.onde.em) {
     case 'parede':
     case 'canto': {
-      const todas = naParede(cx, tipo, peca, corredor)
+      const naParedeDela = naParede(cx, tipo, peca, corredor)
+      const todas = deixaOCanto(cx, peca, modelo, cx.encostado.bancadaEmLinha === false ? naParedeDela : abreALinha(cx.e, peca, modelo.pecas, naParedeDela))
       if (!camaSozinha(peca, tipo)) return todas
       // A segunda cama vai a outra parede (ou fica de fora): camas lado a lado têm cara de dormitório.
       const comCama = paredesComCama(cx, modelo)
@@ -560,12 +575,40 @@ function candidatasDa(cx: Contexto, item: Item, modelo: ModeloDeInterior, corred
       return cx.altosNaParede.has(peca.papel) ? naParede(cx, tipo, { ...peca, onde: { em: 'parede' } }, corredor) : noMeio(cx, tipo, peca)
     case 'fileira':
       return emFileira(cx, tipo, modelo.principal)
-    case 'junto':
-      return juntoDe(cx, tipo, peca)
+    case 'junto': {
+      if (peca.onde.emLinha !== true) return juntoDe(cx, tipo, peca)
+      // A bancada em linha (P4): as posições de parede, só as coladas à linha; com a regra desligada, qualquer parede.
+      const naParedeDela = naParede(cx, tipo, { ...peca, onde: NA_PAREDE }, corredor)
+      return cx.encostado.bancadaEmLinha === false ? naParedeDela : naLinha(cx.e, tipo, peca, modelo.pecas, naParedeDela)
+    }
     case 'defronte':
       return defronteDe(cx, tipo, peca)
+    case 'sob':
+      // Só com o tapete `sob` desligado (ligado, `porUmaDoTipo` o põe por `porSob`): vai ao meio, como antes.
+      return noMeio(cx, tipo, peca)
   }
 }
+
+/**
+ * A peça de parede não toma o canto de duas paredes de verdade que uma peça de canto do mesmo papel ainda vai pedir
+ * (P4, 18/12/2026: a privada, a principal, ficava no único canto de verdade da zona do banheiro, e a banheira ia ao
+ * canto da divisa, no meio do chão). Só perde nota: sem outro lugar, fica com o canto.
+ */
+function deixaOCanto(cx: Contexto, peca: PecaDoModelo, modelo: ModeloDeInterior, candidatas: readonly Candidata[]): Candidata[] {
+  if (peca.onde.em !== 'parede') return [...candidatas]
+  const pendente = modelo.pecas.some((p) => p.onde.em === 'canto' && p.papel === peca.papel && p.id !== peca.id && !cx.e.colocadas.some((c) => c.peca === p.id))
+  if (!pendente) return [...candidatas]
+  const g = cx.e.grade
+  return candidatas.map((c) => {
+    if (c.costas === undefined || !encostaNoLado(g, c.pos, c.costas, true)) return c
+    const ladoA = LADOS[(LADOS.indexOf(c.costas) + 1) % 4]
+    const ladoB = LADOS[(LADOS.indexOf(c.costas) + 3) % 4]
+    return encostaNoLado(g, c.pos, ladoA, true) || encostaNoLado(g, c.pos, ladoB, true) ? { ...c, nota: c.nota - PESO_DO_CANTO_DE_VERDADE } : c
+  })
+}
+
+/** O "onde" da peça em linha que não achou lugar na linha, e o da regra desligada: qualquer parede. */
+const NA_PAREDE: OndeFica = { em: 'parede' }
 
 /** As cadeiras da mesa, pela quantidade escolhida. */
 function quantasCadeiras(peca: PecaDoModelo, opcoes: OpcoesDoArranjo): { min: number; max: number } {
@@ -582,6 +625,13 @@ function quantasCadeiras(peca: PecaDoModelo, opcoes: OpcoesDoArranjo): { min: nu
  */
 function porUma(cx: Contexto, item: Item, modelo: ModeloDeInterior, opcoes: OpcoesDoArranjo, precisa = false): boolean {
   if (item.tipos.some((tipo) => porUmaDoTipo(cx, { ...item, tipo }, modelo, opcoes))) return true
+  // A bancada em linha que precisa entrar e não achou lugar colado à linha vai a qualquer parede, antes de faltar.
+  // Primeiro numa parede de verdade; a divisa de uma zona, por último.
+  if (precisa && item.peca.onde.em === 'junto' && item.peca.onde.emLinha === true) {
+    const solta: Item = { ...item, peca: { ...item.peca, onde: NA_PAREDE } }
+    const deVerdade: Contexto = { ...cx, paredeDeVerdade: new Set([...cx.paredeDeVerdade, item.peca.papel]) }
+    for (const daVez of [deVerdade, cx]) if (solta.tipos.some((tipo) => porUmaDoTipo(daVez, { ...solta, tipo }, modelo, opcoes))) return true
+  }
   if (!precisa || (!cx.paredeDeVerdade.has(item.peca.papel) && !cx.altosNaParede.has(item.peca.papel) && cx.funduraNaDivisa === 0)) return false
   const naDivisa: Contexto = { ...cx, paredeDeVerdade: new Set(), altosNaParede: new Set(), funduraNaDivisa: 0 }
   return item.tipos.some((tipo) => porUmaDoTipo(naDivisa, { ...item, tipo }, modelo, opcoes))
@@ -589,6 +639,8 @@ function porUma(cx: Contexto, item: Item, modelo: ModeloDeInterior, opcoes: Opco
 
 /** Uma cópia da peça no tipo `item.tipo`: as posições na ordem da nota, até o teto de tentativas. Devolve se entrou. */
 function porUmaDoTipo(cx: Contexto, item: Item, modelo: ModeloDeInterior, opcoes: OpcoesDoArranjo): boolean {
+  // O tapete `sob` (P4) tem conferência própria: divide casa com o jogo da peça de referência (`encostado.ts`).
+  if (item.peca.onde.em === 'sob' && cx.encostado.tapeteSob !== false) return porSob(cx.e, item.peca, item.tipo, modelo.pecas, cx.sorte, cx.encostado)
   const chao = ehDeChao(item.tipo)
   const corredores = item.peca.papel === 'balcao' && item.peca.onde.em === 'parede' ? [true, false] : [false]
   const cadeira = item.peca.cadeiras === undefined ? null : candidatoDaPeca(item.peca.cadeiras.candidatos, opcoes.epoca ?? EPOCA_PADRAO, opcoes.padrao ?? PADRAO_PADRAO, cx.sorte)
@@ -627,10 +679,12 @@ function ordemDasPecas(modelo: ModeloDeInterior, itens: readonly Item[]): Item[]
     const t = tamanhoEmCasas(it.tipo)
     return t.largura * t.altura
   }
+  // O tapete `sob` vai por último: depois da peça dele e de tudo o que fica junto ou defronte dela (P4).
+  const sob = (it: Item): boolean => it.peca.onde.em === 'sob'
   const principal = itens.filter((it) => it.peca.id === modelo.principal)
-  const obrigatorias = itens.filter((it) => it.peca.obrigatoria && it.peca.id !== modelo.principal).sort((a, b) => area(b) - area(a))
-  const resto = itens.filter((it) => !it.peca.obrigatoria && it.peca.id !== modelo.principal)
-  const fila = [...principal, ...obrigatorias, ...resto]
+  const obrigatorias = itens.filter((it) => it.peca.obrigatoria && it.peca.id !== modelo.principal && !sob(it)).sort((a, b) => area(b) - area(a))
+  const resto = itens.filter((it) => !it.peca.obrigatoria && it.peca.id !== modelo.principal && !sob(it))
+  const fila = [...principal, ...obrigatorias, ...resto, ...itens.filter((it) => sob(it) && it.peca.id !== modelo.principal)]
   const out: Item[] = []
   const postos = new Set<string>()
   for (let volta = 0; volta < fila.length && out.length < fila.length; volta += 1) {
@@ -757,7 +811,10 @@ function pecasNaParede(grade: GradeDaSala, colocadas: readonly Colocada[]): Peca
     return cantosGirados({ x: (r.x1 + r.x2) / 2, y: (r.y1 + r.y2) / 2 }, (r.x2 - r.x1) / 2, (r.y2 - r.y1) / 2, 0)
   })
   return colocadas.map((c, k) => {
-    const ajuste = ajusteNaParedeTorta(grade, c, finais.filter((_, j) => j !== k))
+    // O tapete que já está embaixo da peça (o `sob`, P4) não a impede de andar até a parede torta.
+    const daPeca = retanguloNoQuadro(c.tipo, c.pos)
+    const embaixo = (j: number): boolean => colocadas[j].chao && sobrepoemRetangulos(daPeca, retanguloNoQuadro(colocadas[j].tipo, colocadas[j].pos))
+    const ajuste = ajusteNaParedeTorta(grade, c, finais.filter((_, j) => j !== k && !embaixo(j)))
     if (ajuste !== null) {
       const r = retanguloNoQuadro(c.tipo, c.pos)
       finais[k] = cantosGirados({ x: (r.x1 + r.x2) / 2 + ajuste.dx, y: (r.y1 + r.y2) / 2 + ajuste.dy }, (r.x2 - r.x1) / 2, (r.y2 - r.y1) / 2, ajuste.graus)
@@ -802,6 +859,7 @@ export function arranjar(grade: GradeDaSala, modeloDaEscolha: ModeloDeInterior, 
     paredeDeVerdade: new Set(grade.divisa === undefined ? [] : (opcoes.casa?.paredeDeVerdade ?? PAREDE_DE_VERDADE)),
     altosNaParede: new Set(grade.divisa === undefined ? [] : (opcoes.casa?.altosNaParede ?? ALTOS_NA_PAREDE)),
     funduraNaDivisa: grade.divisa === undefined ? 0 : limitarNaFaixa(opcoes.casa?.funduraNaDivisa ?? FUNDURA_NA_DIVISA.padrao, FUNDURA_NA_DIVISA),
+    encostado: opcoes.encostado ?? {},
   }
   // O meio vazio (a nave da capela sem bancos, o lugar do cavalo no ferrador): nenhum móvel a esta folga da parede.
   if (variante.meioLivre !== undefined) for (let i = 0; i < grade.dentro.length; i += 1) if (cx.folga[i] >= variante.meioLivre) e.reservada[i] = 1

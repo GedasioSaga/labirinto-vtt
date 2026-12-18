@@ -84,4 +84,8 @@ export const cadaLado = (de: string): OndeFica => ({ em: 'junto', de, cadaLado: 
 /** Atrás da outra (o lado norte, o de quem atende no balcão) e, sem lugar ali, ao lado dela: o lojista. */
 export const atrasSenaoAoLado = (de: string): OndeFica => ({ em: 'junto', de, lado: 'norte', senaoAoLado: true })
 export const defronte = (de: string, folga?: number): OndeFica => (folga === undefined ? { em: 'defronte', de } : { em: 'defronte', de, folga })
+/** Embaixo da outra (P4, 18/12/2026): o tapete sob a cama ou o sofá. `cobre` (0 a 1): quanto dele fica embaixo dela. */
+export const sob = (de: string, cobre?: number): OndeFica => (cobre === undefined ? { em: 'sob', de } : { em: 'sob', de, cobre })
+/** Em linha com a outra (P4, 18/12/2026): a bancada colada ao fogão ou à bancada de antes, na parede, ou em L no canto. */
+export const emLinha = (de: string): OndeFica => ({ em: 'junto', de, emLinha: true })
 export const oposta = (a: string, porta?: 'longe' | 'perto'): OndeFica => (porta === undefined ? { em: 'parede', oposta: a } : { em: 'parede', oposta: a, porta })

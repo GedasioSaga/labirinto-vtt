@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { arranjar, type Arranjo } from './arranjo'
 import { faixaLivre } from './faixaLivre'
-import { BIT_DO_LADO, cantosDoObjeto, doMundoAoQuadro, LADOS, noPoligono, OPOSTO, vizinha, type GradeDaSala, gradeDaSala } from './gradeDaSala'
+import { BIT_DO_LADO, cantosDoObjeto, doMundoAoQuadro, LADOS, noPoligono, OPOSTO, vizinha, type GradeDaSala, gradeDaSala, type Lado } from './gradeDaSala'
 import { dividirEmZonas, recortesDasZonas } from './zonas'
-import { MODELOS_DE_INTERIOR, modeloDeInterior, type ModeloDeInterior, type PapelDaPeca } from './modelos'
+import { MODELOS_DE_INTERIOR, modeloDeInterior, type ModeloDeInterior, type PecaDoModelo } from './modelos'
 import { EPOCAS, PADROES_DA_ZONA } from '../../types/mapa/epoca'
 import { formaDeL, retangulo, salaDeProva, salaGrandeSorteada, salaSorteada, type SalaDeProva } from './salasDeProva.fixture'
 import { ehMovelDoChao } from '../../lib/doMobilia/catalogo'
@@ -11,6 +11,7 @@ import type { RegionPoint } from '../../types/map'
 import { tocaACaixa } from './paredeTorta'
 import { varianteDoModelo } from './variantes'
 import { arranjarNaSala } from './casaInteira'
+import { jogoDe } from './encostado'
 import { CASA_INTEIRA } from './modelos/casaInteira'
 
 /*
@@ -98,21 +99,37 @@ interface Defeitos {
   semChegada: number
 }
 
+/** A peça do modelo que pôs cada peça posta, as peças da variante dela e o modelo (na Casa inteira, os da zona). */
+interface DonoDaPeca {
+  readonly peca: PecaDoModelo | undefined
+  readonly daVariante: readonly PecaDoModelo[]
+  readonly modelo: string
+}
+
 /**
- * O papel de cada peça posta, pela variante que a pôs. Na Casa inteira, pela zona: as peças saem zona a zona, na ordem
- * de `Arranjo.zonas`, e cada zona diz o modelo e a variante dela (sem isso, a mesa cercada de cadeiras da cozinha
- * contava como "sem chegada").
+ * A peça do modelo de cada peça posta, pela variante que a pôs. Na Casa inteira, pela zona: as peças saem zona a zona,
+ * na ordem de `Arranjo.zonas`, e cada zona diz o modelo e a variante dela (sem isso, a mesa cercada de cadeiras da
+ * cozinha contava como "sem chegada").
  */
-function papeisDasPecas(modelo: ModeloDeInterior, arranjo: Arranjo): (PapelDaPeca | undefined)[] {
-  const papel = (m: ModeloDeInterior | undefined, variante: string | undefined, peca: string): PapelDaPeca | undefined =>
-    m === undefined ? undefined : varianteDoModelo(m, variante).pecas.find((x) => x.id === peca.split(':')[0])?.papel
-  if (arranjo.zonas === undefined) return arranjo.pecas.map((p) => papel(modelo, arranjo.variante, p.peca))
-  const out: (PapelDaPeca | undefined)[] = []
+function donosDasPecas(modelo: ModeloDeInterior, arranjo: Arranjo): DonoDaPeca[] {
+  const dono = (m: ModeloDeInterior | undefined, variante: string | undefined, peca: string): DonoDaPeca => {
+    const daVariante = m === undefined ? [] : varianteDoModelo(m, variante).pecas
+    return { peca: daVariante.find((x) => x.id === peca.split(':')[0]), daVariante, modelo: m?.id ?? '' }
+  }
+  if (arranjo.zonas === undefined) return arranjo.pecas.map((p) => dono(modelo, arranjo.variante, p.peca))
+  const out: DonoDaPeca[] = []
   for (const z of arranjo.zonas) {
     const daZona = modeloDeInterior(z.modelo)
-    for (let k = 0; k < z.pecas; k += 1) out.push(papel(daZona, z.variante, arranjo.pecas[out.length].peca))
+    for (let k = 0; k < z.pecas; k += 1) out.push(dono(daZona, z.variante, arranjo.pecas[out.length].peca))
   }
   return out
+}
+
+/** O tapete `sob` pode dividir o chão com o móvel: o móvel é do jogo da peça de referência do tapete (`jogoDe`, P4). */
+function sobOJogo(donos: readonly DonoDaPeca[], arranjo: Arranjo, chao: number, movel: number): boolean {
+  const onde = donos[chao].peca?.onde
+  if (onde === undefined || onde.em !== 'sob') return false
+  return jogoDe(onde.de, donos[chao].daVariante).has(arranjo.pecas[movel].peca.split(':')[0])
 }
 
 /** Confere um arranjo pelos móveis que saem dele. */
@@ -131,6 +148,7 @@ function conferir(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Arranjo)
   const bloqueada = new Uint8Array(g.dentro.length)
   const casasDe: number[][] = []
   const cantosDe = arranjo.pecas.map((p) => cantosNaGrade(g, p))
+  const donos = donosDasPecas(modelo, arranjo)
   arranjo.pecas.forEach((p, k) => {
     const casas = casasDoMovel(g, cantosDe[k])
     casasDe.push(casas)
@@ -140,8 +158,10 @@ function conferir(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Arranjo)
     for (let j = 0; j < k; j += 1) {
       if (!sobrepoem(cantosDe[k], cantosDe[j])) continue
       const chao = Number(ehMovelDoChao(p.tipo)) + Number(ehMovelDoChao(arranjo.pecas[j].tipo))
-      if (chao === 1) d.chaoSobMovel += 1
-      else d.sobreposta += 1
+      // O tapete `sob` (P4) fica embaixo da peça de referência e do jogo dela; embaixo de outro móvel, é defeito.
+      const [oDoChao, oMovel] = ehMovelDoChao(p.tipo) ? [k, j] : [j, k]
+      if (chao === 1 && !sobOJogo(donos, arranjo, oDoChao, oMovel)) d.chaoSobMovel += 1
+      else if (chao !== 1) d.sobreposta += 1
     }
     if (ehMovelDoChao(p.tipo)) return
     for (const i of casas) {
@@ -164,9 +184,8 @@ function conferir(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Arranjo)
     }
   }
   for (const porta of g.portas) if (alcancada[porta.ancora] === 0) d.portaSemCaminho += 1
-  const papeis = papeisDasPecas(modelo, arranjo)
   arranjo.pecas.forEach((p, k) => {
-    const papel = papeis[k]
+    const papel = donos[k].peca?.papel
     // A mesa se usa pelas cadeiras em volta: quem precisa de chegada é a cadeira (o id dela termina em ':cadeira').
     const mesaCercada = papel === 'mesaComCadeiras' && !p.peca.endsWith(':cadeira')
     if (ehMovelDoChao(p.tipo) || papel === 'enfeite' || mesaCercada) return
@@ -179,6 +198,175 @@ function conferir(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Arranjo)
   return d
 }
 
+/**
+ * O "ENCOSTADO" (P4 da parte 5, 18/12/2026; o dono: "um monte de objeto aleatório"). Medido nos móveis como vão ao
+ * mapa, contra as paredes de verdade da sala (a divisa da Casa inteira não conta como parede):
+ * - o tapete (`tapete`, `esteiraDePalha` de enfeite; o de banheiro fica de fora) com um móvel em cima: pelo menos 25%
+ *   da pegada do móvel sobre ele; só nos arranjos com cama ou sofá;
+ * - a cama (fora o berço) com a cabeceira rente a uma parede;
+ * - a banheira e a tina únicas (a fila de tinas do banheiro coletivo fica de fora) rentes a duas paredes, no canto;
+ * - na cozinha com bancada: toda bancada de parede com as costas na parede, e o fogão, as bancadas e a pia de parede
+ *   numa linha só ou num L (cada uma colada a outra); a peça `oposta` (a pia da cozinha corredor) abre a 2ª linha.
+ */
+interface Encostado {
+  tapetes: number
+  tapetesSoltos: number
+  camas: number
+  camasNaParede: number
+  /** Só as camas que não ficam em fila (`PecaDoModelo.emFila`): a cama do quarto, uma por parede. */
+  camasSos: number
+  camasSosNaParede: number
+  banhos: number
+  banhosNoCanto: number
+  cozinhas: number
+  cozinhasEmLinha: number
+  exemplos: string[]
+}
+
+interface Caixa {
+  readonly x1: number
+  readonly y1: number
+  readonly x2: number
+  readonly y2: number
+}
+
+function caixaNaGrade(g: GradeDaSala, p: Arranjo['pecas'][number]): Caixa {
+  const cantos = cantosNaGrade(g, p)
+  const xs = cantos.map((c) => c.x)
+  const ys = cantos.map((c) => c.y)
+  return { x1: Math.min(...xs), y1: Math.min(...ys), x2: Math.max(...xs), y2: Math.max(...ys) }
+}
+
+const areaDa = (c: Caixa): number => Math.max(0, c.x2 - c.x1) * Math.max(0, c.y2 - c.y1)
+const sobreposicao = (a: Caixa, b: Caixa): number => Math.max(0, Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1)) * Math.max(0, Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1))
+
+/** O lado `lado` da caixa está rente a parede lisa da sala, em todas as casas dele (folga de 0,1 casa; 1 px já sai em `cantosNaGrade`). */
+function renteAParede(g: GradeDaSala, cx: Caixa, lado: Lado): boolean {
+  const borda = lado === 'norte' ? cx.y1 : lado === 'sul' ? cx.y2 : lado === 'oeste' ? cx.x1 : cx.x2
+  const linha = Math.round(borda)
+  if (Math.abs(borda - linha) > 0.1) return false
+  const horizontal = lado === 'norte' || lado === 'sul'
+  const [de, ate] = horizontal ? [cx.x1, cx.x2] : [cx.y1, cx.y2]
+  const casa = lado === 'norte' || lado === 'oeste' ? linha : linha - 1
+  for (let k = Math.floor(de + 0.1); k <= Math.ceil(ate - 0.1) - 1; k += 1) {
+    const i = horizontal ? casa * g.colunas + k : k * g.colunas + casa
+    if (k < 0 || casa < 0 || (horizontal ? k >= g.colunas || casa >= g.linhas : k >= g.linhas || casa >= g.colunas)) return false
+    if (g.dentro[i] === 0 || (g.encosto[i] & BIT_DO_LADO[lado]) === 0) return false
+  }
+  return true
+}
+
+/** O lado do quadro para onde vai o norte da peça (as costas, a cabeceira), pelo giro dela menos o do quadro. */
+function costasNoQuadro(g: GradeDaSala, p: Arranjo['pecas'][number]): Lado {
+  const passos = Math.round((((p.giro - g.quadro.giro) % 360) + 360) % 360 / 90) % 4
+  return LADOS[passos]
+}
+
+/** As duas caixas se tocam (folga até 0,1 casa) num lado, com mais de 0,05 casa de lado comum. */
+function seTocam(a: Caixa, b: Caixa): boolean {
+  const vaoX = Math.max(a.x1 - b.x2, b.x1 - a.x2)
+  const vaoY = Math.max(a.y1 - b.y2, b.y1 - a.y2)
+  return (vaoX <= 0.1 && -vaoY > 0.05) || (vaoY <= 0.1 && -vaoX > 0.05)
+}
+
+/** As duas peças de costas na mesma parede, na mesma linha, com só porta (casas sem encosto) entre elas, até 3 casas. */
+function doOutroLadoDaPorta(g: GradeDaSala, a: Caixa, b: Caixa, costasA: Lado, costasB: Lado): boolean {
+  if (costasA !== costasB) return false
+  const horizontal = costasA === 'norte' || costasA === 'sul'
+  const fundoA = costasA === 'norte' ? a.y1 : costasA === 'sul' ? a.y2 : costasA === 'oeste' ? a.x1 : a.x2
+  const fundoB = costasA === 'norte' ? b.y1 : costasA === 'sul' ? b.y2 : costasA === 'oeste' ? b.x1 : b.x2
+  if (Math.abs(fundoA - fundoB) > 0.1) return false
+  const [a1, a2, b1, b2] = horizontal ? [a.x1, a.x2, b.x1, b.x2] : [a.y1, a.y2, b.y1, b.y2]
+  // As casas do vão: as que nenhuma das duas toca (a peça andada até a outra da linha entra na casa de fora do bloco).
+  const [de, ate] = a2 <= b1 + 0.1 ? [Math.ceil(a2 - 0.1), Math.floor(b1 + 0.1)] : b2 <= a1 + 0.1 ? [Math.ceil(b2 - 0.1), Math.floor(a1 + 0.1)] : [0, 0]
+  if (ate - de < 1 || ate - de > 3) return false
+  const linha = Math.round(fundoA)
+  const fixa = costasA === 'norte' || costasA === 'oeste' ? linha : linha - 1
+  for (let k = de; k < ate; k += 1) {
+    const i = horizontal ? fixa * g.colunas + k : k * g.colunas + fixa
+    if (g.dentro[i] === 0 || (g.encosto[i] & BIT_DO_LADO[costasA]) !== 0) return false
+  }
+  return true
+}
+
+const BANHOS = new Set<string>(['banheira', 'tinaDeMadeira', 'banheiraModerna'])
+
+function medirEncostado(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Arranjo, m: Encostado, comuns: boolean): void {
+  const g = gradeDaSala(sala.mapa, sala.salaId)
+  if (g === null) return
+  const donos = donosDasPecas(modelo, arranjo)
+  const caixas = arranjo.pecas.map((p) => caixaNaGrade(g, p))
+  const nome = `${modelo.nome} (${arranjo.variante}) na ${sala.nome}`
+  const exemplo = (texto: string): void => {
+    if (m.exemplos.length < 8) m.exemplos.push(`${nome}: ${texto}`)
+  }
+  arranjo.pecas.forEach((p, k) => {
+    const dono = donos[k]
+    const comCamaOuSofa = dono.daVariante.some((x) => x.papel === 'cama' || x.candidatos.some((c) => c.tipo === 'sofa'))
+    if (dono.peca?.papel === 'enfeite' && (p.tipo === 'tapete' || p.tipo === 'esteiraDePalha') && comCamaOuSofa) {
+      m.tapetes += 1
+      const emCima = arranjo.pecas.some((q, j) => j !== k && !ehMovelDoChao(q.tipo) && sobreposicao(caixas[k], caixas[j]) >= 0.25 * areaDa(caixas[j]) - 1e-6)
+      if (!emCima) {
+        m.tapetesSoltos += 1
+        exemplo(`tapete solto (${dono.peca.id})`)
+      }
+    }
+    if (!comuns) return
+    if (dono.peca?.papel === 'cama' && p.tipo !== 'berco') {
+      const naParede = renteAParede(g, caixas[k], costasNoQuadro(g, p))
+      m.camas += 1
+      if (naParede) m.camasNaParede += 1
+      // A cama em fila (o dormitório, o alojamento, a cela coletiva) se repete na sala grande, cabeceira com cabeceira na
+      // divisa do meio: a fila da enfermaria. A conta da meta é a da cama "uma por parede".
+      if (dono.peca.emFila === true) return
+      m.camasSos += 1
+      if (naParede) m.camasSosNaParede += 1
+      else exemplo(`cama sem a cabeceira na parede (${p.tipo})`)
+    }
+    if (dono.modelo === 'banheiro' && BANHOS.has(p.tipo) && dono.peca?.quantas.max === 1) {
+      m.banhos += 1
+      const rente = LADOS.filter((lado) => renteAParede(g, caixas[k], lado))
+      if (rente.some((a) => rente.some((b) => a !== b && a !== OPOSTO[b]))) m.banhosNoCanto += 1
+      else exemplo(`${p.tipo} fora do canto`)
+    }
+  })
+  if (!comuns || !donos.some((d) => d.modelo === 'cozinha')) return
+  // A cozinha: as peças de trabalho de parede (fogo e bancada que não ficam no meio), as que estão rentes à parede.
+  const deParede = arranjo.pecas.map((_, k) => k).filter((k) => {
+    const pk = donos[k].peca
+    return pk !== undefined && (pk.papel === 'bancada' || pk.papel === 'fogo') && pk.onde.em !== 'meio'
+  })
+  const bancadas = deParede.filter((k) => donos[k].peca?.papel === 'bancada')
+  if (bancadas.length === 0) return
+  m.cozinhas += 1
+  const rentes = deParede.filter((k) => renteAParede(g, caixas[k], costasNoQuadro(g, arranjo.pecas[k])))
+  const soltas = bancadas.filter((k) => !rentes.includes(k))
+  // As linhas: os pedaços ligados por peças que se tocam, ou na mesma parede com só uma porta entre elas. Conta só a
+  // linha que tem bancada (o forno do outro lado da cozinha não é linha de bancada).
+  const ligadas = (a: number, b: number): boolean => seTocam(caixas[a], caixas[b]) || doOutroLadoDaPorta(g, caixas[a], caixas[b], costasNoQuadro(g, arranjo.pecas[a]), costasNoQuadro(g, arranjo.pecas[b]))
+  const grupo = new Map<number, number>()
+  let linhas = 0
+  for (const k of rentes) {
+    if (grupo.has(k)) continue
+    const fila = [k]
+    grupo.set(k, -1)
+    for (let i = 0; i < fila.length; i += 1) {
+      for (const j of rentes) {
+        if (grupo.has(j) || !ligadas(fila[i], j)) continue
+        grupo.set(j, -1)
+        fila.push(j)
+      }
+    }
+    if (fila.some((j) => bancadas.includes(j))) linhas += 1
+  }
+  const opostas = rentes.filter((k) => {
+    const onde = donos[k].peca?.onde
+    return donos[k].peca?.papel === 'bancada' && onde !== undefined && (onde.em === 'parede' || onde.em === 'canto') && onde.oposta !== undefined
+  }).length
+  if (soltas.length === 0 && linhas <= 1 + opostas) m.cozinhasEmLinha += 1
+  else exemplo(`cozinha com ${soltas.length} bancada(s) fora da parede e ${linhas} linha(s) (${rentes.map((k) => arranjo.pecas[k].peca).join(' ')})`)
+}
+
 describe('arranjo dos interiores (I1 e I2, os 12 modelos)', () => {
   it('teste 1, nunca bloqueia porta: 200 sementes, 12 modelos nas 2 épocas e 3 padrões, salas de 3x3 a 20x20 e em L, de 1 a 4 portas; e a Casa inteira em salas de 96 casas para cima', () => {
     const total: Defeitos = { fora: 0, sobreposta: 0, chaoSobMovel: 0, naFaixa: 0, portaSemCaminho: 0, semChegada: 0 }
@@ -186,6 +374,7 @@ describe('arranjo dos interiores (I1 e I2, os 12 modelos)', () => {
     let pecas = 0
     const versoes = new Set<string>()
     const divisas = { pares: 0, comCostas: 0, desencontradas: 0 }
+    const enc: Encostado = { tapetes: 0, tapetesSoltos: 0, camas: 0, camasNaParede: 0, camasSos: 0, camasSosNaParede: 0, banhos: 0, banhosNoCanto: 0, cozinhas: 0, cozinhasEmLinha: 0, exemplos: [] }
     for (let semente = 1; semente <= 200; semente += 1) {
       const sala = salaSorteada(semente)
       // A Casa inteira só aparece na sala de 96 casas livres para cima: a dela é outra, do mesmo sorteio.
@@ -208,9 +397,12 @@ describe('arranjo dos interiores (I1 e I2, os 12 modelos)', () => {
           const d = conferir(daVez, modelo, arranjo)
           for (const chave of Object.keys(total) as (keyof Defeitos)[]) total[chave] += d[chave]
           if (Object.values(d).some((v) => v > 0) && exemplos.length < 5) exemplos.push(`${modelo.nome} (${arranjo.variante}) na ${daVez.nome}, semente ${semente}: ${JSON.stringify(d)}`)
+          medirEncostado(daVez, modelo, arranjo, enc, modelo.casaInteira !== true)
         }
       }
     }
+    const { exemplos: foraDoLugar, ...numeros } = enc
+    console.info(`encostado (P4): ${JSON.stringify(numeros)}`)
     expect(exemplos).toEqual([])
     expect(total).toEqual({ fora: 0, sobreposta: 0, chaoSobMovel: 0, naFaixa: 0, portaSemCaminho: 0, semChegada: 0 })
     expect(pecas).toBeGreaterThan(200 * 12 * 2)
@@ -219,6 +411,20 @@ describe('arranjo dos interiores (I1 e I2, os 12 modelos)', () => {
     // As costas na divisa ficam frente a frente nas duas zonas, e a divisa aceita costas de verdade (não é vazio).
     expect(divisas.desencontradas, `costas desencontradas na divisa (de ${divisas.pares} pares)`).toBe(0)
     expect(divisas.comCostas).toBeGreaterThan(divisas.pares / 4)
+    // O encostado (P4, metas escritas antes de codar): nenhum tapete solto, 90% das camas com a cabeceira na parede, 90%
+    // das banheiras no canto e 100% das cozinhas com as bancadas numa linha ou num L. Antes do P4 (18/12): 613 de 613
+    // tapetes soltos, 1564 de 1855 camas na parede (a fila na sala grande, 285 delas, fica na divisa do meio), 6 de 95
+    // banhos no canto e 15 de 145 cozinhas em linha. Depois: 0 de 606, 219 de 230 camas sós (1564 de 1860 com a fila),
+    // 93 de 94 banhos (a que falta é a da zona do meio da sala de 18x4, sem canto de verdade) e 140 de 141 cozinhas. A
+    // cozinha que falta (a pobre da sala de 20x13, semente 41) é a zona da porta da sala grande repetida, de 5 casas de
+    // largura, com a porta no meio da única parede de verdade: nenhum lugar do fogão deixa 2 casas para a mesa de corte,
+    // e ela vai à divisa. A linha que pula a porta conta como linha (a bancada do outro lado da porta, na mesma parede).
+    expect(enc.tapetesSoltos, `tapetes sem móvel em cima (de ${enc.tapetes}): ${foraDoLugar.join(' | ')}`).toBe(0)
+    expect(enc.tapetes).toBeGreaterThan(200)
+    expect(enc.camasSosNaParede / enc.camasSos, foraDoLugar.join(' | ')).toBeGreaterThanOrEqual(0.9)
+    expect(enc.camasNaParede / enc.camas, 'todas as camas, com a fila da sala grande').toBeGreaterThanOrEqual(0.84)
+    expect(enc.banhosNoCanto / enc.banhos, foraDoLugar.join(' | ')).toBeGreaterThanOrEqual(0.9)
+    expect(enc.cozinhasEmLinha / enc.cozinhas, foraDoLugar.join(' | ')).toBeGreaterThanOrEqual(0.99)
   }, 60_000)
 
   it('teste 2, cabe de 3x3 a 20x20: a principal sai ou é nomeada em faltou; mesma semente, mesmo arranjo; 20x20 em até 50 ms', () => {

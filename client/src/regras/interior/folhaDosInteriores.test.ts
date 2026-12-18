@@ -1,6 +1,7 @@
 import { it, vi } from 'vitest'
 import type { RegionPoint } from '../../types/map'
 import { tracosDoGlifo } from '../../lib/mobilia'
+import { ehMovelDoChao } from '../../lib/doMobilia/catalogo'
 import { emPng, escrever, novaTela, type Tela } from '../../texturas/meioTermo/moveis/folhaDeContato.testkit'
 import type { OpcoesDoArranjo } from './arranjo'
 import { arranjarNaSala } from './casaInteira'
@@ -205,7 +206,8 @@ function quadro(t: Tela, ox: number, oy: number, q: QuadroDaFolha): void {
       const cantos = z.cantos.map(naFolha)
       for (let k = 0; k < 4; k += 1) linha(t, cantos[k], cantos[(k + 1) % 4], ZONA, 1, true)
     }
-    for (const p of a.pecas) {
+    // O de chão por baixo, como no mapa (`pixi/drawProps.ts`): o tapete `sob` (P4) fica embaixo da cama.
+    for (const p of [...a.pecas].sort((x, y) => Number(ehMovelDoChao(y.tipo)) - Number(ehMovelDoChao(x.tipo)))) {
       const papel = p.peca.endsWith(':cadeira') ? 'cadeira' : (pecasDaVariante.find((x) => x.id === p.peca)?.papel ?? PAPEL_DO_TIPO.get(p.tipo) ?? 'enfeite')
       const cantos = cantosDoObjeto({ x: p.x, y: p.y, width: p.largura, height: p.altura, rotation: p.giro }).map(naFolha)
       encher(t, cantos, COR_DO_PAPEL[papel], papel === 'enfeite' ? 0.6 : 0.95)
@@ -330,4 +332,42 @@ it.skipIf(PEDIDO_DAS_CASAS === undefined)('folha de contato das casas grandes', 
     }),
   )
   await gravar(t, SAIDA_DAS_CASAS)
+})
+
+/**
+ * A FOLHA DO P4 (parte 5, 18/12/2026: o tapete sob a cama e o sofá, a banheira no canto, a bancada em linha ou em L):
+ * 6 cômodos depois do conserto, cada um na sala do tamanho dele. Sai com `FOLHA_DO_P4=1` em
+ * `docs/design/cidade-viva/p4-tapete-canto.png`.
+ */
+const PEDIDO_DO_P4: unknown = import.meta.env.FOLHA_DO_P4
+const SAIDA_DO_P4 = '../docs/design/cidade-viva/p4-tapete-canto.png'
+const COMODOS_DO_P4: readonly { modelo: string; variante?: string; w: number; h: number; padrao: 'rico' | 'medio' | 'pobre'; semente: number }[] = [
+  { modelo: 'quarto', w: 6, h: 5, padrao: 'rico', semente: 1 },
+  { modelo: 'quarto', variante: 'casalComLareira', w: 6, h: 5, padrao: 'medio', semente: 2 },
+  { modelo: 'salaDeEstar', w: 7, h: 6, padrao: 'medio', semente: 1 },
+  { modelo: 'banheiro', w: 4, h: 4, padrao: 'medio', semente: 1 },
+  { modelo: 'cozinha', w: 6, h: 5, padrao: 'medio', semente: 1 },
+  { modelo: 'taverna', w: 9, h: 7, padrao: 'medio', semente: 1 },
+]
+
+it.skipIf(PEDIDO_DO_P4 === undefined)('folha de contato do P4: tapete sob, banheira no canto, bancada em linha', async () => {
+  const colunas = 3
+  const alturaDoQuadro = ALTURA_DA_CASA + ALTURA_DO_TEXTO + 24
+  const t = novaTela(MARGEM * 2 + colunas * LARGURA_DA_CASA, MARGEM * 2 + Math.ceil(COMODOS_DO_P4.length / colunas) * alturaDoQuadro, FUNDO)
+  COMODOS_DO_P4.forEach((cd, k) => {
+    const modelo = modeloDeInterior(cd.modelo)
+    if (modelo === undefined) throw new Error(cd.modelo)
+    const sala = salaDeProva({ nome: `${cd.w}x${cd.h}`, pontos: retangulo(cd.w, cd.h), portas: [{ aresta: 2, casa: Math.floor(cd.w / 2) }] })
+    const nome = cd.variante === undefined ? modelo.nome : `${modelo.nome} ${varianteDoModelo(modelo, cd.variante).nome}`
+    quadro(t, MARGEM + (k % colunas) * LARGURA_DA_CASA, MARGEM + Math.floor(k / colunas) * alturaDoQuadro, {
+      sala,
+      modelo,
+      opcoes: { semente: cd.semente, epoca: 'medieval', padrao: cd.padrao, ...(cd.variante === undefined ? {} : { variante: cd.variante }) },
+      titulo: [`${nome} ${cd.w}X${cd.h} ${cd.padrao}`],
+      largura: LARGURA_DA_CASA,
+      altura: ALTURA_DA_CASA,
+      letras: 68,
+    })
+  })
+  await gravar(t, SAIDA_DO_P4)
 })

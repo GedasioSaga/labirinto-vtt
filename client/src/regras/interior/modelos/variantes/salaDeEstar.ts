@@ -1,5 +1,5 @@
 import type { VarianteDoInterior } from '../../modelos'
-import { c, CANTO, cadaLado, cadeiras, defronte, junto, MEDIEVAL, MEIO, OBRIG, oposta, PAREDE, PAREDE_LONGE, PAREDE_PERTO, peca, RICO } from './pecas'
+import { c, CANTO, cadaLado, cadeiras, defronte, junto, MEDIEVAL, MEIO, OBRIG, oposta, PAREDE, PAREDE_LONGE, PAREDE_PERTO, peca, RICO, sob } from './pecas'
 
 /*
  * AS VARIANTES DA SALA DE ESTAR (pesquisa de 17/12, VARIACOES-CASA.md, S1 a S6). Fora, por FALTA: a mesa de centro
@@ -32,7 +32,7 @@ export const VARIANTES_DA_SALA: readonly VarianteDoInterior[] = [
       peca('vasos', 'enfeite', CANTO, [0, 2, 14], [c('vaso')]),
       peca('relogio', 'enfeite', CANTO, [0, 1, 24], [c('relogioDePe')]),
       peca('quadros', 'enfeite', PAREDE, [0, 2, 12], [c('pintura')]),
-      peca('tapete', 'enfeite', MEIO, [0, 1, 20], [c('tapete')]),
+      peca('tapete', 'enfeite', sob('sofa'), [0, 1, 20], [c('tapete')]),
     ],
   },
   {
@@ -42,7 +42,7 @@ export const VARIANTES_DA_SALA: readonly VarianteDoInterior[] = [
       peca('sofa', 'assento', PAREDE_LONGE, [1, 1], [c('sofa')], OBRIG),
       peca('estante', 'estante', oposta('sofa'), [0, 1, 8], [c('estanteDeLivros')]),
       peca('poltronas', 'assento', cadaLado('sofa'), [0, 2, 10], [c('poltrona')]),
-      peca('tapete', 'enfeite', junto('sofa', 'sul'), [0, 1, 16], [c('tapete')]),
+      peca('tapete', 'enfeite', sob('sofa'), [0, 1, 16], [c('tapete')]),
     ],
   },
   {

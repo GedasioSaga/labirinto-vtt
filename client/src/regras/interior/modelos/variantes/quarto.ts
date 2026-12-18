@@ -1,5 +1,5 @@
 import type { VarianteDoInterior } from '../../modelos'
-import { c, cadaLado, cadeiras, CANTO, CANTO_LONGE, defronte, junto, MEDIEVAL, MEIO, MODERNO, OBRIG, OBRIG_EM_FILA, OBRIG_UNICA, oposta, PAREDE, PAREDE_LONGE, PAREDE_PERTO, peca, POBRE, RICO } from './pecas'
+import { c, cadaLado, cadeiras, CANTO, CANTO_LONGE, defronte, junto, MEDIEVAL, MEIO, MODERNO, OBRIG, OBRIG_EM_FILA, OBRIG_UNICA, oposta, PAREDE, PAREDE_LONGE, PAREDE_PERTO, peca, POBRE, RICO, sob } from './pecas'
 
 /*
  * AS VARIANTES DO QUARTO (pesquisa de 17/12, `docs/planos/cidade-viva/variacoes/VARIACOES-CASA.md`, Q1 a Q6). O que a
@@ -18,7 +18,7 @@ export const VARIANTES_DO_QUARTO: readonly VarianteDoInterior[] = [
       peca('bau', 'guarda', junto('cama', 'sul'), [0, 1, 10], [c('bau')]),
       // O guarda-roupa do casal, na parede (volta 3 do conselho, 18/12/2026).
       peca('guardaRoupa', 'armario', PAREDE, [0, 1, 14], [c('guardaRoupa')]),
-      peca('tapete', 'enfeite', MEIO, [0, 1, 16], [c('tapete')]),
+      peca('tapete', 'enfeite', sob('cama'), [0, 1, 16], [c('tapete')]),
     ],
   },
   {
@@ -53,7 +53,7 @@ export const VARIANTES_DO_QUARTO: readonly VarianteDoInterior[] = [
       peca('tapecarias', 'enfeite', PAREDE, [0, 2, 12], [c('tapecariaDeParede')]),
       peca('lareira', 'fogo', PAREDE, [0, 1, 25], [c('lareira')]),
       peca('assento', 'assento', defronte('lareira', 1), [0, 1], [c('cadeiraDeEspaldarAlto')]),
-      peca('tapete', 'enfeite', MEIO, [0, 1, 20], [c('tapete')]),
+      peca('tapete', 'enfeite', sob('cama'), [0, 1, 20], [c('tapete')]),
     ],
   },
   {
@@ -64,7 +64,7 @@ export const VARIANTES_DO_QUARTO: readonly VarianteDoInterior[] = [
       peca('berco', 'cama', CANTO, [0, 1, 12], [c('berco')]),
       peca('brinquedos', 'guarda', PAREDE, [0, 1, 10], [c('bau')]),
       peca('livros', 'estante', PAREDE, [0, 1, 14], [c('estanteDeLivros')]),
-      peca('tapete', 'enfeite', MEIO, [0, 1, 12], [c('tapete')]),
+      peca('tapete', 'enfeite', sob('camas'), [0, 1, 12], [c('tapete')]),
       // A mesinha de brincar e estudar, com as banquetas em volta (volta 3 do conselho, 18/12/2026: o quarto de 10x7 da
       // Casa de família ficava com o chão vazio depois que as camas pararam de se repetir).
       peca('mesinha', 'mesaComCadeiras', MEIO, [0, 1, 16], [c('mesaQuadrada'), c('mesa')], { repetivel: false, cadeiras: cadeiras([c('banqueta')], 1, 2) }),
@@ -77,7 +77,7 @@ export const VARIANTES_DO_QUARTO: readonly VarianteDoInterior[] = [
       peca('criados', 'guarda', cadaLado('cama'), [0, 2, 8], [c('criadoMudo')]),
       peca('trabalho', 'mesaComCadeiras', CANTO, [0, 1, 14], [c('mesaComComputador')], { repetivel: false, cadeiras: cadeiras([c('cadeiraGiratoria')], 1, 1) }),
       peca('guardaRoupa', 'armario', PAREDE, [0, 1, 12], [c('guardaRoupa')]),
-      peca('tapete', 'enfeite', MEIO, [0, 1, 16], [c('tapete')]),
+      peca('tapete', 'enfeite', sob('cama'), [0, 1, 16], [c('tapete')]),
     ],
   },
 ]

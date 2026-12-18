@@ -124,7 +124,8 @@ export function beiraDoBloco(g: GradeDaSala, pos: Posicao, lado: Lado): number[]
 
 /**
  * A posição está toda em casas da sala, sem bloqueio e fora da faixa (a peça de chão pode pisá-la). O de chão e o
- * móvel nunca dividem casa: o tapete não fica debaixo da privada, nem a cama em cima da esteira.
+ * móvel nunca dividem casa: o tapete não fica debaixo da privada, nem a cama em cima da esteira. A exceção é o tapete
+ * `sob` (P4), que tem conferência própria (`tentarSob`).
  */
 export function cabe(e: EstadoDoArranjo, pos: Posicao, chao: boolean): boolean {
   const casas = casasDoBloco(e.grade, pos)
@@ -209,6 +210,28 @@ export function tentar(e: EstadoDoArranjo, col: Colocada): boolean {
   if (col.chao || tudoLigado(e)) return true
   desfazer(e, col)
   return false
+}
+
+/**
+ * Põe o tapete `sob` (P4 da parte 5, 18/12/2026) se ele cabe; senão não muda nada. Ele pode dividir casa com as peças
+ * do jogo da referência (`doJogo`: a cama e os criados-mudos, o sofá e a mesinha): as casas dele ficam na sala, sem
+ * objeto que fica nem outro do chão, e a que um móvel ocupa é do bloco de uma peça do jogo; e a pegada de verdade dele
+ * não pisa móvel de fora do jogo. Como todo de chão, não barra o passo: não confere a ligação.
+ */
+export function tentarSob(e: EstadoDoArranjo, col: Colocada, doJogo: (c: Colocada) => boolean): boolean {
+  const casas = casasDoBloco(e.grade, col.pos)
+  if (casas === null) return false
+  const pisaveis = new Set<number>()
+  for (const c of e.colocadas) if (!c.chao && doJogo(c)) for (const i of casasDoBloco(e.grade, c.pos) ?? []) pisaveis.add(i)
+  for (const i of casas) {
+    if (e.grade.dentro[i] === 0 || e.grade.ocupada[i] === 1 || e.chao[i] === 1) return false
+    if (e.bloqueada[i] === 1 && !pisaveis.has(i)) return false
+  }
+  const r = retanguloNoQuadro(col.tipo, col.pos)
+  if (e.colocadas.some((c) => !c.chao && !doJogo(c) && sobrepoemRetangulos(r, retanguloNoQuadro(c.tipo, c.pos)))) return false
+  marcar(e, col, 1)
+  e.colocadas.push(col)
+  return true
 }
 
 /** Tira a peça posta por último, se for ela. */
