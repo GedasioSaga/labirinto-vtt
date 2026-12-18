@@ -49,7 +49,17 @@ export type OndeFica =
       readonly em: 'parede' | 'canto' | 'meio' | 'fileira'
       readonly porta?: 'longe' | 'perto'
       readonly costas?: LadoDoObjeto
+      /**
+       * Na parede oposta: à da porta (`porta`) ou à parede de outra peça do modelo (o `id` dela), e de frente para ela
+       * (a pia diante do fogão, a lareira diante da cama, a estante diante do sofá). É preferência, não obrigação.
+       */
+      readonly oposta?: string
     }
+  /**
+   * Frente a frente com outra peça (`de`): na frente dela, a `folga` casas (ausente = 1), virada para ela e no eixo
+   * dela (o sofá diante da lareira, a poltrona diante do fogo, a família diante do caixão).
+   */
+  | { readonly em: 'defronte'; readonly de: string; readonly folga?: number }
   | {
       readonly em: 'junto'
       readonly de: string
@@ -107,19 +117,46 @@ export interface PecaDoModelo {
   readonly ordem?: boolean
 }
 
+/** Um tamanho de sala em casas, um lado e o outro (a sala vale girada também). */
+export type TamanhoEmCasas = readonly [number, number]
+
+/**
+ * Uma variante do modelo (a pesquisa de 17-18/12, `docs/planos/cidade-viva/variacoes/`): um arranjo com conceito
+ * próprio (a taverna de porto, a estalagem de fogo central). O arranjo escolhe a variante pela semente, entre as que
+ * servem à época, ao padrão e ao tamanho da sala (`variantes.ts`).
+ */
+export interface VarianteDoInterior {
+  readonly id: string
+  /** O código da pesquisa (Q1, T1, R2...). */
+  readonly codigo: string
+  readonly nome: string
+  readonly epoca: EpocaDoModelo
+  /** Os padrões em que a variante serve; ausente = os três. */
+  readonly padroes?: readonly PadraoDaZona[]
+  /** A menor sala em que a principal e as obrigatórias cabem, e a sala em que ela fica melhor. */
+  readonly minimo: TamanhoEmCasas
+  readonly ideal: TamanhoEmCasas
+  readonly principal: string
+  readonly pecas: readonly PecaDoModelo[]
+  /** O meio vazio: nenhuma peça que barra pisa casa a esta folga da parede ou mais (a nave da capela sem bancos). */
+  readonly meioLivre?: number
+}
+
 /** Um modelo de interior pronto (Quarto, Taverna, Templo...). */
 export interface ModeloDeInterior {
   readonly id: string
   readonly nome: string
   /** O nome quando a época é a moderna e ele muda (a Taverna vira Bar; o Templo, Capela). */
   readonly nomeNoModerno?: string
-  /** `medieval` só serve à cena medieval (a Ferraria); `ambas`, às duas. */
+  /** `medieval` só serve à cena medieval; `ambas`, às duas (a Ferraria vira Oficina no moderno, pela variante F6). */
   readonly epoca: EpocaDoModelo
   /** O `id` da peça que diz o que o cômodo é (a cama, o balcão, a bigorna, o altar): sai ou é nomeada em `faltou`. */
   readonly principal: string
   readonly pecas: readonly PecaDoModelo[]
   /** O `id` do modelo das sub-salas, quando o modelo tem um (a cela da delegacia, o quarto da estalagem). */
   readonly subSala?: string
+  /** As variantes da pesquisa (`modelos/variantes/`). As `pecas` e a `principal` daqui são a variante de base. */
+  readonly variantes?: readonly VarianteDoInterior[]
 }
 
 /** Os 12 modelos da primeira leva (I2), na ordem dos cartões. Os dados moram em `modelos/`. */

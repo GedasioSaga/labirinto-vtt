@@ -8,6 +8,7 @@ import { formaDeL, retangulo, salaDeProva, salaSorteada, type SalaDeProva } from
 import { ehMovelDoChao } from '../../lib/doMobilia/catalogo'
 import type { RegionPoint } from '../../types/map'
 import { tocaACaixa } from './paredeTorta'
+import { varianteDoModelo } from './variantes'
 
 /*
  * Os 2 testes da I1 (PARTE-4): "nunca bloqueia porta" (200 sementes) e "cabe de 3x3 a 20x20". A conferência aqui não
@@ -111,7 +112,7 @@ function conferir(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Arranjo)
   }
   for (const porta of g.portas) if (alcancada[porta.ancora] === 0) d.portaSemCaminho += 1
   arranjo.pecas.forEach((p, k) => {
-    const papel = modelo.pecas.find((x) => x.id === p.peca.split(':')[0])?.papel
+    const papel = varianteDoModelo(modelo, arranjo.variante).pecas.find((x) => x.id === p.peca.split(':')[0])?.papel
     // A mesa se usa pelas cadeiras em volta: quem precisa de chegada é a cadeira (o id dela termina em ':cadeira').
     const mesaCercada = papel === 'mesaComCadeiras' && !p.peca.endsWith(':cadeira')
     if (ehMovelDoChao(p.tipo) || papel === 'enfeite' || mesaCercada) return
@@ -161,7 +162,8 @@ describe('arranjo dos interiores (I1 e I2, os 12 modelos)', () => {
       for (const modelo of MODELOS_DE_INTERIOR) {
         for (const epoca of EPOCAS) {
           const a = arranjar(g, modelo, { semente: 7, epoca })
-          const temPrincipal = a.pecas.some((p) => p.peca === modelo.principal) || a.faltou.some((f) => f.peca === modelo.principal)
+          const principal = varianteDoModelo(modelo, a.variante).principal
+          const temPrincipal = a.pecas.some((p) => p.peca === principal) || a.faltou.some((f) => f.peca === principal)
           expect(temPrincipal, `${modelo.nome} (${epoca}) na ${sala.nome}`).toBe(true)
           expect(arranjar(g, modelo, { semente: 7, epoca })).toEqual(a)
         }
@@ -181,5 +183,27 @@ describe('arranjo dos interiores (I1 e I2, os 12 modelos)', () => {
     const mediana = tempos[Math.floor(tempos.length / 2)]
     console.info(`20x20: mediana ${mediana.toFixed(1)} ms, pior ${tempos[tempos.length - 1].toFixed(1)} ms`)
     expect(mediana).toBeLessThanOrEqual(50)
+  })
+
+  it('cada variante tem a sua peça principal na sala ideal, sem defeito', () => {
+    const erros: string[] = []
+    let variantes = 0
+    for (const modelo of MODELOS_DE_INTERIOR) {
+      for (const v of modelo.variantes ?? []) {
+        variantes += 1
+        const [w, h] = v.ideal
+        const sala = salaDeProva({ nome: `${w}x${h}`, pontos: retangulo(w, h), portas: [{ aresta: 2, casa: Math.floor(w / 2) }] })
+        const g = gradeDaSala(sala.mapa, sala.salaId)
+        if (g === null) throw new Error(sala.nome)
+        for (const epoca of v.epoca === 'ambas' ? EPOCAS : [v.epoca]) {
+          const a = arranjar(g, modelo, { semente: 1, epoca, padrao: v.padroes?.[0] ?? 'medio', variante: v.id })
+          const d = conferir(sala, modelo, a)
+          if (!a.pecas.some((p) => p.peca === v.principal)) erros.push(`${v.codigo} ${v.nome} (${epoca}): sem a principal; faltou ${JSON.stringify(a.faltou)}`)
+          if (Object.values(d).some((n) => n > 0)) erros.push(`${v.codigo} ${v.nome} (${epoca}): ${JSON.stringify(d)}`)
+        }
+      }
+    }
+    expect(erros).toEqual([])
+    expect(variantes).toBeGreaterThanOrEqual(60)
   })
 })

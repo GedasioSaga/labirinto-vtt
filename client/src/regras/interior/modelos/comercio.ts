@@ -1,4 +1,7 @@
 import type { ModeloDeInterior } from '../modelos'
+import { VARIANTES_DA_TAVERNA } from './variantes/taverna'
+import { VARIANTES_DA_LOJA } from './variantes/loja'
+import { VARIANTES_DO_DEPOSITO } from './variantes/deposito'
 
 /*
  * OS MODELOS DO COMÉRCIO (I2): Taverna (Bar no moderno), Loja e Depósito, com o catálogo de 17/12/2026. A loja e a
@@ -11,6 +14,7 @@ export const TAVERNA: ModeloDeInterior = {
   nomeNoModerno: 'Bar',
   epoca: 'ambas',
   principal: 'balcao',
+  variantes: VARIANTES_DA_TAVERNA,
   pecas: [
     {
       id: 'balcao',
@@ -54,7 +58,7 @@ export const TAVERNA: ModeloDeInterior = {
         max: 4,
       },
     },
-    { id: 'lareira', papel: 'fogo', onde: { em: 'parede' }, quantas: { min: 0, max: 1, porCasas: 30 }, obrigatoria: false, candidatos: [{ tipo: 'lareira', epoca: 'medieval' }] },
+    { id: 'lareira', papel: 'fogo', onde: { em: 'parede' }, quantas: { min: 0, max: 1, porCasas: 30 }, obrigatoria: false, candidatos: [{ tipo: 'lareira' }] },
     { id: 'jogo', papel: 'mesaComCadeiras', onde: { em: 'meio' }, quantas: { min: 0, max: 1, porCasas: 60 }, obrigatoria: false, padroes: ['rico', 'medio'], candidatos: [{ tipo: 'mesaDeJogo' }] },
   ],
 }
@@ -64,6 +68,7 @@ export const LOJA: ModeloDeInterior = {
   nome: 'Loja',
   epoca: 'ambas',
   principal: 'balcao',
+  variantes: VARIANTES_DA_LOJA,
   pecas: [
     { id: 'balcao', papel: 'balcao', onde: { em: 'parede', porta: 'perto' }, quantas: { min: 1, max: 1 }, obrigatoria: true, candidatos: [{ tipo: 'balcao' }] },
     {
@@ -92,6 +97,7 @@ export const DEPOSITO: ModeloDeInterior = {
   nome: 'Depósito',
   epoca: 'ambas',
   principal: 'prateleira',
+  variantes: VARIANTES_DO_DEPOSITO,
   pecas: [
     {
       id: 'prateleira',

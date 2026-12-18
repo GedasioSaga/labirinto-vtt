@@ -1,0 +1,61 @@
+import type { TipoMobilia } from '../../../../lib/mobilia/tipos'
+import type { Epoca, PadraoDaZona } from '../../../../types/mapa/epoca'
+import type { CadeirasDaMesa, CandidatoDaPeca, EpocaDoModelo, OndeFica, PapelDaPeca, PecaDoModelo } from '../../modelos'
+
+/*
+ * O AJUDANTE DAS VARIANTES: uma peça por linha. As variantes da pesquisa são 69; escritas por extenso, como os
+ * modelos de base, passariam de 2 mil linhas. Só monta o mesmo `PecaDoModelo` de sempre.
+ */
+
+/** Quantas: mínimo, máximo e, opcional, mais uma a cada tantas casas. Sem o terceiro e com máximo maior: a cada 6 casas. */
+export type Quantas = readonly [number, number, number?]
+
+/** Mais uma a cada tantas casas, quando a pesquisa diz só "0-1" ou "1-2": aparece em qualquer sala de 6 casas ou mais. */
+const POR_CASAS_PADRAO = 6
+
+export interface ExtrasDaPeca {
+  readonly obrigatoria?: boolean
+  readonly padroes?: readonly PadraoDaZona[]
+  readonly cadeiras?: CadeirasDaMesa
+  readonly ordem?: boolean
+}
+
+/** Uma peça: id, papel, onde, quantas, candidatos e, opcional, obrigatória, padrões, cadeiras e ordem. */
+export function peca(id: string, papel: PapelDaPeca, onde: OndeFica, q: Quantas, candidatos: readonly CandidatoDaPeca[], extras: ExtrasDaPeca = {}): PecaDoModelo {
+  const [min, max, porCasas] = q
+  const quantas = porCasas !== undefined ? { min, max, porCasas } : max > min ? { min, max, porCasas: POR_CASAS_PADRAO } : { min, max }
+  return { id, papel, onde, quantas, obrigatoria: extras.obrigatoria ?? false, candidatos, ...(extras.padroes ? { padroes: extras.padroes } : {}), ...(extras.cadeiras ? { cadeiras: extras.cadeiras } : {}), ...(extras.ordem ? { ordem: true } : {}) }
+}
+
+/** Um candidato: o tipo, a época (ausente = ambas) e os padrões (ausente = os três). */
+export function c(tipo: TipoMobilia, epoca?: EpocaDoModelo, padroes?: readonly PadraoDaZona[]): CandidatoDaPeca {
+  return { tipo, ...(epoca !== undefined ? { epoca } : {}), ...(padroes !== undefined ? { padroes } : {}) }
+}
+
+/** As cadeiras da mesa. */
+export function cadeiras(candidatos: readonly CandidatoDaPeca[], min: number, max: number): CadeirasDaMesa {
+  return { candidatos, min, max }
+}
+
+export const OBRIG: ExtrasDaPeca = { obrigatoria: true }
+export const MEDIEVAL: Epoca = 'medieval'
+export const MODERNO: Epoca = 'moderno'
+export const RICO: readonly PadraoDaZona[] = ['rico']
+export const MEDIO: readonly PadraoDaZona[] = ['medio']
+export const POBRE: readonly PadraoDaZona[] = ['pobre']
+export const RICO_E_MEDIO: readonly PadraoDaZona[] = ['rico', 'medio']
+export const MEDIO_E_POBRE: readonly PadraoDaZona[] = ['medio', 'pobre']
+
+/** Os "onde" mais usados. */
+export const PAREDE: OndeFica = { em: 'parede' }
+export const PAREDE_LONGE: OndeFica = { em: 'parede', porta: 'longe' }
+export const PAREDE_PERTO: OndeFica = { em: 'parede', porta: 'perto' }
+export const CANTO: OndeFica = { em: 'canto' }
+export const CANTO_LONGE: OndeFica = { em: 'canto', porta: 'longe' }
+export const CANTO_PERTO: OndeFica = { em: 'canto', porta: 'perto' }
+export const MEIO: OndeFica = { em: 'meio' }
+export const FILEIRA: OndeFica = { em: 'fileira' }
+export const junto = (de: string, lado?: 'norte' | 'sul' | 'leste' | 'oeste'): OndeFica => (lado === undefined ? { em: 'junto', de } : { em: 'junto', de, lado })
+export const cadaLado = (de: string): OndeFica => ({ em: 'junto', de, cadaLado: true })
+export const defronte = (de: string, folga?: number): OndeFica => (folga === undefined ? { em: 'defronte', de } : { em: 'defronte', de, folga })
+export const oposta = (a: string, porta?: 'longe' | 'perto'): OndeFica => (porta === undefined ? { em: 'parede', oposta: a } : { em: 'parede', oposta: a, porta })

@@ -28,6 +28,7 @@ import { faixaLivre, type OpcoesDaFaixa } from './faixaLivre'
 import { ajusteNaParedeTorta, cantosGirados } from './paredeTorta'
 import { BIT_DO_LADO, LADOS, OPOSTO, vizinha, type GradeDaSala, type Lado } from './gradeDaSala'
 import type { CandidatoDaPeca, ModeloDeInterior, PecaDoModelo } from './modelos'
+import { VARIANTE_DE_BASE, varianteDaVez } from './variantes'
 
 /*
  * O ARRANJO (interiores prontos, I1): `arranjar(grade, modelo, opções)` põe as peças do modelo na sala com uma
@@ -57,6 +58,12 @@ const RUIDO = 3
 const PESO_DO_MEIO_DA_PAREDE = 4
 /** Quanto vale cada casa de folga até a parede no "meio" (até 2). */
 const PESO_DA_FOLGA = 3
+/** O bônus da parede oposta (à porta ou a outra peça): mais que a sorte e que a porta longe numa sala comum. */
+const PESO_DA_OPOSTA = 4 * RUIDO
+/** Quanto a peça "oposta" ou "defronte" perde por casa fora do eixo da outra. */
+const PESO_DO_EIXO = 2
+/** A peça "defronte" pode ficar até tantas casas além da folga pedida, perdendo a cada uma. */
+const ALEM_DA_FOLGA = 2
 
 export interface OpcoesDoArranjo {
   readonly epoca?: Epoca
@@ -68,17 +75,23 @@ export interface OpcoesDoArranjo {
   /** Teto de peças por cômodo (`TETO_DE_PECAS`). */
   readonly teto?: number
   readonly faixa?: OpcoesDaFaixa
+  /** A variante forçada (o id, `variantes.ts`). Ausente = a da semente, entre as que servem à cena e à sala. */
+  readonly variante?: string
 }
 
 /** Uma peça do modelo que ficou de fora: sem candidato para a época e o padrão, ou sem lugar na sala. */
 export interface FaltaDoArranjo {
   readonly peca: string
   readonly motivo: 'sem-candidato' | 'nao-coube'
+  /** O tipo que faltou (o sorteado, ou o primeiro candidato): o nome da peça de uma variante, que não está em `modelo.pecas`. */
+  readonly tipo?: TipoMobilia
 }
 
 export interface Arranjo {
   readonly pecas: readonly PecaPosta[]
   readonly faltou: readonly FaltaDoArranjo[]
+  /** A variante usada (`variantes.ts`; `base` = as peças do modelo). As peças de `faltou` são as dela. */
+  readonly variante?: string
 }
 
 /** O sorteio da semente (mulberry32): a mesma semente, a mesma sequência. */
@@ -122,6 +135,8 @@ interface Contexto {
   readonly folga: Int16Array
   /** As casas coladas das portas que não são secretas, para o "longe" e o "perto". */
   readonly portas: readonly number[]
+  /** O lado do quadro da primeira porta que não é secreta, para a "parede oposta" à porta. */
+  readonly ladoDaPorta: Lado | undefined
   readonly teto: number
 }
 
@@ -163,6 +178,37 @@ function distanciaAPorta(cx: Contexto, pos: Posicao): number {
   return Number.isFinite(menor) ? menor : 0
 }
 
+/** O lado do quadro em que a porta está: o da casa colada que dá para fora da sala sem parede lisa. */
+function ladoDaPorta(g: GradeDaSala, ancora: number): Lado | undefined {
+  return LADOS.find((lado) => {
+    const j = vizinha(g, ancora, lado)
+    return (j < 0 || g.dentro[j] === 0) && (g.encosto[ancora] & BIT_DO_LADO[lado]) === 0
+  })
+}
+
+/** De quem a peça depende para ser posta: a outra do "junto", do "defronte" e da parede oposta. */
+function deQuemDepende(peca: PecaDoModelo): string | null {
+  const onde = peca.onde
+  if (onde.em === 'junto' || onde.em === 'defronte') return onde.de
+  if (onde.em !== 'meio' && onde.em !== 'fileira' && onde.oposta !== undefined && onde.oposta !== 'porta') return onde.oposta
+  return null
+}
+
+/** O quanto o meio do bloco foge do eixo do bloco `r`, no sentido da parede `parede` (ou do lado em que está). */
+function foraDoEixo(pos: Posicao, r: Posicao, parede: Lado): number {
+  return parede === 'norte' || parede === 'sul' ? Math.abs(pos.c + pos.cw / 2 - (r.c + r.cw / 2)) : Math.abs(pos.l + pos.ch / 2 - (r.l + r.ch / 2))
+}
+
+/** A parede oposta pedida: a da porta ou a das costas de outra peça (e ela, para o eixo). Nada pedido, nenhuma. */
+function paredeOposta(cx: Contexto, peca: PecaDoModelo): { lado: Lado; ref?: Colocada } | null {
+  const onde = peca.onde
+  if ((onde.em !== 'parede' && onde.em !== 'canto') || onde.oposta === undefined) return null
+  if (onde.oposta === 'porta') return cx.ladoDaPorta === undefined ? null : { lado: OPOSTO[cx.ladoDaPorta] }
+  const ref = cx.e.colocadas.find((c) => c.peca === onde.oposta)
+  const costas = ref?.costas ?? ref?.pos.abraca
+  return ref === undefined || costas === undefined ? null : { lado: OPOSTO[costas], ref }
+}
+
 function notaDaPorta(cx: Contexto, pos: Posicao, porta: 'longe' | 'perto' | undefined): number {
   if (porta === undefined) return 0
   const d = distanciaAPorta(cx, pos)
@@ -196,9 +242,10 @@ function foraDoMeio(g: GradeDaSala, pos: Posicao, parede: Lado): number {
 
 /** Na parede (ou no canto): as costas da peça numa parede lisa; o balcão pode deixar o corredor de quem serve atrás. */
 function naParede(cx: Contexto, tipo: TipoMobilia, peca: PecaDoModelo, corredor: boolean): Candidata[] {
-  if (peca.onde.em === 'junto') return []
+  if (peca.onde.em !== 'parede' && peca.onde.em !== 'canto') return []
   const g = cx.e.grade
   const costas = peca.onde.costas ?? 'norte'
+  const oposta = paredeOposta(cx, peca)
   const out: Candidata[] = []
   for (const parede of LADOS) {
     const giro = giroPara(costas, parede)
@@ -207,7 +254,8 @@ function naParede(cx: Contexto, tipo: TipoMobilia, peca: PecaDoModelo, corredor:
       if (corredor ? !temCorredorAtras(g, pos, parede) : !encostaNoLado(g, pos, parede)) continue
       if (peca.onde.em === 'canto' && !encostaNoLado(g, pos, LADOS[(LADOS.indexOf(parede) + 1) % 4]) && !encostaNoLado(g, pos, LADOS[(LADOS.indexOf(parede) + 3) % 4])) continue
       const meio = peca.papel === 'altar' ? -PESO_DO_MEIO_DA_PAREDE * foraDoMeio(g, pos, parede) : 0
-      out.push({ pos, costas: parede, nota: notaDaPorta(cx, pos, peca.onde.porta) + meio + cx.sorte() * RUIDO })
+      const defronte = oposta === null || oposta.lado !== parede ? 0 : PESO_DA_OPOSTA - (oposta.ref === undefined ? 0 : PESO_DO_EIXO * foraDoEixo(pos, oposta.ref.pos, parede))
+      out.push({ pos, costas: parede, nota: notaDaPorta(cx, pos, peca.onde.porta) + meio + defronte + cx.sorte() * RUIDO })
     }
   }
   return out
@@ -215,7 +263,7 @@ function naParede(cx: Contexto, tipo: TipoMobilia, peca: PecaDoModelo, corredor:
 
 function noMeio(cx: Contexto, tipo: TipoMobilia, peca: PecaDoModelo): Candidata[] {
   const g = cx.e.grade
-  const porta = peca.onde.em === 'junto' ? undefined : peca.onde.porta
+  const porta = peca.onde.em === 'junto' || peca.onde.em === 'defronte' ? undefined : peca.onde.porta
   const out: Candidata[] = []
   const t = tamanhoEmCasas(tipo)
   const giros: GiroReto[] = Math.abs(t.largura - t.altura) < 1e-6 ? [0] : [0, 90]
@@ -291,6 +339,43 @@ function juntoDe(cx: Contexto, tipo: TipoMobilia, peca: PecaDoModelo): Candidata
   return out
 }
 
+/**
+ * Frente a frente com outra peça (o sofá diante da lareira, o cliente diante da mesa do detetive): na frente dela, a
+ * `folga` casas (até `ALEM_DA_FOLGA` além, perdendo), no eixo dela e com a frente virada para ela. A outra solta no
+ * meio vale de todos os lados.
+ */
+function defronteDe(cx: Contexto, tipo: TipoMobilia, peca: PecaDoModelo): Candidata[] {
+  if (peca.onde.em !== 'defronte') return []
+  const onde = peca.onde
+  const refs = cx.e.colocadas.filter((c) => c.peca === onde.de)
+  if (refs.length === 0) return []
+  const folga = Math.max(0, Math.min(3, Math.round(onde.folga ?? 1)))
+  const uso = usoDoObjeto(tipo)
+  const frente = uso !== undefined && uso.papel === 'assento' && !uso.frente.includes('sul') ? (uso.frente[0] ?? 'sul') : 'sul'
+  const out: Candidata[] = []
+  for (const ref of refs) {
+    const r = ref.pos
+    const dono = ref.costas ?? r.abraca
+    for (const lado of dono === undefined ? LADOS : [OPOSTO[dono]]) {
+      const giro = giroPara(frente, OPOSTO[lado])
+      const { cw, ch } = blocoDaPegada(tipo, giro)
+      for (let alem = 0; alem <= ALEM_DA_FOLGA; alem += 1) {
+        const d = folga + alem
+        const posicoes: Posicao[] = []
+        if (lado === 'norte' || lado === 'sul') {
+          const l = lado === 'norte' ? r.l - d - ch : r.l + r.ch + d
+          for (let c = r.c - cw + 1; c < r.c + r.cw; c += 1) posicoes.push({ c, l, cw, ch, giro })
+        } else {
+          const c = lado === 'oeste' ? r.c - d - cw : r.c + r.cw + d
+          for (let l = r.l - ch + 1; l < r.l + r.ch; l += 1) posicoes.push({ c, l, cw, ch, giro })
+        }
+        for (const pos of posicoes) out.push({ pos, nota: -alem * 2 * RUIDO - PESO_DO_EIXO * foraDoEixo(pos, r, lado === 'norte' || lado === 'sul' ? 'norte' : 'leste') + cx.sorte() * RUIDO })
+      }
+    }
+  }
+  return out
+}
+
 /** O lado do fundo do templo: as costas da peça principal; sem ela, o norte. */
 function fundoDaSala(cx: Contexto, principal: string): { lado: Lado; ref: Colocada | undefined } {
   const ref = cx.e.colocadas.find((c) => c.peca === principal)
@@ -346,6 +431,8 @@ function chegadaDa(peca: PecaDoModelo, tipo: TipoMobilia, c: Candidata, comCorre
   const uso = usoDoObjeto(tipo)
   if (peca.papel === 'balcao' && uso !== undefined && uso.papel === 'balcao') {
     const frente = uso.frente.map((l) => ladoGirado(l, c.pos.giro))
+    // O balcão no meio (a ilha da cozinha) se serve por trás: as banquetas podem tomar a frente inteira.
+    if (peca.onde.em === 'meio') return [...frente, ...frente.map((l) => OPOSTO[l])]
     return comCorredor && c.costas !== undefined ? [...frente, c.costas] : frente
   }
   return c.costas === undefined ? LADOS.slice() : LADOS.filter((l) => l !== c.costas)
@@ -372,6 +459,8 @@ function candidatasDa(cx: Contexto, item: Item, modelo: ModeloDeInterior, corred
       return emFileira(cx, tipo, modelo.principal)
     case 'junto':
       return juntoDe(cx, tipo, peca)
+    case 'defronte':
+      return defronteDe(cx, tipo, peca)
   }
 }
 
@@ -437,7 +526,7 @@ function ordemDasPecas(modelo: ModeloDeInterior, itens: readonly Item[]): Item[]
   for (let volta = 0; volta < fila.length && out.length < fila.length; volta += 1) {
     for (const it of fila) {
       if (postos.has(it.peca.id)) continue
-      const espera = it.peca.onde.em === 'junto' ? it.peca.onde.de : null
+      const espera = deQuemDepende(it.peca)
       if (espera !== null && !postos.has(espera) && fila.some((x) => x.peca.id === espera)) continue
       out.push(it)
       postos.add(it.peca.id)
@@ -474,19 +563,27 @@ function pecasNaParede(grade: GradeDaSala, colocadas: readonly Colocada[]): Peca
 }
 
 /** Arranja o modelo na sala. Nada aqui muda a grade; o resultado é a lista de móveis e o que faltou. */
-export function arranjar(grade: GradeDaSala, modelo: ModeloDeInterior, opcoes: OpcoesDoArranjo = {}): Arranjo {
-  const sorte = sorteioDaSemente(opcoes.semente ?? 1)
+export function arranjar(grade: GradeDaSala, modeloDaEscolha: ModeloDeInterior, opcoes: OpcoesDoArranjo = {}): Arranjo {
+  const semente = opcoes.semente ?? 1
+  const sorte = sorteioDaSemente(semente)
   const epoca = opcoes.epoca ?? EPOCA_PADRAO
   const padrao = opcoes.padrao ?? PADRAO_PADRAO
+  // A variante da semente (ou a forçada): daqui em diante o "modelo" é ela, com a principal e as peças dela.
+  const variante = varianteDaVez(grade, modeloDaEscolha, epoca, padrao, semente, opcoes.variante)
+  const modelo: ModeloDeInterior = variante.id === VARIANTE_DE_BASE ? modeloDaEscolha : { ...modeloDaEscolha, principal: variante.principal, pecas: variante.pecas }
   const faixa = faixaLivre(grade, opcoes.faixa)
   const e = novoEstado(grade, faixa.reservada)
+  const portas = grade.portas.filter((p) => !p.secreta)
   const cx: Contexto = {
     e,
     sorte,
     folga: folgaAteAParede(grade),
-    portas: grade.portas.filter((p) => !p.secreta).map((p) => p.ancora),
+    portas: portas.map((p) => p.ancora),
+    ladoDaPorta: portas.length === 0 ? undefined : ladoDaPorta(grade, portas[0].ancora),
     teto: limitarNaFaixa(opcoes.teto ?? TETO_DE_PECAS.padrao, TETO_DE_PECAS),
   }
+  // O meio vazio (a nave da capela sem bancos, o lugar do cavalo no ferrador): nenhum móvel a esta folga da parede.
+  if (variante.meioLivre !== undefined) for (let i = 0; i < grade.dentro.length; i += 1) if (cx.folga[i] >= variante.meioLivre) e.reservada[i] = 1
   let area = 0
   for (let i = 0; i < grade.dentro.length; i += 1) if (grade.dentro[i] === 1 && grade.ocupada[i] === 0) area += 1
   const faltou: FaltaDoArranjo[] = []
@@ -498,7 +595,7 @@ export function arranjar(grade: GradeDaSala, modelo: ModeloDeInterior, opcoes: O
     if (quantas === 0) continue
     const tipos = candidatosEmOrdem(peca.candidatos, epoca, padrao, sorte, peca.ordem === true)
     if (tipos.length === 0) {
-      if (peca.obrigatoria || peca.quantas.min > 0) faltou.push({ peca: peca.id, motivo: 'sem-candidato' })
+      if (peca.obrigatoria || peca.quantas.min > 0) faltou.push({ peca: peca.id, motivo: 'sem-candidato', tipo: peca.candidatos[0]?.tipo })
       continue
     }
     itens.push({ peca, tipo: tipos[0], tipos, quantas })
@@ -512,7 +609,7 @@ export function arranjar(grade: GradeDaSala, modelo: ModeloDeInterior, opcoes: O
     }
     let postas = 0
     for (let k = 0; k < item.quantas && e.colocadas.length < cx.teto; k += 1) if (porUma(cx, item, modelo, opcoes)) postas += 1
-    if (postas < Math.max(item.peca.quantas.min, item.peca.obrigatoria ? 1 : 0) && e.colocadas.length < cx.teto) faltou.push({ peca: item.peca.id, motivo: 'nao-coube' })
+    if (postas < Math.max(item.peca.quantas.min, item.peca.obrigatoria ? 1 : 0) && e.colocadas.length < cx.teto) faltou.push({ peca: item.peca.id, motivo: 'nao-coube', tipo: item.tipo })
   }
-  return { pecas: pecasNaParede(grade, e.colocadas), faltou }
+  return { pecas: pecasNaParede(grade, e.colocadas), faltou, variante: variante.id }
 }

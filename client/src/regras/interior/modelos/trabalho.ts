@@ -1,4 +1,7 @@
 import type { ModeloDeInterior } from '../modelos'
+import { VARIANTES_DA_FERRARIA } from './variantes/ferraria'
+import { VARIANTES_DO_ESCRITORIO } from './variantes/escritorio'
+import { VARIANTES_DO_TEMPLO } from './variantes/templo'
 
 /*
  * OS MODELOS DO TRABALHO E DA FÉ (I2): Ferraria (só medieval), Escritório e Templo (Capela no moderno), com o
@@ -8,8 +11,11 @@ import type { ModeloDeInterior } from '../modelos'
 export const FERRARIA: ModeloDeInterior = {
   id: 'ferraria',
   nome: 'Ferraria',
-  epoca: 'medieval',
+  // No moderno ela é a Oficina: a base (bigorna, fornalha) é só medieval e a variante F6 é a oficina mecânica.
+  nomeNoModerno: 'Oficina',
+  epoca: 'ambas',
   principal: 'bigorna',
+  variantes: VARIANTES_DA_FERRARIA,
   pecas: [
     { id: 'fornalha', papel: 'fogo', onde: { em: 'parede' }, quantas: { min: 1, max: 1 }, obrigatoria: true, candidatos: [{ tipo: 'fornalha', epoca: 'medieval' }] },
     { id: 'bigorna', papel: 'bancada', onde: { em: 'meio' }, quantas: { min: 1, max: 1 }, obrigatoria: true, candidatos: [{ tipo: 'bigorna', epoca: 'medieval' }] },
@@ -31,6 +37,7 @@ export const ESCRITORIO: ModeloDeInterior = {
   nome: 'Escritório',
   epoca: 'ambas',
   principal: 'mesa',
+  variantes: VARIANTES_DO_ESCRITORIO,
   pecas: [
     {
       id: 'mesa',
@@ -69,6 +76,7 @@ export const TEMPLO: ModeloDeInterior = {
   nomeNoModerno: 'Capela',
   epoca: 'ambas',
   principal: 'altar',
+  variantes: VARIANTES_DO_TEMPLO,
   pecas: [
     { id: 'altar', papel: 'altar', onde: { em: 'parede', porta: 'longe' }, quantas: { min: 1, max: 1 }, obrigatoria: true, candidatos: [{ tipo: 'altar' }] },
     // A revisão da folha (I2). Cada banco tenta o de capela (2x2) e, se não cabe, o banco corrido (2 casas de largo,

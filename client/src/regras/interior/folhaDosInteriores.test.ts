@@ -2,10 +2,11 @@ import { it, vi } from 'vitest'
 import type { RegionPoint } from '../../types/map'
 import { tracosDoGlifo } from '../../lib/mobilia'
 import { emPng, escrever, novaTela, type Tela } from '../../texturas/meioTermo/moveis/folhaDeContato.testkit'
-import { arranjar } from './arranjo'
+import { arranjar, type OpcoesDoArranjo } from './arranjo'
 import { faixaLivre } from './faixaLivre'
 import { cantosDoObjeto, doQuadroAoMundo, girar, gradeDaSala, noQuadro } from './gradeDaSala'
-import { MODELOS_DE_INTERIOR, type PapelDaPeca } from './modelos'
+import { MODELOS_DE_INTERIOR, type ModeloDeInterior, type PapelDaPeca } from './modelos'
+import { todasAsVariantes, varianteDoModelo } from './variantes'
 import { formaDeL, GRADE_DE_PROVA, redonda, retangulo, salaDeProva, type SalaDeProva } from './salasDeProva.fixture'
 
 /**
@@ -14,14 +15,21 @@ import { formaDeL, GRADE_DE_PROVA, redonda, retangulo, salaDeProva, type SalaDeP
  * pegada, na cor do papel, com o glifo do catálogo por cima (a cabeceira do glifo é o lado das costas). A faixa livre
  * aparece em verde; a porta, em vermelho; a secreta, em roxo. Embaixo, o modelo, a sala, as peças e o que faltou.
  *
+ * A segunda folha (18/12) mostra as variantes da pesquisa: uma linha por modelo, a base e cada variante na sala ideal
+ * dela, com o código e o nome embaixo (Medieval, salvo a só moderna; o primeiro padrão dela).
+ *
  * COMO RODAR, de `C:/dev/labirinto/client`:
  *   FOLHA_DOS_INTERIORES=1 rtk proxy npx vitest run src/regras/interior/folhaDosInteriores.test.ts
  * (no PowerShell: `$env:FOLHA_DOS_INTERIORES='1'; ...`). Sem a variável o arquivo é pulado. Sai em
- * `docs/design/cidade-viva/interiores.png`.
+ * `docs/design/cidade-viva/interiores.png` e `docs/design/cidade-viva/variantes.png`.
  */
 
 /** Da pasta `client/`, de onde o vitest roda. */
 const SAIDA = '../docs/design/cidade-viva/interiores.png'
+const SAIDA_DAS_VARIANTES = '../docs/design/cidade-viva/variantes.png'
+/** O quadro da folha das variantes, maior: a sala ideal vai de 2x2 a 14x10 e encolhe para caber. */
+const LARGURA_DA_VARIANTE = 270
+const ALTURA_DA_VARIANTE = 230
 const PEDIDO: unknown = import.meta.env.FOLHA_DOS_INTERIORES
 /** Pixels por casa na folha. */
 const PX_POR_CASA = 20
@@ -109,21 +117,34 @@ const SALAS: readonly SalaDaFolha[] = [
   { rotulo: 'SECRETA', sala: salaDeProva({ nome: 'secreta', pontos: retangulo(6, 5), portas: [{ aresta: 2, casa: 1 }, { aresta: 1, casa: 2, secreta: true }] }) },
 ]
 
-function quadro(t: Tela, ox: number, oy: number, sd: SalaDaFolha, modeloIndice: number): void {
-  const modelo = MODELOS_DE_INTERIOR[modeloIndice]
-  const { mapa, salaId } = sd.sala
+interface QuadroDaFolha {
+  readonly sala: SalaDeProva
+  readonly modelo: ModeloDeInterior
+  readonly opcoes: OpcoesDoArranjo
+  readonly titulo: readonly string[]
+  readonly largura: number
+  readonly altura: number
+  /** Até quantas letras cabem numa linha embaixo. */
+  readonly letras: number
+}
+
+function quadro(t: Tela, ox: number, oy: number, q: QuadroDaFolha): void {
+  const { modelo } = q
+  const { mapa, salaId } = q.sala
   const poligono = mapa.regions[0].points
   const xs = poligono.map((p) => p.x)
   const ys = poligono.map((p) => p.y)
-  const escala = PX_POR_CASA / GRADE_DE_PROVA
-  const larguraPx = (Math.max(...xs) - Math.min(...xs)) * escala
-  const alturaPx = (Math.max(...ys) - Math.min(...ys)) * escala
-  const bx = ox + (LARGURA_DO_QUADRO - larguraPx) / 2
-  const by = oy + (ALTURA_DO_DESENHO - alturaPx) / 2
+  const casasX = (Math.max(...xs) - Math.min(...xs)) / GRADE_DE_PROVA
+  const casasY = (Math.max(...ys) - Math.min(...ys)) / GRADE_DE_PROVA
+  const escala = Math.min(PX_POR_CASA, (q.largura - 12) / casasX, (q.altura - 12) / casasY) / GRADE_DE_PROVA
+  const larguraPx = casasX * GRADE_DE_PROVA * escala
+  const alturaPx = casasY * GRADE_DE_PROVA * escala
+  const bx = ox + (q.largura - larguraPx) / 2
+  const by = oy + (q.altura - alturaPx) / 2
   const naFolha = (p: RegionPoint): RegionPoint => ({ x: bx + (p.x - Math.min(...xs)) * escala, y: by + (p.y - Math.min(...ys)) * escala })
   encher(t, poligono.map(naFolha), CHAO)
   const g = gradeDaSala(mapa, salaId)
-  const linhas: { texto: string; cor: Cor }[] = [{ texto: semAcento(`${modelo.nome} ${sd.rotulo}`), cor: TEXTO }]
+  const linhas: { texto: string; cor: Cor }[] = q.titulo.map((texto) => ({ texto: semAcento(texto), cor: TEXTO }))
   if (g === null) {
     linhas.push({ texto: 'SEM GRADE', cor: FALTOU })
   } else {
@@ -135,9 +156,10 @@ function quadro(t: Tela, ox: number, oy: number, sd: SalaDaFolha, modeloIndice: 
       const cantos = [noQuadro(g, c, l), noQuadro(g, c + 1, l), noQuadro(g, c + 1, l + 1), noQuadro(g, c, l + 1)].map((p) => naFolha(doQuadroAoMundo(g.quadro, p)))
       encher(t, cantos, FAIXA, 0.55)
     }
-    const a = arranjar(g, modelo, { semente: 1 })
+    const a = arranjar(g, modelo, q.opcoes)
+    const pecasDaVariante = varianteDoModelo(modelo, a.variante).pecas
     for (const p of a.pecas) {
-      const papel = p.peca.endsWith(':cadeira') ? 'cadeira' : (modelo.pecas.find((x) => x.id === p.peca)?.papel ?? 'enfeite')
+      const papel = p.peca.endsWith(':cadeira') ? 'cadeira' : (pecasDaVariante.find((x) => x.id === p.peca)?.papel ?? 'enfeite')
       const cantos = cantosDoObjeto({ x: p.x, y: p.y, width: p.largura, height: p.altura, rotation: p.giro }).map(naFolha)
       encher(t, cantos, COR_DO_PAPEL[papel], papel === 'enfeite' ? 0.6 : 0.95)
       for (let k = 0; k < 4; k += 1) linha(t, cantos[k], cantos[(k + 1) % 4], PAREDE, 1)
@@ -155,16 +177,56 @@ function quadro(t: Tela, ox: number, oy: number, sd: SalaDaFolha, modeloIndice: 
     const cor = w.door === null ? PAREDE : w.door.secret === true ? SECRETA : PORTA
     linha(t, naFolha({ x: w.x1, y: w.y1 }), naFolha({ x: w.x2, y: w.y2 }), cor, w.door === null ? 3 : 4, w.door?.secret === true)
   }
-  linhas.forEach((l, k) => escrever(t, l.texto.slice(0, 37), ox + 4, oy + ALTURA_DO_DESENHO + 4 + k * 11, 1, l.cor))
+  linhas.forEach((l, k) => escrever(t, l.texto.slice(0, q.letras), ox + 4, oy + q.altura + 4 + k * 11, 1, l.cor))
+}
+
+async function gravar(t: Tela, caminho: string): Promise<void> {
+  const nodeFs = await vi.importActual<{ writeFileSync(caminho: string, dados: Uint8Array): void; mkdirSync(caminho: string, opcoes: { recursive: true }): string | undefined }>('node:fs')
+  const nodePath = await vi.importActual<{ dirname(caminho: string): string; resolve(...partes: string[]): string }>('node:path')
+  const saida = nodePath.resolve(caminho)
+  nodeFs.mkdirSync(nodePath.dirname(saida), { recursive: true })
+  nodeFs.writeFileSync(saida, emPng(t))
 }
 
 it.skipIf(PEDIDO === undefined)('folha de contato dos interiores', async () => {
   const alturaDoQuadro = ALTURA_DO_DESENHO + ALTURA_DO_TEXTO
   const t = novaTela(MARGEM * 2 + SALAS.length * LARGURA_DO_QUADRO, MARGEM * 2 + MODELOS_DE_INTERIOR.length * alturaDoQuadro, FUNDO)
-  MODELOS_DE_INTERIOR.forEach((_, m) => SALAS.forEach((sd, s) => quadro(t, MARGEM + s * LARGURA_DO_QUADRO, MARGEM + m * alturaDoQuadro, sd, m)))
-  const nodeFs = await vi.importActual<{ writeFileSync(caminho: string, dados: Uint8Array): void; mkdirSync(caminho: string, opcoes: { recursive: true }): string | undefined }>('node:fs')
-  const nodePath = await vi.importActual<{ dirname(caminho: string): string; resolve(...partes: string[]): string }>('node:path')
-  const saida = nodePath.resolve(SAIDA)
-  nodeFs.mkdirSync(nodePath.dirname(saida), { recursive: true })
-  nodeFs.writeFileSync(saida, emPng(t))
+  MODELOS_DE_INTERIOR.forEach((modelo, m) =>
+    SALAS.forEach((sd, s) =>
+      quadro(t, MARGEM + s * LARGURA_DO_QUADRO, MARGEM + m * alturaDoQuadro, {
+        sala: sd.sala,
+        modelo,
+        opcoes: { semente: 1 },
+        titulo: [`${modelo.nome} ${sd.rotulo}`],
+        largura: LARGURA_DO_QUADRO,
+        altura: ALTURA_DO_DESENHO,
+        letras: 37,
+      }),
+    ),
+  )
+  await gravar(t, SAIDA)
+})
+
+it.skipIf(PEDIDO === undefined)('folha de contato das variantes', async () => {
+  const alturaDoQuadro = ALTURA_DA_VARIANTE + ALTURA_DO_TEXTO + 12
+  const colunas = Math.max(...MODELOS_DE_INTERIOR.map((m) => todasAsVariantes(m).length))
+  const t = novaTela(MARGEM * 2 + colunas * LARGURA_DA_VARIANTE, MARGEM * 2 + MODELOS_DE_INTERIOR.length * alturaDoQuadro, FUNDO)
+  MODELOS_DE_INTERIOR.forEach((modelo, m) =>
+    todasAsVariantes(modelo).forEach((v, k) => {
+      const [w, h] = v.ideal
+      const epoca = v.epoca === 'moderno' ? 'moderno' : 'medieval'
+      const padrao = v.padroes?.[0] ?? 'medio'
+      const sala = salaDeProva({ nome: `${w}x${h}`, pontos: retangulo(w, h), portas: [{ aresta: 2, casa: Math.floor(w / 2) }] })
+      quadro(t, MARGEM + k * LARGURA_DA_VARIANTE, MARGEM + m * alturaDoQuadro, {
+        sala,
+        modelo,
+        opcoes: { semente: 1, epoca, padrao, variante: v.id },
+        titulo: [v.codigo === '' ? `${modelo.nome} (base)` : `${v.codigo} ${v.nome}`, `${w}X${h} ${epoca} ${padrao}`],
+        largura: LARGURA_DA_VARIANTE,
+        altura: ALTURA_DA_VARIANTE,
+        letras: 43,
+      })
+    }),
+  )
+  await gravar(t, SAIDA_DAS_VARIANTES)
 })

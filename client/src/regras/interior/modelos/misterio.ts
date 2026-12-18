@@ -1,4 +1,6 @@
 import type { ModeloDeInterior } from '../modelos'
+import { VARIANTES_DO_POSTO } from './variantes/postoDaGuarda'
+import { VARIANTES_DA_CELA } from './variantes/cela'
 
 /*
  * OS MODELOS DA LEI E DO MISTÉRIO (I2): Posto da guarda (Delegacia no moderno) e Cela, com o catálogo de 17/12/2026.
@@ -11,6 +13,7 @@ export const DELEGACIA: ModeloDeInterior = {
   nomeNoModerno: 'Delegacia',
   epoca: 'ambas',
   principal: 'mesa',
+  variantes: VARIANTES_DO_POSTO,
   subSala: 'cela',
   pecas: [
     {
@@ -62,6 +65,7 @@ export const CELA: ModeloDeInterior = {
   nome: 'Cela',
   epoca: 'ambas',
   principal: 'catre',
+  variantes: VARIANTES_DA_CELA,
   pecas: [
     {
       id: 'catre',

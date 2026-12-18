@@ -1,4 +1,8 @@
 import type { ModeloDeInterior } from '../modelos'
+import { VARIANTES_DO_QUARTO } from './variantes/quarto'
+import { VARIANTES_DA_SALA } from './variantes/salaDeEstar'
+import { VARIANTES_DA_COZINHA } from './variantes/cozinha'
+import { VARIANTES_DO_BANHEIRO } from './variantes/banheiro'
 
 /*
  * OS MODELOS DA CASA (I2): Quarto, Sala de estar, Cozinha e Banheiro, com o catálogo de 17/12/2026. A época do
@@ -10,6 +14,7 @@ export const QUARTO: ModeloDeInterior = {
   nome: 'Quarto',
   epoca: 'ambas',
   principal: 'cama',
+  variantes: VARIANTES_DO_QUARTO,
   pecas: [
     {
       id: 'cama',
@@ -61,6 +66,7 @@ export const SALA_DE_ESTAR: ModeloDeInterior = {
   nome: 'Sala de estar',
   epoca: 'ambas',
   principal: 'assento',
+  variantes: VARIANTES_DA_SALA,
   pecas: [
     {
       id: 'assento',
@@ -96,8 +102,8 @@ export const SALA_DE_ESTAR: ModeloDeInterior = {
       padroes: ['rico', 'medio'],
       candidatos: [{ tipo: 'estanteDeLivros' }],
     },
-    // A lareira dá a cara de sala à casa medieval de padrão médio também (antes, só a rica).
-    { id: 'lareira', papel: 'fogo', onde: { em: 'parede' }, quantas: { min: 0, max: 1, porCasas: 20 }, obrigatoria: false, padroes: ['rico', 'medio'], candidatos: [{ tipo: 'lareira', epoca: 'medieval' }] },
+    // A lareira dá a cara de sala à casa de padrão médio também (antes, só a rica), e vale no moderno (a sala vitoriana).
+    { id: 'lareira', papel: 'fogo', onde: { em: 'parede' }, quantas: { min: 0, max: 1, porCasas: 20 }, obrigatoria: false, padroes: ['rico', 'medio'], candidatos: [{ tipo: 'lareira' }] },
     { id: 'piano', papel: 'enfeite', onde: { em: 'parede' }, quantas: { min: 0, max: 1, porCasas: 30 }, obrigatoria: false, padroes: ['rico'], candidatos: [{ tipo: 'piano' }] },
     // O tapete só a partir de 20 casas (na sala pequena ele cobria o chão todo) e, no pobre, a esteira de palha.
     {
@@ -117,6 +123,7 @@ export const COZINHA: ModeloDeInterior = {
   nome: 'Cozinha',
   epoca: 'ambas',
   principal: 'fogao',
+  variantes: VARIANTES_DA_COZINHA,
   pecas: [
     {
       id: 'fogao',
@@ -166,6 +173,7 @@ export const BANHEIRO: ModeloDeInterior = {
   nome: 'Banheiro',
   epoca: 'ambas',
   principal: 'privada',
+  variantes: VARIANTES_DO_BANHEIRO,
   pecas: [
     {
       id: 'privada',
