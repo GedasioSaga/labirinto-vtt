@@ -469,7 +469,7 @@ function IconeDaArvoreRedonda() {
  * grade de 2 colunas lida em pares. O eixo é um só: as 3 grades marcam e
  * escrevem o mesmo `mobiliaTipo`. Tipo do catálogo sem parte (peça nova de um
  * lote futuro) não some: entra no fim da última. O atalho da árvore fecha a
- * parte "Rua e jardim", com a legenda "carimbo" (ele arma outra ferramenta).
+ * parte do jardim ("Jardim e quintal"), com a legenda "carimbo" (ele arma outra ferramenta).
  * A Construção (`construcaoTipo`, 12/11/2026) usa o mesmo desenho com as 4
  * partes dela (`PARTES_DO_MENU_DE_CONSTRUCAO`), sem o atalho da árvore.
  */

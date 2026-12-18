@@ -1350,8 +1350,10 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
       'gaiolaSuspensa', 'cadeiraDeInterrogatorio', 'sangueNoChao', 'raloDeMasmorra', 'tabuaDePregos', 'cepoDoCarrasco',
       'posteDeAcoite', 'braseiroComFerros', 'guilhotina', 'guinchoDeCorrente', 'pocoDeSangue',
     ])
+    // Desde 18/12/2026 (categorias novas) a Magia e alquimia tem também os 6 de fantasia que moravam no Templo e masmorra.
     expect(acharObjetos(itens, 'alquimia').map((item) => item.tipo)).toEqual([
-      'estanteDePocoes', 'bolaDeCristal', 'pedestalComLivro', 'globoDeLuzRubra', 'portalMagico', 'esferaArmilar',
+      'circuloMagico', 'estanteDePocoes', 'bolaDeCristal', 'pedestalComLivro', 'globoDeLuzRubra', 'seloDeOrbitas',
+      'pedestalComCristal', 'arandelaDeCristal', 'braseiroDeChamaFria', 'seloDeCristal', 'portalMagico', 'esferaArmilar',
     ])
     // Os grupos novos entram antes de "Outros", que continua no fim; o Tesouro (12/11/2026) logo depois da Magia.
     // E os 4 grupos da Construção (12/11/2026, `construcoes.ts`) depois do Tesouro, ainda antes de "Outros". Os grupos
@@ -1361,9 +1363,10 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // dos 4 dela, antes de "Outros". O castelo e a base militar têm o mesmo título nas duas ferramentas e ids diferentes.
     // O Necrotério e laboratório (16/11/2026) entra logo depois da Magia e alquimia.
     // A leva E2 (16/11/2026): "Natureza e relevo" (as montanhas) depois do Lazer, antes de "Outros".
+    // As categorias de 18/12/2026 (Casa, Cidade, Trabalho, Aventura, Mistério) terminam na Magia e alquimia.
     expect(GRUPOS_DE_OBJETO.slice(-24).map((g) => g.titulo)).toEqual([
-      'Porto e navio', 'Templo e masmorra', 'Sala de tortura', 'Magia e alquimia', 'Necrotério e laboratório', 'Tesouro', 'Castelo', 'Cerco e defesa', 'Base militar', 'Mar e piratas', 'Taverna e festa',
-      'Descanso e brincadeira', 'Cidade e vila',
+      'Porto e navio', 'Castelo', 'Cerco e defesa', 'Base militar', 'Mar e piratas', 'Tesouro', 'Destroços e sucata',
+      'Templo e ruína', 'Prisão e cela', 'Masmorra e armadilha', 'Sala de tortura', 'Cemitério', 'Magia e alquimia',
       'Torres e prédios', 'Praça, rua e campo', 'Monumentos e colunas', 'Abrigos e passagens',
       'Castelo', 'Base militar', 'Cidade e porto', 'Vila e campo', 'Lazer', 'Natureza e relevo', 'Outros',
     ])

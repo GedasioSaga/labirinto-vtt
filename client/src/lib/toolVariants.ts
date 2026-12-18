@@ -10,7 +10,7 @@ import type { BrushMode } from './baldeDeTinta'
 import type { ToolClusterId } from '../components/labels'
 import { NOME_COM_ARTIGO, ROTULO_MOBILIA } from './mobilia'
 import { TIPOS_DA_CONSTRUCAO, TIPOS_DO_OBJETO } from './mobilia/pecasNovas'
-import { partesDoObjeto } from './mobilia/gruposDoObjeto'
+import { partesDoObjeto, tituloDoGrupo } from './mobilia/gruposDoObjeto'
 
 /**
  * Catálogo de dados puro (sem JSX, sem store) da feature N1 do usuário
@@ -646,7 +646,7 @@ export const ATALHO_DA_ARVORE: {
  * (`mobiliaTipo`) e o catálogo (`TIPOS_DO_OBJETO`) segue na ordem dele. Grupo
  * sem peça não vira parte; tipo sem grupo cai em "Outros". O teste prende que
  * todo tipo do catálogo cai em exatamente uma parte; o atalho da árvore fecha a
- * parte "Rua e jardim".
+ * parte do jardim ("Jardim e quintal", id `ruaEJardim`).
  */
 export const PARTES_DO_MENU_DE_OBJETO: readonly { readonly titulo: string; readonly tipos: readonly TipoMobilia[] }[] = partesDoObjeto(TIPOS_DO_OBJETO).map(
   ({ titulo, tipos }) => ({ titulo, tipos }),
@@ -657,8 +657,8 @@ export const PARTES_DO_MENU_DE_CONSTRUCAO: readonly { readonly titulo: string; r
   TIPOS_DA_CONSTRUCAO,
 ).map(({ titulo, tipos }) => ({ titulo, tipos }))
 
-/** A parte do menu que termina com o atalho da árvore. */
-export const PARTE_COM_O_ATALHO_DA_ARVORE = 'Rua e jardim'
+/** A parte do menu que termina com o atalho da árvore: o jardim, pelo id (o título mudou em 18/12/2026 e pode mudar de novo). */
+export const PARTE_COM_O_ATALHO_DA_ARVORE = tituloDoGrupo('ruaEJardim')
 
 const CLUSTER_SHAPE_GROUP: Record<ToolClusterId, Extract<ToolVariantGroup, { storeKey: 'drawShape' }>> = {
   drawing: DRAWING_SHAPE_GROUP,

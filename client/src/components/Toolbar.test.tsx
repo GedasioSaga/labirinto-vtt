@@ -102,7 +102,7 @@ const gruposDoMenu = (nome: string) =>
 const radiosDe = (nome: string, grupo: string) =>
   Array.from(menu(nome)?.querySelectorAll<HTMLButtonElement>(`[role="radiogroup"][aria-label="${grupo}"] [role="radio"]`) ?? [])
 /** As partes do menu do Objeto, as mesmas da ficha da ferramenta (10/11/2026). */
-const PARTES_DO_OBJETO = ['Sala e quarto', 'Cozinha', 'Banheiro', 'Armazenagem', 'Rua e jardim', 'Cemitério', 'Feira', 'Oficina', 'Fazenda', 'Destroços e sucata', 'Esporte e lazer', 'Porto e navio', 'Templo e masmorra', 'Sala de tortura', 'Magia e alquimia', 'Necrotério e laboratório', 'Tesouro', 'Castelo', 'Cerco e defesa', 'Base militar', 'Mar e piratas', 'Taverna e festa', 'Descanso e brincadeira', 'Cidade e vila']
+const PARTES_DO_OBJETO = ['Mesas e assentos', 'Sala', 'Quarto', 'Cozinha', 'Banheiro', 'Rua e calçada', 'Veículos e transporte', 'Jardim e quintal', 'Esgoto e canal', 'Feira e barraca', 'Taverna e festa', 'Lazer, jogo e esporte', 'Armazenagem', 'Escritório e delegacia', 'Hospital e necrotério', 'Perícia e laboratório', 'Obra e canteiro', 'Ferraria e mina', 'Fábrica e usina', 'Fazenda', 'Porto e navio', 'Castelo', 'Cerco e defesa', 'Base militar', 'Mar e piratas', 'Tesouro', 'Destroços e sucata', 'Templo e ruína', 'Prisão e cela', 'Masmorra e armadilha', 'Sala de tortura', 'Cemitério', 'Magia e alquimia']
 /** Os objetos do menu do Objeto, nas partes, na ordem de leitura. */
 const radiosDoObjeto = () => PARTES_DO_OBJETO.flatMap((parte) => radiosDe('Objeto', parte))
 
@@ -323,165 +323,119 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
     expect(botao('Objeto').closest('[role="group"]')?.getAttribute('aria-label')).toBe('Construir')
   })
 
-  it('o cantinho abre "Opções de Objeto" com Colocar e os 419 objetos nas 24 partes da ficha (lib/mobilia/gruposDoObjeto.ts), cada um com o próprio desenho, e Mesa marcada', () => {
+  it('o cantinho abre "Opções de Objeto" com Colocar e os 445 objetos nas 33 partes da ficha (lib/mobilia/gruposDoObjeto.ts), cada um com o próprio desenho, e Mesa marcada', () => {
     render('select', 'brush')
     act(() => botao('Opções de Objeto').click())
     expect(gruposDoMenu('Objeto')).toEqual(['Colocar', ...PARTES_DO_OBJETO])
     expect(radiosDe('Objeto', 'Colocar').map((r) => r.getAttribute('aria-label'))).toEqual(['Móvel', 'Imagem'])
     const radios = radiosDoObjeto()
-    // As mesmas partes da ficha da ferramenta (10/11/2026): a casa em Sala e quarto, Cozinha (e, desde 15/11/2026, Banheiro) e Armazenagem.
+    // As mesmas partes da ficha da ferramenta (10/11/2026), com as categorias de 18/12/2026 (Casa, Cidade, Trabalho, Aventura, Mistério).
     // CONSTRUÇÕES (12/11/2026, decisão do mestre): as 19 construções (torres, moinho, mausoléu, poço, chafariz,
     // estátua, tendas...) saíram do Objeto para a ferramenta Construção (`lib/mobilia/construcoes.ts`): 176 - 19 = 157.
     expect(radios.map((r) => r.getAttribute('aria-label'))).toEqual([
-      'Mesa', 'Cadeira', 'Mesa quadrada', 'Mesa redonda', 'Sofá', 'Poltrona', 'Cama', 'Aparador', 'Tapete', 'Tapete longo', 'Lareira', 'Estante de livros', 'Guarda-roupa',
-      'Escrivaninha', 'Criado-mudo com vela', 'Cama de casal', 'Berço', 'Banqueta', 'Biombo', 'Piano', 'Candelabro de chão',
-      // As referências (16/11/2026) entram no fim do grupo onde o mestre as procuraria: aqui, as duas da sala de jantar.
-      'Cadeira de espaldar alto', 'Centro de mesa',
-      // A leva de 24/11/2026 (docs/design/objetos-24-11/LISTA.md), no fim de Sala e quarto: +9.
-      'Catre desarrumado', 'Cama de caixotes', 'Mesa de caixote', 'Cadeira remendada', 'Cortina de passagem', 'Cadeira de plástico',
-      'Mesa com computador', 'Vela no pires', 'Cama de trapos',
-      // A onda 4 (L10), no fim de Sala e quarto.
-      'Relógio de pé',
-      // A pintura de parede (28/11/2026), no fim de Sala e quarto.
-      'Pintura',
-      // A Cozinha e o Banheiro se separaram em 15/11/2026, com as 12 peças do banheiro moderno.
+      // Mesas e assentos.
+      'Mesa', 'Cadeira', 'Mesa quadrada', 'Mesa redonda', 'Sofá', 'Poltrona', 'Banqueta', 'Cadeira de espaldar alto',
+      'Centro de mesa', 'Mesa de caixote', 'Cadeira remendada', 'Cadeira de plástico',
+      // Sala.
+      'Aparador', 'Tapete', 'Tapete longo', 'Lareira', 'Estante de livros', 'Escrivaninha', 'Biombo', 'Piano',
+      'Candelabro de chão', 'Cortina de passagem', 'Vela no pires', 'Relógio de pé', 'Pintura',
+      // Quarto.
+      'Cama', 'Guarda-roupa', 'Criado-mudo com vela', 'Cama de casal', 'Berço', 'Catre desarrumado', 'Cama de caixotes', 'Cama de trapos',
+      // Cozinha.
       'Armário de cozinha', 'Balcão', 'Fogão', 'Geladeira', 'Pia', 'Pratos', 'Caldeirão', 'Forno de pão',
-      'Prateleira de potes', 'Mesa de corte', 'Gancho com carne pendurada',
-      // A leva de 24/11/2026 (docs/design/objetos-24-11/LISTA.md), no fim de Cozinha: +1.
-      'Fogareiro de ferro',
-      'Privada', 'Vaso sanitário moderno', 'Bidê', 'Suporte de papel',
-      'Banheira', 'Banheira moderna', 'Tina de madeira', 'Box de chuveiro', 'Tapete de banheiro', 'Toalheiro',
-      'Lavatório com jarro', 'Gabinete de banheiro',
-      'Armário de banheiro', 'Prateleira de frascos', 'Cesto de roupa', 'Lixeira de pedal',
-      'Prateleira de toalhas',
-      // A leva de 24/11/2026 (docs/design/objetos-24-11/LISTA.md), no fim de Banheiro: +3.
-      'Vaso com pia de aço', 'Chuveiro coletivo', 'Máquina de lavar',
-      'Barril', 'Caixa', 'Baú', 'Sacos de grão', 'Prateleira de depósito',
-      'Pilha de caixas', 'Barris deitados', 'Tonel de adega', 'Ânforas de barro', 'Cesto de vime', 'Cofre',
-      // A leva de 24/11/2026 (docs/design/objetos-24-11/LISTA.md), no fim de Armazenagem: +1.
-      'Trouxa de roupa',
-      // A natureza com carimbo (pedras e rochas, toco de árvore, árvore seca e a sebe) saiu para o Carimbo na Fase 6.
-      'Cerca', 'Jardineira', 'Vaso de planta', 'Placa de seta', 'Lampião', 'Fogueira', 'Fogo', 'Muro de fogo', 'Ponte', 'Banco de praça',
-      'Varal de roupa', 'Horta', 'Canteiro de flores', 'Muro baixo de pedra', 'Carrinho de mão', 'Placa de loja pendurada',
-      'Deck de madeira',
-      // A leva de 24/11/2026 (docs/design/objetos-24-11/LISTA.md), no fim de Rua e jardim: +2.
-      'Mesa de pátio', 'Cerca de alambrado',
-      // A onda 3 (L07), no fim de Rua e jardim.
-      'Banco de tronco',
-      // A leva de 14/12/2026, no fim de Rua e jardim.
+      'Prateleira de potes', 'Mesa de corte', 'Gancho com carne pendurada', 'Fogareiro de ferro',
+      // Banheiro.
+      'Privada', 'Vaso sanitário moderno', 'Bidê', 'Suporte de papel', 'Banheira', 'Banheira moderna', 'Tina de madeira', 'Box de chuveiro',
+      'Tapete de banheiro', 'Toalheiro', 'Lavatório com jarro', 'Gabinete de banheiro', 'Armário de banheiro', 'Prateleira de frascos', 'Cesto de roupa', 'Lixeira de pedal',
+      'Prateleira de toalhas', 'Vaso com pia de aço', 'Chuveiro coletivo', 'Máquina de lavar',
+      // Rua e calçada.
+      'Placa de seta', 'Lampião', 'Banco de praça', 'Placa de loja pendurada', 'Poste de amarrar cavalos', 'Relógio de sol', 'Sino no suporte', 'Elevador antigo',
+      'Fonte de parede', 'Poste de luz', 'Semáforo', 'Hidrante', 'Placa de trânsito', 'Lixeira de rua', 'Cone de trânsito', 'Ponto de ônibus',
+      'Lance de degraus', 'Prédio de janelinhas', 'Relógio de fachada', 'Sobrado de telhado de ardósia',
+      // Veículos e transporte.
+      'Carroça', 'Liteira', 'Carro antigo', 'Trenó', 'Carro moderno',
+      // Jardim e quintal.
+      'Cerca', 'Jardineira', 'Vaso de planta', 'Fogueira', 'Fogo', 'Muro de fogo', 'Ponte', 'Varal de roupa',
+      'Horta', 'Canteiro de flores', 'Muro baixo de pedra', 'Carrinho de mão', 'Deck de madeira', 'Mesa de pátio', 'Cerca de alambrado', 'Banco de tronco',
       'Estufa de vidro',
-      'Lápide', 'Cova', 'Caixão', 'Caixão aberto',
-      'Cruz de madeira', 'Cerca de ferro', 'Pá cravada na terra', 'Velas e oferendas',
-      'Túmulo de pedra', 'Lápide torta',
-      // A leva de 24/11/2026 (docs/design/objetos-24-11/LISTA.md), no fim de Cemitério: +10.
-      'Sarcófago entreaberto', 'Sarcófago de bronze', 'Caixão de ferro', 'Laje tumular', 'Nicho funerário', 'Urna funerária',
-      'Sarcófago de cristais', 'Relicário de cristal', 'Laje tumular acesa', 'Ossário',
-      'Carroça', 'Quadro de avisos', 'Cata-vento de brinquedo', 'Banca de frutas', 'Toldo listrado',
-      'Balança de mercador', 'Gaiola com aves', 'Rolos de tecido', 'Palco de bardo', 'Barril de peixe', 'Trenó', 'Banca de especiarias',
-      'Fornalha de ferreiro', 'Bigorna', 'Balde de água', 'Bancada de ferramentas', 'Pedra de amolar', 'Suporte de armas',
-      'Fole', 'Manequim com armadura', 'Pilha de lingotes', 'Serra', 'Carrinho de mina', 'Trilho de mina', 'Escora de mina', 'Pilha de minério',
-      // A onda 4 (L10), no fim de Oficina.
-      'Engrenagem', 'Caldeira a vapor', 'Autômato', 'Mostrador de relógio', 'Painel de válvulas',
-      // A leva de 14/12/2026, no fim de Oficina.
-      'Tubulão', 'Tubulão em pé', 'Feixe de canos', 'Chaminé industrial', 'Caldeira colossal', 'Tambor químico',
-      'Viga treliçada', 'Guarda-corpo de aço', 'Respiro blindado', 'Guindaste de torre',
-      // A leva de 15/12/2026.
-      'Bomba de pistão', 'Cadinho de fundição', 'Coluna de descarga', 'Cuba de composto', 'Destilador industrial', 'Dínamo gigante',
-      'Escada de marinheiro', 'Quadro de disjuntores', 'Roda de empurrar', 'Ventilador gigante',
-      'Troncos', 'Feno', 'Espantalho', 'Cocho',
-      'Colmeia', 'Arado', 'Toco com machado cravado', 'Plantação em fileiras', 'Roda de carroça', 'Casinha de cachorro',
-      'Destroços de madeira', 'Sucata de metal: chapas', 'Sucata de metal: engrenagens', 'Sucata de metal: tambores', 'Escombros de pedra', 'Ossos',
-      'Carroça quebrada', 'Barril quebrado', 'Caixa quebrada', 'Viga caída', 'Armadura enferrujada', 'Armadura despedaçada', 'Crânio',
-      // A leva de 24/11/2026 (docs/design/objetos-24-11/LISTA.md), no fim de Destroços e sucata: +1.
-      'Monte de entulho',
-      // A onda 4 (L12), no fim de Destroços e sucata.
-      'Ossada gigante',
-      'Campinho de futebol', 'Boneco de treino', 'Alvo de arco e flecha',
-      'Mesa de jogo', 'Ringue de luta', 'Balanço', 'Mesa de sinuca',
-      // A leva de 24/11/2026 (docs/design/objetos-24-11/LISTA.md), no fim de Esporte e lazer: +2.
-      'Armário de vestiário', 'Balaustrada de camarote',
-      // Os quatro grupos novos de 11/11/2026: Porto e navio (o canhão e o lote 12), Templo e masmorra (o pilar, o
-      // altar, a armadura do lote 15 e os dos lotes 13 e 16), Sala de tortura (o lote 14) e Magia e alquimia (os
-      // três últimos do lote 13). E o Tesouro (12/11/2026), com os oito do lote 17 que não foram para um grupo antigo.
+      // Esgoto e canal.
+      'Bueiro', 'Cano', 'Saída de esgoto', 'Comporta', 'Fungos pequenos', 'Fungos médios', 'Fungos grandes', 'Degraus para o canal',
+      'Cisterna',
+      // Feira e barraca.
+      'Quadro de avisos', 'Cata-vento de brinquedo', 'Banca de frutas', 'Toldo listrado', 'Balança de mercador', 'Gaiola com aves', 'Rolos de tecido', 'Palco de bardo',
+      'Barril de peixe', 'Banca de especiarias',
+      // Taverna e festa.
+      'Balcão de taverna', 'Alvo de dardos', 'Mesa de queda de braço', 'Varal de bandeirinhas', 'Varal de lanternas', 'Mastro de fitas', 'Caixa de fogos de artifício', 'Barraca de jogos da feira',
+      'Barraca de comida com fogareiro', 'Churrasqueira', 'Harpa', 'Tambores', 'Banco corrido',
+      // Lazer, jogo e esporte.
+      'Campinho de futebol', 'Boneco de treino', 'Alvo de arco e flecha', 'Mesa de jogo', 'Ringue de luta', 'Balanço', 'Mesa de sinuca', 'Rede de dormir',
+      'Guarda-sol com espreguiçadeira', 'Toalha de piquenique', 'Xadrez gigante de jardim', 'Boliche de grama', 'Gangorra', 'Escorregador', 'Aquário', 'Ofurô',
+      'Telescópio', 'Globo terrestre', 'Pebolim', 'Arquibancada de torneio', 'Liça de justa', 'Armário de vestiário', 'Balaustrada de camarote', 'Boneco de neve',
+      // Armazenagem.
+      'Barril', 'Caixa', 'Baú', 'Sacos de grão', 'Prateleira de depósito', 'Pilha de caixas', 'Barris deitados', 'Tonel de adega',
+      'Ânforas de barro', 'Cesto de vime', 'Cofre', 'Trouxa de roupa',
+      // Escritório e delegacia.
+      'Cadeira giratória', 'Máquina de escrever', 'Mesa com computador',
+      // Hospital e necrotério.
+      'Mesa de autópsia', 'Maca com lençol', 'Câmara frigorífica', 'Bandeja de instrumentos', 'Esterilizador', 'Panelas e bacias', 'Leito hospitalar',
+      // Perícia e laboratório.
+      'Mesa de laboratório', 'Luminária articulada', 'Tanque de vidro',
+      // Obra e canteiro.
+      'Viga treliçada', 'Guindaste de torre',
+      // Ferraria e mina.
+      'Fornalha de ferreiro', 'Bigorna', 'Balde de água', 'Bancada de ferramentas', 'Pedra de amolar', 'Suporte de armas', 'Fole', 'Manequim com armadura',
+      'Pilha de lingotes', 'Serra', 'Carrinho de mina', 'Trilho de mina', 'Escora de mina', 'Pilha de minério', 'Engrenagem', 'Autômato',
+      'Mostrador de relógio', 'Roda de empurrar',
+      // Fábrica e usina.
+      'Caldeira a vapor', 'Painel de válvulas', 'Tubulão', 'Tubulão em pé', 'Feixe de canos', 'Chaminé industrial', 'Caldeira colossal', 'Tambor químico',
+      'Guarda-corpo de aço', 'Respiro blindado', 'Bomba de pistão', 'Cadinho de fundição', 'Coluna de descarga', 'Cuba de composto', 'Destilador industrial', 'Dínamo gigante',
+      'Escada de marinheiro', 'Quadro de disjuntores', 'Ventilador gigante',
+      // Fazenda.
+      'Troncos', 'Feno', 'Espantalho', 'Cocho', 'Colmeia', 'Arado', 'Toco com machado cravado', 'Plantação em fileiras',
+      'Tear', 'Roca de fiar', 'Lagar', 'Mó de pedra', 'Roda de carroça', 'Casinha de cachorro',
+      // Porto e navio.
       'Canhão', 'Âncora', 'Cordas enroladas', 'Timão', 'Bote', 'Rede de pesca', 'Píer', 'Caixote de peixe',
-      // A leva de 15/12/2026.
       'Bússola de ampulheta', 'Bússola de esfera', 'Bússola de pedestal', 'Estante de bússolas', 'Mesa de calibragem',
-      'Altar', 'Armadura',
-      'Braseiro', 'Cela com grade', 'Corrente', 'Armadilha de espinhos', 'Círculo mágico',
-      'Teia de aranha', 'Tocha de parede', 'Tocha de pé',
-      'Coluna quebrada', 'Altar redondo', 'Laje de sacrifício', 'Alçapão',
-      // A leva de 24/11/2026 (docs/design/objetos-24-11/LISTA.md), no fim de Templo e masmorra: +32.
-      'Cadeira de ferro', 'Mesa de ferro', 'Catre de ferro', 'Esteira de palha', 'Balde de dejetos', 'Grilhões de parede',
-      'Bola de ferro com corrente', 'Latrina de cela', 'Banco de pedra', 'Mesa do carcereiro', 'Quadro de chaves', 'Jaula de chão',
-      'Baú de ferro', 'Grade de corredor', 'Corpo amortalhado', 'Pertences confiscados', 'Pilar com braseiro', 'Lanterna gradeada de parede',
-      'Selo de órbitas', 'Coluna lisa', 'Pilastra quadrada', 'Pedestal com cristal', 'Arandela de cristal', 'Braseiro de chama fria',
-      'Selo de cristal', 'Muro em ruína', 'Pedestal entalhado', 'Coluna com glifos', 'Estela entalhada', 'Cabeça colossal',
-      'Ídolo dourado', 'Mesinha de cela', 'Placa de pressão', 'Escada de mão', 'Corrente pendurada', 'Portão de jaula', 'Lâmina pendular',
-      // A onda 3 (L09), no fim de Templo e masmorra.
-      'Respiradouro vulcânico', 'Estaca com crânio', 'Pilar de ossos',
-      // A onda 4 (L12).
-      'Coluna egípcia',
-      // As alavancas (07/12/2026), no fim de Templo e masmorra.
-      'Alavanca de parede', 'Alavanca de chão', 'Painel de alavancas', 'Manivela de válvula',
-      // A leva de 14/12/2026, no fim de Templo e masmorra.
-      'Frontão de templo',
-      'Potro de tortura', 'Dama de ferro', 'Tronco de prisioneiro', 'Gaiola suspensa', 'Cadeira de interrogatório', 'Mesa de instrumentos de tortura', 'Sangue no chão',
-      // A leva de 24/11/2026 (docs/design/objetos-24-11/LISTA.md), no fim de Sala de tortura: +10.
-      'Ralo de masmorra', 'Tábua de pregos', 'Cepo do carrasco', 'Poste de açoite', 'Prancha de tortura', 'Braseiro com ferros de marcar',
-      'Roda de tortura', 'Guilhotina', 'Guincho de corrente', 'Poço de sangue',
-      'Estante de poções', 'Bola de cristal', 'Pedestal com livro aberto',
-      // A leva de 24/11/2026 (docs/design/objetos-24-11/LISTA.md), no fim de Magia e alquimia: +1.
-      'Globo de luz rubra', 'Portal mágico', 'Esfera armilar',
-      // O Necrotério e laboratório (16/11/2026), o lote L1 das referências.
-      'Mesa de autópsia', 'Maca com lençol', 'Câmara frigorífica', 'Bandeja de instrumentos', 'Esterilizador', 'Panelas e bacias',
-      'Mesa de laboratório', 'Luminária articulada', 'Cadeira giratória', 'Máquina de escrever',
-      // A leva de 24/11/2026 (docs/design/objetos-24-11/LISTA.md), no fim de Necrotério e laboratório: +1.
-      'Leito hospitalar',
-      // A leva de 15/12/2026.
-      'Tanque de vidro',
-      'Barra de ouro', 'Monte de ouro', 'Moeda de ouro', 'Monte de moedas de ouro', 'Diamante', 'Monte de diamantes', 'Joia', 'Monte de joias',
-      // Os grupos novos de 14/11/2026: Castelo (os lotes L01 e L02), Cerco e defesa (o L03 e a primeira metade do L04),
-      // Base militar (a segunda metade do L04, o L05 e o L06), Mar e piratas (o L07 e o L08), Taverna e festa (o L09 e o
-      // L10), Descanso e brincadeira (o L11, o L12 e o começo do L13) e Cidade e vila (o resto do L13, o L14 e a ponte
-      // levadiça do L02 no fim, onde a lista do dia a pôs). 157 + 83 = 240.
-      'Trono', 'Cama de dossel', 'Estandarte de pé', 'Tapeçaria de parede', 'Lustre de velas', 'Panóplia',
-      'Mesa de banquete posta', 'Bancos de capela', 'Mesa de guerra', 'Poleiro de falcão', 'Aljavas e feixes de flechas',
-      // A estátua de cavalo (21/11/2026), com e sem o pedestal, no fim do Castelo: 272 + 2 = 274.
-      'Estátua de cavalo', 'Estátua de cavalo sem pedestal', 'Peça de xadrez gigante',
-      'Catapulta', 'Balista', 'Aríete com teto', 'Escada de cerco', 'Cavalo de frisa', 'Pilha de balas de canhão', 'Tacho de óleo quente',
-      // A leva de 14/12/2026, no fim de Cerco e defesa.
-      'Canhão colossal', 'Canhão colossal visto de frente', 'Canhão de casamata', 'Canhão de muralha',
-      'Torreta em domo', 'Parapeito com ameias',
-      // A leva de 15/12/2026.
-      'Canhão antiaéreo', 'Canhão de jato', 'Canhão longo', 'Canhão órgão', 'Cúpula blindada', 'Morteiro de cerco',
-      'Prateleira de canos de canhão',
-      'Sacos de areia', 'Caixas de munição', 'Ouriço antitanque',
-      'Arame farpado em rolo', 'Barreira de concreto', 'Cancela listrada', 'Beliche', 'Armário de ferro', 'Rádio de campanha',
-      'Holofote', 'Rede de camuflagem', 'Metralhadora no tripé', 'Paletes de madeira', 'Gerador', 'Mastro com bandeira',
-      // A leva de 15/12/2026.
-      'Mastro de sinais',
-      'Caracol-telefone', 'Caracol-câmera', 'Caracol-telefone dourado', 'Cartaz de procurado', 'Fruta de espirais', 'Bandeira pirata',
-      'Mesa de navegação', 'Laranjeira em canteiro',
+      // Castelo.
+      'Trono', 'Cama de dossel', 'Estandarte de pé', 'Tapeçaria de parede', 'Lustre de velas', 'Panóplia', 'Mesa de banquete posta', 'Bancos de capela',
+      'Mesa de guerra', 'Poleiro de falcão', 'Aljavas e feixes de flechas', 'Estátua de cavalo', 'Estátua de cavalo sem pedestal', 'Ponte levadiça', 'Peça de xadrez gigante',
+      // Cerco e defesa.
+      'Catapulta', 'Balista', 'Aríete com teto', 'Escada de cerco', 'Cavalo de frisa', 'Pilha de balas de canhão', 'Tacho de óleo quente', 'Canhão colossal',
+      'Canhão colossal visto de frente', 'Canhão de casamata', 'Canhão de muralha', 'Torreta em domo', 'Parapeito com ameias', 'Canhão antiaéreo', 'Canhão de jato', 'Canhão longo',
+      'Canhão órgão', 'Cúpula blindada', 'Morteiro de cerco', 'Prateleira de canos de canhão',
+      // Base militar.
+      'Sacos de areia', 'Caixas de munição', 'Ouriço antitanque', 'Arame farpado em rolo', 'Barreira de concreto', 'Cancela listrada', 'Beliche', 'Armário de ferro',
+      'Rádio de campanha', 'Holofote', 'Rede de camuflagem', 'Metralhadora no tripé', 'Paletes de madeira', 'Gerador', 'Mastro com bandeira', 'Mastro de sinais',
+      // Mar e piratas.
+      'Caracol-telefone', 'Caracol-câmera', 'Caracol-telefone dourado', 'Cartaz de procurado', 'Fruta de espirais', 'Bandeira pirata', 'Mesa de navegação', 'Laranjeira em canteiro',
       'Prato de carne no osso', 'Prancha do navio', 'Esqueleto de peixe gigante', 'Navio na garrafa', 'Concha mágica', 'Lanterna de pedra japonesa',
-      'Balcão de taverna', 'Alvo de dardos', 'Mesa de queda de braço', 'Varal de bandeirinhas', 'Varal de lanternas', 'Mastro de fitas',
-      'Caixa de fogos de artifício', 'Barraca de jogos da feira', 'Barraca de comida com fogareiro', 'Churrasqueira', 'Harpa', 'Tambores',
-      // A leva de 24/11/2026 (docs/design/objetos-24-11/LISTA.md), no fim de Taverna e festa: +1.
-      'Banco corrido',
-      'Rede de dormir', 'Guarda-sol com espreguiçadeira', 'Toalha de piquenique', 'Xadrez gigante de jardim', 'Boliche de grama', 'Gangorra',
-      'Escorregador', 'Aquário', 'Ofurô', 'Telescópio', 'Globo terrestre', 'Pebolim',
-      'Arquibancada de torneio', 'Liça de justa', 'Boneco de neve',
-      'Poste de amarrar cavalos', 'Bueiro', 'Relógio de sol', 'Sino no suporte',
-      'Tear', 'Roca de fiar', 'Lagar', 'Mó de pedra', 'Liteira', 'Ponte levadiça',
-      'Elevador antigo', 'Carro antigo', 'Cano', 'Saída de esgoto', 'Comporta',
-      // O esgoto (08/12/2026), logo depois da comporta.
-      'Fungos pequenos', 'Fungos médios', 'Fungos grandes', 'Degraus para o canal', 'Cisterna',
-      'Fonte de parede',
-      // A onda 4 (L11), no fim de Cidade e vila.
-      'Poste de luz', 'Semáforo', 'Hidrante', 'Placa de trânsito', 'Lixeira de rua', 'Carro moderno', 'Cone de trânsito', 'Ponto de ônibus',
-      // A leva de 14/12/2026, no fim de Cidade e vila.
-      'Lance de degraus', 'Prédio de janelinhas',
-      // A leva de 15/12/2026.
-      'Relógio de fachada', 'Sobrado de telhado de ardósia',
+      // Tesouro.
+      'Barra de ouro', 'Monte de ouro', 'Moeda de ouro', 'Monte de moedas de ouro', 'Diamante', 'Monte de diamantes', 'Joia', 'Monte de joias',
+      // Destroços e sucata.
+      'Destroços de madeira', 'Sucata de metal: chapas', 'Sucata de metal: engrenagens', 'Sucata de metal: tambores', 'Escombros de pedra', 'Ossos', 'Carroça quebrada', 'Barril quebrado',
+      'Caixa quebrada', 'Viga caída', 'Armadura enferrujada', 'Armadura despedaçada', 'Crânio', 'Monte de entulho', 'Ossada gigante',
+      // Templo e ruína.
+      'Altar', 'Braseiro', 'Coluna quebrada', 'Altar redondo', 'Laje de sacrifício', 'Pilar com braseiro', 'Coluna lisa', 'Pilastra quadrada',
+      'Muro em ruína', 'Pedestal entalhado', 'Coluna com glifos', 'Estela entalhada', 'Cabeça colossal', 'Ídolo dourado', 'Coluna egípcia', 'Frontão de templo',
+      // Prisão e cela.
+      'Cela com grade', 'Corrente', 'Cadeira de ferro', 'Mesa de ferro', 'Catre de ferro', 'Esteira de palha', 'Balde de dejetos', 'Grilhões de parede',
+      'Bola de ferro com corrente', 'Latrina de cela', 'Banco de pedra', 'Mesa do carcereiro', 'Quadro de chaves', 'Jaula de chão', 'Baú de ferro', 'Grade de corredor',
+      'Pertences confiscados', 'Mesinha de cela', 'Portão de jaula',
+      // Masmorra e armadilha.
+      'Armadura', 'Armadilha de espinhos', 'Teia de aranha', 'Tocha de parede', 'Tocha de pé', 'Alçapão', 'Corpo amortalhado', 'Lanterna gradeada de parede',
+      'Placa de pressão', 'Escada de mão', 'Corrente pendurada', 'Lâmina pendular', 'Respiradouro vulcânico', 'Estaca com crânio', 'Pilar de ossos', 'Alavanca de parede',
+      'Alavanca de chão', 'Painel de alavancas', 'Manivela de válvula',
+      // Sala de tortura.
+      'Potro de tortura', 'Dama de ferro', 'Tronco de prisioneiro', 'Gaiola suspensa', 'Cadeira de interrogatório', 'Mesa de instrumentos de tortura', 'Sangue no chão', 'Ralo de masmorra',
+      'Tábua de pregos', 'Cepo do carrasco', 'Poste de açoite', 'Prancha de tortura', 'Braseiro com ferros de marcar', 'Roda de tortura', 'Guilhotina', 'Guincho de corrente',
+      'Poço de sangue',
+      // Cemitério.
+      'Lápide', 'Cova', 'Caixão', 'Caixão aberto', 'Cruz de madeira', 'Cerca de ferro', 'Pá cravada na terra', 'Velas e oferendas',
+      'Túmulo de pedra', 'Lápide torta', 'Sarcófago entreaberto', 'Sarcófago de bronze', 'Caixão de ferro', 'Laje tumular', 'Nicho funerário', 'Urna funerária',
+      'Sarcófago de cristais', 'Relicário de cristal', 'Laje tumular acesa', 'Ossário',
+      // Magia e alquimia.
+      'Círculo mágico', 'Estante de poções', 'Bola de cristal', 'Pedestal com livro aberto', 'Globo de luz rubra', 'Selo de órbitas', 'Pedestal com cristal', 'Arandela de cristal',
+      'Braseiro de chama fria', 'Selo de cristal', 'Portal mágico', 'Esfera armilar',
     ])
     const desenhos = radios.map((r) => r.querySelector('svg')?.innerHTML ?? '')
     expect(desenhos.every((svg) => svg !== '')).toBe(true)

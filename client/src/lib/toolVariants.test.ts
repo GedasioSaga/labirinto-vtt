@@ -439,243 +439,188 @@ describe('TOOL_VARIANTS', () => {
     expect(grupo.options.find((o) => o.value === 'fogo')?.description).toBe('Clique no mapa para pôr um fogo.')
   })
 
-  it('o menu do Objeto se divide nas 24 partes da ficha (Sala e quarto 34, Cozinha 12, Banheiro 20, Armazenagem 12, Rua e jardim 21, Cemitério 20, Feira 12, Oficina 39, Fazenda 10, Destroços e sucata 15, Esporte e lazer 9, Porto e navio 13, Templo e masmorra 60, Sala de tortura 17, Magia e alquimia 6, Necrotério e laboratório 12, Tesouro 8, Castelo 14, Cerco e defesa 20, Base militar 16, Mar e piratas 14, Taverna e festa 13, Descanso e brincadeira 15, Cidade e vila 33; grupo vazio não aparece) e todo tipo do catálogo cai em exatamente uma', () => {
+  it('o menu do Objeto se divide nas 33 partes da ficha (Mesas e assentos 12, Sala 13, Quarto 8, Cozinha 12, Banheiro 20, Rua e calçada 20, Veículos e transporte 5, Jardim e quintal 17, Esgoto e canal 9, Feira e barraca 10, Taverna e festa 13, Lazer, jogo e esporte 24, Armazenagem 12, Escritório e delegacia 3, Hospital e necrotério 7, Perícia e laboratório 3, Obra e canteiro 2, Ferraria e mina 18, Fábrica e usina 19, Fazenda 14, Porto e navio 13, Castelo 15, Cerco e defesa 20, Base militar 16, Mar e piratas 14, Tesouro 8, Destroços e sucata 15, Templo e ruína 16, Prisão e cela 19, Masmorra e armadilha 19, Sala de tortura 17, Cemitério 20, Magia e alquimia 12; grupo vazio não aparece) e todo tipo do catálogo cai em exatamente uma', () => {
     const entry = TOOL_VARIANTS.mobilia
     if (!entry || !entry.available) throw new Error('mobilia deveria estar disponível')
     const catalogo = entry.groups[0].options.map((o) => o.value)
-    // CONSTRUÇÕES (12/11/2026): as 19 construções saíram das partes do Objeto (Rua e jardim -8, Cemitério -2,
-    // Feira -2, Fazenda -3, Templo e masmorra -4) para as 4 partes da ferramenta Construção; nenhuma parte esvazia.
-    // O muro de fogo (15/11/2026) entra em Rua e jardim, junto do Fogo (`gruposDoObjeto.ts`): 18 + 1. O banheiro
-    // moderno (15/11/2026) separa a Cozinha e banheiro em duas: a Cozinha fica com 11 e o Banheiro leva a privada, a
-    // banheira, a tina e o lavatório (4) mais as 12 peças novas. As referências (16/11/2026): o lote L1 inteiro no grupo
-    // novo, o Necrotério e laboratório (10), e o lote L2 espalhado: Sala e quarto +2 (a cadeira de espaldar alto e o
-    // centro de mesa), Banheiro +1 (a prateleira de toalhas), Rua e jardim +1 (o deck), Cemitério +2 (o túmulo e a lápide
-    // torta), Templo e masmorra +4 (o alçapão, a coluna quebrada, o altar redondo e a laje) e Cidade e vila +2 (o
-    // elevador e o carro). A Fase 6 (16/11/2026) levou a natureza com carimbo para o Carimbo: Rua e jardim -3 (as
-    // pedras, o toco e, com a "Sebe aparada", a sebe) e Cemitério -1 (a árvore seca).
+    // As categorias de 18/12/2026 (etapa 2 da parte 3 da Cidade viva, `docs/planos/cidade-viva/PARTE-3-CATALOGO-EPOCA-MODERNOS.md`):
+    // Casa, Cidade, Trabalho, Aventura e Mistério, nesta ordem, sem título de seção. A história de cada peça (a leva, o
+    // lote e o grupo daquele dia) mora nos comentários de `lib/mobilia/doGrupoDoObjeto/grupoPorTipo.ts`; a prova de que
+    // só o grupo mudou é `doGrupoDoObjeto/categorias.test.ts`.
     expect(PARTES_DO_MENU_DE_OBJETO.map((p) => [p.titulo, p.tipos.length])).toEqual([
-      ['Sala e quarto', 34],
+      ['Mesas e assentos', 12],
+      ['Sala', 13],
+      ['Quarto', 8],
       ['Cozinha', 12],
       ['Banheiro', 20],
+      ['Rua e calçada', 20],
+      ['Veículos e transporte', 5],
+      ['Jardim e quintal', 17],
+      ['Esgoto e canal', 9],
+      ['Feira e barraca', 10],
+      ['Taverna e festa', 13],
+      ['Lazer, jogo e esporte', 24],
       ['Armazenagem', 12],
-      ['Rua e jardim', 21],
-      ['Cemitério', 20],
-      ['Feira', 12],
-      ['Oficina', 39],
-      ['Fazenda', 10],
-      ['Destroços e sucata', 15],
-      ['Esporte e lazer', 9],
+      ['Escritório e delegacia', 3],
+      ['Hospital e necrotério', 7],
+      ['Perícia e laboratório', 3],
+      ['Obra e canteiro', 2],
+      ['Ferraria e mina', 18],
+      ['Fábrica e usina', 19],
+      ['Fazenda', 14],
       ['Porto e navio', 13],
-      ['Templo e masmorra', 60],
-      ['Sala de tortura', 17],
-      ['Magia e alquimia', 6],
-      ['Necrotério e laboratório', 12],
-      ['Tesouro', 8],
-      ['Castelo', 14],
+      ['Castelo', 15],
       ['Cerco e defesa', 20],
       ['Base militar', 16],
       ['Mar e piratas', 14],
-      ['Taverna e festa', 13],
-      ['Descanso e brincadeira', 15],
-      ['Cidade e vila', 33],
+      ['Tesouro', 8],
+      ['Destroços e sucata', 15],
+      ['Templo e ruína', 16],
+      ['Prisão e cela', 19],
+      ['Masmorra e armadilha', 19],
+      ['Sala de tortura', 17],
+      ['Cemitério', 20],
+      ['Magia e alquimia', 12],
     ])
-    expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Cemitério')?.tipos).toEqual([
-      'lapide', 'cova', 'caixao', 'caixaoAberto',
-      'cruzDeMadeira', 'cercaDeFerro', 'paCravada', 'velasEOferendas',
-      'tumuloDePedra', 'lapideTorta',
-      // A leva de 24/11/2026.
-      'sarcofagoEntreaberto', 'sarcofagoDeBronze', 'caixaoDeFerro', 'lajeTumular', 'nichoFunerario', 'urnaFuneraria',
-      'sarcofagoDeCristais', 'relicarioDeCristal', 'lajeTumularAcesa', 'ossario',
-    ])
-    expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Destroços e sucata')?.tipos).toEqual([
-      'destrocosDeMadeira', 'sucataChapas', 'sucataEngrenagens', 'sucataTambores', 'escombrosDePedra', 'ossos',
-      'carrocaQuebrada', 'barrilQuebrado', 'caixaQuebrada', 'vigaCaida', 'armaduraEnferrujada', 'armaduraDespedacada', 'cranio',
-      // A leva de 24/11/2026.
-      'monteDeEntulho',
-      // A onda 4 (L12).
-      'ossadaGigante',
-    ])
-    expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Esporte e lazer')?.tipos).toEqual([
-      'campinho', 'bonecoDeTreino', 'alvoDeArcoEFlecha',
-      'mesaDeJogo', 'ringueDeLuta', 'balanco', 'mesaDeSinuca',
-      // A leva de 24/11/2026.
-      'armarioDeVestiario', 'balaustradaDeCamarote',
-    ])
-    // Os dois grupos novos de 11/11/2026 e o objeto novo de cada grupo antigo, no fim do grupo dele: os do
-    // lote 1 e, depois deles, os do lote 2, os do lote 3, os do lote 4 (todos de Sala e quarto), os do lote 5
-    // (de Cozinha e banheiro; desde 15/11/2026, três na Cozinha e três no Banheiro), os do lote 6 (todos de Armazenagem), os do lote 7 (todos de Rua e jardim), os
-    // do lote 8 (todos de Cemitério), os do lote 9 (todos de Feira), os do lote 10 (os quatro primeiros de
-    // Oficina, os cinco outros de Fazenda), os do lote 11 (os quatro primeiros de Destroços e sucata, os quatro
-    // outros de Esporte e lazer), os do lote 12 (todos de Porto e navio), os do lote 15 (a armadura despedaçada
-    // em Destroços e sucata, a armadura de pé em Templo e masmorra), os dos lotes 13 e 16 (todos de Templo e
-    // masmorra, menos os três últimos do lote 13), nos dois últimos grupos novos de 11/11, o lote 14 (todos de
-    // Sala de tortura) e os três últimos do lote 13 (todos de Magia e alquimia), e o lote 17 (12/11/2026): a
-    // tenda e as duas torres em Rua e jardim, o crânio em Destroços e sucata, a teia e as duas tochas em Templo e
-    // masmorra e os oito outros no grupo novo, o Tesouro.
-    expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Porto e navio')?.tipos).toEqual([
+    // Dentro de cada parte, a ordem das linhas de `GRUPO_DO_OBJETO`.
+    expect(Object.fromEntries(PARTES_DO_MENU_DE_OBJETO.map((p) => [p.titulo, p.tipos]))).toEqual({
+      'Mesas e assentos': [
+      'mesa', 'cadeira', 'mesaQuadrada', 'mesaRedonda', 'sofa', 'poltrona', 'banqueta', 'cadeiraDeEspaldarAlto',
+      'centroDeMesa', 'mesaDeCaixote', 'cadeiraRemendada', 'cadeiraDePlastico',
+      ],
+      'Sala': [
+      'aparador', 'tapete', 'tapeteLongo', 'lareira', 'estanteDeLivros', 'escrivaninha', 'biombo', 'piano',
+      'candelabroDeChao', 'cortinaDePassagem', 'velaNoPires', 'relogioDePe', 'pintura',
+      ],
+      'Quarto': [
+      'catre', 'guardaRoupa', 'criadoMudo', 'camaDeCasal', 'berco', 'catreDesarrumado', 'camaDeCaixotes', 'camaDeTrapos',
+      ],
+      'Cozinha': [
+      'armario', 'balcao', 'fogao', 'geladeira', 'pia', 'pratos', 'caldeirao', 'fornoDePao',
+      'prateleiraDePotes', 'mesaDeCorte', 'ganchoComCarne', 'salamandra',
+      ],
+      'Banheiro': [
+      'privada', 'vasoSanitarioModerno', 'bide', 'portaPapel', 'banheira', 'banheiraModerna', 'tinaDeMadeira', 'boxDeChuveiro',
+      'tapeteDeBanheiro', 'toalheiro', 'lavatorioComJarro', 'gabineteDeBanheiro', 'armarioDeBanheiro', 'prateleiraDeFrascos', 'cestoDeRoupa', 'lixeiraDePedal',
+      'prateleiraDeToalhas', 'vasoComPiaDeAco', 'chuveiroColetivo', 'maquinaDeLavar',
+      ],
+      'Rua e calçada': [
+      'placaDeSeta', 'lampiao', 'bancoDePraca', 'placaDeLoja', 'posteDeAmarrarCavalos', 'relogioDeSol', 'sinoNoSuporte', 'elevadorAntigo',
+      'fonteDeParede', 'posteDeLuzModerno', 'semaforo', 'hidrante', 'placaDeTransito', 'lixeiraDeRua', 'coneDeTransito', 'pontoDeOnibus',
+      'lanceDeDegraus', 'predioDeJanelas', 'relogioEmblema', 'sobradoDeArdosia',
+      ],
+      'Veículos e transporte': [
+      'carroca', 'liteira', 'carroAntigo', 'treno', 'carroModerno',
+      ],
+      'Jardim e quintal': [
+      'cerca', 'jardineira', 'vaso', 'fogueira', 'fogo', 'muroDeFogo', 'ponte', 'varalDeRoupa',
+      'horta', 'canteiroDeFlores', 'muroBaixoDePedra', 'carrinhoDeMao', 'deckDeMadeira', 'mesaDePatio', 'cercaDeAlambrado', 'bancoDeTronco',
+      'estufaDeVidro',
+      ],
+      'Esgoto e canal': [
+      'bueiro', 'cano', 'saidaDeEsgoto', 'comporta', 'fungosPequenos', 'fungosMedios', 'fungosGrandes', 'degrausParaOCanal',
+      'cisterna',
+      ],
+      'Feira e barraca': [
+      'quadroDeAvisos', 'cataVentoBrinquedo', 'bancaDeFrutas', 'toldoListrado', 'balancaDeMercador', 'gaiolaComAves', 'rolosDeTecido', 'palcoDeBardo',
+      'barrilDePeixe', 'barracaDeEspeciarias',
+      ],
+      'Taverna e festa': [
+      'balcaoDeTaverna', 'alvoDeDardos', 'mesaDeQuedaDeBraco', 'varalDeBandeirinhas', 'varalDeLanternas', 'mastroDeFitas', 'caixaDeFogosDeArtificio', 'barracaDeJogosDaFeira',
+      'barracaDeEspetinho', 'churrasqueira', 'harpa', 'tambores', 'bancoCorrido',
+      ],
+      'Lazer, jogo e esporte': [
+      'campinho', 'bonecoDeTreino', 'alvoDeArcoEFlecha', 'mesaDeJogo', 'ringueDeLuta', 'balanco', 'mesaDeSinuca', 'redeDeDormir',
+      'guardaSolComEspreguicadeira', 'toalhaDePiquenique', 'xadrezDeJardim', 'bolicheDeGrama', 'gangorra', 'escorregador', 'aquario', 'ofuro',
+      'telescopio', 'globoTerrestre', 'pebolim', 'arquibancadaDeTorneio', 'licaDeJusta', 'armarioDeVestiario', 'balaustradaDeCamarote', 'bonecoDeNeve',
+      ],
+      'Armazenagem': [
+      'barril', 'caixa', 'bau', 'sacosDeGrao', 'prateleiraDeDeposito', 'pilhaDeCaixas', 'barrisDeitados', 'tonelDeAdega',
+      'anforasDeBarro', 'cestoDeVime', 'cofre', 'trouxaDeRoupa',
+      ],
+      'Escritório e delegacia': [
+      'cadeiraGiratoria', 'maquinaDeEscrever', 'mesaComComputador',
+      ],
+      'Hospital e necrotério': [
+      'mesaDeAutopsia', 'macaComLencol', 'camaraFrigorifica', 'bandejaDeInstrumentos', 'esterilizador', 'panelasEBacias', 'leitoHospitalar',
+      ],
+      'Perícia e laboratório': [
+      'mesaDeLaboratorio', 'luminariaArticulada', 'tanqueDeVidro',
+      ],
+      'Obra e canteiro': [
+      'vigaTrelicada', 'guindasteDeTorre',
+      ],
+      'Ferraria e mina': [
+      'fornalha', 'bigorna', 'balde', 'bancadaDeFerramentas', 'pedraDeAmolar', 'suporteDeArmas', 'fole', 'manequimComArmadura',
+      'pilhaDeLingotes', 'serra', 'carrinhoDeMina', 'trilhoDeMina', 'escoraDeMina', 'pilhaDeMinerio', 'engrenagem', 'automato',
+      'mostradorDeRelogio', 'rodaDeEmpurrar',
+      ],
+      'Fábrica e usina': [
+      'caldeiraAVapor', 'painelDeValvulas', 'tubulao', 'tubulaoVertical', 'feixeDeCanos', 'chamineIndustrial', 'caldeiraColossal', 'tamborQuimico',
+      'guardaCorpoDeAco', 'respiroBlindado', 'bombaDePistao', 'cadinhoDeFundicao', 'colunaDeDescarga', 'cubaDeComposto', 'destiladorIndustrial', 'dinamoGigante',
+      'escadaDeMarinheiro', 'quadroDeDisjuntores', 'ventiladorGigante',
+      ],
+      'Fazenda': [
+      'troncos', 'feno', 'espantalho', 'cocho', 'colmeia', 'arado', 'tocoComMachado', 'plantacaoEmFileiras',
+      'tearDePedal', 'rocaDeFiar', 'lagarDeUva', 'moDePedra', 'rodaDeCarroca', 'casinhaDeCachorro',
+      ],
+      'Porto e navio': [
       'canhao', 'ancora', 'cordasEnroladas', 'timao', 'bote', 'redeDePesca', 'pier', 'caixoteDePeixe',
-      // A leva de 15/12/2026.
       'bussolaDeAmpulheta', 'bussolaDeEsfera', 'bussolaDePedestal', 'estanteDeBussolas', 'mesaDeCalibragem',
-    ])
-    expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Templo e masmorra')?.tipos).toEqual([
-      'altar', 'armadura',
-      'braseiro', 'celaComGrade', 'corrente', 'armadilhaDeEspinhos', 'circuloMagico',
-      'teiaDeAranha', 'tochaDeParede', 'tochaDePe',
-      'colunaQuebrada', 'altarRedondo', 'lajeDeSacrificio', 'alcapao',
-      // A leva de 24/11/2026.
-      'cadeiraDeFerro', 'mesaDeFerro', 'catreDeFerro', 'esteiraDePalha', 'baldeDeDejetos', 'grilhoesDeParede',
-      'bolaDeFerroComCorrente', 'latrinaDeCela', 'bancoDePedra', 'mesaDoCarcereiro', 'quadroDeChaves', 'jaulaDeChao',
-      'bauDeFerro', 'gradeDeCorredor', 'corpoAmortalhado', 'pertencesConfiscados', 'pilarComBraseiro', 'lanternaGradeada',
-      'seloDeOrbitas', 'colunaLisa', 'pilastraQuadrada', 'pedestalComCristal', 'arandelaDeCristal', 'braseiroDeChamaFria',
-      'seloDeCristal', 'muroEmRuina', 'pedestalEntalhado', 'colunaComGlifos', 'estelaMaia', 'cabecaColossal',
-      'idoloDourado', 'mesinhaDeCela', 'placaDePressao', 'escadaDeMao', 'correntePendurada', 'portaoDeJaula', 'laminaPendular',
-      // A onda 3 (L09).
-      'respiradouroVulcanico', 'estacaComCranio', 'pilarDeOssos',
-      // A onda 4 (L12).
-      'colunaEgipcia',
-      // As alavancas (07/12/2026).
-      'alavancaDeParede', 'alavancaDeChao', 'painelDeAlavancas', 'manivelaDeValvula',
-      // A leva de 14/12/2026.
-      'frontaoDeTemplo',
-    ])
-    // O grupo novo das referências (16/11/2026), arrumado pelo uso: o corpo, o que corta e ferve, a bancada e a
-    // escrivaninha do legista.
-    expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Necrotério e laboratório')?.tipos).toEqual([
-      'mesaDeAutopsia', 'macaComLencol', 'camaraFrigorifica',
-      'bandejaDeInstrumentos', 'esterilizador', 'panelasEBacias',
-      'mesaDeLaboratorio', 'luminariaArticulada',
-      'cadeiraGiratoria', 'maquinaDeEscrever',
-      // A leva de 24/11/2026.
-      'leitoHospitalar',
-      // A leva de 15/12/2026.
-      'tanqueDeVidro',
-    ])
-    expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Tesouro')?.tipos).toEqual([
-      'barraDeOuro', 'monteDeOuro', 'moedaDeOuro', 'monteDeMoedasDeOuro', 'diamante', 'monteDeDiamantes', 'joia', 'monteDeJoias',
-    ])
-    // Os grupos novos de 14/11/2026, logo depois do Tesouro, na ordem da lista do dia: o castelo (lotes L01 e L02),
-    // o cerco e a defesa (lote L03 e a primeira metade do L04), a base militar (a segunda metade
-    // do L04, o L05 e o L06), o mar e piratas (lotes L07 e L08), a taverna e festa (lotes L09 e L10), o descanso e
-    // brincadeira (lotes L11 e L12 e o começo do L13) e a cidade e vila (o resto do L13, o L14 e a ponte levadiça no fim,
-    // que a lista pôs em Cidade e vila).
-    expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Castelo')?.tipos).toEqual([
-      'tronoReal', 'camaDeDossel', 'estandarteDePe', 'tapecariaDeParede', 'lustreDeVelas', 'panoplia',
-      'mesaDeBanquete', 'bancosDeCapela', 'mesaDeGuerra', 'poleiroDeFalcao', 'aljavasEFlechas',
-      'estatuaDeCavalo', 'estatuaDeCavaloSemPedestal', 'pecaDeXadrez',
-    ])
-    expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Cerco e defesa')?.tipos).toEqual([
-      'catapulta', 'balista', 'arieteComTeto', 'escadaDeCerco', 'cavaloDeFrisa', 'pilhaDeBalasDeCanhao', 'tachoDeOleoQuente',
-      // A leva de 14/12/2026.
-      'canhaoColossal', 'canhaoColossalDeFrente', 'canhaoDeCasamata', 'canhaoDeMuralha', 'torretaEmDomo',
-      'parapeitoComAmeias',
-      // A leva de 15/12/2026.
-      'canhaoAntiaereo', 'canhaoDeJato', 'canhaoLongo', 'canhaoOrgao', 'cupulaBlindada', 'morteiroDeCerco', 'prateleiraDeCanos',
-    ])
-    expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Base militar')?.tipos).toEqual([
-      'sacosDeAreia', 'caixasDeMunicao', 'ouricoAntitanque', 'arameFarpado', 'barreiraDeConcreto', 'cancelaListrada', 'beliche', 'armarioDeFerro', 'radioDeCampanha',
-      'holofote', 'redeDeCamuflagem', 'metralhadoraNoTripe', 'paletesDeMadeira', 'gerador', 'mastroComBandeira',
-      // A leva de 15/12/2026.
-      'mastroDeSinais',
-    ])
-    expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Mar e piratas')?.tipos).toEqual([
+      ],
+      'Castelo': [
+      'tronoReal', 'camaDeDossel', 'estandarteDePe', 'tapecariaDeParede', 'lustreDeVelas', 'panoplia', 'mesaDeBanquete', 'bancosDeCapela',
+      'mesaDeGuerra', 'poleiroDeFalcao', 'aljavasEFlechas', 'estatuaDeCavalo', 'estatuaDeCavaloSemPedestal', 'ponteLevadica', 'pecaDeXadrez',
+      ],
+      'Cerco e defesa': [
+      'catapulta', 'balista', 'arieteComTeto', 'escadaDeCerco', 'cavaloDeFrisa', 'pilhaDeBalasDeCanhao', 'tachoDeOleoQuente', 'canhaoColossal',
+      'canhaoColossalDeFrente', 'canhaoDeCasamata', 'canhaoDeMuralha', 'torretaEmDomo', 'parapeitoComAmeias', 'canhaoAntiaereo', 'canhaoDeJato', 'canhaoLongo',
+      'canhaoOrgao', 'cupulaBlindada', 'morteiroDeCerco', 'prateleiraDeCanos',
+      ],
+      'Base militar': [
+      'sacosDeAreia', 'caixasDeMunicao', 'ouricoAntitanque', 'arameFarpado', 'barreiraDeConcreto', 'cancelaListrada', 'beliche', 'armarioDeFerro',
+      'radioDeCampanha', 'holofote', 'redeDeCamuflagem', 'metralhadoraNoTripe', 'paletesDeMadeira', 'gerador', 'mastroComBandeira', 'mastroDeSinais',
+      ],
+      'Mar e piratas': [
       'caracolTelefone', 'caracolTelefoneCamera', 'caracolTelefoneDourado', 'cartazDeProcurado', 'frutaDeEspirais', 'bandeiraPirata', 'mesaDeNavegacao', 'laranjeiraEmCanteiro',
       'pratoDeCarne', 'pranchaDoNavio', 'esqueletoDePeixe', 'navioNaGarrafa', 'conchaMagica', 'lanternaDePedra',
-    ])
-    expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Taverna e festa')?.tipos).toEqual([
-      'balcaoDeTaverna', 'alvoDeDardos', 'mesaDeQuedaDeBraco', 'varalDeBandeirinhas', 'varalDeLanternas', 'mastroDeFitas',
-      'caixaDeFogosDeArtificio', 'barracaDeJogosDaFeira', 'barracaDeEspetinho', 'churrasqueira', 'harpa', 'tambores',
-      // A leva de 24/11/2026.
-      'bancoCorrido',
-    ])
-    expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Descanso e brincadeira')?.tipos).toEqual([
-      'redeDeDormir', 'guardaSolComEspreguicadeira', 'toalhaDePiquenique', 'xadrezDeJardim', 'bolicheDeGrama', 'gangorra',
-      'escorregador', 'aquario', 'ofuro', 'telescopio', 'globoTerrestre', 'pebolim',
-      'arquibancadaDeTorneio', 'licaDeJusta', 'bonecoDeNeve',
-    ])
-    expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Cidade e vila')?.tipos).toEqual([
-      'posteDeAmarrarCavalos', 'bueiro', 'relogioDeSol', 'sinoNoSuporte',
-      'tearDePedal', 'rocaDeFiar', 'lagarDeUva', 'moDePedra', 'liteira', 'ponteLevadica',
-      'elevadorAntigo', 'carroAntigo', 'cano', 'saidaDeEsgoto', 'comporta',
-      // O esgoto (08/12/2026), logo depois da comporta.
-      'fungosPequenos', 'fungosMedios', 'fungosGrandes', 'degrausParaOCanal', 'cisterna',
-      'fonteDeParede',
-      // A onda 4 (L11).
-      'posteDeLuzModerno', 'semaforo', 'hidrante', 'placaDeTransito', 'lixeiraDeRua', 'carroModerno', 'coneDeTransito', 'pontoDeOnibus',
-      // A leva de 14/12/2026.
-      'lanceDeDegraus', 'predioDeJanelas',
-      // A leva de 15/12/2026.
-      'relogioEmblema', 'sobradoDeArdosia',
-    ])
-    expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Sala de tortura')?.tipos).toEqual([
-      'potroDeTortura', 'damaDeFerro', 'troncoDePrisioneiro', 'gaiolaSuspensa', 'cadeiraDeInterrogatorio', 'mesaDeInstrumentos', 'sangueNoChao',
-      // A leva de 24/11/2026.
-      'raloDeMasmorra', 'tabuaDePregos', 'cepoDoCarrasco', 'posteDeAcoite', 'pranchaDeTortura', 'braseiroComFerros',
-      'rodaDeTortura', 'guilhotina', 'guinchoDeCorrente', 'pocoDeSangue',
-    ])
-    expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Magia e alquimia')?.tipos).toEqual(['estanteDePocoes', 'bolaDeCristal', 'pedestalComLivro', 'globoDeLuzRubra', 'portalMagico', 'esferaArmilar'])
-    expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Sala e quarto')?.tipos.slice(-22)).toEqual([
-      'guardaRoupa', 'escrivaninha', 'criadoMudo', 'camaDeCasal', 'berco', 'banqueta', 'biombo', 'piano', 'candelabroDeChao',
-      'cadeiraDeEspaldarAlto', 'centroDeMesa',
-    // A leva de 24/11/2026.
-      'catreDesarrumado', 'camaDeCaixotes', 'mesaDeCaixote', 'cadeiraRemendada', 'cortinaDePassagem', 'cadeiraDePlastico',
-      'mesaComComputador', 'velaNoPires', 'camaDeTrapos',
-      // A onda 4 (L10).
-      'relogioDePe',
-      // A pintura de parede (28/11/2026).
-      'pintura',
-    ])
-    expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Cozinha')?.tipos.slice(-6)).toEqual([
-      'caldeirao', 'fornoDePao', 'prateleiraDePotes', 'mesaDeCorte', 'ganchoComCarne',
-    // A leva de 24/11/2026.
-      'salamandra',
-    ])
-    // O Banheiro (15/11/2026) arrumado pelo uso, cada peça antiga com a moderna: o canto do vaso, o banho, a pia e o
-    // que se guarda.
-    expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Banheiro')?.tipos).toEqual([
-      'privada', 'vasoSanitarioModerno', 'bide', 'portaPapel',
-      'banheira', 'banheiraModerna', 'tinaDeMadeira', 'boxDeChuveiro', 'tapeteDeBanheiro', 'toalheiro',
-      'lavatorioComJarro', 'gabineteDeBanheiro',
-      'armarioDeBanheiro', 'prateleiraDeFrascos', 'cestoDeRoupa', 'lixeiraDePedal',
-      'prateleiraDeToalhas',
-      // A leva de 24/11/2026.
-      'vasoComPiaDeAco', 'chuveiroColetivo', 'maquinaDeLavar',
-    ])
-    expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Armazenagem')?.tipos.slice(-9)).toEqual([
-      'sacosDeGrao', 'prateleiraDeDeposito', 'pilhaDeCaixas', 'barrisDeitados', 'tonelDeAdega', 'anforasDeBarro', 'cestoDeVime', 'cofre',
-    // A leva de 24/11/2026.
-      'trouxaDeRoupa',
-    ])
-    expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Rua e jardim')?.tipos.slice(-12)).toEqual([
-      'bancoDePraca',
-      'varalDeRoupa', 'horta', 'canteiroDeFlores', 'muroBaixoDePedra', 'carrinhoDeMao', 'placaDeLoja',
-      'deckDeMadeira',
-    // A leva de 24/11/2026.
-      'mesaDePatio', 'cercaDeAlambrado',
-    // A onda 3 (L07).
-      'bancoDeTronco',
-      // A leva de 14/12/2026.
-      'estufaDeVidro',
-    ])
-    expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Feira')?.tipos).toEqual([
-      'carroca', 'quadroDeAvisos', 'cataVentoBrinquedo', 'bancaDeFrutas', 'toldoListrado',
-      'balancaDeMercador', 'gaiolaComAves', 'rolosDeTecido', 'palcoDeBardo', 'barrilDePeixe', 'treno', 'barracaDeEspeciarias',
-    ])
-    expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Oficina')?.tipos).toEqual([
-      'fornalha', 'bigorna', 'balde', 'bancadaDeFerramentas', 'pedraDeAmolar', 'suporteDeArmas',
-      'fole', 'manequimComArmadura', 'pilhaDeLingotes', 'serra', 'carrinhoDeMina', 'trilhoDeMina', 'escoraDeMina', 'pilhaDeMinerio',
-      // A onda 4 (L10).
-      'engrenagem', 'caldeiraAVapor', 'automato', 'mostradorDeRelogio', 'painelDeValvulas',
-      // A leva de 14/12/2026.
-      'tubulao', 'tubulaoVertical', 'feixeDeCanos', 'chamineIndustrial', 'caldeiraColossal', 'tamborQuimico',
-      'vigaTrelicada', 'guardaCorpoDeAco', 'respiroBlindado', 'guindasteDeTorre',
-      // A leva de 15/12/2026.
-      'bombaDePistao', 'cadinhoDeFundicao', 'colunaDeDescarga', 'cubaDeComposto', 'destiladorIndustrial', 'dinamoGigante',
-      'escadaDeMarinheiro', 'quadroDeDisjuntores', 'rodaDeEmpurrar', 'ventiladorGigante',
-    ])
-    expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Fazenda')?.tipos).toEqual([
-      'troncos', 'feno', 'espantalho', 'cocho',
-      'colmeia', 'arado', 'tocoComMachado', 'plantacaoEmFileiras', 'rodaDeCarroca', 'casinhaDeCachorro',
-    ])
+      ],
+      'Tesouro': [
+      'barraDeOuro', 'monteDeOuro', 'moedaDeOuro', 'monteDeMoedasDeOuro', 'diamante', 'monteDeDiamantes', 'joia', 'monteDeJoias',
+      ],
+      'Destroços e sucata': [
+      'destrocosDeMadeira', 'sucataChapas', 'sucataEngrenagens', 'sucataTambores', 'escombrosDePedra', 'ossos', 'carrocaQuebrada', 'barrilQuebrado',
+      'caixaQuebrada', 'vigaCaida', 'armaduraEnferrujada', 'armaduraDespedacada', 'cranio', 'monteDeEntulho', 'ossadaGigante',
+      ],
+      'Templo e ruína': [
+      'altar', 'braseiro', 'colunaQuebrada', 'altarRedondo', 'lajeDeSacrificio', 'pilarComBraseiro', 'colunaLisa', 'pilastraQuadrada',
+      'muroEmRuina', 'pedestalEntalhado', 'colunaComGlifos', 'estelaMaia', 'cabecaColossal', 'idoloDourado', 'colunaEgipcia', 'frontaoDeTemplo',
+      ],
+      'Prisão e cela': [
+      'celaComGrade', 'corrente', 'cadeiraDeFerro', 'mesaDeFerro', 'catreDeFerro', 'esteiraDePalha', 'baldeDeDejetos', 'grilhoesDeParede',
+      'bolaDeFerroComCorrente', 'latrinaDeCela', 'bancoDePedra', 'mesaDoCarcereiro', 'quadroDeChaves', 'jaulaDeChao', 'bauDeFerro', 'gradeDeCorredor',
+      'pertencesConfiscados', 'mesinhaDeCela', 'portaoDeJaula',
+      ],
+      'Masmorra e armadilha': [
+      'armadura', 'armadilhaDeEspinhos', 'teiaDeAranha', 'tochaDeParede', 'tochaDePe', 'alcapao', 'corpoAmortalhado', 'lanternaGradeada',
+      'placaDePressao', 'escadaDeMao', 'correntePendurada', 'laminaPendular', 'respiradouroVulcanico', 'estacaComCranio', 'pilarDeOssos', 'alavancaDeParede',
+      'alavancaDeChao', 'painelDeAlavancas', 'manivelaDeValvula',
+      ],
+      'Sala de tortura': [
+      'potroDeTortura', 'damaDeFerro', 'troncoDePrisioneiro', 'gaiolaSuspensa', 'cadeiraDeInterrogatorio', 'mesaDeInstrumentos', 'sangueNoChao', 'raloDeMasmorra',
+      'tabuaDePregos', 'cepoDoCarrasco', 'posteDeAcoite', 'pranchaDeTortura', 'braseiroComFerros', 'rodaDeTortura', 'guilhotina', 'guinchoDeCorrente',
+      'pocoDeSangue',
+      ],
+      'Cemitério': [
+      'lapide', 'cova', 'caixao', 'caixaoAberto', 'cruzDeMadeira', 'cercaDeFerro', 'paCravada', 'velasEOferendas',
+      'tumuloDePedra', 'lapideTorta', 'sarcofagoEntreaberto', 'sarcofagoDeBronze', 'caixaoDeFerro', 'lajeTumular', 'nichoFunerario', 'urnaFuneraria',
+      'sarcofagoDeCristais', 'relicarioDeCristal', 'lajeTumularAcesa', 'ossario',
+      ],
+      'Magia e alquimia': [
+      'circuloMagico', 'estanteDePocoes', 'bolaDeCristal', 'pedestalComLivro', 'globoDeLuzRubra', 'seloDeOrbitas', 'pedestalComCristal', 'arandelaDeCristal',
+      'braseiroDeChamaFria', 'seloDeCristal', 'portalMagico', 'esferaArmilar',
+      ],
+    })
     const nasPartes = PARTES_DO_MENU_DE_OBJETO.flatMap((p) => p.tipos)
     expect(new Set(nasPartes).size).toBe(nasPartes.length)
     expect([...nasPartes].sort()).toEqual([...catalogo].sort())

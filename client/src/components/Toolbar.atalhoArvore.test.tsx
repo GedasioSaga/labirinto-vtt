@@ -68,13 +68,13 @@ const menuDeObjeto = () => document.body.querySelector('[role="group"][aria-labe
 
 describe('MT5: atalho da árvore redonda no menu do Objeto', () => {
   // Fase 6 (16/11/2026): o atalho virou a placa da natureza ("Árvores, pedras e tocos"), que mora no Carimbo.
-  it('o menu do Objeto mostra o atalho "Árvores, pedras e tocos" num grupo próprio, no fim da parte "Rua e jardim", com a legenda "carimbo"', () => {
+  it('o menu do Objeto mostra o atalho "Árvores, pedras e tocos" num grupo próprio, no fim da parte do jardim ("Jardim e quintal"), com a legenda "carimbo"', () => {
     render('mobilia', vi.fn())
     act(() => botao('Opções de Objeto').click())
     const atalhos = menuDeObjeto()?.querySelector('[role="group"][aria-label="Atalho"]')
     expect(atalhos).not.toBeNull()
-    // Logo depois da grade de "Rua e jardim", fora dela (é ação, não rádio).
-    expect(atalhos?.previousElementSibling?.getAttribute('aria-label')).toBe('Rua e jardim')
+    // Logo depois da grade de "Jardim e quintal", fora dela (é ação, não rádio).
+    expect(atalhos?.previousElementSibling?.getAttribute('aria-label')).toBe('Jardim e quintal')
     const arvore = atalhos?.querySelector<HTMLButtonElement>('button[aria-label="Árvores, pedras e tocos"]')
     expect(arvore).not.toBeNull()
     expect(arvore?.getAttribute('role')).toBeNull()

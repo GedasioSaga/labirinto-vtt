@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest'
+import { ROTULO_MOBILIA } from '../../mobilia'
+import { GRUPOS_DE_OBJETO, acharObjetos, grupoDoObjeto, partesDoObjeto, type IdDoGrupoDeObjeto } from '../gruposDoObjeto'
+import { TIPOS_DO_OBJETO } from '../pecasNovas'
+import type { TipoMobilia } from '../tipos'
+import ANTES from './gruposAntesDe18-12.json'
+
+/**
+ * AS CATEGORIAS DE 18/12/2026 (etapa 2 da parte 3 da Cidade viva). A etapa 1 provou com um SHA-256 que partir a tabela
+ * não mexeu em nada; aqui a prova é que o CONJUNTO de tipos do Objeto é o mesmo de antes (o mesmo SHA dos ids) e que
+ * cada tipo só trocou de grupo pelo caminho da tabela da PARTE-3. O mapa salvo guarda o tipo, nunca o grupo.
+ */
+
+/** SHA-256 dos 445 ids do Objeto em ordem, gravado de antes da mudança (`gruposAntesDe18-12.json`). */
+const SHA_DOS_IDS = '2f058902916d53f4ed3dbd706aa269b175d7feb81a5500cc734f172fb5585907'
+
+/** Para onde cada grupo de antes pode ir, pela tabela "Para onde vai cada objeto" da PARTE-3. */
+const DESTINOS: Readonly<Record<string, readonly IdDoGrupoDeObjeto[]>> = {
+  salaEQuarto: ['mesasEAssentos', 'sala', 'quarto', 'escritorioEDelegacia'],
+  cidadeEVila: ['ruaECalcada', 'esgotoECanal', 'fazenda', 'veiculos', 'castelo'],
+  descansoEBrincadeira: ['esporteELazer'],
+  ruaEJardim: ['ruaEJardim', 'ruaECalcada'],
+  feira: ['feira', 'veiculos'],
+  oficina: ['oficina', 'fabricaEUsina', 'obra'],
+  temploEMasmorra: ['temploEMasmorra', 'prisaoECela', 'magiaEAlquimia', 'masmorraEArmadilha'],
+  necroterioELaboratorio: ['necroterioELaboratorio', 'periciaELaboratorio', 'escritorioEDelegacia'],
+}
+
+/** SHA-256 em hexadecimal, pelo crypto da plataforma (o mesmo dos testes das texturas). */
+async function sha256(texto: string): Promise<string> {
+  const resumo = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto))
+  return Array.from(new Uint8Array(resumo), (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+function antes(): Map<TipoMobilia, string> {
+  const grupoDeAntes = new Map<TipoMobilia, string>()
+  const tipos = new Set<string>(TIPOS_DO_OBJETO)
+  for (const [grupo, lista] of Object.entries(ANTES)) {
+    if (!Array.isArray(lista)) continue
+    for (const tipo of TIPOS_DO_OBJETO) if (lista.includes(tipo)) grupoDeAntes.set(tipo, grupo)
+    // Tipo de antes que não está mais no catálogo apareceria aqui (e o SHA abaixo também falharia).
+    expect(lista.filter((tipo) => !tipos.has(tipo))).toEqual([])
+  }
+  return grupoDeAntes
+}
+
+describe('categorias novas do painel Objeto (18/12/2026)', () => {
+  it('os 445 tipos são os mesmos de antes (mesmo SHA dos ids), cada um num grupo só, nenhum em "Outros", e só o grupo mudou', async () => {
+    const partes = partesDoObjeto(TIPOS_DO_OBJETO)
+    const depois = partes.flatMap((parte) => parte.tipos)
+    expect(depois).toHaveLength(445)
+    expect(new Set(depois).size).toBe(445)
+    expect(await sha256([...depois].sort().join('\n'))).toBe(SHA_DOS_IDS)
+    expect(partes.map((parte) => parte.id)).not.toContain('outros')
+
+    const grupoDeAntes = antes()
+    expect(grupoDeAntes.size).toBe(445)
+    const foraDoCaminho = depois.filter((tipo) => {
+      const velho = grupoDeAntes.get(tipo) ?? ''
+      const novo = grupoDoObjeto(tipo)
+      return !(DESTINOS[velho] ?? [velho]).includes(novo)
+    })
+    expect(foraDoCaminho).toEqual([])
+  })
+
+  it('a tabela da PARTE-3: os grupos e as contas de hoje, os que somem e o título de antes que a busca ainda acha', () => {
+    expect(partesDoObjeto(TIPOS_DO_OBJETO).map((parte) => [parte.titulo, parte.tipos.length])).toEqual([
+      ['Mesas e assentos', 12], ['Sala', 13], ['Quarto', 8], ['Cozinha', 12], ['Banheiro', 20],
+      ['Rua e calçada', 20], ['Veículos e transporte', 5], ['Jardim e quintal', 17], ['Esgoto e canal', 9],
+      ['Feira e barraca', 10], ['Taverna e festa', 13], ['Lazer, jogo e esporte', 24], ['Armazenagem', 12],
+      ['Escritório e delegacia', 3], ['Hospital e necrotério', 7], ['Perícia e laboratório', 3], ['Obra e canteiro', 2],
+      ['Ferraria e mina', 18], ['Fábrica e usina', 19], ['Fazenda', 14], ['Porto e navio', 13],
+      ['Castelo', 15], ['Cerco e defesa', 20], ['Base militar', 16], ['Mar e piratas', 14], ['Tesouro', 8], ['Destroços e sucata', 15],
+      ['Templo e ruína', 16], ['Prisão e cela', 19], ['Masmorra e armadilha', 19], ['Sala de tortura', 17], ['Cemitério', 20], ['Magia e alquimia', 12],
+    ])
+    const ids: readonly string[] = GRUPOS_DE_OBJETO.map((grupo) => grupo.id)
+    for (const sumiu of ['salaEQuarto', 'cidadeEVila', 'descansoEBrincadeira']) expect(ids).not.toContain(sumiu)
+
+    // Quem procurava pelo nome do grupo de antes acha as mesmas peças de antes (e o título novo acha por conta própria).
+    const titulo = new Map<string, string>(GRUPOS_DE_OBJETO.map((grupo) => [grupo.id, grupo.titulo]))
+    const itens = TIPOS_DO_OBJETO.map((tipo) => ({ tipo, rotulo: ROTULO_MOBILIA[tipo], grupo: titulo.get(grupoDoObjeto(tipo)) ?? '' }))
+    for (const [grupo, consulta] of [['salaEQuarto', 'sala e quarto'], ['cidadeEVila', 'cidade e vila'], ['descansoEBrincadeira', 'descanso'], ['oficina', 'oficina'], ['temploEMasmorra', 'templo e masmorra'], ['ruaEJardim', 'rua e jardim'], ['esporteELazer', 'esporte e lazer'], ['necroterioELaboratorio', 'necroterio e laboratorio']] as const) {
+      const achados = new Set<string>(acharObjetos(itens, consulta).map((item) => item.tipo))
+      expect(ANTES[grupo].filter((tipo) => !achados.has(tipo)), consulta).toEqual([])
+    }
+  })
+})

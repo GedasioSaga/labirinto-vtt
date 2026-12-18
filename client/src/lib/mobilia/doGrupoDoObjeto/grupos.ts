@@ -20,35 +20,51 @@ import { GRUPOS_DE_CONSTRUCAO } from '../construcoes'
  * mapa salvo guarda e continua igual.
  */
 export const GRUPOS_DE_OBJETO = [
-  { id: 'salaEQuarto', titulo: 'Sala e quarto' },
-  // A cozinha e o banheiro se separaram em 15/11/2026, quando chegou o banheiro moderno (12 peças): juntos davam 27.
+  // AS CATEGORIAS DE 18/12/2026 (etapa 2 da parte 3 da Cidade viva, pedido do mestre: "da para melhorar essas
+  // categorias"). Categoria = o lugar ou a função onde o mestre procuraria, nunca a época (a época é etiqueta à parte,
+  // `epocaDoObjeto.ts`). Na ordem das seções da PARTE-3, sem título de seção: Casa, Cidade, Trabalho, Aventura e
+  // Mistério. Saíram "Sala e quarto", "Cidade e vila" e "Descanso e brincadeira"; os ids que ficaram com título novo
+  // (`ruaEJardim`, `feira`, `esporteELazer`, `necroterioELaboratorio`, `oficina`, `temploEMasmorra`) guardam o
+  // aberto/fechado do painel. O título de antes ainda acha pela busca (`nomesDeAntes.ts`).
+  // Casa. A cozinha e o banheiro se separaram em 15/11/2026, quando chegou o banheiro moderno.
+  { id: 'mesasEAssentos', titulo: 'Mesas e assentos' },
+  { id: 'sala', titulo: 'Sala' },
+  { id: 'quarto', titulo: 'Quarto' },
   { id: 'cozinha', titulo: 'Cozinha' },
   { id: 'banheiro', titulo: 'Banheiro' },
+  // Cidade. "Loja e mercado" (`lojaEMercado`) entra entre o esgoto e a feira junto com a primeira peça do lote M2.
+  { id: 'ruaECalcada', titulo: 'Rua e calçada' },
+  { id: 'veiculos', titulo: 'Veículos e transporte' },
+  { id: 'ruaEJardim', titulo: 'Jardim e quintal' },
+  { id: 'esgotoECanal', titulo: 'Esgoto e canal' },
+  { id: 'feira', titulo: 'Feira e barraca' },
+  { id: 'tavernaEFesta', titulo: 'Taverna e festa' },
+  { id: 'esporteELazer', titulo: 'Lazer, jogo e esporte' },
   { id: 'armazenagem', titulo: 'Armazenagem' },
-  { id: 'ruaEJardim', titulo: 'Rua e jardim' },
-  { id: 'cemiterio', titulo: 'Cemitério' },
-  { id: 'feira', titulo: 'Feira' },
-  { id: 'oficina', titulo: 'Oficina' },
+  // Trabalho. "Aparelhos e eletrônicos" (`eletronicos`) entra entre a perícia e a obra junto com a primeira peça do
+  // lote M9.
+  { id: 'escritorioEDelegacia', titulo: 'Escritório e delegacia' },
+  { id: 'necroterioELaboratorio', titulo: 'Hospital e necrotério' },
+  { id: 'periciaELaboratorio', titulo: 'Perícia e laboratório' },
+  { id: 'obra', titulo: 'Obra e canteiro' },
+  { id: 'oficina', titulo: 'Ferraria e mina' },
+  { id: 'fabricaEUsina', titulo: 'Fábrica e usina' },
   { id: 'fazenda', titulo: 'Fazenda' },
-  { id: 'destrocosESucata', titulo: 'Destroços e sucata' },
-  { id: 'esporteELazer', titulo: 'Esporte e lazer' },
   { id: 'portoENavio', titulo: 'Porto e navio' },
-  { id: 'temploEMasmorra', titulo: 'Templo e masmorra' },
-  { id: 'salaDeTortura', titulo: 'Sala de tortura' },
-  { id: 'magiaEAlquimia', titulo: 'Magia e alquimia' },
-  // O necrotério e o laboratório (16/11/2026, lote L1 das referências), vizinho da alquimia de fantasia.
-  { id: 'necroterioELaboratorio', titulo: 'Necrotério e laboratório' },
-  { id: 'tesouro', titulo: 'Tesouro' },
-  // Os grupos dos objetos de 14/11/2026 entram aqui, cada um quando chega o primeiro item dele, na ordem da lista
-  // do dia (castelo, cerco e defesa, base militar, mar e piratas, taverna e festa, descanso e brincadeira, cidade
-  // e vila).
+  // Aventura.
   { id: 'castelo', titulo: 'Castelo' },
   { id: 'cercoEDefesa', titulo: 'Cerco e defesa' },
   { id: 'baseMilitar', titulo: 'Base militar' },
   { id: 'marEPiratas', titulo: 'Mar e piratas' },
-  { id: 'tavernaEFesta', titulo: 'Taverna e festa' },
-  { id: 'descansoEBrincadeira', titulo: 'Descanso e brincadeira' },
-  { id: 'cidadeEVila', titulo: 'Cidade e vila' },
+  { id: 'tesouro', titulo: 'Tesouro' },
+  { id: 'destrocosESucata', titulo: 'Destroços e sucata' },
+  // Mistério.
+  { id: 'temploEMasmorra', titulo: 'Templo e ruína' },
+  { id: 'prisaoECela', titulo: 'Prisão e cela' },
+  { id: 'masmorraEArmadilha', titulo: 'Masmorra e armadilha' },
+  { id: 'salaDeTortura', titulo: 'Sala de tortura' },
+  { id: 'cemiterio', titulo: 'Cemitério' },
+  { id: 'magiaEAlquimia', titulo: 'Magia e alquimia' },
   // Os grupos da ferramenta Construção (4 de 12/11/2026 e 5 de 14/11/2026) moram em `construcoes.ts`; entram aqui
   // para a ficha e o cantinho da barra arrumarem os dois catálogos com a mesma conta (`partesDoObjeto`). Nenhum tipo
   // do Objeto cai neles, nenhuma construção cai nos de cima.
@@ -60,3 +76,11 @@ export type IdDoGrupoDeObjeto = (typeof GRUPOS_DE_OBJETO)[number]['id']
 
 /** Onde cai o tipo do catálogo que ainda não tem linha em `GRUPO_DO_OBJETO`. */
 export const GRUPO_PADRAO: IdDoGrupoDeObjeto = 'outros'
+
+const TITULO_DO_GRUPO: ReadonlyMap<IdDoGrupoDeObjeto, string> = new Map(GRUPOS_DE_OBJETO.map((grupo) => [grupo.id, grupo.titulo]))
+
+/** O título que a tela mostra para o grupo. Quem marca um grupo (o atalho da árvore) guarda o id, que não muda de nome. */
+export function tituloDoGrupo(id: IdDoGrupoDeObjeto): string {
+  // Todo id do tipo vem da própria lista, então o mapa sempre tem a chave; o `?? id` só satisfaz o `Map.get`.
+  return TITULO_DO_GRUPO.get(id) ?? id
+}

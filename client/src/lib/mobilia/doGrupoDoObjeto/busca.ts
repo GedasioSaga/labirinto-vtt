@@ -1,8 +1,10 @@
 /**
  * A BUSCA DA FICHA do Objeto (`acharObjetos`) e o texto sem acento que ela compara (`nomeParaBusca`).
- * Saiu de `lib/mobilia/gruposDoObjeto.ts` sem mudar comportamento (etapa 1 da parte 3 da Cidade viva, 17/12/2026).
+ * Saiu de `lib/mobilia/gruposDoObjeto.ts` sem mudar comportamento (etapa 1 da parte 3 da Cidade viva, 17/12/2026). Em
+ * 18/12/2026 (etapa 2) ganhou o título de antes do grupo.
  */
 import type { TipoMobilia } from '../tipos'
+import { titulosDeAntes } from './nomesDeAntes'
 import { PALAVRAS_DO_OBJETO } from './palavras'
 
 const MARCA_DE_ACENTO = /\p{M}/gu
@@ -24,13 +26,19 @@ function palavrasDoObjeto(tipo: TipoMobilia | undefined): readonly string[] {
   return tipo === undefined ? SEM_PALAVRAS : (PALAVRAS_DO_OBJETO[tipo] ?? SEM_PALAVRAS)
 }
 
+/** Os títulos do grupo da peça: o de hoje e os de antes das categorias de 18/12/2026 (`nomesDeAntes.ts`). */
+function titulosDoGrupo(grupo: string, tipo: TipoMobilia | undefined): readonly string[] {
+  return tipo === undefined ? [grupo] : [grupo, ...titulosDeAntes(tipo)]
+}
+
 /**
  * O que a busca da ficha acha, na ordem em que o Enter escolhe: primeiro os
  * nomes que COMEÇAM com o que foi digitado (ou têm uma palavra que começa),
  * depois os que só o contêm, depois os que têm uma palavra do dia a dia que
  * começa com ele (`PALAVRAS_DO_OBJETO`, só quando o item traz o `tipo`:
  * "cripta" traz o mausoléu) e por fim os do grupo cujo título casa ("cozinha"
- * traz o fogão). Dentro de cada leva, a ordem de quem chamou.
+ * traz o fogão; o título de antes de 18/12/2026 também: "sala e quarto" traz
+ * a cama). Dentro de cada leva, a ordem de quem chamou.
  */
 export function acharObjetos<T extends { readonly rotulo: string; readonly grupo: string; readonly tipo?: TipoMobilia }>(
   itens: readonly T[],
@@ -47,7 +55,7 @@ export function acharObjetos<T extends { readonly rotulo: string; readonly grupo
     if (temComeco(nome, alvo)) comeco.push(item)
     else if (nome.includes(alvo)) meio.push(item)
     else if (palavrasDoObjeto(item.tipo).some((palavra) => temComeco(nomeParaBusca(palavra), alvo))) porPalavra.push(item)
-    else if (nomeParaBusca(item.grupo).includes(alvo)) doGrupo.push(item)
+    else if (titulosDoGrupo(item.grupo, item.tipo).some((titulo) => nomeParaBusca(titulo).includes(alvo))) doGrupo.push(item)
   }
   return [...comeco, ...meio, ...porPalavra, ...doGrupo]
 }

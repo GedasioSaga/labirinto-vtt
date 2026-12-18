@@ -21,21 +21,49 @@ chama de fora importa de lá (hoje `components/livro/EscolhaDoObjeto.tsx`, `lib/
 
 | Arquivo | O que tem |
 |---|---|
-| `doGrupoDoObjeto/grupos.ts` | `GRUPOS_DE_OBJETO` (a lista, na ordem do painel e do cantinho da barra; os grupos da Construção entram por `GRUPOS_DE_CONSTRUCAO`), `IdDoGrupoDeObjeto`, `GRUPO_PADRAO` ("Outros") |
+| `doGrupoDoObjeto/grupos.ts` | `GRUPOS_DE_OBJETO` (a lista, na ordem do painel e do cantinho da barra; os grupos da Construção entram por `GRUPOS_DE_CONSTRUCAO`), `IdDoGrupoDeObjeto`, `GRUPO_PADRAO` ("Outros"), `tituloDoGrupo(id)` |
 | `doGrupoDoObjeto/grupoPorTipo.ts` | `GRUPO_DO_OBJETO` (o grupo de cada tipo), `grupoDoObjeto(tipo)`, `partesDoObjeto(catalogo)` (o catálogo em grupos) |
 | `doGrupoDoObjeto/palavras.ts` | `PALAVRAS_DO_OBJETO` (as palavras do dia a dia que a busca acha) |
+| `doGrupoDoObjeto/nomesDeAntes.ts` | `titulosDeAntes(tipo)`: o título do grupo de antes de 18/12/2026 que a busca ainda acha ("sala e quarto" traz a cama) |
 | `doGrupoDoObjeto/busca.ts` | `acharObjetos` (a busca da ficha) e `nomeParaBusca` (sem acento, minúsculo) |
 
-- Direção dos imports: `grupoPorTipo.ts` lê `grupos.ts`; `busca.ts` lê `palavras.ts`; nada da pasta importa a
-  fachada (sem ciclo).
+- Direção dos imports: `grupoPorTipo.ts` lê `grupos.ts`; `nomesDeAntes.ts` lê `grupoPorTipo.ts`; `busca.ts` lê
+  `palavras.ts` e `nomesDeAntes.ts`; nada da pasta importa a fachada (sem ciclo).
+
+### As categorias de 18/12/2026 (etapa 2 da parte 3)
+Pedido do mestre: "da para melhorar essas categorias". 33 grupos do Objeto em 5 seções, nesta ordem e sem título de
+seção: Casa (Mesas e assentos, Sala, Quarto, Cozinha, Banheiro), Cidade (Rua e calçada, Veículos e transporte, Jardim e
+quintal, Esgoto e canal, Feira e barraca, Taverna e festa, Lazer, jogo e esporte, Armazenagem), Trabalho (Escritório e
+delegacia, Hospital e necrotério, Perícia e laboratório, Obra e canteiro, Ferraria e mina, Fábrica e usina, Fazenda,
+Porto e navio), Aventura (Castelo, Cerco e defesa, Base militar, Mar e piratas, Tesouro, Destroços e sucata) e Mistério
+(Templo e ruína, Prisão e cela, Masmorra e armadilha, Sala de tortura, Cemitério, Magia e alquimia).
+- Sumiram "Sala e quarto", "Cidade e vila" e "Descanso e brincadeira". Os ids que ficaram com título novo
+  (`ruaEJardim` = Jardim e quintal, `feira`, `esporteELazer`, `necroterioELaboratorio` = Hospital e necrotério,
+  `oficina` = Ferraria e mina, `temploEMasmorra` = Templo e ruína) guardam o aberto/fechado do painel.
+- "Loja e mercado" (`lojaEMercado`) e "Aparelhos e eletrônicos" (`eletronicos`) entram em `grupos.ts` com a primeira
+  peça dos lotes M2 e M9 (o lugar está marcado em comentário): grupo vazio não aparece, e o teste de época prende que
+  nenhum grupo declarado fica vazio.
+- Quem marca um grupo guarda o id, nunca o título: o atalho da árvore (`PARTE_COM_O_ATALHO_DA_ARVORE` em
+  `lib/toolVariants.ts`) é `tituloDoGrupo('ruaEJardim')`.
+- Quem lê o id do grupo fora daqui: `lib/vida/gente/lugar.ts` (`LUGAR_DO_GRUPO`, o voto da roupa do lugar) ainda não
+  conhece os ids novos; peça de grupo novo não vota até alguém dar a linha a ele.
+- Prova: `doGrupoDoObjeto/categorias.test.ts` (os 445 tipos são os de antes, pelo SHA-256 dos ids e pela foto
+  `gruposAntesDe18-12.json`; cada um foi pelo caminho da tabela da PARTE-3; o título de antes ainda acha as mesmas
+  peças) e as contas do menu em `lib/toolVariants.test.ts` e `components/Toolbar.test.tsx`.
+
+### Regra para objeto novo (PARTE-3)
+1. Categoria pelo lugar ou pela função, nunca pela época.
+2. Categoria entre 8 e 30 objetos. Passou de 30: parte por lugar. Ficou abaixo de 8 por 2 lotes seguidos: junta com a
+   vizinha. (Escritório, Perícia e Obra nasceram com 2 e 3 porque os lotes M1, M7 e M10 as enchem.)
+3. Todo objeto novo entra com 4 coisas: grupo (`grupoPorTipo.ts`), época (`epocaDoObjeto.ts`), palavras de busca
+   (`palavras.ts`) e, se senta ou apoia, a marca de uso (`usoDoObjeto.ts`).
+4. Mudar de categoria nunca muda o tipo. O mapa salvo guarda o tipo, então o mapa antigo abre igual.
 - **Peça nova no Objeto:** uma linha em `GRUPO_DO_OBJETO` (`grupoPorTipo.ts`), no bloco do grupo dela; a ordem das
   linhas é a ordem da peça dentro do grupo. Sem a linha ela não some: cai em "Outros", no fim. As palavras de busca
   vão em `palavras.ts`, sem palavra que leve a objeto errado. Nunca escreva linha nova na fachada.
 - **Grupo novo ou mudado:** quebra os testes que contam o menu (`lib/toolVariants.test.ts`,
   `components/Toolbar.test.tsx`) e os de `acharObjetos` e dos títulos em `pecasNovas.test.ts`. O aberto/fechado de
   cada grupo no painel é lembrado pelo id: id novo abre fechado uma vez.
-- A caminho, pela parte 3: as categorias novas (etapa 2), `epocaDoObjeto.ts` (etapa 3) e a "Regra para objeto novo"
-  de lá, que entra neste arquivo junto com a etapa 3.
 
 ## `usoDoObjeto.ts` (Cidade viva, C1, 17/12/2026)
 - `USO_DO_OBJETO` e `usoDoObjeto(tipo)`: o papel (assento com `lugares`, mesa ou balcão) e a `frente` (`LadoDoObjeto`, sem giro; sul = beira de baixo) dos 28 tipos da parte 1. Mesa e balcão com assento desenhado levam `lugares`.
