@@ -19,6 +19,8 @@ import { classes } from './grimorio/comum'
 import { Fichas } from './grimorio/Ficha'
 import { FichaLembrada, type FichaLembradaProps } from './livro/FichaLembrada'
 import { IconeDoLivro } from './livro/icones'
+import { InteriorDaSala } from './interior/InteriorDaSala'
+import { TITULO as TITULO_DO_INTERIOR } from './interior/rotulosDoInterior'
 import './RoomControls.css'
 
 /** Passo dos botões do painel: deitar ou pôr em pé, o giro que mais se faz num mapa de masmorra. */
@@ -799,6 +801,8 @@ export function RoomControls({
             <Acrescimos opcionais={opcionais} onCreateRoomInside={onCreateRoomInside} />
           </FichaDaSalaLembrada>
         )}
+
+        {salaId !== undefined && <FichaDaSalaLembrada id="interior" titulo={TITULO_DO_INTERIOR} icone="mesa" padrao><InteriorDaSala key={salaId} salaId={salaId} /></FichaDaSalaLembrada>}
 
         {gente !== undefined && (
           <FichaDaSalaLembrada id="gente" titulo="Gente de fundo" icone="grupo" padrao={false} resumo={resumoDaGente}>

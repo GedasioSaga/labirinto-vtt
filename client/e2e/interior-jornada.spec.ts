@@ -1,0 +1,182 @@
+// INTERIORES PRONTOS (Cidade viva, parte 4, I3; pedido do dono de 17/12/2026: "interior de casa ter tipo alguns interiores
+// pre prontos ... seria legal poder clicar e escolher um modelo e eu ir mudando"). Só com cliques, numa cópia da vila com
+// duas casas vazias (salas retangulares, chão de madeira, porta na borda de baixo): o mestre abre a Casa 1, clica em
+// Mobiliar e escolhe Quarto; a cama sai encostada na parede e a frente da porta fica livre. Outro muda o arranjo; Ctrl+Z
+// deixa a sala vazia. Depois mobilia as duas casas e arrasta a cama.
+//
+// COMO PROVA: o app inteiro do mestre em modo Tauri de mentira (helpers/mestreDeMentira.ts). Todo gesto é clique, tecla
+// ou arrasto na tela; o mapa da store só é LIDO, para medir onde os móveis ficaram (nada é escrito por código).
+//
+// COMO RODAR (de client/): npx playwright test e2e/interior-jornada.spec.ts
+import { test, expect, type Page } from '@playwright/test'
+import { createEmptyMap } from '../src/lib/mapFactory'
+import { serializeMap } from '../src/lib/mapFile'
+import type { MapData, Region, Wall } from '../src/types/map'
+import { naTela } from './helpers/corNaTela'
+import { abrirAventuraDeMentira } from './helpers/mestreDeMentira'
+import { pickTool } from './helpers/tools'
+
+test.use({ trace: 'off', video: 'off', screenshot: 'off' })
+
+const AVENTURA = 'TESTE-CLAUDE Vila dos interiores'
+const CHAVE_DO_MAPA = 'map_interior'
+const PASTA = `C:/appdata/maps/${CHAVE_DO_MAPA}`
+const ID_CENA = 'scene_interior'
+const G = 50
+/** Folga de conta, em px, para "encostada na parede". */
+const ENCOSTO = 2
+
+interface Casa {
+  readonly id: string
+  readonly nome: string
+  readonly x1: number
+  readonly x2: number
+  /** O x do começo da porta (1 casa de largura) na parede de baixo. */
+  readonly porta: number
+}
+
+const CASA_1: Casa = { id: 'r-casa-1', nome: 'Casa 1', x1: 0, x2: 6 * G, porta: 2 * G }
+const CASA_2: Casa = { id: 'r-casa-2', nome: 'Casa 2', x1: 8 * G, x2: 14 * G, porta: 10 * G }
+const ALTURA = 5 * G
+
+function sala(c: Casa): Region {
+  return {
+    id: c.id,
+    tag: 'sala',
+    fillColor: '#8a6a44',
+    fillPattern: 'solid',
+    data: {},
+    room: { shape: 'rect', name: c.nome },
+    points: [{ x: c.x1, y: 0 }, { x: c.x2, y: 0 }, { x: c.x2, y: ALTURA }, { x: c.x1, y: ALTURA }],
+  }
+}
+
+/** A parede de baixo da casa, com a porta vermelha (fechada) de 1 casa. */
+function paredes(c: Casa): Wall[] {
+  const parede = (id: string, x1: number, x2: number, door: Wall['door']): Wall => ({ id, x1, y1: ALTURA, x2, y2: ALTURA, blocksLight: true, blocksMove: true, door })
+  return [
+    parede(`${c.id}-w1`, c.x1, c.porta, null),
+    parede(`${c.id}-porta`, c.porta, c.porta + G, { open: false, locked: false, kind: 'normal' }),
+    parede(`${c.id}-w2`, c.porta + G, c.x2, null),
+  ]
+}
+
+function mapa(): MapData {
+  const base = createEmptyMap(CHAVE_DO_MAPA, AVENTURA, 14, 8, G)
+  return { ...base, regions: [sala(CASA_1), sala(CASA_2)], walls: [...paredes(CASA_1), ...paredes(CASA_2)] }
+}
+
+function disco(): Record<string, string> {
+  const aventura = { version: 1, id: 'adv_interior', name: AVENTURA, startSceneId: ID_CENA, scenes: [{ id: ID_CENA, name: AVENTURA, file: 'map.json' }], sistemaDeRpg: 'one-piece', personagens: [] }
+  return {
+    [`${PASTA}/map.json`]: serializeMap(mapa()),
+    [`${PASTA}/adventure.json`]: JSON.stringify(aventura, null, 2),
+    'C:/appdata/itens/itens.json': JSON.stringify({ version: 1, categorias: [], itens: [] }),
+  }
+}
+
+interface Movel {
+  id: string
+  tipo: string
+  x: number
+  y: number
+  w: number
+  h: number
+  giro: number
+}
+
+/** Os móveis do mapa do mestre, LIDOS da store (nada é escrito). */
+async function moveis(page: Page): Promise<Movel[]> {
+  return page.evaluate(async () => {
+    const url = performance.getEntriesByType('resource').map((e) => e.name).find((nome) => new URL(nome).pathname === '/src/stores/mapStore.ts') ?? '/src/stores/mapStore.ts'
+    const mapas: typeof import('/src/stores/mapStore.ts') = await import(/* @vite-ignore */ url)
+    return mapas.useMapStore
+      .getState()
+      .map.props.filter((p) => p.mobilia !== undefined)
+      .map((p) => ({ id: p.id, tipo: p.mobilia ?? '', x: p.x, y: p.y, w: p.width, h: p.height, giro: p.rotation ?? 0 }))
+  })
+}
+
+/** A caixa do móvel no mundo (o giro é reto: 0, 90, 180 ou 270). */
+function caixa(m: Movel): { x1: number; y1: number; x2: number; y2: number } {
+  const deitado = Math.round(m.giro / 90) % 2 !== 0
+  const meiaL = (deitado ? m.h : m.w) / 2
+  const meiaA = (deitado ? m.w : m.h) / 2
+  return { x1: m.x - meiaL, y1: m.y - meiaA, x2: m.x + meiaL, y2: m.y + meiaA }
+}
+
+const naCasa = (m: Movel, c: Casa): boolean => m.x > c.x1 && m.x < c.x2 && m.y > 0 && m.y < ALTURA
+const ehCama = (m: Movel): boolean => m.tipo.startsWith('cama') || m.tipo === 'catre'
+const deChao = (m: Movel): boolean => m.tipo === 'tapete'
+const assinatura = (lista: readonly Movel[]): string => lista.map((m) => `${m.tipo}@${Math.round(m.x)},${Math.round(m.y)}:${m.giro}`).sort().join('|')
+
+/** A cama encosta numa parede da casa e nenhum móvel pisa a casa colada na porta. */
+function confereQuarto(lista: readonly Movel[], c: Casa): Movel {
+  const daCasa = lista.filter((m) => naCasa(m, c))
+  const cama = daCasa.find(ehCama)
+  expect(cama, `a ${c.nome} não ganhou cama: ${assinatura(daCasa)}`).toBeDefined()
+  if (cama === undefined) throw new Error('sem cama')
+  const k = caixa(cama)
+  const encostada = Math.abs(k.x1 - c.x1) <= ENCOSTO || Math.abs(k.x2 - c.x2) <= ENCOSTO || Math.abs(k.y1) <= ENCOSTO || Math.abs(k.y2 - ALTURA) <= ENCOSTO
+  expect(encostada, `a cama da ${c.nome} não encosta na parede: ${JSON.stringify(k)}`).toBe(true)
+  const frente = { x1: c.porta, y1: ALTURA - G, x2: c.porta + G, y2: ALTURA }
+  const tapada = daCasa.filter((m) => !deChao(m)).filter((m) => {
+    const b = caixa(m)
+    return b.x1 < frente.x2 - 1 && b.x2 > frente.x1 + 1 && b.y1 < frente.y2 - 1 && b.y2 > frente.y1 + 1
+  })
+  expect(tapada.map((m) => m.tipo), `a frente da porta da ${c.nome} ficou tapada`).toEqual([])
+  return cama
+}
+
+/** Escolhe a casa com um clique num canto vazio dela (o Selecionar já na mão). */
+async function abrirACasa(page: Page, c: Casa): Promise<void> {
+  const p = await naTela(page, c.x1 + G / 2, G / 2)
+  await page.mouse.click(p.x, p.y)
+  await expect(page.locator('#lb-room-name')).toHaveValue(c.nome)
+}
+
+test('Interior pronto: Mobiliar, Quarto, Outro, Ctrl+Z, as duas casas e arrastar a cama', async ({ page }) => {
+  test.setTimeout(240_000)
+  page.setDefaultTimeout(15_000)
+  page.setDefaultNavigationTimeout(180_000)
+  await abrirAventuraDeMentira(page, disco(), AVENTURA, 'INT001')
+  await pickTool(page, 'Selecionar')
+
+  // A Casa 1: Mobiliar e Quarto.
+  await abrirACasa(page, CASA_1)
+  await page.getByRole('button', { name: 'Mobiliar', exact: true }).click()
+  await page.getByRole('radio', { name: 'Quarto', exact: true }).click()
+  await expect.poll(async () => (await moveis(page)).filter((m) => naCasa(m, CASA_1)).length).toBeGreaterThan(0)
+  const primeiro = (await moveis(page)).filter((m) => naCasa(m, CASA_1))
+  confereQuarto(primeiro, CASA_1)
+
+  // Outro: o arranjo muda, e a cama continua encostada com a porta livre.
+  await page.getByRole('button', { name: 'Outro', exact: true }).click()
+  await expect.poll(async () => assinatura((await moveis(page)).filter((m) => naCasa(m, CASA_1)))).not.toBe(assinatura(primeiro))
+  confereQuarto(await moveis(page), CASA_1)
+
+  // Ctrl+Z: a casa volta vazia num passo só (o Quarto e o Outro eram o mesmo passo).
+  await page.keyboard.press('Control+z')
+  await expect.poll(async () => (await moveis(page)).filter((m) => naCasa(m, CASA_1)).length).toBe(0)
+
+  // As duas casas mobiliadas.
+  await page.getByRole('radio', { name: 'Quarto', exact: true }).click()
+  await expect.poll(async () => (await moveis(page)).filter((m) => naCasa(m, CASA_1)).length).toBeGreaterThan(0)
+  await abrirACasa(page, CASA_2)
+  await page.getByRole('button', { name: 'Mobiliar', exact: true }).click()
+  await page.getByRole('radio', { name: 'Quarto', exact: true }).click()
+  await expect.poll(async () => (await moveis(page)).filter((m) => naCasa(m, CASA_2)).length).toBeGreaterThan(0)
+  const todos = await moveis(page)
+  confereQuarto(todos, CASA_1)
+  const cama = confereQuarto(todos, CASA_2)
+
+  // Os móveis são objetos normais: a cama se arrasta com o mouse.
+  const de = await naTela(page, cama.x, cama.y)
+  const para = await naTela(page, cama.x + (cama.x - CASA_2.x1 < 3 * G ? G : -G), cama.y)
+  await page.mouse.move(de.x, de.y)
+  await page.mouse.down()
+  await page.mouse.move((de.x + para.x) / 2, de.y, { steps: 4 })
+  await page.mouse.move(para.x, para.y, { steps: 4 })
+  await page.mouse.up()
+  await expect.poll(async () => (await moveis(page)).find((m) => m.id === cama.id)?.x).not.toBe(cama.x)
+})

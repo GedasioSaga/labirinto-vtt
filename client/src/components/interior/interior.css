@@ -1,0 +1,55 @@
+/* OS INTERIORES PRONTOS (Cidade viva, parte 4, I3): a ficha Interior da sala e a escolha do modelo. Arquivo próprio,
+   fora do main.css. O visual fino fica com o designer; aqui, o mínimo para a escolha caber no painel. */
+.lb-interior {
+  display: grid;
+  gap: var(--lb-space-2);
+}
+
+.lb-interior .lb-seg__option {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* O modelo sugerido (o primeiro) leva o fio de latão do botão escolhido, mais fraco. */
+.lb-interior__modelos .lb-seg__option[data-sugerido='sim'] {
+  box-shadow: inset 0 -2px 0 var(--lb-color-line);
+}
+
+.lb-interior__acoes {
+  display: flex;
+  gap: var(--lb-space-1);
+}
+
+.lb-interior__acoes > .lb-btn {
+  flex: 1;
+}
+
+.lb-interior__aviso {
+  display: grid;
+  gap: var(--lb-space-1);
+  border-top: 1px solid var(--lb-color-line);
+  padding-top: var(--lb-space-2);
+}
+
+.lb-interior__citados {
+  margin: 0;
+  padding-left: var(--lb-space-3);
+}
+
+.lb-interior__varios {
+  display: grid;
+  gap: var(--lb-space-1);
+  border-top: 1px solid var(--lb-color-line);
+  padding-top: var(--lb-space-2);
+}
+
+.lb-interior__linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: var(--lb-space-1);
+}
+
+.lb-interior__linha > label {
+  overflow-wrap: anywhere;
+}
