@@ -5,7 +5,7 @@ import { arestasDeParede } from './corredor'
 import { circulacaoEstimada, tentarEstrategia } from './estrategias'
 import { opcoesDaPlanta, type OpcoesDaPlanta, type OpcoesResolvidas } from './limitesDaPlanta'
 import { distanciasDaEntrada, porAsPortas, vistaDaRua, type PortaDoRascunho } from './portas'
-import { crescerOPrograma, encolherOPrograma, type ComodoDoPrograma, type ProgramaDaCasa } from './programa'
+import { ANEXOS_DE_TRABALHO, crescerOPrograma, encolherOPrograma, type ComodoDoPrograma, type ProgramaDaCasa } from './programa'
 import { daGradeAPlanta, daPlantaAGrade, quadroDaPlanta, type CaixaNaGrade, type QuadroDaPlanta } from './quadroDaPlanta'
 import { arestaFundo, arestaLeste, casasDaAresta, ESTRATEGIAS_DO_P3A, type EstrategiaDaPlanta, type Rascunho } from './rascunho'
 import { cabeNoRet } from './treemap'
@@ -82,8 +82,13 @@ export interface PlantasDaCasa {
   readonly recusa: RecusaDaPlanta | null
 }
 
-/** Tentativas por candidata antes de mexer no programa (cada uma experimenta vários moldes). */
-const TENTATIVAS = 6
+/** Tentativas por candidata antes de mexer no programa (cada uma experimenta vários moldes; P5.1: eram 6). */
+const TENTATIVAS = 8
+/** Quantos cômodos o gerador tira, um por vez, antes de desistir (P5.1: eram 3). */
+const ENCOLHIMENTOS = 4
+
+/** A chave de um programa: os ids dos cômodos e os tetos (o teto esticado conta). */
+const idsDe = (p: ProgramaDaCasa): string => p.comodos.map((c) => `${c.id}:${c.teto}`).join(',')
 /** Sementes por estratégia e espelho (§2.3: até 24 candidatas por casa com as 6 estratégias). */
 const SEMENTES_POR_ESTRATEGIA = 3
 /** O programa cresce no máximo tantas vezes até a casa caber nos tetos. */
@@ -164,6 +169,31 @@ function vizinhasNaLinha(W: number, H: number, arestas: readonly number[], k: nu
   return saida
 }
 
+/**
+ * Os anexos de trabalho da planta (P5.1): somados até `anexosAte` da área útil (a casa sem o corredor e o hall),
+ * nenhum uso repetido e nenhum maior que a sala de estar. `true` = a planta passa.
+ */
+function anexosNaMedida(r: Rascunho, o: OpcoesResolvidas): boolean {
+  const casasDe = (p: Rascunho['comodos'][number]): number => p.partes.reduce((s, q) => s + q.w * q.h, 0)
+  let circulacao = 0
+  let deAnexo = 0
+  let maior = 0
+  let sala = Number.POSITIVE_INFINITY
+  const usos = new Set<string>()
+  for (const p of r.comodos) {
+    const uso = p.comodo.uso
+    const casas = casasDe(p)
+    if (uso === 'corredor' || uso === 'hall') circulacao += casas
+    if (uso === 'salaDeEstar') sala = Math.min(sala, casas)
+    if (!ANEXOS_DE_TRABALHO.has(uso)) continue
+    if (usos.has(uso)) return false
+    usos.add(uso)
+    deAnexo += casas
+    maior = Math.max(maior, casas)
+  }
+  return deAnexo <= ((r.W * r.H - circulacao) * o.anexosAte) / 100 && maior <= sala
+}
+
 /** A validação que BLOQUEIA (§2.5): `true` = a candidata vale. */
 function valida(r: Rascunho, portas: readonly PortaDoRascunho[], o: OpcoesResolvidas, reservas: Uint8Array | null): boolean {
   const { W, H, dono } = r
@@ -178,6 +208,7 @@ function valida(r: Rascunho, portas: readonly PortaDoRascunho[], o: OpcoesResolv
     const q = p.partes[0]
     if (!cabeNoRet({ alvo: 0, curto: c.minimo[0], longo: c.minimo[1], teto: c.teto, proporcao: o.proporcaoMaxima, ladoMaximo: o.vazioMaximo }, q.w, q.h)) return false
   }
+  if (!anexosNaMedida(r, o)) return false
   const paredes = arestasDeParede(r)
   const daParede = new Set(paredes)
   const abertas = new Set(portas.flatMap((p) => p.arestas))
@@ -286,18 +317,17 @@ function candidata(ctx: Contexto, estrategia: EstrategiaDaPlanta, espelho: boole
   }
   const sorte = mulberry32(semente)
   const precisa = q.W * q.H - circulacaoEstimada(estrategia, q.W, q.H, o)
-  // Cresce até a folga dos tetos, primeiro só com o que não se repete (P3a.1: um 2º estábulo só depois de a casa não
-  // fechar sem ele, e nunca enquanto houver outro tipo de anexo na fila).
-  const crescerAteAFolga = (p: ProgramaDaCasa, repetir: boolean): ProgramaDaCasa => {
+  // Cresce até a folga dos tetos, na ordem da fila (P5.1: os quartos a mais, a lista, os anexos até 40%; nunca repete).
+  const crescerAteAFolga = (p: ProgramaDaCasa): ProgramaDaCasa => {
     let atual = p
     for (let k = 0; k < CRESCIMENTOS && somaDoTeto(atual) < precisa * FOLGA_DOS_TETOS; k += 1) {
-      const proximo = atual.proximos[0]
-      if (proximo === undefined || (!repetir && proximo.repetido)) break
-      atual = crescerOPrograma(atual, pedido.opcoes) ?? atual
+      const maior = crescerOPrograma(atual, pedido.opcoes)
+      if (maior === null) break
+      atual = maior
     }
     return atual
   }
-  const semRepetir = crescerAteAFolga(pedido.programa, false)
+  const programa = crescerAteAFolga(pedido.programa)
   const tentar = (p: ProgramaDaCasa, vezes: number): PlantaGerada | null => {
     for (let t = 0; t < vezes; t += 1) {
       const r = tentarEstrategia(estrategia, { W: q.W, H: q.H, ex: onde.x, comodos: p.comodos, opcoes: o, sorte, padrao: p.padrao })
@@ -308,19 +338,24 @@ function candidata(ctx: Contexto, estrategia: EstrategiaDaPlanta, espelho: boole
     }
     return null
   }
-  const primeira = tentar(semRepetir, TENTATIVAS)
+  const primeira = tentar(programa, TENTATIVAS)
   if (primeira !== null) return primeira
-  const programa = crescerAteAFolga(semRepetir, true)
-  const comRepetidos = programa === semRepetir ? null : tentar(programa, TENTATIVAS)
-  if (comRepetidos !== null) return comRepetidos
   // §2.3: faixa grande demais para os tetos, o programa cresce; nada cabe, tira o último (no máximo 3 vezes).
   const maior = crescerOPrograma(programa, pedido.opcoes)
   const comMais = maior === null ? null : tentar(maior, TENTATIVAS / 2)
   if (comMais !== null) return comMais
+  // P5.1: depois de tirar um cômodo, o programa cresce de novo até a folga (saiu o banheiro da casa pobre de 18x12, o
+  // quarto a mais e o jantar voltam); o mesmo programa não se tenta duas vezes.
+  const tentados = new Set([idsDe(programa), maior === null ? '' : idsDe(maior)])
   let menor: ProgramaDaCasa | null = programa
-  for (let k = 0; k < 3 && menor !== null; k += 1) {
+  for (let k = 0; k < ENCOLHIMENTOS && menor !== null; k += 1) {
     menor = encolherOPrograma(menor, pedido.opcoes)
-    const comMenos = menor === null ? null : tentar(menor, TENTATIVAS / 2)
+    if (menor === null) break
+    const deNovo = crescerAteAFolga(menor)
+    const chave = idsDe(deNovo)
+    if (tentados.has(chave)) continue
+    tentados.add(chave)
+    const comMenos = tentar(deNovo, TENTATIVAS)
     if (comMenos !== null) return comMenos
   }
   return null

@@ -1,6 +1,6 @@
 import type { PadraoDaZona } from '../../../types/mapa/epoca'
 import type { HierarquiaDeAcesso } from './limitesDaPlanta'
-import { quartoDeCasal, type ComodoDoPrograma, type UsoDoComodo } from './programa'
+import { ANEXOS_DE_TRABALHO, quartoDeCasal, type ComodoDoPrograma, type UsoDoComodo } from './programa'
 
 /*
  * A HIERARQUIA DE ACESSO (P3a.1, revisão de arquiteto de 18/12/2026 sobre a folha do P3a): quem pode dar porta para
@@ -16,8 +16,8 @@ import { quartoDeCasal, type ComodoDoPrograma, type UsoDoComodo } from './progra
  * retângulo até ela fechar; `violacoesDeAcesso` confere a planta pronta por fora (o robô e a troca).
  */
 
-/** Os anexos de trabalho (a cadeia conta só eles; o quintal distribui). */
-export const ANEXOS_DE_TRABALHO: ReadonlySet<UsoDoComodo> = new Set<UsoDoComodo>(['oficina', 'estabulo', 'paiol', 'deposito', 'armazem', 'quintal'])
+/** Os anexos de trabalho (a cadeia conta só eles; o quintal distribui). Moram em `programa.ts` desde o P5.1. */
+export { ANEXOS_DE_TRABALHO }
 
 /** Os cômodos de serviço: ninguém social ou privado se alcança só através deles. */
 export const SERVICO: ReadonlySet<UsoDoComodo> = new Set<UsoDoComodo>(['cozinha', 'despensa', 'porao', 'adega', ...ANEXOS_DE_TRABALHO])

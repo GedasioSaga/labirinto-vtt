@@ -43,6 +43,11 @@ export const VARIANTES_DA_SALA: readonly VarianteDoInterior[] = [
       peca('estante', 'estante', oposta('sofa'), [0, 1, 8], [c('estanteDeLivros')]),
       peca('poltronas', 'assento', cadaLado('sofa'), [0, 2, 10], [c('poltrona')]),
       peca('tapete', 'enfeite', sob('sofa'), [0, 1, 16], [c('tapete')]),
+      // P5.1 (18/12/2026): a Sala da TV ficava com 17% de casas com móvel na sala ideal. Apoio encostado: o aparador,
+      // o cesto e o vaso de canto.
+      peca('aparador', 'armario', PAREDE, [0, 1, 12], [c('aparador')]),
+      peca('cesto', 'guarda', CANTO, [0, 1, 12], [c('cestoDeVime')]),
+      peca('vaso', 'enfeite', CANTO, [0, 1, 15], [c('vaso')]),
     ],
   },
   {

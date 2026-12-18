@@ -1,18 +1,20 @@
 import type { Prop, Region, Wall } from '../../../types/map'
 import type { Epoca, PadraoDaZona } from '../../../types/mapa/epoca'
 import { movelDaPeca } from '../aplicar'
-import { arranjar, type Arranjo } from '../arranjo'
+import type { Arranjo } from '../arranjo'
 import type { GradeDaSala, MapaDaGrade } from '../gradeDaSala'
 import { modeloDeInterior } from '../modelos'
 import type { PlantaGerada } from './gerador'
+import { mobiliarOComodo } from './mobiliaDoComodo'
 import { estiloDaCasa, paredesDaPlanta, type EstiloDaParede } from './paredes'
 import { recorteDoComodo } from './recorteDoComodo'
 
 /*
  * A PLANTA APLICADA (P5, §3 e §5 do plano): o resultado puro que a store do P6 põe no mapa num passo só. As paredes
  * da planta (`paredes.ts`), os móveis de cada cômodo e a sala com a marca `planta`. Cada cômodo com modelo é arrumado
- * pelo `arranjar` comum, no recorte dele (`recorteDoComodo.ts`), com o modelo e a variante do programa, uma semente
- * própria, a sala grande desligada (nada de repetir peça para encher) e o encostado ligado. O corredor e o hall ficam
+ * pelo `arranjar` comum, no recorte dele (`recorteDoComodo.ts`), com o modelo do programa, uma semente própria, a sala
+ * grande desligada (nada de repetir peça para encher), o encostado ligado e, desde o P5.1, a régua de densidade
+ * (`mobiliaDoComodo.ts`: a variante pela área, o apoio encostado, a mesa no meio, o assento sem acesso fora). O corredor e o hall ficam
  * sem móvel. Todo móvel leva a marca `planta` com a casa.
  */
 
@@ -60,14 +62,9 @@ export function aplicarPlanta(mapa: MapaDaGrade, grade: GradeDaSala, planta: Pla
     const modelo = c.comodo.modelo === null ? undefined : modeloDeInterior(c.comodo.modelo)
     if (modelo === undefined) return
     const recorte = recorteDoComodo(grade, planta, k)
-    const arranjo = arranjar(recorte, modelo, {
-      epoca: pedido.epoca,
-      padrao: pedido.padrao,
-      semente: sementeDoComodo(planta.semente, k),
-      variante: c.comodo.variante,
-      salaGrande: { ligada: false },
-      encostado: { tapeteSob: true, bancadaEmLinha: true },
-    })
+    // P5.1: o `arranjar` comum, pela régua de densidade (a variante pela área, o apoio encostado, a mesa no meio do
+    // jantar e do escritório, o assento sem acesso fora): `mobiliaDoComodo.ts`.
+    const arranjo = mobiliarOComodo(recorte, modelo, c.comodo, { epoca: pedido.epoca, padrao: pedido.padrao, semente: sementeDoComodo(planta.semente, k) })
     const ids: string[] = []
     for (const peca of arranjo.pecas) {
       const movel: Prop = { ...movelDaPeca(peca, mapa.grid, novoId(), grade.piso), planta: { casa: grade.salaId } }

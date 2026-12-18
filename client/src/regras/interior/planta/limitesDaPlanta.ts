@@ -43,6 +43,12 @@ export const MINIMO_DO_COMODO: Readonly<Record<CategoriaDoMinimo, MinimoEmCasas>
 export const FAIXAS_DA_PLANTA = {
   /** O teto do cômodo pelo ideal: o teto é a área ideal da variante vezes isto, para baixo. */
   tetoPeloIdeal: { minimo: 1.2, maximo: 2.5, padrao: 1.5 },
+  /**
+   * O teto calibrado da casa grande (P5.1): quando os quartos a mais e a lista acabam e a casa ainda não fecha, o teto
+   * da sala, da cozinha e do jantar (e, depois do anexo, o dos outros) vai até isto vezes o ideal. A densidade vem da
+   * variante pela área e das peças de apoio (`mobiliaDoComodo.ts`).
+   */
+  tetoEsticado: { minimo: 1.5, maximo: 3, padrao: 2.5 },
   /** O hall é passagem, sem móvel: nunca passa disto, em casas (3x3). */
   hallMaximo: { minimo: 4, maximo: 12, padrao: 9 },
   /** O lado maior sobre o menor de cada cômodo; o corredor fica fora. */
@@ -63,10 +69,12 @@ export const FAIXAS_DA_PLANTA = {
   /** Acima disto o tipo "Casa de um cômodo só" não aparece. */
   casasDoUmComodo: { minimo: 40, maximo: 160, padrao: 80 },
   /**
-   * Porcentagem da casa: os anexos repetidos (a lista do crescimento acabou) acima disto fazem o status avisar. Volta 3
-   * do conselho (18/12): o ponto de partida é 15 (o §2.1 dizia 10); o P5 confere na 1ª folha.
+   * Porcentagem da casa: a área que os tetos não cobrem (a lista do crescimento acabou; P5.1: nunca vira anexo repetido)
+   * acima disto faz o status avisar. Volta 3 do conselho (18/12): o ponto de partida é 15 (o §2.1 dizia 10).
    */
   sobraQueAvisa: { minimo: 0, maximo: 30, padrao: 15 },
+  /** Porcentagem da área útil (a casa sem o corredor e o hall): os anexos de trabalho somados até isto (P5.1). */
+  anexosAte: { minimo: 10, maximo: 60, padrao: 40 },
   plantasNaTela: { minimo: 4, maximo: 6, padrao: 6 },
   /** Porcentagem das arestas de parede que duas plantas da tela têm de ter diferentes. */
   diferencaMinima: { minimo: 10, maximo: 60, padrao: 30 },
@@ -99,6 +107,7 @@ export interface HierarquiaDeAcesso {
 export interface OpcoesDaPlanta {
   readonly minimoDoComodo?: Partial<Record<CategoriaDoMinimo, MinimoEmCasas>>
   readonly tetoPeloIdeal?: number
+  readonly tetoEsticado?: number
   readonly hallMaximo?: number
   readonly proporcaoMaxima?: number
   readonly larguraDoCorredor?: number
@@ -113,6 +122,7 @@ export interface OpcoesDaPlanta {
   readonly menorLadoDaPlanta?: number
   readonly casasDoUmComodo?: number
   readonly sobraQueAvisa?: number
+  readonly anexosAte?: number
   readonly plantasNaTela?: number
   readonly diferencaMinima?: number
   readonly vazioMaximo?: number
@@ -124,6 +134,7 @@ export interface OpcoesDaPlanta {
 export interface OpcoesResolvidas {
   readonly minimoDoComodo: Readonly<Record<CategoriaDoMinimo, MinimoEmCasas>>
   readonly tetoPeloIdeal: number
+  readonly tetoEsticado: number
   readonly hallMaximo: number
   readonly proporcaoMaxima: number
   readonly larguraDoCorredor: number
@@ -138,6 +149,7 @@ export interface OpcoesResolvidas {
   readonly menorLadoDaPlanta: number
   readonly casasDoUmComodo: number
   readonly sobraQueAvisa: number
+  readonly anexosAte: number
   readonly plantasNaTela: number
   readonly diferencaMinima: number
   readonly vazioMaximo: number
@@ -180,6 +192,7 @@ export function opcoesDaPlanta(o: OpcoesDaPlanta = {}): OpcoesResolvidas {
       quintal: m('quintal'),
     },
     tetoPeloIdeal: naFaixa(o.tetoPeloIdeal, F.tetoPeloIdeal),
+    tetoEsticado: naFaixa(o.tetoEsticado, F.tetoEsticado),
     hallMaximo: inteiroNaFaixa(o.hallMaximo, F.hallMaximo),
     proporcaoMaxima: naFaixa(o.proporcaoMaxima, F.proporcaoMaxima),
     larguraDoCorredor: inteiroNaFaixa(o.larguraDoCorredor, F.larguraDoCorredor),
@@ -197,6 +210,7 @@ export function opcoesDaPlanta(o: OpcoesDaPlanta = {}): OpcoesResolvidas {
     menorLadoDaPlanta: inteiroNaFaixa(o.menorLadoDaPlanta, F.menorLadoDaPlanta),
     casasDoUmComodo: inteiroNaFaixa(o.casasDoUmComodo, F.casasDoUmComodo),
     sobraQueAvisa: naFaixa(o.sobraQueAvisa, F.sobraQueAvisa),
+    anexosAte: naFaixa(o.anexosAte, F.anexosAte),
     plantasNaTela: inteiroNaFaixa(o.plantasNaTela, F.plantasNaTela),
     diferencaMinima: naFaixa(o.diferencaMinima, F.diferencaMinima),
     vazioMaximo: inteiroNaFaixa(o.vazioMaximo, F.vazioMaximo),

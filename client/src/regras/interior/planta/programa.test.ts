@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { Epoca, PadraoDaZona } from '../../../types/mapa/epoca'
 import { opcoesDaPlanta } from './limitesDaPlanta'
-import { corredorEstimado, PROGRAMAS, programaDaCasa, TIPOS_DE_CASA, type ComodoDoPrograma } from './programa'
+import { ANEXOS_DE_TRABALHO, corredorEstimado, PROGRAMAS, programaDaCasa, TIPOS_DE_CASA, type ComodoDoPrograma } from './programa'
 import { areaIdeal } from './tamanhos'
 import { tipoDaCasaPara, tiposQueServem } from './tipoDaCasa'
 
 /*
  * O PROGRAMA DE CÔMODOS (P2 da parte 5): a conta da 31x15 da Vila Tasmaturi de §2.2, número por número; os 5 tipos
- * nos 3 tamanhos do robô; base e crescimento sem uso repetido; nenhum cômodo vazio fora o hall e o corredor.
+ * nos 3 tamanhos do robô; base e crescimento sem uso repetido; nenhum cômodo vazio fora o hall e o corredor. P5.1
+ * (18/12/2026): a 31x15 cresce com os quartos a mais, o jantar e os anexos até 40% da área útil, sem repetir, e nenhum
+ * anexo maior que a sala (a conta mudou: o pobre tem 12 cômodos, o médio 12).
  */
 
 const somar = (cs: readonly ComodoDoPrograma[], f: (c: ComodoDoPrograma) => number): number => cs.reduce((s, c) => s + f(c), 0)
@@ -17,10 +19,11 @@ const TAMANHOS: readonly (readonly [number, number])[] = [[10, 8], [18, 12], [31
 
 describe('a conta da 31x15 (465 casas, Casa de família, medieval)', () => {
   const casas = 31 * 15
-  // Riqueza: cômodos, [ideal da base, ideal do crescimento], [teto da base, teto do crescimento] (§2.2).
+  // Riqueza: cômodos, [ideal da base, ideal do crescimento], [teto da base, teto do crescimento] (§2.2 com o P5.1).
   const conta: Record<PadraoDaZona, { comodos: number; ideal: [number, number]; teto: [number, number] }> = {
-    pobre: { comodos: 10, ideal: [97, 225], teto: [145, 337] },
-    medio: { comodos: 10, ideal: [208, 87], teto: [312, 133] },
+    // O pobre: 1 quarto a mais, o jantar, o teto esticado, a oficina e o resto esticado (2,5 vezes o ideal).
+    pobre: { comodos: 8, ideal: [97, 84], teto: [242, 210] },
+    medio: { comodos: 11, ideal: [208, 107], teto: [312, 163] },
     rico: { comodos: 9, ideal: [324, 0], teto: [485, 0] },
   }
   it.each(RIQUEZAS)('%s: bate com o plano e fecha (ideais abaixo de 430, tetos acima)', (padrao) => {
@@ -37,15 +40,14 @@ describe('a conta da 31x15 (465 casas, Casa de família, medieval)', () => {
     expect(somar(p.comodos, (c) => c.ideal)).toBeLessThan(aCobrir)
     expect(somar(p.comodos, (c) => c.teto)).toBeGreaterThanOrEqual(aCobrir)
     expect(p.ficouDeFora).toEqual([])
-    expect(p.comodos.filter((c) => c.repetido)).toEqual([])
     expect(p.sobra.avisa).toBe(false)
-    // O teto bloqueia: é 1,5 vez o ideal, para baixo (o hall, 9).
-    for (const c of p.comodos) expect(c.teto, c.id).toBe(c.uso === 'hall' ? 9 : Math.floor(c.ideal * 1.5))
+    // O teto bloqueia: é 1,5 vez o ideal, para baixo (o hall, 9), ou o calibrado de 2,5 vezes quando a casa esticou.
+    for (const c of p.comodos) expect(c.uso === 'hall' ? [9] : [Math.floor(c.ideal * 1.5), Math.floor(c.ideal * 2.5)], c.id).toContain(c.teto)
   })
-  it('o crescimento entra na ordem da tabela: o pobre, os anexos e o quintal; o médio, hall, escritório e adega', () => {
+  it('o crescimento entra na ordem do P5.1: os quartos a mais, o resto da lista e um anexo só', () => {
     const usos = (padrao: PadraoDaZona): string[] => (programaDaCasa('familia', 'medieval', padrao, casas)?.comodos ?? []).filter((c) => c.doCrescimento).map((c) => c.uso)
-    expect(usos('pobre')).toEqual(['estabulo', 'oficina', 'paiol', 'deposito', 'quintal'])
-    expect(usos('medio')).toEqual(['hall', 'escritorio', 'adega'])
+    expect(usos('pobre')).toEqual(['quarto', 'jantar', 'oficina'])
+    expect(usos('medio')).toEqual(['quarto', 'hall', 'escritorio', 'adega'])
     expect(usos('rico')).toEqual([])
   })
 })
@@ -78,6 +80,13 @@ describe('os 5 tipos nos 3 tamanhos', () => {
             }
             const ids = p.comodos.map((c) => c.id)
             expect(new Set(ids).size, `${onde}: cômodo repetido`).toBe(ids.length)
+            // P5.1: os anexos de trabalho, um de cada, com os tetos até 40% da área útil e nenhum maior que a sala.
+            const anexos = p.comodos.filter((c) => ANEXOS_DE_TRABALHO.has(c.uso))
+            expect(new Set(anexos.map((c) => c.uso)).size, `${onde}: anexo repetido`).toBe(anexos.length)
+            // O crescimento não passa dos 40% (a base do mercador já tem o depósito da loja, P3b).
+            if (anexos.some((c) => c.doCrescimento)) expect(somar(anexos, (c) => c.teto), `${onde}: anexos acima de 40%`).toBeLessThanOrEqual((w * h - corredorEstimado(w * h, opcoesDaPlanta())) * 0.4)
+            const sala = p.comodos.find((c) => c.uso === 'salaDeEstar')
+            if (sala !== undefined) for (const a of anexos) expect(a.teto, `${onde}: ${a.id} maior que a sala`).toBeLessThanOrEqual(sala.teto)
             // Cabe: a soma dos mínimos com a circulação, ou sobrou só o cômodo da entrada.
             expect(p.comodos.length === 1 || somar(p.comodos.filter((c) => !c.doCrescimento), (c) => c.minimo[0] * c.minimo[1]) * 1.25 <= w * h, onde).toBe(true)
           }
@@ -92,11 +101,14 @@ describe('os 5 tipos nos 3 tamanhos', () => {
   it('a troca do "ficou de fora", a sobra com o tipo da mesma riqueza e o tipo sugerido', () => {
     const trocado = programaDaCasa('familia', 'medieval', 'medio', 31 * 15, {}, [{ sai: 'quarto', entra: 'escritorio' }])
     expect(trocado?.comodos.map((c) => c.id)).toContain('escritorio')
-    expect(trocado?.comodos.filter((c) => c.uso === 'quarto').map((c) => c.id)).toEqual(['quartoDoCasal', 'quartoDeCrianca'])
-    // Casa enorme: os anexos se repetem, mobiliados, e o status sugere um tipo da mesma riqueza (nunca o senhor ao pobre).
+    expect(trocado?.comodos.filter((c) => c.uso === 'quarto' && !c.doCrescimento).map((c) => c.id)).toEqual(['quartoDoCasal', 'quartoDeCrianca'])
+    // Casa enorme: nenhum anexo se repete (P5.1); a área descoberta avisa e sugere um tipo da mesma riqueza (nunca o
+    // senhor ao pobre).
     const enorme = 60 * 40
     const pobre = programaDaCasa('familia', 'medieval', 'pobre', enorme)
-    expect(pobre?.comodos.some((c) => c.repetido && c.modelo !== null)).toBe(true)
+    const usosDosAnexos = (pobre?.comodos ?? []).filter((c) => ANEXOS_DE_TRABALHO.has(c.uso)).map((c) => c.uso)
+    expect(new Set(usosDosAnexos).size).toBe(usosDosAnexos.length)
+    expect(pobre?.sobra.descoberta).toBeGreaterThan(0)
     expect(pobre?.sobra).toMatchObject({ avisa: true, sugestao: 'duasCasas' })
     expect(programaDaCasa('familia', 'medieval', 'medio', enorme)?.sobra.sugestao).toBe('mercador')
     expect(programaDaCasa('familia', 'medieval', 'rico', enorme)?.sobra.sugestao).toBe('senhor')

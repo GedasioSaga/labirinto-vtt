@@ -3,7 +3,7 @@ import { mulberry32 } from '../../../lib/dados3d/acaso'
 import type { Epoca, PadraoDaZona } from '../../../types/mapa/epoca'
 import type { Lado } from '../gradeDaSala'
 import { candidatasDaCasa, casasDaArestaNaGrade, diferencaEntrePlantas, escolherDiferentes, type EntradaDaPlanta, type GradeDaPlanta, type PlantaGerada } from './gerador'
-import { violacoesDeAcesso } from './acesso'
+import { ANEXOS_DE_TRABALHO, violacoesDeAcesso } from './acesso'
 import { opcoesDaPlanta } from './limitesDaPlanta'
 import { programaDaCasa } from './programa'
 
@@ -29,10 +29,12 @@ const SEMENTES = typeof pedidas === 'string' && Number(pedidas) > 0 ? Math.floor
 const RIQUEZAS: readonly PadraoDaZona[] = ['pobre', 'medio', 'rico']
 const LADOS: readonly Lado[] = ['norte', 'leste', 'sul', 'oeste']
 const MARGEM = 1
-/** Na 31x15, as candidatas por casa, em média (P3a.1: o corredor reto saiu da 31x15; o hall central dá de 2 a 6). */
-const MINIMO_DE_PLANTAS_NA_31X15 = 2
-/** Na 10x8 e na 18x12, a fração máxima de casas sem planta nenhuma (recusa `semArrumacao`). */
-const SEM_PLANTA_MAXIMO = 0.1
+/** P5.1: a fração máxima de casas sem planta nenhuma (recusa `semArrumacao`), somadas todas (era 10% na 10x8 e na 18x12). */
+const SEM_PLANTA_MAXIMO = 0.01
+/** P5.1: a 31x15 dá pelo menos tantas plantas na 1ª chamada do gerador, em toda semente, nas 3 riquezas e 2 épocas. */
+const PLANTAS_NA_31X15 = 4
+/** P5.1: os anexos de trabalho somados até esta fração da área útil (a casa sem o corredor e o hall). */
+const ANEXOS_ATE = 0.4
 
 interface Casa {
   readonly nome: string
@@ -66,12 +68,14 @@ interface Falhas {
   arestaSemParede: number
   acessoSemCaminho: number
   acessoPeloServico: number
-  anexoRepetidoNoPobre: number
+  anexoRepetido: number
+  anexosAcimaDe40: number
+  salaMenorQueAnexo: number
 }
 
 const novasFalhas = (): Falhas => ({
   inalcancadas: 0, abaixoDoMinimo: 0, acimaDoTeto: 0, acimaDaProporcao: 0, portaNoCanto: 0, vazioMaiorQue8: 0, naoRetangulo: 0, arestaSemParede: 0,
-  acessoSemCaminho: 0, acessoPeloServico: 0, anexoRepetidoNoPobre: 0,
+  acessoSemCaminho: 0, acessoPeloServico: 0, anexoRepetido: 0, anexosAcimaDe40: 0, salaMenorQueAnexo: 0,
 })
 const OPCOES = opcoesDaPlanta()
 
@@ -140,6 +144,13 @@ function conferir(c: Casa, p: PlantaGerada, f: Falhas): void {
       if (!ok) f.portaNoCanto += 1
     })
   }
+  // P5.1: os anexos de trabalho até 40% da área útil, nenhum repetido, nenhum maior que a sala.
+  const anexos = p.comodos.filter((cm) => ANEXOS_DE_TRABALHO.has(cm.comodo.uso))
+  const circulacao = p.comodos.filter((cm) => cm.comodo.uso === 'corredor' || cm.comodo.uso === 'hall').reduce((s, cm) => s + cm.casas.length, 0)
+  if (anexos.reduce((s, cm) => s + cm.casas.length, 0) > ANEXOS_ATE * (c.W * c.H - circulacao)) f.anexosAcimaDe40 += 1
+  if (new Set(anexos.map((cm) => cm.comodo.uso)).size < anexos.length) f.anexoRepetido += 1
+  const sala = p.comodos.find((cm) => cm.comodo.uso === 'salaDeEstar')
+  if (sala !== undefined && anexos.some((cm) => cm.casas.length > sala.casas.length)) f.salaMenorQueAnexo += 1
   // A hierarquia de acesso, conferida por fora (as portas e as passagens da planta pronta).
   const ligacoes = [
     ...p.portas.map((q) => ({ a: q.comodos[0], b: q.comodos[1], passagem: false })),
@@ -163,6 +174,9 @@ interface Resumo {
   menorDiferenca: number
   naTela: number[]
   ms: number[]
+  /** P5.1: as casas com pelo menos 4 candidatas e com pelo menos 4 plantas na tela (a escolha diversa). */
+  com4: number
+  com4NaTela: number
 }
 
 it(`robô das plantas: Casa de família, ${SEMENTES} sementes x 3 tamanhos x 3 riquezas, toda candidata conferida na grade`, async () => {
@@ -182,6 +196,7 @@ it(`robô das plantas: Casa de família, ${SEMENTES} sementes x 3 tamanhos x 3 r
         casa('10x8', 10, 8, sorteada(10, 8), epoca, padrao),
         casa('18x12', 18, 12, sorteada(18, 12), epoca, padrao),
         casa('31x15', 31, 15, { lado: 'sul', pos: 15 }, 'medieval', padrao),
+        casa('31x15', 31, 15, { lado: 'sul', pos: 15 }, 'moderno', padrao),
       ]
       for (const c of casas) {
         const programa = programaDaCasa('familia', c.epoca, c.padrao, c.W * c.H)
@@ -191,14 +206,15 @@ it(`robô das plantas: Casa de família, ${SEMENTES} sementes x 3 tamanhos x 3 r
         const escolhidas = escolherDiferentes(candidatas, opcoes)
         const ms = performance.now() - t0
         // A 31x15 sai por riqueza (a pobre é a mais apertada: 5 anexos de trabalho com acesso).
-        const chave = c.nome === '31x15' ? `${c.nome} ${c.padrao}` : c.nome
-        const r = resumo.get(chave) ?? { plantas: 0, casas: 0, semPlanta: 0, comAsDuas: 0, duasDiferentes: 0, menorDiferenca: 1, naTela: [], ms: [] }
+        const chave = c.nome === '31x15' ? `${c.nome} ${c.padrao} ${c.epoca}` : c.nome
+        const r = resumo.get(chave) ?? { plantas: 0, casas: 0, semPlanta: 0, comAsDuas: 0, duasDiferentes: 0, menorDiferenca: 1, naTela: [], ms: [], com4: 0, com4NaTela: 0 }
         resumo.set(chave, r)
+        if (candidatas.length >= PLANTAS_NA_31X15) r.com4 += 1
+        if (escolhidas.length >= PLANTAS_NA_31X15) r.com4NaTela += 1
         r.casas += 1
         r.ms.push(ms)
         r.naTela.push(escolhidas.length)
         if (candidatas.length === 0) r.semPlanta += 1
-        if (c.nome === '31x15' && c.padrao === 'pobre') for (const p of escolhidas) if (p.comodos.some((cm) => cm.comodo.repetido)) falhas.anexoRepetidoNoPobre += 1
         for (const p of candidatas) {
           r.plantas += 1
           conferir(c, p, falhas)
@@ -219,7 +235,7 @@ it(`robô das plantas: Casa de família, ${SEMENTES} sementes x 3 tamanhos x 3 r
     const ms = [...r.ms].sort((a, b) => a - b)
     const mediana = ms[Math.floor(ms.length / 2)]
     const media = r.naTela.reduce((a, b) => a + b, 0) / r.naTela.length
-    return `${nome}: ${r.casas} casas, ${r.plantas} plantas, ${r.semPlanta} sem planta, na tela média ${media.toFixed(1)} (mín ${Math.min(...r.naTela)}), as duas estratégias em ${r.comAsDuas} (${r.duasDiferentes} com 30% ou mais; menor ${(r.menorDiferenca * 100).toFixed(0)}%), ${mediana.toFixed(1)} ms mediana, ${ms[ms.length - 1].toFixed(0)} ms pior`
+    return `${nome}: ${r.casas} casas, ${r.plantas} plantas, ${r.semPlanta} sem planta, 4 ou mais em ${r.com4} (na tela ${r.com4NaTela}), na tela média ${media.toFixed(1)} (mín ${Math.min(...r.naTela)}), as duas estratégias em ${r.comAsDuas} (${r.duasDiferentes} com 30% ou mais; menor ${(r.menorDiferenca * 100).toFixed(0)}%), ${mediana.toFixed(1)} ms mediana, ${ms[ms.length - 1].toFixed(0)} ms pior`
   })
   const resumoEmTexto = ['ROBÔ DAS PLANTAS', ...linhas, `falhas: ${JSON.stringify(falhas)}`].join('\n')
   console.info(resumoEmTexto)
@@ -230,15 +246,14 @@ it(`robô das plantas: Casa de família, ${SEMENTES} sementes x 3 tamanhos x 3 r
     nodeFs.writeFileSync(arquivoDoResumo, resumoEmTexto)
   }
   expect(falhas).toEqual(novasFalhas())
+  const todas = [...resumo.values()]
+  expect(todas.reduce((s, r) => s + r.semPlanta, 0) / todas.reduce((s, r) => s + r.casas, 0), 'casas sem planta').toBeLessThanOrEqual(SEM_PLANTA_MAXIMO)
   for (const [nome, r] of resumo) {
     expect(r.duasDiferentes, `${nome}: as duas estratégias com menos de 30% de diferença`).toBe(r.comAsDuas)
-    // A 31x15 é o caso obrigatório: sempre com planta, e com as duas estratégias em 95% das casas ou mais. As outras
-    // ficam sem planta em até 10% (a casa moderna média, com banheiro e a porta no lado comprido: falta estratégia, P3b).
-    if (nome.startsWith('31x15')) {
-      expect(r.semPlanta, `${nome}: casa sem planta`).toBe(0)
-      // P3a.1: com a hierarquia de acesso, o corredor reto (um corredor só) não dá porta aos 10 cômodos da 31x15; quem
-      // serve é o hall central, com a barra e o T. A meta das duas estratégias fica para o P3b (as outras estratégias).
-      expect(r.plantas / r.casas, `${nome}: ao menos 2 plantas por casa`).toBeGreaterThanOrEqual(MINIMO_DE_PLANTAS_NA_31X15)
-    } else expect(r.semPlanta / r.casas, `${nome}: casas sem planta`).toBeLessThanOrEqual(SEM_PLANTA_MAXIMO)
+    // A 31x15 é o caso obrigatório (P5.1): nas 3 riquezas e 2 épocas, pelo menos 4 plantas na 1ª chamada do gerador em
+    // toda semente. Quem serve é o hall central, com a barra e o T (P3a.1); as duas estratégias e a diversidade das
+    // plantas na tela ficam para o P3b.
+    if (nome.startsWith('31x15')) expect(r.com4, `${nome}: casas com menos de ${PLANTAS_NA_31X15} plantas`).toBe(r.casas)
   }
-}, 600_000)
+  // P5.1: 200 sementes levam cerca de 920 s (8 tentativas e o encolher que cresce de novo); era 600 s.
+}, 1_200_000)

@@ -73,6 +73,13 @@ export const QUARTO: ModeloDeInterior = {
     // O tapete embaixo do pé da cama (P4 da parte 5, 18/12/2026; antes, no meio do chão, longe de tudo).
     { id: 'tapete', papel: 'enfeite', onde: { em: 'sob', de: 'cama' }, quantas: { min: 0, max: 1, porCasas: 16 }, obrigatoria: false, padroes: ['rico', 'medio'], candidatos: [{ tipo: 'tapete' }] },
     { id: 'vaso', papel: 'enfeite', onde: { em: 'canto' }, quantas: { min: 0, max: 1, porCasas: 20 }, obrigatoria: false, padroes: ['rico'], candidatos: [{ tipo: 'vaso' }] },
+    // P5.1 (18/12/2026): o Quarto de base ficava com 17% de casas com móvel na sala ideal (a 1ª folha das plantas, o
+    // quarto de 7x6 com uma cama só). As peças de apoio encostadas: o aparador (a cômoda) no médio e no rico; o cesto,
+    // o barril de água e a banqueta no pobre.
+    { id: 'aparador', papel: 'armario', onde: { em: 'parede' }, quantas: { min: 0, max: 1, porCasas: 15 }, obrigatoria: false, padroes: ['rico', 'medio'], candidatos: [{ tipo: 'aparador' }] },
+    { id: 'cesto', papel: 'guarda', onde: { em: 'canto' }, quantas: { min: 0, max: 1, porCasas: 12 }, obrigatoria: false, padroes: ['pobre'], candidatos: [{ tipo: 'cestoDeVime' }] },
+    { id: 'barril', papel: 'guarda', onde: { em: 'canto' }, quantas: { min: 0, max: 1, porCasas: 15 }, obrigatoria: false, padroes: ['pobre'], candidatos: [{ tipo: 'barril' }] },
+    { id: 'banqueta', papel: 'assento', onde: { em: 'parede' }, quantas: { min: 0, max: 1, porCasas: 15 }, obrigatoria: false, padroes: ['pobre'], candidatos: [{ tipo: 'banqueta' }] },
   ],
 }
 
@@ -131,6 +138,13 @@ export const SALA_DE_ESTAR: ModeloDeInterior = {
       candidatos: [{ tipo: 'tapete', padroes: ['rico', 'medio'] }, { tipo: 'esteiraDePalha', padroes: ['pobre'] }],
     },
     { id: 'vaso', papel: 'enfeite', onde: { em: 'canto' }, quantas: { min: 0, max: 2, porCasas: 16 }, obrigatoria: false, padroes: ['rico', 'medio'], candidatos: [{ tipo: 'vaso' }] },
+    // P5.1 (18/12/2026): a Sala de base ficava com 17% de casas com móvel na sala ideal (a 1ª folha das plantas, a
+    // sala de 9x8 com 2 blocos). As peças de apoio encostadas: o aparador e o baú no médio e no rico; o 2º banco, o
+    // cesto e o barril (a caixa no moderno) no pobre.
+    { id: 'aparador', papel: 'armario', onde: { em: 'parede' }, quantas: { min: 0, max: 1, porCasas: 12 }, obrigatoria: false, padroes: ['rico', 'medio'], candidatos: [{ tipo: 'aparador' }] },
+    { id: 'bau', papel: 'guarda', onde: { em: 'canto' }, quantas: { min: 0, max: 1, porCasas: 15 }, obrigatoria: false, candidatos: [{ tipo: 'bau', padroes: ['rico', 'medio'] }, { tipo: 'cestoDeVime', padroes: ['pobre'] }] },
+    { id: 'banco', papel: 'assento', onde: { em: 'parede' }, quantas: { min: 0, max: 1, porCasas: 15 }, obrigatoria: false, padroes: ['pobre'], candidatos: [{ tipo: 'bancoCorrido' }] },
+    { id: 'barril', papel: 'guarda', onde: { em: 'canto' }, quantas: { min: 0, max: 1, porCasas: 12 }, obrigatoria: false, padroes: ['pobre'], candidatos: [{ tipo: 'barril', epoca: 'medieval' }, { tipo: 'caixa', epoca: 'moderno' }] },
   ],
 }
 

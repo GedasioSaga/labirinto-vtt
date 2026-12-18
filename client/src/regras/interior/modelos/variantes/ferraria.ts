@@ -44,6 +44,10 @@ export const VARIANTES_DA_FERRARIA: readonly VarianteDoInterior[] = [
       peca('cocho', 'guarda', PAREDE, [0, 1], [c('cocho')]),
       peca('balde', 'guarda', junto('bigorna'), [0, 1], [c('balde')]),
       peca('roda', 'enfeite', PAREDE, [0, 1], [c('rodaDeCarroca')]),
+      // P5.1 (18/12/2026): o Ferrador ficava com 22% de casas com móvel na sala ideal. Apoio encostado: os barris de
+      // água e a pilha de caixas.
+      peca('barris', 'guarda', CANTO, [0, 2], [c('barril')]),
+      peca('caixas', 'guarda', PAREDE, [0, 1], [c('pilhaDeCaixas')]),
     ],
   },
   {

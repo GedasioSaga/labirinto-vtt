@@ -56,7 +56,6 @@ export function comodoDeCirculacao(uso: 'corredor' | 'hall', opcoes: OpcoesResol
     minimo: hall ? opcoes.minimoDoComodo.hall : [1, 1],
     ideal: hall ? 4 : 0,
     teto: hall ? opcoes.hallMaximo : casas,
-    repetido: false,
     doCrescimento: false,
   }
 }

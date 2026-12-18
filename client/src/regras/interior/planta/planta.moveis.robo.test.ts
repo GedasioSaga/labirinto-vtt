@@ -1,7 +1,8 @@
 import { expect, it, vi } from 'vitest'
 import { mulberry32 } from '../../../lib/dados3d/acaso'
 import { ehMovelDoChao } from '../../../lib/doMobilia/catalogo'
-import type { Prop, RegionPoint, Wall } from '../../../types/map'
+import { createEmptyMap } from '../../../lib/mapFactory'
+import type { MapData, Prop, RegionPoint, Wall } from '../../../types/map'
 import type { Epoca, PadraoDaZona } from '../../../types/mapa/epoca'
 import { movelDaPeca } from '../aplicar'
 import { arranjar, type Arranjo } from '../arranjo'
@@ -10,12 +11,19 @@ import { modeloDeInterior } from '../modelos'
 import { tocaACaixa } from '../paredeTorta'
 import { retangulo, salaDeProva } from '../salasDeProva.fixture'
 import { varianteDoModelo } from '../variantes'
+import { assentosDaSala, lugaresDoPiso } from '../../vida/assentos'
+import { ANEXOS_DE_TRABALHO } from './acesso'
 import { casaPlanejada, type CasaPlanejada, type PortaDaRua } from './casaPlanejada.fixture'
 
 /*
  * ROBÔ DOS MÓVEIS DA PLANTA (P5, §7 do plano): a Casa de família nos 3 tamanhos e nas 3 riquezas, mais a 31x15 pobre
  * moderna, com a 1ª planta do conjunto aplicada (paredes e móveis). Mede, nos móveis como vão ao mapa:
- * - a densidade de cada cômodo com móvel (casas com móvel que barra ÷ casas do cômodo; o tapete não conta): 25% a 45%;
+ * - a densidade de cada cômodo com móvel (casas com móvel que barra ÷ casas do cômodo; o tapete não conta), a régua do
+ *   P5.1: sala, quarto, cozinha e jantar entre 25% e 45% em 95% dos cômodos ou mais (o de até 12 casas sem o teto de
+ *   cima: pequeno é cheio mesmo); os anexos de trabalho com 20% ou mais em 95% ou mais;
+ * - P5.1: 0 casas com os anexos de trabalho acima de 40% da área útil (sem corredor e hall), 0 com anexo repetido, 0 com
+ *   a sala menor que o maior anexo; 0 assentos sem chegada alcançável da porta (`regras/vida/assentos.ts`, com as
+ *   portas de dentro abertas); casas sem planta em até 1%;
  * - o maior quadrado livre de cada cômodo até 8x8 (só o corredor, de 1 a 2 casas de largura, fica fora);
  * - a casa inteira com até 78% das casas sem móvel que barra (corredor e hall incluídos);
  * - 0 móveis cruzando parede (a pegada girada, encolhida 0,05 casa, contra toda parede e porta) e 0 tapando porta;
@@ -30,8 +38,6 @@ const SEMENTES = typeof pedidas === 'string' && Number(pedidas) > 0 ? Math.floor
 const RIQUEZAS: readonly PadraoDaZona[] = ['pobre', 'medio', 'rico']
 const DENSIDADE_MINIMA = 0.25
 const DENSIDADE_MAXIMA = 0.45
-/** A catraca da densidade (P5, 18/12/2026): a fração de quartos e salas fora de 25% a 45% medida com 200 sementes. */
-const FORA_DA_FAIXA_ATE = 0.52
 const VAZIO_MAXIMO = 8
 const CASA_VAZIA_MAXIMA = 0.78
 const CAMAS_NA_PAREDE = 0.9
@@ -40,8 +46,8 @@ const RECUO_DA_PROVA = 0.05
 /** O tapete conta como "com móvel em cima" com pelo menos esta fração de um móvel sobre ele (a régua do P4). */
 const SOBRE_O_TAPETE = 0.25
 const TAPETES = new Set<string>(['tapete', 'tapeteLongo', 'esteiraDePalha'])
-/** A régua da densidade vale nos quartos e nas salas (o banheiro, a cozinha e a despensa são cheios por natureza). */
-const USOS_DA_DENSIDADE = new Set<string>(['quarto', 'salaDeEstar', 'jantar'])
+/** A régua da densidade (P5.1): sala, quarto, cozinha e jantar (o banheiro e a despensa são cheios por natureza). */
+const USOS_DA_DENSIDADE = new Set<string>(['quarto', 'salaDeEstar', 'jantar', 'cozinha'])
 /** Salas de prova por variante na conta da área ideal. */
 const SEMENTES_DA_IDEAL = 10
 
@@ -143,13 +149,81 @@ interface Medida {
   camasNaParede: number
   tapetes: number
   tapetesSoltos: number
+  /** P5.1: as casas com os anexos acima de 40% da área útil, com anexo repetido e com a sala menor que o maior anexo. */
+  anexosAcima: number
+  anexoRepetido: number
+  salaMenor: number
+  /** P5.1: os anexos de trabalho e os que ficam abaixo de 20%. */
+  anexos: number
+  anexosRalos: number
+  /** P5.1: os assentos (lugares de sentar) e os sem chegada alcançável da porta, com as portas de dentro abertas. */
+  assentos: number
+  assentosSemAcesso: number
   ms: number[]
   exemplos: Map<string, string[]>
   /** A densidade de cada variante, para a lista do relatório. */
   porVariante: Map<string, number[]>
 }
 
-const novaMedida = (): Medida => ({ comodos: 0, abaixo: 0, acima: 0, vazios: 0, casasVazias: 0, casas: 0, cruzando: 0, tapando: 0, camas: 0, camasNaParede: 0, tapetes: 0, tapetesSoltos: 0, ms: [], exemplos: new Map(), porVariante: new Map() })
+const novaMedida = (): Medida => ({
+  comodos: 0, abaixo: 0, acima: 0, vazios: 0, casasVazias: 0, casas: 0, cruzando: 0, tapando: 0, camas: 0, camasNaParede: 0, tapetes: 0, tapetesSoltos: 0,
+  anexosAcima: 0, anexoRepetido: 0, salaMenor: 0, anexos: 0, anexosRalos: 0, assentos: 0, assentosSemAcesso: 0, ms: [], exemplos: new Map(), porVariante: new Map(),
+})
+
+const CAMPOS_DA_SOMA = [
+  'comodos', 'abaixo', 'acima', 'vazios', 'casasVazias', 'casas', 'cruzando', 'tapando', 'camas', 'camasNaParede', 'tapetes', 'tapetesSoltos',
+  'anexosAcima', 'anexoRepetido', 'salaMenor', 'anexos', 'anexosRalos', 'assentos', 'assentosSemAcesso',
+] as const
+
+/** Os anexos de trabalho somados acima disto da área útil (a casa sem o corredor e o hall) reprovam a casa (P5.1). */
+const ANEXOS_ATE = 0.4
+/** O anexo de trabalho com menos que isto de casas com móvel é ralo (P5.1). */
+const DENSIDADE_DO_ANEXO = 0.2
+/** O cômodo de até tantas casas não tem o teto de 45% (pequeno é cheio mesmo; P5.1). */
+const PEQUENO_ATE = 12
+/** A fração mínima dos cômodos dentro da régua (P5.1): sala, quarto, cozinha e jantar entre 25% e 45%; anexos com 20%. */
+const DENTRO_DA_REGUA = 0.95
+/** Casas sem planta nenhuma, no máximo (P5.1). */
+const SEM_PLANTA_ATE = 0.01
+
+/** P5.1: os anexos de trabalho (40% da área útil, nenhum repetido, nenhum maior que a sala) e os assentos sem acesso. */
+function medirOPrograma(casa: CasaPlanejada, m: Medida, exemplo: (t: string, tipo?: string) => void): void {
+  const { planta } = casa
+  const anexos = planta.comodos.filter((c) => ANEXOS_DE_TRABALHO.has(c.comodo.uso))
+  const circulacao = planta.comodos.filter((c) => c.comodo.uso === 'corredor' || c.comodo.uso === 'hall').reduce((s, c) => s + c.casas.length, 0)
+  const util = planta.comodos.reduce((s, c) => s + c.casas.length, 0) - circulacao
+  const deAnexo = anexos.reduce((s, c) => s + c.casas.length, 0)
+  if (deAnexo > ANEXOS_ATE * util) {
+    m.anexosAcima += 1
+    exemplo(`anexos com ${((deAnexo / util) * 100).toFixed(0)}% da área útil`, 'anexos')
+  }
+  if (new Set(anexos.map((c) => c.comodo.uso)).size < anexos.length) {
+    m.anexoRepetido += 1
+    exemplo(`anexo repetido: ${anexos.map((c) => c.comodo.uso).join(', ')}`, 'repetido')
+  }
+  const sala = planta.comodos.find((c) => c.comodo.uso === 'salaDeEstar')
+  const maior = Math.max(0, ...anexos.map((c) => c.casas.length))
+  if (sala !== undefined && sala.casas.length < maior) {
+    m.salaMenor += 1
+    exemplo(`sala de ${sala.casas.length} casas com anexo de ${maior}`, 'salaMenor')
+  }
+  // Os assentos: cada lugar de sentar da casa tem de aparecer com chegada (a régua de `regras/vida/assentos.ts`).
+  const mapa: MapData = {
+    ...createEmptyMap('m', 'Vila', 60, 40, casa.mapa.grid),
+    ...casa.mapa,
+    walls: casa.mapa.walls.map((w) => (w.planta !== undefined && w.door !== null ? { ...w, door: { ...w.door, open: true } } : w)),
+  }
+  const comChegada = new Set(assentosDaSala(mapa, casa.grade.salaId).map((a) => a.objeto))
+  const daCasa = new Set(casa.aplicada.moveis.map((p) => p.id))
+  const objetos = new Set(lugaresDoPiso(mapa, casa.grade.piso).filter((l) => daCasa.has(l.objeto)).map((l) => l.objeto))
+  for (const o of objetos) {
+    m.assentos += 1
+    if (!comChegada.has(o)) {
+      m.assentosSemAcesso += 1
+      exemplo(`assento sem acesso: ${casa.aplicada.moveis.find((p) => p.id === o)?.mobilia ?? o}`, 'assento')
+    }
+  }
+}
 
 function medir(casa: CasaPlanejada, m: Medida): void {
   const { grade: g, planta, aplicada, mapa } = casa
@@ -158,6 +232,7 @@ function medir(casa: CasaPlanejada, m: Medida): void {
     m.exemplos.set(tipo, lista)
     if (lista.length < 3) lista.push(`${casa.nome}: ${t}`)
   }
+  medirOPrograma(casa, m, exemplo)
   const porId = new Map(aplicada.moveis.map((p) => [p.id, p]))
   const paredes: Wall[] = mapa.walls.filter((w) => (w.piso ?? 0) === g.piso)
   const segmentos = paredes.map((w) => [w.x1, w.y1, w.x2, w.y2]).map(([x1, y1, x2, y2]) => [doMundoAoQuadro(g.quadro, { x: x1, y: y1 }), doMundoAoQuadro(g.quadro, { x: x2, y: y2 })].map((c) => ({ x: (c.x - g.quadro.origem.x) / g.lado, y: (c.y - g.quadro.origem.y) / g.lado })))
@@ -198,13 +273,20 @@ function medir(casa: CasaPlanejada, m: Medida): void {
     const daVariante = m.porVariante.get(variante) ?? []
     m.porVariante.set(variante, daVariante)
     daVariante.push(densidade)
+    if (ANEXOS_DE_TRABALHO.has(c.comodo.uso)) {
+      m.anexos += 1
+      if (densidade < DENSIDADE_DO_ANEXO) {
+        m.anexosRalos += 1
+        exemplo(`${variante} ${c.casas.length} casas com ${(densidade * 100).toFixed(0)}%`, 'anexoRalo')
+      }
+    }
     if (USOS_DA_DENSIDADE.has(c.comodo.uso)) {
       m.comodos += 1
       const nome = `${variante} ${c.casas.length} casas`
       if (densidade < DENSIDADE_MINIMA) {
         m.abaixo += 1
         exemplo(`${nome} com ${(densidade * 100).toFixed(0)}%`, 'abaixo')
-      } else if (densidade > DENSIDADE_MAXIMA) {
+      } else if (densidade > DENSIDADE_MAXIMA && c.casas.length > PEQUENO_ATE) {
         m.acima += 1
         exemplo(`${nome} com ${(densidade * 100).toFixed(0)}%`, 'acima')
       }
@@ -266,6 +348,7 @@ it(`robô dos móveis da planta: Casa de família, ${SEMENTES} sementes x 3 tama
   const medidas = new Map<string, Medida>()
   const variantes = new Map<string, { modelo: string; variante: string; ideal: number; epoca: Epoca; padrao: PadraoDaZona }>()
   let semPlanta = 0
+  let casasPedidas = 0
   for (let s = 1; s <= SEMENTES; s += 1) {
     const sorte = mulberry32(s * 3571)
     const epoca: Epoca = s % 2 === 0 ? 'medieval' : 'moderno'
@@ -282,6 +365,7 @@ it(`robô dos móveis da planta: Casa de família, ${SEMENTES} sementes x 3 tama
     }
     pedidos.push({ chave: '31x15 pobre moderno', W: 31, H: 15, porta: { aresta: 2, casa: 15 }, epoca: 'moderno', padrao: 'pobre' })
     for (const p of pedidos) {
+      casasPedidas += 1
       const casa = casaPlanejada(p.chave, p.W, p.H, p.porta, p.epoca, p.padrao, s)
       if (casa === null) {
         semPlanta += 1
@@ -301,16 +385,17 @@ it(`robô dos móveis da planta: Casa de família, ${SEMENTES} sementes x 3 tama
   const abaixoNaIdeal = [...variantes].map(([chave, v]) => ({ chave, ideal: v.ideal, d: densidadeNaIdeal(v.modelo, v.variante, v.ideal, v.epoca, v.padrao) })).filter((v) => v.d < DENSIDADE_MINIMA)
   const total = novaMedida()
   const linhas = [...medidas].map(([nome, m]) => {
-    for (const k of ['comodos', 'abaixo', 'acima', 'vazios', 'casasVazias', 'casas', 'cruzando', 'tapando', 'camas', 'camasNaParede', 'tapetes', 'tapetesSoltos'] as const) total[k] += m[k]
+    for (const k of CAMPOS_DA_SOMA) total[k] += m[k]
     for (const [tipo, lista] of m.exemplos) total.exemplos.set(tipo, [...(total.exemplos.get(tipo) ?? []), ...lista].slice(0, 4))
     for (const [v, lista] of m.porVariante) total.porVariante.set(v, [...(total.porVariante.get(v) ?? []), ...lista])
     const ms = [...m.ms].sort((a, b) => a - b)
-    return `${nome}: ${m.comodos} quartos e salas, densidade abaixo de 25% em ${m.abaixo} e acima de 45% em ${m.acima}, vazio maior que 8 em ${m.vazios}, casa ${((m.casasVazias / m.casas) * 100).toFixed(0)}% sem móvel, cruzando ${m.cruzando}, tapando ${m.tapando}, camas na parede ${m.camasNaParede}/${m.camas}, tapetes soltos ${m.tapetesSoltos}/${m.tapetes}, mobiliar ${ms[Math.floor(ms.length / 2)].toFixed(1)} ms mediana e ${ms[ms.length - 1].toFixed(0)} ms pior`
+    return `${nome}: ${m.comodos} salas, quartos, cozinhas e jantares, densidade abaixo de 25% em ${m.abaixo} e acima de 45% em ${m.acima}, vazio maior que 8 em ${m.vazios}, casa ${((m.casasVazias / m.casas) * 100).toFixed(0)}% sem móvel, cruzando ${m.cruzando}, tapando ${m.tapando}, camas na parede ${m.camasNaParede}/${m.camas}, tapetes soltos ${m.tapetesSoltos}/${m.tapetes}, anexos acima de 40% em ${m.anexosAcima}, anexo repetido em ${m.anexoRepetido}, sala menor que anexo em ${m.salaMenor}, anexos ralos ${m.anexosRalos}/${m.anexos}, assentos sem acesso ${m.assentosSemAcesso}/${m.assentos}, mobiliar ${ms[Math.floor(ms.length / 2)].toFixed(1)} ms mediana e ${ms[ms.length - 1].toFixed(0)} ms pior`
   })
   const texto = [
     'ROBÔ DOS MÓVEIS DA PLANTA',
     ...linhas,
-    `sem planta: ${semPlanta}`,
+    `sem planta: ${semPlanta} de ${casasPedidas}`,
+    `total: fora de 25% a 45% ${total.abaixo + total.acima} de ${total.comodos} (abaixo ${total.abaixo}, acima ${total.acima}), anexos ralos ${total.anexosRalos} de ${total.anexos}, anexos acima de 40% ${total.anexosAcima}, anexo repetido ${total.anexoRepetido}, sala menor ${total.salaMenor}, assentos sem acesso ${total.assentosSemAcesso} de ${total.assentos}`,
     `variantes abaixo de 25% já na área ideal (${abaixoNaIdeal.length} de ${variantes.size}): ${abaixoNaIdeal.map((v) => `${v.chave} (ideal ${v.ideal}, ${(v.d * 100).toFixed(0)}%)`).join('; ')}`,
     `densidade mediana por variante: ${[...total.porVariante].map(([v, l]) => [v, [...l].sort((a, b) => a - b)[Math.floor(l.length / 2)]] as const).sort((a, b) => a[1] - b[1]).map(([v, d]) => `${v} ${(d * 100).toFixed(0)}%`).join(', ')}`,
     'exemplos:',
@@ -328,7 +413,12 @@ it(`robô dos móveis da planta: Casa de família, ${SEMENTES} sementes x 3 tama
   expect(total.camasNaParede / Math.max(1, total.camas), 'camas com a cabeceira na parede').toBeGreaterThanOrEqual(CAMAS_NA_PAREDE)
   expect(total.casasVazias / total.casas, 'a casa sem móvel').toBeLessThanOrEqual(CASA_VAZIA_MAXIMA)
   expect(total.vazios, 'vazio maior que 8x8').toBe(0)
-  // A meta é 0 quartos e salas fora de 25% a 45%; o P5 entrega a medida e uma catraca (só pode baixar): o teto
-  // calibrado (§2.4, `tetosCalibrados.ts`) e o conserto das variantes ralas na área ideal ficam para o passo seguinte.
-  expect((total.abaixo + total.acima) / Math.max(1, total.comodos), 'quartos e salas fora de 25% a 45%').toBeLessThanOrEqual(FORA_DA_FAIXA_ATE)
+  // P5.1 (a régua nova, §7 do plano): as catracas do P5 viraram metas.
+  expect(1 - (total.abaixo + total.acima) / Math.max(1, total.comodos), 'sala, quarto, cozinha e jantar entre 25% e 45%').toBeGreaterThanOrEqual(DENTRO_DA_REGUA)
+  expect(1 - total.anexosRalos / Math.max(1, total.anexos), 'anexos com 20% ou mais').toBeGreaterThanOrEqual(DENTRO_DA_REGUA)
+  expect(total.anexosAcima, 'casas com os anexos acima de 40% da área útil').toBe(0)
+  expect(total.anexoRepetido, 'casas com anexo repetido').toBe(0)
+  expect(total.salaMenor, 'casas com a sala menor que o maior anexo').toBe(0)
+  expect(total.assentosSemAcesso, 'assentos sem chegada da porta').toBe(0)
+  expect(semPlanta / casasPedidas, 'casas sem planta').toBeLessThanOrEqual(SEM_PLANTA_ATE)
 }, 3_600_000)
