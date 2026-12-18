@@ -1,8 +1,27 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 16/12/2026 15:45.
+Atualizado em 18/12/2026 03:32.
 
-## Objetivo
+## Frente atual: Cidade viva (desde 17/12)
+- **Objetivo:** os 7 pedidos da cidade viva (o PEDIDOS a partir de 17/12 22:31; plano em `docs/planos/cidade-viva/PLANO.md` + as partes 1 a 4), em versões V1 a V6. Depois disso, a fila do Foundry (5, 7, 8, 10, 11, 13, 14), com no máximo 3 conselhos e 3 testes por item, ordem do dono das 17/12 23:50.
+- **Estado:** a **V1 (interiores prontos) foi PUBLICADA como 0.6.49** (18/12, 03:19 a 03:31). Ela traz o Mobiliar na ficha Interior, 12 modelos, 69 versões, a Casa inteira para sala grande, a Sala grande, o Trocar seguro e os Ajustes. O código está em `client/src/regras/interior/` e `client/src/components/interior/`, com a fatia `stores/mapa/fatiaDoInterior.ts`. O conselho passou pelas 3 voltas e a 3ª aprovou. A C2 (regra de sentar, `regras/vida/assentos.ts`) está pronta para a V2. A LISTA do M7 (cena do crime) está na volta 2 em `docs/planos/cidade-viva/lote-M7/LISTA.md`; o desenho espera a V3 e a pasta `texturas/meioTermo/moveis/` limpa.
+- **Próximos passos:**
+  1. Os acertos depois da V1 (o PEDIDOS, bloco das 18/12 03:19): a sala da Casa do senhor com variantes da Loja, a cama de casal repetida (Quitinete, Quarto rico), banquetas soltas, prints novos e a estrela "Guardar este arranjo".
+  2. A V2 (Senta + categorias): a C3 (cache `lib/vida/assentosDaCena.ts`, ocupação no vidaStore, robô de 200 sementes).
+  3. As ondas 2 a 7 do PLANO.
+- **Critério de pronto da V1 (cumprido):**
+  - o conselho aprovou (volta 3);
+  - os tipos do app e do e2e passam na cópia limpa;
+  - a jornada `e2e/interior-jornada.spec.ts` está verde;
+  - o `latest.json` público diz 0.6.49.
+- **Evidência:**
+  - `tmp/rel-0.6.49/publicar-r1.log`, saída 0: "trava: passou (pasta limpa, campanha inteira volta igual).", "assinatura do setup confere com a chave pública do app", "[conferir-repo-publico] nada bloqueia." e "release v0.6.49 publicada com latest.json.". O curl do `latest.json` devolveu `"version": "0.6.49"`.
+  - tsc do app e do e2e com saída vazia em `release/0.6.49` (688e114b1).
+  - Prova na Vila Tasmaturi feita numa cópia (prints em `tmp/tasmaturi/`, fora do git): a casa 31x15 recebeu 66 móveis (família) e 77 (mercador); a 13x19 recebeu 46 e 48.
+  - O laço de 200 sementes com a Casa inteira passou (`regras/interior/arranjo.test.ts`).
+- **Receita de release que valeu na 0.6.49:** a de "Para publicar a próxima", mais o `tsc` do app e do e2e na cópia antes de compilar (a trava não roda tsc). A junção da raiz é obrigatória, porque o `react` mora em `node_modules` da raiz. Os scripts ficam em `tmp/rel-0.6.49/`.
+
+## Objetivo (goal de 14/12, FECHADO)
 /goal do dono de 14/12 às 23:01, literal no topo de `PEDIDOS.md`: **mecânicas novas e gente viva no programa** (itens 1 a 10). Prazos: 1 a 3 até 16/12; 4 até 17/12; 5 até 20/12; 7 a 9 até 21/12; 6 até 24/12; 10 até 28/12. Conselho no fim de cada coisa, **no máximo 3 voltas**. O dono liberou publicar sozinho nesta sessão (14/12 23:03). Em 15/12 ele pediu duas vezes menos teste: às 09:53 ("chega de tanto teste, publica logo") e às 18:12, sobre a rotina ("já gostei do resultado, vá em frente"). Com isso a rotina fica aprovada por ele, sem conselho, e cada parte leva só o teste essencial: tipos, guarda, segredo, campanha e 1 jornada por cliques.
 
 O mapa novo, o nome dele e os segredos moram fora do repositório (público), em `~/jogos/`; o mapa está pausado depois das 80 peças.
