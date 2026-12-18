@@ -81,9 +81,13 @@ function offsetPoints(points: readonly RegionPoint[], offset: Offset): RegionPoi
  * copiada sozinha vira parede comum; presa com o vínculo de outro desenho
  * seria refeita (apagada) pela store no passo seguinte. A cópia da cena
  * inteira religa as presas aos desenhos copiados (`cloneSceneMap`).
+ *
+ * A PLANTA DA CASA: a cópia também sai sem `planta`. A parede copiada é do dono, e o
+ * "Tirar a planta" nunca a leva. A cópia da cena inteira põe a marca de volta,
+ * com a casa nova (`cloneSceneMap`).
  */
 export function cloneWall(wall: Wall, offset: Offset): Wall {
-  const { desenhoId: _dono, ...semDono } = wall
+  const { desenhoId: _dono, planta: _planta, ...semDono } = wall
   return {
     ...semDono,
     id: crypto.randomUUID(),
@@ -140,9 +144,14 @@ function duplicateRoomName(name: string): string {
   return name.trim() === '' ? name : `${name}${ROOM_CLONE_SUFFIX}`
 }
 
+/**
+ * A PLANTA DA CASA: a Sala copiada sai sem `planta`. As paredes de dentro, copiadas junto, também saem sem a marca
+ * (`cloneWall`): a cópia é uma casa com paredes do dono. Só a cópia da cena inteira guarda a planta (`cloneSceneMap`).
+ */
 export function cloneRegion(region: Region, offset: Offset): Region {
+  const { planta: _planta, ...semPlanta } = region
   return {
-    ...region,
+    ...semPlanta,
     id: crypto.randomUUID(),
     points: offsetPoints(region.points, offset),
     data: { ...region.data },
@@ -193,8 +202,10 @@ export function cloneRoomDescendants(
   for (const r of regions) {
     const copyId = idMap.get(r.id)
     if (r.id === sourceRegionId || copyId === undefined || r.parentId === undefined) continue
+    // A sub-sala copiada também sai sem a planta da casa, como a Sala de fora (`cloneRegion`).
+    const { planta: _planta, ...semPlanta } = r
     outRegions.push({
-      ...r,
+      ...semPlanta,
       id: copyId,
       parentId: idMap.get(r.parentId),
       points: offsetPoints(r.points, offset),
@@ -246,9 +257,14 @@ export function cloneToken(token: Token, offset: Offset): Token {
  * não cria conflito nenhum em ter duas portas/escadas apontando para a
  * mesma sala vizinha — é exatamente o que se espera ao copiar, por exemplo,
  * uma segunda porta que leva ao mesmo corredor.
+ *
+ * A PLANTA DA CASA: a cópia sai sem `planta`. O móvel copiado é do dono, e o
+ * "Tirar a planta" nunca o leva. A cópia da cena inteira põe a marca de volta,
+ * com a casa nova (`cloneSceneMap`).
  */
 export function cloneProp(prop: Prop, offset: Offset): Prop {
-  return { ...prop, id: crypto.randomUUID(), x: prop.x + offset.dx, y: prop.y + offset.dy }
+  const { planta: _planta, ...semPlanta } = prop
+  return { ...semPlanta, id: crypto.randomUUID(), x: prop.x + offset.dx, y: prop.y + offset.dy }
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -440,6 +456,16 @@ function cloneLoosePin(pin: Pin): Pin {
 }
 
 /**
+ * A PLANTA DA CASA na cópia da cena: a parede e o móvel copiados (que `cloneWall` e `cloneProp` soltam) voltam a ser
+ * da planta, com a casa trocada pelo id novo da Sala, no molde do `regionId`. Casa que não está no mapa: a cópia
+ * fica solta. A assinatura da parede não muda: ela não leva o id.
+ */
+function comPlantaNaCasaNova<T extends Wall | Prop>(copia: T, marca: T['planta'], regionIds: ReadonlyMap<string, string>): T {
+  const casa = marca === undefined ? undefined : regionIds.get(marca.casa)
+  return marca === undefined || casa === undefined ? copia : { ...copia, planta: { ...marca, casa } }
+}
+
+/**
  * Cópia de um mapa inteiro para ser OUTRA cena da aventura: toda entidade
  * ganha id novo (dois ids iguais em cenas diferentes confundem a travessia de
  * ficha, que procura pelo id), o vínculo sala-parede e a sub-sala continuam
@@ -473,7 +499,7 @@ export function cloneSceneMap(map: MapData, mapId: string, name: string, dropTok
   const drawingIds = new Map(map.drawings.map((drawing, i) => [drawing.id, drawings[i].id]))
   const presasPorDesenho = new Map<string, number>()
   const walls = map.walls.map((wall) => {
-    const copy = cloneWall(wall, NO_OFFSET)
+    const copy = comPlantaNaCasaNova(cloneWall(wall, NO_OFFSET), wall.planta, regionIds)
     const regionId = wall.regionId === undefined ? undefined : regionIds.get(wall.regionId)
     const comSala = regionId === undefined ? copy : { ...copy, regionId, regionEdgeIndex: wall.regionEdgeIndex }
     return wall.desenhoId === undefined ? comSala : presaNaCopiaDaCena(comSala, wall.desenhoId, drawingIds, presasPorDesenho)
@@ -495,7 +521,7 @@ export function cloneSceneMap(map: MapData, mapId: string, name: string, dropTok
     lights: map.lights.map((light) => cloneLightComAFicha(light, NO_OFFSET, copiaDaFicha)),
     regions,
     tokens,
-    props: map.props.map((prop) => cloneProp(prop, NO_OFFSET)),
+    props: map.props.map((prop) => comPlantaNaCasaNova(cloneProp(prop, NO_OFFSET), prop.planta, regionIds)),
     stairs: map.stairs.map((stair) => cloneStair(stair, NO_OFFSET)),
     drawings,
     floor: map.floor.map((piece) => cloneFloorPiece(piece, NO_OFFSET)),
