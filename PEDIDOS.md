@@ -34,6 +34,11 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
     - 14: mapa, ficha ou chat numa janela para o 2º monitor, sempre como opção.
     Regra dele para cada item: no máximo 3 passagens pelo conselho e no máximo 3 testes certeiros. Começa depois que a cidade viva terminar, na ordem acima.
     **Variações dos interiores, 17/12 23:56 (hora do `date`), literal:** "Procure na internet por designs diferentes multiplos quero varias variações umas 20-100 variações". Veio logo depois da folha dos 12 modelos de interior. Decisão do Claude: ele fala dos interiores prontos. Pesquisar na internet arranjos reais de cômodos (planta de taverna, quarto, ferraria, templo e outros, em mapa de RPG e em planta de casa) e transformar cada um em variante do modelo, com o arranjo descrito em palavras próprias e sem copiar arte. Meta: cerca de 5 variantes por modelo, uns 60 no total. O "Outro" passa a trocar de variante além de sortear.
+    **Decisões do Claude na regra de sentar (C2, commit 1d9d3fc90, 18/12):**
+    - O assento olha para a mesa ou o balcão que estiver a até 1,5 casa, menos quando a mesa fica atrás do encosto. Sem mesa, olha para o sul.
+    - A pessoa chega a 0,45 casa da beira da peça, a no máximo 1,2 casa do lugar, sem pisar em outro móvel.
+    - Peça escondida ou secreta não serve de assento nem de mesa, para o mestre e a jogadora não verem coisas diferentes.
+    - Na 1ª versão, o figurante senta só no piso dele.
     Fila: (a) prédio no programa (sobrado, apartamento, fachada, corte, ficha sempre visível); (b) zonas de uso (moradia, comércio, porto, obra, parque); (c) NPC senta na cadeira e usa a mesa (loja, taverna); (d) mapa de até 1000x1000 (continente); (e) objetos modernos para investigação no ano atual; (f) categorias do catálogo melhores. O protótipo sai do conselho (regra "protótipo aprovado encerra"); os defeitos dele viram requisito da construção.
   - **Ok do dono + pedido novo, 17/12 21:41 (hora do `date`), literal:** "Sim faz um prototipo, outra coisa hoje as salas são só salas como se fossem casa de 1 andar, tem como fazer salas que parecem predios? pode fazer no prototipo tambem". Protótipo em `docs/design/imersao/populacao/` (designer-opus), com a aba População e a sala-prédio (andares, fachada, telhado); passa pelo conselho (máx. 3 voltas) antes de ir ao dono.
 
