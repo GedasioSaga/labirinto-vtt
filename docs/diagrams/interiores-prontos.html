@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interiores prontos</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-soft:    #7a8399;
+      --color-rule:    rgba(45,49,66,0.12);
+      --color-accent:  #eb6c36;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Times New Roman', serif;
+      --font-mono:     'Geist Mono', ui-monospace, Menlo, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1200px; margin: 0 auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.75rem, 2.4vw + 0.75rem, 2.25rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      margin-bottom: 0.5rem;
+    }
+    .sub { color: var(--color-muted); font-size: 0.95rem; line-height: 1.55; max-width: 72ch; margin-bottom: 1.5rem; }
+    .diagram { overflow-x: auto; }
+    svg { width: 100%; min-width: 900px; display: block; }
+    .cards { display: grid; grid-template-columns: 1.2fr 1fr 0.9fr; gap: 1rem; margin-top: 1.5rem; }
+    .card { background: #ffffff; border: 1px solid var(--color-rule); border-radius: 6px; padding: 1.25rem; }
+    .card h2 { display: flex; align-items: center; gap: 0.6rem; font-size: 0.9rem; font-weight: 600; margin-bottom: 0.75rem; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--color-ink); }
+    .dot.coral { background: var(--color-accent); }
+    .dot.soft { background: var(--color-soft); }
+    .card ol, .card ul { color: var(--color-muted); font-size: 0.84rem; line-height: 1.55; padding-left: 1.1rem; }
+    .card li { margin-bottom: 0.35rem; }
+    code { font-family: var(--font-mono); font-size: 0.92em; color: var(--color-ink); }
+    footer { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--color-rule); font-family: var(--font-mono); font-size: 0.7rem; color: var(--color-soft); line-height: 1.6; }
+    @media (max-width: 860px) { .cards { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Cidade viva · parte 4 · interiores prontos</p>
+  <h1>Do clique no Mobiliar aos móveis no mapa</h1>
+  <p class="sub">O mestre clica numa sala, abre Mobiliar e escolhe um modelo. A tela pede, a fatia guarda num passo só do Ctrl+Z, a regra pura arranja, e os móveis viram objetos comuns do mapa.</p>
+
+  <div class="diagram">
+    <svg viewBox="0 0 928 600" role="img" aria-labelledby="interiores-prontos-title interiores-prontos-desc">
+      <title id="interiores-prontos-title">Interiores prontos: do Mobiliar ao mapa</title>
+      <desc id="interiores-prontos-desc">Fluxo de dados dos interiores prontos: o clique em Mobiliar abre a escolha do modelo, que pede à fatia do interior; a fatia chama a regra pura mobiliarSala, que respeita os móveis citados, escolhe a variante da vez e arranja as peças, e devolve o mapa com os móveis como objetos normais num passo do Ctrl+Z; as miniaturas rodam a mesma regra sem tocar na store.</desc>
+      <defs>
+        <marker id="ip-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/>
+        </marker>
+        <marker id="ip-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#eb6c36"/>
+        </marker>
+        <marker id="ip-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/>
+        </marker>
+      </defs>
+      <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+      <!-- Faixas (pintadas primeiro) -->
+      <rect x="20" y="56" width="888" height="136" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+      <text x="36" y="76" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">TELA · components/interior</text>
+      <rect x="20" y="216" width="888" height="136" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+      <text x="36" y="236" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">ESTADO · stores/mapa</text>
+      <rect x="20" y="376" width="888" height="136" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+      <text x="36" y="396" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">REGRA PURA · regras/interior</text>
+
+      <!-- Setas (antes das caixas) -->
+      <!-- Mobiliar → escolha -->
+      <line x1="216" y1="128" x2="264" y2="128" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ip-arrow)"/>
+      <rect x="228" y="108" width="24" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="240" y="117" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">ABRE</text>
+      <!-- escolha → miniaturas -->
+      <line x1="440" y1="128" x2="488" y2="128" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#ip-arrow)"/>
+      <rect x="444" y="108" width="40" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="464" y="117" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">PEDIDOS</text>
+      <!-- escolha → fatia (o clique) -->
+      <line x1="324" y1="168" x2="324" y2="248" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ip-arrow)"/>
+      <rect x="276" y="196" width="40" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="296" y="205" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">CLIQUE</text>
+      <!-- fatia → escolha (o resultado: postos, faltou, variante) -->
+      <line x1="380" y1="248" x2="380" y2="168" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#ip-arrow)"/>
+      <rect x="388" y="196" width="48" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="412" y="205" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">RESULTADO</text>
+      <!-- miniaturas → mobiliarSala (o mesmo clique, sem store) -->
+      <path d="M576 168 V356 Q576 364 568 364 H388 Q380 364 380 372 V408" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#ip-arrow)"/>
+      <rect x="584" y="284" width="48" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="608" y="293" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">SEM STORE</text>
+      <!-- fatia → mapa (um passo do Ctrl+Z) -->
+      <line x1="264" y1="288" x2="216" y2="288" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ip-arrow)"/>
+      <rect x="220" y="268" width="40" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="240" y="277" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">1 PASSO</text>
+      <!-- fatia → mobiliarSala -->
+      <line x1="324" y1="328" x2="324" y2="408" stroke="#eb6c36" stroke-width="1.2" marker-end="url(#ip-arrow-accent)"/>
+      <rect x="276" y="352" width="40" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="296" y="361" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">PEDIDO</text>
+      <!-- mobiliarSala → citados -->
+      <line x1="264" y1="448" x2="216" y2="448" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ip-arrow)"/>
+      <rect x="222" y="428" width="36" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="240" y="437" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">TROCAR</text>
+      <!-- mobiliarSala → variante da vez -->
+      <line x1="440" y1="448" x2="488" y2="448" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ip-arrow)"/>
+      <rect x="450" y="428" width="28" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="464" y="437" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">A VEZ</text>
+      <!-- variante → arranjo -->
+      <line x1="664" y1="448" x2="712" y2="448" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ip-arrow)"/>
+      <rect x="668" y="428" width="40" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="688" y="437" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">PEÇAS</text>
+
+      <!-- Caixas -->
+      <!-- Mobiliar (entrada) -->
+      <rect x="40" y="88" width="176" height="80" rx="6" fill="#f5f5f5"/>
+      <rect x="40" y="88" width="176" height="80" rx="6" fill="rgba(79,93,117,0.10)" stroke="#7a8399" stroke-width="1"/>
+      <rect x="48" y="96" width="40" height="12" rx="2" fill="transparent" stroke="rgba(122,131,153,0.40)" stroke-width="0.8"/>
+      <text x="68" y="105" fill="#7a8399" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CLIQUE</text>
+      <text x="128" y="128" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Mobiliar</text>
+      <text x="128" y="144" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">ficha Interior da Sala</text>
+      <text x="128" y="156" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">RoomControls · menu</text>
+
+      <!-- A escolha -->
+      <rect x="264" y="88" width="176" height="80" rx="6" fill="#f5f5f5"/>
+      <rect x="264" y="88" width="176" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="272" y="96" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+      <text x="286" y="105" fill="rgba(45,49,66,0.8)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">TSX</text>
+      <text x="352" y="128" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">A escolha do modelo</text>
+      <text x="352" y="144" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">EscolhaDoInterior.tsx</text>
+      <text x="352" y="156" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">cartões · Outro · variante</text>
+
+      <!-- As miniaturas (fora do clique) -->
+      <rect x="488" y="88" width="176" height="80" rx="6" fill="#f5f5f5"/>
+      <rect x="488" y="88" width="176" height="80" rx="6" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+      <rect x="496" y="96" width="40" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.30)" stroke-width="0.8"/>
+      <text x="516" y="105" fill="rgba(45,49,66,0.7)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">OCIOSO</text>
+      <text x="576" y="128" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">As miniaturas</text>
+      <text x="576" y="144" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">useMiniaturas.ts</text>
+      <text x="576" y="156" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">desenhoDaMiniatura.ts</text>
+
+      <!-- O mapa -->
+      <rect x="40" y="248" width="176" height="80" rx="6" fill="#f5f5f5"/>
+      <rect x="40" y="248" width="176" height="80" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+      <rect x="48" y="256" width="32" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.40)" stroke-width="0.8"/>
+      <text x="64" y="265" fill="rgba(79,93,117,0.9)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">MAPA</text>
+      <text x="128" y="288" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Os móveis no mapa</text>
+      <text x="128" y="304" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Prop com mobilia</text>
+      <text x="128" y="316" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">move, gira, apaga</text>
+
+      <!-- A fatia -->
+      <rect x="264" y="248" width="176" height="80" rx="6" fill="#f5f5f5"/>
+      <rect x="264" y="248" width="176" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="272" y="256" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+      <text x="290" y="265" fill="rgba(45,49,66,0.8)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">STORE</text>
+      <text x="352" y="288" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">A fatia do interior</text>
+      <text x="352" y="304" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">fatiaDoInterior.ts</text>
+      <text x="352" y="316" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">withHistory · chave</text>
+
+      <!-- Trocar seguro -->
+      <rect x="40" y="408" width="176" height="80" rx="6" fill="#f5f5f5"/>
+      <rect x="40" y="408" width="176" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="48" y="416" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+      <text x="66" y="425" fill="rgba(45,49,66,0.8)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">REGRA</text>
+      <text x="128" y="448" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">O Trocar seguro</text>
+      <text x="128" y="464" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">citados.ts</text>
+      <text x="128" y="476" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">o citado por id fica</text>
+
+      <!-- mobiliarSala (o centro) -->
+      <rect x="264" y="408" width="176" height="80" rx="6" fill="#f5f5f5"/>
+      <rect x="264" y="408" width="176" height="80" rx="6" fill="rgba(235,108,54,0.10)" stroke="#eb6c36" stroke-width="1.2"/>
+      <rect x="272" y="416" width="36" height="12" rx="2" fill="transparent" stroke="rgba(235,108,54,0.50)" stroke-width="0.8"/>
+      <text x="290" y="425" fill="#eb6c36" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">REGRA</text>
+      <text x="352" y="448" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">mobiliarSala</text>
+      <text x="352" y="464" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">aplicar.ts</text>
+      <text x="352" y="476" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">tira, troca ou soma, põe</text>
+
+      <!-- A variante da vez -->
+      <rect x="488" y="408" width="176" height="80" rx="6" fill="#f5f5f5"/>
+      <rect x="488" y="408" width="176" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="496" y="416" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+      <text x="514" y="425" fill="rgba(45,49,66,0.8)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">REGRA</text>
+      <text x="576" y="448" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">A variante da vez</text>
+      <text x="576" y="464" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">saidaDaVez · variantes</text>
+      <text x="576" y="476" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">69 da pesquisa + base</text>
+
+      <!-- O arranjo -->
+      <rect x="712" y="408" width="176" height="80" rx="6" fill="#f5f5f5"/>
+      <rect x="712" y="408" width="176" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="720" y="416" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+      <text x="738" y="425" fill="rgba(45,49,66,0.8)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">REGRA</text>
+      <text x="800" y="448" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">O arranjo</text>
+      <text x="800" y="464" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">arranjo · colocacao</text>
+      <text x="800" y="476" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">gradeDaSala · faixaLivre</text>
+
+      <!-- Legenda -->
+      <line x1="20" y1="532" x2="908" y2="532" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+      <text x="20" y="560" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">LEGENDA</text>
+      <rect x="100" y="552" width="16" height="12" rx="2" fill="rgba(235,108,54,0.10)" stroke="#eb6c36" stroke-width="1"/>
+      <text x="124" y="560" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace">a porta da regra</text>
+      <rect x="236" y="552" width="16" height="12" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="260" y="560" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace">passo</text>
+      <rect x="312" y="552" width="16" height="12" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+      <text x="336" y="560" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace">o mapa</text>
+      <rect x="392" y="552" width="16" height="12" rx="2" fill="rgba(79,93,117,0.10)" stroke="#7a8399" stroke-width="1"/>
+      <text x="416" y="560" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace">o clique do mestre</text>
+      <rect x="532" y="552" width="16" height="12" rx="2" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+      <text x="556" y="560" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace">fora do clique</text>
+      <line x1="664" y1="557" x2="696" y2="557" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4"/>
+      <text x="704" y="560" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace">volta ou sem Ctrl+Z</text>
+      <line x1="820" y1="557" x2="852" y2="557" stroke="#eb6c36" stroke-width="1.2"/>
+      <text x="860" y="560" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace">o pedido</text>
+    </svg>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <p class="eyebrow">Um clique</p>
+      <h2><span class="dot coral"></span>O caminho do Quarto até a cama</h2>
+      <ol>
+        <li>Mobiliar abre a escolha (<code>EscolhaDoInterior</code>), com a época, o padrão e os ajustes lembrados na sessão.</li>
+        <li>O cartão manda o pedido à fatia com a chave da escolha (<code>interior:&lt;sala&gt;:&lt;n&gt;</code>): o Quarto, o Outro e outro modelo viram um passo só do Ctrl+Z.</li>
+        <li><code>mobiliarSala</code> tira os móveis do clique anterior, troca ou soma, monta a grade da sala e arranja na vez.</li>
+        <li>A fatia põe o mapa novo; a tela recebe os postos, o que faltou e a variante usada, e mostra "Quarto: Casal com lareira.".</li>
+      </ol>
+    </div>
+    <div class="card">
+      <p class="eyebrow">A vez</p>
+      <h2><span class="dot"></span>O Outro e as variantes</h2>
+      <ul>
+        <li>A vez 1 é a base do modelo; o Outro passa à próxima variante que serve à época, ao padrão e ao tamanho da sala.</li>
+        <li>As miniaturas rodam o mesmo <code>mobiliarSala</code> sobre o mapa, sem store, uma por quadro ocioso: o cartão mostra o que o próximo clique põe.</li>
+        <li>O que faltou sai com o nome do móvel (<code>FaltaDoArranjo.tipo</code>), também nas variantes.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <p class="eyebrow">Fica igual</p>
+      <h2><span class="dot soft"></span>O que a regra não mexe</h2>
+      <ul>
+        <li>Nenhum campo novo no mapa nem na rede: o móvel é um <code>Prop</code> como os postos à mão.</li>
+        <li>O Trocar nunca tira o citado por id (dia de NPC, desafio, partida aberta, estátua).</li>
+        <li>A aresta da sala sem parede desenhada é borda, não vão (18/12): a sala de 3x3 com parede só na porta recebe móveis.</li>
+      </ul>
+    </div>
+  </div>
+
+  <footer>
+    Fontes: client/src/components/interior/, client/src/stores/mapa/fatiaDoInterior.ts, client/src/regras/interior/ (aplicar, variantes, saidaDaVez, arranjo, colocacao, gradeDaSala, faixaLivre, citados), client/src/components/RoomControls.tsx · plano: docs/planos/cidade-viva/PARTE-4-INTERIORES-PRONTOS.md · 18/12/2026
+  </footer>
+</div>
+</body>
+</html>
