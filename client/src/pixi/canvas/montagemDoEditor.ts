@@ -16,6 +16,7 @@ import { createJudgeGesture } from '../judgeGesture'
 import { createLaserGesture } from '../laserGesture'
 import { createNoiseGesture } from '../noiseGesture'
 import { nosCriadosDasFaixas, nosDeTrabalho } from '../pilhaDeCamadas'
+import { ligarSondaDoQuadro } from '../sondaDoQuadro'
 import { snapPointForTarget } from '../tokenInteraction'
 import type { Camera, Point } from '../world'
 import { EDITOR_BACKGROUND_COLOR, prefersReducedMotion } from './apoioDoCanvas'
@@ -70,6 +71,8 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
   const desenho = criarDesenhoSobPedido(app)
   desenhoRef.current = desenho
   registrarNaSonda('desenhoMestre', desenho.medidas)
+  // Cidade viva: o trabalho de cada quadro do ticker (só com a sonda ligada).
+  ligarSondaDoQuadro(app)
   // Contexto perdido: quem está em volta (`PixiCanvas`) troca este Pixi por
   // um novo. `onContextoPerdido` é estável (useCallback) e cada geração
   // monta este efeito uma vez só, então a referência do fechamento serve.

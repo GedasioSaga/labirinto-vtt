@@ -8,6 +8,7 @@ import { startCameraGlide } from './edgeFollow'
 import { currentRendererResolution, watchDevicePixelRatio } from '../pixi/rendererResolution'
 import { vistaDaCamera } from '../pixi/drawTexturas'
 import { criarDesenhoSobPedido } from '../pixi/desenhoSobPedido'
+import { ligarSondaDoQuadro } from '../pixi/sondaDoQuadro'
 import { mensagemDoErro } from '../pixi/consertoDoQuadro'
 import { livreNaTela } from '../pixi/cameraDaBatalha'
 import { centrarNoLivre } from '../pixi/cameraDaMira'
@@ -378,6 +379,8 @@ function PlayerViewDoCanvas({
         else consertarQuadro(erro)
       })
       if (!ehVistaDeBaixo) registrarNaSonda('desenhoJogador', desenho.medidas)
+      // Cidade viva: o trabalho de cada quadro do ticker (só com a sonda ligada).
+      if (!ehVistaDeBaixo) ligarSondaDoQuadro(app)
       el.appendChild(app.canvas)
       // Contexto perdido: quem está em volta (`PlayerView`) troca este Pixi por
       // um novo. `onContextoPerdido` é estável (useCallback) e cada geração
