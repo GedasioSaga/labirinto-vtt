@@ -25,7 +25,8 @@
  */
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { CarriedItem, MapData, Token } from '../types/map'
-import { ADVENTURE_VERSION, sceneFileFor, type Adventure } from './adventure'
+import { ADVENTURE_VERSION, parseAdventure, sceneFileFor, serializeAdventure, type Adventure } from './adventure'
+import { AJUSTES_PADRAO, type ArranjoSalvo } from '../regras/interior/meusArranjos'
 import { deleteMap, saveAdventureToDisk, openMapFileFirst } from './mapFileIO'
 import { createEmptyMap } from './mapFactory'
 import { novoPersonagem, type Personagem } from './personagem'
@@ -376,6 +377,10 @@ const JEITO_DO_GOBLIN: NonNullable<Adventure['jeitos']>[number] = {
   cor: '#3a7d44',
 }
 
+/** INTERIORES PRONTOS, "Meus arranjos": a receita de duas salas guardadas com a estrela vai ao `adventure.json`. */
+const ARRANJO_DA_TAVERNA: ArranjoSalvo = { id: 'arranjo_taverna', nome: 'Taverna do Jorge', modeloId: 'taverna', variante: 'base', vez: 4, epoca: 'medieval', padrao: 'pobre', ajustes: { ...AJUSTES_PADRAO, enfeites: false, teto: 16 } }
+const ARRANJO_DO_QUARTO: ArranjoSalvo = { id: 'arranjo_quarto', nome: 'Quarto da Nami', modeloId: 'quarto', variante: 'casalModerno', vez: 2, epoca: 'moderno', padrao: 'rico', ajustes: { ...AJUSTES_PADRAO, faixaCasas: 2, salaGrande: false } }
+
 const AVENTURA: Adventure = {
   version: ADVENTURE_VERSION,
   id: 'adv_reino',
@@ -640,6 +645,12 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     useMapStore.getState().applyPlayerChange((mapa) => ({ ...mapa, tokens: mapa.tokens.map((t) => (t.id === 't_nami' ? { ...t, x: 352, y: 160 } : t)) }))
     // A cena de fundo: o goblin apanhou.
     useAdventureStore.getState().updateBackgroundScene(MASMORRA, (mapa) => ({ ...mapa, tokens: mapa.tokens.map((t) => (t.id === 't_goblin' ? { ...t, health: { current: 3, max: 10, shownToPlayers: false } } : t)) }))
+    // MEUS ARRANJOS: a aventura de antes, sem o campo, abriu igual (e grava o mesmo texto); o mestre guarda 2 arranjos, e
+    // a mesma receita com outro nome não ganha segunda estrela.
+    const aventuraAntiga = disco.textos.get(`${PASTA_DA_AVENTURA}/adventure.json`) ?? ''
+    expect(useAdventureStore.getState().adventure?.arranjos, 'a aventura antiga abre sem Meus arranjos').toBeUndefined()
+    expect(JSON.parse(serializeAdventure(parseAdventure(aventuraAntiga))), 'a aventura antiga regrava o mesmo dado, sem a chave').toEqual(JSON.parse(aventuraAntiga))
+    expect([ARRANJO_DA_TAVERNA, ARRANJO_DO_QUARTO, { ...ARRANJO_DO_QUARTO, id: 'arranjo_repetido', nome: 'Outro nome' }].map((a) => useAdventureStore.getState().guardarMeuArranjo(a))).toEqual([true, true, false])
 
     // Cutscenes da mesa.
     for (const cutscene of CUTSCENES) useCutscenesStore.getState().adicionar(cutscene)
@@ -749,6 +760,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(useMapStore.getState().map.tokens.find((t) => t.id === 't_nami')).toMatchObject({ x: 352, y: 160 })
     expect(mapaDaCenaDeFundo(MASMORRA).tokens.find((t) => t.id === 't_goblin')?.health).toEqual({ current: 3, max: 10, shownToPlayers: false })
     expect(reaberta.adventure?.jeitos, 'Meus jeitos (R2.4)').toEqual([JEITO_DO_GOBLIN])
+    expect(reaberta.adventure?.arranjos, 'Meus arranjos (interiores prontos)').toEqual([ARRANJO_DA_TAVERNA, ARRANJO_DO_QUARTO])
     expect(reaberta.adventure?.percebemDoMundo, 'o que os jogadores percebem (mundo que muda)').toEqual({ luz: false, ouvirCasas: 3 })
     expect(mapaDaCenaDeFundo(MASMORRA).gas, 'o gás pintado (Perigo › Gás) volta com a grade, o oculto e a resposta pronta').toEqual(GAS_DA_MASMORRA)
     expect(mapaDaCenaDeFundo(MASMORRA).rastros, 'os rastros da cena voltam com cada tipo, a duração, o limiar e as casas da pegada molhada').toEqual(RASTROS_DA_MASMORRA)

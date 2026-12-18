@@ -492,3 +492,84 @@
     }
   }
 }
+
+/* ------------------------------------------------------------ "Meus arranjos" (18/12/2026) */
+
+/* A grade dos arranjos guardados é a mesma dos modelos, numa lista: cada item tem o cartão e, embaixo, o lápis e a
+   lixeira (fora do cartão, que é um botão só). */
+.lb-interior .lb-interior__meus {
+  margin: 0;
+  list-style: none;
+}
+
+.lb-interior__meu {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* O aplicado agora: o mesmo marcado de latão do cartão de modelo (aqui é `aria-current`, não rádio). */
+.lb-interior .lb-interior__cartao-meu[aria-current='true'],
+.lb-interior .lb-interior__cartao-meu[aria-current='true']:hover:not(:disabled) {
+  background: var(--lb-color-brass-soft);
+  border-color: var(--lb-gr-filete-latao);
+  color: var(--lb-color-brass);
+}
+
+.lb-interior__cartao-meu[aria-current='true'] .lb-interior__quadro {
+  box-shadow: inset 0 0 0 1px var(--lb-gr-filete-latao);
+}
+
+.lb-interior__meu-acoes {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+
+.lb-interior .lb-interior__acao-do-meu {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  color: var(--lb-color-parchment-faint);
+}
+
+.lb-interior .lb-interior__acao-do-meu:hover:not(:disabled) {
+  color: var(--lb-color-parchment);
+}
+
+.lb-interior__icone {
+  flex: none;
+}
+
+/* A estrela "Guardar este arranjo", embaixo do status: o ícone na frente do texto. */
+.lb-interior .lb-interior__estrela {
+  justify-self: start;
+  gap: var(--lb-space-1);
+}
+
+.lb-interior__guardado {
+  display: flex;
+  align-items: center;
+  gap: var(--lb-space-1);
+  margin: 0;
+  font-size: var(--lb-font-size-xs);
+  color: var(--lb-color-brass);
+}
+
+.lb-interior__guardar {
+  display: grid;
+  gap: var(--lb-space-1);
+}
+
+.lb-interior__botoes {
+  display: flex;
+  gap: var(--lb-space-1);
+}
+
+.lb-interior__apagado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lb-space-2);
+}

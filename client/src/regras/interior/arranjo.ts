@@ -2,6 +2,7 @@ import type { RegionPoint, TipoMobilia } from '../../types/map'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
 import { usoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
 import { limitarNaFaixa, type Faixa } from '../faixa'
+import { TETO_DE_PECAS } from './limites'
 import {
   beiraDoBloco,
   blocoDaPegada,
@@ -42,8 +43,8 @@ import { dividirEmZonas, ladoDaPorta, passagensDaZona, portaPrincipal, recorteDa
 
 export type QuantidadeDoInterior = 'pouca' | 'media' | 'cheia'
 
-/** Teto de peças por cômodo (as cadeiras contam). */
-export const TETO_DE_PECAS: Faixa = { minimo: 8, maximo: 40, padrao: 24 }
+/** Teto de peças por cômodo (as cadeiras contam): mora em `limites.ts`. */
+export { TETO_DE_PECAS }
 /** Época quando a cena não tem: o RPG do dono é medieval. */
 export const EPOCA_PADRAO: Epoca = 'medieval'
 /** Padrão quando a sala não tem zona. */

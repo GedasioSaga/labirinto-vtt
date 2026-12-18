@@ -1,5 +1,6 @@
 import type { TipoMobilia } from '../../lib/mobilia/tipos'
-import { limitarNaFaixa, type Faixa } from '../faixa'
+import { limitarNaFaixa } from '../faixa'
+import { SALA_GRANDE } from './limites'
 import type { PapelDaPeca, PecaDoModelo, TamanhoEmCasas } from './modelos'
 
 /*
@@ -22,8 +23,8 @@ export interface OpcoesDaSalaGrande {
   readonly repetir?: boolean
 }
 
-/** De quantas vezes a área ideal a sala conta como grande: 2 a 6, padrão 2. */
-export const SALA_GRANDE: Faixa = { minimo: 2, maximo: 6, padrao: 2 }
+/** De quantas vezes a área ideal a sala conta como grande: 2 a 6, padrão 2. Mora em `limites.ts`. */
+export { SALA_GRANDE }
 
 /** Quantas vezes a área ideal a sala tem, se ela conta como grande; senão `null`. */
 export function fatorDaSalaGrande(area: number, ideal: TamanhoEmCasas, opcoes: OpcoesDaSalaGrande = {}): number | null {

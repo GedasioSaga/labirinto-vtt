@@ -3,6 +3,7 @@ import { lerModeloDeCamadas } from './camadas/arquivo'
 import { lerPeriodo, PERIODO_PADRAO } from './periodo'
 import { lerCorpoNaTela, type CorpoNaTela } from '../regras/corpoNaTela'
 import { lerMeusJeitos } from '../regras/vida/meusJeitos'
+import { lerMeusArranjos, type ArranjoSalvo } from '../regras/interior/meusArranjos'
 import { percebemDoArquivo, type PercebemDoMundo } from '../regras/mundoQueMuda'
 import type { JeitoSalvo } from '../types/mapa/diaDaFicha'
 import { lerAgenda, type AgendaDaCampanha } from './agendaDaCampanha'
@@ -140,6 +141,13 @@ export interface Adventure {
    * vazio = nenhum (grava sem a chave). Aditivo, como o período.
    */
   jeitos?: JeitoSalvo[]
+  /**
+   * "MEUS ARRANJOS" (interiores prontos, 18/12/2026, `regras/interior/meusArranjos.ts`): a receita de cada sala que o mestre
+   * guardou com a estrela e um nome (modelo, versão, vez, época, riqueza e ajustes; nunca a posição das peças), para
+   * aplicar em qualquer sala de qualquer cena desta aventura. Só do mestre: a aventura nunca vai pela rede. Ausente ou
+   * vazio = nenhum (grava sem a chave). Aditivo, como os jeitos.
+   */
+  arranjos?: ArranjoSalvo[]
   /**
    * MOCHILA NA FICHA (`lib/mochila/marcador.ts`): a versão da migração que já
    * trouxe a mochila e a bolsa dos bonecos para as fichas DESTA aventura
@@ -339,6 +347,8 @@ export function parseAdventure(json: string): Adventure {
   const corpoNaTela = lerCorpoNaTela(parsed.corpoNaTela) ?? undefined
   // MEUS JEITOS: idem; o jeito torto sai sozinho, e lista vazia grava sem a chave.
   const jeitos = lerMeusJeitos(parsed.jeitos)
+  // MEUS ARRANJOS: idem; o arranjo torto (ou de um modelo que não existe mais) sai, e lista vazia grava sem a chave.
+  const arranjos = lerMeusArranjos(parsed.arranjos)
   // MOCHILA NA FICHA: o marcador torto conta como ausente (aventura ainda não migrada).
   const mochilaMigrada = marcadorDaMochilaDoArquivo(parsed.mochilaMigrada)
   // HOJE NA SESSÃO: só ids de cenas que existem; lista vazia ou torta grava sem a chave.
@@ -363,6 +373,7 @@ export function parseAdventure(json: string): Adventure {
     ...(periodo === undefined ? {} : { periodo }),
     ...(corpoNaTela === undefined ? {} : { corpoNaTela }),
     ...(jeitos === undefined ? {} : { jeitos }),
+    ...(arranjos === undefined ? {} : { arranjos }),
     ...(mochilaMigrada === undefined ? {} : { mochilaMigrada }),
     ...(fixadas === undefined ? {} : { fixadas }),
     ...(mesa === undefined ? {} : { mesa }),

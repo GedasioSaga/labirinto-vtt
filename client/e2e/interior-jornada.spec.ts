@@ -3,8 +3,10 @@
 // duas casas vazias (salas retangulares, chão de madeira, porta na borda de baixo): o mestre abre a Casa 1, clica em
 // Mobiliar e escolhe Quarto; a cama sai encostada na parede e a frente da porta fica livre. "Outra versão" muda o
 // arranjo e passa a uma variante do Quarto, cujo nome aparece no status e no cartão; um clique na miniatura de outra
-// versão, na grade "Versões", põe aquela, com o nome no status; Ctrl+Z deixa a sala vazia. Depois mobilia as duas casas
-// e arrasta a cama.
+// versão, na grade "Versões", põe aquela, com o nome no status. A estrela "Guardar este arranjo" guarda a receita com o
+// nome "Quarto do Jorge" ("Meus arranjos", 18/12/2026); Ctrl+Z deixa a sala vazia. Depois mobilia a Casa 1 com o Quarto
+// e a Casa 2 pelo cartão "Quarto do Jorge" de Meus arranjos (a mesma versão, o mesmo arranjo, o cartão marcado) e
+// arrasta a cama.
 //
 // COMO PROVA: o app inteiro do mestre em modo Tauri de mentira (helpers/mestreDeMentira.ts). Todo gesto é clique, tecla
 // ou arrasto na tela; o mapa da store só é LIDO, para medir onde os móveis ficaram (nada é escrito por código).
@@ -116,6 +118,8 @@ const naCasa = (m: Movel, c: Casa): boolean => m.x > c.x1 && m.x < c.x2 && m.y >
 const ehCama = (m: Movel): boolean => m.tipo.startsWith('cama') || m.tipo === 'catre'
 const deChao = (m: Movel): boolean => m.tipo === 'tapete'
 const assinatura = (lista: readonly Movel[]): string => lista.map((m) => `${m.tipo}@${Math.round(m.x)},${Math.round(m.y)}:${m.giro}`).sort().join('|')
+/** A assinatura dos móveis da casa a partir do canto dela: as duas casas são iguais, só mudam de lugar. */
+const assinaturaNaCasa = (lista: readonly Movel[], c: Casa): string => assinatura(lista.filter((m) => naCasa(m, c)).map((m) => ({ ...m, x: m.x - c.x1 })))
 
 /** A cama encosta numa parede da casa e nenhum móvel pisa a casa colada na porta. */
 function confereQuarto(lista: readonly Movel[], c: Casa): Movel {
@@ -142,7 +146,7 @@ async function abrirACasa(page: Page, c: Casa): Promise<void> {
   await expect(page.locator('#lb-room-name')).toHaveValue(c.nome)
 }
 
-test('Interior pronto: Mobiliar, Quarto, Outra versão, uma versão pela miniatura, Ctrl+Z, as duas casas e arrastar a cama', async ({ page }) => {
+test('Interior pronto: Mobiliar, Quarto, Outra versão, uma versão pela miniatura, guardar em Meus arranjos, Ctrl+Z, as duas casas (a segunda pelo cartão) e arrastar a cama', async ({ page }) => {
   test.setTimeout(240_000)
   page.setDefaultTimeout(15_000)
   page.setDefaultNavigationTimeout(180_000)
@@ -178,6 +182,16 @@ test('Interior pronto: Mobiliar, Quarto, Outra versão, uma versão pela miniatu
   await expect(versoes.getByRole('radio', { name: nomeDaVersao, exact: true })).toBeChecked()
   await expect.poll(async () => assinatura((await moveis(page)).filter((m) => naCasa(m, CASA_1)))).not.toBe(antesDaVersao)
 
+  // A estrela guarda a receita do que está posto, com nome. Depois dela, a estrela fica cheia e o cartão aparece no topo.
+  const guardadoNaCasa1 = assinaturaNaCasa(await moveis(page), CASA_1)
+  await page.getByRole('button', { name: 'Guardar este arranjo', exact: true }).click()
+  const campoDoNome = page.getByRole('textbox', { name: 'Nome do arranjo', exact: true })
+  await campoDoNome.fill('Quarto do Jorge')
+  await campoDoNome.press('Enter')
+  await expect(page.getByText('Guardado em Meus arranjos: Quarto do Jorge', { exact: true })).toBeVisible()
+  const meusArranjos = page.getByRole('list', { name: 'Meus arranjos', exact: true })
+  await expect(meusArranjos.getByRole('button', { name: 'Quarto do Jorge', exact: true })).toBeVisible()
+
   // Ctrl+Z: a casa volta vazia num passo só (o Quarto, a Outra versão e a versão da miniatura eram o mesmo passo).
   await page.keyboard.press('Control+z')
   await expect.poll(async () => (await moveis(page)).filter((m) => naCasa(m, CASA_1)).length).toBe(0)
@@ -187,8 +201,14 @@ test('Interior pronto: Mobiliar, Quarto, Outra versão, uma versão pela miniatu
   await expect.poll(async () => (await moveis(page)).filter((m) => naCasa(m, CASA_1)).length).toBeGreaterThan(0)
   await abrirACasa(page, CASA_2)
   await page.getByRole('button', { name: 'Mobiliar', exact: true }).click()
-  await page.getByRole('radio', { name: 'Quarto', exact: true }).click()
+  // Na outra casa, o cartão de Meus arranjos aplica a receita: a mesma versão no status, o cartão marcado e, como as
+  // duas casas são iguais, o mesmo arranjo a partir do canto.
+  const cartao = page.getByRole('list', { name: 'Meus arranjos', exact: true }).getByRole('button', { name: 'Quarto do Jorge', exact: true })
+  await cartao.click()
   await expect.poll(async () => (await moveis(page)).filter((m) => naCasa(m, CASA_2)).length).toBeGreaterThan(0)
+  await expect(page.getByRole('status').filter({ hasText: `Pronto: Quarto · ${nomeDaVersao}` })).toBeVisible()
+  await expect(cartao).toHaveAttribute('aria-current', 'true')
+  await expect.poll(async () => assinaturaNaCasa(await moveis(page), CASA_2)).toBe(guardadoNaCasa1)
   const todos = await moveis(page)
   confereQuarto(todos, CASA_1)
   const cama = confereQuarto(todos, CASA_2)

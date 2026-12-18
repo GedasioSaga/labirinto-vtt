@@ -20,6 +20,7 @@ import {
 import { isArrivalOnly, SAIDA_PRINCIPAL, unlinkFromScene } from '../../lib/pinTravel'
 import { cloneSceneMap } from '../../lib/entityClone'
 import { alternarFixada } from '../../lib/cenasFixadas'
+import { comArranjoGuardado, comArranjoRenomeado } from '../../regras/interior/meusArranjos'
 import { useMapStore } from '../mapStore'
 import { useToastStore } from '../toastStore'
 import type { SceneSlot, CenaApagada } from './estado'
@@ -318,6 +319,33 @@ export function criarFatiaDasCenas(ctx: ContextoDaAventura) {
       const jeitos = (adventure.jeitos ?? []).filter((j) => j.id !== id)
       const { jeitos: _fora, ...semJeitos } = adventure
       set({ adventure: jeitos.length === 0 ? semJeitos : { ...adventure, jeitos }, structureDirty: true })
+    },
+
+    guardarMeuArranjo: (arranjo, posicao) => {
+      // Como os jeitos: o mapa sem aventura vira uma, para ter onde guardar.
+      if (get().adventure === null) get().virarAventura(null)
+      const { adventure } = get()
+      if (adventure === null) return false
+      const arranjos = comArranjoGuardado(adventure.arranjos ?? [], arranjo, posicao)
+      if (arranjos === null) return false
+      set({ adventure: { ...adventure, arranjos }, structureDirty: true })
+      return true
+    },
+
+    renomearMeuArranjo: (id, nome) => {
+      const { adventure } = get()
+      const arranjos = adventure === null ? null : comArranjoRenomeado(adventure.arranjos ?? [], id, nome)
+      if (adventure === null || arranjos === null) return false
+      set({ adventure: { ...adventure, arranjos }, structureDirty: true })
+      return true
+    },
+
+    apagarMeuArranjo: (id) => {
+      const { adventure } = get()
+      if (adventure === null || !(adventure.arranjos ?? []).some((a) => a.id === id)) return
+      const arranjos = (adventure.arranjos ?? []).filter((a) => a.id !== id)
+      const { arranjos: _fora, ...semArranjos } = adventure
+      set({ adventure: arranjos.length === 0 ? semArranjos : { ...adventure, arranjos }, structureDirty: true })
     },
 
     definirCenaInicial: (sceneId) => {

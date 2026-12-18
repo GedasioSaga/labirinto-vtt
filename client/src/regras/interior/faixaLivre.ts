@@ -1,4 +1,5 @@
-import { limitarNaFaixa, type Faixa } from '../faixa'
+import { limitarNaFaixa } from '../faixa'
+import { FAIXA_DA_PORTA } from './limites'
 import { BIT_DO_LADO, LADOS, vizinha, type GradeDaSala } from './gradeDaSala'
 
 /*
@@ -8,8 +9,8 @@ import { BIT_DO_LADO, LADOS, vizinha, type GradeDaSala } from './gradeDaSala'
  * casas, que o arranjo usa para conferir que toda porta ainda alcança toda outra.
  */
 
-/** Profundidade da frente de cada porta, em casas. */
-export const FAIXA_DA_PORTA: Faixa = { minimo: 1, maximo: 3, padrao: 1 }
+/** Profundidade da frente de cada porta, em casas: mora em `limites.ts`. */
+export { FAIXA_DA_PORTA }
 
 export interface OpcoesDaFaixa {
   /** Ausente = ligada. Desligada, nada é reservado (a casa colada de cada porta continua tendo de ficar alcançável). */

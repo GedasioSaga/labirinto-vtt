@@ -13,6 +13,7 @@ import type { Adventure } from '../../lib/adventure'
 import type { CorpoNaTela } from '../../regras/corpoNaTela'
 import type { PercebemDoMundo } from '../../regras/mundoQueMuda'
 import type { JeitoSalvo } from '../../types/mapa/diaDaFicha'
+import type { ArranjoSalvo } from '../../regras/interior/meusArranjos'
 import type { AgendaDaCampanha } from '../../lib/agendaDaCampanha'
 import type { Personagem } from '../../lib/personagem'
 import type { PastaAberta, RpgDaPasta } from '../../lib/pastasDeMapas'
@@ -294,6 +295,15 @@ export interface AdventureState {
    */
   guardarMeuJeito: (jeito: JeitoSalvo) => void
   apagarMeuJeito: (id: string) => void
+  /**
+   * "MEUS ARRANJOS" (interiores prontos, `regras/interior/meusArranjos.ts`): a receita de uma sala guardada com nome,
+   * na `posicao` (ausente: no fim; o Desfazer do Apagar devolve ao lugar). `false` = recusou: já há um com a mesma
+   * receita, nome vazio ou o teto. Grava em `adventure.arranjos` e pede Salvar, como os jeitos; o mapa sem aventura
+   * vira uma. Fora do desfazer da cena: o Apagar tem o Desfazer dele na tela.
+   */
+  guardarMeuArranjo: (arranjo: ArranjoSalvo, posicao?: number) => boolean
+  renomearMeuArranjo: (id: string, nome: string) => boolean
+  apagarMeuArranjo: (id: string) => void
   /**
    * SISTEMA DE RPG da aventura (um só, para todas as cenas); `null` tira. Pede
    * Salvar como a agenda, fora do desfazer da cena aberta. `false` no mapa

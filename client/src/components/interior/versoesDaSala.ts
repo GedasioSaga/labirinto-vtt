@@ -1,8 +1,10 @@
 import type { PedidoDoInterior } from '../../regras/interior/aplicar'
 import { EPOCA_PADRAO, PADRAO_PADRAO } from '../../regras/interior/arranjo'
 import { tirarOsSoltos, trocarOsMoveis } from '../../regras/interior/citados'
-import { gradeDaSala } from '../../regras/interior/gradeDaSala'
+import { gradeDaSala, type GradeDaSala } from '../../regras/interior/gradeDaSala'
 import { modeloDeInterior, type VarianteDoInterior } from '../../regras/interior/modelos'
+import type { ArranjoSalvo } from '../../regras/interior/meusArranjos'
+import type { OndeAplicar } from '../../regras/interior/receita'
 import { variantesQueServem } from '../../regras/interior/variantes'
 import type { MapData } from '../../types/map'
 
@@ -20,14 +22,40 @@ import type { MapData } from '../../types/map'
 
 /** As versões do modelo do pedido nesta sala, como a regra as escolhe. Sala, modelo ou grade que faltam: nenhuma. */
 export function versoesDaSala(map: MapData, pedido: PedidoDoInterior): readonly VarianteDoInterior[] {
-  const sala = map.regions.find((r) => r.id === pedido.salaId)
   const modelo = modeloDeInterior(pedido.modeloId)
-  if (sala === undefined || sala.room === undefined || modelo === undefined) return []
-  const base = tirarOsSoltos(map, pedido.tirarAntes ?? [], pedido.fora).map
-  const daVez = pedido.modo === 'trocar' ? trocarOsMoveis(base, sala.id, pedido.fora).map : base
-  const grade = gradeDaSala(daVez, sala.id)
-  if (grade === null) return []
+  const grade = modelo === undefined ? null : gradeDoClique(map, pedido)
+  if (modelo === undefined || grade === null) return []
   return variantesQueServem(grade, modelo, pedido.opcoes?.epoca ?? EPOCA_PADRAO, pedido.opcoes?.padrao ?? PADRAO_PADRAO)
+}
+
+/** A grade que o clique arranja: a sala depois de tirar os do clique anterior e, no Trocar, os soltos. */
+function gradeDoClique(map: MapData, onde: Pick<PedidoDoInterior, 'salaId' | 'modo' | 'tirarAntes' | 'fora'>): GradeDaSala | null {
+  const sala = map.regions.find((r) => r.id === onde.salaId)
+  if (sala === undefined || sala.room === undefined) return null
+  const base = tirarOsSoltos(map, onde.tirarAntes ?? [], onde.fora).map
+  const daVez = onde.modo === 'trocar' ? trocarOsMoveis(base, sala.id, onde.fora).map : base
+  return gradeDaSala(daVez, sala.id)
+}
+
+/**
+ * "MEUS ARRANJOS": as versões que servem a esta sala para cada receita guardada (os ids, pela receita: o modelo, a
+ * época e a riqueza dela), numa grade só, a do clique. A receita de modelo desconhecido fica sem nenhuma.
+ */
+export function versoesDasReceitas(map: MapData, onde: OndeAplicar, receitas: readonly ArranjoSalvo[]): ReadonlyMap<string, readonly string[]> {
+  const porReceita = new Map<string, readonly string[]>()
+  const grade = gradeDoClique(map, onde)
+  const porChave = new Map<string, readonly string[]>()
+  for (const r of receitas) {
+    const chave = `${r.modeloId}|${r.epoca}|${r.padrao}`
+    let ids = porChave.get(chave)
+    if (ids === undefined) {
+      const modelo = modeloDeInterior(r.modeloId)
+      ids = grade === null || modelo === undefined ? [] : variantesQueServem(grade, modelo, r.epoca, r.padrao).map((v) => v.id)
+      porChave.set(chave, ids)
+    }
+    porReceita.set(r.id, ids)
+  }
+  return porReceita
 }
 
 /**

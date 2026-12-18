@@ -219,3 +219,30 @@ export function textoDoQueFaltou(modelo: ModeloDeInterior, faltou: readonly Falt
   })
   return `Faltou: ${nomes.join(', ')}.`
 }
+
+// ------------------------------------------------------------------- "Meus arranjos" (18/12/2026)
+// "Meus arranjos" e "Guardar este arranjo" são o nome exato que a jornada (`e2e/interior-jornada.spec.ts`) procura.
+export const ROTULO_DOS_MEUS = 'Meus arranjos'
+export const DICA_DOS_MEUS = 'Os arranjos que você guardou com a estrela, valendo em toda a aventura. Um clique põe nesta sala; a miniatura mostra como fica aqui.'
+export const GUARDAR_ARRANJO = 'Guardar este arranjo'
+export const ROTULO_DO_NOME_DO_ARRANJO = 'Nome do arranjo'
+export const DICA_DO_NOME_DO_ARRANJO = 'Guarda o modelo, a versão, a época, a riqueza e os ajustes, não o lugar de cada móvel: em outra sala o arranjo se encaixa no tamanho dela.'
+export const GUARDAR = 'Guardar'
+export const CANCELAR = 'Cancelar'
+export const DESFAZER_O_APAGAR = 'Desfazer'
+/** A sugestão do nome: "Quarto · Casal com lareira". */
+export const nomeSugerido = (modelo: string, versao: string | null): string => `${modelo} ${SEPARADOR} ${versao ?? VERSAO_BASICA}`
+/** O arranjo posto agora já está guardado (uma estrela por receita): "Guardado em Meus arranjos: Taverna do Jorge". */
+export const guardadoComo = (nome: string): string => `Guardado em Meus arranjos: ${nome}`
+export const ARRANJOS_NO_LIMITE = 'Meus arranjos está cheio (60). Apague um para guardar outro.'
+export const renomearArranjo = (nome: string): string => `Renomear ${nome}`
+export const apagarArranjo = (nome: string): string => `Apagar ${nome}`
+export const novoNomeDe = (nome: string): string => `Novo nome de “${nome}”`
+export const arranjoApagado = (nome: string): string => `“${nome}” saiu de Meus arranjos.`
+/** O que o cartão descreve embaixo do nome: "Quarto · Casal com lareira · Moderno, Rico". */
+export function descricaoDoArranjo(modelo: string, versao: string | null, epoca: Epoca, padrao: PadraoDaZona): string {
+  return `${modelo} ${SEPARADOR} ${versao ?? VERSAO_BASICA} ${SEPARADOR} ${NOME_DA_EPOCA[epoca]}, ${NOME_DO_PADRAO[padrao]}`
+}
+/** A versão guardada não serve à sala: ela cai como hoje, e o status diz numa frase. */
+export const versaoNaoServe = (guardada: string | null, saiu: string | null): string =>
+  `A versão ${guardada ?? VERSAO_BASICA} não serve a esta sala; saiu ${saiu ?? VERSAO_BASICA}.`

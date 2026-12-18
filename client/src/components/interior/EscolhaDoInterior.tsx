@@ -3,9 +3,12 @@ import { comodosDaCasa, comodosDosPisos, type ModoDoInterior, type PedidoDoInter
 import { objetosDoComodo, type CitadoQueFicou } from '../../regras/interior/citados'
 import { casaInteiraServe } from '../../regras/interior/casaInteira'
 import { CASA_INTEIRA, modeloDeInterior, nomeDoModelo, type ModeloDeInterior } from '../../regras/interior/modelos'
+import type { ArranjoSalvo, ReceitaDoArranjo } from '../../regras/interior/meusArranjos'
+import { pedidoDaReceita, type OndeAplicar } from '../../regras/interior/receita'
 import { PRIMEIRA_VEZ, type OpcoesDaSaida } from '../../regras/interior/saidaDaVez'
 import { modeloPeloNome, modeloSugerido, modelosNaOrdem } from '../../regras/interior/sugestao'
 import { todasAsVariantes, VARIANTE_DE_BASE } from '../../regras/interior/variantes'
+import { useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
 import type { ResultadoDaEscolha } from '../../stores/mapa/fatiaDoInterior'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
@@ -14,11 +17,13 @@ import { casasDaSala, listasDeFora, modeloDaEpoca, novaChave, passoDosMoveisNoTo
 import { AvisoDosCitados } from './AvisoDosCitados'
 import { nomeDaVariante, plantaDaSala, type DesenhoDaMiniatura, type FaixaDaSala, type PlantaDaSala } from './desenhoDaMiniatura'
 import { escolhaLembrada, lembrarEscolha, opcoesDaSaida, type AjustesDoArranjo as Ajustes } from './escolhaLembrada'
+import { GuardarArranjo } from './GuardarArranjo'
 import { LegendaDaMiniatura, MiniaturaDoArranjo } from './MiniaturaDoArranjo'
+import { MeusArranjos } from './MeusArranjos'
 import { MobiliarVarios } from './MobiliarVarios'
 import * as R from './rotulosDoInterior'
 import { useMiniaturas, type ItemDaMiniatura } from './useMiniaturas'
-import { proximaVersao, versaoServe, versoesDaSala } from './versoesDaSala'
+import { proximaVersao, versaoServe, versoesDasReceitas, versoesDaSala } from './versoesDaSala'
 import { VersoesDoModelo } from './VersoesDoModelo'
 import './interior.css'
 
@@ -40,6 +45,20 @@ interface Aplicado {
   readonly variante: string
   /** Só da Casa inteira: o modelo de cada zona, na ordem (o status diz "sala, cozinha, 2 quartos"). */
   readonly zonas?: readonly string[]
+  /** A época, a riqueza e os ajustes com que o clique saiu: com o modelo, a versão e a vez, a receita da estrela. */
+  readonly usadas: Usadas
+}
+
+interface Usadas {
+  readonly epoca: Epoca
+  readonly padrao: PadraoDaZona
+  readonly ajustes: Ajustes
+}
+
+/** O clique que veio de um cartão de "Meus arranjos": ele fica marcado, e o aviso da versão que caiu vai ao status. */
+interface DaReceita {
+  readonly id: string
+  readonly aviso: string | null
 }
 
 interface Props {
@@ -70,6 +89,9 @@ export function EscolhaDoInterior({ salaId, onFechar }: Props) {
   const [aplicado, setAplicado] = useState<Aplicado | null>(null)
   const [ficaram, setFicaram] = useState<readonly CitadoQueFicou[]>([])
   const [nota, setNota] = useState<string | null>(null)
+  // O arranjo de "Meus arranjos" que o último clique aplicou (marcado no cartão); outro clique tira a marca.
+  const [receitaAplicada, setReceitaAplicada] = useState<string | null>(null)
+  const meus = useAdventureStore((s) => s.adventure?.arranjos)
   // O Desfazer volta a sala de antes enquanto o passo desta escolha for o último do Ctrl+Z; outra edição do mestre por
   // cima apaga o botão (desfaria ela, não a escolha).
   const podeDesfazer = useMapStore((s) => aplicado !== null && passoDosMoveisNoTopo(s.past, s.map, aplicado.postos))
@@ -90,6 +112,7 @@ export function EscolhaDoInterior({ salaId, onFechar }: Props) {
     setAplicado(null)
     setFicaram([])
     setNota(null)
+    setReceitaAplicada(null)
   }, [postosNoMapa])
 
   const casa = useMemo(() => comodosDaCasa({ regions }, salaId), [regions, salaId])
@@ -136,13 +159,22 @@ export function EscolhaDoInterior({ salaId, onFechar }: Props) {
     id: m.id,
     pedido: m.id === aplicado?.modeloId && varianteAberta !== undefined ? pedidoDe(m.id, comVariante(varianteAberta)) : pedidoDe(m.id),
   }))
-  const itens = [...itensDasVersoes, ...itensDosCartoes]
-  const chaveDosCartoes = JSON.stringify([itens.map((i) => i.id), modoDaVez, vezDaEscolha, aplicado?.postos ?? [], opcoes, varianteAberta ?? null])
+  // "Meus arranjos": só os de modelo que esta versão do app conhece. Cada cartão é o clique que ele faria agora.
+  const conhecidos = useMemo(() => (meus ?? []).filter((a) => modeloDeInterior(a.modeloId) !== undefined), [meus])
+  const ondeDaReceita = (): OndeAplicar => ({ salaId, modo: modoDaVez, tirarAntes: aplicado?.postos, fora: listasDeFora() })
+  const servemDasReceitas = useMemo(
+    () => (conhecidos.length === 0 ? new Map<string, readonly string[]>() : versoesDasReceitas(useMapStore.getState().map, ondeDaReceita(), conhecidos)),
+    [conhecidos, aplicado, modoDaVez, salaId, props, regions, walls, grade],
+  )
+  const idDoMeu = (id: string): string => `meu:${id}`
+  const itensDosMeus: ItemDaMiniatura[] = conhecidos.map((a) => ({ id: idDoMeu(a.id), pedido: pedidoDaReceita(a, ondeDaReceita(), servemDasReceitas.get(a.id) ?? []).pedido }))
+  const itens = [...itensDasVersoes, ...itensDosMeus, ...itensDosCartoes]
+  const chaveDosCartoes = JSON.stringify([itens.map((i) => i.id), modoDaVez, vezDaEscolha, aplicado?.postos ?? [], opcoes, varianteAberta ?? null, conhecidos])
   const miniaturas = useMiniaturas(salaId, itens, opcoes.faixa ?? {}, chaveDosCartoes)
 
   if (sala === undefined) return null
 
-  const mostrar = (modelo: ModeloDeInterior, resultado: ResultadoDaEscolha | null, modoUsado: ModoDoInterior) => {
+  const mostrar = (modelo: ModeloDeInterior, resultado: ResultadoDaEscolha | null, modoUsado: ModoDoInterior, usadas: Usadas, daReceita?: DaReceita) => {
     // `null`: a camada Objetos recusou (travada ou escondida). O clique não fica mudo: diz o porquê.
     if (resultado === null) {
       setNota(R.CAMADA_RECUSOU)
@@ -153,21 +185,46 @@ export function EscolhaDoInterior({ salaId, onFechar }: Props) {
       return
     }
     const zonas = resultado.zonas?.map((z) => z.modelo)
-    setAplicado({ modeloId: modelo.id, modo: modoUsado, vez: resultado.vez, postos: resultado.postos, variante: resultado.variante ?? VARIANTE_DE_BASE, ...(zonas === undefined ? {} : { zonas }) })
+    setAplicado({ modeloId: modelo.id, modo: modoUsado, vez: resultado.vez, postos: resultado.postos, variante: resultado.variante ?? VARIANTE_DE_BASE, usadas, ...(zonas === undefined ? {} : { zonas }) })
+    setReceitaAplicada(daReceita?.id ?? null)
     // O aviso dos citados vem do primeiro Trocar; os cliques seguintes da mesma escolha não tiram de novo.
     if (resultado.ficaram.length > 0) setFicaram(resultado.ficaram)
-    setNota(R.textoDoQueFaltou(modelo, resultado.faltou, resultado.variante))
+    const partes = [daReceita?.aviso ?? null, R.textoDoQueFaltou(modelo, resultado.faltou, resultado.variante)].filter((t) => t !== null)
+    setNota(partes.length === 0 ? null : partes.join(' '))
   }
 
   const aplicar = (modeloId: string, mudanca: Mudanca = {}) => {
     const modelo = modeloDeInterior(modeloId)
     if (modelo === undefined) return
     const modoUsado = aplicado?.modo ?? modo
-    const o = opcoesDaSaida(mudanca.epoca ?? epoca, mudanca.padrao ?? padrao, mudanca.ajustes ?? ajustes)
+    const usadas: Usadas = { epoca: mudanca.epoca ?? epoca, padrao: mudanca.padrao ?? padrao, ajustes: mudanca.ajustes ?? ajustes }
+    const o = opcoesDaSaida(usadas.epoca, usadas.padrao, usadas.ajustes)
     const semVersao = pedidoDe(modeloId, o)
     const variante = mudanca.variante ?? versaoQueFica(modeloId, semVersao)
     const pedido: PedidoDoInterior = { ...semVersao, opcoes: variante === undefined ? o : { ...o, variante }, outro: mudanca.outro === true }
-    mostrar(modelo, useMapStore.getState().mobiliarSala(pedido, chave), modoUsado)
+    mostrar(modelo, useMapStore.getState().mobiliarSala(pedido, chave), modoUsado, usadas)
+  }
+
+  /**
+   * Um cartão de "Meus arranjos": a receita na grade desta sala, no mesmo passo do Ctrl+Z da escolha. A escolha passa a
+   * ter a época, a riqueza e os ajustes da receita (o mestre segue mexendo dali). A versão que não serve aqui cai como
+   * hoje, e o status diz qual saiu.
+   */
+  const aplicarReceita = (arranjo: ArranjoSalvo) => {
+    const modelo = modeloDeInterior(arranjo.modeloId)
+    if (modelo === undefined) return
+    const onde = ondeDaReceita()
+    const servem = versoesDasReceitas(useMapStore.getState().map, onde, [arranjo]).get(arranjo.id) ?? []
+    const { pedido, versaoCaiu } = pedidoDaReceita(arranjo, onde, servem)
+    const usadas: Usadas = { epoca: arranjo.epoca, padrao: arranjo.padrao, ajustes: arranjo.ajustes }
+    setEpoca(usadas.epoca)
+    setPadrao(usadas.padrao)
+    setAjustes(usadas.ajustes)
+    lembrarEscolha(usadas)
+    const resultado = useMapStore.getState().mobiliarSala(pedido, chave)
+    const saiu = resultado?.variante ?? VARIANTE_DE_BASE
+    const aviso = versaoCaiu && resultado !== null && resultado.recusa === undefined ? R.versaoNaoServe(nomeDaVariante(modelo, arranjo.variante), nomeDaVariante(modelo, saiu)) : null
+    mostrar(modelo, resultado, onde.modo, usadas, { id: arranjo.id, aviso })
   }
 
   /** No mesmo modelo, a versão posta fica enquanto servir às opções novas (a Câmara do nobre é só Rica). */
@@ -206,6 +263,12 @@ export function EscolhaDoInterior({ salaId, onFechar }: Props) {
   }
 
   const aberto = aplicado === null ? undefined : modeloDeInterior(aplicado.modeloId)
+  const receitaPosta: ReceitaDoArranjo | null =
+    aplicado === null || aplicado.postos.length === 0 ? null : { modeloId: aplicado.modeloId, variante: aplicado.variante, vez: aplicado.vez, ...aplicado.usadas }
+  const descricaoDe = (a: ArranjoSalvo): string => {
+    const m = modeloDeInterior(a.modeloId)
+    return m === undefined ? '' : R.descricaoDoArranjo(nomeDoModelo(m, a.epoca), nomeDaVariante(m, a.variante), a.epoca, a.padrao)
+  }
   const tamanho = miniaturas.faixa === null ? null : R.tamanhoDaSala(miniaturas.faixa.colunas, miniaturas.faixa.linhas)
 
   return (
@@ -252,6 +315,15 @@ export function EscolhaDoInterior({ salaId, onFechar }: Props) {
           </p>
         </div>
       )}
+      <MeusArranjos
+        arranjos={conhecidos}
+        marcado={receitaAplicada}
+        planta={planta}
+        faixa={miniaturas.faixa}
+        desenhoDe={(id) => miniaturas.desenhos.get(idDoMeu(id)) ?? null}
+        descricaoDe={descricaoDe}
+        onAplicar={aplicarReceita}
+      />
       <div className="lb-field">
         <div className="lb-section__row">
           <span id={idDosModelos} className="lb-label">
@@ -308,6 +380,9 @@ export function EscolhaDoInterior({ salaId, onFechar }: Props) {
         {nota !== null && <p className="lb-field__hint">{nota}</p>}
         {aplicado !== null && aplicado.postos.length > 0 && <p className="lb-field__hint">{R.DICA_DEPOIS}</p>}
       </div>
+      {receitaPosta !== null && aberto !== undefined && (
+        <GuardarArranjo receita={receitaPosta} sugestao={R.nomeSugerido(nomeDoModelo(aberto, receitaPosta.epoca), nomeDaVariante(aberto, receitaPosta.variante))} />
+      )}
       <AvisoDosCitados ficaram={ficaram} />
       <div className="lb-interior__acoes">
         <button type="button" className="lb-btn" disabled={!podeDesfazer} aria-describedby={idDaDicaDasAcoes} onClick={desfazer}>
