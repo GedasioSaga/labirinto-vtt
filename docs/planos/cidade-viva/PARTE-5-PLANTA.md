@@ -30,6 +30,20 @@ Ordem nova (08:03): esta parte primeiro, depois a V4 (prédio, População, zona
 | 10. Robô dos móveis | o robô dos móveis do P5 só roda depois do commit do P4 (e do P4b, para o caso pobre), ou com o escritor B parado | 7, 8 |
 | 11. A 1ª folha mais cedo | sai logo depois do P5 (teste puro) e vai ao conselho e ao dono enquanto o P6 e o P7a andam | 7, 8 |
 
+## Volta 3 do conselho (18/12): APROVA. Ressalvas para a construção
+
+O Contrário e o De Fora aprovaram. O plano está fechado e as ressalvas abaixo viram tarefa da etapa indicada:
+
+- **P5, pobre moderno na 31x15:** sem estábulo e paiol, o crescimento repete a oficina mecânica e o depósito. O robô confere a 31x15 também no moderno, e a folha mostra esse caso ao dono.
+- **P5, antes de calibrar:** listar as variantes que já ficam abaixo de 25% de densidade na área ideal. Elas não podem reprovar sem saída; conserto na variante ou exceção anotada.
+- **P5, `sobraQueAvisa`:** escrever o número no código e no plano antes da 1ª folha. Ponto de partida: avisar quando a sobra passa de 15% da área.
+- **P7a, tela:**
+  - alinhar os motivos do botão desligado (linha 34, 3 motivos, contra "as 4 frases do fim de 2.2");
+  - "Voltar à planta anterior" fica desligado, com o motivo, quando o passo dela deixa de ser o último do Ctrl+Z;
+  - dica curta ao lado de "Tirar a planta": "tira só o que a planta pôs, guarda o que você mexeu";
+  - quando a parede do dono esconde "Escolher outra planta", uma linha diz por quê;
+  - em vez de "mobilio cada cômodo", escrever "cada cômodo será mobiliado como está".
+
 ## O que o mestre faz
 1. Clica na casa vazia (a sala de 31x15 da Vila Tasmaturi). Na ficha **Interior** da sala, ao lado de "Mobiliar", fica o botão **Dividir em cômodos**, sempre à vista na sala grande (40 casas ou mais). Quando não serve, ele aparece desligado e com o motivo ao lado: "Só em casa retangular, por enquanto", "Ponha a porta da rua com a ferramenta Porta", "A casa já tem sub-salas: use Mobiliar a casa".
 2. Na escolha, no topo, **Época** e **Riqueza** (decidem quais tipos aparecem). Embaixo, **Tipo de casa** (Casa de família, Casa de um cômodo só, Casa do mercador, Casa do senhor, Apartamento; só os que servem), com o sugerido marcado. Depois, de 4 a 6 miniaturas, "Planta 1" a "Planta 6", cada uma com paredes, portas e móveis já postos para ESTA casa e uma frase embaixo ("Um corredor leva aos quartos").
