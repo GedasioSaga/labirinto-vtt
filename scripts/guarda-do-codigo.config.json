@@ -17,7 +17,6 @@
       "client/src/lib/mobilia/pecasNovas.ts",
       "client/src/components/icons.tsx",
       "client/src/animacoes/**",
-      "client/src/lib/mobilia/gruposDoObjeto.ts",
       "client/src/texturas/meioTermo/materiais.ts",
       "client/src/carimbos/embutidos.ts",
       "client/src/texturas/embutidas.ts"
