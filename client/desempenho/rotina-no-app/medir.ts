@@ -17,6 +17,9 @@
 // segundo, os envios com `vida` na SAÍDA do mestre (o `invoke('net_send')`, relógio da página) e na chegada à página
 // dela (o quadro do WebSocket, relógio do Node), e o tamanho de cada um depois do gzip; o tique da vida (a sonda); a
 // porta que o mestre abre e fecha 5 vezes por janela, do clique à 1ª mensagem dela com a porta mudada.
+// Cidade viva (17/12/2026): também o TRABALHO de cada quadro (script e desenho do Pixi, a `performance.measure` da sonda
+// em volta do ticker), no mestre e nas jogadoras medidas, os quadros perdidos e os bytes gzip da vida por segundo. A
+// mesa da cidade cheia (`cidadeCheia.ts`, com `--casas 0|10`) é semeada no lugar do `semear.ts` e medida por aqui.
 // `--modo fora`: o mestre fora de foco, 6 min minimizado e 6 min atrás de outra janela, com os robôs andando: o
 // intervalo entre tiques (o `darPasso` embrulhado) e a porta a cada 20 s.
 import { spawn, type ChildProcess } from 'node:child_process'
@@ -90,11 +93,15 @@ function ipDaRede(): string {
 
 // ---------------------------------------------------------------- o que roda nas páginas
 
-/** Quadros (rAF) e tarefas longas. Na jogadora entra antes do script dela; no mestre, logo depois de abrir. */
+/**
+ * Quadros (rAF), tarefas longas e o TRABALHO de cada quadro (Cidade viva: a `performance.measure` 'lab-quadro' que a
+ * sonda do app grava em volta do ticker do Pixi, `src/pixi/sondaDoQuadro.ts`; o nome vai escrito aqui porque esta função
+ * roda na página). Na jogadora entra antes do script dela; no mestre, logo depois de abrir.
+ */
 function coletor(): void {
-  const w = window as unknown as { __des?: { quadros: number[]; longas: number[][] } }
+  const w = window as unknown as { __des?: { quadros: number[]; longas: number[][]; trabalho: number[][] } } // as: campo nosso pendurado no window (sem tipo no DOM)
   if (w.__des !== undefined) return
-  const des = { quadros: [] as number[], longas: [] as number[][] }
+  const des = { quadros: [] as number[], longas: [] as number[][], trabalho: [] as number[][] } // as: só dá o tipo às listas vazias
   w.__des = des
   const laco = (t: number): void => {
     des.quadros.push(t)
@@ -106,6 +113,14 @@ function coletor(): void {
     new PerformanceObserver((l) => {
       for (const e of l.getEntries()) des.longas.push([e.startTime, e.duration])
     }).observe({ type: 'longtask', buffered: true })
+  } catch {
+    // sem a API
+  }
+  try {
+    new PerformanceObserver((l) => {
+      for (const e of l.getEntries()) if (e.name === 'lab-quadro') des.trabalho.push([e.startTime, e.duration])
+      if (des.trabalho.length > 40000) des.trabalho.splice(0, 20000)
+    }).observe({ type: 'measure' })
   } catch {
     // sem a API
   }
@@ -154,15 +169,17 @@ async function marcar(p: Pagina): Promise<Marca> {
 async function trecho(p: Pagina, de: Marca, ate: Marca) {
   const lido = await p.page.evaluate(
     ({ a, b, k }) => {
-      const des = Reflect.get(window, '__des') as { quadros: number[]; longas: number[][] }
+      const des = Reflect.get(window, '__des') as { quadros: number[]; longas: number[][]; trabalho: number[][] } // as: o coletor acima pendurou este formato
       const tempos = des.quadros.filter((t) => t >= a.t && t <= b.t)
       const intervalos = tempos.slice(1).map((t, i) => t - tempos[i])
       const longas = des.longas.filter(([t]) => t >= a.t && t <= b.t).map(([, d]) => d)
+      const trabalho = des.trabalho.filter(([t]) => t >= a.t && t <= b.t).map(([, d]) => d)
       const s = Reflect.get(window, '__labSonda')
       const m = s?.medidasDaVida
       return {
         intervalos,
         longas,
+        trabalho,
         mostrar: (s?.[k]?.mostrarMs ?? []).slice(a.mostrar, b.mostrar) as number[],
         avisos: (s?.[k]?.avisosMs ?? []).slice(a.mostrar, b.mostrar) as number[],
         tique: (m?.tiqueMs ?? []).slice(a.tique, b.tique) as number[],
@@ -176,6 +193,8 @@ async function trecho(p: Pagina, de: Marca, ate: Marca) {
   const dur = ate.t - de.t
   const delta = (n: string): number => ((ate.met.get(n) ?? 0) - (de.met.get(n) ?? 0)) * 1000
   const q = [...lido.intervalos].sort((x, y) => x - y)
+  // Quadro perdido: um intervalo de mais de 1,5 vez o normal da tela (a mediana; 60 Hz ou 144 Hz, tanto faz).
+  const perdidos = lido.intervalos.filter((v) => v > 1.5 * pct(q, 0.5)).length
   return {
     tela: {
       papel: p.papel,
@@ -188,6 +207,10 @@ async function trecho(p: Pagina, de: Marca, ate: Marca) {
       quadro_p95_ms: r1(pct(q, 0.95)),
       quadro_p99_ms: r1(pct(q, 0.99)),
       quadro_max_ms: r1(q[q.length - 1] ?? 0),
+      quadros_perdidos: perdidos,
+      // O trabalho do quadro (script e desenho do Pixi, pela sonda): a medida que conta na cota da Cidade viva.
+      trabalho_do_quadro_ms: resumo(lido.trabalho),
+      trabalho_do_quadro_cru_ms: lido.trabalho.map((d) => Math.round(d * 100) / 100),
       longas_n: lido.longas.length,
       longas_max_ms: r1(Math.max(0, ...lido.longas)),
       longas_ms: lido.longas.map((d) => Math.round(d)),
@@ -378,6 +401,7 @@ function enviosDoTrecho(fio: Fio, saidas: readonly Saida[], tiques: readonly num
     intervalo_entre_saidas: intervalosDaVida(saidasDaVida),
     saida_depois_do_tique_ms: resumo(depoisDoTique.filter(Number.isFinite)),
     vida_gzip_bytes: resumo(comVida.map((e) => e.gzip)),
+    vida_gzip_bytes_por_segundo: Math.round(comVida.reduce((s, e) => s + e.gzip, 0) / Math.max(0.001, (ate - de) / 1000)),
     vida_bruto_bytes: resumo(comVida.map((e) => e.bytes)),
     vida_campo_gzip_bytes: resumo(comVida.map((e) => e.vidaGzip)),
     envios_n: doTrecho.length,
@@ -829,7 +853,7 @@ async function principal(): Promise<void> {
           pico,
           prints: printsDaJanela,
         })
-        diz(`janela ${n}: ${JSON.stringify(trechos.map((x) => [x.tela.nome, x.tela.quadro_p95_ms, x.tela.longas_max_ms]))} tique p95 ${resumo(trechos[0].tique).p95}`)
+        diz(`janela ${n}: ${JSON.stringify(trechos.map((x) => [x.tela.nome, x.tela.quadro_p95_ms, x.tela.trabalho_do_quadro_ms.p95, x.tela.longas_max_ms]))} tique p95 ${resumo(trechos[0].tique).p95}`)
       }
       // O perfil do FIM (10 s depois das janelas, fora da medida): o mestre fica mais pesado com o tempo de mesa,
       // e este perfil, comparado ao do começo (`--perfil`), diz o que cresceu.
