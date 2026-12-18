@@ -20,10 +20,12 @@ import { segmentsIntersect } from '../../collision'
 import { mulberry32 } from '../../dados3d/acaso'
 import { ehMovelDoChao } from '../../doMobilia/catalogo'
 import { createEmptyMap } from '../../mapFactory'
-import { parede, porta, sala } from '../../perigoPlanta.fixture'
+import { ficha, parede, porta, sala } from '../../perigoPlanta.fixture'
 import { assentosDaCena } from '../assentosDaCena'
+import { comFichasMovidas, type FichaComVida, passoDasFichasComVida } from '../fichas'
 import { type Figurante, PASSO_DA_GENTE_MS, virar } from '../tipos'
 import { passoDaGente } from './passo'
+import { comFichasSentadas } from './senta'
 
 const G = 50
 const SEMENTES = 200
@@ -184,4 +186,50 @@ describe('lib/vida/gente/senta: o robô do sentar (Cidade viva, C3)', () => {
     expect(c.levantaram).toBeGreaterThan(SEMENTES)
     expect(parte).toBeGreaterThanOrEqual(0.6)
   }, 900_000)
+})
+
+/**
+ * C5: a ficha com vida cujo dia aponta para a mesa senta no assento livre dela, e tem a prioridade. Todos os assentos
+ * da mesa começam com um figurante sentado; ela anda da porta, toma um, senta olhando a mesa, e quem estava ali levanta.
+ */
+describe('lib/vida/fichas: a ficha com vida senta à mesa do dia dela (Cidade viva, C5)', () => {
+  it('ela toma o assento do figurante, senta olhando a mesa, e ninguém mais fica naquele lugar', () => {
+    const base = taverna(1)
+    // A folga do motor para a ficha de uma casa (`folgaDaParede`), o corpo que `fichas.ts` pede.
+    const corpoDaFicha = 0.4
+    const daMesa = assentosDaCena(base, 'taverna', corpoDaFicha).filter((a) => a.mesa !== undefined)
+    const mesaId = daMesa[0]?.mesa
+    if (mesaId === undefined) throw new Error('a taverna da semente 1 sem assento de mesa para a ficha')
+    const lugaresDaMesa = assentosDaCena(base, 'taverna').filter((a) => a.mesa === mesaId)
+    const sentados: Figurante[] = lugaresDaMesa.map((a, i) => ({ id: i + 1, area: 'g', x: a.ponto.x, y: a.ponto.y, ang: a.olha, angAlvo: null, vel: 1.2, alvo: null, caminho: null, proximo: 0, aguardando: false, esperaAte: 600_000, desisteEm: 0, sentadoEm: { chave: a.chave, ponto: a.ponto, chegada: a.chegada, olha: a.olha, ficaMs: 600_000, fase: 'sentado', desde: 0 } }))
+    const linha = { faz: 'conversa' as const, onde: { t: 'movel' as const, id: mesaId, x: Math.round(daMesa[0]?.chegada.x ?? 0), y: Math.round(daMesa[0]?.chegada.y ?? 0) } }
+    const dona = ficha('dona', 6.5 * G, 9 * G)
+    let map: MapData = { ...base, gente: [{ id: 'g', sala: 'taverna', quantidade: sentados.length, senta: { ...SENTA_LIGADO, quantos: 100 } }], tokens: [{ ...dona, vida: { sala: 'taverna', jeito: 'morador', dia: { dia: linha, tarde: linha, noite: linha } } }] }
+    const motor = motorImediato()
+    const sorte = mulberry32(5)
+    let fichas: ReadonlyMap<string, FichaComVida> = new Map()
+    let figurantes: readonly Figurante[] = sentados
+    let ocupacao: OcupacaoDosAssentos = new Map(sentados.flatMap((f) => (f.sentadoEm === undefined ? [] : [[f.sentadoEm.chave, { tipo: 'figurante', id: f.id }]])))
+    for (let agora = PASSO_DA_GENTE_MS; agora <= 30_000; agora += PASSO_DA_GENTE_MS) {
+      const tique = passoDasFichasComVida({ sceneId: 'c', map, fichas, agora, dtMs: PASSO_DA_GENTE_MS, sorte, motor, paradas: new Set(), assentos: (s, corpo) => assentosDaCena(map, s, corpo) })
+      fichas = tique.fichas
+      map = comFichasMovidas(map, tique.movimentos)
+      const seguradas: Array<readonly [string, string]> = []
+      for (const [id, f] of fichas) if (f.assento !== undefined) seguradas.push([f.assento.chave, id])
+      const passo = passoDaGente({ sceneId: 'c', map, figurantes, proximoId: sentados.length + 1, agora, dtMs: PASSO_DA_GENTE_MS, sorte, motor, assentos: { daSala: (s) => assentosDaCena(map, s), ocupacao: comFichasSentadas(ocupacao, seguradas) } })
+      figurantes = passo.figurantes
+      ocupacao = passo.ocupacao
+    }
+    const estado = fichas.get('dona')
+    const token = map.tokens.find((t) => t.id === 'dona')
+    const lugar = estado?.assento
+    expect(lugar, 'ela segura um assento da mesa').toBeDefined()
+    if (lugar === undefined || token === undefined || estado === undefined) return
+    expect(daMesa.map((a) => a.chave)).toContain(lugar.chave)
+    expect([estado.noLugar, Math.hypot(token.x - lugar.ponto.x, token.y - lugar.ponto.y) < 1, estado.ang], 'sentada no lugar, olhando a mesa').toEqual([true, true, lugar.olha])
+    expect(ocupacao.get(lugar.chave), 'a ocupação diz que é dela').toEqual({ tipo: 'ficha', id: 'dona' })
+    expect(figurantes.filter((f) => f.sentadoEm?.chave === lugar.chave), 'nenhum figurante naquele lugar').toEqual([])
+    // Os outros figurantes da mesa seguem sentados (só o do lugar dela levantou).
+    expect(figurantes.filter((f) => f.sentadoEm?.fase === 'sentado').length).toBe(sentados.length - 1)
+  })
 })

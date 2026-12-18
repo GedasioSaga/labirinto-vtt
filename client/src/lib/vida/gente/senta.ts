@@ -101,6 +101,17 @@ export function assentosNoComeco(figurantes: readonly Figurante[], salaQueSenta:
   return { daSala: fora.daSala, ocupacao, porArea }
 }
 
+/**
+ * C5: a ocupação que entra no passo da gente: a dos figurantes de antes mais as fichas com vida que seguram um assento
+ * agora (`[chave, tokenId]`). A ficha tem a prioridade: o figurante sentado ali levanta em `assentosNoComeco`.
+ */
+export function comFichasSentadas(antes: OcupacaoDosAssentos, fichas: ReadonlyArray<readonly [string, string]>): OcupacaoDosAssentos {
+  if (fichas.length === 0 && ![...antes.values()].some((q) => q.tipo === 'ficha')) return antes
+  const ocupacao = new Map<string, QuemSenta>([...antes].filter(([, q]) => q.tipo === 'figurante'))
+  for (const [chave, id] of fichas) ocupacao.set(chave, { tipo: 'ficha', id })
+  return ocupacao
+}
+
 /** A ocupação que sai do passo: a das fichas e a dos figurantes que ficaram. */
 export function ocupacaoDoFim(a: AssentosNoPasso): OcupacaoDosAssentos {
   return new Map(a.ocupacao)

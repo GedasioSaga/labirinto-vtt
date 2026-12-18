@@ -6,6 +6,7 @@ import { chaveDaLinha, linhaDeAgora, lugarDaHora, lugarFixo, quantosMudamNaHora 
 import { estaCongelada } from '../regras/congelado'
 import { angulosDaCena, conesDasFichasComVida, type ConeDaFicha } from '../lib/vida/cones'
 import { chaveDoFigurante, passoDaGente } from '../lib/vida/gente/passo'
+import { comFichasSentadas } from '../lib/vida/gente/senta'
 import { assentosDaCena } from '../lib/vida/assentosDaCena'
 import { type OcupacaoDosAssentos, SEM_OCUPACAO } from '../regras/vida/assentos'
 import { ALCANCE_DO_TIRO } from '../lib/vida/ouvir'
@@ -267,6 +268,8 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const gente = new Map<string, readonly Figurante[]>()
     // Cidade viva, C3: a ocupação dos assentos de cada cena, de um passo da gente ao outro.
     const assentos = new Map<string, OcupacaoDosAssentos>()
+    // C5: os assentos que as fichas com vida seguram neste tique, por cena (`[chave, tokenId]`).
+    const fichasSentadas = new Map<string, Array<readonly [string, string]>>()
     const cones = new Map<string, readonly ConeDaFicha[]>()
     const avisos = new Map<string, AvisosDaCena>()
     const suspeitas = new Map<string, ReadonlyMap<string, SuspeitaDeUm>>()
@@ -284,13 +287,16 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
       const luta = antes.lutas.get(cena.sceneId)
       const paradasDaCena = luta === undefined ? paradas : new Set([...paradas, ...paradosPelaLuta(cena.map, antes.fichas, luta)])
       if (fichasComVidaDe(cena.map).size > 0) {
-        const tique = passoDasFichasComVida({ sceneId: cena.sceneId, map: cena.map, fichas: antes.fichas, agora, dtMs, sorte: Math.random, motor: motorDosNpcs, paradas: paradasDaCena, periodo, recolhe: alarme.nivel === 'cacada' })
+        const tique = passoDasFichasComVida({ sceneId: cena.sceneId, map: cena.map, fichas: antes.fichas, agora, dtMs, sorte: Math.random, motor: motorDosNpcs, paradas: paradasDaCena, periodo, recolhe: alarme.nivel === 'cacada', assentos: (salaId, corpo) => assentosDaCena(cena.map, salaId, corpo) })
         // Escada do R0.3, degrau 2: a ficha com vida para em pixel inteiro; a posição viaja ao jogador a cada tique.
         const movimentos = tique.movimentos.map((m) => ({ ...m, x: Math.round(m.x), y: Math.round(m.y) }))
         const { portas } = tique
         const depois = movimentos.length > 0 || portas.length > 0 ? comPortasDoNpc(comFichasMovidas(cena.map, movimentos), portas) : cena.map
         if (depois !== cena.map) mudarNaCena(cena.sceneId, (map) => comPortasDoNpc(comFichasMovidas(map, movimentos), portas))
         for (const [tokenId, ficha] of tique.fichas) fichas.set(tokenId, ficha)
+        const sentadas: Array<readonly [string, string]> = []
+        for (const [tokenId, ficha] of tique.fichas) if (ficha.assento !== undefined) sentadas.push([ficha.assento.chave, tokenId])
+        if (sentadas.length > 0) fichasSentadas.set(cena.sceneId, sentadas)
         const antesDosCones = performance.now()
         const daCena = conesDasFichasComVida(depois, angulosDaCena(depois, tique.fichas))
         conesMs += performance.now() - antesDosCones
@@ -355,7 +361,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
       }
       ultimoPassoDaGente.set(cena.sceneId, agora)
       // R1.1: a hora da sessão escala a gente, e ninguém nasce à vista das fichas dos jogadores.
-      const passo = passoDaGente({ sceneId: cena.sceneId, map: cena.map, figurantes, proximoId: proximoFigurante, agora, dtMs: dtDaGente, sorte: Math.random, motor: motorDosNpcs, periodo, aVista: vistaDosJogadores(cena.map, antes.fichasDosJogadores), assentos: { daSala: (salaId) => assentosDaCena(cena.map, salaId), ocupacao: antes.assentos.get(cena.sceneId) ?? SEM_OCUPACAO } })
+      const passo = passoDaGente({ sceneId: cena.sceneId, map: cena.map, figurantes, proximoId: proximoFigurante, agora, dtMs: dtDaGente, sorte: Math.random, motor: motorDosNpcs, periodo, aVista: vistaDosJogadores(cena.map, antes.fichasDosJogadores), assentos: { daSala: (salaId) => assentosDaCena(cena.map, salaId), ocupacao: comFichasSentadas(antes.assentos.get(cena.sceneId) ?? SEM_OCUPACAO, fichasSentadas.get(cena.sceneId) ?? []) } })
       proximoFigurante = passo.proximoId
       if (passo.figurantes.length > 0) gente.set(cena.sceneId, passo.figurantes)
       if (passo.ocupacao.size > 0) assentos.set(cena.sceneId, passo.ocupacao)

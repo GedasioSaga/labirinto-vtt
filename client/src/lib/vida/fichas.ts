@@ -6,6 +6,7 @@ import { raioDaFicha } from '../caminhamento/daFicha'
 import { folgaDaParede } from '../caminhamento/malha'
 import { type MotorDosNpcs, type PortaDoNpc, TiqueDosNpcs } from '../caminhamento/tiqueDosNpcs'
 import { pisoDe } from '../pisos'
+import type { Assento } from '../../regras/vida/assentos'
 import { estaCongelada } from '../../regras/congelado'
 import { chaveDaLinha, ESPERA_NA_RONDA_MS, FORA_DO_LUGAR_CASAS, linhaDeAgora, lugarFixo, pontoDaRondaMaisPerto, pontoDoPasseio } from './dia'
 import { type AjusteDoGuarda, GUARDA, type GuardaAtivo, guardaAndaSozinho, olharEmVolta, passoDoGuardaAtivo, semVolta } from './guarda'
@@ -54,6 +55,19 @@ export interface FichaComVida {
    * `guarda.ts`, o do protótipo). Vale só enquanto a espera é esta (`ate`): outra espera (estranhou, barulho) não balança.
    */
   olhaEmVolta?: { readonly ate: number; readonly base: number }
+  /**
+   * Cidade viva, C5: o assento da mesa do dia dela (`chave` de `regras/vida/assentos.ts`), escolhido ao sair para lá.
+   * Ela anda até a `chegada`, senta no `ponto` olhando para `olha` e o segura enquanto a linha é a mesma. Da sessão.
+   */
+  assento?: AssentoDaFicha
+}
+
+/** Cidade viva, C5: o lugar da ficha com vida na mesa (o pedaço do `Assento` que ela usa). */
+export interface AssentoDaFicha {
+  readonly chave: string
+  readonly ponto: Ponto
+  readonly chegada: Ponto
+  readonly olha: number
 }
 
 export type FichasComVida = ReadonlyMap<string, FichaComVida>
@@ -81,6 +95,11 @@ export interface EntradaDasFichas {
   recolhe?: boolean
   /** R5: os números do olhar que balança (`GUARDA.olharEmVolta*`). Ausente: os de fábrica. */
   ajuste?: AjusteDoGuarda
+  /**
+   * Cidade viva, C5: os assentos de uma sala para um corpo (`assentosDaCena`). Presente, o dia que aponta para uma mesa
+   * (ou um assento) leva ao assento livre dela; ausente, ela fica em pé ao lado, como antes.
+   */
+  assentos?: (salaId: string, corpoCasas: number) => readonly Assento[]
 }
 
 export interface TiqueDasFichas {
@@ -103,11 +122,14 @@ export function passoDasFichasComVida(e: EntradaDasFichas): TiqueDasFichas {
   const fichas = new Map<string, FichaComVida>()
   const mundo = new TiqueDosNpcs(e.motor, e.agora)
   const passo = (e.map.grid * VELOCIDADE_DA_FICHA_COM_VIDA * Math.min(Math.max(e.dtMs, PASSO_DA_VIDA_MS), MAIOR_PASSO_DA_VIDA_MS)) / 1000
+  // C5: os assentos que outra ficha já segura (as de antes; quem escolhe neste tique entra ao escolher).
+  const tomados = new Set<string>()
+  for (const f of e.fichas.values()) if (f.assento !== undefined) tomados.add(f.assento.chave)
   for (const token of e.map.tokens) {
     if (token.vida === undefined) continue
     const antes = e.fichas.get(token.id)
     const linha = linhaDeAgora(token, e.recolhe === true && token.vida.jeito !== undefined && token.vida.jeito !== 'guarda' ? 'noite' : (e.periodo ?? PERIODO_DO_R0))
-    const estado = comALinha(antes ?? { sala: token.vida.sala ?? salaOnde(e.map, token, pisoDe(token)), alvo: null, esperaAte: 0 }, token, linha)
+    const estado = levantaSeSaiu(comALinha(antes ?? { sala: token.vida.sala ?? salaOnde(e.map, token, pisoDe(token)), alvo: null, esperaAte: 0 }, token, linha))
     fichas.set(token.id, estado)
     if (e.paradas.has(token.id) || estaCongelada(token) || estado.parado !== undefined) continue
     if (e.agora < estado.esperaAte) {
@@ -132,7 +154,7 @@ export function passoDasFichasComVida(e: EntradaDasFichas): TiqueDasFichas {
     }
     // R2.3: a ficha com dia vai aonde a hora manda; a sem dia (R0) passeia na sala dela, como antes.
     if (linha !== null) {
-      const dia = passoDoDia(e, mundo, token, linha, estado)
+      const dia = passoDoDia(e, mundo, token, linha, comAssento(e, token, linha, estado, tomados))
       fichas.set(token.id, dia.estado)
       if (dia.movimento !== null) movimentos.push(dia.movimento)
       continue
@@ -215,16 +237,50 @@ function comALinha(estado: FichaComVida, token: Token, linha: LinhaDoDia | null)
   return { ...doGuarda(estado), sala: estado.sala, alvo: null, andarilho: estado.andarilho, esperaAte: 0, ang: estado.ang, linha: chave, ...(estado.vaiVer === undefined ? {} : { vaiVer: estado.vaiVer }), ...(onde.t === 'ronda' ? { iRonda: pontoDaRondaMaisPerto(onde.pontos, token) } : {}) }
 }
 
+/** C5: quem sai da linha do dia (o guarda que corre, quem vai ver um barulho) larga o assento. */
+function levantaSeSaiu(estado: FichaComVida): FichaComVida {
+  if (estado.assento === undefined || (!guardaAndaSozinho(estado) && estado.vaiVer === undefined)) return estado
+  const { assento, ...emPe } = estado
+  return { ...emPe, noLugar: false }
+}
+
+/**
+ * C5: o dia que aponta para uma mesa (ou um assento) leva ao assento livre dela, o mais perto da ficha, para o corpo
+ * dela (a folga do motor). A ficha tem a prioridade: o figurante sentado ali levanta no passo da gente. Sem lugar livre, fica em pé ao lado,
+ * como antes, e tenta de novo a cada espera.
+ */
+function comAssento(e: EntradaDasFichas, token: Token, linha: LinhaDoDia, estado: FichaComVida, tomados: Set<string>): FichaComVida {
+  const { onde } = linha
+  if (e.assentos === undefined || onde.t !== 'movel' || estado.assento !== undefined || e.agora < estado.esperaAte) return estado
+  const sala = salaOnde(e.map, { x: onde.x, y: onde.y }, pisoDe(token))
+  if (sala === null) return estado
+  let melhor: Assento | null = null
+  let perto = Number.POSITIVE_INFINITY
+  // O corpo dela é a folga que o motor guarda da parede (`folgaDaParede`): 0,4 casa na ficha de uma casa.
+  for (const a of e.assentos(sala, folgaDaParede(raioDaFicha(token, e.map.grid), e.map.grid) / e.map.grid)) {
+    if ((a.mesa !== onde.id && a.objeto !== onde.id) || tomados.has(a.chave)) continue
+    const d = Math.hypot(a.chegada.x - token.x, a.chegada.y - token.y)
+    if (d < perto) {
+      melhor = a
+      perto = d
+    }
+  }
+  if (melhor === null) return estado
+  tomados.add(melhor.chave)
+  return { ...estado, alvo: null, noLugar: false, assento: { chave: melhor.chave, ponto: melhor.ponto, chegada: melhor.chegada, olha: melhor.olha } }
+}
+
 /** Um tique da ficha com dia: o alvo da linha, o passo pelo motor dos NPCs e o que fazer ao chegar. */
 function passoDoDia(e: EntradaDasFichas, mundo: TiqueDosNpcs, token: Token, linha: LinhaDoDia, estado: FichaComVida): { estado: FichaComVida; movimento: MovimentoDaVida | null } {
   const { onde } = linha
-  const fixo = lugarFixo(onde)
+  // C5: sentada, o lugar fixo é o assento; a caminho, o alvo é a chegada dele.
+  const fixo = estado.assento?.ponto ?? lugarFixo(onde)
   if (fixo !== null && estado.noLugar === true && Math.hypot(token.x - fixo.x, token.y - fixo.y) <= FORA_DO_LUGAR_CASAS * e.map.grid) {
     const esperaAte = e.agora + ESPERA_NO_LUGAR_MS
     return { estado: { ...estado, esperaAte, ...olhandoEmVolta(linha.faz, esperaAte, estado.olhaEmVolta?.base ?? estado.ang) }, movimento: null }
   }
   const iRonda = estado.iRonda ?? 0
-  const alvo = fixo ?? (onde.t === 'ronda' ? (onde.pontos[iRonda % onde.pontos.length] ?? null) : (estado.alvo ?? (onde.t === 'sala' || onde.t === 'perto' ? pontoDoPasseio(e.map, token, onde, e.sorte) : null)))
+  const alvo = estado.assento?.chegada ?? fixo ?? (onde.t === 'ronda' ? (onde.pontos[iRonda % onde.pontos.length] ?? null) : (estado.alvo ?? (onde.t === 'sala' || onde.t === 'perto' ? pontoDoPasseio(e.map, token, onde, e.sorte) : null)))
   if (alvo === null) return { estado: { ...estado, esperaAte: e.agora + ESPERA_SEM_SALA_MS }, movimento: null }
   const velocidade = token.vida?.jeito === undefined ? VELOCIDADE_DA_FICHA_COM_VIDA : JEITOS[token.vida.jeito].velocidade
   const passo = (e.map.grid * velocidade * Math.min(Math.max(e.dtMs, PASSO_DA_VIDA_MS), MAIOR_PASSO_DA_VIDA_MS)) / 1000
@@ -236,6 +292,11 @@ function passoDoDia(e: EntradaDasFichas, mundo: TiqueDosNpcs, token: Token, linh
   const base: FichaComVida = { ...estado, alvo, andarilho: tique.andarilho, ang, noLugar: false }
   if (tique.situacao !== 'chegou' && tique.situacao !== 'desistiu') return { estado: base, movimento }
   const chegou = tique.situacao === 'chegou'
+  if (chegou && estado.assento !== undefined) {
+    // C5: da chegada ela passa ao lugar (o figurante desliza 0,3 s; a ficha cai inteira, como em todo passo) e olha a mesa.
+    const { ponto, olha } = estado.assento
+    return { estado: { ...semVolta(base), alvo: null, noLugar: true, ang: olha, esperaAte: e.agora + ESPERA_NO_LUGAR_MS }, movimento: { tokenId: token.id, x: ponto.x, y: ponto.y } }
+  }
   // R4.1: quem voltava de uma perseguição chegou à rotina.
   if (chegou) return passoDoDiaAcabado(e, semVolta(base), fixo, linha, iRonda, chegou, movimento)
   return passoDoDiaAcabado(e, base, fixo, linha, iRonda, chegou, movimento)
