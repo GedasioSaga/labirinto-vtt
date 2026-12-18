@@ -123,6 +123,26 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
         - 34 figurantes presos (nascem em quarto de porta fechada);
         - 2 oficinas na pobre moderna.
       - Conselho da folha (volta 1) e P6 (store) começaram às 11:55, em paralelo, como o plano manda.
+    - **Conselho da folha P5, volta 1, 18/12 11:56 (hora do `date`): Executor, Primeiros Princípios e Expansionista APROVA; De Fora e Contrário FALTA.**
+      - O que faltou:
+        - na 31x15 pobre, os anexos ocupam ~70% e a sala é o menor cômodo;
+        - quintal e estábulo murados dentro da casa, sem porta para fora;
+        - porão no térreo;
+        - sala, quarto e jantar vazios;
+        - a pobre moderna quase sem planta;
+        - as 5 plantas de 31x15 com o mesmo esqueleto e o corredor de ponta a ponta.
+      - **P5.1, construindo (11:56):**
+        - anexos com no máximo 40% da área, sem anexo repetido, sala nunca menor que o maior anexo;
+        - estábulo, quintal e porão fora do crescimento dentro da casa;
+        - densidade por variante e por área, com mesa no meio no jantar e no escritório;
+        - a 31x15 com 4 plantas ou mais na 1ª vez, nas 6 combinações;
+        - assento sempre com acesso.
+      - **Em paralelo:** o figurante só nasce e só reserva assento no trecho que alcança com as portas como estão (`lib/vida`).
+      - **Decisão do Claude:** a diversidade das plantas da 31x15 e o corredor de ponta a ponta vão para o P3b. A tela reusa o pintor da folha (chão colorido pelo uso) e mostra o vazio quando não houver planta.
+      - **Ideias para o dono confirmar, sem fazer agora:**
+        - porta dos fundos para estábulo e quintal dentro da casa;
+        - a opção "trancar quartos" (casa gerada vira cenário de invasão ou furto);
+        - a gente nascer pelo uso do cômodo (de dia na sala e na cozinha, à noite no quarto), que é o começo da rotina da V4.
   - **Ok do dono + pedido novo, 17/12 21:41 (hora do `date`), literal:** "Sim faz um prototipo, outra coisa hoje as salas são só salas como se fossem casa de 1 andar, tem como fazer salas que parecem predios? pode fazer no prototipo tambem". Protótipo em `docs/design/imersao/populacao/` (designer-opus), com a aba População e a sala-prédio (andares, fachada, telhado); passa pelo conselho (máx. 3 voltas) antes de ir ao dono.
 
 - **0.6.48 PUBLICADA, 16/12 15:15 (hora do `date`).** O `latest.json` público diz 0.6.48 (pub_date 18:11Z), conferido por fora às 15:17. Ramo `release/0.6.48`: corte `77da1a76b` e bump `da255418d`. Leva os três "Sim" de 14:16 (a tela do mestre sem travadas, a pegada molhada com casas, o elevador nos efeitos do mapa), o conserto da faixa da abertura da vista e os testes atualizados. **Provas:** tsc do app e do e2e com 0 erro; guarda OK; vitest focado 267/267; e2e clima-com-cor 1 passed; `conferir-repo-publico` com "nada bloqueia"; trava da campanha passou; assinatura confere. Disco: começou com 7,1 GB, mínimo de 4,14 GB, fim com 7,7 GB.
