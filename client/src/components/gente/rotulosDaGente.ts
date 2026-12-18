@@ -70,3 +70,15 @@ export const LINHAS_DA_LEGENDA = [
   { marca: 'proibida', texto: 'Hachura vermelha: área proibida' },
   { marca: 'figurante', texto: 'Figura pequena: figurante (sem ficha)' },
 ] as const
+
+// Cidade viva, C6: o Senta no cartão da gente.
+export const SENTA = 'Senta nas cadeiras'
+export const CHANCE_DE_SENTAR = 'Chance de sentar'
+export const QUANTOS_SENTAM = 'Sentados ao mesmo tempo, até'
+export const SENTADO_DE = 'Fica sentado de'
+export const SENTADO_ATE = 'até'
+/** "8 lugares para sentar nesta sala" ou o aviso de que não há nenhum. */
+export function lugaresParaSentar(quantos: number): string {
+  if (quantos === 0) return 'Nenhum lugar para sentar nesta sala. Ponha cadeiras ou bancos (Mobiliar) e a gente senta.'
+  return `${quantos} ${quantos === 1 ? 'lugar' : 'lugares'} para sentar nesta sala. Sem lugar livre, fazem o de sempre.`
+}

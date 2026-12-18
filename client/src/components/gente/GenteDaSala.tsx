@@ -5,9 +5,10 @@
  * do Ctrl+Z (`stores/mapa/fatiaDaGente.ts`); o arrasto de um deslizante vira um passo só.
  */
 import { useEffect, useId, useState } from 'react'
-import { QUANTIDADE_DO_NIVEL, NIVEIS_DA_GENTE, FAZERES_DA_GENTE, VOLTA_MAXIMA_DO_SUSTO, VOLTA_MINIMA_DO_SUSTO } from '../../types/mapa/genteDeFundo'
+import { QUANTIDADE_DO_NIVEL, NIVEIS_DA_GENTE, FAZERES_DA_GENTE, SENTA_LIGADO, TEMPO_MAXIMO_SENTADO_S, TEMPO_MINIMO_SENTADO_S, VOLTA_MAXIMA_DO_SUSTO, VOLTA_MINIMA_DO_SUSTO } from '../../types/mapa/genteDeFundo'
 import { FORCA_MAXIMA_DO_BALANCO, FORCA_MINIMA_DO_BALANCO, LUGARES_DA_GENTE, type AreaDeGente } from '../../types/mapa/vida'
-import { areaDaSala, fazerDaArea, horaDaArea, nivelDaArea, quantosNaHora, sustoDaArea } from '../../lib/vida/gente/area'
+import { areaDaSala, fazerDaArea, horaDaArea, nivelDaArea, quantosNaHora, sentaDaArea, sustoDaArea } from '../../lib/vida/gente/area'
+import { assentosDaCena } from '../../lib/vida/assentosDaCena'
 import { lugarDaSala } from '../../lib/vida/gente/lugar'
 import { PERIODOS } from '../../lib/periodo'
 import { periodoDaSessao, useAdventureStore } from '../../stores/adventureStore'
@@ -63,6 +64,7 @@ export function GenteDaSala({ salaId }: GenteDaSalaProps) {
         <AgoraNaHora area={area} />
       </div>
       <OQueFazem area={area} />
+      <SentaNasCadeiras area={area} salaId={salaId} />
       <div className="lb-gente__acoes">
         <BotaoDeAssustar area={area} />
         <BotaoDoFalo />
@@ -99,6 +101,48 @@ function OQueFazem({ area }: { area: AreaDeGente }) {
         ))}
       </div>
       <p className="lb-field__hint">{R.DICA_DO_FAZER[fazer]}</p>
+    </div>
+  )
+}
+
+/**
+ * O SENTA (Cidade viva, C6): liga por cima do que fazem. Ligado, mostra quantos lugares a sala tem e os 3 valores: a
+ * chance, quantos ao mesmo tempo e o tempo sentado. Cada mudança é um passo do Ctrl+Z; o arrasto, um passo só.
+ */
+function SentaNasCadeiras({ area, salaId }: { area: AreaDeGente; salaId: string }) {
+  const mudar = useMapStore.getState().mudarAreaDeGente
+  const senta = sentaDaArea(area)
+  const lugares = useMapStore((s) => assentosDaCena(s.map, salaId).length)
+  return (
+    <div className="lb-field">
+      <Toggle label={R.SENTA} checked={senta.ligado} onChange={(ligado) => mudar(area.id, { senta: area.senta === undefined ? { ...SENTA_LIGADO, ligado } : { ...senta, ligado } })} />
+      <p className="lb-field__hint">{R.lugaresParaSentar(lugares)}</p>
+      {senta.ligado && (
+        <>
+          <Deslizante rotulo={R.CHANCE_DE_SENTAR} valor={senta.chance} min={0} max={100} passo={10} unidade="%" desligado={false} aoMudar={(chance) => mudar(area.id, { senta: { ...senta, chance } }, 'senta-chance')} />
+          <Deslizante rotulo={R.QUANTOS_SENTAM} valor={senta.quantos} min={0} max={100} passo={5} unidade="%" desligado={false} aoMudar={(quantos) => mudar(area.id, { senta: { ...senta, quantos } }, 'senta-quantos')} />
+          <Deslizante
+            rotulo={R.SENTADO_DE}
+            valor={senta.minS}
+            min={TEMPO_MINIMO_SENTADO_S}
+            max={TEMPO_MAXIMO_SENTADO_S}
+            passo={5}
+            unidade=" s"
+            desligado={false}
+            aoMudar={(minS) => mudar(area.id, { senta: { ...senta, minS, maxS: Math.max(minS, senta.maxS) } }, 'senta-tempo')}
+          />
+          <Deslizante
+            rotulo={R.SENTADO_ATE}
+            valor={senta.maxS}
+            min={TEMPO_MINIMO_SENTADO_S}
+            max={TEMPO_MAXIMO_SENTADO_S}
+            passo={5}
+            unidade=" s"
+            desligado={false}
+            aoMudar={(maxS) => mudar(area.id, { senta: { ...senta, maxS, minS: Math.min(senta.minS, maxS) } }, 'senta-tempo')}
+          />
+        </>
+      )}
     </div>
   )
 }
