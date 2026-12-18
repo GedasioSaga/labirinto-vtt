@@ -11,12 +11,12 @@ import type { ModeloDeInterior, PecaDoModelo, TamanhoEmCasas, VarianteDoInterior
 /** O id da variante de base, a de `modelo.pecas`. */
 export const VARIANTE_DE_BASE = 'base'
 
-/** A sala ideal da base, para a folha das variantes. */
+/** A sala ideal da base, para a folha das variantes e a sala grande, quando o modelo não diz a dele (`ModeloDeInterior.ideal`). */
 const IDEAL_DA_BASE: TamanhoEmCasas = [6, 5]
 
 /** O modelo de base como variante: serve em qualquer sala. */
 export function varianteDeBase(modelo: ModeloDeInterior): VarianteDoInterior {
-  return { id: VARIANTE_DE_BASE, codigo: '', nome: modelo.nome, epoca: modelo.epoca, minimo: [1, 1], ideal: IDEAL_DA_BASE, principal: modelo.principal, pecas: modelo.pecas }
+  return { id: VARIANTE_DE_BASE, codigo: '', nome: modelo.nome, epoca: modelo.epoca, minimo: [1, 1], ideal: modelo.ideal ?? IDEAL_DA_BASE, principal: modelo.principal, pecas: modelo.pecas }
 }
 
 /** A base e as variantes da pesquisa, nessa ordem. A Casa inteira não tem base: só as versões dela (os planos). */

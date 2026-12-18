@@ -159,6 +159,22 @@ export function salaSorteada(semente: number): SalaDeProva {
   return salaDeProva({ nome: `${emL ? 'L' : 'sala'} ${largura}x${altura}, ${portas.length} porta(s)`, pontos, portas })
 }
 
+/**
+ * A sala de um anexo da planta (P4b, 18/12/2026): o retângulo que a planta dá ao cômodo, da sala ideal até o teto de 1,5
+ * vez ela (`maximoDoComodo`), com lado maior até o dobro do menor, de 4 casas para cima, e 1 ou 2 portas (a do corredor e,
+ * às vezes, a do quintal).
+ */
+export function salaDoAnexo(semente: number, ideal: readonly [number, number], nome: string): SalaDeProva {
+  const s = sorteioDaSemente(semente * 6151 + 29)
+  const [de, ate] = [ideal[0] * ideal[1], Math.floor(1.5 * ideal[0] * ideal[1])]
+  const formas: [number, number][] = []
+  for (let w = 4; w <= ate; w += 1) for (let h = 4; h <= w * 2 && w * h <= ate; h += 1) if (w * h >= de && w <= h * 2) formas.push([w, h])
+  const [largura, altura] = formas[Math.floor(s() * formas.length)]
+  const pontos = retangulo(largura, altura)
+  const portas = portasSorteadas(s, pontos).slice(0, 2)
+  return salaDeProva({ nome: `${nome} ${largura}x${altura}, ${portas.length} porta(s)`, pontos, portas })
+}
+
 /** A menor sala da Casa inteira, em casas (`CASAS_PARA_A_CASA_INTEIRA`, repetido aqui para a fixture não importar a regra). */
 const CASAS_DA_CASA_INTEIRA = 96
 

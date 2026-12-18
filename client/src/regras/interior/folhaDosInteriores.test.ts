@@ -371,3 +371,45 @@ it.skipIf(PEDIDO_DO_P4 === undefined)('folha de contato do P4: tapete sob, banhe
   })
   await gravar(t, SAIDA_DO_P4)
 })
+
+/**
+ * A FOLHA DO P4b (parte 5, 18/12/2026: os anexos da casa grande): Estábulo, Paiol e Quintal, uma linha cada, na sala
+ * ideal nas 3 riquezas e no teto da planta (1,5 vez a ideal), Medieval, sem a sala grande (como a planta pede). Sai com
+ * `FOLHA_DO_P4B=1` em `docs/design/cidade-viva/p4b-anexos.png`.
+ */
+const PEDIDO_DO_P4B: unknown = import.meta.env.FOLHA_DO_P4B
+const SAIDA_DO_P4B = '../docs/design/cidade-viva/p4b-anexos.png'
+const ANEXOS_DO_P4B: readonly { modelo: string; teto: readonly [number, number] }[] = [
+  { modelo: 'estabulo', teto: [9, 8] },
+  { modelo: 'paiol', teto: [9, 6] },
+  { modelo: 'quintal', teto: [9, 8] },
+]
+const COLUNAS_DO_P4B: readonly { padrao: 'rico' | 'medio' | 'pobre'; noTeto: boolean }[] = [
+  { padrao: 'pobre', noTeto: false },
+  { padrao: 'medio', noTeto: false },
+  { padrao: 'rico', noTeto: false },
+  { padrao: 'medio', noTeto: true },
+]
+
+it.skipIf(PEDIDO_DO_P4B === undefined)('folha de contato do P4b: estábulo, paiol e quintal', async () => {
+  const alturaDoQuadro = ALTURA_DA_VARIANTE + ALTURA_DO_TEXTO + 12
+  const t = novaTela(MARGEM * 2 + COLUNAS_DO_P4B.length * LARGURA_DA_VARIANTE, MARGEM * 2 + ANEXOS_DO_P4B.length * alturaDoQuadro, FUNDO)
+  ANEXOS_DO_P4B.forEach((ad, m) => {
+    const modelo = modeloDeInterior(ad.modelo)
+    if (modelo === undefined) throw new Error(ad.modelo)
+    COLUNAS_DO_P4B.forEach((col, k) => {
+      const [w, h] = col.noTeto ? ad.teto : varianteDoModelo(modelo, undefined).ideal
+      const sala = salaDeProva({ nome: `${w}x${h}`, pontos: retangulo(w, h), portas: [{ aresta: 2, casa: Math.floor(w / 2) }] })
+      quadro(t, MARGEM + k * LARGURA_DA_VARIANTE, MARGEM + m * alturaDoQuadro, {
+        sala,
+        modelo,
+        opcoes: { semente: 1, epoca: 'medieval', padrao: col.padrao, salaGrande: { ligada: false } },
+        titulo: [`${modelo.nome} ${w}X${h} ${col.padrao}${col.noTeto ? ' (teto)' : ''}`],
+        largura: LARGURA_DA_VARIANTE,
+        altura: ALTURA_DA_VARIANTE,
+        letras: 43,
+      })
+    })
+  })
+  await gravar(t, SAIDA_DO_P4B)
+})

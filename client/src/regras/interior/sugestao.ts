@@ -44,6 +44,15 @@ const PALAVRAS: readonly (readonly [string, string])[] = [
   ['armazem', 'deposito'],
   ['despensa', 'deposito'],
   ['porao', 'deposito'],
+  // Os anexos da casa grande (P4b da parte 5, 18/12/2026).
+  ['estabulo', 'estabulo'],
+  ['cocheira', 'estabulo'],
+  ['cavalarica', 'estabulo'],
+  ['paiol', 'paiol'],
+  ['celeiro', 'paiol'],
+  ['quintal', 'quintal'],
+  ['jardim', 'quintal'],
+  ['patio', 'quintal'],
   ['sala', 'salaDeEstar'],
 ]
 

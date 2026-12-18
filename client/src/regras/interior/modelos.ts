@@ -1,6 +1,7 @@
 import type { LadoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
 import type { TipoMobilia } from '../../lib/mobilia/tipos'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
+import { ESTABULO, PAIOL, QUINTAL } from './modelos/anexos'
 import { BANHEIRO, COZINHA, QUARTO, SALA_DE_ESTAR } from './modelos/casa'
 import { CASA_INTEIRA } from './modelos/casaInteira'
 import { DEPOSITO, LOJA, TAVERNA } from './modelos/comercio'
@@ -212,6 +213,11 @@ export interface ModeloDeInterior {
   readonly pecas: readonly PecaDoModelo[]
   /** O `id` do modelo das sub-salas, quando o modelo tem um (a cela da delegacia, o quarto da estalagem). */
   readonly subSala?: string
+  /**
+   * A sala ideal da variante de base (a sala grande e a folha das variantes medem por ela); ausente = 6x5. Os anexos do
+   * P4b (`modelos/anexos.ts`) são maiores: o estábulo de 8x6 com a regra de 6x5 virava sala grande a partir de 61 casas.
+   */
+  readonly ideal?: TamanhoEmCasas
   /** As variantes da pesquisa (`modelos/variantes/`). As `pecas` e a `principal` daqui são a variante de base. */
   readonly variantes?: readonly VarianteDoInterior[]
   /**
@@ -221,7 +227,10 @@ export interface ModeloDeInterior {
   readonly casaInteira?: boolean
 }
 
-/** Os 12 modelos da primeira leva (I2), na ordem dos cartões. Os dados moram em `modelos/`. */
+/**
+ * Os modelos, na ordem dos cartões: os 12 da primeira leva (I2) e os 3 anexos da casa grande (P4b da parte 5: Estábulo,
+ * Paiol e Quintal). Os dados moram em `modelos/`.
+ */
 export const MODELOS_DE_INTERIOR: readonly ModeloDeInterior[] = [
   QUARTO,
   SALA_DE_ESTAR,
@@ -235,6 +244,9 @@ export const MODELOS_DE_INTERIOR: readonly ModeloDeInterior[] = [
   CELA,
   TEMPLO,
   DEPOSITO,
+  ESTABULO,
+  PAIOL,
+  QUINTAL,
 ]
 
 /** O modelo pelo `id` (a Casa inteira também), ou `undefined`. */

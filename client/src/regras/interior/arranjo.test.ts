@@ -5,7 +5,8 @@ import { BIT_DO_LADO, cantosDoObjeto, doMundoAoQuadro, LADOS, noPoligono, OPOSTO
 import { dividirEmZonas, recortesDasZonas } from './zonas'
 import { MODELOS_DE_INTERIOR, modeloDeInterior, type ModeloDeInterior, type PecaDoModelo } from './modelos'
 import { EPOCAS, PADROES_DA_ZONA } from '../../types/mapa/epoca'
-import { formaDeL, retangulo, salaDeProva, salaGrandeSorteada, salaSorteada, type SalaDeProva } from './salasDeProva.fixture'
+import { formaDeL, retangulo, salaDeProva, salaDoAnexo, salaGrandeSorteada, salaSorteada, type SalaDeProva } from './salasDeProva.fixture'
+import { ESTABULO, PAIOL, QUINTAL } from './modelos/anexos'
 import { ehMovelDoChao } from '../../lib/doMobilia/catalogo'
 import type { RegionPoint } from '../../types/map'
 import { tocaACaixa } from './paredeTorta'
@@ -367,15 +368,85 @@ function medirEncostado(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Ar
   else exemplo(`cozinha com ${soltas.length} bancada(s) fora da parede e ${linhas} linha(s) (${rentes.map((k) => arranjo.pecas[k].peca).join(' ')})`)
 }
 
-describe('arranjo dos interiores (I1 e I2, os 12 modelos)', () => {
-  it('teste 1, nunca bloqueia porta: 200 sementes, 12 modelos nas 2 épocas e 3 padrões, salas de 3x3 a 20x20 e em L, de 1 a 4 portas; e a Casa inteira em salas de 96 casas para cima', () => {
+/**
+ * OS ANEXOS DO P4b (parte 5, 18/12/2026): Estábulo, Paiol e Quintal, na sala que a planta dá a eles (da ideal ao teto de
+ * 1,5 vez, `salaDoAnexo`), sem a sala grande, como a planta pede. Metas escritas antes de codar: pelo menos 4 peças, 0
+ * defeitos do teste 1 (nada cruzando parede, nada sobreposto, toda porta e toda chegada alcançáveis) e a densidade (casas
+ * com móvel que não é de chão ÷ casas da sala) entre 15% e 45%; o quintal, aberto, entre 10% e 35%.
+ */
+interface MedidaDoAnexo {
+  arranjos: number
+  menosPecas: number
+  densidades: number[]
+  maiorVazio: number
+  defeitos: number
+  exemplos: string[]
+}
+
+const ANEXOS: readonly ModeloDeInterior[] = [ESTABULO, PAIOL, QUINTAL]
+const FAIXA_DA_DENSIDADE: Readonly<Record<string, readonly [number, number]>> = { estabulo: [0.15, 0.45], paiol: [0.15, 0.45], quintal: [0.1, 0.35] }
+
+/** A densidade (as casas que um móvel que não é de chão cobre ÷ as casas livres da sala) e o lado do maior quadrado vazio. */
+function densidadeEVazio(g: GradeDaSala, arranjo: Arranjo): { densidade: number; vazio: number } {
+  const cheia = new Uint8Array(g.dentro.length)
+  for (const p of arranjo.pecas) {
+    if (ehMovelDoChao(p.tipo)) continue
+    for (const i of casasDoMovel(g, cantosNaGrade(g, p))) if (i >= 0) cheia[i] = 1
+  }
+  let casas = 0
+  let comMovel = 0
+  let vazio = 0
+  const lado = new Int32Array(g.dentro.length)
+  for (let i = 0; i < g.dentro.length; i += 1) {
+    if (g.dentro[i] === 0 || g.ocupada[i] === 1) continue
+    casas += 1
+    if (cheia[i] === 1) {
+      comMovel += 1
+      continue
+    }
+    const c = i % g.colunas
+    lado[i] = c === 0 || i < g.colunas ? 1 : 1 + Math.min(lado[i - 1], lado[i - g.colunas], lado[i - g.colunas - 1])
+    vazio = Math.max(vazio, lado[i])
+  }
+  return { densidade: casas === 0 ? 0 : comMovel / casas, vazio }
+}
+
+function medirAnexo(semente: number, modelo: ModeloDeInterior, m: MedidaDoAnexo): void {
+  const epocas = modelo.epoca === 'ambas' ? EPOCAS : [modelo.epoca]
+  const epoca = epocas[semente % epocas.length]
+  const padrao = PADROES_DA_ZONA[semente % 3]
+  const sala = salaDoAnexo(semente, varianteDoModelo(modelo, undefined).ideal, modelo.nome)
+  const g = gradeDaSala(sala.mapa, sala.salaId)
+  if (g === null) throw new Error(sala.nome)
+  const a = arranjar(g, modelo, { semente, epoca, padrao, salaGrande: { ligada: false } })
+  const d = conferir(sala, modelo, a)
+  const { densidade, vazio } = densidadeEVazio(g, a)
+  const [min, max] = FAIXA_DA_DENSIDADE[modelo.id]
+  const defeitos = Object.values(d).reduce((s, n) => s + n, 0)
+  m.arranjos += 1
+  m.menosPecas = Math.min(m.menosPecas, a.pecas.length)
+  m.densidades.push(densidade)
+  m.maiorVazio = Math.max(m.maiorVazio, vazio)
+  m.defeitos += defeitos
+  if ((defeitos > 0 || a.pecas.length < 4 || densidade < min || densidade > max) && m.exemplos.length < 6) {
+    m.exemplos.push(`${sala.nome} ${epoca} ${padrao} semente ${semente}: ${a.pecas.length} peças (${a.pecas.map((p) => p.tipo).join(' ')}), ${Math.round(densidade * 100)}%, faltou ${JSON.stringify(a.faltou)}, ${JSON.stringify(d)}`)
+  }
+}
+
+describe('arranjo dos interiores (I1 e I2, os 15 modelos com os anexos do P4b)', () => {
+  it('teste 1, nunca bloqueia porta: 200 sementes, 15 modelos nas 2 épocas e 3 padrões, salas de 3x3 a 20x20 e em L, de 1 a 4 portas; a Casa inteira em salas de 96 casas para cima; e os 3 anexos na sala que a planta dá a eles', () => {
     const total: Defeitos = { fora: 0, sobreposta: 0, chaoSobMovel: 0, naFaixa: 0, portaSemCaminho: 0, semChegada: 0 }
     const exemplos: string[] = []
     let pecas = 0
     const versoes = new Set<string>()
     const divisas = { pares: 0, comCostas: 0, desencontradas: 0 }
     const enc: Encostado = { tapetes: 0, tapetesSoltos: 0, camas: 0, camasNaParede: 0, camasSos: 0, camasSosNaParede: 0, banhos: 0, banhosNoCanto: 0, cozinhas: 0, cozinhasEmLinha: 0, exemplos: [] }
+    const anexos = new Map(ANEXOS.map((m): [string, MedidaDoAnexo] => [m.id, { arranjos: 0, menosPecas: Number.POSITIVE_INFINITY, densidades: [], maiorVazio: 0, defeitos: 0, exemplos: [] }]))
     for (let semente = 1; semente <= 200; semente += 1) {
+      for (const anexo of ANEXOS) {
+        const m = anexos.get(anexo.id)
+        if (m !== undefined) medirAnexo(semente, anexo, m)
+      }
       const sala = salaSorteada(semente)
       // A Casa inteira só aparece na sala de 96 casas livres para cima: a dela é outra, do mesmo sorteio.
       const casa = salaGrandeSorteada(semente)
@@ -403,6 +474,18 @@ describe('arranjo dos interiores (I1 e I2, os 12 modelos)', () => {
     }
     const { exemplos: foraDoLugar, ...numeros } = enc
     console.info(`encostado (P4): ${JSON.stringify(numeros)}`)
+    for (const [id, m] of anexos) {
+      const ds = [...m.densidades].sort((x, y) => x - y)
+      const pct = (v: number | undefined): number => Math.round((v ?? 0) * 100)
+      console.info(`anexo ${id} (P4b): ${m.arranjos} arranjos, menos peças ${m.menosPecas}, densidade ${pct(ds[0])}% a ${pct(ds[ds.length - 1])}% (mediana ${pct(ds[Math.floor(ds.length / 2)])}%), maior vazio ${m.maiorVazio}x${m.maiorVazio}, defeitos ${m.defeitos}`)
+      const [min, max] = FAIXA_DA_DENSIDADE[id]
+      expect(m.exemplos, `anexo ${id}`).toEqual([])
+      expect(m.arranjos).toBe(200)
+      expect(m.menosPecas, `anexo ${id}`).toBeGreaterThanOrEqual(4)
+      expect(m.defeitos, `anexo ${id}`).toBe(0)
+      expect(ds[0], `anexo ${id}`).toBeGreaterThanOrEqual(min)
+      expect(ds[ds.length - 1], `anexo ${id}`).toBeLessThanOrEqual(max)
+    }
     expect(exemplos).toEqual([])
     expect(total).toEqual({ fora: 0, sobreposta: 0, chaoSobMovel: 0, naFaixa: 0, portaSemCaminho: 0, semChegada: 0 })
     expect(pecas).toBeGreaterThan(200 * 12 * 2)
