@@ -1,22 +1,21 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 18/12/2026 07:36.
+Atualizado em 18/12/2026 07:51.
 
 ## Frente atual: Cidade viva (desde 17/12)
 - **Objetivo:** os 7 pedidos da cidade viva (o PEDIDOS a partir de 17/12 22:31; plano em `docs/planos/cidade-viva/PLANO.md` + as partes 1 a 4), em versões V1 a V6. Depois disso, a fila do Foundry (5, 7, 8, 10, 11, 13, 14), com no máximo 3 conselhos e 3 testes por item, ordem do dono das 17/12 23:50.
 - **Estado:** a **V1 (interiores prontos) foi PUBLICADA como 0.6.49** (18/12, 03:19 a 03:31). Ela traz o Mobiliar na ficha Interior, 12 modelos, 69 versões, a Casa inteira para sala grande, a Sala grande, o Trocar seguro e os Ajustes. O código está em `client/src/regras/interior/` e `client/src/components/interior/`, com a fatia `stores/mapa/fatiaDoInterior.ts`. O conselho passou pelas 3 voltas e a 3ª aprovou. A C2 (regra de sentar, `regras/vida/assentos.ts`) está pronta para a V2. A LISTA do M7 (cena do crime) está na volta 2 em `docs/planos/cidade-viva/lote-M7/LISTA.md`; o desenho espera a V3 e a pasta `texturas/meioTermo/moveis/` limpa.
 - **0.6.50 PUBLICADA** em 18/12, das 04:31 às 04:44 (`tmp/rel-0.6.50/publicar-r1.log` com saída 0 e o `latest.json` dizendo 0.6.50). Ela traz "Meus arranjos", a estrela que guarda a receita em `Adventure.arranjos` e entra no teste da campanha, e os acertos da Casa inteira (`9c0d1b7f6`). O teto do vazio passou para 8x8, decisão a confirmar com o dono jogando.
-- **V2 (gente senta + categorias + época) pronta; 0.6.51 sendo publicada desde as 07:36 de 18/12 (hora do log)** (ramo `release/0.6.51`, scripts em `tmp/rel-0.6.51/`).
+- **V2 (gente senta + categorias + época) PUBLICADA como 0.6.51** (18/12, das 07:36 às 07:50 pelo log; o `latest.json` diz 0.6.51) (ramo `release/0.6.51`, scripts em `tmp/rel-0.6.51/`).
   - Senta: o código está em `lib/vida/gente/senta.ts`, `lib/vida/assentosDaCena.ts`, `pixi/gente/` e no cartão `components/gente/GenteDaSala.tsx`. A área nova nasce com o Senta ligado (`stores/mapa/fatiaDaGente.ts`).
   - Loja com lojista: `regras/interior/modelos/`.
   - Categorias: `lib/mobilia/doGrupoDoObjeto/`. Época: `lib/mobilia/epocaDoObjeto.ts`.
   - Conselho: volta 1 FALTA (Loja sem assento), volta 2 com 2 APROVA, volta 3 APROVA.
   - Desempenho: o conserto do contorno está em 123aac396, e a medida em `docs/desempenho/cidade-viva/C3b-senta.json`. A cota valeu sobre a base medida na mesma hora; a decisão está no PEDIDOS.
 - **Próximos passos:**
-  1. Conferir a 0.6.51: `tmp/rel-0.6.51/orquestra.log` com R1 FIM exit=0 e o `latest.json` com 0.6.51. Depois, remover as 3 junções e só então o worktree `..\labirinto-release`.
-  2. Esperar o dono jogar a 0.6.49 a 0.6.51 e ajustar só os números (o teto do vazio de 8x8, chance, quantos e tempo do Senta).
-  3. A V3 do PLANO (onda 3). Leva junto os quadros perdidos do mestre: a pista é `pixi/fichas/entradaDaFicha.ts:93`.
-  4. O desenho do M7, quando a V3 chegar e a pasta `moveis/` estiver limpa.
+  1. Esperar o dono jogar a 0.6.49 a 0.6.51 e ajustar só os números (o teto do vazio de 8x8, chance, quantos e tempo do Senta).
+  2. A V3 do PLANO (onda 3). Leva junto os quadros perdidos do mestre: a pista é `pixi/fichas/entradaDaFicha.ts:93`.
+  3. O desenho do M7, quando a V3 chegar e a pasta `moveis/` estiver limpa.
 - **Critério de pronto da V1 (cumprido):**
   - o conselho aprovou (volta 3);
   - os tipos do app e do e2e passam na cópia limpa;
