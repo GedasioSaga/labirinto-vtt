@@ -1,7 +1,7 @@
 import type { MapData, Prop, Region } from '../../types/map'
 import { criarMovel } from '../../lib/doMobilia/catalogo'
 import type { FaltaDoArranjo } from './arranjo'
-import { trocarOsMoveis, type CitadoQueFicou, type ListasDeFora } from './citados'
+import { tirarOsSoltos, trocarOsMoveis, type CitadoQueFicou, type ListasDeFora } from './citados'
 import type { PecaPosta } from './colocacao'
 import { gradeDaSala, noPoligono } from './gradeDaSala'
 import { modeloDeInterior } from './modelos'
@@ -24,7 +24,10 @@ export interface PedidoDoInterior {
   readonly vez: number
   /** O "Outro": sorteia outro arranjo do mesmo modelo, diferente do da vez atual. */
   readonly outro?: boolean
-  /** Os móveis que o clique anterior desta escolha pôs: saem antes (o Outro e a troca de modelo não somam). */
+  /**
+   * Os móveis que o clique anterior desta escolha pôs: saem antes (o Outro e a troca de modelo não somam), pelo filtro
+   * do Trocar (`tirarOsSoltos`): o que ganhou uso no meio fica e vai a `ficaram`.
+   */
   readonly tirarAntes?: readonly string[]
   readonly opcoes?: OpcoesDaSaida
   readonly fora?: ListasDeFora
@@ -43,7 +46,10 @@ export interface ResultadoDoInterior<M extends MapData = MapData> {
   readonly postos: readonly string[]
   /** Os soltos que o "Trocar" tirou (os do clique anterior desta escolha não contam). */
   readonly tirados: readonly string[]
-  /** Os citados que o "Trocar" deixou, com quem os cita. */
+  /**
+   * O que ficou e vai ao aviso: os citados que o "Trocar" deixou, com quem os cita, e os do clique anterior que ganharam
+   * uso no meio (o citado com quem o cita; o que guarda algo, sem citação). Cada um uma vez só.
+   */
   readonly ficaram: readonly CitadoQueFicou[]
   readonly faltou: readonly FaltaDoArranjo[]
   /** A variante que o arranjo usou (`Arranjo.variante`; `base` = as peças do modelo). As peças de `faltou` são as dela. */
@@ -73,9 +79,13 @@ export function mobiliarSala<M extends MapData>(map: M, pedido: PedidoDoInterior
   if (sala === undefined || sala.room === undefined) return { ...vazio, recusa: 'sem-sala' }
   const modelo = modeloDeInterior(pedido.modeloId)
   if (modelo === undefined) return { ...vazio, recusa: 'sem-modelo' }
-  const sai = new Set(pedido.tirarAntes ?? [])
-  const base: M = sai.size === 0 || !map.props.some((p) => sai.has(p.id)) ? map : { ...map, props: map.props.filter((p) => !sai.has(p.id)) }
+  // Os do clique anterior saem pelo filtro do Trocar: o que ganhou uso no meio (citado, ou com algo dentro) fica.
+  const doCliqueAnterior = tirarOsSoltos(map, pedido.tirarAntes ?? [], pedido.fora)
+  const base = doCliqueAnterior.map
   const troca = pedido.modo === 'trocar' ? trocarOsMoveis(base, sala.id, pedido.fora) : { map: base, tirados: [], ficaram: [] }
+  // O citado do clique anterior que ficou também passa pelo Trocar: entra no aviso uma vez só.
+  const jaAvisados = new Set(doCliqueAnterior.ficaram.map((f) => f.propId))
+  const ficaram = [...doCliqueAnterior.ficaram, ...troca.ficaram.filter((f) => !jaAvisados.has(f.propId))]
   const grade = gradeDaSala(troca.map, sala.id)
   if (grade === null) return { ...vazio, recusa: 'sem-casa' }
   const opcoes = pedido.opcoes ?? {}
@@ -88,7 +98,7 @@ export function mobiliarSala<M extends MapData>(map: M, pedido: PedidoDoInterior
     vez,
     postos: moveis.map((m) => m.id),
     tirados: troca.tirados,
-    ficaram: troca.ficaram,
+    ficaram,
     faltou: arranjo.faltou,
     ...(arranjo.variante === undefined ? {} : { variante: arranjo.variante }),
   }

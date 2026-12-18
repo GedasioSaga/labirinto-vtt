@@ -150,3 +150,27 @@ export function trocarOsMoveis<M extends MapData>(map: M, salaId: string, fora: 
   const sai = new Set(tirados)
   return { map: { ...map, props: map.props.filter((p) => !sai.has(p.id)) }, tirados, ficaram }
 }
+
+/**
+ * Tira os móveis `ids` (os que o clique anterior da escolha pôs) pelo filtro do Trocar: sai só o solto que ninguém
+ * cita. A escolha fica aberta sem modal, então entre dois cliques o mestre pode ligar a cadeira ao dia de uma ficha ou
+ * pôr algo no baú; esse fica no mesmo lugar e volta em `ficaram`, para o aviso: o citado com quem o cita, o que guarda
+ * algo (conteúdo, item, trava, grupo salvo) sem citação. Id que já não está no mapa não conta.
+ */
+export function tirarOsSoltos<M extends MapData>(map: M, ids: readonly string[], fora: ListasDeFora = {}): TrocaDaSala & { readonly map: M } {
+  const pedidos = new Set(ids)
+  const deles = map.props.filter((p) => pedidos.has(p.id))
+  if (deles.length === 0) return { map, tirados: [], ficaram: [] }
+  const citados = quemCita(map, fora)
+  const emGrupo = idsEmGrupo(map)
+  const tirados: string[] = []
+  const ficaram: CitadoQueFicou[] = []
+  for (const p of deles) {
+    const citacoes = citados.get(p.id)
+    if (citacoes === undefined && ehMovelSolto(p, emGrupo)) tirados.push(p.id)
+    else ficaram.push({ propId: p.id, tipo: p.mobilia ?? null, citacoes: citacoes ?? [] })
+  }
+  if (tirados.length === 0) return { map, tirados, ficaram }
+  const sai = new Set(tirados)
+  return { map: { ...map, props: map.props.filter((p) => !sai.has(p.id)) }, tirados, ficaram }
+}
