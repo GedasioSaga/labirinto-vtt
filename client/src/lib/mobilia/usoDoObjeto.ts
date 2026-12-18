@@ -31,6 +31,8 @@ export type PapelDoUso = 'assento' | 'mesa' | 'balcao'
  *   encosto serve dos dois lados compridos; a banqueta redonda, de todos.
  * - `mesa`: os lados em que cabe gente sentada (a mesa encostada na parede só tem a frente livre).
  * - `balcao`: o lado do freguês (quem serve fica do lado oposto).
+ * A frente é a da vista de cima. A cadeira de vista `lado` é desenhada de perfil e a tabela não diz o lado dela.
+ * Os `lugares` contam na pegada de partida (`tamanhoPadrao`); o banco esticado senta mais.
  */
 export type UsoDoObjeto =
   | {
@@ -39,11 +41,74 @@ export type UsoDoObjeto =
       readonly lugares: number
       readonly frente: readonly LadoDoObjeto[]
     }
-  | { readonly papel: 'mesa'; readonly frente: readonly LadoDoObjeto[] }
-  | { readonly papel: 'balcao'; readonly frente: readonly LadoDoObjeto[] }
+  | {
+      readonly papel: 'mesa' | 'balcao'
+      readonly frente: readonly LadoDoObjeto[]
+      /**
+       * Quantos sentam nos assentos que já vêm desenhados na peça (os banquinhos da mesa de jogo, os bancos da mesa
+       * de pátio, as banquetas do balcão de taverna), na `frente`. Ausente = nenhum: a mesa pede cadeiras em volta.
+       */
+      readonly lugares?: number
+    }
 
-/** A tabela: uma linha por tipo que senta ou apoia. Os dados entram na etapa C1 (os 28 tipos da parte 1). */
-export const USO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, UsoDoObjeto>>> = {}
+const SUL: readonly LadoDoObjeto[] = ['sul']
+const NORTE_E_SUL: readonly LadoDoObjeto[] = ['norte', 'sul']
+const LESTE_E_OESTE: readonly LadoDoObjeto[] = ['leste', 'oeste']
+
+/** Assento de um lugar com o encosto em cima (a cadeira e as irmãs): olha para o sul. */
+const CADEIRA: UsoDoObjeto = { papel: 'assento', lugares: 1, frente: SUL }
+/** Mesa solta no chão, sem assento desenhado: senta-se de todo lado. */
+const MESA_SOLTA: UsoDoObjeto = { papel: 'mesa', frente: LADOS_DO_OBJETO }
+
+/**
+ * A tabela: uma linha por tipo que senta ou apoia, os 28 tipos numerados da parte 1 (C1). A frente de cada um saiu do
+ * desenho (`texturas/meioTermo/moveis/<tipo>.ts`): o encosto e o espaldar ficam em cima, a frente do balcão é a beira
+ * de baixo. A `mesaComComputador` continua `trabalha` (`lib/vida/jeitos/moveis.ts`) e entra aqui só com o lote M1.
+ */
+export const USO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, UsoDoObjeto>>> = {
+  // Assentos (1 a 16).
+  cadeira: CADEIRA,
+  cadeiraDeEspaldarAlto: CADEIRA,
+  cadeiraRemendada: CADEIRA,
+  cadeiraDePlastico: CADEIRA,
+  cadeiraGiratoria: CADEIRA,
+  cadeiraDeFerro: CADEIRA,
+  // Os postes e o encosto em cima, a gaveta das brasas na frente.
+  cadeiraDeInterrogatorio: CADEIRA,
+  // O disco de três pés, sem encosto.
+  banqueta: { papel: 'assento', lugares: 1, frente: LADOS_DO_OBJETO },
+  poltrona: CADEIRA,
+  tronoReal: CADEIRA,
+  sofa: { papel: 'assento', lugares: 2, frente: SUL },
+  // Sem encosto: senta-se de um lado ou do outro, de costas para a mesa.
+  bancoCorrido: { papel: 'assento', lugares: 3, frente: NORTE_E_SUL },
+  bancoDePraca: { papel: 'assento', lugares: 2, frente: SUL },
+  bancoDeTronco: { papel: 'assento', lugares: 2, frente: NORTE_E_SUL },
+  // A laje sem encosto, mas o desenho diz que a frente é a beira de baixo (o lugar gasto de sentar).
+  bancoDePedra: { papel: 'assento', lugares: 2, frente: SUL },
+  // A fileira inteira olha para baixo, onde fica o altar.
+  bancosDeCapela: { papel: 'assento', lugares: 3, frente: SUL },
+  // Mesas (17 a 26).
+  mesa: MESA_SOLTA,
+  mesaQuadrada: MESA_SOLTA,
+  mesaRedonda: MESA_SOLTA,
+  mesaDeCaixote: MESA_SOLTA,
+  mesaDeFerro: MESA_SOLTA,
+  // Os dois bancos presos à armação, um em cima e um embaixo.
+  mesaDePatio: { papel: 'mesa', frente: NORTE_E_SUL, lugares: 4 },
+  // Os dois banquinhos desenhados, a oeste e a leste.
+  mesaDeJogo: { papel: 'mesa', frente: LESTE_E_OESTE, lugares: 2 },
+  // Os lugares postos correm pelos dois lados compridos.
+  mesaDeBanquete: { papel: 'mesa', frente: NORTE_E_SUL },
+  // A escrivaninha: o livro aberto se lê de baixo, e o carcereiro senta ao sul.
+  mesaDoCarcereiro: { papel: 'mesa', frente: SUL },
+  // Presa na parede do fundo (em cima), com o banquinho chumbado na frente.
+  mesinhaDeCela: { papel: 'mesa', frente: SUL, lugares: 1 },
+  // Balcões (27 e 28): o freguês fica embaixo.
+  balcao: { papel: 'balcao', frente: SUL },
+  // As banquetas altas na frente, uma por casa.
+  balcaoDeTaverna: { papel: 'balcao', frente: SUL, lugares: 3 },
+}
 
 /** O uso do tipo, ou `undefined` quando ele não senta nem apoia (a maioria do catálogo). */
 export function usoDoObjeto(tipo: TipoMobilia): UsoDoObjeto | undefined {

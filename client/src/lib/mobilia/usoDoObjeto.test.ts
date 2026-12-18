@@ -1,0 +1,58 @@
+/**
+ * A TABELA DE USO (Cidade viva, C1): os 28 tipos numerados da parte 1, cada um com o papel, os lugares e uma frente
+ * de lados sem repetição. A lista abaixo é a da `PARTE-1-PREDIO-E-ASSENTO.md`, na mesma ordem.
+ */
+import { describe, expect, it } from 'vitest'
+import type { TipoMobilia } from './tipos'
+import { LADOS_DO_OBJETO, USO_DO_OBJETO, usoDoObjeto, type PapelDoUso } from './usoDoObjeto'
+
+const DA_PARTE_1: ReadonlyArray<readonly [TipoMobilia, PapelDoUso, number | undefined]> = [
+  ['cadeira', 'assento', 1],
+  ['cadeiraDeEspaldarAlto', 'assento', 1],
+  ['cadeiraRemendada', 'assento', 1],
+  ['cadeiraDePlastico', 'assento', 1],
+  ['cadeiraGiratoria', 'assento', 1],
+  ['cadeiraDeFerro', 'assento', 1],
+  ['cadeiraDeInterrogatorio', 'assento', 1],
+  ['banqueta', 'assento', 1],
+  ['poltrona', 'assento', 1],
+  ['tronoReal', 'assento', 1],
+  ['sofa', 'assento', 2],
+  ['bancoCorrido', 'assento', 3],
+  ['bancoDePraca', 'assento', 2],
+  ['bancoDeTronco', 'assento', 2],
+  ['bancoDePedra', 'assento', 2],
+  ['bancosDeCapela', 'assento', 3],
+  ['mesa', 'mesa', undefined],
+  ['mesaQuadrada', 'mesa', undefined],
+  ['mesaRedonda', 'mesa', undefined],
+  ['mesaDeCaixote', 'mesa', undefined],
+  ['mesaDeFerro', 'mesa', undefined],
+  ['mesaDePatio', 'mesa', 4],
+  ['mesaDeJogo', 'mesa', 2],
+  ['mesaDeBanquete', 'mesa', undefined],
+  ['mesaDoCarcereiro', 'mesa', undefined],
+  ['mesinhaDeCela', 'mesa', 1],
+  ['balcao', 'balcao', undefined],
+  ['balcaoDeTaverna', 'balcao', 3],
+]
+
+describe('a tabela de uso (C1)', () => {
+  it('tem exatamente os 28 tipos da parte 1, com o papel e os lugares da lista e uma frente de lados válidos', () => {
+    expect(DA_PARTE_1).toHaveLength(28)
+    expect(Object.keys(USO_DO_OBJETO).sort()).toEqual(DA_PARTE_1.map(([tipo]) => tipo).sort())
+    for (const [tipo, papel, lugares] of DA_PARTE_1) {
+      const uso = usoDoObjeto(tipo)
+      expect(uso?.papel, tipo).toBe(papel)
+      expect(uso?.lugares, tipo).toBe(lugares)
+      const frente = uso?.frente ?? []
+      expect(frente.length, tipo).toBeGreaterThan(0)
+      expect(new Set(frente).size, tipo).toBe(frente.length)
+      for (const lado of frente) expect(LADOS_DO_OBJETO, tipo).toContain(lado)
+    }
+    // Fora da tabela não senta nem apoia: a cama, o caixote, a mesa com computador (entra só com o M1).
+    expect(usoDoObjeto('catre')).toBeUndefined()
+    expect(usoDoObjeto('caixa')).toBeUndefined()
+    expect(usoDoObjeto('mesaComComputador')).toBeUndefined()
+  })
+})
