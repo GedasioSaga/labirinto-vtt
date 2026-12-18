@@ -431,13 +431,39 @@ function cabeca(q: CanvasRenderingContext2D, t: Traje, pele: string, cabelo: str
   chapeu(q, t)
 }
 
+/** O boneco sentado: o corpo desce um pouco e encolhe, e os joelhos aparecem na frente (Cidade viva, C4). */
+const DESCIDA_SENTADO = 0.07
+const ESCALA_SENTADO = 0.9
+
+/**
+ * A cara `cara` SENTADA (Cidade viva, C4): os joelhos na roupa escurecida, e por cima o mesmo boneco, mais baixo e um
+ * pouco menor. Sem a sombra cheia: quem está sentado fica em cima da cadeira, que já tem a dela.
+ */
+export function desenharBonecoSentado(q: CanvasRenderingContext2D, lugar: LugarDaGente, cara: number): void {
+  const t = trajeDe(lugar, cara)
+  q.fillStyle = tom(t.roupa, -0.35)
+  q.strokeStyle = contorno(t.roupa)
+  q.lineWidth = 0.03
+  for (const lado of [-1, 1]) {
+    q.beginPath()
+    q.ellipse(lado * 0.065, 0.2, 0.055, 0.07, 0, 0, VOLTA)
+    q.fill()
+    q.stroke()
+  }
+  q.save()
+  q.translate(0, DESCIDA_SENTADO)
+  q.scale(ESCALA_SENTADO, ESCALA_SENTADO)
+  desenharBoneco(q, lugar, cara, false)
+  q.restore()
+}
+
 /** Desenha a cara `cara` (0 a 39) do lugar, com a origem no ponto da ficha e 1 unidade = 1 casa. */
-export function desenharBoneco(q: CanvasRenderingContext2D, lugar: LugarDaGente, cara: number): void {
+export function desenharBoneco(q: CanvasRenderingContext2D, lugar: LugarDaGente, cara: number, comSombra = true): void {
   const t = trajeDe(lugar, cara)
   const pele = escolha(PELES, Math.floor(cara / 8))
   const cabelo = escolha(CABELOS, cara * 5 + Math.floor(cara / 8))
   const jeito = jeitoDoCabelo(cara)
-  sombraNoChao(q)
+  if (comSombra) sombraNoChao(q)
   if (t.capa !== null) capa(q, t.capa)
   // O cabelo comprido cai nas costas, atrás dos ombros.
   if (jeito === 'longo' && t.chapeu !== 'capuz' && t.chapeu !== 'elmo') {

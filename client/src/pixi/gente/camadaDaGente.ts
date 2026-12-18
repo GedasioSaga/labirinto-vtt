@@ -30,6 +30,8 @@ export interface PessoaNoDesenho {
   readonly x: number
   readonly y: number
   readonly aparencia: number
+  /** Cidade viva, C4: sentado numa cadeira (o boneco sentado, sem balanço). Ausente = em pé. */
+  readonly sentado?: boolean
 }
 
 /** Um cone de guarda: `[ox, oy, x1, y1, x2, y2, ...]` em px de mundo, a ponta primeiro. */
@@ -142,6 +144,8 @@ interface Pessoa extends Deslize {
   forca: number
   /** A aparência do fio: escolhe a textura de novo quando o zoom troca o tamanho do carimbo. */
   aparencia: number
+  /** Cidade viva, C4: sentado (a textura sentada, sem balanço). */
+  sentado: boolean
 }
 
 interface MarcaViva extends Omit<Deslize, 'andando'> {
@@ -222,7 +226,7 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
     ladoDaMarca = lados.marca
     ladoPedido = null
     trocasDeCarimbo += 1
-    for (const p of pessoas.values()) p.sprite.texture = texturaDoBoneco(p.aparencia, ladoDoBoneco)
+    for (const p of pessoas.values()) p.sprite.texture = texturaDoBoneco(p.aparencia, ladoDoBoneco, p.sentado)
     for (const m of marcas.values()) m.sprite.texture = texturasDasMarcas(ladoDaMarca)[m.sinal]
   }
   /**
@@ -286,7 +290,7 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
       const x = p.deX + (p.paraX - p.deX) * k
       const y = p.deY + (p.paraY - p.deY) * k
       // Anda enquanto desliza; a velocidade (casas/s) dá o ritmo do passo e o lado para onde o corpo pende.
-      const andando = p.andando && k < 1
+      const andando = p.andando && k < 1 && !p.sentado
       const porS = casa > 0 && p.duracao > 0 ? 1000 / (casa * p.duracao) : 0
       const pose = passoNoQuadro(p.passo, {
         dtMs,
@@ -340,7 +344,8 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
     for (const p of lista) {
       vistos.add(p.id)
       const antes = pessoas.get(p.id)
-      const textura = texturaDoBoneco(p.aparencia, ladoDoBoneco)
+      const sentado = p.sentado === true
+      const textura = texturaDoBoneco(p.aparencia, ladoDoBoneco, sentado)
       const forca = lerAparencia(p.aparencia).forcaDoBalanco
       if (antes === undefined) {
         const sprite = novoBoneco()
@@ -348,10 +353,11 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
         sprite.scale.set(escala)
         sprite.position.set(p.x, p.y)
         sprite.rotation = 0
-        pessoas.set(p.id, { sprite, deX: p.x, deY: p.y, paraX: p.x, paraY: p.y, desde: t, andando: false, duracao: cadenciaDaGente, passo: novoPasso(p.id), forca, aparencia: p.aparencia })
+        pessoas.set(p.id, { sprite, deX: p.x, deY: p.y, paraX: p.x, paraY: p.y, desde: t, andando: false, duracao: cadenciaDaGente, passo: novoPasso(p.id), forca, aparencia: p.aparencia, sentado })
         continue
       }
       antes.sprite.texture = textura
+      antes.sentado = sentado
       antes.sprite.scale.set(escala)
       antes.forca = forca
       antes.aparencia = p.aparencia

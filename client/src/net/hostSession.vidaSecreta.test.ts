@@ -832,3 +832,37 @@ describe('hostSession: o alarme, o nível da cena e a luta não vazam (R4.3 e R4
     for (const segredo of ['alarme', 'alcance', 'cacada', 'p-sino-cofre']) expect(json, segredo).not.toContain(segredo)
   })
 })
+
+/**
+ * QUEM ESTÁ SENTADO SEM VAZAR (Cidade viva, C4): os figurantes escondidos (no cofre, na tenda, no beco e na outra cena)
+ * estão todos sentados. A mesa com eles manda as mesmas mensagens, nos mesmos instantes, da mesa sem eles. Na praça, um
+ * dos três à vista está sentado: a Ana recebe o número dele em `vida.sentados`, e é um dos números da gente dela. Nada
+ * do assento (a chave, a chegada, o tempo) vai.
+ */
+describe('hostSession: quem está sentado chega à jogadora só pelo recorte (Cidade viva, C4)', () => {
+  const sentar = (f: Figurante): Figurante => ({ ...f, sentadoEm: { chave: `cadeira-${f.id}#0`, ponto: { x: f.x, y: f.y }, chegada: { x: f.x, y: f.y + 25 }, olha: 1, ficaMs: 60_000, fase: 'sentado', desde: 0 } })
+  const comUmSentado = (t: number): Figurante[] => aVista(t).map((f) => (f.id === 1 ? sentar(f) : f))
+  const semEles = mesa({ gente: (t) => ({ praca: comUmSentado(t), outra: [] }), difunde: SO_QUANDO_MUDA })
+
+  it.each([...Object.keys(ESCONDIDOS), 'tudo junto'])('figurante sentado %s: as mensagens e os instantes são os da mesa sem ele', (caso) => {
+    const escondidos = ESCONDIDOS[caso] ?? TODOS_OS_ESCONDIDOS
+    const comEles = mesa({ gente: (t) => ({ praca: [...escondidos(t).praca.map(sentar), ...comUmSentado(t)], outra: escondidos(t).outra.map(sentar) }), difunde: A_CADA_TIQUE })
+    expect(comEles.length).toBe(semEles.length)
+    comEles.forEach((e, i) => expect(e, `mensagem ${i}`).toEqual(semEles[i]))
+  })
+
+  it('controle: o sentado à vista chega como um dos números da gente dela, e nada do assento vai', () => {
+    const vidas = genteDaAna(semEles)
+    expect(vidas.length).toBeGreaterThan(1)
+    for (const v of vidas) {
+      expect(v.sentados).toHaveLength(1)
+      const numeros = v.gente.map(([n]) => n)
+      for (const n of v.sentados ?? []) expect(numeros).toContain(n)
+    }
+    const json = JSON.stringify(semEles)
+    for (const segredo of ['cadeira-', 'chegada', 'ficaMs', 'sentadoEm']) expect(json).not.toContain(segredo)
+    // Sensível: sem ninguém sentado, o campo não sai.
+    const ninguem = mesa({ gente: (t) => ({ praca: aVista(t), outra: [] }), difunde: SO_QUANDO_MUDA })
+    expect(JSON.stringify(ninguem)).not.toContain('sentados')
+  })
+})

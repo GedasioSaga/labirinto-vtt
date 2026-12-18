@@ -52,7 +52,8 @@ export function vidaDoMestreNoDesenho(sceneId: string, map: MapData): VidaNoDese
   // A roupa do lugar e o balanço de cada área: a mesma conta do recorte da jogadora (`genteParaJogador`).
   const desenhos = desenhoDasAreas(map)
   return {
-    gente: (gente.get(sceneId) ?? []).map((f) => ({ id: f.id, x: f.x, y: f.y, aparencia: aparenciaDoFigurante(f.id, desenhos.get(f.area)) })),
+    // Cidade viva, C4: o sentado de fato ganha o boneco sentado (o deslize até a cadeira ainda é o boneco em pé).
+    gente: (gente.get(sceneId) ?? []).map((f) => ({ id: f.id, x: f.x, y: f.y, aparencia: aparenciaDoFigurante(f.id, desenhos.get(f.area)), sentado: f.sentadoEm?.fase === 'sentado' })),
     cones: (cones.get(sceneId) ?? []).map((c) => c.pontos),
     marcas: marcasDaCena(map, avisos, sceneId),
     ondas,

@@ -18,6 +18,11 @@ export type { FiguranteNoFio }
 
 export interface VidaNoFio extends AvisosDaVidaNoFio {
   gente: FiguranteNoFio[]
+  /**
+   * Cidade viva, C4: os números (de `gente`) de quem está sentado; a página desenha o boneco sentado. Ausente = ninguém
+   * sentado. Campo à parte (nunca um 6º número do figurante: o leitor da página derruba item com outro tamanho).
+   */
+  sentados?: number[]
   /** R5.2: a furtividade da ficha dela (`regras/vida/furtividade.ts`). Ausente = desligada ou sem ficha na cena. */
   fu?: FurtividadeNoFio
 }
@@ -47,6 +52,8 @@ export interface AvisosDaVidaNaTela {
   readonly ondas: readonly { readonly coluna: number; readonly linha: number; readonly largura: number; readonly alcance: number; readonly custos: readonly number[] }[]
   /** R5.2: a furtividade da ficha dela; ausente = nada a mostrar. */
   readonly furtividade?: FurtividadeNoFio
+  /** Cidade viva, C4: os números dos figurantes sentados (`VidaNoFio.sentados`); ausente = ninguém sentado. */
+  readonly sentados?: readonly number[]
 }
 
 /** Teto do que o leitor do jogador aceita: acima do teto de 80 por cena, com folga. */

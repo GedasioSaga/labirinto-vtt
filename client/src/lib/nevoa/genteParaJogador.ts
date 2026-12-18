@@ -69,6 +69,11 @@ export interface EntradaDaGenteParaJogador {
 export interface GenteDaJogadora {
   /** A lista inteira à vista dela, em ordem de número. Vazia = ninguém à vista. */
   lista: FiguranteNoFio[]
+  /**
+   * Cidade viva, C4: os números (da `lista`) de quem está sentado, em ordem. Só sai de quem já passou pelo recorte: é
+   * sempre parte da lista à vista. Nunca o assento, a reserva, o tempo sentado nem quem vai sentar.
+   */
+  sentados: number[]
   numeros: NumerosDaGente
 }
 
@@ -94,7 +99,10 @@ export function genteParaJogador(e: EntradaDaGenteParaJogador): GenteDaJogadora 
   const desenhos = desenhoDasAreas(mapa)
   const lista = aVista.map((f): FiguranteNoFio => [porFigurante.get(f.id) ?? 0, noFio(f.x, mapa.grid), noFio(f.y, mapa.grid), anguloNoFio(f.ang), aparenciaDoFigurante(f.id, desenhos.get(f.area))])
   lista.sort((a, b) => a[0] - b[0])
-  return { lista, numeros: { porFigurante, aposentados } }
+  // Sentado de fato (o `sentado` de `lib/vida/gente/senta.ts`, sem puxar a regra do assento para o recorte).
+  const sentados = aVista.filter((f) => f.sentadoEm?.fase === 'sentado').map((f) => porFigurante.get(f.id) ?? 0)
+  sentados.sort((a, b) => a - b)
+  return { lista, sentados, numeros: { porFigurante, aposentados } }
 }
 
 /** O teste de "ela vê este figurante agora", com as contas do mapa feitas uma vez. */

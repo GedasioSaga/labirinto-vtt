@@ -136,7 +136,7 @@ export function criarVidaNoHost(ctx: ContextoDaVidaNoHost) {
       }
     }
     const mapa = floorMapOf(playerId, scene.map)
-    const { lista, numeros } = genteParaJogador({
+    const { lista, sentados, numeros } = genteParaJogador({
       gente: scene.gente ?? [],
       mapa,
       vista: view,
@@ -162,6 +162,8 @@ export function criarVidaNoHost(ctx: ContextoDaVidaNoHost) {
     if (lembradas.size > 0) ondasMandadas.set(playerId, lembradas)
     else ondasMandadas.delete(playerId)
     const vida: VidaNoFio = { gente: lista, ...alem.avisos }
+    // Cidade viva, C4: quem está sentado, só entre os números que ela já recebe (o recorte é o da `lista`).
+    if (sentados.length > 0) vida.sentados = sentados
     // R5.2: a furtividade da ficha DELA nesta cena (a primeira que tem tela), nunca a de outra jogadora.
     const fu = furtivaDela(playerId, scene)
     if (fu !== undefined) vida.fu = fu

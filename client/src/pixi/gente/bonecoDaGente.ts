@@ -1,7 +1,7 @@
 import { CanvasSource, Rectangle, Texture } from 'pixi.js'
 import { CARAS_DO_FIGURANTE, lerAparencia } from '../../lib/vida/gente/aparencia'
 import type { LugarDaGente } from '../../types/mapa/vida'
-import { desenharBoneco } from './desenhoDoBoneco'
+import { desenharBoneco, desenharBonecoSentado } from './desenhoDoBoneco'
 
 /**
  * O BONECO DA GENTE DE FUNDO: o figurante do protótipo aprovado (`docs/design/imersao/rotina/arte.js`, `figurante`),
@@ -75,7 +75,7 @@ function novaTela(largura: number, altura: number): { tela: HTMLCanvasElement; q
 }
 
 /** Os 40 bonecos de um lugar, num atlas só, com a célula de `px` px. Sem canvas (teste), todos são `Texture.WHITE`. */
-function atlasDoLugar(lugar: LugarDaGente, px: number): readonly Texture[] {
+function atlasDoLugar(lugar: LugarDaGente, px: number, sentado: boolean): readonly Texture[] {
   const linhas = Math.ceil(CARAS_DO_FIGURANTE / COLUNAS_DO_ATLAS)
   const atlas = novaTela(COLUNAS_DO_ATLAS * px, linhas * px)
   if (atlas === null) return Array.from({ length: CARAS_DO_FIGURANTE }, () => Texture.WHITE)
@@ -86,7 +86,8 @@ function atlasDoLugar(lugar: LugarDaGente, px: number): readonly Texture[] {
     q.translate((cara % COLUNAS_DO_ATLAS) * px, Math.floor(cara / COLUNAS_DO_ATLAS) * px)
     q.scale(escala, escala)
     q.translate(0.45, 0.47)
-    desenharBoneco(q, lugar, cara)
+    if (sentado) desenharBonecoSentado(q, lugar, cara)
+    else desenharBoneco(q, lugar, cara)
     q.restore()
   }
   // Sem mipmap: a célula já tem o tamanho da tela. O mipmap tirava a média do atlas de 64 px e borrava o contorno.
@@ -124,18 +125,21 @@ function guardado<T>(guarda: Map<number, T>, px: number, fazer: () => T, largar:
 }
 
 const atlasProntos = new Map<LugarDaGente, Map<number, readonly Texture[]>>()
+/** Cidade viva, C4: o atlas SENTADO de cada lugar só nasce quando alguém daquele lugar senta. */
+const atlasSentados = new Map<LugarDaGente, Map<number, readonly Texture[]>>()
 const marcasProntas = new Map<number, Readonly<Record<SinalDaMarca, Texture>>>()
 
-/** A textura do boneco de uma aparência do fio, com o lado de `px` px na tela (`degrauDoCarimbo`). */
-export function texturaDoBoneco(aparencia: number, px: number): Texture {
+/** A textura do boneco de uma aparência do fio, com o lado de `px` px na tela (`degrauDoCarimbo`); `sentado`, a dele sentado. */
+export function texturaDoBoneco(aparencia: number, px: number, sentado = false): Texture {
   const { lugar, cara } = lerAparencia(aparencia)
-  let doLugar = atlasProntos.get(lugar)
+  const prontos = sentado ? atlasSentados : atlasProntos
+  let doLugar = prontos.get(lugar)
   if (doLugar === undefined) {
     doLugar = new Map()
-    atlasProntos.set(lugar, doLugar)
+    prontos.set(lugar, doLugar)
   }
   const lado = degrauDoCarimbo(px)
-  const atlas = guardado(doLugar, lado, () => atlasDoLugar(lugar, lado), soltar)
+  const atlas = guardado(doLugar, lado, () => atlasDoLugar(lugar, lado, sentado), soltar)
   return atlas[cara] ?? Texture.WHITE
 }
 

@@ -56,6 +56,7 @@ export function criarGenteNaCena(opcoes: { pai: Container; ticker: Pick<Ticker, 
         ondas.push({ id: proximaOnda, coluna: o.coluna, linha: o.linha, largura: o.largura, altura, custo: Float32Array.from(o.custos), alcance: o.alcance })
         proximaOnda += 1
       }
+      const sentados = new Set(avisos?.sentados ?? [])
       const porId = new Map(map.tokens.map((t) => [t.id, t]))
       const marcas: MarcaNoDesenho[] = []
       for (const m of avisos?.marcas ?? []) {
@@ -63,7 +64,8 @@ export function criarGenteNaCena(opcoes: { pai: Container; ticker: Pick<Ticker, 
         if (t !== undefined) marcas.push({ id: m.tokenId, x: t.x, y: t.y, sinal: m.sinal })
       }
       const vida: VidaNoDesenho = {
-        gente: (gente ?? []).map(([n, x, y, , aparencia]) => ({ id: n, x: x * porCasa, y: y * porCasa, aparencia })),
+        // Cidade viva, C4: o número que veio em `vida.sentados` ganha o boneco sentado.
+        gente: (gente ?? []).map(([n, x, y, , aparencia]) => ({ id: n, x: x * porCasa, y: y * porCasa, aparencia, sentado: sentados.has(n) })),
         cones: (avisos?.cones ?? []).map((c) => c.map((v) => v * porCasa)),
         marcas,
         ondas,
