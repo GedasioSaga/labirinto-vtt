@@ -77,6 +77,17 @@ export type MaterialDaParede =
 /** Preferência da PRÓXIMA parede na ferramenta: o traço de hoje ou a textura do material escolhido. Não vai para o mapa. */
 export type AcabamentoDaParede = 'linhas' | 'textura'
 
+/**
+ * A MARCA DA PLANTA na parede (Cidade viva, parte 5, `docs/planos/cidade-viva/PARTE-5-PLANTA.md` §5): a parede de
+ * dentro que a planta da casa pôs. `casa` é o id da Sala; `assinatura` é o resumo do que a planta pôs (as pontas, a
+ * porta e as travas, nunca o `door.open` nem o estilo), feito por `regras/interior/planta/paredes.ts`. "Tirar a
+ * planta" tira só a parede com a casa certa e a assinatura que confere: a que o dono mudou fica.
+ */
+export interface MarcaDaPlantaNaParede {
+  casa: string
+  assinatura: string
+}
+
 export interface Wall extends NoPiso, NaCamada {
   id: string
   x1: number
@@ -215,4 +226,12 @@ export interface Wall extends NoPiso, NaCamada {
    * com desenho que não existe sai na leitura (`lib/mapFile.ts`).
    */
   desenhoId?: string
+  /**
+   * A PLANTA DA CASA (`MarcaDaPlantaNaParede`): a parede que a planta pôs dentro da casa. Não usa `regionId` de
+   * propósito: vinculada, arrastar a divisória moveria a casa inteira. Só do mestre: o recorte da jogadora tira o
+   * campo (`lib/nevoa/pecasParaJogador.ts`, `wallForPlayer`), e copiar, colar e duplicar o tiram
+   * (`lib/entityClone.ts`). Ausente = parede comum, inclusive em mapa de antes; torta sai na leitura
+   * (`lib/doMapFile/marcasDaPlanta.ts`).
+   */
+  planta?: MarcaDaPlantaNaParede
 }

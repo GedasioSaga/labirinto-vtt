@@ -186,6 +186,34 @@ export interface Region extends PlayerSecret, NoPiso, NaCamada {
   hidden?: boolean
   /** SALA EM DUAS CORES: o lado de lá da reta com a segunda cor (`lib/regionSplit.ts`). `undefined` = uma cor só. */
   split?: RegionSplit
+  /**
+   * A PLANTA DA CASA (`PlantaDaCasa`): o que a casa é, para a População e a rotina saberem onde fica o quarto e a
+   * cozinha. Só a planta grava. Só do mestre: o recorte da jogadora tira o campo (`lib/nevoa/pecasParaJogador.ts`,
+   * `regionForPlayer`), e copiar, colar e duplicar o tiram (`lib/entityClone.ts`; a cópia da cena inteira o mantém).
+   * Ausente = sala sem planta, inclusive em mapa de antes; torta sai na leitura (`lib/doMapFile/marcasDaPlanta.ts`).
+   */
+  planta?: PlantaDaCasa
+}
+
+/**
+ * Um cômodo da planta: a `ancora` é a casa de menor índice dele na grade da casa (0 a `MAX_CASAS_DE_LADO`²,
+ * `regras/interior/gradeDaSala.ts`), o id estável enquanto as paredes não mudam; o `uso` diz o que ele é
+ * (`quarto`, `cozinha`, `banheiro`, `salaDeEstar`, `corredor`, `hall`, `patio`...).
+ */
+export interface ComodoDaPlanta {
+  ancora: number
+  uso: string
+}
+
+/**
+ * A planta da casa na Sala (Cidade viva, parte 5, `docs/planos/cidade-viva/PARTE-5-PLANTA.md` §5): o tipo de casa, a
+ * estratégia, a vez da escolha e os cômodos (teto de 40). O gancho da V4.
+ */
+export interface PlantaDaCasa {
+  tipo: string
+  estrategia: string
+  vez: number
+  comodos: ComodoDaPlanta[]
 }
 
 /** Direção da reta que divide a sala: em pé (|), deitada (—) ou diagonal (/). */

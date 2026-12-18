@@ -254,8 +254,28 @@ function boneco(id: string, nome: string, characterId: string | null, x: number,
 function cenaDaVila(): MapData {
   // Largura e altura em px (20 x 16 casas de 64).
   const mapa = createEmptyMap('map_vila', 'Vila Foosha', 1280, 1024, 64)
-  return { ...mapa, regions: [PORAO_QUE_INUNDA], tokens: [boneco('t_luffy', 'Luffy', 'p_luffy', 96, 96), boneco('t_nami', 'Nami', 'p_nami', 224, 96)] }
+  return { ...mapa, regions: [PORAO_QUE_INUNDA, CASA_COM_PLANTA], walls: PAREDES_DA_PLANTA, props: [CAMA_DA_PLANTA], tokens: [boneco('t_luffy', 'Luffy', 'p_luffy', 96, 96), boneco('t_nami', 'Nami', 'p_nami', 224, 96)] }
 }
+
+/**
+ * A PLANTA DA CASA (Cidade viva, parte 5, P0): a casa da Vila com a planta (tipo, estratégia, vez e cômodos), a
+ * divisória de dentro com a porta (marca e assinatura em cada pedaço) e a cama posta pela planta vão e voltam.
+ */
+const CASA_COM_PLANTA: MapData['regions'][number] = {
+  id: 'r_casa',
+  points: [{ x: 64, y: 320 }, { x: 576, y: 320 }, { x: 576, y: 576 }, { x: 64, y: 576 }],
+  tag: 'sala',
+  fillColor: '#5a4a3a',
+  fillPattern: 'solid',
+  data: {},
+  room: { shape: 'rect', name: 'Casa do Jorge' },
+  planta: { tipo: 'familia', estrategia: 'corredorReto', vez: 2, comodos: [{ ancora: 0, uso: 'salaDeEstar' }, { ancora: 4, uso: 'quarto' }] },
+}
+const PAREDES_DA_PLANTA: MapData['walls'] = [
+  { id: 'w_divisoria', x1: 320, y1: 320, x2: 320, y2: 416, blocksLight: true, blocksMove: true, door: null, wallKind: 'interior', planta: { casa: 'r_casa', assinatura: 'a1b2c3d4' } },
+  { id: 'w_porta_do_quarto', x1: 320, y1: 416, x2: 320, y2: 480, blocksLight: true, blocksMove: true, door: { open: false, locked: false, kind: 'normal' }, wallKind: 'interior', planta: { casa: 'r_casa', assinatura: 'e5f6a7b8' } },
+]
+const CAMA_DA_PLANTA: MapData['props'][number] = { id: 'p_cama_da_planta', src: '', x: 384, y: 448, width: 64, height: 128, linkedMapPath: null, mobilia: 'catre', planta: { casa: 'r_casa' } }
 
 /** A SALA QUE INUNDA (6a): o porão da Vila, onde o mestre põe a água que sobe. */
 const PORAO_QUE_INUNDA: MapData['regions'][number] = {
@@ -770,6 +790,11 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(mapaDaCenaDeFundo(MASMORRA).rastros, 'os rastros da cena voltam com cada tipo, a duração, o limiar e as casas da pegada molhada').toEqual(RASTROS_DA_MASMORRA)
     expect(mapaDaCenaDeFundo(MASMORRA).tokens.find((t) => t.id === 't_goblin')?.semRastro, 'a ficha que não deixa rastro').toBe(true)
     expect(mapaDaCenaDeFundo(MASMORRA).regions, 'o som da sala (som pela porta) volta com o abafa, o texto e o vazamento').toEqual([OFICINA_QUE_MARTELA])
+    const vilaReaberta = useMapStore.getState().map
+    expect(
+      [vilaReaberta.regions.find((r) => r.id === CASA_COM_PLANTA.id)?.planta, ...PAREDES_DA_PLANTA.map((p) => vilaReaberta.walls.find((w) => w.id === p.id)?.planta), vilaReaberta.props.find((p) => p.id === CAMA_DA_PLANTA.id)?.planta],
+      'a planta da casa (a sala, a divisória com a porta e a cama) volta igual',
+    ).toEqual([CASA_COM_PLANTA.planta, ...PAREDES_DA_PLANTA.map((p) => p.planta), CAMA_DA_PLANTA.planta])
     expect(useMapStore.getState().map.aguas?.find((a) => a.id === idDaEnchente)?.enchente, 'a sala que inunda volta parada no nível guardado').toEqual(enchenteGravada)
     expect(useMapStore.getState().map.plataformas?.find((p) => p.id === idDaPlataforma), 'a plataforma volta igual').toEqual(plataformaGravada)
     const vistaReaberta = { andar: useMapStore.getState().map.andar, retrato: useMapStore.getState().map.retrato, ladoDeFora: useMapStore.getState().map.ladoDeFora, aberturas: useMapStore.getState().map.aberturas }

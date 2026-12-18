@@ -74,6 +74,7 @@ import { readConveyors } from './conveyors'
 import { limparMaterialDaEscada } from './materialDaEscada'
 import { desafiosDoArquivo, documentosDoArquivo } from './doMapFile/desafiosDoArquivo'
 import { lerPinoDoArquivo, semNotaDoMestre } from './doMapFile/pinoDoArquivo'
+import { movelComPlantaDoArquivo, paredeComPlantaDoArquivo, salaComPlantaDoArquivo } from './doMapFile/marcasDaPlanta'
 
 export { lerMinigameDoArquivo } from './doMapFile/minigamesDoArquivo'
 
@@ -532,16 +533,17 @@ function deserializeMapFields(json: string): MapData {
     // GRADE DE PRISÃO (`Wall.grade`, Meio-Termo): só `true` volta (`gradeDoArquivo`).
     // FEITIO (`Wall.feitio`, Desenhado): só `'linha'` volta (`feitioDoArquivo`).
     // MATERIAL (`Wall.material`): só o do catálogo volta (`materialDoArquivo`).
-    walls: entityList(parsed.walls).map((w) => semCamadaTorta(materialDoArquivo(feitioDoArquivo(gradeDoArquivo({
+    // A PLANTA DA CASA (`Wall.planta`, `Region.planta`, `Prop.planta`): marca torta sai, a peça fica (`doMapFile/marcasDaPlanta.ts`).
+    walls: entityList(parsed.walls).map((w) => paredeComPlantaDoArquivo(semCamadaTorta(materialDoArquivo(feitioDoArquivo(gradeDoArquivo({
       ...w,
       door: w.door ? doorFromFile(w.door) : null,
-    }))))),
+    })))))),
     lights: entityList(parsed.lights).map(lightFromFile).map(semCamadaTorta),
     // inalterado — `room` ausente fica undefined (região comum); o ângulo do
     // giro da sala passa como veio, desde que seja número (`roomRotationFromFile`)
     // SOM PELA PORTA (`regras/somPelaPorta.ts`): som de sala torto some e a sala fica calada.
     regions: entityList(parsed.regions).map((r) =>
-      lerSomDaSalaDoArquivo(semCamadaTorta(roomChamineFromFile(roomRoofLayerFromFile(roomRoofStyleFromFile(roomLabelStyleFromFile(roomVisionRadiusFromFile(roomFaccaoFromFile(roomSeeThroughFromFile(roomDarkFromFile(roomTextsFromFile(roomRotationFromFile({ ...r, fillColor: r.fillColor ?? '#3a7ad0', fillPattern: r.fillPattern ?? 'solid' })))))))))))),
+      salaComPlantaDoArquivo(lerSomDaSalaDoArquivo(semCamadaTorta(roomChamineFromFile(roomRoofLayerFromFile(roomRoofStyleFromFile(roomLabelStyleFromFile(roomVisionRadiusFromFile(roomFaccaoFromFile(roomSeeThroughFromFile(roomDarkFromFile(roomTextsFromFile(roomRotationFromFile({ ...r, fillColor: r.fillColor ?? '#3a7ad0', fillPattern: r.fillPattern ?? 'solid' }))))))))))))),
     ),
     // MUDA de cru para .map(): Token.image é obrigatório.
     // `imageData` (a cópia embutida que viaja até o jogador) NÃO ganha linha
@@ -603,7 +605,7 @@ function deserializeMapFields(json: string): MapData {
       // CORTA A ÁGUA da comporta (14/12/2026, `lib/agua/comporta.ts`): novo e opcional, só na comporta.
       // ESTE É UM ALARME (R4.3 da rotina de NPC, `regras/vida/alarme.ts`): novo e opcional, torto sai.
       // CANHÃO QUE ATIRA (ideia 18, `regras/canhao.ts`): novo e opcional, torto sai e a peça volta a ser enfeite.
-      comGatilhoDoArquivo(lerCanhaoDoArquivo(lerAlarmeDoArquivo(lerCortaAguaDoArquivo(lerBrilhoESom(lerMetalico(propComConteudoDoArquivo(lerTapaVisao(lerBarraPassagem(propMobiliaFromFile(readPropItem(readPropPlayerLook({ ...p, linkedMapPath: p.linkedMapPath ?? null })))))))))))),
+      movelComPlantaDoArquivo(comGatilhoDoArquivo(lerCanhaoDoArquivo(lerAlarmeDoArquivo(lerCortaAguaDoArquivo(lerBrilhoESom(lerMetalico(propComConteudoDoArquivo(lerTapaVisao(lerBarraPassagem(propMobiliaFromFile(readPropItem(readPropPlayerLook({ ...p, linkedMapPath: p.linkedMapPath ?? null }))))))))))))),
     ),
     // TRANSIÇÃO ESPECIAL da escada: mesma regra do pino de viagem.
     // ESCADA COM MATERIAL (16/11/2026): material, tom ou feitio que esta versão não conhece caem fora (a escada sai como linha).

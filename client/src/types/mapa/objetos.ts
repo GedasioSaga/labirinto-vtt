@@ -161,9 +161,24 @@ export interface CanhaoDoObjeto {
   desligado?: true
 }
 
+/**
+ * A MARCA DA PLANTA no móvel (Cidade viva, parte 5, `docs/planos/cidade-viva/PARTE-5-PLANTA.md` §5): o móvel que a
+ * planta da casa pôs, com o id da Sala. É o que deixa o "Tirar a planta" de outro dia tirar só os móveis dela; o móvel
+ * posto à mão nunca tem a marca.
+ */
+export interface MarcaDaPlantaNoMovel {
+  casa: string
+}
+
 export interface Prop extends PlayerSecret, NoPiso, NaCamada {
   id: string
   src: string
+  /**
+   * A PLANTA DA CASA (`MarcaDaPlantaNoMovel`). Só do mestre: o recorte da jogadora é lista branca e não leva o campo
+   * (`lib/nevoa/pecasParaJogador.ts`), e copiar, colar e duplicar o tiram (`lib/entityClone.ts`). Ausente = móvel
+   * comum, inclusive em mapa de antes; torta sai na leitura (`lib/doMapFile/marcasDaPlanta.ts`).
+   */
+  planta?: MarcaDaPlantaNoMovel
   /** R4.3: a peça é um alarme (`AlarmeDoObjeto`). Ausente = não é. */
   alarme?: AlarmeDoObjeto
   /** Ideia 18: a peça é um canhão que atira (`CanhaoDoObjeto`). Ausente = só enfeite. */
