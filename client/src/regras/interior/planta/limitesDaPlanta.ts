@@ -1,0 +1,178 @@
+import type { Faixa } from '../../faixa'
+
+/*
+ * OS NÚMEROS DA PLANTA (Cidade viva, parte 5, `docs/planos/cidade-viva/PARTE-5-PLANTA.md` §2.1): a faixa e o padrão de
+ * cada um, leves e sem dependência. 1 casa ≈ 1,5 m. Nada embutido: quem chama passa `OpcoesDaPlanta` e o que faltar
+ * vem do padrão daqui (`opcoesDaPlanta`).
+ */
+
+/** Um tamanho mínimo em casas, o lado curto e o longo (vale em qualquer sentido). */
+export type MinimoEmCasas = readonly [number, number]
+
+/** As categorias do mínimo de §2.1. */
+export type CategoriaDoMinimo =
+  | 'banheiro'
+  | 'quartoDeSolteiro'
+  | 'quartoDeCasal'
+  | 'cozinha'
+  | 'sala'
+  | 'loja'
+  | 'escritorio'
+  | 'deposito'
+  | 'hall'
+  | 'anexo'
+  | 'quintal'
+
+/** `minimoDoComodo` de fábrica, em casas, em qualquer sentido. */
+export const MINIMO_DO_COMODO: Readonly<Record<CategoriaDoMinimo, MinimoEmCasas>> = {
+  banheiro: [2, 2],
+  quartoDeSolteiro: [3, 3],
+  quartoDeCasal: [3, 4],
+  cozinha: [3, 3],
+  sala: [4, 4],
+  loja: [4, 4],
+  escritorio: [3, 3],
+  deposito: [2, 2],
+  hall: [2, 2],
+  anexo: [4, 4],
+  quintal: [4, 4],
+}
+
+/** As faixas de §2.1. As de número quebrado (o teto pelo ideal, a proporção, as porcentagens) não arredondam. */
+export const FAIXAS_DA_PLANTA = {
+  /** O teto do cômodo pelo ideal: o teto é a área ideal da variante vezes isto, para baixo. */
+  tetoPeloIdeal: { minimo: 1.2, maximo: 2.5, padrao: 1.5 },
+  /** O hall é passagem, sem móvel: nunca passa disto, em casas (3x3). */
+  hallMaximo: { minimo: 4, maximo: 12, padrao: 9 },
+  /** O lado maior sobre o menor de cada cômodo; o corredor fica fora. */
+  proporcaoMaxima: { minimo: 1.5, maximo: 3, padrao: 2 },
+  larguraDoCorredor: { minimo: 1, maximo: 2, padrao: 1 },
+  /** O corredor (e as partes dele) não passa desta porcentagem da casa. */
+  corredorMaximo: { minimo: 5, maximo: 25, padrao: 15 },
+  /** O corredor que o programa conta antes de existir planta, em porcentagem da casa (a 31x15: 35 casas). */
+  corredorEstimado: { minimo: 0, maximo: 25, padrao: 7.5 },
+  larguraDaPorta: { minimo: 1, maximo: 2, padrao: 1 },
+  /** Casas de parede inteira de cada lado da porta, até o canto. */
+  portaLongeDoCanto: { minimo: 0, maximo: 2, padrao: 1 },
+  /** A porta entre dois cômodos até este nível nasce aberta; a que dá para um nível acima, fechada. */
+  portasAbertasAteONivel: { minimo: 0, maximo: 2, padrao: 1 },
+  /** A casa com menos casas livres que isto não se divide. */
+  casasParaAPlanta: { minimo: 24, maximo: 120, padrao: 40 },
+  menorLadoDaPlanta: { minimo: 3, maximo: 10, padrao: 5 },
+  /** Acima disto o tipo "Casa de um cômodo só" não aparece. */
+  casasDoUmComodo: { minimo: 40, maximo: 160, padrao: 80 },
+  /**
+   * Porcentagem da casa: os anexos repetidos (a lista do crescimento acabou) acima disto fazem o status avisar. Volta 3
+   * do conselho (18/12): o ponto de partida é 15 (o §2.1 dizia 10); o P5 confere na 1ª folha.
+   */
+  sobraQueAvisa: { minimo: 0, maximo: 30, padrao: 15 },
+  plantasNaTela: { minimo: 4, maximo: 6, padrao: 6 },
+  /** Porcentagem das arestas de parede que duas plantas da tela têm de ter diferentes. */
+  diferencaMinima: { minimo: 10, maximo: 60, padrao: 30 },
+  /** O lado do maior quadrado vazio aceito num cômodo, em casas (só o corredor fica fora). */
+  vazioMaximo: { minimo: 4, maximo: 12, padrao: 8 },
+  /** A soma dos mínimos vezes isto (a circulação) tem de caber na casa; senão, o programa encolhe. */
+  circulacao: { minimo: 1, maximo: 1.6, padrao: 1.25 },
+} as const satisfies Record<string, Faixa>
+
+export interface PortasAbertas {
+  readonly ligado: boolean
+  /** A porta entre dois cômodos de nível até este nasce aberta (0 a 2). */
+  readonly ateONivel: number
+}
+
+/** As opções da planta. Tudo opcional: o que falta é o padrão de `FAIXAS_DA_PLANTA` e `MINIMO_DO_COMODO`. */
+export interface OpcoesDaPlanta {
+  readonly minimoDoComodo?: Partial<Record<CategoriaDoMinimo, MinimoEmCasas>>
+  readonly tetoPeloIdeal?: number
+  readonly hallMaximo?: number
+  readonly proporcaoMaxima?: number
+  readonly larguraDoCorredor?: number
+  readonly corredorMaximo?: number
+  readonly corredorEstimado?: number
+  readonly larguraDaPorta?: number
+  readonly portaLongeDoCanto?: number
+  readonly portasAbertas?: Partial<PortasAbertas>
+  readonly banheiroNaoAbreNaCozinha?: boolean
+  readonly quartoNaoVistoDaRua?: boolean
+  readonly casasParaAPlanta?: number
+  readonly menorLadoDaPlanta?: number
+  readonly casasDoUmComodo?: number
+  readonly sobraQueAvisa?: number
+  readonly plantasNaTela?: number
+  readonly diferencaMinima?: number
+  readonly vazioMaximo?: number
+  readonly circulacao?: number
+}
+
+/** As opções com todos os campos, dentro das faixas. */
+export interface OpcoesResolvidas {
+  readonly minimoDoComodo: Readonly<Record<CategoriaDoMinimo, MinimoEmCasas>>
+  readonly tetoPeloIdeal: number
+  readonly hallMaximo: number
+  readonly proporcaoMaxima: number
+  readonly larguraDoCorredor: number
+  readonly corredorMaximo: number
+  readonly corredorEstimado: number
+  readonly larguraDaPorta: number
+  readonly portaLongeDoCanto: number
+  readonly portasAbertas: PortasAbertas
+  readonly banheiroNaoAbreNaCozinha: boolean
+  readonly quartoNaoVistoDaRua: boolean
+  readonly casasParaAPlanta: number
+  readonly menorLadoDaPlanta: number
+  readonly casasDoUmComodo: number
+  readonly sobraQueAvisa: number
+  readonly plantasNaTela: number
+  readonly diferencaMinima: number
+  readonly vazioMaximo: number
+  readonly circulacao: number
+}
+
+/** O número dentro da faixa, sem arredondar; torto (ausente, NaN, infinito) = o padrão. */
+function naFaixa(valor: number | undefined, faixa: Faixa): number {
+  if (valor === undefined || !Number.isFinite(valor)) return faixa.padrao
+  return Math.min(faixa.maximo, Math.max(faixa.minimo, valor))
+}
+
+/** O mesmo, inteiro. */
+const inteiroNaFaixa = (valor: number | undefined, faixa: Faixa): number => Math.round(naFaixa(valor, faixa))
+
+/** O mínimo torto (menos de 1 casa, quebrado) volta ao de fábrica; o curto vem primeiro. */
+function minimoBom(valor: MinimoEmCasas | undefined, padrao: MinimoEmCasas): MinimoEmCasas {
+  if (valor === undefined) return padrao
+  const [a, b] = valor
+  if (!Number.isInteger(a) || !Number.isInteger(b) || a < 1 || b < 1 || a > 20 || b > 20) return padrao
+  return a <= b ? [a, b] : [b, a]
+}
+
+export function opcoesDaPlanta(o: OpcoesDaPlanta = {}): OpcoesResolvidas {
+  const F = FAIXAS_DA_PLANTA
+  const minimos = {} as Record<CategoriaDoMinimo, MinimoEmCasas>
+  for (const k of Object.keys(MINIMO_DO_COMODO) as CategoriaDoMinimo[]) minimos[k] = minimoBom(o.minimoDoComodo?.[k], MINIMO_DO_COMODO[k])
+  return {
+    minimoDoComodo: minimos,
+    tetoPeloIdeal: naFaixa(o.tetoPeloIdeal, F.tetoPeloIdeal),
+    hallMaximo: inteiroNaFaixa(o.hallMaximo, F.hallMaximo),
+    proporcaoMaxima: naFaixa(o.proporcaoMaxima, F.proporcaoMaxima),
+    larguraDoCorredor: inteiroNaFaixa(o.larguraDoCorredor, F.larguraDoCorredor),
+    corredorMaximo: naFaixa(o.corredorMaximo, F.corredorMaximo),
+    corredorEstimado: naFaixa(o.corredorEstimado, F.corredorEstimado),
+    larguraDaPorta: inteiroNaFaixa(o.larguraDaPorta, F.larguraDaPorta),
+    portaLongeDoCanto: inteiroNaFaixa(o.portaLongeDoCanto, F.portaLongeDoCanto),
+    portasAbertas: {
+      ligado: o.portasAbertas?.ligado ?? true,
+      ateONivel: inteiroNaFaixa(o.portasAbertas?.ateONivel, F.portasAbertasAteONivel),
+    },
+    banheiroNaoAbreNaCozinha: o.banheiroNaoAbreNaCozinha ?? true,
+    quartoNaoVistoDaRua: o.quartoNaoVistoDaRua ?? true,
+    casasParaAPlanta: inteiroNaFaixa(o.casasParaAPlanta, F.casasParaAPlanta),
+    menorLadoDaPlanta: inteiroNaFaixa(o.menorLadoDaPlanta, F.menorLadoDaPlanta),
+    casasDoUmComodo: inteiroNaFaixa(o.casasDoUmComodo, F.casasDoUmComodo),
+    sobraQueAvisa: naFaixa(o.sobraQueAvisa, F.sobraQueAvisa),
+    plantasNaTela: inteiroNaFaixa(o.plantasNaTela, F.plantasNaTela),
+    diferencaMinima: naFaixa(o.diferencaMinima, F.diferencaMinima),
+    vazioMaximo: inteiroNaFaixa(o.vazioMaximo, F.vazioMaximo),
+    circulacao: naFaixa(o.circulacao, F.circulacao),
+  }
+}
