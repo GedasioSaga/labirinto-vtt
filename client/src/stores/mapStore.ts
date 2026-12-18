@@ -48,6 +48,7 @@ import { criarFatiaDaEnchente } from './mapa/fatiaDaEnchente'
 import { criarFatiaDaVida } from './mapa/fatiaDaVida'
 import { criarFatiaDaGente } from './mapa/fatiaDaGente'
 import { criarFatiaDoCanhao } from './mapa/fatiaDoCanhao'
+import { criarFatiaDoInterior } from './mapa/fatiaDoInterior'
 import { criarFatiaDosDesenhos } from './mapa/fatiaDosDesenhos'
 import { criarFatiaDosArrastos } from './mapa/fatiaDosArrastos'
 export { selectAlignableUnitCount, selectEndireitarMudaria, selectCorredoresParaAbrir, selectBloqueioParaAbrir, selectMotivoSemCorredor, selectNomeNaPilula, mapChangeCause } from './mapa/seletores'
@@ -421,6 +422,7 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     ...criarFatiaDaVida(ctx),
     ...criarFatiaDaGente(ctx),
     ...criarFatiaDoCanhao(ctx),
+    ...criarFatiaDoInterior(ctx),
     commitDragHistory: (before) => set((state) =>
       changedOnlyByPlayer(state.map, before) ? {} : { past: pushPast(state.past, withLaterPlayerChanges(before)), future: [] },
     ),
