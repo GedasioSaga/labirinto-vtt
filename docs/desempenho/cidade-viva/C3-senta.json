@@ -1,0 +1,297 @@
+{
+ "versao": "C3",
+ "casas": 10,
+ "medido_em": "2026-12-18T08:44:43.478Z",
+ "fonte": "docs/desempenho/cidade-viva/c3-senta/medida-peso.json",
+ "mesa": "80 figurantes, 30 fichas com vida, 5 jogadoras (Ana e Bia medidas, 1920x1080), 3 janelas de 60 s, a 2ª com o tiro no pátio",
+ "nota_da_mesa": "30 nas casas com Senta",
+ "placa_do_mestre": "NVIDIA GeForce RTX 3050 6GB Laptop GPU (ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.15.8195))",
+ "placa_das_jogadoras": "NVIDIA GeForce RTX 3050 6GB Laptop GPU (ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.15.8195))",
+ "telas": [
+  {
+   "nome": "mestre",
+   "resolucao": "2560x1009",
+   "dpr": 1,
+   "zoom": 0.31,
+   "casa_px": 19.8,
+   "figurantes_desenhados": 80,
+   "figurantes_na_tela": 80,
+   "visivel": "visible",
+   "navegador": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+   "monitor": "2560x1080",
+   "x_da_janela": 0
+  },
+  {
+   "nome": "Ana",
+   "resolucao": "1920x1080",
+   "dpr": 1,
+   "zoom": 0.403,
+   "casa_px": 25.8,
+   "figurantes_desenhados": 50,
+   "figurantes_na_tela": 50,
+   "visivel": "visible",
+   "navegador": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36",
+   "monitor": "1920x1080",
+   "x_da_janela": 10
+  },
+  {
+   "nome": "Bia",
+   "resolucao": "1920x1080",
+   "dpr": 1,
+   "zoom": 0.403,
+   "casa_px": 25.8,
+   "figurantes_desenhados": 50,
+   "figurantes_na_tela": 50,
+   "visivel": "visible",
+   "navegador": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36",
+   "monitor": "1920x1080",
+   "x_da_janela": 20
+  }
+ ],
+ "mestre": {
+  "trabalho_do_quadro_ms": {
+   "n": 10368,
+   "p50": 0.8,
+   "p95": 2.5,
+   "max": 11.5
+  },
+  "trabalho_por_janela_ms": [
+   {
+    "janela": 1,
+    "com_pico": false,
+    "n": 3495,
+    "p50": 0.7,
+    "p95": 2.3,
+    "max": 9.5
+   },
+   {
+    "janela": 2,
+    "com_pico": true,
+    "n": 3425,
+    "p50": 0.8,
+    "p95": 2.5,
+    "max": 8.8
+   },
+   {
+    "janela": 3,
+    "com_pico": false,
+    "n": 3448,
+    "p50": 0.8,
+    "p95": 2.6,
+    "max": 11.5
+   }
+  ],
+  "intervalo_raf_ms": [
+   {
+    "janela": 1,
+    "p50": 16.7,
+    "p95": 16.8,
+    "max": 50.1
+   },
+   {
+    "janela": 2,
+    "p50": 16.7,
+    "p95": 16.9,
+    "max": 133.4
+   },
+   {
+    "janela": 3,
+    "p50": 16.7,
+    "p95": 16.8,
+    "max": 66.7
+   }
+  ],
+  "quadros_perdidos": 381,
+  "tarefas_longas": {
+   "n": 1,
+   "max_ms": 83
+  }
+ },
+ "jogadoras": {
+  "Ana": {
+   "trabalho_do_quadro_ms": {
+    "n": 10807,
+    "p50": 1.7,
+    "p95": 3.7,
+    "max": 10.1
+   },
+   "trabalho_por_janela_ms": [
+    {
+     "janela": 1,
+     "com_pico": false,
+     "n": 3607,
+     "p50": 1.6,
+     "p95": 3.6,
+     "max": 10.1
+    },
+    {
+     "janela": 2,
+     "com_pico": true,
+     "n": 3600,
+     "p50": 1.7,
+     "p95": 3.8,
+     "max": 9.4
+    },
+    {
+     "janela": 3,
+     "com_pico": false,
+     "n": 3600,
+     "p50": 1.7,
+     "p95": 3.8,
+     "max": 6.7
+    }
+   ],
+   "intervalo_raf_ms": [
+    {
+     "janela": 1,
+     "p50": 16.7,
+     "p95": 16.8,
+     "max": 18.1
+    },
+    {
+     "janela": 2,
+     "p50": 16.7,
+     "p95": 16.8,
+     "max": 17.1
+    },
+    {
+     "janela": 3,
+     "p50": 16.7,
+     "p95": 16.8,
+     "max": 17.7
+    }
+   ],
+   "quadros_perdidos": 0,
+   "tarefas_longas": {
+    "n": 0,
+    "max_ms": 0
+   }
+  },
+  "Bia": {
+   "trabalho_do_quadro_ms": {
+    "n": 10807,
+    "p50": 1.7,
+    "p95": 3.6,
+    "max": 10.4
+   },
+   "trabalho_por_janela_ms": [
+    {
+     "janela": 1,
+     "com_pico": false,
+     "n": 3607,
+     "p50": 1.6,
+     "p95": 3.4,
+     "max": 10.4
+    },
+    {
+     "janela": 2,
+     "com_pico": true,
+     "n": 3600,
+     "p50": 1.8,
+     "p95": 3.7,
+     "max": 6.2
+    },
+    {
+     "janela": 3,
+     "com_pico": false,
+     "n": 3600,
+     "p50": 1.8,
+     "p95": 3.6,
+     "max": 6.9
+    }
+   ],
+   "intervalo_raf_ms": [
+    {
+     "janela": 1,
+     "p50": 16.7,
+     "p95": 16.8,
+     "max": 18
+    },
+    {
+     "janela": 2,
+     "p50": 16.7,
+     "p95": 16.8,
+     "max": 17.1
+    },
+    {
+     "janela": 3,
+     "p50": 16.7,
+     "p95": 16.8,
+     "max": 17.8
+    }
+   ],
+   "quadros_perdidos": 0,
+   "tarefas_longas": {
+    "n": 0,
+    "max_ms": 0
+   }
+  }
+ },
+ "vida": [
+  {
+   "jogadora": "Ana",
+   "vida_gzip_bytes_por_segundo": [
+    3814,
+    3783,
+    3876
+   ],
+   "vida_gzip_bytes_por_segundo_media": 3824,
+   "maior_envio_gzip_bytes": 1743
+  },
+  {
+   "jogadora": "Bia",
+   "vida_gzip_bytes_por_segundo": [
+    3769,
+    3739,
+    3848
+   ],
+   "vida_gzip_bytes_por_segundo_media": 3785,
+   "maior_envio_gzip_bytes": 1763
+  },
+  {
+   "jogadora": "Caio",
+   "vida_gzip_bytes_por_segundo": [
+    3844,
+    3716,
+    3852
+   ],
+   "vida_gzip_bytes_por_segundo_media": 3804,
+   "maior_envio_gzip_bytes": 1786
+  },
+  {
+   "jogadora": "Duda",
+   "vida_gzip_bytes_por_segundo": [
+    804,
+    699,
+    913
+   ],
+   "vida_gzip_bytes_por_segundo_media": 805,
+   "maior_envio_gzip_bytes": 783
+  },
+  {
+   "jogadora": "Eva",
+   "vida_gzip_bytes_por_segundo": [
+    819,
+    602,
+    752
+   ],
+   "vida_gzip_bytes_por_segundo_media": 724,
+   "maior_envio_gzip_bytes": 852
+  }
+ ],
+ "cota": {
+  "fatias_ms": {
+   "I": 0.5,
+   "C": 1,
+   "A": 1,
+   "B": 0.5
+  },
+  "soma_das_fatias_ms": 3,
+  "teto_ms": 12,
+  "b0_p95_mestre_ms": 2.5,
+  "b0_p95_pior_tela_ms": 3.7,
+  "b0_mais_fatias_ms": 6.7,
+  "passa_do_teto": false,
+  "nota": "B0 é o p95 do trabalho do quadro das 3 janelas juntas; vale a pior tela (mestre, Ana ou Bia), porque o teto é o mesmo para a jogadora"
+ }
+}
