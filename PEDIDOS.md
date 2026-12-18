@@ -77,6 +77,18 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
       - textos: "75% da gente presente", "Chance de sentar" dizendo quando vale, "de 20 a 90 s", a dica de sala sem assento apontando o painel Objeto e o Mobiliar, e "De outra época (pode usar)";
       - jornada: um caso da Loja, e a taverna esperando 30% dos assentos.
     - Fica para a V3 a V6 (do Expansionista): o botão "Ligar Senta" depois do Mobiliar; o lojista com dia de mesa; o sentado com gesto; a fila no balcão; o Senta em Meus arranjos.
+    **Volta 1 consertada, 18/12 até 06:50 (hora do `date`).**
+    - Commits: 2b86b01ba (o lojista obrigatório atrás do balcão, na Loja e em 4 variantes, e a espera no médio e no rico); e3708da5e (área nova nasce sentando); b6d9e85f7 e b50592c2f (textos); 1a785e74e (jornada da Loja: vermelha com o modelo antigo, verde com o novo).
+    - **Decisão do agente, aceita pelo Claude:** sem lugar atrás do balcão, o lojista vai para o lado dele. Mesmo assim, ~6% das Lojas de base (as salas de 2 a 4 portas) ficam sem ele e mostram "não coube".
+    **Conselho da V2:**
+    - Volta 2: o Contrário e os Primeiros Princípios APROVAM; o De Fora deu FALTA só pela dica do filtro de época, que entrou em 4bdfc4f95.
+    - **Volta 3, 18/12 07:10: APROVA.**
+    **Desempenho, 18/12 07:20, 3 rodadas na mesma hora e na mesma mesa:**
+    - A causa no jogador era o contorno da ficha, refeito a cada quadro do deslize (`pixi/mapaDeLuz.ts`). O conserto está em 123aac396; a medida, em 964c5fb80, no `C3b-senta.json`.
+    - p95: antes da V2, mestre 2,5 / Ana 3,8 / Bia 3,6 ms. A V2 consertada dá 2,8 / 3,7 / 3,7 ms. O envio da vida ficou em 3,7 KB/s (o I3 era 3,9). Nenhuma tarefa passou de 200 ms.
+    - **Decisão do Claude:** a cota vale como fatia sobre a base medida na mesma hora (+0,3 ms no mestre, -0,1 ms na jogadora, contra +1,5 ms permitidos). A B0 de 2,0 ms não se repete na máquina de hoje: o código de antes da V2 também passa dela.
+    - **Fica para a V3:** os quadros perdidos do mestre (374 → 560). A pista é o anel da ficha refeito a cada token novo (`pixi/fichas/entradaDaFicha.ts:93`, comparação por identidade), e isso já existia antes da V2.
+    - Jornadas sobre o código otimizado, 07:30: taverna com 15 sentados de 24, Objetos oculta com todos em pé, loja com o lojista sentado olhando o balcão. "3 passed".
   - **Ok do dono + pedido novo, 17/12 21:41 (hora do `date`), literal:** "Sim faz um prototipo, outra coisa hoje as salas são só salas como se fossem casa de 1 andar, tem como fazer salas que parecem predios? pode fazer no prototipo tambem". Protótipo em `docs/design/imersao/populacao/` (designer-opus), com a aba População e a sala-prédio (andares, fachada, telhado); passa pelo conselho (máx. 3 voltas) antes de ir ao dono.
 
 - **0.6.48 PUBLICADA, 16/12 15:15 (hora do `date`).** O `latest.json` público diz 0.6.48 (pub_date 18:11Z), conferido por fora às 15:17. Ramo `release/0.6.48`: corte `77da1a76b` e bump `da255418d`. Leva os três "Sim" de 14:16 (a tela do mestre sem travadas, a pegada molhada com casas, o elevador nos efeitos do mapa), o conserto da faixa da abertura da vista e os testes atualizados. **Provas:** tsc do app e do e2e com 0 erro; guarda OK; vitest focado 267/267; e2e clima-com-cor 1 passed; `conferir-repo-publico` com "nada bloqueia"; trava da campanha passou; assinatura confere. Disco: começou com 7,1 GB, mínimo de 4,14 GB, fim com 7,7 GB.
