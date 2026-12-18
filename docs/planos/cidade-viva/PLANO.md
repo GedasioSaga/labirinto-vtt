@@ -2,6 +2,7 @@
 
 Escrito em 17/12/2026; volta 2, depois do FALTA do conselho. Quando uma parte disser outra coisa, vale este arquivo.
 Partes: [1, prédio e assento](PARTE-1-PREDIO-E-ASSENTO.md) · [2, zonas, População e continente](PARTE-2-ZONAS-POPULACAO-CONTINENTE.md) · [3, catálogo, época e modernos](PARTE-3-CATALOGO-EPOCA-MODERNOS.md) · [4, interiores prontos](PARTE-4-INTERIORES-PRONTOS.md).
+Parte 5, de 18/12/2026 (a queixa do dono às 07:58 sobre a Casa inteira): [a planta da casa](PARTE-5-PLANTA.md), com paredes internas de verdade, portas e de 4 a 6 plantas para escolher; vem antes da V4 e vale por cima da Casa inteira da parte 4.
 
 ## Seus 7 pedidos (17/12, 22:31 e 22:43, literais no PEDIDOS.md)
 O prazo conta dias de trabalho desde o começo e é **estimativa**, não medida. Depois de cada versão você joga e pode reordenar ou cortar as ondas seguintes; o que for cortado vai ao PEDIDOS, nunca some.
