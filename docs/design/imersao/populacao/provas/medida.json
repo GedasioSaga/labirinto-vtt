@@ -1,0 +1,23 @@
+{
+  "quadros": 478,
+  "p50": 16.7,
+  "p95": 16.8,
+  "p99": 16.8,
+  "pior": 33.3,
+  "longas": [],
+  "maiorLonga": 0,
+  "bonecos": [
+    80,
+    80
+  ],
+  "desejado": 113,
+  "comoNumero": 33,
+  "evento": [
+    "Feira"
+  ],
+  "quando": "2026-12-18T01:09:41.194Z",
+  "segundos": 8,
+  "navegador": "153.0.8010.12",
+  "erros": [],
+  "passou": true
+}

@@ -1,0 +1,5 @@
+{
+  "//": "Só para o node: os .js desta pasta são scripts clássicos (abrem com dois cliques no navegador), não módulos ES.",
+  "type": "commonjs",
+  "private": true
+}

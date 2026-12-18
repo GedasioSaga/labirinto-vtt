@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipo: População</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header class="topo">
+  <h1>População</h1>
+  <button class="recado" id="recado" type="button" title="O que acabou de acontecer"><span role="status"></span></button>
+  <button class="gr-bt gr-bt--desfazer" id="desfazer" type="button" hidden><span>Desfazer</span></button>
+  <div class="topo__direita">
+    <div class="sessao" id="sessao"></div>
+    <button class="gr-chip gr-chip--p" type="button" id="menos-movimento" aria-pressed="false">Menos movimento</button>
+    <button class="gr-bt" type="button" id="de-novo">Voltar ao começo</button>
+  </div>
+</header>
+<nav class="faixa-de-cenas" aria-label="Situações prontas">
+  <span class="faixa-de-cenas__rot">Experimente</span>
+  <div class="situacoes" id="situacoes"></div>
+</nav>
+<main class="palco palco--um">
+  <section class="tela tela--mestre" aria-label="Tela do mestre">
+    <div class="mesa"><div id="livro"></div><div id="mestre"></div></div>
+  </section>
+</main>
+<p class="rodape">Protótipo. Fingido: os desenhos (feitos por código) e o resto do livro (Ficha, Docs, Roteiros e Acervo ficam fechados aqui). De verdade: o censo com semente fixa, o teto de 80 bonecos, os eventos e o corte dos prédios.</p>
+<div class="cidade-caixa" id="lista-cidade" hidden></div>
+
+<script src="censo.js"></script>
+<script src="cidade.js"></script>
+<script src="comum.js"></script>
+<script src="arte.js"></script>
+<script src="gente.js"></script>
+<script src="predio.js"></script>
+<script src="app.js"></script>
+<script src="mapa.js"></script>
+<script src="livro.js"></script>
+<script src="lista.js"></script>
+<script>window.App.iniciar();</script>
+</body>
+</html>
