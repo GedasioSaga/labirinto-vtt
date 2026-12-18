@@ -98,7 +98,7 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
       - Protótipo: "Direto no programa". Não há protótipo HTML: ele julga jogando. O conselho continua (no máximo 3 voltas).
     **Pergunta do dono, 18/12 08:03 (hora do `date`), com print da barra lateral (DOCS, Roteiro), literal:** "ué cade a população entre esses dois?"
     - Resposta: a aba População estava na V4 do plano. Escolha do dono (literal): "População logo (Recomendado)". **Nova ordem:** planta com paredes de verdade, depois a V4 (prédio com andares, aba População e pincel de zona), depois a V3 (investigação), depois a V5 e a V6.
-    **Plano da planta (`docs/planos/cidade-viva/PARTE-5-PLANTA.md`, 6076e3e73), conselho volta 1, 18/12 08:25 (hora do `date`): FALTA nas 5 lentes.**
+    **Plano da planta (`docs/planos/cidade-viva/PARTE-5-PLANTA.md`, 6076e3e73), conselho volta 1, 18/12 08:14 (hora do `date`): FALTA nas 5 lentes.**
     - O furo fatal (Primeiros Princípios e Contrário) é a escala. Sem teto de tamanho, a casa de 31x15 daria cômodos de 2 a 3 vezes o ideal, com a cama boiando: o mesmo "aleatório", agora com parede.
     - Vai para a revisão:
       - teto de cômodo que bloqueia, programa que cresce (mais cômodos, depois pátio ou corredor largo), densidade de 25% a 45% e nenhum vazio maior que 8x8 no robô;
