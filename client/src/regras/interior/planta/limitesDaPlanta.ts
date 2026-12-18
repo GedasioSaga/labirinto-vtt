@@ -73,7 +73,7 @@ export const FAIXAS_DA_PLANTA = {
   vazioMaximo: { minimo: 4, maximo: 12, padrao: 8 },
   /** A soma dos mínimos vezes isto (a circulação) tem de caber na casa; senão, o programa encolhe. */
   circulacao: { minimo: 1, maximo: 1.6, padrao: 1.25 },
-} as const satisfies Record<string, Faixa>
+} satisfies Record<string, Faixa>
 
 export interface PortasAbertas {
   readonly ligado: boolean
@@ -148,10 +148,21 @@ function minimoBom(valor: MinimoEmCasas | undefined, padrao: MinimoEmCasas): Min
 
 export function opcoesDaPlanta(o: OpcoesDaPlanta = {}): OpcoesResolvidas {
   const F = FAIXAS_DA_PLANTA
-  const minimos = {} as Record<CategoriaDoMinimo, MinimoEmCasas>
-  for (const k of Object.keys(MINIMO_DO_COMODO) as CategoriaDoMinimo[]) minimos[k] = minimoBom(o.minimoDoComodo?.[k], MINIMO_DO_COMODO[k])
+  const m = (k: CategoriaDoMinimo): MinimoEmCasas => minimoBom(o.minimoDoComodo?.[k], MINIMO_DO_COMODO[k])
   return {
-    minimoDoComodo: minimos,
+    minimoDoComodo: {
+      banheiro: m('banheiro'),
+      quartoDeSolteiro: m('quartoDeSolteiro'),
+      quartoDeCasal: m('quartoDeCasal'),
+      cozinha: m('cozinha'),
+      sala: m('sala'),
+      loja: m('loja'),
+      escritorio: m('escritorio'),
+      deposito: m('deposito'),
+      hall: m('hall'),
+      anexo: m('anexo'),
+      quintal: m('quintal'),
+    },
     tetoPeloIdeal: naFaixa(o.tetoPeloIdeal, F.tetoPeloIdeal),
     hallMaximo: inteiroNaFaixa(o.hallMaximo, F.hallMaximo),
     proporcaoMaxima: naFaixa(o.proporcaoMaxima, F.proporcaoMaxima),

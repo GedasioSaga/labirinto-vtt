@@ -71,7 +71,7 @@ const CATEGORIA_DO_USO: Readonly<Record<Exclude<UsoDoComodo, 'quarto' | 'corredo
  * O tamanho do quarto sai da variante (§2.2): `casal*` e a câmara do nobre são de casal (3x4); o resto, de solteiro
  * (3x3). A chave é a categoria do mínimo em `MINIMO_DO_COMODO`.
  */
-export const TAMANHO_DO_QUARTO = { casal: 'quartoDeCasal', solteiro: 'quartoDeSolteiro' } as const satisfies Record<string, CategoriaDoMinimo>
+export const TAMANHO_DO_QUARTO: Readonly<Record<'casal' | 'solteiro', CategoriaDoMinimo>> = { casal: 'quartoDeCasal', solteiro: 'quartoDeSolteiro' }
 
 export const quartoDeCasal = (variante: string): boolean => variante.startsWith('casal') || variante === 'camaraDoNobre'
 

@@ -1,0 +1,216 @@
+import { expect, it, vi } from 'vitest'
+import { mulberry32 } from '../../../lib/dados3d/acaso'
+import type { Epoca, PadraoDaZona } from '../../../types/mapa/epoca'
+import type { Lado } from '../gradeDaSala'
+import { candidatasDaCasa, casasDaArestaNaGrade, diferencaEntrePlantas, escolherDiferentes, type EntradaDaPlanta, type GradeDaPlanta, type PlantaGerada } from './gerador'
+import { opcoesDaPlanta } from './limitesDaPlanta'
+import { programaDaCasa } from './programa'
+
+/*
+ * O ROBÔ DAS PLANTAS (P3a da parte 5): só paredes, só a Casa de família. 200 sementes (a variável `PLANTA_SEMENTES`
+ * baixa no dia a dia) × 3 tamanhos × 3 riquezas. A 10x8 e a 18x12 com a entrada sorteada num dos 4 lados e a época em
+ * rodízio; a 31x15 é o caso obrigatório da Vila Tasmaturi (porta embaixo, no meio, medieval). Toda candidata de toda
+ * estratégia é conferida NA GRADE, sem a validação do gerador. Metas (escritas antes de codar):
+ * - 100% das casas alcançáveis da entrada (parede barra; porta e passagem deixam passar);
+ * - 0 cômodos abaixo do mínimo ou acima do teto; 0 acima da proporção 2:1 fora o corredor;
+ * - 0 portas a menos de 1 casa do canto (a casa de cada lado é parede entre os mesmos dois cômodos);
+ * - 0 vazios maiores que 8x8 fora o corredor (sem móvel, o maior quadrado do cômodo);
+ * - entre a melhor do corredor reto e a melhor do hall central, ao menos 30% das arestas de parede diferentes;
+ * - a 31x15 sempre com planta e com as duas estratégias em 95% das casas; a 10x8 e a 18x12 sem planta em até 10%
+ *   (meta posta no meio do P3a, 18/12: a casa moderna média com banheiro e a porta no lado comprido fica sem planta).
+ */
+
+const pedidas: unknown = import.meta.env.PLANTA_SEMENTES
+const SEMENTES = typeof pedidas === 'string' && Number(pedidas) > 0 ? Math.floor(Number(pedidas)) : 200
+const RIQUEZAS: readonly PadraoDaZona[] = ['pobre', 'medio', 'rico']
+const LADOS: readonly Lado[] = ['norte', 'leste', 'sul', 'oeste']
+const MARGEM = 1
+/** Na 31x15, a fração mínima de casas com as duas estratégias. */
+const MINIMO_COM_AS_DUAS = 0.95
+/** Na 10x8 e na 18x12, a fração máxima de casas sem planta nenhuma (recusa `semArrumacao`). */
+const SEM_PLANTA_MAXIMO = 0.1
+
+interface Casa {
+  readonly nome: string
+  readonly grade: GradeDaPlanta
+  readonly entrada: EntradaDaPlanta
+  readonly epoca: Epoca
+  readonly padrao: PadraoDaZona
+  readonly W: number
+  readonly H: number
+}
+
+function casa(nome: string, W: number, H: number, entrada: { lado: Lado; pos: number }, epoca: Epoca, padrao: PadraoDaZona): Casa {
+  const colunas = W + 2 * MARGEM
+  const linhas = H + 2 * MARGEM
+  const dentro = new Uint8Array(colunas * linhas)
+  for (let l = 0; l < H; l += 1) for (let c = 0; c < W; c += 1) dentro[(l + MARGEM) * colunas + c + MARGEM] = 1
+  const { lado, pos } = entrada
+  const c = lado === 'leste' ? W - 1 : lado === 'oeste' ? 0 : pos
+  const l = lado === 'sul' ? H - 1 : lado === 'norte' ? 0 : pos
+  return { nome, grade: { colunas, linhas, dentro }, entrada: { casa: (l + MARGEM) * colunas + c + MARGEM, lado }, epoca, padrao, W, H }
+}
+
+interface Falhas {
+  inalcancadas: number
+  abaixoDoMinimo: number
+  acimaDoTeto: number
+  acimaDaProporcao: number
+  portaNoCanto: number
+  vazioMaiorQue8: number
+  naoRetangulo: number
+  arestaSemParede: number
+}
+
+const novasFalhas = (): Falhas => ({ inalcancadas: 0, abaixoDoMinimo: 0, acimaDoTeto: 0, acimaDaProporcao: 0, portaNoCanto: 0, vazioMaiorQue8: 0, naoRetangulo: 0, arestaSemParede: 0 })
+
+/** Confere uma planta na grade e soma as falhas. */
+function conferir(c: Casa, p: PlantaGerada, f: Falhas): void {
+  const { colunas, linhas, dentro } = c.grade
+  const dono = new Int16Array(colunas * linhas).fill(-1)
+  p.comodos.forEach((cm, k) => cm.casas.forEach((i) => (dono[i] = k)))
+  const paredes = new Set(p.paredes)
+  const passagens = new Set(p.passagens)
+  const portas = new Set(p.portas.flatMap((q) => q.arestas))
+  // Toda aresta entre dois cômodos é parede ou passagem, e toda casa de dentro tem dono.
+  for (let i = 0; i < dono.length; i += 1) {
+    if (dentro[i] === 1 && dono[i] < 0) f.inalcancadas += 1
+    for (const j of [i + 1, i + colunas]) {
+      if (j >= dono.length || (j === i + 1 && j % colunas === 0) || dentro[i] !== 1 || dentro[j] !== 1) continue
+      const chave = j === i + 1 ? 2 * i : 2 * i + 1
+      if (dono[i] !== dono[j] && !paredes.has(chave) && !passagens.has(chave)) f.arestaSemParede += 1
+    }
+  }
+  // Alcance a partir da casa da entrada.
+  const visto = new Uint8Array(dono.length)
+  const fila = [c.entrada.casa]
+  visto[c.entrada.casa] = 1
+  for (let k = 0; k < fila.length; k += 1) {
+    const i = fila[k]
+    for (const j of [i + 1, i - 1, i + colunas, i - colunas]) {
+      if (j < 0 || j >= dono.length || dentro[j] !== 1 || visto[j] === 1) continue
+      if (Math.abs(j - i) === 1 && Math.floor(j / colunas) !== Math.floor(i / colunas)) continue
+      const lo = Math.min(i, j)
+      const chave = Math.abs(j - i) === 1 ? 2 * lo : 2 * lo + 1
+      if (paredes.has(chave) && !portas.has(chave)) continue
+      visto[j] = 1
+      fila.push(j)
+    }
+  }
+  for (let i = 0; i < dono.length; i += 1) if (dentro[i] === 1 && visto[i] === 0) f.inalcancadas += 1
+  // Cada cômodo fora o corredor: retângulo, mínimo, teto, proporção, vazio.
+  for (const cm of p.comodos) {
+    if (cm.comodo.uso === 'corredor') continue
+    const cs = cm.casas.map((i) => i % colunas)
+    const ls = cm.casas.map((i) => Math.floor(i / colunas))
+    const w = Math.max(...cs) - Math.min(...cs) + 1
+    const h = Math.max(...ls) - Math.min(...ls) + 1
+    if (w * h !== cm.casas.length) {
+      f.naoRetangulo += 1
+      continue
+    }
+    const a = Math.min(w, h)
+    const b = Math.max(w, h)
+    if (a < cm.comodo.minimo[0] || b < cm.comodo.minimo[1]) f.abaixoDoMinimo += 1
+    if (w * h > cm.comodo.teto) f.acimaDoTeto += 1
+    if (b > 2 * a) f.acimaDaProporcao += 1
+    if (a > 8) f.vazioMaiorQue8 += 1
+  }
+  // A porta longe do canto: a aresta de cada lado, ao longo da parede, é parede entre os mesmos dois cômodos.
+  for (const q of p.portas) {
+    const emPe = (q.arestas[0] & 1) === 0
+    const pares = new Set(q.comodos)
+    const pontas = [q.arestas[0] >> 1, q.arestas[q.arestas.length - 1] >> 1]
+    pontas.forEach((i, k) => {
+      const passo = (k === 0 ? -1 : 1) * (emPe ? colunas : 1)
+      const vizinha = 2 * (i + passo) + (emPe ? 0 : 1)
+      const [x, y] = casasDaArestaNaGrade(colunas, vizinha)
+      const ok = paredes.has(vizinha) && !portas.has(vizinha) && pares.has(dono[x]) && pares.has(dono[y]) && dono[x] !== dono[y]
+      if (!ok) f.portaNoCanto += 1
+    })
+  }
+}
+
+interface Resumo {
+  plantas: number
+  casas: number
+  semPlanta: number
+  comAsDuas: number
+  duasDiferentes: number
+  menorDiferenca: number
+  naTela: number[]
+  ms: number[]
+}
+
+it(`robô das plantas: Casa de família, ${SEMENTES} sementes x 3 tamanhos x 3 riquezas, toda candidata conferida na grade`, async () => {
+  const opcoes = opcoesDaPlanta()
+  const falhas = novasFalhas()
+  const resumo = new Map<string, Resumo>()
+  for (let s = 1; s <= SEMENTES; s += 1) {
+    const sorte = mulberry32(s * 7717)
+    const epoca: Epoca = s % 2 === 0 ? 'medieval' : 'moderno'
+    const sorteada = (W: number, H: number): { lado: Lado; pos: number } => {
+      const lado = LADOS[Math.floor(sorte() * 4)]
+      const comprimento = lado === 'norte' || lado === 'sul' ? W : H
+      return { lado, pos: 1 + Math.floor(sorte() * (comprimento - 2)) }
+    }
+    for (const padrao of RIQUEZAS) {
+      const casas = [
+        casa('10x8', 10, 8, sorteada(10, 8), epoca, padrao),
+        casa('18x12', 18, 12, sorteada(18, 12), epoca, padrao),
+        casa('31x15', 31, 15, { lado: 'sul', pos: 15 }, 'medieval', padrao),
+      ]
+      for (const c of casas) {
+        const programa = programaDaCasa('familia', c.epoca, c.padrao, c.W * c.H)
+        if (programa === null) throw new Error(`sem programa: ${c.nome}`)
+        const t0 = performance.now()
+        const { candidatas } = candidatasDaCasa(c.grade, { entrada: c.entrada, programa, vez: s })
+        const escolhidas = escolherDiferentes(candidatas, opcoes)
+        const ms = performance.now() - t0
+        const r = resumo.get(c.nome) ?? { plantas: 0, casas: 0, semPlanta: 0, comAsDuas: 0, duasDiferentes: 0, menorDiferenca: 1, naTela: [], ms: [] }
+        resumo.set(c.nome, r)
+        r.casas += 1
+        r.ms.push(ms)
+        r.naTela.push(escolhidas.length)
+        if (candidatas.length === 0) r.semPlanta += 1
+        for (const p of candidatas) {
+          r.plantas += 1
+          conferir(c, p, falhas)
+        }
+        const melhor = (e: string): PlantaGerada | undefined => candidatas.filter((p) => p.estrategia === e).sort((a, b) => b.nota - a.nota)[0]
+        const reto = melhor('corredorReto')
+        const hall = melhor('hallCentral')
+        if (reto !== undefined && hall !== undefined) {
+          r.comAsDuas += 1
+          const d = diferencaEntrePlantas(reto, hall)
+          r.menorDiferenca = Math.min(r.menorDiferenca, d)
+          if (d >= 0.3) r.duasDiferentes += 1
+        }
+      }
+    }
+  }
+  const linhas = [...resumo].map(([nome, r]) => {
+    const ms = [...r.ms].sort((a, b) => a - b)
+    const mediana = ms[Math.floor(ms.length / 2)]
+    const media = r.naTela.reduce((a, b) => a + b, 0) / r.naTela.length
+    return `${nome}: ${r.casas} casas, ${r.plantas} plantas, ${r.semPlanta} sem planta, na tela média ${media.toFixed(1)} (mín ${Math.min(...r.naTela)}), as duas estratégias em ${r.comAsDuas} (${r.duasDiferentes} com 30% ou mais; menor ${(r.menorDiferenca * 100).toFixed(0)}%), ${mediana.toFixed(1)} ms mediana, ${ms[ms.length - 1].toFixed(0)} ms pior`
+  })
+  const resumoEmTexto = ['ROBÔ DAS PLANTAS', ...linhas, `falhas: ${JSON.stringify(falhas)}`].join('\n')
+  console.info(resumoEmTexto)
+  // O vitest cala o console do teste que passa: `PLANTA_RESUMO=<arquivo>` grava o resumo para a prova.
+  const arquivoDoResumo: unknown = import.meta.env.PLANTA_RESUMO
+  if (typeof arquivoDoResumo === 'string' && arquivoDoResumo !== '') {
+    const nodeFs = await vi.importActual<{ writeFileSync(caminho: string, dados: string): void }>('node:fs')
+    nodeFs.writeFileSync(arquivoDoResumo, resumoEmTexto)
+  }
+  expect(falhas).toEqual(novasFalhas())
+  for (const [nome, r] of resumo) {
+    expect(r.duasDiferentes, `${nome}: as duas estratégias com menos de 30% de diferença`).toBe(r.comAsDuas)
+    // A 31x15 é o caso obrigatório: sempre com planta, e com as duas estratégias em 95% das casas ou mais. As outras
+    // ficam sem planta em até 10% (a casa moderna média, com banheiro e a porta no lado comprido: falta estratégia, P3b).
+    if (nome === '31x15') {
+      expect(r.semPlanta, `${nome}: casa sem planta`).toBe(0)
+      expect(r.comAsDuas / r.casas, `${nome}: as duas estratégias`).toBeGreaterThanOrEqual(MINIMO_COM_AS_DUAS)
+    } else expect(r.semPlanta / r.casas, `${nome}: casas sem planta`).toBeLessThanOrEqual(SEM_PLANTA_MAXIMO)
+  }
+}, 600_000)
