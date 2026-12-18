@@ -34,6 +34,15 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
     - prova de que as costas na divisa ficam frente a frente nas duas zonas;
     - regerar os prints `docs/design/cidade-viva/tela-interior-*.png` com os rótulos novos ("sem mudanças", "Pronto: X · versão", "Salão");
     - estrela "Guardar este arranjo" (do Expansionista, volta 1).
+    **0.6.49 publicada, 18/12 03:31.** **Acertos feitos, 18/12 04:01 (hora do `date`, commit 9c0d1b7f6):**
+    - a Casa do senhor usa o Salão e a Sala de visitas vitoriana, e um teste garante que toda zona pede variante do próprio modelo;
+    - a peça de um por cômodo não se repete (cama de casal, dossel, lareira, altar, balcão, cofre);
+    - cama só fica em fila no dormitório, no alojamento, nas celas e na enfermaria;
+    - banco e barril não encostam na divisa;
+    - as costas na divisa ficam frente a frente (antes eram 1232 pares desencontrados em 17384; agora 0);
+    - prints novos.
+
+    **Decisão do agente, aceita pelo Claude e para o dono julgar jogando:** o teto do maior vazio da Casa inteira passou de 6x6 para 8x8 casas, porque o que tapava o cruzamento das divisas era a bagunça que saiu. A Quantidade "Cheia" dos Ajustes enche mais. A estrela "Guardar este arranjo" está sendo feita, e a 0.6.50 sai com tudo junto.
     **Bug achado pelo Claude, 17/12 (comparação com o Foundry):** "Apagar todos os objetos" (`CarimbosControls.tsx:364` chama `apagarTodosOsCarimbos` em `stores/mapa/fatiaDoTerreno.ts:298`) só poupa a camada travada (linha 303). O objeto travado um a um (`carimboDestravado`, `lib/carimbos.ts:382`) é apagado do mesmo jeito. Conserto: poupar também o item travado.
     **Fila do Foundry, 17/12 23:50 (hora do `date`), literal:** "Interesante, você fará na seguinte ordem, usando o conselho(Vai funcionar desse jeito cada item vai passar pelo conselho no maximo 3 vezes, e no maximo 3 tester certeiros se não vai ficar eternamento construindo algo: 5,7,8,10,11,13,14(ter a opção é claro de colocar em um segunda tela)." Logo depois: "mas só depois de terminar o que está trabalhando".
     Os números são os da lista do Claude que compara o Labirinto com as notas do Foundry v13 e v14:
