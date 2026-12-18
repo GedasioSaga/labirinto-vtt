@@ -1,5 +1,5 @@
 import type { VarianteDoInterior } from '../../modelos'
-import { c, CANTO, CANTO_LONGE, cadeiras, junto, MEDIEVAL, MEIO, MODERNO, OBRIG, PAREDE, PAREDE_LONGE, peca } from './pecas'
+import { c, CANTO, CANTO_LONGE, cadeiras, junto, MEDIEVAL, MEIO, MODERNO, OBRIG, OBRIG_UNICA, PAREDE, PAREDE_LONGE, peca } from './pecas'
 
 /*
  * AS VARIANTES DA CELA (pesquisa de 17/12, VARIACOES-CASA.md, X1 a X5). Fora, por FALTA: a caneca e o prato do
@@ -31,7 +31,7 @@ export const VARIANTES_DA_CELA: readonly VarianteDoInterior[] = [
   {
     id: 'celaIndividual', codigo: 'X3', nome: 'Cela de delegacia', epoca: 'moderno', padroes: ['medio'], minimo: [2, 2], ideal: [2, 3], principal: 'cama',
     pecas: [
-      peca('cama', 'cama', PAREDE, [1, 1], [c('catreDeFerro')], OBRIG),
+      peca('cama', 'cama', PAREDE, [1, 1], [c('catreDeFerro')], OBRIG_UNICA),
       peca('vaso', 'banheiro', CANTO_LONGE, [1, 1], [c('vasoComPiaDeAco')]),
     ],
   },
@@ -48,8 +48,8 @@ export const VARIANTES_DA_CELA: readonly VarianteDoInterior[] = [
   {
     id: 'refemNobre', codigo: 'X5', nome: 'Prisão do refém nobre', epoca: 'medieval', padroes: ['rico'], minimo: [3, 3], ideal: [4, 4], principal: 'cama',
     pecas: [
-      peca('cama', 'cama', PAREDE_LONGE, [1, 1], [c('catre'), c('camaDeCasal')], OBRIG),
-      peca('escrita', 'mesaComCadeiras', PAREDE, [0, 1], [c('escrivaninha')], { cadeiras: cadeiras([c('cadeira')], 1, 1) }),
+      peca('cama', 'cama', PAREDE_LONGE, [1, 1], [c('catre'), c('camaDeCasal')], OBRIG_UNICA),
+      peca('escrita', 'mesaComCadeiras', PAREDE, [0, 1], [c('escrivaninha')], { repetivel: false, cadeiras: cadeiras([c('cadeira')], 1, 1) }),
       peca('vela', 'enfeite', junto('escrita', 'leste'), [0, 1], [c('velaNoPires')]),
       peca('bau', 'guarda', PAREDE, [0, 1], [c('bau')]),
       peca('tapete', 'enfeite', MEIO, [0, 1, 12], [c('tapete')]),

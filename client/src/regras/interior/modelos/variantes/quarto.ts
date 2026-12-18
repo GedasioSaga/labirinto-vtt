@@ -1,5 +1,5 @@
 import type { VarianteDoInterior } from '../../modelos'
-import { c, cadaLado, cadeiras, CANTO, CANTO_LONGE, defronte, junto, MEDIEVAL, MEIO, MODERNO, OBRIG, oposta, PAREDE, PAREDE_LONGE, PAREDE_PERTO, peca, POBRE, RICO } from './pecas'
+import { c, cadaLado, cadeiras, CANTO, CANTO_LONGE, defronte, junto, MEDIEVAL, MEIO, MODERNO, OBRIG, OBRIG_UNICA, oposta, PAREDE, PAREDE_LONGE, PAREDE_PERTO, peca, POBRE, RICO } from './pecas'
 
 /*
  * AS VARIANTES DO QUARTO (pesquisa de 17/12, `docs/planos/cidade-viva/variacoes/VARIACOES-CASA.md`, Q1 a Q6). O que a
@@ -10,7 +10,7 @@ export const VARIANTES_DO_QUARTO: readonly VarianteDoInterior[] = [
   {
     id: 'casalComLareira', codigo: 'Q1', nome: 'Casal com lareira', epoca: 'medieval', padroes: ['medio', 'rico'], minimo: [4, 4], ideal: [6, 5], principal: 'cama',
     pecas: [
-      peca('cama', 'cama', PAREDE_LONGE, [1, 1], [c('camaDeCasal')], OBRIG),
+      peca('cama', 'cama', PAREDE_LONGE, [1, 1], [c('camaDeCasal')], OBRIG_UNICA),
       // A lareira na parede de frente para a cama: o quarto é também a sala da noite.
       peca('lareira', 'fogo', oposta('cama'), [1, 1], [c('lareira')], OBRIG),
       peca('criados', 'guarda', cadaLado('cama'), [0, 2, 8], [c('criadoMudo')]),
@@ -34,7 +34,7 @@ export const VARIANTES_DO_QUARTO: readonly VarianteDoInterior[] = [
   {
     id: 'catreEBau', codigo: 'Q3', nome: 'Quarto pobre de catre e baú', epoca: 'ambas', padroes: ['pobre'], minimo: [2, 2], ideal: [3, 3], principal: 'catre',
     pecas: [
-      peca('catre', 'cama', CANTO_LONGE, [1, 1], [c('camaDeTrapos'), c('catreDesarrumado'), c('camaDeCaixotes'), c('esteiraDePalha', MEDIEVAL)], OBRIG),
+      peca('catre', 'cama', CANTO_LONGE, [1, 1], [c('camaDeTrapos'), c('catreDesarrumado'), c('camaDeCaixotes'), c('esteiraDePalha', MEDIEVAL)], OBRIG_UNICA),
       peca('bau', 'guarda', junto('catre', 'sul'), [0, 1], [c('caixa'), c('trouxaDeRoupa')]),
       peca('vela', 'enfeite', junto('catre', 'leste'), [0, 1], [c('velaNoPires')]),
       peca('banco', 'assento', PAREDE, [0, 1, 8], [c('bancoDeTronco', MEDIEVAL), c('cadeiraDePlastico', MODERNO)]),
@@ -43,7 +43,7 @@ export const VARIANTES_DO_QUARTO: readonly VarianteDoInterior[] = [
   {
     id: 'camaraDoNobre', codigo: 'Q4', nome: 'Câmara do nobre', epoca: 'medieval', padroes: ['rico'], minimo: [5, 5], ideal: [7, 6], principal: 'cama',
     pecas: [
-      peca('cama', 'cama', PAREDE_LONGE, [1, 1], [c('camaDeDossel')], OBRIG),
+      peca('cama', 'cama', PAREDE_LONGE, [1, 1], [c('camaDeDossel')], OBRIG_UNICA),
       peca('candelabros', 'enfeite', cadaLado('cama'), [0, 2, 8], [c('candelabroDeChao')]),
       peca('bau', 'guarda', junto('cama', 'sul'), [1, 1], [c('bau'), c('cofre')]),
       peca('biombo', 'armario', CANTO, [0, 1, 16], [c('biombo')]),
@@ -68,9 +68,9 @@ export const VARIANTES_DO_QUARTO: readonly VarianteDoInterior[] = [
   {
     id: 'casalModerno', codigo: 'Q6', nome: 'Casal moderno com cantinho de trabalho', epoca: 'moderno', padroes: ['medio', 'rico'], minimo: [4, 4], ideal: [5, 5], principal: 'cama',
     pecas: [
-      peca('cama', 'cama', PAREDE_LONGE, [1, 1], [c('camaDeCasal')], OBRIG),
+      peca('cama', 'cama', PAREDE_LONGE, [1, 1], [c('camaDeCasal')], OBRIG_UNICA),
       peca('criados', 'guarda', cadaLado('cama'), [0, 2, 8], [c('criadoMudo')]),
-      peca('trabalho', 'mesaComCadeiras', CANTO, [0, 1, 14], [c('mesaComComputador')], { cadeiras: cadeiras([c('cadeiraGiratoria')], 1, 1) }),
+      peca('trabalho', 'mesaComCadeiras', CANTO, [0, 1, 14], [c('mesaComComputador')], { repetivel: false, cadeiras: cadeiras([c('cadeiraGiratoria')], 1, 1) }),
       peca('guardaRoupa', 'armario', PAREDE, [0, 1, 12], [c('guardaRoupa')]),
       peca('tapete', 'enfeite', MEIO, [0, 1, 16], [c('tapete')]),
     ],

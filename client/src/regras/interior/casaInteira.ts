@@ -1,6 +1,6 @@
 import type { RegionPoint } from '../../types/map'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
-import { arranjar, EPOCA_PADRAO, PADRAO_PADRAO, type Arranjo, type FaltaDoArranjo, type OpcoesDoArranjo, type ZonaDoArranjo } from './arranjo'
+import { arranjar, EPOCA_PADRAO, PADRAO_PADRAO, TETO_DE_PECAS, type Arranjo, type FaltaDoArranjo, type OpcoesDoArranjo, type ZonaDoArranjo } from './arranjo'
 import { faixaLivre } from './faixaLivre'
 import { doQuadroAoMundo, noQuadro, type GradeDaSala } from './gradeDaSala'
 import { modeloDeInterior, type ModeloDeInterior, type ZonaDoPlano } from './modelos'
@@ -66,6 +66,8 @@ export function arranjarCasaInteira(grade: GradeDaSala, modelo: ModeloDeInterior
   const divisao = dividirEmZonas(grade, pedidas, opcoes.casa?.areaDaZona)
   if (divisao === null) return { pecas: [], faltou: [], variante: versao.id, zonas: [] }
   const reservada = faixaLivre(grade, opcoes.faixa).reservada
+  // A versão pode ter um teto por zona menor que o escolhido (a casa pobre): vale o menor.
+  const teto = versao.tetoDaZona === undefined ? opcoes.teto : Math.min(versao.tetoDaZona, opcoes.teto ?? TETO_DE_PECAS.padrao)
   const pecas: Arranjo['pecas'][number][] = []
   const faltou: FaltaDoArranjo[] = []
   const zonas: ZonaDoArranjo[] = []
@@ -73,10 +75,10 @@ export function arranjarCasaInteira(grade: GradeDaSala, modelo: ModeloDeInterior
     const doPlano = plano[z.pedida]
     const daZona = modeloDeInterior(doPlano.modelo)
     if (daZona === undefined) return
-    const recorte = recorteDaGrade(grade, z.r, passagensDaZona(divisao, k), { reservada, costasNaDivisa: opcoes.casa?.costasNaDivisa ?? true })
+    const recorte = recorteDaGrade(grade, z.r, passagensDaZona(divisao, k), { ...opcoes.casa, reservada, costasNaDivisa: opcoes.casa?.costasNaDivisa ?? true })
     const sementeDela = sementeDaZona(semente, k)
     const variante = varianteDaZona(recorte, daZona, doPlano, epoca, padrao, sementeDela)
-    const a = arranjar(recorte, daZona, { ...opcoes, semente: sementeDela, variante })
+    const a = arranjar(recorte, daZona, { ...opcoes, semente: sementeDela, variante, ...(teto === undefined ? {} : { teto }), ...(doPlano.compacta === true ? { salaGrande: { ...opcoes.salaGrande, repetir: false } } : {}) })
     pecas.push(...a.pecas)
     for (const f of a.faltou) if (!faltou.some((x) => x.peca === f.peca && x.tipo === f.tipo)) faltou.push(f)
     zonas.push({ modelo: daZona.id, variante: a.variante ?? variante, cantos: cantosDaZona(grade, z.r), pecas: a.pecas.length })

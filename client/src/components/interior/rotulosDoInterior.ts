@@ -48,7 +48,10 @@ export const DICA_DOS_PISOS = 'Esta sala e as que ficam em cima ou embaixo dela,
 export const COMODO_SEM_NOME = 'Cômodo sem nome'
 
 export const AJUSTES = 'Ajustes do arranjo'
-export const AJUSTES_DE_FABRICA = 'padrão'
+// "sem mudanças" e não "padrão": a linha fechada lia "Ajustes do arranjo padrão" (volta 2 do conselho, 18/12/2026).
+export const AJUSTES_DE_FABRICA = 'sem mudanças'
+/** O separador entre o título dos ajustes e o resumo: "Ajustes do arranjo · sem mudanças". */
+export const SEPARADOR = '·'
 export const NAO_CABE = 'não cabe'
 export const FAIXA_LIVRE = 'Deixar as portas livres'
 export const DICA_DA_FAIXA = 'Nenhum móvel na frente das portas nem no caminho entre elas.'
@@ -101,7 +104,14 @@ const NOME_DA_ZONA: Readonly<Record<string, readonly [string, string]>> = {
   escritorio: ['escritório', 'escritórios'],
 }
 
-/** O status da Casa inteira: "Casa inteira: Casa de família (sala, cozinha, 2 quartos)." */
+/**
+ * A confirmação do clique tem um formato só (volta 2 do conselho, 18/12/2026; antes "Sala de estar posto.", com a
+ * concordância errada): "Pronto: Sala de estar · Básica" ou "Pronto: Casa inteira · Casa de família (sala, cozinha)".
+ */
+const pronto = (oQue: string, versao: string): string => `Pronto: ${oQue} ${SEPARADOR} ${versao}`
+const CASA_INTEIRA = 'Casa inteira'
+
+/** O status da Casa inteira: "Pronto: Casa inteira · Casa de família (sala, cozinha, 2 quartos)". */
 export function textoDaCasaInteira(versao: string | null, zonas: readonly { readonly id: string; readonly nome: string }[]): string {
   const ordem: string[] = []
   const quantas = new Map<string, number>()
@@ -115,7 +125,7 @@ export function textoDaCasaInteira(versao: string | null, zonas: readonly { read
     return n === 1 ? nome[0] : `${n} ${nome[1]}`
   })
   const lista = partes.length === 0 ? '' : ` (${partes.join(', ')})`
-  return `Casa inteira: ${versao ?? 'casa'}${lista}.`
+  return pronto(CASA_INTEIRA, `${versao ?? VERSAO_BASICA}${lista}`)
 }
 
 /** A dica do cartão da Casa inteira (só na sala grande sem divisões). */
@@ -129,9 +139,9 @@ export function dicaDaCasa(comodos: number): string {
 export const botaoDosVarios = (comodos: number): string => `Mobiliar os ${comodos} cômodos`
 export const feitoDosVarios = (comodos: number): string => `Pronto: ${comodos} cômodos mobiliados.`
 
-/** A linha do que está posto: "Quarto posto." ou, com a variante, "Quarto: Estalagem com lareira." */
+/** A linha do que está posto: "Pronto: Quarto · Básica" ou, com a variante, "Pronto: Quarto · Casal com lareira". */
 export function textoDoPosto(modelo: string, variante: string | null): string {
-  return variante === null ? `${modelo} posto.` : `${modelo}: ${variante}.`
+  return pronto(modelo, variante ?? VERSAO_BASICA)
 }
 
 /** O clique que não pôs nada (a sala é pequena demais para o modelo). */

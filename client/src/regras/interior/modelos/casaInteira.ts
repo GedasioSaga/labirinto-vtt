@@ -22,7 +22,10 @@ const SALA: ZonaDoPlano = { modelo: 'salaDeEstar', onde: 'entrada', peso: 1.3, v
 const COZINHA: ZonaDoPlano = { modelo: 'cozinha', onde: 'frente', variantes: ['cozinhaDeFazenda', 'cozinhaEmU', 'cozinhaDoCampones'] }
 const QUARTO_DO_CASAL: ZonaDoPlano = { modelo: 'quarto', onde: 'fundo', variantes: ['casalComLareira', 'casalModerno', 'catreEBau'] }
 const QUARTO_DAS_CRIANCAS: ZonaDoPlano = { modelo: 'quarto', onde: 'fundo', variantes: ['quartoDeCrianca', 'dormitorio'] }
-const DESPENSA: ZonaDoPlano = { modelo: 'deposito', onde: 'frente', variantes: ['despensa', 'poraoDeRaizes'] }
+const DESPENSA: ZonaDoPlano = { modelo: 'deposito', onde: 'frente', padroes: RICO_E_MEDIO, variantes: ['despensa', 'poraoDeRaizes'] }
+// Na casa pobre, a despensa é um canto compacto no fundo da zona: o porão inteiro ficava sem a prateleira (as
+// prateleiras só encostam em parede de verdade; a prova na Vila Tasmaturi, 18/12/2026). Pobre tem menos.
+const DESPENSA_POBRE: ZonaDoPlano = { ...DESPENSA, padroes: ['pobre'], compacta: true }
 const BANHEIRO_MODERNO: ZonaDoPlano = { modelo: 'banheiro', onde: 'fundo', epoca: 'moderno', variantes: ['banheiroEmLinha', 'suite'] }
 
 const CASA_DE_FAMILIA: VarianteDoInterior = {
@@ -41,6 +44,7 @@ const CASA_DE_FAMILIA: VarianteDoInterior = {
     BANHEIRO_MODERNO,
     QUARTO_DAS_CRIANCAS,
     DESPENSA,
+    DESPENSA_POBRE,
     { modelo: 'quarto', onde: 'fundo', padroes: RICO_E_MEDIO, variantes: ['quartoDeCrianca', 'casalModerno'] },
     { modelo: 'banheiro', onde: 'fundo', epoca: 'medieval', padroes: RICO, variantes: ['banhoDeTina'] },
     { modelo: 'quarto', onde: 'fundo', padroes: RICO, variantes: ['camaraDoNobre', 'casalModerno'] },
@@ -49,7 +53,12 @@ const CASA_DE_FAMILIA: VarianteDoInterior = {
   ],
 }
 
-/** O pobre: um cômodo só, com cantos de uso (o fogo, onde a família dorme, a comida guardada), sem quarto de casal. */
+/**
+ * O pobre: um cômodo só, com cantos de uso (o fogo, onde a família dorme, a comida guardada), sem quarto de casal. Até a
+ * volta 2 do conselho (18/12/2026) ela tinha 8 zonas e saía com 85 peças na casa de 31x15, mais cheia que a do senhor.
+ * Agora são 3 cantos com o teto mínimo de peças: o fogo com a mesa (compacto: nada nele se repete), as camas da família
+ * e a comida guardada (compacta, num canto do fundo).
+ */
 const CASA_DE_UM_COMODO: VarianteDoInterior = {
   id: 'casaDeUmComodo',
   codigo: 'CI2',
@@ -60,15 +69,11 @@ const CASA_DE_UM_COMODO: VarianteDoInterior = {
   ideal: IDEAL,
   principal: '',
   pecas: [],
+  tetoDaZona: 8,
   zonas: [
     { modelo: 'salaDeEstar', onde: 'entrada', peso: 1.2, variantes: ['casaDeUmComodo'] },
     { modelo: 'quarto', onde: 'fundo', variantes: ['dormitorio', 'catreEBau'] },
-    { modelo: 'cozinha', onde: 'frente', variantes: ['cozinhaDoCampones'] },
-    { modelo: 'deposito', onde: 'fundo', variantes: ['poraoDeRaizes'] },
-    { modelo: 'quarto', onde: 'fundo', variantes: ['catreEBau'] },
-    { modelo: 'deposito', onde: 'frente', variantes: ['despensa', 'poraoDeRaizes'] },
-    { modelo: 'quarto', onde: 'fundo', variantes: ['catreEBau'] },
-    { modelo: 'quarto', onde: 'frente', variantes: ['dormitorio'] },
+    { modelo: 'deposito', onde: 'frente', compacta: true, variantes: ['poraoDeRaizes', 'despensa'] },
   ],
 }
 
@@ -84,12 +89,14 @@ const CASA_DO_MERCADOR: VarianteDoInterior = {
   principal: '',
   pecas: [],
   zonas: [
-    { modelo: 'loja', onde: 'entrada', peso: 1.3 },
+    // A loja maior que as outras zonas: as estantes e os expositores só encostam em parede de verdade.
+    // As armas e armaduras (de parede); as lojas de estante no meio do chão (a livraria, o penhor) não entram.
+    { modelo: 'loja', onde: 'entrada', peso: 1.6, variantes: ['armasEArmaduras', 'boticario'] },
     { modelo: 'deposito', onde: 'frente', variantes: ['armazemDoMercador', 'despensa'] },
     { modelo: 'salaDeEstar', onde: 'fundo', variantes: ['salaoDaCasa'] },
     { modelo: 'cozinha', onde: 'fundo', variantes: ['cozinhaDeFazenda', 'cozinhaEmU'] },
     { modelo: 'quarto', onde: 'fundo', variantes: ['casalComLareira'] },
-    { modelo: 'escritorio', onde: 'frente', variantes: ['casaDeContas'] },
+    { modelo: 'escritorio', onde: 'frente', peso: 1.5, variantes: ['casaDeContas'] },
     { modelo: 'quarto', onde: 'fundo', variantes: ['quartoDeCrianca'] },
     { modelo: 'quarto', onde: 'fundo', padroes: RICO, variantes: ['camaraDoNobre'] },
     { modelo: 'deposito', onde: 'frente', variantes: ['adega', 'despensa'] },
@@ -108,12 +115,12 @@ const CASA_DO_SENHOR: VarianteDoInterior = {
   principal: '',
   pecas: [],
   zonas: [
-    { modelo: 'salaDeEstar', onde: 'entrada', peso: 1.6, variantes: ['salaoDaCasa', 'salaVitoriana'] },
+    { modelo: 'salaDeEstar', onde: 'entrada', peso: 1.6, variantes: ['armasEArmaduras', 'boticario'] },
     { modelo: 'cozinha', onde: 'frente', variantes: ['cozinhaComIlha', 'cozinhaDeFazenda'] },
     { modelo: 'quarto', onde: 'fundo', variantes: ['camaraDoNobre', 'casalModerno'] },
     { modelo: 'quarto', onde: 'fundo', variantes: ['casalComLareira', 'casalModerno'] },
     { modelo: 'banheiro', onde: 'fundo', variantes: ['banhoDeTina', 'suite'] },
-    { modelo: 'escritorio', onde: 'frente', variantes: ['casaDeContas'] },
+    { modelo: 'escritorio', onde: 'frente', peso: 1.5, variantes: ['casaDeContas'] },
     { modelo: 'quarto', onde: 'fundo', variantes: ['quartoDeCrianca'] },
     { modelo: 'deposito', onde: 'frente', variantes: ['adega'] },
     { modelo: 'quarto', onde: 'fundo', variantes: ['casalComLareira', 'casalModerno'] },

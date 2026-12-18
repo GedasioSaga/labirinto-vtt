@@ -18,13 +18,15 @@ export interface ExtrasDaPeca {
   readonly padroes?: readonly PadraoDaZona[]
   readonly cadeiras?: CadeirasDaMesa
   readonly ordem?: boolean
+  /** `false`: a peça é a única da sala, mesmo na sala grande (a cama do casal, a mesa do detetive). `salaGrande.ts`. */
+  readonly repetivel?: boolean
 }
 
 /** Uma peça: id, papel, onde, quantas, candidatos e, opcional, obrigatória, padrões, cadeiras e ordem. */
 export function peca(id: string, papel: PapelDaPeca, onde: OndeFica, q: Quantas, candidatos: readonly CandidatoDaPeca[], extras: ExtrasDaPeca = {}): PecaDoModelo {
   const [min, max, porCasas] = q
   const quantas = porCasas !== undefined ? { min, max, porCasas } : max > min ? { min, max, porCasas: POR_CASAS_PADRAO } : { min, max }
-  return { id, papel, onde, quantas, obrigatoria: extras.obrigatoria ?? false, candidatos, ...(extras.padroes ? { padroes: extras.padroes } : {}), ...(extras.cadeiras ? { cadeiras: extras.cadeiras } : {}), ...(extras.ordem ? { ordem: true } : {}) }
+  return { id, papel, onde, quantas, obrigatoria: extras.obrigatoria ?? false, candidatos, ...(extras.padroes ? { padroes: extras.padroes } : {}), ...(extras.cadeiras ? { cadeiras: extras.cadeiras } : {}), ...(extras.ordem ? { ordem: true } : {}), ...(extras.repetivel !== undefined ? { repetivel: extras.repetivel } : {}) }
 }
 
 /** Um candidato: o tipo, a época (ausente = ambas) e os padrões (ausente = os três). */
@@ -38,6 +40,11 @@ export function cadeiras(candidatos: readonly CandidatoDaPeca[], min: number, ma
 }
 
 export const OBRIG: ExtrasDaPeca = { obrigatoria: true }
+/**
+ * A peça obrigatória e única: a sala grande não a repete (volta 2 do conselho, 18/12/2026: o Casal com lareira de 8x8
+ * saía com 2 camas de casal, e a Câmara do nobre de 10x10 com 2 camas de dossel).
+ */
+export const OBRIG_UNICA: ExtrasDaPeca = { obrigatoria: true, repetivel: false }
 export const MEDIEVAL: Epoca = 'medieval'
 export const MODERNO: Epoca = 'moderno'
 export const RICO: readonly PadraoDaZona[] = ['rico']

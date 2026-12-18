@@ -9,7 +9,7 @@ import { c, CANTO, cadaLado, cadeiras, defronte, junto, MEDIEVAL, MEIO, OBRIG, o
 
 export const VARIANTES_DA_SALA: readonly VarianteDoInterior[] = [
   {
-    id: 'salaoDaCasa', codigo: 'S1', nome: 'Salão da casa (o hall)', epoca: 'medieval', padroes: ['medio', 'rico'], minimo: [5, 4], ideal: [8, 6], principal: 'lareira',
+    id: 'salaoDaCasa', codigo: 'S1', nome: 'Salão', epoca: 'medieval', padroes: ['medio', 'rico'], minimo: [5, 4], ideal: [8, 6], principal: 'lareira',
     pecas: [
       peca('lareira', 'fogo', PAREDE_LONGE, [1, 1], [c('lareira')], OBRIG),
       peca('mesa', 'mesaComCadeiras', MEIO, [1, 2, 30], [c('mesa', undefined, ['medio']), c('mesaDeBanquete', undefined, RICO)], { obrigatoria: true, cadeiras: cadeiras([c('bancoCorrido'), c('banqueta')], 2, 6) }),
@@ -63,7 +63,8 @@ export const VARIANTES_DA_SALA: readonly VarianteDoInterior[] = [
       peca('fogo', 'fogo', MEIO, [1, 1], [c('caldeirao'), c('fogueira')], OBRIG),
       peca('bancoNorte', 'assento', junto('fogo', 'norte'), [0, 1], [c('bancoDeTronco')]),
       peca('bancoSul', 'assento', junto('fogo', 'sul'), [0, 1], [c('bancoDeTronco')]),
-      peca('mesa', 'mesaComCadeiras', PAREDE, [0, 1, 10], [c('mesaDeCaixote')], { cadeiras: cadeiras([c('cadeiraRemendada')], 1, 2) }),
+      // A mesa da casa de um cômodo é uma só, mesmo na casa grande (a Casa de vila de um cômodo, CI2).
+      peca('mesa', 'mesaComCadeiras', PAREDE, [0, 1, 10], [c('mesaDeCaixote')], { repetivel: false, cadeiras: cadeiras([c('cadeiraRemendada')], 1, 2) }),
       peca('roca', 'bancada', CANTO, [0, 1, 12], [c('rocaDeFiar')]),
       peca('esteira', 'enfeite', PAREDE, [0, 1, 10], [c('esteiraDePalha')]),
       peca('barril', 'guarda', CANTO, [0, 1, 10], [c('barril'), c('sacosDeGrao')]),

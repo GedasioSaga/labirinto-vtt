@@ -139,6 +139,8 @@ export interface ZonaDoPlano {
   readonly padroes?: readonly PadraoDaZona[]
   /** Só nesta época; ausente = as duas. */
   readonly epoca?: Epoca
+  /** A zona fica compacta num canto, sem repetir nada (`OpcoesDaSalaGrande.repetir`): o canto da comida da casa pobre. */
+  readonly compacta?: boolean
 }
 
 /** Um tamanho de sala em casas, um lado e o outro (a sala vale girada também). */
@@ -166,6 +168,11 @@ export interface VarianteDoInterior {
   readonly meioLivre?: number
   /** Só da Casa inteira: as zonas da casa, na ordem da prioridade (`casaInteira.ts`). As `pecas` ficam vazias. */
   readonly zonas?: readonly ZonaDoPlano[]
+  /**
+   * Só da Casa inteira: o teto de peças de cada zona nesta versão (a casa pobre tem pouca mobília); vale o menor entre
+   * ele e o teto escolhido (`OpcoesDoArranjo.teto`). Ausente = só o escolhido.
+   */
+  readonly tetoDaZona?: number
 }
 
 /** Um modelo de interior pronto (Quarto, Taverna, Templo...). */

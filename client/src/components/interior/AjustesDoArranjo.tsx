@@ -30,7 +30,9 @@ export function AjustesDoArranjo({ ajustes, onMudar }: Props) {
     <details className="lb-interior__ajustes">
       <summary>
         <span className="lb-label">{R.AJUSTES}</span>
-        <span className="lb-interior__resumo">{ajustesDeFabrica(ajustes) ? R.AJUSTES_DE_FABRICA : R.resumoDosAjustes(ajustes)}</span>
+        <span className="lb-interior__resumo">
+          {R.SEPARADOR} {ajustesDeFabrica(ajustes) ? R.AJUSTES_DE_FABRICA : R.resumoDosAjustes(ajustes)}
+        </span>
       </summary>
       <div className="lb-interior__ajustes-corpo">
         <div className="lb-field">

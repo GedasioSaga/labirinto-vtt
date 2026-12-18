@@ -11,7 +11,7 @@ export const VARIANTES_DO_POSTO: readonly VarianteDoInterior[] = [
   {
     id: 'guaritaDoPortao', codigo: 'G1', nome: 'Guarita do portão', epoca: 'medieval', padroes: ['pobre', 'medio'], minimo: [3, 3], ideal: [5, 4], principal: 'mesa',
     pecas: [
-      peca('mesa', 'mesaComCadeiras', MEIO, [1, 1], [c('mesa', undefined, ['medio']), c('mesaDeCaixote', undefined, POBRE)], { obrigatoria: true, cadeiras: cadeiras([c('banqueta')], 2, 2) }),
+      peca('mesa', 'mesaComCadeiras', MEIO, [1, 1], [c('mesa', undefined, ['medio']), c('mesaDeCaixote', undefined, POBRE)], { obrigatoria: true, repetivel: false, cadeiras: cadeiras([c('banqueta')], 2, 2) }),
       peca('armas', 'armario', PAREDE, [1, 1], [c('suporteDeArmas')]),
       peca('braseiro', 'fogo', CANTO, [1, 1], [c('braseiro')]),
       peca('chaves', 'enfeite', PAREDE_PERTO, [0, 1], [c('quadroDeChaves')]),
@@ -34,7 +34,7 @@ export const VARIANTES_DO_POSTO: readonly VarianteDoInterior[] = [
   {
     id: 'xerife', codigo: 'G3', nome: 'Gabinete do xerife', epoca: 'ambas', padroes: ['pobre', 'medio'], minimo: [5, 5], ideal: [8, 6], principal: 'escrivaninha',
     pecas: [
-      peca('escrivaninha', 'mesaComCadeiras', PAREDE_PERTO, [1, 1], [c('escrivaninha'), c('mesaDoCarcereiro')], { obrigatoria: true, cadeiras: cadeiras([c('cadeira')], 1, 1) }),
+      peca('escrivaninha', 'mesaComCadeiras', PAREDE_PERTO, [1, 1], [c('escrivaninha'), c('mesaDoCarcereiro')], { obrigatoria: true, repetivel: false, cadeiras: cadeiras([c('cadeira')], 1, 1) }),
       peca('armas', 'armario', PAREDE, [1, 1], [c('suporteDeArmas')]),
       peca('procurados', 'enfeite', PAREDE, [1, 2], [c('cartazDeProcurado'), c('quadroDeAvisos')]),
       peca('fogao', 'fogo', MEIO, [0, 1], [c('salamandra')]),
@@ -65,7 +65,7 @@ export const VARIANTES_DO_POSTO: readonly VarianteDoInterior[] = [
   {
     id: 'interrogatorio', codigo: 'G6', nome: 'Sala de interrogatório', epoca: 'ambas', padroes: ['pobre', 'medio'], minimo: [3, 3], ideal: [4, 4], principal: 'mesa',
     pecas: [
-      peca('mesa', 'mesaComCadeiras', MEIO, [1, 1], [c('mesaDeFerro')], { obrigatoria: true, cadeiras: cadeiras([c('cadeiraDeFerro', MODERNO), c('cadeiraDeInterrogatorio', MEDIEVAL)], 2, 2) }),
+      peca('mesa', 'mesaComCadeiras', MEIO, [1, 1], [c('mesaDeFerro')], { obrigatoria: true, repetivel: false, cadeiras: cadeiras([c('cadeiraDeFerro', MODERNO), c('cadeiraDeInterrogatorio', MEDIEVAL)], 2, 2) }),
       peca('luz', 'enfeite', junto('mesa'), [0, 1], [c('luminariaArticulada', MODERNO), c('velaNoPires', MEDIEVAL)]),
       peca('ferros', 'fogo', CANTO, [0, 1], [c('braseiroComFerros', MEDIEVAL)]),
       peca('grilhoes', 'enfeite', PAREDE, [0, 1], [c('grilhoesDeParede', MEDIEVAL)]),

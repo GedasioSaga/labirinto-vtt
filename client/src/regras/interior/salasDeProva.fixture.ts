@@ -135,13 +135,8 @@ function arestasLongas(pontos: readonly RegionPoint[]): { aresta: number; casas:
   return out
 }
 
-/** A sala sorteada do teste 1: de 3x3 a 20x20, às vezes em L, com 1 a 4 portas. */
-export function salaSorteada(semente: number): SalaDeProva {
-  const s = sorteioDaSemente(semente * 7919 + 13)
-  const largura = 3 + Math.floor(s() * 18)
-  const altura = 3 + Math.floor(s() * 18)
-  const emL = largura >= 5 && altura >= 5 && s() < 0.35
-  const pontos = emL ? formaDeL(largura, altura) : retangulo(largura, altura)
+/** De 1 a 4 portas sorteadas nas arestas do contorno, sem repetir casa. */
+function portasSorteadas(s: () => number, pontos: readonly RegionPoint[]): PortaDeProva[] {
   const arestas = arestasLongas(pontos)
   const nPortas = 1 + Math.floor(s() * 4)
   const portas: PortaDeProva[] = []
@@ -150,5 +145,35 @@ export function salaSorteada(semente: number): SalaDeProva {
     const casa = Math.floor(s() * a.casas)
     if (!portas.some((p) => p.aresta === a.aresta && p.casa === casa)) portas.push({ aresta: a.aresta, casa })
   }
+  return portas
+}
+
+/** A sala sorteada do teste 1: de 3x3 a 20x20, às vezes em L, com 1 a 4 portas. */
+export function salaSorteada(semente: number): SalaDeProva {
+  const s = sorteioDaSemente(semente * 7919 + 13)
+  const largura = 3 + Math.floor(s() * 18)
+  const altura = 3 + Math.floor(s() * 18)
+  const emL = largura >= 5 && altura >= 5 && s() < 0.35
+  const pontos = emL ? formaDeL(largura, altura) : retangulo(largura, altura)
+  const portas = portasSorteadas(s, pontos)
   return salaDeProva({ nome: `${emL ? 'L' : 'sala'} ${largura}x${altura}, ${portas.length} porta(s)`, pontos, portas })
+}
+
+/** A menor sala da Casa inteira, em casas (`CASAS_PARA_A_CASA_INTEIRA`, repetido aqui para a fixture não importar a regra). */
+const CASAS_DA_CASA_INTEIRA = 96
+
+/**
+ * A sala da Casa inteira no teste 1: de 96 casas para cima (10x10 a 31x19), às vezes em L, com 1 a 4 portas; a cada 10
+ * sementes, a casa de 13x19 da Vila Tasmaturi com a porta à esquerda.
+ */
+export function salaGrandeSorteada(semente: number): SalaDeProva {
+  if (semente % 10 === 0) return salaDeProva({ nome: '13x19, porta à esquerda', pontos: retangulo(13, 19), portas: [{ aresta: 3, casa: 9 }] })
+  const s = sorteioDaSemente(semente * 104729 + 7)
+  const largura = 10 + Math.floor(s() * 22)
+  const altura = 10 + Math.floor(s() * 10)
+  const areaDoL = largura * altura - Math.floor(largura / 2) * Math.floor(altura / 2)
+  const emL = s() < 0.35 && areaDoL >= CASAS_DA_CASA_INTEIRA
+  const pontos = emL ? formaDeL(largura, altura) : retangulo(largura, altura)
+  const portas = portasSorteadas(s, pontos)
+  return salaDeProva({ nome: `${emL ? 'L' : 'casa'} ${largura}x${altura}, ${portas.length} porta(s)`, pontos, portas })
 }

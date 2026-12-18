@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { arranjar, type Arranjo } from './arranjo'
 import { faixaLivre } from './faixaLivre'
 import { BIT_DO_LADO, cantosDoObjeto, doMundoAoQuadro, LADOS, noPoligono, vizinha, type GradeDaSala, gradeDaSala } from './gradeDaSala'
-import { MODELOS_DE_INTERIOR, type ModeloDeInterior } from './modelos'
+import { MODELOS_DE_INTERIOR, modeloDeInterior, type ModeloDeInterior, type PapelDaPeca } from './modelos'
 import { EPOCAS, PADROES_DA_ZONA } from '../../types/mapa/epoca'
-import { formaDeL, retangulo, salaDeProva, salaSorteada, type SalaDeProva } from './salasDeProva.fixture'
+import { formaDeL, retangulo, salaDeProva, salaGrandeSorteada, salaSorteada, type SalaDeProva } from './salasDeProva.fixture'
 import { ehMovelDoChao } from '../../lib/doMobilia/catalogo'
 import type { RegionPoint } from '../../types/map'
 import { tocaACaixa } from './paredeTorta'
 import { varianteDoModelo } from './variantes'
+import { arranjarNaSala } from './casaInteira'
+import { CASA_INTEIRA } from './modelos/casaInteira'
 
 /*
  * Os 2 testes da I1 (PARTE-4): "nunca bloqueia porta" (200 sementes) e "cabe de 3x3 a 20x20". A conferência aqui não
@@ -62,6 +64,23 @@ interface Defeitos {
   semChegada: number
 }
 
+/**
+ * O papel de cada peça posta, pela variante que a pôs. Na Casa inteira, pela zona: as peças saem zona a zona, na ordem
+ * de `Arranjo.zonas`, e cada zona diz o modelo e a variante dela (sem isso, a mesa cercada de cadeiras da cozinha
+ * contava como "sem chegada").
+ */
+function papeisDasPecas(modelo: ModeloDeInterior, arranjo: Arranjo): (PapelDaPeca | undefined)[] {
+  const papel = (m: ModeloDeInterior | undefined, variante: string | undefined, peca: string): PapelDaPeca | undefined =>
+    m === undefined ? undefined : varianteDoModelo(m, variante).pecas.find((x) => x.id === peca.split(':')[0])?.papel
+  if (arranjo.zonas === undefined) return arranjo.pecas.map((p) => papel(modelo, arranjo.variante, p.peca))
+  const out: (PapelDaPeca | undefined)[] = []
+  for (const z of arranjo.zonas) {
+    const daZona = modeloDeInterior(z.modelo)
+    for (let k = 0; k < z.pecas; k += 1) out.push(papel(daZona, z.variante, arranjo.pecas[out.length].peca))
+  }
+  return out
+}
+
 /** Confere um arranjo pelos móveis que saem dele. */
 function conferir(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Arranjo): Defeitos {
   const g = gradeDaSala(sala.mapa, sala.salaId)
@@ -111,8 +130,9 @@ function conferir(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Arranjo)
     }
   }
   for (const porta of g.portas) if (alcancada[porta.ancora] === 0) d.portaSemCaminho += 1
+  const papeis = papeisDasPecas(modelo, arranjo)
   arranjo.pecas.forEach((p, k) => {
-    const papel = varianteDoModelo(modelo, arranjo.variante).pecas.find((x) => x.id === p.peca.split(':')[0])?.papel
+    const papel = papeis[k]
     // A mesa se usa pelas cadeiras em volta: quem precisa de chegada é a cadeira (o id dela termina em ':cadeira').
     const mesaCercada = papel === 'mesaComCadeiras' && !p.peca.endsWith(':cadeira')
     if (ehMovelDoChao(p.tipo) || papel === 'enfeite' || mesaCercada) return
@@ -126,27 +146,35 @@ function conferir(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Arranjo)
 }
 
 describe('arranjo dos interiores (I1 e I2, os 12 modelos)', () => {
-  it('teste 1, nunca bloqueia porta: 200 sementes, 12 modelos nas 2 épocas e 3 padrões, salas de 3x3 a 20x20 e em L, de 1 a 4 portas', () => {
+  it('teste 1, nunca bloqueia porta: 200 sementes, 12 modelos nas 2 épocas e 3 padrões, salas de 3x3 a 20x20 e em L, de 1 a 4 portas; e a Casa inteira em salas de 96 casas para cima', () => {
     const total: Defeitos = { fora: 0, sobreposta: 0, chaoSobMovel: 0, naFaixa: 0, portaSemCaminho: 0, semChegada: 0 }
     const exemplos: string[] = []
     let pecas = 0
+    const versoes = new Set<string>()
     for (let semente = 1; semente <= 200; semente += 1) {
       const sala = salaSorteada(semente)
-      const g = gradeDaSala(sala.mapa, sala.salaId)
-      expect(g, sala.nome).not.toBeNull()
-      if (g === null) continue
-      for (const modelo of MODELOS_DE_INTERIOR) {
-        const arranjo = arranjar(g, modelo, { semente, epoca: EPOCAS[semente % 2], padrao: PADROES_DA_ZONA[semente % 3] })
-        pecas += arranjo.pecas.length
-        const d = conferir(sala, modelo, arranjo)
-        for (const chave of Object.keys(total) as (keyof Defeitos)[]) total[chave] += d[chave]
-        if (Object.values(d).some((v) => v > 0) && exemplos.length < 5) exemplos.push(`${modelo.nome} na ${sala.nome}, semente ${semente}: ${JSON.stringify(d)}`)
+      // A Casa inteira só aparece na sala de 96 casas livres para cima: a dela é outra, do mesmo sorteio.
+      const casa = salaGrandeSorteada(semente)
+      for (const [daVez, modelos] of [[sala, MODELOS_DE_INTERIOR], [casa, [CASA_INTEIRA]]] as const) {
+        const g = gradeDaSala(daVez.mapa, daVez.salaId)
+        expect(g, daVez.nome).not.toBeNull()
+        if (g === null) continue
+        for (const modelo of modelos) {
+          const arranjo = arranjarNaSala(g, modelo, { semente, epoca: EPOCAS[semente % 2], padrao: PADROES_DA_ZONA[semente % 3] })
+          pecas += arranjo.pecas.length
+          if (modelo.casaInteira === true) versoes.add(arranjo.variante ?? '')
+          const d = conferir(daVez, modelo, arranjo)
+          for (const chave of Object.keys(total) as (keyof Defeitos)[]) total[chave] += d[chave]
+          if (Object.values(d).some((v) => v > 0) && exemplos.length < 5) exemplos.push(`${modelo.nome} (${arranjo.variante}) na ${daVez.nome}, semente ${semente}: ${JSON.stringify(d)}`)
+        }
       }
     }
     expect(exemplos).toEqual([])
     expect(total).toEqual({ fora: 0, sobreposta: 0, chaoSobMovel: 0, naFaixa: 0, portaSemCaminho: 0, semChegada: 0 })
     expect(pecas).toBeGreaterThan(200 * 12 * 2)
-  })
+    // As 5 versões da Casa inteira passaram pelo laço (cada uma serve a uma época e a uma riqueza).
+    expect([...versoes].sort()).toEqual((CASA_INTEIRA.variantes ?? []).map((v) => v.id).sort())
+  }, 60_000)
 
   it('teste 2, cabe de 3x3 a 20x20: a principal sai ou é nomeada em faltou; mesma semente, mesmo arranjo; 20x20 em até 50 ms', () => {
     const salas = [

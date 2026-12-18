@@ -161,10 +161,10 @@ test('Interior pronto: Mobiliar, Quarto, Outra versão, uma versão pela miniatu
   await page.getByRole('button', { name: 'Outra versão', exact: true }).click()
   await expect.poll(async () => assinatura((await moveis(page)).filter((m) => naCasa(m, CASA_1)))).not.toBe(assinatura(primeiro))
   confereQuarto(await moveis(page), CASA_1)
-  // A Outra versão passa à variante seguinte do Quarto: o nome dela aparece no status ("Quarto: Casal com lareira.") e
-  // embaixo da miniatura do cartão (a descrição dele).
+  // A Outra versão passa à variante seguinte do Quarto: o nome dela aparece no status ("Pronto: Quarto · Casal com
+  // lareira") e embaixo da miniatura do cartão (a descrição dele).
   const umaVariante = new RegExp(`(${NOMES_DAS_VARIANTES_DO_QUARTO.map(escapar).join('|')})`)
-  await expect(page.getByRole('status').filter({ hasText: new RegExp(`Quarto: ${umaVariante.source}\\.`) })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: new RegExp(`Pronto: Quarto · ${umaVariante.source}`) })).toBeVisible()
   await expect(page.getByRole('radio', { name: 'Quarto', exact: true })).toHaveAccessibleDescription(umaVariante)
 
   // Uma versão pela miniatura: a grade "Versões" mostra as que servem nesta sala, cada uma com o nome. Um clique numa
@@ -174,7 +174,7 @@ test('Interior pronto: Mobiliar, Quarto, Outra versão, uma versão pela miniatu
   expect(NOMES_DAS_VARIANTES_DO_QUARTO, `a versão "${nomeDaVersao}" não é uma variante do Quarto`).toContain(nomeDaVersao)
   const antesDaVersao = assinatura((await moveis(page)).filter((m) => naCasa(m, CASA_1)))
   await versoes.getByRole('radio', { name: nomeDaVersao, exact: true }).click()
-  await expect(page.getByRole('status').filter({ hasText: `Quarto: ${nomeDaVersao}.` })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: `Pronto: Quarto · ${nomeDaVersao}` })).toBeVisible()
   await expect(versoes.getByRole('radio', { name: nomeDaVersao, exact: true })).toBeChecked()
   await expect.poll(async () => assinatura((await moveis(page)).filter((m) => naCasa(m, CASA_1)))).not.toBe(antesDaVersao)
 

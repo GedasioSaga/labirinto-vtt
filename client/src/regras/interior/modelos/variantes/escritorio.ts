@@ -13,11 +13,14 @@ export const VARIANTES_DO_ESCRITORIO: readonly VarianteDoInterior[] = [
     // Os escriturários em fileira, de frente para a mesa do mercador no fundo.
     id: 'casaDeContas', codigo: 'E1', nome: 'Casa de contas do mercador', epoca: 'medieval', padroes: ['medio', 'rico'], minimo: [5, 4], ideal: [8, 6], principal: 'mesaDoMercador',
     pecas: [
-      peca('mesaDoMercador', 'mesaComCadeiras', PAREDE_LONGE, [1, 1], [c('escrivaninha')], { obrigatoria: true, cadeiras: cadeiras([c('cadeiraDeEspaldarAlto')], 1, 1) }),
-      peca('escriturarios', 'mesaComCadeiras', FILEIRA, [1, 4, 8], [c('escrivaninha')], { cadeiras: cadeiras([c('banqueta')], 1, 1) }),
-      peca('cofre', 'guarda', CANTO_LONGE, [1, 1], [c('cofre'), c('bauDeFerro')]),
-      peca('balanca', 'bancada', PAREDE, [1, 1], [c('balancaDeMercador')]),
-      peca('livros', 'estante', PAREDE, [1, 2], [c('estanteDeLivros')]),
+      peca('mesaDoMercador', 'mesaComCadeiras', PAREDE_LONGE, [1, 1], [c('escrivaninha')], { obrigatoria: true, repetivel: false, cadeiras: cadeiras([c('cadeiraDeEspaldarAlto')], 1, 1) }),
+      peca('escriturarios', 'mesaComCadeiras', FILEIRA, [0, 4, 8], [c('escrivaninha')], { cadeiras: cadeiras([c('banqueta')], 1, 1) }),
+      // O cofre, a balança e os livros de contas são o mercador: entram antes da fileira dos escriturários (na zona da
+      // Casa inteira, a fileira tomava a parede e faltavam os livros; volta 2 do conselho, 18/12/2026). Os escriturários
+      // são o que sobra: sem mínimo, a zona apertada não diz que faltou escrivaninha.
+      peca('cofre', 'guarda', PAREDE_LONGE, [1, 1], [c('cofre'), c('bauDeFerro')], OBRIG),
+      peca('balanca', 'bancada', PAREDE, [1, 1], [c('balancaDeMercador')], OBRIG),
+      peca('livros', 'estante', PAREDE, [1, 2], [c('estanteDeLivros')], OBRIG),
       peca('amostras', 'guarda', PAREDE_PERTO, [0, 3], [c('sacosDeGrao'), c('rolosDeTecido'), c('anforasDeBarro')]),
     ],
   },
@@ -34,7 +37,7 @@ export const VARIANTES_DO_ESCRITORIO: readonly VarianteDoInterior[] = [
   {
     id: 'salaDeGuerra', codigo: 'E3', nome: 'Sala de guerra do comandante', epoca: 'medieval', padroes: ['rico'], minimo: [6, 6], ideal: [9, 8], principal: 'mesaDeGuerra',
     pecas: [
-      peca('mesaDeGuerra', 'mesaComCadeiras', MEIO, [1, 1], [c('mesaDeGuerra')], { obrigatoria: true, cadeiras: cadeiras([c('cadeiraDeEspaldarAlto')], 2, 6) }),
+      peca('mesaDeGuerra', 'mesaComCadeiras', MEIO, [1, 1], [c('mesaDeGuerra')], { obrigatoria: true, repetivel: false, cadeiras: cadeiras([c('cadeiraDeEspaldarAlto')], 2, 6) }),
       peca('estantes', 'estante', PAREDE, [1, 3], [c('estanteDeLivros')]),
       peca('estandartes', 'enfeite', CANTO, [0, 2], [c('estandarteDePe')]),
       peca('armadura', 'armario', PAREDE, [0, 2], [c('armadura'), c('manequimComArmadura')]),
@@ -59,7 +62,7 @@ export const VARIANTES_DO_ESCRITORIO: readonly VarianteDoInterior[] = [
     // As poltronas do cliente de frente para a mesa, a uma casa dela.
     id: 'detetive', codigo: 'E5', nome: 'Escritório de detetive particular', epoca: 'moderno', padroes: ['pobre', 'medio'], minimo: [4, 4], ideal: [6, 5], principal: 'mesa',
     pecas: [
-      peca('mesa', 'mesaComCadeiras', PAREDE_LONGE, [1, 1], [c('escrivaninha')], { obrigatoria: true, cadeiras: cadeiras([c('cadeiraGiratoria')], 1, 1) }),
+      peca('mesa', 'mesaComCadeiras', PAREDE_LONGE, [1, 1], [c('escrivaninha')], { obrigatoria: true, repetivel: false, cadeiras: cadeiras([c('cadeiraGiratoria')], 1, 1) }),
       peca('cliente', 'assento', defronte('mesa', 1), [1, 2], [c('poltrona'), c('cadeira')]),
       peca('arquivo', 'armario', PAREDE, [1, 2], [c('armarioDeFerro')]),
       peca('quadro', 'enfeite', PAREDE, [1, 1], [c('quadroDeAvisos')]),

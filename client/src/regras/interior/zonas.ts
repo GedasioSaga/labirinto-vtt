@@ -1,6 +1,7 @@
 import { BIT_DO_LADO, LADOS, OPOSTO, vizinha, type GradeDaSala, type Lado, type PortaDaSala } from './gradeDaSala'
 import type { RegionPoint } from '../../types/map'
 import type { TamanhoEmCasas } from './modelos'
+import { limitarNaFaixa, type Faixa } from '../faixa'
 
 /*
  * AS ZONAS DA SALA GRANDE (18/12/2026): a sala grande sem divisões vira pedaços retangulares, sem criar parede. Serve
@@ -60,6 +61,8 @@ const MENOR_AREA = 8
 const COLUNAS_NO_MEIO = 2
 /** Mais de 3 faixas, a do meio não encosta em parede. */
 const MAIS_FAIXAS = 3
+/** Casas a mais na fundura da zona compacta, além da sala ideal do modelo. */
+const FOLGA_DA_COMPACTA = 1
 
 /** O lado do quadro em que a porta está: o da casa colada que dá para fora da sala sem parede lisa. */
 export function ladoDaPorta(g: GradeDaSala, ancora: number): Lado | undefined {
@@ -376,11 +379,21 @@ export function zonaCompacta(g: GradeDaSala, ideal: TamanhoEmCasas, noFundo: boo
   const [a, b] = ideal
   // Larga ao longo da parede: o lado maior do ideal corre na parede da porta, se couber.
   const [wz, hz] = Math.max(a, b) <= e.W ? [Math.max(a, b), Math.min(a, b)] : [Math.min(a, b), Math.max(a, b)]
+  // Uma casa a mais de fundura: a passagem do fundo e a frente dela tomam uma fileira (o Casal moderno de 8x8, compacto
+  // desde que a cama ficou única, perdia o cantinho de trabalho e o guarda-roupa).
   const largura = Math.min(e.W, wz)
-  const fundura = Math.min(e.H, hz)
+  const fundura = Math.min(e.H, hz + FOLGA_DA_COMPACTA)
   if (largura * fundura >= e.W * e.H) return null
-  const u0 = Math.max(0, Math.min(e.W - largura, Math.round(e.uDaPorta - largura / 2 + 0.5)))
+  // No canto do lado da porta, quando dá (no fundo, sempre; na parede da porta, se a porta continua dentro da zona): a
+  // zona ganha duas paredes de verdade. No meio da parede, ela tinha uma só, e a lareira, o guarda-roupa e a mesa de
+  // canto ficavam de fora (a cama ficou única na volta 2 do conselho, 18/12/2026, e o quarto grande passou a compacto).
+  const centrada = Math.max(0, Math.min(e.W - largura, Math.round(e.uDaPorta - largura / 2 + 0.5)))
+  const noCanto = e.uDaPorta < e.W / 2 ? 0 : e.W - largura
   const v0 = noFundo ? e.H - fundura : 0
+  // A zona que chega à parede da porta (v0 = 0, também a do fundo na sala rasa) não ganha passagem: ela se liga pela
+  // porta, então a porta fica dentro dela. Sem isso, a Cela do refém na sala de 18x4 ficava sem porta e sem chegada.
+  const comAPorta = e.uDaPorta >= noCanto && e.uDaPorta < noCanto + largura
+  const u0 = (noFundo && v0 > 0) || comAPorta ? noCanto : centrada
   const r = e.paraGrade(u0, u0 + largura, v0, v0 + fundura)
   if (!noFundo || v0 === 0) return { zonas: [{ pedida: 0, r }], passagens: [] }
   // A passagem: a casa da beira da frente da zona mais perto da porta, e a de fora, do lado da porta.
@@ -389,14 +402,56 @@ export function zonaCompacta(g: GradeDaSala, ideal: TamanhoEmCasas, noFundo: boo
   return { zonas: [{ pedida: 0, r }, { pedida: 1, r: fora }], passagens: p === null ? [] : [{ a: 0, b: 1, ...p }] }
 }
 
-export interface OpcoesDoRecorte {
-  /** As casas que a faixa livre da sala inteira reservou (índices da grade da sala). */
-  readonly reservada?: Uint8Array
+/**
+ * Quanto de cada divisa entre zonas aceita as costas de um móvel, em % do comprimento dela: 0 a 100, padrão 60 (volta 2
+ * do conselho, 18/12/2026: com a divisa inteira de costas, ela virava uma parede de móveis com um vão de 1 casa, e a
+ * casa de 13x19 ganhava uma coluna de camas e estantes no meio).
+ */
+export const COSTAS_NA_DIVISA: Faixa = { minimo: 0, maximo: 100, padrao: 60 }
+/** Casas sem encosto de cada lado da passagem, na divisa: 0 a 4, padrão 2 (a passagem fica larga como uma porta). */
+export const LIVRE_JUNTO_DA_PASSAGEM: Faixa = { minimo: 0, maximo: 4, padrao: 2 }
+
+/** As opções da divisa entre zonas (`OpcoesDoArranjo.casa`). */
+export interface OpcoesDaDivisa {
   /**
-   * A divisa com outra zona aceita as costas de um móvel (a estante, a cama, o sofá viram a divisória da zona), menos
-   * na casa da passagem. Desligada, a divisa é como a aresta aberta da sala: sem encosto.
+   * A divisa com outra zona aceita as costas de um móvel (a cama, o sofá, o balcão viram a divisória da zona), menos
+   * perto da passagem. Desligada, a divisa é como a aresta aberta da sala: sem encosto.
    */
   readonly costasNaDivisa?: boolean
+  /** Quanto de cada divisa aceita costas, em % (`COSTAS_NA_DIVISA`): as casas mais longe da passagem primeiro. */
+  readonly costasAte?: number
+  /** Casas sem encosto de cada lado da passagem (`LIVRE_JUNTO_DA_PASSAGEM`). */
+  readonly livreJuntoDaPassagem?: number
+}
+
+export interface OpcoesDoRecorte extends OpcoesDaDivisa {
+  /** As casas que a faixa livre da sala inteira reservou (índices da grade da sala). */
+  readonly reservada?: Uint8Array
+}
+
+/** Uma casa da divisa: o índice na zona e a posição ao longo da divisa, na grade da sala (a mesma dos dois lados). */
+interface CasaDaDivisa {
+  readonly k: number
+  readonly ao: number
+}
+
+/**
+ * O encosto da divisa: as casas a `livre` ou menos da passagem ficam sem; das outras, as mais longe da passagem (sem
+ * passagem, as das pontas) ganham encosto, até `costasAte`% do comprimento da divisa. A posição e o desempate são da
+ * grade da sala, então as duas zonas da divisa escolhem as mesmas casas e as costas ficam de costas uma para a outra.
+ */
+function encostoNaDivisa(daDivisa: Record<Lado, CasaDaDivisa[]>, passagens: Record<Lado, number[]>, opcoes: OpcoesDaDivisa, encosto: Uint8Array): void {
+  const fracao = limitarNaFaixa(opcoes.costasAte ?? COSTAS_NA_DIVISA.padrao, COSTAS_NA_DIVISA) / 100
+  const livre = limitarNaFaixa(opcoes.livreJuntoDaPassagem ?? LIVRE_JUNTO_DA_PASSAGEM.padrao, LIVRE_JUNTO_DA_PASSAGEM)
+  for (const lado of LADOS) {
+    const casas = daDivisa[lado]
+    if (casas.length === 0) continue
+    const dasPassagens = passagens[lado]
+    const meio = (Math.min(...casas.map((x) => x.ao)) + Math.max(...casas.map((x) => x.ao))) / 2
+    const longe = (u: number): number => (dasPassagens.length === 0 ? Math.abs(u - meio) : Math.min(...dasPassagens.map((q) => Math.abs(u - q))))
+    const servem = casas.filter((x) => dasPassagens.every((q) => Math.abs(x.ao - q) > livre)).sort((a, b) => longe(b.ao) - longe(a.ao) || a.ao - b.ao)
+    for (const x of servem.slice(0, Math.floor(casas.length * fracao))) encosto[x.k] |= BIT_DO_LADO[lado]
+  }
 }
 
 /** As portas que uma zona ganha das passagens: a casa dela e o lado que dá para a outra zona. */
@@ -461,7 +516,12 @@ export function recorteDaGrade(g: GradeDaSala, r: RetanguloDaZona, passagens: re
   const barra = new Uint8Array(n)
   const encosto = new Uint8Array(n)
   const reservada = new Uint8Array(n)
-  const daPassagem = new Set(passagens.map((p) => `${p.casa}:${p.lado}`))
+  const daDivisa = new Uint8Array(n)
+  // A posição ao longo do lado, na grade da sala: a coluna no norte e no sul, a linha no leste e no oeste.
+  const ao = (i: number, lado: Lado): number => (lado === 'norte' || lado === 'sul' ? i % g.colunas : Math.floor(i / g.colunas))
+  const casasDaDivisa: Record<Lado, CasaDaDivisa[]> = { norte: [], leste: [], sul: [], oeste: [] }
+  const ondePassa: Record<Lado, number[]> = { norte: [], leste: [], sul: [], oeste: [] }
+  for (const p of passagens) ondePassa[p.lado].push(ao(p.casa, p.lado))
   const divisa: Record<Lado, boolean> = { norte: false, leste: false, sul: false, oeste: false }
   for (let l = 0; l < r.ch; l += 1) {
     for (let c = 0; c < r.cw; c += 1) {
@@ -472,17 +532,20 @@ export function recorteDaGrade(g: GradeDaSala, r: RetanguloDaZona, passagens: re
       barra[k] = g.barra[i]
       encosto[k] = g.encosto[i]
       reservada[k] = opcoes.reservada?.[i] ?? 0
+      daDivisa[k] = g.divisa?.[i] ?? 0
       for (const lado of LADOS) {
         const j = vizinha(g, i, lado)
         if (j < 0 || g.dentro[j] === 0 || local(j) >= 0) continue
-        // A divisa: barra o passo da zona; encosto só com a opção, e nunca na passagem.
+        // A divisa: barra o passo da zona; o encosto, só com a opção (`encostoNaDivisa`), e nunca perto da passagem.
         const bit = BIT_DO_LADO[lado]
         divisa[lado] = true
         barra[k] |= bit
-        if ((g.encosto[i] & bit) === 0) encosto[k] = opcoes.costasNaDivisa === true && !daPassagem.has(`${i}:${lado}`) ? encosto[k] | bit : encosto[k] & ~bit
+        daDivisa[k] |= bit
+        if ((g.encosto[i] & bit) === 0) casasDaDivisa[lado].push({ k, ao: ao(i, lado) })
       }
     }
   }
+  if (opcoes.costasNaDivisa === true) encostoNaDivisa(casasDaDivisa, ondePassa, opcoes, encosto)
   const portas: PortaDaSala[] = []
   for (const p of g.portas) {
     const ancora = local(p.ancora)
@@ -514,5 +577,6 @@ export function recorteDaGrade(g: GradeDaSala, r: RetanguloDaZona, passagens: re
     obstaculos: g.obstaculos,
     ...(poligono === undefined ? {} : { poligono }),
     reservada,
+    divisa: daDivisa,
   }
 }

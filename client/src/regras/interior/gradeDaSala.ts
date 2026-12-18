@@ -73,6 +73,11 @@ export interface GradeDaSala {
   readonly poligono?: readonly RegionPoint[]
   /** Só no recorte de uma zona (`zonas.ts`): as casas que a faixa livre da sala inteira já reservou. Nada as pisa. */
   readonly reservada?: Uint8Array
+  /**
+   * Só no recorte de uma zona: a máscara dos lados que dão para outra zona da mesma sala (a divisa, sem parede). O
+   * encosto desses lados é da divisa, não de parede de verdade: o móvel alto e o enfeite de parede não encostam nele.
+   */
+  readonly divisa?: Uint8Array
 }
 
 export interface OpcoesDaGrade {

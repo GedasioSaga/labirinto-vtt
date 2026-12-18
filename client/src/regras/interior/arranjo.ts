@@ -27,10 +27,10 @@ import { cadeirasEmVolta } from './conjunto'
 import { faixaLivre, type OpcoesDaFaixa } from './faixaLivre'
 import { ajusteNaParedeTorta, cantosGirados } from './paredeTorta'
 import { BIT_DO_LADO, LADOS, OPOSTO, vizinha, type GradeDaSala, type Lado } from './gradeDaSala'
-import type { CandidatoDaPeca, ModeloDeInterior, PecaDoModelo, VarianteDoInterior } from './modelos'
+import type { CandidatoDaPeca, ModeloDeInterior, PapelDaPeca, PecaDoModelo, VarianteDoInterior } from './modelos'
 import { ehRepetivel, fatorDaSalaGrande, temRepetivel, type OpcoesDaSalaGrande } from './salaGrande'
 import { VARIANTE_DE_BASE, varianteDaVez } from './variantes'
-import { dividirEmZonas, ladoDaPorta, passagensDaZona, recorteDaGrade, zonaCompacta } from './zonas'
+import { dividirEmZonas, ladoDaPorta, passagensDaZona, portaPrincipal, recorteDaGrade, zonaCompacta, type OpcoesDaDivisa } from './zonas'
 
 /*
  * O ARRANJO (interiores prontos, I1): `arranjar(grade, modelo, opções)` põe as peças do modelo na sala com uma
@@ -67,6 +67,24 @@ const PESO_DO_EIXO = 2
 /** A peça "defronte" pode ficar até tantas casas além da folga pedida, perdendo a cada uma. */
 const ALEM_DA_FOLGA = 2
 
+/**
+ * Os papéis que só encostam em parede de verdade, nunca na divisa entre zonas (volta 2 do conselho, 18/12/2026: na Casa
+ * do mercador, a estante e o suporte de armas ficavam em pé no meio do chão, de costas para a divisa, e a tapeçaria e a
+ * lareira flutuavam). Na zona sem lugar na parede, a peça tenta o candidato seguinte e, sem nenhum, fica de fora.
+ */
+export const PAREDE_DE_VERDADE: readonly PapelDaPeca[] = ['estante', 'armario', 'enfeite', 'fogo']
+/** Os móveis altos que o modelo põe no meio da sala: numa zona, vão para a parede de verdade (a estante, o expositor). */
+export const ALTOS_NA_PAREDE: readonly PapelDaPeca[] = ['estante', 'armario']
+
+/** As opções da zona (a Casa inteira e a sala grande repetida): a divisa, a área de cada zona e as paredes de verdade. */
+export interface OpcoesDaCasa extends OpcoesDaDivisa {
+  readonly areaDaZona?: number
+  /** Os papéis que só encostam em parede de verdade (`PAREDE_DE_VERDADE`); vazio = qualquer encosto serve. */
+  readonly paredeDeVerdade?: readonly PapelDaPeca[]
+  /** Os papéis que, pedidos no meio, vão para a parede de verdade numa zona (`ALTOS_NA_PAREDE`); vazio = ficam no meio. */
+  readonly altosNaParede?: readonly PapelDaPeca[]
+}
+
 export interface OpcoesDoArranjo {
   readonly epoca?: Epoca
   readonly padrao?: PadraoDaZona
@@ -81,8 +99,8 @@ export interface OpcoesDoArranjo {
   readonly variante?: string
   /** O modelo único na sala muito maior que a ideal: repete o que se repete ou junta tudo numa zona (`salaGrande.ts`). */
   readonly salaGrande?: OpcoesDaSalaGrande
-  /** Só da Casa inteira (`casaInteira.ts`): a divisa entre zonas aceita as costas de um móvel; a área de cada zona. */
-  readonly casa?: { readonly costasNaDivisa?: boolean; readonly areaDaZona?: number }
+  /** As zonas (a Casa inteira, `casaInteira.ts`, e a sala grande repetida): a divisa, a área e as paredes de verdade. */
+  readonly casa?: OpcoesDaCasa
 }
 
 /** Uma peça do modelo que ficou de fora: sem candidato para a época e o padrão, ou sem lugar na sala. */
@@ -154,6 +172,9 @@ interface Contexto {
   /** O lado do quadro da primeira porta que não é secreta, para a "parede oposta" à porta. */
   readonly ladoDaPorta: Lado | undefined
   readonly teto: number
+  /** Numa zona (a grade tem `divisa`): os papéis que só encostam em parede de verdade e os altos que saem do meio. */
+  readonly paredeDeVerdade: ReadonlySet<PapelDaPeca>
+  readonly altosNaParede: ReadonlySet<PapelDaPeca>
 }
 
 interface Candidata {
@@ -223,9 +244,10 @@ function notaDaPorta(cx: Contexto, pos: Posicao, porta: 'longe' | 'perto' | unde
   return porta === 'longe' ? d : -d
 }
 
-/** Todas as casas da beira `lado` do bloco têm parede lisa (encosto) desse lado. */
-function encostaNoLado(g: GradeDaSala, pos: Posicao, lado: Lado): boolean {
-  return beiraDoBloco(g, pos, lado).every((i) => g.dentro[i] === 1 && (g.encosto[i] & BIT_DO_LADO[lado]) !== 0)
+/** Todas as casas da beira `lado` do bloco têm parede lisa (encosto) desse lado; `deVerdade`: parede, não a divisa. */
+function encostaNoLado(g: GradeDaSala, pos: Posicao, lado: Lado, deVerdade = false): boolean {
+  const bit = BIT_DO_LADO[lado]
+  return beiraDoBloco(g, pos, lado).every((i) => g.dentro[i] === 1 && (g.encosto[i] & bit) !== 0 && (!deVerdade || ((g.divisa?.[i] ?? 0) & bit) === 0))
 }
 
 /** As casas atrás da beira `lado` são de chão livre e, depois delas, há parede: o corredor de quem serve no balcão. */
@@ -254,13 +276,14 @@ function naParede(cx: Contexto, tipo: TipoMobilia, peca: PecaDoModelo, corredor:
   const g = cx.e.grade
   const costas = peca.onde.costas ?? 'norte'
   const oposta = paredeOposta(cx, peca)
+  const verdade = cx.paredeDeVerdade.has(peca.papel)
   const out: Candidata[] = []
   for (const parede of LADOS) {
     const giro = giroPara(costas, parede)
     const { cw, ch } = blocoDaPegada(tipo, giro)
     for (const pos of todasAsPosicoes(g, cw, ch, giro, parede)) {
-      if (corredor ? !temCorredorAtras(g, pos, parede) : !encostaNoLado(g, pos, parede)) continue
-      if (peca.onde.em === 'canto' && !encostaNoLado(g, pos, LADOS[(LADOS.indexOf(parede) + 1) % 4]) && !encostaNoLado(g, pos, LADOS[(LADOS.indexOf(parede) + 3) % 4])) continue
+      if (corredor ? !temCorredorAtras(g, pos, parede) : !encostaNoLado(g, pos, parede, verdade)) continue
+      if (peca.onde.em === 'canto' && !encostaNoLado(g, pos, LADOS[(LADOS.indexOf(parede) + 1) % 4], verdade) && !encostaNoLado(g, pos, LADOS[(LADOS.indexOf(parede) + 3) % 4], verdade)) continue
       const meio = peca.papel === 'altar' ? -PESO_DO_MEIO_DA_PAREDE * foraDoMeio(g, pos, parede) : 0
       const defronte = oposta === null || oposta.lado !== parede ? 0 : PESO_DA_OPOSTA - (oposta.ref === undefined ? 0 : PESO_DO_EIXO * foraDoEixo(pos, oposta.ref.pos, parede))
       out.push({ pos, costas: parede, nota: notaDaPorta(cx, pos, peca.onde.porta) + meio + defronte + cx.sorte() * RUIDO })
@@ -464,7 +487,8 @@ function candidatasDa(cx: Contexto, item: Item, modelo: ModeloDeInterior, corred
     case 'canto':
       return naParede(cx, tipo, peca, corredor)
     case 'meio':
-      return noMeio(cx, tipo, peca)
+      // Numa zona, o móvel alto do meio (a estante, o expositor) não fica em pé solto no chão: vai à parede de verdade.
+      return cx.altosNaParede.has(peca.papel) ? naParede(cx, tipo, { ...peca, onde: { em: 'parede' } }, corredor) : noMeio(cx, tipo, peca)
     case 'fileira':
       return emFileira(cx, tipo, modelo.principal)
     case 'junto':
@@ -482,9 +506,16 @@ function quantasCadeiras(peca: PecaDoModelo, opcoes: OpcoesDoArranjo): { min: nu
   return { min: c.min, max: Math.max(c.min, Math.min(c.max, Math.round(c.max * Math.min(1, fator)))) }
 }
 
-/** Uma cópia da peça: cada tipo na ordem, até um caber. Devolve se entrou. */
-function porUma(cx: Contexto, item: Item, modelo: ModeloDeInterior, opcoes: OpcoesDoArranjo): boolean {
-  return item.tipos.some((tipo) => porUmaDoTipo(cx, { ...item, tipo }, modelo, opcoes))
+/**
+ * Uma cópia da peça: cada tipo na ordem, até um caber. Devolve se entrou. A cópia que `precisa` entrar (a principal,
+ * a obrigatória, as do mínimo) e não achou parede de verdade tenta, por último, a divisa: a prateleira da despensa
+ * vira a divisória do canto em vez de faltar (a prova na Vila Tasmaturi, 18/12/2026).
+ */
+function porUma(cx: Contexto, item: Item, modelo: ModeloDeInterior, opcoes: OpcoesDoArranjo, precisa = false): boolean {
+  if (item.tipos.some((tipo) => porUmaDoTipo(cx, { ...item, tipo }, modelo, opcoes))) return true
+  if (!precisa || (!cx.paredeDeVerdade.has(item.peca.papel) && !cx.altosNaParede.has(item.peca.papel))) return false
+  const naDivisa: Contexto = { ...cx, paredeDeVerdade: new Set(), altosNaParede: new Set() }
+  return item.tipos.some((tipo) => porUmaDoTipo(naDivisa, { ...item, tipo }, modelo, opcoes))
 }
 
 /** Uma cópia da peça no tipo `item.tipo`: as posições na ordem da nota, até o teto de tentativas. Devolve se entrou. */
@@ -569,10 +600,15 @@ function alvoNaSalaGrande(peca: PecaDoModelo, areaIdeal: number, vezes: number, 
  */
 function arranjoCompacto(grade: GradeDaSala, modeloDaEscolha: ModeloDeInterior, modelo: ModeloDeInterior, ideal: readonly [number, number], reservada: Uint8Array, opcoes: OpcoesDoArranjo, variante: string): Arranjo | null {
   const principal = modelo.pecas.find((p) => p.id === modelo.principal)
-  const noFundo = principal !== undefined && (principal.onde.em === 'parede' || principal.onde.em === 'canto') && principal.onde.porta === 'longe'
+  // Na zona da Casa inteira que se entra por uma passagem (sem porta da sala), a "parede da porta" é a divisa, sem parede
+  // de verdade: o canto de uso vai para o fundo (o porão da casa pobre ficava sem a prateleira).
+  const pelaPassagem = portaPrincipal(grade)?.id.startsWith('zona:') === true
+  const noFundo = pelaPassagem || (principal !== undefined && (principal.onde.em === 'parede' || principal.onde.em === 'canto') && principal.onde.porta === 'longe')
   const d = zonaCompacta(grade, ideal, noFundo)
   if (d === null) return null
-  const zona = recorteDaGrade(grade, d.zonas[0].r, passagensDaZona(d, 0), { reservada })
+  // A beira aberta da zona aceita costas como a divisa da Casa inteira (até 60%, nunca o móvel alto nem o enfeite):
+  // com só as paredes de verdade, o quarto compacto perdia o guarda-roupa e a mesa de canto.
+  const zona = recorteDaGrade(grade, d.zonas[0].r, passagensDaZona(d, 0), { ...opcoes.casa, reservada, costasNaDivisa: opcoes.casa?.costasNaDivisa ?? true })
   return arranjar(zona, modeloDaEscolha, { ...opcoes, variante, salaGrande: { ...opcoes.salaGrande, ligada: false } })
 }
 
@@ -622,7 +658,7 @@ function arranjoRepetido(grade: GradeDaSala, modeloDaEscolha: ModeloDeInterior, 
   let faltou: readonly FaltaDoArranjo[] = []
   d.zonas.forEach((z, k) => {
     if (pecas.length >= teto) return
-    const zona = recorteDaGrade(grade, z.r, passagensDaZona(d, k), { reservada, costasNaDivisa: opcoes.casa?.costasNaDivisa ?? true })
+    const zona = recorteDaGrade(grade, z.r, passagensDaZona(d, k), { ...opcoes.casa, reservada, costasNaDivisa: opcoes.casa?.costasNaDivisa ?? true })
     const a =
       k === 0
         ? arranjar(zona, modeloDaEscolha, { ...semSalaGrande, variante: variante.id })
@@ -675,11 +711,12 @@ export function arranjar(grade: GradeDaSala, modeloDaEscolha: ModeloDeInterior, 
   // A sala muito maior que a ideal: repete o que se repete, ou junta tudo numa zona do tamanho ideal.
   const vezes = fatorDaSalaGrande(area, variante.ideal, opcoes.salaGrande)
   const emFileira = modelo.pecas.some((p) => p.onde.em === 'fileira')
-  if (vezes !== null && !temRepetivel(modelo.pecas)) {
+  const repete = opcoes.salaGrande?.repetir !== false && temRepetivel(modelo.pecas)
+  if (vezes !== null && !repete) {
     const compacto = arranjoCompacto(grade, modeloDaEscolha, modelo, variante.ideal, reservada, opcoes, variante.id)
     if (compacto !== null) return compacto
   }
-  if (vezes !== null && !emFileira) {
+  if (vezes !== null && !emFileira && repete) {
     const repetido = arranjoRepetido(grade, modeloDaEscolha, modelo, area, reservada, opcoes, variante)
     if (repetido !== null) return repetido
   }
@@ -692,6 +729,8 @@ export function arranjar(grade: GradeDaSala, modeloDaEscolha: ModeloDeInterior, 
     portas: portas.map((p) => p.ancora),
     ladoDaPorta: portas.length === 0 ? undefined : ladoDaPorta(grade, portas[0].ancora),
     teto: limitarNaFaixa(opcoes.teto ?? TETO_DE_PECAS.padrao, TETO_DE_PECAS),
+    paredeDeVerdade: new Set(grade.divisa === undefined ? [] : (opcoes.casa?.paredeDeVerdade ?? PAREDE_DE_VERDADE)),
+    altosNaParede: new Set(grade.divisa === undefined ? [] : (opcoes.casa?.altosNaParede ?? ALTOS_NA_PAREDE)),
   }
   // O meio vazio (a nave da capela sem bancos, o lugar do cavalo no ferrador): nenhum móvel a esta folga da parede.
   if (variante.meioLivre !== undefined) for (let i = 0; i < grade.dentro.length; i += 1) if (cx.folga[i] >= variante.meioLivre) e.reservada[i] = 1
@@ -719,7 +758,8 @@ export function arranjar(grade: GradeDaSala, modeloDaEscolha: ModeloDeInterior, 
       corredorMarcado = true
     }
     let postas = 0
-    for (let k = 0; k < item.quantas && e.colocadas.length < cx.teto; k += 1) if (porUma(cx, item, modelo, opcoes)) postas += 1
+    const minimo = Math.max(item.peca.quantas.min, item.peca.obrigatoria || item.peca.id === modelo.principal ? 1 : 0)
+    for (let k = 0; k < item.quantas && e.colocadas.length < cx.teto; k += 1) if (porUma(cx, item, modelo, opcoes, postas < minimo)) postas += 1
     if (postas < Math.max(item.peca.quantas.min, item.peca.obrigatoria ? 1 : 0) && e.colocadas.length < cx.teto) faltou.push({ peca: item.peca.id, motivo: 'nao-coube', tipo: item.tipo })
   }
   // A sala grande: as cópias a mais em rodízio (uma mesa, uma cama, uma mesa...), até o teto ou até nenhuma caber.

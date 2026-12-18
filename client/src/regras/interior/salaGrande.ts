@@ -17,6 +17,8 @@ export interface OpcoesDaSalaGrande {
   readonly ligada?: boolean
   /** A sala é grande a partir de tantas vezes a área ideal do modelo (`SALA_GRANDE`). */
   readonly vezes?: number
+  /** Ausente = repete. `false`: nada se repete, e o modelo fica compacto num canto (a casa pobre de um cômodo). */
+  readonly repetir?: boolean
 }
 
 /** De quantas vezes a área ideal a sala conta como grande: 2 a 6, padrão 2. */
