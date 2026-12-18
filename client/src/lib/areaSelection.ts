@@ -24,7 +24,7 @@ import { canInteract } from './itemTransform'
 import { contextoDeCamadas } from './camadas/consulta'
 import type { ItemPorTipo, TipoDeObjeto } from './camadas/padrao'
 import { isDegenerateRegion } from '../pixi/shapes'
-import { moveWall, moveRegion, moveStair, moveFloorPiece } from './mapFactory'
+import { moveWall, moveRegion, moveStair, moveFloorPiece, pecasDaPlantaDaCasa } from './mapFactory'
 import { pieceBounds } from './floorSdf'
 import { ancestorsOf, subtreeIds } from './roomNesting'
 import { carryAttachedLights } from './lightAttachment'
@@ -715,23 +715,35 @@ export function moveAreaSelection(map: MapData, selection: AreaSelection, dx: nu
 
   let next = map
   const movedRegionIds = new Set<string>()
+  // A casa leva as paredes e os móveis da planta dela (`pecasDaPlantaDaCasa`): os que ela já levou não andam de novo.
+  const paredesLevadas = new Set<string>()
+  const moveisLevados = new Set<string>()
+  const levarAPlanta = (regionId: string): void => {
+    const pecas = pecasDaPlantaDaCasa(next, regionId)
+    for (const id of pecas.paredes) paredesLevadas.add(id)
+    for (const id of pecas.moveis) moveisLevados.add(id)
+  }
 
   for (const regionId of selection.regions) {
     const region = next.regions.find((r) => r.id === regionId)
     if (!region || !canInteract(region) || movedRegionIds.has(regionId)) continue
     // Sub-sala cuja sala de fora também está na seleção já anda com ela.
     if (ancestorsOf(next.regions, regionId).some((a) => selection.regions.includes(a.id) && canInteract(a))) continue
+    levarAPlanta(regionId)
     next = moveRegion(next, regionId, dx, dy)
     // moveRegion leva a subárvore: paredes das sub-salas não podem andar de novo.
     for (const id of subtreeIds(next.regions, regionId)) movedRegionIds.add(id)
   }
 
   for (const wallId of selection.walls) {
+    if (paredesLevadas.has(wallId)) continue
     const wall = next.walls.find((w) => w.id === wallId)
     if (!wall || !canInteract(wall)) continue
     if (wall.regionId !== undefined) {
       if (movedRegionIds.has(wall.regionId)) continue
       movedRegionIds.add(wall.regionId)
+      // `moveWall` delega para `moveRegion`, que leva a planta da sala dona da parede.
+      levarAPlanta(wall.regionId)
     }
     next = moveWall(next, wallId, dx, dy)
   }
@@ -788,7 +800,7 @@ export function moveAreaSelection(map: MapData, selection: AreaSelection, dx: nu
     if (dx !== 0 || dy !== 0) next = leaveVehiclesLeftBehind({ ...next, tokens: tokensBefore }, next, movedIds)
   }
 
-  const propIds = new Set(selection.props)
+  const propIds = new Set(selection.props.filter((id) => !moveisLevados.has(id)))
   if (next.props.some((p) => propIds.has(p.id) && canInteract(p))) {
     next = {
       ...next,

@@ -30,7 +30,7 @@ export {
 } from './fabricaDoMapa/portas'
 export {
   addRegion, removeRegion, addRoom, updateRegionPoint, insertRegionPoint, removeRegionPoint, linkRegionWalls, smoothRegion, reparentRoom, moveRegion,
-  rotateRegion, alignQuarterTurnToGrid, normalizeRectRoomOrder, resizeRoomDimensions, resizeRoomCornerLive,
+  rotateRegion, alignQuarterTurnToGrid, normalizeRectRoomOrder, resizeRoomDimensions, resizeRoomCornerLive, pecasDaPlantaDaCasa,
 } from './fabricaDoMapa/salas'
 export type { PivoDoGiro } from './fabricaDoMapa/salas'
 export {

@@ -6,11 +6,11 @@
  * sem mudar uma linha das funções. Quem chama continua importando de `mapFactory`,
  * que reexporta daqui.
  */
-import type { MapData, Wall, Region, RoomMeta } from '../../types/map'
+import type { MapData, Wall, Region, RegionPoint, RoomMeta, Prop } from '../../types/map'
 import type { Point } from '../../pixi/world'
 import { syncLinkedWallsToPoints, remapForInsert, remapForRemove, translateLinkedWalls, previousEdgeIndex } from '../roomLink'
 import { simplifyPolygon, chaikinSmooth } from '../regionSmoothing'
-import { edgesCoveredByParent, findContainingRoom, insertIndexAfterSubtree, subtreeIds } from '../roomNesting'
+import { edgesCoveredByParent, findContainingRoom, insertIndexAfterSubtree, pointInPolygonInclusive, subtreeIds } from '../roomNesting'
 import {
   isAxisAlignedRect, rectCornerShift, resizeRoomCornerInOwnAxis, resizeRoomDimensions as resizeRoomDimensionsPoints, type RoomCorner,
 } from '../roomOps'
@@ -24,13 +24,62 @@ export function addRegion(map: MapData, region: Region): MapData {
   return { ...map, regions: [...map.regions, region] }
 }
 
-/** Apaga a região e, se for Sala com sub-salas, a subárvore inteira com as paredes vinculadas. */
+/** Apaga a região e, se for Sala com sub-salas, a subárvore inteira com as paredes vinculadas e as peças da planta. */
 export function removeRegion(map: MapData, regionId: string): MapData {
   const ids = subtreeIds(map.regions, regionId)
+  const planta = pecasDaPlantaDaCasa(map, regionId)
   return {
     ...map,
     regions: map.regions.filter((r) => !ids.has(r.id)),
-    walls: map.walls.filter((w) => w.regionId === undefined || !ids.has(w.regionId)),
+    walls: map.walls.filter((w) => (w.regionId === undefined || !ids.has(w.regionId)) && !planta.paredes.has(w.id)),
+    props: planta.moveis.size === 0 ? map.props : map.props.filter((p) => !planta.moveis.has(p.id)),
+  }
+}
+
+/** As peças da planta que andam com uma casa: ids das paredes e dos móveis (`pecasDaPlantaDaCasa`). */
+export interface PecasDaPlanta {
+  readonly paredes: ReadonlySet<string>
+  readonly moveis: ReadonlySet<string>
+}
+
+/**
+ * As peças da PLANTA DA CASA (`Wall.planta`, `Prop.planta`; parte 5, P0b) que vão com a sala `regionId` quando ela é
+ * movida, girada ou apagada: as marcadas com uma sala da subárvore e dentro do contorno DELA (a parede com as duas
+ * pontas, o móvel com o centro; a borda conta). A planta não usa `regionId` (vinculada, arrastar a divisória moveria a
+ * casa inteira), então vai por aqui, inteira, como a parede vinculada sem aresta. Fica como hoje: a peça sem marca (a
+ * que o mestre pôs à mão) e a marcada que ele arrastou para fora da casa. EXPORTADA para `lib/areaSelection.ts`: a
+ * peça que a casa já levou não anda de novo pela seleção.
+ */
+export function pecasDaPlantaDaCasa(map: Pick<MapData, 'regions' | 'walls' | 'props'>, regionId: string): PecasDaPlanta {
+  const ids = subtreeIds(map.regions, regionId)
+  const contornos = new Map<string, readonly RegionPoint[]>()
+  for (const r of map.regions) if (ids.has(r.id)) contornos.set(r.id, r.points)
+  const dentro = (casa: string, pontos: readonly RegionPoint[]): boolean => {
+    const contorno = contornos.get(casa)
+    return contorno !== undefined && pontos.every((p) => pointInPolygonInclusive(p, contorno))
+  }
+  const paredes = new Set<string>()
+  for (const w of map.walls) {
+    if (w.planta !== undefined && dentro(w.planta.casa, [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }])) paredes.add(w.id)
+  }
+  const moveis = new Set<string>()
+  for (const p of map.props) {
+    if (p.planta !== undefined && dentro(p.planta.casa, [{ x: p.x, y: p.y }])) moveis.add(p.id)
+  }
+  return { paredes, moveis }
+}
+
+/** Troca as peças da planta pelo que `naParede` e `noMovel` fazem; sem peça, a lista volta pela mesma referência. */
+function comAsPecasDaPlanta(
+  walls: Wall[],
+  props: Prop[],
+  pecas: PecasDaPlanta,
+  naParede: (wall: Wall) => Wall,
+  noMovel: (prop: Prop) => Prop,
+): { walls: Wall[]; props: Prop[] } {
+  return {
+    walls: pecas.paredes.size === 0 ? walls : walls.map((w) => (pecas.paredes.has(w.id) ? naParede(w) : w)),
+    props: pecas.moveis.size === 0 ? props : props.map((p) => (pecas.moveis.has(p.id) ? noMovel(p) : p)),
   }
 }
 
@@ -310,20 +359,29 @@ function wallsForEdgesLeftByParent(before: MapData, sourceId: string, walls: rea
   return out
 }
 
-/** Move a região e as sub-salas dela (subárvore inteira), com as paredes vinculadas. */
+/** Move a região e as sub-salas dela (subárvore inteira), com as paredes vinculadas e as peças da planta. */
 export function moveRegion(map: MapData, regionId: string, dx: number, dy: number): MapData {
   const region = map.regions.find((r) => r.id === regionId)
   if (!region) return map
 
   const ids = subtreeIds(map.regions, regionId)
+  const planta = pecasDaPlantaDaCasa(map, regionId)
   let walls = map.walls
   for (const id of ids) walls = translateLinkedWalls(walls, id, dx, dy)
+  const levadas = comAsPecasDaPlanta(
+    walls,
+    map.props,
+    planta,
+    (w) => ({ ...w, x1: w.x1 + dx, y1: w.y1 + dy, x2: w.x2 + dx, y2: w.y2 + dy }),
+    (p) => ({ ...p, x: p.x + dx, y: p.y + dy }),
+  )
   return {
     ...map,
     regions: map.regions.map((r) =>
       ids.has(r.id) ? { ...r, points: r.points.map((p) => ({ x: p.x + dx, y: p.y + dy })) } : r,
     ),
-    walls,
+    walls: levadas.walls,
+    props: levadas.props,
   }
 }
 
@@ -336,8 +394,9 @@ export type PivoDoGiro = 'grade' | 'centro'
  * região girada (no quarto de volta de uma sala na grade, o ponto da grade
  * mais perto dele, para a sala continuar na grade — `rotationPivot`), com as
  * paredes vinculadas. O alcance é o de `moveRegion`:
- * sala, sub-salas, paredes e portas (a porta mora na parede) vão juntas; o
- * que está DENTRO (ficha, móvel, pino, luz, escada, desenho) fica onde está.
+ * sala, sub-salas, paredes e portas (a porta mora na parede) vão juntas, e as
+ * paredes e os móveis da planta da casa (`pecasDaPlantaDaCasa`); o resto que
+ * está DENTRO (ficha, móvel posto à mão, pino, luz, escada, desenho) fica onde está.
  *
  * O pivô é UM só para a subárvore inteira: a sub-sala gira em volta do centro
  * da mãe, não do dela, senão o quarto giraria dentro da casa em vez de ir
@@ -375,6 +434,7 @@ export function rotateRegion(map: MapData, regionId: string, degrees: number, pi
     ? roomCentroid(region.points)
     : rotationPivot(region.points, anguloAntes, turn, map.grid)
   const ids = subtreeIds(map.regions, regionId)
+  const planta = pecasDaPlantaDaCasa(map, regionId)
   const vertexCount = new Map<string, number>()
   let walls = map.walls
   const regions = map.regions.map((r) => {
@@ -384,17 +444,22 @@ export function rotateRegion(map: MapData, regionId: string, degrees: number, pi
     walls = syncLinkedWallsToPoints(walls, r.id, r.points, points)
     return r.room ? { ...r, points, room: rotateRoomMeta(r.room, turn, trig) } : { ...r, points }
   })
-  const girado: MapData = {
-    ...map,
-    regions,
-    walls: walls.map((wall) => {
-      if (wall.regionId === undefined || !ids.has(wall.regionId)) return wall
-      const edge = wall.regionEdgeIndex
-      // Na aresta: `syncLinkedWallsToPoints` já a pôs no lugar — só sai o ruído de conta.
-      if (edge !== undefined && edge < (vertexCount.get(wall.regionId) ?? 0)) return wallWithoutRotationNoise(wall)
-      return rotateWallAround(wall, pivot, trig)
-    }),
-  }
+  const vinculadas = walls.map((wall) => {
+    if (wall.regionId === undefined || !ids.has(wall.regionId)) return wall
+    const edge = wall.regionEdgeIndex
+    // Na aresta: `syncLinkedWallsToPoints` já a pôs no lugar — só sai o ruído de conta.
+    if (edge !== undefined && edge < (vertexCount.get(wall.regionId) ?? 0)) return wallWithoutRotationNoise(wall)
+    return rotateWallAround(wall, pivot, trig)
+  })
+  // As peças da planta giram inteiras em volta do MESMO pivô, e o móvel soma o giro ao dele.
+  const levadas = comAsPecasDaPlanta(
+    vinculadas,
+    map.props,
+    planta,
+    (w) => wallWithoutRotationNoise(rotateWallAround(w, pivot, trig)),
+    (p) => rotatePropAround(p, pivot, trig, turn),
+  )
+  const girado: MapData = { ...map, regions, walls: levadas.walls, props: levadas.props }
   return pivo === 'grade' && !isQuarterAngle(anguloAntes) ? landOnGridAtQuarterAngle(girado, regionId) : girado
 }
 
@@ -475,6 +540,20 @@ function rotateWallAround(wall: Wall, pivot: { x: number; y: number }, trig: Rot
   const a = rotatePointAround({ x: wall.x1, y: wall.y1 }, pivot, trig)
   const b = rotatePointAround({ x: wall.x2, y: wall.y2 }, pivot, trig)
   return { ...wall, x1: a.x, y1: a.y, x2: b.x, y2: b.y }
+}
+
+/**
+ * O móvel da planta girando com a casa: o centro gira em volta do pivô e o `rotation` soma `turn`. O giro fica de 0° a
+ * 360°, como o arranjo o grava (`GiroReto`): `lib/vida/jeitos/palpite.ts` acha o deitado por `% 180`, e -90 não daria.
+ * De volta a 0°, o campo sai (ausente = 0, como o móvel que nunca girou).
+ */
+function rotatePropAround(prop: Prop, pivot: { x: number; y: number }, trig: RotationTrig, turn: number): Prop {
+  const centro = rotatePointAround({ x: prop.x, y: prop.y }, pivot, trig)
+  const x = withoutRotationNoise(centro.x)
+  const y = withoutRotationNoise(centro.y)
+  const giro = normalizeRotation((prop.rotation ?? 0) + turn)
+  const { rotation: _anterior, ...semGiro } = prop
+  return giro === 0 ? { ...semGiro, x, y } : { ...semGiro, x, y, rotation: giro < 0 ? giro + 360 : giro }
 }
 
 /**
