@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 18/12/2026 07:51.
+Atualizado em 18/12/2026 11:55.
 
 ## Frente atual: Cidade viva (desde 17/12)
 - **Objetivo:** os 7 pedidos da cidade viva (o PEDIDOS a partir de 17/12 22:31; plano em `docs/planos/cidade-viva/PLANO.md` + as partes 1 a 4), em versões V1 a V6. Depois disso, a fila do Foundry (5, 7, 8, 10, 11, 13, 14), com no máximo 3 conselhos e 3 testes por item, ordem do dono das 17/12 23:50.
@@ -12,10 +12,27 @@ Atualizado em 18/12/2026 07:51.
   - Categorias: `lib/mobilia/doGrupoDoObjeto/`. Época: `lib/mobilia/epocaDoObjeto.ts`.
   - Conselho: volta 1 FALTA (Loja sem assento), volta 2 com 2 APROVA, volta 3 APROVA.
   - Desempenho: o conserto do contorno está em 123aac396, e a medida em `docs/desempenho/cidade-viva/C3b-senta.json`. A cota valeu sobre a base medida na mesma hora; a decisão está no PEDIDOS.
+- **Planta com paredes de verdade (desde 18/12 07:58, pedido do dono "isso ta bem horrivel... monte de objeto aleatorio")**
+  - Plano: `docs/planos/cidade-viva/PARTE-5-PLANTA.md`, aprovado na volta 3.
+  - Código: `client/src/regras/interior/planta/`.
+  - Feitos:
+    - P0 (marcas `Wall/Prop/Region.planta`) e P0b (mover, girar e apagar a casa levam a planta);
+    - P2 (programa) e P3a/P3a.1 (gerador, hierarquia de acesso);
+    - P4 (tapete embaixo, banheira no canto, bancada em linha) e P4b (Estábulo, Paiol, Quintal);
+    - P5 (1731074ad): paredes, recorte, `aplicarPlanta.ts` e a 1ª folha `docs/design/cidade-viva/p5-folha.png`.
+  - Faltas do P5:
+    - densidade fora de 25-45% em 51% dos cômodos;
+    - a 31x15 pobre moderna quase sem planta;
+    - figurantes presos atrás de porta fechada;
+    - o `tetosCalibrados.ts` não feito.
+  - Em andamento às 11:55: o conselho da folha (volta 1) e o P6 (store, `stores/mapStore.planta.test.ts`).
+  - Depois: P5.1 (consertos da folha), P7a (tela), P3b, P1, P7b, P8, P9 e a publicação da 0.6.52.
+- **Ordem do dono (18/12 08:03):** planta, depois a V4 (prédio com andares, aba População entre DOCS e Roteiro, pincel de zona), depois a V3, a V5 e a V6.
 - **Próximos passos:**
-  1. Esperar o dono jogar a 0.6.49 a 0.6.51 e ajustar só os números (o teto do vazio de 8x8, chance, quantos e tempo do Senta).
-  2. A V3 do PLANO (onda 3). Leva junto os quadros perdidos do mestre: a pista é `pixi/fichas/entradaDaFicha.ts:93`.
+  1. Terminar a planta (acima) e publicar.
+  2. A V4. Depois a V3, que leva junto os quadros perdidos do mestre (a pista é `pixi/fichas/entradaDaFicha.ts:93`).
   3. O desenho do M7, quando a V3 chegar e a pasta `moveis/` estiver limpa.
+  4. Ajustar só os números quando o dono jogar a 0.6.49 a 0.6.51.
 - **Critério de pronto da V1 (cumprido):**
   - o conselho aprovou (volta 3);
   - os tipos do app e do e2e passam na cópia limpa;

@@ -112,6 +112,17 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
       Consertado em d5e88812d: tabela de programa sem repetição, anexos mobiliados (Estábulo, Paiol e Quintal com peças que já existem), régua de vazio em todo lugar e a colagem tirando a marca da planta.
     - **Volta 3, 18/12 08:31 (hora do `date`): APROVA** (Contrário e De Fora). As ressalvas foram para o P5 e o P7a (4ee00a6d6).
     - Construção começou às ~08:25 com dois escritores em caminhos disjuntos: o P4 (tapete embaixo, banheira no canto, bancada em linha ou L) e o P0 (contrato das marcas).
+    - **Até 18/12 11:52 (hora do `date`), feito:**
+      - P0, P0b, P2, P3a, P4 e P4b;
+      - P3a.1 (9851b1e60): hierarquia de acesso com 0 violações em 200 sementes, corredor em T no hall e a pobre sem anexo repetido;
+      - P5 (1731074ad): paredes de verdade, recorte por cômodo, `aplicarPlanta`, o robô dos móveis e a 1ª folha `docs/design/cidade-viva/p5-folha.png`.
+      - Cumprido no robô dos móveis: 0 móveis cruzando parede, 6.857 de 6.857 camas com a cabeceira na parede, 0 tapetes soltos e nenhum vazio acima de 8x8.
+      - **Não cumprido:**
+        - densidade: 51% dos cômodos fora de 25% a 45%, com sala e oficina grandes vazias;
+        - 211 de 2.000 casas sem planta, a maior parte a 31x15 pobre moderna;
+        - 34 figurantes presos (nascem em quarto de porta fechada);
+        - 2 oficinas na pobre moderna.
+      - Conselho da folha (volta 1) e P6 (store) começaram às 11:55, em paralelo, como o plano manda.
   - **Ok do dono + pedido novo, 17/12 21:41 (hora do `date`), literal:** "Sim faz um prototipo, outra coisa hoje as salas são só salas como se fossem casa de 1 andar, tem como fazer salas que parecem predios? pode fazer no prototipo tambem". Protótipo em `docs/design/imersao/populacao/` (designer-opus), com a aba População e a sala-prédio (andares, fachada, telhado); passa pelo conselho (máx. 3 voltas) antes de ir ao dono.
 
 - **0.6.48 PUBLICADA, 16/12 15:15 (hora do `date`).** O `latest.json` público diz 0.6.48 (pub_date 18:11Z), conferido por fora às 15:17. Ramo `release/0.6.48`: corte `77da1a76b` e bump `da255418d`. Leva os três "Sim" de 14:16 (a tela do mestre sem travadas, a pegada molhada com casas, o elevador nos efeitos do mapa), o conserto da faixa da abertura da vista e os testes atualizados. **Provas:** tsc do app e do e2e com 0 erro; guarda OK; vitest focado 267/267; e2e clima-com-cor 1 passed; `conferir-repo-publico` com "nada bloqueia"; trava da campanha passou; assinatura confere. Disco: começou com 7,1 GB, mínimo de 4,14 GB, fim com 7,7 GB.
