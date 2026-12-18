@@ -6,7 +6,7 @@
  * - `grupoPorTipo.ts`: o grupo de cada tipo (`GRUPO_DO_OBJETO`, `grupoDoObjeto`) e o catálogo em grupos (`partesDoObjeto`);
  * - `palavras.ts`: as palavras do dia a dia que a busca acha (`PALAVRAS_DO_OBJETO`);
  * - `busca.ts`: a busca da ficha (`acharObjetos`, `nomeParaBusca`), que também acha pelo título de antes de 18/12/2026
- *   (`nomesDeAntes.ts`).
+ *   (`nomesDeAntes.ts`) e pela época (`lib/mobilia/epocaDoObjeto.ts`).
  */
 export { GRUPO_PADRAO, GRUPOS_DE_OBJETO, tituloDoGrupo } from './doGrupoDoObjeto/grupos'
 export type { IdDoGrupoDeObjeto } from './doGrupoDoObjeto/grupos'

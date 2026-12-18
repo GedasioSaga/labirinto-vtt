@@ -1,10 +1,12 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { isEditableTarget } from '../../lib/keymap'
+import { cabeNoFiltro, type FiltroDeEpoca } from '../../lib/mobilia/epocaDoObjeto'
 import { GRUPOS_DE_OBJETO, acharObjetos, grupoDoObjeto, partesDoObjeto, type IdDoGrupoDeObjeto } from '../../lib/mobilia/gruposDoObjeto'
 import { TIPOS_MOBILIA, type TipoMobilia } from '../../lib/mobilia/tipos'
+import { useMapStore } from '../../stores/mapStore'
 import { useObjetosUsados } from '../../stores/objetosUsados'
 import { Botao } from '../grimorio/Botao'
-import { CampoSeg } from '../grimorio/CampoSeg'
+import { CampoSeg, type OpcaoDoSeg } from '../grimorio/CampoSeg'
 import { classes } from '../grimorio/comum'
 import type { OpcaoDoEixo } from '../ToolVariantMenu'
 import { useArrastarObjetoParaOMapa } from './arrastarObjetoParaOMapa'
@@ -24,9 +26,31 @@ const TECLA_DA_BUSCA = '/'
  */
 let buscaGuardada = ''
 
+/**
+ * O FILTRO DE ÉPOCA (etapa 3 da parte 3 da Cidade viva, 18/12/2026), fora do componente como a busca: o painel
+ * lembra a troca até o mestre mudar de cena. É só um filtro da vista, nunca muda a cena. Sem escolha na cena, Tudo
+ * (o painel de antes); a etapa 4 troca este padrão pela época da cena (`MapData.epoca`).
+ */
+let filtroGuardado: { readonly cena: string; readonly filtro: FiltroDeEpoca } | null = null
+const FILTRO_PADRAO: FiltroDeEpoca = 'tudo'
+const OPCOES_DA_EPOCA: readonly OpcaoDoSeg<FiltroDeEpoca>[] = [
+  { valor: 'medieval', rotulo: 'Medieval' },
+  { valor: 'moderno', rotulo: 'Moderno' },
+  { valor: 'tudo', rotulo: 'Tudo' },
+]
+
+function filtroDaCena(cena: string): FiltroDeEpoca {
+  return filtroGuardado !== null && filtroGuardado.cena === cena ? filtroGuardado.filtro : FILTRO_PADRAO
+}
+
 const TIPOS_CONHECIDOS: ReadonlySet<string> = new Set(TIPOS_MOBILIA)
 function ehTipo(id: string): id is TipoMobilia {
   return TIPOS_CONHECIDOS.has(id)
+}
+
+/** A opção aparece com o filtro; a que não é tipo do catálogo nunca some. */
+function cabe(opcao: OpcaoDoEixo, filtro: FiltroDeEpoca): boolean {
+  return !ehTipo(opcao.id) || cabeNoFiltro(opcao.id, filtro)
 }
 
 /** localStorage pode faltar ou lançar (janela privada): sem escolha gravada vale a regra de partida. */
@@ -100,6 +124,11 @@ function palavraDoItem(rotulo: string): { singular: string; plural: string } {
  * recolhíveis e lembrados entre sessões. Nenhum objeto some: todo tipo do
  * catálogo cai num grupo (os sem grupo em "Outros").
  *
+ * Entre a busca e a lista, o filtro de época (Medieval, Moderno, Tudo;
+ * `lib/mobilia/epocaDoObjeto.ts`): esconde dos grupos a peça de outra época e
+ * o grupo que fica vazio, mas a busca acha todas (as de fora num bloco "De
+ * outra época"), "Usados há pouco" não filtra e o escolhido segue no rótulo.
+ *
  * Teclado: "/" de qualquer lugar sem campo de texto põe o cursor na busca;
  * na busca, seta para baixo desce para a lista, Enter escolhe o primeiro
  * achado e Esc apaga (o segundo sai do campo); numa grade as setas andam e
@@ -124,9 +153,18 @@ export function EscolhaDoObjeto({ rotulo, opcoes, marcada, escolher, daOutraFerr
     () => new Map(GRUPOS_DE_OBJETO.map((grupo) => [grupo.id, lerAberto(grupo.id)])),
   )
   const usados = useObjetosUsados()
+  const cena = useMapStore((state) => state.map.id)
+  const [escolhaDoFiltro, setEscolhaDoFiltro] = useState(() => ({ cena, filtro: filtroDaCena(cena) }))
+  // Outra cena: volta ao padrão sem esperar efeito (a lista não pisca com o filtro da cena anterior).
+  const filtro = escolhaDoFiltro.cena === cena ? escolhaDoFiltro.filtro : FILTRO_PADRAO
+  const mudarFiltro = (novo: FiltroDeEpoca) => {
+    filtroGuardado = { cena, filtro: novo }
+    setEscolhaDoFiltro({ cena, filtro: novo })
+  }
 
   const porId = new Map(opcoes.map((opcao) => [opcao.id, opcao]))
-  const partes = partesDoObjeto(opcoes.map((opcao) => opcao.id).filter(ehTipo))
+  // Grupo sem nada na época some sozinho: `partesDoObjeto` só devolve grupo com peça.
+  const partes = partesDoObjeto(opcoes.filter((opcao) => cabe(opcao, filtro)).map((opcao) => opcao.id).filter(ehTipo))
   const escolhida = marcada === null ? undefined : porId.get(marcada)
   const grupoDaEscolhida = marcada !== null && ehTipo(marcada) ? grupoDoObjeto(marcada) : null
   // O grupo do escolhido QUANDO A FICHA ABRIU: escolher outro objeto depois não
@@ -142,7 +180,10 @@ export function EscolhaDoObjeto({ rotulo, opcoes, marcada, escolher, daOutraFerr
 
   const consulta = busca.trim()
   const filtrando = consulta !== ''
-  const achados = filtrando ? acharObjetos(itensDaBusca(opcoes), consulta).map((achado) => achado.opcao) : []
+  // A busca acha sempre em todas as épocas; quem está fora do filtro vai para "De outra época", embaixo.
+  const todosOsAchados = filtrando ? acharObjetos(itensDaBusca(opcoes), consulta).map((achado) => achado.opcao) : []
+  const achados = todosOsAchados.filter((opcao) => cabe(opcao, filtro))
+  const deOutraEpoca = todosOsAchados.filter((opcao) => !cabe(opcao, filtro))
   const achadosDaOutra = filtrando && daOutraFerramenta !== undefined ? acharObjetos(itensDaBusca(daOutraFerramenta.opcoes), consulta).map((achado) => achado.opcao) : []
   const opcoesUsadas = usados.flatMap((tipo) => porId.get(tipo) ?? [])
 
@@ -177,7 +218,8 @@ export function EscolhaDoObjeto({ rotulo, opcoes, marcada, escolher, daOutraFerr
     }
     if (evento.key === 'Enter') {
       if (evento.nativeEvent.isComposing) return
-      const primeiro = achados[0]
+      // O primeiro da época escolhida; sem nenhum, o primeiro de outra época (o trono na delegacia).
+      const primeiro = achados[0] ?? deOutraEpoca[0]
       if (primeiro !== undefined) {
         consumir(evento)
         escolher(primeiro.id)
@@ -280,11 +322,19 @@ export function EscolhaDoObjeto({ rotulo, opcoes, marcada, escolher, daOutraFerr
         )}
       </div>
 
+      {/* Logo abaixo da busca, acima de "Usados há pouco": só esconde da lista, nunca tranca (PARTE-3). */}
+      <div className="lb-escolha-objeto__epoca">
+        <CampoSeg rotulo="Época" opcoes={OPCOES_DA_EPOCA} valor={filtro} onChange={mudarFiltro} />
+      </div>
+
       <div className="lb-escolha-objeto__lista" id={`${ids}-lista`} ref={listaRef} onKeyDown={aoTeclarNaLista}>
         {filtrando ? (
           <>
             <p className="lb-escolha-objeto__resumo" role="status">
               {achados.length === 0 ? `Nenhum${palavra.singular === 'objeto' ? '' : 'a'} ${palavra.singular} com “${consulta}”.` : contagem(achados.length, palavra)}
+              {/* Com o bloco de outra época, a contagem fecha a frase antes dele ("1 objeto. De outra época: 1."). */}
+              {achados.length > 0 && deOutraEpoca.length > 0 ? '.' : ''}
+              {deOutraEpoca.length > 0 ? ` De outra época: ${deOutraEpoca.length}.` : ''}
               {achadosDaOutra.length > 0 && daOutraFerramenta !== undefined ? ` Em ${daOutraFerramenta.nome}: ${achadosDaOutra.length}.` : ''}
             </p>
             {achados.length > 0 ? (
@@ -296,6 +346,7 @@ export function EscolhaDoObjeto({ rotulo, opcoes, marcada, escolher, daOutraFerr
                 onChange={escolher}
               />
             ) : (
+              deOutraEpoca.length === 0 &&
               achadosDaOutra.length === 0 && (
                 <div className="lb-escolha-objeto__vazio">
                   <span>Tente só o começo do nome, ou o lugar: “cozinha”, “feira”.</span>
@@ -304,6 +355,14 @@ export function EscolhaDoObjeto({ rotulo, opcoes, marcada, escolher, daOutraFerr
                   </Botao>
                 </div>
               )
+            )}
+            {deOutraEpoca.length > 0 && (
+              <section className="lb-escolha-objeto__outra" aria-labelledby={`${ids}-epoca`}>
+                <h3 className="lb-escolha-objeto__legenda" id={`${ids}-epoca`}>
+                  De outra época
+                </h3>
+                <CampoSeg nomeAcessivel={`De outra época, com “${consulta}”`} forma="grade" opcoes={paraOSeg(deOutraEpoca)} valor={marcada ?? undefined} onChange={escolher} />
+              </section>
             )}
             {achadosDaOutra.length > 0 && daOutraFerramenta !== undefined && (
               <section className="lb-escolha-objeto__outra" aria-labelledby={`${ids}-outra`}>

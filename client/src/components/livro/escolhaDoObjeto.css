@@ -23,6 +23,20 @@
   line-height: 1.2;
 }
 
+/* ---------------------------------------------------------------- época */
+/* O filtro de época (18/12/2026): "Época" à esquerda e os 3 botões colados numa linha só, logo abaixo da busca. É
+   pequeno de propósito (filtra a vista, não é a escolha principal). Trocar não anima: é coisa de toda hora, e a lista
+   aparece já filtrada; o aperto é o do `.gr-seg__op:active`. */
+.lb-escolha-objeto__epoca > .gr-campo {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.lb-escolha-objeto__epoca .gr-seg {
+  flex: 1 1 auto;
+}
+
 /* ---------------------------------------------------------------- busca */
 .lb-escolha-objeto__busca {
   position: relative;

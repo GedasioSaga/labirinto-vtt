@@ -65,6 +65,21 @@ Porto e navio), Aventura (Castelo, Cerco e defesa, Base militar, Mar e piratas, 
   `components/Toolbar.test.tsx`) e os de `acharObjetos` e dos títulos em `pecasNovas.test.ts`. O aberto/fechado de
   cada grupo no painel é lembrado pelo id: id novo abre fechado uma vez.
 
+## `epocaDoObjeto.ts` (etapa 3 da parte 3, 18/12/2026)
+Pedido do mestre: "mesmo tendo coisa modernas eu posso querer usar algo moderno no medieval e virce versa".
+- `EPOCA_DO_OBJETO`: uma linha por tipo do Objeto e da Construção, no bloco do grupo dele: `medieval` (só antes da
+  indústria; fantasia conta como medieval), `moderno` (só hoje) ou `ambas` (mesa, barril, esgoto, fábrica a vapor,
+  sangue no chão). Em 18/12: 140 medievais, 58 modernas e 324 `ambas`, das 522 peças; a lista saiu pela regra e o
+  mestre corrige por número na vitrine. Os grupos inteiramente medievais (o Castelo) somem no Moderno.
+- `epocaDoObjeto(tipo)`: tipo sem linha = `ambas` (peça esquecida nunca some). `cabeNoFiltro(tipo, filtro)`:
+  `FiltroDeEpoca` = `medieval`, `moderno` ou `tudo`; uma época mostra ela mais as `ambas`.
+- Quem lê: o painel (`components/livro/EscolhaDoObjeto.tsx`, o filtro Medieval/Moderno/Tudo) e a busca
+  (`doGrupoDoObjeto/busca.ts`: "moderno" e "medieval", a partir de 4 letras, acham as peças da época, na última leva).
+- Os interiores prontos (`regras/interior/`) NÃO leem esta tabela: lá a época mora no candidato da receita (ausente =
+  `ambas`). Ler a tabela como recurso do candidato sem época foi tentado em 18/12 e tirou a peça principal de 2
+  variantes (teste 3 de `arranjo.test.ts`); fica para quem cuidar das receitas.
+- Teste: `epocaDoObjeto.test.ts` (toda peça do painel tem linha, nenhum grupo declarado fica vazio, o filtro só esconde).
+
 ## `usoDoObjeto.ts` (Cidade viva, C1, 17/12/2026)
 - `USO_DO_OBJETO` e `usoDoObjeto(tipo)`: o papel (assento com `lugares`, mesa ou balcão) e a `frente` (`LadoDoObjeto`, sem giro; sul = beira de baixo) dos 28 tipos da parte 1. Mesa e balcão com assento desenhado levam `lugares`.
 - Quem lê: `regras/interior/` (`conjunto.ts`), `lib/vida/jeitos/moveis.ts` (conversa e atende) e, na V2, `regras/vida/assentos.ts`.
