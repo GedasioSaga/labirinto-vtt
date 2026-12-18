@@ -74,11 +74,13 @@ export const LINHAS_DA_LEGENDA = [
 // Cidade viva, C6: o Senta no cartão da gente. Volta 1 do conselho da V2 (18/12/2026): cada número diz de quê e quando
 // vale (`lib/vida/gente/senta.ts`: a chance a cada escolha do que fazer; o teto sobre a gente da área agora).
 export const SENTA = 'Senta nas cadeiras'
-export const CHANCE_DE_SENTAR = 'Chance de sentar'
-export const DICA_DA_CHANCE = 'A cada vez que a pessoa escolhe o que fazer.'
-export const QUANTOS_SENTAM = 'Sentados ao mesmo tempo, até'
-/** O que vem depois do número de "Sentados ao mesmo tempo, até": "75% da gente". */
-export const UNIDADE_DOS_SENTADOS = '% da gente'
+/** A frase inteira do deslizante, com o número dentro: lida de uma vez, sem a coluna do número ao lado. */
+export function chanceDeSentar(chance: number): string {
+  return `${chance}% de chance de sentar, a cada vez que a pessoa escolhe o que fazer`
+}
+export function quantosSentam(quantos: number): string {
+  return `Até ${quantos}% da gente sentada ao mesmo tempo`
+}
 export const SENTADO_PELO_MENOS = 'Pelo menos'
 export const SENTADO_NO_MAXIMO = 'No máximo'
 /** "Fica sentado de 20 a 90 s": o título do par, com os dois números. */

@@ -121,8 +121,7 @@ function SentaNasCadeiras({ area, salaId }: { area: AreaDeGente; salaId: string 
       {senta.ligado && (
         <>
           <Deslizante
-            rotulo={R.CHANCE_DE_SENTAR}
-            dica={R.DICA_DA_CHANCE}
+            rotulo={R.chanceDeSentar}
             valor={senta.chance}
             min={0}
             max={100}
@@ -132,12 +131,12 @@ function SentaNasCadeiras({ area, salaId }: { area: AreaDeGente; salaId: string 
             aoMudar={(chance) => mudar(area.id, { senta: { ...senta, chance } }, 'senta-chance')}
           />
           <Deslizante
-            rotulo={R.QUANTOS_SENTAM}
+            rotulo={R.quantosSentam}
             valor={senta.quantos}
             min={0}
             max={100}
             passo={5}
-            unidade={R.UNIDADE_DOS_SENTADOS}
+            unidade="%"
             desligado={false}
             aoMudar={(quantos) => mudar(area.id, { senta: { ...senta, quantos } }, 'senta-quantos')}
           />
@@ -296,9 +295,11 @@ function AjustesDaArea({ area, salaId }: { area: AreaDeGente; salaId: string }) 
 }
 
 interface DeslizanteProps {
-  rotulo: string
-  /** A linha de baixo que diz quando o número vale (ligada ao controle por `aria-describedby`). */
-  dica?: string
+  /**
+   * O nome, com o número ao lado; ou a FRASE inteira com o número dentro ("Até 75% da gente sentada ao mesmo tempo"),
+   * que ocupa a linha toda e se lê de uma vez (volta 1 do conselho da V2: o rótulo solto ao lado do número era ambíguo).
+   */
+  rotulo: string | ((valor: number) => string)
   valor: number
   min: number
   max: number
@@ -308,23 +309,26 @@ interface DeslizanteProps {
   aoMudar: (valor: number) => void
 }
 
-function Deslizante({ rotulo, dica, valor, min, max, passo, unidade, desligado, aoMudar }: DeslizanteProps) {
+function Deslizante({ rotulo, valor, min, max, passo, unidade, desligado, aoMudar }: DeslizanteProps) {
   const id = useId()
-  const dicaId = useId()
   // O número mostra o arrasto na hora; o mapa recebe o mesmo valor (um passo só do Ctrl+Z por arrasto).
   const [mostrado, setMostrado] = useState(valor)
   useEffect(() => setMostrado(valor), [valor])
+  const numero = `${Number.isInteger(mostrado) ? mostrado : mostrado.toFixed(1)}${unidade}`
   return (
     <div className="lb-field">
-      <div className="lb-section__row">
+      {typeof rotulo === 'string' ? (
+        <div className="lb-section__row">
+          <label className="lb-label" htmlFor={id}>
+            {rotulo}
+          </label>
+          <span className="lb-num">{numero}</span>
+        </div>
+      ) : (
         <label className="lb-label" htmlFor={id}>
-          {rotulo}
+          {rotulo(mostrado)}
         </label>
-        <span className="lb-num">
-          {Number.isInteger(mostrado) ? mostrado : mostrado.toFixed(1)}
-          {unidade}
-        </span>
-      </div>
+      )}
       <input
         id={id}
         className="lb-range"
@@ -334,18 +338,13 @@ function Deslizante({ rotulo, dica, valor, min, max, passo, unidade, desligado, 
         step={passo}
         value={mostrado}
         disabled={desligado}
-        aria-describedby={dica === undefined ? undefined : dicaId}
+        aria-valuetext={numero}
         onChange={(e) => {
           const v = Number(e.target.value)
           setMostrado(v)
           aoMudar(v)
         }}
       />
-      {dica !== undefined && (
-        <p id={dicaId} className="lb-field__hint">
-          {dica}
-        </p>
-      )}
     </div>
   )
 }
