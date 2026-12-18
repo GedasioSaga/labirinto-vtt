@@ -114,7 +114,16 @@ export function sortearPontoNaSala(s: SalaDaVida, folga: number, sorte: Sorte): 
 
 /** A reta de `de` a `para` cruza alguma barreira da sala. */
 export function cruzaBarreira(s: SalaDaVida, de: Ponto, para: Ponto): boolean {
-  for (const w of s.barreiras) if (segmentsIntersect(de, para, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 })) return true
+  // A caixa do passo antes do cruzamento: parede de caixa separada não cruza, e o teste exato (com os objetos que ele
+  // cria) fica só para as perto. O mesmo resultado; o figurante que anda entre móveis pagava todas (cidade cheia, C3b).
+  const minX = Math.min(de.x, para.x)
+  const maxX = Math.max(de.x, para.x)
+  const minY = Math.min(de.y, para.y)
+  const maxY = Math.max(de.y, para.y)
+  for (const w of s.barreiras) {
+    if (Math.max(w.x1, w.x2) < minX || Math.min(w.x1, w.x2) > maxX || Math.max(w.y1, w.y2) < minY || Math.min(w.y1, w.y2) > maxY) continue
+    if (segmentsIntersect(de, para, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 })) return true
+  }
   return false
 }
 
@@ -127,6 +136,8 @@ export function cruzaBarreira(s: SalaDaVida, de: Ponto, para: Ponto): boolean {
 export function passoPassa(s: SalaDaVida, de: Ponto, para: Ponto, corpo: number): boolean {
   if (!dentroDaSala(s, para) || cruzaBarreira(s, de, para)) return false
   for (const w of s.barreiras) {
+    // A parede cuja caixa fica a mais de um corpo do ponto de chegada não encosta nele: pula a conta da distância.
+    if (para.x < Math.min(w.x1, w.x2) - corpo || para.x > Math.max(w.x1, w.x2) + corpo || para.y < Math.min(w.y1, w.y2) - corpo || para.y > Math.max(w.y1, w.y2) + corpo) continue
     const longe = distanciaAoTraco(para.x, para.y, w.x1, w.y1, w.x2, w.y2)
     if (longe < corpo && longe < distanciaAoTraco(de.x, de.y, w.x1, w.y1, w.x2, w.y2)) return false
   }

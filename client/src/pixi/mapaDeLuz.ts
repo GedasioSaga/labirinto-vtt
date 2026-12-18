@@ -883,15 +883,23 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
       return
     }
     contorno.visible = true
-    const chave = `${alfa}|${escala}|${quadro.fichas.map((f) => `${f.x},${f.y},${f.raio}`).join(';')}`
+    // O desenho é relativo à primeira ficha e o Graphics anda até ela pela posição. A ficha que desliza só move o
+    // Graphics; refazer a geometria a cada quadro fazia o Pixi reconstruir as instruções da cena inteira em todo quadro
+    // (cidade cheia, C3b: 0,5 ms no p95 do quadro da jogadora). A geometria só refaz com tinta, zoom, raio ou distância
+    // entre as fichas novos.
+    const primeira = quadro.fichas[0] ?? { x: 0, y: 0 }
+    contorno.position.set(primeira.x, primeira.y)
+    const chave = `${alfa}|${escala}|${quadro.fichas.map((f) => `${f.x - primeira.x},${f.y - primeira.y},${f.raio}`).join(';')}`
     if (chave === chaveDoContorno) return
     chaveDoContorno = chave
     const creme = CONTORNO_DA_FICHA_PX / escala
     const fio = FIO_DO_CONTORNO_PX / escala
     contorno.clear()
     for (const ficha of quadro.fichas) {
-      contorno.circle(ficha.x, ficha.y, ficha.raio + creme / 2).stroke({ width: creme, color: COR_DO_CONTORNO, alpha: alfa })
-      contorno.circle(ficha.x, ficha.y, ficha.raio + creme + fio / 2).stroke({ width: fio, color: COR_DO_FIO, alpha: ALFA_DO_FIO * alfa })
+      const x = ficha.x - primeira.x
+      const y = ficha.y - primeira.y
+      contorno.circle(x, y, ficha.raio + creme / 2).stroke({ width: creme, color: COR_DO_CONTORNO, alpha: alfa })
+      contorno.circle(x, y, ficha.raio + creme + fio / 2).stroke({ width: fio, color: COR_DO_FIO, alpha: ALFA_DO_FIO * alfa })
     }
   }
 
