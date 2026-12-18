@@ -36,3 +36,8 @@ chama de fora importa de lá (hoje `components/livro/EscolhaDoObjeto.tsx`, `lib/
   cada grupo no painel é lembrado pelo id: id novo abre fechado uma vez.
 - A caminho, pela parte 3: as categorias novas (etapa 2), `epocaDoObjeto.ts` (etapa 3) e a "Regra para objeto novo"
   de lá, que entra neste arquivo junto com a etapa 3.
+
+## `usoDoObjeto.ts` (Cidade viva, C1, 17/12/2026)
+- `USO_DO_OBJETO` e `usoDoObjeto(tipo)`: o papel (assento com `lugares`, mesa ou balcão) e a `frente` (`LadoDoObjeto`, sem giro; sul = beira de baixo) dos 28 tipos da parte 1. Mesa e balcão com assento desenhado levam `lugares`.
+- Quem lê: `regras/interior/` (`conjunto.ts`), `lib/vida/jeitos/moveis.ts` (conversa e atende) e, na V2, `regras/vida/assentos.ts`.
+- Peça nova que senta ou apoia ganha linha aqui, pelo integrador do lote. Teste: `usoDoObjeto.test.ts`.

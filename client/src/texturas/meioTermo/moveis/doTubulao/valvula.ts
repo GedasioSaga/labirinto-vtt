@@ -39,7 +39,7 @@ function deitar(p: PecaNaVista, cy: number): PecaNaVista {
   const f = p.forma
   const forma: Forma = { b: [f.b[0], cy + (f.b[1] - cy) * DEITADA, f.b[2], cy + (f.b[3] - cy) * DEITADA], d: (x, y) => f.d(x, cy + (y - cy) / DEITADA) * DEITADA }
   const textura = p.o.textura
-  return { ...p, forma, o: { ...p.o, textura: textura === undefined ? undefined : (u, v, X, Y, peca, s) => textura(u, v, X, cy + (Y - cy) / DEITADA, peca, s) } }
+  return { ...p, forma, o: { ...p.o, textura: textura === undefined ? undefined : (u, v, X, Y, peca, s, escala) => textura(u, v, X, cy + (Y - cy) / DEITADA, peca, s, escala) } }
 }
 
 /** De onde vem a luz e para onde está virado o lombo claro de uma barra redonda (iguais aos do motor e dos tubos). */
