@@ -84,10 +84,10 @@
 
   function eventosPadrao() {
     return {
-      feira: { id: 'feira', nome: 'Feira', icone: 'feira', liga: false, valor: 50, min: 10, max: 150, passo: 10, formato: (v) => '+' + v + '% de gente', ajuda: 'Mercado mais cheio e, na rua, gente em fila nas barracas.' },
+      feira: { id: 'feira', nome: 'Feira', icone: 'feira', liga: false, valor: 50, min: 10, max: 150, passo: 10, formato: (v) => '+' + v + '% de gente no Mercado', ajuda: 'Mercado mais cheio e, na rua, gente em fila nas barracas.' },
       recolher: { id: 'recolher', nome: 'Toque de recolher', icone: 'sino', liga: false, valor: 10, min: 0, max: 50, passo: 5, formato: (v) => 'fica ' + v + '% na rua', ajuda: 'De Tarde e de Noite a rua esvazia. O Quartel não obedece.' },
-      incendio: { id: 'incendio', nome: 'Incêndio', icone: 'fogo', liga: false, valor: 60, min: 0, max: 150, passo: 10, onde: 'armazem', formato: (v) => '+' + v + '% para olhar', ajuda: 'O prédio esvazia; a rua em volta para e assiste.' },
-      festa: { id: 'festa', nome: 'Festa', icone: 'festa', liga: false, valor: 80, min: 20, max: 100, passo: 10, onde: 'praca', formato: (v) => v + '% à noite', ajuda: 'A praça enche e assiste ao palco, até de noite.' },
+      incendio: { id: 'incendio', nome: 'Incêndio', icone: 'fogo', liga: false, valor: 60, min: 0, max: 150, passo: 10, onde: 'armazem', formato: (v) => '+' + v + '% de gente olhando', ajuda: 'O prédio esvazia; a rua em volta para e assiste.' },
+      festa: { id: 'festa', nome: 'Festa', icone: 'festa', liga: false, valor: 80, min: 20, max: 100, passo: 10, onde: 'praca', formato: (v) => v + '% da lotação à noite', ajuda: 'A praça enche e assiste ao palco, até de noite.' },
     };
   }
   function efeitosPadrao() {

@@ -19,8 +19,11 @@
     App.sim = G.criar(App.censo, 7);
     App.bia = { id: 'bia', nome: 'Bia', letra: 'B', cor: '#d9776a', x: 15.5, y: 21.6, ang: -Math.PI / 2, jogadora: true };
     App.sim.fichas.push(App.bia);
+    // cada estabelecimento já nasce com dono: uma pessoa do censo, escolhida pelo mestre ao montar a cidade
+    for (const s of App.cid.areas) if (s.estab) { const b = s.bairro || 'mercado'; s.estab.dono = Censo.consultar(App.censo, b, Censo.moradorDaVaga(App.censo, b, s.id + '-dono', 0)).pessoa.id; }
+    App.inicial = { pincel: App.fotoDoPincel(), andares: App.cid.areas.map((a) => a.andares) };
     window.Mapa.montar(document.getElementById('mestre'));
-    montarBarra(); montarFerramentas(); montarTopo(); montarSituacoes();
+    montarBarra(); montarFerramentas(); montarTopo(); montarSituacoes(); montarGuia();
     App.livro.montar(document.getElementById('livro'));
     window.Lista.montar(document.getElementById('lista-cidade'));
     App.abrirPagina('populacao');
@@ -34,6 +37,8 @@
   App.recado = recado;
   App.abrirPagina = (id) => { App.pagina = id; App.livro.refazer(); };
   App.selecionar = (id) => { App.sel = id; App.livro.refazer(); };
+  /** Uma ficha entrou numa sala (ou o mestre a soltou lá): o painel passa a mostrar essa sala. */
+  App.seguirSala = (id) => App.livro.seguir(id);
   /** Mudou regra de gente (bairro, evento, estabelecimento): todo mundo repensa o que faz. `chao`: os móveis mudaram. */
   App.regraMudou = (op) => {
     if (op && op.chao) { C.refazerGrade(App.cid); window.Mapa.refazerChao(); }
@@ -43,13 +48,14 @@
   };
 
   // ------------------------------------------------------------------ o pincel de bairro e o pincel livre de casas
-  App.fotoDoPincel = () => ({ bairros: App.cid.areas.map((a) => a.bairro), casas: new Set(App.cid.casas), moradores: { ...App.censo.moradores } });
+  App.fotoDoPincel = () => ({ bairros: App.cid.areas.map((a) => a.bairro), gente: App.cid.areas.map((a) => a.gente), casas: new Set(App.cid.casas), moradores: { ...App.censo.moradores } });
   function restaurar(foto) {
-    App.cid.areas.forEach((a, i) => { a.bairro = foto.bairros[i]; });
+    App.cid.areas.forEach((a, i) => { a.bairro = foto.bairros[i]; a.gente = foto.gente[i]; });
     App.cid.casas = new Set(foto.casas); App.censo.moradores = { ...foto.moradores };
     C.refazerGrade(App.cid); window.Mapa.refazerTinta(); window.Mapa.refazerCasas(); G.mexeu(App.sim, true); App.livro.refazer(); atualizarTopo();
   }
-  App.pintarArea = (a, bairro) => { if (a.bairro === bairro) return; a.bairro = bairro; window.Mapa.refazerTinta(); G.mexeu(App.sim, true); };
+  /** Pintar área vazia (sem lotação) dá a ela a lotação Média: é assim que a cidade em branco ganha gente. */
+  App.pintarArea = (a, bairro) => { if (a.bairro === bairro) return; a.bairro = bairro; if (bairro && !a.gente) a.gente = 'media'; window.Mapa.refazerTinta(); G.mexeu(App.sim, true); };
   App.porCasa = (k, por) => {
     const area = App.cid.areas[App.cid.area[k]], b = area && area.bairro;
     if (por) App.cid.casas.add(k); else App.cid.casas.delete(k);
@@ -59,9 +65,9 @@
   App.fecharPincelada = (antes, tocou) => {
     if (!tocou.size) return;
     const n = tocou.size, f = App.ferramenta, b = App.cid.bairros[App.pincel];
-    const txt = f === 'casas' ? 'Pôs ' + n + (n === 1 ? ' casa' : ' casas') + ' na rua: +' + n * POR_CASA + ' moradores no censo do bairro dela.'
+    const txt = f === 'casas' ? 'Pôs ' + n + (n === 1 ? ' casa' : ' casas') + ' na rua: +' + n * POR_CASA + ' moradores no bairro dela.'
       : f === 'borracha' ? 'Tirou ' + n + (n === 1 ? ' coisa' : ' coisas') + ' do mapa: área sem bairro volta a ter a gente só dela.'
-        : 'Pintou ' + n + (n === 1 ? ' área' : ' áreas') + ' de ' + b.nome + ': roupa, o que fazem e % por hora do ' + b.nome + '.';
+        : 'Pintou ' + n + (n === 1 ? ' área' : ' áreas') + ' de ' + b.nome + ': roupa, o que fazem e % por hora do ' + b.nome + '.' + (App.cid.areas.some((a, i) => !antes.gente[i] && a.gente) ? ' Quem estava vazio ganhou lotação Média.' : '');
     Desfazer.guardar(f === 'casas' ? 'casas' : 'pincel', txt, () => { restaurar(antes); return 'Desfeito: o mapa voltou como estava.'; });
     App.livro.refazer();
   };
@@ -76,7 +82,7 @@
       const n = Censo.moradorDaVaga(App.censo, b, sala.id + '-equipe', i), { pessoa } = Censo.consultar(App.censo, b, n);
       const p = ladoDoMovel(sala, s.movel, i);
       App.sim.fichas.push({ id: 'eq-' + sala.id + '-' + i, nome: pessoa.primeiro, letra: pessoa.primeiro.charAt(0), cor: COR_DO_JEITO[s.jeito], x: p.x, y: p.y, ang: Math.PI / 2, equipe: sala.id, jeito: s.jeito, idCenso: pessoa.id });
-      if (i === 0) e.dono = pessoa.id;
+      if (i === 0 && !e.dono) e.dono = pessoa.id; // o dono escolhido continua dono
       quem.push(pessoa.primeiro + ' (' + C.JEITOS[s.jeito].toLowerCase() + ')');
     }
     e.posta = true;
@@ -115,7 +121,7 @@
   }
   function atualizarTopo() {
     if (!sessaoNo) return;
-    sessaoNo.textContent = 'Sessão ' + App.censo.sessao + ' · ' + Censo.total(App.censo).toLocaleString('pt-BR') + ' no censo · ' + Censo.quantosConsultados(App.censo) + (Censo.quantosConsultados(App.censo) === 1 ? ' consultado' : ' consultados');
+    sessaoNo.textContent = 'Sessão ' + App.censo.sessao + ' · ' + Censo.total(App.censo).toLocaleString('pt-BR') + ' moradores · ' + Censo.quantosConsultados(App.censo) + ' com nome';
   }
 
   // ------------------------------------------------------------------ a barra em cima do mapa
@@ -130,7 +136,7 @@
   App.mudarHora = (h) => { App.hora = h; window.Predio.esquecer(); G.mexeu(App.sim, true); App.livro.atualizar(); for (const v of barraVivos) v.atualizar(); };
   App.mudarModo = (m) => {
     App.modo = m; window.Mapa.fecharCartao();
-    if (m === 'jogadora') { App.ferramenta = 'olhar'; recado('Tela da Bia: ela vê só em volta dela, os prédios fechados e ninguém atrás deles. Clique na rua para ela andar; entre numa porta para abrir o prédio.', ''); }
+    if (m === 'jogadora') { App.ferramenta = 'olhar'; if (window.Lista.aberta()) window.Lista.fechar(); App.mostrarGuia(false); recado('Tela da Bia, sem o painel do mestre: ela vê só em volta dela e os prédios fechados. Clique na rua para ela andar; entre numa porta para abrir o prédio.', ''); }
     else window.Mapa.enquadrar();
     document.body.classList.toggle('na-rua', m === 'jogadora');
     G.mexeu(App.sim, false); for (const v of barraVivos) v.atualizar(); atualizarFerramentas();
@@ -140,7 +146,7 @@
     const hora = seg('Hora do dia', [{ valor: 'D', rotulo: 'Dia', icone: 'dia' }, { valor: 'T', rotulo: 'Tarde', icone: 'tarde' }, { valor: 'N', rotulo: 'Noite', icone: 'noite' }], () => App.hora, App.mudarHora, '.relogio');
     const modo = seg('De quem é a tela', [{ valor: 'mestre', rotulo: 'Mestre', icone: 'olho', dica: 'O mestre vê tudo, os bairros e quantos há dentro de cada prédio' }, { valor: 'jogadora', rotulo: 'Jogadora na rua', icone: 'pessoa', dica: 'Como a Bia vê o bairro de fora' }], () => App.modo, App.mudarModo);
     orcN = el('b'); orcSub = el('small'); orcBarra = el('b');
-    orcNo = el('div.orcamento', { role: 'status', title: 'Só vira boneco quem está à vista. Dentro de prédio fechado e fora da tela, a gente é número.' }, el('span.orcamento__n', null, orcN, el('span', null, ' nesta cena')), el('i', { 'aria-hidden': 'true' }, orcBarra), orcSub);
+    orcNo = el('div.orcamento', { role: 'status', title: 'Só aparece na tela quem está à vista, até 80. Quem está em prédio fechado ou fora da vista continua contado na cidade.' }, el('span.orcamento__n', null, orcN), el('i', { 'aria-hidden': 'true' }, orcBarra), orcSub);
     const zoom = el('div.zoom', null,
       el('button.gr-bt.gr-bt--ico', { title: 'Afastar (-)', 'aria-label': 'Afastar', aoClicar: () => window.Mapa.zoom(0.8) }, ic('menos')),
       el('button.gr-bt.gr-bt--ico', { title: 'Aproximar (+)', 'aria-label': 'Aproximar', aoClicar: () => window.Mapa.zoom(1.25) }, ic('mais')),
@@ -153,8 +159,10 @@
     const agora = performance.now(); if (agora - ultimo < 250 || !orcNo) return; ultimo = agora;
     const sim = App.sim, bonecos = sim.fig.filter((f) => !f.sai && !f.some).length;
     const naCidade = App.cid.areas.reduce((s, a) => s + (a._ef ? a._ef.alvo : 0), 0), numero = Math.max(0, naCidade - bonecos), cheio = sim.desejado > C.TETO_CENA;
-    if (App.modo === 'jogadora') { orcN.textContent = window.Mapa.vistos + ' pessoas'; orcNo.querySelector('.orcamento__n span').textContent = ' que a Bia vê'; orcSub.textContent = 'o resto ela não enxerga'; }
-    else { orcN.textContent = bonecos + '/' + C.TETO_CENA; orcNo.querySelector('.orcamento__n span').textContent = ' nesta cena'; orcSub.textContent = cheio ? 'teto cheio: ' + sim.comoNumero + ' da vista viraram número' : '+ ' + numero.toLocaleString('pt-BR') + ' como número'; }
+    const fmt = (n) => n.toLocaleString('pt-BR');
+    orcN.replaceChildren(el('b', null, fmt(bonecos)), ' na tela (máx. ' + C.TETO_CENA + ') · ', el('b', null, fmt(naCidade)), ' na cidade');
+    orcSub.textContent = cheio ? 'Os outros ' + fmt(numero) + ' não aparecem: ' + fmt(sim.comoNumero) + ' à vista (teto cheio) e o resto em prédio fechado ou fora da vista'
+      : numero ? 'Os outros ' + fmt(numero) + ' estão em prédio fechado ou fora da vista' : 'Todos estão na tela';
     orcBarra.style.transform = 'scaleX(' + Math.min(1, bonecos / C.TETO_CENA) + ')';
     orcNo.classList.toggle('orcamento--cheio', cheio && App.modo === 'mestre');
     App.livro.vivo();
@@ -197,14 +205,33 @@
   // ------------------------------------------------------------------ situações prontas
   function zerarEventos() { for (const e of Object.values(App.cid.eventos)) e.liga = false; }
   function irParaArea(id, esc) { const a = C.porId(App.cid, id); window.Mapa.irPara((a.r[0] + a.r[2]) / 2, (a.r[1] + a.r[3]) / 2 - 1, esc); }
+  function voltarAoComeco() {
+    restaurar(App.inicial.pincel); App.cid.areas.forEach((a, i) => { a.andares = App.inicial.andares[i]; a.verDentro = false; });
+    App.cid.efeitos.altura.liga = true; window.Predio.esquecer();
+  }
+  function porBia(x, y) { const b = App.bia; b.x = x; b.y = y; b.alvo = null; b.cam = null; }
   const SITUACOES = [
-    { nome: 'A cidade inteira', fazer: () => { App.mudarModo('mestre'); App.mudarHora('D'); zerarEventos(); for (const s of App.cid.areas) s.verDentro = false; App.regraMudou({ chao: true }); window.Mapa.enquadrar(); recado('Vila do Vau: 12 prédios, a praça do mercado e o cais. Cada um tem a altura dos andares dele.', ''); } },
-    { nome: 'Taverna por dentro', fazer: () => { App.mudarModo('mestre'); const t = C.porId(App.cid, 'taverna'); t.verDentro = true; App.selecionar('taverna'); irParaArea('taverna', 46); recado('O Caneco Torto aberto: a fachada desceu até o toco de parede e o telhado sumiu. Balcão vira fila; mesas, gente sentada.', ''); } },
+    { nome: 'A cidade inteira', fazer: () => { App.mudarModo('mestre'); App.mudarHora('D'); zerarEventos(); voltarAoComeco(); App.regraMudou({ chao: true }); porBia(15.5, 21.6); window.Mapa.enquadrar(); App.abrirPagina('populacao'); recado('Vila do Vau: 12 prédios, a praça do mercado e o cais. Cada um tem a altura dos andares dele.', ''); } },
+    { nome: 'Taverna por dentro', fazer: () => { App.mudarModo('mestre'); const t = C.porId(App.cid, 'taverna'); t.verDentro = true; App.abrirPagina('populacao'); App.seguirSala('taverna'); irParaArea('taverna', 46); recado('O Caneco Torto aberto: a fachada desceu até o toco de parede e o telhado sumiu. Balcão vira fila; mesas, gente sentada.', ''); } },
+    { nome: 'Bia entra na taverna', fazer: async () => { App.mudarModo('mestre'); App.mudarHora('T'); App.abrirPagina('populacao'); porBia(15.5, 22.2); irParaArea('taverna', 44); await espera(300); G.mandar(App.sim, App.cid, App.bia, 15.5, 17.6); recado('A Bia entra no Caneco Torto: com uma ficha lá dentro o prédio abre sozinho, e o painel passa a mostrar o Caneco.', ''); } },
+    { nome: 'Prédio de 8 andares no meio da rua', fazer: () => {
+      App.mudarModo('mestre'); App.mudarHora('D'); zerarEventos(); App.regraMudou();
+      const t = C.porId(App.cid, 'torre'); t.andares = 8; t.verDentro = false; App.cid.efeitos.altura.liga = true; window.Predio.esquecer();
+      porBia(42.5, 22.3); App.abrirPagina('cena'); App.selecionar('torre'); window.Mapa.irPara(42.5, 21, 30);
+      recado('A Torre do Vigia subiu para 8 andares e a Bia está na rua, atrás dela: a torre fica translúcida e a ficha ganha um anel. Arraste a Bia para sair de trás.', '');
+    } },
+    { nome: 'Cidade em branco', fazer: () => {
+      App.mudarModo('mestre'); App.mudarHora('D'); zerarEventos(); voltarAoComeco();
+      for (const a of App.cid.areas) { a.bairro = null; a.gente = null; }
+      porBia(15.5, 21.6); App.sel = null;
+      App.cid.casas = new Set(); window.Mapa.refazerCasas(); App.regraMudou({ chao: true, tinta: true }); window.Mapa.enquadrar();
+      App.abrirPagina('populacao'); App.armarPincel('mercado');
+      recado('Cidade em branco: nenhum bairro e ninguém na rua. Com o pincel armado, pinte uma rua ou um prédio: quem estava vazio ganha lotação Média e a gente aparece.', '');
+    } },
     { nome: 'Noite', fazer: () => { App.mudarModo('mestre'); App.mudarHora('N'); window.Mapa.enquadrar(); recado('De noite as janelas acendem (55% delas), os lampiões brilham e a taverna enche: o horário dela manda lá dentro.', ''); } },
-    { nome: 'Feira', fazer: () => { App.mudarModo('mestre'); App.mudarHora('D'); zerarEventos(); App.cid.eventos.feira.liga = true; App.regraMudou({ chao: true }); irParaArea('praca', 34); recado('Feira ligada: o Mercado ganha +50% de gente e, na rua, todo mundo faz fila nas barracas.', ''); } },
-    { nome: 'Incêndio', fazer: () => { App.mudarModo('mestre'); zerarEventos(); App.cid.eventos.incendio.liga = true; App.regraMudou({ chao: true }); irParaArea('armazem', 30); recado('Incêndio no Armazém Ferraz: o prédio esvazia e as ruas em volta param para assistir.', 'ruim'); } },
-    { nome: 'Jogadora na rua', fazer: () => { App.bia.x = 15.5; App.bia.y = 21.6; App.bia.alvo = null; App.mudarModo('jogadora'); } },
-    { nome: 'Bia entra na taverna', fazer: async () => { App.mudarModo('jogadora'); App.bia.x = 15.5; App.bia.y = 22.2; await espera(350); G.mandar(App.sim, App.cid, App.bia, 15.5, 17.6); } },
+    { nome: 'Feira', fazer: () => { App.mudarModo('mestre'); App.mudarHora('D'); zerarEventos(); App.cid.eventos.feira.liga = true; App.regraMudou({ chao: true }); App.abrirPagina('populacao'); App.livro.abrirCartao('eventos'); irParaArea('praca', 34); recado('Feira ligada: o Mercado ganha +50% de gente e, na rua, todo mundo faz fila nas barracas.', ''); } },
+    { nome: 'Incêndio', fazer: () => { App.mudarModo('mestre'); App.mudarHora('T'); zerarEventos(); App.cid.eventos.incendio.liga = true; App.regraMudou({ chao: true }); App.abrirPagina('populacao'); App.livro.abrirCartao('eventos'); irParaArea('armazem', 30); recado('Incêndio no Armazém Ferraz: o prédio esvazia e as ruas em volta param para assistir.', 'ruim'); } },
+    { nome: 'Jogadora na rua', fazer: () => { porBia(15.5, 21.6); App.mudarModo('jogadora'); } },
     { nome: 'Como é hoje', fazer: () => { App.mudarModo('mestre'); const a = App.cid.efeitos.altura; a.liga = !a.liga; window.Predio.esquecer(); App.livro.refazer(); recado(a.liga ? 'Prédios de volta: fachada com andares.' : 'Como é hoje: só o telhado visto de cima, cada sala uma casa térrea. Clique de novo para voltar.', ''); } },
     { nome: 'Próxima sessão', fazer: demoDaSessao },
   ];
@@ -223,7 +250,26 @@
   }
   function montarSituacoes() {
     const caixa = document.getElementById('situacoes');
-    caixa.append(...SITUACOES.map((s) => el('button.gr-chip', { aoClicar: () => s.fazer() }, s.nome)));
+    App.guiaBt = el('button.gr-chip.gr-chip--p', { 'aria-pressed': 'true', aoClicar: () => App.mostrarGuia(App.guiaNo.hidden) }, ic('lista'), 'Como testar');
+    caixa.append(App.guiaBt, ...SITUACOES.map((s) => el('button.gr-chip', { aoClicar: () => { App.mostrarGuia(false); s.fazer(); } }, s.nome)));
   }
+  // ------------------------------------------------------------------ o roteiro para o dono jogar
+  const PASSOS = [
+    ['Taverna por dentro', ': o Caneco Torto abre e o painel mostra dono, horário, fila e boato.'],
+    ['Arraste a ficha da Bia', ' (o disco B) para dentro de outro prédio: ele abre e o painel vai junto. Ctrl+Z desfaz.'],
+    ['Clique num figurante', ' na praça, escolha o que ele vai lembrar e aperte Encerrar sessão: ele volta lembrando.'],
+    ['Cidade em branco', ': com o pincel armado, pinte a praça e uma rua. A gente aparece.'],
+    ['Ligue a Feira e o Incêndio', ' (Eventos, na aba População) e troque Dia, Tarde e Noite.'],
+  ];
+  function montarGuia() {
+    App.guiaNo = el('aside.guia', { 'aria-label': 'Como testar' },
+      el('div.guia__cab', null, el('h2', null, 'Como testar'), el('button.gr-bt.gr-bt--ico.gr-bt--p', { title: 'Fechar', 'aria-label': 'Fechar o roteiro', aoClicar: () => App.mostrarGuia(false) }, ic('x'))),
+      el('ol.guia__passos', null, ...PASSOS.map(([b, t]) => el('li', null, el('b', null, b), t))),
+      el('h3', null, 'Depois de jogar, conte'),
+      el('ul.guia__perguntas', null, el('li', null, 'Foi justo ou deu raiva? Em que momento?'), el('li', null, 'Algo lento, rápido ou estranho?'), el('li', null, 'Algo cansou?')),
+      el('p.guia__prox', null, 'Próxima peça, se você quiser: ver o andar de cima por dentro. Hoje o corte mostra só o térreo. Você decide.'));
+    window.Mapa.nos().vidro.append(App.guiaNo);
+  }
+  App.mostrarGuia = (sim) => { App.guiaNo.hidden = !sim; App.guiaBt.setAttribute('aria-pressed', String(sim)); };
   App.COR_DO_JEITO = COR_DO_JEITO;
 })();

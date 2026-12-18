@@ -14,7 +14,7 @@
   let tela, ctx, W = 0, H = 0, dpr = 1, chao = null, tinta = null, casasPredio = [], vidro, dica, cartaoNo, barraNo, rodaNo;
 
   Mapa.montar = (caixa) => {
-    tela = el('canvas.mapa', { tabindex: '0', role: 'application', 'aria-label': 'Mapa do bairro. Roda aproxima, arrastar anda, clique num figurante para falar com ele, clique num prédio para escolher.' });
+    tela = el('canvas.mapa', { tabindex: '0', role: 'application', 'aria-label': 'Mapa do bairro. Roda aproxima, arrastar anda, arraste uma ficha para movê-la, clique num figurante para falar com ele, clique num prédio para escolher.' });
     dica = el('div.dica', { 'aria-hidden': 'true' });
     barraNo = el('div.barra'); rodaNo = el('div.ferramentas', { role: 'toolbar', 'aria-label': 'Ferramentas do mapa' });
     vidro = el('div.vidro.vidro--mapa', null, tela, dica, barraNo, rodaNo);
@@ -73,6 +73,7 @@
   /** Quem abre o prédio: o mestre ("ver dentro"), uma ficha lá dentro ou, se ligado, um figurante que acabou de entrar. */
   function atualizarCortes(dt) {
     const cid = App.cid, ef = cid.efeitos, dentro = G.salaDe(cid, App.bia.x, App.bia.y), t = App.sim.t;
+    if (dentro !== Mapa.salaDaBia) { Mapa.salaDaBia = dentro; if (dentro && App.modo === 'mestre' && !Mapa.arrastando) App.seguirSala(dentro.id); }
     for (const id of App.sim.entradas) if (ef.figurante.liga) Mapa.abertoAte[id] = t + ef.figurante.valor;
     App.sim.entradas.length = 0;
     for (const s of cid.areas) {
@@ -106,9 +107,17 @@
     return ss.concat(casasPredio);
   }
   /** Atrás de um prédio fechado (mais perto da câmera), o boneco some para a jogadora; para o mestre vira silhueta. */
-  function tampado(x, y, lista) {
-    for (const b of lista) { if (b.r[3] <= y + 0.05) continue; const c = Mapa.corte[b.id]; if (c && c.k > 0.5) continue; const q = P.caixaDe(App.cid, b); if (x > q[0] && x < q[2] && y - 0.3 > q[1] && y - 0.3 < q[3] && !(x >= b.r[0] && x < b.r[2] && y >= b.r[1] && y < b.r[3])) return true; }
-    return false;
+  function cobre(b, x, y) {
+    if (b.r[3] <= y + 0.05) return false; const c = Mapa.corte[b.id]; if (c && c.k > 0.5) return false;
+    const q = P.caixaDe(App.cid, b); return x > q[0] - 0.3 && x < q[2] + 0.3 && y - 0.3 > q[1] && y - 0.9 < q[3] && !(x >= b.r[0] && x < b.r[2] && y >= b.r[1] && y < b.r[3]);
+  }
+  const tampado = (x, y, lista) => lista.some((b) => cobre(b, x, y));
+  /** A ficha nunca some: o prédio que está na frente dela fica translúcido (com um véu que entra em ~150 ms). */
+  const VEU = 0.36, veus = new Map();
+  function veuDe(b, fichas) {
+    const alvo = fichas.some((a) => cobre(b, a.x, a.y)) ? VEU : 1, atual = veus.has(b.id) ? veus.get(b.id) : 1;
+    const novo = window.UI.Movimento.reduzido ? alvo : atual + (alvo - atual) * 0.28;
+    const v = Math.abs(novo - alvo) < 0.01 ? alvo : novo; veus.set(b.id, v); return v;
   }
   function desenhar(t) {
     const g = ctx, e = Mapa.cam.esc, cid = App.cid, jog = App.modo === 'jogadora', hora = App.hora, reduzido = window.UI.Movimento.reduzido;
@@ -129,15 +138,18 @@
       if (jog && (Math.hypot(f.x - bia.x, f.y - bia.y) > VISTA_JOGADORA || tampado(f.x, f.y, lista))) continue;
       itens.push({ y: f.y, f });
     }
-    for (const a of App.sim.fichas) if (!jog || a === bia || (G.salaDe(cid, a.x, a.y) === dentroBia && !tampado(a.x, a.y, lista))) itens.push({ y: a.y, a });
+    const fichas = App.sim.fichas.filter((a) => !jog || a === bia || G.salaDe(cid, a.x, a.y) === dentroBia);
+    for (const a of fichas) itens.push({ y: a.y, a });
     itens.sort((p, q) => p.y - q.y);
     Mapa.vistos = itens.reduce((n, i) => n + (i.f ? 1 : 0), 0);
     const acesas = [];
     for (const it of itens) {
-      if (it.b) { const c = Mapa.corte[it.b.id]; acesas.push(...P.desenhar(g, cid, it.b, c ? c.k : 0, { hora, reduzido, tinta: verTinta && it.b.bairro && !it.b.casinha ? cid.bairros[it.b.bairro].cor : null })); }
+      if (it.b) { const c = Mapa.corte[it.b.id]; acesas.push(...P.desenhar(g, cid, it.b, c ? c.k : 0, { hora, reduzido, alfa: veuDe(it.b, fichas), tinta: verTinta && it.b.bairro && !it.b.casinha ? cid.bairros[it.b.bairro].cor : null })); }
       else if (it.f) Ar.figurante(g, it.f, it.f.x, it.f.y, e, t, it.f.alfa);
       else Ar.ficha(g, it.a, it.a.x, it.a.y, e);
     }
+    // a ficha atrás de um prédio ganha um anel tracejado por cima de tudo, para o olho achar
+    for (const a of fichas) if (tampado(a.x, a.y, lista) || Mapa.arrastando === a) { g.save(); g.strokeStyle = '#fff4dc'; g.lineWidth = 0.07; g.setLineDash([0.16, 0.11]); g.beginPath(); g.arc(a.x, a.y - 0.25, 0.62, 0, Math.PI * 2); g.stroke(); g.restore(); }
     // silhuetas para o mestre: quem está atrás de um prédio continua achável
     if (!jog) { g.strokeStyle = 'rgba(236,234,228,.5)'; g.lineWidth = 0.06; for (const f of App.sim.fig) if (tampado(f.x, f.y, lista)) { g.beginPath(); g.arc(f.x, f.y - 0.4, 0.2, 0, Math.PI * 2); g.stroke(); } }
     // eventos por cima de tudo
@@ -177,7 +189,7 @@
       if (s.tipo !== 'sala' || !s._ef) continue;
       const c = Mapa.corte[s.id]; if (c && c.k > 0.5) continue;
       const n = s._ef.alvo, topo = P.topo(cid, s), p = naTela(topo.x, topo.y);
-      if (s._ef.fechado && !s.gente) continue;
+      if (!s.gente) continue; // sala sem gente de fundo não tem número no telhado
       const txt = s._ef.fechado ? 'fechado' : n + ' dentro', w = g.measureText(txt).width + 16;
       g.fillStyle = 'rgba(20,17,13,.82)'; g.beginPath(); g.roundRect(p.X - w / 2, p.Y - 10, w, 20, 10); g.fill();
       g.fillStyle = s._ef.fechado ? '#a9a7a0' : '#eceae4'; g.fillText(txt, p.X, p.Y + 0.5);
@@ -210,6 +222,12 @@
     for (const f of App.sim.fig) { const q = Math.hypot(f.x - x, f.y - 0.35 - y); if (q < d && f.alfa > 0.3 && !f.sai) { d = q; melhor = f; } }
     return melhor;
   }
+  /** A ficha embaixo do ponteiro (o disco é desenhado 0,25 acima do pé). Ficha vence prédio e figurante. */
+  function fichaEm(x, y) {
+    let melhor = null, d = 0.62;
+    for (const a of App.sim.fichas) { const q = Math.hypot(a.x - x, a.y - 0.25 - y); if (q < d) { d = q; melhor = a; } }
+    return melhor;
+  }
   function predioEm(x, y) {
     let melhor = null;
     for (const s of App.cid.areas) {
@@ -239,7 +257,9 @@
       tela.focus({ preventScroll: true });
       tela.setPointerCapture(ev.pointerId);
       const p = mundo(ev.offsetX, ev.offsetY);
-      gesto = { X: ev.offsetX, Y: ev.offsetY, cam: { ...Mapa.cam }, mexeu: false, pinta: App.ferramenta !== 'olhar' && App.modo === 'mestre' && ev.button === 0, antes: App.fotoDoPincel(), tocou: new Set() };
+      const ficha = App.modo === 'mestre' && App.ferramenta === 'olhar' && ev.button === 0 ? fichaEm(p.x, p.y) : null;
+      gesto = { X: ev.offsetX, Y: ev.offsetY, cam: { ...Mapa.cam }, mexeu: false, pinta: !ficha && App.ferramenta !== 'olhar' && App.modo === 'mestre' && ev.button === 0, antes: App.fotoDoPincel(), tocou: new Set() };
+      if (ficha) { gesto.ficha = ficha; gesto.de = { x: ficha.x, y: ficha.y }; gesto.dx = ficha.x - p.x; gesto.dy = ficha.y - p.y; ficha.alvo = null; ficha.cam = null; }
       if (gesto.pinta) pintar(p, gesto);
     });
     tela.addEventListener('pointermove', (ev) => {
@@ -248,6 +268,7 @@
         const dx = ev.offsetX - gesto.X, dy = ev.offsetY - gesto.Y;
         if (Math.hypot(dx, dy) > 4) gesto.mexeu = true;
         if (gesto.pinta) { pintar(p, gesto); mostrarDica(ev, p); return; }
+        if (gesto.ficha) { if (gesto.mexeu) arrastarFicha(gesto, p); return; }
         if (gesto.mexeu && App.modo === 'mestre') { Mapa.cam.x = gesto.cam.x - dx / Mapa.cam.esc; Mapa.cam.y = gesto.cam.y - dy / Mapa.cam.esc; App.mexeuNaVista(); tela.style.cursor = 'grabbing'; }
         return;
       }
@@ -257,6 +278,7 @@
       if (!gesto) return;
       const p = mundo(ev.offsetX, ev.offsetY), g0 = gesto; gesto = null; tela.style.cursor = '';
       if (g0.pinta) { App.fecharPincelada(g0.antes, g0.tocou); return; }
+      if (g0.ficha) { soltarFicha(g0); return; }
       if (g0.mexeu) return;
       clicar(p, ev);
     };
@@ -278,6 +300,19 @@
       if (mov && App.modo === 'mestre') { ev.preventDefault(); Mapa.cam.x += mov[0]; Mapa.cam.y += mov[1]; App.mexeuNaVista(); }
       else if (ev.key === '+' || ev.key === '=') { Mapa.zoom(1.25); } else if (ev.key === '-') { Mapa.zoom(0.8); }
     });
+  }
+  function arrastarFicha(g0, p) {
+    const a = g0.ficha, x = p.x + g0.dx, y = p.y + g0.dy, k = C.casa(x, y);
+    Mapa.arrastando = a; tela.style.cursor = 'grabbing'; dica.classList.remove('visivel');
+    if (!C.andavel(App.cid, k)) return; // parede, móvel ou água: a ficha espera no último lugar bom
+    a.x = x; a.y = y;
+  }
+  function soltarFicha(g0) {
+    const a = g0.ficha, de = g0.de; Mapa.arrastando = null;
+    if (!g0.mexeu) { App.recado(a.nome + ': arraste para mover a ficha. Dentro de um prédio, ele abre.', ''); return; }
+    const sala = G.salaDe(App.cid, a.x, a.y);
+    window.UI.Desfazer.guardar('ficha', 'Moveu ' + a.nome + (sala ? ' para dentro de ' + sala.nome : '') + '.', () => { a.x = de.x; a.y = de.y; a.alvo = null; a.cam = null; return a.nome + ' voltou para onde estava.'; });
+    if (sala) App.seguirSala(sala.id);
   }
   Mapa.zoom = (k) => { if (App.modo === 'jogadora') return; Mapa.cam.esc = Math.max(escMin(), Math.min(ESC_MAX, Mapa.cam.esc * k)); App.mexeuNaVista(); };
   function pintar(p, gesto) {
@@ -304,12 +339,15 @@
   function mostrarDica(ev, p) {
     let txt = '';
     if (App.modo === 'jogadora') txt = 'Clique para a Bia andar';
-    else if (App.ferramenta === 'casas') { const k = C.casa(p.x, p.y), nao = k >= 0 && App.cid.casas.has(k) ? 'Já tem casa aqui' : casaPode(p.x, p.y); txt = nao || 'Pôr casa (+6 moradores no censo)'; dica.dataset.tom = nao ? 'ruim' : ''; }
+    else if (App.ferramenta === 'casas') { const k = C.casa(p.x, p.y), nao = k >= 0 && App.cid.casas.has(k) ? 'Já tem casa aqui' : casaPode(p.x, p.y); txt = nao || 'Pôr casa (+6 moradores no bairro)'; dica.dataset.tom = nao ? 'ruim' : ''; }
     else {
       dica.dataset.tom = '';
-      const f = App.ferramenta === 'olhar' && figuranteEm(p.x, p.y);
-      const a = !f && predioEm(p.x, p.y);
-      if (f) txt = App.censo.consultados[f.idCenso] ? 'Falar de novo com quem já está no censo' : 'Falar com esta pessoa';
+      const fi = App.ferramenta === 'olhar' && fichaEm(p.x, p.y);
+      tela.style.cursor = fi ? 'grab' : '';
+      const f = !fi && App.ferramenta === 'olhar' && figuranteEm(p.x, p.y);
+      const a = !f && !fi && predioEm(p.x, p.y);
+      if (fi) txt = 'Arrastar ' + fi.nome;
+      else if (f) txt = App.censo.consultados[f.idCenso] ? 'Falar de novo (já tem nome)' : 'Falar com esta pessoa';
       else if (a && App.ferramenta === 'pincel') txt = 'Pintar ' + a.nome + ' de ' + App.cid.bairros[App.pincel].nome;
       else if (a && App.ferramenta === 'borracha') txt = a.bairro ? 'Tirar ' + a.nome + ' do bairro ' + App.cid.bairros[a.bairro].nome : a.nome + ' já está sem bairro';
       else if (a) txt = a.nome + (a.bairro ? ' · ' + App.cid.bairros[a.bairro].nome : ' · sem bairro');
@@ -326,7 +364,7 @@
     r.ficha.area = area.id; r.ficha.vaga = f.vaga;
     Mapa.falando = f;
     montarCartao(f, r);
-    if (r.nova) App.recado(r.pessoa.nome + ' entrou no censo: ' + Censo.quantosConsultados(App.censo) + ' consultados de ' + Censo.total(App.censo).toLocaleString('pt-BR') + '.', 'bom');
+    if (r.nova) App.recado(r.pessoa.primeiro + ' ganhou nome e ficou guardado: ' + Censo.quantosConsultados(App.censo) + ' com nome, de ' + Censo.total(App.censo).toLocaleString('pt-BR') + ' moradores.', 'bom');
     App.censoMudou();
   };
   Mapa.fecharCartao = () => { if (cartaoNo) { cartaoNo.remove(); cartaoNo = null; } Mapa.falando = null; };
@@ -340,7 +378,7 @@
     campo.addEventListener('input', () => { Censo.lembrar(App.censo, p.id, campo.value); App.censoMudou(); });
     const atalho = (t) => el('button.gr-chip.gr-chip--p', { aoClicar: () => { campo.value = t; Censo.lembrar(App.censo, p.id, t); App.censoMudou(); campo.focus(); } }, t);
     const fechar = el('button.gr-bt.gr-bt--ico.gr-bt--p', { title: 'Fechar (Esc)', 'aria-label': 'Fechar', aoClicar: () => { Mapa.fecharCartao(); tela.focus(); } }, ic('x'));
-    const selo = r.nova ? el('span.pessoa__selo.pessoa__selo--novo', null, 'Novo no censo: guardado') : el('span.pessoa__selo', null, 'No censo desde a sessão ' + ficha.desde);
+    const selo = r.nova ? el('span.pessoa__selo.pessoa__selo--novo', null, 'Ganhou nome agora: fica guardado') : el('span.pessoa__selo', null, 'Tem nome desde a sessão ' + ficha.desde);
     cartaoNo = el('section.pessoa', { role: 'dialog', 'aria-label': 'Conversa com ' + p.nome },
       el('div.pessoa__cab', null, rosto, el('div.pessoa__quem', null, el('h3', null, p.nome), el('p', null, cap(p.oficio) + ', ' + p.idade + ' anos'), selo), fechar),
       el('dl.pessoa__dados', null, el('dt', null, 'Mora'), el('dd', null, p.casa), el('dt', null, 'Bairro'), el('dd', null, (cid.bairros[p.bairro] || { nome: 'sem bairro' }).nome + ', visto em ' + area.nome), el('dt', null, 'Jeito'), el('dd', null, cap(p.traco))),

@@ -162,7 +162,8 @@
    * Devolve as janelas acesas (em casas) para a luz da noite.
    */
   function desenhar(g, cid, b, k, op) {
-    const acesas = [], kk = k; // a curva já vem do decaimento em mapa.js
+    const acesas = [], kk = k, veu = op.alfa === undefined ? 1 : op.alfa; // a curva já vem do decaimento em mapa.js; veu < 1 = translúcido
+    g.save(); g.globalAlpha = veu;
     for (const p of pecas(cid, b)) {
       const [x0, , x1, y1] = p.r, w = x1 - x0;
       if (p.H > 0.01) {
@@ -173,13 +174,14 @@
       }
       if (kk < 0.995) {
         const t = telhado(cid, b, p), sobe = op.reduzido ? 0 : kk * 0.9;
-        g.save(); g.globalAlpha = 1 - kk;
+        g.save(); g.globalAlpha = (1 - kk) * veu;
         g.drawImage(t.c, x0 - BEIRAL, p.r[1] - p.H - BEIRAL - t.extra - sobe, t.w, t.h + t.extra);
-        if (op.tinta) { g.fillStyle = op.tinta; g.globalAlpha = (1 - kk) * 0.34; caixa(g, x0 - BEIRAL, p.r[1] - p.H - BEIRAL - sobe, t.w, t.h, 0.12); g.fill(); g.globalAlpha = 1 - kk; g.strokeStyle = op.tinta; g.lineWidth = 0.09; g.setLineDash([0.3, 0.18]); g.stroke(); g.setLineDash([]); }
+        if (op.tinta) { g.fillStyle = op.tinta; g.globalAlpha = (1 - kk) * 0.34 * veu; caixa(g, x0 - BEIRAL, p.r[1] - p.H - BEIRAL - sobe, t.w, t.h, 0.12); g.fill(); g.globalAlpha = (1 - kk) * veu; g.strokeStyle = op.tinta; g.lineWidth = 0.09; g.setLineDash([0.3, 0.18]); g.stroke(); g.setLineDash([]); }
         g.restore();
       }
     }
-    return acesas;
+    g.restore();
+    return veu < 1 ? [] : acesas;
   }
   /** O ponto mais alto do telhado principal, para o rótulo e para o fogo. */
   function topo(cid, b) { const p = pecas(cid, b)[0]; return { x: (p.r[0] + p.r[2]) / 2, y: p.r[1] - p.H + (p.r[3] - p.r[1]) / 2 }; }

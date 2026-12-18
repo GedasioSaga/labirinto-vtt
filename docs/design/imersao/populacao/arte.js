@@ -142,7 +142,8 @@
   // ------------------------------------------------------------------ o retrato da pessoa do censo
   /** Busto de frente, no mesmo traço do boneco: a pele, o cabelo e a roupa batem com quem estava no mapa. */
   function retrato(canvas, p, roupa, fundo) {
-    const W = canvas.width, g = canvas.getContext('2d'), R = p.rosto;
+    const W = canvas.width, g = canvas.getContext('2d'), R = { ...p.rosto };
+    R.corte = p.dela ? (R.corte === 3 ? 1 : R.corte) : (R.corte === 1 ? 0 : R.corte);
     const pele = window.Gente.PELES[R.pele], cabelo = R.grisalho ? '#9a948a' : window.Gente.CABELOS[R.cabelo];
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, W); g.scale(W / 100, W / 100);
     const bg = g.createLinearGradient(0, 0, 0, 100); bg.addColorStop(0, mistura(fundo, '#2a2219', 0.55)); bg.addColorStop(1, mistura(fundo, '#14100b', 0.75)); g.fillStyle = bg; caixa(g, 0, 0, 100, 100, 12); g.fill();

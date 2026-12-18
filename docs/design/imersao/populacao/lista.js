@@ -52,7 +52,7 @@
     };
     const eventos = Object.values(cid.eventos).filter((e) => e.liga).map((e) => e.nome + ' (' + e.formato(e.valor) + ')');
     corpo.replaceChildren(
-      el('p.cidade__resumo', null, el('b', null, fmt(Censo.total(censo)) + ' no censo'), ' · ' + Censo.quantosConsultados(censo) + (Censo.quantosConsultados(censo) === 1 ? ' consultado · ' : ' consultados · ') + fmt(soma) + ' na rua e nos prédios de ' + C.HORAS[filtro] + (eventos.length ? ' · eventos: ' + eventos.join(', ') : '')),
+      el('p.cidade__resumo', null, el('b', null, fmt(soma) + ' pessoas na cidade de ' + C.HORAS[filtro]), ' (rua e prédios) · ' + fmt(Censo.total(censo)) + ' moradores · ' + Censo.quantosConsultados(censo) + ' com nome' + (eventos.length ? ' · eventos: ' + eventos.join(', ') : '')),
       el('h3', null, 'Bairros'),
       el('table.cidade__tab', null, el('thead', null, el('tr', null, ...['Bairro', 'Moradores', 'Áreas pintadas', 'O que fazem', 'Na hora', 'Pessoas'].map((t) => el('th', { scope: 'col' }, t)))), el('tbody', null, ...Object.values(cid.bairros).map(linhaBairro))),
       el('h3', null, 'Estabelecimentos'),
