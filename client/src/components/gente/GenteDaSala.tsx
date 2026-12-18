@@ -113,34 +113,60 @@ function SentaNasCadeiras({ area, salaId }: { area: AreaDeGente; salaId: string 
   const mudar = useMapStore.getState().mudarAreaDeGente
   const senta = sentaDaArea(area)
   const lugares = useMapStore((s) => assentosDaCena(s.map, salaId).length)
+  const tempoId = useId()
   return (
     <div className="lb-field">
       <Toggle label={R.SENTA} checked={senta.ligado} onChange={(ligado) => mudar(area.id, { senta: area.senta === undefined ? { ...SENTA_LIGADO, ligado } : { ...senta, ligado } })} />
       <p className="lb-field__hint">{R.lugaresParaSentar(lugares)}</p>
       {senta.ligado && (
         <>
-          <Deslizante rotulo={R.CHANCE_DE_SENTAR} valor={senta.chance} min={0} max={100} passo={10} unidade="%" desligado={false} aoMudar={(chance) => mudar(area.id, { senta: { ...senta, chance } }, 'senta-chance')} />
-          <Deslizante rotulo={R.QUANTOS_SENTAM} valor={senta.quantos} min={0} max={100} passo={5} unidade="%" desligado={false} aoMudar={(quantos) => mudar(area.id, { senta: { ...senta, quantos } }, 'senta-quantos')} />
           <Deslizante
-            rotulo={R.SENTADO_DE}
-            valor={senta.minS}
-            min={TEMPO_MINIMO_SENTADO_S}
-            max={TEMPO_MAXIMO_SENTADO_S}
-            passo={5}
-            unidade=" s"
+            rotulo={R.CHANCE_DE_SENTAR}
+            dica={R.DICA_DA_CHANCE}
+            valor={senta.chance}
+            min={0}
+            max={100}
+            passo={10}
+            unidade="%"
             desligado={false}
-            aoMudar={(minS) => mudar(area.id, { senta: { ...senta, minS, maxS: Math.max(minS, senta.maxS) } }, 'senta-tempo')}
+            aoMudar={(chance) => mudar(area.id, { senta: { ...senta, chance } }, 'senta-chance')}
           />
           <Deslizante
-            rotulo={R.SENTADO_ATE}
-            valor={senta.maxS}
-            min={TEMPO_MINIMO_SENTADO_S}
-            max={TEMPO_MAXIMO_SENTADO_S}
+            rotulo={R.QUANTOS_SENTAM}
+            valor={senta.quantos}
+            min={0}
+            max={100}
             passo={5}
-            unidade=" s"
+            unidade={R.UNIDADE_DOS_SENTADOS}
             desligado={false}
-            aoMudar={(maxS) => mudar(area.id, { senta: { ...senta, maxS, minS: Math.min(senta.minS, maxS) } }, 'senta-tempo')}
+            aoMudar={(quantos) => mudar(area.id, { senta: { ...senta, quantos } }, 'senta-quantos')}
           />
+          {/* O par se lê junto: o título diz "Fica sentado de 20 a 90 s", e os dois deslizantes são o começo e o fim. */}
+          <div className="lb-field" role="group" aria-labelledby={tempoId}>
+            <span id={tempoId} className="lb-label">
+              {R.tempoSentado(senta.minS, senta.maxS)}
+            </span>
+            <Deslizante
+              rotulo={R.SENTADO_PELO_MENOS}
+              valor={senta.minS}
+              min={TEMPO_MINIMO_SENTADO_S}
+              max={TEMPO_MAXIMO_SENTADO_S}
+              passo={5}
+              unidade=" s"
+              desligado={false}
+              aoMudar={(minS) => mudar(area.id, { senta: { ...senta, minS, maxS: Math.max(minS, senta.maxS) } }, 'senta-tempo')}
+            />
+            <Deslizante
+              rotulo={R.SENTADO_NO_MAXIMO}
+              valor={senta.maxS}
+              min={TEMPO_MINIMO_SENTADO_S}
+              max={TEMPO_MAXIMO_SENTADO_S}
+              passo={5}
+              unidade=" s"
+              desligado={false}
+              aoMudar={(maxS) => mudar(area.id, { senta: { ...senta, maxS, minS: Math.min(senta.minS, maxS) } }, 'senta-tempo')}
+            />
+          </div>
         </>
       )}
     </div>
@@ -271,6 +297,8 @@ function AjustesDaArea({ area, salaId }: { area: AreaDeGente; salaId: string }) 
 
 interface DeslizanteProps {
   rotulo: string
+  /** A linha de baixo que diz quando o número vale (ligada ao controle por `aria-describedby`). */
+  dica?: string
   valor: number
   min: number
   max: number
@@ -280,8 +308,9 @@ interface DeslizanteProps {
   aoMudar: (valor: number) => void
 }
 
-function Deslizante({ rotulo, valor, min, max, passo, unidade, desligado, aoMudar }: DeslizanteProps) {
+function Deslizante({ rotulo, dica, valor, min, max, passo, unidade, desligado, aoMudar }: DeslizanteProps) {
   const id = useId()
+  const dicaId = useId()
   // O número mostra o arrasto na hora; o mapa recebe o mesmo valor (um passo só do Ctrl+Z por arrasto).
   const [mostrado, setMostrado] = useState(valor)
   useEffect(() => setMostrado(valor), [valor])
@@ -305,12 +334,18 @@ function Deslizante({ rotulo, valor, min, max, passo, unidade, desligado, aoMuda
         step={passo}
         value={mostrado}
         disabled={desligado}
+        aria-describedby={dica === undefined ? undefined : dicaId}
         onChange={(e) => {
           const v = Number(e.target.value)
           setMostrado(v)
           aoMudar(v)
         }}
       />
+      {dica !== undefined && (
+        <p id={dicaId} className="lb-field__hint">
+          {dica}
+        </p>
+      )}
     </div>
   )
 }

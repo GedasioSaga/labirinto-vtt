@@ -71,14 +71,22 @@ export const LINHAS_DA_LEGENDA = [
   { marca: 'figurante', texto: 'Figura pequena: figurante (sem ficha)' },
 ] as const
 
-// Cidade viva, C6: o Senta no cartão da gente.
+// Cidade viva, C6: o Senta no cartão da gente. Volta 1 do conselho da V2 (18/12/2026): cada número diz de quê e quando
+// vale (`lib/vida/gente/senta.ts`: a chance a cada escolha do que fazer; o teto sobre a gente da área agora).
 export const SENTA = 'Senta nas cadeiras'
 export const CHANCE_DE_SENTAR = 'Chance de sentar'
+export const DICA_DA_CHANCE = 'A cada vez que a pessoa escolhe o que fazer.'
 export const QUANTOS_SENTAM = 'Sentados ao mesmo tempo, até'
-export const SENTADO_DE = 'Fica sentado de'
-export const SENTADO_ATE = 'até'
-/** "8 lugares para sentar nesta sala" ou o aviso de que não há nenhum. */
+/** O que vem depois do número de "Sentados ao mesmo tempo, até": "75% da gente". */
+export const UNIDADE_DOS_SENTADOS = '% da gente'
+export const SENTADO_PELO_MENOS = 'Pelo menos'
+export const SENTADO_NO_MAXIMO = 'No máximo'
+/** "Fica sentado de 20 a 90 s": o título do par, com os dois números. */
+export function tempoSentado(minS: number, maxS: number): string {
+  return minS === maxS ? `Fica sentado ${minS} s` : `Fica sentado de ${minS} a ${maxS} s`
+}
+/** "8 lugares para sentar nesta sala" ou o aviso de que não há nenhum, com os dois caminhos para pôr assento. */
 export function lugaresParaSentar(quantos: number): string {
-  if (quantos === 0) return 'Nenhum lugar para sentar nesta sala. Ponha cadeiras ou bancos (Mobiliar) e a gente senta.'
+  if (quantos === 0) return 'Nenhum lugar para sentar nesta sala. Ponha cadeiras ou bancos: painel Objeto › Mesas e assentos, ou Mobiliar na ficha Interior.'
   return `${quantos} ${quantos === 1 ? 'lugar' : 'lugares'} para sentar nesta sala. Sem lugar livre, fazem o de sempre.`
 }

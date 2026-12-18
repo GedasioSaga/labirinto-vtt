@@ -358,10 +358,11 @@ export function EscolhaDoObjeto({ rotulo, opcoes, marcada, escolher, daOutraFerr
             )}
             {deOutraEpoca.length > 0 && (
               <section className="lb-escolha-objeto__outra" aria-labelledby={`${ids}-epoca`}>
+                {/* "(pode usar)": o filtro só esconde, nunca tranca (volta 1 do conselho da V2, 18/12/2026). */}
                 <h3 className="lb-escolha-objeto__legenda" id={`${ids}-epoca`}>
-                  De outra época
+                  De outra época (pode usar)
                 </h3>
-                <CampoSeg nomeAcessivel={`De outra época, com “${consulta}”`} forma="grade" opcoes={paraOSeg(deOutraEpoca)} valor={marcada ?? undefined} onChange={escolher} />
+                <CampoSeg nomeAcessivel={`De outra época (pode usar), com “${consulta}”`} forma="grade" opcoes={paraOSeg(deOutraEpoca)} valor={marcada ?? undefined} onChange={escolher} />
               </section>
             )}
             {achadosDaOutra.length > 0 && daOutraFerramenta !== undefined && (
