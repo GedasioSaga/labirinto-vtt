@@ -1,5 +1,5 @@
 import type { VarianteDoInterior } from '../../modelos'
-import { c, CANTO, defronte, FILEIRA, junto, MEDIEVAL, MEIO, MODERNO, OBRIG, PAREDE, PAREDE_LONGE, PAREDE_PERTO, peca, POBRE, RICO } from './pecas'
+import { c, CANTO, defronte, EM_FILA, FILEIRA, junto, MEDIEVAL, MEIO, MODERNO, OBRIG, PAREDE, PAREDE_LONGE, PAREDE_PERTO, peca, POBRE, RICO } from './pecas'
 
 /*
  * AS VARIANTES DO TEMPLO, a Capela no moderno (pesquisa de 17-18/12, VARIACOES-COMERCIO.md, R1 a R6). Fora, por
@@ -44,7 +44,7 @@ export const VARIANTES_DO_TEMPLO: readonly VarianteDoInterior[] = [
     id: 'enfermaria', codigo: 'R4', nome: 'Templo-enfermaria', epoca: 'ambas', padroes: ['medio', 'rico'], minimo: [6, 8], ideal: [8, 16], principal: 'altar',
     pecas: [
       peca('altar', 'altar', PAREDE_LONGE, [1, 1], [c('altar')], OBRIG),
-      peca('camas', 'cama', PAREDE, [4, 12, 6], [c('camaDeDossel', MEDIEVAL, RICO), c('catre', MEDIEVAL), c('leitoHospitalar', MODERNO), c('macaComLencol', MODERNO)]),
+      peca('camas', 'cama', PAREDE, [4, 12, 6], [c('camaDeDossel', MEDIEVAL, RICO), c('catre', MEDIEVAL), c('leitoHospitalar', MODERNO), c('macaComLencol', MODERNO)], EM_FILA),
       peca('mesa', 'mesaComCadeiras', MEIO, [0, 2], [c('mesa')], { cadeiras: { candidatos: [c('bancoCorrido')], min: 2, max: 2 } }),
       peca('biombos', 'enfeite', junto('camas'), [0, 3], [c('biombo')]),
       peca('lavar', 'banheiro', PAREDE, [0, 2], [c('lavatorioComJarro', MEDIEVAL), c('tinaDeMadeira', MEDIEVAL)]),

@@ -41,7 +41,7 @@ export const VARIANTES_DA_TAVERNA: readonly VarianteDoInterior[] = [
       peca('ponta', 'balcao', cadaLado('balcao'), [0, 1], [c('balcao', MODERNO)]),
       peca('banquinhos', 'assento', junto('balcao', 'sul'), [1, 3, 4], [c('banqueta')]),
       peca('barris', 'guarda', CANTO_LONGE, [0, 2], [c('barril')]),
-      peca('mesaDoFundo', 'mesaComCadeiras', CANTO_LONGE, [0, 1], [c('mesaDeCaixote')], { cadeiras: cadeiras([c('cadeiraRemendada', MEDIEVAL), c('cadeiraDePlastico', MODERNO)], 2, 2) }),
+      peca('mesaDoFundo', 'mesaComCadeiras', CANTO_LONGE, [0, 1], [c('mesaDeCaixote')], { repetivel: false, cadeiras: cadeiras([c('cadeiraRemendada', MEDIEVAL), c('cadeiraDePlastico', MODERNO)], 2, 2) }),
       peca('vela', 'enfeite', junto('mesaDoFundo'), [0, 1], [c('velaNoPires')]),
       peca('caixas', 'guarda', CANTO_PERTO, [0, 1], [c('pilhaDeCaixas')]),
     ],

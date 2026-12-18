@@ -1,5 +1,5 @@
 import type { VarianteDoInterior } from '../../modelos'
-import { c, CANTO, cadeiras, junto, MEDIEVAL, MEIO, MODERNO, OBRIG, oposta, PAREDE, PAREDE_LONGE, PAREDE_PERTO, peca, POBRE } from './pecas'
+import { c, CANTO, cadeiras, junto, MEDIEVAL, MEIO, MODERNO, OBRIG, OBRIG_EM_FILA, oposta, PAREDE, PAREDE_LONGE, PAREDE_PERTO, peca, POBRE } from './pecas'
 
 /*
  * AS VARIANTES DO POSTO DA GUARDA, a Delegacia no moderno (pesquisa de 17-18/12, VARIACOES-COMERCIO.md, G1 a G6).
@@ -22,7 +22,7 @@ export const VARIANTES_DO_POSTO: readonly VarianteDoInterior[] = [
   {
     id: 'alojamento', codigo: 'G2', nome: 'Alojamento da guarnição', epoca: 'ambas', padroes: ['pobre', 'medio'], minimo: [6, 5], ideal: [10, 7], principal: 'camas',
     pecas: [
-      peca('camas', 'cama', PAREDE, [2, 8, 6], [c('catre', MEDIEVAL), c('beliche', MODERNO)], OBRIG),
+      peca('camas', 'cama', PAREDE, [2, 8, 6], [c('catre', MEDIEVAL), c('beliche', MODERNO)], OBRIG_EM_FILA),
       // A lareira do lado oposto às camas.
       peca('lareira', 'fogo', oposta('camas'), [1, 1], [c('lareira', MEDIEVAL), c('salamandra')]),
       peca('mesa', 'mesaComCadeiras', MEIO, [1, 1], [c('mesa'), c('mesaDePatio')], { cadeiras: cadeiras([c('bancoCorrido')], 2, 2) }),

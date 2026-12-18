@@ -1,5 +1,5 @@
 import type { VarianteDoInterior } from '../../modelos'
-import { c, CANTO, CANTO_LONGE, cadeiras, junto, MEDIEVAL, MEIO, MODERNO, OBRIG, OBRIG_UNICA, PAREDE, PAREDE_LONGE, peca } from './pecas'
+import { c, CANTO, CANTO_LONGE, cadeiras, junto, MEDIEVAL, MEIO, MODERNO, EM_FILA, OBRIG, OBRIG_EM_FILA, OBRIG_UNICA, PAREDE, PAREDE_LONGE, peca } from './pecas'
 
 /*
  * AS VARIANTES DA CELA (pesquisa de 17/12, VARIACOES-CASA.md, X1 a X5). Fora, por FALTA: a caneca e o prato do
@@ -21,7 +21,7 @@ export const VARIANTES_DA_CELA: readonly VarianteDoInterior[] = [
   {
     id: 'celaDaVila', codigo: 'X2', nome: 'Cela da cadeia da vila', epoca: 'ambas', padroes: ['medio'], minimo: [2, 3], ideal: [3, 3], principal: 'catres',
     pecas: [
-      peca('catres', 'cama', PAREDE, [1, 2], [c('catreDeFerro'), c('beliche', MODERNO)], OBRIG),
+      peca('catres', 'cama', PAREDE, [1, 2], [c('catreDeFerro'), c('beliche', MODERNO)], OBRIG_EM_FILA),
       peca('latrina', 'banheiro', CANTO_LONGE, [1, 1], [c('latrinaDeCela', MEDIEVAL), c('vasoComPiaDeAco', MODERNO)]),
       peca('mesinha', 'mesaComCadeiras', PAREDE, [0, 1, 8], [c('mesinhaDeCela')]),
       peca('banco', 'assento', PAREDE, [0, 1, 8], [c('bancoDePedra')]),
@@ -41,7 +41,7 @@ export const VARIANTES_DA_CELA: readonly VarianteDoInterior[] = [
       peca('bancos', 'assento', PAREDE, [2, 4, 6], [c('bancoDePedra', MEDIEVAL), c('bancoCorrido', MODERNO)], OBRIG),
       peca('latrina', 'banheiro', CANTO, [1, 1], [c('latrinaDeCela', MEDIEVAL), c('vasoComPiaDeAco', MODERNO)]),
       peca('ralo', 'enfeite', MEIO, [0, 1], [c('raloDeMasmorra')]),
-      peca('esteiras', 'cama', PAREDE, [0, 3, 8], [c('esteiraDePalha', MEDIEVAL), c('camaDeTrapos')]),
+      peca('esteiras', 'cama', PAREDE, [0, 3, 8], [c('esteiraDePalha', MEDIEVAL), c('camaDeTrapos')], EM_FILA),
       peca('balde', 'guarda', CANTO, [0, 1], [c('baldeDeDejetos')]),
     ],
   },

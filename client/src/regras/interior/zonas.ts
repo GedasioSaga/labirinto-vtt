@@ -427,6 +427,11 @@ export interface OpcoesDaDivisa {
 export interface OpcoesDoRecorte extends OpcoesDaDivisa {
   /** As casas que a faixa livre da sala inteira reservou (índices da grade da sala). */
   readonly reservada?: Uint8Array
+  /**
+   * A divisão inteira (`recortesDasZonas`): com ela, cada divisa conta só o trecho com UMA vizinha e as passagens da
+   * linha toda, e as duas zonas escolhem as mesmas casas. Sem ela (a zona compacta, sem vizinha), conta o lado inteiro.
+   */
+  readonly divisao?: Divisao
 }
 
 /** Uma casa da divisa: o índice na zona e a posição ao longo da divisa, na grade da sala (a mesma dos dois lados). */
@@ -435,23 +440,60 @@ interface CasaDaDivisa {
   readonly ao: number
 }
 
+/** Um trecho da divisa: um lado da zona, com uma vizinha só, e as passagens da linha dele (posição ao longo, na sala). */
+interface TrechoDaDivisa {
+  readonly lado: Lado
+  readonly casas: CasaDaDivisa[]
+  readonly passagens: readonly number[]
+}
+
 /**
- * O encosto da divisa: as casas a `livre` ou menos da passagem ficam sem; das outras, as mais longe da passagem (sem
- * passagem, as das pontas) ganham encosto, até `costasAte`% do comprimento da divisa. A posição e o desempate são da
- * grade da sala, então as duas zonas da divisa escolhem as mesmas casas e as costas ficam de costas uma para a outra.
+ * O encosto da divisa: as casas a `livre` ou menos de uma passagem ficam sem; das outras, as mais longe da passagem (sem
+ * passagem, as das pontas) ganham encosto, até `costasAte`% do comprimento do trecho. O trecho é o pedaço com UMA zona
+ * vizinha, e a posição e o desempate são da grade da sala: as duas zonas escolhem as mesmas casas e as costas ficam
+ * frente a frente (até a volta 3 do conselho, 18/12/2026, a zona contava o lado inteiro, que podia dar para duas
+ * vizinhas, e 7% das casas da divisa aceitavam costas de um lado só; prova: o teste 1 de `arranjo.test.ts`).
  */
-function encostoNaDivisa(daDivisa: Record<Lado, CasaDaDivisa[]>, passagens: Record<Lado, number[]>, opcoes: OpcoesDaDivisa, encosto: Uint8Array): void {
+function encostoNaDivisa(trechos: Iterable<TrechoDaDivisa>, opcoes: OpcoesDaDivisa, encosto: Uint8Array): void {
   const fracao = limitarNaFaixa(opcoes.costasAte ?? COSTAS_NA_DIVISA.padrao, COSTAS_NA_DIVISA) / 100
   const livre = limitarNaFaixa(opcoes.livreJuntoDaPassagem ?? LIVRE_JUNTO_DA_PASSAGEM.padrao, LIVRE_JUNTO_DA_PASSAGEM)
-  for (const lado of LADOS) {
-    const casas = daDivisa[lado]
+  for (const { lado, casas, passagens: dasPassagens } of trechos) {
     if (casas.length === 0) continue
-    const dasPassagens = passagens[lado]
     const meio = (Math.min(...casas.map((x) => x.ao)) + Math.max(...casas.map((x) => x.ao))) / 2
     const longe = (u: number): number => (dasPassagens.length === 0 ? Math.abs(u - meio) : Math.min(...dasPassagens.map((q) => Math.abs(u - q))))
     const servem = casas.filter((x) => dasPassagens.every((q) => Math.abs(x.ao - q) > livre)).sort((a, b) => longe(b.ao) - longe(a.ao) || a.ao - b.ao)
     for (const x of servem.slice(0, Math.floor(casas.length * fracao))) encosto[x.k] |= BIT_DO_LADO[lado]
   }
+}
+
+/** A linha entre duas casas vizinhas, na grade da sala: a de baixo (norte e sul) ou a da direita (leste e oeste). */
+function linhaEntre(g: GradeDaSala, i: number, j: number, lado: Lado): number {
+  return lado === 'norte' || lado === 'sul' ? Math.max(Math.floor(i / g.colunas), Math.floor(j / g.colunas)) : Math.max(i % g.colunas, j % g.colunas)
+}
+
+/**
+ * O trecho da divisa da casa `i` (da zona) para a `j` (fora dela): com a divisão, um por lado e por zona vizinha, com as
+ * passagens da linha inteira (as de outras zonas também: as duas zonas da divisa veem as mesmas); sem ela, um por lado,
+ * com as passagens da zona (`daZona`).
+ */
+function trechoDa(trechos: Map<string, TrechoDaDivisa>, g: GradeDaSala, divisao: Divisao | undefined, daZona: readonly number[], i: number, j: number, lado: Lado): TrechoDaDivisa {
+  const c = j % g.colunas
+  const l = Math.floor(j / g.colunas)
+  const vizinha = divisao === undefined ? -1 : divisao.zonas.findIndex((z) => c >= z.r.c && c < z.r.c + z.r.cw && l >= z.r.l && l < z.r.l + z.r.ch)
+  const chave = `${lado}:${vizinha}`
+  const achado = trechos.get(chave)
+  if (achado !== undefined) return achado
+  const deitada = lado === 'norte' || lado === 'sul'
+  const linha = linhaEntre(g, i, j, lado)
+  const passagens =
+    divisao === undefined
+      ? daZona
+      : divisao.passagens
+          .filter((p) => (p.lado === 'norte' || p.lado === 'sul') === deitada && linhaEntre(g, p.casaA, p.casaB, p.lado) === linha)
+          .map((p) => (deitada ? p.casaA % g.colunas : Math.floor(p.casaA / g.colunas)))
+  const novo: TrechoDaDivisa = { lado, casas: [], passagens }
+  trechos.set(chave, novo)
+  return novo
 }
 
 /** As portas que uma zona ganha das passagens: a casa dela e o lado que dá para a outra zona. */
@@ -462,6 +504,14 @@ export function passagensDaZona(d: Divisao, k: number): { casa: number; lado: La
     if (p.b === k) out.push({ casa: p.casaB, lado: OPOSTO[p.lado], id: `zona:${p.a}:${p.b}` })
   }
   return out
+}
+
+/**
+ * As grades de todas as zonas da divisão, na ordem dela (a Casa inteira e a sala grande repetida). Cada uma conhece as
+ * outras zonas e todas as passagens, então a divisa entre duas zonas aceita costas nas mesmas casas dos dois lados.
+ */
+export function recortesDasZonas(g: GradeDaSala, d: Divisao, opcoes: OpcoesDoRecorte = {}): GradeDaSala[] {
+  return d.zonas.map((z, k) => recorteDaGrade(g, z.r, passagensDaZona(d, k), { ...opcoes, divisao: d }))
 }
 
 /** O polígono cortado por um semiplano (Sutherland-Hodgman): fica o lado em que `dentro` é verdade. */
@@ -519,7 +569,7 @@ export function recorteDaGrade(g: GradeDaSala, r: RetanguloDaZona, passagens: re
   const daDivisa = new Uint8Array(n)
   // A posição ao longo do lado, na grade da sala: a coluna no norte e no sul, a linha no leste e no oeste.
   const ao = (i: number, lado: Lado): number => (lado === 'norte' || lado === 'sul' ? i % g.colunas : Math.floor(i / g.colunas))
-  const casasDaDivisa: Record<Lado, CasaDaDivisa[]> = { norte: [], leste: [], sul: [], oeste: [] }
+  const trechos = new Map<string, TrechoDaDivisa>()
   const ondePassa: Record<Lado, number[]> = { norte: [], leste: [], sul: [], oeste: [] }
   for (const p of passagens) ondePassa[p.lado].push(ao(p.casa, p.lado))
   const divisa: Record<Lado, boolean> = { norte: false, leste: false, sul: false, oeste: false }
@@ -535,17 +585,18 @@ export function recorteDaGrade(g: GradeDaSala, r: RetanguloDaZona, passagens: re
       daDivisa[k] = g.divisa?.[i] ?? 0
       for (const lado of LADOS) {
         const j = vizinha(g, i, lado)
-        if (j < 0 || g.dentro[j] === 0 || local(j) >= 0) continue
+        // A casa de fora da sala (o canto cortado do L) não é divisa: a vizinha não a contaria, e o trecho mudaria de tamanho.
+        if (j < 0 || g.dentro[i] === 0 || g.dentro[j] === 0 || local(j) >= 0) continue
         // A divisa: barra o passo da zona; o encosto, só com a opção (`encostoNaDivisa`), e nunca perto da passagem.
         const bit = BIT_DO_LADO[lado]
         divisa[lado] = true
         barra[k] |= bit
         daDivisa[k] |= bit
-        if ((g.encosto[i] & bit) === 0) casasDaDivisa[lado].push({ k, ao: ao(i, lado) })
+        if ((g.encosto[i] & bit) === 0) trechoDa(trechos, g, opcoes.divisao, ondePassa[lado], i, j, lado).casas.push({ k, ao: ao(i, lado) })
       }
     }
   }
-  if (opcoes.costasNaDivisa === true) encostoNaDivisa(casasDaDivisa, ondePassa, opcoes, encosto)
+  if (opcoes.costasNaDivisa === true) encostoNaDivisa(trechos.values(), opcoes, encosto)
   const portas: PortaDaSala[] = []
   for (const p of g.portas) {
     const ancora = local(p.ancora)

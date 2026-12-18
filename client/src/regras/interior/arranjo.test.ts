@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { arranjar, type Arranjo } from './arranjo'
 import { faixaLivre } from './faixaLivre'
-import { BIT_DO_LADO, cantosDoObjeto, doMundoAoQuadro, LADOS, noPoligono, vizinha, type GradeDaSala, gradeDaSala } from './gradeDaSala'
+import { BIT_DO_LADO, cantosDoObjeto, doMundoAoQuadro, LADOS, noPoligono, OPOSTO, vizinha, type GradeDaSala, gradeDaSala } from './gradeDaSala'
+import { dividirEmZonas, recortesDasZonas } from './zonas'
 import { MODELOS_DE_INTERIOR, modeloDeInterior, type ModeloDeInterior, type PapelDaPeca } from './modelos'
 import { EPOCAS, PADROES_DA_ZONA } from '../../types/mapa/epoca'
 import { formaDeL, retangulo, salaDeProva, salaGrandeSorteada, salaSorteada, type SalaDeProva } from './salasDeProva.fixture'
@@ -53,6 +54,39 @@ function sobrepoem(a: readonly RegionPoint[], b: readonly RegionPoint[]): boolea
     }
   }
   return true
+}
+
+/**
+ * As costas na divisa frente a frente (volta 3 do conselho, 18/12/2026): a divisa entre duas zonas da Casa inteira aceita
+ * costas nas mesmas casas dos dois lados, então o móvel de uma zona fica de costas para o da outra, nunca de costas para
+ * o vão. Conta os pares de casas vizinhas de zonas diferentes, os que aceitam costas e os desencontrados.
+ */
+function costasNaDivisa(g: GradeDaSala): { pares: number; comCostas: number; desencontradas: number } {
+  const pedidas = Array.from({ length: 7 }, (_, k) => ({ onde: k === 0 ? ('entrada' as const) : k % 2 === 1 ? ('frente' as const) : ('fundo' as const), peso: 1 }))
+  const d = dividirEmZonas(g, pedidas)
+  const out = { pares: 0, comCostas: 0, desencontradas: 0 }
+  if (d === null) return out
+  const recortes = recortesDasZonas(g, d, { costasNaDivisa: true })
+  const dona = new Int32Array(g.dentro.length).fill(-1)
+  d.zonas.forEach((z, k) => {
+    for (let l = 0; l < z.r.ch; l += 1) for (let c = 0; c < z.r.cw; c += 1) dona[(z.r.l + l) * g.colunas + z.r.c + c] = k
+  })
+  const local = (i: number, k: number): number => (Math.floor(i / g.colunas) - d.zonas[k].r.l) * d.zonas[k].r.cw + (i % g.colunas) - d.zonas[k].r.c
+  for (let i = 0; i < dona.length; i += 1) {
+    const a = dona[i]
+    if (a < 0 || g.dentro[i] === 0) continue
+    for (const lado of LADOS) {
+      const j = vizinha(g, i, lado)
+      const b = j < 0 ? -1 : dona[j]
+      if (b < 0 || b === a || g.dentro[j] === 0) continue
+      const daqui = (recortes[a].encosto[local(i, a)] & BIT_DO_LADO[lado]) !== 0
+      const dela = (recortes[b].encosto[local(j, b)] & BIT_DO_LADO[OPOSTO[lado]]) !== 0
+      out.pares += 1
+      if (daqui) out.comCostas += 1
+      if (daqui !== dela) out.desencontradas += 1
+    }
+  }
+  return out
 }
 
 interface Defeitos {
@@ -151,10 +185,18 @@ describe('arranjo dos interiores (I1 e I2, os 12 modelos)', () => {
     const exemplos: string[] = []
     let pecas = 0
     const versoes = new Set<string>()
+    const divisas = { pares: 0, comCostas: 0, desencontradas: 0 }
     for (let semente = 1; semente <= 200; semente += 1) {
       const sala = salaSorteada(semente)
       // A Casa inteira só aparece na sala de 96 casas livres para cima: a dela é outra, do mesmo sorteio.
       const casa = salaGrandeSorteada(semente)
+      const gDaCasa = gradeDaSala(casa.mapa, casa.salaId)
+      if (gDaCasa !== null) {
+        const n = costasNaDivisa(gDaCasa)
+        divisas.pares += n.pares
+        divisas.comCostas += n.comCostas
+        divisas.desencontradas += n.desencontradas
+      }
       for (const [daVez, modelos] of [[sala, MODELOS_DE_INTERIOR], [casa, [CASA_INTEIRA]]] as const) {
         const g = gradeDaSala(daVez.mapa, daVez.salaId)
         expect(g, daVez.nome).not.toBeNull()
@@ -174,6 +216,9 @@ describe('arranjo dos interiores (I1 e I2, os 12 modelos)', () => {
     expect(pecas).toBeGreaterThan(200 * 12 * 2)
     // As 5 versões da Casa inteira passaram pelo laço (cada uma serve a uma época e a uma riqueza).
     expect([...versoes].sort()).toEqual((CASA_INTEIRA.variantes ?? []).map((v) => v.id).sort())
+    // As costas na divisa ficam frente a frente nas duas zonas, e a divisa aceita costas de verdade (não é vazio).
+    expect(divisas.desencontradas, `costas desencontradas na divisa (de ${divisas.pares} pares)`).toBe(0)
+    expect(divisas.comCostas).toBeGreaterThan(divisas.pares / 4)
   }, 60_000)
 
   it('teste 2, cabe de 3x3 a 20x20: a principal sai ou é nomeada em faltou; mesma semente, mesmo arranjo; 20x20 em até 50 ms', () => {

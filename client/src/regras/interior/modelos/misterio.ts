@@ -73,6 +73,8 @@ export const CELA: ModeloDeInterior = {
       onde: { em: 'parede', porta: 'longe' },
       quantas: { min: 1, max: 2, porCasas: 12 },
       obrigatoria: true,
+      // A cela é um dormitório de presos: os catres ficam lado a lado.
+      emFila: true,
       candidatos: [{ tipo: 'catreDeFerro', padroes: ['rico', 'medio'] }, { tipo: 'catreDesarrumado', padroes: ['pobre'] }, { tipo: 'camaDeTrapos', padroes: ['pobre'] }],
     },
     { id: 'balde', papel: 'guarda', onde: { em: 'canto' }, quantas: { min: 1, max: 1 }, obrigatoria: false, candidatos: [{ tipo: 'baldeDeDejetos' }] },

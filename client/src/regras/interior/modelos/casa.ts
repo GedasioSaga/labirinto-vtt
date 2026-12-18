@@ -16,12 +16,15 @@ export const QUARTO: ModeloDeInterior = {
   principal: 'cama',
   variantes: VARIANTES_DO_QUARTO,
   pecas: [
+    // A cama é uma só, e a sala grande não a repete (volta 3 do conselho, 18/12/2026: o rico saía com duas camas de
+    // casal, e na sala grande uma em cada zona). O Quarto na sala grande fica compacto; camas em fila são do Dormitório.
     {
       id: 'cama',
       papel: 'cama',
       onde: { em: 'parede', porta: 'longe' },
-      quantas: { min: 1, max: 2, porCasas: 18 },
+      quantas: { min: 1, max: 1 },
       obrigatoria: true,
+      repetivel: false,
       candidatos: [
         { tipo: 'catre', padroes: ['medio'] },
         { tipo: 'camaDeCasal', padroes: ['rico'] },
@@ -29,6 +32,17 @@ export const QUARTO: ModeloDeInterior = {
         { tipo: 'camaDeTrapos', padroes: ['pobre'] },
         { tipo: 'camaDeCaixotes', padroes: ['pobre'] },
       ],
+    },
+    // A segunda cama de solteiro (os irmãos), só no médio e no pobre, a partir de 18 casas: noutra parede (`arranjo.ts`).
+    {
+      id: 'segundaCama',
+      papel: 'cama',
+      onde: { em: 'parede' },
+      quantas: { min: 0, max: 1, porCasas: 18 },
+      obrigatoria: false,
+      repetivel: false,
+      padroes: ['medio', 'pobre'],
+      candidatos: [{ tipo: 'catre', padroes: ['medio'] }, { tipo: 'camaDeTrapos', padroes: ['pobre'] }, { tipo: 'camaDeCaixotes', padroes: ['pobre'] }],
     },
     {
       id: 'criadoMudo',

@@ -121,6 +121,11 @@ export interface PecaDoModelo {
    * com cadeiras, a cama, a estante e o que fica em fileira se repetem; o resto não.
    */
   readonly repetivel?: boolean
+  /**
+   * Só do papel `cama`: as cópias ficam lado a lado na mesma parede (o Dormitório, o Alojamento, a cela coletiva, a
+   * enfermaria). Ausente = uma cama por parede, e numa zona da Casa inteira no meio da parede dela (`arranjo.ts`).
+   */
+  readonly emFila?: boolean
 }
 
 /**

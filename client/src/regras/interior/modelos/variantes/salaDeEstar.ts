@@ -75,7 +75,8 @@ export const VARIANTES_DA_SALA: readonly VarianteDoInterior[] = [
     id: 'quitinete', codigo: 'S6', nome: 'Quitinete', epoca: 'moderno', padroes: ['pobre', 'medio'], minimo: [5, 4], ideal: [8, 4], principal: 'sofa',
     pecas: [
       peca('cozinha', 'bancada', PAREDE_PERTO, [1, 2, 10], [c('pia'), c('fogao'), c('geladeira')]),
-      peca('cama', 'cama', PAREDE_LONGE, [0, 1], [c('camaDeCasal', undefined, ['medio']), c('catre', undefined, ['pobre'])]),
+      // A cama da quitinete é uma só, mesmo na sala grande (volta 3 do conselho, 18/12/2026).
+      peca('cama', 'cama', PAREDE_LONGE, [0, 1], [c('camaDeCasal', undefined, ['medio']), c('catre', undefined, ['pobre'])], { repetivel: false }),
       peca('sofa', 'assento', MEIO, [1, 1], [c('sofa')], OBRIG),
       peca('mesa', 'mesaComCadeiras', PAREDE, [0, 1, 12], [c('mesaQuadrada')], { cadeiras: cadeiras([c('cadeiraDePlastico')], 2, 2) }),
       peca('divisoria', 'armario', junto('cama', 'sul'), [0, 1], [c('biombo')]),

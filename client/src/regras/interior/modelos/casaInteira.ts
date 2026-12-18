@@ -21,7 +21,9 @@ const RICO = ['rico'] as const
 const SALA: ZonaDoPlano = { modelo: 'salaDeEstar', onde: 'entrada', peso: 1.3, variantes: ['salaoDaCasa', 'salaDaTv', 'cantoEmL'] }
 const COZINHA: ZonaDoPlano = { modelo: 'cozinha', onde: 'frente', variantes: ['cozinhaDeFazenda', 'cozinhaEmU', 'cozinhaDoCampones'] }
 const QUARTO_DO_CASAL: ZonaDoPlano = { modelo: 'quarto', onde: 'fundo', variantes: ['casalComLareira', 'casalModerno', 'catreEBau'] }
-const QUARTO_DAS_CRIANCAS: ZonaDoPlano = { modelo: 'quarto', onde: 'fundo', variantes: ['quartoDeCrianca', 'dormitorio'] }
+// Na casa de família, cada quarto é um quarto (volta 3 do conselho, 18/12/2026: o Dormitório punha camas em fila e a
+// parede de cima virava um dormitório). Na casa pobre, o Quarto de base: as duas camas de trapos em paredes diferentes.
+const QUARTO_DAS_CRIANCAS: ZonaDoPlano = { modelo: 'quarto', onde: 'fundo', variantes: ['quartoDeCrianca', 'base'] }
 const DESPENSA: ZonaDoPlano = { modelo: 'deposito', onde: 'frente', padroes: RICO_E_MEDIO, variantes: ['despensa', 'poraoDeRaizes'] }
 // Na casa pobre, a despensa é um canto compacto no fundo da zona: o porão inteiro ficava sem a prateleira (as
 // prateleiras só encostam em parede de verdade; a prova na Vila Tasmaturi, 18/12/2026). Pobre tem menos.
@@ -115,7 +117,9 @@ const CASA_DO_SENHOR: VarianteDoInterior = {
   principal: '',
   pecas: [],
   zonas: [
-    { modelo: 'salaDeEstar', onde: 'entrada', peso: 1.6, variantes: ['armasEArmaduras', 'boticario'] },
+    // A sala rica: o Salão no medieval (a mesa de banquete e a tapeçaria) e a Sala de visitas vitoriana no moderno. Até
+    // 18/12/2026 ela pedia as variantes da Loja (copiar e colar da Casa do mercador) e saía sorteada.
+    { modelo: 'salaDeEstar', onde: 'entrada', peso: 1.6, variantes: ['salaoDaCasa', 'salaVitoriana'] },
     { modelo: 'cozinha', onde: 'frente', variantes: ['cozinhaComIlha', 'cozinhaDeFazenda'] },
     { modelo: 'quarto', onde: 'fundo', variantes: ['camaraDoNobre', 'casalModerno'] },
     { modelo: 'quarto', onde: 'fundo', variantes: ['casalComLareira', 'casalModerno'] },

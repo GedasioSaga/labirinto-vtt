@@ -4,8 +4,9 @@ import { arranjar, EPOCA_PADRAO, PADRAO_PADRAO, TETO_DE_PECAS, type Arranjo, typ
 import { faixaLivre } from './faixaLivre'
 import { doQuadroAoMundo, noQuadro, type GradeDaSala } from './gradeDaSala'
 import { modeloDeInterior, type ModeloDeInterior, type ZonaDoPlano } from './modelos'
+import { SALA_GRANDE } from './salaGrande'
 import { varianteDaVez, variantesQueServem } from './variantes'
-import { dividirEmZonas, passagensDaZona, recorteDaGrade, type RetanguloDaZona } from './zonas'
+import { dividirEmZonas, recortesDasZonas, type RetanguloDaZona } from './zonas'
 
 /*
  * A CASA INTEIRA (18/12/2026): a sala grande sem divisões vira uma casa. A versão da vez (`modelos/casaInteira.ts`:
@@ -24,6 +25,14 @@ export const CASAS_PARA_A_CASA_INTEIRA = 96
 
 /** A sala da casa rica cresce isto perto das outras zonas da faixa dela (o rico ganha "uma sala maior"). */
 const PESO_DA_SALA_RICA = 1.4
+
+/**
+ * Na zona da Casa inteira, o modelo só fica compacto (ou se repete) quando a zona passa de tantas vezes a sala ideal
+ * dele: o quarto de 10x7 é arrumado como um quarto, com a cama no meio da parede e o resto em volta. Com as 2 vezes de
+ * fábrica, o Quarto de criança virava um corredor de camas, ou um canto com o resto do chão vazio (volta 3 do conselho,
+ * 18/12/2026). A zona `compacta` (a despensa pobre) continua com o valor de fábrica.
+ */
+const VEZES_DA_ZONA_GRANDE = SALA_GRANDE.maximo
 
 /** A Casa inteira cabe nesta sala: grande o bastante (em casas livres) e sem sub-salas. */
 export function casaInteiraServe(casas: number, temSubSalas: boolean): boolean {
@@ -71,14 +80,16 @@ export function arranjarCasaInteira(grade: GradeDaSala, modelo: ModeloDeInterior
   const pecas: Arranjo['pecas'][number][] = []
   const faltou: FaltaDoArranjo[] = []
   const zonas: ZonaDoArranjo[] = []
+  const recortes = recortesDasZonas(grade, divisao, { ...opcoes.casa, reservada, costasNaDivisa: opcoes.casa?.costasNaDivisa ?? true })
   divisao.zonas.forEach((z, k) => {
     const doPlano = plano[z.pedida]
     const daZona = modeloDeInterior(doPlano.modelo)
     if (daZona === undefined) return
-    const recorte = recorteDaGrade(grade, z.r, passagensDaZona(divisao, k), { ...opcoes.casa, reservada, costasNaDivisa: opcoes.casa?.costasNaDivisa ?? true })
+    const recorte = recortes[k]
     const sementeDela = sementeDaZona(semente, k)
     const variante = varianteDaZona(recorte, daZona, doPlano, epoca, padrao, sementeDela)
-    const a = arranjar(recorte, daZona, { ...opcoes, semente: sementeDela, variante, ...(teto === undefined ? {} : { teto }), ...(doPlano.compacta === true ? { salaGrande: { ...opcoes.salaGrande, repetir: false } } : {}) })
+    const salaGrande = doPlano.compacta === true ? { ...opcoes.salaGrande, repetir: false } : { ...opcoes.salaGrande, vezes: VEZES_DA_ZONA_GRANDE }
+    const a = arranjar(recorte, daZona, { ...opcoes, semente: sementeDela, variante, salaGrande, ...(teto === undefined ? {} : { teto }) })
     pecas.push(...a.pecas)
     for (const f of a.faltou) if (!faltou.some((x) => x.peca === f.peca && x.tipo === f.tipo)) faltou.push(f)
     zonas.push({ modelo: daZona.id, variante: a.variante ?? variante, cantos: cantosDaZona(grade, z.r), pecas: a.pecas.length })

@@ -1,5 +1,6 @@
+import type { TipoMobilia } from '../../lib/mobilia/tipos'
 import { limitarNaFaixa, type Faixa } from '../faixa'
-import type { PecaDoModelo, TamanhoEmCasas } from './modelos'
+import type { PapelDaPeca, PecaDoModelo, TamanhoEmCasas } from './modelos'
 
 /*
  * O MODELO ÚNICO NA SALA GRANDE (18/12/2026): o mestre escolhe a Taverna, o Templo ou o Quarto para uma sala muito
@@ -32,16 +33,36 @@ export function fatorDaSalaGrande(area: number, ideal: TamanhoEmCasas, opcoes: O
   return area > vezes * areaIdeal ? area / areaIdeal : null
 }
 
-/** A peça se repete por ela mesma: o modelo marcou, ou o papel diz (mesa com cadeiras, cama, estante, fileira). */
+/**
+ * O que só faz sentido uma vez por cômodo e nunca se repete na sala grande, nem por ficar junto de uma peça que se repete
+ * (a varredura da volta 3 do conselho, 18/12/2026): os papéis da lareira principal, do altar e do balcão, e a peça cujos
+ * candidatos são todos de um por cômodo (a cama de casal, a de dossel, o cofre). `repetivel: true` no modelo vence.
+ * A peça de candidatos misturados (a cama do Quarto: catre no médio, casal no rico) leva `repetivel: false` à mão.
+ */
+export const PAPEIS_DE_UM_POR_COMODO: readonly PapelDaPeca[] = ['fogo', 'altar', 'balcao']
+export const TIPOS_DE_UM_POR_COMODO: readonly TipoMobilia[] = ['camaDeCasal', 'camaDeDossel', 'cofre']
+
+/** A peça é de um por cômodo: o papel diz, ou todo candidato dela é. */
+export function ehDeUmPorComodo(peca: PecaDoModelo): boolean {
+  return PAPEIS_DE_UM_POR_COMODO.includes(peca.papel) || (peca.candidatos.length > 0 && peca.candidatos.every((c) => TIPOS_DE_UM_POR_COMODO.includes(c.tipo)))
+}
+
+/**
+ * A peça se repete por ela mesma: o modelo marcou, ou o papel diz (mesa com cadeiras, estante, fileira, e a cama só a
+ * que fica em fila, `PecaDoModelo.emFila`: a do Dormitório, do Alojamento, da cela). A cama do quarto não se repete: na
+ * zona grande da Casa inteira o Quarto de criança virava um corredor de camas (volta 3 do conselho, 18/12/2026).
+ */
 function repeteSozinha(peca: PecaDoModelo): boolean {
   if (peca.repetivel !== undefined) return peca.repetivel
-  return peca.papel === 'mesaComCadeiras' || peca.papel === 'cama' || peca.papel === 'estante' || peca.onde.em === 'fileira'
+  if (ehDeUmPorComodo(peca)) return false
+  if (peca.papel === 'cama') return peca.emFila === true
+  return peca.papel === 'mesaComCadeiras' || peca.papel === 'estante' || peca.onde.em === 'fileira'
 }
 
 /** A peça se repete: por ela mesma, ou porque fica junto ou defronte de uma que se repete (o criado-mudo da cama). */
 export function ehRepetivel(peca: PecaDoModelo, pecas: readonly PecaDoModelo[]): boolean {
   if (repeteSozinha(peca)) return true
-  if (peca.repetivel === false || (peca.onde.em !== 'junto' && peca.onde.em !== 'defronte')) return false
+  if (peca.repetivel === false || ehDeUmPorComodo(peca) || (peca.onde.em !== 'junto' && peca.onde.em !== 'defronte')) return false
   const de = peca.onde.de
   const outra = pecas.find((p) => p.id === de)
   return outra !== undefined && outra !== peca && repeteSozinha(outra)
