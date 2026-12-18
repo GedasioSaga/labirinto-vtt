@@ -1,0 +1,108 @@
+import type { LadoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
+import type { TipoMobilia } from '../../lib/mobilia/tipos'
+import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
+
+/**
+ * O MODELO DE INTERIOR (Cidade viva, parte 4, decisões 4 e 5): o modelo é dado, a colocação é regra. Um modelo é uma
+ * lista de peças; cada peça diz o papel, onde fica, quantas, se é obrigatória e os candidatos do catálogo por época e
+ * padrão. Quem põe as peças na sala, com uma semente, é o arranjo (`arranjo.ts`). O modelo não vai ao arquivo do mapa
+ * nem à rede: os móveis postos viram `Prop` com `mobilia`, como os postos à mão.
+ */
+
+/** A época de um modelo ou de um candidato: a da cena, ou `ambas` (serve nas duas; a etiqueta da parte 3). */
+export type EpocaDoModelo = Epoca | 'ambas'
+
+/**
+ * Para que a peça serve no cômodo. `mesaComCadeiras` põe a mesa e as cadeiras em volta (`conjunto.ts`); `enfeite`
+ * (tapete, quadro, vaso) sai quando a opção Enfeites está desligada.
+ */
+export type PapelDaPeca =
+  | 'cama'
+  | 'armario'
+  | 'estante'
+  | 'guarda'
+  | 'mesaComCadeiras'
+  | 'assento'
+  | 'balcao'
+  | 'bancada'
+  | 'fogo'
+  | 'altar'
+  | 'banheiro'
+  | 'enfeite'
+
+/**
+ * Onde a peça fica no cômodo.
+ * - `parede`: as costas encostadas numa parede (`costas` é o lado da peça, sem giro, que encosta; ausente = `norte`, o
+ *   fundo do desenho). `canto`: encostada em duas paredes. `meio`: longe das paredes. `fileira`: em fileiras viradas
+ *   para a peça principal, com o corredor do meio livre (os bancos do templo).
+ *   A `porta` é a preferência: `longe` (o balcão da taverna, o altar no fundo), `perto` (o balcão da loja); ausente =
+ *   tanto faz.
+ * - `junto`: ao lado de outra peça do modelo (`de` é o `id` dela): o criado-mudo da cama, os barris atrás do balcão.
+ *   O `lado` é o da outra peça, sem giro (ausente = qualquer um).
+ */
+export type OndeFica =
+  | {
+      readonly em: 'parede' | 'canto' | 'meio' | 'fileira'
+      readonly porta?: 'longe' | 'perto'
+      readonly costas?: LadoDoObjeto
+    }
+  | { readonly em: 'junto'; readonly de: string; readonly lado?: LadoDoObjeto }
+
+/**
+ * Quantas peças entram por cômodo: `min` sempre (se couberem), mais uma a cada `porCasas` casas de chão do cômodo, até
+ * `max`. Ausente `porCasas` = só o `min`. A quantidade da escolha (Pouca, Média, Cheia) e o padrão escalam por cima.
+ */
+export interface QuantasDaPeca {
+  readonly min: number
+  readonly max: number
+  readonly porCasas?: number
+}
+
+/**
+ * Um tipo do catálogo que serve à peça. `epoca` ausente = `ambas`; `padroes` ausente = os três. O arranjo escolhe o
+ * candidato da época e do padrão pedidos; falta o da época, vale o `ambas`; falta tudo, a peça sai e entra em
+ * `faltou`.
+ */
+export interface CandidatoDaPeca {
+  readonly tipo: TipoMobilia
+  readonly epoca?: EpocaDoModelo
+  readonly padroes?: readonly PadraoDaZona[]
+}
+
+/** As cadeiras em volta da mesa (só do papel `mesaComCadeiras`): de `min` a `max`, pelo tamanho da mesa e o espaço. */
+export interface CadeirasDaMesa {
+  readonly candidatos: readonly CandidatoDaPeca[]
+  readonly min: number
+  readonly max: number
+}
+
+/** Uma peça do modelo. */
+export interface PecaDoModelo {
+  /** O nome da peça dentro do modelo, único nele: o `junto` e o `faltou` falam por ele. */
+  readonly id: string
+  readonly papel: PapelDaPeca
+  readonly onde: OndeFica
+  readonly quantas: QuantasDaPeca
+  /** Obrigatória entra primeiro (das maiores para as menores); a que não couber vai ao `faltou`. */
+  readonly obrigatoria: boolean
+  /** Os padrões em que a peça entra; ausente = os três. Fora deles ela não entra e não conta como falta. */
+  readonly padroes?: readonly PadraoDaZona[]
+  readonly candidatos: readonly CandidatoDaPeca[]
+  /** Só do papel `mesaComCadeiras`. */
+  readonly cadeiras?: CadeirasDaMesa
+}
+
+/** Um modelo de interior pronto (Quarto, Taverna, Templo...). */
+export interface ModeloDeInterior {
+  readonly id: string
+  readonly nome: string
+  /** O nome quando a época é a moderna e ele muda (a Taverna vira Bar; o Templo, Capela). */
+  readonly nomeNoModerno?: string
+  /** `medieval` só serve à cena medieval (a Ferraria); `ambas`, às duas. */
+  readonly epoca: EpocaDoModelo
+  /** O `id` da peça que diz o que o cômodo é (a cama, o balcão, a bigorna, o altar): sai ou é nomeada em `faltou`. */
+  readonly principal: string
+  readonly pecas: readonly PecaDoModelo[]
+  /** O `id` do modelo das sub-salas, quando o modelo tem um (a cela da delegacia, o quarto da estalagem). */
+  readonly subSala?: string
+}
