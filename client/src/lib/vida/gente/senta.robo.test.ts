@@ -12,6 +12,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MapData, Prop, Wall } from '../../../types/map'
 import { SENTA_LIGADO } from '../../../types/mapa/genteDeFundo'
+import type { LinhaDoDia } from '../../../types/mapa/diaDaFicha'
 import { type Assento, SEM_OCUPACAO, type OcupacaoDosAssentos } from '../../../regras/vida/assentos'
 import { mobiliarSala } from '../../../regras/interior/aplicar'
 import { distanciaAoTraco } from '../../caminhamento/malha'
@@ -202,7 +203,7 @@ describe('lib/vida/fichas: a ficha com vida senta à mesa do dia dela (Cidade vi
     if (mesaId === undefined) throw new Error('a taverna da semente 1 sem assento de mesa para a ficha')
     const lugaresDaMesa = assentosDaCena(base, 'taverna').filter((a) => a.mesa === mesaId)
     const sentados: Figurante[] = lugaresDaMesa.map((a, i) => ({ id: i + 1, area: 'g', x: a.ponto.x, y: a.ponto.y, ang: a.olha, angAlvo: null, vel: 1.2, alvo: null, caminho: null, proximo: 0, aguardando: false, esperaAte: 600_000, desisteEm: 0, sentadoEm: { chave: a.chave, ponto: a.ponto, chegada: a.chegada, olha: a.olha, ficaMs: 600_000, fase: 'sentado', desde: 0 } }))
-    const linha = { faz: 'conversa' as const, onde: { t: 'movel' as const, id: mesaId, x: Math.round(daMesa[0]?.chegada.x ?? 0), y: Math.round(daMesa[0]?.chegada.y ?? 0) } }
+    const linha: LinhaDoDia = { faz: 'conversa', onde: { t: 'movel', id: mesaId, x: Math.round(daMesa[0]?.chegada.x ?? 0), y: Math.round(daMesa[0]?.chegada.y ?? 0) } }
     const dona = ficha('dona', 6.5 * G, 9 * G)
     let map: MapData = { ...base, gente: [{ id: 'g', sala: 'taverna', quantidade: sentados.length, senta: { ...SENTA_LIGADO, quantos: 100 } }], tokens: [{ ...dona, vida: { sala: 'taverna', jeito: 'morador', dia: { dia: linha, tarde: linha, noite: linha } } }] }
     const motor = motorImediato()
