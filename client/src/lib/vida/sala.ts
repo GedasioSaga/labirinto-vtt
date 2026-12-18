@@ -99,15 +99,29 @@ export function pontoLivre(s: SalaDaVida, p: Ponto, folga: number): boolean {
   return true
 }
 
-/** Um ponto livre sorteado na sala (no meio de uma casa, com um desvio); `null` se nenhuma tentativa achou. */
-export function sortearPontoNaSala(s: SalaDaVida, folga: number, sorte: Sorte): Ponto | null {
+/**
+ * O ponto livre que também passa no filtro de quem escolhe: o TRECHO que ele alcança, ou o pedaço da porta onde a gente
+ * nasce (`assentosDaCena.ts`, `trechoDe`). Ausente = todo ponto livre serve.
+ */
+export type AceitaPonto = (p: Ponto) => boolean
+
+/** O ponto está livre (`pontoLivre`) e passa no filtro `aceita` (ausente = passa). */
+export function pontoQueServe(s: SalaDaVida, p: Ponto, folga: number, aceita: AceitaPonto | undefined): boolean {
+  return pontoLivre(s, p, folga) && (aceita === undefined || aceita(p))
+}
+
+/**
+ * Um ponto livre sorteado na sala (no meio de uma casa, com um desvio) que passa no filtro `aceita`; `null` se nenhuma
+ * tentativa achou.
+ */
+export function sortearPontoNaSala(s: SalaDaVida, folga: number, sorte: Sorte, aceita?: AceitaPonto): Ponto | null {
   const c = caixaDe(s.sala.points)
   const g = s.grid
   for (let k = 0; k < TENTATIVAS_DO_SORTEIO; k += 1) {
     const x = c.x1 + sorte() * (c.x2 - c.x1)
     const y = c.y1 + sorte() * (c.y2 - c.y1)
     const p = { x: (Math.floor(x / g) + 0.5 + (sorte() - 0.5) * 2 * DESVIO_NA_CASA) * g, y: (Math.floor(y / g) + 0.5 + (sorte() - 0.5) * 2 * DESVIO_NA_CASA) * g }
-    if (pontoLivre(s, p, folga)) return p
+    if (pontoQueServe(s, p, folga, aceita)) return p
   }
   return null
 }

@@ -1,5 +1,6 @@
 import type { AreaDeGente } from '../../../types/mapa/vida'
 import { type Assento, escolherAssento, type OcupacaoDosAssentos, type QuemSenta } from '../../../regras/vida/assentos'
+import type { AceitaPonto } from '../sala'
 import type { AssentoDoFigurante, Figurante, Ponto, Sorte } from '../tipos'
 import { sentaDaArea } from './area'
 
@@ -73,11 +74,21 @@ export function levantarNaHora(f: Figurante): void {
   f.sentadoEm = undefined
 }
 
+/** Quem só vai até o assento ainda alcança a chegada dele de onde está (sem saber, sim). Quem já está nele, sempre. */
+function aindaAlcanca(f: Figurante, s: AssentoDoFigurante, trechoDe: (f: Figurante) => AceitaPonto | undefined): boolean {
+  if (s.fase !== 'indo') return true
+  const trecho = trechoDe(f)
+  return trecho === undefined || trecho(s.chegada)
+}
+
 /**
  * No começo do passo: confere o assento de cada um (o Senta da área segue ligado, o assento ainda existe na sala dele,
- * não foi tomado por uma ficha, ninguém mais o tem) e monta a ocupação. Quem perdeu o lugar levanta na hora. Muda os figurantes (as cópias do passo).
+ * não foi tomado por uma ficha, ninguém mais o tem, e quem só vai até ele ainda o alcança de onde está: a porta que fecha
+ * no meio do caminho larga a reserva) e monta a ocupação. Quem perdeu o lugar levanta na hora; quem ia e não alcança
+ * mais segue sem reserva e escolhe outro destino no trecho dele quando o caminho falhar. `trechoDe` diz o que o
+ * figurante alcança de onde está (`undefined` = não se sabe: a reserva fica). Muda os figurantes (as cópias do passo).
  */
-export function assentosNoComeco(figurantes: readonly Figurante[], salaQueSenta: (areaId: string) => string | null, fora: AssentosDoPasso): AssentosNoPasso {
+export function assentosNoComeco(figurantes: readonly Figurante[], salaQueSenta: (areaId: string) => string | null, fora: AssentosDoPasso, trechoDe: (f: Figurante) => AceitaPonto | undefined): AssentosNoPasso {
   const ocupacao = new Map<string, QuemSenta>([...fora.ocupacao].filter(([, q]) => q.tipo === 'ficha'))
   const porArea = new Map<string, number>()
   const existe = new Map<string, ReadonlySet<string>>()
@@ -91,7 +102,7 @@ export function assentosNoComeco(figurantes: readonly Figurante[], salaQueSenta:
       chaves = new Set(fora.daSala(sala).map((x) => x.chave))
       existe.set(sala, chaves)
     }
-    if (chaves === undefined || !chaves.has(s.chave) || ocupacao.has(s.chave)) {
+    if (chaves === undefined || !chaves.has(s.chave) || ocupacao.has(s.chave) || !aindaAlcanca(f, s, trechoDe)) {
       levantarNaHora(f)
       continue
     }
@@ -134,12 +145,16 @@ function assentoDe(assento: Assento, ficaMs: number, fase: AssentoDoFigurante['f
 
 /**
  * A ESCOLHA DE SENTAR, quando o figurante vai escolher o que fazer: com `chance`% e lugar na cota da área, reserva um
- * assento livre perto e vai à chegada. `true` = vai sentar (o `alvo` já é a chegada).
+ * assento livre perto e vai à chegada. Só reserva o assento cuja chegada ele alcança de onde está (`trecho`; sem saber
+ * o trecho, não reserva). A reserva que ele ainda tinha (o caminho até ela falhou) sai antes. `true` = vai sentar (o
+ * `alvo` já é a chegada).
  */
-export function escolherSentar(f: Figurante, area: AreaDeGente, salaId: string, presentes: number, a: AssentosNoPasso, sorte: Sorte, agora: number): boolean {
+export function escolherSentar(f: Figurante, area: AreaDeGente, salaId: string, presentes: number, a: AssentosNoPasso, sorte: Sorte, agora: number, trecho: AceitaPonto | undefined): boolean {
+  if (f.sentadoEm?.fase === 'indo') largar(f, a)
   const senta = sentaDaArea(area)
-  if (!senta.ligado || !cabeMaisUm(area, presentes, a) || sorte() * 100 >= senta.chance) return false
-  const escolha = escolherAssento(a.daSala(salaId), a.ocupacao, quem(f), sorte, { perto: f })
+  if (trecho === undefined || !senta.ligado || !cabeMaisUm(area, presentes, a) || sorte() * 100 >= senta.chance) return false
+  const daqui = a.daSala(salaId).filter((x) => trecho(x.chegada))
+  const escolha = escolherAssento(daqui, a.ocupacao, quem(f), sorte, { perto: f })
   if (escolha === null) return false
   a.ocupacao.set(escolha.assento.chave, quem(f))
   a.porArea.set(area.id, (a.porArea.get(area.id) ?? 0) + 1)

@@ -1,5 +1,6 @@
 import type { MapData } from '../../../types/map'
 import { folgaDaParede } from '../../caminhamento/malha'
+import { alcanceDaCena, trechoDe } from '../assentosDaCena'
 import { type SalaDaVida, salaDaVida, sortearPontoNaSala } from '../sala'
 import { CORPO_DO_FIGURANTE, type Figurante, type Ponto, type Sorte } from '../tipos'
 import { sustoDaArea } from './area'
@@ -47,10 +48,15 @@ export function assustarGente(e: EntradaDoSusto): Figurante[] {
     if (!e.ouviram.has(f.id)) return f
     const sala = salaDe(f.area)
     if (sala === null) return f
+    // Cidade viva, C3: o susto levanta na hora. Quem estava na cadeira sai da chegada dela, e o lugar fica livre.
+    const { sentadoEm, ...emPe } = f
+    const de = sentadoEm !== undefined && sentadoEm.fase !== 'indo' ? sentadoEm.chegada : f
+    // Parte 5: foge só para onde alcança dali (no quarto de porta fechada, fica no quarto).
+    const trecho = trechoDe(alcanceDaCena(e.map, sala.sala.id), de)
     let longe: Ponto | null = null
     let maior = -1
     for (let i = 0; i < TENTATIVAS_DA_FUGA; i += 1) {
-      const p = sortearPontoNaSala(sala, folga, e.sorte)
+      const p = sortearPontoNaSala(sala, folga, e.sorte, trecho)
       if (p === null) continue
       const d = Math.hypot(p.x - e.origem.x, p.y - e.origem.y)
       if (d > maior) {
@@ -60,9 +66,6 @@ export function assustarGente(e: EntradaDoSusto): Figurante[] {
     }
     if (longe === null) return f
     const duracao = e.aosPoucos === true ? e.duracaoMs * (FRACAO_DA_PRIMEIRA_VOLTA + e.sorte() * (1 - FRACAO_DA_PRIMEIRA_VOLTA)) : e.duracaoMs
-    // Cidade viva, C3: o susto levanta na hora. Quem estava na cadeira sai da chegada dela, e o lugar fica livre.
-    const { sentadoEm, ...emPe } = f
-    const de = sentadoEm !== undefined && sentadoEm.fase !== 'indo' ? sentadoEm.chegada : f
     return { ...emPe, x: de.x, y: de.y, alvo: longe, caminho: null, proximo: 0, aguardando: false, esperaAte: e.agora, fogeAte: e.agora + duracao }
   })
 }

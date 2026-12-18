@@ -5,7 +5,8 @@ import { raioDaFicha } from '../../caminhamento/daFicha'
 import { folgaDaParede } from '../../caminhamento/malha'
 import type { MotorDosNpcs } from '../../caminhamento/tiqueDosNpcs'
 import { mapaDoPiso } from '../../pisos'
-import { cruzaBarreira, dentroDaSala, passoPassa, type SalaDaVida, salaDaVida } from '../sala'
+import { alcanceDaCena, trechoDe } from '../assentosDaCena'
+import { type AceitaPonto, cruzaBarreira, dentroDaSala, passoPassa, type SalaDaVida, salaDaVida } from '../sala'
 import { SEM_OCUPACAO, type OcupacaoDosAssentos } from '../../../regras/vida/assentos'
 import { fazerDaArea, quantosNaHora, sentaDaArea } from './area'
 import { type AlvoDoFazer, alvoDoFazer } from './fazer'
@@ -42,7 +43,10 @@ import {
  * empurra: as fichas forte, os outros figurantes de leve, achados por uma grade de casas
  * (nunca todos contra todos). O passo nunca sai da sala nem cruza parede (`sala.ts`).
  * O caminho sai do motor dos NPCs (`lib/caminhamento/`, a agenda), preso à sala pela
- * máscara e sem abrir porta.
+ * máscara e sem abrir porta. Cidade viva, parte 5: ele nasce só onde se chega da porta do
+ * contorno da área e escolhe destino e assento só no trecho que alcança de onde está
+ * (`regras/vida/alcanceDaSala.ts`, pelo cache `assentosDaCena.ts`); a porta que fecha com
+ * ele dentro não o tira do lugar.
  *
  * Puro: o mapa, o relógio e a sorte entram por parâmetro; sai a lista nova (a de
  * entrada não muda). A cena tem teto de `TETO_DE_GENTE_POR_CENA`.
@@ -150,8 +154,23 @@ function quemFica(e: EntradaDaGente, areas: ReadonlyMap<string, { area: AreaDeGe
 const TENTATIVAS_DE_NASCER = 8
 
 /**
+ * Parte 5 da Cidade viva: o que `f` alcança a pé na sala da área, com as portas como estão (`undefined` = não se sabe:
+ * longe de todo ponto livre da busca).
+ */
+function trechoNaSala(map: MapData, sala: SalaDaVida, f: Ponto): AceitaPonto | undefined {
+  return trechoDe(alcanceDaCena(map, sala.sala.id), f)
+}
+
+/** Onde se NASCE: o ponto ligado à porta do contorno da sala (sem porta, ao maior pedaço). `undefined` = sem a busca. */
+function pedacoDaPorta(map: MapData, sala: SalaDaVida): AceitaPonto | undefined {
+  const alcance = alcanceDaCena(map, sala.sala.id)
+  return alcance === null ? undefined : (p) => alcance.chega(p)
+}
+
+/**
  * Quem falta nasce já lá (espera um pouco antes de andar), no lugar do que a área faz e fora da vista de todo jogador,
- * até o teto da cena. Área assustada não ganha ninguém até a volta.
+ * até o teto da cena. Área assustada não ganha ninguém até a volta. Só nasce onde se chega da porta do contorno da
+ * área, com as portas como estão: nunca no quarto de porta fechada da casa planejada.
  */
 function nascer(e: EntradaDaGente, ficam: Figurante[], areas: ReadonlyMap<string, { area: AreaDeGente; sala: SalaDaVida }>, assentos: AssentosNoPasso): number {
   let proximoId = e.proximoId
@@ -161,6 +180,8 @@ function nascer(e: EntradaDaGente, ficam: Figurante[], areas: ReadonlyMap<string
     const daArea = ficam.filter((f) => f.area === area.id)
     if (daArea.some((f) => f.fogeAte !== undefined && f.fogeAte > e.agora)) continue
     const quer = quantosNaHora(area, periodo)
+    if (daArea.length >= quer || ficam.length >= TETO_DE_GENTE_POR_CENA) continue
+    const daPorta = pedacoDaPorta(e.map, sala)
     for (let n = daArea.length; n < quer && ficam.length < TETO_DE_GENTE_POR_CENA; n += 1) {
       // Cidade viva, C3: com o Senta, parte nasce já sentada, num lugar fora da vista.
       const assento = assentoAoNascer(area, sala.sala.id, quer, assentos, e.sorte, (p) => e.aVista?.(p, sala.piso) ?? false)
@@ -173,7 +194,7 @@ function nascer(e: EntradaDaGente, ficam: Figurante[], areas: ReadonlyMap<string
       }
       let alvo: AlvoDoFazer | null = null
       for (let k = 0; k < TENTATIVAS_DE_NASCER && alvo === null; k += 1) {
-        const achado = alvoDoFazer(e.map, sala, fazerDaArea(area), folga, e.sorte, proximoId + k)
+        const achado = alvoDoFazer(e.map, sala, fazerDaArea(area), folga, e.sorte, proximoId + k, daPorta)
         if (achado !== null && !(e.aVista?.(achado.ponto, sala.piso) ?? false)) alvo = achado
       }
       if (alvo === null) break
@@ -335,17 +356,21 @@ function andarUmPedaco(e: EntradaDaGente, f: Figurante, area: AreaDeGente, sala:
   if (em.x !== 0 || em.y !== 0) tentar(f, sala, em.x * dt * g, em.y * dt * g, corpo)
   if (f.angAlvo !== null) f.ang += Math.max(-GIRO_POR_SEGUNDO * dt, Math.min(GIRO_POR_SEGUNDO * dt, virar(f.ang, f.angAlvo)))
   if (e.agora < f.esperaAte) return
-  // C3: com o Senta, a escolha pode ser um assento (o alvo vira a chegada dele); quem foge não senta.
-  if (f.alvo === null && !(f.fogeAte !== undefined && f.fogeAte > e.agora)) escolherSentar(f, area, sala.sala.id, pedaco.presentes, pedaco.assentos, e.sorte, pedaco.quando)
   if (f.alvo === null) {
-    const alvo = alvoDoFazer(e.map, sala, fazerDaArea(area), folgaDoFigurante(g), e.sorte, f.id)
-    f.alvo = alvo === null ? null : alvo.ponto
-    f.olhaNoAlvo = alvo?.olha
-    f.esperaNoAlvoMs = alvo?.esperaMs
-    f.caminho = null
+    // Parte 5: o destino e o assento saem só do trecho que ele alcança de onde está (a porta fechada é barreira).
+    const trecho = trechoNaSala(e.map, sala, f)
+    // C3: com o Senta, a escolha pode ser um assento (o alvo vira a chegada dele); quem foge não senta.
+    if (!(f.fogeAte !== undefined && f.fogeAte > e.agora)) escolherSentar(f, area, sala.sala.id, pedaco.presentes, pedaco.assentos, e.sorte, pedaco.quando, trecho)
     if (f.alvo === null) {
-      f.esperaAte = e.agora + ESPERA_SEM_PONTO_MS
-      return
+      const alvo = alvoDoFazer(e.map, sala, fazerDaArea(area), folgaDoFigurante(g), e.sorte, f.id, trecho)
+      f.alvo = alvo === null ? null : alvo.ponto
+      f.olhaNoAlvo = alvo?.olha
+      f.esperaNoAlvoMs = alvo?.esperaMs
+      f.caminho = null
+      if (f.alvo === null) {
+        f.esperaAte = e.agora + ESPERA_SEM_PONTO_MS
+        return
+      }
     }
   }
   if (f.caminho === null) {
@@ -385,7 +410,11 @@ export function passoDaGente(e: EntradaDaGente): PassoDaGente {
     const viva = areas.get(areaId)
     return viva !== undefined && sentaDaArea(viva.area).ligado ? viva.sala.sala.id : null
   }
-  const assentos = assentosNoComeco(figurantes, salaQueSenta, e.assentos ?? SEM_ASSENTOS)
+  const trechoDoFigurante = (f: Figurante): AceitaPonto | undefined => {
+    const viva = areas.get(f.area)
+    return viva === undefined ? undefined : trechoNaSala(e.map, viva.sala, f)
+  }
+  const assentos = assentosNoComeco(figurantes, salaQueSenta, e.assentos ?? SEM_ASSENTOS, trechoDoFigurante)
   const proximoId = nascer(e, figurantes, areas, assentos)
   if (figurantes.length === 0) return { figurantes, proximoId, ocupacao: ocupacaoDoFim(assentos) }
   const presentes = new Map<string, number>()

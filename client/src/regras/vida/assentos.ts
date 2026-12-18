@@ -1,12 +1,12 @@
-import type { MapData, Prop, RegionPoint, Wall } from '../../types/map'
-import { distanciaAoTraco } from '../../lib/caminhamento/malha'
+import type { MapData, Prop } from '../../types/map'
 import { segmentsIntersect } from '../../lib/collision'
 import { ehMovelDoChao, ehMovelRedondo, tamanhoPadrao, vistaDoMovel } from '../../lib/doMobilia/catalogo'
 import { LADOS_DO_OBJETO, usoDoObjeto, type LadoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
 import { ehParedeDeObjeto } from '../../lib/obstaculosDeObjeto'
 import { mapaDoPiso } from '../../lib/pisos'
-import { dentroDaSala, salaDaVida, type SalaDaVida } from '../../lib/vida/sala'
+import { dentroDaSala, salaDaVida } from '../../lib/vida/sala'
 import { CORPO_DO_FIGURANTE, type Ponto, type Sorte } from '../../lib/vida/tipos'
+import { type AlcanceDaSala, alcanceDaSala, PASSO_DA_BUSCA_CASAS } from './alcanceDaSala'
 
 /*
  * ONDE SE SENTA (Cidade viva, parte 1, etapa C2; o dono em 17/12/2026: "seria legal fazer os npcs interagissem com a
@@ -43,7 +43,7 @@ export const AJUSTE_DOS_ASSENTOS: AjusteDosAssentos = {
   chegadaMaximaCasas: 1.2,
   recuoDoLugarDesenhadoCasas: 0.3,
   corpoCasas: CORPO_DO_FIGURANTE,
-  passoDaBuscaCasas: 0.5,
+  passoDaBuscaCasas: PASSO_DA_BUSCA_CASAS,
 }
 
 /** Um lugar de sentar, igual para o mestre e para a jogadora. */
@@ -317,158 +317,15 @@ export function lugaresDoPiso(map: MapData, piso: number, ajuste?: Partial<Ajust
   return lugaresComChegadas(map, piso, ajusteDe(ajuste)).map((l) => l.lugar)
 }
 
-// ---------- a chegada, alcançável a partir da porta ----------
-
-/**
- * O teto de pontos da busca: 40 mil é a sala de 100x100 casas no passo de meia casa. Acima disso o passo cresce, e a
- * busca fica mais rígida (corredor estreito pode não contar), nunca mais frouxa.
- */
-const TETO_DE_PONTOS_DA_BUSCA = 40_000
-
-/** O que a busca da sala sabe responder. */
-interface AlcanceDaSala {
-  /** Na sala e a um corpo de toda barreira (parede, porta fechada, objeto que barra). */
-  livre(p: Ponto): boolean
-  /** Livre e ligado à porta sem cruzar barreira. */
-  chega(p: Ponto): boolean
-}
-
-/** A menor distância do ponto ao contorno da sala. */
-function longeDoContorno(pontos: readonly RegionPoint[], p: Ponto): number {
-  let menor = Number.POSITIVE_INFINITY
-  pontos.forEach((a, i) => {
-    const b = pontos[(i + 1) % pontos.length]
-    menor = Math.min(menor, distanciaAoTraco(p.x, p.y, a.x, a.y, b.x, b.y))
-  })
-  return menor
-}
-
-/**
- * A BUSCA DA SALA: uma rede de pontos a cada `passo` px na caixa da sala; um ponto vale se está livre, e dois vizinhos se
- * ligam se a reta entre eles não cruza barreira. Começa nas portas da sala (o ponto livre logo para dentro de cada uma);
- * sala sem porta começa no maior pedaço livre. As barreiras ficam em baldes de uma casa, então a sala grande não paga por
- * parede longe. É mais rígida que a malha do motor (`lib/caminhamento/`): a chegada que ela aceita, o figurante alcança.
- * Ela não usa a malha do motor porque aquela cobre o mapa inteiro e mora no cache da agenda (estado do app); esta fica
- * na caixa da sala e não guarda nada.
- */
-function alcanceDaSala(map: MapData, s: SalaDaVida, corpo: number, passoPedido: number): AlcanceDaSala {
-  const g = s.grid
-  const xs = s.sala.points.map((p) => p.x)
-  const ys = s.sala.points.map((p) => p.y)
-  const x0 = Math.min(...xs)
-  const y0 = Math.min(...ys)
-  // Os baldes: casas inteiras da caixa da sala, com uma de folga em volta (a parede da borda cai nela).
-  const colunasDoBalde = Math.ceil((Math.max(...xs) - x0) / g) + 3
-  const linhasDoBalde = Math.ceil((Math.max(...ys) - y0) / g) + 3
-  const colunaDoBalde = (x: number): number => Math.max(0, Math.min(colunasDoBalde - 1, Math.floor((x - x0) / g) + 1))
-  const linhaDoBalde = (y: number): number => Math.max(0, Math.min(linhasDoBalde - 1, Math.floor((y - y0) / g) + 1))
-  const baldes = new Map<number, number[]>()
-  s.barreiras.forEach((w, i) => {
-    for (let l = linhaDoBalde(Math.min(w.y1, w.y2) - corpo); l <= linhaDoBalde(Math.max(w.y1, w.y2) + corpo); l += 1)
-      for (let c = colunaDoBalde(Math.min(w.x1, w.x2) - corpo); c <= colunaDoBalde(Math.max(w.x1, w.x2) + corpo); c += 1) {
-        const k = l * colunasDoBalde + c
-        const lista = baldes.get(k)
-        if (lista === undefined) baldes.set(k, [i])
-        else lista.push(i)
-      }
-  })
-  /** As barreiras dos baldes da caixa de `a` a `b` (pode repetir: só se pergunta se alguma serve). */
-  const barreirasEntre = (a: Ponto, b: Ponto): Wall[] => {
-    const out: Wall[] = []
-    for (let l = linhaDoBalde(Math.min(a.y, b.y)); l <= linhaDoBalde(Math.max(a.y, b.y)); l += 1)
-      for (let c = colunaDoBalde(Math.min(a.x, b.x)); c <= colunaDoBalde(Math.max(a.x, b.x)); c += 1)
-        for (const i of baldes.get(l * colunasDoBalde + c) ?? []) out.push(s.barreiras[i])
-    return out
-  }
-  const livre = (p: Ponto): boolean => dentroDaSala(s, p) && barreirasEntre(p, p).every((w) => distanciaAoTraco(p.x, p.y, w.x1, w.y1, w.x2, w.y2) >= corpo)
-  const cruza = (a: Ponto, b: Ponto): boolean => barreirasEntre(a, b).some((w) => segmentsIntersect(a, b, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }))
-
-  const largura = Math.max(...xs) - x0
-  const altura = Math.max(...ys) - y0
-  // A sala enorme (o bairro sem teto com bancos de praça) alarga o passo até caber no teto de pontos.
-  const passo = Math.max(passoPedido, Math.sqrt((largura * altura) / TETO_DE_PONTOS_DA_BUSCA))
-  const nx = Math.max(1, Math.ceil(largura / passo))
-  const ny = Math.max(1, Math.ceil(altura / passo))
-  const pontoDoNo = (i: number): Ponto => ({ x: x0 + ((i % nx) + 0.5) * passo, y: y0 + (Math.floor(i / nx) + 0.5) * passo })
-  const noLivre = new Uint8Array(nx * ny)
-  for (let i = 0; i < noLivre.length; i += 1) noLivre[i] = livre(pontoDoNo(i)) ? 1 : 0
-  /** Os nós livres em volta de `p` (o dele e os oito vizinhos) que a reta de `p` alcança. */
-  const nosEmVolta = (p: Ponto): number[] => {
-    const ci = Math.floor((p.x - x0) / passo)
-    const li = Math.floor((p.y - y0) / passo)
-    const out: number[] = []
-    for (let l = li - 1; l <= li + 1; l += 1)
-      for (let c = ci - 1; c <= ci + 1; c += 1) {
-        if (c < 0 || l < 0 || c >= nx || l >= ny) continue
-        const i = l * nx + c
-        if (noLivre[i] === 1 && !cruza(p, pontoDoNo(i))) out.push(i)
-      }
-    return out
-  }
-  const alcancado = new Uint8Array(nx * ny)
-  const fila = new Int32Array(nx * ny)
-  const espalhar = (inicio: readonly number[], marca: Uint8Array): number => {
-    let fim = 0
-    for (const i of inicio)
-      if (marca[i] === 0) {
-        marca[i] = 1
-        fila[fim++] = i
-      }
-    for (let k = 0; k < fim; k += 1) {
-      const i = fila[k]
-      const c = i % nx
-      const p = pontoDoNo(i)
-      for (const j of [c > 0 ? i - 1 : -1, c < nx - 1 ? i + 1 : -1, i - nx, i + nx]) {
-        if (j < 0 || j >= nx * ny || marca[j] === 1 || noLivre[j] === 0 || cruza(p, pontoDoNo(j))) continue
-        marca[j] = 1
-        fila[fim++] = j
-      }
-    }
-    return fim
-  }
-
-  const sementes = sementesDasPortas(map, s, livre).flatMap(nosEmVolta)
-  if (sementes.length > 0) espalhar(sementes, alcancado)
-  else {
-    // Sem porta: o maior pedaço livre da sala.
-    const visto = new Uint8Array(nx * ny)
-    let maior: number[] = []
-    for (let i = 0; i < noLivre.length; i += 1) {
-      if (noLivre[i] === 0 || visto[i] === 1) continue
-      const tamanho = espalhar([i], visto)
-      if (tamanho > maior.length) maior = Array.from(fila.subarray(0, tamanho))
-    }
-    for (const i of maior) alcancado[i] = 1
-  }
-  return { livre, chega: (p) => livre(p) && nosEmVolta(p).some((i) => alcancado[i] === 1) }
-}
-
-/** Até quantas casas do contorno a porta conta como da sala, e as distâncias (casas) em que se procura o ponto de entrar. */
-const PORTA_NO_CONTORNO_CASAS = 0.25
-const PARA_DENTRO_DA_PORTA_CASAS: readonly number[] = [0.5, 0.75, 1]
-
-/** O ponto livre logo para dentro de cada porta no contorno da sala (a secreta também: ela também dá na sala). */
-function sementesDasPortas(map: MapData, s: SalaDaVida, livre: (p: Ponto) => boolean): Ponto[] {
-  const g = s.grid
-  const out: Ponto[] = []
-  const portas: readonly Wall[] = mapaDoPiso(map, s.piso).walls.filter((w) => w.door !== null)
-  for (const w of portas) {
-    const meio = { x: (w.x1 + w.x2) / 2, y: (w.y1 + w.y2) / 2 }
-    const normal = unitario({ x: -(w.y2 - w.y1), y: w.x2 - w.x1 })
-    if (normal === null || longeDoContorno(s.sala.points, meio) > PORTA_NO_CONTORNO_CASAS * g) continue
-    const achado = PARA_DENTRO_DA_PORTA_CASAS.flatMap((d) => [1, -1].map((lado) => ({ x: meio.x + normal.x * lado * d * g, y: meio.y + normal.y * lado * d * g }))).find(livre)
-    if (achado !== undefined) out.push(achado)
-  }
-  return out
-}
-
 /**
  * OS ASSENTOS DA SALA (o mestre): os lugares do piso dela que ficam dentro dela, cada um com a chegada. A chegada é o
  * primeiro lado que serve, na ordem frente, lados, costas (o lugar desenhado na mesa, só a frente dele): a até
  * `chegadaMaximaCasas` do lugar, livre de barreira, fora da pegada de outro móvel, sem parede entre ela e o lugar e
- * alcançável a partir da porta. Sem chegada, o lugar não conta. Sala que não existe: nenhum.
+ * alcançável a partir da porta (`alcanceDaSala.ts`). Sem chegada, o lugar não conta. Sala que não existe: nenhum.
+ * `pronto` é a busca dessa sala já feita com o mesmo corpo e o mesmo passo do ajuste (o cache do app,
+ * `lib/vida/assentosDaCena.ts`, que a divide com o passo da gente); ausente, ela é feita aqui.
  */
-export function assentosDaSala(map: MapData, salaId: string, ajuste?: Partial<AjusteDosAssentos>): Assento[] {
+export function assentosDaSala(map: MapData, salaId: string, ajuste?: Partial<AjusteDosAssentos>, pronto?: AlcanceDaSala): Assento[] {
   const aj = ajusteDe(ajuste)
   const s = salaDaVida(map, salaId)
   if (s === null) return []
@@ -476,7 +333,7 @@ export function assentosDaSala(map: MapData, salaId: string, ajuste?: Partial<Aj
   if (lugares.length === 0) return []
   const g = s.grid
   const corpo = aj.corpoCasas * g
-  const alcance = alcanceDaSala(map, s, corpo, Math.max(1, aj.passoDaBuscaCasas * g))
+  const alcance = pronto ?? alcanceDaSala(map, s, corpo, Math.max(1, aj.passoDaBuscaCasas * g))
   const pegadas = moveisDoPiso(map, s.piso).flatMap((p) => {
     const q = p.mobilia === undefined || ehMovelDoChao(p.mobilia) ? null : quadroDe(p)
     return q === null ? [] : [q]

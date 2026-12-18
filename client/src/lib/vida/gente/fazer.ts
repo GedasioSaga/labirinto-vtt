@@ -2,7 +2,7 @@ import type { MapData, Prop } from '../../../types/map'
 import type { FazerDaGente } from '../../../types/mapa/genteDeFundo'
 import { mapaDoPiso } from '../../pisos'
 import { movelServe } from '../jeitos/moveis'
-import { dentroDaSala, pontoLivre, type SalaDaVida, sortearPontoNaSala } from '../sala'
+import { type AceitaPonto, dentroDaSala, pontoQueServe, type SalaDaVida, sortearPontoNaSala } from '../sala'
 import type { Ponto, Sorte } from '../tipos'
 
 /**
@@ -44,7 +44,7 @@ function meioDaSala(sala: SalaDaVida): Ponto {
   return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 }
 }
 
-function assistir(map: MapData, sala: SalaDaVida, folga: number, sorte: Sorte): AlvoDoFazer | null {
+function assistir(map: MapData, sala: SalaDaVida, folga: number, sorte: Sorte, aceita: AceitaPonto | undefined): AlvoDoFazer | null {
   const meio = meioDaSala(sala)
   const objetos = objetosDaSala(map, sala)
   const foco = objetos.reduce<Ponto>((melhor, o) => (Math.hypot(o.x - meio.x, o.y - meio.y) < Math.hypot(melhor.x - meio.x, melhor.y - meio.y) ? o : melhor), objetos[0] ?? meio)
@@ -53,12 +53,12 @@ function assistir(map: MapData, sala: SalaDaVida, folga: number, sorte: Sorte): 
     const a = Math.PI * (0.08 + sorte() * 0.84)
     const d = (1.8 + sorte() * 4) * g
     const ponto = { x: foco.x + Math.cos(a) * d * 1.1, y: foco.y + 0.6 * g + Math.sin(a) * d }
-    if (pontoLivre(sala, ponto, folga)) return { ponto, olha: Math.atan2(foco.y - ponto.y, foco.x - ponto.x), esperaMs: ESPERA_ASSISTINDO_MS }
+    if (pontoQueServe(sala, ponto, folga, aceita)) return { ponto, olha: Math.atan2(foco.y - ponto.y, foco.x - ponto.x), esperaMs: ESPERA_ASSISTINDO_MS }
   }
   return null
 }
 
-function trabalhar(map: MapData, sala: SalaDaVida, folga: number, sorte: Sorte): AlvoDoFazer | null {
+function trabalhar(map: MapData, sala: SalaDaVida, folga: number, sorte: Sorte, aceita: AceitaPonto | undefined): AlvoDoFazer | null {
   const objetos = objetosDaSala(map, sala)
   const bancadas = objetos.filter((o) => movelServe(o, 'trabalha'))
   const lista = bancadas.length > 0 ? bancadas : objetos
@@ -69,12 +69,12 @@ function trabalhar(map: MapData, sala: SalaDaVida, folga: number, sorte: Sorte):
     const x = o.x - o.width / 2 - 0.5 * g + sorte() * (o.width + g)
     const y = sorte() < 0.5 ? o.y - o.height / 2 - 0.5 * g : o.y + o.height / 2 + 0.5 * g
     const ponto = { x, y }
-    if (pontoLivre(sala, ponto, folga)) return { ponto, olha: Math.atan2(o.y - y, o.x - x), esperaMs: ESPERA_TRABALHANDO_MS }
+    if (pontoQueServe(sala, ponto, folga, aceita)) return { ponto, olha: Math.atan2(o.y - y, o.x - x), esperaMs: ESPERA_TRABALHANDO_MS }
   }
   return null
 }
 
-function fila(map: MapData, sala: SalaDaVida, folga: number, sorte: Sorte, vez: number): AlvoDoFazer | null {
+function fila(map: MapData, sala: SalaDaVida, folga: number, sorte: Sorte, vez: number, aceita: AceitaPonto | undefined): AlvoDoFazer | null {
   const balcao = objetosDaSala(map, sala).find((o) => movelServe(o, 'atende'))
   if (balcao === undefined) return null
   const g = map.grid
@@ -84,15 +84,19 @@ function fila(map: MapData, sala: SalaDaVida, folga: number, sorte: Sorte, vez: 
     const x = balcao.x - coluna * ENTRE_COLUNAS * g + (sorte() - 0.5) * 0.2 * g
     const y = balcao.y + balcao.height / 2 + 0.7 * g + (n % POR_COLUNA) * PASSO_DA_FILA * g
     const ponto = { x, y }
-    if (pontoLivre(sala, ponto, folga)) return { ponto, olha: -Math.PI / 2, esperaMs: ESPERA_ASSISTINDO_MS }
+    if (pontoQueServe(sala, ponto, folga, aceita)) return { ponto, olha: -Math.PI / 2, esperaMs: ESPERA_ASSISTINDO_MS }
   }
   return null
 }
 
-/** Para onde o figurante vai agora, pelo que a área faz; `null` = nem passear dá (sala sem ponto livre). */
-export function alvoDoFazer(map: MapData, sala: SalaDaVida, fazer: FazerDaGente, folga: number, sorte: Sorte, vez: number): AlvoDoFazer | null {
-  const doFazer = fazer === 'assiste' ? assistir(map, sala, folga, sorte) : fazer === 'trabalha' ? trabalhar(map, sala, folga, sorte) : fazer === 'fila' ? fila(map, sala, folga, sorte, vez) : null
+/**
+ * Para onde o figurante vai agora, pelo que a área faz; `null` = nem passear dá (sala sem ponto livre). `aceita` é o
+ * trecho que ele alcança (ou, ao nascer, o pedaço da porta): o ponto fora dele não serve. Ausente = todo ponto livre.
+ */
+export function alvoDoFazer(map: MapData, sala: SalaDaVida, fazer: FazerDaGente, folga: number, sorte: Sorte, vez: number, aceita?: AceitaPonto): AlvoDoFazer | null {
+  const doFazer =
+    fazer === 'assiste' ? assistir(map, sala, folga, sorte, aceita) : fazer === 'trabalha' ? trabalhar(map, sala, folga, sorte, aceita) : fazer === 'fila' ? fila(map, sala, folga, sorte, vez, aceita) : null
   if (doFazer !== null) return doFazer
-  const ponto = sortearPontoNaSala(sala, folga, sorte)
+  const ponto = sortearPontoNaSala(sala, folga, sorte, aceita)
   return ponto === null ? null : { ponto }
 }
