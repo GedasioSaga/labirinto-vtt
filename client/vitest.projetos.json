@@ -6,6 +6,8 @@
     { "glob": "src/lib/vida/travessia.test.ts", "porque": "o robô da Ana em 800 travessias de até 4 minutos de mesa (R5.3 da rotina, 15/12/2026)" },
     { "glob": "src/lib/vida/gente/senta.robo.test.ts", "porque": "o robô do sentar: 200 tavernas do Mobiliar com 24 figurantes por 60 s de jogo (Cidade viva C3, 18/12/2026)" },
     { "glob": "src/regras/interior/planta/planta.robo.test.ts", "porque": "o robô das plantas: 200 sementes x 3 tamanhos x 3 riquezas, toda candidata conferida na grade, ~165 s (P3a da Cidade viva parte 5, 18/12/2026)" },
+    { "glob": "src/regras/interior/planta/planta.moveis.robo.test.ts", "porque": "o robô dos móveis da planta: 200 sementes x 3 tamanhos x 3 riquezas mais a 31x15 pobre moderna, a planta aplicada e mobiliada (P5 da Cidade viva parte 5, 18/12/2026)" },
+    { "glob": "src/lib/vida/gente/plantaComGente.robo.test.ts", "porque": "a gente com o Senta em 40 casas planejadas, portas como vieram e abertas, 120 s de jogo cada, ~20 s (P5 da Cidade viva parte 5, 18/12/2026)" },
     { "glob": "src/lib/laboratorio/estresse.test.ts", "porque": "o estresse do laboratório de mecânicas: as personas em todos os pares, 10 lutas cada (L1, 29/11/2026); roda 1 vez no fim de cada etapa" },
     { "glob": "src/lib/treino/lutaAutomatica.igual.test.ts", "porque": "o hash de 20 sementes 2x1 e 6x6 no treino, no duelo e na luta v4 (B1 do balanceador, 30/11/2026): 50 a 100 s; confere que otimização não muda regra" },
     { "glob": "src/lib/treino/achar.*.test.ts", "porque": "a bateria do 'Achar os números' em situações extremas (04/12/2026): 18 procuras de ~1.000 a 2.800 lutas num worker só, minutos" }

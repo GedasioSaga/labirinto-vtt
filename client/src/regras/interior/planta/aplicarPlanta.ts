@@ -1,0 +1,80 @@
+import type { Prop, Region, Wall } from '../../../types/map'
+import type { Epoca, PadraoDaZona } from '../../../types/mapa/epoca'
+import { movelDaPeca } from '../aplicar'
+import { arranjar, type Arranjo } from '../arranjo'
+import type { GradeDaSala, MapaDaGrade } from '../gradeDaSala'
+import { modeloDeInterior } from '../modelos'
+import type { PlantaGerada } from './gerador'
+import { estiloDaCasa, paredesDaPlanta, type EstiloDaParede } from './paredes'
+import { recorteDoComodo } from './recorteDoComodo'
+
+/*
+ * A PLANTA APLICADA (P5, §3 e §5 do plano): o resultado puro que a store do P6 põe no mapa num passo só. As paredes
+ * da planta (`paredes.ts`), os móveis de cada cômodo e a sala com a marca `planta`. Cada cômodo com modelo é arrumado
+ * pelo `arranjar` comum, no recorte dele (`recorteDoComodo.ts`), com o modelo e a variante do programa, uma semente
+ * própria, a sala grande desligada (nada de repetir peça para encher) e o encostado ligado. O corredor e o hall ficam
+ * sem móvel. Todo móvel leva a marca `planta` com a casa.
+ */
+
+export interface PedidoDeAplicar {
+  readonly epoca: Epoca
+  readonly padrao: PadraoDaZona
+  /** O estilo das paredes da planta (ausente = o da casa). */
+  readonly estilo?: EstiloDaParede
+}
+
+export interface ComodoMobiliado {
+  /** O índice em `PlantaGerada.comodos`. */
+  readonly indice: number
+  readonly recorte: GradeDaSala
+  readonly arranjo: Arranjo
+  /** Os ids dos móveis do cômodo em `PlantaAplicada.moveis`. */
+  readonly moveis: readonly string[]
+}
+
+export interface PlantaAplicada {
+  readonly paredes: readonly Wall[]
+  /** O id da parede de cada porta da planta, na ordem de `PlantaGerada.portas`. */
+  readonly portas: readonly string[]
+  readonly moveis: readonly Prop[]
+  /** A sala com a marca da planta. */
+  readonly sala: Region
+  readonly comodos: readonly ComodoMobiliado[]
+}
+
+/** A semente de cada cômodo: a mesma planta dá os mesmos móveis; o molde de `casaInteira.ts`. */
+const sementeDoComodo = (semente: number, k: number): number => semente * 97 + k * 13 + 1
+
+/**
+ * Aplica a planta na casa: `grade` é a da casa sem as paredes da planta (a mesma em que a planta foi gerada). Devolve
+ * `null` se a sala não existe no mapa.
+ */
+export function aplicarPlanta(mapa: MapaDaGrade, grade: GradeDaSala, planta: PlantaGerada, pedido: PedidoDeAplicar, novoId: () => string): PlantaAplicada | null {
+  const sala = mapa.regions.find((r) => r.id === grade.salaId)
+  if (sala === undefined) return null
+  const estilo = pedido.estilo === 'padrao' ? {} : estiloDaCasa(mapa.walls, grade.salaId)
+  const { paredes, portas } = paredesDaPlanta(grade, planta, grade.salaId, novoId, estilo)
+  const moveis: Prop[] = []
+  const comodos: ComodoMobiliado[] = []
+  planta.comodos.forEach((c, k) => {
+    const modelo = c.comodo.modelo === null ? undefined : modeloDeInterior(c.comodo.modelo)
+    if (modelo === undefined) return
+    const recorte = recorteDoComodo(grade, planta, k)
+    const arranjo = arranjar(recorte, modelo, {
+      epoca: pedido.epoca,
+      padrao: pedido.padrao,
+      semente: sementeDoComodo(planta.semente, k),
+      variante: c.comodo.variante,
+      salaGrande: { ligada: false },
+      encostado: { tapeteSob: true, bancadaEmLinha: true },
+    })
+    const ids: string[] = []
+    for (const peca of arranjo.pecas) {
+      const movel: Prop = { ...movelDaPeca(peca, mapa.grid, novoId(), grade.piso), planta: { casa: grade.salaId } }
+      moveis.push(movel)
+      ids.push(movel.id)
+    }
+    comodos.push({ indice: k, recorte, arranjo, moveis: ids })
+  })
+  return { paredes, portas, moveis, sala: { ...sala, planta: planta.marca }, comodos }
+}
