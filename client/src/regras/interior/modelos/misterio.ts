@@ -22,17 +22,38 @@ export const DELEGACIA: ModeloDeInterior = {
       candidatos: [{ tipo: 'mesaDoCarcereiro', epoca: 'medieval' }, { tipo: 'mesaComComputador', epoca: 'moderno' }],
       cadeiras: { candidatos: [{ tipo: 'cadeira', epoca: 'medieval' }, { tipo: 'cadeiraGiratoria', epoca: 'moderno' }], min: 1, max: 1 },
     },
+    // A revisão da folha (I2): o posto estava vazio, com a cadeira do carcereiro sozinha no chão. Agora tem a mesa
+    // dos guardas com banquetas no meio (o jogo de dados da ronda), a arma na parede, o baú e, no grande, a armadura.
+    {
+      id: 'mesaDosGuardas',
+      papel: 'mesaComCadeiras',
+      onde: { em: 'meio' },
+      quantas: { min: 0, max: 1, porCasas: 18 },
+      obrigatoria: false,
+      candidatos: [{ tipo: 'mesa', padroes: ['rico', 'medio'] }, { tipo: 'mesaDeCaixote', padroes: ['pobre'] }],
+      cadeiras: { candidatos: [{ tipo: 'banqueta' }], min: 2, max: 4 },
+    },
+    {
+      id: 'armas',
+      papel: 'armario',
+      onde: { em: 'parede' },
+      quantas: { min: 0, max: 1, porCasas: 10 },
+      obrigatoria: false,
+      candidatos: [{ tipo: 'suporteDeArmas', epoca: 'medieval' }, { tipo: 'armarioDeFerro', epoca: 'moderno' }],
+    },
     {
       id: 'espera',
       papel: 'assento',
       onde: { em: 'parede' },
-      quantas: { min: 0, max: 2, porCasas: 10 },
+      quantas: { min: 0, max: 2, porCasas: 14 },
       obrigatoria: false,
       candidatos: [{ tipo: 'bancoCorrido' }, { tipo: 'bancoDePedra', epoca: 'medieval', padroes: ['pobre'] }],
     },
-    { id: 'armas', papel: 'armario', onde: { em: 'parede' }, quantas: { min: 0, max: 1, porCasas: 12 }, obrigatoria: false, candidatos: [{ tipo: 'armarioDeFerro' }] },
+    { id: 'bau', papel: 'guarda', onde: { em: 'parede' }, quantas: { min: 0, max: 1, porCasas: 15 }, obrigatoria: false, candidatos: [{ tipo: 'bauDeFerro' }] },
+    { id: 'armadura', papel: 'armario', onde: { em: 'canto' }, quantas: { min: 0, max: 1, porCasas: 24 }, obrigatoria: false, padroes: ['rico', 'medio'], candidatos: [{ tipo: 'manequimComArmadura', epoca: 'medieval' }] },
+    { id: 'braseiro', papel: 'fogo', onde: { em: 'canto' }, quantas: { min: 0, max: 1, porCasas: 30 }, obrigatoria: false, candidatos: [{ tipo: 'braseiro', epoca: 'medieval' }] },
     { id: 'chaves', papel: 'enfeite', onde: { em: 'parede' }, quantas: { min: 0, max: 1, porCasas: 9 }, obrigatoria: false, candidatos: [{ tipo: 'quadroDeChaves' }] },
-    { id: 'avisos', papel: 'enfeite', onde: { em: 'parede' }, quantas: { min: 0, max: 1, porCasas: 14 }, obrigatoria: false, candidatos: [{ tipo: 'quadroDeAvisos' }] },
+    { id: 'avisos', papel: 'enfeite', onde: { em: 'parede' }, quantas: { min: 0, max: 1, porCasas: 14 }, obrigatoria: false, candidatos: [{ tipo: 'quadroDeAvisos' }, { tipo: 'cartazDeProcurado' }] },
   ],
 }
 

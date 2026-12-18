@@ -99,6 +99,9 @@ export const DEPOSITO: ModeloDeInterior = {
       obrigatoria: true,
       candidatos: [{ tipo: 'prateleiraDeDeposito' }],
     },
+    // Os barris antes dos caixotes (revisão da folha, I2): os caixotes de parede tomavam os cantos e o barril nunca
+    // entrava; o depósito era só prateleira e caixote.
+    { id: 'barris', papel: 'guarda', onde: { em: 'canto' }, quantas: { min: 0, max: 4, porCasas: 8 }, obrigatoria: false, candidatos: [{ tipo: 'barril' }] },
     {
       id: 'caixotes',
       papel: 'guarda',
@@ -107,7 +110,6 @@ export const DEPOSITO: ModeloDeInterior = {
       obrigatoria: false,
       candidatos: [{ tipo: 'caixa' }, { tipo: 'pilhaDeCaixas', padroes: ['rico', 'medio'] }],
     },
-    { id: 'barris', papel: 'guarda', onde: { em: 'canto' }, quantas: { min: 0, max: 4, porCasas: 8 }, obrigatoria: false, candidatos: [{ tipo: 'barril' }] },
     { id: 'sacos', papel: 'guarda', onde: { em: 'parede' }, quantas: { min: 0, max: 3, porCasas: 10 }, obrigatoria: false, candidatos: [{ tipo: 'sacosDeGrao', epoca: 'medieval' }, { tipo: 'caixa', epoca: 'moderno' }] },
   ],
 }

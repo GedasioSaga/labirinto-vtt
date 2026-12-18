@@ -74,22 +74,18 @@ export const SALA_DE_ESTAR: ModeloDeInterior = {
         { tipo: 'bancoCorrido', padroes: ['pobre'] },
       ],
     },
-    {
-      id: 'poltrona',
-      papel: 'assento',
-      onde: { em: 'parede' },
-      quantas: { min: 0, max: 2, porCasas: 10 },
-      obrigatoria: false,
-      padroes: ['rico', 'medio'],
-      candidatos: [{ tipo: 'poltrona' }],
-    },
+    // A revisão da folha (I2): as poltronas ladeiam o sofá, na mesma parede, em vez de se espalharem pelas paredes;
+    // a mesinha e o tapete ficam na frente dele. É o canto de sentar de uma sala, e o meio da sala fica livre.
+    { id: 'poltronaDireita', papel: 'assento', onde: { em: 'junto', de: 'assento', lado: 'leste' }, quantas: { min: 0, max: 1, porCasas: 10 }, obrigatoria: false, padroes: ['rico', 'medio'], candidatos: [{ tipo: 'poltrona' }] },
+    { id: 'poltronaEsquerda', papel: 'assento', onde: { em: 'junto', de: 'assento', lado: 'oeste' }, quantas: { min: 0, max: 1, porCasas: 16 }, obrigatoria: false, padroes: ['rico', 'medio'], candidatos: [{ tipo: 'poltrona' }] },
     {
       id: 'mesa',
       papel: 'mesaComCadeiras',
-      onde: { em: 'meio' },
+      onde: { em: 'junto', de: 'assento', lado: 'sul' },
       quantas: { min: 0, max: 1, porCasas: 12 },
       obrigatoria: false,
-      candidatos: [{ tipo: 'mesaQuadrada', padroes: ['rico', 'medio'] }, { tipo: 'mesaRedonda', padroes: ['rico', 'medio'] }, { tipo: 'mesaDeCaixote', padroes: ['pobre'] }],
+      // Sem a mesa redonda: ela tem 1,25 casa e o arranjo a encosta no lado de lá do bloco de 2x2, longe do sofá.
+      candidatos: [{ tipo: 'mesaQuadrada', padroes: ['rico', 'medio'] }, { tipo: 'mesaDeCaixote', padroes: ['pobre'] }],
     },
     {
       id: 'estante',
@@ -100,9 +96,18 @@ export const SALA_DE_ESTAR: ModeloDeInterior = {
       padroes: ['rico', 'medio'],
       candidatos: [{ tipo: 'estanteDeLivros' }],
     },
-    { id: 'lareira', papel: 'fogo', onde: { em: 'parede' }, quantas: { min: 0, max: 1, porCasas: 20 }, obrigatoria: false, padroes: ['rico'], candidatos: [{ tipo: 'lareira', epoca: 'medieval' }] },
+    // A lareira dá a cara de sala à casa medieval de padrão médio também (antes, só a rica).
+    { id: 'lareira', papel: 'fogo', onde: { em: 'parede' }, quantas: { min: 0, max: 1, porCasas: 20 }, obrigatoria: false, padroes: ['rico', 'medio'], candidatos: [{ tipo: 'lareira', epoca: 'medieval' }] },
     { id: 'piano', papel: 'enfeite', onde: { em: 'parede' }, quantas: { min: 0, max: 1, porCasas: 30 }, obrigatoria: false, padroes: ['rico'], candidatos: [{ tipo: 'piano' }] },
-    { id: 'tapete', papel: 'enfeite', onde: { em: 'meio' }, quantas: { min: 0, max: 1, porCasas: 12 }, obrigatoria: false, padroes: ['rico', 'medio'], candidatos: [{ tipo: 'tapete' }] },
+    // O tapete só a partir de 20 casas (na sala pequena ele cobria o chão todo) e, no pobre, a esteira de palha.
+    {
+      id: 'tapete',
+      papel: 'enfeite',
+      onde: { em: 'junto', de: 'assento', lado: 'sul' },
+      quantas: { min: 0, max: 1, porCasas: 20 },
+      obrigatoria: false,
+      candidatos: [{ tipo: 'tapete', padroes: ['rico', 'medio'] }, { tipo: 'esteiraDePalha', padroes: ['pobre'] }],
+    },
     { id: 'vaso', papel: 'enfeite', onde: { em: 'canto' }, quantas: { min: 0, max: 2, porCasas: 16 }, obrigatoria: false, padroes: ['rico', 'medio'], candidatos: [{ tipo: 'vaso' }] },
   ],
 }
@@ -134,7 +139,8 @@ export const COZINHA: ModeloDeInterior = {
       id: 'mesa',
       papel: 'mesaComCadeiras',
       onde: { em: 'meio' },
-      quantas: { min: 1, max: 2, porCasas: 24 },
+      // A segunda mesa só na cozinha grande (45 casas): na de 6x5 ela ia parar num canto, colada na parede.
+      quantas: { min: 1, max: 2, porCasas: 45 },
       obrigatoria: false,
       candidatos: [{ tipo: 'mesa', padroes: ['rico', 'medio'] }, { tipo: 'mesaQuadrada', padroes: ['medio'] }, { tipo: 'mesaDeCaixote', padroes: ['pobre'] }],
       cadeiras: {
@@ -179,15 +185,17 @@ export const BANHEIRO: ModeloDeInterior = {
         { tipo: 'banheira', epoca: 'medieval', padroes: ['rico', 'medio'] },
         { tipo: 'tinaDeMadeira', epoca: 'medieval', padroes: ['pobre'] },
         { tipo: 'banheiraModerna', epoca: 'moderno' },
+        { tipo: 'boxDeChuveiro', epoca: 'moderno', padroes: ['medio', 'pobre'] },
       ],
     },
+    // A revisão da folha (I2): no medieval, o lavatório com jarro (a pia é a da cozinha).
     {
       id: 'pia',
       papel: 'banheiro',
       onde: { em: 'parede' },
       quantas: { min: 0, max: 1, porCasas: 4 },
       obrigatoria: false,
-      candidatos: [{ tipo: 'pia', epoca: 'medieval' }, { tipo: 'gabineteDeBanheiro', epoca: 'moderno' }],
+      candidatos: [{ tipo: 'lavatorioComJarro', epoca: 'medieval' }, { tipo: 'gabineteDeBanheiro', epoca: 'moderno' }],
     },
     {
       id: 'armario',
@@ -196,8 +204,20 @@ export const BANHEIRO: ModeloDeInterior = {
       quantas: { min: 0, max: 1, porCasas: 9 },
       obrigatoria: false,
       padroes: ['rico', 'medio'],
-      candidatos: [{ tipo: 'armarioDeBanheiro' }, { tipo: 'prateleiraDeToalhas' }],
+      candidatos: [{ tipo: 'prateleiraDeToalhas' }, { tipo: 'armarioDeBanheiro', epoca: 'moderno' }],
     },
-    { id: 'tapete', papel: 'enfeite', onde: { em: 'meio' }, quantas: { min: 0, max: 1, porCasas: 6 }, obrigatoria: false, padroes: ['rico', 'medio'], candidatos: [{ tipo: 'tapeteDeBanheiro' }] },
+    // O tapete na frente da banheira (antes ficava solto no meio do chão); sem banheira, não entra.
+    { id: 'tapete', papel: 'enfeite', onde: { em: 'junto', de: 'banho', lado: 'sul' }, quantas: { min: 0, max: 1, porCasas: 6 }, obrigatoria: false, padroes: ['rico', 'medio'], candidatos: [{ tipo: 'tapeteDeBanheiro' }] },
+    // O balde de encher a banheira, ao lado dela; o biombo e o cesto de roupa enchem o banheiro grande.
+    { id: 'balde', papel: 'guarda', onde: { em: 'junto', de: 'banho', lado: 'leste' }, quantas: { min: 0, max: 1, porCasas: 10 }, obrigatoria: false, candidatos: [{ tipo: 'balde', epoca: 'medieval' }] },
+    { id: 'biombo', papel: 'armario', onde: { em: 'parede' }, quantas: { min: 0, max: 1, porCasas: 16 }, obrigatoria: false, padroes: ['rico', 'medio'], candidatos: [{ tipo: 'biombo', epoca: 'medieval' }] },
+    {
+      id: 'cesto',
+      papel: 'guarda',
+      onde: { em: 'canto' },
+      quantas: { min: 0, max: 1, porCasas: 14 },
+      obrigatoria: false,
+      candidatos: [{ tipo: 'cestoDeVime', epoca: 'medieval' }, { tipo: 'cestoDeRoupa', epoca: 'moderno' }],
+    },
   ],
 }

@@ -21,8 +21,7 @@ export const FERRARIA: ModeloDeInterior = {
       obrigatoria: false,
       candidatos: [{ tipo: 'bancadaDeFerramentas', epoca: 'medieval' }],
     },
-    { id: 'agua', papel: 'guarda', onde: { em: 'junto', de: 'bigorna' }, quantas: { min: 0, max: 1, porCasas: 6 }, obrigatoria: false, candidatos: [{ tipo: 'balde', epoca: 'medieval' }] },
-    { id: 'barril', papel: 'guarda', onde: { em: 'canto' }, quantas: { min: 0, max: 2, porCasas: 12 }, obrigatoria: false, candidatos: [{ tipo: 'barril', epoca: 'medieval' }] },
+    { id: 'agua', papel: 'guarda', onde: { em: 'junto', de: 'bigorna' }, quantas: { min: 0, max: 1, porCasas: 6 }, obrigatoria: false, candidatos: [{ tipo: 'balde', epoca: 'medieval' }] },    { id: 'barril', papel: 'guarda', onde: { em: 'canto' }, quantas: { min: 0, max: 2, porCasas: 12 }, obrigatoria: false, candidatos: [{ tipo: 'barril', epoca: 'medieval' }] },
     { id: 'lenha', papel: 'guarda', onde: { em: 'parede' }, quantas: { min: 0, max: 1, porCasas: 16 }, obrigatoria: false, candidatos: [{ tipo: 'troncos', epoca: 'medieval' }] },
   ],
 }
@@ -72,15 +71,29 @@ export const TEMPLO: ModeloDeInterior = {
   principal: 'altar',
   pecas: [
     { id: 'altar', papel: 'altar', onde: { em: 'parede', porta: 'longe' }, quantas: { min: 1, max: 1 }, obrigatoria: true, candidatos: [{ tipo: 'altar' }] },
+    // A revisão da folha (I2). Cada banco tenta o de capela (2x2) e, se não cabe, o banco corrido (2 casas de largo,
+    // meia de fundo): a sala redonda e a da porta secreta, onde o de capela só cabia de um lado, enchem a fila com o
+    // corrido. Os candidatos levam época para o sorteio não pular o de capela (o da época vem antes do `ambas`).
+    // Sem banqueta: ela enchia as frestas do templo grande de banquinhos soltos. No de 4x3 e no de 2x2 nenhum banco
+    // de 2 casas cabe ao lado do corredor do meio (ou não sobra fila depois do altar): o templo pequeno é um oratório,
+    // altar e velas, e por isso o mínimo é 0 (sem banco não é falta).
     {
       id: 'bancos',
       papel: 'assento',
       onde: { em: 'fileira' },
-      quantas: { min: 2, max: 10, porCasas: 6 },
+      quantas: { min: 0, max: 10, porCasas: 6 },
       obrigatoria: false,
-      candidatos: [{ tipo: 'bancosDeCapela', padroes: ['rico', 'medio'] }, { tipo: 'bancoCorrido', padroes: ['pobre'] }],
+      candidatos: [
+        { tipo: 'bancosDeCapela', epoca: 'medieval', padroes: ['rico', 'medio'] },
+        { tipo: 'bancosDeCapela', epoca: 'moderno', padroes: ['rico', 'medio'] },
+        { tipo: 'bancoCorrido', epoca: 'medieval', padroes: ['pobre'] },
+        { tipo: 'bancoCorrido', epoca: 'moderno', padroes: ['pobre'] },
+        { tipo: 'bancoCorrido' },
+      ],
     },
     { id: 'velas', papel: 'enfeite', onde: { em: 'junto', de: 'altar' }, quantas: { min: 0, max: 2, porCasas: 10 }, obrigatoria: false, candidatos: [{ tipo: 'velasEOferendas' }] },
+    // As estátuas nos cantos do fundo, dos lados do altar.
+    { id: 'estatua', papel: 'enfeite', onde: { em: 'canto', porta: 'longe' }, quantas: { min: 0, max: 2, porCasas: 15 }, obrigatoria: false, padroes: ['rico', 'medio'], candidatos: [{ tipo: 'estatua' }] },
     { id: 'candelabro', papel: 'enfeite', onde: { em: 'canto' }, quantas: { min: 0, max: 2, porCasas: 20 }, obrigatoria: false, padroes: ['rico'], candidatos: [{ tipo: 'candelabroDeChao' }] },
   ],
 }
