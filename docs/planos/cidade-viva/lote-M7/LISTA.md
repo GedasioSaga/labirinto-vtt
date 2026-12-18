@@ -33,7 +33,9 @@ volta 2 são DECISÃO DO CLAUDE, para o lote virar investigação e não cenári
   - A fita, as pegadas e a marca de arrasto entram **duas vezes** no pedido: com a largura da lista e com largura 4,
     para provar que esticam.
 - **Opção que muda o desenho** (o número, a tela acesa, o brilho): o desenho é uma função que recebe o valor, e o
-  arquivo exporta também um registro com os casos da folha. O pedido aponta para o caso: `"exporta": "<registro>.um"`,
+  arquivo exporta também um registro com os casos da folha. Cada caso é um `MontarMovel` pronto, e não um valor:
+  `um: montarMarcador(1)`, tipado `Readonly<Record<'um' | 'sete' | 'vinte', MontarMovel>>`. O kit só aceita função
+  montadora (`folhaDeObjetosNovos.test.ts:186-190`), e o mesmo vale para `{ apagada, acesa }`. O pedido aponta para o caso: `"exporta": "<registro>.um"`,
   como as versões do registro (`folhaDeObjetosNovos.testkit.ts:66`, "versoesDoBau.aberto"). A opção na ficha é do
   integrador; o desenhista só expõe a entrada.
 - **Peça que estica** segue a cerca de ferro (`lib/mobilia/pecasNovas.ts:330-332`): corre pelo lado maior e,
@@ -81,8 +83,10 @@ volta 2 são DECISÃO DO CLAUDE, para o lote virar investigação e não cenári
    casa; chão: sim. Época: moderno. Categoria: Perícia e laboratório. Desenho: nasce invisível; com o brilho ligado
    (opção liga/desliga do mestre), uma mancha de respingos e de pano passado em azul-esverdeado claro, com a borda
    mais acesa que o meio. É brilho pintado, sem luz em volta. Função que recebe o ligado, mais o registro
-   `{ apagada, acesa }`; a folha mostra os dois. Se o portão da folha reprovar a apagada por estar vazia, a folha
-   mostra só a acesa e o desenhista avisa.
+   `{ apagada, acesa }`. O pedido da folha leva SÓ `manchaDeLuminol.acesa`: a apagada é vazia, e cena vazia dá
+   `limitesDaCena` com Infinity (`motor.ts:670-676`) e altura NaN no lado a lado (`folhaDeObjetosNovos.test.ts:367-375`),
+   o que pode quebrar a folha inteira da pasta. O desenhista confere à parte que a apagada é vazia
+   (`cena.partes.length === 0`) e relata. O celular apagado não é vazio e entra normal nos dois casos.
 9. **Pistola no chão** (`pistolaNoChao`). A arma largada na cena. Tamanho: 0,35 x 0,25 casa; chão: sim. Época:
    moderno. Categoria: Perícia e laboratório. Desenho: pistola preta fosca deitada de lado, genérica (sem modelo nem
    marca que se reconheça), cano apontando para um canto e um brilho leve no ferrolho.
