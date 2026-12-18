@@ -1,0 +1,95 @@
+import { useId } from 'react'
+import { TETO_DE_PECAS, type QuantidadeDoInterior } from '../../regras/interior/arranjo'
+import { FAIXA_DA_PORTA } from '../../regras/interior/faixaLivre'
+import { Toggle } from '../Toggle'
+import { ajustesDeFabrica, type AjustesDoArranjo as Ajustes } from './escolhaLembrada'
+import * as R from './rotulosDoInterior'
+
+interface Props {
+  ajustes: Ajustes
+  onMudar: (mudanca: Partial<Ajustes>) => void
+}
+
+/**
+ * OS AJUSTES DO ARRANJO (PARTE-4, "Efeitos e opções"): a faixa livre da porta, a quantidade, os enfeites e o teto de
+ * peças. Cada efeito liga e desliga e tem valor; mudar um refaz o modelo aberto e as miniaturas. Fechada, a seção diz
+ * em uma linha como está (o mestre sabe sem abrir).
+ */
+export function AjustesDoArranjo({ ajustes, onMudar }: Props) {
+  const idDaFaixa = useId()
+  const idDaFaixaDica = useId()
+  const idDaQuantidade = useId()
+  const idDosEnfeites = useId()
+  const idDoTeto = useId()
+  return (
+    <details className="lb-interior__ajustes">
+      <summary>
+        <span className="lb-label">{R.AJUSTES}</span>
+        <span className="lb-interior__resumo">{ajustesDeFabrica(ajustes) ? R.AJUSTES_DE_FABRICA : R.resumoDosAjustes(ajustes)}</span>
+      </summary>
+      <div className="lb-interior__ajustes-corpo">
+        <div className="lb-field">
+          <Toggle label={R.FAIXA_LIVRE} checked={ajustes.faixaLigada} describedBy={idDaFaixaDica} onChange={(faixaLigada) => onMudar({ faixaLigada })} />
+          <p id={idDaFaixaDica} className="lb-field__hint">
+            {R.DICA_DA_FAIXA}
+          </p>
+          <div className="lb-regua-da-chave" data-apagada={ajustes.faixaLigada ? undefined : ''}>
+            <div className="lb-section__row">
+              <label className="lb-label" htmlFor={idDaFaixa}>
+                {R.LARGURA_DA_FAIXA}
+              </label>
+              <span className="lb-num">{R.casas(ajustes.faixaCasas)}</span>
+            </div>
+            <input
+              id={idDaFaixa}
+              className="lb-range"
+              type="range"
+              min={FAIXA_DA_PORTA.minimo}
+              max={FAIXA_DA_PORTA.maximo}
+              step={1}
+              value={ajustes.faixaCasas}
+              disabled={!ajustes.faixaLigada}
+              onChange={(e) => onMudar({ faixaCasas: Number(e.target.value) })}
+            />
+          </div>
+        </div>
+        <div className="lb-field">
+          <span id={idDaQuantidade} className="lb-label">
+            {R.ROTULO_DA_QUANTIDADE}
+          </span>
+          <div className="lb-seg" role="radiogroup" aria-labelledby={idDaQuantidade}>
+            {R.QUANTIDADES.map((q: QuantidadeDoInterior) => (
+              <button key={q} type="button" role="radio" aria-checked={ajustes.quantidade === q} className="lb-seg__option" onClick={() => onMudar({ quantidade: q })}>
+                {R.NOME_DA_QUANTIDADE[q]}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="lb-field">
+          <Toggle label={R.ENFEITES} checked={ajustes.enfeites} describedBy={idDosEnfeites} onChange={(enfeites) => onMudar({ enfeites })} />
+          <p id={idDosEnfeites} className="lb-field__hint">
+            {R.DICA_DOS_ENFEITES}
+          </p>
+        </div>
+        <div className="lb-field">
+          <div className="lb-section__row">
+            <label className="lb-label" htmlFor={idDoTeto}>
+              {R.TETO}
+            </label>
+            <span className="lb-num">{ajustes.teto}</span>
+          </div>
+          <input
+            id={idDoTeto}
+            className="lb-range"
+            type="range"
+            min={TETO_DE_PECAS.minimo}
+            max={TETO_DE_PECAS.maximo}
+            step={1}
+            value={ajustes.teto}
+            onChange={(e) => onMudar({ teto: Number(e.target.value) })}
+          />
+        </div>
+      </div>
+    </details>
+  )
+}

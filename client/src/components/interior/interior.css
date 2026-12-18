@@ -1,8 +1,10 @@
 /* OS INTERIORES PRONTOS (Cidade viva, parte 4, I3): a ficha Interior da sala e a escolha do modelo. Arquivo próprio,
-   fora do main.css. O visual fino fica com o designer; aqui, o mínimo para a escolha caber no painel. */
+   fora do main.css. Só tokens (`theme.ts`): nenhuma cor, sombra ou curva solta. */
 .lb-interior {
+  /* Ancora o texto só do leitor de tela (.lb-sr-only) do "sugerido". */
+  position: relative;
   display: grid;
-  gap: var(--lb-space-2);
+  gap: var(--lb-space-3);
 }
 
 .lb-interior .lb-seg__option {
@@ -10,46 +12,355 @@
   overflow-wrap: anywhere;
 }
 
-/* O modelo sugerido (o primeiro) leva o fio de latão do botão escolhido, mais fraco. */
-.lb-interior__modelos .lb-seg__option[data-sugerido='sim'] {
-  box-shadow: inset 0 -2px 0 var(--lb-color-line);
+/* ------------------------------------------------------------ cartões de modelo */
+
+/* O cartão é a pastilha do segmented em grade, com a miniatura em cima do nome. O aperto é o do .lb-btn (3%, 110 ms):
+   um retorno de clique só no app inteiro. */
+.lb-interior__modelos .lb-interior__cartao {
+  justify-content: flex-start;
+  gap: var(--lb-space-1);
+  padding: var(--lb-space-1) var(--lb-space-1) var(--lb-space-2);
+  transition:
+    background var(--lb-motion-fast) var(--lb-motion-ease),
+    border-color var(--lb-motion-fast) var(--lb-motion-ease),
+    color var(--lb-motion-fast) var(--lb-motion-ease),
+    transform var(--lb-motion-fast) var(--lb-motion-ease);
+}
+
+.lb-interior__modelos .lb-interior__cartao:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* A moldura da miniatura: todas na mesma proporção, a sala encaixa dentro (`preserveAspectRatio`). */
+.lb-interior__quadro {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--lb-radius-sm);
+  background: var(--lb-color-ink);
+  box-shadow: inset 0 0 0 1px var(--lb-color-line);
+}
+
+.lb-interior__cartao[aria-checked='true'] .lb-interior__quadro {
+  box-shadow: inset 0 0 0 1px var(--lb-gr-filete-latao);
+}
+
+/* O sugerido para esta sala: o ponto de latão no canto, o mesmo da legenda acima dos cartões. */
+.lb-interior__cartao[data-sugerido='sim'] .lb-interior__quadro::after,
+.lb-interior__ponto {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--lb-radius-full);
+  background: var(--lb-color-brass);
+}
+
+.lb-interior__cartao[data-sugerido='sim'] .lb-interior__quadro::after {
+  content: '';
+  position: absolute;
+  top: var(--lb-space-1);
+  right: var(--lb-space-1);
+  box-shadow: 0 0 0 2px var(--lb-color-ink);
+}
+
+/* O modelo que não cabe nesta sala: a miniatura fica só com o chão e diz isso por cima. */
+.lb-interior__nao-cabe {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--lb-space-2);
+  text-align: center;
+  white-space: normal;
+  line-height: 1.15;
+  font-size: var(--lb-font-size-xs);
+  color: var(--lb-color-parchment-dim);
+}
+
+.lb-interior__quadro[data-nao-cabe] .lb-miniatura {
+  opacity: 0.45;
+}
+
+.lb-interior__nome {
+  line-height: var(--lb-font-leading-tight);
+  text-align: center;
+  hyphens: auto;
+}
+
+/* O nome do arranjo sorteado (as variantes por modelo): menor e mais apagado que o nome do modelo. */
+.lb-interior__variante {
+  font-size: var(--lb-font-size-xs);
+  font-weight: var(--lb-font-weight-regular);
+  line-height: var(--lb-font-leading-tight);
+  color: var(--lb-color-parchment-faint);
+  text-align: center;
+}
+
+.lb-interior__legenda {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lb-space-1);
+  font-size: var(--lb-font-size-xs);
+  color: var(--lb-color-parchment-faint);
+}
+
+.lb-interior__ponto {
+  flex: none;
+}
+
+/* ------------------------------------------------------------------ miniatura */
+
+.lb-miniatura {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.lb-miniatura__chao {
+  fill: var(--lb-gr-cartao-alto);
+}
+
+/* A sub-sala é outro cômodo: fica escura, fora do arranjo deste. */
+.lb-miniatura__sub {
+  fill: var(--lb-color-stone-sunken);
+  stroke: var(--lb-color-line-strong);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* A faixa livre (frente das portas e o caminho entre elas): o que nenhum móvel pisa. */
+.lb-miniatura__faixa {
+  fill: var(--lb-color-online);
+  fill-opacity: 0.16;
+}
+
+.lb-miniatura__parede {
+  fill: none;
+  stroke: var(--lb-color-parchment-faint);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* A porta no vermelho do mapa; a secreta, tracejada no violeta. */
+.lb-miniatura__porta {
+  stroke: var(--lb-color-ember);
+  stroke-width: 3;
+  stroke-linecap: butt;
+  vector-effect: non-scaling-stroke;
+}
+
+.lb-miniatura__porta[data-secreta] {
+  stroke: var(--lb-color-arcane);
+  stroke-dasharray: 2 2;
+}
+
+/* As peças entram juntas quando o desenho chega (uma vez por cartão; trocar um ajuste troca na hora, sem piscar). */
+.lb-miniatura__pecas {
+  opacity: 1;
+  transition: opacity var(--lb-motion-base) var(--lb-gr-ease-out);
+}
+
+@starting-style {
+  .lb-miniatura__pecas {
+    opacity: 0;
+  }
+}
+
+/* O tom de cada peça pelo papel no modelo: o retângulo cheio claro e o glifo do catálogo por cima. */
+.lb-miniatura__peca {
+  --lb-tom: var(--lb-color-parchment-dim);
+}
+
+.lb-miniatura__peca[data-tom='dormir'] {
+  --lb-tom: var(--lb-color-tide);
+}
+
+.lb-miniatura__peca[data-tom='superficie'] {
+  --lb-tom: var(--lb-color-brass);
+}
+
+.lb-miniatura__peca[data-tom='assento'] {
+  --lb-tom: var(--lb-gr-latao-1);
+}
+
+.lb-miniatura__peca[data-tom='fogo'] {
+  --lb-tom: var(--lb-color-ember);
+}
+
+.lb-miniatura__peca[data-tom='altar'] {
+  --lb-tom: var(--lb-gr-gravado-forte);
+}
+
+.lb-miniatura__peca[data-tom='agua'] {
+  --lb-tom: var(--lb-gr-metal-claro);
+}
+
+.lb-miniatura__peca[data-tom='enfeite'] {
+  --lb-tom: var(--lb-color-arcane);
+}
+
+/* O que já estava e o clique não tira: cinza, para o mestre ver que fica. */
+.lb-miniatura__peca[data-tom='fica'] {
+  --lb-tom: var(--lb-color-parchment-faint);
+}
+
+.lb-miniatura__peca rect {
+  fill: var(--lb-tom);
+  fill-opacity: 0.32;
+  stroke: var(--lb-tom);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.lb-miniatura__peca path {
+  fill: none;
+  stroke: var(--lb-tom);
+  stroke-width: 0.75;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.lb-miniatura__peca[data-chao] rect {
+  fill-opacity: 0.14;
+  stroke-opacity: 0.5;
+}
+
+.lb-miniatura__peca[data-chao] path,
+.lb-miniatura__peca[data-tom='fica'] path {
+  stroke-opacity: 0.5;
+}
+
+/* ---------------------------------------------------------- status e ações */
+
+.lb-interior__status {
+  display: grid;
+  gap: var(--lb-space-1);
+}
+
+/* Vazio, o status continua na árvore (a região viva precisa existir antes do texto) e devolve o vão da grade. */
+.lb-interior__status:empty {
+  margin-top: calc(-1 * var(--lb-space-3));
+}
+
+.lb-interior__posto {
+  margin: 0;
+  font-size: var(--lb-font-size-md);
+  font-weight: var(--lb-font-weight-medium);
+  color: var(--lb-color-parchment);
 }
 
 .lb-interior__acoes {
   display: flex;
-  gap: var(--lb-space-1);
+  gap: var(--lb-control-gap);
 }
 
 .lb-interior__acoes > .lb-btn {
   flex: 1;
+  min-width: 0;
+  padding: 0 var(--lb-space-2);
 }
+
+/* A dica das ações fica colada nelas, não no bloco seguinte. */
+.lb-interior__acoes + .lb-field__hint {
+  margin-top: calc(-1 * var(--lb-space-2));
+}
+
+/* ------------------------------------------------------------ aviso dos citados */
 
 .lb-interior__aviso {
   display: grid;
-  gap: var(--lb-space-1);
-  border-top: 1px solid var(--lb-color-line);
-  padding-top: var(--lb-space-2);
+  justify-items: start;
+  gap: var(--lb-space-2);
+  padding: var(--lb-space-2) var(--lb-space-3);
+  border: 1px solid var(--lb-gr-filete-latao);
+  border-radius: var(--lb-radius-md);
+  background: var(--lb-color-brass-soft);
+}
+
+.lb-interior__aviso-cabeca {
+  margin: 0;
+  font-size: var(--lb-font-size-sm);
+  font-weight: var(--lb-font-weight-medium);
+  color: var(--lb-color-brass);
 }
 
 .lb-interior__citados {
+  display: grid;
+  gap: var(--lb-space-1);
   margin: 0;
-  padding-left: var(--lb-space-3);
+  padding-left: var(--lb-space-4);
+  font-size: var(--lb-font-size-sm);
+  line-height: var(--lb-font-leading-normal);
+  color: var(--lb-color-parchment);
 }
+
+/* ------------------------------------------------------------ ajustes do arranjo */
+
+.lb-interior__ajustes {
+  border-top: 1px solid var(--lb-color-line);
+  padding-top: var(--lb-space-2);
+}
+
+.lb-interior__ajustes > summary {
+  cursor: pointer;
+  list-style-position: inside;
+  border-radius: var(--lb-radius-sm);
+}
+
+.lb-interior__resumo {
+  margin-left: var(--lb-space-2);
+  font-size: var(--lb-font-size-xs);
+  color: var(--lb-color-parchment-faint);
+}
+
+.lb-interior__ajustes-corpo {
+  display: grid;
+  gap: var(--lb-space-3);
+  padding-top: var(--lb-space-3);
+}
+
+/* ------------------------------------------ "Mobiliar a casa" e "todos os pisos" */
 
 .lb-interior__varios {
   display: grid;
-  gap: var(--lb-space-1);
+  gap: var(--lb-space-2);
   border-top: 1px solid var(--lb-color-line);
-  padding-top: var(--lb-space-2);
+  padding-top: var(--lb-space-3);
+}
+
+.lb-interior__subtitulo {
+  margin: 0;
+  font-size: var(--lb-font-size-md);
+  font-weight: var(--lb-font-weight-semibold);
+  color: var(--lb-color-parchment);
+}
+
+.lb-interior__linhas {
+  display: grid;
+  gap: var(--lb-space-1);
 }
 
 .lb-interior__linha {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   align-items: center;
-  gap: var(--lb-space-1);
+  gap: var(--lb-space-2);
+  font-size: var(--lb-font-size-sm);
+  color: var(--lb-color-parchment-dim);
 }
 
 .lb-interior__linha > label {
   overflow-wrap: anywhere;
+}
+
+.lb-interior__linha > .lb-input {
+  min-height: 30px;
+  padding: 0 var(--lb-space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-interior__modelos .lb-interior__cartao:active:not(:disabled) {
+    transform: none;
+  }
 }
