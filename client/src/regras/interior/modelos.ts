@@ -67,6 +67,11 @@ export type OndeFica =
       readonly lado?: LadoDoObjeto
       /** Um de cada lado da outra (os dois criados-mudos da cama): leste e oeste dela, o lado vazio primeiro. */
       readonly cadaLado?: boolean
+      /**
+       * Com `lado`: sem lugar desse lado, a peça vai a um dos dois lados que o ladeiam (o lojista atrás do balcão; o balcão
+       * sem corredor, encostado na parede, deixa o lojista ao lado dele, na mesma parede). O lado pedido vem sempre antes.
+       */
+      readonly senaoAoLado?: boolean
     }
 
 /**

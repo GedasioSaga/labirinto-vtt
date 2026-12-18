@@ -81,5 +81,7 @@ export const MEIO: OndeFica = { em: 'meio' }
 export const FILEIRA: OndeFica = { em: 'fileira' }
 export const junto = (de: string, lado?: 'norte' | 'sul' | 'leste' | 'oeste'): OndeFica => (lado === undefined ? { em: 'junto', de } : { em: 'junto', de, lado })
 export const cadaLado = (de: string): OndeFica => ({ em: 'junto', de, cadaLado: true })
+/** Atrás da outra (o lado norte, o de quem atende no balcão) e, sem lugar ali, ao lado dela: o lojista. */
+export const atrasSenaoAoLado = (de: string): OndeFica => ({ em: 'junto', de, lado: 'norte', senaoAoLado: true })
 export const defronte = (de: string, folga?: number): OndeFica => (folga === undefined ? { em: 'defronte', de } : { em: 'defronte', de, folga })
 export const oposta = (a: string, porta?: 'longe' | 'perto'): OndeFica => (porta === undefined ? { em: 'parede', oposta: a } : { em: 'parede', oposta: a, porta })

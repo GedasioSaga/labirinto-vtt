@@ -5,7 +5,8 @@ import { VARIANTES_DO_DEPOSITO } from './variantes/deposito'
 
 /*
  * OS MODELOS DO COMÉRCIO (I2): Taverna (Bar no moderno), Loja e Depósito, com o catálogo de 17/12/2026. A loja e a
- * lanchonete modernas completas chegam com o lote M2 (parte 3).
+ * lanchonete modernas completas chegam com o lote M2 (parte 3). A Loja e as variantes dela têm assento desde 18/12 (o
+ * lojista atrás do balcão; a espera perto da porta nas variantes médias e ricas): a gente de fundo senta na loja.
  */
 
 export const TAVERNA: ModeloDeInterior = {
@@ -71,6 +72,17 @@ export const LOJA: ModeloDeInterior = {
   variantes: VARIANTES_DA_LOJA,
   pecas: [
     { id: 'balcao', papel: 'balcao', onde: { em: 'parede', porta: 'perto' }, quantas: { min: 1, max: 1 }, obrigatoria: true, candidatos: [{ tipo: 'balcao' }] },
+    // O lojista senta atrás do balcão, no corredor de quem atende (sem corredor, ao lado dele, na mesma parede), e olha
+    // para ele (`regras/vida/assentos.ts`, a mesa a até 1,5 casa). Volta 1 do conselho da V2 (18/12/2026): a loja pronta
+    // não tinha assento nenhum e o Senta dizia "0 lugares".
+    {
+      id: 'lojista',
+      papel: 'assento',
+      onde: { em: 'junto', de: 'balcao', lado: 'norte', senaoAoLado: true },
+      quantas: { min: 1, max: 1 },
+      obrigatoria: true,
+      candidatos: [{ tipo: 'banqueta', epoca: 'medieval' }, { tipo: 'cadeiraGiratoria', epoca: 'moderno' }],
+    },
     {
       id: 'prateleiras',
       papel: 'estante',

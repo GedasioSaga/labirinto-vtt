@@ -69,6 +69,10 @@ const PESO_DA_OPOSTA = 4 * RUIDO
 const PESO_DO_EIXO = 2
 /** A peça "defronte" pode ficar até tantas casas além da folga pedida, perdendo a cada uma. */
 const ALEM_DA_FOLGA = 2
+/** O "junto" com `senaoAoLado`: o lado de reserva perde isto, então só entra quando o lado pedido não coube. */
+const PESO_DO_LADO_DE_RESERVA = 1000
+/** Os dois lados da peça que ladeiam cada lado (sem giro): o de reserva do "junto" com `senaoAoLado`. */
+const LADOS_AO_LADO: Readonly<Record<Lado, readonly Lado[]>> = { norte: ['leste', 'oeste'], sul: ['leste', 'oeste'], leste: ['norte', 'sul'], oeste: ['norte', 'sul'] }
 
 /**
  * Os papéis que só encostam em parede de verdade, nunca na divisa entre zonas (volta 2 do conselho, 18/12/2026: na Casa
@@ -357,7 +361,8 @@ function ladoDoBloco(b: Posicao, r: Posicao): Lado {
 /**
  * Junto de outra peça já posta: colado num lado dela, com o mesmo giro. As três beiras, da revisão de 18/12:
  * - pela frente (o lado oposto à parede) ou em volta da peça solta, ela abraça a outra e anda até a beira do MÓVEL, não
- *   só do bloco dele (`desvioAteORef`); atrás (o barril atrás do balcão), ela abraça a parede de trás;
+ *   só do bloco dele (`desvioAteORef`); atrás (o barril atrás do balcão), ela abraça a parede de trás, menos o assento
+ *   (o lojista), que abraça a outra; com `senaoAoLado`, sem lugar no lado pedido, um dos dois que o ladeiam;
  * - ao longo da parede (o criado-mudo da cama, o fole da fornalha), ela fica rente à outra e, se a outra encosta numa
  *   parede, encosta na mesma parede: nunca solta no meio do chão;
  * - `cadaLado`: um de cada lado da outra (os dois criados-mudos), o lado ainda vazio primeiro.
@@ -373,7 +378,10 @@ function juntoDe(cx: Contexto, tipo: TipoMobilia, peca: PecaDoModelo): Candidata
     : refs[Math.floor(cx.sorte() * refs.length)]
   const g = cx.e.grade
   const r = ref.pos
-  const lados = onde.cadaLado === true ? [ladoGirado('leste', r.giro), ladoGirado('oeste', r.giro)] : onde.lado === undefined ? LADOS : [ladoGirado(onde.lado, r.giro)]
+  const pedidos = onde.cadaLado === true ? [ladoGirado('leste', r.giro), ladoGirado('oeste', r.giro)] : onde.lado === undefined ? LADOS : [ladoGirado(onde.lado, r.giro)]
+  // O lado de reserva (o lojista sem corredor atrás do balcão senta ao lado dele, na mesma parede): só depois do pedido.
+  const reserva = onde.lado !== undefined && onde.senaoAoLado === true && onde.cadaLado !== true ? LADOS_AO_LADO[onde.lado].map((l) => ladoGirado(l, r.giro)) : []
+  const lados = [...pedidos, ...reserva]
   const ocupados = new Set(irmas.filter((x) => vizinhoDoBloco(x.pos, r)).map((x) => ladoDoBloco(x.pos, r)))
   const naParede = r.abraca !== undefined && encostaNoLado(g, r, r.abraca)
   const giro = r.giro
@@ -381,7 +389,9 @@ function juntoDe(cx: Contexto, tipo: TipoMobilia, peca: PecaDoModelo): Candidata
   const out: Candidata[] = []
   for (const lado of lados) {
     const paralelo = r.abraca !== undefined && (lado === r.abraca || lado === OPOSTO[r.abraca])
-    const atras = r.abraca !== undefined && lado === r.abraca
+    // O assento atrás (o lojista no corredor do balcão) abraça a outra, como pela frente: senta colado no balcão, não na
+    // parede de trás (na Casa inteira, a de trás pode ser a divisa, e a banqueta ficava solta no meio da casa).
+    const atras = r.abraca !== undefined && lado === r.abraca && peca.papel !== 'assento'
     const abraca = atras ? lado : paralelo || r.abraca === undefined ? OPOSTO[lado] : r.abraca
     const posicoes: Posicao[] = []
     if (lado === 'norte' || lado === 'sul') {
@@ -391,7 +401,7 @@ function juntoDe(cx: Contexto, tipo: TipoMobilia, peca: PecaDoModelo): Candidata
       const c = lado === 'oeste' ? r.c - cw : r.c + r.cw
       for (let l = r.l - ch + 1; l < r.l + r.ch; l += 1) posicoes.push({ c, l, cw, ch, giro, abraca })
     }
-    const vazio = onde.cadaLado === true && !ocupados.has(lado) ? 4 * RUIDO : 0
+    const vazio = (onde.cadaLado === true && !ocupados.has(lado) ? 4 * RUIDO : 0) - (pedidos.includes(lado) ? 0 : PESO_DO_LADO_DE_RESERVA)
     for (const pos of posicoes) {
       const ao = paralelo || r.abraca === undefined ? undefined : r.abraca
       const alinhada = (abraca === 'norte' && pos.l === r.l) || (abraca === 'sul' && pos.l + ch === r.l + r.ch) || (abraca === 'oeste' && pos.c === r.c) || (abraca === 'leste' && pos.c + cw === r.c + r.cw)
