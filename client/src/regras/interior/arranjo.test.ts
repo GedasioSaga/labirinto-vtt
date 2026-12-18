@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { arranjar, type Arranjo } from './arranjo'
 import { faixaLivre } from './faixaLivre'
 import { BIT_DO_LADO, cantosDoObjeto, doMundoAoQuadro, LADOS, noPoligono, vizinha, type GradeDaSala, gradeDaSala } from './gradeDaSala'
-import type { ModeloDeInterior } from './modelos'
+import { MODELOS_DE_INTERIOR, type ModeloDeInterior } from './modelos'
+import { EPOCAS, PADROES_DA_ZONA } from '../../types/mapa/epoca'
 import { formaDeL, retangulo, salaDeProva, salaSorteada, type SalaDeProva } from './salasDeProva.fixture'
 import { ehMovelDoChao } from '../../lib/doMobilia/catalogo'
 
@@ -12,61 +13,6 @@ import { ehMovelDoChao } from '../../lib/doMobilia/catalogo'
  * cobrem.
  */
 
-const QUARTO: ModeloDeInterior = {
-  id: 'quarto-de-teste',
-  nome: 'Quarto',
-  epoca: 'ambas',
-  principal: 'cama',
-  pecas: [
-    {
-      id: 'cama',
-      papel: 'cama',
-      onde: { em: 'parede', porta: 'longe' },
-      quantas: { min: 1, max: 2, porCasas: 20 },
-      obrigatoria: true,
-      candidatos: [{ tipo: 'catre' }, { tipo: 'camaDeCasal', padroes: ['rico'] }, { tipo: 'camaDeTrapos', padroes: ['pobre'] }],
-    },
-    { id: 'criado', papel: 'guarda', onde: { em: 'junto', de: 'cama', lado: 'leste' }, quantas: { min: 0, max: 1 }, obrigatoria: false, candidatos: [{ tipo: 'criadoMudo' }] },
-    { id: 'armario', papel: 'armario', onde: { em: 'parede' }, quantas: { min: 0, max: 1, porCasas: 9 }, obrigatoria: false, candidatos: [{ tipo: 'guardaRoupa' }] },
-    { id: 'bau', papel: 'guarda', onde: { em: 'canto' }, quantas: { min: 0, max: 1, porCasas: 12 }, obrigatoria: false, candidatos: [{ tipo: 'bau' }] },
-    { id: 'tapete', papel: 'enfeite', onde: { em: 'meio' }, quantas: { min: 0, max: 1, porCasas: 16 }, obrigatoria: false, candidatos: [{ tipo: 'tapete' }] },
-  ],
-}
-
-const TAVERNA: ModeloDeInterior = {
-  id: 'taverna-de-teste',
-  nome: 'Taverna',
-  epoca: 'ambas',
-  principal: 'balcao',
-  pecas: [
-    { id: 'balcao', papel: 'balcao', onde: { em: 'parede', porta: 'longe' }, quantas: { min: 1, max: 1 }, obrigatoria: true, candidatos: [{ tipo: 'balcaoDeTaverna' }, { tipo: 'balcao' }] },
-    { id: 'barris', papel: 'guarda', onde: { em: 'junto', de: 'balcao', lado: 'norte' }, quantas: { min: 0, max: 3, porCasas: 15 }, obrigatoria: false, candidatos: [{ tipo: 'barril' }] },
-    {
-      id: 'mesas',
-      papel: 'mesaComCadeiras',
-      onde: { em: 'meio' },
-      quantas: { min: 1, max: 6, porCasas: 14 },
-      obrigatoria: false,
-      candidatos: [{ tipo: 'mesa' }, { tipo: 'mesaRedonda' }, { tipo: 'mesaQuadrada' }],
-      cadeiras: { candidatos: [{ tipo: 'cadeira' }, { tipo: 'banqueta' }], min: 2, max: 4 },
-    },
-    { id: 'lareira', papel: 'fogo', onde: { em: 'parede' }, quantas: { min: 0, max: 1, porCasas: 30 }, obrigatoria: false, candidatos: [{ tipo: 'lareira' }] },
-  ],
-}
-
-const TEMPLO: ModeloDeInterior = {
-  id: 'templo-de-teste',
-  nome: 'Templo',
-  epoca: 'ambas',
-  principal: 'altar',
-  pecas: [
-    { id: 'altar', papel: 'altar', onde: { em: 'parede', porta: 'longe' }, quantas: { min: 1, max: 1 }, obrigatoria: true, candidatos: [{ tipo: 'altar' }] },
-    { id: 'bancos', papel: 'assento', onde: { em: 'fileira' }, quantas: { min: 2, max: 8, porCasas: 6 }, obrigatoria: false, candidatos: [{ tipo: 'bancosDeCapela' }, { tipo: 'bancoCorrido' }] },
-    { id: 'velas', papel: 'enfeite', onde: { em: 'junto', de: 'altar' }, quantas: { min: 0, max: 2 }, obrigatoria: false, candidatos: [{ tipo: 'velasEOferendas' }] },
-  ],
-}
-
-const MODELOS_DE_TESTE: readonly ModeloDeInterior[] = [QUARTO, TAVERNA, TEMPLO]
 
 /** As casas que o móvel cobre (a pegada encolhida 1 px, no quadro da grade). */
 function casasDoMovel(g: GradeDaSala, p: Arranjo['pecas'][number]): number[] {
@@ -140,8 +86,8 @@ function conferir(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Arranjo)
   return d
 }
 
-describe('arranjo dos interiores (I1)', () => {
-  it('teste 1, nunca bloqueia porta: 200 sementes, 3 modelos, salas de 3x3 a 20x20 e em L, de 1 a 4 portas', () => {
+describe('arranjo dos interiores (I1 e I2, os 12 modelos)', () => {
+  it('teste 1, nunca bloqueia porta: 200 sementes, 12 modelos nas 2 épocas e 3 padrões, salas de 3x3 a 20x20 e em L, de 1 a 4 portas', () => {
     const total: Defeitos = { fora: 0, sobreposta: 0, naFaixa: 0, portaSemCaminho: 0, semChegada: 0 }
     const exemplos: string[] = []
     let pecas = 0
@@ -150,8 +96,8 @@ describe('arranjo dos interiores (I1)', () => {
       const g = gradeDaSala(sala.mapa, sala.salaId)
       expect(g, sala.nome).not.toBeNull()
       if (g === null) continue
-      for (const modelo of MODELOS_DE_TESTE) {
-        const arranjo = arranjar(g, modelo, { semente })
+      for (const modelo of MODELOS_DE_INTERIOR) {
+        const arranjo = arranjar(g, modelo, { semente, epoca: EPOCAS[semente % 2], padrao: PADROES_DA_ZONA[semente % 3] })
         pecas += arranjo.pecas.length
         const d = conferir(sala, modelo, arranjo)
         for (const chave of Object.keys(total) as (keyof Defeitos)[]) total[chave] += d[chave]
@@ -160,7 +106,7 @@ describe('arranjo dos interiores (I1)', () => {
     }
     expect(exemplos).toEqual([])
     expect(total).toEqual({ fora: 0, sobreposta: 0, naFaixa: 0, portaSemCaminho: 0, semChegada: 0 })
-    expect(pecas).toBeGreaterThan(200 * 3 * 2)
+    expect(pecas).toBeGreaterThan(200 * 12 * 2)
   })
 
   it('teste 2, cabe de 3x3 a 20x20: a principal sai ou é nomeada em faltou; mesma semente, mesmo arranjo; 20x20 em até 50 ms', () => {
@@ -174,17 +120,19 @@ describe('arranjo dos interiores (I1)', () => {
     for (const sala of salas) {
       const g = gradeDaSala(sala.mapa, sala.salaId)
       if (g === null) throw new Error(sala.nome)
-      for (const modelo of MODELOS_DE_TESTE) {
-        const a = arranjar(g, modelo, { semente: 7 })
-        const temPrincipal = a.pecas.some((p) => p.peca === modelo.principal) || a.faltou.some((f) => f.peca === modelo.principal)
-        expect(temPrincipal, `${modelo.nome} na ${sala.nome}`).toBe(true)
-        expect(arranjar(g, modelo, { semente: 7 })).toEqual(a)
+      for (const modelo of MODELOS_DE_INTERIOR) {
+        for (const epoca of EPOCAS) {
+          const a = arranjar(g, modelo, { semente: 7, epoca })
+          const temPrincipal = a.pecas.some((p) => p.peca === modelo.principal) || a.faltou.some((f) => f.peca === modelo.principal)
+          expect(temPrincipal, `${modelo.nome} (${epoca}) na ${sala.nome}`).toBe(true)
+          expect(arranjar(g, modelo, { semente: 7, epoca })).toEqual(a)
+        }
       }
     }
     const grande = salas[4]
     const tempos: number[] = []
     for (let k = 0; k < 6; k += 1) {
-      for (const modelo of MODELOS_DE_TESTE) {
+      for (const modelo of MODELOS_DE_INTERIOR) {
         const t0 = performance.now()
         const g = gradeDaSala(grande.mapa, grande.salaId)
         if (g !== null) arranjar(g, modelo, { semente: k + 1 })

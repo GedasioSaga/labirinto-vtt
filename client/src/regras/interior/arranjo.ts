@@ -49,6 +49,8 @@ const FATOR_DO_PADRAO: Readonly<Record<PadraoDaZona, number>> = { rico: 1.25, me
 const TENTATIVAS_POR_PECA = 40
 /** Quanto a sorte mexe na nota de cada posição, em casas. */
 const RUIDO = 3
+/** Quanto o altar perde por casa fora do meio da parede: mais que a sorte, para o corredor do templo cair no meio. */
+const PESO_DO_MEIO_DA_PAREDE = 4
 /** Quanto vale cada casa de folga até a parede no "meio" (até 2). */
 const PESO_DA_FOLGA = 3
 
@@ -87,13 +89,25 @@ export function sorteioDaSemente(semente: number): () => number {
   }
 }
 
+/**
+ * Os candidatos da época e do padrão, na ordem de tentar: o sorteado entre os da época (falta, entre os `ambas`),
+ * depois os outros da mesma leva, depois os `ambas` (a peça que não coube tenta a menor antes de faltar). Vazio = falta
+ * tudo.
+ */
+export function candidatosEmOrdem(candidatos: readonly CandidatoDaPeca[], epoca: Epoca, padrao: PadraoDaZona, sorte: () => number): TipoMobilia[] {
+  const doPadrao = candidatos.filter((c) => c.padroes === undefined || c.padroes.includes(padrao))
+  const daEpoca = doPadrao.filter((c) => c.epoca === epoca).map((c) => c.tipo)
+  const deAmbas = doPadrao.filter((c) => c.epoca === undefined || c.epoca === 'ambas').map((c) => c.tipo)
+  const primeira = daEpoca.length > 0 ? daEpoca : deAmbas
+  if (primeira.length === 0) return []
+  const k = Math.floor(sorte() * primeira.length)
+  const ordem = [primeira[k], ...primeira.filter((_, i) => i !== k), ...(primeira === daEpoca ? deAmbas : [])]
+  return ordem.filter((t, i) => ordem.indexOf(t) === i)
+}
+
 /** O candidato da época e do padrão: o da época primeiro; falta, o `ambas`; falta tudo, nenhum. */
 export function candidatoDaPeca(candidatos: readonly CandidatoDaPeca[], epoca: Epoca, padrao: PadraoDaZona, sorte: () => number): TipoMobilia | null {
-  const doPadrao = candidatos.filter((c) => c.padroes === undefined || c.padroes.includes(padrao))
-  const daEpoca = doPadrao.filter((c) => c.epoca === epoca)
-  const lista = daEpoca.length > 0 ? daEpoca : doPadrao.filter((c) => c.epoca === undefined || c.epoca === 'ambas')
-  if (lista.length === 0) return null
-  return lista[Math.floor(sorte() * lista.length)].tipo
+  return candidatosEmOrdem(candidatos, epoca, padrao, sorte)[0] ?? null
 }
 
 interface Contexto {
@@ -170,6 +184,11 @@ function todasAsPosicoes(g: GradeDaSala, cw: number, ch: number, giro: GiroReto,
   return out
 }
 
+/** Quantas casas o meio do bloco fica do meio da parede em que encosta (o altar fica no eixo do templo). */
+function foraDoMeio(g: GradeDaSala, pos: Posicao, parede: Lado): number {
+  return parede === 'norte' || parede === 'sul' ? Math.abs(pos.c + pos.cw / 2 - g.colunas / 2) : Math.abs(pos.l + pos.ch / 2 - g.linhas / 2)
+}
+
 /** Na parede (ou no canto): as costas da peça numa parede lisa; o balcão pode deixar o corredor de quem serve atrás. */
 function naParede(cx: Contexto, tipo: TipoMobilia, peca: PecaDoModelo, corredor: boolean): Candidata[] {
   if (peca.onde.em === 'junto') return []
@@ -182,7 +201,8 @@ function naParede(cx: Contexto, tipo: TipoMobilia, peca: PecaDoModelo, corredor:
     for (const pos of todasAsPosicoes(g, cw, ch, giro, parede)) {
       if (corredor ? !temCorredorAtras(g, pos, parede) : !encostaNoLado(g, pos, parede)) continue
       if (peca.onde.em === 'canto' && !encostaNoLado(g, pos, LADOS[(LADOS.indexOf(parede) + 1) % 4]) && !encostaNoLado(g, pos, LADOS[(LADOS.indexOf(parede) + 3) % 4])) continue
-      out.push({ pos, costas: parede, nota: notaDaPorta(cx, pos, peca.onde.porta) + cx.sorte() * RUIDO })
+      const meio = peca.papel === 'altar' ? -PESO_DO_MEIO_DA_PAREDE * foraDoMeio(g, pos, parede) : 0
+      out.push({ pos, costas: parede, nota: notaDaPorta(cx, pos, peca.onde.porta) + meio + cx.sorte() * RUIDO })
     }
   }
   return out
@@ -298,7 +318,10 @@ function chegadaDa(peca: PecaDoModelo, tipo: TipoMobilia, c: Candidata, comCorre
 
 interface Item {
   readonly peca: PecaDoModelo
+  /** O tipo sorteado (o primeiro de `tipos`): é o que conta para a ordem das maiores às menores. */
   readonly tipo: TipoMobilia
+  /** Os tipos na ordem de tentar: o que não cabe passa ao seguinte antes de faltar. */
+  readonly tipos: readonly TipoMobilia[]
   readonly quantas: number
 }
 
@@ -325,8 +348,13 @@ function quantasCadeiras(peca: PecaDoModelo, opcoes: OpcoesDoArranjo): { min: nu
   return { min: c.min, max: Math.max(c.min, Math.min(c.max, Math.round(c.max * Math.min(1, fator)))) }
 }
 
-/** Uma cópia da peça: as posições na ordem da nota, até o teto de tentativas. Devolve se entrou. */
+/** Uma cópia da peça: cada tipo na ordem, até um caber. Devolve se entrou. */
 function porUma(cx: Contexto, item: Item, modelo: ModeloDeInterior, opcoes: OpcoesDoArranjo): boolean {
+  return item.tipos.some((tipo) => porUmaDoTipo(cx, { ...item, tipo }, modelo, opcoes))
+}
+
+/** Uma cópia da peça no tipo `item.tipo`: as posições na ordem da nota, até o teto de tentativas. Devolve se entrou. */
+function porUmaDoTipo(cx: Contexto, item: Item, modelo: ModeloDeInterior, opcoes: OpcoesDoArranjo): boolean {
   const chao = ehDeChao(item.tipo)
   const corredores = item.peca.papel === 'balcao' && item.peca.onde.em === 'parede' ? [true, false] : [false]
   const cadeira = item.peca.cadeiras === undefined ? null : candidatoDaPeca(item.peca.cadeiras.candidatos, opcoes.epoca ?? EPOCA_PADRAO, opcoes.padrao ?? PADRAO_PADRAO, cx.sorte)
@@ -412,12 +440,12 @@ export function arranjar(grade: GradeDaSala, modelo: ModeloDeInterior, opcoes: O
     if (peca.papel === 'enfeite' && opcoes.enfeites === false) continue
     const quantas = quantasDaPeca(peca, area, opcoes)
     if (quantas === 0) continue
-    const tipo = candidatoDaPeca(peca.candidatos, epoca, padrao, sorte)
-    if (tipo === null) {
+    const tipos = candidatosEmOrdem(peca.candidatos, epoca, padrao, sorte)
+    if (tipos.length === 0) {
       if (peca.obrigatoria || peca.quantas.min > 0) faltou.push({ peca: peca.id, motivo: 'sem-candidato' })
       continue
     }
-    itens.push({ peca, tipo, quantas })
+    itens.push({ peca, tipo: tipos[0], tipos, quantas })
   }
   let corredorMarcado = false
   for (const item of ordemDasPecas(modelo, itens)) {

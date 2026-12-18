@@ -1,0 +1,113 @@
+import type { ModeloDeInterior } from '../modelos'
+
+/*
+ * OS MODELOS DO COMÉRCIO (I2): Taverna (Bar no moderno), Loja e Depósito, com o catálogo de 17/12/2026. A loja e a
+ * lanchonete modernas completas chegam com o lote M2 (parte 3).
+ */
+
+export const TAVERNA: ModeloDeInterior = {
+  id: 'taverna',
+  nome: 'Taverna',
+  nomeNoModerno: 'Bar',
+  epoca: 'ambas',
+  principal: 'balcao',
+  pecas: [
+    {
+      id: 'balcao',
+      papel: 'balcao',
+      onde: { em: 'parede', porta: 'longe' },
+      quantas: { min: 1, max: 1 },
+      obrigatoria: true,
+      candidatos: [{ tipo: 'balcaoDeTaverna', epoca: 'medieval' }, { tipo: 'balcao' }],
+    },
+    {
+      id: 'barris',
+      papel: 'guarda',
+      onde: { em: 'junto', de: 'balcao', lado: 'norte' },
+      quantas: { min: 0, max: 3, porCasas: 15 },
+      obrigatoria: false,
+      candidatos: [{ tipo: 'barril' }],
+    },
+    {
+      id: 'mesas',
+      papel: 'mesaComCadeiras',
+      onde: { em: 'meio' },
+      quantas: { min: 1, max: 6, porCasas: 14 },
+      obrigatoria: false,
+      candidatos: [
+        { tipo: 'mesa', padroes: ['rico', 'medio'] },
+        { tipo: 'mesaRedonda', padroes: ['rico', 'medio'] },
+        { tipo: 'mesaQuadrada', padroes: ['medio'] },
+        { tipo: 'mesaDeCaixote', padroes: ['pobre'] },
+      ],
+      cadeiras: {
+        candidatos: [
+          { tipo: 'cadeira', padroes: ['medio'] },
+          { tipo: 'cadeiraDeEspaldarAlto', epoca: 'medieval', padroes: ['rico'] },
+          { tipo: 'cadeira', epoca: 'moderno', padroes: ['rico'] },
+          { tipo: 'banqueta', padroes: ['medio', 'pobre'] },
+          { tipo: 'cadeiraRemendada', padroes: ['pobre'] },
+        ],
+        min: 2,
+        max: 4,
+      },
+    },
+    { id: 'lareira', papel: 'fogo', onde: { em: 'parede' }, quantas: { min: 0, max: 1, porCasas: 30 }, obrigatoria: false, candidatos: [{ tipo: 'lareira', epoca: 'medieval' }] },
+    { id: 'jogo', papel: 'mesaComCadeiras', onde: { em: 'meio' }, quantas: { min: 0, max: 1, porCasas: 60 }, obrigatoria: false, padroes: ['rico', 'medio'], candidatos: [{ tipo: 'mesaDeJogo' }] },
+  ],
+}
+
+export const LOJA: ModeloDeInterior = {
+  id: 'loja',
+  nome: 'Loja',
+  epoca: 'ambas',
+  principal: 'balcao',
+  pecas: [
+    { id: 'balcao', papel: 'balcao', onde: { em: 'parede', porta: 'perto' }, quantas: { min: 1, max: 1 }, obrigatoria: true, candidatos: [{ tipo: 'balcao' }] },
+    {
+      id: 'prateleiras',
+      papel: 'estante',
+      onde: { em: 'parede' },
+      quantas: { min: 1, max: 6, porCasas: 7 },
+      obrigatoria: false,
+      candidatos: [{ tipo: 'prateleiraDeDeposito' }, { tipo: 'prateleiraDePotes', epoca: 'medieval' }, { tipo: 'estanteDePocoes', epoca: 'medieval', padroes: ['rico'] }],
+    },
+    {
+      id: 'caixas',
+      papel: 'guarda',
+      onde: { em: 'canto' },
+      quantas: { min: 0, max: 3, porCasas: 10 },
+      obrigatoria: false,
+      candidatos: [{ tipo: 'bau', padroes: ['rico', 'medio'] }, { tipo: 'caixa' }, { tipo: 'caixoteDePeixe', padroes: ['pobre'] }],
+    },
+    { id: 'barril', papel: 'guarda', onde: { em: 'parede' }, quantas: { min: 0, max: 2, porCasas: 14 }, obrigatoria: false, candidatos: [{ tipo: 'barril' }, { tipo: 'sacosDeGrao', epoca: 'medieval' }] },
+    { id: 'cofre', papel: 'guarda', onde: { em: 'canto', porta: 'longe' }, quantas: { min: 0, max: 1, porCasas: 20 }, obrigatoria: false, padroes: ['rico'], candidatos: [{ tipo: 'cofre' }] },
+  ],
+}
+
+export const DEPOSITO: ModeloDeInterior = {
+  id: 'deposito',
+  nome: 'Depósito',
+  epoca: 'ambas',
+  principal: 'prateleira',
+  pecas: [
+    {
+      id: 'prateleira',
+      papel: 'estante',
+      onde: { em: 'parede' },
+      quantas: { min: 1, max: 6, porCasas: 7 },
+      obrigatoria: true,
+      candidatos: [{ tipo: 'prateleiraDeDeposito' }],
+    },
+    {
+      id: 'caixotes',
+      papel: 'guarda',
+      onde: { em: 'parede' },
+      quantas: { min: 1, max: 6, porCasas: 6 },
+      obrigatoria: false,
+      candidatos: [{ tipo: 'caixa' }, { tipo: 'pilhaDeCaixas', padroes: ['rico', 'medio'] }],
+    },
+    { id: 'barris', papel: 'guarda', onde: { em: 'canto' }, quantas: { min: 0, max: 4, porCasas: 8 }, obrigatoria: false, candidatos: [{ tipo: 'barril' }] },
+    { id: 'sacos', papel: 'guarda', onde: { em: 'parede' }, quantas: { min: 0, max: 3, porCasas: 10 }, obrigatoria: false, candidatos: [{ tipo: 'sacosDeGrao', epoca: 'medieval' }, { tipo: 'caixa', epoca: 'moderno' }] },
+  ],
+}

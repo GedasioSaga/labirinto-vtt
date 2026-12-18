@@ -50,6 +50,10 @@ export interface EstadoDoArranjo {
   readonly grupos: readonly (readonly number[])[]
   /** Sem porta: a casa de onde toda chegada tem de ser alcançável (a do meio da maior área livre). */
   readonly fonte: number
+  /** Buffers da conferência de ligação, reusados a cada peça tentada. */
+  readonly alcancada: Uint8Array
+  readonly uniao: Uint8Array
+  readonly fila: Int32Array
 }
 
 /** A pegada do tipo em casas, sem giro (a de frente do catálogo). */
@@ -125,17 +129,50 @@ function alcancaPeloLado(e: EstadoDoArranjo, alcancada: Uint8Array, col: Colocad
   return false
 }
 
+/**
+ * As casas alcançadas a partir de `origem`, gravadas em `alcancada` (que é zerada antes). É a `buscaEmLargura` de
+ * `faixaLivre.ts` sem o caminho e sem alocar nada: roda a cada peça tentada, e a sala de 20x20 tem de sair em 50 ms.
+ */
+function alcancarDe(e: EstadoDoArranjo, origem: number, alcancada: Uint8Array): void {
+  const g = e.grade
+  const n = g.dentro.length
+  const colunas = g.colunas
+  alcancada.fill(0)
+  if (origem < 0 || g.dentro[origem] === 0 || e.bloqueada[origem] === 1) return
+  const fila = e.fila
+  let inicio = 0
+  let fim = 0
+  const visitar = (j: number): void => {
+    if (alcancada[j] === 1 || g.dentro[j] === 0 || e.bloqueada[j] === 1) return
+    alcancada[j] = 1
+    fila[fim] = j
+    fim += 1
+  }
+  visitar(origem)
+  while (inicio < fim) {
+    const i = fila[inicio]
+    inicio += 1
+    const barra = g.barra[i]
+    const c = i % colunas
+    if ((barra & BIT_DO_LADO.norte) === 0 && i >= colunas) visitar(i - colunas)
+    if ((barra & BIT_DO_LADO.leste) === 0 && c < colunas - 1) visitar(i + 1)
+    if ((barra & BIT_DO_LADO.sul) === 0 && i + colunas < n) visitar(i + colunas)
+    if ((barra & BIT_DO_LADO.oeste) === 0 && c > 0) visitar(i - 1)
+  }
+}
+
 /** Toda porta alcança as do grupo dela, e toda peça posta tem a chegada alcançável (de uma porta, ou da fonte). */
 export function tudoLigado(e: EstadoDoArranjo): boolean {
   const origens = e.grupos.length > 0 ? e.grupos.map((g) => g[0]) : [e.fonte]
-  const alcancada = new Uint8Array(e.grade.dentro.length)
+  const uniao = origens.length > 1 ? e.uniao : e.alcancada
+  if (origens.length > 1) uniao.fill(0)
   for (let k = 0; k < origens.length; k += 1) {
-    const busca = buscaEmLargura(e.grade, e.bloqueada, [origens[k]])
-    if (e.grupos.length > 0 && !e.grupos[k].every((i) => busca.alcancada[i] === 1)) return false
-    if (e.grupos.length === 0 && origens[k] >= 0 && busca.alcancada[origens[k]] === 0) return false
-    for (let i = 0; i < alcancada.length; i += 1) alcancada[i] |= busca.alcancada[i]
+    alcancarDe(e, origens[k], e.alcancada)
+    if (e.grupos.length > 0 && !e.grupos[k].every((i) => e.alcancada[i] === 1)) return false
+    if (e.grupos.length === 0 && origens[k] >= 0 && e.alcancada[origens[k]] === 0) return false
+    if (origens.length > 1) for (let i = 0; i < uniao.length; i += 1) uniao[i] |= e.alcancada[i]
   }
-  return e.colocadas.every((col) => col.chao || col.chegada.length === 0 || alcancaPeloLado(e, alcancada, col))
+  return e.colocadas.every((col) => col.chao || col.chegada.length === 0 || alcancaPeloLado(e, uniao, col))
 }
 
 function marcar(e: EstadoDoArranjo, col: Colocada, valor: 0 | 1): void {
@@ -204,6 +241,9 @@ export function novoEstado(g: GradeDaSala, reservada: Uint8Array): EstadoDoArran
     colocadas: [],
     grupos: gruposDasPortas(g),
     fonte: casaDoMeio(g),
+    alcancada: new Uint8Array(g.dentro.length),
+    uniao: new Uint8Array(g.dentro.length),
+    fila: new Int32Array(g.dentro.length),
   }
 }
 

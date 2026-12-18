@@ -59,7 +59,10 @@ function embaralhar<T>(lista: T[], sorte: () => number): T[] {
 export function cadeirasEmVolta(e: EstadoDoArranjo, mesa: Colocada, tipo: TipoMobilia, quantas: number, sorte: () => number): Colocada[] {
   const lados = ladosDaMesa(mesa)
   if (lados.length === 0 || quantas <= 0) return []
-  const porLado = embaralhar(lados.slice(), sorte).map((lado) => embaralhar(vagasDoLado(mesa.pos, lado, tipo), sorte))
+  // A mesa encostada (a escrivaninha, a do carcereiro) senta primeiro de frente, do lado oposto à parede.
+  const encostada = mesa.pos.abraca
+  const ordem = embaralhar(lados.slice(), sorte).sort((a, b) => Number(encostada !== undefined && b === OPOSTO[encostada]) - Number(encostada !== undefined && a === OPOSTO[encostada]))
+  const porLado = ordem.map((lado) => embaralhar(vagasDoLado(mesa.pos, lado, tipo), sorte))
   const vagas: Posicao[] = []
   for (let k = 0; porLado.some((v) => k < v.length); k += 1) for (const v of porLado) if (k < v.length) vagas.push(v[k])
   const postas: Colocada[] = []

@@ -1,6 +1,10 @@
 import type { LadoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
 import type { TipoMobilia } from '../../lib/mobilia/tipos'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
+import { BANHEIRO, COZINHA, QUARTO, SALA_DE_ESTAR } from './modelos/casa'
+import { DEPOSITO, LOJA, TAVERNA } from './modelos/comercio'
+import { CELA, DELEGACIA } from './modelos/misterio'
+import { ESCRITORIO, FERRARIA, TEMPLO } from './modelos/trabalho'
 
 /**
  * O MODELO DE INTERIOR (Cidade viva, parte 4, decisões 4 e 5): o modelo é dado, a colocação é regra. Um modelo é uma
@@ -105,4 +109,30 @@ export interface ModeloDeInterior {
   readonly pecas: readonly PecaDoModelo[]
   /** O `id` do modelo das sub-salas, quando o modelo tem um (a cela da delegacia, o quarto da estalagem). */
   readonly subSala?: string
+}
+
+/** Os 12 modelos da primeira leva (I2), na ordem dos cartões. Os dados moram em `modelos/`. */
+export const MODELOS_DE_INTERIOR: readonly ModeloDeInterior[] = [
+  QUARTO,
+  SALA_DE_ESTAR,
+  COZINHA,
+  BANHEIRO,
+  TAVERNA,
+  LOJA,
+  FERRARIA,
+  ESCRITORIO,
+  DELEGACIA,
+  CELA,
+  TEMPLO,
+  DEPOSITO,
+]
+
+/** O modelo pelo `id`, ou `undefined`. */
+export function modeloDeInterior(id: string): ModeloDeInterior | undefined {
+  return MODELOS_DE_INTERIOR.find((m) => m.id === id)
+}
+
+/** O nome do modelo na época (a Taverna vira Bar no moderno). */
+export function nomeDoModelo(modelo: ModeloDeInterior, epoca: Epoca): string {
+  return epoca === 'moderno' && modelo.nomeNoModerno !== undefined ? modelo.nomeNoModerno : modelo.nome
 }

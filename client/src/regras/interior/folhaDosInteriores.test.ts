@@ -1,0 +1,170 @@
+import { it, vi } from 'vitest'
+import type { RegionPoint } from '../../types/map'
+import { tracosDoGlifo } from '../../lib/mobilia'
+import { emPng, escrever, novaTela, type Tela } from '../../texturas/meioTermo/moveis/folhaDeContato.testkit'
+import { arranjar } from './arranjo'
+import { faixaLivre } from './faixaLivre'
+import { cantosDoObjeto, doQuadroAoMundo, girar, gradeDaSala, noQuadro } from './gradeDaSala'
+import { MODELOS_DE_INTERIOR, type PapelDaPeca } from './modelos'
+import { formaDeL, GRADE_DE_PROVA, redonda, retangulo, salaDeProva, type SalaDeProva } from './salasDeProva.fixture'
+
+/**
+ * FOLHA DE CONTATO DOS INTERIORES (I2): os 12 modelos em 7 salas (6x5, 4x3, L 8x7, girada 30°, redonda, 2x2 e com
+ * porta secreta), semente 1, Medieval e Médio. Não é teste: não reprova nada, só desenha. Cada móvel é o retângulo da
+ * pegada, na cor do papel, com o glifo do catálogo por cima (a cabeceira do glifo é o lado das costas). A faixa livre
+ * aparece em verde; a porta, em vermelho; a secreta, em roxo. Embaixo, o modelo, a sala, as peças e o que faltou.
+ *
+ * COMO RODAR, de `C:/dev/labirinto/client`:
+ *   FOLHA_DOS_INTERIORES=1 rtk proxy npx vitest run src/regras/interior/folhaDosInteriores.test.ts
+ * (no PowerShell: `$env:FOLHA_DOS_INTERIORES='1'; ...`). Sem a variável o arquivo é pulado. Sai em
+ * `docs/design/cidade-viva/interiores.png`.
+ */
+
+/** Da pasta `client/`, de onde o vitest roda. */
+const SAIDA = '../docs/design/cidade-viva/interiores.png'
+const PEDIDO: unknown = import.meta.env.FOLHA_DOS_INTERIORES
+/** Pixels por casa na folha. */
+const PX_POR_CASA = 20
+const LARGURA_DO_QUADRO = 230
+const ALTURA_DO_DESENHO = 190
+const ALTURA_DO_TEXTO = 40
+const MARGEM = 12
+type Cor = readonly [number, number, number]
+const FUNDO: Cor = [34, 36, 40]
+const CHAO: Cor = [196, 164, 120]
+const FAIXA: Cor = [120, 200, 120]
+const PAREDE: Cor = [30, 26, 24]
+const PORTA: Cor = [210, 40, 40]
+const SECRETA: Cor = [170, 70, 210]
+const TEXTO: Cor = [235, 235, 235]
+const FALTOU: Cor = [255, 150, 120]
+const COR_DO_PAPEL: Readonly<Record<PapelDaPeca | 'cadeira', Cor>> = {
+  cama: [70, 110, 200],
+  armario: [110, 80, 55],
+  estante: [140, 100, 65],
+  guarda: [175, 135, 60],
+  mesaComCadeiras: [125, 80, 45],
+  cadeira: [225, 145, 60],
+  assento: [205, 120, 60],
+  balcao: [150, 40, 40],
+  bancada: [105, 105, 110],
+  fogo: [225, 85, 30],
+  altar: [215, 200, 120],
+  banheiro: [90, 175, 210],
+  enfeite: [110, 165, 95],
+}
+
+function pintar(t: Tela, x: number, y: number, cor: Cor, alfa = 1): void {
+  if (x < 0 || y < 0 || x >= t.largura || y >= t.altura) return
+  const d = (y * t.largura + x) * 3
+  for (let c = 0; c < 3; c += 1) t.rgb[d + c] = Math.round(cor[c] * alfa + t.rgb[d + c] * (1 - alfa))
+}
+
+function dentro(p: RegionPoint, poligono: readonly RegionPoint[]): boolean {
+  let d = false
+  for (let i = 0, j = poligono.length - 1; i < poligono.length; j = i, i += 1) {
+    const a = poligono[i]
+    const b = poligono[j]
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) d = !d
+  }
+  return d
+}
+
+function encher(t: Tela, poligono: readonly RegionPoint[], cor: Cor, alfa = 1): void {
+  const xs = poligono.map((p) => p.x)
+  const ys = poligono.map((p) => p.y)
+  for (let y = Math.floor(Math.min(...ys)); y <= Math.ceil(Math.max(...ys)); y += 1) {
+    for (let x = Math.floor(Math.min(...xs)); x <= Math.ceil(Math.max(...xs)); x += 1) if (dentro({ x: x + 0.5, y: y + 0.5 }, poligono)) pintar(t, x, y, cor, alfa)
+  }
+}
+
+function linha(t: Tela, a: RegionPoint, b: RegionPoint, cor: Cor, grossura: number, tracejada = false): void {
+  const passos = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 2))
+  const meia = Math.floor(grossura / 2)
+  for (let k = 0; k <= passos; k += 1) {
+    if (tracejada && Math.floor(k / 6) % 2 === 1) continue
+    const x = Math.round(a.x + ((b.x - a.x) * k) / passos)
+    const y = Math.round(a.y + ((b.y - a.y) * k) / passos)
+    for (let dy = -meia; dy < grossura - meia; dy += 1) for (let dx = -meia; dx < grossura - meia; dx += 1) pintar(t, x + dx, y + dy, cor)
+  }
+}
+
+/** Texto da fonte 5x7: maiúsculas sem acento. */
+function semAcento(texto: string): string {
+  return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
+}
+
+interface SalaDaFolha {
+  readonly rotulo: string
+  readonly sala: SalaDeProva
+}
+
+const SALAS: readonly SalaDaFolha[] = [
+  { rotulo: '6X5', sala: salaDeProva({ nome: '6x5', pontos: retangulo(6, 5), portas: [{ aresta: 2, casa: 2 }] }) },
+  { rotulo: '4X3', sala: salaDeProva({ nome: '4x3', pontos: retangulo(4, 3), portas: [{ aresta: 2, casa: 1 }] }) },
+  { rotulo: 'L 8X7', sala: salaDeProva({ nome: 'L', pontos: formaDeL(8, 7), portas: [{ aresta: 5, casa: 2 }, { aresta: 3, casa: 1 }] }) },
+  { rotulo: 'GIRADA 30', sala: salaDeProva({ nome: 'girada', pontos: retangulo(7, 5), portas: [{ aresta: 2, casa: 3 }], giro: 30 }) },
+  { rotulo: 'REDONDA', sala: salaDeProva({ nome: 'redonda', pontos: redonda(3.5, 16), portas: [{ aresta: 4, casa: 0 }] }) },
+  { rotulo: '2X2', sala: salaDeProva({ nome: '2x2', pontos: retangulo(2, 2), portas: [{ aresta: 2, casa: 0 }] }) },
+  { rotulo: 'SECRETA', sala: salaDeProva({ nome: 'secreta', pontos: retangulo(6, 5), portas: [{ aresta: 2, casa: 1 }, { aresta: 1, casa: 2, secreta: true }] }) },
+]
+
+function quadro(t: Tela, ox: number, oy: number, sd: SalaDaFolha, modeloIndice: number): void {
+  const modelo = MODELOS_DE_INTERIOR[modeloIndice]
+  const { mapa, salaId } = sd.sala
+  const poligono = mapa.regions[0].points
+  const xs = poligono.map((p) => p.x)
+  const ys = poligono.map((p) => p.y)
+  const escala = PX_POR_CASA / GRADE_DE_PROVA
+  const larguraPx = (Math.max(...xs) - Math.min(...xs)) * escala
+  const alturaPx = (Math.max(...ys) - Math.min(...ys)) * escala
+  const bx = ox + (LARGURA_DO_QUADRO - larguraPx) / 2
+  const by = oy + (ALTURA_DO_DESENHO - alturaPx) / 2
+  const naFolha = (p: RegionPoint): RegionPoint => ({ x: bx + (p.x - Math.min(...xs)) * escala, y: by + (p.y - Math.min(...ys)) * escala })
+  encher(t, poligono.map(naFolha), CHAO)
+  const g = gradeDaSala(mapa, salaId)
+  const linhas: { texto: string; cor: Cor }[] = [{ texto: semAcento(`${modelo.nome} ${sd.rotulo}`), cor: TEXTO }]
+  if (g === null) {
+    linhas.push({ texto: 'SEM GRADE', cor: FALTOU })
+  } else {
+    const faixa = faixaLivre(g)
+    for (let i = 0; i < g.dentro.length; i += 1) {
+      if (faixa.reservada[i] === 0) continue
+      const c = i % g.colunas
+      const l = Math.floor(i / g.colunas)
+      const cantos = [noQuadro(g, c, l), noQuadro(g, c + 1, l), noQuadro(g, c + 1, l + 1), noQuadro(g, c, l + 1)].map((p) => naFolha(doQuadroAoMundo(g.quadro, p)))
+      encher(t, cantos, FAIXA, 0.55)
+    }
+    const a = arranjar(g, modelo, { semente: 1 })
+    for (const p of a.pecas) {
+      const papel = p.peca.endsWith(':cadeira') ? 'cadeira' : (modelo.pecas.find((x) => x.id === p.peca)?.papel ?? 'enfeite')
+      const cantos = cantosDoObjeto({ x: p.x, y: p.y, width: p.largura, height: p.altura, rotation: p.giro }).map(naFolha)
+      encher(t, cantos, COR_DO_PAPEL[papel], papel === 'enfeite' ? 0.6 : 0.95)
+      for (let k = 0; k < 4; k += 1) linha(t, cantos[k], cantos[(k + 1) % 4], PAREDE, 1)
+      const centro = { x: p.x, y: p.y }
+      for (const tr of tracosDoGlifo(p.tipo, p.largura, p.altura)) {
+        const de = naFolha(girar({ x: p.x + tr.x1, y: p.y + tr.y1 }, centro, p.giro))
+        const ate = naFolha(girar({ x: p.x + tr.x2, y: p.y + tr.y2 }, centro, p.giro))
+        linha(t, de, ate, [245, 240, 225], 1)
+      }
+    }
+    linhas.push({ texto: `${a.pecas.length} PECAS`, cor: TEXTO })
+    if (a.faltou.length > 0) linhas.push({ texto: semAcento(`FALTOU ${a.faltou.map((f) => f.peca).join(' ')}`), cor: FALTOU })
+  }
+  for (const w of mapa.walls) {
+    const cor = w.door === null ? PAREDE : w.door.secret === true ? SECRETA : PORTA
+    linha(t, naFolha({ x: w.x1, y: w.y1 }), naFolha({ x: w.x2, y: w.y2 }), cor, w.door === null ? 3 : 4, w.door?.secret === true)
+  }
+  linhas.forEach((l, k) => escrever(t, l.texto.slice(0, 37), ox + 4, oy + ALTURA_DO_DESENHO + 4 + k * 11, 1, l.cor))
+}
+
+it.skipIf(PEDIDO === undefined)('folha de contato dos interiores', async () => {
+  const alturaDoQuadro = ALTURA_DO_DESENHO + ALTURA_DO_TEXTO
+  const t = novaTela(MARGEM * 2 + SALAS.length * LARGURA_DO_QUADRO, MARGEM * 2 + MODELOS_DE_INTERIOR.length * alturaDoQuadro, FUNDO)
+  MODELOS_DE_INTERIOR.forEach((_, m) => SALAS.forEach((sd, s) => quadro(t, MARGEM + s * LARGURA_DO_QUADRO, MARGEM + m * alturaDoQuadro, sd, m)))
+  const nodeFs = await vi.importActual<{ writeFileSync(caminho: string, dados: Uint8Array): void; mkdirSync(caminho: string, opcoes: { recursive: true }): string | undefined }>('node:fs')
+  const nodePath = await vi.importActual<{ dirname(caminho: string): string; resolve(...partes: string[]): string }>('node:path')
+  const saida = nodePath.resolve(SAIDA)
+  nodeFs.mkdirSync(nodePath.dirname(saida), { recursive: true })
+  nodeFs.writeFileSync(saida, emPng(t))
+})
