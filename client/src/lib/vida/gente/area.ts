@@ -9,6 +9,8 @@ import {
   NIVEIS_DA_GENTE,
   type NivelDaGente,
   QUANTIDADE_DO_NIVEL,
+  SENTA_DA_GENTE_PADRAO,
+  type SentaDaGente,
   SUSTO_DA_GENTE_PADRAO,
   type SustoDaGente,
 } from '../../../types/mapa/genteDeFundo'
@@ -32,6 +34,11 @@ export function horaDaArea(area: AreaDeGente): GenteNaHora {
 /** O susto da área, com o padrão no que falta. */
 export function sustoDaArea(area: AreaDeGente): SustoDaGente {
   return area.susto ?? SUSTO_DA_GENTE_PADRAO
+}
+
+/** O Senta da área (Cidade viva, C3), com o padrão (desligado) no que falta. */
+export function sentaDaArea(area: AreaDeGente): SentaDaGente {
+  return area.senta ?? SENTA_DA_GENTE_PADRAO
 }
 
 /** Quantos figurantes a área quer agora: a quantidade vezes o % da hora (Dia 100, Tarde 60, Noite 10), arredondado. */
@@ -73,7 +80,7 @@ export function comGenteNaSala(map: MapData, salaId: string, nivel: NivelDaGente
 }
 
 /** O que o painel muda numa área (os campos que o mestre mexe). */
-export type MudancaDaArea = Partial<Pick<AreaDeGente, 'quantidade' | 'ligada' | 'fazer' | 'porHora' | 'susto' | 'roupaDoLugar' | 'balanco'>>
+export type MudancaDaArea = Partial<Pick<AreaDeGente, 'quantidade' | 'ligada' | 'fazer' | 'porHora' | 'susto' | 'roupaDoLugar' | 'balanco' | 'senta'>>
 
 /** O mapa com a área mudada; área que não existe ou nada mudou: o mesmo mapa. */
 export function comAreaMudada(map: MapData, areaId: string, mudanca: MudancaDaArea): MapData {

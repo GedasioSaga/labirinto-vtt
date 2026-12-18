@@ -7,6 +7,7 @@ import type { LutaDaCena } from '../../lib/vida/luta'
 import type { SuspeitaDeUm } from '../../lib/vida/suspeita'
 import type { AvisosDaCena } from '../../lib/vida/tiro'
 import type { Figurante, Ponto } from '../../lib/vida/tipos'
+import type { OcupacaoDosAssentos } from '../../regras/vida/assentos'
 import type { AlarmeDaCena, NivelDaCena } from '../../regras/vida/alarme'
 import type { FurtividadeNoFio, PorQueNaoPedra } from '../../regras/vida/furtividade'
 import type { JuizDaFicha } from '../../regras/vida/juiz'
@@ -16,6 +17,11 @@ import type { ModoDoBarulho } from '../../types/mapa/vida'
 export interface VidaState {
   /** Os figurantes de cada cena (id da cena; `''` no mapa solto). */
   gente: ReadonlyMap<string, readonly Figurante[]>
+  /**
+   * Cidade viva, C3: a ocupação dos assentos de cada cena (`regras/vida/assentos.ts`), refeita a cada passo da gente.
+   * Da sessão: nunca vai ao mapa, ao arquivo nem à jogadora.
+   */
+  assentos: ReadonlyMap<string, OcupacaoDosAssentos>
   /** O passeio de cada ficha com vida (a sala, o alvo, o trecho, a espera). */
   fichas: ReadonlyMap<string, FichaComVida>
   /** O cone de cada ficha com vida, por cena (R0.3), refeito a cada tique. */

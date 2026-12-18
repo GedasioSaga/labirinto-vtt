@@ -60,6 +60,9 @@ export function assustarGente(e: EntradaDoSusto): Figurante[] {
     }
     if (longe === null) return f
     const duracao = e.aosPoucos === true ? e.duracaoMs * (FRACAO_DA_PRIMEIRA_VOLTA + e.sorte() * (1 - FRACAO_DA_PRIMEIRA_VOLTA)) : e.duracaoMs
-    return { ...f, alvo: longe, caminho: null, proximo: 0, aguardando: false, esperaAte: e.agora, fogeAte: e.agora + duracao }
+    // Cidade viva, C3: o susto levanta na hora. Quem estava na cadeira sai da chegada dela, e o lugar fica livre.
+    const { sentadoEm, ...emPe } = f
+    const de = sentadoEm !== undefined && sentadoEm.fase !== 'indo' ? sentadoEm.chegada : f
+    return { ...emPe, x: de.x, y: de.y, alvo: longe, caminho: null, proximo: 0, aguardando: false, esperaAte: e.agora, fogeAte: e.agora + duracao }
   })
 }

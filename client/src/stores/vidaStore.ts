@@ -6,6 +6,8 @@ import { chaveDaLinha, linhaDeAgora, lugarDaHora, lugarFixo, quantosMudamNaHora 
 import { estaCongelada } from '../regras/congelado'
 import { angulosDaCena, conesDasFichasComVida, type ConeDaFicha } from '../lib/vida/cones'
 import { chaveDoFigurante, passoDaGente } from '../lib/vida/gente/passo'
+import { assentosDaCena } from '../lib/vida/assentosDaCena'
+import { type OcupacaoDosAssentos, SEM_OCUPACAO } from '../regras/vida/assentos'
 import { ALCANCE_DO_TIRO } from '../lib/vida/ouvir'
 import { type AvisosDaCena, avisosQueValem, SEM_AVISOS, tiroNaCena } from '../lib/vida/tiro'
 import { algumaCenaComVida, fichasComVidaDe, temGente } from '../lib/vida/naCena'
@@ -212,6 +214,7 @@ const caminhoDosJogadores = novoCaminhoDosJogadores()
 
 export const useVidaStore = create<VidaState>()((set, get) => ({
   gente: new Map(),
+  assentos: new Map(),
   fichas: new Map(),
   cones: new Map(),
   avisos: new Map(),
@@ -262,6 +265,8 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const periodo = periodoDaSessao(useAdventureStore.getState())
     const fichas = new Map<string, FichaComVida>()
     const gente = new Map<string, readonly Figurante[]>()
+    // Cidade viva, C3: a ocupação dos assentos de cada cena, de um passo da gente ao outro.
+    const assentos = new Map<string, OcupacaoDosAssentos>()
     const cones = new Map<string, readonly ConeDaFicha[]>()
     const avisos = new Map<string, AvisosDaCena>()
     const suspeitas = new Map<string, ReadonlyMap<string, SuspeitaDeUm>>()
@@ -344,13 +349,16 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
       if (dtDaGente === null) {
         // Não é a vez dela: a mesma lista (o desenho e o recorte veem que nada andou).
         if (figurantes.length > 0) gente.set(cena.sceneId, figurantes)
+        const ocupacaoDeAntes = antes.assentos.get(cena.sceneId)
+        if (ocupacaoDeAntes !== undefined) assentos.set(cena.sceneId, ocupacaoDeAntes)
         continue
       }
       ultimoPassoDaGente.set(cena.sceneId, agora)
       // R1.1: a hora da sessão escala a gente, e ninguém nasce à vista das fichas dos jogadores.
-      const passo = passoDaGente({ sceneId: cena.sceneId, map: cena.map, figurantes, proximoId: proximoFigurante, agora, dtMs: dtDaGente, sorte: Math.random, motor: motorDosNpcs, periodo, aVista: vistaDosJogadores(cena.map, antes.fichasDosJogadores) })
+      const passo = passoDaGente({ sceneId: cena.sceneId, map: cena.map, figurantes, proximoId: proximoFigurante, agora, dtMs: dtDaGente, sorte: Math.random, motor: motorDosNpcs, periodo, aVista: vistaDosJogadores(cena.map, antes.fichasDosJogadores), assentos: { daSala: (salaId) => assentosDaCena(cena.map, salaId), ocupacao: antes.assentos.get(cena.sceneId) ?? SEM_OCUPACAO } })
       proximoFigurante = passo.proximoId
       if (passo.figurantes.length > 0) gente.set(cena.sceneId, passo.figurantes)
+      if (passo.ocupacao.size > 0) assentos.set(cena.sceneId, passo.ocupacao)
     }
     // A ficha que perdeu a vida, saiu do mapa ou da cena carregada larga o pedido de caminho.
     for (const tokenId of antes.fichas.keys()) if (!fichas.has(tokenId)) motorDosNpcs.agenda.cancelar(chaveDaVida(tokenId))
@@ -361,7 +369,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     for (const [tokenId, ficha] of comGiroDoOlhar(antes.fichas, fichas, dtMs)) fichas.set(tokenId, ficha)
     const juizes = juizesDepois(fichas, antes.juizes, agora)
     const vistos = vistosDepois(antes.vistos, eventos, agora)
-    set({ gente, fichas, cones, avisos, suspeitas, ouvidos: ouvidosVivos === antes.ouvidos && ouvidos.size === antes.ouvidos.size ? antes.ouvidos : ouvidos, juizes, vistos, alarmes: mesmoMapa(alarmes, antes.alarmes) ? antes.alarmes : alarmes, furtividade, telasDaFurtividade: telas.size === 0 && antes.telasDaFurtividade.size === 0 ? antes.telasDaFurtividade : telas })
+    set({ gente, assentos: assentos.size === 0 && antes.assentos.size === 0 ? antes.assentos : assentos, fichas, cones, avisos, suspeitas, ouvidos: ouvidosVivos === antes.ouvidos && ouvidos.size === antes.ouvidos.size ? antes.ouvidos : ouvidos, juizes, vistos, alarmes: mesmoMapa(alarmes, antes.alarmes) ? antes.alarmes : alarmes, furtividade, telasDaFurtividade: telas.size === 0 && antes.telasDaFurtividade.size === 0 ? antes.telasDaFurtividade : telas })
     acertarAsPresas(juizes)
     regarAgenda()
     anotar(medidasDaVida.conesMs, conesMs)
@@ -542,6 +550,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     ultimoPassoDaGente.clear()
     esquecerOCaminho(caminhoDosJogadores)
     tiroPendente = null
+    if (get().assentos.size > 0) set({ assentos: new Map() })
     if (gente.size > 0 || fichas.size > 0 || cones.size > 0 || avisos.size > 0 || suspeitas.size > 0 || ouvidos.size > 0) set({ gente: new Map(), fichas: new Map(), cones: new Map(), avisos: new Map(), suspeitas: new Map(), ouvidos: new Map() })
     acertarRelogio()
   },
