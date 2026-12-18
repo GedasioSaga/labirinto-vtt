@@ -168,9 +168,11 @@ function pontaETracejado<C, T>(d: { cap?: C; dash?: T }): { cap?: C; dash?: T } 
  * A `room` segue para a regra dela logo em seguida no recorte. O `som` da sala
  * (SOM PELA PORTA, ideia 7) também fica: a jogadora recebe só o que ouviria,
  * pelo `somPelaPorta` (`net/somPelaPortaNoHost.ts`), nunca o arquivo nem o "abafa".
+ * A PLANTA DA CASA (`Region.planta`: o tipo, a estratégia e os cômodos) também fica:
+ * diria qual cômodo é o quarto antes de ela entrar.
  */
 export function regionForPlayer(region: Region): Region {
-  const { data: _data, tag: _tag, locked: _locked, som: _som, ...drawn } = region
+  const { data: _data, tag: _tag, locked: _locked, som: _som, planta: _planta, ...drawn } = region
   return { ...drawn, tag: '', data: {} }
 }
 
@@ -190,14 +192,16 @@ const paredesSemEdicao = new WeakMap<Wall, Wall>()
 
 /**
  * A parede sem o que é do editor: de que desenho nasceu (`desenhoId`, que ligaria
- * a parede ao contorno que o jogador vê), o cadeado e o "escondida". Mesma
- * referência enquanto a parede não muda, e quando não há o que tirar.
+ * a parede ao contorno que o jogador vê), o cadeado, o "escondida" e a marca da
+ * planta da casa (`planta`: o id da sala e a assinatura; a parede chega como
+ * qualquer parede). Mesma referência enquanto a parede não muda, e quando não há
+ * o que tirar.
  */
 export function wallForPlayer(wall: Wall): Wall {
-  if (wall.desenhoId === undefined && wall.locked === undefined && wall.hidden === undefined) return wall
+  if (wall.desenhoId === undefined && wall.locked === undefined && wall.hidden === undefined && wall.planta === undefined) return wall
   const pronta = paredesSemEdicao.get(wall)
   if (pronta !== undefined) return pronta
-  const { desenhoId: _desenho, locked: _cadeado, hidden: _escondida, ...nova } = wall
+  const { desenhoId: _desenho, locked: _cadeado, hidden: _escondida, planta: _planta, ...nova } = wall
   paredesSemEdicao.set(wall, nova)
   return nova
 }
@@ -230,7 +234,8 @@ export function wallWithPlayerDoor(wall: Wall): Wall {
  * - `src`: caminho no disco do mestre — o jogador não tem a imagem;
  * - `linkedMapPath`: diria que existe outro mapa ligado ao objeto;
  * - `locked`, `hidden`, `secret`: estado de edição do mestre (o que está
- *   oculto nem chega aqui: o filtro acima já tirou).
+ *   oculto nem chega aqui: o filtro acima já tirou);
+ * - `planta`: a marca do móvel que a planta da casa pôs (o id da sala).
  * `layer` vai porque a tela do jogador também filtra por camada (`visibleProps`).
  */
 export function propForPlayer(prop: MapData['props'][number], andam: ReadonlyMap<string, 'empurrar' | 'puxar'>): MapData['props'][number] {
