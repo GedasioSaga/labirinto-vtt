@@ -1,6 +1,7 @@
 /** O ponto de região e os dados da sala (saíram do `types/map.ts`, Fase 3). */
 
 import type { CamadaId } from './camadas'
+import type { PredioDaSala } from './predios'
 
 export interface RegionPoint {
   x: number
@@ -148,4 +149,10 @@ export interface RoomMeta {
    * ou não. `undefined` === false, sem migração.
    */
   foraVeDentro?: boolean
+  /**
+   * PRÉDIO (Cidade viva, A0, `types/mapa/predios.ts`): a sala com teto vira prédio com andares e fachada. Só vale com
+   * `roof` ligado (ligar o prédio liga o teto, `lib/fabricaDoMapa/predios.ts`). `undefined` = sala sem prédio, sem
+   * migração. Torto sai pelo leitor (`lib/doMapFile/predioDoArquivo.ts`) e a sala fica.
+   */
+  predio?: PredioDaSala
 }

@@ -88,6 +88,9 @@ import { gravarBibliotecaGlobal } from './sons/bibliotecaNoDisco'
 import { anotarAventurasMigradas } from './sons/migracaoDosSons'
 import { criarPastaNoAcervo } from './tokenLibrary'
 import { gravarBits } from '../regras/gas'
+import { definirPredioDaSala } from './fabricaDoMapa/predios'
+import type { EfeitosDosPredios, PredioDaSala } from '../types/mapa/predios'
+import type { PopulacaoDaCampanha } from '../types/populacao'
 
 /**
  * O disco em memória no lugar do `@tauri-apps/plugin-fs`: texto, binário e
@@ -925,4 +928,97 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect([...antes.falhas, ...depois.falhas]).toEqual([])
     depois.salva.parar()
   })
+
+  it('a cidade viva (população, prédio e zona da área) grava, fecha, reabre e volta igual (contrato da V4)', async () => {
+    esvaziarAMemoria()
+    await saveAdventureToDisk(PASTA_DA_CIDADE, AVENTURA_DA_CIDADE, [{ file: 'map.json', map: cenaDoCais() }])
+    await abrirComoOApp(`${PASTA_DA_CIDADE}/map.json`)
+    expect(useAdventureStore.getState().adventure?.populacao, 'a população abre igual').toEqual(POPULACAO_DA_CIDADE)
+    // O mestre troca a torre por um sobrado pelo setter e salva pelo caminho do app.
+    useMapStore.getState().applyPlayerChange((mapa) => definirPredioDaSala(mapa, TORRE_DO_CAIS.id, SOBRADO))
+    await salvarComoOApp()
+    esvaziarAMemoria()
+    await abrirComoOApp(`${PASTA_DA_CIDADE}/map.json`)
+    expect(useAdventureStore.getState().adventure?.populacao, 'a população: cidade, 2 zonas, 3 consultados, eventos e sessão').toEqual(POPULACAO_DA_CIDADE)
+    const cais = useMapStore.getState().map
+    expect(cais.regions, 'a sala com o prédio que o mestre mudou').toEqual([{ ...TORRE_DO_CAIS, room: { ...TORRE_DO_CAIS.room, predio: SOBRADO } }])
+    expect(cais.predios, 'os efeitos dos prédios da cena').toEqual(EFEITOS_DO_CAIS)
+    expect(cais.gente, 'a área de gente com a zona').toEqual([GENTE_DO_CAIS])
+    expect(hasUnsavedWork()).toBe(false)
+  })
+
+  it('o torto da cidade viva (andares 99, jeito inventado, zona de tipo errado) sai com aviso e o resto vale (contrato da V4)', async () => {
+    const aviso = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    esvaziarAMemoria()
+    const pasta = `${MAPAS}/adv_torta`
+    const sala = (id: string, predio: unknown) => ({ ...TORRE_DO_CAIS, id, room: { ...TORRE_DO_CAIS.room, predio } })
+    const cidade = POPULACAO_DA_CIDADE.cidades[0]
+    const mapa = { ...cenaDoCais(), regions: [sala('r_alta', { andares: 99, jeito: 'torre' }), sala('r_inventada', { andares: 2, jeito: 'castelo' })], gente: [{ ...GENTE_DO_CAIS, zona: 42 }] }
+    const aventura = { ...AVENTURA_DA_CIDADE, id: 'adv_torta', populacao: { ...POPULACAO_DA_CIDADE, cidades: [{ ...cidade, zonas: [...cidade.zonas, { ...cidade.zonas[0], id: 7 }] }] } }
+    // Os arquivos como alguém os editou à mão: direto no disco, sem passar pelo gravador do app.
+    disco.textos.set(`${pasta}/map.json`, JSON.stringify(mapa))
+    disco.textos.set(`${pasta}/adventure.json`, JSON.stringify(aventura))
+    await abrirComoOApp(`${pasta}/map.json`)
+    const aberto = useMapStore.getState().map
+    expect(aberto.regions.map((r) => [r.id, r.room?.roof, r.room?.predio]), 'as salas ficam, com o teto e sem o prédio torto').toEqual([['r_alta', true, undefined], ['r_inventada', true, undefined]])
+    expect(aberto.gente, 'a área fica, sem a zona torta').toEqual([{ id: GENTE_DO_CAIS.id, sala: GENTE_DO_CAIS.sala, quantidade: GENTE_DO_CAIS.quantidade }])
+    expect(aberto.predios, 'o resto do mapa vale').toEqual(EFEITOS_DO_CAIS)
+    expect(useAdventureStore.getState().adventure?.populacao, 'a zona de id torto sai, e o resto da cidade vale').toEqual(POPULACAO_DA_CIDADE)
+    for (const campo of ['"predio"', '"gente.zona"', '"populacao.cidades[0].zonas"']) expect(aviso).toHaveBeenCalledWith(expect.stringContaining(campo))
+    aviso.mockRestore()
+  })
 })
+
+/**
+ * CIDADE VIVA, contrato da V4 (`docs/planos/cidade-viva/PLANO.md`, Onda 4): a população da campanha (1 cidade, 2 zonas,
+ * 3 consultados), a sala com prédio, os efeitos dos prédios e a área de gente com zona. Aventura própria, numa pasta
+ * fora da campanha de cima.
+ */
+const PASTA_DA_CIDADE = `${MAPAS}/adv_cidade`
+const POPULACAO_DA_CIDADE: PopulacaoDaCampanha = {
+  sessao: 2,
+  cidades: [
+    {
+      id: 'cid_tasmaturi',
+      nome: 'Vila Tasmaturi',
+      semente: 'tasmaturi',
+      epoca: 'medieval',
+      moradores: 5000,
+      zonas: [
+        { id: 'z_cais', nome: 'Cais', uso: 'porto', padrao: 'pobre', moradores: 1500 },
+        { id: 'z_mercado', nome: 'Mercado', uso: 'comercio', padrao: 'medio', moradores: 1200, porHora: { ligada: true, dia: 100, tarde: 70, noite: 5 } },
+      ],
+      consultados: [
+        { zona: 'z_cais', n: 12, oficio: 'Pescador', desde: 1, vista: 2, memorias: [{ sessao: 1, texto: 'Viu o navio negro.' }] },
+        { zona: 'z_cais', n: 731, oficio: 'Estivadora', desde: 2, vista: 2, memorias: [] },
+        { zona: 'z_mercado', n: 44, oficio: 'Peixeira', desde: 1, vista: 1, memorias: [{ sessao: 1, texto: 'Vende fiado ao grupo.' }] },
+      ],
+      eventos: { feira: { ligado: true, valor: 60 } },
+      cenas: ['s_cais'],
+    },
+  ],
+}
+const TORRE_DO_CAIS: MapData['regions'][number] = {
+  id: 'r_torre',
+  points: [{ x: 64, y: 64 }, { x: 320, y: 64 }, { x: 320, y: 320 }, { x: 64, y: 320 }],
+  tag: 'sala',
+  fillColor: '#5a4a3a',
+  fillPattern: 'solid',
+  data: {},
+  room: { shape: 'rect', name: 'Torre do cais', roof: true, predio: { andares: 6, jeito: 'torre', material: 'pedra', corDaParede: '#9d968a' } },
+}
+const SOBRADO: PredioDaSala = { andares: 3, jeito: 'sobrado', material: 'enxaimel' }
+const EFEITOS_DO_CAIS: EfeitosDosPredios = { veu: { ligado: true, valor: 50 }, janelas: { ligado: false, valor: 60 } }
+const GENTE_DO_CAIS: NonNullable<MapData['gente']>[number] = { id: 'g_cais', sala: 'r_torre', quantidade: 12, zona: 'z_cais' }
+const AVENTURA_DA_CIDADE: Adventure = {
+  version: ADVENTURE_VERSION,
+  id: 'adv_cidade',
+  name: 'Vila Tasmaturi',
+  startSceneId: 's_cais',
+  scenes: [{ id: 's_cais', name: 'Cais', file: 'map.json' }],
+  populacao: POPULACAO_DA_CIDADE,
+}
+
+function cenaDoCais(): MapData {
+  return { ...createEmptyMap('map_cais', 'Cais', 640, 640, 64), regions: [TORRE_DO_CAIS], gente: [GENTE_DO_CAIS], predios: EFEITOS_DO_CAIS }
+}

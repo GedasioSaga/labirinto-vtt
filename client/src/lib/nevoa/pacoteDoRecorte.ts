@@ -220,6 +220,8 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   gente: 'fica',
   // A VIDA DA CENA (R3): o barulho e os olhos são do mestre; ao jogador vão só o som e a marca, já recortados.
   vidaDaCena: 'fica',
+  // PRÉDIOS (Cidade viva, A0): os efeitos ficam; vão à jogadora só junto da silhueta com teto, e isso é da A5.
+  predios: 'fica',
   movement: 'vai',
   hazards: 'fica',
   perigos: 'vai',

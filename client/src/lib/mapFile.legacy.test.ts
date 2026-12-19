@@ -157,4 +157,13 @@ describe('deserializeMap — migração de mapa legado (fixture real)', () => {
     expect(restored.height).toBe(15)
     expect(restored.grid).toBe(40)
   })
+
+  it('Cidade viva (contrato da V4): o mapa antigo e o de continente gravam igual na segunda vez, sem chave nova', () => {
+    for (const bruto of [legacyMapJson, { ...legacyMapJson, continente: true }]) {
+      const salvo = serializeMap(deserializeMap(JSON.stringify(bruto)))
+      expect(serializeMap(deserializeMap(salvo)), 'a segunda gravação é igual à primeira').toBe(salvo)
+      for (const chave of ['predios', 'predio', 'zona', 'censo', 'populacao']) expect(salvo).not.toContain(`"${chave}"`)
+    }
+    expect(JSON.parse(serializeMap(deserializeMap(JSON.stringify({ ...legacyMapJson, continente: true }))))).toMatchObject({ continente: true })
+  })
 })

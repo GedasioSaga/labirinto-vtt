@@ -597,6 +597,25 @@ describe('hostSession: o jeito e o dia da ficha não chegam à jogadora (R2.1)',
 })
 
 /**
+ * Cidade viva, contrato da V4: a pessoa do censo (`Token.censo`: semente, zona e número) é do mestre. A ficha à vista da
+ * Ana com o censo manda as mesmas mensagens, nos mesmos instantes, da mesma ficha sem ele (`tokenForPlayer` é lista branca).
+ */
+describe('hostSession: a pessoa do censo da ficha não chega à jogadora (Cidade viva, V4)', () => {
+  it('a ficha à vista com o censo: as mesmas mensagens da mesa sem ele; a mesma ficha com outra cor muda as mensagens', () => {
+    const A_VISTA = ficha('vista-figura', 650, 300)
+    const praca = (t: number) => ({ praca: aVista(t), outra: [] })
+    const semCenso = mesa({ gente: praca, difunde: SO_QUANDO_MUDA, guardas: [A_VISTA] })
+    const comCenso = mesa({ gente: praca, difunde: SO_QUANDO_MUDA, guardas: [{ ...A_VISTA, censo: { semente: 'tasmaturi', zona: 'z_cais', n: 12 } }] })
+    expect(JSON.stringify(semCenso), 'a ficha está na vista da Ana').toContain('vista-figura')
+    expect(comCenso.map((e) => [e.tique, e.clientId, e.msg.type]), 'quem recebeu o quê, em que tique').toEqual(semCenso.map((e) => [e.tique, e.clientId, e.msg.type]))
+    comCenso.forEach((e, i) => expect(e, `mensagem ${i}`).toEqual(semCenso[i]))
+    // Sensível: um campo que vai (a cor) na mesma ficha muda o que a Ana recebe.
+    const comCor = mesa({ gente: praca, difunde: SO_QUANDO_MUDA, guardas: [{ ...A_VISTA, color: '#b5493f' }] })
+    expect(JSON.stringify(comCor)).not.toBe(JSON.stringify(semCenso))
+  })
+})
+
+/**
  * R1 (a gente que o mestre monta): a área com tudo ligado (o que faz, a hora, o susto, a roupa e o balanço) numa sala
  * secreta, e a figura do cofre que vira ficha ("Falo com aquele ali") fora da vista dela. A jogadora recebe as mesmas
  * mensagens, nos mesmos instantes (`rev` e `base` incluídos), da mesa sem nada disso.

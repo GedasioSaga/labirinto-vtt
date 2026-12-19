@@ -24,6 +24,7 @@ import type { Abismo, AbismoPintado, BarrancoDoMapa, TracoDePenhasco } from './m
 import type { AmbienteDoMapa, AmbienteDoPeriodo, NeblinaDoMapa, ParticulasDaCena, Periodo, PinceladaDeAmbiente, PinceladaDeNeblina } from './mapa/ambiente'
 import type { Carimbo, CarimboImportado, PinceladaDeTextura, TexturaImportada } from './mapa/texturasECarimbos'
 import type { AreaDeGente, VidaDaCena } from './mapa/vida'
+import type { EfeitosDosPredios } from './mapa/predios'
 
 export { LAYER_IDS } from './mapa/camadas'
 export type { LayerId, CamadaPadraoId, CamadaLivreId, CamadaId, CamadaDef, ModeloDeCamadas, CamadaDoJogador, NaCamada, PlayerSecret } from './mapa/camadas'
@@ -227,6 +228,8 @@ export interface MapData {
    * sem linha de migração. NUNCA sai no recorte do jogador (`fica` em `lib/nevoa/pacoteDoRecorte.ts`).
    */
   vidaDaCena?: VidaDaCena
+  /** PRÉDIOS (Cidade viva, A0): os efeitos da cena (`types/mapa/predios.ts`); ausente = os padrões. `fica` no recorte até a A5. */
+  predios?: EfeitosDosPredios
   /** Passo máximo e ocupação das fichas dos jogadores. `undefined` = livre. */
   movement?: MovementRules
   /**

@@ -14,7 +14,8 @@ import {
   QUANTIDADE_MAXIMA_DA_AREA,
   type RoupaDoLugar,
 } from '../../types/mapa/vida'
-import { leitorTolerante } from '../fio/leitorTolerante'
+import { avisarCampoIgnorado, leitorTolerante } from '../fio/leitorTolerante'
+import { lerCensoDaFicha } from '../../regras/populacao/leitor'
 import {
   FAZERES_DA_GENTE,
   type GenteNaHora,
@@ -82,6 +83,11 @@ function lerArea(valor: unknown): AreaDeGente | null {
   // Cidade viva, C3: o Senta. Torto sai sozinho (volta ao desligado), e a área fica.
   const senta = lerSenta(valor.senta)
   if (senta !== undefined) area.senta = senta
+  // Cidade viva, V4: a zona (o id). Torta sai com aviso (volta a "Só esta área"), e a área fica.
+  if (valor.zona !== undefined) {
+    if (idBom(valor.zona)) area.zona = valor.zona
+    else avisarCampoIgnorado('arquivo:mapa', 'gente.zona')
+  }
   return area
 }
 
@@ -145,6 +151,14 @@ export function fichaComVidaDoArquivo(token: Token): Token {
   const { vida: crua, ...semVida } = token
   const vida = opcionalDaFicha('vida', crua, lerVida)
   return vida === undefined ? semVida : { ...semVida, vida }
+}
+
+/** A ficha do disco com o censo conferido (Cidade viva, V4): ausente continua ausente, torto sai com aviso e a ficha fica. */
+export function fichaComCensoDoArquivo(token: Token): Token {
+  if (!('censo' in token)) return token
+  const { censo: cru, ...semCenso } = token
+  const censo = opcionalDaFicha('censo', cru, lerCensoDaFicha)
+  return censo === undefined ? semCenso : { ...semCenso, censo }
 }
 
 /** O campo `gente` do mapa lido do disco, para espalhar no mapa: `{}` quando ausente, torto ou sem nenhuma área boa. */

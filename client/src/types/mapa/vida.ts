@@ -59,6 +59,11 @@ export interface AreaDeGente {
   susto?: SustoDaGente
   /** Cidade viva, C3: a gente senta nas cadeiras e bancos da sala. Ausente = desligado (`SENTA_DA_GENTE_PADRAO`). */
   senta?: SentaDaGente
+  /**
+   * Cidade viva, contrato da V4: a ZONA da área (o id de uma `Zona` de `Adventure.populacao`, `types/populacao.ts`). A sala
+   * aponta para a zona e nunca copia os campos dela. Ausente = "Só esta área", como hoje. Nunca vai ao jogador.
+   */
+  zona?: string
 }
 
 /** O padrão de `AreaDeGente.ligada`. */

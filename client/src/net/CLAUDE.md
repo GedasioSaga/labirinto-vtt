@@ -129,7 +129,7 @@
     - O passo da gente refaz o recorte só de quem lê a vida: `ViewInputs.gente` (`genteQueSegue`) é a gente da cena dele por referência, e `undefined` para quem não lê. A `vida` vai no patch (`contentOf`), nunca nos `extras`.
     - Lê a vida quem tem TODAS as conexões com o aviso: uma aba antiga aberta junto tira a gente das duas.
     - O número de cada figurante (`numerosDaGente`) é por jogador, registrado como `'conexao'`: some com a queda. O sorteio é `HostSessionOptions.sorteDaGente` (o teste passa semente).
-    - A `vida` da ficha (`Token.vida`) nunca vai: `tokenForPlayer` é lista branca.
+    - A `vida` da ficha (`Token.vida`) nunca vai: `tokenForPlayer` é lista branca. O `Token.censo` (Cidade viva, V4) também não: prova no bloco "a pessoa do censo" do `hostSession.vidaSecreta.test.ts` (mutação: copiar o `censo` no `tokenForPlayer` deixa o teste vermelho).
     - Prova: `hostSession.vidaSecreta.test.ts` (figurante em sala secreta, zona oculta, fora da vista e outra cena: as mesmas mensagens nos mesmos instantes da mesa sem ele, `rev` e `base` incluídos desde o R0.2b; o número renovado; a página antiga; a TV conectada, que recebe o mesmo nos mesmos instantes).
     - A tela da mesa (TV, `tableView`) não recebe gente no R0.2a.
     - **Cidade viva (C4, 18/12/2026): quem está sentado.** `VidaNoFio.sentados` (opcional; ausente = ninguém): os números da `gente` daquela jogadora que estão sentados, tirados no mesmo recorte (`genteParaJogador`); `vidaNoHost.ts` só põe o campo com alguém sentado. Nunca vai o assento, a reserva, o tempo nem a ocupação. Prova: o bloco "quem está sentado" do `hostSession.vidaSecreta.test.ts` (mutação: tirar o filtro da vista deixa os 4 casos vermelhos).

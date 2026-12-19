@@ -1,0 +1,200 @@
+/**
+ * A LEITURA TOLERANTE DA POPULAÇÃO (Cidade viva, contrato da V4; tipos em `types/populacao.ts`).
+ *
+ * - `populacaoDoArquivo`: `Adventure.populacao` do `adventure.json`. Ausente continua ausente (a aventura antiga abre e
+ *   grava igual). Torto sai com o aviso do campo (o caminho, nunca o valor) e o resto vale: a cidade sem semente sai e as
+ *   outras ficam; a zona torta sai e a cidade fica; o consultado de zona que não existe sai.
+ * - `lerCensoDaFicha`: o `Token.censo` (quem chama é `lib/doMapFile/vidaDoArquivo.ts`).
+ *
+ * LEVE de propósito, como `regras/interior/meusArranjos.ts`: o `lib/adventure.ts` lê daqui, e o jogador importa o
+ * `lib/adventure.ts`. A regra do censo e das zonas (B1) mora ao lado, em módulos próprios.
+ */
+
+import { avisarCampoIgnorado, leitorTolerante } from '../../lib/fio/leitorTolerante'
+import { isRecord } from '../../lib/fio/validar'
+import { EPOCAS, PADROES_DA_ZONA } from '../../types/mapa/epoca'
+import { FAZERES_DA_GENTE, type GenteNaHora, PORCENTAGEM_MAXIMA_DA_HORA } from '../../types/mapa/genteDeFundo'
+import {
+  type CensoDaFicha,
+  type Cidade,
+  type Consultado,
+  EVENTOS_DA_CIDADE_PADRAO,
+  type EventosDaCidade,
+  LETRAS_DA_MEMORIA,
+  type MemoriaDoConsultado,
+  MORADORES_DA_CIDADE_PADRAO,
+  MORADORES_MAXIMOS_DA_CIDADE,
+  MORADORES_MINIMOS_DA_CIDADE,
+  NOMES_DOS_EVENTOS,
+  type PopulacaoDaCampanha,
+  TETO_DE_CIDADES,
+  TETO_DE_CONSULTADOS,
+  TETO_DE_MORADORES_POR_CASA,
+  TETO_DE_ZONAS_DA_CIDADE,
+  USOS_DA_ZONA,
+  type Zona,
+} from '../../types/populacao'
+import { idBom } from '../vida/diaNoArquivo'
+
+const ROTA = 'arquivo:aventura'
+const opcionalDaAventura = leitorTolerante(ROTA)
+
+/** Teto de letras do nome da cidade e da zona, do ofício e da semente lidos do arquivo (o que passa é cortado). */
+const LETRAS_DO_NOME = 80
+const LETRAS_DO_OFICIO = 60
+const LETRAS_DA_SEMENTE = 64
+/** Teto de cenas de uma cidade e de memórias de uma pessoa (uma por sessão). */
+const TETO_DE_CENAS_DA_CIDADE = 500
+const TETO_DE_MEMORIAS = 500
+
+function inteiroEntre(valor: unknown, min: number, max: number): valor is number {
+  return typeof valor === 'number' && Number.isInteger(valor) && valor >= min && valor <= max
+}
+
+function preso(valor: unknown, min: number, max: number): number | undefined {
+  return typeof valor === 'number' && Number.isFinite(valor) ? Math.min(max, Math.max(min, valor)) : undefined
+}
+
+function texto(valor: unknown, letras: number): string | null {
+  return typeof valor === 'string' ? valor.slice(0, letras) : null
+}
+
+function lerPorHora(valor: unknown): GenteNaHora | undefined {
+  if (!isRecord(valor) || typeof valor.ligada !== 'boolean') return undefined
+  const dia = preso(valor.dia, 0, PORCENTAGEM_MAXIMA_DA_HORA)
+  const tarde = preso(valor.tarde, 0, PORCENTAGEM_MAXIMA_DA_HORA)
+  const noite = preso(valor.noite, 0, PORCENTAGEM_MAXIMA_DA_HORA)
+  return dia === undefined || tarde === undefined || noite === undefined ? undefined : { ligada: valor.ligada, dia, tarde, noite }
+}
+
+/** Uma zona; `null` = torta. Os opcionais tortos saem com aviso, e a zona fica. */
+function lerZona(valor: unknown, onde: string): Zona | null {
+  if (!isRecord(valor) || !idBom(valor.id)) return null
+  const nome = texto(valor.nome, LETRAS_DO_NOME)
+  const uso = USOS_DA_ZONA.find((u) => u === valor.uso)
+  const padrao = PADROES_DA_ZONA.find((p) => p === valor.padrao)
+  if (nome === null || uso === undefined || padrao === undefined || !inteiroEntre(valor.moradores, 0, MORADORES_MAXIMOS_DA_CIDADE)) return null
+  const zona: Zona = { id: valor.id, nome, uso, padrao, moradores: valor.moradores }
+  if (valor.fazer !== undefined) {
+    const fazer = FAZERES_DA_GENTE.find((f) => f === valor.fazer)
+    if (fazer === undefined) avisarCampoIgnorado(ROTA, `${onde}.fazer`)
+    else zona.fazer = fazer
+  }
+  if (valor.porHora !== undefined) {
+    const porHora = lerPorHora(valor.porHora)
+    if (porHora === undefined) avisarCampoIgnorado(ROTA, `${onde}.porHora`)
+    else zona.porHora = porHora
+  }
+  if (valor.moradoresPorCasa !== undefined) {
+    const m = valor.moradoresPorCasa
+    if (isRecord(m) && typeof m.ligado === 'boolean' && inteiroEntre(m.valor, 1, TETO_DE_MORADORES_POR_CASA)) zona.moradoresPorCasa = { ligado: m.ligado, valor: m.valor }
+    else avisarCampoIgnorado(ROTA, `${onde}.moradoresPorCasa`)
+  }
+  return zona
+}
+
+function lerMemorias(valor: unknown): MemoriaDoConsultado[] | null {
+  if (!Array.isArray(valor)) return null
+  const vistas = new Set<number>()
+  const memorias: MemoriaDoConsultado[] = []
+  for (const m of valor.slice(0, TETO_DE_MEMORIAS)) {
+    if (!isRecord(m) || !inteiroEntre(m.sessao, 1, Number.MAX_SAFE_INTEGER) || typeof m.texto !== 'string' || vistas.has(m.sessao)) continue
+    vistas.add(m.sessao)
+    memorias.push({ sessao: m.sessao, texto: m.texto.slice(0, LETRAS_DA_MEMORIA) })
+  }
+  return memorias
+}
+
+/** Um consultado; `null` = torto (inclusive o de zona que não existe ou número fora dos moradores dela). */
+function lerConsultado(valor: unknown, moradoresDaZona: ReadonlyMap<string, number>): Consultado | null {
+  if (!isRecord(valor) || typeof valor.zona !== 'string') return null
+  const moradores = moradoresDaZona.get(valor.zona)
+  if (moradores === undefined || !inteiroEntre(valor.n, 0, moradores - 1)) return null
+  const oficio = texto(valor.oficio, LETRAS_DO_OFICIO)
+  const memorias = lerMemorias(valor.memorias)
+  const sessao = (s: unknown): s is number => inteiroEntre(s, 1, Number.MAX_SAFE_INTEGER)
+  if (oficio === null || memorias === null || !sessao(valor.desde) || !sessao(valor.vista)) return null
+  return { zona: valor.zona, n: valor.n, oficio, desde: valor.desde, vista: valor.vista, memorias }
+}
+
+/** Os eventos: cada um torto sai com aviso; o valor fora do limite fica no limite. `undefined` = nenhum bom. */
+function lerEventos(valor: unknown, onde: string): EventosDaCidade | undefined {
+  if (!isRecord(valor)) {
+    avisarCampoIgnorado(ROTA, onde)
+    return undefined
+  }
+  const eventos: EventosDaCidade = {}
+  for (const nome of NOMES_DOS_EVENTOS) {
+    const e = valor[nome]
+    if (e === undefined) continue
+    const limites = EVENTOS_DA_CIDADE_PADRAO[nome]
+    const v = isRecord(e) && typeof e.ligado === 'boolean' ? preso(e.valor, limites.min, limites.max) : undefined
+    if (!isRecord(e) || typeof e.ligado !== 'boolean' || v === undefined || (e.onde !== undefined && !idBom(e.onde))) {
+      avisarCampoIgnorado(ROTA, `${onde}.${nome}`)
+      continue
+    }
+    eventos[nome] = typeof e.onde === 'string' ? { ligado: e.ligado, valor: v, onde: e.onde } : { ligado: e.ligado, valor: v }
+  }
+  return Object.keys(eventos).length === 0 ? undefined : eventos
+}
+
+/** A lista boa de `valor`, cada item por `ler`; o torto e o de chave repetida saem com o aviso de `onde`. */
+function listaBoa<T>(valor: unknown, onde: string, teto: number, ler: (item: unknown, i: number) => T | null, chave: (item: T) => string): T[] | null {
+  if (!Array.isArray(valor)) return null
+  const vistas = new Set<string>()
+  const boas: T[] = []
+  for (const [i, bruto] of valor.entries()) {
+    const item = ler(bruto, i)
+    if (item === null || vistas.has(chave(item))) {
+      avisarCampoIgnorado(ROTA, onde)
+      continue
+    }
+    if (boas.length >= teto) break
+    vistas.add(chave(item))
+    boas.push(item)
+  }
+  return boas
+}
+
+/** Uma cidade; `null` = torta (sem id, nome, semente, época, zonas ou consultados legíveis). */
+function lerCidade(valor: unknown, i: number): Cidade | null {
+  if (!isRecord(valor) || !idBom(valor.id)) return null
+  const onde = `populacao.cidades[${i}]`
+  const nome = texto(valor.nome, LETRAS_DO_NOME)
+  const semente = texto(valor.semente, LETRAS_DA_SEMENTE)
+  const epoca = EPOCAS.find((e) => e === valor.epoca)
+  if (nome === null || semente === null || semente === '' || epoca === undefined) return null
+  const zonas = listaBoa(valor.zonas, `${onde}.zonas`, TETO_DE_ZONAS_DA_CIDADE, (z, j) => lerZona(z, `${onde}.zonas[${j}]`), (z) => z.id)
+  if (zonas === null) return null
+  const moradoresDaZona = new Map(zonas.map((z) => [z.id, z.moradores]))
+  const consultados = listaBoa(valor.consultados, `${onde}.consultados`, TETO_DE_CONSULTADOS, (c) => lerConsultado(c, moradoresDaZona), (c) => `${c.zona}:${c.n}`)
+  const cenas = listaBoa(valor.cenas, `${onde}.cenas`, TETO_DE_CENAS_DA_CIDADE, (c) => (idBom(c) ? c : null), (c) => c)
+  if (consultados === null || cenas === null) return null
+  let moradores = MORADORES_DA_CIDADE_PADRAO
+  if (inteiroEntre(valor.moradores, MORADORES_MINIMOS_DA_CIDADE, MORADORES_MAXIMOS_DA_CIDADE)) moradores = valor.moradores
+  else avisarCampoIgnorado(ROTA, `${onde}.moradores`)
+  const cidade: Cidade = { id: valor.id, nome, semente, epoca, moradores, zonas, consultados, cenas }
+  const eventos = valor.eventos === undefined ? undefined : lerEventos(valor.eventos, `${onde}.eventos`)
+  return eventos === undefined ? cidade : { ...cidade, eventos }
+}
+
+function lerPopulacao(valor: unknown): PopulacaoDaCampanha | null {
+  if (!isRecord(valor)) return null
+  const cidades = listaBoa(valor.cidades, 'populacao.cidades', TETO_DE_CIDADES, lerCidade, (c) => c.id)
+  if (cidades === null) return null
+  if (inteiroEntre(valor.sessao, 1, Number.MAX_SAFE_INTEGER)) return { sessao: valor.sessao, cidades }
+  avisarCampoIgnorado(ROTA, 'populacao.sessao')
+  return { sessao: 1, cidades }
+}
+
+/** `Adventure.populacao` lida do arquivo; `undefined` = ausente ou torta (com aviso). */
+export function populacaoDoArquivo(valor: unknown): PopulacaoDaCampanha | undefined {
+  return opcionalDaAventura('populacao', valor, lerPopulacao)
+}
+
+/** O `Token.censo` lido do arquivo; `null` = torto. */
+export function lerCensoDaFicha(valor: unknown): CensoDaFicha | null {
+  if (!isRecord(valor) || typeof valor.semente !== 'string' || valor.semente === '' || valor.semente.length > LETRAS_DA_SEMENTE) return null
+  if (!idBom(valor.zona) || !inteiroEntre(valor.n, 0, MORADORES_MAXIMOS_DA_CIDADE - 1)) return null
+  return { semente: valor.semente, zona: valor.zona, n: valor.n }
+}

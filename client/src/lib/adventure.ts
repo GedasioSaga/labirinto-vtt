@@ -4,8 +4,10 @@ import { lerPeriodo, PERIODO_PADRAO } from './periodo'
 import { lerCorpoNaTela, type CorpoNaTela } from '../regras/corpoNaTela'
 import { lerMeusJeitos } from '../regras/vida/meusJeitos'
 import { lerMeusArranjos, type ArranjoSalvo } from '../regras/interior/meusArranjos'
+import { populacaoDoArquivo } from '../regras/populacao/leitor'
 import { percebemDoArquivo, type PercebemDoMundo } from '../regras/mundoQueMuda'
 import type { JeitoSalvo } from '../types/mapa/diaDaFicha'
+import type { PopulacaoDaCampanha } from '../types/populacao'
 import { lerAgenda, type AgendaDaCampanha } from './agendaDaCampanha'
 import { estadosDoArquivo, type EstadoDoMundo } from './estadoDoMundo'
 import { cabinesDoArquivo, type CabineDeTransporte } from './cabine'
@@ -148,6 +150,12 @@ export interface Adventure {
    * vazio = nenhum (grava sem a chave). Aditivo, como os jeitos.
    */
   arranjos?: ArranjoSalvo[]
+  /**
+   * A POPULAÇÃO (Cidade viva, contrato da V4, `types/populacao.ts`): as cidades, as zonas, o censo só dos consultados, os
+   * eventos e a sessão. Só do mestre: a aventura nunca vai pela rede. Ausente = sem cidade. Leitor tolerante em
+   * `regras/populacao/leitor.ts`: o torto sai com aviso e o resto vale. Aditivo, como os jeitos.
+   */
+  populacao?: PopulacaoDaCampanha
   /**
    * MOCHILA NA FICHA (`lib/mochila/marcador.ts`): a versão da migração que já
    * trouxe a mochila e a bolsa dos bonecos para as fichas DESTA aventura
@@ -349,6 +357,8 @@ export function parseAdventure(json: string): Adventure {
   const jeitos = lerMeusJeitos(parsed.jeitos)
   // MEUS ARRANJOS: idem; o arranjo torto (ou de um modelo que não existe mais) sai, e lista vazia grava sem a chave.
   const arranjos = lerMeusArranjos(parsed.arranjos)
+  // A POPULAÇÃO (Cidade viva, V4): idem; o torto sai com aviso e o resto vale (`regras/populacao/leitor.ts`).
+  const populacao = populacaoDoArquivo(parsed.populacao)
   // MOCHILA NA FICHA: o marcador torto conta como ausente (aventura ainda não migrada).
   const mochilaMigrada = marcadorDaMochilaDoArquivo(parsed.mochilaMigrada)
   // HOJE NA SESSÃO: só ids de cenas que existem; lista vazia ou torta grava sem a chave.
@@ -374,6 +384,7 @@ export function parseAdventure(json: string): Adventure {
     ...(corpoNaTela === undefined ? {} : { corpoNaTela }),
     ...(jeitos === undefined ? {} : { jeitos }),
     ...(arranjos === undefined ? {} : { arranjos }),
+    ...(populacao === undefined ? {} : { populacao }),
     ...(mochilaMigrada === undefined ? {} : { mochilaMigrada }),
     ...(fixadas === undefined ? {} : { fixadas }),
     ...(mesa === undefined ? {} : { mesa }),

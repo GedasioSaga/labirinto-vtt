@@ -1,0 +1,131 @@
+/**
+ * A POPULAÇÃO DA CAMPANHA (Cidade viva, parte 2, contrato da V4: `docs/planos/cidade-viva/PARTE-2-ZONAS-POPULACAO-CONTINENTE.md`).
+ *
+ * Mora em `Adventure.populacao` (`lib/adventure.ts`), no `adventure.json`, que nunca vai pela rede: nada daqui chega à
+ * jogadora. O mapa guarda só o que é do lugar: `AreaDeGente.zona` (o id da zona) e `Token.censo` (a pessoa).
+ * O leitor tolerante é `regras/populacao/leitor.ts`; a regra do censo e das zonas é da B1 (`regras/populacao/`).
+ *
+ * O disco nunca guarda nome de pessoa: a pessoa sai de `semente da cidade + id da zona + n`, e só quem foi consultado
+ * é gravado (com o ofício do dia da consulta, para trocar o uso da zona não mudar o emprego de quem o grupo conhece).
+ */
+
+import type { Epoca, PadraoDaZona } from './mapa/epoca'
+import type { FazerDaGente, GenteNaHora } from './mapa/genteDeFundo'
+
+/** Os 10 usos da zona (decisão 3). `campo` é a lavoura da vila medieval; `servico`, hospital, escola, delegacia e prefeitura. */
+export const USOS_DA_ZONA = ['moradia', 'comercio', 'porto', 'obra', 'parque', 'industria', 'templo', 'militar', 'campo', 'servico'] as const
+export type UsoDaZona = (typeof USOS_DA_ZONA)[number]
+
+/**
+ * Uma ZONA da cidade: USO + PADRÃO. O `id` nunca muda (a pessoa depende dele), mesmo se o mestre trocar o uso ou o
+ * nome. Os opcionais trocam o valor do uso só nesta zona (ausente = o do uso, B1).
+ */
+export interface Zona {
+  id: string
+  nome: string
+  uso: UsoDaZona
+  padrao: PadraoDaZona
+  /** Quantos moram na zona: fixo desde que a zona nasce (zona nova não redistribui as antigas). */
+  moradores: number
+  /** O que a gente faz, no lugar do que o uso dá. */
+  fazer?: FazerDaGente
+  /** A % de gente em cada hora, no lugar da do uso (liga e desliga, com valor). */
+  porHora?: GenteNaHora
+  /** Quantos moram por casa, no lugar do que o padrão dá. */
+  moradoresPorCasa?: { ligado: boolean; valor: number }
+}
+
+/** Uma linha de memória da pessoa: uma por sessão. */
+export interface MemoriaDoConsultado {
+  sessao: number
+  texto: string
+}
+
+/** Quem o grupo já consultou ("Falo com aquele ali"). O id da pessoa é `${zona}:${n}`, nunca gravado à parte. */
+export interface Consultado {
+  /** O id da zona da pessoa. */
+  zona: string
+  /** O número dela na zona, de 0 a `Zona.moradores - 1`. */
+  n: number
+  /** O ofício do dia da consulta (decisão 4): trocar o uso da zona não o muda. */
+  oficio: string
+  /** A sessão da primeira consulta. */
+  desde: number
+  /** A sessão em que foi vista por último. */
+  vista: number
+  memorias: MemoriaDoConsultado[]
+}
+
+/** Um evento da cidade: liga e desliga, com valor; `onde` é o id da zona (o incêndio e a festa). */
+export interface EventoDaCidade {
+  ligado: boolean
+  valor: number
+  onde?: string
+}
+
+/** Os eventos da cidade (decisão 10): calculados na hora de ler; desligar devolve tudo como estava. */
+export interface EventosDaCidade {
+  /** Feira: + % de gente no comércio. */
+  feira?: EventoDaCidade
+  /** Toque de recolher: a % que fica na rua de Tarde e de Noite. */
+  recolher?: EventoDaCidade
+  /** Incêndio: + % de gente olhando em volta da zona `onde`. */
+  incendio?: EventoDaCidade
+  /** Festa: a % da lotação à noite na zona `onde`. */
+  festa?: EventoDaCidade
+}
+
+export const NOMES_DOS_EVENTOS = ['feira', 'recolher', 'incendio', 'festa'] as const satisfies readonly (keyof EventosDaCidade)[]
+
+/** Os valores e os limites dos eventos, os do protótipo aprovado (`docs/design/imersao/populacao/cidade.js`). */
+export const EVENTOS_DA_CIDADE_PADRAO: Readonly<Record<keyof EventosDaCidade, { valor: number; min: number; max: number }>> = {
+  feira: { valor: 50, min: 10, max: 150 },
+  recolher: { valor: 10, min: 0, max: 50 },
+  incendio: { valor: 60, min: 0, max: 150 },
+  festa: { valor: 80, min: 20, max: 100 },
+}
+
+/** Uma CIDADE da campanha. A posição dela mora só no pino do continente (V6), nunca aqui. */
+export interface Cidade {
+  id: string
+  nome: string
+  /** A semente do censo: a mesma semente dá as mesmas pessoas. */
+  semente: string
+  /** Só para o censo (nomes, ofícios e roupa); a fachada lê a época da cena (`PLANO.md`, conflito 2). */
+  epoca: Epoca
+  /** Quantos moram na cidade (5.000 de fábrica, de 100 a 50.000). */
+  moradores: number
+  zonas: Zona[]
+  /** Só quem foi consultado (teto `TETO_DE_CONSULTADOS`). */
+  consultados: Consultado[]
+  /** Ausente = todos desligados, com os valores de `EVENTOS_DA_CIDADE_PADRAO`. */
+  eventos?: EventosDaCidade
+  /** As cenas (ids de `SceneEntry`) da cidade: uma cena é de no máximo uma cidade. */
+  cenas: string[]
+}
+
+/** O que mora em `Adventure.populacao`. */
+export interface PopulacaoDaCampanha {
+  /** A sessão de agora (decisão 5: o "Abrir sala" sem retomar sobe 1). De 1 em diante. */
+  sessao: number
+  cidades: Cidade[]
+}
+
+/** A pessoa do censo numa ficha (`Token.censo`): derivada, sem nome. Do mestre: fica fora do `tokenForPlayer`. */
+export interface CensoDaFicha {
+  semente: string
+  zona: string
+  n: number
+}
+
+export const MORADORES_DA_CIDADE_PADRAO = 5000
+export const MORADORES_MINIMOS_DA_CIDADE = 100
+export const MORADORES_MAXIMOS_DA_CIDADE = 50_000
+/** Teto de consultados por cidade (o aviso na aba começa em 1.800, B3). */
+export const TETO_DE_CONSULTADOS = 2000
+/** Teto de letras de uma memória. */
+export const LETRAS_DA_MEMORIA = 140
+export const TETO_DE_CIDADES = 64
+export const TETO_DE_ZONAS_DA_CIDADE = 64
+/** Os moradores por casa lidos do arquivo, de 1 a este teto. */
+export const TETO_DE_MORADORES_POR_CASA = 50
