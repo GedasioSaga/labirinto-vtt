@@ -2,6 +2,12 @@
 
 Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha desta pasta acrescenta a linha dela.
 
+## Os marcadores do livro (`LivroDoMestre.tsx`)
+- Ordem: Ficha, Cena, Aventura, Acervo (os quatro de sempre), depois os extras do App (Jogos, o Roteiro do Prelúdio),
+  com DOCS logo depois de Jogos (`comDocumentos`) e População logo depois de DOCS (`comDocumentosEPopulacao`). As páginas
+  DOCS e População são do próprio livro e montadas no corpo dele; a População mora em `components/populacao/` (ver o
+  `CLAUDE.md` de lá).
+
 ## O painel Objeto (`EscolhaDoObjeto.tsx` + `escolhaDoObjeto.css`)
 - A escolha do objeto (e da construção: o mesmo componente, pelo `rotulo`) na ficha da ferramenta, chamada por
   `FichaDaFerramenta.tsx`. De cima para baixo: o rótulo com o escolhido, a busca ("/" leva a ela), o filtro de época,

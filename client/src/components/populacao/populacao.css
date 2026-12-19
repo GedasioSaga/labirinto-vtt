@@ -1,0 +1,102 @@
+/*
+ * A ABA POPULAÇÃO do livro do mestre (Cidade viva, parte 2, B3). A aparência é a do protótipo aprovado
+ * (docs/design/imersao/populacao/estilo.css: `.censo__conta`, `.censo__um`, `.bairro`), com os tokens do Grimório.
+ * Tudo escopado em `.pop`; nada anima além do que o Grimório já anima (a ficha que abre, o botão que afunda).
+ */
+
+.pop { display: flex; flex-direction: column; gap: 10px; }
+
+/* "Sessão 3" e o Desfazer/Refazer da população, numa linha só no alto da página. */
+.pop-topo { display: flex; align-items: center; gap: 4px; min-height: 32px; }
+.pop-sessao {
+  margin: 0;
+  font: 400 var(--lb-font-size-lg)/1.2 var(--lb-font-display);
+  color: var(--lb-color-parchment);
+  font-variant-numeric: tabular-nums;
+}
+
+.pop-vazia { display: flex; flex-direction: column; gap: 10px; padding: 4px 0; }
+.pop-escolha { display: flex; align-items: flex-end; gap: 8px; }
+.pop-escolha > .gr-campo { flex: 1; }
+
+.pop-subtitulo { margin: 0; font: 600 var(--lb-font-size-sm)/1.3 var(--lb-font-sans); color: var(--lb-gr-gravado-forte); }
+
+/* Formulário de cidade ou zona nova: o filete de cima separa do que já existe. */
+.pop-nova { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 1px dashed var(--lb-gr-filete-forte); }
+.pop-nova--cidade { border-top: 0; padding: 10px 12px 12px; border-radius: var(--lb-radius-md); background: var(--lb-gr-campo); border: 1px solid var(--lb-gr-filete); }
+.pop-nova > .gr-bt { align-self: flex-start; }
+
+.pop-vazio { margin: 0; color: var(--lb-color-parchment-faint); font-size: var(--lb-font-size-sm); }
+
+/* O ponto de cor: a primeira cor da roupa do padrão da zona. */
+.pop-ponto { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1.5px var(--lb-gr-filete-forte); }
+
+/* ---- zonas */
+.pop-zonas, .pop-pessoas { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.pop-zona { border-radius: var(--lb-radius-md); background: var(--lb-gr-campo); border: 1px solid var(--lb-gr-filete); }
+.pop-zona:has(> .pop-zona__cab[aria-expanded='true']) { border-color: var(--lb-gr-filete-latao); }
+.pop-zona__cab {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto 14px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px 6px 10px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pop-zona__txt, .pop-pessoa__txt { display: grid; min-width: 0; }
+.pop-zona__txt b, .pop-pessoa__txt b { font-weight: 600; font-size: var(--lb-font-size-md); line-height: 1.25; }
+.pop-zona__txt small, .pop-pessoa__txt small {
+  color: var(--lb-color-parchment-dim);
+  font-size: var(--lb-font-size-xs);
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* O livro é estreito: o fazer e as três horas quebram a linha em vez de sumir na reticência. */
+.pop-zona__txt .pop-zona__hora { white-space: normal; }
+.pop-zona__num { display: grid; justify-items: end; font-variant-numeric: tabular-nums; font-size: var(--lb-font-size-md); }
+.pop-zona__num small { color: var(--lb-color-parchment-faint); font-size: var(--lb-font-size-xs); }
+.pop-zona__seta { display: grid; place-items: center; color: var(--lb-color-parchment-faint); }
+.pop-zona__seta svg { width: 14px; height: 14px; }
+.pop-zona__cab[aria-expanded='true'] .pop-zona__seta svg { transform: rotate(180deg); }
+.pop-zona__corpo { display: flex; flex-direction: column; gap: 12px; padding: 10px 10px 12px; border-top: 1px solid var(--lb-gr-filete); }
+
+.pop-fazem { margin: 0; display: flex; flex-direction: column; gap: 4px; font-size: var(--lb-font-size-md); }
+.pop-fazem small { color: var(--lb-color-parchment-faint); font-size: var(--lb-font-size-xs); }
+
+/* A linha discreta da decisão do número das zonas. */
+.pop-soma { font-style: italic; }
+
+/* Apagar em dois cliques. */
+.pop-confirma { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; border-radius: var(--lb-radius-sm); border: 1px solid rgba(226, 100, 90, 0.4); }
+.pop-confirma__txt { margin: 0; font-size: var(--lb-font-size-sm); line-height: 1.45; color: var(--lb-color-parchment); }
+.pop-zona__corpo > .gr-bt--perigo, .gr-ficha__dentro > .gr-bt--perigo { align-self: flex-start; }
+
+/* ---- censo: o número grande do protótipo (serifa, 25 px) e quantos têm nome ao lado. */
+.pop-conta { margin: 0; display: grid; gap: 2px; }
+.pop-conta b { font: 400 25px/1.1 var(--lb-font-display); font-variant-numeric: tabular-nums; color: var(--lb-color-parchment); }
+.pop-conta span { color: var(--lb-color-parchment-dim); font-size: var(--lb-font-size-md); }
+
+.pop-pessoa {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 10px;
+  border-radius: var(--lb-radius-md);
+  background: var(--lb-gr-campo);
+  border: 1px solid var(--lb-gr-filete);
+}
+.pop-pessoa__txt .pop-pessoa__lembra { color: var(--lb-color-brass-bright); white-space: normal; }
+
+@media (hover: hover) and (pointer: fine) {
+  .pop-zona__cab:hover { background: var(--lb-gr-hover); }
+}

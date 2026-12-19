@@ -10,6 +10,7 @@ import { useLivroDoMestreStore, type PaginaDoMestre } from '../../stores/livroDo
 import { BordaDaPagina } from './BordaDaPagina'
 import { IconeDoLivro, type NomeDoIcone } from './icones'
 import { PAGINA_DOS_DOCUMENTOS, PaginaDocumentos } from './PaginaDocumentos'
+import { PAGINA_DA_POPULACAO, PaginaPopulacao } from '../populacao/PaginaPopulacao'
 import '../grimorio/grimorio.css'
 import './livro.css'
 
@@ -77,6 +78,18 @@ function comDocumentos(extras: readonly PaginaExtraDoMestre[]): readonly PaginaE
   const antesDoRoteiro = extras.findIndex((p) => p.id === 'roteiro')
   const lugar = depoisDeJogos > 0 ? depoisDeJogos : antesDoRoteiro >= 0 ? antesDoRoteiro : extras.length
   return [...extras.slice(0, lugar), PAGINA_DOS_DOCUMENTOS, ...extras.slice(lugar)]
+}
+
+/**
+ * POPULAÇÃO (Cidade viva, parte 2, B3): a página também é do próprio livro (a
+ * população é da campanha, não do mapa) e o marcador entra logo depois de DOCS,
+ * antes do Roteiro do Prelúdio: a lombada do protótipo aprovado.
+ */
+function comDocumentosEPopulacao(extras: readonly PaginaExtraDoMestre[]): readonly PaginaExtraDoMestre[] {
+  const comDocs = comDocumentos(extras)
+  if (comDocs.some((p) => p.id === PAGINA_DA_POPULACAO.id)) return comDocs
+  const depoisDosDocs = comDocs.findIndex((p) => p.id === PAGINA_DOS_DOCUMENTOS.id) + 1
+  return [...comDocs.slice(0, depoisDosDocs), PAGINA_DA_POPULACAO, ...comDocs.slice(depoisDosDocs)]
 }
 
 /** A folha nova assenta de 4 px em 150 ms (o `.pagina__corpo.entra` do protótipo); com movimento reduzido, só aparece. Vale para os dois livros. */
@@ -183,7 +196,7 @@ export function LivroDoMestre(props: LivroDoMestreProps) {
         icone: <IconeDoLivro nome={p.icone} />,
         ...(p.id === 'ficha' ? { ponto: temSelecao && pagina !== 'ficha' } : {}),
       })),
-      ...comDocumentos(paginasExtras ?? []).map((p) => ({ id: p.id, rotulo: p.rotulo, icone: p.icone })),
+      ...comDocumentosEPopulacao(paginasExtras ?? []).map((p) => ({ id: p.id, rotulo: p.rotulo, icone: p.icone })),
     ],
     [temSelecao, pagina, paginasExtras],
   )
@@ -292,6 +305,7 @@ export function LivroDoMestre(props: LivroDoMestreProps) {
           <div ref={corpo} className="gr-pagina__corpo" id={corpoId} role="tabpanel" aria-label="Página aberta">
             {children}
             <PaginaDocumentos />
+            <PaginaPopulacao />
           </div>
         </div>
       </div>

@@ -11,8 +11,9 @@ import { create } from 'zustand'
  * `roteiro` só existe com a chave do Prelúdio ligada (`preludio/roteiro/RoteiroNoLivro.tsx`).
  * `jogos` é a página dos desafios (minigames fora do pino, `components/livro/PaginaJogos.tsx`).
  * `documentos` é a biblioteca "Documentos" (`components/livro/PaginaDocumentos.tsx`).
+ * `populacao` é a aba População da campanha (Cidade viva B3, `components/populacao/PaginaPopulacao.tsx`).
  */
-export type PaginaDoMestre = 'ficha' | 'cena' | 'aventura' | 'acervo' | 'jogos' | 'documentos' | 'roteiro'
+export type PaginaDoMestre = 'ficha' | 'cena' | 'aventura' | 'acervo' | 'jogos' | 'documentos' | 'populacao' | 'roteiro'
 
 /**
  * A preferência "Categorias do painel" (esconder Aventura e Esta cena com uma
