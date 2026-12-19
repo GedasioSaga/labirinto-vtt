@@ -78,7 +78,8 @@ export function gravarBits(bits: Uint8Array): string {
   return btoa(cru)
 }
 
-function temBit(bits: Uint8Array, i: number): boolean {
+/** A casa `i` (linha * colunas + coluna) está ligada na grade de bits? */
+export function temBit(bits: Uint8Array, i: number): boolean {
   return ((bits[i >> 3] ?? 0) & (1 << (i & 7))) !== 0
 }
 

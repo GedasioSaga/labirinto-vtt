@@ -1,4 +1,4 @@
-import { Container, earcut, Geometry, GlProgram, Graphics, Mesh, Shader, UniformGroup, type Renderer, type TextureSource, type Ticker } from 'pixi.js'
+import { BufferImageSource, Container, earcut, Geometry, GlProgram, Graphics, Mesh, Shader, UniformGroup, type Renderer, type TextureSource, type Ticker } from 'pixi.js'
 import { fracoesDaCor, lerCorDoAmbiente } from '../lib/corDoAmbiente'
 import { pointInRing } from '../lib/floorContour'
 import { obscuresVision, type PlayerHazard } from '../lib/hazards'
@@ -7,6 +7,7 @@ import { texturaDoRuido } from './drawNeblina'
 import { erroNoContexto } from './malhaDoTraco'
 import { AJUSTE_DA_PENUMBRA } from './mapaDePenumbra'
 import { casasDoPiso, retangulosDoGas, type RetanguloDoGas } from '../regras/gas'
+import { casaPintadaNaMascara, mascaraDoGas, type MascaraDoGas } from '../regras/mascaraDoGas'
 import type { GasDaCena } from '../types/mapa/gas'
 
 /**
@@ -28,6 +29,14 @@ import type { GasDaCena } from '../types/mapa/gas'
  * O desenho é um shader sobre o polígono da sala, com o ruído da neblina
  * (`drawNeblina.ts`); por quadro só mudam números dele. Não compilou (placa
  * antiga) ou modo leve: a cor chapada.
+ *
+ * O GÁS PINTADO (19/12/2026) é FUMAÇA: um retângulo só por gás (a caixa das
+ * casas mais 3 de folga) com a máscara de 1 texel por casa
+ * (`regras/mascaraDoGas.ts`) e o `PIXEL_DA_FUMACA`, a "Névoa tóxica densa" do
+ * protótipo `docs/design/mecanicas/gas-fumaca/` (aprovada pelo dono): o ruído
+ * desloca, rasga e rola a borda, que vaza até 0,6 casa para fora da casa
+ * pintada. O gás da sala segue no desenho de antes (o protótipo não o cobriu:
+ * a sala é um polígono, e o vazamento passaria pela parede).
  */
 
 /** Os números que se ajustam no desenho do gás. */
@@ -49,10 +58,50 @@ export const AJUSTE_DO_GAS = {
   /** Deriva das manchas largas e das médias, em ladrilhos por segundo. */
   derivaLarga: [0.009, 0.0035],
   derivaMedia: [-0.021, 0.013],
+  /**
+   * O GÁS PINTADO como fumaça: os números da "Névoa tóxica densa" do protótipo
+   * (`docs/design/mecanicas/gas-fumaca/index.html`, `EFEITOS.densa`), sem
+   * mudança. O shader os recebe escritos no texto (`PIXEL_DA_FUMACA`).
+   */
+  fumaca: {
+    /** Quanto o ruído largo e o rolar (curl) deslocam a borda, em casas. */
+    warpLargo: 0.5,
+    warpCurl: 0.55,
+    /** Quanto o ruído fino rasga a borda, e o limiar do campo borrado onde ela fica. */
+    rasgo: 0.5,
+    limiar: 0.38,
+    /** Opacidade na borda e no miolo, quanto o miolo escurece e quanto a beira acende. */
+    alfaBorda: 0.56,
+    alfaNucleo: 0.94,
+    escuro: 0.5,
+    aro: 0.8,
+    /** Deriva (casas por segundo) e giro do rolar. */
+    vel: 0.12,
+    velCurl: 0.35,
+    /** Os fiapos logo fora da borda, e o estirado (1 = redondo). */
+    fiapos: 0.55,
+    anis: 1,
+    /** Até onde a fumaça vaza além da casa pintada, em casas (aceito pelo dono como no protótipo). */
+    vazamento: 0.6,
+    /** O bafo ralo em volta, e o volume pela luz de cima à esquerda. */
+    halo: 0.12,
+    relevo: 0.3,
+    /** Para onde a deriva anda (normalizado no uso), e para onde o rolar gira. */
+    vento: [0.8, 0.6],
+    giro: [0.31, -0.17],
+    /** A densidade do controle do protótipo (1 = a aprovada). */
+    densidade: 1,
+    /** Teto da opacidade do corpo. */
+    alfaMaximo: 0.95,
+    /** O olho (regra das 2 casas): o alcance dele, e quanto o gás longe dele fecha (fração do alfa do miolo). */
+    olhoEmCasas: 2,
+    longeFecha: 0.9,
+  },
 } as const
 
 /** Quantos olhos abrem o gás em volta de si (as fichas do jogador na sala). */
 export const OLHOS_NO_GAS = 4
+const fracao = (v: number): number => v - Math.floor(v)
 /** De quanto em quanto tempo o gás anda: 30 vezes por segundo, como a água. */
 const PASSO_MS = 33
 /** Em quanto tempo o claro em volta da ficha alcança a ficha que andou. */
@@ -66,13 +115,18 @@ export interface OlhoNoGas {
 }
 
 /**
- * O GÁS PINTADO (Perigo › Gás, `types/mapa/gas.ts`): as casas de um gás, em faixas, com o mesmo desenho do gás da
- * sala. `chave` muda quando o desenho muda (a malha é refeita só então).
+ * O GÁS PINTADO (Perigo › Gás, `types/mapa/gas.ts`): um gás de um andar. `chave` muda quando o desenho muda (a
+ * malha, a máscara e a textura são refeitas só então).
  */
 export interface MalhaDoGas {
   chave: string
   cor: string
+  /** O lado da casa da grade do gás, em px de mundo. */
+  casa: number
+  /** As casas em faixas: só a cor chapada (placa sem o shader, modo leve) as desenha. */
   retangulos: readonly RetanguloDoGas[]
+  /** A máscara de 1 texel por casa (`regras/mascaraDoGas.ts`), feita na primeira pergunta: a chave igual não a refaz. */
+  mascara: () => MascaraDoGas | null
 }
 
 /** As malhas do gás do piso: uma por gás, com a chave do desenho (o texto dos bits muda quando as casas mudam). */
@@ -81,16 +135,57 @@ export function malhasDoGas(gas: GasDaCena | undefined, piso: number): MalhaDoGa
   return gas.gases.flatMap((g) => {
     const doPiso = casasDoPiso(g, piso)
     if (doPiso === undefined) return []
-    return [{ chave: `${g.cor}|${gas.casa}|${gas.colunas}|${doPiso.bits}`, cor: g.cor, retangulos: retangulosDoGas(gas, g, piso) }]
+    let feita: MascaraDoGas | null | undefined
+    const mascara = (): MascaraDoGas | null => (feita === undefined ? (feita = mascaraDoGas(gas, g, piso)) : feita)
+    return [{ chave: `${g.cor}|${gas.casa}|${gas.colunas}|${doPiso.bits}`, cor: g.cor, casa: gas.casa, retangulos: retangulosDoGas(gas, g, piso), mascara }]
   })
+}
+
+/**
+ * Os olhos que estão numa casa DESTE gás pintado, no máximo `OLHOS_NO_GAS`, com
+ * o alcance do olho do protótipo (2 casas): ali o gás fica ralo e, longe dele, fecha.
+ */
+export function olhosNoGasPintado(mascara: MascaraDoGas, casa: number, olhos: readonly OlhoNoGas[]): OlhoNoGas[] {
+  const raio = AJUSTE_DO_GAS.fumaca.olhoEmCasas * casa
+  return olhos
+    .filter((o) => casaPintadaNaMascara(mascara, Math.floor(o.x / casa), Math.floor(o.y / casa)))
+    .slice(0, OLHOS_NO_GAS)
+    .map((o) => ({ x: o.x, y: o.y, raio }))
+}
+
+/** Os múltiplos da deriva que o `PIXEL_DA_FUMACA` usa (os do protótipo), na ordem em que vão no `uDerivaDaFumaca`. */
+const MULTIPLOS_DA_DERIVA = [1, 1.6, 2.3, 2, 0.5, 1.2, 1.4, 0.8] as const
+/** Os 8 pares da deriva e o par do giro, em vec4. */
+export const TAMANHO_DA_DERIVA_DA_FUMACA = 20
+
+/**
+ * As derivas da fumaça no instante (s, relógio de parede), já em fração do
+ * ladrilho de ruído (ele se repete a cada 1): o relógio de parede não cabe
+ * num float do shader. Uma por múltiplo, porque a fração de um múltiplo não é o
+ * múltiplo da fração. A mesma conta no mestre e na jogadora.
+ */
+export function derivasDaFumaca(segundos: number, saida: Float32Array): void {
+  const { vento, giro, vel, velCurl } = AJUSTE_DO_GAS.fumaca
+  const norma = Math.hypot(vento[0], vento[1]) || 1
+  const andou = (segundos * vel) / AJUSTE_DO_GAS.ladrilhoEmCasas
+  MULTIPLOS_DA_DERIVA.forEach((m, i) => {
+    saida[i * 2] = fracao((vento[0] / norma) * andou * m)
+    saida[i * 2 + 1] = fracao((vento[1] / norma) * andou * m)
+  })
+  const girou = (segundos * velCurl) / AJUSTE_DO_GAS.ladrilhoEmCasas
+  saida[MULTIPLOS_DA_DERIVA.length * 2] = fracao(giro[0] * girou)
+  saida[MULTIPLOS_DA_DERIVA.length * 2 + 1] = fracao(giro[1] * girou)
 }
 
 export interface EntradaDosPerigos {
   areas: readonly PlayerHazard[]
-  /** O gás pintado: fora de qualquer sala, sem os olhos do jogador (o recorte e a máscara já cortam). */
+  /** O gás pintado (fumaça), fora de qualquer sala, sempre em `recortada` (o recorte e a máscara da visão cortam). */
   malhas?: readonly MalhaDoGas[]
   grid: number
-  /** Os olhos do jogador; ausente = mestre (a sala inteira igual). */
+  /**
+   * Os olhos do jogador; ausente = mestre (o gás inteiro igual). Na sala, só com a penumbra ligada; no gás
+   * pintado, a ficha numa casa dele abre 2 casas em volta (`olhosNoGasPintado`).
+   */
   olhos?: readonly OlhoNoGas[]
   /** `false` = gás parado ("Efeitos do mapa" desligado). */
   animar: boolean
@@ -202,26 +297,156 @@ void main() {
 }
 `
 
+const F = AJUSTE_DO_GAS.fumaca
+const num = (v: number): string => v.toFixed(4)
+
+/**
+ * O GÁS PINTADO como fumaça: o `proposta()` do protótipo da "Névoa tóxica
+ * densa", copiado com os números de `AJUSTE_DO_GAS.fumaca` escritos no texto.
+ * Fora do protótipo: a casa vem do px de mundo (`uCasa`), a deriva chega já em
+ * frações por múltiplo (`uDerivaDaFumaca`, o relógio de parede) e o olho são
+ * até 4 fichas (o mais perto manda), como no gás da sala. Sem os lençóis do
+ * "Vapor rente ao chão" (na densa eles valem 0 e não mudam nada).
+ */
+const PIXEL_DA_FUMACA = `#version 300 es
+precision highp float;
+in vec2 vPos;
+uniform vec4 uColor;
+uniform sampler2D uRuido;
+uniform sampler2D uMasc;
+// 1 / lado da casa (px de mundo); a coluna e a linha onde a máscara começa.
+uniform vec3 uCasa;
+// 1 / largura e 1 / altura da máscara, em casas.
+uniform vec2 uMascTam;
+uniform vec3 uCor;
+// x, y, raio (px de mundo); w = 1 quando a ficha existe.
+uniform vec4 uFichas[${OLHOS_NO_GAS}];
+// a deriva vezes 1; 1,6 | 2,3; 2 | 0,5; 1,2 | 1,4; 0,8 | o giro do rolar: frações do ladrilho.
+uniform vec4 uDerivaDaFumaca[5];
+out vec4 finalColor;
+const mat2 GIRO = mat2(0.8, -0.6, 0.6, 0.8);
+const float LADRILHO = ${num(AJUSTE_DO_GAS.ladrilhoEmCasas)};
+const float LIMIAR = ${num(F.limiar)};
+const float VAZAMENTO = ${num(F.vazamento)};
+const float DENSIDADE = ${num(F.densidade)};
+
+float rR(vec2 q) { return texture(uRuido, q).r; }
+float rG(vec2 q) { return texture(uRuido, q).g; }
+vec4 masc(vec2 c) { return texture(uMasc, (c - uCasa.yz) * uMascTam); }
+
+// O rolar: o rotacional de um ruído largo (desloca sem amontoar).
+vec2 curl(vec2 q) {
+  const float e = 1.0 / 128.0;
+  return vec2(rG(q + vec2(0.0, e)) - rG(q - vec2(0.0, e)), rG(q - vec2(e, 0.0)) - rG(q + vec2(e, 0.0))) * 14.0;
+}
+
+void main() {
+  vec2 d10 = uDerivaDaFumaca[0].xy;
+  vec2 d16 = uDerivaDaFumaca[0].zw;
+  vec2 d23 = uDerivaDaFumaca[1].xy;
+  vec2 d20 = uDerivaDaFumaca[1].zw;
+  vec2 d05 = uDerivaDaFumaca[2].xy;
+  vec2 d12 = uDerivaDaFumaca[2].zw;
+  vec2 d14 = uDerivaDaFumaca[3].xy;
+  vec2 d08 = uDerivaDaFumaca[3].zw;
+  vec2 giro = uDerivaDaFumaca[4].xy;
+  vec2 c0 = vPos * uCasa.x;
+  vec2 an = vec2(1.0, ${num(F.anis)});
+  vec2 q = c0 / LADRILHO;
+  // 1. o deslocamento: duas escalas de ruído mais o rolar
+  vec2 w = vec2(rR(q * 0.7 * an - d10 + 0.11), rG(q * 0.7 * an - d10 + 0.53)) - 0.5;
+  vec2 cu = curl(q * 0.9 + giro);
+  vec2 pw = c0 + w * ${num(F.warpLargo)} * 2.0 * vec2(1.0, 1.0 / sqrt(an.y)) + cu * ${num(F.warpCurl)};
+  vec4 m0 = masc(c0);
+  vec4 mw = masc(pw);
+  // 2. o campo: o deslocamento empurra a borda para FORA; para dentro só o rasgo fino (a casa pintada fica coberta)
+  float campo = max(mw.g, m0.g - 0.12);
+  vec2 qf = (pw / LADRILHO) * an;
+  float f1 = rR(qf * 2.4 - d16);
+  float f2 = rG(qf * 5.1 + vec2(0.37, 0.11) - d23);
+  float e = campo + (f1 * 0.62 + f2 * 0.38 - 0.5) * ${num(F.rasgo)};
+  float forma = smoothstep(LIMIAR - 0.06, LIMIAR + 0.10, e);
+  // 3. os fiapos: cristas finas do ruído logo fora da borda
+  float crista = 1.0 - abs(2.0 * rG((pw / LADRILHO) * vec2(3.3, 5.3) * vec2(1.0, sqrt(an.y)) - d20 + 0.27) - 1.0);
+  float fio = pow(crista, 4.0) * smoothstep(LIMIAR - 0.32, LIMIAR - 0.02, e) * (1.0 - forma);
+  // 4. o teto do vazamento: nunca mais que VAZAMENTO casas além da casa pintada
+  float fora = max(m0.a * 3.0 - 0.5, 0.0);
+  forma *= 1.0 - smoothstep(VAZAMENTO * 0.6, VAZAMENTO, fora);
+  float tetoFio = 1.0 - smoothstep(VAZAMENTO, VAZAMENTO + 0.45, fora);
+  fio *= tetoFio * ${num(F.fiapos)};
+  // 5. a densidade: o miolo das áreas grandes mais os novelos
+  float largo = rG(q * 0.5 * an - d05);
+  float medio = rR(pw / LADRILHO * 1.3 - d12);
+  float dens = clamp(mw.b * 0.8 + (largo * 0.5 + medio * 0.5 - 0.5) * 1.3 + 0.32, 0.0, 1.0);
+  dens = clamp(dens * DENSIDADE, 0.0, 1.0);
+  float a = mix(${num(F.alfaBorda)}, ${num(F.alfaNucleo)}, dens) * forma * clamp(0.75 + 0.25 * DENSIDADE, 0.0, 1.15);
+  a = min(a, ${num(F.alfaMaximo)});
+  // 6. o olho (regra das 2 casas): perto da ficha o gás fica entre ${AJUSTE_DO_GAS.alfaPertoRalo} e ${AJUSTE_DO_GAS.alfaPertoDenso} e só fecha além dele
+  float fechado = 1.0;
+  float comOlho = 0.0;
+  float lobos = rR(GIRO * q * 1.55 - d14) - 0.5;
+  for (int i = 0; i < ${OLHOS_NO_GAS}; i += 1) {
+    if (uFichas[i].w < 0.5) continue;
+    comOlho = 1.0;
+    float d = distance(vPos, uFichas[i].xy) / max(uFichas[i].z, 1.0);
+    fechado = min(fechado, smoothstep(0.98, 1.4, d - clamp(lobos * 1.6 + 0.3, 0.0, 0.5)));
+  }
+  if (comOlho > 0.5) {
+    float longe = max(a, ${num(F.alfaNucleo)} * ${num(F.longeFecha)} * forma);
+    a = mix(min(a, mix(${num(AJUSTE_DO_GAS.alfaPertoRalo)}, ${num(AJUSTE_DO_GAS.alfaPertoDenso)}, dens) * forma), longe, fechado);
+    fio *= mix(0.5, 1.0, fechado);
+  }
+  // 7. a cor: viva na borda, escura e fechada no miolo, com volume pela luz de cima à esquerda
+  float lum = dot(uCor, vec3(0.3, 0.59, 0.11));
+  vec3 viva = clamp(vec3(lum) + (uCor - lum) * 1.25, 0.0, 1.0);
+  vec3 cor = mix(viva, viva * (1.0 - ${num(F.escuro)}), smoothstep(0.2, 0.9, dens) * mix(0.55, 1.0, fechado));
+  // os veios: cristas finas que andam com o rolar e clareiam o corpo
+  float veio = pow(1.0 - abs(2.0 * rR(qf * 1.9 + vec2(0.61, 0.23) + cu * 0.03 - d08) - 1.0), 6.0);
+  vec3 acesa = clamp(mix(viva, vec3(1.0), 0.34) * 1.08, 0.0, 1.0);
+  cor = mix(cor, acesa, veio * 0.22 * fechado);
+  float aro = smoothstep(LIMIAR - 0.04, LIMIAR + 0.08, e) * (1.0 - smoothstep(LIMIAR + 0.14, LIMIAR + 0.42, e));
+  cor = mix(cor, acesa, aro * ${num(F.aro)});
+  float relevo = clamp((medio - rR(pw / LADRILHO * 1.3 - d12 - vec2(0.025))) * 6.0, -1.0, 1.0);
+  cor *= 1.0 + relevo * ${num(F.relevo)};
+  float aFio = fio * 0.5;
+  float bafo = smoothstep(LIMIAR - 0.30, LIMIAR - 0.02, e) * (1.0 - forma) * ${num(F.halo)} * tetoFio;
+  vec4 corpo = vec4(clamp(cor, 0.0, 1.0) * a, a);
+  vec4 r = corpo + vec4(acesa * aFio, aFio) * (1.0 - corpo.a);
+  finalColor = (r + vec4(viva * bafo, bafo) * (1.0 - r.a)) * uColor.a;
+}
+`
+
 let programa: GlProgram | null = null
 function programaDoGas(): GlProgram {
   programa ??= new GlProgram({ vertex: VERTICE, fragment: PIXEL, name: 'gas-do-perigo' })
   return programa
 }
 
-const compilou = new WeakMap<object, boolean>()
+let programaDeFumaca: GlProgram | null = null
+function programaDaFumaca(): GlProgram {
+  programaDeFumaca ??= new GlProgram({ vertex: VERTICE, fragment: PIXEL_DA_FUMACA, name: 'gas-fumaca' })
+  return programaDeFumaca
+}
 
-/** O shader do gás compila neste renderer? Uma vez por renderer; não compilou = cor chapada (com aviso). */
-function gasCompila(renderer: Renderer): boolean {
-  const sabido = compilou.get(renderer)
+const compilou = new WeakMap<object, Map<GlProgram, boolean>>()
+
+/** O shader compila neste renderer? Uma vez por renderer e programa; não compilou = cor chapada (com aviso). */
+function compila(renderer: Renderer, glProgram: GlProgram, nome: string): boolean {
+  let doRenderer = compilou.get(renderer)
+  if (doRenderer === undefined) {
+    doRenderer = new Map()
+    compilou.set(renderer, doRenderer)
+  }
+  const sabido = doRenderer.get(glProgram)
   if (sabido !== undefined) return sabido
   let erro: string | null = 'o renderer não é WebGL'
   if ('gl' in renderer) {
     const gl = renderer.gl
-    erro = gl.isContextLost() ? 'contexto perdido' : erroNoContexto(gl, programaDoGas())
+    erro = gl.isContextLost() ? 'contexto perdido' : erroNoContexto(gl, glProgram)
   }
   const ok = erro === null
-  compilou.set(renderer, ok)
-  if (!ok) console.warn(`[gás do perigo] o shader não compilou nesta placa; fica a cor chapada (${erro})`)
+  doRenderer.set(glProgram, ok)
+  if (!ok) console.warn(`[${nome}] o shader não compilou nesta placa; fica a cor chapada (${erro})`)
   return ok
 }
 
@@ -249,13 +474,13 @@ interface GasDeUmaSala {
   cor: UniformGroup
   /** Onde os olhos estão de verdade; o shader os alcança aos poucos. */
   alvos: OlhoNoGas[]
+  /** Só no gás pintado: a máscara (para achar os olhos), a textura dela e o lado da casa. */
+  fumaca?: { mascara: MascaraDoGas; textura: TextureSource; casa: number }
 }
 
 function chaveDoGas(area: PlayerHazard, grid: number): string {
   return `${area.cor ?? ''}|${grid}|${area.points.map((p) => `${p.x},${p.y}`).join(' ')}`
 }
-
-const fracao = (v: number): number => v - Math.floor(v)
 
 export function criarPerigosDasSalas(dep: DependenciasDoGas): PerigosDasSalas {
   const agora = dep.agora ?? Date.now
@@ -277,6 +502,9 @@ export function criarPerigosDasSalas(dep: DependenciasDoGas): PerigosDasSalas {
   let penumbra: CamposParaOGas | null = null
   let ruido: TextureSource | null = null
   let tempo: UniformGroup | null = null
+  /** O relógio da fumaça (gás pintado): o grupo e o vetor dele, que `derivar` escreve no lugar. */
+  let tempoDaFumaca: UniformGroup | null = null
+  let derivaDaFumaca: Float32Array | null = null
   let noRelogio = false
   let andar = false
   let ultimoPasso = 0
@@ -284,8 +512,9 @@ export function criarPerigosDasSalas(dep: DependenciasDoGas): PerigosDasSalas {
   let instanteParado = 0
 
   function derivar(ms: number): void {
-    if (tempo === null) return
     const s = ms / 1000
+    if (derivaDaFumaca !== null) derivasDaFumaca(s, derivaDaFumaca)
+    if (tempo === null) return
     const { derivaLarga, derivaMedia } = AJUSTE_DO_GAS
     const d = tempo.uniforms.uDeriva as Float32Array // o valor que `criarSala` pôs no grupo
     d[0] = fracao(s * derivaLarga[0])
@@ -327,18 +556,47 @@ export function criarPerigosDasSalas(dep: DependenciasDoGas): PerigosDasSalas {
     return montarSala(pontos, new Uint32Array(indices), cor, chave, grid)
   }
 
-  /** A malha do gás pintado: dois triângulos por faixa de casas. */
-  function criarMalha(malha: MalhaDoGas, chave: string, grid: number): GasDeUmaSala | null {
+  /** O gás pintado: UM retângulo (a caixa da máscara) e a textura da máscara, com o shader da fumaça. */
+  function criarMalha(malha: MalhaDoGas, chave: string): GasDeUmaSala | null {
     const cor = lerCorDoAmbiente(malha.cor)
-    if (cor === undefined || malha.retangulos.length === 0) return null
-    const pontos = new Float32Array(malha.retangulos.length * 8)
-    const indices = new Uint32Array(malha.retangulos.length * 6)
-    malha.retangulos.forEach((r, i) => {
-      pontos.set([r.x, r.y, r.x + r.w, r.y, r.x + r.w, r.y + r.h, r.x, r.y + r.h], i * 8)
-      const v = i * 4
-      indices.set([v, v + 1, v + 2, v, v + 2, v + 3], i * 6)
+    const mascara = malha.mascara()
+    if (cor === undefined || mascara === null) return null
+    const { casa } = malha
+    const x0 = mascara.coluna * casa
+    const y0 = mascara.linha * casa
+    const x1 = x0 + mascara.largura * casa
+    const y1 = y0 + mascara.altura * casa
+    // Os 4 canais são dado, não cor: sem pré-multiplicar, filtro linear e a beira repetida (a folga é vazia).
+    const textura = new BufferImageSource({
+      resource: mascara.bytes,
+      width: mascara.largura,
+      height: mascara.altura,
+      format: 'rgba8unorm',
+      scaleMode: 'linear',
+      addressMode: 'clamp-to-edge',
+      autoGenerateMipmaps: false,
+      alphaMode: 'no-premultiply-alpha',
     })
-    return montarSala(pontos, indices, cor, chave, grid)
+    ruido ??= texturaDoRuido()
+    if (tempoDaFumaca === null || derivaDaFumaca === null) {
+      derivaDaFumaca = new Float32Array(TAMANHO_DA_DERIVA_DA_FUMACA)
+      tempoDaFumaca = new UniformGroup({ uDerivaDaFumaca: { value: derivaDaFumaca, type: 'vec4<f32>', size: TAMANHO_DA_DERIVA_DA_FUMACA / 4 } })
+    }
+    const grupo = new UniformGroup({
+      uCasa: { value: new Float32Array([1 / Math.max(1, casa), mascara.coluna, mascara.linha]), type: 'vec3<f32>' },
+      uMascTam: { value: new Float32Array([1 / mascara.largura, 1 / mascara.altura]), type: 'vec2<f32>' },
+      uCor: { value: new Float32Array(corVivaDoGas(cor)), type: 'vec3<f32>' },
+      uFichas: { value: new Float32Array(OLHOS_NO_GAS * 4), type: 'vec4<f32>', size: OLHOS_NO_GAS },
+    })
+    const mesh = new Mesh<Geometry, Shader>({
+      geometry: new Geometry({
+        attributes: { aPosition: { buffer: new Float32Array([x0, y0, x1, y0, x1, y1, x0, y1]), format: 'float32x2' } },
+        indexBuffer: new Uint32Array([0, 1, 2, 0, 2, 3]),
+      }),
+      shader: new Shader({ glProgram: programaDaFumaca(), resources: { uRuido: ruido, uMasc: textura, tempoDaFumaca, gas: grupo } }),
+    })
+    mesh.eventMode = 'none'
+    return { chave, mesh, cor: grupo, alvos: [], fumaca: { mascara, textura, casa } }
   }
 
   function montarSala(pontos: Float32Array, indices: Uint32Array, cor: string, chave: string, grid: number): GasDeUmaSala {
@@ -369,6 +627,7 @@ export function criarPerigosDasSalas(dep: DependenciasDoGas): PerigosDasSalas {
     sala.mesh.destroy()
     geometry.destroy()
     shader?.destroy()
+    sala.fumaca?.textura.destroy()
   }
 
   function passo(): void {
@@ -405,10 +664,11 @@ export function criarPerigosDasSalas(dep: DependenciasDoGas): PerigosDasSalas {
     },
     gases: () => salas.length,
     desenhar({ areas, malhas = [], grid, olhos, animar, leve }) {
-      const comGas = leve !== true && (areas.some(ehGas) || malhas.length > 0) && gasCompila(dep.renderer)
+      const comGas = leve !== true && areas.some(ehGas) && compila(dep.renderer, programaDoGas(), 'gás do perigo')
+      const comFumaca = leve !== true && malhas.length > 0 && compila(dep.renderer, programaDaFumaca(), 'fumaça do gás pintado')
       drawHazardAreas(chapado, comGas ? areas.filter((a) => !ehGas(a)) : areas)
       // Sem o shader (placa antiga, modo leve): o gás pintado em cor chapada, como o perigo sem cor.
-      if (!comGas) for (const malha of malhas) for (const r of malha.retangulos) chapado.rect(r.x, r.y, r.w, r.h).fill({ color: malha.cor, alpha: AJUSTE_DO_GAS.alfaRalo })
+      if (!comFumaca) for (const malha of malhas) for (const r of malha.retangulos) chapado.rect(r.x, r.y, r.w, r.h).fill({ color: malha.cor, alpha: AJUSTE_DO_GAS.alfaRalo })
       const livres = new Map(salas.map((s) => [s.chave, s]))
       const proximas: GasDeUmaSala[] = []
       for (const area of comGas ? areas : []) {
@@ -422,12 +682,13 @@ export function criarPerigosDasSalas(dep: DependenciasDoGas): PerigosDasSalas {
         if (sala.mesh.parent !== pai) pai.addChild(sala.mesh)
         proximas.push(sala)
       }
-      for (const malha of comGas ? malhas : []) {
-        const chave = `malha|${grid}|${malha.chave}`
-        const sala = livres.get(chave) ?? criarMalha(malha, chave, grid)
+      for (const malha of comFumaca ? malhas : []) {
+        const chave = `malha|${malha.chave}`
+        const sala = livres.get(chave) ?? criarMalha(malha, chave)
         if (sala === null) continue
         livres.delete(chave)
-        sala.alvos = []
+        // O olho de 2 casas: a ficha numa casa deste gás (no mestre não há olhos: ele vê o gás inteiro).
+        sala.alvos = sala.fumaca === undefined ? [] : olhosNoGasPintado(sala.fumaca.mascara, sala.fumaca.casa, olhos ?? [])
         if (sala.mesh.parent !== gasDeFora) gasDeFora.addChild(sala.mesh)
         proximas.push(sala)
       }
@@ -459,6 +720,8 @@ export function criarPerigosDasSalas(dep: DependenciasDoGas): PerigosDasSalas {
       ruido?.destroy()
       ruido = null
       tempo = null
+      tempoDaFumaca = null
+      derivaDaFumaca = null
       gasDaSala.destroy({ children: true })
       camada.destroy({ children: true })
     },
