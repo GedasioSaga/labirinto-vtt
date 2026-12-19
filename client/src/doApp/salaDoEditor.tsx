@@ -12,6 +12,7 @@ import type { TravelLogEntry } from '../lib/travelLog'
 import type { HostBridge, RoomInfo } from '../net/hostBridge'
 import type { HostWorld, MasterChatState, PlayerInfo } from '../net/hostSession'
 import type { SalaNoLobby } from '../net/nuvem/salaNoLobby'
+import { useAdventureStore } from '../stores/adventureStore'
 import { useAwayTokensStore } from '../stores/awayTokensStore'
 import { useDiceStore } from '../stores/diceStore'
 import { useDonosDasFichasStore } from '../stores/donosDasFichasStore'
@@ -94,6 +95,9 @@ export function acoesDaSala(ctx: ContextoDaSala): AcoesDaSala {
       const bridge = hostBridge()
       const aberta = await bridge.start({ resume })
       setRoom(aberta)
+      // CIDADE VIVA (decisão 5 da parte 2): a sala nova é a sessão seguinte da campanha; retomar continua a mesma.
+      // Só depois que a sala abriu: a tentativa que falha não conta sessão.
+      if (!resume) useAdventureStore.getState().subirSessao()
       setTableKey(bridge.tableKey())
       // ENTRAR PELO LOBBY: com a pasta aberta publicada, o site mostra "Entrar na mesa agora" (nunca rejeita).
       void salaNoLobby().abrir(aberta.code, aberta.urls)

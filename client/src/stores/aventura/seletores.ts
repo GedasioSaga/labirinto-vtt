@@ -28,6 +28,8 @@ import {
 import type { PinDirectoryScene } from '../../lib/pinDirectory'
 import { equipesAtivas, personagensAtivos, sistemaAtivo, temRpgNoMapa, type RpgState } from '../donoDasFichas'
 import type { SceneSlot, SceneListItem, AdventureState } from './estado'
+import type { HistoricoDaPopulacao } from './estadoDaPopulacao'
+import type { Cidade, Zona } from '../../types/populacao'
 
 /** `{ publicName }` só quando a cena tem um: o objeto não carrega `publicName: undefined`. */
 function publicNameOf(entry: SceneEntry): { publicName?: string } {
@@ -342,4 +344,56 @@ function mundoDasCenas(state: SceneState, liveMap: MapData): HostWorld {
 export function cenasCarregadas(activeSceneId: string, live: MapData, cache: Record<string, SceneSlot>): CenaDaRotina[] {
   const fundo = Object.entries(cache).flatMap(([sceneId, slot]) => (slot.status === 'ok' ? [{ sceneId, map: slot.map }] : []))
   return [{ sceneId: activeSceneId, map: live }, ...fundo]
+}
+
+/*
+ * A POPULAÇÃO (Cidade viva, parte 2, B2): as leituras que a aba População (B3) pede. Devolvem a mesma lista vazia
+ * quando não há nada, para o seletor do zustand não ver mudança a cada leitura.
+ */
+const SEM_CIDADES: readonly Cidade[] = []
+const SEM_ZONAS: readonly Zona[] = []
+
+type EstadoComPopulacao = Pick<AdventureState, 'adventure'>
+
+/** As cidades da campanha, na ordem em que nasceram. */
+export function cidadesDaCampanha(state: EstadoComPopulacao): readonly Cidade[] {
+  return state.adventure?.populacao?.cidades ?? SEM_CIDADES
+}
+
+/** Uma cidade pelo id; `undefined` = não existe. */
+export function cidadeDaCampanha(state: EstadoComPopulacao, cidadeId: string): Cidade | undefined {
+  return cidadesDaCampanha(state).find((c) => c.id === cidadeId)
+}
+
+/** As zonas de uma cidade, na ordem em que nasceram. */
+export function zonasDaCidade(state: EstadoComPopulacao, cidadeId: string): readonly Zona[] {
+  return cidadeDaCampanha(state, cidadeId)?.zonas ?? SEM_ZONAS
+}
+
+/** O "N com nome" da aba: quantos o grupo já consultou na cidade. */
+export function quantosComNome(cidade: Pick<Cidade, 'consultados'>): number {
+  return cidade.consultados.length
+}
+
+/** A sessão de agora (decisão 5); `null` = a campanha ainda não tem população. */
+export function sessaoDaCampanha(state: EstadoComPopulacao): number | null {
+  return state.adventure?.populacao?.sessao ?? null
+}
+
+/**
+ * O desfazer da população que ainda vale: o da população que está na aventura (mesma referência do último passo).
+ * Reabrir do disco, trocar de aventura ou subir a sessão deixam o de antes para trás.
+ */
+export function historicoQueVale(state: Pick<AdventureState, 'adventure' | 'historicoDaPopulacao'>): HistoricoDaPopulacao | null {
+  const historico = state.historicoDaPopulacao
+  if (historico === null || state.adventure === null) return null
+  return historico.atual === (state.adventure.populacao ?? null) ? historico : null
+}
+
+export function podeDesfazerPopulacao(state: Pick<AdventureState, 'adventure' | 'historicoDaPopulacao'>): boolean {
+  return (historicoQueVale(state)?.passado.length ?? 0) > 0
+}
+
+export function podeRefazerPopulacao(state: Pick<AdventureState, 'adventure' | 'historicoDaPopulacao'>): boolean {
+  return (historicoQueVale(state)?.futuro.length ?? 0) > 0
 }

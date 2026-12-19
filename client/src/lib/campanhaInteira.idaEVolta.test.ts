@@ -91,6 +91,7 @@ import { gravarBits } from '../regras/gas'
 import { definirPredioDaSala } from './fabricaDoMapa/predios'
 import type { EfeitosDosPredios, PredioDaSala } from '../types/mapa/predios'
 import type { PopulacaoDaCampanha } from '../types/populacao'
+import { lembrancas, pessoaDoCenso } from '../regras/populacao/censo'
 
 /**
  * O disco em memória no lugar do `@tauri-apps/plugin-fs`: texto, binário e
@@ -966,6 +967,51 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(useAdventureStore.getState().adventure?.populacao, 'a zona de id torto sai, e o resto da cidade vale').toEqual(POPULACAO_DA_CIDADE)
     for (const campo of ['"predio"', '"gente.zona"', '"populacao.cidades[0].zonas"']) expect(aviso).toHaveBeenCalledWith(expect.stringContaining(campo))
     aviso.mockRestore()
+  })
+
+  it('a população feita pela store (cidade, Porto pobre, Templo médio, 3 consultados e a lembrança da sessão 1) grava pelo app, reabre igual e o arquivo não tem nome de ninguém (B2)', async () => {
+    esvaziarAMemoria()
+    const pasta = `${MAPAS}/adv_cidade_b2`
+    const { populacao: _semPopulacao, ...semPopulacao } = AVENTURA_DA_CIDADE
+    await saveAdventureToDisk(pasta, { ...semPopulacao, id: 'adv_cidade_b2' }, [{ file: 'map.json', map: cenaDoCais() }])
+    await abrirComoOApp(`${pasta}/map.json`)
+    const loja = () => useAdventureStore.getState()
+    const cidadeId = loja().criarCidade({ nome: 'Vila Tasmaturi', semente: 'tasmaturi', epoca: 'medieval', moradores: 5000 })
+    if (cidadeId === null) throw new Error('a cidade não nasceu')
+    const porto = loja().criarZona(cidadeId, { nome: 'Porto', uso: 'porto', padrao: 'pobre' })
+    const templo = loja().criarZona(cidadeId, { nome: 'Templo', uso: 'templo', padrao: 'medio' })
+    if (porto === null || templo === null) throw new Error('as zonas não nasceram')
+    const enderecos = [{ zona: porto, n: 12 }, { zona: porto, n: 731 }, { zona: templo, n: 44 }]
+    for (const endereco of enderecos) expect(loja().consultarPessoa(cidadeId, endereco), `consulta ${endereco.zona}:${endereco.n}`).toMatchObject({ ok: true, nova: true })
+    expect(loja().lembrarPessoa(cidadeId, enderecos[0], 'Viu o navio negro.')).toBe(true)
+    const antes = loja().adventure?.populacao
+    await salvarComoOApp()
+    const gravado = disco.textos.get(`${pasta}/adventure.json`) ?? ''
+    esvaziarAMemoria()
+    await abrirComoOApp(`${pasta}/map.json`)
+    const depois = loja().adventure?.populacao
+    expect(depois, 'a população volta igual').toEqual(antes)
+    expect(hasUnsavedWork()).toBe(false)
+    const cidade = depois?.cidades[0]
+    if (cidade === undefined) throw new Error('a cidade não voltou')
+    expect(cidade.zonas.map((z) => [z.nome, z.uso, z.padrao])).toEqual([['Porto', 'porto', 'pobre'], ['Templo', 'templo', 'medio']])
+    expect(cidade.consultados.map((c) => [c.zona, c.n, c.desde, c.memorias])).toEqual([
+      [porto, 12, 1, [{ sessao: 1, texto: 'Viu o navio negro.' }]],
+      [porto, 731, 1, []],
+      [templo, 44, 1, []],
+    ])
+    // A lembrança da sessão 1 aparece como "Lembra:" na sessão seguinte (a sala nova sobe a sessão).
+    expect(loja().subirSessao()).toBe(true)
+    expect(loja().adventure?.populacao?.sessao).toBe(2)
+    expect(lembrancas(cidade, enderecos[0], 2)).toEqual([{ sessao: 1, texto: 'Viu o navio negro.' }])
+    // O disco guarda o endereço, o ofício e a memória, nunca o nome (que sai da semente).
+    for (const endereco of enderecos) {
+      const zona = cidade.zonas.find((z) => z.id === endereco.zona)
+      if (zona === undefined) throw new Error(`sem a zona ${endereco.zona}`)
+      const { nome } = pessoaDoCenso(cidade, zona, endereco.n)
+      expect(gravado, `o nome de ${endereco.zona}:${endereco.n}`).not.toContain(nome)
+    }
+    expect(gravado).toContain('Viu o navio negro.')
   })
 })
 

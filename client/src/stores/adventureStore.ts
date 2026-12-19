@@ -29,6 +29,7 @@ import { criarFatiaDasCenas } from './aventura/fatiaDasCenas'
 import { criarFatiaDasFichas } from './aventura/fatiaDasFichas'
 import { criarFatiaDaTravessia } from './aventura/fatiaDaTravessia'
 import { criarFatiaDasCenasDeFundo } from './aventura/fatiaDasCenasDeFundo'
+import { criarFatiaDaPopulacao } from './aventura/fatiaDaPopulacao'
 
 export { subscribeToApito } from './aventura/apito'
 export type { ApitoTocado } from './aventura/apito'
@@ -111,6 +112,7 @@ const EMPTY = {
   cameraRequest: null,
   pasta: null,
   pastaSuja: false,
+  historicoDaPopulacao: null,
 } satisfies Partial<AdventureState>
 
 /**
@@ -423,6 +425,8 @@ export const useAdventureStore = create<AdventureState>()((set, get) => ({
   ...criarFatiaDasLigacoes({ set, get }),
 
   ...criarFatiaDaTravessia({ set, get, syncBonecosNaCenaDeFundo }),
+
+  ...criarFatiaDaPopulacao({ set, get }),
 
   hasPendingScenes: () => temTrabalhoPorSalvar(get()),
 

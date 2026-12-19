@@ -4,6 +4,7 @@ import { exigirFormatoConhecido } from '../lib/formatoDosArquivos'
 import { gravarRpgDaPasta, rpgDe } from '../lib/pastasDeMapas'
 import { mapDirFor, outraAventuraNaPasta, saveAdventureToDisk, scenePath } from '../lib/mapFileIO'
 import { levarMidiaDaAventura } from '../lib/midiaDaPasta'
+import { salvar as salvarPopulacao } from '../regras/populacao/censo'
 import { storedTokensOfScene, withStoredTokens, type StoredToken } from '../lib/storedTokens'
 import { dirname } from '@tauri-apps/api/path'
 import { useMapStore } from './mapStore'
@@ -81,7 +82,7 @@ export async function gravarAventura(get: LerEstado, set: GravarEstado, stored: 
 
   // A MESA DA SALA (donos, explorado, notas) vai junto no `adventure.json` (Fase 2, item 3).
   const mesaGravada = mesaDaAventura(adventure)
-  await saveAdventureToDisk(dir, aventuraComMesa(adventure), writes)
+  await saveAdventureToDisk(dir, aventuraComMesa(comPopulacaoDoDisco(adventure)), writes)
   // Retratos e imagens de item vão junto para a pasta (`lib/midiaDaPasta.ts`):
   // a aventura copiada para outro computador abre com eles. Nunca lança — o
   // que não foi vira aviso, e a gravação acima já valeu.
@@ -135,6 +136,14 @@ function cenasComoNoDisco(adventure: Adventure, cache: Record<string, SceneSlot>
     if (!written.has(entry.id) && slot !== undefined && slot.status === 'ok') mapas.push(slot.map)
   }
   return mapas
+}
+
+/**
+ * A POPULAÇÃO como vai ao `adventure.json` (Cidade viva V4, B2): pelo `salvar` do censo, campo por campo, então nada
+ * derivado (nome, casa, jeito de ninguém) pega carona. Só o arquivo: a store segue com o objeto dela.
+ */
+function comPopulacaoDoDisco(adventure: Adventure): Adventure {
+  return adventure.populacao === undefined ? adventure : { ...adventure, populacao: salvarPopulacao(adventure.populacao) }
 }
 
 /** `gravarPasta` da store: o `rpg.json` da pasta, quando ele tem mudança. */

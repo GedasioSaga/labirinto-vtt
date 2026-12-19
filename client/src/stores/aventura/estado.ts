@@ -24,6 +24,7 @@ import type { AmarraDeEstado, ResumoDaTroca } from '../../lib/estadoDoMundo'
 import type { ChamadaAceita } from '../../lib/cabine'
 import type { OpenedMapFile } from '../../lib/mapFileIO'
 import type { StoredToken } from '../../lib/storedTokens'
+import type { EstadoDaPopulacao } from './estadoDaPopulacao'
 
 /**
  * Cena de fundo: o mapa, o desfazer e a câmera dela, ou o motivo de não ter
@@ -102,7 +103,8 @@ export interface SceneListItem {
   start?: boolean
 }
 
-export interface AdventureState {
+/** A população da campanha (Cidade viva V4, B2) mora em `estadoDaPopulacao.ts`, preenchida pela `fatiaDaPopulacao.ts`. */
+export interface AdventureState extends EstadoDaPopulacao {
   adventure: Adventure | null
   /** Pasta da aventura. `null` enquanto ela ainda não foi gravada nenhuma vez. */
   dir: string | null
