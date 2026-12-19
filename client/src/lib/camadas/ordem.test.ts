@@ -20,8 +20,6 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['mapLinesGraphics', ['paredes', 'portas']],
   ['regionsContainer', ['salas']],
   ['perigosGraphics', ['salas']],
-  ['hazardsGraphics', ['salas']],
-  ['gasPintadoDoMapa', ['salas']],
   ['areaTriggersGraphics', ['salas']],
   ['faccoesGraphics', []],
   ['conveyorsGraphics', ['salas']],
@@ -35,6 +33,9 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['aguaDoMapa', ['chao']],
   ['pocasDoMapa', ['chao']],
   ['plataformasDoMapa', ['chao']],
+  // 19/12/2026: o gás da sala e o gás pintado passaram para cima do chão, da água e das poças (sobre ladrilho sumiam).
+  ['hazardsGraphics', ['salas']],
+  ['gasPintadoDoMapa', ['salas']],
   ['relevoContainer', ['terreno']],
   // 26/11/2026: a grade passou para cima de todo o chão (o chão com material a cobria).
   ['gridFloorMask', []],

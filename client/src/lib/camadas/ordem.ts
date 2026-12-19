@@ -65,9 +65,6 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('mapLinesGraphics', ['linha', 'marcador'], ['paredes', 'portas']),
   faixa('regionsContainer', ['regiao'], ['salas']),
   faixa('perigosGraphics', [], ['salas']),
-  faixa('hazardsGraphics', [], ['salas']),
-  // GÁS PINTADO (15/12/2026, `pixi/gasNoEditor.ts`): o pincel do Perigo › Gás, logo acima da zona de perigo.
-  faixa('gasPintadoDoMapa', [], ['salas']),
   faixa('areaTriggersGraphics', [], ['salas']),
   faixa('faccoesGraphics', [], FIXA),
   faixa('conveyorsGraphics', [], ['salas']),
@@ -87,6 +84,12 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('pocasDoMapa', [], ['chao']),
   // PLATAFORMAS (mecânica 3b, `pixi/plataformasNoEditor.ts`): acima das poças, abaixo do relevo. Contam como Chão.
   faixa('plataformasDoMapa', [], ['chao']),
+  // O GÁS POR CIMA DO CHÃO (19/12/2026): o gás da sala (`hazardsGraphics`) e o gás pintado (`gasPintadoDoMapa`,
+  // `pixi/gasNoEditor.ts`, o pincel do Perigo › Gás) ficavam logo acima das salas, ABAIXO do chão com material,
+  // das Texturas, da água e das poças: sobre ladrilho o gás pintado sumia no editor (a jogadora já o via por cima).
+  // Agora ficam acima de tudo isso e abaixo do relevo, da grade, das paredes e dos objetos. Contam como Salas.
+  faixa('hazardsGraphics', [], ['salas']),
+  faixa('gasPintadoDoMapa', [], ['salas']),
   faixa('relevoContainer', [], ['terreno']),
   // GRADE POR CIMA DO CHÃO (qualidade de vida, 26/11/2026): antes ficava logo acima das salas e
   // o chão com material (Tábuas), as Texturas e a água cobriam a grade que a batalha usa. Agora
