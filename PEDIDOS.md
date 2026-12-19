@@ -169,6 +169,28 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
         - Tamanhos (todas as candidatas, 10 sementes, a 31x15, largura x fundura): pobre medieval quarto 9x5 (120), 3x4 (60), 8x5 (60), sala 7x4 a 8x4; pobre moderna quarto 3x4 (60), 5x5 (50), 8x4 (48), 7x4 (26), 6x4 (24), 4x4 (18), sala 9x5 (49); média medieval quarto 5x6 (110), 6x6 (33), 4x7 (33), 4x6 (28), sala 8x8 a 9x8; média moderna quarto 5x5 (67), 4x5 (40), 5x6 (40), 4x6 (18), 6x5 (18), 3x5 (15), 4x3 (1), sala 9x5 (21); rica medieval quarto 5x3 (45), 5x6 (42), 8x6 (21), 4x3 (13) e outros, sala 8x8 e 7x8; rica moderna quarto 4x7 (188), 5x7 (45), sala 7x7. Os "quartos de 4x3" ficaram quase só na rica medieval (o quarto de criança).
         - Folha regerada: `docs/design/cidade-viva/p5-folha.png` (a casa 4, a pobre moderna, com o quintal de 31x5).
       - A volta 3 é a última.
+    - **Conselho da folha, volta 3 (a última), 19/12 16:59 (hora do `date`): 2 APROVA (Executor, Expansionista) e 3 FALTA (Contrário, Primeiros Princípios, De Fora).** Pela regra das 3 voltas, a planta segue como está, anotada. Decisão do dono (19/12): "consertar só o banheiro e seguir"; o resto virou as pendências abaixo.
+      - **Conserto do banheiro, 19/12 16:59 (hora do `date`): FEITO.** O defeito: na folha, a casa 15 (10x8 rica moderna) saía com adega 3x4 e sem banheiro, e a casa 9 (18x12 pobre moderna) com oficina 6x6 e sem banheiro.
+        - O que o plano diz: "banheiro sempre" só no Apartamento (§2.2). Na Casa de família moderna o banheiro está na base das 3 riquezas, e o §7 diz "o banheiro da casa pobre moderna é o último da base: sem lugar para ele, sai primeiro". Só a pobre moderna pode ficar sem ele, e só sem lugar.
+        - O que mudou (`programa.ts`, `gerador.ts`): no moderno, quando chega a vez de o banheiro sair, saem antes TODOS os opcionais (adega, escritório, biblioteca, capela, oficina, estábulo, paiol, garagem, armazém e a despensa a mais; a despensa da base fica). Eles não voltam quando o programa cresce de novo (`semOpcionais`). Sem opcional, a pobre perde o banheiro (o plano permite); a média e a rica nunca o perdem: sai o cômodo de antes dele. Tirar os opcionais não gasta um dos 4 encolhimentos do gerador.
+        - **Robô das plantas (10 sementes, 2 rodadas, falhas todas 0), com asserção nova:**
+          - média e rica modernas com banheiro em 100% das plantas nos 3 tamanhos;
+          - pobre moderna: 31x15 em 60 de 60; 18x12 sem banheiro em 1 de 22; 10x8 sem banheiro em 24 de 36;
+          - toda pobre sem banheiro tem 0 opcionais no lugar dele (fica a despensa da base, como o plano manda);
+          - o menor banheiro tem 6 casas (3x2, na média).
+        - **Não-regressão:** a 31x15 com 4 plantas ou mais em 10 de 10 nas 6 combinações. Mediana (rodada 2), em ms: pobre medieval 16, pobre moderna 256, média medieval 79, média moderna 80, rica medieval 24, rica moderna 334. Sem planta 1 de 120. `programa.test.ts` 6/6. Robô dos móveis (10 sementes): 96,4% na régua, anexos com 20% em 30 de 36, sem planta 0 de 100.
+        - **Folha regerada:** a casa 9 com BANHO 4x3 e sem oficina; a casa 15 com BANHO 3x3 e 2 quartos, sem a adega. Custo na 10x8 rica: algumas candidatas ficam com 1 quarto só (sala, cozinha, casal e banheiro).
+        - Para o dono decidir depois: a pobre moderna de 10x8 fica sem banheiro em 2 de cada 3 plantas. Para ter banheiro nela também, a despensa da base teria de sair antes dele, o que muda o plano.
+      - **PENDÊNCIAS NOMEADAS da volta 3 (não corrigir agora):**
+        - (a) A hierarquia dos quartos por riqueza. Na 31x15 medieval, os quartos da pobre medem 8x5, 9x5 e 9x5 (40 a 45 casas), e os da rica 5x3, 5x3 e 6x4 (15 a 24). Solução provável:
+          - o ideal do quarto por riqueza (pobre ~12 casas, média ~20, rica ~24, suíte ~48);
+          - o maior quarto da pobre não passa do menor da rica no mesmo lote;
+          - a sobra vira quintal.
+        - (b) A sala menor que um quarto na casa 1 (6x4 contra 9x5), e a cozinha de 4x5 apertada. Proposta: o piso da sala é a área do maior quarto.
+        - (c) O esqueleto igual nas casas 12, 13 e 15 (lote de 10x8) e o corredor de ponta a ponta da 31x15: ficam para o P3b.
+        - (d) A legenda da casa 5 repete a da 2 ("31X15 MÉDIO MEDIEVAL"), e a folha não mostra as 6 combinações: a média moderna e a rica moderna da 31x15 não aparecem. Conferir a seleção do teste da folha.
+        - (e) Os anexos de oficina pequena com 20% de móvel em 79,9% (meta 95%), já anotados acima.
+        - (f) A ideia do Expansionista: o tamanho do quintal como controle da aba População (muito quintal na periferia, pouco no centro).
   - **Ok do dono + pedido novo, 17/12 21:41 (hora do `date`), literal:** "Sim faz um prototipo, outra coisa hoje as salas são só salas como se fossem casa de 1 andar, tem como fazer salas que parecem predios? pode fazer no prototipo tambem". Protótipo em `docs/design/imersao/populacao/` (designer-opus), com a aba População e a sala-prédio (andares, fachada, telhado); passa pelo conselho (máx. 3 voltas) antes de ir ao dono.
 
 - **0.6.48 PUBLICADA, 16/12 15:15 (hora do `date`).** O `latest.json` público diz 0.6.48 (pub_date 18:11Z), conferido por fora às 15:17. Ramo `release/0.6.48`: corte `77da1a76b` e bump `da255418d`. Leva os três "Sim" de 14:16 (a tela do mestre sem travadas, a pegada molhada com casas, o elevador nos efeitos do mapa), o conserto da faixa da abertura da vista e os testes atualizados. **Provas:** tsc do app e do e2e com 0 erro; guarda OK; vitest focado 267/267; e2e clima-com-cor 1 passed; `conferir-repo-publico` com "nada bloqueia"; trava da campanha passou; assinatura confere. Disco: começou com 7,1 GB, mínimo de 4,14 GB, fim com 7,7 GB.

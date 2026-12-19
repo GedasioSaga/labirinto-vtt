@@ -463,6 +463,14 @@ export function serveOTipo(tipo: TipoDeCasa, epoca: Epoca, padrao: PadraoDaZona)
  */
 export const ANEXOS_DE_TRABALHO: ReadonlySet<UsoDoComodo> = new Set<UsoDoComodo>(['oficina', 'estabulo', 'paiol', 'deposito', 'armazem', 'quintal'])
 
+/**
+ * Os cômodos OPCIONAIS, que no moderno saem antes do banheiro (19/12, volta 3 do conselho da folha do P5: a rica
+ * moderna de 10x8 saía com a adega e sem banheiro, a pobre moderna de 18x12 com a oficina e sem banheiro). A despensa
+ * só conta quando é a a mais (do crescimento ou da sobra); a da base fica.
+ */
+const USOS_OPCIONAIS: ReadonlySet<UsoDoComodo> = new Set<UsoDoComodo>(['adega', 'escritorio', 'biblioteca', 'capela', 'oficina', 'estabulo', 'paiol', 'deposito', 'armazem'])
+export const ehOpcional = (c: Pick<ComodoDoPrograma, 'uso' | 'doCrescimento'>): boolean => USOS_OPCIONAIS.has(c.uso) || (c.uso === 'despensa' && c.doCrescimento)
+
 /** O que a sobra sugere: um tipo maior da MESMA riqueza; sem ele, dividir em duas casas. */
 export type SugestaoDaSobra = TipoDeCasa | 'duasCasas'
 
@@ -502,6 +510,11 @@ export interface ProgramaDaCasa {
   /** O que a base perdeu ao encolher, do fim para o começo. */
   readonly ficouDeFora: readonly ComodoDoPrograma[]
   readonly sobra: SobraDoPrograma
+  /**
+   * Moderno (19/12): os opcionais (`ehOpcional`) saíram para o banheiro caber; o programa não os ganha de volta ao
+   * crescer, nem a despensa a mais da sobra. Ausente = não saíram.
+   */
+  readonly semOpcionais?: boolean
 }
 
 const soma = (cs: readonly ComodoDoPrograma[], f: (c: ComodoDoPrograma) => number): number => cs.reduce((s, c) => s + f(c), 0)
@@ -600,13 +613,15 @@ function faltaQuartoNaSobra(comodos: readonly ComodoDoPrograma[], tabela: Tabela
  * O cômodo a mais da sobra (P5.2): o quarto até `quartosNaSobra` (ou `privadosNaSobra`), depois a despensa até
  * `DESPENSAS_ATE`; `null` = nenhum.
  */
-function comodoDaSobra(comodos: readonly ComodoDoPrograma[], fila: readonly ComodoDoPrograma[], tabela: TabelaDaRiqueza, epoca: Epoca, opcoes: OpcoesResolvidas): ComodoDoPrograma | null {
+function comodoDaSobra(comodos: readonly ComodoDoPrograma[], fila: readonly ComodoDoPrograma[], tabela: TabelaDaRiqueza, epoca: Epoca, opcoes: OpcoesResolvidas, semOpcionais: boolean): ComodoDoPrograma | null {
   const quarto = tabela.quartoAMais
   if (quarto === undefined) return null
   if (faltaQuartoNaSobra(comodos, tabela)) {
     const c = resolver(quarto, epoca, opcoes, true, repeticaoDe(quarto.id, comodos, fila))
     if (c !== null) return c
   }
+  // A despensa a mais é opcional: com os opcionais fora pelo banheiro, a sobra não a põe de volta.
+  if (semOpcionais) return null
   if (comodos.filter((c) => c.uso === 'despensa').length >= (tabela.despensasNaSobra ?? DESPENSAS_ATE)) return null
   return resolver(DESPENSA_A_MAIS, epoca, opcoes, true, repeticaoDe(DESPENSA_A_MAIS.id, comodos, fila))
 }
@@ -629,18 +644,37 @@ export function quintalDaSobra(p: Pick<ProgramaDaCasa, 'epoca'>, area: number, o
  * gerador); só então o teto da sala, da cozinha e do jantar e o dos outros vão ao `tetoEsticado`
  * (no padrão, 1,5, nada estica). `null` = acabou (a área que falta vira a sobra que avisa).
  */
-function proximoPasso(comodos: readonly ComodoDoPrograma[], fila: readonly ComodoDoPrograma[], casas: number, tabela: TabelaDaRiqueza, epoca: Epoca, opcoes: OpcoesResolvidas): { comodos: ComodoDoPrograma[]; fila: ComodoDoPrograma[] } | null {
+function proximoPasso(comodos: readonly ComodoDoPrograma[], fila: readonly ComodoDoPrograma[], casas: number, tabela: TabelaDaRiqueza, epoca: Epoca, opcoes: OpcoesResolvidas, semOpcionais: boolean): { comodos: ComodoDoPrograma[]; fila: ComodoDoPrograma[] } | null {
   const k = fila.findIndex((c) => !ANEXOS_DE_TRABALHO.has(c.uso))
   if (k >= 0) return { comodos: [...comodos, fila[k]], fila: fila.filter((_, i) => i !== k) }
   const temAnexo = comodos.some((c) => c.doCrescimento && ANEXOS_DE_TRABALHO.has(c.uso))
   const anexo = temAnexo ? undefined : fila.find((c) => anexoCabe(comodos, c, casas, opcoes))
   if (anexo !== undefined) return { comodos: [...comodos, anexo], fila: [] }
-  const daSobra = comodoDaSobra(comodos, fila, tabela, epoca, opcoes)
+  const daSobra = comodoDaSobra(comodos, fila, tabela, epoca, opcoes, semOpcionais)
   if (daSobra !== null) return { comodos: [...comodos, daSobra], fila: [...fila] }
   const sociais = esticar(comodos, (c) => ESTICAM_PRIMEIRO.has(c.uso), opcoes)
   if (sociais !== null) return { comodos: sociais, fila: [...fila] }
   const resto = esticar(comodos, () => true, opcoes)
   return resto === null ? null : { comodos: resto, fila: [] }
+}
+
+/** Quem sai ao encolher: o índice de um cômodo, todos os opcionais de uma vez, ou ninguém (`null`). */
+type QuemSai = { readonly k: number } | 'opcionais' | null
+
+/**
+ * Quem sai ao encolher (§2.2: do fim para o começo; o da entrada fica). No moderno o banheiro é obrigatório antes dos
+ * opcionais (19/12): quando a vez é dele e há opcional na casa ou na fila (`maisOpcionais`), saem antes TODOS os
+ * opcionais. Sem opcional, a casa pobre o perde (o plano, §7: "o banheiro da casa pobre moderna é o último da base:
+ * sem lugar para ele, sai primeiro"); a média e a rica nunca: sai o último cômodo antes dele.
+ */
+function quemSai(comodos: readonly ComodoDoPrograma[], maisOpcionais: boolean, epoca: Epoca, padrao: PadraoDaZona): QuemSai {
+  const ultimo = comodos.length - 1
+  if (ultimo < 1) return null
+  if (epoca !== 'moderno' || comodos[ultimo].uso !== 'banheiro') return { k: ultimo }
+  if (maisOpcionais || comodos.some(ehOpcional)) return 'opcionais'
+  if (padrao === 'pobre') return { k: ultimo }
+  for (let k = ultimo - 1; k >= 1; k -= 1) if (comodos[k].uso !== 'banheiro') return { k }
+  return null
 }
 
 /**
@@ -673,23 +707,39 @@ export function programaDaCasa(
     baseLinhas[k] = entra
     crescimento = crescimento.filter((l) => l !== entra)
   }
-  const base = baseLinhas.map((l) => resolver(l, epoca, opcoes, false)).filter((c): c is ComodoDoPrograma => c !== null)
+  let base = baseLinhas.map((l) => resolver(l, epoca, opcoes, false)).filter((c): c is ComodoDoPrograma => c !== null)
   const ficouDeFora: ComodoDoPrograma[] = []
+  const opcionalNoCrescimento = crescimento.some((l) => {
+    const c = resolver(l, epoca, opcoes, true)
+    return c !== null && ehOpcional(c)
+  })
+  let semOpcionais = false
   while (base.length > 1 && soma(base, areaMinima) * opcoes.circulacao > casas) {
-    const fora = base.pop()
-    if (fora !== undefined) ficouDeFora.push(fora)
+    const sai = quemSai(base, !semOpcionais && opcionalNoCrescimento, epoca, padrao)
+    if (sai === null) break
+    if (sai === 'opcionais') {
+      semOpcionais = true
+      ficouDeFora.push(...base.filter(ehOpcional))
+      base = base.filter((c) => !ehOpcional(c))
+      continue
+    }
+    ficouDeFora.push(...base.splice(sai.k, 1))
   }
   const quartos = base.filter((c) => c.uso === 'quarto').length
-  let fila = naMedidaDaSala([...base, ...filaDoCrescimento(tabela, crescimento, quartos, epoca, opcoes)]).slice(base.length, base.length + TETO_DE_COMODOS)
+  const crescimentoQueVale = filaDoCrescimento(tabela, crescimento, quartos, epoca, opcoes).filter((c) => !semOpcionais || !ehOpcional(c))
+  let fila = naMedidaDaSala([...base, ...crescimentoQueVale]).slice(base.length, base.length + TETO_DE_COMODOS)
   let comodos = naMedidaDaSala(base)
   const corredor = corredorEstimado(casas, opcoes)
   while (comodos.length < TETO_DE_COMODOS && soma(comodos, (c) => c.teto) + corredor < casas) {
-    const passo = proximoPasso(comodos, fila, casas, tabela, epoca, opcoes)
+    const passo = proximoPasso(comodos, fila, casas, tabela, epoca, opcoes, semOpcionais)
     if (passo === null) break
     comodos = passo.comodos
     fila = passo.fila
   }
-  return { tipo, epoca, padrao, casas, comodos, proximos: fila, ficouDeFora, sobra: sobraDe(comodos, tipo, epoca, padrao, casas, opcoes) }
+  const sobra = sobraDe(comodos, tipo, epoca, padrao, casas, opcoes)
+  return semOpcionais
+    ? { tipo, epoca, padrao, casas, comodos, proximos: fila, ficouDeFora, sobra, semOpcionais }
+    : { tipo, epoca, padrao, casas, comodos, proximos: fila, ficouDeFora, sobra }
 }
 
 /** O programa com mais um cômodo, o próximo da fila (o gerador cresce quando a faixa passa dos tetos); `null` = acabou. */
@@ -697,17 +747,29 @@ export function crescerOPrograma(p: ProgramaDaCasa, opcoesParciais: OpcoesDaPlan
   const opcoes = opcoesDaPlanta(opcoesParciais)
   const tabela = PROGRAMAS[p.tipo].riquezas[p.padrao]
   if (p.comodos.length >= TETO_DE_COMODOS || tabela === undefined) return null
-  const passo = proximoPasso(p.comodos, p.proximos, p.casas, tabela, p.epoca, opcoes)
+  const passo = proximoPasso(p.comodos, p.proximos, p.casas, tabela, p.epoca, opcoes, p.semOpcionais === true)
   if (passo === null) return null
   return { ...p, comodos: passo.comodos, proximos: passo.fila, sobra: sobraDe(passo.comodos, p.tipo, p.epoca, p.padrao, p.casas, opcoes) }
 }
 
-/** O programa sem o último cômodo (o gerador encolhe quando não acha arrumação); o da entrada fica. `null` = um só. */
+/**
+ * O programa com um cômodo a menos (o gerador encolhe quando não acha arrumação), escolhido por `quemSai`: o último; no
+ * moderno, na vez do banheiro, todos os opcionais antes (os da base vão a `ficouDeFora`, os da fila somem, e o
+ * programa fica `semOpcionais`). O da entrada fica. `null` = não há quem tirar.
+ */
 export function encolherOPrograma(p: ProgramaDaCasa, opcoesParciais: OpcoesDaPlanta = {}): ProgramaDaCasa | null {
-  if (p.comodos.length <= 1) return null
-  const fora = p.comodos[p.comodos.length - 1]
-  const comodos = p.comodos.slice(0, -1)
+  const opcoes = opcoesDaPlanta(opcoesParciais)
+  const sai = quemSai(p.comodos, p.proximos.some(ehOpcional), p.epoca, p.padrao)
+  if (sai === null) return null
+  if (sai === 'opcionais') {
+    const comodos = p.comodos.filter((c) => !ehOpcional(c))
+    const daBase = p.comodos.filter((c) => ehOpcional(c) && !c.doCrescimento)
+    const proximos = p.proximos.filter((c) => !ehOpcional(c))
+    return { ...p, comodos, proximos, ficouDeFora: [...p.ficouDeFora, ...daBase], semOpcionais: true, sobra: sobraDe(comodos, p.tipo, p.epoca, p.padrao, p.casas, opcoes) }
+  }
+  const fora = p.comodos[sai.k]
+  const comodos = p.comodos.filter((_, i) => i !== sai.k)
   const proximos = fora.doCrescimento ? [fora, ...p.proximos] : p.proximos
   const ficouDeFora = fora.doCrescimento ? p.ficouDeFora : [...p.ficouDeFora, fora]
-  return { ...p, comodos, proximos, ficouDeFora, sobra: sobraDe(comodos, p.tipo, p.epoca, p.padrao, p.casas, opcoesDaPlanta(opcoesParciais)) }
+  return { ...p, comodos, proximos, ficouDeFora, sobra: sobraDe(comodos, p.tipo, p.epoca, p.padrao, p.casas, opcoes) }
 }

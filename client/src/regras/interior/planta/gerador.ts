@@ -417,9 +417,14 @@ function candidata(ctx: Contexto, estrategia: EstrategiaDaPlanta, espelho: boole
   // quarto a mais e o jantar voltam); o mesmo programa não se tenta duas vezes.
   const tentados = new Set([idsDe(programa), maior === null ? '' : idsDe(maior)])
   let menor: ProgramaDaCasa | null = programa
-  for (let k = 0; k < ENCOLHIMENTOS && menor !== null; k += 1) {
+  let encolhidos = 0
+  while (encolhidos < ENCOLHIMENTOS && menor !== null) {
+    const antes: ProgramaDaCasa = menor
     menor = encolherOPrograma(menor, pedido.opcoes)
     if (menor === null) break
+    // 19/12: no moderno, tirar os opcionais para o banheiro caber não gasta um encolhimento (a pobre de 18x12 que
+    // ainda não fecha com ele tenta sem ele, como antes, e sem a oficina no lugar).
+    if (antes.semOpcionais === true || menor.semOpcionais !== true) encolhidos += 1
     const deNovo = crescerAteAFolga(menor)
     const chave = idsDe(deNovo)
     if (tentados.has(chave)) continue

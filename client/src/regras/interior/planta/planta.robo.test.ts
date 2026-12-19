@@ -5,7 +5,7 @@ import type { Lado } from '../gradeDaSala'
 import { candidatasDaCasa, casasDaArestaNaGrade, diferencaEntrePlantas, escolherDiferentes, type EntradaDaPlanta, type GradeDaPlanta, type PlantaGerada } from './gerador'
 import { ANEXOS_DE_TRABALHO, violacoesDeAcesso } from './acesso'
 import { opcoesDaPlanta } from './limitesDaPlanta'
-import { categoriaDoMinimo, ehQuintalDaSobra, maximoDoComodo, programaDaCasa } from './programa'
+import { categoriaDoMinimo, ehOpcional, ehQuintalDaSobra, maximoDoComodo, programaDaCasa } from './programa'
 import { areaIdeal } from './tamanhos'
 
 /*
@@ -27,6 +27,10 @@ import { areaIdeal } from './tamanhos'
  *   1,5 vez o ideal da variante (`maximoDoComodo` de fábrica, pela tabela de `tamanhos.ts`); 0 plantas com a sala acima
  *   de 2 vezes o maior quarto; 0 quartos abaixo do mínimo do tamanho deles (`TAMANHO_DO_QUARTO`); a 31x15 com a
  *   mediana do conjunto até 600 ms em cada combinação e nenhuma casa acima de 3 s.
+ * - Banheiro no moderno (19/12, volta 3 do conselho da folha do P5: a rica de 10x8 saía com a adega e sem banheiro, a
+ *   pobre de 18x12 com a oficina e sem banheiro): nos 3 tamanhos, 0 plantas da média e da rica modernas sem banheiro;
+ *   a pobre moderna só pode ficar sem ele na 10x8 e na 18x12 sem lugar para ele (o plano, §7: "o banheiro da casa
+ *   pobre moderna é o último da base"), e então com 0 opcionais (`ehOpcional`) no lugar; na 31x15, 0 sem banheiro.
  */
 
 const pedidas: unknown = import.meta.env.PLANTA_SEMENTES
@@ -45,6 +49,8 @@ const SALA_ATE_O_QUARTO = 2
 /** P5.2: o tempo do conjunto de plantas da 31x15 (a mediana de cada combinação e a pior casa), em ms. */
 const MEDIANA_DA_31X15_MS = 600
 const PIOR_DA_31X15_MS = 3000
+/** 19/12: o banheiro do moderno tem no mínimo 3x2 (6 casas). */
+const BANHEIRO_MINIMO = 6
 
 interface Casa {
   readonly nome: string
@@ -203,10 +209,21 @@ interface Resumo {
   com4NaTela: number
 }
 
+/** O banheiro de uma combinação moderna (tamanho e riqueza), contado em toda candidata. */
+interface BanheiroDoModerno {
+  plantas: number
+  semBanheiro: number
+  /** Sem banheiro e com um cômodo opcional (adega, oficina, escritório, despensa a mais...) no lugar dele. */
+  semBanheiroComOpcional: number
+  /** O menor banheiro achado, em casas (o mínimo do plano é 2x2). */
+  menorBanheiro: number
+}
+
 it(`robô das plantas: Casa de família, ${SEMENTES} sementes x 3 tamanhos x 3 riquezas, toda candidata conferida na grade`, async () => {
   const opcoes = opcoesDaPlanta()
   const falhas = novasFalhas()
   const resumo = new Map<string, Resumo>()
+  const banheiros = new Map<string, BanheiroDoModerno>()
   for (let s = 1; s <= SEMENTES; s += 1) {
     const sorte = mulberry32(s * 7717)
     const epoca: Epoca = s % 2 === 0 ? 'medieval' : 'moderno'
@@ -243,6 +260,19 @@ it(`robô das plantas: Casa de família, ${SEMENTES} sementes x 3 tamanhos x 3 r
           r.plantas += 1
           conferir(c, p, falhas)
         }
+        if (c.epoca === 'moderno') {
+          const chaveDoBanho = `${c.nome} ${c.padrao}`
+          const b = banheiros.get(chaveDoBanho) ?? { plantas: 0, semBanheiro: 0, semBanheiroComOpcional: 0, menorBanheiro: Number.POSITIVE_INFINITY }
+          banheiros.set(chaveDoBanho, b)
+          for (const p of candidatas) {
+            b.plantas += 1
+            const doBanho = p.comodos.filter((cm) => cm.comodo.uso === 'banheiro')
+            for (const cm of doBanho) b.menorBanheiro = Math.min(b.menorBanheiro, cm.casas.length)
+            if (doBanho.length > 0) continue
+            b.semBanheiro += 1
+            if (p.comodos.some((cm) => ehOpcional(cm.comodo))) b.semBanheiroComOpcional += 1
+          }
+        }
         const melhor = (e: string): PlantaGerada | undefined => candidatas.filter((p) => p.estrategia === e).sort((a, b) => b.nota - a.nota)[0]
         const reto = melhor('corredorReto')
         const hall = melhor('hallCentral')
@@ -261,7 +291,10 @@ it(`robô das plantas: Casa de família, ${SEMENTES} sementes x 3 tamanhos x 3 r
     const media = r.naTela.reduce((a, b) => a + b, 0) / r.naTela.length
     return `${nome}: ${r.casas} casas, ${r.plantas} plantas, ${r.semPlanta} sem planta, 4 ou mais em ${r.com4} (na tela ${r.com4NaTela}), na tela média ${media.toFixed(1)} (mín ${Math.min(...r.naTela)}), as duas estratégias em ${r.comAsDuas} (${r.duasDiferentes} com 30% ou mais; menor ${(r.menorDiferenca * 100).toFixed(0)}%), ${mediana.toFixed(1)} ms mediana, ${ms[ms.length - 1].toFixed(0)} ms pior`
   })
-  const resumoEmTexto = ['ROBÔ DAS PLANTAS', ...linhas, `falhas: ${JSON.stringify(falhas)}`].join('\n')
+  const linhasDoBanho = [...banheiros].map(
+    ([nome, b]) => `banheiro ${nome} moderno: ${b.plantas} plantas, ${b.semBanheiro} sem banheiro (${b.semBanheiroComOpcional} com opcional no lugar), menor banheiro ${b.menorBanheiro} casas`,
+  )
+  const resumoEmTexto = ['ROBÔ DAS PLANTAS', ...linhas, ...linhasDoBanho, `falhas: ${JSON.stringify(falhas)}`].join('\n')
   console.info(resumoEmTexto)
   // O vitest cala o console do teste que passa: `PLANTA_RESUMO=<arquivo>` grava o resumo para a prova.
   const arquivoDoResumo: unknown = import.meta.env.PLANTA_RESUMO
@@ -270,6 +303,15 @@ it(`robô das plantas: Casa de família, ${SEMENTES} sementes x 3 tamanhos x 3 r
     nodeFs.writeFileSync(arquivoDoResumo, resumoEmTexto)
   }
   expect(falhas).toEqual(novasFalhas())
+  // Banheiro no moderno (19/12): a média e a rica sempre; a pobre só sem lugar para ele na 10x8 e na 18x12, e nunca
+  // com um opcional no lugar dele. As 9 combinações (3 tamanhos x 3 riquezas) entram.
+  expect(banheiros.size, 'combinações modernas conferidas').toBe(9)
+  for (const [nome, b] of banheiros) {
+    // No mínimo 3x2: 6 casas, com o lado curto de 2 que o mínimo do cômodo já garante (`abaixoDoMinimo`).
+    if (b.menorBanheiro !== Number.POSITIVE_INFINITY) expect(b.menorBanheiro, `${nome} moderno: banheiro menor que 3x2`).toBeGreaterThanOrEqual(BANHEIRO_MINIMO)
+    expect(b.semBanheiroComOpcional, `${nome} moderno: plantas sem banheiro com opcional no lugar`).toBe(0)
+    if (!nome.endsWith('pobre') || nome.startsWith('31x15')) expect(b.semBanheiro, `${nome} moderno: plantas sem banheiro`).toBe(0)
+  }
   const todas = [...resumo.values()]
   expect(todas.reduce((s, r) => s + r.semPlanta, 0) / todas.reduce((s, r) => s + r.casas, 0), 'casas sem planta').toBeLessThanOrEqual(SEM_PLANTA_MAXIMO)
   for (const [nome, r] of resumo) {
