@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "id": "adv_esgoto_grande_fatia",
+  "name": "Esgoto: a fatia jogável",
+  "startSceneId": "scene_esgoto_fatia",
+  "scenes": [
+    {
+      "id": "scene_esgoto_fatia",
+      "name": "Esgoto: a fatia jogável",
+      "file": "map.json"
+    }
+  ],
+  "mesa": {
+    "cronometros": [
+      {
+        "id": "relogio-da-cheia",
+        "rotulo": "Relógio da Cheia",
+        "totalMs": 480000,
+        "restanteMs": 480000,
+        "rodandoDesde": null,
+        "cena": "scene_esgoto_fatia",
+        "quemVe": "cena",
+        "estilo": "digital",
+        "tique": {
+          "ligado": false,
+          "volume": 0.5
+        },
+        "pulso": true,
+        "segurar": false,
+        "zerado": false,
+        "aoZerar": [
+          {
+            "tipo": "frase",
+            "ligada": true,
+            "texto": "A água tomou o bolsão. A correnteza arrastou o Tri para a grade."
+          },
+          {
+            "tipo": "tremer",
+            "ligada": true
+          }
+        ]
+      }
+    ]
+  }
+}
