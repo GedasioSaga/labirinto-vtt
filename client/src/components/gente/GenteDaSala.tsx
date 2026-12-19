@@ -8,6 +8,10 @@ import { useEffect, useId, useState } from 'react'
 import { QUANTIDADE_DO_NIVEL, NIVEIS_DA_GENTE, FAZERES_DA_GENTE, SENTA_LIGADO, TEMPO_MAXIMO_SENTADO_S, TEMPO_MINIMO_SENTADO_S, VOLTA_MAXIMA_DO_SUSTO, VOLTA_MINIMA_DO_SUSTO } from '../../types/mapa/genteDeFundo'
 import { FORCA_MAXIMA_DO_BALANCO, FORCA_MINIMA_DO_BALANCO, LUGARES_DA_GENTE, type AreaDeGente } from '../../types/mapa/vida'
 import { areaDaSala, fazerDaArea, horaDaArea, nivelDaArea, quantosNaHora, sentaDaArea, sustoDaArea } from '../../lib/vida/gente/area'
+import { areasNaZona, type ZonaDaCampanha, type ZonasDaCampanha, zonaDaArea, zonasDaCampanha } from '../../regras/populacao/efetivo'
+import { valoresDaZona } from '../../regras/populacao/zonas'
+import type { GenteNaHora } from '../../types/mapa/genteDeFundo'
+import * as Z from './rotulosDaZona'
 import { assentosDaCena } from '../../lib/vida/assentosDaCena'
 import { lugarDaSala } from '../../lib/vida/gente/lugar'
 import { PERIODOS } from '../../lib/periodo'
@@ -46,6 +50,13 @@ export function GenteDaSala({ salaId }: GenteDaSalaProps) {
       </div>
     )
   }
+  return <GenteComArea area={area} salaId={salaId} nivelId={nivelId} />
+}
+
+/** O cartão da sala com gente. A zona (Cidade viva, B4) vem da campanha pelo efetivo; sem zona, como sempre. */
+function GenteComArea({ area, salaId, nivelId }: { area: AreaDeGente; salaId: string; nivelId: string }) {
+  const zonas = useAdventureStore((s) => zonasDaCampanha(s.adventure?.populacao))
+  const zona = zonaDaArea(area, zonas)
   const nivel = nivelDaArea(area)
   return (
     <div className="lb-gente">
@@ -61,9 +72,10 @@ export function GenteDaSala({ salaId }: GenteDaSalaProps) {
             </button>
           ))}
         </div>
-        <AgoraNaHora area={area} />
+        <AgoraNaHora area={area} zonas={zonas} />
       </div>
-      <OQueFazem area={area} />
+      <ZonaDaArea area={area} zona={zona} />
+      <OQueFazem area={area} zonas={zonas} zona={zona} />
       <SentaNasCadeiras area={area} salaId={salaId} />
       <div className="lb-gente__acoes">
         <BotaoDeAssustar area={area} />
@@ -71,7 +83,7 @@ export function GenteDaSala({ salaId }: GenteDaSalaProps) {
       </div>
       <details className="lb-gente__ajustes">
         <summary className="lb-label">{R.AJUSTES}</summary>
-        <AjustesDaArea area={area} salaId={salaId} />
+        <AjustesDaArea area={area} salaId={salaId} comZona={zona !== null} />
       </details>
       <button type="button" className="lb-btn lb-btn--ghost lb-btn--block" onClick={() => useMapStore.getState().tirarAGente(area.id)}>
         {R.TIRAR_A_GENTE}
@@ -80,14 +92,56 @@ export function GenteDaSala({ salaId }: GenteDaSalaProps) {
   )
 }
 
-function AgoraNaHora({ area }: { area: AreaDeGente }) {
+function AgoraNaHora({ area, zonas }: { area: AreaDeGente; zonas: ZonasDaCampanha }) {
   const periodo = useAdventureStore((s) => periodoDaSessao(s))
-  return <p className="lb-field__hint">{R.agoraNaHora(periodo, area.ligada === false ? 0 : quantosNaHora(area, periodo))}</p>
+  return <p className="lb-field__hint">{R.agoraNaHora(periodo, area.ligada === false ? 0 : quantosNaHora(area, periodo, zonas))}</p>
 }
 
-function OQueFazem({ area }: { area: AreaDeGente }) {
+/**
+ * A ZONA DA ÁREA (Cidade viva, B4): "Zona: Porto · pobre", a % por hora DA ZONA (mudar aqui muda a zona na campanha, e
+ * todas as salas que a seguem; "muda N áreas nesta cena") e "Só esta área", que solta a sala. Sem zona: a linha de hoje.
+ */
+function ZonaDaArea({ area, zona }: { area: AreaDeGente; zona: ZonaDaCampanha | null }) {
+  const naCena = useMapStore((s) => (area.zona === undefined ? 0 : areasNaZona(s.map.gente, area.zona)))
+  const dicaId = useId()
+  if (area.zona === undefined) return <p className="lb-field__hint">{Z.SEM_ZONA_NA_AREA}</p>
+  const soltar = (
+    <>
+      <button type="button" className="lb-btn lb-btn--block" aria-describedby={dicaId} onClick={() => useMapStore.getState().soltarDaZona(area.id)}>
+        {Z.SO_ESTA_AREA}
+      </button>
+      <p id={dicaId} className="lb-field__hint lb-gente__dica">
+        {Z.DICA_SO_ESTA_AREA}
+      </p>
+    </>
+  )
+  if (zona === null) {
+    return (
+      <div className="lb-field">
+        <p className="lb-field__hint">{Z.ZONA_SUMIU}</p>
+        {soltar}
+      </div>
+    )
+  }
+  const { zona: z, cidadeId } = zona
+  const hora = valoresDaZona(z).porHora
+  const editar = (porHora: GenteNaHora, chave?: string) => useAdventureStore.getState().editarZona(cidadeId, z.id, { porHora }, chave === undefined ? undefined : `zona:${z.id}:${chave}`)
+  return (
+    <div className="lb-field" role="group" aria-label={Z.linhaDaZona(z.nome, z.padrao)}>
+      <span className="lb-label">{Z.linhaDaZona(z.nome, z.padrao)}</span>
+      <p className="lb-field__hint">{`${Z.DA_ZONA} ${Z.mudaAreas(naCena)}`}</p>
+      <Toggle label={Z.POR_HORA_DA_ZONA} checked={hora.ligada} onChange={(ligada) => editar({ ...hora, ligada })} />
+      {PERIODOS.map((h) => (
+        <Deslizante key={h} rotulo={R.NOME_DA_HORA[h]} valor={hora[h]} min={0} max={100} passo={10} unidade="%" desligado={!hora.ligada} aoMudar={(v) => editar({ ...hora, [h]: v }, `hora-${h}`)} />
+      ))}
+      {soltar}
+    </div>
+  )
+}
+
+function OQueFazem({ area, zonas, zona }: { area: AreaDeGente; zonas: ZonasDaCampanha; zona: ZonaDaCampanha | null }) {
   const rotuloId = useId()
-  const fazer = fazerDaArea(area)
+  const fazer = fazerDaArea(area, zonas)
   return (
     <div className="lb-field">
       <span id={rotuloId} className="lb-label">
@@ -95,12 +149,12 @@ function OQueFazem({ area }: { area: AreaDeGente }) {
       </span>
       <div className="lb-seg lb-seg--grid" role="radiogroup" aria-labelledby={rotuloId}>
         {FAZERES_DA_GENTE.map((f) => (
-          <button key={f} type="button" role="radio" aria-checked={fazer === f} className="lb-seg__option" onClick={() => useMapStore.getState().mudarAreaDeGente(area.id, { fazer: f })}>
+          <button key={f} type="button" role="radio" aria-checked={fazer === f} disabled={zona !== null} className="lb-seg__option" onClick={() => useMapStore.getState().mudarAreaDeGente(area.id, { fazer: f })}>
             {R.NOME_DO_FAZER[f]}
           </button>
         ))}
       </div>
-      <p className="lb-field__hint">{R.DICA_DO_FAZER[fazer]}</p>
+      <p className="lb-field__hint">{zona === null ? R.DICA_DO_FAZER[fazer] : Z.fazerDaZona(zona.zona.nome)}</p>
     </div>
   )
 }
@@ -221,7 +275,7 @@ function BotaoDoFalo() {
   )
 }
 
-function AjustesDaArea({ area, salaId }: { area: AreaDeGente; salaId: string }) {
+function AjustesDaArea({ area, salaId, comZona }: { area: AreaDeGente; salaId: string; comZona: boolean }) {
   const mudar = useMapStore.getState().mudarAreaDeGente
   const hora = horaDaArea(area)
   const susto = sustoDaArea(area)
@@ -231,21 +285,26 @@ function AjustesDaArea({ area, salaId }: { area: AreaDeGente; salaId: string }) 
   const lugarId = useId()
   return (
     <div className="lb-gente__ajustes-corpo">
-      <Toggle label={R.POR_HORA} checked={hora.ligada} onChange={(ligada) => mudar(area.id, { porHora: { ...hora, ligada } })} />
-      {PERIODOS.map((h) => (
-        <Deslizante
-          key={h}
-          rotulo={R.NOME_DA_HORA[h]}
-          valor={hora[h]}
-          min={0}
-          max={100}
-          passo={10}
-          unidade="%"
-          desligado={!hora.ligada}
-          aoMudar={(v) => mudar(area.id, { porHora: { ...hora, [h]: v } }, `hora-${h}`)}
-        />
-      ))}
-      <Toggle label={R.ROUPA_DO_LUGAR} checked={roupa.ligada} onChange={(ligada) => mudar(area.id, { roupaDoLugar: { ...roupa, ligada } })} />
+      {/* Com zona, a hora e a roupa são da zona (o bloco da zona, acima): um controle só para a mesma coisa. */}
+      {!comZona && (
+        <>
+          <Toggle label={R.POR_HORA} checked={hora.ligada} onChange={(ligada) => mudar(area.id, { porHora: { ...hora, ligada } })} />
+          {PERIODOS.map((h) => (
+            <Deslizante
+              key={h}
+              rotulo={R.NOME_DA_HORA[h]}
+              valor={hora[h]}
+              min={0}
+              max={100}
+              passo={10}
+              unidade="%"
+              desligado={!hora.ligada}
+              aoMudar={(v) => mudar(area.id, { porHora: { ...hora, [h]: v } }, `hora-${h}`)}
+            />
+          ))}
+        </>
+      )}
+      <Toggle label={R.ROUPA_DO_LUGAR} checked={roupa.ligada} disabled={comZona} onChange={(ligada) => mudar(area.id, { roupaDoLugar: { ...roupa, ligada } })} />
       <div className="lb-field">
         <label className="lb-label" htmlFor={lugarId}>
           {R.ROUPA_DO_LUGAR}
@@ -253,7 +312,7 @@ function AjustesDaArea({ area, salaId }: { area: AreaDeGente; salaId: string }) 
         <select
           id={lugarId}
           className="lb-input"
-          disabled={!roupa.ligada}
+          disabled={!roupa.ligada || comZona}
           value={roupa.lugar ?? ''}
           onChange={(e) => {
             const lugar = LUGARES_DA_GENTE.find((l) => l === e.target.value)

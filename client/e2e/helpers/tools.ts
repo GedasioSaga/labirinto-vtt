@@ -65,4 +65,6 @@ const FERRAMENTA_AGRUPADA: Record<string, { botao: string; opcao: string } | und
   // 15/12/2026: a Poça e o Gás moram no botão Perigo (PERIGO_SHAPE_GROUP).
   Poça: { botao: 'Perigo', opcao: 'Poça' },
   Gás: { botao: 'Perigo', opcao: 'Gás' },
+  // 19/12/2026 (Cidade viva, B4): o pincel de Zona mora no botão Sala (SALA_SHAPE_GROUP).
+  Zona: { botao: 'Sala', opcao: 'Zona' },
 }

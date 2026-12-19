@@ -23,6 +23,7 @@ import { botaoDireitoEhDaParede } from '../../wallGesture'
 import type { FederatedPointerEvent } from 'pixi.js'
 import { apertarNaSelecao } from './apertarNaSelecao'
 import type { ContextoDoPonteiro } from './contexto'
+import { comecarPincelDaZona } from './pincelDaZona'
 
 /**
  * O POINTERDOWN DO EDITOR (`PixiCanvas.tsx`, Fase 3 da arrumação): pan, mira e
@@ -375,6 +376,12 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
   if (activeTool === 'gas') {
     ctx.gasNoEditor.comecar(worldPoint, event.altKey)
     ctx.gesto.mode = 'painting-gas'
+    return
+  }
+
+  // ZONA (Cidade viva, B4, `pincelDaZona.ts`): sem snap; cada sala tocada entra na pincelada, aplicada ao soltar.
+  if (activeTool === 'zona') {
+    comecarPincelDaZona(ctx, worldPoint)
     return
   }
 

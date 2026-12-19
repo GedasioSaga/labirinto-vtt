@@ -6,6 +6,8 @@ import { chaveDaLinha, linhaDeAgora, lugarDaHora, lugarFixo, quantosMudamNaHora 
 import { estaCongelada } from '../regras/congelado'
 import { angulosDaCena, conesDasFichasComVida, type ConeDaFicha } from '../lib/vida/cones'
 import { chaveDoFigurante, passoDaGente } from '../lib/vida/gente/passo'
+import { mapaComAsZonas } from '../lib/vida/gente/area'
+import { zonasDaCampanha } from '../regras/populacao/efetivo'
 import { comFichasSentadas } from '../lib/vida/gente/senta'
 import { assentosDaCena } from '../lib/vida/assentosDaCena'
 import { type OcupacaoDosAssentos, SEM_OCUPACAO } from '../regras/vida/assentos'
@@ -264,6 +266,8 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     tiroPendente = null
     const paradas = paradasDaVida()
     const periodo = periodoDaSessao(useAdventureStore.getState())
+    // Cidade viva, B4: a área com zona anda pelo que a zona dá (o mapa do passo é uma cópia, nunca gravada).
+    const zonas = zonasDaCampanha(useAdventureStore.getState().adventure?.populacao)
     const fichas = new Map<string, FichaComVida>()
     const gente = new Map<string, readonly Figurante[]>()
     // Cidade viva, C3: a ocupação dos assentos de cada cena, de um passo da gente ao outro.
@@ -361,7 +365,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
       }
       ultimoPassoDaGente.set(cena.sceneId, agora)
       // R1.1: a hora da sessão escala a gente, e ninguém nasce à vista das fichas dos jogadores.
-      const passo = passoDaGente({ sceneId: cena.sceneId, map: cena.map, figurantes, proximoId: proximoFigurante, agora, dtMs: dtDaGente, sorte: Math.random, motor: motorDosNpcs, periodo, aVista: vistaDosJogadores(cena.map, antes.fichasDosJogadores), assentos: { daSala: (salaId) => assentosDaCena(cena.map, salaId), ocupacao: comFichasSentadas(antes.assentos.get(cena.sceneId) ?? SEM_OCUPACAO, fichasSentadas.get(cena.sceneId) ?? []) } })
+      const passo = passoDaGente({ sceneId: cena.sceneId, map: mapaComAsZonas(cena.map, zonas), figurantes, proximoId: proximoFigurante, agora, dtMs: dtDaGente, sorte: Math.random, motor: motorDosNpcs, periodo, aVista: vistaDosJogadores(cena.map, antes.fichasDosJogadores), assentos: { daSala: (salaId) => assentosDaCena(cena.map, salaId), ocupacao: comFichasSentadas(antes.assentos.get(cena.sceneId) ?? SEM_OCUPACAO, fichasSentadas.get(cena.sceneId) ?? []) } })
       proximoFigurante = passo.proximoId
       if (passo.figurantes.length > 0) gente.set(cena.sceneId, passo.figurantes)
       if (passo.ocupacao.size > 0) assentos.set(cena.sceneId, passo.ocupacao)
@@ -700,6 +704,7 @@ export function cenaAbertaDaVida(): string {
 export function mundoComAGenteDaVida(world: HostWorld): HostWorld {
   const { gente, cones, avisos, telasDaFurtividade } = useVidaStore.getState()
   if (gente.size === 0 && cones.size === 0 && avisos.size === 0 && telasDaFurtividade.size === 0) return world
+  const zonas = zonasDaCampanha(useAdventureStore.getState().adventure?.populacao)
   const comGente = (scene: HostScene): HostScene => {
     const chave = scene.sceneId ?? MAPA_SOLTO
     const lista = gente.get(chave)
@@ -708,7 +713,11 @@ export function mundoComAGenteDaVida(world: HostWorld): HostWorld {
     const furtiva = telasDaFurtividade.get(chave)
     if ((lista === undefined || lista.length === 0) && daCena === undefined && aviso === undefined && furtiva === undefined) return scene
     const comVida: HostScene = { ...scene }
-    if (lista !== undefined && lista.length > 0) comVida.gente = lista
+    if (lista !== undefined && lista.length > 0) {
+      comVida.gente = lista
+      // Cidade viva, B4: as zonas só servem à conta da roupa no recorte (`net/vidaNoHost.ts`); nunca vão como estão.
+      if (zonas.size > 0) comVida.zonasDaGente = zonas
+    }
     if (daCena !== undefined) comVida.cones = daCena
     if (aviso !== undefined) comVida.avisos = aviso
     if (furtiva !== undefined) comVida.furtiva = furtiva

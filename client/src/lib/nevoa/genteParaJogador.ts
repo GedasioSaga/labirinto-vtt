@@ -22,6 +22,7 @@ import { comCamadaApagadaOcultaDoJogador } from './escondidoDosJogadores'
 import { idOpaco } from './idOpaco'
 import { activeConcealZones } from './salaSecreta'
 import type { PlayerMapView } from './tiposDaVista'
+import type { ZonasDaCampanha } from '../../regras/populacao/efetivo'
 
 /** Um figurante no fio: `[número, x, y, ângulo, aparência]`, com x e y em `1/POSICAO_POR_CASA` de casa. */
 export type FiguranteNoFio = [n: number, x: number, y: number, ang: number, aparencia: number]
@@ -64,6 +65,8 @@ export interface EntradaDaGenteParaJogador {
   numeros: NumerosDaGente
   /** De 0 (incluso) a 1 (excluso): `Math.random` no app, uma semente no teste. */
   sortear: () => number
+  /** Cidade viva, B4: as zonas da campanha, só para a roupa da área com zona (`desenhoDasAreas`). Ausente = sem zona. */
+  zonas?: ZonasDaCampanha
 }
 
 export interface GenteDaJogadora {
@@ -96,7 +99,7 @@ export function genteParaJogador(e: EntradaDaGenteParaJogador): GenteDaJogadora 
     ocupados.add(n)
     porFigurante.set(f.id, n)
   }
-  const desenhos = desenhoDasAreas(mapa)
+  const desenhos = desenhoDasAreas(mapa, e.zonas)
   const lista = aVista.map((f): FiguranteNoFio => [porFigurante.get(f.id) ?? 0, noFio(f.x, mapa.grid), noFio(f.y, mapa.grid), anguloNoFio(f.ang), aparenciaDoFigurante(f.id, desenhos.get(f.area))])
   lista.sort((a, b) => a[0] - b[0])
   // Sentado de fato (o `sentado` de `lib/vida/gente/senta.ts`, sem puxar a regra do assento para o recorte).

@@ -143,6 +143,7 @@ export function criarVidaNoHost(ctx: ContextoDaVidaNoHost) {
       zonaReveladaAEla: (zoneId) => secretReveals.get(zoneId)?.has(playerId) === true,
       numeros: numerosDaGente.get(playerId) ?? SEM_NUMEROS,
       sortear: sorte,
+      ...(scene.zonasDaGente === undefined ? {} : { zonas: scene.zonasDaGente }),
     })
     numerosDaGente.set(playerId, numeros)
     const avisosDaCena = scene.avisos ?? SEM_AVISOS

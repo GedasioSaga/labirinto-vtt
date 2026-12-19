@@ -75,6 +75,8 @@ export type ModoDoGesto =
   | 'painting-agua'
   | 'painting-poca'
   | 'painting-gas'
+  // Zona (Cidade viva, B4): a pincelada que leva a zona às salas (`canvas/ponteiro/pincelDaZona.ts`).
+  | 'painting-zona'
   // Muro de fogo: o traço à mão ou o canto do ponto a ponto (`muroDeFogoNoEditor.ts`).
   | 'painting-muro-de-fogo'
   // Texturas: arrasto do pincel (ou da borracha) de textura.

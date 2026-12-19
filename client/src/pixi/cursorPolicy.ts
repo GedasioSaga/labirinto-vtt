@@ -109,6 +109,8 @@ export type GestureMode =
   | 'painting-agua'
   | 'painting-poca'
   | 'painting-gas'
+  // Zona (Cidade viva, B4): o pincel que leva a zona às salas tocadas.
+  | 'painting-zona'
   // Muro de fogo: o traço à mão ou o canto do ponto a ponto.
   | 'painting-muro-de-fogo'
   // Texturas: arrasto do pincel (ou da borracha) de textura.
@@ -255,6 +257,8 @@ const CREATION_TOOLS = new Set<DrawingTool>([
   'poca',
   // Gás: o pincel pinta casas.
   'gas',
+  // Zona: o clique ou o arrasto leva a zona às salas.
+  'zona',
   // Texturas: o clique pinta (pincel) ou enche (balde).
   'texturas',
   // Carimbos: o clique solta um objeto (ou apaga, com a borracha).
@@ -379,6 +383,7 @@ export function resolveCursor(input: ResolveCursorInput): string {
     case 'painting-agua':
     case 'painting-poca':
     case 'painting-gas':
+    case 'painting-zona':
     case 'painting-muro-de-fogo':
     case 'painting-textura':
     case 'painting-neblina':

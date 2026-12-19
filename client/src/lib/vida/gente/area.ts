@@ -1,6 +1,7 @@
 import type { MapData, Periodo } from '../../../types/map'
 import { AREA_DE_GENTE_LIGADA_PADRAO, type AreaDeGente } from '../../../types/mapa/vida'
 import type { Figurante } from '../tipos'
+import { efetivoDaArea, type ZonasDaCampanha } from '../../../regras/populacao/efetivo'
 import {
   FAZER_DA_GENTE_PADRAO,
   type FazerDaGente,
@@ -21,14 +22,14 @@ import {
  * `stores/mapa/fatiaDaGente.ts`; quem anda é `gente/passo.ts`. Sem React, Pixi, rede nem store.
  */
 
-/** O que a área faz (ausente = passeia). */
-export function fazerDaArea(area: AreaDeGente): FazerDaGente {
-  return area.fazer ?? FAZER_DA_GENTE_PADRAO
+/** O que a área faz (ausente = passeia). Com as `zonas` da campanha, o da zona dela pelo efetivo (Cidade viva, B4). */
+export function fazerDaArea(area: AreaDeGente, zonas?: ZonasDaCampanha): FazerDaGente {
+  return zonas === undefined ? (area.fazer ?? FAZER_DA_GENTE_PADRAO) : efetivoDaArea(area, zonas).fazer
 }
 
-/** A hora do dia da área, com o padrão no que falta. */
-export function horaDaArea(area: AreaDeGente): GenteNaHora {
-  return area.porHora ?? GENTE_NA_HORA_PADRAO
+/** A hora do dia da área, com o padrão no que falta. Com as `zonas`, a da zona dela pelo efetivo (B4). */
+export function horaDaArea(area: AreaDeGente, zonas?: ZonasDaCampanha): Readonly<GenteNaHora> {
+  return zonas === undefined ? (area.porHora ?? GENTE_NA_HORA_PADRAO) : efetivoDaArea(area, zonas).porHora
 }
 
 /** O susto da área, com o padrão no que falta. */
@@ -42,8 +43,8 @@ export function sentaDaArea(area: AreaDeGente): SentaDaGente {
 }
 
 /** Quantos figurantes a área quer agora: a quantidade vezes o % da hora (Dia 100, Tarde 60, Noite 10), arredondado. */
-export function quantosNaHora(area: AreaDeGente, periodo: Periodo): number {
-  const hora = horaDaArea(area)
+export function quantosNaHora(area: AreaDeGente, periodo: Periodo, zonas?: ZonasDaCampanha): number {
+  const hora = horaDaArea(area, zonas)
   if (!hora.ligada) return area.quantidade
   return Math.round((area.quantidade * hora[periodo]) / 100)
 }
@@ -101,6 +102,62 @@ export function semArea(map: MapData, areaId: string): MapData {
   if (resto.length > 0) return { ...map, gente: resto }
   const { gente: _sai, ...semCampo } = map
   return semCampo
+}
+
+/** O resultado do PINCEL DE ZONA: o mapa (o mesmo, se nada mudou) e as salas tocadas sem área de gente. */
+export interface ZonaNasSalas {
+  map: MapData
+  /** As salas tocadas que não têm gente: a ferramenta recusa e diz "ponha a gente primeiro". */
+  semGente: string[]
+}
+
+/**
+ * O PINCEL DE ZONA (Cidade viva, B4): cada sala tocada que tem área de gente passa a apontar para a zona (`zona` = o
+ * id; nada da zona é copiado). A sala sem gente é recusada (volta em `semGente`): criar a área por ela mudaria a cena
+ * sem o mestre pedir. Sala repetida conta uma vez; a área que já aponta para a zona fica igual.
+ */
+export function comZonaNasSalas(map: MapData, salaIds: readonly string[], zonaId: string): ZonaNasSalas {
+  const tocadas = new Set(salaIds)
+  const semGente: string[] = []
+  for (const salaId of tocadas) if (areaDaSala(map, salaId) === null) semGente.push(salaId)
+  const gente = map.gente ?? []
+  let mudou = false
+  const depois = gente.map((a) => {
+    if (!tocadas.has(a.sala) || a.zona === zonaId || areaDaSala(map, a.sala) !== a) return a
+    mudou = true
+    return { ...a, zona: zonaId }
+  })
+  return { map: mudou ? { ...map, gente: depois } : map, semGente }
+}
+
+/** "Só esta área": a área solta da zona e volta aos valores dela (os de antes da zona, que nunca foram apagados). */
+export function semZonaNaArea(map: MapData, areaId: string): MapData {
+  const gente = map.gente ?? []
+  const antes = gente.find((a) => a.id === areaId)
+  if (antes === undefined || antes.zona === undefined) return map
+  const { zona: _sai, ...solta } = antes
+  return { ...map, gente: gente.map((a) => (a === antes ? solta : a)) }
+}
+
+const mapasComZonas = new WeakMap<object, { zonas: ZonasDaCampanha; gente: AreaDeGente[] }>()
+
+/**
+ * O mapa que o PASSO da gente lê (`stores/vidaStore.ts`): cada área com zona leva, só nesta cópia, o que fazem e a % por
+ * hora que valem agora (`efetivoDaArea`). Nunca vai ao arquivo nem ao Ctrl+Z: o mapa de verdade segue só com o id.
+ * Sem área com zona que exista, o MESMO mapa (o passo de sempre). Guardado por `gente` e `zonas`.
+ */
+export function mapaComAsZonas(map: MapData, zonas: ZonasDaCampanha): MapData {
+  const gente = map.gente
+  if (gente === undefined || zonas.size === 0 || !gente.some((a) => a.zona !== undefined && zonas.has(a.zona))) return map
+  const antes = mapasComZonas.get(gente)
+  if (antes !== undefined && antes.zonas === zonas) return { ...map, gente: antes.gente }
+  const efetivas = gente.map((a) => {
+    if (a.zona === undefined || !zonas.has(a.zona)) return a
+    const efetivo = efetivoDaArea(a, zonas)
+    return { ...a, fazer: efetivo.fazer, porHora: { ...efetivo.porHora } }
+  })
+  mapasComZonas.set(gente, { zonas, gente: efetivas })
+  return { ...map, gente: efetivas }
 }
 
 /**

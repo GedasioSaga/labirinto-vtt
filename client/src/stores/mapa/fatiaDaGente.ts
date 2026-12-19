@@ -5,7 +5,7 @@
  */
 import type { MapData } from '../../types/map'
 import { SENTA_LIGADO, type NivelDaGente } from '../../types/mapa/genteDeFundo'
-import { areaDaSala, comAreaMudada, comGenteNaSala, type MudancaDaArea, semArea } from '../../lib/vida/gente/area'
+import { areaDaSala, comAreaMudada, comGenteNaSala, comZonaNasSalas, type MudancaDaArea, semArea, semZonaNaArea } from '../../lib/vida/gente/area'
 import { comFichaDoFigurante, type FiguranteQueViraFicha } from '../../lib/vida/gente/virarFicha'
 import type { ContextoDaStore } from './contexto'
 
@@ -30,6 +30,13 @@ export interface AcoesDaGente {
   tirarAGente: (areaId: string) => void
   /** "Falo com aquele ali": o figurante vira uma ficha no mesmo lugar. Devolve se a ficha nasceu. */
   faloComAqueleAli: (e: FiguranteQueViraFicha) => boolean
+  /**
+   * O PINCEL DE ZONA (Cidade viva, B4): a pincelada inteira (todas as salas tocadas) é UM passo do Ctrl+Z. Cada sala com
+   * gente passa a apontar para a zona; devolve as salas tocadas sem gente (recusadas, para a dica).
+   */
+  pintarZonaNasSalas: (salaIds: readonly string[], zonaId: string) => string[]
+  /** "Só esta área": a área solta da zona (um passo do Ctrl+Z). */
+  soltarDaZona: (areaId: string) => void
 }
 
 export function criarFatiaDaGente(ctx: ContextoDaStore) {
@@ -47,6 +54,18 @@ export function criarFatiaDaGente(ctx: ContextoDaStore) {
       const antes = ctx.get().map
       ctx.passoSeMudou((map) => comFichaDoFigurante(map, e))
       return ctx.get().map !== antes
+    },
+    pintarZonaNasSalas: (salaIds: readonly string[], zonaId: string) => {
+      let semGente: string[] = []
+      ctx.passoSeMudou((map) => {
+        const feito = comZonaNasSalas(map, salaIds, zonaId)
+        semGente = feito.semGente
+        return feito.map
+      })
+      return semGente
+    },
+    soltarDaZona: (areaId: string) => {
+      ctx.passoSeMudou((map) => semZonaNaArea(map, areaId))
     },
   } satisfies AcoesDaGente
 }

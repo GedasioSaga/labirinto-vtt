@@ -204,7 +204,8 @@ describe('Toolbar — botão Sala (as quatro salas e a Região)', () => {
     const onSelectTool = render('select', 'brush')
     act(() => botao('Opções de Sala').click())
     expect(gruposDoMenu('Sala')).toEqual(['Forma', 'Preenchimento', 'Desenho da parede'])
-    expect(radiosDe('Sala', 'Forma').map((r) => r.getAttribute('aria-label'))).toEqual(['Retângulo', 'Circular', 'Polígono', 'Livre', 'Região'])
+    // 19/12/2026 (Cidade viva, B4): o pincel de Zona entrou no fim do botão Sala.
+    expect(radiosDe('Sala', 'Forma').map((r) => r.getAttribute('aria-label'))).toEqual(['Retângulo', 'Circular', 'Polígono', 'Livre', 'Região', 'Zona'])
     act(() => radiosDe('Sala', 'Forma').find((r) => r.getAttribute('aria-label') === 'Circular')?.click())
     expect(onSelectTool).toHaveBeenCalledWith('roomCircle')
     expect(menu('Sala')).toBeNull()

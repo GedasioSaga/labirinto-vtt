@@ -4,6 +4,8 @@ import { desenhoDasAreas } from '../../../lib/vida/gente/lugar'
 import { registrarNaSonda } from '../../../lib/sondaDeDesempenho'
 import type { MapData } from '../../../types/map'
 import { useMapStore } from '../../../stores/mapStore'
+import { useAdventureStore } from '../../../stores/adventureStore'
+import { zonasDaCampanha } from '../../../regras/populacao/efetivo'
 import { cenaAbertaDaVida, useVidaStore } from '../../../stores/vidaStore'
 import { criarCamadaDaGente, type MarcaNoDesenho, type OndaNoDesenho, type VidaNoDesenho } from '../../gente/camadaDaGente'
 
@@ -49,8 +51,9 @@ export function vidaDoMestreNoDesenho(sceneId: string, map: MapData): VidaNoDese
     custo: o.onda.custo,
     alcance: o.onda.alcance,
   }))
-  // A roupa do lugar e o balanço de cada área: a mesma conta do recorte da jogadora (`genteParaJogador`).
-  const desenhos = desenhoDasAreas(map)
+  // A roupa do lugar e o balanço de cada área: a mesma conta do recorte da jogadora (`genteParaJogador`), com as zonas
+  // da campanha (Cidade viva, B4: a área com zona veste o que a zona dá).
+  const desenhos = desenhoDasAreas(map, zonasDaCampanha(useAdventureStore.getState().adventure?.populacao))
   return {
     // Cidade viva, C4: o sentado de fato ganha o boneco sentado (o deslize até a cadeira ainda é o boneco em pé).
     gente: (gente.get(sceneId) ?? []).map((f) => ({ id: f.id, x: f.x, y: f.y, aparencia: aparenciaDoFigurante(f.id, desenhos.get(f.area)), sentado: f.sentadoEm?.fase === 'sentado' })),

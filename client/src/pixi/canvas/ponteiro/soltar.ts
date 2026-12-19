@@ -20,6 +20,7 @@ import { andarDoMestreNaBatalha, segurarNoArrasto } from './arrastoDaFicha'
 import { LIGHT_CLICK_THRESHOLD, REGION_DRAG_THRESHOLD, TRAVEL_CLICK_SLOP_PX } from './folgas'
 import type { FederatedPointerEvent } from 'pixi.js'
 import type { ContextoDoPonteiro } from './contexto'
+import { soltarPincelDaZona } from './pincelDaZona'
 
 /**
  * O POINTERUP DO EDITOR (`PixiCanvas.tsx`, Fase 3 da arrumação): fecha o gesto
@@ -218,6 +219,7 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
   if (ctx.gesto.mode === 'painting-neblina') ctx.gestoDaNeblina.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
   if (ctx.gesto.mode === 'painting-poca') ctx.pocasNoEditor.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
   if (ctx.gesto.mode === 'painting-gas') ctx.gasNoEditor.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
+  if (ctx.gesto.mode === 'painting-zona') soltarPincelDaZona(ctx, ctx.toWorldPoint(event.global.x, event.global.y))
   if (ctx.gesto.mode === 'painting-carimbo') ctx.gestoDoCarimbo.soltar({ world: ctx.toWorldPoint(event.global.x, event.global.y), screen: { x: event.global.x, y: event.global.y } })
 
   if (ctx.gesto.mode === 'drawing-polygon-room' && ctx.gesto.polygonDraftCenter) {

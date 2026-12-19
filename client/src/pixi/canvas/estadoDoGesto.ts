@@ -26,6 +26,8 @@ import type { BodyGuideDrag, DraftGuide, PendingAltClone } from './tiposDoGesto'
  */
 export interface EstadoDoGesto {
   mode: ModoDoGesto
+  /** Cidade viva, B4: as salas que a pincelada de zona em curso já tocou (`ponteiro/pincelDaZona.ts`); `null` = nenhuma. */
+  pinceladaDaZona: string[] | null
   lastPoint: { x: number; y: number }
   draggingTokenId: string | null
   draggingPinId: string | null
@@ -321,6 +323,7 @@ export interface EstadoDoGesto {
 export function criarEstadoDoGesto(): EstadoDoGesto {
   return {
     mode: 'idle',
+    pinceladaDaZona: null,
     lastPoint: { x: 0, y: 0 },
     draggingTokenId: null,
     draggingPinId: null,

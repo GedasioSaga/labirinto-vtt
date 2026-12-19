@@ -3,6 +3,7 @@ import { type LugarDaGente, ROUPA_DO_LUGAR_PADRAO } from '../../../types/mapa/vi
 import { GRUPO_DA_CONSTRUCAO } from '../../mobilia/construcoes'
 import { GRUPO_DO_OBJETO, type IdDoGrupoDeObjeto } from '../../mobilia/gruposDoObjeto'
 import { pointInPolygonInclusive } from '../../roomNesting'
+import { efetivoDaArea, SEM_ZONAS, type ZonasDaCampanha } from '../../../regras/populacao/efetivo'
 import { type DesenhoDaArea, forcaDoBalanco } from './aparencia'
 
 /**
@@ -143,26 +144,35 @@ export function lugarDaSala(mapa: Pick<MapData, 'regions' | 'props'>, salaId: st
 interface Guardado {
   props: readonly Prop[]
   regions: readonly Region[]
+  zonas: ZonasDaCampanha
   desenhos: ReadonlyMap<string, DesenhoDaArea>
 }
 const guardados = new WeakMap<object, Guardado>()
 const SEM_DESENHOS: ReadonlyMap<string, DesenhoDaArea> = new Map()
 
 /**
- * O desenho de cada área de gente do mapa (o lugar da roupa e a força do balanço), por id da área. É a mesma conta
- * para o mapa do mestre (`pixi/canvas/desenho/genteNoMapa.ts`) e para o recorte da jogadora (`genteParaJogador`).
+ * O desenho de cada área de gente do mapa (o lugar da roupa, a força do balanço e o padrão da zona), por id da área. É
+ * a mesma conta para o mapa do mestre (`pixi/canvas/desenho/genteNoMapa.ts`) e para o recorte da jogadora
+ * (`genteParaJogador`). Com zona (Cidade viva, B4), o lugar e o padrão vêm dela pelo `efetivoDaArea`; sem zona (ou sem
+ * as `zonas`), a conta de sempre.
  */
-export function desenhoDasAreas(mapa: Pick<MapData, 'gente' | 'regions' | 'props'>): ReadonlyMap<string, DesenhoDaArea> {
+export function desenhoDasAreas(mapa: Pick<MapData, 'gente' | 'regions' | 'props'>, zonas: ZonasDaCampanha = SEM_ZONAS): ReadonlyMap<string, DesenhoDaArea> {
   const areas = mapa.gente
   if (areas === undefined || areas.length === 0) return SEM_DESENHOS
   const antes = guardados.get(areas)
-  if (antes !== undefined && antes.props === mapa.props && antes.regions === mapa.regions) return antes.desenhos
+  if (antes !== undefined && antes.props === mapa.props && antes.regions === mapa.regions && antes.zonas === zonas) return antes.desenhos
   const desenhos = new Map<string, DesenhoDaArea>()
   for (const area of areas) {
+    const efetivo = efetivoDaArea(area, zonas)
+    const forca = forcaDoBalanco(area.balanco)
+    if (efetivo.lugar !== undefined && efetivo.padrao !== undefined) {
+      desenhos.set(area.id, { lugar: efetivo.lugar, forcaDoBalanco: forca, padrao: efetivo.padrao })
+      continue
+    }
     const roupa = area.roupaDoLugar ?? ROUPA_DO_LUGAR_PADRAO
     const lugar = !roupa.ligada ? 'cidade' : (roupa.lugar ?? lugarDaSala(mapa, area.sala))
-    desenhos.set(area.id, { lugar, forcaDoBalanco: forcaDoBalanco(area.balanco) })
+    desenhos.set(area.id, { lugar, forcaDoBalanco: forca })
   }
-  guardados.set(areas, { props: mapa.props, regions: mapa.regions, desenhos })
+  guardados.set(areas, { props: mapa.props, regions: mapa.regions, zonas, desenhos })
   return desenhos
 }

@@ -10,6 +10,7 @@ import { readArrivalText } from '../../lib/arrivalText'
 import { type Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import type { Figurante } from '../../lib/vida/tipos'
+import type { ZonasDaCampanha } from '../../regras/populacao/efetivo'
 import type { ConeDaFicha } from '../../lib/vida/cones'
 import type { AvisosDaCena } from '../../lib/vida/tiro'
 import type { MarcaDeRastro } from '../../types/mapa/rastros'
@@ -39,6 +40,11 @@ export interface HostScene {
    * ao jogador como está: sai só pelo `genteParaJogador`, recortada e com número sorteado (`net/vidaNoHost.ts`).
    */
   gente?: readonly Figurante[]
+  /**
+   * Cidade viva, B4: as zonas da campanha (`regras/populacao/efetivo.ts`), só para a roupa da gente com zona no
+   * `genteParaJogador`. Nunca vão ao jogador: dela sai só o número da aparência de cada figurante à vista.
+   */
+  zonasDaGente?: ZonasDaCampanha
   /** R0.3: o cone de cada ficha com vida desta cena (`lib/vida/cones.ts`). Sai só pelo `vidaParaJogador`. */
   cones?: readonly ConeDaFicha[]
   /** R0.3: as marcas e as ondas do barulho no ar nesta cena (`lib/vida/tiro.ts`). Sai só pelo `vidaParaJogador`. */

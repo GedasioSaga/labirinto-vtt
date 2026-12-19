@@ -19,6 +19,7 @@ import { panBy } from '../../world'
 import { TRAVEL_CLICK_SLOP_PX } from './folgas'
 import type { FederatedPointerEvent } from 'pixi.js'
 import type { ContextoDoPonteiro } from './contexto'
+import { moverPincelDaZona } from './pincelDaZona'
 
 /**
  * O POINTERMOVE DO EDITOR (`PixiCanvas.tsx`, Fase 3 da arrumação): o passo de
@@ -539,6 +540,11 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
 
   if (ctx.gesto.mode === 'painting-gas') {
     ctx.gasNoEditor.mover(ctx.toWorldPoint(event.global.x, event.global.y))
+    return
+  }
+
+  if (ctx.gesto.mode === 'painting-zona') {
+    moverPincelDaZona(ctx, ctx.toWorldPoint(event.global.x, event.global.y))
     return
   }
 

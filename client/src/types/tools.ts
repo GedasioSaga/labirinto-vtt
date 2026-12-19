@@ -95,6 +95,12 @@ export type DrawingTool =
    * separada da do Objeto.
    */
   | 'construcao'
+  /**
+   * PINCEL DE ZONA (Cidade viva, B4, 19/12/2026): o mestre escolhe uma zona da campanha no painel (cidade e zona) e
+   * clica ou arrasta sobre as salas; cada sala tocada com gente passa a apontar para a zona (`AreaDeGente.zona`).
+   * Uma pincelada inteira é um passo do Ctrl+Z (`pixi/canvas/ponteiro/pincelDaZona.ts`, `stores/ferramentaDaZona.ts`).
+   */
+  | 'zona'
 
 /**
  * O que o clique da ferramenta "Porta" abre na parede:

@@ -51,6 +51,7 @@ export const TOOL_LABELS: Partial<Record<DrawingTool, string>> = {
   agua: 'Água',
   poca: 'Poça',
   gas: 'Gás',
+  zona: 'Zona',
   carimbos: 'Carimbos',
   pin: 'Pino',
   mobilia: 'Objeto',
@@ -137,6 +138,8 @@ export const TOOL_HINTS: Partial<Record<DrawingTool, string>> = {
     'Neblina, chuva, brasas, neve, folhas e cinzas e fumaça: escolha o efeito no painel e pinte por cima do mapa, ou ligue no mapa inteiro. A chuva de fogo é só no mapa inteiro, com dano e fogo opcionais. O vento é um só para a cena. Chuva, neve, folhas e pedras de fogo não caem dentro de casa de teto fechado. Segure Alt para apagar.',
   gas:
     'Pinte o gás no chão com o pincel (o tamanho e a cor no painel). Quando a ficha de um jogador entra no gás, a Caixa pergunta: dano, condição ou nada. Segure Alt, ou escolha Apagar no painel, para tirar o gás; Ctrl+Z desfaz a pincelada.',
+  zona:
+    'Escolha a zona no painel (as zonas nascem na aba População do Livro) e clique ou arraste sobre as salas: cada sala com gente passa a seguir a zona, o que fazem, a % por hora e a roupa. A sala sem gente não aceita: ponha a gente primeiro. Ctrl+Z desfaz a pincelada inteira.',
   // O painel da Poça (`PocaControls.tsx`) mostra esta mesma dica: um texto só, aqui.
   poca:
     'Clique no chão para pôr uma poça de líquido (água, sangue, óleo, lama, ácido ou lava); arraste para abrir o raio. Clique numa poça para escolher: arraste o meio para mover e a beira para mudar o raio. No painel: a cor, Oculta para jogadores e os efeitos ao pisar. Alt+clique ou Delete apaga, Esc solta.',
@@ -206,6 +209,7 @@ export const DICAS_DA_FICHA: Partial<Record<DrawingTool, string>> = {
   agua: 'Trace a água ou a lava; clique nela para mexer.',
   poca: 'Clique para pôr uma poça; arraste para abrir o raio.',
   gas: 'Pinte o gás; Alt apaga.',
+  zona: 'Clique ou arraste sobre as salas com gente.',
   carimbos: 'Clique para soltar; arraste para espalhar.',
   pin: 'Clique no mapa para fincar o pino.',
   mobilia: 'Clique no mapa para colocar.',
@@ -247,7 +251,9 @@ export const TOOL_CLUSTERS: Record<ToolClusterId, ToolCluster> = {
   drawing: { label: 'Desenho', tools: ['brush', 'line', 'curve', 'circle', 'ellipse', 'rect', 'polygon'] },
   // Design consolidado, fatia 6: as quatro formas de sala e a Região dividem um
   // botão. Cada uma segue ferramenta própria, com a mesma letra (N/J/Q/G).
-  sala: { label: 'Sala', tools: ['room', 'roomCircle', 'roomPolygon', 'roomFree', 'region'] },
+  // ZONA (Cidade viva, B4, 19/12/2026, decisão do Claude): o pincel de zona age sobre as salas e mora no botão Sala,
+  // como o Gás entrou no botão da Poça: botão novo na barra pede refazer os degraus da largura (barraDeFerramentas.degraus.test.ts).
+  sala: { label: 'Sala', tools: ['room', 'roomCircle', 'roomPolygon', 'roomFree', 'region', 'zona'] },
   // O móvel desenhado e a imagem (Peça, B) são as duas maneiras de pôr um objeto.
   objeto: { label: 'Objeto', tools: ['mobilia', 'prop'] },
   // DESNÍVEL (Fase 6, 16/11/2026, decisão do mestre "Penhasco + Barranco"): uma ferramenta de desnível com

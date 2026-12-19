@@ -573,6 +573,8 @@ export const SALA_SHAPE_GROUP: Extract<ToolVariantGroup, { storeKey: 'drawShape'
     { id: 'roomPolygon', label: 'Polígono', value: 'roomPolygon', description: comAtalho('Lados iguais, do centro para fora', 'roomPolygon') },
     { id: 'roomFree', label: 'Livre', value: 'roomFree', description: comAtalho('Canto a canto, no formato que quiser', 'roomFree') },
     { id: 'region', label: 'Região', value: 'region', description: comAtalho('Área pintada, sem parede', 'region') },
+    // Cidade viva, B4: o pincel que leva uma zona da cidade às salas com gente (`pixi/canvas/ponteiro/pincelDaZona.ts`).
+    { id: 'zona', label: 'Zona', value: 'zona', description: comAtalho('Leva uma zona da cidade às salas com gente', 'zona') },
   ],
 }
 
