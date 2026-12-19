@@ -37,6 +37,12 @@ export interface PedidoDoTreemap {
   readonly ancora: Ancora | null
   /** Regra a mais por cômodo (o privado encosta na âncora); ausente = aceita tudo. */
   readonly aceita?: (k: number, r: Ret) => boolean
+  /**
+   * O comprimento mínimo do cômodo `k` ao longo da âncora, na faixa colada a ela (P5.2: o trecho da porta do privado);
+   * ausente = nenhum. Sem isto a faixa repartia pela proporção dos alvos (o quarto 5 e o banheiro 2 numa faixa de 7) e
+   * o `aceita` recusava o banheiro, sem tentar o 4 e 3.
+   */
+  readonly naAncora?: (k: number) => number
   readonly sorte: () => number
   /** Nós da busca, no máximo. */
   readonly orcamento?: number
@@ -91,14 +97,29 @@ export function repartir(L: number, alvos: readonly number[], faixas: readonly (
   return l
 }
 
+/** Um cômodo no enchimento: as áreas em casas e se ele enche primeiro (P5.2: o quarto). */
+export interface ItemDaArea {
+  readonly minimo: number
+  readonly ideal: number
+  readonly teto: number
+  readonly primeiro?: boolean
+}
+
 /**
- * As áreas-alvo de cômodos que têm de somar `areaTotal`: cada um o ideal vezes o mesmo fator, preso entre o mínimo e o
- * teto (o enchimento por igual). Fora do alcance (acima da soma dos tetos ou abaixo da dos mínimos) dá o extremo.
+ * O fator do ideal de um item no passo `t` do enchimento (P5.2, "a área entra primeiro nos quartos até o ideal, depois
+ * na sala"): de 0 a 1 só os `primeiro` saem do mínimo e vão ao ideal; de 1 a 2 os outros vão ao ideal; acima de 2 todos
+ * crescem pelo mesmo fator, `t - 1` (o enchimento por igual de antes). Cresce com `t`, então a busca binária vale.
  */
-export function alvosNaArea(itens: readonly { readonly minimo: number; readonly ideal: number; readonly teto: number }[], areaTotal: number): number[] {
-  const com = (f: number): number[] => itens.map((i) => Math.min(i.teto, Math.max(i.minimo, i.ideal * f)))
+const fatorNoPasso = (i: ItemDaArea, t: number): number => (i.primeiro === true ? (t <= 1 ? t : Math.max(1, t - 1)) : Math.max(0, t - 1))
+
+/**
+ * As áreas-alvo de cômodos que têm de somar `areaTotal`: o ideal vezes o fator do passo (`fatorNoPasso`), preso entre o
+ * mínimo e o teto. Fora do alcance (acima da soma dos tetos ou abaixo da dos mínimos) dá o extremo.
+ */
+export function alvosNaArea(itens: readonly ItemDaArea[], areaTotal: number): number[] {
+  const com = (t: number): number[] => itens.map((i) => Math.min(i.teto, Math.max(i.minimo, i.ideal * fatorNoPasso(i, t))))
   let lo = 0
-  let hi = 64
+  let hi = 66
   for (let passo = 0; passo < 50; passo += 1) {
     const meio = (lo + hi) / 2
     if (com(meio).reduce((s, v) => s + v, 0) < areaTotal) lo = meio
@@ -150,6 +171,8 @@ export function treemap(ret: Ret, pedido: PedidoDoTreemap): Ret[] | null {
     const emColuna = r.w >= r.h
     const L = emColuna ? r.h : r.w
     const T = emColuna ? r.w : r.h
+    // A faixa deste passo fica colada à âncora e corre ao longo dela: o comprimento de cada um conta como trecho na âncora.
+    const aoLongo = ancora !== null && emColuna === (ancora === 'x0' || ancora === 'x1') && coladaNaAncora(r, ret, ancora)
     const opcoes: Opcao[] = []
     let s = 0
     for (let k = 1; k <= resta; k += 1) {
@@ -161,10 +184,11 @@ export function treemap(ret: Ret, pedido: PedidoDoTreemap): Ret[] | null {
       for (const t of ts) {
         const grupo = itens.slice(i0, i0 + k)
         const faixas: (readonly [number, number])[] = []
-        for (const it of grupo) {
-          const f = faixaDoComprimento(it, t, L)
-          if (f === null) break
-          faixas.push(f)
+        for (let j = 0; j < grupo.length; j += 1) {
+          const f = faixaDoComprimento(grupo[j], t, L)
+          const lo = f === null ? 0 : Math.max(f[0], aoLongo ? (pedido.naAncora?.(i0 + j) ?? 0) : 0)
+          if (f === null || lo > f[1]) break
+          faixas.push([lo, f[1]])
         }
         if (faixas.length < grupo.length) continue
         const lens = repartir(L, grupo.map((it) => it.alvo), faixas)
@@ -187,6 +211,14 @@ export function treemap(ret: Ret, pedido: PedidoDoTreemap): Ret[] | null {
     return null
   }
   return encher(ret, 0)
+}
+
+/** O retângulo `r` (o que falta encher) ainda encosta no lado da âncora da região `R`. */
+function coladaNaAncora(r: Ret, R: Ret, ancora: Ancora): boolean {
+  if (ancora === 'x0') return r.x === R.x
+  if (ancora === 'x1') return r.x + r.w === R.x + R.w
+  if (ancora === 'y0') return r.y === R.y
+  return r.y + r.h === R.y + R.h
 }
 
 /** Os retângulos da faixa: a faixa encosta na âncora; dentro dela, o primeiro cômodo fica do lado da âncora. */

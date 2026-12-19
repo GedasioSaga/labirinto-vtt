@@ -5,7 +5,8 @@ import type { Lado } from '../gradeDaSala'
 import { candidatasDaCasa, casasDaArestaNaGrade, diferencaEntrePlantas, escolherDiferentes, type EntradaDaPlanta, type GradeDaPlanta, type PlantaGerada } from './gerador'
 import { ANEXOS_DE_TRABALHO, violacoesDeAcesso } from './acesso'
 import { opcoesDaPlanta } from './limitesDaPlanta'
-import { programaDaCasa } from './programa'
+import { categoriaDoMinimo, ehQuintalDaSobra, maximoDoComodo, programaDaCasa } from './programa'
+import { areaIdeal } from './tamanhos'
 
 /*
  * O ROBÔ DAS PLANTAS (P3a da parte 5): só paredes, só a Casa de família. 200 sementes (a variável `PLANTA_SEMENTES`
@@ -22,6 +23,10 @@ import { programaDaCasa } from './programa'
  * - P3a.1 (18/12, a revisão de arquiteto): 0 violações da hierarquia de acesso (`acesso.ts`, conferida por fora: cada
  *   cômodo com um caminho pela tabela e a cadeia de anexos até 1; nenhum social ou privado só pelo serviço); a 31x15
  *   pobre medieval sem anexo repetido nas plantas da tela (a lista do pobre tem 5 tipos de anexo).
+ * - P5.2 (18/12, volta 2 do conselho da 1ª folha: galpões esticados e o salão ao lado de cubículos): 0 cômodos acima de
+ *   1,5 vez o ideal da variante (`maximoDoComodo` de fábrica, pela tabela de `tamanhos.ts`); 0 plantas com a sala acima
+ *   de 2 vezes o maior quarto; 0 quartos abaixo do mínimo do tamanho deles (`TAMANHO_DO_QUARTO`); a 31x15 com a
+ *   mediana do conjunto até 600 ms em cada combinação e nenhuma casa acima de 3 s.
  */
 
 const pedidas: unknown = import.meta.env.PLANTA_SEMENTES
@@ -35,6 +40,11 @@ const SEM_PLANTA_MAXIMO = 0.01
 const PLANTAS_NA_31X15 = 4
 /** P5.1: os anexos de trabalho somados até esta fração da área útil (a casa sem o corredor e o hall). */
 const ANEXOS_ATE = 0.4
+/** P5.2: a sala de estar até tantas vezes a área do maior quarto. */
+const SALA_ATE_O_QUARTO = 2
+/** P5.2: o tempo do conjunto de plantas da 31x15 (a mediana de cada combinação e a pior casa), em ms. */
+const MEDIANA_DA_31X15_MS = 600
+const PIOR_DA_31X15_MS = 3000
 
 interface Casa {
   readonly nome: string
@@ -71,11 +81,16 @@ interface Falhas {
   anexoRepetido: number
   anexosAcimaDe40: number
   salaMenorQueAnexo: number
+  /** P5.2: cômodos acima de 1,5 vez o ideal da variante (`maximoDoComodo` de fábrica), salas acima de 2 vezes o maior quarto e quartos abaixo do mínimo do tamanho deles. */
+  acimaDe15DoIdeal: number
+  salaAcimaDosQuartos: number
+  quartoAbaixoDoMinimo: number
 }
 
 const novasFalhas = (): Falhas => ({
   inalcancadas: 0, abaixoDoMinimo: 0, acimaDoTeto: 0, acimaDaProporcao: 0, portaNoCanto: 0, vazioMaiorQue8: 0, naoRetangulo: 0, arestaSemParede: 0,
   acessoSemCaminho: 0, acessoPeloServico: 0, anexoRepetido: 0, anexosAcimaDe40: 0, salaMenorQueAnexo: 0,
+  acimaDe15DoIdeal: 0, salaAcimaDosQuartos: 0, quartoAbaixoDoMinimo: 0,
 })
 const OPCOES = opcoesDaPlanta()
 
@@ -128,9 +143,18 @@ function conferir(c: Casa, p: PlantaGerada, f: Falhas): void {
     const b = Math.max(w, h)
     if (a < cm.comodo.minimo[0] || b < cm.comodo.minimo[1]) f.abaixoDoMinimo += 1
     if (w * h > cm.comodo.teto) f.acimaDoTeto += 1
-    if (b > 2 * a) f.acimaDaProporcao += 1
+    // O quintal da sobra é o fundo do lote de parede a parede (decisão do dono, 19/12): a proporção é de cômodo.
+    if (b > 2 * a && !ehQuintalDaSobra(cm.comodo)) f.acimaDaProporcao += 1
     if (a > 8) f.vazioMaiorQue8 += 1
+    // P5.2: nenhum cômodo esticado além de 1,5 vez o ideal da variante; o quarto no mínimo do tamanho dele.
+    const ideal = cm.comodo.modelo === null ? undefined : areaIdeal(cm.comodo.modelo, cm.comodo.variante)
+    // O quintal da sobra é o resto do lote (decisão do dono, 19/12), não cômodo esticado.
+    if (ideal !== undefined && !ehQuintalDaSobra(cm.comodo) && w * h > maximoDoComodo(cm.comodo.uso, ideal, cm.comodo.minimo, OPCOES)) f.acimaDe15DoIdeal += 1
+    const doQuarto = categoriaDoMinimo(cm.comodo.uso, cm.comodo.variante)
+    if (cm.comodo.uso === 'quarto' && doQuarto !== null && (a < OPCOES.minimoDoComodo[doQuarto][0] || b < OPCOES.minimoDoComodo[doQuarto][1])) f.quartoAbaixoDoMinimo += 1
   }
+  const maiorQuarto = Math.max(0, ...p.comodos.filter((cm) => cm.comodo.uso === 'quarto').map((cm) => cm.casas.length))
+  if (maiorQuarto > 0 && p.comodos.some((cm) => cm.comodo.uso === 'salaDeEstar' && cm.casas.length > SALA_ATE_O_QUARTO * maiorQuarto)) f.salaAcimaDosQuartos += 1
   // A porta longe do canto: a aresta de cada lado, ao longo da parede, é parede entre os mesmos dois cômodos.
   for (const q of p.portas) {
     const emPe = (q.arestas[0] & 1) === 0
@@ -145,7 +169,7 @@ function conferir(c: Casa, p: PlantaGerada, f: Falhas): void {
     })
   }
   // P5.1: os anexos de trabalho até 40% da área útil, nenhum repetido, nenhum maior que a sala.
-  const anexos = p.comodos.filter((cm) => ANEXOS_DE_TRABALHO.has(cm.comodo.uso))
+  const anexos = p.comodos.filter((cm) => ANEXOS_DE_TRABALHO.has(cm.comodo.uso) && !ehQuintalDaSobra(cm.comodo))
   const circulacao = p.comodos.filter((cm) => cm.comodo.uso === 'corredor' || cm.comodo.uso === 'hall').reduce((s, cm) => s + cm.casas.length, 0)
   if (anexos.reduce((s, cm) => s + cm.casas.length, 0) > ANEXOS_ATE * (c.W * c.H - circulacao)) f.anexosAcimaDe40 += 1
   if (new Set(anexos.map((cm) => cm.comodo.uso)).size < anexos.length) f.anexoRepetido += 1
@@ -253,7 +277,12 @@ it(`robô das plantas: Casa de família, ${SEMENTES} sementes x 3 tamanhos x 3 r
     // A 31x15 é o caso obrigatório (P5.1): nas 3 riquezas e 2 épocas, pelo menos 4 plantas na 1ª chamada do gerador em
     // toda semente. Quem serve é o hall central, com a barra e o T (P3a.1); as duas estratégias e a diversidade das
     // plantas na tela ficam para o P3b.
-    if (nome.startsWith('31x15')) expect(r.com4, `${nome}: casas com menos de ${PLANTAS_NA_31X15} plantas`).toBe(r.casas)
+    if (!nome.startsWith('31x15')) continue
+    expect(r.com4, `${nome}: casas com menos de ${PLANTAS_NA_31X15} plantas`).toBe(r.casas)
+    // P5.2: o tempo do conjunto (a 31x15 média moderna era 1.386 ms de mediana no P5.1).
+    const ms = [...r.ms].sort((a, b) => a - b)
+    expect(ms[Math.floor(ms.length / 2)], `${nome}: mediana do conjunto`).toBeLessThanOrEqual(MEDIANA_DA_31X15_MS)
+    expect(ms[ms.length - 1], `${nome}: a pior casa`).toBeLessThanOrEqual(PIOR_DA_31X15_MS)
   }
   // P5.1: 200 sementes levam cerca de 920 s (8 tentativas e o encolher que cresce de novo); era 600 s.
 }, 1_200_000)

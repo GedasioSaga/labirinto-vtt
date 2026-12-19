@@ -44,11 +44,17 @@ export const FAIXAS_DA_PLANTA = {
   /** O teto do cômodo pelo ideal: o teto é a área ideal da variante vezes isto, para baixo. */
   tetoPeloIdeal: { minimo: 1.2, maximo: 2.5, padrao: 1.5 },
   /**
-   * O teto calibrado da casa grande (P5.1): quando os quartos a mais e a lista acabam e a casa ainda não fecha, o teto
-   * da sala, da cozinha e do jantar (e, depois do anexo, o dos outros) vai até isto vezes o ideal. A densidade vem da
-   * variante pela área e das peças de apoio (`mobiliaDoComodo.ts`).
+   * O teto calibrado da casa grande (P5.1): quando o crescimento inteiro acaba (os quartos e as despensas a mais do P5.2
+   * inclusive) e a casa ainda não fecha, o teto da sala, da cozinha e do jantar, e depois o dos outros, vai até isto
+   * vezes o ideal. P5.2 (18/12, volta 2 do conselho da 1ª folha): o padrão caiu de 2,5 para 1,5, o mesmo do
+   * `tetoPeloIdeal` (nada estica): com 2,5 o quarto de 12x6 e o jantar de 12x6 viravam galpão com móvel só nas paredes.
    */
-  tetoEsticado: { minimo: 1.5, maximo: 3, padrao: 2.5 },
+  tetoEsticado: { minimo: 1.5, maximo: 3, padrao: 1.5 },
+  /**
+   * A sala de estar até tantas vezes a área do maior quarto (P5.2: a sala de 14x8 ao lado de quartos de 4x3 era o salão
+   * de baile ao lado de cubículos). Bloqueia a planta, como o teto; sem quarto, não vale.
+   */
+  salaAteOQuarto: { minimo: 1.5, maximo: 4, padrao: 2 },
   /** O hall é passagem, sem móvel: nunca passa disto, em casas (3x3). */
   hallMaximo: { minimo: 4, maximo: 12, padrao: 9 },
   /** O lado maior sobre o menor de cada cômodo; o corredor fica fora. */
@@ -108,6 +114,7 @@ export interface OpcoesDaPlanta {
   readonly minimoDoComodo?: Partial<Record<CategoriaDoMinimo, MinimoEmCasas>>
   readonly tetoPeloIdeal?: number
   readonly tetoEsticado?: number
+  readonly salaAteOQuarto?: number
   readonly hallMaximo?: number
   readonly proporcaoMaxima?: number
   readonly larguraDoCorredor?: number
@@ -135,6 +142,7 @@ export interface OpcoesResolvidas {
   readonly minimoDoComodo: Readonly<Record<CategoriaDoMinimo, MinimoEmCasas>>
   readonly tetoPeloIdeal: number
   readonly tetoEsticado: number
+  readonly salaAteOQuarto: number
   readonly hallMaximo: number
   readonly proporcaoMaxima: number
   readonly larguraDoCorredor: number
@@ -193,6 +201,7 @@ export function opcoesDaPlanta(o: OpcoesDaPlanta = {}): OpcoesResolvidas {
     },
     tetoPeloIdeal: naFaixa(o.tetoPeloIdeal, F.tetoPeloIdeal),
     tetoEsticado: naFaixa(o.tetoEsticado, F.tetoEsticado),
+    salaAteOQuarto: naFaixa(o.salaAteOQuarto, F.salaAteOQuarto),
     hallMaximo: inteiroNaFaixa(o.hallMaximo, F.hallMaximo),
     proporcaoMaxima: naFaixa(o.proporcaoMaxima, F.proporcaoMaxima),
     larguraDoCorredor: inteiroNaFaixa(o.larguraDoCorredor, F.larguraDoCorredor),

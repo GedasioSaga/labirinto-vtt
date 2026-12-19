@@ -148,10 +148,27 @@ function desenhar(t: Tela, ox: number, oy: number, casa: CasaPlanejada): void {
     const h = Math.max(...ls) - l0 + 1
     const cx = ox + c0 * CASA_PX + (w * CASA_PX) / 2
     const cy = oy + l0 * CASA_PX + 9
-    const nome = `${rotulo} ${w}X${h}`
-    retangulo(t, Math.round(cx - (nome.length * 6) / 2) - 1, Math.round(cy) - 1, nome.length * 6 + 2, 9, FUNDO)
-    escrever(t, nome, Math.round(cx - (nome.length * 6) / 2), Math.round(cy), 1, PRETO)
+    const nome = rotuloQueCabe(rotulo, w, h)
+    if (nome === '') continue
+    retangulo(t, Math.round(cx - (nome.length * LETRA_PX) / 2) - 1, Math.round(cy) - 1, nome.length * LETRA_PX + 2, 9, FUNDO)
+    escrever(t, nome, Math.round(cx - (nome.length * LETRA_PX) / 2), Math.round(cy), 1, PRETO)
   }
+}
+
+/** A largura de uma letra do `escrever` na escala 1, em px. */
+const LETRA_PX = 6
+/** A folga de cada lado do rótulo dentro do cômodo, em px (a parede e o fundo do rótulo). */
+const FOLGA_DO_ROTULO_PX = 3
+
+/**
+ * O rótulo que cabe na largura do cômodo (P5.2: 'DESPENSA 3X6QUARTO 3X6' saía colado na planta 1): o nome e a medida;
+ * sem lugar, só o nome; sem lugar nem para ele, o nome cortado. Nunca passa da parede, então nunca toca o do vizinho.
+ */
+function rotuloQueCabe(rotulo: string, w: number, h: number): string {
+  const cabem = Math.floor((w * CASA_PX - 2 * FOLGA_DO_ROTULO_PX) / LETRA_PX)
+  const inteiro = `${rotulo} ${w}X${h}`
+  if (inteiro.length <= cabem) return inteiro
+  return rotulo.slice(0, Math.max(0, cabem))
 }
 
 async function gravar(t: Tela, caminho: string): Promise<void> {

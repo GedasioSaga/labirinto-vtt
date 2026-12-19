@@ -3,7 +3,7 @@ import type { OpcoesResolvidas } from './limitesDaPlanta'
 import { areaMinima, type ComodoDoPrograma } from './programa'
 import { arestaFundo, comodoDeCirculacao, montarRascunho, type ComodoPosto, type EstrategiaDaPlanta, type Rascunho } from './rascunho'
 import { trocarParaOAcesso } from './troca'
-import { alvosNaArea, area, cabeNoRet, faixaDoComprimento, treemap, type Ancora, type ItemDoTreemap, type Ret } from './treemap'
+import { alvosNaArea, area, cabeNoRet, faixaDoComprimento, treemap, type Ancora, type ItemDaArea, type ItemDoTreemap, type Ret } from './treemap'
 
 /*
  * AS ESTRATÉGIAS DO P3a (§2.3), no quadro local com a entrada embaixo. Cada uma põe a parte fixa (o cômodo da entrada e
@@ -31,6 +31,11 @@ export interface ContextoDaTentativa {
   readonly sorte: () => number
   /** A riqueza: a suíte do rico na hierarquia de acesso. */
   readonly padrao: PadraoDaZona
+  /**
+   * O quintal do fundo (P5.2, decisão do dono): a casa fica nas `H - fundo` fileiras da frente e o quintal, de parede a
+   * parede, no resto; só entram os moldes com a circulação na parede do fundo da casa (a porta do quintal sai dela).
+   */
+  readonly quintal?: { readonly comodo: ComodoDoPrograma; readonly fundo: number }
 }
 
 interface Regiao {
@@ -83,9 +88,12 @@ const larguraBoa = (w: number): boolean => w === 0 || w >= 2
 /** A casa da porta precisa de quanto de parede para uma porta longe do canto. */
 export const trechoDaPorta = (o: OpcoesResolvidas): number => 2 * o.portaLongeDoCanto + o.larguraDaPorta
 
-function itemDe(c: ComodoDoPrograma, alvo: number, o: OpcoesResolvidas): ItemDoTreemap {
-  return { alvo, curto: c.minimo[0], longo: c.minimo[1], teto: c.teto, proporcao: o.proporcaoMaxima, ladoMaximo: o.vazioMaximo }
+function itemDe(c: ComodoDoPrograma, alvo: number, o: OpcoesResolvidas, teto = c.teto): ItemDoTreemap {
+  return { alvo, curto: c.minimo[0], longo: c.minimo[1], teto, proporcao: o.proporcaoMaxima, ladoMaximo: o.vazioMaximo }
 }
+
+/** O cômodo no enchimento das áreas (P5.2): o quarto enche primeiro, até o ideal. */
+const naArea = (c: ComodoDoPrograma, teto = c.teto): ItemDaArea => ({ minimo: areaMinima(c), ideal: c.ideal, teto, primeiro: c.uso === 'quarto' })
 
 /** Quanto do lado da âncora o retângulo `r` toca, dentro da região `R`. */
 function toqueNaAncora(r: Ret, R: Ret, ancora: Ancora): number {
@@ -245,11 +253,14 @@ function moldesEmT(ctx: ContextoDaTentativa, Df: number, doHall: ComodoPosto, ha
     // Longe da haste da frente (senão é o corredor reto) e só a cada 2 colunas (os moldes não explodem).
     if (Math.abs(xh - hx0) < 2 * FUNDURA_DOS_PRIVADOS || xh % 2 !== 0) continue
     const doFundo: Ret = { x: xh, y: Df + wc, w: wc, h: fundo }
+    // Com o quintal do fundo (P5.2) a casa é rasa: o fundo encosta na barra (os privados em fila nela) e a haste só
+    // leva ao quintal; sem ele, cada lado do fundo encosta na haste.
+    const comQuintal = ctx.quintal !== undefined
     const regioes = [
       regiao({ x: 0, y: 0, w: hx0, h: Df }, 'x1', true, 0, 1),
       regiao({ x: hx0 + LARGURA_DO_HALL, y: 0, w: W - hx0 - LARGURA_DO_HALL, h: Df }, 'x0', true, 0, 1),
-      regiao({ x: 0, y: Df + wc, w: xh, h: fundo }, 'x1', false, 2, 1),
-      regiao({ x: xh + wc, y: Df + wc, w: W - xh - wc, h: fundo }, 'x0', false, 2, 1),
+      regiao({ x: 0, y: Df + wc, w: xh, h: fundo }, comQuintal ? 'y0' : 'x1', false, 2, 1),
+      regiao({ x: xh + wc, y: Df + wc, w: W - xh - wc, h: fundo }, comQuintal ? 'y0' : 'x0', false, 2, 1),
     ]
     const postos = [doHall, { comodo: comodoDeCirculacao('corredor', o, W * H), partes: [haste, barra, doFundo] }]
     saida.push({ postos, passagens: [...passagens], regioes, nota: base + sorte() * SORTE_DO_MOLDE })
@@ -266,9 +277,10 @@ function pesoNaRegiao(c: ComodoDoPrograma, r: Regiao): number {
 }
 
 /**
- * A forma da região serve aos cômodos dela: os que encostam na âncora formam a primeira faixa (cada um com um trecho de
- * porta nela, dentro da proporção e do teto) e os outros cobrem o resto, entre a soma dos mínimos e a dos tetos. Sem
- * isto, a área fecha e a forma não (dois quartos numa coluna de 11 casas de fundo deixam 5 colunas sem cômodo).
+ * A forma da região serve aos cômodos dela: os que encostam na âncora ficam colados a ela (cada um com um trecho de
+ * porta, dentro da proporção e do teto) e os outros cobrem o resto, entre a soma dos mínimos e a dos tetos. Sem isto, a
+ * área fecha e a forma não (dois quartos numa coluna de 11 casas de fundo deixam 5 colunas sem cômodo). Sem os outros,
+ * os que encostam cobrem a região inteira, cada um com a fundura toda.
  */
 function regiaoServe(r: Regiao, cs: readonly ComodoDoPrograma[], run: number, o: OpcoesResolvidas): boolean {
   const tocam = cs.filter((c) => precisaEncostar(c, r))
@@ -277,26 +289,93 @@ function regiaoServe(r: Regiao, cs: readonly ComodoDoPrograma[], run: number, o:
   const emPe = r.ancora === 'x0' || r.ancora === 'x1'
   const L = emPe ? r.ret.h : r.ret.w
   const T = emPe ? r.ret.w : r.ret.h
+  if (outros.length === 0) {
+    let lo = 0
+    let hi = 0
+    for (const c of tocam) {
+      const f = faixaDoComprimento(itemDe(c, c.ideal, o), T, L)
+      if (f === null || f[1] < run) return false
+      lo += Math.max(f[0], run)
+      hi += f[1]
+    }
+    return lo <= L && L <= hi
+  }
   const minOutros = outros.reduce((s, c) => s + areaMinima(c), 0)
   const tetoOutros = outros.reduce((s, c) => s + c.teto, 0)
-  for (let t = outros.length === 0 ? T : 1; t <= (outros.length === 0 ? T : T - 1); t += 1) {
-    const resto = (T - t) * L
-    if (resto < minOutros || resto > tetoOutros) continue
+  const sobraServe = (menor: number, maior: number): boolean => L * T - maior <= tetoOutros && L * T - menor >= minOutros
+  // A primeira faixa do treemap é paralela à âncora quando a âncora fica no lado comprido da região.
+  if (emPe === r.ret.w >= r.ret.h) return faixaNaAncora(tocam, L, T, run, o, sobraServe)
+  return colunasNaAncora(tocam, L, T, run, o, sobraServe)
+}
+
+/**
+ * A faixa colada à âncora (P5.2): os que encostam ficam nela, com a mesma fundura `t`, lado a lado, e a faixa também
+ * pode levar outros cômodos; o que sobra da área fica com os outros. Até o P5.1 os outros só iam atrás da faixa.
+ */
+function faixaNaAncora(tocam: readonly ComodoDoPrograma[], L: number, T: number, run: number, o: OpcoesResolvidas, sobraServe: (menor: number, maior: number) => boolean): boolean {
+  for (let t = 1; t <= T; t += 1) {
     let lo = 0
     let hi = 0
     for (const c of tocam) {
       const f = faixaDoComprimento(itemDe(c, c.ideal, o), t, L)
       if (f === null || f[1] < run) {
-        hi = -1
+        lo = Number.POSITIVE_INFINITY
         break
       }
       lo += Math.max(f[0], run)
       hi += f[1]
     }
-    if (lo <= L && L <= hi) return true
+    if (lo <= L && sobraServe(lo * t, Math.min(hi, L) * t)) return true
   }
   return false
 }
+
+/**
+ * Cada um que encosta é a cabeça de uma coluna (P5.2: na região de fundo larga, a âncora fica no lado comprido e o
+ * treemap corta colunas): uma largura na âncora de pelo menos um trecho de porta e uma fundura qualquer até `T`, as
+ * larguras somando até `L`. A menor e a maior área dos que encostam saem de uma conta pela largura (mochila pequena).
+ */
+function colunasNaAncora(tocam: readonly ComodoDoPrograma[], L: number, T: number, run: number, o: OpcoesResolvidas, sobraServe: (menor: number, maior: number) => boolean): boolean {
+  const SEM = -1
+  let menor = new Array<number>(L + 1).fill(Number.POSITIVE_INFINITY)
+  let maior = new Array<number>(L + 1).fill(SEM)
+  menor[0] = 0
+  maior[0] = 0
+  for (const c of tocam) {
+    const it = itemDe(c, c.ideal, o)
+    const novoMenor = new Array<number>(L + 1).fill(Number.POSITIVE_INFINITY)
+    const novoMaior = new Array<number>(L + 1).fill(SEM)
+    for (let w = run; w <= L; w += 1) {
+      let a0 = Number.POSITIVE_INFINITY
+      let a1 = SEM
+      for (let d = 1; d <= T; d += 1) {
+        if (!cabeNoRet(it, w, d)) continue
+        a0 = Math.min(a0, w * d)
+        a1 = Math.max(a1, w * d)
+      }
+      if (a1 === SEM) continue
+      for (let usado = 0; usado + w <= L; usado += 1) {
+        if (maior[usado] === SEM) continue
+        novoMenor[usado + w] = Math.min(novoMenor[usado + w], menor[usado] + a0)
+        novoMaior[usado + w] = Math.max(novoMaior[usado + w], maior[usado] + a1)
+      }
+    }
+    menor = novoMenor
+    maior = novoMaior
+  }
+  let a0 = Number.POSITIVE_INFINITY
+  let a1 = SEM
+  for (let usado = 0; usado <= L; usado += 1) {
+    if (maior[usado] === SEM) continue
+    a0 = Math.min(a0, menor[usado])
+    a1 = Math.max(a1, maior[usado])
+  }
+  return a1 !== SEM && sobraServe(a0, a1)
+}
+
+/** O que pesa na repartição de um cômodo: dois com a mesma forma são trocáveis entre regiões (P5.2). */
+const formaNaRegiao = (c: ComodoDoPrograma): string => `${c.uso}|${c.lugar}|${c.minimo[0]}x${c.minimo[1]}|${c.ideal}|${c.teto}`
+const comparar = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
 
 /**
  * Reparte os cômodos entre as regiões por uma busca com poda: cada região com área tem cômodo, a soma dos mínimos cabe
@@ -306,14 +385,23 @@ function repartirNasRegioes(regioes: readonly Regiao[], cs: readonly ComodoDoPro
   const R = regioes.length
   const A = regioes.map((r) => area(r.ret))
   const grupo = (c: ComodoDoPrograma): number => (c.uso === 'salaDeEstar' ? 0 : c.uso === 'cozinha' ? 1 : 2)
-  const ordem = [...cs].sort((a, b) => grupo(a) - grupo(b) || areaMinima(b) - areaMinima(a))
-  const escolhas = ordem.map((c) =>
-    regioes
-      .map((r, k) => ({ k, p: A[k] > 0 ? pesoNaRegiao(c, r) * (0.6 + sorte()) : 0 }))
-      .filter((e) => e.p > 0)
-      .sort((a, b) => b.p - a.p)
-      .map((e) => e.k),
-  )
+  const ordem = [...cs].sort((a, b) => grupo(a) - grupo(b) || areaMinima(b) - areaMinima(a) || b.teto - a.teto || comparar(formaNaRegiao(a), formaNaRegiao(b)))
+  // P5.2: os cômodos iguais (os quartos e as despensas da sobra) vêm juntos e dividem a mesma lista de regiões; o
+  // seguinte nunca vai a uma região antes da do anterior. Sem isto, a busca repetia cada troca entre dois iguais.
+  const igualAoAnterior = ordem.map((c, i) => i > 0 && formaNaRegiao(c) === formaNaRegiao(ordem[i - 1]))
+  const escolhas: number[][] = []
+  ordem.forEach((c, i) => {
+    escolhas.push(
+      igualAoAnterior[i]
+        ? escolhas[i - 1]
+        : regioes
+            .map((r, k) => ({ k, p: A[k] > 0 ? pesoNaRegiao(c, r) * (0.6 + sorte()) : 0 }))
+            .filter((e) => e.p > 0)
+            .sort((a, b) => b.p - a.p)
+            .map((e) => e.k),
+    )
+  })
+  const posicao = new Array<number>(ordem.length).fill(0)
   const tetoDepois = new Array<number>(ordem.length + 1).fill(0)
   for (let i = ordem.length - 1; i >= 0; i -= 1) tetoDepois[i] = tetoDepois[i + 1] + ordem[i].teto
   const sMin = new Array<number>(R).fill(0)
@@ -339,7 +427,9 @@ function repartirNasRegioes(regioes: readonly Regiao[], cs: readonly ComodoDoPro
     if (i === ordem.length) return regioes.every((r, k) => regiaoServe(r, ordem.filter((_, j) => onde[j] === k), run, o))
     const c = ordem[i]
     const ks = c.uso === 'cozinha' && regiaoDaSala >= 0 ? [...escolhas[i].filter((k) => k !== regiaoDaSala), ...escolhas[i].filter((k) => k === regiaoDaSala)] : escolhas[i]
-    for (const k of ks) {
+    for (let j = igualAoAnterior[i] ? posicao[i - 1] : 0; j < ks.length; j += 1) {
+      const k = ks[j]
+      posicao[i] = j
       const encosta = precisaEncostar(c, regioes[k])
       if (sMin[k] + areaMinima(c) > A[k] || (encosta && encostam[k] >= naAncora[k])) continue
       if (encosta) encostam[k] += 1
@@ -377,44 +467,64 @@ function encherOMolde(molde: Molde, ctx: ContextoDaTentativa): ComodoPosto[] | n
   const run = trechoDaPorta(o)
   const lista = repartirNasRegioes(regioes, ctx.comodos.filter((c) => !postos.has(c)), run, o, sorte)
   if (lista === null) return null
-  const saida = [...molde.postos]
-  for (let k = 0; k < regioes.length; k += 1) {
+  // P5.2: as regiões com quarto enchem antes; na sala que vem depois, o teto é `salaAteOQuarto` vezes o maior quarto posto.
+  const temQuarto = (k: number): number => (lista[k].some((c) => c.uso === 'quarto') ? 0 : 1)
+  const ordem = regioes.map((_, k) => k).sort((a, b) => temQuarto(a) - temQuarto(b))
+  const feitas: { cs: ComodoDoPrograma[]; rets: Ret[] }[] = []
+  let maiorQuarto = 0
+  for (const k of ordem) {
     const r = regioes[k]
     // Na ordem do treemap: os privados, a sala e a cozinha primeiro (ficam na faixa colada à âncora); depois os maiores.
     const cs = [...lista[k]].sort((a, b) => ordemNaRegiao(a) - ordemNaRegiao(b) || b.ideal - a.ideal)
-    const alvos = alvosNaArea(cs.map((c) => ({ minimo: areaMinima(c), ideal: c.ideal, teto: c.teto })), area(r.ret))
+    const tetoDe = (c: ComodoDoPrograma): number => (c.uso === 'salaDeEstar' && maiorQuarto > 0 ? Math.min(c.teto, Math.floor(o.salaAteOQuarto * maiorQuarto)) : c.teto)
+    const alvos = alvosNaArea(cs.map((c) => naArea(c, tetoDe(c))), area(r.ret))
     const rets = treemap(r.ret, {
-      itens: cs.map((c, i) => itemDe(c, alvos[i], o)),
+      itens: cs.map((c, i) => itemDe(c, alvos[i], o, tetoDe(c))),
       ancora: r.ancora,
       aceita: (i, ret) => !precisaEncostar(cs[i], r) || toqueNaAncora(ret, r.ret, r.ancora) >= run,
+      naAncora: (i) => (precisaEncostar(cs[i], r) ? run : 0),
       sorte,
     })
     if (rets === null) return null
-    cs.forEach((c, i) => saida.push({ comodo: c, partes: [rets[i]] }))
+    cs.forEach((c, i) => {
+      if (c.uso === 'quarto') maiorQuarto = Math.max(maiorQuarto, area(rets[i]))
+    })
+    feitas[k] = { cs, rets }
   }
+  const saida = [...molde.postos]
+  for (const { cs, rets } of feitas) cs.forEach((c, i) => saida.push({ comodo: c, partes: [rets[i]] }))
   return saida
 }
 
 /** Uma tentativa da estratégia: o rascunho inteiro, ou `null` (quem chama tenta outra sorte). */
-export function tentarEstrategia(estrategia: EstrategiaDaPlanta, ctx: ContextoDaTentativa): Rascunho | null {
+export function tentarEstrategia(estrategia: EstrategiaDaPlanta, doLote: ContextoDaTentativa): Rascunho | null {
+  const quintal = doLote.quintal
+  // A casa fica nas fileiras da frente; o `quintal` segue no contexto para os moldes do T saberem.
+  const ctx: ContextoDaTentativa = quintal === undefined ? doLote : { ...doLote, H: doLote.H - quintal.fundo }
   const { W, H, opcoes: o } = ctx
   const util = W * H - circulacaoEstimada(estrategia, W, H, o)
-  const valores = alvosNaArea(ctx.comodos.map((c) => ({ minimo: areaMinima(c), ideal: c.ideal, teto: c.teto })), util)
+  const valores = alvosNaArea(ctx.comodos.map((c) => naArea(c)), util)
   const alvoDe = new Map<ComodoDoPrograma, number>()
   ctx.comodos.forEach((c, i) => alvoDe.set(c, valores[i]))
   const alvo = (c: ComodoDoPrograma): number => alvoDe.get(c) ?? c.ideal
   const hall = ctx.comodos.find((c) => c.uso === 'hall')
   const moldes = estrategia === 'hallCentral' ? moldesDoHallCentral(ctx, alvo) : hall !== undefined ? moldesComHall(ctx, hall, alvo) : moldesSemHall(ctx, alvo)
   moldes.sort((a, b) => a.nota - b.nota)
-  for (const molde of escolherMoldes(moldes, ctx.sorte)) {
+  const queServem = quintal === undefined ? moldes : moldes.filter((m) => circulacaoNoFundo(m, H))
+  for (const molde of escolherMoldes(queServem, ctx.sorte)) {
     const postos = encherOMolde(molde, ctx)
     if (postos === null) continue
-    const r = montarRascunho(W, H, estrategia, ctx.ex, postos, molde.passagens)
+    const doFundo = quintal === undefined ? [] : [{ comodo: quintal.comodo, partes: [{ x: 0, y: H, w: W, h: quintal.fundo }] }]
+    const r = montarRascunho(W, doLote.H, estrategia, ctx.ex, [...postos, ...doFundo], molde.passagens)
     const trocado = r === null ? null : trocarParaOAcesso(r, o, ctx.padrao, trechoDaPorta(o))
     if (trocado !== null) return trocado
   }
   return null
 }
+
+/** A circulação do molde chega à parede do fundo da casa (a haste do T, o corredor reto): o quintal abre porta nela. */
+const circulacaoNoFundo = (m: Molde, H: number): boolean =>
+  m.postos.some((p) => (p.comodo.uso === 'corredor' || p.comodo.uso === 'hall') && p.partes.some((q) => q.y + q.h === H))
 
 /** Os moldes de uma tentativa: os de melhor nota e alguns sorteados entre os outros. */
 function escolherMoldes(moldes: readonly Molde[], sorte: () => number): Molde[] {

@@ -5,7 +5,7 @@ import { arestasDeParede } from './corredor'
 import { circulacaoEstimada, tentarEstrategia } from './estrategias'
 import { opcoesDaPlanta, type OpcoesDaPlanta, type OpcoesResolvidas } from './limitesDaPlanta'
 import { distanciasDaEntrada, porAsPortas, vistaDaRua, type PortaDoRascunho } from './portas'
-import { ANEXOS_DE_TRABALHO, crescerOPrograma, encolherOPrograma, type ComodoDoPrograma, type ProgramaDaCasa } from './programa'
+import { ANEXOS_DE_TRABALHO, crescerOPrograma, ehQuintalDaSobra, encolherOPrograma, quintalDaSobra, temQuintalNaSobra, type ComodoDoPrograma, type ProgramaDaCasa } from './programa'
 import { daGradeAPlanta, daPlantaAGrade, quadroDaPlanta, type CaixaNaGrade, type QuadroDaPlanta } from './quadroDaPlanta'
 import { arestaFundo, arestaLeste, casasDaAresta, ESTRATEGIAS_DO_P3A, type EstrategiaDaPlanta, type Rascunho } from './rascunho'
 import { cabeNoRet } from './treemap'
@@ -98,6 +98,15 @@ const CRESCIMENTOS = 8
  * os cômodos inteiros quase nunca fecham a casa; abaixo disso o programa cresce, como o §2.3 manda.
  */
 const FOLGA_DOS_TETOS = 1.15
+/**
+ * P5.2: da casa deste tamanho para cima o corredor reto não entra. Medido na 31x15 (465 casas): 0 candidatas em 36 casas
+ * e de 30 a 850 ms gastos nele (um corredor só não dá porta pela tabela a 10 cômodos, P3a.1). Pedido com `estrategias`
+ * manda.
+ */
+const CASAS_SEM_CORREDOR_RETO = 400
+/** A casa com o quintal do fundo fica com pelo menos esta fundura: a frente de 4 (a sala), a barra e os privados de 3. */
+const FUNDURA_MINIMA_DA_CASA = 8
+const ESTRATEGIAS_DA_CASA_GRANDE: readonly EstrategiaDaPlanta[] = ['hallCentral']
 /** Quanto cada cômodo do programa que ficou de fora (o gerador encolheu) tira da nota: a planta com tudo vem antes. */
 const PESO_DO_QUE_SAIU = 3
 
@@ -185,13 +194,26 @@ function anexosNaMedida(r: Rascunho, o: OpcoesResolvidas): boolean {
     const casas = casasDe(p)
     if (uso === 'corredor' || uso === 'hall') circulacao += casas
     if (uso === 'salaDeEstar') sala = Math.min(sala, casas)
-    if (!ANEXOS_DE_TRABALHO.has(uso)) continue
+    // O quintal da sobra (P5.2, decisão do dono) é o resto do lote, não anexo de trabalho: fica fora da conta.
+    if (!ANEXOS_DE_TRABALHO.has(uso) || ehQuintalDaSobra(p.comodo)) continue
     if (usos.has(uso)) return false
     usos.add(uso)
     deAnexo += casas
     maior = Math.max(maior, casas)
   }
   return deAnexo <= ((r.W * r.H - circulacao) * o.anexosAte) / 100 && maior <= sala
+}
+
+/** A sala de estar até `salaAteOQuarto` vezes a área do maior quarto (P5.2: nada de salão ao lado de cubículos); sem quarto, passa. */
+function salaNaMedidaDosQuartos(r: Rascunho, o: OpcoesResolvidas): boolean {
+  let maiorQuarto = 0
+  let sala = 0
+  for (const p of r.comodos) {
+    const casas = p.partes.reduce((s, q) => s + q.w * q.h, 0)
+    if (p.comodo.uso === 'quarto') maiorQuarto = Math.max(maiorQuarto, casas)
+    if (p.comodo.uso === 'salaDeEstar') sala = Math.max(sala, casas)
+  }
+  return maiorQuarto === 0 || sala <= o.salaAteOQuarto * maiorQuarto
 }
 
 /** A validação que BLOQUEIA (§2.5): `true` = a candidata vale. */
@@ -206,9 +228,14 @@ function valida(r: Rascunho, portas: readonly PortaDoRascunho[], o: OpcoesResolv
     }
     if (p.partes.length !== 1) return false
     const q = p.partes[0]
+    // O quintal da sobra é o fundo do lote de parede a parede: só o mínimo vale (sem teto de proporção nem de lado).
+    if (ehQuintalDaSobra(c)) {
+      if (Math.min(q.w, q.h) < c.minimo[0] || Math.max(q.w, q.h) < c.minimo[1]) return false
+      continue
+    }
     if (!cabeNoRet({ alvo: 0, curto: c.minimo[0], longo: c.minimo[1], teto: c.teto, proporcao: o.proporcaoMaxima, ladoMaximo: o.vazioMaximo }, q.w, q.h)) return false
   }
-  if (!anexosNaMedida(r, o)) return false
+  if (!anexosNaMedida(r, o) || !salaNaMedidaDosQuartos(r, o)) return false
   const paredes = arestasDeParede(r)
   const daParede = new Set(paredes)
   const abertas = new Set(portas.flatMap((p) => p.arestas))
@@ -303,6 +330,39 @@ function naGrade(ctx: Contexto, q: QuadroDaPlanta, r: Rascunho, portas: readonly
   }
 }
 
+interface QuintalDoLote {
+  readonly comodo: ComodoDoPrograma
+  readonly fundo: number
+}
+
+/**
+ * O quintal do fundo do lote (P5.2, decisão do dono de 19/12: "casa menor, resto vira quintal"). Na casa com
+ * `quintalNaSobra` cujos tetos não enchem o lote com a folga, a casa fica na frente, com a maior fundura em que os
+ * tetos ainda passam a área dos cômodos pela `FOLGA_DOS_TETOS`, e o fundo vira o quintal: a fundura mínima dele é a do
+ * quintal, e a casa fica com pelo menos `FUNDURA_MINIMA_DA_CASA`. Vazio = sem quintal (o lote inteiro é casa).
+ *
+ * P5.2, tentativa 3: a conta da folga é estimativa, então o quintal uma fileira mais fundo (a casa mais rasa) vem
+ * depois, só quando a fundura da conta não fecha, dentro da `FUNDURA_MINIMA_DA_CASA`. Medido na 31x15 pobre moderna
+ * (4 quartos, o banheiro e 2 despensas): com o quintal de 4 nenhum rascunho fecha; com o de 5, 12 de 12. As duas se
+ * revezando a cada tentativa mudavam a pobre medieval (a casa de 9 de fundo e a oficina de 6x4, rala de móvel: 17%).
+ */
+function quintaisDoLote(p: ProgramaDaCasa, W: number, H: number, estrategia: EstrategiaDaPlanta, o: OpcoesResolvidas, opcoesParciais: PedidoDaPlanta['opcoes']): QuintalDoLote[] {
+  if (!temQuintalNaSobra(p)) return []
+  const tetos = somaDoTeto(p)
+  const cabe = (fundura: number): boolean => (W * fundura - circulacaoEstimada(estrategia, W, fundura, o)) * FOLGA_DOS_TETOS <= tetos
+  if (cabe(H)) return []
+  const minimo = o.minimoDoComodo.quintal[0]
+  for (let fundo = minimo; H - fundo >= FUNDURA_MINIMA_DA_CASA; fundo += 1) {
+    if (!cabe(H - fundo)) continue
+    const fundos = H - fundo - 1 >= FUNDURA_MINIMA_DA_CASA ? [fundo, fundo + 1] : [fundo]
+    return fundos.flatMap((f) => {
+      const comodo = quintalDaSobra(p, W * f, opcoesParciais)
+      return comodo === null ? [] : [{ comodo, fundo: f }]
+    })
+  }
+  return []
+}
+
 /** Uma candidata: a estratégia no espelho e na semente dados, com o programa ajustado; `null` = sem arrumação. */
 function candidata(ctx: Contexto, estrategia: EstrategiaDaPlanta, espelho: boolean, semente: number): PlantaGerada | null {
   const { grade, caixa, pedido, opcoes: o } = ctx
@@ -329,12 +389,21 @@ function candidata(ctx: Contexto, estrategia: EstrategiaDaPlanta, espelho: boole
   }
   const programa = crescerAteAFolga(pedido.programa)
   const tentar = (p: ProgramaDaCasa, vezes: number): PlantaGerada | null => {
-    for (let t = 0; t < vezes; t += 1) {
-      const r = tentarEstrategia(estrategia, { W: q.W, H: q.H, ex: onde.x, comodos: p.comodos, opcoes: o, sorte, padrao: p.padrao })
-      if (r === null) continue
-      const portas = porAsPortas(r, o, sorte, p.padrao)
-      if (portas === null || !valida(r, portas, o, reservas)) continue
-      return naGrade(ctx, q, r, portas, p, estrategia, semente)
+    const doLote = { W: q.W, H: q.H, ex: onde.x, comodos: p.comodos, opcoes: o, sorte, padrao: p.padrao }
+    // Sem quintal, o lote inteiro; com ele, a fundura da conta e, só se ela não fechar, a seguinte com metade das
+    // tentativas (`quintaisDoLote`).
+    const quintais = quintaisDoLote(p, q.W, q.H, estrategia, o, pedido.opcoes)
+    const rodadas: { quintal: QuintalDoLote | undefined; vezes: number }[] =
+      quintais.length === 0 ? [{ quintal: undefined, vezes }] : quintais.map((quintal, k) => ({ quintal, vezes: k === 0 ? vezes : Math.ceil(vezes / 2) }))
+    for (const rodada of rodadas) {
+      const ctxDoLote = rodada.quintal === undefined ? doLote : { ...doLote, quintal: rodada.quintal }
+      for (let t = 0; t < rodada.vezes; t += 1) {
+        const r = tentarEstrategia(estrategia, ctxDoLote)
+        if (r === null) continue
+        const portas = porAsPortas(r, o, sorte, p.padrao)
+        if (portas === null || !valida(r, portas, o, reservas)) continue
+        return naGrade(ctx, q, r, portas, p, estrategia, semente)
+      }
     }
     return null
   }
@@ -410,7 +479,8 @@ export function candidatasDaCasa(grade: GradeDaPlanta, pedido: PedidoDaPlanta): 
   const vez = pedido.vez ?? 1
   const ctx: Contexto = { grade, caixa, pedido, opcoes, vez }
   const candidatas: PlantaGerada[] = []
-  const estrategias = pedido.estrategias ?? ESTRATEGIAS_DO_P3A
+  const grande = caixa.largura * caixa.altura >= CASAS_SEM_CORREDOR_RETO
+  const estrategias = pedido.estrategias ?? (grande ? ESTRATEGIAS_DA_CASA_GRANDE : ESTRATEGIAS_DO_P3A)
   estrategias.forEach((estrategia) => {
     const e = ESTRATEGIAS_DO_P3A.indexOf(estrategia)
     for (const espelho of [false, true]) {

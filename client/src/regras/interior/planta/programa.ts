@@ -7,10 +7,11 @@ import { areaIdeal, IDEAL_DO_HALL } from './tamanhos'
  * separados (volta 2, item 1: o crescimento só tem o que não está na base, e nenhum uso se repete entre os dois).
  * `programaDaCasa` encolhe a base até a soma dos mínimos com a circulação caber e cresce enquanto a soma dos tetos mais
  * o corredor não cobre a casa. A ordem do crescimento (P5.1, 18/12/2026, a 1ª folha com os anexos em 70% da 31x15
- * pobre): os quartos a mais (a família grande, até `quartosAte` do tipo), depois o resto da lista (o jantar, o hall, o
- * escritório); depois o teto da sala, da cozinha e do jantar vai ao teto calibrado (`tetoEsticado`, 2,5 vezes o ideal);
- * depois UM anexo de trabalho (somado até `anexosAte`, 40%, da área útil, nunca repetido); por fim o teto dos outros
- * vai ao calibrado. Nenhum anexo maior que a sala (o ideal dele para em 80% do da sala, o teto no dela). O quintal e o
+ * pobre; P5.2, a volta 2 do conselho da folha, com os galpões esticados): os quartos a mais (a família grande, até
+ * `quartosAte` do tipo), depois o resto da lista (o jantar, o hall, o escritório); depois UM anexo de trabalho (somado
+ * até `anexosAte`, 40%, da área útil, nunca repetido); depois a SOBRA vira cômodos (mais quartos até `quartosNaSobra`,
+ * depois mais despensas); só então os tetos esticam (`tetoEsticado`, 1,5 no padrão: nenhum cômodo passa de 1,5 vez o
+ * ideal). Nenhum anexo maior que a sala (o ideal dele para em 80% do da sala, o teto no dela). O quintal e o
  * estábulo saíram do crescimento (a planta não abre porta na parede de fora: o cavalo atravessava o hall) e o porão
  * virou despensa (sem escada até a V4). O que os tetos não cobrem é a área descoberta, e acima de `sobraQueAvisa` ela
  * sugere um tipo da mesma riqueza, nunca a Casa do senhor ao pobre. Nunca entra cômodo vazio: só o hall e o corredor
@@ -105,6 +106,25 @@ interface TabelaDaRiqueza {
   /** O quarto que a família grande ganha antes do resto do crescimento (P5.1), até ter `quartosAte` quartos. */
   readonly quartoAMais?: LinhaDoPrograma
   readonly quartosAte?: number
+  /**
+   * P5.2: a área que sobra depois do crescimento e do anexo vira mais quartos (o mesmo `quartoAMais`) enquanto a casa
+   * tem menos privados (quartos e banheiros) que isto; depois, despensas a mais (`DESPENSAS_ATE`). Sem `quartoAMais`, a
+   * sobra não vira cômodo (a casa de um cômodo).
+   */
+  readonly privadosNaSobra?: number
+  /**
+   * P5.2, tentativa 3: na casa com quintal a sobra conta só os QUARTOS (o banheiro não toma o lugar de um quarto) e vale
+   * no lugar de `privadosNaSobra`. Medido na 31x15 pobre moderna: com 3 quartos e o banheiro, a faixa dos privados do
+   * fundo (de parede a parede) não fechava em nenhuma fundura de quintal; com 4 quartos e o banheiro, fecha.
+   */
+  readonly quartosNaSobra?: number
+  /** As despensas da casa depois da sobra, a da base inclusive (ausente = `DESPENSAS_ATE`). */
+  readonly despensasNaSobra?: number
+  /**
+   * P5.2 (decisão do dono, 19/12: "casa menor, resto vira quintal"): a casa fica com a sobra que a riqueza aceita
+   * (`quartosNaSobra`, `despensasNaSobra`) e o resto do lote vira o quintal do fundo (`QUINTAL_DA_SOBRA`, no gerador).
+   */
+  readonly quintalNaSobra?: boolean
 }
 
 interface TabelaDoTipo {
@@ -124,11 +144,42 @@ const HALL = linha('hall', 'hall de entrada', 'hall', null, 'nenhum', 'nenhum')
 const QUARTO_A_MAIS = linha('quartoAMais', 'quarto', 'quarto', 'quarto', 'quartoDeCrianca', 'quartoDeCrianca')
 const QUARTO_A_MAIS_POBRE = linha('quartoAMais', 'quarto', 'quarto', 'quarto', 'base', 'base')
 /**
- * Quantos quartos a família tem no máximo, os da base inclusive (P5.1, o teto do tipo). O pobre para em 3: com 4 ou
- * mais quartos de 30 casas a 31x15 não fechava (o hall central não dá porta a tantos privados).
+ * Quantos quartos a família tem antes do resto da lista, os da base inclusive (P5.1). O pobre para em 3 aqui, para o
+ * jantar e a oficina virem antes; os outros quartos vêm na sobra (P5.2, `PRIVADOS_NA_SOBRA`).
  */
 const QUARTOS_DA_FAMILIA = 4
 const QUARTOS_DO_POBRE = 3
+/**
+ * P5.2: na sobra, quartos a mais só até a casa ter tantos privados (quartos e banheiros). Medido na 31x15: cada privado
+ * encosta no corredor com um trecho de porta, e com 8 quartos (ou 6 e o banheiro, que prende a faixa dos privados em 4
+ * de fundo) o hall central não fechava nenhuma planta; com 6, a sobra que falta vai às despensas.
+ */
+const PRIVADOS_NA_SOBRA = 6
+/** P5.2: a despensa a mais da sobra, depois dos quartos; a casa fica com até `DESPENSAS_ATE` despensas, a da base inclusive. */
+const DESPENSA_A_MAIS = linha('despensaAMais', 'despensa', 'despensa', 'deposito', 'despensa', 'despensa')
+const DESPENSAS_ATE = 4
+/**
+ * P5.2 (decisão do dono, 19/12): a casa pobre fica menor e o resto do lote vira o quintal; a sobra que a riqueza aceita
+ * antes dele é pouca: até 4 quartos (o banheiro do moderno fica fora da conta, tentativa 3) e 2 despensas.
+ */
+const QUARTOS_DO_POBRE_NA_SOBRA = 4
+const DESPENSAS_DO_POBRE = 2
+/**
+ * P5.2, tentativa 3 (decisão do dono, 19/12: "quintal também na média"): a casa média fica com até 4 quartos (os da
+ * base e o `quartoAMais`) e 2 despensas, e o resto do lote vira o quintal do fundo. Com a sobra em quartos até 6
+ * privados, a 31x15 média moderna ficava sem planta em 5 de 10 sementes (2,1 s de mediana).
+ */
+const QUARTOS_DO_MEDIO_NA_SOBRA = 4
+const DESPENSAS_DO_MEDIO = 2
+/**
+ * P5.2 (decisão do dono, 19/12: "casa menor, resto vira quintal"): o QUINTAL DA SOBRA da casa pobre. A planta cobre o
+ * lote inteiro (toda casa tem dono no rascunho), então a casa fica na frente e o fundo do lote, de parede a parede,
+ * vira um quintal de muro com a porta pela circulação (`acesso.ts`). Não é cômodo de morar: fica fora do teto de 1,5
+ * vez o ideal, da proporção, dos 40% dos anexos e do "nenhum anexo maior que a sala" (`ehQuintalDaSobra`).
+ */
+export const ID_DO_QUINTAL_DA_SOBRA = 'quintalDaSobra'
+const QUINTAL_DA_SOBRA = linha(ID_DO_QUINTAL_DA_SOBRA, 'quintal', 'quintal', 'quintal', 'base', 'base')
+export const ehQuintalDaSobra = (c: Pick<ComodoDoPrograma, 'id'>): boolean => c.id === ID_DO_QUINTAL_DA_SOBRA
 
 /**
  * As tabelas. A Casa de família medieval é a de §2.2, número por número (a conta da 31x15 sai dela). O moderno troca
@@ -153,6 +204,9 @@ export const PROGRAMAS: Readonly<Record<TipoDeCasa, TabelaDoTipo>> = {
         ],
         quartoAMais: QUARTO_A_MAIS_POBRE,
         quartosAte: QUARTOS_DO_POBRE,
+        quartosNaSobra: QUARTOS_DO_POBRE_NA_SOBRA,
+        despensasNaSobra: DESPENSAS_DO_POBRE,
+        quintalNaSobra: true,
         // P5.1: o estábulo e o quintal saíram (sem porta para fora); o jantar entra antes dos anexos.
         crescimento: [
           linha('jantar', 'sala de jantar', 'jantar', 'salaDeEstar', 'base', 'base'),
@@ -174,6 +228,9 @@ export const PROGRAMAS: Readonly<Record<TipoDeCasa, TabelaDoTipo>> = {
         ],
         quartoAMais: QUARTO_A_MAIS,
         quartosAte: QUARTOS_DA_FAMILIA,
+        quartosNaSobra: QUARTOS_DO_MEDIO_NA_SOBRA,
+        despensasNaSobra: DESPENSAS_DO_MEDIO,
+        quintalNaSobra: true,
         crescimento: [
           HALL,
           linha('escritorio', 'escritório', 'escritorio', 'escritorio', 'casaDeContas', 'detetive'),
@@ -197,6 +254,7 @@ export const PROGRAMAS: Readonly<Record<TipoDeCasa, TabelaDoTipo>> = {
         ],
         quartoAMais: QUARTO_A_MAIS,
         quartosAte: QUARTOS_DA_FAMILIA,
+        privadosNaSobra: PRIVADOS_NA_SOBRA,
         // P5.1: o jardim (o quintal) saiu.
         crescimento: [
           linha('escritorio', 'escritório', 'escritorio', 'escritorio', 'casaDeContas', 'detetive'),
@@ -239,6 +297,7 @@ export const PROGRAMAS: Readonly<Record<TipoDeCasa, TabelaDoTipo>> = {
         ],
         quartoAMais: QUARTO_A_MAIS,
         quartosAte: 4,
+        privadosNaSobra: PRIVADOS_NA_SOBRA,
       },
       rico: {
         base: [
@@ -257,6 +316,7 @@ export const PROGRAMAS: Readonly<Record<TipoDeCasa, TabelaDoTipo>> = {
         ],
         quartoAMais: QUARTO_A_MAIS,
         quartosAte: 4,
+        privadosNaSobra: PRIVADOS_NA_SOBRA,
       },
     },
   },
@@ -282,6 +342,7 @@ export const PROGRAMAS: Readonly<Record<TipoDeCasa, TabelaDoTipo>> = {
         ],
         quartoAMais: QUARTO_A_MAIS,
         quartosAte: QUARTOS_DA_FAMILIA,
+        privadosNaSobra: PRIVADOS_NA_SOBRA,
       },
     },
   },
@@ -522,19 +583,62 @@ function esticar(comodos: readonly ComodoDoPrograma[], qual: (c: ComodoDoProgram
   return mudou ? novos : null
 }
 
+/** A próxima repetição de uma linha (P5.2): as que já estão no programa ou na fila, mais uma (o id fica único). */
+function repeticaoDe(id: string, ...listas: readonly (readonly ComodoDoPrograma[])[]): number {
+  let n = 0
+  for (const lista of listas) for (const c of lista) if (c.id === id || c.id.startsWith(`${id}#`)) n += 1
+  return n + 1
+}
+
+/** A casa ainda ganha quarto na sobra: pelos quartos (`quartosNaSobra`, a casa com quintal) ou pelos privados. */
+function faltaQuartoNaSobra(comodos: readonly ComodoDoPrograma[], tabela: TabelaDaRiqueza): boolean {
+  if (tabela.quartosNaSobra !== undefined) return comodos.filter((c) => c.uso === 'quarto').length < tabela.quartosNaSobra
+  return comodos.filter((c) => c.lugar === 'privado').length < (tabela.privadosNaSobra ?? 0)
+}
+
 /**
- * O próximo passo do crescimento (P5.1), na ordem: o próximo cômodo que não é anexo (os quartos a mais, a lista); o
- * teto da sala, da cozinha e do jantar ao calibrado; UM anexo de trabalho do crescimento que cabe; o teto dos outros ao
- * calibrado. `null` = acabou (a área que falta vira a sobra que avisa).
+ * O cômodo a mais da sobra (P5.2): o quarto até `quartosNaSobra` (ou `privadosNaSobra`), depois a despensa até
+ * `DESPENSAS_ATE`; `null` = nenhum.
  */
-function proximoPasso(comodos: readonly ComodoDoPrograma[], fila: readonly ComodoDoPrograma[], casas: number, opcoes: OpcoesResolvidas): { comodos: ComodoDoPrograma[]; fila: ComodoDoPrograma[] } | null {
+function comodoDaSobra(comodos: readonly ComodoDoPrograma[], fila: readonly ComodoDoPrograma[], tabela: TabelaDaRiqueza, epoca: Epoca, opcoes: OpcoesResolvidas): ComodoDoPrograma | null {
+  const quarto = tabela.quartoAMais
+  if (quarto === undefined) return null
+  if (faltaQuartoNaSobra(comodos, tabela)) {
+    const c = resolver(quarto, epoca, opcoes, true, repeticaoDe(quarto.id, comodos, fila))
+    if (c !== null) return c
+  }
+  if (comodos.filter((c) => c.uso === 'despensa').length >= (tabela.despensasNaSobra ?? DESPENSAS_ATE)) return null
+  return resolver(DESPENSA_A_MAIS, epoca, opcoes, true, repeticaoDe(DESPENSA_A_MAIS.id, comodos, fila))
+}
+
+/** A tabela da casa manda o resto do lote para o quintal do fundo (`quintalNaSobra`, decisão do dono de 19/12). */
+export function temQuintalNaSobra(p: Pick<ProgramaDaCasa, 'tipo' | 'padrao'>): boolean {
+  return PROGRAMAS[p.tipo].riquezas[p.padrao]?.quintalNaSobra === true
+}
+
+/** O quintal da sobra com `area` casas: o teto é a área dele (é o resto do lote, não cômodo de morar). */
+export function quintalDaSobra(p: Pick<ProgramaDaCasa, 'epoca'>, area: number, opcoesParciais: OpcoesDaPlanta = {}): ComodoDoPrograma | null {
+  const q = resolver(QUINTAL_DA_SOBRA, p.epoca, opcoesDaPlanta(opcoesParciais), true)
+  return q === null ? null : { ...q, teto: Math.max(q.teto, area) }
+}
+
+/**
+ * O próximo passo do crescimento, na ordem do P5.2 (18/12): o próximo cômodo que não é anexo (os quartos a mais até
+ * `quartosAte`, a lista); UM anexo de trabalho do crescimento que cabe; a SOBRA vira cômodos (`comodoDaSobra`: mais
+ * quartos, depois mais despensas; na casa com `quintalNaSobra`, o que a riqueza não aceita vira o quintal do fundo, no
+ * gerador); só então o teto da sala, da cozinha e do jantar e o dos outros vão ao `tetoEsticado`
+ * (no padrão, 1,5, nada estica). `null` = acabou (a área que falta vira a sobra que avisa).
+ */
+function proximoPasso(comodos: readonly ComodoDoPrograma[], fila: readonly ComodoDoPrograma[], casas: number, tabela: TabelaDaRiqueza, epoca: Epoca, opcoes: OpcoesResolvidas): { comodos: ComodoDoPrograma[]; fila: ComodoDoPrograma[] } | null {
   const k = fila.findIndex((c) => !ANEXOS_DE_TRABALHO.has(c.uso))
   if (k >= 0) return { comodos: [...comodos, fila[k]], fila: fila.filter((_, i) => i !== k) }
-  const sociais = esticar(comodos, (c) => ESTICAM_PRIMEIRO.has(c.uso), opcoes)
-  if (sociais !== null) return { comodos: sociais, fila: [...fila] }
   const temAnexo = comodos.some((c) => c.doCrescimento && ANEXOS_DE_TRABALHO.has(c.uso))
   const anexo = temAnexo ? undefined : fila.find((c) => anexoCabe(comodos, c, casas, opcoes))
   if (anexo !== undefined) return { comodos: [...comodos, anexo], fila: [] }
+  const daSobra = comodoDaSobra(comodos, fila, tabela, epoca, opcoes)
+  if (daSobra !== null) return { comodos: [...comodos, daSobra], fila: [...fila] }
+  const sociais = esticar(comodos, (c) => ESTICAM_PRIMEIRO.has(c.uso), opcoes)
+  if (sociais !== null) return { comodos: sociais, fila: [...fila] }
   const resto = esticar(comodos, () => true, opcoes)
   return resto === null ? null : { comodos: resto, fila: [] }
 }
@@ -580,7 +684,7 @@ export function programaDaCasa(
   let comodos = naMedidaDaSala(base)
   const corredor = corredorEstimado(casas, opcoes)
   while (comodos.length < TETO_DE_COMODOS && soma(comodos, (c) => c.teto) + corredor < casas) {
-    const passo = proximoPasso(comodos, fila, casas, opcoes)
+    const passo = proximoPasso(comodos, fila, casas, tabela, epoca, opcoes)
     if (passo === null) break
     comodos = passo.comodos
     fila = passo.fila
@@ -591,8 +695,9 @@ export function programaDaCasa(
 /** O programa com mais um cômodo, o próximo da fila (o gerador cresce quando a faixa passa dos tetos); `null` = acabou. */
 export function crescerOPrograma(p: ProgramaDaCasa, opcoesParciais: OpcoesDaPlanta = {}): ProgramaDaCasa | null {
   const opcoes = opcoesDaPlanta(opcoesParciais)
-  if (p.comodos.length >= TETO_DE_COMODOS) return null
-  const passo = proximoPasso(p.comodos, p.proximos, p.casas, opcoes)
+  const tabela = PROGRAMAS[p.tipo].riquezas[p.padrao]
+  if (p.comodos.length >= TETO_DE_COMODOS || tabela === undefined) return null
+  const passo = proximoPasso(p.comodos, p.proximos, p.casas, tabela, p.epoca, opcoes)
   if (passo === null) return null
   return { ...p, comodos: passo.comodos, proximos: passo.fila, sobra: sobraDe(passo.comodos, p.tipo, p.epoca, p.padrao, p.casas, opcoes) }
 }
