@@ -1,0 +1,149 @@
+{
+  "gl": "Google Inc. (NVIDIA) | ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "viewport": "1920x1080, deviceScaleFactor 1",
+  "quadros": 300,
+  "cena": {
+    "nada": {
+      "n": 300,
+      "media": 0.363,
+      "p50": 0.3,
+      "p95": 0.9,
+      "pior": 1.4
+    },
+    "hoje": {
+      "n": 300,
+      "media": 0.464,
+      "p50": 0.4,
+      "p95": 1.1,
+      "pior": 1.6
+    },
+    "proposta_densa": {
+      "n": 300,
+      "media": 0.631,
+      "p50": 0.6,
+      "p95": 1.1,
+      "pior": 1.4
+    },
+    "proposta_solta": {
+      "n": 300,
+      "media": 0.607,
+      "p50": 0.5,
+      "p95": 1,
+      "pior": 1.7
+    },
+    "proposta_rente": {
+      "n": 300,
+      "media": 0.563,
+      "p50": 0.5,
+      "p95": 0.9,
+      "pior": 1.4
+    }
+  },
+  "cheia": {
+    "nada": {
+      "n": 300,
+      "media": 0.184,
+      "p50": 0.1,
+      "p95": 0.7,
+      "pior": 1.2
+    },
+    "hoje": {
+      "n": 300,
+      "media": 0.346,
+      "p50": 0.2,
+      "p95": 0.8,
+      "pior": 1.3
+    },
+    "proposta_densa": {
+      "n": 300,
+      "media": 0.78,
+      "p50": 0.8,
+      "p95": 1.2,
+      "pior": 2.2
+    },
+    "proposta_solta": {
+      "n": 300,
+      "media": 0.789,
+      "p50": 0.9,
+      "p95": 1.4,
+      "pior": 1.7
+    },
+    "proposta_rente": {
+      "n": 300,
+      "media": 0.761,
+      "p50": 0.8,
+      "p95": 1.1,
+      "pior": 1.6
+    }
+  },
+  "intervaloDoRaf": {
+    "hoje": {
+      "n": 300,
+      "media": 16.673,
+      "p50": 16.7,
+      "p95": 16.8,
+      "pior": 17.4
+    },
+    "proposta": {
+      "n": 300,
+      "media": 16.673,
+      "p50": 16.7,
+      "p95": 16.8,
+      "pior": 17.2
+    }
+  },
+  "erros": [],
+  "software": {
+    "aviso": "SwiftShader (CPU, sem placa): pessimista, serve de piso para máquina sem aceleração",
+    "quadros": 60,
+    "gl": "Google Inc. (Google) | ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "reduzidoMarcado": true,
+    "status": "Proposta · Névoa tóxica densa · 138 casas de gás em 3 cores · parado",
+    "cena": {
+      "nada": {
+        "n": 60,
+        "media": 0.105,
+        "p50": 0.1,
+        "p95": 0.2,
+        "pior": 0.3
+      },
+      "hoje": {
+        "n": 60,
+        "media": 22.098,
+        "p50": 22,
+        "p95": 24.4,
+        "pior": 25.9
+      },
+      "proposta_densa": {
+        "n": 60,
+        "media": 71.328,
+        "p50": 72.8,
+        "p95": 79.8,
+        "pior": 84
+      }
+    },
+    "cheia": {
+      "nada": {
+        "n": 60,
+        "media": 0.11,
+        "p50": 0.1,
+        "p95": 0.2,
+        "pior": 0.2
+      },
+      "hoje": {
+        "n": 60,
+        "media": 59.788,
+        "p50": 63.3,
+        "p95": 68.4,
+        "pior": 71.6
+      },
+      "proposta_densa": {
+        "n": 60,
+        "media": 138.742,
+        "p50": 145.8,
+        "p95": 159.7,
+        "pior": 165.2
+      }
+    }
+  }
+}

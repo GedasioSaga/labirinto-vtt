@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gás do Perigo como fumaça · protótipo</title>
+<style>
+  :root {
+    --fundo: #110f0c;
+    --painel: #1b1712;
+    --painel-2: #231e17;
+    --linha: #3a3226;
+    --linha-forte: #5a4c38;
+    --texto: #ece4d6;
+    --apagado: #a39782;
+    --ouro: #d9a441;
+    --ouro-escuro: #7a5a1e;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --r: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--texto);
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body { display: grid; grid-template-columns: 320px 1fr; overflow: hidden; }
+  .painel { background: var(--painel); border-right: 1px solid var(--linha); overflow-y: auto;
+    padding: 18px 16px 16px; display: flex; flex-direction: column; gap: 16px; }
+  .painel header h1 { font: 600 17px/1.25 Georgia, "Times New Roman", serif; margin: 0 0 4px; letter-spacing: 0.01em; }
+  .rascunho { margin: 0; color: var(--apagado); font-size: 12.5px; }
+  .rascunho b { color: var(--ouro); font-weight: 600; }
+  section { display: flex; flex-direction: column; gap: 8px; }
+  h2 { font: 600 12px/1 system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--apagado); margin: 0; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { padding: 0; margin-bottom: 8px; }
+  .segmentos { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--painel-2);
+    border: 1px solid var(--linha); border-radius: var(--r); padding: 3px; gap: 3px; }
+  .segmentos label { position: relative; }
+  .segmentos input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .segmentos span { display: block; text-align: center; padding: 7px 4px; border-radius: 7px; color: var(--apagado);
+    font-weight: 600; font-size: 13px; user-select: none; }
+  .segmentos input:checked + span { background: #3a2f1f; color: var(--texto); box-shadow: inset 0 0 0 1px var(--ouro-escuro); }
+  .segmentos input:focus-visible + span { outline: 2px solid var(--ouro); outline-offset: 1px; }
+  .cartoes { display: flex; flex-direction: column; gap: 6px; }
+  .cartao { position: relative; display: block; border: 1px solid var(--linha); border-radius: var(--r);
+    background: var(--painel-2); padding: 9px 11px 9px 34px; cursor: pointer; }
+  .cartao input { position: absolute; left: 11px; top: 11px; margin: 0; accent-color: var(--ouro); }
+  .cartao b { display: block; font-weight: 600; font-size: 13.5px; }
+  .cartao small { display: block; color: var(--apagado); font-size: 12px; margin-top: 2px; }
+  .cartao:has(input:checked) { border-color: var(--ouro-escuro); background: #2a2218; }
+  .cartao:has(input:focus-visible) { outline: 2px solid var(--ouro); outline-offset: 1px; }
+  .cartao .selo { position: absolute; right: 9px; top: 9px; font-size: 10.5px; color: var(--ouro);
+    border: 1px solid var(--ouro-escuro); border-radius: 999px; padding: 1px 7px; }
+  .linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .linha label { color: var(--texto); }
+  .valor { color: var(--ouro); font-variant-numeric: tabular-nums; font-weight: 600; min-width: 3ch; text-align: right; }
+  input[type=range] { width: 100%; accent-color: var(--ouro); margin: 2px 0 0; height: 22px; }
+  .cores { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .cores label { position: relative; display: block; }
+  .cores input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .cores span { display: block; height: 32px; border-radius: 8px; border: 2px solid rgba(0,0,0,0.5);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); }
+  .cores input:checked + span { border-color: var(--texto); box-shadow: 0 0 0 2px var(--ouro-escuro); }
+  .cores input:focus-visible + span { outline: 2px solid var(--ouro); outline-offset: 2px; }
+  .nome-cor { color: var(--apagado); font-size: 12px; }
+  .marcar { display: flex; align-items: center; gap: 9px; min-height: 30px; cursor: pointer; }
+  .marcar input { width: 17px; height: 17px; accent-color: var(--ouro); margin: 0; }
+  .marcar small { display: block; color: var(--apagado); font-size: 11.5px; }
+  select { width: 100%; background: var(--painel-2); color: var(--texto); border: 1px solid var(--linha);
+    border-radius: 8px; padding: 7px 8px; font: inherit; }
+  select:focus-visible { outline: 2px solid var(--ouro); outline-offset: 1px; }
+  .botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button { font: 600 13px/1 system-ui, sans-serif; color: var(--texto); background: #2c2419; border: 1px solid var(--linha-forte);
+    border-radius: 8px; padding: 10px 10px; cursor: pointer; transition: transform 160ms var(--ease-out), background-color 160ms ease; }
+  button:active { transform: scale(0.97); }
+  button:focus-visible { outline: 2px solid var(--ouro); outline-offset: 1px; }
+  @media (hover: hover) and (pointer: fine) { button:hover { background: #3a2f1f; } }
+  @media (prefers-reduced-motion: reduce) { button { transition: background-color 160ms ease; } button:active { transform: none; } }
+  button.largo { grid-column: 1 / -1; }
+  .atalhos { color: var(--apagado); font-size: 11.5px; line-height: 1.5; border-top: 1px solid var(--linha); padding-top: 10px; }
+  kbd { font: 600 11px/1 ui-monospace, Consolas, monospace; border: 1px solid var(--linha-forte); border-bottom-width: 2px;
+    border-radius: 4px; padding: 1px 4px; color: var(--texto); }
+  .palco { position: relative; overflow: hidden; background: #0c0b09; touch-action: none; }
+  .palco canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #gas { pointer-events: none; }
+  #fichas { cursor: crosshair; }
+  .palco[data-ferramenta=mover] #fichas { cursor: grab; }
+  .estado { position: absolute; left: 14px; top: 12px; background: rgba(20,17,13,0.86); border: 1px solid var(--linha);
+    border-radius: 999px; padding: 6px 12px; font-size: 12.5px; color: var(--texto); pointer-events: none; }
+  .estado b { color: var(--ouro); font-weight: 600; }
+  .divisa { position: absolute; top: 0; bottom: 0; width: 28px; margin-left: -14px; cursor: ew-resize; display: none;
+    touch-action: none; }
+  .divisa::before { content: ""; position: absolute; left: 13px; top: 0; bottom: 0; width: 2px; background: rgba(255,240,210,0.85);
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.5); }
+  .divisa::after { content: "⇆"; position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 30px; height: 30px;
+    border-radius: 50%; background: #2c2419; border: 2px solid rgba(255,240,210,0.85); color: var(--texto); display: grid;
+    place-items: center; font-size: 15px; }
+  .divisa:focus-visible::after { outline: 2px solid var(--ouro); outline-offset: 2px; }
+  .palco[data-modo=comparar] .divisa { display: block; }
+  .rotulo-lado { position: absolute; top: 52px; font: 600 12px/1 system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase;
+    background: rgba(20,17,13,0.86); border: 1px solid var(--linha); border-radius: 999px; padding: 6px 10px; display: none; pointer-events: none; }
+  .palco[data-modo=comparar] .rotulo-lado { display: block; }
+  .sem-webgl { position: absolute; inset: 0; display: none; place-items: center; text-align: center; padding: 40px; color: var(--texto); }
+</style>
+</head>
+<body>
+<aside class="painel" aria-label="Controles do protótipo">
+  <header>
+    <h1>Gás do Perigo como fumaça</h1>
+    <p class="rascunho"><b>Rascunho</b> para jogar e ajustar. Os números do "Hoje" vêm do código (gasDoPerigo.ts); os da proposta são palpite.</p>
+  </header>
+
+  <section>
+    <fieldset>
+      <legend><h2>Mostrar</h2></legend>
+      <div class="segmentos" role="radiogroup">
+        <label><input type="radio" name="modo" value="proposta" checked><span>Proposta</span></label>
+        <label><input type="radio" name="modo" value="hoje"><span>Hoje</span></label>
+        <label><input type="radio" name="modo" value="comparar"><span>Comparar</span></label>
+      </div>
+    </fieldset>
+  </section>
+
+  <section>
+    <fieldset>
+      <legend><h2>Efeito da proposta</h2></legend>
+      <div class="cartoes" id="efeitos"></div>
+    </fieldset>
+  </section>
+
+  <section>
+    <fieldset>
+      <legend><h2>Pincel</h2></legend>
+      <div class="segmentos" role="radiogroup">
+        <label><input type="radio" name="ferramenta" value="pintar" checked><span>Pintar</span></label>
+        <label><input type="radio" name="ferramenta" value="apagar"><span>Apagar</span></label>
+        <label><input type="radio" name="ferramenta" value="mover"><span>Mover ficha</span></label>
+      </div>
+    </fieldset>
+    <div>
+      <div class="linha"><label for="tamanho">Tamanho do pincel (casas)</label><output class="valor" id="tamanho-v" for="tamanho">2</output></div>
+      <input type="range" id="tamanho" min="1" max="8" step="1" value="2">
+    </div>
+    <fieldset>
+      <legend class="linha" style="width:100%"><span>Cor do gás</span><span class="nome-cor" id="nome-cor">Verde</span></legend>
+      <div class="cores" id="cores"></div>
+    </fieldset>
+    <button type="button" id="trocar-cor">Pôr esta cor em todo o gás</button>
+  </section>
+
+  <section>
+    <h2>Leitura</h2>
+    <div>
+      <div class="linha"><label for="densidade">Densidade (só a proposta)</label><output class="valor" id="densidade-v" for="densidade">100%</output></div>
+      <input type="range" id="densidade" min="50" max="150" step="5" value="100">
+    </div>
+    <div>
+      <label for="olho" style="display:block;margin-bottom:5px">Olho de 2 casas (o gás fica ralo em volta)</label>
+      <select id="olho"></select>
+    </div>
+    <label class="marcar"><input type="checkbox" id="borda-olho" checked><span>Mostrar a borda do olho</span></label>
+    <label class="marcar"><input type="checkbox" id="grade" checked><span>Grade das casas</span></label>
+  </section>
+
+  <section>
+    <h2>Movimento</h2>
+    <label class="marcar"><input type="checkbox" id="efeitos-mapa" checked><span>Efeitos do mapa<small>Desligado: o gás fica parado, como no app.</small></span></label>
+    <label class="marcar"><input type="checkbox" id="reduzido"><span>Movimento reduzido<small>Sem deriva. Vem ligado se o sistema pede.</small></span></label>
+  </section>
+
+  <section>
+    <div class="botoes">
+      <button type="button" id="cena">Cena de teste</button>
+      <button type="button" id="limpar">Limpar o gás</button>
+      <button type="button" id="desfazer" class="largo">Desfazer a última pincelada</button>
+    </div>
+  </section>
+
+  <p class="atalhos">
+    Arraste no mapa para pintar; <kbd>Alt</kbd> + arrastar apaga, como no app.<br>
+    <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> efeitos · <kbd>H</kbd> Hoje/Proposta · <kbd>C</kbd> comparar ·
+    <kbd>P</kbd> <kbd>A</kbd> <kbd>M</kbd> pincel · <kbd>[</kbd> <kbd>]</kbd> tamanho · <kbd>Ctrl</kbd>+<kbd>Z</kbd> desfaz
+  </p>
+</aside>
+
+<main class="palco" id="palco" data-modo="proposta" data-ferramenta="pintar" aria-label="Mapa de teste">
+  <canvas id="piso" aria-hidden="true"></canvas>
+  <canvas id="gas" aria-hidden="true"></canvas>
+  <canvas id="fichas" role="img" aria-label="Mapa com gás pintado, fichas e móveis. Arraste para pintar."></canvas>
+  <div class="estado" id="estado" aria-live="polite"></div>
+  <div class="rotulo-lado" id="rotulo-hoje">Hoje</div>
+  <div class="rotulo-lado" id="rotulo-proposta">Proposta</div>
+  <div class="divisa" id="divisa" role="slider" tabindex="0" aria-label="Divisa entre Hoje (à esquerda) e Proposta (à direita)"
+    aria-valuemin="0" aria-valuemax="100" aria-valuenow="70"></div>
+  <div class="sem-webgl" id="sem-webgl">Este navegador não abriu o WebGL 2. O gás é um shader e não aparece sem ele.</div>
+</main>
+
+<script>
+'use strict';
+/* =====================================================================
+ * GÁS DO PERIGO COMO FUMAÇA: protótipo de 19/12/2026.
+ * - "Hoje": cópia do PIXEL de client/src/pixi/gasDoPerigo.ts (fora da sala, sem olhos,
+ *   como o gás pintado é hoje), sobre a casa inteira, com os números de AJUSTE_DO_GAS.
+ * - "Proposta": o mesmo ruído (texturaDoRuido de drawNeblina.ts, copiado bit a bit)
+ *   mais uma MÁSCARA de 1 texel por casa (R = casa pintada, G = casa borrada, B = miolo,
+ *   A = distância de fora), amostrada com filtro linear. O ruído desloca e rasga a borda.
+ * ===================================================================== */
+
+// ---------- números ----------
+const COLUNAS = 40, LINHAS = 24, PAD = 3; // PAD: casas de folga em volta da máscara (o gás vaza para fora)
+const PASSO_MS = 33;                      // 30 quadros por segundo, como o gás do app
+const ALCANCAR_MS = 140;                  // o olho alcança a ficha que andou (igual ao app)
+const AJUSTE_DO_GAS = { ladrilhoEmCasas: 9, alfaRalo: 0.46, alfaDenso: 0.84, viveza: 1.55,
+  derivaLarga: [0.009, 0.0035], derivaMedia: [-0.021, 0.013] }; // cópia de gasDoPerigo.ts
+const CORES = [ // CORES_DO_AMBIENTE de lib/corDoAmbiente.ts
+  { nome: 'Verde', cor: '#6fa452' }, { nome: 'Branca', cor: '#e6eaee' }, { nome: 'Roxa', cor: '#8a4fc4' },
+  { nome: 'Cinza-escura', cor: '#4a4650' }, { nome: 'Rosa', cor: '#c98fa8' }, { nome: 'Âmbar', cor: '#d0913f' },
+];
+// As 3 variações: o mesmo shader, só os números mudam (palpite; ajustar com o dono).
+const EFEITOS = {
+  solta: { nome: 'Fumaça solta', desc: 'Fiapos que se soltam da borda e enrolam devagar.',
+    warpLargo: 0.75, warpCurl: 0.9, rasgo: 0.55, limiar: 0.34, alfaBorda: 0.42, alfaNucleo: 0.86, escuro: 0.36, aro: 0.5,
+    vel: 0.20, velCurl: 0.55, fiapos: 1.0, anis: 1.0, vazamento: 0.7, halo: 0.06, relevo: 0.24, vento: [0.94, 0.34] },
+  densa: { nome: 'Névoa tóxica densa', desc: 'Miolo escuro e fechado, borda acesa e rasgada.',
+    warpLargo: 0.5, warpCurl: 0.55, rasgo: 0.5, limiar: 0.38, alfaBorda: 0.56, alfaNucleo: 0.94, escuro: 0.5, aro: 0.8,
+    vel: 0.12, velCurl: 0.35, fiapos: 0.55, anis: 1.0, vazamento: 0.6, halo: 0.12, relevo: 0.3, vento: [0.8, 0.6] },
+  rente: { nome: 'Vapor rente ao chão', desc: 'Lençóis baixos e estirados que escorrem para um lado.',
+    warpLargo: 0.9, warpCurl: 0.25, rasgo: 0.6, limiar: 0.34, alfaBorda: 0.32, alfaNucleo: 0.78, escuro: 0.26, aro: 0.32,
+    vel: 0.30, velCurl: 0.25, fiapos: 0.85, anis: 2.4, vazamento: 0.75, halo: 0.05, relevo: 0.14, vento: [1, 0.08],
+    lencol: 0.65, brilhoLencol: 0.3 },
+};
+const RECOMENDADO = 'densa';
+
+// ---------- estado ----------
+const estado = {
+  modo: 'proposta', efeito: RECOMENDADO, ferramenta: 'pintar', tamanho: 2, cor: 0, densidade: 1,
+  olho: 0, bordaOlho: true, grade: true, efeitosDoMapa: true, reduzido: matchMedia('(prefers-reduced-motion: reduce)').matches,
+  divisa: 0.7, // corta a mancha grande ao meio: a mesma forma dos dois lados
+};
+const casas = new Uint8Array(COLUNAS * LINHAS); // 0 = sem gás; 1..6 = índice da cor + 1
+const desfazer = [];
+const fichas = [
+  { nome: 'Lara', cor: '#3f86e8', x: 24.5, y: 11.5 },
+  { nome: 'Bia', cor: '#d0503f', x: 19.5, y: 17.5 },
+  { nome: 'Tomé', cor: '#58b83c', x: 36.5, y: 19.5 },
+];
+const moveis = [
+  { tipo: 'bau', x: 25, y: 12, w: 2, h: 1 },
+  { tipo: 'mesa', x: 30, y: 7, w: 3, h: 2 },
+];
+const olhoVisto = { x: fichas[0].x, y: fichas[0].y, novo: true };
+
+// ---------- ruído: cópia de drawNeblina.ts (pixelsDoRuido) ----------
+function mulberry32(semente) {
+  let a = semente >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function ruidoPeriodico(lado, periodo, sorteio) {
+  const grade = new Float32Array(periodo * periodo);
+  for (let i = 0; i < grade.length; i += 1) grade[i] = sorteio();
+  const saida = new Float32Array(lado * lado);
+  const passo = periodo / lado;
+  const suave = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+  for (let y = 0; y < lado; y += 1) {
+    const gy = y * passo, y0 = Math.floor(gy), ty = suave(gy - y0);
+    const l0 = (y0 % periodo) * periodo, l1 = ((y0 + 1) % periodo) * periodo;
+    for (let x = 0; x < lado; x += 1) {
+      const gx = x * passo, x0 = Math.floor(gx), tx = suave(gx - x0);
+      const c0 = x0 % periodo, c1 = (x0 + 1) % periodo;
+      const a = grade[l0 + c0] + (grade[l0 + c1] - grade[l0 + c0]) * tx;
+      const b = grade[l1 + c0] + (grade[l1 + c1] - grade[l1 + c0]) * tx;
+      saida[y * lado + x] = a + (b - a) * ty;
+    }
+  }
+  return saida;
+}
+function fbm(lado, semente) {
+  const sorteio = mulberry32(semente);
+  const soma = new Float32Array(lado * lado);
+  let amplitude = 1;
+  for (const periodo of [4, 8, 16, 32]) {
+    const oitava = ruidoPeriodico(lado, periodo, sorteio);
+    for (let i = 0; i < soma.length; i += 1) soma[i] += oitava[i] * amplitude;
+    amplitude *= 0.5;
+  }
+  let min = Infinity, max = -Infinity;
+  for (const v of soma) { min = Math.min(min, v); max = Math.max(max, v); }
+  const faixa = max - min || 1;
+  for (let i = 0; i < soma.length; i += 1) soma[i] = (soma[i] - min) / faixa;
+  return soma;
+}
+function pixelsDoRuido(lado = 128) {
+  const r = fbm(lado, 0x6e65626c), g = fbm(lado, 0x62727561);
+  const px = new Uint8Array(lado * lado * 4);
+  for (let i = 0; i < lado * lado; i += 1) { px[i * 4] = Math.round(r[i] * 255); px[i * 4 + 1] = Math.round(g[i] * 255); px[i * 4 + 3] = 255; }
+  return px;
+}
+
+// ---------- cor ----------
+function fracoes(cor) { const n = parseInt(cor.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }
+function corViva(cor) { // corVivaDoGas de gasDoPerigo.ts
+  const [r, g, b] = fracoes(cor);
+  const cinza = r * 0.3 + g * 0.59 + b * 0.11;
+  const viva = (v) => Math.min(1, Math.max(0, cinza + (v - cinza) * AJUSTE_DO_GAS.viveza));
+  return [viva(r), viva(g), viva(b)];
+}
+
+// ---------- a máscara (1 texel por casa) ----------
+const MW = COLUNAS + PAD * 2, MH = LINHAS + PAD * 2;
+const KERNEL = (() => { const s = 0.7, k = [-2, -1, 0, 1, 2].map((x) => Math.exp(-(x * x) / (2 * s * s))); const t = k.reduce((a, b) => a + b, 0); return k.map((v) => v / t); })();
+function borrar(entrada) { // gaussiano separável, raio 2 casas
+  const meio = new Float32Array(MW * MH), saida = new Float32Array(MW * MH);
+  for (let y = 0; y < MH; y += 1) for (let x = 0; x < MW; x += 1) {
+    let s = 0; for (let k = -2; k <= 2; k += 1) { const xx = Math.min(MW - 1, Math.max(0, x + k)); s += entrada[y * MW + xx] * KERNEL[k + 2]; }
+    meio[y * MW + x] = s;
+  }
+  for (let y = 0; y < MH; y += 1) for (let x = 0; x < MW; x += 1) {
+    let s = 0; for (let k = -2; k <= 2; k += 1) { const yy = Math.min(MH - 1, Math.max(0, y + k)); s += meio[yy * MW + x] * KERNEL[k + 2]; }
+    saida[y * MW + x] = s;
+  }
+  return saida;
+}
+function chanfro(fonte) { // distância (1 e raiz de 2) até a casa mais perto em que fonte = 1
+  const d = new Float32Array(MW * MH);
+  for (let i = 0; i < d.length; i += 1) d[i] = fonte[i] ? 0 : 99;
+  const R2 = Math.SQRT2;
+  for (let y = 0; y < MH; y += 1) for (let x = 0; x < MW; x += 1) {
+    const i = y * MW + x; let v = d[i];
+    if (x > 0) v = Math.min(v, d[i - 1] + 1);
+    if (y > 0) { v = Math.min(v, d[i - MW] + 1); if (x > 0) v = Math.min(v, d[i - MW - 1] + R2); if (x < MW - 1) v = Math.min(v, d[i - MW + 1] + R2); }
+    d[i] = v;
+  }
+  for (let y = MH - 1; y >= 0; y -= 1) for (let x = MW - 1; x >= 0; x -= 1) {
+    const i = y * MW + x; let v = d[i];
+    if (x < MW - 1) v = Math.min(v, d[i + 1] + 1);
+    if (y < MH - 1) { v = Math.min(v, d[i + MW] + 1); if (x < MW - 1) v = Math.min(v, d[i + MW + 1] + R2); if (x > 0) v = Math.min(v, d[i + MW - 1] + R2); }
+    d[i] = v;
+  }
+  return d;
+}
+/** Os pixels da máscara de uma cor e a caixa das casas dela (null = a cor não tem casa). */
+function mascaraDaCor(indice) {
+  const ocupa = new Float32Array(MW * MH), vazia = new Uint8Array(MW * MH).fill(1), cheia = new Uint8Array(MW * MH);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let y = 0; y < LINHAS; y += 1) for (let x = 0; x < COLUNAS; x += 1) {
+    if (casas[y * COLUNAS + x] !== indice + 1) continue;
+    const i = (y + PAD) * MW + (x + PAD);
+    ocupa[i] = 1; vazia[i] = 0; cheia[i] = 1;
+    x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+  }
+  if (x0 === Infinity) return null;
+  const borrada = borrar(ocupa);
+  const dentro = chanfro(vazia);            // 1 na casa da beira, 2 na de dentro...
+  const miolo = new Float32Array(MW * MH);
+  for (let i = 0; i < miolo.length; i += 1) miolo[i] = ocupa[i] ? Math.min(1, Math.max(0, (dentro[i] - 1) / 2)) : 0;
+  const mioloBorrado = borrar(miolo);
+  const fora = chanfro(cheia);              // 0 na casa pintada, 1 na vizinha...
+  const px = new Uint8Array(MW * MH * 4);
+  for (let i = 0; i < MW * MH; i += 1) {
+    px[i * 4] = ocupa[i] * 255;
+    px[i * 4 + 1] = Math.round(Math.min(1, borrada[i]) * 255);
+    px[i * 4 + 2] = Math.round(Math.min(1, mioloBorrado[i]) * 255);
+    px[i * 4 + 3] = Math.round(Math.min(3, fora[i]) / 3 * 255);
+  }
+  return { px, caixa: [x0 - PAD, y0 - PAD, x1 + 1 + PAD, y1 + 1 + PAD] };
+}
+
+// ---------- WebGL ----------
+const VERTICE = `#version 300 es
+in vec2 aCasa;
+uniform vec2 uTela;
+uniform vec2 uOrigem;
+uniform float uCasaPx;
+out vec2 vCasa;
+void main() {
+  vec2 px = uOrigem + aCasa * uCasaPx;
+  gl_Position = vec4(px.x / uTela.x * 2.0 - 1.0, 1.0 - px.y / uTela.y * 2.0, 0.0, 1.0);
+  vCasa = aCasa;
+}`;
+const PIXEL = `#version 300 es
+precision highp float;
+in vec2 vCasa;
+out vec4 finalColor;
+uniform sampler2D uRuido;
+uniform sampler2D uMasc;
+uniform vec2 uMascTam;
+uniform float uPad;
+uniform float uT;
+uniform vec3 uCor;
+uniform vec4 uOlho;      // x, y (casas), raio (casas), w = 1 com olho
+uniform float uDivisa;   // casas: x menor que isto = Hoje
+uniform vec4 uDerivaHoje;
+uniform vec4 uA;         // warp largo, curl, rasgo, limiar
+uniform vec4 uB;         // alfa da borda, alfa do miolo, escuro do miolo, aro aceso
+uniform vec4 uC;         // velocidade, velocidade do giro, fiapos, anisotropia
+uniform vec4 uD;         // vazamento (casas), bafo, densidade, relevo
+uniform vec2 uVento;
+uniform vec4 uE;         // lençóis (0 = sem), brilho do lençol
+const mat2 GIRO = mat2(0.8, -0.6, 0.6, 0.8);
+const float LADRILHO = 9.0;
+
+float rR(vec2 q) { return texture(uRuido, q).r; }
+float rG(vec2 q) { return texture(uRuido, q).g; }
+vec4 masc(vec2 c) { return texture(uMasc, (c + uPad) / uMascTam); }
+
+// HOJE: o PIXEL de gasDoPerigo.ts fora da sala (dentro = 0), na casa inteira.
+vec4 hoje() {
+  if (texelFetch(uMasc, ivec2(floor(vCasa + uPad)), 0).r < 0.5) return vec4(0.0);
+  vec2 p = vCasa / LADRILHO;
+  vec4 d = uDerivaHoje;
+  float largo = texture(uRuido, GIRO * p * 0.47 + d.xy).g;
+  vec2 torcao = vec2(largo - 0.5, texture(uRuido, p * 0.33 - d.yx).r - 0.5);
+  vec2 lugar = p + d.zw + torcao * 0.13;
+  float medio = texture(uRuido, lugar).r;
+  float fino = texture(uRuido, GIRO * p * 2.3 - d.zw * 1.7 + torcao * 0.3).g;
+  float n = largo * 0.4 + medio * 0.43 + fino * 0.17;
+  float denso = smoothstep(0.28, 0.7, n);
+  float relevo = clamp((medio - texture(uRuido, lugar - vec2(0.03)).r) * 3.0, -1.0, 1.0);
+  float a = mix(0.46, 0.84, denso);
+  vec3 cor = uCor * (0.72 + 0.3 * denso + 0.12 * relevo);
+  return vec4(clamp(cor, 0.0, 1.0) * a, a);
+}
+
+// O rolar: o rotacional de um ruído largo (desloca sem amontoar).
+vec2 curl(vec2 q) {
+  const float e = 1.0 / 128.0;
+  return vec2(rG(q + vec2(0.0, e)) - rG(q - vec2(0.0, e)), rG(q - vec2(e, 0.0)) - rG(q + vec2(e, 0.0))) * 14.0;
+}
+
+vec4 proposta() {
+  vec2 c0 = vCasa;
+  vec2 an = vec2(1.0, uC.w);
+  vec2 q = c0 / LADRILHO;
+  vec2 deriva = uVento * uT * uC.x / LADRILHO;
+  vec2 giro = vec2(0.31, -0.17) * uT * uC.y / LADRILHO;
+  // 1. o deslocamento: duas escalas de ruído mais o rolar
+  vec2 w = vec2(rR(q * 0.7 * an - deriva + 0.11), rG(q * 0.7 * an - deriva + 0.53)) - 0.5;
+  vec2 cu = curl(q * 0.9 + giro);
+  // estirado (vapor): o deslocamento anda mais na horizontal, como lençol que escorre
+  vec2 pw = c0 + w * uA.x * 2.0 * vec2(1.0, 1.0 / sqrt(an.y)) + cu * uA.y;
+  vec4 m0 = masc(c0);
+  vec4 mw = masc(pw);
+  // 2. o campo: o deslocamento empurra a borda para FORA; para dentro só o rasgo fino (a casa pintada fica coberta)
+  float campo = max(mw.g, m0.g - 0.12);
+  vec2 qf = (pw / LADRILHO) * an;
+  float f1 = rR(qf * 2.4 - deriva * 1.6);
+  float f2 = rG(qf * 5.1 + vec2(0.37, 0.11) - deriva * 2.3);
+  float e = campo + (f1 * 0.62 + f2 * 0.38 - 0.5) * uA.z;
+  float lim = uA.w;
+  float forma = smoothstep(lim - 0.06, lim + 0.10, e);
+  // 3. os fiapos: cristas finas do ruído logo fora da borda
+  float crista = 1.0 - abs(2.0 * rG((pw / LADRILHO) * vec2(3.3, 5.3) * vec2(1.0, sqrt(an.y)) - deriva * 2.0 + 0.27) - 1.0);
+  float fio = pow(crista, 4.0) * smoothstep(lim - 0.32, lim - 0.02, e) * (1.0 - forma);
+  // 4. o teto do vazamento: nunca mais que uD.x casas além da casa pintada
+  float fora = max(m0.a * 3.0 - 0.5, 0.0);
+  forma *= 1.0 - smoothstep(uD.x * 0.6, uD.x, fora);
+  float tetoFio = 1.0 - smoothstep(uD.x, uD.x + 0.45, fora);
+  fio *= tetoFio * uC.z;
+  // 5. a densidade: o miolo das áreas grandes mais os novelos
+  float largo = rG(q * 0.5 * an - deriva * 0.5);
+  float medio = rR(pw / LADRILHO * 1.3 - deriva * 1.2);
+  float dens = clamp(mw.b * 0.8 + (largo * 0.5 + medio * 0.5 - 0.5) * 1.3 + 0.32, 0.0, 1.0);
+  dens = clamp(dens * uD.z, 0.0, 1.0);
+  float a = mix(uB.x, uB.y, dens) * forma * clamp(0.75 + 0.25 * uD.z, 0.0, 1.15);
+  a = min(a, 0.95);
+  // 6. o olho (regra das 2 casas): perto da ficha o gás fica entre 0,44 e 0,64 e só fecha além dele
+  float fechado = 1.0;
+  if (uOlho.w > 0.5) {
+    float d = distance(c0, uOlho.xy) / max(uOlho.z, 0.01);
+    float lobos = rR(GIRO * q * 1.55 - deriva * 1.4) - 0.5;
+    fechado = smoothstep(0.98, 1.4, d - clamp(lobos * 1.6 + 0.3, 0.0, 0.5));
+    // longe dele o gás fecha (o alfaLonge da sala, 0,85 a 0,95 no app); perto, entre 0,44 e 0,64
+    float longe = max(a, uB.y * 0.9 * forma);
+    a = mix(min(a, mix(0.44, 0.64, dens) * forma), longe, fechado);
+    fio *= mix(0.5, 1.0, fechado);
+  }
+  // 7. a cor: viva na borda, escura e fechada no miolo, com volume pela luz de cima à esquerda
+  float lum = dot(uCor, vec3(0.3, 0.59, 0.11));
+  vec3 viva = clamp(vec3(lum) + (uCor - lum) * 1.25, 0.0, 1.0);
+  vec3 cor = mix(viva, viva * (1.0 - uB.z), smoothstep(0.2, 0.9, dens) * mix(0.55, 1.0, fechado));
+  // os veios: cristas finas que andam com o rolar e clareiam o corpo (o volume da fumaça, não um véu chapado)
+  float veio = pow(1.0 - abs(2.0 * rR(qf * 1.9 + vec2(0.61, 0.23) + cu * 0.03 - deriva * 0.8) - 1.0), 6.0);
+  vec3 acesa = clamp(mix(viva, vec3(1.0), 0.34) * 1.08, 0.0, 1.0);
+  cor = mix(cor, acesa, veio * 0.22 * fechado);
+  float aro = smoothstep(lim - 0.04, lim + 0.08, e) * (1.0 - smoothstep(lim + 0.14, lim + 0.42, e));
+  cor = mix(cor, acesa, aro * uB.w);
+  float relevo = clamp((medio - rR(pw / LADRILHO * 1.3 - deriva * 1.2 - vec2(0.025))) * 6.0, -1.0, 1.0);
+  cor *= 1.0 + relevo * uD.w;
+  // os lençóis do vapor: faixas compridas (uns 10 por 1,5 casas) que escorrem com o vento
+  float banda = smoothstep(0.2, 0.8, rR(q * vec2(0.45, 2.8) + vec2(0.0, 0.5) - deriva * vec2(1.4, 0.2) + w * 0.06));
+  a *= mix(1.0, 0.3 + 0.7 * banda, uE.x);
+  cor = mix(cor, acesa, uE.y * smoothstep(0.6, 0.95, banda));
+  float aFio = fio * 0.5;
+  float bafo = smoothstep(lim - 0.30, lim - 0.02, e) * (1.0 - forma) * uD.y * tetoFio;
+  vec4 corpo = vec4(clamp(cor, 0.0, 1.0) * a, a);
+  vec4 r = corpo + vec4(acesa * aFio, aFio) * (1.0 - corpo.a);
+  return r + vec4(viva * bafo, bafo) * (1.0 - r.a);
+}
+
+void main() {
+  finalColor = vCasa.x < uDivisa ? hoje() : proposta();
+}`;
+
+const palco = document.getElementById('palco');
+const cPiso = document.getElementById('piso'), cGas = document.getElementById('gas'), cFichas = document.getElementById('fichas');
+const xPiso = cPiso.getContext('2d'), xFichas = cFichas.getContext('2d');
+const gl = cGas.getContext('webgl2', { premultipliedAlpha: true, alpha: true, antialias: false });
+const geo = { w: 1, h: 1, dpr: 1, casa: 10, ox: 0, oy: 0 };
+let prog = null, loc = {}, texRuido = null, buf = null;
+const texMasc = [], caixas = [];
+
+function compilar(tipo, fonte) {
+  const s = gl.createShader(tipo); gl.shaderSource(s, fonte); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+function iniciarGL() {
+  if (!gl) { document.getElementById('sem-webgl').style.display = 'grid'; return false; }
+  prog = gl.createProgram();
+  gl.attachShader(prog, compilar(gl.VERTEX_SHADER, VERTICE));
+  gl.attachShader(prog, compilar(gl.FRAGMENT_SHADER, PIXEL));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  for (const n of ['uTela', 'uOrigem', 'uCasaPx', 'uRuido', 'uMasc', 'uMascTam', 'uPad', 'uT', 'uCor', 'uOlho', 'uDivisa', 'uDerivaHoje', 'uA', 'uB', 'uC', 'uD', 'uVento', 'uE']) loc[n] = gl.getUniformLocation(prog, n);
+  loc.aCasa = gl.getAttribLocation(prog, 'aCasa');
+  buf = gl.createBuffer();
+  texRuido = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texRuido);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 128, 128, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixelsDoRuido());
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  for (let i = 0; i < CORES.length; i += 1) {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    texMasc.push(t); caixas.push(null);
+  }
+  return true;
+}
+/** Refaz as máscaras: só quando as casas mudam (no app, quando a chave da malha muda). */
+function refazerMascaras() {
+  if (!gl) return;
+  for (let i = 0; i < CORES.length; i += 1) {
+    const m = mascaraDaCor(i);
+    caixas[i] = m && m.caixa;
+    if (!m) continue;
+    gl.bindTexture(gl.TEXTURE_2D, texMasc[i]);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, MW, MH, 0, gl.RGBA, gl.UNSIGNED_BYTE, m.px);
+  }
+}
+const fr = (v) => v - Math.floor(v);
+function desenharGas(t, modoForcado) {
+  if (!gl) return;
+  const modo = modoForcado || estado.modo;
+  gl.viewport(0, 0, cGas.width, cGas.height);
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  if (modo === 'nada') return;
+  gl.useProgram(prog);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  const e = EFEITOS[estado.efeito];
+  gl.uniform2f(loc.uTela, cGas.width, cGas.height);
+  gl.uniform2f(loc.uOrigem, geo.ox * geo.dpr, geo.oy * geo.dpr);
+  gl.uniform1f(loc.uCasaPx, geo.casa * geo.dpr);
+  gl.uniform2f(loc.uMascTam, MW, MH);
+  gl.uniform1f(loc.uPad, PAD);
+  gl.uniform1f(loc.uT, t);
+  const s = t; // o Hoje anda pelo mesmo relógio (no app é o de parede)
+  gl.uniform4f(loc.uDerivaHoje, fr(s * AJUSTE_DO_GAS.derivaLarga[0]), fr(s * AJUSTE_DO_GAS.derivaLarga[1]), fr(s * AJUSTE_DO_GAS.derivaMedia[0]), fr(s * AJUSTE_DO_GAS.derivaMedia[1]));
+  const divisa = modo === 'hoje' ? 1e6 : modo === 'comparar' ? (estado.divisa * geo.w - geo.ox) / geo.casa : -1e6;
+  gl.uniform1f(loc.uDivisa, divisa);
+  gl.uniform4f(loc.uA, e.warpLargo, e.warpCurl, e.rasgo, e.limiar);
+  gl.uniform4f(loc.uB, e.alfaBorda, e.alfaNucleo, e.escuro, e.aro);
+  gl.uniform4f(loc.uC, e.vel, e.velCurl, e.fiapos, e.anis);
+  gl.uniform4f(loc.uD, e.vazamento, e.halo, estado.densidade, e.relevo);
+  gl.uniform4f(loc.uE, e.lencol || 0, e.brilhoLencol || 0, 0, 0);
+  const vn = Math.hypot(e.vento[0], e.vento[1]);
+  gl.uniform2f(loc.uVento, e.vento[0] / vn, e.vento[1] / vn);
+  const f = estado.olho >= 0 ? fichas[estado.olho] : null;
+  gl.uniform4f(loc.uOlho, olhoVisto.x, olhoVisto.y, 2, f ? 1 : 0);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texRuido); gl.uniform1i(loc.uRuido, 0);
+  gl.uniform1i(loc.uMasc, 1);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.enableVertexAttribArray(loc.aCasa);
+  gl.vertexAttribPointer(loc.aCasa, 2, gl.FLOAT, false, 0, 0);
+  for (let i = 0; i < CORES.length; i += 1) {
+    const c = caixas[i];
+    if (!c) continue;
+    const [x0, y0, x1, y1] = c;
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([x0, y0, x1, y0, x1, y1, x0, y0, x1, y1, x0, y1]), gl.DYNAMIC_DRAW);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texMasc[i]);
+    gl.uniform3fv(loc.uCor, corViva(CORES[i].cor));
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
+}
+
+// ---------- o piso, os móveis e as fichas (canvas 2D) ----------
+function pintarPiso() {
+  const { casa, ox, oy, dpr } = geo;
+  const x = xPiso;
+  x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  x.fillStyle = '#0c0b09'; x.fillRect(0, 0, geo.w, geo.h);
+  x.fillStyle = '#231e19'; x.fillRect(ox, oy, COLUNAS * casa, LINHAS * casa);
+  const sorte = mulberry32(4242);
+  for (let y = 0; y < LINHAS; y += 1) {
+    let cx = 0;
+    while (cx < COLUNAS) {
+      const larg = Math.min(COLUNAS - cx, sorte() < 0.38 ? 2 : 1);
+      const px = ox + cx * casa, py = oy + y * casa, w = larg * casa;
+      const tom = 0.9 + sorte() * 0.2, quente = sorte() * 8 - 4;
+      const r = Math.round((92 + quente) * tom), g = Math.round(83 * tom), b = Math.round((73 - quente) * tom);
+      const j = Math.max(1.2, casa * 0.045);
+      x.fillStyle = `rgb(${r},${g},${b})`;
+      x.beginPath(); x.roundRect(px + j, py + j, w - 2 * j, casa - 2 * j, casa * 0.08); x.fill();
+      // desgaste: luz em cima à esquerda, sombra embaixo à direita
+      x.strokeStyle = 'rgba(255,236,210,0.07)'; x.lineWidth = 1.5;
+      x.beginPath(); x.moveTo(px + j + 2, py + casa - j - 3); x.lineTo(px + j + 2, py + j + 2); x.lineTo(px + w - j - 3, py + j + 2); x.stroke();
+      x.strokeStyle = 'rgba(0,0,0,0.22)';
+      x.beginPath(); x.moveTo(px + w - j - 1.5, py + j + 3); x.lineTo(px + w - j - 1.5, py + casa - j - 1.5); x.lineTo(px + j + 3, py + casa - j - 1.5); x.stroke();
+      for (let k = 0; k < 7 * larg; k += 1) { // pintas e poros da pedra
+        x.fillStyle = sorte() < 0.5 ? 'rgba(0,0,0,0.12)' : 'rgba(255,240,220,0.05)';
+        x.fillRect(px + j + sorte() * (w - 2 * j - 2), py + j + sorte() * (casa - 2 * j - 2), 1 + sorte() * 2, 1 + sorte() * 2);
+      }
+      if (sorte() < 0.12) { // uma rachadura
+        x.strokeStyle = 'rgba(20,16,12,0.45)'; x.lineWidth = 1;
+        x.beginPath(); let rx = px + w * (0.2 + sorte() * 0.6), ry = py + j + 2; x.moveTo(rx, ry);
+        for (let k = 0; k < 4; k += 1) { rx += (sorte() - 0.5) * casa * 0.3; ry += casa * 0.2; x.lineTo(rx, ry); }
+        x.stroke();
+      }
+      cx += larg;
+    }
+  }
+  for (const m of moveis) pintarMovel(x, m);
+  if (estado.grade) {
+    x.strokeStyle = 'rgba(0,0,0,0.32)'; x.lineWidth = 1;
+    x.beginPath();
+    for (let c = 0; c <= COLUNAS; c += 1) { const px = Math.round(ox + c * casa) + 0.5; x.moveTo(px, oy); x.lineTo(px, oy + LINHAS * casa); }
+    for (let l = 0; l <= LINHAS; l += 1) { const py = Math.round(oy + l * casa) + 0.5; x.moveTo(ox, py); x.lineTo(ox + COLUNAS * casa, py); }
+    x.stroke();
+  }
+}
+function pintarMovel(x, m) {
+  const { casa, ox, oy } = geo;
+  const px = ox + m.x * casa, py = oy + m.y * casa, w = m.w * casa, h = m.h * casa;
+  x.save();
+  x.shadowColor = 'rgba(0,0,0,0.5)'; x.shadowBlur = casa * 0.25; x.shadowOffsetY = casa * 0.08;
+  if (m.tipo === 'bau') {
+    const i = casa * 0.1;
+    x.fillStyle = '#7b4e27'; x.beginPath(); x.roundRect(px + i, py + i, w - 2 * i, h - 2 * i, casa * 0.08); x.fill();
+    x.shadowColor = 'transparent';
+    x.strokeStyle = '#3a2311'; x.lineWidth = 2; x.stroke();
+    x.fillStyle = '#9a6a3a'; x.fillRect(px + i + 3, py + i + 3, w - 2 * i - 6, (h - 2 * i) * 0.36);
+    x.fillStyle = '#a8a196';
+    for (const f of [0.22, 0.78]) x.fillRect(px + w * f - 3, py + i, 6, h - 2 * i);
+    x.fillStyle = '#e0b84e'; x.beginPath(); x.roundRect(px + w / 2 - 6, py + h / 2 - 7, 12, 14, 3); x.fill();
+    x.fillStyle = '#3a2311'; x.fillRect(px + w / 2 - 1.5, py + h / 2 - 2, 3, 6);
+  } else {
+    const i = casa * 0.12;
+    x.fillStyle = '#8c6439'; x.beginPath(); x.roundRect(px + i, py + i, w - 2 * i, h - 2 * i, casa * 0.1); x.fill();
+    x.shadowColor = 'transparent';
+    x.strokeStyle = '#4a321a'; x.lineWidth = 2; x.stroke();
+    x.strokeStyle = 'rgba(60,38,18,0.55)'; x.lineWidth = 1.2;
+    for (let k = 1; k < 4; k += 1) { const yy = py + i + (h - 2 * i) * k / 4; x.beginPath(); x.moveTo(px + i + 2, yy); x.lineTo(px + w - i - 2, yy); x.stroke(); }
+    x.fillStyle = '#efe2bf'; x.beginPath(); x.arc(px + w * 0.3, py + h * 0.42, casa * 0.13, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#ffd36a'; x.beginPath(); x.arc(px + w * 0.3, py + h * 0.42, casa * 0.05, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#5b5f66'; x.beginPath(); x.arc(px + w * 0.68, py + h * 0.6, casa * 0.17, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#2b2d31'; x.beginPath(); x.arc(px + w * 0.68, py + h * 0.6, casa * 0.1, 0, Math.PI * 2); x.fill();
+  }
+  x.restore();
+}
+let previa = null; // casas do pincel sob o ponteiro
+function pintarFichas() {
+  const { casa, ox, oy, dpr } = geo;
+  const x = xFichas;
+  x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  x.clearRect(0, 0, geo.w, geo.h);
+  const f = estado.olho >= 0 ? fichas[estado.olho] : null;
+  if (f && estado.bordaOlho) {
+    x.save(); x.setLineDash([6, 6]); x.strokeStyle = 'rgba(255,244,220,0.55)'; x.lineWidth = 1.5;
+    x.beginPath(); x.arc(ox + f.x * casa, oy + f.y * casa, 2 * casa, 0, Math.PI * 2); x.stroke(); x.restore();
+  }
+  for (const fi of fichas) {
+    const cx = ox + fi.x * casa, cy = oy + fi.y * casa, r = casa * 0.4;
+    x.save();
+    x.shadowColor = 'rgba(0,0,0,0.55)'; x.shadowBlur = 6; x.shadowOffsetY = 2;
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
+    x.restore();
+    x.fillStyle = fi.cor; x.beginPath(); x.arc(cx, cy, r - Math.max(2.5, casa * 0.07), 0, Math.PI * 2); x.fill();
+    x.font = `600 ${Math.max(11, Math.round(casa * 0.34))}px system-ui, sans-serif`;
+    x.textAlign = 'center'; x.textBaseline = 'top';
+    x.lineWidth = 3.5; x.strokeStyle = 'rgba(0,0,0,0.85)'; x.lineJoin = 'round';
+    x.strokeText(fi.nome, cx, cy + r + 3); x.fillStyle = '#fff'; x.fillText(fi.nome, cx, cy + r + 3);
+  }
+  if (previa && estado.ferramenta !== 'mover') {
+    x.save();
+    x.fillStyle = estado.ferramenta === 'apagar' || previa.apaga ? 'rgba(255,90,70,0.16)' : 'rgba(255,244,220,0.14)';
+    x.strokeStyle = estado.ferramenta === 'apagar' || previa.apaga ? 'rgba(255,120,100,0.8)' : 'rgba(255,244,220,0.75)';
+    x.lineWidth = 1.2;
+    for (const [cx, cy] of previa.casas) { x.fillRect(ox + cx * casa, oy + cy * casa, casa, casa); x.strokeRect(ox + cx * casa + 0.5, oy + cy * casa + 0.5, casa - 1, casa - 1); }
+    x.restore();
+  }
+}
+
+// ---------- o pincel (casasDoPincel de regras/gas.ts) ----------
+function casasDoPincel(px, py, tamanho) {
+  const lado = Math.min(8, Math.max(1, Math.round(tamanho)));
+  const meio = (lado - 1) / 2, inicio = Math.floor(meio);
+  const cx = Math.floor(px), cy = Math.floor(py), lista = [];
+  for (let j = 0; j < lado; j += 1) for (let i = 0; i < lado; i += 1) {
+    if (Math.hypot(i - meio, j - meio) > lado / 2) continue;
+    lista.push([cx - inicio + i, cy - inicio + j]);
+  }
+  return lista;
+}
+function carimbar(px, py, apaga) {
+  let mudou = false;
+  for (const [cx, cy] of casasDoPincel(px, py, estado.tamanho)) {
+    if (cx < 0 || cy < 0 || cx >= COLUNAS || cy >= LINHAS) continue;
+    const i = cy * COLUNAS + cx, v = apaga ? 0 : estado.cor + 1;
+    if (casas[i] !== v) { casas[i] = v; mudou = true; }
+  }
+  return mudou;
+}
+function guardarParaDesfazer() { desfazer.push(casas.slice()); if (desfazer.length > 60) desfazer.shift(); }
+
+// ---------- a cena de teste ----------
+function cenaDeTeste() {
+  casas.fill(0);
+  const por = (x0, y0, w, h, cor) => { for (let y = y0; y < y0 + h; y += 1) for (let x = x0; x < x0 + w; x += 1) if (x >= 0 && y >= 0 && x < COLUNAS && y < LINHAS) casas[y * COLUNAS + x] = cor; };
+  por(4, 4, 3, 3, 2);                  // a poça 3x3, Branca (a mais difícil de não virar névoa)
+  por(3, 13, 14, 2, 3);                // o corredor de 2 casas, Roxa, dobrando para baixo
+  por(15, 15, 2, 6, 3);
+  por(21, 5, 12, 8, 1);                // a mancha grande 12x8, Verde
+  por(27, 8, 3, 3, 0);                 // o buraco 3x3 no meio dela
+  por(33, 7, 2, 3, 1);                 // um calombo para fora
+  por(21, 5, 2, 2, 0);                 // um canto mordido
+  refazerMascaras();
+}
+
+// ---------- geometria e eventos ----------
+function medir() {
+  const r = palco.getBoundingClientRect();
+  geo.w = r.width; geo.h = r.height; geo.dpr = window.devicePixelRatio || 1;
+  geo.casa = Math.floor(Math.min((geo.w - 24) / COLUNAS, (geo.h - 24) / LINHAS));
+  geo.ox = Math.round((geo.w - COLUNAS * geo.casa) / 2); geo.oy = Math.round((geo.h - LINHAS * geo.casa) / 2);
+  for (const c of [cPiso, cGas, cFichas]) { c.width = Math.round(geo.w * geo.dpr); c.height = Math.round(geo.h * geo.dpr); }
+  pintarPiso(); pintarFichas(); posicionarDivisa(); pedir();
+}
+function paraCasa(ev) { const r = cFichas.getBoundingClientRect(); return { x: (ev.clientX - r.left - geo.ox) / geo.casa, y: (ev.clientY - r.top - geo.oy) / geo.casa }; }
+let gesto = null;
+cFichas.addEventListener('pointerdown', (ev) => {
+  if (ev.button !== 0) return;
+  const p = paraCasa(ev);
+  if (estado.ferramenta === 'mover') {
+    const alvo = fichas.findIndex((f) => Math.hypot(f.x - p.x, f.y - p.y) < 0.55);
+    if (alvo < 0) return;
+    gesto = { tipo: 'mover', ficha: alvo };
+  } else {
+    guardarParaDesfazer();
+    const apaga = estado.ferramenta === 'apagar' || ev.altKey;
+    gesto = { tipo: 'pintar', apaga, ultimo: p, mudou: carimbar(p.x, p.y, apaga) };
+    if (gesto.mudou) refazerMascaras();
+  }
+  cFichas.setPointerCapture(ev.pointerId);
+  pedir();
+});
+cFichas.addEventListener('pointermove', (ev) => {
+  const p = paraCasa(ev);
+  if (gesto && gesto.tipo === 'mover') {
+    const f = fichas[gesto.ficha];
+    f.x = Math.min(COLUNAS - 0.5, Math.max(0.5, p.x)); f.y = Math.min(LINHAS - 0.5, Math.max(0.5, p.y));
+    pintarFichas(); pedir(); return;
+  }
+  previa = (p.x >= 0 && p.y >= 0 && p.x < COLUNAS && p.y < LINHAS) ? { casas: casasDoPincel(p.x, p.y, estado.tamanho), apaga: ev.altKey } : null;
+  if (gesto && gesto.tipo === 'pintar') { // carimba a cada meia casa, como o app
+    const d = Math.hypot(p.x - gesto.ultimo.x, p.y - gesto.ultimo.y), passos = Math.max(1, Math.ceil(d / 0.5));
+    let mudou = false;
+    for (let k = 1; k <= passos; k += 1) mudou = carimbar(gesto.ultimo.x + (p.x - gesto.ultimo.x) * k / passos, gesto.ultimo.y + (p.y - gesto.ultimo.y) * k / passos, gesto.apaga) || mudou;
+    gesto.ultimo = p;
+    if (mudou) { gesto.mudou = true; refazerMascaras(); pedir(); }
+  }
+  pintarFichas();
+});
+function soltar() {
+  if (!gesto) return;
+  if (gesto.tipo === 'mover') { const f = fichas[gesto.ficha]; f.x = Math.floor(f.x) + 0.5; f.y = Math.floor(f.y) + 0.5; }
+  if (gesto.tipo === 'pintar' && !gesto.mudou) desfazer.pop(); // pincelada que não mudou nada não vira passo do desfazer
+  gesto = null; pintarFichas(); atualizarEstado(); pedir();
+}
+cFichas.addEventListener('pointerup', soltar);
+cFichas.addEventListener('pointercancel', soltar);
+cFichas.addEventListener('pointerleave', () => { if (!gesto) { previa = null; pintarFichas(); } });
+
+// a divisa do Comparar
+const divisa = document.getElementById('divisa');
+function posicionarDivisa() {
+  divisa.style.left = `${estado.divisa * 100}%`;
+  divisa.setAttribute('aria-valuenow', String(Math.round(estado.divisa * 100)));
+  document.getElementById('rotulo-hoje').style.left = `calc(${estado.divisa * 100}% - 70px)`;
+  document.getElementById('rotulo-proposta').style.left = `calc(${estado.divisa * 100}% + 14px)`;
+}
+divisa.addEventListener('pointerdown', (ev) => { divisa.setPointerCapture(ev.pointerId); divisa.dataset.arrasta = '1'; });
+divisa.addEventListener('pointermove', (ev) => {
+  if (!divisa.dataset.arrasta) return;
+  const r = palco.getBoundingClientRect();
+  estado.divisa = Math.min(0.97, Math.max(0.03, (ev.clientX - r.left) / r.width));
+  posicionarDivisa(); pedir();
+});
+divisa.addEventListener('pointerup', () => { delete divisa.dataset.arrasta; });
+divisa.addEventListener('keydown', (ev) => {
+  if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+  ev.preventDefault();
+  estado.divisa = Math.min(0.97, Math.max(0.03, estado.divisa + (ev.key === 'ArrowLeft' ? -0.02 : 0.02)));
+  posicionarDivisa(); pedir();
+});
+
+// ---------- controles ----------
+const efeitosEl = document.getElementById('efeitos');
+for (const [id, e] of Object.entries(EFEITOS)) {
+  const l = document.createElement('label'); l.className = 'cartao';
+  l.innerHTML = `<input type="radio" name="efeito" value="${id}" ${id === estado.efeito ? 'checked' : ''}><b>${e.nome}</b><small>${e.desc}</small>${id === RECOMENDADO ? '<span class="selo">recomendo</span>' : ''}`;
+  efeitosEl.appendChild(l);
+}
+const coresEl = document.getElementById('cores');
+CORES.forEach((c, i) => {
+  const l = document.createElement('label'); l.title = c.nome;
+  l.innerHTML = `<input type="radio" name="cor" value="${i}" ${i === estado.cor ? 'checked' : ''} aria-label="${c.nome}"><span style="background:${c.cor}"></span>`;
+  coresEl.appendChild(l);
+});
+const olhoEl = document.getElementById('olho');
+fichas.forEach((f, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = `Na ficha ${f.nome}`; olhoEl.appendChild(o); });
+{ const o = document.createElement('option'); o.value = '-1'; o.textContent = 'Nenhum (o mestre vê tudo)'; olhoEl.appendChild(o); }
+olhoEl.value = String(estado.olho);
+
+function aplicarModo(m) { estado.modo = m; palco.dataset.modo = m; document.querySelector(`input[name=modo][value=${m}]`).checked = true; atualizarEstado(); pedir(); }
+function aplicarEfeito(id) { estado.efeito = id; document.querySelector(`input[name=efeito][value=${id}]`).checked = true; atualizarEstado(); pedir(); }
+function aplicarFerramenta(f) { estado.ferramenta = f; palco.dataset.ferramenta = f; document.querySelector(`input[name=ferramenta][value=${f}]`).checked = true; pintarFichas(); }
+function aplicarTamanho(n) { estado.tamanho = Math.min(8, Math.max(1, n)); document.getElementById('tamanho').value = String(estado.tamanho); document.getElementById('tamanho-v').textContent = String(estado.tamanho); }
+document.querySelectorAll('input[name=modo]').forEach((el) => el.addEventListener('change', () => aplicarModo(el.value)));
+document.querySelectorAll('input[name=efeito]').forEach((el) => el.addEventListener('change', () => aplicarEfeito(el.value)));
+document.querySelectorAll('input[name=ferramenta]').forEach((el) => el.addEventListener('change', () => aplicarFerramenta(el.value)));
+document.querySelectorAll('input[name=cor]').forEach((el) => el.addEventListener('change', () => { estado.cor = Number(el.value); document.getElementById('nome-cor').textContent = CORES[estado.cor].nome; }));
+document.getElementById('tamanho').addEventListener('input', (ev) => aplicarTamanho(Number(ev.target.value)));
+document.getElementById('densidade').addEventListener('input', (ev) => { estado.densidade = Number(ev.target.value) / 100; document.getElementById('densidade-v').textContent = `${ev.target.value}%`; pedir(); });
+olhoEl.addEventListener('change', () => { estado.olho = Number(olhoEl.value); olhoVisto.novo = true; pintarFichas(); pedir(); });
+document.getElementById('borda-olho').addEventListener('change', (ev) => { estado.bordaOlho = ev.target.checked; pintarFichas(); });
+document.getElementById('grade').addEventListener('change', (ev) => { estado.grade = ev.target.checked; pintarPiso(); });
+document.getElementById('efeitos-mapa').addEventListener('change', (ev) => { estado.efeitosDoMapa = ev.target.checked; congelarOuSoltar(); });
+const reduzidoEl = document.getElementById('reduzido');
+reduzidoEl.checked = estado.reduzido;
+reduzidoEl.addEventListener('change', () => { estado.reduzido = reduzidoEl.checked; congelarOuSoltar(); });
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (ev) => { estado.reduzido = ev.matches; reduzidoEl.checked = ev.matches; congelarOuSoltar(); });
+document.getElementById('trocar-cor').addEventListener('click', () => { guardarParaDesfazer(); for (let i = 0; i < casas.length; i += 1) if (casas[i]) casas[i] = estado.cor + 1; refazerMascaras(); atualizarEstado(); pedir(); });
+document.getElementById('cena').addEventListener('click', () => { guardarParaDesfazer(); cenaDeTeste(); atualizarEstado(); pedir(); });
+document.getElementById('limpar').addEventListener('click', () => { guardarParaDesfazer(); casas.fill(0); refazerMascaras(); atualizarEstado(); pedir(); });
+function desfazerUm() { const v = desfazer.pop(); if (!v) return; casas.set(v); refazerMascaras(); atualizarEstado(); pedir(); }
+document.getElementById('desfazer').addEventListener('click', desfazerUm);
+window.addEventListener('keydown', (ev) => {
+  if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') { ev.preventDefault(); desfazerUm(); return; }
+  if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (ev.target instanceof HTMLSelectElement) return;
+  const k = ev.key.toLowerCase();
+  if (k === '1') aplicarEfeito('solta'); else if (k === '2') aplicarEfeito('densa'); else if (k === '3') aplicarEfeito('rente');
+  else if (k === 'h') aplicarModo(estado.modo === 'hoje' ? 'proposta' : 'hoje');
+  else if (k === 'c') aplicarModo(estado.modo === 'comparar' ? 'proposta' : 'comparar');
+  else if (k === 'p') aplicarFerramenta('pintar'); else if (k === 'a') aplicarFerramenta('apagar'); else if (k === 'm') aplicarFerramenta('mover');
+  else if (k === '[') aplicarTamanho(estado.tamanho - 1); else if (k === ']') aplicarTamanho(estado.tamanho + 1);
+});
+window.addEventListener('resize', medir);
+
+function atualizarEstado() {
+  let n = 0; const usadas = new Set();
+  for (const v of casas) if (v) { n += 1; usadas.add(v); }
+  const parado = !anda();
+  const nomeModo = estado.modo === 'hoje' ? 'Hoje' : estado.modo === 'comparar' ? 'Comparar' : 'Proposta';
+  const efeito = estado.modo === 'hoje' ? '' : ` · ${EFEITOS[estado.efeito].nome}`;
+  document.getElementById('estado').innerHTML = `<b>${nomeModo}</b>${efeito} · ${n} casas de gás em ${usadas.size} ${usadas.size === 1 ? 'cor' : 'cores'}${parado ? ' · parado' : ''}`;
+}
+
+// ---------- o relógio: só anda com "Efeitos do mapa" e sem movimento reduzido ----------
+const anda = () => estado.efeitosDoMapa && !estado.reduzido;
+let tVivo = 0, tParado = 0, ultimoQuadro = 0, ultimoPasso = 0, sujo = true, laco = 0;
+const inicio = performance.now();
+function relogio() { return anda() ? (performance.now() - inicio) / 1000 : tParado; }
+function congelarOuSoltar() { if (!anda()) tParado = (performance.now() - inicio) / 1000; atualizarEstado(); pedir(); }
+function pedir() { sujo = true; if (!laco) laco = requestAnimationFrame(quadro); }
+const medidas = { gasMs: [] };
+function quadro(agora) {
+  laco = 0;
+  const f = estado.olho >= 0 ? fichas[estado.olho] : null;
+  let olhoAndando = false;
+  if (f) {
+    const dt = Math.max(0, agora - (ultimoQuadro || agora));
+    const parte = olhoVisto.novo || !anda() ? 1 : 1 - Math.exp(-dt / ALCANCAR_MS);
+    olhoVisto.x += (f.x - olhoVisto.x) * parte; olhoVisto.y += (f.y - olhoVisto.y) * parte; olhoVisto.novo = false;
+    olhoAndando = Math.hypot(f.x - olhoVisto.x, f.y - olhoVisto.y) > 0.01;
+  }
+  ultimoQuadro = agora;
+  const vivo = anda();
+  if (sujo || olhoAndando || (vivo && agora - ultimoPasso >= PASSO_MS)) {
+    ultimoPasso = agora; sujo = false;
+    const t0 = performance.now();
+    desenharGas(relogio());
+    medidas.gasMs.push(performance.now() - t0);
+    if (medidas.gasMs.length > 2000) medidas.gasMs.shift();
+  }
+  if (vivo || olhoAndando) laco = requestAnimationFrame(quadro);
+}
+
+// ---------- ganchos de prova (usados pelo script do Playwright; não mudam a tela) ----------
+window.__lab = {
+  estado, EFEITOS, geo,
+  aplicarModo, aplicarEfeito,
+  setAnda(v) { document.getElementById('efeitos-mapa').checked = v; estado.efeitosDoMapa = v; congelarOuSoltar(); },
+  renderEm(t, modo) { desenharGas(t, modo); },
+  encherTudo() { casas.fill(1); refazerMascaras(); atualizarEstado(); pedir(); },
+  cenaDeTeste() { cenaDeTeste(); atualizarEstado(); pedir(); },
+  infoGL() {
+    if (!gl) return 'sem webgl2';
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    return ext ? `${gl.getParameter(ext.UNMASKED_VENDOR_WEBGL)} | ${gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)}` : gl.getParameter(gl.RENDERER);
+  },
+  /** Custo por quadro do gás: desenha e espera a placa terminar (readPixels de 1 px), N vezes. */
+  medirGas(modo, quadros = 300) {
+    const px = new Uint8Array(4), ms = [];
+    for (let i = 0; i < 20; i += 1) { desenharGas(i / 30, modo); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
+    for (let i = 0; i < quadros; i += 1) {
+      const t0 = performance.now();
+      desenharGas(1 + i / 30, modo);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      ms.push(performance.now() - t0);
+    }
+    return resumo(ms);
+  },
+  /** Intervalo entre quadros da página andando sozinha (requestAnimationFrame), por ms. */
+  medirQuadros(ms) {
+    return new Promise((ok) => {
+      const intervalos = []; let antes = 0; const fim = performance.now() + ms;
+      const passo = (agora) => { if (antes) intervalos.push(agora - antes); antes = agora; if (agora < fim) requestAnimationFrame(passo); else ok(resumo(intervalos)); };
+      requestAnimationFrame(passo);
+    });
+  },
+  /** Folha de contato: quadros do recorte em instantes dados, com o tempo embaixo. */
+  folha({ linhas, recorte, escala = 0.5, titulo }) {
+    const { casa, ox, oy, dpr } = geo;
+    const sx = (ox + recorte.x * casa) * dpr, sy = (oy + recorte.y * casa) * dpr, sw = recorte.w * casa * dpr, sh = recorte.h * casa * dpr;
+    const fw = Math.round(recorte.w * casa * escala), fh = Math.round(recorte.h * casa * escala);
+    const cols = Math.max(...linhas.map((l) => l.tempos.length));
+    const M = 14, ROT = 22, CAB = 26, TOPO = 40;
+    const folha = document.createElement('canvas');
+    folha.width = M + cols * (fw + M); folha.height = TOPO + linhas.length * (CAB + fh + ROT + M) + M;
+    const x = folha.getContext('2d');
+    x.fillStyle = '#14110d'; x.fillRect(0, 0, folha.width, folha.height);
+    x.fillStyle = '#ece4d6'; x.font = '600 18px system-ui, sans-serif'; x.textBaseline = 'middle'; x.fillText(titulo, M, TOPO / 2 + 2);
+    const efeitoAntes = estado.efeito;
+    linhas.forEach((l, li) => {
+      const y0 = TOPO + li * (CAB + fh + ROT + M);
+      x.fillStyle = '#d9a441'; x.font = '600 14px system-ui, sans-serif'; x.textBaseline = 'middle'; x.fillText(l.rotulo, M, y0 + CAB / 2);
+      if (l.efeito) estado.efeito = l.efeito;
+      l.tempos.forEach((t, ci) => {
+        const fx = M + ci * (fw + M), fy = y0 + CAB;
+        desenharGas(t, l.modo);
+        x.drawImage(cPiso, sx, sy, sw, sh, fx, fy, fw, fh);
+        x.drawImage(cGas, sx, sy, sw, sh, fx, fy, fw, fh);
+        x.drawImage(cFichas, sx, sy, sw, sh, fx, fy, fw, fh);
+        x.strokeStyle = '#3a3226'; x.strokeRect(fx + 0.5, fy + 0.5, fw - 1, fh - 1);
+        x.fillStyle = '#ece4d6'; x.font = '500 13px system-ui, sans-serif'; x.textAlign = 'center';
+        x.fillText(`${t.toFixed(1).replace('.', ',')} s`, fx + fw / 2, fy + fh + ROT / 2 + 2); x.textAlign = 'left';
+      });
+    });
+    estado.efeito = efeitoAntes; pedir();
+    return folha.toDataURL('image/png');
+  },
+};
+function resumo(v) {
+  const s = [...v].sort((a, b) => a - b), q = (p) => s[Math.min(s.length - 1, Math.floor(p * (s.length - 1)))];
+  return { n: s.length, media: +(s.reduce((a, b) => a + b, 0) / s.length).toFixed(3), p50: +q(0.5).toFixed(3), p95: +q(0.95).toFixed(3), pior: +s[s.length - 1].toFixed(3) };
+}
+
+// ---------- começo ----------
+if (iniciarGL()) { cenaDeTeste(); }
+medir(); atualizarEstado(); pedir();
+</script>
+</body>
+</html>
