@@ -1,112 +1,112 @@
-# Plano do esgoto grande (19/12/2026)
+# Plano do esgoto grande (versão 2, 19/12/2026)
 
-Rascunho do Claude, a passar pelo conselho. O dono pediu (19/12, por voz) um esgoto grande, complexo como labirinto, com água alta e baixa, pontes, válvulas que abrem e fecham, névoa, o portão que faz a água parar (a comporta), partes alagadas que se drenam para passar e o NPC Tri perdido na sala que está prestes a inundar. Ele deu liberdade total ("pode fazer o que deixa o labirinto mais legal", "pode deixar o recomendado, quero só que seja realmente divertido").
+Versão 2, depois do veredito do conselho (rodada 1 de no máximo 3). O veredito foi "sim, se a diversão for testada primeiro". A versão 1 (commit `a859216`) deixava o teste de diversão para a última fase; esta o põe no começo.
 
-Base: os seis documentos desta pasta. `01-mecanicas.md` (o que o app já faz e as lacunas), `02-catalogo-e-estudio.md` (objetos, texturas e como fazer arte), `03-referencias-mapas.md` (padrões de layout), `04-esgoto-real-e-design.md` (esgoto de verdade, princípios, estrutura), `05-esgoto-do-dono.md` (o mapa dele, lido do disco) e `06-referencias-do-dono.md` (os 5 mapas que ele mandou).
+O dono pediu (19/12, por voz) um esgoto grande, complexo como labirinto, com água alta e baixa, pontes, válvulas que abrem e fecham, névoa, o portão que faz a água parar (a comporta), partes alagadas que se drenam para passar e o NPC Tri perdido na sala que está prestes a inundar. Deu liberdade total ("pode fazer o que deixa o labirinto mais legal", "quero só que seja realmente divertido") e pediu para decidir uma coisa por vez, só o que é dele.
 
-## 1. O que é, em uma frase
+Base: os seis documentos desta pasta. `01-mecanicas.md` (o que o app já faz e as lacunas de código), `02-catalogo-e-estudio.md` (objetos, texturas e arte), `03-referencias-mapas.md` e `06-referencias-do-dono.md` (padrões de layout), `04-esgoto-real-e-design.md` (esgoto de verdade, princípios, estrutura e riscos), `05-esgoto-do-dono.md` (o mapa dele, lido do disco).
 
-Uma cena nova de 180 x 120 casas, o esgoto do Castelo, em 4 setores mais um hub, onde o grupo chega no meio de uma cheia que já está acontecendo, gira válvulas que mudam a água em outro lugar e corre contra um relógio de 8 segmentos para tirar o Tri da sala que inunda, sem nunca travar o próprio jogo.
+## 1. Em uma frase
+
+Um esgoto novo, em cena nova, onde o grupo chega no meio de uma cheia que já está acontecendo, gira válvulas que mudam a água em outro lugar e corre contra um relógio de 8 segmentos para tirar o Tri da sala que inunda, sem nunca travar o próprio jogo. **Primeiro se testa uma fatia pequena com jogadores de verdade; só se for divertido o resto é construído.**
 
 ## 2. Regras que não mudam
 
-- O mapa do dono (cena "Castelo: Dentro – subsolo 1" da Tasmaturi Village) **não é editado**. O esgoto novo é arquivo e cena novos.
-- Cada válvula é **reversível** (há sempre um jeito de desfazer) e **toda ação tem consequência visível em outro lugar**.
-- Todo setor tem 2 entradas; nenhum é ponta de árvore. Todo beco sem saída tem prêmio.
-- Quase toda trava é mole (tem mais de um jeito de passar). Dura, só a Grande Comporta.
-- Direito autoral: os mapas de referência servem para aprender padrão; nada deles é copiado.
-- Regras do repo: recurso novo nasce na pasta do assunto; regra do jogo em `client/src/regras/`; arquivo de lógica até 1.000 linhas; `CLAUDE.md` da pasta atualizado na mesma tarefa; guarda do código passa; o que toca dado do grupo entra no teste da campanha inteira; efeito novo é opção liga/desliga com valor; diagrama de fonte editada é atualizado.
+- O mapa do dono (cena "Castelo: Dentro, subsolo 1" da Tasmaturi Village) **não é editado**. O esgoto novo é arquivo e cena novos.
+- Toda válvula tem volta (há sempre um jeito de desfazer) e toda ação tem consequência visível em outro lugar.
+- Quase toda trava tem mais de um jeito de passar. Só a Grande Comporta é trava dura (um jeito só).
+- Referências são só para aprender padrão; nada é copiado.
+- Regras do repo: arquivo de lógica até 1.000 linhas; regra do jogo em `client/src/regras/`; `CLAUDE.md` da pasta atualizado na mesma tarefa; guarda do código passa; o que toca dado do grupo entra no teste da campanha inteira; efeito novo é opção liga/desliga com valor.
+- Testes: só os do aceite de cada fase (a regra "testes só quando pedir" vale para o resto).
 - Publicar só com a palavra do dono.
 
 ## 3. Decisões do Claude (o dono pode trocar qualquer uma)
 
 | # | Decisão | Por quê |
 |---|---|---|
-| D1 | Cena nova de 180 x 120 casas (plano B: 150 x 100 se a medida de peso reprovar) | Cabe no que já foi medido (200 x 200) com folga; maior que a planície de 123 x 64 do dono |
-| D2 | Destino da água: **cisterna de pilares** no lugar do abismo da direita, com uma comporta-mestra que solta a água num rio subterrâneo atrás de grade; o poço do octógono vira ralo de cena | Dá um nível para mexer, o que abismo e rio não dão |
-| D3 | A cheia **já está acontecendo** quando o grupo chega; o grupo não a dispara | Armadilha imprevisível vira culpa, não tensão (04, §3.9; discordo do 03 neste ponto) |
-| D4 | Relógio da Cheia de 8 segmentos, à vista dos jogadores; se zerar, o Tri é arrastado para a grade (resgate mais caro), não morre | A pressa vira escolha do grupo; falhar piora a cena e não acaba a aventura |
-| D5 | O jogador gira a roda e a válvula, com "perguntar ao mestre" ligado | O dono pediu "as válvulas vão poder abrir e fechar"; muda a decisão de 14/12 de que só o mestre mexe na comporta |
-| D6 | Fazer antes as lacunas de código 1, 2, 3, 4 e 6 de `01-mecanicas.md` | A 1 sozinha (estado mexe na água) tira do mestre 4 de 8 ligações na mão |
-| D7 | Saída: poço de visita para a cidade; o bueiro do setor A é a volta ao Castelo | Fecha o laço pela superfície |
-| D8 | Arte: objetos, chão e carimbos como código do app; parede por Python; porta animada pelo pacote assinado; Godot só no estilo Desenhado | `02-catalogo-e-estudio.md` |
-| D9 | Primeira leva de arte: 11 peças numa folha só para o dono aprovar | `02`, pergunta 3 |
-| D10 | Um **trecho opcional** de grade de câmaras **3 x 3** (não 4 x 4) no setor C: 9 câmaras e 4 comportas de duas posições (16 combinações), trava mole (o sifão e a porta emperrada seguem como outras rotas), só depois do resto funcionar | Vem do mapa de referência 5 (`06`); a 4 x 4 pediria de 9 a 12 comportas na mão do mestre e tomaria a sessão (`04`, §3.10) |
-| D11 | Os ajustes da §3.10 de `04` entram no desenho: poços redondos nos cruzamentos, anel de água em volta do bolsão do Tri, acampamento de égoutiers em A (ponto de vida e dica nível 3), caverna de fungos em D como borda natural da cisterna, três escalas de passagem (canal, galeria seca de 2 casas só na Baixa, cano de rastejar de 1 casa como atalho secreto) | Vêm dos 5 mapas do dono, sem mudar o laço da §3.4 |
+| D1 | O tamanho do mapa **não está fixado**. A meta é 12 a 18 lugares com conteúdo; o tamanho em casas sai da fatia | O que pesa no tempo de sessão é o número de lugares, não as casas; mapa maior só aumenta a caminhada (conselho) |
+| D2 | Destino da água: **cisterna de pilares** no lugar do abismo da direita, com uma comporta-mestra que solta a água num rio subterrâneo; o poço do octógono vira ralo de cena | Dá um nível para mexer, o que abismo e rio não dão |
+| D3 | A cheia **já está acontecendo** quando o grupo chega; o grupo não a dispara. O mestre aperta Começar ao abrir a cena | Armadilha que ninguém previa vira culpa, não tensão |
+| D4 | **Um relógio só**, de 8 segmentos, à vista dos jogadores, que anda por ação do grupo ou por decisão do mestre. A água do bolsão do Tri não anda em tempo real: ela sobe um degrau quando o relógio chega a 4, a 6 e a 8 (gesto do mestre). Se zerar, o Tri é arrastado para a grade e o resgate fica mais caro; ele não morre | Numa mesa o grupo conversa 10 minutos antes de girar uma válvula; água em tempo real puniria a conversa, que é o puzzle |
+| D5 | Destino da água, relógio e o resto do desenho (seção 5) valem **sem código novo** na fatia: o mestre faz as ligações na mão | A fatia custa pouco e a pergunta decisiva sai mais barata |
+| D6 | Saída do esgoto: poço de visita para a cidade; o bueiro do setor A é a volta ao Castelo | Fecha o laço pela superfície |
+| D7 | Código novo só depois do sim da fatia, e só as lacunas 1, 2, 3 e 6 (detalhe na F2). Ficam de fora o gatilho de área (lacuna 5), a ponte que baixa por estado (9), o motor genérico, o botão "conferir se trava" e o relógio como peça geral do app | A D3 dispensa o gatilho; o resto amplia o escopo sem tocar no risco de não divertir |
+| D8 | Arte: **nenhuma das 11 peças antes do sim da fatia**. Depois, começar pelas 3 ou 4 que mudam a leitura (grade de canal, válvula de registro, leito seco, régua de nível), cada uma aprovada pelo dono numa amostra antes da próxima | A arte por código teve mau histórico nesta semana (mobília, quartos por riqueza) |
+| D9 | Um trecho opcional de grade de câmaras 3 x 3 no setor C, só depois do resto funcionar | Vem dos mapas de referência; é o trecho mais "labirinto", mas aumenta o escopo |
 
-## 4. O mapa
+## 4. O que é do dono decidir (uma por vez, em palavras simples)
 
-Tamanho e proporção: 180 x 120 casas (1 casa = 1,5 m); rocha de 50 a 60% do retângulo; canal de 2 a 3 casas com banqueta de 1 casa dos dois lados; túnel de 5 a 7 casas de parede a parede nos coletores; salas de 4 x 4 a 6 x 6; poço de visita a cada cerca de 33 casas; luz verde fria nos canais e quente nas salas habitadas.
+1. **Quando o grupo joga a fatia**, com ele como mestre. É o único teste que mede diversão: ele conhece a solução, então só jogadores de verdade mostram onde dá dúvida, tédio ou raiva.
+2. **Se o jogador pode girar a roda da Grande Comporta** (hoje só o mestre mexe na comporta, decisão de 14/12). Só se decide **depois** da fatia; a fatia usa a regra de hoje.
+3. **Aprovar cada amostra de arte** antes da próxima peça.
 
-| Setor | Onde | Água no começo | Papel |
-|---|---|---|---|
-| **H. Câmara de Junção** (o octógono do dono) | centro-norte | anel de água e ralo | Entrada pela escada do Castelo, 3 manômetros (A, B, cisterna), a Grande Comporta sem a roda |
-| **A. Galerias Velhas** | noroeste | Baixa | Elementares de 1 casa e secundários de 2, placas com nome de rua, ratos; a Válvula de B; o bueiro para o Castelo e o poço para a cidade; beco do tanque com o diário |
-| **B. Coletor Grande** | leste | Alta | Canal de 3 casas com banquetas; na Baixa aparecem a ponte baixa e a grade do fundo; beco da caixa de areia (lanterna e pegadas do Tri) |
-| **C. Casa das Máquinas e Vertedouros** | oeste | Baixa, com névoa e gás | Roda da Grande Comporta, válvula de desvio, sifão afogado, fornalha como marco |
-| **D. Cisterna de Pilares e Bolsão do Tri** | sul / sudeste | Alta e subindo | O "chefe" do mapa; a comporta-mestra; o Tri numa plataforma de manutenção no bolsão ao lado, num anel de canal |
+Tudo o mais é decisão do Claude (seção 3), anotada e reversível.
 
-Do mapa do dono entram: os canais retos com banqueta, as 7 pontes de madeira, as 3 comportas (viram comportas de ramal), os 6 canos grandes, o octógono, as duas piscinas, as salas pequenas do canto e o Tri. Das referências: a malha com laços e poços redondos nas junções, o anel de canal em volta de sala, a câmara de máquina, o tema diferente num canto.
+## 5. O desenho em resumo (o centro do plano)
 
-O laço de dependência, os 10 passos do puzzle, a dica em 4 degraus, os becos, os 3 atalhos e os riscos R1 a R8 estão em `04-esgoto-real-e-design.md` (§3 a §5). Este plano não os repete: **vale o que está lá**, com as decisões acima.
+Detalhes e fontes em `04-esgoto-real-e-design.md` §3 a §5; aqui só o que o plano precisa que esteja à mão.
 
-## 5. Fases, quem faz e o que prova
+**Setores.** H, a câmara de junção (o octógono do dono), com 3 manômetros (A, B, cisterna) e a Grande Comporta sem a roda. A, as galerias velhas, secas, apertadas, com a Válvula de B, o beco do tanque (diário de um operário do esgoto) e o bueiro para o Castelo. B, o coletor grande, em água alta; na água baixa aparecem a ponte baixa e a grade do fundo. C, a casa das máquinas, com névoa e gás, a roda da Grande Comporta, a válvula de desvio e o sifão afogado. D, a cisterna de pilares e o bolsão do Tri, com a comporta-mestra.
 
-Cada fase fecha com commit só dos próprios caminhos. A ordem é a das dependências: F0 antes de tudo; F1 e F2 em paralelo; F3 depois das duas; F4 e F5 no fim.
+**Os 10 passos.** 1) Descer ao hub e ver os manômetros e o Tri gritando ao longe. 2) Tentar a porta emperrada de C (arrombar dá barulho e adianta o relógio). 3) Explorar A: placas de rua, ratos, o diário com o esquema das válvulas. 4) Girar a Válvula de B: B baixa, o manômetro da cisterna sobe, o relógio anda 1. 5) Atravessar B pela ponte baixa; no beco da caixa de areia, a lanterna e as pegadas do Tri. 6) Chegar aos fundos de C (névoa e gás: andar na banqueta ou no canal seco). 7) Em C: pegar a roda e decidir a válvula de desvio (mandar a água ao vertedouro faz o relógio recuar 2); quem nada vai pelo sifão. 8) Abrir por dentro a porta de ferro e voltar ao hub (atalho). 9) Pôr a roda e fechar a Grande Comporta: a água para, o relógio congela, o leito seca até a cisterna. 10) Na cisterna, abrir a comporta-mestra, correr 4 rodadas, soltar o Tri e sair pelo poço.
 
-### F0. Sondagem (1 agente, leitura e medida)
+**Dica em 4 degraus**, uma por vez, quando a mesa travar uns 10 minutos reais: 1) o mundo fala (som de água para o lado certo, o manômetro mexendo, o Tri gritando); 2) um teste dá a resposta (ofício de engenharia lê o esquema); 3) um personagem diz (o Tri grita onde está a roda); 4) o mestre diz direto, e o relógio não anda nesse minuto.
 
-- Descobrir como se carrega um mapa novo sem tocar na campanha do dono (o carregador do arquivo do mapa, a importação, o lugar onde a cena nova mora) e como montá-lo por script com as funções do próprio app.
-- Cena de teste de 180 x 120 só com água em 3 níveis, gás pintado, neblina e fumaça verdes e uma enchente, no navegador (Chromium 1243 pelo `LAB_NAVEGADOR`), sem Tauri.
-- **Aceite:** p95 do quadro e nenhuma tarefa longa de 200 ms ou mais dentro dos limites de `docs/desempenho/limites.json` (55 fps com a ficha andando). Se reprovar, o plano B é 150 x 100. Entrega: 1 página com a medida, o caminho de carga e a decisão.
+**A cola do mestre** (uma página, obrigatória em todas as fases): o estado de cada água e de cada válvula, o que cada válvula muda e onde, em que segmento o relógio está e o que acontece em 4, 6 e 8, a escada de dicas e as ligações que o mestre faz na mão.
 
-### F1. As lacunas de código (1 escritor, `programador-frontend`)
+**O que torna divertido:** laços e atalhos (nenhum setor é ponta de árvore), becos sem saída com prêmio, a água baixa que muda o lugar (voltar só vale se o lugar mudou), o relógio à vista com cabo de guerra (drenar B ajuda e custa; o desvio alivia; a Grande Comporta congela) e a falha que piora a cena sem acabar a aventura.
 
-- Lacuna 1: o estado da aventura passa a mexer na água (nível Alta/Baixa), na comporta e na enchente (`types/mapa/estadoDoMundo.ts` e quem aplica). Lacuna 2: uma válvula move várias águas (`lib/lever.ts` guarda hoje um id só). Lacuna 3: o jogador aciona a comporta pela roda, com "perguntar ao mestre" ligado (`regras/mundoQueMuda.ts`). Lacuna 4: a enchente começa sozinha quando o grupo entra na sala (gatilho que troca um estado). Lacuna 6: "drenar o setor" de uma vez.
-- Cada efeito novo é opção liga/desliga com valor. Mestre e jogador desenham igual (a regra mora em `regras/`).
-- **Aceite, escrito antes:** (a) o teste da campanha inteira ganha um caso com válvula, comporta e enchente ligadas ao estado, grava, reabre e confere igual; (b) um teste por lacuna: girar a válvula muda as águas ligadas, desfazer volta, o jogador vê o mesmo que o mestre; (c) tsc e guarda passam. Cada lacuna é um commit.
+## 6. Fases, quem faz e o que prova
 
-### F2. A arte (até 5 `designer-opus` em arquivos novos, mais 1 integrador)
+Cada fase fecha com commit só dos próprios caminhos. Uma fase só começa quando a anterior passou no seu aceite. A ordem é esta, e a **fatia vem antes de qualquer arte, de qualquer código novo e do mapa grande**.
 
-- 11 peças: (1) grade de canal que sobe e barra o passo; (2) válvula de registro aberta ou fechada; (3) leito seco, chão novo; (4) régua de nível e carimbo da linha da enchente; (5) ralo grande da enchente; (6) boca de galeria em arco; (7) passarela de ferro; (8) porta estanque com volante, animação pelo pacote; (9) comporta de ferro larga; (10) parede de cantaria, em Python; (11) luz do bueiro no teto. Segue a lista de `02`, sem o arco de tijolo, que fica para depois.
-- Os desenhistas criam só arquivos novos. O integrador faz sozinho os registros que cruzam todos (`tipos.ts`, `pecasNovas.ts`, `moveis/index.ts`, `versoes.ts`, catálogo das paredes, testes de contagem do menu).
-- **Aceite:** folha de contato com as 11 a 25, 50 e 100% sobre o chão do esgoto, lida por mim, e o dono aprova antes de o integrador ligar; cor sem estourar; as peças que trocam no jogo (1, 2, 9) ligadas ao estado da F1.
+### F0. Sondagem (1 agente, leitura e medida; meio dia)
 
-### F3. A montagem do mapa (1 dono, depois de F0, F1 e F2)
+- Descobrir como carregar um mapa novo sem tocar na campanha do dono e como montá-lo por script com as funções de `client/src/lib/fabricaDoMapa/` (que já existem: salas, paredes, portas, pinos, objetos).
+- Medir o peso de uma cena grande com água em 3 níveis, gás pintado, neblina e fumaça verdes e uma enchente: **no mestre e no navegador da jogadora** (sincronia da água e do relógio entre navegadores, mesma regra nos dois lados), no PC, no Chromium 1243 (`LAB_NAVEGADOR`), sem Tauri.
+- **Aceite:** uma página com o caminho de carga, a medida de p95 do quadro e de tarefa longa de 200 ms ou mais dentro de `docs/desempenho/limites.json` (55 fps com a ficha andando), e se o tamanho da fatia e do mapa cheio cabe.
 
-- Um dono só, em sequência, por setor: H, A, B, C, D. Cada setor termina com uma prova (print de tela lido, no máximo 5 no total).
-- Inclui os sons e a luz por setor, o relógio da cheia, os pinos (escada para o Castelo, poço para a cidade), as pistas do Tri e o diagrama dos setores e laços (`diagram-design`, com linha em `docs/diagrams/INDEX.md`).
-- **Aceite:** 4 laços reais; cerca de 12 bifurcações; 3 atalhos; 3 becos com prêmio; 12 a 18 lugares com conteúdo; rocha entre 50 e 60%; todas as válvulas reversíveis.
+### F1. A fatia jogável (1 dono; depende da F0)
 
-### F4. As provas (agentes de leitura mais 1 verificador)
+- Cena nova de cerca de 40 x 30 casas (o tamanho final sai daqui): o hub, a Válvula de B (com um pedaço de A e de B) e a cisterna com o bolsão do Tri, o relógio de 8 segmentos à vista e 2 válvulas com volta.
+- **Só peças que já existem** (comporta, rio seco, nível Alta/Baixa, sala que inunda, cronômetro, gás, neblina, ponte, cano, cisterna, bueiro), com arte provisória. As ligações que o app ainda não faz sozinho o mestre faz na mão (a cola do mestre diz como).
+- Entrega: a cena, a cola do mestre de uma página e um roteiro de 6 linhas para a sessão ("se o grupo girar X, faça Y no mapa e marque o relógio").
+- **Aceite, escrito antes:** abre no navegador sem erro; do hub se chega ao Tri por pelo menos 2 caminhos; as 2 válvulas desfazem; o relógio à vista anda e a água do bolsão sobe em 4, 6 e 8; a cola do mestre cabe numa página; p95 do quadro dentro de `limites.json`; no máximo 3 prints, lidos por mim.
 
-- **Resolvedor:** um programa que percorre o grafo de estados (válvulas x comportas x relógio) e prova que o Tri é alcançável em qualquer ordem de ações e que não existe estado sem volta.
-- **Robô de jogador** com atraso de reação de cerca de 250 ms: percorre os 10 passos e chega ao Tri; na solução direta o relógio não zera.
-- **Gráfico:** nível de cada água e relógio amostrados a cada 0,1 s numa partida, e a folha de contato de 12 a 16 quadros da enchente do bolsão.
-- **Peso:** p95 do quadro durante a jogada e nenhuma tarefa longa de 200 ms ou mais, no mestre e na jogadora.
-- A suíte da campanha inteira roda uma vez no fim.
+### Portão: o dono joga com o grupo
+
+- O dono mestra a fatia com os jogadores, em 1 sessão (a data é dele). Três perguntas depois: foi justo ou deu raiva (em que momento)? algo lento, rápido ou estranho? algo cansou?
+- Resultado possível: segue; muda o desenho (o plano aceita mudar o desenho, não só os números); ou para. Só segue com o "sim" dele.
+
+### F2. As lacunas de código (1 escritor, `programador-frontend`; só depois do sim)
+
+- Lacuna 1: o estado da aventura passa a mexer na água (Alta/Baixa), na comporta e na enchente. Lacuna 2: uma válvula move várias águas. Lacuna 3: o jogador gira a roda da comporta com "perguntar ao mestre" ligado (**só se o dono disser sim à decisão 2 da seção 4**). Lacuna 6: drenar o setor de uma vez.
+- Cada efeito novo é opção liga/desliga com valor; mestre e jogadora desenham igual (a regra mora em `regras/`).
+- **Aceite:** o caso novo no teste da campanha inteira (válvula, comporta e enchente ligadas ao estado: grava, reabre e confere igual); um teste por lacuna (girar muda as águas ligadas, desfazer volta, o jogador vê o mesmo que o mestre); tsc e guarda passam. Um commit por lacuna.
+
+### F3. A arte (depois do sim; até 5 desenhistas em arquivos novos, 1 integrador)
+
+- Começa por 3 ou 4 peças (grade de canal que sobe, válvula de registro aberta ou fechada, leito seco, régua de nível). **Cada uma numa amostra que o dono aprova antes da próxima.** As outras (ralo grande, boca de galeria, passarela de ferro, porta estanque, comporta larga, parede de cantaria, luz do bueiro) só se a leva inicial passar.
+- Objetos, chão e carimbo como código do app; parede por Python; porta animada pelo pacote assinado. O integrador faz sozinho os registros que cruzam tudo.
+
+### F4. Os outros setores (1 dono, um setor por vez)
+
+- Depois da fatia, monta-se um setor de cada vez (A, B, C, e o resto de H e D), cada um jogado pelo dono antes do seguinte. O mapa grande é o conjunto.
+- Prova mínima: o mestre percorre os 10 passos; a medida de peso de F0 se repete no mapa cheio. Um resolvedor pequeno que percorre o grafo de estados só entra quando houver 3 ou mais setores ligados.
 
 ### F5. A entrega
 
-- Rascunho para o dono jogar 3 rodadas, mais 3 perguntas: foi justo ou deu raiva, em que momento? algo lento, rápido ou estranho? algum som cansou? Depois só se ajustam números (velocidade, tamanho, janela de tempo). Publicar só com a palavra dele.
+- Rascunho para o dono jogar; depois, só ajuste de números. Publicar só com a palavra dele.
 
-## 6. Quem faz o quê, e o limite de agentes
+## 7. Quem faz o quê, e o limite de agentes
 
-- Até 5 agentes nesta frente, além dos 3 das outras frentes. F1 tem 1 escritor. F2 tem até 5 em arquivos disjuntos. F3 tem 1 dono. Tudo direto na main, commit só dos próprios caminhos.
-- Todo agente de escrita é Opus em xhigh; a síntese é 1 agente, nunca fan-out.
+- Até 5 agentes nesta frente, além dos 3 das outras. F0 e F1 têm 1 agente cada; F2 tem 1 escritor; F3 até 5 em arquivos disjuntos; F4 tem 1 dono. Tudo direto na main, commit só dos próprios caminhos; todo agente de escrita em Opus xhigh.
 
-## 7. O que pode dar errado
+## 8. O que pode dar errado
 
-Os riscos R1 a R8 de `04` (labirinto que cansa, confusão de nível, volta chata, mestre sobrecarregado, grupo dividido, peso na máquina, relógio punitivo, fila indiana). Dois a mais deste plano:
+Os riscos R1 a R8 de `04` (labirinto que cansa, confusão de nível, volta chata, mestre sobrecarregado, grupo dividido, peso na máquina, relógio punitivo, fila indiana). Mais estes, do conselho:
 
-- **Escopo:** código, arte e mapa juntos é muita coisa. Por isso as fases têm aceite e commit; o trecho opcional (D10) só entra depois de a F4 passar.
-- **Eu não jogo:** as provas dizem que dá para resolver e que roda bem; só o dono diz se é divertido. Por isso a F5 é o teste que decide.
-
-## 8. Perguntas que ficam para o dono (já com a resposta do Claude)
-
-1. Tamanho de 180 x 120? Sim, salvo a F0 reprovar.
-2. Relógio à vista dos jogadores? Sim.
-3. Zerar o relógio arrasta o Tri para a grade? Sim.
-4. O jogador gira a roda, com "perguntar ao mestre"? Sim.
-5. Fazer a lacuna 1 antes de construir? Sim.
-6. Saída pelo poço para a cidade? Sim.
+- **O dono é o mestre:** quem conhece a solução não mede a dúvida de quem joga. Por isso a fatia é jogada com o grupo.
+- **A arte por código:** o maior risco de retrabalho; por isso nada de arte antes do sim e uma amostra por vez.
+- **Mestre sobrecarregado:** por isso a cola de uma página e as ligações à mão limitadas a 2 válvulas na fatia.
+- **Escopo:** nenhuma fase começa sem a anterior passar no aceite.
