@@ -155,6 +155,12 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
         - a sala nunca passa de 2 vezes o maior quarto;
         - o quarto nunca fica abaixo do mínimo da riqueza;
         - o gerador da 31x15 com mediana de até 600 ms (hoje 1.386).
+      - **P5.2, 19/12 15:58 (hora do `date`): 2 de 3 tentativas usadas, NÃO fechou; código sem commit na árvore.** Decisão do dono (19/12): "casa menor, resto vira quintal" na pobre; até 3 tentativas.
+        - Tentativa 1 (o quintal como cômodo do programa, teto 128): a pobre seguiu 10 de 10 sem planta. Revertida.
+        - Tentativa 2 (a casa na frente, o fundo do lote de parede a parede vira o quintal; sobra da pobre até 4 privados e 2 despensas; o fundo do T encosta na barra; sem o corredor reto da casa de 400 casas para cima): a pobre medieval passou a 10 de 10 com planta, 4 ou mais em 10, 33 ms.
+        - Verde (robô das plantas, 10 sementes, falhas todas 0): 0 cômodos acima de 1,5 vez o ideal (o quintal da sobra fica fora), 0 salas acima de 2 vezes o maior quarto, 0 quartos abaixo do mínimo; móveis (10 sementes): 95,9% na régua, anexos 0 acima de 40%, 0 repetidos, 0 salas menores.
+        - SOBROU: 31x15 pobre moderna 10 de 10 sem planta (o banheiro de teto 12 não cobre a fundura da faixa dos privados, a pendência do P3a); 31x15 média moderna 5 de 10 sem planta e 2,1 s de mediana; rica moderna 760 ms (máquina carregada: a 10x8 deu 127 ms, antes 46). Sem planta no total 13%, a meta é 1%. A folha `p5-folha.png` não regerou (a casa 4, a pobre moderna, sem planta em 10 vezes); ficou a de 18/12.
+        - Próximo passo pedido ao dono: o quintal também na média (hoje só a pobre, pela decisão) ou a estratégia nova do P3b para o banheiro do moderno.
       - A volta 3 é a última.
   - **Ok do dono + pedido novo, 17/12 21:41 (hora do `date`), literal:** "Sim faz um prototipo, outra coisa hoje as salas são só salas como se fossem casa de 1 andar, tem como fazer salas que parecem predios? pode fazer no prototipo tambem". Protótipo em `docs/design/imersao/populacao/` (designer-opus), com a aba População e a sala-prédio (andares, fachada, telhado); passa pelo conselho (máx. 3 voltas) antes de ir ao dono.
 
