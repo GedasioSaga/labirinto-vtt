@@ -2,7 +2,7 @@
 
 Pesquisa de 19/12/2026 (fase 1 do esgoto grande, só leitura). Junta (1) como esgotos de verdade são construídos e operados, (2) como jogos e masmorras de mesa montam labirintos complexos com água, comportas e válvulas, e (3) uma **estrutura proposta** para o esgoto do dono, ainda sem desenho de mapa.
 
-Lido antes de fechar a estrutura: `01-mecanicas.md` (o que o app já faz e as lacunas), `03-referencias-mapas.md` §6 (cisterna de pilares e comporta-mestra) e `05-esgoto-do-dono.md` (o mapa dele, 123 x 64 casas). Este documento **não repete** os três: cita-os quando usa uma conclusão deles e discorda com argumento onde é o caso (§3.9).
+Lido antes de fechar a estrutura: `01-mecanicas.md` (o que o app já faz e as lacunas), `03-referencias-mapas.md` §6 (cisterna de pilares e comporta-mestra), `05-esgoto-do-dono.md` (o mapa dele, 123 x 64 casas) e `06-referencias-do-dono.md` (os 5 mapas que ele mandou; ajustes na §3.10). Este documento **não repete** os três: cita-os quando usa uma conclusão deles e discorda com argumento onde é o caso (§3.9).
 
 Escala do Labirinto: **1 casa = 1,5 m**. "PALPITE" marca o que vem de fonte fraca, de trecho de busca que não abri, ou de cálculo meu.
 
@@ -175,7 +175,7 @@ Setor C, a casa das máquinas. Real (§1.4): o gás junta nas partes baixas e **
 ### 3.8 Régua de complexidade (contada no esquema da §3.4)
 
 - **Laços reais: 4** (H-A-B-C-H; H-C-D-H pelo leito; H-B-D-H pela grade; A-cidade-Castelo-H pela superfície).
-- **Bifurcações com escolha: ~12** (3 no hub, 4 em A, 2 em B, 3 em C).
+- **Bifurcações com escolha: ~12** (3 no hub, 4 em A, 2 em B, 3 em C), **~16 com a grade 3 x 3** da §3.10, que também soma laços internos (não contados acima).
 - **Gargalo duro: 1** (bolsão do Tri) com 3 soluções.
 - **Becos: 3**, todos com prêmio.
 - Alvo de sessão de 3 a 4 h com 4 a 6 jogadores: **12 a 18 lugares com conteúdo**, não mais (PALPITE de experiência de mesa, sem fonte). O mapa grande serve ao espaço; a contagem de lugares é o que pesa no tempo.
@@ -189,6 +189,20 @@ O `03-referencias-mapas.md` §6.2/6.3 propõe: quem **fecha** a comporta-mestra 
 - O cabo de guerra (drenar B ajuda e custa, o desvio alivia, a Grande Comporta congela) dá escolha com consequência sem punir a ignorância.
 
 Fica do 03: a cisterna como "chefe" do mapa e a roda da comporta guardada longe (lá, o nicho das alavancas; aqui, a casa das máquinas em C).
+
+### 3.10 Ajustes depois dos 5 mapas do dono (`06-referencias-do-dono.md`)
+
+Os mapas que ele mandou batem com o esgoto real da §1 e mudam o desenho em 7 pontos:
+
+1. **Malha com poço redondo nas junções:** vale no setor A e no coletor de B. Cada cruzamento importante tem um poço redondo, que serve de marco, de bifurcação de Melan e de lugar do poço de visita (Paris: 1 a cada ~33 casas). Fica mais laço e menos árvore, o princípio 1.
+2. **Anel de canal em volta da sala:** o **bolsão do Tri fica dentro de um anel de água** que sai da cisterna. Para chegar a ele é preciso atravessar a água: nadar, esperar a drenagem ou usar a tábua de ponte. O "só passa depois de drenar" do dono ganha forma. Um segundo anel, em A, cerca o acampamento (item 6).
+3. **Câmara de máquina:** já é o setor C. Ganha o painel "qual canal está aberto" da imagem 5. Junto com os manômetros do hub, é a legibilidade do princípio 5.
+4. **Grade de câmaras (o labirinto dentro do labirinto):** proponho **3 x 3 em vez de 4 x 4**, no setor C, entre os fundos (onde chega a ponte baixa) e a sala da roda. São 9 câmaras e 4 comportas de duas posições (16 combinações), e o painel da casa das máquinas mostra o estado. A 4 x 4 tem 16 câmaras e daria umas 9 a 12 comportas: em sessão de 3 a 4 h, com o mestre mexendo cada comporta na mão (lacuna 1 ainda aberta), toma a sessão (PALPITE de mesa). A grade é **trava mole**: o sifão e a porta emperrada continuam como outras rotas (princípio 7). É a pergunta 6.
+5. **Rocha de 50 a 65%:** em 180 x 120 isso dá ~7.500 a 10.800 casas de túnel, canal e sala. Labirinto tem parede. Isso corrige o "quase sem paredes" do mapa dele (`05`) e ajuda a máquina (R6): menos água e gás para desenhar.
+6. **Lugar de tema diferente e ponto de vida:** um **acampamento de égoutiers** em A, com luz quente e anel de água em volta. Alguém dá a dica nível 3 (§4) e vende corda ou máscara. A **caverna de fungos** da imagem 7 entra como borda natural da cisterna em D: a água que sai pela comporta-mestra cai no rio subterrâneo por ali.
+7. **Luz que guia:** verde frio nos canais (já é a névoa verde do dono), quente nas salas seguras (acampamento, sala da roda, plataforma do Tri). A cor diz onde está a água e onde está o abrigo, sem placa. E há **três escalas de passagem**, como no real: canal (coletor de 2 a 3 casas), galeria seca de 2 casas (só andável na Baixa) e cano de rastejar de 1 casa (o esgoto local de Londres, ~0,9 m), este só como atalho secreto curto.
+
+Nada disso muda o laço da §3.4: entra dentro dele.
 
 ---
 
@@ -251,7 +265,7 @@ Leitura: **a lacuna 1 (M) destrava 4 das 8 linhas.** Sem nenhuma, o esgoto já s
 3. **Se o relógio zerar, o Tri morre ou é arrastado para a grade (resgate mais caro)?** Recomendo arrastado: a sessão continua, e com mais drama.
 4. **O jogador mexe nas comportas pela roda ou válvula, com "perguntar ao mestre"?** Recomendo sim (é a mesma pergunta 1 do `01-mecanicas.md`); muda a decisão de 14/12.
 5. **Fazemos a lacuna 1 (estado mexe na água) antes de construir?** Recomendo sim: custo M e tira do mestre 4 das 8 ligações na mão.
-6. **Por onde se sai:** poço de visita para a cidade (cena nova) ou de volta ao Castelo? Recomendo o poço para a cidade, com o bueiro de A como volta ao Castelo.
+6. **A grade de câmaras de religar comportas: 3 x 3 ou 4 x 4?** Recomendo 3 x 3 (9 câmaras, 4 comportas), pelo tempo de sessão e pelo trabalho do mestre (§3.10). A saída fica como decisão do Claude: poço de visita para a cidade, com o bueiro de A como volta ao Castelo.
 
 ---
 
