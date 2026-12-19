@@ -3,8 +3,11 @@ import { tracosDoGlifo } from '../../lib/mobilia'
 import { mobiliarSala, type PedidoDoInterior, type RecusaDoInterior } from '../../regras/interior/aplicar'
 import { objetosDoComodo, tirarOsSoltos, type ListasDeFora } from '../../regras/interior/citados'
 import { faixaLivre, type OpcoesDaFaixa } from '../../regras/interior/faixaLivre'
-import { doQuadroAoMundo, gradeDaSala, noQuadro } from '../../regras/interior/gradeDaSala'
+import { doQuadroAoMundo, gradeDaSala, noQuadro, type GradeDaSala } from '../../regras/interior/gradeDaSala'
 import { MODELOS_DE_INTERIOR, modeloDeInterior, type ModeloDeInterior, type PapelDaPeca } from '../../regras/interior/modelos'
+import { aplicarPlanta, type PedidoDeAplicar } from '../../regras/interior/planta/aplicarPlanta'
+import { casasDaArestaNaGrade, type PlantaGerada } from '../../regras/interior/planta/gerador'
+import { NIVEL_DO_USO, type UsoDoComodo } from '../../regras/interior/planta/programa'
 import { todasAsVariantes, VARIANTE_DE_BASE, varianteDoModelo } from '../../regras/interior/variantes'
 import type { MapData, Prop, RegionPoint, TipoMobilia } from '../../types/map'
 
@@ -206,6 +209,14 @@ export function nomeDaVariante(modelo: ModeloDeInterior, id: string | undefined)
   return variante.id === VARIANTE_DE_BASE ? null : variante.nome
 }
 
+/** A peça do mapa como a miniatura a pinta. */
+function pecaDaMiniatura(p: Prop, tom: TomDaPeca): PecaDaMiniatura {
+  return { id: p.id, x: p.x, y: p.y, giro: p.rotation ?? 0, largura: p.width, altura: p.height, tom, chao: ehMovelDoChao(p.mobilia), glifo: glifoDe(p) }
+}
+
+/** O de chão primeiro: o tapete fica por baixo da mesa, como no mapa. */
+const deChaoPrimeiro = (pecas: PecaDaMiniatura[]): PecaDaMiniatura[] => pecas.sort((a, b) => Number(b.chao) - Number(a.chao))
+
 /** O desenho de um modelo nesta sala: o clique simulado, sem store. A mesma vez e as mesmas opções dão o mesmo. */
 export function desenhoDaMiniatura(map: MapData, pedido: PedidoDoInterior): DesenhoDaMiniatura {
   let n = 0
@@ -217,21 +228,99 @@ export function desenhoDaMiniatura(map: MapData, pedido: PedidoDoInterior): Dese
   }
   const postos = new Set(resultado.postos)
   const tons = tonsGuardados(modelo)
-  const pecas = objetosDoComodo(resultado.map, sala).map(
-    (p): PecaDaMiniatura => ({
-      id: p.id,
-      x: p.x,
-      y: p.y,
-      giro: p.rotation ?? 0,
-      largura: p.width,
-      altura: p.height,
-      tom: postos.has(p.id) ? ((p.mobilia === undefined ? undefined : tons.get(p.mobilia)) ?? 'guardar') : 'fica',
-      chao: ehMovelDoChao(p.mobilia),
-      glifo: glifoDe(p),
-    }),
+  const pecas = deChaoPrimeiro(
+    objetosDoComodo(resultado.map, sala).map((p) => pecaDaMiniatura(p, postos.has(p.id) ? ((p.mobilia === undefined ? undefined : tons.get(p.mobilia)) ?? 'guardar') : 'fica')),
   )
-  // O de chão primeiro: o tapete fica por baixo da mesa, como no mapa.
-  pecas.sort((a, b) => Number(b.chao) - Number(a.chao))
   const zonas = resultado.zonas?.map((z) => pontos(z.cantos))
   return { pecas, postas: resultado.postos.length, faltou: resultado.faltou.length, variante: nomeDaVariante(modelo, resultado.variante), recusa: null, ...(zonas === undefined ? {} : { zonas }) }
+}
+
+/*
+ * A PLANTA DA CASA NA MINIATURA (Cidade viva, parte 5, P7a): o pintor da folha do P5 (`planta.folhaP5.test.ts`, que o
+ * dono leu como casa). O chão de cada cômodo pelo nível (cinza o corredor e a entrada, azul quarto e banho, amarelo a
+ * sala, bege o resto), as paredes de dentro como linha e as portas de dentro, a aberta laranja e a fechada vermelha. O
+ * traçado sai na hora, da planta na grade; os móveis vêm depois, da planta aplicada de mentira (`aplicarPlanta` sobre a
+ * casa sem a planta, a mesma que a store refaz).
+ */
+
+/** O tom do chão de um cômodo na miniatura da planta. */
+export type ChaoDaPlanta = 'circulacao' | 'sala' | 'privado' | 'servico'
+
+/** A ordem de pintura dos chãos: um caminho por tom. */
+const CHAOS_DA_PLANTA: readonly ChaoDaPlanta[] = ['servico', 'sala', 'privado', 'circulacao']
+
+/** O chão pelo uso: a circulação à parte; o resto pelo nível do §2.2 (0 sala, 1 serviço, 2 privado). */
+export function chaoDoUso(uso: UsoDoComodo): ChaoDaPlanta {
+  if (uso === 'corredor' || uso === 'hall') return 'circulacao'
+  const nivel = NIVEL_DO_USO[uso]
+  return nivel === 0 ? 'sala' : nivel === 2 ? 'privado' : 'servico'
+}
+
+export interface TracadoDaPlanta {
+  /** O chão dos cômodos, um caminho SVG por tom (os tons sem cômodo não vêm). */
+  readonly chaos: readonly { readonly tom: ChaoDaPlanta; readonly caminho: string }[]
+  /** As paredes de dentro, sem as portas, num caminho só. */
+  readonly paredes: string
+  readonly portasAbertas: string
+  readonly portasFechadas: string
+}
+
+/** O canto (coluna, linha) da grade, no mundo. */
+const cantoNoMundo = (g: GradeDaSala, coluna: number, linha: number): RegionPoint => doQuadroAoMundo(g.quadro, noQuadro(g, coluna, linha))
+
+const ponto = (p: RegionPoint): string => `${umaCasa(p.x)} ${umaCasa(p.y)}`
+
+/** A aresta da grade (`arestaDaGrade`) como segmento SVG no mundo: a divisa entre as duas casas. */
+function segmentoDaAresta(g: GradeDaSala, chave: number): string {
+  const [a, b] = casasDaArestaNaGrade(g.colunas, chave)
+  const c = a % g.colunas
+  const l = Math.floor(a / g.colunas)
+  const [de, ate] = b === a + 1 ? [cantoNoMundo(g, c + 1, l), cantoNoMundo(g, c + 1, l + 1)] : [cantoNoMundo(g, c, l + 1), cantoNoMundo(g, c + 1, l + 1)]
+  return `M${ponto(de)}L${ponto(ate)}`
+}
+
+/** O traçado da planta na grade em que ela nasceu: os chãos por tom (uma fita por linha de casas), as paredes e as portas. */
+export function tracadoDaPlanta(g: GradeDaSala, planta: PlantaGerada): TracadoDaPlanta {
+  const tomDaCasa = new Int8Array(g.colunas * g.linhas).fill(-1)
+  for (const cm of planta.comodos) {
+    const tom = CHAOS_DA_PLANTA.indexOf(chaoDoUso(cm.comodo.uso))
+    for (const i of cm.casas) if (i >= 0 && i < tomDaCasa.length) tomDaCasa[i] = tom
+  }
+  const caminhos = CHAOS_DA_PLANTA.map(() => '')
+  for (let l = 0; l < g.linhas; l += 1) {
+    let c = 0
+    while (c < g.colunas) {
+      const tom = tomDaCasa[l * g.colunas + c]
+      let fim = c + 1
+      while (fim < g.colunas && tomDaCasa[l * g.colunas + fim] === tom) fim += 1
+      if (tom >= 0) {
+        const cantos = [cantoNoMundo(g, c, l), cantoNoMundo(g, fim, l), cantoNoMundo(g, fim, l + 1), cantoNoMundo(g, c, l + 1)]
+        caminhos[tom] += `M${cantos.map(ponto).join('L')}Z`
+      }
+      c = fim
+    }
+  }
+  const daPorta = new Set(planta.portas.flatMap((p) => p.arestas))
+  const juntar = (arestas: readonly number[]): string => arestas.map((a) => segmentoDaAresta(g, a)).join('')
+  return {
+    chaos: CHAOS_DA_PLANTA.map((tom, k) => ({ tom, caminho: caminhos[k] })).filter((ch) => ch.caminho.length > 0),
+    paredes: juntar(planta.paredes.filter((a) => !daPorta.has(a))),
+    portasAbertas: juntar(planta.portas.filter((p) => p.aberta).flatMap((p) => p.arestas)),
+    portasFechadas: juntar(planta.portas.filter((p) => !p.aberta).flatMap((p) => p.arestas)),
+  }
+}
+
+/**
+ * Os móveis da planta nesta casa: a planta aplicada sobre a casa sem a planta (`base`, na `grade` da geração), como a
+ * store faz no clique. O que já estava na casa e fica vem apagado (`fica`).
+ */
+export function desenhoDaPlanta(base: MapData, grade: GradeDaSala, planta: PlantaGerada, pedido: PedidoDeAplicar): DesenhoDaMiniatura {
+  let n = 0
+  const aplicada = aplicarPlanta(base, grade, planta, pedido, () => `miniatura-${(n += 1)}`)
+  const sala = base.regions.find((r) => r.id === grade.salaId)
+  if (aplicada === null || sala === undefined) return { pecas: [], postas: 0, faltou: 0, variante: null, recusa: 'sem-sala' }
+  const ficam = objetosDoComodo(base, sala).map((p) => pecaDaMiniatura(p, 'fica'))
+  const postas = aplicada.moveis.map((p) => pecaDaMiniatura(p, 'guardar'))
+  const faltou = aplicada.comodos.reduce((soma, c) => soma + c.arranjo.faltou.length, 0)
+  return { pecas: deChaoPrimeiro([...ficam, ...postas]), postas: postas.length, faltou, variante: null, recusa: null }
 }

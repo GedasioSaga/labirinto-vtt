@@ -1,0 +1,373 @@
+import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react'
+import type { CitadoQueFicou } from '../../regras/interior/citados'
+import type { PlantaGerada, RecusaDaPlanta } from '../../regras/interior/planta/gerador'
+import type { TipoDeCasa } from '../../regras/interior/planta/programa'
+import { useMapStore } from '../../stores/mapStore'
+import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
+import { listasDeFora } from './apoioDaEscolha'
+import { AvisoDosCitados } from './AvisoDosCitados'
+import type { DesenhoDaMiniatura, PlantaDaSala, TracadoDaPlanta } from './desenhoDaMiniatura'
+import { escolhaLembrada, lembrarEscolha } from './escolhaLembrada'
+import { LegendaDaMiniatura, MiniaturaDoArranjo } from './MiniaturaDoArranjo'
+import { casaTemPlanta, motivoDaCasa, novaChaveDaPlanta, paredesNoMapa, paredesNoTopo, type EscolhaDaPlanta } from './plantasDaCasa'
+import * as P from './rotulosDaPlanta'
+import * as R from './rotulosDoInterior'
+import { usePlantasDaCasa } from './usePlantasDaCasa'
+import './interior.css'
+
+/*
+ * A PLANTA DA CASA, A TELA MÍNIMA (Cidade viva, parte 5, P7a; plano `docs/planos/cidade-viva/PARTE-5-PLANTA.md` §6 e
+ * a volta 3 do conselho): Época e Riqueza no topo, o Tipo (só a Casa de família por enquanto), a grade "Planta 1" a
+ * "Planta N" com a frase de cada uma, e as ações. Cada planta posta é um passo do Ctrl+Z (`porPlanta`, com uma chave
+ * por planta); "Outros móveis" emenda no passo dela; "Voltar à planta anterior" é o Ctrl+Z enquanto o passo da planta
+ * for o último; "Tirar a planta" vale em qualquer dia e tira só o que a planta pôs.
+ *
+ * A tela lembra as plantas que pôs nesta escolha (uma pilha, a do topo é a da casa agora). O Ctrl+Z do teclado também
+ * conta: a planta cujas paredes saíram do mapa sai da pilha.
+ */
+
+/** Uma planta que esta escolha pôs. */
+interface PlantaPosta {
+  /** A chave do passo dela no Ctrl+Z (`planta:<sala>:<n>`): "Outros móveis" emenda nela. */
+  readonly chave: string
+  readonly planta: PlantaGerada
+  /** O índice no conjunto dela: "Planta 2" é o 1. */
+  readonly indice: number
+  readonly chaveDoConjunto: string
+  readonly escolha: EscolhaDaPlanta
+  /** As paredes que ela pôs (as portas inclusive): dizem se ela ainda está no mapa e se o passo dela é o último. */
+  readonly paredes: readonly string[]
+  /** A vez dos móveis: 1 = os do clique na planta; cada "Outros móveis" passa à seguinte. */
+  readonly vezDosMoveis: number
+  /** A casa já tinha planta antes desta: o Ctrl+Z volta a ela, não à casa vazia. */
+  readonly antesTinhaPlanta: boolean
+}
+
+interface Props {
+  salaId: string
+  onFechar: () => void
+}
+
+/** O tipo da tela no P7a: só a Casa de família (os outros 4 entram no P7b). */
+const TIPOS_DA_TELA: readonly TipoDeCasa[] = ['familia']
+const PRIMEIRA_VEZ = 1
+
+export function PlantaDaCasa({ salaId, onFechar }: Props) {
+  const [epoca, setEpoca] = useState<Epoca>(() => escolhaLembrada().epoca)
+  const [padrao, setPadrao] = useState<PadraoDaZona>(() => escolhaLembrada().padrao)
+  const [tipo] = useState<TipoDeCasa>(TIPOS_DA_TELA[0])
+  const [vez, setVez] = useState(PRIMEIRA_VEZ)
+  const escolha = useMemo<EscolhaDaPlanta>(() => ({ tipo, epoca, padrao }), [tipo, epoca, padrao])
+  const tela = usePlantasDaCasa(salaId, escolha, vez)
+  const [postas, setPostas] = useState<readonly PlantaPosta[]>([])
+  const [nota, setNota] = useState<string | null>(null)
+  const [ficaram, setFicaram] = useState<readonly CitadoQueFicou[]>([])
+  const topo = postas.length === 0 ? undefined : postas[postas.length - 1]
+
+  const regions = useMapStore((s) => s.map.regions)
+  const walls = useMapStore((s) => s.map.walls)
+  const grid = useMapStore((s) => s.map.grid)
+  const temPlanta = useMapStore((s) => casaTemPlanta(s.map, salaId))
+  // O Ctrl+Z (o do teclado também) levou as paredes da planta do topo: ela sai da pilha e a anterior volta a valer.
+  const topoNoMapa = useMapStore((s) => topo === undefined || paredesNoMapa(s.map, topo.paredes))
+  const podeVoltar = useMapStore((s) => topo !== undefined && paredesNoTopo(s.past, s.map, topo.paredes))
+  useEffect(() => {
+    if (!topoNoMapa) setPostas((antes) => antes.slice(0, -1))
+  }, [topoNoMapa])
+
+  const idDaEpoca = useId()
+  const idDoPadrao = useId()
+  const idDoTipo = useId()
+  const idDaDicaDoTipo = useId()
+  const idDasPlantas = useId()
+  const idDoVoltar = useId()
+  const idDoTirar = useId()
+
+  const sala = regions.find((r) => r.id === salaId)
+  const motivo = useMemo(
+    () => (sala === undefined || tela.casa === null ? null : motivoDaCasa({ regions, walls, grid }, sala, tela.casa, escolha)),
+    [sala, tela.casa, regions, walls, grid, escolha],
+  )
+  if (sala === undefined) return null
+
+  const { conjunto } = tela
+  const marcada = topo !== undefined && conjunto !== null && topo.chaveDoConjunto === conjunto.chave ? topo.indice : null
+
+  const porPlanta = (indice: number) => {
+    const planta = conjunto?.plantas[indice]
+    if (conjunto === null || planta === undefined || indice === marcada) return
+    const chave = novaChaveDaPlanta(salaId)
+    const antesTinhaPlanta = casaTemPlanta(useMapStore.getState().map, salaId)
+    const resultado = useMapStore.getState().porPlanta({ salaId, planta, epoca: conjunto.escolha.epoca, padrao: conjunto.escolha.padrao, fora: listasDeFora() }, chave)
+    // `null`: a camada Paredes, Portas ou Objetos recusou (a store já mostrou o aviso com o botão que libera).
+    if (resultado === null) return setNota(P.CAMADA_RECUSOU)
+    if (resultado.recusa !== undefined) return setNota(P.RECUSA_DA_STORE[resultado.recusa])
+    setPostas((antes) => [...antes, { chave, planta, indice, chaveDoConjunto: conjunto.chave, escolha: conjunto.escolha, paredes: resultado.paredes, vezDosMoveis: 1, antesTinhaPlanta }])
+    setFicaram(resultado.ficaram)
+    setNota(null)
+  }
+
+  const outrosMoveis = () => {
+    if (topo === undefined || !topoNoMapa) return
+    const vezDosMoveis = topo.vezDosMoveis + 1
+    const pedido = { salaId, planta: topo.planta, epoca: topo.escolha.epoca, padrao: topo.escolha.padrao, fora: listasDeFora(), vez: vezDosMoveis }
+    const resultado = useMapStore.getState().outrosMoveis(pedido, topo.chave)
+    if (resultado === null) return setNota(P.CAMADA_DOS_MOVEIS_RECUSOU)
+    if (resultado.recusa !== undefined) return setNota(P.RECUSA_DA_STORE[resultado.recusa])
+    setPostas((antes) => antes.map((p, i) => (i === antes.length - 1 ? { ...p, vezDosMoveis } : p)))
+    if (resultado.ficaram.length > 0) setFicaram(resultado.ficaram)
+    setNota(P.OUTROS_MOVEIS_POSTOS)
+  }
+
+  const voltar = () => {
+    if (!podeVoltar) return
+    useMapStore.getState().undo()
+    setNota(null)
+    setFicaram([])
+  }
+
+  const tirar = () => {
+    const resultado = useMapStore.getState().tirarAPlanta(salaId, { fora: listasDeFora() })
+    if (resultado === null) return setNota(P.CAMADA_RECUSOU)
+    setPostas([])
+    setFicaram(resultado.ficaram)
+    setNota(P.textoDoTirar(resultado.paredesTiradas.length, resultado.paredesQueFicaram.length, resultado.moveisTirados.length))
+  }
+
+  const trocarEpoca = (nova: Epoca) => {
+    setEpoca(nova)
+    lembrarEscolha({ epoca: nova })
+  }
+  const trocarPadrao = (novo: PadraoDaZona) => {
+    setPadrao(novo)
+    lembrarEscolha({ padrao: novo })
+  }
+
+  const naPrimeira = postas.length === 1 && topo !== undefined && !topo.antesTinhaPlanta
+  const status =
+    topo === undefined || !topoNoMapa
+      ? null
+      : marcada !== null
+        ? P.textoDaPlantaPosta(topo.escolha.tipo, topo.indice + 1, topo.planta.comodos.map((c) => c.comodo.uso))
+        : P.textoDaPlantaDeAntes(topo.escolha.tipo, topo.planta.comodos.map((c) => c.comodo.uso))
+
+  return (
+    <div className="lb-interior lb-planta">
+      <p className="lb-field__hint">{P.DICA_ABERTA}</p>
+      <div className="lb-field">
+        <span id={idDaEpoca} className="lb-label">
+          {R.ROTULO_DA_EPOCA}
+        </span>
+        <div className="lb-seg" role="radiogroup" aria-labelledby={idDaEpoca}>
+          {R.EPOCAS.map((e) => (
+            <button key={e} type="button" role="radio" aria-checked={epoca === e} className="lb-seg__option" onClick={() => trocarEpoca(e)}>
+              {R.NOME_DA_EPOCA[e]}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="lb-field">
+        <span id={idDoPadrao} className="lb-label">
+          {R.ROTULO_DO_PADRAO}
+        </span>
+        <div className="lb-seg" role="radiogroup" aria-labelledby={idDoPadrao}>
+          {R.PADROES.map((p) => (
+            <button key={p} type="button" role="radio" aria-checked={padrao === p} className="lb-seg__option" onClick={() => trocarPadrao(p)}>
+              {R.NOME_DO_PADRAO[p]}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="lb-field">
+        <span id={idDoTipo} className="lb-label">
+          {P.ROTULO_DO_TIPO}
+        </span>
+        <div className="lb-seg" role="radiogroup" aria-labelledby={idDoTipo} aria-describedby={idDaDicaDoTipo}>
+          {TIPOS_DA_TELA.map((t) => (
+            <button key={t} type="button" role="radio" aria-checked={tipo === t} className="lb-seg__option">
+              {P.NOME_DO_TIPO[t]}
+            </button>
+          ))}
+        </div>
+        <p id={idDaDicaDoTipo} className="lb-field__hint">
+          {P.DICA_DO_TIPO}
+        </p>
+      </div>
+
+      {motivo !== null ? (
+        <p className="lb-planta__motivo">{P.MOTIVO_DO_BOTAO[motivo]}</p>
+      ) : (
+        <div className="lb-field">
+          <div className="lb-section__row">
+            <span id={idDasPlantas} className="lb-label">
+              {P.ROTULO_DAS_PLANTAS}
+            </span>
+            <button type="button" className="lb-btn lb-btn--compact" disabled={conjunto === null} onClick={() => setVez((v) => v + 1)}>
+              {P.MAIS_PLANTAS}
+            </button>
+          </div>
+          <GradeDasPlantas
+            idDoRotulo={idDasPlantas}
+            sala={tela.sala}
+            plantas={conjunto?.plantas ?? []}
+            tracados={conjunto?.tracados ?? []}
+            moveis={tela.moveis}
+            marcada={marcada}
+            desenhando={tela.desenhando}
+            vazia={conjunto !== null && conjunto.plantas.length === 0 && !tela.desenhando}
+            recusa={conjunto?.recusa ?? null}
+            onEscolher={porPlanta}
+            onTentarDeNovo={() => setVez((v) => v + 1)}
+          />
+        </div>
+      )}
+
+      <div className="lb-interior__status" role="status">
+        {status !== null && <p className="lb-interior__posto">{status}</p>}
+        {nota !== null && <p className="lb-field__hint">{nota}</p>}
+      </div>
+      <AvisoDosCitados ficaram={ficaram} />
+
+      {topo !== undefined && (
+        <div className="lb-planta__acoes">
+          <div className="lb-interior__acoes">
+            <button type="button" className="lb-btn" disabled={!topoNoMapa} onClick={outrosMoveis}>
+              {P.OUTROS_MOVEIS}
+            </button>
+            <button type="button" className="lb-btn" disabled={!podeVoltar} aria-describedby={podeVoltar ? undefined : idDoVoltar} onClick={voltar}>
+              {naPrimeira ? P.VOLTAR_A_VAZIA : P.VOLTAR_A_ANTERIOR}
+            </button>
+          </div>
+          {!podeVoltar && (
+            <p id={idDoVoltar} className="lb-field__hint lb-planta__porque">
+              {P.VOLTAR_DESLIGADO}
+            </p>
+          )}
+        </div>
+      )}
+      {temPlanta && (
+        <div className="lb-planta__tirar">
+          <button type="button" className="lb-btn" aria-describedby={idDoTirar} onClick={tirar}>
+            {P.TIRAR}
+          </button>
+          <p id={idDoTirar} className="lb-field__hint lb-field__hint--fixa">
+            {P.DICA_DO_TIRAR}
+          </p>
+        </div>
+      )}
+      <button type="button" className="lb-btn lb-btn--ghost" onClick={onFechar}>
+        {P.FECHAR}
+      </button>
+    </div>
+  )
+}
+
+interface PropsDaGrade {
+  idDoRotulo: string
+  sala: PlantaDaSala | null
+  plantas: readonly PlantaGerada[]
+  tracados: readonly TracadoDaPlanta[]
+  moveis: ReadonlyMap<number, DesenhoDaMiniatura>
+  marcada: number | null
+  desenhando: boolean
+  /** O gerador não deu planta nesta vez: o estado vazio, com "Tentar de novo" (nunca uma grade vazia muda). */
+  vazia: boolean
+  recusa: RecusaDaPlanta | null
+  onEscolher: (indice: number) => void
+  onTentarDeNovo: () => void
+}
+
+
+/** A grade "Plantas": a miniatura de cada planta nesta casa e a frase dela; antes da 1ª, a linha de espera. */
+function GradeDasPlantas({ idDoRotulo, sala, plantas, tracados, moveis, marcada, desenhando, vazia, recusa, onEscolher, onTentarDeNovo }: PropsDaGrade) {
+  if (vazia) {
+    const texto = recusa === null || recusa === 'semArrumacao' ? P.SEM_PLANTA : P.RECUSA_DO_GERADOR[recusa]
+    return (
+      <div className="lb-planta__vazia">
+        <p className="lb-field__hint">{texto}</p>
+        {(recusa === null || recusa === 'semArrumacao') && (
+          <button type="button" className="lb-btn" onClick={onTentarDeNovo}>
+            {P.TENTAR_DE_NOVO}
+          </button>
+        )}
+      </div>
+    )
+  }
+  if (plantas.length === 0) {
+    return (
+      <p className="lb-field__hint lb-planta__espera" aria-busy={desenhando}>
+        {P.DESENHANDO}
+      </p>
+    )
+  }
+  // A moldura de cada miniatura tem a proporção da casa: a 31x15 não encolhe num quadro de 4:3.
+  const proporcao: CSSProperties | undefined = sala === null ? undefined : { aspectRatio: `${sala.caixa.largura} / ${sala.caixa.altura}` }
+  return (
+    <>
+      <div
+        className="lb-seg lb-seg--grid lb-planta__grade"
+        role="radiogroup"
+        aria-labelledby={idDoRotulo}
+        aria-busy={desenhando}
+        data-desenhando={desenhando ? '' : undefined}
+      >
+        {plantas.map((planta, indice) => (
+          <CartaoDaPlanta
+            key={`${indice}:${planta.estrategia}:${planta.espelho ? 'e' : ''}:${planta.semente}`}
+            numero={indice + 1}
+            frase={P.FRASE_DA_PLANTA[planta.estrategia]}
+            comodos={P.listaDosComodos(planta.comodos.map((c) => c.comodo.uso))}
+            marcada={indice === marcada}
+            sala={sala}
+            tracado={tracados[indice] ?? null}
+            desenho={moveis.get(indice) ?? null}
+            proporcao={proporcao}
+            onEscolher={() => onEscolher(indice)}
+          />
+        ))}
+      </div>
+      <LegendaDaMiniatura planta={sala} faixa={null} daPlanta />
+    </>
+  )
+}
+
+interface PropsDoCartao {
+  numero: number
+  frase: string
+  /** "sala, cozinha, 3 quartos, banheiro": o que separa duas plantas da mesma frase. */
+  comodos: string
+  marcada: boolean
+  sala: PlantaDaSala | null
+  tracado: TracadoDaPlanta | null
+  desenho: DesenhoDaMiniatura | null
+  proporcao: CSSProperties | undefined
+  onEscolher: () => void
+}
+
+/** Uma planta: a miniatura (chão, paredes, portas e, quando a fila chegar, os móveis), o nome e a frase. */
+function CartaoDaPlanta({ numero, frase, comodos, marcada, sala, tracado, desenho, proporcao, onEscolher }: PropsDoCartao) {
+  const idDaFrase = useId()
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={marcada}
+      aria-label={P.nomeDaPlanta(numero)}
+      aria-describedby={idDaFrase}
+      className="lb-seg__option lb-interior__cartao lb-planta__cartao"
+      data-pronta={desenho !== null ? '' : undefined}
+      onClick={onEscolher}
+    >
+      <span className="lb-interior__quadro lb-planta__quadro" style={proporcao}>
+        {sala !== null && <MiniaturaDoArranjo planta={sala} desenho={desenho} faixa={null} tracado={tracado} />}
+      </span>
+      <span className="lb-interior__texto lb-planta__texto">
+        <span className="lb-interior__nome">{P.nomeDaPlanta(numero)}</span>
+        <span id={idDaFrase} className="lb-planta__descricao">
+          <span className="lb-interior__variante lb-planta__frase">{frase}</span>
+          {comodos.length > 0 && <span className="lb-planta__comodos">{comodos}</span>}
+        </span>
+      </span>
+    </button>
+  )
+}

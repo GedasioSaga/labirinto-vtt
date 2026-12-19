@@ -1,0 +1,176 @@
+import { useEffect, useMemo, useState } from 'react'
+import { objetosDoComodo } from '../../regras/interior/citados'
+import type { PlantaGerada, RecusaDaPlanta } from '../../regras/interior/planta/gerador'
+import { useMapStore } from '../../stores/mapStore'
+import { listasDeFora } from './apoioDaEscolha'
+import { desenhoDaPlanta, plantaDaSala, tracadoDaPlanta, type DesenhoDaMiniatura, type PlantaDaSala, type TracadoDaPlanta } from './desenhoDaMiniatura'
+import { gerarNaCasa, respostaDoFio, type PedidoDasPlantas, type RespostaDasPlantas } from './geracaoDasPlantas'
+import { assinaturaDaCasa, casaDaPlanta, type CasaDaPlanta, type EscolhaDaPlanta } from './plantasDaCasa'
+import { cancelar, quandoOcioso, type Alca } from './useMiniaturas'
+
+/*
+ * AS PLANTAS NA TELA (P7a): o conjunto sai do worker (`plantas.worker.ts`; meio a um segundo e meio na casa grande) e
+ * os móveis de cada miniatura saem um por quadro ocioso, como em `useMiniaturas.ts`. O chão, as paredes e as portas
+ * aparecem assim que o conjunto chega (são só a grade); os móveis entram depois.
+ *
+ * A casa é a da store sem a planta (`casaDaPlanta`): pôr, trocar ou tirar a planta não muda a assinatura dela, então
+ * nada é gerado de novo a cada clique. Mudou a forma da casa, a porta da rua, o tipo, a época, a riqueza ou a vez: o
+ * pedido é outro, e o de antes (worker inclusive) é cancelado.
+ */
+
+export interface ConjuntoDePlantas {
+  /** A casa e a escolha que geraram o conjunto: a planta posta só é marcada no conjunto dela. */
+  readonly chave: string
+  readonly chaveDaCasa: string
+  readonly escolha: EscolhaDaPlanta
+  readonly plantas: readonly PlantaGerada[]
+  /** O chão, as paredes e as portas de cada planta, na ordem de `plantas`. */
+  readonly tracados: readonly TracadoDaPlanta[]
+  readonly recusa: RecusaDaPlanta | null
+}
+
+export interface PlantasNaTela {
+  readonly casa: CasaDaPlanta | null
+  /** O chão e a porta da rua da casa sem a planta: o fundo de toda miniatura. */
+  readonly sala: PlantaDaSala | null
+  /** O conjunto à vista; durante um pedido novo da mesma casa, o de antes. */
+  readonly conjunto: ConjuntoDePlantas | null
+  /** Um pedido em curso: o conjunto à vista é o de antes, ou falta. */
+  readonly desenhando: boolean
+  /** Os móveis de cada planta do conjunto à vista, pelo índice; o que a fila ociosa ainda não fez falta. */
+  readonly moveis: ReadonlyMap<number, DesenhoDaMiniatura>
+}
+
+/** O worker de verdade; `null` sem `Worker` (teste) ou com o navegador recusando. */
+function abrirWorker(): Worker | null {
+  if (typeof Worker === 'undefined') return null
+  try {
+    // O `new URL(..., import.meta.url)` é o que o Vite reconhece para empacotar o worker à parte.
+    return new Worker(new URL('./plantas.worker.ts', import.meta.url), { type: 'module' })
+  } catch {
+    return null
+  }
+}
+
+/** Gera no worker ou, sem ele, num quadro ocioso da tela. Devolve o cancelar (fecha o worker). */
+function gerar(pedido: PedidoDasPlantas, entregar: (resposta: RespostaDasPlantas | null) => void): () => void {
+  let alca: Alca | null = null
+  const naTela = (): void => {
+    alca = quandoOcioso(() => {
+      alca = null
+      entregar(gerarNaCasa(pedido, () => performance.now()))
+    })
+  }
+  const worker = abrirWorker()
+  if (worker === null) {
+    naTela()
+    return () => {
+      if (alca !== null) cancelar(alca)
+    }
+  }
+  let aberto = true
+  const fechar = (): void => {
+    aberto = false
+    worker.onmessage = null
+    worker.onerror = null
+    worker.terminate()
+  }
+  worker.onmessage = (evento) => {
+    if (!aberto) return
+    fechar()
+    entregar(respostaDoFio(evento.data))
+  }
+  worker.onerror = (evento) => {
+    // O worker que não carrega não cala a tela: a mesma geração roda aqui (mais lenta, mas sai).
+    evento.preventDefault()
+    if (!aberto) return
+    fechar()
+    naTela()
+  }
+  worker.postMessage(pedido)
+  return () => {
+    if (aberto) fechar()
+    if (alca !== null) cancelar(alca)
+  }
+}
+
+interface MoveisDoConjunto {
+  readonly chave: string
+  readonly porIndice: ReadonlyMap<number, DesenhoDaMiniatura>
+}
+
+const SEM_MOVEIS: ReadonlyMap<number, DesenhoDaMiniatura> = new Map()
+
+export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: number): PlantasNaTela {
+  const props = useMapStore((s) => s.map.props)
+  const regions = useMapStore((s) => s.map.regions)
+  const walls = useMapStore((s) => s.map.walls)
+  const grid = useMapStore((s) => s.map.grid)
+  // O mapa entra pelas referências da casa: a ficha que anda não refaz nada.
+  const casa = useMemo(() => casaDaPlanta(useMapStore.getState().map, salaId, listasDeFora()), [salaId, props, regions, walls, grid])
+  const sala = useMemo(() => (casa === null ? null : plantaDaSala(casa.base, salaId)), [casa, salaId])
+  const chaveDaCasa = casa === null ? '' : assinaturaDaCasa(casa)
+  const chave = `${chaveDaCasa}|${escolha.tipo}|${escolha.epoca}|${escolha.padrao}|${vez}`
+  // Os móveis que ficam na casa (os da planta saem na `base`): só eles mudam o que a miniatura mobilia.
+  const daCasa = useMemo(() => {
+    const regiao = casa?.base.regions.find((r) => r.id === salaId)
+    return casa === null || regiao === undefined ? '' : objetosDoComodo(casa.base, regiao).map((p) => `${p.id}@${Math.round(p.x)},${Math.round(p.y)},${p.rotation ?? 0}`).join('|')
+  }, [casa, salaId])
+
+  const [conjunto, setConjunto] = useState<ConjuntoDePlantas | null>(null)
+  const [moveis, setMoveis] = useState<MoveisDoConjunto>({ chave: '', porIndice: SEM_MOVEIS })
+
+  // O pedido: só quando a casa ou a escolha mudam (pôr a planta não muda `chave`).
+  useEffect(() => {
+    const agora = casaDaPlanta(useMapStore.getState().map, salaId, listasDeFora())
+    if (agora === null || agora.entrada === null || !agora.retangular) return undefined
+    const { grade, entrada } = agora
+    const pedido: PedidoDasPlantas = { colunas: grade.colunas, linhas: grade.linhas, dentro: grade.dentro, entrada, tipo: escolha.tipo, epoca: escolha.epoca, padrao: escolha.padrao, casas: agora.casas, vez }
+    return gerar(pedido, (resposta) => {
+      const plantas = resposta?.plantas ?? []
+      setConjunto({
+        chave,
+        chaveDaCasa: assinaturaDaCasa(agora),
+        escolha,
+        plantas,
+        tracados: plantas.map((p) => tracadoDaPlanta(grade, p)),
+        // Resposta torta (pacote velho): para a tela, nenhuma planta saiu.
+        recusa: resposta === null ? 'semArrumacao' : resposta.recusa,
+      })
+    })
+    // `chave` resume a casa e a escolha; o resto é lido na hora em que o pedido sai.
+  }, [chave])
+
+  // Os móveis: uma planta por quadro ocioso, na casa sem a planta de agora.
+  useEffect(() => {
+    if (conjunto === null || casa === null || conjunto.chaveDaCasa !== chaveDaCasa || conjunto.plantas.length === 0) return undefined
+    const { base, grade } = casa
+    const fila = conjunto.plantas.map((planta, indice) => ({ planta, indice }))
+    let viva = true
+    let alca: Alca | null = null
+    const passo = (): void => {
+      alca = null
+      const item = fila.shift()
+      if (!viva || item === undefined) return
+      const desenho = desenhoDaPlanta(base, grade, item.planta, { epoca: conjunto.escolha.epoca, padrao: conjunto.escolha.padrao })
+      setMoveis((antes) => ({ chave: conjunto.chave, porIndice: new Map(antes.chave === conjunto.chave ? antes.porIndice : SEM_MOVEIS).set(item.indice, desenho) }))
+      if (fila.length > 0) alca = quandoOcioso(passo)
+    }
+    alca = quandoOcioso(passo)
+    return () => {
+      viva = false
+      if (alca !== null) cancelar(alca)
+    }
+    // A casa entra pela assinatura e pelos móveis que ficam nela: pôr a planta não refaz as miniaturas.
+  }, [conjunto, chaveDaCasa, daCasa])
+
+  // O conjunto de outra casa não aparece (os índices das casas não valem nela).
+  const aVista = conjunto !== null && conjunto.chaveDaCasa === chaveDaCasa ? conjunto : null
+  return {
+    casa,
+    sala,
+    conjunto: aVista,
+    desenhando: casa !== null && casa.entrada !== null && casa.retangular && (aVista === null || aVista.chave !== chave),
+    moveis: aVista !== null && moveis.chave === aVista.chave ? moveis.porIndice : SEM_MOVEIS,
+  }
+}

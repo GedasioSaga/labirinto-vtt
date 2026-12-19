@@ -16,16 +16,16 @@ const PRAZO_DO_OCIOSO_MS = 600
 /** Sem `requestIdleCallback` (teste, navegador antigo): um passo por quadro. */
 const UM_QUADRO_MS = 16
 
-type Alca = { readonly tipo: 'ocioso'; readonly id: number } | { readonly tipo: 'tempo'; readonly id: ReturnType<typeof setTimeout> }
+export type Alca = { readonly tipo: 'ocioso'; readonly id: number } | { readonly tipo: 'tempo'; readonly id: ReturnType<typeof setTimeout> }
 
-function quandoOcioso(fazer: () => void): Alca {
+export function quandoOcioso(fazer: () => void): Alca {
   if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
     return { tipo: 'ocioso', id: window.requestIdleCallback(fazer, { timeout: PRAZO_DO_OCIOSO_MS }) }
   }
   return { tipo: 'tempo', id: setTimeout(fazer, UM_QUADRO_MS) }
 }
 
-function cancelar(alca: Alca): void {
+export function cancelar(alca: Alca): void {
   if (alca.tipo === 'ocioso') window.cancelIdleCallback(alca.id)
   else clearTimeout(alca.id)
 }

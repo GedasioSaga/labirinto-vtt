@@ -1,0 +1,154 @@
+/**
+ * Os TEXTOS DA PLANTA DA CASA (Cidade viva, parte 5, P7a; plano `docs/planos/cidade-viva/PARTE-5-PLANTA.md` §6): o
+ * botão da ficha Interior, a escolha da planta, o status e as recusas. Só português simples: nada de "treemap",
+ * "grafo" ou "estratégia" na tela (§6, último item).
+ */
+import type { RecusaDaPlanta } from '../../regras/interior/planta/gerador'
+import type { TipoDeCasa, UsoDoComodo } from '../../regras/interior/planta/programa'
+import type { EstrategiaDaPlanta } from '../../regras/interior/planta/rascunho'
+import type { RecusaDaPlantaNaCasa } from '../../stores/mapa/plantaNaCasa'
+import type { MotivoDoBotao } from './plantasDaCasa'
+
+// Os nomes exatos que a jornada (`e2e/planta-jornada.spec.ts`) clica: não mude sem ela.
+export const DIVIDIR = 'Dividir em cômodos'
+export const ROTULO_DAS_PLANTAS = 'Plantas'
+export const MAIS_PLANTAS = 'Mais plantas'
+export const VOLTAR_A_ANTERIOR = 'Voltar à planta anterior'
+export const TIRAR = 'Tirar a planta'
+export const nomeDaPlanta = (n: number): string => `Planta ${n}`
+
+/** O mesmo botão na casa que já tem planta: abre a escolha com ela marcada (§6, ponto de entrada). */
+export const PLANTA_DA_CASA = 'Planta da casa'
+export const OUTROS_MOVEIS = 'Outros móveis'
+export const VOLTAR_A_VAZIA = 'Voltar à casa vazia'
+export const FECHAR = 'Fechar'
+export const TENTAR_DE_NOVO = 'Tentar de novo'
+
+/**
+ * POR QUE O BOTÃO ESTÁ DESLIGADO: a lista única do plano ("O que o mestre faz", item 1, e o fim de §2.2), na ordem em
+ * que a ficha confere. `paredesDeDentro` é só do P7a: a casa com paredes que o mestre desenhou ganha "Cômodos desta
+ * casa" no P7b, e então este motivo sai.
+ */
+export const MOTIVO_DO_BOTAO: Readonly<Record<MotivoDoBotao, string>> = {
+  subSalas: 'A casa já tem sub-salas: use Mobiliar a casa.',
+  naoRetangular: 'Só em casa retangular, por enquanto.',
+  semEntrada: 'Ponha a porta da rua com a ferramenta Porta.',
+  pequena: 'Casa pequena demais para dividir.',
+  paredesDeDentro: 'A casa já tem paredes por dentro: por enquanto, use Mobiliar.',
+}
+
+export const DICA_ABERTA = 'Clique numa planta: a casa ganha paredes, portas e móveis. Clicar noutra troca as paredes.'
+export const ROTULO_DO_TIPO = 'Tipo de casa'
+export const DICA_DO_TIPO = 'Os outros tipos de casa chegam depois.'
+export const NOME_DO_TIPO: Readonly<Record<TipoDeCasa, string>> = {
+  familia: 'Casa de família',
+  umComodo: 'Casa de um cômodo só',
+  mercador: 'Casa do mercador',
+  senhor: 'Casa do senhor',
+  apartamento: 'Apartamento',
+}
+
+/** A frase embaixo de cada planta (§6): o jeito da planta, sem nome técnico. */
+export const FRASE_DA_PLANTA: Readonly<Record<EstrategiaDaPlanta, string>> = {
+  corredorReto: 'Um corredor leva aos quartos',
+  hallCentral: 'Uma entrada pequena no meio, com os quartos atrás',
+}
+
+export const DESENHANDO = 'Desenhando as plantas desta casa…'
+export const SEM_PLANTA = 'Nenhuma planta coube nesta casa desta vez. Tente de novo: cada vez sai outro jeito.'
+/** Ao lado de "Tirar a planta" (volta 3 do conselho). */
+export const DICA_DO_TIRAR = 'Tira só o que a planta pôs, guarda o que você mexeu.'
+/** "Voltar" desligado: o passo da planta deixou de ser o último do Ctrl+Z (volta 3 do conselho). */
+export const VOLTAR_DESLIGADO = 'Só volta enquanto a planta for a última coisa feita no mapa.'
+
+export const CAMADA_RECUSOU = 'A camada Paredes, Portas ou Objetos está travada ou escondida. Destrave e mostre a camada para dividir.'
+export const CAMADA_DOS_MOVEIS_RECUSOU = 'A camada Objetos está travada ou escondida. Destrave e mostre a camada para trocar os móveis.'
+
+export const RECUSA_DA_STORE: Readonly<Record<RecusaDaPlantaNaCasa, string>> = {
+  'sem-sala': 'A casa sumiu do mapa.',
+  'sem-casa': 'Esta sala não vira casa: desenhe-a com a ferramenta Sala.',
+}
+
+/** A recusa do gerador antes de desenhar; `semArrumacao` não está aqui: é o estado vazio, com "Tentar de novo". */
+export const RECUSA_DO_GERADOR: Readonly<Record<Exclude<RecusaDaPlanta, 'semArrumacao'>, string>> = {
+  naoRetangular: MOTIVO_DO_BOTAO.naoRetangular,
+  pequena: MOTIVO_DO_BOTAO.pequena,
+  semEntrada: MOTIVO_DO_BOTAO.semEntrada,
+}
+
+/** A legenda da miniatura da planta: as marcas e os chãos que ela pinta. */
+export const LEGENDA_DA_PAREDE = 'parede'
+export const LEGENDA_DA_PORTA_ABERTA = 'porta aberta'
+export const LEGENDA_DA_PORTA_FECHADA = 'porta fechada'
+export const LEGENDA_DA_SALA = 'sala'
+export const LEGENDA_DO_QUARTO = 'quarto e banho'
+export const LEGENDA_DO_CORREDOR = 'corredor'
+
+/** O nome de cada cômodo no status, no singular e no plural. */
+const NOME_DO_USO: Readonly<Record<UsoDoComodo, readonly [string, string]>> = {
+  salaDeEstar: ['sala', 'salas'],
+  jantar: ['sala de jantar', 'salas de jantar'],
+  cozinha: ['cozinha', 'cozinhas'],
+  quarto: ['quarto', 'quartos'],
+  banheiro: ['banheiro', 'banheiros'],
+  lavabo: ['lavabo', 'lavabos'],
+  despensa: ['despensa', 'despensas'],
+  porao: ['porão', 'porões'],
+  adega: ['adega', 'adegas'],
+  deposito: ['depósito', 'depósitos'],
+  armazem: ['armazém', 'armazéns'],
+  escritorio: ['escritório', 'escritórios'],
+  biblioteca: ['biblioteca', 'bibliotecas'],
+  capela: ['capela', 'capelas'],
+  oficina: ['oficina', 'oficinas'],
+  estabulo: ['estábulo', 'estábulos'],
+  paiol: ['paiol', 'paióis'],
+  quintal: ['quintal', 'quintais'],
+  hall: ['entrada', 'entradas'],
+  loja: ['loja', 'lojas'],
+  corredor: ['corredor', 'corredores'],
+}
+
+/** A circulação não entra na lista do status: "sala, cozinha, 3 quartos", sem o corredor. */
+const DA_CIRCULACAO: ReadonlySet<UsoDoComodo> = new Set<UsoDoComodo>(['corredor', 'hall'])
+
+/** "sala, cozinha, 3 quartos, banheiro": cada uso uma vez, na ordem da planta, com a conta. */
+export function listaDosComodos(usos: readonly UsoDoComodo[]): string {
+  const ordem: UsoDoComodo[] = []
+  const quantos = new Map<UsoDoComodo, number>()
+  for (const uso of usos) {
+    if (DA_CIRCULACAO.has(uso)) continue
+    if (!quantos.has(uso)) ordem.push(uso)
+    quantos.set(uso, (quantos.get(uso) ?? 0) + 1)
+  }
+  return ordem
+    .map((uso) => {
+      const n = quantos.get(uso) ?? 1
+      const [um, varios] = NOME_DO_USO[uso]
+      return n === 1 ? um : `${n} ${varios}`
+    })
+    .join(', ')
+}
+
+/** O status da planta posta: "Pronto: Casa de família · Planta 2 (sala, cozinha, 3 quartos, banheiro)". */
+export function textoDaPlantaPosta(tipo: TipoDeCasa, numero: number, usos: readonly UsoDoComodo[]): string {
+  const lista = listaDosComodos(usos)
+  return `Pronto: ${NOME_DO_TIPO[tipo]} · ${nomeDaPlanta(numero)}${lista.length === 0 ? '' : ` (${lista})`}`
+}
+
+/** A planta posta numa escolha anterior (outro conjunto, outra época ou riqueza): sem o número. */
+export function textoDaPlantaDeAntes(tipo: TipoDeCasa, usos: readonly UsoDoComodo[]): string {
+  const lista = listaDosComodos(usos)
+  return `Pronto: ${NOME_DO_TIPO[tipo]}${lista.length === 0 ? '' : ` (${lista})`}`
+}
+
+export const OUTROS_MOVEIS_POSTOS = 'Outros móveis postos; as paredes ficaram.'
+
+const paredes = (n: number): string => (n === 1 ? '1 parede' : `${n} paredes`)
+
+/** O aviso do "Tirar a planta": o que saiu e o que ficou. Nada a tirar = a casa não tinha planta. */
+export function textoDoTirar(paredesTiradas: number, paredesQueFicaram: number, moveisTirados: number): string {
+  if (paredesTiradas === 0 && paredesQueFicaram === 0 && moveisTirados === 0) return 'Esta casa não tem planta para tirar.'
+  const ficaram = paredesQueFicaram === 0 ? '' : ` ${paredesQueFicaram === 1 ? 'Ficou 1 parede' : `Ficaram ${paredes(paredesQueFicaram)}`} que você mudou.`
+  return `Planta tirada: ${paredes(paredesTiradas)} e ${moveisTirados === 1 ? '1 móvel' : `${moveisTirados} móveis`}.${ficaram}`
+}

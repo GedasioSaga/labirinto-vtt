@@ -104,38 +104,6 @@
   min-width: 0;
 }
 
-/* A CASA INTEIRA (18/12/2026): a sala grande sem divisões vira uma casa. O cartão ocupa a linha toda no topo da
-   grade, com a miniatura larga (as zonas pedem espaço para ler) e o texto embaixo, alinhado à esquerda: no trilho
-   estreito, texto ao lado da miniatura quebrava a cada palavra. */
-.lb-interior .lb-interior__cartao--casa {
-  grid-column: 1 / -1;
-  align-items: stretch;
-  padding: var(--lb-space-1) var(--lb-space-1) var(--lb-space-2);
-}
-
-.lb-interior__cartao--casa .lb-interior__quadro {
-  aspect-ratio: 2 / 1;
-}
-
-.lb-interior__cartao--casa .lb-interior__texto {
-  justify-items: start;
-  text-align: start;
-  padding-inline: var(--lb-space-1);
-}
-
-.lb-interior__cartao--casa .lb-interior__nome,
-.lb-interior__cartao--casa .lb-interior__variante {
-  text-align: start;
-}
-
-.lb-interior__dica-da-casa {
-  font-size: var(--lb-font-size-xs);
-  font-weight: var(--lb-font-weight-regular);
-  line-height: var(--lb-font-leading-tight);
-  color: var(--lb-color-parchment-dim);
-  white-space: normal;
-}
-
 /* ------------------------------------------------------------- versões do modelo */
 
 /* Duas colunas, não três: as versões diferem no detalhe do arranjo (a lareira, o baú ao pé da cama), e a miniatura
@@ -572,4 +540,236 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--lb-space-2);
+}
+
+/* ------------------------------------------------- a planta da casa (parte 5, P7a, 18/12/2026) */
+
+/* Os chãos da planta, a régua da folha do P5 (`planta.folhaP5.test.ts`, a que o dono leu como casa): bege o serviço,
+   amarelo a sala, azul quarto e banho, cinza o corredor e a entrada. Claros, para a parede escura mandar na leitura;
+   só tokens misturados ao pergaminho. */
+.lb-interior {
+  --lb-planta-servico: color-mix(in srgb, var(--lb-gr-gravado) 42%, var(--lb-color-parchment));
+  --lb-planta-sala: color-mix(in srgb, var(--lb-gr-latao-1) 55%, var(--lb-color-parchment));
+  --lb-planta-privado: color-mix(in srgb, var(--lb-color-tide) 42%, var(--lb-color-parchment));
+  --lb-planta-circulacao: color-mix(in srgb, var(--lb-color-parchment-faint) 62%, var(--lb-color-parchment));
+  --lb-planta-parede: var(--lb-color-ink);
+  --lb-planta-aberta: var(--lb-gr-latao-3);
+  --lb-planta-fechada: var(--lb-color-ember);
+}
+
+/* A ficha fechada: "Mobiliar" e "Dividir em cômodos" lado a lado; o motivo do desligado embaixo dos dois. */
+.lb-interior__entrada--dupla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--lb-control-gap);
+  align-items: start;
+}
+
+.lb-interior__entrada--dupla .lb-btn {
+  padding: var(--lb-space-1) var(--lb-space-2);
+  line-height: var(--lb-font-leading-tight);
+  text-align: center;
+}
+
+.lb-interior__motivo {
+  grid-column: 1 / -1;
+  margin: calc(-1 * var(--lb-space-1)) 0 0;
+  font-size: var(--lb-font-size-xs);
+  line-height: var(--lb-font-leading-tight);
+  color: var(--lb-color-parchment-dim);
+}
+
+/* Uma planta por linha, na largura do trilho: em duas colunas a casa de 31x15 virava um risco de 80 px e as paredes
+   de dentro não se liam (o print do P7a). A moldura tem a proporção da casa (no `style`), então a planta enche o
+   cartão em vez de boiar num quadro de 4:3; o texto vem embaixo, alinhado à esquerda. */
+.lb-interior .lb-planta__grade {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.lb-interior .lb-planta__cartao {
+  align-items: stretch;
+}
+
+.lb-planta__texto {
+  justify-items: start;
+  padding-inline: var(--lb-space-1);
+}
+
+.lb-planta__texto .lb-interior__nome {
+  text-align: start;
+}
+
+.lb-planta__descricao {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+
+.lb-planta__descricao .lb-planta__frase {
+  white-space: normal;
+  text-align: start;
+  color: var(--lb-color-parchment-dim);
+}
+
+/* A lista dos cômodos: o que separa duas plantas da mesma frase. */
+.lb-planta__comodos {
+  font-size: var(--lb-font-size-xs);
+  font-weight: var(--lb-font-weight-regular);
+  line-height: var(--lb-font-leading-tight);
+  color: var(--lb-color-parchment-faint);
+  text-align: start;
+  white-space: normal;
+}
+
+/* "Mais plantas" ou outra riqueza pedida: as de antes ficam até as novas chegarem, apagadas, e o clique nelas ainda
+   vale (cada uma é de uma casa igual a esta). */
+.lb-planta__quadro {
+  transition: opacity var(--lb-motion-fast) var(--lb-motion-ease);
+}
+
+.lb-planta__grade[data-desenhando] .lb-planta__quadro {
+  opacity: 0.5;
+}
+
+.lb-planta__espera {
+  margin: 0;
+  padding: var(--lb-space-4) var(--lb-space-2);
+  text-align: center;
+}
+
+/* O gerador não deu planta nesta vez: diz isso e oferece outra vez, nunca uma grade vazia muda. */
+.lb-planta__vazia {
+  display: grid;
+  justify-items: start;
+  gap: var(--lb-space-2);
+  padding: var(--lb-space-3);
+  border: 1px dashed var(--lb-color-line-strong);
+  border-radius: var(--lb-radius-md);
+}
+
+.lb-planta__vazia > .lb-field__hint {
+  margin: 0;
+}
+
+/* A casa que não divide (por enquanto): o porquê no lugar da grade, com a ferramenta que resolve. */
+.lb-planta__motivo {
+  margin: 0;
+  padding: var(--lb-space-2) var(--lb-space-3);
+  border-radius: var(--lb-radius-sm);
+  background: var(--lb-color-stone-sunken);
+  font-size: var(--lb-font-size-sm);
+  color: var(--lb-color-parchment-dim);
+}
+
+.lb-planta__acoes,
+.lb-planta__tirar {
+  display: grid;
+  gap: var(--lb-space-1);
+}
+
+/* O porquê do "Voltar" desligado e a dica do "Tirar" ficam colados no botão deles. */
+.lb-planta__acoes > .lb-planta__porque,
+.lb-planta__tirar > .lb-field__hint {
+  margin: 0;
+}
+
+/* A miniatura da planta: a folha clara dentro do quadro escuro. Chão pelo uso, paredes de dentro escuras por cima do
+   chão e por baixo dos móveis, a porta aberta laranja e a fechada vermelha, os móveis apagados. */
+.lb-miniatura[data-modo='planta'] .lb-miniatura__chao {
+  fill: var(--lb-planta-servico);
+}
+
+.lb-miniatura__comodo[data-chao='servico'] {
+  fill: var(--lb-planta-servico);
+}
+
+.lb-miniatura__comodo[data-chao='sala'] {
+  fill: var(--lb-planta-sala);
+}
+
+.lb-miniatura__comodo[data-chao='privado'] {
+  fill: var(--lb-planta-privado);
+}
+
+.lb-miniatura__comodo[data-chao='circulacao'] {
+  fill: var(--lb-planta-circulacao);
+}
+
+.lb-miniatura__paredes {
+  fill: none;
+  stroke: var(--lb-planta-parede);
+  stroke-width: 1.5;
+  stroke-linecap: square;
+  vector-effect: non-scaling-stroke;
+}
+
+.lb-miniatura__porta-de-dentro {
+  fill: none;
+  stroke: var(--lb-planta-fechada);
+  stroke-width: 2.5;
+  stroke-linecap: butt;
+  vector-effect: non-scaling-stroke;
+}
+
+.lb-miniatura__porta-de-dentro[data-aberta] {
+  stroke: var(--lb-planta-aberta);
+}
+
+.lb-miniatura[data-modo='planta'] .lb-miniatura__parede {
+  stroke: var(--lb-planta-parede);
+  stroke-width: 2;
+}
+
+.lb-miniatura[data-modo='planta'] .lb-miniatura__peca {
+  --lb-tom: var(--lb-planta-parede);
+}
+
+.lb-miniatura[data-modo='planta'] .lb-miniatura__peca rect {
+  fill-opacity: 0.16;
+  stroke-opacity: 0.22;
+}
+
+.lb-miniatura[data-modo='planta'] .lb-miniatura__peca path {
+  stroke-opacity: 0.28;
+}
+
+/* A legenda da planta: cada marca é um pedaço da folha (o chão claro com a linha ou a porta por cima). */
+.lb-interior__marca[data-marca='parede'],
+.lb-interior__marca[data-marca='aberta'],
+.lb-interior__marca[data-marca='fechada'] {
+  height: 8px;
+  border-radius: 1px;
+  background: linear-gradient(var(--lb-marca-traco), var(--lb-marca-traco)) center / 100% 2px no-repeat, var(--lb-planta-servico);
+}
+
+.lb-interior__marca[data-marca='parede'] {
+  --lb-marca-traco: var(--lb-planta-parede);
+}
+
+.lb-interior__marca[data-marca='aberta'] {
+  --lb-marca-traco: var(--lb-planta-aberta);
+}
+
+.lb-interior__marca[data-marca='fechada'] {
+  --lb-marca-traco: var(--lb-planta-fechada);
+}
+
+.lb-interior__marca[data-marca='sala'],
+.lb-interior__marca[data-marca='privado'],
+.lb-interior__marca[data-marca='circulacao'] {
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+}
+
+.lb-interior__marca[data-marca='sala'] {
+  background: var(--lb-planta-sala);
+}
+
+.lb-interior__marca[data-marca='privado'] {
+  background: var(--lb-planta-privado);
+}
+
+.lb-interior__marca[data-marca='circulacao'] {
+  background: var(--lb-planta-circulacao);
 }

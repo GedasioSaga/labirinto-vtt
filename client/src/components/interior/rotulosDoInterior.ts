@@ -128,9 +128,6 @@ export function textoDaCasaInteira(versao: string | null, zonas: readonly { read
   return pronto(CASA_INTEIRA, `${versao ?? VERSAO_BASICA}${lista}`)
 }
 
-/** A dica do cartão da Casa inteira (só na sala grande sem divisões). */
-export const DICA_DA_CASA_INTEIRA = 'A sala vira uma casa: sala perto da porta, cozinha e quartos, sem levantar parede. Outra versão troca a casa.'
-
 /** "Mobiliar a casa": quantos cômodos e o que o botão faz. */
 export function dicaDaCasa(comodos: number): string {
   return `Esta sala tem divisões: ${comodos} cômodos ao todo. Escolha o modelo de cada um e mobilie todos de uma vez. Um Ctrl+Z desfaz tudo.`
