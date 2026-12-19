@@ -53,7 +53,11 @@ const NOME_DE_DADO_REAL =
   /^(?:rpg\.json|adventure\.json|map\.json|contas\.json|fila\.jsonl|estado\.json|negadas\.jsonl|chat-sala\.jsonl|global\.jsonl|jogadores-vistos\.json|migracao-da-mochila\.json|diario-\d{4}-\d{2}\.jsonl|.+\.antes-da-mochila|.+\.anterior|.+\.sqlite3?)$/i
 
 /** Caminhos exatos com nome de dado real que podem ficar (dado inventado), cada um com o motivo. */
-const DADOS_LIBERADOS = new Set([])
+const DADOS_LIBERADOS = new Set([
+  // A fatia jogável do esgoto (F1, 19/12): cena montada por script, sem nada da campanha do dono (1 ficha, o Tri; ownerId nulo; sem e-mail nem caminho de disco). O dono a importa por "Importar mapa (pasta)", que exige esses dois nomes.
+  'docs/design/esgoto-grande/fatia/adventure.json',
+  'docs/design/esgoto-grande/fatia/map.json',
+])
 
 const PASTA_DOS_PRINTS = 'docs/verification'
 /**
