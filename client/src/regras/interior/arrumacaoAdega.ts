@@ -60,9 +60,13 @@ const PECAS_DA_MESA = 3
 /** A-7 na sala de provar (D): o centro da mesa a até 0,5 do centro da adega, de quarto em quarto de casa. */
 const MESA_NO_CENTRO = 0.5
 const PASSO_DA_MESA = 0.25
-/** C: a tina do canto só na adega grande; D: a mesa de seis só na sala de provar grande (casas). */
+/** C: a tina do canto só na adega grande (casas). */
 const CASAS_DA_TINA = 40
-const CASAS_DA_MESA_DE_SEIS = 48
+/**
+ * D: a mesa redonda com as cadeiras primeiro (a §2 D: "a mesa redonda no centro com as cadeiras"); a de seis, que traz os
+ * lugares no desenho e na folha parecia mesa sem cadeira, só se a redonda não couber.
+ */
+const MESAS_DA_SALA_DE_PROVAR: readonly TipoMobilia[] = ['mesaRedonda', 'mesaRedondaDeSeis']
 /** D: as garrafeiras que são o foco (a §2: de 2 a 3 paredes). */
 const GARRAFEIRAS_DO_FOCO = 2
 /** B e C: a fileira vai até o alvo da régua. */
@@ -70,6 +74,16 @@ const SEM_LIMITE = Number.MAX_SAFE_INTEGER
 /** A nota do fundo: o foco pesa mais que a régua. */
 const NOTA_DO_FOCO = 15
 const NOTA_DA_REGUA = 3
+/**
+ * A-9: o fundo oposto à porta, quando fecha a régua, ganha do lateral mesmo com menos peças (o lateral tinha até 0,14 a
+ * mais pela conta de peças e punha as fileiras na parede do fundo e na da porta).
+ */
+const NOTA_DO_OPOSTO = 1
+/**
+ * A (o porão): a peça de completar e a escada perto do que já está posto (o porão junta as coisas, não as espalha pelas
+ * paredes). Por casa de distância; maior que o sorteio de até 1 do `encostar`, senão 1 casa a mais não pesa.
+ */
+const PESO_DO_JUNTO = 1.2
 
 const CAVALETE: TipoMobilia = 'barrilNoCavalete'
 const FILEIRA: TipoMobilia = 'barrisDeitados'
@@ -188,6 +202,7 @@ export function arrumarAdega(grade: GradeDaSala, variante: VarianteDoInterior, o
       boca: naFaixa(BOCA_DO_BARRIL, op.boca), corredor: naFaixa(CORREDOR_DA_FILEIRA, op.corredor), pe: naFaixa(PE_DA_ESCADA, op.pe), volta: naFaixa(VOLTA_DA_MESA, op.volta),
     }
     const fundos = fundosDa(base, daPorta, t.largura, t.altura)
+    const oposto = daPorta === undefined ? undefined : OPOSTO[daPorta]
     const bom = NOTA_DO_FOCO + NOTA_DA_REGUA
     let melhor = nenhumaAinda()
     // A 2ª rodada, só quando nenhum fundo fechou: só o arco da porta, e a pegada pode passar da face para a casa da faixa.
@@ -195,7 +210,9 @@ export function arrumarAdega(grade: GradeDaSala, variante: VarianteDoInterior, o
     for (const b of [base, { ...base, alem: 0, tocaNaReserva: ENTRA_NA_FAIXA }]) {
       for (const fundo of fundos) {
         const feito = noFundo(b, fundo)
-        if (feito !== null && (melhor === null || feito.nota > melhor.nota)) melhor = feito
+        if (feito === null) continue
+        const nota = feito.nota + (fundo === oposto && feito.nota >= bom ? NOTA_DO_OPOSTO : 0)
+        if (melhor === null || nota > melhor.nota) melhor = { nota, arranjo: feito.arranjo }
       }
       if (melhor !== null && melhor.nota >= bom) return melhor.arranjo
     }
@@ -306,6 +323,17 @@ const longeDaPorta =
   (lado: Lado, ao: number): number =>
     0.2 * ateAPorta(a, naParede(a, lado, ao))
 
+/** A nota do porão: longe da porta e perto da peça já posta mais próxima (a distância do lugar na parede à pegada dela). */
+const juntoDoResto =
+  (a: Adega) =>
+  (lado: Lado, ao: number): number => {
+    const p = naParede(a, lado, ao)
+    let menor = Number.POSITIVE_INFINITY
+    for (const [c, r] of a.pegadas)
+      if (contaNaRegua(c.tipo) && a.s.e.colocadas.includes(c)) menor = Math.min(menor, Math.hypot(Math.max(r.x1 - p.x, 0, p.x - r.x2), Math.max(r.y1 - p.y, 0, p.y - r.y2)))
+    return longeDaPorta(a)(lado, ao) - (Number.isFinite(menor) ? PESO_DO_JUNTO * menor : 0)
+  }
+
 /** Os tipos da variante para um papel, na época e na riqueza. */
 function tiposDaVariante(b: BaseDaAdega, papeis: readonly string[]): TipoMobilia[] {
   const serve = (c: { readonly epoca?: string; readonly padroes?: readonly PadraoDaZona[] }): boolean =>
@@ -410,7 +438,7 @@ function porao(a: Adega, b: BaseDaAdega): Colocada[] | null {
   // A-12 e A-15: o monte do canto.
   monteNoCanto(a, { pecas: MONTE[b.epoca].map((tipo) => ({ peca: idDo(b, tipo, 'monte'), tipo })), frente: FRENTE_SOLTA, nota: longeDaPorta(a), cabe: () => cabeMais(a) })
   // A-8: a escada de mão num canto, com o pé livre.
-  if (b.op.escada !== false && cabeMais(a)) encostar(a, idDo(b, ESCADA, 'escada'), ESCADA, { frente: b.pe, canto: true })
+  if (b.op.escada !== false && cabeMais(a)) encostar(a, idDo(b, ESCADA, 'escada'), ESCADA, { frente: b.pe, canto: true, nota: juntoDoResto(a) })
   return foco
 }
 
@@ -547,8 +575,7 @@ function garrafas(a: Adega, b: BaseDaAdega): Colocada[] | null {
     for (let dx = -MESA_NO_CENTRO; dx <= MESA_NO_CENTRO + 1e-9; dx += PASSO_DA_MESA)
       for (let dy = -MESA_NO_CENTRO; dy <= MESA_NO_CENTRO + 1e-9; dy += PASSO_DA_MESA) if (Math.hypot(dx, dy) <= MESA_NO_CENTRO + 1e-9) perto.push({ x: centro.x + dx, y: centro.y + dy })
     perto.sort((p, q) => Math.hypot(p.x - centro.x, p.y - centro.y) - Math.hypot(q.x - centro.x, q.y - centro.y))
-    const tipos: TipoMobilia[] = b.casas >= CASAS_DA_MESA_DE_SEIS ? ['mesaRedondaDeSeis', 'mesaRedonda'] : ['mesaRedonda']
-    const mesa = mesaDaAdega(a, b, tipos, () => perto, PARES_DOS_ASSENTOS, () => true)
+    const mesa = mesaDaAdega(a, b, MESAS_DA_SALA_DE_PROVAR, () => perto, PARES_DOS_ASSENTOS, () => true)
     if (mesa === null) return null
     foco.push(...mesa)
   }
@@ -577,11 +604,12 @@ function completar(a: Adega, b: BaseDaAdega): void {
   // B: o barril deitado a mais também deixa o corredor; o barril, a garrafeira, a prateleira e o gancho, a boca.
   const frenteDo = (tipo: TipoMobilia): number => (tipo === FILEIRA && b.arrumacao === 'fileiras' ? b.corredor : DE_BOCA_LIVRE.has(tipo) || prateleirasDa(b).includes(tipo) ? b.boca : FRENTE_SOLTA)
   const naParede: Posta[] = []
+  const nota = b.arrumacao === 'porao' ? juntoDoResto(a) : longeDaPorta(a)
   for (let volta = 0; volta < VOLTAS_DA_REGUA && cabeMais(a); volta += 1) {
     let pos: Posta | null = null
     for (let k = 0; k < tipos.length && pos === null; k += 1) {
       const tipo = tipos[(k + volta) % tipos.length]
-      pos = encostar(a, idDo(b, tipo, tipo === FILEIRA ? 'barris' : 'estoque'), tipo, { frente: frenteDo(tipo), nota: longeDaPorta(a) })
+      pos = encostar(a, idDo(b, tipo, tipo === FILEIRA ? 'barris' : 'estoque'), tipo, { frente: frenteDo(tipo), nota })
     }
     if (pos === null) break
     naParede.push(pos)

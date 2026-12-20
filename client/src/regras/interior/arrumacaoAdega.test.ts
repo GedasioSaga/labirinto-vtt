@@ -268,6 +268,23 @@ const casos = (): Caso[] => (guardados ??= gerarCasos())
  */
 const PECAS_POR_100: readonly [number, number] = [16, 25]
 
+const VOLTA = 360
+const MEIA_VOLTA = 180
+const FOLGA_DO_GIRO = 1
+/**
+ * LIMITE CONHECIDO (2ª volta, 20/12/2026, medido): as fileiras (B) com barris deitados de um lado só, por tamanho, portas
+ * e parede, de 558 adegas em fileiras (6x4: 84 de 1 porta e parede média, 83 de 1 porta e parede grossa, 144 de 2 portas e
+ * parede fina; 8x5: 140; 8x7: 145, todas de 2 portas). A grossa fecha as 83; a causa das outras não foi medida (PALPITE: a
+ * 6x4 tem 4 casas de largura, e as 2 fileiras de 1 casa de fundo com a face da parede tocam 4 colunas, que a chegada a pé
+ * por casa vê fechadas; nas de 2 portas, o caminho entre elas toma uma parede comprida). A catraca é exata: melhorou, baixe.
+ */
+const UMA_FILEIRA_CONHECIDA: Readonly<Record<string, number>> = {
+  '6x4 1 porta medium': 50,
+  '6x4 2 portas thin': 80,
+  '8x5 2 portas thin': 34,
+  '8x7 2 portas thin': 38,
+}
+
 /** A cara de cada arrumação (adega.md §2): o que não pode faltar nela. */
 function semACara(caso: Caso): string | null {
   const tipos = caso.arranjo.pecas.map((p) => p.tipo)
@@ -335,5 +352,27 @@ describe('a arrumação da adega (aceite de 20/12/2026)', () => {
     }
     const mensagem = `sem a cara ${sem.length} | ${JSON.stringify(Object.fromEntries(porTipo))} | ${sem.slice(0, 24).join(' | ')}`
     expect(sem, mensagem).toEqual([])
+  }, 900_000)
+
+  // 2ª volta (folha v1): a B de 4x6 saía com uma fileira só. A B pede uma fileira em cada parede comprida (§2 B): dois
+  // barris deitados de costas em paredes opostas (o giro com meia volta de diferença).
+  it(`${SEMENTES} sementes x 4 adegas x 2 épocas x 3 riquezas: as fileiras (B) com uma fileira em cada lado`, () => {
+    const porTamanho = new Map<string, number>()
+    const todas = new Map<string, number>()
+    const detalhes: string[] = []
+    for (const caso of casos()) {
+      if (arrumacaoDe(caso.arranjo) !== 'fileiras') continue
+      const s = Number(caso.nome.slice(1, caso.nome.indexOf(' ')))
+      const portas = portasDaAdega(s, caso.w, caso.h).length
+      const chave = `${caso.w}x${caso.h} ${portas} porta${portas === 1 ? '' : 's'} ${ESPESSURAS[s % ESPESSURAS.length]}`
+      todas.set(chave, (todas.get(chave) ?? 0) + 1)
+      const giros = caso.arranjo.pecas.filter((p) => p.tipo === 'barrisDeitados').map((p) => ((p.giro % VOLTA) + VOLTA) % VOLTA)
+      const opostos = giros.some((g) => giros.some((o) => Math.abs(Math.abs(g - o) - MEIA_VOLTA) <= FOLGA_DO_GIRO))
+      if (opostos) continue
+      porTamanho.set(chave, (porTamanho.get(chave) ?? 0) + 1)
+      if (detalhes.length < 12) detalhes.push(caso.nome)
+    }
+    const mensagem = `${JSON.stringify(Object.fromEntries(porTamanho))} de ${JSON.stringify(Object.fromEntries(todas))} | ${detalhes.join(' | ')}`
+    expect(Object.fromEntries(porTamanho), mensagem).toEqual(UMA_FILEIRA_CONHECIDA)
   }, 900_000)
 })
