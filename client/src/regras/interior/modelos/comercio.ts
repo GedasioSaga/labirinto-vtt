@@ -16,6 +16,8 @@ export const TAVERNA: ModeloDeInterior = {
   epoca: 'ambas',
   principal: 'balcao',
   variantes: VARIANTES_DA_TAVERNA,
+  // No salão medieval de 7x9 para cima, uma das 4 arrumações das referências (`arrumacaoTaverna.ts`).
+  arrumacao: ['balcao', 'fileiras', 'fogoCentral', 'reservados'],
   pecas: [
     {
       id: 'balcao',

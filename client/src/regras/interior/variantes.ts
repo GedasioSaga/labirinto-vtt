@@ -16,7 +16,7 @@ const IDEAL_DA_BASE: TamanhoEmCasas = [6, 5]
 
 /** O modelo de base como variante: serve em qualquer sala. */
 export function varianteDeBase(modelo: ModeloDeInterior): VarianteDoInterior {
-  return { id: VARIANTE_DE_BASE, codigo: '', nome: modelo.nome, epoca: modelo.epoca, minimo: [1, 1], ideal: modelo.ideal ?? IDEAL_DA_BASE, principal: modelo.principal, pecas: modelo.pecas }
+  return { id: VARIANTE_DE_BASE, codigo: '', nome: modelo.nome, epoca: modelo.epoca, minimo: [1, 1], ideal: modelo.ideal ?? IDEAL_DA_BASE, principal: modelo.principal, pecas: modelo.pecas, ...(modelo.arrumacao === undefined ? {} : { arrumacao: modelo.arrumacao }) }
 }
 
 /** A base e as variantes da pesquisa, nessa ordem. A Casa inteira não tem base: só as versões dela (os planos). */

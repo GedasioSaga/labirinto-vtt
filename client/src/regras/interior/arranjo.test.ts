@@ -7,7 +7,7 @@ import { MODELOS_DE_INTERIOR, modeloDeInterior, type ModeloDeInterior, type Peca
 import { EPOCAS, PADROES_DA_ZONA } from '../../types/mapa/epoca'
 import { formaDeL, retangulo, salaDeProva, salaDoAnexo, salaGrandeSorteada, salaSorteada, type SalaDeProva } from './salasDeProva.fixture'
 import { ESTABULO, PAIOL, QUINTAL } from './modelos/anexos'
-import { ehMovelDoChao } from '../../lib/doMobilia/catalogo'
+import { ehMovelDeCimaDaMesa, ehMovelDoChao } from '../../lib/doMobilia/catalogo'
 import type { RegionPoint } from '../../types/map'
 import { tocaACaixa } from './paredeTorta'
 import { varianteDoModelo } from './variantes'
@@ -158,6 +158,8 @@ function conferir(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Arranjo)
     if (casas.includes(-1) || !cantos.every((c) => noPoligono(c, poligono)) || casas.some((i) => i >= 0 && g.dentro[i] === 0 && casaInteiraNaSala(i))) d.fora += 1
     for (let j = 0; j < k; j += 1) {
       if (!sobrepoem(cantosDe[k], cantosDe[j])) continue
+      // Os pratos e a vela da mesa posta (o salão da taverna, 20/12/2026) ficam em cima da mesa: não é sobreposição.
+      if (ehMovelDeCimaDaMesa(p.tipo) || ehMovelDeCimaDaMesa(arranjo.pecas[j].tipo)) continue
       const chao = Number(ehMovelDoChao(p.tipo)) + Number(ehMovelDoChao(arranjo.pecas[j].tipo))
       // O tapete `sob` (P4) fica embaixo da peça de referência e do jogo dela; embaixo de outro móvel, é defeito.
       const [oDoChao, oMovel] = ehMovelDoChao(p.tipo) ? [k, j] : [j, k]
@@ -189,7 +191,7 @@ function conferir(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Arranjo)
     const papel = donos[k].peca?.papel
     // A mesa se usa pelas cadeiras em volta: quem precisa de chegada é a cadeira (o id dela termina em ':cadeira').
     const mesaCercada = papel === 'mesaComCadeiras' && !p.peca.endsWith(':cadeira')
-    if (ehMovelDoChao(p.tipo) || papel === 'enfeite' || mesaCercada) return
+    if (ehMovelDoChao(p.tipo) || ehMovelDeCimaDaMesa(p.tipo) || papel === 'enfeite' || mesaCercada) return
     const chega = casasDe[k].some((i) => i >= 0 && g.dentro[i] === 1 && LADOS.some((lado) => {
       const j = vizinha(g, i, lado)
       return j >= 0 && (g.barra[i] & BIT_DO_LADO[lado]) === 0 && alcancada[j] === 1

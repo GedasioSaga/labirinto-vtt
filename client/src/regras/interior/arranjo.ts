@@ -27,13 +27,14 @@ import {
   type PecaPosta,
   type Posicao,
 } from './colocacao'
+import { arrumarTaverna } from './arrumacaoTaverna'
 import { cadeirasEmVolta } from './conjunto'
 import { abreALinha, naLinha, noCanto, porSob, type OpcoesDoEncostado } from './encostado'
 import { faixaLivre, type OpcoesDaFaixa } from './faixaLivre'
 import { conferirNoMundo, empurrarAFila } from './naFace'
 import { ajusteNaParedeTorta, cantosGirados } from './paredeTorta'
 import { BIT_DO_LADO, LADOS, OPOSTO, vizinha, type GradeDaSala, type Lado } from './gradeDaSala'
-import type { CandidatoDaPeca, ModeloDeInterior, OndeFica, PapelDaPeca, PecaDoModelo, VarianteDoInterior } from './modelos'
+import type { ArrumacaoDoSalao, CandidatoDaPeca, ModeloDeInterior, OndeFica, PapelDaPeca, PecaDoModelo, VarianteDoInterior } from './modelos'
 import { ehRepetivel, fatorDaSalaGrande, temRepetivel, type OpcoesDaSalaGrande } from './salaGrande'
 import { VARIANTE_DE_BASE, varianteDaVez } from './variantes'
 import { dividirEmZonas, ladoDaPorta, passagensDaZona, portaPrincipal, recorteDaGrade, recortesDasZonas, zonaCompacta, type OpcoesDaDivisa } from './zonas'
@@ -142,6 +143,8 @@ export interface Arranjo {
   readonly variante?: string
   /** Só da Casa inteira: as zonas, na ordem do plano (a da porta primeiro). */
   readonly zonas?: readonly ZonaDoArranjo[]
+  /** Só do salão arrumado (`arrumacaoTaverna.ts`): a arrumação usada. */
+  readonly arrumacao?: ArrumacaoDoSalao
 }
 
 /** Uma zona da Casa inteira: o modelo e a variante que a arrumaram, os 4 cantos no mundo e quantas peças pôs. */
@@ -671,6 +674,18 @@ function porUmaDoTipo(cx: Contexto, item: Item, modelo: ModeloDeInterior, opcoes
   return false
 }
 
+/**
+ * A banqueta "junto" da frente do balcão que já traz as banquetas desenhadas (o balcão de taverna, `lugares`) sairia em
+ * dobro (regra 6 de `objetos-e-paredes.md`; a T3 medieval punha as duas): fica de fora, sem entrar em `faltou`.
+ */
+function banquetaEmDobro(peca: PecaDoModelo, colocadas: readonly Colocada[]): boolean {
+  if (peca.papel !== 'assento' || peca.onde.em !== 'junto' || peca.onde.lado === 'norte') return false
+  const de = peca.onde.de
+  const ref = colocadas.find((c) => c.peca === de)
+  const uso = ref === undefined ? undefined : usoDoObjeto(ref.tipo)
+  return uso !== undefined && uso.papel === 'balcao' && (uso.lugares ?? 0) > 0
+}
+
 function ehMesaComAssentos(tipo: TipoMobilia): boolean {
   const uso = usoDoObjeto(tipo)
   return uso !== undefined && uso.papel !== 'assento' && uso.lugares !== undefined
@@ -847,6 +862,10 @@ export function arranjar(grade: GradeDaSala, modeloDaEscolha: ModeloDeInterior, 
   const variante = varianteDaVez(grade, modeloDaEscolha, epoca, padrao, semente, opcoes.variante)
   const modelo: ModeloDeInterior = variante.id === VARIANTE_DE_BASE ? modeloDaEscolha : { ...modeloDaEscolha, principal: variante.principal, pecas: variante.pecas }
   const reservada = comAReservaDeFora(grade, faixaLivre(grade, opcoes.faixa).reservada)
+  // O salão da taverna (20/12/2026): uma das arrumações das referências, antes do sorteio peça a peça.
+  const teto = limitarNaFaixa(opcoes.teto ?? TETO_DE_PECAS.padrao, TETO_DE_PECAS)
+  const arrumada = arrumarTaverna(grade, variante, { epoca, padrao, teto, enfeites: opcoes.enfeites !== false }, reservada, sorte)
+  if (arrumada !== null) return arrumada
   let area = 0
   for (let i = 0; i < grade.dentro.length; i += 1) if (grade.dentro[i] === 1 && grade.ocupada[i] === 0) area += 1
   // A sala muito maior que a ideal: repete o que se repete, ou junta tudo numa zona do tamanho ideal.
@@ -869,7 +888,7 @@ export function arranjar(grade: GradeDaSala, modeloDaEscolha: ModeloDeInterior, 
     folga: folgaAteAParede(grade),
     portas: portas.map((p) => p.ancora),
     ladoDaPorta: portas.length === 0 ? undefined : ladoDaPorta(grade, portas[0].ancora),
-    teto: limitarNaFaixa(opcoes.teto ?? TETO_DE_PECAS.padrao, TETO_DE_PECAS),
+    teto,
     paredeDeVerdade: new Set(grade.divisa === undefined ? [] : (opcoes.casa?.paredeDeVerdade ?? PAREDE_DE_VERDADE)),
     altosNaParede: new Set(grade.divisa === undefined ? [] : (opcoes.casa?.altosNaParede ?? ALTOS_NA_PAREDE)),
     funduraNaDivisa: grade.divisa === undefined ? 0 : limitarNaFaixa(opcoes.casa?.funduraNaDivisa ?? FUNDURA_NA_DIVISA.padrao, FUNDURA_NA_DIVISA),
@@ -895,6 +914,7 @@ export function arranjar(grade: GradeDaSala, modeloDaEscolha: ModeloDeInterior, 
   }
   let corredorMarcado = false
   for (const item of ordemDasPecas(modelo, itens)) {
+    if (banquetaEmDobro(item.peca, e.colocadas)) continue
     if (item.peca.onde.em === 'fileira' && !corredorMarcado) {
       const { lado, ref } = fundoDaSala(cx, modelo.principal)
       marcarCorredor(cx, lado, ref)

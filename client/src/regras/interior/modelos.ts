@@ -168,6 +168,12 @@ export interface ZonaDoPlano {
   readonly compacta?: boolean
 }
 
+/**
+ * A ARRUMAÇÃO DO SALÃO (20/12/2026, a taverna): o jeito típico de arrumar o salão inteiro, das referências vistas
+ * (`docs/design/referencias-casas/taverna.md` §2), em vez do sorteio peça a peça. Quem arruma é `arrumacaoTaverna.ts`.
+ */
+export type ArrumacaoDoSalao = 'balcao' | 'fileiras' | 'fogoCentral' | 'reservados'
+
 /** Um tamanho de sala em casas, um lado e o outro (a sala vale girada também). */
 export type TamanhoEmCasas = readonly [number, number]
 
@@ -198,6 +204,8 @@ export interface VarianteDoInterior {
    * ele e o teto escolhido (`OpcoesDoArranjo.teto`). Ausente = só o escolhido.
    */
   readonly tetoDaZona?: number
+  /** As arrumações do salão em que a variante sai (sorteada pela semente); ausente = o arranjo peça a peça. */
+  readonly arrumacao?: readonly ArrumacaoDoSalao[]
 }
 
 /** Um modelo de interior pronto (Quarto, Taverna, Templo...). */
@@ -225,6 +233,8 @@ export interface ModeloDeInterior {
    * e quem a arruma é `casaInteira.ts`. Fica fora de `MODELOS_DE_INTERIOR` (os cartões e os testes dos 12).
    */
   readonly casaInteira?: boolean
+  /** As arrumações do salão da variante de base (`VarianteDoInterior.arrumacao`). */
+  readonly arrumacao?: readonly ArrumacaoDoSalao[]
 }
 
 /**

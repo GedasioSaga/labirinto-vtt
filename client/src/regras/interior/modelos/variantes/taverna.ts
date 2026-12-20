@@ -9,7 +9,7 @@ import { c, CANTO, CANTO_LONGE, CANTO_PERTO, cadaLado, cadeiras, junto, MEDIEVAL
 
 export const VARIANTES_DA_TAVERNA: readonly VarianteDoInterior[] = [
   {
-    id: 'tavernaDePorto', codigo: 'T1', nome: 'Taverna de porto', epoca: 'medieval', padroes: ['pobre', 'medio'], minimo: [6, 5], ideal: [9, 7], principal: 'balcao',
+    id: 'tavernaDePorto', codigo: 'T1', nome: 'Taverna de porto', epoca: 'medieval', padroes: ['pobre', 'medio'], minimo: [6, 5], ideal: [9, 7], principal: 'balcao', arrumacao: ['balcao', 'fileiras'],
     pecas: [
       peca('balcao', 'balcao', PAREDE_LONGE, [1, 1], [c('balcaoDeTaverna')], OBRIG),
       peca('perna', 'balcao', junto('balcao', 'leste'), [0, 1], [c('balcao')]),
@@ -23,7 +23,7 @@ export const VARIANTES_DA_TAVERNA: readonly VarianteDoInterior[] = [
     ],
   },
   {
-    id: 'estalagemDeFogoCentral', codigo: 'T2', nome: 'Estalagem de fogo central', epoca: 'medieval', padroes: ['medio', 'rico'], minimo: [8, 6], ideal: [12, 9], principal: 'fogo',
+    id: 'estalagemDeFogoCentral', codigo: 'T2', nome: 'Estalagem de fogo central', epoca: 'medieval', padroes: ['medio', 'rico'], minimo: [8, 6], ideal: [12, 9], principal: 'fogo', arrumacao: ['fogoCentral'],
     pecas: [
       peca('fogo', 'fogo', MEIO, [1, 1], [c('fogueira')], OBRIG),
       peca('balcao', 'balcao', PAREDE_LONGE, [1, 1], [c('balcaoDeTaverna')], OBRIG),
