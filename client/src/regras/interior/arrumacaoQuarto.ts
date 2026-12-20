@@ -10,10 +10,10 @@ import type { ArrumacaoDoQuarto, VarianteDoInterior } from './modelos'
 import { chegaNoMundo } from './salaNoMundo'
 import { tamanhoDaSala } from './variantes'
 import { ladoDaPorta, portaPrincipal } from './zonas'
-import { AREA_PEQUENA, cabeMais, lugaresNaParede, medidaNaParede, naFaceDa, type NaParede, pecasPostas, porExato } from './baseDaSala'
+import { AREA_PEQUENA, cabeMais, lugaresNaParede, medidaNaParede, naFaceDa, type NaParede, pecasPostas, porExato, temParede } from './baseDaSala'
 import {
   type CamaPosta, foraDasPortas, gemeas, idDaPeca, naFaixaDa, nomesDoQuarto, type NomesDoQuarto, passagemLivre, porGrupoDaCama, portasDoQuarto, type Quarto,
-  segundaCama, tapeteSobACama, tiposDaCama,
+  cabeTapeteDiante, segundaCama, tapeteDiante, tapeteSobACama, tiposDaCama,
 } from './grupoDoQuarto'
 
 /*
@@ -55,6 +55,14 @@ const BOCA = 1.02
 const ASSENTO_DO_FOGO = 0.35
 /** O berço tem a frente livre para chegar a ele. */
 const FRENTE_DO_BERCO = 0.5
+/** A peça solta (o enfeite, o apoio, o assento encostado) só entra com esta passagem livre na frente (2ª volta). */
+const FRENTE_SOLTA = 0.5
+/** O assento ao lado da lareira, na mesma parede: a esta folga dela. */
+const COLA_DO_FOGO = 0.05
+/** A lareira que fica pesa mais que o piso de peças e menos que o grupo da cama. */
+const NOTA_DO_FOGO = 3
+/** O lugar da lareira com o tapete diante dela vence a sorte (que soma até 2). */
+const NOTA_DO_TAPETE = 10
 /**
  * O bloco leve (`Sala.toca`): a peça que entra menos que isto numa casa não a toma. A cama encostada na face da parede
  * de 32 px entra ~0,27 na casa do pé; o baú colado no pé mora nessa casa (Q-6), e o criado-mudo, na do lado (Q-5).
@@ -79,12 +87,17 @@ interface Encosto {
   readonly frente: number
   /** O móvel de guardar (Q-7): fora da parede da cabeceira e longe do arco da porta. */
   readonly guarda: boolean
+  /** Os lugares que não servem (a lareira que já falhou no mundo). */
+  readonly fora?: ReadonlySet<string>
 }
+
+const lugarDoFogo = (lado: Lado, ao: number): string => `${lado}@${ao.toFixed(3)}`
 
 /** O móvel de costas numa parede; o de guardar com a frente livre. Devolve a peça e a parede. */
 function encostarEm(q: Quarto, peca: string, tipo: TipoMobilia, e: Encosto, o: NaParede = {}): { col: Colocada; lado: Lado; ao: number } | null {
   for (const { lado, ao } of lugaresNaParede(q, tipo, o)) {
     if (e.guarda && q.cabeceiras.has(lado)) continue
+    if (e.fora?.has(lugarDoFogo(lado, ao)) === true) continue
     const { comprido, fundo } = medidaNaParede(q, tipo, lado)
     if (e.guarda && !foraDasPortas(q, naFaixaDa(q, lado, ao - comprido / 2, ao + comprido / 2, 0, fundo))) continue
     const livre = e.frente > 0 ? naFaixaDa(q, lado, ao - comprido / 2, ao + comprido / 2, fundo, fundo + e.frente) : null
@@ -104,10 +117,11 @@ function encostarEm(q: Quarto, peca: string, tipo: TipoMobilia, e: Encosto, o: N
 type Extra = readonly [peca: string, tipo: TipoMobilia, onde: 'guarda' | 'parede' | 'canto' | 'assento']
 
 function porExtra(q: Quarto, [peca, tipo, onde]: Extra): Colocada | null {
-  const id = idDaPeca(q.variante, tipo, peca)
+  // O id da peça da variante com o tipo, menos o assento da lareira (a cadeira solta não é a de frente para o fogo).
+  const id = q.variante.pecas.find((p) => p.onde.em !== 'defronte' && p.candidatos.some((c) => c.tipo === tipo))?.id ?? peca
   if (onde === 'guarda') return encostarEm(q, id, tipo, { frente: FRENTE_DO_MOVEL, guarda: true })?.col ?? null
-  if (onde === 'canto') return encostarEm(q, id, tipo, { frente: 0, guarda: false }, { canto: true })?.col ?? null
-  return encostarEm(q, id, tipo, { frente: 0, guarda: false })?.col ?? null
+  if (onde === 'canto') return encostarEm(q, id, tipo, { frente: FRENTE_SOLTA, guarda: false }, { canto: true })?.col ?? null
+  return encostarEm(q, id, tipo, { frente: FRENTE_SOLTA, guarda: false })?.col ?? null
 }
 
 const OS_EXTRAS: Readonly<Record<ArrumacaoDoQuarto, (p: PadraoDaZona) => readonly Extra[]>> = {
@@ -168,39 +182,92 @@ function candidatoDa(q: Quarto, achar: (p: VarianteDoInterior['pecas'][number]) 
   return peca === undefined || c === undefined ? null : { id: peca.id, tipo: c.tipo }
 }
 
+/** A lareira posta: a parede, o meio dela ao longo da parede e o fundo (onde a boca começa). */
+interface FogoPosto {
+  readonly col: Colocada
+  readonly lado: Lado
+  readonly ao: number
+  readonly fundo: number
+  /** O assento ficou de frente para a boca (o tapete diante do fogo fica debaixo da beira dele). */
+  readonly assentoDeFrente: boolean
+}
+
 /**
- * A lareira da variante (Q1, Q4) numa parede sem cabeceira, com a boca livre, e o assento de frente para ela (Q1, Q9:
- * o banco ou as cadeiras na frente do fogo). Sem lugar para o assento, ele vai encostado.
+ * A lareira da variante (Q1, Q4) numa parede sem cabeceira, com a boca livre, e o assento dela (`assentoDoFogo`). A
+ * lareira é firme na conferência a pé (2ª volta: ela saía na conferência a pé por empate, a primeira peça da lista).
  */
-function lareiraComAssento(q: Quarto): void {
+function lareiraComAssento(q: Quarto, tapete?: TipoMobilia): FogoPosto | null {
   const fogo = q.variante.pecas.find((p) => p.papel === 'fogo')
-  if (fogo === undefined) return
-  const posta = encostarEm(q, fogo.id, 'lareira', { frente: BOCA, guarda: true })
-  if (posta === null) return
+  if (fogo === undefined) return null
+  // Com o tapete diante dela, o lugar onde ele cabe vem primeiro.
+  const nota = tapete === undefined ? undefined : (l: Lado, ao: number): number => (cabeTapeteDiante(q, tapete, l, ao, medidaNaParede(q, 'lareira', l).fundo) ? NOTA_DO_TAPETE : 0)
+  const posta = encostarEm(q, fogo.id, 'lareira', { frente: BOCA, guarda: true, fora: q.fogoFora }, nota === undefined ? {} : { nota })
+  if (posta === null) return null
+  q.fogo = posta.col
+  q.fogoEm = lugarDoFogo(posta.lado, posta.ao)
+  const lareira = { ...posta, fundo: medidaNaParede(q, 'lareira', posta.lado).fundo }
   const assento = candidatoDa(q, (p) => p.onde.em === 'defronte' && p.onde.de === fogo.id)
-  if (assento === null) return
-  const { comprido: ca, fundo: fa } = medidaNaParede(q, assento.tipo, OPOSTO[posta.lado])
-  // A cadeira pequena não fica solta no meio (regra 12): vai encostada, perto da lareira.
-  if (ca * fa <= AREA_PEQUENA) {
-    encostarEm(q, assento.id, assento.tipo, { frente: 0, guarda: false }, { nota: (l, ao) => (l === posta.lado ? 4 - Math.abs(ao - posta.ao) : 0) })
-    return
+  const sentado = assento === null ? null : assentoDoFogo(q, lareira, assento)
+  if (assento !== null && sentado !== null) q.assentoDoFogo = `${assento.id}|${assento.tipo}`
+  return { ...lareira, assentoDeFrente: sentado?.deFrente === true }
+}
+
+/**
+ * O assento da lareira, pelo critério do grupo (2ª volta, 20/12/2026: no 5x4 ele ficava encostado longe do fogo): de
+ * frente para a boca (Q1, Q9: o banco ou a poltrona na frente do fogo) ou de costas na mesma parede, colado ao lado
+ * dela, com a frente livre. A cadeira pequena só ao lado (solta no meio, ela flutua: regra 12). Sem os dois, não entra.
+ */
+function assentoDoFogo(q: Quarto, fogo: Omit<FogoPosto, 'assentoDeFrente'>, assento: { id: string; tipo: TipoMobilia }): { col: Colocada; deFrente: boolean } | null {
+  const { comprido: ca, fundo: fa } = medidaNaParede(q, assento.tipo, OPOSTO[fogo.lado])
+  if (ca * fa > AREA_PEQUENA) {
+    // Rente às casas primeiro (a poltrona fora delas tranca 2x2 casas na conferência a pé, no meio do quarto), depois
+    // a folga de sempre; no eixo da lareira ou meia casa para um lado.
+    const boca = fogo.fundo + BOCA
+    const vaos = [...new Set([rente(q, fogo.lado, boca) - boca, ASSENTO_DO_FOGO])]
+    const dxs = [-0.5, 0.5, 0, -0.75, 0.75]
+    for (const vao of vaos)
+      for (const dx of dxs) {
+        const centro = naFaceDa(q, fogo.lado, fogo.ao + dx, boca + vao + fa / 2)
+        const col = porExato(q, assento.id, assento.tipo, centro, OPOSTO[fogo.lado], { chegada: LADOS.filter((l) => l !== fogo.lado) })
+        if (col === null) continue
+        // O vão entre a boca e o assento fica livre (ninguém se mete entre o assento e o fogo).
+        if (vao > 1e-6) q.livres.push(naFaixaDa(q, fogo.lado, fogo.ao + dx - ca / 2, fogo.ao + dx + ca / 2, boca, boca + vao))
+        return { col, deFrente: true }
+      }
   }
-  const { fundo } = medidaNaParede(q, 'lareira', posta.lado)
-  for (const dx of [0, -0.75, 0.75]) {
-    const centro = naFaceDa(q, posta.lado, posta.ao + dx, fundo + BOCA + ASSENTO_DO_FOGO + fa / 2)
-    if (porExato(q, assento.id, assento.tipo, centro, OPOSTO[posta.lado], { chegada: LADOS.filter((l) => l !== posta.lado) }) !== null) {
-      q.assentoDoFogo = `${assento.id}|${assento.tipo}`
-      return
-    }
+  const { comprido: cl } = medidaNaParede(q, 'lareira', fogo.lado)
+  const { comprido: cw, fundo: fw } = medidaNaParede(q, assento.tipo, fogo.lado)
+  const lados = q.s.sorte() < 0.5 ? [-1, 1] : [1, -1]
+  for (const s of lados) {
+    const ao = fogo.ao + s * (cl / 2 + COLA_DO_FOGO + cw / 2)
+    if (!temParede(q, fogo.lado, ao - cw / 2, ao + cw / 2)) continue
+    const frente = naFaixaDa(q, fogo.lado, ao - cw / 2, ao + cw / 2, fw, fw + FRENTE_SOLTA)
+    if (!passagemLivre(q, frente)) continue
+    const col = porExato(q, assento.id, assento.tipo, naFaceDa(q, fogo.lado, ao, fw / 2), fogo.lado, { encosta: true, chegada: LADOS.filter((l) => l !== fogo.lado) })
+    if (col === null) continue
+    q.livres.push(frente)
+    return { col, deFrente: false }
   }
-  encostarEm(q, assento.id, assento.tipo, { frente: 0, guarda: false })
+  return null
+}
+
+/** A menor distância da face da parede `lado`, a partir de `d`, que cai numa divisa de casas (o quadro local). */
+function rente(q: Quarto, lado: Lado, d: number): number {
+  const L = q.limite
+  if (lado === 'norte') return Math.ceil(L.y1 + d - 1e-6) - L.y1
+  if (lado === 'oeste') return Math.ceil(L.x1 + d - 1e-6) - L.x1
+  if (lado === 'sul') return L.y2 - Math.floor(L.y2 - d + 1e-6)
+  return L.x2 - Math.floor(L.x2 - d + 1e-6)
 }
 
 /** A lareira que saiu no mundo leva o assento de frente para ela (senão ele fica solto no meio do quarto). */
 function semAssentoSemFogo(q: Quarto, pecas: readonly PecaPosta[]): PecaPosta[] {
+  const chave = (p: PecaPosta): string => `${p.peca}|${p.tipo}`
   const assento = q.assentoDoFogo
-  if (assento === null || pecas.some((p) => p.tipo === 'lareira')) return [...pecas]
-  return pecas.filter((p) => `${p.peca}|${p.tipo}` !== assento)
+  const out = assento === null || pecas.some((p) => p.tipo === 'lareira') ? [...pecas] : pecas.filter((p) => chave(p) !== assento)
+  // O tapete diante do fogo sem o assento de frente em cima dele fica solto: sai também.
+  if (q.tapeteDoFogo === null || out.some((p) => chave(p) === assento)) return out
+  return out.filter((p) => chave(p) !== q.tapeteDoFogo)
 }
 
 /** O berço (Q19, Q5): no quarto de casal médio ou rico grande, de lado na parede, com a frente livre; pela chance. */
@@ -223,12 +290,24 @@ function montar(q: Quarto, nomes: NomesDoQuarto, tipos: readonly TipoMobilia[], 
   if (cama === null) return false
   // O quarto pobre grande: a segunda cama (Q28, Q29).
   if (q.padrao === 'pobre' && grande && o.duasCamas !== false) segundaCama(q, nomes, deSolteiro(q, tipos))
-  // Q-10: o tapete sob o pé da cama (nunca no pobre).
-  if (q.padrao !== 'pobre' && o.tapete !== false) {
-    const tapete = candidatoDa(q, (p) => p.onde.em === 'sob') ?? { id: 'tapete', tipo: 'tapete' }
-    tapeteSobACama(q, tapete.id, tapete.tipo, cama)
+  const comTapete = q.padrao !== 'pobre' && o.tapete !== false
+  const tapete = candidatoDa(q, (p) => p.onde.em === 'sob') ?? { id: 'tapete', tipo: 'tapete' }
+  // O B médio de 6x5 para cima (2ª volta): a lareira antes, e o tapete diante dela; sem lugar lá, o do pé da cama.
+  if (q.arrumacao === 'dossel' && q.padrao === 'medio' && grande) {
+    const fogo = lareiraComAssento(q, comTapete ? tapete.tipo : undefined)
+    q.querTapeteNoFogo = comTapete && fogo !== null
+    const grupoDoFogo = new Set<Colocada>(q.s.e.colocadas.filter((c) => c === fogo?.col || `${c.peca}|${c.tipo}` === q.assentoDoFogo))
+    // O tapete diante do fogo só com o assento de frente: a beira dele fica em cima do tapete (sem ele, o tapete solto).
+    const sobre = [...grupoDoFogo].find((c) => c !== fogo?.col)
+    const doAssento = sobre === undefined ? undefined : q.pegadas.get(sobre)
+    const diante = comTapete && fogo !== null && fogo.assentoDeFrente && doAssento !== undefined ? tapeteDiante(q, tapete.id, tapete.tipo, fogo, grupoDoFogo, doAssento) : null
+    if (diante !== null) q.tapeteDoFogo = `${diante.peca}|${diante.tipo}`
+    else if (comTapete) tapeteSobACama(q, tapete.id, tapete.tipo, cama)
+  } else {
+    // Q-10: o tapete sob o pé da cama (nunca no pobre).
+    if (comTapete) tapeteSobACama(q, tapete.id, tapete.tipo, cama)
+    if (q.arrumacao === 'dossel') lareiraComAssento(q)
   }
-  if (q.arrumacao === 'dossel') lareiraComAssento(q)
   berco(q, naFaixa(CHANCE_DO_BERCO, o.berco))
   return true
 }
@@ -292,6 +371,8 @@ export function arrumarQuarto(grade: GradeDaSala, variante: VarianteDoInterior, 
   // de porta a porta continua conferida no mundo (`chegaNoMundo`).
   const soAsPortas = new Uint8Array(reservada.length)
   for (const p of grade.portas) for (const i of p.frente[0] ?? [p.ancora]) soAsPortas[i] = 1
+  // Basta o primeiro fundo com o grupo, o piso e, se a variante a tem, a lareira de pé.
+  const bom = NOTA_DO_GRUPO + 2 + (arrumacao === 'dossel' && variante.pecas.some((p) => p.papel === 'fogo') ? NOTA_DO_FOGO : 0)
   for (const { deslizar, alem } of RODADAS) {
     if (melhor !== null) break
     const b = alem === 0 ? { ...base, reservada: soAsPortas } : base
@@ -299,7 +380,7 @@ export function arrumarQuarto(grade: GradeDaSala, variante: VarianteDoInterior, 
       for (let vez = 0; vez < (deslizar ? 1 : VEZES_DO_GRUPO); vez += 1) {
         const feito = noFundo(b, fundo, vez, deslizar, alem)
         if (feito === null) continue
-        if (feito.nota >= NOTA_DO_GRUPO + 2) return feito.arranjo
+        if (feito.nota >= bom) return feito.arranjo
         if (melhor === null || feito.nota > melhor.nota) melhor = feito
       }
   }
@@ -322,8 +403,27 @@ interface BaseDoQuarto {
   readonly nomes: NomesDoQuarto
 }
 
-/** O quarto com a cabeceira na parede `fundo`, a nota (o grupo de cada cama, depois o piso da §6) e o arranjo. */
+/** Quantos lugares da lareira um fundo tenta quando ela não chega no mundo (2ª volta). */
+const VOLTAS_DO_FOGO = 3
+
+/**
+ * O quarto com a cabeceira na parede `fundo`, a nota (o grupo de cada cama, a lareira, depois o piso da §6) e o
+ * arranjo. A lareira que tapa a passagem no mundo (só tirá-la devolve a chegada) troca de lugar, até `VOLTAS_DO_FOGO`.
+ */
 function noFundo(b: BaseDoQuarto, fundo: Lado, vez: number, deslizar: boolean, alem: number): { nota: number; arranjo: Arranjo } | null {
+  const fora = new Set<string>()
+  let melhor: { nota: number; arranjo: Arranjo } | null = null
+  for (let k = 0; k < VOLTAS_DO_FOGO; k += 1) {
+    const feito = tentarNoFundo(b, fundo, vez, deslizar, alem, fora)
+    if (feito === null) break
+    if (melhor === null || feito.nota > melhor.nota) melhor = feito
+    if (feito.fogoFalhou === null) break
+    fora.add(feito.fogoFalhou)
+  }
+  return melhor
+}
+
+function tentarNoFundo(b: BaseDoQuarto, fundo: Lado, vez: number, deslizar: boolean, alem: number, fogoFora: ReadonlySet<string>): { nota: number; arranjo: Arranjo; fogoFalhou: string | null } | null {
   const s = salaoDoFundo(b.grade, fundo, b.reservada, b.sorte)
   const q: Quarto = {
     s,
@@ -354,6 +454,11 @@ function noFundo(b: BaseDoQuarto, fundo: Lado, vez: number, deslizar: boolean, a
     camas: [],
     deslizar,
     assentoDoFogo: null,
+    fogo: null,
+    fogoEm: null,
+    fogoFora,
+    tapeteDoFogo: null,
+    querTapeteNoFogo: false,
   }
   if (!montar(q, b.nomes, tiposDaCama(b.variante, b.arrumacao, b.epoca, b.padrao, b.sorte), b.op)) return null
   completar(q)
@@ -362,10 +467,19 @@ function noFundo(b: BaseDoQuarto, fundo: Lado, vez: number, deslizar: boolean, a
   const chaves = new Set([...q.firmes].map((c) => `${c.peca}|${c.tipo}`))
   const firme = (p: PecaPosta): boolean => chaves.has(`${p.peca}|${p.tipo}`)
   if (final.recusadas.some(firme)) return null
-  const chegou = chegaNoMundo(b.grade, final.pecas, firme)
+  // A lareira fica (2ª volta): firme na conferência a pé, e só sai quando nenhum outro jeito devolve a passagem.
+  const doFogo = q.fogo === null ? null : `${q.fogo.peca}|${q.fogo.tipo}`
+  const ehFogo = (p: PecaPosta): boolean => `${p.peca}|${p.tipo}` === doFogo
+  // O assento do fogo também, antes (ele saía por empate, por vir cedo na lista, e levava o tapete diante do fogo).
+  const ehAssentoDoFogo = (p: PecaPosta): boolean => `${p.peca}|${p.tipo}` === q.assentoDoFogo
+  const comFogo = doFogo === null ? null : (chegaNoMundo(b.grade, final.pecas, (p) => firme(p) || ehFogo(p) || ehAssentoDoFogo(p)) ?? chegaNoMundo(b.grade, final.pecas, (p) => firme(p) || ehFogo(p)))
+  const chegou = comFogo ?? chegaNoMundo(b.grade, final.pecas, firme)
   if (chegou === null) return null
   const pecas = semAssentoSemFogo(q, chegou)
   const comGrupo = q.grupo.size - q.camas.length >= q.camas.length
-  const nota = (comGrupo ? NOTA_DO_GRUPO : 0) + (pecas.length >= b.piso ? 2 : 0) + pecas.length / 100
-  return { nota, arranjo: { pecas, faltou: [], variante: b.variante.id, arrumacao: b.arrumacao } }
+  // Sem o tapete diante do fogo (não coube, ou saiu com o assento): vale menos e a lareira troca de lugar.
+  const semTapete = q.querTapeteNoFogo && (q.tapeteDoFogo === null || !pecas.some((p) => `${p.peca}|${p.tipo}` === q.tapeteDoFogo))
+  const nota = (comGrupo ? NOTA_DO_GRUPO : 0) + (pecas.some(ehFogo) ? NOTA_DO_FOGO : 0) - (semTapete ? 1 : 0) + (pecas.length >= b.piso ? 2 : 0) + pecas.length / 100
+  const fogoFalhou = doFogo !== null && (!pecas.some(ehFogo) || semTapete) ? q.fogoEm : null
+  return { nota, arranjo: { pecas, faltou: [], variante: b.variante.id, arrumacao: b.arrumacao }, fogoFalhou }
 }

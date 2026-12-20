@@ -59,8 +59,17 @@ export interface Quarto extends Sala {
   readonly camas: CamaPosta[]
   /** A 2ª rodada (nenhum fundo serviu): a cama vai ao lugar livre da parede (`NA_PAREDE_LIVRE`). */
   readonly deslizar: boolean
-  /** O assento de frente para a lareira (`peca|tipo`): sai junto se a lareira sair no mundo. */
+  /** O assento de frente para a lareira ou ao lado dela (`peca|tipo`): sai junto se a lareira sair no mundo. */
   assentoDoFogo: string | null
+  /** A lareira posta (a 2ª volta: firme na conferência a pé, enquanto houver um jeito de ela ficar). */
+  fogo: Colocada | null
+  /** Onde a lareira foi posta (`lado@ao`) e os lugares que já falharam no mundo nesta tentativa do fundo. */
+  fogoEm: string | null
+  readonly fogoFora: ReadonlySet<string>
+  /** O tapete diante da lareira (`peca|tipo`): sai junto se o assento de frente sair (sem ele, fica solto). */
+  tapeteDoFogo: string | null
+  /** O B médio grande quer o tapete diante da lareira: sem ele, o arranjo vale menos e a lareira troca de lugar. */
+  querTapeteNoFogo: boolean
 }
 
 /** O retângulo na parede `lado`: de `de` a `ate` ao longo dela, e de `f1` a `f2` da face para dentro. */
@@ -126,8 +135,13 @@ export function tiposDaCama(v: VarianteDoInterior, arrumacao: ArrumacaoDoQuarto,
   }
   const tipos = daVariante.sort((p, q) => q.nota - p.nota).map((x) => x.tipo)
   for (const t of reserva[arrumacao]) if (!tipos.includes(t)) tipos.push(t)
+  // A 2ª volta (20/12/2026): no B rico medieval a cama de dossel vem primeiro (quarto.md §2 B), também na variante que
+  // só pede a de casal (Q1); a da variante fica logo atrás. Só o catálogo de hoje (o estrado do estúdio é gancho).
+  if (arrumacao === 'dossel' && epoca === 'medieval' && padrao === 'rico') return [DOSSEL, ...tipos.filter((t) => t !== DOSSEL)]
   return tipos
 }
+
+const DOSSEL: TipoMobilia = 'camaDeDossel'
 
 const area = (tipo: TipoMobilia): number => {
   const p = pegadaGirada(tipo, 0)
@@ -380,24 +394,103 @@ export function gemeas(q: Quarto, nomes: NomesDoQuarto, tipo: TipoMobilia): bool
   return true
 }
 
-/**
- * Q-10: o tapete sob a metade do pé da cama, centrado no eixo dela e a `TAPETE_DA_PAREDE` das paredes; debaixo só do
- * grupo (a cama, os criados, o baú do pé), nunca de outra peça. Sem lugar, nada.
- */
-export function tapeteSobACama(q: Quarto, peca: string, tipo: TipoMobilia, cama: CamaPosta): Colocada | null {
-  for (const costas of [cama.lado, LADOS[(LADOS.indexOf(cama.lado) + 1) % 4]]) {
+/** O tapete na parede `lado`: o meio em `ao` mais um dos desvios, o lado de perto em um dos `de`; só o `grupo` em cima. */
+interface OndeDoTapete {
+  readonly lado: Lado
+  readonly ao: number
+  /** Os desvios ao longo da parede, pelo comprimento do tapete (o primeiro que cabe vale). */
+  readonly desvios: (largo: number) => readonly number[]
+  readonly de: readonly number[]
+  readonly grupo: ReadonlySet<Colocada>
+  /** A peça que fica em cima (a cama): fora do eixo, pelo menos `TAPETE_SOB_A_PECA` da pegada dela sobre o tapete. */
+  readonly sobre?: Ret
+  /** A conta do `sobre` vale também no eixo (o assento diante do fogo é a única peça em cima do tapete). */
+  readonly sempre?: boolean
+}
+
+/** O P4: o móvel de cima tem pelo menos 1/4 da pegada sobre o tapete (a margem é do arredondamento). */
+const TAPETE_SOB_A_PECA = 0.27
+const areaDoRet = (r: Ret): number => Math.max(0, r.x2 - r.x1) * Math.max(0, r.y2 - r.y1)
+const juntos = (a: Ret, b: Ret): Ret => ({ x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1), x2: Math.min(a.x2, b.x2), y2: Math.min(a.y2, b.y2) })
+
+/** Os lugares do tapete, na ordem: a `TAPETE_DA_PAREDE` das paredes e sob nenhuma peça fora do grupo. */
+function* lugaresDoTapete(q: Quarto, tipo: TipoMobilia, o: OndeDoTapete): Generator<{ r: Ret; costas: Lado }> {
+  const giros = [o.lado, LADOS[(LADOS.indexOf(o.lado) + 1) % 4]]
+  const medidas = giros.map((costas) => {
     const { w, h } = pegadaLocal(q.s, tipo, costas)
-    const [largo, fundo] = aoLongoNorteSul(cama.lado) ? [w, h] : [h, w]
-    for (const cobre of TAPETE_COBRE) {
-      const r = naFaixaDa(q, cama.lado, cama.ao - largo / 2, cama.ao + largo / 2, cama.comprido - cobre, cama.comprido - cobre + fundo)
-      if (!dentroDoLimite(q, r, TAPETE_DA_PAREDE)) continue
-      if (q.s.e.colocadas.some((c) => !c.chao && !q.grupo.has(c) && q.pegadas.has(c) && sobrepoe(r, q.pegadas.get(c) ?? r))) continue
-      const col = porExato(q, peca, tipo, { x: (r.x1 + r.x2) / 2, y: (r.y1 + r.y2) / 2 }, costas, { sob: (c) => q.grupo.has(c) })
-      if (col === null) continue
-      // O que vem depois (a lareira, o berço, os extras) não pisa o tapete: só o grupo da cama fica em cima dele.
-      q.livres.push(r)
-      return col
+    return aoLongoNorteSul(o.lado) ? { costas, largo: w, fundo: h } : { costas, largo: h, fundo: w }
+  })
+  // O desvio de fora para dentro: o tapete no eixo (com os dois giros) antes de qualquer desvio.
+  const vezes = Math.max(...medidas.map((m) => o.desvios(m.largo).length))
+  for (let k = 0; k < vezes; k += 1)
+    for (const { costas, largo, fundo } of medidas) {
+      const d = o.desvios(largo)[k]
+      if (d === undefined) continue
+      for (const f1 of o.de) {
+        const r = naFaixaDa(q, o.lado, o.ao + d - largo / 2, o.ao + d + largo / 2, f1, f1 + fundo)
+        if (!dentroDoLimite(q, r, TAPETE_DA_PAREDE)) continue
+        // Fora do eixo (a cama no canto), a cama ainda fica sobre o tapete o bastante.
+        if (o.sobre !== undefined && (d !== 0 || o.sempre === true) && areaDoRet(juntos(r, o.sobre)) < TAPETE_SOB_A_PECA * areaDoRet(o.sobre)) continue
+        if (q.s.e.colocadas.some((c) => !c.chao && !o.grupo.has(c) && q.pegadas.has(c) && sobrepoe(r, q.pegadas.get(c) ?? r))) continue
+        yield { r, costas }
+      }
     }
+}
+
+/** Põe o tapete no primeiro lugar que cabe. */
+function porTapete(q: Quarto, peca: string, tipo: TipoMobilia, o: OndeDoTapete): Colocada | null {
+  for (const { r, costas } of lugaresDoTapete(q, tipo, o)) {
+    const col = porExato(q, peca, tipo, { x: (r.x1 + r.x2) / 2, y: (r.y1 + r.y2) / 2 }, costas, { sob: (c) => o.grupo.has(c) })
+    if (col === null) continue
+    // O que vem depois (a lareira, o berço, os extras) não pisa o tapete: só o grupo fica em cima dele.
+    q.livres.push(r)
+    return col
   }
   return null
+}
+
+/** O quanto do tapete fica sobre a largura da cama, no mínimo, quando ele sai do eixo (a cama no canto). */
+const TAPETE_NA_CAMA = 0.4
+/** O passo do desvio do tapete ao longo da parede. */
+const PASSO_DO_TAPETE = 0.25
+
+/**
+ * Q-10: o tapete sob a metade do pé da cama, centrado no eixo dela e a `TAPETE_DA_PAREDE` das paredes; debaixo só do
+ * grupo (a cama, os criados, o baú do pé), nunca de outra peça. A cama no canto (2ª volta, 20/12/2026: o B médio ficava
+ * sem tapete): sem lugar no eixo, o tapete anda para o meio do quarto, ainda com `TAPETE_NA_CAMA` sob a cama. Sem
+ * lugar, nada.
+ */
+export function tapeteSobACama(q: Quarto, peca: string, tipo: TipoMobilia, cama: CamaPosta): Colocada | null {
+  const [ini, fim] = aoLongoNorteSul(cama.lado) ? [q.limite.x1, q.limite.x2] : [q.limite.y1, q.limite.y2]
+  const paraOMeio = (ini + fim) / 2 >= cama.ao ? 1 : -1
+  const desvios = (largo: number): number[] => {
+    const ate = largo / 2 + cama.largura / 2 - TAPETE_NA_CAMA
+    // O menor desvio que tira o tapete da parede de perto (o passo de 0,25 passava por cima dele).
+    const justo = paraOMeio > 0 ? ini + TAPETE_DA_PAREDE + largo / 2 - cama.ao : cama.ao + largo / 2 + TAPETE_DA_PAREDE - fim
+    const passos = Array.from({ length: Math.floor(ate / PASSO_DO_TAPETE + 1e-9) }, (_, k) => (k + 1) * PASSO_DO_TAPETE)
+    const doMeio = [...(justo > 1e-6 && justo <= ate ? [justo + 1e-4] : []), ...passos].sort((a, b) => a - b)
+    return [0, ...doMeio.flatMap((d) => [paraOMeio * d, -paraOMeio * d])]
+  }
+  const sobre = q.pegadas.get(cama.col)
+  return porTapete(q, peca, tipo, { lado: cama.lado, ao: cama.ao, desvios, de: TAPETE_COBRE.map((cobre) => cama.comprido - cobre), grupo: q.grupo, ...(sobre === undefined ? {} : { sobre }) })
+}
+
+/** O tapete diante da lareira: colado na frente dela, no eixo ou até meia casa ao lado. */
+const DESVIOS_DIANTE_DO_FOGO: readonly number[] = [0, 0.25, -0.25, 0.5, -0.5]
+
+/**
+ * O tapete DIANTE DA LAREIRA (2ª volta, 20/12/2026: o quarto médio medieval de 6x5 para cima, com a cama no canto, fica
+ * com o tapete na boca do fogo, onde se senta à noite): colado na frente dela, a `TAPETE_DA_PAREDE` das paredes, e só a
+ * lareira e o assento dela em cima. Sem lugar, nada.
+ */
+export function tapeteDiante(q: Quarto, peca: string, tipo: TipoMobilia, fogo: { readonly lado: Lado; readonly ao: number; readonly fundo: number }, grupo: ReadonlySet<Colocada>, assento: Ret): Colocada | null {
+  return porTapete(q, peca, tipo, { lado: fogo.lado, ao: fogo.ao, desvios: () => DESVIOS_DIANTE_DO_FOGO, de: DIANTE_DO_FOGO.map((f) => fogo.fundo + f), grupo, sobre: assento, sempre: true })
+}
+
+/** O tapete diante do fogo começa colado na lareira ou até meia casa dela (a beira do assento fica em cima dele). */
+const DIANTE_DO_FOGO: readonly number[] = [0, 0.25, 0.5]
+
+/** O tapete caberia diante da lareira posta aqui (a lareira escolhe o lugar por isto, antes de ser posta). */
+export function cabeTapeteDiante(q: Quarto, tipo: TipoMobilia, lado: Lado, ao: number, fundo: number): boolean {
+  return !lugaresDoTapete(q, tipo, { lado, ao, desvios: () => DESVIOS_DIANTE_DO_FOGO, de: [fundo], grupo: new Set() }).next().done
 }
