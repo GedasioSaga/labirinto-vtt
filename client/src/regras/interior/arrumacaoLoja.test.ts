@@ -377,4 +377,70 @@ describe('a arrumação da loja (aceite de 20/12/2026)', () => {
     const mensagem = `sem balcão ou lojista ${sem.length} | ${JSON.stringify(Object.fromEntries(porTipo))} | ${sem.slice(0, 24).join(' | ')}`
     expect(sem, mensagem).toEqual([])
   }, 900_000)
+
+  /*
+   * A VOLTA CURTA (20/12/2026, a folha `loja-arrumacao-v2.png`): (a) a A, a B e a C quase iguais nas lojas médias e
+   * grandes, e a C rica com 1 estante lateral só; (b) a 8x6 vazia na frente do balcão; (c) a D de 6x5 sem gôndola e o
+   * caixa da D longe da porta; (d) a janela que não cabe com a porta no meio da fachada de 4 casas. Medido no mundo.
+   */
+  it(`${SEMENTES} sementes x 4 lojas x 2 épocas x 3 riquezas: a volta curta (as riquezas, a frente, a D e a janela)`, () => {
+    const conta = { linhaIgual: 0, ricaSemLaterais: 0, frenteVazia: 0, dSemGondola: 0, caixaLonge: 0, semJanela: 0 }
+    const porCaso = new Map<string, number>()
+    const somar = (k: keyof typeof conta, caso: Caso): void => {
+      conta[k] += 1
+      const chave = `${k} ${caso.w}x${caso.h} ${caso.epoca} ${caso.padrao}`
+      porCaso.set(chave, (porCaso.get(chave) ?? 0) + 1)
+    }
+    const linhas = new Map<string, { caso: Caso; linha: string }[]>()
+    for (const caso of casos()) {
+      const { arranjo, sala } = caso
+      const pecas = arranjo.pecas
+      const balcoes = pecas.filter((p) => p.tipo === 'balcao')
+      const grande = caso.w * caso.h >= CASAS_DA_LOJA_MEDIA
+      const comLinha = arranjo.arrumacao === 'armazem' || arranjo.arrumacao === 'rica'
+      // (a) a linha do balcão de cada riqueza, na mesma semente, loja e época.
+      if (grande && comLinha) {
+        const chave = `${caso.nome.split(' ')[0]} ${caso.w}x${caso.h} ${caso.epoca}`
+        const linha = balcoes.map((p) => `${centroDe(p).x.toFixed(1)},${centroDe(p).y.toFixed(1)}`).sort().join(';')
+        linhas.set(chave, [...(linhas.get(chave) ?? []), { caso, linha }])
+      }
+      const fundo = balcoes.length > 0 ? costasDoDesenho(balcoes[0]) : null
+      // (a) a C rica veste as duas laterais com estante.
+      if (grande && arranjo.arrumacao === 'rica' && fundo !== null) {
+        const deLado = pecas.filter((p) => PRATELEIRAS.has(p.tipo) && Math.abs(costasDoDesenho(p).x * fundo.x + costasDoDesenho(p).y * fundo.y) < 0.5)
+        const lados = new Set(deLado.map((p) => `${Math.round(costasDoDesenho(p).x)},${Math.round(costasDoDesenho(p).y)}`))
+        if (lados.size < 2) somar('ricaSemLaterais', caso)
+      }
+      // (b) a 8x6 com peça na frente do balcão (do lado do cliente, fora o lojista).
+      if (caso.w * caso.h >= CASAS_DA_LOJA_GRANDE && comLinha && fundo !== null && balcoes.length > 0) {
+        const frente = Math.max(...balcoes.map((b) => -(centroDe(b).x * fundo.x + centroDe(b).y * fundo.y)))
+        const naFrente = pecas.filter((p) => barra(p) && p.tipo !== 'balcao' && !LOJISTAS.has(p.tipo) && -(centroDe(p).x * fundo.x + centroDe(p).y * fundo.y) > frente + PASSAGEM)
+        if (naFrente.length < NA_FRENTE_MINIMO) somar('frenteVazia', caso)
+      }
+      if (arranjo.arrumacao === 'autosservico') {
+        // (c) a gôndola de 2 faces solta (a prateleira de depósito longe da parede) e o caixa perto da porta.
+        const paredes = sala.mapa.walls
+        if (caso.w * caso.h >= CASAS_DA_LOJA_MEDIA && !pecas.some((p) => p.tipo === 'prateleiraDeDeposito' && ateAFace(meioDoLado(p, costasDoDesenho(p)), paredes) > COSTAS_DA_PRATELEIRA + EPS)) somar('dSemGondola', caso)
+        const portas = paredes.filter((p) => p.door !== null).map((p): Poligono => [{ x: p.x1 / GRADE_DE_PROVA, y: p.y1 / GRADE_DE_PROVA }, { x: p.x2 / GRADE_DE_PROVA, y: p.y2 / GRADE_DE_PROVA }])
+        if (balcoes.length > 0 && Math.min(...balcoes.map((b) => Math.min(...portas.map((d) => distancia(cantos(b), d))))) > CAIXA_DA_PORTA + EPS) somar('caixaLonge', caso)
+      }
+      // (d) a loja pobre medieval de 4x4 cuja variante pede a janela sai com ela.
+      const aceita = LOJA.variantes?.find((v) => v.id === caso.variante)?.arrumacaoDaLoja ?? LOJA.arrumacaoDaLoja ?? []
+      if (caso.w * caso.h <= CASAS_DA_JANELA && caso.epoca === 'medieval' && caso.padrao === 'pobre' && aceita.includes('janela') && arranjo.arrumacao !== 'janela') somar('semJanela', caso)
+    }
+    for (const grupo of linhas.values())
+      for (let i = 0; i < grupo.length; i += 1)
+        for (let j = i + 1; j < grupo.length; j += 1) if (grupo[i].linha === grupo[j].linha) somar('linhaIgual', grupo[j].caso)
+    const mensagem = `${JSON.stringify(conta)} | ${JSON.stringify(Object.fromEntries([...porCaso].sort()))}`
+    expect(conta, mensagem).toEqual({ linhaIgual: 0, ricaSemLaterais: 0, frenteVazia: 0, dSemGondola: 0, caixaLonge: 0, semJanela: 0 })
+  }, 900_000)
 })
+
+/** A volta curta: a loja média (6x5) e a grande (8x6), em casas; a de janela vai até 16. */
+const CASAS_DA_LOJA_MEDIA = 30
+const CASAS_DA_LOJA_GRANDE = 48
+const CASAS_DA_JANELA = 16
+/** (b) quantas peças na frente do balcão, além da passagem do cliente, a loja grande tem no mínimo. */
+const NA_FRENTE_MINIMO = 2
+/** (c) o caixa da D a até isto da porta (de pegada à linha da porta). */
+const CAIXA_DA_PORTA = 2
