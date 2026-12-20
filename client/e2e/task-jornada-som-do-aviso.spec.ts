@@ -3,6 +3,10 @@
 // (i) o campo "Som" está ligado e começa em "Sem som" (o estado vazio, não erro);
 // (ii) a escolha traz os sons da biblioteca pelo nome; escolher "Sino da torre" grava o id dele no efeito e mostra "Ouvir";
 // (iii) um Ctrl+Z volta a "Sem som".
+// O segundo teste puxa a borda da página do livro a 262 (o padrão), 300, 360 e 460 px e confere que a lista "Ao acionar"
+// cabe: nenhuma palavra da linha do evento quebra no meio (a frase descia letra por letra), nenhum campo corta o próprio
+// texto nem passa da lista, a página não ganha rolagem de lado, e o "Ouvir" fica ao lado da escolha do som ou embaixo
+// dela, alinhado. Print: LAB_PRINTS=<pasta> grava um por largura.
 //
 // COMO PROVA: o app inteiro do mestre em modo Tauri de mentira (helpers/mestreDeMentira.ts), com a biblioteca global da
 // aba Sons no disco falso. Nenhum setState nem store escrita: a store só é LIDA, para conferir o id gravado.
@@ -15,7 +19,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
 import { bibliotecaDeSonsVazia, comEfeitoNovo, serializarBiblioteca } from '../src/lib/sons/biblioteca'
-import type { MapData, Prop, Wall } from '../src/types/map'
+import type { EfeitoDaAutomacao, MapData, Prop, Wall } from '../src/types/map'
 import { esconderColunaDireita } from './helpers/colunaDireita'
 import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
 import { abrirAventuraDeMentira } from './helpers/mestreDeMentira'
@@ -36,7 +40,10 @@ function parede(id: string, x1: number, y1: number, x2: number, y2: number): Wal
   return { id, x1, y1, x2, y2, blocksLight: true, blocksMove: true, door: null }
 }
 
-function mapa(): MapData {
+/** O Avisar da alavanca, como o mestre o deixou (sem som). */
+const AVISO: EfeitoDaAutomacao = { ligado: true, tipo: 'avisar', alvo: '', valor: 'quemTocou', frase: 'O sino badala lá em cima.' }
+
+function mapa(efeitos: EfeitoDaAutomacao[] = [AVISO]): MapData {
   const base = createEmptyMap(CHAVE_DO_MAPA, AVENTURA, 14, 10, GRADE)
   const sino: Prop = {
     id: 'alavanca-do-sino',
@@ -49,7 +56,7 @@ function mapa(): MapData {
     linkedMapPath: null,
     mobilia: 'alavancaDeParede',
     playerLabel: 'Alavanca do sino',
-    automacao: { quem: 'sozinho', soDePerto: true, deNovo: 'volta', travaS: 2, efeitos: [{ ligado: true, tipo: 'avisar', alvo: '', valor: 'quemTocou', frase: 'O sino badala lá em cima.' }] },
+    automacao: { quem: 'sozinho', soDePerto: true, deNovo: 'volta', travaS: 2, efeitos },
   }
   return {
     ...base,
@@ -67,9 +74,20 @@ function biblioteca(): string {
   return serializarBiblioteca(comPasso.biblioteca)
 }
 
-function disco(): Record<string, string> {
+function disco(efeitos?: EfeitoDaAutomacao[]): Record<string, string> {
   const aventura = { version: 1, id: 'adv_som_do_aviso', name: AVENTURA, startSceneId: ID_CENA, scenes: [{ id: ID_CENA, name: AVENTURA, file: 'map.json' }] }
-  return { [`${PASTA}/map.json`]: serializeMap(mapa()), [`${PASTA}/adventure.json`]: JSON.stringify(aventura, null, 2), 'C:/appdata/sons/sons.json': biblioteca() }
+  return { [`${PASTA}/map.json`]: serializeMap(mapa(efeitos)), [`${PASTA}/adventure.json`]: JSON.stringify(aventura, null, 2), 'C:/appdata/sons/sons.json': biblioteca() }
+}
+
+/** Abre Livro › Cena › Alavancas do mapa › a alavanca: a seção "Ao acionar" da ficha. */
+async function abrirAoAcionar(mestre: Page) {
+  await abrirPaginaDoLivro(mestre, 'Cena')
+  const cabecalho = mestre.getByRole('button', { name: /^Alavancas do mapa/ })
+  if ((await cabecalho.getAttribute('aria-expanded')) === 'false') await cabecalho.click()
+  await mestre.getByRole('list', { name: 'Alavancas do mapa' }).getByRole('button', { name: /Alavanca do sino/ }).click()
+  const secao = mestre.locator('.lb-ao-acionar')
+  await expect(secao.locator('.lb-ao-acionar__frase')).toContainText('O sino badala lá em cima.')
+  return secao
 }
 
 /** Lê (só lê) o som gravado no efeito Avisar da alavanca. */
@@ -120,4 +138,128 @@ test('o som do aviso: escolher da biblioteca, ouvir e desfazer, só com cliques'
   await mestre.keyboard.press('Control+z')
   await expect(som).toHaveValue('')
   expect(await somGravado(mestre)).toBeNull()
+})
+
+/** O relógio que soma tempo: a linha com o número de − e + ao lado, a mais apertada da lista. */
+const RELOGIO: EfeitoDaAutomacao = { ligado: true, tipo: 'relogio', alvo: 'relogio_da_torre', valor: 'somar', segundos: 300 }
+
+/** As larguras da página do livro do mestre: o padrão (262) e as que o mestre puxa. */
+const LARGURAS = [262, 300, 360, 460] as const
+
+/** Puxa a borda da página do livro do mestre (o puxador à direita dela) até a largura pedida. */
+async function puxarPaginaAte(mestre: Page, largura: number): Promise<void> {
+  const borda = mestre.getByRole('separator', { name: 'Largura da página do livro do mestre' })
+  const agora = Number(await borda.getAttribute('aria-valuenow'))
+  if (agora !== largura) {
+    const caixa = await borda.boundingBox()
+    if (caixa === null) throw new Error('a borda da página não está à vista')
+    const x = caixa.x + caixa.width / 2
+    const y = caixa.y + Math.min(caixa.height / 2, 200)
+    await mestre.mouse.move(x, y)
+    await mestre.mouse.down()
+    await mestre.mouse.move(x + largura - agora, y, { steps: 6 })
+    await mestre.mouse.up()
+  }
+  await expect(borda).toHaveAttribute('aria-valuenow', String(largura))
+}
+
+interface MedidaDaLista {
+  /** Palavras da linha do evento que começam numa linha e acabam noutra (a frase "letra por letra"). */
+  palavrasQuebradas: string[]
+  /** Caixas cujo conteúdo passa da própria largura (o rótulo do "Para quem" cortado e por cima do vizinho). */
+  cortados: string[]
+  /** Caixas que saem da borda da lista. */
+  passaDaLista: string[]
+  /** Caixas da lista até o livro que ganharam rolagem (ou corte) de lado. */
+  rolagemDeLado: string[]
+  /** Onde o "Ouvir" ficou em relação à escolha do som. */
+  ouvir: 'ao lado' | 'embaixo, alinhado' | 'solto' | 'sem'
+}
+
+/** Mede (só lê) a lista "Ao acionar" como está na tela. */
+async function medirALista(mestre: Page): Promise<MedidaDaLista> {
+  return mestre.evaluate(() => {
+    const lista = document.querySelector('.lb-ao-acionar__lista')
+    if (!(lista instanceof HTMLElement)) throw new Error('a lista "Ao acionar" não está na tela')
+    const nome = (el: Element) => `${el.tagName.toLowerCase()}.${Array.from(el.classList).join('.')} "${(el.textContent ?? '').trim().slice(0, 24)}"`
+    const palavrasQuebradas: string[] = []
+    for (const texto of Array.from(lista.querySelectorAll('.lb-ao-acionar__texto'))) {
+      const andar = document.createTreeWalker(texto, NodeFilter.SHOW_TEXT)
+      for (let no = andar.nextNode(); no !== null; no = andar.nextNode()) {
+        for (const achada of Array.from((no.textContent ?? '').matchAll(/\S+/g))) {
+          const inicio = achada.index ?? 0
+          const pedaco = document.createRange()
+          pedaco.setStart(no, inicio)
+          pedaco.setEnd(no, inicio + achada[0].length)
+          const linhas = new Set(Array.from(pedaco.getClientRects()).map((r) => Math.round(r.top)))
+          if (linhas.size > 1) palavrasQuebradas.push(achada[0])
+        }
+      }
+    }
+    const borda = lista.getBoundingClientRect()
+    const cortados: string[] = []
+    const passaDaLista: string[] = []
+    for (const el of Array.from(lista.querySelectorAll('*'))) {
+      if (!(el instanceof HTMLElement) || el.getClientRects().length === 0) continue
+      // A dica que vira balão (`lb-field__hint[data-dica]`) sai do fluxo e fica escondida até pairar: não é da lista.
+      const estilo = getComputedStyle(el)
+      if (estilo.position === 'fixed' || estilo.visibility === 'hidden') continue
+      const caixa = el.getBoundingClientRect()
+      if (caixa.left < borda.left - 1 || caixa.right > borda.right + 1) passaDaLista.push(nome(el))
+      // O campo de digitar rola o texto por dentro (é dele); inline não tem largura própria.
+      const deDigitar = el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement
+      if (!deDigitar && estilo.display !== 'inline' && el.scrollWidth > el.clientWidth + 1) cortados.push(nome(el))
+    }
+    const rolagemDeLado: string[] = []
+    const livro = lista.closest('[role="complementary"]')
+    for (let el: HTMLElement | null = lista; el !== null; el = el.parentElement) {
+      const estilo = getComputedStyle(el)
+      if (estilo.overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 1) rolagemDeLado.push(nome(el))
+      if (el === livro) break
+    }
+    const escolha = lista.querySelector('.lb-ao-acionar__som select')
+    const ouvir = Array.from(lista.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Ouvir')
+    let onde: MedidaDaLista['ouvir'] = 'sem'
+    if (escolha !== null && ouvir !== undefined) {
+      const a = escolha.getBoundingClientRect()
+      const b = ouvir.getBoundingClientRect()
+      if (Math.abs(a.top - b.top) < 4 && b.left >= a.right) onde = 'ao lado'
+      else if (b.top >= a.bottom - 1 && Math.abs(b.left - a.left) < 2) onde = 'embaixo, alinhado'
+      else onde = 'solto'
+    }
+    return { palavrasQuebradas, cortados, passaDaLista, rolagemDeLado, ouvir: onde }
+  })
+}
+
+test('a lista "Ao acionar" cabe na página do livro em 262, 300, 360 e 460 px', async ({ page: mestre }) => {
+  test.setTimeout(150_000)
+  mestre.setDefaultTimeout(15_000)
+  // O servidor de teste frio leva mais que 15 s para servir a primeira página.
+  mestre.setDefaultNavigationTimeout(60_000)
+  // Larga o bastante para a página chegar a 460 px (o teto depende da janela).
+  await mestre.setViewportSize({ width: 1440, height: 900 })
+  await abrirAventuraDeMentira(mestre, disco([{ ...AVISO, som: ID_DO_SINO }, RELOGIO]), AVENTURA, 'SINO02')
+  await esconderColunaDireita(mestre)
+  await mestre.waitForTimeout(1_500)
+  const secao = await abrirAoAcionar(mestre)
+  // O "⋯" do relógio aberto: o raro (Depois de, Uma vez só, Tirar) também tem de caber.
+  await secao.locator('.lb-ao-acionar__efeito').nth(1).locator('.lb-ao-acionar__lado button[aria-expanded]').click()
+  await expect(secao.getByRole('button', { name: 'Ouvir' })).toBeVisible()
+
+  for (const largura of LARGURAS) {
+    await puxarPaginaAte(mestre, largura)
+    await mestre.waitForTimeout(200)
+    const medida = await medirALista(mestre)
+    expect.soft(medida.palavrasQuebradas, `${largura} px: palavra quebrada no meio`).toEqual([])
+    expect.soft(medida.cortados, `${largura} px: campo cortado`).toEqual([])
+    expect.soft(medida.passaDaLista, `${largura} px: passa da lista`).toEqual([])
+    expect.soft(medida.rolagemDeLado, `${largura} px: rolagem de lado`).toEqual([])
+    expect.soft(medida.ouvir, `${largura} px: o Ouvir`).toBe('ao lado')
+    if (PRINTS !== '') {
+      await secao.locator('.lb-ao-acionar__lista').evaluate((el) => el.scrollIntoView({ block: 'start' }))
+      const livro = await mestre.getByRole('complementary', { name: 'Livro do mestre' }).boundingBox()
+      const ate = Math.ceil((livro?.x ?? 0) + (livro?.width ?? 440) + 24)
+      await mestre.screenshot({ path: resolve(PRINTS, `ao-acionar-${largura}px.png`), clip: { x: 0, y: 0, width: ate, height: 900 } })
+    }
+  }
 })

@@ -22,11 +22,15 @@
 
 /* ---- a lista de eventos */
 .lb-ao-acionar__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+/* A linha quebra em linhas, não em colunas (20/12/2026): o interruptor, a frase e o lado (o número com − e + e o "⋯")
+   numa linha só enquanto a frase tiver ao menos ~8em; na página estreita o lado desce, à direita, e a frase fica com a
+   largura toda. Os campos de fora e o raro ocupam a linha inteira embaixo. Antes era uma grade de 3 colunas em que os
+   campos de fora caíam na coluna do interruptor, alargavam-na e espremiam a frase até uma letra por linha. */
 .lb-ao-acionar__efeito {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
   padding: 4px 4px 4px 8px;
   border-radius: var(--lb-radius-md);
   border: 1px solid var(--lb-gr-filete);
@@ -35,8 +39,8 @@
   @starting-style { opacity: 0; }
 }
 .lb-ao-acionar__efeito[data-desligado] .lb-ao-acionar__texto { color: var(--lb-color-parchment-faint); text-decoration: line-through; text-decoration-color: var(--lb-gr-filete-forte); }
-.lb-ao-acionar__liga { width: 18px; height: 18px; margin: 0; accent-color: var(--lb-color-brass-bright); cursor: pointer; }
-.lb-ao-acionar__texto { min-width: 0; font-size: var(--lb-font-size-md); line-height: 1.35; overflow-wrap: anywhere; }
+.lb-ao-acionar__liga { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--lb-color-brass-bright); cursor: pointer; }
+.lb-ao-acionar__texto { flex: 1 1 8em; min-width: 0; font-size: var(--lb-font-size-md); line-height: 1.35; overflow-wrap: anywhere; }
 
 /* O verbo é um botão que alterna: parece texto em latão, sublinhado pontilhado, e afunda ao apertar. */
 .lb-ao-acionar__verbo {
@@ -59,7 +63,7 @@
   .lb-ao-acionar__verbo:hover { background: var(--lb-gr-hover); }
 }
 
-.lb-ao-acionar__lado { display: flex; align-items: center; gap: 2px; }
+.lb-ao-acionar__lado { flex: none; margin-left: auto; display: flex; align-items: center; gap: 2px; }
 .lb-ao-acionar__lado .gr-bt { min-width: 32px; padding: 0 8px; }
 
 /* O número com − e +, na mesma linha (o relógio, o "até onde", a trava, o atraso). */
@@ -68,7 +72,8 @@
 
 /* O raro de cada evento ("⋯"): embaixo da linha, separado por um filete. */
 .lb-ao-acionar__raro {
-  grid-column: 1 / -1;
+  flex: 1 1 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -191,6 +196,8 @@
 
 .lb-ao-acionar__acoes { position: relative; display: flex; flex-wrap: wrap; gap: var(--lb-space-1) var(--lb-space-2); }
 .lb-ao-acionar__fora {
+  flex: 1 1 100%;
+  min-width: 0;
   display: grid;
   gap: var(--lb-space-2);
   padding: var(--lb-space-2) 0 var(--lb-space-1) var(--lb-space-4);
@@ -198,6 +205,9 @@
   margin-left: var(--lb-space-2);
 }
 .lb-ao-acionar__fora select:disabled { opacity: 0.55; cursor: not-allowed; }
+/* Embaixo da linha do evento o rótulo fica em cima da escolha, como "O que eles leem" e "Som": o nome do relógio, da
+   sala ou do estado ganha a largura toda em vez de cortar ao lado do rótulo. O estado e o valor dividem a linha. */
+.lb-ao-acionar__fora .lb-ao-acionar__linha > .lb-label { flex-basis: 100%; }
 
 /* O menu de ações da ficha (Outros eventos, Modelos): nasce do botão, 150 ms; fecha sem animar. A caixa fica NO FLUXO
    da seção, numa linha só dela logo embaixo do botão que a abriu, e empurra para baixo os botões que vêm depois: solta
@@ -273,8 +283,11 @@
 /* Livro › Cena › "Alavancas do mapa" (fatia d2): uma linha por acionável; o nome em cima, a frase embaixo. */
 .lb-alavancas { display: grid; gap: var(--lb-space-2); }
 /* O filtro na largura do Livro (~260 px): as 3 opções do mesmo tamanho, e o rótulo que não cabe quebra em 2 linhas
-   (antes ficava numa linha só, centrado, e vazava por cima da opção do lado). */
-.lb-alavancas .gr-seg__op {
+   (antes ficava numa linha só, centrado, e vazava por cima da opção do lado). O "Para quem" do aviso, embaixo da linha
+   do evento, é a mesma escolha na mesma largura e quebra igual (20/12/2026: "Só quem tocou" cortado por cima de "Quem
+   está na sala"). */
+.lb-alavancas .gr-seg__op,
+.lb-ao-acionar__fora .gr-seg__op {
   min-height: 36px;
   padding: 3px 6px;
   white-space: normal;

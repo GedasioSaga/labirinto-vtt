@@ -56,3 +56,7 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
   (`somarModelo`); colar também é um passo só (`colarAutomacao`).
 - Jornada: `e2e/task-jornada-lista-de-alavancas.spec.ts` (a lista, copiar e colar com um Ctrl+Z, "Acionar agora" e o
   Ctrl+Z, "Movida por").
+- A linha do evento (`.lb-ao-acionar__efeito` em `aoAcionar.css`, 20/12/2026) é flex que quebra, não grade: na página
+  estreita o número com − e + e o "⋯" descem à direita, e os campos de fora ocupam a linha toda (na grade antiga caíam
+  na coluna do interruptor e a frase descia letra por letra). Prova nas larguras 262, 300, 360 e 460 px: o 2º teste de
+  `e2e/task-jornada-som-do-aviso.spec.ts`; prints `docs/design/mecanicas/automacao-dos-acionaveis/ao-acionar-*px.png`.
