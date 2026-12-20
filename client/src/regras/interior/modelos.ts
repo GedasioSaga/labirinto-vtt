@@ -174,6 +174,13 @@ export interface ZonaDoPlano {
  */
 export type ArrumacaoDoSalao = 'balcao' | 'fileiras' | 'fogoCentral' | 'reservados'
 
+/**
+ * A ARRUMAÇÃO DA SALA DE ESTAR (20/12/2026): as 4 típicas de `docs/design/referencias-casas/sala-de-estar.md` §2, uma
+ * por época e riqueza: A `fogoPobre` (medieval pobre), B `solar` (medieval médio e rico), C `modernaPobre` e D
+ * `conversa` (moderna média e rica). Quem arruma é `arrumacaoSala.ts`.
+ */
+export type ArrumacaoDaSala = 'fogoPobre' | 'solar' | 'modernaPobre' | 'conversa'
+
 /** Um tamanho de sala em casas, um lado e o outro (a sala vale girada também). */
 export type TamanhoEmCasas = readonly [number, number]
 
@@ -206,6 +213,8 @@ export interface VarianteDoInterior {
   readonly tetoDaZona?: number
   /** As arrumações do salão em que a variante sai (sorteada pela semente); ausente = o arranjo peça a peça. */
   readonly arrumacao?: readonly ArrumacaoDoSalao[]
+  /** As arrumações da sala de estar que a variante aceita (vale a da época e da riqueza); ausente = peça a peça. */
+  readonly arrumacaoDaSala?: readonly ArrumacaoDaSala[]
 }
 
 /** Um modelo de interior pronto (Quarto, Taverna, Templo...). */
@@ -235,6 +244,8 @@ export interface ModeloDeInterior {
   readonly casaInteira?: boolean
   /** As arrumações do salão da variante de base (`VarianteDoInterior.arrumacao`). */
   readonly arrumacao?: readonly ArrumacaoDoSalao[]
+  /** As arrumações da sala de estar da variante de base (`VarianteDoInterior.arrumacaoDaSala`). */
+  readonly arrumacaoDaSala?: readonly ArrumacaoDaSala[]
 }
 
 /**

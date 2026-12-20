@@ -5,11 +5,14 @@ import { c, CANTO, cadaLado, cadeiras, defronte, junto, MEDIEVAL, MEIO, OBRIG, o
  * AS VARIANTES DA SALA DE ESTAR (pesquisa de 17/12, VARIACOES-CASA.md, S1 a S6). Fora, por FALTA: a mesa de centro
  * baixa, a TV, a luminária de chão, o ventilador, o louceiro, o sofá moderno e o micro-ondas. A lareira vale nas duas
  * épocas (a sala vitoriana).
+ * Desde 20/12/2026, na sala retangular a base, o Salão (S1), a vitoriana (S2) e a da TV (S3) saem pela arrumação das
+ * referências (`arrumacaoDaSala`, `arrumacaoSala.ts`); as peças daqui dão os nomes (a principal, o tapete `sob`).
  */
 
 export const VARIANTES_DA_SALA: readonly VarianteDoInterior[] = [
   {
     id: 'salaoDaCasa', codigo: 'S1', nome: 'Salão', epoca: 'medieval', padroes: ['medio', 'rico'], minimo: [5, 4], ideal: [8, 6], principal: 'lareira',
+    arrumacaoDaSala: ['solar'],
     pecas: [
       peca('lareira', 'fogo', PAREDE_LONGE, [1, 1], [c('lareira')], OBRIG),
       peca('mesa', 'mesaComCadeiras', MEIO, [1, 2, 30], [c('mesa', undefined, ['medio']), c('mesaDeBanquete', undefined, RICO)], { obrigatoria: true, cadeiras: cadeiras([c('bancoCorrido'), c('banqueta')], 2, 6) }),
@@ -23,6 +26,7 @@ export const VARIANTES_DA_SALA: readonly VarianteDoInterior[] = [
     // Simplificada: um sofá de frente para o fogo, com as poltronas dos lados (a pesquisa pede dois sofás frente a
     // frente, perpendiculares ao fogo, e a mesa de centro baixa, que falta).
     id: 'salaVitoriana', codigo: 'S2', nome: 'Sala de visitas vitoriana', epoca: 'ambas', padroes: ['rico'], minimo: [5, 5], ideal: [7, 6], principal: 'lareira',
+    arrumacaoDaSala: ['solar', 'conversa'],
     pecas: [
       peca('lareira', 'fogo', PAREDE, [1, 1], [c('lareira')], OBRIG),
       peca('sofa', 'assento', defronte('lareira', 2), [1, 1], [c('sofa')], OBRIG),
@@ -38,6 +42,7 @@ export const VARIANTES_DA_SALA: readonly VarianteDoInterior[] = [
   {
     // Sem a TV (falta): a estante fica onde ela ficaria, na parede de frente para o sofá.
     id: 'salaDaTv', codigo: 'S3', nome: 'Sala da TV', epoca: 'moderno', padroes: ['pobre', 'medio'], minimo: [4, 4], ideal: [6, 5], principal: 'sofa',
+    arrumacaoDaSala: ['modernaPobre', 'conversa'],
     pecas: [
       peca('sofa', 'assento', PAREDE_LONGE, [1, 1], [c('sofa')], OBRIG),
       peca('estante', 'estante', oposta('sofa'), [0, 1, 8], [c('estanteDeLivros')]),

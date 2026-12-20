@@ -89,6 +89,8 @@ export const SALA_DE_ESTAR: ModeloDeInterior = {
   epoca: 'ambas',
   principal: 'assento',
   variantes: VARIANTES_DA_SALA,
+  // Na sala retangular, a arrumação das referências da época e da riqueza (`arrumacaoSala.ts`).
+  arrumacaoDaSala: ['fogoPobre', 'solar', 'modernaPobre', 'conversa'],
   pecas: [
     {
       id: 'assento',

@@ -1,6 +1,6 @@
 import type { TipoMobilia } from '../../types/map'
 import { usoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
-import { desfazer, giroPara, pegadaGirada, tentar, type Colocada, type EstadoDoArranjo, type Posicao } from './colocacao'
+import { desfazer, giroPara, pegadaGirada, tentar, tentarSob, type Colocada, type EstadoDoArranjo, type Posicao } from './colocacao'
 import { BIT_DO_LADO, LADOS, OPOSTO, type GradeDaSala, type Lado } from './gradeDaSala'
 
 /*
@@ -132,6 +132,8 @@ export interface OpcoesDaPeca {
   readonly bloco?: BlocoLocal
   /** O giro solto, em graus. */
   readonly graus?: number
+  /** O tapete embaixo das peças de que `sob` diz sim (a sala de estar, 20/12/2026): de chão, pelo `tentarSob`. */
+  readonly sob?: (c: Colocada) => boolean
 }
 
 /**
@@ -152,11 +154,11 @@ export function por(s: Salao, peca: string, tipo: TipoMobilia, centro: PontoLoca
     peca,
     tipo,
     pos,
-    chao: false,
+    chao: o.sob !== undefined,
     chegada: (o.chegada ?? []).map((l) => noQuadroDaGrade(s, l)),
     ...(o.encosta === true ? { costas: noQuadroDaGrade(s, costas) } : {}),
   }
-  if (!tentar(s.e, col)) return null
+  if (!(o.sob === undefined ? tentar(s.e, col) : tentarSob(s.e, col, o.sob))) return null
   if (o.graus !== undefined && o.graus !== 0) s.giros.set(col, o.graus)
   return col
 }
