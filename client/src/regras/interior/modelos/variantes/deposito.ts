@@ -4,11 +4,13 @@ import { c, CANTO, CANTO_LONGE, cadeiras, FILEIRA, junto, MEDIEVAL, MODERNO, OBR
 /*
  * AS VARIANTES DO DEPÓSITO (pesquisa de 17/12, VARIACOES-CASA.md, D1 a D5). Fora, por FALTA: a garrafeira, a caixa de
  * areia com raízes, a estante de aço e a bicicleta.
+ * A ADEGA (20/12/2026, `arrumacaoAdega.ts`): a D1 aceita as 4 arrumações de `docs/design/referencias-casas/adega.md` §2
+ * (a época e a riqueza escolhem); a D2 e a D3 só o porão (A), que a §5 diz que elas cobrem. A D4 e a D5 seguem peça a peça.
  */
 
 export const VARIANTES_DO_DEPOSITO: readonly VarianteDoInterior[] = [
   {
-    id: 'adega', codigo: 'D1', nome: 'Adega de barris', epoca: 'ambas', padroes: ['medio', 'rico'], minimo: [3, 4], ideal: [5, 7], principal: 'barris',
+    id: 'adega', codigo: 'D1', nome: 'Adega de barris', epoca: 'ambas', padroes: ['medio', 'rico'], minimo: [3, 4], ideal: [5, 7], principal: 'barris', arrumacaoDaAdega: ['fileiras', 'caveRica', 'garrafas', 'porao'],
     pecas: [
       peca('barris', 'guarda', PAREDE, [2, 6, 5], [c('barrisDeitados')], OBRIG),
       peca('tonel', 'guarda', PAREDE_LONGE, [0, 1, 20], [c('tonelDeAdega')]),
@@ -18,7 +20,7 @@ export const VARIANTES_DO_DEPOSITO: readonly VarianteDoInterior[] = [
     ],
   },
   {
-    id: 'despensa', codigo: 'D2', nome: 'Despensa', epoca: 'ambas', padroes: ['medio'], minimo: [2, 2], ideal: [3, 4], principal: 'potes',
+    id: 'despensa', codigo: 'D2', nome: 'Despensa', epoca: 'ambas', padroes: ['medio'], minimo: [2, 2], ideal: [3, 4], principal: 'potes', arrumacaoDaAdega: ['porao'],
     pecas: [
       peca('potes', 'estante', PAREDE, [1, 4, 4], [c('prateleiraDePotes'), c('prateleiraDeDeposito', MODERNO)], OBRIG),
       peca('carne', 'guarda', PAREDE, [0, 2, 8], [c('ganchoComCarne', MEDIEVAL)]),
@@ -30,7 +32,7 @@ export const VARIANTES_DO_DEPOSITO: readonly VarianteDoInterior[] = [
     ],
   },
   {
-    id: 'poraoDeRaizes', codigo: 'D3', nome: 'Porão de raízes', epoca: 'ambas', padroes: ['pobre', 'medio'], minimo: [2, 3], ideal: [3, 4], principal: 'prateleiras',
+    id: 'poraoDeRaizes', codigo: 'D3', nome: 'Porão de raízes', epoca: 'ambas', padroes: ['pobre', 'medio'], minimo: [2, 3], ideal: [3, 4], principal: 'prateleiras', arrumacaoDaAdega: ['porao'],
     pecas: [
       peca('prateleiras', 'estante', PAREDE, [1, 3, 5], [c('prateleiraDePotes'), c('prateleiraDeDeposito')], OBRIG),
       peca('sacos', 'guarda', CANTO, [0, 2, 8], [c('sacosDeGrao')]),

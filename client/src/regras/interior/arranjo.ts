@@ -32,6 +32,7 @@ import type { OpcoesDaSalaDeEstar } from './ganchosDaSala'
 import type { OpcoesDoQuarto } from './ganchosDoQuarto'
 import type { OpcoesDaCozinha } from './ganchosDaCozinha'
 import type { OpcoesDoBanheiro } from './ganchosDoBanheiro'
+import type { OpcoesDaAdega } from './ganchosDaAdega'
 import type { OpcoesDaLoja } from './ganchosDaLoja'
 import { cadeirasEmVolta } from './conjunto'
 import { abreALinha, naLinha, noCanto, porSob, type OpcoesDoEncostado } from './encostado'
@@ -39,7 +40,7 @@ import { faixaLivre, type OpcoesDaFaixa } from './faixaLivre'
 import { conferirNoMundo, empurrarAFila } from './naFace'
 import { ajusteNaParedeTorta, cantosGirados } from './paredeTorta'
 import { BIT_DO_LADO, LADOS, OPOSTO, vizinha, type GradeDaSala, type Lado } from './gradeDaSala'
-import type { ArrumacaoDaCozinha, ArrumacaoDaLoja, ArrumacaoDaSala, ArrumacaoDoBanheiro, ArrumacaoDoQuarto, ArrumacaoDoSalao, CandidatoDaPeca, ModeloDeInterior, OndeFica, PapelDaPeca, PecaDoModelo, VarianteDoInterior } from './modelos'
+import type { ArrumacaoDaAdega, ArrumacaoDaCozinha, ArrumacaoDaLoja, ArrumacaoDaSala, ArrumacaoDoBanheiro, ArrumacaoDoQuarto, ArrumacaoDoSalao, CandidatoDaPeca, ModeloDeInterior, OndeFica, PapelDaPeca, PecaDoModelo, VarianteDoInterior } from './modelos'
 import { ehRepetivel, fatorDaSalaGrande, temRepetivel, type OpcoesDaSalaGrande } from './salaGrande'
 import { VARIANTE_DE_BASE, varianteDaVez } from './variantes'
 import { dividirEmZonas, ladoDaPorta, passagensDaZona, portaPrincipal, recorteDaGrade, recortesDasZonas, zonaCompacta, type OpcoesDaDivisa } from './zonas'
@@ -141,6 +142,8 @@ export interface OpcoesDoArranjo {
   readonly banheiro?: OpcoesDoBanheiro
   /** A arrumação da loja (`arrumacaoLoja.ts`): liga e desliga, o alvo, a passagem do cliente, a faixa do dono, o corredor, a prateleira de trás, o cofre e a janela. */
   readonly loja?: OpcoesDaLoja
+  /** A arrumação da adega (`arrumacaoAdega.ts`): liga e desliga, o alvo, a boca, o corredor, o pé da escada, a volta da mesa, a escada, a mesa e a tina. */
+  readonly adega?: OpcoesDaAdega
 }
 
 /** Uma peça do modelo que ficou de fora: sem candidato para a época e o padrão, ou sem lugar na sala. */
@@ -159,7 +162,7 @@ export interface Arranjo {
   /** Só da Casa inteira: as zonas, na ordem do plano (a da porta primeiro). */
   readonly zonas?: readonly ZonaDoArranjo[]
   /** Só do salão arrumado (`arrumacaoTaverna.ts`) e da sala de estar arrumada (`arrumacaoSala.ts`): a arrumação usada. */
-  readonly arrumacao?: ArrumacaoDoSalao | ArrumacaoDaSala | ArrumacaoDoQuarto | ArrumacaoDaCozinha | ArrumacaoDoBanheiro | ArrumacaoDaLoja
+  readonly arrumacao?: ArrumacaoDoSalao | ArrumacaoDaSala | ArrumacaoDoQuarto | ArrumacaoDaCozinha | ArrumacaoDoBanheiro | ArrumacaoDaLoja | ArrumacaoDaAdega
 }
 
 /** Uma zona da Casa inteira: o modelo e a variante que a arrumaram, os 4 cantos no mundo e quantas peças pôs. */

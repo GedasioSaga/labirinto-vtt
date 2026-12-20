@@ -211,6 +211,15 @@ export type ArrumacaoDoBanheiro = 'tinaELatrina' | 'coletivo' | 'quartoDeBanho' 
  */
 export type ArrumacaoDaLoja = 'janela' | 'armazem' | 'rica' | 'autosservico'
 
+/**
+ * A ARRUMAÇÃO DA ADEGA (20/12/2026): as 4 típicas de `docs/design/referencias-casas/adega.md` §2: A `porao` (o porão
+ * pobre: os barris no cavalete numa parede, os potes e sacos num canto, a prateleira e a escada de mão), B `fileiras` (a
+ * fileira de barris deitados em cada parede comprida e o corredor da porta ao fundo: o médio), C `caveRica` (o tonel
+ * grande no fundo, as fileiras dos lados, a mesa de provar diante do tonel e a tina no canto: o medieval rico) e D
+ * `garrafas` (as garrafeiras de parede e a mesa de provar no centro: o moderno rico). Quem arruma é `arrumacaoAdega.ts`.
+ */
+export type ArrumacaoDaAdega = 'porao' | 'fileiras' | 'caveRica' | 'garrafas'
+
 /** Um tamanho de sala em casas, um lado e o outro (a sala vale girada também). */
 export type TamanhoEmCasas = readonly [number, number]
 
@@ -253,6 +262,11 @@ export interface VarianteDoInterior {
   readonly arrumacaoDoBanheiro?: readonly ArrumacaoDoBanheiro[]
   /** As arrumações da loja que a variante aceita (vale a da época e da riqueza; senão, a primeira); ausente = peça a peça. */
   readonly arrumacaoDaLoja?: readonly ArrumacaoDaLoja[]
+  /**
+   * As arrumações da adega que a variante aceita (vale a da época e da riqueza; senão, a seguinte); ausente = peça a
+   * peça. Só as variantes de adega do Depósito a têm (a adega, a despensa e o porão de raízes): o resto segue como antes.
+   */
+  readonly arrumacaoDaAdega?: readonly ArrumacaoDaAdega[]
 }
 
 /** Um modelo de interior pronto (Quarto, Taverna, Templo...). */
