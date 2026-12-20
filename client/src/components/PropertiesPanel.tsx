@@ -28,6 +28,7 @@ import { FichaDaParede } from './livro/FichaDaParede'
 import { gradeDaParede } from './gradeDaParede'
 import { meioTermoLigado } from '../lib/estiloDoMapa'
 import { FichaDaPorta } from './livro/FichaDaPorta'
+import { MovidaPor } from './aoAcionar/MovidaPor'
 import { FichaDoObjeto } from './livro/FichaDoObjeto'
 import { FichaDoCarimbo, nomeDoTipoDeCarimbo, useCarimboSelecionado } from './livro/FichaDoCarimbo'
 import { FichaDoDesenho } from './livro/FichaDoDesenho'
@@ -704,6 +705,7 @@ export function PropertiesPanel({
             tipo), Parede em volta e Depende do estado. */}
         {portaSelecionada !== null && (
           <ToolPropertiesSection group="wallDoor" groups={groups}>
+            {selectedWall !== null && <MovidaPor alvo={{ tipo: 'porta', id: selectedWall.id }} />}
             <FichaDaPorta
               door={portaSelecionada}
               largura={selectedWall === null ? undefined : Math.hypot(selectedWall.x2 - selectedWall.x1, selectedWall.y2 - selectedWall.y1)}
@@ -789,6 +791,7 @@ export function PropertiesPanel({
         )}
         {selectedLight && (
           <ToolPropertiesSection group="lightControls" groups={groups}>
+            <MovidaPor alvo={{ tipo: 'luz', id: selectedLight.id }} />
             <LightControls
               color={selectedLight.color}
               intensity={selectedLight.intensity}

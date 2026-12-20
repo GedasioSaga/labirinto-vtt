@@ -19,6 +19,7 @@ import {
 } from '../lib/agua/dados'
 import { mapaDoPiso } from '../lib/pisos'
 import { Toggle } from './Toggle'
+import { MovidaPor } from './aoAcionar/MovidaPor'
 
 /**
  * Painel da ferramenta ÁGUA (pedido de 12/11/2026, protótipo
@@ -430,6 +431,7 @@ function AguaEscolhida({ agua, todas }: { agua: Agua; todas: readonly Agua[] }) 
   return (
     <section className="lb-section" aria-label={`Água escolhida: ${nome}`}>
       <h2 className="lb-eyebrow">{nome}</h2>
+      <MovidaPor alvo={{ tipo: 'agua', id: agua.id }} />
       <MexerNaForma agua={agua} />
       {agua.tipo !== 'rio' && (
         <div className="lb-field">

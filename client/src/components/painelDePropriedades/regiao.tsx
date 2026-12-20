@@ -23,6 +23,7 @@ import { isAxisAlignedRect, roomDimensions } from '../../lib/roomOps'
 import { roomRotationOf } from '../../lib/roomRotation'
 import { roomLabelStyleOf } from '../../lib/roomLabelStyle'
 import type { PropertiesPanelProps } from './tipos'
+import { MovidaPor } from '../aoAcionar/MovidaPor'
 
 /** O que os blocos da região leem do painel; `salaSelecionada` é a região selecionada quando ela é Sala. */
 export type ContextoDaRegiao = Pick<
@@ -115,6 +116,8 @@ export function montarSecaoDaSala({ selectedRegion, groups, regionStyle, room }:
   return (
     selectedRegion?.room && (
       <ToolPropertiesSection group="room" groups={groups}>
+        {/* Fatia d2 da automação: a alavanca que enche esta sala de água, vapor ou fogo. */}
+        <MovidaPor alvo={{ tipo: 'sala', id: selectedRegion.id }} />
         <RoomControls
           // Um painel por sala: número digitado e não confirmado no campo
           // Rotação vai para a sala DELE, não para a que o clique no mapa

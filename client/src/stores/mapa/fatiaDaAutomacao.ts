@@ -32,6 +32,22 @@ export interface AcoesDaAutomacao {
   ligarEfeito: (acionavel: AcionavelDoMapa, indice: number, ligado: boolean) => void
   /** Muda as opções do acionável (quem aciona, só de perto, puxar de novo, trava, emperrada quando). */
   mudarOpcaoDaAutomacao: (acionavel: AcionavelDoMapa, opcoes: OpcoesDaAutomacao, juntar?: string) => void
+  /**
+   * COLAR LIGAÇÃO (fatia d2): a lista e as opções copiadas de outro acionável no lugar das deste, num passo só. As marcas
+   * da regra (`puxada`, `antes`, `usado`) não vêm: a cópia nasce sem ter sido puxada. `false` = sem acionável.
+   */
+  colarAutomacao: (acionavel: AcionavelDoMapa, copia: AutomacaoDoAcionavel) => boolean
+  /**
+   * MODELO PRONTO (fatia d2): soma os eventos do modelo no fim da lista (até o teto de 12) e, com `emperrada`, liga o
+   * "emperrada quando", tudo num passo só. Devolve quantos eventos entraram (`null` = sem acionável).
+   */
+  somarModelo: (acionavel: AcionavelDoMapa, modelo: { efeitos: readonly EfeitoDaAutomacao[]; emperrada?: AutomacaoDoAcionavel['emperrada'] }) => number | null
+}
+
+/** A cópia limpa: sem as marcas da regra (a lista nova nunca foi puxada). */
+export function semMarcas(automacao: AutomacaoDoAcionavel): AutomacaoDoAcionavel {
+  const { puxada: _puxada, ...resto } = automacao
+  return { ...resto, efeitos: automacao.efeitos.map(({ antes: _antes, usado: _usado, ...efeito }) => efeito as EfeitoDaAutomacao) }
 }
 
 /** A automação do acionável no mapa (ausente = nenhuma ainda). O pino só conta se for Alavanca. */
@@ -102,5 +118,19 @@ export function criarFatiaDaAutomacao(ctx: ContextoDaStore): AcoesDaAutomacao {
         },
         juntar,
       ),
+    colarAutomacao: (acionavel, copia) => {
+      if (!existe(get().map, acionavel)) return false
+      mudar(acionavel, () => semMarcas(copia))
+      return true
+    },
+    somarModelo: (acionavel, modelo) => {
+      const { map } = get()
+      if (!existe(map, acionavel)) return null
+      const cabem = Math.max(0, EFEITOS_MAX - (automacaoDe(map, acionavel)?.efeitos.length ?? 0))
+      const novos = modelo.efeitos.slice(0, cabem)
+      if (novos.length === 0 && modelo.emperrada === undefined) return 0
+      mudar(acionavel, (atual) => ({ ...atual, efeitos: [...atual.efeitos, ...novos], ...(modelo.emperrada === undefined ? {} : { emperrada: modelo.emperrada }) }))
+      return novos.length
+    },
   }
 }

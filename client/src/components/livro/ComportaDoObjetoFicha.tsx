@@ -3,6 +3,7 @@ import { comportaFechada, CORTE_PADRAO, cortaAAgua, SEGUNDOS_DA_COMPORTA, segund
 import { useMapStore } from '../../stores/mapStore'
 import type { Prop } from '../../types/map'
 import { Toggle } from '../Toggle'
+import { MovidaPor } from '../aoAcionar/MovidaPor'
 
 /**
  * A COMPORTA na ficha do objeto (pedido de 14/12/2026, `lib/agua/comporta.ts`): abrir e fechar (a versão do desenho,
@@ -24,6 +25,8 @@ export function ComportaDoObjetoFicha({ prop }: { prop: Prop }) {
   const mostra = `${String(segundos).replace('.', ',')} s`
   return (
     <section className="lb-section">
+      {/* Fatia d2 da automação: quem move esta comporta, com o clique que leva até a alavanca. */}
+      <MovidaPor alvo={{ tipo: 'objeto', id: prop.id }} />
       <div className="lb-field">
         <span className="lb-label" id={`${ids}-estado`}>
           Comporta
