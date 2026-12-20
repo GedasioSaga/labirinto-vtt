@@ -19,7 +19,8 @@
  *
  * Uso:
  *   node conferir-objetos.cjs <map.json|pasta>... [--parede-mt] [--json saida.json] [--figura saida.html [--salas id1,id2]]
- *   node conferir-objetos.cjs --gerar <pasta>     (gera mapas de prova com o arranjo de verdade, via esbuild do repo)
+ *   node conferir-objetos.cjs --gerar <pasta> [--espessura thin|medium|thick]
+ *     (gera mapas de prova com o arranjo de verdade, via esbuild do repo; com a espessura, as paredes têm corpo)
  */
 'use strict'
 const fs = require('fs')
@@ -303,11 +304,17 @@ function figura(resultados, salasPedidas, saida) {
 }
 
 // ---------- geração dos mapas de prova (o arranjo de verdade, empacotado pelo esbuild do repo) ----------
-function gerar(pasta) {
+function gerar(pasta, espessura) {
   const esbuild = require(require.resolve('esbuild', { paths: [path.join(RAIZ, 'client')] }))
+  // --espessura thin|medium|thick (19/12, o conserto): as paredes sem porta ganham madeira com corpo de 12/20/32 px
+  // ANTES do mobiliar, então o arranjo vê a parede que a conferência mede. Sem a opção, a linha de antes.
   const entrada = `
 import { mobiliarSala } from './aplicar'
-import { salaDeProva, salaSorteada, retangulo } from './salasDeProva.fixture'
+import { salaDeProva as salaDeProvaCru, salaSorteada as salaSorteadaCru, retangulo } from './salasDeProva.fixture'
+const ESPESSURA: any = ${JSON.stringify(espessura || null)}
+const comCorpo = (s: any) => ESPESSURA === null ? s : { ...s, mapa: { ...s.mapa, walls: s.mapa.walls.map((w: any) => w.door ? w : { ...w, material: 'madeira', thickness: ESPESSURA }) } }
+const salaDeProva = (f: any) => comCorpo(salaDeProvaCru(f))
+const salaSorteada = (n: number) => comCorpo(salaSorteadaCru(n))
 const CASOS = [
   ['quarto', [1, 2, 3, 4, 5, 6]], ['taverna', [1, 2, 3, 4, 5, 6]], ['deposito', [1, 2, 3, 4, 5, 6]], ['loja', [1, 2, 3]],
   ['cozinha', [1, 2, 3]], ['sala', [1, 2, 3]],
@@ -316,6 +323,7 @@ const SALAS_FIXAS = [
   ['casa 31x15', retangulo(31, 15), [{ aresta: 2, casa: 15 }]],
   ['casa 13x19', retangulo(13, 19), [{ aresta: 3, casa: 9 }]],
   ['salao 14x10', retangulo(14, 10), [{ aresta: 2, casa: 6 }, { aresta: 1, casa: 2 }]],
+  ['casa 31,25x15,13 (a da Vila)', retangulo(31.25, 15.13), [{ aresta: 2, casa: 15 }]],
 ]
 const saida: Record<string, unknown> = {}
 let n = 0
@@ -382,7 +390,8 @@ function principal() {
   const args = process.argv.slice(2)
   const pegar = (f) => { const i = args.indexOf(f); if (i < 0) return null; const v = args[i + 1]; args.splice(i, 2); return v }
   const gerarEm = pegar('--gerar')
-  if (gerarEm) return gerar(path.resolve(gerarEm))
+  const espessura = pegar('--espessura')
+  if (gerarEm) return gerar(path.resolve(gerarEm), espessura)
   const jsonSaida = pegar('--json')
   const figuraSaida = pegar('--figura')
   const salasFig = pegar('--salas')
