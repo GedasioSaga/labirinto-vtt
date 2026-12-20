@@ -1,5 +1,6 @@
 /** O objeto do mapa (Prop): armadilha, conteúdo, abertura e as formas da mobília (saíram do `types/map.ts`, Fase 3). */
 
+import type { AutomacaoDoAcionavel } from './automacao'
 import type { NaCamada, PlayerSecret } from './camadas'
 import type { GatilhoDoMundo } from './estadoDoMundo'
 import type { PinItem } from './itens'
@@ -194,6 +195,12 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
    * recorte. Ausente = enfeite, como todo mapa de antes.
    */
   mudaOMundo?: GatilhoDoMundo
+  /**
+   * A AUTOMAÇÃO DOS ACIONÁVEIS (19/12/2026): a lista de efeitos que o objeto roda quando acionado
+   * (`regras/automacao.ts`). Vale junto do `mudaOMundo` (o antigo primeiro, a lista depois). Só do mestre: nunca sai
+   * no recorte. Ausente = como todo mapa de antes.
+   */
+  automacao?: AutomacaoDoAcionavel
   x: number
   y: number
   width: number

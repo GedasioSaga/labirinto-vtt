@@ -4,6 +4,7 @@ import type { TransicaoEscolhida } from '../../transicoes/catalogo'
 import type { CenarioDoPino } from '../../cenario/catalogo'
 import type { FalaDoPino, FalaParaJogador, QuandoDoCenario } from '../cenarioEFalas'
 import type { MinigameDoPino, MinigameVisivel } from '../../minigames/tipos'
+import type { AutomacaoDoAcionavel } from './automacao'
 import type { NaCamada, PlayerSecret } from './camadas'
 import type { GatilhoDoMundo, RegraDeEstado } from './estadoDoMundo'
 import type { DadosDoItem, PinItem } from './itens'
@@ -506,6 +507,12 @@ export interface Pin extends PlayerSecret, NoPiso, NaCamada {
    * o mundo depois da mudança. Ausente = a alavanca não mexe em estado nenhum, que é todo mapa de antes.
    */
   mudaOMundo?: GatilhoDoMundo
+  /**
+   * A AUTOMAÇÃO DOS ACIONÁVEIS (19/12/2026), só da ALAVANCA: a lista de efeitos que ela roda ao ser puxada
+   * (`regras/automacao.ts`). Vale junto da porta, da água e do `mudaOMundo` (o antigo primeiro, a lista depois). NUNCA
+   * sai no recorte do jogador. Ausente = como todo mapa de antes.
+   */
+  automacao?: AutomacaoDoAcionavel
   /**
    * Só do MINIGAME: o desafio inteiro do jogo escolhido — a dança (NPC, fala,
    * música, nota mínima, prêmio e consequência) ou a pesca (NPC, fala, lago,

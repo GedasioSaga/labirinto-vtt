@@ -31,6 +31,7 @@ export type { LayerId, CamadaPadraoId, CamadaLivreId, CamadaId, CamadaDef, Model
 export type { WallThicknessPreset, WallThickness, FeitioDaParede, MaterialDaParede, AcabamentoDaParede, MarcaDaPlantaNaParede, Wall } from './mapa/paredes'
 export type { DoorKind, DoorState, DoorSide } from './mapa/portas'
 export type { RegraDeEstado, EfeitoDeEstado, EfeitoNaPorta, EfeitoNaZona, EfeitoNaLuz, GatilhoDoMundo, PuxarDeNovo } from './mapa/estadoDoMundo'
+export type { QuemAciona, DeNovoDaLista, EstadoNoValor, QuandoEmperra, EmperradaQuando, TipoDeEfeito, BaseDoEfeito, EfeitoDaAutomacao, AutomacaoDoAcionavel } from './mapa/automacao'
 export type { Light, RitmoDaLuz, TipoDeRitmoDaLuz, VelocidadeDoRitmo } from './mapa/luzes'
 export type { Poca, LiquidoDaPoca, EfeitosDaPoca, EfeitoComValor } from './mapa/pocas'
 export type { Plataforma, PlataformaVista, AparenciaDaPlataforma, SentidoDaPlataforma, ViagemDaPlataforma } from './mapa/plataformas'

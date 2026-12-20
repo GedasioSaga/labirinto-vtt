@@ -29,6 +29,7 @@ import { lerLojaDoArquivo } from '../loja'
 import { readPinLeverDoor } from '../lever'
 import { pinWithCabin, readCabin } from '../cabins'
 import { lerMinigameDoArquivo } from './minigamesDoArquivo'
+import { pinoComAutomacaoDoArquivo } from './automacaoDoArquivo'
 
 /**
  * A "Nota do mestre" do PINO saiu em 09/10/2026 (decisão do usuário: o dado é
@@ -48,7 +49,7 @@ export function semNotaDoMestre(pin: Pin): Pin {
  * desafio migrado (`Desafio.eraPino`) passam pela mesma leitura.
  */
 export function lerPinoDoArquivo(p: Pin): Pin {
-  return pinWithCabin({
+  return pinoComAutomacaoDoArquivo(pinWithCabin({
     ...p,
     kind: isPinKind(p.kind) ? p.kind : 'exclamacao',
     icon: isPinIcon(p.icon) ? p.icon : undefined,
@@ -176,5 +177,7 @@ export function lerPinoDoArquivo(p: Pin): Pin {
     // `lerLojaDoArquivo` — o torto cai, o bom fica, campo desconhecido não
     // entra. Nada que preste volta ausente (o `...p` acima copiaria o cru).
     loja: lerLojaDoArquivo(p.loja),
-  }, readCabin(p.cabineContinua))
+  // A AUTOMAÇÃO DOS ACIONÁVEIS (19/12/2026): só da alavanca; torta sai e o resto fica. Ausente continua ausente (o
+  // `...p` não ganha chave nova).
+  }, readCabin(p.cabineContinua)))
 }
