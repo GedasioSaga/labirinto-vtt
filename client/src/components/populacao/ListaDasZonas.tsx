@@ -11,7 +11,7 @@ import { CampoSeg } from '../grimorio/CampoSeg'
 import { CampoSel, CampoTexto } from '../grimorio/CampoTexto'
 import { Nota } from '../grimorio/Nota'
 import { ChevronDownIcon } from '../icons'
-import { AVISO_DO_TETO_DE_ZONAS, DICA_DO_USO, NOME_DA_HORA, NOME_DO_FAZER, NOME_DO_PADRAO, NOME_DO_USO, SEM_ZONAS, quantos, textoDaHora, textoDaSoma } from './rotulosDaPopulacao'
+import { AVISO_DO_TETO_DE_ZONAS, DICA_DO_USO, NOME_DA_HORA, NOME_DO_FAZER, NOME_DO_PADRAO, NOME_DO_USO, SEM_ZONAS, ZONA_SEM_MORADORES, quantos, textoDaHora, textoDaSoma } from './rotulosDaPopulacao'
 
 const OPCOES_DO_USO = USOS_DA_ZONA.map((uso) => ({ valor: uso, rotulo: NOME_DO_USO[uso] }))
 const OPCOES_DO_PADRAO = PADROES_DA_ZONA.map((padrao) => ({ valor: padrao, rotulo: NOME_DO_PADRAO[padrao] }))
@@ -102,6 +102,11 @@ function CorpoDaZona({ cidade, zona, id }: { cidade: Cidade; zona: Zona; id: str
   const nome = zona.nome || NOME_DO_USO[zona.uso]
   return (
     <div className="pop-zona__corpo" id={id}>
+      {zona.moradores === 0 && (
+        <p className="pop-zona__vazia" role="note">
+          {ZONA_SEM_MORADORES}
+        </p>
+      )}
       <CampoDoNome rotulo="Nome" valor={zona.nome} onChange={(n) => editar({ nome: n }, `zona:${zona.id}:nome`)} />
       <CampoSel rotulo="Uso" opcoes={OPCOES_DO_USO} valor={zona.uso} onChange={(uso) => editar({ uso })} />
       <Nota>{DICA_DO_USO[zona.uso]}</Nota>

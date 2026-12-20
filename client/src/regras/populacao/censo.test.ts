@@ -6,7 +6,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { type Cidade, MORADORES_DA_CIDADE_PADRAO, MORADORES_MAXIMOS_DA_CIDADE, MORADORES_MINIMOS_DA_CIDADE, type PopulacaoDaCampanha, type Zona } from '../../types/populacao'
-import { aparenciaDe, consultar, esquecer, lembrancas, lembrar, lerPopulacao, memoriaDaSessao, moradorDaVaga, moradoresDasZonasNovas, pessoaDoCenso, repartirMoradores, salvar } from './censo'
+import { aparenciaDe, consultar, esquecer, lembrancas, lembrar, lerPopulacao, limitarMoradores, memoriaDaSessao, moradorDaVaga, moradoresDasZonasNovas, pessoaDoCenso, repartirMoradores, salvar } from './censo'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -115,7 +115,7 @@ describe('o disco', () => {
 })
 
 describe('a repartição dos moradores pelas zonas', () => {
-  it('soma exatamente o total com 1, 3 e 10 zonas de pesos diferentes, nos totais de 5.000, 100 e 50.000', () => {
+  it('soma exatamente o total com 1, 3 e 10 zonas de pesos diferentes, nos totais de 5.000, 10 (o piso) e 50.000', () => {
     const casos: number[][] = [[7], [3, 1, 1], [1, 2, 3, 4, 5, 6, 7, 8, 9, 13]]
     for (const total of [MORADORES_DA_CIDADE_PADRAO, MORADORES_MINIMOS_DA_CIDADE, MORADORES_MAXIMOS_DA_CIDADE]) {
       for (const pesos of casos) {
@@ -129,5 +129,34 @@ describe('a repartição dos moradores pelas zonas', () => {
     const novas = moradoresDasZonasNovas({ ...VAU, zonas: [] }, [MERCADO, FAVELA, { ...MERCADO, uso: 'templo' }])
     expect(novas.reduce((s, p) => s + p, 0)).toBe(VAU.moradores)
     expect(moradoresDasZonasNovas(VAU, [{ ...MERCADO, uso: 'porto' }])).toHaveLength(1)
+  })
+})
+
+describe('a vila pequena (Cidade viva, parte 6, fatia a)', () => {
+  const soma = (partes: readonly number[]): number => partes.reduce((s, p) => s + p, 0)
+  const numeroDaCasa = (casa: string): number => Number(casa.slice(casa.lastIndexOf(',') + 1))
+
+  it('a vila de 10 fica com 10 (não 100); 10 em 1 e em 3 zonas soma 10; a rua vai até os moradores da zona, no mínimo 3', () => {
+    expect(limitarMoradores(10)).toBe(10)
+    expect(limitarMoradores(20)).toBe(20)
+    expect(limitarMoradores(3), 'abaixo do piso, o piso').toBe(10)
+    expect(repartirMoradores(10, [7])).toEqual([10])
+    const tres = repartirMoradores(10, [3, 1, 1])
+    expect(soma(tres)).toBe(10)
+    expect(tres).toEqual([6, 2, 2])
+    const vila: Cidade = { ...VAU, moradores: 10, zonas: [] }
+    expect(soma(moradoresDasZonasNovas(vila, [MERCADO, FAVELA, { ...MERCADO, uso: 'templo' }])), 'a vila sem zona que ganha 3 reparte os 10').toBe(10)
+
+    const casaDez: Zona = { ...MERCADO, moradores: 10 }
+    const casaUm: Zona = { ...MERCADO, moradores: 1 }
+    for (let n = 0; n < 10; n += 1) {
+      expect(numeroDaCasa(pessoaDoCenso(vila, casaDez, n).casa), `casa de ${n} na zona de 10`).toBeLessThanOrEqual(10)
+      expect(numeroDaCasa(pessoaDoCenso(vila, casaUm, n).casa), `casa de ${n} na zona de 1`).toBeLessThanOrEqual(3)
+      // Só o número muda: o nome e o rosto são os mesmos da zona grande (o sorteio gasta o mesmo tanto).
+      expect(pessoaDoCenso(vila, casaDez, n).nome).toBe(pessoaDoCenso(VAU, MERCADO, n).nome)
+    }
+    const numerosDaGrande = Array.from({ length: 100 }, (_, n) => numeroDaCasa(pessoaDoCenso(VAU, MERCADO, n).casa))
+    expect(Math.max(...numerosDaGrande), 'a zona de 1.100 segue com a rua até 60').toBeGreaterThan(10)
+    expect(Math.max(...numerosDaGrande)).toBeLessThanOrEqual(60)
   })
 })

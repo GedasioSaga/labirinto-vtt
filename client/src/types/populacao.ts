@@ -93,7 +93,7 @@ export interface Cidade {
   semente: string
   /** Só para o censo (nomes, ofícios e roupa); a fachada lê a época da cena (`PLANO.md`, conflito 2). */
   epoca: Epoca
-  /** Quantos moram na cidade (5.000 de fábrica, de 100 a 50.000). */
+  /** Quantos moram na cidade (5.000 de fábrica, de 10 a 50.000; a vila pequena tem 10, 20 ou 30, Cidade viva parte 6). */
   moradores: number
   zonas: Zona[]
   /** Só quem foi consultado (teto `TETO_DE_CONSULTADOS`). */
@@ -119,7 +119,8 @@ export interface CensoDaFicha {
 }
 
 export const MORADORES_DA_CIDADE_PADRAO = 5000
-export const MORADORES_MINIMOS_DA_CIDADE = 100
+/** O piso: a vila pequena (parte 6, fatia a; era 100 até 19/12/2026). Não há tipo "Vila": é só o tamanho. */
+export const MORADORES_MINIMOS_DA_CIDADE = 10
 export const MORADORES_MAXIMOS_DA_CIDADE = 50_000
 /** Teto de consultados por cidade (o aviso na aba começa em 1.800, B3). */
 export const TETO_DE_CONSULTADOS = 2000

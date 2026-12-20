@@ -37,7 +37,7 @@ export interface HistoricoDaPopulacao {
   chave?: string
 }
 
-/** A cidade que nasce. O total passa por `limitarMoradores` (100 a 50.000); semente vazia vira o id da cidade. */
+/** A cidade que nasce. O total passa por `limitarMoradores` (10 a 50.000); semente vazia vira o id da cidade. */
 export interface CidadeNova {
   nome: string
   semente: string

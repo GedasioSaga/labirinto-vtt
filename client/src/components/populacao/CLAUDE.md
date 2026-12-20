@@ -13,10 +13,13 @@ protótipo aprovado em `docs/design/imersao/populacao/`).
 ## O que mora aqui
 - `PaginaPopulacao.tsx`: o título, "Sessão N" com Desfazer/Refazer da população, "Corrigir a sessão" (campo de número,
   `definirSessao`), a cidade nova, a escolha da cidade (com 2 ou mais) e as três fichas: a cidade (nome, época, total de
-  100 a 50.000, apagar em dois cliques), as Zonas e o Censo.
+  10 a 50.000, apagar em dois cliques), as Zonas e o Censo.
+  - A VILA PEQUENA (Cidade viva parte 6, fatia a, 19/12/2026): a cidade nova tem os atalhos "Vila pequena: 10 · 20 · 30"
+    (`AtalhosDaVila`, só põem o número no campo, `aria-pressed` no que está nele). Não há tipo "Vila": é só o tamanho.
+    O total anda de 1 em 1 até 100 e de 100 em 100 acima (`passoDosMoradores` em `rotulosDaPopulacao.ts`).
 - `ListaDasZonas.tsx`: cada zona com uso, padrão, o que fazem, % por hora e os moradores dela; uma aberta por vez para
   editar; a zona nova; a linha "As zonas somam X; a cidade tem Y" quando a soma difere do total (conta na tela, sem
-  seletor). Exporta `CampoDoNome` (nome que escreve a cada letra com a `chave` da store) e `ApagarComConfirmacao`.
+  seletor). A zona com 0 moradores (a vila pequena com muitas zonas) diz "Esta zona tem 0 moradores" no corpo. Exporta `CampoDoNome` (nome que escreve a cada letra com a `chave` da store) e `ApagarComConfirmacao`.
 - `CensoDaCidade.tsx`: "5.000 moradores · N com nome" e a lista de quem tem nome. O nome é derivado na hora
   (`pessoaDoCenso`), nunca lido do arquivo; o ofício é o do dia da consulta.
 - `rotulosDaPopulacao.ts`: os nomes dos 10 usos, 3 padrões e 2 épocas e as frases. O fazer e as horas vêm de

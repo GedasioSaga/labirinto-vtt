@@ -1013,6 +1013,30 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     }
     expect(gravado).toContain('Viu o navio negro.')
   })
+
+  it('a vila pequena de 10 feita pela store grava pelo app e reabre com 10, não 5.000 (Cidade viva, parte 6, fatia a)', async () => {
+    esvaziarAMemoria()
+    const pasta = `${MAPAS}/adv_vila_pequena`
+    const { populacao: _semPopulacao, ...semPopulacao } = AVENTURA_DA_CIDADE
+    await saveAdventureToDisk(pasta, { ...semPopulacao, id: 'adv_vila_pequena' }, [{ file: 'map.json', map: cenaDoCais() }])
+    await abrirComoOApp(`${pasta}/map.json`)
+    const loja = () => useAdventureStore.getState()
+    const cidadeId = loja().criarCidade({ nome: 'Vila do Vau', semente: 'vau', epoca: 'medieval', moradores: 10 })
+    if (cidadeId === null) throw new Error('a vila não nasceu')
+    const porto = loja().criarZona(cidadeId, { nome: 'Porto', uso: 'porto', padrao: 'pobre' })
+    if (porto === null) throw new Error('a zona não nasceu')
+    expect(loja().consultarPessoa(cidadeId, { zona: porto, n: 9 })).toMatchObject({ ok: true, nova: true })
+    const antes = loja().adventure?.populacao
+    expect(antes?.cidades[0]?.moradores).toBe(10)
+    expect(antes?.cidades[0]?.zonas[0]?.moradores, 'a 1ª zona leva a vila inteira').toBe(10)
+    await salvarComoOApp()
+    esvaziarAMemoria()
+    await abrirComoOApp(`${pasta}/map.json`)
+    const depois = loja().adventure?.populacao
+    expect(depois?.cidades[0]?.moradores, 'a vila volta com 10').toBe(10)
+    expect(depois, 'a vila inteira volta igual').toEqual(antes)
+    expect(hasUnsavedWork()).toBe(false)
+  })
 })
 
 /**

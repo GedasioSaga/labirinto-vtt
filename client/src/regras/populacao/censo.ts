@@ -47,7 +47,9 @@ const CHANCE_DE_BARBA = 0.45
 const IDADE_MINIMA = 14
 const FAIXA_DE_IDADE = 60
 const GRISALHO_DEPOIS_DE = 52
+/** O número da casa vai de 1 aos moradores da ZONA (fixos desde que ela nasce), entre 3 e 60 (parte 6, fatia a). */
 const NUMEROS_DA_RUA = 60
+const NUMEROS_MINIMOS_DA_RUA = 3
 
 /** Onde mora uma pessoa no censo: a zona e o número dela lá. O `Token.censo` também serve. */
 export interface EnderecoDaPessoa {
@@ -113,9 +115,10 @@ function acharConsultado(cidade: Pick<Cidade, 'consultados'>, endereco: Endereco
 /**
  * A pessoa `n` da zona. Mesma semente, zona e número = a mesma pessoa, sempre. A ordem dos sorteios é a do protótipo
  * (o ofício e a rua gastam um sorteio cada, depois do nome): trocar o uso da zona não troca o nome. Quem já foi
- * consultado fica com o ofício guardado. Não registra nada.
+ * consultado fica com o ofício guardado. Não registra nada. O número da casa vai até os moradores da zona (no mínimo
+ * 3, no máximo 60): o sorteio gasta o mesmo tanto, então na zona pequena só o número muda, nunca o nome nem o rosto.
  */
-export function pessoaDoCenso(cidade: CidadeDoCenso, zona: Pick<Zona, 'id' | 'uso'>, n: number): PessoaDoCenso {
+export function pessoaDoCenso(cidade: CidadeDoCenso, zona: Pick<Zona, 'id' | 'uso' | 'moradores'>, n: number): PessoaDoCenso {
   const r = mulberry32(sementeDaPessoa(cidade.semente, zona.id, n))
   const aparencia = sortearAparencia(r)
   const dela = r() < CHANCE_DE_SER_ELA
@@ -124,7 +127,7 @@ export function pessoaDoCenso(cidade: CidadeDoCenso, zona: Pick<Zona, 'id' | 'us
   const idade = IDADE_MINIMA + Math.floor(r() * FAIXA_DE_IDADE)
   const oficioSorteado = um(oficiosDoUso(zona.uso, cidade.epoca), r)
   const rua = um(RUAS_DO_USO[zona.uso][cidade.epoca], r)
-  const numero = 1 + Math.floor(r() * NUMEROS_DA_RUA)
+  const numero = 1 + Math.floor(r() * Math.min(NUMEROS_DA_RUA, Math.max(NUMEROS_MINIMOS_DA_RUA, zona.moradores)))
   const traco = um(TRACOS, r)
   const corte = Math.floor(r() * CORTES)
   const olhos = Math.floor(r() * OLHOS)
@@ -262,7 +265,7 @@ export function lerPopulacao(valor: unknown): PopulacaoDaCampanha | undefined {
   return populacaoDoArquivo(valor)
 }
 
-/** Os moradores de uma cidade presos entre 100 e 50.000, inteiros; o torto vira os 5.000 de fábrica. */
+/** Os moradores de uma cidade presos entre 10 (a vila pequena) e 50.000, inteiros; o torto vira os 5.000 de fábrica. */
 export function limitarMoradores(total: number): number {
   if (!Number.isFinite(total)) return MORADORES_DA_CIDADE_PADRAO
   return Math.min(MORADORES_MAXIMOS_DA_CIDADE, Math.max(MORADORES_MINIMOS_DA_CIDADE, Math.round(total)))

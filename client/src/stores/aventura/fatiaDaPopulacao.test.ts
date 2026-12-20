@@ -1,6 +1,6 @@
 /**
  * A POPULAÇÃO NA STORE (Cidade viva, parte 2, B2): criar a cidade e a zona com o desfazer passo a passo, a consulta
- * repetida que não gasta passo e o total da cidade preso entre 100 e 50.000.
+ * repetida que não gasta passo e o total da cidade preso entre 10 e 50.000.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CidadeNova } from './estadoDaPopulacao'
@@ -87,9 +87,10 @@ describe('fatiaDaPopulacao (store da aventura)', () => {
     expect(passos()).toBe(antes + 1)
   })
 
-  it('o total da cidade fora da faixa fica em 100 ou 50.000, ao criar e ao mudar', () => {
-    const cidadeId = criarCidade(10)
-    expect(cidade(cidadeId).moradores).toBe(100)
+  it('o total da cidade fora da faixa fica em 10 ou 50.000, ao criar e ao mudar (a vila de 10 fica com 10)', () => {
+    expect(cidade(criarCidade(10)).moradores, 'a vila pequena').toBe(10)
+    const cidadeId = criarCidade(3)
+    expect(cidade(cidadeId).moradores).toBe(10)
     expect(loja().mudarCidade(cidadeId, { moradores: 999_999 })).toBe(true)
     expect(cidade(cidadeId).moradores).toBe(50_000)
   })

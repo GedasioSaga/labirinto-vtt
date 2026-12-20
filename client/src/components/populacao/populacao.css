@@ -75,6 +75,14 @@
 /* A linha discreta da decisão do número das zonas. */
 .pop-soma { font-style: italic; }
 
+/* Os atalhos da vila pequena (parte 6, fatia a): o rótulo e os três números na mesma linha, debaixo do total. */
+.pop-vila { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.pop-vila > .gr-campo__rot { margin-right: 2px; }
+.pop-vila > .gr-bt { min-width: 36px; font-variant-numeric: tabular-nums; }
+
+/* A zona com 0 moradores: o aviso em latão, não em vermelho (não é erro, só não há quem ganhe nome). */
+.pop-zona__vazia { margin: 0; color: var(--lb-color-brass-bright); font-size: var(--lb-font-size-sm); }
+
 /* Apagar em dois cliques. */
 .pop-confirma { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; border-radius: var(--lb-radius-sm); border: 1px solid rgba(226, 100, 90, 0.4); }
 .pop-confirma__txt { margin: 0; font-size: var(--lb-font-size-sm); line-height: 1.45; color: var(--lb-color-parchment); }

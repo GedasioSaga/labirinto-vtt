@@ -156,6 +156,17 @@ function listaBoa<T>(valor: unknown, onde: string, teto: number, ler: (item: unk
   return boas
 }
 
+/**
+ * O total da cidade: a vila pequena de 10 a 99 vale como está (parte 6, fatia a; até 19/12/2026 o piso era 100 e a vila
+ * de 10 voltava com 5.000). O número fora da faixa fica no limite, com aviso; o que não é número vira os 5.000 de fábrica.
+ */
+function lerMoradoresDaCidade(valor: unknown, onde: string): number {
+  if (inteiroEntre(valor, MORADORES_MINIMOS_DA_CIDADE, MORADORES_MAXIMOS_DA_CIDADE)) return valor
+  avisarCampoIgnorado(ROTA, onde)
+  const limite = preso(valor, MORADORES_MINIMOS_DA_CIDADE, MORADORES_MAXIMOS_DA_CIDADE)
+  return limite === undefined ? MORADORES_DA_CIDADE_PADRAO : Math.round(limite)
+}
+
 /** Uma cidade; `null` = torta (sem id, nome, semente, época, zonas ou consultados legíveis). */
 function lerCidade(valor: unknown, i: number): Cidade | null {
   if (!isRecord(valor) || !idBom(valor.id)) return null
@@ -170,9 +181,7 @@ function lerCidade(valor: unknown, i: number): Cidade | null {
   const consultados = listaBoa(valor.consultados, `${onde}.consultados`, TETO_DE_CONSULTADOS, (c) => lerConsultado(c, moradoresDaZona), (c) => `${c.zona}:${c.n}`)
   const cenas = listaBoa(valor.cenas, `${onde}.cenas`, TETO_DE_CENAS_DA_CIDADE, (c) => (idBom(c) ? c : null), (c) => c)
   if (consultados === null || cenas === null) return null
-  let moradores = MORADORES_DA_CIDADE_PADRAO
-  if (inteiroEntre(valor.moradores, MORADORES_MINIMOS_DA_CIDADE, MORADORES_MAXIMOS_DA_CIDADE)) moradores = valor.moradores
-  else avisarCampoIgnorado(ROTA, `${onde}.moradores`)
+  const moradores = lerMoradoresDaCidade(valor.moradores, `${onde}.moradores`)
   const cidade: Cidade = { id: valor.id, nome, semente, epoca, moradores, zonas, consultados, cenas }
   const eventos = valor.eventos === undefined ? undefined : lerEventos(valor.eventos, `${onde}.eventos`)
   return eventos === undefined ? cidade : { ...cidade, eventos }

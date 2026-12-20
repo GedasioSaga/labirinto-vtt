@@ -5,7 +5,7 @@
  */
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
 import type { GenteNaHora } from '../../types/mapa/genteDeFundo'
-import type { UsoDaZona } from '../../types/populacao'
+import { MORADORES_DA_CIDADE_PADRAO, MORADORES_MAXIMOS_DA_CIDADE, MORADORES_MINIMOS_DA_CIDADE, type UsoDaZona } from '../../types/populacao'
 import { NOME_DO_FAZER } from '../gente/rotulosDaGente'
 import { NOME_DA_HORA } from '../vida/rotulosDaVida'
 
@@ -43,10 +43,23 @@ export const NOME_DO_PADRAO: Readonly<Record<PadraoDaZona, string>> = { rico: 'R
 export const NOME_DA_EPOCA: Readonly<Record<Epoca, string>> = { medieval: 'Medieval', moderno: 'Moderno' }
 
 /** Os limites do total da cidade, os da regra (`limitarMoradores`, `regras/populacao/censo.ts`). */
-export const MORADORES_MIN = 100
-export const MORADORES_MAX = 50_000
-export const MORADORES_PADRAO = 5_000
-export const PASSO_DOS_MORADORES = 100
+export const MORADORES_MIN = MORADORES_MINIMOS_DA_CIDADE
+export const MORADORES_MAX = MORADORES_MAXIMOS_DA_CIDADE
+export const MORADORES_PADRAO = MORADORES_DA_CIDADE_PADRAO
+/** Até 100 o campo anda de 1 em 1 (a vila pequena); acima, de 100 em 100. */
+const PASSO_MIUDO_ATE = 100
+const PASSO_GRANDE = 100
+
+/** O passo do − e do + do total: 1 até 100 (10, 11... 100), depois 100 (101 → 200 → 300). */
+export function passoDosMoradores(valor: number): number {
+  return valor <= PASSO_MIUDO_ATE ? 1 : PASSO_GRANDE
+}
+
+/** Os atalhos da criação da cidade (parte 6, fatia a): a vila pequena é só o tamanho, sem tipo à parte. */
+export const VILAS_PEQUENAS = [10, 20, 30] as const
+export const ROTULO_DA_VILA_PEQUENA = 'Vila pequena'
+export const LIMITES_DOS_MORADORES = `De ${MORADORES_MIN.toLocaleString('pt-BR')} a ${MORADORES_MAX.toLocaleString('pt-BR')}. Mudar o total não muda as zonas que já existem.`
+export const ZONA_SEM_MORADORES = 'Esta zona tem 0 moradores: ninguém dela pode ganhar nome no censo.'
 
 export const SUB_DA_PAGINA = 'Da campanha: vale em todos os mapas dela. Os jogadores não veem nada daqui.'
 export const SEM_CIDADE = 'Nenhuma cidade ainda. A cidade guarda as zonas e quem o grupo já conheceu pelo nome.'

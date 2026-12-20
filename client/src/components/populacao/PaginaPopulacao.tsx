@@ -21,13 +21,16 @@ import { ApagarComConfirmacao, CampoDoNome, ListaDasZonas } from './ListaDasZona
 import {
   AVISO_DO_TETO_DE_CIDADES,
   DICA_DA_SESSAO,
+  LIMITES_DOS_MORADORES,
   MORADORES_MAX,
   MORADORES_MIN,
   MORADORES_PADRAO,
   NOME_DA_EPOCA,
-  PASSO_DOS_MORADORES,
+  ROTULO_DA_VILA_PEQUENA,
   SEM_CIDADE,
   SUB_DA_PAGINA,
+  VILAS_PEQUENAS,
+  passoDosMoradores,
   quantos,
 } from './rotulosDaPopulacao'
 import './populacao.css'
@@ -38,6 +41,23 @@ export const PAGINA_DA_POPULACAO: PaginaExtraDoMestre = { id: 'populacao', rotul
 const OPCOES_DA_EPOCA = EPOCAS.map((epoca) => ({ valor: epoca, rotulo: NOME_DA_EPOCA[epoca] }))
 const SESSAO_MAX = 9999
 const NOME_DA_CIDADE_PADRAO = 'Cidade nova'
+
+/** "Vila pequena: 10 · 20 · 30" (parte 6, fatia a): só põem o número no campo; o marcado é o que está nele. */
+function AtalhosDaVila({ moradores, onEscolher }: { moradores: number; onEscolher: (n: number) => void }) {
+  const rotuloId = useId()
+  return (
+    <div className="pop-vila" role="group" aria-labelledby={rotuloId}>
+      <span className="gr-campo__rot" id={rotuloId}>
+        {ROTULO_DA_VILA_PEQUENA}
+      </span>
+      {VILAS_PEQUENAS.map((n) => (
+        <Botao key={n} variante="fantasma" tamanho="p" aria-pressed={moradores === n} aria-label={`${ROTULO_DA_VILA_PEQUENA}: ${n} moradores`} onClick={() => onEscolher(n)}>
+          {n}
+        </Botao>
+      ))}
+    </div>
+  )
+}
 
 /** A cidade nova: nome, época e total. Enter cria; Esc desiste (quando já há cidade para voltar). */
 function NovaCidade({ onCriada, onDesistir }: { onCriada: (id: string) => void; onDesistir?: () => void }) {
@@ -68,7 +88,8 @@ function NovaCidade({ onCriada, onDesistir }: { onCriada: (id: string) => void; 
       </h3>
       <CampoTexto id={campoId} rotulo="Nome" valor={nome} onChange={setNome} placeholder="Ex.: Vila do Vau" maxLength={60} />
       <CampoSeg rotulo="Época" opcoes={OPCOES_DA_EPOCA} valor={epoca} onChange={setEpoca} />
-      <CampoNum rotulo="Moradores" valor={moradores} onChange={setMoradores} min={MORADORES_MIN} max={MORADORES_MAX} passo={PASSO_DOS_MORADORES} nome="os moradores" />
+      <CampoNum rotulo="Moradores" valor={moradores} onChange={setMoradores} min={MORADORES_MIN} max={MORADORES_MAX} passo={passoDosMoradores(moradores)} nome="os moradores" />
+      <AtalhosDaVila moradores={moradores} onEscolher={setMoradores} />
       <Acoes>
         <Botao variante="latao" tamanho="p" tipo="submit">
           Criar cidade
@@ -103,10 +124,10 @@ function DadosDaCidade({ cidade }: { cidade: Cidade }) {
         onChange={(moradores) => mudar(cidade.id, { moradores }, `cidade:${cidade.id}:moradores`)}
         min={MORADORES_MIN}
         max={MORADORES_MAX}
-        passo={PASSO_DOS_MORADORES}
+        passo={passoDosMoradores(cidade.moradores)}
         nome="os moradores"
       />
-      <Nota>De 100 a 50.000. Mudar o total não muda as zonas que já existem.</Nota>
+      <Nota>{LIMITES_DOS_MORADORES}</Nota>
       <ApagarComConfirmacao
         rotulo="Apagar cidade"
         pergunta={`Apagar ${cidade.nome || 'a cidade'}? Leva ${quantos(cidade.zonas.length, 'zona', 'zonas')} e ${quantos(comNome, 'pessoa com nome', 'pessoas com nome')}. Dá para desfazer.`}
