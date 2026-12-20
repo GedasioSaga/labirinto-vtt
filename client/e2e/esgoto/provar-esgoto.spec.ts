@@ -13,8 +13,9 @@ import { deserializeMap } from '../../src/lib/mapFile'
 import { conferirAgua, descreverAguas } from './agua-faz-sentido'
 import { fatiaDeslocada } from './base'
 import { MUDANCAS } from './busca'
-import { alcanceDe, contarPalavras, eixoComPecas, listasVoltam, PARTE_1, PARTE_2, pontoDe, pontosDasEngrenagens, pontosDasValvulas, TETO_DO_MAPA, TETO_POR_PINO } from './provasDaT1b'
-import { alavancasVoltam, analisar, CENARIOS, caminhosSeparados, grafoDeSalas, pontosPorSala, salasCaras, salasDaRota, tabelaDeAlcance, type Estado } from './provas'
+import { alcanceDe, contarPalavras, eixoComPecas, ENGRENAGENS_DA_ETAPA, listasVoltam, PARTE_1, PARTE_2, pontoDe, pontosDasEngrenagens, pontosDasValvulas, TETO_DO_MAPA, TETO_POR_PINO } from './provasDaT1b'
+import { alavancasVoltam, analisar, CENARIOS, caminhosSeparados, grafoDeSalas, pontosPorSala, salasCaras, tabelaDeAlcance, type Estado } from './provas'
+import { rotaDoTri } from './rota'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const PASTA = resolve(AQUI, '../../../docs/design/esgoto-grande')
@@ -89,21 +90,15 @@ test('caminhos, rota curta, densidade, alavancas e regressão (b, c, d, e, k)', 
   const becos = a.grade.salas.map((s, i) => ({ s, n: vizinhos(i).size })).filter((x) => x.n === 1)
   console.log(`[b] salas com 1 entrada (tudo resolvido): ${becos.map((x) => x.s.id).join(', ')}`)
 
-  // (c) a rota de força bruta até o Tri: hub -> cofre -> hub -> Tri, salas caras pelo caminho
+  // (c) refeito na ponta A2 da T1b (20/12): a ROTA REAL de quem joga, não a força bruta da T1 (que ignorava as
+  // engrenagens). Da escada, as engrenagens da Parte 1 e a roda na ordem da mais perto, o eixo, a partida, a Grande
+  // Comporta, as válvulas das trancas, a comporta-mestra e o Tri; salas caras pela régua do plano 10 (`rota.ts`).
   const caras = salasCaras(mapa, a.grade)
-  const bruta = a.rodar(CENARIOS['força bruta (ferro, cofre, Grande Comporta, comporta-mestra)'])
-  const ida = salasDaRota(a.grade, bruta.pai, a.alvos.roda)
-  const volta = [...ida].reverse()
-  const aoTri = salasDaRota(a.grade, bruta.pai, a.alvos.Tri)
-  const rota = [...ida, ...volta, ...aoTri]
-  const carasNaRota = [...new Set(rota.filter((s) => caras.has(s)))]
-  console.log(`[c] força bruta: ${bruta.dist[a.alvos.roda]} passos até a roda, ${bruta.dist[a.alvos.roda]} de volta, ${bruta.dist[a.alvos.Tri]} até o Tri`)
-  console.log(`[c] salas: ${[...ida, ...aoTri].map(nomeDe).join(' > ')}`)
-  console.log(`[c] salas caras na rota: ${carasNaRota.length}: ${carasNaRota.map(nomeDe).join(', ')}`)
-  const velhas = salasCaras(mapa, a.grade, false)
-  const naRotaVelha = [...new Set(rota.filter((s) => velhas.has(s)))]
-  console.log(`[c] pela regra antiga (item, alavanca, ficha, objeto que muda o mundo): ${naRotaVelha.length}: ${naRotaVelha.map(nomeDe).join(', ')}`)
-  expect.soft(carasNaRota.length).toBeGreaterThanOrEqual(8)
+  const rota = rotaDoTri(mapa, estados, ENGRENAGENS_DA_ETAPA, PARTE_1, PARTE_2)
+  for (const p of rota.pernas) console.log(`[c] -> ${p.ate}: ${p.passos} passos; ${p.salas.map(nomeDe).join(' > ')}`)
+  console.log(`[c] rota real: ${rota.falhou ?? 'completa'}; ${rota.passos} passos, ${rota.salas.length} salas; caras ${rota.caras.length}: ${rota.caras.map(nomeDe).join(', ')}`)
+  expect.soft(rota.falhou, 'a rota real chega ao Tri').toBeNull()
+  expect.soft(rota.caras.length, '(c) 8 salas caras ou mais na rota real').toBeGreaterThanOrEqual(8)
 
   // (d) densidade
   const pontos = pontosPorSala(mapa, a.grade)
@@ -195,3 +190,4 @@ test('T1b: válvulas atrás das grades, engrenagens, eixo, cofre e teto de palav
   expect.soft(listas.length, 'há listas de efeitos').toBeGreaterThan(0)
   expect.soft(listas.filter((l) => !l.endsWith('muda e volta')), 'toda lista muda e volta').toEqual([])
 })
+

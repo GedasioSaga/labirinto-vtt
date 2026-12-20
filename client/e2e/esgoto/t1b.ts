@@ -25,14 +25,14 @@ import {
   puzzleDoEixo,
 } from './pecasDaT1b'
 
-const COR_DO_NICHO = '#5d6b5a'
-const VERDE = '#6dff8a'
+export const COR_DO_NICHO = '#5d6b5a'
+export const VERDE = '#6dff8a'
 /** A cor de cada engrenagem (1 a 6): a luz do encaixe no eixo e a luz da sala onde ela está. O verde é das válvulas. */
 export const COR_DA_ENGRENAGEM = ['#ff4a3d', '#ff9a2e', '#ffe14a', '#4aa8ff', '#b46bff', '#f4f4f4'] as const
 
 /** A grade que só abre com o esgoto funcionando. */
-const GRADE_DO_ESGOTO = { estadoId: ESTADO_ESGOTO, efeitos: [{ valor: ESGOTO_PARADO, efeito: 'trancada' as const }, { valor: ESGOTO_FUNCIONANDO, efeito: 'aberta' as const }] }
-const LUZ_DO_ESGOTO = { estadoId: ESTADO_ESGOTO, efeitos: [{ valor: ESGOTO_PARADO, efeito: 'apagada' as const }, { valor: ESGOTO_FUNCIONANDO, efeito: 'acesa' as const }] }
+export const GRADE_DO_ESGOTO = { estadoId: ESTADO_ESGOTO, efeitos: [{ valor: ESGOTO_PARADO, efeito: 'trancada' as const }, { valor: ESGOTO_FUNCIONANDO, efeito: 'aberta' as const }] }
+export const LUZ_DO_ESGOTO = { estadoId: ESTADO_ESGOTO, efeitos: [{ valor: ESGOTO_PARADO, efeito: 'apagada' as const }, { valor: ESGOTO_FUNCIONANDO, efeito: 'acesa' as const }] }
 
 /** As trancas da comporta-mestra (seção 3): cada válvula de setor solta uma. */
 export const TRANCAS = ['tranca-a', 'tranca-c', 'tranca-m', 'tranca-n'] as const
@@ -124,10 +124,14 @@ function eixoESalaDePartida(mapa: MapData): MapData {
   m = objeto(m, 'alavanca-de-partida', 'alavancaDeChao', 44.5, 34.5, 1, 1, { automacao: partida })
   m = luz(m, 'luz-da-partida', 44.5, 34.5, 3, VERDE, { apagada: true })
   m = comDesafioDePuzzle(m, 'eixo-mestre', puzzleDoEixo(), 41.5, 34.5, 'porta-da-partida')
+  // A casa das máquinas é sala ESCURA: sem luz, o selo do eixo só aparece à jogadora encostada nele (a casa em volta
+  // da ficha). A luz própria o deixa à vista desde a sala inteira (ponta A1 da T1b, 20/12).
+  m = luz(m, 'luz-do-selo-do-eixo', 41.5, 34.5, 2.5, '#fff2c4')
   COR_DA_ENGRENAGEM.forEach((cor, i) => {
     m = luz(m, `luz-do-eixo-${i + 1}`, 38 + i * 0.8, 33.5, 1, cor)
   })
-  return pino(m, 'placa-do-eixo', 41.5, 33.2, 'interrogacao', 'Eixo-mestre', 'Seis encaixes. Seis cores.')
+  // A placa fica a 2 casas do selo: perto dele, um toque no selo abria a escolha "Aqui há 2 coisas" (sonda s4, 20/12).
+  return pino(m, 'placa-do-eixo', 39.5, 33, 'interrogacao', 'Eixo-mestre', 'Seis encaixes. Seis cores.')
 }
 
 /** G1 no Beco do tanque: a porta do beco tranca (lock pick ou a chave). */

@@ -13,6 +13,9 @@
  *   cd client; $env:PW_WORKERS='1'; npx playwright test e2e/esgoto/sonda-t1b.spec.ts
  */
 import { test, expect, type Page, type WebSocketRoute } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { keyForDoor } from '../../src/lib/doorKey'
 import { abrirPacote } from '../../src/net/pacoteComprimido'
 import { createEmptyMap } from '../../src/lib/mapFactory'
@@ -67,9 +70,12 @@ function mapaDaSonda(): MapData {
     pins: [valvula, emperrada],
     tokens: [lara],
   }
-  mapa = comDesafioDePuzzle(mapa, 'eixo-da-sonda', puzzleDoEixo(), 1.5, 8.5, 'porta-chave')
-  mapa = comDesafioDePuzzle(mapa, 'numeros-da-sonda', puzzleDeNumeros('Números', [2, 7, 1]), 2.5, 8.5, 'porta-sonda')
-  return comDesafioDePuzzle(mapa, 'aneis-da-sonda', puzzleDeAneis('Anéis', 7), 3.5, 8.5, 'porta-sonda')
+  // `comDesafioDePuzzle` conta em casas de 64 px (o esgoto grande); esta sala tem casas de 50 px (700 x 500). Antes
+  // (T1b) os selos iam em (1,5..3,5; 8,5) casas de 64 = y 544 px, FORA do mapa: por isso o do eixo nunca chegava ao
+  // recorte da Bia. Agora ficam dentro, perto dela (ponta A1, 20/12).
+  mapa = comDesafioDePuzzle(mapa, 'eixo-da-sonda', puzzleDoEixo(), 2.5, 2.5, 'porta-chave')
+  mapa = comDesafioDePuzzle(mapa, 'numeros-da-sonda', puzzleDeNumeros('Números', [2, 7, 1]), 2.5, 5.5, 'porta-sonda')
+  return comDesafioDePuzzle(mapa, 'aneis-da-sonda', puzzleDeAneis('Anéis', 7), 2.5, 6.5, 'porta-sonda')
 }
 
 function disco(): Record<string, string> {
@@ -163,8 +169,9 @@ test('s1: a Bia puxa o pino Alavanca e toca a manivela; o mestre não clica nada
   console.log(`[s1] a porta no fio: ${JSON.stringify(achados(antes, 'porta-sonda'))}`)
   expect(acha(antes, portaFechada), 'antes: a porta chega fechada').toBe(true)
   expect(acha(antes, portaAberta), 'antes: a porta não chega aberta').toBe(false)
-  // Só anotado (não é aceite da T1b): o selo do eixo, a fechadura, a chave e a lista no fio dela.
+  // O selo do eixo, dentro do mapa, chega ao recorte dela (ponta A1); a fechadura, a chave e a lista, só anotados.
   console.log(`[s2] selo do eixo no recorte: ${acha(antes, (o) => o.id === 'eixo-da-sonda')}; dos números: ${acha(antes, (o) => o.id === 'numeros-da-sonda')}`)
+  expect(acha(antes, (o) => o.id === 'eixo-da-sonda' && o.kind === 'minigame'), 'o selo do eixo chega ao recorte da Bia').toBe(true)
   console.log(`[s3] fechadura da porta-chave no recorte: ${acha(antes, (o) => o.id === 'porta-chave' && acha(o.door, (d) => typeof d.fechadura === 'object'))}; abreCom no fio: ${acha(antes, (o) => 'abreCom' in o)}; automacao no fio: ${acha(antes, (o) => 'automacao' in o)}`)
 
   // 1. O pino Alavanca: ela abre o cartão e puxa. Daqui em diante o mestre não clica nada.
@@ -240,4 +247,78 @@ test('s2 e s3: os puzzles e a porta montados por script gravam, voltam e o eixo 
   const semChave: Token = { ...comChave, mochila: [] }
   expect(keyForDoor(porta, [comChave])).not.toBeNull()
   expect(keyForDoor(porta, [semChave])).toBeNull()
+})
+
+// ---------------------------------------------------------------- s4: o eixo no mapa grande (ponta A1 da T1b, 20/12)
+
+const PASTA_GRANDE = resolve(dirname(fileURLToPath(import.meta.url)), '../../../docs/design/esgoto-grande/grande')
+const CASA_GRANDE = 64
+/** O selo do eixo-mestre (casa das máquinas, sala escura) e a casa ao lado, onde a Lara entra no disco do teste. */
+const SELO_DO_EIXO = { x: 41.5 * CASA_GRANDE, y: 34.5 * CASA_GRANDE }
+const AO_LADO_DO_EIXO = { x: 40.5 * CASA_GRANDE, y: 34.5 * CASA_GRANDE }
+/** O desenho do selo sobe acima do ponto (a cabeça do losango), como em `task-jornada-peca-fora.spec.ts`. */
+const CABECA_DO_SELO = 31
+
+/** O disco do teste: o map.json gravado, com a Lara (sem ficha, a mochila no boneco) ao lado do eixo e as 6 engrenagens. */
+function discoDoGrande(): Record<string, string> {
+  const mapa = JSON.parse(readFileSync(resolve(PASTA_GRANDE, 'map.json'), 'utf8')) as { tokens: unknown[] }
+  const mochila: CarriedItem[] = Array.from({ length: ENGRENAGENS }, (_, i) => ({ id: `engrenagem-${i + 1}`, nome: `Engrenagem do eixo ${i + 1}`, itemId: itemDaEngrenagem(i + 1) }))
+  const lara: Token = { id: 'lara', characterId: null, name: 'Lara', ...AO_LADO_DO_EIXO, size: 1, image: null, color: '#4a90d9', mochila }
+  mapa.tokens.push(lara)
+  return {
+    'C:/appdata/maps/map_esgoto_grande/map.json': JSON.stringify(mapa),
+    'C:/appdata/maps/map_esgoto_grande/adventure.json': readFileSync(resolve(PASTA_GRANDE, 'adventure.json'), 'utf8'),
+  }
+}
+
+test('s4: no mapa grande, o selo do eixo chega à Bia, ela abre o puzzle por gesto e as 6 engrenagens abrem a sala de partida', async ({ page: mestre, browser, baseURL }) => {
+  test.skip(process.env.LAB_PROVAR_ESGOTO !== '1', 'só com LAB_PROVAR_ESGOTO=1')
+  test.setTimeout(420_000)
+  mestre.setDefaultTimeout(20_000)
+  mestre.setDefaultNavigationTimeout(180_000)
+  if (baseURL === undefined) throw new Error('sem baseURL no playwright.config')
+  const caixa: Promise<unknown>[] = []
+  const lidas = (desde = 0): Promise<unknown[]> => Promise.all(caixa.slice(desde))
+  const rede: RedeDeMentira = await mestreAbreAMesa(mestre, { arquivos: discoDoGrande(), aventura: 'Esgoto: o grande', codigo: 'EIXOMS', guardaAsGravacoes: false })
+  rede.sockets = new SocketsComEspia('c-bia', caixa)
+  const bia = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: 'Bia', viewport: { width: 1280, height: 800 }, espera: ESPERA })
+  bia.setDefaultTimeout(20_000)
+  await expect.poll(() => mestre.locator('#lb-rail-panel-room').innerText(), { timeout: ESPERA }).toContain('Bia')
+  await mestreAtribui(mestre, 'Bia', 'Lara')
+  await bia.getByRole('button', { name: 'Fechar painel' }).click()
+  await expect.poll(async () => (await naTela(bia, SELO_DO_EIXO.x, SELO_DO_EIXO.y)).x, { timeout: ESPERA }).toBeGreaterThan(0)
+  await bia.waitForTimeout(2_000)
+
+  // 1. O selo chega ao recorte dela (a casa das máquinas é escura; a luz do selo o deixa à vista).
+  const antes = await lidas()
+  const selo = achados(antes, 'eixo-mestre')
+  console.log(`[s4] o selo do eixo no recorte da Bia: ${JSON.stringify(selo.slice(-1))}`)
+  expect(acha(antes, (o) => o.id === 'eixo-mestre' && o.kind === 'minigame'), 'o selo do eixo chega ao recorte da Bia').toBe(true)
+  expect(acha(antes, (o) => o.id === 'porta-da-partida' && acha(o.door, (d) => d.open === true)), 'antes: a porta da sala de partida não chega aberta').toBe(false)
+
+  // 2. Por gesto: toca o selo, "Examinar", e a tela do puzzle abre.
+  await clicarNoMundo(bia, { x: SELO_DO_EIXO.x, y: SELO_DO_EIXO.y - CABECA_DO_SELO })
+  // Se outro pino ficar perto, o app pergunta "Aqui há N coisas": ela escolhe o selo.
+  const escolha = bia.getByRole('dialog').getByRole('button', { name: /selo de Puzzle/ })
+  if (await escolha.isVisible({ timeout: 1_500 }).catch(() => false)) {
+    console.log('[s4] o toque abriu a escolha "Aqui há N coisas"; ela escolhe o selo')
+    await escolha.click()
+  }
+  const examinar = bia.getByRole('dialog').getByRole('button', { name: 'Examinar', exact: true })
+  await expect(examinar, 'tocar o selo abre o cartão com "Examinar"').toBeVisible({ timeout: ESPERA })
+  await expect(examinar, 'encostada, "Examinar" está aceso').toBeEnabled()
+  await examinar.click()
+  const tela = bia.locator('.tpz')
+  await expect(tela, '"Examinar" abre a tela do puzzle').toBeVisible({ timeout: ESPERA })
+  console.log(`[s4] a tela do puzzle abriu: "${(await tela.locator('.tpz__titulo').innerText().catch(() => '?')).trim()}"`)
+
+  // 3. Põe cada engrenagem no encaixe do número dela (peça da mochila, depois o encaixe).
+  const desde = caixa.length
+  for (let i = 1; i <= ENGRENAGENS; i += 1) {
+    await tela.locator('.tpz-mochila').getByRole('button', { name: `Engrenagem do eixo ${i}`, exact: true }).click()
+    await tela.locator(`[data-alvo="encaixe"][data-enc="e${i}"]`).click()
+    await bia.waitForTimeout(400)
+  }
+  await expect.poll(async () => acha(await lidas(desde), (o) => o.id === 'porta-da-partida' && acha(o.door, (d) => d.open === true)), { timeout: ESPERA, message: 'com as 6 engrenagens, a porta da sala de partida chega aberta ao recorte dela' }).toBe(true)
+  console.log('[s4] as 6 engrenagens resolveram o eixo e a porta da sala de partida chegou aberta à Bia')
 })
