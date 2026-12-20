@@ -69,6 +69,8 @@ export interface ContextoDaAutomacaoNaPonte {
   dispatch: (result: HostResult) => Promise<void>
   /** O som do aviso pelos Sons ao vivo da ponte (o mesmo da aba Sons). */
   tocarSom: RedeDosSons['tocarSomAoVivo']
+  /** O relógio que a lista mexeu, a quem vê (`cronometroNaPonte.ts`; na Visão de jogador a lista do teste não passa pela store). */
+  avisarCronometros: () => void
 }
 
 /** Quanto o aviso "mudou na hora" fica, com o Desfazer (o mesmo do mundo que muda). */
@@ -81,7 +83,7 @@ const mudaram = (n: number) => (n === 1 ? '1 coisa mudou' : `${n} coisas mudaram
 const mudam = (n: number) => (n === 1 ? '1 coisa muda' : `${n} coisas mudam`)
 
 export function criarAutomacaoNaPonte(ctx: ContextoDaAutomacaoNaPonte) {
-  const { deps, toastSink, lerSessao, broadcastNow, world, dispatch, tocarSom } = ctx
+  const { deps, toastSink, lerSessao, broadcastNow, world, dispatch, tocarSom, avisarCronometros } = ctx
   /** Os pedidos à espera do mestre, um por acionável: chave → id da linha na caixa. */
   const abertos = new Map<string, string>()
 
@@ -91,6 +93,7 @@ export function criarAutomacaoNaPonte(ctx: ContextoDaAutomacaoNaPonte) {
   /** A entrega de cada rodada: a tela nova a todos e cada frase e cada som só a quem o aviso vai. */
   const entregar = (quemTocou: string | null) => (rodada: RodadaDaAutomacao) => {
     broadcastNow()
+    avisarCronometros()
     const sessao = lerSessao()
     if (sessao === null) return
     const jogadores = sessao.listPlayers()

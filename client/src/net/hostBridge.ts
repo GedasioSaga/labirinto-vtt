@@ -308,7 +308,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
   })
 
   // CRONÔMETRO: a lista do mestre a quem a vê (só liga o relógio com cronômetro na lista).
-  const { esquecerCronometros } = criarCronometroNaPonte({ lerSessao: () => session, world, now, dispatch, reportError })
+  const { esquecerCronometros, avisarCronometros } = criarCronometroNaPonte({ lerSessao: () => session, world, now, dispatch, reportError, lerCronometros: deps.getCronometros })
   // SOM PELA PORTA: o som das salas a cada jogadora, depois de cada mudança no mapa (só liga o relógio com sala com som).
   const { esquecerSomPelaPorta } = criarSomPelaPortaNaPonte({ lerSessao: () => session, world, dispatch, reportError })
 
@@ -462,7 +462,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
   // O MUNDO QUE MUDA (ideia 8): o gatilho acionado vira pedido ao mestre (ou muda na hora), pela store do app.
   const { pedirMudancaDoMundo } = criarMundoQueMudaNaPonte({ deps, toastSink, lerSessao: () => session, broadcastNow, world, dispatch })
   // A AUTOMAÇÃO DOS ACIONÁVEIS (fatia e): o toque do jogador roda a lista (ou pede o Deixar), pela store do app.
-  const { pedirAutomacao } = criarAutomacaoNaPonte({ deps, toastSink, lerSessao: () => session, broadcastNow, world, dispatch, tocarSom: redeDosSonsDestaPonte.tocarSomAoVivo })
+  const { pedirAutomacao } = criarAutomacaoNaPonte({ deps, toastSink, lerSessao: () => session, broadcastNow, world, dispatch, tocarSom: redeDosSonsDestaPonte.tocarSomAoVivo, avisarCronometros })
 
   /** Guarda o motivo no topo dos recentes: repetido sobe, e só os `TRAVEL_DENY_RECENTS_MAX` mais novos ficam. */
   const rememberDenyReason = (motivo: string) => {

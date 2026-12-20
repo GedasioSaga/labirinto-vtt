@@ -1,5 +1,7 @@
+import { aplicarEstadoNoMapa, comValorAtual, type EstadoDoMundo } from '../../lib/estadoDoMundo'
 import { setTokenPosition } from '../../lib/mapFactory'
 import type { Personagem } from '../../lib/personagem'
+import type { Cronometro } from '../../regras/cronometro'
 import type { MapData } from '../../types/map'
 import type { HostScene, HostWorld } from '../hostSession'
 import type { DestinoDasMudancas, MapTransform } from '../playerChanges'
@@ -40,6 +42,13 @@ import type { FantasmaDeTeste } from './tipos'
  * Fica de fora a ficha que o teste fez trocar de cena (`applyTransfer`): ela
  * sai de uma cena e chega noutra, e não há "lugar de antes" numa cena só.
  *
+ * O ESTADO DO MUNDO E O RELÓGIO DA MESA que a lista "Ao acionar" muda no teste
+ * (`automacaoDeTeste.ts`, 20/12/2026) também ficam aqui, por cima dos vivos:
+ * `estadosPorCima` e `cronometrosPorCima` dão o que o teste vê, e cada cena
+ * recebe os estados do teste ANTES das mudanças dela (a ordem do app: o estado
+ * troca em todas as cenas e o mapa do acionável é gravado depois, por cima; a
+ * cena de fundo carregada depois também os recebe).
+ *
  * Este módulo é puro: não importa store nenhuma, não lê nem grava nada fora
  * dele. Quem o liga à ponte de teste é `escritoresDeTeste.ts`.
  */
@@ -59,11 +68,19 @@ interface Ponto {
   y: number
 }
 
-/** O resultado da última aplicação numa cena: vale enquanto a base e a versão da cena forem as mesmas. */
+/** O resultado da última aplicação numa cena: vale enquanto a base, a versão da cena e a dos estados forem as mesmas. */
 interface Memo {
   base: MapData
   versao: number
+  versaoDosEstados: number
   resultado: MapData
+}
+
+/** Uma lista viva com o que o teste pôs por cima: vale enquanto a viva e a versão forem as mesmas. */
+interface MemoDaLista<T> {
+  vivos: readonly T[]
+  versao: number
+  resultado: readonly T[]
 }
 
 export interface CamadaDeTeste {
@@ -75,6 +92,14 @@ export interface CamadaDeTeste {
   registrar(mapId: string, transform: MapTransform, passoDe?: string): void
   /** O personagem como o teste o deixou: troca o de mesmo id da aventura (ou entra no fim), só no teste. */
   registrarPersonagem(personagem: Personagem): void
+  /** O estado `estadoId` passou a `valor` no teste: vale em toda cena, por baixo das mudanças dela. */
+  registrarEstado(estadoId: string, valor: string): void
+  /** Os estados vivos com os do teste por cima; sem nenhum do teste, os PRÓPRIOS `vivos`. */
+  estadosPorCima(vivos: readonly EstadoDoMundo[]): readonly EstadoDoMundo[]
+  /** O cronômetro como o teste o deixou: troca o de mesmo id da mesa, só no teste. */
+  registrarCronometro(cronometro: Cronometro): void
+  /** Os cronômetros vivos com os do teste por cima (o que a mesa apagou não volta); sem nenhum, os PRÓPRIOS `vivos`. */
+  cronometrosPorCima(vivos: readonly Cronometro[]): readonly Cronometro[]
   /** O mapa `base` com as mudanças do teste; cena sem mudança devolve o PRÓPRIO `base`. */
   aplicarNoMapa(base: MapData): MapData
   /** O mundo `base` com as mudanças do teste; nada mudando, o PRÓPRIO `base`, e cada cena intocada é a mesma de antes. */
@@ -133,6 +158,16 @@ export function criarCamadaDeTeste(): CamadaDeTeste {
   const ancoras = new Map<string, Map<string, Ponto>>()
   /** Contador único da vida da camada: versão nunca se repete, nem depois de `limpar`. */
   let contador = 0
+  /** Os estados que o teste trocou (id → valor), na ordem da primeira troca. */
+  const estadosDoTeste = new Map<string, string>()
+  /** Versão dos estados do teste (do mesmo `contador`): muda a cada troca, e toda cena se refaz. */
+  let versaoDosEstados = 0
+  /** Por cena: o mapa vivo com os estados do teste (a MESMA referência enquanto nada muda). */
+  const estadosNasCenas = new Map<string, { base: MapData; versao: number; resultado: MapData }>()
+  let estadosFeitos: MemoDaLista<EstadoDoMundo> | null = null
+  const cronometrosDoTeste = new Map<string, Cronometro>()
+  let versaoDosCronometros = 0
+  let cronometrosFeitos: MemoDaLista<Cronometro> | null = null
 
   const novaVersao = (mapId: string) => {
     contador += 1
@@ -192,22 +227,35 @@ export function criarCamadaDeTeste(): CamadaDeTeste {
     return mapa
   }
 
+  /** A cena viva com os estados do teste; sem nenhum, a PRÓPRIA `base`. */
+  function comOsEstadosDoTeste(base: MapData): MapData {
+    if (estadosDoTeste.size === 0) return base
+    const memo = estadosNasCenas.get(base.id)
+    if (memo !== undefined && memo.base === base && memo.versao === versaoDosEstados) return memo.resultado
+    let resultado = base
+    for (const [estadoId, valor] of estadosDoTeste) resultado = aplicarEstadoNoMapa(resultado, estadoId, valor)
+    estadosNasCenas.set(base.id, { base, versao: versaoDosEstados, resultado })
+    return resultado
+  }
+
   function aplicarNoMapa(base: MapData): MapData {
+    const comEstados = comOsEstadosDoTeste(base)
     const registradas = porCena.get(base.id)
-    if (registradas === undefined) return base
+    if (registradas === undefined) return comEstados
     const memo = memos.get(base.id)
     // A MESMA referência enquanto nada muda: os caches do recorte da névoa são por referência do mapa.
-    if (memo !== undefined && memo.base === base && memo.versao === versoes.get(base.id)) return memo.resultado
+    if (memo !== undefined && memo.base === base && memo.versao === versoes.get(base.id) && memo.versaoDosEstados === versaoDosEstados) return memo.resultado
     const entradas = [...cederAoMestre(base, registradas)]
     if (entradas.length === 0) {
       // Só havia o lugar da ficha que o mestre moveu: a cena volta a ser a de verdade.
       esquecerCena(base.id)
-      return base
+      return comEstados
     }
     porCena.set(base.id, entradas)
-    const resultado = reaplicar(base, entradas)
+    // As mudanças da cena partem do mapa com os estados do teste: o estado nunca desfaz a porta que veio depois.
+    const resultado = reaplicar(comEstados, entradas)
     const versao = versoes.get(base.id)
-    if (versao !== undefined) memos.set(base.id, { base, versao, resultado })
+    if (versao !== undefined) memos.set(base.id, { base, versao, versaoDosEstados, resultado })
     return resultado
   }
 
@@ -230,11 +278,37 @@ export function criarCamadaDeTeste(): CamadaDeTeste {
     registrarPersonagem(personagem) {
       personagens.set(personagem.id, personagem)
     },
+    registrarEstado(estadoId, valor) {
+      estadosDoTeste.set(estadoId, valor)
+      contador += 1
+      versaoDosEstados = contador
+    },
+    estadosPorCima(vivos) {
+      if (estadosDoTeste.size === 0) return vivos
+      if (estadosFeitos !== null && estadosFeitos.vivos === vivos && estadosFeitos.versao === versaoDosEstados) return estadosFeitos.resultado
+      let resultado: readonly EstadoDoMundo[] = vivos
+      // O estado que a aventura apagou (ou o valor que deixou de ser dele) fica de fora, como no app.
+      for (const [estadoId, valor] of estadosDoTeste) resultado = comValorAtual(resultado, estadoId, valor) ?? resultado
+      estadosFeitos = { vivos, versao: versaoDosEstados, resultado }
+      return resultado
+    },
+    registrarCronometro(cronometro) {
+      cronometrosDoTeste.set(cronometro.id, cronometro)
+      contador += 1
+      versaoDosCronometros = contador
+    },
+    cronometrosPorCima(vivos) {
+      if (cronometrosDoTeste.size === 0) return vivos
+      if (cronometrosFeitos !== null && cronometrosFeitos.vivos === vivos && cronometrosFeitos.versao === versaoDosCronometros) return cronometrosFeitos.resultado
+      const resultado = vivos.map((cronometro) => cronometrosDoTeste.get(cronometro.id) ?? cronometro)
+      cronometrosFeitos = { vivos, versao: versaoDosCronometros, resultado }
+      return resultado
+    },
     aplicarNoMapa,
     aplicarNoMundo(base) {
       // Mapa solto (sem `rpg`) não tem ficha de personagem: o que o teste guardou fica sem onde aparecer.
       const comPersonagens = base.rpg === undefined || personagens.size === 0 ? base : { ...base, rpg: { ...base.rpg, personagens: personagensComOsDoTeste(base.rpg.personagens, personagens) } }
-      if (porCena.size === 0) return comPersonagens
+      if (porCena.size === 0 && estadosDoTeste.size === 0) return comPersonagens
       const open = naCena(comPersonagens.open)
       let mudou = open !== comPersonagens.open
       const background = comPersonagens.background.map((cena) => {
@@ -244,8 +318,13 @@ export function criarCamadaDeTeste(): CamadaDeTeste {
       })
       return mudou ? { ...comPersonagens, open, background } : comPersonagens
     },
-    tamanho: () => [...porCena.values()].reduce((soma, entradas) => soma + entradas.length, 0) + personagens.size,
+    tamanho: () => [...porCena.values()].reduce((soma, entradas) => soma + entradas.length, 0) + personagens.size + estadosDoTeste.size + cronometrosDoTeste.size,
     limpar() {
+      estadosDoTeste.clear()
+      estadosNasCenas.clear()
+      estadosFeitos = null
+      cronometrosDoTeste.clear()
+      cronometrosFeitos = null
       porCena.clear()
       versoes.clear()
       memos.clear()

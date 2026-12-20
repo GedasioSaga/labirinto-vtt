@@ -10,6 +10,7 @@ import type { MudancaDoMundoFeita, PreviaDoMundo } from './mundoQueMudaNaPonte'
 import type { AutomacaoFeita, PreviaDaAutomacao, RodadaDaAutomacao } from './automacaoNaPonte'
 import type { ToqueDaAutomacao } from '../sessao/automacaoNaSessao'
 import type { PercebemDoMundo } from '../../regras/mundoQueMuda'
+import type { Cronometro } from '../../regras/cronometro'
 import type { PedidoDoMundo } from '../sessao/tiposDosPedidos'
 import type { OpcoesDoRuido } from '../../lib/vida/ruidoDoMestre'
 import type { FalasDitas, LeiturasDosCenarios } from '../../types/cenarioEFalas'
@@ -122,6 +123,8 @@ export interface HostBridgeDeps {
   previaDaAutomacao?: (toque: ToqueDaAutomacao) => PreviaDaAutomacao | null
   rodarAutomacao?: (toque: ToqueDaAutomacao, fixas: ReadonlySet<string>, aoRodar: (rodada: RodadaDaAutomacao) => void) => AutomacaoFeita | null
   getEstadosDoMundo?: HostSessionOptions['getEstadosDoMundo']
+  /** Os cronômetros que a ponte manda aos jogadores; ausente = os da mesa (a store). A Visão de jogador põe os do teste por cima. */
+  getCronometros?: () => readonly Cronometro[]
   /**
    * "Destrancar e abrir" do pedido da porta trancada: tirar o cadeado e abrir
    * a porta `wallId` (na cena de fundo `sceneId`, quando vier). Sem este

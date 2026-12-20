@@ -18,6 +18,12 @@ import { destinoDaCamada, type CamadaDeTeste } from './camadaDeTeste'
  * e o "eu aprovo" em "Pedidos do teste" (`avisosDeTeste.ts`). O aviso "mudou na hora" com Desfazer é `info` e fica
  * mudo no teste (LIMITE CONHECIDO: o Desfazer do teste não aparece; decisão do dono).
  *
+ * O ESTADO DO MUNDO e o RELÓGIO DA MESA que a lista muda ficam na camada, por cima dos vivos (`registrarEstado`,
+ * `registrarCronometro`): a sessão de teste lê os estados de lá (o "só se" e a emperrada do próximo toque), cada cena
+ * recebe o estado do teste por baixo das mudanças dela, e a jogadora de teste vê o relógio do teste
+ * (`getCronometros`). LIMITES CONHECIDOS: a ação ao zerar do relógio do teste não dispara (quem dispara é o mestre,
+ * `doApp/cronometroDoMestre.tsx`, sobre a mesa de verdade) e a rotina de NPC não muda com o estado do teste.
+ *
  * Os relógios (os passos com atraso e as voltas da esteira) são da janela, como a camada: seguem quando a geração troca
  * ("Trocar ficha", recarregar) e param no fechar (`RelogiosDoTeste.pararTodos`).
  */
@@ -69,7 +75,8 @@ export interface ContextoDaAutomacaoDeTeste {
   embrulhar: (aoRodar: AoRodar) => AoRodar
 }
 
-export type AutomacaoDeTeste = Required<Pick<HostBridgeDeps, 'previaDaAutomacao' | 'rodarAutomacao' | 'getEstadosDoMundo'>>
+/** `getCronometros` só com a fonte dos relógios: sem ela, a ponte de teste manda os da mesa, como antes. */
+export type AutomacaoDeTeste = Required<Pick<HostBridgeDeps, 'previaDaAutomacao' | 'rodarAutomacao' | 'getEstadosDoMundo'>> & Pick<HostBridgeDeps, 'getCronometros'>
 
 /** O mapa da cena `sceneId` (ausente = a aberta) no mundo dado; `null` = fora dele. */
 function mapaNoMundo(mundo: HostWorld, sceneId: string | undefined): MapData | null {
@@ -80,17 +87,19 @@ function mapaNoMundo(mundo: HostWorld, sceneId: string | undefined): MapData | n
 export function criarAutomacaoDeTeste(ctx: ContextoDaAutomacaoDeTeste): AutomacaoDeTeste {
   const { camada, mundoBase, fontes, relogios, embrulhar } = ctx
   const destino = destinoDaCamada(camada, mundoBase)
-  const estados = () => fontes.estados?.() ?? []
+  const estados = () => camada.estadosPorCima(fontes.estados?.() ?? [])
+  const cronometros = () => camada.cronometrosPorCima(fontes.cronometros?.() ?? [])
   const dono: DonoDoMundo = {
     mapaDaCena: (sceneId) => mapaNoMundo(camada.aplicarNoMundo(mundoBase()), sceneId),
     // O teste não tem Ctrl+Z: o "Acionar agora" do mestre não roda aqui, e o toque grava igual.
     gravarMapa: (sceneId, transform) => destino.aplicar(sceneId, transform),
     estados,
-    // O estado vale só na cena do acionável (o efeito já o pôs no mapa dela); nada mora fora do mapa no teste.
-    trocarEstado: () => undefined,
-    cronometros: () => fontes.cronometros?.() ?? [],
-    // Os relógios da mesa são só lidos: o teste não mexe neles.
-    gravarCronometros: () => undefined,
+    // O estado vai à camada: vale em toda cena do teste, por baixo das mudanças (o mapa do acionável vem depois, por cima).
+    trocarEstado: (estadoId, valor) => camada.registrarEstado(estadoId, valor),
+    cronometros,
+    gravarCronometros: (antes, depois) => {
+      for (const [i, cronometro] of depois.entries()) if (cronometro !== antes[i]) camada.registrarCronometro(cronometro)
+    },
     somDoAviso: (id) => fontes.somDoAviso?.(id),
     agora: () => Date.now(),
     esperar: relogios.esperar,
@@ -100,5 +109,6 @@ export function criarAutomacaoDeTeste(ctx: ContextoDaAutomacaoDeTeste): Automaca
     previaDaAutomacao: (toque) => motor.previa(ondeDoToque(toque)),
     rodarAutomacao: (toque, fixas, aoRodar) => motor.rodar(ondeDoToque(toque), 'jogador', fixas, embrulhar(aoRodar)),
     getEstadosDoMundo: estados,
+    ...(fontes.cronometros === undefined ? {} : { getCronometros: cronometros }),
   }
 }

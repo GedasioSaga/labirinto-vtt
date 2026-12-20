@@ -8,7 +8,12 @@
  * O relógio só liga com cronômetro na lista: sem nenhum (os testes da ponte, a
  * mesa que não usa), nada roda. Quem dispara as ações do zero é o app
  * (`doApp/cronometroDoMestre.tsx`), não a ponte.
+ *
+ * A Visão de jogador lê outra lista (`lerCronometros`: a da mesa com o que a
+ * lista "Ao acionar" mudou no teste por cima) e avisa quando ela muda fora da
+ * store (`avisarCronometros`, depois de cada rodada da automação).
  */
+import type { Cronometro } from '../../regras/cronometro'
 import { useCronometroStore } from '../../stores/cronometroStore'
 import { criarCronometroNoHost, type JogadorDoCronometro } from '../cronometroNoHost'
 import type { HostResult, HostSession, HostWorld } from '../hostSession'
@@ -22,10 +27,13 @@ export interface ContextoDoCronometro {
   now: () => number
   dispatch: (result: HostResult) => Promise<void>
   reportError: (context: string, error: unknown) => void
+  /** A lista que esta ponte manda (`HostBridgeDeps.getCronometros`); ausente = a da store. */
+  lerCronometros?: () => readonly Cronometro[]
 }
 
 export function criarCronometroNaPonte(ctx: ContextoDoCronometro) {
   const { lerSessao, world, now, dispatch, reportError } = ctx
+  const lerLista = ctx.lerCronometros ?? (() => useCronometroStore.getState().lista)
   const noHost = criarCronometroNoHost()
   let relogio: ReturnType<typeof setInterval> | null = null
 
@@ -37,7 +45,7 @@ export function criarCronometroNaPonte(ctx: ContextoDoCronometro) {
       if (player.clientId === null || !player.connected || player.status !== 'playing') continue
       jogadores.push({ clientId: player.clientId, sceneId: player.sceneId ?? null })
     }
-    const outbound = noHost.mensagens(useCronometroStore.getState().lista, jogadores, now())
+    const outbound = noHost.mensagens(lerLista(), jogadores, now())
     if (outbound.length === 0) return
     dispatch({ outbound }).catch((error: unknown) => reportError('cronometro', error))
   }
@@ -61,5 +69,7 @@ export function criarCronometroNaPonte(ctx: ContextoDoCronometro) {
   return {
     /** Sala fechada: a próxima sala manda tudo de novo a quem entrar. */
     esquecerCronometros: () => noHost.esquecer(),
+    /** A lista mudou fora da store (a do teste): manda já a quem vê (só sai o que mudou). */
+    avisarCronometros: enviarCronometros,
   }
 }
