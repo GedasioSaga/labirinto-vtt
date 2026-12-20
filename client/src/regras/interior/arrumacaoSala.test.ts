@@ -389,16 +389,21 @@ interface Caso {
   readonly nome: string
 }
 
-/** Cada semente, sala, época e riqueza: a sala de prova e o arranjo, com uma das variantes arrumadas que servem. */
-function* casos(): Generator<Caso> {
+/**
+ * Cada semente, sala, época e riqueza: a sala de prova e o arranjo, com uma das variantes arrumadas que servem. `comoNaPlanta`
+ * tira as paredes da grade, como no recorte do cômodo da planta (`planta/recorteDoComodo.ts`): a face fica em 0.
+ */
+function* casos(salas: readonly (readonly [number, number])[] = SALAS, comoNaPlanta = false): Generator<Caso> {
   for (let s = 1; s <= SEMENTES; s += 1)
-    for (const [w, h] of SALAS)
+    for (const [w, h] of salas)
       for (const epoca of EPOCAS)
         for (const padrao of PADROES) {
-          const nome = `s${s} ${w}x${h} ${epoca} ${padrao}`
+          const nome = `s${s} ${w}x${h} ${epoca} ${padrao}${comoNaPlanta ? ' planta' : ''}`
           const sala = salaDeProva({ nome, pontos: retangulo(w, h), portas: portasDaSemente(s, w, h) }, { material: 'madeira', thickness: ESPESSURAS[s % 3] })
-          const grade = gradeDaSala(sala.mapa, sala.salaId)
-          if (grade === null) throw new Error(`sem grade: ${nome}`)
+          const daSala = gradeDaSala(sala.mapa, sala.salaId)
+          if (daSala === null) throw new Error(`sem grade: ${nome}`)
+          const { paredes: _semParedes, ...semParedes } = daSala
+          const grade = comoNaPlanta ? semParedes : daSala
           const servem = variantesQueServem(grade, SALA_DE_ESTAR, epoca, padrao).filter((v) => ARRUMADAS.has(v.id))
           const variante = servem[s % servem.length]?.id ?? 'base'
           yield { sala, w, h, epoca, padrao, nome: `${nome} ${variante}`, arranjo: arranjarNaSala(grade, SALA_DE_ESTAR, { semente: s, epoca, padrao, variante }) }
@@ -551,4 +556,52 @@ describe('a arrumação da sala de estar (aceite de 20/12/2026)', () => {
     expect(no('5x4').length, mensagem).toBeLessThanOrEqual(Math.floor(SEM_GRUPO_NA_PEQUENA * (comFoco.get('5x4') ?? 0)))
     expect(no('5x4').filter((nome) => !SEM_GRUPO_CONHECIDO.has(nome)), mensagem).toEqual([])
   }, 600_000)
+
+  /*
+   * O TAPETE COM O GRUPO EM CIMA (20/12/2026; o robô dos móveis da planta, `planta/planta.moveis.robo.test.ts`, achou 62
+   * tapetes soltos, todos a esteira da A `fogoPobre` medieval pobre nas salas de 4 de fundo da planta, 4x4 a 7x4): a
+   * esteira só encostava 0,05 casa no banco. A régua é a do robô e a do P4 (`encostado.ts`): o tapete tem em cima
+   * pelo menos 1/4 da pegada de um móvel (a caixa de cada um no mundo). As salas são as do aceite mais as de 4 de fundo,
+   * com as paredes e sem elas na grade (o recorte da planta não as leva, e a face fica em 0).
+   */
+  it(`${SEMENTES} sementes x 6 salas x 2 épocas x 3 riquezas, com e sem as paredes na grade: todo tapete com um móvel em cima`, () => {
+    const soltos = new Map<string, number>()
+    const nomes: string[] = []
+    let tapetes = 0
+    const salas = [...SALAS, ...SALAS_DE_4_DE_FUNDO]
+    for (const caso of [...casos(salas), ...casos(salas, true)]) {
+      const pecas = caso.arranjo.pecas
+      const caixas = pecas.map((p) => caixaDoPoligono(cantos(p)))
+      pecas.forEach((p, k) => {
+        if (!ehMovelDoChao(p.tipo) || !TAPETES.has(p.tipo)) return
+        tapetes += 1
+        if (pecas.some((m, j) => j !== k && barra(m) && areaComum(caixas[k], caixas[j]) >= SOBRE_O_TAPETE * areaDaCaixa(caixas[j]) - 1e-6)) return
+        const chave = `${caso.w}x${caso.h} ${caso.arranjo.arrumacao ?? 'velho'} ${caso.epoca} ${caso.padrao}`
+        soltos.set(chave, (soltos.get(chave) ?? 0) + 1)
+        if (nomes.length < 16) nomes.push(caso.nome)
+      })
+    }
+    const mensagem = `${[...soltos.values()].reduce((t, n) => t + n, 0)} de ${tapetes} tapetes soltos | ${JSON.stringify(Object.fromEntries(soltos))} | ${nomes.join(' | ')}`
+    expect(soltos.size, mensagem).toBe(0)
+  }, 600_000)
 })
+
+/** As salas de 4 de fundo da planta (a sala de estar dos cômodos de 4x4 a 7x4 do robô dos móveis). */
+const SALAS_DE_4_DE_FUNDO: readonly (readonly [number, number])[] = [
+  [4, 4],
+  [6, 4],
+  [7, 4],
+]
+/** O tapete tem em cima pelo menos esta fração da pegada de um móvel (a régua do robô e do P4). */
+const SOBRE_O_TAPETE = 0.25
+const TAPETES: ReadonlySet<string> = new Set(['tapete', 'tapeteLongo', 'esteiraDePalha'])
+
+interface Caixa {
+  readonly x1: number
+  readonly y1: number
+  readonly x2: number
+  readonly y2: number
+}
+const caixaDoPoligono = (q: Poligono): Caixa => ({ x1: Math.min(...q.map((c) => c.x)), y1: Math.min(...q.map((c) => c.y)), x2: Math.max(...q.map((c) => c.x)), y2: Math.max(...q.map((c) => c.y)) })
+const areaDaCaixa = (c: Caixa): number => Math.max(0, c.x2 - c.x1) * Math.max(0, c.y2 - c.y1)
+const areaComum = (a: Caixa, b: Caixa): number => Math.max(0, Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1)) * Math.max(0, Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1))
