@@ -187,3 +187,16 @@ Arquivos novos:
 - 12 imagens `imagens/loja-*` em domínio público ou CC0, com atribuição em `imagens/ATRIBUICOES.md`.
 
 Ficaram só como link: Dyson Logos (livre com crédito, não CC0), as lojas de jogo da itch.io (GabrielaTot, Mutterpixel) e as fotos CC BY e CC BY-SA (7-Eleven, Casey's, a botica de Gouda). Nenhuma planta aberta de loja de conveniência moderna nem imagem de cofre escondido. A busca da Commons respondeu "too busy" e 429; as baixas foram refeitas com pausa de 10 s. Nenhuma página trouxe instrução para o agente.
+
+## Rodada 8 (adega, 20/12)
+
+O próximo cômodo da mesma ordem: a **adega** (cave de vinho, de cerveja e depósito de bebida e mantimento do porão). Foram 35 imagens **abertas e vistas** (31 úteis):
+- 6 plantas ou mapas vistos de cima: 4 porões de Dyson Logos (Metivier, Stonewill, Eastmeadow, Sephaton), a planta do porão do Palais Strousberg (1896) e a do Kirkwood House (1847).
+- 19 pinturas, gravuras e iluminuras, de c. 1390 a 1906: o *Tacuinum*, o *Tratado dos Vícios* da British Library, Apiarius, Jost Amman, Dou, Neder, Grützner, Picken, a cervejaria Anheuser-Busch.
+- 10 fotos, de c. 1870 a 2024: a Missão de San José (1904), Rishon LeZion (1939), a sala de provar de Buring (1947), Eberbach, Herculano.
+
+Arquivos novos:
+- `adega.md`: as referências `D1`-`D4`, `P1`-`P2`, `A01`-`A21` e `F01`-`F09` (§1); 4 arrumações (§2: porão pobre, adega de fileiras, cave abobadada rica, adega de garrafas e sala de provar); o inventário (§3); 16 regras com número em casas do catálogo (§4), entre elas o barril perpendicular à parede com a torneira para o corredor, o corredor de 1,5 casa entre as fileiras, o tonel na parede do fundo e a escada de costas numa parede com o pé livre; o catálogo contra as referências, com 11 objetos que faltam (§5); a densidade em 4 referências (§6).
+- 12 imagens `imagens/adega-*` em domínio público ou CC0, com atribuição em `imagens/ATRIBUICOES.md`.
+
+Ficaram só como link: Dyson Logos (livre com crédito, não CC0) e as fotos CC BY (Eberbach, Turnbull, Areny-Plandolit). Nenhuma foto livre de adega moderna climatizada (geladeira de vinho, bancada de degustação) nem planta medieval com móvel. A busca da Commons respondeu "too busy" e 429; as listas saíram das categorias e as baixas foram refeitas com pausa. Nenhuma página trouxe instrução para o agente.
