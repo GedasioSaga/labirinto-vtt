@@ -35,6 +35,8 @@ interface PuzzleNaPorta {
   /** A sala do lado de quem chega: lá ficam o puzzle e o aviso. */
   sala: string
   aviso: string
+  /** Afastamento do vão para o lado (casas), quando o padrão deixa os rótulos em cima de outros (T3d, 20/12). */
+  lado?: number
 }
 
 /** 9 puzzles: 2 no centro, 2 no Mercado, 1 na Montante, 2 na Fornalha, 1 nas Eclusas e 1 no Rio de Baixo. */
@@ -43,11 +45,11 @@ const PUZZLES: readonly PuzzleNaPorta[] = [
   { id: 'espelhos-da-juncao', nome: 'Espelhos da câmara de junção', puzzle: () => puzzleComFuturo('Espelhos da câmara de junção', espelhosPadrao(37)), porta: [79, 36], sala: 'h-juncao', aviso: 'Espelhos. Abrem a passagem leste.' },
   { id: 'bolinha-do-capataz', nome: 'Bolinha da casa do capataz', puzzle: () => puzzleComFuturo('Bolinha da casa do capataz', bolinhaPadrao(41)), porta: [42, 8], sala: 'm-casa', aviso: 'Labirinto de bolinha. Abre o escritório.' },
   { id: 'canos-da-enfermaria', nome: 'Canos da porta da enfermaria', puzzle: () => puzzleComFuturo('Canos da porta da enfermaria', giratoriasPadrao(43)), porta: [31, 15], sala: 'm-praca', aviso: 'Canos giratórios. Abrem a enfermaria.' },
-  { id: 'fusiveis-das-reguas', nome: 'Fusíveis da sala das réguas', puzzle: () => puzzleComFuturo('Fusíveis da sala das réguas', interruptoresPadrao(47)), porta: [104, 12], sala: 'n-reguas', aviso: 'Fusíveis. Abrem a sala do portão.' },
+  { id: 'fusiveis-das-reguas', nome: 'Fusíveis da sala das réguas', puzzle: () => puzzleComFuturo('Fusíveis da sala das réguas', interruptoresPadrao(47)), porta: [104, 12], sala: 'n-reguas', aviso: 'Fusíveis. Abrem a sala do portão.', lado: 1.6 },
   { id: 'canos-do-carvao', nome: 'Canos do corredor do carvão', puzzle: () => puzzleComFuturo('Canos do corredor do carvão', giratoriasPadrao(53)), porta: [34, 31], sala: 'o-corredor', aviso: 'Canos giratórios. Abrem a casa das máquinas.' },
   { id: 'blocos-do-resfriamento', nome: 'Blocos do canal do resfriamento', puzzle: () => puzzleComFuturo('Blocos do canal do resfriamento', deslizantesPadrao(59)), porta: [34, 44], sala: 'o-resfriamento', aviso: 'Blocos deslizantes. Abrem o desvio.' },
   { id: 'fusiveis-da-galeria-leste', nome: 'Fusíveis da galeria das Eclusas', puzzle: () => puzzleComFuturo('Fusíveis da galeria das Eclusas', interruptoresPadrao(61)), porta: [108, 35], sala: 'e-galeria', aviso: 'Fusíveis. Abrem a sala do relógio.' },
-  { id: 'espelhos-da-casa-do-dreno', nome: 'Espelhos da porta da casa do dreno', puzzle: () => puzzleComFuturo('Espelhos da porta da casa do dreno', espelhosPadrao(67)), porta: [56, 89], sala: 'r-gruta', aviso: 'Espelhos. Abrem a casa da comporta.' },
+  { id: 'espelhos-da-casa-do-dreno', nome: 'Espelhos da porta da casa do dreno', puzzle: () => puzzleComFuturo('Espelhos da porta da casa do dreno', espelhosPadrao(67)), porta: [56, 89], sala: 'r-gruta', aviso: 'Espelhos. Abrem a casa da comporta.', lado: 1.6 },
 ]
 
 /** O nome curto do aviso (12 palavras por pino, nome e texto juntos). */
@@ -99,13 +101,34 @@ function portaEm(mapa: MapData, x: number, y: number): MapData['walls'][number] 
   return achada
 }
 
-/** Dois pontos (o puzzle e o aviso) do lado `salaId` da porta, um de cada lado do vão. */
-function pontosNoLado(mapa: MapData, w: MapData['walls'][number], salaId: string): [{ x: number; y: number }, { x: number; y: number }] {
-  const sala = mapa.regions.find((r) => r.id === salaId)
-  if (!sala) throw new Error(`sala ${salaId} não existe`)
-  const xs = sala.points.map((p) => p.x / CASA)
-  const ys = sala.points.map((p) => p.y / CASA)
-  const dentro = (p: { x: number; y: number }): boolean => p.x > Math.min(...xs) && p.x < Math.max(...xs) && p.y > Math.min(...ys) && p.y < Math.max(...ys)
+function noPoligono(px: number, py: number, pontos: readonly { x: number; y: number }[]): boolean {
+  let sim = false
+  for (let i = 0, j = pontos.length - 1; i < pontos.length; j = i++) {
+    const a = pontos[i]
+    const b = pontos[j]
+    if (a.y > py !== b.y > py && px < ((b.x - a.x) * (py - a.y)) / (b.y - a.y) + a.x) sim = !sim
+  }
+  return sim
+}
+
+function area(pontos: readonly { x: number; y: number }[]): number {
+  let s = 0
+  for (let i = 0, j = pontos.length - 1; i < pontos.length; j = i++) s += (pontos[j].x + pontos[i].x) * (pontos[j].y - pontos[i].y)
+  return Math.abs(s / 2)
+}
+
+/**
+ * Dois pontos (o puzzle e o aviso) do lado `salaId` da porta, um de cada lado do vão. Conta a MENOR sala que contém o
+ * ponto (como a busca): o escritório fica dentro da casa do capataz, e o retângulo da casa punha o puzzle da bolinha
+ * do lado de dentro da porta que ele abre (achado da T3d, 20/12).
+ */
+function pontosNoLado(mapa: MapData, w: MapData['walls'][number], salaId: string, afastamento = PARA_O_LADO): [{ x: number; y: number }, { x: number; y: number }] {
+  if (!mapa.regions.some((r) => r.id === salaId)) throw new Error(`sala ${salaId} não existe`)
+  const dentro = (p: { x: number; y: number }): boolean => {
+    const contem = mapa.regions.filter((r) => noPoligono(p.x * CASA, p.y * CASA, r.points))
+    const menor = contem.reduce<(typeof contem)[number] | null>((m, r) => (m === null || area(r.points) < area(m.points) ? r : m), null)
+    return menor?.id === salaId
+  }
   const comprimento = Math.hypot(w.x2 - w.x1, w.y2 - w.y1)
   const tx = (w.x2 - w.x1) / comprimento
   const ty = (w.y2 - w.y1) / comprimento
@@ -114,8 +137,8 @@ function pontosNoLado(mapa: MapData, w: MapData['walls'][number], salaId: string
   for (const lado of [1, -1]) {
     const nx = -ty * lado
     const ny = tx * lado
-    const puzzle = { x: cx + nx * PARA_DENTRO + tx * PARA_O_LADO, y: cy + ny * PARA_DENTRO + ty * PARA_O_LADO }
-    const aviso = { x: cx + nx * PARA_DENTRO - tx * PARA_O_LADO, y: cy + ny * PARA_DENTRO - ty * PARA_O_LADO }
+    const puzzle = { x: cx + nx * PARA_DENTRO + tx * afastamento, y: cy + ny * PARA_DENTRO + ty * afastamento }
+    const aviso = { x: cx + nx * PARA_DENTRO - tx * afastamento, y: cy + ny * PARA_DENTRO - ty * afastamento }
     if (dentro(puzzle) && dentro(aviso)) return [puzzle, aviso]
   }
   throw new Error(`nenhum lado da porta ${w.id} cai em ${salaId}`)
@@ -125,7 +148,7 @@ function puzzlesNasPortas(mapa: MapData): MapData {
   let m = mapa
   for (const p of PUZZLES) {
     const w = portaEm(m, p.porta[0], p.porta[1])
-    const [ondePuzzle, ondeAviso] = pontosNoLado(m, w, p.sala)
+    const [ondePuzzle, ondeAviso] = pontosNoLado(m, w, p.sala, p.lado)
     m = mudarPorta(m, w.id, { locked: true, open: false })
     m = comDesafioDePuzzle(m, `${PREFIXO_DA_T3C}${p.id}`, p.puzzle(), ondePuzzle.x, ondePuzzle.y, w.id)
     m = pino(m, `aviso-${p.id}`, ondeAviso.x, ondeAviso.y, 'interrogacao', `Aviso: ${LUGAR_DO_AVISO[p.id]}`, p.aviso)

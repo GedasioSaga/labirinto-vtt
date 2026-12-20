@@ -177,55 +177,55 @@ Decisão 1 do plano: o "sim" recomendado (decisão do Claude, 20/12; o dono não
 
 **Blocos da galeria da cisterna** (blocos deslizantes)
 - **Pede:** abrir a porta da galeria da cisterna para a cisterna de pilares.
-- **Onde:** o selo e o aviso do lado da galeria.
-- **Jeitos:** (1) deslizar os blocos até o encaixe; (2) você abre a porta.
+- **Onde:** o puzzle e o aviso do lado da galeria.
+- **Jeitos:** (1) deslizar os blocos até o encaixe; (2) na Parte 2, o sifão baixo (Válvula de B) leva à passagem das trancas pelo sul (T3d, o segundo caminho); (3) você abre a porta.
 - **Falha:** o castigo do puzzle; perde tempo. **Volta:** a porta fica aberta.
 
 **Espelhos da câmara de junção** (espelhos)
 - **Pede:** abrir a porta da câmara de junção para a passagem leste (B).
-- **Onde:** o selo e o aviso na câmara de junção.
+- **Onde:** o puzzle e o aviso na câmara de junção.
 - **Jeitos:** (1) virar os espelhos até a luz chegar; (2) dar a volta por outro caminho (a busca acha um); (3) você abre.
 - **Falha:** o castigo do puzzle. **Volta:** a porta fica aberta.
 
 **Bolinha da casa do capataz** (labirinto de bolinha)
 - **Pede:** abrir a porta da casa do capataz para o escritório.
-- **Onde:** o selo e o aviso dentro da casa do capataz.
-- **Jeitos:** (1) levar a bolinha ao buraco; (2) você abre.
+- **Onde:** o puzzle e o aviso dentro da casa do capataz, do lado de fora da porta (até a T3d ficavam dentro do escritório, do lado errado).
+- **Jeitos:** (1) levar a bolinha ao buraco; (2) a janela gradeada do escritório, com gazua (T3d, o segundo caminho); (3) você abre.
 - **Falha:** o castigo do puzzle. **Volta:** a porta fica aberta.
 
 **Canos da porta da enfermaria** (canos giratórios)
 - **Pede:** abrir a porta da praça para a enfermaria.
-- **Onde:** o selo e o aviso na praça da represa seca.
+- **Onde:** o puzzle e o aviso na praça da represa seca.
 - **Jeitos:** (1) girar os canos até a água correr; (2) a outra entrada da enfermaria (a busca acha uma); (3) você abre.
 - **Falha:** o castigo do puzzle. **Volta:** a porta fica aberta.
 
 **Fusíveis da sala das réguas** (fusíveis)
 - **Pede:** abrir a porta da sala das réguas para a sala do portão.
-- **Onde:** o selo e o aviso na sala das réguas.
+- **Onde:** o puzzle e o aviso na sala das réguas.
 - **Jeitos:** (1) acender todos os fusíveis; (2) entrar pela galeria (porta com fechadura) ou pelo tanque; (3) você abre.
 - **Falha:** o castigo do puzzle. **Volta:** a porta fica aberta.
 
 **Canos do corredor do carvão** (canos giratórios)
 - **Pede:** abrir a porta do corredor do carvão para a casa das máquinas.
-- **Onde:** o selo e o aviso no corredor do carvão.
+- **Onde:** o puzzle e o aviso no corredor do carvão.
 - **Jeitos:** (1) girar os canos; (2) dar a volta por outro caminho (a busca acha um); (3) você abre.
 - **Falha:** o castigo do puzzle. **Volta:** a porta fica aberta.
 
 **Blocos do canal do resfriamento** (blocos deslizantes)
 - **Pede:** abrir a porta do resfriamento para a sala do desvio.
-- **Onde:** o selo e o aviso na sala do canal do resfriamento.
+- **Onde:** o puzzle e o aviso na sala do canal do resfriamento.
 - **Jeitos:** (1) deslizar os blocos; (2) dar a volta por outro caminho (a busca acha um); (3) você abre.
 - **Falha:** o castigo do puzzle. **Volta:** a porta fica aberta.
 
 **Fusíveis da galeria das Eclusas** (fusíveis)
 - **Pede:** abrir a porta da galeria das Eclusas para a sala do relógio de pressão.
-- **Onde:** o selo e o aviso na galeria das Eclusas.
+- **Onde:** o puzzle e o aviso na galeria das Eclusas.
 - **Jeitos:** (1) acender todos os fusíveis; (2) dar a volta por outro caminho (a busca acha um); (3) você abre.
 - **Falha:** o castigo do puzzle. **Volta:** a porta fica aberta.
 
 **Espelhos da porta da casa do dreno** (espelhos)
 - **Pede:** abrir a porta da gruta dos esporos para a casa da comporta do dreno.
-- **Onde:** o selo e o aviso do lado da gruta, dentro do gás.
+- **Onde:** o puzzle e o aviso do lado da gruta, dentro do gás.
 - **Jeitos:** (1) resolver de máscara, sem dano; (2) resolver sem máscara e levar o dano do gás; (3) a galeria dos cogumelos, pela ponte leste (longa, sem gás).
 - **Falha:** o castigo do puzzle e mais tempo no gás. **Volta:** a galeria dos cogumelos.
 
@@ -240,3 +240,129 @@ Decisão 1 do plano: o "sim" recomendado (decisão do Claude, 20/12; o dono não
 - **Onde:** os 3 manômetros da câmara de junção (oeste, do meio e leste), o painel das bombas (Fornalha), o do dreno (casa da comporta do dreno) e as 2 réguas da sala das réguas (Montante). Cada um tem uma placa ao lado com o nome e "Só mostra".
 - **Jeitos:** (1) ler a placa; (2) você conta o nível, se quiser.
 - **Falha:** nenhuma. **Volta:** nada a desfazer.
+
+<div style="page-break-after: always"></div>
+
+## Selos, cofre dos selos, desafios opcionais e o segundo caminho (T3d)
+
+Tudo aqui é OPCIONAL, menos o segundo caminho, que é um outro jeito de passar. **Selos:** 12 chapas de latão numeradas, 2 por setor, cada uma atrás de gás, água ou porta. São a coleção "Selos de manobra" do app: lida a chapa, a peça entra no Caderno da jogadora; com as 12, o Caderno mostra "Cofre dos selos, sob a tribuna: 7 22 35." Não há o que pegar além de ler. **Desafios:** 6 salas pequenas, cada uma com um aviso na porta, um prêmio dentro e a volta pela mesma porta.
+
+**Selo 1: despensa do gás**
+- **Pede:** entrar na despensa do gás (desafio abaixo).
+- **Onde:** Fundos (chegada do sul); o "Aviso: despensa do gás" na porta; a chapa à vista no meio da sala.
+- **Jeitos:** (1) de máscara, sem dano; (2) sem máscara, levando o dano; (3) deixar para lá.
+- **Falha:** o dano do gás (o seu clique de sempre). **Volta:** a mesma porta.
+
+**Selo 2: nicho dos fios**
+- **Pede:** resolver os fios do nicho da galeria norte (desafio abaixo).
+- **Onde:** Galeria norte (C); o "Aviso: nicho dos fios" e o puzzle na porta.
+- **Jeitos:** (1) ligar os fios; (2) você abre, se a mesa empacar.
+- **Falha:** o castigo do puzzle. **Volta:** a mesma porta.
+
+**Selo 3: enfermaria**
+- **Pede:** atravessar o gás da enfermaria.
+- **Onde:** no meio do bolsão de gás da enfermaria (Mercado); a chapa à vista da porta da praça.
+- **Jeitos:** (1) de máscara; (2) com o kit de remendo, que fecha o cano; (3) correr e levar o dano.
+- **Falha:** o dano do gás. **Volta:** a porta da praça ou a da casa das máquinas.
+
+**Selo 4: escritório**
+- **Pede:** entrar no escritório da casa do capataz.
+- **Onde:** dentro do escritório, ao lado da porta do cofre do código.
+- **Jeitos:** (1) a bolinha da casa do capataz; (2) a janela gradeada do escritório, com gazua (o segundo caminho).
+- **Falha:** o castigo do puzzle ou a gazua quebrada. **Volta:** a porta que abriu.
+
+**Selo 5: tanque baixo**
+- **Pede:** baixar o tanque baixo (o registro do fundo, Linha Norte, Parte 2).
+- **Onde:** na margem oeste do tanque baixo (Montante), junto da válvula da linha Norte; à vista do outro lado da água.
+- **Jeitos:** (1) o registro do fundo; (2) nadar na Alta (teste com a corda; você move a ficha).
+- **Falha:** nadar e errar = 1d4 e +1 no relógio. **Volta:** o tanque fica baixo.
+
+**Selo 6: depósito do croque**
+- **Pede:** entrar no gás do depósito do croque.
+- **Onde:** no depósito, junto da engrenagem 4.
+- **Jeitos:** (1) de máscara; (2) prender o fôlego e levar o dano.
+- **Falha:** o dano do gás. **Volta:** a escada do poço oeste.
+
+**Selo 7: corredor do vapor**
+- **Pede:** atravessar o corredor do vapor (gás e vapor: vê-se 2 casas).
+- **Onde:** no meio do corredor do vapor (Fornalha).
+- **Jeitos:** (1) de máscara; (2) correr e levar o dano.
+- **Falha:** o dano do gás. **Volta:** a sala da fornalha.
+
+**Selo 8: casa das bombas**
+- **Pede:** cruzar o canal do resfriamento (o registro do resfriamento, Linha Oeste).
+- **Onde:** na casa das bombas, depois do canal; perto da válvula da linha Oeste.
+- **Jeitos:** (1) o registro do resfriamento baixa o canal; (2) nadar (teste).
+- **Falha:** nadar e errar = 1d4. **Volta:** o canal fica baixo.
+
+**Selo 9: câmara do gás**
+- **Pede:** atravessar a câmara do gás das Eclusas.
+- **Onde:** no lado oeste da câmara do gás, a caminho da casa de manobra.
+- **Jeitos:** (1) de máscara; (2) correr e levar o dano.
+- **Falha:** o dano do gás. **Volta:** a galeria das eclusas.
+
+**Selo 10: câmara 2**
+- **Pede:** cruzar o canal da câmara 2 (Linha Leste).
+- **Onde:** no canto nordeste da câmara 2, do lado da válvula da linha Leste.
+- **Jeitos:** (1) as eclusas da Linha Leste baixam o canal; (2) nadar (teste).
+- **Falha:** nadar e errar = 1d4. **Volta:** o canal fica baixo.
+
+**Selo 11: nicho da margem**
+- **Pede:** resolver os blocos do nicho da margem (desafio abaixo).
+- **Onde:** Margem norte do Rio de Baixo; o "Aviso: nicho da margem" e o puzzle na porta.
+- **Jeitos:** (1) deslizar os blocos; (2) você abre.
+- **Falha:** o castigo do puzzle. **Volta:** a mesma porta.
+
+**Selo 12: câmara que enche**
+- **Pede:** baixar a água da câmara que enche (desafio abaixo).
+- **Onde:** no fundo da câmara, do outro lado da faixa de água; o registro (alavanca) na porta, no pátio da obra velha.
+- **Jeitos:** (1) puxar o registro: a água baixa e a ponte de pedra aparece; (2) nadar na Alta (teste).
+- **Falha:** nadar e errar = 1d4. **Volta:** puxar de novo sobe a água.
+
+**Blocos do nicho da margem** (desafio, puzzle de blocos deslizantes)
+- **Pede:** abrir a porta do nicho da margem (Rio de Baixo).
+- **Onde:** o puzzle e o aviso na Margem norte, junto da porta.
+- **Jeitos:** (1) deslizar os blocos até o encaixe; (2) você abre.
+- **Falha:** o castigo do puzzle; perde tempo. **Prêmio:** o Selo 11. **Volta:** a porta fica aberta.
+
+**Câmara que enche da obra** (desafio de água; o tempo é [A], opcional, à mão até a T3b)
+- **Pede:** pegar o selo no fundo da câmara cheia.
+- **Onde:** o "Registro da câmara que enche" (alavanca simples do app) na porta, no pátio da obra velha; a chapa à vista do outro lado da faixa de água.
+- **Jeitos:** (1) puxar o registro: o app baixa a água e a ponte de pedra passa a valer; (2) nadar (teste). Com a T3b a câmara enche sozinha 2 rodadas depois; até lá, se quiser pressa, você sobe a água.
+- **Falha:** presa na água que sobe: 1d4 e sair nadando. **Prêmio:** o Selo 12. **Volta:** a mesma porta.
+
+**Grade da fenda escura** (desafio de fechadura, sala escura)
+- **Pede:** passar a grade da fenda escura (gazua difícil) e achar o prêmio no escuro.
+- **Onde:** Galeria dos cogumelos; o "Aviso: fenda escura" na grade.
+- **Jeitos:** (1) a gazua; (2) a tocha ou o lampião para ver dentro; (3) você abre.
+- **Falha:** a gazua quebra; tempo. **Prêmio:** o Lampião de mina (luz para as salas escuras). **Volta:** a grade.
+
+**Teclado do nicho da escada** (desafio de senha)
+- **Pede:** a senha de 3 números da porta do nicho da escada.
+- **Onde:** Escada das eclusas; o "Aviso: nicho da escada" na porta. A pista é o "Pilar riscado do pátio" (2 9 6), no pátio da obra velha.
+- **Jeitos:** (1) digitar 296; (2) você abre.
+- **Falha:** 3 erros travam o teclado por 1 minuto. **Prêmio:** a Máscara de couro (protege do gás). **Volta:** a mesma porta.
+
+**Gás da despensa dos fundos** (desafio de gás)
+- **Pede:** entrar na despensa cheia de gás (o mesmo gás do esgoto).
+- **Onde:** Fundos (chegada do sul); o "Aviso: despensa do gás" na porta.
+- **Jeitos:** (1) de máscara, sem dano; (2) correr e levar o dano.
+- **Falha:** o dano do gás. **Prêmio:** o Selo 1. **Volta:** a mesma porta.
+
+**Fios do nicho da galeria norte** (desafio, puzzle de fios)
+- **Pede:** abrir a porta do nicho dos fios (centro).
+- **Onde:** o puzzle e o aviso na Galeria norte, junto da porta.
+- **Jeitos:** (1) ligar os fios; (2) você abre.
+- **Falha:** o castigo do puzzle. **Prêmio:** o Selo 2. **Volta:** a porta fica aberta.
+
+**O cofre dos selos**
+- **Pede:** a combinação do cofre de disco sob a tribuna do Mercado.
+- **Onde:** a porta na parede oeste da tribuna, com a dica "Cofre dos selos, sob a tribuna."; a combinação aparece no Caderno com os 12 selos.
+- **Jeitos:** (1) os 12 selos dão 7 22 35; (2) tentar no disco sem a combinação (tempo); (3) você abre.
+- **Falha:** só tempo. **Prêmio:** a Chave-mestra: abre pelos dois lados as portas de mão única do mapa (as que só abrem de um lado, como o túnel do carvão e a escada leste do Rio de Baixo). À mão até a T3b: com ela na mochila, você abre a porta. **Volta:** a mesma porta.
+
+**O segundo caminho**
+- **Pede:** passar os 2 gargalos sem o puzzle: o escritório (a bolinha) e a cisterna (os blocos).
+- **Onde:** a janela gradeada na parede leste do escritório, pelo canal do capataz; e o sifão afogado, que desemboca na cisterna ao sul da passagem das trancas.
+- **Jeitos:** (1) escritório: a gazua difícil na janela; (2) cisterna: a Válvula de B baixa o sifão, e o sifão leva à passagem das trancas pelo sul.
+- **Falha:** a gazua quebra; com o sifão alto, não passa. Nenhum dos dois dispensa as 4 linhas nem a comporta-mestra: as 4 trancas estão em fila na única passagem ao nicho da comporta-mestra (provado pela busca). **Volta:** o mesmo caminho.

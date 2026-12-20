@@ -44,9 +44,16 @@ Montado das 21h33 às 22h45 (hora do `date`). Só mecânica: personagens e hist�
 
 **T3c (20/12): puzzles de tela e fechaduras nas portas.**
 
-40. Porta com selo e "Aviso" ao lado: é um puzzle de tela (9 novos, 14 no mapa). Resolvido, a porta abre sozinha; se a mesa empacar, você abre.
+40. Porta com puzzle e "Aviso" ao lado: é um puzzle de tela (9 novos, 14 no mapa). Resolvido, a porta abre sozinha; se a mesa empacar, você abre.
 41. Porta com dica na fechadura (6 novas, 16 no mapa): gazua ou força num teste na mesa. Arrombar na Parte 2 custa +1 no relógio.
 42. Painéis de manômetros e réguas só mostram: a placa ao lado diz o quê. À mão até a T3b.
+
+**T3d (20/12): os selos, o cofre dos selos, os desafios opcionais e o segundo caminho.**
+
+43. Chapa de latão numerada ("Selo n: lugar"): é uma peça da coleção "Selos de manobra" (12, 2 por setor, cada uma atrás de gás, água ou porta). Lida, entra no Caderno; com as 12, o Caderno mostra a combinação do cofre dos selos.
+44. O cofre dos selos fica sob a tribuna do Mercado (cofre de disco, 7 22 35). Dentro, a chave-mestra: abre as portas de mão única pelos dois lados, à mão até a T3b (você abre a porta quando ela chegar com a chave).
+45. Sala pequena com aviso na porta: é um desafio opcional (6: 4 no Rio de Baixo, 2 no centro), cada um com prêmio dentro e a volta pela mesma porta. Nenhum é obrigatório. A câmara que enche tem uma ponte de pedra sob a água: coberta na Alta, passa na Baixa.
+46. A janela gradeada do escritório (gazua) é o segundo caminho para o escritório, no lugar da bolinha. A cisterna tem o dela desde a T3: o sifão, quando a Válvula de B baixa a água.
 
 ## Quanto dura (conta, não medida)
 
@@ -57,12 +64,14 @@ Régua do plano 08: **5 minutos por sala cara** (sala com item, alavanca, válvu
 - Arrombar o cofre e forçar o portão com o croque: você destranca no painel da porta.
 - A onda: um "Avançar esteiras" por rodada.
 - O relógio: a tabela da cola (T3); até a T3b você o move à mão (1 minuto do "Relógio da Cheia" = 1 marca).
-- O dano do gás: a regra do gás da fatia; os bolsões novos (Fornalha, Eclusas, Ninho) usam o mesmo gás.
+- O dano do gás: a regra do gás da fatia; os bolsões novos (Fornalha, Eclusas, Ninho) usam o mesmo gás, e a despensa do gás (T3d) entra no gás do esgoto.
+- A chave-mestra (T3d): com ela na mochila, você abre a porta de mão única pelo lado de cá. À mão até a T3b.
+- O tempo da câmara que enche (T3d, opcional): se quiser pressa, suba a água da câmara 2 rodadas depois que a jogadora a baixar. Some com a T3b.
 - O toque da jogadora está provado (sonda da T1b, `client/e2e/esgoto/sonda-t1b.spec.ts`): o pino Alavanca e a manivela mudam o recorte dela sem clique do mestre. Se uma porta ou luz não mudar sozinha, troque o estado no painel Estados.
 
 ## Como refazer
 
-Montador em `client/e2e/esgoto/`: `base.ts` (fatia deslocada +30, +21; a roda vai ao cofre), `mercado.ts`, `montante.ts`, `abandonado.ts` (tira as fichas de criatura, põe os perigos, os 2 bolsões de gás e os rótulos funcionais), `montar.ts` (vãos da T2/T3 e estados), `t1b.ts` e `pecasDaT1b.ts` (Esgoto, nichos, eixo, G1 a G4, trancas, textos ao teto), `t2.ts`, `fornalha.ts`, `eclusas.ts` e `pecasDaT2.ts` (T2), `t3.ts`, `rioDeBaixo.ts` e `pecasDaT3.ts` (T3). Ids fixos. Aceites: `provasDaT1b.ts`, `provasDaT2.ts` e `provasDaT3.ts`, nos testes "T1b", "T2" e "T3" do `provar-esgoto.spec.ts`; a rota real em `rota.ts`; o piso em `piso-de-tempo.ts`.
+Montador em `client/e2e/esgoto/`: `base.ts` (fatia deslocada +30, +21; a roda vai ao cofre), `mercado.ts`, `montante.ts`, `abandonado.ts` (tira as fichas de criatura, põe os perigos, os 2 bolsões de gás e os rótulos funcionais), `montar.ts` (vãos da T2/T3 e estados), `t1b.ts` e `pecasDaT1b.ts` (Esgoto, nichos, eixo, G1 a G4, trancas, textos ao teto), `t2.ts`, `fornalha.ts`, `eclusas.ts` e `pecasDaT2.ts` (T2), `t3.ts`, `rioDeBaixo.ts` e `pecasDaT3.ts` (T3), `t3c.ts` (T3c), `t3d.ts` e `pecasDaT3d.ts` (T3d). Ids fixos. Aceites: `provasDaT1b.ts`, `provasDaT2.ts`, `provasDaT3.ts`, `provasDaT3c.ts` e `provasDaT3d.ts`, nos testes "T1b", "T2", "T3", "T3c" e "T3d" do `provar-esgoto.spec.ts`; a rota real em `rota.ts`; o piso em `piso-de-tempo.ts`.
 
 ```
 cd client; $env:LAB_MONTAR_ESGOTO='1'; npx playwright test e2e/esgoto/montar-esgoto.spec.ts

@@ -46,14 +46,14 @@ export const SELOS: readonly Selo[] = [
   selo(2, 'nicho dos fios', 63, 20.5, { tipo: 'portas', portas: ['t3d-porta-do-nicho-dos-fios'] }),
   selo(3, 'enfermaria', 34.5, 20.5, { tipo: 'gas' }),
   selo(4, 'escritório', 40.5, 7, { tipo: 'portas', portas: [PORTA_DA_BOLINHA, JANELA_DO_ESCRITORIO] }),
-  selo(5, 'tanque baixo', 125, 9.5, { tipo: 'agua', agua: 'tanque-baixo' }),
+  selo(5, 'tanque baixo', 118, 9, { tipo: 'agua', agua: 'tanque-baixo' }),
   selo(6, 'depósito do croque', 63.5, 12.5, { tipo: 'gas' }),
   selo(7, 'corredor do vapor', 20.5, 38.5, { tipo: 'gas' }),
   selo(8, 'casa das bombas', 12.5, 45.5, { tipo: 'agua', agua: 'canal-do-resfriamento' }),
   selo(9, 'câmara do gás', 116.5, 40.5, { tipo: 'gas' }),
   selo(10, 'câmara 2', 134.5, 23.5, { tipo: 'agua', agua: 'canal-da-camara-2' }),
   selo(11, 'nicho da margem', 43, 74.5, { tipo: 'portas', portas: ['t3d-porta-do-nicho-da-margem'] }),
-  selo(12, 'câmara que enche', 107, 73.8, { tipo: 'agua', agua: AGUA_DA_CAMARA }),
+  selo(12, 'câmara que enche', 107, 73.5, { tipo: 'agua', agua: AGUA_DA_CAMARA }),
 ]
 
 /** A trava do desafio: puzzle de tela na porta, água em Alta na sala (à mão até a T3b), fechadura ou gás na sala. */
@@ -114,9 +114,9 @@ export const DESAFIOS: readonly DesafioOpcional[] = [
     salaDeFora: 'r-patio',
     porta: { id: 't3d-porta-da-camara-que-enche', x: 107, y: 76 },
     ladoDeFora: 's',
-    trava: { tipo: 'agua', agua: AGUA_DA_CAMARA, retangulo: [105, 73, 109, 75] },
+    trava: { tipo: 'agua', agua: AGUA_DA_CAMARA, retangulo: [105, 74, 109, 75] },
     premio: 'selo-12',
-    aviso: { nome: 'Registro da câmara que enche', texto: 'Alavanca. Baixa e sobe a água da câmara.' },
+    aviso: { nome: 'Registro da câmara que enche', texto: 'Alavanca. Baixa e sobe a água.' },
     esperaDaT3b: 'o tempo: a câmara enche de novo sozinha depois de 2 rodadas',
   },
   {

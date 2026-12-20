@@ -110,7 +110,7 @@ function linhaSul(mapa: MapData): MapData {
     efeitos: [efeitoNivel(RIO_DE_BAIXO, 'baixa'), efeitoLuz('luz-linha-sul-1', 'acender')],
   })
   m = luz(m, 'luz-linha-sul-1', 46, 83, 1.5, VERDE_CLARO, { apagada: true })
-  m = valvula(m, 'comporta-do-dreno', 62, 90, 'Comporta do dreno', 'Volante de pedra. Seta: LEITO.', [efeitoNivel(LEITO_DO_DRENO, 'baixa'), efeitoLuz('luz-linha-sul-2', 'acender')])
+  m = valvula(m, 'comporta-do-dreno', 65, 91.5, 'Comporta do dreno', 'Volante de pedra. Seta: LEITO.', [efeitoNivel(LEITO_DO_DRENO, 'baixa'), efeitoLuz('luz-linha-sul-2', 'acender')])
   m = luz(m, 'luz-linha-sul-2', 100, 87, 1.5, VERDE_CLARO, { apagada: true })
   m = comDesafioDePuzzle(m, 'portico-dos-simbolos', puzzleDeSimbolos('Pórtico', SIMBOLOS_DO_PORTICO), 116.6, 85, 'porta-do-portico')
   return valvula(m, 'dreno-velho', 123, 85, 'Dreno Velho', 'Volante grande. Seta: TRANCA S.', [efeitoPorta('tranca-s', 'abrir'), efeitoLuz('luz-tranca-s', 'acender')])

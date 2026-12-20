@@ -19,6 +19,7 @@ import { montarT1b } from './t1b'
 import { montarT2 } from './t2'
 import { montarT3 } from './t3'
 import { montarT3c } from './t3c'
+import { montarT3d } from './t3d'
 
 export const ID_DA_AVENTURA = 'adv_esgoto_grande'
 export const ID_DA_CENA = 'scene_esgoto_grande'
@@ -117,6 +118,8 @@ export function montarEsgoto(textoDaFatia: string): Montagem {
     m = montarT3(m)
     // T3c: puzzles de tela e fechaduras nas portas, as placas dos painéis de manômetros.
     m = montarT3c(m)
+    // T3d: os 12 selos e o cofre dos selos, os 6 desafios opcionais e a janela do escritório (o segundo caminho).
+    m = montarT3d(m)
     m = texturasDeEsgoto(retocarObjetos(m))
     // O arquivo nasce coerente com o valor inicial de cada estado (portas e luzes amarradas).
     return ESTADOS.reduce((acc, e) => aplicarEstadoNoMapa(acc, e.id, e.atual), m)

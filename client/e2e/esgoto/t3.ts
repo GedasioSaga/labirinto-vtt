@@ -71,7 +71,8 @@ function escadaDaTribuna(mapa: MapData): MapData {
 export const PLACAS_DO_PORTICO: ReadonlyArray<readonly [string, number, number]> = [
   ['placa-portico-1', 5.5, 31.5],
   ['placa-portico-2', 115.5, 58.5],
-  ['placa-portico-3', 102.5, 13.5],
+  // T3d: saiu do canto da porta dos fusíveis (os rótulos ficavam um em cima do outro).
+  ['placa-portico-3', 97.5, 14.2],
 ]
 function placasDoPortico(mapa: MapData): MapData {
   return PLACAS_DO_PORTICO.reduce((m, [id, x, y], i) => pino(m, id, x, y, 'interrogacao', 'Placa do pórtico', `Roda ${i + 1}: ${NOME_DO_SIMBOLO[SIMBOLOS_DO_PORTICO[i]]}.`), mapa)

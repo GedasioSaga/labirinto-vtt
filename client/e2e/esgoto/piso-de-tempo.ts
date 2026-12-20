@@ -8,6 +8,7 @@ import { gasEm } from '../../src/regras/gas'
 import type { MapData } from '../../src/types/map'
 import { MUDANCAS } from './busca'
 import type { Estado } from './provas'
+import { AGUA_DA_CAMARA, DESAFIOS, NOME_DA_COLECAO, PREFIXO_DA_T3D, PREFIXO_DO_AVISO_DO_DESAFIO } from './pecasDaT3d'
 import { contarPalavras, PARTE_1 } from './provasDaT1b'
 import { LINHAS_DO_ESGOTO, PARTE_2_T3, PISTAS_DO_PORTICO } from './provasDaT3'
 import { rotaDoTri } from './rota'
@@ -17,7 +18,7 @@ export const REGUA = {
   casasPorSegundo: 2, // a patrulha do app anda 2 casas/s (09, linha 3); o arrasto do jogador não foi medido
   palavrasPorMinuto: 200,
   gestoSegundos: { pino: 4, porta: 3, item: 5, valvula: 10, fechadura: 30, puzzle: 60 },
-  resolverMinutos: { achado: 1, gas: 2, fechadura: 2, valvula: 2, travessia: 4, puzzle: 6, cadeia: 8, gradeDasEclusas: 15 },
+  resolverMinutos: { achado: 1, gas: 2, fechadura: 2, valvula: 2, travessia: 4, puzzle: 6, cadeia: 8, gradeDasEclusas: 15, selo: 1, desafio: 8 },
 } as const
 
 /** As metas de contagem do fim das 4 camadas (plano 10, seção 2) e o alvo da T4. */
@@ -26,8 +27,13 @@ export const ALVO_FIRME_MIN = 95
 export const ALVO_PISO_MIN = 390
 
 export type Marca = 'conta' | 'PALPITE' | 'falta'
+/** As peças OPCIONAIS da T3d (os desafios, o cofre dos selos e a janela do escritório) ficam fora da rota e do piso. */
+const opcional = (id: string): boolean => id.startsWith(PREFIXO_DA_T3D) || id.startsWith(PREFIXO_DO_AVISO_DO_DESAFIO)
+/** O gás de um desafio opcional (a despensa): fora dos bolsões do piso. */
+const gasDeDesafio = (x: number, y: number): boolean => DESAFIOS.some((d) => d.trava.tipo === 'gas' && x >= d.trava.retangulo[0] && x < d.trava.retangulo[2] && y >= d.trava.retangulo[1] && y < d.trava.retangulo[3])
 export interface LinhaDoPiso {
-  parte: 'firme' | 'resolver'
+  /** 'opcional' (os desafios da T3d) sai na tabela mas não soma no piso. */
+  parte: 'firme' | 'resolver' | 'opcional'
   oQue: string
   quantidade: number | null
   minutos: number | null
@@ -57,7 +63,7 @@ function bolsoesDeGas(mapa: MapData): number {
   if (mapa.gas === undefined) return 0
   const g = mapa.grid
   const com = new Uint8Array(mapa.width * mapa.height)
-  for (let y = 0; y < mapa.height; y += 1) for (let x = 0; x < mapa.width; x += 1) if (gasEm(mapa.gas, { x: (x + 0.5) * g, y: (y + 0.5) * g }, 0) !== null) com[y * mapa.width + x] = 1
+  for (let y = 0; y < mapa.height; y += 1) for (let x = 0; x < mapa.width; x += 1) if (!gasDeDesafio(x, y) && gasEm(mapa.gas, { x: (x + 0.5) * g, y: (y + 0.5) * g }, 0) !== null) com[y * mapa.width + x] = 1
   let bolsoes = 0
   for (let i = 0; i < com.length; i += 1) {
     if (com[i] !== 1) continue
@@ -105,13 +111,15 @@ function casasDaRota(mapa: MapData, estados: Estado[]): { casas: number; nota: s
 
 export function calcularPiso(mapa: MapData, estados: Estado[]): Piso {
   const r = REGUA
-  const portas = mapa.walls.filter((w) => w.door && w.door.secret !== true)
+  const portas = mapa.walls.filter((w) => w.door && w.door.secret !== true && !opcional(w.id))
   const fechaduras = portas.filter((w) => w.door?.fechadura !== undefined).length
-  const placas = mapa.pins.filter((p) => p.kind !== 'alavanca' && p.kind !== 'minigame' && (p.description.trim() !== '' || (p.nome ?? '').trim() !== '')).length
-  const itens = mapa.pins.filter((p) => p.item !== undefined).length + mapa.props.filter((o) => o.item !== undefined).length
-  const valvulas = mapa.pins.filter((p) => p.kind === 'alavanca').length + mapa.props.filter((o) => o.automacao !== undefined).length
-  const puzzles = (mapa.desafios ?? []).filter((d) => d.id !== 'eixo-mestre').length
-  const travessias = (mapa.aguas ?? []).filter((a) => a.barra === true && a.nivel === 'alta').length
+  const placas = mapa.pins.filter((p) => !opcional(p.id) && p.kind !== 'alavanca' && p.kind !== 'minigame' && (p.description.trim() !== '' || (p.nome ?? '').trim() !== '')).length
+  const itens = mapa.pins.filter((p) => p.item !== undefined && !opcional(p.id)).length + mapa.props.filter((o) => o.item !== undefined).length
+  const valvulas = mapa.pins.filter((p) => p.kind === 'alavanca' && !opcional(p.id)).length + mapa.props.filter((o) => o.automacao !== undefined).length
+  const puzzles = (mapa.desafios ?? []).filter((d) => d.id !== 'eixo-mestre' && !opcional(d.id)).length
+  const travessias = (mapa.aguas ?? []).filter((a) => a.barra === true && a.nivel === 'alta' && a.id !== AGUA_DA_CAMARA).length
+  const selos = mapa.pins.filter((p) => p.colecao?.nome === NOME_DA_COLECAO).length
+  const desafios = mapa.pins.filter((p) => p.id.startsWith(PREFIXO_DO_AVISO_DO_DESAFIO)).length
   const gas = bolsoesDeGas(mapa)
   const engrenagens = mapa.pins.filter((p) => /^engrenagem-\d+$/.test(p.id)).length
   const acionaveis = [...mapa.pins.filter((p) => p.kind === 'alavanca'), ...mapa.props.filter((o) => o.automacao !== undefined)]
@@ -136,6 +144,8 @@ export function calcularPiso(mapa: MapData, estados: Estado[]): Piso {
     { parte: 'resolver', oQue: 'válvula solta', quantidade: valvulas, minutos: valvulas * m.valvula, marca: 'PALPITE', nota: `${m.valvula} min cada` },
     { parte: 'resolver', oQue: 'travessia de ponte inundada', quantidade: travessias, minutos: travessias * m.travessia, marca: 'PALPITE', nota: `${m.travessia} min cada; águas em Alta que barram (1 água = 1 travessia, PALPITE)` },
     { parte: 'resolver', oQue: 'puzzle de tela', quantidade: puzzles, minutos: puzzles * m.puzzle, marca: 'PALPITE', nota: `${m.puzzle} min cada` },
+    { parte: 'resolver', oQue: 'selo da coleção (achar e pegar)', quantidade: selos, minutos: selos * m.selo, marca: 'PALPITE', nota: `${m.selo} min cada (régua do achado); o pino já conta como gesto` },
+    { parte: 'opcional', oQue: 'desafio opcional (fora do piso)', quantidade: desafios, minutos: desafios * m.desafio, marca: 'PALPITE', nota: `${m.desafio} min cada (plano 10, C4: os 6 somam 48); o cofre dos selos e a janela também ficam de fora` },
     { parte: 'resolver', oQue: 'cadeia de água', quantidade: null, minutos: null, marca: 'falta', nota: `${m.cadeia} min cada; o script não lê cadeia (entra com a T3b)` },
     { parte: 'resolver', oQue: 'grade das Eclusas', quantidade: eclusas ? 1 : 0, minutos: eclusas ? m.gradeDasEclusas : null, marca: eclusas ? 'PALPITE' : 'falta', nota: `${m.gradeDasEclusas} min; ${eclusas ? 'sala das Eclusas com 4 válvulas ou mais' : 'sem a grade no mapa (T2)'}` },
   ]
@@ -143,7 +153,7 @@ export function calcularPiso(mapa: MapData, estados: Estado[]): Piso {
   const firme = soma('firme')
   return {
     linhas,
-    contagem: { engrenagens, valvulas, travessias, gas, puzzles, fechaduras, cadeias: null, selos: null, desafios: null },
+    contagem: { engrenagens, valvulas, travessias, gas, puzzles, fechaduras, cadeias: null, selos, desafios },
     firme,
     piso: firme + soma('resolver'),
     rota: rota.nota,
@@ -165,6 +175,7 @@ export function tabelaDoPiso(p: Piso): string[] {
     '',
     `Parte firme hoje: ${duracao(p.firme)} (conta, com a régua de velocidade PALPITE). Alvo da T4: ${duracao(ALVO_FIRME_MIN)} ou mais; ${faltaFirme > 0 ? `falta ${duracao(faltaFirme)}` : 'alcançado'}.`,
     `Piso com a régua hoje: ${duracao(p.piso)} (PALPITE: a régua de resolver não foi medida). Alvo com as 4 camadas: ${duracao(ALVO_PISO_MIN)} ou mais; ${faltaPiso > 0 ? `falta ${duracao(faltaPiso)}` : 'alcançado'}.`,
+    `Com os desafios opcionais: ${duracao(p.piso + p.linhas.filter((l) => l.parte === 'opcional').reduce((t, l) => t + (l.minutos ?? 0), 0))} (PALPITE).`,
     '',
     '| meta do plano (contagem por script) | hoje | meta | falta |',
     '|---|---|---|---|',

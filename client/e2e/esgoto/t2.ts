@@ -26,7 +26,7 @@ function codigoNeutro(mapa: MapData): MapData {
   let m: MapData = { ...mapa, pins: mapa.pins.filter((p) => !sairam.includes(p.id)) }
   // A casa do capataz e a sala das réguas não ficam vazias: uma placa neutra no lugar de cada metade.
   m = pino(m, 'placa-da-casa', 37, 10, 'interrogacao', 'Placa', 'CASA DO CAPATAZ.')
-  m = pino(m, 'placa-das-reguas', 99, 12.5, 'interrogacao', 'Placa', 'RÉGUAS DO TANQUE.')
+  m = pino(m, 'placa-das-reguas', 97, 13.2, 'interrogacao', 'Placa', 'RÉGUAS DO TANQUE.')
   return mudarPorta(m, 'porta-m-10', { locked: true, fechadura: { tipo: 'senha', dificuldade: 'dificil', senha: CODIGO_DO_COFRE, dica: 'Quatro números.' } })
 }
 

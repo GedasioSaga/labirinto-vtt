@@ -8,6 +8,7 @@ import type { MapData } from '../../src/types/map'
 import { casaDoPonto, fecharPortas, gradeDoMapa, type Grade } from './busca'
 import { CASA } from './geometria'
 import { analisar, CENARIOS, type Estado } from './provas'
+import { PREFIXO_DA_T3D } from './pecasDaT3d'
 import { FECHADURAS_DA_T3C, PREFIXO_DA_T3C } from './t3c'
 
 export const META_DE_PUZZLES = 14
@@ -98,8 +99,9 @@ function repetidos(nomes: string[]): string[] {
 
 export function contarT3c(mapa: MapData): ContagemDaT3c {
   const grade = gradeDoMapa(mapa)
-  const puzzles = (mapa.desafios ?? []).filter((d) => d.id !== 'eixo-mestre')
-  const portas = mapa.walls.filter((w) => w.door?.fechadura !== undefined)
+  // Os desafios, o cofre dos selos e a janela da T3d são opcionais (prefixo `t3d-`): não contam como puzzle nem fechadura.
+  const puzzles = (mapa.desafios ?? []).filter((d) => d.id !== 'eixo-mestre' && !d.id.startsWith(PREFIXO_DA_T3D))
+  const portas = mapa.walls.filter((w) => w.door?.fechadura !== undefined && !w.id.startsWith(PREFIXO_DA_T3D))
   const linhas: string[] = []
   const setoresPobres: string[] = []
   const tiposRepetidos: string[] = []

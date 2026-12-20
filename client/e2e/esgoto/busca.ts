@@ -12,6 +12,7 @@ import { automacaoNoMapa, rodarToque } from '../../src/regras/automacao/toque'
 import type { MapData, Token } from '../../src/types/map'
 import { CASA } from './geometria'
 import { ESTADOS } from './montar'
+import { AGUA_DA_CAMARA, DESAFIOS, JANELA_DO_ESCRITORIO, PORTA_DO_COFRE_DOS_SELOS } from './pecasDaT3d'
 import { TRANCAS } from './t1b'
 import { FECHADURAS_DA_T3C, PREFIXO_DA_T3C } from './t3c'
 
@@ -149,6 +150,14 @@ export const MUDANCAS: Record<string, Mudanca> = {
   rodaNaComporta: tocar('pino', 'alavanca-da-grande-comporta'),
   castelo: abrirPorta('porta-n-7'),
   bueiro: abrirPorta('porta-n-8'),
+  // T3d: os desafios opcionais resolvidos (as portas de puzzle e de fechadura, e a câmara que enche baixa), o cofre dos
+  // selos aberto pela combinação e a janela do escritório aberta pela gazua (o segundo caminho).
+  desafiosDaT3d: (mapa) => {
+    const portas = DESAFIOS.filter((d) => d.trava.tipo === 'puzzle' || d.trava.tipo === 'fechadura').map((d) => d.porta.id)
+    return comNivelDaAgua(portas.reduce((m, id) => abrirPorta(id)(m), mapa), AGUA_DA_CAMARA, 'baixa')
+  },
+  cofreDosSelos: abrirPorta(PORTA_DO_COFRE_DOS_SELOS),
+  janela: abrirPorta(JANELA_DO_ESCRITORIO),
 }
 /** Fecha as portas novas (para medir as rotas antigas da F1b sem os atalhos novos). */
 export const fecharPortas = (ids: string[]): Mudanca => (mapa) => ids.reduce((m, id) => fecharPorta(id)(m), mapa)
