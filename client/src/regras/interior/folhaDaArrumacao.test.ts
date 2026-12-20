@@ -9,7 +9,7 @@ import { arranjarNaSala } from './casaInteira'
 import type { PecaPosta } from './colocacao'
 import { gradeDaSala } from './gradeDaSala'
 import type { ModeloDeInterior } from './modelos'
-import { COZINHA, QUARTO } from './modelos/casa'
+import { BANHEIRO, COZINHA, QUARTO } from './modelos/casa'
 import { GRADE_DE_PROVA, retangulo, salaDeProva } from './salasDeProva.fixture'
 import { variantesQueServem } from './variantes'
 
@@ -22,11 +22,15 @@ import { variantesQueServem } from './variantes'
  * grava `docs/design/referencias-casas/diagnostico/<nome>.png`.
  * A DA COZINHA (20/12/2026): as 4 arrumações (a D nas 3 riquezas) nas cozinhas 4x4, 6x5 e 8x6 do aceite, com
  *   $env:FOLHA_DA_COZINHA='cozinha-arrumacao-v1' (o fogo em laranja, a água em azul-claro, a mesa em marrom-claro).
+ * A DO BANHEIRO (20/12/2026): as 4 arrumações (a A e a D em 2 riquezas) nos banheiros 3x2, 3x3, 4x3 e 5x4 do aceite,
+ *   com $env:FOLHA_DO_BANHEIRO='banheiro-arrumacao-v1' (o vaso em roxo, a pia em azul-claro, o banho em azul, o fogo em
+ *   laranja).
  */
 
 type Cor = readonly [number, number, number]
 const PEDIDO: unknown = import.meta.env.FOLHA_DO_QUARTO
 const PEDIDO_DA_COZINHA: unknown = import.meta.env.FOLHA_DA_COZINHA
+const PEDIDO_DO_BANHEIRO: unknown = import.meta.env.FOLHA_DO_BANHEIRO
 const SEMENTE = Number(import.meta.env.FOLHA_SEMENTE ?? 2)
 const PASTA = '../docs/design/referencias-casas/diagnostico/'
 const PX = 40
@@ -67,6 +71,23 @@ const LINHAS_DA_COZINHA: readonly Linha[] = [
   { titulo: 'D BANCADA EM LINHA - MODERNA MEDIA (C4)', epoca: 'moderno', padrao: 'medio', variante: 'cozinhaEmU' },
   { titulo: 'D BANCADA EM LINHA - MODERNA RICA (C5)', epoca: 'moderno', padrao: 'rico', variante: 'cozinhaComIlha' },
 ]
+const SALAS_DO_BANHEIRO: readonly (readonly [number, number])[] = [
+  [3, 2],
+  [3, 3],
+  [4, 3],
+  [5, 4],
+]
+const LINHAS_DO_BANHEIRO: readonly Linha[] = [
+  { titulo: 'A TINA E LATRINA - MEDIEVAL POBRE (B2)', epoca: 'medieval', padrao: 'pobre', variante: 'latrina' },
+  { titulo: 'A TINA E LATRINA - MEDIEVAL MEDIO (B1)', epoca: 'medieval', padrao: 'medio', variante: 'banhoDeTina' },
+  { titulo: 'C QUARTO DE BANHO - MEDIEVAL RICO (BASE)', epoca: 'medieval', padrao: 'rico', variante: 'base' },
+  { titulo: 'D MODERNO - MODERNO POBRE (B3)', epoca: 'moderno', padrao: 'pobre', variante: 'banheiroEmLinha' },
+  { titulo: 'D MODERNO - MODERNO RICO (B4)', epoca: 'moderno', padrao: 'rico', variante: 'suite' },
+  { titulo: 'B COLETIVO - MODERNO MEDIO (B5)', epoca: 'moderno', padrao: 'medio', variante: 'banheiroColetivo' },
+]
+const VASOS_DA_FOLHA = new Set(['privada', 'vasoSanitarioModerno', 'latrinaDeCela', 'bide'])
+const PIAS_DA_FOLHA = new Set(['lavatorioComJarro', 'gabineteDeBanheiro', 'balde'])
+const BANHOS_DA_FOLHA = new Set(['banheira', 'banheiraModerna', 'tinaDeMadeira', 'boxDeChuveiro', 'chuveiroColetivo'])
 const FOGOS = new Set(['lareira', 'lareiraDeCoifa', 'fogao', 'fogueira', 'caldeirao', 'salamandra', 'fornoDePao'])
 const AGUAS = new Set(['pia', 'balde'])
 /** A largura mínima de uma coluna (a legenda cabe). */
@@ -97,6 +118,15 @@ function cor(p: PecaPosta): Cor {
   if (GUARDAS.has(p.tipo)) return [120, 126, 136]
   if (usoDoObjeto(p.tipo)?.papel === 'assento') return [96, 168, 104]
   return [170, 175, 182]
+}
+
+/** A cor no banheiro: o vaso, a pia e o banho se destacam; o resto como nas outras folhas. */
+function corDoBanheiro(p: PecaPosta): Cor {
+  if (VASOS_DA_FOLHA.has(p.tipo)) return [150, 90, 175]
+  if (PIAS_DA_FOLHA.has(p.tipo)) return [90, 200, 220]
+  if (BANHOS_DA_FOLHA.has(p.tipo)) return [60, 110, 200]
+  if (p.tipo === 'braseiro') return [232, 135, 50]
+  return cor(p)
 }
 
 function pintar(t: Tela, x: number, y: number, c: Cor, alfa = 1): void {
@@ -136,7 +166,7 @@ function linha(t: Tela, a: RegionPoint, b: RegionPoint, c: Cor, grossura: number
 const semAcento = (texto: string): string => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
 
 /** Uma sala no quadro de (ox, oy): o chão com a grade, as peças (o de chão por baixo), as paredes e a legenda. */
-function quarto(t: Tela, ox: number, oy: number, w: number, h: number, l: Linha, modelo: ModeloDeInterior = QUARTO): void {
+function quarto(t: Tela, ox: number, oy: number, w: number, h: number, l: Linha, modelo: ModeloDeInterior = QUARTO, colorir: (p: PecaPosta) => Cor = cor): void {
   const { epoca, padrao } = l
   const sala = salaDeProva({ nome: 'folha', pontos: retangulo(w, h), portas: [{ aresta: 2, casa: Math.floor(w / 2) }] }, { material: 'madeira', thickness: 'medium' })
   const grade = gradeDaSala(sala.mapa, sala.salaId)
@@ -159,7 +189,7 @@ function quarto(t: Tela, ox: number, oy: number, w: number, h: number, l: Linha,
     const canto = (dx: number, dy: number): RegionPoint => tela(p.x + dx * cs - dy * sn, p.y + dx * sn + dy * cs)
     const [hw, hh] = [p.largura / 2, p.altura / 2]
     const q = [canto(-hw, -hh), canto(hw, -hh), canto(hw, hh), canto(-hw, hh)]
-    encher(t, q, cor(p), deChao(p) ? 0.75 : 1)
+    encher(t, q, colorir(p), deChao(p) ? 0.75 : 1)
     for (let i = 0; i < 4; i += 1) linha(t, q[i], q[(i + 1) % 4], CONTORNO, 1)
     // As costas (o norte do desenho): a cabeceira, o encosto, o fundo do móvel.
     if (!deChao(p)) linha(t, q[0], q[1], COSTAS, 4)
@@ -208,4 +238,22 @@ it.skipIf(typeof PEDIDO_DA_COZINHA !== 'string')('grava a folha do diagnóstico 
   })
   const fs = await vi.importActual<{ writeFileSync(caminho: string, dados: Uint8Array): void }>('node:fs')
   fs.writeFileSync(`${PASTA}${String(PEDIDO_DA_COZINHA)}.png`, emPng(t))
+}, 120_000)
+
+it.skipIf(typeof PEDIDO_DO_BANHEIRO !== 'string')('grava a folha do diagnóstico da arrumação do banheiro', async () => {
+  const largura = SALAS_DO_BANHEIRO.reduce((s, [w]) => s + larguraDaColuna(w), 0) + MARGEM
+  const alturaDaLinha = TITULO + 4 * PX + LEGENDA + MARGEM
+  const t = novaTela(largura, LINHAS_DO_BANHEIRO.length * alturaDaLinha + 2 * MARGEM + 20, FUNDO)
+  escrever(t, `BANHEIRO SEMENTE ${SEMENTE} - PORTA VERMELHA - VASO ROXO - PIA AZUL-CLARO - BANHO AZUL - TRACO PRETO = COSTAS`, MARGEM, MARGEM, 2, TEXTO)
+  LINHAS_DO_BANHEIRO.forEach((l, i) => {
+    const oy = 2 * MARGEM + 20 + i * alturaDaLinha
+    escrever(t, l.titulo, MARGEM, oy, 2, TEXTO)
+    let ox = MARGEM
+    for (const [w, h] of SALAS_DO_BANHEIRO) {
+      quarto(t, ox + MARGEM, oy + TITULO, w, h, l, BANHEIRO, corDoBanheiro)
+      ox += larguraDaColuna(w)
+    }
+  })
+  const fs = await vi.importActual<{ writeFileSync(caminho: string, dados: Uint8Array): void }>('node:fs')
+  fs.writeFileSync(`${PASTA}${String(PEDIDO_DO_BANHEIRO)}.png`, emPng(t))
 }, 120_000)
