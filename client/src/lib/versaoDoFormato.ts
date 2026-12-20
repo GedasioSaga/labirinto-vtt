@@ -15,7 +15,7 @@ import { exigirFormatoConhecido, FORMATO_CONHECIDO } from './formatoDosArquivos'
  * número e grava por cima sem os campos novos.
  */
 
-/** O formato que esta versão do app conhece. 1 = nível, margem, parada e anel da água; alavanca ligada a uma água. 2 = a chuva de fogo do Ambiente. 3 = a sala que inunda. 4 = o gás pintado. 5 = os rastros. */
+/** O formato que esta versão do app conhece. 1 = nível, margem, parada e anel da água; alavanca ligada a uma água. 2 = a chuva de fogo do Ambiente. 3 = a sala que inunda. 4 = o gás pintado. 5 = os rastros. 6 = a automação dos acionáveis (a lista e o gás desligado). */
 export const VERSAO_DO_FORMATO_DO_MAPA = FORMATO_CONHECIDO.mapa
 
 export const AVISO_DE_FORMATO_NOVO =
@@ -47,8 +47,19 @@ function usaCampoDoFormato5(map: Pick<MapData, 'rastros'>): boolean {
   return map.rastros !== undefined
 }
 
+/**
+ * O mapa usa campo do formato 6 (a automação dos acionáveis, 19/12/2026)? A lista do objeto ou do pino
+ * (`Prop.automacao`, `Pin.automacao`) ou o gás desligado por ela (`GasPintado.desligado`). O app de antes leria o
+ * mapa, gravaria por cima sem a lista e religaria o gás, sem aviso; com o 6 ele abre só para leitura e avisa.
+ */
+function usaCampoDoFormato6(map: Pick<MapData, 'props' | 'pins' | 'gas'>): boolean {
+  const comLista = map.props.some((p) => p.automacao !== undefined) || map.pins.some((p) => p.automacao !== undefined)
+  return comLista || (map.gas?.gases ?? []).some((g) => g.desligado === true)
+}
+
 /** O menor formato que guarda tudo o que o mapa usa; `null` = nenhum campo novo (o mapa de antes). */
-function formatoQueOMapaUsa(map: Pick<MapData, 'aguas' | 'pins' | 'ambiente' | 'gas' | 'rastros'>): number | null {
+function formatoQueOMapaUsa(map: Pick<MapData, 'aguas' | 'pins' | 'props' | 'ambiente' | 'gas' | 'rastros'>): number | null {
+  if (usaCampoDoFormato6(map)) return 6
   if (usaCampoDoFormato5(map)) return 5
   if (usaCampoDoFormato4(map)) return 4
   if (usaCampoDoFormato3(map)) return 3
