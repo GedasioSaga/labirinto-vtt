@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { AutomacaoDoAcionavel, EfeitoDaAutomacao } from '../types/map'
+import { fraseDoAcionarAgora } from './automacao/fraseDoFeito'
 import { fraseDaLista, fraseDoEfeito, propostasDoAlvo, type NomeNaFrase } from './automacao/frases'
 import { novaAutomacao } from './automacao/limites'
 
@@ -37,6 +38,29 @@ describe('as frases do "Ao acionar"', () => {
       expect(frase.length, efeito.tipo).toBeGreaterThan(0)
       expect(frase, efeito.tipo).not.toContain(ID_ESCONDIDO)
     }
+  })
+
+  it('o aviso que fecha a frase com ponto não ganha outro (nada de ".”.")', () => {
+    const roda: AutomacaoDoAcionavel = {
+      ...novaAutomacao(),
+      efeitos: [
+        { tipo: 'comporta', ligado: true, alvo: 'grande-comporta', valor: 'fechar' },
+        { tipo: 'avisar', ligado: true, alvo: 'quemTocou', valor: 'quemTocou', frase: 'A roda range.' },
+      ],
+    }
+    expect(fraseDaLista(roda, () => COMPORTA)).toBe('Ao puxar: fechar a Grande Comporta e avisar quem tocou: “A roda range.” Puxar de novo: abre.')
+    expect(fraseDoAcionarAgora(roda, [], () => COMPORTA)).toEqual({ frase: 'Fechou a Grande Comporta e avisou quem tocou: “A roda range.”' })
+  })
+
+  it('o passo com atraso diz "depois de N s" na frase da lista', () => {
+    const roda: AutomacaoDoAcionavel = {
+      ...novaAutomacao(),
+      efeitos: [
+        { tipo: 'comporta', ligado: true, alvo: 'grande-comporta', valor: 'fechar', atrasoS: 5 },
+        { tipo: 'avisar', ligado: true, alvo: 'quemTocou', valor: 'quemTocou', frase: 'Range', atrasoS: 60 },
+      ],
+    }
+    expect(fraseDaLista(roda, () => COMPORTA)).toBe('Ao puxar: fechar a Grande Comporta depois de 5 s e avisar quem tocou depois de 1 min: “Range”. Puxar de novo: abre.')
   })
 
   it('o menu junto do alvo põe primeiro o que o alvo provavelmente vai fazer', () => {

@@ -6,7 +6,7 @@
  */
 import type { AutomacaoDoAcionavel, EfeitoDaAutomacao } from '../../types/map'
 import type { EstadoAgora } from './condicao'
-import { comMaiuscula, juntarNaFrase, partesDoEfeito, verboDaVolta, type NomeNaFrase } from './frases'
+import { comMaiuscula, comPontoFinal, juntarNaFrase, partesDoEfeito, verboDaVolta, type NomeNaFrase } from './frases'
 import { planoDoToque, type PassoDoPlano, type RecusaDoToque } from './plano'
 
 /** O verbo da frase no passado, 3ª pessoa: o infinitivo da ida e o presente da volta ("fechar" e "fecha" → "fechou"). */
@@ -76,5 +76,5 @@ export function fraseDoAcionarAgora(
   if (automacao === undefined || automacao.efeitos.length === 0) return { recusa: 'Nada a rodar: ligue um evento antes.' }
   const plano = planoDoToque(automacao, { origem: 'mestre', estados, mochila: [], perto: true, agoraMs: 0 })
   if ('recusa' in plano) return { recusa: RECUSA[plano.recusa] }
-  return { frase: `${comMaiuscula(juntarNaFrase(plano.passos.map((passo) => fraseDoPasso(passo, nomeDe(passo.efeito)))))}.` }
+  return { frase: comPontoFinal(comMaiuscula(juntarNaFrase(plano.passos.map((passo) => fraseDoPasso(passo, nomeDe(passo.efeito)))))) }
 }

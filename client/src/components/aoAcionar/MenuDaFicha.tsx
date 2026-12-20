@@ -3,9 +3,10 @@
  * - o botão abre a lista embaixo dele, nascendo do próprio botão (150 ms, ease-out forte; com movimento reduzido, só
  *   a opacidade); abrir pelo teclado põe o foco no primeiro item que vale;
  * - setas, Home e End andam pelos itens e PULAM o indisponível, que aparece esmaecido no lugar de sempre, com o motivo;
- * - escolher fecha e executa; Esc e o clique fora fecham, e o foco volta ao botão.
+ * - escolher fecha e executa; Esc e o clique fora fecham, e o foco volta ao botão; Tab fecha e segue adiante;
+ * - a caixa fica no fluxo da seção, logo embaixo do botão (`aoAcionar.css`): por cima, a borda da seção a cortava.
  */
-import { useEffect, useId, useRef, useState, type KeyboardEvent as KeyboardEventDoReact, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as KeyboardEventDoReact, type ReactNode } from 'react'
 import { IconeDoLivro, type NomeDoIcone } from '../livro/icones'
 
 export interface ItemDoMenu {
@@ -36,6 +37,14 @@ export function MenuDaFicha({ rotulo, icone, itens, titulo }: MenuDaFichaProps) 
     if (devolverFoco) botao.current?.focus()
   }
 
+  // A caixa ocupa a largura da seção: a animação nasce do botão que a abriu, não do canto esquerdo.
+  useLayoutEffect(() => {
+    const b = botao.current?.getBoundingClientRect()
+    const c = caixa.current?.getBoundingClientRect()
+    if (!aberto || b === undefined || c === undefined || caixa.current === null) return
+    caixa.current.style.transformOrigin = `${Math.round(b.left + b.width / 2 - c.left)}px top`
+  }, [aberto])
+
   useEffect(() => {
     if (!aberto) return
     caixa.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not([aria-disabled="true"])')?.focus()
@@ -52,6 +61,11 @@ export function MenuDaFicha({ rotulo, icone, itens, titulo }: MenuDaFichaProps) 
       evento.preventDefault()
       evento.stopPropagation()
       fechar(true)
+      return
+    }
+    // Tab sai do menu e o fecha (a caixa no fluxo não pode ficar aberta para trás do foco).
+    if (evento.key === 'Tab') {
+      setAberto(false)
       return
     }
     const validos = Array.from(caixa.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not([aria-disabled="true"])') ?? [])

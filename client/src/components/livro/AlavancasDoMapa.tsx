@@ -71,7 +71,7 @@ export function AlavancasDoMapa() {
         opcoes={[
           { valor: 'todas', rotulo: 'Todas' },
           { valor: 'semLigacao', rotulo: 'Sem ligação' },
-          { valor: 'apagado', rotulo: 'Com alvo apagado' },
+          { valor: 'apagado', rotulo: 'Alvo apagado' },
         ]}
         valor={filtro}
         onChange={setFiltro}

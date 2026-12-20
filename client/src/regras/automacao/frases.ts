@@ -97,19 +97,36 @@ export function partesDoEfeito(efeito: EfeitoDaAutomacao, nome: NomeNaFrase | nu
     }
     case 'estado':
       return { verbo: 'pôr', resto: `${n.nome} em ${n.valor ?? efeito.valor}` }
-    case 'avisar': {
-      const frase = efeito.frase.trim() === '' ? '(sem frase)' : `“${efeito.frase.trim()}”`
-      return { verbo: 'avisar', resto: efeito.valor === 'quemTocou' ? `quem tocou: ${frase}` : `${com(n)}: ${frase}` }
-    }
+    case 'avisar':
+      return { verbo: 'avisar', resto: quemEOQueAvisa(efeito, n, '') }
     case 'versao':
       return { verbo: 'trocar', resto: `${com(n)} para ${n.valor ?? efeito.valor}` }
   }
+}
+
+/** "quem tocou: “Range.”". O atraso entra antes da fala ("quem tocou depois de 5 s: “Range.”"), que fecha a frase. */
+function quemEOQueAvisa(efeito: Extract<EfeitoDaAutomacao, { tipo: 'avisar' }>, n: NomeNaFrase, atraso: string): string {
+  const fala = efeito.frase.trim() === '' ? '(sem frase)' : `“${efeito.frase.trim()}”`
+  return `${efeito.valor === 'quemTocou' ? 'quem tocou' : com(n)}${atraso}: ${fala}`
 }
 
 /** "fechar a Grande Comporta". */
 export function fraseDoEfeito(efeito: EfeitoDaAutomacao, nome: NomeNaFrase | null): string {
   const { verbo, resto } = partesDoEfeito(efeito, nome)
   return `${verbo} ${resto}`
+}
+
+/** O efeito na frase da lista, com o atraso quando tem: "baixar o Canal do coletor depois de 5 s". */
+function efeitoNaLista(efeito: EfeitoDaAutomacao, nome: NomeNaFrase | null): string {
+  const atraso = (efeito.atrasoS ?? 0) > 0 ? ` depois de ${tempoNaFrase(efeito.atrasoS ?? 0)}` : ''
+  if (atraso === '') return fraseDoEfeito(efeito, nome)
+  if (efeito.tipo === 'avisar') return `avisar ${quemEOQueAvisa(efeito, nome ?? SUMIDO.avisar, atraso)}`
+  return `${fraseDoEfeito(efeito, nome)}${atraso}`
+}
+
+/** O ponto final, menos quando a frase já fecha numa fala com ponto ("…: “A roda range.”"): nunca ".”.". */
+export function comPontoFinal(texto: string): string {
+  return /[.!?…][”"»']?$/.test(texto) ? texto : `${texto}.`
 }
 
 /** A primeira letra em maiúscula (o item do menu: "Fechar a Grande Comporta"). */
@@ -171,8 +188,8 @@ export function fraseDaLista(automacao: AutomacaoDoAcionavel | undefined, nomeDe
   const ligados = efeitos.filter((efeito) => efeito.ligado)
   if (efeitos.length === 0) return `Ao ${gesto}: nada ainda.`
   if (ligados.length === 0) return `Ao ${gesto}: nada (os eventos estão desligados).`
-  const ida = juntarNaFrase(ligados.map((efeito) => fraseDoEfeito(efeito, nomeDe(efeito))))
-  return `Ao ${gesto}: ${ida}. ${comMaiuscula(gesto)} de novo: ${fraseDoDeNovo(automacao?.deNovo ?? 'volta', ligados)}.`
+  const ida = juntarNaFrase(ligados.map((efeito) => efeitoNaLista(efeito, nomeDe(efeito))))
+  return `Ao ${gesto}: ${comPontoFinal(ida)} ${comMaiuscula(gesto)} de novo: ${comPontoFinal(fraseDoDeNovo(automacao?.deNovo ?? 'volta', ligados))}`
 }
 
 const base = (id: string) => ({ ligado: true, alvo: id }) as const

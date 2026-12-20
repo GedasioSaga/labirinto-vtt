@@ -38,15 +38,16 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
 ## Fatia d2 da automação (20/12/2026): a lista, o "Movida por", copiar e colar, os modelos e o "Acionar agora"
 - `AlavancasDoMapa.tsx`: a ficha "Alavancas do mapa" do Livro › Cena (`PaginaCena.tsx`, fechada de fábrica, `lazy`;
   resumo "3 · 1 sem ligação" por `useResumoDasAlavancas`). Uma linha por acionável da cena (`acionaveisDaCena` de
-  `regras/automacao/alavancasDoMapa.ts`) com a frase ou "sem ligação", e o filtro Todas, Sem ligação, Com alvo apagado
-  (`temAlvoApagado`). O clique leva o mapa até ela e passa o Livro à página Ficha (`components/aoAcionar/irAoAcionavel.ts`,
+  `regras/automacao/alavancasDoMapa.ts`) com a frase ou "sem ligação", e o filtro Todas, Sem ligação, Alvo apagado
+  (`temAlvoApagado`; o rótulo que não cabe nos ~260 px quebra em 2 linhas, `.lb-alavancas .gr-seg__op`). O clique leva o mapa até ela e passa o Livro à página Ficha (`components/aoAcionar/irAoAcionavel.ts`,
   que usa `goToProp` de `stores/mapObjectNavigation.ts`: a lista Objetos do mapa só tem os objetos que guardam coisas).
 - `components/aoAcionar/MovidaPor.tsx` ("Movida por: Alavanca da roda", `quemMove`) mora no topo de
   `ComportaDoObjetoFicha.tsx` (aqui), da água escolhida (`AguaControls.tsx`), da porta e da luz (`PropertiesPanel.tsx`) e
   da sala (`painelDePropriedades/regiao.tsx`). Sem ninguém ligado, não aparece. O gás ainda não tem.
 - Na seção "Ao acionar" (`AoAcionarFicha.tsx`): "Acionar agora" (`AcionarAgora.tsx`, pela fachada `servicos/automacao.ts`;
   a frase do que fez sai de `regras/automacao/fraseDoFeito.ts`), "Outros eventos" e "Modelos" (`MenuDaFicha.tsx`, menu de
-  ações com setas, Esc e o item indisponível esmaecido com o motivo), "Copiar ligação" e "Colar ligação"
+  ações com setas, Esc e o item indisponível esmaecido com o motivo; a caixa fica no fluxo da seção, logo embaixo do
+  botão, porque solta por cima a borda da seção a cortava), "Copiar ligação" e "Colar ligação"
   (`AcoesDaLista.tsx`, a cópia em `stores/ligacaoCopiadaStore.ts`, só da sessão). Os campos do estado, do relógio (pelo
   nome do Cronômetro) e do aviso ficam embaixo da linha do evento (`CamposDeFora.tsx`); o som do aviso aparece desligado
   com o motivo (ainda não toca nos jogadores). O modelo pede os alvos pelo aviso sobre o mapa (`modeloNoMapa.ts`,

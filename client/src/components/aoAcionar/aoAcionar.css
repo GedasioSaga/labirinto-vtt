@@ -197,15 +197,13 @@
 }
 .lb-ao-acionar__fora select:disabled { opacity: 0.55; cursor: not-allowed; }
 
-/* O menu de ações da ficha (Outros eventos, Modelos): nasce do botão, 150 ms; fecha sem animar. A caixa ocupa a
-   largura da seção (a página do Livro é estreita e corta o que passa dela), logo abaixo do botão que a abriu. */
-.lb-menu-da-ficha { position: static; }
+/* O menu de ações da ficha (Outros eventos, Modelos): nasce do botão, 150 ms; fecha sem animar. A caixa fica NO FLUXO
+   da seção, numa linha só dela logo embaixo do botão que a abriu, e empurra para baixo os botões que vêm depois: solta
+   por cima (absolute), a seção do Livro cortava o que passava da borda dela e só 3 dos 6 modelos apareciam. */
+.lb-menu-da-ficha { display: contents; }
 .lb-menu-da-ficha__caixa {
-  position: absolute;
-  z-index: 30;
-  left: 0;
-  right: 0;
-  margin-top: 4px;
+  flex: 0 0 100%;
+  min-width: 0;
   display: grid;
   padding: var(--lb-space-1);
   background: var(--lb-color-stone-solid);
@@ -272,6 +270,16 @@
 
 /* Livro › Cena › "Alavancas do mapa" (fatia d2): uma linha por acionável; o nome em cima, a frase embaixo. */
 .lb-alavancas { display: grid; gap: var(--lb-space-2); }
+/* O filtro na largura do Livro (~260 px): as 3 opções do mesmo tamanho, e o rótulo que não cabe quebra em 2 linhas
+   (antes ficava numa linha só, centrado, e vazava por cima da opção do lado). */
+.lb-alavancas .gr-seg__op {
+  min-height: 36px;
+  padding: 3px 6px;
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-align: center;
+  line-height: 1.15;
+}
 .lb-alavancas__lista { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .lb-alavancas__item {
   display: grid;
