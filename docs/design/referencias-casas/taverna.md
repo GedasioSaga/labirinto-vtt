@@ -129,3 +129,19 @@ Nada foi criado nesta rodada. Em cada linha, a referência no repo (domínio pú
 - **Loja:** os balcões em "E" a ~0,6 casa das paredes, com o corredor do vendedor atrás (R19).
 - **Adega:** os barris em baias de fileira dupla, com corredor de 1 casa (R25).
 - **Sala de estar:** o tapete sob as poltronas, o piano e o aparador encostados, candelabros ladeando a passagem (R14).
+
+## 6. A régua medida (2ª volta, 20/12/2026)
+
+Contada à mão nas casas das referências, para o teste de aceite (`client/src/regras/interior/arrumacaoTaverna.test.ts`, segundo `it`). Na conta das peças não entram assentos (cadeira, banco, banqueta), o que vai sobre a mesa (pratos, vela, centro de mesa) nem o que pende da parede (tochas e enfeites).
+
+| Medida | R6 (The Lame Barghest, Dyson Logos, ~20x9 = 180 casas) | R12 (OGA Monster Tavern, CC0, 26x8 = 208 casas) | R14 (Kenney, sala de jantar 6x5) | Régua do teste |
+|---|---|---|---|---|
+| Peças por 100 casas | 9,4 | 6,3 | — | 5,8 a 10 |
+| Lugares por 10 casas | 4,0 a 4,4 | 1,1 | 2,7 | 1 a 4,5 |
+| Maior quadrado vazio | ~3x3 | 4x4 | — | até 4 |
+| Balcão na parede de trás | 42% | 42% (a maior peça, 27%) | — | 25% a 45% |
+| Atrás do balcão | — | 1 casa | — | 1 casa livre |
+| Faixa da porta ao balcão | 3 casas | — | — | 2 casas de largura |
+| Mesas em volta do fogo central (arrumação C) | — | — | — | pelo menos 2 |
+
+Como o código usa: o teto de peças é `min(teto do modelo x casas/108, 0,1 x casas)` (o R6 mais 1 peça de erro) e o piso é `0,06 x casas`, completado com barril e prateleira de depósito na parede (`arrumacaoTaverna.ts`, `PECAS_POR_CASA`, `PISO_POR_CASA`). Vermelho antes (o código da 1ª volta): 200 de 200 sementes fora da régua (peças 481, lugares 313, vazio 386, fogo sem mesa 79, balcão 305, em 600 salões). Depois: 2 de 600 salões, os dois de 12x9 (s88 reservados com 5,6 peças por 100 e s184 balcão com 0,93 lugar por 10), deixados como LIMITE CONHECIDO no teste. Folha: `diagnostico/taverna-arrumacao-v2.png`.
