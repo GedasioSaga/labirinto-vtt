@@ -1,0 +1,19 @@
+{
+ "versao": "E2 (parte 6, fatia e: a roupa do padrão)",
+ "medido_em": "2026-12-20",
+ "fontes": ["docs/desempenho/cidade-viva/e2-roupa/medida-antes.json", "docs/desempenho/cidade-viva/e2-roupa/medida-depois.json"],
+ "como": "client/desempenho/roupa-do-padrao/medir.mjs (página pagina.ts no vite de dev, porta 1466, chrome-headless-shell 1243): 80 bonecos pela camada de verdade (pixi/gente/camadaDaGente.ts), a gente mudando a cada 400 ms, 1920x1080, 20 px por casa e um degrau de zoom para 26 px no meio (o atlas do tamanho novo é pintado). 12 s por rodada, 3 rodadas por cenário, alternadas, página nova a cada uma (atlas frio). 'antes' é o código do commit 4b813ab96 (o desenho ignorava o padrão do fio); 'depois' é esta fatia. A máquina tinha outro agente rodando vitest nas duas medidas.",
+ "regua": "p95 do intervalo entre quadros até 17 ms e sem piorar além do ruído (16,7 a 16,8 ms nas 12 rodadas)",
+ "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+ "medianas": {
+  "antes": {
+   "sem-zona": { "intervalo_p95_ms": 16.8, "intervalo_max_ms": 16.8, "trabalho_p95_ms": 0.3, "trabalho_max_ms": 1.9, "primeiro_mostrar_ms": 4.6, "tarefas_longas": 0 },
+   "tres-padroes": { "intervalo_p95_ms": 16.7, "intervalo_max_ms": 16.8, "trabalho_p95_ms": 0.4, "trabalho_max_ms": 2.7, "primeiro_mostrar_ms": 4.1, "tarefas_longas": 0 }
+  },
+  "depois": {
+   "sem-zona": { "intervalo_p95_ms": 16.7, "intervalo_max_ms": 16.8, "trabalho_p95_ms": 0.3, "trabalho_max_ms": 1.8, "primeiro_mostrar_ms": 4.1, "tarefas_longas": 0 },
+   "tres-padroes": { "intervalo_p95_ms": 16.7, "intervalo_max_ms": 16.8, "trabalho_p95_ms": 0.4, "trabalho_max_ms": 6.9, "primeiro_mostrar_ms": 8.5, "tarefas_longas": 0 }
+  }
+ },
+ "veredito": "PASSA. O quadro de todo dia não mudou (p95 16,7 ms, trabalho 0,4 ms). O que cresceu é a pintura do atlas, que acontece uma vez por tamanho de zoom: com 3 padrões são 3 atlas em vez de 1, o pior quadro de trabalho foi de 2,7 para 6,9 ms e o primeiro mostrar de 4,1 para 8,5 ms (mediana), sem tarefa longa e sem quadro perdido depois do zoom (pior intervalo 16,8 ms)."
+}
