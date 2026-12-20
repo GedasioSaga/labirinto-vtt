@@ -1,3 +1,5 @@
+import { TABELA_DOS_PADROES } from '../../regras/populacao/zonas'
+import type { PadraoDaZona } from '../../types/mapa/epoca'
 import type { LugarDaGente } from '../../types/mapa/vida'
 
 /**
@@ -14,7 +16,10 @@ import type { LugarDaGente } from '../../types/mapa/vida'
  * - a ROUPA DO LUGAR: 8 cores de roupa por lugar e uma peça que diz o lugar numa parte da gente (listras e gorro no
  *   porto, avental e boina na oficina, capuz e estola no templo, elmo, correia e ombreira na base militar, gola,
  *   capa e tiara no castelo, chapéu de palha e suspensório no campo). As cores são contidas (regra 5 do estilo):
- *   a gente de fundo não briga com as fichas.
+ *   a gente de fundo não briga com as fichas;
+ * - a ROUPA DO PADRÃO (Cidade viva, parte 6, fatia e): a gente de uma zona veste a paleta do padrão dela
+ *   (`TABELA_DOS_PADROES`, `regras/populacao/zonas.ts`: rico, médio, pobre) no lugar das 8 cores do lugar. A peça do
+ *   lugar, a pele, o cabelo, a silhueta e o passo não mudam. Sem zona, a roupa de antes, traço por traço.
  */
 
 /** As 5 peles e os 6 cabelos do protótipo. */
@@ -48,9 +53,17 @@ export const ROUPAS_DO_LUGAR: Readonly<Record<LugarDaGente, readonly string[]>> 
 
 const escolha = <T,>(lista: readonly T[], i: number): T => lista[((i % lista.length) + lista.length) % lista.length] as T
 
+/**
+ * A cor da roupa de uma cara: com o padrão da zona, uma cor da paleta dele; sem, uma das 8 do lugar. A ficha que
+ * nasce do figurante ("Falo com aquele ali") pega esta mesma cor.
+ */
+export function corDaRoupa(lugar: LugarDaGente, cara: number, padrao?: PadraoDaZona): string {
+  return padrao === undefined ? escolha(ROUPAS_DO_LUGAR[lugar], cara) : escolha(TABELA_DOS_PADROES[padrao].roupa.paleta, cara)
+}
+
 /** O traje de uma cara num lugar: a roupa, o chapéu e a peça do lugar (numa parte da gente, não em todos). */
-function trajeDe(lugar: LugarDaGente, cara: number): Traje {
-  const roupa = escolha(ROUPAS_DO_LUGAR[lugar], cara)
+function trajeDe(lugar: LugarDaGente, cara: number, padrao: PadraoDaZona | undefined): Traje {
+  const roupa = corDaRoupa(lugar, cara, padrao)
   const base: Traje = { roupa, chapeu: 'nenhum', corDoChapeu: roupa, detalhe: 'nenhum', corDoDetalhe: roupa, capa: null, ombreiras: false }
   const k = cara * 7 + Math.floor(cara / 8) * 3
   switch (lugar) {
@@ -439,8 +452,8 @@ const ESCALA_SENTADO = 0.9
  * A cara `cara` SENTADA (Cidade viva, C4): os joelhos na roupa escurecida, e por cima o mesmo boneco, mais baixo e um
  * pouco menor. Sem a sombra cheia: quem está sentado fica em cima da cadeira, que já tem a dela.
  */
-export function desenharBonecoSentado(q: CanvasRenderingContext2D, lugar: LugarDaGente, cara: number): void {
-  const t = trajeDe(lugar, cara)
+export function desenharBonecoSentado(q: CanvasRenderingContext2D, lugar: LugarDaGente, cara: number, padrao?: PadraoDaZona): void {
+  const t = trajeDe(lugar, cara, padrao)
   q.fillStyle = tom(t.roupa, -0.35)
   q.strokeStyle = contorno(t.roupa)
   q.lineWidth = 0.03
@@ -453,13 +466,16 @@ export function desenharBonecoSentado(q: CanvasRenderingContext2D, lugar: LugarD
   q.save()
   q.translate(0, DESCIDA_SENTADO)
   q.scale(ESCALA_SENTADO, ESCALA_SENTADO)
-  desenharBoneco(q, lugar, cara, false)
+  desenharBoneco(q, lugar, cara, false, padrao)
   q.restore()
 }
 
-/** Desenha a cara `cara` (0 a 39) do lugar, com a origem no ponto da ficha e 1 unidade = 1 casa. */
-export function desenharBoneco(q: CanvasRenderingContext2D, lugar: LugarDaGente, cara: number, comSombra = true): void {
-  const t = trajeDe(lugar, cara)
+/**
+ * Desenha a cara `cara` (0 a 39) do lugar, com a origem no ponto da ficha e 1 unidade = 1 casa. `padrao`, o da zona
+ * (a paleta da roupa); ausente = a roupa do lugar.
+ */
+export function desenharBoneco(q: CanvasRenderingContext2D, lugar: LugarDaGente, cara: number, comSombra = true, padrao?: PadraoDaZona): void {
+  const t = trajeDe(lugar, cara, padrao)
   const pele = escolha(PELES, Math.floor(cara / 8))
   const cabelo = escolha(CABELOS, cara * 5 + Math.floor(cara / 8))
   const jeito = jeitoDoCabelo(cara)

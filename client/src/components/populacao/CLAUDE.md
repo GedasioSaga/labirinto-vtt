@@ -61,6 +61,12 @@ protótipo aprovado em `docs/design/imersao/populacao/`).
   `framePlace` de `stores/mapObjectNavigation.ts` (o mesmo "Enquadrar" da árvore de Locais: seleciona a sala, desliga
   o Seguir, vai ao piso dela e enquadra). Sem sala da zona nesta cena, o botão fica cinza; o balão diz o porquê e a nota
   embaixo da lista explica como ligar (pintar com o pincel Zona).
+- A ROUPA DO PADRÃO (parte 6, fatia e2, 20/12/2026): o padrão da zona (rico, médio, pobre) chega ao boneco pelo número
+  de aparência do fio (`lib/vida/gente/aparencia.ts`, o mesmo para o mestre e a jogadora) e ele veste a paleta do padrão
+  (`TABELA_DOS_PADROES[p].roupa.paleta`, `regras/populacao/zonas.ts`; o desenho em `pixi/gente/desenhoDoBoneco.ts`,
+  `corDaRoupa`). A gente sem zona veste a roupa de antes, traço por traço (`pixi/gente/desenhoDoBoneco.padrao.test.ts`).
+  A ficha do "Falo com aquele ali" nasce na mesma cor. Folha de contato: `docs/design/populacao/folha-padroes.png`;
+  medida do quadro: `docs/desempenho/cidade-viva/E2-roupa-do-padrao.json`.
 - O "O que fazem" muda desde a fatia b da parte 6 (`MudancaDaZona.fazer`). Desde a fatia c a ficha "Gente de fundo" da
   sala (`components/gente/GenteDaSala.tsx`) não edita nada: diz "Zona: X", "N pessoas agora · Passeia" e "Abrir na
   População"; a sala sem gente diz para pintar com o pincel Zona; a área de antes diz "Gente sem zona" e "Levar".

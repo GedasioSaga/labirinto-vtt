@@ -9,7 +9,7 @@ import { figuranteMaisPerto } from '../../lib/vida/gente/aVista'
 import { desenhoDasAreas } from '../../lib/vida/gente/lugar'
 import { nomeDoFigurante } from '../../lib/vida/gente/virarFicha'
 import { aparenciaDoFigurante } from '../../lib/nevoa/genteParaJogador'
-import { ROUPAS_DO_LUGAR } from '../../pixi/gente/desenhoDoBoneco'
+import { corDaRoupa } from '../../pixi/gente/desenhoDoBoneco'
 import { zonasDaCampanha } from '../../regras/populacao/efetivo'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useEscolhaNoMapaStore } from '../../stores/escolhaNoMapaStore'
@@ -34,11 +34,11 @@ export function faloComOFiguranteEm(ponto: { x: number; y: number }): string | n
   const figurantes = useVidaStore.getState().gente.get(sceneId) ?? []
   const figurante = figuranteMaisPerto(figurantes, ponto, ALCANCE_DO_CLIQUE_CASAS * map.grid)
   if (figurante === null) return null
-  // Com as zonas da campanha: a ficha nasce na cor da roupa que o mestre vê (Cidade viva, B4).
+  // Com as zonas da campanha: a ficha nasce na cor da roupa que o mestre vê, a do padrão da zona (Cidade viva, B4 e
+  // parte 6, fatia e).
   const zonas = zonasDaCampanha(useAdventureStore.getState().adventure?.populacao)
-  const { cara, lugar } = lerAparencia(aparenciaDoFigurante(figurante.id, desenhoDasAreas(map, zonas).get(figurante.area)))
-  const roupas = ROUPAS_DO_LUGAR[lugar]
-  const cor = roupas[cara % roupas.length] ?? roupas[0] ?? '#6b7a8f'
+  const { cara, lugar, padrao } = lerAparencia(aparenciaDoFigurante(figurante.id, desenhoDasAreas(map, zonas).get(figurante.area)))
+  const cor = corDaRoupa(lugar, cara, padrao)
   const nome = nomeDoFigurante(map)
   if (!useMapStore.getState().faloComAqueleAli({ figurante, tokenId: idDaFichaNova(), cor })) return null
   useVidaStore.getState().tirarFigurante(figurante.id, sceneId)
