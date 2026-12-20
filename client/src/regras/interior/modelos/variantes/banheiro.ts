@@ -4,6 +4,10 @@ import { c, CANTO, CANTO_LONGE, junto, MEDIEVAL, MEIO, MODERNO, OBRIG, PAREDE, P
 /*
  * AS VARIANTES DO BANHEIRO (pesquisa de 17/12, VARIACOES-CASA.md, B1 a B5). Fora, por FALTA: a tina com dossel, o
  * cabideiro, a banheira de pés, a pia dupla, a latrina coletiva de tábua, a divisória de box e a pia de calha.
+ * A ARRUMAÇÃO (20/12/2026, `arrumacaoBanheiro.ts`, banheiro.md §2): cada variante diz as suas em `arrumacaoDoBanheiro`
+ * (B1 a tina e latrina ou o quarto de banho, B2 a tina e latrina, B3 e B4 a moderna, B5 a coletiva); a época e a
+ * riqueza escolhem entre elas. O que falta no catálogo virou GANCHO em `ganchosDoBanheiro.ts` (`GANCHOS_DO_BANHEIRO`,
+ * BF1 a BF16 e os espelhos), fora do mapa até a arte entrar.
  */
 
 export const VARIANTES_DO_BANHEIRO: readonly VarianteDoInterior[] = [
