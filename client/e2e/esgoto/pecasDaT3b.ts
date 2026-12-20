@@ -57,12 +57,17 @@ export const VALVULA_VERMELHA = 'valvula-vermelha'
 export const CANO_DA_ENFERMARIA = 'cano-da-enfermaria'
 export const KIT_DE_REMENDO = 'Kit de remendo'
 
-/** Os 3 manômetros da junção (o3, o4 e o5 do jogador-leitor): cada um lê o seu ponteiro e acende a lâmpada dele. */
+/**
+ * Os 3 manômetros da junção (o3, o4 e o5 do jogador-leitor): tocado, cada um diz o ponteiro dele (a leitura segue o
+ * estado que a válvula mexe); a lâmpada do B e a da cisterna acendem quando a água delas baixa (o retorno, à vista).
+ */
 export const MANOMETROS = [
-  { objeto: 'manometro-1-3', placa: 'placa-do-manometro-oeste', nome: 'Manômetro A', luz: 'luz-do-manometro-a' },
-  { objeto: 'manometro-2-4', placa: 'placa-do-manometro-do-meio', nome: 'Manômetro B', luz: 'luz-do-manometro-b' },
-  { objeto: 'manometro-3-5', placa: 'placa-do-manometro-leste', nome: 'Manômetro da cisterna', luz: 'luz-do-manometro-c' },
+  { objeto: 'manometro-1-3', placa: 'placa-do-manometro-oeste', nome: 'Manômetro A' },
+  { objeto: 'manometro-2-4', placa: 'placa-do-manometro-do-meio', nome: 'Manômetro B' },
+  { objeto: 'manometro-3-5', placa: 'placa-do-manometro-leste', nome: 'Manômetro da cisterna' },
 ] as const
+export const LUZ_DO_MANOMETRO_B = 'luz-do-manometro-b'
+export const LUZ_DO_MANOMETRO_C = 'luz-do-manometro-c'
 
 /**
  * Os objetos do catálogo de acionáveis que NÃO levam lista, com o porquê: o corpo de uma válvula que é pino (o toque

@@ -21,7 +21,7 @@ Só mecânica: a história é do mestre. Abrir: menu Arquivo > "Importar mapa (p
 
 ## M: Mercado (luz quente; marco: a tribuna)
 
-Entradas: escadaria (da antecâmara), enfermaria (da casa das máquinas, trancada no começo), portão da represa (da Montante). Saída: poço de visita. Achados: corda com gancho, máscara de fuga, tocha, **kit de remendo** (enfermaria: fecha o cano e para o gás, gesto seu), **pé de cabra** (escritório). Perigo: **piso fraco** na praça (1d4).
+Entradas: escadaria (da antecâmara), enfermaria (da casa das máquinas, trancada no começo), portão da represa (da Montante). Saída: poço de visita. Achados: corda com gancho, máscara de pano (na botica; a "Máscara de fuga" é a do outro canto), tocha, **kit de remendo** (enfermaria: com ele na mochila, o "Cano rachado" fecha e o gás da enfermaria para; o app faz, T3b), **pé de cabra** (escritório). Perigo: **piso fraco** na praça (1d4).
 
 **As pontes do canal do capataz**
 - **Pede:** chegar à ilha central (casa, escritório, cofre). O canal em U (sai da boca da represa no portão, passa a comporta da represa, aberta, contorna a casa e some no bueiro do canto noroeste; os 2 braços encostam na parede norte, então a ilha só se alcança pelas pontes) começa Alto e cobre as 2 pontes.
@@ -36,7 +36,7 @@ Entradas: escadaria (da antecâmara), enfermaria (da casa das máquinas, trancad
 - **Jeitos:** girar a manivela (Bombas vira Trabalhando: a porta destranca, a luz acende); ou dar a volta pela Montante.
 - **Falha:** só o caminho mais longo. **Volta:** girar de novo. *Só funciona depois que as engrenagens forem colocadas.*
 
-**Gás da enfermaria:** bolsão de gás, o mesmo dano da casa das máquinas (a máscara protege; o kit de remendo fecha o cano).
+**Gás da enfermaria:** bolsão de gás próprio ("gas-da-enfermaria"), o mesmo dano da casa das máquinas (a máscara protege). O "Cano rachado" (perto dos leitos) com o kit de remendo na mochila desliga esse gás; sem o kit: "Falta o kit de remendo."; tocar de novo liga (T3b).
 
 **O cofre**
 - **Pede:** abrir o cofre do escritório (a roda).
@@ -44,7 +44,7 @@ Entradas: escadaria (da antecâmara), enfermaria (da casa das máquinas, trancad
 - **Jeitos:** (1) digitar 3815 na porta: abre sozinha; (2) arrombar com o pé de cabra: gesto seu, teste difícil, **+1 no relógio por tentativa**.
 - **Falha:** +1 por tentativa. **Volta:** fica aberto.
 
-**Ligações à mão (3):** arrombar o cofre; o relógio; o nado no canal.
+**Ligações à mão (2):** arrombar o cofre (teste na mesa, e o +1 dele no relógio); o nado no canal (teste na mesa). O relógio das válvulas e o kit de remendo são do app desde a T3b. A chave-mestra (abaixo, T3d) segue à mão.
 
 <div style="page-break-after: always"></div>
 
@@ -57,9 +57,9 @@ Entradas: rampa e escada (da galeria norte), banqueta (só com B em Baixa; na Al
 **A onda da descarga** (armadilha)
 - **Pede:** atravessar a galeria da descarga, ou soltar o **Registro da descarga** no tanque.
 - **Onde:** pino "Perigo: onda da descarga"; 3 nichos ao norte da galeria.
-- **Jeitos:** (1) soltar com todo mundo fora da galeria; (2) soltar e correr: a cada rodada, aperte **"Avançar esteiras"** (3 casas para o oeste); 5 rodadas para chegar a um nicho; (3) não soltar.
+- **Jeitos:** (1) soltar com todo mundo fora da galeria; (2) soltar e correr: a esteira da galeria anda sozinha 3 casas para o oeste a cada 6 s, 5 vezes (o app faz desde a T3b; antes era "Avançar esteiras" à mão); 5 rodadas para chegar a um nicho; (3) não soltar.
 - **Falha:** quem não chega a um nicho cai pela rampa na galeria norte (1d6).
-- **Ganho e volta:** soltar baixa o tanque de descarga e o tanque alto (é o elo 1 da Linha Norte), abre a comporta e acende a luz azul (**+1 no relógio**, a tabela); puxar de novo volta. *Só funciona depois que as engrenagens forem colocadas.*
+- **Ganho e volta:** soltar baixa o tanque de descarga e o tanque alto (é o elo 1 da Linha Norte), abre a comporta e acende a luz azul (**+1 no relógio**: o app tira o minuto); puxar de novo volta (e devolve o minuto). *Só funciona depois que as engrenagens forem colocadas.*
 
 **Gás do depósito:** bolsão de gás em volta do croque (máscara ou fôlego).
 
@@ -69,7 +69,7 @@ Entradas: rampa e escada (da galeria norte), banqueta (só com B em Baixa; na Al
 - **Jeitos:** (1) a engrenagem, quando existir (usada na porta, abre sozinha); (2) forçar com o croque: 2 sucessos, +1 no relógio, você destranca.
 - **Falha:** +1 por tentativa. **Volta:** fica aberto. *Só funciona depois que as engrenagens forem colocadas.*
 
-**Ligações à mão (3):** "Avançar esteiras" por rodada; o relógio; destrancar o portão pelo croque.
+**Ligações à mão (1):** destrancar o portão pelo croque (teste na mesa). A onda e o relógio são do app desde a T3b.
 
 **A Linha Norte** (T3; Parte 2, com o Esgoto Funcionando)
 - **Pede:** soltar a tranca N da comporta-mestra.
@@ -147,29 +147,52 @@ Entradas, todas para a margem norte: a descida do vertedouro, a escada da cavern
 
 **O final**
 - **Pede:** soltar o Tri.
-- **Onde:** a "Alavanca da comporta" na câmara de junção, junto da Grande Comporta, com uma luz amarela apagada; as 4 luzes das trancas no nicho da comporta-mestra; a comporta-mestra.
-- **Jeitos:** (1) com a Roda da Grande Comporta na mochila, a jogadora puxa a alavanca: a Grande Comporta fecha, o leito seca e a luz amarela acende (sem a roda: "Falta a roda."); as 4 linhas soltam as 4 trancas; a comporta-mestra esvazia a cisterna; o Tri fica alcançável. (2) Arrombar as trancas que faltarem (teste difícil, +1 cada). (3) Você fecha a Grande Comporta direto no objeto (o toque direto é só do mestre).
-- **Falha:** o relógio (abaixo). O app não trava a ordem: a comporta-mestra funciona com a Grande Comporta aberta, e a grade da Galeria do fundo já leva até o Tri com a chave do acampamento. Se pularem a alavanca, você decide. **Volta:** puxar a alavanca de novo abre a Grande Comporta.
+- **Onde:** a "Alavanca da comporta" na câmara de junção, junto da Grande Comporta, com uma luz amarela apagada; as 4 luzes das trancas no nicho da comporta-mestra; a comporta-mestra; a "grade do bolsão" nova (T3b), entre a Galeria do fundo e o bolsão do Tri.
+- **Jeitos:** (1) com a Roda da Grande Comporta na mochila e o esgoto funcionando, a jogadora puxa a alavanca: a Grande Comporta fecha, o estado **Grande Comporta** vira Fechada (a luz amarela acende), o bolsão para de subir e o relógio congela (sem a roda: "Falta a roda."; com o esgoto parado: "Não gira. O eixo-mestre está parado."); as 4 linhas soltam as 4 trancas; a comporta-mestra esvazia a cisterna e o bolsão, abre a grade do bolsão e põe **Cisterna** em Vazia; o Tri fica alcançável. (2) Arrombar as trancas que faltarem (teste difícil, +1 cada). (3) Você fecha a Grande Comporta pelo "Acionar agora" da alavanca (o toque do mestre força a roda; o esgoto parado ainda não deixa).
+- **Falha:** o relógio (abaixo). **A ordem agora é do app (T3b):** com a Grande Comporta aberta a comporta-mestra fica emperrada ("Emperrada. A Grande Comporta está aberta."), e a grade do bolsão só abre pela comporta-mestra: a chave do acampamento sozinha não chega mais ao Tri (a busca prova). **Volta:** puxar a alavanca de novo abre a Grande Comporta, volta o estado e solta o bolsão; a comporta-mestra de novo enche a cisterna, fecha a grade e o bolsão volta a parar (a água não volta no tempo: o nível fica onde estava).
 
 ## A tabela do relógio (T3)
 
-Um relógio só, de 8 marcas, **à mão até a T3b**: o cronômetro "Relógio da Cheia" tem 8 minutos (1 minuto = 1 marca) e fica pausado; a cada +1 tire 1 minuto, a cada −1 devolva 1.
+Um relógio só, de 8 marcas: o cronômetro "Relógio da Cheia" tem 8 minutos (1 minuto = 1 marca) e fica pausado. **Desde a T3b o app tira e devolve os minutos** pela lista de cada válvula (a coluna "quem"); cada efeito só roda com a Grande Comporta aberta (fechada, congela). Ficam com você: o arrombar (teste na mesa) e o bolsão nas marcas 4, 6 e 8 (o cronômetro só avisa ao zerar).
 
-| Quando | Marcas |
-|---|---|
-| Parte 1 (Esgoto Parado) | parado em 0 |
-| A alavanca de partida (Esgoto Funcionando) | começa a contar |
-| Cada linha ligada (a tranca O, E, S ou N solta pela válvula) | +1 cada |
-| O Registro da descarga solta a onda | +1 |
-| Arrombar uma tranca | +1 por tentativa |
-| A Descarga de emergência | +2 |
-| O desvio | −2, uma vez |
-| As bombas | −1, uma vez |
-| A Grande Comporta fechada | congela |
-| 4ª, 6ª e 8ª marca | o bolsão sobe (você sobe a água do bolsão) |
-| 8ª marca | o resgate fica mais caro; o Tri não morre (frase do cronômetro: "Oitava marca: o bolsão encheu. O resgate fica mais caro.") |
+| Quando | Marcas | Quem |
+|---|---|---|
+| Parte 1 (Esgoto Parado) | parado em 0 | as válvulas emperram |
+| A alavanca de partida (Esgoto Funcionando) | começa a contar | app |
+| Cada linha ligada (a válvula da Linha Oeste, Leste, Norte e o Dreno Velho) | +1 cada | app |
+| O Registro da descarga solta a onda | +1 | app |
+| Arrombar uma tranca | +1 por tentativa | você |
+| A Descarga de emergência | +2 | app |
+| O desvio | −2 (a volta desfaz, então vale uma vez) | app |
+| As bombas | −1 (idem) | app |
+| A válvula vermelha das Eclusas | +1 | app |
+| A Grande Comporta fechada | congela | app |
+| 4ª, 6ª e 8ª marca | o bolsão sobe (você sobe a água do bolsão) | você |
+| 8ª marca | o resgate fica mais caro; o Tri não morre (frase do cronômetro: "Oitava marca: o bolsão encheu. O resgate fica mais caro.") | app (a frase) |
 
-A válvula vermelha da grade de 9 câmaras (plano 10) não está no mapa: fica de fora da tabela.
+Puxar de novo uma válvula devolve o minuto dela (a volta). PALPITE: o desvio antes de qualquer +1 deixa o relógio acima de 8 minutos (o cronômetro aceita até 99:59).
+
+## Religado pela automação (T3b, rodada 1)
+
+**A válvula vermelha** (Eclusas)
+- **Pede:** nada; é a armadilha do plano (linha E).
+- **Onde:** "Válvula vermelha" na câmara 1, a oeste do canal ("Seta: CÂMARA 1.").
+- **Jeitos:** girar: o canal da câmara 1 sobe (a ponte some) e +1 no relógio; o app faz.
+- **Falha:** a ponte fica embaixo d'água. **Volta:** girar de novo baixa o canal e devolve o minuto.
+
+**Os manômetros da junção** (o retorno)
+- **Pede:** ler o que as válvulas fizeram.
+- **Onde:** os 3 mostradores na câmara de junção, com placas "Manômetro A", "Manômetro B" e "Manômetro da cisterna" ("Toque para ler.").
+- **Jeitos:** tocar: o mostrador acende e diz o ponteiro a quem tocou. A: sempre no zero. B: no alto até a Válvula de B (estado **Coletor B**, que ela põe em Baixo). Cisterna: no vermelho até a comporta-mestra (estado **Cisterna**). A lâmpada verde do B e a da cisterna acendem quando a água deles baixa.
+- **Falha:** nenhuma. **Volta:** tocar de novo apaga o mostrador.
+
+**A Válvula de B e o sifão:** a lista dela baixa também o sifão (antes a busca o baixava à mão).
+
+**A câmara que enche:** o registro baixa a água e, 12 s depois (2 rodadas, PALPITE), ela sobe sozinha.
+
+**Nomes:** a máscara do Mercado virou "Máscara de pano"; a placa da porta de mão única diz "Porta de ferro (norte)"; os selos no mapa dizem só "Selo N" (o lugar fica nesta cola); "Saída ao Castelo" e "Portão sem engrenagem" na Montante.
+
+**Ligações à mão que sobram no mapa todo (4 blocos, a meta do plano):** o dano do gás (clique seu em cada bolsão); o teste na mesa (arrombar); o bolsão nas marcas 4, 6 e 8; a chave-mestra nas portas de mão única. LIMITE CONHECIDO: os 6 painéis que só mostram (painel dos canais, do relógio, as 2 réguas, o das bombas e o do dreno) não leem nada ainda, porque não há estado para ler (rodadas 2 e 3).
 
 ## Puzzles de tela e fechaduras nas portas (T3c)
 
@@ -325,10 +348,10 @@ Tudo aqui é OPCIONAL, menos o segundo caminho, que é um outro jeito de passar.
 - **Jeitos:** (1) deslizar os blocos até o encaixe; (2) você abre.
 - **Falha:** o castigo do puzzle; perde tempo. **Prêmio:** o Selo 11. **Volta:** a porta fica aberta.
 
-**Câmara que enche da obra** (desafio de água; o tempo é [A], opcional, à mão até a T3b)
+**Câmara que enche da obra** (desafio de água; o tempo é do app desde a T3b)
 - **Pede:** pegar o selo no fundo da câmara cheia.
-- **Onde:** o "Registro da câmara que enche" (alavanca simples do app) na porta, no pátio da obra velha; a chapa à vista do outro lado da faixa de água.
-- **Jeitos:** (1) puxar o registro: o app baixa a água e a ponte de pedra passa a valer; (2) nadar (teste). Com a T3b a câmara enche sozinha 2 rodadas depois; até lá, se quiser pressa, você sobe a água.
+- **Onde:** o "Registro da câmara que enche" (alavanca com lista) na porta, no pátio da obra velha; a chapa à vista do outro lado da faixa de água.
+- **Jeitos:** (1) puxar o registro: o app baixa a água, a ponte de pedra passa a valer e, 12 s depois (2 rodadas, PALPITE), a câmara enche de novo sozinha; (2) nadar (teste).
 - **Falha:** presa na água que sobe: 1d4 e sair nadando. **Prêmio:** o Selo 12. **Volta:** a mesma porta.
 
 **Grade da fenda escura** (desafio de fechadura, sala escura)

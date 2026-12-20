@@ -117,7 +117,7 @@ export const DESAFIOS: readonly DesafioOpcional[] = [
     trava: { tipo: 'agua', agua: AGUA_DA_CAMARA, retangulo: [105, 74, 109, 75] },
     premio: 'selo-12',
     aviso: { nome: 'Registro da câmara que enche', texto: 'Alavanca. Baixa e sobe a água.' },
-    esperaDaT3b: 'o tempo: a câmara enche de novo sozinha depois de 2 rodadas',
+    // T3b: o tempo (a câmara enche de novo sozinha 2 rodadas depois) virou a lista do registro (`t3b.ts`).
   },
   {
     id: 'fenda-escura',

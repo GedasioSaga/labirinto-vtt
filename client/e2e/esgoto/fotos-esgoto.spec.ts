@@ -54,6 +54,14 @@ const AREAS: Record<string, ReadonlyArray<readonly [string, number, number, numb
     ['rio-de-baixo-margem-e-fenda', 57, 82, 18],
     ['obra-velha-camara-e-escada', 110, 72, 24],
   ],
+  // T3b, rodada 1: as salas que mudaram (junção, manômetros e a grade do bolsão; o cofre, o escritório, o depósito e a
+  // enfermaria do Mercado; o portão da Montante; a câmara 1 das Eclusas com a válvula vermelha).
+  t3b: [
+    ['juncao-manometros-e-grade-do-bolsao', 80, 42, 20],
+    ['mercado-cofre-deposito-e-enfermaria', 48, 10, 22],
+    ['montante-portao-e-tanque-baixo', 112, 10, 22],
+    ['eclusas-camara-1', 118, 26, 26],
+  ],
 }
 
 /**

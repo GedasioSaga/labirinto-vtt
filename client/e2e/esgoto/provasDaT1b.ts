@@ -4,12 +4,14 @@
  * abre com as 6 peças e não com 5 (o motor do app) e só ele abre a sala de partida; (p4) o cofre na Parte 1; (p5) o teto
  * de palavras; e cada lista de efeitos tocada 2 vezes volta ao arquivo.
  */
+import { aplicarEstadoNoMapa } from '../../src/lib/estadoDoMundo'
 import { serializeMap } from '../../src/lib/mapFile'
 import { agirNoPuzzle, progressoInicial } from '../../src/puzzles/motor'
 import type { ContextoDoMotor, Puzzle } from '../../src/puzzles/tipos'
 import type { CarriedItem, MapData } from '../../src/types/map'
-import { casaDoPonto, tocar } from './busca'
-import { itemDaEngrenagem } from './pecasDaT1b'
+import { casaDoPonto, comEstados, tocar } from './busca'
+import { ESGOTO_FUNCIONANDO, ESTADO_ESGOTO, itemDaEngrenagem } from './pecasDaT1b'
+import { COMPORTA_FECHADA, ESTADO_GRANDE_COMPORTA } from './pecasDaT3b'
 import { analisar, type Estado } from './provas'
 import { VALVULAS } from './t1b'
 import { ENGRENAGENS_DA_T2, VALVULAS_DA_T2 } from './t2'
@@ -73,14 +75,16 @@ export function contarPalavras(mapa: MapData): { porPino: Record<string, number>
 }
 
 /** O texto do mapa sem as marcas que o toque grava na lista (o `antes` e o `usado` de cada efeito). */
-function semMarcas(mapa: MapData): string {
+function semMarcas(mapa: MapData, tirar: readonly string[] = ['antes', 'usado']): string {
   // Chaves em ordem: a volta da água devolve o `nivel` no fim do objeto (o mesmo dado, outra ordem).
-  const ordenar = (v: unknown): unknown => (Array.isArray(v) ? v.map(ordenar) : v !== null && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'antes' && k !== 'usado').sort(([a], [b]) => a.localeCompare(b)).map(([k, x]) => [k, ordenar(x)])) : v)
+  const ordenar = (v: unknown): unknown => (Array.isArray(v) ? v.map(ordenar) : v !== null && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => !tirar.includes(k)).sort(([a], [b]) => a.localeCompare(b)).map(([k, x]) => [k, ordenar(x)])) : v)
   return JSON.stringify(ordenar(JSON.parse(serializeMap(mapa))))
 }
+/** Só o conteúdo: sem as marcas e sem o `puxada` (um aviso sozinho marca a lista e não muda nada). */
+const soConteudo = (mapa: MapData): string => semMarcas(mapa, ['antes', 'usado', 'puxada'])
 
 /** O caminho da primeira diferença entre dois JSON (para dizer o que não voltou). */
-function primeiraDiferenca(a: unknown, b: unknown, caminho: string): string {
+export function primeiraDiferenca(a: unknown, b: unknown, caminho: string): string {
   if (JSON.stringify(a) === JSON.stringify(b)) return ''
   if (typeof a !== 'object' || a === null || typeof b !== 'object' || b === null) return `${caminho}: ${JSON.stringify(a)} -> ${JSON.stringify(b)}`
   const chaves = new Set([...Object.keys(a), ...Object.keys(b)])
@@ -93,13 +97,22 @@ function primeiraDiferenca(a: unknown, b: unknown, caminho: string): string {
 
 /** (e) da T1b: cada acionável com lista, tocado 2 vezes pelo mestre, volta ao arquivo de antes. */
 export function listasVoltam(mapa: MapData): string[] {
-  const antes = semMarcas(mapa)
-  const acionaveis = [...mapa.pins.filter((p) => p.automacao && p.kind === 'alavanca').map((p) => ({ tipo: 'pino' as const, id: p.id })), ...mapa.props.filter((p) => p.automacao).map((p) => ({ tipo: 'objeto' as const, id: p.id }))]
+  // T3b: as leituras (só aviso a quem tocou: os manômetros) não mexem no mapa; a prova delas é o aviso (`provasDaT3b.ts`).
+  const mexe = (a: { automacao?: { efeitos: { tipo: string }[] } }): boolean => (a.automacao?.efeitos ?? []).some((e) => e.tipo !== 'avisar')
+  const acionaveis = [...mapa.pins.filter((p) => mexe(p) && p.kind === 'alavanca').map((p) => ({ tipo: 'pino' as const, id: p.id })), ...mapa.props.filter((p) => mexe(p)).map((p) => ({ tipo: 'objeto' as const, id: p.id }))]
   return acionaveis.map(({ tipo, id }) => {
-    const ida = tocar(tipo, id)(mapa)
-    const volta = tocar(tipo, id)(ida)
-    const depois = semMarcas(volta)
-    return `lista ${id}: ${semMarcas(ida) !== antes ? 'muda' : 'NÃO MUDA'} e ${depois === antes ? 'volta' : `NÃO VOLTA (${primeiraDiferenca(JSON.parse(antes), JSON.parse(depois), '')})`}`
+    // T3b: a lista que só age num estado (a Grande Comporta só com o esgoto funcionando, a comporta-mestra só com a Grande
+    // Comporta fechada) se prova no fim da Parte 2, com o mapa já nesses estados, se no começo não fizer nada.
+    let inicio = mapa
+    let ida = tocar(tipo, id)(inicio)
+    if (soConteudo(ida) === soConteudo(mapa)) {
+      inicio = comEstados(Object.entries(NO_FIM_DA_PARTE_2).reduce((m, [estado, valor]) => aplicarEstadoNoMapa(m, estado, valor), mapa), NO_FIM_DA_PARTE_2)
+      ida = tocar(tipo, id)(inicio)
+    }
+    const deAntes = semMarcas(inicio)
+    const depois = semMarcas(tocar(tipo, id)(ida))
+    return `lista ${id}${inicio === mapa ? '' : ' (no fim da Parte 2)'}: ${semMarcas(ida) !== deAntes ? 'muda' : 'NÃO MUDA'} e ${depois === deAntes ? 'volta' : `NÃO VOLTA (${primeiraDiferenca(JSON.parse(deAntes), JSON.parse(depois), '')})`}`
   })
 }
+const NO_FIM_DA_PARTE_2: Readonly<Record<string, string>> = { [ESTADO_ESGOTO]: ESGOTO_FUNCIONANDO, [ESTADO_GRANDE_COMPORTA]: COMPORTA_FECHADA }
 

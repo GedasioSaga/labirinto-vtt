@@ -14,11 +14,13 @@ import { comIdsFixos, prefixoDosIds } from './ids'
 import { ESTADO_BOMBAS, ESTADO_REPRESA, montarMercado } from './mercado'
 import { ESTADO_DESCARGA, montarMontante } from './montante'
 import { ESTADO_DO_ESGOTO } from './pecasDaT1b'
+import { ESTADOS_DA_T3B } from './pecasDaT3b'
 import { retocarAguasDaFatia, retocarObjetos, texturasDeEsgoto } from './retoques'
 import { montarT1b } from './t1b'
 import { montarT2 } from './t2'
 import { montarT3 } from './t3'
 import { montarT3c } from './t3c'
+import { montarT3b } from './t3b'
 import { montarT3d } from './t3d'
 
 export const ID_DA_AVENTURA = 'adv_esgoto_grande'
@@ -55,6 +57,7 @@ export const ESTADOS = [
   { id: ESTADO_BOMBAS, nome: 'Bombas do mercado', valores: ['Paradas', 'Trabalhando'], atual: 'Paradas' },
   { id: ESTADO_DESCARGA, nome: 'Descarga da Montante', valores: ['Presa', 'Solta'], atual: 'Presa' },
   ESTADO_DO_ESGOTO,
+  ...ESTADOS_DA_T3B,
 ]
 
 export interface Montagem {
@@ -120,6 +123,9 @@ export function montarEsgoto(textoDaFatia: string): Montagem {
     m = montarT3c(m)
     // T3d: os 12 selos e o cofre dos selos, os 6 desafios opcionais e a janela do escritório (o segundo caminho).
     m = montarT3d(m)
+    // T3b, rodada 1: o que era à mão pela lista de cada acionável (relógio, onda, bolsão, sifão, kit, trava da Grande
+    // Comporta, manômetros que leem, a válvula vermelha) e os retoques de texto.
+    m = montarT3b(m)
     m = texturasDeEsgoto(retocarObjetos(m))
     // O arquivo nasce coerente com o valor inicial de cada estado (portas e luzes amarradas).
     return ESTADOS.reduce((acc, e) => aplicarEstadoNoMapa(acc, e.id, e.atual), m)

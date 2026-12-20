@@ -46,6 +46,33 @@
         "Funcionando"
       ],
       "atual": "Parado"
+    },
+    {
+      "id": "estado-grande-comporta",
+      "nome": "Grande Comporta",
+      "valores": [
+        "Aberta",
+        "Fechada"
+      ],
+      "atual": "Aberta"
+    },
+    {
+      "id": "estado-coletor-b",
+      "nome": "Coletor B",
+      "valores": [
+        "Alto",
+        "Baixo"
+      ],
+      "atual": "Alto"
+    },
+    {
+      "id": "estado-cisterna",
+      "nome": "Cisterna",
+      "valores": [
+        "Cheia",
+        "Vazia"
+      ],
+      "atual": "Cheia"
     }
   ],
   "mesa": {

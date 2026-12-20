@@ -3,7 +3,7 @@
  * (`validateTokenMove`, como jogador), 8 vizinhos, uma casa por passo. Portas abertas = as que o
  * jogador abre sozinho (sem tranca, sem mão única, não secretas); o resto conforme o cenário.
  */
-import { aplicarEstadoNoMapa } from '../../src/lib/estadoDoMundo'
+import { aplicarEstadoNoMapa, type EstadoDoMundo } from '../../src/lib/estadoDoMundo'
 import { comNivelDaAgua, pullLever } from '../../src/lib/lever'
 import { validateTokenMove } from '../../src/lib/moveValidation'
 import { novoMundo } from '../../src/regras/automacao/mundo'
@@ -12,6 +12,7 @@ import { automacaoNoMapa, rodarToque } from '../../src/regras/automacao/toque'
 import type { MapData, Token } from '../../src/types/map'
 import { CASA } from './geometria'
 import { ESTADOS } from './montar'
+import { COMPORTA_FECHADA, ESTADO_GRANDE_COMPORTA } from './pecasDaT3b'
 import { AGUA_DA_CAMARA, DESAFIOS, JANELA_DO_ESCRITORIO, PORTA_DO_COFRE_DOS_SELOS } from './pecasDaT3d'
 import { TRANCAS } from './t1b'
 import { FECHADURAS_DA_T3C, PREFIXO_DA_T3C } from './t3c'
@@ -69,16 +70,36 @@ const abrirPorta =
   (id: string): Mudanca =>
   (mapa) => {
     if (!mapa.walls.some((w) => w.id === id && w.door)) throw new Error(`porta ${id} não existe`)
-    return { ...mapa, walls: mapa.walls.map((w) => (w.id === id && w.door ? { ...w, door: { ...w.door, open: true, locked: false, opensFrom: undefined } } : w)) }
+    return herdarEstados(mapa, { ...mapa, walls: mapa.walls.map((w) => (w.id === id && w.door ? { ...w, door: { ...w.door, open: true, locked: false, opensFrom: undefined } } : w)) })
   }
 const fecharPorta =
   (id: string): Mudanca =>
-  (mapa) => ({ ...mapa, walls: mapa.walls.map((w) => (w.id === id && w.door ? { ...w, door: { ...w.door, open: false, locked: true } } : w)) })
+  (mapa) => herdarEstados(mapa, { ...mapa, walls: mapa.walls.map((w) => (w.id === id && w.door ? { ...w, door: { ...w.door, open: false, locked: true } } : w)) })
+
+/**
+ * T3b: os estados do mundo de cada mapa da busca. O toque muda estado (a partida põe o esgoto a funcionar, a Grande
+ * Comporta fica Fechada) e o "só se" de outra lista lê esse estado; sem guardar, a busca leria sempre o de partida. O
+ * `MapData` não leva estados, então eles andam ao lado, por mapa (`mapaDoCenario` passa adiante a cada mudança).
+ */
+const ESTADOS_DO_MAPA = new WeakMap<MapData, readonly EstadoDoMundo[]>()
+const estadosDe = (mapa: MapData): readonly EstadoDoMundo[] => ESTADOS_DO_MAPA.get(mapa) ?? ESTADOS
+const herdarEstados = (de: MapData, para: MapData): MapData => {
+  const estados = ESTADOS_DO_MAPA.get(de)
+  if (estados && !ESTADOS_DO_MAPA.has(para)) ESTADOS_DO_MAPA.set(para, estados)
+  return para
+}
+/** O mapa com estes estados do mundo valendo para o toque (os outros no valor de partida). Não mexe no mapa. */
+export function comEstados(mapa: MapData, valores: Readonly<Record<string, string>>): MapData {
+  const copia: MapData = { ...mapa }
+  ESTADOS_DO_MAPA.set(copia, estadosDe(mapa).map((e) => (valores[e.id] === undefined ? e : { ...e, atual: valores[e.id] })))
+  return copia
+}
 
 /**
  * O toque do mestre ("Acionar agora", que força: sem perto, trava nem emperrada) num acionável com lista: a ida, pela
- * mesma regra da sessão (`planoDoToque` + `rodarToque`), com os estados no valor de partida. Os passos com atraso não
- * entram (nenhuma lista do esgoto tem atraso).
+ * mesma regra da sessão (`planoDoToque` + `rodarToque`), com os estados do mundo deste mapa. Os passos com atraso não
+ * entram (a câmara que enche de novo é o único, e a busca a conta baixa). Com o "só se" de todos os efeitos falso
+ * (a comporta-mestra com a Grande Comporta aberta), o toque não faz nada, como na mesa.
  */
 export const tocar =
   (tipo: 'pino' | 'objeto', id: string): Mudanca =>
@@ -88,9 +109,15 @@ export const tocar =
     // A fatia de antes da T1b (a régua da regressão k) não tem lista: o pino puxa a ligação antiga.
     if (!automacao && tipo === 'pino') return pullLever(mapa, id)
     if (!automacao) throw new Error(`${id} sem lista de efeitos`)
-    const plano = planoDoToque(automacao, { origem: 'mestre', estados: ESTADOS, mochila: [], perto: true, agoraMs: 0 })
-    if ('recusa' in plano) throw new Error(`${id}: o toque do mestre recusou (${plano.recusa})`)
-    return rodarToque(acionavel, automacao, plano, novoMundo(mapa, 0, { estados: ESTADOS })).mundo.mapa
+    const estados = estadosDe(mapa)
+    const plano = planoDoToque(automacao, { origem: 'mestre', estados, mochila: [], perto: true, agoraMs: 0 })
+    if ('recusa' in plano) {
+      if (plano.recusa === 'semEfeitos') return mapa
+      throw new Error(`${id}: o toque do mestre recusou (${plano.recusa})`)
+    }
+    const { mundo } = rodarToque(acionavel, automacao, plano, novoMundo(mapa, 0, { estados }))
+    ESTADOS_DO_MAPA.set(mundo.mapa, mundo.estados)
+    return mundo.mapa
   }
 
 /** A porta de ferro da fatia (a de mão única na linha y = 31 do mapa grande). */
@@ -106,11 +133,17 @@ export const MUDANCAS: Record<string, Mudanca> = {
     if (!grade) throw new Error('grade do acampamento não achada')
     return abrirPorta(grade.id)(mapa)
   },
-  // T1b: as válvulas rodam a lista delas (a automação); o sifão fica em Baixa mesmo se a Válvula de B já o baixou.
-  valvulaB: (mapa) => comNivelDaAgua(tocar('pino', 'valvula-de-b')(mapa), 'sifao', 'baixa'),
+  // T1b: as válvulas rodam a lista delas (a automação). T3b: a lista da Válvula de B baixa o sifão; só a fatia de antes
+  // (sem lista, a régua da regressão k) ainda o baixa aqui, à mão.
+  valvulaB: (mapa) => (automacaoNoMapa(mapa, { tipo: 'pino', id: 'valvula-de-b' }) ? tocar('pino', 'valvula-de-b')(mapa) : comNivelDaAgua(tocar('pino', 'valvula-de-b')(mapa), 'sifao', 'baixa')),
   desvio: tocar('pino', 'valvula-de-desvio'),
   comportaMestra: tocar('pino', 'comporta-mestra-alavanca'),
-  grandeComporta: (mapa) => ({ ...mapa, props: mapa.props.map((p) => (p.id === 'grande-comporta-1' ? { ...p, mobiliaVersao: undefined } : p)) }),
+  // O mestre fecha a Grande Comporta ("Acionar agora" na alavanca, ou à mão): o objeto fechado e, na T3b, o estado.
+  grandeComporta: (mapa) => {
+    const fechada: MapData = { ...mapa, props: mapa.props.map((p) => (p.id === 'grande-comporta-1' ? { ...p, mobiliaVersao: undefined } : p)) }
+    if (!estadosDe(mapa).some((e) => e.id === ESTADO_GRANDE_COMPORTA)) return herdarEstados(mapa, fechada)
+    return comEstados(aplicarEstadoNoMapa(fechada, ESTADO_GRANDE_COMPORTA, COMPORTA_FECHADA), { [ESTADO_GRANDE_COMPORTA]: COMPORTA_FECHADA })
+  },
   // T1b: o esgoto parado deixa o anel em Baixa (as pontes à vista): o cofre é só a senha.
   cofre: abrirPorta('porta-m-10'),
   bombas: (mapa) => abrirPorta('porta-m-4')(tocar('objeto', 'bombas-do-mercado')(mapa)),
@@ -170,7 +203,7 @@ export function mapaDoCenario(mapa: MapData, estados: { id: string; atual: strin
   // tempo delas entra pelo piso, que conta peças).
   const daT3c = new Set([...FECHADURAS_DA_T3C.map((f) => f.porta), ...(m.desafios ?? []).filter((d) => d.id.startsWith(PREFIXO_DA_T3C)).map((d) => d.portaLigada)])
   m = { ...m, walls: m.walls.map((w) => (w.door && daT3c.has(w.id) ? { ...w, door: { ...w.door, locked: false, open: true } } : w)) }
-  for (const mudar of mudancas) m = mudar(m)
+  for (const mudar of mudancas) m = herdarEstados(m, mudar(m))
   return m
 }
 

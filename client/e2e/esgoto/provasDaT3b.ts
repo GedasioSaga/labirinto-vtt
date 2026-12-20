@@ -43,7 +43,7 @@ import {
 } from './pecasDaT3b'
 import { ESTADO_ESGOTO, ESGOTO_FUNCIONANDO } from './pecasDaT1b'
 import { blocosAMao, maosDoMapa } from './piso-de-tempo'
-import { contarPalavras, PARTE_1, TETO_DO_MAPA, TETO_POR_PINO } from './provasDaT1b'
+import { contarPalavras, PARTE_1, primeiraDiferenca, TETO_DO_MAPA, TETO_POR_PINO } from './provasDaT1b'
 import { analisar, type Estado } from './provas'
 import { LINHAS_DO_ESGOTO, PARTE_2_T3 } from './provasDaT3'
 
@@ -122,7 +122,7 @@ export function idasEVoltas(mapa: MapData, estados: readonly EstadoDoMundo[], cr
       const depois = tocarNoMundo(a, { ...ida, eventos: [] })
       if (typeof depois === 'string' || fotoDoMundo(depois) !== fotoDoMundo(antes)) {
         volta = false
-        notas.push(`${metade.nome}: NÃO VOLTA${typeof depois === 'string' ? ` (${depois})` : ''}`)
+        notas.push(`${metade.nome}: NÃO VOLTA (${typeof depois === 'string' ? depois : primeiraDiferenca(JSON.parse(fotoDoMundo(antes)), JSON.parse(fotoDoMundo(depois)), '')})`)
       }
     }
     return { id: a.id, muda, volta, nota: notas.join('; '), relogioDepoisDaIda, eventosDaIda }
