@@ -65,6 +65,30 @@ function pontoNaGrade(s: Salao, p: PontoLocal): PontoLocal {
   return p
 }
 
+/** A casa local de um índice da grade (o contrário de `casa`). */
+export function casaLocal(s: Pick<Salao, 'g' | 'k'>, i: number): { u: number; v: number } {
+  const { colunas, linhas } = s.g
+  const c = i % colunas
+  const l = Math.floor(i / colunas)
+  if (s.k === 1) return { u: l, v: colunas - 1 - c }
+  if (s.k === 2) return { u: colunas - 1 - c, v: linhas - 1 - l }
+  if (s.k === 3) return { u: linhas - 1 - l, v: c }
+  return { u: c, v: l }
+}
+
+/** O assento não conta no teto de peças (2ª volta da taverna: a mesa e os lugares dela são um grupo só). */
+const ehAssento = (tipo: TipoMobilia): boolean => usoDoObjeto(tipo)?.papel === 'assento'
+
+/** O que vai pendurado na parede (a tocha, a rede, a âncora) não ocupa chão: fica fora do teto, como na régua. */
+const PECAS_DA_PAREDE: ReadonlySet<string> = new Set(['tochas', 'enfeites'])
+
+/** As peças postas que contam no teto: tudo menos o assento e o que vai pendurado na parede. */
+export function pecasQueContam(s: Salao): number {
+  let n = 0
+  for (const c of s.e.colocadas) if (!ehAssento(c.tipo) && !PECAS_DA_PAREDE.has(c.peca)) n += 1
+  return n
+}
+
 /** O índice da casa local na grade, ou -1 fora dela. */
 export function casa(s: Salao, u: number, v: number): number {
   const b = blocoNaGrade(s, { u, v, w: 1, h: 1 })
@@ -115,7 +139,7 @@ export interface OpcoesDaPeca {
  * tudo ligado e cabe no mundo (`tentar`); senão nada muda. Devolve a peça posta ou `null`.
  */
 export function por(s: Salao, peca: string, tipo: TipoMobilia, centro: PontoLocal, costas: Lado, o: OpcoesDaPeca = {}): Colocada | null {
-  if (s.e.colocadas.length >= s.teto) return null
+  if (!ehAssento(tipo) && !PECAS_DA_PAREDE.has(peca) && pecasQueContam(s) >= s.teto) return null
   const giro = giroPara('norte', noQuadroDaGrade(s, costas))
   const { w, h } = pegadaLocal(s, tipo, costas)
   const u = Math.floor(centro.x - w / 2 + 1e-6)
@@ -201,9 +225,14 @@ export function assento(s: Salao, peca: string, tipo: TipoMobilia, beira: number
   const costas = LADOS[(LADOS.indexOf(olha) - LADOS.indexOf(frente) + 8) % 4]
   const { w, h } = pegadaLocal(s, tipo, costas)
   const folga = solto ? entre(s, FOLGA_DA_CADEIRA[0], FOLGA_DA_CADEIRA[1]) : 0.02
-  const meia = lado === 'norte' || lado === 'sul' ? h / 2 : w / 2
+  const graus = solto ? entre(s, -GIRO_SOLTO_MAXIMO, GIRO_SOLTO_MAXIMO) : 0
+  // A cadeira girada chega mais perto da mesa pela quina: a distância conta o meio dela girado, senão a quina entrava
+  // na mesa (a de espaldar alto girada 15° passava 0,013 casa, s28 12x9).
+  const giro = (Math.abs(graus) * Math.PI) / 180
+  const deFrente = lado === 'norte' || lado === 'sul' ? h / 2 : w / 2
+  const deLado = lado === 'norte' || lado === 'sul' ? w / 2 : h / 2
+  const meia = deFrente * Math.cos(giro) + deLado * Math.sin(giro)
   const fora = beira + (lado === 'norte' || lado === 'oeste' ? -(folga + meia) : folga + meia)
   const centro = lado === 'norte' || lado === 'sul' ? { x: ao, y: fora } : { x: fora, y: ao }
-  const graus = solto ? entre(s, -GIRO_SOLTO_MAXIMO, GIRO_SOLTO_MAXIMO) : 0
   return por(s, peca, tipo, centro, costas, { bloco, chegada: LADOS.filter((l) => l !== olha), graus })
 }
