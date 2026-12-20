@@ -55,6 +55,8 @@ const FRENTE_DA_PIA_NO_APERTO = 0.62
 /** A tina (1,5 x 1,5) só a partir deste banheiro; o box da suíte rica (B39), só a partir deste. */
 const CASAS_DA_TINA = 9
 const CASAS_DO_BOX_DA_SUITE = 16
+/** B-3: a faixa livre do lado aberto da banheira e da tina, na ponta longe do canto (0,8 de comprido). */
+const ACESSO_NA_PONTA = 0.82
 /** O banquinho junto da tina (B22). */
 const BANCO_DA_TINA = 0.45
 /** A nota: o vaso e a pia pesam mais que o banho, e o banho mais que a régua. */
@@ -269,6 +271,9 @@ function aoCanto(k: Banheiro, lado: Lado, ao: number): number {
   return Math.min(ao - f0, f1 - ao)
 }
 
+/** O comprimento da parede `lado` por dentro (de face a face). */
+const comprimentoDa = (k: Banheiro, lado: Lado): number => (lado === 'norte' || lado === 'sul' ? k.limite.x2 - k.limite.x1 : k.limite.y2 - k.limite.y1)
+
 /** Os tipos do vaso, da pia e do banho de cada arrumação, na ordem de preferência. */
 function tiposDa(b: BaseDoBanheiro): { vaso: TipoMobilia; pia: TipoMobilia; banhos: readonly TipoMobilia[] } {
   if (b.epoca === 'medieval') {
@@ -285,27 +290,35 @@ function porBanho(k: Banheiro, b: BaseDoBanheiro, tipos: readonly TipoMobilia[])
     const peca = idDo(b, tipo, 'banho')
     const p =
       tipo === 'chuveiroColetivo'
-        ? encostar(k, peca, tipo, { frente: b.entrada, firme: true })
-        : encostar(k, peca, tipo, { frente: tipo === 'boxDeChuveiro' ? b.entrada : b.acesso, canto: true, firme: true })
+        ? encostar(k, peca, tipo, { frente: b.entrada, firme: true, nota: (lado) => -comprimentoDa(k, lado) })
+        : tipo === 'boxDeChuveiro'
+          ? encostar(k, peca, tipo, { frente: b.entrada, canto: true, firme: true })
+          : encostar(k, peca, tipo, { frente: b.acesso, canto: true, firme: true, frenteNaPonta: ACESSO_NA_PONTA })
     if (p !== null) return p
   }
   return null
 }
 
 /** O vaso (B-1): costas na parede, a folga dos lados, a frente livre (1 casa; sem lugar, os 2 pés da USDA), nunca de frente para a porta. */
-function porVaso(k: Banheiro, b: BaseDoBanheiro, tipo: TipoMobilia, nota?: (lado: Lado, ao: number) => number): Posta | null {
+function porVaso(k: Banheiro, b: BaseDoBanheiro, tipo: TipoMobilia, nota?: (lado: Lado, ao: number) => number, lados?: readonly Lado[]): Posta | null {
   const peca = idDo(b, tipo, 'privada')
   const perto = nota ?? ((lado: Lado, ao: number): number => -0.5 * aoCanto(k, lado, ao))
   for (const frente of [b.frenteDoVaso, FRENTE_MINIMA_DO_VASO]) {
-    const p = encostar(k, peca, tipo, { frente, lado: b.ladoDoVaso, naoOlhaAPorta: true, firme: true, nota: perto })
+    const p = encostar(k, peca, tipo, { frente, lado: b.ladoDoVaso, naoOlhaAPorta: true, firme: true, nota: perto, ...(lados === undefined ? {} : { lados }) })
     if (p !== null) return p
   }
   return null
 }
 
 /** A pia (B-2): costas na parede, longe da parede do lado, 1 casa livre na frente. */
-function porPia(k: Banheiro, b: BaseDoBanheiro, tipo: TipoMobilia, nota?: (lado: Lado, ao: number) => number): Posta | null {
-  return encostar(k, idDo(b, tipo, 'pia'), tipo, { frente: b.frenteDaPia, ladoDaParede: b.ladoDaPia, firme: true, ...(nota === undefined ? {} : { nota }) })
+function porPia(k: Banheiro, b: BaseDoBanheiro, tipo: TipoMobilia, nota?: (lado: Lado, ao: number) => number, lados?: readonly Lado[]): Posta | null {
+  return encostar(k, idDo(b, tipo, 'pia'), tipo, {
+    frente: b.frenteDaPia,
+    ladoDaParede: b.ladoDaPia,
+    firme: true,
+    ...(nota === undefined ? {} : { nota }),
+    ...(lados === undefined ? {} : { lados }),
+  })
 }
 
 /** O vaso, a pia e o banho de cada arrumação; `null` = sem o vaso ou sem a pia (o próximo lugar, o próximo fundo). */
@@ -313,7 +326,8 @@ function montar(k: Banheiro, b: BaseDoBanheiro, ordem: OrdemDoBanho): Foco | nul
   const t = tiposDa(b)
   let banho = ordem === 'antes' ? porBanho(k, b, t.banhos) : null
   if (ordem === 'antes' && banho === null) return null
-  const vaso = porVaso(k, b, t.vaso)
+  // No coletivo, a 1ª privada vai à parede mais comprida: a fila (B-10) cabe nela.
+  const vaso = porVaso(k, b, t.vaso, b.arrumacao === 'coletivo' ? (lado) => comprimentoDa(k, lado) : undefined)
   if (vaso === null) return null
   // A pia noutra parede que a do vaso, de preferência (C: B30, B33; o pequeno também os põe frente a frente, B2).
   const pia = porPia(k, b, t.pia, (lado) => (lado === vaso.lado ? -0.5 : 0))
@@ -326,21 +340,24 @@ function montar(k: Banheiro, b: BaseDoBanheiro, ordem: OrdemDoBanho): Foco | nul
 /** Quantos de cada fila no coletivo (B12: 6 baias e 6 lavatórios em 46 casas). */
 const naFila = (casas: number, porCasas: number, min: number, max: number): number => Math.max(min, Math.min(max, Math.round(casas / porCasas)))
 
-/** B-10: as privadas em fila na parede da primeira, as pias na delas, e os chuveiros (no medieval, a 2ª tina). */
+/**
+ * B-10: as privadas em fila na parede da primeira, as pias na parede delas e os chuveiros na deles: cada fila só na
+ * parede da primeira peça, a seguinte o mais perto da anterior (sem lugar, a fila para; nada de fila partida em 2 paredes).
+ */
 function emFila(k: Banheiro, b: BaseDoBanheiro, t: ReturnType<typeof tiposDa>, vaso: Posta, pia: Posta, banho: Posta | null): void {
-  const fila = (primeira: Posta, quantas: number, por: (nota: (lado: Lado, ao: number) => number) => Posta | null): void => {
+  const fila = (primeira: Posta, quantas: number, por: (nota: (lado: Lado, ao: number) => number, lados: readonly Lado[]) => Posta | null): void => {
     let ultima = primeira
     for (let i = 1; i < quantas && postas(k) < k.alvo; i += 1) {
       const ref = ultima
-      const proxima = por((lado, ao) => (lado === ref.lado ? 4 - Math.abs(ao - ref.ao) : 0))
+      const proxima = por((_lado, ao) => -Math.abs(ao - ref.ao), [ref.lado])
       if (proxima === null) return
       ultima = proxima
     }
   }
-  fila(vaso, naFila(b.casas, 8, 2, 4), (nota) => porVaso(k, b, t.vaso, nota))
-  fila(pia, naFila(b.casas, 12, 1, 3), (nota) => porPia(k, b, t.pia, (lado, ao) => nota(lado, ao) - (lado === vaso.lado ? 2 : 0)))
+  fila(vaso, naFila(b.casas, 8, 2, 4), (nota, lados) => porVaso(k, b, t.vaso, nota, lados))
+  fila(pia, naFila(b.casas, 12, 1, 3), (nota, lados) => porPia(k, b, t.pia, nota, lados))
   if (banho !== null && t.banhos[0] === 'chuveiroColetivo')
-    fila(banho, naFila(b.casas, 8, 2, 4), (nota) => encostar(k, idDo(b, 'chuveiroColetivo', 'banho'), 'chuveiroColetivo', { frente: b.entrada, nota }))
+    fila(banho, naFila(b.casas, 8, 2, 4), (nota, lados) => encostar(k, idDo(b, 'chuveiroColetivo', 'banho'), 'chuveiroColetivo', { frente: b.entrada, nota, lados }))
 }
 
 /** Uma peça de completar: o tipo e como ela entra. */

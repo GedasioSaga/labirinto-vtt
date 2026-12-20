@@ -46,6 +46,8 @@ export interface Posta {
 const PASSO = 0.25
 /** A folga entre peças coladas (o balde na tina, a lixeira na pia). */
 export const COLA = 0.03
+/** A ref a até isto da face encosta na parede (a banheira de época fica a 0,1-0,2, B-3). */
+const ENCOSTA_NA_PAREDE = 0.2
 /** A faixa para a frente do vaso que procura a porta (mais longa que qualquer banheiro). */
 const ALCANCE_DO_OLHAR = 99
 
@@ -67,6 +69,11 @@ export interface EncostoDoBanheiro {
   readonly nota?: (lado: Lado, ao: number) => number
   /** O vaso, a pia e o banho: o lugar que falhou no mundo não volta (`Banheiro.fora`). */
   readonly firme?: boolean
+  /**
+   * A frente livre só com este comprimento, na ponta longe do canto (B-3: a faixa de 0,8 x 0,5 do lado aberto da
+   * banheira e da tina); o resto da frente, junto do canto, fica para o balde, o fogo e a toalha (B-11). Ausente = a frente inteira.
+   */
+  readonly frenteNaPonta?: number
 }
 
 /** A menor distância entre dois retângulos do quadro local (0 = encostados ou sobrepostos). */
@@ -108,10 +115,17 @@ function aosDaParede(b: Banheiro, tipo: TipoMobilia, lado: Lado, o: EncostoDoBan
   return aos.filter((ao) => temParede(b, lado, ao - comprido / 2, ao + comprido / 2))
 }
 
-/** As faixas livres que a peça pede: a frente e, com `lado`, uma de cada lado. */
-function livresDa(b: Banheiro, lado: Lado, ao: number, comprido: number, fundo: number, o: { readonly frente: number; readonly lado?: number }): Ret[] {
+/** As faixas livres que a peça pede: a frente (inteira, ou só na ponta longe do canto) e, com `lado`, uma de cada lado. */
+function livresDa(b: Banheiro, lado: Lado, ao: number, comprido: number, fundo: number, o: EncostoDoBanheiro): Ret[] {
   const out: Ret[] = []
-  if (o.frente > 0) out.push(naFaixaDa(b, lado, ao - comprido / 2, ao + comprido / 2, fundo, fundo + o.frente))
+  let [de, ate] = [ao - comprido / 2, ao + comprido / 2]
+  if (o.frenteNaPonta !== undefined && o.frenteNaPonta < comprido) {
+    const [f0, f1] = aoLongoNorteSul(lado) ? [b.limite.x1, b.limite.x2] : [b.limite.y1, b.limite.y2]
+    // O canto é a ponta mais perto da parede do lado; a faixa vai à outra.
+    if (de - f0 <= f1 - ate) de = ate - o.frenteNaPonta
+    else ate = de + o.frenteNaPonta
+  }
+  if (o.frente > 0) out.push(naFaixaDa(b, lado, de, ate, fundo, fundo + o.frente))
   const l = o.lado ?? 0
   if (l > 0) out.push(naFaixaDa(b, lado, ao - comprido / 2 - l, ao - comprido / 2, 0, fundo), naFaixaDa(b, lado, ao + comprido / 2, ao + comprido / 2 + l, 0, fundo))
   return out
@@ -157,13 +171,31 @@ export function encostar(b: Banheiro, peca: string, tipo: TipoMobilia, o: Encost
   return null
 }
 
-/** A peça de costas na mesma parede de `ref`, colada numa ponta dela a `folga` (o balde na tina, o papel no vaso). */
+/** A ref encosta na parede `lado` (a ref de canto encosta em duas). */
+function encostaEm(b: Banheiro, r: Ret, lado: Lado): boolean {
+  const L = b.limite
+  const d = lado === 'norte' ? r.y1 - L.y1 : lado === 'sul' ? L.y2 - r.y2 : lado === 'oeste' ? r.x1 - L.x1 : L.x2 - r.x2
+  return d <= ENCOSTA_NA_PAREDE
+}
+
+/**
+ * A peça de costas na mesma parede de `ref`, colada numa ponta dela a `folga` (o balde na tina, o papel no vaso); se a
+ * ref está num canto, também na parede do lado, logo depois dela (o balde e o fogo da tina do canto, B-11).
+ */
 export function colarAoLado(b: Banheiro, peca: string, tipo: TipoMobilia, ref: Posta, folga: number, frente = 0): Posta | null {
+  const lugares: { lado: Lado; ao: number }[] = []
   const { comprido } = medidaNaParede(b, tipo, ref.lado)
-  for (const s of b.s.sorte() < 0.5 ? [-1, 1] : [1, -1]) {
-    const ao = ref.ao + s * (ref.comprido / 2 + folga + comprido / 2)
-    if (!temParede(b, ref.lado, ao - comprido / 2, ao + comprido / 2)) continue
-    const posta = porNaParede(b, peca, tipo, ref.lado, ao, { frente })
+  for (const s of b.s.sorte() < 0.5 ? [-1, 1] : [1, -1]) lugares.push({ lado: ref.lado, ao: ref.ao + s * (ref.comprido / 2 + folga + comprido / 2) })
+  for (const lado of LADOS) {
+    if (lado === ref.lado || lado === OPOSTO[ref.lado] || !encostaEm(b, ref.ret, lado)) continue
+    const c = medidaNaParede(b, tipo, lado).comprido
+    const [r0, r1] = aoLongoNorteSul(lado) ? [ref.ret.x1, ref.ret.x2] : [ref.ret.y1, ref.ret.y2]
+    lugares.push({ lado, ao: r0 - folga - c / 2 }, { lado, ao: r1 + folga + c / 2 })
+  }
+  for (const { lado, ao } of lugares) {
+    const c = medidaNaParede(b, tipo, lado).comprido
+    if (!temParede(b, lado, ao - c / 2, ao + c / 2)) continue
+    const posta = porNaParede(b, peca, tipo, lado, ao, { frente })
     if (posta !== null) return posta
   }
   return null
