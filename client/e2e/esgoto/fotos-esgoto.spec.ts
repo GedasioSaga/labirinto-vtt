@@ -45,6 +45,15 @@ const AREAS: Record<string, ReadonlyArray<readonly [string, number, number, numb
     ['montante', 104, 9, 22],
     ['gruta-e-casa-do-dreno', 58, 86, 22],
   ],
+  // T3d: as salas novas (desafios e cofre dos selos), a janela do escritório, alguns selos e os rótulos afastados
+  // (sala das réguas; a casa do dreno sai na foto da margem).
+  t3d: [
+    ['mercado-cofre-dos-selos-e-escritorio', 31, 12, 20],
+    ['centro-despensa-do-gas', 40, 55, 24],
+    ['montante-reguas-e-tanque-baixo', 108, 11, 22],
+    ['rio-de-baixo-margem-e-fenda', 57, 82, 18],
+    ['obra-velha-camara-e-escada', 110, 72, 24],
+  ],
 }
 
 /**
