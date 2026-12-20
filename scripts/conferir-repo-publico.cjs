@@ -57,6 +57,9 @@ const DADOS_LIBERADOS = new Set([
   // A fatia jogável do esgoto (F1, 19/12): cena montada por script, sem nada da campanha do dono (1 ficha, o Tri; ownerId nulo; sem e-mail nem caminho de disco). O dono a importa por "Importar mapa (pasta)", que exige esses dois nomes.
   'docs/design/esgoto-grande/fatia/adventure.json',
   'docs/design/esgoto-grande/fatia/map.json',
+  // O esgoto grande (08-plano-da-expansao.md): a mesma coisa, em pasta e id próprios, montada por script (client/e2e/esgoto/), sem nada da campanha do dono.
+  'docs/design/esgoto-grande/grande/adventure.json',
+  'docs/design/esgoto-grande/grande/map.json',
 ])
 
 const PASTA_DOS_PRINTS = 'docs/verification'
