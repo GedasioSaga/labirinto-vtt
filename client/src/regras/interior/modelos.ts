@@ -202,6 +202,15 @@ export type ArrumacaoDaCozinha = 'fogoDeCanto' | 'lareiraEMesa' | 'fogoLargo' | 
  */
 export type ArrumacaoDoBanheiro = 'tinaELatrina' | 'coletivo' | 'quartoDeBanho' | 'moderno'
 
+/**
+ * A ARRUMAÇÃO DA LOJA (20/12/2026): as 4 típicas de `docs/design/referencias-casas/loja.md` §2: A `janela` (medieval
+ * pobre, a loja pequena: o balcão é o peitoril da fachada), B `armazem` (o balcão comprido paralelo à parede de trás, a
+ * faixa do dono e as prateleiras atrás: o medieval médio e o moderno pobre), C `rica` (o balcão e as paredes vestidas de
+ * estante, o centro aberto: o rico) e D `autosservico` (moderno médio: o caixa junto da porta, as gôndolas em fileira e as
+ * geladeiras no fundo). Quem arruma é `arrumacaoLoja.ts`.
+ */
+export type ArrumacaoDaLoja = 'janela' | 'armazem' | 'rica' | 'autosservico'
+
 /** Um tamanho de sala em casas, um lado e o outro (a sala vale girada também). */
 export type TamanhoEmCasas = readonly [number, number]
 
@@ -242,6 +251,8 @@ export interface VarianteDoInterior {
   readonly arrumacaoDaCozinha?: readonly ArrumacaoDaCozinha[]
   /** As arrumações do banheiro que a variante aceita (o `coletivo` manda; senão, a da época e da riqueza); ausente = peça a peça. */
   readonly arrumacaoDoBanheiro?: readonly ArrumacaoDoBanheiro[]
+  /** As arrumações da loja que a variante aceita (vale a da época e da riqueza; senão, a primeira); ausente = peça a peça. */
+  readonly arrumacaoDaLoja?: readonly ArrumacaoDaLoja[]
 }
 
 /** Um modelo de interior pronto (Quarto, Taverna, Templo...). */
@@ -279,6 +290,8 @@ export interface ModeloDeInterior {
   readonly arrumacaoDaCozinha?: readonly ArrumacaoDaCozinha[]
   /** As arrumações do banheiro da variante de base (`VarianteDoInterior.arrumacaoDoBanheiro`). */
   readonly arrumacaoDoBanheiro?: readonly ArrumacaoDoBanheiro[]
+  /** As arrumações da loja da variante de base (`VarianteDoInterior.arrumacaoDaLoja`). */
+  readonly arrumacaoDaLoja?: readonly ArrumacaoDaLoja[]
 }
 
 /**

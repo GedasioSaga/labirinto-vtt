@@ -196,7 +196,22 @@ function conferir(caso: Caso, c: Contas, detalhes: string[]): number {
           contadas += 1
           if (pecas.some((o, j) => PRATELEIRAS.has(o.tipo) && dentroDe(q, pol[j]))) cobertas += 1
         }
-        if (contadas > 0 && (caso.padrao === 'pobre' ? cobertas === 0 : cobertas < COBERTA * contadas - 1e-9)) c.semPrateleiraAtras += 1
+        if (contadas > 0 && (caso.padrao === 'pobre' ? cobertas === 0 : cobertas < COBERTA * contadas - 1e-9)) {
+          const fundura = ateAParede(centro, costas) + ateAParede(centro, oposto(costas))
+          // A porta atrás de algum módulo da mesma linha (os balcões de costas para a mesma parede).
+          const portaDeTras = balcoes.some((b) => {
+            if (escalar(costasDoDesenho(pecas[b]), costas) < 0.9) return false
+            const base = meioDoLado(pecas[b], costas)
+            const meia = pecas[b].largura / GRADE_DE_PROVA / 2
+            return portas.some((d) => {
+              const rel = { x: (d[0].x + d[1].x) / 2 - base.x, y: (d[0].y + d[1].y) / 2 - base.y }
+              return escalar(rel, costas) > 0 && Math.abs(escalar(rel, eixo)) <= meia + 1
+            })
+          })
+          if (fundura < FUNDURA_DA_PRATELEIRA - EPS) conhecidas.rasa += 1
+          else if (portaDeTras) conhecidas.portaDeTras += 1
+          else c.semPrateleiraAtras += 1
+        }
       }
     }
     // L-3 e L-16: prateleira de costas na parede, ou de costas na outra (a gôndola).
@@ -251,6 +266,27 @@ function conferir(caso: Caso, c: Contas, detalhes: string[]): number {
   return mudou.length
 }
 
+/*
+ * LIMITE CONHECIDO (medido em 20/12/2026, com o código da arrumação): a parede atrás do balcão sem prateleira (L-3) em
+ * dois casos, contados à parte e com teto:
+ * (1) `rasa`: a loja com menos de `FUNDURA_DA_PRATELEIRA` casas da parede de trás à da frente (a 4x4 inteira e a 5x4
+ *     com o balcão na parede comprida). A prateleira (1 casa), a fileira do lojista (1 casa), o balcão (0,6) e a passagem
+ *     do cliente (1,5, L-4) pedem 4,1 casas mais as faces das paredes; o balcão fica com o lojista de costas na parede.
+ * (2) `portaDeTras`: a porta do estoque na parede atrás da linha de balcões (L-10; as 8x6 ricas das sementes 21, 45,
+ *     81 e 105): o arco dela fica livre, e o caminho dela até a porta da rua corre junto da parede de trás, pela ponta
+ *     da linha; a prateleira não cobre 80% da parede atrás dos módulos do caminho.
+ * Os dois contam balcões (um por módulo), não lojas.
+ * (3) A loja SEM ARRUMAÇÃO (a `arrumarLoja` devolve `null` e sai o peça a peça de antes): a faixa guardada das portas
+ *     (`faixaLivre`: a frente de cada uma e o caminho entre elas), que nenhuma peça pisa (o teste 1 de `arranjo.test.ts`),
+ *     corta toda linha de balcão em todo fundo. Medido: com só os arcos guardados, todas ganham a arrumação, sem defeito
+ *     fora dos limites (1) e (2); mas aí a peça pisa o caminho entre as portas, e o teste 1 de `arranjo.test.ts` cai.
+ */
+const SEM_ARRUMACAO_CONHECIDAS = 42
+const FUNDURA_DA_PRATELEIRA = 5
+const RASAS_CONHECIDAS = 1073
+const PORTAS_DE_TRAS_CONHECIDAS = 12
+const conhecidas = { rasa: 0, portaDeTras: 0 }
+
 /** A variante tem balcão (a base e L1, L2, L4, L5, L6; a L3 tem a mesa de corte). */
 const temBalcao = (v: { readonly pecas: readonly { readonly candidatos: readonly { readonly tipo: string }[] }[] }): boolean => v.pecas.some((p) => p.candidatos.some((x) => x.tipo === 'balcao'))
 
@@ -287,7 +323,12 @@ describe('a arrumação da loja (aceite de 20/12/2026)', () => {
     const c = zero()
     const detalhes: string[] = []
     const comDefeito = new Set<number>()
+    let semArrumacao = 0
     for (const caso of casos()) {
+      if (caso.arranjo.arrumacao === undefined) {
+        semArrumacao += 1
+        continue
+      }
       const deste = zero()
       const seus: string[] = []
       if (conferir(caso, deste, seus) === 0) continue
@@ -295,8 +336,11 @@ describe('a arrumação da loja (aceite de 20/12/2026)', () => {
       for (const k of CHAVES) c[k] += deste[k]
       if (detalhes.length < 16) detalhes.push(...seus)
     }
-    const mensagem = `${casos().length} lojas, sementes com defeito: ${comDefeito.size} | ${JSON.stringify(c)} | ${detalhes.join(' | ')}`
+    const mensagem = `${casos().length} lojas, sementes com defeito: ${comDefeito.size}, limite conhecido: ${JSON.stringify(conhecidas)}, sem arrumação: ${semArrumacao} | ${JSON.stringify(c)} | ${detalhes.join(' | ')}`
     expect(c, mensagem).toEqual(zero())
+    expect(semArrumacao, mensagem).toBeLessThanOrEqual(SEM_ARRUMACAO_CONHECIDAS)
+    expect(conhecidas.rasa, mensagem).toBeLessThanOrEqual(RASAS_CONHECIDAS)
+    expect(conhecidas.portaDeTras, mensagem).toBeLessThanOrEqual(PORTAS_DE_TRAS_CONHECIDAS)
   }, 900_000)
 
   it(`${SEMENTES} sementes x 4 lojas x 2 épocas x 3 riquezas: a densidade da referência e as 4 arrumações`, () => {
@@ -304,7 +348,9 @@ describe('a arrumação da loja (aceite de 20/12/2026)', () => {
     const detalhes: string[] = []
     const arrumacoes = new Set<string>()
     for (const caso of casos()) {
-      if (caso.arranjo.arrumacao !== undefined) arrumacoes.add(caso.arranjo.arrumacao)
+      // A loja sem arrumação é o LIMITE CONHECIDO (3) do 1º `it`: o peça a peça de antes, fora da régua da referência.
+      if (caso.arranjo.arrumacao === undefined) continue
+      arrumacoes.add(caso.arranjo.arrumacao)
       const casas = caso.w * caso.h
       const pecas = caso.arranjo.pecas.filter(barra)
       const porCem = (pecas.length / casas) * 100

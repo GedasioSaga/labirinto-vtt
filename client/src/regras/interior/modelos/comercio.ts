@@ -72,6 +72,8 @@ export const LOJA: ModeloDeInterior = {
   epoca: 'ambas',
   principal: 'balcao',
   variantes: VARIANTES_DA_LOJA,
+  // A arrumação das referências (20/12/2026, `arrumacaoLoja.ts`, loja.md §2): a da época e da riqueza.
+  arrumacaoDaLoja: ['janela', 'armazem', 'rica', 'autosservico'],
   pecas: [
     { id: 'balcao', papel: 'balcao', onde: { em: 'parede', porta: 'perto' }, quantas: { min: 1, max: 1 }, obrigatoria: true, candidatos: [{ tipo: 'balcao' }] },
     // O lojista senta atrás do balcão, no corredor de quem atende (sem corredor, ao lado dele, na mesma parede), e olha

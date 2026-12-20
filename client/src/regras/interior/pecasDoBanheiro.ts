@@ -15,10 +15,17 @@ import type { PontoLocal } from './salao'
  * no quadro LOCAL de `salao.ts` e em posição de verdade, pela pegada (`porExato`). Quem chama: `arrumacaoBanheiro.ts`.
  */
 
-/** O estado de uma tentativa no banheiro: o da sala de estar (`Sala`), mais o que é só do banheiro. */
-export interface Banheiro extends Sala {
+/** O estado de uma tentativa no banheiro: o das peças de parede (`ComPortas`), mais o que é só do banheiro. */
+export interface Banheiro extends ComPortas {
   readonly arrumacao: ArrumacaoDoBanheiro
   readonly variante: VarianteDoInterior
+}
+
+/**
+ * O que as peças de parede daqui pedem (o banheiro e, desde 20/12/2026, a loja, `pecasDaLoja.ts`): o estado da sala de
+ * estar (`Sala`), as portas, os lugares firmes que já falharam e a conferência no mundo.
+ */
+export interface ComPortas extends Sala {
   /** O arco de cada porta e a casa depois dele, e a linha dela. */
   readonly portas: readonly PortaDoQuarto[]
   /** Os lugares do vaso, da pia e do banho que já falharam no mundo nesta tentativa do fundo (`tipo@lado@ao`). */
@@ -83,16 +90,16 @@ export const distanciaEntreRets = (a: Ret, b: Ret): number => Math.hypot(Math.ma
 const corta = (a1: number, a2: number, s1: number, s2: number): boolean => (Math.abs(s2 - s1) < 1e-9 ? a1 < s1 && s1 < a2 : Math.max(a1, s1) < Math.min(a2, s2) - TOCA)
 
 /** O retângulo pisa o arco de alguma porta ou a casa depois dele. */
-export const naFrenteDaPorta = (b: Banheiro, r: Ret): boolean => b.portas.some((p) => sobrepoe(r, p.frente))
+export const naFrenteDaPorta = (b: ComPortas, r: Ret): boolean => b.portas.some((p) => sobrepoe(r, p.frente))
 
 /** B-1: a faixa da largura da peça, da frente dela para a frente, cruza a linha de alguma porta. */
-function olhaAPorta(b: Banheiro, lado: Lado, ao: number, comprido: number, fundo: number): boolean {
+function olhaAPorta(b: ComPortas, lado: Lado, ao: number, comprido: number, fundo: number): boolean {
   const faixa = naFaixaDa(b, lado, ao - comprido / 2 + TOCA, ao + comprido / 2 - TOCA, fundo, ALCANCE_DO_OLHAR)
   return b.portas.some((p) => corta(faixa.x1, faixa.x2, Math.min(p.de.x, p.ate.x), Math.max(p.de.x, p.ate.x)) && corta(faixa.y1, faixa.y2, Math.min(p.de.y, p.ate.y), Math.max(p.de.y, p.ate.y)))
 }
 
 /** Os lugares (o meio ao longo da parede) da peça de costas na parede `lado`, com a folga das pontas. */
-function aosDaParede(b: Banheiro, tipo: TipoMobilia, lado: Lado, o: EncostoDoBanheiro): number[] {
+function aosDaParede(b: ComPortas, tipo: TipoMobilia, lado: Lado, o: EncostoDoBanheiro): number[] {
   const { comprido, fundo } = medidaNaParede(b, tipo, lado)
   const [f0, f1] = aoLongoNorteSul(lado) ? [b.limite.x1, b.limite.x2] : [b.limite.y1, b.limite.y2]
   const margem = o.canto === true ? FOLGA_DO_CANTO : Math.max(FOLGA_DO_CANTO, o.lado ?? 0, o.ladoDaParede ?? 0)
@@ -116,7 +123,7 @@ function aosDaParede(b: Banheiro, tipo: TipoMobilia, lado: Lado, o: EncostoDoBan
 }
 
 /** As faixas livres que a peça pede: a frente (inteira, ou só na ponta longe do canto) e, com `lado`, uma de cada lado. */
-function livresDa(b: Banheiro, lado: Lado, ao: number, comprido: number, fundo: number, o: EncostoDoBanheiro): Ret[] {
+function livresDa(b: ComPortas, lado: Lado, ao: number, comprido: number, fundo: number, o: EncostoDoBanheiro): Ret[] {
   const out: Ret[] = []
   let [de, ate] = [ao - comprido / 2, ao + comprido / 2]
   if (o.frenteNaPonta !== undefined && o.frenteNaPonta < comprido) {
@@ -132,7 +139,7 @@ function livresDa(b: Banheiro, lado: Lado, ao: number, comprido: number, fundo: 
 }
 
 /** Põe a peça de costas na parede `lado` em `ao`, com as faixas livres; `null` = não cabe ali. */
-function porNaParede(b: Banheiro, peca: string, tipo: TipoMobilia, lado: Lado, ao: number, o: EncostoDoBanheiro): Posta | null {
+function porNaParede(b: ComPortas, peca: string, tipo: TipoMobilia, lado: Lado, ao: number, o: EncostoDoBanheiro): Posta | null {
   const { comprido, fundo } = medidaNaParede(b, tipo, lado)
   const corpo = naFaixaDa(b, lado, ao - comprido / 2, ao + comprido / 2, 0, fundo)
   if (naFrenteDaPorta(b, corpo)) return null
@@ -156,7 +163,7 @@ function porNaParede(b: Banheiro, peca: string, tipo: TipoMobilia, lado: Lado, a
 }
 
 /** A peça de costas numa parede, fora do arco das portas, com as faixas livres; o lugar de melhor nota primeiro. */
-export function encostar(b: Banheiro, peca: string, tipo: TipoMobilia, o: EncostoDoBanheiro): Posta | null {
+export function encostar(b: ComPortas, peca: string, tipo: TipoMobilia, o: EncostoDoBanheiro): Posta | null {
   const lugares: { lado: Lado; ao: number; nota: number }[] = []
   for (const lado of o.lados ?? LADOS) for (const ao of aosDaParede(b, tipo, lado, o)) lugares.push({ lado, ao, nota: (o.nota?.(lado, ao) ?? 0) + b.s.sorte() })
   lugares.sort((p, q) => q.nota - p.nota)
@@ -172,7 +179,7 @@ export function encostar(b: Banheiro, peca: string, tipo: TipoMobilia, o: Encost
 }
 
 /** A ref encosta na parede `lado` (a ref de canto encosta em duas). */
-function encostaEm(b: Banheiro, r: Ret, lado: Lado): boolean {
+function encostaEm(b: ComPortas, r: Ret, lado: Lado): boolean {
   const L = b.limite
   const d = lado === 'norte' ? r.y1 - L.y1 : lado === 'sul' ? L.y2 - r.y2 : lado === 'oeste' ? r.x1 - L.x1 : L.x2 - r.x2
   return d <= ENCOSTA_NA_PAREDE
@@ -182,7 +189,7 @@ function encostaEm(b: Banheiro, r: Ret, lado: Lado): boolean {
  * A peça de costas na mesma parede de `ref`, colada numa ponta dela a `folga` (o balde na tina, o papel no vaso); se a
  * ref está num canto, também na parede do lado, logo depois dela (o balde e o fogo da tina do canto, B-11).
  */
-export function colarAoLado(b: Banheiro, peca: string, tipo: TipoMobilia, ref: Posta, folga: number, frente = 0): Posta | null {
+export function colarAoLado(b: ComPortas, peca: string, tipo: TipoMobilia, ref: Posta, folga: number, frente = 0): Posta | null {
   const lugares: { lado: Lado; ao: number }[] = []
   const { comprido } = medidaNaParede(b, tipo, ref.lado)
   for (const s of b.s.sorte() < 0.5 ? [-1, 1] : [1, -1]) lugares.push({ lado: ref.lado, ao: ref.ao + s * (ref.comprido / 2 + folga + comprido / 2) })
@@ -202,12 +209,12 @@ export function colarAoLado(b: Banheiro, peca: string, tipo: TipoMobilia, ref: P
 }
 
 /** O meio da frente da peça posta (a beira de onde se usa: a boca do banho, a frente da pia). */
-export function frenteDa(b: Banheiro, p: Posta): PontoLocal {
+export function frenteDa(b: ComPortas, p: Posta): PontoLocal {
   return naFaceDa(b, p.lado, p.ao, p.fundo)
 }
 
 /** B-8: o tapete na frente do banho (o comprido dele paralelo ao da peça), colado na beira; de chão, por baixo de nada. */
-export function tapeteNaFrente(b: Banheiro, peca: string, tipo: TipoMobilia, p: Posta): Colocada | null {
+export function tapeteNaFrente(b: ComPortas, peca: string, tipo: TipoMobilia, p: Posta): Colocada | null {
   const { fundo } = medidaNaParede(b, tipo, p.lado)
   return porExato(b, peca, tipo, naFaceDa(b, p.lado, p.ao, p.fundo + fundo / 2 + 0.02), p.lado, { sob: () => false })
 }

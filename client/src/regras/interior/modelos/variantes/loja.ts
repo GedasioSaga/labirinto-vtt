@@ -13,6 +13,12 @@ import { atrasSenaoAoLado, c, CANTO, CANTO_LONGE, cadeiras, junto, MEDIEVAL, MED
  *   para o balcão (`regras/vida/assentos.ts`, a mesa a até 1,5 casa);
  * - a espera perto da porta (`espera`) nas médias e ricas onde o freguês espera: armas, boticário, alfaiate e penhores.
  *   A livraria já senta na mesa de leitura, e a conveniência não tem espera.
+ *
+ * A ARRUMAÇÃO (20/12/2026, `arrumacaoLoja.ts`, loja.md §2): cada variante diz as suas em `arrumacaoDaLoja`, e a época
+ * com a riqueza escolhe entre elas: L1 o armazém e a rica, L2 a janela (a loja pequena) e o armazém, L4 a rica, L5 o
+ * armazém, L6 o autosserviço. A L3 (o alfaiate) não tem balcão: fica no peça a peça de sempre (PENDENTE: a mesa de
+ * corte como foco). Na arrumação, o balcão vai PARALELO à parede de trás com a faixa do dono atrás, não na parede perto
+ * da porta (`PAREDE_PERTO`, que vale só no peça a peça, na Casa inteira e nos mapas salvos).
  */
 
 /** O lojista no medieval e no moderno. */
@@ -22,7 +28,7 @@ const ESPERA = [c('bancoCorrido', MEDIEVAL), c('cadeira', MODERNO)]
 
 export const VARIANTES_DA_LOJA: readonly VarianteDoInterior[] = [
   {
-    id: 'armasEArmaduras', codigo: 'L1', nome: 'Armas e armaduras', epoca: 'medieval', padroes: ['medio', 'rico'], minimo: [5, 4], ideal: [8, 6], principal: 'balcao',
+    id: 'armasEArmaduras', codigo: 'L1', nome: 'Armas e armaduras', epoca: 'medieval', padroes: ['medio', 'rico'], minimo: [5, 4], ideal: [8, 6], principal: 'balcao', arrumacaoDaLoja: ['armazem', 'rica'],
     pecas: [
       peca('balcao', 'balcao', PAREDE_PERTO, [1, 1], [c('balcao')], OBRIG),
       peca('lojista', 'assento', atrasSenaoAoLado('balcao'), [1, 1], LOJISTA, OBRIG),
@@ -36,7 +42,7 @@ export const VARIANTES_DA_LOJA: readonly VarianteDoInterior[] = [
     ],
   },
   {
-    id: 'boticario', codigo: 'L2', nome: 'Ervanário e boticário', epoca: 'medieval', padroes: ['pobre', 'medio'], minimo: [4, 4], ideal: [7, 5], principal: 'balcao',
+    id: 'boticario', codigo: 'L2', nome: 'Ervanário e boticário', epoca: 'medieval', padroes: ['pobre', 'medio'], minimo: [4, 4], ideal: [7, 5], principal: 'balcao', arrumacaoDaLoja: ['janela', 'armazem'],
     pecas: [
       peca('balcao', 'balcao', PAREDE_PERTO, [1, 1], [c('balcao')], OBRIG),
       peca('lojista', 'assento', atrasSenaoAoLado('balcao'), [1, 1], LOJISTA, OBRIG),
@@ -60,7 +66,7 @@ export const VARIANTES_DA_LOJA: readonly VarianteDoInterior[] = [
     ],
   },
   {
-    id: 'livraria', codigo: 'L4', nome: 'Livraria e sebo', epoca: 'ambas', padroes: ['medio'], minimo: [5, 5], ideal: [9, 7], principal: 'estantes',
+    id: 'livraria', codigo: 'L4', nome: 'Livraria e sebo', epoca: 'ambas', padroes: ['medio'], minimo: [5, 5], ideal: [9, 7], principal: 'estantes', arrumacaoDaLoja: ['rica'],
     pecas: [
       peca('estantes', 'estante', PAREDE, [2, 8, 5], [c('estanteDeLivros')], OBRIG),
       peca('balcao', 'balcao', PAREDE_PERTO, [1, 1], [c('balcao')]),
@@ -74,7 +80,7 @@ export const VARIANTES_DA_LOJA: readonly VarianteDoInterior[] = [
     ],
   },
   {
-    id: 'penhores', codigo: 'L5', nome: 'Casa de penhores', epoca: 'ambas', padroes: ['pobre', 'medio'], minimo: [4, 4], ideal: [7, 5], principal: 'balcao',
+    id: 'penhores', codigo: 'L5', nome: 'Casa de penhores', epoca: 'ambas', padroes: ['pobre', 'medio'], minimo: [4, 4], ideal: [7, 5], principal: 'balcao', arrumacaoDaLoja: ['armazem'],
     pecas: [
       peca('balcao', 'balcao', PAREDE_LONGE, [1, 1], [c('balcao')], OBRIG),
       peca('cofre', 'guarda', junto('balcao', 'norte'), [1, 1], [c('cofre')]),
@@ -88,7 +94,7 @@ export const VARIANTES_DA_LOJA: readonly VarianteDoInterior[] = [
     ],
   },
   {
-    id: 'conveniencia', codigo: 'L6', nome: 'Loja de conveniência', epoca: 'moderno', padroes: ['medio'], minimo: [5, 5], ideal: [8, 6], principal: 'caixa',
+    id: 'conveniencia', codigo: 'L6', nome: 'Loja de conveniência', epoca: 'moderno', padroes: ['medio'], minimo: [5, 5], ideal: [8, 6], principal: 'caixa', arrumacaoDaLoja: ['autosservico'],
     pecas: [
       peca('caixa', 'balcao', PAREDE_PERTO, [1, 1], [c('balcao')], OBRIG),
       peca('lojista', 'assento', atrasSenaoAoLado('caixa'), [1, 1], LOJISTA, OBRIG),
