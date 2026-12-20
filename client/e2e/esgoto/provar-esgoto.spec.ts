@@ -1,0 +1,127 @@
+/**
+ * As provas do aceite da T1 sobre os arquivos gravados em docs/design/esgoto-grande/grande/.
+ * Só roda com LAB_PROVAR_ESGOTO=1 (sem ela, pula). O teste de caminhos é só Node; o de abrir e
+ * medir usa o mestre e a jogadora de mentira (lanDeMentira) e a sonda lab-quadro (VITE_LAB_SONDA=1).
+ *
+ *   cd client; $env:LAB_PROVAR_ESGOTO='1'; npx playwright test e2e/esgoto/provar-esgoto.spec.ts -g caminhos
+ */
+import { test, expect } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { deserializeMap } from '../../src/lib/mapFile'
+import { fatiaDeslocada } from './base'
+import { MUDANCAS } from './busca'
+import { alavancasVoltam, analisar, CENARIOS, caminhosSeparados, grafoDeSalas, pontosPorSala, salasCaras, salasDaRota, tabelaDeAlcance, type Estado } from './provas'
+
+const AQUI = dirname(fileURLToPath(import.meta.url))
+const PASTA = resolve(AQUI, '../../../docs/design/esgoto-grande')
+const ler = (caminho: string): string => readFileSync(resolve(PASTA, caminho), 'utf8')
+const SETORES_NOVOS = ['m-', 'n-']
+
+test('caminhos, rota curta, densidade, alavancas e regressão (b, c, d, e, k)', () => {
+  test.skip(process.env.LAB_PROVAR_ESGOTO !== '1', 'só com LAB_PROVAR_ESGOTO=1')
+  test.setTimeout(20 * 60_000)
+  const mapa = deserializeMap(ler('grande/map.json'))
+  const estados = (JSON.parse(ler('grande/adventure.json')) as { estados: Estado[] }).estados
+  const a = analisar(mapa, estados)
+  const nomeDe = (s: number): string => a.grade.salas[s]?.nome ?? '?'
+  const idx = (id: string): number => a.grade.salas.findIndex((s) => s.id === id)
+
+  // (k) a fatia de hoje, só deslocada, e o mapa novo, pelos mesmos cenários
+  const base = analisar(fatiaDeslocada(ler('fatia/map.json')), [])
+  const CALIBRAR: Record<string, string[]> = { nada: [], 'só Válvula de B': ['valvulaB'], 'só porta de ferro': ['portaDeFerro'], 'só chave da grade': ['chave'], 'só comporta-mestra': ['comportaMestra'], 'só Grande Comporta (leito)': ['grandeComporta'], 'Grande Comporta + comporta-mestra': ['grandeComporta', 'comportaMestra'], 'chave + desvio + comporta-mestra': ['chave', 'desvio', 'comportaMestra'], 'porta de ferro + desvio + comporta-mestra': ['portaDeFerro', 'desvio', 'comportaMestra'], 'Válvula de B + desvio': ['valvulaB', 'desvio'] }
+  const antes = tabelaDeAlcance(base, 'fatia deslocada (antes)', CALIBRAR)
+  const agora = tabelaDeAlcance(a, 'grande', CENARIOS)
+  const semAtalhos = tabelaDeAlcance(a, 'grande sem os atalhos novos', CALIBRAR, [], (s) => SETORES_NOVOS.some((p) => a.grade.salas[s]?.id.startsWith(p)))
+
+  // (b) começo: nem roda nem Tri
+  expect.soft(agora.nada.Tri, 'sem mexer em nada, o Tri não é alcançável').toBe(-1)
+  expect.soft(agora.nada.roda, 'sem mexer em nada, a roda não é alcançável').toBe(-1)
+  // a roda não sai sem o cofre, e não chega sem passar pelo Mercado
+  expect.soft(agora['porta de ferro + cofre'].roda).toBeGreaterThan(0)
+  for (const c of ['só porta de ferro', 'só chave da grade', 'só Válvula de B']) expect.soft(agora[c].roda, `${c}: cofre fechado, roda inalcançável`).toBe(-1)
+  const salasDoMercado = a.grade.salas.map((s, i) => (s.id.startsWith('m-') ? i : -1)).filter((i) => i >= 0)
+  // com tudo aberto, mas sem poder pisar no Mercado (só o cofre fica de fora da proibição, para ver se há outra porta)
+  const rodaSemMercado = a.rodar(CENARIOS.tudo, [], (s) => salasDoMercado.includes(s) && a.grade.salas[s].id !== 'm-cofre').dist[a.alvos.roda] >= 0
+  console.log(`[b] com tudo aberto mas sem entrar no Mercado, a roda é alcançável? ${rodaSemMercado ? 'SIM (falha)' : 'não'}`)
+  expect.soft(rodaSemMercado).toBe(false)
+
+  // (b) tudo resolvido: todas as salas, caminhos separados, ligações por setor, becos
+  const tudo = a.rodar(CENARIOS.tudo)
+  const alcancadas = new Set<number>()
+  tudo.dist.forEach((d, c) => d >= 0 && alcancadas.add(a.grade.salaDaCasa[c]))
+  const faltam = a.grade.salas.filter((_, i) => !alcancadas.has(i)).map((s) => s.nome)
+  console.log(`[b] tudo resolvido: ${alcancadas.size}/${a.grade.salas.length} salas; faltam: ${faltam.join(', ') || 'nenhuma'}`)
+  expect.soft(faltam).toEqual([])
+  const g = grafoDeSalas(a.grade, tudo.adj)
+  const hub = idx('h-juncao')
+  const chegadas: Record<string, number> = { roda: idx('m-anel'), Tri: idx('d-bolsao'), 'portão do Castelo': idx('n-portao-castelo') }
+  for (const [alvo, s] of Object.entries(chegadas)) {
+    const n = caminhosSeparados(g, hub, s)
+    console.log(`[b] caminhos separados hub -> ${nomeDe(s)} (${alvo}): ${n}`)
+    expect.soft(n, alvo).toBeGreaterThanOrEqual(2)
+  }
+  for (const prefixo of SETORES_NOVOS) {
+    const ligacoes = new Set<string>()
+    g.forEach((vs, s) => vs.forEach((t) => {
+      const a1 = a.grade.salas[s].id.startsWith(prefixo)
+      const b1 = a.grade.salas[t].id.startsWith(prefixo)
+      if (a1 && !b1) ligacoes.add(`${a.grade.salas[s].id}->${a.grade.salas[t].id}`)
+    }))
+    console.log(`[b] ligações do setor ${prefixo}: ${ligacoes.size}: ${[...ligacoes].join(', ')}`)
+    expect.soft(ligacoes.size).toBeGreaterThanOrEqual(3)
+  }
+  const vizinhos = (s: number): Set<number> => new Set([...g[s], ...g.flatMap((vs, t) => (vs.has(s) ? [t] : []))])
+  const becos = a.grade.salas.map((s, i) => ({ s, n: vizinhos(i).size })).filter((x) => x.n === 1)
+  console.log(`[b] salas com 1 entrada (tudo resolvido): ${becos.map((x) => x.s.id).join(', ')}`)
+
+  // (c) a rota de força bruta até o Tri: hub -> cofre -> hub -> Tri, salas caras pelo caminho
+  const caras = salasCaras(mapa, a.grade)
+  const bruta = a.rodar(CENARIOS['força bruta (ferro, cofre, bombas, Grande Comporta, comporta-mestra)'])
+  const ida = salasDaRota(a.grade, bruta.pai, a.alvos.roda)
+  const volta = [...ida].reverse()
+  const aoTri = salasDaRota(a.grade, bruta.pai, a.alvos.Tri)
+  const rota = [...ida, ...volta, ...aoTri]
+  const carasNaRota = [...new Set(rota.filter((s) => caras.has(s)))]
+  console.log(`[c] força bruta: ${bruta.dist[a.alvos.roda]} passos até a roda, ${bruta.dist[a.alvos.roda]} de volta, ${bruta.dist[a.alvos.Tri]} até o Tri`)
+  console.log(`[c] salas: ${[...ida, ...aoTri].map(nomeDe).join(' > ')}`)
+  console.log(`[c] salas caras na rota: ${carasNaRota.length}: ${carasNaRota.map(nomeDe).join(', ')}`)
+  expect.soft(carasNaRota.length).toBeGreaterThanOrEqual(8)
+
+  // (d) densidade
+  const pontos = pontosPorSala(mapa, a.grade)
+  const novas = a.grade.salas.map((s, i) => ({ ...s, i })).filter((s) => SETORES_NOVOS.some((p) => s.id.startsWith(p)))
+  for (const prefixo of SETORES_NOVOS) {
+    const doSetor = novas.filter((s) => s.id.startsWith(prefixo))
+    const vazias = doSetor.filter((s) => pontos[s.i] === 0)
+    console.log(`[d] setor ${prefixo}: ${doSetor.length} salas, ${vazias.length} sem nada (${Math.round((100 * vazias.length) / doSetor.length)}%): ${vazias.map((s) => s.id).join(', ')}; caras: ${doSetor.filter((s) => caras.has(s.i)).length}`)
+    expect.soft(vazias.length / doSetor.length).toBeLessThanOrEqual(0.3)
+  }
+  const grandesPobres = novas.filter((s) => s.casas > 100 && pontos[s.i] < 2)
+  console.log(`[d] salas novas > 100 casas: ${novas.filter((s) => s.casas > 100).map((s) => `${s.id} ${s.casas} casas ${pontos[s.i]} pontos`).join('; ')}`)
+  expect.soft(grandesPobres.map((s) => s.id)).toEqual([])
+  const piso = Array.from(a.grade.salaDaCasa).filter((s) => s >= 0).length
+  const total = a.grade.largura * a.grade.altura
+  const naZona = (x: number, y: number): boolean => y < 21 || (x >= 30 && x < 110 && y < 75)
+  let zona = 0
+  let pisoNaZona = 0
+  for (let c = 0; c < total; c += 1) {
+    const x = c % a.grade.largura
+    const y = Math.floor(c / a.grade.largura)
+    if (!naZona(x, y)) continue
+    zona += 1
+    if (a.grade.salaDaCasa[c] >= 0) pisoNaZona += 1
+  }
+  console.log(`[d] piso ${piso} de ${total} casas: rocha ${((100 * (total - piso)) / total).toFixed(1)}% no mapa inteiro; na zona construída (faixa M+N 140x21 + caixa da fatia 80x54 = ${zona} casas): piso ${pisoNaZona}, rocha ${((100 * (zona - pisoNaZona)) / zona).toFixed(1)}%`)
+  const salasNovasAntigas = a.grade.salas.filter((s) => !SETORES_NOVOS.some((p) => s.id.startsWith(p)))
+  console.log(`[d] salas: ${a.grade.salas.length} (fatia ${salasNovasAntigas.length}, novas ${novas.length}); caras no mapa: ${caras.size}`)
+
+  // (e) alavancas e válvulas
+  for (const linha of alavancasVoltam(mapa, estados)) console.log(`[e] ${linha}`)
+  expect.soft(alavancasVoltam(mapa, estados).filter((l) => l.includes('NÃO'))).toEqual([])
+  expect.soft(Object.keys(MUDANCAS).length).toBeGreaterThan(0)
+
+  // (k) comparação
+  for (const c of Object.keys(antes)) console.log(`[k] ${c}: antes ${JSON.stringify(antes[c])} agora ${JSON.stringify(agora[c] ?? {})} sem atalhos novos ${JSON.stringify(semAtalhos[c] ?? '-')}`)
+})

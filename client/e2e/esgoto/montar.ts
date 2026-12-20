@@ -1,0 +1,108 @@
+/**
+ * O MONTADOR do esgoto grande (T1). Lê a fatia (só leitura), desloca, tira a roda da sala da roda,
+ * monta o Mercado (M) e a Montante (N), prepara (trancados) os vãos da T2/T3 e devolve os textos do
+ * `map.json` e do `adventure.json`. Ids fixos: a montagem roda com o `crypto.randomUUID` trocado por
+ * um contador (ids.ts). Não lê nem grava nada fora do repo.
+ */
+import { aplicarEstadoNoMapa } from '../../src/lib/estadoDoMundo'
+import { serializeMap } from '../../src/lib/mapFile'
+import type { MapData } from '../../src/types/map'
+import { esgotoAbandonado } from './abandonado'
+import { fatiaDeslocada, ID_DO_MAPA, NOME_DO_MAPA, rodaParaOCofre } from './base'
+import { mudarPorta, porta } from './geometria'
+import { comIdsFixos, prefixoDosIds } from './ids'
+import { ESTADO_BOMBAS, ESTADO_REPRESA, montarMercado } from './mercado'
+import { ESTADO_DESCARGA, montarMontante } from './montante'
+
+export const ID_DA_AVENTURA = 'adv_esgoto_grande'
+export const ID_DA_CENA = 'scene_esgoto_grande'
+
+/**
+ * Os vãos para os setores que vêm depois, já postos e TRANCADOS (a cola diz "vem na T2/T3"): o mapa
+ * nasce 140 x 96 e a T2/T3 só acrescentam as salas do outro lado.
+ */
+export const PORTAS_PREPARADAS: ReadonlyArray<readonly [string, number, number, string]> = [
+  ['porta-o-1', 34, 31, 'casa das máquinas | Fornalha (T2)'],
+  ['porta-o-2', 34, 44, 'sala da válvula de desvio | Fornalha (T2)'],
+  ['porta-o-3', 34, 66, 'vertedouro | Fornalha (T2)'],
+  ['porta-e-1', 108, 35, 'sala do relógio de pressão | Eclusas (T2)'],
+  ['porta-e-2', 106, 60, 'ninho do rato-rei | Eclusas (T2)'],
+  ['porta-r-1', 60, 73, 'caverna de fungos | Rio de Baixo (T3)'],
+  ['porta-r-2', 38, 71, 'vertedouro | Rio de Baixo (T3)'],
+  ['porta-r-3', 90, 69, 'galeria do lodo | Rio de Baixo (T3)'],
+]
+
+function portasPreparadas(mapa: MapData): MapData {
+  prefixoDosIds('p')
+  let m = mapa
+  for (const [id, x, y] of PORTAS_PREPARADAS) {
+    m = porta(m, id, x, y)
+    m = mudarPorta(m, id, { locked: true })
+  }
+  return m
+}
+
+/** Os estados da aventura desta etapa (ids próprios; não usa `novoEstadoDoMundo`). */
+export const ESTADOS = [
+  { id: ESTADO_REPRESA, nome: 'Represa do mercado (descarga de emergência)', valores: ['Fechada', 'Aberta'], atual: 'Fechada' },
+  { id: ESTADO_BOMBAS, nome: 'Bombas do mercado', valores: ['Paradas', 'Trabalhando'], atual: 'Paradas' },
+  { id: ESTADO_DESCARGA, nome: 'Descarga da Montante', valores: ['Presa', 'Solta'], atual: 'Presa' },
+]
+
+export interface Montagem {
+  mapa: MapData
+  textoDoMapa: string
+  textoDaAventura: string
+}
+
+export function textoDaAventura(): string {
+  const aventura = {
+    version: 1,
+    id: ID_DA_AVENTURA,
+    name: NOME_DO_MAPA,
+    startSceneId: ID_DA_CENA,
+    scenes: [{ id: ID_DA_CENA, name: NOME_DO_MAPA, file: 'map.json' }],
+    estados: ESTADOS,
+    mesa: {
+      cronometros: [
+        {
+          id: 'relogio-da-cheia',
+          rotulo: 'Relógio da Cheia',
+          totalMs: 480000,
+          restanteMs: 480000,
+          rodandoDesde: null,
+          cena: ID_DA_CENA,
+          quemVe: 'cena',
+          estilo: 'digital',
+          tique: { ligado: false, volume: 0.5 },
+          pulso: true,
+          segurar: false,
+          zerado: false,
+          aoZerar: [
+            { tipo: 'frase', ligada: true, texto: 'A água tomou o bolsão. A correnteza arrastou o Tri para a grade.' },
+            { tipo: 'tremer', ligada: true },
+          ],
+        },
+      ],
+    },
+  }
+  return `${JSON.stringify(aventura, null, 2)}\n`
+}
+
+/** Monta tudo a partir do texto da fatia. Mesma entrada = mesma saída, byte a byte. */
+export function montarEsgoto(textoDaFatia: string): Montagem {
+  const mapa = comIdsFixos(() => {
+    prefixoDosIds('b')
+    let m = fatiaDeslocada(textoDaFatia)
+    if (m.id !== ID_DO_MAPA) throw new Error('id do mapa errado')
+    m = rodaParaOCofre(m)
+    m = montarMercado(m)
+    m = montarMontante(m)
+    m = esgotoAbandonado(m)
+    m = portasPreparadas(m)
+    // O arquivo nasce coerente com o valor inicial de cada estado (portas e luzes amarradas).
+    return ESTADOS.reduce((acc, e) => aplicarEstadoNoMapa(acc, e.id, e.atual), m)
+  })
+  // `serializeMap` grava a sala que inunda no nível de agora: a do bolsão está parada, então o texto não depende da hora.
+  return { mapa, textoDoMapa: serializeMap(mapa), textoDaAventura: textoDaAventura() }
+}

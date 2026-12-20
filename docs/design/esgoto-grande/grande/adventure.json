@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "id": "adv_esgoto_grande",
+  "name": "Esgoto: o grande",
+  "startSceneId": "scene_esgoto_grande",
+  "scenes": [
+    {
+      "id": "scene_esgoto_grande",
+      "name": "Esgoto: o grande",
+      "file": "map.json"
+    }
+  ],
+  "estados": [
+    {
+      "id": "estado-represa",
+      "nome": "Represa do mercado (descarga de emergência)",
+      "valores": [
+        "Fechada",
+        "Aberta"
+      ],
+      "atual": "Fechada"
+    },
+    {
+      "id": "estado-bombas",
+      "nome": "Bombas do mercado",
+      "valores": [
+        "Paradas",
+        "Trabalhando"
+      ],
+      "atual": "Paradas"
+    },
+    {
+      "id": "estado-descarga",
+      "nome": "Descarga da Montante",
+      "valores": [
+        "Presa",
+        "Solta"
+      ],
+      "atual": "Presa"
+    }
+  ],
+  "mesa": {
+    "cronometros": [
+      {
+        "id": "relogio-da-cheia",
+        "rotulo": "Relógio da Cheia",
+        "totalMs": 480000,
+        "restanteMs": 480000,
+        "rodandoDesde": null,
+        "cena": "scene_esgoto_grande",
+        "quemVe": "cena",
+        "estilo": "digital",
+        "tique": {
+          "ligado": false,
+          "volume": 0.5
+        },
+        "pulso": true,
+        "segurar": false,
+        "zerado": false,
+        "aoZerar": [
+          {
+            "tipo": "frase",
+            "ligada": true,
+            "texto": "A água tomou o bolsão. A correnteza arrastou o Tri para a grade."
+          },
+          {
+            "tipo": "tremer",
+            "ligada": true
+          }
+        ]
+      }
+    ]
+  }
+}
