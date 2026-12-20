@@ -61,6 +61,11 @@ const NAO_CONTAM: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['ganchoComCar
 /** A nota: o fogo e a água pesam mais que o piso e o teto da régua. */
 const NOTA_DO_FOGO = 10
 const NOTA_DA_AGUA = 5
+/** A mesa da arrumação que ficou de pé no mundo (a folha v1: a C de 6x5 e de 8x6 saía sem a mesa de preparo). */
+const NOTA_DA_MESA = 1
+
+/** A arrumação pede a mesa: a cozinha tem 20 casas ou mais e a opção não a desligou. */
+const querMesa = (b: { readonly casas: number; readonly op: OpcoesDaCozinha }): boolean => b.op.mesa !== false && b.casas >= CASAS_DA_MESA
 /** A mesa solta procura lugar até isto do ponto pedido. */
 const BUSCA_DA_MESA = 1
 const BUSCA_DA_MESA_DO_MEIO = 2
@@ -131,11 +136,10 @@ export function arrumarCozinha(grade: GradeDaSala, variante: VarianteDoInterior,
   const piso = Math.min(teto, Math.ceil((d.piso * casas) / 100 - 1e-9))
   const alvo = Math.max(piso, Math.min(teto, Math.round((Math.min(d.teto, Math.max(d.piso, alvoPedido)) * casas) / 100)))
   const base = { grade, variante, arrumacao, reservada, alem: 1, sorte, epoca: o.epoca, padrao: o.padrao, casas, alvo, piso, teto, op }
-  // A 2ª rodada, só quando nenhum fundo fechou o fogo, a água e a régua: só a frente das portas fica guardada, e só o
-  // arco (a chegada a pé de porta a porta segue conferida no mundo, `chegaNoMundo`).
-  const soAsPortas = new Uint8Array(reservada.length)
-  for (const p of grade.portas) for (const i of p.frente[0] ?? [p.ancora]) soAsPortas[i] = 1
-  const bom = NOTA_DO_FOGO + NOTA_DA_AGUA + 3
+  // A 2ª rodada, só quando nenhum fundo fechou o fogo, a água, a régua e a mesa: só o arco da porta, e a pegada pode
+  // passar da face para a casa da faixa até `ENTRA_NA_FAIXA` (o fogão de 1 casa na parede fina); a faixa segue guardada.
+  // Na cozinha de 20 casas para cima, o fundo bom também tem a mesa da arrumação (a de preparo, a ilha, a de refeição).
+  const bom = NOTA_DO_FOGO + NOTA_DA_AGUA + 3 + (querMesa(base) ? NOTA_DA_MESA : 0)
   let melhor: { nota: number; arranjo: Arranjo } | null = null
   for (const b of [base, { ...base, alem: 0, tocaNaReserva: ENTRA_NA_FAIXA }]) {
     for (const fundo of fundos) {
@@ -219,7 +223,7 @@ function tentarNoFundo(b: BaseDaCozinha, fundo: Lado, fogoFora: ReadonlySet<stri
   const n = pecas.filter((p) => !NAO_CONTAM.has(p.tipo)).length
   const temFogo = pecas.some((p) => ehFogoDoArranjo(p.tipo))
   const temAgua = pecas.some((p) => ehAgua(b.epoca, p.tipo))
-  const nota = (temFogo ? NOTA_DO_FOGO : 0) + (temAgua ? NOTA_DA_AGUA : 0) + (n >= b.piso ? 2 : 0) + (n <= b.teto ? 1 : 0) + n / 100
+  const nota = (temFogo ? NOTA_DO_FOGO : 0) + (temAgua ? NOTA_DA_AGUA : 0) + (n >= b.piso ? 2 : 0) + (n <= b.teto ? 1 : 0) + (mesas.some((m) => pecas.some((p) => chave(p) === chave(m))) ? NOTA_DA_MESA : 0) + n / 100
   return { nota, arranjo: { pecas, faltou: [], variante: b.variante.id, arrumacao: b.arrumacao }, fogoFalhou: temFogo && temAgua ? null : k.fogoEm }
 }
 
@@ -421,11 +425,10 @@ function extrasDa(b: BaseDaCozinha): readonly Extra[] {
   if (b.padrao === 'pobre')
     return [
       { tipo: 'armario', frente: FRENTE_DA_FILA.padrao, naLinha: true, repete: true }, { tipo: 'cestoDeVime', frente: FRENTE_SOLTA }, { tipo: 'lixeiraDePedal', frente: FRENTE_SOLTA },
-      { tipo: 'panelasEBacias', frente: FRENTE_SOLTA }, { tipo: 'cadeira', frente: 0 },
+      { tipo: 'panelasEBacias', frente: FRENTE_SOLTA },
     ]
   return [
     { tipo: 'lixeiraDePedal', frente: FRENTE_SOLTA }, { tipo: 'panelasEBacias', frente: FRENTE_SOLTA }, { tipo: 'cestoDeVime', frente: FRENTE_SOLTA },
-    { tipo: 'cadeira', frente: 0 },
   ]
 }
 
