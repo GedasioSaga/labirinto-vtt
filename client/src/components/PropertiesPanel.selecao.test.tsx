@@ -354,7 +354,8 @@ describe('painel de propriedades — faixa da seleção e ordem por tarefa', () 
     // O painel de teste não liga os interruptores da sala: sem a ficha "O que os jogadores veem".
     // "Gente de fundo": a ficha da multidão da sala desde a R1.4 da rotina (15/12, e870b6f45), depois do Acrescentar.
     // "Som da sala": quem ouve pela porta, desde o SOM PELA PORTA (16/12, c87be1715), depois da Gente de fundo.
-    expect(titulosDasFichas).toEqual(['Sala', 'Acrescentar', 'Gente de fundo', 'Som da sala', 'Aparência', 'Medidas e título', 'Trava'])
+    // "Interior": o "Mobiliar" dos interiores prontos (parte 4, 18/12), depois do Acrescentar e antes da Gente de fundo.
+    expect(titulosDasFichas).toEqual(['Sala', 'Acrescentar', 'Interior', 'Gente de fundo', 'Som da sala', 'Aparência', 'Medidas e título', 'Trava'])
     const ficha = (titulo: string) => Array.from(container.querySelectorAll('.gr-ficha')).find((f) => f.querySelector('.gr-ficha__tit')?.textContent === titulo)
     const interruptores = Array.from(ficha('Trava')?.querySelectorAll('label.lb-switch') ?? []).map((l) => (l.textContent ?? '').trim())
     expect(interruptores).toEqual(['Travado', 'Oculto para jogadores'])
