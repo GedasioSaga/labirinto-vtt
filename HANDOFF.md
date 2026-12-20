@@ -1,6 +1,18 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 18/12/2026 11:55.
+Atualizado em 20/12/2026 01:05 (hora do `date`).
+
+## GOAL de 20/12 (em curso; texto em `docs/planos/goal-2026-12-20.md`)
+- **Objetivo:** terminar sozinho tudo o que está aberto: automação, esgoto grande, população, mobília por sala, fechamento. Pedido extra do dono: quando o esgoto terminar, colocar o mapa no programa principal dele (com o app fechado e com backup). NUNCA publicar sem a palavra dele.
+- **Estado atual (01:05):**
+  - Automação: (a) a (e) e a (d2) prontas e commitadas (`571f65402` a `3387a0678`); a (f) em andamento (`versaoDoFormato`, teste da campanha com automação, avisos, CLAUDE.md, diagrama `docs/diagrams/automacao-dos-acionaveis.html`).
+  - Esgoto grande (`docs/design/esgoto-grande/10-plano-do-abandonado.md`): T1 e T1c prontas (`3bf18dbb7`, `1720d53c0`); T1b em andamento (`client/e2e/esgoto/`); peso do mestre REPROVADO na T1 (221 ms de tarefa longa), a medir de novo.
+  - População: (a) e (b) prontas (`de907b678`, `31d3cdef0`); (c) e (d) em andamento.
+  - Mobília: posição válida pronta (`074f93635`, `6d4260994`, `5a2dec40b`); arrumação da taverna 1ª volta pronta (`22c2a430f`, `bde26be76`, `b96de2f16`), 2ª volta (densidade) em andamento; os 6 objetos do lote 1 sendo encaixados no catálogo; lote 2 desenhado no estúdio, espera o OK do dono (`~/jogos/texturas-labirinto/prova/taverna-lote2-folha.png`).
+- **Próximos passos:** fechar (f); esgoto T2, T3, T3c, T3d, T3b, T4 e o jogador-leitor; população (e); uma sala por vez (estar, quarto, cozinha, banheiro, loja, adega, oficina); a ordem de desenho do móvel sobre a parede (`lib/camadas/ordem.ts:107/113`); fechamento (guarda, `conferir-repo-publico`, suíte uma vez, versão candidata sem publicar); colocar o esgoto no app do dono.
+- **Espera o dono:** OK da folha do lote 2; ver o esgoto no app; "Muda o mundo" x "Ao acionar" (A: botão "Passar para a lista", B: recolher em Mais opções; o Claude recomenda A); publicar a versão (última publicada: 0.6.53).
+- **Critério de pronto:** a lista PRONTO do goal, com hash e linha de teste ou imagem lida em cada item.
+- **Evidência:** `PEDIDOS.md` (entradas de 19 a 20/12) traz cada commit, a prova e a verdade de cada relatório.
 
 ## Frente atual: Cidade viva (desde 17/12)
 - **Objetivo:** os 7 pedidos da cidade viva (o PEDIDOS a partir de 17/12 22:31; plano em `docs/planos/cidade-viva/PLANO.md` + as partes 1 a 4), em versões V1 a V6. Depois disso, a fila do Foundry (5, 7, 8, 10, 11, 13, 14), com no máximo 3 conselhos e 3 testes por item, ordem do dono das 17/12 23:50.
