@@ -3,6 +3,9 @@
  *   (i)   o laço roda 10 gestos e grava 10 linhas de registro;
  *   (ii)  a saída não contém nenhuma frase da cola nem do roteiro, nem id interno do mapa;
  *   (iii) a jogadora recusada pela porta trancada e pela válvula emperrada vê a frase de recusa, não o motivo interno.
+ *   Somado em 20/12, depois da 2ª rodada cega (no mesmo teste da sala pequena): o "andar até" diz se ficou ao alcance
+ *   do toque; o mestre vivo sem o mapa na tela não é queda; a página do mestre que recarrega é, com o motivo, os
+ *   eventos da página e o print no registro.
  * Mais um teste sem navegador: a sintaxe dos gestos e o cabeçalho COMO JOGAR sem nada da solução.
  *
  *   cd client; $env:PW_WORKERS='1'; $env:LAB_PROVAR_ESGOTO='1'; npx playwright test e2e/esgoto/jogador-leitor/arreio.spec.ts
@@ -170,7 +173,10 @@ test('(iii): a porta trancada e a válvula emperrada recusam com a frase, sem o 
   const porta = arreio.maisPerto('porta')
   expect(valvula, 'a válvula está à vista').not.toBeNull()
   expect(porta, 'a porta está à vista').not.toBeNull()
-  await arreio.executar(`andar até ${porta}`)
+  // A 2ª rodada cega (20/12) ouviu "Andou 2 casas até o3." sem saber se já alcançava: o fim diz o alcance do toque.
+  const ate = await arreio.executar(`andar até ${porta}`)
+  console.log(`> andar até ${porta}\n${ate}`)
+  expect.soft(ate).toContain(`${porta} está ao alcance do toque`)
   const naPorta = await arreio.executar(`abrir ${porta}`)
   console.log(`> abrir ${porta}\n${naPorta}`)
   expect(naPorta).toContain('Trancada')
@@ -191,12 +197,28 @@ test('(iii): a porta trancada e a válvula emperrada recusam com a frase, sem o 
   expect(deNovo).toContain('Nada mudou')
   expect(deNovo, 'sem a vista repetida').not.toContain('Portas:')
 
-  // O mestre fora do ar: o gesto diz que a mesa caiu, em vez de fingir que a parede barrou.
-  await mestre.close()
-  const semMestre = await arreio.executar('andar sul 1')
-  console.log(`> andar sul 1 (sem mestre)\n${semMestre}`)
-  expect(semMestre).toContain('A MESA CAIU')
-  const ultima = readFileSync(registro, 'utf8').trim().split('\n').at(-1) ?? ''
-  expect(JSON.parse(ultima) as { mestre: string }, 'o registro marca a queda').toMatchObject({ mestre: expect.stringContaining('caiu') }) // a linha que o arreio gravou
+  // O mestre vivo, com o canal, mas sem o mapa na tela (a 2ª rodada cega chamou isso de queda na hora): o pulso
+  // espera, diz onde o mestre está e o gesto segue.
+  await mestre.evaluate(() => document.querySelectorAll('canvas').forEach((c) => c.remove()))
+  const semMapa = await arreio.executar('olhar')
+  console.log(`> olhar (mestre sem o mapa)\n${semMapa}`)
+  expect.soft(semMapa).not.toContain('A MESA CAIU')
+  expect.soft(semMapa).toContain('a tela do mestre está fora do mapa')
+  const linhaSemMapa = JSON.parse(readFileSync(registro, 'utf8').trim().split('\n').at(-1) ?? '{}') as { mestre: string; avisoDoMestre?: string | null; fotoDoMestre?: string | null } // a linha que o arreio gravou (sem os campos antes de 20/12)
+  expect.soft(linhaSemMapa.mestre).toBe('no ar')
+  expect.soft(linhaSemMapa.avisoDoMestre ?? '').toContain('o mestre está noutra tela')
+  expect.soft(linhaSemMapa.fotoDoMestre ?? null, 'o print do mestre sem o mapa').not.toBeNull()
+
+  // A página do mestre que recarrega (o que derrubou a 2ª rodada cega): a mesa cai com o motivo, e o registro leva o
+  // que a página disse e o print do instante.
+  await mestre.reload()
+  const recarregou = await arreio.executar('andar sul 1')
+  console.log(`> andar sul 1 (mestre recarregado)\n${recarregou}`)
+  expect(recarregou).toContain('A MESA CAIU')
+  expect.soft(recarregou).toContain('recarregou')
+  const ultima = JSON.parse(readFileSync(registro, 'utf8').trim().split('\n').at(-1) ?? '{}') as { mestre: string; eventosDoMestre?: { tipo: string }[]; fotoDoMestre?: string | null } // a linha que o arreio gravou (sem os campos antes de 20/12)
+  expect(ultima.mestre, 'o registro marca a queda').toContain('caiu')
+  expect.soft((ultima.eventosDoMestre ?? []).map((e) => e.tipo), 'o registro leva a navegação').toContain('navegou')
+  expect.soft(ultima.fotoDoMestre ?? null, 'o print do mestre na queda').not.toBeNull()
   await arreio.fechar()
 })

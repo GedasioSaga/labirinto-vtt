@@ -16,7 +16,10 @@
  *   curl.exe -s --data-binary "andar norte 3" http://127.0.0.1:4791/  (um gesto; a resposta é o que ela recebeu)
  *   curl.exe -s --data-binary "fim" http://127.0.0.1:4791/            (termina a sessão e fecha o app)
  * Variáveis: LAB_ARREIO_PORTA (4791), LAB_ARREIO_REGISTRO (o arquivo do registro; padrão em %TEMP%\jogador-leitor),
- * LAB_ARREIO_SEMENTE (1, o dado do mestre-robô), LAB_ARREIO_MINUTOS (180: sem gesto por tanto tempo, a sessão fecha).
+ * LAB_ARREIO_SEMENTE (1, o dado do mestre-robô), LAB_ARREIO_MINUTOS (180: sem gesto por tanto tempo, a sessão fecha),
+ * LAB_ARREIO_VITE=solto (o HMR do vite chega às páginas; só para reproduzir a queda de 20/12, ver `vigiaDoMestre.ts`).
+ * Cada linha do registro leva também `eventosDoMestre` (erro, console, navegação, pedido que falhou, o vite segurado),
+ * `maiorTarefaLongaMs`, `avisoDoMestre` (ocupado, noutra tela) e `fotoDoMestre` (o print, ao lado do registro).
  */
 import { test } from '@playwright/test'
 import { createServer } from 'node:http'
@@ -56,7 +59,7 @@ test('jogador-leitor: o laço de texto do esgoto grande', async ({ page: mestre,
   test.setTimeout((minutos + 15) * 60_000)
   if (baseURL === undefined) throw new Error('sem baseURL')
   const registro = process.env.LAB_ARREIO_REGISTRO ?? `${TEMP}/jogador-leitor/registro-${Date.now()}.jsonl`
-  const arreio = await abrirArreio({ mestre, browser, baseURL, disco: discoDoEsgoto(GRANDE), aventura: 'Esgoto: o grande', codigo: 'LEITOR', registro, semente: Number(process.env.LAB_ARREIO_SEMENTE ?? '1') })
+  const arreio = await abrirArreio({ mestre, browser, baseURL, disco: discoDoEsgoto(GRANDE), aventura: 'Esgoto: o grande', codigo: 'LEITOR', registro, semente: Number(process.env.LAB_ARREIO_SEMENTE ?? '1'), soltarOVite: process.env.LAB_ARREIO_VITE === 'solto' })
 
   let fila: Promise<void> = Promise.resolve()
   let ultimoGesto = Date.now()
