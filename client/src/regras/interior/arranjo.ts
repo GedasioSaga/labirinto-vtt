@@ -32,15 +32,17 @@ import { arrumarTaverna } from './arrumacaoTaverna'
 import type { OpcoesDaSalaDeEstar } from './ganchosDaSala'
 import { arrumarQuarto } from './arrumacaoQuarto'
 import { arrumarCozinha } from './arrumacaoCozinha'
+import { arrumarBanheiro } from './arrumacaoBanheiro'
 import type { OpcoesDoQuarto } from './ganchosDoQuarto'
 import type { OpcoesDaCozinha } from './ganchosDaCozinha'
+import type { OpcoesDoBanheiro } from './ganchosDoBanheiro'
 import { cadeirasEmVolta } from './conjunto'
 import { abreALinha, naLinha, noCanto, porSob, type OpcoesDoEncostado } from './encostado'
 import { faixaLivre, type OpcoesDaFaixa } from './faixaLivre'
 import { conferirNoMundo, empurrarAFila } from './naFace'
 import { ajusteNaParedeTorta, cantosGirados } from './paredeTorta'
 import { BIT_DO_LADO, LADOS, OPOSTO, vizinha, type GradeDaSala, type Lado } from './gradeDaSala'
-import type { ArrumacaoDaCozinha, ArrumacaoDaSala, ArrumacaoDoQuarto, ArrumacaoDoSalao, CandidatoDaPeca, ModeloDeInterior, OndeFica, PapelDaPeca, PecaDoModelo, VarianteDoInterior } from './modelos'
+import type { ArrumacaoDaCozinha, ArrumacaoDaSala, ArrumacaoDoBanheiro, ArrumacaoDoQuarto, ArrumacaoDoSalao, CandidatoDaPeca, ModeloDeInterior, OndeFica, PapelDaPeca, PecaDoModelo, VarianteDoInterior } from './modelos'
 import { ehRepetivel, fatorDaSalaGrande, temRepetivel, type OpcoesDaSalaGrande } from './salaGrande'
 import { VARIANTE_DE_BASE, varianteDaVez } from './variantes'
 import { dividirEmZonas, ladoDaPorta, passagensDaZona, portaPrincipal, recorteDaGrade, recortesDasZonas, zonaCompacta, type OpcoesDaDivisa } from './zonas'
@@ -138,6 +140,8 @@ export interface OpcoesDoArranjo {
   readonly quarto?: OpcoesDoQuarto
   /** A arrumação da cozinha (`arrumacaoCozinha.ts`): liga e desliga, o alvo, a boca, a frente, a água, a mesa, a ilha e a lenha. */
   readonly cozinha?: OpcoesDaCozinha
+  /** A arrumação do banheiro (`arrumacaoBanheiro.ts`): liga e desliga, o alvo, a frente e o lado do vaso e da pia, o banho, o box e o tapete. */
+  readonly banheiro?: OpcoesDoBanheiro
 }
 
 /** Uma peça do modelo que ficou de fora: sem candidato para a época e o padrão, ou sem lugar na sala. */
@@ -156,7 +160,7 @@ export interface Arranjo {
   /** Só da Casa inteira: as zonas, na ordem do plano (a da porta primeiro). */
   readonly zonas?: readonly ZonaDoArranjo[]
   /** Só do salão arrumado (`arrumacaoTaverna.ts`) e da sala de estar arrumada (`arrumacaoSala.ts`): a arrumação usada. */
-  readonly arrumacao?: ArrumacaoDoSalao | ArrumacaoDaSala | ArrumacaoDoQuarto | ArrumacaoDaCozinha
+  readonly arrumacao?: ArrumacaoDoSalao | ArrumacaoDaSala | ArrumacaoDoQuarto | ArrumacaoDaCozinha | ArrumacaoDoBanheiro
 }
 
 /** Uma zona da Casa inteira: o modelo e a variante que a arrumaram, os 4 cantos no mundo e quantas peças pôs. */
@@ -887,6 +891,9 @@ export function arranjar(grade: GradeDaSala, modeloDaEscolha: ModeloDeInterior, 
   // A cozinha (20/12/2026): a arrumação das referências da época e da riqueza (`arrumacaoCozinha.ts`).
   const cozinha = arrumarCozinha(grade, variante, { epoca, padrao, teto, ...(opcoes.cozinha === undefined ? {} : { cozinha: opcoes.cozinha }) }, reservada, sorte)
   if (cozinha !== null) return cozinha
+  // O banheiro (20/12/2026): a arrumação das referências da época e da riqueza (`arrumacaoBanheiro.ts`).
+  const banheiro = arrumarBanheiro(grade, variante, { epoca, padrao, teto, ...(opcoes.banheiro === undefined ? {} : { banheiro: opcoes.banheiro }) }, reservada, sorte)
+  if (banheiro !== null) return banheiro
   let area = 0
   for (let i = 0; i < grade.dentro.length; i += 1) if (grade.dentro[i] === 1 && grade.ocupada[i] === 0) area += 1
   // A sala muito maior que a ideal: repete o que se repete, ou junta tudo numa zona do tamanho ideal.

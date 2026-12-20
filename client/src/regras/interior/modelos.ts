@@ -195,6 +195,13 @@ export type ArrumacaoDoQuarto = 'catreNoCanto' | 'dossel' | 'ferroPobre' | 'casa
  */
 export type ArrumacaoDaCozinha = 'fogoDeCanto' | 'lareiraEMesa' | 'fogoLargo' | 'bancadaEmLinha'
 
+/**
+ * A ARRUMAÇÃO DO BANHEIRO (20/12/2026): as 4 típicas de `docs/design/referencias-casas/banheiro.md` §2: A `tinaELatrina`
+ * (medieval pobre e médio), B `coletivo` (a casa de banhos e o coletivo, só na variante que o pede), C `quartoDeBanho`
+ * (medieval rico, o quarto de banho de época) e D `moderno` (moderno, nas 3 riquezas). Quem arruma é `arrumacaoBanheiro.ts`.
+ */
+export type ArrumacaoDoBanheiro = 'tinaELatrina' | 'coletivo' | 'quartoDeBanho' | 'moderno'
+
 /** Um tamanho de sala em casas, um lado e o outro (a sala vale girada também). */
 export type TamanhoEmCasas = readonly [number, number]
 
@@ -233,6 +240,8 @@ export interface VarianteDoInterior {
   readonly arrumacaoDoQuarto?: readonly ArrumacaoDoQuarto[]
   /** As arrumações da cozinha que a variante aceita (vale a da época e da riqueza); ausente = peça a peça. */
   readonly arrumacaoDaCozinha?: readonly ArrumacaoDaCozinha[]
+  /** As arrumações do banheiro que a variante aceita (o `coletivo` manda; senão, a da época e da riqueza); ausente = peça a peça. */
+  readonly arrumacaoDoBanheiro?: readonly ArrumacaoDoBanheiro[]
 }
 
 /** Um modelo de interior pronto (Quarto, Taverna, Templo...). */
@@ -268,6 +277,8 @@ export interface ModeloDeInterior {
   readonly arrumacaoDoQuarto?: readonly ArrumacaoDoQuarto[]
   /** As arrumações da cozinha da variante de base (`VarianteDoInterior.arrumacaoDaCozinha`). */
   readonly arrumacaoDaCozinha?: readonly ArrumacaoDaCozinha[]
+  /** As arrumações do banheiro da variante de base (`VarianteDoInterior.arrumacaoDoBanheiro`). */
+  readonly arrumacaoDoBanheiro?: readonly ArrumacaoDoBanheiro[]
 }
 
 /**

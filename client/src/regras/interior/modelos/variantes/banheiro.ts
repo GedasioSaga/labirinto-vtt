@@ -8,7 +8,7 @@ import { c, CANTO, CANTO_LONGE, junto, MEDIEVAL, MEIO, MODERNO, OBRIG, PAREDE, P
 
 export const VARIANTES_DO_BANHEIRO: readonly VarianteDoInterior[] = [
   {
-    id: 'banhoDeTina', codigo: 'B1', nome: 'Banho de tina', epoca: 'medieval', padroes: ['medio', 'rico'], minimo: [3, 3], ideal: [5, 5], principal: 'tina',
+    id: 'banhoDeTina', codigo: 'B1', nome: 'Banho de tina', epoca: 'medieval', padroes: ['medio', 'rico'], minimo: [3, 3], ideal: [5, 5], principal: 'tina', arrumacaoDoBanheiro: ['tinaELatrina', 'quartoDeBanho'],
     pecas: [
       peca('tina', 'banheiro', CANTO_LONGE, [1, 1], [c('tinaDeMadeira'), c('banheira', undefined, RICO)], OBRIG),
       peca('fogo', 'fogo', CANTO, [0, 1], [c('braseiro'), c('lareira', undefined, RICO)]),
@@ -20,7 +20,7 @@ export const VARIANTES_DO_BANHEIRO: readonly VarianteDoInterior[] = [
     ],
   },
   {
-    id: 'latrina', codigo: 'B2', nome: 'Latrina de parede', epoca: 'medieval', padroes: ['pobre', 'medio'], minimo: [2, 2], ideal: [2, 2], principal: 'assento',
+    id: 'latrina', codigo: 'B2', nome: 'Latrina de parede', epoca: 'medieval', padroes: ['pobre', 'medio'], minimo: [2, 2], ideal: [2, 2], principal: 'assento', arrumacaoDoBanheiro: ['tinaELatrina'],
     pecas: [
       peca('assento', 'banheiro', PAREDE_LONGE, [1, 1], [c('privada'), c('latrinaDeCela', undefined, POBRE)], OBRIG),
       peca('balde', 'guarda', CANTO, [0, 1, 3], [c('balde')]),
@@ -28,7 +28,7 @@ export const VARIANTES_DO_BANHEIRO: readonly VarianteDoInterior[] = [
     ],
   },
   {
-    id: 'banheiroEmLinha', codigo: 'B3', nome: 'Banheiro em linha', epoca: 'moderno', padroes: ['pobre', 'medio'], minimo: [2, 3], ideal: [2, 4], principal: 'vaso',
+    id: 'banheiroEmLinha', codigo: 'B3', nome: 'Banheiro em linha', epoca: 'moderno', padroes: ['pobre', 'medio'], minimo: [2, 3], ideal: [2, 4], principal: 'vaso', arrumacaoDoBanheiro: ['moderno'],
     pecas: [
       peca('vaso', 'banheiro', PAREDE, [1, 1], [c('vasoSanitarioModerno')], OBRIG),
       peca('banho', 'banheiro', CANTO_LONGE, [1, 1], [c('banheiraModerna', undefined, ['medio']), c('boxDeChuveiro', undefined, POBRE)]),
@@ -41,7 +41,7 @@ export const VARIANTES_DO_BANHEIRO: readonly VarianteDoInterior[] = [
     ],
   },
   {
-    id: 'suite', codigo: 'B4', nome: 'Banheiro de suíte', epoca: 'moderno', padroes: ['rico'], minimo: [4, 3], ideal: [5, 4], principal: 'banheira',
+    id: 'suite', codigo: 'B4', nome: 'Banheiro de suíte', epoca: 'moderno', padroes: ['rico'], minimo: [4, 3], ideal: [5, 4], principal: 'banheira', arrumacaoDoBanheiro: ['moderno'],
     pecas: [
       peca('banheira', 'banheiro', CANTO, [1, 1], [c('banheiraModerna')], OBRIG),
       peca('vaso', 'banheiro', PAREDE, [1, 1], [c('vasoSanitarioModerno')]),
@@ -56,7 +56,7 @@ export const VARIANTES_DO_BANHEIRO: readonly VarianteDoInterior[] = [
   },
   {
     // No medieval, a fila de tinas; a latrina coletiva de tábua falta, então as privadas são só do moderno.
-    id: 'banheiroColetivo', codigo: 'B5', nome: 'Banheiro coletivo', epoca: 'ambas', padroes: ['pobre', 'medio'], minimo: [4, 4], ideal: [6, 5], principal: 'chuveiros',
+    id: 'banheiroColetivo', codigo: 'B5', nome: 'Banheiro coletivo', epoca: 'ambas', padroes: ['pobre', 'medio'], minimo: [4, 4], ideal: [6, 5], principal: 'chuveiros', arrumacaoDoBanheiro: ['coletivo'],
     pecas: [
       peca('chuveiros', 'banheiro', PAREDE, [2, 5, 4], [c('chuveiroColetivo', MODERNO), c('tinaDeMadeira', MEDIEVAL)], OBRIG),
       peca('privadas', 'banheiro', PAREDE, [0, 4, 5], [c('vasoSanitarioModerno', MODERNO)]),

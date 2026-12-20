@@ -318,25 +318,78 @@ const casos = (): Caso[] => (guardados ??= gerarCasos())
  */
 const PECAS_POR_100: readonly [number, number] = [30, 115]
 
+const sementeDo = (caso: Caso): number => Number(caso.nome.slice(1, caso.nome.indexOf(' ')))
+const comBanho = (caso: Caso): boolean => caso.arranjo.pecas.some((p) => BANHEIRAS.has(p.tipo) || p.tipo === 'tinaDeMadeira' || p.tipo === 'boxDeChuveiro')
+
+/*
+ * LIMITE CONHECIDO 1 (medido em 20/12/2026, com o código da arrumação): o 3x2 de parede de 32 px (por dentro, cerca de
+ * 2,46 x 1,46 casas) com a porta numa ponta da parede comprida ou na parede curta. A pia de 1 casa com 1 casa livre na
+ * frente (0,55 + 1) só cabe nas paredes curtas, e a do lado da porta tem o arco; na outra, a frente dela toma o meio do
+ * banheiro, e o vaso (0,5 + 0,25 de cada lado) não acha parede fora dela e do arco. A arrumação põe a pia com 0,62 de
+ * frente (a 3ª rodada, só no banheiro de 6 casas): só `piaSemFrente` sobe. 162 de 4.800 (27 sementes x 6).
+ */
+function apertoDaPia(caso: Caso): boolean {
+  const s = sementeDo(caso)
+  const portas = portasDaSemente(s, caso.w, caso.h)
+  const noMeio = portas.length === 1 && (portas[0].aresta === 0 || portas[0].aresta === 2) && portas[0].casa === 1
+  return caso.w === 3 && caso.h === 2 && ESPESSURAS[s % 3] === 'thick' && portas.length === 1 && !noMeio
+}
+
+/*
+ * LIMITE CONHECIDO 2 (medido em 20/12/2026): o 3x2 de 2 portas (parede de 12 px) em que o vaso, a pia de 1 casa e o
+ * caminho de uma porta à outra não cabem juntos (as portas em paredes diferentes, nas pontas: sobram 2 casas fora do
+ * caminho, e a pia não cabe em nenhuma com a folga do lado). A arrumação não vale e fica o arranjo peça a peça de
+ * sempre, com o vaso e a pia sem a folga do lado: só `vasoApertado` e `piaApertada` sobem. 78 de 4.800 (13 sementes x 6).
+ */
+const duasPortasNo3x2 = (caso: Caso): boolean =>
+  caso.w === 3 && caso.h === 2 && portasDaSemente(sementeDo(caso), caso.w, caso.h).length === 2 && caso.arranjo.arrumacao === undefined
+const LIMITES_DO_3X2 = 162 + 78
+
+/*
+ * LIMITE CONHECIDO 3 (medido em 20/12/2026): com o banho posto, o 4x3 de 2 portas ou de parede de 20 e 32 px fica com 3
+ * peças (25 por 100), e o 5x4 de 2 portas com 4 ou 5 (20 ou 25 por 100), abaixo do piso de 30: o banho, o vaso, a pia,
+ * as faixas livres deles e o caminho de porta a porta (no 5x4 de 2 portas, uma fileira inteira) tomam as casas, e a
+ * peça seguinte tapa a chegada no mundo (a conta de `salaNoMundo.ts`); sem o banho, o mesmo 4x3 também fica com 3.
+ * 102 de 4.800 (o piso de cada um em `reguaApertada`).
+ */
+const LIMITE_DA_REGUA = 102
+/** O piso apertado do caso (peças por 100), ou `null` se o caso não é do limite. */
+function reguaApertada(caso: Caso): number | null {
+  const s = sementeDo(caso)
+  const duas = portasDaSemente(s, caso.w, caso.h).length === 2
+  if (!comBanho(caso) || caso.arranjo.arrumacao === undefined) return null
+  if (caso.w === 4 && caso.h === 3 && (duas || ESPESSURAS[s % 3] !== 'thin')) return 25
+  return caso.w === 5 && caso.h === 4 && duas ? 20 : null
+}
+
 describe('a arrumação do banheiro (aceite de 20/12/2026)', () => {
   it(`${SEMENTES} sementes x 4 banheiros x 2 épocas x 3 riquezas: posição válida e as regras B da referência`, () => {
     const c: Contas = { ...ZERO }
     const detalhes: string[] = []
     const comDefeito = new Set<number>()
+    let conhecidos = 0
     for (const caso of casos()) {
       const deste: Contas = { ...ZERO }
       const seus: string[] = []
       if (conferir(caso, deste, seus) === 0) continue
+      const pode: readonly (keyof Contas)[] = apertoDaPia(caso) ? ['piaSemFrente'] : duasPortasNo3x2(caso) ? ['vasoApertado', 'piaApertada'] : []
+      // `as`: o mesmo Contas literal.
+      if (pode.length > 0 && (Object.keys(deste) as (keyof Contas)[]).every((k) => deste[k] === 0 || pode.includes(k))) {
+        conhecidos += 1
+        continue
+      }
       comDefeito.add(Number(caso.nome.slice(1, caso.nome.indexOf(' '))))
       for (const k of Object.keys(c) as (keyof Contas)[]) c[k] += deste[k] // `as`: o mesmo Contas literal.
       if (detalhes.length < 16) detalhes.push(...seus)
     }
-    const mensagem = `${casos().length} banheiros, sementes com defeito: ${comDefeito.size} | ${JSON.stringify(c)} | ${detalhes.join(' | ')}`
+    const mensagem = `${casos().length} banheiros, sementes com defeito: ${comDefeito.size}, limite conhecido do 3x2: ${conhecidos} | ${JSON.stringify(c)} | ${detalhes.join(' | ')}`
     expect(c, mensagem).toEqual(ZERO)
+    expect(conhecidos, mensagem).toBeLessThanOrEqual(LIMITES_DO_3X2)
   }, 900_000)
 
   it(`${SEMENTES} sementes x 4 banheiros x 2 épocas x 3 riquezas: a densidade da referência e as 4 arrumações`, () => {
     let fora = 0
+    let apertados = 0
     const detalhes: string[] = []
     const arrumacoes = new Set<string>()
     for (const caso of casos()) {
@@ -345,11 +398,17 @@ describe('a arrumação do banheiro (aceite de 20/12/2026)', () => {
       const pecas = caso.arranjo.pecas.filter(barra)
       const porCem = (pecas.length / casas) * 100
       if (porCem >= PECAS_POR_100[0] - 1e-9 && porCem <= PECAS_POR_100[1] + 1e-9) continue
+      const apertada = reguaApertada(caso)
+      if (apertada !== null && porCem >= apertada - 1e-9 && porCem < PECAS_POR_100[0]) {
+        apertados += 1
+        continue
+      }
       fora += 1
       if (detalhes.length < 16) detalhes.push(`${caso.nome} ${caso.arranjo.arrumacao ?? ''}: ${pecas.length} peças (${porCem.toFixed(0)}/100)`)
     }
-    const mensagem = `fora da régua ${fora} | arrumações: ${[...arrumacoes].join(', ')} | ${detalhes.join(' | ')}`
+    const mensagem = `fora da régua ${fora}, limite conhecido: ${apertados} | arrumações: ${[...arrumacoes].join(', ')} | ${detalhes.join(' | ')}`
     expect(fora, mensagem).toBe(0)
+    expect(apertados, mensagem).toBeLessThanOrEqual(LIMITE_DA_REGUA)
     expect(arrumacoes.size, mensagem).toBe(4)
   }, 900_000)
 

@@ -212,6 +212,8 @@ export const BANHEIRO: ModeloDeInterior = {
   epoca: 'ambas',
   principal: 'privada',
   variantes: VARIANTES_DO_BANHEIRO,
+  // A arrumação das referências (`arrumacaoBanheiro.ts`, banheiro.md §2); o coletivo só na B5.
+  arrumacaoDoBanheiro: ['tinaELatrina', 'quartoDeBanho', 'moderno'],
   pecas: [
     {
       id: 'privada',
