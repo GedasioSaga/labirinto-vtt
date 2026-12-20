@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { mulberry32 } from '../../../lib/dados3d/acaso'
+import { usoDoObjeto } from '../../../lib/mobilia/usoDoObjeto'
 import type { Epoca, PadraoDaZona } from '../../../types/mapa/epoca'
 import { casaPlanejada, type CasaPlanejada, type PortaDaRua } from './casaPlanejada.fixture'
 import { casasComMovel, REGUA_DA_DENSIDADE } from './mobiliaDoComodo'
@@ -58,3 +59,52 @@ it(`as casas das ${SEMENTES} primeiras sementes do robô dos móveis: sala, quar
   for (let s = 1; s <= SEMENTES; s += 1) for (const casa of casasDoRobo(s)) if (casa !== null) n += medir(casa, fora)
   expect(1 - fora.length / Math.max(1, n), `${fora.length} de ${n} fora: ${fora.slice(0, 12).join(' | ')}`).toBeGreaterThanOrEqual(DENTRO_DA_REGUA)
 }, 120_000)
+
+/*
+ * O JANTAR SEM A SALA DE ESTAR (20/12/2026). O jantar da planta usa o modelo da sala de estar, e o `mesaNoMeio` trocava
+ * só as peças: a arrumação da sala (`arrumacaoSala.ts`) rodava no jantar e punha o sofá, o banco de encosto, as
+ * poltronas, a lareira do grupo e a esteira (medido em 60 sementes: 389 de 416 jantares com a arrumação da sala,
+ * `solar` 164, `modernaPobre` 90, `fogoPobre` 88, `conversa` 47; 11 dos 88 `fogoPobre` e 16 dos 47 `conversa` acima de
+ * 45%). Aqui: nenhum jantar com a arrumação da sala nem com peça do grupo da sala; a mesa com as cadeiras fica.
+ * `SEMENTES_DO_JANTAR` no ambiente troca as 20 sementes (a medida de 60 é a do relatório).
+ */
+
+/** A arrumação da sala de estar e as peças do grupo dela (o assento de frente para o fogo, o fogo e a esteira). */
+const ARRUMACOES_DA_SALA = new Set<string>(['fogoPobre', 'solar', 'modernaPobre', 'conversa'])
+const DO_GRUPO_DA_SALA = new Set<string>(['sofa', 'poltrona', 'bancoDeEncosto', 'bancoDeTronco', 'lareira', 'lareiraDeCoifa', 'fogueira', 'esteira', 'esteiraDePalha'])
+const SEMENTES_DO_JANTAR = Number(process.env.SEMENTES_DO_JANTAR ?? 20)
+
+/** A riqueza da casa `i` de `casasDoRobo` (3 por riqueza, na ordem de `RIQUEZAS`, e a 31x15 pobre moderna no fim). */
+const riquezaDaCasa = (i: number): PadraoDaZona => RIQUEZAS[Math.floor(i / 3)] ?? 'pobre'
+
+it(`o jantar não herda a sala de estar: mesa e cadeiras, sem sofá, lareira de grupo nem esteira (${SEMENTES_DO_JANTAR} sementes)`, () => {
+  const R = REGUA_DA_DENSIDADE
+  let jantares = 0
+  let semMesa = 0
+  const comSala: string[] = []
+  const foraDaRegua: string[] = []
+  let catres = 0
+  const catreFora: string[] = []
+  for (let s = 1; s <= SEMENTES_DO_JANTAR; s += 1)
+    casasDoRobo(s).forEach((casa, i) => {
+      if (casa === null) return
+      for (const cm of casa.aplicada.comodos) {
+        const c = casa.planta.comodos[cm.indice]
+        const d = casasComMovel(cm.recorte, cm.arranjo.pecas).size / c.casas.length
+        const fora = d < R.minima || (d > R.maxima && c.casas.length > R.pequenoAte)
+        const rotulo = `${casa.nome} ${riquezaDaCasa(i)} s${s} ${c.comodo.uso}/${cm.arranjo.variante ?? ''}/${cm.arranjo.arrumacao ?? 'peca a peca'} ${c.casas.length} casas ${(d * 100).toFixed(0)}%`
+        // A medida pedida junto (sem conserto): os quartos `catreEBau` pobres fora da régua.
+        if (c.comodo.uso === 'quarto' && cm.arranjo.variante === 'catreEBau' && riquezaDaCasa(i) === 'pobre') {
+          catres += 1
+          if (fora) catreFora.push(rotulo)
+        }
+        if (c.comodo.uso !== 'jantar') continue
+        jantares += 1
+        if (!cm.arranjo.pecas.some((p) => usoDoObjeto(p.tipo)?.papel === 'mesa')) semMesa += 1
+        if (ARRUMACOES_DA_SALA.has(cm.arranjo.arrumacao ?? '') || cm.arranjo.pecas.some((p) => DO_GRUPO_DA_SALA.has(p.tipo))) comSala.push(rotulo)
+        if (fora) foraDaRegua.push(rotulo)
+      }
+    })
+  const medida = { jantares, semMesa, comSala: comSala.length, foraDaRegua: foraDaRegua.length, catres, catreFora: catreFora.length }
+  expect({ ...medida, exemplos: comSala.slice(0, 6) }, JSON.stringify(medida)).toMatchObject({ semMesa: 0, comSala: 0, exemplos: [] })
+}, 600_000)
