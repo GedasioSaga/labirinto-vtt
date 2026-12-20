@@ -96,6 +96,34 @@ lareira de coifa, lareira central e mesa redonda de seis. A arte é do estúdio 
 - Teste: `texturas/moveisDeImagem/moveisDeImagem.test.ts` (pegada, encosta, 3 x 3 da lareira central, paleta e busca,
   e o PNG pintado não vazio no tamanho certo, com a sombra). As contas do menu e da caracterização pulam ou contam os 6.
 
+### `doMovelDeImagem/`: os 133 das 8 salas, GERADOS do estúdio (20/12/2026)
+Taverna (lote 2), sala de estar, quarto, cozinha, banheiro, loja, adega e oficina, lotes 1 e 2 (o dono aprovou as
+folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ver). Os 5 mais fracos ficaram fora (a lista
+`FORA` da curadoria e o `CREDITOS.md`).
+- NÃO edite os arquivos da pasta à mão (só `forma.ts`, a interface `DadosDoMovelDeImagem`). Quem gera é
+  `node scripts/importar-moveis-de-imagem.cjs` (`--conferir` só valida; `--estudio <pasta>` troca a origem): lê os
+  `.json` do estúdio, confere 128 px por casa, margem de 0,125, PNG RGBA de 8 bits, dimensão, id sem colisão; escreve
+  `ids.ts` (sem import: `tipos.ts` o lê), um arquivo por sala, `todos.ts`, copia os PNG e refaz o `CREDITOS.md` do
+  marcador para baixo. O que é decisão (nome em português, grupo, época, palavras, uso, o ícone emprestado `glifo`, o
+  que fica fora) mora em `scripts/importar-moveis-de-imagem.curadoria.cjs`: móvel novo do estúdio entra por lá.
+- A pegada é `casas` do `.json` (a `pegadaDoMovel`, o corpo, não é usada). `encosta` é o 1º lado do texto
+  `encostaNaParede` do estúdio; `onde` sai do uso (mesa) e da encosta.
+- As tabelas leem a pasta por `porMovelDasSalas(valor)` (um `Record` com as chaves exatas, sem cast): a ficha e
+  `porPecaNova` (`pecasNovas.ts`), `MOVEIS_DE_IMAGEM`, grupo, época, palavras, uso (só quem senta ou apoia), os
+  materiais vazios, o perfil `derivado` e o `semDesenhoPorCodigo` do Meio-Termo. `ehMovelDasSalas(tipo)` diz quem é.
+- Sem parente no catálogo: entram juntos entre os objetos e as construções (`PECAS_NOVAS_PRONTAS`), e por último em cada
+  grupo do painel (o spread no fim de `GRUPO_DO_OBJETO`). Grupo novo "Loja e mercado" (`lojaEMercado`, a loja inteira).
+  O Banheiro passou de 30 (36): falta partir por lugar (regra da PARTE-3).
+- O ícone do painel é emprestado de um parente (`tipoDoGlifo`, `moveisDeImagem.ts`; o `icons.tsx` o chama): dois
+  objetos podem ter o mesmo ícone no menu, o nome os separa. O traço provisório (`tracosDoGlifo`) é o comum: o aro ou a
+  beira e a frente.
+- As "mesa…" novas entram nas mesas de jogo (`lib/mesasDeJogo.ts`, a regra do nome).
+- Testes: o bloco "os 133" de `moveisDeImagem.test.ts` (catálogo, pegada contra o `.json` do estúdio quando a pasta
+  existe, nome único, ícone, grupo, uso) e o sprite de cada um; as contas de menu filtram por `ehMovelDasSalas`.
+  Jornada só por cliques: `e2e/task-jornada-moveis-das-salas.spec.ts` (um de cada sala; com
+  `LAB_FOLHA_MOVEIS_DAS_SALAS=<png>`, a folha dos 133 em `docs/design/interiores/moveis-das-salas-folha.png`).
+- Os geradores de interior (`regras/interior/`) ainda NÃO usam estes 133 (fase A: só catálogo e paleta).
+
 ## `usoDoObjeto.ts` (Cidade viva, C1, 17/12/2026)
 - `USO_DO_OBJETO` e `usoDoObjeto(tipo)`: o papel (assento com `lugares`, mesa ou balcão) e a `frente` (`LadoDoObjeto`, sem giro; sul = beira de baixo) dos 28 tipos da parte 1. Mesa e balcão com assento desenhado levam `lugares`.
 - Quem lê: `regras/interior/` (`conjunto.ts`), `lib/vida/jeitos/moveis.ts` (conversa e atende) e, na V2, `regras/vida/assentos.ts`.

@@ -25,6 +25,7 @@ import {
   vistaDoMovel,
   VISTAS_MOBILIA,
 } from './mobilia'
+import { ehMovelDasSalas } from './mobilia/doMovelDeImagem/todos'
 import type { Prop, TipoMobilia } from '../types/map'
 
 /**
@@ -93,7 +94,8 @@ describe('silhueta redonda', () => {
     // prato de carne no osso, a lanterna de pedra japonesa, o mastro de fitas, o globo terrestre, o relógio de sol, o
     // farol, o coreto, o quiosque, o silo e o carrossel (14/11); o cesto de roupa do banheiro moderno (15/11); o
     // esterilizador, a cadeira giratória e o altar redondo das referências (16/11).
-    expect(TIPOS_MOBILIA.filter((tipo) => ehMovelRedondo(tipo))).toEqual(['barril', 'fogueira', 'mesaRedonda', 'vaso', 'poco', 'balde', 'moinho', 'caldeirao', 'banqueta', 'candelabroDeChao', 'cestoDeVime', 'canteiroDeFlores', 'tocoDeArvore', 'arvoreSeca', 'tendaDeAdivinha', 'colmeia', 'braseiro', 'circuloMagico', 'bolaDeCristal', 'moedaDeOuro', 'diamante', 'tochaDePe', 'torreDePedra', 'lustreDeVelas', 'ouricoAntitanque', 'frutaDeEspirais', 'pratoDeCarne', 'lanternaDePedra', 'mastroDeFitas', 'globoTerrestre', 'relogioDeSol', 'farol', 'coreto', 'quiosque', 'siloDeGraos', 'carrossel', 'cestoDeRoupa', 'esterilizador', 'cadeiraGiratoria', 'altarRedondo', 'torreDoDragao', 'montanhaPequena', 'montanhaMedia', 'montanhaGrande', 'baldeDeDejetos', 'braseiroComFerros', 'rodaDeTortura', 'fossoDoSalao', 'globoDeLuzRubra', 'seloDeOrbitas', 'plataformaDeRitual', 'colunaLisa', 'braseiroDeChamaFria', 'pedestalEntalhado', 'pocoDeSangue', 'velaNoPires',
+    // Os móveis de imagem das 8 salas (20/12/2026) ficam de fora: o redondo deles vem da curadoria do estúdio.
+    expect(TIPOS_MOBILIA.filter((tipo) => ehMovelRedondo(tipo) && !ehMovelDasSalas(tipo))).toEqual(['barril', 'fogueira', 'mesaRedonda', 'vaso', 'poco', 'balde', 'moinho', 'caldeirao', 'banqueta', 'candelabroDeChao', 'cestoDeVime', 'canteiroDeFlores', 'tocoDeArvore', 'arvoreSeca', 'tendaDeAdivinha', 'colmeia', 'braseiro', 'circuloMagico', 'bolaDeCristal', 'moedaDeOuro', 'diamante', 'tochaDePe', 'torreDePedra', 'lustreDeVelas', 'ouricoAntitanque', 'frutaDeEspirais', 'pratoDeCarne', 'lanternaDePedra', 'mastroDeFitas', 'globoTerrestre', 'relogioDeSol', 'farol', 'coreto', 'quiosque', 'siloDeGraos', 'carrossel', 'cestoDeRoupa', 'esterilizador', 'cadeiraGiratoria', 'altarRedondo', 'torreDoDragao', 'montanhaPequena', 'montanhaMedia', 'montanhaGrande', 'baldeDeDejetos', 'braseiroComFerros', 'rodaDeTortura', 'fossoDoSalao', 'globoDeLuzRubra', 'seloDeOrbitas', 'plataformaDeRitual', 'colunaLisa', 'braseiroDeChamaFria', 'pedestalEntalhado', 'pocoDeSangue', 'velaNoPires',
       // O esgoto (08/12/2026): os três cachos de fungos e a cisterna.
       'fungosPequenos', 'fungosMedios', 'fungosGrandes', 'cisterna',
       // A leva de 14/12/2026.
@@ -128,9 +130,12 @@ describe('tracosDoGlifo — os traços finos dentro da silhueta', () => {
     expect(catre.length).toBeGreaterThan(0)
     expect(mesa.length).toBeGreaterThan(0)
     expect(bau.length).toBeGreaterThan(0)
-    // Mesmo tamanho, desenho diferente: o jogador distingue um do outro.
-    const desenhos = TIPOS_MOBILIA.map((tipo) => JSON.stringify(tracosDoGlifo(tipo, 60, 60)))
-    expect(new Set(desenhos).size).toBe(TIPOS_MOBILIA.length)
+    // Mesmo tamanho, desenho diferente: o jogador distingue um do outro. Os móveis de imagem das 8 salas (20/12/2026)
+    // se distinguem pelo PNG; o traço deles é o provisório comum (o aro ou a beira e a frente), só não vazio.
+    const desenhados = TIPOS_MOBILIA.filter((tipo) => !ehMovelDasSalas(tipo))
+    const desenhos = desenhados.map((tipo) => JSON.stringify(tracosDoGlifo(tipo, 60, 60)))
+    expect(new Set(desenhos).size).toBe(desenhados.length)
+    for (const tipo of TIPOS_MOBILIA.filter(ehMovelDasSalas)) expect(tracosDoGlifo(tipo, 60, 60).length, tipo).toBeGreaterThan(0)
   })
 
   it('caixa: o X de canto a canto', () => {

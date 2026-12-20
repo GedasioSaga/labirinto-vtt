@@ -1,5 +1,8 @@
+import { IDS_DOS_MOVEIS_DAS_SALAS } from './doMovelDeImagem/ids'
+import { ehMovelDasSalas, MOVEIS_DAS_SALAS, porMovelDasSalas } from './doMovelDeImagem/todos'
 import type { PecaNova } from './pecasNovas'
 import type { TipoMobilia } from './tipos'
+import type { LadoDoObjeto } from './usoDoObjeto'
 
 /**
  * OS MÓVEIS DE IMAGEM (20/12/2026, lote 1 da taverna, aprovado pelo dono): o móvel cujo desenho é um PNG pronto do
@@ -14,8 +17,9 @@ import type { TipoMobilia } from './tipos'
  *   meio da imagem, que é o meio da pegada.
  * - Esticado pelo mestre, o desenho acompanha a pegada nos dois eixos (como o móvel esticado do Atual).
  *
- * Móvel de imagem novo: o PNG com o nome do tipo, a linha aqui e a peça nova em `pecasNovas.ts` com o grupo, a época,
- * as palavras e, se senta ou apoia, o uso (`CLAUDE.md` desta pasta).
+ * Os 6 da taverna, lote 1, estão à mão aqui e em `pecasNovas.ts`. Os das 8 salas (lotes 1 e 2, 20/12/2026) são
+ * GERADOS do estúdio por `scripts/importar-moveis-de-imagem.cjs` na pasta `doMovelDeImagem/`: móvel novo de lá entra
+ * pela curadoria do script, não à mão (`CLAUDE.md` desta pasta).
  */
 
 /** O que o móvel de imagem tem a mais que a ficha da peça nova. */
@@ -24,19 +28,20 @@ export interface MovelDeImagem {
   readonly arquivo: string
   /** As casas que a IMAGEM cobre sem a margem (a lareira central passa da pegada: o anel de lajes). */
   readonly casasDaImagem: { readonly largura: number; readonly altura: number }
-  /** O lado que encosta na parede, SEM giro (`norte` = a beira de cima). `null` = solto no chão. */
-  readonly encosta: 'norte' | null
+  /** O lado que encosta na parede, SEM giro (`norte` = a beira de cima). `null` = solto no chão (ou no teto, ou em cima de outro). */
+  readonly encosta: LadoDoObjeto | null
   /** Onde ele fica: na parede, solto no chão, ou é uma mesa (com os assentos já desenhados). */
   readonly onde: 'parede' | 'chao' | 'mesa'
 }
 
 export const TIPOS_DE_IMAGEM = [
   'prateleiraDeGarrafas', 'bancoDeEncosto', 'barrilNoCavalete', 'lareiraDeCoifa', 'lareiraCentral', 'mesaRedondaDeSeis',
+  ...IDS_DOS_MOVEIS_DAS_SALAS,
 ] as const satisfies readonly PecaNova[]
 
 export type TipoDeImagem = (typeof TIPOS_DE_IMAGEM)[number]
 
-/** A taverna, lote 1 (os `.json` do estúdio de 19-20/12/2026). */
+/** A taverna, lote 1 (os `.json` do estúdio de 19-20/12/2026), e as 8 salas (`doMovelDeImagem/`). */
 export const MOVEIS_DE_IMAGEM: Readonly<Record<TipoDeImagem, MovelDeImagem>> = {
   prateleiraDeGarrafas: { arquivo: 'prateleiraDeGarrafas.png', casasDaImagem: { largura: 3, altura: 0.5 }, encosta: 'norte', onde: 'parede' },
   bancoDeEncosto: { arquivo: 'bancoDeEncosto.png', casasDaImagem: { largura: 2, altura: 0.5 }, encosta: 'norte', onde: 'parede' },
@@ -46,8 +51,17 @@ export const MOVEIS_DE_IMAGEM: Readonly<Record<TipoDeImagem, MovelDeImagem>> = {
   // A borda de pedra ocupa a pegada (2 x 2); o anel de lajes é piso de 3 casas em volta.
   lareiraCentral: { arquivo: 'lareiraCentral.png', casasDaImagem: { largura: 3, altura: 3 }, encosta: null, onde: 'chao' },
   mesaRedondaDeSeis: { arquivo: 'mesaRedondaDeSeis.png', casasDaImagem: { largura: 2, altura: 2 }, encosta: null, onde: 'mesa' },
+  ...porMovelDasSalas(({ arquivo, casasDaImagem, encosta, onde }) => ({ arquivo, casasDaImagem, encosta, onde })),
 }
 
 export function ehMovelDeImagem(tipo: TipoMobilia | undefined): tipo is TipoDeImagem {
   return TIPOS_DE_IMAGEM.some((t) => t === tipo)
+}
+
+/**
+ * O tipo cujo ícone do painel o móvel usa: o das 8 salas empresta o de um parente (`glifo` da curadoria, nunca outro
+ * das 8 salas); o resto, o próprio.
+ */
+export function tipoDoGlifo(tipo: TipoMobilia): TipoMobilia {
+  return ehMovelDasSalas(tipo) ? MOVEIS_DAS_SALAS[tipo].glifo : tipo
 }

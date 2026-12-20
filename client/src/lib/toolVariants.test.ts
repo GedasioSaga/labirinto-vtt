@@ -15,6 +15,8 @@ import {
   type ToolVariantGroup,
 } from './toolVariants'
 import { TOOL_SHORTCUTS } from './keymap'
+import { IDS_DOS_MOVEIS_DAS_SALAS } from './mobilia/doMovelDeImagem/ids'
+import { ehMovelDasSalas } from './mobilia/doMovelDeImagem/todos'
 import { DRAWING_TOOLS, TOOL_CLUSTERS } from '../components/labels'
 import type { DrawingTool } from '../types/tools'
 
@@ -236,7 +238,9 @@ describe('TOOL_VARIANTS', () => {
     // (16/11/2026, `lib/naturezaNoCarimbo.ts`): 272. E a sebe, quando a "Sebe aparada" do carimbo ficou pronta: 271.
     // E a caixa quebrada (16/11/2026), logo depois do barril quebrado: 272. E a estátua de cavalo (21/11/2026), com e
     // sem o pedestal, no fim: 274.
-    expect(grupo.options.map((o) => o.value)).toEqual([
+    // Os 133 móveis de imagem das 8 salas (20/12/2026) têm a lista e a conta à parte (`moveisDeImagem.test.ts`).
+    const deAntes = grupo.options.filter((o) => !ehMovelDasSalas(String(o.value)))
+    expect(deAntes.map((o) => o.value)).toEqual([
       // Os móveis de imagem da taverna (20/12/2026) entram com os parentes: o barril no cavalete, a mesa de seis, o
       // banco de encosto, a prateleira de garrafas e as duas lareiras.
       'barril', 'balde', 'barrilNoCavalete', 'caixa', 'bau', 'catre', 'mesa', 'mesaQuadrada', 'mesaRedonda', 'pratos', 'mesaRedondaDeSeis',
@@ -332,8 +336,10 @@ describe('TOOL_VARIANTS', () => {
     // E a pintura de parede (28/11/2026), logo depois do tapete longo: 390. E as quatro alavancas (07/12/2026): 394.
     // E os cinco do esgoto (08/12/2026): 399. E os 20 da leva de 14/12/2026: 419. E os 26 da de 15/12/2026: 445. E os 6
     // móveis de imagem da taverna (20/12/2026), com os parentes: 451.
-    expect(grupo.options).toHaveLength(451)
-    expect(grupo.options.map((o) => o.label)).toEqual([
+    // E os 133 das 8 salas (20/12/2026): 584.
+    expect(deAntes).toHaveLength(451)
+    expect(grupo.options).toHaveLength(451 + IDS_DOS_MOVEIS_DAS_SALAS.length)
+    expect(deAntes.map((o) => o.label)).toEqual([
       'Barril', 'Balde de água', 'Barril no cavalete', 'Caixa', 'Baú', 'Cama', 'Mesa', 'Mesa quadrada', 'Mesa redonda', 'Pratos', 'Mesa redonda de seis',
       'Cadeira', 'Sofá', 'Poltrona', 'Banco de encosto alto', 'Cerca', 'Jardineira',
       'Armário de cozinha', 'Fogão', 'Geladeira', 'Pia', 'Privada', 'Prateleira de garrafas', 'Aparador', 'Balcão', 'Fogueira', 'Fogo', 'Muro de fogo', 'Lareira',
@@ -456,28 +462,30 @@ describe('TOOL_VARIANTS', () => {
     // só o grupo mudou é `doGrupoDoObjeto/categorias.test.ts`.
     expect(PARTES_DO_MENU_DE_OBJETO.map((p) => [p.titulo, p.tipos.length])).toEqual([
       ['Mesas e assentos', 12],
-      ['Sala', 13],
-      ['Quarto', 8],
-      ['Cozinha', 12],
-      ['Banheiro', 20],
+      ['Sala', 26],
+      ['Quarto', 24],
+      ['Cozinha', 28],
+      ['Banheiro', 36],
       ['Rua e calçada', 20],
       ['Veículos e transporte', 5],
       ['Jardim e quintal', 17],
       ['Esgoto e canal', 9],
+      ['Loja e mercado', 26],
       ['Feira e barraca', 10],
-      // 13 de 18/12 mais os 6 móveis de imagem do lote 1 (20/12/2026).
-      ['Taverna e festa', 19],
-      ['Lazer, jogo e esporte', 24],
-      ['Armazenagem', 12],
+      // 13 de 18/12 mais os 6 móveis de imagem do lote 1 e os 7 do lote 2 (20/12/2026). As contas de 20/12 somam os 133
+      // das 8 salas (`lib/mobilia/doMovelDeImagem/`), e a Loja e mercado nasce com os 26 da loja.
+      ['Taverna e festa', 26],
+      ['Lazer, jogo e esporte', 27],
+      ['Armazenagem', 25],
       ['Escritório e delegacia', 3],
       ['Hospital e necrotério', 7],
       ['Perícia e laboratório', 3],
       ['Obra e canteiro', 2],
-      ['Ferraria e mina', 18],
-      ['Fábrica e usina', 19],
-      ['Fazenda', 14],
+      ['Ferraria e mina', 30],
+      ['Fábrica e usina', 25],
+      ['Fazenda', 17],
       ['Porto e navio', 13],
-      ['Castelo', 15],
+      ['Castelo', 16],
       ['Cerco e defesa', 20],
       ['Base militar', 16],
       ['Mar e piratas', 14],
@@ -488,10 +496,11 @@ describe('TOOL_VARIANTS', () => {
       ['Masmorra e armadilha', 19],
       ['Sala de tortura', 17],
       ['Cemitério', 20],
-      ['Magia e alquimia', 12],
+      ['Magia e alquimia', 13],
     ])
     // Dentro de cada parte, a ordem das linhas de `GRUPO_DO_OBJETO`.
-    expect(Object.fromEntries(PARTES_DO_MENU_DE_OBJETO.map((p) => [p.titulo, p.tipos]))).toEqual({
+    // Os das 8 salas vêm por último em cada parte, na ordem das salas (a lista é a de `doMovelDeImagem/`).
+    expect(Object.fromEntries(PARTES_DO_MENU_DE_OBJETO.map((p) => [p.titulo, p.tipos.filter((t) => !ehMovelDasSalas(t))]))).toEqual({
       'Mesas e assentos': [
       'mesa', 'cadeira', 'mesaQuadrada', 'mesaRedonda', 'sofa', 'poltrona', 'banqueta', 'cadeiraDeEspaldarAlto',
       'centroDeMesa', 'mesaDeCaixote', 'cadeiraRemendada', 'cadeiraDePlastico',
@@ -529,6 +538,7 @@ describe('TOOL_VARIANTS', () => {
       'bueiro', 'cano', 'saidaDeEsgoto', 'comporta', 'fungosPequenos', 'fungosMedios', 'fungosGrandes', 'degrausParaOCanal',
       'cisterna',
       ],
+      'Loja e mercado': [],
       'Feira e barraca': [
       'quadroDeAvisos', 'cataVentoBrinquedo', 'bancaDeFrutas', 'toldoListrado', 'balancaDeMercador', 'gaiolaComAves', 'rolosDeTecido', 'palcoDeBardo',
       'barrilDePeixe', 'barracaDeEspeciarias',

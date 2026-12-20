@@ -67,14 +67,16 @@ describe('categorias novas do painel Objeto (18/12/2026)', () => {
 
   it('a tabela da PARTE-3: os grupos e as contas de hoje, os que somem e o título de antes que a busca ainda acha', () => {
     expect(partesDoObjeto(TIPOS_DO_OBJETO).map((parte) => [parte.titulo, parte.tipos.length])).toEqual([
-      ['Mesas e assentos', 12], ['Sala', 13], ['Quarto', 8], ['Cozinha', 12], ['Banheiro', 20],
-      ['Rua e calçada', 20], ['Veículos e transporte', 5], ['Jardim e quintal', 17], ['Esgoto e canal', 9],
-      // Taverna e festa: 13 de 18/12 mais os 6 móveis de imagem do lote 1 (20/12/2026).
-      ['Feira e barraca', 10], ['Taverna e festa', 19], ['Lazer, jogo e esporte', 24], ['Armazenagem', 12],
+      // Os 133 móveis de imagem das 8 salas (20/12/2026) somam nas contas (a Loja e mercado nasce com os 26 da loja). O
+      // Banheiro passa de 30 (36) e falta partir por lugar, como pede a regra da PARTE-3.
+      ['Mesas e assentos', 12], ['Sala', 26], ['Quarto', 24], ['Cozinha', 28], ['Banheiro', 36],
+      ['Rua e calçada', 20], ['Veículos e transporte', 5], ['Jardim e quintal', 17], ['Esgoto e canal', 9], ['Loja e mercado', 26],
+      // Taverna e festa: 13 de 18/12 mais os 6 móveis de imagem do lote 1 e os 7 do lote 2 (20/12/2026).
+      ['Feira e barraca', 10], ['Taverna e festa', 26], ['Lazer, jogo e esporte', 27], ['Armazenagem', 25],
       ['Escritório e delegacia', 3], ['Hospital e necrotério', 7], ['Perícia e laboratório', 3], ['Obra e canteiro', 2],
-      ['Ferraria e mina', 18], ['Fábrica e usina', 19], ['Fazenda', 14], ['Porto e navio', 13],
-      ['Castelo', 15], ['Cerco e defesa', 20], ['Base militar', 16], ['Mar e piratas', 14], ['Tesouro', 8], ['Destroços e sucata', 15],
-      ['Templo e ruína', 16], ['Prisão e cela', 19], ['Masmorra e armadilha', 19], ['Sala de tortura', 17], ['Cemitério', 20], ['Magia e alquimia', 12],
+      ['Ferraria e mina', 30], ['Fábrica e usina', 25], ['Fazenda', 17], ['Porto e navio', 13],
+      ['Castelo', 16], ['Cerco e defesa', 20], ['Base militar', 16], ['Mar e piratas', 14], ['Tesouro', 8], ['Destroços e sucata', 15],
+      ['Templo e ruína', 16], ['Prisão e cela', 19], ['Masmorra e armadilha', 19], ['Sala de tortura', 17], ['Cemitério', 20], ['Magia e alquimia', 13],
     ])
     const ids: readonly string[] = GRUPOS_DE_OBJETO.map((grupo) => grupo.id)
     for (const sumiu of ['salaEQuarto', 'cidadeEVila', 'descansoEBrincadeira']) expect(ids).not.toContain(sumiu)

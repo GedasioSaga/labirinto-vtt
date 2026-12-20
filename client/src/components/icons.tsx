@@ -6,7 +6,7 @@
 
 import type { ReactNode } from 'react'
 import type { FormaDoTapete, TipoMobilia } from '../types/map'
-import { glifoDaLeva2411 } from './glifosDaLeva2411'
+import { glifoDaLeva2411, tipoDoGlifo } from './glifosDaLeva2411'
 
 interface IconProps {
   size?: number
@@ -437,7 +437,7 @@ export function ConstrucaoIcon(props: IconProps) {
  * opção da setinha lembra o que o clique vai pôr.
  */
 export function MobiliaIcon({ tipo, ...props }: IconProps & { tipo: TipoMobilia }) {
-  return <Icon {...props}>{glifoDoMovel(tipo)}</Icon>
+  return <Icon {...props}>{glifoDoMovel(tipoDoGlifo(tipo))}</Icon>
 }
 
 function glifoDoMovel(tipo: TipoMobilia): ReactNode {

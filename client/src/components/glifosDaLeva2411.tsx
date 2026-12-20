@@ -7,6 +7,10 @@ import type { ReactNode } from 'react'
 import type { TipoMobilia } from '../types/map'
 import { glifoDaArtePorTema } from './glifosDaArtePorTema'
 
+// Os móveis de imagem das 8 salas (20/12/2026) emprestam o ícone de um parente: `icons.tsx` (que não pode crescer)
+// importa daqui, junto do glifo.
+export { tipoDoGlifo } from '../lib/mobilia/moveisDeImagem'
+
 export function glifoDaLeva2411(tipo: TipoMobilia): ReactNode {
   switch (tipo) {
     case 'cadeiraDeFerro':

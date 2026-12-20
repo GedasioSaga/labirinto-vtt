@@ -5,8 +5,10 @@
  * daqui: tipo novo entra numa linha deste arquivo, sem disputar
  * `types/map.ts` com quem mais estiver mexendo nele (plano do Meio-Termo,
  * `docs/planos/meio-termo-texturas-objetos-2026-10-23.md`, retoque R0).
- * Sem import para não criar ciclo com `types/map.ts`.
+ * Sem import para não criar ciclo com `types/map.ts`. A exceção é a lista dos ids dos móveis de imagem das 8 salas
+ * (`doMovelDeImagem/ids.ts`, gerada e também sem import nenhum).
  */
+import { IDS_DOS_MOVEIS_DAS_SALAS } from './doMovelDeImagem/ids'
 
 /**
  * Todos os tipos que o arquivo do mapa aceita: os 11 de antes e as peças novas
@@ -246,6 +248,8 @@ export const TIPOS_MOBILIA = [
   'sobradoDeArdosia', 'tanqueDeVidro',
   // Os móveis de imagem da taverna, lote 1 (20/12/2026): o desenho é o PNG do estúdio (`moveisDeImagem.ts`).
   'prateleiraDeGarrafas', 'bancoDeEncosto', 'barrilNoCavalete', 'lareiraDeCoifa', 'lareiraCentral', 'mesaRedondaDeSeis',
+  // Os móveis de imagem das 8 salas, lotes 1 e 2 (20/12/2026): gerados do estúdio (`doMovelDeImagem/`).
+  ...IDS_DOS_MOVEIS_DAS_SALAS,
 ] as const
 
 /** Móveis do catálogo da mobília desenhada (`lib/mobilia.ts`). */

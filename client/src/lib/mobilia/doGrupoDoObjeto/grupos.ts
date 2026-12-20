@@ -32,11 +32,13 @@ export const GRUPOS_DE_OBJETO = [
   { id: 'quarto', titulo: 'Quarto' },
   { id: 'cozinha', titulo: 'Cozinha' },
   { id: 'banheiro', titulo: 'Banheiro' },
-  // Cidade. "Loja e mercado" (`lojaEMercado`) entra entre o esgoto e a feira junto com a primeira peça do lote M2.
+  // Cidade. "Loja e mercado" (`lojaEMercado`) entrou entre o esgoto e a feira em 20/12/2026, com a loja do estúdio
+  // (os móveis de imagem, `../doMovelDeImagem/loja.ts`).
   { id: 'ruaECalcada', titulo: 'Rua e calçada' },
   { id: 'veiculos', titulo: 'Veículos e transporte' },
   { id: 'ruaEJardim', titulo: 'Jardim e quintal' },
   { id: 'esgotoECanal', titulo: 'Esgoto e canal' },
+  { id: 'lojaEMercado', titulo: 'Loja e mercado' },
   { id: 'feira', titulo: 'Feira e barraca' },
   { id: 'tavernaEFesta', titulo: 'Taverna e festa' },
   { id: 'esporteELazer', titulo: 'Lazer, jogo e esporte' },

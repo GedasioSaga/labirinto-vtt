@@ -13,6 +13,7 @@
  * pela regra acima; o mestre corrige por número na vitrine.
  */
 import type { Epoca } from '../../types/mapa/epoca'
+import { porMovelDasSalas } from './doMovelDeImagem/todos'
 import type { TipoMobilia } from './tipos'
 
 /** A época de uma peça: uma das épocas da cena, ou as duas. */
@@ -179,6 +180,8 @@ export const EPOCA_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, EpocaDoObjeto
   lareiraDeCoifa: 'medieval',
   lareiraCentral: 'medieval',
   mesaRedondaDeSeis: 'medieval',
+  // Os móveis de imagem das 8 salas (20/12/2026): a época vem da curadoria, pelo título e pela nota do estúdio.
+  ...porMovelDasSalas((m) => m.epoca),
   // Lazer, jogo e esporte
   campinho: 'moderno',
   bonecoDeTreino: 'medieval',

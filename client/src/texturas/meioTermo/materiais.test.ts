@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { TipoMobilia } from '../../lib/mobilia/tipos'
 import { TIPOS_MOBILIA } from '../../lib/mobilia/tipos'
+import { porMovelDasSalas } from '../../lib/mobilia/doMovelDeImagem/todos'
 import { ehMaterial, LUGARES_DE_MATERIAL, MATERIAIS, materialMaisPerto, oklabDoHex, type LugarDeMaterial, type OpcaoDeMaterial } from './materiais'
 
 /**
@@ -732,6 +733,8 @@ describe('tabela de materiais (objetos/README.md:44-58)', () => {
       lareiraDeCoifa: [],
       lareiraCentral: [],
       mesaRedondaDeSeis: [],
+      // E os das 8 salas (20/12/2026), pelo mesmo motivo.
+      ...porMovelDasSalas(() => []),
     })
   })
 

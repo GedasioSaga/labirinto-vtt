@@ -3,6 +3,7 @@
  * ordem de sempre, do muro de fogo de 15/11/2026 ao fim. Tirada de `index.ts` na Fase 3 da arrumação (11/12/2026)
  * sem mudar nada. Tipo novo do catálogo entra no fim desta tabela; sem montador, `MONTADORES` não compila.
  */
+import { porMovelDasSalas } from '../../../../lib/mobilia/doMovelDeImagem/todos'
 import type { TipoMobilia } from '../../../../lib/mobilia/tipos'
 import type { MontarMovel } from '../contexto'
 
@@ -512,4 +513,6 @@ export const MONTADORES_DA_SEGUNDA_METADE = {
   lareiraDeCoifa: semDesenhoPorCodigo,
   lareiraCentral: semDesenhoPorCodigo,
   mesaRedondaDeSeis: semDesenhoPorCodigo,
+  // Os das 8 salas (20/12/2026, `lib/mobilia/doMovelDeImagem/`): o mesmo, gerados do estúdio.
+  ...porMovelDasSalas(() => semDesenhoPorCodigo),
 } as const satisfies Partial<Record<TipoMobilia, MontarMovel>>

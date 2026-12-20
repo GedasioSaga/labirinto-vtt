@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { TipoMobilia } from '../../../../types/map'
 import { criarMovel } from '../../../../lib/mobilia'
+import { ehMovelDeImagem } from '../../../../lib/mobilia/moveisDeImagem'
 import { TIPOS_MOBILIA } from '../../../../lib/mobilia/tipos'
 import { chaveDoMovel } from '../../../../pixi/rasterDosMoveis'
 import { escalaDoNivel, GRADE_DE_REFERENCIA, pintarMovel } from '../index'
@@ -30,8 +31,10 @@ function linhaDoTipo(tipo: TipoMobilia, vista: 'tres-quartos' | undefined): stri
 
 describe('caracterização do motor dos móveis', () => {
   it('os pixels de todo tipo do catálogo, de cima e na 3/4, ficam iguais', () => {
-    const deCima = TIPOS_MOBILIA.map((t) => linhaDoTipo(t, undefined))
-    const tresQuartos = TIPOS_MOBILIA.map((t) => linhaDoTipo(t, 'tres-quartos'))
+    // O móvel de imagem (20/12/2026) não passa pelo motor: o desenho é o PNG do estúdio (`moveisDeImagem.test.ts`).
+    const doCodigo = TIPOS_MOBILIA.filter((t) => !ehMovelDeImagem(t))
+    const deCima = doCodigo.map((t) => linhaDoTipo(t, undefined))
+    const tresQuartos = doCodigo.map((t) => linhaDoTipo(t, 'tres-quartos'))
     expect({
       tipos: deCima.length,
       deCima: digitalDoTexto(deCima.join(';')),

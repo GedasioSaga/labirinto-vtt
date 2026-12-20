@@ -1,3 +1,5 @@
+import { IDS_DOS_MOVEIS_DAS_SALAS } from './doMovelDeImagem/ids'
+import { MOVEIS_DAS_SALAS } from './doMovelDeImagem/todos'
 import type { TipoMobilia } from './tipos'
 
 /**
@@ -112,6 +114,18 @@ export const USO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, UsoDoObjeto>>> 
   bancoDeEncosto: { papel: 'assento', lugares: 2, frente: SUL },
   // A mesa vem com as 6 cadeiras desenhadas, em volta.
   mesaRedondaDeSeis: { papel: 'mesa', frente: LADOS_DO_OBJETO, lugares: 6 },
+  // Os móveis de imagem das 8 salas (20/12/2026) que sentam ou apoiam: o uso vem da curadoria (`doMovelDeImagem/`).
+  ...usosDosMoveisDasSalas(),
+}
+
+/** Só os móveis das 8 salas COM uso: quem não senta nem apoia fica fora da tabela, como os outros tipos. */
+function usosDosMoveisDasSalas(): Partial<Record<TipoMobilia, UsoDoObjeto>> {
+  const usos: Partial<Record<TipoMobilia, UsoDoObjeto>> = {}
+  for (const id of IDS_DOS_MOVEIS_DAS_SALAS) {
+    const uso = MOVEIS_DAS_SALAS[id].uso
+    if (uso !== undefined) usos[id] = uso
+  }
+  return usos
 }
 
 /** O uso do tipo, ou `undefined` quando ele não senta nem apoia (a maioria do catálogo). */

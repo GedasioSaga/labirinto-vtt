@@ -14,6 +14,7 @@
  * de `hex` mais perto em OKLab DENTRO da lista do lugar (madeira, aros,
  * cobertor...). Assim o mapa migra no desenho e o arquivo não é regravado.
  */
+import { porMovelDasSalas } from '../../lib/mobilia/doMovelDeImagem/todos'
 import type { TipoMobilia } from '../../lib/mobilia/tipos'
 import { PALETA_MEIO_TERMO, type TokenDaPaleta } from './paleta'
 
@@ -1010,13 +1011,9 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   relogioEmblema: [lugar('pedra', 'Pedra', PEDRAS, 'marmore'), lugar('ferragem', 'Ferragem', METAIS, 'latao')],
   sobradoDeArdosia: [lugar('telhado', 'Telhado', PEDRAS, 'ardosia'), lugar('parede', 'Parede', TECIDOS, 'azul')],
   tanqueDeVidro: [lugar('base', 'Base', METAIS, 'latao')],
-  // Os móveis de imagem da taverna, lote 1 (20/12/2026): a cor vem pintada no PNG do estúdio, não tinge por material.
-  prateleiraDeGarrafas: [],
-  bancoDeEncosto: [],
-  barrilNoCavalete: [],
-  lareiraDeCoifa: [],
-  lareiraCentral: [],
-  mesaRedondaDeSeis: [],
+  // Os móveis de imagem (20/12/2026, a taverna, lote 1, e as 8 salas): a cor vem pintada no PNG do estúdio, não tinge.
+  prateleiraDeGarrafas: [], bancoDeEncosto: [], barrilNoCavalete: [], lareiraDeCoifa: [], lareiraCentral: [], mesaRedondaDeSeis: [],
+  ...porMovelDasSalas(() => []),
 }
 
 /** [L, a, b] do OKLab: L de 0 (preto) a 1 (branco). */

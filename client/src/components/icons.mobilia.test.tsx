@@ -1,5 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import { ehMovelDasSalas } from '../lib/mobilia/doMovelDeImagem/todos'
+import { tipoDoGlifo } from '../lib/mobilia/moveisDeImagem'
 import { TIPOS_MOBILIA } from '../lib/mobilia/tipos'
 import { MobiliaIcon } from './icons'
 
@@ -14,8 +16,12 @@ describe('MobiliaIcon: um desenho para cada tipo de objeto', () => {
   })
 
   it('os 20 desenhos são diferentes entre si: a setinha não mostra dois objetos com o mesmo ícone', () => {
-    const desenhos = TIPOS_MOBILIA.map(tracos)
-    expect(new Set(desenhos).size).toBe(TIPOS_MOBILIA.length)
+    // Os 133 móveis de imagem das 8 salas (20/12/2026) ainda não têm ícone próprio: emprestam o de um parente (o
+    // `glifo` da curadoria), e o nome no menu os separa. Ícone próprio para eles fica para quando houver desenho.
+    const proprios = TIPOS_MOBILIA.filter((tipo) => !ehMovelDasSalas(tipo))
+    const desenhos = proprios.map(tracos)
+    expect(new Set(desenhos).size).toBe(proprios.length)
+    for (const tipo of TIPOS_MOBILIA.filter(ehMovelDasSalas)) expect(tracos(tipo), tipo).toBe(tracos(tipoDoGlifo(tipo)))
   })
 
   it('revisão da MT4: cada peça nova tem o traço que a separa da vizinha parecida no menu', () => {

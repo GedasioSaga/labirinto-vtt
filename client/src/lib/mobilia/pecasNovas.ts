@@ -14,6 +14,8 @@
  * Sem import de `types/map.ts` (o tipo vem de `tipos.ts`), para não criar ciclo.
  */
 import { ehConstrucao } from './construcoes'
+import { IDS_DOS_MOVEIS_DAS_SALAS } from './doMovelDeImagem/ids'
+import { porMovelDasSalas } from './doMovelDeImagem/todos'
 import { tracosDoMuroDeFogo } from './muroDeFogo'
 import { TIPOS_MOBILIA, type TipoMobilia } from './tipos'
 import { foiParaOCarimbo } from '../naturezaNoCarimbo'
@@ -132,8 +134,8 @@ export const PECAS_NOVAS = [
   'canhaoLongo', 'canhaoOrgao', 'cupulaBlindada', 'morteiroDeCerco', 'prateleiraDeCanos', 'bussolaDeAmpulheta',
   'bussolaDeEsfera', 'bussolaDePedestal', 'estanteDeBussolas', 'mesaDeCalibragem', 'mastroDeSinais', 'relogioEmblema',
   'sobradoDeArdosia', 'tanqueDeVidro',
-  // Os móveis de imagem da taverna, lote 1 (20/12/2026): PNG pronto do estúdio (`moveisDeImagem.ts`).
-  'prateleiraDeGarrafas', 'bancoDeEncosto', 'barrilNoCavalete', 'lareiraDeCoifa', 'lareiraCentral', 'mesaRedondaDeSeis',
+  // Os móveis de imagem (20/12/2026, PNG pronto do estúdio, `moveisDeImagem.ts`): a taverna, lote 1, e as 8 salas (geradas).
+  'prateleiraDeGarrafas', 'bancoDeEncosto', 'barrilNoCavalete', 'lareiraDeCoifa', 'lareiraCentral', 'mesaRedondaDeSeis', ...IDS_DOS_MOVEIS_DAS_SALAS,
 ] as const satisfies readonly TipoMobilia[]
 
 export type PecaNova = (typeof PECAS_NOVAS)[number]
@@ -909,15 +911,14 @@ export const FICHAS_DAS_PECAS_NOVAS: Readonly<Record<PecaNova, FichaDaPecaNova>>
   relogioEmblema: { rotulo: 'Relógio de fachada', artigo: 'um relógio de fachada', tamanho: { largura: 6, altura: 5 }, redonda: false },
   sobradoDeArdosia: { rotulo: 'Sobrado de telhado de ardósia', artigo: 'um sobrado de telhado de ardósia', tamanho: { largura: 5, altura: 4 }, redonda: false },
   tanqueDeVidro: { rotulo: 'Tanque de vidro', artigo: 'um tanque de vidro', tamanho: { largura: 2, altura: 2 }, redonda: true },
-  // Os móveis de imagem da taverna, lote 1 (20/12/2026). A pegada é a do `.json` do estúdio; os quatro primeiros
-  // encostam na parede pela beira de cima (`moveisDeImagem.ts`). A lareira central tem a borda de pedra 2 x 2 (o anel
-  // de lajes da imagem passa dela).
+  // Os móveis de imagem (20/12/2026, `moveisDeImagem.ts`): a pegada é a do `.json` do estúdio; a lareira central é 2 x 2.
   prateleiraDeGarrafas: { rotulo: 'Prateleira de garrafas', artigo: 'uma prateleira de garrafas', tamanho: { largura: 3, altura: 0.5 }, redonda: false },
   bancoDeEncosto: { rotulo: 'Banco de encosto alto', artigo: 'um banco de encosto alto', tamanho: { largura: 2, altura: 0.5 }, redonda: false },
   barrilNoCavalete: { rotulo: 'Barril no cavalete', artigo: 'um barril no cavalete', tamanho: { largura: 1.2, altura: 0.8 }, redonda: false },
   lareiraDeCoifa: { rotulo: 'Lareira de coifa', artigo: 'uma lareira de coifa', tamanho: { largura: 3, altura: 1.2 }, redonda: false },
   lareiraCentral: { rotulo: 'Lareira central', artigo: 'uma lareira central', tamanho: { largura: 2, altura: 2 }, redonda: true },
   mesaRedondaDeSeis: { rotulo: 'Mesa redonda de seis', artigo: 'uma mesa redonda de seis', tamanho: { largura: 2, altura: 2 }, redonda: true },
+  ...porMovelDasSalas(({ rotulo, artigo, tamanho, redonda }) => ({ rotulo, artigo, tamanho, redonda })),
 }
 
 /** Um valor por peça nova, lido da ficha (o nome, o artigo, o tamanho), para juntar às tabelas de `lib/mobilia.ts`. */
@@ -1439,12 +1440,10 @@ export function porPecaNova<T>(valor: (ficha: FichaDaPecaNova) => T): Readonly<R
     relogioEmblema: valor(f.relogioEmblema),
     sobradoDeArdosia: valor(f.sobradoDeArdosia),
     tanqueDeVidro: valor(f.tanqueDeVidro),
-    prateleiraDeGarrafas: valor(f.prateleiraDeGarrafas),
-    bancoDeEncosto: valor(f.bancoDeEncosto),
-    barrilNoCavalete: valor(f.barrilNoCavalete),
-    lareiraDeCoifa: valor(f.lareiraDeCoifa),
-    lareiraCentral: valor(f.lareiraCentral),
-    mesaRedondaDeSeis: valor(f.mesaRedondaDeSeis),
+    // Os móveis de imagem: a taverna, lote 1, e as 8 salas (a ficha delas é a de `doMovelDeImagem/`).
+    prateleiraDeGarrafas: valor(f.prateleiraDeGarrafas), bancoDeEncosto: valor(f.bancoDeEncosto), barrilNoCavalete: valor(f.barrilNoCavalete),
+    lareiraDeCoifa: valor(f.lareiraDeCoifa), lareiraCentral: valor(f.lareiraCentral), mesaRedondaDeSeis: valor(f.mesaRedondaDeSeis),
+    ...porMovelDasSalas((m) => valor(m)),
   }
 }
 
@@ -1566,8 +1565,8 @@ export const PECAS_NOVAS_PRONTAS: readonly PecaNova[] = [
   'canhaoLongo', 'canhaoOrgao', 'cupulaBlindada', 'morteiroDeCerco', 'prateleiraDeCanos', 'bussolaDeAmpulheta',
   'bussolaDeEsfera', 'bussolaDePedestal', 'estanteDeBussolas', 'mesaDeCalibragem', 'mastroDeSinais', 'relogioEmblema',
   'sobradoDeArdosia', 'tanqueDeVidro',
-  // Os móveis de imagem da taverna, lote 1 (20/12/2026): o desenho é o PNG do estúdio, não precisa de medida de pixel.
-  'prateleiraDeGarrafas', 'bancoDeEncosto', 'barrilNoCavalete', 'lareiraDeCoifa', 'lareiraCentral', 'mesaRedondaDeSeis',
+  // Os móveis de imagem (20/12/2026, a taverna, lote 1, e as 8 salas): o desenho é o PNG do estúdio, sem medida de pixel.
+  'prateleiraDeGarrafas', 'bancoDeEncosto', 'barrilNoCavalete', 'lareiraDeCoifa', 'lareiraCentral', 'mesaRedondaDeSeis', ...IDS_DOS_MOVEIS_DAS_SALAS,
   'fossoDeBrasas', 'fossoDoSalao', 'plataformaDeRitual', 'gargula', 'estatuaDeBesta', 'estatuaEncapuzada',
   'ponteDeCorrente', 'columbario', 'estradoEmMeiaLua', 'arcossolio', 'ponteDePedraQuebrada', 'ponteDeTabuasQuebrada',
   'calcadaSobreAgua', 'cabanaDeLajes', 'tanqueComBorda', 'piramideEmDegraus', 'topoDoTemplo', 'cascataEmDegraus',
@@ -1588,9 +1587,7 @@ export const PECAS_NOVAS_PRONTAS: readonly PecaNova[] = [
  */
 const DEPOIS_DE: Readonly<Partial<Record<TipoMobilia, readonly PecaNova[]>>> = {
   // A mesa posta (os Pratos) com as mesas, onde ela vai.
-  // Os móveis de imagem da taverna, lote 1 (20/12/2026), cada um com o parente: a mesa de seis com as mesas, a
-  // prateleira de garrafas com o armário, o banco de encosto com os assentos, as lareiras com a lareira e o barril no
-  // cavalete com o barril.
+  // Os móveis de imagem da taverna, lote 1 (20/12/2026), cada um com o parente (os das 8 salas vão pelo grupo).
   mesa: ['mesaQuadrada', 'mesaRedonda', 'pratos', 'mesaRedondaDeSeis'],
   // A cozinha fica junto do armário de cozinha, e o balcão com o aparador, o parente esticável dele.
   armario: ['fogao', 'geladeira', 'pia', 'privada', 'prateleiraDeGarrafas'],
@@ -5822,6 +5819,8 @@ function tracosDeFrente(tipo: PecaNova, largura: number, altura: number, variant
     case 'mesaRedondaDeSeis':
       // O tampo, com as cadeiras em volta.
       return aro(largura * 0.6, altura * 0.6)
+    default: // Os móveis de imagem das 8 salas (`doMovelDeImagem/`): o aro (redondo) ou a beira de cima e a frente.
+      return FICHAS_DAS_PECAS_NOVAS[tipo].redonda ? aro(largura * 0.8, altura * 0.8) : [linha(-hw, -hh * 0.4, hw), linha(-hw * 0.9, hh * 0.5, hw * 0.9)]
   }
 }
 

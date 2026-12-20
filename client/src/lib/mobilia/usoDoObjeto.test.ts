@@ -37,10 +37,20 @@ const DA_PARTE_1: ReadonlyArray<readonly [TipoMobilia, PapelDoUso, number | unde
   ['balcaoDeTaverna', 'balcao', 3],
 ]
 
-/** Os que entraram depois da parte 1: os móveis de imagem da taverna, lote 1 (20/12/2026). */
+/** Os que entraram depois da parte 1: os móveis de imagem da taverna, lote 1, e das 8 salas (20/12/2026). */
 const DEPOIS_DA_PARTE_1: ReadonlyArray<readonly [TipoMobilia, PapelDoUso, number | undefined]> = [
   ['bancoDeEncosto', 'assento', 2],
   ['mesaRedondaDeSeis', 'mesa', 6],
+  // Os móveis de imagem das 8 salas (20/12/2026, a curadoria de `scripts/importar-moveis-de-imagem.curadoria.cjs`).
+  ['bancoDeEncostoAltoV2', 'assento', 2], ['reservadoMedieval', 'mesa', 4],
+  ['cadeiraDeBalanco', 'assento', 1], ['mesaComTapete', 'mesa', undefined], ['mesaDeCentro', 'mesa', undefined],
+  ['dosselDoSenhor', 'assento', 1], ['sofaDeCanto', 'assento', 1],
+  ['penteadeiraComBanquinho', 'mesa', 1], ['ilhaDeCozinha', 'mesa', 2],
+  ['bancoDeSauna', 'assento', 2], ['bancoDeSaunaComBetula', 'assento', 2],
+  ['balcaoVitrine', 'balcao', undefined], ['balcaoVitrineB', 'balcao', undefined], ['balcaoDeSoda', 'balcao', undefined],
+  ['banquetaDeSoda', 'assento', 1], ['banquetaDeSodaMadeira', 'assento', 1],
+  ['barrilMesa', 'mesa', undefined], ['cadeiraDeBarril', 'assento', 1],
+  ['escrivaninhaAlta', 'mesa', 1],
 ]
 
 describe('a tabela de uso (C1)', () => {

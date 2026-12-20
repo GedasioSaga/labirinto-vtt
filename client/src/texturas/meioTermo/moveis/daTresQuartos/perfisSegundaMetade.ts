@@ -3,6 +3,7 @@
  * (11/12/2026) sem mudar nada, na ordem de sempre: do plano de arte por tema de 28/11/2026 ao fim. Tipo novo do
  * catálogo entra no fim desta tabela; sem perfil, `PERFIS` não compila.
  */
+import { porMovelDasSalas } from '../../../../lib/mobilia/doMovelDeImagem/todos'
 import type { TipoMobilia } from '../../../../lib/mobilia/tipos'
 import { G } from '../contexto'
 import { SOMBRA_DO_TAPETE } from '../tapete'
@@ -528,4 +529,6 @@ export const PERFIS_DA_SEGUNDA_METADE = {
   lareiraDeCoifa: { modo: 'derivado', espessura: 0 },
   lareiraCentral: { modo: 'derivado', espessura: 0 },
   mesaRedondaDeSeis: { modo: 'derivado', espessura: 0 },
+  // Os das 8 salas (20/12/2026, `lib/mobilia/doMovelDeImagem/`): chatos, pelo mesmo motivo.
+  ...porMovelDasSalas((): PerfilDoTresQuartos => ({ modo: 'derivado', espessura: 0 })),
 } satisfies Partial<Record<TipoMobilia, PerfilDoTresQuartos>>
