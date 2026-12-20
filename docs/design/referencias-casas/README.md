@@ -200,3 +200,16 @@ Arquivos novos:
 - 12 imagens `imagens/adega-*` em domínio público ou CC0, com atribuição em `imagens/ATRIBUICOES.md`.
 
 Ficaram só como link: Dyson Logos (livre com crédito, não CC0) e as fotos CC BY (Eberbach, Turnbull, Areny-Plandolit). Nenhuma foto livre de adega moderna climatizada (geladeira de vinho, bancada de degustação) nem planta medieval com móvel. A busca da Commons respondeu "too busy" e 429; as listas saíram das categorias e as baixas foram refeitas com pausa. Nenhuma página trouxe instrução para o agente.
+
+## Rodada 9 (oficina, 20/12)
+
+A última sala da lista do dono: a **oficina** (ferraria, carpintaria e marcenaria, tear, curtume leve, laboratório de alquimista, ateliê de oleiro e relojoeiro, garagem mecânica). Foram 36 imagens **abertas e vistas** (33 úteis):
+- 6 plantas ou mapas vistos de cima: 2 oficinas de Dyson Logos (o oleiro Rok e a *General Purpose Workshop & Store*), 3 folhas HABS de ferraria (Fugal e Fort Sam Houston) e 1 planta fora do assunto (Monroe Station).
+- 15 pinturas, gravuras e iluminuras, de c. 1425 a 1884: o *Hausbuch* de Mendel, Bruegel, Jost Amman, Khunrath, Decker, Wijck, Hilleström, Chalon, a *Encyclopédie*, Weigel, Van Gogh.
+- 15 fotos, de 1936 a 2013: as ferrarias HABS (Farley, Matlack, Baker-Booth, Guyn's Mill, Schulz), a carpintaria e a oficina de relógios dos Dominy (1940) e 4 garagens (Forbes, Thorne, 2 outras).
+
+Arquivos novos:
+- `oficina.md`: as referências `P1`-`P4`, `D1`-`D2`, `F01`-`F11`, `G1`-`G4` e `A01`-`A15` (§1); 4 arrumações (§2: ferraria de vila, oficina de banca, oficina de mestre e ateliê rico, garagem); o inventário (§3); 21 regras com número em casas do catálogo (§4), entre elas a forja de costas na parede longe da porta, o fole colado nela, a bigorna no cepo a 1 a 1,5 casa da boca com giro em 3 lados, a água ao alcance da bigorna, a banca de costas sob a janela e o meio livre; o catálogo contra as referências, com 16 objetos que faltam (§5); a densidade em 4 referências (§6).
+- 12 imagens `imagens/oficina-*` em domínio público ou CC0, com atribuição em `imagens/ATRIBUICOES.md`.
+
+Ficaram só como link: Dyson Logos (livre com crédito, não CC0) e a garagem CC BY-SA (Master Mechanics). Nenhuma planta de oficina com a forja desenhada além de Dyson, nenhuma garagem com elevador e nenhum tear em planta. A Wellcome Collection (alquimistas) é CC BY e não foi aberta. A busca da Commons foi feita com pausa entre os pedidos. Nenhuma página trouxe instrução para o agente.
