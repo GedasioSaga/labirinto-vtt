@@ -1,0 +1,166 @@
+import { it, vi } from 'vitest'
+import type { RegionPoint } from '../../types/map'
+import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
+import { ehMovelDoChao } from '../../lib/doMobilia/catalogo'
+import { usoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
+import { emPng, escrever, novaTela, type Tela } from '../../texturas/meioTermo/moveis/folhaDeContato.testkit'
+import { meiaDoCorpo } from '../posicaoValida'
+import { arranjarNaSala } from './casaInteira'
+import type { PecaPosta } from './colocacao'
+import { gradeDaSala } from './gradeDaSala'
+import { QUARTO } from './modelos/casa'
+import { GRADE_DE_PROVA, retangulo, salaDeProva } from './salasDeProva.fixture'
+import { variantesQueServem } from './variantes'
+
+/*
+ * A FOLHA DO DIAGNÓSTICO DA ARRUMAÇÃO DO QUARTO (20/12/2026): as 4 arrumações (linhas; a B e a D na riqueza média e
+ * na rica) nos 4 quartos do aceite (colunas), 1 semente, 1 porta embaixo, parede média. Cada peça é uma caixa na pegada
+ * de verdade com um traço grosso nas COSTAS (a cabeceira da cama, o encosto da cadeira, o fundo do móvel). Pulada sem a
+ * variável. De `client/`:
+ *   $env:FOLHA_DO_QUARTO='quarto-arrumacao-v1'; $env:FOLHA_SEMENTE='2'; rtk proxy npx vitest run src/regras/interior/folhaDaArrumacao.test.ts
+ * grava `docs/design/referencias-casas/diagnostico/<nome>.png`.
+ */
+
+type Cor = readonly [number, number, number]
+const PEDIDO: unknown = import.meta.env.FOLHA_DO_QUARTO
+const SEMENTE = Number(import.meta.env.FOLHA_SEMENTE ?? 2)
+const PASTA = '../docs/design/referencias-casas/diagnostico/'
+const PX = 40
+const MARGEM = 14
+const LEGENDA = 34
+const TITULO = 26
+const SALAS: readonly (readonly [number, number])[] = [
+  [4, 4],
+  [5, 4],
+  [6, 5],
+  [7, 6],
+]
+/** A variante de cada linha (a que tem a arrumação); no quarto menor que o mínimo dela, a base (tem as 4). */
+const LINHAS: readonly { readonly titulo: string; readonly epoca: Epoca; readonly padrao: PadraoDaZona; readonly variante: string }[] = [
+  { titulo: 'A CATRE NO CANTO - MEDIEVAL POBRE (Q3)', epoca: 'medieval', padrao: 'pobre', variante: 'catreEBau' },
+  { titulo: 'B DOSSEL - MEDIEVAL MEDIO (Q1)', epoca: 'medieval', padrao: 'medio', variante: 'casalComLareira' },
+  { titulo: 'B DOSSEL - MEDIEVAL RICO (Q4)', epoca: 'medieval', padrao: 'rico', variante: 'camaraDoNobre' },
+  { titulo: 'C FERRO POBRE - MODERNA POBRE (Q3)', epoca: 'moderno', padrao: 'pobre', variante: 'catreEBau' },
+  { titulo: 'D CASAL COM CRIADOS - MODERNA MEDIA (Q6)', epoca: 'moderno', padrao: 'medio', variante: 'casalModerno' },
+  { titulo: 'D CASAL COM CRIADOS - MODERNA RICA (BASE)', epoca: 'moderno', padrao: 'rico', variante: 'base' },
+]
+/** A largura mínima de uma coluna (a legenda cabe). */
+const COLUNA_MINIMA = 200
+const FUNDO: Cor = [250, 248, 242]
+const CHAO: Cor = [238, 230, 212]
+const GRADE: Cor = [222, 212, 192]
+const PAREDE: Cor = [40, 36, 34]
+const PORTA: Cor = [205, 50, 40]
+const TEXTO: Cor = [30, 30, 30]
+const CONTORNO: Cor = [60, 60, 60]
+const COSTAS: Cor = [20, 20, 20]
+const CAMAS = new Set(['catre', 'catreDesarrumado', 'camaDeTrapos', 'camaDeCaixotes', 'esteiraDePalha', 'beliche', 'camaDeCasal', 'camaDeDossel', 'berco'])
+const BAUS = new Set(['bau', 'bauDeFerro', 'caixa', 'trouxaDeRoupa', 'cofre'])
+const GUARDAS = new Set(['guardaRoupa', 'armario', 'armarioDeFerro', 'aparador', 'escrivaninha', 'estanteDeLivros', 'lavatorioComJarro', 'mesaComComputador'])
+
+/** O de chão que não é cama (o tapete): por baixo, meio transparente, sem costas. */
+const deChao = (p: PecaPosta): boolean => ehMovelDoChao(p.tipo) && !CAMAS.has(p.tipo)
+
+function cor(p: PecaPosta): Cor {
+  if (deChao(p)) return [226, 205, 160]
+  if (CAMAS.has(p.tipo)) return [104, 142, 200]
+  if (p.tipo === 'criadoMudo') return [160, 110, 190]
+  if (BAUS.has(p.tipo)) return [150, 100, 60]
+  if (p.tipo === 'lareira') return [232, 135, 50]
+  if (GUARDAS.has(p.tipo)) return [120, 126, 136]
+  if (usoDoObjeto(p.tipo)?.papel === 'assento') return [96, 168, 104]
+  return [170, 175, 182]
+}
+
+function pintar(t: Tela, x: number, y: number, c: Cor, alfa = 1): void {
+  if (x < 0 || y < 0 || x >= t.largura || y >= t.altura) return
+  const d = (y * t.largura + x) * 3
+  for (let k = 0; k < 3; k += 1) t.rgb[d + k] = Math.round(c[k] * alfa + t.rgb[d + k] * (1 - alfa))
+}
+
+function dentro(p: RegionPoint, poligono: readonly RegionPoint[]): boolean {
+  let d = false
+  for (let i = 0, j = poligono.length - 1; i < poligono.length; j = i, i += 1) {
+    const a = poligono[i]
+    const b = poligono[j]
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) d = !d
+  }
+  return d
+}
+
+function encher(t: Tela, poligono: readonly RegionPoint[], c: Cor, alfa = 1): void {
+  const xs = poligono.map((p) => p.x)
+  const ys = poligono.map((p) => p.y)
+  for (let y = Math.floor(Math.min(...ys)); y <= Math.ceil(Math.max(...ys)); y += 1)
+    for (let x = Math.floor(Math.min(...xs)); x <= Math.ceil(Math.max(...xs)); x += 1) if (dentro({ x: x + 0.5, y: y + 0.5 }, poligono)) pintar(t, x, y, c, alfa)
+}
+
+function linha(t: Tela, a: RegionPoint, b: RegionPoint, c: Cor, grossura: number): void {
+  const passos = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 2))
+  const meia = Math.floor(grossura / 2)
+  for (let k = 0; k <= passos; k += 1) {
+    const x = Math.round(a.x + ((b.x - a.x) * k) / passos)
+    const y = Math.round(a.y + ((b.y - a.y) * k) / passos)
+    for (let dy = -meia; dy < grossura - meia; dy += 1) for (let dx = -meia; dx < grossura - meia; dx += 1) pintar(t, x + dx, y + dy, c)
+  }
+}
+
+/** A fonte de bitmap só tem maiúsculas sem acento. */
+const semAcento = (texto: string): string => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
+
+/** Um quarto no quadro de (ox, oy): o chão com a grade, as peças (o de chão por baixo), as paredes e a legenda. */
+function quarto(t: Tela, ox: number, oy: number, w: number, h: number, l: (typeof LINHAS)[number]): void {
+  const { epoca, padrao } = l
+  const sala = salaDeProva({ nome: 'folha', pontos: retangulo(w, h), portas: [{ aresta: 2, casa: Math.floor(w / 2) }] }, { material: 'madeira', thickness: 'medium' })
+  const grade = gradeDaSala(sala.mapa, sala.salaId)
+  if (grade === null) throw new Error(`sem grade ${w}x${h}`)
+  const serve = variantesQueServem(grade, QUARTO, epoca, padrao).some((v) => v.id === l.variante)
+  const variante = serve ? l.variante : 'base'
+  const a = arranjarNaSala(grade, QUARTO, { semente: SEMENTE, epoca, padrao, variante })
+  const pontos = sala.mapa.regions[0].points
+  const x0 = Math.min(...pontos.map((p) => p.x))
+  const y0 = Math.min(...pontos.map((p) => p.y))
+  const k = PX / GRADE_DE_PROVA
+  const tela = (x: number, y: number): RegionPoint => ({ x: ox + (x - x0) * k, y: oy + (y - y0) * k })
+  encher(t, pontos.map((p) => tela(p.x, p.y)), CHAO)
+  for (let c = 1; c < w; c += 1) linha(t, { x: ox + c * PX, y: oy }, { x: ox + c * PX, y: oy + h * PX }, GRADE, 1)
+  for (let l = 1; l < h; l += 1) linha(t, { x: ox, y: oy + l * PX }, { x: ox + w * PX, y: oy + l * PX }, GRADE, 1)
+  const pecas = [...a.pecas].sort((p, q) => Number(deChao(q)) - Number(deChao(p)))
+  for (const p of pecas) {
+    const g = (p.giro * Math.PI) / 180
+    const [cs, sn] = [Math.cos(g), Math.sin(g)]
+    const canto = (dx: number, dy: number): RegionPoint => tela(p.x + dx * cs - dy * sn, p.y + dx * sn + dy * cs)
+    const [hw, hh] = [p.largura / 2, p.altura / 2]
+    const q = [canto(-hw, -hh), canto(hw, -hh), canto(hw, hh), canto(-hw, hh)]
+    encher(t, q, cor(p), deChao(p) ? 0.75 : 1)
+    for (let i = 0; i < 4; i += 1) linha(t, q[i], q[(i + 1) % 4], CONTORNO, 1)
+    // As costas (o norte do desenho): a cabeceira, o encosto, o fundo do móvel.
+    if (!deChao(p)) linha(t, q[0], q[1], COSTAS, 4)
+  }
+  for (const wl of sala.mapa.walls) {
+    const grossura = Math.max(2, Math.round(meiaDoCorpo(wl, GRADE_DE_PROVA) * 2 * k))
+    linha(t, tela(wl.x1, wl.y1), tela(wl.x2, wl.y2), wl.door === null ? PAREDE : PORTA, wl.door === null ? grossura : grossura + 2)
+  }
+  escrever(t, semAcento(`${w}x${h} ${a.pecas.length} pecas ${variante}`), ox, oy + h * PX + 8, 1, TEXTO)
+  escrever(t, semAcento(a.arrumacao ?? 'peca a peca'), ox, oy + h * PX + 20, 1, TEXTO)
+}
+
+const larguraDaColuna = (w: number): number => Math.max(w * PX, COLUNA_MINIMA) + 2 * MARGEM
+
+it.skipIf(typeof PEDIDO !== 'string')('grava a folha do diagnóstico da arrumação do quarto', async () => {
+  const largura = SALAS.reduce((s, [w]) => s + larguraDaColuna(w), 0) + MARGEM
+  const alturaDaLinha = TITULO + 6 * PX + LEGENDA + MARGEM
+  const t = novaTela(largura, LINHAS.length * alturaDaLinha + 2 * MARGEM + 20, FUNDO)
+  escrever(t, `QUARTO SEMENTE ${SEMENTE} - PORTA EM VERMELHO - TRACO PRETO = COSTAS / CABECEIRA`, MARGEM, MARGEM, 2, TEXTO)
+  LINHAS.forEach((l, i) => {
+    const oy = 2 * MARGEM + 20 + i * alturaDaLinha
+    escrever(t, l.titulo, MARGEM, oy, 2, TEXTO)
+    let ox = MARGEM
+    for (const [w, h] of SALAS) {
+      quarto(t, ox + MARGEM, oy + TITULO, w, h, l)
+      ox += larguraDaColuna(w)
+    }
+  })
+  const fs = await vi.importActual<{ writeFileSync(caminho: string, dados: Uint8Array): void }>('node:fs')
+  fs.writeFileSync(`${PASTA}${String(PEDIDO)}.png`, emPng(t))
+}, 120_000)
