@@ -1,6 +1,7 @@
-import { useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { TABELA_DOS_PADROES, valoresDaZona } from '../../regras/populacao/zonas'
 import { useAdventureStore } from '../../stores/adventureStore'
+import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import type { MudancaDaZona } from '../../stores/aventura/estadoDaPopulacao'
 import { PADROES_DA_ZONA, type PadraoDaZona } from '../../types/mapa/epoca'
 import { USOS_DA_ZONA, type Cidade, type UsoDaZona, type Zona } from '../../types/populacao'
@@ -12,6 +13,7 @@ import { CampoSel, CampoTexto } from '../grimorio/CampoTexto'
 import { Nota } from '../grimorio/Nota'
 import { ChevronDownIcon } from '../icons'
 import { GenteDaZona, OQueFazemDaZona } from './GenteDaZona'
+import { ZonaNestaCena } from './ZonaNestaCena'
 import { AVISO_DO_TETO_DE_ZONAS, DICA_DO_USO, NOME_DA_HORA, NOME_DO_FAZER, NOME_DO_PADRAO, NOME_DO_USO, SEM_ZONAS, ZONA_SEM_MORADORES, quantos, textoDaHora, textoDaSoma } from './rotulosDaPopulacao'
 
 const OPCOES_DO_USO = USOS_DA_ZONA.map((uso) => ({ valor: uso, rotulo: NOME_DO_USO[uso] }))
@@ -132,6 +134,7 @@ function CorpoDaZona({ cidade, zona, id }: { cidade: Cidade; zona: Zona; id: str
         ))}
       {zona.porHora !== undefined && <Nota ir={{ rotulo: 'Voltar à do uso', onClick: () => editar({ porHora: null }) }}>A % por hora é só desta zona.</Nota>}
       <GenteDaZona cidade={cidade} zona={zona} />
+      <ZonaNestaCena zona={zona} />
       <ApagarComConfirmacao
         rotulo="Apagar zona"
         pergunta={`Apagar ${nome}? ${comNome > 0 ? `Leva junto ${quantos(comNome, 'pessoa com nome', 'pessoas com nome')}. ` : ''}Dá para desfazer.`}
@@ -141,12 +144,19 @@ function CorpoDaZona({ cidade, zona, id }: { cidade: Cidade; zona: Zona; id: str
   )
 }
 
-function ZonaDaLista({ cidade, zona, aberta, onAlternar }: { cidade: Cidade; zona: Zona; aberta: boolean; onAlternar: () => void }) {
+function ZonaDaLista({ cidade, zona, aberta, focar, onAlternar }: { cidade: Cidade; zona: Zona; aberta: boolean; focar: boolean; onAlternar: () => void }) {
   const corpoId = useId()
+  const cabecalho = useRef<HTMLButtonElement>(null)
   const valores = valoresDaZona(zona)
+  // "Abrir na População" (fatia c): a zona pedida chega aberta, com o foco no cabeçalho e rolada até a vista.
+  useLayoutEffect(() => {
+    if (!focar) return
+    cabecalho.current?.focus()
+    cabecalho.current?.scrollIntoView({ block: 'nearest' })
+  }, [focar])
   return (
     <li className="pop-zona">
-      <button type="button" className="pop-zona__cab" aria-expanded={aberta} aria-controls={aberta ? corpoId : undefined} onClick={onAlternar}>
+      <button ref={cabecalho} type="button" className="pop-zona__cab" aria-expanded={aberta} aria-controls={aberta ? corpoId : undefined} onClick={onAlternar}>
         <span className="pop-ponto" style={{ background: corDoPadrao(zona.padrao) }} aria-hidden="true" />
         <span className="pop-zona__txt">
           <b>{zona.nome || NOME_DO_USO[zona.uso]}</b>
@@ -211,6 +221,15 @@ function NovaZona({ cidadeId }: { cidadeId: string }) {
  */
 export function ListaDasZonas({ cidade }: { cidade: Cidade }) {
   const [aberta, setAberta] = useState<string | null>(null)
+  const [focada, setFocada] = useState<string | null>(null)
+  const pedida = useLivroDoMestreStore((s) => s.zonaPedida)
+  // A zona pedida pela sala ("Abrir na População", fatia c): esta cidade a abre e limpa o pedido.
+  useEffect(() => {
+    if (pedida === null || !cidade.zonas.some((z) => z.id === pedida)) return
+    setAberta(pedida)
+    setFocada(pedida)
+    useLivroDoMestreStore.getState().zonaAtendida()
+  }, [pedida, cidade.zonas])
   const soma = cidade.zonas.reduce((total, z) => total + z.moradores, 0)
   return (
     <>
@@ -219,7 +238,17 @@ export function ListaDasZonas({ cidade }: { cidade: Cidade }) {
       ) : (
         <ul className="pop-zonas" aria-label={`Zonas de ${cidade.nome || 'a cidade'}`}>
           {cidade.zonas.map((zona) => (
-            <ZonaDaLista key={zona.id} cidade={cidade} zona={zona} aberta={aberta === zona.id} onAlternar={() => setAberta((atual) => (atual === zona.id ? null : zona.id))} />
+            <ZonaDaLista
+              key={zona.id}
+              cidade={cidade}
+              zona={zona}
+              aberta={aberta === zona.id}
+              focar={focada === zona.id}
+              onAlternar={() => {
+                setFocada(null)
+                setAberta((atual) => (atual === zona.id ? null : zona.id))
+              }}
+            />
           ))}
         </ul>
       )}

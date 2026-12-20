@@ -195,6 +195,16 @@ export function criarFatiaDaPopulacao(ctx: ContextoDaAventura) {
       return mudarACidade(cidadeId, (c) => ({ ...c, zonas: [...c.zonas, zona] })) ? id : null
     },
 
+    criarZonaLevada: (cidadeId, levada) => {
+      const cidade = get().adventure?.populacao?.cidades.find((c) => c.id === cidadeId)
+      if (cidade === undefined || cidade.zonas.length >= TETO_DE_ZONAS_DA_CIDADE) return null
+      const id = `z_${crypto.randomUUID()}`
+      const { nome, uso, padrao, moradores, ...gente } = levada
+      // Os moradores vêm da regra (a repartição ou a quantidade da área); a gente passa pelos limites do `editarZona`.
+      const zona = zonaMudada({ id, nome: nomeLimpo(nome), uso, padrao, moradores: Math.max(0, Math.round(moradores)) }, gente)
+      return mudarACidade(cidadeId, (c) => ({ ...c, zonas: [...c.zonas, zona] })) ? id : null
+    },
+
     editarZona: (cidadeId, zonaId, mudanca, chave) => mudarACidade(cidadeId, (c) => comZona(c, zonaId, (z) => zonaMudada(z, mudanca)), chave),
 
     apagarZona: (cidadeId, zonaId) =>

@@ -28,6 +28,24 @@ protótipo aprovado em `docs/design/imersao/populacao/`).
   que vale (o da zona ou o de fábrica de cada sala) e grava na zona ao mexer (`editarZona`; o arrasto junta pela `chave`
   `zona:<id>:<campo>`); "Voltar ao de cada sala" tira o campo (`null`). Os textos são os do cartão da sala
   (`gente/rotulosDaGente.ts`, um nome só) mais os de `rotulosDaPopulacao.ts`.
+- `ZonaNestaCena.tsx` (Cidade viva parte 6, fatia c, 20/12/2026), no corpo da zona depois da gente: "Nesta cena", as
+  salas da cena aberta que seguem a zona (lista "Salas de X nesta cena"), cada uma com "N na tela agora" (a mesma conta
+  do passo, `quantosAgoraNaSala` de `lib/vida/gente/area.ts`, com o teto dos moradores) e "Tirar" (`tirarAGente`, um
+  passo do Ctrl+Z do mapa); os lugares para sentar; "Assustar a zona nesta cena" (`assustarAArea` de cada sala) e
+  "Falo com aquele ali" (`gente/faloComAqueleAli.ts`; a aba que fecha desarma). Eram do cartão da sala.
+- "ABRIR NA POPULAÇÃO" (fatia c): o cartão da sala chama `abrirZonaNaPopulacao(zonaId)` (`stores/livroDoMestreStore.ts`,
+  campo `zonaPedida`); a página escolhe a cidade da zona e a `ListaDasZonas` abre a zona, põe o foco no cabeçalho e
+  chama `zonaAtendida()`.
+- A GENTE SEM ZONA (fatia d, 20/12/2026): `GenteSemZona.tsx` é a ficha "Gente sem zona nesta cena" (só aparece com
+  alguma): as áreas de antes da População (sem zona, ou com o id de uma zona que não existe mais), só leitura, cada uma
+  com "Levar para a População". `levarParaAPopulacao.ts` cria a zona nesta cidade com os mesmos valores
+  (`regras/populacao/levar.ts`, `criarZonaLevada` da store: um passo do desfazer da população) e aponta a área para ela
+  (`pintarZonaNasSalas`: um passo do mapa); qualquer metade desfeita deixa a sala com os mesmos valores. O cartão da
+  sala tem o mesmo botão e leva para a primeira cidade (`cidadeQueRecebe`); sem cidade, o botão fica cinza com o motivo.
+  DECISÃO do Claude: a zona criada É passo do desfazer da população (o plano §4 propunha "sem Ctrl+Z", mas isso
+  zeraria o histórico da aba).
+- O Senta da zona sem o campo mostra o das salas dela nesta cena quando é um só (`sentaDasSalasDaZona`): as salas que o
+  pincel cria nascem sentando, e a aba não pode dizer "desligado".
 - `CensoDaCidade.tsx`: "5.000 moradores · N com nome" e a lista de quem tem nome. O nome é derivado na hora
   (`pessoaDoCenso`), nunca lido do arquivo; o ofício é o do dia da consulta.
 - `rotulosDaPopulacao.ts`: os nomes dos 10 usos, 3 padrões e 2 épocas e as frases. O fazer e as horas vêm de
@@ -39,7 +57,12 @@ protótipo aprovado em `docs/design/imersao/populacao/`).
 - O desfazer da população é próprio. Com o foco na página (fora de campo de texto), Ctrl+Z e Ctrl+Y são dela: o evento
   para no `onKeyDown` da página, antes do atalho do mapa na janela. No campo de texto, o Ctrl+Z é do campo.
 - O "Achar" fica desligado, com o motivo escrito ("vem com o pincel de zona"), até a B4 dar à zona um lugar no mapa.
-- O "O que fazem" muda desde a fatia b da parte 6 (`MudancaDaZona.fazer`). A ficha "Gente de fundo" da sala ainda
-  edita a área e trava o fazer com zona (`components/gente/GenteDaSala.tsx`): a sala vira "Zona: X" na fatia c.
+- O "O que fazem" muda desde a fatia b da parte 6 (`MudancaDaZona.fazer`). Desde a fatia c a ficha "Gente de fundo" da
+  sala (`components/gente/GenteDaSala.tsx`) não edita nada: diz "Zona: X", "N pessoas agora · Passeia" e "Abrir na
+  População"; a sala sem gente diz para pintar com o pincel Zona; a área de antes diz "Gente sem zona" e "Levar".
 - Prova: `e2e/task-jornada-aba-populacao.spec.ts` (só cliques; confere o `adventure.json` que o Salvar gravou). Prints:
-  `docs/design/cidade-viva/b3-*.png`.
+  `docs/design/cidade-viva/b3-*.png`. Parte 6: `e2e/task-jornada-vila-de-dez.spec.ts` (o aceite da fatia c: a vila de
+  10, o pincel em 2 salas vazias, as duas com gente e nunca mais de 10 bonecos, o fazer mudado pela aba chega à sala),
+  `e2e/task-jornada-pincel-de-zona.spec.ts`, `e2e/prova-gente-de-fundo.spec.ts` e `e2e/prova-cidade-viva-senta.spec.ts`
+  (refeitas para o caminho da aba), `levarParaAPopulacao.test.ts` (o Levar pelas duas stores) e
+  `lib/mapFile.legacy.test.ts` (3 áreas sem zona gravam igual byte a byte). Prints: `docs/design/populacao/`.

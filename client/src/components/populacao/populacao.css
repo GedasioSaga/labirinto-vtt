@@ -109,3 +109,11 @@
 @media (hover: hover) and (pointer: fine) {
   .pop-zona__cab:hover { background: var(--lb-gr-hover); }
 }
+
+/* A zona nesta cena (parte 6, fatia c): as salas da cena aberta, cada uma com quantos aparecem e o "Tirar". */
+.pop-cena { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px dashed var(--lb-gr-filete-forte); }
+.pop-cena > .gr-bt { align-self: flex-start; }
+.pop-salas { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.pop-sala { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; min-height: 32px; padding: 2px 4px 2px 8px; border-radius: var(--lb-radius-sm); background: var(--lb-gr-campo); }
+.pop-sala__nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pop-sala__num { color: var(--lb-color-parchment-faint); font-size: var(--lb-font-size-sm); font-variant-numeric: tabular-nums; }

@@ -1,0 +1,100 @@
+/**
+ * A ZONA NESTA CENA na aba População (Cidade viva, parte 6, fatia c, 20/12/2026; PARTE-6 §2): as salas da cena aberta
+ * que seguem a zona, com quantos aparecem agora em cada uma (a mesma conta do passo, com o teto dos moradores), o
+ * "Tirar" de cada sala (a área sai do mapa, um passo do Ctrl+Z do mapa), "Assustar a zona nesta cena" e "Falo com
+ * aquele ali". Eram do cartão "Gente de fundo" da sala; o dono pediu tudo o que é gente na População.
+ *
+ * Só tela: as ações são do `mapStore` (`tirarAGente`) e do `vidaStore` (`assustarAArea`); a conta é de
+ * `lib/vida/gente/area.ts` (`quantosAgoraNaSala`) e `lib/vida/assentosDaCena.ts`.
+ */
+import { useEffect, useId } from 'react'
+import { assentosDaCena } from '../../lib/vida/assentosDaCena'
+import { efetivoDaArea, zonasDaCampanha } from '../../regras/populacao/efetivo'
+import { quantosAgoraNaSala } from '../../lib/vida/gente/area'
+import { periodoDaSessao, useAdventureStore } from '../../stores/adventureStore'
+import { useEscolhaNoMapaStore } from '../../stores/escolhaNoMapaStore'
+import { useMapStore } from '../../stores/mapStore'
+import { useToastStore } from '../../stores/toastStore'
+import { useVidaStore } from '../../stores/vidaStore'
+import type { Zona } from '../../types/populacao'
+import { armarOFalo, DONO_DO_FALO } from '../gente/faloComAqueleAli'
+import * as G from '../gente/rotulosDaGente'
+import { Botao } from '../grimorio/Botao'
+import { Nota } from '../grimorio/Nota'
+import * as R from './rotulosDaPopulacao'
+
+export function ZonaNestaCena({ zona }: { zona: Zona }) {
+  const tituloId = useId()
+  const sustoId = useId()
+  const gente = useMapStore((s) => s.map.gente)
+  const regions = useMapStore((s) => s.map.regions)
+  const map = useMapStore((s) => s.map)
+  const zonas = useAdventureStore((s) => zonasDaCampanha(s.adventure?.populacao))
+  const periodo = useAdventureStore((s) => periodoDaSessao(s))
+  const areas = (gente ?? []).filter((a) => a.zona === zona.id)
+  const nomeDaSala = (salaId: string) => regions.find((r) => r.id === salaId)?.room?.name?.trim() || R.SALA_SEM_NOME
+  const lugares = areas.reduce((soma, a) => soma + assentosDaCena(map, a.sala).length, 0)
+  const sustoLigado = areas.some((a) => efetivoDaArea(a, zonas).susto.ligado && efetivoDaArea(a, zonas).ligada)
+  const assustar = () => {
+    let correram = 0
+    for (const a of areas) correram += useVidaStore.getState().assustarAArea(a.id)
+    useToastStore.getState().push('info', G.correram(correram))
+  }
+  return (
+    <section className="pop-cena" aria-labelledby={tituloId}>
+      <h4 className="pop-subtitulo" id={tituloId}>
+        {R.NESTA_CENA}
+      </h4>
+      {areas.length === 0 ? (
+        <Nota>{R.NENHUMA_SALA_NESTA_CENA}</Nota>
+      ) : (
+        <>
+          <ul className="pop-salas" aria-label={R.salasDaZonaNestaCena(zona.nome)}>
+            {areas.map((a) => {
+              const nome = nomeDaSala(a.sala)
+              return (
+                <li key={a.id} className="pop-sala">
+                  <span className="pop-sala__nome">{nome}</span>
+                  <span className="pop-sala__num">{R.naTelaAgora(quantosAgoraNaSala(map, a.sala, periodo, zonas))}</span>
+                  <Botao variante="fantasma" tamanho="p" aria-label={R.tirarDaZona(nome)} onClick={() => useMapStore.getState().tirarAGente(a.id)}>
+                    {R.TIRAR}
+                  </Botao>
+                </li>
+              )
+            })}
+          </ul>
+          <Nota>{G.lugaresParaSentar(lugares)}</Nota>
+          <Botao variante="fantasma" tamanho="p" disabled={!sustoLigado} aria-describedby={sustoId} onClick={assustar}>
+            {R.ASSUSTAR_A_ZONA}
+          </Botao>
+          <p id={sustoId} className="gr-nota">
+            {G.DICA_DE_ASSUSTAR}
+          </p>
+          <BotaoDoFalo />
+        </>
+      )}
+    </section>
+  )
+}
+
+/** "Falo com aquele ali": arma o clique no mapa; a aba que fecha (ou outra zona aberta) desarma. */
+function BotaoDoFalo() {
+  const dicaId = useId()
+  const armado = useEscolhaNoMapaStore((s) => s.escolha?.dono === DONO_DO_FALO)
+  useEffect(
+    () => () => {
+      if (useEscolhaNoMapaStore.getState().escolha?.dono === DONO_DO_FALO) useEscolhaNoMapaStore.getState().desarmar()
+    },
+    [],
+  )
+  return (
+    <>
+      <Botao variante="fantasma" tamanho="p" aria-pressed={armado} aria-describedby={dicaId} onClick={() => (armado ? useEscolhaNoMapaStore.getState().desarmar() : armarOFalo())}>
+        {G.FALO_COM_AQUELE_ALI}
+      </Botao>
+      <p id={dicaId} className="gr-nota">
+        {G.DICA_DO_FALO}
+      </p>
+    </>
+  )
+}

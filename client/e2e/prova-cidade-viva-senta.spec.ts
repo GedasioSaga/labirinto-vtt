@@ -4,13 +4,15 @@
 // Caso 1, a taverna:
 //   1. Abre a cena com a taverna fechada (14 x 10 casas, porta fechada embaixo) e escolhe a sala com um clique.
 //   2. Mobiliar e o modelo Taverna: a sala ganha móveis.
-//   3. Gente de fundo, "Média" (24): a área nova nasce com "Senta nas cadeiras" ligado (volta 1 do conselho da V2).
+//   3. A gente pela aba População (Cidade viva, parte 6, fatia c, 20/12/2026: a sala não edita mais a gente): a cidade, a
+//      zona Taverna com "Gente por sala" Média (24) e o dia todo igual, e o pincel Zona num clique na sala. A área nova
+//      nasce com "Senta nas cadeiras" ligado (volta 1 do conselho da V2), e a zona, aberta na aba, diz isso.
 //   4. Em até 30 s, 30% dos lugares da sala ocupados ou 6 sentados, o que vier primeiro (`sentadoEm.fase === 'sentado'`).
 //   5. Página Cena, Camadas, "Ocultar Objetos": ninguém fica sentado no ar. A regra da C3 (`lib/vida/assentosDaCena.ts`
 //      e `lib/vida/gente/senta.ts`): o assento de objeto em camada oculta não conta, e quem estava nele levanta na hora.
 // Caso 2, a loja (volta 1 do conselho da V2, 18/12/2026: a Loja pronta não tinha assento e o Senta dizia "0 lugares"):
 //   1. A loja fechada (8 x 6 casas), Mobiliar e o modelo Loja.
-//   2. Gente de fundo, "Média", com o Senta ligado de nascença.
+//   2. A zona Loja pela aba População, Média, o pincel na sala; o Senta ligado de nascença.
 //   3. Em até 30 s, pelo menos 1 sentado, e o sentado olha para o balcão (o olhar lido do estado: `sentadoEm.olha`
 //      contra o rumo do ponto dele ao ponto do balcão mais perto).
 //
@@ -165,7 +167,10 @@ async function lerOsSentadosDaLoja(page: Page): Promise<SentadoNaLoja[]> {
   })
 }
 
-/** Abre a sala com um clique num canto vazio, mobilia pelo modelo e põe a gente Média. Devolve quantos lugares a sala tem. */
+/**
+ * Abre a sala com um clique num canto vazio, mobilia pelo modelo e põe a gente Média pela aba População (a zona com o
+ * nome da sala e o pincel Zona). Devolve quantos lugares a sala tem.
+ */
 async function mobiliarEPorGente(page: Page, s: Sala): Promise<number> {
   await abrirAventuraDeMentira(page, disco(s), s.aventura, s.regiao.toUpperCase())
   await pickTool(page, 'Selecionar')
@@ -178,11 +183,36 @@ async function mobiliarEPorGente(page: Page, s: Sala): Promise<number> {
   await livro.getByRole('radio', { name: s.nome, exact: true }).click()
   await expect.poll(() => quantosMoveis(page), { message: `o Mobiliar da ${s.nome} não pôs móveis` }).toBeGreaterThan(0)
 
-  // Gente de fundo, Média. O cartão diz quantos lugares a sala tem; a área nova nasce com o Senta ligado.
-  await livro.getByRole('button', { name: /^Gente de fundo/ }).click()
-  await livro.getByRole('button', { name: /^Média/ }).click()
-  await expect(livro.getByRole('radiogroup', { name: 'Quanta gente' }).getByRole('radio', { name: /^Média/ })).toHaveAttribute('aria-checked', 'true')
-  await expect(livro.getByRole('checkbox', { name: 'Senta nas cadeiras', exact: true }), 'a área nova nasce com o Senta ligado').toBeChecked()
+  // A cidade e a zona pela aba População: Média por sala, o dia todo igual.
+  await livro.getByRole('tab', { name: 'População', exact: true }).click()
+  await page.getByRole('button', { name: 'Nova cidade', exact: true }).click()
+  const cidadeNova = page.getByRole('form', { name: 'Cidade nova', exact: true })
+  await cidadeNova.getByRole('textbox', { name: 'Nome', exact: true }).fill('Vila da Senta')
+  await cidadeNova.getByRole('button', { name: 'Criar cidade', exact: true }).click()
+  const zonaNova = page.getByRole('form', { name: 'Zona nova', exact: true })
+  await zonaNova.getByRole('textbox', { name: 'Nome', exact: true }).fill(s.nome)
+  await zonaNova.getByRole('button', { name: 'Criar zona', exact: true }).click()
+  await livro.getByRole('listitem').filter({ hasText: s.nome }).getByRole('button', { expanded: false }).first().click()
+  await livro.getByRole('radiogroup', { name: 'Gente por sala', exact: true }).getByRole('radio', { name: /^Média/ }).click()
+  await livro.getByRole('switch', { name: 'Muda com a hora', exact: true }).click()
+  await expect(livro.getByRole('switch', { name: 'Muda com a hora', exact: true })).toHaveAttribute('aria-checked', 'false')
+
+  // O pincel Zona num clique no canto da sala mobiliada: a sala sem gente ganha a gente da zona.
+  await pickTool(page, 'Zona')
+  await abrirPaginaDoLivro(page, 'Ficha')
+  await livro.getByRole('combobox', { name: 'Zona do pincel', exact: true }).selectOption({ label: `${s.nome} · médio` })
+  await page.mouse.click(canto.x, canto.y)
+  await expect(livro.getByText('1 sala desta cena segue esta zona.', { exact: true })).toBeVisible()
+
+  // Na aba, a zona aberta: o Senta ligado (a área nova nasce sentando) e quantos lugares a sala tem. (O canto da sala
+  // mobiliada pode ter um móvel: um clique ali escolheria o móvel, então a zona se abre pela aba.)
+  await pickTool(page, 'Selecionar')
+  await livro.getByRole('tab', { name: 'População', exact: true }).click()
+  const zonaDaSala = livro.getByRole('listitem').filter({ hasText: s.nome })
+  await expect(zonaDaSala.first()).toBeVisible()
+  const sentaDaZona = livro.getByRole('switch', { name: 'Senta nas cadeiras', exact: true })
+  if (!(await sentaDaZona.isVisible())) await zonaDaSala.getByRole('button', { expanded: false }).first().click()
+  await expect(livro.getByRole('switch', { name: 'Senta nas cadeiras', exact: true }), 'a área nova nasce com o Senta ligado').toHaveAttribute('aria-checked', 'true')
   const lugares = livro.getByText(/^[1-9]\d* lugar(es)? para sentar nesta sala/)
   await expect(lugares, `a ${s.nome} mobiliada não tem lugar para sentar`).toBeVisible()
   const quantos = Number(/^(\d+)/.exec((await lugares.textContent()) ?? '')?.[1] ?? '0')

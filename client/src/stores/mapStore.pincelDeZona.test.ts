@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
 import type { MapData, Region } from '../types/map'
+import { QUANTIDADE_DO_NIVEL, SENTA_LIGADO } from '../types/mapa/genteDeFundo'
 import { useMapStore } from './mapStore'
 
 /**
  * O PINCEL DE ZONA (Cidade viva, B4): a pincelada sobre 2 salas é UM passo do Ctrl+Z, e o desfazer devolve as duas ao
- * que eram; a sala sem gente é recusada (volta para a dica) e a sala só aponta para a zona pelo id.
+ * que eram; a sala com gente só aponta para a zona pelo id, e desde a parte 6 (fatia c) a sala sem gente ganha a área
+ * da zona na mesma pincelada (Média, com o Senta ligado).
  */
 const GRADE = 50
 
@@ -25,21 +27,22 @@ function mapa(): MapData {
 }
 
 describe('o pincel de zona na store do mapa', () => {
-  it('a pincelada sobre 2 salas é 1 passo; o desfazer devolve as 2; a sala sem gente é recusada', () => {
+  it('a pincelada sobre 3 salas é 1 passo; a sala sem gente ganha a área da zona; o desfazer devolve as 3', () => {
     useMapStore.getState().loadMap(mapa())
     const antes = useMapStore.getState().map.gente
     const passos = useMapStore.getState().past.length
 
-    const semGente = useMapStore.getState().pintarZonaNasSalas(['cais', 'armazem', 'beco', 'cais'], 'z-porto')
-    expect(semGente).toEqual(['beco'])
+    const novas = useMapStore.getState().pintarZonaNasSalas(['cais', 'armazem', 'beco', 'cais'], 'z-porto')
+    expect(novas).toEqual(['beco'])
     expect(useMapStore.getState().past.length).toBe(passos + 1)
     const depois = useMapStore.getState().map.gente ?? []
-    expect(depois.map((a) => a.zona)).toEqual(['z-porto', 'z-porto'])
+    expect(depois.map((a) => a.zona)).toEqual(['z-porto', 'z-porto', 'z-porto'])
     // Só o id: o que a área já tinha fica guardado (volta no "Só esta área").
     expect(depois[0]).toEqual({ id: 'g-cais', sala: 'cais', quantidade: 24, fazer: 'assiste', zona: 'z-porto' })
+    expect(depois[2]).toEqual({ id: 'gente-beco-1', sala: 'beco', quantidade: QUANTIDADE_DO_NIVEL.media, zona: 'z-porto', senta: { ...SENTA_LIGADO } })
 
     // A mesma pincelada de novo não gasta passo.
-    useMapStore.getState().pintarZonaNasSalas(['cais', 'armazem'], 'z-porto')
+    useMapStore.getState().pintarZonaNasSalas(['cais', 'armazem', 'beco'], 'z-porto')
     expect(useMapStore.getState().past.length).toBe(passos + 1)
 
     useMapStore.getState().undo()

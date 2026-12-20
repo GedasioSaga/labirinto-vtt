@@ -31,8 +31,9 @@ export interface AcoesDaGente {
   /** "Falo com aquele ali": o figurante vira uma ficha no mesmo lugar. Devolve se a ficha nasceu. */
   faloComAqueleAli: (e: FiguranteQueViraFicha) => boolean
   /**
-   * O PINCEL DE ZONA (Cidade viva, B4): a pincelada inteira (todas as salas tocadas) é UM passo do Ctrl+Z. Cada sala com
-   * gente passa a apontar para a zona; devolve as salas tocadas sem gente (recusadas, para a dica).
+   * O PINCEL DE ZONA (Cidade viva, B4): a pincelada inteira (todas as salas tocadas) é UM passo do Ctrl+Z. Cada sala
+   * passa a apontar para a zona; desde a parte 6, fatia c, a sala sem gente ganha a área no mesmo passo. Devolve as
+   * salas que ganharam gente agora (para o aviso).
    */
   pintarZonaNasSalas: (salaIds: readonly string[], zonaId: string) => string[]
   /** "Só esta área": a área solta da zona (um passo do Ctrl+Z). */
@@ -56,13 +57,13 @@ export function criarFatiaDaGente(ctx: ContextoDaStore) {
       return ctx.get().map !== antes
     },
     pintarZonaNasSalas: (salaIds: readonly string[], zonaId: string) => {
-      let semGente: string[] = []
+      let novas: string[] = []
       ctx.passoSeMudou((map) => {
         const feito = comZonaNasSalas(map, salaIds, zonaId)
-        semGente = feito.semGente
+        novas = feito.novas
         return feito.map
       })
-      return semGente
+      return novas
     },
     soltarDaZona: (areaId: string) => {
       ctx.passoSeMudou((map) => semZonaNaArea(map, areaId))

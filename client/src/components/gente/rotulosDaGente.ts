@@ -1,16 +1,14 @@
 /**
- * Os TEXTOS DA GENTE DE FUNDO (rotina de NPC, R1.1, R1.2 e R1.4): o painel da sala, o "Falo com aquele ali" e a
- * legenda do mapa. Arquivo próprio, fora do `labels.ts`.
+ * Os TEXTOS DA GENTE DE FUNDO (rotina de NPC, R1.1, R1.2 e R1.4): o "Falo com aquele ali", a legenda do mapa e os nomes
+ * que a aba População usa (desde a parte 6, fatia c, a sala não edita a gente: os textos do painel antigo saíram).
+ * Arquivo próprio, fora do `labels.ts`.
  */
 import type { FazerDaGente, NivelDaGente } from '../../types/mapa/genteDeFundo'
-import type { LugarDaGente } from '../../types/mapa/vida'
 import { NOME_DA_HORA } from '../vida/rotulosDaVida'
 
 /** O nome da hora é um só, o da vida (`components/vida/rotulosDaVida.ts`). */
 export { NOME_DA_HORA }
 
-export const DICA_SEM_GENTE = 'Gente que anda pela sala, sem ficha. Ninguém nasce à vista dos jogadores: chegam andando.'
-export const ROTULO_DO_NIVEL = 'Quanta gente'
 export const NOME_DO_NIVEL: Readonly<Record<NivelDaGente, string>> = { pouca: 'Pouca', media: 'Média', cheia: 'Cheia' }
 export const ROTULO_DO_FAZER = 'O que fazem'
 export const NOME_DO_FAZER: Readonly<Record<FazerDaGente, string>> = { passeia: 'Passeia', assiste: 'Assiste', trabalha: 'Trabalha', fila: 'Faz fila' }
@@ -21,24 +19,9 @@ export const DICA_DO_FAZER: Readonly<Record<FazerDaGente, string>> = {
   fila: 'Fazem fila no balcão da sala.',
 }
 export const LIGADA = 'Gente andando'
-export const ASSUSTAR = 'Assustar'
 export const DICA_DE_ASSUSTAR = 'Correm para longe do meio da sala e voltam aos poucos.'
 export const FALO_COM_AQUELE_ALI = 'Falo com aquele ali'
 export const DICA_DO_FALO = 'Clique num figurante no mapa: ele vira ficha no mesmo lugar, com nome e dia.'
-export const TIRAR_A_GENTE = 'Tirar a gente'
-export const AJUSTES = 'Ajustes'
-export const POR_HORA = 'Muda com a hora'
-export const ROUPA_DO_LUGAR = 'Roupa do lugar'
-export const LUGAR_DO_MAPA = 'Pelo mapa'
-export const NOME_DO_LUGAR: Readonly<Record<LugarDaGente, string>> = {
-  cidade: 'Cidade',
-  porto: 'Porto',
-  oficina: 'Oficina',
-  templo: 'Templo',
-  militar: 'Quartel',
-  castelo: 'Castelo',
-  campo: 'Campo',
-}
 export const BALANCO = 'Balanço ao andar'
 export const FORCA = 'Força'
 export const SUSTO = 'Foge com barulho'
@@ -47,11 +30,6 @@ export const VOLTA = 'Volta em'
 /** "24 pessoas · Passeia": o resumo da ficha fechada. */
 export function resumoDaGente(quantos: number, fazer: FazerDaGente): string {
   return `${quantos} ${quantos === 1 ? 'pessoa' : 'pessoas'} · ${NOME_DO_FAZER[fazer]}`
-}
-
-/** "Agora, de Tarde: 14". */
-export function agoraNaHora(hora: 'dia' | 'tarde' | 'noite', quantos: number): string {
-  return `Agora, de ${NOME_DA_HORA[hora]}: ${quantos}`
 }
 
 export const AVISO_DO_FALO = 'Clique no figurante com quem quer falar'

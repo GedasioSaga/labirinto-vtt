@@ -3,6 +3,8 @@ import { serializeMap, deserializeMap } from './mapFile'
 import { createEmptyMap } from './mapFactory'
 import { measureDistance } from './measurement'
 import legacyMapJson from './__fixtures__/legacy-map.json'
+import { zonasDaCampanha } from '../regras/populacao/efetivo'
+import { mapaComAsZonas } from './vida/gente/area'
 
 /**
  * Fixture congelada: `legacy-map.json` é cópia byte-a-byte de um map.json
@@ -165,5 +167,33 @@ describe('deserializeMap — migração de mapa legado (fixture real)', () => {
       for (const chave of ['predios', 'predio', 'zona', 'censo', 'populacao']) expect(salvo).not.toContain(`"${chave}"`)
     }
     expect(JSON.parse(serializeMap(deserializeMap(JSON.stringify({ ...legacyMapJson, continente: true }))))).toMatchObject({ continente: true })
+  })
+
+  it('Cidade viva, parte 6 (fatia d): a cena com 3 áreas de gente SEM zona abre e grava igual byte a byte, e a cópia do passo com a População aberta não muda o mapa', () => {
+    const gente = [
+      { id: 'g-r1', sala: 'r1', quantidade: 24 },
+      {
+        id: 'g-r8',
+        sala: 'r8',
+        quantidade: 40,
+        ligada: false,
+        fazer: 'trabalha',
+        porHora: { ligada: true, dia: 90, tarde: 30, noite: 5 },
+        senta: { ligado: true, chance: 30, quantos: 50, minS: 10, maxS: 40 },
+        susto: { ligado: false, volta: 120 },
+        balanco: { ligado: true, forca: 1.4 },
+        roupaDoLugar: { ligada: true, lugar: 'porto' },
+      },
+      { id: 'g-r15', sala: 'r15', quantidade: 12, fazer: 'fila', roupaDoLugar: { ligada: false } },
+    ]
+    const salvo = serializeMap(deserializeMap(JSON.stringify({ ...legacyMapJson, gente })))
+    expect(serializeMap(deserializeMap(salvo)), 'a segunda gravação é igual à primeira').toBe(salvo)
+    expect(JSON.parse(salvo).gente, 'as 3 áreas voltam como foram escritas').toEqual(gente)
+    expect(salvo).not.toContain('"zona"')
+    // O passo lê uma cópia com as zonas da campanha (`mapaComAsZonas`): o mapa aberto e o arquivo ficam como estavam.
+    const aberto = deserializeMap(salvo)
+    const zonas = zonasDaCampanha({ sessao: 1, cidades: [{ id: 'c1', nome: 'Vila', semente: 's', epoca: 'medieval', moradores: 10, zonas: [{ id: 'z1', nome: 'Centro', uso: 'moradia', padrao: 'medio', moradores: 10 }], consultados: [], cenas: [] }] })
+    expect(mapaComAsZonas(aberto, zonas).gente?.map((a) => a.quantidade), 'sem zona, nenhum teto').toEqual([24, 40, 12])
+    expect(serializeMap(aberto)).toBe(salvo)
   })
 })

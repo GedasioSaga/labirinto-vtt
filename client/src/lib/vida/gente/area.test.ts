@@ -10,7 +10,9 @@ import { mulberry32 } from '../../dados3d/acaso'
 import { ficha, parede, sala } from '../../perigoPlanta.fixture'
 import { createEmptyMap } from '../../mapFactory'
 import { type Figurante, PASSO_DA_VIDA_MS } from '../tipos'
-import { quantosNaHora } from './area'
+import { mapaComAsZonas, quantosNaHora, repartirNoTeto } from './area'
+import { zonasDaCampanha } from '../../../regras/populacao/efetivo'
+import type { PopulacaoDaCampanha, Zona } from '../../../types/populacao'
 import { vistaDosJogadores } from './aVista'
 import { passoDaGente } from './passo'
 
@@ -81,5 +83,34 @@ describe('a área de gente', () => {
     expect(daNoite.length).toBeLessThanOrEqual(vistosAntes.length + 2)
     expect(daNoite.length).toBeLessThan(figurantes.length)
     for (const id of vistosAntes) expect(daNoite.some((f) => f.id === id)).toBe(true)
+  })
+})
+
+/**
+ * O TETO DOS MORADORES (Cidade viva, parte 6, fatia c): as salas de uma zona numa cena somam no máximo os moradores
+ * dela; a sala que pede menos devolve a sobra às outras. A área sem zona fica como sempre.
+ */
+describe('o teto dos moradores da zona', () => {
+  it('reparte os moradores pelas salas sem passar do pedido de nenhuma nem da soma', () => {
+    expect(repartirNoTeto([24, 24], 10)).toEqual([5, 5])
+    expect(repartirNoTeto([3, 24], 10)).toEqual([3, 7])
+    expect(repartirNoTeto([24, 24, 24], 10)).toEqual([4, 3, 3])
+    expect(repartirNoTeto([2, 3], 10)).toEqual([2, 3])
+    expect(repartirNoTeto([0, 24], 10)).toEqual([0, 10])
+    expect(repartirNoTeto([24, 24], 0)).toEqual([0, 0])
+  })
+
+  it('a vila de 10 com 2 salas Média na zona mostra no máximo 10; a sala sem zona fica com os 40 dela', () => {
+    const zona: Zona = { id: 'z-centro', nome: 'Centro', uso: 'moradia', padrao: 'medio', moradores: 10 }
+    const populacao: PopulacaoDaCampanha = { sessao: 1, cidades: [{ id: 'c1', nome: 'Vila', semente: 's', epoca: 'medieval', moradores: 10, zonas: [zona], consultados: [], cenas: [] }] }
+    const mapa = tresSalas([
+      { id: 'g1', sala: 'pouca', quantidade: QUANTIDADE_DO_NIVEL.media, zona: 'z-centro' },
+      { id: 'g2', sala: 'media', quantidade: QUANTIDADE_DO_NIVEL.media, zona: 'z-centro' },
+      { id: 'g3', sala: 'cheia', quantidade: QUANTIDADE_DO_NIVEL.cheia },
+    ])
+    const copia = mapaComAsZonas(mapa, zonasDaCampanha(populacao)).gente ?? []
+    expect(copia.map((a) => a.quantidade)).toEqual([5, 5, QUANTIDADE_DO_NIVEL.cheia])
+    // O mapa de verdade não muda: o teto vale só na cópia do passo.
+    expect(mapa.gente?.map((a) => a.quantidade)).toEqual([QUANTIDADE_DO_NIVEL.media, QUANTIDADE_DO_NIVEL.media, QUANTIDADE_DO_NIVEL.cheia])
   })
 })

@@ -57,8 +57,16 @@ interface LivroDoMestreState {
    * cada gesto que puxa a página (selecionar, armar, trocar de página, "+ Token").
    */
   subFicha: { item: string; cartao: string } | null
+  /**
+   * A zona que a aba População deve abrir (Cidade viva, parte 6, fatia c): o "Abrir na População" da sala grava o id; a
+   * aba escolhe a cidade dela, abre a zona e limpa (`zonaAtendida`). `null` = nada pedido.
+   */
+  zonaPedida: string | null
   /** Abre a página pedida e tira a página de dentro da lombada, se estava recolhida. */
   abrirPagina: (pagina: PaginaDoMestre, animada?: boolean) => void
+  /** "Abrir na População": a página População, aberta, com a zona pedida. */
+  abrirZonaNaPopulacao: (zonaId: string) => void
+  zonaAtendida: () => void
   setRecolhido: (recolhido: boolean) => void
   /** O "+ Token": a página Ficha, aberta, com o campo do nome. */
   abrirNovoToken: () => void
@@ -73,7 +81,10 @@ export const useLivroDoMestreStore = create<LivroDoMestreState>((set) => ({
   novoTokenAberto: false,
   trocaAnimada: false,
   subFicha: null,
+  zonaPedida: null,
   abrirPagina: (pagina, animada = false) => set({ pagina, recolhido: false, trocaAnimada: animada, subFicha: null }),
+  abrirZonaNaPopulacao: (zonaId) => set({ pagina: 'populacao', recolhido: false, trocaAnimada: false, subFicha: null, zonaPedida: zonaId }),
+  zonaAtendida: () => set({ zonaPedida: null }),
   setRecolhido: (recolhido) => set({ recolhido }),
   abrirNovoToken: () => set({ pagina: 'ficha', recolhido: false, novoTokenAberto: true, trocaAnimada: false, subFicha: null }),
   fecharNovoToken: () => set({ novoTokenAberto: false }),

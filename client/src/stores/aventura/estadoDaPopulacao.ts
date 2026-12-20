@@ -18,6 +18,7 @@ import type { FazerDaGente, GenteNaHora, SentaDaGente, SustoDaGente } from '../.
 import type { BalancoDaGente } from '../../types/mapa/vida'
 import type { PopulacaoDaCampanha, UsoDaZona } from '../../types/populacao'
 import type { EnderecoDaPessoa, ResultadoDaConsulta } from '../../regras/populacao/censo'
+import type { ZonaLevada } from '../../regras/populacao/levar'
 
 /** Uma foto da população num passo do desfazer; `null` = a aventura sem a chave `populacao`. */
 export type FotoDaPopulacao = PopulacaoDaCampanha | null
@@ -93,6 +94,12 @@ export interface EstadoDaPopulacao {
   apagarCidade: (cidadeId: string) => boolean
   /** Cria a zona e devolve o id; `null` = cidade que não existe ou o teto de zonas. */
   criarZona: (cidadeId: string, zona: ZonaNova) => string | null
+  /**
+   * "Levar para a População" (parte 6, fatia d): cria a zona já com a gente da área de antes (`zonaDaAreaLevada` de
+   * `regras/populacao/levar.ts`) e devolve o id. Um passo do desfazer da população, como `criarZona`; os números
+   * passam pelos mesmos limites do `editarZona`. `null` = cidade que não existe ou o teto de zonas.
+   */
+  criarZonaLevada: (cidadeId: string, zona: ZonaLevada) => string | null
   /**
    * Muda o nome, o uso, o padrão, a % por hora ou a gente da zona (o fazer, a lotação, o liga, o senta, o susto e o
    * balanço, parte 6, fatia b). `false` = zona que não existe ou nada mudou (sem passo).

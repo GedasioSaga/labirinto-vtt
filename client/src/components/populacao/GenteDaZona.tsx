@@ -5,13 +5,16 @@
  * fábrica de cada sala) e grava na zona ao mexer; "Voltar ao de cada sala" tira o campo. Cada efeito liga e desliga, com
  * valor. Cada mudança é um passo do desfazer da população; o arrasto de um deslizante é um passo só (a `chave`).
  *
- * Só tela: a regra é `regras/populacao/efetivo.ts` e `genteDaZona.ts`; a ação, `editarZona` da store. A ficha da sala
- * (`components/gente/GenteDaSala.tsx`) não muda nesta fatia (é a fatia c).
+ * Só tela: a regra é `regras/populacao/efetivo.ts` e `genteDaZona.ts`; a ação, `editarZona` da store. Desde a fatia c a
+ * sala só mostra a zona (`components/gente/GenteDaSala.tsx`), e o Senta sem campo na zona mostra o das salas dela nesta
+ * cena quando é um só (as que o pincel criou nascem sentando).
  */
 import { useId } from 'react'
 import { valoresDaZona } from '../../regras/populacao/zonas'
 import { useAdventureStore } from '../../stores/adventureStore'
 import type { MudancaDaZona } from '../../stores/aventura/estadoDaPopulacao'
+import { useMapStore } from '../../stores/mapStore'
+import type { MapData } from '../../types/map'
 import {
   FAZERES_DA_GENTE,
   NIVEIS_DA_GENTE,
@@ -19,6 +22,7 @@ import {
   QUANTIDADE_DO_NIVEL,
   SENTA_DA_GENTE_PADRAO,
   SENTA_LIGADO,
+  type SentaDaGente,
   SUSTO_DA_GENTE_PADRAO,
   TEMPO_MAXIMO_SENTADO_S,
   TEMPO_MINIMO_SENTADO_S,
@@ -97,14 +101,26 @@ function GentePorSala({ cidade, zona, editar }: { cidade: Cidade; zona: Zona; ed
   )
 }
 
+/**
+ * O Senta de cada sala da zona nesta cena, quando é um só: todas as áreas da zona com o Senta ligado dão o da primeira
+ * (o que vale nelas sem o campo na zona); sem área, ou com alguma sem sentar, `undefined` (a tela mostra o de fábrica).
+ */
+function sentaDasSalasDaZona(gente: MapData['gente'], zonaId: string): Readonly<SentaDaGente> | undefined {
+  const areas = (gente ?? []).filter((a) => a.zona === zonaId)
+  const primeira = areas[0]?.senta
+  return primeira !== undefined && areas.every((a) => a.senta?.ligado === true) ? primeira : undefined
+}
+
 /** O Senta da zona: ligado, a chance, quantos ao mesmo tempo e o tempo sentado (os do cartão da sala, um nome só). */
 function SentaDaZona({ zona, editar }: { zona: Zona; editar: Editar }) {
   const tempoId = useId()
-  const senta = zona.senta ?? SENTA_DA_GENTE_PADRAO
+  // Sem o campo na zona, vale o de cada sala: as que o pincel criou nascem sentando (fatia c), e a tela diz isso.
+  const dasSalas = useMapStore((s) => sentaDasSalasDaZona(s.map.gente, zona.id))
+  const senta = zona.senta ?? dasSalas ?? SENTA_DA_GENTE_PADRAO
   const chave = (qual: string) => `zona:${zona.id}:senta-${qual}`
   return (
     <>
-      <CampoLiga rotulo={G.SENTA} ligado={senta.ligado} onChange={(ligado) => editar({ senta: zona.senta === undefined ? { ...SENTA_LIGADO, ligado } : { ...senta, ligado } })} />
+      <CampoLiga rotulo={G.SENTA} ligado={senta.ligado} onChange={(ligado) => editar({ senta: zona.senta === undefined && dasSalas === undefined ? { ...SENTA_LIGADO, ligado } : { ...senta, ligado } })} />
       {senta.ligado && (
         <>
           <CampoFaixa rotulo={G.chanceDeSentar(senta.chance)} valor={senta.chance} min={0} max={100} passo={PASSO_DA_CHANCE} formatar={porcento} onChange={(chance) => editar({ senta: { ...senta, chance } }, chave('chance'))} />

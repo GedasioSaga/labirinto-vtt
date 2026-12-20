@@ -108,3 +108,48 @@ export function textoDaHora(hora: Readonly<GenteNaHora>): string {
 export function textoDaSoma(somaDasZonas: number, totalDaCidade: number): string {
   return `As zonas somam ${somaDasZonas.toLocaleString('pt-BR')}; a cidade tem ${totalDaCidade.toLocaleString('pt-BR')}.`
 }
+
+// A ZONA NESTA CENA (parte 6, fatia c): as salas da cena aberta que seguem a zona e o que era do cartão da sala.
+export const NESTA_CENA = 'Nesta cena'
+export const NENHUMA_SALA_NESTA_CENA = 'Nenhuma sala desta cena segue esta zona. Pinte as salas com o pincel Zona (Sala › Zona): a sala vazia ganha a gente da zona.'
+export const SALA_SEM_NOME = 'Sala sem nome'
+export const TIRAR = 'Tirar'
+export const ASSUSTAR_A_ZONA = 'Assustar a zona nesta cena'
+
+/** O nome da lista: "Salas de Centro nesta cena". */
+export function salasDaZonaNestaCena(nomeDaZona: string): string {
+  return `Salas de ${nomeDaZona || 'a zona'} nesta cena`
+}
+
+/** "5 na tela agora": a mesma conta do passo, com a hora e o teto dos moradores. */
+export function naTelaAgora(n: number): string {
+  return `${n.toLocaleString('pt-BR')} na tela agora`
+}
+
+/** O nome do "Tirar" para quem lê a tela: "Tirar Praça da zona (a gente sai)". */
+export function tirarDaZona(nomeDaSala: string): string {
+  return `Tirar ${nomeDaSala} da zona (a gente sai da sala)`
+}
+
+// A GENTE SEM ZONA (parte 6, fatia d): a área de antes, só leitura, e o "Levar para a População".
+export const GENTE_SEM_ZONA = 'Gente sem zona nesta cena'
+export const LEVAR = 'Levar para a População'
+export const DICA_DO_LEVAR = 'Cria uma zona nesta cidade com os mesmos valores da sala (quanta gente, o que fazem, as horas, o senta e o susto) e liga a sala a ela. Nada muda na tela.'
+export const NAO_LEVOU = 'Não deu para levar: a cidade chegou ao teto de zonas.'
+export const SEM_CIDADE_PARA_LEVAR = 'Crie a cidade na aba População para levar esta sala.'
+
+/** O resumo do bloco: "2 salas: Taverna 40, Praça 24". */
+export function resumoSemZona(salas: readonly { nome: string; quantidade: number }[]): string {
+  const lista = salas.map((s) => `${s.nome} ${s.quantidade.toLocaleString('pt-BR')}`).join(', ')
+  return `${quantos(salas.length, 'sala', 'salas')}: ${lista}`
+}
+
+/** O nome do botão para quem lê a tela: "Levar Taverna para a População". */
+export function levarASala(nomeDaSala: string): string {
+  return `Levar ${nomeDaSala} para a População`
+}
+
+/** O aviso depois do Levar. */
+export function levouParaAPopulacao(nomeDaZona: string, nomeDaCidade: string): string {
+  return `A zona ${nomeDaZona} nasceu em ${nomeDaCidade || 'a cidade'} com os mesmos valores. Ctrl+Z no mapa solta a sala; na aba, tira a zona.`
+}

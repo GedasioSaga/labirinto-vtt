@@ -17,6 +17,7 @@ import { FolhaDoLivro, TituloDaPagina } from '../livro/FolhaDoLivro'
 import { IconeDoLivro } from '../livro/icones'
 import type { PaginaExtraDoMestre } from '../livro/LivroDoMestre'
 import { CensoDaCidade } from './CensoDaCidade'
+import { GenteSemZona } from './GenteSemZona'
 import { ApagarComConfirmacao, CampoDoNome, ListaDasZonas } from './ListaDasZonas'
 import {
   AVISO_DO_TETO_DE_CIDADES,
@@ -186,6 +187,13 @@ function ConteudoDaPopulacao() {
   const temHistorico = useAdventureStore((s) => podeDesfazerPopulacao(s) || podeRefazerPopulacao(s))
   const [escolhida, setEscolhida] = useState<string | null>(null)
   const [criando, setCriando] = useState(false)
+  // "Abrir na População" (parte 6, fatia c): a cidade da zona pedida vira a escolhida; a lista das zonas a abre.
+  const pedida = useLivroDoMestreStore((state) => state.zonaPedida)
+  const daPedida = pedida === null ? undefined : cidades.find((c) => c.zonas.some((z) => z.id === pedida))
+  if (daPedida !== undefined && (daPedida.id !== escolhida || criando)) {
+    setEscolhida(daPedida.id)
+    setCriando(false)
+  }
   const cidade = cidades.find((c) => c.id === escolhida) ?? cidades[0]
   const criada = (id: string) => {
     setEscolhida(id)
@@ -233,6 +241,7 @@ function ConteudoDaPopulacao() {
           <FichaDaPagina id="pop-zonas" titulo="Zonas" icone="chao" padrao resumo={quantos(cidade.zonas.length, 'zona', 'zonas')}>
             <ListaDasZonas key={cidade.id} cidade={cidade} />
           </FichaDaPagina>
+          <GenteSemZona cidade={cidade} />
           <FichaDaPagina id="pop-censo" titulo="Censo" icone="grupo" padrao resumo={`${quantosComNome(cidade)} com nome`}>
             <CensoDaCidade cidade={cidade} />
           </FichaDaPagina>

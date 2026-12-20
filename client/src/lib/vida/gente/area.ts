@@ -11,6 +11,7 @@ import {
   type NivelDaGente,
   QUANTIDADE_DO_NIVEL,
   SENTA_DA_GENTE_PADRAO,
+  SENTA_LIGADO,
   type SentaDaGente,
   SUSTO_DA_GENTE_PADRAO,
   type SustoDaGente,
@@ -104,22 +105,23 @@ export function semArea(map: MapData, areaId: string): MapData {
   return semCampo
 }
 
-/** O resultado do PINCEL DE ZONA: o mapa (o mesmo, se nada mudou) e as salas tocadas sem área de gente. */
+/** O resultado do PINCEL DE ZONA: o mapa (o mesmo, se nada mudou) e as salas tocadas que ganharam gente agora. */
 export interface ZonaNasSalas {
   map: MapData
-  /** As salas tocadas que não têm gente: a ferramenta recusa e diz "ponha a gente primeiro". */
-  semGente: string[]
+  /** As salas tocadas que não tinham gente e ganharam a área da zona nesta pincelada. */
+  novas: string[]
 }
 
 /**
- * O PINCEL DE ZONA (Cidade viva, B4): cada sala tocada que tem área de gente passa a apontar para a zona (`zona` = o
- * id; nada da zona é copiado). A sala sem gente é recusada (volta em `semGente`): criar a área por ela mudaria a cena
- * sem o mestre pedir. Sala repetida conta uma vez; a área que já aponta para a zona fica igual.
+ * O PINCEL DE ZONA (Cidade viva, B4; desde a parte 6, fatia c, 20/12/2026): cada sala tocada passa a apontar para a
+ * zona (`zona` = o id; nada da zona é copiado). A sala SEM gente ganha a área nesta mesma pincelada (decisão 2 do dono,
+ * PARTE-6 §8: "o pincel cria a gente na sala vazia"), com a quantidade de fábrica (Média, `quantidadeNova`; vale só se
+ * a zona não tiver lotação) e o Senta ligado, como a área que o cartão punha. Até a fatia c ela era recusada, e o dono
+ * pintou salas vazias sem ver nada acontecer. A região que não é Sala fica de fora. Sala repetida conta uma vez; a área
+ * que já aponta para a zona fica igual.
  */
-export function comZonaNasSalas(map: MapData, salaIds: readonly string[], zonaId: string): ZonaNasSalas {
+export function comZonaNasSalas(map: MapData, salaIds: readonly string[], zonaId: string, quantidadeNova: number = QUANTIDADE_DO_NIVEL.media): ZonaNasSalas {
   const tocadas = new Set(salaIds)
-  const semGente: string[] = []
-  for (const salaId of tocadas) if (areaDaSala(map, salaId) === null) semGente.push(salaId)
   const gente = map.gente ?? []
   let mudou = false
   const depois = gente.map((a) => {
@@ -127,7 +129,15 @@ export function comZonaNasSalas(map: MapData, salaIds: readonly string[], zonaId
     mudou = true
     return { ...a, zona: zonaId }
   })
-  return { map: mudou ? { ...map, gente: depois } : map, semGente }
+  const novas: string[] = []
+  const criadas: AreaDeGente[] = []
+  for (const salaId of tocadas) {
+    if (areaDaSala(map, salaId) !== null || !map.regions.some((r) => r.id === salaId && r.room !== undefined)) continue
+    novas.push(salaId)
+    criadas.push({ id: idDaAreaNova({ gente: [...depois, ...criadas] }, salaId), sala: salaId, quantidade: quantidadeNova, zona: zonaId, senta: { ...SENTA_LIGADO } })
+  }
+  if (!mudou && criadas.length === 0) return { map, novas }
+  return { map: { ...map, gente: [...depois, ...criadas] }, novas }
 }
 
 /** "Só esta área": a área solta da zona e volta aos valores dela (os de antes da zona, que nunca foram apagados). */
@@ -142,10 +152,67 @@ export function semZonaNaArea(map: MapData, areaId: string): MapData {
 const mapasComZonas = new WeakMap<object, { zonas: ZonasDaCampanha; gente: AreaDeGente[] }>()
 
 /**
+ * O TETO DOS MORADORES (Cidade viva, parte 6, fatia c; PARTE-6 §3): reparte os `moradores` de uma zona pelas salas dela
+ * numa cena. Cada sala pede a lotação dela (`pedidos`, na ordem das áreas no mapa); os moradores vão por igual às salas
+ * que ainda pedem, e a que pede menos que a parte fica com o que pede e devolve a sobra às outras. Nenhuma passa do que
+ * pediu e a soma nunca passa dos moradores; a sobra de 1 em 1 vai às primeiras. Mesmos pedidos, mesma repartição.
+ * Ex.: a vila de 10 com 2 salas Média (24, 24) dá 5 e 5; com uma Pouca de 3 e uma Média, 3 e 7.
+ */
+export function repartirNoTeto(pedidos: readonly number[], moradores: number): number[] {
+  const salas = pedidos.map((pedido) => ({ pedido: Math.max(0, Math.floor(pedido)), dado: 0 }))
+  let resta = Math.max(0, Math.floor(moradores))
+  let abertas = salas.filter((s) => s.pedido > 0)
+  while (abertas.length > 0 && resta > 0) {
+    const parte = Math.floor(resta / abertas.length)
+    const satisfeitas = abertas.filter((s) => s.pedido - s.dado <= parte)
+    if (satisfeitas.length === 0) {
+      let sobra = resta - parte * abertas.length
+      for (const s of abertas) {
+        const extra = sobra > 0 ? 1 : 0
+        s.dado += parte + extra
+        sobra -= extra
+      }
+      break
+    }
+    for (const s of satisfeitas) {
+      resta -= s.pedido - s.dado
+      s.dado = s.pedido
+    }
+    abertas = abertas.filter((s) => s.dado < s.pedido)
+  }
+  return salas.map((s) => s.dado)
+}
+
+/** Cada área com zona leva, na cópia, a sua parte dos moradores da zona (`repartirNoTeto`); a desligada não pede. */
+function comTetoDosMoradores(efetivas: AreaDeGente[], zonas: ZonasDaCampanha): AreaDeGente[] {
+  const porZona = new Map<string, number[]>()
+  efetivas.forEach((a, i) => {
+    // A área desligada não põe ninguém na tela: fica fora da conta e com a quantidade dela (o cartão ainda a mostra).
+    if (a.zona === undefined || !zonas.has(a.zona) || a.ligada === false) return
+    const lista = porZona.get(a.zona) ?? []
+    lista.push(i)
+    porZona.set(a.zona, lista)
+  })
+  const comTeto = [...efetivas]
+  for (const [zonaId, indices] of porZona) {
+    const moradores = zonas.get(zonaId)?.zona.moradores ?? 0
+    const pedidos = indices.map((i) => comTeto[i]?.quantidade ?? 0)
+    const partes = repartirNoTeto(pedidos, moradores)
+    indices.forEach((i, k) => {
+      const a = comTeto[i]
+      if (a !== undefined) comTeto[i] = { ...a, quantidade: partes[k] ?? 0 }
+    })
+  }
+  return comTeto
+}
+
+/**
  * O mapa que o PASSO da gente lê (`stores/vidaStore.ts`): cada área com zona leva, só nesta cópia, o que vale agora
  * (`efetivoDaArea`): o que fazem, a % por hora e, desde a parte 6 (fatia b), a lotação, o liga, o senta, o susto e o
- * balanço da zona. Nunca vai ao arquivo nem ao Ctrl+Z: o mapa de verdade segue só com o id. Sem área com zona que
- * exista, o MESMO mapa (o passo de sempre). Guardado por `gente` e `zonas`. O teto dos moradores é da fatia c.
+ * balanço da zona; desde a fatia c, a lotação passa pelo TETO dos moradores (as salas da zona nesta cena somam no máximo
+ * os moradores dela: a vila de 10 nunca mostra 40). O `passo.ts` não muda: ele só lê a quantidade desta cópia. Nunca vai
+ * ao arquivo nem ao Ctrl+Z: o mapa de verdade segue só com o id. Sem área com zona que exista, o MESMO mapa (o passo de
+ * sempre). Guardado por `gente` e `zonas`.
  */
 export function mapaComAsZonas(map: MapData, zonas: ZonasDaCampanha): MapData {
   const gente = map.gente
@@ -157,8 +224,19 @@ export function mapaComAsZonas(map: MapData, zonas: ZonasDaCampanha): MapData {
     const e = efetivoDaArea(a, zonas)
     return { ...a, quantidade: e.quantidade, ligada: e.ligada, fazer: e.fazer, porHora: { ...e.porHora }, senta: { ...e.senta }, susto: { ...e.susto }, balanco: { ...e.balanco } }
   })
-  mapasComZonas.set(gente, { zonas, gente: efetivas })
-  return { ...map, gente: efetivas }
+  const comTeto = comTetoDosMoradores(efetivas, zonas)
+  mapasComZonas.set(gente, { zonas, gente: comTeto })
+  return { ...map, gente: comTeto }
+}
+
+/**
+ * Quantos a sala mostra agora: a MESMA conta do passo (a cópia `mapaComAsZonas`, com a zona e o teto dos moradores, e a
+ * % da hora). O cartão da sala e a aba População dizem este número; sem área ou desligada, 0.
+ */
+export function quantosAgoraNaSala(map: MapData, salaId: string, periodo: Periodo, zonas: ZonasDaCampanha): number {
+  const area = areaDaSala(mapaComAsZonas(map, zonas), salaId)
+  if (area === null || area.ligada === false) return 0
+  return quantosNaHora(area, periodo)
 }
 
 /**

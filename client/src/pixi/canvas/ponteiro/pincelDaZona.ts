@@ -11,12 +11,13 @@ import type { ContextoDoPonteiro } from './contexto'
 /**
  * O PINCEL DE ZONA no mapa do mestre (Cidade viva, B4): o aperto começa a pincelada, cada sala que o ponteiro toca entra
  * nela (a mais de dentro no ponto, no piso em edição) e o soltar aplica tudo num passo só do Ctrl+Z
- * (`pintarZonaNasSalas`, `stores/mapa/fatiaDaGente.ts`). Durante o arrasto só o rascunho muda: verde na sala com gente,
- * vermelho apagado na sala sem gente (que a pincelada recusa). Ao soltar, o rascunho mostra as salas desta cena que
- * seguem a zona escolhida, até o próximo gesto ou a troca de ferramenta.
+ * (`pintarZonaNasSalas`, `stores/mapa/fatiaDaGente.ts`). Durante o arrasto só o rascunho muda: verde na sala com gente
+ * e verde mais claro na sala sem gente, que ganha a área da zona ao soltar (parte 6, fatia c, 20/12/2026; até ali ela
+ * era recusada em vermelho, e o dono pintou salas vazias sem ver gente nenhuma). Ao soltar, o rascunho mostra as salas
+ * desta cena que seguem a zona escolhida, até o próximo gesto ou a troca de ferramenta.
  */
 
-const RASCUNHO = { corDaZona: 0x3f8f6a, alfaDaZona: 0.32, corDaRecusa: 0x8a2f2f, alfaDaRecusa: 0.25, contorno: 2 } as const
+const RASCUNHO = { corDaZona: 0x3f8f6a, alfaDaZona: 0.32, alfaDaNova: 0.16, contorno: 2 } as const
 
 type ContextoDoPincel = Pick<ContextoDoPonteiro, 'gesto' | 'draftGraphics' | 'doPisoEmEdicao'>
 
@@ -32,8 +33,8 @@ function pintarSalas(ctx: ContextoDoPincel, map: MapData, salaIds: readonly stri
     if (sala === undefined || sala.points.length < 3) continue
     const comGente = areaDaSala(map, id) !== null
     g.poly(sala.points.flatMap((p) => [p.x, p.y]))
-    g.fill({ color: comGente ? RASCUNHO.corDaZona : RASCUNHO.corDaRecusa, alpha: comGente ? RASCUNHO.alfaDaZona : RASCUNHO.alfaDaRecusa })
-    g.stroke({ color: comGente ? RASCUNHO.corDaZona : RASCUNHO.corDaRecusa, width: RASCUNHO.contorno })
+    g.fill({ color: RASCUNHO.corDaZona, alpha: comGente ? RASCUNHO.alfaDaZona : RASCUNHO.alfaDaNova })
+    g.stroke({ color: RASCUNHO.corDaZona, width: RASCUNHO.contorno })
   }
 }
 
@@ -82,8 +83,8 @@ export function soltarPincelDaZona(ctx: ContextoDoPincel, ponto: RegionPoint | n
   if (tocadas.length > 0 && zonaId === null) {
     useToastStore.getState().push('info', 'Escolha uma zona no painel antes de pintar.')
   } else if (tocadas.length > 0 && zonaId !== null) {
-    const semGente = useMapStore.getState().pintarZonaNasSalas(tocadas, zonaId)
-    if (semGente.length > 0) useToastStore.getState().push('info', semGente.length === 1 ? 'Esta sala não tem gente; ponha a gente primeiro.' : `${semGente.length} salas não têm gente; ponha a gente primeiro.`)
+    const novas = useMapStore.getState().pintarZonaNasSalas(tocadas, zonaId)
+    if (novas.length > 0) useToastStore.getState().push('info', novas.length === 1 ? 'A sala ganhou a gente da zona. Ctrl+Z desfaz.' : `${novas.length} salas ganharam a gente da zona. Ctrl+Z desfaz.`)
   }
   rascunharZona(ctx)
 }

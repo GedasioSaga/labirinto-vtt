@@ -1,7 +1,10 @@
 // A GENTE DE FUNDO (rotina de NPC, R1.1, R1.2 e R1.4): a jornada do mestre SÓ POR CLIQUES, sem setState.
-//   1. Selecionar + clique no pátio: a ficha "Gente de fundo" da Sala; "Média" põe 24 figurantes, e eles andam.
-//   2. "Falo com aquele ali" e um clique num figurante do mapa: ele vira ficha no mesmo lugar.
-//   3. "Tirar a gente": a área sai do mapa e a gente some.
+// Refeita na Cidade viva, parte 6, fatia c (20/12/2026): a gente se comanda pela aba População, não pela sala.
+//   1. Aba População: a cidade e a zona Pátio, "Gente por sala" Média e a hora desligada (o dia todo igual); o pincel
+//      Zona num clique no pátio vazio põe 24 figurantes, e eles andam.
+//   2. A sala diz "Zona: Pátio · médio" e "Abrir na População"; na aba, "Falo com aquele ali" e um clique num figurante
+//      do mapa: ele vira ficha no mesmo lugar.
+//   3. "Tirar" a sala da zona, na aba: a área sai do mapa e a gente some.
 // O mapa e a gente são LIDOS do mestre (só leitura, nunca escrita). A régua da tela sai da FOTO, como nas outras jornadas.
 //
 // COMO RODAR (Vite numa porta própria, sem HMR):
@@ -115,7 +118,7 @@ async function lerAGente(mestre: Page): Promise<{ areas: number; quantidade: num
   })
 }
 
-test('o mestre põe gente Média no pátio, ela anda, um figurante vira ficha e "Tirar a gente" leva o resto', async ({ page: mestre }) => {
+test('o mestre põe gente Média no pátio pela População, ela anda, um figurante vira ficha e "Tirar" leva o resto', async ({ page: mestre }) => {
   test.setTimeout(240_000)
   mestre.setDefaultTimeout(15_000)
   mestre.setDefaultNavigationTimeout(180_000)
@@ -124,18 +127,42 @@ test('o mestre põe gente Média no pátio, ela anda, um figurante vira ficha e 
   const regua = await medirRegua(mestre)
   const naTela = (p: Ponto): Ponto => ({ x: regua.ox + p.x * regua.escala, y: regua.oy + p.y * regua.escala })
 
-  // 1. A Sala: clique no meio do pátio, ficha "Gente de fundo", "Média".
-  await mestre.mouse.click(naTela(MEIO).x, naTela(MEIO).y)
+  // 1. A cidade e a zona pela aba População: Média por sala, o dia todo igual; o pincel Zona num clique no pátio vazio.
   const livro = mestre.getByRole('complementary', { name: 'Livro do mestre' })
-  await livro.getByRole('button', { name: /^Gente de fundo/ }).click()
-  await livro.getByRole('button', { name: /^Média/ }).click()
-  await expect(livro.getByRole('radiogroup', { name: 'Quanta gente' }).getByRole('radio', { name: /^Média/ })).toHaveAttribute('aria-checked', 'true')
+  await livro.getByRole('tab', { name: 'População', exact: true }).click()
+  await mestre.getByRole('button', { name: 'Nova cidade', exact: true }).click()
+  const cidadeNova = mestre.getByRole('form', { name: 'Cidade nova', exact: true })
+  await cidadeNova.getByRole('textbox', { name: 'Nome', exact: true }).fill('Vila da Gente')
+  await cidadeNova.getByRole('button', { name: 'Criar cidade', exact: true }).click()
+  const zonaNova = mestre.getByRole('form', { name: 'Zona nova', exact: true })
+  await zonaNova.getByRole('textbox', { name: 'Nome', exact: true }).fill('Pátio')
+  await zonaNova.getByRole('button', { name: 'Criar zona', exact: true }).click()
+  await livro.getByRole('listitem').filter({ hasText: 'Pátio' }).getByRole('button', { expanded: false }).first().click()
+  await livro.getByRole('radiogroup', { name: 'Gente por sala', exact: true }).getByRole('radio', { name: /^Média/ }).click()
+  await livro.getByRole('switch', { name: 'Muda com a hora', exact: true }).click()
+  await expect(livro.getByRole('switch', { name: 'Muda com a hora', exact: true })).toHaveAttribute('aria-checked', 'false')
+  await pickTool(mestre, 'Zona')
+  await livro.getByRole('tab', { name: 'Ficha', exact: true }).click()
+  await livro.getByRole('combobox', { name: 'Zona do pincel', exact: true }).selectOption({ label: 'Pátio · médio' })
+  await mestre.mouse.click(naTela(MEIO).x, naTela(MEIO).y)
+  await expect(livro.getByText('1 sala desta cena segue esta zona.', { exact: true })).toBeVisible()
   await expect.poll(async () => (await lerAGente(mestre)).figurantes.length, { message: 'Média deveria pôr 24 figurantes no pátio', timeout: ESPERA }).toBe(24)
   expect((await lerAGente(mestre)).quantidade).toBe(24)
   const antes = new Map((await lerAGente(mestre)).figurantes.map((f) => [f.id, f]))
   await expect
     .poll(async () => (await lerAGente(mestre)).figurantes.filter((f) => { const a = antes.get(f.id); return a !== undefined && Math.hypot(a.x - f.x, a.y - f.y) > GRID / 2 }).length, { message: 'a gente deveria andar', timeout: ESPERA })
     .toBeGreaterThan(5)
+
+  // A sala só diz a zona e leva à aba.
+  await pickTool(mestre, 'Selecionar')
+  await mestre.mouse.click(naTela(MEIO).x, naTela(MEIO).y)
+  await livro.getByRole('tab', { name: 'Ficha', exact: true }).click()
+  const fichaDaGente = livro.getByRole('button', { name: /^Gente de fundo/ })
+  if ((await fichaDaGente.getAttribute('aria-expanded')) !== 'true') await fichaDaGente.click()
+  const zonaNaSala = livro.getByRole('group', { name: 'Zona: Pátio · médio', exact: true })
+  await expect(zonaNaSala.getByText(/^24 pessoas agora · /)).toBeVisible()
+  await zonaNaSala.getByRole('button', { name: 'Abrir na População', exact: true }).click()
+  await expect(livro.getByRole('tab', { name: 'População', exact: true })).toHaveAttribute('aria-selected', 'true')
 
   // 2. "Falo com aquele ali" e o clique num figurante: ele vira ficha.
   await livro.getByRole('button', { name: 'Falo com aquele ali' }).click()
@@ -155,8 +182,14 @@ test('o mestre põe gente Média no pátio, ela anda, um figurante vira ficha e 
   expect(nova, 'a ficha nova tem nome de gente').toMatch(/^(Moça do cesto|Homem do chapéu|Rapaz da feira|Senhora do xale|Moço do balde|Menina da trança|Velho do cachimbo)/)
   await expect(mestre.getByRole('status').filter({ hasText: 'Clique no figurante com quem quer falar' })).toHaveCount(0)
 
-  // 3. "Tirar a gente": a área sai e a gente some; a ficha nova fica.
-  await livro.getByRole('button', { name: 'Tirar a gente' }).click()
+  // 3. "Tirar" a sala da zona, na aba: a área sai e a gente some; a ficha nova fica. A ficha nova veio selecionada e o
+  // livro foi à página Ficha: volta à População e, se a zona fechou, abre de novo.
+  await livro.getByRole('tab', { name: 'População', exact: true }).click()
+  const tirar = livro.getByRole('button', { name: 'Tirar Pátio da zona (a gente sai da sala)', exact: true })
+  const zonaDoPatio = livro.getByRole('listitem').filter({ hasText: 'Pátio' })
+  await expect(zonaDoPatio.first()).toBeVisible()
+  if (!(await tirar.isVisible())) await zonaDoPatio.getByRole('button', { expanded: false }).first().click()
+  await tirar.click()
   await expect.poll(async () => (await lerAGente(mestre)).figurantes.length, { message: 'sem área, a gente some', timeout: ESPERA }).toBe(0)
   const depois = await lerAGente(mestre)
   expect(depois.areas).toBe(0)

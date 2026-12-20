@@ -122,3 +122,17 @@
   height: 0.5rem;
   background: #9aa4b2;
 }
+
+/* A sala na gente de fundo (Cidade viva, parte 6, fatia c): "Zona: Porto · pobre", o resumo e "Abrir na População". */
+.lb-gente--sala {
+  gap: var(--lb-space-1);
+}
+
+.lb-gente__resumo {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-gente--sala > .lb-btn {
+  margin-top: var(--lb-space-1);
+}
