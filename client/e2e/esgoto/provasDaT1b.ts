@@ -111,7 +111,8 @@ export function listasVoltam(mapa: MapData): string[] {
     }
     const deAntes = semMarcas(inicio)
     const depois = semMarcas(tocar(tipo, id)(ida))
-    return `lista ${id}${inicio === mapa ? '' : ' (no fim da Parte 2)'}: ${semMarcas(ida) !== deAntes ? 'muda' : 'NÃO MUDA'} e ${depois === deAntes ? 'volta' : `NÃO VOLTA (${primeiraDiferenca(JSON.parse(deAntes), JSON.parse(depois), '')})`}`
+    // O "lista <id>:" fica no começo: a prova da T3 escolhe as listas dela por esse prefixo.
+    return `lista ${id}: ${inicio === mapa ? '' : '(no fim da Parte 2) '}${semMarcas(ida) !== deAntes ? 'muda' : 'NÃO MUDA'} e ${depois === deAntes ? 'volta' : `NÃO VOLTA (${primeiraDiferenca(JSON.parse(deAntes), JSON.parse(depois), '')})`}`
   })
 }
 const NO_FIM_DA_PARTE_2: Readonly<Record<string, string>> = { [ESTADO_ESGOTO]: ESGOTO_FUNCIONANDO, [ESTADO_GRANDE_COMPORTA]: COMPORTA_FECHADA }

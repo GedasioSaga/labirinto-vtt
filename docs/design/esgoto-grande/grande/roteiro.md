@@ -10,7 +10,7 @@ Montado das 21h33 às 22h45 (hora do `date`). Só mecânica: personagens e hist�
 15. Se a escadaria estiver trancada, a manivela das **Bombas** destranca a porta da enfermaria para a casa das máquinas. A enfermaria tem **gás**.
 16. Se o grupo juntar as 2 placas do código (Fornalha e Eclusas), o cofre abre com 3815; arrombar custa +1 por tentativa.
 17. Se o grupo subir para a **Montante**, a galeria da descarga leva ao tanque.
-18. Se alguém puxar o **Registro da descarga**, o app baixa o tanque e abre a comporta (+1 no relógio). Quem estiver na galeria: um "Avançar esteiras" por rodada, 5 rodadas até um nicho; quem não chegar cai pela rampa (1d6).
+18. Se alguém puxar o **Registro da descarga**, o app baixa o tanque e abre a comporta (+1 no relógio). Quem estiver na galeria: a esteira anda sozinha 3 casas a cada 6 s, 5 vezes (T3b), até um nicho; quem não chegar cai pela rampa (1d6).
 19. Se o grupo quiser o **croque**, o depósito é um bolsão de gás.
 20. Se o grupo quiser sair pelo **portão do Castelo**: forçar com o croque (2 sucessos, +1), e você destranca; ou a engrenagem, quando existir.
 21. Se o grupo descer pela **banqueta** com B em Alta, a água cobre a passarela: só passa com a Válvula de B girada.
@@ -39,19 +39,19 @@ Montado das 21h33 às 22h45 (hora do `date`). Só mecânica: personagens e hist�
 35. Para a comporta do dreno: a gruta dos esporos é curta e tem gás (máscara ou dano); a galeria dos cogumelos, pela ponte leste, é longa e sem gás.
 36. O pórtico pede 3 símbolos: as placas estão na casa da caldeira (olho), no pátio da eclusa sul (coroa) e na sala das réguas (peixe).
 37. Parte 2, Linha Norte: o Registro da descarga baixa o tanque de descarga e o tanque alto (e solta a onda); o registro do fundo baixa o tanque baixo; a válvula da linha solta a tranca N.
-38. O final: com a roda na mochila, a jogadora puxa a alavanca da comporta (câmara de junção) e a Grande Comporta fecha; com as 4 trancas soltas, a comporta-mestra esvazia a cisterna e o Tri fica alcançável.
+38. O final: com a roda na mochila, a jogadora puxa a alavanca da comporta (câmara de junção) e a Grande Comporta fecha; com as 4 trancas soltas, a comporta-mestra esvazia a cisterna e o bolsão e abre a grade do bolsão: o Tri fica alcançável. Desde a T3b, com a Grande Comporta aberta a comporta-mestra emperra.
 39. Volta do Rio de Baixo: a escada leste sobe ao pátio da eclusa sul (abre só de lá). A escada da tribuna liga o Mercado à sala da fornalha.
 
 **T3c (20/12): puzzles de tela e fechaduras nas portas.**
 
 40. Porta com puzzle e "Aviso" ao lado: é um puzzle de tela (9 novos, 14 no mapa). Resolvido, a porta abre sozinha; se a mesa empacar, você abre.
 41. Porta com dica na fechadura (6 novas, 16 no mapa): gazua ou força num teste na mesa. Arrombar na Parte 2 custa +1 no relógio.
-42. Painéis de manômetros e réguas só mostram: a placa ao lado diz o quê. À mão até a T3b.
+42. Painéis de manômetros e réguas só mostram: a placa ao lado diz o quê. Desde a T3b, os 3 manômetros da junção (A, B e cisterna) leem o ponteiro quando tocados.
 
 **T3d (20/12): os selos, o cofre dos selos, os desafios opcionais e o segundo caminho.**
 
-43. Chapa de latão numerada ("Selo n: lugar"): é uma peça da coleção "Selos de manobra" (12, 2 por setor, cada uma atrás de gás, água ou porta). Lida, entra no Caderno; com as 12, o Caderno mostra a combinação do cofre dos selos.
-44. O cofre dos selos fica sob a tribuna do Mercado (cofre de disco, 7 22 35). Dentro, a chave-mestra: abre as portas de mão única pelos dois lados, à mão até a T3b (você abre a porta quando ela chegar com a chave).
+43. Chapa de latão numerada ("Selo n"; o lugar de cada uma está na cola): é uma peça da coleção "Selos de manobra" (12, 2 por setor, cada uma atrás de gás, água ou porta). Lida, entra no Caderno; com as 12, o Caderno mostra a combinação do cofre dos selos.
+44. O cofre dos selos fica sob a tribuna do Mercado (cofre de disco, 7 22 35). Dentro, a chave-mestra: abre as portas de mão única pelos dois lados, ainda à mão (você abre a porta quando ela chegar com a chave).
 45. Sala pequena com aviso na porta: é um desafio opcional (6: 4 no Rio de Baixo, 2 no centro), cada um com prêmio dentro e a volta pela mesma porta. Nenhum é obrigatório. A câmara que enche tem uma ponte de pedra sob a água: coberta na Alta, passa na Baixa.
 46. A janela gradeada do escritório (gazua) é o segundo caminho para o escritório, no lugar da bolinha. A cisterna tem o dela desde a T3: o sifão, quando a Válvula de B baixa a água.
 
@@ -61,12 +61,11 @@ Régua do plano 08: **5 minutos por sala cara** (sala com item, alavanca, válvu
 
 ## Lacunas (o que você faz na mão)
 
-- Arrombar o cofre e forçar o portão com o croque: você destranca no painel da porta.
-- A onda: um "Avançar esteiras" por rodada.
-- O relógio: a tabela da cola (T3); até a T3b você o move à mão (1 minuto do "Relógio da Cheia" = 1 marca).
-- O dano do gás: a regra do gás da fatia; os bolsões novos (Fornalha, Eclusas, Ninho) usam o mesmo gás, e a despensa do gás (T3d) entra no gás do esgoto.
-- A chave-mestra (T3d): com ela na mochila, você abre a porta de mão única pelo lado de cá. À mão até a T3b.
-- O tempo da câmara que enche (T3d, opcional): se quiser pressa, suba a água da câmara 2 rodadas depois que a jogadora a baixar. Some com a T3b.
+- Arrombar o cofre e forçar o portão com o croque: você destranca no painel da porta (o teste na mesa, e o +1 dele no relógio).
+- O bolsão nas marcas 4, 6 e 8: você sobe a água do bolsão (o cronômetro só avisa ao zerar).
+- O dano do gás: a regra do gás da fatia; os bolsões novos (Fornalha, Eclusas, Ninho) usam o mesmo gás, e a despensa do gás (T3d) entra no gás do esgoto. A enfermaria tem o dela, que o kit de remendo fecha (T3b).
+- A chave-mestra (T3d): com ela na mochila, você abre a porta de mão única pelo lado de cá (rodada 2 ou 3 da T3b).
+- Desde a T3b (rodada 1) são do app: o relógio das válvulas, a onda (a esteira anda sozinha), o sifão, a trava da Grande Comporta sobre a comporta-mestra (e a grade nova do bolsão), o kit de remendo, a câmara que enche de novo, a leitura dos 3 manômetros da junção e a válvula vermelha das Eclusas. Os outros 6 painéis seguem só mostrando.
 - O toque da jogadora está provado (sonda da T1b, `client/e2e/esgoto/sonda-t1b.spec.ts`): o pino Alavanca e a manivela mudam o recorte dela sem clique do mestre. Se uma porta ou luz não mudar sozinha, troque o estado no painel Estados.
 
 ## Como refazer

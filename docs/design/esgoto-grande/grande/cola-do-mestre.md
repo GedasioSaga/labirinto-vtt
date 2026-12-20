@@ -36,7 +36,7 @@ Entradas: escadaria (da antecâmara), enfermaria (da casa das máquinas, trancad
 - **Jeitos:** girar a manivela (Bombas vira Trabalhando: a porta destranca, a luz acende); ou dar a volta pela Montante.
 - **Falha:** só o caminho mais longo. **Volta:** girar de novo. *Só funciona depois que as engrenagens forem colocadas.*
 
-**Gás da enfermaria:** bolsão de gás próprio ("gas-da-enfermaria"), o mesmo dano da casa das máquinas (a máscara protege). O "Cano rachado" (perto dos leitos) com o kit de remendo na mochila desliga esse gás; sem o kit: "Falta o kit de remendo."; tocar de novo liga (T3b).
+**Gás da enfermaria:** bolsão de gás próprio ("gas-da-enfermaria"), o mesmo dano da casa das máquinas (a máscara protege). O "Cano rachado" (perto dos leitos) com o kit de remendo na mochila desliga esse gás; sem o kit, o app diz que falta; tocar de novo liga (T3b).
 
 **O cofre**
 - **Pede:** abrir o cofre do escritório (a roda).
@@ -148,8 +148,8 @@ Entradas, todas para a margem norte: a descida do vertedouro, a escada da cavern
 **O final**
 - **Pede:** soltar o Tri.
 - **Onde:** a "Alavanca da comporta" na câmara de junção, junto da Grande Comporta, com uma luz amarela apagada; as 4 luzes das trancas no nicho da comporta-mestra; a comporta-mestra; a "grade do bolsão" nova (T3b), entre a Galeria do fundo e o bolsão do Tri.
-- **Jeitos:** (1) com a Roda da Grande Comporta na mochila e o esgoto funcionando, a jogadora puxa a alavanca: a Grande Comporta fecha, o estado **Grande Comporta** vira Fechada (a luz amarela acende), o bolsão para de subir e o relógio congela (sem a roda: "Falta a roda."; com o esgoto parado: "Não gira. O eixo-mestre está parado."); as 4 linhas soltam as 4 trancas; a comporta-mestra esvazia a cisterna e o bolsão, abre a grade do bolsão e põe **Cisterna** em Vazia; o Tri fica alcançável. (2) Arrombar as trancas que faltarem (teste difícil, +1 cada). (3) Você fecha a Grande Comporta pelo "Acionar agora" da alavanca (o toque do mestre força a roda; o esgoto parado ainda não deixa).
-- **Falha:** o relógio (abaixo). **A ordem agora é do app (T3b):** com a Grande Comporta aberta a comporta-mestra fica emperrada ("Emperrada. A Grande Comporta está aberta."), e a grade do bolsão só abre pela comporta-mestra: a chave do acampamento sozinha não chega mais ao Tri (a busca prova). **Volta:** puxar a alavanca de novo abre a Grande Comporta, volta o estado e solta o bolsão; a comporta-mestra de novo enche a cisterna, fecha a grade e o bolsão volta a parar (a água não volta no tempo: o nível fica onde estava).
+- **Jeitos:** (1) com a Roda da Grande Comporta na mochila e o esgoto funcionando, a jogadora puxa a alavanca: a Grande Comporta fecha, o estado **Grande Comporta** vira Fechada (a luz amarela acende), o bolsão para de subir e o relógio congela (sem a roda: "Falta a roda."; com o esgoto parado, o app avisa que gira em falso); as 4 linhas soltam as 4 trancas; a comporta-mestra esvazia a cisterna e o bolsão, abre a grade do bolsão e põe **Cisterna** em Vazia; o Tri fica alcançável. (2) Arrombar as trancas que faltarem (teste difícil, +1 cada). (3) Você fecha a Grande Comporta pelo "Acionar agora" da alavanca (o toque do mestre força a roda; o esgoto parado ainda não deixa).
+- **Falha:** o relógio (abaixo). **A ordem agora é do app (T3b):** com a Grande Comporta aberta a comporta-mestra fica emperrada (o app diz por quê a quem tocou), e a grade do bolsão só abre pela comporta-mestra: a chave do acampamento sozinha não chega mais ao Tri (a busca prova). **Volta:** puxar a alavanca de novo abre a Grande Comporta, volta o estado e solta o bolsão; a comporta-mestra de novo enche a cisterna, fecha a grade e o bolsão volta a parar (a água não volta no tempo: o nível fica onde estava).
 
 ## A tabela do relógio (T3)
 
