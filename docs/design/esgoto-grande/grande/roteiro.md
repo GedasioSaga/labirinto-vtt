@@ -15,7 +15,14 @@ Montado das 21h33 às 22h45 (hora do `date`). Só mecânica: personagens e hist�
 20. Se o grupo quiser sair pelo **portão do Castelo**: forçar com o croque (2 sucessos, +1), e você destranca; ou a engrenagem, quando existir.
 21. Se o grupo descer pela **banqueta** com B em Alta, a água cobre a passarela: só passa com a Válvula de B girada.
 
-**Engrenagens:** toda válvula, o mecanismo do portão e a esteira da onda só funcionam depois que as engrenagens forem colocadas (plano do Fable, `10-plano-do-abandonado.md`). Nesta etapa o mapa não as tem.
+**T1b (20/12): as engrenagens.** O passo 14 mudou: o canal nasce Baixo e a Descarga de emergência fica atrás de grade.
+
+22. Parte 1: o grupo junta as engrenagens. G1 no Beco do tanque (lock pick ou a Chave do beco, no bueiro de A), G2 no Ninho (puzzle dos canos), G3 no cofre (senha), G4 no Depósito do croque (rodas 4 1 7 ou arrombar). A placa "EIXO n" e a luz da cor marcam cada sala.
+23. Se o grupo tocar uma válvula antes: "Emperrada. O eixo-mestre está parado." (o app diz só a quem tocou).
+24. Parte 2: com o eixo completo, a sala de partida abre; a alavanca põe o Esgoto em Funcionando. As grades das válvulas abrem e as luzes verdes acendem.
+25. Cada válvula de setor solta uma das 4 trancas da comporta-mestra (o app faz); arrombar é teste difícil.
+
+G5 e G6 entram na T2. Até lá, o eixo só fecha com você: abra a porta da sala de partida no painel.
 
 ## Quanto dura (conta, não medida)
 
@@ -27,11 +34,11 @@ Régua do plano 08: **5 minutos por sala cara** (sala com item, alavanca, válvu
 - A onda: um "Avançar esteiras" por rodada.
 - O relógio: +1 por primeira entrada, +1 por tentativa de arrombar ou forçar, −1 da descarga.
 - O dano do gás: a regra do gás da fatia; os 2 bolsões novos usam o mesmo gás.
-- PALPITE: a Descarga de emergência e o Registro da descarga são alavancas com a água e o estado juntos. Provei que o arquivo muda e volta, não o toque do jogador. Se a porta ou a luz não mudarem sozinhas, troque o estado no painel Estados.
+- O toque da jogadora está provado (sonda da T1b, `client/e2e/esgoto/sonda-t1b.spec.ts`): o pino Alavanca e a manivela mudam o recorte dela sem clique do mestre. Se uma porta ou luz não mudar sozinha, troque o estado no painel Estados.
 
 ## Como refazer
 
-Montador em `client/e2e/esgoto/`: `base.ts` (fatia deslocada +30, +21; a roda vai ao cofre), `mercado.ts`, `montante.ts`, `abandonado.ts` (tira as fichas de criatura, põe os perigos, os 2 bolsões de gás e os rótulos funcionais), `montar.ts` (vãos da T2/T3 e estados). Ids fixos.
+Montador em `client/e2e/esgoto/`: `base.ts` (fatia deslocada +30, +21; a roda vai ao cofre), `mercado.ts`, `montante.ts`, `abandonado.ts` (tira as fichas de criatura, põe os perigos, os 2 bolsões de gás e os rótulos funcionais), `montar.ts` (vãos da T2/T3 e estados), `t1b.ts` e `pecasDaT1b.ts` (Esgoto, nichos, eixo, G1 a G4, trancas, textos ao teto). Ids fixos. Aceites da T1b: `provasDaT1b.ts`, no teste "T1b" do `provar-esgoto.spec.ts`.
 
 ```
 cd client; $env:LAB_MONTAR_ESGOTO='1'; npx playwright test e2e/esgoto/montar-esgoto.spec.ts

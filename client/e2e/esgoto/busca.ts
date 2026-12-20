@@ -6,8 +6,13 @@
 import { aplicarEstadoNoMapa } from '../../src/lib/estadoDoMundo'
 import { comNivelDaAgua, pullLever } from '../../src/lib/lever'
 import { validateTokenMove } from '../../src/lib/moveValidation'
+import { novoMundo } from '../../src/regras/automacao/mundo'
+import { planoDoToque } from '../../src/regras/automacao/plano'
+import { automacaoNoMapa, rodarToque } from '../../src/regras/automacao/toque'
 import type { MapData, Token } from '../../src/types/map'
 import { CASA } from './geometria'
+import { ESTADOS } from './montar'
+import { TRANCAS } from './t1b'
 
 export type Casa = number // índice y * largura + x
 export interface Grade {
@@ -68,6 +73,24 @@ const fecharPorta =
   (id: string): Mudanca =>
   (mapa) => ({ ...mapa, walls: mapa.walls.map((w) => (w.id === id && w.door ? { ...w, door: { ...w.door, open: false, locked: true } } : w)) })
 
+/**
+ * O toque do mestre ("Acionar agora", que força: sem perto, trava nem emperrada) num acionável com lista: a ida, pela
+ * mesma regra da sessão (`planoDoToque` + `rodarToque`), com os estados no valor de partida. Os passos com atraso não
+ * entram (nenhuma lista do esgoto tem atraso).
+ */
+export const tocar =
+  (tipo: 'pino' | 'objeto', id: string): Mudanca =>
+  (mapa) => {
+    const acionavel = { tipo, id }
+    const automacao = automacaoNoMapa(mapa, acionavel)
+    // A fatia de antes da T1b (a régua da regressão k) não tem lista: o pino puxa a ligação antiga.
+    if (!automacao && tipo === 'pino') return pullLever(mapa, id)
+    if (!automacao) throw new Error(`${id} sem lista de efeitos`)
+    const plano = planoDoToque(automacao, { origem: 'mestre', estados: ESTADOS, mochila: [], perto: true, agoraMs: 0 })
+    if ('recusa' in plano) throw new Error(`${id}: o toque do mestre recusou (${plano.recusa})`)
+    return rodarToque(acionavel, automacao, plano, novoMundo(mapa, 0, { estados: ESTADOS })).mundo.mapa
+  }
+
 /** A porta de ferro da fatia (a de mão única na linha y = 31 do mapa grande). */
 const LINHA_DA_PORTA_DE_FERRO = 31 * CASA
 export const MUDANCAS: Record<string, Mudanca> = {
@@ -81,15 +104,24 @@ export const MUDANCAS: Record<string, Mudanca> = {
     if (!grade) throw new Error('grade do acampamento não achada')
     return abrirPorta(grade.id)(mapa)
   },
-  valvulaB: (mapa) => comNivelDaAgua(pullLever(mapa, 'valvula-de-b'), 'sifao', 'baixa'),
-  // A válvula de desvio baixa o sifão (o app); o mestre sobe o vertedouro. O sifão fica em Baixa mesmo se a Válvula de B já o baixou.
-  desvio: (mapa) => comNivelDaAgua(comNivelDaAgua(pullLever(mapa, 'valvula-de-desvio'), 'sifao', 'baixa'), 'vertedouro', 'alta'),
-  comportaMestra: (mapa) => pullLever(mapa, 'comporta-mestra-alavanca'),
+  // T1b: as válvulas rodam a lista delas (a automação); o sifão fica em Baixa mesmo se a Válvula de B já o baixou.
+  valvulaB: (mapa) => comNivelDaAgua(tocar('pino', 'valvula-de-b')(mapa), 'sifao', 'baixa'),
+  desvio: tocar('pino', 'valvula-de-desvio'),
+  comportaMestra: tocar('pino', 'comporta-mestra-alavanca'),
   grandeComporta: (mapa) => ({ ...mapa, props: mapa.props.map((p) => (p.id === 'grande-comporta-1' ? { ...p, mobiliaVersao: undefined } : p)) }),
-  // O cofre fica dentro do canal em U: primeiro a descarga de emergência baixa o canal (as pontes aparecem; a escadaria tranca).
-  cofre: (mapa) => abrirPorta('porta-m-10')(pullLever(aplicarEstadoNoMapa(mapa, 'estado-represa', 'Aberta'), 'descarga-de-emergencia')),
-  bombas: (mapa) => abrirPorta('porta-m-4')(aplicarEstadoNoMapa(mapa, 'estado-bombas', 'Trabalhando')),
-  descarga: (mapa) => pullLever(aplicarEstadoNoMapa(mapa, 'estado-descarga', 'Solta'), 'registro-da-descarga'),
+  // T1b: o esgoto parado deixa o anel em Baixa (as pontes à vista): o cofre é só a senha.
+  cofre: abrirPorta('porta-m-10'),
+  bombas: (mapa) => abrirPorta('porta-m-4')(tocar('objeto', 'bombas-do-mercado')(mapa)),
+  descarga: tocar('pino', 'registro-da-descarga'),
+  emergencia: tocar('pino', 'descarga-de-emergencia'),
+  // T1b, Parte 1: a chave (ou o lock pick) do beco, o puzzle dos canos do ninho, as rodas (ou o croque) do depósito.
+  beco: abrirPorta('porta-do-beco'),
+  ninho: abrirPorta('porta-do-armario'),
+  deposito: abrirPorta('porta-do-armario-n'),
+  // T1b, Parte 2: o eixo-mestre completo abre a sala de partida, e a alavanca põe o esgoto a funcionar.
+  eixo: abrirPorta('porta-da-partida'),
+  partida: tocar('objeto', 'alavanca-de-partida'),
+  trancas: (mapa) => TRANCAS.reduce((m, id) => abrirPorta(id)(m), mapa),
   castelo: abrirPorta('porta-n-7'),
   bueiro: abrirPorta('porta-n-8'),
 }

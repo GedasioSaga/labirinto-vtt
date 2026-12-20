@@ -37,6 +37,15 @@
         "Solta"
       ],
       "atual": "Presa"
+    },
+    {
+      "id": "estado-esgoto",
+      "nome": "Esgoto",
+      "valores": [
+        "Parado",
+        "Funcionando"
+      ],
+      "atual": "Parado"
     }
   ],
   "mesa": {

@@ -13,6 +13,7 @@ import { deserializeMap } from '../../src/lib/mapFile'
 import { conferirAgua, descreverAguas } from './agua-faz-sentido'
 import { fatiaDeslocada } from './base'
 import { MUDANCAS } from './busca'
+import { alcanceDe, contarPalavras, eixoComPecas, listasVoltam, PARTE_1, PARTE_2, pontoDe, pontosDasEngrenagens, pontosDasValvulas, TETO_DO_MAPA, TETO_POR_PINO } from './provasDaT1b'
 import { alavancasVoltam, analisar, CENARIOS, caminhosSeparados, grafoDeSalas, pontosPorSala, salasCaras, salasDaRota, tabelaDeAlcance, type Estado } from './provas'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
@@ -139,4 +140,58 @@ test('caminhos, rota curta, densidade, alavancas e regressão (b, c, d, e, k)', 
 
   // (k) comparação
   for (const c of Object.keys(antes)) console.log(`[k] ${c}: antes ${JSON.stringify(antes[c])} agora ${JSON.stringify(agora[c] ?? {})} sem atalhos novos ${JSON.stringify(semAtalhos[c] ?? '-')}`)
+})
+
+// T1b (plano 10, seção 6): os aceites escritos antes da construção. Vermelho antes: sem `estado-esgoto`, sem as grades,
+// sem o eixo e sem as engrenagens no arquivo, cada um falha.
+test('T1b: válvulas atrás das grades, engrenagens, eixo, cofre e teto de palavras (p1 a p5)', () => {
+  test.skip(process.env.LAB_PROVAR_ESGOTO !== '1', 'só com LAB_PROVAR_ESGOTO=1')
+  test.setTimeout(600_000)
+  const mapa = deserializeMap(ler('grande/map.json'))
+  const estados = (JSON.parse(ler('grande/adventure.json')) as { estados: Estado[] }).estados
+  const esgoto = estados.find((e) => e.id === 'estado-esgoto')
+  console.log(`[T1b] estado Esgoto: ${JSON.stringify(esgoto ?? null)}`)
+  expect(esgoto?.atual, 'o estado Esgoto nasce Parado').toBe('Parado')
+
+  // (p1) Parte 1, Esgoto Parado: nenhuma válvula, todas as engrenagens da etapa.
+  const valvulas1 = alcanceDe(mapa, estados, PARTE_1, pontosDasValvulas(mapa))
+  const engrenagens1 = alcanceDe(mapa, estados, PARTE_1, pontosDasEngrenagens(mapa))
+  console.log(`[p1] válvulas ${JSON.stringify(valvulas1)} | engrenagens ${JSON.stringify(engrenagens1)}`)
+  expect.soft(Object.values(valvulas1).every((d) => d < 0), 'p1: nenhuma válvula alcançável no Parado').toBe(true)
+  expect.soft(Object.values(engrenagens1).every((d) => d >= 0), 'p1: todas as engrenagens da etapa alcançáveis').toBe(true)
+
+  // (p2) Parte 2 (eixo completo, partida): todas as válvulas.
+  const valvulas2 = alcanceDe(mapa, estados, PARTE_2, pontosDasValvulas(mapa))
+  console.log(`[p2] válvulas ${JSON.stringify(valvulas2)}`)
+  expect.soft(Object.values(valvulas2).every((d) => d >= 0), 'p2: todas as válvulas alcançáveis no Funcionando').toBe(true)
+
+  // (p3) O eixo: 6 peças resolvem, 5 não; e só ele abre a sala de partida.
+  const com6 = eixoComPecas(mapa, 6)
+  const com5 = eixoComPecas(mapa, 5)
+  const partida = { alavanca: pontoDe(mapa, 'objeto', 'alavanca-de-partida') }
+  const semEixo = alcanceDe(mapa, estados, PARTE_1, partida).alavanca
+  const comEixo = alcanceDe(mapa, estados, [...PARTE_1, 'eixo'], partida).alavanca
+  console.log(`[p3] eixo com 6: ${com6}; com 5: ${com5}; alavanca de partida sem o eixo ${semEixo}, com ${comEixo}`)
+  expect.soft(com6 && !com5, 'p3: 6 resolvem, 5 não').toBe(true)
+  expect.soft(semEixo < 0 && comEixo >= 0, 'p3: só o eixo abre a sala de partida').toBe(true)
+
+  // (p4) O cofre na Parte 1: a G3 só com a senha, e o anel nasce em Baixa.
+  const g3 = { g3: pontoDe(mapa, 'pino', 'engrenagem-3') }
+  const semSenha = alcanceDe(mapa, estados, PARTE_1.filter((n) => n !== 'cofre'), g3).g3
+  const comSenha = alcanceDe(mapa, estados, PARTE_1, g3).g3
+  const anel = (mapa.aguas ?? []).find((a) => a.id === 'anel-do-capataz')?.nivel
+  console.log(`[p4] anel ${anel ?? 'baixa'}; G3 sem a senha ${semSenha}, com ${comSenha}`)
+  expect.soft(semSenha < 0 && comSenha >= 0 && anel === undefined, 'p4: cofre alcançável na Parte 1 só com a senha').toBe(true)
+
+  // (p5) O teto de palavras.
+  const palavras = contarPalavras(mapa)
+  console.log(`[p5] ${mapa.pins.length} pinos, ${palavras.total} palavras no mapa (teto ${TETO_DO_MAPA}); acima de ${TETO_POR_PINO}: ${palavras.acima.join(', ') || 'nenhum'}`)
+  expect.soft(palavras.acima, 'p5: nenhum pino acima do teto').toEqual([])
+  expect.soft(palavras.total, 'p5: o mapa abaixo do teto').toBeLessThanOrEqual(TETO_DO_MAPA)
+
+  // As listas de efeitos, tocadas 2 vezes, voltam.
+  const listas = listasVoltam(mapa)
+  for (const l of listas) console.log(`[e] ${l}`)
+  expect.soft(listas.length, 'há listas de efeitos').toBeGreaterThan(0)
+  expect.soft(listas.filter((l) => !l.endsWith('muda e volta')), 'toda lista muda e volta').toEqual([])
 })

@@ -27,7 +27,7 @@ export const CENARIOS: Record<string, string[]> = {
   'porta de ferro + desvio + comporta-mestra': ['portaDeFerro', 'desvio', 'comportaMestra'],
   'Válvula de B + desvio': ['valvulaB', 'desvio'],
   'força bruta (ferro, cofre, Grande Comporta, comporta-mestra)': ['portaDeFerro', 'cofre', 'grandeComporta', 'comportaMestra'],
-  tudo: ['portaDeFerro', 'chave', 'valvulaB', 'desvio', 'comportaMestra', 'grandeComporta', 'cofre', 'bombas', 'descarga', 'castelo', 'bueiro'],
+  tudo: ['portaDeFerro', 'chave', 'valvulaB', 'desvio', 'comportaMestra', 'grandeComporta', 'cofre', 'bombas', 'descarga', 'castelo', 'bueiro', 'beco', 'ninho', 'deposito', 'eixo', 'partida', 'emergencia', 'trancas'],
 }
 
 export interface Analise {

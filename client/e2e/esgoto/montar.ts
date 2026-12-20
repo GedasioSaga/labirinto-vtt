@@ -13,7 +13,9 @@ import { mudarPorta, porta } from './geometria'
 import { comIdsFixos, prefixoDosIds } from './ids'
 import { ESTADO_BOMBAS, ESTADO_REPRESA, montarMercado } from './mercado'
 import { ESTADO_DESCARGA, montarMontante } from './montante'
+import { ESTADO_DO_ESGOTO } from './pecasDaT1b'
 import { retocarAguasDaFatia, retocarObjetos, texturasDeEsgoto } from './retoques'
+import { montarT1b } from './t1b'
 
 export const ID_DA_AVENTURA = 'adv_esgoto_grande'
 export const ID_DA_CENA = 'scene_esgoto_grande'
@@ -48,6 +50,7 @@ export const ESTADOS = [
   { id: ESTADO_REPRESA, nome: 'Represa do mercado (descarga de emergência)', valores: ['Fechada', 'Aberta'], atual: 'Fechada' },
   { id: ESTADO_BOMBAS, nome: 'Bombas do mercado', valores: ['Paradas', 'Trabalhando'], atual: 'Paradas' },
   { id: ESTADO_DESCARGA, nome: 'Descarga da Montante', valores: ['Presa', 'Solta'], atual: 'Presa' },
+  ESTADO_DO_ESGOTO,
 ]
 
 export interface Montagem {
@@ -102,6 +105,8 @@ export function montarEsgoto(textoDaFatia: string): Montagem {
     m = montarMontante(m)
     m = esgotoAbandonado(m)
     m = portasPreparadas(m)
+    // T1b: o estado Esgoto, as válvulas atrás das grades, o eixo-mestre, G1 a G4, as trancas e os textos ao teto.
+    m = montarT1b(m)
     m = texturasDeEsgoto(retocarObjetos(m))
     // O arquivo nasce coerente com o valor inicial de cada estado (portas e luzes amarradas).
     return ESTADOS.reduce((acc, e) => aplicarEstadoNoMapa(acc, e.id, e.atual), m)
