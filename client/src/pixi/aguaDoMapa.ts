@@ -48,6 +48,12 @@ import { criarEnchentesNoDesenho, SEM_ENCHENTE } from './agua/enchenteNoDesenho'
 export const MS_POR_QUADRO = 1000 / 30
 /** Espera depois da última mudança antes de refazer o campo (a mão ainda mexendo). */
 export const ESPERA_DO_CAMPO_MS = 120
+/**
+ * Prazo da espera (20/12/2026, "a agua ta desaparecendo"): com a mão mexendo sem parar (o arrasto muda a água a cada
+ * movimento), o campo é refeito pelo menos a cada isto. Sem ele a espera recomeçava sempre e a água ficava no lugar
+ * antigo, longe da seleção, até a mão parar.
+ */
+export const PRAZO_DO_CAMPO_MS = 250
 /** Quantas pontes a água cobre na Alta de uma vez: mora com o shader, que a usa (`agua/shaderDaAgua.ts`). */
 export { PONTES_NA_AGUA }
 
@@ -302,7 +308,13 @@ export function criarAguaDoMapa(dep: {
   let tempo = 0
   let ultimoTique = performance.now()
   let pendente: ReturnType<typeof setTimeout> | null = null
+  /** O prazo da espera (`PRAZO_DO_CAMPO_MS`): armado na primeira mudança, não recomeça com as outras. */
+  let prazo: ReturnType<typeof setTimeout> | null = null
+  /** A última entrada pedida enquanto a espera corre: a que o campo refeito usa. */
+  let entradaNaEspera: EntradaDaAgua | null = null
   let geracao = 0
+  /** A última geração que terminou (subiu, ou não tinha nada a mudar): diferente de `geracao`, há um campo se fazendo. */
+  let geracaoPronta = 0
   let cenaPedida: string | null = null
   /** A lista do último campo pedido: o recorte do jogador chega novo a cada passo, quase sempre igual. */
   let assinaturaPedida = ''
@@ -574,6 +586,32 @@ export function criarAguaDoMapa(dep: {
     avisar()
   }
 
+  /** Desarma a espera e o prazo (a cena nova refaz na hora; sem água não há o que refazer). */
+  function cancelarEspera(): void {
+    if (pendente !== null) clearTimeout(pendente)
+    if (prazo !== null) clearTimeout(prazo)
+    pendente = null
+    prazo = null
+    entradaNaEspera = null
+  }
+
+  /** A espera venceu (a mão parou): o campo com a última entrada pedida, mesmo que outro ainda se faça (ele fica velho). */
+  function refazerOQueEspera(): void {
+    const entrada = entradaNaEspera
+    cancelarEspera()
+    if (entrada !== null) refazer(entrada)
+  }
+
+  /**
+   * O prazo venceu com a mão ainda mexendo. Um campo ainda se fazendo (mapa grande, placa lenta) termina primeiro: o
+   * de agora o cancelaria, e no arrasto nenhum chegaria à placa. O próximo movimento arma outro prazo.
+   */
+  function venceuOPrazo(): void {
+    prazo = null
+    if (geracaoPronta !== geracao) return
+    refazerOQueEspera()
+  }
+
   /**
    * Refaz o campo sem travar a tela: um corpo por tarefa, o ruído (a primeira
    * vez) noutra, a junção noutra e a subida para a placa noutra, essa só com o
@@ -594,6 +632,7 @@ export function criarAguaDoMapa(dep: {
       feitos.clear()
       compostoAplicado = ''
       aplicar(null, entrada.grid)
+      geracaoPronta = minha
       return
     }
     const compilou = aquecerAgua(dep.renderer)
@@ -624,6 +663,7 @@ export function criarAguaDoMapa(dep: {
           mexe = mexe === null ? c : { minX: Math.min(mexe.minX, c.minX), minY: Math.min(mexe.minY, c.minY), maxX: Math.max(mexe.maxX, c.maxX), maxY: Math.max(mexe.maxY, c.maxY) }
         }
         aplicar(composto, entrada.grid, mapa, novasVagas, mexe)
+        geracaoPronta = minha
         medidas.campos += 1
         medidas.ultimoCampoMs = performance.now() - t0
       })
@@ -647,7 +687,10 @@ export function criarAguaDoMapa(dep: {
       // O NÍVEL não entra: ele anda no uniform, sem refazer nada.
       const chaveDoComposto = JSON.stringify([texel, mapa, corpos.map(({ chave, corpo }) => [chave, chaveDoDesenho(corpo), corpo.anel ?? 0]), chaveDoBuraco])
       // Nada mudou no que está na placa (uma sala mexida longe da água, o mesmo recorte de novo, só o nível).
-      if (campo !== null && chaveDoComposto === compostoAplicado) return
+      if (campo !== null && chaveDoComposto === compostoAplicado) {
+        geracaoPronta = minha
+        return
+      }
       const composto = caixa === null ? null : comporCampo(lista, caixa, texel, comDono)
       setTimeout(() => furar(composto, formas, chaveDoBuraco, chaveDoComposto), 0)
     }
@@ -730,9 +773,9 @@ export function criarAguaDoMapa(dep: {
         // Já sem água e sem nada na espera: o jogador sem água no recorte não pede quadro a cada passo.
         if (campo === null && pendente === null && assinaturaPedida === '') return
         assinaturaPedida = ''
-        if (pendente !== null) clearTimeout(pendente)
-        pendente = null
+        cancelarEspera()
         geracao += 1
+        geracaoPronta = geracao
         feitos.clear()
         aplicar(null, entrada?.grid ?? 1)
         return
@@ -743,16 +786,16 @@ export function criarAguaDoMapa(dep: {
       if (!cenaNova && assinatura === assinaturaPedida) return
       assinaturaPedida = assinatura
       mirarNiveis(entrada.aguas, cenaNova)
-      if (pendente !== null) clearTimeout(pendente)
-      pendente = null
       if (cenaNova) {
+        cancelarEspera()
         feitos.clear()
         refazer(entrada)
       } else {
-        pendente = setTimeout(() => {
-          pendente = null
-          refazer(entrada)
-        }, ESPERA_DO_CAMPO_MS)
+        entradaNaEspera = entrada
+        if (pendente !== null) clearTimeout(pendente)
+        pendente = setTimeout(refazerOQueEspera, ESPERA_DO_CAMPO_MS)
+        // O prazo não recomeça: no arrasto a água acompanha a seleção a cada `PRAZO_DO_CAMPO_MS`.
+        prazo ??= setTimeout(venceuOPrazo, PRAZO_DO_CAMPO_MS)
       }
     },
     setPontes(props) {
@@ -818,7 +861,7 @@ export function criarAguaDoMapa(dep: {
     },
     destruir() {
       destruido = true
-      if (pendente !== null) clearTimeout(pendente)
+      cancelarEspera()
       sairDoTicker()
       camada.destroy({ children: true })
       camadaParada?.destroy({ children: true })

@@ -15,6 +15,7 @@
 - Módulos de desenho e de estado do render:
   - `draw*.ts` e `*Renderer.ts` (`tokensRenderer.ts`, `telhadosRenderer.ts`);
   - `pilhaDeCamadas.ts`, `mapaDeLuz.ts`, `aguaDoMapa.ts`, `rasterDosMoveis.ts`;
+    - `aguaDoMapa.atualizar` (20/12/2026): o campo espera a mão parar `ESPERA_DO_CAMPO_MS` (120 ms), mas com a mão mexendo sem parar (o arrasto) é refeito pelo menos a cada `PRAZO_DO_CAMPO_MS` (250 ms), sem cancelar um campo que ainda se faz (`geracaoPronta`). Antes a água ficava no lugar antigo, longe da seleção, até soltar. Teste: `aguaDoMapa.arrasto.test.ts`.
   - `world.ts`, com o tipo `Point`, que é importado no app inteiro.
   - `sondaDoQuadro.ts` (Cidade viva, 17/12/2026): com a sonda ligada (`VITE_LAB_SONDA=1` ou dev), `ligarSondaDoQuadro(app)` grava a `performance.measure('lab-quadro')` do trabalho de cada quadro do ticker (o primeiro ouvinte ao último, o desenho incluído); sem a sonda, não liga nada. Ligada no mestre (`canvas/montagemDoEditor.ts`) e na página da jogadora (`player/PlayerView.tsx`, não na vista de baixo). Quem lê: `desempenho/rotina-no-app/medir.ts` (o coletor) e a cota da cidade cheia (`docs/desempenho/cidade-viva/`).
 - Pedaços que saíram dos gigantes de desenho (Fase 3, 11/12/2026). O arquivo de origem continua exportando tudo o que exportava (reexporta daqui), então quem chama não muda:
