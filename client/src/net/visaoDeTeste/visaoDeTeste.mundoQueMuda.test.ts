@@ -40,7 +40,7 @@ const alavanca: Prop = {
   mudaOMundo: { estadoId: ENERGIA, valor: DESLIGADA, perguntar: false, deNovo: 'volta' },
 }
 const valvula: Pin = { ...buildPin(VALVULA, { x: ANA.x - 50, y: ANA.y }, 'alavanca'), description: 'Válvula', aguaLigada: POCO }
-const poco: Agua = { id: POCO, tipo: 'lago', pontos: [{ x: 300, y: 50 }, { x: 400, y: 50 }, { x: 400, y: 150 }, { x: 300, y: 150 }], cor: '#2f7f8f', nivel: 'baixa' }
+const poco: Agua = { id: POCO, tipo: 'lago', pontos: [{ x: 300, y: 50 }, { x: 400, y: 50 }, { x: 400, y: 150 }, { x: 300, y: 150 }], cor: '#2f7f8f' }
 
 /** A mesa de duas cenas com a alavanca, a válvula, o poço e a porta trancada ligada à Energia (Desligada = aberta). */
 function mapaDoMercado(lab: MapData): MapData {
@@ -52,7 +52,7 @@ function mapaDoMercado(lab: MapData): MapData {
 const portaNo = (map: MapData) => map.walls.find((w) => w.id === PORTA_TRANCADA.id)?.door
 function portaAbertaPara(conexao: PlayerConnection): boolean {
   const map = conexao.getState().map
-  return map !== null && portaNo(map)?.open === true
+  return map !== undefined && portaNo(map)?.open === true
 }
 /** A água baixa vai à jogadora sem o `nivel` (`lib/agua/recorte.ts`). */
 const pocoPara = (conexao: PlayerConnection) => conexao.getState().map?.aguas?.find((a) => a.id === POCO)?.nivel ?? 'baixa'

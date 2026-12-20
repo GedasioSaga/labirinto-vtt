@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useCronometroStore } from '../../stores/cronometroStore'
 import { useMapStore } from '../../stores/mapStore'
-import type { Agua, AutomacaoDoAcionavel, Light, MapData, Prop } from '../../types/map'
+import type { Agua, AutomacaoDoAcionavel, Light, Prop } from '../../types/map'
 import type { PlayerConnection } from '../../player/playerConnection'
 import { ANA, PORTA_TRANCADA, carregarMesaDeDuasCenas, criarBancada, semAventura, type Bancada } from './visaoDeTeste.fixture'
 
@@ -33,11 +33,11 @@ const LISTA: AutomacaoDoAcionavel = {
 
 const painel: Prop = { id: PAINEL, src: '', x: ANA.x + 50, y: ANA.y, width: 50, height: 50, linkedMapPath: null, mobilia: 'painelDeValvulas', automacao: LISTA }
 const luz: Light = { id: LUZ, x: ANA.x, y: ANA.y - 50, radius: 150, color: '#ffcc66', intensity: 1 }
-const poco: Agua = { id: POCO, tipo: 'lago', pontos: [{ x: 300, y: 50 }, { x: 400, y: 50 }, { x: 400, y: 150 }, { x: 300, y: 150 }], cor: '#2f7f8f', nivel: 'baixa' }
+const poco: Agua = { id: POCO, tipo: 'lago', pontos: [{ x: 300, y: 50 }, { x: 400, y: 50 }, { x: 400, y: 150 }, { x: 300, y: 150 }], cor: '#2f7f8f' }
 
 /** O que a jogadora de teste vê das três coisas da lista (a tranca não vai a ela, a luz apagada não sai, a água baixa vai sem o `nivel`). */
 function vistoPelaJogadora(conexao: PlayerConnection) {
-  const map: MapData | null = conexao.getState().map
+  const map = conexao.getState().map
   const agua = map?.aguas?.find((a) => a.id === POCO)
   return {
     portaAberta: map?.walls.find((w) => w.id === PORTA_TRANCADA.id)?.door?.open === true,
