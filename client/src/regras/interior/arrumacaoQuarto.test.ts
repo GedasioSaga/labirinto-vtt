@@ -90,8 +90,14 @@ const OLHA_O_FOGO = 3.5
 /** Regra 12: o centro da peça pequena a até isto de uma parede ou de um móvel maior. */
 const PEQUENA_ATE = 0.5
 const AREA_PEQUENA = 0.6
-/** O quarto pobre a partir disto (casas) tem 2 camas. */
+/** O quarto pobre a partir disto (casas) tem 2 camas; o B médio, o tapete; o B rico, a cama de dossel. */
 const QUARTO_GRANDE = 30
+/** A peça solta: a passagem livre na frente dela (a 2ª volta: nada espremido entre o baú do pé e a parede). */
+const FRENTE_SOLTA = 0.5
+/** O assento da lareira ao lado dela: a até isto. */
+const AO_LADO_DO_FOGO = 0.5
+/** O B rico de 6x5 para cima: a cama de dossel em pelo menos esta fração dos quartos. */
+const DOSSEL_NO_RICO = 0.9
 
 interface Contas {
   fora: number
@@ -248,7 +254,13 @@ function conferir(caso: Caso, c: Contas, detalhes: string[]): number {
     if (ehMovelDoChao(p.tipo) && p.tipo.startsWith('tapete')) {
       if (epoca === 'medieval' && padrao === 'pobre') c.tapeteNoPobre += 1
       if (Math.min(...pol[k].map((q) => ateAFace(q, paredes))) < TAPETE_DA_PAREDE - EPS) c.tapeteNaParede += 1
-      if (!camas.some((cama) => !separa(pol[k], pol[cama.k]) || (distancia(pol[k], pol[cama.k]) <= TAPETE_DO_PE + EPS && projecao(centro, cama.centro, cama.pe) > cama.meioComprido))) c.tapeteSolto += 1
+      // A 2ª volta: no médio com lareira, o tapete diante dela (na boca) também vale.
+      const naBoca = pecas.some((f) => {
+        if (!FOCOS.has(f.tipo)) return false
+        const cf = costasDoDesenho(f)
+        return !separa(pol[k], faixaAtras(f, { x: -cf.x, y: -cf.y }))
+      })
+      if (!naBoca && !camas.some((cama) => !separa(pol[k], pol[cama.k]) || (distancia(pol[k], pol[cama.k]) <= TAPETE_DO_PE + EPS && projecao(centro, cama.centro, cama.pe) > cama.meioComprido))) c.tapeteSolto += 1
     }
     // O berço só no quarto de casal médio ou rico, encostado ou na beira da cama de casal.
     if (p.tipo === 'berco') {
@@ -442,5 +454,95 @@ describe('a arrumação do quarto (aceite de 20/12/2026)', () => {
     const mensagem = `sem grupo ${sem.length} | limite ${doLimite} | ${JSON.stringify(Object.fromEntries(porTipo))} | ${sem.slice(0, 24).join(' | ')}`
     expect(sem, mensagem).toEqual([])
     expect(doLimite, mensagem).toBeLessThanOrEqual(SEM_GRUPO_CONHECIDO)
+  }, 900_000)
+
+  /*
+   * A 2ª VOLTA (20/12/2026, o coordenador na folha v1: "a B médio grande 6x5 e 7x6 deixa a cama no canto e o resto
+   * vazio e sem tapete"):
+   *   (1) a lareira que a variante pede (a Q1 a tem obrigatória) fica, com a boca livre; no médio de 6x5 para cima, o
+   *       tapete diante dela (sem lareira na variante, o tapete do pé da cama); todo B médio de 6x5 para cima tem tapete;
+   *   (2) no B rico de 6x5 para cima a cama é a de dossel em pelo menos 90% dos quartos (só o catálogo de hoje);
+   *   (3) a peça solta (fora o grupo da cama, a lareira e a mesa) tem 0,5 casa livre na frente: nada espremido;
+   *   (4) o assento da lareira (a peça `defronte` dela) olha o fogo ou fica ao lado dele, a até 0,5; longe, não entra.
+   */
+  it(`${SEMENTES} sementes x 4 quartos x 2 épocas x 3 riquezas: a lareira, o tapete, o dossel, nada espremido e o assento do fogo`, () => {
+    const c = { semLareiraMedio: 0, semLareiraRico: 0, semTapete: 0, tapeteLongeDoFogo: 0, espremida: 0, assentoLongeDoFogo: 0 }
+    const detalhes: string[] = []
+    let ricos = 0
+    let dosseis = 0
+    const anota = (caso: Caso, o: string): void => void (detalhes.length < 24 && detalhes.push(`${caso.nome}: ${o}`))
+    for (const caso of casos()) {
+      const pecas = caso.arranjo.pecas
+      const pol = pecas.map(cantos)
+      const paredes = caso.sala.mapa.walls
+      const x0 = Math.min(...caso.sala.mapa.regions[0].points.map((q) => q.x)) / GRADE_DE_PROVA
+      const y0 = Math.min(...caso.sala.mapa.regions[0].points.map((q) => q.y)) / GRADE_DE_PROVA
+      const naSala = (q: Ponto): boolean => q.x >= x0 - EPS && q.x <= x0 + caso.w + EPS && q.y >= y0 - EPS && q.y <= y0 + caso.h + EPS && ateAFace(q, paredes) >= -EPS
+      const livre = (f: Poligono, k: number): boolean => f.every(naSala) && pecas.every((o, j) => j === k || !barra(o) || separa(f, pol[j]))
+      const variante = QUARTO.variantes?.find((v) => v.id === caso.variante)
+      const fogo = variante?.pecas.find((p) => p.papel === 'fogo')
+      const doFogo = fogo === undefined ? undefined : variante?.pecas.find((p) => p.onde.em === 'defronte' && p.onde.de === fogo.id)?.id
+      const lareiras = pecas.flatMap((p, k) => (FOCOS.has(p.tipo) ? [k] : []))
+      const tapetes = pecas.flatMap((p, k) => (ehMovelDoChao(p.tipo) && p.tipo.startsWith('tapete') ? [k] : []))
+      const grande = caso.w * caso.h >= QUARTO_GRANDE
+      const b = caso.arranjo.arrumacao === 'dossel'
+      // (1) A lareira obrigatória da variante e o tapete do médio grande.
+      if (b && grande && fogo?.obrigatoria === true && lareiras.length === 0) {
+        if (caso.padrao === 'medio') c.semLareiraMedio += 1
+        else c.semLareiraRico += 1
+        anota(caso, 'sem lareira')
+      }
+      if (b && grande && caso.padrao === 'medio') {
+        if (tapetes.length === 0) {
+          c.semTapete += 1
+          anota(caso, 'sem tapete')
+        } else if (lareiras.length > 0) {
+          const boca = (k: number): Poligono => {
+            const cf = costasDoDesenho(pecas[k])
+            return faixaAtras(pecas[k], { x: -cf.x, y: -cf.y })
+          }
+          if (!tapetes.some((t) => lareiras.some((k) => !separa(pol[t], boca(k))))) {
+            c.tapeteLongeDoFogo += 1
+            anota(caso, 'tapete longe do fogo')
+          }
+        }
+      }
+      // (2) O dossel do rico.
+      if (b && grande && caso.padrao === 'rico') {
+        ricos += 1
+        if (pecas.some((p) => p.tipo === 'camaDeDossel')) dosseis += 1
+        else anota(caso, `cama ${pecas.find((p) => CAMAS.has(p.tipo))?.tipo ?? 'nenhuma'}`)
+      }
+      // (3) Nada espremido: a peça solta tem 0,5 livre na frente.
+      const camas = pecas.flatMap((p, k) => (CAMAS.has(p.tipo) ? [camaDe(p, k)] : []))
+      pecas.forEach((p, k) => {
+        if (caso.arranjo.arrumacao === undefined || !barra(p) || CAMAS.has(p.tipo) || p.tipo === 'criadoMudo' || FOCOS.has(p.tipo) || ehMesa(p)) return
+        if (ehAssento(p) && pecas.some((m, j) => ehMesa(m) && distancia(pol[k], pol[j]) <= NA_MESA + EPS)) return
+        if (BAUS.has(p.tipo) && camas.some((cama) => distancia(pol[k], pol[cama.k]) <= BAU_DO_PE + EPS && projecao(centroDe(p), cama.centro, cama.pe) > 0)) return
+        const cf = costasDoDesenho(p)
+        if (livre(faixaAtras(p, { x: -cf.x, y: -cf.y }, FRENTE_SOLTA), k)) return
+        c.espremida += 1
+        anota(caso, `${p.tipo} espremido`)
+      })
+      // (4) O assento da lareira perto do fogo.
+      pecas.forEach((p, k) => {
+        if (doFogo === undefined || p.peca !== doFogo || !ehAssento(p)) return
+        const centro = centroDe(p)
+        const perto = lareiras.some((f) => {
+          if (distancia(pol[k], pol[f]) <= AO_LADO_DO_FOGO + EPS) return true
+          const cf = costasDoDesenho(pecas[f])
+          const boca = meioDoLado(pecas[f], { x: -cf.x, y: -cf.y })
+          const d = Math.hypot(boca.x - centro.x, boca.y - centro.y)
+          const para = { x: (boca.x - centro.x) / (d || 1), y: (boca.y - centro.y) / (d || 1) }
+          return d <= OLHA_O_FOGO && frentes(p).some((fr) => fr.x * para.x + fr.y * para.y >= 0.5)
+        })
+        if (perto) return
+        c.assentoLongeDoFogo += 1
+        anota(caso, `${p.tipo} longe do fogo`)
+      })
+    }
+    const mensagem = `${JSON.stringify(c)} | dossel ${dosseis} de ${ricos} | ${detalhes.join(' | ')}`
+    expect(c, mensagem).toEqual({ semLareiraMedio: 0, semLareiraRico: 0, semTapete: 0, tapeteLongeDoFogo: 0, espremida: 0, assentoLongeDoFogo: 0 })
+    expect(dosseis / Math.max(1, ricos), mensagem).toBeGreaterThanOrEqual(DOSSEL_NO_RICO)
   }, 900_000)
 })
