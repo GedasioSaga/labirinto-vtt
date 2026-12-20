@@ -186,8 +186,8 @@
         <rect x="784" y="406" width="36" height="12" rx="2" fill="none" stroke="rgba(235,108,54,0.50)" stroke-width="0.8"/>
         <text x="802" y="415" font-family="'Geist Mono', monospace" font-size="7" fill="#eb6c36" text-anchor="middle" letter-spacing="0.08em">REDE</text>
         <text x="788" y="434" font-size="12" font-weight="600">O que o jogador vê</text>
-        <text x="788" y="450" font-size="10" fill="#4f5d75">o que mudou e o recado do Avisar;</text>
-        <text x="788" y="464" font-size="10" fill="#4f5d75">a lista nunca vai</text>
+        <text x="788" y="450" font-size="10" fill="#4f5d75">o que mudou, o recado do Avisar</text>
+        <text x="788" y="464" font-size="10" fill="#4f5d75">e o som dele; a lista nunca vai</text>
         <text x="788" y="480" font-family="'Geist Mono', monospace" font-size="9" fill="#4f5d75">filterMapForPlayer · playerNote</text>
       </g>
 
@@ -217,7 +217,7 @@
     <ul class="notas">
       <li>Fontes: client/src/regras/automacao/ (plano.ts, toque.ts, aplicador.ts, mundo.ts, efeitos/), client/src/net/sessao/automacaoNaSessao.ts, client/src/net/ponte/automacaoNaPonte.ts, client/src/servicos/automacao.ts, client/src/doApp/automacaoNoApp.ts, client/src/lib/fogFilter.ts.</li>
       <li>O toque do jogador e as marcas da lista (puxada, antes, usado) vão fora do Ctrl+Z; o "Acionar agora" do mestre é um passo do Ctrl+Z.</li>
-      <li>Desde a fatia f, o "Acionar agora" também entrega o Avisar às donas das fichas pela sala aberta. O som do aviso ainda não toca nos jogadores.</li>
+      <li>Desde a fatia f, o "Acionar agora" também entrega o Avisar às donas das fichas pela sala aberta. Desde 20/12/2026 o som do aviso (um som da biblioteca de sons do mestre, escolhido em client/src/components/aoAcionar/SomDoAviso.tsx) toca uma vez pelos Sons ao vivo (som.tocar), só a quem o aviso vai, nos dois caminhos; vai só a fonte e o volume, nunca o nome nem o id.</li>
       <li>A lista ou o gás desligado gravam o mapa no formato 6 (lib/versaoDoFormato.ts); o mapa sem automação fica no número de antes.</li>
     </ul>
   </div>

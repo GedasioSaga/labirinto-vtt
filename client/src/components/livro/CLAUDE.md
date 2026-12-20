@@ -49,8 +49,9 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
   ações com setas, Esc e o item indisponível esmaecido com o motivo; a caixa fica no fluxo da seção, logo embaixo do
   botão, porque solta por cima a borda da seção a cortava), "Copiar ligação" e "Colar ligação"
   (`AcoesDaLista.tsx`, a cópia em `stores/ligacaoCopiadaStore.ts`, só da sessão). Os campos do estado, do relógio (pelo
-  nome do Cronômetro) e do aviso ficam embaixo da linha do evento (`CamposDeFora.tsx`); o som do aviso aparece desligado
-  com o motivo (ainda não toca nos jogadores). O modelo pede os alvos pelo aviso sobre o mapa (`modeloNoMapa.ts`,
+  nome do Cronômetro) e do aviso ficam embaixo da linha do evento (`CamposDeFora.tsx`); o som do aviso é a escolha
+  da biblioteca de sons com "Ouvir" (`SomDoAviso.tsx`, 20/12/2026: "Sem som" no vazio; o som que saiu da biblioteca
+  aparece com o porquê; o YouTube fica de fora). O modelo pede os alvos pelo aviso sobre o mapa (`modeloNoMapa.ts`,
   `AvisoDoModelo.tsx`, montado em `LigarAoEventoNoMapa.tsx`; Enter = Pronto, Esc = Cancelar) e grava num passo só
   (`somarModelo`); colar também é um passo só (`colarAutomacao`).
 - Jornada: `e2e/task-jornada-lista-de-alavancas.spec.ts` (a lista, copiar e colar com um Ctrl+Z, "Acionar agora" e o
