@@ -72,7 +72,8 @@ it(`as casas das ${SEMENTES} primeiras sementes do robô dos móveis: sala, quar
 /** A arrumação da sala de estar e as peças do grupo dela (o assento de frente para o fogo, o fogo e a esteira). */
 const ARRUMACOES_DA_SALA = new Set<string>(['fogoPobre', 'solar', 'modernaPobre', 'conversa'])
 const DO_GRUPO_DA_SALA = new Set<string>(['sofa', 'poltrona', 'bancoDeEncosto', 'bancoDeTronco', 'lareira', 'lareiraDeCoifa', 'fogueira', 'esteira', 'esteiraDePalha'])
-const SEMENTES_DO_JANTAR = Number(process.env.SEMENTES_DO_JANTAR ?? 20)
+const SEMENTES_PEDIDAS: unknown = import.meta.env.SEMENTES_DO_JANTAR
+const SEMENTES_DO_JANTAR = Number(SEMENTES_PEDIDAS ?? 20)
 
 /** A riqueza da casa `i` de `casasDoRobo` (3 por riqueza, na ordem de `RIQUEZAS`, e a 31x15 pobre moderna no fim). */
 const riquezaDaCasa = (i: number): PadraoDaZona => RIQUEZAS[Math.floor(i / 3)] ?? 'pobre'
@@ -80,7 +81,7 @@ const riquezaDaCasa = (i: number): PadraoDaZona => RIQUEZAS[Math.floor(i / 3)] ?
 it(`o jantar não herda a sala de estar: mesa e cadeiras, sem sofá, lareira de grupo nem esteira (${SEMENTES_DO_JANTAR} sementes)`, () => {
   const R = REGUA_DA_DENSIDADE
   let jantares = 0
-  let semMesa = 0
+  const semMesa: string[] = []
   const comSala: string[] = []
   const foraDaRegua: string[] = []
   let catres = 0
@@ -100,11 +101,11 @@ it(`o jantar não herda a sala de estar: mesa e cadeiras, sem sofá, lareira de 
         }
         if (c.comodo.uso !== 'jantar') continue
         jantares += 1
-        if (!cm.arranjo.pecas.some((p) => usoDoObjeto(p.tipo)?.papel === 'mesa')) semMesa += 1
+        if (!cm.arranjo.pecas.some((p) => usoDoObjeto(p.tipo)?.papel === 'mesa')) semMesa.push(`${rotulo} faltou ${cm.arranjo.faltou.map((f) => f.tipo ?? f.peca).join('+')}`)
         if (ARRUMACOES_DA_SALA.has(cm.arranjo.arrumacao ?? '') || cm.arranjo.pecas.some((p) => DO_GRUPO_DA_SALA.has(p.tipo))) comSala.push(rotulo)
         if (fora) foraDaRegua.push(rotulo)
       }
     })
-  const medida = { jantares, semMesa, comSala: comSala.length, foraDaRegua: foraDaRegua.length, catres, catreFora: catreFora.length }
-  expect({ ...medida, exemplos: comSala.slice(0, 6) }, JSON.stringify(medida)).toMatchObject({ semMesa: 0, comSala: 0, exemplos: [] })
+  const medida = { jantares, semMesa: semMesa.length, comSala: comSala.length, foraDaRegua: foraDaRegua.length, catres, catreFora: catreFora.length }
+  expect({ ...medida, exemplos: comSala.slice(0, 6) }, `${JSON.stringify(medida)} | ${semMesa.slice(0, 8).join(' | ')}`).toMatchObject({ semMesa: 0, comSala: 0, exemplos: [] })
 }, 600_000)

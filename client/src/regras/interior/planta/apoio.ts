@@ -1,4 +1,4 @@
-import type { ModeloDeInterior, PecaDoModelo, VarianteDoInterior } from '../modelos'
+import type { ModeloDeInterior, PapelDaPeca, PecaDoModelo, VarianteDoInterior } from '../modelos'
 import { c, CANTO, MEIO, PAREDE, peca, RICO_E_MEDIO } from '../modelos/variantes/pecas'
 import { VARIANTE_DE_BASE } from '../variantes'
 import { ANEXOS_DE_TRABALHO } from './acesso'
@@ -89,15 +89,41 @@ const MESA_NO_MEIO: ReadonlySet<UsoDoComodo> = new Set<UsoDoComodo>(['jantar', '
 const VIRAM_PAREDE: ReadonlySet<string> = new Set(['meio', 'fileira'])
 
 /**
+ * Os papéis do grupo da sala de estar que o jantar não leva (20/12/2026): o jantar usa o modelo da sala, e o sofá, o
+ * banco de encosto, as poltronas e a lareira dela entravam na sala de jantar. O que depende deles (a poltrona junto do
+ * sofá, o tapete sob ele) sai junto; a mesa e as cadeiras dela ficam.
+ */
+const FORA_DO_JANTAR: ReadonlySet<PapelDaPeca> = new Set<PapelDaPeca>(['assento', 'fogo'])
+
+/** As peças que ficam no jantar: sem o grupo da sala (`FORA_DO_JANTAR`) e sem o que fica junto, defronte, sob ou oposto a ele. */
+function semOGrupoDaSala(pecas: readonly PecaDoModelo[], mesa: string): readonly PecaDoModelo[] {
+  const ref = (p: PecaDoModelo): string | undefined => ('de' in p.onde ? p.onde.de : 'oposta' in p.onde ? p.onde.oposta : undefined)
+  const fora = new Set(pecas.filter((p) => FORA_DO_JANTAR.has(p.papel) && ref(p) !== mesa).map((p) => p.id))
+  // O que depende de uma peça que saiu também sai, até não mudar mais (a poltrona junto do sofá, o tapete sob ela).
+  for (let mudou = true; mudou; ) {
+    mudou = false
+    for (const p of pecas) {
+      const de = ref(p)
+      // A mesa fica mesmo junto do sofá que saiu: ela vai ao meio (`mesaNoMeio`).
+      if (p.id !== mesa && !fora.has(p.id) && de !== undefined && fora.has(de)) {
+        fora.add(p.id)
+        mudou = true
+      }
+    }
+  }
+  return pecas.filter((p) => !fora.has(p.id))
+}
+
+/**
  * O jantar e o escritório: a primeira mesa com cadeiras vira a principal, obrigatória e no meio; a fileira e o que ia
- * ao meio vão à parede; o meio livre da variante sai. `null` = a variante não tem mesa (não serve a este uso) ou o uso
- * não pede mesa no meio (a variante fica como está: `v`).
+ * ao meio vão à parede; o meio livre da variante sai; no jantar, o grupo da sala de estar sai (`semOGrupoDaSala`).
+ * `null` = a variante não tem mesa (não serve a este uso) ou o uso não pede mesa no meio (a variante fica como está: `v`).
  */
 export function mesaNoMeio(v: VarianteDoInterior, uso: UsoDoComodo): { pecas: readonly PecaDoModelo[]; principal: string } | null {
   if (!MESA_NO_MEIO.has(uso)) return { pecas: v.pecas, principal: v.principal }
   const mesa = v.pecas.find((p) => p.papel === 'mesaComCadeiras')
   if (mesa === undefined) return null
-  const pecas = v.pecas.map((p): PecaDoModelo => {
+  const pecas = (uso === 'jantar' ? semOGrupoDaSala(v.pecas, mesa.id) : v.pecas).map((p): PecaDoModelo => {
     if (p === mesa) return { ...p, onde: MEIO, obrigatoria: true, quantas: { min: 1, max: 1 }, repetivel: false }
     return VIRAM_PAREDE.has(p.onde.em) ? { ...p, onde: PAREDE } : p
   })

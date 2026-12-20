@@ -69,6 +69,13 @@ const SEM_ARRUMACAO: Partial<OpcoesDoArranjo> = {
   oficina: { ligado: false },
 }
 
+/**
+ * Os usos que nunca levam a arrumação das referências (20/12/2026): o jantar usa o modelo da sala de estar, e a
+ * arrumação dela punha o sofá, a lareira do grupo e a esteira na sala de jantar (389 de 416 jantares em 60 sementes).
+ * Ele vai peça a peça, com a mesa no meio e sem o grupo da sala (`mesaNoMeio` em `apoio.ts`).
+ */
+const SEM_ARRUMACAO_NO_USO: ReadonlySet<UsoDoComodo> = new Set<UsoDoComodo>(['jantar'])
+
 /** As casas do cômodo cobertas por móvel que barra (o de chão não conta). */
 export function casasComMovel(g: GradeDaSala, pecas: readonly PecaPosta[]): Set<number> {
   const out = new Set<number>()
@@ -140,7 +147,14 @@ function variantesDoComodo(recorte: GradeDaSala, modelo: ModeloDeInterior, comod
 export function mobiliarOComodo(recorte: GradeDaSala, modelo: ModeloDeInterior, comodo: ComodoDoPrograma, pedido: PedidoDoComodo): Arranjo {
   const area = Math.max(1, areaLivre(recorte))
   const regua = reguaDoUso(comodo.uso, area)
-  const opcoes: OpcoesDoArranjo = { epoca: pedido.epoca, padrao: pedido.padrao, semente: pedido.semente, salaGrande: { ligada: false }, encostado: { tapeteSob: true, bancadaEmLinha: true } }
+  const opcoes: OpcoesDoArranjo = {
+    epoca: pedido.epoca,
+    padrao: pedido.padrao,
+    semente: pedido.semente,
+    salaGrande: { ligada: false },
+    encostado: { tapeteSob: true, bancadaEmLinha: true },
+    ...(SEM_ARRUMACAO_NO_USO.has(comodo.uso) ? SEM_ARRUMACAO : {}),
+  }
   const tentar = (m: ModeloDeInterior, v: VarianteDoInterior, extra: Partial<OpcoesDoArranjo> = {}): Tentativa => {
     const arranjo = arranjar(recorte, m, { ...opcoes, ...extra, variante: v.id })
     return { arranjo, densidade: casasComMovel(recorte, arranjo.pecas).size / area, principalFaltou: arranjo.faltou.some((f) => f.peca === v.principal) }
