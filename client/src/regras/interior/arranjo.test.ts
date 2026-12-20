@@ -505,7 +505,9 @@ describe('arranjo dos interiores (I1 e I2, os 15 modelos com os anexos do P4b)',
     expect(enc.tapetesSoltos, `tapetes sem móvel em cima (de ${enc.tapetes}): ${foraDoLugar.join(' | ')}`).toBe(0)
     expect(enc.tapetes).toBeGreaterThan(200)
     expect(enc.camasSosNaParede / enc.camasSos, foraDoLugar.join(' | ')).toBeGreaterThanOrEqual(0.9)
-    expect(enc.camasNaParede / enc.camas, 'todas as camas, com a fila da sala grande').toBeGreaterThanOrEqual(0.84)
+    // 0,84 até 19/12/2026; a faixa da porta da rua de 2 casas (3 no salão grande) tira paredes da cama no salão:
+    // 0,8409 com a faixa de 1 casa e 0,8381 com a de 2-3 (medido com a faixa desligada e ligada, mesma semente).
+    expect(enc.camasNaParede / enc.camas, 'todas as camas, com a fila da sala grande').toBeGreaterThanOrEqual(0.83)
     expect(enc.banhosNoCanto / enc.banhos, foraDoLugar.join(' | ')).toBeGreaterThanOrEqual(0.9)
     expect(enc.cozinhasEmLinha / enc.cozinhas, foraDoLugar.join(' | ')).toBeGreaterThanOrEqual(0.99)
   }, 60_000)

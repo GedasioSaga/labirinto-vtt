@@ -17,8 +17,10 @@ import {
   ladoGirado,
   novoEstado,
   pecaNoMundo,
+  puxaoAteAFace,
   tamanhoEmCasas,
   tentar,
+  type AjusteNaParede,
   type Colocada,
   type EstadoDoArranjo,
   type GiroReto,
@@ -28,6 +30,7 @@ import {
 import { cadeirasEmVolta } from './conjunto'
 import { abreALinha, naLinha, noCanto, porSob, type OpcoesDoEncostado } from './encostado'
 import { faixaLivre, type OpcoesDaFaixa } from './faixaLivre'
+import { conferirNoMundo, empurrarAFila } from './naFace'
 import { ajusteNaParedeTorta, cantosGirados } from './paredeTorta'
 import { BIT_DO_LADO, LADOS, OPOSTO, vizinha, type GradeDaSala, type Lado } from './gradeDaSala'
 import type { CandidatoDaPeca, ModeloDeInterior, OndeFica, PapelDaPeca, PecaDoModelo, VarianteDoInterior } from './modelos'
@@ -805,12 +808,13 @@ function comAReservaDeFora(grade: GradeDaSala, reservada: Uint8Array): Uint8Arra
  * Os móveis como vão ao mapa. A peça de costas na parede torta gira e anda até ela (`paredeTorta.ts`), uma por vez,
  * sem cair por cima de nenhuma outra (das já ajustadas, a pegada final; das outras, a do bloco).
  */
-function pecasNaParede(grade: GradeDaSala, colocadas: readonly Colocada[]): PecaPosta[] {
+function pecasNaParede(grade: GradeDaSala, colocadas: readonly Colocada[]): { pecas: PecaPosta[]; recusadas: PecaPosta[] } {
   const finais = colocadas.map((c) => {
     const r = retanguloNoQuadro(c.tipo, c.pos)
     return cantosGirados({ x: (r.x1 + r.x2) / 2, y: (r.y1 + r.y2) / 2 }, (r.x2 - r.x1) / 2, (r.y2 - r.y1) / 2, 0)
   })
-  return colocadas.map((c, k) => {
+  const tortas = colocadas.map(() => false)
+  const ajustes: AjusteNaParede[] = colocadas.map((c, k) => {
     // O tapete que já está embaixo da peça (o `sob`, P4) não a impede de andar até a parede torta.
     const daPeca = retanguloNoQuadro(c.tipo, c.pos)
     const embaixo = (j: number): boolean => colocadas[j].chao && sobrepoemRetangulos(daPeca, retanguloNoQuadro(colocadas[j].tipo, colocadas[j].pos))
@@ -818,9 +822,19 @@ function pecasNaParede(grade: GradeDaSala, colocadas: readonly Colocada[]): Peca
     if (ajuste !== null) {
       const r = retanguloNoQuadro(c.tipo, c.pos)
       finais[k] = cantosGirados({ x: (r.x1 + r.x2) / 2 + ajuste.dx, y: (r.y1 + r.y2) / 2 + ajuste.dy }, (r.x2 - r.x1) / 2, (r.y2 - r.y1) / 2, ajuste.graus)
+      tortas[k] = true
+      return ajuste
     }
-    return pecaNoMundo(grade, c, ajuste)
+    // Na parede reta, a peça vai até a face (19/12/2026): sem a meia largura dela e sem a tira da grade.
+    return { ...puxaoAteAFace(grade, c), graus: 0 }
   })
+  // Quem andou até a face leva junto a peça colada na frente dela; depois, a conferência no mundo (`naFace.ts`).
+  const pecas = empurrarAFila(colocadas, ajustes, tortas).map((a, k) => pecaNoMundo(grade, colocadas[k], a))
+  return conferirNoMundo(
+    grade,
+    pecas,
+    colocadas.map((c) => c.chao),
+  )
 }
 
 /** Arranja o modelo na sala. Nada aqui muda a grade; o resultado é a lista de móveis e o que faltou. */
@@ -901,5 +915,12 @@ export function arranjar(grade: GradeDaSala, modeloDaEscolha: ModeloDeInterior, 
       return (feitas.get(it) ?? 0) < it.extra
     })
   }
-  return { pecas: pecasNaParede(grade, e.colocadas), faltou, variante: variante.id }
+  const noMundo = pecasNaParede(grade, e.colocadas)
+  // A obrigatória que a conferência no mundo tirou (sem lugar fora da parede, do arco e das outras) vai a `faltou`.
+  for (const p of noMundo.recusadas) {
+    const doModelo = modelo.pecas.find((x) => x.id === p.peca)
+    const conta = p.peca === modelo.principal || doModelo?.obrigatoria === true || (doModelo?.quantas.min ?? 0) > 0
+    if (conta && !faltou.some((f) => f.peca === p.peca)) faltou.push({ peca: p.peca, motivo: 'nao-coube', tipo: p.tipo })
+  }
+  return { pecas: noMundo.pecas, faltou, variante: variante.id }
 }

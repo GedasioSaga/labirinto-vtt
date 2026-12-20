@@ -74,13 +74,32 @@ function caminhoAte(pai: Int32Array, alcancada: Uint8Array, ate: number): number
   return out
 }
 
+/**
+ * A PORTA DA RUA TEM ENTRADA (regra 3 de `docs/design/referencias-casas/objetos-e-paredes.md`, 19/12/2026): no salão
+ * de 9x7 casas ou mais, a frente da porta principal tem 2 casas de fundo; no de 12x10 ou mais, 3. A sala pequena fica
+ * com a frente escolhida (`FAIXA_DA_PORTA`). A grade de uma zona não conta: a sala inteira já reservou a frente.
+ */
+const SALAO_MEDIO = { casas: 9 * 7, fundo: 2 } as const
+const SALAO_GRANDE = { casas: 12 * 10, fundo: 3 } as const
+
+function fundoDaPortaDaRua(g: GradeDaSala): number {
+  if (g.divisa !== undefined) return 0
+  let casas = 0
+  for (const v of g.dentro) casas += v
+  return casas >= SALAO_GRANDE.casas ? SALAO_GRANDE.fundo : casas >= SALAO_MEDIO.casas ? SALAO_MEDIO.fundo : 0
+}
+
 /** A faixa livre da grade: as frentes das portas e os caminhos entre elas, contornando os objetos que ficam. */
 export function faixaLivre(g: GradeDaSala, opcoes: OpcoesDaFaixa = {}): FaixaLivre {
   const reservada = new Uint8Array(g.dentro.length)
   if (opcoes.ligada === false) return { reservada, total: 0 }
   const casas = limitarNaFaixa(opcoes.casas ?? FAIXA_DA_PORTA.padrao, FAIXA_DA_PORTA)
+  // A porta da rua: a primeira de parede (ou vão) que não é secreta (a mesma de `portaPrincipal`, em `zonas.ts`).
+  const naoSecretas = g.portas.filter((p) => !p.secreta)
+  const daRua = naoSecretas.find((p) => !p.id.startsWith('aberto:')) ?? naoSecretas[0]
+  const fundoDaRua = fundoDaPortaDaRua(g)
   for (const porta of g.portas) {
-    const profundidade = porta.secreta ? 1 : casas
+    const profundidade = porta.secreta ? 1 : porta === daRua ? Math.max(casas, fundoDaRua) : casas
     for (let p = 0; p < profundidade && p < porta.frente.length; p += 1) for (const i of porta.frente[p]) reservada[i] = 1
   }
   const abertas = g.portas.filter((p) => !p.secreta)

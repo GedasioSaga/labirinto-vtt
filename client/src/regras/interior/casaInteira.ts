@@ -2,7 +2,7 @@ import type { RegionPoint } from '../../types/map'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
 import { arranjar, EPOCA_PADRAO, PADRAO_PADRAO, TETO_DE_PECAS, type Arranjo, type FaltaDoArranjo, type OpcoesDoArranjo, type ZonaDoArranjo } from './arranjo'
 import { faixaLivre } from './faixaLivre'
-import { doQuadroAoMundo, noQuadro, type GradeDaSala } from './gradeDaSala'
+import { BIT_DO_LADO, doQuadroAoMundo, LADOS, noQuadro, vizinha, type GradeDaSala } from './gradeDaSala'
 import { modeloDeInterior, type ModeloDeInterior, type ZonaDoPlano } from './modelos'
 import { SALA_GRANDE } from './salaGrande'
 import { varianteDaVez, variantesQueServem } from './variantes'
@@ -34,9 +34,26 @@ const PESO_DA_SALA_RICA = 1.4
  */
 const VEZES_DA_ZONA_GRANDE = SALA_GRANDE.maximo
 
-/** A Casa inteira cabe nesta sala: grande o bastante (em casas livres) e sem sub-salas. */
-export function casaInteiraServe(casas: number, temSubSalas: boolean): boolean {
-  return !temSubSalas && casas >= CASAS_PARA_A_CASA_INTEIRA
+/**
+ * A Casa inteira cabe nesta sala: grande o bastante (em casas livres), sem sub-salas e, desde 19/12/2026, sem parede de
+ * dentro. As zonas são faixas por área (`dividirEmZonas`) e não seguem as paredes que o mestre desenhou: o quarto
+ * cruzava a parede para dentro da taverna, e dois baús ficavam de costas um para o outro num toco de parede no meio do
+ * salão. Cortar as zonas pelas paredes é trabalho maior (pendência); até lá, a sala com parede de dentro não serve.
+ */
+export function casaInteiraServe(casas: number, temSubSalas: boolean, temParedeDeDentro = false): boolean {
+  return !temSubSalas && !temParedeDeDentro && casas >= CASAS_PARA_A_CASA_INTEIRA
+}
+
+/** A sala tem parede (ou janela) de dentro: um lado que barra o passo entre duas casas da sala. */
+export function temParedeDeDentro(g: GradeDaSala): boolean {
+  for (let i = 0; i < g.dentro.length; i += 1) {
+    if (g.dentro[i] === 0) continue
+    for (const lado of LADOS) {
+      const j = vizinha(g, i, lado)
+      if (j >= 0 && g.dentro[j] === 1 && (g.barra[i] & BIT_DO_LADO[lado]) !== 0 && ((g.divisa?.[i] ?? 0) & BIT_DO_LADO[lado]) === 0) return true
+    }
+  }
+  return false
 }
 
 /** As zonas do plano que valem nesta época e neste padrão, com um modelo que existe e serve à época. */
@@ -70,6 +87,8 @@ export function arranjarCasaInteira(grade: GradeDaSala, modelo: ModeloDeInterior
   const epoca = opcoes.epoca ?? EPOCA_PADRAO
   const padrao = opcoes.padrao ?? PADRAO_PADRAO
   const versao = varianteDaVez(grade, modelo, epoca, padrao, semente, opcoes.variante)
+  // A sala com parede de dentro não serve (`casaInteiraServe`): nada é posto, como quando as zonas não cabem.
+  if (temParedeDeDentro(grade)) return { pecas: [], faltou: [], variante: versao.id, zonas: [] }
   const plano = zonasDoPlano(versao.zonas ?? [], epoca, padrao)
   const pedidas = plano.map((z) => ({ onde: z.onde, peso: (z.peso ?? 1) * (z.onde === 'entrada' && padrao === 'rico' ? PESO_DA_SALA_RICA : 1) }))
   const divisao = dividirEmZonas(grade, pedidas, opcoes.casa?.areaDaZona)

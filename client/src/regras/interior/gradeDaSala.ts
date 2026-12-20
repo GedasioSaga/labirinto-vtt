@@ -1,5 +1,6 @@
 import type { MapData, NoPiso, Prop, Region, RegionPoint, Wall } from '../../types/map'
 import { ehMovelDoChao } from '../../lib/doMobilia/catalogo'
+import { meiaDoCorpo } from '../posicaoValida'
 
 /*
  * A GRADE DA SALA (interiores prontos, I1): a sala vira casas inteiras dentro do polígono, no quadro da parede mais
@@ -78,6 +79,22 @@ export interface GradeDaSala {
    * encosto desses lados é da divisa, não de parede de verdade: o móvel alto e o enfeite de parede não encostam nele.
    */
   readonly divisa?: Uint8Array
+  /**
+   * As paredes do piso perto da sala, no MUNDO, com a meia largura desenhada (`meiaDoCorpo`; 19/12/2026, a posição
+   * válida): a peça encostada vai até a FACE delas, e nenhuma peça entra no corpo nem no arco de uma porta (`porta`).
+   * Ausente (a grade da planta, a de teste feita à mão) = a conta por casa de antes.
+   */
+  readonly paredes?: readonly ParedeDaGrade[]
+}
+
+/** Uma parede perto da sala, no mundo: o eixo, a meia largura desenhada (px) e se é porta (a secreta inclusive). */
+export interface ParedeDaGrade {
+  readonly x1: number
+  readonly y1: number
+  readonly x2: number
+  readonly y2: number
+  readonly meia: number
+  readonly porta: boolean
 }
 
 export interface OpcoesDaGrade {
@@ -752,5 +769,9 @@ export function gradeDaSala(map: MapaDaGrade, salaId: string, opcoes: OpcoesDaGr
   const portas = portasDaSala(k, dentro, passagens, encosto)
   semEncostoNosTrechos(k, dentro, semPorta.semEncosto, encosto)
   const { ocupada, ids } = casasOcupadas(k, dentro, opcoes.obstaculos ?? objetosDaSala(map, sala))
-  return { salaId, piso, lado, colunas, linhas, quadro, dentro, ocupada, barra, encosto, portas, obstaculos: ids, poligono }
+  // A parede invisível não tem corpo desenhado: não conta para a face nem para o "dentro da parede".
+  const comCorpo: ParedeDaGrade[] = paredes
+    .filter((p) => p.parede.hidden !== true)
+    .map(({ parede: w }) => ({ x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, meia: meiaDoCorpo(w, lado), porta: w.door !== null }))
+  return { salaId, piso, lado, colunas, linhas, quadro, dentro, ocupada, barra, encosto, portas, obstaculos: ids, poligono, paredes: comCorpo }
 }

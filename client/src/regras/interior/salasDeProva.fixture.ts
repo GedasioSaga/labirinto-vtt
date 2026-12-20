@@ -1,4 +1,4 @@
-import type { Region, RegionPoint, Wall } from '../../types/map'
+import type { MaterialDaParede, Region, RegionPoint, Wall, WallThicknessPreset } from '../../types/map'
 import { sorteioDaSemente } from './arranjo'
 import { girar, type MapaDaGrade } from './gradeDaSala'
 
@@ -66,7 +66,13 @@ export function redonda(raio: number, lados = 24): RegionPoint[] {
   return out
 }
 
-function parede(id: string, a: RegionPoint, b: RegionPoint, porta: false | { secreta: boolean }): Wall {
+/** O estilo das paredes de prova: com material, o corpo tem 12, 20 ou 32 px (a 64 por casa). Ausente = a linha de antes. */
+export interface EstiloDaParedeDeProva {
+  readonly material: MaterialDaParede
+  readonly thickness: WallThicknessPreset
+}
+
+function parede(id: string, a: RegionPoint, b: RegionPoint, porta: false | { secreta: boolean }, estilo?: EstiloDaParedeDeProva): Wall {
   return {
     id,
     x1: a.x,
@@ -76,11 +82,12 @@ function parede(id: string, a: RegionPoint, b: RegionPoint, porta: false | { sec
     blocksLight: true,
     blocksMove: true,
     door: porta === false ? null : { open: false, locked: false, kind: 'normal', ...(porta.secreta ? { secret: true } : {}) },
+    ...(estilo === undefined || porta !== false ? {} : { material: estilo.material, thickness: estilo.thickness }),
   }
 }
 
 /** A sala de prova no mapa: o contorno, as paredes cortadas pelas portas (porta de 1 casa) e o giro. */
-export function salaDeProva(forma: FormaDeProva): SalaDeProva {
+export function salaDeProva(forma: FormaDeProva, estilo?: EstiloDaParedeDeProva): SalaDeProva {
   const g = GRADE_DE_PROVA
   const emPx = forma.pontos.map((p) => ({ x: ORIGEM.x + p.x * g, y: ORIGEM.y + p.y * g }))
   let cx = 0
@@ -106,11 +113,11 @@ export function salaDeProva(forma: FormaDeProva): SalaDeProva {
     for (const p of portas) {
       const de = Math.max(0, Math.min(comprimento - vao, p.casa * g))
       if (de < t - 1e-6) continue
-      if (de > t + 1e-6) walls.push(parede(`p${e}-${n++}`, ponto(t), ponto(de), false))
+      if (de > t + 1e-6) walls.push(parede(`p${e}-${n++}`, ponto(t), ponto(de), false, estilo))
       walls.push(parede(`porta${e}-${n++}`, ponto(de), ponto(de + vao), { secreta: p.secreta === true }))
       t = de + vao
     }
-    if (comprimento > t + 1e-6) walls.push(parede(`p${e}-${n++}`, ponto(t), ponto(comprimento), false))
+    if (comprimento > t + 1e-6) walls.push(parede(`p${e}-${n++}`, ponto(t), ponto(comprimento), false, estilo))
   })
   const sala: Region = {
     id: 'sala',
@@ -173,6 +180,35 @@ export function salaDoAnexo(semente: number, ideal: readonly [number, number], n
   const pontos = retangulo(largura, altura)
   const portas = portasSorteadas(s, pontos).slice(0, 2)
   return salaDeProva({ nome: `${nome} ${largura}x${altura}, ${portas.length} porta(s)`, pontos, portas })
+}
+
+/** As espessuras do aceite da posição válida (19/12/2026): 12, 20 e 32 px de corpo. */
+export const ESPESSURAS_DE_PROVA: readonly WallThicknessPreset[] = ['thin', 'medium', 'thick']
+/** As sobras do tamanho quebrado: inteiro, x,25 e x,6 casas (a casa da Vila de 31,25 x 15,13 não cabe em casas inteiras). */
+export const SOBRAS_DE_PROVA: readonly number[] = [0, 0.25, 0.6]
+
+/**
+ * A sala do aceite da posição válida: a do teste 1 (de 3x3 a 20x20, às vezes em L, 1 a 4 portas), com as paredes de
+ * madeira na espessura da vez e, conforme a semente, a largura e a altura quebradas pela sobra da vez.
+ */
+export function salaComParede(semente: number, espessura: WallThicknessPreset, sobra: number): SalaDeProva {
+  const s = sorteioDaSemente(semente * 7919 + 13)
+  const largura = 3 + Math.floor(s() * 18) + sobra
+  const altura = 3 + Math.floor(s() * 18) + sobra
+  const emL = largura >= 5 && altura >= 5 && s() < 0.35
+  const pontos = emL ? formaDeL(largura, altura) : retangulo(largura, altura)
+  const portas = portasSorteadas(s, pontos)
+  return salaDeProva({ nome: `${emL ? 'L' : 'sala'} ${largura}x${altura}, ${portas.length} porta(s), ${espessura}`, pontos, portas }, { material: 'madeira', thickness: espessura })
+}
+
+/** A sala grande da Casa inteira com parede de corpo e sobra (o aceite da posição válida). */
+export function salaGrandeComParede(semente: number, espessura: WallThicknessPreset, sobra: number): SalaDeProva {
+  const s = sorteioDaSemente(semente * 104729 + 7)
+  const largura = 10 + Math.floor(s() * 22) + sobra
+  const altura = 10 + Math.floor(s() * 10) + sobra
+  const pontos = retangulo(largura, altura)
+  const portas = portasSorteadas(s, pontos)
+  return salaDeProva({ nome: `casa ${largura}x${altura}, ${portas.length} porta(s), ${espessura}`, pontos, portas }, { material: 'madeira', thickness: espessura })
 }
 
 /** A menor sala da Casa inteira, em casas (`CASAS_PARA_A_CASA_INTEIRA`, repetido aqui para a fixture não importar a regra). */

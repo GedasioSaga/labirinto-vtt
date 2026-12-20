@@ -629,5 +629,7 @@ export function recorteDaGrade(g: GradeDaSala, r: RetanguloDaZona, passagens: re
     ...(poligono === undefined ? {} : { poligono }),
     reservada,
     divisa: daDivisa,
+    // As paredes ficam as da sala inteira (no mundo): a peça da zona encosta na face delas como na sala.
+    ...(g.paredes === undefined ? {} : { paredes: g.paredes }),
   }
 }

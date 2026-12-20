@@ -1,9 +1,10 @@
 import type { MapData, Prop, Region } from '../../types/map'
-import { criarMovel } from '../../lib/doMobilia/catalogo'
+import { criarMovel, ehMovelDoChao } from '../../lib/doMobilia/catalogo'
 import type { FaltaDoArranjo, ZonaDoArranjo } from './arranjo'
 import { tirarOsSoltos, trocarOsMoveis, type CitadoQueFicou, type ListasDeFora } from './citados'
 import type { PecaPosta } from './colocacao'
-import { gradeDaSala, noPoligono } from './gradeDaSala'
+import { gradeDaSala, noPoligono, objetosDaSala } from './gradeDaSala'
+import { conferirNoMundo } from './naFace'
 import { modeloDeInterior } from './modelos'
 import { outraSaida, saidaDaVez, type OpcoesDaSaida } from './saidaDaVez'
 
@@ -92,7 +93,10 @@ export function mobiliarSala<M extends MapData>(map: M, pedido: PedidoDoInterior
   if (grade === null) return { ...vazio, recusa: 'sem-casa' }
   const opcoes = pedido.opcoes ?? {}
   const { vez, arranjo } = pedido.outro === true ? outraSaida(grade, modelo, opcoes, pedido.vez) : { vez: pedido.vez, arranjo: saidaDaVez(grade, modelo, opcoes, pedido.vez) }
-  const moveis = arranjo.pecas.map((peca) => movelDaPeca(peca, map.grid, novoId(), piso))
+  // A conferência final no mundo (19/12/2026): com os objetos que ficam na sala e, na Casa inteira, entre as zonas.
+  const fixos = objetosDaSala(troca.map, sala).map((p) => ({ x: p.x, y: p.y, largura: p.width, altura: p.height, giro: p.rotation ?? 0 }))
+  const conferidas = conferirNoMundo(grade, arranjo.pecas, arranjo.pecas.map((p) => ehMovelDoChao(p.tipo)), fixos).pecas
+  const moveis = conferidas.map((peca) => movelDaPeca(peca, map.grid, novoId(), piso))
   return {
     map: { ...troca.map, props: [...troca.map.props, ...moveis] },
     salaId: sala.id,

@@ -2,7 +2,8 @@ import type { RegionPoint, TipoMobilia } from '../../types/map'
 import { ehMovelDoChao, tamanhoPadrao } from '../../lib/doMobilia/catalogo'
 import { LADOS_DO_OBJETO, type LadoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
 import { buscaEmLargura } from './faixaLivre'
-import { BIT_DO_LADO, doQuadroAoMundo, LADOS, noQuadro, vizinha, type GradeDaSala, type Lado } from './gradeDaSala'
+import { posicaoValida, type ContextoDaPosicao } from '../posicaoValida'
+import { BIT_DO_LADO, doMundoAoQuadro, doQuadroAoMundo, girar, LADOS, noQuadro, vizinha, type GradeDaSala, type Lado } from './gradeDaSala'
 
 /*
  * A COLOCAÇÃO (interiores prontos, I1): o estado do arranjo enquanto as peças entram, e a conferência de cada uma.
@@ -202,9 +203,15 @@ function marcar(e: EstadoDoArranjo, col: Colocada, valor: 0 | 1): void {
   for (const i of casas) alvo[i] = valor
 }
 
-/** Põe a peça se ela cabe e deixa tudo ligado; senão não muda nada. */
+/**
+ * Põe a peça se ela cabe e deixa tudo ligado; senão não muda nada. Com as paredes na grade (19/12/2026), a peça também
+ * tem de caber NO MUNDO, já puxada até a face: fora do corpo das paredes, do arco das portas e dentro da sala
+ * (`posicaoValida`). A conta por casa não vê a espessura: o canto de 1 casa ao lado de uma porta, numa parede grossa,
+ * ou fica na parede ou no arco, e a peça procura outro lugar.
+ */
 export function tentar(e: EstadoDoArranjo, col: Colocada): boolean {
   if (!cabe(e, col.pos, col.chao)) return false
+  if (!col.chao && !cabeNoMundo(e.grade, col)) return false
   marcar(e, col, 1)
   e.colocadas.push(col)
   if (col.chao || tudoLigado(e)) return true
@@ -304,7 +311,12 @@ export interface PecaPosta {
   readonly giro: number
   readonly largura: number
   readonly altura: number
+  /** A peça encostada: a direção, no mundo (unitária), de onde fica a parede das costas dela. Ausente = solta. */
+  readonly costas?: RegionPoint
 }
+
+/** A direção de cada lado no quadro (y para baixo). */
+const DIRECAO_DO_LADO: Readonly<Record<Lado, RegionPoint>> = { norte: { x: 0, y: -1 }, leste: { x: 1, y: 0 }, sul: { x: 0, y: 1 }, oeste: { x: -1, y: 0 } }
 
 /** O retângulo da pegada no quadro, em casas: no bloco, encostado no lado que ela abraça, mais o desvio. */
 export function retanguloNoQuadro(tipo: TipoMobilia, pos: Posicao): Retangulo {
@@ -365,13 +377,147 @@ export interface AjusteNaParede {
   readonly graus: number
 }
 
-/** A peça posta no mundo: o centro do bloco, encostado no lado que ela abraça, e o giro do quadro somado. */
+/** Uma face de parede no quadro, em px: a reta do eixo (`em`: o y da deitada, o x da em pé), o trecho e a meia largura. */
+interface FaceNoQuadro {
+  readonly deitada: boolean
+  readonly em: number
+  readonly de: number
+  readonly ate: number
+  readonly meia: number
+}
+
+/** A parede conta como reta no quadro até esta inclinação (1°); a torta é do `paredeTorta.ts`. */
+const RETA_ATE = Math.tan(Math.PI / 180)
+/**
+ * A costa anda até a face no máximo isto, em casas: a tira que o `floor` da grade deixa é menor que 1 casa, mas a peça
+ * menor que o bloco pode estar com a costa até 1 casa do eixo (a tira mais a sobra do bloco).
+ */
+const PUXAO_MAXIMO_CASAS = 1
+/** Uma parede até isto para dentro da beira, em casas, ainda é a da beira (a peça no corpo dela volta até a face). */
+const DENTRO_ATE_CASAS = 0.5
+/** Trecho em comum mínimo, em px, para a parede estar atrás da peça. */
+const TRECHO_MINIMO_PX = 1
+
+const facesGuardadas = new WeakMap<GradeDaSala, readonly FaceNoQuadro[]>()
+
+/** As faces da grade no quadro: as paredes com corpo (sem as portas) e o contorno da sala com meia largura 0. */
+function facesDaGrade(g: GradeDaSala): readonly FaceNoQuadro[] {
+  const prontas = facesGuardadas.get(g)
+  if (prontas !== undefined) return prontas
+  const out: FaceNoQuadro[] = []
+  const somar = (a: RegionPoint, b: RegionPoint, meia: number): void => {
+    const dx = Math.abs(b.x - a.x)
+    const dy = Math.abs(b.y - a.y)
+    if (dx > 0 && dy <= RETA_ATE * dx) out.push({ deitada: true, em: (a.y + b.y) / 2, de: Math.min(a.x, b.x), ate: Math.max(a.x, b.x), meia })
+    else if (dy > 0 && dx <= RETA_ATE * dy) out.push({ deitada: false, em: (a.x + b.x) / 2, de: Math.min(a.y, b.y), ate: Math.max(a.y, b.y), meia })
+  }
+  if (g.paredes !== undefined) {
+    for (const w of g.paredes) if (!w.porta) somar(doMundoAoQuadro(g.quadro, { x: w.x1, y: w.y1 }), doMundoAoQuadro(g.quadro, { x: w.x2, y: w.y2 }), w.meia)
+    // O contorno sem parede é face de largura 0: a sala desenhada sem parede, a divisa da zona.
+    const pol = g.poligono ?? []
+    pol.forEach((a, i) => somar(a, pol[(i + 1) % pol.length], 0))
+  }
+  facesGuardadas.set(g, out)
+  return out
+}
+
+/** Quanto a peça anda, em casas, para a beira do lado `lado` ficar na face da parede mais perto dela (0 = nenhuma perto). */
+function puxaoDoLado(g: GradeDaSala, r: Retangulo, lado: Lado): number {
+  const L = g.lado
+  const o = g.quadro.origem
+  const deitada = lado === 'norte' || lado === 'sul'
+  const para = lado === 'norte' || lado === 'oeste' ? -1 : 1
+  const de = deitada ? o.x + r.x1 * L : o.y + r.y1 * L
+  const ate = deitada ? o.x + r.x2 * L : o.y + r.y2 * L
+  const meio = deitada ? o.y + ((r.y1 + r.y2) / 2) * L : o.x + ((r.x1 + r.x2) / 2) * L
+  const beira = deitada ? o.y + (para < 0 ? r.y1 : r.y2) * L : o.x + (para < 0 ? r.x1 : r.x2) * L
+  let melhor: number | null = null
+  for (const f of facesDaGrade(g)) {
+    if (f.deitada !== deitada || Math.min(ate, f.ate) - Math.max(de, f.de) <= TRECHO_MINIMO_PX) continue
+    // A parede fica do lado de lá do meio da peça: da metade da casa para dentro da beira até a tira máxima além dela.
+    const alem = (f.em - beira) * para
+    if ((f.em - meio) * para <= 0 || alem > PUXAO_MAXIMO_CASAS * L || alem < -DENTRO_ATE_CASAS * L) continue
+    const anda = f.em - para * f.meia - beira
+    // A face mais perto do meio da peça manda (a parede de dentro antes da de fora, a parede antes do contorno).
+    if (melhor === null || anda * para < melhor * para) melhor = anda
+  }
+  return melhor === null || Math.abs(melhor) > PUXAO_MAXIMO_CASAS * L ? 0 : melhor / L
+}
+
+/** Os lados que encostam: o das costas e os rentes à beira do bloco em que toda a beira tem encosto (o canto). */
+function ladosQueEncostam(g: GradeDaSala, col: Colocada, r: Retangulo): Set<Lado> {
+  const lados = new Set<Lado>()
+  if (col.costas !== undefined) lados.add(col.costas)
+  const { c, l, cw, ch } = col.pos
+  const rente: Record<Lado, number> = { norte: r.y1 - l, sul: l + ch - r.y2, oeste: r.x1 - c, leste: c + cw - r.x2 }
+  for (const lado of LADOS) {
+    if (lados.has(lado) || Math.abs(rente[lado]) > 1e-6) continue
+    const beira = beiraDoBloco(g, col.pos, lado)
+    if (beira.length > 0 && beira.every((i) => (g.encosto[i] & BIT_DO_LADO[lado]) !== 0)) lados.add(lado)
+  }
+  return lados
+}
+
+/**
+ * O PUXÃO ATÉ A FACE (19/12/2026): a peça que encosta vai até a face da parede MAIS PERTO dela, descontando a meia
+ * largura desenhada (a costa no eixo comia a parede) e andando a tira que o `floor` da grade deixa na sala de tamanho
+ * quebrado (a costa ficava a 7 a 38 px da parede do leste e do sul). Em casas, no quadro. Sem paredes na grade, 0.
+ */
+export function puxaoAteAFace(g: GradeDaSala, col: Colocada): { dx: number; dy: number } {
+  if (g.paredes === undefined || col.chao) return { dx: 0, dy: 0 }
+  const r = retanguloNoQuadro(col.tipo, col.pos)
+  const lados = ladosQueEncostam(g, col, r)
+  const eixo = (menos: Lado, mais: Lado): number => {
+    if (lados.has(menos) === lados.has(mais)) return 0
+    return puxaoDoLado(g, r, lados.has(menos) ? menos : mais)
+  }
+  return { dx: eixo('oeste', 'leste'), dy: eixo('norte', 'sul') }
+}
+
+const contextosGuardados = new WeakMap<GradeDaSala, ContextoDaPosicao | null>()
+
+/** O que a peça confere no mundo nesta grade: as paredes com corpo, as portas e o contorno (sem outras peças). */
+export function contextoDaGrade(g: GradeDaSala): ContextoDaPosicao | null {
+  const pronto = contextosGuardados.get(g)
+  if (pronto !== undefined) return pronto
+  const cx: ContextoDaPosicao | null =
+    g.paredes === undefined
+      ? null
+      : {
+          paredes: g.paredes.filter((w) => !w.porta),
+          portas: g.paredes.filter((w) => w.porta),
+          lado: g.lado,
+          ...(g.poligono === undefined ? {} : { sala: g.poligono.map((p) => doQuadroAoMundo(g.quadro, p)) }),
+          outras: [],
+        }
+  contextosGuardados.set(g, cx)
+  return cx
+}
+
+/** A peça, puxada até a face, fica fora do corpo das paredes, do arco das portas e dentro da sala. */
+function cabeNoMundo(g: GradeDaSala, col: Colocada): boolean {
+  const cx = contextoDaGrade(g)
+  return cx === null || posicaoValida(pecaNoMundo(g, col), cx).ok
+}
+
+/**
+ * A peça posta no mundo: o centro do bloco, encostado no lado que ela abraça, e o giro do quadro somado. Sem `ajuste`
+ * (`undefined`), ela vai até a face da parede (`puxaoAteAFace`); com ele, quem chama já somou o puxão ou o da parede torta.
+ */
 export function pecaNoMundo(g: GradeDaSala, col: Colocada, ajuste?: AjusteNaParede | null): PecaPosta {
+  if (ajuste === undefined) {
+    const p = puxaoAteAFace(g, col)
+    if (p.dx !== 0 || p.dy !== 0) return pecaNoMundo(g, col, { dx: p.dx, dy: p.dy, graus: 0 })
+  }
   const r = retanguloNoQuadro(col.tipo, col.pos)
   const cx = (r.x1 + r.x2) / 2 + (ajuste?.dx ?? 0)
   const cy = (r.y1 + r.y2) / 2 + (ajuste?.dy ?? 0)
   const centro: RegionPoint = doQuadroAoMundo(g.quadro, noQuadro(g, cx, cy))
   const semGiro = tamanhoPadrao(col.tipo, 'frente', g.lado)
   const giro = (((col.pos.giro + g.quadro.giro + (ajuste?.graus ?? 0)) % 360) + 360) % 360
-  return { peca: col.peca, tipo: col.tipo, x: centro.x, y: centro.y, giro, largura: semGiro.width, altura: semGiro.height }
+  // A costa vai ao mapa só se ela está mesmo numa parede: a peça que abraça o lado da outra herda o `costas` dela,
+  // mas pode estar longe de parede (a banqueta da mesa no meio da sala).
+  const naParede = col.costas !== undefined && ladosQueEncostam(g, { ...col, costas: undefined }, r).has(col.costas)
+  const costas = col.costas === undefined || !naParede ? undefined : girar(DIRECAO_DO_LADO[col.costas], { x: 0, y: 0 }, g.quadro.giro + (ajuste?.graus ?? 0))
+  return { peca: col.peca, tipo: col.tipo, x: centro.x, y: centro.y, giro, largura: semGiro.width, altura: semGiro.height, ...(costas === undefined ? {} : { costas }) }
 }
