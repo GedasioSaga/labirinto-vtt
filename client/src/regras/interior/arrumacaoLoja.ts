@@ -62,6 +62,15 @@ const NOTA_DA_LINHA = 15
 const NOTA_DA_PRATELEIRA = 3
 const NOTA_DA_REGUA = 3
 
+/** Volta curta (a): a linha da média tem 1 módulo a menos a partir deste tanto; o peso de ficar perto do lugar pedido. */
+const MODULOS_DA_MEDIA = 3
+const PESO_DO_MEIO_DA_LINHA = 0.6
+/** Volta curta (b): a loja grande ganha peças na frente do balcão (a mostra), até tantas. */
+const CASAS_DA_MOSTRA = 40
+const PECAS_DA_MOSTRA = 2
+/** Volta curta (c): as geladeiras do autosserviço deixam lugar para tantas gôndolas na régua. */
+const LUGAR_DAS_GONDOLAS = 2
+
 /** O lojista: a banqueta no medieval, a cadeira giratória no moderno (a volta 1 do conselho da V2). */
 const LOJISTA: Readonly<Record<Epoca, TipoMobilia>> = { medieval: 'banqueta', moderno: 'cadeiraGiratoria' }
 const BALCAO: TipoMobilia = 'balcao'
@@ -294,7 +303,19 @@ function montar(l: Loja, b: BaseDaLoja): { linha: LinhaPosta; lojista: Colocada 
     // O caixa na lateral mais perto da porta que ainda a deixa na frente dele (`linhaDoBalcao` confere).
     const lados = LATERAIS.map((lado) => ({ lado, perto: Math.min(...meiosDasPortas(l).map((m) => paraDentro(l, lado, m))) })).sort((p, q) => p.perto - q.perto)
     for (const { lado } of lados) pedidos.push({ lado, janela: false, fileiras: 1, modulos: 1, portinhola: 'longe' })
-  } else pedidos.push({ lado: 'norte', janela: false, fileiras, modulos: Math.max(1, Math.min(MODULOS_MAXIMOS, Math.floor((largura - 2) / 2))), portinhola: 'perto' })
+  } else {
+    // Volta curta (a): a linha muda com a riqueza (a A, a B e a C saíam iguais na mesma semente): a rica com todos os
+    // módulos que cabem, no meio; a média com 1 a menos a partir de 3, a pobre com 1 só, as duas num terço da parede.
+    const cabem = Math.max(1, Math.min(MODULOS_MAXIMOS, Math.floor((largura - 2) / 2)))
+    const modulos = b.padrao === 'rico' ? cabem : b.padrao === 'medio' && cabem >= MODULOS_DA_MEDIA ? cabem - 1 : 1
+    pedidos.push({ lado: 'norte', janela: false, fileiras, modulos, portinhola: 'perto' })
+    if (modulos < cabem) pedidos.push({ lado: 'norte', janela: false, fileiras, modulos: cabem, portinhola: 'perto' })
+  }
+  // A pobre e a média num terço da parede (o lado pela semente); a rica no meio. Pôr a média do lado oposto ao da pobre
+  // baixava as linhas iguais de 512 para 224, mas tirava a prateleira de trás de 1 balcão a mais na loja rasa (a catraca
+  // `rasa` do 1º `it`); ficou de fora.
+  const terco = (s.u2 + 1 - s.u1) / 6
+  const alvoDaLinha = (s.u1 + s.u2 + 1) / 2 + (b.padrao === 'rico' ? 0 : (s.sorte() < 0.5 ? -1 : 1) * terco)
   for (const p of pedidos) {
     const feito = linhaDoBalcao(l, {
       lado: p.lado,
@@ -302,7 +323,7 @@ function montar(l: Loja, b: BaseDaLoja): { linha: LinhaPosta; lojista: Colocada 
       modulos: p.modulos,
       janela: p.janela,
       // O caixa do autosserviço fica junto da porta; o balcão das outras, mais para o meio da parede.
-      nota: (meio) => (b.arrumacao === 'autosservico' ? -pertoDaPorta(p.lado, meio) : -0.3 * Math.abs(meio - (s.u1 + s.u2 + 1) / 2)),
+      nota: (meio) => (b.arrumacao === 'autosservico' ? -pertoDaPorta(p.lado, meio) : -PESO_DO_MEIO_DA_LINHA * Math.abs(meio - alvoDaLinha)),
       // A portinhola do lado da porta (no caixa, do outro: o dono entra pela loja).
       aberta: (de, ate) => {
         const perto = pertoDaPorta(p.lado, de) <= pertoDaPorta(p.lado, ate) ? -1 : 1
@@ -349,12 +370,39 @@ function umDe(l: Loja, b: BaseDaLoja, tipos: readonly TipoMobilia[], senao: stri
   return false
 }
 
+/** Como `umDe`, mas até o teto da régua (não o alvo). */
+function umDeAteOTeto(l: Loja, b: BaseDaLoja, tipos: readonly TipoMobilia[], senao: string, o: EncostoDoBanheiro): boolean {
+  for (const tipo of tipos) {
+    if (postas(l) >= l.teto) return false
+    if (encostar(l, idDo(b, tipo, senao), tipo, o) !== null) return true
+  }
+  return false
+}
+
+/**
+ * Volta curta (b): a mostra da loja grande, até `PECAS_DA_MOSTRA` peças de estoque ou prateleira de costas nas laterais
+ * e na fachada, do lado do cliente (além da passagem na frente do balcão), até o teto.
+ */
+function mostra(l: Loja, b: BaseDaLoja, linha: LinhaPosta): void {
+  const alem = linha.doCliente + b.passagem
+  const tipos = [...estoqueDa(b), ...prateleirasDa(b)]
+  for (let k = 0; k < PECAS_DA_MOSTRA; k += 1) {
+    const naFrente = (lado: Lado, ao: number): number => (lado === 'sul' || ao - l.limite.y1 > alem ? 1 : -1)
+    if (!umDeAteOTeto(l, b, tipos, 'estoque', { frente: FRENTE_SOLTA, lados: [...LATERAIS, 'sul'], nota: (lado, ao) => 2 * naFrente(lado, ao) + 0.1 * ateAPorta(l, naParede(l, lado, ao)) })) return
+  }
+}
+
 /** O que vem depois da linha, por arrumação, e a régua; devolve se a parede de trás ganhou prateleira (L-3). */
 function completar(l: Loja, b: BaseDaLoja, linha: LinhaPosta): boolean {
   let atras = false
   const longeDaPorta = (lado: Lado, ao: number): number => 0.2 * ateAPorta(l, naParede(l, lado, ao))
   if (b.arrumacao === 'armazem' || b.arrumacao === 'rica') {
     if (b.op.prateleiraAtras !== false && linha.faixa[0] > FRENTE_SOLTA) atras = prateleirasAtras(l, b, linha)
+    // Volta curta (a): a rica veste as duas laterais com estante antes de tudo (o alvo da régua cortava na 1ª), até o teto.
+    if (b.arrumacao === 'rica')
+      for (const lado of LATERAIS) if (postas(l) < l.teto) umDeAteOTeto(l, b, prateleirasDa(b), 'prateleiras', { frente: FRENTE_SOLTA, lados: [lado], nota: (_lado, ao) => -0.2 * ao })
+    // Volta curta (b): a loja grande ganha a mostra na frente do balcão, do lado do cliente, até o teto.
+    if ((l.s.u2 - l.s.u1 + 1) * (l.s.v2 - l.s.v1 + 1) >= CASAS_DA_MOSTRA) mostra(l, b, linha)
     // L-11: o estoque colado na ponta fechada do balcão.
     for (const tipo of estoqueDa(b)) if (cabeMais(l) && naPonta(l, linha, idDo(b, tipo, 'estoque'), tipo) !== null) break
     // L-8: o cofre no rico (e na variante que o pede), longe da porta.
@@ -399,7 +447,9 @@ function autosservico(l: Loja, b: BaseDaLoja, linha: LinhaPosta): void {
   const s = l.s
   const frente = 2 - 2 * s.face - FUNDO_DA_GELADEIRA - 0.02
   const meio = (s.u1 + s.u2 + 1) / 2
-  for (let k = 0; k < 4 && cabeMais(l); k += 1) {
+  // Volta curta (c): a 2ª geladeira em diante só se ainda sobra lugar na régua para `LUGAR_DAS_GONDOLAS` gôndolas (na 6x5
+  // as geladeiras tomavam o alvo e a gôndola não entrava).
+  for (let k = 0; k < 4 && cabeMais(l) && (k === 0 || Math.min(l.alvo, l.teto) - postas(l) > LUGAR_DAS_GONDOLAS); k += 1) {
     if (encostar(l, idDo(b, GELADEIRA, 'geladeiras'), GELADEIRA, { frente, lados: ['norte'], nota: (_lado, ao) => -Math.abs(ao - meio) }) === null) break
   }
   const quantas = Math.min(l.alvo, l.teto) - postas(l)

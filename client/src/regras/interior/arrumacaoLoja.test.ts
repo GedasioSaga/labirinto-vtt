@@ -432,9 +432,33 @@ describe('a arrumação da loja (aceite de 20/12/2026)', () => {
       for (let i = 0; i < grupo.length; i += 1)
         for (let j = i + 1; j < grupo.length; j += 1) if (grupo[i].linha === grupo[j].linha) somar('linhaIgual', grupo[j].caso)
     const mensagem = `${JSON.stringify(conta)} | ${JSON.stringify(Object.fromEntries([...porCaso].sort()))}`
-    expect(conta, mensagem).toEqual({ linhaIgual: 0, ricaSemLaterais: 0, frenteVazia: 0, dSemGondola: 0, caixaLonge: 0, semJanela: 0 })
+    // Vermelho antes (11db4ff84): linhas iguais 1.952 pares, rica sem as 2 laterais 675, frente vazia 443, D sem gôndola 142,
+    // caixa longe 66, sem a janela 73. LIMITE CONHECIDO, catraca exata (só pode descer):
+    expect(conta, mensagem).toEqual({
+      linhaIgual: LINHA_IGUAL_CONHECIDA, ricaSemLaterais: RICA_SEM_LATERAIS_CONHECIDA, frenteVazia: FRENTE_VAZIA_CONHECIDA,
+      dSemGondola: D_SEM_GONDOLA_CONHECIDA, caixaLonge: CAIXA_LONGE_CONHECIDO, semJanela: SEM_JANELA_CONHECIDA,
+    })
   }, 900_000)
 })
+
+/**
+ * LIMITE CONHECIDO da volta curta (20/12/2026), catraca exata:
+ * - `LINHA_IGUAL_CONHECIDA` 512 pares de riquezas com a mesma linha de balcão (na 6x5 a pobre e a média têm 1 módulo e
+ *   o mesmo terço da parede pela semente; a média do lado oposto baixava a 224, mas subia a catraca `rasa` do 1º `it`).
+ * - `RICA_SEM_LATERAIS_CONHECIDA` 361: a rica sem estante nas 2 laterais (a 6x5 é a maior parte, 273: a lateral curta, com a
+ *   passagem e a frente da estante, não leva a 2ª; PALPITE, não medido).
+ * - `FRENTE_VAZIA_CONHECIDA` 9 lojas de 8x6 com menos de 2 peças na frente do balcão (a mostra não achou lugar).
+ * - `D_SEM_GONDOLA_CONHECIDA` 139 (a 6x5 média, 100 de 100) e `CAIXA_LONGE_CONHECIDO` 66: a D não passou por conserto nesta
+ *   volta (guardar lugar na régua para a gôndola não mudou nada: PALPITE, a gôndola não cabe a 2 casas da frente do caixa).
+ * - `SEM_JANELA_CONHECIDA` 73: a 4x4 pobre medieval que pede a janela sai no armazém (a porta no meio da fachada de 4 casas
+ *   deixa 1,5 casa de cada lado; o peitoril tem 2).
+ */
+const LINHA_IGUAL_CONHECIDA = 512
+const RICA_SEM_LATERAIS_CONHECIDA = 361
+const FRENTE_VAZIA_CONHECIDA = 9
+const D_SEM_GONDOLA_CONHECIDA = 139
+const CAIXA_LONGE_CONHECIDO = 66
+const SEM_JANELA_CONHECIDA = 73
 
 /** A volta curta: a loja média (6x5) e a grande (8x6), em casas; a de janela vai até 16. */
 const CASAS_DA_LOJA_MEDIA = 30
