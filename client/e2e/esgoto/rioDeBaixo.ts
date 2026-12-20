@@ -83,6 +83,12 @@ function conteudo(mapa: MapData): MapData {
   m = pino(m, 'perigo-leito', 97.5, 79, 'interrogacao', 'Perigo: leito do dreno', 'Na Alta, a água cobre a laje.')
   m = pino(m, 'placa-do-portico', 114.5, 84, 'interrogacao', 'Pórtico', 'Três rodas de símbolos.')
   m = pino(m, 'placa-da-escada-leste', 112, 70, 'interrogacao', 'Placa', 'ECLUSAS. Só abre deste lado.')
+  // (d) sala nova com mais de 100 casas pede 2 pontos: uma pista de caminho em cada uma das 5 grandes.
+  m = pino(m, 'placa-da-margem', 80, 78, 'interrogacao', 'Placa', 'PONTE LESTE. Seta: sul.')
+  m = pino(m, 'marca-de-cheia', 70, 81.5, 'interrogacao', 'Marca de cheia', 'Risco na parede: ALTA.')
+  m = pino(m, 'placa-da-gruta', 40, 91.5, 'interrogacao', 'Placa', 'CASA DA COMPORTA. Seta: leste.')
+  m = pino(m, 'placa-da-galeria', 92, 87.5, 'interrogacao', 'Placa', 'MARGEM. Seta: norte.')
+  m = pino(m, 'placa-do-leito', 102.5, 91, 'interrogacao', 'Placa', 'OBRA VELHA. Seta: leste.')
   m = gasProprio(m, GAS_DOS_ESPOROS, [[36, 85, 56, 93]])
   for (const [id, x, y, r] of [['luz-da-gruta', 41, 90, 2.5], ['luz-cogumelos-1', 74, 87, 3], ['luz-cogumelos-2', 90, 87, 3], ['luz-da-margem', 70, 78, 3]] as const) m = luz(m, id, x, y, r, VERDE_CLARO)
   m = luz(m, 'luz-do-portico', 116, 85, 2.5, PEDRA_ACESA)
