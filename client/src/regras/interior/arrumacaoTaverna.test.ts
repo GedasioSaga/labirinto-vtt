@@ -228,6 +228,7 @@ function conferir(sala: SalaDeProva, arranjo: Arranjo, c: Contas, detalhes: stri
     if (!r.ok && r.motivo !== undefined) c[r.motivo] += 1
   }
   const depois = Object.values(c).reduce((s, v) => s + v, 0)
+  // `as`: Object.keys devolve string[]; `c` é um Contas literal, sem chave a mais.
   const mudou = (Object.keys(c) as (keyof Contas)[]).filter((k) => c[k] !== foto[k]).map((k) => `${k}+${c[k] - foto[k]}`)
   if (depois > antes && detalhes.length < 14) detalhes.push(`${nome} ${arranjo.arrumacao ?? arranjo.variante ?? ''}: ${mudou.join(' ')}`)
   return depois - antes
