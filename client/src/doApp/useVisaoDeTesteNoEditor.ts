@@ -18,6 +18,7 @@ import { lerDonosDaMesa, lerExploradoDaMesa } from '../stores/mesaDaSalaNoApp'
 import { useRpgStore } from '../stores/rpgStore'
 import { currentTableId } from './ajudantesDoEditor'
 import { somDoAvisoNaBiblioteca } from './automacaoNoApp'
+import { percebemDaAventura } from './mundoQueMudaNoApp'
 
 /**
  * A VISÃO DE JOGADOR no editor: o controlador da janela de teste, o estado
@@ -44,6 +45,7 @@ export function useVisaoDeTesteNoEditor(hostBridgeRef: RefObject<HostBridge | nu
         estados: () => useAdventureStore.getState().adventure?.estados ?? [],
         cronometros: () => useCronometroStore.getState().lista,
         somDoAviso: somDoAvisoNaBiblioteca,
+        percebem: percebemDaAventura,
       },
       avisos: PILHA_DO_EDITOR,
       abrirCanal: () => abrirCanalDoNavegador(),

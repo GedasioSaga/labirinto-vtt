@@ -19,7 +19,9 @@ import { destinoDaCamada, type CamadaDeTeste } from './camadaDeTeste'
  * sem `applyCaravanMoves` cai em `applyMove`, o salto do veículo sem
  * `applyVehicleHop` também) ou recusa o pedido ao jogador (passagem, porta
  * trancada, esconder-se): por isso cada um vem aqui, explícito, e não por
- * acaso do recuo.
+ * acaso do recuo. A alavanca ligada a uma água (`applyNivelDaAgua`) já
+ * chegava pelo `createPlayerChanges`, sem estar na lista: entrou nela em
+ * 20/12/2026 (`visaoDeTeste.mundoQueMuda.test.ts`).
  *
  * O que fica de fora de propósito (a ponte de teste não recebe, e a própria
  * ponte recusa ao jogador): a cabine de transporte (`applyCabine`,
@@ -32,6 +34,7 @@ export type EscritoresDeTeste = Required<
     | 'applyVehicleHop'
     | 'applyCaravanMoves'
     | 'applyDoor'
+    | 'applyNivelDaAgua'
     | 'applyItems'
     | 'applyTokenEdit'
     | 'applyLock'

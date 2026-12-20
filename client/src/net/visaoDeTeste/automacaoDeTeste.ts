@@ -1,9 +1,11 @@
-import type { EstadoDoMundo } from '../../lib/estadoDoMundo'
+import { comValorAtual, type EstadoDoMundo } from '../../lib/estadoDoMundo'
 import type { Cronometro } from '../../regras/cronometro'
+import type { PercebemDoMundo } from '../../regras/mundoQueMuda'
 import type { MapData } from '../../types/map'
 import type { HostBridgeDeps } from '../hostBridge'
 import type { HostWorld } from '../hostSession'
 import { criarMotorDaAutomacao, ondeDoToque, type AoRodar, type DonoDoMundo } from '../motorDaAutomacao'
+import { criarMotorDoMundoQueMuda, type DonoDoMundoQueMuda } from '../motorDoMundoQueMuda'
 import type { SomDoAviso } from '../ponte/automacaoNaPonte'
 import { destinoDaCamada, type CamadaDeTeste } from './camadaDeTeste'
 
@@ -24,6 +26,11 @@ import { destinoDaCamada, type CamadaDeTeste } from './camadaDeTeste'
  * (`getCronometros`). LIMITES CONHECIDOS: a ação ao zerar do relógio do teste não dispara (quem dispara é o mestre,
  * `doApp/cronometroDoMestre.tsx`, sobre a mesa de verdade) e a rotina de NPC não muda com o estado do teste.
  *
+ * O MUNDO QUE MUDA (a alavanca e o objeto com `mudaOMundo`) roda no motor do app também (`net/motorDoMundoQueMuda.ts`),
+ * sobre o mesmo estado por cima: o "Deixar" do pedido e o "mudou na hora" trocam o estado só na camada. O Desfazer do
+ * aviso "mudou na hora" é `info` e fica mudo no teste (o mesmo LIMITE CONHECIDO da lista); o retorno
+ * `desfazerMudancaDoMundo` existe e devolve o mapa do teste.
+ *
  * Os relógios (os passos com atraso e as voltas da esteira) são da janela, como a camada: seguem quando a geração troca
  * ("Trocar ficha", recarregar) e param no fechar (`RelogiosDoTeste.pararTodos`).
  */
@@ -36,6 +43,8 @@ export interface FontesDaAutomacao {
   cronometros?: () => readonly Cronometro[]
   /** O som do Avisar pelo id da biblioteca do mestre. */
   somDoAviso?: (id: string) => SomDoAviso | undefined
+  /** O que os jogadores percebem da mudança do mundo (Livro › Aventura); ausente = o padrão da ponte. */
+  percebem?: () => PercebemDoMundo
 }
 
 /** Os relógios da automação do teste: todos os da janela, para o fechar parar de uma vez. */
@@ -76,7 +85,10 @@ export interface ContextoDaAutomacaoDeTeste {
 }
 
 /** `getCronometros` só com a fonte dos relógios: sem ela, a ponte de teste manda os da mesa, como antes. */
-export type AutomacaoDeTeste = Required<Pick<HostBridgeDeps, 'previaDaAutomacao' | 'rodarAutomacao' | 'getEstadosDoMundo'>> & Pick<HostBridgeDeps, 'getCronometros'>
+export type AutomacaoDeTeste = Required<
+  Pick<HostBridgeDeps, 'previaDaAutomacao' | 'rodarAutomacao' | 'getEstadosDoMundo' | 'previaDoMundo' | 'mudarOMundo' | 'desfazerMudancaDoMundo'>
+> &
+  Pick<HostBridgeDeps, 'getCronometros' | 'percebemDoMundo'>
 
 /** O mapa da cena `sceneId` (ausente = a aberta) no mundo dado; `null` = fora dele. */
 function mapaNoMundo(mundo: HostWorld, sceneId: string | undefined): MapData | null {
@@ -105,10 +117,27 @@ export function criarAutomacaoDeTeste(ctx: ContextoDaAutomacaoDeTeste): Automaca
     esperar: relogios.esperar,
   }
   const motor = criarMotorDaAutomacao(dono)
+  const donoDoMundoQueMuda: DonoDoMundoQueMuda = {
+    mapaDaCena: dono.mapaDaCena,
+    estados,
+    // A rotina de NPC não anda no teste (LIMITE CONHECIDO): as `fixas` só valem no app.
+    trocarEstado: (estadoId, valor) => {
+      if (comValorAtual(estados(), estadoId, valor) === null) return false
+      camada.registrarEstado(estadoId, valor)
+      return true
+    },
+    gravarMapa: (sceneId, transform) => destino.aplicar(sceneId, transform),
+    cenasDaConta: () => {
+      const mundo = camada.aplicarNoMundo(mundoBase())
+      return [mundo.open, ...mundo.background].map((cena) => ({ nome: cena.name, map: cena.map }))
+    },
+  }
   return {
     previaDaAutomacao: (toque) => motor.previa(ondeDoToque(toque)),
     rodarAutomacao: (toque, fixas, aoRodar) => motor.rodar(ondeDoToque(toque), 'jogador', fixas, embrulhar(aoRodar)),
     getEstadosDoMundo: estados,
+    ...criarMotorDoMundoQueMuda(donoDoMundoQueMuda),
     ...(fontes.cronometros === undefined ? {} : { getCronometros: cronometros }),
+    ...(fontes.percebem === undefined ? {} : { percebemDoMundo: fontes.percebem }),
   }
 }
