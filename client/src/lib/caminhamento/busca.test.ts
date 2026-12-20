@@ -162,6 +162,34 @@ describe('busca: portas, janelas e vãos', () => {
     const largo = paredeComVao(384, 256, 384, 10)
     confereCaminho(pontosDe(caminho(largo, de2, para2, R2)), largo, R2)
   })
+
+  it('corpo na perna: a perna não raspa o batente da porta aberta de 1 casa (o figurante preso de 18/12/2026)', () => {
+    // A casa planejada 18x12, semente 7: parede em y = 6 casas com a porta aberta de x = 9 a 10. O figurante, de corpo
+    // 0,18 casa, vai de baixo da parede (10,75; 6,2) ao assento do outro lado (10,75; 5,2).
+    const c = (x: number, y: number): Point => ({ x: x * GRID, y: y * GRID })
+    const corpo = 0.18 * GRID
+    const walls = [parede('esq', 0, 6 * GRID, 9 * GRID, 6 * GRID), parede('porta', 9 * GRID, 6 * GRID, 10 * GRID, 6 * GRID, { door: porta({ open: true }) }), parede('dir', 10 * GRID, 6 * GRID, 15 * GRID, 6 * GRID)]
+    const barram = walls.filter((w) => w.door === null)
+    /** O quanto a pior perna chega mais perto de uma parede que barra do que o corpo (ou que a ponta que já estava perto). */
+    const piorRaspao = (pontos: readonly Point[]): number =>
+      Math.max(
+        0,
+        ...pontos.slice(1).flatMap((b, i) => {
+          const a = pontos[i] ?? b
+          return barram.map((w) => {
+            const nasPontas = Math.min(distanciaAteParede(a, a, w), distanciaAteParede(b, b, w))
+            return Math.min(corpo, nasPontas) - distanciaAteParede(a, b, w)
+          })
+        }),
+      )
+    const consulta = (corpoNaPerna?: number): ConsultaDeCaminho => ({ de: c(10.75, 6.2), para: c(10.75, 5.2), fichas: [], corpoNaPerna })
+    // Sem o corpo, só a regra do arrasto: a perna em diagonal pela porta passa a menos de 0,05 casa do batente.
+    expect(piorRaspao(pontosDe(caminhoAgora(new CacheDeMalhas(), mapa(walls), corpo, consulta())))).toBeGreaterThan(0.1 * GRID)
+    // Com o corpo do figurante: toda perna guarda o corpo, como o passo da gente (`lib/vida/sala.ts`, `passoPassa`).
+    const pontos = pontosDe(caminhoAgora(new CacheDeMalhas(), mapa(walls), corpo, consulta(corpo)))
+    expect(piorRaspao(pontos)).toBeLessThan(1e-6)
+    confereCaminho(pontos, walls, corpo)
+  })
 })
 
 describe('busca: outras fichas', () => {

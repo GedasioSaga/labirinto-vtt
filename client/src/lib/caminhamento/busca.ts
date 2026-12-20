@@ -60,6 +60,14 @@ export interface ConsultaDeCaminho {
    * jogador: o host recusa o passo que cruza porta fechada.
    */
   portaFechadaBarra?: boolean
+  /**
+   * O CORPO NA PERNA, em px: a perna (do ponto real até a rede) e o traço curto direto guardam este tanto de toda
+   * parede que barra (porta aberta não barra), além da regra do arrasto; mais perto, só onde uma ponta já está mais
+   * perto. É o passo da gente de fundo (`lib/vida/sala.ts`, `passoPassa`): o arrasto deixa a perna raspar a ponta do
+   * batente, e o figurante, que não chega a menos de um corpo da parede, ficava preso refazendo o mesmo caminho na
+   * porta de 1 casa (a perna em diagonal passava a 0,01 casa do batente; 18/12/2026). Ausente = só o arrasto.
+   */
+  corpoNaPerna?: number
 }
 
 export type MotivoSemCaminho = 'porta-trancada' | 'sem-caminho' | 'ocupado'
@@ -232,8 +240,30 @@ export function passaPeloArrasto(m: Malha, paredes: readonly Wall[], a: Point, b
   return isTokenPathClear(a, b, perto, m.grid)
 }
 
-function pernaPassa(m: Malha, paredes: readonly Wall[], a: Point, b: Point, obstaculos: readonly Obstaculo[] | null): boolean {
+/** A distância (px) que conta como "já estava tão perto" numa ponta da perna: erro de arredondamento. */
+const EMPATE_NA_PONTA = 1e-6
+
+/**
+ * A perna a-b guarda `corpo` de toda parede que barra (porta aberta não barra). Mais perto que isso, só se o ponto
+ * mais perto da perna é uma das pontas: quem já está encostado pode sair, nunca chegar mais perto (`passoPassa`).
+ */
+function pernaGuardaOCorpo(m: Malha, paredes: readonly Wall[], a: Point, b: Point, corpo: number): boolean {
+  for (const k of paredesAoLongo(m, a, b)) {
+    const papel = m.papeis[k]
+    const w = paredes[k]
+    if (w === undefined || papel === undefined || papel === 'ignora') continue
+    if (papel === 'porta' && w.door !== null && w.door.open) continue
+    const naPerna = distanciaAteParede(a, b, w)
+    if (naPerna >= corpo) continue
+    const nasPontas = Math.min(distanciaAoTraco(a.x, a.y, w.x1, w.y1, w.x2, w.y2), distanciaAoTraco(b.x, b.y, w.x1, w.y1, w.x2, w.y2))
+    if (naPerna < nasPontas - EMPATE_NA_PONTA) return false
+  }
+  return true
+}
+
+function pernaPassa(m: Malha, paredes: readonly Wall[], a: Point, b: Point, obstaculos: readonly Obstaculo[] | null, corpo: number | undefined): boolean {
   if (!passaPeloArrasto(m, paredes, a, b)) return false
+  if (corpo !== undefined && !pernaGuardaOCorpo(m, paredes, a, b, corpo)) return false
   return obstaculos === null || fichaNoTraco(a, b, obstaculos) === null
 }
 
@@ -284,7 +314,7 @@ function pontosEmVolta(b: Busca, p: Point, obstaculos: readonly Obstaculo[] | nu
         if (bloqueio !== null && bloqueio[no] === 1) continue
         if (!noNaMascara(b, no)) continue
         const c = pontoDoNo(m, no)
-        if (!pernaPassa(m, paredes, p, c, obstaculos)) continue
+        if (!pernaPassa(m, paredes, p, c, obstaculos, b.consulta.corpoNaPerna)) continue
         if (!(chegando ? tracoNaMascara(b, c, p) : tracoNaMascara(b, p, c))) continue
         pontos.set(no, Math.hypot(c.x - p.x, c.y - p.y))
       }
@@ -783,10 +813,10 @@ function semCaminho(motivo: MotivoSemCaminho, portas: string[], fichas: string[]
 
 /** O traço direto de-para serve (curto pela regra do arrasto, ou livre com folga): o caminho sem rede. */
 function direto(b: Busca): boolean {
-  const { de, para, fichas, folgaExtra } = b.consulta
+  const { de, para, fichas, folgaExtra, corpoNaPerna } = b.consulta
   const m = b.malha
   const obstaculos = obstaculosPara(de, fichas, m.raio, m.grid, folgaExtra)
-  const curto = Math.hypot(para.x - de.x, para.y - de.y) <= m.grid && pernaPassa(m, b.paredes, de, para, obstaculos)
+  const curto = Math.hypot(para.x - de.x, para.y - de.y) <= m.grid && pernaPassa(m, b.paredes, de, para, obstaculos, corpoNaPerna)
   return (curto || tracoLivre(m, b.paredes, de, para, obstaculos)) && tracoNaMascara(b, de, para)
 }
 

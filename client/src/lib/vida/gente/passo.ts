@@ -300,6 +300,8 @@ function pedirCaminho(e: EntradaDaGente, f: Figurante, sala: SalaDaVida, orcamen
       fichas: [],
       mascara: (x, y) => dentroDaSala(sala, { x, y }),
       portaFechadaBarra: true,
+      // A perna do motor guarda o corpo, como o `tentar` deste passo: sem isso ela raspava o batente da porta de 1 casa.
+      corpoNaPerna: CORPO_DO_FIGURANTE * e.map.grid,
     })
     f.aguardando = true
   }
