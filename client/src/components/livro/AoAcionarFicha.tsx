@@ -5,19 +5,22 @@
  * 1. a frase pronta ("Ao puxar: fechar a Grande Comporta. Puxar de novo: abre.");
  * 2. a lista, uma linha por evento (o verbo que alterna, o número, o interruptor, o "⋯");
  * 3. "Ligar a um evento": o próximo clique no mapa escolhe o alvo, e o menu junto dele, a frase;
- * 4. "Quem aciona" e o "Mais opções" fechado.
- * Só edita: rodar a lista ("Acionar agora", o toque do jogador) é da fatia (e).
+ * 4. "Acionar agora" (fatia d2): testa a lista na hora, com a frase do que fez e o Ctrl+Z;
+ * 5. as ações de apoio (fatia d2): "Outros eventos" (estado, relógio pelo nome, aviso), "Modelos", copiar e colar;
+ * 6. "Quem aciona" e o "Mais opções" fechado.
  */
+import { useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { fraseDaLista, partesDoEfeito, type GestoDoAcionavel } from '../../regras/automacao/frases'
 import { EFEITOS_MAX } from '../../regras/automacao/limites'
 import { nomeDoAlvo } from '../../regras/automacao/nomes'
-import { useAdventureStore } from '../../stores/adventureStore'
 import { useEscolhaNoMapaStore } from '../../stores/escolhaNoMapaStore'
 import { automacaoDe, useMapStore, type AcionavelDoMapa } from '../../stores/mapStore'
-import type { EstadoDoMundo } from '../../lib/estadoDoMundo'
 import { armarLigacao, desarmarLigacao, DONO_DA_LIGACAO } from '../aoAcionar/ligarAoEvento'
+import { AcionarAgora } from '../aoAcionar/AcionarAgora'
+import { AcoesDaLista } from '../aoAcionar/AcoesDaLista'
 import { LinhaDoEfeito } from '../aoAcionar/LinhaDoEfeito'
+import { useNomesDeFora } from '../aoAcionar/nomesDeFora'
 import { OpcoesDoAcionavel } from '../aoAcionar/OpcoesDoAcionavel'
 import * as R from '../aoAcionar/rotulosDoAoAcionar'
 import { IconeDoLivro } from './icones'
@@ -25,7 +28,6 @@ import '../aoAcionar/aoAcionar.css'
 
 /** Separa o verbo do resto dentro da lista de textos (nenhum dos dois tem este caractere). */
 const SEPARADOR = '\u0000'
-const SEM_ESTADOS: readonly EstadoDoMundo[] = []
 
 export interface AoAcionarFichaProps {
   acionavel: AcionavelDoMapa
@@ -34,12 +36,16 @@ export interface AoAcionarFichaProps {
 
 export function AoAcionarFicha({ acionavel, gesto }: AoAcionarFichaProps) {
   const automacao = useMapStore((s) => automacaoDe(s.map, acionavel))
-  const estados = useAdventureStore((s) => s.adventure?.estados) ?? SEM_ESTADOS
+  // Os estados da aventura e os relógios da mesa pelo nome (fatia d2: antes a frase dizia só "o relógio").
+  const nomes = useNomesDeFora()
+  const { estados } = nomes
+  // "Mais opções" abre quando o modelo "emperrada" liga a opção (o estado e a frase moram lá).
+  const [abrirMais, setAbrirMais] = useState(0)
   // Só textos (comparados um a um): o tique da vida troca o mapa a toda hora e a ficha não precisa refazer à toa.
   const [frase, ...linhas] = useMapStore(
     useShallow((s) => {
       const a = automacaoDe(s.map, acionavel)
-      const nomeDe = (efeito: Parameters<typeof nomeDoAlvo>[1]) => nomeDoAlvo(s.map, efeito, { estados })
+      const nomeDe = (efeito: Parameters<typeof nomeDoAlvo>[1]) => nomeDoAlvo(s.map, efeito, nomes)
       return [fraseDaLista(a, nomeDe, gesto), ...(a?.efeitos ?? []).map((efeito) => {
         const { verbo, resto } = partesDoEfeito(efeito, nomeDe(efeito))
         return `${verbo}${SEPARADOR}${resto}`
@@ -59,27 +65,32 @@ export function AoAcionarFicha({ acionavel, gesto }: AoAcionarFichaProps) {
         <ol className="lb-ao-acionar__lista">
           {efeitos.map((efeito, indice) => {
             const [verbo = '', resto = ''] = (linhas[indice] ?? '').split(SEPARADOR)
-            return <LinhaDoEfeito key={`${indice}-${efeito.tipo}-${efeito.alvo}`} acionavel={acionavel} indice={indice} efeito={efeito} verbo={verbo} resto={resto} estados={estados} />
+            return <LinhaDoEfeito key={`${indice}-${efeito.tipo}-${efeito.alvo}`} acionavel={acionavel} indice={indice} efeito={efeito} verbo={verbo} resto={resto} estados={estados} nomes={nomes} />
           })}
         </ol>
       )}
-      <button
-        type="button"
-        data-ligar-evento=""
-        className={armado ? 'gr-bt gr-bt--latao' : 'gr-bt'}
-        disabled={cheio && !armado}
-        aria-describedby={cheio ? 'lb-ao-acionar-cheio' : undefined}
-        onClick={() => (armado ? desarmarLigacao() : armarLigacao(acionavel))}
-      >
-        <IconeDoLivro nome={armado ? 'x' : 'elo'} />
-        {armado ? R.CANCELAR : efeitos.length === 0 ? R.LIGAR : R.LIGAR_MAIS}
-      </button>
+      <div className="lb-ao-acionar__principais">
+        <button
+          type="button"
+          data-ligar-evento=""
+          className={armado ? 'gr-bt gr-bt--latao' : 'gr-bt'}
+          disabled={cheio && !armado}
+          aria-describedby={cheio ? 'lb-ao-acionar-cheio' : undefined}
+          onClick={() => (armado ? desarmarLigacao() : armarLigacao(acionavel))}
+        >
+          <IconeDoLivro nome={armado ? 'x' : 'elo'} />
+          {armado ? R.CANCELAR : efeitos.length === 0 ? R.LIGAR : R.LIGAR_MAIS}
+        </button>
+        {/* A chave reinicia a frase do que fez ao trocar de alavanca. */}
+        <AcionarAgora key={`${acionavel.tipo}:${acionavel.id}`} acionavel={acionavel} nomes={nomes} desligado={efeitos.length === 0} />
+      </div>
       {cheio && (
         <p className="lb-field__hint" id="lb-ao-acionar-cheio">
           {R.NO_TETO}
         </p>
       )}
-      <OpcoesDoAcionavel acionavel={acionavel} automacao={automacao} gesto={gesto} estados={estados} />
+      <AcoesDaLista acionavel={acionavel} nomes={nomes} abrirMaisOpcoes={() => setAbrirMais((n) => n + 1)} />
+      <OpcoesDoAcionavel acionavel={acionavel} automacao={automacao} gesto={gesto} estados={estados} abrirMais={abrirMais} />
     </section>
   )
 }

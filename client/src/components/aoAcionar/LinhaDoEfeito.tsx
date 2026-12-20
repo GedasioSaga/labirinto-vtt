@@ -12,6 +12,8 @@ import type { EfeitoDaAutomacao } from '../../types/map'
 import type { EstadoDoMundo } from '../../lib/estadoDoMundo'
 import { IconeDoLivro } from '../livro/icones'
 import { Toggle } from '../Toggle'
+import { CamposDeFora } from './CamposDeFora'
+import type { NomesDaFicha } from './nomesDeFora'
 import * as R from './rotulosDoAoAcionar'
 
 /** Quanto o − e o + andam em cada número. */
@@ -66,9 +68,14 @@ export interface LinhaDoEfeitoProps {
   verbo: string
   resto: string
   estados: readonly EstadoDoMundo[]
+  /** Fatia d2: os estados e os relógios pelo nome, para os campos dos eventos de fora do mapa. */
+  nomes: NomesDaFicha
 }
 
-export function LinhaDoEfeito({ acionavel, indice, efeito, verbo, resto, estados }: LinhaDoEfeitoProps) {
+/** Os eventos que não se apontam no mapa ganham campos embaixo da linha (fatia d2). */
+const TIPOS_DE_FORA: ReadonlySet<EfeitoDaAutomacao['tipo']> = new Set(['estado', 'relogio', 'avisar'])
+
+export function LinhaDoEfeito({ acionavel, indice, efeito, verbo, resto, estados, nomes }: LinhaDoEfeitoProps) {
   const ids = useId()
   const [aberta, setAberta] = useState(false)
   const store = useMapStore.getState
@@ -99,6 +106,11 @@ export function LinhaDoEfeito({ acionavel, indice, efeito, verbo, resto, estados
           <IconeDoLivro nome="reticencias" />
         </button>
       </span>
+      {TIPOS_DE_FORA.has(efeito.tipo) && (
+        <div className="lb-ao-acionar__fora">
+          <CamposDeFora acionavel={acionavel} efeito={efeito} nomes={nomes} trocar={trocar} />
+        </div>
+      )}
       {aberta && (
         <div className="lb-ao-acionar__raro" id={`${ids}-raro`}>
           <div className="lb-ao-acionar__linha">

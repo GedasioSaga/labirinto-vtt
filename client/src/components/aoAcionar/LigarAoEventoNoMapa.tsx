@@ -13,6 +13,7 @@ import { useMapStore } from '../../stores/mapStore'
 import { useMenuDoAlvoStore, type MenuDoAlvo } from '../../stores/menuDoAlvoStore'
 import { useToastStore } from '../../stores/toastStore'
 import { DONO_DA_LIGACAO, desarmarLigacao } from './ligarAoEvento'
+import { AvisoDoModelo } from './AvisoDoModelo'
 import * as R from './rotulosDoAoAcionar'
 import './aoAcionar.css'
 
@@ -138,6 +139,8 @@ export function LigarAoEventoNoMapa() {
   return (
     <>
       <AvisoDaLigacao />
+      {/* Fatia d2: o modelo pronto pede os alvos pelo mesmo aviso. */}
+      <AvisoDoModelo />
       {menu !== null && <MenuJuntoDoAlvo key={`${menu.tela.x}-${menu.tela.y}`} menu={menu} />}
     </>
   )

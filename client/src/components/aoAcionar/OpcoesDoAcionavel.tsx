@@ -4,7 +4,7 @@
  * puxar de novo, a trava e "emperrada quando" com a frase. Cada mudança é um passo do Ctrl+Z; o texto digitado junta
  * num passo só.
  */
-import { useId } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import type { AutomacaoDoAcionavel, DeNovoDaLista, EmperradaQuando, QuemAciona } from '../../types/map'
 import type { EstadoDoMundo } from '../../lib/estadoDoMundo'
 import { comMaiuscula, type GestoDoAcionavel } from '../../regras/automacao/frases'
@@ -20,6 +20,8 @@ export interface OpcoesDoAcionavelProps {
   automacao: AutomacaoDoAcionavel | undefined
   gesto: GestoDoAcionavel
   estados: readonly EstadoDoMundo[]
+  /** Fatia d2: muda quando o modelo "emperrada" liga a opção; "Mais opções" abre e vai à vista. */
+  abrirMais?: number
 }
 
 /** O "emperrada quando" que nasce do interruptor: o primeiro estado, ou "falta um item" sem estado nenhum. */
@@ -115,8 +117,14 @@ function Emperrada({ acionavel, emperrada, estados }: { acionavel: AcionavelDoMa
   )
 }
 
-export function OpcoesDoAcionavel({ acionavel, automacao, gesto, estados }: OpcoesDoAcionavelProps) {
+export function OpcoesDoAcionavel({ acionavel, automacao, gesto, estados, abrirMais = 0 }: OpcoesDoAcionavelProps) {
   const ids = useId()
+  const mais = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    if (abrirMais === 0 || mais.current === null) return
+    mais.current.open = true
+    mais.current.scrollIntoView({ block: 'nearest' })
+  }, [abrirMais])
   const a = automacao ?? novaAutomacao()
   const mudar = (opcoes: OpcoesDaAutomacao, juntar?: string) => useMapStore.getState().mudarOpcaoDaAutomacao(acionavel, opcoes, juntar)
   const emperradaLigada = a.emperrada?.ligada === true
@@ -127,7 +135,7 @@ export function OpcoesDoAcionavel({ acionavel, automacao, gesto, estados }: Opco
         <CampoSeg<QuemAciona> rotulo={R.QUEM_ACIONA_ROTULO} opcoes={QUEM_ACIONA.map((valor) => ({ valor, rotulo: R.ROTULO_DO_QUEM[valor] }))} valor={a.quem} onChange={(quem) => mudar({ quem })} />
         <p className="lb-field__hint">{R.DICA_DO_QUEM[a.quem]}</p>
       </div>
-      <details className="lb-ao-acionar__mais">
+      <details ref={mais} className="lb-ao-acionar__mais">
         <summary>
           <b>{R.MAIS_OPCOES}</b> · {R.resumoDasOpcoes(a.soDePerto, a.deNovo, a.travaS, emperradaLigada)}
         </summary>
