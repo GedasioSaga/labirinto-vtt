@@ -1,0 +1,176 @@
+/**
+ * ACEITE DO ARREIO DO JOGADOR-LEITOR (plano 10 do esgoto, seção 7), escrito ANTES do arreio:
+ *   (i)   o laço roda 10 gestos e grava 10 linhas de registro;
+ *   (ii)  a saída não contém nenhuma frase da cola nem do roteiro, nem id interno do mapa;
+ *   (iii) a jogadora recusada pela porta trancada e pela válvula emperrada vê a frase de recusa, não o motivo interno.
+ * Mais um teste sem navegador: a sintaxe dos gestos e o cabeçalho COMO JOGAR sem nada da solução.
+ *
+ *   cd client; $env:PW_WORKERS='1'; $env:LAB_PROVAR_ESGOTO='1'; npx playwright test e2e/esgoto/jogador-leitor/arreio.spec.ts
+ */
+import { test, expect } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { createEmptyMap } from '../../../src/lib/mapFactory'
+import { serializeMap } from '../../../src/lib/mapFile'
+import type { AutomacaoDoAcionavel, MapData, Pin, Token, Wall } from '../../../src/types/map'
+import { fecharAsJogadoras } from '../../helpers/lanDeMentira'
+import { abrirArreio, discoDoEsgoto, type Arreio } from './arreio'
+import { COMO_JOGAR, lerGesto } from './gestos'
+
+test.use({ trace: 'off', video: 'off', screenshot: 'off' })
+
+const AQUI = dirname(fileURLToPath(import.meta.url))
+const GRANDE = resolve(AQUI, '../../../../docs/design/esgoto-grande/grande')
+const TEMP = (process.env.TEMP ?? process.env.TMP ?? '.').replace(/[\\/]+$/, '')
+
+/** O texto do jeito que se compara: minúsculo, sem marcação, só letras e números separados por um espaço. */
+const normal = (texto: string): string =>
+  texto
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+
+/** Os trechos de 5 palavras de um texto. */
+function trechos(texto: string): Set<string> {
+  const palavras = normal(texto).split(' ').filter((p) => p !== '')
+  const saida = new Set<string>()
+  for (let i = 0; i + 5 <= palavras.length; i += 1) saida.add(palavras.slice(i, i + 5).join(' '))
+  return saida
+}
+
+/** Todo texto que o jogo põe no mapa (rótulo, descrição, nome): o que o jogo mostra não é segredo da cola. */
+function textosDoJogo(valor: unknown, saida: string[]): string[] {
+  if (typeof valor === 'string') saida.push(valor)
+  else if (Array.isArray(valor)) for (const v of valor) textosDoJogo(v, saida)
+  else if (typeof valor === 'object' && valor !== null) for (const v of Object.values(valor)) textosDoJogo(v, saida)
+  return saida
+}
+
+/** Os segredos: os trechos de 5 palavras da cola e do roteiro que o mapa não mostra ao jogador. */
+function segredos(): string[] {
+  const jogo = new Set<string>()
+  for (const arquivo of ['map.json', 'adventure.json']) for (const t of textosDoJogo(JSON.parse(readFileSync(resolve(GRANDE, arquivo), 'utf8')), [])) for (const s of trechos(t)) jogo.add(s)
+  const solucao = new Set([...trechos(readFileSync(resolve(GRANDE, 'cola-do-mestre.md'), 'utf8')), ...trechos(readFileSync(resolve(GRANDE, 'roteiro.md'), 'utf8'))])
+  return [...solucao].filter((s) => !jogo.has(s))
+}
+
+/** Os ids internos do mapa grande (pino, objeto, parede, água, desafio, ficha) com hífen: nenhum vai à saída. */
+function idsInternos(): string[] {
+  const mapa = JSON.parse(readFileSync(resolve(GRANDE, 'map.json'), 'utf8')) as { pins: { id: string }[]; props: { id: string }[]; walls: { id: string }[]; aguas?: { id: string }[]; desafios?: { id: string }[] } // JSON do disco: só os ids das listas
+  return [...mapa.pins, ...mapa.props, ...mapa.walls, ...(mapa.aguas ?? []), ...(mapa.desafios ?? [])].map((o) => o.id).filter((id) => id.includes('-') && id.length >= 6)
+}
+
+function vazamentos(saida: string): string[] {
+  const n = ` ${normal(saida)} `
+  const frases = segredos().filter((s) => n.includes(` ${s} `))
+  const ids = idsInternos().filter((id) => saida.includes(id))
+  const campos = ['automacao', 'abreCom', 'cola-do-mestre', 'roteiro.md', 'map.json'].filter((c) => saida.includes(c))
+  return [...frases.map((f) => `frase: ${f}`), ...ids.map((i) => `id: ${i}`), ...campos.map((c) => `campo: ${c}`)]
+}
+
+test.afterEach(async () => {
+  await fecharAsJogadoras()
+})
+
+test('sem navegador: a sintaxe dos gestos e o COMO JOGAR sem nada da solução', () => {
+  expect(lerGesto('andar norte 3')).toEqual({ tipo: 'andar', direcao: 'norte', casas: 3 })
+  expect(lerGesto('andar sudoeste')).toEqual({ tipo: 'andar', direcao: 'sudoeste', casas: 1 })
+  expect(lerGesto('andar até p2')).toEqual({ tipo: 'andarAte', alvo: 'p2' })
+  expect(lerGesto('abrir p1')).toEqual({ tipo: 'abrir', alvo: 'p1' })
+  expect(lerGesto('usar chave p3')).toEqual({ tipo: 'usarChave', alvo: 'p3' })
+  expect(lerGesto('ler n4')).toEqual({ tipo: 'ler', alvo: 'n4' })
+  expect(lerGesto('pegar o2')).toEqual({ tipo: 'pegar', alvo: 'o2' })
+  expect(lerGesto('puxar n1')).toEqual({ tipo: 'puxar', alvo: 'n1' })
+  expect(lerGesto('girar o5')).toEqual({ tipo: 'girar', alvo: 'o5' })
+  expect(lerGesto('encaixar m2 em 3')).toEqual({ tipo: 'encaixar', peca: 'm2', encaixe: 3 })
+  expect(lerGesto('digitar 4 1 7')).toEqual({ tipo: 'digitar', numeros: [4, 1, 7] })
+  expect(lerGesto('girar anel 2 -')).toEqual({ tipo: 'girarAnel', anel: 2, passo: -1 })
+  expect(lerGesto('voar alto')).toEqual({ tipo: 'invalido', texto: 'voar alto' })
+  expect(vazamentos(COMO_JOGAR)).toEqual([])
+})
+
+test('(i) e (ii): no esgoto grande, 10 gestos imprimem, gravam 10 linhas e nada da cola sai', async ({ page: mestre, browser, baseURL }) => {
+  test.skip(process.env.LAB_PROVAR_ESGOTO !== '1', 'só com LAB_PROVAR_ESGOTO=1')
+  test.setTimeout(600_000)
+  if (baseURL === undefined) throw new Error('sem baseURL')
+  const registro = `${TEMP}/jogador-leitor/aceite-${Date.now()}.jsonl`
+  const arreio: Arreio = await abrirArreio({ mestre, browser, baseURL, disco: discoDoEsgoto(GRANDE), aventura: 'Esgoto: o grande', codigo: 'LEITOR', registro, semente: 7 })
+  const saidas: string[] = [arreio.boasVindas()]
+  const gesto = async (texto: string): Promise<void> => {
+    const saida = await arreio.executar(texto)
+    console.log(`> ${texto}\n${saida}\n`)
+    saidas.push(saida)
+  }
+  await gesto('olhar')
+  await gesto('mochila')
+  await gesto('andar leste 2')
+  await gesto('andar oeste 2')
+  await gesto(`ler ${arreio.maisPerto('pino') ?? 'n1'}`)
+  const porta = arreio.maisPerto('porta') ?? 'p1'
+  await gesto(`andar até ${porta}`)
+  await gesto(`abrir ${porta}`)
+  const alavanca = arreio.maisPerto('alavanca')
+  await gesto(alavanca === null ? 'andar norte 1' : `andar até ${alavanca}`)
+  await gesto(alavanca === null ? 'andar sul 1' : `puxar ${alavanca}`)
+  await gesto('olhar')
+
+  const linhas = readFileSync(registro, 'utf8').split('\n').filter((l) => l.trim() !== '')
+  expect(linhas.length, '(i) 10 gestos, 10 linhas de registro').toBe(10)
+  const passos = linhas.map((l) => JSON.parse(l) as { n: number; gesto: string; casasTotal: number; visto: number }) // a linha que o arreio gravou
+  expect(passos.map((p) => p.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+  expect(passos[9].visto, 'a parte do mapa vista cresce acima de 0').toBeGreaterThan(0)
+  expect(saidas.every((s) => s.trim().length > 0), 'cada gesto imprime').toBe(true)
+  expect(vazamentos(saidas.join('\n')), '(ii) nenhuma frase da cola ou do roteiro, nenhum id interno').toEqual([])
+  await arreio.fechar()
+})
+
+// --------------------------------------------------------------- (iii): a sala pequena da recusa
+
+const G = 50
+const casa = (c: number): number => c * G + G / 2
+const muro = (id: string, x1: number, y1: number, x2: number, y2: number, door: Wall['door'] = null): Wall => ({ id, x1: x1 * G, y1: y1 * G, x2: x2 * G, y2: y2 * G, blocksLight: true, blocksMove: true, door })
+const FRASE_DA_SALA = 'Presa. Nada gira enquanto a casa das bombas dorme.'
+const AVENTURA_DA_SALA = 'TESTE-CLAUDE Sala da recusa'
+const PASTA_DA_SALA = 'C:/appdata/maps/map_sala_da_recusa'
+
+/** 10 x 8 casas: a Lara no meio, a válvula emperrada (Esgoto Parado) ao lado e a porta trancada a 1 casa. */
+function discoDaSala(): Record<string, string> {
+  const base = createEmptyMap('map_sala_da_recusa', AVENTURA_DA_SALA, 10, 8, G)
+  // A lista de uma válvula como a do esgoto (sozinha, de perto, volta ao puxar de novo), emperrada com o Esgoto Parado.
+  const automacao: AutomacaoDoAcionavel = { quem: 'sozinho', soDePerto: true, deNovo: 'volta', travaS: 2, emperrada: { ligada: true, quando: { tipo: 'estado', estadoId: 'estado-esgoto', valor: 'Parado' }, frase: FRASE_DA_SALA, fraseAoJogador: true }, efeitos: [{ tipo: 'porta', ligado: true, alvo: 'porta-trancada', valor: 'abrir' }] }
+  const valvula: Pin = { id: 'valvula-presa', kind: 'alavanca', x: casa(4), y: casa(3), nome: 'Válvula', description: '', image: null, automacao }
+  const lara: Token = { id: 'lara', characterId: null, name: 'Lara', x: casa(5), y: casa(4), size: 1, image: null, color: '#3cff00' }
+  const mapa: MapData = {
+    ...base,
+    floor: [{ id: 'chao', shape: { kind: 'rect', cx: 250, cy: 200, w: 480, h: 380 }, op: 'add', modifiers: {} }],
+    walls: [muro('w-n', 0, 0, 10, 0), muro('w-l', 10, 0, 10, 8), muro('w-s', 10, 8, 0, 8), muro('w-o', 0, 8, 0, 0), muro('w-i-1', 7, 0, 7, 3), muro('porta-trancada', 7, 3, 7, 5, { open: false, locked: true, kind: 'normal' }), muro('w-i-2', 7, 5, 7, 8)],
+    pins: [valvula],
+    tokens: [lara],
+  }
+  const estados = [{ id: 'estado-esgoto', nome: 'Esgoto', valores: ['Parado', 'Funcionando'], atual: 'Parado' }]
+  const aventura = { version: 1, id: 'adv_sala_da_recusa', name: AVENTURA_DA_SALA, startSceneId: 'scene_sala', scenes: [{ id: 'scene_sala', name: AVENTURA_DA_SALA, file: 'map.json' }], estados }
+  return { [`${PASTA_DA_SALA}/map.json`]: serializeMap(mapa), [`${PASTA_DA_SALA}/adventure.json`]: JSON.stringify(aventura, null, 2) }
+}
+
+test('(iii): a porta trancada e a válvula emperrada recusam com a frase, sem o motivo interno', async ({ page: mestre, browser, baseURL }) => {
+  test.skip(process.env.LAB_PROVAR_ESGOTO !== '1', 'só com LAB_PROVAR_ESGOTO=1')
+  test.setTimeout(300_000)
+  if (baseURL === undefined) throw new Error('sem baseURL')
+  const registro = `${TEMP}/jogador-leitor/aceite-recusa-${Date.now()}.jsonl`
+  const arreio = await abrirArreio({ mestre, browser, baseURL, disco: discoDaSala(), aventura: AVENTURA_DA_SALA, codigo: 'RECUSA', registro, semente: 7 })
+  const valvula = arreio.maisPerto('alavanca')
+  const porta = arreio.maisPerto('porta')
+  expect(valvula, 'a válvula está à vista').not.toBeNull()
+  expect(porta, 'a porta está à vista').not.toBeNull()
+  await arreio.executar(`andar até ${porta}`)
+  const naPorta = await arreio.executar(`abrir ${porta}`)
+  console.log(`> abrir ${porta}\n${naPorta}`)
+  expect(naPorta).toContain('Trancada')
+  await arreio.executar(`andar até ${valvula}`)
+  const naValvula = await arreio.executar(`puxar ${valvula}`)
+  console.log(`> puxar ${valvula}\n${naValvula}`)
+  expect(naValvula).toContain(FRASE_DA_SALA)
+  for (const interno of ['stuck', 'locked', 'Parado', 'estado-esgoto', 'porta-trancada', 'valvula-presa', 'emperrada']) expect(`${naPorta}\n${naValvula}`, `sem "${interno}"`).not.toContain(interno)
+  await arreio.fechar()
+})
