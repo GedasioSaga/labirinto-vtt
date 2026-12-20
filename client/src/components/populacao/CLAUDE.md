@@ -56,7 +56,11 @@ protótipo aprovado em `docs/design/imersao/populacao/`).
   de `regras/populacao/`. Nada de `net/` nem `player/` (muro `tela-sem-rede`): o jogador nunca recebe nada disto.
 - O desfazer da população é próprio. Com o foco na página (fora de campo de texto), Ctrl+Z e Ctrl+Y são dela: o evento
   para no `onKeyDown` da página, antes do atalho do mapa na janela. No campo de texto, o Ctrl+Z é do campo.
-- O "Achar" fica desligado, com o motivo escrito ("vem com o pincel de zona"), até a B4 dar à zona um lugar no mapa.
+- O "ACHAR" do censo (parte 6, fatia e1, 20/12/2026): o consultado guarda só a zona, então o Achar leva o mapa à sala
+  da cena aberta que segue a zona da pessoa (a primeira área da zona, `salaDaZonaNaCena` em `CensoDaCidade.tsx`) pelo
+  `framePlace` de `stores/mapObjectNavigation.ts` (o mesmo "Enquadrar" da árvore de Locais: seleciona a sala, desliga
+  o Seguir, vai ao piso dela e enquadra). Sem sala da zona nesta cena, o botão fica cinza; o balão diz o porquê e a nota
+  embaixo da lista explica como ligar (pintar com o pincel Zona).
 - O "O que fazem" muda desde a fatia b da parte 6 (`MudancaDaZona.fazer`). Desde a fatia c a ficha "Gente de fundo" da
   sala (`components/gente/GenteDaSala.tsx`) não edita nada: diz "Zona: X", "N pessoas agora · Passeia" e "Abrir na
   População"; a sala sem gente diz para pintar com o pincel Zona; a área de antes diz "Gente sem zona" e "Levar".

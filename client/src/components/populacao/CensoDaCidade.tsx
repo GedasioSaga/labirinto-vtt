@@ -1,10 +1,13 @@
 import { pessoaDoCenso } from '../../regras/populacao/censo'
 import { TABELA_DOS_PADROES } from '../../regras/populacao/zonas'
 import { quantosComNome } from '../../stores/aventura/seletores'
+import { framePlace } from '../../stores/mapObjectNavigation'
+import { useMapStore } from '../../stores/mapStore'
+import type { MapData } from '../../types/map'
 import type { Cidade, Consultado, Zona } from '../../types/populacao'
 import { Botao } from '../grimorio/Botao'
 import { Nota } from '../grimorio/Nota'
-import { ACHAR_DESLIGADO, DICA_DO_ACHAR, DICA_DO_CENSO, SEM_CONSULTADOS, quantos } from './rotulosDaPopulacao'
+import { balaoDoAchar, DICA_DO_ACHAR, DICA_DO_CENSO, SEM_CONSULTADOS, quantos } from './rotulosDaPopulacao'
 
 /** Quem o grupo viu por último vem primeiro; empate, quem ganhou nome por último (a ordem do protótipo). */
 function naOrdemDaMesa(consultados: readonly Consultado[]): Consultado[] {
@@ -17,10 +20,26 @@ function ultimaLembranca(consultado: Consultado): string {
   return nova === null || nova.texto.trim() === '' ? '' : `Lembra: ${nova.texto} (sessão ${nova.sessao})`
 }
 
+/**
+ * A sala da cena aberta que segue a zona (a primeira, na ordem das áreas), com o nome dela. O consultado guarda só a
+ * zona, não a sala: o Achar leva à sala da zona aqui. Nenhuma = `null` (o Achar fica cinza, com o motivo).
+ */
+function salaDaZonaNaCena(gente: MapData['gente'], regions: MapData['regions'], zonaId: string): { id: string; nome: string } | null {
+  for (const area of gente ?? []) {
+    if (area.zona !== zonaId) continue
+    const sala = regions.find((r) => r.id === area.sala && r.room !== undefined)
+    if (sala !== undefined) return { id: sala.id, nome: sala.room?.name || 'a sala' }
+  }
+  return null
+}
+
 function PessoaComNome({ cidade, zona, consultado }: { cidade: Cidade; zona: Zona; consultado: Consultado }) {
   // O nome é derivado na hora (semente + zona + n): nunca vem do arquivo. O ofício é o do dia da consulta.
   const pessoa = pessoaDoCenso(cidade, zona, consultado.n)
   const lembra = ultimaLembranca(consultado)
+  const gente = useMapStore((s) => s.map.gente)
+  const regions = useMapStore((s) => s.map.regions)
+  const sala = salaDaZonaNaCena(gente, regions, zona.id)
   return (
     <li className="pop-pessoa">
       <span className="pop-ponto" style={{ background: TABELA_DOS_PADROES[zona.padrao].roupa.paleta[0] }} aria-hidden="true" />
@@ -31,8 +50,15 @@ function PessoaComNome({ cidade, zona, consultado }: { cidade: Cidade; zona: Zon
         </small>
         {lembra !== '' && <small className="pop-pessoa__lembra">{lembra}</small>}
       </span>
-      {/* O Achar precisa saber em que sala a zona está: isso nasce com o pincel de zona (B4). Até lá, desligado e dito. */}
-      <Botao tamanho="p" disabled title={DICA_DO_ACHAR} aria-label={`Achar ${pessoa.primeiro} no mapa`} aria-describedby="pop-achar-desligado">
+      {/* O Achar (parte 6, fatia e): o "Enquadrar" da sala da zona nesta cena (seleciona a sala, desliga o Seguir). */}
+      <Botao
+        tamanho="p"
+        disabled={sala === null}
+        title={balaoDoAchar(sala?.nome ?? null, zona.nome)}
+        aria-label={`Achar ${pessoa.primeiro} no mapa`}
+        aria-describedby="pop-achar-dica"
+        onClick={() => sala !== null && framePlace(sala.id)}
+      >
         Achar
       </Botao>
     </li>
@@ -66,8 +92,8 @@ export function CensoDaCidade({ cidade }: { cidade: Cidade }) {
               <PessoaComNome key={`${consultado.zona}:${consultado.n}`} cidade={cidade} zona={zona} consultado={consultado} />
             ))}
           </ul>
-          <p className="gr-nota" id="pop-achar-desligado">
-            {ACHAR_DESLIGADO}
+          <p className="gr-nota" id="pop-achar-dica">
+            {DICA_DO_ACHAR}
           </p>
         </>
       )}
