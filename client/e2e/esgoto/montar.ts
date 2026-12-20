@@ -17,6 +17,7 @@ import { ESTADO_DO_ESGOTO } from './pecasDaT1b'
 import { retocarAguasDaFatia, retocarObjetos, texturasDeEsgoto } from './retoques'
 import { montarT1b } from './t1b'
 import { montarT2 } from './t2'
+import { montarT3 } from './t3'
 
 export const ID_DA_AVENTURA = 'adv_esgoto_grande'
 export const ID_DA_CENA = 'scene_esgoto_grande'
@@ -84,7 +85,8 @@ export function textoDaAventura(): string {
           segurar: false,
           zerado: false,
           aoZerar: [
-            { tipo: 'frase', ligada: true, texto: 'A água tomou o bolsão. A correnteza arrastou o Tri para a grade.' },
+            // Sem história (ordem do dono de 19/12 22:43): a 8ª marca do relógio, dita como regra (plano 10, seção 3).
+            { tipo: 'frase', ligada: true, texto: 'Oitava marca: o bolsão encheu. O resgate fica mais caro.' },
             { tipo: 'tremer', ligada: true },
           ],
         },
@@ -110,6 +112,8 @@ export function montarEsgoto(textoDaFatia: string): Montagem {
     m = montarT1b(m)
     // T2: a Fornalha e as Eclusas (G5, G6, as Linhas Oeste e Leste), o código do cofre e o gás do Ninho.
     m = montarT2(m)
+    // T3: o Rio de Baixo e a Obra Velha (a Linha Sul), a Linha Norte, a alavanca da Grande Comporta e os nomes neutros.
+    m = montarT3(m)
     m = texturasDeEsgoto(retocarObjetos(m))
     // O arquivo nasce coerente com o valor inicial de cada estado (portas e luzes amarradas).
     return ESTADOS.reduce((acc, e) => aplicarEstadoNoMapa(acc, e.id, e.atual), m)

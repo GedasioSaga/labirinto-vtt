@@ -1,6 +1,6 @@
-# Cola do mestre: Esgoto, o grande (T1 19/12, T2 20/12/2026)
+# Cola do mestre: Esgoto, o grande (T1 19/12, T2 e T3 20/12/2026)
 
-Só mecânica: a história é do mestre. Abrir: menu Arquivo > "Importar mapa (pasta)…" > esta pasta (`grande/`). Id próprio (`map_esgoto_grande`): não grava por cima da fatia. 140 x 96 casas: a fatia (H, A, B, C, S, D) deslocada para o meio e dois setores ao norte, **M** (Mercado) e **N** (Montante).
+Só mecânica: a história é do mestre. Abrir: menu Arquivo > "Importar mapa (pasta)…" > esta pasta (`grande/`). Id próprio (`map_esgoto_grande`): não grava por cima da fatia. 140 x 96 casas: a fatia (H, A, B, C, S, D) deslocada para o meio; ao norte **M** (Mercado) e **N** (Montante); a oeste **O** (Fornalha); a leste **E** (Eclusas); ao sul **R** (Rio de Baixo e Obra Velha).
 
 ## Visão geral
 
@@ -9,18 +9,19 @@ Só mecânica: a história é do mestre. Abrir: menu Arquivo > "Importar mapa (p
 - **Corrente obrigatória:** hub > sala da roda > Mercado > baixar o canal > cofre (roda) > hub, Grande Comporta > comporta-mestra e cisterna. Provado pela busca: sem o Mercado e o cofre, a roda não é alcançável.
 - **Engrenagens primeiro (T1b, 20/12).** Estado novo **Esgoto** (Parado/Funcionando), nasce Parado. As 5 válvulas (Válvula de B, desvio, Descarga de emergência, Bombas, Registro da descarga) ficam em **nichos com grade**: a grade só abre e a luz verde só acende com o Esgoto Funcionando. Cada válvula tem a lista dela (Ao acionar): a jogadora toca sozinha, de perto; tocar de novo desfaz. Com o Esgoto Parado, a válvula responde "Emperrada. O eixo-mestre está parado." só a quem tocou.
 - **Parte 1: as engrenagens.** O **eixo-mestre** (casa das máquinas, puzzle de 6 encaixes com 6 luzes de cor) abre a **sala de partida**; a alavanca de lá põe o Esgoto em Funcionando e sobe o canal do anel. São 6: **G1** Beco do tanque (porta com lock pick ou a Chave do beco, que fica no bueiro de A), **G2** Ninho (armário atrás do puzzle dos canos), **G3** cofre do Mercado (o código), **G4** Depósito do croque (armário com as rodas 4 1 7, placa riscada na escada do poço oeste; ou arrombar), **G5** Depósito da Fornalha e **G6** Casa de manobra das Eclusas (T2, abaixo). Cada sala tem a placa "EIXO n" e a luz da cor da engrenagem. Com as 6 no eixo, a sala de partida abre sozinha.
-- **Comporta-mestra:** o nicho dela (norte da cisterna) tem **4 trancas** em fila, cada uma com uma luz verde apagada. A válvula da Linha Oeste (Fornalha), a da Linha Leste (Eclusas), a Descarga de emergência e o Registro da descarga soltam uma cada e acendem a luz dela (o app faz); ou arrombar. A Válvula de B e o desvio agora só mexem na água.
+- **Comporta-mestra:** o nicho dela (norte da cisterna) tem **4 trancas** em fila (O, E, S, N), cada uma com uma luz verde apagada. A última válvula de cada linha (Oeste na Fornalha, Leste nas Eclusas, Sul no Rio de Baixo, Norte na Montante) solta uma e acende a luz dela (o app faz); ou arrombar. A Válvula de B, o desvio, a Descarga de emergência e o Registro da descarga (o elo 1 da Linha Norte) mexem só na água e nos estados.
 - **O canal do anel nasce Baixo** (esgoto parado): as pontes estão à vista e o cofre se alcança na Parte 1.
-- **Relógio:** +1 só na **primeira entrada** em cada setor novo (no máximo +5 no mapa); os eventos de ambiente ficam.
+- **Relógio:** a tabela no fim desta cola (T3). A regra antiga, "+1 na primeira entrada em cada setor", saiu.
 - **Estados** (painel Estados; o app mexe nas portas, luzes e água ligadas): **Represa do mercado** (Fechada/Aberta), **Bombas do mercado** (Paradas/Trabalhando), **Descarga da Montante** (Presa/Solta), **Esgoto** (Parado/Funcionando).
 - **Portas novas nas bordas:** antecâmara > escadaria (M); casa das máquinas > enfermaria (M); galeria norte > Montante (rampa e escada); poço de serviço > bueiro de A (abre só do lado do poço); banqueta > coletor B (só com B em Baixa).
-- **Vãos TRANCADOS para a T3 (não destranque):** `porta-m-12`, `porta-r-1` a `r-3`. Se forçarem: só pedra.
+- **Portas abertas na T3:** a escada da tribuna (Mercado > sala da fornalha) e as 3 descidas ao Rio de Baixo (do vertedouro, da caverna de fungos e da galeria do lodo).
+- **Nomes de sala sem personagem nem criatura (T3):** Escritório, Cofre, Galeria leste, Boca da galeria leste, Ninho.
 
 <div style="page-break-after: always"></div>
 
 ## M: Mercado (luz quente; marco: a tribuna)
 
-Primeira entrada **+1**. Entradas: escadaria (da antecâmara), enfermaria (da casa das máquinas, trancada no começo), portão da represa (da Montante). Saída: poço de visita. Achados: corda com gancho, máscara de fuga, tocha, **kit de remendo** (enfermaria: fecha o cano e para o gás, gesto seu), **pé de cabra** (escritório). Perigo: **piso fraco** na praça (1d4).
+Entradas: escadaria (da antecâmara), enfermaria (da casa das máquinas, trancada no começo), portão da represa (da Montante). Saída: poço de visita. Achados: corda com gancho, máscara de fuga, tocha, **kit de remendo** (enfermaria: fecha o cano e para o gás, gesto seu), **pé de cabra** (escritório). Perigo: **piso fraco** na praça (1d4).
 
 **As pontes do canal do capataz**
 - **Pede:** chegar à ilha central (casa, escritório, cofre). O canal em U (sai da boca da represa no portão, passa a comporta da represa, aberta, contorna a casa e some no bueiro do canto noroeste; os 2 braços encostam na parede norte, então a ilha só se alcança pelas pontes) começa Alto e cobre as 2 pontes.
@@ -49,16 +50,16 @@ Primeira entrada **+1**. Entradas: escadaria (da antecâmara), enfermaria (da ca
 
 ## N: Montante (luz fria; marco: os 2 poços redondos)
 
-**A água do mapa (o dono, 19/12):** toda água tem origem e destino. A chuva entra pela boca no teto de cada poço (o bueiro no ponto onde o rio nasce): a do poço oeste desce pela grade da parede sul e vira a enxurrada; a do poço leste desce ao lado da banqueta (a calçada de pedra rente ao canal) e vira o coletor B, que passa pela grade da parede da cisterna e cai no lago. A cisterna sai pela comporta-mestra (na parede sul, atravessada no canal), passa a grade da caverna de fungos e some no ralo. O vertedouro sai do cano na parede norte, desce a cascata (o desnível) e some no ralo. O canal do acampamento sai da boca na parede norte, contorna a ilha da Mirta em U e some no bueiro do canto nordeste.
+**A água do mapa (o dono, 19/12):** toda água tem origem e destino. A chuva entra pela boca no teto de cada poço (o bueiro no ponto onde o rio nasce): a do poço oeste desce pela grade da parede sul e vira a enxurrada; a do poço leste desce ao lado da banqueta (a calçada de pedra rente ao canal) e vira o coletor B, que passa pela grade da parede da cisterna e cai no lago. A cisterna sai pela comporta-mestra (na parede sul, atravessada no canal), passa a grade da caverna de fungos e some no ralo. O vertedouro sai do cano na parede norte, desce a cascata (o desnível) e some no ralo. O canal do acampamento sai da boca na parede norte, contorna a ilha do acampamento em U e some no bueiro do canto nordeste.
 
-Primeira entrada **+1**. Entradas: rampa e escada (da galeria norte), banqueta (só com B em Baixa; na Alta a água cobre a passarela), portão da represa (M). O poço de serviço desce ao bueiro de A (abre só deste lado). Achados: caixa (nicho 1), croque (depósito). Perigos: **rampa escorregadia** (1d4), **banqueta coberta** na Alta.
+Entradas: rampa e escada (da galeria norte), banqueta (só com B em Baixa; na Alta a água cobre a passarela), portão da represa (M). O poço de serviço desce ao bueiro de A (abre só deste lado). Achados: caixa (nicho 1), croque (depósito). Perigos: **rampa escorregadia** (1d4), **banqueta coberta** na Alta.
 
 **A onda da descarga** (armadilha)
 - **Pede:** atravessar a galeria da descarga, ou soltar o **Registro da descarga** no tanque.
 - **Onde:** pino "Perigo: onda da descarga"; 3 nichos ao norte da galeria.
 - **Jeitos:** (1) soltar com todo mundo fora da galeria; (2) soltar e correr: a cada rodada, aperte **"Avançar esteiras"** (3 casas para o oeste); 5 rodadas para chegar a um nicho; (3) não soltar.
 - **Falha:** quem não chega a um nicho cai pela rampa na galeria norte (1d6).
-- **Ganho e volta:** soltar baixa o tanque, abre a comporta e acende a luz azul (**−1 no relógio, uma vez**); puxar de novo volta. *Só funciona depois que as engrenagens forem colocadas.*
+- **Ganho e volta:** soltar baixa o tanque de descarga e o tanque alto (é o elo 1 da Linha Norte), abre a comporta e acende a luz azul (**+1 no relógio**, a tabela); puxar de novo volta. *Só funciona depois que as engrenagens forem colocadas.*
 
 **Gás do depósito:** bolsão de gás em volta do croque (máscara ou fôlego).
 
@@ -70,11 +71,19 @@ Primeira entrada **+1**. Entradas: rampa e escada (da galeria norte), banqueta (
 
 **Ligações à mão (3):** "Avançar esteiras" por rodada; o relógio; destrancar o portão pelo croque.
 
+**A Linha Norte** (T3; Parte 2, com o Esgoto Funcionando)
+- **Pede:** soltar a tranca N da comporta-mestra.
+- **Onde:** o Registro da descarga (nicho com grade, no tanque de descarga); a sala do tanque alto (porta a leste do tanque de descarga); o registro do fundo, do outro lado do tanque alto; a válvula da linha, do outro lado do tanque baixo; a placa "TANQUE BAIXO"; uma luz fria acende em cada ponte.
+- **Jeitos:** (1) em ordem: o Registro da descarga baixa o tanque de descarga e o tanque alto (a ponte do alto aparece; a onda sai na galeria); o registro do fundo baixa o tanque baixo (a segunda ponte); a válvula da linha solta a tranca N e acende a luz dela. Tudo o app faz. (2) Arrombar a tranca N (teste difícil, +1 no relógio).
+- **Falha:** na Alta a água cobre as pontes; quem estiver na galeria pega a onda. **Volta:** tocar de novo desfaz.
+
+**Ligações à mão das salas novas (0).**
+
 <div style="page-break-after: always"></div>
 
 ## O: Fornalha (T2; luz laranja; marco: a fornalha apagada)
 
-Primeira entrada **+1**. Entradas: casa das máquinas (corredor do carvão), sala do desvio (canal do resfriamento). Volta: o túnel do carvão desce ao vertedouro (a porta abre só do lado do túnel). Lugares de história sem texto: O-1 a O-3.
+Entradas: casa das máquinas (corredor do carvão), sala do desvio (canal do resfriamento). Volta: o túnel do carvão desce ao vertedouro (a porta abre só do lado do túnel). Lugares de história sem texto: O-1 a O-3.
 
 **G5: o Depósito da Fornalha**
 - **Pede:** entrar no depósito (gás e vapor no corredor e no depósito).
@@ -92,7 +101,7 @@ Primeira entrada **+1**. Entradas: casa das máquinas (corredor do carvão), sal
 
 ## E: Eclusas (T2; escuro e teias; marco: as 2 câmaras)
 
-Primeira entrada **+1**. Entradas: relógio de pressão (galeria), Ninho (pátio sul). Volta: a escada sobe ao portão do Castelo (a porta abre só do lado da escada). Lugares de história sem texto: E-1 a E-3.
+Entradas: relógio de pressão (galeria), Ninho (pátio sul). Volta: a escada sobe ao portão do Castelo (a porta abre só do lado da escada). Lugares de história sem texto: E-1 a E-3.
 
 **G6: a Casa de manobra**
 - **Pede:** entrar na casa de manobra.
@@ -107,3 +116,57 @@ Primeira entrada **+1**. Entradas: relógio de pressão (galeria), Ninho (pátio
 - **Falha:** na Alta a água cobre a ponte. **Volta:** tocar de novo desfaz.
 
 **Ligações à mão (1):** o dano do gás. O Ninho ganhou um bolsão de gás próprio (o mesmo dano).
+
+<div style="page-break-after: always"></div>
+
+## R: Rio de Baixo e Obra Velha (T3; caverna, cogumelos de luz e pedra antiga; marco: o pórtico)
+
+Entradas, todas para a margem norte: a descida do vertedouro, a escada da caverna de fungos e a rampa da galeria do lodo. Volta: a escada leste sobe ao pátio da eclusa sul (a porta abre só do lado da escada). O rio corre de oeste para leste (nasce no cano da parede oeste, some no ralo da leste); o leito do dreno corre de norte para sul. Lugares de história sem texto: R-1 a R-3.
+
+**A Linha Sul** (Parte 2, com o Esgoto Funcionando)
+- **Pede:** soltar a tranca S da comporta-mestra.
+- **Onde:** a placa "REGISTRO DO RIO" e o registro (nicho com grade) na margem norte; a comporta do dreno na casa da comporta, do outro lado do rio; o Dreno Velho na câmara depois do pórtico; uma luz verde acende em cada travessia.
+- **Jeitos:** (1) em ordem: o registro baixa o rio e as 2 pontes de pedra aparecem; a comporta do dreno baixa o leito e a laje aparece; passado o pórtico, o Dreno Velho solta a tranca S e acende a luz dela. Tudo o app faz. (2) Arrombar a tranca S (teste difícil, +1 no relógio).
+- **Falha:** na Alta a água cobre as pontes e a laje. **Volta:** tocar de novo desfaz; a escada leste leva de volta ao centro.
+
+**A gruta dos esporos** (perigo)
+- **Pede:** chegar à casa da comporta do dreno.
+- **Onde:** o pino "Perigo: esporos" e a luz verde fraca na gruta; a placa "COMPORTA DO DRENO" na galeria dos cogumelos.
+- **Jeitos:** (1) pela gruta (curta, com gás), de máscara: sem dano; (2) pela gruta sem máscara: leva o dano; (3) pela ponte leste e a galeria dos cogumelos (longa, sem gás).
+- **Falha:** o dano do gás (a Caixa pergunta). **Volta:** a galeria dos cogumelos.
+
+**O pórtico** (puzzle de tela: 3 rodas de símbolos)
+- **Pede:** abrir a grade do pórtico, entre o pátio da obra velha e a câmara do Dreno Velho.
+- **Onde:** 3 "Placa do pórtico", uma por setor: casa da caldeira (Fornalha) "Roda 1: olho"; pátio da eclusa sul (Eclusas) "Roda 2: coroa"; sala das réguas (Montante) "Roda 3: peixe". O pino "Pórtico" e a luz de pedra no pátio.
+- **Jeitos:** (1) as rodas na ordem das placas, olho, coroa, peixe: a grade abre sozinha; (2) tentar sem as placas (6 símbolos por roda, 216 combinações).
+- **Falha:** a tentativa errada (o castigo é o padrão do puzzle do app; não conferi qual). **Volta:** a grade fica aberta.
+
+**Ligações à mão (1):** o dano do gás dos esporos.
+
+## O final (centro)
+
+**O final**
+- **Pede:** soltar o Tri.
+- **Onde:** a "Alavanca da comporta" na câmara de junção, junto da Grande Comporta, com uma luz amarela apagada; as 4 luzes das trancas no nicho da comporta-mestra; a comporta-mestra.
+- **Jeitos:** (1) com a Roda da Grande Comporta na mochila, a jogadora puxa a alavanca: a Grande Comporta fecha, o leito seca e a luz amarela acende (sem a roda: "Falta a roda."); as 4 linhas soltam as 4 trancas; a comporta-mestra esvazia a cisterna; o Tri fica alcançável. (2) Arrombar as trancas que faltarem (teste difícil, +1 cada). (3) Você fecha a Grande Comporta direto no objeto (o toque direto é só do mestre).
+- **Falha:** o relógio (abaixo). O app não trava a ordem: a comporta-mestra funciona com a Grande Comporta aberta, e a grade da Galeria do fundo já leva até o Tri com a chave do acampamento. Se pularem a alavanca, você decide. **Volta:** puxar a alavanca de novo abre a Grande Comporta.
+
+## A tabela do relógio (T3)
+
+Um relógio só, de 8 marcas, **à mão até a T3b**: o cronômetro "Relógio da Cheia" tem 8 minutos (1 minuto = 1 marca) e fica pausado; a cada +1 tire 1 minuto, a cada −1 devolva 1.
+
+| Quando | Marcas |
+|---|---|
+| Parte 1 (Esgoto Parado) | parado em 0 |
+| A alavanca de partida (Esgoto Funcionando) | começa a contar |
+| Cada linha ligada (a tranca O, E, S ou N solta pela válvula) | +1 cada |
+| O Registro da descarga solta a onda | +1 |
+| Arrombar uma tranca | +1 por tentativa |
+| A Descarga de emergência | +2 |
+| O desvio | −2, uma vez |
+| As bombas | −1, uma vez |
+| A Grande Comporta fechada | congela |
+| 4ª, 6ª e 8ª marca | o bolsão sobe (você sobe a água do bolsão) |
+| 8ª marca | o resgate fica mais caro; o Tri não morre (frase do cronômetro: "Oitava marca: o bolsão encheu. O resgate fica mais caro.") |
+
+A válvula vermelha da grade de 9 câmaras (plano 10) não está no mapa: fica de fora da tabela.

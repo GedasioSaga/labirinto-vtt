@@ -15,7 +15,6 @@ import {
   comDesafioDePuzzle,
   efeitoEstado,
   efeitoNivel,
-  efeitoPorta,
   ESGOTO_FUNCIONANDO,
   ESGOTO_PARADO,
   ESTADO_ESGOTO,
@@ -37,10 +36,11 @@ export const LUZ_DO_ESGOTO = { estadoId: ESTADO_ESGOTO, efeitos: [{ valor: ESGOT
 /**
  * As trancas da comporta-mestra (seção 3): cada válvula de LINHA solta uma e acende a luz dela. Na T2 a tranca A virou
  * a O (a válvula da Linha Oeste, na Fornalha) e a C virou a E (a da Linha Leste, nas Eclusas); a Válvula de B e o
- * desvio ficam só com a água deles (decisão do Claude, 20/12). A M (descarga) e a N (registro) seguem até a T3.
+ * desvio ficam só com a água deles (decisão do Claude, 20/12). Na T3 a M virou a S (a válvula da Linha Sul, o Dreno
+ * Velho, no Rio de Baixo) e a N passou à válvula da Linha Norte; a Descarga de emergência e o Registro da descarga
+ * ficam só com a água e o estado deles (o registro vira o elo 1 da Linha Norte, `t3.ts`).
  */
-export const TRANCAS = ['tranca-o', 'tranca-e', 'tranca-m', 'tranca-n'] as const
-const acenderLuz = (alvo: string): EfeitoDaAutomacao => ({ tipo: 'luz', ligado: true, alvo, valor: 'acender' })
+export const TRANCAS = ['tranca-o', 'tranca-e', 'tranca-s', 'tranca-n'] as const
 
 /** Um nicho de válvula: a sala pequena, a grade e a luz verde que acende quando o esgoto funciona. */
 interface Nicho {
@@ -63,9 +63,9 @@ export const NICHOS: readonly Nicho[] = [
 export const VALVULAS: ReadonlyArray<{ tipo: 'pino' | 'objeto'; id: string; x: number; y: number; efeitos: EfeitoDaAutomacao[] }> = [
   { tipo: 'pino', id: 'valvula-de-b', x: 59.4, y: 47.2, efeitos: [efeitoNivel('coletor-b', 'baixa')] },
   { tipo: 'pino', id: 'valvula-de-desvio', x: 35.4, y: 46.2, efeitos: [efeitoNivel('sifao', 'baixa'), efeitoNivel('vertedouro', 'alta')] },
-  { tipo: 'pino', id: 'descarga-de-emergencia', x: 55, y: 3, efeitos: [efeitoNivel('anel-do-capataz', 'baixa'), efeitoEstado(ESTADO_REPRESA, 'Aberta'), efeitoPorta('tranca-m', 'abrir'), acenderLuz('luz-tranca-m')] },
+  { tipo: 'pino', id: 'descarga-de-emergencia', x: 55, y: 3, efeitos: [efeitoNivel('anel-do-capataz', 'baixa'), efeitoEstado(ESTADO_REPRESA, 'Aberta')] },
   { tipo: 'objeto', id: 'bombas-do-mercado', x: 49, y: 14, efeitos: [efeitoEstado(ESTADO_BOMBAS, 'Trabalhando')] },
-  { tipo: 'pino', id: 'registro-da-descarga', x: 108.6, y: 2.4, efeitos: [efeitoNivel('tanque-de-descarga', 'baixa'), efeitoEstado(ESTADO_DESCARGA, 'Solta'), efeitoPorta('tranca-n', 'abrir'), acenderLuz('luz-tranca-n')] },
+  { tipo: 'pino', id: 'registro-da-descarga', x: 108.6, y: 2.4, efeitos: [efeitoNivel('tanque-de-descarga', 'baixa'), efeitoEstado(ESTADO_DESCARGA, 'Solta')] },
 ]
 
 /** Os objetos decorativos de cada válvula que vão junto para dentro do nicho. */

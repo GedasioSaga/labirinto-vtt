@@ -1,16 +1,16 @@
-# Roteiro da sessão: Esgoto, o grande (T1 19/12, T2 20/12/2026)
+# Roteiro da sessão: Esgoto, o grande (T1 19/12, T2 e T3 20/12/2026)
 
-Montado das 21h33 às 22h45 (hora do `date`). Só mecânica: personagens e história são do mestre. Vale junto com o roteiro da fatia (`fatia/roteiro.md`, passos 1 a 11), com três trocas: o passo 9 pede a roda do cofre; o relógio é "+1 na primeira entrada em cada setor novo"; as lutas da fatia viraram perigos de ambiente.
+Montado das 21h33 às 22h45 (hora do `date`). Só mecânica: personagens e história são do mestre. Vale junto com o roteiro da fatia (`fatia/roteiro.md`, passos 1 a 11), com três trocas: o passo 9 pede a roda do cofre; o relógio segue a tabela da cola (T3); as lutas da fatia viraram perigos de ambiente.
 
 ## As linhas dos 2 setores novos
 
 12. Se o grupo achar o **suporte vazio** na sala da roda, as **marcas de arrasto** levam pela antecâmara até o Mercado.
-13. Se o grupo subir a **escadaria**: primeira entrada no Mercado, **+1**.
+13. Se o grupo subir a **escadaria**, entra no Mercado.
 14. Se o grupo quiser a ilha central, o canal em volta da casa está Alto: a **Descarga de emergência** baixa o canal e tranca a escadaria (o app faz). Nadar na Alta: teste com a corda; errar é 1d4 e +1.
 15. Se a escadaria estiver trancada, a manivela das **Bombas** destranca a porta da enfermaria para a casa das máquinas. A enfermaria tem **gás**.
 16. Se o grupo juntar as 2 placas do código (Fornalha e Eclusas), o cofre abre com 3815; arrombar custa +1 por tentativa.
-17. Se o grupo subir para a **Montante**: primeira entrada **+1**.
-18. Se alguém puxar o **Registro da descarga**, o app baixa o tanque e abre a comporta (−1, uma vez). Quem estiver na galeria: um "Avançar esteiras" por rodada, 5 rodadas até um nicho; quem não chegar cai pela rampa (1d6).
+17. Se o grupo subir para a **Montante**, a galeria da descarga leva ao tanque.
+18. Se alguém puxar o **Registro da descarga**, o app baixa o tanque e abre a comporta (+1 no relógio). Quem estiver na galeria: um "Avançar esteiras" por rodada, 5 rodadas até um nicho; quem não chegar cai pela rampa (1d6).
 19. Se o grupo quiser o **croque**, o depósito é um bolsão de gás.
 20. Se o grupo quiser sair pelo **portão do Castelo**: forçar com o croque (2 sucessos, +1), e você destranca; ou a engrenagem, quando existir.
 21. Se o grupo descer pela **banqueta** com B em Alta, a água cobre a passarela: só passa com a Válvula de B girada.
@@ -24,13 +24,23 @@ Montado das 21h33 às 22h45 (hora do `date`). Só mecânica: personagens e hist�
 
 **T2 (20/12): Fornalha e Eclusas.**
 
-26. Se o grupo entrar na **Fornalha** (casa das máquinas ou desvio): primeira entrada **+1**. O corredor do vapor tem gás e vapor; o exaustor da casa da caldeira desliga os dois.
+26. Se o grupo entrar na **Fornalha** (casa das máquinas, desvio ou a escada da tribuna). O corredor do vapor tem gás e vapor; o exaustor da casa da caldeira desliga os dois.
 27. G5: os fusíveis na grade do depósito, ou o lock pick na porta da caldeira.
-28. Se o grupo entrar nas **Eclusas** (relógio de pressão ou Ninho): primeira entrada **+1**. A câmara do gás é curta; o ventilador das câmaras secas desliga o gás.
+28. Se o grupo entrar nas **Eclusas** (relógio de pressão ou Ninho). A câmara do gás é curta; o ventilador das câmaras secas desliga o gás.
 29. G6: lock pick ou a Chave da manobra (pátio sul) na porta da câmara do gás, ou os fios na grade das câmaras secas.
 30. Parte 2, Linha Oeste: registro do resfriamento (a ponte aparece), válvula do vapor (abre as bombas), válvula da linha (tranca O).
 31. Parte 2, Linha Leste: eclusa 1 (a ponte aparece), eclusa 2 (a segunda ponte e a grade), válvula da linha (tranca E).
 32. Voltas: o túnel do carvão desce ao vertedouro; a escada das Eclusas sobe ao portão do Castelo (as duas portas abrem só de lá).
+
+**T3 (20/12): Rio de Baixo, Obra Velha, Linha Norte e o final.**
+
+33. Se o grupo descer ao **Rio de Baixo** (do vertedouro, da caverna de fungos ou da galeria do lodo), chega à margem norte. O rio está Alto: as 2 pontes de pedra estão cobertas.
+34. Parte 2, Linha Sul: o registro do rio (nicho na margem) baixa o rio; do outro lado, a comporta do dreno baixa o leito; passado o pórtico, o Dreno Velho solta a tranca S.
+35. Para a comporta do dreno: a gruta dos esporos é curta e tem gás (máscara ou dano); a galeria dos cogumelos, pela ponte leste, é longa e sem gás.
+36. O pórtico pede 3 símbolos: as placas estão na casa da caldeira (olho), no pátio da eclusa sul (coroa) e na sala das réguas (peixe).
+37. Parte 2, Linha Norte: o Registro da descarga baixa o tanque de descarga e o tanque alto (e solta a onda); o registro do fundo baixa o tanque baixo; a válvula da linha solta a tranca N.
+38. O final: com a roda na mochila, a jogadora puxa a alavanca da comporta (câmara de junção) e a Grande Comporta fecha; com as 4 trancas soltas, a comporta-mestra esvazia a cisterna e o Tri fica alcançável.
+39. Volta do Rio de Baixo: a escada leste sobe ao pátio da eclusa sul (abre só de lá). A escada da tribuna liga o Mercado à sala da fornalha.
 
 ## Quanto dura (conta, não medida)
 
@@ -40,13 +50,13 @@ Régua do plano 08: **5 minutos por sala cara** (sala com item, alavanca, válvu
 
 - Arrombar o cofre e forçar o portão com o croque: você destranca no painel da porta.
 - A onda: um "Avançar esteiras" por rodada.
-- O relógio: +1 por primeira entrada, +1 por tentativa de arrombar ou forçar, −1 da descarga.
+- O relógio: a tabela da cola (T3); até a T3b você o move à mão (1 minuto do "Relógio da Cheia" = 1 marca).
 - O dano do gás: a regra do gás da fatia; os bolsões novos (Fornalha, Eclusas, Ninho) usam o mesmo gás.
 - O toque da jogadora está provado (sonda da T1b, `client/e2e/esgoto/sonda-t1b.spec.ts`): o pino Alavanca e a manivela mudam o recorte dela sem clique do mestre. Se uma porta ou luz não mudar sozinha, troque o estado no painel Estados.
 
 ## Como refazer
 
-Montador em `client/e2e/esgoto/`: `base.ts` (fatia deslocada +30, +21; a roda vai ao cofre), `mercado.ts`, `montante.ts`, `abandonado.ts` (tira as fichas de criatura, põe os perigos, os 2 bolsões de gás e os rótulos funcionais), `montar.ts` (vãos da T2/T3 e estados), `t1b.ts` e `pecasDaT1b.ts` (Esgoto, nichos, eixo, G1 a G4, trancas, textos ao teto), `t2.ts`, `fornalha.ts`, `eclusas.ts` e `pecasDaT2.ts` (T2). Ids fixos. Aceites: `provasDaT1b.ts` e `provasDaT2.ts`, nos testes "T1b" e "T2" do `provar-esgoto.spec.ts`; a rota real em `rota.ts`.
+Montador em `client/e2e/esgoto/`: `base.ts` (fatia deslocada +30, +21; a roda vai ao cofre), `mercado.ts`, `montante.ts`, `abandonado.ts` (tira as fichas de criatura, põe os perigos, os 2 bolsões de gás e os rótulos funcionais), `montar.ts` (vãos da T2/T3 e estados), `t1b.ts` e `pecasDaT1b.ts` (Esgoto, nichos, eixo, G1 a G4, trancas, textos ao teto), `t2.ts`, `fornalha.ts`, `eclusas.ts` e `pecasDaT2.ts` (T2), `t3.ts`, `rioDeBaixo.ts` e `pecasDaT3.ts` (T3). Ids fixos. Aceites: `provasDaT1b.ts`, `provasDaT2.ts` e `provasDaT3.ts`, nos testes "T1b", "T2" e "T3" do `provar-esgoto.spec.ts`; a rota real em `rota.ts`; o piso em `piso-de-tempo.ts`.
 
 ```
 cd client; $env:LAB_MONTAR_ESGOTO='1'; npx playwright test e2e/esgoto/montar-esgoto.spec.ts

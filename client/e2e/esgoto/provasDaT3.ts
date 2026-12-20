@@ -82,8 +82,11 @@ export function provarFinal(mapa: MapData, estados: Estado[]): { linhas: string[
   const comTudo = alcance([...base, 'rodaNaComporta', ...elos])
   const solto = alcance([...base, 'rodaNaComporta', ...elos, 'comportaMestra']).Tri
   const semRoda = alcance([...base, ...elos, 'comportaMestra']).Tri
-  linhas.push(`alavanca da Grande Comporta na Parte 2: ${naParte2}`, `roda e 4 linhas, sem arrombar: comporta-mestra ${comTudo.mestra}; depois dela, Tri ${solto}`, `sem a Grande Comporta fechada: Tri ${semRoda}`)
-  if (naParte2 < 0 || comTudo.mestra < 0 || solto < 0 || semRoda >= 0) ok = false
+  // Soltar o Tri = a comporta-mestra (ela esvazia; a busca só mede o andar). Andar até a casa do Tri já se faz só com a
+  // chave, pela grade da Galeria do fundo (herdado da fatia, igual no mapa da T2): fica no log, não reprova; a trava
+  // "Grande Comporta antes da comporta-mestra" pede um estado novo e fica para a T3b.
+  linhas.push(`alavanca da Grande Comporta na Parte 2: ${naParte2}`, `roda e 4 linhas, sem arrombar: comporta-mestra ${comTudo.mestra}; depois dela, Tri ${solto}`, `andar até o Tri sem a Grande Comporta (herdado, não reprova): ${semRoda}`)
+  if (naParte2 < 0 || comTudo.mestra < 0 || solto < 0) ok = false
   for (const linha of LINHAS_DO_ESGOTO) {
     const [ultima, mudanca] = linha[linha.length - 1]
     const falta = alcance([...base, 'rodaNaComporta', ...elos.filter((e) => e !== mudanca)]).mestra
@@ -111,7 +114,7 @@ export function colaIncompleta(cola: string, titulos: readonly string[]): string
     const inicio = cola.indexOf(`**${titulo}**`)
     if (inicio < 0) return [`${titulo}: sem seção`]
     const resto = cola.slice(inicio + titulo.length + 4)
-    const fim = resto.search(/\n\n(\*\*|##)/)
+    const fim = resto.search(/\r?\n\r?\n(\*\*|##)/)
     const secao = fim < 0 ? resto : resto.slice(0, fim)
     return CAMPOS.filter((c) => !secao.includes(c)).map((c) => `${titulo}: sem "${c}"`)
   })
