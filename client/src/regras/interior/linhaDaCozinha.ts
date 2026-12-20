@@ -101,13 +101,14 @@ export const naFrenteDaPorta = (k: Cozinha, r: Ret): boolean => k.portas.some((p
  * C-1 e C-2: o fogo de costas numa parede, a `FOGO_DA_PORTA` ou mais da linha de toda porta, fora do arco, com a boca
  * livre (`boca` casas na frente, na largura dele, guardadas para ninguém pisar). O primeiro tipo que cabe.
  */
-export function porFogo(k: Cozinha, peca: string, tipos: readonly TipoMobilia[], o: NaParede = {}): FogoPosto | null {
+export function porFogo(k: Cozinha, peca: string, tipos: readonly TipoMobilia[], o: NaParede = {}, cabe?: (lado: Lado, ao: number, comprido: number) => boolean): FogoPosto | null {
   for (const tipo of tipos)
     // O meio das paredes primeiro; o canto por último (na cozinha pequena de 2 portas é o único lugar longe delas).
     for (const { lado, ao } of [...lugaresNaParede(k, tipo, o), ...(o.canto === true ? [] : lugaresNaParede(k, tipo, { ...o, canto: true }))]) {
       const lugar = `${tipo}@${lado}@${ao.toFixed(3)}`
       if (k.fogoFora.has(lugar)) continue
       const { comprido, fundo } = medidaNaParede(k, tipo, lado)
+      if (cabe !== undefined && !cabe(lado, ao, comprido)) continue
       const corpo = naFaixaDa(k, lado, ao - comprido / 2, ao + comprido / 2, 0, fundo)
       if (pertoDaPorta(k, corpo, FOGO_DA_PORTA) || naFrenteDaPorta(k, corpo)) continue
       const boca = naFaixaDa(k, lado, ao - comprido / 2, ao + comprido / 2, fundo, fundo + k.boca)
@@ -121,6 +122,28 @@ export function porFogo(k: Cozinha, peca: string, tipos: readonly TipoMobilia[],
       return k.fogo
     }
   return null
+}
+
+/**
+ * C-4 no pobre (3ª volta, 20/12/2026): o fogo em `ao` deixa, na parede dele, lugar para as `pecas` coladas (a pia e o
+ * armário), todas de um lado ou repartidas entre os dois. Só a medida da parede; a porta e o resto o `colarNaParede` confere.
+ */
+export function cabeALinha(k: Cozinha, pecas: readonly TipoMobilia[]): (lado: Lado, ao: number, comprido: number) => boolean {
+  return (lado, ao, comprido) => {
+    const L = k.limite
+    const [de, ate] = aoLongoNorteSul(lado) ? [L.x1, L.x2] : [L.y1, L.y2]
+    const antes = ao - comprido / 2 - de
+    const depois = ate - (ao + comprido / 2)
+    const medidas = pecas.map((t) => medidaNaParede(k, t, lado).comprido + COLA)
+    const total = medidas.reduce((s, m) => s + m, 0)
+    // Cada repartição: as primeiras `n` de um lado, o resto do outro (e o contrário).
+    for (let n = 0; n <= medidas.length; n += 1) {
+      const um = medidas.slice(0, n).reduce((s, m) => s + m, 0)
+      const outro = total - um
+      if ((antes >= um - 1e-6 && depois >= outro - 1e-6) || (depois >= um - 1e-6 && antes >= outro - 1e-6)) return true
+    }
+    return false
+  }
 }
 
 /** C-3: a peça de costas na mesma parede do fogo, colada de um lado dele (a lenha, o caldeirão, o balde, a pia pobre). */
@@ -164,6 +187,31 @@ export interface Encosto {
   readonly perto?: PontoLocal
   /** O centro a até isto do centro do fogo (C-6); ausente = qualquer lugar. */
   readonly ateDoFogo?: number
+  /** O centro a até isto do `perto` (o banquinho da boca, C-16); ausente = qualquer lugar. */
+  readonly ateDoPerto?: number
+  /** Só nestas paredes; ausente = todas. */
+  readonly lados?: readonly Lado[]
+}
+
+/** A parede local de cada porta (a linha dela fica na face de uma parede). */
+export function paredesDasPortas(k: Cozinha): Lado[] {
+  const L = k.limite
+  const lados = k.portas.map((p): Lado => {
+    if (Math.abs(p.de.y - p.ate.y) < 1e-6) return Math.abs(p.de.y - L.y1) < Math.abs(p.de.y - L.y2) ? 'norte' : 'sul'
+    return Math.abs(p.de.x - L.x1) < Math.abs(p.de.x - L.x2) ? 'oeste' : 'leste'
+  })
+  return LADOS.filter((l) => lados.includes(l))
+}
+
+/** Quantas peças postas encostam na face da parede `lado` (a até `ate`). */
+export function pecasNaParede(k: Cozinha, lado: Lado, ate: number): number {
+  const L = k.limite
+  let n = 0
+  for (const r of k.pegadas.values()) {
+    const d = lado === 'norte' ? r.y1 - L.y1 : lado === 'sul' ? L.y2 - r.y2 : lado === 'oeste' ? r.x1 - L.x1 : L.x2 - r.x2
+    if (d <= ate) n += 1
+  }
+  return n
 }
 
 /** A peça de costas numa parede, fora do arco das portas, com a frente livre; a perto do ponto primeiro. */
@@ -172,10 +220,11 @@ export function encostar(k: Cozinha, peca: string, tipo: TipoMobilia, e: Encosto
   const centroNa = (lado: Lado, ao: number): PontoLocal => naFaceDa(k, lado, ao, medidaNaParede(k, tipo, lado).fundo / 2)
   const alvo = e.perto ?? (e.ateDoFogo === undefined || fogo === null ? undefined : fogo)
   const nota = alvo === undefined ? undefined : (lado: Lado, ao: number): number => -3 * distanciaEntre(centroNa(lado, ao), alvo)
-  for (const { lado, ao } of lugaresNaParede(k, tipo, { ...(e.canto === true ? { canto: true } : {}), ...(nota === undefined ? {} : { nota }) })) {
+  for (const { lado, ao } of lugaresNaParede(k, tipo, { ...(e.canto === true ? { canto: true } : {}), ...(nota === undefined ? {} : { nota }), ...(e.lados === undefined ? {} : { lados: e.lados }) })) {
     const { comprido, fundo } = medidaNaParede(k, tipo, lado)
     const centro = centroNa(lado, ao)
     if (e.ateDoFogo !== undefined && (fogo === null || distanciaEntre(centro, fogo) > e.ateDoFogo)) continue
+    if (e.ateDoPerto !== undefined && e.perto !== undefined && distanciaEntre(centro, e.perto) > e.ateDoPerto) continue
     if (naFrenteDaPorta(k, naFaixaDa(k, lado, ao - comprido / 2, ao + comprido / 2, 0, fundo))) continue
     const livre = e.frente > 0 ? naFaixaDa(k, lado, ao - comprido / 2, ao + comprido / 2, fundo, fundo + e.frente) : null
     if (livre !== null && !passagemLivre(k, livre)) continue
@@ -188,6 +237,36 @@ export function encostar(k: Cozinha, peca: string, tipo: TipoMobilia, e: Encosto
     return col
   }
   return null
+}
+
+/** A folga do banquinho da boca para a frente do fogo (sentado diante dele, sem tocar a pegada). */
+const FOLGA_DO_BANQUINHO = 0.08
+
+/**
+ * C-16 (3ª volta, 20/12/2026): o banquinho DENTRO da boca, num dos lados dela, virado para o fogo (C-2 deixa a banqueta
+ * na boca). A boca segue guardada para as outras peças; o banquinho só a pisa nesta chamada. `null` = não coube.
+ */
+export function banquinhoNaBoca(k: Cozinha, peca: string, tipo: TipoMobilia): Colocada | null {
+  const f = k.fogo
+  if (f === null) return null
+  const costas = OPOSTO[f.lado]
+  const { w, h } = pegadaLocal(k.s, tipo, costas)
+  const largo = aoLongoNorteSul(f.lado) ? w : h
+  const fundo = aoLongoNorteSul(f.lado) ? h : w
+  if (largo > f.comprido) return null
+  // A mesma conta de `porFogo` dá o mesmo retângulo: só ele sai (outra faixa livre que pise a boca segue barrando).
+  const b = naFaixaDa(k, f.lado, f.ao - f.comprido / 2, f.ao + f.comprido / 2, f.fundo, f.fundo + k.boca)
+  const boca = k.livres.findIndex((r) => r.x1 === b.x1 && r.y1 === b.y1 && r.x2 === b.x2 && r.y2 === b.y2)
+  const guardada = boca < 0 ? [] : k.livres.splice(boca, 1)
+  const lados = k.s.sorte() < 0.5 ? [-1, 1] : [1, -1]
+  let posto: Colocada | null = null
+  for (const lado of lados) {
+    const ao = f.ao + lado * (f.comprido / 2 - largo / 2)
+    posto = porExato(k, peca, tipo, naFaceDa(k, f.lado, ao, f.fundo + FOLGA_DO_BANQUINHO + fundo / 2), costas, { chegada: LADOS.filter((l) => l !== f.lado) })
+    if (posto !== null) break
+  }
+  k.livres.push(...guardada)
+  return posto
 }
 
 /** Um módulo da fila: o id na variante e o tipo do catálogo. */

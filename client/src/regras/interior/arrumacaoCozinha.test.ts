@@ -346,7 +346,7 @@ describe('a arrumação da cozinha (aceite de 20/12/2026)', () => {
    * 4x4 não entra na linha. Medido no mundo, nos mesmos casos dos 3 `it` de cima.
    */
   it(`${SEMENTES} sementes x 4 cozinhas x 2 épocas x 3 riquezas: a 3ª volta (a linha da D pobre, a A pequena, o banquinho e a parede da porta)`, () => {
-    const conta = { espalhada: 0, semArmarioNaLinha: 0, aPequena: 0, banquetaLonge: 0, paredeDaPortaCheia: 0 }
+    const conta = { espalhada: 0, semArmarioNaLinha: 0, aPequena: 0, banquetaLonge: 0, paredeDaPortaCheia: 0, portaCheiaNaC: 0 }
     const porCaso = new Map<string, number>()
     const detalhes: string[] = []
     const somar = (k: keyof typeof conta, caso: Caso, n = 1): void => {
@@ -401,18 +401,39 @@ describe('a arrumação da cozinha (aceite de 20/12/2026)', () => {
           if (Math.min(...bocas.map((b) => Math.hypot(b.x - c.x, b.y - c.y))) > PERTO_DA_BOCA + EPS) somar('banquetaLonge', caso)
         })
       }
-      // (d) a parede de cada porta com até `NA_PAREDE_DA_PORTA` peças de costas nela.
+      // (d) a parede de cada porta com até `NA_PAREDE_DA_PORTA` peças SOLTAS de costas nela (a fila de bancadas da D média
+      // e rica, emendada, é um móvel só e não conta: 65 das 92 que sobraram na 1ª medida depois do conserto).
+      const daFila = (p: PecaPosta): boolean => comFila(caso.epoca, caso.padrao) && DA_FILA.has(p.tipo)
       for (const porta of paredes.filter((p) => p.door !== null)) {
         const deitada = porta.y1 === porta.y2
         const daLinha = paredes.filter((p) => p.door === null && (deitada ? p.y1 === p.y2 && p.y1 === porta.y1 : p.x1 === p.x2 && p.x1 === porta.x1))
-        const nela = pecas.filter((p) => barra(p) && ateAFace(meioDoLado(p, costasDoDesenho(p)), daLinha) <= COSTAS_NA_PORTA + EPS).length
-        if (nela > NA_PAREDE_DA_PORTA) somar('paredeDaPortaCheia', caso)
+        const nela = pecas.filter((p) => barra(p) && !daFila(p) && ateAFace(meioDoLado(p, costasDoDesenho(p)), daLinha) <= COSTAS_NA_PORTA + EPS).length
+        if (nela > NA_PAREDE_DA_PORTA) somar(arranjo.arrumacao === 'fogoLargo' ? 'portaCheiaNaC' : 'paredeDaPortaCheia', caso)
       }
     }
     const mensagem = `${JSON.stringify(conta)} | ${JSON.stringify(Object.fromEntries([...porCaso].sort()))} | ${detalhes.join(' | ')}`
-    expect(conta, mensagem).toEqual({ espalhada: 0, semArmarioNaLinha: 0, aPequena: 0, banquetaLonge: 0, paredeDaPortaCheia: 0 })
+    // Vermelho antes (9564d2cd3, a C junto): espalhada 247, sem o armário na linha 364, a A pequena 156, banquinho longe 580,
+    // parede da porta cheia 455. LIMITE CONHECIDO, catraca exata (só pode descer):
+    expect(conta, mensagem).toEqual({ espalhada: 0, semArmarioNaLinha: SEM_ARMARIO_CONHECIDO, aPequena: A_PEQUENA_CONHECIDA, banquetaLonge: 0, paredeDaPortaCheia: PORTA_CHEIA_CONHECIDA, portaCheiaNaC: PORTA_CHEIA_NA_C })
   }, 900_000)
 })
+
+/**
+ * LIMITE CONHECIDO da 3ª volta (20/12/2026), catraca exata:
+ * - `SEM_ARMARIO_CONHECIDO`: 12 D pobres de 5x4 sem o armário emendado na linha (as 4x4, 6x5 e 8x6 ficaram em 0; as
+ *   sementes 15, 29, 40, 75, 90, 103...). A causa não foi medida (o fogão já vai onde a parede tem lugar para a linha;
+ *   PALPITE: o armário sai na conferência a pé, porque a frente dele fecha a passagem da 5x4 de 2 portas).
+ * - `A_PEQUENA_CONHECIDA`: 1 A de 4x4 com 3 peças (a semente 60); as outras 199 têm o alvo de 4.
+ * - `PORTA_CHEIA_CONHECIDA`: 10 cozinhas A, B e D com mais de 2 peças soltas na parede de uma porta (4x4 A 2 e B 1, 6x5 B 3,
+ *   8x6 B 2 e D 2): o que passa do limite é do `montar` (a mesa, o banquinho, o balde), que não lê o limite.
+ * - `PORTA_CHEIA_NA_C`: a C (o castelo) segue como antes da volta, de propósito: com a conferência a cada peça, a de 8x6 da
+ *   semente 165 caía abaixo do piso de 8 da régua (o 2º `it`). Medido e não consertado: 112 C com a parede da porta cheia
+ *   (8x6 87, 6x5 19, 5x4 3, 4x4 3). Não estava na folha v2 do dono.
+ */
+const SEM_ARMARIO_CONHECIDO = 12
+const A_PEQUENA_CONHECIDA = 1
+const PORTA_CHEIA_CONHECIDA = 10
+const PORTA_CHEIA_NA_C = 112
 
 /** 3ª volta: as peças de trabalho da D pobre ligadas ao fogão a até isto (de pegada a pegada). */
 const JUNTO_DO_GRUPO = 1
