@@ -149,3 +149,15 @@ Arquivos novos:
 - 12 imagens `imagens/quarto-*` em domínio público ou CC0, com atribuição em `imagens/ATRIBUICOES.md`.
 
 Os mapas de Dyson Logos (licença livre do autor, não CC0) ficaram só como link. A API da Commons recusou pedidos rápidos demais; as baixas foram refeitas com pausa. Nenhuma página trouxe instrução para o agente.
+
+## Rodada 5 (cozinha, 20/12)
+
+O próximo cômodo da mesma ordem: a **cozinha**. Foram 41 imagens **abertas e vistas** (32 úteis, mais 4 páginas de texto da USDA):
+- 12 plantas, cortes ou mapas vistos de cima. Entre eles: 2 cozinhas de abadia e o corte de castelo de Viollet-le-Duc; as cozinhas em U da USDA de 1952 e 1964; 2 mapas de Dyson Logos; 3 folhas CC0 reabertas e ampliadas.
+- 20 pinturas, desenhos e fotos, de 1563 a 2026: Aertsen, Beuckelaer, Van Rijck, Teniers, os Ostade, Vermeer, Chardin, Drolling, as fotos FSA e NARA, e 2 ilhas modernas.
+
+Arquivos novos:
+- `cozinha.md`: as referências `C1`-`C40` (§1); 4 arrumações (§2); o inventário (§3); 16 regras com número em casas do catálogo (§4), entre elas o triângulo de trabalho, a boca do fogo livre e a pia sob a janela; o catálogo contra as referências, com 15 objetos que faltam (§5); a densidade em 4 referências (§6).
+- 12 imagens `imagens/cozinha-*` em domínio público ou CC0, com atribuição em `imagens/ATRIBUICOES.md`.
+
+Ficaram só como link: Dyson Logos (licença livre do autor, não CC0) e as fotos CC BY e CC BY-SA (Sudbury Hall, Hampton Court, as 2 ilhas). Nenhuma imagem mostrou o forno de pão dentro da cozinha. Nenhuma página trouxe instrução para o agente.
