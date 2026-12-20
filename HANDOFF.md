@@ -1,10 +1,10 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 20/12/2026 04:16 (hora do `date`).
+Atualizado em 20/12/2026 04:13 (hora do `date`).
 
 ## GOAL de 20/12 (em curso; texto em `docs/planos/goal-2026-12-20.md`)
 - **Objetivo:** terminar sozinho tudo o que está aberto: automação, esgoto grande, população, mobília por sala, fechamento. Pedido extra do dono: quando o esgoto terminar, colocar o mapa no programa principal dele (com o app fechado e com backup). NUNCA publicar sem a palavra dele.
-- **Estado atual (04:16):**
+- **Estado atual (04:13):**
   - Automação: PRONTA, (a) a (f) (`571f65402` a `b8682f8a9`); falta só o som do aviso (campo desabilitado com o motivo) e a decisão do dono "Muda o mundo" x "Ao acionar".
   - Esgoto grande (`docs/design/esgoto-grande/10-plano-do-abandonado.md`): T1, T1c e T1b feitas (`3bf18dbb7`, `1720d53c0`, `cccb91666`, `8a9907fe1`, `ba20c3fce`); peso do mestre REPROVADO na T1 (221 ms de tarefa longa), a medir de novo só depois da T3b; T2 feita (`0bbc91a4d`: 94 salas, 58 portas, 103 pinos; água 0 achados); arreio do jogador-leitor (`fb840811a`, `aff29aece`) e `piso-de-tempo` (`a37efd3b7`); em andamento: T3 (agente `a4ef13c445a3711b2`, teste de aceite vermelho em `0e34a6def`) e a causa da queda da mesa na 2ª rodada cega (agente `aabac06c27bd2cd8e`: o painel de válvulas derruba a página do mestre; H1 travada improvável, falta H2 x H3). A 1ª rodada cega não valeu (falha do arreio, consertada) e a 2ª parou no gesto 9; **ninguém jogou o mapa ainda**.
   - População: PRONTA, (a) a (e) (`de907b678`, `31d3cdef0`, `d709725a1`, `4000cb00e`, `8a011389b`, `4b813ab96`, `2632c4c9e`, `8d54d84d4`); a B7 (ninguém chama `consultarPessoa`; 3 fatias B7a/b/c) é do plano antigo e fica na fila. Defeito achado no caminho e consertado: figurante escolhia o assento mais perto em linha reta (`a6e5737e1`, escolhe pela distância a pé).
