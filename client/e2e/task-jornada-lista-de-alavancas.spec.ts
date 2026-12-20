@@ -51,7 +51,7 @@ function ligacao(efeito: AutomacaoDoAcionavel['efeitos'][number]): AutomacaoDoAc
   return { quem: 'sozinho', soDePerto: true, deNovo: 'volta', travaS: 2, efeitos: [efeito] }
 }
 
-function objeto(id: string, p: Ponto, mobilia: string, playerLabel: string, automacao?: AutomacaoDoAcionavel): Prop {
+function objeto(id: string, p: Ponto, mobilia: NonNullable<Prop['mobilia']>, playerLabel: string, automacao?: AutomacaoDoAcionavel): Prop {
   return { id, src: '', x: p.x, y: p.y, width: GRADE, height: GRADE, rotation: 0, linkedMapPath: null, mobilia, playerLabel, ...(automacao === undefined ? {} : { automacao }) }
 }
 
