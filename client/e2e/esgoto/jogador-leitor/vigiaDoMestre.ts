@@ -6,14 +6,14 @@
  * stores/mapa/fatiaDoInterior → mapStore` não tem fronteira de HMR, então a página recarregou e voltou ao começo, sem
  * a mesa. O app de verdade (o exe) não tem HMR: era o arreio que estava exposto ao código que outro agente editava.
  *
- * Duas coisas moram aqui:
- *   1. `segurarOVite`: o socket do vite passa pelo Playwright. As mensagens que mexem na página (`update`,
- *      `full-reload`, `prune`, `error`) são SEGURADAS e anotadas; o resto segue. A sessão joga o código da hora em que
- *      abriu, como o mapa congelado (`LAB_ARREIO_PASTA`).
- *   2. `vigiar`: tudo o que a página diz de si (quebra, fecha, erro, console de erro e de aviso, navegação, pedido que
- *      falhou, tarefa longa), anotado com a hora, para cada linha do registro levar o que aconteceu desde a anterior.
+ * O vite segurado mora em `helpers/vigiaDoVite.ts` (ligado por padrão em todo e2e da LAN de mentira); aqui ele só
+ * ganha quem anote o que o vite mandou. A sessão joga o código da hora em que abriu, como o mapa congelado
+ * (`LAB_ARREIO_PASTA`). E `vigiar`: tudo o que a página diz de si (quebra, fecha, erro, console de erro e de aviso,
+ * navegação, pedido que falhou, tarefa longa), anotado com a hora, para cada linha do registro levar o que aconteceu
+ * desde a anterior.
  */
-import type { Page, WebSocketRoute } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { segurarOVite } from '../../helpers/vigiaDoVite'
 
 export interface EventoDoMestre {
   /** Hora ISO (a mesma régua do registro e do relógio dos outros agentes). */
@@ -36,9 +36,6 @@ export interface TelaDoMestre {
 /** Quantos eventos cabem numa linha do registro; o resto só é contado (`perdidos`). */
 const TETO_DE_EVENTOS = 40
 const TETO_DO_TEXTO = 240
-
-/** As mensagens do vite que trocam módulo, recarregam a página ou cobrem a tela com o erro. */
-const DO_VITE_QUE_MEXE = new Set(['update', 'full-reload', 'prune', 'error'])
 
 /** Os pedidos que falham por desenho (a página cancela imagem e som que já não quer): não dizem nada da queda. */
 const FALHA_SEM_IMPORTANCIA = /net::ERR_ABORTED/
@@ -84,47 +81,12 @@ export class VigiaDoMestre {
   }
 }
 
-/** Lê o JSON do vite; texto torto volta como `null` (e segue para a página como veio). */
-function tipoDoVite(texto: string): { tipo: string; resumo: string } | null {
-  try {
-    const msg: unknown = JSON.parse(texto)
-    if (typeof msg !== 'object' || msg === null) return null
-    const tipo = Reflect.get(msg, 'type')
-    if (typeof tipo !== 'string') return null
-    const caminho = Reflect.get(msg, 'path')
-    const quem = Reflect.get(msg, 'triggeredBy')
-    const trocas = Reflect.get(msg, 'updates')
-    const caminhos = Array.isArray(trocas) ? trocas.map((u: unknown) => (typeof u === 'object' && u !== null ? String(Reflect.get(u, 'path')) : '?')) : []
-    const partes = [typeof caminho === 'string' ? caminho : '', typeof quem === 'string' ? `por ${quem}` : '', caminhos.join(', ')].filter((p) => p !== '')
-    return { tipo, resumo: `${tipo}${partes.length > 0 ? `: ${partes.join(' ')}` : ''}` }
-  } catch {
-    return null
-  }
-}
-
 /**
- * O socket do HMR do vite (`/?token=…`, protocolo `vite-hmr`) passa pelo Playwright: segura o que mexe na página e
- * deixa passar o resto (`connected`, `ping`, `custom`). Antes do `goto`. O socket da LAN de mentira é `/ws` e não casa.
+ * O vite segurado do helper (`helpers/vigiaDoVite.ts`), com o vigia anotando o que o vite mandou. Antes do `goto` e
+ * antes do helper da LAN de mentira: a página já vigiada não ganha outra rota, então quem anota é o primeiro.
  */
-export async function segurarOVite(pagina: Page, vigia: VigiaDoMestre, quem: string, soltar: boolean): Promise<void> {
-  await pagina.routeWebSocket(
-    (url) => url.pathname === '/' && url.searchParams.has('token'),
-    (socket: WebSocketRoute) => {
-      const servidor = socket.connectToServer()
-      servidor.onMessage((bruto) => {
-        const texto = typeof bruto === 'string' ? bruto : bruto.toString('utf8')
-        const lido = tipoDoVite(texto)
-        if (lido !== null && DO_VITE_QUE_MEXE.has(lido.tipo)) {
-          vigia.anotar(soltar ? 'vite.solto' : 'vite.segurado', `${quem}: ${lido.resumo}`)
-          if (!soltar) return
-        }
-        socket.send(bruto)
-      })
-      // O vite que cai e volta faz a página recarregar sozinha (o cliente dele espera o servidor e chama `reload`):
-      // o fechamento do lado do servidor não chega à página.
-      servidor.onClose((codigo) => vigia.anotar('vite.fechou', `${quem}: o socket do vite fechou (${codigo ?? 'sem código'})`))
-    },
-  )
+export async function segurarOViteAnotando(pagina: Page, vigia: VigiaDoMestre, quem: string, soltar: boolean): Promise<void> {
+  await segurarOVite(pagina, quem, { anotar: (tipo, texto) => vigia.anotar(tipo, texto), soltar })
 }
 
 /** Marca o documento e mede as tarefas longas (> 50 ms) da página; roda de novo a cada documento novo. */
@@ -146,7 +108,7 @@ function marcarODocumento(): void {
 /** Liga o vigia na página do mestre, antes do `goto`. `soltarOVite`: o HMR chega à página (só para reproduzir a queda). */
 export async function vigiar(pagina: Page, vigia: VigiaDoMestre, soltarOVite: boolean): Promise<void> {
   await pagina.addInitScript(marcarODocumento)
-  await segurarOVite(pagina, vigia, 'mestre', soltarOVite)
+  await segurarOViteAnotando(pagina, vigia, 'mestre', soltarOVite)
   pagina.on('crash', () => {
     vigia.anotar('crash', 'o navegador quebrou a página do mestre')
     vigia.quebra ??= 'o navegador quebrou a página do mestre (crash)'

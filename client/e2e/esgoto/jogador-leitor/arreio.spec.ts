@@ -6,18 +6,22 @@
  *   Somado em 20/12, depois da 2ª rodada cega (no mesmo teste da sala pequena): o "andar até" diz se ficou ao alcance
  *   do toque; o mestre vivo sem o mapa na tela não é queda; a página do mestre que recarrega é, com o motivo, os
  *   eventos da página e o print no registro.
+ *   (iv) o vite segurado da LAN de mentira (`helpers/vigiaDoVite.ts`, ligado por padrão): o `full-reload` de verdade
+ *   do vite (uma sonda fora de `src/`, importada pelo mestre e reescrita) não recarrega o mestre nem a jogadora; a
+ *   página sem o vigia recarrega (a prova de que o vite mandou).
  * Mais um teste sem navegador: a sintaxe dos gestos e o cabeçalho COMO JOGAR sem nada da solução.
  *
  *   cd client; $env:PW_WORKERS='1'; $env:LAB_PROVAR_ESGOTO='1'; npx playwright test e2e/esgoto/jogador-leitor/arreio.spec.ts
  */
-import { test, expect } from '@playwright/test'
-import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { test, expect, type Page } from '@playwright/test'
+import { readFileSync, unlinkSync, writeFileSync } from 'node:fs'
+import { basename, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createEmptyMap } from '../../../src/lib/mapFactory'
 import { serializeMap } from '../../../src/lib/mapFile'
 import type { AutomacaoDoAcionavel, MapData, Pin, Token, Wall } from '../../../src/types/map'
-import { fecharAsJogadoras } from '../../helpers/lanDeMentira'
+import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa } from '../../helpers/lanDeMentira'
+import { viteSolto } from '../../helpers/vigiaDoVite'
 import { abrirArreio, discoDoEsgoto, type Arreio } from './arreio'
 import { COMO_JOGAR, lerGesto } from './gestos'
 
@@ -221,4 +225,42 @@ test('(iii): a porta trancada e a válvula emperrada recusam com a frase, sem o 
   expect.soft((ultima.eventosDoMestre ?? []).map((e) => e.tipo), 'o registro leva a navegação').toContain('navegou')
   expect.soft(ultima.fotoDoMestre ?? null, 'o print do mestre na queda').not.toBeNull()
   await arreio.fechar()
+})
+
+// --------------------------------------------------------------- (iv): o vite segurado da LAN de mentira
+
+/** A marca do documento da página: muda a cada recarga. */
+const origem = (p: Page): Promise<number> => p.evaluate(() => performance.timeOrigin)
+
+test('(iv): a LAN de mentira segura o full-reload do vite no mestre e na jogadora; a página sem o vigia recarrega', async ({ page: mestre, browser, baseURL }) => {
+  test.skip(process.env.LAB_PROVAR_ESGOTO !== '1', 'só com LAB_PROVAR_ESGOTO=1')
+  test.skip(viteSolto(), 'com LAB_ARREIO_VITE=solto o vite chega às páginas')
+  test.setTimeout(240_000)
+  if (baseURL === undefined) throw new Error('sem baseURL')
+  // Só os ajudantes de sempre, sem o arreio: o vite segurado é o padrão deles.
+  // O código da mesa tem 6 letras (com 4, o "Entrar" da jogadora fica desligado).
+  const codigo = 'VITEJA'
+  const rede = await mestreAbreAMesa(mestre, { arquivos: discoDaSala(), aventura: AVENTURA_DA_SALA, codigo, guardaAsGravacoes: false })
+  const jogadora = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-vite', nome: 'Bia', viewport: { width: 800, height: 600 }, espera: 30_000 })
+  const semVigia = await (await browser.newContext({ baseURL })).newPage()
+  await semVigia.goto('/player.html')
+  // A sonda: um módulo fora de `src/` que só o mestre importa. Reescrita, ela não tem quem a aceite, e o vite manda
+  // `full-reload` a todas as páginas, como na edição de outro agente em `src/regras/interior/` (20/12).
+  const sonda = resolve(AQUI, `sondaDoVite-${Date.now()}.ts`)
+  writeFileSync(sonda, 'export const sonda = 1\n')
+  try {
+    const antes = { mestre: await origem(mestre), jogadora: await origem(jogadora), semVigia: await origem(semVigia) }
+    await mestre.evaluate(async (url) => {
+      await import(url)
+    }, `/e2e/esgoto/jogador-leitor/${basename(sonda)}`)
+    writeFileSync(sonda, 'export const sonda = 2\n')
+    await expect.poll(() => origem(semVigia).catch(() => antes.semVigia), { timeout: 20_000, message: 'a página sem o vigia recarrega: o vite mandou o full-reload' }).not.toBe(antes.semVigia)
+    expect(await origem(mestre), 'o mestre não recarregou').toBe(antes.mestre)
+    expect(await origem(jogadora), 'a jogadora não recarregou').toBe(antes.jogadora)
+    await expect(mestre.locator('canvas').first(), 'a mesa segue na tela do mestre').toBeAttached()
+    await expect(mestre.getByText(codigo).first(), 'a mesa online segue aberta').toBeVisible()
+  } finally {
+    unlinkSync(sonda)
+    await semVigia.context().close()
+  }
 })

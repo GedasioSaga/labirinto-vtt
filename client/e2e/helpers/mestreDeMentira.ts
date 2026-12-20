@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { abrirOMenuInicial } from './menuInicial'
+import { segurarOVite } from './vigiaDoVite'
 
 /**
  * O APP DO MESTRE no navegador, em modo Tauri de mentira: `window.isTauri`
@@ -105,6 +106,8 @@ export async function abrirAventuraDeMentira(
     },
     { arquivos, codigo },
   )
+  // O HMR do vite segurado (`vigiaDoVite.ts`): a edição de outro agente em `src/` não recarrega o app no meio do teste.
+  await segurarOVite(page, 'mestre')
   // A queda intermitente do preparo (sem "Carregar Mapa existente") sai com print e diário da página: menuInicial.ts.
   await abrirOMenuInicial(page, endereco)
   await page.getByRole('button', { name: /Carregar Mapa existente/ }).click()

@@ -25,7 +25,7 @@ import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui, type 
 import { caminhoAte } from './caminho'
 import { COMO_JOGAR, lerGesto, PASSO_DA_DIRECAO, type Gesto } from './gestos'
 import { Dado, MestreRobo } from './robo'
-import { descreverATela, lerATela, segurarOVite, tirarATarefaLonga, VigiaDoMestre, vigiar, type TelaDoMestre } from './vigiaDoMestre'
+import { descreverATela, lerATela, segurarOViteAnotando, tirarATarefaLonga, VigiaDoMestre, vigiar, type TelaDoMestre } from './vigiaDoMestre'
 import { Vista, type Alvo, type TipoDeAlvo } from './vista'
 
 const CLIENTE = 'c-leitora'
@@ -143,7 +143,7 @@ export async function abrirArreio(op: OpcoesDoArreio): Promise<Arreio> {
   // novo se a página dela disser "não respondeu" (medido em 20/12, com outros testes rodando; sem o mestre travado).
   await dormir(3_000)
   const entrar = () =>
-    jogadoraEntra(op.browser, op.baseURL, rede, { clientId: CLIENTE, nome: JOGADORA, viewport: { width: 1280, height: 800 }, espera: ESPERA, antesDeAbrir: (p) => segurarOVite(p, vigia, 'jogadora', soltar) })
+    jogadoraEntra(op.browser, op.baseURL, rede, { clientId: CLIENTE, nome: JOGADORA, viewport: { width: 1280, height: 800 }, espera: ESPERA, antesDeAbrir: (p) => segurarOViteAnotando(p, vigia, 'jogadora', soltar) })
   await entrar().catch(async (erro: unknown) => {
     console.log(`[arreio] a jogadora não entrou na primeira vez (${erro instanceof Error ? erro.message.split('\n')[0] : String(erro)}); de novo em 5 s`)
     await fecharAsJogadoras()

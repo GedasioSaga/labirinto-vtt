@@ -1,6 +1,7 @@
 import { expect, type Browser, type BrowserContext, type Page, type WebSocketRoute } from '@playwright/test'
 import { mostrarColunaDireita } from './colunaDireita'
 import { abrirOMenuInicial } from './menuInicial'
+import { segurarOVite } from './vigiaDoVite'
 
 /**
  * A LAN DE MENTIRA (LC-3, parte 1; saiu de `task-jornada-arma-padrao-do-jogador.spec.ts`): o mestre é o app inteiro em
@@ -182,6 +183,8 @@ export async function mestreAbreAMesa(mestre: Page, mesa: MesaDeMentira): Promis
     { arquivos: mesa.arquivos, binarios: mesa.binarios ?? {}, codigo: mesa.codigo, guardaAsGravacoes: mesa.guardaAsGravacoes },
   )
 
+  // O HMR do vite segurado (`vigiaDoVite.ts`): a edição de outro agente em `src/` não recarrega a mesa no meio do teste.
+  await segurarOVite(mestre, 'mestre')
   // A queda intermitente do preparo (15 s sem "Carregar Mapa existente") sai com print e diário da página: menuInicial.ts.
   await abrirOMenuInicial(mestre)
   await mestre.getByRole('button', { name: /Carregar Mapa existente/ }).click()
@@ -249,6 +252,8 @@ export async function jogadoraEntra(browser: Browser, baseURL: string, rede: Red
     },
   )
   if (jogadora.antesDeAbrir !== undefined) await jogadora.antesDeAbrir(page)
+  // Depois do `antesDeAbrir`: quem já segurou o vite ali (e anota) fica com a página (`vigiaDoVite.ts`).
+  await segurarOVite(page, 'jogadora')
   await page.goto('/player.html')
   const codigo = page.getByLabel('Código da mesa online')
   await codigo.click()

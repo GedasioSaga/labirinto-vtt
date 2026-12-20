@@ -5,6 +5,12 @@
  */
 declare module 'node:fs' {
   export function appendFileSync(path: string, data: string): void
+  /** A sonda do vite segurado (`arreio.spec.ts`, teste iv) sai do disco no fim. */
+  export function unlinkSync(path: string): void
+}
+
+declare module 'node:path' {
+  export function basename(path: string, suffix?: string): string
 }
 
 declare module 'node:http' {
