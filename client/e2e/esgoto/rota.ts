@@ -107,11 +107,14 @@ export function valvulasDasTrancas(mapa: MapData): Alvo[] {
   ]
 }
 
-/** A rota de quem faz a Parte 1 e a Parte 2 até soltar o Tri, com as engrenagens `engrenagens` do mapa. */
 /** Uma linha de válvulas (T2): os elos em ordem, cada um o pino e a mudança da busca que ele faz; o último solta a tranca. */
 export type LinhaDaRota = ReadonlyArray<readonly [pino: string, mudanca: string]>
 
-export function rotaDoTri(mapa: MapData, estados: Estado[], engrenagens: string[], parte1: string[], parte2: string[], linhas: readonly LinhaDaRota[] = []): RotaReal {
+/**
+ * A rota de quem faz a Parte 1 e a Parte 2 até soltar o Tri, com as engrenagens `engrenagens` do mapa. `pistas` (T3): os
+ * pinos que a jogadora precisa ler antes de um puzzle (as 3 placas do pórtico), visitados na Parte 1 com as engrenagens.
+ */
+export function rotaDoTri(mapa: MapData, estados: Estado[], engrenagens: string[], parte1: string[], parte2: string[], linhas: readonly LinhaDaRota[] = [], pistas: readonly string[] = []): RotaReal {
   const eixo = (mapa.desafios ?? []).find((d) => d.id === 'eixo-mestre')
   if (!eixo || eixo.lugar.tipo !== 'ponto') throw new Error('sem o selo do eixo-mestre')
   const tri = mapa.tokens.find((t) => t.id === 'tri')
@@ -123,7 +126,7 @@ export function rotaDoTri(mapa: MapData, estados: Estado[], engrenagens: string[
   return rotaReal(mapa, estados, [
     // A roda mora no cofre, com a G3: quem passa lá na Parte 1 a leva (a partida sobe o anel, e na Parte 2 o cofre só volta
     // com a Descarga de emergência).
-    { alvos: [...engrenagens.map((id) => pontoDoPino(mapa, id)), pontoDoPino(mapa, 'roda-da-grande-comporta')], cenario: parte1, emQualquerOrdem: true },
+    { alvos: [...engrenagens.map((id) => pontoDoPino(mapa, id)), ...pistas.map((id) => pontoDoPino(mapa, id)), pontoDoPino(mapa, 'roda-da-grande-comporta')], cenario: parte1, emQualquerOrdem: true },
     { alvos: [{ nome: 'eixo-mestre', x: eixo.lugar.x, y: eixo.lugar.y }], cenario: parte1, emQualquerOrdem: false },
     { alvos: [pontoDoObjeto(mapa, 'alavanca-de-partida')], cenario: [...parte1, 'eixo'], emQualquerOrdem: false },
     { alvos: [pontoDoObjeto(mapa, 'grande-comporta-1')], cenario: parte2, emQualquerOrdem: false },

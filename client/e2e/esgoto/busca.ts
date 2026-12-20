@@ -129,13 +129,23 @@ export const MUDANCAS: Record<string, Mudanca> = {
   g6PelasSecas: abrirPorta('porta-da-manobra-sul'),
   // T2, Parte 2: as Linhas Oeste e Leste, elo por elo (cada válvula roda a lista dela).
   // As voltas de mão única (o túnel do carvão e a escada do portão), já passadas do lado que abre.
-  voltas: (mapa) => abrirPorta('porta-e-3')(abrirPorta('porta-o-3')(mapa)),
+  // T3: mais a escada leste do Rio de Baixo (ao pátio da eclusa sul).
+  voltas: (mapa) => abrirPorta('porta-r-4')(abrirPorta('porta-e-3')(abrirPorta('porta-o-3')(mapa))),
   oeste1: tocar('pino', 'registro-do-resfriamento'),
   oeste2: tocar('pino', 'valvula-do-vapor'),
   oeste3: tocar('pino', 'valvula-da-linha-oeste'),
   leste1: tocar('pino', 'eclusa-1'),
   leste2: tocar('pino', 'eclusa-2'),
   leste3: tocar('pino', 'valvula-da-linha-leste'),
+  // T3: a Linha Sul (Rio de Baixo), o pórtico das 3 rodas de símbolos e a Linha Norte (o elo 1 é a `descarga`).
+  sul1: tocar('pino', 'registro-do-rio'),
+  sul2: tocar('pino', 'comporta-do-dreno'),
+  sul3: tocar('pino', 'dreno-velho'),
+  portico: abrirPorta('porta-do-portico'),
+  norte2: tocar('pino', 'registro-do-fundo'),
+  norte3: tocar('pino', 'valvula-da-linha-norte'),
+  // T3, o final: a alavanca da Grande Comporta (a roda engatada) fecha a comporta pela lista dela.
+  rodaNaComporta: tocar('pino', 'alavanca-da-grande-comporta'),
   castelo: abrirPorta('porta-n-7'),
   bueiro: abrirPorta('porta-n-8'),
 }

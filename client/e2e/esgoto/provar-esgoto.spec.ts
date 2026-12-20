@@ -15,14 +15,16 @@ import { fatiaDeslocada } from './base'
 import { MUDANCAS } from './busca'
 import { alcanceDe, contarPalavras, eixoComPecas, ENGRENAGENS_DA_ETAPA, listasVoltam, PARTE_1, PARTE_2, pontoDe, pontosDasEngrenagens, pontosDasValvulas, TETO_DO_MAPA, TETO_POR_PINO } from './provasDaT1b'
 import { alavancasVoltam, analisar, CENARIOS, caminhosSeparados, grafoDeSalas, pontosPorSala, salasCaras, tabelaDeAlcance, type Estado } from './provas'
-import { ligacoesAMao, LINHA_LESTE, LINHA_OESTE, LINHAS_DA_ROTA, lugaresDePista, provarLinha, rochaNaCaixa } from './provasDaT2'
+import { ligacoesAMao, LINHA_LESTE, LINHA_OESTE, lugaresDePista, provarLinha, rochaNaCaixa } from './provasDaT2'
+import { colaIncompleta, LINHA_NORTE, LINHA_SUL, LINHAS_DO_ESGOTO, nomesProibidos, PARTE_2_T3, PECAS_DA_T3, PISTAS_DO_PORTICO, PORTAS_DA_T3, provarFinal, provarPortico } from './provasDaT3'
 import { rotaDoTri } from './rota'
 import { CODIGO_DO_COFRE } from './t2'
+import { calcularPiso, duracao, tabelaDoPiso } from './piso-de-tempo'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const PASTA = resolve(AQUI, '../../../docs/design/esgoto-grande')
 const ler = (caminho: string): string => readFileSync(resolve(PASTA, caminho), 'utf8')
-const SETORES_NOVOS = ['m-', 'n-', 'o-', 'e-']
+const SETORES_NOVOS = ['m-', 'n-', 'o-', 'e-', 'r-']
 
 // Aceite do dono (19/12/2026): toda água tem origem e destino, atravessa parede só por abertura, comporta
 // atravessada no canal, nada em ciclo fechado, cascata só caindo num canal. Falha se achar qualquer erro.
@@ -97,7 +99,8 @@ test('caminhos, rota curta, densidade, alavancas e regressão (b, c, d, e, k)', 
   // Comporta, as Linhas Oeste e Leste elo por elo (T2), as outras válvulas das trancas, a comporta-mestra e o Tri;
   // salas caras pela régua do plano 10 (`rota.ts`).
   const caras = salasCaras(mapa, a.grade)
-  const rota = rotaDoTri(mapa, estados, ENGRENAGENS_DA_ETAPA, PARTE_1, PARTE_2, LINHAS_DA_ROTA)
+  // T3: as 4 linhas e as 3 placas do pórtico (a rota de 2 linhas parava nas válvulas da Sul e da Norte).
+  const rota = rotaDoTri(mapa, estados, ENGRENAGENS_DA_ETAPA, PARTE_1, PARTE_2_T3, LINHAS_DO_ESGOTO, PISTAS_DO_PORTICO)
   for (const p of rota.pernas) console.log(`[c] -> ${p.ate}: ${p.passos} passos; ${p.salas.map(nomeDe).join(' > ')}`)
   console.log(`[c] rota real: ${rota.falhou ?? 'completa'}; ${rota.passos} passos, ${rota.salas.length} salas; caras ${rota.caras.length}: ${rota.caras.map(nomeDe).join(', ')}`)
   expect.soft(rota.falhou, 'a rota real chega ao Tri').toBeNull()
@@ -117,8 +120,9 @@ test('caminhos, rota curta, densidade, alavancas e regressão (b, c, d, e, k)', 
   expect.soft(grandesPobres.map((s) => s.id)).toEqual([])
   const piso = Array.from(a.grade.salaDaCasa).filter((s) => s >= 0).length
   const total = a.grade.largura * a.grade.altura
-  // A zona construída: a faixa M+N, a caixa da fatia e as caixas da Fornalha (O) e das Eclusas (E) da T2.
-  const naZona = (x: number, y: number): boolean => y < 21 || (x >= 30 && x < 110 && y < 75) || (x >= 4 && x < 30 && y >= 24 && y < 68) || (x >= 110 && x < 136 && y >= 14 && y < 63)
+  // A zona construída: a faixa M+N, a caixa da fatia, as caixas da Fornalha (O) e das Eclusas (E) da T2 e a do Rio de
+  // Baixo com a Obra Velha (R) da T3.
+  const naZona = (x: number, y: number): boolean => y < 21 || (x >= 30 && x < 110 && y < 75) || (x >= 4 && x < 30 && y >= 24 && y < 68) || (x >= 110 && x < 136 && y >= 14 && y < 63) || (x >= 34 && x < 128 && y >= 75 && y < 93)
   let zona = 0
   let pisoNaZona = 0
   for (let c = 0; c < total; c += 1) {
@@ -237,7 +241,7 @@ test('T2: Fornalha e Eclusas, G5 e G6, Linhas Oeste e Leste, código, pistas, li
   // (c) a rota real com as 6 engrenagens e as 2 linhas: 14 salas caras ou mais (plano 08, a partir da T2).
   const a = analisar(mapa, estados)
   const nomeDe = (s: number): string => a.grade.salas[s]?.nome ?? '?'
-  const rota = rotaDoTri(mapa, estados, ENGRENAGENS_DA_ETAPA, PARTE_1, PARTE_2, LINHAS_DA_ROTA)
+  const rota = rotaDoTri(mapa, estados, ENGRENAGENS_DA_ETAPA, PARTE_1, PARTE_2_T3, LINHAS_DO_ESGOTO, PISTAS_DO_PORTICO)
   for (const p of rota.pernas) console.log(`[c T2] -> ${p.ate}: ${p.passos} passos`)
   console.log(`[c T2] rota real: ${rota.falhou ?? 'completa'}; ${rota.passos} passos, ${rota.salas.length} salas; caras ${rota.caras.length}: ${rota.caras.map(nomeDe).join(', ')}`)
   expect.soft(rota.falhou, 'a rota real chega ao Tri').toBeNull()
@@ -271,4 +275,87 @@ test('T2: Fornalha e Eclusas, G5 e G6, Linhas Oeste e Leste, código, pistas, li
     console.log(`[historia] ${setor}: ${lugares.map((p) => `${p.id} "${p.nome ?? ''}" ${p.description.length}`).join('; ')}`)
     expect.soft(lugares.length === 3 && lugares.every((p) => p.description === ''), `3 lugares de história sem texto em ${setor}`).toBe(true)
   }
+})
+
+// T3 (plano 10, seção 6): os aceites escritos antes da construção. Vermelho antes: sem o Rio de Baixo, a Linha Norte e o
+// final no arquivo (as válvulas das linhas, a alavanca da Grande Comporta, as placas do pórtico), o primeiro expect falha.
+test('T3: Rio de Baixo e Obra Velha, Linhas Sul e Norte, o final, o texto, a cola e o piso', () => {
+  test.skip(process.env.LAB_PROVAR_ESGOTO !== '1', 'só com LAB_PROVAR_ESGOTO=1')
+  test.setTimeout(1_200_000)
+  const mapa = deserializeMap(ler('grande/map.json'))
+  const estados = (JSON.parse(ler('grande/adventure.json')) as { estados: Estado[] }).estados
+  const faltam = [...PECAS_DA_T3.filter((id) => !mapa.pins.some((p) => p.id === id)), ...PORTAS_DA_T3.filter((id) => !mapa.walls.some((w) => w.id === id && w.door))]
+  console.log(`[T3] peças que faltam no arquivo: ${faltam.join(', ') || 'nenhuma'}`)
+  expect(faltam, 'as peças da T3 no arquivo').toEqual([])
+
+  // As Linhas Sul e Norte, elo por elo (a Sul com o pórtico resolvido: o pórtico tem a prova dele logo abaixo).
+  for (const [nome, elos, tranca, parte2] of [['Sul', LINHA_SUL, 'tranca-s', PARTE_2_T3], ['Norte', LINHA_NORTE, 'tranca-n', PARTE_2]] as const) {
+    const r = provarLinha(mapa, estados, PARTE_1, [...parte2], elos, tranca)
+    for (const l of r.linhas) console.log(`[linha ${nome}] ${l}`)
+    expect.soft(r.ok, `Linha ${nome}: elo por elo, e a tranca solta com a luz`).toBe(true)
+  }
+  const portico = provarPortico(mapa, estados)
+  for (const l of portico.linhas) console.log(`[pórtico] ${l}`)
+  expect.soft(portico.ok, 'o pórtico: 3 placas na Parte 1, só ele abre o Dreno Velho, a resposta é a das placas').toBe(true)
+
+  // O final: o Tri solto com as 4 linhas.
+  const final = provarFinal(mapa, estados)
+  for (const l of final.linhas) console.log(`[final] ${l}`)
+  expect.soft(final.ok, 'o Tri solto com as 4 linhas, nenhuma sobrando, sem arrombar').toBe(true)
+
+  // (c) a rota real com as 4 linhas e as placas do pórtico.
+  const a = analisar(mapa, estados)
+  const nomeDe = (s: number): string => a.grade.salas[s]?.nome ?? '?'
+  const rota = rotaDoTri(mapa, estados, ENGRENAGENS_DA_ETAPA, PARTE_1, PARTE_2_T3, LINHAS_DO_ESGOTO, PISTAS_DO_PORTICO)
+  for (const p of rota.pernas) console.log(`[c T3] -> ${p.ate}: ${p.passos} passos`)
+  console.log(`[c T3] rota real: ${rota.falhou ?? 'completa'}; ${rota.passos} passos, ${rota.pernas.length} pernas, ${rota.salas.length} salas; caras ${rota.caras.length}: ${rota.caras.map(nomeDe).join(', ')}`)
+  expect.soft(rota.falhou, 'a rota real chega ao Tri').toBeNull()
+
+  // (d) densidade do setor R e das salas novas da Montante; a rocha da caixa R.
+  const pontos = pontosPorSala(mapa, a.grade)
+  for (const prefixo of ['r-', 'n-tanque-', 'o-escada-']) {
+    const doSetor = a.grade.salas.map((s, i) => ({ ...s, i })).filter((s) => s.id.startsWith(prefixo))
+    const vazias = doSetor.filter((s) => pontos[s.i] === 0).map((s) => s.id)
+    const grandesVazias = doSetor.filter((s) => s.casas > 40 && pontos[s.i] === 0).map((s) => s.id)
+    console.log(`[d T3] ${prefixo}: ${doSetor.length} salas; sem nada: ${vazias.join(', ') || 'nenhuma'}; ${doSetor.map((s) => `${s.id} ${s.casas}c ${pontos[s.i]}p`).join('; ')}`)
+    expect.soft(doSetor.length, `(d) ${prefixo}: há salas`).toBeGreaterThan(0)
+    expect.soft(vazias.length / Math.max(1, doSetor.length), `(d) ${prefixo}: no máximo 10% sem nada`).toBeLessThanOrEqual(0.1)
+    expect.soft(grandesVazias, `(d) ${prefixo}: sala > 40 casas com algo`).toEqual([])
+  }
+  console.log(`[d T3] rocha na caixa R (34-128 x 75-93) ${rochaNaCaixa(a.grade, 34, 75, 128, 93)}%; na caixa da Linha Norte (116-126 x 1-14) ${rochaNaCaixa(a.grade, 116, 1, 126, 14)}%`)
+
+  // (i) no máximo 2 ligações à mão por setor novo.
+  for (const prefixo of ['r-', 'n-tanque-']) {
+    const maos = ligacoesAMao(mapa, a.grade, prefixo)
+    console.log(`[i T3] ${prefixo}: ${maos.length}: ${maos.join('; ') || 'nenhuma'}`)
+    expect.soft(maos.length, `(i) ${prefixo}: no máximo 2 ligações à mão`).toBeLessThanOrEqual(2)
+  }
+
+  // (m) o texto: o teto e nenhum nome de personagem nem de criatura; os 3 lugares de história do R sem texto.
+  const palavras = contarPalavras(mapa)
+  const nomes = nomesProibidos(mapa)
+  console.log(`[m T3] ${mapa.pins.length} pinos, ${palavras.total} palavras (teto ${TETO_DO_MAPA}); acima de ${TETO_POR_PINO}: ${palavras.acima.join(', ') || 'nenhum'}; nomes: ${nomes.join('; ') || 'nenhum'}`)
+  expect.soft(palavras.total).toBeLessThanOrEqual(TETO_DO_MAPA)
+  expect.soft(palavras.acima).toEqual([])
+  expect.soft(nomes, '(m) nenhum nome de personagem nem de criatura').toEqual([])
+  const lugares = mapa.pins.filter((p) => p.id.startsWith('historia-r-'))
+  expect.soft(lugares.length === 3 && lugares.every((p) => p.description === ''), '3 lugares de história sem texto em r').toBe(true)
+
+  // O mundo mapeia: cada lista nova, tocada 2 vezes, muda e volta.
+  const novas = ['registro-do-rio', 'comporta-do-dreno', 'dreno-velho', 'registro-da-descarga', 'registro-do-fundo', 'valvula-da-linha-norte', 'alavanca-da-grande-comporta', 'descarga-de-emergencia']
+  const listas = listasVoltam(mapa).filter((l) => novas.some((id) => l.startsWith(`lista ${id}:`)))
+  for (const l of listas) console.log(`[e T3] ${l}`)
+  expect.soft(listas.length, 'as listas novas da T3').toBe(novas.length)
+  expect.soft(listas.filter((l) => !l.endsWith('muda e volta'))).toEqual([])
+
+  // (j) a cola: o que pede, onde, os jeitos, a falha e a volta de cada puzzle e perigo novo.
+  const cola = colaIncompleta(ler('grande/cola-do-mestre.md'), ['A Linha Sul', 'A gruta dos esporos', 'O pórtico', 'A Linha Norte', 'O final'])
+  console.log(`[j T3] faltas na cola: ${cola.join('; ') || 'nenhuma'}`)
+  expect.soft(cola).toEqual([])
+
+  // O piso de tempo (T4: script `piso-de-tempo.ts`): o aceite da T3 pede 3h15 ou mais, impresso.
+  const piso = calcularPiso(mapa, estados)
+  for (const linha of tabelaDoPiso(piso)) console.log(`[piso T3] ${linha}`)
+  console.log(`[piso T3] parte firme ${duracao(piso.firme)}; piso com a régua ${duracao(piso.piso)} (aceite da T3: 3h15)`)
+  expect.soft(piso.piso, 'piso impresso de 3h15 ou mais').toBeGreaterThanOrEqual(195)
 })

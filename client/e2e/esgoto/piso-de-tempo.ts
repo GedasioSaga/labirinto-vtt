@@ -8,7 +8,8 @@ import { gasEm } from '../../src/regras/gas'
 import type { MapData } from '../../src/types/map'
 import { MUDANCAS } from './busca'
 import type { Estado } from './provas'
-import { contarPalavras, PARTE_1, PARTE_2 } from './provasDaT1b'
+import { contarPalavras, PARTE_1 } from './provasDaT1b'
+import { LINHAS_DO_ESGOTO, PARTE_2_T3, PISTAS_DO_PORTICO } from './provasDaT3'
 import { rotaDoTri } from './rota'
 
 /** A régua do plano 10, seção 2 (tudo PALPITE: nenhuma medida de um jogador sozinho). */
@@ -84,11 +85,16 @@ function casasDaRota(mapa: MapData, estados: Estado[]): { casas: number; nota: s
       return false
     }
   }
-  const fora = PARTE_2.filter((n) => !existe(n))
+  const fora = PARTE_2_T3.filter((n) => !existe(n))
   const semFora = (lista: string[]): string[] => lista.filter((n) => !fora.includes(n))
   const ausentes = fora.length > 0 ? `; cenário sem ${fora.join(', ')} (peça ainda não está no mapa)` : ''
+  // T3: as linhas de válvulas elo por elo (sem elas a rota parava na 2ª válvula de cada linha) e as placas do pórtico;
+  // só as que estão inteiras no mapa.
+  const temPino = (id: string): boolean => mapa.pins.some((p) => p.id === id)
+  const linhas = LINHAS_DO_ESGOTO.filter((l) => l.every(([pino]) => temPino(pino)))
+  const pistas = PISTAS_DO_PORTICO.filter(temPino)
   try {
-    const rota = rotaDoTri(mapa, estados, engrenagens, semFora(PARTE_1), semFora(PARTE_2))
+    const rota = rotaDoTri(mapa, estados, engrenagens, semFora(PARTE_1), semFora(PARTE_2_T3), linhas, pistas)
     const casas = rota.pernas.reduce((s, p) => s + p.passos, 0)
     const completa = rota.falhou === null && fora.length === 0
     return { casas, completa, nota: `${rota.pernas.length} pernas, ${engrenagens.length} engrenagens${ausentes}`, falta: rota.falhou === null ? ausentes.slice(2) : `a rota parou: ${rota.falhou}${ausentes}` }
