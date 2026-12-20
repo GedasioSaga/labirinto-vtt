@@ -11,7 +11,7 @@ import { criarParDeCanais, type Canal } from './canal'
 import type { JanelaDeTeste } from './janela'
 import { lerMensagemDoHost } from './protocoloDoCanal'
 import type { ModoDoTeste } from './tipos'
-import { criarControladorDaVisao, fichasParaTeste, type ControladorDaVisao } from './visaoDeTeste'
+import { criarControladorDaVisao, fichasParaTeste, type ControladorDaVisao, type DepsDaVisao } from './visaoDeTeste'
 
 /**
  * Bancada dos testes da VISÃO DE JOGADOR de ponta a ponta: o controlador como
@@ -113,11 +113,15 @@ export interface Bancada {
   jogarCom(tokenId: string): Promise<JanelaSemTela>
 }
 
-/** O controlador como o App o cria, com a lista das fichas da cena aberta. */
-export function criarBancada(): Bancada {
+/**
+ * O controlador como o App o cria, com a lista das fichas da cena aberta. `automacao`: as fontes vivas que a lista
+ * "Ao acionar" lê (o App liga as da mesa); ausente = nenhuma.
+ */
+export function criarBancada(automacao?: DepsDaVisao['automacao']): Bancada {
   let canalDaJanela: Canal | null = null
   let sessaoAberta: string | null = null
   const controlador = criarControladorDaVisao({
+    ...(automacao === undefined ? {} : { automacao }),
     getMap: () => useMapStore.getState().map,
     getWorld: () => hostWorldOf(useAdventureStore.getState(), useMapStore.getState().map),
     avisos: PILHA_DO_EDITOR,
