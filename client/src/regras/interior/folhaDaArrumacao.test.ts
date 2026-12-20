@@ -10,7 +10,7 @@ import type { PecaPosta } from './colocacao'
 import { gradeDaSala } from './gradeDaSala'
 import type { ModeloDeInterior } from './modelos'
 import { BANHEIRO, COZINHA, QUARTO } from './modelos/casa'
-import { LOJA } from './modelos/comercio'
+import { DEPOSITO, LOJA } from './modelos/comercio'
 import { GRADE_DE_PROVA, retangulo, salaDeProva } from './salasDeProva.fixture'
 import { variantesQueServem } from './variantes'
 
@@ -28,6 +28,9 @@ import { variantesQueServem } from './variantes'
  *   laranja).
  * A DA LOJA (20/12/2026): as 4 arrumações (a B e a C nas 2 épocas) nas lojas 4x4, 5x4, 6x5 e 8x6 do aceite, com
  *   $env:FOLHA_DA_LOJA='loja-arrumacao-v1' (o balcão em laranja, a prateleira em azul, o lojista em roxo).
+ * A DA ADEGA (20/12/2026): as 4 arrumações (a A e a B nas 2 épocas) nas adegas 4x3, 6x4, 8x5 e 8x7 do aceite, em pé (a
+ *   porta embaixo fica na parede curta, A-9), com $env:FOLHA_DA_ADEGA='adega-arrumacao-v1' (o barril deitado e o tonel em
+ *   laranja, a garrafeira e a prateleira em azul, a escada em roxo).
  */
 
 type Cor = readonly [number, number, number]
@@ -35,6 +38,7 @@ const PEDIDO: unknown = import.meta.env.FOLHA_DO_QUARTO
 const PEDIDO_DA_COZINHA: unknown = import.meta.env.FOLHA_DA_COZINHA
 const PEDIDO_DO_BANHEIRO: unknown = import.meta.env.FOLHA_DO_BANHEIRO
 const PEDIDO_DA_LOJA: unknown = import.meta.env.FOLHA_DA_LOJA
+const PEDIDO_DA_ADEGA: unknown = import.meta.env.FOLHA_DA_ADEGA
 const SEMENTE = Number(import.meta.env.FOLHA_SEMENTE ?? 2)
 const PASTA = '../docs/design/referencias-casas/diagnostico/'
 const PX = 40
@@ -106,6 +110,23 @@ const LINHAS_DA_LOJA: readonly Linha[] = [
   { titulo: 'C RICA - MODERNO RICO (BASE)', epoca: 'moderno', padrao: 'rico', variante: 'base' },
   { titulo: 'D AUTOSSERVICO - MODERNO MEDIO (L6)', epoca: 'moderno', padrao: 'medio', variante: 'conveniencia' },
 ]
+/** As adegas do aceite em pé: a parede de baixo, a da porta, é a curta. */
+const SALAS_DA_ADEGA: readonly (readonly [number, number])[] = [
+  [3, 4],
+  [4, 6],
+  [5, 8],
+  [7, 8],
+]
+const LINHAS_DA_ADEGA: readonly Linha[] = [
+  { titulo: 'A PORAO - MEDIEVAL POBRE (D3)', epoca: 'medieval', padrao: 'pobre', variante: 'poraoDeRaizes' },
+  { titulo: 'A PORAO - MODERNO POBRE (D3)', epoca: 'moderno', padrao: 'pobre', variante: 'poraoDeRaizes' },
+  { titulo: 'B FILEIRAS - MEDIEVAL MEDIO (D1)', epoca: 'medieval', padrao: 'medio', variante: 'adega' },
+  { titulo: 'B FILEIRAS - MODERNO MEDIO (D1)', epoca: 'moderno', padrao: 'medio', variante: 'adega' },
+  { titulo: 'C CAVE RICA - MEDIEVAL RICO (D1)', epoca: 'medieval', padrao: 'rico', variante: 'adega' },
+  { titulo: 'D GARRAFAS - MODERNO RICO (D1)', epoca: 'moderno', padrao: 'rico', variante: 'adega' },
+]
+const DEITADOS_DA_FOLHA = new Set(['barrisDeitados', 'barrilNoCavalete', 'tonelDeAdega'])
+const GARRAFEIRAS_DA_FOLHA = new Set(['prateleiraDeGarrafas', 'prateleiraDePotes', 'prateleiraDeDeposito', 'ganchoComCarne'])
 const PRATELEIRAS_DA_FOLHA = /prateleira|estante|suporteDeArmas|panoplia|armarioDeFerro|geladeira|expositor|vitrine/
 const LOJISTAS_DA_FOLHA = new Set(['banqueta', 'cadeiraGiratoria'])
 const VASOS_DA_FOLHA = new Set(['privada', 'vasoSanitarioModerno', 'latrinaDeCela', 'bide'])
@@ -157,6 +178,14 @@ function corDoBanheiro(p: PecaPosta): Cor {
   if (PIAS_DA_FOLHA.has(p.tipo)) return [90, 200, 220]
   if (BANHOS_DA_FOLHA.has(p.tipo)) return [60, 110, 200]
   if (p.tipo === 'braseiro') return [232, 135, 50]
+  return cor(p)
+}
+
+/** A cor na adega: o barril deitado, a garrafeira e a escada se destacam; o resto como nas outras folhas. */
+function corDaAdega(p: PecaPosta): Cor {
+  if (DEITADOS_DA_FOLHA.has(p.tipo)) return [232, 135, 50]
+  if (GARRAFEIRAS_DA_FOLHA.has(p.tipo)) return [60, 110, 200]
+  if (p.tipo === 'escadaDeMao') return [150, 90, 175]
   return cor(p)
 }
 
@@ -305,4 +334,22 @@ it.skipIf(typeof PEDIDO_DA_LOJA !== 'string')('grava a folha do diagnóstico da 
   })
   const fs = await vi.importActual<{ writeFileSync(caminho: string, dados: Uint8Array): void }>('node:fs')
   fs.writeFileSync(`${PASTA}${String(PEDIDO_DA_LOJA)}.png`, emPng(t))
+}, 120_000)
+
+it.skipIf(typeof PEDIDO_DA_ADEGA !== 'string')('grava a folha do diagnóstico da arrumação da adega', async () => {
+  const largura = SALAS_DA_ADEGA.reduce((s, [w]) => s + larguraDaColuna(w), 0) + MARGEM
+  const alturaDaLinha = TITULO + 8 * PX + LEGENDA + MARGEM
+  const t = novaTela(largura, LINHAS_DA_ADEGA.length * alturaDaLinha + 2 * MARGEM + 20, FUNDO)
+  escrever(t, `ADEGA SEMENTE ${SEMENTE} - PORTA VERMELHA - BARRIL DEITADO LARANJA - GARRAFEIRA AZUL - ESCADA ROXA - TRACO PRETO = COSTAS`, MARGEM, MARGEM, 2, TEXTO)
+  LINHAS_DA_ADEGA.forEach((l, i) => {
+    const oy = 2 * MARGEM + 20 + i * alturaDaLinha
+    escrever(t, l.titulo, MARGEM, oy, 2, TEXTO)
+    let ox = MARGEM
+    for (const [w, h] of SALAS_DA_ADEGA) {
+      quarto(t, ox + MARGEM, oy + TITULO, w, h, l, DEPOSITO, corDaAdega)
+      ox += larguraDaColuna(w)
+    }
+  })
+  const fs = await vi.importActual<{ writeFileSync(caminho: string, dados: Uint8Array): void }>('node:fs')
+  fs.writeFileSync(`${PASTA}${String(PEDIDO_DA_ADEGA)}.png`, emPng(t))
 }, 120_000)

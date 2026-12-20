@@ -560,7 +560,8 @@ function garrafas(a: Adega, b: BaseDaAdega): Colocada[] | null {
   if (posta === null && firme) return null
   // O aparador-balcão de costas numa parede (F04) e o monte do canto: o barril em pé e as caixas (A-12).
   if (cabeMais(a)) encostar(a, idDo(b, APARADOR, 'aparador'), APARADOR, { frente: b.boca, nota: longeDaPorta(a) })
-  monteNoCanto(a, { pecas: [BARRIL, 'caixa'].map((tipo) => ({ peca: idDo(b, tipo, 'monte'), tipo })), frente: FRENTE_SOLTA, nota: longeDaPorta(a), cabe: () => cabeMais(a) })
+  const doMonte: readonly TipoMobilia[] = [BARRIL, 'caixa']
+  monteNoCanto(a, { pecas: doMonte.map((tipo) => ({ peca: idDo(b, tipo, 'monte'), tipo })), frente: FRENTE_SOLTA, nota: longeDaPorta(a), cabe: () => cabeMais(a) })
   return foco
 }
 
