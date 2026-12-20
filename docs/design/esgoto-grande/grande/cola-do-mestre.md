@@ -71,10 +71,10 @@ Entradas: rampa e escada (da galeria norte), banqueta (só com B em Baixa; na Al
 
 **Ligações à mão (1):** destrancar o portão pelo croque (teste na mesa). A onda e o relógio são do app desde a T3b.
 
-**A Linha Norte** (T3; Parte 2, com o Esgoto Funcionando)
+**A Linha Norte** (T3, 5 elos desde a T3b rodada 2; Parte 2, com o Esgoto Funcionando)
 - **Pede:** soltar a tranca N da comporta-mestra.
-- **Onde:** o Registro da descarga (nicho com grade, no tanque de descarga); a sala do tanque alto (porta a leste do tanque de descarga); o registro do fundo, do outro lado do tanque alto; a válvula da linha, do outro lado do tanque baixo; a placa "TANQUE BAIXO"; uma luz fria acende em cada ponte.
-- **Jeitos:** (1) em ordem: o Registro da descarga baixa o tanque de descarga e o tanque alto (a ponte do alto aparece; a onda sai na galeria); o registro do fundo baixa o tanque baixo (a segunda ponte); a válvula da linha solta a tranca N e acende a luz dela. Tudo o app faz. (2) Arrombar a tranca N (teste difícil, +1 no relógio).
+- **Onde:** o Registro da descarga (nicho com grade, no tanque de descarga); a sala do tanque alto (porta a leste do tanque de descarga); o registro do fundo, do outro lado do tanque alto; o **Registro do poço**, no lado oeste do tanque baixo; o **Poço fundo** (sala nova a leste dos 2 tanques, com um canal de norte a sul e uma ponte); a **Alavanca da grade**, do outro lado do canal; o **Nicho da linha** (grade, ao sul do poço) com a válvula da linha; a placa "TANQUE BAIXO. Seta: POÇO FUNDO."; uma luz fria acende em cada ponte e na grade.
+- **Jeitos:** (1) em ordem, 5 elos: o Registro da descarga baixa o tanque de descarga e o tanque alto (a ponte do alto aparece; a onda sai na galeria); o registro do fundo baixa o tanque baixo (a segunda ponte); o Registro do poço baixa o canal do poço fundo (a terceira ponte); a Alavanca da grade abre o nicho da linha; a válvula da linha solta a tranca N e acende a luz dela. Tudo o app faz; as 2 réguas da sala das réguas passam a dizer "no fundo" quando cada tanque baixa. (2) Arrombar a tranca N (teste difícil, +1 no relógio).
 - **Falha:** na Alta a água cobre as pontes; quem estiver na galeria pega a onda. **Volta:** tocar de novo desfaz.
 
 **Ligações à mão das salas novas (0).**
@@ -91,13 +91,13 @@ Entradas: casa das máquinas (corredor do carvão), sala do desvio (canal do res
 - **Jeitos:** (1) o corredor do vapor (curto; vê-se 2 casas e há gás) e o puzzle dos fusíveis: abre sozinho; (2) a porta da caldeira (longo, sem gás): lock pick normal; (3) o exaustor antes: desliga o gás e tira o vapor (o app faz; tocar de novo volta).
 - **Falha:** o gás (a Caixa pergunta o dano). **Volta:** a grade fica aberta.
 
-**A Linha Oeste** (Parte 2, com o Esgoto Funcionando)
+**A Linha Oeste** (Parte 2, com o Esgoto Funcionando; 5 elos desde a T3b rodada 2)
 - **Pede:** soltar a tranca O da comporta-mestra.
-- **Onde:** o registro do resfriamento (nicho com grade, leste do canal), a válvula do vapor (oeste do canal), a válvula da linha (casa das bombas).
-- **Jeitos:** em ordem: o registro baixa o canal e a ponte aparece; a válvula do vapor abre a casa das bombas; a válvula da linha solta a tranca O e acende a luz dela. Tudo o app faz.
-- **Falha:** na Alta a água cobre a ponte. **Volta:** tocar de novo desfaz.
+- **Onde:** o registro do resfriamento (nicho com grade, leste do canal), a válvula do vapor (oeste do canal), o **Registro da tiragem** (casa das bombas), as **3 câmaras de ar** (ao sul da casa das bombas, com gás), a **grade de ar** (fim da câmara 3, placa "GRADE DE AR. Seta: CALDEIRA."), o **Poço da caldeira** (canal de norte a sul com ponte), o **Registro da caldeira** (lado oeste do canal) e a válvula da linha (lado leste).
+- **Jeitos:** em ordem, 5 elos: o registro baixa o canal do resfriamento e a ponte aparece; a válvula do vapor abre a casa das bombas e a porta da tiragem (as câmaras); o Registro da tiragem acende a fornalha (a luz laranja acende longe, na sala da fornalha), desliga o gás das 3 câmaras e abre a grade de ar (é a ventilação, abaixo); o Registro da caldeira baixa o canal do poço; a válvula da linha solta a tranca O e acende a luz dela. Tudo o app faz.
+- **Falha:** na Alta a água cobre a ponte; entrar nas câmaras antes da tiragem é gás (dano) e a grade fechada no fim. **Volta:** tocar de novo desfaz.
 
-**Ligações à mão (1):** o dano do gás.
+**Ligações à mão (2 gases, 1 bloco):** o dano do gás (o do corredor do vapor e o das câmaras de ar, este só antes da tiragem).
 
 ## E: Eclusas (T2; escuro e teias; marco: as 2 câmaras)
 
@@ -190,9 +190,37 @@ Puxar de novo uma válvula devolve o minuto dela (a volta). PALPITE: o desvio an
 
 **A câmara que enche:** o registro baixa a água e, 12 s depois (2 rodadas, PALPITE), ela sobe sozinha.
 
-**Nomes:** a máscara do Mercado virou "Máscara de pano"; a placa da porta de mão única diz "Porta de ferro (norte)"; os selos no mapa dizem só "Selo N" (o lugar fica nesta cola); "Saída ao Castelo" e "Portão sem engrenagem" na Montante.
+**Nomes:** a máscara do Mercado virou "Máscara de pano"; a placa da porta de mão única diz "Porta de ferro (norte)"; os selos no mapa dizem só "Selo N" (o lugar fica nesta cola); "Ao Castelo" (era "Saída ao Castelo", rodada 2) e "Portão sem engrenagem" na Montante.
 
-**Ligações à mão que sobram no mapa todo (4 blocos, a meta do plano):** o dano do gás (clique seu em cada bolsão); o teste na mesa (arrombar); o bolsão nas marcas 4, 6 e 8; a chave-mestra nas portas de mão única. LIMITE CONHECIDO: os 6 painéis que só mostram (painel dos canais, do relógio, as 2 réguas, o das bombas e o do dreno) não leem nada ainda, porque não há estado para ler (rodadas 2 e 3).
+**Ligações à mão que sobram no mapa todo (3 blocos desde a rodada 2; a meta do plano é 4):** o dano do gás (clique seu em cada bolsão); o teste na mesa (arrombar); o bolsão nas marcas 4, 6 e 8. LIMITE CONHECIDO: 3 painéis ainda só mostram (o dos canais, o do relógio e o do dreno), porque não há estado para ler (rodada 3).
+
+## As cadeias novas do norte e do oeste (T3b, rodada 2)
+
+As Linhas Norte e Oeste passaram a 5 elos (seções N e O acima). A cadeia da eclusa-mestra (Eclusas e Fornalha) e a do desvio (centro, vertedouro e Rio de Baixo) são da rodada 3.
+
+**A ventilação** (perigo: o gás das câmaras de ar)
+- **Pede:** atravessar as 3 câmaras de ar até a grade de ar, sem gás.
+- **Onde:** a porta da tiragem (sul da casa das bombas), o pino "Perigo: gás" na câmara 1, o **Registro da tiragem** na casa das bombas, o painel das bombas ("Tiragem: ponteiro no zero / no verde"), a luz laranja nova na sala da fornalha.
+- **Jeitos:** (1) girar o Registro da tiragem antes: o gás das 3 câmaras some, a grade de ar abre e a fornalha acende; (2) atravessar com a máscara (a Caixa responde "Nada"), mas a grade só abre pela tiragem; (3) atravessar no fôlego e levar o dano.
+- **Falha:** o gás (a Caixa pergunta o dano), 1 bolsão por câmara. **Volta:** girar de novo liga o gás, fecha a grade e apaga a fornalha.
+
+**A cadeia da represa** (Mercado e Montante)
+- **Pede:** chegar à ilha do Mercado na Parte 2 sem perder a galeria da Montante.
+- **Onde:** a Descarga de emergência (portão da represa, Mercado); a água que ela manda à galeria da descarga (Montante), entre o portão da represa e o nicho 1 (sai do cano da parede norte, some no ralo da parede sul; uma ponte baixa passa por cima, coberta na Alta); o **Ralo da galeria** (roda azul, logo a leste da água) com uma luz fria.
+- **Jeitos:** (1) a descarga seca o anel (a ilha) e enche a galeria (o caminho do portão da represa à Montante fica cortado); dar a volta pela rampa e pela escada do poço oeste e girar o Ralo da galeria: a galeria seca, a luz acende; (2) não puxar a descarga e nadar o anel (teste).
+- **Falha:** a galeria cortada pede a volta longa (rampa, galeria norte, poço oeste); a onda da descarga empurra para oeste, para a água. **Volta:** girar o ralo de novo enche a galeria se a descarga estiver solta; puxar a descarga de novo seca a galeria e enche o anel.
+
+**Os painéis que leem** (o retorno)
+- **Pede:** ler o que as válvulas fizeram.
+- **Onde:** a régua oeste e a régua leste (sala das réguas, placas "Régua oeste" e "Régua leste", "Toque para ler.") e o painel das bombas (casa das bombas).
+- **Jeitos:** tocar: o mostrador acende e diz o ponteiro a quem tocou. Régua oeste: o tanque alto, "cheio" até o Registro da descarga, depois "no fundo" (estado **Tanque alto**). Régua leste: o tanque baixo, idem com o registro do fundo (estado **Tanque baixo**). Painel das bombas: a tiragem, "no zero" ou "no verde" (estado **Tiragem da fornalha**). A lâmpada verde ao lado acende quando o estado muda.
+- **Falha:** nenhuma. **Volta:** tocar de novo apaga o mostrador.
+
+**A chave-mestra** (prêmio dos selos, opcional)
+- **Pede:** abrir uma porta de mão única pelo lado que não abria.
+- **Onde:** a "Fechadura mestra" do lado de lá de cada uma das 5 portas de mão única (a porta de ferro, o poço de serviço, o túnel do carvão, a escada do portão e a escada leste do Rio de Baixo); a chave-mestra no cofre dos selos.
+- **Jeitos:** com a chave-mestra na mochila, tocar a fechadura: a porta abre (o app faz; sem a chave: "Falta a chave-mestra."). Ou o caminho de sempre, pelo lado que abre.
+- **Falha:** nenhuma. **Volta:** tocar de novo fecha a porta.
 
 ## Puzzles de tela e fechaduras nas portas (T3c)
 

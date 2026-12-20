@@ -15,12 +15,14 @@ import { ESTADO_BOMBAS, ESTADO_REPRESA, montarMercado } from './mercado'
 import { ESTADO_DESCARGA, montarMontante } from './montante'
 import { ESTADO_DO_ESGOTO } from './pecasDaT1b'
 import { ESTADOS_DA_T3B } from './pecasDaT3b'
+import { ESTADOS_DA_T3B2 } from './pecasDaT3b2'
 import { retocarAguasDaFatia, retocarObjetos, texturasDeEsgoto } from './retoques'
 import { montarT1b } from './t1b'
 import { montarT2 } from './t2'
 import { montarT3 } from './t3'
 import { montarT3c } from './t3c'
 import { montarT3b } from './t3b'
+import { montarT3b2 } from './t3b2'
 import { montarT3d } from './t3d'
 
 export const ID_DA_AVENTURA = 'adv_esgoto_grande'
@@ -58,6 +60,7 @@ export const ESTADOS = [
   { id: ESTADO_DESCARGA, nome: 'Descarga da Montante', valores: ['Presa', 'Solta'], atual: 'Presa' },
   ESTADO_DO_ESGOTO,
   ...ESTADOS_DA_T3B,
+  ...ESTADOS_DA_T3B2,
 ]
 
 export interface Montagem {
@@ -126,6 +129,9 @@ export function montarEsgoto(textoDaFatia: string): Montagem {
     // T3b, rodada 1: o que era à mão pela lista de cada acionável (relógio, onda, bolsão, sifão, kit, trava da Grande
     // Comporta, manômetros que leem, a válvula vermelha) e os retoques de texto.
     m = montarT3b(m)
+    // T3b, rodada 2: as cadeias novas do norte e do oeste (Linhas Norte e Oeste de 5 elos, a ventilação, a cadeia da
+    // represa), os painéis que leem, a chave-mestra pela lista e os rótulos da Montante.
+    m = montarT3b2(m)
     m = texturasDeEsgoto(retocarObjetos(m))
     // O arquivo nasce coerente com o valor inicial de cada estado (portas e luzes amarradas).
     return ESTADOS.reduce((acc, e) => aplicarEstadoNoMapa(acc, e.id, e.atual), m)

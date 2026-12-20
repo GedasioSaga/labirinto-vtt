@@ -73,6 +73,33 @@
         "Vazia"
       ],
       "atual": "Cheia"
+    },
+    {
+      "id": "estado-tanque-alto",
+      "nome": "Tanque alto",
+      "valores": [
+        "Cheio",
+        "Baixo"
+      ],
+      "atual": "Cheio"
+    },
+    {
+      "id": "estado-tanque-baixo",
+      "nome": "Tanque baixo",
+      "valores": [
+        "Cheio",
+        "Baixo"
+      ],
+      "atual": "Cheio"
+    },
+    {
+      "id": "estado-tiragem",
+      "nome": "Tiragem da fornalha",
+      "valores": [
+        "Parada",
+        "Puxando"
+      ],
+      "atual": "Parada"
     }
   ],
   "mesa": {

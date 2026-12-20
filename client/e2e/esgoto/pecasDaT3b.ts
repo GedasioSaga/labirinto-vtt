@@ -82,15 +82,14 @@ export const CORPOS_SEM_LISTA: Readonly<Record<string, string>> = {
 }
 
 /**
- * LIMITE CONHECIDO da rodada 1: os painéis que só mostram e não têm estado para ler (a leitura pede o estado de cada
- * linha, que as cadeias das rodadas 2 e 3 trazem). Catraca: só pode diminuir.
+ * LIMITE CONHECIDO: os painéis que só mostram e não têm estado para ler (a leitura pede o estado de cada linha, que as
+ * cadeias das rodadas 2 e 3 trazem). Catraca: só pode diminuir. Rodada 2: as 2 réguas (tanque alto e tanque baixo) e o
+ * painel das bombas (a tiragem) saíram (`pecasDaT3b2.ts`, `PAINEIS_QUE_LEEM`); os 3 que sobram são do centro, do leste e
+ * do sul (rodada 3).
  */
 export const PAINEIS_SEM_LISTA: Readonly<Record<string, string>> = {
   'painel-da-casa': 'Painel dos canais (casa das máquinas): o desvio não tem estado',
   'painel-do-relogio': 'painel do relógio de pressão: o relógio não é estado',
-  'regua-1': 'régua oeste (sala das réguas): o tanque alto não tem estado',
-  'regua-2': 'régua leste (sala das réguas): o tanque baixo não tem estado',
-  'painel-das-bombas': 'painel das bombas (Fornalha): a linha Oeste não tem estado',
   'painel-do-dreno': 'painel do dreno (Rio de Baixo): o leito não tem estado',
 }
 

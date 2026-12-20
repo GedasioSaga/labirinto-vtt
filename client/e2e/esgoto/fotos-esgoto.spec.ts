@@ -62,6 +62,16 @@ const AREAS: Record<string, ReadonlyArray<readonly [string, number, number, numb
     ['montante-portao-e-tanque-baixo', 112, 10, 22],
     ['eclusas-camara-1', 118, 26, 26],
   ],
+  // T3b, rodada 2: os rótulos da Montante afastados; o poço fundo e o nicho da Linha Norte; as câmaras de ar e o poço
+  // da caldeira da Linha Oeste; a água da represa na galeria.
+  t3b2: [
+    ['montante-portao-e-reguas', 104, 10, 22],
+    ['norte-tanques-e-poco-fundo', 126, 8, 24],
+    ['fornalha-camaras-e-poco-da-caldeira', 15, 53, 26],
+    ['montante-galeria-da-represa', 64, 5, 18],
+  ],
+  // A 5ª foto da rodada 2: as fechaduras da chave-mestra na porta de ferro e no poço de serviço, depois de afastadas.
+  t3b2b: [['centro-porta-de-ferro-e-bueiro', 68, 30, 26]],
 }
 
 /**
