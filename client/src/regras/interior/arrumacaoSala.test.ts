@@ -450,6 +450,37 @@ const LIMITE_CONHECIDO = new Set([
 ])
 const FOLGA_DO_CONHECIDO = 3.5
 
+/** Quantos assentos o `conferir` conta no grupo do foco (S3): fora da mesa, virados para a boca, a até `GRUPO_ATE`. */
+function assentosDoGrupo(caso: Caso): number {
+  const pecas = caso.arranjo.pecas
+  const pol = pecas.map(cantos)
+  const paredes = caso.sala.mapa.walls
+  let n = 0
+  for (const f of pecas.filter((p) => FOCOS.has(p.tipo))) {
+    const costas = costasDoDesenho(f)
+    const boca = meioDoLado(f, { x: -costas.x, y: -costas.y })
+    pecas.forEach((p, k) => {
+      if (!ehAssento(p)) return
+      if (pecas.some((m, j) => ehMesa(m) && distancia(pol[k], pol[j]) >= -EPS && distancia(pol[k], pol[j]) <= NA_MESA + EPS)) return
+      if (CADEIRAS.has(p.tipo) && p.tipo !== 'banqueta' && ateAFace(meioDoLado(p, costasDoDesenho(p)), paredes) <= COSTAS_ENCOSTADAS + EPS) return
+      const centro = { x: p.x / GRADE_DE_PROVA, y: p.y / GRADE_DE_PROVA }
+      const d = Math.hypot(boca.x - centro.x, boca.y - centro.y)
+      if (d > GRUPO_ATE) return
+      const para = { x: (boca.x - centro.x) / (d || 1), y: (boca.y - centro.y) / (d || 1) }
+      if (frentes(p).some((fr) => fr.x * para.x + fr.y * para.y >= 0.5)) n += 1
+    })
+  }
+  return n
+}
+
+/*
+ * O FOCO SEM GRUPO (2ª volta, 20/12/2026; o coordenador viu na imagem v1 a lareira sem ninguém de frente e as cadeiras
+ * soltas nas paredes): escrito antes do conserto. Toda sala com foco tem pelo menos 1 assento no grupo dele; nas de
+ * 7x5 e 9x6, sempre; na de 5x4, até 3% das salas com foco, e cada uma nomeada aqui.
+ */
+const SEM_GRUPO_NA_PEQUENA = 0.03
+const SEM_GRUPO_CONHECIDO: ReadonlySet<string> = new Set([])
+
 describe('a arrumação da sala de estar (aceite de 20/12/2026)', () => {
   it(`${SEMENTES} sementes x 3 salas x 2 épocas x 3 riquezas: posição válida e as regras S da referência`, () => {
     const c: Contas = { ...ZERO }
@@ -491,5 +522,26 @@ describe('a arrumação da sala de estar (aceite de 20/12/2026)', () => {
     const mensagem = `${JSON.stringify(fora)} | arrumações: ${[...arrumacoes].join(', ')} | ${detalhes.join(' | ')}`
     expect(fora, mensagem).toEqual({ pecas: 0, lugares: 0 })
     expect(arrumacoes.size, mensagem).toBe(4)
+  }, 600_000)
+
+  it(`${SEMENTES} sementes x 3 salas x 2 épocas x 3 riquezas: o foco sempre com o grupo de frente para ele`, () => {
+    const sem: string[] = []
+    const comFoco = new Map<string, number>()
+    const porTipo = new Map<string, number>()
+    for (const caso of casos()) {
+      if (!caso.arranjo.pecas.some((p) => FOCOS.has(p.tipo))) continue
+      const tamanho = `${caso.w}x${caso.h}`
+      comFoco.set(tamanho, (comFoco.get(tamanho) ?? 0) + 1)
+      if (assentosDoGrupo(caso) > 0) continue
+      sem.push(caso.nome)
+      const chave = `${tamanho} ${caso.arranjo.arrumacao ?? 'velho'} ${caso.padrao}`
+      porTipo.set(chave, (porTipo.get(chave) ?? 0) + 1)
+    }
+    const no = (tamanho: string): string[] => sem.filter((nome) => nome.split(' ')[1] === tamanho)
+    const mensagem = `sem grupo ${sem.length} | ${JSON.stringify(Object.fromEntries(porTipo))} | com foco ${JSON.stringify(Object.fromEntries(comFoco))} | ${sem.slice(0, 24).join(' | ')}`
+    expect(no('7x5'), mensagem).toEqual([])
+    expect(no('9x6'), mensagem).toEqual([])
+    expect(no('5x4').length, mensagem).toBeLessThanOrEqual(Math.floor(SEM_GRUPO_NA_PEQUENA * (comFoco.get('5x4') ?? 0)))
+    expect(no('5x4').filter((nome) => !SEM_GRUPO_CONHECIDO.has(nome)), mensagem).toEqual([])
   }, 600_000)
 })
