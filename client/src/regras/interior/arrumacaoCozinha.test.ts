@@ -420,19 +420,19 @@ describe('a arrumação da cozinha (aceite de 20/12/2026)', () => {
 
 /**
  * LIMITE CONHECIDO da 3ª volta (20/12/2026), catraca exata:
- * - `SEM_ARMARIO_CONHECIDO`: 12 D pobres de 5x4 sem o armário emendado na linha (as 4x4, 6x5 e 8x6 ficaram em 0; as
- *   sementes 15, 29, 40, 75, 90, 103...). A causa não foi medida (o fogão já vai onde a parede tem lugar para a linha;
+ * - `SEM_ARMARIO_CONHECIDO`: 11 D pobres de 5x4 sem o armário emendado na linha (as 4x4, 6x5 e 8x6 ficaram em 0; as
+ *   sementes 6, 15, 29, 40, 75, 90...; 12 antes dos armários todos antes do miúdo). A causa não foi medida (o fogão já vai onde a parede tem lugar para a linha;
  *   PALPITE: o armário sai na conferência a pé, porque a frente dele fecha a passagem da 5x4 de 2 portas).
  * - `A_PEQUENA_CONHECIDA`: 1 A de 4x4 com 3 peças (a semente 60); as outras 199 têm o alvo de 4.
- * - `PORTA_CHEIA_CONHECIDA`: 10 cozinhas A, B e D com mais de 2 peças soltas na parede de uma porta (4x4 A 2 e B 1, 6x5 B 3,
- *   8x6 B 2 e D 2): o que passa do limite é do `montar` (a mesa, o banquinho, o balde), que não lê o limite.
+ * - `PORTA_CHEIA_CONHECIDA`: 9 cozinhas A, B e D com mais de 2 peças soltas na parede de uma porta (4x4 A 2 e B 1, 6x5 B 3,
+ *   8x6 B 2 e D 1): o que passa do limite é do `montar` (a mesa, o banquinho, o balde), que não lê o limite.
  * - `PORTA_CHEIA_NA_C`: a C (o castelo) segue como antes da volta, de propósito: com a conferência a cada peça, a de 8x6 da
  *   semente 165 caía abaixo do piso de 8 da régua (o 2º `it`). Medido e não consertado: 112 C com a parede da porta cheia
  *   (8x6 87, 6x5 19, 5x4 3, 4x4 3). Não estava na folha v2 do dono.
  */
-const SEM_ARMARIO_CONHECIDO = 12
+const SEM_ARMARIO_CONHECIDO = 11
 const A_PEQUENA_CONHECIDA = 1
-const PORTA_CHEIA_CONHECIDA = 10
+const PORTA_CHEIA_CONHECIDA = 9
 const PORTA_CHEIA_NA_C = 112
 
 /** 3ª volta: as peças de trabalho da D pobre ligadas ao fogão a até isto (de pegada a pegada). */

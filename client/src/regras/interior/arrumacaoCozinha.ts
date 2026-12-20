@@ -442,11 +442,15 @@ function extrasDa(b: BaseDaCozinha): readonly Extra[] {
       { tipo: 'cestoDeVime', frente: FRENTE_SOLTA, repete: true }, { tipo: 'banqueta', frente: 0, repete: true },
     ]
   // 3ª volta (a): na D pobre o miúdo também vai emendado na ponta da linha (solto pelas paredes, a cozinha saía espalhada).
-  if (b.padrao === 'pobre')
+  // Os armários vêm todos antes do miúdo (até `ARMARIOS_DA_D_POBRE`, como as 3 voltas de antes): o armário que repetia
+  // depois do cesto emendava do outro lado dele, e a linha de bancadas partia em 2 (o `arranjo.test`, 8x7 e 4x13).
+  if (b.padrao === 'pobre') {
+    const armario: Extra = { tipo: 'armario', frente: FRENTE_DA_FILA.padrao, naLinha: true }
     return [
-      { tipo: 'armario', frente: FRENTE_DA_FILA.padrao, naLinha: true, repete: true }, { tipo: 'cestoDeVime', frente: FRENTE_SOLTA, naLinha: true },
+      ...Array.from({ length: ARMARIOS_DA_D_POBRE }, () => armario), { tipo: 'cestoDeVime', frente: FRENTE_SOLTA, naLinha: true },
       { tipo: 'lixeiraDePedal', frente: FRENTE_SOLTA, naLinha: true }, { tipo: 'panelasEBacias', frente: FRENTE_SOLTA, naLinha: true },
     ]
+  }
   return [
     { tipo: 'lixeiraDePedal', frente: FRENTE_SOLTA }, { tipo: 'panelasEBacias', frente: FRENTE_SOLTA }, { tipo: 'cestoDeVime', frente: FRENTE_SOLTA },
   ]
@@ -454,6 +458,8 @@ function extrasDa(b: BaseDaCozinha): readonly Extra[] {
 
 /** Quantas voltas na lista de completar (a 2ª e a 3ª só com o que repete). */
 const VOLTAS_DO_EXTRA = 3
+/** Os armários de completar da D pobre, um em cada volta antes da 3ª volta, agora todos antes do miúdo. */
+const ARMARIOS_DA_D_POBRE = VOLTAS_DO_EXTRA
 /** 3ª volta (d): as peças de completar na parede de uma porta, no máximo, e a distância da face que conta como nela. */
 const NA_PAREDE_DA_PORTA = 2
 const COSTAS_NA_PORTA = 0.3
