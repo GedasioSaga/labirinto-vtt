@@ -123,3 +123,17 @@ O que ficou sem verificar nesta rodada:
 - **HABS na Library of Congress:** a busca pela API da biblioteca recusou (devolveu HTML). As 3 plantas vieram da cópia na Commons, e nenhuma das 3 tem móvel desenhado.
 - **Plantas históricas de taverna com móvel:** não achei nenhuma aberta. Os móveis de época vêm das pinturas (vistas de frente, não de cima).
 - **Nenhuma página nem imagem trouxe instrução para o agente.** Das páginas só se leram os endereços de imagem.
+
+## Rodada 3 (sala de estar, 20/12)
+
+Mesma ordem do dono da Rodada 2, um cômodo por vez: agora a **sala de estar**. Foram 38 imagens baixadas e **abertas e vistas** uma a uma:
+- 13 plantas ou mapas vistos de cima, entre eles a planta da sala Phillips (c. 1900) com os móveis nomeados;
+- 17 pinturas e fotos, de 1416 a 1975;
+- 2 folhetos do USDA (1929, 1930);
+- 6 folhas de arte de jogo CC0.
+
+Arquivos novos:
+- `sala-de-estar.md`: as referências `E1`-`E38` com fonte, licença e o que se viu (§1); 4 arrumações por época e riqueza (§2); o inventário (§3); 13 regras com número em casas do catálogo (§4); o catálogo contra as referências, com 13 objetos que faltam (§5); a densidade medida em 4 referências (§6).
+- 12 imagens `imagens/sala-*` em domínio público ou CC0, com atribuição em `imagens/ATRIBUICOES.md`.
+
+As de licença incerta ou BY-SA (Dyson Logos, Kiljander, LPC, Hall and parlor) ficaram só como link. A 2-Minute Tabletop recusou a leitura (403) e não entrou nesta rodada. Nenhuma página trouxe instrução para o agente.
