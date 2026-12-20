@@ -18,9 +18,29 @@ public static class JanelaDaProva {
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RetDaJanela r);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+  public delegate bool CadaJanela(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(CadaJanela f, IntPtr l);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] public static extern int GetWindowTextLength(IntPtr h);
+  // A janela do app: a de título maior do processo. O MainWindowHandle do Tauri é uma janela oculta de 16x16.
+  public static IntPtr Principal(int alvo) {
+    IntPtr melhor = IntPtr.Zero;
+    long area = -1;
+    EnumWindows(delegate (IntPtr h, IntPtr l) {
+      uint p;
+      GetWindowThreadProcessId(h, out p);
+      if (p != (uint)alvo || GetWindowTextLength(h) == 0) return true;
+      RetDaJanela r;
+      GetWindowRect(h, out r);
+      long a = (long)(r.R - r.L) * (long)(r.B - r.T);
+      if (a > area) { area = a; melhor = h; }
+      return true;
+    }, IntPtr.Zero);
+    return melhor;
+  }
 }
 "@
-$h = (Get-Process -Id $Alvo).MainWindowHandle
+$h = [JanelaDaProva]::Principal($Alvo)
 if ($h -eq [IntPtr]::Zero) { Write-Output 'sem janela'; exit 2 }
 switch ($Acao) {
   'max' { [JanelaDaProva]::ShowWindow($h, 3) | Out-Null }
