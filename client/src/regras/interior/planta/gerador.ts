@@ -3,7 +3,7 @@ import type { PlantaDaCasa } from '../../../types/mapa/regioesEAreas'
 import type { GradeDaSala, Lado } from '../gradeDaSala'
 import { arestasDeParede } from './corredor'
 import { circulacaoEstimada, tentarEstrategia } from './estrategias'
-import { opcoesDaPlanta, type OpcoesDaPlanta, type OpcoesResolvidas } from './limitesDaPlanta'
+import { FAIXAS_DA_PLANTA, opcoesDaPlanta, type OpcoesDaPlanta, type OpcoesResolvidas } from './limitesDaPlanta'
 import { distanciasDaEntrada, porAsPortas, vistaDaRua, type PortaDoRascunho } from './portas'
 import { ANEXOS_DE_TRABALHO, crescerOPrograma, ehQuintalDaSobra, encolherOPrograma, quintalDaSobra, temQuintalNaSobra, type ComodoDoPrograma, type ProgramaDaCasa } from './programa'
 import { daGradeAPlanta, daPlantaAGrade, quadroDaPlanta, type CaixaNaGrade, type QuadroDaPlanta } from './quadroDaPlanta'
@@ -107,6 +107,12 @@ const CASAS_SEM_CORREDOR_RETO = 400
 /** A casa com o quintal do fundo fica com pelo menos esta fundura: a frente de 4 (a sala), a barra e os privados de 3. */
 const FUNDURA_MINIMA_DA_CASA = 8
 const ESTRATEGIAS_DA_CASA_GRANDE: readonly EstrategiaDaPlanta[] = ['hallCentral']
+/**
+ * 20/12/2026: a casa grande (uma estratégia só, 6 candidatas no máximo) que fica abaixo do mínimo da tela
+ * (`plantasNaTela.minimo`, 4) tenta até tantas sementes a mais por espelho. Medido na 31x15 rica moderna (200 sementes):
+ * a semente 180 dava 3 plantas; as outras 199 já davam 4 ou mais e não mudam (a reserva só roda abaixo do mínimo).
+ */
+const SEMENTES_DE_RESERVA = 3
 /** Quanto cada cômodo do programa que ficou de fora (o gerador encolheu) tira da nota: a planta com tudo vem antes. */
 const PESO_DO_QUE_SAIU = 3
 
@@ -476,6 +482,21 @@ function recusaDaCasa(grade: GradeDaPlanta, caixa: CaixaNaGrade | null, entrada:
 }
 
 /** As candidatas de todas as estratégias, espelhos e sementes, sem a escolha. */
+/** A casa grande abaixo do mínimo da tela: as sementes de reserva, espelho por espelho, até chegar a ele. */
+function reservaDaCasaGrande(ctx: Contexto, candidatas: PlantaGerada[]): void {
+  const minimo = FAIXAS_DA_PLANTA.plantasNaTela.minimo
+  for (let s = SEMENTES_POR_ESTRATEGIA; s < SEMENTES_POR_ESTRATEGIA + SEMENTES_DE_RESERVA; s += 1) {
+    for (const estrategia of ESTRATEGIAS_DA_CASA_GRANDE) {
+      const e = ESTRATEGIAS_DO_P3A.indexOf(estrategia)
+      for (const espelho of [false, true]) {
+        if (candidatas.length >= minimo) return
+        const c = candidata(ctx, estrategia, espelho, sementeDe(ctx.vez, e, espelho, s))
+        if (c !== null) candidatas.push(c)
+      }
+    }
+  }
+}
+
 export function candidatasDaCasa(grade: GradeDaPlanta, pedido: PedidoDaPlanta): { candidatas: PlantaGerada[]; recusa: RecusaDaPlanta | null } {
   const opcoes = opcoesDaPlanta(pedido.opcoes)
   const caixa = caixaRetangular(grade)
@@ -495,6 +516,7 @@ export function candidatasDaCasa(grade: GradeDaPlanta, pedido: PedidoDaPlanta): 
       }
     }
   })
+  if (grande && pedido.estrategias === undefined) reservaDaCasaGrande(ctx, candidatas)
   return { candidatas, recusa: candidatas.length === 0 ? 'semArrumacao' : null }
 }
 
