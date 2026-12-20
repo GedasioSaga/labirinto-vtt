@@ -1,6 +1,7 @@
 import type { MapData, Prop, Region } from '../../types/map'
 import { criarMovel, ehMovelDoChao } from '../../lib/doMobilia/catalogo'
 import type { FaltaDoArranjo, ZonaDoArranjo } from './arranjo'
+import { temParedeDeDentro } from './casaInteira'
 import { tirarOsSoltos, trocarOsMoveis, type CitadoQueFicou, type ListasDeFora } from './citados'
 import type { PecaPosta } from './colocacao'
 import { gradeDaSala, noPoligono, objetosDaSala } from './gradeDaSala'
@@ -35,7 +36,7 @@ export interface PedidoDoInterior {
 }
 
 /** Por que a sala não foi mobiliada. */
-export type RecusaDoInterior = 'sem-sala' | 'sem-modelo' | 'sem-casa'
+export type RecusaDoInterior = 'sem-sala' | 'sem-modelo' | 'sem-casa' | 'parede-de-dentro'
 
 export interface ResultadoDoInterior<M extends MapData = MapData> {
   readonly map: M
@@ -91,6 +92,8 @@ export function mobiliarSala<M extends MapData>(map: M, pedido: PedidoDoInterior
   const ficaram = [...doCliqueAnterior.ficaram, ...troca.ficaram.filter((f) => !jaAvisados.has(f.propId))]
   const grade = gradeDaSala(troca.map, sala.id)
   if (grade === null) return { ...vazio, recusa: 'sem-casa' }
+  // A Casa inteira não corta zonas por cima de parede de dentro (20/12/2026): recusa com o motivo, o mapa fica igual.
+  if (modelo.casaInteira === true && temParedeDeDentro(grade)) return { ...vazio, recusa: 'parede-de-dentro' }
   const opcoes = pedido.opcoes ?? {}
   const { vez, arranjo } = pedido.outro === true ? outraSaida(grade, modelo, opcoes, pedido.vez) : { vez: pedido.vez, arranjo: saidaDaVez(grade, modelo, opcoes, pedido.vez) }
   // A conferência final no mundo (19/12/2026): com os objetos que ficam na sala e, na Casa inteira, entre as zonas.

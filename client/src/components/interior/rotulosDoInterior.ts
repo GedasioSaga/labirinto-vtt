@@ -155,6 +155,7 @@ export const TEXTO_DA_RECUSA: Readonly<Record<RecusaDoInterior, string>> = {
   'sem-sala': 'Esta sala não existe mais.',
   'sem-modelo': 'Este modelo não existe.',
   'sem-casa': 'A sala não tem uma casa inteira livre para mobiliar.',
+  'parede-de-dentro': 'A Casa inteira não serve a sala com parede de dentro: escolha um modelo para cada cômodo.',
 }
 
 /** O nome do móvel, como o painel Objeto o mostra. */

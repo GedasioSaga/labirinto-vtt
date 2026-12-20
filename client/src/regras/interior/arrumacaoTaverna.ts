@@ -142,7 +142,11 @@ function montarMesa(a: Arrumando, grupo: Grupo, b: BlocoLocal, ponta?: Lado, tip
       const beira = emU ? (lado === 'norte' ? centro.y - meio : centro.y + meio) : lado === 'oeste' ? centro.x - meio : centro.x + meio
       const fila = emU ? { u: b.u, v: lado === 'norte' ? b.v : b.v + 2, w: b.w, h: 1 } : { u: lado === 'oeste' ? b.u : b.u + 2, v: b.v, w: 1, h: b.h }
       if (a.padrao !== 'rico' || s.sorte() < 0.4) {
-        if (assento(s, 'mesas:banco', 'bancoCorrido', beira, lado, emU ? centro.x : centro.y, fila, false) !== null) lugares += 2
+        // O banco mais curto que a mesa encostada pela ponta vai até a parede, como a mesa (no reservado, ninguém deixa
+        // meia casa entre o banco e a parede).
+        const sobra = (t.comprimento - pegadaLocal(s, 'bancoCorrido', 'norte').w) / 2
+        const puxa = ponta === undefined ? 0 : ponta === 'oeste' || ponta === 'norte' ? -sobra : sobra
+        if (assento(s, 'mesas:banco', 'bancoCorrido', beira, lado, (emU ? centro.x : centro.y) + puxa, fila, false) !== null) lugares += 2
         continue
       }
       for (let j = 0; j < t.comprimento; j += 1) {
@@ -328,7 +332,7 @@ function porFogoCentral(a: Arrumando): Colocada | null {
 
 /**
  * Mesas compridas encostadas pela ponta na parede `ponta`, uma atrás da outra ao longo dela, a partir de `v0`, com
- * `passo` casas de uma à outra (4 = 1 casa de corredor, a fila de B; 3 = em série, o reservado de D).
+ * `passo` casas de uma à outra (4 = 1 casa de corredor, a fila de B).
  */
 function filaDeCompridas(a: Arrumando, ponta: 'oeste' | 'leste', v0: number, passo: number, quantas: number, tipo: TipoMobilia): number {
   const s = a.s
@@ -337,8 +341,7 @@ function filaDeCompridas(a: Arrumando, ponta: 'oeste' | 'leste', v0: number, pas
   let postas = 0
   for (let v = v0; postas < quantas && v + 3 <= s.v2; v += passo) {
     const b = { u, v, w: comprimento, h: 3 }
-    // Em série (o reservado), o anel só vale em volta da série inteira: confere a primeira e deixa as outras colarem.
-    if ((passo > 3 || postas === 0) && !anelLivre(s, passo > 3 ? b : { ...b, h: 3 * quantas }, [ponta])) {
+    if (!anelLivre(s, b, [ponta])) {
       if (postas > 0) break
       continue
     }
@@ -350,6 +353,28 @@ function filaDeCompridas(a: Arrumando, ponta: 'oeste' | 'leste', v0: number, pas
     }
   }
   return postas
+}
+
+/**
+ * Os reservados de D: de 1 a `quantas` mesas compridas em série na parede `ponta` (banco, mesa, banco, banco, mesa...),
+ * a ponta encostada; o corredor de 1 casa vale em volta da série inteira. Sem lugar para todas, uma a menos.
+ */
+function serieDeReservados(a: Arrumando, ponta: 'oeste' | 'leste', v0: number, quantas: number, tipo: TipoMobilia): number {
+  const s = a.s
+  const comprimento = Math.ceil(pegadaLocal(s, tipo, 'norte').w - 1e-6)
+  const u = ponta === 'oeste' ? s.u1 : s.u2 - comprimento + 1
+  for (let n = quantas; n >= 1; n -= 1)
+    for (let v = v0; v + 3 * n <= s.v2; v += 1) {
+      if (!anelLivre(s, { u, v, w: comprimento, h: 3 * n }, [ponta])) continue
+      const antes = a.mesas.length
+      const entrou = emGrupo(s, () => {
+        for (let j = 0; j < n; j += 1) if (!montarMesa(a, 'compridaU', { u, v: v + 3 * j, w: comprimento, h: 3 }, ponta, tipo)) return false
+        return true
+      })
+      if (entrou) return n
+      a.mesas.length = antes
+    }
+  return 0
 }
 
 /** Uma peça de parede (a tocha, a rede de pesca): de costas numa parede lisa, fora das casas reservadas. */
@@ -367,6 +392,8 @@ function porNaParede(a: Arrumando, peca: string, tipo: TipoMobilia): boolean {
   casas.sort((p, q) => q.nota - p.nota)
   for (const c of casas) {
     if (!deDentro(s, c.u, c.v) || !temEncosto(s, c.u, c.v, c.lado)) continue
+    // Fora do canto: a peça de parede no canto fica de lado colada na outra parede.
+    if (LADOS.some((l) => l !== c.lado && l !== OPOSTO[c.lado] && temEncosto(s, c.u, c.v, l))) continue
     const { w, h } = pegadaLocal(s, tipo, c.lado)
     if (w > 1 + 1e-6 || h > 1 + 1e-6) {
       // A peça maior que a casa (o timão, a rede): o bloco cobre as casas da pegada, todas com parede atrás.
@@ -400,7 +427,8 @@ function arrumarSalao(a: Arrumando, arrumacao: ArrumacaoDoSalao, extras: readonl
     const balcao = porBalcao(a, longe)
     if (balcao === null) return null
     const tipo: TipoMobilia = a.padrao === 'pobre' ? 'mesa' : 'mesaDeBanquete'
-    filaDeCompridas(a, ponta, s.v1 + 1, 4, 3, tipo)
+    // Sem nenhuma comprida na fila, não é esta arrumação.
+    if (filaDeCompridas(a, ponta, s.v1 + 1, 4, 3, tipo) === 0) return null
     porGrupos(a, ['redonda', 'quadrada', 'redonda'])
     return balcao
   }
@@ -414,7 +442,7 @@ function arrumarSalao(a: Arrumando, arrumacao: ArrumacaoDoSalao, extras: readonl
   }
   const lareira = porLareira(a, lateral)
   if (arrumacao === 'reservados') {
-    filaDeCompridas(a, outra, a.vSalao, 3, 3, 'mesa')
+    if (serieDeReservados(a, outra, a.vSalao, 3, 'mesa') === 0) return null
     porGrupos(a, ['redonda', 'quadrada'])
     return balcao
   }
