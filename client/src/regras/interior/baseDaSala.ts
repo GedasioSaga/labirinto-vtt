@@ -97,6 +97,11 @@ export interface Sala {
   readonly vez: number
   /** O bloco leve (o quarto): a peça que entra menos que isto numa casa não a toma (`blocosDa`); ausente = o de sempre. */
   readonly toca?: number
+  /**
+   * Quanto a pegada de verdade pode entrar numa casa da faixa reservada sem pisá-la (a cozinha de parede fina, cujo
+   * fogão de 1 casa passa da face): ausente = `TOCA_DO_BLOCO`.
+   */
+  readonly tocaNaReserva?: number
 }
 
 /** Algum móvel posto (não o de chão) pisa o retângulo. */
@@ -164,7 +169,7 @@ export function porExato(a: Sala, peca: string, tipo: TipoMobilia, centro: Ponto
   if (r.x1 < L.x1 - 1e-6 || r.y1 < L.y1 - 1e-6 || r.x2 > L.x2 + 1e-6 || r.y2 > L.y2 + 1e-6) return null
   if (o.sob === undefined && (a.livres.some((z) => sobrepoe(r, z)) || ocupado(a, r))) return null
   // Com o bloco leve, a pegada de verdade ainda não pisa a faixa reservada da porta (só o de chão pode).
-  if (a.toca !== undefined && o.sob === undefined && pisaAReserva(s, blocoTocado(r))) return null
+  if (a.toca !== undefined && o.sob === undefined && pisaAReserva(s, blocoTocado(r, a.tocaNaReserva ?? TOCA_DO_BLOCO))) return null
   for (const bloco of a.toca === undefined ? [blocoTocado(r)] : blocosDa(r, a.toca)) {
     const col = por(s, peca, tipo, centro, costas, {
       bloco,

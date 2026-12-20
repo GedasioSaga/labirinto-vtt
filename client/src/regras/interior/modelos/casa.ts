@@ -158,6 +158,8 @@ export const COZINHA: ModeloDeInterior = {
   epoca: 'ambas',
   principal: 'fogao',
   variantes: VARIANTES_DA_COZINHA,
+  // A arrumação das referências (`arrumacaoCozinha.ts`, 20/12/2026): a da época e da riqueza.
+  arrumacaoDaCozinha: ['fogoDeCanto', 'lareiraEMesa', 'fogoLargo', 'bancadaEmLinha'],
   pecas: [
     {
       id: 'fogao',

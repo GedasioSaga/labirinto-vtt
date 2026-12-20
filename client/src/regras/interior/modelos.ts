@@ -188,6 +188,13 @@ export type ArrumacaoDaSala = 'fogoPobre' | 'solar' | 'modernaPobre' | 'conversa
  */
 export type ArrumacaoDoQuarto = 'catreNoCanto' | 'dossel' | 'ferroPobre' | 'casalComCriados'
 
+/**
+ * A ARRUMAÇÃO DA COZINHA (20/12/2026): as 4 típicas de `docs/design/referencias-casas/cozinha.md` §2: A `fogoDeCanto`
+ * (medieval pobre), B `lareiraEMesa` (medieval média), C `fogoLargo` (medieval rica) e D `bancadaEmLinha` (moderna, nas
+ * 3 riquezas). Quem arruma é `arrumacaoCozinha.ts`.
+ */
+export type ArrumacaoDaCozinha = 'fogoDeCanto' | 'lareiraEMesa' | 'fogoLargo' | 'bancadaEmLinha'
+
 /** Um tamanho de sala em casas, um lado e o outro (a sala vale girada também). */
 export type TamanhoEmCasas = readonly [number, number]
 
@@ -224,6 +231,8 @@ export interface VarianteDoInterior {
   readonly arrumacaoDaSala?: readonly ArrumacaoDaSala[]
   /** As arrumações do quarto que a variante aceita (vale a da época e da riqueza); ausente = peça a peça. */
   readonly arrumacaoDoQuarto?: readonly ArrumacaoDoQuarto[]
+  /** As arrumações da cozinha que a variante aceita (vale a da época e da riqueza); ausente = peça a peça. */
+  readonly arrumacaoDaCozinha?: readonly ArrumacaoDaCozinha[]
 }
 
 /** Um modelo de interior pronto (Quarto, Taverna, Templo...). */
@@ -257,6 +266,8 @@ export interface ModeloDeInterior {
   readonly arrumacaoDaSala?: readonly ArrumacaoDaSala[]
   /** As arrumações do quarto da variante de base (`VarianteDoInterior.arrumacaoDoQuarto`). */
   readonly arrumacaoDoQuarto?: readonly ArrumacaoDoQuarto[]
+  /** As arrumações da cozinha da variante de base (`VarianteDoInterior.arrumacaoDaCozinha`). */
+  readonly arrumacaoDaCozinha?: readonly ArrumacaoDaCozinha[]
 }
 
 /**
