@@ -16,9 +16,8 @@ import { ANA, carregarMesaDeDuasCenas, criarBancada, semAventura, type Bancada }
  *
  * 1. Na SALA DE VERDADE (a ponte do App, com o `automacaoNoApp`), quem tocou recebe o "pulled" E o recado só dela com
  *    a frase: a página mostra o aviso da alavanca embaixo e o cartão do recado em cima.
- * 2. Na VISÃO DE JOGADOR (a segunda ponte, `visaoDeTeste.ts`), a ponte nasce sem `rodarAutomacao`: o toque responde
- *    "pulled" e a lista não roda, então o recado nunca chega. LIMITE CONHECIDO (`it.fails`): a Visão de jogador escreve
- *    só na camada de teste, e o `automacaoNoApp` grava nas stores do editor; ligar a lista aqui pede uma decisão do dono.
+ * 2. Na VISÃO DE JOGADOR (a segunda ponte, `visaoDeTeste.ts`), a lista roda pelo mesmo motor (`net/motorDaAutomacao.ts`)
+ *    e grava só na camada de teste (`visaoDeTeste/automacaoDeTeste.ts`): quem tocou recebe o "pulled" e o recado.
  */
 
 const FRASE = 'Não está funcionando, falta algumas engrenagens.'
@@ -98,9 +97,8 @@ describe('o Avisar a quem tocou no painel de válvulas', () => {
       semAventura()
     })
 
-    // LIMITE CONHECIDO (20/12/2026): a ponte da Visão (`visaoDeTeste.ts`, `createHostBridge` sem `rodarAutomacao`) não
-    // roda a lista. Quando a Visão rodar a automação, este `it.fails` fica vermelho: troque por `it`.
-    it.fails('a jogadora de teste vê o aviso da alavanca e o recado com a frase do Avisar', async () => {
+    // Até 20/12/2026 era `it.fails` (a ponte da Visão nascia sem `rodarAutomacao`); a Visão roda a lista desde a E1.
+    it('a jogadora de teste vê o aviso da alavanca e o recado com a frase do Avisar', async () => {
       const janela = await bancada.jogarCom(ANA.id)
       const conexao = janela.conexao()
       expect(conexao.acionarObjeto(PAINEL)).toBe(true)
