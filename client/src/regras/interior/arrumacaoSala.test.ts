@@ -479,7 +479,14 @@ function assentosDoGrupo(caso: Caso): number {
  * 7x5 e 9x6, sempre; na de 5x4, até 3% das salas com foco, e cada uma nomeada aqui.
  */
 const SEM_GRUPO_NA_PEQUENA = 0.03
-const SEM_GRUPO_CONHECIDO: ReadonlySet<string> = new Set([])
+/*
+ * Depois do conserto: 14 de 1.000 salas de 5x4 com foco (1,4%), todas a D (`conversa`) média e rica de 2 portas, a de
+ * baixo perto da quina da direita e a da esquerda (semente 6 de 12 em 12). A faixa de porta a porta cruza as casas na
+ * frente da boca: nem o sofá nem a poltrona cabem de frente ou do lado, e só fica a cadeira encostada (que não conta).
+ */
+const SEM_GRUPO_CONHECIDO: ReadonlySet<string> = new Set(
+  [6, 30, 66, 90, 126, 150, 186].flatMap((s) => [`s${s} 5x4 moderno medio base`, `s${s} 5x4 moderno rico base`]),
+)
 
 describe('a arrumação da sala de estar (aceite de 20/12/2026)', () => {
   it(`${SEMENTES} sementes x 3 salas x 2 épocas x 3 riquezas: posição válida e as regras S da referência`, () => {
