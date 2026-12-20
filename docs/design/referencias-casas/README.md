@@ -73,3 +73,53 @@ Confiabilidade: **alta** = norma, guia oficial, museu ou trabalho acadêmico lid
 1. Antes de mexer num tamanho do gerador, ache a linha em `cotejo-com-o-gerador.md` §3 e a fonte dela aqui.
 2. Para tamanho em casas, use a régua do catálogo (`medidas-e-folgas.md` §0 e `cotejo-com-o-gerador.md` §1), não m² ÷ 2,25.
 3. Número novo sem fonte entra como PALPITE, com o nome de quem decidiu.
+
+## Rodada 2 (19/12)
+
+Pedido do dono, por voz, em 19/12: ver a referência de cima antes de pôr objeto ("Eu quero que você tenha a referência, VEJA a referência, e saiba o que está fazendo"). Na mesma noite ele restringiu o escopo à **taverna** ("procura pelo menos uns 20 a 30 imagens"). Cada imagem abaixo foi baixada e **aberta e vista** uma a uma. No repo só entraram as de domínio público ou CC0. As outras ficam como link e descrição.
+
+Arquivos novos:
+- `taverna.md`: o inventário, as 4 arrumações, o catálogo contra as referências e os 12 objetos que faltam.
+- `objetos-e-paredes.md`: 12 regras com número em casas, e o que as referências têm que o nosso mapa não tem.
+- 11 imagens `imagens/taverna-*`, com atribuição em `imagens/ATRIBUICOES.md`.
+
+**Régua:** nos mapas de Dyson Logos e da 2-Minute Tabletop, 1 quadrado = 5 pés = 1 casa do jogo (escrito no próprio mapa em R6 e R25).
+
+| # | Fonte | URL | Licença | O que mostra | No repo |
+|---|---|---|---|---|---|
+| R1 | Dyson Logos, Twelve Goats Tavern | https://dysonlogos.blog/2019/05/06/12goats/ | licença própria do autor (ver F27), não conferida neste mapa | balcão solto a 1 casa da parede, lareira com 1 casa livre, mesas compridas a 1 casa da parede, quartos em cima | não (link) |
+| R2 | Dyson Logos, The Half-Cask | https://dysonlogos.blog/2019/07/03/halfcask/ | idem | mesas compridas em fila com 1 casa entre grupos, bar-nicho com barris em fila nas paredes | não |
+| R3 | Dyson Logos, The Raven's Rum & Roosts | https://dysonlogos.blog/2020/08/10/the-ravens-rum-roosts-tavern-inn/ | idem | parede grossa com o móvel na face de dentro, mesas giradas na parede curva, corredor de quartos de 1 casa | não |
+| R4 | Dyson Logos, Frogsmead Inn & Tavern | https://dysonlogos.blog/2022/04/14/frogsmead-inn-tavern/ | idem | fila de mesas compridas e mesas redondas soltas, cozinha e adega | não |
+| R5 | Dyson Logos, The Strangled Imp | https://dysonlogos.blog/2024/01/07/the-strangled-imp-tavern/ | idem | arco de cada porta desenhado e vazio, banco corrido na parede inteira, barris em pé no balcão | não |
+| R6 | Dyson Logos, The Lame Barghest ("1 square = 5 feet") | https://dysonlogos.blog/2024/01/16/the-lame-barghest-tavern/ | idem | balcão em L com 8 banquinhos e 1 casa atrás, mesas redondas em xadrez, reservados, mezanino | não |
+| R7 | 2-Minute Tabletop, Typical Tavern (prévia dos assets) | https://2minutetabletop.com/typical-tavern-map-assets | CC BY-NC 4.0 pelo FAQ (F28), sem redistribuir | piso de pedra e de tábua por zona, barris deitados empilhados, cadeiras puxadas, canecas nas mesas | não |
+| R8 | 2-Minute Tabletop, Twilight Tavern (prévia) | https://2minutetabletop.com/twilight-tavern-battle-map | idem | lareira central com bancos, prateleira de garrafas na parede inteira, tapetes sob os grupos | não |
+| R9 | 2-Minute Tabletop, Dwarven Tavern (prévia) | https://2minutetabletop.com/dwarven-tavern-battle-map/ | idem | círculo de pedra de 3 casas em volta do fogo, balcão na boca do nicho, faixa de 3 casas da porta | não |
+| R10 | 2-Minute Tabletop, The Seaside Bar (prévia) | https://2minutetabletop.com/the-seaside-bar/ | idem | balcão em L, depósito atrás, tapetes no deck | não |
+| R11 | OpenGameArt, Medieval Tavern Interior (AnyRPG) | https://opengameart.org/content/medieval-tavern-interior | CC0 | a prévia é o modelo 3D por fora: **inútil** para arrumação | não |
+| R12 | OpenGameArt, Monster Tavern (Chasersgaming) | https://opengameart.org/content/monster-tavern | CC0 | vista 3/4: balcão comprido com prateleira de pratos atrás | `imagens/taverna-oga-monster-tavern-cc0.png` |
+| R13 | OpenGameArt, [LPC] Tavern (bluecarrot16 e outros) | https://opengameart.org/content/lpc-tavern | CC-BY-SA 3.0 | lareira de coifa larga com caldeirão, cadeiras viradas para o fogo | não (SA) |
+| R14 | OpenGameArt, Roguelike Indoor Pack, amostra (Kenney) | https://opengameart.org/content/roguelike-indoor-pack | CC0 | tapete sob as poltronas, bancada em L, mesa comprida com cadeiras | `imagens/taverna-kenney-indoor-amostra-cc0.png` |
+| R15 | OpenGameArt, Saloon/Pub assets (Lil Pie) | https://opengameart.org/content/saloonpub-assets | CC-BY 3.0 | mesa encostada sem cadeira no lado da parede, garrafas atrás do balcão | não (BY) |
+| R16 | 2-Minute Tabletop, Typical Tavern (banner da planta) | https://www.2minutetabletop.com/tavern-inn-rpg-battle-map-floorplan | CC BY-NC 4.0 pelo FAQ (F28) | quartos: tapete sob a cama saindo pelo pé, tina no canto, corredor de 1,5 casa | não |
+| R17 | HABS MA-694, Crocker Tavern (1754), planta do térreo | https://commons.wikimedia.org/wiki/File:Photocopy_of_incomplete_drawing_by_Frank_Chouteau_Brown_before_1962_restoration._FIRST_FLOOR_PLAN_-_Crocker_Tavern,_Main_Street,_Barnstable,_Barnstable_County,_MA_HABS_MASS,1-BAR,2-2.tif | domínio público (HABS, governo dos EUA) | chaminé central com 2 lareiras de costas, portas perto do canto com arco | `imagens/taverna-habs-crocker-1754-planta.jpg` |
+| R18 | HABS NY-6321, Fraunces Tavern, 1º andar (1977) | https://commons.wikimedia.org/wiki/File:First_Floor_plan._-_Fraunces_Tavern_Museum_Complex,_54-58_Pearl_Street,101-103_Broad_Street_and_24-26_Water_Street,_New_York,_New_York_County,_NY_HABS_NY-6321_(sheet_3_of_15).png | domínio público | balcão em U paralelo à parede a ~1,5 m, portas duplas com arco | `imagens/taverna-habs-fraunces-planta.png` |
+| R19 | HABS VA-1416, Tavern-Store-Kitchen, Madison VA (2006) | https://commons.wikimedia.org/wiki/File:First_floor_plan_-_Tavern-Store-Kitchen,_Route_29_and_Route_631,_Madison,_Madison_County,_VA_HABS_VA-1416_(sheet_3_of_13).png | domínio público | loja com balcões a ~0,6 casa da parede; taverna com lareira no oitão | `imagens/taverna-habs-madison-va-planta.png` |
+| R20 | David Teniers II, *Interior de taverna com camponeses dançando* (1645) | https://commons.wikimedia.org/wiki/File:Interior-of-inn-with-dancing-peasants-by-david-teniers-ii.jpg | domínio público | barril em pé de mesa e palco, chapéu no prego, nicho com garrafa, peixe no teto | `imagens/taverna-teniers-danca-1645.jpg` |
+| R21 | Adriaen van Ostade, *Interior de uma taverna* (desenho, c. 1653) | https://commons.wikimedia.org/wiki/File:Adriaen_van_Ostade_-_Interior_of_an_Inn_-_WGA16757.jpg | domínio público | escada encostada, banco de encosto na parede, mesas junto da janela | `imagens/taverna-ostade-desenho-1653.jpg` |
+| R22 | Adriaen van Ostade, *Interior de taverna com nove camponeses* (1653), National Gallery NG2540 | https://commons.wikimedia.org/wiki/File:Adriaen_van_Ostade_-_The_Interior_of_an_Inn_with_Nine_Peasants_and_a_Hurdy-Gurdy_Player_NG_NG_NG2540.jpg | domínio público | lareira de coifa enorme, mesa com toalha sob a janela, cesto pendurado | `imagens/taverna-ostade-ng2540-1653.jpg` |
+| R23 | David Teniers II, *Intérieur de cabaret* (c. 1660) | https://commons.wikimedia.org/wiki/File:Teniers_le_Jeune,_Int%C3%A9rieur_de_cabaret.jpg | domínio público | taverna de porão, prateleira alta de jarros, barril deitado num suporte, tinas no chão | `imagens/taverna-teniers-cabare-1660.jpg` |
+| R24 | David Teniers II, *Dois homens jogando cartas na cozinha de uma taverna* (c. 1635-40) | https://commons.wikimedia.org/wiki/File:David_Teniers_the_Younger_-_Two_Men_playing_Cards_in_the_Kitchen_of_an_Inn.jpg | domínio público | mesinha perto da parede, tina e vassoura junto à parede, barril de mesinha | `imagens/taverna-teniers-cartas-na-cozinha.jpg` |
+| R25 | Dyson Logos, Random & Market Tavern ("1 square = 5 feet") | https://dysonlogos.blog/2024/07/10/random-market-tavern/ | licença própria do autor (F27), não conferida | adega com barris em baias e corredor de 1 casa; mesas no torreão | não |
+| R26 | Dyson Logos, Labhruinn's Downstairs Tavern | https://dysonlogos.blog/2019/11/11/labhruinn/ | idem | balcão curvo a 2 casas da parede, reservados entre pilares, latrinas em baias | não |
+| R27 | OpenGameArt, Roguelike Indoor Pack, folha de peças (Kenney) | https://opengameart.org/content/roguelike-indoor-pack | CC0 | estante com fundo e livros (volume, não linha), cadeiras nos 4 sentidos | `imagens/taverna-kenney-indoor-pecas-cc0.png` |
+
+Comparação feita na rodada: a folha do jogo `docs/design/cidade-viva/p4-tapete-canto.png` (Taverna 9x7 média), aberta e vista.
+
+O que ficou sem verificar nesta rodada:
+- **Licenças de Dyson Logos mapa a mapa:** os mapas foram vistos, mas não abri o texto de licença de cada post. Por isso ficaram só como link.
+- **2-Minute Tabletop:** a licença é a do FAQ (F28), não lida na página de cada mapa.
+- **HABS na Library of Congress:** a busca pela API da biblioteca recusou (devolveu HTML). As 3 plantas vieram da cópia na Commons, e nenhuma das 3 tem móvel desenhado.
+- **Plantas históricas de taverna com móvel:** não achei nenhuma aberta. Os móveis de época vêm das pinturas (vistas de frente, não de cima).
+- **Nenhuma página nem imagem trouxe instrução para o agente.** Das páginas só se leram os endereços de imagem.
