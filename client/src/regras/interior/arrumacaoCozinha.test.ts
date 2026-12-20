@@ -1,0 +1,341 @@
+import { describe, expect, it } from 'vitest'
+import type { WallThicknessPreset } from '../../types/map'
+import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
+import { ehMovelDeCimaDaMesa, ehMovelDoChao } from '../../lib/doMobilia/catalogo'
+import { meiaDoCorpo, posicaoValida, type RetanguloGirado } from '../posicaoValida'
+import {
+  area, ateAFace, barra, cantos, contarChegada, costasDoDesenho, distancia, ehAssento, EPS, faixaAtras, frentes, meioDoLado,
+  type Poligono, type Ponto, portasDaSemente, separa,
+} from './aceiteNoMundo.testkit'
+import type { Arranjo } from './arranjo'
+import { arranjarNaSala } from './casaInteira'
+import type { PecaPosta } from './colocacao'
+import { gradeDaSala } from './gradeDaSala'
+import { COZINHA } from './modelos/casa'
+import { GRADE_DE_PROVA, retangulo, salaDeProva, type SalaDeProva } from './salasDeProva.fixture'
+import { variantesQueServem } from './variantes'
+
+/*
+ * O ACEITE DA ARRUMAÇÃO DA COZINHA (20/12/2026; o dono: objetos "em lugares estranhos, alguns parecem até ficar dentro
+ * da parede"; "quero que você tenha a referência, veja a referência, e saiba o que está fazendo"). As regras C-1 a
+ * C-16 de `docs/design/referencias-casas/cozinha.md` §4 que se medem com as peças do catálogo de hoje, contadas no
+ * MUNDO (a pegada de verdade), em 200 sementes x 4 cozinhas (4x4, 5x4, 6x5 e 8x6: a de 4x4 da §6, o mínimo da cozinha
+ * com ilha, a ideal da base e a ideal da cozinha de castelo, que a §2 mede de 5x5 a 8x7) x 2 épocas x 3 riquezas,
+ * paredes de 12/20/32 px, 1 ou 2 portas, a base e as 6 variantes (C1 a C6) que servem:
+ *   (f)  a posição válida inteira (0 fora, 0 na parede, 0 no arco, 0 sobrepostas);
+ *   C-1  o fogo (lareira, fogão) de costas numa parede (0-0,3) e nunca ao lado imediato da porta (a 1 casa dela ou mais);
+ *   C-2  a boca livre: 1 casa na frente do fogo, na largura dele, só com banqueta;
+ *   C-3  a lenha a até 0,5 da beira do fogo;
+ *   C-4  na cozinha moderna média e rica, a bancada, a pia, o fogão e a geladeira de costas na parede e emendados numa
+ *        fila só (em linha ou em L);
+ *   C-5  1 casa livre na frente de cada móvel da fila (a outra perna do L não conta);
+ *   C-6  a água (a pia; no medieval, o balde, que faz o papel da pia de pedra que falta) a até 3 casas do fogo;
+ *   C-8  a geladeira na ponta da fila;
+ *   C-9  a mesa (a de preparo, a ilha, a de refeição) com 1 casa livre de cada lado que não encosta na parede (as
+ *        cadeiras dela não contam);
+ *   C-14 a coisa de chão (balde, caldeirão, cesto, barril, sacos, panelas, lixeira, lenha) a até 0,3 de uma parede ou
+ *        de um móvel; e a regra 12: nada pequeno solto;
+ *   §3   barril, sacos e caixote só na A e na B (na rica, ficam na despensa); a prateleira de potes nunca na moderna;
+ *   o assento fora da mesa encosta, ou olha o fogo de perto (C-16);
+ *   S5 da sala: toda porta chega às outras e toda peça tem uma casa vizinha alcançável (o fogão e a pia inclusive; a
+ *   mesa, pelas cadeiras).
+ * O 2º `it` mede a DENSIDADE da §6 e as 4 arrumações; o 3º, O FOGO E A ÁGUA sempre presentes.
+ * NÃO MEDIDO (PENDENTE): C-1 "nunca sob a janela" e C-7 "a pia sob a janela": a grade não leva a janela
+ * (`ParedeDaGrade`) e as salas de prova não têm janela.
+ */
+
+const SEMENTES = 200
+const SALAS: readonly (readonly [number, number])[] = [
+  [4, 4],
+  [5, 4],
+  [6, 5],
+  [8, 6],
+]
+const EPOCAS: readonly Epoca[] = ['medieval', 'moderno']
+const PADROES: readonly PadraoDaZona[] = ['pobre', 'medio', 'rico']
+const ESPESSURAS: readonly WallThicknessPreset[] = ['thin', 'medium', 'thick']
+
+const FOGOS: ReadonlySet<string> = new Set(['lareira', 'lareiraDeCoifa', 'fogao', 'fogueira', 'salamandra', 'fornoDePao'])
+/** A fila de trabalho (C-4): o que fica de costas na parede, emendado. */
+const DA_FILA: ReadonlySet<string> = new Set(['armario', 'aparador', 'pia', 'geladeira', 'fogao'])
+const MESAS: ReadonlySet<string> = new Set(['mesa', 'mesaQuadrada', 'mesaRedonda', 'mesaDeCaixote', 'mesaDeCorte', 'balcao', 'mesaDeBanquete'])
+/** C-14: a coisa de chão que encosta. */
+const DE_CHAO_JUNTO: ReadonlySet<string> = new Set(['balde', 'caldeirao', 'cestoDeVime', 'barril', 'panelasEBacias', 'sacosDeGrao', 'lixeiraDePedal', 'anforasDeBarro', 'troncos'])
+/** §3: barril, saco e caixote só na A (medieval pobre) e na B (medieval médio). */
+const DE_DESPENSA: ReadonlySet<string> = new Set(['barril', 'sacosDeGrao', 'barrisDeitados', 'caixa', 'anforasDeBarro', 'pilhaDeCaixas'])
+
+/** C-1: as costas do fogo a até isto da face; a porta a pelo menos isto do fogo. */
+const COSTAS_DO_FOGO = 0.3
+const FOGO_DA_PORTA = 1
+/** C-2 e C-5: a frente livre. */
+const BOCA = 1
+const FRENTE_DA_FILA = 1
+/** C-3: a lenha a até isto do fogo. */
+const LENHA_DO_FOGO = 0.5
+/** C-4: as costas da fila na face; as peças emendadas a até isto. */
+const COSTAS_NA_FACE = 0.1
+const EMENDA = 0.05
+/** C-6: a água a até isto do fogo (centro a centro). */
+const AGUA_DO_FOGO = 3
+/** C-9: a volta livre da mesa. */
+const VOLTA_DA_MESA = 1
+/** A cadeira da mesa a até isto dela. */
+const NA_MESA = 0.3
+/** C-14: a coisa de chão a até isto de uma parede ou de um móvel. */
+const JUNTO = 0.3
+/** O assento encostado: as costas a até isto. O que olha o fogo de perto (C-16). */
+const COSTAS_ENCOSTADAS = 0.25
+const OLHA_O_FOGO = 3.5
+/** Regra 12. */
+const PEQUENA_ATE = 0.5
+const AREA_PEQUENA = 0.6
+
+interface Contas {
+  fora: number
+  cruza: number
+  parede: number
+  porta: number
+  sobre: number
+  semFogo: number
+  fogoSolto: number
+  bocaTapada: number
+  fogoNaPorta: number
+  lenhaLonge: number
+  filaSolta: number
+  filaQuebrada: number
+  geladeiraNoMeio: number
+  frenteTapada: number
+  aguaLonge: number
+  mesaSemVolta: number
+  assentoSolto: number
+  chaoSolto: number
+  pequenaSolta: number
+  foraDaArrumacao: number
+  portaSemCaminho: number
+  semChegada: number
+}
+
+const ZERO: Contas = {
+  fora: 0, cruza: 0, parede: 0, porta: 0, sobre: 0, semFogo: 0, fogoSolto: 0, bocaTapada: 0, fogoNaPorta: 0, lenhaLonge: 0, filaSolta: 0,
+  filaQuebrada: 0, geladeiraNoMeio: 0, frenteTapada: 0, aguaLonge: 0, mesaSemVolta: 0, assentoSolto: 0, chaoSolto: 0, pequenaSolta: 0,
+  foraDaArrumacao: 0, portaSemCaminho: 0, semChegada: 0,
+}
+
+interface Caso {
+  readonly sala: SalaDeProva
+  readonly w: number
+  readonly h: number
+  readonly epoca: Epoca
+  readonly padrao: PadraoDaZona
+  readonly variante: string
+  readonly arranjo: Arranjo
+  readonly nome: string
+}
+
+const centroDe = (p: PecaPosta): Ponto => ({ x: p.x / GRADE_DE_PROVA, y: p.y / GRADE_DE_PROVA })
+const frenteDe = (p: PecaPosta): Ponto => {
+  const c = costasDoDesenho(p)
+  return { x: -c.x, y: -c.y }
+}
+/** A água da cozinha: a pia; no medieval, o balde e a tina fazem o papel da pia de pedra que falta (CF5). */
+const ehAgua = (epoca: Epoca, tipo: string): boolean => tipo === 'pia' || (epoca === 'medieval' && (tipo === 'balde' || tipo === 'tinaDeMadeira'))
+/** A cozinha moderna média e rica: a fila de C-4. */
+const comFila = (epoca: Epoca, padrao: PadraoDaZona): boolean => epoca === 'moderno' && padrao !== 'pobre'
+
+/** Conta os defeitos de um arranjo na cozinha; devolve quantas contas mudaram. */
+function conferir(caso: Caso, c: Contas, detalhes: string[]): number {
+  const foto = { ...c }
+  const { sala, w, h, epoca, padrao, arranjo } = caso
+  const paredes = sala.mapa.walls
+  const pecas = arranjo.pecas
+  const pol = pecas.map(cantos)
+  const x0 = Math.min(...sala.mapa.regions[0].points.map((q) => q.x)) / GRADE_DE_PROVA
+  const y0 = Math.min(...sala.mapa.regions[0].points.map((q) => q.y)) / GRADE_DE_PROVA
+  const naSala = (q: Ponto): boolean => q.x >= x0 - EPS && q.x <= x0 + w + EPS && q.y >= y0 - EPS && q.y <= y0 + h + EPS && ateAFace(q, paredes) >= -EPS
+  /** A faixa está dentro da cozinha e nenhum móvel que barra (fora os que `deixa` aceita) a pisa. */
+  const livre = (f: Poligono, deixa: (j: number) => boolean): boolean => f.every(naSala) && pecas.every((o, j) => deixa(j) || !barra(o) || separa(f, pol[j]))
+  const costaNaParede = (p: PecaPosta, ate: number): boolean => ateAFace(meioDoLado(p, costasDoDesenho(p)), paredes) <= ate + EPS
+  const naMesa = (k: number): boolean => pecas.some((m, j) => MESAS.has(m.tipo) && j !== k && distancia(pol[k], pol[j]) >= -EPS && distancia(pol[k], pol[j]) <= NA_MESA + EPS)
+  const portas = paredes.filter((p) => p.door !== null).map((p): Poligono => [{ x: p.x1 / GRADE_DE_PROVA, y: p.y1 / GRADE_DE_PROVA }, { x: p.x2 / GRADE_DE_PROVA, y: p.y2 / GRADE_DE_PROVA }])
+  const fogos = pecas.flatMap((p, k) => (FOGOS.has(p.tipo) ? [k] : []))
+  if (fogos.length === 0) c.semFogo += 1
+  for (const k of fogos) {
+    const p = pecas[k]
+    // C-1: de costas na parede, longe da porta.
+    if (!costaNaParede(p, COSTAS_DO_FOGO)) c.fogoSolto += 1
+    if (portas.some((d) => distancia(pol[k], d) < FOGO_DA_PORTA - EPS)) c.fogoNaPorta += 1
+    // C-2: a boca livre (só gente e banquinho).
+    if (!livre(faixaAtras(p, frenteDe(p), BOCA), (j) => j === k || pecas[j].tipo === 'banqueta')) c.bocaTapada += 1
+  }
+  // C-6: a água perto do fogo.
+  const aguas = pecas.flatMap((p, k) => (ehAgua(epoca, p.tipo) ? [k] : []))
+  if (fogos.length > 0 && aguas.length > 0) {
+    const perto = aguas.some((a) => fogos.some((f) => Math.hypot(centroDe(pecas[a]).x - centroDe(pecas[f]).x, centroDe(pecas[a]).y - centroDe(pecas[f]).y) <= AGUA_DO_FOGO + EPS))
+    if (!perto) c.aguaLonge += 1
+  }
+  // C-4 e C-8: a fila da cozinha moderna média e rica, de costas na parede e emendada numa peça só.
+  const fila = pecas.flatMap((p, k) => (DA_FILA.has(p.tipo) ? [k] : []))
+  if (comFila(epoca, padrao) && fila.length > 0) {
+    for (const k of fila) if (!costaNaParede(pecas[k], COSTAS_NA_FACE)) c.filaSolta += 1
+    const emenda = (a: number, b: number): boolean => distancia(pol[a], pol[b]) <= EMENDA + EPS
+    const visto = new Set<number>([fila[0]])
+    const pilha = [fila[0]]
+    while (pilha.length > 0) {
+      const a = pilha.pop() ?? -1
+      for (const b of fila) if (!visto.has(b) && emenda(a, b)) {
+        visto.add(b)
+        pilha.push(b)
+      }
+    }
+    if (visto.size < fila.length) c.filaQuebrada += 1
+    for (const k of fila) if (pecas[k].tipo === 'geladeira' && fila.filter((j) => j !== k && emenda(j, k)).length > 1) c.geladeiraNoMeio += 1
+  }
+  pecas.forEach((p, k) => {
+    const centro = centroDe(p)
+    // C-5: a frente da fila livre (a outra perna do L não conta). O fogo já conta na boca.
+    if (DA_FILA.has(p.tipo) && !FOGOS.has(p.tipo) && !livre(faixaAtras(p, frenteDe(p), FRENTE_DA_FILA), (j) => j === k || DA_FILA.has(pecas[j].tipo))) c.frenteTapada += 1
+    // C-9: a mesa com a volta livre de cada lado que não encosta (a faixa que sai da cozinha é a da parede).
+    if (MESAS.has(p.tipo)) {
+      const costas = costasDoDesenho(p)
+      const dirs: Ponto[] = [costas, { x: -costas.x, y: -costas.y }, { x: -costas.y, y: costas.x }, { x: costas.y, y: -costas.x }]
+      const ruim = dirs.some((d) => {
+        // A faixa do lado: na largura do lado (o lado comprido ou o curto).
+        const deLado = Math.abs(d.x * costas.x + d.y * costas.y) < 0.5
+        const giro: PecaPosta = deLado ? { ...p, largura: p.altura, altura: p.largura, giro: p.giro + 90 } : p
+        const f = faixaAtras(giro, d, VOLTA_DA_MESA)
+        if (!f.every(naSala)) return false
+        return !livre(f, (j) => j === k || (ehAssento(pecas[j]) && distancia(pol[j], pol[k]) <= NA_MESA + EPS))
+      })
+      if (ruim) c.mesaSemVolta += 1
+    }
+    // C-3: a lenha junto do fogo.
+    if (p.tipo === 'troncos' && !fogos.some((f) => distancia(pol[k], pol[f]) <= LENHA_DO_FOGO + EPS)) c.lenhaLonge += 1
+    // C-14: a coisa de chão encosta numa parede ou num móvel.
+    if (DE_CHAO_JUNTO.has(p.tipo)) {
+      const naParede = Math.min(...pol[k].map((q) => ateAFace(q, paredes))) <= JUNTO + EPS
+      const noMovel = pecas.some((o, j) => j !== k && barra(o) && distancia(pol[k], pol[j]) <= JUNTO + EPS)
+      if (!naParede && !noMovel) c.chaoSolto += 1
+    }
+    // §3: o barril e o saco só na A e na B; a prateleira de potes nunca na moderna.
+    if (DE_DESPENSA.has(p.tipo) && (epoca === 'moderno' || padrao === 'rico')) c.foraDaArrumacao += 1
+    if (p.tipo === 'prateleiraDePotes' && epoca === 'moderno') c.foraDaArrumacao += 1
+    // O assento fora da mesa encosta ou olha o fogo de perto (C-16).
+    if (ehAssento(p) && !naMesa(k)) {
+      const encostado = p.tipo === 'banqueta' ? Math.min(...pol[k].map((q) => ateAFace(q, paredes))) <= COSTAS_ENCOSTADAS + EPS : costaNaParede(p, COSTAS_ENCOSTADAS)
+      const olhaOFogo = fogos.some((f) => {
+        const boca = meioDoLado(pecas[f], frenteDe(pecas[f]))
+        const d = Math.hypot(boca.x - centro.x, boca.y - centro.y)
+        const para = { x: (boca.x - centro.x) / (d || 1), y: (boca.y - centro.y) / (d || 1) }
+        return d <= OLHA_O_FOGO && frentes(p).some((fr) => fr.x * para.x + fr.y * para.y >= 0.5)
+      })
+      if (!encostado && !olhaOFogo) c.assentoSolto += 1
+    }
+    // Regra 12: coisa pequena não flutua.
+    if (barra(p) && area(p) <= AREA_PEQUENA) {
+      const maior = Math.min(...pecas.map((m, j) => (j !== k && barra(m) && area(m) > area(p) ? distancia([centro], pol[j]) : Number.POSITIVE_INFINITY)))
+      if (Math.min(maior, ateAFace(centro, paredes)) > PEQUENA_ATE + EPS) c.pequenaSolta += 1
+    }
+  })
+  // S5 da sala: a pessoa entra e chega a tudo.
+  const g = gradeDaSala(sala.mapa, sala.salaId)
+  if (g === null) throw new Error(`sem grade: ${caso.nome}`)
+  const chegada = contarChegada(g, pecas)
+  c.portaSemCaminho += chegada.portaSemCaminho
+  c.semChegada += chegada.semChegada
+  // (f) A posição válida, no mundo, como em `posicaoValida.test.ts`.
+  const comCorpo = paredes.filter((p) => p.door === null).map((p) => ({ x1: p.x1, y1: p.y1, x2: p.x2, y2: p.y2, meia: meiaDoCorpo(p, GRADE_DE_PROVA) }))
+  const dePorta = paredes.filter((p) => p.door !== null)
+  const firmes = pecas.filter(barra)
+  const ret = (p: PecaPosta): RetanguloGirado => ({ x: p.x, y: p.y, largura: p.largura, altura: p.altura, giro: p.giro })
+  for (const p of pecas.filter((q) => !ehMovelDoChao(q.tipo))) {
+    const outras = ehMovelDeCimaDaMesa(p.tipo) ? [] : firmes.filter((q) => q !== p).map(ret)
+    const r = posicaoValida(ret(p), { paredes: comCorpo, portas: dePorta, lado: GRADE_DE_PROVA, sala: sala.mapa.regions[0].points, outras })
+    if (!r.ok && r.motivo !== undefined) c[r.motivo] += 1
+  }
+  // `as`: Object.keys devolve string[]; `c` é um Contas literal, sem chave a mais.
+  const mudou = (Object.keys(c) as (keyof Contas)[]).filter((k) => c[k] !== foto[k]).map((k) => `${k}+${c[k] - foto[k]}`)
+  if (mudou.length > 0 && detalhes.length < 16) detalhes.push(`${caso.nome} ${arranjo.arrumacao ?? ''}: ${mudou.join(' ')}`)
+  return mudou.length
+}
+
+/** Cada semente, cozinha, época e riqueza: a sala de prova e o arranjo, com uma das variantes que servem. */
+function gerarCasos(): Caso[] {
+  const out: Caso[] = []
+  for (let s = 1; s <= SEMENTES; s += 1)
+    for (const [w, h] of SALAS)
+      for (const epoca of EPOCAS)
+        for (const padrao of PADROES) {
+          const nome = `s${s} ${w}x${h} ${epoca} ${padrao}`
+          const sala = salaDeProva({ nome, pontos: retangulo(w, h), portas: portasDaSemente(s, w, h) }, { material: 'madeira', thickness: ESPESSURAS[s % 3] })
+          const grade = gradeDaSala(sala.mapa, sala.salaId)
+          if (grade === null) throw new Error(`sem grade: ${nome}`)
+          const servem = variantesQueServem(grade, COZINHA, epoca, padrao)
+          const variante = servem[s % servem.length]?.id ?? 'base'
+          out.push({ sala, w, h, epoca, padrao, variante, nome: `${nome} ${variante}`, arranjo: arranjarNaSala(grade, COZINHA, { semente: s, epoca, padrao, variante }) })
+        }
+  return out
+}
+
+/** Os casos, uma vez só para os 3 `it` (4.800 arranjos). */
+let guardados: Caso[] | null = null
+const casos = (): Caso[] => (guardados ??= gerarCasos())
+
+/*
+ * A DENSIDADE (cozinha.md §6, no catálogo; contam as peças de chão, cada módulo de bancada e cada assento, não o que
+ * pende da parede nem o de cima da mesa): de C17 (Alturiak, a cozinha comprida de Dyson, 15 por 100, a mais vazia) a
+ * C19 (a cozinha em U da USDA, 43, a mais cheia). Na cozinha de 4x4: de 3 a 6 peças (a §6 diz "3 a 7").
+ */
+const PECAS_POR_100: readonly [number, number] = [15, 43]
+/** A barra de ganchos é coisa de parede (C-13): não conta. */
+const NAO_CONTAM: ReadonlySet<string> = new Set(['ganchoComCarne', 'pintura', 'tochaDeParede'])
+
+describe('a arrumação da cozinha (aceite de 20/12/2026)', () => {
+  it(`${SEMENTES} sementes x 4 cozinhas x 2 épocas x 3 riquezas: posição válida e as regras C da referência`, () => {
+    const c: Contas = { ...ZERO }
+    const detalhes: string[] = []
+    const comDefeito = new Set<number>()
+    for (const caso of casos()) {
+      const deste: Contas = { ...ZERO }
+      const seus: string[] = []
+      if (conferir(caso, deste, seus) === 0) continue
+      comDefeito.add(Number(caso.nome.slice(1, caso.nome.indexOf(' '))))
+      for (const k of Object.keys(c) as (keyof Contas)[]) c[k] += deste[k] // `as`: o mesmo Contas literal.
+      if (detalhes.length < 16) detalhes.push(...seus)
+    }
+    const mensagem = `${casos().length} cozinhas, sementes com defeito: ${comDefeito.size} | ${JSON.stringify(c)} | ${detalhes.join(' | ')}`
+    expect(c, mensagem).toEqual(ZERO)
+  }, 900_000)
+
+  it(`${SEMENTES} sementes x 4 cozinhas x 2 épocas x 3 riquezas: a densidade da referência e as 4 arrumações`, () => {
+    let fora = 0
+    const detalhes: string[] = []
+    const arrumacoes = new Set<string>()
+    for (const caso of casos()) {
+      if (caso.arranjo.arrumacao !== undefined) arrumacoes.add(caso.arranjo.arrumacao)
+      const casas = caso.w * caso.h
+      const pecas = caso.arranjo.pecas.filter((p) => !ehMovelDeCimaDaMesa(p.tipo) && !NAO_CONTAM.has(p.tipo))
+      const porCem = (pecas.length / casas) * 100
+      if (porCem >= PECAS_POR_100[0] - 1e-9 && porCem <= PECAS_POR_100[1] + 1e-9) continue
+      fora += 1
+      if (detalhes.length < 16) detalhes.push(`${caso.nome} ${caso.arranjo.arrumacao ?? ''}: ${pecas.length} peças (${porCem.toFixed(0)}/100)`)
+    }
+    const mensagem = `fora da régua ${fora} | arrumações: ${[...arrumacoes].join(', ')} | ${detalhes.join(' | ')}`
+    expect(fora, mensagem).toBe(0)
+    expect(arrumacoes.size, mensagem).toBe(4)
+  }, 900_000)
+
+  it(`${SEMENTES} sementes x 4 cozinhas x 2 épocas x 3 riquezas: o fogo e a água sempre (a pia; no medieval, o balde)`, () => {
+    const sem: string[] = []
+    const porTipo = new Map<string, number>()
+    for (const caso of casos()) {
+      const tipos = caso.arranjo.pecas.map((p) => p.tipo)
+      const falta = [...(tipos.some((t) => FOGOS.has(t)) ? [] : ['fogo']), ...(tipos.some((t) => ehAgua(caso.epoca, t)) ? [] : ['agua'])]
+      if (falta.length === 0) continue
+      sem.push(`${caso.nome} sem ${falta.join(' e ')}`)
+      const chave = `${caso.w}x${caso.h} ${caso.arranjo.arrumacao ?? 'velho'} ${falta.join('+')}`
+      porTipo.set(chave, (porTipo.get(chave) ?? 0) + 1)
+    }
+    const mensagem = `sem fogo ou água ${sem.length} | ${JSON.stringify(Object.fromEntries(porTipo))} | ${sem.slice(0, 24).join(' | ')}`
+    expect(sem, mensagem).toEqual([])
+  }, 900_000)
+})
