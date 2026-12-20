@@ -184,7 +184,12 @@ test('Mundo que muda: o mestre liga a Chave geral à Energia, a Bia puxa, o mest
   await mestre.getByLabel('Para', { exact: true }).hover()
   await expect(mestre.getByText(/O que muda vem de Energia Desligada/)).toBeVisible()
   if (PRINTS !== '') await mestre.screenshot({ path: resolve(PRINTS, 'programa-mestre-liga-1280.png') })
-  await mestre.getByLabel('Puxar de novo').scrollIntoViewIfNeeded()
+  // "Ao acionar" (19/12/2026) tem o próprio "Puxar de novo" (o radiogroup de "Mais opções"): a busca fica dentro da
+  // seção Muda o mundo, a <section> mais perto do "Muda o estado", e o campo dela é o select "Volta ao que era".
+  const mudaOMundo = estado.locator('xpath=ancestor::section[1]')
+  const deNovo = mudaOMundo.getByRole('combobox', { name: 'Puxar de novo', exact: true })
+  await expect(deNovo, 'o "Puxar de novo" da seção Muda o mundo começa em "Volta ao que era"').toHaveValue('volta')
+  await deNovo.scrollIntoViewIfNeeded()
   if (PRINTS !== '') await mestre.screenshot({ path: resolve(PRINTS, 'programa-mestre-ficha-rolada-1280.png') })
 
   // Vista VERMELHA: nada mudou ainda na tela da Bia.
