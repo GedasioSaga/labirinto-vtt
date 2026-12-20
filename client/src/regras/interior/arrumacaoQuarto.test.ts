@@ -1,0 +1,404 @@
+import { describe, expect, it } from 'vitest'
+import type { WallThicknessPreset } from '../../types/map'
+import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
+import { ehMovelDeCimaDaMesa, ehMovelDoChao } from '../../lib/doMobilia/catalogo'
+import { meiaDoCorpo, posicaoValida, type RetanguloGirado } from '../posicaoValida'
+import {
+  area, ateAFace, barra, cantos, contarChegada, costasDoDesenho, distancia, ehAssento, ehMesa, EPS, faixa, faixaAtras, frentes, meioDoLado,
+  type Poligono, type Ponto, pontoASegmento, portasDaSemente, separa,
+} from './aceiteNoMundo.testkit'
+import type { Arranjo } from './arranjo'
+import { arranjarNaSala } from './casaInteira'
+import type { PecaPosta } from './colocacao'
+import { gradeDaSala } from './gradeDaSala'
+import { QUARTO } from './modelos/casa'
+import { GRADE_DE_PROVA, retangulo, salaDeProva, type SalaDeProva } from './salasDeProva.fixture'
+import { variantesQueServem } from './variantes'
+
+/*
+ * O ACEITE DA ARRUMAÇÃO DO QUARTO (20/12/2026; o dono: objetos "em lugares estranhos, alguns parecem até ficar dentro
+ * da parede"; "quero que você tenha a referência, veja a referência, e saiba o que está fazendo"). As regras Q-1 a
+ * Q-13 de `docs/design/referencias-casas/quarto.md` §4 que se medem com as peças do catálogo de hoje, contadas no MUNDO
+ * (a pegada de verdade), em 200 sementes x 4 quartos (4x4, 5x4, 6x5 e 7x6: o mínimo do Casal com lareira, a ideal do
+ * quarto de criança, a ideal da base e a ideal da Câmara do nobre) x 2 épocas x 3 riquezas, paredes de 12/20/32 px, 1
+ * ou 2 portas, a base e as variantes arrumadas (Q1 Casal com lareira, Q3 Catre e baú, Q4 Câmara do nobre, Q6 Casal
+ * moderno):
+ *   (f)  a posição válida inteira (0 fora, 0 na parede, 0 no arco, 0 sobrepostas);
+ *   Q-1  a cabeceira a 0-0,1 da face de uma parede; o quarto tem cama;
+ *   Q-11 a cama centrada na parede da cabeceira (±0,25), ou no canto (um lado comprido a 0-0,1 de uma parede), ou o
+ *        par de camas com o meio centrado;
+ *   Q-2/Q-3 pelo menos um lado comprido com 0,75 casa livre (fora a faixa do criado-mudo, 0,6 na cabeceira);
+ *   Q-4  1 casa livre no pé (ou no pé do baú do pé);
+ *   Q-5  o criado-mudo colado na cama (0-0,1), na metade da cabeceira, de costas na parede;
+ *   Q-6  o baú no pé (a até 0,25 e centrado ±0,25), ao lado perto do pé, ou de costas numa parede;
+ *   Q-7  o móvel de guardar de costas na parede (0-0,1), fora da parede da cabeceira, com 0,75 livre na frente;
+ *   Q-8  nem a cama nem o móvel de guardar no arco da porta e na casa depois dele; o pé da cama a 1 casa da porta;
+ *   Q-10 o tapete a 0,5 das paredes, debaixo da cama ou no pé dela; nenhum no medieval pobre;
+ *   Q-13 o assento fora da mesa encosta (0-0,25), fica na beira da cama (0-0,5) ou olha a lareira; a boca livre;
+ *   o berço só no quarto de casal médio ou rico, encostado ou na beira da cama;
+ *   S5 da sala: toda porta chega às outras e toda peça tem uma casa vizinha alcançável; e nada pequeno solto.
+ * O 2º `it` mede a DENSIDADE da §6, as 4 arrumações e as 2 camas do quarto pobre grande; o 3º, a CAMA SEM GRUPO.
+ */
+
+const SEMENTES = 200
+const SALAS: readonly (readonly [number, number])[] = [
+  [4, 4],
+  [5, 4],
+  [6, 5],
+  [7, 6],
+]
+const EPOCAS: readonly Epoca[] = ['medieval', 'moderno']
+const PADROES: readonly PadraoDaZona[] = ['pobre', 'medio', 'rico']
+const ESPESSURAS: readonly WallThicknessPreset[] = ['thin', 'medium', 'thick']
+/** As variantes que a arrumação cobre; o Dormitório (Q2) e o Quarto de criança (Q5) ficam peça a peça. */
+const ARRUMADAS: ReadonlySet<string> = new Set(['base', 'casalComLareira', 'catreEBau', 'camaraDoNobre', 'casalModerno'])
+
+const CAMAS: ReadonlySet<string> = new Set(['catre', 'catreDesarrumado', 'camaDeTrapos', 'camaDeCaixotes', 'esteiraDePalha', 'beliche', 'camaDeCasal', 'camaDeDossel'])
+const CASAL: ReadonlySet<string> = new Set(['camaDeCasal', 'camaDeDossel'])
+const BAUS: ReadonlySet<string> = new Set(['bau', 'bauDeFerro', 'caixa', 'trouxaDeRoupa', 'cofre'])
+const GUARDAS: ReadonlySet<string> = new Set(['guardaRoupa', 'armario', 'armarioDeFerro', 'aparador'])
+const DE_PAREDE: ReadonlySet<string> = new Set([...GUARDAS, 'lavatorioComJarro', 'estanteDeLivros', 'lareira', 'lareiraDeCoifa', 'relogioDePe', 'troncos', 'escrivaninha'])
+const FOCOS: ReadonlySet<string> = new Set(['lareira', 'lareiraDeCoifa'])
+
+/** Q-1: a cabeceira a até isto da face. Q-11: o centro da cama a até isto do meio da parede. */
+const CABECEIRA_NA_PAREDE = 0.1
+const CENTRADA = 0.25
+/** Q-2 e Q-3: a passagem de um lado comprido; a faixa do criado-mudo (o fundo dele) fica de fora. */
+const LADO_LIVRE = 0.75
+const FAIXA_DO_CRIADO = 0.6
+/** Q-4: a passagem no pé. */
+const PE_LIVRE = 1
+/** Q-5: o criado-mudo colado. Q-6: o baú do pé. */
+const CRIADO_COLADO = 0.1
+const BAU_DO_PE = 0.25
+/** Q-7: as costas na face e a frente livre. */
+const COSTAS_NA_FACE = 0.1
+const FRENTE_DO_MOVEL = 0.75
+/** Q-8: o arco da porta (1 casa) e a casa depois dele; o pé da cama a até isto da porta. */
+const FRENTE_DA_PORTA = 2
+const PE_DA_PORTA = 1
+/** Q-10: o tapete longe da parede; no pé, a até isto da cama. */
+const TAPETE_DA_PAREDE = 0.5
+const TAPETE_DO_PE = 0.25
+/** Q-13: a coisa de beira de cama a até isto dela. */
+const BEIRA_DA_CAMA = 0.5
+/** A cadeira está na mesa a até isto; encostada, a até isto da parede. */
+const NA_MESA = 0.3
+const COSTAS_ENCOSTADAS = 0.25
+/** O assento que olha a lareira de perto é dela (S3 da sala). */
+const OLHA_O_FOGO = 3.5
+/** Regra 12: o centro da peça pequena a até isto de uma parede ou de um móvel maior. */
+const PEQUENA_ATE = 0.5
+const AREA_PEQUENA = 0.6
+/** O quarto pobre a partir disto (casas) tem 2 camas. */
+const QUARTO_GRANDE = 30
+
+interface Contas {
+  fora: number
+  cruza: number
+  parede: number
+  porta: number
+  sobre: number
+  semCama: number
+  cabeceiraSolta: number
+  camaForaDoLugar: number
+  ladoSemPassagem: number
+  peSemPassagem: number
+  criadoLonge: number
+  bauSolto: number
+  paredeSolta: number
+  guardaNaCabeceira: number
+  frenteTapada: number
+  naFrenteDaPorta: number
+  tapeteNaParede: number
+  tapeteSolto: number
+  tapeteNoPobre: number
+  bercoForaDoLugar: number
+  assentoSolto: number
+  bocaTapada: number
+  pequenaSolta: number
+  portaSemCaminho: number
+  semChegada: number
+}
+
+const ZERO: Contas = {
+  fora: 0, cruza: 0, parede: 0, porta: 0, sobre: 0, semCama: 0, cabeceiraSolta: 0, camaForaDoLugar: 0, ladoSemPassagem: 0, peSemPassagem: 0,
+  criadoLonge: 0, bauSolto: 0, paredeSolta: 0, guardaNaCabeceira: 0, frenteTapada: 0, naFrenteDaPorta: 0, tapeteNaParede: 0, tapeteSolto: 0,
+  tapeteNoPobre: 0, bercoForaDoLugar: 0, assentoSolto: 0, bocaTapada: 0, pequenaSolta: 0, portaSemCaminho: 0, semChegada: 0,
+}
+
+interface Caso {
+  readonly sala: SalaDeProva
+  readonly w: number
+  readonly h: number
+  readonly epoca: Epoca
+  readonly padrao: PadraoDaZona
+  readonly variante: string
+  readonly arranjo: Arranjo
+  readonly nome: string
+}
+
+/** A cama no mundo: o centro, as direções (da cabeceira, do pé e do lado), a meia largura e o meio comprimento. */
+interface Cama {
+  readonly k: number
+  readonly centro: Ponto
+  readonly cabeceira: Ponto
+  readonly pe: Ponto
+  readonly lado: Ponto
+  readonly meiaLargura: number
+  readonly meioComprido: number
+}
+
+function camaDe(p: PecaPosta, k: number): Cama {
+  const c = costasDoDesenho(p)
+  return {
+    k,
+    centro: { x: p.x / GRADE_DE_PROVA, y: p.y / GRADE_DE_PROVA },
+    cabeceira: c,
+    pe: { x: -c.x, y: -c.y },
+    lado: { x: -c.y, y: c.x },
+    meiaLargura: p.largura / GRADE_DE_PROVA / 2,
+    meioComprido: p.altura / GRADE_DE_PROVA / 2,
+  }
+}
+
+const projecao = (p: Ponto, origem: Ponto, eixo: Ponto): number => (p.x - origem.x) * eixo.x + (p.y - origem.y) * eixo.y
+const centroDe = (p: PecaPosta): Ponto => ({ x: p.x / GRADE_DE_PROVA, y: p.y / GRADE_DE_PROVA })
+
+/** Conta os defeitos de um arranjo no quarto; devolve quantas contas mudaram. */
+function conferir(caso: Caso, c: Contas, detalhes: string[]): number {
+  const foto = { ...c }
+  const { sala, w, h, epoca, padrao, arranjo } = caso
+  const paredes = sala.mapa.walls
+  const pecas = arranjo.pecas
+  const pol = pecas.map(cantos)
+  const x0 = Math.min(...sala.mapa.regions[0].points.map((q) => q.x)) / GRADE_DE_PROVA
+  const y0 = Math.min(...sala.mapa.regions[0].points.map((q) => q.y)) / GRADE_DE_PROVA
+  const naSala = (q: Ponto): boolean => q.x >= x0 - EPS && q.x <= x0 + w + EPS && q.y >= y0 - EPS && q.y <= y0 + h + EPS && ateAFace(q, paredes) >= -EPS
+  /** A faixa está dentro do quarto e nenhum móvel que barra (fora os `menos`) a pisa. */
+  const livre = (f: Poligono, menos: readonly number[] = []): boolean => f.every(naSala) && pecas.every((o, j) => menos.includes(j) || !barra(o) || separa(f, pol[j]))
+  const costaNaParede = (p: PecaPosta, ate: number): boolean => ateAFace(meioDoLado(p, costasDoDesenho(p)), paredes) <= ate + EPS
+  const naMesa = (k: number): boolean => pecas.some((m, j) => ehMesa(m) && distancia(pol[k], pol[j]) >= -EPS && distancia(pol[k], pol[j]) <= NA_MESA + EPS)
+  const camas = pecas.flatMap((p, k) => (CAMAS.has(p.tipo) ? [camaDe(p, k)] : []))
+  if (camas.length === 0) c.semCama += 1
+  const meioDaParede = (q: Ponto, dir: Ponto): number => (Math.abs(dir.y) > Math.abs(dir.x) ? Math.abs(q.x - (x0 + w / 2)) : Math.abs(q.y - (y0 + h / 2)))
+  // As portas: o arco e a casa depois dele, para dentro do quarto (Q-8).
+  const meio = { x: x0 + w / 2, y: y0 + h / 2 }
+  const portas = paredes.filter((p) => p.door !== null).map((p) => {
+    const a = { x: p.x1 / GRADE_DE_PROVA, y: p.y1 / GRADE_DE_PROVA }
+    const b = { x: p.x2 / GRADE_DE_PROVA, y: p.y2 / GRADE_DE_PROVA }
+    const n = Math.hypot(b.x - a.x, b.y - a.y) || 1
+    const eixo = { x: (b.x - a.x) / n, y: (b.y - a.y) / n }
+    let normal = { x: -eixo.y, y: eixo.x }
+    if (projecao(meio, a, normal) < 0) normal = { x: -normal.x, y: -normal.y }
+    return { a, b, frente: faixa(a, eixo, EPS, n - EPS, normal, EPS, FRENTE_DA_PORTA - EPS) }
+  })
+  for (const cama of camas) {
+    const p = pecas[cama.k]
+    const cabeceira = meioDoLado(p, cama.cabeceira)
+    // Q-1: a cabeceira na parede.
+    if (ateAFace(cabeceira, paredes) > CABECEIRA_NA_PAREDE + EPS) c.cabeceiraSolta += 1
+    // Q-11: centrada, no canto (um lado comprido na parede) ou o par de camas centrado.
+    const ladoNaParede = [1, -1].some((s) => ateAFace({ x: cama.centro.x + cama.lado.x * s * cama.meiaLargura, y: cama.centro.y + cama.lado.y * s * cama.meiaLargura }, paredes) <= CABECEIRA_NA_PAREDE + EPS)
+    const centrada = meioDaParede(cabeceira, cama.cabeceira) <= CENTRADA + EPS
+    const par = camas.some((o) => o !== cama && o.cabeceira.x * cama.cabeceira.x + o.cabeceira.y * cama.cabeceira.y > 0.9 && meioDaParede({ x: (o.centro.x + cama.centro.x) / 2, y: (o.centro.y + cama.centro.y) / 2 }, cama.cabeceira) <= CENTRADA + EPS)
+    if (!ladoNaParede && !centrada && !par) c.camaForaDoLugar += 1
+    // Q-2 e Q-3: um lado comprido com passagem, fora a faixa do criado-mudo na cabeceira.
+    const lados = [1, -1].map((s) =>
+      faixa(cama.centro, cama.pe, -cama.meioComprido + FAIXA_DO_CRIADO + EPS, cama.meioComprido - EPS, { x: cama.lado.x * s, y: cama.lado.y * s }, cama.meiaLargura + EPS, cama.meiaLargura + LADO_LIVRE - EPS),
+    )
+    if (!lados.some((f) => livre(f, [cama.k]))) c.ladoSemPassagem += 1
+    // Q-4: o pé livre (depois do baú do pé, se houver).
+    let alem = 0
+    const doPe: number[] = []
+    pecas.forEach((o, j) => {
+      if (!BAUS.has(o.tipo) || distancia(pol[j], pol[cama.k]) > BAU_DO_PE + EPS || projecao(centroDe(o), cama.centro, cama.pe) <= cama.meioComprido) return
+      doPe.push(j)
+      alem = Math.max(alem, ...pol[j].map((q) => projecao(q, cama.centro, cama.pe) - cama.meioComprido))
+    })
+    const pe = faixa(cama.centro, cama.lado, -cama.meiaLargura + EPS, cama.meiaLargura - EPS, cama.pe, cama.meioComprido + alem + EPS, cama.meioComprido + alem + PE_LIVRE - EPS)
+    if (!livre(pe, [cama.k, ...doPe])) c.peSemPassagem += 1
+    // Q-8: a cama fora da frente da porta, e o pé a 1 casa dela.
+    const meioDoPe = meioDoLado(p, cama.pe)
+    if (portas.some((d) => !separa(d.frente, pol[cama.k]) || pontoASegmento(meioDoPe, d.a, d.b) < PE_DA_PORTA - EPS)) c.naFrenteDaPorta += 1
+  }
+  pecas.forEach((p, k) => {
+    const centro = centroDe(p)
+    // Q-5: o criado-mudo colado na cabeceira, de costas na parede.
+    if (p.tipo === 'criadoMudo') {
+      const colado = camas.some((cama) => distancia(pol[k], pol[cama.k]) >= -EPS && distancia(pol[k], pol[cama.k]) <= CRIADO_COLADO + EPS && projecao(centro, cama.centro, cama.pe) < 0)
+      if (!colado || !costaNaParede(p, COSTAS_NA_FACE)) c.criadoLonge += 1
+    }
+    // Q-6: o baú no pé (centrado), ao lado perto do pé, ou encostado.
+    if (BAUS.has(p.tipo)) {
+      const daCama = camas.find((cama) => distancia(pol[k], pol[cama.k]) >= -EPS && distancia(pol[k], pol[cama.k]) <= BAU_DO_PE + EPS)
+      const noPe = daCama !== undefined && projecao(centro, daCama.centro, daCama.pe) > daCama.meioComprido && Math.abs(projecao(centro, daCama.centro, daCama.lado)) <= BAU_DO_PE + EPS
+      const aoLado = daCama !== undefined && projecao(centro, daCama.centro, daCama.pe) > 0 && projecao(centro, daCama.centro, daCama.pe) <= daCama.meioComprido
+      if (!noPe && !aoLado && !costaNaParede(p, COSTAS_NA_FACE)) c.bauSolto += 1
+    }
+    // Q-7: o móvel de parede encosta; o de guardar fora da parede da cabeceira e com a frente livre.
+    if (DE_PAREDE.has(p.tipo) && !costaNaParede(p, COSTAS_NA_FACE)) c.paredeSolta += 1
+    if (GUARDAS.has(p.tipo)) {
+      const costas = costasDoDesenho(p)
+      if (costaNaParede(p, COSTAS_NA_FACE) && camas.some((cama) => cama.cabeceira.x * costas.x + cama.cabeceira.y * costas.y > 0.9 && costaNaParede(pecas[cama.k], CABECEIRA_NA_PAREDE))) c.guardaNaCabeceira += 1
+      if (!livre(faixaAtras(p, { x: -costas.x, y: -costas.y }, FRENTE_DO_MOVEL), [k])) c.frenteTapada += 1
+      if (portas.some((d) => !separa(d.frente, pol[k]))) c.naFrenteDaPorta += 1
+    }
+    // Q-10: o tapete longe da parede, debaixo da cama ou no pé dela; nenhum no medieval pobre.
+    if (ehMovelDoChao(p.tipo) && p.tipo.startsWith('tapete')) {
+      if (epoca === 'medieval' && padrao === 'pobre') c.tapeteNoPobre += 1
+      if (Math.min(...pol[k].map((q) => ateAFace(q, paredes))) < TAPETE_DA_PAREDE - EPS) c.tapeteNaParede += 1
+      if (!camas.some((cama) => !separa(pol[k], pol[cama.k]) || (distancia(pol[k], pol[cama.k]) <= TAPETE_DO_PE + EPS && projecao(centro, cama.centro, cama.pe) > cama.meioComprido))) c.tapeteSolto += 1
+    }
+    // O berço só no quarto de casal médio ou rico, encostado ou na beira da cama de casal.
+    if (p.tipo === 'berco') {
+      const casal = camas.filter((cama) => CASAL.has(pecas[cama.k].tipo))
+      if (padrao === 'pobre' || casal.length === 0 || !(costaNaParede(p, COSTAS_NA_FACE) || casal.some((cama) => distancia(pol[k], pol[cama.k]) <= BEIRA_DA_CAMA + EPS))) c.bercoForaDoLugar += 1
+    }
+    // Q-13: o assento fora da mesa encosta, fica na beira da cama ou olha a lareira.
+    if (ehAssento(p) && !naMesa(k)) {
+      const encostado = p.tipo === 'banqueta' ? Math.min(...pol[k].map((q) => ateAFace(q, paredes))) <= COSTAS_ENCOSTADAS + EPS : costaNaParede(p, COSTAS_ENCOSTADAS)
+      const naBeira = camas.some((cama) => distancia(pol[k], pol[cama.k]) <= BEIRA_DA_CAMA + EPS)
+      const olhaOFogo = pecas.some((f) => {
+        if (!FOCOS.has(f.tipo)) return false
+        const cf = costasDoDesenho(f)
+        const boca = meioDoLado(f, { x: -cf.x, y: -cf.y })
+        const d = Math.hypot(boca.x - centro.x, boca.y - centro.y)
+        const para = { x: (boca.x - centro.x) / (d || 1), y: (boca.y - centro.y) / (d || 1) }
+        return d <= OLHA_O_FOGO && frentes(p).some((fr) => fr.x * para.x + fr.y * para.y >= 0.5)
+      })
+      if (!encostado && !naBeira && !olhaOFogo) c.assentoSolto += 1
+    }
+    // A boca da lareira livre (1 casa).
+    if (FOCOS.has(p.tipo)) {
+      const cf = costasDoDesenho(p)
+      if (pecas.some((o, j) => j !== k && barra(o) && !separa(faixaAtras(p, { x: -cf.x, y: -cf.y }), pol[j]))) c.bocaTapada += 1
+    }
+    // Regra 12: coisa pequena não flutua.
+    if (barra(p) && area(p) <= AREA_PEQUENA) {
+      const maior = Math.min(...pecas.map((m, j) => (j !== k && barra(m) && area(m) > area(p) ? distancia([centro], pol[j]) : Number.POSITIVE_INFINITY)))
+      if (Math.min(maior, ateAFace(centro, paredes)) > PEQUENA_ATE + EPS) c.pequenaSolta += 1
+    }
+  })
+  // S5 da sala: a pessoa entra e chega a tudo.
+  const g = gradeDaSala(sala.mapa, sala.salaId)
+  if (g === null) throw new Error(`sem grade: ${caso.nome}`)
+  const chegada = contarChegada(g, pecas)
+  c.portaSemCaminho += chegada.portaSemCaminho
+  c.semChegada += chegada.semChegada
+  // (f) A posição válida, no mundo, como em `posicaoValida.test.ts`.
+  const comCorpo = paredes.filter((p) => p.door === null).map((p) => ({ x1: p.x1, y1: p.y1, x2: p.x2, y2: p.y2, meia: meiaDoCorpo(p, GRADE_DE_PROVA) }))
+  const dePorta = paredes.filter((p) => p.door !== null)
+  const firmes = pecas.filter(barra)
+  const ret = (p: PecaPosta): RetanguloGirado => ({ x: p.x, y: p.y, largura: p.largura, altura: p.altura, giro: p.giro })
+  for (const p of pecas.filter((q) => !ehMovelDoChao(q.tipo))) {
+    const outras = ehMovelDeCimaDaMesa(p.tipo) ? [] : firmes.filter((q) => q !== p).map(ret)
+    const r = posicaoValida(ret(p), { paredes: comCorpo, portas: dePorta, lado: GRADE_DE_PROVA, sala: sala.mapa.regions[0].points, outras })
+    if (!r.ok && r.motivo !== undefined) c[r.motivo] += 1
+  }
+  // `as`: Object.keys devolve string[]; `c` é um Contas literal, sem chave a mais.
+  const mudou = (Object.keys(c) as (keyof Contas)[]).filter((k) => c[k] !== foto[k]).map((k) => `${k}+${c[k] - foto[k]}`)
+  if (mudou.length > 0 && detalhes.length < 16) detalhes.push(`${caso.nome} ${arranjo.arrumacao ?? ''}: ${mudou.join(' ')}`)
+  return mudou.length
+}
+
+/** Cada semente, quarto, época e riqueza: a sala de prova e o arranjo, com uma das variantes arrumadas que servem. */
+function gerarCasos(): Caso[] {
+  const out: Caso[] = []
+  for (let s = 1; s <= SEMENTES; s += 1)
+    for (const [w, h] of SALAS)
+      for (const epoca of EPOCAS)
+        for (const padrao of PADROES) {
+          const nome = `s${s} ${w}x${h} ${epoca} ${padrao}`
+          const sala = salaDeProva({ nome, pontos: retangulo(w, h), portas: portasDaSemente(s, w, h) }, { material: 'madeira', thickness: ESPESSURAS[s % 3] })
+          const grade = gradeDaSala(sala.mapa, sala.salaId)
+          if (grade === null) throw new Error(`sem grade: ${nome}`)
+          const servem = variantesQueServem(grade, QUARTO, epoca, padrao).filter((v) => ARRUMADAS.has(v.id))
+          const variante = servem[s % servem.length]?.id ?? 'base'
+          out.push({ sala, w, h, epoca, padrao, variante, nome: `${nome} ${variante}`, arranjo: arranjarNaSala(grade, QUARTO, { semente: s, epoca, padrao, variante }) })
+        }
+  return out
+}
+
+/** Os casos, uma vez só para os 3 `it` (4.800 arranjos). */
+let guardados: Caso[] | null = null
+const casos = (): Caso[] => (guardados ??= gerarCasos())
+
+/*
+ * A DENSIDADE (quarto.md §6, no catálogo; as peças contam o que fica no chão, o tapete inclusive, e não o que pende da
+ * parede nem o de cima da mesa): o piso é Q28 (Alturiak, o quarto rico de Dyson, ~12 por 100 no catálogo, o mais
+ * vazio); o teto é Q24 (a planta da USDA, 36, o mais cheio fora o dormitório) + 1 peça nas 25 casas do quarto de 5x5
+ * (o erro da contagem a olho, ~10%) = 40. No quarto de 4x4: de 2 a 6 peças (a §6 diz "4 a 6").
+ */
+const PECAS_POR_100: readonly [number, number] = [12, 40]
+const NAO_CONTAM: ReadonlySet<string> = new Set(['pintura', 'tapecariaDeParede', 'tochaDeParede'])
+
+/** A cama tem o grupo: o criado-mudo colado na cabeceira ou o baú no pé (ou ao lado, perto do pé). */
+function camaComGrupo(caso: Caso, k: number): boolean {
+  const pecas = caso.arranjo.pecas
+  const pol = pecas.map(cantos)
+  const cama = camaDe(pecas[k], k)
+  return pecas.some((p, j) => {
+    const d = distancia(pol[j], pol[k])
+    if (d < -EPS) return false
+    const ao = projecao(centroDe(p), cama.centro, cama.pe)
+    if (p.tipo === 'criadoMudo') return d <= CRIADO_COLADO + EPS && ao < 0
+    return BAUS.has(p.tipo) && d <= BAU_DO_PE + EPS && ao > 0
+  })
+}
+
+describe('a arrumação do quarto (aceite de 20/12/2026)', () => {
+  it(`${SEMENTES} sementes x 4 quartos x 2 épocas x 3 riquezas: posição válida e as regras Q da referência`, () => {
+    const c: Contas = { ...ZERO }
+    const detalhes: string[] = []
+    const comDefeito = new Set<number>()
+    for (const caso of casos()) if (conferir(caso, c, detalhes) > 0) comDefeito.add(Number(caso.nome.slice(1, caso.nome.indexOf(' '))))
+    const mensagem = `${casos().length} quartos, sementes com defeito: ${comDefeito.size} | ${JSON.stringify(c)} | ${detalhes.join(' | ')}`
+    expect(c, mensagem).toEqual(ZERO)
+  }, 900_000)
+
+  it(`${SEMENTES} sementes x 4 quartos x 2 épocas x 3 riquezas: a densidade da referência, as 4 arrumações e as 2 camas do pobre`, () => {
+    const fora = { pecas: 0, camasDoPobre: 0, camasDemais: 0 }
+    const detalhes: string[] = []
+    const arrumacoes = new Set<string>()
+    for (const caso of casos()) {
+      if (caso.arranjo.arrumacao !== undefined) arrumacoes.add(caso.arranjo.arrumacao)
+      const area = caso.w * caso.h
+      const pecas = caso.arranjo.pecas.filter((p) => !ehMovelDeCimaDaMesa(p.tipo) && !NAO_CONTAM.has(p.tipo))
+      const porCem = (pecas.length / area) * 100
+      const camas = caso.arranjo.pecas.filter((p) => CAMAS.has(p.tipo)).length
+      const falhas: string[] = []
+      if (porCem < PECAS_POR_100[0] - 1e-9 || porCem > PECAS_POR_100[1] + 1e-9) {
+        fora.pecas += 1
+        falhas.push(`${pecas.length} peças (${porCem.toFixed(0)}/100)`)
+      }
+      if (caso.padrao === 'pobre' && area >= QUARTO_GRANDE && camas !== 2) {
+        fora.camasDoPobre += 1
+        falhas.push(`${camas} camas no pobre grande`)
+      }
+      if (camas > 2) {
+        fora.camasDemais += 1
+        falhas.push(`${camas} camas`)
+      }
+      if (falhas.length > 0 && detalhes.length < 16) detalhes.push(`${caso.nome} ${caso.arranjo.arrumacao ?? ''}: ${falhas.join(' ')}`)
+    }
+    const mensagem = `${JSON.stringify(fora)} | arrumações: ${[...arrumacoes].join(', ')} | ${detalhes.join(' | ')}`
+    expect(fora, mensagem).toEqual({ pecas: 0, camasDoPobre: 0, camasDemais: 0 })
+    expect(arrumacoes.size, mensagem).toBe(4)
+  }, 900_000)
+
+  it(`${SEMENTES} sementes x 4 quartos x 2 épocas x 3 riquezas: a cama sempre com o criado-mudo ou o baú no pé`, () => {
+    const sem: string[] = []
+    const porTipo = new Map<string, number>()
+    for (const caso of casos()) {
+      caso.arranjo.pecas.forEach((p, k) => {
+        if (!CAMAS.has(p.tipo) || camaComGrupo(caso, k)) return
+        sem.push(caso.nome)
+        const chave = `${caso.w}x${caso.h} ${caso.arranjo.arrumacao ?? 'velho'} ${caso.padrao}`
+        porTipo.set(chave, (porTipo.get(chave) ?? 0) + 1)
+      })
+    }
+    const mensagem = `sem grupo ${sem.length} | ${JSON.stringify(Object.fromEntries(porTipo))} | ${sem.slice(0, 24).join(' | ')}`
+    expect(sem, mensagem).toEqual([])
+  }, 900_000)
+})
