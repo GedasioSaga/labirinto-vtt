@@ -1,6 +1,6 @@
 # 10. Plano do esgoto abandonado: engrenagens primeiro, água depois
 
-19/12/2026. Versão 1 das 22h26 às 22h39 (commit `34649b2de`); **versão 2 das 22h41 às 22h50** (hora do `date`), por 3 ordens novas do dono. Análise e plano do Fable 5.2; o Opus constrói, o Fable confere. Só leitura: nada do app, das pastas `fatia/` e `grande/` nem do montador foi mudado. Substitui as seções 2, 3, 5 e 7 do `08-plano-da-expansao.md`; o diagnóstico (seção 1) e o checklist (seção 6) do 08 continuam. **PALPITE** = não medido nem lido no repo. Toda duração traz "conta" ou PALPITE.
+19/12/2026. Versão 1 das 22h26 às 22h39 (commit `34649b2de`); **versão 2 das 22h41 às 22h49** (hora do `date`), por 3 ordens novas do dono. Análise e plano do Fable 5.2; o Opus constrói, o Fable confere. Só leitura: nada do app, das pastas `fatia/` e `grande/` nem do montador foi mudado. Substitui as seções 2, 3, 5 e 7 do `08-plano-da-expansao.md`; o diagnóstico (seção 1) e o checklist (seção 6) do 08 continuam. **PALPITE** = não medido nem lido no repo. Toda duração traz "conta" ou PALPITE.
 
 ## Resumo (para ler ao dono)
 
