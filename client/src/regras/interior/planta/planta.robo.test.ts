@@ -328,3 +328,21 @@ it(`robô das plantas: Casa de família, ${SEMENTES} sementes x 3 tamanhos x 3 r
   }
   // P5.1: 200 sementes levam cerca de 920 s (8 tentativas e o encolher que cresce de novo); era 600 s.
 }, 1_200_000)
+
+/**
+ * A SEMENTE 180 (20/12/2026): o robô acima, com 200 sementes, achou 1 casa da 31x15 rica moderna com 3 plantas na 1ª
+ * chamada (a meta é 4, `PLANTAS_NA_31X15`). Medido nas 200 sementes dessa combinação: 3 plantas em 1, 4 em 14, 5 em 59,
+ * 6 em 126 (a casa de 400 casas para cima só tem o hall central: 2 espelhos x 3 sementes = 6 candidatas no máximo).
+ * Este caso roda em menos de 1 s, sozinho com `-t "semente 180"`.
+ */
+it('a semente 180 da 31x15 rica moderna dá pelo menos 4 plantas na 1ª chamada', () => {
+  const c = casa('31x15', 31, 15, { lado: 'sul', pos: 15 }, 'moderno', 'rico')
+  const programa = programaDaCasa('familia', c.epoca, c.padrao, c.W * c.H)
+  if (programa === null) throw new Error('sem programa: 31x15 rica moderna')
+  const { candidatas } = candidatasDaCasa(c.grade, { entrada: c.entrada, programa, vez: 180 })
+  const falhas = novasFalhas()
+  for (const p of candidatas) conferir(c, p, falhas)
+  expect(falhas).toEqual(novasFalhas())
+  expect(candidatas.length).toBeGreaterThanOrEqual(PLANTAS_NA_31X15)
+  expect(escolherDiferentes(candidatas, OPCOES).length).toBeGreaterThanOrEqual(PLANTAS_NA_31X15)
+}, 60_000)
