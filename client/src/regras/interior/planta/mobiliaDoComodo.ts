@@ -54,6 +54,20 @@ const TROCA_DE_VARIANTE: ReadonlySet<UsoDoComodo> = new Set<UsoDoComodo>(['salaD
 const VARIANTES_POR_COMODO = 3
 /** A pegada encolhida para a conta das casas, em casas (a do robô). */
 const RECUO = 0.05
+/**
+ * As arrumações das referências desligadas (`arrumacoes.ts`): elas não leem as peças de apoio nem a quantidade Pouca,
+ * então a 2ª e a 3ª tentativa do cômodo fora da régua vão peça a peça (20/12/2026: com elas, o robô dos móveis caiu de
+ * 96,6% para 92,3% dos cômodos na régua). A 1ª tentativa segue com a arrumação, que fica quando está na régua.
+ */
+const SEM_ARRUMACAO: Partial<OpcoesDoArranjo> = {
+  salaDeEstar: { ligado: false },
+  quarto: { ligado: false },
+  cozinha: { ligado: false },
+  banheiro: { ligado: false },
+  loja: { ligado: false },
+  adega: { ligado: false },
+  oficina: { ligado: false },
+}
 
 /** As casas do cômodo cobertas por móvel que barra (o de chão não conta). */
 export function casasComMovel(g: GradeDaSala, pecas: readonly PecaPosta[]): Set<number> {
@@ -147,12 +161,12 @@ export function mobiliarOComodo(recorte: GradeDaSala, modelo: ModeloDeInterior, 
     if (guardar(primeira)) break
     if (primeira.densidade < regua.minima) {
       const falta = Math.ceil(REGUA_DA_DENSIDADE.alvoDoApoio * area) - Math.round(primeira.densidade * area)
-      if (guardar(tentar(comAsPecas(modelo, daPlanta, pecasComApoio({ ...daPlanta, pecas: comMesa.pecas }, comodo.uso, falta), comMesa.principal), daPlanta))) break
+      if (guardar(tentar(comAsPecas(modelo, daPlanta, pecasComApoio({ ...daPlanta, pecas: comMesa.pecas }, comodo.uso, falta), comMesa.principal), daPlanta, SEM_ARRUMACAO))) break
     } else if (primeira.densidade > regua.maxima) {
-      if (guardar(tentar(m, daPlanta, { quantidade: 'pouca' }))) break
+      if (guardar(tentar(m, daPlanta, { ...SEM_ARRUMACAO, quantidade: 'pouca' }))) break
       // Ainda cheio (o quarto de 4x5 com a lareira e as poltronas): só a principal e as obrigatórias, na quantidade pouca.
       const essenciais = comMesa.pecas.filter((p) => p.obrigatoria || p.id === comMesa.principal)
-      if (essenciais.length < comMesa.pecas.length && guardar(tentar(comAsPecas(modelo, daPlanta, essenciais, comMesa.principal), daPlanta, { quantidade: 'pouca' }))) break
+      if (essenciais.length < comMesa.pecas.length && guardar(tentar(comAsPecas(modelo, daPlanta, essenciais, comMesa.principal), daPlanta, { ...SEM_ARRUMACAO, quantidade: 'pouca' }))) break
     }
   }
   const escolhida: Tentativa = melhor ?? tentar(modelo, varianteDoModelo(modelo, comodo.variante))
