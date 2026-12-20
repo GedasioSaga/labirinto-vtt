@@ -37,11 +37,18 @@ const DA_PARTE_1: ReadonlyArray<readonly [TipoMobilia, PapelDoUso, number | unde
   ['balcaoDeTaverna', 'balcao', 3],
 ]
 
+/** Os que entraram depois da parte 1: os móveis de imagem da taverna, lote 1 (20/12/2026). */
+const DEPOIS_DA_PARTE_1: ReadonlyArray<readonly [TipoMobilia, PapelDoUso, number | undefined]> = [
+  ['bancoDeEncosto', 'assento', 2],
+  ['mesaRedondaDeSeis', 'mesa', 6],
+]
+
 describe('a tabela de uso (C1)', () => {
-  it('tem exatamente os 28 tipos da parte 1, com o papel e os lugares da lista e uma frente de lados válidos', () => {
+  it('tem exatamente os 28 tipos da parte 1 e os que vieram depois, com o papel e os lugares da lista e uma frente de lados válidos', () => {
     expect(DA_PARTE_1).toHaveLength(28)
-    expect(Object.keys(USO_DO_OBJETO).sort()).toEqual(DA_PARTE_1.map(([tipo]) => tipo).sort())
-    for (const [tipo, papel, lugares] of DA_PARTE_1) {
+    const todos = [...DA_PARTE_1, ...DEPOIS_DA_PARTE_1]
+    expect(Object.keys(USO_DO_OBJETO).sort()).toEqual(todos.map(([tipo]) => tipo).sort())
+    for (const [tipo, papel, lugares] of todos) {
       const uso = usoDoObjeto(tipo)
       expect(uso?.papel, tipo).toBe(papel)
       expect(uso?.lugares, tipo).toBe(lugares)

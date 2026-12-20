@@ -12,6 +12,7 @@ import { normalizarVersaoDoMovel } from '../../lib/mobilia/versoes'
 import { CURVE_EPSILON_PX, curvaForTurnDegrees, turnDegreesForCurva } from '../../lib/stairCurve'
 import { LUGARES_DE_MATERIAL, materialMaisPerto, type OpcaoDeMaterial } from '../../texturas/meioTermo/materiais'
 import { GRADE_DE_REFERENCIA, montarCena, temTextura, type DesenhoDoMovel, type ParteDoMovel } from '../../texturas/meioTermo/moveis'
+import { ehMovelDeImagem } from '../../lib/mobilia/moveisDeImagem'
 import { perfilDoTresQuartos, pintaOGiroNaTresQuartos, subidaDoPontoNaTresQuartos } from '../../texturas/meioTermo/moveis/tresQuartos'
 import { pivoNoObjeto } from '../../lib/mobilia/animadores'
 import { G } from '../../texturas/meioTermo/moveis/contexto'
@@ -190,7 +191,8 @@ function sementeDoTexto(texto: string): number {
 /** A chave da imagem do móvel, ou `null` se o tipo ainda não tem desenho com textura. */
 export function chaveDoMovel(prop: MovelParaImagem, cameraScale: number, rendererResolution: number, vista?: 'tres-quartos', parte?: ParteDoMovel): ChaveDoMovel | null {
   const tipo = prop.mobilia
-  if (!temTextura(tipo)) return null
+  // O móvel de imagem (20/12/2026) não tem desenho por código: sem o PNG pronto (`chaveDeImagem.ts`), sai o de linhas.
+  if (!temTextura(tipo) || ehMovelDeImagem(tipo)) return null
   const giro = giroDaImagem(prop)
   const jeitos = JEITOS_PELO_ID[tipo]
   const semSemente = {

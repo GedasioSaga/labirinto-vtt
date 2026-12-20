@@ -300,6 +300,13 @@ export const GRUPO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, IdDoGrupoDeOb
   churrasqueira: 'tavernaEFesta',
   harpa: 'tavernaEFesta',
   tambores: 'tavernaEFesta',
+  // Os móveis de imagem da taverna, lote 1 (20/12/2026, `lib/mobilia/moveisDeImagem.ts`).
+  prateleiraDeGarrafas: 'tavernaEFesta',
+  bancoDeEncosto: 'tavernaEFesta',
+  barrilNoCavalete: 'tavernaEFesta',
+  lareiraDeCoifa: 'tavernaEFesta',
+  lareiraCentral: 'tavernaEFesta',
+  mesaRedondaDeSeis: 'tavernaEFesta',
   // Descanso e brincadeira (14/11/2026): o lote L11, da rede de dormir à gangorra, o L12, do escorregador ao pebolim, e
   // a arquibancada de torneio e a liça de justa, do L13. O balanço, a mesa de jogo, o ringue, a mesa de sinuca e a tina
   // de madeira, os parentes, continuam onde estavam.

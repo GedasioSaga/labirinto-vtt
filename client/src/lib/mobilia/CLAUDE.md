@@ -81,6 +81,21 @@ Pedido do mestre: "mesmo tendo coisa modernas eu posso querer usar algo moderno 
   variantes (teste 3 de `arranjo.test.ts`); fica para quem cuidar das receitas.
 - Teste: `epocaDoObjeto.test.ts` (toda peça do painel tem linha, nenhum grupo declarado fica vazio, o filtro só esconde).
 
+## `moveisDeImagem.ts`: móvel que é um PNG pronto do estúdio (20/12/2026)
+Lote 1 da taverna (aprovado pelo dono em 20/12): prateleira de garrafas, banco de encosto alto, barril no cavalete,
+lareira de coifa, lareira central e mesa redonda de seis. A arte é do estúdio (`~/jogos/texturas-labirinto/exportado/`,
+128 px por casa, margem de 0,125 casa, pivô no meio, cor pintada); o app só encaixa e não tinge.
+- `MOVEIS_DE_IMAGEM`: o arquivo, `casasDaImagem` (a lareira central é 2 x 2 de pegada e 3 x 3 de imagem), `encosta`
+  (`norte` nos quatro de parede) e `onde` (parede, chão ou mesa). `ehMovelDeImagem(tipo)` diz quem é.
+- O PNG mora em `texturas/moveisDeImagem/imagens/<tipo>.png` (vai no bundle pelo `import.meta.glob`, como as paredes),
+  com a licença em `CREDITOS.md`. O desenho sai por `pixi/moveis/chaveDeImagem.ts` em qualquer estilo de mapa.
+- Para acrescentar um: o tipo em `tipos.ts`, a ficha e o lugar em `pecasNovas.ts`, as 4 coisas da PARTE-3 abaixo, a
+  linha aqui, o PNG e a linha do `CREDITOS.md`. O tsc ainda cobra uma linha `semDesenhoPorCodigo` no montador e um
+  perfil `derivado` na 3/4 do Meio-Termo (as tabelas cobrem todo tipo) e a linha vazia em `LUGARES_DE_MATERIAL`.
+- Os geradores de interior (`regras/interior/`) e a Casa inteira ainda NÃO usam estes 6.
+- Teste: `texturas/moveisDeImagem/moveisDeImagem.test.ts` (pegada, encosta, 3 x 3 da lareira central, paleta e busca,
+  e o PNG pintado não vazio no tamanho certo, com a sombra). As contas do menu e da caracterização pulam ou contam os 6.
+
 ## `usoDoObjeto.ts` (Cidade viva, C1, 17/12/2026)
 - `USO_DO_OBJETO` e `usoDoObjeto(tipo)`: o papel (assento com `lugares`, mesa ou balcão) e a `frente` (`LadoDoObjeto`, sem giro; sul = beira de baixo) dos 28 tipos da parte 1. Mesa e balcão com assento desenhado levam `lugares`.
 - Quem lê: `regras/interior/` (`conjunto.ts`), `lib/vida/jeitos/moveis.ts` (conversa e atende) e, na V2, `regras/vida/assentos.ts`.

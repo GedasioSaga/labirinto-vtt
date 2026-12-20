@@ -237,8 +237,12 @@ describe('TOOL_VARIANTS', () => {
     // E a caixa quebrada (16/11/2026), logo depois do barril quebrado: 272. E a estátua de cavalo (21/11/2026), com e
     // sem o pedestal, no fim: 274.
     expect(grupo.options.map((o) => o.value)).toEqual([
-      'barril', 'balde', 'caixa', 'bau', 'catre', 'mesa', 'mesaQuadrada', 'mesaRedonda', 'pratos', 'cadeira', 'sofa', 'poltrona', 'cerca', 'jardineira',
-      'armario', 'fogao', 'geladeira', 'pia', 'privada', 'aparador', 'balcao', 'fogueira', 'fogo', 'muroDeFogo', 'lareira', 'fornalha', 'bigorna', 'tapete', 'tapeteLongo', 'pintura',
+      // Os móveis de imagem da taverna (20/12/2026) entram com os parentes: o barril no cavalete, a mesa de seis, o
+      // banco de encosto, a prateleira de garrafas e as duas lareiras.
+      'barril', 'balde', 'barrilNoCavalete', 'caixa', 'bau', 'catre', 'mesa', 'mesaQuadrada', 'mesaRedonda', 'pratos', 'mesaRedondaDeSeis',
+      'cadeira', 'sofa', 'poltrona', 'bancoDeEncosto', 'cerca', 'jardineira',
+      'armario', 'fogao', 'geladeira', 'pia', 'privada', 'prateleiraDeGarrafas', 'aparador', 'balcao', 'fogueira', 'fogo', 'muroDeFogo', 'lareira',
+      'lareiraDeCoifa', 'lareiraCentral', 'fornalha', 'bigorna', 'tapete', 'tapeteLongo', 'pintura',
       'lapide', 'cova', 'caixao', 'caixaoAberto', 'vaso', 'lampiao', 'quadroDeAvisos', 'ponte', 'carroca', 'placaDeSeta', 'troncos', 'feno',
       'cataVentoBrinquedo',
       'destrocosDeMadeira', 'sucataChapas', 'sucataEngrenagens', 'sucataTambores', 'campinho',
@@ -326,11 +330,14 @@ describe('TOOL_VARIANTS', () => {
       'mesaDeCalibragem', 'mastroDeSinais', 'relogioEmblema', 'sobradoDeArdosia', 'tanqueDeVidro',
     ])
     // E a pintura de parede (28/11/2026), logo depois do tapete longo: 390. E as quatro alavancas (07/12/2026): 394.
-    // E os cinco do esgoto (08/12/2026): 399. E os 20 da leva de 14/12/2026: 419. E os 26 da de 15/12/2026: 445.
-    expect(grupo.options).toHaveLength(445)
+    // E os cinco do esgoto (08/12/2026): 399. E os 20 da leva de 14/12/2026: 419. E os 26 da de 15/12/2026: 445. E os 6
+    // móveis de imagem da taverna (20/12/2026), com os parentes: 451.
+    expect(grupo.options).toHaveLength(451)
     expect(grupo.options.map((o) => o.label)).toEqual([
-      'Barril', 'Balde de água', 'Caixa', 'Baú', 'Cama', 'Mesa', 'Mesa quadrada', 'Mesa redonda', 'Pratos', 'Cadeira', 'Sofá', 'Poltrona', 'Cerca', 'Jardineira',
-      'Armário de cozinha', 'Fogão', 'Geladeira', 'Pia', 'Privada', 'Aparador', 'Balcão', 'Fogueira', 'Fogo', 'Muro de fogo', 'Lareira', 'Fornalha de ferreiro', 'Bigorna', 'Tapete', 'Tapete longo', 'Pintura',
+      'Barril', 'Balde de água', 'Barril no cavalete', 'Caixa', 'Baú', 'Cama', 'Mesa', 'Mesa quadrada', 'Mesa redonda', 'Pratos', 'Mesa redonda de seis',
+      'Cadeira', 'Sofá', 'Poltrona', 'Banco de encosto alto', 'Cerca', 'Jardineira',
+      'Armário de cozinha', 'Fogão', 'Geladeira', 'Pia', 'Privada', 'Prateleira de garrafas', 'Aparador', 'Balcão', 'Fogueira', 'Fogo', 'Muro de fogo', 'Lareira',
+      'Lareira de coifa', 'Lareira central', 'Fornalha de ferreiro', 'Bigorna', 'Tapete', 'Tapete longo', 'Pintura',
       'Lápide', 'Cova', 'Caixão', 'Caixão aberto', 'Vaso de planta', 'Lampião', 'Quadro de avisos', 'Ponte', 'Carroça', 'Placa de seta', 'Troncos', 'Feno',
       'Cata-vento de brinquedo',
       'Destroços de madeira', 'Sucata de metal: chapas', 'Sucata de metal: engrenagens', 'Sucata de metal: tambores', 'Campinho de futebol',
@@ -458,7 +465,8 @@ describe('TOOL_VARIANTS', () => {
       ['Jardim e quintal', 17],
       ['Esgoto e canal', 9],
       ['Feira e barraca', 10],
-      ['Taverna e festa', 13],
+      // 13 de 18/12 mais os 6 móveis de imagem do lote 1 (20/12/2026).
+      ['Taverna e festa', 19],
       ['Lazer, jogo e esporte', 24],
       ['Armazenagem', 12],
       ['Escritório e delegacia', 3],
@@ -527,7 +535,9 @@ describe('TOOL_VARIANTS', () => {
       ],
       'Taverna e festa': [
       'balcaoDeTaverna', 'alvoDeDardos', 'mesaDeQuedaDeBraco', 'varalDeBandeirinhas', 'varalDeLanternas', 'mastroDeFitas', 'caixaDeFogosDeArtificio', 'barracaDeJogosDaFeira',
-      'barracaDeEspetinho', 'churrasqueira', 'harpa', 'tambores', 'bancoCorrido',
+      'barracaDeEspetinho', 'churrasqueira', 'harpa', 'tambores',
+      'prateleiraDeGarrafas', 'bancoDeEncosto', 'barrilNoCavalete', 'lareiraDeCoifa', 'lareiraCentral', 'mesaRedondaDeSeis',
+      'bancoCorrido',
       ],
       'Lazer, jogo e esporte': [
       'campinho', 'bonecoDeTreino', 'alvoDeArcoEFlecha', 'mesaDeJogo', 'ringueDeLuta', 'balanco', 'mesaDeSinuca', 'redeDeDormir',

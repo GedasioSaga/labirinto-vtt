@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ROTULO_MOBILIA } from '../../mobilia'
 import { GRUPOS_DE_OBJETO, acharObjetos, grupoDoObjeto, partesDoObjeto, type IdDoGrupoDeObjeto } from '../gruposDoObjeto'
+import { ehMovelDeImagem } from '../moveisDeImagem'
 import { TIPOS_DO_OBJETO } from '../pecasNovas'
 import type { TipoMobilia } from '../tipos'
 import ANTES from './gruposAntesDe18-12.json'
@@ -47,7 +48,8 @@ function antes(): Map<TipoMobilia, string> {
 describe('categorias novas do painel Objeto (18/12/2026)', () => {
   it('os 445 tipos são os mesmos de antes (mesmo SHA dos ids), cada um num grupo só, nenhum em "Outros", e só o grupo mudou', async () => {
     const partes = partesDoObjeto(TIPOS_DO_OBJETO)
-    const depois = partes.flatMap((parte) => parte.tipos)
+    // Os móveis de imagem da taverna (20/12/2026) nasceram depois das categorias: o SHA é dos 445 de antes.
+    const depois = partes.flatMap((parte) => parte.tipos).filter((tipo) => !ehMovelDeImagem(tipo))
     expect(depois).toHaveLength(445)
     expect(new Set(depois).size).toBe(445)
     expect(await sha256([...depois].sort().join('\n'))).toBe(SHA_DOS_IDS)
@@ -67,7 +69,8 @@ describe('categorias novas do painel Objeto (18/12/2026)', () => {
     expect(partesDoObjeto(TIPOS_DO_OBJETO).map((parte) => [parte.titulo, parte.tipos.length])).toEqual([
       ['Mesas e assentos', 12], ['Sala', 13], ['Quarto', 8], ['Cozinha', 12], ['Banheiro', 20],
       ['Rua e calçada', 20], ['Veículos e transporte', 5], ['Jardim e quintal', 17], ['Esgoto e canal', 9],
-      ['Feira e barraca', 10], ['Taverna e festa', 13], ['Lazer, jogo e esporte', 24], ['Armazenagem', 12],
+      // Taverna e festa: 13 de 18/12 mais os 6 móveis de imagem do lote 1 (20/12/2026).
+      ['Feira e barraca', 10], ['Taverna e festa', 19], ['Lazer, jogo e esporte', 24], ['Armazenagem', 12],
       ['Escritório e delegacia', 3], ['Hospital e necrotério', 7], ['Perícia e laboratório', 3], ['Obra e canteiro', 2],
       ['Ferraria e mina', 18], ['Fábrica e usina', 19], ['Fazenda', 14], ['Porto e navio', 13],
       ['Castelo', 15], ['Cerco e defesa', 20], ['Base militar', 16], ['Mar e piratas', 14], ['Tesouro', 8], ['Destroços e sucata', 15],

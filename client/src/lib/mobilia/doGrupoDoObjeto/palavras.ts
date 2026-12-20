@@ -453,4 +453,11 @@ export const PALAVRAS_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, readonly s
   relogioEmblema: ['relógio', 'mostrador', 'ponteiros', 'horas', 'fachada', 'arco', 'âncora', 'flecha', 'vidro leitoso'],
   sobradoDeArdosia: ['casa', 'casarão', 'moradia', 'residência', 'telhado', 'mansarda', 'chaminé', 'vila', 'canhão'],
   tanqueDeVidro: ['tanque', 'tanque de vidro', 'cuba de vidro', 'laboratório', 'experimento', 'espécime', 'incubadora', 'cápsula', 'líquido', 'steampunk'],
+  // Os móveis de imagem da taverna, lote 1 (20/12/2026).
+  prateleiraDeGarrafas: ['garrafa', 'caneca', 'jarro', 'estante', 'bebida', 'taverna', 'bar'],
+  bancoDeEncosto: ['banco', 'banco de taverna', 'assento', 'espaldar'],
+  barrilNoCavalete: ['barril', 'tonel', 'pipa', 'torneira', 'cerveja', 'vinho', 'taverna'],
+  lareiraDeCoifa: ['lareira', 'coifa', 'chaminé', 'caldeirão', 'fogo', 'cozinha'],
+  lareiraCentral: ['lareira', 'fogueira', 'fogo', 'braseiro', 'salão'],
+  mesaRedondaDeSeis: ['mesa', 'mesa de taverna', 'cadeiras', 'seis lugares'],
 }

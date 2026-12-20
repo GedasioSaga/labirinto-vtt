@@ -244,6 +244,8 @@ export const TIPOS_MOBILIA = [
   'canhaoLongo', 'canhaoOrgao', 'cupulaBlindada', 'morteiroDeCerco', 'prateleiraDeCanos', 'bussolaDeAmpulheta',
   'bussolaDeEsfera', 'bussolaDePedestal', 'estanteDeBussolas', 'mesaDeCalibragem', 'mastroDeSinais', 'relogioEmblema',
   'sobradoDeArdosia', 'tanqueDeVidro',
+  // Os móveis de imagem da taverna, lote 1 (20/12/2026): o desenho é o PNG do estúdio (`moveisDeImagem.ts`).
+  'prateleiraDeGarrafas', 'bancoDeEncosto', 'barrilNoCavalete', 'lareiraDeCoifa', 'lareiraCentral', 'mesaRedondaDeSeis',
 ] as const
 
 /** Móveis do catálogo da mobília desenhada (`lib/mobilia.ts`). */

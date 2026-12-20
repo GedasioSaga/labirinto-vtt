@@ -1010,6 +1010,13 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   relogioEmblema: [lugar('pedra', 'Pedra', PEDRAS, 'marmore'), lugar('ferragem', 'Ferragem', METAIS, 'latao')],
   sobradoDeArdosia: [lugar('telhado', 'Telhado', PEDRAS, 'ardosia'), lugar('parede', 'Parede', TECIDOS, 'azul')],
   tanqueDeVidro: [lugar('base', 'Base', METAIS, 'latao')],
+  // Os móveis de imagem da taverna, lote 1 (20/12/2026): a cor vem pintada no PNG do estúdio, não tinge por material.
+  prateleiraDeGarrafas: [],
+  bancoDeEncosto: [],
+  barrilNoCavalete: [],
+  lareiraDeCoifa: [],
+  lareiraCentral: [],
+  mesaRedondaDeSeis: [],
 }
 
 /** [L, a, b] do OKLab: L de 0 (preto) a 1 (branco). */

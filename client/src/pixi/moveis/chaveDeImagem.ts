@@ -1,0 +1,30 @@
+import { ehMovelDeImagem } from '../../lib/mobilia/moveisDeImagem'
+import { GRADE_DE_REFERENCIA } from '../../texturas/meioTermo/moveis'
+import { pedirImagemDoMovel } from '../../texturas/moveisDeImagem/carregador'
+import { planejarMovelDeImagem } from '../../texturas/moveisDeImagem/planejar'
+import type { ChaveDaPlanta } from './chaveDesenhada'
+import { nivelDeResolucao, PASSO_DAS_CASAS, passosNaChave, type MovelParaImagem } from './chaveDoMovel'
+
+/*
+ * A CHAVE DO MÓVEL DE IMAGEM (20/12/2026, lote 1 da taverna; `lib/mobilia/moveisDeImagem.ts`): o PNG pronto do estúdio
+ * entra no raster dos móveis pelo mesmo caminho da planta do Desenhado (a chave com `planejar`), em QUALQUER estilo do
+ * mapa e em qualquer vista: o móvel de imagem não tem outro desenho com textura. O texto começa com `I|` e nunca bate
+ * com a chave do Atual nem com a do Desenhado. A imagem não traz giro pintado: a tela gira o móvel inteiro.
+ */
+
+/**
+ * A chave do móvel de imagem, ou `'esperando'` (o PNG ainda chega: sai o desenho de linhas e o dono repinta no
+ * aviso), ou `null` (o tipo não é de imagem, ou a imagem não veio).
+ */
+export function chaveDoMovelDeImagem(prop: MovelParaImagem, cameraScale: number, rendererResolution: number, gradeDoMapa?: number): ChaveDaPlanta | 'esperando' | null {
+  const tipo = prop.mobilia
+  if (!ehMovelDeImagem(tipo)) return null
+  const img = pedirImagemDoMovel(tipo)
+  if (img === null || img === 'esperando') return img
+  const grade = gradeDoMapa !== undefined && Number.isFinite(gradeDoMapa) && gradeDoMapa > 0 ? gradeDoMapa : GRADE_DE_REFERENCIA
+  const casasW = Math.max(PASSO_DAS_CASAS, prop.width / grade)
+  const casasH = Math.max(PASSO_DAS_CASAS, prop.height / grade)
+  const nivel = nivelDeResolucao(cameraScale, rendererResolution)
+  const texto = ['I', `g${grade}`, tipo, passosNaChave(casasW), passosNaChave(casasH)].join('|')
+  return { texto, nivel, grade, casasW, casasH, naoGira: false, planejar: (px) => planejarMovelDeImagem(img, tipo, { casasW, casasH }, px) }
+}

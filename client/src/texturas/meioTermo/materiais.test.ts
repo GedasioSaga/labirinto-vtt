@@ -725,6 +725,13 @@ describe('tabela de materiais (objetos/README.md:44-58)', () => {
       relogioEmblema: ['pedra:marmore', 'ferragem:latao'],
       sobradoDeArdosia: ['telhado:ardosia', 'parede:azul'],
       tanqueDeVidro: ['base:latao'],
+      // Os móveis de imagem da taverna, lote 1 (20/12/2026): a cor vem pintada no PNG, sem lugar de material.
+      prateleiraDeGarrafas: [],
+      bancoDeEncosto: [],
+      barrilNoCavalete: [],
+      lareiraDeCoifa: [],
+      lareiraCentral: [],
+      mesaRedondaDeSeis: [],
     })
   })
 

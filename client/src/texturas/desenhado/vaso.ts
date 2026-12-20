@@ -139,8 +139,11 @@ export function planejarVaso(v: VasoCarregado, pedido: PedidoDoVaso, pxPorCasa: 
   }
 }
 
-/** A colagem da mesa (`porAfim`): bilinear no nível do mipmap que a escala pede, e depois a sombra. */
-function* pintarVaso(
+/**
+ * A colagem da mesa (`porAfim`): bilinear no nível do mipmap que a escala pede, e depois a sombra. Exportada desde
+ * 20/12/2026: o móvel de imagem (`texturas/moveisDeImagem/planejar.ts`) cola o PNG dele pela mesma conta.
+ */
+export function* pintarVaso(
   img: ImagemDoPacote,
   escala: number,
   mapa: Matriz,

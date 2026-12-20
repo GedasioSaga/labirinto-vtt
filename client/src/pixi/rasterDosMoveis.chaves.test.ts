@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { TipoMobilia } from '../types/map'
 import { LUGARES_DE_MATERIAL } from '../texturas/meioTermo/materiais'
+import { ehMovelDeImagem, TIPOS_DE_IMAGEM } from '../lib/mobilia/moveisDeImagem'
 import {
   chaveDaPlanta,
   chaveDesenhada,
@@ -42,7 +43,11 @@ function tentar<T>(conta: () => T): T | string {
   }
 }
 
-const TIPOS = Object.keys(LUGARES_DE_MATERIAL).filter((t): t is TipoMobilia => t in LUGARES_DE_MATERIAL)
+// Os móveis de imagem (20/12/2026, `moveis/chaveDeImagem.ts`) ficam fora do hash: a chave do Atual os recusa (o teste
+// abaixo prende isso), e sem eles o hash é o de antes.
+const TIPOS = Object.keys(LUGARES_DE_MATERIAL)
+  .filter((t): t is TipoMobilia => t in LUGARES_DE_MATERIAL)
+  .filter((t) => !ehMovelDeImagem(t))
 
 function moveisDoTipo(tipo: TipoMobilia): MovelParaImagem[] {
   return [
@@ -83,4 +88,14 @@ describe('rasterDosMoveis: as chaves de antes do corte', () => {
     expect(await hash(linhas.join('\n'))).toBe('d545641dffe0128c52fe90e0bc189cda38ebda5de9245870b6c00ebbd9e31e8f')
     // Com as 6312 chaves, a máquina ocupada passou dos 5 s do padrão (15/12/2026).
   }, 60_000)
+
+  it('o móvel de imagem não tem chave do Atual, do Desenhado nem da planta (o PNG vai pela chave dele)', () => {
+    for (const tipo of TIPOS_DE_IMAGEM) {
+      for (const movel of moveisDoTipo(tipo)) {
+        for (const vista of [undefined, 'tres-quartos'] as const) {
+          expect([chaveDoMovel(movel, 1, 1, vista), chaveDesenhada(movel, 1, 1, vista), chaveDaPlanta(movel, 1, 1, vista)], tipo).toEqual([null, null, null])
+        }
+      }
+    }
+  })
 })

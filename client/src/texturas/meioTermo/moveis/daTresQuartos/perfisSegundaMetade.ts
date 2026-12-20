@@ -520,4 +520,12 @@ export const PERFIS_DA_SEGUNDA_METADE = {
   relogioEmblema: EM_PE,
   sobradoDeArdosia: EM_PE,
   tanqueDeVidro: { modo: 'derivado', espessura: 0, alturaSolta: 2.4 * G },
+  // Os móveis de imagem da taverna, lote 1 (20/12/2026): o PNG do estúdio já vem com o leve 3/4 e não sobe na 3/4 do
+  // mapa (a chave do Atual os recusa). Chatos, como a placa de pressão.
+  prateleiraDeGarrafas: { modo: 'derivado', espessura: 0 },
+  bancoDeEncosto: { modo: 'derivado', espessura: 0 },
+  barrilNoCavalete: { modo: 'derivado', espessura: 0 },
+  lareiraDeCoifa: { modo: 'derivado', espessura: 0 },
+  lareiraCentral: { modo: 'derivado', espessura: 0 },
+  mesaRedondaDeSeis: { modo: 'derivado', espessura: 0 },
 } satisfies Partial<Record<TipoMobilia, PerfilDoTresQuartos>>

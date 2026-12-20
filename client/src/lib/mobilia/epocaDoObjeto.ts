@@ -172,6 +172,13 @@ export const EPOCA_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, EpocaDoObjeto
   harpa: 'ambas',
   tambores: 'ambas',
   bancoCorrido: 'ambas',
+  // Os móveis de imagem da taverna, lote 1 (20/12/2026): taverna de antes da indústria.
+  prateleiraDeGarrafas: 'medieval',
+  bancoDeEncosto: 'medieval',
+  barrilNoCavalete: 'medieval',
+  lareiraDeCoifa: 'medieval',
+  lareiraCentral: 'medieval',
+  mesaRedondaDeSeis: 'medieval',
   // Lazer, jogo e esporte
   campinho: 'moderno',
   bonecoDeTreino: 'medieval',

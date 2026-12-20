@@ -324,7 +324,7 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
     expect(botao('Objeto').closest('[role="group"]')?.getAttribute('aria-label')).toBe('Construir')
   })
 
-  it('o cantinho abre "Opções de Objeto" com Colocar e os 445 objetos nas 33 partes da ficha (lib/mobilia/gruposDoObjeto.ts), cada um com o próprio desenho, e Mesa marcada', () => {
+  it('o cantinho abre "Opções de Objeto" com Colocar e os 451 objetos nas 33 partes da ficha (lib/mobilia/gruposDoObjeto.ts), cada um com o próprio desenho, e Mesa marcada', () => {
     render('select', 'brush')
     act(() => botao('Opções de Objeto').click())
     expect(gruposDoMenu('Objeto')).toEqual(['Colocar', ...PARTES_DO_OBJETO])
@@ -367,7 +367,10 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
       'Barril de peixe', 'Banca de especiarias',
       // Taverna e festa.
       'Balcão de taverna', 'Alvo de dardos', 'Mesa de queda de braço', 'Varal de bandeirinhas', 'Varal de lanternas', 'Mastro de fitas', 'Caixa de fogos de artifício', 'Barraca de jogos da feira',
-      'Barraca de comida com fogareiro', 'Churrasqueira', 'Harpa', 'Tambores', 'Banco corrido',
+      'Barraca de comida com fogareiro', 'Churrasqueira', 'Harpa', 'Tambores',
+      // Os móveis de imagem da taverna, lote 1 (20/12/2026).
+      'Prateleira de garrafas', 'Banco de encosto alto', 'Barril no cavalete', 'Lareira de coifa', 'Lareira central', 'Mesa redonda de seis',
+      'Banco corrido',
       // Lazer, jogo e esporte.
       'Campinho de futebol', 'Boneco de treino', 'Alvo de arco e flecha', 'Mesa de jogo', 'Ringue de luta', 'Balanço', 'Mesa de sinuca', 'Rede de dormir',
       'Guarda-sol com espreguiçadeira', 'Toalha de piquenique', 'Xadrez gigante de jardim', 'Boliche de grama', 'Gangorra', 'Escorregador', 'Aquário', 'Ofurô',
@@ -443,8 +446,8 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
     // 275 menos a natureza que foi para o Carimbo na Fase 6 (pedras e rochas, toco de árvore, árvore seca e a sebe),
     // mais a caixa quebrada (16/11/2026) e as duas estátuas de cavalo (21/11/2026): cada um com um desenho diferente.
     // E a pintura de parede (28/11/2026): 390. E as quatro alavancas (07/12/2026): 394. E os cinco do esgoto (08/12/2026): 399.
-    // E os 20 da leva de 14/12/2026: 419. E os 26 da de 15/12/2026: 445.
-    expect(new Set(desenhos).size).toBe(445)
+    // E os 20 da leva de 14/12/2026: 419. E os 26 da de 15/12/2026: 445. E os 6 móveis de imagem da taverna (20/12/2026): 451.
+    expect(new Set(desenhos).size).toBe(451)
     expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual(radios.map((_, i) => (i === 0 ? 'true' : 'false')))
   })
 

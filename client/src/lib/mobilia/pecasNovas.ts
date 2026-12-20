@@ -132,6 +132,8 @@ export const PECAS_NOVAS = [
   'canhaoLongo', 'canhaoOrgao', 'cupulaBlindada', 'morteiroDeCerco', 'prateleiraDeCanos', 'bussolaDeAmpulheta',
   'bussolaDeEsfera', 'bussolaDePedestal', 'estanteDeBussolas', 'mesaDeCalibragem', 'mastroDeSinais', 'relogioEmblema',
   'sobradoDeArdosia', 'tanqueDeVidro',
+  // Os móveis de imagem da taverna, lote 1 (20/12/2026): PNG pronto do estúdio (`moveisDeImagem.ts`).
+  'prateleiraDeGarrafas', 'bancoDeEncosto', 'barrilNoCavalete', 'lareiraDeCoifa', 'lareiraCentral', 'mesaRedondaDeSeis',
 ] as const satisfies readonly TipoMobilia[]
 
 export type PecaNova = (typeof PECAS_NOVAS)[number]
@@ -907,6 +909,15 @@ export const FICHAS_DAS_PECAS_NOVAS: Readonly<Record<PecaNova, FichaDaPecaNova>>
   relogioEmblema: { rotulo: 'Relógio de fachada', artigo: 'um relógio de fachada', tamanho: { largura: 6, altura: 5 }, redonda: false },
   sobradoDeArdosia: { rotulo: 'Sobrado de telhado de ardósia', artigo: 'um sobrado de telhado de ardósia', tamanho: { largura: 5, altura: 4 }, redonda: false },
   tanqueDeVidro: { rotulo: 'Tanque de vidro', artigo: 'um tanque de vidro', tamanho: { largura: 2, altura: 2 }, redonda: true },
+  // Os móveis de imagem da taverna, lote 1 (20/12/2026). A pegada é a do `.json` do estúdio; os quatro primeiros
+  // encostam na parede pela beira de cima (`moveisDeImagem.ts`). A lareira central tem a borda de pedra 2 x 2 (o anel
+  // de lajes da imagem passa dela).
+  prateleiraDeGarrafas: { rotulo: 'Prateleira de garrafas', artigo: 'uma prateleira de garrafas', tamanho: { largura: 3, altura: 0.5 }, redonda: false },
+  bancoDeEncosto: { rotulo: 'Banco de encosto alto', artigo: 'um banco de encosto alto', tamanho: { largura: 2, altura: 0.5 }, redonda: false },
+  barrilNoCavalete: { rotulo: 'Barril no cavalete', artigo: 'um barril no cavalete', tamanho: { largura: 1.2, altura: 0.8 }, redonda: false },
+  lareiraDeCoifa: { rotulo: 'Lareira de coifa', artigo: 'uma lareira de coifa', tamanho: { largura: 3, altura: 1.2 }, redonda: false },
+  lareiraCentral: { rotulo: 'Lareira central', artigo: 'uma lareira central', tamanho: { largura: 2, altura: 2 }, redonda: true },
+  mesaRedondaDeSeis: { rotulo: 'Mesa redonda de seis', artigo: 'uma mesa redonda de seis', tamanho: { largura: 2, altura: 2 }, redonda: true },
 }
 
 /** Um valor por peça nova, lido da ficha (o nome, o artigo, o tamanho), para juntar às tabelas de `lib/mobilia.ts`. */
@@ -1428,6 +1439,12 @@ export function porPecaNova<T>(valor: (ficha: FichaDaPecaNova) => T): Readonly<R
     relogioEmblema: valor(f.relogioEmblema),
     sobradoDeArdosia: valor(f.sobradoDeArdosia),
     tanqueDeVidro: valor(f.tanqueDeVidro),
+    prateleiraDeGarrafas: valor(f.prateleiraDeGarrafas),
+    bancoDeEncosto: valor(f.bancoDeEncosto),
+    barrilNoCavalete: valor(f.barrilNoCavalete),
+    lareiraDeCoifa: valor(f.lareiraDeCoifa),
+    lareiraCentral: valor(f.lareiraCentral),
+    mesaRedondaDeSeis: valor(f.mesaRedondaDeSeis),
   }
 }
 
@@ -1549,6 +1566,8 @@ export const PECAS_NOVAS_PRONTAS: readonly PecaNova[] = [
   'canhaoLongo', 'canhaoOrgao', 'cupulaBlindada', 'morteiroDeCerco', 'prateleiraDeCanos', 'bussolaDeAmpulheta',
   'bussolaDeEsfera', 'bussolaDePedestal', 'estanteDeBussolas', 'mesaDeCalibragem', 'mastroDeSinais', 'relogioEmblema',
   'sobradoDeArdosia', 'tanqueDeVidro',
+  // Os móveis de imagem da taverna, lote 1 (20/12/2026): o desenho é o PNG do estúdio, não precisa de medida de pixel.
+  'prateleiraDeGarrafas', 'bancoDeEncosto', 'barrilNoCavalete', 'lareiraDeCoifa', 'lareiraCentral', 'mesaRedondaDeSeis',
   'fossoDeBrasas', 'fossoDoSalao', 'plataformaDeRitual', 'gargula', 'estatuaDeBesta', 'estatuaEncapuzada',
   'ponteDeCorrente', 'columbario', 'estradoEmMeiaLua', 'arcossolio', 'ponteDePedraQuebrada', 'ponteDeTabuasQuebrada',
   'calcadaSobreAgua', 'cabanaDeLajes', 'tanqueComBorda', 'piramideEmDegraus', 'topoDoTemplo', 'cascataEmDegraus',
@@ -1569,18 +1588,21 @@ export const PECAS_NOVAS_PRONTAS: readonly PecaNova[] = [
  */
 const DEPOIS_DE: Readonly<Partial<Record<TipoMobilia, readonly PecaNova[]>>> = {
   // A mesa posta (os Pratos) com as mesas, onde ela vai.
-  mesa: ['mesaQuadrada', 'mesaRedonda', 'pratos'],
+  // Os móveis de imagem da taverna, lote 1 (20/12/2026), cada um com o parente: a mesa de seis com as mesas, a
+  // prateleira de garrafas com o armário, o banco de encosto com os assentos, as lareiras com a lareira e o barril no
+  // cavalete com o barril.
+  mesa: ['mesaQuadrada', 'mesaRedonda', 'pratos', 'mesaRedondaDeSeis'],
   // A cozinha fica junto do armário de cozinha, e o balcão com o aparador, o parente esticável dele.
-  armario: ['fogao', 'geladeira', 'pia', 'privada'],
+  armario: ['fogao', 'geladeira', 'pia', 'privada', 'prateleiraDeGarrafas'],
   // O sofá e a poltrona com a cadeira, os outros assentos.
-  cadeira: ['sofa', 'poltrona'],
+  cadeira: ['sofa', 'poltrona', 'bancoDeEncosto'],
   aparador: ['balcao'],
   cerca: ['sebe', 'jardineira'],
   // A pintura de parede (28/11/2026) com os tapetes: a decoração da sala.
   tapete: ['tapeteLongo', 'pintura'],
   // O fogo de casa fica com a fogueira e o fogo (a mesma chama), a bigorna com a fornalha e o balde com o barril.
-  fogueira: ['fogo', 'muroDeFogo', 'lareira', 'fornalha', 'bigorna'],
-  barril: ['balde'],
+  fogueira: ['fogo', 'muroDeFogo', 'lareira', 'lareiraDeCoifa', 'lareiraCentral', 'fornalha', 'bigorna'],
+  barril: ['balde', 'barrilNoCavalete'],
 }
 const COM_PARENTE: readonly PecaNova[] = Object.values(DEPOIS_DE).flat()
 
@@ -5781,6 +5803,25 @@ function tracosDeFrente(tipo: PecaNova, largura: number, altura: number, variant
       const m = Math.min(largura, altura)
       return [...aro(m * 0.94, m * 0.94), ...aro(m * 0.73, m * 0.73), ...aro(m * 0.65, m * 0.65)]
     }
+    // Os móveis de imagem (20/12/2026): o glifo só aparece enquanto o PNG chega, ou no desenho de linhas.
+    case 'prateleiraDeGarrafas':
+      // A beira da parede (em cima) e a frente.
+      return [linha(-hw, -hh * 0.4, hw), linha(-hw * 0.9, hh * 0.5, hw * 0.9)]
+    case 'bancoDeEncosto':
+      // O espaldar (em cima) e os dois braços.
+      return [linha(-hw, -hh * 0.4, hw), { x1: -hw * 0.85, y1: -hh * 0.4, x2: -hw * 0.85, y2: hh * 0.8 }, { x1: hw * 0.85, y1: -hh * 0.4, x2: hw * 0.85, y2: hh * 0.8 }]
+    case 'barrilNoCavalete':
+      // O barril deitado: as duas aduelas da ponta.
+      return [{ x1: -hw * 0.6, y1: -hh * 0.8, x2: -hw * 0.6, y2: hh * 0.8 }, { x1: hw * 0.6, y1: -hh * 0.8, x2: hw * 0.6, y2: hh * 0.8 }]
+    case 'lareiraDeCoifa':
+      // A boca: a soleira e as duas ombreiras.
+      return [linha(-hw * 0.5, hh * 0.6, hw * 0.5), { x1: -hw * 0.5, y1: -hh * 0.5, x2: -hw * 0.5, y2: hh * 0.6 }, { x1: hw * 0.5, y1: -hh * 0.5, x2: hw * 0.5, y2: hh * 0.6 }]
+    case 'lareiraCentral':
+      // A borda de pedra e o fogo no meio.
+      return [...aro(largura * 0.9, altura * 0.9), ...aro(largura * 0.45, altura * 0.45)]
+    case 'mesaRedondaDeSeis':
+      // O tampo, com as cadeiras em volta.
+      return aro(largura * 0.6, altura * 0.6)
   }
 }
 

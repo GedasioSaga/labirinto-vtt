@@ -108,6 +108,10 @@ export const USO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, UsoDoObjeto>>> 
   balcao: { papel: 'balcao', frente: SUL },
   // As banquetas altas na frente, uma por casa.
   balcaoDeTaverna: { papel: 'balcao', frente: SUL, lugares: 3 },
+  // Os móveis de imagem da taverna, lote 1 (20/12/2026). O banco encosta na parede em cima e olha para o sul.
+  bancoDeEncosto: { papel: 'assento', lugares: 2, frente: SUL },
+  // A mesa vem com as 6 cadeiras desenhadas, em volta.
+  mesaRedondaDeSeis: { papel: 'mesa', frente: LADOS_DO_OBJETO, lugares: 6 },
 }
 
 /** O uso do tipo, ou `undefined` quando ele não senta nem apoia (a maioria do catálogo). */

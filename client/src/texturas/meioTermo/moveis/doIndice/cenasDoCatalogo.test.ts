@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Prop, TipoMobilia } from '../../../../types/map'
 import { criarMovel } from '../../../../lib/mobilia'
 import { TIPOS_MOBILIA } from '../../../../lib/mobilia/tipos'
+import { ehMovelDeImagem, TIPOS_DE_IMAGEM } from '../../../../lib/mobilia/moveisDeImagem'
 import { chaveDoMovel } from '../../../../pixi/rasterDosMoveis'
 import type { Forma } from '../formas'
 import { GRADE_DE_REFERENCIA, montarCena, preparoDaCena, temTextura, TIPOS_COM_TEXTURA, type DesenhoDoMovel } from '../index'
@@ -15,6 +16,13 @@ import { PERFIS, perfilDoTresQuartos, pintaOGiroNaTresQuartos } from '../tresQua
  * perfil da 3/4 ou mudar a ordem da lista muda a digital. As texturas (funções) não entram: quem as prende é a
  * digital dos pixels nos testes de cada desenho.
  */
+
+/**
+ * Os móveis de imagem (20/12/2026, `lib/mobilia/moveisDeImagem.ts`) ficam fora: o desenho deles é o PNG do estúdio,
+ * a linha do montador e do perfil deles só existe porque as tabelas cobrem todo tipo. Sem eles, as digitais são as de antes.
+ */
+const TIPOS_DO_CODIGO = TIPOS_MOBILIA.filter((t) => !ehMovelDeImagem(t))
+const PERFIS_DO_CODIGO = Object.fromEntries(Object.entries(PERFIS).filter(([t]) => !TIPOS_DE_IMAGEM.some((i) => i === t)))
 
 const FNV_BASE = 0x811c9dc5
 const FNV_PRIMO = 0x01000193
@@ -46,7 +54,7 @@ function desenho(tipo: TipoMobilia, vista: 'tres-quartos' | undefined, rotation:
 /** A digital de todas as cenas do catálogo numa vista e num giro, e os tipos que têm preparo. */
 function digitalDoCatalogo(vista: 'tres-quartos' | undefined, rotation: number): { digital: number; comPreparo: string[] } {
   const comPreparo: string[] = []
-  const linhas = TIPOS_MOBILIA.map((tipo) => {
+  const linhas = TIPOS_DO_CODIGO.map((tipo) => {
     const d = desenho(tipo, vista, rotation)
     if (d === null) return `${tipo}:-`
     if (preparoDaCena(d) !== null) comPreparo.push(tipo)
@@ -57,15 +65,15 @@ function digitalDoCatalogo(vista: 'tres-quartos' | undefined, rotation: number):
 
 describe('caracterização do catálogo de móveis com textura', () => {
   it('a lista dos tipos com textura e os perfis da 3/4 ficam iguais', () => {
-    const perfisPorLado = TIPOS_MOBILIA.map((t) =>
+    const perfisPorLado = TIPOS_DO_CODIGO.map((t) =>
       JSON.stringify([perfilDoTresQuartos(t, 'frente'), perfilDoTresQuartos(t, 'lado'), pintaOGiroNaTresQuartos(t, 'frente'), pintaOGiroNaTresQuartos(t, 'lado')]),
     )
     expect({
       tipos: TIPOS_COM_TEXTURA.length,
       digitalDosTipos: digitalDoTexto(TIPOS_COM_TEXTURA.join(',')),
-      semTextura: TIPOS_MOBILIA.filter((t) => !temTextura(t)),
-      perfis: Object.keys(PERFIS).length,
-      digitalDosPerfis: digitalDoTexto(JSON.stringify(PERFIS)),
+      semTextura: TIPOS_DO_CODIGO.filter((t) => !temTextura(t)),
+      perfis: Object.keys(PERFIS_DO_CODIGO).length,
+      digitalDosPerfis: digitalDoTexto(JSON.stringify(PERFIS_DO_CODIGO)),
       digitalDosPerfisPorLado: digitalDoTexto(perfisPorLado.join(';')),
     }).toMatchInlineSnapshot(`
       {

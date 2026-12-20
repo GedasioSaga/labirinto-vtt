@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { aceitaVista, criarMovel, ehMovelRedondo, ehTipoMobilia, movelComOutraVista, NOME_COM_ARTIGO, ROTULO_MOBILIA, TIPOS_MOBILIA, tracosDoGlifo } from '../mobilia'
 import { TIPOS_COM_TEXTURA } from '../../texturas/meioTermo/moveis'
 import { acharObjetos, GRUPOS_DE_OBJETO, grupoDoObjeto } from './gruposDoObjeto'
+import { ehMovelDeImagem } from './moveisDeImagem'
 import { ehPecaNova, PECAS_NOVAS, TIPOS_DA_CONSTRUCAO, TIPOS_DO_OBJETO, TIPOS_NO_CATALOGO, varianteDaLapide } from './pecasNovas'
 import type { TipoMobilia } from './tipos'
 
@@ -563,6 +564,13 @@ const TAMANHOS: Readonly<Record<string, readonly [number, number]>> = {
   relogioEmblema: [6, 5],
   sobradoDeArdosia: [5, 4],
   tanqueDeVidro: [2, 2],
+  // Os móveis de imagem da taverna, lote 1 (20/12/2026): a pegada do `.json` do estúdio.
+  prateleiraDeGarrafas: [3, 0.5],
+  bancoDeEncosto: [2, 0.5],
+  barrilNoCavalete: [1.2, 0.8],
+  lareiraDeCoifa: [3, 1.2],
+  lareiraCentral: [2, 2],
+  mesaRedondaDeSeis: [2, 2],
 }
 
 const NOMES: Readonly<Record<string, readonly [string, string]>> = {
@@ -1084,6 +1092,12 @@ const NOMES: Readonly<Record<string, readonly [string, string]>> = {
   relogioEmblema: ['Relógio de fachada', 'um relógio de fachada'],
   sobradoDeArdosia: ['Sobrado de telhado de ardósia', 'um sobrado de telhado de ardósia'],
   tanqueDeVidro: ['Tanque de vidro', 'um tanque de vidro'],
+  prateleiraDeGarrafas: ['Prateleira de garrafas', 'uma prateleira de garrafas'],
+  bancoDeEncosto: ['Banco de encosto alto', 'um banco de encosto alto'],
+  barrilNoCavalete: ['Barril no cavalete', 'um barril no cavalete'],
+  lareiraDeCoifa: ['Lareira de coifa', 'uma lareira de coifa'],
+  lareiraCentral: ['Lareira central', 'uma lareira central'],
+  mesaRedondaDeSeis: ['Mesa redonda de seis', 'uma mesa redonda de seis'],
 }
 
 describe('peças novas: registro', () => {
@@ -1133,6 +1147,8 @@ describe('peças novas: registro', () => {
       'tubulaoVertical', 'chamineIndustrial', 'caldeiraColossal', 'tamborQuimico', 'torreaoComCanhao',
       // A leva de 15/12/2026.
       'cubaDeComposto', 'rodaDeEmpurrar', 'cupulaBlindada', 'bussolaDeEsfera', 'bussolaDePedestal', 'tanqueDeVidro',
+      // Os móveis de imagem da taverna, lote 1 (20/12/2026).
+      'lareiraCentral', 'mesaRedondaDeSeis',
     ])
   })
 
@@ -1292,9 +1308,11 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // E a pintura de parede (28/11/2026), logo depois do tapete longo. E as quatro alavancas (07/12/2026), antes das
     // construções (as fatias de antes delas andaram 4 para trás). E os cinco do esgoto (08/12/2026), logo depois das
     // alavancas (as fatias de antes andaram mais 5). E as 21 da leva de 14/12/2026, logo depois do esgoto (as fatias de antes
-    // andaram mais 21). E as 26 da leva de 15/12/2026, logo depois da de 14/12 (as fatias de antes andaram mais 26).
-    expect(TIPOS_NO_CATALOGO).toHaveLength(526)
-    for (const tipo of TIPOS_NO_CATALOGO) expect(TIPOS_COM_TEXTURA.some((t) => t === tipo), tipo).toBe(true)
+    // andaram mais 21). E as 26 da leva de 15/12/2026, logo depois da de 14/12 (as fatias de antes andaram mais 26). Os 6
+    // móveis de imagem da taverna (20/12/2026) entram com os parentes, no começo: as fatias do fim não andam.
+    expect(TIPOS_NO_CATALOGO).toHaveLength(532)
+    // O móvel de imagem (20/12/2026) tem o PNG do estúdio no lugar do desenho com textura.
+    for (const tipo of TIPOS_NO_CATALOGO) expect(TIPOS_COM_TEXTURA.some((t) => t === tipo) || ehMovelDeImagem(tipo), tipo).toBe(true)
     expect(new Set(TIPOS_NO_CATALOGO).size).toBe(TIPOS_NO_CATALOGO.length)
   })
 

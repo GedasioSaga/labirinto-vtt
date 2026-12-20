@@ -100,6 +100,8 @@ describe('silhueta redonda', () => {
       'tubulaoVertical', 'chamineIndustrial', 'caldeiraColossal', 'tamborQuimico', 'torreaoComCanhao',
       // A leva de 15/12/2026.
       'cubaDeComposto', 'rodaDeEmpurrar', 'cupulaBlindada', 'bussolaDeEsfera', 'bussolaDePedestal', 'tanqueDeVidro',
+      // Os móveis de imagem da taverna, lote 1 (20/12/2026).
+      'lareiraCentral', 'mesaRedondaDeSeis',
     ])
     expect(ehMovelRedondo('fogueira', 'lado')).toBe(false)
     expect(ehMovelRedondo('barril', 'lado')).toBe(true)

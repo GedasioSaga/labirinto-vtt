@@ -715,6 +715,49 @@ export function glifoDaArtePorTema(tipo: TipoMobilia): ReactNode {
           <path d="M6 4.5h12V7H6Z" /><path d="M7.5 7v10.5M16.5 7v10.5" /><path d="M5.5 17.5h13V20h-13Z" /><path d="M10.2 9.5v6" /><path d="M14.5 4.5V2.8h3.3v1.7" /><path d="M5.5 18.8C3.8 18.8 3 19.6 3 21.5M18.5 18.8c1.7 0 2.5.8 2.5 2.7" />
         </>
       )
+    // Os móveis de imagem da taverna, lote 1 (20/12/2026): a parede fica em cima nos quatro que encostam.
+    case 'prateleiraDeGarrafas':
+      // A tábua na parede com as garrafas e as canecas.
+      return (
+        <>
+          <path d="M2 9h20" /><path d="M3 9v4h18V9" /><path d="M5 9V4.5h2V9M10 9V3.5h2V9M15 9V5h2V9" /><path d="M18.5 13v2.5h2V13" />
+        </>
+      )
+    case 'bancoDeEncosto':
+      // O espaldar alto na parede, o assento e os dois braços.
+      return (
+        <>
+          <path d="M2 6h20v3H2Z" /><path d="M4 9v9h16V9" /><path d="M4 14h16" /><path d="M8 6V4M12 6V4M16 6V4" />
+        </>
+      )
+    case 'barrilNoCavalete':
+      // O barril deitado com os aros, o cavalete embaixo e a torneira a leste.
+      return (
+        <>
+          <rect x="4" y="6" width="13" height="9" rx="3" /><path d="M7.5 6v9M13.5 6v9" /><path d="M5 15l-1 5M16 15l1 5M4.5 18h13" /><path d="M17 10.5h3v2" />
+        </>
+      )
+    case 'lareiraDeCoifa':
+      // A coifa larga na parede, a boca e o caldeirão no fogo.
+      return (
+        <>
+          <path d="M2 4h20" /><path d="M3 4l3 6h12l3-6" /><path d="M6 10v10h12V10" /><path d="M9 20v-5h6v5" /><path d="M10 15a2 2 0 0 0 4 0" />
+        </>
+      )
+    case 'lareiraCentral':
+      // O anel de lajes, a borda de pedra e o fogo no meio.
+      return (
+        <>
+          <circle cx="12" cy="12" r="9.5" /><circle cx="12" cy="12" r="6" /><path d="M12 8.5c-1.8 2-2.2 3.4-1 5a1.5 1.5 0 0 0 2 0c1.2-1.6.8-3-1-5Z" />
+        </>
+      )
+    case 'mesaRedondaDeSeis':
+      // O tampo redondo e as seis cadeiras em volta.
+      return (
+        <>
+          <circle cx="12" cy="12" r="5.5" /><circle cx="12" cy="3.5" r="1.6" /><circle cx="12" cy="20.5" r="1.6" /><circle cx="4.6" cy="7.8" r="1.6" /><circle cx="19.4" cy="7.8" r="1.6" /><circle cx="4.6" cy="16.2" r="1.6" /><circle cx="19.4" cy="16.2" r="1.6" />
+        </>
+      )
     default:
       return null
   }

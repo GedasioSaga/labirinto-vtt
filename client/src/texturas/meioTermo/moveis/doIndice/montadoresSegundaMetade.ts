@@ -5,6 +5,9 @@
  */
 import type { TipoMobilia } from '../../../../lib/mobilia/tipos'
 import type { MontarMovel } from '../contexto'
+
+/** O móvel de imagem (20/12/2026) não tem desenho por código: cena vazia, que a chave do Atual nunca pede. */
+const semDesenhoPorCodigo: MontarMovel = () => {}
 import { montarMuroDeFogo } from '../muroDeFogo'
 import { montarVasoSanitarioModerno } from '../vasoSanitarioModerno'
 import { montarBide } from '../bide'
@@ -500,4 +503,13 @@ export const MONTADORES_DA_SEGUNDA_METADE = {
   relogioEmblema: montarRelogioEmblemaInteiro,
   sobradoDeArdosia: montarSobradoDeArdosia,
   tanqueDeVidro: montarTanqueDeVidro,
+  // Os móveis de imagem da taverna, lote 1 (20/12/2026): o desenho é o PNG do estúdio (`lib/mobilia/moveisDeImagem.ts`,
+  // `pixi/moveis/chaveDeImagem.ts`). A linha só existe porque a tabela cobre todo tipo: a chave do Atual
+  // (`pixi/moveis/chaveDoMovel.ts`) os recusa antes, então este montador nunca é chamado.
+  prateleiraDeGarrafas: semDesenhoPorCodigo,
+  bancoDeEncosto: semDesenhoPorCodigo,
+  barrilNoCavalete: semDesenhoPorCodigo,
+  lareiraDeCoifa: semDesenhoPorCodigo,
+  lareiraCentral: semDesenhoPorCodigo,
+  mesaRedondaDeSeis: semDesenhoPorCodigo,
 } as const satisfies Partial<Record<TipoMobilia, MontarMovel>>

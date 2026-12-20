@@ -8,6 +8,8 @@ import { planejarMovel } from '../texturas/desenhado/movel'
 import type { PlanoDaPlanta } from '../texturas/desenhado/trecho'
 import { chaveDoMovel, NIVEL_MAXIMO, textoDaChave, type ChaveDoMovel, type MovelParaImagem } from './moveis/chaveDoMovel'
 import { chaveDaPlanta, chaveDesenhada, ehPlanta, textoDaChaveDesenhada, type ChaveDaPlanta, type ChaveDesenhada } from './moveis/chaveDesenhada'
+import { chaveDoMovelDeImagem } from './moveis/chaveDeImagem'
+import { ehMovelDeImagem } from '../lib/mobilia/moveisDeImagem'
 
 // A CHAVE DA IMAGEM (Fase 3, 11/12/2026) mora em `moveis/chaveDoMovel.ts` e a do Desenhado em
 // `moveis/chaveDesenhada.ts`; o raster reexporta o que era público daqui.
@@ -446,7 +448,12 @@ export class RasterDosMoveis {
    */
   imagemParaDesenhar(prop: MovelParaImagem, cameraScale: number, rendererResolution: number, vista?: 'tres-quartos', gradeDoMapa?: number, parte?: ParteDoMovel): ImagemParaDesenhar | null {
     // A parte do móvel que mexe (I0-e) só existe no Atual: o Desenhado não tem as peças separadas.
-    const desenhada = parte !== undefined ? null : ehPlanta(prop.mobilia) ? chaveDaPlanta(prop, cameraScale, rendererResolution, vista, gradeDoMapa) : chaveDesenhada(prop, cameraScale, rendererResolution, vista, gradeDoMapa)
+    // O móvel de imagem (20/12/2026, `moveis/chaveDeImagem.ts`) vai pelo caminho da planta em qualquer estilo.
+    const desenhada =
+      parte !== undefined ? null
+      : ehMovelDeImagem(prop.mobilia) ? chaveDoMovelDeImagem(prop, cameraScale, rendererResolution, gradeDoMapa)
+      : ehPlanta(prop.mobilia) ? chaveDaPlanta(prop, cameraScale, rendererResolution, vista, gradeDoMapa)
+      : chaveDesenhada(prop, cameraScale, rendererResolution, vista, gradeDoMapa)
     if (desenhada === 'esperando' && this.aberta !== null) this.esperandoODesenhado.set(this.aberta.dono, this.aberta.repintar)
     if (desenhada !== null && desenhada !== 'esperando') {
       const pronta = this.imagemDesenhada(desenhada, prop, cameraScale, rendererResolution, vista)

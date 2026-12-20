@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Prop, TipoMobilia } from '../../../types/map'
 import { criarMovel } from '../../../lib/mobilia'
 import { TIPOS_MOBILIA } from '../../../lib/mobilia/tipos'
+import { ehMovelDeImagem } from '../../../lib/mobilia/moveisDeImagem'
 import { ALTURA_DA_LENHA_EM_TRES_QUARTOS, DESLOCAMENTO_DA_CHAMA_EM_TRES_QUARTOS } from '../../../lib/mobilia/vistaTresQuartos'
 import { chaveDoMovel, giroDaImagem, textoDaChave } from '../../../pixi/rasterDosMoveis'
 import { MATERIAIS } from '../materiais'
@@ -67,6 +68,8 @@ describe('vista 3/4: o catálogo inteiro', () => {
   it('todo tipo do catálogo tem perfil e chave 3/4 (falha se um tipo novo entrar sem ela)', () => {
     for (const tipo of TIPOS_MOBILIA) {
       expect(PERFIS[tipo], tipo).toBeDefined()
+      // O móvel de imagem (20/12/2026) não tem chave do Atual: o PNG do estúdio vai pela chave dele.
+      if (ehMovelDeImagem(tipo)) continue
       const d = desenho(movel(tipo), 'tres-quartos')
       expect(d.vista, tipo).toBe('tres-quartos')
       // A mesma semente da vista de cima: o veio não muda ao trocar a vista.
@@ -136,8 +139,9 @@ describe('vista 3/4: o catálogo inteiro', () => {
   // A bússola de pedestal (15/12/2026) também: a 3/4 dela é a bússola de frente, desenhada à parte da de cima (o octógono
   // visto do alto), e a sombra de baixo é a do desenho de frente, não a de cima que sobe.
   const SEM_REGRA_DO_TAMPO: readonly TipoMobilia[] = ['cabecaColossal', 'bussolaDePedestal']
-  // O muro de fogo (15/11/2026) fica de fora como o fogo: só chão queimado, plano, sem contorno nem tampo.
-  for (const tipo of TIPOS_MOBILIA.filter((t) => t !== 'fogo' && t !== 'muroDeFogo')) {
+  // O muro de fogo (15/11/2026) fica de fora como o fogo: só chão queimado, plano, sem contorno nem tampo. O móvel de
+  // imagem (20/12/2026) também: o desenho é o PNG do estúdio, não o Meio-Termo.
+  for (const tipo of TIPOS_MOBILIA.filter((t) => t !== 'fogo' && t !== 'muroDeFogo' && !ehMovelDeImagem(t))) {
     const rente = RENTES.includes(tipo) || IGUAIS_NA_TRES_QUARTOS.includes(tipo)
     // A torre de pedra (12/11/2026) pinta em 2,3 s com a máquina livre e 4,8 s ocupada: o teto do campinho, para falhar por imagem e não por tempo.
     // A cama de dossel (14/11/2026) também: o portão da folha mediu 1,7 s por pintura da 3/4, e o teste pinta mais de uma.
