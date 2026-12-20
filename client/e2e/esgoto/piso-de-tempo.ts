@@ -5,10 +5,12 @@
  * Piso calculado não é duração real: o jogador procura, erra e pergunta, e o mestre narra a história dele.
  */
 import { gasEm } from '../../src/regras/gas'
-import type { MapData } from '../../src/types/map'
-import { MUDANCAS } from './busca'
+import { automacaoNoMapa, type AcionavelNoMapa } from '../../src/regras/automacao/toque'
+import type { EfeitoDaAutomacao, MapData } from '../../src/types/map'
+import { casaDoPonto, gradeDoMapa, MUDANCAS } from './busca'
 import type { Estado } from './provas'
-import { AGUA_DA_CAMARA, DESAFIOS, NOME_DA_COLECAO, PREFIXO_DA_T3D, PREFIXO_DO_AVISO_DO_DESAFIO } from './pecasDaT3d'
+import { ALAVANCA_DA_GRANDE_COMPORTA, COMPORTA_MESTRA, ESTADO_GRANDE_COMPORTA, KIT_DE_REMENDO, META_DE_BLOCOS_A_MAO, ONDA, RELOGIO_DA_CHEIA, TABELA_DO_RELOGIO } from './pecasDaT3b'
+import { AGUA_DA_CAMARA, CHAVE_MESTRA, DESAFIOS, NOME_DA_COLECAO, PREFIXO_DA_T3D, PREFIXO_DO_AVISO_DO_DESAFIO } from './pecasDaT3d'
 import { contarPalavras, PARTE_1 } from './provasDaT1b'
 import { LINHAS_DO_ESGOTO, PARTE_2_T3, PISTAS_DO_PORTICO } from './provasDaT3'
 import { rotaDoTri } from './rota'
@@ -158,6 +160,82 @@ export function calcularPiso(mapa: MapData, estados: Estado[]): Piso {
     piso: firme + soma('resolver'),
     rota: rota.nota,
   }
+}
+
+/**
+ * Uma ligação à mão: o que o mestre faz no lugar do app. `bloco` é o tipo (o plano 10, seção 5, conta em blocos: o clique
+ * do dano do gás é 1 bloco no mapa todo); `opcional` = só nos desafios opcionais.
+ */
+export interface MaoDoMapa {
+  setor: string
+  bloco: string
+  oQue: string
+  opcional: boolean
+}
+
+const SETORES_DO_MAPA = ['m', 'n', 'o', 'e', 'r'] as const
+const setorDoId = (id: string | undefined): string => SETORES_DO_MAPA.find((s) => (id ?? '').startsWith(`${s}-`)) ?? 'centro'
+
+/**
+ * (i) AS LIGAÇÕES À MÃO, por setor e em blocos (T3b): lidas do mapa, cada uma some quando a lista de um acionável a
+ * faz. Ficam sempre: o dano do gás (o app só pergunta ao mestre, `types/mapa/gas.ts`), o teste na mesa das portas
+ * "arrombar" e o bolsão nas marcas 4, 6 e 8 (o cronômetro só tem gatilho ao zerar, `regras/cronometro.ts`).
+ */
+export function maosDoMapa(mapa: MapData): MaoDoMapa[] {
+  const grade = gradeDoMapa(mapa)
+  const salaEm = (x: number, y: number): string | undefined => {
+    const i = grade.salaDaCasa[casaDoPonto(grade, x, y)]
+    return i >= 0 ? grade.salas[i].id : undefined
+  }
+  const setorEm = (x: number, y: number): string => setorDoId(salaEm(x, y) ?? salaEm(x + 20, y + 20) ?? salaEm(x - 20, y - 20))
+  const saida: MaoDoMapa[] = []
+  const mao = (setor: string, bloco: string, oQue: string, opcional = false): void => {
+    saida.push({ setor, bloco, oQue, opcional })
+  }
+  for (const g of mapa.gas?.gases ?? []) {
+    const bits = Uint8Array.from(atob(g.casas[0]?.bits ?? ''), (c) => c.charCodeAt(0))
+    const setores = new Set<string>()
+    for (let i = 0; i < grade.largura * grade.altura; i += 1) if ((bits[i >> 3] ?? 0) & (1 << (i & 7)) && grade.salaDaCasa[i] >= 0) setores.add(setorDoId(grade.salas[grade.salaDaCasa[i]].id))
+    for (const s of setores) mao(s, 'o dano do gás (clique do mestre)', g.id)
+  }
+  for (const w of mapa.walls) if (w.door?.fechadura?.tipo === 'arrombar') mao(setorEm((w.x1 + w.x2) / 2, (w.y1 + w.y2) / 2), 'o teste na mesa (arrombar)', w.id)
+  mao('centro', 'o bolsão nas marcas 4, 6 e 8 (o relógio não tem gatilho por valor)', 'bolsao')
+  const lista = (a: AcionavelNoMapa): EfeitoDaAutomacao[] => automacaoNoMapa(mapa, a)?.efeitos ?? []
+  const ondeEsta = (a: AcionavelNoMapa): string => {
+    const coisa = a.tipo === 'pino' ? mapa.pins.find((p) => p.id === a.id) : mapa.props.find((o) => o.id === a.id)
+    return coisa ? setorEm(coisa.x, coisa.y) : 'centro'
+  }
+  for (const t of TABELA_DO_RELOGIO) if (!lista(t.acionavel).some((e) => e.tipo === 'relogio' && e.alvo === RELOGIO_DA_CHEIA)) mao(ondeEsta(t.acionavel), 'o relógio à mão', `${t.oQue} (${t.marcas > 0 ? '+' : ''}${t.marcas})`)
+  const pino = (id: string): AcionavelNoMapa => ({ tipo: 'pino', id })
+  if (!lista(pino(ONDA.acionavel)).some((e) => e.tipo === 'esteira')) mao('n', 'a onda ("Avançar esteiras" a cada rodada)', ONDA.acionavel)
+  if (!lista(pino('valvula-de-b')).some((e) => e.tipo === 'nivel' && e.alvo === 'sifao')) mao('centro', 'o sifão em Baixa com a Válvula de B', 'valvula-de-b')
+  const mestra = automacaoNoMapa(mapa, pino(COMPORTA_MESTRA))
+  if (mestra?.emperrada?.quando.tipo !== 'estado' || mestra.emperrada.quando.estadoId !== ESTADO_GRANDE_COMPORTA) mao('centro', 'o final à mão', 'a Grande Comporta não trava a comporta-mestra (você decide)')
+  if (!lista(pino(ALAVANCA_DA_GRANDE_COMPORTA)).some((e) => e.tipo === 'enchente' && e.valor === 'pausar')) mao('centro', 'o final à mão', 'pausar o bolsão com a Grande Comporta')
+  if (!(mestra?.efeitos ?? []).some((e) => e.tipo === 'enchente' && e.valor === 'esvaziar')) mao('centro', 'o final à mão', 'esvaziar o bolsão com a comporta-mestra')
+  const usaItem = (item: string): boolean => [...mapa.pins.map((p) => p.automacao), ...mapa.props.map((o) => o.automacao)].some((a) => a?.emperrada?.quando.tipo === 'semItem' && a.emperrada.quando.item === item)
+  if (!usaItem(KIT_DE_REMENDO)) mao('m', 'o kit de remendo fecha o gás da enfermaria (gesto seu)', KIT_DE_REMENDO)
+  const chave = mapa.pins.find((p) => p.id === CHAVE_MESTRA)?.item?.nome
+  if (chave !== undefined && !usaItem(chave)) mao('m', 'a chave-mestra nas portas de mão única', chave)
+  if (!lista(pino(`${PREFIXO_DO_AVISO_DO_DESAFIO}${AGUA_DA_CAMARA}`)).some((e) => e.tipo === 'nivel' && e.valor === 'alta' && (e.atrasoS ?? 0) > 0)) mao('r', 'a câmara que enche de novo', AGUA_DA_CAMARA, true)
+  return saida
+}
+
+/** Os blocos (tipos distintos) das ligações à mão obrigatórias, no mapa todo: é o número da meta do plano. */
+export function blocosAMao(maos: readonly MaoDoMapa[]): string[] {
+  return [...new Set(maos.filter((m) => !m.opcional).map((m) => m.bloco))]
+}
+
+/** A tabela impressa: por setor, as ligações e o total em blocos contra a meta. */
+export function tabelaDasMaos(maos: readonly MaoDoMapa[]): string[] {
+  const linhas = ['| setor | ligações à mão | quantas |', '|---|---|---|']
+  for (const s of ['centro', ...SETORES_DO_MAPA]) {
+    const doSetor = maos.filter((m) => m.setor === s)
+    linhas.push(`| ${s} | ${doSetor.map((m) => `${m.bloco}: ${m.oQue}${m.opcional ? ' (opcional)' : ''}`).join('; ') || '-'} | ${doSetor.filter((m) => !m.opcional).length} |`)
+  }
+  const blocos = blocosAMao(maos)
+  linhas.push('', `Ligações à mão no mapa todo: ${blocos.length} blocos (meta do plano depois da T3b: ${META_DE_BLOCOS_A_MAO} ou menos); ${maos.filter((m) => !m.opcional).length} ligações. Blocos: ${blocos.join('; ')}.`)
+  return linhas
 }
 
 /** 58 → "58 min"; 95 → "1h35". */

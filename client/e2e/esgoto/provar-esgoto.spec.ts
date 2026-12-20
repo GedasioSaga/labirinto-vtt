@@ -22,7 +22,10 @@ import { TITULOS_DA_COLA_DA_T3D } from './pecasDaT3d'
 import { contarT3d, maosPorSetor, META_DE_DESAFIOS, META_DE_SELOS, provarT3d, TETO_DE_MAOS } from './provasDaT3d'
 import { rotaDoTri } from './rota'
 import { CODIGO_DO_COFRE } from './t2'
-import { calcularPiso, duracao, tabelaDoPiso } from './piso-de-tempo'
+import { calcularPiso, duracao, maosDoMapa, tabelaDasMaos, tabelaDoPiso } from './piso-de-tempo'
+import { estadosDoArquivo } from '../../src/lib/estadoDoMundo'
+import { lerCronometrosGuardados } from '../../src/regras/cronometro'
+import { provarT3b, provarTrava } from './provasDaT3b'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const PASTA = resolve(AQUI, '../../../docs/design/esgoto-grande')
@@ -423,4 +426,26 @@ test('T3d: selos, cofre dos selos, desafios opcionais, segundo caminho, texto, m
   for (const linha of prova.linhas) console.log(`[T3d busca] ${linha}`)
   for (const falha of prova.falhas) console.log(`[T3d busca] FALHA ${falha}`)
   expect.soft(prova.falhas).toEqual([])
+})
+
+// T3b, rodada 1 (plano 10, seção 6, item 1): religar o que era à mão com a automação. Nasce vermelho no mapa da T3d: os
+// painéis o3, o4 e o5 sem lista, o relógio, a onda, o bolsão e o kit à mão, a comporta-mestra sem trava e o Tri só com a
+// chave do acampamento.
+test('T3b: listas que voltam, relógio, onda, trava da Grande Comporta, mãos em blocos, rótulos e texto', () => {
+  test.skip(process.env.LAB_PROVAR_ESGOTO !== '1', 'só com LAB_PROVAR_ESGOTO=1')
+  test.setTimeout(1_200_000)
+  const mapa = deserializeMap(ler('grande/map.json'))
+  const aventura: unknown = JSON.parse(ler('grande/adventure.json'))
+  const campo = (dono: unknown, chave: string): unknown => (typeof dono === 'object' && dono !== null ? Reflect.get(dono, chave) : undefined)
+  const estados = estadosDoArquivo(campo(aventura, 'estados')) ?? []
+  const cronometros = lerCronometrosGuardados(campo(campo(aventura, 'mesa'), 'cronometros')) ?? []
+  const prova = provarT3b(mapa, estados, cronometros)
+  for (const linha of prova.linhas) console.log(`[T3b] ${linha}`)
+  for (const falha of prova.falhas) console.log(`[T3b] FALHA ${falha}`)
+  for (const linha of tabelaDasMaos(maosDoMapa(mapa))) console.log(`[T3b mãos] ${linha}`)
+  expect.soft(prova.falhas).toEqual([])
+  const trava = provarTrava(mapa, estados)
+  for (const linha of trava.linhas) console.log(`[T3b busca] ${linha}`)
+  for (const falha of trava.falhas) console.log(`[T3b busca] FALHA ${falha}`)
+  expect.soft(trava.falhas).toEqual([])
 })
