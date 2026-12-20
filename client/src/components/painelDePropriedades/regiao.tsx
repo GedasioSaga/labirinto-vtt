@@ -11,8 +11,11 @@ import { RoomControls } from '../RoomControls'
 import { GenteDaSala } from '../gente/GenteDaSala'
 import { SomDaSalaControls } from '../SomDaSalaControls'
 import { somDaSalaLigado, TEXTO_PADRAO_DO_SOM } from '../../regras/somPelaPorta'
-import { resumoDaGente } from '../gente/rotulosDaGente'
-import { areaDaSala, fazerDaArea } from '../../lib/vida/gente/area'
+import { NOME_DO_FAZER } from '../gente/rotulosDaGente'
+import { resumoFechadoDaSala } from '../gente/rotulosDaZona'
+import { areaDaSala, fazerDaArea, quantosAgoraNaSala } from '../../lib/vida/gente/area'
+import { zonaDaArea, zonasDaCampanha } from '../../regras/populacao/efetivo'
+import { periodoDaSessao, useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
 import { ItemTransformControls, type ItemTransformControlsProps } from '../ItemTransformControls'
 import { ToolPropertiesSection } from '../ToolPropertiesSection'
@@ -105,10 +108,19 @@ export function montarTravaDaSala(salaSelecionada: Region | null, trava: ItemTra
   return salaSelecionada === null || trava === undefined ? undefined : <ItemTransformControls {...trava} semTitulo />
 }
 
-/** O resumo da ficha Gente fechada, lido na hora de montar o painel ("24 pessoas · Passeia"); sem gente, nada. */
+/**
+ * O resumo da ficha Gente fechada, lido na hora de montar o painel: "3 agora · Centro", com a MESMA conta da ficha aberta
+ * e do passo (a zona, a hora da sessão e o teto dos moradores). Na área sem zona, o que fazem. Sem gente, nada.
+ */
 function resumoDaGenteDaSala(salaId: string): string | undefined {
-  const area = areaDaSala(useMapStore.getState().map, salaId)
-  return area === null ? undefined : resumoDaGente(area.quantidade, fazerDaArea(area))
+  const map = useMapStore.getState().map
+  const area = areaDaSala(map, salaId)
+  if (area === null) return undefined
+  const aventura = useAdventureStore.getState()
+  const zonas = zonasDaCampanha(aventura.adventure?.populacao)
+  const agora = quantosAgoraNaSala(map, salaId, periodoDaSessao(aventura), zonas)
+  const achada = zonaDaArea(area, zonas)
+  return resumoFechadoDaSala(agora, achada === null ? NOME_DO_FAZER[fazerDaArea(area, zonas)] : achada.zona.nome)
 }
 
 /** Sala no topo: o nome é o que o usuário quer mexer logo depois de desenhar, e no fim do painel ele precisava rolar para achar. */

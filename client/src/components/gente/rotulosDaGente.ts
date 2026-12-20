@@ -27,11 +27,6 @@ export const FORCA = 'Força'
 export const SUSTO = 'Foge com barulho'
 export const VOLTA = 'Volta em'
 
-/** "24 pessoas · Passeia": o resumo da ficha fechada. */
-export function resumoDaGente(quantos: number, fazer: FazerDaGente): string {
-  return `${quantos} ${quantos === 1 ? 'pessoa' : 'pessoas'} · ${NOME_DO_FAZER[fazer]}`
-}
-
 export const AVISO_DO_FALO = 'Clique no figurante com quem quer falar'
 export const CANCELAR = 'Cancelar'
 export const NINGUEM_ALI = 'Nenhum figurante ali. Clique mais perto de um.'

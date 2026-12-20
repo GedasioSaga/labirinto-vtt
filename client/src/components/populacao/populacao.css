@@ -32,7 +32,10 @@
 .pop-ponto { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1.5px var(--lb-gr-filete-forte); }
 
 /* ---- zonas */
-.pop-zonas, .pop-pessoas { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+/* A coluna é minmax(0, 1fr), nunca a implícita `auto`: a `auto` cresce até o min-content do filho mais largo, e a zona
+   aberta ficava mais larga que o livro (o seletor "Gente por sala", de 4 opções sem quebra, cortava "Pobre", "moradores"
+   e as horas; 20/12/2026). */
+.pop-zonas, .pop-pessoas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .pop-zona { border-radius: var(--lb-radius-md); background: var(--lb-gr-campo); border: 1px solid var(--lb-gr-filete); }
 .pop-zona:has(> .pop-zona__cab[aria-expanded='true']) { border-color: var(--lb-gr-filete-latao); }
 .pop-zona__cab {
@@ -79,6 +82,9 @@
 
 /* A gente da zona (parte 6, fatia b): o bloco abaixo das horas, separado por um filete, e o par do tempo sentado. */
 .pop-gente { display: flex; flex-direction: column; gap: 12px; padding-top: 10px; border-top: 1px dashed var(--lb-gr-filete-forte); }
+/* "Cada sala · Pouca 12 · Média 24 · Cheia 40" não cabe numa linha em ~220 px: cada opção quebra em duas ("Pouca" em
+   cima, "12" embaixo) em vez de virar "Pou…". O alvo continua com a altura mínima do seletor. */
+.pop-gente .gr-seg__op { white-space: normal; text-align: center; line-height: 1.15; padding: 3px 4px; }
 .pop-par { display: flex; flex-direction: column; gap: 8px; }
 
 /* A zona com 0 moradores: o aviso em latão, não em vermelho (não é erro, só não há quem ganhe nome). */

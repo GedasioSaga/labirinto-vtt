@@ -23,6 +23,14 @@ export function resumoDaSala(agora: number, fazer: FazerDaGente): string {
   return `${agora} ${agora === 1 ? 'pessoa' : 'pessoas'} agora · ${NOME_DO_FAZER[fazer]}`
 }
 
+/**
+ * O resumo da ficha FECHADA (cabe em 96 px, com reticência no fim): "3 agora · Centro". O número vem primeiro para nunca
+ * ser o cortado; depois, o nome da zona ou, na área sem zona, o que fazem.
+ */
+export function resumoFechadoDaSala(agora: number, zonaOuFazer: string): string {
+  return `${agora} agora · ${zonaOuFazer}`
+}
+
 export const ABRIR_NA_POPULACAO = 'Abrir na População'
 export const DICA_DA_SALA_NA_ZONA = 'Quanta gente, o que fazem, as horas, o senta e o susto moram na zona, na aba População.'
 export const SALA_SEM_GENTE = 'Sem gente de fundo. Para pôr gente, pinte esta sala com o pincel Zona (Sala › Zona): ela ganha a gente da zona.'
