@@ -16,6 +16,7 @@ import { ESTADO_DESCARGA, montarMontante } from './montante'
 import { ESTADO_DO_ESGOTO } from './pecasDaT1b'
 import { retocarAguasDaFatia, retocarObjetos, texturasDeEsgoto } from './retoques'
 import { montarT1b } from './t1b'
+import { montarT2 } from './t2'
 
 export const ID_DA_AVENTURA = 'adv_esgoto_grande'
 export const ID_DA_CENA = 'scene_esgoto_grande'
@@ -107,6 +108,8 @@ export function montarEsgoto(textoDaFatia: string): Montagem {
     m = portasPreparadas(m)
     // T1b: o estado Esgoto, as válvulas atrás das grades, o eixo-mestre, G1 a G4, as trancas e os textos ao teto.
     m = montarT1b(m)
+    // T2: a Fornalha e as Eclusas (G5, G6, as Linhas Oeste e Leste), o código do cofre e o gás do Ninho.
+    m = montarT2(m)
     m = texturasDeEsgoto(retocarObjetos(m))
     // O arquivo nasce coerente com o valor inicial de cada estado (portas e luzes amarradas).
     return ESTADOS.reduce((acc, e) => aplicarEstadoNoMapa(acc, e.id, e.atual), m)

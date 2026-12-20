@@ -12,10 +12,11 @@ import { casaDoPonto, tocar } from './busca'
 import { itemDaEngrenagem } from './pecasDaT1b'
 import { analisar, type Estado } from './provas'
 import { VALVULAS } from './t1b'
+import { ENGRENAGENS_DA_T2, VALVULAS_DA_T2 } from './t2'
 
-export const PARTE_1 = ['portaDeFerro', 'chave', 'grandeComporta', 'cofre', 'beco', 'ninho', 'deposito']
+export const PARTE_1 = ['portaDeFerro', 'chave', 'grandeComporta', 'cofre', 'beco', 'ninho', 'deposito', 'g5', 'g6']
 export const PARTE_2 = [...PARTE_1, 'eixo', 'partida']
-export const ENGRENAGENS_DA_ETAPA = ['engrenagem-1', 'engrenagem-2', 'engrenagem-3', 'engrenagem-4']
+export const ENGRENAGENS_DA_ETAPA = ['engrenagem-1', 'engrenagem-2', 'engrenagem-3', 'engrenagem-4', ...ENGRENAGENS_DA_T2]
 export const TETO_POR_PINO = 12
 export const TETO_DO_MAPA = 1800
 
@@ -36,7 +37,7 @@ export function pontoDe(mapa: MapData, tipo: 'pino' | 'objeto', id: string): { x
   return { x: achado.x, y: achado.y }
 }
 
-export const pontosDasValvulas = (mapa: MapData): Record<string, { x: number; y: number }> => Object.fromEntries(VALVULAS.map((v) => [v.id, pontoDe(mapa, v.tipo, v.id)]))
+export const pontosDasValvulas = (mapa: MapData): Record<string, { x: number; y: number }> => Object.fromEntries([...VALVULAS, ...VALVULAS_DA_T2].map((v) => [v.id, pontoDe(mapa, v.tipo, v.id)]))
 export const pontosDasEngrenagens = (mapa: MapData): Record<string, { x: number; y: number }> => Object.fromEntries(ENGRENAGENS_DA_ETAPA.map((id) => [id, pontoDe(mapa, 'pino', id)]))
 
 /** (p3) O puzzle do eixo gravado no mapa, montado pelo motor com as `quantas` primeiras engrenagens. */

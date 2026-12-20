@@ -15,12 +15,14 @@ import { fatiaDeslocada } from './base'
 import { MUDANCAS } from './busca'
 import { alcanceDe, contarPalavras, eixoComPecas, ENGRENAGENS_DA_ETAPA, listasVoltam, PARTE_1, PARTE_2, pontoDe, pontosDasEngrenagens, pontosDasValvulas, TETO_DO_MAPA, TETO_POR_PINO } from './provasDaT1b'
 import { alavancasVoltam, analisar, CENARIOS, caminhosSeparados, grafoDeSalas, pontosPorSala, salasCaras, tabelaDeAlcance, type Estado } from './provas'
+import { ligacoesAMao, LINHA_LESTE, LINHA_OESTE, LINHAS_DA_ROTA, lugaresDePista, provarLinha, rochaNaCaixa } from './provasDaT2'
 import { rotaDoTri } from './rota'
+import { CODIGO_DO_COFRE } from './t2'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const PASTA = resolve(AQUI, '../../../docs/design/esgoto-grande')
 const ler = (caminho: string): string => readFileSync(resolve(PASTA, caminho), 'utf8')
-const SETORES_NOVOS = ['m-', 'n-']
+const SETORES_NOVOS = ['m-', 'n-', 'o-', 'e-']
 
 // Aceite do dono (19/12/2026): toda água tem origem e destino, atravessa parede só por abertura, comporta
 // atravessada no canal, nada em ciclo fechado, cascata só caindo num canal. Falha se achar qualquer erro.
@@ -92,9 +94,10 @@ test('caminhos, rota curta, densidade, alavancas e regressão (b, c, d, e, k)', 
 
   // (c) refeito na ponta A2 da T1b (20/12): a ROTA REAL de quem joga, não a força bruta da T1 (que ignorava as
   // engrenagens). Da escada, as engrenagens da Parte 1 e a roda na ordem da mais perto, o eixo, a partida, a Grande
-  // Comporta, as válvulas das trancas, a comporta-mestra e o Tri; salas caras pela régua do plano 10 (`rota.ts`).
+  // Comporta, as Linhas Oeste e Leste elo por elo (T2), as outras válvulas das trancas, a comporta-mestra e o Tri;
+  // salas caras pela régua do plano 10 (`rota.ts`).
   const caras = salasCaras(mapa, a.grade)
-  const rota = rotaDoTri(mapa, estados, ENGRENAGENS_DA_ETAPA, PARTE_1, PARTE_2)
+  const rota = rotaDoTri(mapa, estados, ENGRENAGENS_DA_ETAPA, PARTE_1, PARTE_2, LINHAS_DA_ROTA)
   for (const p of rota.pernas) console.log(`[c] -> ${p.ate}: ${p.passos} passos; ${p.salas.map(nomeDe).join(' > ')}`)
   console.log(`[c] rota real: ${rota.falhou ?? 'completa'}; ${rota.passos} passos, ${rota.salas.length} salas; caras ${rota.caras.length}: ${rota.caras.map(nomeDe).join(', ')}`)
   expect.soft(rota.falhou, 'a rota real chega ao Tri').toBeNull()
@@ -114,7 +117,8 @@ test('caminhos, rota curta, densidade, alavancas e regressão (b, c, d, e, k)', 
   expect.soft(grandesPobres.map((s) => s.id)).toEqual([])
   const piso = Array.from(a.grade.salaDaCasa).filter((s) => s >= 0).length
   const total = a.grade.largura * a.grade.altura
-  const naZona = (x: number, y: number): boolean => y < 21 || (x >= 30 && x < 110 && y < 75)
+  // A zona construída: a faixa M+N, a caixa da fatia e as caixas da Fornalha (O) e das Eclusas (E) da T2.
+  const naZona = (x: number, y: number): boolean => y < 21 || (x >= 30 && x < 110 && y < 75) || (x >= 4 && x < 30 && y >= 24 && y < 68) || (x >= 110 && x < 136 && y >= 14 && y < 63)
   let zona = 0
   let pisoNaZona = 0
   for (let c = 0; c < total; c += 1) {
@@ -124,7 +128,7 @@ test('caminhos, rota curta, densidade, alavancas e regressão (b, c, d, e, k)', 
     zona += 1
     if (a.grade.salaDaCasa[c] >= 0) pisoNaZona += 1
   }
-  console.log(`[d] piso ${piso} de ${total} casas: rocha ${((100 * (total - piso)) / total).toFixed(1)}% no mapa inteiro; na zona construída (faixa M+N 140x21 + caixa da fatia 80x54 = ${zona} casas): piso ${pisoNaZona}, rocha ${((100 * (zona - pisoNaZona)) / zona).toFixed(1)}%`)
+  console.log(`[d] piso ${piso} de ${total} casas: rocha ${((100 * (total - piso)) / total).toFixed(1)}% no mapa inteiro; na zona construída (faixa M+N 140x21, caixa da fatia 80x54 e as caixas O e E da T2 = ${zona} casas): piso ${pisoNaZona}, rocha ${((100 * (zona - pisoNaZona)) / zona).toFixed(1)}%`)
   const salasNovasAntigas = a.grade.salas.filter((s) => !SETORES_NOVOS.some((p) => s.id.startsWith(p)))
   console.log(`[d] salas: ${a.grade.salas.length} (fatia ${salasNovasAntigas.length}, novas ${novas.length}); caras no mapa: ${caras.size}`)
 
@@ -191,3 +195,80 @@ test('T1b: válvulas atrás das grades, engrenagens, eixo, cofre e teto de palav
   expect.soft(listas.filter((l) => !l.endsWith('muda e volta')), 'toda lista muda e volta').toEqual([])
 })
 
+// T2 (plano 10, seção 6): os aceites escritos antes da construção. Vermelho antes: sem a Fornalha e as Eclusas no
+// arquivo (as engrenagens 5 e 6, as válvulas das linhas e as placas do código), o primeiro expect já falha.
+test('T2: Fornalha e Eclusas, G5 e G6, Linhas Oeste e Leste, código, pistas, ligações à mão e densidade', () => {
+  test.skip(process.env.LAB_PROVAR_ESGOTO !== '1', 'só com LAB_PROVAR_ESGOTO=1')
+  test.setTimeout(900_000)
+  const mapa = deserializeMap(ler('grande/map.json'))
+  const estados = (JSON.parse(ler('grande/adventure.json')) as { estados: Estado[] }).estados
+  const pecas = ['engrenagem-5', 'engrenagem-6', 'placa-codigo-1', 'placa-codigo-2', ...[...LINHA_OESTE, ...LINHA_LESTE].map((e) => e.valvula)]
+  const faltam = pecas.filter((id) => !mapa.pins.some((p) => p.id === id))
+  console.log(`[T2] peças que faltam no arquivo: ${faltam.join(', ') || 'nenhuma'}`)
+  expect(faltam, 'as peças da T2 no arquivo').toEqual([])
+
+  // G5 e G6 na Parte 1, cada uma por 2 jeitos (e nenhuma sem um deles).
+  const semG = PARTE_1.filter((n) => n !== 'g5' && n !== 'g6')
+  const jeitos: Array<[string, string[]]> = [['engrenagem-5', ['g5', 'g5PelaCaldeira']], ['engrenagem-6', ['g6', 'g6PelasSecas']]]
+  for (const [id, js] of jeitos) {
+    const ponto = { g: pontoDe(mapa, 'pino', id) }
+    const sem = alcanceDe(mapa, estados, semG, ponto).g
+    const com = js.map((j) => alcanceDe(mapa, estados, [...semG, j], ponto).g)
+    console.log(`[T2] ${id}: sem jeito ${sem}; ${js.map((j, i) => `${j} ${com[i]}`).join(', ')}`)
+    expect.soft(sem < 0 && com.every((d) => d >= 0), `${id}: só por um dos 2 jeitos`).toBe(true)
+  }
+
+  // O código do cofre: as 2 placas alcançáveis na Parte 1 sem o cofre, e a porta pede o código delas.
+  const placas = alcanceDe(mapa, estados, PARTE_1.filter((n) => n !== 'cofre'), { p1: pontoDe(mapa, 'pino', 'placa-codigo-1'), p2: pontoDe(mapa, 'pino', 'placa-codigo-2') })
+  const fechadura = mapa.walls.find((w) => w.id === 'porta-m-10')?.door?.fechadura
+  const textos = ['placa-codigo-1', 'placa-codigo-2'].map((id) => (mapa.pins.find((p) => p.id === id)?.description ?? '').replace(/[^0-9]/g, ''))
+  console.log(`[T2] placas do código ${JSON.stringify(placas)}; dígitos ${textos.join(' + ')}; fechadura ${fechadura?.tipo}`)
+  expect.soft(placas.p1 >= 0 && placas.p2 >= 0, 'as 2 placas na Parte 1').toBe(true)
+  expect.soft(fechadura?.tipo === 'senha' ? fechadura.senha : null, 'o cofre pede o código das placas').toBe(textos.join(''))
+  expect.soft(textos.join(''), 'o código do montador').toBe(CODIGO_DO_COFRE)
+
+  // As Linhas Oeste e Leste, provadas por busca elo por elo.
+  for (const [nome, elos, tranca] of [['Oeste', LINHA_OESTE, 'tranca-o'], ['Leste', LINHA_LESTE, 'tranca-e']] as const) {
+    const r = provarLinha(mapa, estados, PARTE_1, PARTE_2, elos, tranca)
+    for (const l of r.linhas) console.log(`[linha ${nome}] ${l}`)
+    expect.soft(r.ok, `Linha ${nome}: elo por elo, e a tranca solta com a luz`).toBe(true)
+  }
+
+  // (c) a rota real com as 6 engrenagens e as 2 linhas: 14 salas caras ou mais (plano 08, a partir da T2).
+  const a = analisar(mapa, estados)
+  const nomeDe = (s: number): string => a.grade.salas[s]?.nome ?? '?'
+  const rota = rotaDoTri(mapa, estados, ENGRENAGENS_DA_ETAPA, PARTE_1, PARTE_2, LINHAS_DA_ROTA)
+  for (const p of rota.pernas) console.log(`[c T2] -> ${p.ate}: ${p.passos} passos`)
+  console.log(`[c T2] rota real: ${rota.falhou ?? 'completa'}; ${rota.passos} passos, ${rota.salas.length} salas; caras ${rota.caras.length}: ${rota.caras.map(nomeDe).join(', ')}`)
+  expect.soft(rota.falhou, 'a rota real chega ao Tri').toBeNull()
+  expect.soft(rota.caras.length, '(c) 14 salas caras ou mais na rota real').toBeGreaterThanOrEqual(14)
+
+  // (d) densidade dos setores O e E (plano 10): no máximo 10% de salas sem nada, toda sala > 40 casas com algo.
+  const pontos = pontosPorSala(mapa, a.grade)
+  for (const prefixo of ['o-', 'e-']) {
+    const doSetor = a.grade.salas.map((s, i) => ({ ...s, i })).filter((s) => s.id.startsWith(prefixo))
+    const vazias = doSetor.filter((s) => pontos[s.i] === 0).map((s) => s.id)
+    const grandesVazias = doSetor.filter((s) => s.casas > 40 && pontos[s.i] === 0).map((s) => s.id)
+    console.log(`[d T2] setor ${prefixo}: ${doSetor.length} salas; sem nada: ${vazias.join(', ') || 'nenhuma'}; ${doSetor.map((s) => `${s.id} ${s.casas}c ${pontos[s.i]}p`).join('; ')}`)
+    expect.soft(vazias.length / Math.max(1, doSetor.length), `(d) ${prefixo}: no máximo 10% sem nada`).toBeLessThanOrEqual(0.1)
+    expect.soft(grandesVazias, `(d) ${prefixo}: sala > 40 casas com algo`).toEqual([])
+  }
+  console.log(`[d T2] rocha na caixa O ${rochaNaCaixa(a.grade, 4, 24, 34, 68)}%, na caixa E ${rochaNaCaixa(a.grade, 106, 14, 136, 63)}%`)
+
+  // (i) no máximo 2 ligações à mão por setor novo.
+  for (const prefixo of ['o-', 'e-']) {
+    const maos = ligacoesAMao(mapa, a.grade, prefixo)
+    console.log(`[i] setor ${prefixo}: ${maos.length}: ${maos.join('; ') || 'nenhuma'}`)
+    expect.soft(maos.length, `(i) ${prefixo}: no máximo 2 ligações à mão`).toBeLessThanOrEqual(2)
+  }
+
+  // Os 18 lugares de pista (placa, luz e peça à vista) e os 3 lugares de história sem texto por setor novo.
+  const pistas = lugaresDePista(mapa)
+  console.log(`[pistas] ${pistas.total}: placas ${pistas.placas.length} (${pistas.placas.join(', ')}); luzes ${pistas.luzes.length}; peças ${pistas.pecas.length}`)
+  expect.soft(pistas.total, '18 lugares de pista ou mais').toBeGreaterThanOrEqual(18)
+  for (const setor of ['o', 'e']) {
+    const lugares = mapa.pins.filter((p) => p.id.startsWith(`historia-${setor}-`))
+    console.log(`[historia] ${setor}: ${lugares.map((p) => `${p.id} "${p.nome ?? ''}" ${p.description.length}`).join('; ')}`)
+    expect.soft(lugares.length === 3 && lugares.every((p) => p.description === ''), `3 lugares de história sem texto em ${setor}`).toBe(true)
+  }
+})

@@ -122,6 +122,20 @@ export const MUDANCAS: Record<string, Mudanca> = {
   eixo: abrirPorta('porta-da-partida'),
   partida: tocar('objeto', 'alavanca-de-partida'),
   trancas: (mapa) => TRANCAS.reduce((m, id) => abrirPorta(id)(m), mapa),
+  // T2, Parte 1: a G5 (os fusíveis ou o lock pick da caldeira) e a G6 (a chave ou o lock pick da câmara do gás).
+  g5: abrirPorta('porta-do-deposito-o'),
+  g5PelaCaldeira: abrirPorta('porta-caldeira-deposito'),
+  g6: abrirPorta('porta-da-manobra'),
+  g6PelasSecas: abrirPorta('porta-da-manobra-sul'),
+  // T2, Parte 2: as Linhas Oeste e Leste, elo por elo (cada válvula roda a lista dela).
+  // As voltas de mão única (o túnel do carvão e a escada do portão), já passadas do lado que abre.
+  voltas: (mapa) => abrirPorta('porta-e-3')(abrirPorta('porta-o-3')(mapa)),
+  oeste1: tocar('pino', 'registro-do-resfriamento'),
+  oeste2: tocar('pino', 'valvula-do-vapor'),
+  oeste3: tocar('pino', 'valvula-da-linha-oeste'),
+  leste1: tocar('pino', 'eclusa-1'),
+  leste2: tocar('pino', 'eclusa-2'),
+  leste3: tocar('pino', 'valvula-da-linha-leste'),
   castelo: abrirPorta('porta-n-7'),
   bueiro: abrirPorta('porta-n-8'),
 }

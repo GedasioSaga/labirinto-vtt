@@ -79,6 +79,11 @@ export function puzzleDeAneis(nome: string, embaralho: number): Puzzle {
   return { ...semTextoEComPorta(puzzleDoModelo('cofre'), nome), futuro: giratoriasPadrao(embaralho) }
 }
 
+/** Puzzle de tela de qualquer mecânica do app (`futuro`), sem texto e com a moldura Porta (T2: fusíveis e fios). */
+export function puzzleComFuturo(nome: string, futuro: NonNullable<Puzzle['futuro']>): Puzzle {
+  return { ...semTextoEComPorta(puzzleDoModelo('cofre'), nome), futuro }
+}
+
 /** Um desafio de puzzle num ponto do mapa (o selo), que abre `portaLigada` quando resolvido. */
 export function comDesafioDePuzzle(mapa: MapData, id: string, puzzle: Puzzle, x: number, y: number, portaLigada: string): MapData {
   const base = novoDesafio(id, 'puzzle', { tipo: 'ponto', x: px(x), y: px(y) })
