@@ -35,10 +35,11 @@ const ALGUEM_SENTA = 0.95
 /** Presos por porta fechada: eram 34 em 40 casas (P5, 18/12/2026); a gente agora sabe de porta fechada. */
 const PRESOS_PELA_PORTA_FECHADA_ATE = 0
 /**
- * A catraca da CADEIRA CERCADA (semente 6 da 31x15: a cadeira do escritório cercada pelos móveis dele; P5, 18/12/2026;
- * só pode baixar). É do arranjo dos móveis da planta (`regras/interior/`, outro dono), não da gente.
+ * A catraca da CADEIRA CERCADA (P5, 18/12/2026: 1; só pode baixar). Em 20/12/2026 eram 4 e 3: nenhum cercado, todos
+ * a caminho de um assento perto em linha reta e a 35 casas a pé, do outro lado de uma parede (mais de 30 s andando). A
+ * escolha passou a sortear entre os 3 mais perto A PÉ (`senta.aPe.test.ts`) e deu 0 nos 3 casos.
  */
-const PRESOS_DA_CADEIRA_CERCADA_ATE = 1
+const PRESOS_DA_CADEIRA_CERCADA_ATE = 0
 /** Casas de mapa além da casa (a sala de prova começa em 3, 2). */
 const FOLGA_DO_MAPA = 5
 

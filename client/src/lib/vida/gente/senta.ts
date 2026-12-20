@@ -146,15 +146,16 @@ function assentoDe(assento: Assento, ficaMs: number, fase: AssentoDoFigurante['f
 /**
  * A ESCOLHA DE SENTAR, quando o figurante vai escolher o que fazer: com `chance`% e lugar na cota da área, reserva um
  * assento livre perto e vai à chegada. Só reserva o assento cuja chegada ele alcança de onde está (`trecho`; sem saber
- * o trecho, não reserva). A reserva que ele ainda tinha (o caminho até ela falhou) sai antes. `true` = vai sentar (o
- * `alvo` já é a chegada).
+ * o trecho, não reserva). A reserva que ele ainda tinha (o caminho até ela falhou) sai antes. "Perto" é A PÉ com `aPe`
+ * (a distância de `f` pela busca da sala, `AlcanceDaSala.aPe`); sem ela, em linha reta. `true` = vai sentar (o `alvo` já
+ * é a chegada).
  */
-export function escolherSentar(f: Figurante, area: AreaDeGente, salaId: string, presentes: number, a: AssentosNoPasso, sorte: Sorte, agora: number, trecho: AceitaPonto | undefined): boolean {
+export function escolherSentar(f: Figurante, area: AreaDeGente, salaId: string, presentes: number, a: AssentosNoPasso, sorte: Sorte, agora: number, trecho: AceitaPonto | undefined, aPe?: (p: Ponto) => number): boolean {
   if (f.sentadoEm?.fase === 'indo') largar(f, a)
   const senta = sentaDaArea(area)
   if (trecho === undefined || !senta.ligado || !cabeMaisUm(area, presentes, a) || sorte() * 100 >= senta.chance) return false
   const daqui = a.daSala(salaId).filter((x) => trecho(x.chegada))
-  const escolha = escolherAssento(daqui, a.ocupacao, quem(f), sorte, { perto: f })
+  const escolha = escolherAssento(daqui, a.ocupacao, quem(f), sorte, { perto: f, longe: aPe })
   if (escolha === null) return false
   a.ocupacao.set(escolha.assento.chave, quem(f))
   a.porArea.set(area.id, (a.porArea.get(area.id) ?? 0) + 1)

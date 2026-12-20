@@ -36,6 +36,11 @@ export interface AlcanceDaSala {
    * perto de nenhum ponto livre da rede (encostado na parede, fora da sala): não se sabe o que ele alcança.
    */
   pedacos(p: Ponto): readonly number[]
+  /**
+   * A DISTÂNCIA A PÉ (px) de `de` a cada ponto, pela rede (em degraus de 4 vizinhos: serve para comparar, não para
+   * medir; a diagonal conta como dois degraus). `Infinity` = não se alcança ou não se sabe. A busca roda na 1ª pergunta e serve às seguintes.
+   */
+  aPe(de: Ponto): (p: Ponto) => number
 }
 
 /** Dois pontos se alcançam a pé: algum pedaço de um é pedaço do outro. Vazio de qualquer lado = não. */
@@ -136,6 +141,22 @@ export function alcanceDaSala(map: MapData, s: SalaDaVida, corpo: number, passoP
     return out
   }
 
+  // As ligações da rede, conferidas uma vez: o nó livre com o da direita (bit 1) e com o de baixo (bit 2).
+  const ligacao = new Uint8Array(nx * ny)
+  for (let i = 0; i < ligacao.length; i += 1) {
+    if (noLivre[i] === 0) continue
+    const p = pontoDoNo(i)
+    if (i % nx < nx - 1 && noLivre[i + 1] === 1 && !cruza(p, pontoDoNo(i + 1))) ligacao[i] |= 1
+    if (i + nx < nx * ny && noLivre[i + nx] === 1 && !cruza(p, pontoDoNo(i + nx))) ligacao[i] |= 2
+  }
+  /** Os vizinhos ligados a `i` (esquerda, direita, cima, baixo; -1 = sem ligação). */
+  const ligados = (i: number): readonly number[] => [
+    i % nx > 0 && (ligacao[i - 1] & 1) !== 0 ? i - 1 : -1,
+    (ligacao[i] & 1) !== 0 ? i + 1 : -1,
+    i >= nx && (ligacao[i - nx] & 2) !== 0 ? i - nx : -1,
+    (ligacao[i] & 2) !== 0 ? i + nx : -1,
+  ]
+
   // Os pedaços: cada nó livre ganha o número da parte ligada dele (0 = nó que não é livre).
   const pedacoDoNo = new Int32Array(nx * ny)
   const fila = new Int32Array(nx * ny)
@@ -144,11 +165,8 @@ export function alcanceDaSala(map: MapData, s: SalaDaVida, corpo: number, passoP
     fila[0] = inicio
     let fim = 1
     for (let k = 0; k < fim; k += 1) {
-      const i = fila[k]
-      const c = i % nx
-      const p = pontoDoNo(i)
-      for (const j of [c > 0 ? i - 1 : -1, c < nx - 1 ? i + 1 : -1, i - nx, i + nx]) {
-        if (j < 0 || j >= nx * ny || pedacoDoNo[j] !== 0 || noLivre[j] === 0 || cruza(p, pontoDoNo(j))) continue
+      for (const j of ligados(fila[k])) {
+        if (j < 0 || pedacoDoNo[j] !== 0) continue
         pedacoDoNo[j] = pedaco
         fila[fim++] = j
       }
@@ -168,7 +186,34 @@ export function alcanceDaSala(map: MapData, s: SalaDaVida, corpo: number, passoP
   const daPorta = new Set(sementesDasPortas(map, s, livre).flatMap(pedacos))
   // Sem porta: o maior pedaço livre da sala.
   if (daPorta.size === 0 && maior.pedaco > 0) daPorta.add(maior.pedaco)
-  return { livre, chega: (p) => livre(p) && pedacos(p).some((x) => daPorta.has(x)), pedacos }
+  /** Degraus de `de` a cada nó pela rede (a busca em largura; -1 = não chega), feita só quando perguntam. */
+  const aPe = (de: Ponto): ((p: Ponto) => number) => {
+    let degraus: Int32Array | null = null
+    const medir = (): Int32Array => {
+      const d = new Int32Array(nx * ny).fill(-1)
+      const busca = new Int32Array(nx * ny)
+      let fim = 0
+      for (const i of nosEmVolta(de)) {
+        d[i] = 0
+        busca[fim++] = i
+      }
+      for (let k = 0; k < fim; k += 1)
+        for (const j of ligados(busca[k])) {
+          if (j < 0 || d[j] !== -1) continue
+          d[j] = d[busca[k]] + 1
+          busca[fim++] = j
+        }
+      return d
+    }
+    return (p) => {
+      degraus ??= medir()
+      const feitos = degraus
+      let menor = Number.POSITIVE_INFINITY
+      for (const i of nosEmVolta(p)) if (feitos[i] >= 0) menor = Math.min(menor, feitos[i] * passo)
+      return menor
+    }
+  }
+  return { livre, chega: (p) => livre(p) && pedacos(p).some((x) => daPorta.has(x)), pedacos, aPe }
 }
 
 /**

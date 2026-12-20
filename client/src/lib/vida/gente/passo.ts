@@ -361,8 +361,9 @@ function andarUmPedaco(e: EntradaDaGente, f: Figurante, area: AreaDeGente, sala:
   if (f.alvo === null) {
     // Parte 5: o destino e o assento saem só do trecho que ele alcança de onde está (a porta fechada é barreira).
     const trecho = trechoNaSala(e.map, sala, f)
-    // C3: com o Senta, a escolha pode ser um assento (o alvo vira a chegada dele); quem foge não senta.
-    if (!(f.fogeAte !== undefined && f.fogeAte > e.agora)) escolherSentar(f, area, sala.sala.id, pedaco.presentes, pedaco.assentos, e.sorte, pedaco.quando, trecho)
+    // C3: com o Senta, a escolha pode ser um assento (o alvo vira a chegada dele); quem foge não senta. O assento
+    // "perto" é perto A PÉ (a busca só roda se ele chega a comparar assentos).
+    if (!(f.fogeAte !== undefined && f.fogeAte > e.agora)) escolherSentar(f, area, sala.sala.id, pedaco.presentes, pedaco.assentos, e.sorte, pedaco.quando, trecho, alcanceDaCena(e.map, sala.sala.id)?.aPe(f))
     if (f.alvo === null) {
       const alvo = alvoDoFazer(e.map, sala, fazerDaArea(area), folgaDoFigurante(g), e.sorte, f.id, trecho)
       f.alvo = alvo === null ? null : alvo.ponto

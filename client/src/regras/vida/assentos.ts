@@ -397,6 +397,11 @@ export interface OpcoesDaEscolha {
   /** De onde vem: sorteia entre os `vizinhos` assentos de chegada mais perto. Ausente = entre todos. */
   readonly perto?: Ponto
   readonly vizinhos?: number
+  /**
+   * A distância de `perto` a uma chegada, A PÉ (`AlcanceDaSala.aPe`); ausente = em linha reta. Na casa com paredes
+   * internas, a cadeira do outro lado da parede fica perto em linha reta e a 35 casas a pé.
+   */
+  readonly longe?: (p: Ponto) => number
 }
 
 export interface EscolhaDoAssento {
@@ -407,11 +412,12 @@ export interface EscolhaDoAssento {
 
 function sortear<T>(itens: readonly T[], chegadaDe: (t: T) => Ponto, sorte: Sorte, opcoes: OpcoesDaEscolha): T {
   const { perto } = opcoes
+  const longe = opcoes.longe ?? ((p: Ponto): number => (perto === undefined ? 0 : Math.hypot(p.x - perto.x, p.y - perto.y)))
   const lista =
     perto === undefined
       ? itens
       : itens
-          .map((t, i) => ({ t, i, longe: Math.hypot(chegadaDe(t).x - perto.x, chegadaDe(t).y - perto.y) }))
+          .map((t, i) => ({ t, i, longe: longe(chegadaDe(t)) }))
           .sort((a, b) => a.longe - b.longe || a.i - b.i)
           .slice(0, Math.max(1, opcoes.vizinhos ?? VIZINHOS_DO_SORTEIO))
           .map((e) => e.t)
