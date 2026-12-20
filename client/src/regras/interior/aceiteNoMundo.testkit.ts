@@ -2,6 +2,7 @@ import type { RegionPoint, Wall } from '../../types/map'
 import { ehMovelDeCimaDaMesa, ehMovelDoChao } from '../../lib/doMobilia/catalogo'
 import { usoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
 import { meiaDoCorpo } from '../posicaoValida'
+import type { QuantidadeDoInterior } from './arranjo'
 import type { PecaPosta } from './colocacao'
 import { BIT_DO_LADO, cantosDoObjeto, doMundoAoQuadro, LADOS, vizinha, type GradeDaSala } from './gradeDaSala'
 import { tocaACaixa } from './paredeTorta'
@@ -183,3 +184,12 @@ export function portasDaSemente(s: number, w: number, h: number): PortaDeProva[]
   if (s % 3 === 0) portas.push({ aresta: (aresta + 1) % 4, casa: 1 + (s % Math.max(1, (aresta % 2 === 0 ? h : w) - 2)) })
   return portas
 }
+
+const QUANTIDADES_DO_ACEITE: readonly QuantidadeDoInterior[] = ['pouca', 'media', 'cheia']
+
+/**
+ * A quantidade dos aceites das arrumações: `QUANTIDADE_DO_ACEITE=pouca` (ou `media`, `cheia`) no ambiente; ausente ou
+ * torta = a de sempre. Mede os defeitos de cada aceite na Pouca e na Muita (`quantidadeDasArrumacoes.test.ts`); as
+ * catracas exatas (os LIMITES CONHECIDOS) são da Média e podem mudar nas outras.
+ */
+export const QUANTIDADE_DO_ACEITE: QuantidadeDoInterior | undefined = QUANTIDADES_DO_ACEITE.find((q) => q === process.env.QUANTIDADE_DO_ACEITE)

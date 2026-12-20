@@ -3,7 +3,7 @@ import type { WallThicknessPreset } from '../../types/map'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
 import { ehMovelDeCimaDaMesa, ehMovelDoChao } from '../../lib/doMobilia/catalogo'
 import { meiaDoCorpo, posicaoValida, type RetanguloGirado } from '../posicaoValida'
-import { area, ateAFace, barra, cantos, contarChegada, costasDoDesenho, distancia, EPS, faixaAtras, frentes, meioDoLado, type Poligono, type Ponto, pontoASegmento, portasDaSemente, separa } from './aceiteNoMundo.testkit'
+import { area, ateAFace, barra, cantos, contarChegada, costasDoDesenho, distancia, EPS, faixaAtras, frentes, meioDoLado, type Poligono, type Ponto, pontoASegmento, portasDaSemente, separa, QUANTIDADE_DO_ACEITE } from './aceiteNoMundo.testkit'
 import type { Arranjo } from './arranjo'
 import { arranjarNaSala } from './casaInteira'
 import type { PecaPosta } from './colocacao'
@@ -303,7 +303,7 @@ function gerarCasos(): Caso[] {
           if (grade === null) throw new Error(`sem grade: ${nome}`)
           const servem = variantesQueServem(grade, LOJA, epoca, padrao).filter(temBalcao)
           const variante = servem[s % Math.max(1, servem.length)]?.id ?? 'base'
-          out.push({ sala, w, h, epoca, padrao, variante, nome: `${nome} ${variante}`, arranjo: arranjarNaSala(grade, LOJA, { semente: s, epoca, padrao, variante }) })
+          out.push({ sala, w, h, epoca, padrao, variante, nome: `${nome} ${variante}`, arranjo: arranjarNaSala(grade, LOJA, { quantidade: QUANTIDADE_DO_ACEITE, semente: s, epoca, padrao, variante }) })
         }
   return out
 }

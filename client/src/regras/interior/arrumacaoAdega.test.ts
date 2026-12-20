@@ -3,7 +3,7 @@ import type { WallThicknessPreset } from '../../types/map'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
 import { ehMovelDeCimaDaMesa, ehMovelDoChao } from '../../lib/doMobilia/catalogo'
 import { meiaDoCorpo, posicaoValida, type RetanguloGirado } from '../posicaoValida'
-import { area, ateAFace, barra, cantos, contarChegada, costasDoDesenho, distancia, EPS, ehAssento, faixaAtras, frentes, meioDoLado, type Poligono, type Ponto, separa } from './aceiteNoMundo.testkit'
+import { area, ateAFace, barra, cantos, contarChegada, costasDoDesenho, distancia, EPS, ehAssento, faixaAtras, frentes, meioDoLado, type Poligono, type Ponto, separa, QUANTIDADE_DO_ACEITE } from './aceiteNoMundo.testkit'
 import type { Arranjo } from './arranjo'
 import { arranjarNaSala } from './casaInteira'
 import type { PecaPosta } from './colocacao'
@@ -253,7 +253,7 @@ function gerarCasos(): Caso[] {
           const servem = variantesQueServem(grade, DEPOSITO, epoca, padrao).filter((v) => ADEGAS.has(v.id))
           const variante = servem[s % Math.max(1, servem.length)] ?? DEPOSITO.variantes?.find((v) => v.id === 'adega')
           if (variante === undefined) throw new Error('sem a variante adega')
-          out.push({ sala, w, h, epoca, padrao, variante: variante.id, principal: variante.principal, nome: `${nome} ${variante.id}`, arranjo: arranjarNaSala(grade, DEPOSITO, { semente: s, epoca, padrao, variante: variante.id }) })
+          out.push({ sala, w, h, epoca, padrao, variante: variante.id, principal: variante.principal, nome: `${nome} ${variante.id}`, arranjo: arranjarNaSala(grade, DEPOSITO, { quantidade: QUANTIDADE_DO_ACEITE, semente: s, epoca, padrao, variante: variante.id }) })
         }
   return out
 }

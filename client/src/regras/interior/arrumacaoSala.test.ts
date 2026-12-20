@@ -5,6 +5,7 @@ import { ehMovelDeCimaDaMesa, ehMovelDoChao } from '../../lib/doMobilia/catalogo
 import { usoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
 import { meiaDoCorpo, posicaoValida, type RetanguloGirado } from '../posicaoValida'
 import type { Arranjo } from './arranjo'
+import { QUANTIDADE_DO_ACEITE } from './aceiteNoMundo.testkit'
 import { arranjarNaSala } from './casaInteira'
 import type { PecaPosta } from './colocacao'
 import { BIT_DO_LADO, cantosDoObjeto, doMundoAoQuadro, gradeDaSala, LADOS, vizinha, type GradeDaSala } from './gradeDaSala'
@@ -406,7 +407,7 @@ function* casos(salas: readonly (readonly [number, number])[] = SALAS, comoNaPla
           const grade = comoNaPlanta ? semParedes : daSala
           const servem = variantesQueServem(grade, SALA_DE_ESTAR, epoca, padrao).filter((v) => ARRUMADAS.has(v.id))
           const variante = servem[s % servem.length]?.id ?? 'base'
-          yield { sala, w, h, epoca, padrao, nome: `${nome} ${variante}`, arranjo: arranjarNaSala(grade, SALA_DE_ESTAR, { semente: s, epoca, padrao, variante }) }
+          yield { sala, w, h, epoca, padrao, nome: `${nome} ${variante}`, arranjo: arranjarNaSala(grade, SALA_DE_ESTAR, { quantidade: QUANTIDADE_DO_ACEITE, semente: s, epoca, padrao, variante }) }
         }
 }
 

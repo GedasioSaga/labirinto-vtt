@@ -6,6 +6,7 @@ import { meiaDoCorpo, posicaoValida, type RetanguloGirado } from '../posicaoVali
 import {
   area, ateAFace, barra, cantos, contarChegada, costasDoDesenho, distancia, ehAssento, ehMesa, EPS, faixa, faixaAtras, frentes, meioDoLado,
   type Poligono, type Ponto, pontoASegmento, portasDaSemente, separa,
+  QUANTIDADE_DO_ACEITE,
 } from './aceiteNoMundo.testkit'
 import type { Arranjo } from './arranjo'
 import { arranjarNaSala } from './casaInteira'
@@ -339,7 +340,7 @@ function gerarCasos(): Caso[] {
           if (grade === null) throw new Error(`sem grade: ${nome}`)
           const servem = variantesQueServem(grade, QUARTO, epoca, padrao).filter((v) => ARRUMADAS.has(v.id))
           const variante = servem[s % servem.length]?.id ?? 'base'
-          out.push({ sala, w, h, epoca, padrao, variante, nome: `${nome} ${variante}`, arranjo: arranjarNaSala(grade, QUARTO, { semente: s, epoca, padrao, variante }) })
+          out.push({ sala, w, h, epoca, padrao, variante, nome: `${nome} ${variante}`, arranjo: arranjarNaSala(grade, QUARTO, { quantidade: QUANTIDADE_DO_ACEITE, semente: s, epoca, padrao, variante }) })
         }
   return out
 }

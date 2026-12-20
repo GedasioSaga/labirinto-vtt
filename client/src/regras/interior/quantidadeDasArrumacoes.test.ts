@@ -1,0 +1,195 @@
+import { describe, expect, it } from 'vitest'
+import type { WallThicknessPreset } from '../../types/map'
+import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
+import { ehMovelDeCimaDaMesa, ehMovelDoChao } from '../../lib/doMobilia/catalogo'
+import { meiaDoCorpo, posicaoValida, type RetanguloGirado } from '../posicaoValida'
+import { barra, contarChegada, portasDaSemente } from './aceiteNoMundo.testkit'
+import type { Arranjo, QuantidadeDoInterior } from './arranjo'
+import { arranjarNaSala } from './casaInteira'
+import type { PecaPosta } from './colocacao'
+import { gradeDaSala } from './gradeDaSala'
+import type { ModeloDeInterior, VarianteDoInterior } from './modelos'
+import { BANHEIRO, COZINHA, QUARTO, SALA_DE_ESTAR } from './modelos/casa'
+import { DEPOSITO, LOJA, TAVERNA } from './modelos/comercio'
+import { FERRARIA } from './modelos/trabalho'
+import { GRADE_DE_PROVA, retangulo, salaDeProva, type SalaDeProva } from './salasDeProva.fixture'
+import { variantesQueServem } from './variantes'
+
+/*
+ * A QUANTIDADE NAS 8 ARRUMAÇÕES (20/12/2026; o PENDENTE "a arrumação não lê `opcoes.quantidade`" de todas). A escolha
+ * Pouca, Média ou Muita da tela (`OpcoesDoArranjo.quantidade`: 'pouca', 'media', 'cheia') mexia só no arranjo peça a
+ * peça; as arrumações das referências a ignoravam, e a sala saía igual nas três. Medido no peça a peça (20 sementes,
+ * as salas destes aceites, parede média): a Pouca tira em média de 0,2 a 1,4 peça e a Muita quase nada (0 a 0,05; o
+ * teto do modelo e a falta de lugar cortam). A regra aqui: a Pouca tira peças de completar (nunca o foco, a obrigatória
+ * da variante nem a chegada a pé), a Muita põe mais até o teto da régua da sala, e a Média é a de hoje, byte a byte.
+ * Nas salas e riquezas dos 8 aceites (`arrumacao*.test.ts`), 40 sementes por combinação:
+ *   1. a Média (e a quantidade ausente) é a saída de hoje: a mesma assinatura de todos os arranjos;
+ *   2. Pouca < Média < Muita em peças na maioria dos casos em que a arrumação vale, por arrumação;
+ *   3. a Pouca e a Muita sem defeito comum a mais que a Média do mesmo caso: a posição válida no mundo (fora, na
+ *      parede, no arco, sobreposta) e a chegada a pé (porta sem caminho, peça sem chegada). A conta comum não é a de
+ *      cada aceite (na taverna ela acha 152 na Média de hoje, que o aceite dela, com as suas portas e os seus
+ *      critérios, não conta); os defeitos próprios de cada arrumação são os do aceite dela, rodado com
+ *      `QUANTIDADE_DO_ACEITE=pouca` ou `cheia` (`aceiteNoMundo.testkit.ts`).
+ */
+
+const SEMENTES = 40
+const PADROES: readonly PadraoDaZona[] = ['pobre', 'medio', 'rico']
+const ESPESSURAS: readonly WallThicknessPreset[] = ['thin', 'medium', 'thick']
+const QUANTIDADES: readonly (QuantidadeDoInterior | undefined)[] = [undefined, 'pouca', 'media', 'cheia']
+/** A maioria: mais da metade dos casos em que a arrumação vale. */
+const MAIORIA = 0.5
+
+interface Comodo {
+  readonly nome: string
+  readonly modelo: ModeloDeInterior
+  readonly salas: readonly (readonly [number, number])[]
+  readonly epocas: readonly Epoca[]
+  /** A variante tem a arrumação deste cômodo (a da base vem do modelo). */
+  readonly temArrumacao: (v: VarianteDoInterior) => boolean
+}
+
+const COMODOS: readonly Comodo[] = [
+  { nome: 'taverna', modelo: TAVERNA, salas: [[12, 9], [18, 12], [24, 14]], epocas: ['medieval'], temArrumacao: (v) => (v.arrumacao ?? TAVERNA.arrumacao ?? []).length > 0 },
+  { nome: 'sala', modelo: SALA_DE_ESTAR, salas: [[5, 4], [7, 5], [9, 6]], epocas: ['medieval', 'moderno'], temArrumacao: (v) => (v.arrumacaoDaSala ?? SALA_DE_ESTAR.arrumacaoDaSala ?? []).length > 0 },
+  { nome: 'quarto', modelo: QUARTO, salas: [[4, 4], [5, 4], [6, 5], [7, 6]], epocas: ['medieval', 'moderno'], temArrumacao: (v) => (v.arrumacaoDoQuarto ?? QUARTO.arrumacaoDoQuarto ?? []).length > 0 },
+  { nome: 'cozinha', modelo: COZINHA, salas: [[4, 4], [5, 4], [6, 5], [8, 6]], epocas: ['medieval', 'moderno'], temArrumacao: (v) => (v.arrumacaoDaCozinha ?? COZINHA.arrumacaoDaCozinha ?? []).length > 0 },
+  { nome: 'banheiro', modelo: BANHEIRO, salas: [[3, 2], [3, 3], [4, 3], [5, 4]], epocas: ['medieval', 'moderno'], temArrumacao: (v) => (v.arrumacaoDoBanheiro ?? BANHEIRO.arrumacaoDoBanheiro ?? []).length > 0 },
+  { nome: 'loja', modelo: LOJA, salas: [[4, 4], [5, 4], [6, 5], [8, 6]], epocas: ['medieval', 'moderno'], temArrumacao: (v) => (v.arrumacaoDaLoja ?? LOJA.arrumacaoDaLoja ?? []).length > 0 },
+  { nome: 'adega', modelo: DEPOSITO, salas: [[4, 3], [6, 4], [8, 5], [8, 7]], epocas: ['medieval', 'moderno'], temArrumacao: (v) => (v.arrumacaoDaAdega ?? []).length > 0 },
+  { nome: 'oficina', modelo: FERRARIA, salas: [[5, 4], [7, 6], [10, 8], [14, 12]], epocas: ['medieval', 'moderno'], temArrumacao: (v) => (v.arrumacaoDaOficina ?? FERRARIA.arrumacaoDaOficina ?? []).length > 0 },
+]
+
+interface Conta {
+  casos: number
+  pouca: number
+  media: number
+  muita: number
+  poucaMenor: number
+  muitaMaior: number
+  /** A Pouca com mais peças que a Média, a Muita com menos: o sentido trocado. */
+  poucaMaior: number
+  muitaMenor: number
+  /** A arrumação que não vale na Pouca ou na Muita (sai o peça a peça). */
+  caiu: number
+  defeitosPouca: number
+  defeitosMuita: number
+  /** Os mesmos defeitos na Média (a de hoje), para comparar: a conta comum não é a de cada aceite. */
+  defeitosMedia: number
+  /** Os casos em que a Pouca ou a Muita têm mais defeito comum que a Média do mesmo caso. */
+  piorPouca: number
+  piorMuita: number
+}
+
+/** FNV-1a de 32 bits, em hexa: a assinatura dos arranjos. */
+function fnv(texto: string, h = 0x811c9dc5): number {
+  let x = h
+  for (let i = 0; i < texto.length; i += 1) {
+    x ^= texto.charCodeAt(i)
+    x = Math.imul(x, 0x01000193) >>> 0
+  }
+  return x
+}
+
+/** Os defeitos comuns dos 8 aceites: a posição válida no mundo e a chegada a pé. */
+function defeitosComuns(sala: SalaDeProva, pecas: readonly PecaPosta[]): number {
+  const g = gradeDaSala(sala.mapa, sala.salaId)
+  if (g === null) throw new Error(`sem grade: ${sala.nome}`)
+  const chegada = contarChegada(g, pecas)
+  let n = chegada.portaSemCaminho + chegada.semChegada
+  const paredes = sala.mapa.walls
+  const comCorpo = paredes.filter((p) => p.door === null).map((p) => ({ x1: p.x1, y1: p.y1, x2: p.x2, y2: p.y2, meia: meiaDoCorpo(p, GRADE_DE_PROVA) }))
+  const dePorta = paredes.filter((p) => p.door !== null)
+  const firmes = pecas.filter(barra)
+  const ret = (p: PecaPosta): RetanguloGirado => ({ x: p.x, y: p.y, largura: p.largura, altura: p.altura, giro: p.giro })
+  for (const p of pecas.filter((q) => !ehMovelDoChao(q.tipo))) {
+    const outras = ehMovelDeCimaDaMesa(p.tipo) ? [] : firmes.filter((q) => q !== p).map(ret)
+    if (!posicaoValida(ret(p), { paredes: comCorpo, portas: dePorta, lado: GRADE_DE_PROVA, sala: sala.mapa.regions[0].points, outras }).ok) n += 1
+  }
+  return n
+}
+
+/** Cada cômodo nas salas, épocas e riquezas do aceite dele, em 4 quantidades; a assinatura da Média e o que mudou. */
+function medir(): { contas: Map<string, Conta>; assinatura: string; mediaDiferente: number; detalhes: string[] } {
+  const contas = new Map<string, Conta>()
+  let h = 0x811c9dc5
+  let mediaDiferente = 0
+  const detalhes: string[] = []
+  for (const comodo of COMODOS) {
+    const c: Conta = { casos: 0, pouca: 0, media: 0, muita: 0, poucaMenor: 0, muitaMaior: 0, poucaMaior: 0, muitaMenor: 0, caiu: 0, defeitosPouca: 0, defeitosMuita: 0, defeitosMedia: 0, piorPouca: 0, piorMuita: 0 }
+    contas.set(comodo.nome, c)
+    for (let s = 1; s <= SEMENTES; s += 1)
+      for (const [w, h0] of comodo.salas)
+        for (const epoca of comodo.epocas)
+          for (const padrao of PADROES) {
+            const nome = `${comodo.nome} s${s} ${w}x${h0} ${epoca} ${padrao}`
+            const sala = salaDeProva({ nome, pontos: retangulo(w, h0), portas: portasDaSemente(s, w, h0) }, { material: 'madeira', thickness: ESPESSURAS[s % 3] })
+            const grade = gradeDaSala(sala.mapa, sala.salaId)
+            if (grade === null) throw new Error(`sem grade: ${nome}`)
+            const servem = variantesQueServem(grade, comodo.modelo, epoca, padrao)
+            const comArrumacao = servem.filter(comodo.temArrumacao)
+            const lista = comArrumacao.length > 0 ? comArrumacao : servem
+            const variante = lista[s % lista.length]?.id ?? 'base'
+            const [sem, pouca, media, muita] = QUANTIDADES.map((q): Arranjo => arranjarNaSala(grade, comodo.modelo, { semente: s, epoca, padrao, variante, ...(q === undefined ? {} : { quantidade: q }) }))
+            const jsonSem = JSON.stringify(sem)
+            h = fnv(jsonSem, h)
+            if (JSON.stringify(media) !== jsonSem) {
+              mediaDiferente += 1
+              if (detalhes.length < 8) detalhes.push(`Média diferente: ${nome}`)
+            }
+            if (media.arrumacao === undefined) continue
+            c.casos += 1
+            c.pouca += pouca.pecas.length
+            c.media += media.pecas.length
+            c.muita += muita.pecas.length
+            if (pouca.pecas.length < media.pecas.length) c.poucaMenor += 1
+            if (pouca.pecas.length > media.pecas.length) c.poucaMaior += 1
+            if (muita.pecas.length > media.pecas.length) c.muitaMaior += 1
+            if (muita.pecas.length < media.pecas.length) c.muitaMenor += 1
+            if (pouca.arrumacao === undefined || muita.arrumacao === undefined) c.caiu += 1
+            const dp = defeitosComuns(sala, pouca.pecas)
+            const dm = defeitosComuns(sala, muita.pecas)
+            c.defeitosPouca += dp
+            c.defeitosMuita += dm
+            const dMedia = defeitosComuns(sala, media.pecas)
+            c.defeitosMedia += dMedia
+            if (dp > dMedia) c.piorPouca += 1
+            if (dm > dMedia) c.piorMuita += 1
+            if ((dp > dMedia || dm > dMedia) && detalhes.length < 16) detalhes.push(`defeito ${nome} ${variante}: pouca ${dp}, media ${dMedia}, muita ${dm}`)
+          }
+  }
+  return { contas, assinatura: h.toString(16), mediaDiferente, detalhes }
+}
+
+/** A assinatura dos arranjos sem a quantidade (a de hoje), medida no código de 20/12/2026 antes da quantidade entrar. */
+const ASSINATURA_DE_HOJE = 'cb5662d'
+
+/** A maioria que ainda não fecha, por arrumação (LIMITE CONHECIDO, com o número medido). */
+const POUCA_CONHECIDA: Readonly<Record<string, number>> = {}
+const MUITA_CONHECIDA: Readonly<Record<string, number>> = {}
+
+let guardado: ReturnType<typeof medir> | null = null
+const medido = (): ReturnType<typeof medir> => (guardado ??= medir())
+
+describe('a quantidade nas 8 arrumações', () => {
+  it('a Média e a quantidade ausente dão a saída de hoje, byte a byte', () => {
+    const m = medido()
+    const linhas = [...m.contas].map(([nome, c]) => `${nome}: ${c.casos} casos, pouca ${(c.pouca / Math.max(1, c.casos)).toFixed(2)} media ${(c.media / Math.max(1, c.casos)).toFixed(2)} muita ${(c.muita / Math.max(1, c.casos)).toFixed(2)}, P<M ${c.poucaMenor} M<C ${c.muitaMaior} P>M ${c.poucaMaior} C<M ${c.muitaMenor} caiu ${c.caiu} def ${c.defeitosPouca}/${c.defeitosMedia}/${c.defeitosMuita}`)
+    expect({ mediaDiferente: m.mediaDiferente, assinatura: m.assinatura, linhas, detalhes: m.detalhes }).toMatchObject({ mediaDiferente: 0, assinatura: ASSINATURA_DE_HOJE })
+  }, 900_000)
+
+  it('Pouca < Média < Muita em peças na maioria dos casos, por arrumação', () => {
+    const fora: string[] = []
+    for (const [nome, c] of medido().contas) {
+      if (c.casos === 0) fora.push(`${nome}: nenhum caso com arrumação`)
+      if (c.poucaMenor !== (POUCA_CONHECIDA[nome] ?? c.poucaMenor) || (POUCA_CONHECIDA[nome] === undefined && c.poucaMenor <= MAIORIA * c.casos)) fora.push(`${nome}: Pouca < Média em ${c.poucaMenor} de ${c.casos}`)
+      if (c.muitaMaior !== (MUITA_CONHECIDA[nome] ?? c.muitaMaior) || (MUITA_CONHECIDA[nome] === undefined && c.muitaMaior <= MAIORIA * c.casos)) fora.push(`${nome}: Muita > Média em ${c.muitaMaior} de ${c.casos}`)
+    }
+    expect(fora).toEqual([])
+  }, 900_000)
+
+  it('a Pouca e a Muita sem defeito comum a mais que a Média (posição válida e chegada a pé)', () => {
+    const m = medido()
+    const comDefeito = [...m.contas].filter(([, c]) => c.piorPouca > 0 || c.piorMuita > 0).map(([nome, c]) => `${nome}: pouca pior em ${c.piorPouca}, muita pior em ${c.piorMuita}`)
+    expect({ comDefeito, detalhes: m.detalhes.filter((d) => d.startsWith('defeito')) }).toEqual({ comDefeito: [], detalhes: [] })
+  }, 900_000)
+})

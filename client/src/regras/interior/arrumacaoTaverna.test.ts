@@ -5,6 +5,7 @@ import { ehMovelDeCimaDaMesa, ehMovelDoChao } from '../../lib/doMobilia/catalogo
 import { usoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
 import { meiaDoCorpo, posicaoValida, type RetanguloGirado } from '../posicaoValida'
 import type { Arranjo } from './arranjo'
+import { QUANTIDADE_DO_ACEITE } from './aceiteNoMundo.testkit'
 import { arranjarNaSala } from './casaInteira'
 import type { PecaPosta } from './colocacao'
 import { gradeDaSala } from './gradeDaSala'
@@ -360,7 +361,7 @@ describe('a arrumação da taverna (aceite de 20/12/2026)', () => {
         const sala = salaDeProva({ nome, pontos: retangulo(w, h), portas: portasDaSemente(s, w, h) }, { material: 'madeira', thickness: ESPESSURAS[s % 3] })
         const grade = gradeDaSala(sala.mapa, sala.salaId)
         if (grade === null) throw new Error(`sem grade: ${nome}`)
-        const arranjo = arranjarNaSala(grade, TAVERNA, { semente: s, epoca: 'medieval', padrao: PADROES[s % 3], variante: VARIANTE_DA_SEMENTE(s) })
+        const arranjo = arranjarNaSala(grade, TAVERNA, { quantidade: QUANTIDADE_DO_ACEITE, semente: s, epoca: 'medieval', padrao: PADROES[s % 3], variante: VARIANTE_DA_SEMENTE(s) })
         if (arranjo.arrumacao !== undefined) arrumacoes.add(arranjo.arrumacao)
         defeitos += conferir(sala, arranjo, c, detalhes, nome)
       }
@@ -383,7 +384,7 @@ describe('a arrumação da taverna (aceite de 20/12/2026)', () => {
         const sala = salaDeProva({ nome, pontos: retangulo(w, h), portas: portasDaSemente(s, w, h) }, { material: 'madeira', thickness: ESPESSURAS[s % 3] })
         const grade = gradeDaSala(sala.mapa, sala.salaId)
         if (grade === null) throw new Error(`sem grade: ${nome}`)
-        const arranjo = arranjarNaSala(grade, TAVERNA, { semente: s, epoca: 'medieval', padrao: PADROES[s % 3], variante: VARIANTE_DA_SEMENTE(s) })
+        const arranjo = arranjarNaSala(grade, TAVERNA, { quantidade: QUANTIDADE_DO_ACEITE, semente: s, epoca: 'medieval', padrao: PADROES[s % 3], variante: VARIANTE_DA_SEMENTE(s) })
         if (arranjo.arrumacao !== undefined) arrumacoes.add(arranjo.arrumacao)
         falhas += conferirRegua(sala, w, h, arranjo, r, detalhes, nome)
       }
