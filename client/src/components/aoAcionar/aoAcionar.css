@@ -167,3 +167,137 @@
   .lb-ligar-aviso { transition: opacity 160ms ease; }
   .lb-ligar-aviso { @starting-style { translate: -50% 0; } }
 }
+
+/* ---- Fatia d2: Acionar agora, as ações da lista, os campos de fora do mapa e "Movida por". */
+.lb-ao-acionar__principais { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--lb-space-2); }
+.lb-ao-acionar__agora { display: contents; }
+/* A frase do que fez: o resultado da ação, logo embaixo dos botões. Aparece num fade curto (uma vez por clique). */
+.lb-ao-acionar__feito {
+  flex-basis: 100%;
+  margin: 0;
+  min-height: 0;
+  font-size: var(--lb-font-size-sm);
+  color: var(--lb-color-parchment-dim);
+}
+.lb-ao-acionar__feito:empty { display: none; }
+.lb-ao-acionar__feito[data-feito] { color: var(--lb-color-parchment); }
+.lb-ao-acionar__feito small { color: var(--lb-color-parchment-faint); font-size: inherit; }
+.lb-ao-acionar__feito {
+  transition: opacity 180ms cubic-bezier(0.23, 1, 0.32, 1), translate 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  @starting-style { opacity: 0; translate: 0 -2px; }
+}
+
+.lb-ao-acionar__acoes { position: relative; display: flex; flex-wrap: wrap; gap: var(--lb-space-1) var(--lb-space-2); }
+.lb-ao-acionar__fora {
+  display: grid;
+  gap: var(--lb-space-2);
+  padding: var(--lb-space-2) 0 var(--lb-space-1) var(--lb-space-4);
+  border-left: 2px solid var(--lb-color-line-strong);
+  margin-left: var(--lb-space-2);
+}
+.lb-ao-acionar__fora select:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* O menu de ações da ficha (Outros eventos, Modelos): nasce do botão, 150 ms; fecha sem animar. A caixa ocupa a
+   largura da seção (a página do Livro é estreita e corta o que passa dela), logo abaixo do botão que a abriu. */
+.lb-menu-da-ficha { position: static; }
+.lb-menu-da-ficha__caixa {
+  position: absolute;
+  z-index: 30;
+  left: 0;
+  right: 0;
+  margin-top: 4px;
+  display: grid;
+  padding: var(--lb-space-1);
+  background: var(--lb-color-stone-solid);
+  border: 1px solid var(--lb-color-line-strong);
+  border-radius: var(--lb-radius-md);
+  box-shadow: var(--lb-shadow-md);
+  transform-origin: top left;
+  transition: opacity 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 150ms cubic-bezier(0.23, 1, 0.32, 1);
+  @starting-style { opacity: 0; transform: scale(0.96) translateY(-2px); }
+}
+.lb-menu-da-ficha__titulo { margin: var(--lb-space-1) var(--lb-space-2); font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-faint); }
+.lb-menu-da-ficha__item {
+  display: grid;
+  gap: 2px;
+  min-height: 36px;
+  padding: var(--lb-space-1) var(--lb-space-2);
+  border: 0;
+  border-radius: var(--lb-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--lb-font-size-md);
+  text-align: left;
+  cursor: pointer;
+}
+.lb-menu-da-ficha__item small { color: var(--lb-color-parchment-faint); font-size: var(--lb-font-size-sm); }
+.lb-menu-da-ficha__item[aria-disabled='true'] { cursor: not-allowed; }
+.lb-menu-da-ficha__item[aria-disabled='true'] > span { opacity: 0.5; }
+.lb-menu-da-ficha__item:focus-visible { outline: 2px solid var(--lb-color-brass-bright); outline-offset: -2px; }
+.lb-menu-da-ficha__item:not([aria-disabled='true']):focus { background: var(--lb-gr-hover); }
+@media (hover: hover) and (pointer: fine) {
+  .lb-menu-da-ficha__item:not([aria-disabled='true']):hover { background: var(--lb-gr-hover); }
+}
+
+/* O aviso do modelo pronto: o nome do modelo em cima da pergunta. */
+.lb-ligar-aviso__modelo { display: block; font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-faint); }
+.lb-ligar-aviso__conta { color: var(--lb-color-parchment-dim); }
+
+/* "Movida por: Alavanca da roda, ..." no topo da ficha do alvo. */
+.lb-movida-por { margin: 0 0 var(--lb-space-2); font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-dim); line-height: 1.5; }
+.lb-movida-por__rotulo { color: var(--lb-color-parchment-faint); }
+.lb-movida-por__ir {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--lb-color-brass-bright);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.lb-movida-por__ir:focus-visible { outline: 2px solid var(--lb-color-brass-bright); outline-offset: 2px; border-radius: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .lb-movida-por__ir:hover { text-decoration-color: currentColor; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-ao-acionar__feito { transition: opacity 150ms ease; }
+  .lb-ao-acionar__feito { @starting-style { translate: none; } }
+  .lb-menu-da-ficha__caixa { transition: opacity 150ms ease; }
+  .lb-menu-da-ficha__caixa { @starting-style { transform: none; } }
+}
+
+/* Livro › Cena › "Alavancas do mapa" (fatia d2): uma linha por acionável; o nome em cima, a frase embaixo. */
+.lb-alavancas { display: grid; gap: var(--lb-space-2); }
+.lb-alavancas__lista { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.lb-alavancas__item {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--lb-space-1) var(--lb-space-2);
+  border: 0;
+  border-radius: var(--lb-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.lb-alavancas__item:active { transform: scale(0.99); }
+.lb-alavancas__item:focus-visible { outline: 2px solid var(--lb-color-brass-bright); outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) {
+  .lb-alavancas__item:hover { background: var(--lb-gr-hover); }
+}
+.lb-alavancas__nome { font-size: var(--lb-font-size-md); color: var(--lb-color-parchment); }
+.lb-alavancas__marca { color: var(--lb-color-danger); font-size: var(--lb-font-size-sm); }
+.lb-alavancas__frase { font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-dim); }
+.lb-alavancas__frase--sem { color: var(--lb-color-parchment-faint); font-style: italic; }
+@media (prefers-reduced-motion: reduce) {
+  .lb-alavancas__item { transition: none; }
+  .lb-alavancas__item:active { transform: none; }
+}

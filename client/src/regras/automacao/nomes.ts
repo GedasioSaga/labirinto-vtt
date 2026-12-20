@@ -97,8 +97,13 @@ export function nomeDoAlvo(map: MapData, efeito: EfeitoDaAutomacao, fora: NomesD
       return i < 0 ? null : { artigo: 'o', nome: gases.length > 1 ? `gás ${i + 1}` : 'gás' }
     }
     case 'relogio': {
-      const relogio = fora.relogios?.find((r) => r.id === efeito.alvo)
-      return relogio === undefined ? { artigo: 'o', nome: 'relógio' } : { artigo: 'o', nome: relogio.nome }
+      // Com a lista da mesa (fatia d2): o relógio pelo nome que o mestre deu; o que saiu da mesa é "que sumiu". Sem a
+      // lista (quem não a tem à mão), só "o relógio".
+      if (fora.relogios === undefined) return { artigo: 'o', nome: 'relógio' }
+      const relogio = fora.relogios.find((r) => r.id === efeito.alvo)
+      if (relogio === undefined) return null
+      const nome = relogio.nome.trim()
+      return { artigo: 'o', nome: nome === '' ? 'relógio' : nome }
     }
     case 'estado': {
       const estado = fora.estados?.find((e) => e.id === efeito.alvo)

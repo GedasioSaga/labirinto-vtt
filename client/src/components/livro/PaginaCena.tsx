@@ -9,6 +9,7 @@ import { LayersPanel, type LayersPanelProps } from '../LayersPanel'
 import { TerritorioControls, type TerritorioControlsProps } from '../TerritorioControls'
 import { Fichas } from '../grimorio/Ficha'
 import { Nota } from '../grimorio/Nota'
+import { AlavancasDoMapa, useResumoDasAlavancas } from './AlavancasDoMapa'
 import { ChaveCliqueParaAndar } from './ChaveCliqueParaAndar'
 import { LinhaDoRuidoDaCena } from '../vida/LinhaDoRuidoDaCena'
 import { NivelDaCenaEscolha } from '../vida/AlarmeNoCartao'
@@ -62,6 +63,7 @@ function resumoDasCamadas(layers: LayersPanelProps): string {
 export function PaginaCena({ mapName, mapWidth, mapHeight, mapGrid, objetos, territorio, floorStyle, floorLayers, layers, grid, mapaVivo, ambiente }: PaginaCenaProps) {
   // Com o pincel do chão na mão a lista aparece mesmo sem peça: é nela que se vê onde a primeira pincelada cai.
   const temCamadasDoChao = floorLayers !== undefined && (floorLayers.floor.length > 0 || floorLayers.pincel !== undefined)
+  const resumoDasAlavancas = useResumoDasAlavancas()
   return (
     <>
       <TituloDaPagina titulo="Esta cena" sub={`${mapName}, ${mapWidth} × ${mapHeight} casas de ${mapGrid} px`} />
@@ -103,6 +105,10 @@ export function PaginaCena({ mapName, mapWidth, mapHeight, mapGrid, objetos, ter
               <AmbienteDaCenaControls {...ambiente} />
             </FichaDaPagina>
           )}
+          {/* Automação dos acionáveis, fatia d2: todas as alavancas da cena e a frase de cada uma. Fechada de fábrica. */}
+          <FichaDaPagina id="alavancas" titulo="Alavancas do mapa" icone="alavanca" padrao={false} lazy resumo={resumoDasAlavancas}>
+            <AlavancasDoMapa />
+          </FichaDaPagina>
           <FichaDaPagina id="layers" titulo="Camadas" icone="cenas" padrao resumo={resumoDasCamadas(layers)}>
             <LayersPanel
               {...layers}

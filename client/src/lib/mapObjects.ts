@@ -325,6 +325,30 @@ function propEntry(map: MapData, prop: Prop): MapObjectEntry | null {
   }
 }
 
+/**
+ * A linha de QUALQUER objeto, mesmo a mobília comum que a lista Objetos do mapa não mostra (a alavanca, a roda, a
+ * válvula): o "ir até lá" da automação dos acionáveis (fatia d2, a lista Alavancas do mapa e o "Movida por") usa esta.
+ * O nome é o do rótulo do jogador ou vazio: quem chama já tem o nome certo. `null` se o objeto saiu do mapa.
+ */
+export function entradaDoObjeto(map: MapData, propId: string): MapObjectEntry | null {
+  const prop = map.props.find((p) => p.id === propId)
+  if (prop === undefined) return null
+  const daLista = propEntry(map, prop)
+  if (daLista !== null) return daLista
+  return {
+    key: mapObjectKey('prop', prop.id),
+    kind: 'prop',
+    id: prop.id,
+    name: prop.playerLabel ?? '',
+    detail: '',
+    blockedReason: layerBlock(map, 'objeto', prop),
+    color: null,
+    travel: false,
+    focus: { x: prop.x, y: prop.y },
+    bounds: propBoundingBox(prop),
+  }
+}
+
 /** A linha de uma Escada (`null` sem trecho nenhum). A caixa é a da linha do meio, alargada pela largura do degrau. */
 function stairEntry(map: MapData, stair: Stair): MapObjectEntry | null {
   const line = pointsBoundingBox(stairCenterlineSamples(stair))

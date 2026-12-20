@@ -1,4 +1,4 @@
-import { mapObjectKey, mapObjectOf, type MapObjectEntry } from '../lib/mapObjects'
+import { entradaDoObjeto, mapObjectKey, mapObjectOf, type MapObjectEntry } from '../lib/mapObjects'
 import { pisoDe } from '../lib/pisos'
 import { placeBounds } from '../lib/placeTree'
 import type { Bounds, Point } from '../pixi/world'
@@ -86,6 +86,17 @@ export function goToMapObject(entry: MapObjectEntry): void {
   const fresh = mapObjectOf(useMapStore.getState().map, entry.key)
   if (fresh === null) return
   goToFreshObject(fresh, fresh.focus, fresh.bounds)
+}
+
+/**
+ * "Ir até lá" de um objeto fora da lista Objetos do mapa (a mobília comum: a alavanca, a roda, a válvula), com as
+ * mesmas regras do de cima. Automação dos acionáveis, fatia d2. `false` se ele saiu do mapa.
+ */
+export function goToProp(propId: string): boolean {
+  const fresh = entradaDoObjeto(useMapStore.getState().map, propId)
+  if (fresh === null) return false
+  goToFreshObject(fresh, fresh.focus, fresh.bounds)
+  return true
 }
 
 /**

@@ -91,3 +91,56 @@ export function nomeDoVerbo(verbo: string, proximo: string | null): string {
 export function nomeDoMenu(alvo: string): string {
   return `O que fazer com ${alvo}`
 }
+
+/* ---- fatia d2: acionar agora, copiar e colar, outros eventos, modelos, "Movida por" e a lista do Livro */
+export const ACIONAR_AGORA = 'Acionar agora'
+export const DICA_DO_ACIONAR = 'Roda a lista agora, como se um jogador tocasse. Ctrl+Z desfaz o que mudou no mapa.'
+export const DESFAZ_TUDO = 'Ctrl+Z desfaz.'
+export const DESFAZ_SO_O_MAPA = 'Ctrl+Z desfaz o mapa; o estado, o relógio e o que roda depois ficam.'
+export const COPIAR = 'Copiar ligação'
+export const COLAR = 'Colar ligação'
+export const DICA_SEM_COPIA = 'Copie antes a ligação de outra alavanca.'
+export const DICA_MESMA = 'Esta é a alavanca copiada: abra outra para colar.'
+
+export function copiada(nome: string): string {
+  return `Ligação de ${nome} copiada. Abra outra alavanca e clique em Colar ligação.`
+}
+
+export function colada(nome: string, faltam: number): string {
+  if (faltam === 0) return `Ligação de ${nome} colada. Ctrl+Z desfaz.`
+  const quantos = faltam === 1 ? '1 evento aponta' : `${faltam} eventos apontam`
+  return `Ligação de ${nome} colada, mas ${quantos} para algo que não existe nesta cena: aparecem como "que sumiu". Ctrl+Z desfaz.`
+}
+
+export const OUTROS_EVENTOS = 'Outros eventos'
+export const TITULO_DOS_OUTROS = 'O que não se aponta no mapa'
+export const EVENTO_ESTADO = 'Trocar um estado da aventura'
+export const EVENTO_RELOGIO = 'Mexer num relógio'
+export const EVENTO_AVISAR = 'Avisar os jogadores'
+export const DETALHE_AVISAR = 'Nasce desligado: escreva a frase e ligue.'
+export const SEM_RELOGIOS = 'Crie antes um relógio no Cronômetro da sala.'
+
+export const MODELOS = 'Modelos'
+export const TITULO_DOS_MODELOS = 'Preenche a lista; você só aponta os alvos'
+export const PRONTO = 'Pronto'
+
+export function contaDaVaga(feitos: number, maximo: number): string {
+  return `${feitos} de até ${maximo}`
+}
+
+/** Os campos da linha dos eventos de fora do mapa. */
+export const RELOGIO = 'Relógio'
+export const RELOGIO_SUMIU = 'relógio que saiu da mesa'
+export const PARA_QUEM = 'Para quem'
+export const SO_QUEM_TOCOU = 'Só quem tocou'
+export const A_SALA = 'Quem está na sala'
+export const SALA = 'Sala'
+export const FRASE_DO_AVISO = 'O que eles leem'
+export const SOM_DO_AVISO = 'Som'
+export const SOM_AINDA_NAO = 'O som do aviso ainda não toca nos jogadores: falta ligar o aviso aos Sons ao vivo.'
+export const AVISO_DESLIGADO = 'Desligado: escreva a frase e marque a caixinha da linha para ligar. Frase vazia não avisa ninguém.'
+
+/** "Movida por" na ficha do alvo; o gás é "movido". */
+export function movidaPor(masculino: boolean): string {
+  return masculino ? 'Movido por:' : 'Movida por:'
+}
