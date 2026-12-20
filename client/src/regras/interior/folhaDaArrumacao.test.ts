@@ -9,7 +9,7 @@ import { arranjarNaSala } from './casaInteira'
 import type { PecaPosta } from './colocacao'
 import { gradeDaSala } from './gradeDaSala'
 import type { ModeloDeInterior } from './modelos'
-import { BANHEIRO, COZINHA, QUARTO } from './modelos/casa'
+import { BANHEIRO, COZINHA, QUARTO, SALA_DE_ESTAR } from './modelos/casa'
 import { DEPOSITO, LOJA, TAVERNA } from './modelos/comercio'
 import { FERRARIA } from './modelos/trabalho'
 import { GRADE_DE_PROVA, retangulo, salaDeProva } from './salasDeProva.fixture'
@@ -461,4 +461,58 @@ it.skipIf(typeof PEDIDO_DA_TAVERNA !== 'string')('grava a folha do diagnóstico 
   })
   const fs = await vi.importActual<{ writeFileSync(caminho: string, dados: Uint8Array): void }>('node:fs')
   fs.writeFileSync(`${PASTA}${String(PEDIDO_DA_TAVERNA)}.png`, emPng(t))
+}, 180_000)
+
+/*
+ * A SALA DE ESTAR (20/12/2026, 3ª volta, os objetos de imagem das salas): as 4 arrumações, a B e a D no médio e no
+ * rico (os objetos novos mudam com a riqueza), nas salas 5x4, 7x5 e 9x6 do aceite, a semente FOLHA_SEMENTE, com
+ * $env:FOLHA_DA_SALA='sala-de-estar-arrumacao-v3'. Os objetos de imagem da sala em cores próprias.
+ */
+const PEDIDO_DA_SALA: unknown = import.meta.env.FOLHA_DA_SALA
+const SALAS_DA_SALA: readonly (readonly [number, number])[] = [
+  [5, 4],
+  [7, 5],
+  [9, 6],
+]
+const LINHAS_DA_SALA: readonly Linha[] = [
+  { titulo: 'A FOGO POBRE - MEDIEVAL POBRE', epoca: 'medieval', padrao: 'pobre', variante: 'base' },
+  { titulo: 'B SOLAR - MEDIEVAL MEDIO', epoca: 'medieval', padrao: 'medio', variante: 'base' },
+  { titulo: 'B SOLAR - MEDIEVAL RICO', epoca: 'medieval', padrao: 'rico', variante: 'base' },
+  { titulo: 'C MODERNA POBRE', epoca: 'moderno', padrao: 'pobre', variante: 'base' },
+  { titulo: 'D CONVERSA - MODERNO MEDIO', epoca: 'moderno', padrao: 'medio', variante: 'base' },
+  { titulo: 'D CONVERSA - MODERNO RICO', epoca: 'moderno', padrao: 'rico', variante: 'base' },
+]
+const DA_SALA_NA_FOLHA: Readonly<Record<string, Cor>> = {
+  tvComRack: [60, 110, 200],
+  mesaDeCentro: [150, 95, 40],
+  cadeiraDeBalanco: [36, 140, 70],
+  abajurDePe: [235, 200, 40],
+  mesinhaComAbajur: [240, 150, 30],
+  paraFogo: [120, 120, 120],
+  espelhoDeParede: [200, 40, 160],
+  pianoDeCauda: [20, 20, 20],
+  aparadorDeBaixela: [110, 62, 34],
+  mesaComTapete: [170, 30, 40],
+  dosselDoSenhor: [120, 40, 160],
+  sofaDeCanto: [80, 120, 60],
+}
+const corDaSala = (p: PecaPosta): Cor => DA_SALA_NA_FOLHA[p.tipo] ?? cor(p)
+
+it.skipIf(typeof PEDIDO_DA_SALA !== 'string')('grava a folha do diagnóstico da arrumação da sala de estar', async () => {
+  const largura = SALAS_DA_SALA.reduce((s, [w]) => s + larguraDaColuna(w), 0) + MARGEM
+  const alturaDaLinha = TITULO + 6 * PX + LEGENDA + MARGEM
+  const t = novaTela(largura, LINHAS_DA_SALA.length * alturaDaLinha + 2 * MARGEM + 20, FUNDO)
+  escrever(t, `SALA SEMENTE ${SEMENTE} - PORTA VERMELHA - TV AZUL - MESA DE CENTRO MARROM - BALANCO VERDE - ABAJUR AMARELO`, MARGEM, MARGEM, 2, TEXTO)
+  escrever(t, 'MESINHA LARANJA - PARA-FOGO CINZA - ESPELHO MAGENTA - PIANO DE CAUDA PRETO - BAIXELA MARROM - MESA COM TAPETE VINHO - DOSSEL ROXO - CANTO VERDE', MARGEM, MARGEM + 14, 2, TEXTO)
+  LINHAS_DA_SALA.forEach((l, i) => {
+    const oy = 2 * MARGEM + 34 + i * alturaDaLinha
+    escrever(t, l.titulo, MARGEM, oy, 2, TEXTO)
+    let ox = MARGEM
+    for (const [w, h] of SALAS_DA_SALA) {
+      quarto(t, ox + MARGEM, oy + TITULO, w, h, l, SALA_DE_ESTAR, corDaSala)
+      ox += larguraDaColuna(w)
+    }
+  })
+  const fs = await vi.importActual<{ writeFileSync(caminho: string, dados: Uint8Array): void }>('node:fs')
+  fs.writeFileSync(`${PASTA}${String(PEDIDO_DA_SALA)}.png`, emPng(t))
 }, 180_000)

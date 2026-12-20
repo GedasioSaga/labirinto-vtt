@@ -5,7 +5,7 @@ import { ehMovelDeCimaDaMesa, ehMovelDoChao } from '../../lib/doMobilia/catalogo
 import { usoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
 import { meiaDoCorpo, posicaoValida, type RetanguloGirado } from '../posicaoValida'
 import type { Arranjo } from './arranjo'
-import { QUANTIDADE_DO_ACEITE } from './aceiteNoMundo.testkit'
+import { contarChegada as contarChegadaDoKit, QUANTIDADE_DO_ACEITE } from './aceiteNoMundo.testkit'
 import { arranjarNaSala } from './casaInteira'
 import type { PecaPosta } from './colocacao'
 import { BIT_DO_LADO, cantosDoObjeto, doMundoAoQuadro, gradeDaSala, LADOS, vizinha, type GradeDaSala } from './gradeDaSala'
@@ -79,7 +79,10 @@ const PEQUENA_ATE = 0.5
 const AREA_PEQUENA = 0.6
 const FOCOS = new Set(['lareira', 'lareiraDeCoifa'])
 const CADEIRAS = new Set(['cadeira', 'cadeiraRemendada', 'cadeiraDeEspaldarAlto', 'cadeiraDePlastico', 'banqueta'])
-const DE_PAREDE = new Set(['estanteDeLivros', 'aparador', 'armario', 'guardaRoupa', 'piano', 'relogioDePe', 'bau', 'lareira', 'lareiraDeCoifa', 'troncos'])
+/** S8. Desde a 3ª volta (os objetos de imagem, L-1, L-9 e L-11 do §Lote 1 e 2) também a TV, o aparador de baixela e o dossel. */
+const DE_PAREDE = new Set(['estanteDeLivros', 'aparador', 'armario', 'guardaRoupa', 'piano', 'relogioDePe', 'bau', 'lareira', 'lareiraDeCoifa', 'troncos', 'tvComRack', 'aparadorDeBaixela', 'dosselDoSenhor'])
+/** L-6: o para-fogo fica NA boca (é do fogo, como a soleira da taverna); a boca livre de 1 casa não o conta como tapando. */
+const DO_FOGO = new Set(['paraFogo'])
 const ENCOSTAM_OU_MURO = new Set(['sofa', 'bancoDeEncosto'])
 
 interface Contas {
@@ -284,7 +287,7 @@ function conferir(sala: SalaDeProva, w: number, h: number, epoca: Epoca, padrao:
     const centro = { x: f.x / GRADE_DE_PROVA - x0, y: f.y / GRADE_DE_PROVA - y0 }
     const aoLongo = Math.abs(costas.y) > Math.abs(costas.x) ? Math.abs(centro.x - w / 2) : Math.abs(centro.y - h / 2)
     if (aoLongo > FOCO_NO_MEIO + EPS) c.focoForaDoMeio += 1
-    if (pecas.some((o, j) => o !== f && barra(o) && !separa(faixaAtras(f, { x: -costas.x, y: -costas.y }), pol[j]))) c.bocaTapada += 1
+    if (pecas.some((o, j) => o !== f && barra(o) && !DO_FOGO.has(o.tipo) && !separa(faixaAtras(f, { x: -costas.x, y: -costas.y }), pol[j]))) c.bocaTapada += 1
     const poltronas: number[] = []
     pecas.forEach((p, k) => {
       if (!ehAssento(p) || naMesa(k)) return
@@ -425,7 +428,8 @@ function* casos(salas: readonly (readonly [number, number])[] = SALAS, comoNaPla
  */
 const PECAS_POR_100: Readonly<Record<PadraoDaZona, readonly [number, number]>> = { pobre: [23, 57], medio: [20, 41], rico: [20, 44] }
 const LUGARES_POR_10: Readonly<Record<PadraoDaZona, readonly [number, number]>> = { pobre: [1.2, 4.3], medio: [1.2, 3.4], rico: [1.2, 3.4] }
-const NAO_CONTAM = new Set(['pintura', 'tapecariaDeParede', 'tochaDeParede'])
+/** O que pende da parede não conta na régua; desde a 3ª volta também o espelho (L-7). */
+const NAO_CONTAM = new Set(['pintura', 'tapecariaDeParede', 'tochaDeParede', 'espelhoDeParede'])
 
 function lugaresDe(p: PecaPosta): number {
   const uso = usoDoObjeto(p.tipo)
@@ -606,3 +610,287 @@ interface Caixa {
 const caixaDoPoligono = (q: Poligono): Caixa => ({ x1: Math.min(...q.map((c) => c.x)), y1: Math.min(...q.map((c) => c.y)), x2: Math.max(...q.map((c) => c.x)), y2: Math.max(...q.map((c) => c.y)) })
 const areaDaCaixa = (c: Caixa): number => Math.max(0, c.x2 - c.x1) * Math.max(0, c.y2 - c.y1)
 const areaComum = (a: Caixa, b: Caixa): number => Math.max(0, Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1)) * Math.max(0, Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1))
+
+/*
+ * OS OBJETOS DE IMAGEM DA SALA (3ª volta, 20/12/2026; o dono aprovou a folha do lote 2, e o lote 1 entrou por delegação
+ * dele): as regras com número L-1 a L-13 de `docs/design/referencias-casas/sala-de-estar.md`, "Lote 1 e 2: onde cada
+ * objeto vai", escritas antes do código. Os defeitos comuns (posição válida, boca, S1 a S13, chegada a pé) são os do 1º
+ * `it`, que agora também veem as peças novas; aqui, a posição de cada uma, a arrumação e a riqueza em que ela vale, que
+ * as penduradas não tiram a chegada a pé de ninguém, e a frequência mínima de cada uma onde a regra a põe.
+ */
+interface LoteDaSala {
+  tvForaDaRegra: number
+  tvLonge: number
+  tvForaDoMeio: number
+  telaTapada: number
+  assentoLongeDaTela: number
+  mesaDeCentroForaDaRegra: number
+  mesaDeCentroLonge: number
+  balancoForaDaRegra: number
+  balancoLonge: number
+  luzForaDaRegra: number
+  luzLonge: number
+  paraFogoForaDaRegra: number
+  paraFogoLonge: number
+  espelhosDemais: number
+  espelhoForaDaRegra: number
+  espelhoLonge: number
+  pianoDeCaudaForaDaRegra: number
+  pianoTorto: number
+  baixelaForaDaRegra: number
+  baixelaLonge: number
+  mesaComTapeteForaDaRegra: number
+  mesaComTapeteLonge: number
+  dosselForaDaRegra: number
+  dosselLonge: number
+  cantoForaDaRegra: number
+  cantoLonge: number
+  radioPosto: number
+  chegadaPerdida: number
+  posicaoInvalida: number
+}
+
+const LOTE_ZERO: LoteDaSala = {
+  tvForaDaRegra: 0, tvLonge: 0, tvForaDoMeio: 0, telaTapada: 0, assentoLongeDaTela: 0, mesaDeCentroForaDaRegra: 0, mesaDeCentroLonge: 0, balancoForaDaRegra: 0, balancoLonge: 0,
+  luzForaDaRegra: 0, luzLonge: 0, paraFogoForaDaRegra: 0, paraFogoLonge: 0, espelhosDemais: 0, espelhoForaDaRegra: 0, espelhoLonge: 0, pianoDeCaudaForaDaRegra: 0, pianoTorto: 0,
+  baixelaForaDaRegra: 0, baixelaLonge: 0, mesaComTapeteForaDaRegra: 0, mesaComTapeteLonge: 0, dosselForaDaRegra: 0, dosselLonge: 0, cantoForaDaRegra: 0, cantoLonge: 0, radioPosto: 0,
+  chegadaPerdida: 0, posicaoInvalida: 0,
+}
+
+/** Onde cada objeto novo vale (a arrumação e as riquezas): o resto é "fora da regra". */
+const ONDE_VALE: Readonly<Record<string, { readonly arrumacao: string; readonly padroes: readonly PadraoDaZona[] }>> = {
+  tvComRack: { arrumacao: 'conversa', padroes: ['medio'] },
+  mesaDeCentro: { arrumacao: 'conversa', padroes: ['medio'] },
+  cadeiraDeBalanco: { arrumacao: 'conversa', padroes: ['medio'] },
+  abajurDePe: { arrumacao: 'conversa', padroes: ['medio', 'rico'] },
+  mesinhaComAbajur: { arrumacao: 'conversa', padroes: ['rico'] },
+  paraFogo: { arrumacao: 'conversa', padroes: ['rico'] },
+  espelhoDeParede: { arrumacao: 'conversa', padroes: ['medio', 'rico'] },
+  pianoDeCauda: { arrumacao: 'conversa', padroes: ['rico'] },
+  aparadorDeBaixela: { arrumacao: 'solar', padroes: ['medio', 'rico'] },
+  mesaComTapete: { arrumacao: 'solar', padroes: ['medio', 'rico'] },
+  dosselDoSenhor: { arrumacao: 'solar', padroes: ['rico'] },
+  sofaDeCanto: { arrumacao: 'modernaPobre', padroes: ['pobre', 'medio', 'rico'] },
+}
+/** L-1: a costa a até isto da face (S8); a TV a até `FOCO_NO_MEIO` do meio da parede; nada a menos disto da tela. */
+const COSTA_DE_PAREDE = 0.1
+const FRENTE_DA_TELA = 0.25
+/** L-2: a mesa de centro a esta folga da frente do sofá, centrada nele até `MESA_DE_LADO`. */
+const MESA_DO_SOFA: readonly [number, number] = [0.4, 0.5]
+const MESA_DE_LADO = 0.25
+/** L-4 e L-5: a beira da luz a até isto da beira de um assento (S6). */
+const LUZ_DO_ASSENTO = 0.5
+/** L-6: o para-fogo a esta folga da frente da lareira, com até isto de desvio de lado. */
+const PARA_FOGO: readonly [number, number] = [0, 0.05]
+const PARA_FOGO_DESVIO = 0.05
+/** L-7: o espelho com a costa a até isto da face; quantos pela quantidade. */
+const COSTA_DO_ESPELHO = 0.05
+const ESPELHOS: Readonly<Record<string, number>> = { pouca: 0, media: 1, cheia: 1 }
+/** L-8: o piano de cauda girado 45° e encostado (a caixa a até isto) em 2 faces. */
+const CAIXA_NA_FACE = 0.1
+/** L-11: a beira da mesa do dono a esta folga do dossel (0,12 ± 0,05), centrada nele, com 1 casa livre na frente. */
+const MESA_DO_DOSSEL: readonly [number, number] = [0.07, 0.17]
+/** L-12: o sofá colado ao sofá de canto (0 a 0,05). */
+const CANTO_DO_SOFA = 0.05
+/**
+ * As frequências mínimas, escritas antes do código (PALPITE: as referências dizem onde, não com que frequência): a TV em
+ * 9 de 10 D médias, a mesa de centro em metade das que têm a TV, a cadeira de balanço em 1/4 das D médias, o abajur em
+ * metade das D, a mesinha em 1/4 das D ricas, o para-fogo em metade das D ricas com lareira, o espelho na conta em 3/4 das
+ * D, o piano de cauda em 1/10 das D ricas, o aparador de baixela em metade das B, a mesa com tapete em 1/4 das B médias,
+ * o dossel em metade das B ricas e o sofá de canto em metade das C.
+ */
+const MINIMAS = { tv: 0.9, mesaDeCentro: 0.5, balanco: 0.25, abajur: 0.5, mesinha: 0.25, paraFogo: 0.5, espelho: 0.75, pianoDeCauda: 0.1, baixela: 0.5, mesaComTapete: 0.25, dossel: 0.5, canto: 0.5 } as const
+
+type Conta2 = Record<keyof typeof MINIMAS, [com: number, de: number]>
+
+const mesmoEixo = (a: number, b: number): boolean => Math.abs((((a - b) % 180) + 270) % 180 - 90) < 1
+const mesmoGiroDa = (a: number, b: number): boolean => Math.abs((((a - b) % 360) + 540) % 360 - 180) < 1
+const centroEmCasas = (p: PecaPosta): Ponto => ({ x: p.x / GRADE_DE_PROVA, y: p.y / GRADE_DE_PROVA })
+
+/** A peça `p` na frente de `de` (a frente = o contrário das costas): a folga entre as beiras e o desvio de lado. */
+function naFrenteDe(de: PecaPosta, p: PecaPosta): { folga: number; lado: number } {
+  const c = costasDoDesenho(de)
+  const fr = { x: -c.x, y: -c.y }
+  const a = centroEmCasas(de)
+  const b = centroEmCasas(p)
+  const rel = { x: b.x - a.x, y: b.y - a.y }
+  const ao = rel.x * fr.x + rel.y * fr.y
+  return { folga: ao - de.altura / GRADE_DE_PROVA / 2 - p.altura / GRADE_DE_PROVA / 2, lado: Math.abs(rel.x * fr.y - rel.y * fr.x) }
+}
+
+/** O meio do lado oeste do desenho (o 2º encosto do sofá de canto), em casas. */
+function meioDoOeste(p: PecaPosta): Ponto {
+  const a = (p.giro * Math.PI) / 180
+  const c = centroEmCasas(p)
+  const meia = p.largura / GRADE_DE_PROVA / 2
+  return { x: c.x - Math.cos(a) * meia, y: c.y - Math.sin(a) * meia }
+}
+
+function conferirObjetos(caso: Caso, l: LoteDaSala, f: Conta2, detalhes: string[]): void {
+  const antes = JSON.stringify(l)
+  const { arranjo, padrao } = caso
+  const pecas = arranjo.pecas
+  const paredes = caso.sala.mapa.walls
+  const pol = pecas.map(cantos)
+  const doTipo = (t: string): PecaPosta[] => pecas.filter((p) => p.tipo === t)
+  const costaNaFace = (p: PecaPosta, ate: number): boolean => ateAFace(meioDoLado(p, costasDoDesenho(p)), paredes) <= ate + EPS
+  const arrumacao = arranjo.arrumacao ?? ''
+  for (const [tipo, onde] of Object.entries(ONDE_VALE)) {
+    const n = doTipo(tipo).length
+    if (n === 0 || (onde.arrumacao === arrumacao && onde.padroes.includes(padrao))) continue
+    const campo = tipo === 'tvComRack' ? 'tvForaDaRegra' : tipo === 'mesaDeCentro' ? 'mesaDeCentroForaDaRegra' : tipo === 'cadeiraDeBalanco' ? 'balancoForaDaRegra' : tipo === 'paraFogo' ? 'paraFogoForaDaRegra' : tipo === 'espelhoDeParede' ? 'espelhoForaDaRegra' : tipo === 'pianoDeCauda' ? 'pianoDeCaudaForaDaRegra' : tipo === 'aparadorDeBaixela' ? 'baixelaForaDaRegra' : tipo === 'mesaComTapete' ? 'mesaComTapeteForaDaRegra' : tipo === 'dosselDoSenhor' ? 'dosselForaDaRegra' : tipo === 'sofaDeCanto' ? 'cantoForaDaRegra' : 'luzForaDaRegra'
+    l[campo] += n
+  }
+  l.radioPosto += doTipo('radioComRetratos').length
+  const ehD = arrumacao === 'conversa'
+  const ehB = arrumacao === 'solar'
+  // L-1: a TV encostada, no meio da parede, a frente livre, os assentos que a olham a 1,5-2,5 da tela.
+  const tvs = doTipo('tvComRack')
+  if (ehD && padrao === 'medio') f.tv[1] += 1
+  if (ehD && padrao === 'medio' && tvs.length > 0) f.tv[0] += 1
+  const x0 = Math.min(...caso.sala.mapa.regions[0].points.map((q) => q.x)) / GRADE_DE_PROVA
+  const y0 = Math.min(...caso.sala.mapa.regions[0].points.map((q) => q.y)) / GRADE_DE_PROVA
+  for (const tv of tvs) {
+    const costas = costasDoDesenho(tv)
+    const c = centroEmCasas(tv)
+    const aoLongo = Math.abs(costas.y) > Math.abs(costas.x) ? Math.abs(c.x - x0 - caso.w / 2) : Math.abs(c.y - y0 - caso.h / 2)
+    if (aoLongo > FOCO_NO_MEIO + EPS) l.tvForaDoMeio += 1
+    if (!costaNaFace(tv, COSTA_DE_PAREDE)) l.tvLonge += 1
+    const frente = { x: -costas.x, y: -costas.y }
+    if (pecas.some((o, j) => o !== tv && barra(o) && o.tipo !== 'mesaDeCentro' && !separa(faixaAtras(tv, frente, FRENTE_DA_TELA), pol[j]))) l.telaTapada += 1
+    const tela = meioDoLado(tv, frente)
+    pecas.forEach((p, k) => {
+      if (!ehAssento(p) || (CADEIRAS.has(p.tipo) && costaNaFace(p, COSTAS_ENCOSTADAS))) return
+      if (pecas.some((m, j) => ehMesa(m) && m.tipo !== 'mesaDeCentro' && distancia(pol[k], pol[j]) >= -EPS && distancia(pol[k], pol[j]) <= NA_MESA + EPS)) return
+      const cp = centroEmCasas(p)
+      const d = Math.hypot(tela.x - cp.x, tela.y - cp.y)
+      if (d > GRUPO_ATE) return
+      const para = { x: (tela.x - cp.x) / (d || 1), y: (tela.y - cp.y) / (d || 1) }
+      if (frentes(p).some((fr) => fr.x * para.x + fr.y * para.y >= 0.5) && (d < DO_FOCO[0] - EPS || d > DO_FOCO[1] + EPS)) l.assentoLongeDaTela += 1
+    })
+  }
+  // L-2: a mesa de centro na frente do sofá (S2), longe da tela.
+  const mesasDeCentro = doTipo('mesaDeCentro')
+  if (tvs.length > 0) f.mesaDeCentro[1] += 1
+  if (tvs.length > 0 && mesasDeCentro.length > 0) f.mesaDeCentro[0] += 1
+  for (const m of mesasDeCentro) {
+    const doSofa = doTipo('sofa').some((s) => {
+      const r = naFrenteDe(s, m)
+      return mesmoEixo(s.giro, m.giro) && r.folga >= MESA_DO_SOFA[0] - EPS && r.folga <= MESA_DO_SOFA[1] + EPS && r.lado <= MESA_DE_LADO + EPS
+    })
+    if (!doSofa || tvs.some((tv) => distancia(cantos(tv), cantos(m)) < FRENTE_DA_TELA - EPS)) l.mesaDeCentroLonge += 1
+  }
+  // L-3: a cadeira de balanço virada para o foco (a lareira ou a tela) a 1,5-2,5 e a até 2,5 de outro assento.
+  const focos = [...pecas.filter((p) => FOCOS.has(p.tipo)), ...tvs]
+  if (ehD && padrao === 'medio') f.balanco[1] += 1
+  for (const b of doTipo('cadeiraDeBalanco')) {
+    if (ehD && padrao === 'medio') f.balanco[0] += 1
+    const cb = centroEmCasas(b)
+    const olha = focos.some((fo) => {
+      const c = costasDoDesenho(fo)
+      const boca = meioDoLado(fo, { x: -c.x, y: -c.y })
+      const d = Math.hypot(boca.x - cb.x, boca.y - cb.y)
+      const para = { x: (boca.x - cb.x) / (d || 1), y: (boca.y - cb.y) / (d || 1) }
+      return d >= DO_FOCO[0] - EPS && d <= DO_FOCO[1] + EPS && frentes(b).some((fr) => fr.x * para.x + fr.y * para.y >= 0.5)
+    })
+    const perto = pecas.some((o) => o !== b && ehAssento(o) && distancia(cantos(b), cantos(o)) <= NO_GRUPO + EPS)
+    if (!olha || !perto) l.balancoLonge += 1
+  }
+  // L-4 e L-5: a luz ao lado de um assento (S6).
+  if (ehD) f.abajur[1] += 1
+  if (ehD && doTipo('abajurDePe').length > 0) f.abajur[0] += 1
+  if (ehD && padrao === 'rico') f.mesinha[1] += 1
+  if (ehD && padrao === 'rico' && doTipo('mesinhaComAbajur').length > 0) f.mesinha[0] += 1
+  for (const luz of [...doTipo('abajurDePe'), ...doTipo('mesinhaComAbajur')]) if (!pecas.some((o) => ehAssento(o) && distancia(cantos(luz), cantos(o)) <= LUZ_DO_ASSENTO + EPS)) l.luzLonge += 1
+  // L-6: o para-fogo na boca da lareira, centrado, colado, virado como ela.
+  const lareiras = pecas.filter((p) => FOCOS.has(p.tipo))
+  if (ehD && padrao === 'rico' && lareiras.length > 0) f.paraFogo[1] += 1
+  if (ehD && padrao === 'rico' && lareiras.length > 0 && doTipo('paraFogo').length > 0) f.paraFogo[0] += 1
+  for (const pf of doTipo('paraFogo')) {
+    const casada = lareiras.some((la) => {
+      const r = naFrenteDe(la, pf)
+      return mesmoGiroDa(la.giro, pf.giro) && r.folga >= PARA_FOGO[0] - EPS && r.folga <= PARA_FOGO[1] + EPS && r.lado <= PARA_FOGO_DESVIO + EPS
+    })
+    if (!casada) l.paraFogoLonge += 1
+  }
+  // L-7: o espelho pela quantidade, encostado, fora da parede do foco.
+  const espelhos = doTipo('espelhoDeParede')
+  const q = QUANTIDADE_DO_ACEITE ?? 'media'
+  if (espelhos.length > (ESPELHOS[q] ?? 0)) l.espelhosDemais += 1
+  if (ehD) f.espelho[1] += 1
+  if (ehD && espelhos.length === (ESPELHOS[q] ?? 0)) f.espelho[0] += 1
+  for (const e of espelhos) {
+    const ce = costasDoDesenho(e)
+    const naDoFoco = focos.some((fo) => {
+      const cf = costasDoDesenho(fo)
+      return Math.hypot(cf.x - ce.x, cf.y - ce.y) < 0.01
+    })
+    if (!costaNaFace(e, COSTA_DO_ESPELHO) || naDoFoco) l.espelhoLonge += 1
+  }
+  // L-8: o piano de cauda a 45° num canto, a caixa em 2 faces.
+  if (ehD && padrao === 'rico') f.pianoDeCauda[1] += 1
+  for (const p of doTipo('pianoDeCauda')) {
+    if (ehD && padrao === 'rico') f.pianoDeCauda[0] += 1
+    const giro45 = Math.abs(((((p.giro % 90) + 90) % 90) - 45)) < 1
+    const q4 = cantos(p)
+    const extremos = [q4.reduce((m, v) => (v.x < m.x ? v : m)), q4.reduce((m, v) => (v.x > m.x ? v : m)), q4.reduce((m, v) => (v.y < m.y ? v : m)), q4.reduce((m, v) => (v.y > m.y ? v : m))]
+    const naFace = extremos.filter((v) => ateAFace(v, paredes) <= CAIXA_NA_FACE + EPS).length
+    if (!giro45 || naFace < 2) l.pianoTorto += 1
+  }
+  // L-9: o aparador de baixela encostado.
+  if (ehB) f.baixela[1] += 1
+  if (ehB && doTipo('aparadorDeBaixela').length > 0) f.baixela[0] += 1
+  for (const a of doTipo('aparadorDeBaixela')) if (!costaNaFace(a, COSTA_DE_PAREDE)) l.baixelaLonge += 1
+  // L-10: a mesa com tapete a até 1 casa da parede (S11).
+  if (ehB && padrao === 'medio') f.mesaComTapete[1] += 1
+  if (ehB && padrao === 'medio' && doTipo('mesaComTapete').length > 0) f.mesaComTapete[0] += 1
+  for (const m of doTipo('mesaComTapete')) if (Math.min(...cantos(m).map((v) => ateAFace(v, paredes))) > MESA_DA_PAREDE + EPS) l.mesaComTapeteLonge += 1
+  // L-11: o dossel encostado, a mesa do dono na frente dele, com 1 casa livre na frente da mesa.
+  if (ehB && padrao === 'rico') f.dossel[1] += 1
+  if (ehB && padrao === 'rico' && doTipo('dosselDoSenhor').length > 0) f.dossel[0] += 1
+  for (const d of doTipo('dosselDoSenhor')) {
+    const mesa = doTipo('mesa').find((m) => {
+      const r = naFrenteDe(d, m)
+      return mesmoEixo(d.giro, m.giro) && r.folga >= MESA_DO_DOSSEL[0] - EPS && r.folga <= MESA_DO_DOSSEL[1] + EPS && r.lado <= MESA_DE_LADO + EPS
+    })
+    const cd = costasDoDesenho(d)
+    const livre = mesa !== undefined && pecas.every((o, j) => o === mesa || !barra(o) || separa(faixaAtras(mesa, { x: -cd.x, y: -cd.y }), pol[j]))
+    if (!costaNaFace(d, COSTA_DE_PAREDE) || !livre) l.dosselLonge += 1
+  }
+  // L-12: o sofá de canto com os 2 encostos nas faces e o sofá colado ao lado dele.
+  if (arrumacao === 'modernaPobre') f.canto[1] += 1
+  if (arrumacao === 'modernaPobre' && doTipo('sofaDeCanto').length > 0) f.canto[0] += 1
+  for (const c of doTipo('sofaDeCanto')) {
+    const encostado = costaNaFace(c, COSTA_DE_PAREDE) && ateAFace(meioDoOeste(c), paredes) <= COSTA_DE_PAREDE + EPS
+    const colado = doTipo('sofa').some((s) => distancia(cantos(c), cantos(s)) >= -EPS && distancia(cantos(c), cantos(s)) <= CANTO_DO_SOFA + EPS)
+    if (!encostado || !colado) l.cantoLonge += 1
+  }
+  // Sem defeito novo: as penduradas (o espelho, o para-fogo) não tiram a chegada a pé de ninguém, e cada peça nova fica
+  // na posição válida do mundo.
+  const g = gradeDaSala(caso.sala.mapa, caso.sala.salaId)
+  if (g === null) throw new Error(`sem grade: ${caso.nome}`)
+  const com = contarChegadaDoKit(g, pecas)
+  const sem = contarChegadaDoKit(g, pecas.filter((p) => p.tipo !== 'espelhoDeParede' && p.tipo !== 'paraFogo'))
+  if (com.portaSemCaminho > sem.portaSemCaminho || com.semChegada > sem.semChegada) l.chegadaPerdida += 1
+  const comCorpo = paredes.filter((w) => w.door === null).map((w) => ({ x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, meia: meiaDoCorpo(w, GRADE_DE_PROVA) }))
+  const ret = (p: PecaPosta): RetanguloGirado => ({ x: p.x, y: p.y, largura: p.largura, altura: p.altura, giro: p.giro })
+  const firmes = pecas.filter(barra)
+  for (const p of pecas.filter((o) => o.tipo in ONDE_VALE)) {
+    const r = posicaoValida(ret(p), { paredes: comCorpo, portas: paredes.filter((w) => w.door !== null), lado: GRADE_DE_PROVA, sala: caso.sala.mapa.regions[0].points, outras: firmes.filter((o) => o !== p).map(ret) })
+    if (!r.ok) l.posicaoInvalida += 1
+  }
+  if (JSON.stringify(l) !== antes && detalhes.length < 16) detalhes.push(`${caso.nome} ${arrumacao}: ${JSON.stringify(Object.fromEntries(Object.entries(l).filter(([, v]) => v > 0)))}`)
+}
+
+describe('os objetos de imagem na sala de estar (3ª volta, 20/12/2026)', () => {
+  it(`${SEMENTES} sementes x 3 salas x 2 épocas x 3 riquezas: cada objeto onde a regra L manda, na frequência mínima, sem defeito novo`, () => {
+    const l: LoteDaSala = { ...LOTE_ZERO }
+    const f: Conta2 = { tv: [0, 0], mesaDeCentro: [0, 0], balanco: [0, 0], abajur: [0, 0], mesinha: [0, 0], paraFogo: [0, 0], espelho: [0, 0], pianoDeCauda: [0, 0], baixela: [0, 0], mesaComTapete: [0, 0], dossel: [0, 0], canto: [0, 0] }
+    const detalhes: string[] = []
+    for (const caso of casos()) if (caso.arranjo.arrumacao !== undefined) conferirObjetos(caso, l, f, detalhes)
+    const abaixo = (Object.keys(MINIMAS) as (keyof typeof MINIMAS)[]).filter((k) => f[k][1] === 0 || f[k][0] < MINIMAS[k] * f[k][1] - 1e-9) // as: Object.keys perde o tipo das chaves de MINIMAS, que são exatamente estas
+    const mensagem = `${JSON.stringify(Object.fromEntries(Object.entries(l).filter(([, v]) => v > 0)))} | frequências ${JSON.stringify(f)} | abaixo do mínimo: ${abaixo.join(', ')} | ${detalhes.join(' | ')}`
+    expect(l, mensagem).toEqual(LOTE_ZERO)
+    expect(abaixo, mensagem).toEqual([])
+  }, 600_000)
+})
