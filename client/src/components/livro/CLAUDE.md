@@ -34,6 +34,11 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
   `doApp/telaDoEditor.tsx`). Os textos ficam em `rotulosDoAoAcionar.ts`.
 - Só edita (`stores/mapa/fatiaDaAutomacao.ts`, um passo do Ctrl+Z por mudança). Nada aplica efeito no mapa: o
   "Acionar agora" e o toque do jogador são da fatia (e). Jornada: `e2e/task-jornada-ligar-alavanca.spec.ts` (4 cliques).
+- "Passar para a lista" (`MudaOMundoFicha.tsx`, 20/12/2026): com estado escolhido, o botão tira a ligação de "Muda o
+  mundo" e põe o mesmo estado como 1º passo de "Ao acionar", num passo só do Ctrl+Z (`passarParaALista`; a regra é
+  `regras/automacao/daAlavancaAntiga.ts`). A dica fica à vista (`lb-field__hint--fixa`); depois do clique a seção diz
+  "Passou para a lista. Veja em Ao acionar." (`role="status"`, o foco vai a ela). Jornada:
+  `e2e/task-jornada-passar-para-a-lista.spec.ts` (2 cliques e o Ctrl+Z).
 
 ## Fatia d2 da automação (20/12/2026): a lista, o "Movida por", copiar e colar, os modelos e o "Acionar agora"
 - `AlavancasDoMapa.tsx`: a ficha "Alavancas do mapa" do Livro › Cena (`PaginaCena.tsx`, fechada de fábrica, `lazy`;
