@@ -1,6 +1,6 @@
 # Automação dos acionáveis: válvula, alavanca, roda e tudo que se puxa
 
-19/12/2026, das 22h42 às 22h50 (hora do `date`). Só plano: nada de `client/src` mudou. Fontes: `docs/design/esgoto-grande/01`, `08`, `09`, `10`, as colas de `fatia/` e `grande/`, e o código citado linha a linha. Toda duração aqui é PALPITE.
+19/12/2026, das 22h42 às 22h50 (hora do `date`); revisto com a ordem do dono de 22h52.  Só plano: nada de `client/src` mudou. Fontes: `docs/design/esgoto-grande/01`, `08`, `09`, `10`, as colas de `fatia/` e `grande/`, e o código citado linha a linha. Toda duração aqui é PALPITE.
 
 ## 1. O que o dono pediu
 
@@ -9,6 +9,9 @@
 3. Depois, também por voz: "O jogador vai poder clicar nessas válvulas para mudar? Essa é a ideia." O toque é do jogador. O mestre também pode acionar.
 4. Cada acionável leva uma **lista de efeitos** que acontecem sozinhos. Cada efeito liga e desliga e tem valor, sem nada embutido na peça (regra de 28/11, "tudo personalizável").
 5. É do app inteiro, para qualquer mapa. O esgoto é o primeiro a usar, sem ligação feita à mão.
+6. Revisão de 22h52, por voz: "A grande comporta você pode também botar para jogadores. [...] ele apertarem uma alavanca, não direto na comporta. Direto na comporta sou eu. [...] tem que criar também um sistema desses fácil para mim" para "ligar cada alavanca a um evento". Duas consequências:
+   - a Grande Comporta passa a ir para o jogador, pela alavanca (decisão 3, seção 7);
+   - ligar uma alavanca a um evento tem de ser fácil (seção 4).
 
 **O que ele NÃO pediu:** editor de código, "programação visual" com caixinhas e fios, nem linguagem de regra. O mestre configura com cliques numa ficha, e o jogador dispara tocando no objeto.
 
@@ -20,7 +23,7 @@
 |---|---|---|---|
 | Pino **Alavanca** | `types/mapa/pinos.ts:495-508` (`portaLigada`, `aguaLigada`, `mudaOMundo`) | `pin.lever` → `handlePinLever` (`net/sessao/portasEPinosNaSessao.ts:590-631`). Uma água **ou** uma porta (`lib/lever.ts:136-140`). A água troca de nível **na hora, sem perguntar** (`:616-623`). A porta abre ou fecha, menos a trancada (`:625-631`). Com `mudaOMundo`, também pede a troca do estado | "Acionar agora" (`doApp/painelDoPino.ts:100-111`, `stores/mapa/fatiaDasSalasEPinos.ts:187`) chama `pullLever` (`lib/lever.ts:64-76`): mexe na porta ou na água, **nunca no estado**. É assimétrico com o toque do jogador |
 | Objeto que muda o mundo (7: alavanca de parede e de chão, painel de alavancas, manivela de válvula, painel de válvulas, disjuntor, roda de empurrar) | `regras/mundoQueMuda.ts:28-36`, `Prop.mudaOMundo` (`types/mapa/objetos.ts:196`) | `objeto.acionar` (`player/conexao/pedidosDosMinigames.ts:414`) → `handleObjetoAcionar` (`portasEPinosNaSessao.ts:640-666`). Só **um estado** | Não achei botão de acionar o objeto (rg por "Acionar agora" só acha o pino). PALPITE |
-| **Comporta** | `lib/agua/comporta.ts`, versões Fechada/Aberta (`lib/mobilia/versoes.ts:103`) | Nada: o jogador não aciona (decisão de 14/12; fora da lista `:28-36`) | Clique direito ou a ficha: `trocarComporta` (com empurrão e Ctrl+Z, `stores/CLAUDE.md`, "A comporta") |
+| **Comporta** | `lib/agua/comporta.ts`, versões Fechada/Aberta (`lib/mobilia/versoes.ts:103`) | Nada: o jogador não aciona (decisão de 14/12; fora da lista `:28-36`). Continua assim: o toque direto é só do mestre (ordem de 19/12, 22h52). O caminho do jogador é uma alavanca com o efeito "Comporta" | Clique direito ou a ficha: `trocarComporta` (com empurrão e Ctrl+Z, `stores/CLAUDE.md`, "A comporta") |
 | Minijogo **Alavanca da ponte ao vivo** | `net/alavancaNoHost.ts:16-27` | Partida no mestre; no fim abre a porta ligada | Começa a partida |
 | Puzzle de tela | `puzzles/tipos.ts:228-239` | O desfecho dá item, moedas, documento e `abrePorta` | — |
 | Fechadura e chave | `lib/fechaduras/tipos.ts:7`, `lib/doorKey.ts:17-19` | Minijogo, ou "Usar chave" sem o mestre (`09`, linha 2) | Destranca no painel da porta |
@@ -65,6 +68,7 @@
 - O `01` (lacuna 1) propõe "Depende de" no alvo: a água obedece a um estado. O dono agora descreve uma lista de efeitos no acionável. Esta proposta faz a lista e mantém o "Depende de" de hoje. Um efeito "trocar estado" liga as duas.
 - O pedido deste plano diz que "o pino Alavanca é um minijogo do jogador". No código, o pino `alavanca` é um puxão simples (`handlePinLever`). O minijogo é outra coisa: a "Alavanca da ponte ao vivo" (`net/alavancaNoHost.ts`).
 - A cola da Montante diz que o Registro da descarga "abre a comporta do tanque" (`grande/cola-do-mestre.md:68`). O pino não alcança comporta hoje. O próprio `grande/roteiro.md` marca esse ponto como PALPITE.
+- A decisão de 14/12 ("só o mestre mexe na comporta", `PEDIDOS.md:400`) e a ordem de 19/12, 22h52 ("pode botar para jogadores [...] uma alavanca, não direto na comporta") **não se contradizem**. O objeto comporta segue só do mestre; o jogador a move por um acionável com o efeito "Comporta". O `01` (pergunta 1) e o `08` (P4) tratavam isto como mudança da decisão de 14/12; vale a leitura nova.
 
 ## 3. O desenho
 
@@ -145,29 +149,65 @@ O efeito guarda o `antes` que a volta devolve, como o `GatilhoDoMundo.antes` (`t
 
 **Mapa antigo:** sem `automacao`, tudo igual. `portaLigada`, `aguaLigada` e `mudaOMundo` continuam valendo. Com os dois, o antigo roda primeiro e a lista depois. Não há conversão automática: a ficha oferece "Passar para a lista", com um clique.
 
-**A comporta:** um efeito de válvula a abre e fecha. A comporta em si continua sem toque do jogador, salvo a decisão 3 da seção 7.
+**A comporta:** um efeito de alavanca, válvula ou roda a abre e fecha. É o caminho do jogador, decidido pelo dono em 19/12, 22h52. O toque direto no objeto comporta continua só do mestre: ela não entra em `OBJETOS_QUE_MUDAM_O_MUNDO`.
 
-## 4. A tela do mestre
+## 4. A tela do mestre: ligar uma alavanca a um evento
 
-Na ficha do objeto (`components/livro/FichaDoObjeto.tsx`, ao lado de "Muda o mundo", `:23`) e no painel do pino (`components/PinControls.tsx`), uma seção nova: **"Ao acionar"**. A ficha só aparece nos objetos da lista (`regras/mundoQueMuda.ts:28-36`), na comporta e no pino Alavanca.
+O dono é leigo em código e joga RPG de mesa. Ele vai ter dezenas de alavancas e pediu "um sistema desses fácil para mim".
 
-**No topo:**
-- "Quem aciona: [Só eu] [O jogador, e eu aprovo] [O jogador, sozinho]";
-- "[x] Só de perto";
-- "Puxar de novo: [Volta tudo] [Faz de novo] [Nada]";
-- "Emperrada quando: [estado] = [valor] / falta [item]", com a caixa da frase.
+**O caminho principal, escolhido entre "apontar no mapa" e "procurar numa lista":** apontar no mapa. O mestre já vê o alvo na tela e não precisa saber o nome que a coisa tem no app. A lista de nomes fica como segundo caminho, para o alvo de outra sala que não está à vista.
 
-**Cada efeito numa linha:**
-- o interruptor;
-- a frase pronta ("Baixar a água **Coletor B**");
-- o alvo, escolhido na lista ou com "apontar no mapa", que acende o alvo;
-- o valor;
-- "depois de [0] s", "só se..." e "uma vez só", que se abrem num clique.
+**Ligar, passo a passo:**
+1. Clicar na alavanca (ou na válvula, na roda, no pino Alavanca). A ficha dela abre, como hoje.
+2. Apertar **"Ligar a um evento"**. Aparece no mapa: "Clique no que esta alavanca mexe (Esc cancela)". O próximo clique vai para a escolha, como o "Falo com aquele ali" já faz (`stores/escolhaNoMapaStore.ts`, lido em `pixi/canvas/ponteiro/apertar.ts`).
+3. Clicar no alvo **no próprio mapa**: a comporta, uma porta, uma água, uma luz, a sala (vapor, inundação, esteira) ou o gás. O app acha o que está sob o clique (PALPITE: com o mesmo teste da seleção do editor).
+4. Um menu pequeno, junto do alvo, mostra o que ele pode fazer, em frase pronta. O mais provável vem primeiro, pelo estado de agora:
+   - a comporta aberta oferece "Fechar a Grande Comporta";
+   - a água Alta oferece "Baixar o canal do coletor";
+   - a luz apagada oferece "Acender a Luz verde".
+   Um clique escolhe.
+5. A ficha mostra a frase inteira: **"Ao puxar: fechar a Grande Comporta. Puxar de novo: abre."** Os padrões já vêm preenchidos:
+   - quem aciona, pela decisão 1;
+   - "só de perto" ligado;
+   - "volta tudo";
+   - os números do próprio alvo, como os segundos da comporta (`SEGUNDOS_DA_COMPORTA`, `lib/agua/comporta.ts:25`).
+6. **"Acionar agora"** testa na hora. O Ctrl+Z desfaz o teste e a ligação, cada um num passo.
 
-**Embaixo:**
-- "+ Efeito", com o menu em 5 grupos: Água, Portas e luz, Perigo, Mundo, Mesa;
-- "Acionar agora";
-- "Ver no mapa", que pisca todos os alvos.
+**Mais um evento na mesma alavanca:** "Ligar a mais um evento" repete os passos 3 e 4. A frase cresce: "Ao puxar: fechar a Grande Comporta, pausar o Bolsão do Tri e pausar o Relógio da Cheia." O que não está no mapa (o relógio, um estado, um aviso) sai da lista "Outros eventos", com nomes humanos.
+
+**Mudar com 1 clique, na linha do evento:**
+- o verbo é um botão que alterna: Fechar ↔ Abrir, Baixar ↔ Subir, Pôr ↔ Tirar;
+- número tem − e +;
+- o interruptor desliga o evento sem apagar;
+- "⋯" abre o que é raro: depois de N s, só se, uma vez só, apagar.
+
+**Modelos prontos:** no topo da ficha, "Usar um modelo". O modelo pede os alvos um por um ("Clique na água que baixa... agora na que sobe").
+- Abre e fecha uma porta (1 alvo).
+- Desvio: baixa uma água e sobe outra (2 alvos).
+- Fecha a comporta e segura a sala que inunda (2 alvos).
+- Liga o vapor e fecha as portas (1 sala e até 3 portas).
+- Acende as luzes (1 a 6 luzes).
+- Emperrada até o estado X (pede o estado e a frase).
+
+**Ver todas as alavancas do mapa:** **Livro › Alavancas do mapa**, uma linha por acionável da cena.
+- Cada linha tem ícone, nome e a frase, como "Alavanca da roda · Ao puxar: fechar a Grande Comporta e mais 2". A que não tem ligação diz **"sem ligação"**, em cinza.
+- Filtros: "Todas", "Sem ligação" e "Com alvo apagado" (o evento cujo alvo sumiu fica marcado em vermelho, sem quebrar).
+- Um clique leva até ela no mapa e abre a ficha.
+- No alvo vale o caminho inverso: a ficha da comporta diz "Movida por: Alavanca da roda".
+
+**Copiar uma ligação:** "Copiar ligações" na ficha, e "Colar ligações" na outra alavanca.
+- Cola os mesmos alvos: é o caso das duas alavancas dos dois lados do canal.
+- Para o mesmo jeito com outros alvos, o caminho é o modelo pronto.
+
+**O que fica escondido até pedir** (num "Mais opções" fechado): quem aciona, só de perto, puxar de novo, trava e emperrada quando.
+
+**O que NÃO precisa existir:**
+- editor de código;
+- blocos e fios ("programação visual");
+- variáveis, "se/então" escrito, ids ou nomes técnicos;
+- uma tela separada de "eventos": o evento mora na alavanca, e a lista do mapa só mostra.
+
+**Os exemplos como a ficha os mostra, com "Mais opções" aberto:**
 
 **(i) A Válvula de B** (manivela de válvula, sala do coletor):
 > Quem aciona: **O jogador, sozinho** · Só de perto · Puxar de novo: **Volta tudo**
@@ -192,20 +232,34 @@ Na ficha do objeto (`components/livro/FichaDoObjeto.tsx`, ao lado de "Muda o mun
 > 3. [ligado] Acender a luz **Luz verde da grade**
 > 4. [ligado] Avisar a sala: "A água some pelo ralo; uma grade range."
 
+**(iv) A alavanca da Grande Comporta** (sala da roda; o jogador puxa, o objeto comporta segue só do mestre):
+> Ao puxar: **fechar a Grande Comporta**, **pausar** o Bolsão do Tri e **pausar** o Relógio da Cheia. Puxar de novo: abre, começa e volta a contar.
+> Emperrada quando: **falta o item Roda da Grande Comporta** → "A alavanca não tem onde engatar: falta a roda."
+
 **No aviso do toque:** "Bia girou a Válvula de B: 5 coisas mudaram · Ver a lista · Desfazer". Com "aprova", o mesmo texto vem com Deixar e Recusar, como hoje.
 
 ## 5. A fila de construção
 
 Regra do dono: o aceite é escrito antes de codar. Um escritor por vez em `regras/`, `stores/` e `lib/agua`. As fatias de tela e de rede só correm em paralelo se os arquivos forem disjuntos.
 
-**Ordem:** (a), (b), (e), (d), (c), (f). A (e) é o caminho principal. O montador do esgoto (`client/e2e/esgoto/`) escreve o JSON direto, então ele usa a lista antes da ficha existir.
+**Ordem:** (a), (b), (e), (d1), (d2), (c), (f). A (e) é o caminho principal. O montador do esgoto (`client/e2e/esgoto/`) escreve o JSON direto, então ele usa a lista antes da ficha existir.
+
+**Prazo, todo PALPITE:** a revisão de 22h52 dividiu a (d) em duas e somou 2 dias. A soma passou de 6,5 para 8,5 dias de um programador.
+
+**Por que no máximo 4 cliques:**
+- Hoje, ligar o pino Alavanca a uma água custa 3: o pino, a lista "Liga a" e a água (`lib/lever.ts:114-127`).
+- O quarto clique é o verbo, porque o alvo faz mais de uma coisa (fechar ou abrir).
+- Com 5 ou mais, o mestre faria a ligação de dezenas de alavancas mais devagar do que hoje.
+
+**O passeador-ux:** vale um passeio de mestre novo na ficha depois da (d2). Só roda quando o dono pedir.
 
 | Fatia | O que | Arquivos | Aceite: "X até este comando passar" | Dono | PALPITE |
 |---|---|---|---|---|---|
 | (a) | Modelo, leitor tolerante, `planoDoToque` (ordem, volta, só se, uma vez só, emperrada, trava) | `types/mapa/automacao.ts` (novo), `regras/automacao.ts` (novo), `lib/doMapFile/automacaoDoArquivo.ts` (novo), uma linha em `lib/mapFile.ts` | `cd client; npx vitest run src/regras/automacao.test.ts`: o campo torto sai e o resto fica; o mapa sem o campo sai igual no `serializeMap`; a lista de 5 roda em ordem e a volta ao contrário; "uma vez só" não repete; emperrada devolve a frase | `programador-frontend` | 0,5 dia |
 | (b) | Efeitos 1 a 6 aplicados no mapa: estado, nível, enchente, comporta com empurrão, porta, luz | `regras/automacao/efeitosDoMapa.ts` (novo). Só chama `lib/agua` e `lib/lever.ts`, sem editar | `npx vitest run src/regras/automacao.efeitos.test.ts`: o exemplo (i) baixa o Coletor e sobe o Tanque, e a volta devolve os dois; a ficha no leito sai quando a comporta abre; a enchente esvazia | o mesmo, depois da (a) | 1 dia |
 | (e) | O toque do jogador, o "Acionar" do mestre, a trava, a recusa com frase, o Desfazer | `net/sessao/portasEPinosNaSessao.ts` (`handleObjetoAcionar`, `handlePinLever`), `net/ponte/automacaoNaPonte.ts` (novo, no molde de `mundoQueMudaNaPonte.ts`), `doApp/automacaoNoApp.ts` (novo), `net/protocolo/` (a frase), `player/conexao/despachoDosItens.ts:163` | (1) `npx vitest run src/net/hostSession.automacao.test.ts`: o recorte nunca leva a lista; a recusa chega só a quem tocou; 2 toques no mesmo instante dão 1 mudança; longe dá `far`. (2) `npx playwright test e2e/automacao-jornada.spec.ts`, com `e2e/helpers/lanDeMentira.ts`, só por gesto: a jogadora encosta e clica na válvula, o mestre não clica nada, e a água baixa **na tela dela**; com "aprova", o Deixar é o único clique do mestre | 1 escritor em `net/` | 1,5 dia |
-| (d) | A ficha "Ao acionar" e o "Acionar agora" | `components/livro/AoAcionarFicha.tsx` (novo), `FichaDoObjeto.tsx`, `PinControls.tsx`, `stores/mapa/acoesDosObjetos.ts` (`updateProp`) | `npx playwright test e2e/ao-acionar-jornada.spec.ts`, só por gesto: o mestre monta o exemplo (iii) com cliques, aciona, e o Ctrl+Z devolve tudo num passo | `designer-opus` + `programador-frontend` | 1,5 dia |
+| (d1) | A ficha "Ao acionar", "Ligar a um evento" (apontar no mapa e o menu de frases), o verbo de 1 clique e "Acionar agora" | `components/livro/AoAcionarFicha.tsx` (novo), `components/aoAcionar/` (o menu junto do alvo, as frases), `FichaDoObjeto.tsx`, `PinControls.tsx`, `stores/escolhaNoMapaStore.ts` (só uso), `stores/mapa/acoesDosObjetos.ts` (`updateProp`) | `npx playwright test e2e/ao-acionar-jornada.spec.ts`, só por gesto, com a contagem de cliques no spec: do mapa sem nada selecionado até a ficha dizer "Ao puxar: fechar a Grande Comporta", **no máximo 4 cliques** (a alavanca, "Ligar a um evento", a comporta, "Fechar a Grande Comporta"); "Acionar agora" fecha a comporta; o Ctrl+Z devolve num passo; o exemplo (iii) se monta sem abrir "Mais opções", fora o "Puxar de novo: Nada" | `designer-opus` + `programador-frontend` | 2 dias |
+| (d2) | Livro › Alavancas do mapa (com "sem ligação" e "alvo apagado"), "Movida por" no alvo, copiar e colar, os 6 modelos prontos | `components/livro/AlavancasDoMapa.tsx` (novo), `regras/automacao/modelos.ts` (novo, os modelos como dado), `regras/automacao/frases.ts` (novo) | `npx playwright test e2e/alavancas-do-mapa-jornada.spec.ts`, só por gesto: num mapa com 3 alavancas (1 sem ligação, 1 com alvo apagado), a lista mostra as 3 com as marcas certas; copiar de A e colar em B dá a mesma frase; "Desvio" com 2 cliques no mapa cria os 2 eventos. E `npx vitest run src/regras/automacao.frases.test.ts`: cada tipo de efeito tem frase, sem id na frase | `programador-frontend` | 1,5 dia |
 | (c) | Efeitos 7 a 12: vapor, gás ligado, esteira por sala e por rodadas, relógio, aviso e som, versão | `regras/gas.ts` + `types/mapa/gas.ts` (campo novo), `lib/conveyors.ts` (avançar uma sala), `regras/automacao/efeitosDaMesa.ts` (novo) | `npx vitest run src/regras/automacao.mesa.test.ts src/regras/gas.test.ts`: o gás desligado não pergunta; a esteira de outra sala não anda; o atraso roda e o Desfazer o cancela | 1 escritor (gás e esteira) | 1,5 dia |
 | (f) | Campanha, guarda, docs | `lib/campanhaInteira.idaEVolta.test.ts` (uma válvula com 3 efeitos, ao lado da roda e da Chave geral, `:342-343`) | `npx vitest run src/lib/campanhaInteira.idaEVolta.test.ts` e `node scripts/guarda-do-codigo.cjs` passam; a aventura antiga abre e regrava igual | `programador-frontend` | 0,5 dia |
 
@@ -238,7 +292,7 @@ Regra do dono: o aceite é escrito antes de codar. Um escritor por vez em `regra
 **Decisões do dono, uma por vez, nesta ordem:**
 1. **O padrão de "quem aciona" num acionável novo.** Recomendo "o jogador, sozinho", com Desfazer no aviso: é o que ele pediu ("o jogador vai poder clicar para mudar"), e com um jogador só cada aprovação vira uma pausa visível. O mestre troca para "eu aprovo" nos que quiser vigiar.
 2. **Puxar de novo volta tudo?** Recomendo sim por padrão: toda válvula do esgoto tem volta (regra do `08`). "Nada" fica para alavanca de uma vez só.
-3. **A roda da Grande Comporta na mão do jogador** (lacuna 3 e P4; muda a decisão de 14/12). Recomendo sim, por um suporte acionável com "emperrada quando falta o item Roda" e o efeito "fechar comporta". A comporta em si continua sem toque direto.
+3. **RESPONDIDA pelo dono (19/12, 22h52): sim, a Grande Comporta vai para os jogadores, por uma alavanca.** O jogador puxa a alavanca da sala da roda: ela tem o efeito "Comporta: fechar" e "emperrada quando falta o item Roda" (exemplo iv). O toque direto no objeto comporta continua só do mestre. A decisão de 14/12 fica de pé.
 4. **Atraso na v1, e o temporizador que repete na v2?** Recomendo assim: o atraso de até 60 s cobre "a água baixa e, 5 s depois, a grade range". O que repete e o "relógio chegou em X" pedem um relógio próprio.
 
 **Decisões do Claude (o dono pode trocar):** a lista no acionável (modelo B); alvos só da mesma cena na v1; a trava de 2 s; até 12 efeitos; sem conversão automática dos mapas antigos.
@@ -251,7 +305,7 @@ São as cerca de 12 ligações à mão do plano 10 (seção 5, "Sem a P1"). A li
 |---|---|---|---|
 | 1 | Válvula de B: o sifão em Baixa, o relógio +1, o manômetro | 2 (nível), 10 (relógio), 11 (avisar) | Sim |
 | 2 | Válvula de desvio: o vertedouro em Alta, o relógio −2 só na 1ª vez | 2, 10 com "uma vez só" | Sim |
-| 3 | Grande Comporta: fechar, pausar o bolsão, congelar o relógio | 4, 3, 10 (pausar), "emperrada quando falta a Roda" | Só com a decisão 3 |
+| 3 | Grande Comporta: fechar, pausar o bolsão, congelar o relógio | A alavanca da sala da roda (exemplo iv): 4, 3, 10 (pausar), "emperrada quando falta a Roda" | Sim (decisão 3, respondida em 19/12, 22h52) |
 | 4 | Comporta-mestra: desfazer o puxão antes da GC; depois abrir, esvaziar o bolsão | "emperrada quando GC = Aberta" ("o volante não cede"), 4, 3, 2 | Sim; a corrida de 4 rodadas fica à mão |
 | 5 | O bolsão sobe quando o relógio passa por 4, 6 e 8 | Nenhum: quem dispara é o relógio, não um toque (v2) | Não (3 gestos) |
 | 6 | Porta de ferro: arrombar, +1 no relógio | Não é acionável. A fechadura Arrombar já existe (`lib/fechaduras/tipos.ts:7`), mas o +1 sobra | Não |
@@ -262,6 +316,6 @@ São as cerca de 12 ligações à mão do plano 10 (seção 5, "Sem a P1"). A li
 | 11 | Mercado: as bombas baixam o anel, −1 uma vez (minha leitura) | 2, 10 | Sim |
 | 12 | Mercado: a descarga de emergência, +2 e a armadilha (minha leitura) | 2 ou 3, 10, 11 | Sim |
 
-**Saldo:** caem 9, ou 10 com a decisão 3, **só se o toque do jogador rodar os efeitos sozinho** ("o jogador, sozinho"). Com "eu aprovo", cada uma vira 1 clique de Deixar, o que ainda é melhor que hoje (2 a 3 cliques em painéis diferentes, `10`, seção 5).
+**Saldo:** caem 10 de 12, **só se o toque do jogador rodar os efeitos sozinho** ("o jogador, sozinho"). Com "eu aprovo", cada uma vira 1 clique de Deixar, o que ainda é melhor que hoje (2 a 3 cliques em painéis diferentes, `10`, seção 5).
 
-**Sobra à mão:** o bolsão em 4, 6 e 8; os arrombamentos e o +1 deles; a corrida da comporta-mestra; o clique do gás a cada entrada (fora da lista do 10); e a Grande Comporta, se a decisão 3 for não. São cerca de 4 a 5, dentro do "5 ou menos" da T3b. Com um jogador só, o toque dele é o caminho normal: nenhuma válvula espera o mestre.
+**Sobra à mão:** o bolsão em 4, 6 e 8; os arrombamentos e o +1 deles; a corrida da comporta-mestra; e o clique do gás a cada entrada (fora da lista do 10). São cerca de 4, dentro do "5 ou menos" da T3b. Com um jogador só, o toque dele é o caminho normal: nenhuma válvula espera o mestre.
