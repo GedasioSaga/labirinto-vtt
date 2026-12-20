@@ -23,7 +23,7 @@ import { variantesQueServem } from './variantes'
  * teto do modelo e a falta de lugar cortam). A regra aqui: a Pouca tira peças de completar (nunca o foco, a obrigatória
  * da variante nem a chegada a pé), a Muita põe mais até o teto da régua da sala, e a Média é a de hoje, byte a byte.
  * Nas salas e riquezas dos 8 aceites (`arrumacao*.test.ts`), 40 sementes por combinação:
- *   1. a Média (e a quantidade ausente) é a saída de hoje: a mesma assinatura de todos os arranjos;
+ *   1. a Média (e a quantidade ausente) é a saída de hoje: a mesma assinatura dos arranjos de cada cômodo;
  *   2. Pouca < Média < Muita em peças na maioria dos casos em que a arrumação vale, por arrumação;
  *   3. a Pouca e a Muita sem defeito comum a mais que a Média do mesmo caso: a posição válida no mundo (fora, na
  *      parede, no arco, sobreposta) e a chegada a pé (porta sem caminho, peça sem chegada). A conta comum não é a de
@@ -109,14 +109,15 @@ function defeitosComuns(sala: SalaDeProva, pecas: readonly PecaPosta[]): number 
 }
 
 /** Cada cômodo nas salas, épocas e riquezas do aceite dele, em 4 quantidades; a assinatura da Média e o que mudou. */
-function medir(): { contas: Map<string, Conta>; assinatura: string; mediaDiferente: number; detalhes: string[] } {
+function medir(): { contas: Map<string, Conta>; assinaturas: Record<string, string>; mediaDiferente: number; detalhes: string[] } {
   const contas = new Map<string, Conta>()
-  let h = 0x811c9dc5
+  const assinaturas: Record<string, string> = {}
   let mediaDiferente = 0
   const detalhes: string[] = []
   for (const comodo of COMODOS) {
     const c: Conta = { casos: 0, pouca: 0, media: 0, muita: 0, poucaMenor: 0, muitaMaior: 0, poucaMaior: 0, muitaMenor: 0, caiu: 0, defeitosPouca: 0, defeitosMuita: 0, defeitosMedia: 0, piorPouca: 0, piorMuita: 0 }
     contas.set(comodo.nome, c)
+    let daSala = 0x811c9dc5
     for (let s = 1; s <= SEMENTES; s += 1)
       for (const [w, h0] of comodo.salas)
         for (const epoca of comodo.epocas)
@@ -131,7 +132,7 @@ function medir(): { contas: Map<string, Conta>; assinatura: string; mediaDiferen
             const variante = lista[s % lista.length]?.id ?? 'base'
             const [sem, pouca, media, muita] = QUANTIDADES.map((q): Arranjo => arranjarNaSala(grade, comodo.modelo, { semente: s, epoca, padrao, variante, ...(q === undefined ? {} : { quantidade: q }) }))
             const jsonSem = JSON.stringify(sem)
-            h = fnv(jsonSem, h)
+            daSala = fnv(jsonSem, daSala)
             if (JSON.stringify(media) !== jsonSem) {
               mediaDiferente += 1
               if (detalhes.length < 8) detalhes.push(`Média diferente: ${nome}`)
@@ -156,12 +157,27 @@ function medir(): { contas: Map<string, Conta>; assinatura: string; mediaDiferen
             if (dm > dMedia) c.piorMuita += 1
             if ((dp > dMedia || dm > dMedia) && detalhes.length < 16) detalhes.push(`defeito ${nome} ${variante}: pouca ${dp}, media ${dMedia}, muita ${dm}`)
           }
+    assinaturas[comodo.nome] = daSala.toString(16)
   }
-  return { contas, assinatura: h.toString(16), mediaDiferente, detalhes }
+  return { contas, assinaturas, mediaDiferente, detalhes }
 }
 
-/** A assinatura dos arranjos sem a quantidade (a de hoje), medida no código de 20/12/2026 antes da quantidade entrar. */
-const ASSINATURA_DE_HOJE = 'cb5662d'
+/**
+ * A assinatura dos arranjos sem a quantidade (a de hoje), UMA POR CÔMODO (20/12/2026, 3ª volta da taverna): a de todos
+ * juntos era 'cb5662d' (medida antes da quantidade entrar e conferida de novo antes do lote 2); separada, a mudança de um
+ * cômodo não esconde a dos outros. Medidas no código de antes do lote 2 (58250b180): taverna '3217cb27', sala '6987cf4',
+ * quarto 'a2c30471', cozinha '2808061c', banheiro 'a966f675', loja '272d7fc5', adega '76ccb1c9', oficina '18a66f21'.
+ */
+const ASSINATURAS_DE_HOJE: Readonly<Record<string, string>> = {
+  taverna: '3217cb27',
+  sala: '6987cf4',
+  quarto: 'a2c30471',
+  cozinha: '2808061c',
+  banheiro: 'a966f675',
+  loja: '272d7fc5',
+  adega: '76ccb1c9',
+  oficina: '18a66f21',
+}
 
 /**
  * LIMITE CONHECIDO (catraca exata, medida em 20/12/2026): a maioria que não fecha, em casos com Pouca < Média ou Muita >
@@ -189,7 +205,7 @@ describe('a quantidade nas 8 arrumações', () => {
   it('a Média e a quantidade ausente dão a saída de hoje, byte a byte', () => {
     const m = medido()
     const linhas = [...m.contas].map(([nome, c]) => `${nome}: ${c.casos} casos, pouca ${(c.pouca / Math.max(1, c.casos)).toFixed(2)} media ${(c.media / Math.max(1, c.casos)).toFixed(2)} muita ${(c.muita / Math.max(1, c.casos)).toFixed(2)}, P<M ${c.poucaMenor} M<C ${c.muitaMaior} P>M ${c.poucaMaior} C<M ${c.muitaMenor} caiu ${c.caiu} def ${c.defeitosPouca}/${c.defeitosMedia}/${c.defeitosMuita}`)
-    expect({ mediaDiferente: m.mediaDiferente, assinatura: m.assinatura, linhas, detalhes: m.detalhes }).toMatchObject({ mediaDiferente: 0, assinatura: ASSINATURA_DE_HOJE })
+    expect({ mediaDiferente: m.mediaDiferente, assinaturas: m.assinaturas, linhas, detalhes: m.detalhes }).toMatchObject({ mediaDiferente: 0, assinaturas: ASSINATURAS_DE_HOJE })
   }, 900_000)
 
   it('Pouca < Média < Muita em peças na maioria dos casos, por arrumação', () => {

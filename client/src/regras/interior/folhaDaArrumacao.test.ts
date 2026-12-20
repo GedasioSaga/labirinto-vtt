@@ -10,7 +10,7 @@ import type { PecaPosta } from './colocacao'
 import { gradeDaSala } from './gradeDaSala'
 import type { ModeloDeInterior } from './modelos'
 import { BANHEIRO, COZINHA, QUARTO } from './modelos/casa'
-import { DEPOSITO, LOJA } from './modelos/comercio'
+import { DEPOSITO, LOJA, TAVERNA } from './modelos/comercio'
 import { FERRARIA } from './modelos/trabalho'
 import { GRADE_DE_PROVA, retangulo, salaDeProva } from './salasDeProva.fixture'
 import { variantesQueServem } from './variantes'
@@ -35,6 +35,10 @@ import { variantesQueServem } from './variantes'
  * A DA OFICINA (20/12/2026): as 4 arrumações (a A em 2 riquezas, a C nas variantes da ferraria e do armeiro) nas oficinas
  *   5x4, 7x6, 10x8 e 14x12 do aceite, com $env:FOLHA_DA_OFICINA='oficina-arrumacao-v1' (a forja em laranja, a bigorna em
  *   vermelho-escuro, a banca em azul, o carro em roxo).
+ * A DA TAVERNA (20/12/2026, 3ª volta, o lote 2): as 4 arrumações (a semente é a primeira, a partir de FOLHA_SEMENTE, que
+ *   sai com a arrumação da linha) nos salões 18x12 e 24x14 do aceite, com $env:FOLHA_DA_TAVERNA='taverna-arrumacao-v3'
+ *   (a estante de barris em azul, o reservado em marrom-escuro, o banco v2 em verde-escuro, a soleira em cinza, o chapéu
+ *   em magenta, o cesto em amarelo, o fogo em laranja).
  */
 
 type Cor = readonly [number, number, number]
@@ -44,6 +48,7 @@ const PEDIDO_DO_BANHEIRO: unknown = import.meta.env.FOLHA_DO_BANHEIRO
 const PEDIDO_DA_LOJA: unknown = import.meta.env.FOLHA_DA_LOJA
 const PEDIDO_DA_ADEGA: unknown = import.meta.env.FOLHA_DA_ADEGA
 const PEDIDO_DA_OFICINA: unknown = import.meta.env.FOLHA_DA_OFICINA
+const PEDIDO_DA_TAVERNA: unknown = import.meta.env.FOLHA_DA_TAVERNA
 const SEMENTE = Number(import.meta.env.FOLHA_SEMENTE ?? 2)
 const PASTA = '../docs/design/referencias-casas/diagnostico/'
 const PX = 40
@@ -256,14 +261,14 @@ function linha(t: Tela, a: RegionPoint, b: RegionPoint, c: Cor, grossura: number
 const semAcento = (texto: string): string => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
 
 /** Uma sala no quadro de (ox, oy): o chão com a grade, as peças (o de chão por baixo), as paredes e a legenda. */
-function quarto(t: Tela, ox: number, oy: number, w: number, h: number, l: Linha, modelo: ModeloDeInterior = QUARTO, colorir: (p: PecaPosta) => Cor = cor): void {
+function quarto(t: Tela, ox: number, oy: number, w: number, h: number, l: Linha, modelo: ModeloDeInterior = QUARTO, colorir: (p: PecaPosta) => Cor = cor, semente = SEMENTE): void {
   const { epoca, padrao } = l
   const sala = salaDeProva({ nome: 'folha', pontos: retangulo(w, h), portas: [{ aresta: 2, casa: l.casaDaPorta ?? Math.floor(w / 2) }] }, { material: 'madeira', thickness: 'medium' })
   const grade = gradeDaSala(sala.mapa, sala.salaId)
   if (grade === null) throw new Error(`sem grade ${w}x${h}`)
   const serve = variantesQueServem(grade, modelo, epoca, padrao).some((v) => v.id === l.variante)
   const variante = serve ? l.variante : 'base'
-  const a = arranjarNaSala(grade, modelo, { semente: SEMENTE, epoca, padrao, variante })
+  const a = arranjarNaSala(grade, modelo, { semente, epoca, padrao, variante })
   const pontos = sala.mapa.regions[0].points
   const x0 = Math.min(...pontos.map((p) => p.x))
   const y0 = Math.min(...pontos.map((p) => p.y))
@@ -289,7 +294,7 @@ function quarto(t: Tela, ox: number, oy: number, w: number, h: number, l: Linha,
     linha(t, tela(wl.x1, wl.y1), tela(wl.x2, wl.y2), wl.door === null ? PAREDE : PORTA, wl.door === null ? grossura : grossura + 2)
   }
   escrever(t, semAcento(`${w}x${h} ${a.pecas.length} pecas ${variante}`), ox, oy + h * PX + 8, 1, TEXTO)
-  escrever(t, semAcento(a.arrumacao ?? 'peca a peca'), ox, oy + h * PX + 20, 1, TEXTO)
+  escrever(t, semAcento(`${a.arrumacao ?? 'peca a peca'}${semente === SEMENTE ? '' : ` semente ${semente}`}`), ox, oy + h * PX + 20, 1, TEXTO)
 }
 
 const larguraDaColuna = (w: number): number => Math.max(w * PX, COLUNA_MINIMA) + 2 * MARGEM
@@ -401,3 +406,59 @@ it.skipIf(typeof PEDIDO_DA_OFICINA !== 'string')('grava a folha do diagnóstico 
   const fs = await vi.importActual<{ writeFileSync(caminho: string, dados: Uint8Array): void }>('node:fs')
   fs.writeFileSync(`${PASTA}${String(PEDIDO_DA_OFICINA)}.png`, emPng(t))
 }, 120_000)
+
+/** A taverna: as 4 arrumações nos salões 18x12 e 24x14 (a estante de barris só entra de 130 casas para cima). */
+const SALAS_DA_TAVERNA: readonly (readonly [number, number])[] = [
+  [18, 12],
+  [24, 14],
+]
+interface LinhaDaTaverna extends Linha {
+  readonly arrumacao: string
+}
+const LINHAS_DA_TAVERNA: readonly LinhaDaTaverna[] = [
+  { titulo: 'A BALCAO NO FUNDO - MEDIO', epoca: 'medieval', padrao: 'medio', variante: 'base', arrumacao: 'balcao' },
+  { titulo: 'B FILEIRAS - RICO', epoca: 'medieval', padrao: 'rico', variante: 'base', arrumacao: 'fileiras' },
+  { titulo: 'C FOGO CENTRAL - MEDIO', epoca: 'medieval', padrao: 'medio', variante: 'base', arrumacao: 'fogoCentral' },
+  { titulo: 'D RESERVADOS - POBRE', epoca: 'medieval', padrao: 'pobre', variante: 'base', arrumacao: 'reservados' },
+]
+/** Quantas sementes, a partir de FOLHA_SEMENTE, a folha tenta até sair a arrumação da linha. */
+const SEMENTES_DA_FOLHA = 80
+const DO_LOTE2_DA_FOLHA: Readonly<Record<string, Cor>> = {
+  estanteDeAdega: [60, 110, 200],
+  reservadoMedieval: [110, 62, 34],
+  bancoDeEncostoAltoV2: [36, 104, 56],
+  soleiraDeLareira: [150, 150, 150],
+  chapeuECapaNoPrego: [200, 40, 160],
+  cestoDoTeto: [235, 200, 40],
+}
+
+/** A cor na taverna: o lote 2 se destaca; o resto como nas outras folhas. */
+const corDaTaverna = (p: PecaPosta): Cor => DO_LOTE2_DA_FOLHA[p.tipo] ?? cor(p)
+
+/** A primeira semente, a partir de FOLHA_SEMENTE, em que o salão sai com a arrumação da linha (a da porta embaixo). */
+function sementeDaArrumacao(w: number, h: number, l: LinhaDaTaverna): number {
+  const sala = salaDeProva({ nome: 'folha', pontos: retangulo(w, h), portas: [{ aresta: 2, casa: Math.floor(w / 2) }] }, { material: 'madeira', thickness: 'medium' })
+  const grade = gradeDaSala(sala.mapa, sala.salaId)
+  if (grade === null) throw new Error(`sem grade ${w}x${h}`)
+  for (let s = SEMENTE; s < SEMENTE + SEMENTES_DA_FOLHA; s += 1)
+    if (arranjarNaSala(grade, TAVERNA, { semente: s, epoca: l.epoca, padrao: l.padrao, variante: l.variante }).arrumacao === l.arrumacao) return s
+  return SEMENTE
+}
+
+it.skipIf(typeof PEDIDO_DA_TAVERNA !== 'string')('grava a folha do diagnóstico da arrumação da taverna', async () => {
+  const largura = SALAS_DA_TAVERNA.reduce((s, [w]) => s + larguraDaColuna(w), 0) + MARGEM
+  const alturaDaLinha = TITULO + 14 * PX + LEGENDA + MARGEM
+  const t = novaTela(largura, LINHAS_DA_TAVERNA.length * alturaDaLinha + 2 * MARGEM + 20, FUNDO)
+  escrever(t, `TAVERNA - PORTA VERMELHA - FOGO LARANJA - ESTANTE AZUL - RESERVADO MARROM - BANCO V2 VERDE - SOLEIRA CINZA - CHAPEU MAGENTA - CESTO AMARELO`, MARGEM, MARGEM, 2, TEXTO)
+  LINHAS_DA_TAVERNA.forEach((l, i) => {
+    const oy = 2 * MARGEM + 20 + i * alturaDaLinha
+    escrever(t, l.titulo, MARGEM, oy, 2, TEXTO)
+    let ox = MARGEM
+    for (const [w, h] of SALAS_DA_TAVERNA) {
+      quarto(t, ox + MARGEM, oy + TITULO, w, h, l, TAVERNA, corDaTaverna, sementeDaArrumacao(w, h, l))
+      ox += larguraDaColuna(w)
+    }
+  })
+  const fs = await vi.importActual<{ writeFileSync(caminho: string, dados: Uint8Array): void }>('node:fs')
+  fs.writeFileSync(`${PASTA}${String(PEDIDO_DA_TAVERNA)}.png`, emPng(t))
+}, 180_000)

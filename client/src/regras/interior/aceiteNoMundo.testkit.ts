@@ -1,11 +1,12 @@
 import type { RegionPoint, Wall } from '../../types/map'
-import { ehMovelDeCimaDaMesa, ehMovelDoChao } from '../../lib/doMobilia/catalogo'
+import { ehMovelDeCimaDaMesa } from '../../lib/doMobilia/catalogo'
 import { usoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
 import { meiaDoCorpo } from '../posicaoValida'
 import type { QuantidadeDoInterior } from './arranjo'
 import type { PecaPosta } from './colocacao'
 import { BIT_DO_LADO, cantosDoObjeto, doMundoAoQuadro, LADOS, vizinha, type GradeDaSala } from './gradeDaSala'
 import { tocaACaixa } from './paredeTorta'
+import { ehRenteAoPiso } from './rentesAoPiso'
 import { GRADE_DE_PROVA, type PortaDeProva } from './salasDeProva.fixture'
 
 /*
@@ -116,8 +117,8 @@ export function faixaAtras(p: PecaPosta, dir: Ponto, fundo = 1): Poligono {
 
 export const ehMesa = (p: PecaPosta): boolean => usoDoObjeto(p.tipo)?.papel === 'mesa'
 export const ehAssento = (p: PecaPosta): boolean => usoDoObjeto(p.tipo)?.papel === 'assento'
-/** A peça barra o passo: não é de chão nem de cima da mesa. */
-export const barra = (p: PecaPosta): boolean => !ehMovelDoChao(p.tipo) && !ehMovelDeCimaDaMesa(p.tipo)
+/** A peça barra o passo: não é rente ao piso (o de chão e a soleira da lareira, `rentesAoPiso.ts`) nem de cima da mesa. */
+export const barra = (p: PecaPosta): boolean => !ehRenteAoPiso(p.tipo) && !ehMovelDeCimaDaMesa(p.tipo)
 export const area = (p: PecaPosta): number => (p.largura / GRADE_DE_PROVA) * (p.altura / GRADE_DE_PROVA)
 
 /** As frentes do assento, no mundo: a do `sul` do desenho e, no banco sem encosto, a outra. */

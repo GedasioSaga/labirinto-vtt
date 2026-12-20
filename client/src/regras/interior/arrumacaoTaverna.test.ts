@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { RegionPoint, Wall, WallThicknessPreset } from '../../types/map'
 import type { PadraoDaZona } from '../../types/mapa/epoca'
-import { ehMovelDeCimaDaMesa, ehMovelDoChao } from '../../lib/doMobilia/catalogo'
+import { ehMovelDeCimaDaMesa } from '../../lib/doMobilia/catalogo'
 import { usoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
 import { meiaDoCorpo, posicaoValida, type RetanguloGirado } from '../posicaoValida'
 import type { Arranjo } from './arranjo'
-import { QUANTIDADE_DO_ACEITE } from './aceiteNoMundo.testkit'
+import { contarChegada, QUANTIDADE_DO_ACEITE } from './aceiteNoMundo.testkit'
 import { arranjarNaSala } from './casaInteira'
 import type { PecaPosta } from './colocacao'
-import { gradeDaSala } from './gradeDaSala'
+import { gradeDaSala, type GradeDaSala } from './gradeDaSala'
 import { TAVERNA } from './modelos/comercio'
+import { ehRenteAoPiso } from './rentesAoPiso'
 import { GRADE_DE_PROVA, retangulo, salaDeProva, type PortaDeProva, type SalaDeProva } from './salasDeProva.fixture'
 import { VARIANTE_DE_BASE } from './variantes'
 
@@ -159,7 +160,8 @@ function costasDoDesenho(p: PecaPosta): RegionPoint {
 }
 
 const ehMesa = (p: PecaPosta): boolean => usoDoObjeto(p.tipo)?.papel === 'mesa'
-const barra = (p: PecaPosta): boolean => !ehMovelDoChao(p.tipo) && !ehMovelDeCimaDaMesa(p.tipo)
+// A soleira da lareira (lote 2) é rente ao piso como o tapete: não barra nem tapa a boca (`rentesAoPiso.ts`).
+const barra = (p: PecaPosta): boolean => !ehRenteAoPiso(p.tipo) && !ehMovelDeCimaDaMesa(p.tipo)
 const area = (p: PecaPosta): number => (p.largura / GRADE_DE_PROVA) * (p.altura / GRADE_DE_PROVA)
 
 /** (a) As mesas iguais em grade (um "L" de 3 alinhadas) e em fila de 3 soltas (a comprida pode fazer fila). */
@@ -226,7 +228,7 @@ function conferir(sala: SalaDeProva, arranjo: Arranjo, c: Contas, detalhes: stri
   const portas = paredes.filter((w) => w.door !== null)
   const firmes = pecas.filter(barra)
   const ret = (p: PecaPosta): RetanguloGirado => ({ x: p.x, y: p.y, largura: p.largura, altura: p.altura, giro: p.giro })
-  for (const p of pecas.filter((q) => !ehMovelDoChao(q.tipo))) {
+  for (const p of pecas.filter((q) => !ehRenteAoPiso(q.tipo) || q.tipo === 'soleiraDeLareira')) {
     const outras = ehMovelDeCimaDaMesa(p.tipo) ? [] : firmes.filter((q) => q !== p).map(ret)
     const r = posicaoValida(ret(p), { paredes: comCorpo, portas, lado: GRADE_DE_PROVA, sala: sala.mapa.regions[0].points, outras })
     if (!r.ok && r.motivo !== undefined) c[r.motivo] += 1
@@ -266,6 +268,8 @@ const BALCAO_NA_PAREDE: readonly [number, number] = [0.25, 0.45]
 const MESAS_NO_FOGO_CENTRAL = 2
 /** O que vai pendurado na parede (fora da régua: as referências não desenham tocha nem rede). */
 const DA_PAREDE = new Set(['tochas', 'enfeites'])
+/** O que o lote 2 pendura (o chapéu no prego e o cesto do teto, `taverna.md` §2, L2-5 e L2-6): também fora da régua. */
+const PENDURADOS_DO_LOTE2: ReadonlySet<string> = new Set(['chapeuECapaNoPrego', 'cestoDoTeto'])
 
 interface Regua {
   pecasFora: number
@@ -282,7 +286,7 @@ function lugaresDe(p: PecaPosta): number {
   return uso.papel === 'assento' ? (uso.lugares ?? 1) : (uso.lugares ?? 0)
 }
 
-const contaNaRegua = (p: PecaPosta): boolean => usoDoObjeto(p.tipo)?.papel !== 'assento' && !ehMovelDeCimaDaMesa(p.tipo) && !ehMovelDoChao(p.tipo) && !DA_PAREDE.has(p.peca)
+const contaNaRegua = (p: PecaPosta): boolean => usoDoObjeto(p.tipo)?.papel !== 'assento' && !ehMovelDeCimaDaMesa(p.tipo) && !ehRenteAoPiso(p.tipo) && !DA_PAREDE.has(p.peca) && !PENDURADOS_DO_LOTE2.has(p.tipo)
 
 /** O lado do maior quadrado de casas da sala retangular `w`x`h` sem móvel nenhum em cima (a caixa da peça marca). */
 function maiorVazio(sala: SalaDeProva, w: number, h: number, pecas: readonly PecaPosta[]): number {
@@ -290,7 +294,7 @@ function maiorVazio(sala: SalaDeProva, w: number, h: number, pecas: readonly Pec
   const y0 = Math.min(...sala.mapa.regions[0].points.map((q) => q.y)) / GRADE_DE_PROVA
   const cheia = new Uint8Array(w * h)
   for (const p of pecas) {
-    if (ehMovelDoChao(p.tipo)) continue
+    if (ehRenteAoPiso(p.tipo) || PENDURADOS_DO_LOTE2.has(p.tipo)) continue
     const c = cantos(p)
     const [xs, ys] = [c.map((q) => q.x - x0), c.map((q) => q.y - y0)]
     for (let l = Math.max(0, Math.floor(Math.min(...ys) + 0.05)); l < Math.min(h, Math.ceil(Math.max(...ys) - 0.05)); l += 1)
@@ -399,4 +403,203 @@ describe('a arrumação da taverna (aceite de 20/12/2026)', () => {
     for (const campo of Object.keys(LIMITE_CONHECIDO) as (keyof Regua)[]) expect(r[campo], `${campo}: ${mensagem}`).toBeLessThanOrEqual(LIMITE_CONHECIDO[campo]) // as: Object.keys perde o tipo das chaves do Regua, que são exatamente estas
     expect(arrumacoes.size, mensagem).toBe(4)
   }, 180_000)
+
+  it(`${SEMENTES} sementes x 3 salões: o lote 2 onde a regra manda (taverna.md §2, L2-1 a L2-6), sem defeito novo`, () => {
+    const l: Lote2 = { lareiraSemSoleira: 0, soleiraSolta: 0, estanteForaDaRegra: 0, estanteLonge: 0, estanteTapada: 0, estanteDemais: 0, reservadoForaDaD: 0, reservadoLonge: 0, reservadoTapado: 0, reservadosDemais: 0, bancoDoLote1: 0, v2ForaDaD: 0, chapeusDemais: 0, chapeuLonge: 0, cestosDemais: 0, cestoForaDaParede: 0, cestoNaPorta: 0, chegadaPerdida: 0, posicaoInvalida: 0 }
+    const f: Frequencias = { comEstante: 0, podeEstante: 0, dComReservado: 0, d: 0, chapeuCerto: 0, cestoCerto: 0, saloes: 0, chapeuNaPorta: 0, comChapeu: 0 }
+    const detalhes: string[] = []
+    const q = QUANTIDADE_DO_ACEITE ?? 'media'
+    for (let s = 1; s <= SEMENTES; s += 1)
+      for (const [w, h] of SALOES) {
+        const nome = `s${s} ${w}x${h}`
+        const sala = salaDeProva({ nome, pontos: retangulo(w, h), portas: portasDaSemente(s, w, h) }, { material: 'madeira', thickness: ESPESSURAS[s % 3] })
+        const grade = gradeDaSala(sala.mapa, sala.salaId)
+        if (grade === null) throw new Error(`sem grade: ${nome}`)
+        const padrao = PADROES[s % 3]
+        const arranjo = arranjarNaSala(grade, TAVERNA, { quantidade: QUANTIDADE_DO_ACEITE, semente: s, epoca: 'medieval', padrao, variante: VARIANTE_DA_SEMENTE(s) })
+        if (arranjo.arrumacao === undefined) continue
+        conferirLote2(sala, grade, arranjo, { padrao, casas: w * h, quantidade: q }, l, f, detalhes, nome)
+      }
+    const mensagem = `${JSON.stringify(l)} | ${JSON.stringify(f)} | ${detalhes.join(' | ')}`
+    expect(l, mensagem).toEqual({ lareiraSemSoleira: 0, soleiraSolta: 0, estanteForaDaRegra: 0, estanteLonge: 0, estanteTapada: 0, estanteDemais: 0, reservadoForaDaD: 0, reservadoLonge: 0, reservadoTapado: 0, reservadosDemais: 0, bancoDoLote1: 0, v2ForaDaD: 0, chapeusDemais: 0, chapeuLonge: 0, cestosDemais: 0, cestoForaDaParede: 0, cestoNaPorta: 0, chegadaPerdida: 0, posicaoInvalida: 0 })
+    // As frequências da regra: a estante em pelo menos 3/4 dos salões que a comportam (médio ou rico, 130 casas ou mais),
+    // o reservado em pelo menos 3/4 das D (o resto, a série de reserva com o banco v2), o chapéu e o cesto na conta da
+    // quantidade em pelo menos 9 de 10 salões, e o 1º chapéu perto de uma porta em pelo menos 3 de 4.
+    expect(f.comEstante, mensagem).toBeGreaterThanOrEqual(FREQUENCIA_MINIMA * f.podeEstante)
+    expect(f.dComReservado, mensagem).toBeGreaterThanOrEqual(FREQUENCIA_MINIMA * f.d)
+    expect(f.chapeuCerto, mensagem).toBeGreaterThanOrEqual(NA_CONTA_MINIMA * f.saloes)
+    expect(f.cestoCerto, mensagem).toBeGreaterThanOrEqual(NA_CONTA_MINIMA * f.saloes)
+    expect(f.chapeuNaPorta, mensagem).toBeGreaterThanOrEqual(FREQUENCIA_MINIMA * f.comChapeu)
+    expect(f.podeEstante * f.d * f.saloes, mensagem).toBeGreaterThan(0)
+  }, 240_000)
 })
+
+/*
+ * O LOTE 2 (3ª volta, 20/12/2026): as regras com número de `docs/design/referencias-casas/taverna.md` §2, "Lote 2: onde
+ * cada objeto vai", escritas antes do código. As canecas e o jarro (L2-7) ficam fora desta volta (o catálogo não os marca
+ * como de cima da mesa). Os defeitos comuns (posição válida, boca do fogo, cadeira, grade) são os do 1º `it`, que agora
+ * também veem as peças novas; aqui, a chegada a pé (o lote 2 não tira a de ninguém) e a posição de cada peça nova.
+ */
+interface Lote2 {
+  lareiraSemSoleira: number
+  soleiraSolta: number
+  estanteForaDaRegra: number
+  estanteLonge: number
+  estanteTapada: number
+  estanteDemais: number
+  reservadoForaDaD: number
+  reservadoLonge: number
+  reservadoTapado: number
+  reservadosDemais: number
+  bancoDoLote1: number
+  v2ForaDaD: number
+  chapeusDemais: number
+  chapeuLonge: number
+  cestosDemais: number
+  cestoForaDaParede: number
+  cestoNaPorta: number
+  chegadaPerdida: number
+  posicaoInvalida: number
+}
+
+interface Frequencias {
+  comEstante: number
+  podeEstante: number
+  dComReservado: number
+  d: number
+  chapeuCerto: number
+  cestoCerto: number
+  saloes: number
+  chapeuNaPorta: number
+  comChapeu: number
+}
+
+/** L2-1: a soleira a esta folga da frente da lareira (casas), com até `SOLEIRA_DESVIO` de desvio de lado. */
+const SOLEIRA_FOLGA: readonly [number, number] = [0, 0.05]
+const SOLEIRA_DESVIO = 0.05
+/** L2-2: a estante só no salão de tantas casas para cima, a até tanto do balcão (borda a borda), com 1 casa livre na frente. */
+const CASAS_DA_ESTANTE = 130
+const ESTANTE_DO_BALCAO = 2.5
+/** L2-2, L2-3, L2-5: a costa a até isto da face da parede. */
+const COSTA_NA_FACE = 0.05
+/** L2-3: até 3 reservados por salão. */
+const RESERVADOS_ATE = 3
+/** L2-5 e L2-6: quantos chapéus e cestos por quantidade (com os enfeites ligados). */
+const CHAPEUS: Readonly<Record<string, number>> = { pouca: 0, media: 1, cheia: 2 }
+const CESTOS: Readonly<Record<string, number>> = { pouca: 0, media: 1, cheia: 1 }
+/** L2-5: o 1º chapéu com o meio a até isto do meio de uma porta. L2-6: o cesto com o meio a pelo menos isto. */
+const CHAPEU_DA_PORTA = 3.5
+const CESTO_DA_PORTA = 2
+/** L2-6: o meio do cesto entre estas distâncias da face da parede. */
+const CESTO_NA_PAREDE: readonly [number, number] = [0.3, 0.5]
+const FREQUENCIA_MINIMA = 0.75
+const NA_CONTA_MINIMA = 0.9
+const LOTE2_PENDURADO: ReadonlySet<string> = new Set(['chapeuECapaNoPrego', 'cestoDoTeto', 'soleiraDeLareira'])
+
+interface CenaDoLote2 {
+  readonly padrao: PadraoDaZona
+  readonly casas: number
+  readonly quantidade: string
+}
+
+/** Os ângulos iguais, módulo 360. */
+const mesmoGiro = (a: number, b: number): boolean => Math.abs((((a - b) % 360) + 540) % 360 - 180) < 1
+
+/** O meio da costa da peça (o lado norte do desenho), em casas. */
+function meioDaCosta(p: PecaPosta): RegionPoint {
+  const c = costasDoDesenho(p)
+  const fundo = p.altura / GRADE_DE_PROVA / 2
+  return { x: p.x / GRADE_DE_PROVA + c.x * fundo, y: p.y / GRADE_DE_PROVA + c.y * fundo }
+}
+
+function conferirLote2(sala: SalaDeProva, grade: GradeDaSala, arranjo: Arranjo, cena: CenaDoLote2, l: Lote2, f: Frequencias, detalhes: string[], nome: string): void {
+  const antes = JSON.stringify(l)
+  const pecas = arranjo.pecas
+  const paredes = sala.mapa.walls
+  const poligonos = pecas.map((p) => cantos(p))
+  const doTipo = (t: string): PecaPosta[] => pecas.filter((p) => p.tipo === t)
+  const tapada = (p: PecaPosta): boolean => {
+    const costas = costasDoDesenho(p)
+    const frente = faixaNaFrente(p, { x: -costas.x, y: -costas.y })
+    return pecas.some((o, j) => o !== p && barra(o) && !separa(frente, poligonos[j]))
+  }
+  const portas = paredes.filter((w) => w.door !== null).map((w) => ({ x: (w.x1 + w.x2) / 2 / GRADE_DE_PROVA, y: (w.y1 + w.y2) / 2 / GRADE_DE_PROVA }))
+  const daPorta = (p: PecaPosta): number => Math.min(...portas.map((d) => Math.hypot(d.x - p.x / GRADE_DE_PROVA, d.y - p.y / GRADE_DE_PROVA)))
+  // L2-1: uma soleira por lareira de parede, centrada, colada na frente, virada como ela.
+  const soleiras = doTipo('soleiraDeLareira')
+  const casadas = new Set<PecaPosta>()
+  for (const lareira of doTipo('lareiraDeCoifa')) {
+    const costas = costasDoDesenho(lareira)
+    const frente = { x: -costas.x, y: -costas.y }
+    const achada = soleiras.find((so) => {
+      const dx = so.x / GRADE_DE_PROVA - lareira.x / GRADE_DE_PROVA
+      const dy = so.y / GRADE_DE_PROVA - lareira.y / GRADE_DE_PROVA
+      const fundo = dx * frente.x + dy * frente.y - lareira.altura / GRADE_DE_PROVA / 2 - so.altura / GRADE_DE_PROVA / 2
+      const lado = Math.abs(dx * frente.y - dy * frente.x)
+      return mesmoGiro(so.giro, lareira.giro) && fundo >= SOLEIRA_FOLGA[0] - EPS && fundo <= SOLEIRA_FOLGA[1] + EPS && lado <= SOLEIRA_DESVIO + EPS
+    })
+    if (achada === undefined) l.lareiraSemSoleira += 1
+    else casadas.add(achada)
+  }
+  l.soleiraSolta += soleiras.filter((so) => !casadas.has(so)).length
+  // L2-2: a estante na parede de trás do balcão, ao lado dele, com a frente livre; só no médio e no rico de 130 casas.
+  const estantes = doTipo('estanteDeAdega')
+  const balcoes = pecas.filter((p) => usoDoObjeto(p.tipo)?.papel === 'balcao')
+  const pode = cena.padrao !== 'pobre' && cena.casas >= CASAS_DA_ESTANTE && balcoes.length > 0
+  if (pode) f.podeEstante += 1
+  if (pode && estantes.length > 0) f.comEstante += 1
+  if (!pode) l.estanteForaDaRegra += estantes.length
+  if (estantes.length > 1) l.estanteDemais += 1
+  for (const e of estantes) {
+    const costa = costasDoDesenho(e)
+    const doBalcao = balcoes.some((b) => {
+      const cb = costasDoDesenho(b)
+      return Math.hypot(cb.x - costa.x, cb.y - costa.y) < 0.01 && distancia(cantos(e), cantos(b)) <= ESTANTE_DO_BALCAO + EPS
+    })
+    if (ateAFace(meioDaCosta(e), paredes) > COSTA_NA_FACE + EPS || !doBalcao) l.estanteLonge += 1
+    if (tapada(e)) l.estanteTapada += 1
+  }
+  // L2-3 e L2-4: o reservado só na D, de costas na parede, a entrada livre; o banco do lote 1 nunca, o v2 só na D.
+  const reservados = doTipo('reservadoMedieval')
+  const ehD = arranjo.arrumacao === 'reservados'
+  if (ehD) f.d += 1
+  if (ehD && reservados.length > 0) f.dComReservado += 1
+  if (!ehD) l.reservadoForaDaD += reservados.length
+  if (reservados.length > RESERVADOS_ATE) l.reservadosDemais += 1
+  for (const r of reservados) {
+    if (ateAFace(meioDaCosta(r), paredes) > COSTA_NA_FACE + EPS) l.reservadoLonge += 1
+    if (tapada(r)) l.reservadoTapado += 1
+  }
+  l.bancoDoLote1 += doTipo('bancoDeEncosto').length
+  if (!ehD) l.v2ForaDaD += doTipo('bancoDeEncostoAltoV2').length
+  // L2-5 e L2-6: quantos pela quantidade, o chapéu de costas na parede (o 1º perto de uma porta), o cesto junto da parede.
+  f.saloes += 1
+  const chapeus = doTipo('chapeuECapaNoPrego')
+  const cestos = doTipo('cestoDoTeto')
+  const [nChapeus, nCestos] = [CHAPEUS[cena.quantidade] ?? 0, CESTOS[cena.quantidade] ?? 0]
+  if (chapeus.length > nChapeus) l.chapeusDemais += 1
+  if (chapeus.length === nChapeus) f.chapeuCerto += 1
+  if (cestos.length > nCestos) l.cestosDemais += 1
+  if (cestos.length === nCestos) f.cestoCerto += 1
+  if (chapeus.length > 0) f.comChapeu += 1
+  if (chapeus.some((c) => daPorta(c) <= CHAPEU_DA_PORTA + EPS)) f.chapeuNaPorta += 1
+  for (const c of chapeus) if (ateAFace(meioDaCosta(c), paredes) > COSTA_NA_FACE + EPS) l.chapeuLonge += 1
+  for (const c of cestos) {
+    const face = ateAFace({ x: c.x / GRADE_DE_PROVA, y: c.y / GRADE_DE_PROVA }, paredes)
+    if (face < CESTO_NA_PAREDE[0] - EPS || face > CESTO_NA_PAREDE[1] + EPS) l.cestoForaDaParede += 1
+    if (daPorta(c) < CESTO_DA_PORTA - EPS) l.cestoNaPorta += 1
+  }
+  // Sem defeito novo: o lote 2 pendurado e a soleira não tiram a chegada a pé de ninguém (nem a deles mesmos)...
+  const com = contarChegada(grade, pecas)
+  const sem = contarChegada(grade, pecas.filter((p) => !LOTE2_PENDURADO.has(p.tipo)))
+  if (com.portaSemCaminho > sem.portaSemCaminho || com.semChegada > sem.semChegada) l.chegadaPerdida += 1
+  // ... e cada peça nova fica na posição válida do mundo (fora, parede, arco, sobre outra).
+  const comCorpo = paredes.filter((w) => w.door === null).map((w) => ({ x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, meia: meiaDoCorpo(w, GRADE_DE_PROVA) }))
+  const ret = (p: PecaPosta): RetanguloGirado => ({ x: p.x, y: p.y, largura: p.largura, altura: p.altura, giro: p.giro })
+  const firmes = pecas.filter(barra)
+  for (const p of pecas.filter((o) => LOTE2_PENDURADO.has(o.tipo) || o.tipo === 'estanteDeAdega' || o.tipo === 'reservadoMedieval' || o.tipo === 'bancoDeEncostoAltoV2')) {
+    const r = posicaoValida(ret(p), { paredes: comCorpo, portas: paredes.filter((w) => w.door !== null), lado: GRADE_DE_PROVA, sala: sala.mapa.regions[0].points, outras: firmes.filter((o) => o !== p).map(ret) })
+    if (!r.ok) l.posicaoInvalida += 1
+  }
+  if (JSON.stringify(l) !== antes && detalhes.length < 16) detalhes.push(`${nome} ${arranjo.arrumacao ?? ''} ${cena.padrao}: ${JSON.stringify(l)}`)
+}
