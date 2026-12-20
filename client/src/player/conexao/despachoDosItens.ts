@@ -13,6 +13,7 @@ import { parseMochilaResultado } from '../../net/protocoloDaMochila'
 import { MOTIVO_PADRAO_DA_RECUSA, parseTrocaEntregue, parseTrocaResultado } from '../../net/protocoloDaTroca'
 import { parseDarDevagar, type DarDevagarMessage } from '../../net/protocoloDoDevagar'
 import { cleanItemName } from '../../lib/items'
+import { cortarFrase } from '../../regras/automacao/limites'
 import type { ItemNotice, CompraPhase, LeverPhase } from './itensETrocas'
 import type { PlayerState } from './estado'
 
@@ -27,7 +28,7 @@ export interface ContextoDoDespachoDosItens {
   readonly showItemNotice: (notice: ItemNotice, depois?: ItemNotice) => void
   readonly answerCompra: (phase: Exclude<CompraPhase, 'sent'>, nome?: string) => void
   readonly receiveTrade: (data: unknown) => void
-  readonly showLeverNotice: (phase: LeverPhase) => void
+  readonly showLeverNotice: (phase: LeverPhase, frase?: string) => void
 }
 
 export function criarDespachoDosItens(ctx: ContextoDoDespachoDosItens) {
@@ -164,7 +165,9 @@ export function criarDespachoDosItens(ctx: ContextoDoDespachoDosItens) {
         if (ctx.state.status !== 'playing') return
         const reason = PIN_LEVER_REJECTIONS.find((r) => r === data.reason)
         if (reason === undefined) return
-        ctx.showLeverNotice(reason)
+        // A frase do acionável emperrado (automação, fatia e): só na `stuck`, aparada e no teto; torta ou vazia = a de sempre.
+        const frase = reason === 'stuck' && typeof data.frase === 'string' ? cortarFrase(data.frase.trim()) : ''
+        ctx.showLeverNotice(reason, frase === '' ? undefined : frase)
         return
       }
     }

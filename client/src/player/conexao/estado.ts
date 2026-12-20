@@ -317,8 +317,11 @@ export interface PlayerState {
    * sozinho depois de `TRADE_CLOSED_TTL_MS`.
    */
   troca?: TradeOfferState
-  /** ALAVANCA: a resposta ao "Puxar a alavanca". Some sozinha; `id` novo repete o aviso. */
-  lever?: { id: number; phase: LeverPhase }
+  /**
+   * ALAVANCA: a resposta ao "Puxar a alavanca". Some sozinha; `id` novo repete o aviso. `frase`: a do mestre no
+   * acionável emperrado (automação, fatia e), no lugar do texto de sempre; ausente = o texto de sempre.
+   */
+  lever?: { id: number; phase: LeverPhase; frase?: string }
   /** FECHADURA COM SEGREDO: a última tentativa, no pino `pinId`, e a resposta do host. */
   lockAnswer?: { pinId: string; phase: LockAnswerPhase }
   /**

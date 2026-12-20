@@ -234,9 +234,9 @@ export function criarAvisosDosPedidos(ctx: ContextoDosAvisosDosPedidos) {
   }
 
   /** Aviso da alavanca: aparece e some sozinho. */
-  function showLeverNotice(phase: LeverPhase): void {
+  function showLeverNotice(phase: LeverPhase, frase?: string): void {
     clearLeverTimer()
-    ctx.setState({ lever: { id: ctx.nextNoticeId++, phase } })
+    ctx.setState({ lever: { id: ctx.nextNoticeId++, phase, ...(frase === undefined ? {} : { frase }) } })
     leverTimer = setTimeout(() => {
       leverTimer = null
       ctx.setState({ lever: undefined })

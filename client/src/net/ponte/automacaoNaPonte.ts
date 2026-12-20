@@ -52,7 +52,9 @@ const AVISO_DA_AUTOMACAO_MS = 12_000
 
 const chaveDoToque = (toque: ToqueDaAutomacao) => `${toque.sceneId ?? ''}|${toque.origem.tipo}|${toque.origem.id}`
 
-const quantasCoisas = (n: number) => (n === 1 ? '1 coisa' : `${n} coisas`)
+/** "1 coisa mudou" / "3 coisas mudaram", e no presente para o pedido. */
+const mudaram = (n: number) => (n === 1 ? '1 coisa mudou' : `${n} coisas mudaram`)
+const mudam = (n: number) => (n === 1 ? '1 coisa muda' : `${n} coisas mudam`)
 
 export function criarAutomacaoNaPonte(ctx: ContextoDaAutomacaoNaPonte) {
   const { deps, toastSink, lerSessao, broadcastNow, world, dispatch } = ctx
@@ -81,8 +83,8 @@ export function criarAutomacaoNaPonte(ctx: ContextoDaAutomacaoNaPonte) {
     if (feita === null) return
     const onde = toque.sceneName === undefined ? '' : ` (${toque.sceneName})`
     const texto = naHora
-      ? `${toque.playerName} acionou ${feita.nome}${onde}: ${quantasCoisas(feita.quantas)} mudaram na hora.`
-      : `Deixado: ${feita.nome}${onde}, da ${toque.playerName}. ${quantasCoisas(feita.quantas)} mudaram.`
+      ? `${toque.playerName} acionou ${feita.nome}${onde}: ${mudaram(feita.quantas)} na hora.`
+      : `Deixado: ${feita.nome}${onde}, da ${toque.playerName}. ${mudaram(feita.quantas)}.`
     const desfazer = () => {
       feita.desfazer()
       broadcastNow()
@@ -108,7 +110,7 @@ export function criarAutomacaoNaPonte(ctx: ContextoDaAutomacaoNaPonte) {
     const previa = deps.previaDaAutomacao?.(toque) ?? null
     if (previa === null) return
     const onde = toque.sceneName === undefined ? '' : ` em ${toque.sceneName}`
-    abertos.set(chave, toastSink.push('instrucao', `${toque.playerName} acionou ${previa.nome}${onde}. Deixar? ${quantasCoisas(previa.quantas)} mudam.`, null, {
+    abertos.set(chave, toastSink.push('instrucao', `${toque.playerName} acionou ${previa.nome}${onde}. Deixar? ${mudam(previa.quantas)}.`, null, {
       actions: [
         { label: 'Deixar', run: () => { fechar(chave); aplicar(toque, false) }, emLote: true },
         { label: 'Recusar', run: () => fechar(chave) },
