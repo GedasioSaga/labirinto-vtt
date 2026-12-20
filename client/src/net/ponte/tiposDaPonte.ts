@@ -7,6 +7,8 @@
 import type { InvokeArgs } from '@tauri-apps/api/core'
 import type { TiroDoMestre } from '../canhaoNoHost'
 import type { MudancaDoMundoFeita, PreviaDoMundo } from './mundoQueMudaNaPonte'
+import type { AutomacaoFeita, PreviaDaAutomacao, RodadaDaAutomacao } from './automacaoNaPonte'
+import type { ToqueDaAutomacao } from '../sessao/automacaoNaSessao'
 import type { PercebemDoMundo } from '../../regras/mundoQueMuda'
 import type { PedidoDoMundo } from '../sessao/tiposDosPedidos'
 import type { OpcoesDoRuido } from '../../lib/vida/ruidoDoMestre'
@@ -111,6 +113,15 @@ export interface HostBridgeDeps {
   desfazerMudancaDoMundo?: (feita: MudancaDoMundoFeita, fixas: ReadonlySet<string>) => void
   /** O que os jogadores percebem da mudança (Livro › Aventura), lido na hora dos recados. Ausente = o padrão. */
   percebemDoMundo?: () => PercebemDoMundo
+  /**
+   * A AUTOMAÇÃO DOS ACIONÁVEIS (fatia e): o app relê a lista do acionável tocado na cena dele e a roda (`null` = nada
+   * a rodar); `aoRodar` recebe cada rodada (a de agora, os passos com atraso, as voltas da esteira) para a ponte
+   * difundir e mandar os avisos. `previaDaAutomacao` é o que o mestre lê no pedido do "eu aprovo". Ausentes = o toque
+   * responde e nada roda. `getEstadosDoMundo` vai à sessão (o "só se" e o "emperrada quando" do toque).
+   */
+  previaDaAutomacao?: (toque: ToqueDaAutomacao) => PreviaDaAutomacao | null
+  rodarAutomacao?: (toque: ToqueDaAutomacao, fixas: ReadonlySet<string>, aoRodar: (rodada: RodadaDaAutomacao) => void) => AutomacaoFeita | null
+  getEstadosDoMundo?: HostSessionOptions['getEstadosDoMundo']
   /**
    * "Destrancar e abrir" do pedido da porta trancada: tirar o cadeado e abrir
    * a porta `wallId` (na cena de fundo `sceneId`, quando vier). Sem este

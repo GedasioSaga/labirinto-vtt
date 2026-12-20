@@ -1,0 +1,124 @@
+/**
+ * A AUTOMAÇÃO DOS ACIONÁVEIS, fatia (e): o toque do jogador que a sessão deixou seguir (`HostResult.automacao`) vira,
+ * no mestre, a lista rodando (plano `docs/design/mecanicas/automacao-dos-acionaveis/PLANO.md` §3), no molde do
+ * `mundoQueMudaNaPonte.ts`:
+ * - "o jogador, sozinho": roda na hora, e o aviso traz Desfazer ("Bia acionou a manivela de válvula: 3 coisas mudaram");
+ * - "o jogador, e eu aprovo": uma linha em Pedidos com Deixar e Recusar; o Deixar é o único clique do mestre. Tocar de
+ *   novo enquanto o mestre decide não abre outro pedido (um por acionável).
+ *
+ * Quem lê a lista e mexe no mundo é o app (`HostBridgeDeps.previaDaAutomacao`, `rodarAutomacao`; `doApp/
+ * automacaoNoApp.ts`); aqui só a conversa com o mestre e a entrega aos jogadores: a tela nova pelo broadcast de sempre
+ * e as frases do efeito Avisar pelo recado só dele (`playerNote`), a quem tocou ou às donas das fichas na sala. Os
+ * passos com atraso e a esteira chamam a mesma entrega (`aoRodar`) quando rodam.
+ */
+import type { ToastSink } from '../avisosDaPonte'
+import type { HostMapSource, HostResult, HostSession, ToqueDaAutomacao } from '../hostSession'
+import type { HostBridgeDeps } from './tiposDaPonte'
+
+/** Uma frase do efeito Avisar: a quem tocou, ou às donas destas fichas (as que estão na sala do aviso). */
+export type AvisoDaAutomacao = { para: 'quemTocou'; frase: string } | { para: 'fichas'; fichas: readonly string[]; frase: string }
+
+/** O que uma rodada da lista (a de agora, um passo com atraso, uma volta da esteira) deixa para a sala. */
+export interface RodadaDaAutomacao {
+  avisos: readonly AvisoDaAutomacao[]
+}
+
+/** O que o mestre lê antes do Deixar. */
+export interface PreviaDaAutomacao {
+  /** O acionável como o mestre o chama: "Alavanca B", "a manivela de válvula". */
+  nome: string
+  /** Quantos efeitos rodam (os de agora e os com atraso). */
+  quantas: number
+}
+
+/** A lista que rodou. `desfazer` roda a volta inteira e cancela o que tinha atraso e ainda não rodou. */
+export interface AutomacaoFeita {
+  nome: string
+  quantas: number
+  desfazer: () => void
+}
+
+export interface ContextoDaAutomacaoNaPonte {
+  deps: HostBridgeDeps
+  toastSink: ToastSink
+  lerSessao: () => HostSession | null
+  broadcastNow: () => void
+  world: () => HostMapSource
+  dispatch: (result: HostResult) => Promise<void>
+}
+
+/** Quanto o aviso "mudou na hora" fica, com o Desfazer (o mesmo do mundo que muda). */
+const AVISO_DA_AUTOMACAO_MS = 12_000
+
+const chaveDoToque = (toque: ToqueDaAutomacao) => `${toque.sceneId ?? ''}|${toque.origem.tipo}|${toque.origem.id}`
+
+const quantasCoisas = (n: number) => (n === 1 ? '1 coisa' : `${n} coisas`)
+
+export function criarAutomacaoNaPonte(ctx: ContextoDaAutomacaoNaPonte) {
+  const { deps, toastSink, lerSessao, broadcastNow, world, dispatch } = ctx
+  /** Os pedidos à espera do mestre, um por acionável: chave → id da linha na caixa. */
+  const abertos = new Map<string, string>()
+
+  /** As fichas dos jogadores ficam onde estão: a rotina de um estado trocado não as leva ao posto. */
+  const fichasDosJogadores = (): ReadonlySet<string> => new Set((lerSessao()?.listPlayers() ?? []).flatMap((p) => p.tokenIds))
+
+  /** A entrega de cada rodada: a tela nova a todos e cada frase só a quem ela vai. */
+  const entregar = (quemTocou: string | null) => (rodada: RodadaDaAutomacao) => {
+    broadcastNow()
+    const sessao = lerSessao()
+    if (sessao === null) return
+    const jogadores = sessao.listPlayers()
+    for (const aviso of rodada.avisos) {
+      const para = aviso.para === 'quemTocou'
+        ? (quemTocou === null ? [] : [quemTocou])
+        : jogadores.filter((p) => p.tokenIds.some((id) => aviso.fichas.includes(id))).map((p) => p.playerId)
+      for (const playerId of para) void dispatch({ outbound: sessao.playerNote(playerId, aviso.frase, world()).outbound })
+    }
+  }
+
+  const aplicar = (toque: ToqueDaAutomacao, naHora: boolean) => {
+    const feita = deps.rodarAutomacao?.(toque, fichasDosJogadores(), entregar(toque.playerId)) ?? null
+    if (feita === null) return
+    const onde = toque.sceneName === undefined ? '' : ` (${toque.sceneName})`
+    const texto = naHora
+      ? `${toque.playerName} acionou ${feita.nome}${onde}: ${quantasCoisas(feita.quantas)} mudaram na hora.`
+      : `Deixado: ${feita.nome}${onde}, da ${toque.playerName}. ${quantasCoisas(feita.quantas)} mudaram.`
+    const desfazer = () => {
+      feita.desfazer()
+      broadcastNow()
+      toastSink.push('info', `Desfeito: ${feita.nome}, da ${toque.playerName}.`)
+    }
+    toastSink.push('info', texto, AVISO_DA_AUTOMACAO_MS, { actions: [{ label: 'Desfazer', run: desfazer }] })
+  }
+
+  const fechar = (chave: string) => {
+    const toastId = abertos.get(chave)
+    abertos.delete(chave)
+    if (toastId !== undefined) toastSink.dismiss(toastId)
+  }
+
+  /** O toque que a sessão devolveu (`HostResult.automacao`). */
+  const pedirAutomacao = (toque: ToqueDaAutomacao) => {
+    if (!toque.aprovar) {
+      aplicar(toque, true)
+      return
+    }
+    const chave = chaveDoToque(toque)
+    if (abertos.has(chave)) return
+    const previa = deps.previaDaAutomacao?.(toque) ?? null
+    if (previa === null) return
+    const onde = toque.sceneName === undefined ? '' : ` em ${toque.sceneName}`
+    abertos.set(chave, toastSink.push('instrucao', `${toque.playerName} acionou ${previa.nome}${onde}. Deixar? ${quantasCoisas(previa.quantas)} mudam.`, null, {
+      actions: [
+        { label: 'Deixar', run: () => { fechar(chave); aplicar(toque, false) }, emLote: true },
+        { label: 'Recusar', run: () => fechar(chave) },
+      ],
+      onDismiss: () => fechar(chave),
+      grupo: 'Pedidos',
+      sempreEmCaixa: true,
+      chave: `automacao|${chave}`,
+    }))
+  }
+
+  return { pedirAutomacao }
+}

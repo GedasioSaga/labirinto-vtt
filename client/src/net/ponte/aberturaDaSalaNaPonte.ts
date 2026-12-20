@@ -170,6 +170,7 @@ export function criarAberturaDaSalaNaPonte(ctx: ContextoDaAberturaDaSala) {
         onEsbarrouNaParede: deps.onEsbarrouNaParede,
         getPeriodo: deps.getPeriodo,
         getCorpoNaTela: deps.getCorpoNaTela,
+        getEstadosDoMundo: deps.getEstadosDoMundo,
         // A VISTA DO JOGADOR: o retrato montado aqui; a imagem do mestre que acaba de carregar pede outra difusão.
         comporRetrato: criarCompositorDoRetrato(() => scheduleBroadcast()),
         jogosDeMesa: deps.jogosDeMesa,
