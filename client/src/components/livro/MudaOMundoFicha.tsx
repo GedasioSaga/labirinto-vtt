@@ -144,7 +144,9 @@ export function MudaOMundoFicha({ alvo }: MudaOMundoFichaProps) {
             </button>
             {/* `--fixa`: à vista embaixo do botão, não balão (lib/dicaDoPainel.ts); diz o que o clique tira antes do clique. */}
             <p className="lb-field__hint lb-field__hint--fixa" id={`${ids}-passar`}>
-              O que {quem} muda hoje vira o primeiro passo de Ao acionar. A seção Muda o mundo fica vazia. Ctrl+Z desfaz.
+              O que {quem} muda hoje vira o primeiro passo de Ao acionar. A seção Muda o mundo fica vazia. Ctrl+Z desfaz. Depois
+              disso os jogadores deixam de receber o recado automático do que viram ou ouviram (porta, luz): ponha um Avisar na
+              lista se quiser.
             </p>
           </div>
         </>
