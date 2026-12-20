@@ -1,0 +1,51 @@
+/**
+ * A AUTOMAÇÃO DOS ACIONÁVEIS, fatia (d1): as frases da ficha "Ao acionar" e o menu junto do alvo
+ * (`regras/automacao/frases.ts`). O mestre lê frase, nunca id nem tipo (plano §4): a lista da jornada sai exata, todo
+ * tipo de efeito tem frase sem o id do alvo, e o menu põe primeiro o que o alvo provavelmente vai fazer.
+ */
+import { describe, expect, it } from 'vitest'
+import type { AutomacaoDoAcionavel, EfeitoDaAutomacao } from '../types/map'
+import { fraseDaLista, fraseDoEfeito, propostasDoAlvo, type NomeNaFrase } from './automacao/frases'
+import { novaAutomacao } from './automacao/limites'
+
+const COMPORTA: NomeNaFrase = { artigo: 'a', nome: 'Grande Comporta' }
+const ID_ESCONDIDO = 'id-que-o-mestre-nao-ve'
+
+/** Um efeito de cada um dos 12 tipos, todos apontando para o mesmo id (que não pode aparecer na frase). */
+const UM_DE_CADA: EfeitoDaAutomacao[] = [
+  { tipo: 'estado', ligado: true, alvo: ID_ESCONDIDO, valor: 'cheia' },
+  { tipo: 'nivel', ligado: true, alvo: ID_ESCONDIDO, valor: 'baixa' },
+  { tipo: 'enchente', ligado: true, alvo: ID_ESCONDIDO, valor: 'comecar', ate: 60 },
+  { tipo: 'comporta', ligado: true, alvo: ID_ESCONDIDO, valor: 'fechar' },
+  { tipo: 'porta', ligado: true, alvo: ID_ESCONDIDO, valor: 'trancar' },
+  { tipo: 'luz', ligado: true, alvo: ID_ESCONDIDO, valor: 'apagar' },
+  { tipo: 'perigo', ligado: true, alvo: ID_ESCONDIDO, valor: 'por', perigo: 'vapor' },
+  { tipo: 'gas', ligado: true, alvo: ID_ESCONDIDO, valor: 'desligar' },
+  { tipo: 'esteira', ligado: true, alvo: ID_ESCONDIDO, valor: 'avancar', rodadas: 3, cadaS: 6 },
+  { tipo: 'relogio', ligado: true, alvo: ID_ESCONDIDO, valor: 'somar', segundos: 120 },
+  { tipo: 'avisar', ligado: true, alvo: 'quemTocou', valor: 'quemTocou', frase: 'Range.' },
+  { tipo: 'versao', ligado: true, alvo: ID_ESCONDIDO, valor: 'quebrada' },
+]
+
+describe('as frases do "Ao acionar"', () => {
+  it('a lista da jornada sai exata, e todo tipo de efeito tem frase sem o id do alvo', () => {
+    const lista: AutomacaoDoAcionavel = { ...novaAutomacao(), efeitos: [{ tipo: 'comporta', ligado: true, alvo: 'grande-comporta', valor: 'fechar' }] }
+    expect(fraseDaLista(lista, () => COMPORTA)).toBe('Ao puxar: fechar a Grande Comporta. Puxar de novo: abre.')
+    expect(fraseDaLista(undefined, () => COMPORTA, 'girar')).toBe('Ao girar: nada ainda.')
+    for (const efeito of UM_DE_CADA) {
+      const frase = fraseDoEfeito(efeito, null)
+      expect(frase.length, efeito.tipo).toBeGreaterThan(0)
+      expect(frase, efeito.tipo).not.toContain(ID_ESCONDIDO)
+    }
+  })
+
+  it('o menu junto do alvo põe primeiro o que o alvo provavelmente vai fazer', () => {
+    const primeiro = (efeitos: EfeitoDaAutomacao[]) => (efeitos[0] === undefined ? null : `${efeitos[0].tipo}:${String(efeitos[0].valor)}`)
+    expect(primeiro(propostasDoAlvo({ tipo: 'comporta', id: 'c', fechada: false }))).toBe('comporta:fechar')
+    expect(primeiro(propostasDoAlvo({ tipo: 'comporta', id: 'c', fechada: true }))).toBe('comporta:abrir')
+    expect(primeiro(propostasDoAlvo({ tipo: 'porta', id: 'p', aberta: false, trancada: true }))).toBe('porta:destrancar')
+    expect(primeiro(propostasDoAlvo({ tipo: 'agua', id: 'a', alta: true, enche: false }))).toBe('nivel:baixa')
+    expect(primeiro(propostasDoAlvo({ tipo: 'luz', id: 'l', apagada: true }))).toBe('luz:acender')
+    expect(primeiro(propostasDoAlvo({ tipo: 'sala', id: 's', perigo: null, esteira: false }))).toBe('perigo:por')
+  })
+})

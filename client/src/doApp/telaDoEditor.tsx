@@ -7,6 +7,7 @@ import { tremer } from '../components/batalha/EfeitosDaBatalha'
 import { FaixaDoMestre } from '../components/batalha/FaixaDoMestre'
 import { AvisoDaColocacao } from '../components/batalha/InvocacoesDoMestre'
 import { AvisoDoFalo, LegendaDaGente } from '../components/gente/GenteNoMapa'
+import { LigarAoEventoNoMapa } from '../components/aoAcionar/LigarAoEventoNoMapa'
 import { CartaoDosGuardas, soltarDoMenu } from '../components/vida/CartaoDosGuardas'
 import { SonsDaMesaNoMapa } from '../components/SonsDaMesaNoMapa'
 import { consultaDoMestre, escolherFichaDoMestre, guardarConsultaDoMestre } from '../components/batalha/miraDoMestre'
@@ -262,6 +263,8 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
         {colocandoInvocado && <AvisoDaColocacao />}
         {/* ROTINA DE NPC (R1.2 e R1.4): o "Falo com aquele ali" armado (Esc cancela) e a legenda de 3 linhas. */}
         <AvisoDoFalo />
+        {/* AUTOMAÇÃO (fatia d1): o "Ligar a um evento" armado (Esc cancela) e o menu de frases junto do alvo. */}
+        <LigarAoEventoNoMapa />
         <LegendaDaGente />
         {/* ROTINA DE NPC (R4.2): o cartão dos guardas (alcance, presa, caçada), no canto de cima à esquerda. */}
         <CartaoDosGuardas />

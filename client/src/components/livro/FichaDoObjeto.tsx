@@ -21,6 +21,9 @@ import { BrilhoESomDoObjetoFicha, resumoDoBrilhoESom } from './BrilhoESomDoObjet
 import { ConteudoDoObjetoFicha } from './ConteudoDoObjetoFicha'
 import { ComportaDoObjetoFicha, resumoDaComporta } from './ComportaDoObjetoFicha'
 import { MudaOMundoFicha } from './MudaOMundoFicha'
+import { AoAcionarFicha } from './AoAcionarFicha'
+import { gestoDoAcionavel } from '../../regras/automacao/nomes'
+import { resumoDaSecao } from '../aoAcionar/rotulosDoAoAcionar'
 import { objetoMudaOMundo } from '../../regras/mundoQueMuda'
 import { AlarmeDoObjetoFicha } from '../vida/AlarmeDoObjetoFicha'
 import { resumoDoAlarme, SECAO_DO_ALARME } from '../vida/rotulosDoAlarme'
@@ -194,6 +197,12 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
             </div>
           )}
         </FichaDoObjetoLembrada>
+        {/* AO ACIONAR (automação, fatia d1, 19/12/2026): a lista de eventos que a alavanca, a válvula ou a roda roda sozinha. */}
+        {objetoMudaOMundo(prop.mobilia) && (
+          <FichaDoObjetoLembrada id="ao-acionar" titulo="Ao acionar" icone="alavanca" padrao resumo={resumoDaSecao(prop.automacao?.efeitos.length ?? 0)}>
+            <AoAcionarFicha acionavel={{ tipo: 'objeto', id: prop.id }} gesto={gestoDoAcionavel(prop.mobilia)} />
+          </FichaDoObjetoLembrada>
+        )}
         {/* A COMPORTA (14/12/2026): abrir, fechar e o "Corta a água". */}
         {/* O MUNDO QUE MUDA (ideia 8): alavanca, roda de válvula, painel e disjuntor trocam um estado da aventura. */}
         {objetoMudaOMundo(prop.mobilia) && (

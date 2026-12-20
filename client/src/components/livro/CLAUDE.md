@@ -23,3 +23,14 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
   rótulo mesmo escondido. A troca fica guardada fora do componente (como a busca) até o mestre mudar de cena
   (`map.id`). Padrão: Tudo; a etapa 4 da parte 3 troca o padrão pela época da cena (`MapData.epoca`).
 - Trocar o filtro não anima (é coisa de toda hora). Prints: `docs/design/cidade-viva/painel-objeto-*.png`.
+
+## "Ao acionar" (`AoAcionarFicha.tsx`, automação dos acionáveis, fatia d1, 19/12/2026)
+- A seção da ficha dos 7 objetos de `OBJETOS_QUE_MUDAM_O_MUNDO` (em `FichaDoObjeto.tsx`, aberta por padrão) e do pino
+  Alavanca (em `FichaDoPino.tsx`, junto do "Muda o mundo"). De cima para baixo: a frase pronta (`fraseDaLista` de
+  `regras/automacao/frases.ts`), a lista dos eventos, "Ligar a um evento", "Quem aciona" à vista e "Mais opções" fechado.
+- As peças moram em `components/aoAcionar/`: `LinhaDoEfeito.tsx` (o verbo que alterna, o número com − e +, o "⋯"),
+  `OpcoesDoAcionavel.tsx`, `ligarAoEvento.ts` (o clique armado acha o alvo pelo teste de clique do editor) e
+  `LigarAoEventoNoMapa.tsx` (o aviso e o menu de frases junto do alvo, num portal no `body`; montado em
+  `doApp/telaDoEditor.tsx`). Os textos ficam em `rotulosDoAoAcionar.ts`.
+- Só edita (`stores/mapa/fatiaDaAutomacao.ts`, um passo do Ctrl+Z por mudança). Nada aplica efeito no mapa: o
+  "Acionar agora" e o toque do jogador são da fatia (e). Jornada: `e2e/task-jornada-ligar-alavanca.spec.ts` (4 cliques).

@@ -1,0 +1,169 @@
+/*
+ * "AO ACIONAR" (automação dos acionáveis, fatia d1, 19/12/2026): a ficha da alavanca, o aviso sobre o mapa e o menu
+ * junto do alvo. Tokens do Grimório; o que anima é só o que dá retorno: o menu nasce do ponto clicado (150 ms, ease-out
+ * forte), o aviso desce 6 px e a linha nova do evento aparece. Trocar o verbo não anima (é coisa de toda hora).
+ */
+
+.lb-ao-acionar { display: flex; flex-direction: column; gap: 10px; }
+
+/* A frase pronta é a primeira coisa que o olho lê: a fonte da ficha, um pouco maior, com o gesto em latão. */
+.lb-ao-acionar__frase {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--lb-radius-md);
+  background: var(--lb-gr-campo);
+  border: 1px solid var(--lb-gr-filete);
+  color: var(--lb-color-parchment);
+  font-size: var(--lb-font-size-md);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.lb-ao-acionar__dica { margin: 0; color: var(--lb-color-parchment-faint); font-size: var(--lb-font-size-sm); }
+
+/* ---- a lista de eventos */
+.lb-ao-acionar__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.lb-ao-acionar__efeito {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 8px;
+  border-radius: var(--lb-radius-md);
+  border: 1px solid var(--lb-gr-filete);
+  transition: opacity var(--lb-motion-fast) ease;
+
+  @starting-style { opacity: 0; }
+}
+.lb-ao-acionar__efeito[data-desligado] .lb-ao-acionar__texto { color: var(--lb-color-parchment-faint); text-decoration: line-through; text-decoration-color: var(--lb-gr-filete-forte); }
+.lb-ao-acionar__liga { width: 18px; height: 18px; margin: 0; accent-color: var(--lb-color-brass-bright); cursor: pointer; }
+.lb-ao-acionar__texto { min-width: 0; font-size: var(--lb-font-size-md); line-height: 1.35; overflow-wrap: anywhere; }
+
+/* O verbo é um botão que alterna: parece texto em latão, sublinhado pontilhado, e afunda ao apertar. */
+.lb-ao-acionar__verbo {
+  display: inline;
+  padding: 1px 3px;
+  margin: 0 -3px;
+  border: 0;
+  border-radius: var(--lb-radius-sm);
+  background: transparent;
+  color: var(--lb-color-brass-bright);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: background-color var(--lb-motion-fast) ease, transform var(--lb-motion-fast) var(--lb-gr-ease-out);
+}
+.lb-ao-acionar__verbo:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  .lb-ao-acionar__verbo:hover { background: var(--lb-gr-hover); }
+}
+
+.lb-ao-acionar__lado { display: flex; align-items: center; gap: 2px; }
+.lb-ao-acionar__lado .gr-bt { min-width: 32px; padding: 0 8px; }
+
+/* O número com − e +, na mesma linha (o relógio, o "até onde", a trava, o atraso). */
+.lb-ao-acionar__numero { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.lb-ao-acionar__numero output { min-width: 44px; text-align: center; }
+
+/* O raro de cada evento ("⋯"): embaixo da linha, separado por um filete. */
+.lb-ao-acionar__raro {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 4px 6px;
+  border-top: 1px dashed var(--lb-gr-filete-forte);
+}
+.lb-ao-acionar__raro .gr-bt--fantasma { align-self: flex-start; }
+
+.lb-ao-acionar__linha { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.lb-ao-acionar__linha > .lb-label { margin: 0; }
+.lb-ao-acionar__linha select { min-width: 0; flex: 1; }
+
+/* ---- Mais opções, fechado por padrão */
+.lb-ao-acionar__mais { border-top: 1px solid var(--lb-gr-filete); padding-top: 8px; }
+.lb-ao-acionar__mais > summary { cursor: pointer; list-style-position: inside; color: var(--lb-color-parchment-dim); font-size: var(--lb-font-size-sm); }
+.lb-ao-acionar__mais > summary b { color: var(--lb-color-parchment); font-weight: 600; }
+.lb-ao-acionar__mais-corpo { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; }
+
+/* ---- o aviso sobre o mapa, enquanto o clique está armado (o mesmo jeito do "Falo com aquele ali") */
+.lb-ligar-aviso {
+  position: absolute;
+  top: var(--lb-space-3);
+  left: 50%;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: var(--lb-space-2);
+  max-width: calc(100% - 2 * var(--lb-space-3));
+  padding: var(--lb-space-1) var(--lb-space-1) var(--lb-space-1) var(--lb-space-3);
+  border: 1px solid var(--lb-gr-filete-latao);
+  border-radius: var(--lb-radius-md);
+  background: var(--lb-gr-cartao-alto);
+  color: var(--lb-color-parchment);
+  box-shadow: var(--lb-shadow-float);
+  translate: -50% 0;
+  transition: opacity 160ms cubic-bezier(0.23, 1, 0.32, 1), translate 160ms cubic-bezier(0.23, 1, 0.32, 1);
+
+  @starting-style {
+    opacity: 0;
+    translate: -50% -6px;
+  }
+}
+
+/* ---- o menu junto do alvo: nasce do ponto clicado */
+.lb-menu-do-alvo {
+  position: fixed;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  min-width: 220px;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 4px;
+  border-radius: var(--lb-radius-md);
+  border: 1px solid var(--lb-gr-filete-latao);
+  background: var(--lb-gr-cartao-alto);
+  color: var(--lb-color-parchment);
+  box-shadow: var(--lb-shadow-float);
+  transition: opacity 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 150ms cubic-bezier(0.23, 1, 0.32, 1);
+
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+.lb-menu-do-alvo__alvo {
+  margin: 0;
+  padding: 4px 8px 6px;
+  color: var(--lb-color-parchment-faint);
+  font-size: var(--lb-font-size-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.lb-menu-do-alvo__item {
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--lb-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--lb-font-size-md);
+  text-align: left;
+  cursor: pointer;
+}
+/* A primeira é a mais provável: um tom mais forte, sem gritar. */
+.lb-menu-do-alvo__item:first-of-type { color: var(--lb-color-brass-bright); font-weight: 600; }
+.lb-menu-do-alvo__item:focus-visible { outline: 2px solid var(--lb-color-brass-bright); outline-offset: -2px; }
+.lb-menu-do-alvo__item:focus { background: var(--lb-gr-hover); }
+@media (hover: hover) and (pointer: fine) {
+  .lb-menu-do-alvo__item:hover { background: var(--lb-gr-hover); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-menu-do-alvo { transition: opacity 150ms ease; }
+  .lb-menu-do-alvo { @starting-style { transform: none; } }
+  .lb-ligar-aviso { transition: opacity 160ms ease; }
+  .lb-ligar-aviso { @starting-style { translate: -50% 0; } }
+}

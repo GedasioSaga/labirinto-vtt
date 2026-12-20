@@ -1,0 +1,106 @@
+/**
+ * Fatia da store do mapa: a EDIÇÃO da automação dos acionáveis (fatia d1, 19/12/2026; plano
+ * `docs/design/mecanicas/automacao-dos-acionaveis/PLANO.md` §4). A lista de efeitos e as opções moram no objeto
+ * (`Prop.automacao`) ou no pino Alavanca (`Pin.automacao`). Cada ação é UM passo do Ctrl+Z do mapa, e a que não muda
+ * nada não gasta passo. Aqui só se edita: rodar a lista é da fatia (e).
+ */
+import type { AutomacaoDoAcionavel, EfeitoDaAutomacao, MapData } from '../../types/map'
+import { EFEITOS_MAX, novaAutomacao, TRAVA_S } from '../../regras/automacao/limites'
+import { limitarNaFaixa } from '../../regras/faixa'
+import type { ContextoDaStore } from './contexto'
+
+/** O acionável da ficha: um objeto (alavanca, válvula, roda, painel, disjuntor) ou o pino Alavanca. */
+export interface AcionavelDoMapa {
+  tipo: 'objeto' | 'pino'
+  id: string
+}
+
+/** As opções do acionável que a ficha muda (a lista e as marcas da regra ficam de fora). */
+export type OpcoesDaAutomacao = Partial<Pick<AutomacaoDoAcionavel, 'quem' | 'soDePerto' | 'deNovo' | 'travaS'>> & {
+  /** `null` tira o "emperrada quando". */
+  emperrada?: AutomacaoDoAcionavel['emperrada'] | null
+}
+
+export interface AcoesDaAutomacao {
+  /** Põe o efeito no fim da lista (cria a automação com os padrões, se faltava). `false` = no teto de 12 ou sem acionável. */
+  adicionarEfeito: (acionavel: AcionavelDoMapa, efeito: EfeitoDaAutomacao) => boolean
+  /** Troca o efeito da posição (o verbo, um número, o atraso). `juntar`: a mesma chave seguida é um passo só. */
+  trocarEfeito: (acionavel: AcionavelDoMapa, indice: number, efeito: EfeitoDaAutomacao, juntar?: string) => void
+  /** Tira o efeito da posição; sem efeito e com as opções de fábrica, a automação sai do mapa. */
+  tirarEfeito: (acionavel: AcionavelDoMapa, indice: number) => void
+  /** Liga ou desliga o efeito sem apagar. */
+  ligarEfeito: (acionavel: AcionavelDoMapa, indice: number, ligado: boolean) => void
+  /** Muda as opções do acionável (quem aciona, só de perto, puxar de novo, trava, emperrada quando). */
+  mudarOpcaoDaAutomacao: (acionavel: AcionavelDoMapa, opcoes: OpcoesDaAutomacao, juntar?: string) => void
+}
+
+/** A automação do acionável no mapa (ausente = nenhuma ainda). O pino só conta se for Alavanca. */
+export function automacaoDe(map: MapData, acionavel: AcionavelDoMapa): AutomacaoDoAcionavel | undefined {
+  if (acionavel.tipo === 'objeto') return map.props.find((p) => p.id === acionavel.id)?.automacao
+  const pino = map.pins.find((p) => p.id === acionavel.id)
+  return pino?.kind === 'alavanca' ? pino.automacao : undefined
+}
+
+function existe(map: MapData, acionavel: AcionavelDoMapa): boolean {
+  return acionavel.tipo === 'objeto' ? map.props.some((p) => p.id === acionavel.id) : map.pins.some((p) => p.id === acionavel.id && p.kind === 'alavanca')
+}
+
+/** De fábrica e sem efeito: não vale guardar (o mapa volta a ser o de antes da ligação). */
+function vazia(a: AutomacaoDoAcionavel): boolean {
+  const fabrica = novaAutomacao()
+  return a.efeitos.length === 0 && a.emperrada === undefined && a.puxada === undefined && a.quem === fabrica.quem && a.soDePerto === fabrica.soDePerto && a.deNovo === fabrica.deNovo && a.travaS === fabrica.travaS
+}
+
+/** O mapa com a automação nova no acionável; `undefined` (ou vazia) tira o campo. */
+function comAutomacao(map: MapData, acionavel: AcionavelDoMapa, automacao: AutomacaoDoAcionavel | undefined): MapData {
+  const fica = automacao !== undefined && !vazia(automacao) ? automacao : undefined
+  const trocar = <T extends { id: string; automacao?: AutomacaoDoAcionavel }>(item: T): T => {
+    if (item.id !== acionavel.id) return item
+    const { automacao: _antiga, ...resto } = item
+    return (fica === undefined ? resto : { ...resto, automacao: fica }) as T
+  }
+  return acionavel.tipo === 'objeto' ? { ...map, props: map.props.map(trocar) } : { ...map, pins: map.pins.map(trocar) }
+}
+
+export function criarFatiaDaAutomacao(ctx: ContextoDaStore): AcoesDaAutomacao {
+  const { get, passoSeMudou } = ctx
+  /** Um passo do desfazer que muda a automação do acionável, se ele existe. */
+  const mudar = (acionavel: AcionavelDoMapa, mudanca: (atual: AutomacaoDoAcionavel) => AutomacaoDoAcionavel, juntar?: string) => {
+    if (!existe(get().map, acionavel)) return
+    passoSeMudou((map) => {
+      const atual = automacaoDe(map, acionavel) ?? novaAutomacao()
+      const nova = mudanca(atual)
+      return nova === atual ? map : comAutomacao(map, acionavel, nova)
+    }, juntar)
+  }
+  const noIndice = (atual: AutomacaoDoAcionavel, indice: number, troca: (efeito: EfeitoDaAutomacao) => EfeitoDaAutomacao | null): AutomacaoDoAcionavel => {
+    const efeito = atual.efeitos[indice]
+    if (efeito === undefined) return atual
+    const novo = troca(efeito)
+    if (novo === efeito) return atual
+    return { ...atual, efeitos: novo === null ? atual.efeitos.filter((_, i) => i !== indice) : atual.efeitos.map((e, i) => (i === indice ? novo : e)) }
+  }
+  return {
+    adicionarEfeito: (acionavel, efeito) => {
+      const { map } = get()
+      if (!existe(map, acionavel) || (automacaoDe(map, acionavel)?.efeitos.length ?? 0) >= EFEITOS_MAX) return false
+      mudar(acionavel, (atual) => ({ ...atual, efeitos: [...atual.efeitos, efeito] }))
+      return true
+    },
+    trocarEfeito: (acionavel, indice, efeito, juntar) => mudar(acionavel, (atual) => noIndice(atual, indice, () => efeito), juntar),
+    tirarEfeito: (acionavel, indice) => mudar(acionavel, (atual) => noIndice(atual, indice, () => null)),
+    ligarEfeito: (acionavel, indice, ligado) => mudar(acionavel, (atual) => noIndice(atual, indice, (efeito) => (efeito.ligado === ligado ? efeito : { ...efeito, ligado }))),
+    mudarOpcaoDaAutomacao: (acionavel, opcoes, juntar) =>
+      mudar(
+        acionavel,
+        (atual) => {
+          const { emperrada, travaS, ...resto } = opcoes
+          const nova: AutomacaoDoAcionavel = { ...atual, ...resto, ...(travaS === undefined ? {} : { travaS: limitarNaFaixa(travaS, TRAVA_S) }) }
+          if (emperrada === null) delete nova.emperrada
+          else if (emperrada !== undefined) nova.emperrada = emperrada
+          return nova
+        },
+        juntar,
+      ),
+  }
+}

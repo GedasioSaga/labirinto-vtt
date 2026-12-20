@@ -161,11 +161,12 @@ export function percebemDoArquivo(bruto: unknown): PercebemDoMundo | undefined {
 /** O raio da busca de quem fica presa, em casas: sala maior que isto nunca dá aviso (o "antes" também ficaria preso). */
 const BUSCA_DO_PRESO_CASAS = 40
 
-const salaEm = (map: MapData, piso: number, p: Ponto): Region | undefined =>
+/** A sala com nome sob o ponto, no piso (também a frase da automação, `regras/automacao/nomes.ts`). */
+export const salaEm = (map: MapData, piso: number, p: Ponto): Region | undefined =>
   roomsAt(mapaDoPiso(map, piso).regions, p).find((r) => r.room !== undefined && r.room.name.trim() !== '')
 
-/** As salas dos dois lados da porta, para o mestre saber qual é. */
-function nomeDaPorta(map: MapData, w: Wall): string {
+/** As salas dos dois lados da porta, para o mestre saber qual é (também a frase da automação). */
+export function nomeDaPorta(map: MapData, w: Wall): string {
   const piso = w.piso ?? 0
   const dx = w.x2 - w.x1
   const dy = w.y2 - w.y1

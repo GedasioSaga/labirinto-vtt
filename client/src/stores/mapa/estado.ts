@@ -11,10 +11,11 @@ import type { AcoesDoCanhao } from './fatiaDoCanhao'
 import type { AcoesDasPlataformas } from './fatiaDasPlataformas'
 import type { AcoesDaVista } from './fatiaDaVista'
 import type { AcoesDoInterior } from './fatiaDoInterior'
+import type { AcoesDaAutomacao } from './fatiaDaAutomacao'
 
 /**
  * O estado inteiro da store do mapa (`useMapStore`, `stores/mapStore.ts`), em
  * três partes por assunto: o editor (mapa, desfazer, seleção, ferramentas), as
  * ações dos objetos e as ações da cena.
  */
-export interface MapStoreState extends EstadoDoEditor, AcoesDosObjetos, AcoesDaCena, AcoesDasPocas, AcoesDosRastros, AcoesDaEnchente, AcoesDaVida, AcoesDaGente, AcoesDoGas, AcoesDoCanhao, AcoesDasPlataformas, AcoesDaVista, AcoesDoInterior {}
+export interface MapStoreState extends EstadoDoEditor, AcoesDosObjetos, AcoesDaCena, AcoesDasPocas, AcoesDosRastros, AcoesDaEnchente, AcoesDaVida, AcoesDaGente, AcoesDoGas, AcoesDoCanhao, AcoesDasPlataformas, AcoesDaVista, AcoesDoInterior, AcoesDaAutomacao {}

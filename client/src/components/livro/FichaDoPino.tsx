@@ -44,6 +44,7 @@ import { IconeDoLivro, type NomeDoIcone } from './icones'
 import { PinoLigadoAoPreludio } from './PinoLigadoAoPreludio'
 import { CenarioDoPinoNaFicha } from './CenarioDoPinoNaFicha'
 import { FalasDoPinoNaFicha } from './FalasDoPinoNaFicha'
+import { AoAcionarFicha } from './AoAcionarFicha'
 import { temLigacaoAoPreludio } from '../../lib/falasDoPino'
 import './fichaDoPino.css'
 
@@ -378,6 +379,15 @@ function EssencialDoPino({
       {kind === 'alavanca' && lever !== null && <PinLeverControls {...lever} />}
       {/* O MUNDO QUE MUDA (ideia 8): a alavanca também troca um estado da aventura. */}
       {kind === 'alavanca' && lever !== null && <MudaOMundoFicha alvo={{ tipo: 'pino', id: pinId }} />}
+      {/* AO ACIONAR (automação, fatia d1, 19/12/2026): a lista de eventos que a alavanca roda sozinha. */}
+      {kind === 'alavanca' && lever !== null && (
+        <div role="group" aria-labelledby="lb-pin-ao-acionar">
+          <h3 className="lb-label" id="lb-pin-ao-acionar">
+            Ao acionar
+          </h3>
+          <AoAcionarFicha acionavel={{ tipo: 'pino', id: pinId }} gesto="puxar" />
+        </div>
+      )}
       {/* O rascunho e a prévia de música não passam de um desafio a outro. */}
       {kind === 'minigame' && desafio !== null && <MinigameControls key={desafio.pinId} {...desafio} />}
       {quemVe !== null && <PlayerSecretControls {...quemVe} embutido />}

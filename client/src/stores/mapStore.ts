@@ -49,6 +49,7 @@ import { criarFatiaDaVida } from './mapa/fatiaDaVida'
 import { criarFatiaDaGente } from './mapa/fatiaDaGente'
 import { criarFatiaDoCanhao } from './mapa/fatiaDoCanhao'
 import { criarFatiaDoInterior } from './mapa/fatiaDoInterior'
+import { criarFatiaDaAutomacao } from './mapa/fatiaDaAutomacao'
 import { criarFatiaDosDesenhos } from './mapa/fatiaDosDesenhos'
 import { criarFatiaDosArrastos } from './mapa/fatiaDosArrastos'
 export { selectAlignableUnitCount, selectEndireitarMudaria, selectCorredoresParaAbrir, selectBloqueioParaAbrir, selectMotivoSemCorredor, selectNomeNaPilula, mapChangeCause } from './mapa/seletores'
@@ -58,6 +59,7 @@ export { DOOR_COM_FECHADURA_TEXT } from './mapa/moverFicha'
 export { GROUP_CREATED_TEXT, GROUP_NEEDS_TWO_TEXT, GROUP_UNDONE_TEXT, PORTA_TIRADA_TEXT, UNGROUP_NOTHING_TEXT, DOOR_LENGTH_BY_KIND } from './mapa/textos'
 export { ligarSinalDeGesto, GESTO_EM_CURSO_TEXT, barradoPeloGesto } from './mapa/gesto'
 export { pushPast } from './mapa/historico'
+export { automacaoDe, type AcionavelDoMapa, type OpcoesDaAutomacao } from './mapa/fatiaDaAutomacao'
 export type { AndadoNoArrasto } from './mapa/acoesDaCena'
 export type { MapClipboard } from './mapa/estadoDoEditor'
 
@@ -423,6 +425,7 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     ...criarFatiaDaGente(ctx),
     ...criarFatiaDoCanhao(ctx),
     ...criarFatiaDoInterior(ctx),
+    ...criarFatiaDaAutomacao(ctx),
     commitDragHistory: (before) => set((state) =>
       changedOnlyByPlayer(state.map, before) ? {} : { past: pushPast(state.past, withLaterPlayerChanges(before)), future: [] },
     ),
