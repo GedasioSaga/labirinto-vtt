@@ -497,7 +497,7 @@ export function ehMovelQueBarra(tipo: TipoMobilia | undefined): boolean {
  * editor e o clique (que pega os pratos primeiro) leem esta lista.
  */
 export function ehMovelDeCimaDaMesa(tipo: TipoMobilia | undefined): boolean {
-  return tipo === 'pratos' || tipo === 'pratoDeCarne' || tipo === 'maquinaDeEscrever' || tipo === 'centroDeMesa' || tipo === 'velaNoPires'
+  return tipo === 'pratos' || tipo === 'pratoDeCarne' || tipo === 'maquinaDeEscrever' || tipo === 'centroDeMesa' || tipo === 'velaNoPires' || tipo === 'canecasEJarro'
 }
 
 /**
