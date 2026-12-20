@@ -283,7 +283,22 @@ export function centroDe(a: Sala, c: Colocada): PontoLocal {
   return r === undefined ? { x: 0, y: 0 } : { x: (r.x1 + r.x2) / 2, y: (r.y1 + r.y2) / 2 }
 }
 
-/** S7: o tapete embaixo do grupo, a 1 casa da boca e a 0,5 das paredes, nas duas direções. */
+/**
+ * S7 e a régua do P4 (`encostado.ts`, a do robô dos móveis da planta): o tapete tem em cima pelo menos esta parte da
+ * pegada de um assento do grupo. Só encostar não basta (20/12/2026: na sala de 4 de fundo da planta a esteira da A
+ * tocava 0,05 casa do banco e ficava solta).
+ */
+const GRUPO_EM_CIMA = 0.25
+/** A folga da conta de cima, em casas: o robô mede as pegadas encolhidas 1 pixel de cada lado. */
+const FOLGA_DO_EM_CIMA = 0.05
+
+/** O tapete `r` com pelo menos `GRUPO_EM_CIMA` da pegada `g` em cima (com a folga do robô). */
+function grupoEmCima(r: Ret, g: Ret): boolean {
+  const comum = Math.max(0, Math.min(r.x2, g.x2) - Math.max(r.x1, g.x1) - FOLGA_DO_EM_CIMA) * Math.max(0, Math.min(r.y2, g.y2) - Math.max(r.y1, g.y1) - FOLGA_DO_EM_CIMA)
+  return comum >= GRUPO_EM_CIMA * (g.x2 - g.x1) * (g.y2 - g.y1)
+}
+
+/** S7: o tapete embaixo do grupo (com 1/4 de um assento em cima), a 1 casa da boca e a 0,5 das paredes, nas duas direções. */
 export function tapeteSobOGrupo(a: Sala): void {
   const f = a.foco
   const tapete = a.nomes.tapete
@@ -293,7 +308,7 @@ export function tapeteSobOGrupo(a: Sala): void {
     const { w, h } = pegadaLocal(a.s, tapete.tipo, costas)
     for (let y1 = f.frente + TAPETE_DA_BOCA; y1 + h <= a.limite.y2 - TAPETE_DA_PAREDE + 1e-6; y1 += 0.25) {
       const r: Ret = { x1: f.x - w / 2, y1, x2: f.x + w / 2, y2: y1 + h }
-      if (r.x1 < a.limite.x1 + TAPETE_DA_PAREDE || r.x2 > a.limite.x2 - TAPETE_DA_PAREDE || !grupo.some((g) => sobrepoe(r, g))) continue
+      if (r.x1 < a.limite.x1 + TAPETE_DA_PAREDE || r.x2 > a.limite.x2 - TAPETE_DA_PAREDE || !grupo.some((g) => grupoEmCima(r, g))) continue
       // Só embaixo do grupo: nenhuma outra pegada.
       if (a.s.e.colocadas.some((c) => !c.chao && !a.grupo.has(c) && a.pegadas.has(c) && sobrepoe(r, a.pegadas.get(c) ?? r))) continue
       if (porExato(a, tapete.peca, tapete.tipo, { x: f.x, y: y1 + h / 2 }, costas, { sob: (c) => a.grupo.has(c) }) !== null) return
