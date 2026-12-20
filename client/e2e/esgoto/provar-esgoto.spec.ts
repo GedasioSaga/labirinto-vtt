@@ -18,6 +18,8 @@ import { alavancasVoltam, analisar, CENARIOS, caminhosSeparados, grafoDeSalas, p
 import { ligacoesAMao, LINHA_LESTE, LINHA_OESTE, lugaresDePista, provarLinha, rochaNaCaixa } from './provasDaT2'
 import { colaIncompleta, LINHA_NORTE, LINHA_SUL, LINHAS_DO_ESGOTO, nomesProibidos, PARTE_2_T3, PECAS_DA_T3, PISTAS_DO_PORTICO, PORTAS_DA_T3, provarFinal, provarPortico } from './provasDaT3'
 import { contarT3c, META_DE_FECHADURAS, META_DE_PUZZLES, voltasDaT3c } from './provasDaT3c'
+import { TITULOS_DA_COLA_DA_T3D } from './pecasDaT3d'
+import { contarT3d, maosPorSetor, META_DE_DESAFIOS, META_DE_SELOS, provarT3d, TETO_DE_MAOS } from './provasDaT3d'
 import { rotaDoTri } from './rota'
 import { CODIGO_DO_COFRE } from './t2'
 import { calcularPiso, duracao, tabelaDoPiso } from './piso-de-tempo'
@@ -385,4 +387,40 @@ test('T3c: puzzles de tela e fechaduras, por setor e por tipo, nomes, painéis, 
   // A volta de cada porta (o jeito sem resolver), só no log: a cola diz qual vale.
   const estadosDaT3c = (JSON.parse(ler('grande/adventure.json')) as { estados: Estado[] }).estados // o adventure.json é gerado pelo montar.ts, com estados sempre
   for (const linha of voltasDaT3c(mapa, estadosDaT3c)) console.log(`[T3c volta] ${linha}`)
+})
+
+// T3d (plano 10, seções 4 e 6): os 12 selos, o cofre dos selos, os 6 desafios opcionais e o segundo caminho. Nasce
+// vermelho no mapa da T3c (nenhum selo, nenhum desafio); a busca só roda com as peças no mapa.
+test('T3d: selos, cofre dos selos, desafios opcionais, segundo caminho, texto, mãos e cola', () => {
+  test.setTimeout(1_200_000)
+  const mapa = deserializeMap(ler('grande/map.json'))
+  const t3d = contarT3d(mapa)
+  for (const linha of t3d.linhas) console.log(`[T3d] ${linha}`)
+  for (const falha of t3d.falhas) console.log(`[T3d] FALTA ${falha}`)
+  console.log(`[T3d] selos ${t3d.selos} (meta ${META_DE_SELOS}); desafios ${t3d.desafios} (meta ${META_DE_DESAFIOS})`)
+  expect.soft(t3d.selos, 'os 12 selos da coleção').toBe(META_DE_SELOS)
+  expect.soft(t3d.desafios, 'os 6 desafios opcionais').toBe(META_DE_DESAFIOS)
+  expect.soft(t3d.falhas).toEqual([])
+  const palavras = contarPalavras(mapa)
+  console.log(`[T3d] ${mapa.pins.length} pinos, ${palavras.total} palavras (teto ${TETO_DO_MAPA}); acima de ${TETO_POR_PINO}: ${palavras.acima.join(', ') || 'nenhum'}`)
+  expect.soft(palavras.total).toBeLessThanOrEqual(TETO_DO_MAPA)
+  expect.soft(palavras.acima).toEqual([])
+  expect.soft(nomesProibidos(mapa)).toEqual([])
+  // (i) as ligações à mão: o Rio de Baixo ganha a câmara que enche [A]; o Mercado, a chave-mestra.
+  for (const { setor, maos, opcionais } of maosPorSetor(mapa)) {
+    console.log(`[T3d mãos] ${setor}: ${maos.length}: ${maos.join('; ') || 'nenhuma'}${opcionais.length > 0 ? `; opcional [A]: ${opcionais.join('; ')}` : ''}`)
+    if (setor === 'r' || setor === 'm') expect.soft(maos.length, `(i) ${setor}: até ${TETO_DE_MAOS} ligações à mão`).toBeLessThanOrEqual(TETO_DE_MAOS)
+  }
+  const cola = colaIncompleta(ler('grande/cola-do-mestre.md'), TITULOS_DA_COLA_DA_T3D)
+  console.log(`[T3d] cola: ${TITULOS_DA_COLA_DA_T3D.length} seções; faltas: ${cola.join('; ') || 'nenhuma'}`)
+  expect.soft(cola).toEqual([])
+  if (t3d.selos === 0 || t3d.desafios === 0) {
+    console.log('[T3d] sem as peças no mapa: a busca não roda')
+    return
+  }
+  const estados = (JSON.parse(ler('grande/adventure.json')) as { estados: Estado[] }).estados // o adventure.json é gerado pelo montar.ts, com estados sempre
+  const prova = provarT3d(mapa, estados)
+  for (const linha of prova.linhas) console.log(`[T3d busca] ${linha}`)
+  for (const falha of prova.falhas) console.log(`[T3d busca] FALHA ${falha}`)
+  expect.soft(prova.falhas).toEqual([])
 })
