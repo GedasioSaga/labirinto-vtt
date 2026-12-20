@@ -21,7 +21,9 @@ import { COMO_JOGAR, lerGesto } from './gestos'
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
-const GRANDE = resolve(AQUI, '../../../../docs/design/esgoto-grande/grande')
+/** O mapa do aceite; `LAB_ARREIO_PASTA` aponta uma cópia congelada (a mesma variável do `jogar.spec.ts`). */
+const DO_REPO = resolve(AQUI, '../../../../docs/design/esgoto-grande/grande')
+const GRANDE = process.env.LAB_ARREIO_PASTA ?? DO_REPO
 const TEMP = (process.env.TEMP ?? process.env.TMP ?? '.').replace(/[\\/]+$/, '')
 
 /** O texto do jeito que se compara: minúsculo, sem marcação, só letras e números separados por um espaço. */
@@ -51,7 +53,8 @@ function textosDoJogo(valor: unknown, saida: string[]): string[] {
 function segredos(): string[] {
   const jogo = new Set<string>()
   for (const arquivo of ['map.json', 'adventure.json']) for (const t of textosDoJogo(JSON.parse(readFileSync(resolve(GRANDE, arquivo), 'utf8')), [])) for (const s of trechos(t)) jogo.add(s)
-  const solucao = new Set([...trechos(readFileSync(resolve(GRANDE, 'cola-do-mestre.md'), 'utf8')), ...trechos(readFileSync(resolve(GRANDE, 'roteiro.md'), 'utf8'))])
+  // A cola e o roteiro vêm sempre do repo: a cópia congelada leva só o map.json e o adventure.json.
+  const solucao = new Set([...trechos(readFileSync(resolve(DO_REPO, 'cola-do-mestre.md'), 'utf8')), ...trechos(readFileSync(resolve(DO_REPO, 'roteiro.md'), 'utf8'))])
   return [...solucao].filter((s) => !jogo.has(s))
 }
 
@@ -117,9 +120,13 @@ test('(i) e (ii): no esgoto grande, 10 gestos imprimem, gravam 10 linhas e nada 
 
   const linhas = readFileSync(registro, 'utf8').split('\n').filter((l) => l.trim() !== '')
   expect(linhas.length, '(i) 10 gestos, 10 linhas de registro').toBe(10)
-  const passos = linhas.map((l) => JSON.parse(l) as { n: number; gesto: string; casasTotal: number; visto: number }) // a linha que o arreio gravou
+  const passos = linhas.map((l) => JSON.parse(l) as { n: number; gesto: string; casasTotal: number; visto: number; robo: string[]; mestre: string }) // a linha que o arreio gravou
   expect(passos.map((p) => p.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
   expect(passos[9].visto, 'a parte do mapa vista cresce acima de 0').toBeGreaterThan(0)
+  // O que a 1ª rodada cega não teve: casas andadas, o robô dizendo o que viu e o mestre no ar em todo gesto.
+  expect(passos[9].casasTotal, 'ela sai da casa inicial').toBeGreaterThan(0)
+  expect(passos.every((p) => p.robo.length > 0), 'o robô registra o que atendeu (ou "sem pedido")').toBe(true)
+  expect(passos.every((p) => p.mestre === 'no ar'), 'o mestre respondeu o gesto todo').toBe(true)
   expect(saidas.every((s) => s.trim().length > 0), 'cada gesto imprime').toBe(true)
   expect(vazamentos(saidas.join('\n')), '(ii) nenhuma frase da cola ou do roteiro, nenhum id interno').toEqual([])
   await arreio.fechar()
@@ -172,5 +179,24 @@ test('(iii): a porta trancada e a válvula emperrada recusam com a frase, sem o 
   console.log(`> puxar ${valvula}\n${naValvula}`)
   expect(naValvula).toContain(FRASE_DA_SALA)
   for (const interno of ['stuck', 'locked', 'Parado', 'estado-esgoto', 'porta-trancada', 'valvula-presa', 'emperrada']) expect(`${naPorta}\n${naValvula}`, `sem "${interno}"`).not.toContain(interno)
+
+  // A 1ª rodada cega (20/12, 03:31) não deu um passo e o arreio só dizia "não dá para seguir por aí": o passo barrado
+  // traz a frase do host, e o gesto que não muda nada não repete a vista inteira.
+  const naParede = await arreio.executar('andar norte 9')
+  console.log(`> andar norte 9\n${naParede}`)
+  expect(naParede).toMatch(/Parede no caminho|Fora do chão|Fora do mapa/)
+  expect(naParede).not.toContain('não dá para seguir por aí')
+  const deNovo = await arreio.executar(`abrir ${porta}`)
+  console.log(`> abrir ${porta} (de novo)\n${deNovo}`)
+  expect(deNovo).toContain('Nada mudou')
+  expect(deNovo, 'sem a vista repetida').not.toContain('Portas:')
+
+  // O mestre fora do ar: o gesto diz que a mesa caiu, em vez de fingir que a parede barrou.
+  await mestre.close()
+  const semMestre = await arreio.executar('andar sul 1')
+  console.log(`> andar sul 1 (sem mestre)\n${semMestre}`)
+  expect(semMestre).toContain('A MESA CAIU')
+  const ultima = readFileSync(registro, 'utf8').trim().split('\n').at(-1) ?? ''
+  expect(JSON.parse(ultima) as { mestre: string }, 'o registro marca a queda').toMatchObject({ mestre: expect.stringContaining('caiu') }) // a linha que o arreio gravou
   await arreio.fechar()
 })

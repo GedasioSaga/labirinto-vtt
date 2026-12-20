@@ -2,7 +2,14 @@
  * O JOGADOR-LEITOR AO VIVO (plano 10 do esgoto, seção 7): abre o esgoto grande no arreio (`arreio.ts`) e fica ouvindo
  * gestos de texto em http://127.0.0.1:<porta>/, um por chamada, em fila. A resposta é só o que a ficha recebeu.
  *
- *   cd client; $env:PW_WORKERS='1'; $env:LAB_JOGADOR_LEITOR='1'; npx playwright test e2e/esgoto/jogador-leitor/jogar.spec.ts
+ *   cd client; $env:LAB_PORTA='1472'; $env:PW_WORKERS='1'; $env:LAB_JOGADOR_LEITOR='1'
+ *   rtk proxy npx playwright test e2e/esgoto/jogador-leitor/jogar.spec.ts --reporter=line
+ *
+ * O `rtk proxy` é obrigatório: sem ele o rtk troca o reporter por json e a linha "[jogador-leitor] pronto" nunca
+ * aparece no log. `LAB_PORTA` dá ao vite uma porta própria (a 1420 costuma estar com outro teste); `LAB_ARREIO_PASTA`
+ * aponta uma cópia congelada do mapa. Se o log não estiver à mão, "pronto" = a porta 4791 responder ao GET.
+ * Se a página do mestre cair (fechada, travada, fora da mesa), cada gesto devolve "A MESA CAIU: <motivo>", o registro
+ * grava `mestre: "caiu: …"` e o console avisa; nada do que vier depois disso vale como jogo.
  *
  * Quando o console disser "pronto", em outro terminal:
  *   curl.exe -s http://127.0.0.1:4791/                                (COMO JOGAR e a primeira vista)

@@ -7,6 +7,7 @@
 import { applyViewPatch, type PlayerViewContent, type ViewPatch } from '../../../src/net/viewPatch'
 import { parseObjetoHostMessage, textoDaRecusaDoObjeto } from '../../../src/net/protocoloDoObjeto'
 import { parsePuzzleHostMessage, textoDaRecusaDoPuzzle } from '../../../src/net/protocoloDoPuzzle'
+import type { TokenMoveRejection } from '../../../src/lib/moveValidation'
 import { DOOR_NOTICE_TEXT } from '../../../src/player/doorNotice'
 import { leverNoticeText } from '../../../src/player/leverNotice'
 import type { VistaDoPuzzle } from '../../../src/puzzles/tipos'
@@ -74,6 +75,25 @@ const humano = (mobilia: string): string => mobilia.replace(/([a-z])([A-Z0-9])/g
 const NOME_DO_PERIGO: Record<string, string> = { fogo: 'fogo', fumaca: 'fumaça', vapor: 'vapor', agua: 'água' }
 const RECUSA_DO_PEDIDO: Record<string, string> = { pending: 'Seu pedido já está com o mestre', far: 'Chegue mais perto da porta', not_visible: 'Você não vê essa porta daqui', not_locked: 'A porta não está trancada' }
 const RECUSA_DO_PEGAR: Record<string, string> = { pending: 'Seu pedido já está com o mestre', far: 'Chegue mais perto', unavailable: 'Não dá para pegar isso agora' }
+/**
+ * A recusa do passo, nas frases da tela do jogador (`src/player/moveNotice.ts`, `MOVE_NOTICE_TEXT`). Cópia e não import:
+ * aquele módulo puxa a conexão inteira do jogador. O `Record<TokenMoveRejection, …>` faz o tsc cobrar motivo novo aqui.
+ */
+const FRASE_DO_PASSO: Record<TokenMoveRejection, string> = {
+  wall: 'Parede no caminho',
+  outside_floor: 'Fora do chão',
+  not_owner: 'Essa ficha não é sua',
+  locked: 'O mestre segurou sua ficha',
+  congelado: 'Congelado pelo mestre',
+  outside_map: 'Fora do mapa',
+  unknown_token: 'Essa ficha não está mais aqui',
+  occupied: 'Lugar ocupado',
+  agua: 'A água barra a passagem',
+  a_bordo: 'A bordo: desça para andar',
+  objeto: 'Objeto no caminho',
+  abismo: 'Abismo no caminho',
+}
+const MOTIVO_DO_PASSO: Record<string, string> = { ...FRASE_DO_PASSO, paused: 'O mestre pausou a sua cena' }
 const frasePorChave = (tabela: Record<string, string>, chave: string | null): string | null => (chave === null ? null : (Object.entries(tabela).find(([k]) => k === chave)?.[1] ?? null))
 
 /** Quantas linhas de cada lista a vista mostra (as mais perto). */
@@ -87,7 +107,7 @@ export class Vista {
   /** A última mensagem que chegou (ms), para o arreio esperar o fio assentar. */
   ultimaEm = 0
   /** Respostas do passo (`token.move.accepted|rejected`) por `reqId`. */
-  readonly passos = new Map<string, { ok: boolean; x: number; y: number }>()
+  readonly passos = new Map<string, { ok: boolean; x: number; y: number; motivo: string | null }>()
   /** Pinos já lidos (pelo gesto ler): o texto deles aparece na vista daí em diante. */
   readonly lidos = new Set<string>()
   private rev = -1
@@ -135,8 +155,8 @@ export class Vista {
     const reqId = texto(o, 'reqId')
     const x = campo(o, 'x')
     const y = campo(o, 'y')
-    if (tipo === 'token.move.accepted' && reqId !== null && typeof x === 'number' && typeof y === 'number') this.passos.set(reqId, { ok: true, x, y })
-    else if (tipo === 'token.move.rejected' && reqId !== null) this.passos.set(reqId, { ok: false, x: 0, y: 0 })
+    if (tipo === 'token.move.accepted' && reqId !== null && typeof x === 'number' && typeof y === 'number') this.passos.set(reqId, { ok: true, x, y, motivo: null })
+    else if (tipo === 'token.move.rejected' && reqId !== null) this.passos.set(reqId, { ok: false, x: 0, y: 0, motivo: frasePorChave(MOTIVO_DO_PASSO, texto(o, 'reason')) ?? 'o mestre recusou o passo' })
     else if (tipo === 'door.toggle.rejected') this.avisos.push(frasePorChave(DOOR_NOTICE_TEXT, texto(o, 'reason')) ?? 'A porta não se mexe')
     else if (tipo === 'door.request.rejected') this.avisos.push(frasePorChave(RECUSA_DO_PEDIDO, texto(o, 'reason')) ?? 'Não deu para pedir')
     else if (tipo === 'door.request.answer') this.avisos.push(`O mestre respondeu ao pedido da porta${texto(o, 'said') !== null ? `: "${texto(o, 'said')}"` : '.'}`)

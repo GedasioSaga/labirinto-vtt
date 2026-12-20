@@ -29,7 +29,11 @@ const FICHA = 'Lara'
 const ID_DA_FICHA = 'lara'
 const ESPERA = 15_000
 
+/** Quanto o passo espera a resposta do host antes de dizer que o mestre não respondeu. */
+const ESPERA_DO_PASSO_MS = 3_000
+
 const dormir = (ms: number): Promise<void> => new Promise((fim) => setTimeout(fim, ms))
+const primeiraLinha = (erro: unknown): string => (erro instanceof Error ? erro.message.split('\n')[0] : String(erro))
 const palavras = (texto: string): number => texto.split(/\s+/).filter((p) => /[\p{L}\p{N}]/u.test(p)).length
 
 /** O disco do esgoto grande: os arquivos gravados, com a ficha dela (sem ficha de personagem) ao lado da escada do Castelo. */
@@ -112,10 +116,12 @@ export async function abrirArreio(op: OpcoesDoArreio): Promise<Arreio> {
   const arquivoDoMapa = Object.keys(op.disco).find((c) => c.endsWith('/map.json'))
   if (arquivoDoMapa === undefined) throw new Error('o disco não tem map.json')
   const mapa = deserializeMap(op.disco[arquivoDoMapa])
-  op.mestre.setDefaultTimeout(20_000)
+  // O mapa grande leva mais de 20 s para pintar com o vite frio (20/12: "waitForSelector('canvas')" estourou na 1472).
+  op.mestre.setDefaultTimeout(90_000)
   op.mestre.setDefaultNavigationTimeout(180_000)
   const vista = new Vista()
   const rede = await mestreAbreAMesa(op.mestre, { arquivos: op.disco, aventura: op.aventura, codigo: op.codigo, guardaAsGravacoes: false })
+  op.mestre.setDefaultTimeout(20_000)
   rede.sockets = new SocketsComEspia(CLIENTE, vista)
   // A mesa do mapa grande demora a assentar com a máquina ocupada: a jogadora entra depois de uma pausa, e uma vez de
   // novo se a página dela disser "não respondeu" (medido em 20/12, com outros testes rodando; sem o mestre travado).
@@ -138,6 +144,8 @@ export async function abrirArreio(op: OpcoesDoArreio): Promise<Arreio> {
 
 export class Arreio {
   private n = 0
+  /** Por que o mestre saiu do ar (página fechada, travada, sem a mesa); null = no ar. Uma vez caído, fica caído. */
+  private quedaDoMestre: string | null = null
   private casasTotal = 0
   private palavrasTotal = 0
   private reqs = 0
@@ -169,18 +177,42 @@ export class Arreio {
     await fecharAsJogadoras()
   }
 
-  /** A mensagem dela ao mestre, pelo mesmo caminho do socket dela (`lanDeMentira.ts`, `ws.onMessage`). */
+  /**
+   * A mensagem dela ao mestre, pelo mesmo caminho do socket dela (`lanDeMentira.ts`, `ws.onMessage`). A falha não é
+   * mais engolida: na 1ª rodada cega (20/12) o mestre parou de responder e cada gesto saiu como "não dá para seguir".
+   */
   private async enviar(msg: { type: string } & Record<string, unknown>): Promise<void> {
     const texto = JSON.stringify(msg)
     this.rede.pedidos.push(msg.type)
     this.rede.fila = this.rede.fila
-      .then(() =>
-        this.rede.mestre.evaluate(({ c, t }) => {
-          window.__apEmitirTauri?.('net:message', { clientId: c, msg: JSON.parse(t) })
-        }, { c: CLIENTE, t: texto }),
-      )
-      .catch(() => undefined)
+      .then(async () => {
+        const entregou = await this.rede.mestre.evaluate(({ c, t }) => {
+          const emitir = window.__apEmitirTauri
+          if (emitir === undefined) return false
+          emitir('net:message', { clientId: c, msg: JSON.parse(t) })
+          return true
+        }, { c: CLIENTE, t: texto })
+        if (!entregou) this.quedaDoMestre ??= 'a página do mestre perdeu o canal da mesa'
+      })
+      .catch((erro: unknown) => {
+        this.quedaDoMestre ??= primeiraLinha(erro)
+      })
     await this.rede.fila
+  }
+
+  /** O mestre segue no ar? Página aberta, canal da mesa e mapa na tela, em até 5 s (a página travada também é queda). */
+  private async conferirOMestre(): Promise<void> {
+    if (this.quedaDoMestre !== null) return
+    if (this.op.mestre.isClosed()) {
+      this.quedaDoMestre = 'a página do mestre fechou'
+      return
+    }
+    const pulso = this.op.mestre
+      .evaluate(() => typeof window.__apEmitirTauri === 'function' && document.querySelector('canvas') !== null)
+      .catch((erro: unknown) => primeiraLinha(erro))
+    const resposta = await Promise.race([pulso, dormir(5_000).then(() => 'a página do mestre não responde há 5 s')])
+    if (resposta === false) this.quedaDoMestre = 'a página do mestre saiu da mesa (sem o canal ou sem o mapa)'
+    else if (typeof resposta === 'string') this.quedaDoMestre = resposta
   }
 
   /** Espera o fio assentar: nada novo por 350 ms (no máximo `teto`). */
@@ -190,31 +222,34 @@ export class Arreio {
     while (Date.now() - inicio < teto && Date.now() - this.vista.ultimaEm < 350) await dormir(100)
   }
 
-  /** Um passo de uma casa, validado pelo host; true = chegou ao centro pedido. */
-  private async passo(x: number, y: number): Promise<boolean> {
+  /** Um passo de uma casa, validado pelo host; `motivo` null = chegou ao centro pedido. */
+  private async passo(x: number, y: number): Promise<string | null> {
     const eu = this.vista.eu()
-    if (eu === null) return false
+    if (eu === null) return 'sua ficha sumiu da vista'
     this.reqs += 1
     const reqId = `leitor-${this.reqs}`
     await this.enviar({ type: 'token.move', reqId, tokenId: eu.id, x, y })
-    for (let i = 0; i < 60; i += 1) {
+    if (this.quedaDoMestre !== null) return 'o mestre não recebeu o passo'
+    for (let i = 0; i < ESPERA_DO_PASSO_MS / 50; i += 1) {
       const r = this.vista.passos.get(reqId)
       if (r !== undefined) {
         this.vista.passos.delete(reqId)
-        return r.ok && Math.abs(r.x - x) < 1 && Math.abs(r.y - y) < 1
+        if (!r.ok) return r.motivo ?? 'o mestre recusou o passo'
+        return Math.abs(r.x - x) < 1 && Math.abs(r.y - y) < 1 ? null : 'parou antes, onde o mestre deixou'
       }
       await dormir(50)
     }
-    return false
+    return `o mestre não respondeu ao passo em ${ESPERA_DO_PASSO_MS / 1000} s`
   }
 
-  private async andarPelos(pontos: { x: number; y: number }[]): Promise<number> {
+  private async andarPelos(pontos: { x: number; y: number }[]): Promise<{ andou: number; motivo: string | null }> {
     let andou = 0
     for (const p of pontos) {
-      if (!(await this.passo(p.x, p.y))) break
+      const motivo = await this.passo(p.x, p.y)
+      if (motivo !== null) return { andou, motivo }
       andou += 1
     }
-    return andou
+    return { andou, motivo: null }
   }
 
   private async noPuzzle(acao: AcaoNoPuzzle): Promise<string | null> {
@@ -231,9 +266,13 @@ export class Arreio {
     this.n += 1
     const casasAntes = this.casasTotal
     const palavrasAntes = this.palavrasTotal
-    const resultado = await this.fazer(gesto)
+    const vistaAntes = this.vista.descrever()
+    await this.conferirOMestre()
+    const caiuAntes = this.quedaDoMestre !== null
+    const resultado = caiuAntes ? '' : await this.fazer(gesto)
     const robo = await this.robo.atender(this.op.mestre, { gesto: textoDoGesto, mochila: (this.vista.eu()?.mochila ?? []).map((m) => m.nome) })
-    await this.assentar()
+    if (!caiuAntes) await this.assentar()
+    const queda = this.quedaDoMestre
     for (const c of this.vista.casasAVista(this.largura)) this.vistas.add(c)
     const avisos = this.vista.tirarAvisos()
     const linha = {
@@ -250,9 +289,19 @@ export class Arreio {
       avisos,
       robo,
       relogioDoRobo: this.robo.relogio,
+      mestre: queda === null ? 'no ar' : `caiu: ${queda}`,
     }
     appendFileSync(this.op.registro, `${JSON.stringify(linha)}\n`)
-    return [resultado, ...avisos, '', this.vista.descrever()].filter((l, i) => i > 0 || l !== '').join('\n')
+    if (queda !== null) {
+      console.log(`[jogador-leitor] A MESA CAIU no gesto ${this.n}: ${queda}`)
+      return `A MESA CAIU: ${queda}. O gesto não chegou ao mestre e nada do que vier daqui vale; avise quem roda o arreio.`
+    }
+    if (gesto.tipo === 'olhar') return this.vista.descrever()
+    if (gesto.tipo === 'mochila' || gesto.tipo === 'ajuda' || gesto.tipo === 'invalido') return [resultado, ...avisos].join('\n')
+    const vistaDepois = this.vista.descrever()
+    // A vista igual não se repete (a 1ª rodada cega recebeu a vista inteira 30 vezes): só o que aconteceu e "Nada mudou".
+    if (vistaDepois === vistaAntes) return [resultado, ...avisos, 'Nada mudou.'].filter((l) => l !== '').join('\n')
+    return [resultado, ...avisos, '', vistaDepois].filter((l, i) => i > 0 || l !== '').join('\n')
   }
 
   private async fazer(gesto: Gesto): Promise<string> {
@@ -267,9 +316,9 @@ export class Arreio {
     if (gesto.tipo === 'andar') {
       const [dx, dy] = PASSO_DA_DIRECAO[gesto.direcao]
       const pontos = Array.from({ length: gesto.casas }, (_, i) => ({ x: (Math.floor(eu.x / g) + dx * (i + 1) + 0.5) * g, y: (Math.floor(eu.y / g) + dy * (i + 1) + 0.5) * g }))
-      const andou = await this.andarPelos(pontos)
+      const { andou, motivo } = await this.andarPelos(pontos)
       this.casasTotal += andou
-      return `Andou ${andou} de ${gesto.casas} ${gesto.casas === 1 ? 'casa' : 'casas'} para ${gesto.direcao}${andou < gesto.casas ? ': não dá para seguir por aí' : ''}.`
+      return `Andou ${andou} de ${gesto.casas} ${gesto.casas === 1 ? 'casa' : 'casas'} para ${gesto.direcao}${motivo === null ? '' : `: ${motivo}`}.`
     }
     if (gesto.tipo === 'encaixar') {
       const vaga = this.vista.puzzle?.mochila[Number(gesto.peca.slice(1)) - 1]
@@ -296,9 +345,9 @@ export class Arreio {
     if (gesto.tipo === 'andarAte') {
       const caminho = caminhoAte(tela.map, eu, alvo)
       if (caminho === null) return `Não achei caminho até ${gesto.alvo} pelo que você já viu.`
-      const andou = await this.andarPelos(caminho)
+      const { andou, motivo } = await this.andarPelos(caminho)
       this.casasTotal += andou
-      return andou === caminho.length ? `Andou ${andou} ${andou === 1 ? 'casa' : 'casas'} até ${gesto.alvo}.` : `Andou ${andou} de ${caminho.length} casas e parou: não dá para seguir por aí.`
+      return motivo === null ? `Andou ${andou} ${andou === 1 ? 'casa' : 'casas'} até ${gesto.alvo}.` : `Andou ${andou} de ${caminho.length} casas e parou: ${motivo}.`
     }
     if (gesto.tipo === 'abrir' || gesto.tipo === 'usarChave' || gesto.tipo === 'forcar') {
       if (alvo.tipo !== 'porta') return `${gesto.alvo} não é porta.`

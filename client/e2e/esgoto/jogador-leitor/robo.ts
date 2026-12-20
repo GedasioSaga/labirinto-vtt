@@ -41,6 +41,7 @@ export class MestreRobo {
 
   /** Responde o que estiver pedindo resposta no mestre; devolve o que fez (para o registro, nunca para a jogadora). */
   async atender(mestre: Page, contexto: ContextoDoRobo): Promise<string[]> {
+    if (mestre.isClosed()) return ['mestre fora do ar']
     const feito: string[] = []
     for (let volta = 0; volta < 4; volta += 1) {
       const antes = feito.length
@@ -63,6 +64,7 @@ export class MestreRobo {
       if (feito.length === antes) break
       await mestre.waitForTimeout(300)
     }
-    return feito
+    // Vazio no registro não distinguia "nada pediu resposta" de "o robô nem olhou" (1ª rodada cega, 20/12).
+    return feito.length > 0 ? feito : ['sem pedido do app']
   }
 }
