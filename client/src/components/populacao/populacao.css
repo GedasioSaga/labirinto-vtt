@@ -69,9 +69,6 @@
 .pop-zona__cab[aria-expanded='true'] .pop-zona__seta svg { transform: rotate(180deg); }
 .pop-zona__corpo { display: flex; flex-direction: column; gap: 12px; padding: 10px 10px 12px; border-top: 1px solid var(--lb-gr-filete); }
 
-.pop-fazem { margin: 0; display: flex; flex-direction: column; gap: 4px; font-size: var(--lb-font-size-md); }
-.pop-fazem small { color: var(--lb-color-parchment-faint); font-size: var(--lb-font-size-xs); }
-
 /* A linha discreta da decisão do número das zonas. */
 .pop-soma { font-style: italic; }
 
@@ -79,6 +76,10 @@
 .pop-vila { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .pop-vila > .gr-campo__rot { margin-right: 2px; }
 .pop-vila > .gr-bt { min-width: 36px; font-variant-numeric: tabular-nums; }
+
+/* A gente da zona (parte 6, fatia b): o bloco abaixo das horas, separado por um filete, e o par do tempo sentado. */
+.pop-gente { display: flex; flex-direction: column; gap: 12px; padding-top: 10px; border-top: 1px dashed var(--lb-gr-filete-forte); }
+.pop-par { display: flex; flex-direction: column; gap: 8px; }
 
 /* A zona com 0 moradores: o aviso em latão, não em vermelho (não é erro, só não há quem ganhe nome). */
 .pop-zona__vazia { margin: 0; color: var(--lb-color-brass-bright); font-size: var(--lb-font-size-sm); }

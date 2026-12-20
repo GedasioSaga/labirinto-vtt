@@ -14,6 +14,7 @@
  */
 import type { Adventure } from '../../lib/adventure'
 import { consultar, esquecer, lembrar, limitarMoradores, memoriaDaSessao, moradoresDasZonasNovas } from '../../regras/populacao/censo'
+import { balancoPreso, lotacaoPresa, sentaPreso, sustoPreso } from '../../regras/populacao/genteDaZona'
 import { PORCENTAGEM_MAXIMA_DA_HORA, type GenteNaHora } from '../../types/mapa/genteDeFundo'
 import { TETO_DE_CIDADES, TETO_DE_ZONAS_DA_CIDADE, type Cidade, type PopulacaoDaCampanha, type Zona } from '../../types/populacao'
 import { HISTORY_CAP } from '../mapa/historico'
@@ -69,6 +70,37 @@ function mesmaHora(a: GenteNaHora, b: GenteNaHora | undefined): boolean {
   return b !== undefined && a.ligada === b.ligada && a.dia === b.dia && a.tarde === b.tarde && a.noite === b.noite
 }
 
+/** Os opcionais da zona que a aba troca direto (a gente da zona, parte 6, fatia b). */
+type OpcionalDaZona = 'fazer' | 'lotacao' | 'ligada' | 'senta' | 'susto' | 'balanco'
+
+/** O valor pedido já preso nos limites; `null` (volta ao de cada sala) e `undefined` (fica) passam como estão. */
+function presoOuNulo<T>(valor: T | null | undefined, prender: (v: T) => T): T | null | undefined {
+  return valor === undefined || valor === null ? valor : prender(valor)
+}
+
+/** A zona com o opcional `campo` trocado: `null` tira o campo, `undefined` deixa; o mesmo valor devolve a mesma zona. */
+function comOpcional<K extends OpcionalDaZona>(zona: Zona, campo: K, valor: Zona[K] | null | undefined): Zona {
+  if (valor === undefined) return zona
+  if (valor === null) {
+    if (zona[campo] === undefined) return zona
+    const sem = { ...zona }
+    delete sem[campo]
+    return sem
+  }
+  // Os objetos (senta, susto, balanço) saem do `genteDaZona.ts` sempre na mesma ordem de chaves: o texto compara.
+  return JSON.stringify(valor) === JSON.stringify(zona[campo]) ? zona : { ...zona, [campo]: valor }
+}
+
+/** A gente da zona: o fazer, a lotação, o liga, o senta, o susto e o balanço, presos como o leitor prende. */
+function comGenteDaZona(zona: Zona, mudanca: MudancaDaZona): Zona {
+  let depois = comOpcional(zona, 'fazer', mudanca.fazer)
+  depois = comOpcional(depois, 'lotacao', presoOuNulo(mudanca.lotacao, lotacaoPresa))
+  depois = comOpcional(depois, 'ligada', mudanca.ligada)
+  depois = comOpcional(depois, 'senta', presoOuNulo(mudanca.senta, sentaPreso))
+  depois = comOpcional(depois, 'susto', presoOuNulo(mudanca.susto, sustoPreso))
+  return comOpcional(depois, 'balanco', presoOuNulo(mudanca.balanco, balancoPreso))
+}
+
 function zonaMudada(zona: Zona, mudanca: MudancaDaZona): Zona {
   let depois = zona
   if (mudanca.nome !== undefined && nomeLimpo(mudanca.nome) !== zona.nome) depois = { ...depois, nome: nomeLimpo(mudanca.nome) }
@@ -81,7 +113,7 @@ function zonaMudada(zona: Zona, mudanca: MudancaDaZona): Zona {
     const porHora = horaPresa(mudanca.porHora)
     if (!mesmaHora(porHora, depois.porHora)) depois = { ...depois, porHora }
   }
-  return depois
+  return comGenteDaZona(depois, mudanca)
 }
 
 /** A cidade com a zona `zonaId` trocada por `mudar(antes)`; a mesma, se a zona não existe ou nada mudou. */

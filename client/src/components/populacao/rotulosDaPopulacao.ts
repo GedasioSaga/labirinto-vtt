@@ -61,6 +61,27 @@ export const ROTULO_DA_VILA_PEQUENA = 'Vila pequena'
 export const LIMITES_DOS_MORADORES = `De ${MORADORES_MIN.toLocaleString('pt-BR')} a ${MORADORES_MAX.toLocaleString('pt-BR')}. Mudar o total não muda as zonas que já existem.`
 export const ZONA_SEM_MORADORES = 'Esta zona tem 0 moradores: ninguém dela pode ganhar nome no censo.'
 
+// A GENTE DA ZONA (parte 6, fatia b): a aba comanda a gente de fundo de todas as salas da zona.
+export const DICA_DA_GENTE_DA_ZONA = 'Vale em todas as salas da zona. Sem mexer, cada sala fica com o dela.'
+export const GENTE_POR_SALA = 'Gente por sala'
+export const CADA_SALA = 'Cada sala'
+export const POR_SALA = 'Por sala'
+export const LOTACAO_DE_CADA_SALA = 'Cada sala com a quantidade dela.'
+export const DICA_DA_ZONA_DESLIGADA = 'Desligada, ninguém anda nas salas da zona. Nada se apaga.'
+export const SO_NESTA_ZONA = 'Vale nesta zona, no lugar do de cada sala.'
+export const VOLTAR_A_CADA_SALA = 'Voltar ao de cada sala'
+export const VEM_DO_USO = '(vem do uso)'
+export const FAZER_SO_DESTA_ZONA = 'O que fazem é só desta zona.'
+export const VOLTAR_AO_DO_USO = 'Voltar ao do uso'
+export const SUSTO_E_BALANCO = 'Susto e balanço'
+/** Abaixo disto a cidade é "a vila": a lotação aparece em número, com os moradores ao lado. */
+export const MORADORES_DA_VILA_ATE = 100
+
+/** "3 por sala na tela (a vila tem 10)": o número de verdade, não o nível mais perto (plano da parte 6, seção 3, item 6). */
+export function textoDaLotacao(lotacao: number, moradoresDaCidade: number): string {
+  return `${lotacao.toLocaleString('pt-BR')} por sala na tela (a vila tem ${moradoresDaCidade.toLocaleString('pt-BR')})`
+}
+
 export const SUB_DA_PAGINA = 'Da campanha: vale em todos os mapas dela. Os jogadores não veem nada daqui.'
 export const SEM_CIDADE = 'Nenhuma cidade ainda. A cidade guarda as zonas e quem o grupo já conheceu pelo nome.'
 export const DICA_DA_SESSAO = 'Sobe 1 a cada "Abrir sala" (o Retomar não sobe). Corrija se abriu uma sala só para testar.'

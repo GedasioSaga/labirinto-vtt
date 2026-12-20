@@ -142,9 +142,10 @@ export function semZonaNaArea(map: MapData, areaId: string): MapData {
 const mapasComZonas = new WeakMap<object, { zonas: ZonasDaCampanha; gente: AreaDeGente[] }>()
 
 /**
- * O mapa que o PASSO da gente lê (`stores/vidaStore.ts`): cada área com zona leva, só nesta cópia, o que fazem e a % por
- * hora que valem agora (`efetivoDaArea`). Nunca vai ao arquivo nem ao Ctrl+Z: o mapa de verdade segue só com o id.
- * Sem área com zona que exista, o MESMO mapa (o passo de sempre). Guardado por `gente` e `zonas`.
+ * O mapa que o PASSO da gente lê (`stores/vidaStore.ts`): cada área com zona leva, só nesta cópia, o que vale agora
+ * (`efetivoDaArea`): o que fazem, a % por hora e, desde a parte 6 (fatia b), a lotação, o liga, o senta, o susto e o
+ * balanço da zona. Nunca vai ao arquivo nem ao Ctrl+Z: o mapa de verdade segue só com o id. Sem área com zona que
+ * exista, o MESMO mapa (o passo de sempre). Guardado por `gente` e `zonas`. O teto dos moradores é da fatia c.
  */
 export function mapaComAsZonas(map: MapData, zonas: ZonasDaCampanha): MapData {
   const gente = map.gente
@@ -153,8 +154,8 @@ export function mapaComAsZonas(map: MapData, zonas: ZonasDaCampanha): MapData {
   if (antes !== undefined && antes.zonas === zonas) return { ...map, gente: antes.gente }
   const efetivas = gente.map((a) => {
     if (a.zona === undefined || !zonas.has(a.zona)) return a
-    const efetivo = efetivoDaArea(a, zonas)
-    return { ...a, fazer: efetivo.fazer, porHora: { ...efetivo.porHora } }
+    const e = efetivoDaArea(a, zonas)
+    return { ...a, quantidade: e.quantidade, ligada: e.ligada, fazer: e.fazer, porHora: { ...e.porHora }, senta: { ...e.senta }, susto: { ...e.susto }, balanco: { ...e.balanco } }
   })
   mapasComZonas.set(gente, { zonas, gente: efetivas })
   return { ...map, gente: efetivas }

@@ -10,7 +10,8 @@
  */
 
 import type { Epoca, PadraoDaZona } from './mapa/epoca'
-import type { FazerDaGente, GenteNaHora } from './mapa/genteDeFundo'
+import type { FazerDaGente, GenteNaHora, SentaDaGente, SustoDaGente } from './mapa/genteDeFundo'
+import type { BalancoDaGente } from './mapa/vida'
 
 /** Os 10 usos da zona (decisão 3). `campo` é a lavoura da vila medieval; `servico`, hospital, escola, delegacia e prefeitura. */
 export const USOS_DA_ZONA = ['moradia', 'comercio', 'porto', 'obra', 'parque', 'industria', 'templo', 'militar', 'campo', 'servico'] as const
@@ -33,6 +34,21 @@ export interface Zona {
   porHora?: GenteNaHora
   /** Quantos moram por casa, no lugar do que o padrão dá. */
   moradoresPorCasa?: { ligado: boolean; valor: number }
+  /*
+   * A GENTE DA ZONA (Cidade viva, parte 6, fatia b): a aba População comanda toda a gente de fundo das salas da zona.
+   * Cada campo troca o da sala (`AreaDeGente`) em todas as salas que apontam para a zona; ausente = o de cada sala, como
+   * antes desta fatia (a zona de antes abre igual). A regra é `regras/populacao/efetivo.ts`; os limites, `genteDaZona.ts`.
+   */
+  /** Gente por sala: quantos figurantes cada sala quer (0 a `QUANTIDADE_MAXIMA_DA_AREA`). Pouca 12, Média 24 e Cheia 40 são atalhos. */
+  lotacao?: number
+  /** Liga e desliga a gente de todas as salas da zona sem apagar nada. */
+  ligada?: boolean
+  /** Senta nas cadeiras: a chance, quantos ao mesmo tempo e o tempo sentado. */
+  senta?: SentaDaGente
+  /** Foge com barulho e volta em `volta` segundos. */
+  susto?: SustoDaGente
+  /** O balanço do corpo ao andar, com a força. */
+  balanco?: BalancoDaGente
 }
 
 /** Uma linha de memória da pessoa: uma por sessão. */

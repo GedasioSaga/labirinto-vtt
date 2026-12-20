@@ -3,7 +3,7 @@
  * repetida que não gasta passo e o total da cidade preso entre 10 e 50.000.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { CidadeNova } from './estadoDaPopulacao'
+import type { CidadeNova, MudancaDaZona } from './estadoDaPopulacao'
 
 vi.mock('@tauri-apps/plugin-fs', () => ({
   writeTextFile: vi.fn(async () => undefined),
@@ -85,6 +85,40 @@ describe('fatiaDaPopulacao (store da aventura)', () => {
     expect(passos()).toBe(antes + 1)
     expect(loja().esquecerPessoa(cidadeId, { zona: zonaId, n: 13 })).toBe(false)
     expect(passos()).toBe(antes + 1)
+  })
+
+  it('cada mudança da gente da zona (fazer, lotação, liga, senta, susto, balanço) é um passo do desfazer; null volta ao de cada sala (parte 6, fatia b)', () => {
+    const cidadeId = criarCidade()
+    const zonaId = loja().criarZona(cidadeId, { nome: 'Porto', uso: 'porto', padrao: 'pobre' })
+    if (zonaId === null) throw new Error('a zona não nasceu')
+    const nasceu = cidade(cidadeId).zonas[0]
+    const zona = () => cidade(cidadeId).zonas[0]
+    const senta = { ligado: true, chance: 30, quantos: 50, minS: 10, maxS: 40 }
+    const mudancas: MudancaDaZona[] = [{ fazer: 'trabalha' }, { lotacao: 3 }, { ligada: false }, { senta }, { susto: { ligado: false, volta: 120 } }, { balanco: { ligado: true, forca: 1.4 } }]
+    for (const mudanca of mudancas) {
+      const antes = passos()
+      expect(loja().editarZona(cidadeId, zonaId, mudanca), JSON.stringify(mudanca)).toBe(true)
+      expect(passos(), `um passo: ${JSON.stringify(mudanca)}`).toBe(antes + 1)
+      expect(loja().editarZona(cidadeId, zonaId, mudanca), 'a mesma mudança de novo não gasta passo').toBe(false)
+      expect(passos()).toBe(antes + 1)
+    }
+    expect(zona()).toMatchObject({ fazer: 'trabalha', lotacao: 3, ligada: false, senta, susto: { ligado: false, volta: 120 }, balanco: { ligado: true, forca: 1.4 } })
+
+    // O arrasto do deslizante (a mesma chave) junta num passo só; o valor fora da faixa fica no limite.
+    const antesDoArrasto = passos()
+    loja().editarZona(cidadeId, zonaId, { balanco: { ligado: true, forca: 1.2 } }, `zona:${zonaId}:balanco`)
+    loja().editarZona(cidadeId, zonaId, { balanco: { ligado: true, forca: 9 } }, `zona:${zonaId}:balanco`)
+    expect(passos()).toBe(antesDoArrasto + 1)
+    expect(zona().balanco).toEqual({ ligado: true, forca: 1.5 })
+    expect(loja().editarZona(cidadeId, zonaId, { lotacao: 999.4 })).toBe(true)
+    expect(zona().lotacao, 'a lotação inteira, no teto da área').toBe(200)
+
+    // null tira o campo: volta ao de cada sala (e ao do uso, no fazer); o desfazer devolve a zona de antes.
+    const cheia = zona()
+    expect(loja().editarZona(cidadeId, zonaId, { fazer: null, lotacao: null, ligada: null, senta: null, susto: null, balanco: null })).toBe(true)
+    expect(zona()).toEqual(nasceu)
+    expect(loja().desfazerPopulacao()).toBe(true)
+    expect(zona()).toBe(cheia)
   })
 
   it('o total da cidade fora da faixa fica em 10 ou 50.000, ao criar e ao mudar (a vila de 10 fica com 10)', () => {

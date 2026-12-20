@@ -222,6 +222,12 @@ function salvarZona(z: Zona): Zona {
   if (z.fazer !== undefined) zona.fazer = z.fazer
   if (z.porHora !== undefined) zona.porHora = { ligada: z.porHora.ligada, dia: z.porHora.dia, tarde: z.porHora.tarde, noite: z.porHora.noite }
   if (z.moradoresPorCasa !== undefined) zona.moradoresPorCasa = { ligado: z.moradoresPorCasa.ligado, valor: z.moradoresPorCasa.valor }
+  // A gente da zona (parte 6, fatia b), campo por campo como o resto.
+  if (z.lotacao !== undefined) zona.lotacao = z.lotacao
+  if (z.ligada !== undefined) zona.ligada = z.ligada
+  if (z.senta !== undefined) zona.senta = { ligado: z.senta.ligado, chance: z.senta.chance, quantos: z.senta.quantos, minS: z.senta.minS, maxS: z.senta.maxS }
+  if (z.susto !== undefined) zona.susto = { ligado: z.susto.ligado, volta: z.susto.volta }
+  if (z.balanco !== undefined) zona.balanco = { ligado: z.balanco.ligado, forca: z.balanco.forca }
   return zona
 }
 

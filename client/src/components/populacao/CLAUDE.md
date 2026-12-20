@@ -20,6 +20,14 @@ protótipo aprovado em `docs/design/imersao/populacao/`).
 - `ListaDasZonas.tsx`: cada zona com uso, padrão, o que fazem, % por hora e os moradores dela; uma aberta por vez para
   editar; a zona nova; a linha "As zonas somam X; a cidade tem Y" quando a soma difere do total (conta na tela, sem
   seletor). A zona com 0 moradores (a vila pequena com muitas zonas) diz "Esta zona tem 0 moradores" no corpo. Exporta `CampoDoNome` (nome que escreve a cada letra com a `chave` da store) e `ApagarComConfirmacao`.
+- `GenteDaZona.tsx` (Cidade viva parte 6, fatia b, 19/12/2026): a aba comanda a gente de fundo de TODAS as salas da
+  zona. `OQueFazemDaZona` (o fazer: lista dos 4, "Voltar ao do uso") fica no lugar do antigo "O que fazem" só leitura;
+  `GenteDaZona` vem depois das horas: "Gente andando" (o liga da zona), "Gente por sala" (Cada sala, Pouca 12, Média 24,
+  Cheia 40 e o número; na cidade de menos de 100, "3 por sala na tela (a vila tem 10)"), "Senta nas cadeiras" (chance,
+  quantos, tempo) e, fechado em "Susto e balanço", o susto com a volta e o balanço com a força. Cada controle mostra o
+  que vale (o da zona ou o de fábrica de cada sala) e grava na zona ao mexer (`editarZona`; o arrasto junta pela `chave`
+  `zona:<id>:<campo>`); "Voltar ao de cada sala" tira o campo (`null`). Os textos são os do cartão da sala
+  (`gente/rotulosDaGente.ts`, um nome só) mais os de `rotulosDaPopulacao.ts`.
 - `CensoDaCidade.tsx`: "5.000 moradores · N com nome" e a lista de quem tem nome. O nome é derivado na hora
   (`pessoaDoCenso`), nunca lido do arquivo; o ofício é o do dia da consulta.
 - `rotulosDaPopulacao.ts`: os nomes dos 10 usos, 3 padrões e 2 épocas e as frases. O fazer e as horas vêm de
@@ -31,6 +39,7 @@ protótipo aprovado em `docs/design/imersao/populacao/`).
 - O desfazer da população é próprio. Com o foco na página (fora de campo de texto), Ctrl+Z e Ctrl+Y são dela: o evento
   para no `onKeyDown` da página, antes do atalho do mapa na janela. No campo de texto, o Ctrl+Z é do campo.
 - O "Achar" fica desligado, com o motivo escrito ("vem com o pincel de zona"), até a B4 dar à zona um lugar no mapa.
-- O "O que fazem" é só leitura: a store ainda não tem ação para trocar o `fazer` da zona.
+- O "O que fazem" muda desde a fatia b da parte 6 (`MudancaDaZona.fazer`). A ficha "Gente de fundo" da sala ainda
+  edita a área e trava o fazer com zona (`components/gente/GenteDaSala.tsx`): a sala vira "Zona: X" na fatia c.
 - Prova: `e2e/task-jornada-aba-populacao.spec.ts` (só cliques; confere o `adventure.json` que o Salvar gravou). Prints:
   `docs/design/cidade-viva/b3-*.png`.

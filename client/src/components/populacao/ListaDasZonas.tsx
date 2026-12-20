@@ -11,6 +11,7 @@ import { CampoSeg } from '../grimorio/CampoSeg'
 import { CampoSel, CampoTexto } from '../grimorio/CampoTexto'
 import { Nota } from '../grimorio/Nota'
 import { ChevronDownIcon } from '../icons'
+import { GenteDaZona, OQueFazemDaZona } from './GenteDaZona'
 import { AVISO_DO_TETO_DE_ZONAS, DICA_DO_USO, NOME_DA_HORA, NOME_DO_FAZER, NOME_DO_PADRAO, NOME_DO_USO, SEM_ZONAS, ZONA_SEM_MORADORES, quantos, textoDaHora, textoDaSoma } from './rotulosDaPopulacao'
 
 const OPCOES_DO_USO = USOS_DA_ZONA.map((uso) => ({ valor: uso, rotulo: NOME_DO_USO[uso] }))
@@ -93,7 +94,10 @@ export function ApagarComConfirmacao({ rotulo, pergunta, onApagar }: { rotulo: s
   )
 }
 
-/** O que a zona vale: uso, padrão, o que fazem e a % por hora, editáveis (menos o fazer, que ainda vem só do uso). */
+/**
+ * O que a zona vale: uso, padrão, o que fazem, a % por hora e, desde a parte 6 (fatia b), a gente das salas dela (a
+ * gente por sala, o liga, o senta, o susto e o balanço, em `GenteDaZona.tsx`), todos editáveis.
+ */
 function CorpoDaZona({ cidade, zona, id }: { cidade: Cidade; zona: Zona; id: string }) {
   const valores = valoresDaZona(zona)
   const hora = valores.porHora
@@ -111,12 +115,7 @@ function CorpoDaZona({ cidade, zona, id }: { cidade: Cidade; zona: Zona; id: str
       <CampoSel rotulo="Uso" opcoes={OPCOES_DO_USO} valor={zona.uso} onChange={(uso) => editar({ uso })} />
       <Nota>{DICA_DO_USO[zona.uso]}</Nota>
       <CampoSeg rotulo="Padrão" opcoes={OPCOES_DO_PADRAO} valor={zona.padrao} onChange={(padrao) => editar({ padrao })} />
-      <p className="pop-fazem">
-        <span className="gr-campo__rot">O que fazem</span>
-        <span>
-          {NOME_DO_FAZER[valores.fazer]} <small>(vem do uso)</small>
-        </span>
-      </p>
+      <OQueFazemDaZona cidade={cidade} zona={zona} />
       <CampoLiga rotulo="Muda com a hora" ajuda="Desligada, a mesma gente o dia todo." ligado={hora.ligada} onChange={(ligada) => editar({ porHora: { ...hora, ligada } })} />
       {hora.ligada &&
         PERIODOS.map((p) => (
@@ -132,6 +131,7 @@ function CorpoDaZona({ cidade, zona, id }: { cidade: Cidade; zona: Zona; id: str
           />
         ))}
       {zona.porHora !== undefined && <Nota ir={{ rotulo: 'Voltar à do uso', onClick: () => editar({ porHora: null }) }}>A % por hora é só desta zona.</Nota>}
+      <GenteDaZona cidade={cidade} zona={zona} />
       <ApagarComConfirmacao
         rotulo="Apagar zona"
         pergunta={`Apagar ${nome}? ${comNome > 0 ? `Leva junto ${quantos(comNome, 'pessoa com nome', 'pessoas com nome')}. ` : ''}Dá para desfazer.`}

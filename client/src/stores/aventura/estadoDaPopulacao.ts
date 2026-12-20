@@ -14,7 +14,8 @@
  * passo. A sessão que sobe ao abrir a sala fica fora dele.
  */
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
-import type { GenteNaHora } from '../../types/mapa/genteDeFundo'
+import type { FazerDaGente, GenteNaHora, SentaDaGente, SustoDaGente } from '../../types/mapa/genteDeFundo'
+import type { BalancoDaGente } from '../../types/mapa/vida'
 import type { PopulacaoDaCampanha, UsoDaZona } from '../../types/populacao'
 import type { EnderecoDaPessoa, ResultadoDaConsulta } from '../../regras/populacao/censo'
 
@@ -59,12 +60,22 @@ export interface ZonaNova {
   padrao: PadraoDaZona
 }
 
-/** O que muda numa zona; ausente = fica. `porHora: null` volta à % do uso. Os moradores nunca mudam aqui. */
+/**
+ * O que muda numa zona; ausente = fica. `porHora: null` volta à % do uso. Os moradores nunca mudam aqui. A gente da
+ * zona (parte 6, fatia b): `fazer: null` volta ao do uso; `lotacao`, `ligada`, `senta`, `susto` e `balanco` em `null`
+ * voltam ao de cada sala. Os números passam pelos limites de `regras/populacao/genteDaZona.ts`.
+ */
 export interface MudancaDaZona {
   nome?: string
   uso?: UsoDaZona
   padrao?: PadraoDaZona
   porHora?: GenteNaHora | null
+  fazer?: FazerDaGente | null
+  lotacao?: number | null
+  ligada?: boolean | null
+  senta?: SentaDaGente | null
+  susto?: SustoDaGente | null
+  balanco?: BalancoDaGente | null
 }
 
 export interface EstadoDaPopulacao {
@@ -82,7 +93,10 @@ export interface EstadoDaPopulacao {
   apagarCidade: (cidadeId: string) => boolean
   /** Cria a zona e devolve o id; `null` = cidade que não existe ou o teto de zonas. */
   criarZona: (cidadeId: string, zona: ZonaNova) => string | null
-  /** Muda o nome, o uso, o padrão ou a % por hora. `false` = zona que não existe ou nada mudou (sem passo). */
+  /**
+   * Muda o nome, o uso, o padrão, a % por hora ou a gente da zona (o fazer, a lotação, o liga, o senta, o susto e o
+   * balanço, parte 6, fatia b). `false` = zona que não existe ou nada mudou (sem passo).
+   */
   editarZona: (cidadeId: string, zonaId: string, mudanca: MudancaDaZona, chave?: string) => boolean
   /** Tira a zona e quem foi consultado nela (o leitor tiraria do mesmo jeito, com aviso). */
   apagarZona: (cidadeId: string, zonaId: string) => boolean

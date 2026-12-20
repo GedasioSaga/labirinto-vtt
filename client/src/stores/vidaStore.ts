@@ -110,6 +110,15 @@ function cenasDaVida(): readonly CenaDaVida[] {
  * Uma mudança de mesa (fora do Ctrl+Z) na cena `sceneId`: a aberta pelo mapa vivo, a de fundo pela aventura. É de
  * fundo (`emFundo`): a tela do editor a recebe como transição do React, sem refazer tudo num bloco a cada tique.
  */
+/**
+ * O mapa que o SUSTO lê (Cidade viva, parte 6, fatia b): a área com zona leva o susto da zona (o liga e a volta), como
+ * no passo da gente (`mapaComAsZonas`). Só leitura: o tiro, o barulho, o alarme e a luta devolvem figurantes e fichas,
+ * nunca o mapa, então a cópia não volta ao arquivo.
+ */
+function mapaDaGente(map: MapData): MapData {
+  return mapaComAsZonas(map, zonasDaCampanha(useAdventureStore.getState().adventure?.populacao))
+}
+
 function mudarNaCena(sceneId: string, transform: (map: MapData) => MapData): void {
   const aventura = useAdventureStore.getState()
   emFundo(() => {
@@ -423,7 +432,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const antes = tiroPendente === null ? get() : { ...get(), ...tiroPendente }
     const daCena = vidaDaCenaCompleta(cena.map.vidaDaCena)
     const visto = ultimoVisto.get(sceneId)
-    const toque = toqueNaCena({ map: cena.map, fichas: antes.fichas, figurantes: antes.gente.get(sceneId) ?? [], alarme: (antes.alarmes ?? get().alarmes).get(sceneId) ?? CENA_CALMA, objeto, por: null, ...(visto === undefined ? {} : { ultimoVisto: visto }), agora: agoraDosNpcs(), ondaId: proximaOnda, avisos: antes.avisos.get(sceneId) ?? SEM_AVISOS, custos: daCena.som, secretaSegura: daCena.secretaSegura, sustoMs: ALARME.sustoDoAlarmeMs, sorte: Math.random })
+    const toque = toqueNaCena({ map: mapaDaGente(cena.map), fichas: antes.fichas, figurantes: antes.gente.get(sceneId) ?? [], alarme: (antes.alarmes ?? get().alarmes).get(sceneId) ?? CENA_CALMA, objeto, por: null, ...(visto === undefined ? {} : { ultimoVisto: visto }), agora: agoraDosNpcs(), ondaId: proximaOnda, avisos: antes.avisos.get(sceneId) ?? SEM_AVISOS, custos: daCena.som, secretaSegura: daCena.secretaSegura, sustoMs: ALARME.sustoDoAlarmeMs, sorte: Math.random })
     if (!toque.tocou) return false
     proximaOnda += 1
     for (const id of toque.figurantesQueFugiram) motorDosNpcs.agenda.cancelar(chaveDoFigurante(sceneId, id))
@@ -454,7 +463,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     if (cena === undefined || ela === undefined || get().lutas.has(sceneId)) return
     const antes = tiroPendente === null ? get() : { ...get(), ...tiroPendente }
     const daCena = vidaDaCenaCompleta(cena.map.vidaDaCena)
-    const r = comecarLuta({ map: cena.map, figurantes: antes.gente.get(sceneId) ?? [], ponto: { x: ela.x, y: ela.y }, piso: pisoDe(ela), agora: agoraDosNpcs(), dentro, custos: daCena.som, secretaSegura: daCena.secretaSegura, sustoMs: ALARME.sustoDoAlarmeMs, sorte: Math.random })
+    const r = comecarLuta({ map: mapaDaGente(cena.map), figurantes: antes.gente.get(sceneId) ?? [], ponto: { x: ela.x, y: ela.y }, piso: pisoDe(ela), agora: agoraDosNpcs(), dentro, custos: daCena.som, secretaSegura: daCena.secretaSegura, sustoMs: ALARME.sustoDoAlarmeMs, sorte: Math.random })
     for (const id of r.figurantesQueFugiram) motorDosNpcs.agenda.cancelar(chaveDoFigurante(sceneId, id))
     const lutas = new Map(get().lutas)
     lutas.set(sceneId, r.luta)
@@ -530,7 +539,10 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const xs = sala.points.map((p) => p.x)
     const ys = sala.points.map((p) => p.y)
     const origem = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 }
-    const depois = assustarGente({ map: cena.map, figurantes, origem, ouviram, agora: agoraDosNpcs(), duracaoMs: sustoDaArea(area).volta * 1000, sorte: Math.random, aosPoucos: true })
+    // Parte 6, fatia b: com zona, o liga e a volta do susto são os da zona.
+    const mapa = mapaDaGente(cena.map)
+    const volta = sustoDaArea(mapa.gente?.find((a) => a.id === areaId) ?? area).volta
+    const depois = assustarGente({ map: mapa, figurantes, origem, ouviram, agora: agoraDosNpcs(), duracaoMs: volta * 1000, sorte: Math.random, aosPoucos: true })
     let correram = 0
     depois.forEach((f, i) => {
       if (f === figurantes[i]) return
@@ -571,7 +583,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const antes = tiroPendente === null ? get() : { ...get(), ...tiroPendente }
     const agora = agoraDosNpcs()
     const tiro = tiroNaCena({
-      map: cena.map,
+      map: mapaDaGente(cena.map),
       figurantes: antes.gente.get(sceneId) ?? [],
       fichas: antes.fichas,
       origem,
@@ -602,7 +614,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const antes = tiroPendente === null ? get() : { ...get(), ...tiroPendente }
     const daCena = vidaDaCenaCompleta(cena.map.vidaDaCena)
     const feito = barulhoNaCena({
-      map: cena.map,
+      map: mapaDaGente(cena.map),
       origem,
       piso: opcoes.piso ?? 0,
       alcance: opcoes.alcance,

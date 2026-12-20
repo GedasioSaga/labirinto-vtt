@@ -164,7 +164,8 @@ export function desenhoDasAreas(mapa: Pick<MapData, 'gente' | 'regions' | 'props
   const desenhos = new Map<string, DesenhoDaArea>()
   for (const area of areas) {
     const efetivo = efetivoDaArea(area, zonas)
-    const forca = forcaDoBalanco(area.balanco)
+    // Parte 6, fatia b: com zona que tem o balanço, a força é a dela (o mesmo número vai ao fio da jogadora).
+    const forca = forcaDoBalanco(efetivo.balanco)
     if (efetivo.lugar !== undefined && efetivo.padrao !== undefined) {
       desenhos.set(area.id, { lugar: efetivo.lugar, forcaDoBalanco: forca, padrao: efetivo.padrao })
       continue

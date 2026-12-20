@@ -16,8 +16,8 @@
  */
 
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
-import type { FazerDaGente, GenteNaHora } from '../../types/mapa/genteDeFundo'
-import type { LugarDaGente } from '../../types/mapa/vida'
+import type { FazerDaGente, GenteNaHora, SentaDaGente, SustoDaGente } from '../../types/mapa/genteDeFundo'
+import type { BalancoDaGente, LugarDaGente } from '../../types/mapa/vida'
 import type { UsoDaZona, Zona } from '../../types/populacao'
 
 /** O que o uso dá a toda zona dele. */
@@ -192,11 +192,23 @@ export interface ValoresDaZona {
   moradoresPorCasa: number
   roupa: TabelaDoPadrao['roupa']
   fachada: FachadaDoPadrao
+  /*
+   * A gente da zona (parte 6, fatia b): sem valor na tabela, porque ausente = o de cada sala (`efetivo.ts` decide). Vêm
+   * como estão na zona.
+   */
+  lotacao: number | undefined
+  ligada: boolean | undefined
+  senta: Readonly<SentaDaGente> | undefined
+  susto: Readonly<SustoDaGente> | undefined
+  balanco: Readonly<BalancoDaGente> | undefined
 }
 
-type ZonaComTrocas = Pick<Zona, 'uso' | 'padrao' | 'fazer' | 'porHora' | 'moradoresPorCasa'>
+type ZonaComTrocas = Pick<Zona, 'uso' | 'padrao' | 'fazer' | 'porHora' | 'moradoresPorCasa' | 'lotacao' | 'ligada' | 'senta' | 'susto' | 'balanco'>
 
-/** Os valores da zona: o fazer, a % por hora e os moradores por casa dela valem só nela; desligado = o do padrão. */
+/**
+ * Os valores da zona: o fazer, a % por hora e os moradores por casa dela valem só nela; desligado = o do padrão. A
+ * gente da zona (lotação, liga, senta, susto, balanço) vem como está: ausente = cada sala com a sua.
+ */
 export function valoresDaZona(zona: ZonaComTrocas): ValoresDaZona {
   const uso = TABELA_DOS_USOS[zona.uso]
   const padrao = TABELA_DOS_PADROES[zona.padrao]
@@ -208,6 +220,11 @@ export function valoresDaZona(zona: ZonaComTrocas): ValoresDaZona {
     moradoresPorCasa: porCasa !== undefined && porCasa.ligado ? porCasa.valor : padrao.moradoresPorCasa,
     roupa: padrao.roupa,
     fachada: padrao.fachada,
+    lotacao: zona.lotacao,
+    ligada: zona.ligada,
+    senta: zona.senta,
+    susto: zona.susto,
+    balanco: zona.balanco,
   }
 }
 

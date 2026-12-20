@@ -3,7 +3,8 @@
  *
  * - `populacaoDoArquivo`: `Adventure.populacao` do `adventure.json`. Ausente continua ausente (a aventura antiga abre e
  *   grava igual). Torto sai com o aviso do campo (o caminho, nunca o valor) e o resto vale: a cidade sem semente sai e as
- *   outras ficam; a zona torta sai e a cidade fica; o consultado de zona que não existe sai.
+ *   outras ficam; a zona torta sai e a cidade fica; o consultado de zona que não existe sai. A gente da zona (parte 6,
+ *   fatia b: lotação, liga, senta, susto, balanço) é opcional e presa por `genteDaZona.ts`; torta, só o campo sai.
  * - `lerCensoDaFicha`: o `Token.censo` (quem chama é `lib/doMapFile/vidaDoArquivo.ts`).
  *
  * LEVE de propósito, como `regras/interior/meusArranjos.ts`: o `lib/adventure.ts` lê daqui, e o jogador importa o
@@ -13,7 +14,8 @@
 import { avisarCampoIgnorado, leitorTolerante } from '../../lib/fio/leitorTolerante'
 import { isRecord } from '../../lib/fio/validar'
 import { EPOCAS, PADROES_DA_ZONA } from '../../types/mapa/epoca'
-import { FAZERES_DA_GENTE, type GenteNaHora, PORCENTAGEM_MAXIMA_DA_HORA } from '../../types/mapa/genteDeFundo'
+import { FAZERES_DA_GENTE, type GenteNaHora, PORCENTAGEM_MAXIMA_DA_HORA, type SentaDaGente, type SustoDaGente } from '../../types/mapa/genteDeFundo'
+import type { BalancoDaGente } from '../../types/mapa/vida'
 import {
   type CensoDaFicha,
   type Cidade,
@@ -35,6 +37,7 @@ import {
   type Zona,
 } from '../../types/populacao'
 import { idBom } from '../vida/diaNoArquivo'
+import { balancoPreso, lotacaoPresa, sentaPreso, sustoPreso } from './genteDaZona'
 
 const ROTA = 'arquivo:aventura'
 const opcionalDaAventura = leitorTolerante(ROTA)
@@ -90,7 +93,48 @@ function lerZona(valor: unknown, onde: string): Zona | null {
     if (isRecord(m) && typeof m.ligado === 'boolean' && inteiroEntre(m.valor, 1, TETO_DE_MORADORES_POR_CASA)) zona.moradoresPorCasa = { ligado: m.ligado, valor: m.valor }
     else avisarCampoIgnorado(ROTA, `${onde}.moradoresPorCasa`)
   }
+  comGenteDaZona(zona, valor, onde)
   return zona
+}
+
+const numero = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+
+/** Um opcional da zona: ausente fica ausente; torto sai com o aviso do caminho, e a zona fica. */
+function opcional<T>(valor: unknown, onde: string, ler: (v: unknown) => T | undefined): T | undefined {
+  if (valor === undefined) return undefined
+  const lido = ler(valor)
+  if (lido === undefined) avisarCampoIgnorado(ROTA, onde)
+  return lido
+}
+
+function lerSenta(v: unknown): SentaDaGente | undefined {
+  if (!isRecord(v) || typeof v.ligado !== 'boolean' || !numero(v.chance) || !numero(v.quantos) || !numero(v.minS) || !numero(v.maxS)) return undefined
+  return sentaPreso({ ligado: v.ligado, chance: v.chance, quantos: v.quantos, minS: v.minS, maxS: v.maxS })
+}
+
+function lerSusto(v: unknown): SustoDaGente | undefined {
+  return isRecord(v) && typeof v.ligado === 'boolean' && numero(v.volta) ? sustoPreso({ ligado: v.ligado, volta: v.volta }) : undefined
+}
+
+function lerBalanco(v: unknown): BalancoDaGente | undefined {
+  return isRecord(v) && typeof v.ligado === 'boolean' && numero(v.forca) ? balancoPreso({ ligado: v.ligado, forca: v.forca }) : undefined
+}
+
+/**
+ * A GENTE DA ZONA (parte 6, fatia b): a lotação, o liga, o senta, o susto e o balanço, presos nas faixas da área de gente
+ * (`genteDaZona.ts`, a mesma conta da store). Ausente = o de cada sala; a zona de antes desta fatia abre igual.
+ */
+function comGenteDaZona(zona: Zona, valor: Record<string, unknown>, onde: string): void {
+  const lotacao = opcional(valor.lotacao, `${onde}.lotacao`, (v) => (numero(v) ? lotacaoPresa(v) : undefined))
+  if (lotacao !== undefined) zona.lotacao = lotacao
+  const ligada = opcional(valor.ligada, `${onde}.ligada`, (v) => (typeof v === 'boolean' ? v : undefined))
+  if (ligada !== undefined) zona.ligada = ligada
+  const senta = opcional(valor.senta, `${onde}.senta`, lerSenta)
+  if (senta !== undefined) zona.senta = senta
+  const susto = opcional(valor.susto, `${onde}.susto`, lerSusto)
+  if (susto !== undefined) zona.susto = susto
+  const balanco = opcional(valor.balanco, `${onde}.balanco`, lerBalanco)
+  if (balanco !== undefined) zona.balanco = balanco
 }
 
 function lerMemorias(valor: unknown): MemoriaDoConsultado[] | null {

@@ -1014,7 +1014,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(gravado).toContain('Viu o navio negro.')
   })
 
-  it('a vila pequena de 10 feita pela store grava pelo app e reabre com 10, não 5.000 (Cidade viva, parte 6, fatia a)', async () => {
+  it('a vila pequena de 10 feita pela store grava pelo app e reabre com 10, não 5.000, com a gente da zona igual (Cidade viva, parte 6, fatias a e b)', async () => {
     esvaziarAMemoria()
     const pasta = `${MAPAS}/adv_vila_pequena`
     const { populacao: _semPopulacao, ...semPopulacao } = AVENTURA_DA_CIDADE
@@ -1026,6 +1026,10 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const porto = loja().criarZona(cidadeId, { nome: 'Porto', uso: 'porto', padrao: 'pobre' })
     if (porto === null) throw new Error('a zona não nasceu')
     expect(loja().consultarPessoa(cidadeId, { zona: porto, n: 9 })).toMatchObject({ ok: true, nova: true })
+    // Parte 6, fatia b: a gente da zona (fazer, lotação, liga, senta, susto, balanço) grava e volta igual.
+    const genteDaZona = { fazer: 'trabalha', lotacao: 3, ligada: false, senta: { ligado: true, chance: 30, quantos: 50, minS: 10, maxS: 40 }, susto: { ligado: false, volta: 120 }, balanco: { ligado: true, forca: 1.4 } } as const
+    expect(loja().editarZona(cidadeId, porto, { ...genteDaZona, senta: { ...genteDaZona.senta }, susto: { ...genteDaZona.susto }, balanco: { ...genteDaZona.balanco } })).toBe(true)
+    expect(loja().adventure?.populacao?.cidades[0]?.zonas[0]).toMatchObject(genteDaZona)
     const antes = loja().adventure?.populacao
     expect(antes?.cidades[0]?.moradores).toBe(10)
     expect(antes?.cidades[0]?.zonas[0]?.moradores, 'a 1ª zona leva a vila inteira').toBe(10)
