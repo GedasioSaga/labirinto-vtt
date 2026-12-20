@@ -350,6 +350,16 @@ export const MATERIAIS_DA_PAREDE: readonly MaterialDoCatalogo[] = [
     descricao: 'Três canos deitados lado a lado, de cobre, de ferro e de aço arroxeado, presos por braçadeiras, com uma válvula de latão aqui e ali.',
     receita: { fiadasAte: [], passo: { porFundura: 0, min: 512, max: 512 }, varia: 0, funde: 1, junta: 0, tremor: 0, bisel: 1.4, luz: 0.1, sombra: 0.22, face: 'rolica', tampaComBisel: true, detalhe: 'nenhum', modulo: 512 / 5 },
   },
+  // A Sebe de folhas (20/12/2026, pedido do dono: "uma parede de folhas"; o desenho A da folha de prova, a sebe aparada, aprovado
+  // por ele; `prova/paredes/materiais/sebe.py` no estúdio). Entra no FIM da lista: a posição do material entra na semente das juntas.
+  // Monta como a de canos: uma peça só por trecho, sem junta nem enfeite (a folha é um grão corrido), a face roliça e a tampa redonda,
+  // para o canto fechar contínuo e meio redondo. Não confundir com o OBJETO `sebe` (móvel de 2 x 0,5 casa): este é a parede.
+  {
+    id: 'sebe',
+    nome: 'Sebe de folhas',
+    descricao: 'Cerca viva aparada, de folha miúda e densa, com o ombro escuro e a borda reta.',
+    receita: { fiadasAte: [], passo: { porFundura: 0, min: 512, max: 512 }, varia: 0, funde: 1, junta: 0, tremor: 0, bisel: 0, luz: 0.22, sombra: 0.32, face: 'rolica', tampaComBisel: false, detalhe: 'nenhum' },
+  },
 ]
 
 /** O material que a ferramenta lembra antes de qualquer escolha. */

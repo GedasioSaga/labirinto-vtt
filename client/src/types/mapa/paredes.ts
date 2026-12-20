@@ -73,6 +73,7 @@ export type MaterialDaParede =
   | 'parede-de-janelas'
   | 'casco-vinho'
   | 'parede-de-canos'
+  | 'sebe'
 
 /** Preferência da PRÓXIMA parede na ferramenta: o traço de hoje ou a textura do material escolhido. Não vai para o mapa. */
 export type AcabamentoDaParede = 'linhas' | 'textura'
