@@ -203,14 +203,16 @@ function lead(token: Token, belt: LiveConveyor): number {
 /**
  * As esteiras do Avançar: cada ficha cujo centro está numa sala com esteira
  * anda (quem vai na frente primeiro). Devolve o chão depois delas e quem andou.
+ * Com `soDaSala`, só anda quem está na esteira DESSA sala (a mais de dentro que
+ * a contém, como sempre: o quarto com esteira própria dentro dela não conta).
  */
-function runConveyors(map: MapData, live: readonly LiveConveyor[], radii: OwnerVisionRadii): { tokens: Token[]; moved: Set<string> } {
+function runConveyors(map: MapData, live: readonly LiveConveyor[], radii: OwnerVisionRadii, soDaSala?: string): { tokens: Token[]; moved: Set<string> } {
   let tokens = [...map.tokens]
   const moved = new Set<string>()
   const riders = map.tokens
     .flatMap((token): { token: Token; belt: LiveConveyor }[] => {
       const belt = conveyorAt(live, { x: token.x, y: token.y })
-      return belt === null ? [] : [{ token, belt }]
+      return belt === null || (soDaSala !== undefined && belt.conveyor.roomId !== soDaSala) ? [] : [{ token, belt }]
     })
     .sort((a, b) => lead(b.token, b.belt) - lead(a.token, a.belt))
   for (const { token, belt } of riders) {
@@ -282,6 +284,35 @@ function imposedMovementOnFloor(map: MapData, radii: OwnerVisionRadii): ImposedM
     return to === undefined ? token : { ...token, x: to.x, y: to.y }
   })
   return { map: { ...map, tokens }, transfers }
+}
+
+/**
+ * UM EMPURRÃO DA ESTEIRA DE UMA SALA SÓ (a automação dos acionáveis, efeito 9,
+ * `regras/automacao/efeitos/esteira.ts`): o mesmo passo do Avançar, mas só
+ * para quem está na esteira desta sala, sem as outras esteiras e sem as
+ * cabines. Em cada piso, como o Avançar. Sala sem esteira, ou ninguém se
+ * mexe: devolve o MESMO mapa.
+ */
+export function advanceRoomConveyor(map: MapData, roomId: string, radii: OwnerVisionRadii = NO_OWNER_RADII): MapData {
+  if (conveyorOfRoom(map, roomId) === null) return map
+  if (!temPisos(map)) return roomConveyorOnFloor(map, roomId, radii)
+  const changed = new Map<string, Token>()
+  for (const piso of new Set(map.tokens.map(pisoDe))) {
+    const floor = mapaDoPiso(map, piso)
+    const next = roomConveyorOnFloor(floor, roomId, radii)
+    if (next === floor) continue
+    for (const token of next.tokens) changed.set(token.id, token)
+  }
+  if (changed.size === 0) return map
+  return { ...map, tokens: map.tokens.map((token) => changed.get(token.id) ?? token) }
+}
+
+/** O empurrão da esteira de uma sala num piso só (`map` é o recorte de um piso, ou o mapa de um piso só). */
+function roomConveyorOnFloor(map: MapData, roomId: string, radii: OwnerVisionRadii): MapData {
+  const live = liveConveyors(map)
+  if (!live.some((belt) => belt.conveyor.roomId === roomId)) return map
+  const belts = runConveyors(map, live, radii, roomId)
+  return belts.moved.size === 0 ? map : { ...map, tokens: belts.tokens }
 }
 
 /** O Avançar leva alguém: nesta cena (esteira, cabine) ou para o par, em outra. */

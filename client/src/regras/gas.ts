@@ -122,7 +122,7 @@ export function casasDoPincel(ponto: { x: number; y: number }, tamanho: number, 
   return casas
 }
 
-/** O gás que cobre o ponto, no andar dado (o último da lista vence), ou `null`. */
+/** O gás LIGADO que cobre o ponto, no andar dado (o último da lista vence), ou `null`. O desligado não cobre nada. */
 export function gasEm(gas: GasDaCena | undefined, ponto: { x: number; y: number }, piso: number): GasPintado | null {
   if (gas === undefined || gas.casa <= 0) return null
   const [cx, cy] = casaDoPonto(ponto, gas.casa)
@@ -130,7 +130,7 @@ export function gasEm(gas: GasDaCena | undefined, ponto: { x: number; y: number 
   const i = cy * gas.colunas + cx
   for (let k = gas.gases.length - 1; k >= 0; k -= 1) {
     const g = gas.gases[k]
-    const doPiso = g === undefined ? undefined : casasDoPiso(g, piso)
+    const doPiso = g === undefined || g.desligado === true ? undefined : casasDoPiso(g, piso)
     if (g !== undefined && doPiso !== undefined && temBit(lerBits(doPiso.bits, gas.colunas * gas.linhas), i)) return g
   }
   return null

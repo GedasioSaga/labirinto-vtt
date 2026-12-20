@@ -50,6 +50,7 @@ function lerGas(valor: unknown): GasPintado | null {
     cor,
     ...(resposta === undefined ? {} : { resposta }),
     ...(valor.secret === true ? { secret: true } : {}),
+    ...(valor.desligado === true ? { desligado: true } : {}),
     casas,
   }
 }

@@ -40,6 +40,12 @@ export interface GasPintado extends PlayerSecret {
   /** `#rrggbb`. */
   cor: string
   resposta?: RespostaProntaDoGas
+  /**
+   * DESLIGADO (a automação dos acionáveis, efeito 8, 19/12/2026: a válvula fecha o gás): as casas ficam pintadas, mas
+   * a entrada não pergunta (`gasEm` o pula) e ele não vai à jogadora (`lib/nevoa/gasParaJogador.ts`). O editor do
+   * mestre segue desenhando. Ausente = ligado: o mapa de antes abre igual.
+   */
+  desligado?: true
   /** Um item por andar com casa pintada; andar sem casa não fica na lista. */
   casas: CasasDoGas[]
 }
