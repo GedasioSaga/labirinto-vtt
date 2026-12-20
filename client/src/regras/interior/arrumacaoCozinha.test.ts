@@ -338,4 +338,89 @@ describe('a arrumação da cozinha (aceite de 20/12/2026)', () => {
     const mensagem = `sem fogo ou água ${sem.length} | ${JSON.stringify(Object.fromEntries(porTipo))} | ${sem.slice(0, 24).join(' | ')}`
     expect(sem, mensagem).toEqual([])
   }, 900_000)
+
+  /*
+   * A 3ª VOLTA (20/12/2026, a folha `cozinha-arrumacao-v2.png`): (a) a D pobre sai espalhada (o cesto, a lixeira e as
+   * panelas longe da linha, perto da porta); (b) a A de 4x4 sai com 3 peças (o piso; o alvo da régua é 4); (c) o banquinho
+   * da B fica longe da boca da lareira; (d) a B de 8x6 enche a parede da porta de peças soltas; (e) o armário da D pobre de
+   * 4x4 não entra na linha. Medido no mundo, nos mesmos casos dos 3 `it` de cima.
+   */
+  it(`${SEMENTES} sementes x 4 cozinhas x 2 épocas x 3 riquezas: a 3ª volta (a linha da D pobre, a A pequena, o banquinho e a parede da porta)`, () => {
+    const conta = { espalhada: 0, semArmarioNaLinha: 0, aPequena: 0, banquetaLonge: 0, paredeDaPortaCheia: 0 }
+    const porCaso = new Map<string, number>()
+    const detalhes: string[] = []
+    const somar = (k: keyof typeof conta, caso: Caso, n = 1): void => {
+      conta[k] += n
+      const chave = `${k} ${caso.w}x${caso.h} ${caso.arranjo.arrumacao ?? 'velho'}`
+      porCaso.set(chave, (porCaso.get(chave) ?? 0) + n)
+      if (detalhes.length < 12) detalhes.push(`${caso.nome} ${k}+${n}`)
+    }
+    for (const caso of casos()) {
+      const { sala, arranjo } = caso
+      const pecas = arranjo.pecas
+      const pol = pecas.map(cantos)
+      const paredes = sala.mapa.walls
+      const naMesa = (k: number): boolean => ehAssento(pecas[k]) && pecas.some((m, j) => MESAS.has(m.tipo) && j !== k && distancia(pol[k], pol[j]) <= NA_MESA + EPS)
+      const fogos = pecas.flatMap((p, k) => (FOGOS.has(p.tipo) ? [k] : []))
+      // O grupo a partir do fogo: cada peça a até `liga` de outra do grupo (`soDe` escolhe quem pode entrar).
+      const grupoDoFogo = (liga: number, soDe: (k: number) => boolean): Set<number> => {
+        const visto = new Set<number>(fogos)
+        const pilha = [...fogos]
+        while (pilha.length > 0) {
+          const a = pilha.pop() ?? -1
+          pecas.forEach((_p, b) => {
+            if (visto.has(b) || !soDe(b) || distancia(pol[a], pol[b]) > liga + EPS) return
+            visto.add(b)
+            pilha.push(b)
+          })
+        }
+        return visto
+      }
+      const dPobre = arranjo.arrumacao === 'bancadaEmLinha' && caso.padrao === 'pobre'
+      if (dPobre && fogos.length > 0) {
+        // (a) as peças de trabalho (fora a mesa e as cadeiras dela) num grupo só com o fogão.
+        const deTrabalho = (k: number): boolean => barra(pecas[k]) && !MESAS.has(pecas[k].tipo) && !naMesa(k)
+        const grupo = grupoDoFogo(JUNTO_DO_GRUPO, deTrabalho)
+        const soltas = pecas.filter((_p, k) => deTrabalho(k) && !grupo.has(k)).length
+        if (soltas > 0) somar('espalhada', caso, soltas)
+        // (e) o armário emendado na linha do fogão e da pia.
+        const linha = grupoDoFogo(EMENDA, (k) => DA_FILA.has(pecas[k].tipo))
+        if (![...linha].some((k) => pecas[k].tipo === 'armario')) somar('semArmarioNaLinha', caso)
+      }
+      // (b) a A de 4x4 no alvo da régua.
+      if (arranjo.arrumacao === 'fogoDeCanto' && caso.w * caso.h === CASAS_DA_A_PEQUENA) {
+        const n = pecas.filter((p) => !ehMovelDeCimaDaMesa(p.tipo) && !NAO_CONTAM.has(p.tipo)).length
+        if (n < ALVO_DA_A_PEQUENA) somar('aPequena', caso)
+      }
+      // (c) o banquinho da A e da B (fora da mesa) perto da boca do fogo.
+      if ((arranjo.arrumacao === 'fogoDeCanto' || arranjo.arrumacao === 'lareiraEMesa') && fogos.length > 0) {
+        const bocas = fogos.map((f) => meioDoLado(pecas[f], frenteDe(pecas[f])))
+        pecas.forEach((p, k) => {
+          if (p.tipo !== 'banqueta' || naMesa(k)) return
+          const c = centroDe(p)
+          if (Math.min(...bocas.map((b) => Math.hypot(b.x - c.x, b.y - c.y))) > PERTO_DA_BOCA + EPS) somar('banquetaLonge', caso)
+        })
+      }
+      // (d) a parede de cada porta com até `NA_PAREDE_DA_PORTA` peças de costas nela.
+      for (const porta of paredes.filter((p) => p.door !== null)) {
+        const deitada = porta.y1 === porta.y2
+        const daLinha = paredes.filter((p) => p.door === null && (deitada ? p.y1 === p.y2 && p.y1 === porta.y1 : p.x1 === p.x2 && p.x1 === porta.x1))
+        const nela = pecas.filter((p) => barra(p) && ateAFace(meioDoLado(p, costasDoDesenho(p)), daLinha) <= COSTAS_NA_PORTA + EPS).length
+        if (nela > NA_PAREDE_DA_PORTA) somar('paredeDaPortaCheia', caso)
+      }
+    }
+    const mensagem = `${JSON.stringify(conta)} | ${JSON.stringify(Object.fromEntries([...porCaso].sort()))} | ${detalhes.join(' | ')}`
+    expect(conta, mensagem).toEqual({ espalhada: 0, semArmarioNaLinha: 0, aPequena: 0, banquetaLonge: 0, paredeDaPortaCheia: 0 })
+  }, 900_000)
 })
+
+/** 3ª volta: as peças de trabalho da D pobre ligadas ao fogão a até isto (de pegada a pegada). */
+const JUNTO_DO_GRUPO = 1
+/** 3ª volta: a A de 4x4 (16 casas) com o alvo da régua pobre (26 por 100 = 4 peças). */
+const CASAS_DA_A_PEQUENA = 16
+const ALVO_DA_A_PEQUENA = 4
+/** 3ª volta: o banquinho (C-16) com o centro a até isto do meio da boca do fogo. */
+const PERTO_DA_BOCA = 2
+/** 3ª volta: as costas a até isto da face da parede da porta; e quantas peças nela, no máximo. */
+const COSTAS_NA_PORTA = 0.3
+const NA_PAREDE_DA_PORTA = 2
