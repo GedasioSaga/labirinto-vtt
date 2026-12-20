@@ -17,6 +17,7 @@ import { alcanceDe, contarPalavras, eixoComPecas, ENGRENAGENS_DA_ETAPA, listasVo
 import { alavancasVoltam, analisar, CENARIOS, caminhosSeparados, grafoDeSalas, pontosPorSala, salasCaras, tabelaDeAlcance, type Estado } from './provas'
 import { ligacoesAMao, LINHA_LESTE, LINHA_OESTE, lugaresDePista, provarLinha, rochaNaCaixa } from './provasDaT2'
 import { colaIncompleta, LINHA_NORTE, LINHA_SUL, LINHAS_DO_ESGOTO, nomesProibidos, PARTE_2_T3, PECAS_DA_T3, PISTAS_DO_PORTICO, PORTAS_DA_T3, provarFinal, provarPortico } from './provasDaT3'
+import { contarT3c, META_DE_FECHADURAS, META_DE_PUZZLES } from './provasDaT3c'
 import { rotaDoTri } from './rota'
 import { CODIGO_DO_COFRE } from './t2'
 import { calcularPiso, duracao, tabelaDoPiso } from './piso-de-tempo'
@@ -358,4 +359,27 @@ test('T3: Rio de Baixo e Obra Velha, Linhas Sul e Norte, o final, o texto, a col
   for (const linha of tabelaDoPiso(piso)) console.log(`[piso T3] ${linha}`)
   console.log(`[piso T3] parte firme ${duracao(piso.firme)}; piso com a régua ${duracao(piso.piso)} (aceite da T3: 3h15)`)
   expect.soft(piso.piso, 'piso impresso de 3h15 ou mais').toBeGreaterThanOrEqual(195)
+})
+
+// T3c (plano 10, seção 6): puzzles de tela e fechaduras nas portas. Só contagem (rápido); o caminho e o piso ficam
+// nos testes acima. Nasce vermelho no mapa da T3 (5 puzzles e 10 fechaduras).
+test('T3c: puzzles de tela e fechaduras, por setor e por tipo, nomes, painéis, texto e cola', () => {
+  const mapa = deserializeMap(ler('grande/map.json'))
+  const t3c = contarT3c(mapa)
+  for (const linha of t3c.linhas) console.log(`[T3c] ${linha}`)
+  console.log(`[T3c] puzzles ${t3c.puzzles} (meta ${META_DE_PUZZLES}); fechaduras ${t3c.fechaduras} (meta ${META_DE_FECHADURAS})`)
+  expect.soft(t3c.puzzles, 'puzzles de tela, fora o eixo').toBeGreaterThanOrEqual(META_DE_PUZZLES)
+  expect.soft(t3c.fechaduras, 'portas com fechadura').toBeGreaterThanOrEqual(META_DE_FECHADURAS)
+  expect.soft(t3c.setoresPobres, '2 ou mais puzzles e 2 ou mais fechaduras por setor').toEqual([])
+  expect.soft(t3c.tiposRepetidos, 'nenhum tipo de puzzle 3 vezes no setor').toEqual([])
+  expect.soft(t3c.nomesRepetidos, 'nomes de puzzle e dicas de porta únicos').toEqual([])
+  expect.soft(t3c.paineisSemPlaca, 'placa ao lado de cada painel de manômetros').toEqual([])
+  const palavras = contarPalavras(mapa)
+  console.log(`[T3c] ${mapa.pins.length} pinos, ${palavras.total} palavras (teto ${TETO_DO_MAPA}); acima de ${TETO_POR_PINO}: ${palavras.acima.join(', ') || 'nenhum'}`)
+  expect.soft(palavras.total).toBeLessThanOrEqual(TETO_DO_MAPA)
+  expect.soft(palavras.acima).toEqual([])
+  expect.soft(nomesProibidos(mapa)).toEqual([])
+  const cola = colaIncompleta(ler('grande/cola-do-mestre.md'), t3c.titulosDaCola)
+  console.log(`[T3c] cola: ${t3c.titulosDaCola.length} seções; faltas: ${cola.join('; ') || 'nenhuma'}`)
+  expect.soft(cola).toEqual([])
 })
