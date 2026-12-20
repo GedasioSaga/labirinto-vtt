@@ -51,10 +51,12 @@ function salasEPassagens(mapa: MapData): MapData {
     [38, 76], [60, 76], [90, 76], // as 3 descidas | margem norte
     [46, 81], [86, 81], // margem | rio (as cabeceiras das 2 pontes)
     [46, 85], [86, 85], // rio | gruta e rio | galeria dos cogumelos
-    [56, 89], [68, 87], [96, 87], // gruta | casa do dreno | galeria | leito
+    [68, 87], [96, 87], // casa do dreno | galeria | leito
     [104, 84], [112, 76], // leito | pátio | escada leste
   ]
   for (const [x, y] of VAOS) m = vao(m, x, y)
+  // Gruta | casa do dreno: porta (a T3c põe nela o puzzle dos espelhos, do lado da gruta).
+  m = porta(m, 'porta-da-casa-do-dreno', 56, 89)
   // A volta ao pátio da eclusa sul: abre só do lado da escada.
   m = porta(m, 'porta-r-4', 112, 63)
   m = abreSoDoLado(m, 'porta-r-4', 112, 65)

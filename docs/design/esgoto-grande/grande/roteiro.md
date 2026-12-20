@@ -42,6 +42,12 @@ Montado das 21h33 às 22h45 (hora do `date`). Só mecânica: personagens e hist�
 38. O final: com a roda na mochila, a jogadora puxa a alavanca da comporta (câmara de junção) e a Grande Comporta fecha; com as 4 trancas soltas, a comporta-mestra esvazia a cisterna e o Tri fica alcançável.
 39. Volta do Rio de Baixo: a escada leste sobe ao pátio da eclusa sul (abre só de lá). A escada da tribuna liga o Mercado à sala da fornalha.
 
+**T3c (20/12): puzzles de tela e fechaduras nas portas.**
+
+40. Porta com selo e "Aviso" ao lado: é um puzzle de tela (9 novos, 14 no mapa). Resolvido, a porta abre sozinha; se a mesa empacar, você abre.
+41. Porta com dica na fechadura (6 novas, 16 no mapa): gazua ou força num teste na mesa. Arrombar na Parte 2 custa +1 no relógio.
+42. Painéis de manômetros e réguas só mostram: a placa ao lado diz o quê. À mão até a T3b.
+
 ## Quanto dura (conta, não medida)
 
 Régua do plano 08: **5 minutos por sala cara** (sala com item, alavanca, válvula, ficha, objeto que muda o mundo ou selo de puzzle), tirada de uma prova só. A rota real de quem joga (`rota.ts`: as 6 engrenagens e a roda da mais perto, o eixo, a partida, a Grande Comporta, as Linhas Oeste e Leste elo por elo, as outras válvulas de tranca, a comporta-mestra e o Tri) dá **1.153 passos, 60 salas e 35 salas caras**: cerca de 2 h 55 pela régua. Ninguém jogou o mapa grande; é conta, não medida (PALPITE, a conferir no próximo teste do dono).

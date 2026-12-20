@@ -13,6 +13,7 @@ import type { MapData, Token } from '../../src/types/map'
 import { CASA } from './geometria'
 import { ESTADOS } from './montar'
 import { TRANCAS } from './t1b'
+import { FECHADURAS_DA_T3C, PREFIXO_DA_T3C } from './t3c'
 
 export type Casa = number // índice y * largura + x
 export interface Grade {
@@ -156,6 +157,10 @@ export const fecharPortas = (ids: string[]): Mudanca => (mapa) => ids.reduce((m,
 export function mapaDoCenario(mapa: MapData, estados: { id: string; atual: string }[], mudancas: Mudanca[]): MapData {
   let m = estados.reduce((acc, e) => aplicarEstadoNoMapa(acc, e.id, e.atual), mapa)
   m = { ...m, walls: m.walls.map((w) => (w.door && !w.door.locked && !w.door.secret && w.door.opensFrom === undefined ? { ...w, door: { ...w.door, open: true } } : w)) }
+  // T3c: puzzle de tela e fechadura nas portas não dependem da água nem do estado; a busca as conta resolvidas (o
+  // tempo delas entra pelo piso, que conta peças).
+  const daT3c = new Set([...FECHADURAS_DA_T3C.map((f) => f.porta), ...(m.desafios ?? []).filter((d) => d.id.startsWith(PREFIXO_DA_T3C)).map((d) => d.portaLigada)])
+  m = { ...m, walls: m.walls.map((w) => (w.door && daT3c.has(w.id) ? { ...w, door: { ...w.door, locked: false, open: true } } : w)) }
   for (const mudar of mudancas) m = mudar(m)
   return m
 }

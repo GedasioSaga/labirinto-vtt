@@ -17,7 +17,7 @@ import { alcanceDe, contarPalavras, eixoComPecas, ENGRENAGENS_DA_ETAPA, listasVo
 import { alavancasVoltam, analisar, CENARIOS, caminhosSeparados, grafoDeSalas, pontosPorSala, salasCaras, tabelaDeAlcance, type Estado } from './provas'
 import { ligacoesAMao, LINHA_LESTE, LINHA_OESTE, lugaresDePista, provarLinha, rochaNaCaixa } from './provasDaT2'
 import { colaIncompleta, LINHA_NORTE, LINHA_SUL, LINHAS_DO_ESGOTO, nomesProibidos, PARTE_2_T3, PECAS_DA_T3, PISTAS_DO_PORTICO, PORTAS_DA_T3, provarFinal, provarPortico } from './provasDaT3'
-import { contarT3c, META_DE_FECHADURAS, META_DE_PUZZLES } from './provasDaT3c'
+import { contarT3c, META_DE_FECHADURAS, META_DE_PUZZLES, voltasDaT3c } from './provasDaT3c'
 import { rotaDoTri } from './rota'
 import { CODIGO_DO_COFRE } from './t2'
 import { calcularPiso, duracao, tabelaDoPiso } from './piso-de-tempo'
@@ -382,4 +382,7 @@ test('T3c: puzzles de tela e fechaduras, por setor e por tipo, nomes, painéis, 
   const cola = colaIncompleta(ler('grande/cola-do-mestre.md'), t3c.titulosDaCola)
   console.log(`[T3c] cola: ${t3c.titulosDaCola.length} seções; faltas: ${cola.join('; ') || 'nenhuma'}`)
   expect.soft(cola).toEqual([])
+  // A volta de cada porta (o jeito sem resolver), só no log: a cola diz qual vale.
+  const estadosDaT3c = (JSON.parse(ler('grande/adventure.json')) as { estados: Estado[] }).estados // o adventure.json é gerado pelo montar.ts, com estados sempre
+  for (const linha of voltasDaT3c(mapa, estadosDaT3c)) console.log(`[T3c volta] ${linha}`)
 })

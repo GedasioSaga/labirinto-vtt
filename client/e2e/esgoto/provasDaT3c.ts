@@ -5,8 +5,10 @@
  */
 import { lerCombinacao } from '../../src/puzzles/combinacao'
 import type { MapData } from '../../src/types/map'
-import { casaDoPonto, gradeDoMapa, type Grade } from './busca'
+import { casaDoPonto, fecharPortas, gradeDoMapa, type Grade } from './busca'
 import { CASA } from './geometria'
+import { analisar, CENARIOS, type Estado } from './provas'
+import { FECHADURAS_DA_T3C, PREFIXO_DA_T3C } from './t3c'
 
 export const META_DE_PUZZLES = 14
 export const META_DE_FECHADURAS = 16
@@ -17,8 +19,6 @@ export const TETO_DO_TIPO_NO_SETOR = 2
 export const SETORES = ['centro', 'm', 'n', 'o', 'e', 'r'] as const
 export type Setor = (typeof SETORES)[number]
 const LETRAS_DO_CENTRO = ['h', 'a', 'b', 'c', 's', 'd']
-/** Prefixo dos ids das peças da T3c (os desafios): a cola tem uma seção com o nome de cada um. */
-export const PREFIXO_DA_T3C = 't3c-'
 /** As seções de grupo da cola: as fechaduras novas e os painéis de manômetros (à mão até a T3b). */
 export const SECOES_DE_GRUPO = ['As fechaduras da T3c', 'Os painéis de manômetros'] as const
 /** Distância máxima (em casas) da placa que diz o que o painel é. */
@@ -67,6 +67,29 @@ export interface ContagemDaT3c {
   nomesRepetidos: string[]
   paineisSemPlaca: string[]
   titulosDaCola: string[]
+}
+
+/**
+ * A volta de cada porta da T3c (o "jeito" sem resolver): com tudo resolvido mas ESTA porta fechada, os passos até os
+ * dois lados dela. Os dois lados alcançáveis = há outro caminho. Só informa (a cola diz o que vale).
+ */
+export function voltasDaT3c(mapa: MapData, estados: Estado[]): string[] {
+  const a = analisar(mapa, estados)
+  const portas = [...(mapa.desafios ?? []).filter((d) => d.id.startsWith(PREFIXO_DA_T3C)).map((d) => d.portaLigada), ...FECHADURAS_DA_T3C.map((f) => f.porta)]
+  return portas
+    .filter((id): id is string => id !== undefined)
+    .map((id) => {
+      const w = mapa.walls.find((x) => x.id === id)
+      if (!w) return `${id}: porta não existe`
+      const comprimento = Math.hypot(w.x2 - w.x1, w.y2 - w.y1)
+      const nx = (-(w.y2 - w.y1) / comprimento) * CASA * 1.5
+      const ny = ((w.x2 - w.x1) / comprimento) * CASA * 1.5
+      const cx = (w.x1 + w.x2) / 2
+      const cy = (w.y1 + w.y2) / 2
+      const { dist } = a.rodar(CENARIOS.tudo, [fecharPortas([id])])
+      const lado = (x: number, y: number): string => `${salaNoPonto(a.grade, x, y) ?? '?'} ${dist[casaDoPonto(a.grade, x, y)]}`
+      return `${id}: sem ela, ${lado(cx + nx, cy + ny)} | ${lado(cx - nx, cy - ny)}`
+    })
 }
 
 function repetidos(nomes: string[]): string[] {

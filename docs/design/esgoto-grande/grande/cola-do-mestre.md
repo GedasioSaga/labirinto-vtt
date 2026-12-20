@@ -170,3 +170,73 @@ Um relógio só, de 8 marcas, **à mão até a T3b**: o cronômetro "Relógio da
 | 8ª marca | o resgate fica mais caro; o Tri não morre (frase do cronômetro: "Oitava marca: o bolsão encheu. O resgate fica mais caro.") |
 
 A válvula vermelha da grade de 9 câmaras (plano 10) não está no mapa: fica de fora da tabela.
+
+## Puzzles de tela e fechaduras nas portas (T3c)
+
+Decisão 1 do plano: o "sim" recomendado (decisão do Claude, 20/12; o dono não respondeu). Cada puzzle é um selo junto da porta, com um aviso ao lado ("Aviso: …") que diz o que abre. A pista é a própria peça à vista. Resolvido, a porta abre sozinha. A falha é o castigo padrão do puzzle no app (não conferi qual é em cada um). Você pode abrir a porta direto, se a mesa empacar.
+
+**Blocos da galeria da cisterna** (blocos deslizantes)
+- **Pede:** abrir a porta da galeria da cisterna para a cisterna de pilares.
+- **Onde:** o selo e o aviso do lado da galeria.
+- **Jeitos:** (1) deslizar os blocos até o encaixe; (2) você abre a porta.
+- **Falha:** o castigo do puzzle; perde tempo. **Volta:** a porta fica aberta.
+
+**Espelhos da câmara de junção** (espelhos)
+- **Pede:** abrir a porta da câmara de junção para a passagem leste (B).
+- **Onde:** o selo e o aviso na câmara de junção.
+- **Jeitos:** (1) virar os espelhos até a luz chegar; (2) dar a volta por outro caminho (a busca acha um); (3) você abre.
+- **Falha:** o castigo do puzzle. **Volta:** a porta fica aberta.
+
+**Bolinha da casa do capataz** (labirinto de bolinha)
+- **Pede:** abrir a porta da casa do capataz para o escritório.
+- **Onde:** o selo e o aviso dentro da casa do capataz.
+- **Jeitos:** (1) levar a bolinha ao buraco; (2) você abre.
+- **Falha:** o castigo do puzzle. **Volta:** a porta fica aberta.
+
+**Canos da porta da enfermaria** (canos giratórios)
+- **Pede:** abrir a porta da praça para a enfermaria.
+- **Onde:** o selo e o aviso na praça da represa seca.
+- **Jeitos:** (1) girar os canos até a água correr; (2) a outra entrada da enfermaria (a busca acha uma); (3) você abre.
+- **Falha:** o castigo do puzzle. **Volta:** a porta fica aberta.
+
+**Fusíveis da sala das réguas** (fusíveis)
+- **Pede:** abrir a porta da sala das réguas para a sala do portão.
+- **Onde:** o selo e o aviso na sala das réguas.
+- **Jeitos:** (1) acender todos os fusíveis; (2) entrar pela galeria (porta com fechadura) ou pelo tanque; (3) você abre.
+- **Falha:** o castigo do puzzle. **Volta:** a porta fica aberta.
+
+**Canos do corredor do carvão** (canos giratórios)
+- **Pede:** abrir a porta do corredor do carvão para a casa das máquinas.
+- **Onde:** o selo e o aviso no corredor do carvão.
+- **Jeitos:** (1) girar os canos; (2) dar a volta por outro caminho (a busca acha um); (3) você abre.
+- **Falha:** o castigo do puzzle. **Volta:** a porta fica aberta.
+
+**Blocos do canal do resfriamento** (blocos deslizantes)
+- **Pede:** abrir a porta do resfriamento para a sala do desvio.
+- **Onde:** o selo e o aviso na sala do canal do resfriamento.
+- **Jeitos:** (1) deslizar os blocos; (2) dar a volta por outro caminho (a busca acha um); (3) você abre.
+- **Falha:** o castigo do puzzle. **Volta:** a porta fica aberta.
+
+**Fusíveis da galeria das Eclusas** (fusíveis)
+- **Pede:** abrir a porta da galeria das Eclusas para a sala do relógio de pressão.
+- **Onde:** o selo e o aviso na galeria das Eclusas.
+- **Jeitos:** (1) acender todos os fusíveis; (2) dar a volta por outro caminho (a busca acha um); (3) você abre.
+- **Falha:** o castigo do puzzle. **Volta:** a porta fica aberta.
+
+**Espelhos da porta da casa do dreno** (espelhos)
+- **Pede:** abrir a porta da gruta dos esporos para a casa da comporta do dreno.
+- **Onde:** o selo e o aviso do lado da gruta, dentro do gás.
+- **Jeitos:** (1) resolver de máscara, sem dano; (2) resolver sem máscara e levar o dano do gás; (3) a galeria dos cogumelos, pela ponte leste (longa, sem gás).
+- **Falha:** o castigo do puzzle e mais tempo no gás. **Volta:** a galeria dos cogumelos.
+
+**As fechaduras da T3c**
+- **Pede:** passar 6 portas trancadas. Cada uma tem o nome do lugar na dica: a porta oeste da casa do capataz e a da galeria para o portão (gazua); a porta emperrada do corredor do vapor (arrombar); a do ninho para o pátio (gazua); a da escada dos fungos (gazua) e a da rampa do lodo (arrombar), duas das 3 descidas ao Rio de Baixo.
+- **Onde:** a dica aparece na porta.
+- **Jeitos:** (1) a gazua ou a força, num teste na mesa; (2) a outra porta da sala (a casa do capataz tem 2; a sala do portão tem 3; o vertedouro desce livre ao rio); (3) você abre.
+- **Falha:** arrombar custa +1 no relógio por tentativa na Parte 2; a gazua só gasta tempo. **Volta:** a porta fica aberta.
+
+**Os painéis de manômetros**
+- **Pede:** nada: só mostram. À mão até a T3b (não giram, não comandam). Se a jogadora girar, a resposta do app é "Nada mudou".
+- **Onde:** os 3 manômetros da câmara de junção (oeste, do meio e leste), o painel das bombas (Fornalha), o do dreno (casa da comporta do dreno) e as 2 réguas da sala das réguas (Montante). Cada um tem uma placa ao lado com o nome e "Só mostra".
+- **Jeitos:** (1) ler a placa; (2) você conta o nível, se quiser.
+- **Falha:** nenhuma. **Volta:** nada a desfazer.
