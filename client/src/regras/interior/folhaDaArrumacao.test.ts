@@ -8,7 +8,8 @@ import { meiaDoCorpo } from '../posicaoValida'
 import { arranjarNaSala } from './casaInteira'
 import type { PecaPosta } from './colocacao'
 import { gradeDaSala } from './gradeDaSala'
-import { QUARTO } from './modelos/casa'
+import type { ModeloDeInterior } from './modelos'
+import { COZINHA, QUARTO } from './modelos/casa'
 import { GRADE_DE_PROVA, retangulo, salaDeProva } from './salasDeProva.fixture'
 import { variantesQueServem } from './variantes'
 
@@ -19,10 +20,13 @@ import { variantesQueServem } from './variantes'
  * variável. De `client/`:
  *   $env:FOLHA_DO_QUARTO='quarto-arrumacao-v1'; $env:FOLHA_SEMENTE='2'; rtk proxy npx vitest run src/regras/interior/folhaDaArrumacao.test.ts
  * grava `docs/design/referencias-casas/diagnostico/<nome>.png`.
+ * A DA COZINHA (20/12/2026): as 4 arrumações (a D nas 3 riquezas) nas cozinhas 4x4, 6x5 e 8x6 do aceite, com
+ *   $env:FOLHA_DA_COZINHA='cozinha-arrumacao-v1' (o fogo em laranja, a água em azul-claro, a mesa em marrom-claro).
  */
 
 type Cor = readonly [number, number, number]
 const PEDIDO: unknown = import.meta.env.FOLHA_DO_QUARTO
+const PEDIDO_DA_COZINHA: unknown = import.meta.env.FOLHA_DA_COZINHA
 const SEMENTE = Number(import.meta.env.FOLHA_SEMENTE ?? 2)
 const PASTA = '../docs/design/referencias-casas/diagnostico/'
 const PX = 40
@@ -35,8 +39,14 @@ const SALAS: readonly (readonly [number, number])[] = [
   [6, 5],
   [7, 6],
 ]
+interface Linha {
+  readonly titulo: string
+  readonly epoca: Epoca
+  readonly padrao: PadraoDaZona
+  readonly variante: string
+}
 /** A variante de cada linha (a que tem a arrumação); no quarto menor que o mínimo dela, a base (tem as 4). */
-const LINHAS: readonly { readonly titulo: string; readonly epoca: Epoca; readonly padrao: PadraoDaZona; readonly variante: string }[] = [
+const LINHAS: readonly Linha[] = [
   { titulo: 'A CATRE NO CANTO - MEDIEVAL POBRE (Q3)', epoca: 'medieval', padrao: 'pobre', variante: 'catreEBau' },
   { titulo: 'B DOSSEL - MEDIEVAL MEDIO (Q1)', epoca: 'medieval', padrao: 'medio', variante: 'casalComLareira' },
   { titulo: 'B DOSSEL - MEDIEVAL RICO (Q4)', epoca: 'medieval', padrao: 'rico', variante: 'camaraDoNobre' },
@@ -44,6 +54,21 @@ const LINHAS: readonly { readonly titulo: string; readonly epoca: Epoca; readonl
   { titulo: 'D CASAL COM CRIADOS - MODERNA MEDIA (Q6)', epoca: 'moderno', padrao: 'medio', variante: 'casalModerno' },
   { titulo: 'D CASAL COM CRIADOS - MODERNA RICA (BASE)', epoca: 'moderno', padrao: 'rico', variante: 'base' },
 ]
+const SALAS_DA_COZINHA: readonly (readonly [number, number])[] = [
+  [4, 4],
+  [6, 5],
+  [8, 6],
+]
+const LINHAS_DA_COZINHA: readonly Linha[] = [
+  { titulo: 'A FOGO DE CANTO - MEDIEVAL POBRE (C2)', epoca: 'medieval', padrao: 'pobre', variante: 'cozinhaDoCampones' },
+  { titulo: 'B LAREIRA E MESA - MEDIEVAL MEDIO (C6)', epoca: 'medieval', padrao: 'medio', variante: 'cozinhaDeFazenda' },
+  { titulo: 'C FOGO LARGO - MEDIEVAL RICO (C1)', epoca: 'medieval', padrao: 'rico', variante: 'cozinhaDeCastelo' },
+  { titulo: 'D BANCADA EM LINHA - MODERNA POBRE (BASE)', epoca: 'moderno', padrao: 'pobre', variante: 'base' },
+  { titulo: 'D BANCADA EM LINHA - MODERNA MEDIA (C4)', epoca: 'moderno', padrao: 'medio', variante: 'cozinhaEmU' },
+  { titulo: 'D BANCADA EM LINHA - MODERNA RICA (C5)', epoca: 'moderno', padrao: 'rico', variante: 'cozinhaComIlha' },
+]
+const FOGOS = new Set(['lareira', 'lareiraDeCoifa', 'fogao', 'fogueira', 'caldeirao', 'salamandra', 'fornoDePao'])
+const AGUAS = new Set(['pia', 'balde'])
 /** A largura mínima de uma coluna (a legenda cabe). */
 const COLUNA_MINIMA = 200
 const FUNDO: Cor = [250, 248, 242]
@@ -66,7 +91,9 @@ function cor(p: PecaPosta): Cor {
   if (CAMAS.has(p.tipo)) return [104, 142, 200]
   if (p.tipo === 'criadoMudo') return [160, 110, 190]
   if (BAUS.has(p.tipo)) return [150, 100, 60]
-  if (p.tipo === 'lareira') return [232, 135, 50]
+  if (FOGOS.has(p.tipo)) return [232, 135, 50]
+  if (AGUAS.has(p.tipo)) return [90, 200, 220]
+  if (usoDoObjeto(p.tipo)?.papel === 'mesa') return [196, 160, 112]
   if (GUARDAS.has(p.tipo)) return [120, 126, 136]
   if (usoDoObjeto(p.tipo)?.papel === 'assento') return [96, 168, 104]
   return [170, 175, 182]
@@ -108,15 +135,15 @@ function linha(t: Tela, a: RegionPoint, b: RegionPoint, c: Cor, grossura: number
 /** A fonte de bitmap só tem maiúsculas sem acento. */
 const semAcento = (texto: string): string => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
 
-/** Um quarto no quadro de (ox, oy): o chão com a grade, as peças (o de chão por baixo), as paredes e a legenda. */
-function quarto(t: Tela, ox: number, oy: number, w: number, h: number, l: (typeof LINHAS)[number]): void {
+/** Uma sala no quadro de (ox, oy): o chão com a grade, as peças (o de chão por baixo), as paredes e a legenda. */
+function quarto(t: Tela, ox: number, oy: number, w: number, h: number, l: Linha, modelo: ModeloDeInterior = QUARTO): void {
   const { epoca, padrao } = l
   const sala = salaDeProva({ nome: 'folha', pontos: retangulo(w, h), portas: [{ aresta: 2, casa: Math.floor(w / 2) }] }, { material: 'madeira', thickness: 'medium' })
   const grade = gradeDaSala(sala.mapa, sala.salaId)
   if (grade === null) throw new Error(`sem grade ${w}x${h}`)
-  const serve = variantesQueServem(grade, QUARTO, epoca, padrao).some((v) => v.id === l.variante)
+  const serve = variantesQueServem(grade, modelo, epoca, padrao).some((v) => v.id === l.variante)
   const variante = serve ? l.variante : 'base'
-  const a = arranjarNaSala(grade, QUARTO, { semente: SEMENTE, epoca, padrao, variante })
+  const a = arranjarNaSala(grade, modelo, { semente: SEMENTE, epoca, padrao, variante })
   const pontos = sala.mapa.regions[0].points
   const x0 = Math.min(...pontos.map((p) => p.x))
   const y0 = Math.min(...pontos.map((p) => p.y))
@@ -163,4 +190,22 @@ it.skipIf(typeof PEDIDO !== 'string')('grava a folha do diagnóstico da arrumaç
   })
   const fs = await vi.importActual<{ writeFileSync(caminho: string, dados: Uint8Array): void }>('node:fs')
   fs.writeFileSync(`${PASTA}${String(PEDIDO)}.png`, emPng(t))
+}, 120_000)
+
+it.skipIf(typeof PEDIDO_DA_COZINHA !== 'string')('grava a folha do diagnóstico da arrumação da cozinha', async () => {
+  const largura = SALAS_DA_COZINHA.reduce((s, [w]) => s + larguraDaColuna(w), 0) + MARGEM
+  const alturaDaLinha = TITULO + 6 * PX + LEGENDA + MARGEM
+  const t = novaTela(largura, LINHAS_DA_COZINHA.length * alturaDaLinha + 2 * MARGEM + 20, FUNDO)
+  escrever(t, `COZINHA SEMENTE ${SEMENTE} - PORTA EM VERMELHO - FOGO LARANJA - AGUA AZUL - TRACO PRETO = COSTAS`, MARGEM, MARGEM, 2, TEXTO)
+  LINHAS_DA_COZINHA.forEach((l, i) => {
+    const oy = 2 * MARGEM + 20 + i * alturaDaLinha
+    escrever(t, l.titulo, MARGEM, oy, 2, TEXTO)
+    let ox = MARGEM
+    for (const [w, h] of SALAS_DA_COZINHA) {
+      quarto(t, ox + MARGEM, oy + TITULO, w, h, l, COZINHA)
+      ox += larguraDaColuna(w)
+    }
+  })
+  const fs = await vi.importActual<{ writeFileSync(caminho: string, dados: Uint8Array): void }>('node:fs')
+  fs.writeFileSync(`${PASTA}${String(PEDIDO_DA_COZINHA)}.png`, emPng(t))
 }, 120_000)
