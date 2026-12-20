@@ -1,0 +1,38 @@
+import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
+import type { Arranjo, OpcoesDoArranjo } from './arranjo'
+import { arrumarBanheiro } from './arrumacaoBanheiro'
+import { arrumarCozinha } from './arrumacaoCozinha'
+import { arrumarLoja } from './arrumacaoLoja'
+import { arrumarQuarto } from './arrumacaoQuarto'
+import { arrumarSalaDeEstar } from './arrumacaoSala'
+import { arrumarTaverna } from './arrumacaoTaverna'
+import type { GradeDaSala } from './gradeDaSala'
+import type { VarianteDoInterior } from './modelos'
+
+/*
+ * AS ARRUMAÇÕES DAS REFERÊNCIAS (20/12/2026; veio do `arranjar` de `arranjo.ts`, que chegou a 981 linhas de 1.000): a
+ * cadeia que tenta, antes do sorteio peça a peça, a arrumação de cada cômodo feita das referências de
+ * `docs/design/referencias-casas/` (a taverna, a sala de estar, o quarto, a cozinha, o banheiro e a loja). A primeira
+ * que vale devolve o arranjo; nenhuma, `null`, e o `arranjar` segue como sempre. A ordem é a de antes: cada arrumação
+ * gasta a sorte do arranjo, então trocar a ordem troca os arranjos já vistos. Arrumação nova entra aqui, no fim.
+ */
+
+/** O que todas as arrumações recebem da escolha: a época, a riqueza e o teto de peças já limitado. */
+export interface CenaDaArrumacao {
+  readonly epoca: Epoca
+  readonly padrao: PadraoDaZona
+  readonly teto: number
+}
+
+/** A arrumação das referências que vale nesta sala e nesta variante; `null` = nenhuma (o peça a peça). */
+export function arrumacaoDasReferencias(grade: GradeDaSala, variante: VarianteDoInterior, opcoes: OpcoesDoArranjo, cena: CenaDaArrumacao, reservada: Uint8Array, sorte: () => number): Arranjo | null {
+  const { epoca, padrao, teto } = cena
+  return (
+    arrumarTaverna(grade, variante, { epoca, padrao, teto, enfeites: opcoes.enfeites !== false }, reservada, sorte) ??
+    arrumarSalaDeEstar(grade, variante, { epoca, padrao, teto, ...(opcoes.salaDeEstar === undefined ? {} : { sala: opcoes.salaDeEstar }) }, reservada, sorte) ??
+    arrumarQuarto(grade, variante, { epoca, padrao, teto, ...(opcoes.quarto === undefined ? {} : { quarto: opcoes.quarto }) }, reservada, sorte) ??
+    arrumarCozinha(grade, variante, { epoca, padrao, teto, ...(opcoes.cozinha === undefined ? {} : { cozinha: opcoes.cozinha }) }, reservada, sorte) ??
+    arrumarBanheiro(grade, variante, { epoca, padrao, teto, ...(opcoes.banheiro === undefined ? {} : { banheiro: opcoes.banheiro }) }, reservada, sorte) ??
+    arrumarLoja(grade, variante, { epoca, padrao, teto, ...(opcoes.loja === undefined ? {} : { loja: opcoes.loja }) }, reservada, sorte)
+  )
+}

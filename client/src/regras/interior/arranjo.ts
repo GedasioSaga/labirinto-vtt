@@ -27,13 +27,8 @@ import {
   type PecaPosta,
   type Posicao,
 } from './colocacao'
-import { arrumarSalaDeEstar } from './arrumacaoSala'
-import { arrumarTaverna } from './arrumacaoTaverna'
+import { arrumacaoDasReferencias } from './arrumacoes'
 import type { OpcoesDaSalaDeEstar } from './ganchosDaSala'
-import { arrumarQuarto } from './arrumacaoQuarto'
-import { arrumarCozinha } from './arrumacaoCozinha'
-import { arrumarBanheiro } from './arrumacaoBanheiro'
-import { arrumarLoja } from './arrumacaoLoja'
 import type { OpcoesDoQuarto } from './ganchosDoQuarto'
 import type { OpcoesDaCozinha } from './ganchosDaCozinha'
 import type { OpcoesDoBanheiro } from './ganchosDoBanheiro'
@@ -882,25 +877,11 @@ export function arranjar(grade: GradeDaSala, modeloDaEscolha: ModeloDeInterior, 
   const variante = varianteDaVez(grade, modeloDaEscolha, epoca, padrao, semente, opcoes.variante)
   const modelo: ModeloDeInterior = variante.id === VARIANTE_DE_BASE ? modeloDaEscolha : { ...modeloDaEscolha, principal: variante.principal, pecas: variante.pecas }
   const reservada = comAReservaDeFora(grade, faixaLivre(grade, opcoes.faixa).reservada)
-  // O salão da taverna (20/12/2026): uma das arrumações das referências, antes do sorteio peça a peça.
+  // As arrumações das referências (a taverna, a sala, o quarto, a cozinha, o banheiro e a loja, 20/12/2026), antes do
+  // sorteio peça a peça: `arrumacoes.ts`.
   const teto = limitarNaFaixa(opcoes.teto ?? TETO_DE_PECAS.padrao, TETO_DE_PECAS)
-  const arrumada = arrumarTaverna(grade, variante, { epoca, padrao, teto, enfeites: opcoes.enfeites !== false }, reservada, sorte)
+  const arrumada = arrumacaoDasReferencias(grade, variante, opcoes, { epoca, padrao, teto }, reservada, sorte)
   if (arrumada !== null) return arrumada
-  // A sala de estar (20/12/2026): a arrumação das referências da época e da riqueza.
-  const sala = arrumarSalaDeEstar(grade, variante, { epoca, padrao, teto, ...(opcoes.salaDeEstar === undefined ? {} : { sala: opcoes.salaDeEstar }) }, reservada, sorte)
-  if (sala !== null) return sala
-  // O quarto (20/12/2026): a arrumação das referências da época e da riqueza (`arrumacaoQuarto.ts`).
-  const quarto = arrumarQuarto(grade, variante, { epoca, padrao, teto, ...(opcoes.quarto === undefined ? {} : { quarto: opcoes.quarto }) }, reservada, sorte)
-  if (quarto !== null) return quarto
-  // A cozinha (20/12/2026): a arrumação das referências da época e da riqueza (`arrumacaoCozinha.ts`).
-  const cozinha = arrumarCozinha(grade, variante, { epoca, padrao, teto, ...(opcoes.cozinha === undefined ? {} : { cozinha: opcoes.cozinha }) }, reservada, sorte)
-  if (cozinha !== null) return cozinha
-  // O banheiro (20/12/2026): a arrumação das referências da época e da riqueza (`arrumacaoBanheiro.ts`).
-  const banheiro = arrumarBanheiro(grade, variante, { epoca, padrao, teto, ...(opcoes.banheiro === undefined ? {} : { banheiro: opcoes.banheiro }) }, reservada, sorte)
-  if (banheiro !== null) return banheiro
-  // A loja (20/12/2026): a arrumação das referências da época e da riqueza (`arrumacaoLoja.ts`).
-  const loja = arrumarLoja(grade, variante, { epoca, padrao, teto, ...(opcoes.loja === undefined ? {} : { loja: opcoes.loja }) }, reservada, sorte)
-  if (loja !== null) return loja
   let area = 0
   for (let i = 0; i < grade.dentro.length; i += 1) if (grade.dentro[i] === 1 && grade.ocupada[i] === 0) area += 1
   // A sala muito maior que a ideal: repete o que se repete, ou junta tudo numa zona do tamanho ideal.
