@@ -24,6 +24,7 @@ import { aguaLigadaDe, nivelAoPuxar, linkedDoorOf } from '../../lib/lever'
 import { objetoMudaOMundo } from '../../regras/mundoQueMuda'
 import { fichaAlcancaObjeto } from '../objetoNoHost'
 import { type PlayerMemory } from '../memoriaNoHost'
+import { type ToqueDaAutomacao, type ToqueNaLista, type ToqueParaALista } from './automacaoNaSessao'
 
 // PORTAS E PINOS NA SESSÃO: abrir e fechar porta, a chave, o ferrolho e a barra do pino,
 // o pedido da porta trancada, e no pino o esconder-se, pegar, comprar e a alavanca.
@@ -58,6 +59,8 @@ export interface ContextoDasPortasEPinos {
   tokenRadiusIn: (playerId: string, map: MapData) => ((tokenId: string) => number)
   statusOf: (playerId: string) => PlayerStatus
   memoryFor: (playerId: string, map: MapData, world: HostWorld) => PlayerMemory
+  /** A AUTOMAÇÃO (fatia e): a lista decide o toque (`sessao/automacaoNaSessao.ts`). */
+  tocarNaLista: (toque: ToqueParaALista) => ToqueNaLista
   sceneFor: (playerId: string, world: HostWorld) => HostScene | null
   inPausedScene: (scene: HostScene | null) => boolean
   backgroundSceneId: (scene: HostScene, world: HostWorld) => { sceneId?: string }
@@ -69,7 +72,7 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
     now, randomId, players, byClient, ownership, lastDoorToggleAt, pendingDoors, lastDoorRequestAt, pendingHides,
     lastHideRequestAt, pendingItems, lastItemTakeAt, pendingPurchases, lastPurchaseAt, lastLeverAt, pinAudiences,
     loans, helperLoans, pendingBarDisputes, loansFor, ferrolhoAtivo, tirarFerrolho, correrFerrolho, mudarBarra,
-    barraAtiva, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply,
+    barraAtiva, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply, tocarNaLista,
   } = ctx
 
   /**
@@ -607,12 +610,20 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
     if (!view.map.pins.some((p) => p.id === pin.id)) return reject('unavailable')
     const owned = new Set(ownership[playerId] ?? [])
     // ALCANCE PELO OBJETO (J9): pelo recorte dele, a mesma conta da tela.
-    if (!view.map.tokens.some((t) => owned.has(t.id) && alcancaPino(t, pin, map.grid, alcancePeloObjeto(view.map)))) return reject('far')
+    const perto = view.map.tokens.some((t) => owned.has(t.id) && alcancaPino(t, pin, map.grid, alcancePeloObjeto(view.map)))
+    const pulled: HostResult['outbound'] = [{ clientId, msg: { type: 'pin.lever.answer', answer: 'pulled' } }]
+    // A AUTOMAÇÃO (fatia e): com a lista, ela decide antes (recusa, trava); sem ela, tudo como antes.
+    const lista = pin.automacao === undefined ? null : tocarNaLista({ chave: chaveDoAcionavel(scene, 'pino', pin.id), automacao: pin.automacao, perto, fichas: fichasDeQuemTocou(map, owned) })
+    if (lista?.tipo === 'recusa') return { outbound: [{ clientId, msg: lista.msg }] }
+    if (lista?.tipo === 'trava') return { outbound: pulled }
+    const segue = lista?.tipo === 'segue' ? lista : null
+    const automacao = segue === null ? {} : { automacao: toqueDaAutomacao('pino', pin.id, segue.aprovar, scene, world, playerId, record.name) }
+    // A ligação antiga pede a mão perto, como sempre; a lista com "só de perto" desligado segue sozinha de longe.
+    if (!perto) return segue === null ? reject('far') : { outbound: pulled, ...automacao }
     // O MUNDO QUE MUDA (ideia 8): a alavanca ligada a um estado pede a mudança ao app, que decide com a aventura
     // (perguntar ao mestre, o valor, a volta). A mão desce na hora com a frase de sempre: a demora e o que muda não
-    // contam nada a quem puxou, nem quando o mundo já está no valor.
+    // contam nada a quem puxou, nem quando o mundo já está no valor. Com a lista, a antiga roda antes (plano §3).
     const mundo = pin.mudaOMundo === undefined ? {} : { mudarOMundo: pedidoDoMundo('pino', pin.id, scene, world, playerId, record.name) }
-    const pulled: HostResult['outbound'] = [{ clientId, msg: { type: 'pin.lever.answer', answer: 'pulled' } }]
     // A água ligada (08/12/2026): troca o nível, sem precisar estar à vista (a válvula mexe na água de outra sala).
     const agua = aguaLigadaDe(map, pin)
     if (agua !== null) {
@@ -620,16 +631,30 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
         outbound: pulled,
         applyNivelDaAgua: { aguaId: agua.id, nivel: nivelAoPuxar(agua), ...backgroundSceneId(scene, world), ...backgroundSceneName(scene, world), playerId, playerName: record.name },
         ...mundo,
+        ...automacao,
       }
     }
     const door = linkedDoorOf(map, pin)
-    if (door === null || door.door.locked) return pin.mudaOMundo === undefined ? reject('stuck') : { outbound: pulled, ...mundo }
+    // Sem porta que mexa: `stuck` só na alavanca sem nenhuma ligação; com a lista, a resposta é a de sempre.
+    if (door === null || door.door.locked) return pin.mudaOMundo === undefined && lista === null ? reject('stuck') : { outbound: pulled, ...mundo, ...automacao }
 
     return {
       outbound: pulled,
       applyDoor: { wallId: door.id, open: !door.door.open, ...backgroundSceneId(scene, world), playerId, playerName: record.name },
       ...mundo,
+      ...automacao,
     }
+  }
+
+  /** A chave do acionável para a trava da lista: a cena, o tipo e o id. */
+  const chaveDoAcionavel = (scene: HostScene, tipo: 'objeto' | 'pino', id: string) => `${sceneKey(scene)}|${tipo}|${id}`
+
+  /** As fichas de quem tocou nesta cena: a mochila delas é a do toque ("emperrada quando falta o item"). */
+  const fichasDeQuemTocou = (map: MapData, owned: ReadonlySet<string>): Token[] => map.tokens.filter((t) => owned.has(t.id))
+
+  /** O pedido que vai ao app: só de onde veio e quem tocou; o app relê a lista na cena e roda. */
+  function toqueDaAutomacao(tipo: 'objeto' | 'pino', id: string, aprovar: boolean, scene: HostScene, world: HostWorld, playerId: string, playerName: string): ToqueDaAutomacao {
+    return { origem: { tipo, id }, aprovar, ...backgroundSceneId(scene, world), ...backgroundSceneName(scene, world), playerId, playerName }
   }
 
   /** O pedido de mudança do mundo que vai ao app: só de onde veio e quem puxou. O que muda o app decide. */
@@ -653,18 +678,25 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
     const reject = (reason: PinLeverRejection): HostResult => reply(clientId, { type: 'pin.lever.rejected', reason })
     const map = scene.map
     const prop = map.props.find((p) => p.id === msg.propId)
+    // Só os objetos que mudam o mundo: a comporta tocada direto segue só do mestre (decisão de 14/12), com lista ou não.
     if (prop === undefined || !objetoMudaOMundo(prop.mobilia)) return reject('unavailable')
     const memory = memoryFor(playerId, map, world)
     const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
     if (!view.map.props.some((p) => p.id === prop.id)) return reject('unavailable')
     const owned = new Set(ownership[playerId] ?? [])
     const pelosObjetos = alcancePeloObjeto(view.map)
-    if (!view.map.tokens.some((t) => owned.has(t.id) && fichaAlcancaObjeto(t, prop, map.grid, pelosObjetos))) return reject('far')
+    const perto = view.map.tokens.some((t) => owned.has(t.id) && fichaAlcancaObjeto(t, prop, map.grid, pelosObjetos))
     const pulled: HostResult['outbound'] = [{ clientId, msg: { type: 'pin.lever.answer', answer: 'pulled' } }]
-    if (prop.mudaOMundo === undefined) return { outbound: pulled }
-    return { outbound: pulled, mudarOMundo: pedidoDoMundo('objeto', prop.id, scene, world, playerId, record.name) }
+    // A AUTOMAÇÃO (fatia e): com a lista, ela decide antes (recusa, trava); sem ela, tudo como antes.
+    const lista = prop.automacao === undefined ? null : tocarNaLista({ chave: chaveDoAcionavel(scene, 'objeto', prop.id), automacao: prop.automacao, perto, fichas: fichasDeQuemTocou(map, owned) })
+    if (lista?.tipo === 'recusa') return { outbound: [{ clientId, msg: lista.msg }] }
+    if (lista?.tipo === 'trava') return { outbound: pulled }
+    const segue = lista?.tipo === 'segue' ? lista : null
+    const automacao = segue === null ? {} : { automacao: toqueDaAutomacao('objeto', prop.id, segue.aprovar, scene, world, playerId, record.name) }
+    if (!perto) return segue === null ? reject('far') : { outbound: pulled, ...automacao }
+    if (prop.mudaOMundo === undefined) return { outbound: pulled, ...automacao }
+    return { outbound: pulled, mudarOMundo: pedidoDoMundo('objeto', prop.id, scene, world, playerId, record.name), ...automacao }
   }
-
   return {
     esperaDaJanela, darDevagar, backgroundSceneName, doorSeenBy, handleDoorToggle, handleDoorRequest,
     handleHideRequest, handleDoorUseKey, handleDoorBar, handlePinBar, handlePinTake, handlePinBuy, handlePinLever, handleObjetoAcionar,

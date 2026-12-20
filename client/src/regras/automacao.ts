@@ -8,7 +8,9 @@
  * - `limites.ts`: as faixas (trava 0 a 10 s, atraso 0 a 60 s, até 12 efeitos), os verbos e o acionável novo;
  * - `condicao.ts`: o "só se" e o "emperrada quando";
  * - `plano.ts`: `planoDoToque` (a ida, a volta, a recusa);
- * - `aplicador.ts`: o contrato `AplicadorDeEfeitos` (porta de saída das fatias b e c) e a execução que grava as marcas.
+ * - `aplicador.ts`: o contrato `AplicadorDeEfeitos` (porta de saída das fatias b e c) e a execução que grava as marcas;
+ * - `efeitos/indice.ts` (fatia e): a junção dos 12 aplicadores e o que despacha pelo tipo;
+ * - `toque.ts` (fatia e): rodar o toque no `MundoDaAutomacao`, o passo com atraso e a volta do Desfazer.
  * A leitura tolerante do disco é `lib/doMapFile/automacaoDoArquivo.ts`. A lista NUNCA sai no recorte do jogador
  * (`pinForPlayer` e `propForPlayer` são listas do que vai; prova em `lib/fogFilter.automacao.test.ts`).
  */
@@ -52,3 +54,14 @@ export {
   type ToqueNoAcionavel,
 } from './automacao/plano'
 export { comecarPlano, rodarPasso, rodarPassos, type AplicadorDeEfeitos, type DepoisDoPasso } from './automacao/aplicador'
+export { comEvento, comMapa, novoMundo, type EventoDaSessao, type MundoDaAutomacao } from './automacao/mundo'
+export { APLICADORES_DA_AUTOMACAO, aplicadorDaAutomacao } from './automacao/efeitos/indice'
+export {
+  automacaoNoMapa,
+  comAutomacaoNoMapa,
+  planoDoDesfazer,
+  rodarPassoAtrasado,
+  rodarToque,
+  type AcionavelNoMapa,
+  type ToqueRodado,
+} from './automacao/toque'

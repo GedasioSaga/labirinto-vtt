@@ -157,7 +157,9 @@ export type HostMessage =
   // ALAVANCA. `pulled` não diz qual porta nem se abriu ou fechou: a porta
   // ligada pode estar fora da vista, e o jogador só vê o que o recorte mostra.
   | { type: 'pin.lever.answer'; answer: 'pulled' }
-  | { type: 'pin.lever.rejected'; reason: PinLeverRejection }
+  // AUTOMAÇÃO (fatia e, 19/12/2026): `frase` só na emperrada com a frase ligada pelo mestre, só a quem tocou.
+  // Aditivo: jogador antigo ignora o campo e lê o "A alavanca não se move" de sempre.
+  | { type: 'pin.lever.rejected'; reason: PinLeverRejection; frase?: string }
   // `text`: o motivo curto do "Não, porque…" (até `TRAVEL_DENY_TEXT_MAX_LENGTH`).
   // Aditivo: jogador antigo ignora o campo e lê o "não deixou" de sempre.
   | { type: 'pin.travel.denied'; text?: string }

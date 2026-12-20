@@ -25,6 +25,7 @@ import { criarPersonagensNaSessao } from './sessao/personagensNaSessao'
 import { criarTrocasNaSessao } from './sessao/trocasNaSessao'
 import { criarFichaNaSessao } from './sessao/fichaNaSessao'
 import { criarPortasEPinosNaSessao } from './sessao/portasEPinosNaSessao'
+import { criarAutomacaoNaSessao } from './sessao/automacaoNaSessao'
 import { criarSinaisNaSessao } from './sessao/sinaisNaSessao'
 import { criarMovimentoNaSessao } from './sessao/movimentoNaSessao'
 import { criarEntradaNaSessao } from './sessao/entradaNaSessao'
@@ -56,6 +57,7 @@ export { PEEK_DURATION_MS, peekNoticeText } from './sessao/tiposDosPedidos'
 export type { Outbound, AppliedMove, AppliedDoor, AppliedNivelDaAgua, PedidoDoMundo, DoorRequest, HideRequest, DoorKeyUse, PinKeyUse, ItemRequest, PedidoAoNpc, EntregaDoNpc, AlvoDaEntrega, AvisoDaFichaQueDeu, PurchaseRequest, AppliedItems, AppliedPiso, AppliedVehicle, AppliedTokenEdit, AppliedPersonagem, TravelRequest, ChamadaParaMestre, TravelCancelled, FrozenTravel, TrancaAviso, Doacao, BarDispute, TravelRequestStatus, TokenActionRequest, AppliedTransfer, CaravanStop, MapChangeCause, CaravanFollow, CaravanArrival, EntourageSeat, GatherArrival, AppliedLock, AppliedMark, LockAttempt, HostSignal, HostPlayerLaser, HostMedidaDoJogador, MasterCall, CallTarget, PointActionRequest, HostPeek, LetterRequest, MasterChatState, PartesDoBroadcast } from './sessao/tiposDosPedidos'
 export { singleSceneWorld, travelPinsClearance, tableSceneKey, MAX_TABLE_SCREENS } from './sessao/mundoDaSessao'
 export type { HostScene, HostWorld, HostMapSource } from './sessao/mundoDaSessao'
+export type { ToqueDaAutomacao } from './sessao/automacaoNaSessao'
 
 /**
  * Sessão do mestre, lógica pura: não envia nada. Cada método devolve as
@@ -431,6 +433,9 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     existingMemory, sceneFor, inPausedScene, backgroundSceneId, reply, occupantsSeenBy, validTravel,
   })
 
+  // AUTOMAÇÃO DOS ACIONÁVEIS (fatia e): a lista decide o toque do jogador, com a trava por acionável (sessao/automacaoNaSessao.ts).
+  const { tocarNaLista } = criarAutomacaoNaSessao({ now, estadosDoMundo: () => options.getEstadosDoMundo?.() ?? [] })
+
   // PORTAS E PINOS: a porta, a chave, o ferrolho, a barra, esconder-se, pegar, comprar e a alavanca (sessao/portasEPinosNaSessao.ts).
   const {
     esperaDaJanela, darDevagar, backgroundSceneName, doorSeenBy, handleDoorToggle, handleDoorRequest,
@@ -440,7 +445,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     now, randomId, players, byClient, ownership, lastDoorToggleAt, pendingDoors, lastDoorRequestAt, pendingHides,
     lastHideRequestAt, pendingItems, lastItemTakeAt, pendingPurchases, lastPurchaseAt, lastLeverAt, pinAudiences,
     loans, helperLoans, pendingBarDisputes, loansFor, ferrolhoAtivo, tirarFerrolho, correrFerrolho, mudarBarra,
-    barraAtiva, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply,
+    barraAtiva, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply, tocarNaLista,
   })
 
   // TROCAS: dar item e moedas, a troca entre jogadores, a mochila e o NPC (sessao/trocasNaSessao.ts). Depois das portas.

@@ -367,5 +367,10 @@
  *
  * 16/12/2026 (O MUNDO QUE MUDA, volta 2): `notes.recolher` (mestre -> jogador, `ids`), o Desfazer do mestre tira da
  * tela e do caderno o recado da mudança (o `scene.note` de quem viu ou ouviu). Página antiga ignora: o recado fica.
+ *
+ * 19/12/2026 (A AUTOMAÇÃO DOS ACIONÁVEIS, fatia e): `pin.lever.rejected` ganha `frase` opcional, só na `stuck` do
+ * acionável emperrado com a frase ligada pelo mestre ("A válvula não gira: falta a engrenagem."), só a quem tocou.
+ * O resto do toque usa as mensagens de sempre (`objeto.acionar`, `pin.lever`): o resultado chega pelo recorte e pelo
+ * recado. Página antiga ignora o campo e lê "A alavanca não se move".
  */
 export const PROTOCOL_VERSION = 1

@@ -10,6 +10,7 @@ import { type AppliedDocumento } from '../documentoNoHost'
 import { type CampoDaTela } from '../protocol'
 import type { ContaNaSala } from '../../lib/contasDosJogadores'
 import { type MochilaResultadoMessage } from '../protocoloDaMochila'
+import type { ToqueDaAutomacao } from './automacaoNaSessao'
 import { type TrocaEntregueMessage, type TrocaResultadoMessage } from '../protocoloDaTroca'
 import type { DarDevagarMessage } from '../protocoloDoDevagar'
 import { type PlayerStatus, type Outbound, type AppliedMove, type AppliedDoor, type AppliedNivelDaAgua, type PedidoDoMundo, type DoorRequest, type HideRequest, type AppliedHide, type DoorKeyUse, type PinKeyUse, type ItemRequest, type PedidoAoNpc, type PurchaseRequest, type AppliedItems, type AppliedPiso, type AppliedVehicle, type AppliedTokenEdit, type AppliedPersonagem, type TravelRequest, type ChamadaParaMestre, type AppliedPinPassage, type TravelCancelled, type FrozenTravel, type TrancaAviso, type Doacao, type BarDispute, type TokenActionRequest, type PeekNotice, type AppliedTransfer, type AppliedLock, type AppliedMark, type LockAttempt, type HostSignal, type HostPlayerLaser, type HostMedidaDoJogador, type MasterCall, type PointActionRequest, type HostPeek, type LetterRequest, type ChatAppended } from './tiposDosPedidos'
@@ -42,6 +43,8 @@ export interface HostResult {
   applyNivelDaAgua?: AppliedNivelDaAgua
   /** O MUNDO QUE MUDA (ideia 8): o gatilho acionado; o app decide a mudança. */
   mudarOMundo?: PedidoDoMundo
+  /** A AUTOMAÇÃO DOS ACIONÁVEIS (fatia e): o toque que a lista deixou seguir; o app roda a lista (ou pede o Deixar). */
+  automacao?: ToqueDaAutomacao
   /** Espiar aceito: o integrador avisa o mestre e reenvia o snapshot agora e no fim do prazo. */
   peek?: HostPeek
   applyTokenEdit?: AppliedTokenEdit

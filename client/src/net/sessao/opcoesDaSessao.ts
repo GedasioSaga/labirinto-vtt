@@ -12,6 +12,7 @@ import type { ContasNaSala } from '../../lib/contasDosJogadores'
 import type { RollDie } from '../../lib/dice'
 import type { PeriodoLido } from '../../lib/periodo'
 import type { CorpoNaTela } from '../../regras/corpoNaTela'
+import type { EstadoAgora } from '../../regras/automacao'
 import type { CatalogoDeJogosDeMesa } from '../jogoDeMesaNoHost'
 import type { PecaDoAcervo } from '../../puzzles/tipos'
 import type { Documento } from '../../documentos/tipos'
@@ -109,6 +110,11 @@ export interface HostSessionOptions {
    * Vão no snapshot só ligados (`corpoParaOFio`); a página calcula o efeito com a ficha DELA. Ausente = nada sai.
    */
   getCorpoNaTela?: () => CorpoNaTela | null
+  /**
+   * A AUTOMAÇÃO DOS ACIONÁVEIS (fatia e): os estados da aventura agora, para o "só se" e o "emperrada quando" do toque
+   * do jogador (`regras/automacao.ts`, `planoDoToque`). Ausente = nenhum estado (mapa solto).
+   */
+  getEstadosDoMundo?: () => readonly EstadoAgora[]
   /**
    * A VISTA DO JOGADOR (`net/vistaDoPredioNoHost.ts`): monta a imagem do retrato de uma jogadora só com os andares
    * que ela conhece (a ponte passa `lib/vista/comporRetrato.ts`). Ausente = o retrato não sai.
