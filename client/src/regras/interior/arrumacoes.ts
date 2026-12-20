@@ -4,6 +4,7 @@ import { arrumarAdega } from './arrumacaoAdega'
 import { arrumarBanheiro } from './arrumacaoBanheiro'
 import { arrumarCozinha } from './arrumacaoCozinha'
 import { arrumarLoja } from './arrumacaoLoja'
+import { arrumarOficina } from './arrumacaoOficina'
 import { arrumarQuarto } from './arrumacaoQuarto'
 import { arrumarSalaDeEstar } from './arrumacaoSala'
 import { arrumarTaverna } from './arrumacaoTaverna'
@@ -13,7 +14,7 @@ import type { VarianteDoInterior } from './modelos'
 /*
  * AS ARRUMAÇÕES DAS REFERÊNCIAS (20/12/2026; veio do `arranjar` de `arranjo.ts`, que chegou a 981 linhas de 1.000): a
  * cadeia que tenta, antes do sorteio peça a peça, a arrumação de cada cômodo feita das referências de
- * `docs/design/referencias-casas/` (a taverna, a sala de estar, o quarto, a cozinha, o banheiro, a loja e a adega). A primeira
+ * `docs/design/referencias-casas/` (a taverna, a sala de estar, o quarto, a cozinha, o banheiro, a loja, a adega e a oficina). A primeira
  * que vale devolve o arranjo; nenhuma, `null`, e o `arranjar` segue como sempre. A ordem é a de antes: cada arrumação
  * gasta a sorte do arranjo, então trocar a ordem troca os arranjos já vistos. Arrumação nova entra aqui, no fim.
  */
@@ -35,6 +36,7 @@ export function arrumacaoDasReferencias(grade: GradeDaSala, variante: VarianteDo
     arrumarCozinha(grade, variante, { epoca, padrao, teto, ...(opcoes.cozinha === undefined ? {} : { cozinha: opcoes.cozinha }) }, reservada, sorte) ??
     arrumarBanheiro(grade, variante, { epoca, padrao, teto, ...(opcoes.banheiro === undefined ? {} : { banheiro: opcoes.banheiro }) }, reservada, sorte) ??
     arrumarLoja(grade, variante, { epoca, padrao, teto, ...(opcoes.loja === undefined ? {} : { loja: opcoes.loja }) }, reservada, sorte) ??
-    arrumarAdega(grade, variante, { epoca, padrao, teto, ...(opcoes.adega === undefined ? {} : { adega: opcoes.adega }) }, reservada, sorte)
+    arrumarAdega(grade, variante, { epoca, padrao, teto, ...(opcoes.adega === undefined ? {} : { adega: opcoes.adega }) }, reservada, sorte) ??
+    arrumarOficina(grade, variante, { epoca, padrao, teto, ...(opcoes.oficina === undefined ? {} : { oficina: opcoes.oficina }) }, reservada, sorte)
   )
 }

@@ -5,12 +5,14 @@ import { c, CANTO, CANTO_LONGE, CANTO_PERTO, cadaLado, junto, MEIO, OBRIG, PARED
  * AS VARIANTES DA FERRARIA (pesquisa de 17-18/12, VARIACOES-COMERCIO.md, F1 a F6). A F6, a oficina mecânica, é a
  * única do moderno: a Ferraria vira Oficina nessa época. Fora, por FALTA: as tenazes, o martelo de pedal, o tronco de
  * ferrar, o painel de ferraduras, o elevador do carro e o carrinho de ferramentas. Os ≈ entram: a tina de madeira
- * como tina de têmpera e os troncos como o monte de carvão da F1.
+ * como tina de têmpera e os troncos como o monte de carvão da F1. A F7, a carpintaria, entrou em 20/12/2026 com a
+ * arrumação da oficina (`arrumacaoOficina.ts`); cada variante diz as arrumações dela (`arrumacaoDaOficina`), menos a F5.
  */
 
 export const VARIANTES_DA_FERRARIA: readonly VarianteDoInterior[] = [
   {
     id: 'ferrariaDeVila', codigo: 'F1', nome: 'Ferraria de vila', epoca: 'medieval', padroes: ['medio'], minimo: [5, 5], ideal: [8, 7], principal: 'bigorna',
+    arrumacaoDaOficina: ['ferraria', 'mestre'],
     pecas: [
       peca('fornalha', 'fogo', PAREDE_LONGE, [1, 1], [c('fornalha')], OBRIG),
       peca('bigorna', 'bancada', MEIO, [1, 1], [c('bigorna')], OBRIG),
@@ -25,6 +27,7 @@ export const VARIANTES_DA_FERRARIA: readonly VarianteDoInterior[] = [
   },
   {
     id: 'oficinaDupla', codigo: 'F2', nome: 'Oficina de dois ferreiros', epoca: 'medieval', padroes: ['medio', 'rico'], minimo: [8, 6], ideal: [11, 8], principal: 'bigornas',
+    arrumacaoDaOficina: ['mestre', 'ferraria'],
     pecas: [
       peca('fornalhas', 'fogo', PAREDE_LONGE, [2, 2], [c('fornalha')], OBRIG),
       peca('bigornas', 'bancada', MEIO, [2, 2], [c('bigorna')], OBRIG),
@@ -36,6 +39,7 @@ export const VARIANTES_DA_FERRARIA: readonly VarianteDoInterior[] = [
   {
     // Metade da sala livre para o cavalo: o meio fica vazio.
     id: 'ferrador', codigo: 'F3', nome: 'Ferrador', epoca: 'medieval', padroes: ['pobre', 'medio'], minimo: [6, 5], ideal: [9, 7], principal: 'fornalha', meioLivre: 2,
+    arrumacaoDaOficina: ['ferraria'],
     pecas: [
       peca('fornalha', 'fogo', CANTO_LONGE, [1, 1], [c('fornalha')], OBRIG),
       peca('bigorna', 'bancada', junto('fornalha'), [1, 1], [c('bigorna')]),
@@ -52,6 +56,7 @@ export const VARIANTES_DA_FERRARIA: readonly VarianteDoInterior[] = [
   },
   {
     id: 'armeiro', codigo: 'F4', nome: 'Armeiro', epoca: 'medieval', padroes: ['rico'], minimo: [6, 5], ideal: [9, 7], principal: 'bigorna',
+    arrumacaoDaOficina: ['mestre', 'ferraria'],
     pecas: [
       peca('bigorna', 'bancada', MEIO, [1, 1], [c('bigorna')], OBRIG),
       peca('fornalha', 'fogo', PAREDE_LONGE, [1, 1], [c('fornalha')]),
@@ -79,6 +84,7 @@ export const VARIANTES_DA_FERRARIA: readonly VarianteDoInterior[] = [
   },
   {
     id: 'oficinaMecanica', codigo: 'F6', nome: 'Oficina mecânica', epoca: 'moderno', padroes: ['pobre', 'medio'], minimo: [6, 6], ideal: [10, 8], principal: 'carro',
+    arrumacaoDaOficina: ['garagem'],
     pecas: [
       peca('carro', 'bancada', MEIO, [1, 1], [c('carroModerno'), c('carroAntigo')], OBRIG),
       peca('bancada', 'bancada', PAREDE_LONGE, [1, 2], [c('bancadaDeFerramentas')]),
@@ -89,6 +95,24 @@ export const VARIANTES_DA_FERRARIA: readonly VarianteDoInterior[] = [
       peca('gerador', 'bancada', CANTO, [0, 1], [c('gerador')]),
       peca('balcao', 'balcao', PAREDE_PERTO, [0, 1], [c('balcao')]),
       peca('espera', 'assento', PAREDE_PERTO, [0, 2], [c('cadeiraDePlastico')]),
+    ],
+  },
+  {
+    // A CARPINTARIA (20/12/2026, a arrumação B de `docs/design/referencias-casas/oficina.md` §2: F07, A06, A01, D2). A
+    // pesquisa de 17-18/12 não tinha oficina de banca (§5: "não há variante de carpintaria"); sem ela, a B nunca saía.
+    // As bancas compridas de costas nas paredes com os banquinhos, a madeira encostada, a serra e a pedra de amolar na
+    // parede e a roda em obra. A banca de carpinteiro de 3 casas, as tábuas e o painel de parede são ganchos
+    // (`ganchosDaOficina.ts`). Decisão do Claude: a bancada de ferramentas de 2 faz a banca, como no `ferraria.ts`.
+    id: 'carpintaria', codigo: 'F7', nome: 'Carpintaria', epoca: 'medieval', padroes: ['medio'], minimo: [5, 4], ideal: [8, 7], principal: 'bancas',
+    arrumacaoDaOficina: ['banca'],
+    pecas: [
+      peca('bancas', 'bancada', PAREDE, [1, 3, 14], [c('bancadaDeFerramentas')], OBRIG),
+      peca('assentos', 'assento', junto('bancas', 'sul'), [0, 2], [c('banqueta')]),
+      peca('madeira', 'guarda', PAREDE, [0, 2], [c('troncos')]),
+      peca('serra', 'bancada', PAREDE, [0, 1], [c('serra')]),
+      peca('amolar', 'bancada', CANTO, [0, 1], [c('pedraDeAmolar')]),
+      peca('obra', 'guarda', PAREDE, [0, 1], [c('rodaDeCarroca')]),
+      peca('estante', 'estante', PAREDE, [0, 1], [c('prateleiraDeDeposito')]),
     ],
   },
 ]

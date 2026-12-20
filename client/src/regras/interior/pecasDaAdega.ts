@@ -13,7 +13,7 @@ import { pegadaLocal, type PontoLocal } from './salao'
  * de peças coladas ao longo de uma parede (A-2: os barris deitados, as garrafeiras); a MESA DE PROVAR com os assentos
  * e a volta livre (A-7); e o MONTE do canto (A-12, A-15: os potes, os sacos e as caixas amontoados), de
  * `docs/design/referencias-casas/adega.md` §4. Tudo no quadro LOCAL de `salao.ts` e em posição de verdade (`porExato`).
- * Quem chama: `arrumacaoAdega.ts`.
+ * Quem chama: `arrumacaoAdega.ts` e, desde 20/12/2026, `arrumacaoOficina.ts` (por isso pedem só `ComPortas`).
  */
 
 /** O estado de uma tentativa na adega: o das peças de parede (`ComPortas`), mais o que é só da adega. */
@@ -33,13 +33,13 @@ const DA_MESA = 0.06
 export const lugarDe = (tipo: TipoMobilia, lado: Lado, ao: number): string => `${tipo}@${lado}@${ao.toFixed(2)}`
 
 /** O comprimento ao longo da parede `lado` e o fundo, com as costas do desenho para `costas`. */
-export function medidaDe(a: Adega, tipo: TipoMobilia, lado: Lado, costas: Lado = lado): { comprido: number; fundo: number } {
+export function medidaDe(a: ComPortas, tipo: TipoMobilia, lado: Lado, costas: Lado = lado): { comprido: number; fundo: number } {
   const { w, h } = pegadaLocal(a.s, tipo, costas)
   return aoLongoNorteSul(lado) ? { comprido: w, fundo: h } : { comprido: h, fundo: w }
 }
 
 /** As faces das duas paredes que ladeiam a parede `lado` (o começo e o fim de `ao`). */
-export function pontasDaParede(a: Adega, lado: Lado): readonly [number, number] {
+export function pontasDaParede(a: ComPortas, lado: Lado): readonly [number, number] {
   return aoLongoNorteSul(lado) ? [a.limite.x1, a.limite.x2] : [a.limite.y1, a.limite.y2]
 }
 
@@ -56,7 +56,7 @@ export interface NaParedeDaAdega {
 }
 
 /** A peça de costas na parede `lado`, com o meio em `ao`, fora do arco das portas e com a frente livre; `null` = não cabe ali. */
-export function naParedeEm(a: Adega, peca: string, tipo: TipoMobilia, lado: Lado, ao: number, o: NaParedeDaAdega): Posta | null {
+export function naParedeEm(a: ComPortas, peca: string, tipo: TipoMobilia, lado: Lado, ao: number, o: NaParedeDaAdega): Posta | null {
   const costas = o.costas ?? lado
   const { comprido, fundo } = medidaDe(a, tipo, lado, costas)
   const lugar = lugarDe(tipo, lado, ao)
@@ -94,7 +94,7 @@ export interface PedidoDaFileira extends NaParedeDaAdega {
  * A-2: a fileira de peças coladas, todas no mesmo sentido, ao longo da parede `lado`, a partir de uma ponta; o lugar que
  * não serve (o arco de uma porta, a boca de outra peça) é pulado de `PASSO` em `PASSO`. Devolve as postas.
  */
-export function fileira(a: Adega, peca: string, tipo: TipoMobilia, lado: Lado, o: PedidoDaFileira): Posta[] {
+export function fileira(a: ComPortas, peca: string, tipo: TipoMobilia, lado: Lado, o: PedidoDaFileira): Posta[] {
   const { comprido } = medidaDe(a, tipo, lado, o.costas ?? lado)
   const [f0, f1] = pontasDaParede(a, lado)
   const sentido = -o.de
@@ -118,17 +118,17 @@ export interface MarcaDaAdega {
   readonly firmes: number
 }
 
-export const marcar = (a: Adega): MarcaDaAdega => ({ pecas: a.s.e.colocadas.length, livres: a.livres.length, firmes: a.lugaresFirmes.length })
+export const marcar = (a: ComPortas): MarcaDaAdega => ({ pecas: a.s.e.colocadas.length, livres: a.livres.length, firmes: a.lugaresFirmes.length })
 
 /** Volta a adega à marca: as peças postas depois dela saem, com as faixas livres e os lugares firmes delas. */
-export function voltarA(a: Adega, m: MarcaDaAdega): void {
+export function voltarA(a: ComPortas, m: MarcaDaAdega): void {
   desfazerTodas(a, a.s.e.colocadas.slice(m.pecas).reverse())
   a.livres.length = m.livres
   a.lugaresFirmes.length = m.firmes
 }
 
 /** Desfaz as peças postas. */
-export function desfazerTodas(a: Adega, cols: readonly Colocada[]): void {
+export function desfazerTodas(a: ComPortas, cols: readonly Colocada[]): void {
   for (const c of cols) {
     desfazer(a.s.e, c)
     a.pegadas.delete(c)
@@ -159,7 +159,7 @@ export const PARES_DOS_ASSENTOS: readonly (readonly [Lado, Lado])[] = [
 ]
 
 /** As faixas da volta da mesa, de cada lado, cortadas nas faces das paredes (o lado que sai da adega não pede volta). */
-function voltaDa(a: Adega, r: Ret, volta: number): Ret[] {
+function voltaDa(a: ComPortas, r: Ret, volta: number): Ret[] {
   const L = a.limite
   const faixas: Ret[] = [
     { x1: r.x1, y1: Math.max(L.y1, r.y1 - volta), x2: r.x2, y2: r.y1 },
@@ -171,7 +171,7 @@ function voltaDa(a: Adega, r: Ret, volta: number): Ret[] {
 }
 
 /** Os 2 assentos em lados opostos da mesa, colados nela e virados para ela, no primeiro par que cabe; `null` = não couberam. */
-function assentosDa(a: Adega, p: PedidoDaMesa, r: Ret): Colocada[] | null {
+function assentosDa(a: ComPortas, p: PedidoDaMesa, r: Ret): Colocada[] | null {
   for (const par of p.pares) {
     const postos: Colocada[] = []
     for (const lado of par) {
@@ -197,7 +197,7 @@ function assentosDa(a: Adega, p: PedidoDaMesa, r: Ret): Colocada[] | null {
  * não tem os lugares desenhados, 2 assentos em lados opostos; a volta fica reservada. Tudo de pé no mundo, ou nada. É
  * foco: o lugar que falhou no mundo não volta. Devolve a mesa e os assentos, ou `null`.
  */
-export function mesaDeProvar(a: Adega, p: PedidoDaMesa): Colocada[] | null {
+export function mesaDeProvar(a: ComPortas, p: PedidoDaMesa): Colocada[] | null {
   for (const tipo of p.tipos) {
     const { w, h } = pegadaLocal(a.s, tipo, 'norte')
     const desenhados = (usoDoObjeto(tipo)?.lugares ?? 0) > 0
@@ -224,7 +224,7 @@ export function mesaDeProvar(a: Adega, p: PedidoDaMesa): Colocada[] | null {
 }
 
 /** A distância de um retângulo à pegada de alguma das peças postas de `tipos`. */
-export function ateAlguma(a: Adega, r: Ret, tipos: ReadonlySet<TipoMobilia>): number {
+export function ateAlguma(a: ComPortas, r: Ret, tipos: ReadonlySet<TipoMobilia>): number {
   let menor = Number.POSITIVE_INFINITY
   for (const [c, p] of a.pegadas) if (tipos.has(c.tipo) && a.s.e.colocadas.includes(c)) menor = Math.min(menor, distanciaEntreRets(p, r))
   return menor
@@ -241,7 +241,7 @@ export interface PedidoDoMonte {
  * A-12 e A-15: o monte do canto: a primeira peça num canto (encostada nas 2 paredes) e as outras coladas na de antes, na
  * mesma parede ou dobrando o canto. Devolve quantas entraram.
  */
-export function monteNoCanto(a: Adega, p: PedidoDoMonte): number {
+export function monteNoCanto(a: ComPortas, p: PedidoDoMonte): number {
   const [primeira, ...resto] = p.pecas
   if (primeira === undefined || !p.cabe()) return 0
   let ref = encostar(a, primeira.peca, primeira.tipo, { frente: p.frente, canto: true, ...(p.nota === undefined ? {} : { nota: p.nota }) })

@@ -16,6 +16,8 @@ export const FERRARIA: ModeloDeInterior = {
   epoca: 'ambas',
   principal: 'bigorna',
   variantes: VARIANTES_DA_FERRARIA,
+  // A base é a ferraria de vila (oficina.md §2 A) no pobre e no médio, e a de mestre (C) no rico (`arrumacaoOficina.ts`).
+  arrumacaoDaOficina: ['ferraria', 'mestre'],
   pecas: [
     { id: 'fornalha', papel: 'fogo', onde: { em: 'parede' }, quantas: { min: 1, max: 1 }, obrigatoria: true, candidatos: [{ tipo: 'fornalha', epoca: 'medieval' }] },
     { id: 'bigorna', papel: 'bancada', onde: { em: 'meio' }, quantas: { min: 1, max: 1 }, obrigatoria: true, candidatos: [{ tipo: 'bigorna', epoca: 'medieval' }] },

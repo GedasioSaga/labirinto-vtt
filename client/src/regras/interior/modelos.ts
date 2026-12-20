@@ -220,6 +220,16 @@ export type ArrumacaoDaLoja = 'janela' | 'armazem' | 'rica' | 'autosservico'
  */
 export type ArrumacaoDaAdega = 'porao' | 'fileiras' | 'caveRica' | 'garrafas'
 
+/**
+ * A ARRUMAÇÃO DA OFICINA (20/12/2026): as 4 típicas de `docs/design/referencias-casas/oficina.md` §2: A `ferraria` (a
+ * ferraria de vila: a forja de costas no fundo com o fole colado, a bigorna diante da boca, a água junto e o meio
+ * livre: o medieval pobre e médio), B `banca` (a carpintaria: as bancas compridas de costas nas paredes com os
+ * banquinhos, a madeira encostada e a máquina na parede; a banca do meio só na sala grande), C `mestre` (dois ofícios:
+ * o canto do fogo e a linha de bancas com os assentos: o medieval rico) e D `garagem` (o carro no meio da baia com folga
+ * dos lados, a banca e as prateleiras no fundo: o moderno). Quem arruma é `arrumacaoOficina.ts`.
+ */
+export type ArrumacaoDaOficina = 'ferraria' | 'banca' | 'mestre' | 'garagem'
+
 /** Um tamanho de sala em casas, um lado e o outro (a sala vale girada também). */
 export type TamanhoEmCasas = readonly [number, number]
 
@@ -267,6 +277,11 @@ export interface VarianteDoInterior {
    * peça. Só as variantes de adega do Depósito a têm (a adega, a despensa e o porão de raízes): o resto segue como antes.
    */
   readonly arrumacaoDaAdega?: readonly ArrumacaoDaAdega[]
+  /**
+   * As arrumações da oficina que a variante aceita (vale a da época e da riqueza; senão, a seguinte); ausente = peça a
+   * peça. Só a Ferraria (a Oficina no moderno) e as variantes dela as têm, menos a fundição anã (F5).
+   */
+  readonly arrumacaoDaOficina?: readonly ArrumacaoDaOficina[]
 }
 
 /** Um modelo de interior pronto (Quarto, Taverna, Templo...). */
@@ -306,6 +321,8 @@ export interface ModeloDeInterior {
   readonly arrumacaoDoBanheiro?: readonly ArrumacaoDoBanheiro[]
   /** As arrumações da loja da variante de base (`VarianteDoInterior.arrumacaoDaLoja`). */
   readonly arrumacaoDaLoja?: readonly ArrumacaoDaLoja[]
+  /** As arrumações da oficina da variante de base (`VarianteDoInterior.arrumacaoDaOficina`). */
+  readonly arrumacaoDaOficina?: readonly ArrumacaoDaOficina[]
 }
 
 /**
