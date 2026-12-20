@@ -35,8 +35,11 @@ export function resumoDoBrilhoESom(prop: Prop): string {
   return partes.length === 0 ? 'Nenhum' : partes.join(' · ')
 }
 
-/** Os arquivos da biblioteca por categoria, na ordem da página dos Sons. O YouTube não toca num objeto. */
-function gruposDeArquivos(biblioteca: BibliotecaDeSons): { nome: string; sons: (EfeitoDeSom & { fonte: FonteDeArquivo })[] }[] {
+/**
+ * Os arquivos da biblioteca por categoria, na ordem da página dos Sons. O YouTube não toca num objeto. Também a escolha
+ * do som do aviso da automação (`components/aoAcionar/SomDoAviso.tsx`).
+ */
+export function gruposDeArquivos(biblioteca: BibliotecaDeSons): { nome: string; sons: (EfeitoDeSom & { fonte: FonteDeArquivo })[] }[] {
   const arquivos = biblioteca.efeitos.filter((e): e is EfeitoDeSom & { fonte: FonteDeArquivo } => e.fonte.tipo === 'arquivo').sort((a, b) => a.ordem - b.ordem)
   const pastas = [...biblioteca.pastas].sort((a, b) => a.ordem - b.ordem)
   return [
@@ -49,8 +52,11 @@ function ehEsteArquivo(som: SomDoObjeto, fonte: FonteDeArquivo): boolean {
   return som.fonte === fonte.ref && (som.corte?.inicioS ?? 0) === (fonte.inicioS ?? 0) && som.corte?.fimS === fonte.fimS
 }
 
-/** Troca só de onde o som vem: volume, alcance e "desligado" ficam. O som curto já nasce "de vez em quando". */
-function comArquivo(som: SomDoObjeto, efeito: EfeitoDeSom & { fonte: FonteDeArquivo }): SomDoObjeto {
+/**
+ * Troca só de onde o som vem: volume, alcance e "desligado" ficam. O som curto já nasce "de vez em quando". O "Ouvir" do
+ * som do aviso (`components/aoAcionar/SomDoAviso.tsx`) toca a amostra por aqui.
+ */
+export function comArquivo(som: SomDoObjeto, efeito: EfeitoDeSom & { fonte: FonteDeArquivo }): SomDoObjeto {
   const { corte: _corte, nome: _nome, aCada, ...resto } = som
   const { ref, inicioS, fimS } = efeito.fonte
   return {

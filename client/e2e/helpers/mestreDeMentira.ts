@@ -85,6 +85,16 @@ export async function abrirAventuraDeMentira(
               if (!(caminho in textos)) throw new Error(`arquivo não existe: ${caminho}`)
               return Array.from(new TextEncoder().encode(textos[caminho]))
             }
+            // Só o disco com a biblioteca de sons (`<appData>/sons/sons.json`) responde o `stat`: ela confere o tamanho
+            // antes de ler. Sem ela, segue como sempre foi (nada), para não mudar o caminho das outras jornadas.
+            case 'plugin:fs|stat': {
+              if (!Object.keys(textos).some((p) => p.endsWith('/sons/sons.json'))) return null
+              const caminho = semBarraFinal(String(a.path))
+              const texto = textos[caminho]
+              if (texto === undefined && !todos().some((p) => p === caminho || p.indexOf(`${caminho}/`) === 0)) throw new Error(`não existe: ${caminho}`)
+              const tamanho = texto === undefined ? 0 : new TextEncoder().encode(texto).length
+              return { isFile: texto !== undefined, isDirectory: texto === undefined, isSymlink: false, size: tamanho, mtime: null, atime: null, birthtime: null, readonly: false }
+            }
             case 'plugin:fs|read_dir': {
               const prefixo = `${semBarraFinal(String(a.path))}/`
               const filhos = new Map<string, boolean>()

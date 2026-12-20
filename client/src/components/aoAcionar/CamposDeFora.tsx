@@ -3,8 +3,8 @@
  * embaixo da linha do evento:
  * - estado: qual estado da aventura e o valor que ele passa a ter;
  * - relógio: qual relógio da mesa, PELO NOME que o mestre deu (o verbo e o tempo ficam na linha);
- * - avisar: para quem (só quem tocou, ou quem está numa sala), a frase e o som. O som ainda não toca nos jogadores, então
- *   o campo aparece desligado com o porquê (o controle que não faz nada não finge que faz).
+ * - avisar: para quem (só quem tocou, ou quem está numa sala), a frase e o som da biblioteca (`SomDoAviso.tsx`), que
+ *   toca uma vez nas mesmas jogadoras que leem a frase.
  * Cada mudança é um passo do Ctrl+Z; a frase digitada junta num passo só.
  */
 import { useId } from 'react'
@@ -16,6 +16,7 @@ import type { EfeitoDaAutomacao, MapData } from '../../types/map'
 import { CampoSeg } from '../grimorio/CampoSeg'
 import type { NomesDaFicha } from './nomesDeFora'
 import * as R from './rotulosDoAoAcionar'
+import { SomDoAviso } from './SomDoAviso'
 
 const SEPARADOR = '\u0000'
 
@@ -81,17 +82,13 @@ function CamposDoAviso({ acionavel, efeito, trocar }: Omit<CamposProps, 'nomes'>
           onChange={(e) => trocar({ ...efeito, frase: cortarFrase(e.target.value) }, `aviso:${acionavel.id}:frase`)}
         />
       </div>
-      <div className="lb-field">
-        <label className="lb-label" htmlFor={`${ids}-som`}>
-          {R.SOM_DO_AVISO}
-        </label>
-        <select id={`${ids}-som`} className="gr-entrada" disabled aria-describedby={`${ids}-som-dica`} value="">
-          <option value="">Nenhum</option>
-        </select>
-        <p className="lb-field__hint" id={`${ids}-som-dica`}>
-          {R.SOM_AINDA_NAO}
-        </p>
-      </div>
+      <SomDoAviso
+        som={efeito.som}
+        mudar={(som) => {
+          const { som: _antes, ...semSom } = efeito
+          trocar(som === undefined ? semSom : { ...semSom, som })
+        }}
+      />
       {!efeito.ligado && <p className="lb-field__hint">{R.AVISO_DESLIGADO}</p>}
     </>
   )

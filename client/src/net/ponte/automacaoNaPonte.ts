@@ -8,15 +8,37 @@
  *
  * Quem lê a lista e mexe no mundo é o app (`HostBridgeDeps.previaDaAutomacao`, `rodarAutomacao`; `doApp/
  * automacaoNoApp.ts`); aqui só a conversa com o mestre e a entrega aos jogadores: a tela nova pelo broadcast de sempre
- * e as frases do efeito Avisar pelo recado só dele (`playerNote`), a quem tocou ou às donas das fichas na sala. Os
- * passos com atraso e a esteira chamam a mesma entrega (`aoRodar`) quando rodam.
+ * e as frases do efeito Avisar pelo recado só dele (`playerNote`), a quem tocou ou às donas das fichas na sala. O som do
+ * aviso vai às mesmas jogadoras pelos Sons ao vivo (`tocarSom`, o `tocarSomAoVivo` da ponte), uma vez. Os passos com
+ * atraso e a esteira chamam a mesma entrega (`aoRodar`) quando rodam.
  */
 import type { ToastSink } from '../avisosDaPonte'
 import type { HostMapSource, HostResult, HostSession, ToqueDaAutomacao } from '../hostSession'
+import type { PedidoDeSomAoVivo, RedeDosSons } from '../ponteDosSons'
+import type { FonteDeSomNaRede } from '../protocol'
 import type { HostBridgeDeps } from './tiposDaPonte'
 
-/** Uma frase do efeito Avisar: a quem tocou, ou às donas destas fichas (as que estão na sala do aviso). */
-export type AvisoDaAutomacao = { para: 'quemTocou'; frase: string } | { para: 'fichas'; fichas: readonly string[]; frase: string }
+/**
+ * O som do efeito Avisar, já achado na biblioteca do mestre (`doApp/automacaoNoApp.ts`): só o que soa, a fonte como vai
+ * à rede e o volume. Nunca o nome nem o id da biblioteca.
+ */
+export interface SomDoAviso {
+  fonte: FonteDeSomNaRede
+  volume: number
+}
+
+/**
+ * Um aviso do efeito Avisar: a quem tocou, ou às donas destas fichas (as que estão na sala do aviso). A frase vazia não
+ * vai (o aviso só com o som); `som` ausente = sem som.
+ */
+export type AvisoDaAutomacao =
+  | { para: 'quemTocou'; frase: string; som?: SomDoAviso }
+  | { para: 'fichas'; fichas: readonly string[]; frase: string; som?: SomDoAviso }
+
+/** O som do aviso como vai à mesa: um toque de uma vez (nunca loop), com uma instância nova a cada vez. */
+export function pedidoDoSomDoAviso(som: SomDoAviso): PedidoDeSomAoVivo {
+  return { instancia: `som-${crypto.randomUUID()}`, fonte: som.fonte, volume: som.volume, loop: false }
+}
 
 /** O que uma rodada da lista (a de agora, um passo com atraso, uma volta da esteira) deixa para a sala. */
 export interface RodadaDaAutomacao {
@@ -45,6 +67,8 @@ export interface ContextoDaAutomacaoNaPonte {
   broadcastNow: () => void
   world: () => HostMapSource
   dispatch: (result: HostResult) => Promise<void>
+  /** O som do aviso pelos Sons ao vivo da ponte (o mesmo da aba Sons). */
+  tocarSom: RedeDosSons['tocarSomAoVivo']
 }
 
 /** Quanto o aviso "mudou na hora" fica, com o Desfazer (o mesmo do mundo que muda). */
@@ -57,14 +81,14 @@ const mudaram = (n: number) => (n === 1 ? '1 coisa mudou' : `${n} coisas mudaram
 const mudam = (n: number) => (n === 1 ? '1 coisa muda' : `${n} coisas mudam`)
 
 export function criarAutomacaoNaPonte(ctx: ContextoDaAutomacaoNaPonte) {
-  const { deps, toastSink, lerSessao, broadcastNow, world, dispatch } = ctx
+  const { deps, toastSink, lerSessao, broadcastNow, world, dispatch, tocarSom } = ctx
   /** Os pedidos à espera do mestre, um por acionável: chave → id da linha na caixa. */
   const abertos = new Map<string, string>()
 
   /** As fichas dos jogadores ficam onde estão: a rotina de um estado trocado não as leva ao posto. */
   const fichasDosJogadores = (): ReadonlySet<string> => new Set((lerSessao()?.listPlayers() ?? []).flatMap((p) => p.tokenIds))
 
-  /** A entrega de cada rodada: a tela nova a todos e cada frase só a quem ela vai. */
+  /** A entrega de cada rodada: a tela nova a todos e cada frase e cada som só a quem o aviso vai. */
   const entregar = (quemTocou: string | null) => (rodada: RodadaDaAutomacao) => {
     broadcastNow()
     const sessao = lerSessao()
@@ -74,7 +98,8 @@ export function criarAutomacaoNaPonte(ctx: ContextoDaAutomacaoNaPonte) {
       const para = aviso.para === 'quemTocou'
         ? (quemTocou === null ? [] : [quemTocou])
         : jogadores.filter((p) => p.tokenIds.some((id) => aviso.fichas.includes(id))).map((p) => p.playerId)
-      for (const playerId of para) void dispatch({ outbound: sessao.playerNote(playerId, aviso.frase, world()).outbound })
+      if (aviso.frase !== '') for (const playerId of para) void dispatch({ outbound: sessao.playerNote(playerId, aviso.frase, world()).outbound })
+      if (aviso.som !== undefined && para.length > 0) tocarSom(pedidoDoSomDoAviso(aviso.som), { tipo: 'escolhidos', playerIds: para })
     }
   }
 

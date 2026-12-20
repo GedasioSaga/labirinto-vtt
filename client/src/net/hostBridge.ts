@@ -462,7 +462,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
   // O MUNDO QUE MUDA (ideia 8): o gatilho acionado vira pedido ao mestre (ou muda na hora), pela store do app.
   const { pedirMudancaDoMundo } = criarMundoQueMudaNaPonte({ deps, toastSink, lerSessao: () => session, broadcastNow, world, dispatch })
   // A AUTOMAÇÃO DOS ACIONÁVEIS (fatia e): o toque do jogador roda a lista (ou pede o Deixar), pela store do app.
-  const { pedirAutomacao } = criarAutomacaoNaPonte({ deps, toastSink, lerSessao: () => session, broadcastNow, world, dispatch })
+  const { pedirAutomacao } = criarAutomacaoNaPonte({ deps, toastSink, lerSessao: () => session, broadcastNow, world, dispatch, tocarSom: redeDosSonsDestaPonte.tocarSomAoVivo })
 
   /** Guarda o motivo no topo dos recentes: repetido sobe, e só os `TRAVEL_DENY_RECENTS_MAX` mais novos ficam. */
   const rememberDenyReason = (motivo: string) => {

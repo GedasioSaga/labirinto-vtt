@@ -7,7 +7,8 @@
  *   desfaz um efeito de porta que veio depois dele;
  * - os `cronometros` à mesa (`useCronometroStore`, que regrava a mesa);
  * - a `esteira` anda pelo relógio daqui (a primeira volta na hora, depois uma a cada `cadaS`), e o `avisar` vai a quem
- *   roda a sala (`aoRodar`: a ponte manda a frase a quem tocou ou às donas das fichas na sala).
+ *   roda a sala (`aoRodar`: a ponte manda a frase a quem tocou ou às donas das fichas na sala). O som do aviso é achado
+ *   aqui, na biblioteca de sons do mestre (`somDoAviso`): só a fonte e o volume seguem; o som que saiu dela não toca.
  * Os passos com atraso rodam depois, um por um, sobre o mundo DAQUELA hora; o Desfazer cancela os que ainda não rodaram
  * e roda a volta de tudo o que a ida fez.
  *
@@ -21,8 +22,11 @@ import type { MapData } from '../types/map'
 import { useAdventureStore } from '../stores/adventureStore'
 import { useMapStore } from '../stores/mapStore'
 import { useCronometroStore } from '../stores/cronometroStore'
+import { useBibliotecaDeSonsStore } from '../stores/bibliotecaDeSonsStore'
 import { pushPast } from '../stores/mapa/historico'
 import { ROTULO_MOBILIA } from '../lib/doMobilia/catalogo'
+import type { BibliotecaDeSons } from '../lib/sons/biblioteca'
+import { fonteDeSomNaRede } from '../net/ponteDosSons'
 import { advanceRoomConveyor } from '../lib/conveyors'
 import { mapaDoPiso } from '../lib/pisos'
 import { roomsAt } from '../lib/roomNesting'
@@ -40,7 +44,7 @@ import {
   type PlanoDoToque,
 } from '../regras/automacao'
 import type { HostBridge, HostBridgeDeps } from '../net/ponte/tiposDaPonte'
-import type { AutomacaoFeita, AvisoDaAutomacao, PreviaDaAutomacao, RodadaDaAutomacao } from '../net/ponte/automacaoNaPonte'
+import { pedidoDoSomDoAviso, type AutomacaoFeita, type AvisoDaAutomacao, type PreviaDaAutomacao, type RodadaDaAutomacao, type SomDoAviso } from '../net/ponte/automacaoNaPonte'
 import type { ToqueDaAutomacao } from '../net/hostSession'
 
 /** Onde o acionável está: a cena aberta (`sceneId` ausente) ou uma de fundo já carregada. */
@@ -111,6 +115,13 @@ function gravarCronometros(antes: readonly Cronometro[], depois: readonly Cronom
   store.guardarNaMesa(Date.now())
 }
 
+/** O som do aviso pelo id da biblioteca; `undefined` = sem som, ou o som saiu da biblioteca (ou não vai pela rede). */
+function somDoAviso(biblioteca: BibliotecaDeSons, id: string | undefined): SomDoAviso | undefined {
+  const efeito = id === undefined ? undefined : biblioteca.efeitos.find((e) => e.id === id)
+  const fonte = efeito === undefined ? null : fonteDeSomNaRede(efeito.fonte)
+  return efeito === undefined || fonte === null ? undefined : { fonte, volume: efeito.volume }
+}
+
 /** As fichas cujo centro está na sala (no piso de cada uma). */
 function fichasNaSala(map: MapData, salaId: string): string[] {
   return map.tokens.filter((t) => roomsAt(mapaDoPiso(map, t.piso ?? 0).regions, { x: t.x, y: t.y }).some((r) => r.id === salaId)).map((t) => t.id)
@@ -172,11 +183,15 @@ function entregarRodada(entrega: Entrega, antes: MundoDaAutomacao, depois: Mundo
     andarAEsteira(entrega, evento.salaId)
     for (let volta = 1; volta < evento.rodadas; volta += 1) relogios.depois(volta * evento.cadaS * MS_POR_S, () => andarAEsteira(entrega, evento.salaId))
   }
-  // 5. Os avisos a quem roda a sala (a ponte difunde a tela nova e manda as frases).
+  // 5. Os avisos a quem roda a sala (a ponte difunde a tela nova e manda as frases e os sons).
+  const biblioteca = useBibliotecaDeSonsStore.getState().biblioteca
   const avisos: AvisoDaAutomacao[] = depois.eventos.flatMap((evento): AvisoDaAutomacao[] => {
-    if (evento.tipo !== 'avisar' || evento.frase === '') return []
-    if (evento.para === 'quemTocou') return [{ para: 'quemTocou', frase: evento.frase }]
-    return evento.salaId === undefined ? [] : [{ para: 'fichas', fichas: fichasNaSala(depois.mapa, evento.salaId), frase: evento.frase }]
+    if (evento.tipo !== 'avisar') return []
+    const som = somDoAviso(biblioteca, evento.som)
+    if (evento.frase === '' && som === undefined) return []
+    const comSom = som === undefined ? {} : { som }
+    if (evento.para === 'quemTocou') return [{ para: 'quemTocou', frase: evento.frase, ...comSom }]
+    return evento.salaId === undefined ? [] : [{ para: 'fichas', fichas: fichasNaSala(depois.mapa, evento.salaId), frase: evento.frase, ...comSom }]
   })
   entrega.aoRodar({ avisos })
 }
@@ -241,8 +256,8 @@ function rodarAutomacaoEm(onde: OndeAcionar, modo: Modo, fixas: ReadonlySet<stri
 
 const ondeDoToque = (toque: ToqueDaAutomacao): OndeAcionar => ({ acionavel: toque.origem, ...(toque.sceneId === undefined ? {} : { sceneId: toque.sceneId }) })
 
-/** O que o "Acionar agora" usa da sala aberta (a `HostBridge`): quem joga, o recado só dele e a tela nova. */
-export type SalaDaAutomacao = Pick<HostBridge, 'players' | 'playerNote' | 'notifyMapChanged'>
+/** O que o "Acionar agora" usa da sala aberta (a `HostBridge`): quem joga, o recado só dele, o som e a tela nova. */
+export type SalaDaAutomacao = Pick<HostBridge, 'players' | 'playerNote' | 'notifyMapChanged' | 'tocarSomAoVivo'>
 
 /** A sala aberta de agora; `null` = sala fechada. Quem liga é `useSalaAbertaNoEditor` (`ligarSalaAAutomacao`). */
 let salaAberta: () => SalaDaAutomacao | null = () => null
@@ -254,7 +269,8 @@ export function ligarSalaAAutomacao(fonte: (() => SalaDaAutomacao | null) | null
 
 /**
  * A entrega do "Acionar agora" à sala aberta, no molde da do toque do jogador (`net/ponte/automacaoNaPonte.ts`): a tela
- * nova a todos e cada frase do Avisar às donas das fichas na sala. O "a quem tocou" não tem a quem ir: foi o mestre.
+ * nova a todos e cada frase e cada som do Avisar às donas das fichas na sala. O "a quem tocou" não tem a quem ir: foi
+ * o mestre.
  */
 function entregaNaSalaAberta(rodada: RodadaDaAutomacao): void {
   const sala = salaAberta()
@@ -263,7 +279,9 @@ function entregaNaSalaAberta(rodada: RodadaDaAutomacao): void {
   const jogadores = sala.players()
   for (const aviso of rodada.avisos) {
     if (aviso.para !== 'fichas') continue
-    for (const jogador of jogadores) if (jogador.tokenIds.some((id) => aviso.fichas.includes(id))) sala.playerNote(jogador.playerId, aviso.frase)
+    const para = jogadores.filter((j) => j.tokenIds.some((id) => aviso.fichas.includes(id))).map((j) => j.playerId)
+    if (aviso.frase !== '') for (const playerId of para) sala.playerNote(playerId, aviso.frase)
+    if (aviso.som !== undefined && para.length > 0) sala.tocarSomAoVivo(pedidoDoSomDoAviso(aviso.som), { tipo: 'escolhidos', playerIds: para })
   }
 }
 

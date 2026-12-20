@@ -110,7 +110,10 @@ test('o som do aviso: escolher da biblioteca, ouvir e desfazer, só com cliques'
   await expect(som).toHaveValue(ID_DO_SINO)
   await expect(secao.getByRole('button', { name: 'Ouvir' })).toBeVisible()
   expect(await somGravado(mestre)).toBe(ID_DO_SINO)
-  if (PRINTS !== '') await mestre.screenshot({ path: resolve(PRINTS, 'som-do-aviso.png'), clip: { x: 0, y: 0, width: 440, height: 800 } })
+  if (PRINTS !== '') {
+    await som.scrollIntoViewIfNeeded()
+    await mestre.screenshot({ path: resolve(PRINTS, 'som-do-aviso.png'), clip: { x: 0, y: 0, width: 440, height: 800 } })
+  }
 
   // (iii) Um Ctrl+Z volta a "Sem som" (o Tab tira o foco da escolha, onde o Ctrl+Z é do próprio campo).
   await mestre.keyboard.press('Tab')

@@ -137,8 +137,16 @@ export const A_SALA = 'Quem está na sala'
 export const SALA = 'Sala'
 export const FRASE_DO_AVISO = 'O que eles leem'
 export const SOM_DO_AVISO = 'Som'
-export const SOM_AINDA_NAO = 'O som do aviso ainda não toca nos jogadores: falta ligar o aviso aos Sons ao vivo.'
-export const AVISO_DESLIGADO = 'Desligado: escreva a frase e marque a caixinha da linha para ligar. Frase vazia não avisa ninguém.'
+export const SEM_SOM = 'Sem som'
+export const SOM_SUMIU = 'Som que saiu da biblioteca'
+export const SOM_DO_AVISO_DICA = 'Toca uma vez, só para quem lê o aviso.'
+export const SOM_DO_YOUTUBE_FORA = 'Toca uma vez, só para quem lê o aviso. Som do YouTube fica de fora.'
+export const SOM_QUE_SAIU = 'Esse som saiu da biblioteca: o aviso vai sem ele. Escolha outro, ou "Sem som".'
+export const SEM_SONS_NA_BIBLIOTECA = 'Ainda não há sons na biblioteca: eles entram pela página Sons do livro da mesa.'
+export const OUVIR_O_SOM = 'Ouvir'
+export const PARAR_O_SOM = 'Parar'
+export const COMPUTADOR_NO_MUDO = 'O som deste computador está no mudo.'
+export const AVISO_DESLIGADO = 'Desligado: escreva a frase (ou escolha um som) e marque a caixinha da linha para ligar. Sem frase e sem som, não avisa ninguém.'
 
 /** "Movida por" na ficha do alvo; o gás é "movido". */
 export function movidaPor(masculino: boolean): string {

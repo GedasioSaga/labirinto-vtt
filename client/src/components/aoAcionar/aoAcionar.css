@@ -80,6 +80,8 @@
 .lb-ao-acionar__linha { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .lb-ao-acionar__linha > .lb-label { margin: 0; }
 .lb-ao-acionar__linha select { min-width: 0; flex: 1; }
+/* O som do aviso: a escolha mostra o nome inteiro; sem lugar ao lado, o "Ouvir" desce para a linha de baixo. */
+.lb-ao-acionar__som select { flex: 1 1 14ch; }
 
 /* ---- Mais opções, fechado por padrão */
 .lb-ao-acionar__mais { border-top: 1px solid var(--lb-gr-filete); padding-top: 8px; }
