@@ -17,11 +17,11 @@ Só mecânica: a história é do mestre. Abrir: menu Arquivo > "Importar mapa (p
 
 ## M: Mercado (luz quente; marco: a tribuna)
 
-Primeira entrada **+1**. Entradas: escadaria (da antecâmara), enfermaria (da casa das máquinas, trancada no começo), portão da represa (da Montante). Saída: poço de visita. Achados: corda com gancho, máscara de fuga, tocha.
+Primeira entrada **+1**. Entradas: escadaria (da antecâmara), enfermaria (da casa das máquinas, trancada no começo), portão da represa (da Montante). Saída: poço de visita. Achados: corda com gancho, máscara de fuga, tocha, **kit de remendo** (enfermaria: fecha o cano e para o gás, gesto seu), **pé de cabra** (escritório). Perigo: **piso fraco** na praça (1d4).
 
 **As pontes do anel**
 - **Pede:** chegar à ilha central (casa, escritório, cofre). O anel começa Alto e cobre as 2 pontes.
-- **Onde:** pino "Anel: pontes inundadas"; alavanca **Descarga de emergência** no portão da represa.
+- **Onde:** pino "Perigo: anel inundado"; alavanca **Descarga de emergência** no portão da represa.
 - **Jeitos:** (1) puxar a descarga: o app baixa o anel, troca a Represa para Aberta, **tranca a porta da escadaria** e acende a luz vermelha; (2) nadar na Alta com a corda (teste; você move a ficha).
 - **Falha:** nadar e errar = 1d4 e +1 no relógio.
 - **Volta:** puxar de novo. *Só funciona depois que as engrenagens forem colocadas.*
@@ -32,12 +32,12 @@ Primeira entrada **+1**. Entradas: escadaria (da antecâmara), enfermaria (da ca
 - **Jeitos:** girar a manivela (Bombas vira Trabalhando: a porta destranca, a luz acende); ou dar a volta pela Montante.
 - **Falha:** só o caminho mais longo. **Volta:** girar de novo. *Só funciona depois que as engrenagens forem colocadas.*
 
-**Gás da enfermaria:** bolsão de gás, o mesmo dano da casa das máquinas (a máscara protege).
+**Gás da enfermaria:** bolsão de gás, o mesmo dano da casa das máquinas (a máscara protege; o kit de remendo fecha o cano).
 
 **O cofre**
 - **Pede:** abrir o cofre do escritório (a roda).
-- **Onde:** pino "Senha do cofre: metade 1" na casa; "metade 2" nas réguas da Montante.
-- **Jeitos:** (1) digitar DORMEAFOGADA na porta: abre sozinha; (2) arrombar: gesto seu, teste difícil, **+1 no relógio por tentativa**.
+- **Onde:** item "Senha do cofre, metade 1" na casa; "metade 2" na sala das réguas (Montante).
+- **Jeitos:** (1) digitar DORMEAFOGADA na porta: abre sozinha; (2) arrombar com o pé de cabra: gesto seu, teste difícil, **+1 no relógio por tentativa**.
 - **Falha:** +1 por tentativa. **Volta:** fica aberto.
 
 **Ligações à mão (3):** arrombar o cofre; o relógio; o nado no anel.
@@ -46,7 +46,7 @@ Primeira entrada **+1**. Entradas: escadaria (da antecâmara), enfermaria (da ca
 
 ## N: Montante (luz fria; marco: os 2 poços redondos)
 
-Primeira entrada **+1**. Entradas: rampa e escada (da galeria norte), banqueta (só com B em Baixa; na Alta a água cobre a passarela), portão da represa (M). O poço de serviço desce ao bueiro de A (abre só deste lado). Achados: caixa (nicho 1), croque (depósito).
+Primeira entrada **+1**. Entradas: rampa e escada (da galeria norte), banqueta (só com B em Baixa; na Alta a água cobre a passarela), portão da represa (M). O poço de serviço desce ao bueiro de A (abre só deste lado). Achados: caixa (nicho 1), croque (depósito), metade 2 da senha (réguas). Perigos: **rampa escorregadia** (1d4), **banqueta coberta** na Alta.
 
 **A onda da descarga** (armadilha)
 - **Pede:** atravessar a galeria da descarga, ou soltar o **Registro da descarga** no tanque.

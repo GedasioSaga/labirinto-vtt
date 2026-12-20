@@ -78,7 +78,7 @@ test('caminhos, rota curta, densidade, alavancas e regressão (b, c, d, e, k)', 
 
   // (c) a rota de força bruta até o Tri: hub -> cofre -> hub -> Tri, salas caras pelo caminho
   const caras = salasCaras(mapa, a.grade)
-  const bruta = a.rodar(CENARIOS['força bruta (ferro, cofre, bombas, Grande Comporta, comporta-mestra)'])
+  const bruta = a.rodar(CENARIOS['força bruta (ferro, cofre, Grande Comporta, comporta-mestra)'])
   const ida = salasDaRota(a.grade, bruta.pai, a.alvos.roda)
   const volta = [...ida].reverse()
   const aoTri = salasDaRota(a.grade, bruta.pai, a.alvos.Tri)
@@ -87,6 +87,9 @@ test('caminhos, rota curta, densidade, alavancas e regressão (b, c, d, e, k)', 
   console.log(`[c] força bruta: ${bruta.dist[a.alvos.roda]} passos até a roda, ${bruta.dist[a.alvos.roda]} de volta, ${bruta.dist[a.alvos.Tri]} até o Tri`)
   console.log(`[c] salas: ${[...ida, ...aoTri].map(nomeDe).join(' > ')}`)
   console.log(`[c] salas caras na rota: ${carasNaRota.length}: ${carasNaRota.map(nomeDe).join(', ')}`)
+  const velhas = salasCaras(mapa, a.grade, false)
+  const naRotaVelha = [...new Set(rota.filter((s) => velhas.has(s)))]
+  console.log(`[c] pela regra antiga (item, alavanca, ficha, objeto que muda o mundo): ${naRotaVelha.length}: ${naRotaVelha.map(nomeDe).join(', ')}`)
   expect.soft(carasNaRota.length).toBeGreaterThanOrEqual(8)
 
   // (d) densidade

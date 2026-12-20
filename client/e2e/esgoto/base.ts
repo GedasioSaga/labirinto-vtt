@@ -84,7 +84,7 @@ export const CENTRO_DO_COFRE = { x: 38.5, y: 5.5 }
 
 /**
  * A roda sai da sala da roda e vai para o cofre do Boro. Na sala da roda ficam o suporte vazio,
- * um bilhete (item) e as marcas de arrasto, que seguem pela antecâmara até o Mercado.
+ * um bilhete (sem texto: a história é do mestre) e as marcas de arrasto, até o Mercado.
  */
 export function rodaParaOCofre(mapa: MapData): MapData {
   const roda = mapa.pins.find((p) => p.id === 'roda-da-grande-comporta')
@@ -93,16 +93,14 @@ export function rodaParaOCofre(mapa: MapData): MapData {
     ...mapa,
     pins: mapa.pins.map((p) =>
       p.id === 'roda-da-grande-comporta'
-        ? { ...p, x: CENTRO_DO_COFRE.x * CASA, y: CENTRO_DO_COFRE.y * CASA, description: 'Uma roda de ferro vermelha, pesada, embrulhada em lona no fundo do cofre do Boro. Encaixa no eixo da Grande Comporta, no hub.' }
+        ? { ...p, x: CENTRO_DO_COFRE.x * CASA, y: CENTRO_DO_COFRE.y * CASA, description: '' }
         : p,
     ),
   }
   novo = objeto(novo, 'suporte-vazio-da-roda', 'suporteDeArmas', 51.5, 31, 1.5, 1)
-  novo = pino(novo, 'suporte-vazio', 51.5, 30.5, 'interrogacao', 'Suporte vazio', 'O suporte de ferro onde ficava a roda vermelha está vazio. Os parafusos foram tirados com calma, não arrancados.')
-  novo = pino(novo, 'bilhete-do-boro', 49, 29, 'exclamacao', 'Bilhete', 'Um bilhete preso no suporte com um prego.', {
-    item: { nome: 'Bilhete do capataz', descricao: '"A roda fica comigo até a água baixar. Ninguém mexe na comporta. B." O selo é o do Mercado da Represa.', categoria: 'Pista', livre: true },
-  })
-  novo = pino(novo, 'marcas-de-arrasto', 50, 28, 'interrogacao', 'Marcas de arrasto', 'Duas riscas fundas no chão, de algo pesado e redondo arrastado para o norte, pela antecâmara.')
-  novo = pino(novo, 'marcas-de-arrasto-antecamara', 50, 23, 'interrogacao', 'Marcas de arrasto (antecâmara)', 'As riscas sobem a escadaria para o norte, até o Mercado da Represa. Há graxa vermelha num degrau.')
+  novo = pino(novo, 'suporte-vazio', 51.5, 30.5, 'interrogacao', 'Suporte vazio', '')
+  novo = pino(novo, 'bilhete-do-boro', 49, 29, 'exclamacao', 'Bilhete', '')
+  novo = pino(novo, 'marcas-de-arrasto', 50, 28, 'interrogacao', 'Marcas de arrasto', '')
+  novo = pino(novo, 'marcas-de-arrasto-antecamara', 50, 23, 'interrogacao', 'Marcas de arrasto', '')
   return novo
 }

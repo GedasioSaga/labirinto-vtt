@@ -19,14 +19,14 @@ export const CENARIOS: Record<string, string[]> = {
   'só comporta-mestra': ['comportaMestra'],
   'chave + desvio': ['chave', 'desvio'],
   'só Grande Comporta (leito)': ['grandeComporta'],
-  'porta de ferro + cofre': ['portaDeFerro', 'cofre', 'bombas'],
-  'chave + cofre': ['chave', 'cofre', 'bombas'],
-  'Válvula de B + cofre': ['valvulaB', 'cofre', 'bombas'],
+  'porta de ferro + cofre': ['portaDeFerro', 'cofre'],
+  'chave + cofre': ['chave', 'cofre'],
+  'Válvula de B + cofre': ['valvulaB', 'cofre'],
   'chave + desvio + comporta-mestra': ['chave', 'desvio', 'comportaMestra'],
   'Grande Comporta + comporta-mestra': ['grandeComporta', 'comportaMestra'],
   'porta de ferro + desvio + comporta-mestra': ['portaDeFerro', 'desvio', 'comportaMestra'],
   'Válvula de B + desvio': ['valvulaB', 'desvio'],
-  'força bruta (ferro, cofre, bombas, Grande Comporta, comporta-mestra)': ['portaDeFerro', 'cofre', 'bombas', 'grandeComporta', 'comportaMestra'],
+  'força bruta (ferro, cofre, Grande Comporta, comporta-mestra)': ['portaDeFerro', 'cofre', 'grandeComporta', 'comportaMestra'],
   tudo: ['portaDeFerro', 'chave', 'valvulaB', 'desvio', 'comportaMestra', 'grandeComporta', 'cofre', 'bombas', 'descarga', 'castelo', 'bueiro'],
 }
 
@@ -75,21 +75,18 @@ export function tabelaDeAlcance(a: Analise, rotulo: string, cenarios = CENARIOS,
 }
 
 /** Uma sala é "cara" se tem item, alavanca, válvula (objeto que muda o mundo) ou encontro (ficha de mestre). */
-export function salasCaras(mapa: MapData, grade: Grade): Set<number> {
+export function salasCaras(mapa: MapData, grade: Grade, ampliada = true): Set<number> {
   const caras = new Set<number>()
   const sala = (x: number, y: number): number => grade.salaDaCasa[casaDoPonto(grade, x, y)]
   for (const p of mapa.pins) if (p.item || p.kind === 'alavanca') caras.add(sala(p.x, p.y))
   for (const t of mapa.tokens) caras.add(sala(t.x, t.y))
   for (const o of mapa.props) if (o.mudaOMundo) caras.add(sala(o.x, o.y))
-  // Esgoto abandonado (ordem do dono, 19/12): o conteúdo caro agora é quebra-cabeça e perigo, não encontro.
-  // Conta também o pino de perigo ou de senha, a porta com fechadura e a sala com gás.
-  for (const p of mapa.pins) if (/^(Perigo|Senha)/.test(p.nome ?? '')) caras.add(sala(p.x, p.y))
-  for (const w of mapa.walls) if (w.door?.fechadura) caras.add(sala((w.x1 + w.x2) / 2, (w.y1 + w.y2) / 2))
-  const gas = (mapa as unknown as { gas?: { colunas: number; gases: { casas: { bits: string }[] }[] } }).gas
-  const bits = gas?.gases[0]?.casas[0]?.bits
-  if (gas && bits) {
-    const b = Uint8Array.from(atob(bits), (ch) => ch.charCodeAt(0))
-    for (let i = 0; i < b.length * 8; i += 1) if ((b[i >> 3] ?? 0) & (1 << (i & 7))) caras.add(grade.salaDaCasa[i] ?? -1)
+  // REGRA AMPLIADA (esgoto abandonado, ordem do dono de 19/12: sem encontros, o caro é quebra-cabeça e perigo):
+  // conta também a sala com pino de perigo (pede teste) e a sala com porta de fechadura (pede senha, peça ou
+  // arrombar). Gás e texto não contam.
+  if (ampliada) {
+    for (const p of mapa.pins) if ((p.nome ?? '').startsWith('Perigo')) caras.add(sala(p.x, p.y))
+    for (const w of mapa.walls) if (w.door?.fechadura) caras.add(sala((w.x1 + w.x2) / 2, (w.y1 + w.y2) / 2))
   }
   caras.delete(-1)
   return caras

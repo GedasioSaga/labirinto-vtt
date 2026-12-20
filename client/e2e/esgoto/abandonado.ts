@@ -3,14 +3,11 @@
  * grupo resgata) fica como ficha. As fichas de criatura da fatia saem; as salas delas ficam, com os mesmos
  * nomes, e o gancho de cada uma vira um perigo de ambiente ou uma pista, num pino no mesmo lugar. O gás que dá
  * dano ganha 2 bolsões nos setores novos (a enfermaria do mercado e o depósito do croque). E nenhum pino novo
- * conta história: só rótulo funcional (a tabela ROTULOS).
+ * conta história: só rótulo funcional, direto na fonte de cada setor (ordem do dono, 19/12).
  */
 import type { MapData } from '../../src/types/map'
 import { LARGURA } from './base'
 import { item, pino } from './geometria'
-import { METADES_DO_COFRE } from './mercado'
-
-const [METADE_1, METADE_2] = METADES_DO_COFRE
 
 /** A única ficha que fica no mapa. */
 const FICA = 'tri'
@@ -23,44 +20,6 @@ const VESTIGIOS: { de: string; id: string; x: number; y: number; nome: string; t
   { de: 'algo-grande', id: 'perigo-destroco-submerso', x: 78, y: 53.5, nome: 'Perigo: destroço submerso', texto: 'Na Alta, prende quem nada: teste para soltar; +1 no relógio por falha.' },
 ]
 
-/**
- * ORDEM DO DONO (19/12/2026, por voz): "Não é para colocar nenhuma história para ler. A história sou eu que faço."
- * Todo pino novo desta etapa fica com rótulo funcional curto ou sem texto (o dono escreve depois). Item que só
- * contava história deixa de ser item; ferramenta continua item, com o que faz. `null` = tira o item.
- */
-const ROTULOS: Record<string, { nome: string; texto: string; item?: string | null }> = {
-  'roda-da-grande-comporta': { nome: 'Roda da Grande Comporta', texto: '' },
-  'suporte-vazio': { nome: 'Suporte vazio', texto: '' },
-  'bilhete-do-boro': { nome: 'Bilhete', texto: '', item: null },
-  'marcas-de-arrasto': { nome: 'Marcas de arrasto', texto: '' },
-  'marcas-de-arrasto-antecamara': { nome: 'Marcas de arrasto', texto: '' },
-  'pino-poco-mercado': { nome: 'Poço de visita (saída)', texto: '' },
-  'boatos-da-taverna': { nome: 'Taverna', texto: '' },
-  'corda-do-ferreiro': { nome: 'Corda com gancho', texto: '', item: 'Atravessa um vão, ou o anel a nado (teste).' },
-  'mascara-da-boticaria': { nome: 'Máscara de fuga', texto: '', item: 'Protege do gás.' },
-  'tocha-do-cambista': { nome: 'Tocha de piche', texto: '', item: 'Ilumina.' },
-  'boatos-da-praca': { nome: 'Praça', texto: '' },
-  tribuna: { nome: 'Tribuna', texto: '' },
-  'registro-da-enfermaria': { nome: 'Enfermaria: gás', texto: 'Bolsão de gás: dano sem máscara.', item: null },
-  'canal-do-capataz': { nome: 'Anel: pontes inundadas', texto: 'Na Alta a água cobre as 2 pontes. A Descarga de emergência baixa o anel.' },
-  'diario-do-boro': { nome: 'Senha do cofre: metade 1', texto: METADE_1, item: null },
-  'livro-de-contas': { nome: 'Escritório', texto: '', item: null },
-  'descarga-de-emergencia': { nome: 'Descarga de emergência', texto: 'Alavanca: baixa o anel (as pontes aparecem) e tranca a porta da escadaria. Puxar de novo volta.' },
-  'bombas-manuais': { nome: 'Bombas', texto: 'Manivela: destranca a porta da enfermaria para a casa das máquinas. Girar de novo volta.' },
-  'perigo-da-onda': { nome: 'Perigo: onda da descarga', texto: 'Descarga solta: a galeria empurra 3 casas para o oeste por rodada. Nichos ao norte.' },
-  'marcas-da-cheia': { nome: 'Galeria da descarga', texto: '' },
-  'caixa-dos-mercadores': { nome: 'Caixa', texto: '', item: '' },
-  'nicho-do-meio': { nome: 'Nicho', texto: '' },
-  'grade-de-respiro': { nome: 'Grade de respiro', texto: '' },
-  'registro-da-descarga': { nome: 'Registro da descarga', texto: 'Alavanca: baixa o tanque e abre a comporta para a galeria. Puxar de novo volta.' },
-  'poco-oeste': { nome: 'Poço da chuva oeste', texto: '' },
-  'poco-leste': { nome: 'Poço da chuva leste', texto: '' },
-  'leitura-das-reguas': { nome: 'Senha do cofre: metade 2', texto: METADE_2, item: null },
-  croque: { nome: 'Croque', texto: '', item: 'Força um mecanismo travado (2 sucessos).' },
-  'mecanismo-do-portao': { nome: 'Portão: falta 1 engrenagem', texto: '' },
-  'pino-portao-castelo': { nome: 'Portão do Castelo (saída)', texto: '' },
-}
-
 /** Pinos novos SEM texto (o dono escreve): só marcam o lugar nas salas grandes. */
 const SEM_TEXTO: [string, number, number, string][] = [
   ['ponte-do-anel-oeste-rotulo', 33.5, 10.5, 'Ponte oeste'],
@@ -69,19 +28,8 @@ const SEM_TEXTO: [string, number, number, string][] = [
   ['barraca-da-praca', 29.5, 13, 'Barraca'],
 ]
 
-function rotulosFuncionais(mapa: MapData): MapData {
-  const faltam = Object.keys(ROTULOS).filter((id) => !mapa.pins.some((p) => p.id === id))
-  if (faltam.length > 0) throw new Error(`pino do rótulo não existe: ${faltam.join(', ')}`)
-  const pins = mapa.pins.map((p) => {
-    const r = ROTULOS[p.id]
-    if (!r) return p
-    const { item: _item, ...sem } = p
-    const novo = { ...sem, nome: r.nome, description: r.texto }
-    if (r.item === null || !p.item) return novo
-    if (r.item === undefined) return { ...novo, item: p.item }
-    return { ...novo, item: { nome: p.item.nome, ...(r.item ? { descricao: r.item } : {}), ...(p.item.categoria ? { categoria: p.item.categoria } : {}), ...(p.item.livre ? { livre: true as const } : {}) } }
-  })
-  let m: MapData = { ...mapa, pins }
+function pinosSemTexto(mapa: MapData): MapData {
+  let m = mapa
   for (const [id, x, y, nome] of SEM_TEXTO) m = pino(m, id, x, y, 'interrogacao', nome, '')
   return m
 }
@@ -129,5 +77,5 @@ function gasNosSetores(mapa: MapData): MapData {
 }
 
 export function esgotoAbandonado(mapa: MapData): MapData {
-  return rotulosFuncionais(gasNosSetores(semCriaturas(mapa)))
+  return pinosSemTexto(gasNosSetores(semCriaturas(mapa)))
 }
