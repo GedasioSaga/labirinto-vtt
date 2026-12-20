@@ -140,9 +140,12 @@ export function contarT3d(mapa: MapData): ContagemDaT3d {
  */
 export function maosPorSetor(mapa: MapData): Array<{ setor: string; maos: string[]; opcionais: string[] }> {
   const grade = gradeDoMapa(mapa)
+  // T3b, rodada 2: a chave-mestra sai da mão quando toda porta de mão única tem a fechadura dela (o pino com a lista).
+  const comFechadura = (porta: string): boolean => mapa.pins.some((p) => p.id.startsWith(`${PREFIXO_DA_T3D}chave-mestra-`) && (p.automacao?.efeitos ?? []).some((e) => e.tipo === 'porta' && e.alvo === porta))
+  const chaveAMao = mapa.pins.some((p) => p.id === CHAVE_MESTRA) && mapa.walls.some((w) => w.door?.opensFrom !== undefined && !comFechadura(w.id))
   return ['m', 'n', 'o', 'e', 'r'].map((setor) => ({
     setor,
-    maos: [...ligacoesAMao(mapa, grade, `${setor}-`), ...(setor === 'm' && mapa.pins.some((p) => p.id === CHAVE_MESTRA) ? ['a chave-mestra nas portas de mão única (à mão até a T3b)'] : [])],
+    maos: [...ligacoesAMao(mapa, grade, `${setor}-`), ...(setor === 'm' && chaveAMao ? ['a chave-mestra nas portas de mão única (à mão até a T3b)'] : [])],
     opcionais: DESAFIOS.flatMap((d) => (d.esperaDaT3b !== undefined && d.setor === setor ? [`${d.nome}: ${d.esperaDaT3b}`] : [])),
   }))
 }

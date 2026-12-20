@@ -14,10 +14,15 @@ export interface Elo {
   mudanca: string
 }
 
-/** As Linhas Oeste (Fornalha) e Leste (Eclusas): o pino de cada elo e a mudança da busca que ele faz. */
+/**
+ * As Linhas Oeste (Fornalha) e Leste (Eclusas): o pino de cada elo e a mudança da busca que ele faz. T3b, rodada 2: a
+ * Oeste passa a 5 elos (a tiragem, a ventilação das 3 câmaras de ar, e o registro da caldeira, no poço da caldeira).
+ */
 export const LINHA_OESTE: Elo[] = [
   { valvula: 'registro-do-resfriamento', mudanca: 'oeste1' },
   { valvula: 'valvula-do-vapor', mudanca: 'oeste2' },
+  { valvula: 'registro-da-tiragem', mudanca: 'tiragem' },
+  { valvula: 'registro-da-caldeira', mudanca: 'caldeira' },
   { valvula: 'valvula-da-linha-oeste', mudanca: 'oeste3' },
 ]
 export const LINHA_LESTE: Elo[] = [

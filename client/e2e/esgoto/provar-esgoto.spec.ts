@@ -26,6 +26,7 @@ import { calcularPiso, duracao, maosDoMapa, tabelaDasMaos, tabelaDoPiso } from '
 import { estadosDoArquivo } from '../../src/lib/estadoDoMundo'
 import { lerCronometrosGuardados } from '../../src/regras/cronometro'
 import { provarT3b, provarTrava } from './provasDaT3b'
+import { provarT3b2 } from './provasDaT3b2'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const PASTA = resolve(AQUI, '../../../docs/design/esgoto-grande')
@@ -265,11 +266,15 @@ test('T2: Fornalha e Eclusas, G5 e G6, Linhas Oeste e Leste, código, pistas, li
   }
   console.log(`[d T2] rocha na caixa O ${rochaNaCaixa(a.grade, 4, 24, 34, 68)}%, na caixa E ${rochaNaCaixa(a.grade, 106, 14, 136, 63)}%`)
 
-  // (i) no máximo 2 ligações à mão por setor novo.
+  // (i) no máximo 2 ligações à mão por setor novo. T3b, rodada 2: o plano 10 (seção 6, aceite i) conta "até a T3b, 2 ou
+  // menos por setor; depois dela, 4 ou menos no mapa todo", e a T3b conta em BLOCOS (tipos): a ventilação deu à Fornalha
+  // um 2º gás (as 3 câmaras), mesmo bloco do 1º (o clique do dano). O setor fica em 2 blocos ou menos; o mapa todo, na
+  // prova da T3b.
   for (const prefixo of ['o-', 'e-']) {
     const maos = ligacoesAMao(mapa, a.grade, prefixo)
-    console.log(`[i] setor ${prefixo}: ${maos.length}: ${maos.join('; ') || 'nenhuma'}`)
-    expect.soft(maos.length, `(i) ${prefixo}: no máximo 2 ligações à mão`).toBeLessThanOrEqual(2)
+    const blocos = new Set(maos.map((m) => m.replace(/ .*\(/, ' (')))
+    console.log(`[i] setor ${prefixo}: ${maos.length} ligações em ${blocos.size} blocos: ${maos.join('; ') || 'nenhuma'}`)
+    expect.soft(blocos.size, `(i) ${prefixo}: no máximo 2 blocos de ligação à mão`).toBeLessThanOrEqual(2)
   }
 
   // Os 18 lugares de pista (placa, luz e peça à vista) e os 3 lugares de história sem texto por setor novo.
@@ -448,4 +453,23 @@ test('T3b: listas que voltam, relógio, onda, trava da Grande Comporta, mãos em
   for (const linha of trava.linhas) console.log(`[T3b busca] ${linha}`)
   for (const falha of trava.falhas) console.log(`[T3b busca] FALHA ${falha}`)
   expect.soft(trava.falhas).toEqual([])
+})
+
+// T3b, rodada 2 (plano 10, seção 6, item 2): as cadeias novas do norte e do oeste. Nasce vermelho no mapa da rodada 1:
+// as Linhas Norte e Oeste com 3 elos, sem a ventilação, sem a cadeia da represa, 6 painéis sem estado, a chave-mestra à
+// mão e os rótulos da Montante encavalados.
+test('T3b rodada 2: Linhas Norte e Oeste de 5 elos, ventilação, cadeia da represa, painéis, chave-mestra, rótulos e piso', () => {
+  test.skip(process.env.LAB_PROVAR_ESGOTO !== '1', 'só com LAB_PROVAR_ESGOTO=1')
+  test.setTimeout(1_800_000)
+  const mapa = deserializeMap(ler('grande/map.json'))
+  const aventura: unknown = JSON.parse(ler('grande/adventure.json'))
+  const campo = (dono: unknown, chave: string): unknown => (typeof dono === 'object' && dono !== null ? Reflect.get(dono, chave) : undefined)
+  const estadosDoMundo = estadosDoArquivo(campo(aventura, 'estados')) ?? []
+  const cronometros = lerCronometrosGuardados(campo(campo(aventura, 'mesa'), 'cronometros')) ?? []
+  const estados = (JSON.parse(ler('grande/adventure.json')) as { estados: Estado[] }).estados // o adventure.json é gerado pelo montar.ts, com estados sempre
+  const prova = provarT3b2(mapa, estados, estadosDoMundo, cronometros)
+  for (const linha of prova.linhas) console.log(`[T3b2] ${linha}`)
+  for (const falha of prova.falhas) console.log(`[T3b2] FALHA ${falha}`)
+  for (const linha of tabelaDasMaos(maosDoMapa(mapa))) console.log(`[T3b2 mãos] ${linha}`)
+  expect.soft(prova.falhas).toEqual([])
 })

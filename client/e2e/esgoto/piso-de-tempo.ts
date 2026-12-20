@@ -11,6 +11,7 @@ import { casaDoPonto, gradeDoMapa, MUDANCAS } from './busca'
 import type { Estado } from './provas'
 import { ALAVANCA_DA_GRANDE_COMPORTA, COMPORTA_MESTRA, ESTADO_GRANDE_COMPORTA, KIT_DE_REMENDO, META_DE_BLOCOS_A_MAO, ONDA, RELOGIO_DA_CHEIA, TABELA_DO_RELOGIO } from './pecasDaT3b'
 import { AGUA_DA_CAMARA, CHAVE_MESTRA, DESAFIOS, NOME_DA_COLECAO, PREFIXO_DA_T3D, PREFIXO_DO_AVISO_DO_DESAFIO } from './pecasDaT3d'
+import { CADEIAS_ENTRE_SETORES, ELOS_PARA_SER_CADEIA } from './pecasDaT3b2'
 import { contarPalavras, PARTE_1 } from './provasDaT1b'
 import { LINHAS_DO_ESGOTO, PARTE_2_T3, PISTAS_DO_PORTICO } from './provasDaT3'
 import { rotaDoTri } from './rota'
@@ -81,6 +82,17 @@ function bolsoesDeGas(mapa: MapData): number {
   return bolsoes
 }
 
+/**
+ * As cadeias de água construídas (T3b, rodada 2): as linhas com 4 elos ou mais e as cadeias entre setores, cada uma com
+ * todos os pinos no mapa. A prova elo por elo é do aceite (`provasDaT3b2.ts`); aqui só se conta.
+ */
+export function contarCadeias(mapa: MapData): string[] {
+  const temTodos = (elos: ReadonlyArray<readonly [string, string]>): boolean => elos.every(([pino]) => mapa.pins.some((p) => p.id === pino))
+  const NOMES_DAS_LINHAS = ['Linha Oeste', 'Linha Leste', 'Linha Sul', 'Linha Norte']
+  const linhas = LINHAS_DO_ESGOTO.flatMap((l, i) => (l.length >= ELOS_PARA_SER_CADEIA && temTodos(l) ? [`${NOMES_DAS_LINHAS[i] ?? `linha ${i + 1}`} (${l.length} elos)`] : []))
+  return [...linhas, ...CADEIAS_ENTRE_SETORES.filter((c) => temTodos(c.elos)).map((c) => `${c.nome} (${c.elos.length} elos)`)]
+}
+
 /** As casas da rota obrigatória (busca com a regra de passo do app, `rota.ts`); a parte que falta vai na nota. */
 function casasDaRota(mapa: MapData, estados: Estado[]): { casas: number; nota: string; completa: boolean; falta: string } {
   const engrenagens = mapa.pins.filter((p) => /^engrenagem-\d+$/.test(p.id)).map((p) => p.id)
@@ -117,7 +129,12 @@ export function calcularPiso(mapa: MapData, estados: Estado[]): Piso {
   const fechaduras = portas.filter((w) => w.door?.fechadura !== undefined).length
   const placas = mapa.pins.filter((p) => !opcional(p.id) && p.kind !== 'alavanca' && p.kind !== 'minigame' && (p.description.trim() !== '' || (p.nome ?? '').trim() !== '')).length
   const itens = mapa.pins.filter((p) => p.item !== undefined && !opcional(p.id)).length + mapa.props.filter((o) => o.item !== undefined).length
-  const valvulas = mapa.pins.filter((p) => p.kind === 'alavanca' && !opcional(p.id)).length + mapa.props.filter((o) => o.automacao !== undefined).length
+  // T3b, rodada 2: o painel ou manômetro que só lê (a lista só acende o mostrador e avisa) não é válvula: conta como
+  // pino lido (a rodada 1 contava os 3 manômetros como válvula, 2 min de resolver cada: era inflar).
+  const soLe = (efeitos: readonly EfeitoDaAutomacao[]): boolean => efeitos.every((e) => e.tipo === 'luz' || e.tipo === 'avisar')
+  const leituras = mapa.props.filter((o) => o.automacao !== undefined && soLe(o.automacao.efeitos)).length
+  const valvulas = mapa.pins.filter((p) => p.kind === 'alavanca' && !opcional(p.id)).length + mapa.props.filter((o) => o.automacao !== undefined && !soLe(o.automacao.efeitos)).length
+  const cadeias = contarCadeias(mapa)
   const puzzles = (mapa.desafios ?? []).filter((d) => d.id !== 'eixo-mestre' && !opcional(d.id)).length
   const travessias = (mapa.aguas ?? []).filter((a) => a.barra === true && a.nivel === 'alta' && a.id !== AGUA_DA_CAMARA).length
   const selos = mapa.pins.filter((p) => p.colecao?.nome === NOME_DA_COLECAO).length
@@ -138,6 +155,7 @@ export function calcularPiso(mapa: MapData, estados: Estado[]): Piso {
     { parte: 'firme', oQue: 'gesto: porta', quantidade: portas.length, minutos: (portas.length * s.porta) / 60, marca: 'conta', nota: `${s.porta} s cada (PALPITE)` },
     { parte: 'firme', oQue: 'gesto: item', quantidade: itens, minutos: (itens * s.item) / 60, marca: 'conta', nota: `${s.item} s cada (PALPITE)` },
     { parte: 'firme', oQue: 'gesto: válvula/alavanca', quantidade: valvulas, minutos: (valvulas * s.valvula) / 60, marca: 'conta', nota: `${s.valvula} s cada (PALPITE)` },
+    { parte: 'firme', oQue: 'gesto: painel ou manômetro lido', quantidade: leituras, minutos: (leituras * s.pino) / 60, marca: 'conta', nota: `${s.pino} s cada, como um pino (PALPITE); não é válvula: só lê` },
     { parte: 'firme', oQue: 'gesto: fechadura', quantidade: fechaduras, minutos: (fechaduras * s.fechadura) / 60, marca: 'conta', nota: `${s.fechadura} s cada (PALPITE)` },
     { parte: 'firme', oQue: 'gesto: puzzle de tela', quantidade: puzzles, minutos: (puzzles * s.puzzle) / 60, marca: 'conta', nota: `${s.puzzle} s cada (PALPITE); fora o eixo` },
     { parte: 'resolver', oQue: 'achado (item)', quantidade: itens, minutos: itens * m.achado, marca: 'PALPITE', nota: `${m.achado} min cada` },
@@ -148,14 +166,14 @@ export function calcularPiso(mapa: MapData, estados: Estado[]): Piso {
     { parte: 'resolver', oQue: 'puzzle de tela', quantidade: puzzles, minutos: puzzles * m.puzzle, marca: 'PALPITE', nota: `${m.puzzle} min cada` },
     { parte: 'resolver', oQue: 'selo da coleção (achar e pegar)', quantidade: selos, minutos: selos * m.selo, marca: 'PALPITE', nota: `${m.selo} min cada (régua do achado); o pino já conta como gesto` },
     { parte: 'opcional', oQue: 'desafio opcional (fora do piso)', quantidade: desafios, minutos: desafios * m.desafio, marca: 'PALPITE', nota: `${m.desafio} min cada (plano 10, C4: os 6 somam 48); o cofre dos selos e a janela também ficam de fora` },
-    { parte: 'resolver', oQue: 'cadeia de água', quantidade: null, minutos: null, marca: 'falta', nota: `${m.cadeia} min cada; o script não lê cadeia (entra com a T3b)` },
+    { parte: 'resolver', oQue: 'cadeia de água', quantidade: cadeias.length, minutos: cadeias.length * m.cadeia, marca: 'PALPITE', nota: `${m.cadeia} min cada (entender o que liga a quê); contadas: ${cadeias.join('; ') || 'nenhuma'}; linha de 3 elos não conta (o plano: 4 a 5)` },
     { parte: 'resolver', oQue: 'grade das Eclusas', quantidade: eclusas ? 1 : 0, minutos: eclusas ? m.gradeDasEclusas : null, marca: eclusas ? 'PALPITE' : 'falta', nota: `${m.gradeDasEclusas} min; ${eclusas ? 'sala das Eclusas com 4 válvulas ou mais' : 'sem a grade no mapa (T2)'}` },
   ]
   const soma = (parte: LinhaDoPiso['parte']): number => linhas.filter((l) => l.parte === parte).reduce((t, l) => t + (l.minutos ?? 0), 0)
   const firme = soma('firme')
   return {
     linhas,
-    contagem: { engrenagens, valvulas, travessias, gas, puzzles, fechaduras, cadeias: null, selos, desafios },
+    contagem: { engrenagens, valvulas, travessias, gas, puzzles, fechaduras, cadeias: cadeias.length, selos, desafios },
     firme,
     piso: firme + soma('resolver'),
     rota: rota.nota,
@@ -215,8 +233,11 @@ export function maosDoMapa(mapa: MapData): MaoDoMapa[] {
   if (!(mestra?.efeitos ?? []).some((e) => e.tipo === 'enchente' && e.valor === 'esvaziar')) mao('centro', 'o final à mão', 'esvaziar o bolsão com a comporta-mestra')
   const usaItem = (item: string): boolean => [...mapa.pins.map((p) => p.automacao), ...mapa.props.map((o) => o.automacao)].some((a) => a?.emperrada?.quando.tipo === 'semItem' && a.emperrada.quando.item === item)
   if (!usaItem(KIT_DE_REMENDO)) mao('m', 'o kit de remendo fecha o gás da enfermaria (gesto seu)', KIT_DE_REMENDO)
+  // T3b, rodada 2: a chave-mestra sai da mão só se TODA porta de mão única tiver a fechadura dela (a lista que abre).
   const chave = mapa.pins.find((p) => p.id === CHAVE_MESTRA)?.item?.nome
-  if (chave !== undefined && !usaItem(chave)) mao('m', 'a chave-mestra nas portas de mão única', chave)
+  const abrePelaChave = (porta: string): boolean => [...mapa.pins.map((p) => p.automacao), ...mapa.props.map((o) => o.automacao)].some((a) => a?.emperrada?.quando.tipo === 'semItem' && a.emperrada.quando.item === chave && a.efeitos.some((e) => e.tipo === 'porta' && e.alvo === porta && e.valor === 'abrir'))
+  const semFechadura = mapa.walls.filter((w) => w.door?.opensFrom !== undefined && !abrePelaChave(w.id)).map((w) => w.id)
+  if (chave !== undefined && semFechadura.length > 0) mao('m', 'a chave-mestra nas portas de mão única', `${chave}: ${semFechadura.join(', ')}`)
   if (!lista(pino(`${PREFIXO_DO_AVISO_DO_DESAFIO}${AGUA_DA_CAMARA}`)).some((e) => e.tipo === 'nivel' && e.valor === 'alta' && (e.atrasoS ?? 0) > 0)) mao('r', 'a câmara que enche de novo', AGUA_DA_CAMARA, true)
   return saida
 }

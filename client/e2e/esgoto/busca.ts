@@ -13,6 +13,7 @@ import type { MapData, Token } from '../../src/types/map'
 import { CASA } from './geometria'
 import { ESTADOS } from './montar'
 import { COMPORTA_FECHADA, ESTADO_GRANDE_COMPORTA } from './pecasDaT3b'
+import { PREFIXO_DA_CHAVE_MESTRA } from './pecasDaT3b2'
 import { AGUA_DA_CAMARA, DESAFIOS, JANELA_DO_ESCRITORIO, PORTA_DO_COFRE_DOS_SELOS } from './pecasDaT3d'
 import { TRANCAS } from './t1b'
 import { FECHADURAS_DA_T3C, PREFIXO_DA_T3C } from './t3c'
@@ -179,6 +180,14 @@ export const MUDANCAS: Record<string, Mudanca> = {
   portico: abrirPorta('porta-do-portico'),
   norte2: tocar('pino', 'registro-do-fundo'),
   norte3: tocar('pino', 'valvula-da-linha-norte'),
+  // T3b, rodada 2: os elos novos das Linhas Norte e Oeste, o ralo da galeria (a cadeia da represa) e a chave-mestra
+  // (cada fechadura de porta de mão única, pela lista dela).
+  registroDoPoco: tocar('pino', 'registro-do-poco'),
+  gradeDoNicho: tocar('pino', 'alavanca-da-grade-n'),
+  tiragem: tocar('pino', 'registro-da-tiragem'),
+  caldeira: tocar('pino', 'registro-da-caldeira'),
+  represa: tocar('pino', 'ralo-da-galeria'),
+  chaveMestra: (mapa) => mapa.pins.filter((p) => p.id.startsWith(PREFIXO_DA_CHAVE_MESTRA) && p.automacao).reduce((m, p) => tocar('pino', p.id)(m), mapa),
   // T3, o final: a alavanca da Grande Comporta (a roda engatada) fecha a comporta pela lista dela.
   rodaNaComporta: tocar('pino', 'alavanca-da-grande-comporta'),
   castelo: abrirPorta('porta-n-7'),

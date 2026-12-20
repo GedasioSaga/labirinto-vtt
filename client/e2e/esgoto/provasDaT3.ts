@@ -17,10 +17,15 @@ export const LINHA_SUL: Elo[] = [
   { valvula: 'comporta-do-dreno', mudanca: 'sul2' },
   { valvula: 'dreno-velho', mudanca: 'sul3' },
 ]
-/** O elo 1 da Norte é o Registro da descarga da T1b (a mudança `descarga` da busca). */
+/**
+ * O elo 1 da Norte é o Registro da descarga da T1b (a mudança `descarga` da busca). T3b, rodada 2: 5 elos (o registro
+ * do poço fundo e a alavanca da grade do nicho, a leste do tanque baixo).
+ */
 export const LINHA_NORTE: Elo[] = [
   { valvula: 'registro-da-descarga', mudanca: 'descarga' },
   { valvula: 'registro-do-fundo', mudanca: 'norte2' },
+  { valvula: 'registro-do-poco', mudanca: 'registroDoPoco' },
+  { valvula: 'alavanca-da-grade-n', mudanca: 'gradeDoNicho' },
   { valvula: 'valvula-da-linha-norte', mudanca: 'norte3' },
 ]
 /** As 4 linhas como a rota real as pede (`rota.ts`), na ordem Oeste, Leste, Sul e Norte. */
