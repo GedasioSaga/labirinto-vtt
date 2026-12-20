@@ -8,6 +8,7 @@ import { ouvirBonecosSeparados, useAdventureStore } from '../stores/adventureSto
 import { laserStrokeEnded, useLaserStore } from '../stores/laserStore'
 import { useNoiseStore } from '../stores/noiseStore'
 import { useNuvemStore } from '../stores/nuvemStore'
+import { ligarSalaAAutomacao } from './automacaoNoApp'
 import { campanhaLigadaDaPasta } from './salaNoLobbyDoApp'
 
 /** O que os efeitos da sala aberta leem do App. */
@@ -19,9 +20,9 @@ export interface ContextoDaSalaAberta {
 
 /**
  * A SALA ABERTA no editor: o Escape que desarma o ruído, o fim do traço do
- * laser, o aviso dos bonecos separados da mochila, fechar a sala e o Lobby ao
- * sair do editor, e a sala que segue a pasta publicada no Lobby. Saiu do App
- * com os efeitos na mesma ordem.
+ * laser, o aviso dos bonecos separados da mochila, a sala do "Acionar agora"
+ * da automação, fechar a sala e o Lobby ao sair do editor, e a sala que segue
+ * a pasta publicada no Lobby. Saiu do App com os efeitos na mesma ordem.
  */
 export function useSalaAbertaNoEditor({ noiseArmed, hostBridgeRef, salaNoLobbyRef }: ContextoDaSalaAberta) {
   // Ruído armado: Escape desarma sem disparar (fora de campo de texto, onde o Escape é da edição).
@@ -53,6 +54,11 @@ export function useSalaAbertaNoEditor({ noiseArmed, hostBridgeRef, salaNoLobbyRe
       }),
     [],
   )
+  // A AUTOMAÇÃO DOS ACIONÁVEIS (fatia f): o "Acionar agora" do mestre avisa quem está na sala aberta.
+  useEffect(() => {
+    ligarSalaAAutomacao(() => hostBridgeRef.current)
+    return () => ligarSalaAAutomacao(null)
+  }, [])
   useEffect(
     () => () => {
       void salaNoLobbyRef.current?.fechar()

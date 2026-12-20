@@ -24,7 +24,8 @@
  * publicação prova que a trava recusa.
  */
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import type { CarriedItem, MapData, Token } from '../types/map'
+import type { AutomacaoDoAcionavel, CarriedItem, EfeitoDaAutomacao, MapData, Token } from '../types/map'
+import { filterMapForPlayer } from './fogFilter'
 import { ADVENTURE_VERSION, parseAdventure, sceneFileFor, serializeAdventure, type Adventure } from './adventure'
 import { AJUSTES_PADRAO, type ArranjoSalvo } from '../regras/interior/meusArranjos'
 import { deleteMap, saveAdventureToDisk, openMapFileFirst } from './mapFileIO'
@@ -1041,7 +1042,75 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(depois, 'a vila inteira volta igual').toEqual(antes)
     expect(hasUnsavedWork()).toBe(false)
   })
+
+  it('a automação dos acionáveis (válvula com 3 efeitos de tipos diferentes, relógio pelo nome, gás desligado) grava pelo app, reabre igual e nunca vai ao jogador (fatia f)', async () => {
+    esvaziarAMemoria()
+    const caminho = `${PASTA_DO_ESGOTO}/map.json`
+    await saveAdventureToDisk(PASTA_DO_ESGOTO, AVENTURA_DO_ESGOTO, [{ file: 'map.json', map: cenaDoEsgoto() }])
+    expect(JSON.parse(disco.textos.get(caminho) ?? 'null'), 'map.json no formato 6 (a lista e o gás desligado)').toMatchObject({ versaoDoFormato: 6 })
+    await abrirComoOApp(caminho)
+    // O mestre cria o relógio pelo nome e o põe no fim da lista da válvula, pela ação da ficha (o efeito 10 aponta o id).
+    const idDoRelogio = useCronometroStore.getState().criar({ rotulo: 'Relógio do esgoto', totalMs: 600_000, cena: 'map_esgoto', aoZerar: [] }, 1_000) ?? ''
+    useCronometroStore.getState().guardarNaMesa(1_000)
+    const relogio: EfeitoDaAutomacao = { tipo: 'relogio', ligado: true, alvo: idDoRelogio, valor: 'somar', segundos: -60, umaVezSo: true }
+    expect(useMapStore.getState().adicionarEfeito({ tipo: 'objeto', id: VALVULA_DO_ESGOTO.id }, relogio)).toBe(true)
+    const lista: AutomacaoDoAcionavel = { ...LISTA_DA_VALVULA, efeitos: [...LISTA_DA_VALVULA.efeitos, relogio] }
+    await salvarComoOApp()
+    esvaziarAMemoria()
+    await abrirComoOApp(caminho)
+    const esgoto = useMapStore.getState().map
+    expect(esgoto.props.find((p) => p.id === VALVULA_DO_ESGOTO.id)?.automacao, 'a lista volta com os 3 efeitos, na ordem, com as marcas').toEqual(lista)
+    expect(esgoto.gas, 'o gás desligado volta desligado, ao lado do ligado').toEqual(GAS_DO_ESGOTO)
+    expect(useCronometroStore.getState().lista.find((c) => c.id === idDoRelogio)?.rotulo, 'o relógio da lista volta pelo nome').toBe('Relógio do esgoto')
+    expect(JSON.parse(disco.textos.get(caminho) ?? 'null'), 'regravado no formato 6').toMatchObject({ versaoDoFormato: 6 })
+    // O recorte do jogador: a válvula vai (ele pode tocá-la), a lista e o gás desligado nunca.
+    const recorte = filterMapForPlayer(esgoto, 'p1', { p1: [HEROI_DO_ESGOTO.id] }, 700)
+    expect(recorte.map.props.map((p) => p.id), 'a válvula chega à jogadora').toContain(VALVULA_DO_ESGOTO.id)
+    const pacote = JSON.stringify(recorte)
+    for (const segredo of ['automacao', idDoRelogio, 'agua_coletor', 'gas_vapor', 'desligado', 'puxada']) expect(pacote, `o recorte não leva ${segredo}`).not.toContain(segredo)
+    expect(hasUnsavedWork()).toBe(false)
+  })
 })
+
+/**
+ * A AUTOMAÇÃO DOS ACIONÁVEIS, fatia f (`docs/design/mecanicas/automacao-dos-acionaveis/PLANO.md` §5): a válvula de B
+ * com a lista (o nível do Coletor, o gás com atraso e, pelo mestre, o relógio nomeado), o gás desligado ao lado do
+ * ligado e as marcas da regra (`antes`, `puxada`). Aventura própria, numa pasta fora da campanha de cima.
+ */
+const PASTA_DO_ESGOTO = `${MAPAS}/adv_esgoto`
+const LISTA_DA_VALVULA: AutomacaoDoAcionavel = {
+  quem: 'sozinho',
+  soDePerto: true,
+  deNovo: 'volta',
+  travaS: 2,
+  efeitos: [
+    { tipo: 'nivel', ligado: true, alvo: 'agua_coletor', valor: 'baixa', antes: 'alta' },
+    { tipo: 'gas', ligado: true, alvo: 'gas_vapor', valor: 'desligar', atrasoS: 5 },
+  ],
+  puxada: true,
+}
+const VALVULA_DO_ESGOTO: MapData['props'][number] = { id: 'p_valvula_b', src: '', x: 256, y: 256, width: 64, height: 64, linkedMapPath: null, mobilia: 'manivelaDeValvula', automacao: LISTA_DA_VALVULA }
+const HEROI_DO_ESGOTO = boneco('t_heroi', 'Herói', null, 224, 224)
+const GAS_DO_ESGOTO: NonNullable<MapData['gas']> = {
+  casa: 64,
+  colunas: 10,
+  linhas: 10,
+  gases: [
+    { id: 'gas_metano', cor: '#6fa452', casas: [{ bits: gravarBits(Uint8Array.from({ length: 13 }, (_, i) => (i === 2 ? 0b11 : 0))) }] },
+    { id: 'gas_vapor', cor: '#c9c9c9', desligado: true, casas: [{ bits: gravarBits(Uint8Array.from({ length: 13 }, (_, i) => (i === 5 ? 0b1 : 0))) }] },
+  ],
+}
+const AVENTURA_DO_ESGOTO: Adventure = {
+  version: ADVENTURE_VERSION,
+  id: 'adv_esgoto',
+  name: 'Esgoto de Tasmaturi',
+  startSceneId: 's_esgoto',
+  scenes: [{ id: 's_esgoto', name: 'Esgoto', file: 'map.json' }],
+}
+
+function cenaDoEsgoto(): MapData {
+  return { ...createEmptyMap('map_esgoto', 'Esgoto', 640, 640, 64), tokens: [HEROI_DO_ESGOTO], props: [VALVULA_DO_ESGOTO], gas: GAS_DO_ESGOTO }
+}
 
 /**
  * CIDADE VIVA, contrato da V4 (`docs/planos/cidade-viva/PLANO.md`, Onda 4): a população da campanha (1 cidade, 2 zonas,

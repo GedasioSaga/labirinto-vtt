@@ -39,7 +39,7 @@ import {
   type PassoDoPlano,
   type PlanoDoToque,
 } from '../regras/automacao'
-import type { HostBridgeDeps } from '../net/ponte/tiposDaPonte'
+import type { HostBridge, HostBridgeDeps } from '../net/ponte/tiposDaPonte'
 import type { AutomacaoFeita, AvisoDaAutomacao, PreviaDaAutomacao, RodadaDaAutomacao } from '../net/ponte/automacaoNaPonte'
 import type { ToqueDaAutomacao } from '../net/hostSession'
 
@@ -241,17 +241,46 @@ function rodarAutomacaoEm(onde: OndeAcionar, modo: Modo, fixas: ReadonlySet<stri
 
 const ondeDoToque = (toque: ToqueDaAutomacao): OndeAcionar => ({ acionavel: toque.origem, ...(toque.sceneId === undefined ? {} : { sceneId: toque.sceneId }) })
 
-/** Sem sala aberta, o "Acionar agora" não tem a quem avisar: a tela do mestre já mostra o mundo. */
-const SEM_SALA: AoRodar = () => {}
+/** O que o "Acionar agora" usa da sala aberta (a `HostBridge`): quem joga, o recado só dele e a tela nova. */
+export type SalaDaAutomacao = Pick<HostBridge, 'players' | 'playerNote' | 'notifyMapChanged'>
+
+/** A sala aberta de agora; `null` = sala fechada. Quem liga é `useSalaAbertaNoEditor` (`ligarSalaAAutomacao`). */
+let salaAberta: () => SalaDaAutomacao | null = () => null
+
+/** Liga o "Acionar agora" à sala aberta do App (`null` desliga: sem sala, só o mestre vê o mundo mudar). */
+export function ligarSalaAAutomacao(fonte: (() => SalaDaAutomacao | null) | null): void {
+  salaAberta = fonte ?? (() => null)
+}
 
 /**
- * O "ACIONAR AGORA" do mestre (para a fatia d2 ligar o botão da ficha): roda a MESMA lista que o toque do jogador,
- * com força (ignora quem aciona, só de perto, trava e emperrada). O passo de agora na cena aberta é um passo do Ctrl+Z;
- * a troca de estado, os relógios, os passos com atraso e a esteira seguem fora dele (como o painel de estados).
- * `aoRodar` é a entrega à sala aberta (ausente = só o mestre vê). Devolve `null` quando não há nada a rodar.
+ * A entrega do "Acionar agora" à sala aberta, no molde da do toque do jogador (`net/ponte/automacaoNaPonte.ts`): a tela
+ * nova a todos e cada frase do Avisar às donas das fichas na sala. O "a quem tocou" não tem a quem ir: foi o mestre.
+ */
+function entregaNaSalaAberta(rodada: RodadaDaAutomacao): void {
+  const sala = salaAberta()
+  if (sala === null) return
+  sala.notifyMapChanged()
+  const jogadores = sala.players()
+  for (const aviso of rodada.avisos) {
+    if (aviso.para !== 'fichas') continue
+    for (const jogador of jogadores) if (jogador.tokenIds.some((id) => aviso.fichas.includes(id))) sala.playerNote(jogador.playerId, aviso.frase)
+  }
+}
+
+/** As fichas dos jogadores da sala aberta: a rotina de um estado trocado não as leva ao posto (como no toque). */
+function fichasDaSalaAberta(): ReadonlySet<string> {
+  return new Set((salaAberta()?.players() ?? []).flatMap((jogador) => jogador.tokenIds))
+}
+
+/**
+ * O "ACIONAR AGORA" do mestre (o botão da ficha, fatia d2, pela fachada `servicos/automacao.ts`): roda a MESMA lista
+ * que o toque do jogador, com força (ignora quem aciona, só de perto, trava e emperrada). O passo de agora na cena
+ * aberta é um passo do Ctrl+Z; a troca de estado, os relógios, os passos com atraso e a esteira seguem fora dele (como
+ * o painel de estados). `aoRodar` ausente = a entrega à sala aberta (fatia f: o Avisar do mestre chega a quem está na
+ * sala; sem sala, só o mestre vê). Devolve `null` quando não há nada a rodar.
  */
 export function acionarDoMestre(onde: OndeAcionar, opcoes: { aoRodar?: AoRodar; fixas?: ReadonlySet<string> } = {}): AutomacaoFeita | null {
-  return rodarAutomacaoEm(onde, 'mestre', opcoes.fixas ?? new Set(), opcoes.aoRodar ?? SEM_SALA)
+  return rodarAutomacaoEm(onde, 'mestre', opcoes.fixas ?? fichasDaSalaAberta(), opcoes.aoRodar ?? entregaNaSalaAberta)
 }
 
 export const automacaoNoApp: Pick<HostBridgeDeps, 'previaDaAutomacao' | 'rodarAutomacao' | 'getEstadosDoMundo'> = {
