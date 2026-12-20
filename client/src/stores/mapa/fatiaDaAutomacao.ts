@@ -4,7 +4,9 @@
  * (`Prop.automacao`) ou no pino Alavanca (`Pin.automacao`). Cada ação é UM passo do Ctrl+Z do mapa, e a que não muda
  * nada não gasta passo. Aqui só se edita: rodar a lista é da fatia (e).
  */
-import type { AutomacaoDoAcionavel, EfeitoDaAutomacao, MapData } from '../../types/map'
+import type { EstadoDoMundo } from '../../lib/estadoDoMundo'
+import type { AutomacaoDoAcionavel, EfeitoDaAutomacao, GatilhoDoMundo, MapData } from '../../types/map'
+import { passagemParaALista } from '../../regras/automacao/daAlavancaAntiga'
 import { EFEITOS_MAX, novaAutomacao, TRAVA_S } from '../../regras/automacao/limites'
 import { limitarNaFaixa } from '../../regras/faixa'
 import type { ContextoDaStore } from './contexto'
@@ -42,6 +44,13 @@ export interface AcoesDaAutomacao {
    * "emperrada quando", tudo num passo só. Devolve quantos eventos entraram (`null` = sem acionável).
    */
   somarModelo: (acionavel: AcionavelDoMapa, modelo: { efeitos: readonly EfeitoDaAutomacao[]; emperrada?: AutomacaoDoAcionavel['emperrada'] }) => number | null
+  /**
+   * PASSAR PARA A LISTA (20/12/2026): a ligação antiga ("Muda o mundo", `mudaOMundo`) sai do acionável e vira o primeiro
+   * passo de "Ao acionar", num passo só do Ctrl+Z (a regra é `regras/automacao/daAlavancaAntiga.ts`). `estados` são os
+   * da aventura de agora: a alavanca já puxada passa puxada. `'cheia'` = a lista já tem 12 passos e nada muda; `null` =
+   * sem acionável ou sem ligação antiga.
+   */
+  passarParaALista: (acionavel: AcionavelDoMapa, estados: readonly EstadoDoMundo[]) => 'passou' | 'cheia' | null
 }
 
 /** A cópia limpa: sem as marcas da regra (a lista nova nunca foi puxada). */
@@ -76,6 +85,26 @@ function comAutomacao(map: MapData, acionavel: AcionavelDoMapa, automacao: Autom
     return (fica === undefined ? resto : { ...resto, automacao: fica }) as T
   }
   return acionavel.tipo === 'objeto' ? { ...map, props: map.props.map(trocar) } : { ...map, pins: map.pins.map(trocar) }
+}
+
+/** A ligação antiga do acionável (ausente = nenhuma). O pino só conta se for Alavanca, como a lista. */
+function gatilhoDe(map: MapData, acionavel: AcionavelDoMapa): GatilhoDoMundo | undefined {
+  if (acionavel.tipo === 'objeto') return map.props.find((p) => p.id === acionavel.id)?.mudaOMundo
+  const pino = map.pins.find((p) => p.id === acionavel.id)
+  return pino?.kind === 'alavanca' ? pino.mudaOMundo : undefined
+}
+
+/** O item sem a ligação antiga: a chave sai, não fica `undefined`. */
+function semMudaOMundo<T extends { mudaOMundo?: GatilhoDoMundo }>(item: T): Omit<T, 'mudaOMundo'> {
+  const { mudaOMundo: _antiga, ...resto } = item
+  return resto
+}
+
+/** O mapa sem a ligação antiga no acionável. */
+function semGatilho(map: MapData, acionavel: AcionavelDoMapa): MapData {
+  const ehEle = (item: { id: string; mudaOMundo?: GatilhoDoMundo }) => item.id === acionavel.id && item.mudaOMundo !== undefined
+  if (acionavel.tipo === 'objeto') return { ...map, props: map.props.map((prop) => (ehEle(prop) ? semMudaOMundo(prop) : prop)) }
+  return { ...map, pins: map.pins.map((pino) => (ehEle(pino) ? semMudaOMundo(pino) : pino)) }
 }
 
 export function criarFatiaDaAutomacao(ctx: ContextoDaStore): AcoesDaAutomacao {
@@ -131,6 +160,15 @@ export function criarFatiaDaAutomacao(ctx: ContextoDaStore): AcoesDaAutomacao {
       if (novos.length === 0 && modelo.emperrada === undefined) return 0
       mudar(acionavel, (atual) => ({ ...atual, efeitos: [...atual.efeitos, ...novos], ...(modelo.emperrada === undefined ? {} : { emperrada: modelo.emperrada }) }))
       return novos.length
+    },
+    passarParaALista: (acionavel, estados) => {
+      const { map } = get()
+      const gatilho = gatilhoDe(map, acionavel)
+      if (gatilho === undefined) return null
+      const passagem = passagemParaALista(gatilho, automacaoDe(map, acionavel), estados)
+      if ('recusa' in passagem) return 'cheia'
+      passoSeMudou((atual) => comAutomacao(semGatilho(atual, acionavel), acionavel, passagem.automacao))
+      return 'passou'
     },
   }
 }
