@@ -161,3 +161,16 @@ Arquivos novos:
 - 12 imagens `imagens/cozinha-*` em domínio público ou CC0, com atribuição em `imagens/ATRIBUICOES.md`.
 
 Ficaram só como link: Dyson Logos (licença livre do autor, não CC0) e as fotos CC BY e CC BY-SA (Sudbury Hall, Hampton Court, as 2 ilhas). Nenhuma imagem mostrou o forno de pão dentro da cozinha. Nenhuma página trouxe instrução para o agente.
+
+## Rodada 6 (banheiro, 20/12)
+
+O próximo cômodo da mesma ordem: o **banheiro**. Foram 49 imagens **abertas e vistas** (46 baixadas e 3 do repo reabertas):
+- 21 plantas, cortes ou mapas. Entre eles: o folheto da USDA de 1948 só sobre o banheiro (7 plantas cotadas e as folgas em polegadas), 4 latrinas de castelo de Viollet-le-Duc, as Termas Estabianas, o banheiro coletivo do Fort Apache (1903) e um lavabo.
+- 12 pinturas, gravuras e pranchas de catálogo, de c. 1310 a 1942: o Codex Manesse, Urs Graf, o Hausbuch de Wolfegg, Dürer, a casa de banhos de Zlatá Koruna, os catálogos Mott e Standard, Perkins Harnly.
+- 16 fotos e peças de museu: Twain House, Tugendhat, a privada FSA de 1946, Breteuil, a sauna de 1952, e banheiros modernos CC0.
+
+Arquivos novos:
+- `banheiro.md`: as referências `B1`-`B49` (§1); 4 arrumações (§2); o inventário (§3); 16 regras com número em casas do catálogo (§4), entre elas o vaso numa faixa de 1 casa, a banheira de lado na parede, o meio vazio, a latrina na parede externa e a tina com o fogo numa ponta; o catálogo contra as referências, com 16 objetos que faltam (§5); a densidade em 4 referências (§6).
+- 12 imagens `imagens/banheiro-*` em domínio público ou CC0, com atribuição em `imagens/ATRIBUICOES.md`.
+
+Ficaram só como link: as fotos CC BY e CC BY-SA (Breteuil, Kilfane, Ewelme, a sauna, o Urs Graf da Wellcome). As pinturas com nus (Valério Máximo, Dürer) foram vistas só pela disposição e não foram guardadas. A busca da Commons respondeu "too busy" e 429; as baixas foram refeitas com pausa. Nenhuma página trouxe instrução para o agente.
