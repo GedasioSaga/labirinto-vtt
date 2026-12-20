@@ -654,7 +654,7 @@ export function criarAguaDoMapa(dep: {
     const furar = (composto: CampoComposto | null, formas: FormaDoBuraco[], chaveDoBuraco: string, chaveDoComposto: string): void => {
       if (!vale()) return
       if (composto !== null && formas.length > 0) {
-        if (buracoFeito === null || buracoFeito.chave !== chaveDoBuraco) buracoFeito = { chave: chaveDoBuraco, buraco: buracoDoCampo(composto, texel, formas, composto.dono) }
+        if (buracoFeito === null || buracoFeito.chave !== chaveDoBuraco) buracoFeito = { chave: chaveDoBuraco, buraco: buracoDoCampo(composto, texel, formas, composto.dono, composto.dentro) }
         porOBuraco(composto.f4, buracoFeito.buraco)
       }
       setTimeout(() => subir(composto, chaveDoComposto), 0)

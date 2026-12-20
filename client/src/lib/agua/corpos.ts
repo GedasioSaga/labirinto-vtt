@@ -199,7 +199,7 @@ export function campoDasAguas(aguas: readonly Agua[], grid: number, entorno?: En
   if (caixa === null) return null
   const formas = formasDoBuraco({ ...caixa, texel }, entorno, grid, lista)
   const composto = comporCampo(lista, caixa, texel, formas.some((f) => f.soNas !== undefined))
-  porOBuraco(composto.f4, buracoDoCampo(composto, texel, formas, composto.dono))
+  porOBuraco(composto.f4, buracoDoCampo(composto, texel, formas, composto.dono, composto.dentro))
   return composto
 }
 
@@ -209,7 +209,9 @@ export function campoDasAguas(aguas: readonly Agua[], grid: number, entorno?: En
  * em toda água, menos na água de que são fundo (`salasDeFundo`); cada peça de
  * Chão Liso só nas águas em que mais da metade dela está (`lisasDaAgua`):
  * `soNas` diz quais (a posição em `corpos`, a ordem do campo composto) quando
- * ela também toca outra água, que segue por cima dela.
+ * ela também toca outra água, que segue por cima dela. A sala diz também de
+ * quais águas ela é o fundo (`menosOnde`): onde uma delas tem água, a sala não
+ * cobre, mesmo que outra mais funda mande ali (20/12/2026: o entalhe e o X).
  */
 export function formasDoBuraco(caixa: CaixaEmTexels & { texel: number }, entorno: EntornoDaAgua | undefined, grid: number, corpos: readonly { agua: Agua; campo: CaixaEmTexels }[] = []): FormaDoBuraco[] {
   if (entorno === undefined || caixa.w <= 0 || caixa.h <= 0) return []
@@ -229,7 +231,8 @@ export function formasDoBuraco(caixa: CaixaEmTexels & { texel: number }, entorno
       continue
     }
     const nas = corpos.flatMap((_corpo, i) => (!fundos[i].includes(sala) && toca(sala, i) ? [i] : []))
-    if (nas.length > 0) saida.push({ aneis, soNas: nas })
+    const menos = corpos.flatMap((_corpo, i) => (fundos[i].includes(sala) && toca(sala, i) ? [i] : []))
+    if (nas.length > 0) saida.push({ aneis, soNas: nas, ...(menos.length > 0 ? { menosOnde: menos } : {}) })
   }
   if (entorno.lisas.length === 0) return saida
   const nasAguas = new Map<PecaLisa, number[]>()

@@ -123,12 +123,24 @@ export interface CampoComposto extends CaixaEmTexels {
   f5: Uint8Array
   /** Só quando pedido (`comporCampo`): por texel, a posição na lista do corpo que manda ali (a água mais funda), -1 = nenhum. */
   dono?: Int16Array
+  /**
+   * Só quando pedido, junto com o `dono`: por texel, um bit por corpo com o texel DENTRO da água (a posição na lista,
+   * até `CORPOS_NO_BIT`; os de depois não marcam). Onde dois rios se juntam, o mais fundo manda, mas o outro também está ali.
+   */
+  dentro?: Uint32Array
 }
 
-/** Uma forma do buraco (anéis em u, par ou ímpar). `soNas`: só onde manda um destes corpos (a posição na lista do campo composto). */
+/** Quantos corpos cabem no bit do `dentro` (o tamanho do Uint32). */
+export const CORPOS_NO_BIT = 32
+
+/**
+ * Uma forma do buraco (anéis em u, par ou ímpar). `soNas`: só onde manda um destes corpos (a posição na lista do
+ * campo composto). `menosOnde`: nem onde um destes corpos tem água, mesmo sem mandar (a sala é o fundo deles).
+ */
 export interface FormaDoBuraco {
   aneis: readonly (readonly number[])[]
   soNas?: readonly number[]
+  menosOnde?: readonly number[]
 }
 
 const grampo = (v: number, a: number, b: number): number => (v < a ? a : v > b ? b : v)
@@ -435,6 +447,7 @@ export function comporCampo(lista: readonly { corpo: CorpoDoCampo; campo: CampoD
   const f4 = new Uint8Array(n * 4)
   const f5 = new Uint8Array(n * 4)
   const dono = comDono ? new Int16Array(n).fill(-1) : null
+  const dentro = comDono ? new Uint32Array(n) : null
   const presentes = lista
     .map((item, posicao) => ({ ...item, posicao }))
     .filter(({ campo: k }) => k.w > 0 && k.h > 0 && k.x0 < r.x0 + r.w && k.x0 + k.w > r.x0 && k.y0 < r.y0 + r.h && k.y0 + k.h > r.y0)
@@ -449,10 +462,12 @@ export function comporCampo(lista: readonly { corpo: CorpoDoCampo; campo: CampoD
       let area: CorpoDoCampo | null = null
       let vArea = -1e9
       let saArea = 0
+      let bits = 0
       for (const { corpo, campo: k, posicao } of presentes) {
         if (x < k.x0 || y < k.y0 || x >= k.x0 + k.w || y >= k.y0 + k.h) continue
         const i = (y - k.y0) * k.w + (x - k.x0)
         const v = k.sd[i]
+        if (v > 0 && posicao < CORPOS_NO_BIT) bits |= 1 << posicao
         if (v > melhor) {
           melhor = v
           quem = posicao
@@ -479,6 +494,7 @@ export function comporCampo(lista: readonly { corpo: CorpoDoCampo; campo: CampoD
         continue
       }
       if (dono !== null) dono[p / 4] = quem
+      if (dentro !== null) dentro[p / 4] = bits
       const pr = rio !== null ? (area !== null ? Math.min(passo(-12, 12, vRio - vArea), 1 - passo(-4, 16, vArea)) : 1) : 0
       f1[p] = area !== null && vArea > 0 ? vArea + (melhor - vArea) * pr : melhor
       f1[p + 1] = sRio
@@ -508,7 +524,14 @@ export function comporCampo(lista: readonly { corpo: CorpoDoCampo; campo: CampoD
       f5[p + 2] = vaga === undefined ? 0 : vaga + 1
     }
   }
-  return { ...r, texel, f1, f2, f3, f4, f5, ...(dono === null ? {} : { dono }) }
+  return { ...r, texel, f1, f2, f3, f4, f5, ...(dono === null ? {} : { dono }), ...(dentro === null ? {} : { dentro }) }
+}
+
+/** Os bits do `dentro` destes corpos (os de depois de `CORPOS_NO_BIT` não têm bit). */
+function bitsDosCorpos(posicoes: readonly number[]): number {
+  let bits = 0
+  for (const p of posicoes) if (p >= 0 && p < CORPOS_NO_BIT) bits |= 1 << p
+  return bits
 }
 
 /** Sublinhas por texel na cobertura do buraco (na horizontal a conta é exata). */
@@ -520,16 +543,20 @@ const SUBLINHAS_DO_BURACO = 4
  * `null` = nada), que vai no vermelho de `f4`; o shader lê a cobertura como distância (meio = a borda)
  * e corta fino em qualquer zoom. Cada forma são anéis em u (par ou ímpar entre
  * eles); formas que se sobrepõem somam (até cobrir tudo). A forma com `soNas`
- * só cobre o texel cujo `dono` (`comporCampo`) é um daqueles corpos.
+ * só cobre o texel cujo `dono` (`comporCampo`) é um daqueles corpos e, com
+ * `menosOnde` e o `dentro`, em que nenhum destes outros tem água (o rio da sala
+ * que se junta ao canal de fora não ganha o entalhe onde o canal é mais fundo).
  */
-export function buracoDoCampo(r: CaixaEmTexels, texel: number, formas: readonly FormaDoBuraco[], dono?: Int16Array): Uint8Array | null {
+export function buracoDoCampo(r: CaixaEmTexels, texel: number, formas: readonly FormaDoBuraco[], dono?: Int16Array, dentro?: Uint32Array): Uint8Array | null {
   const n = Math.max(0, r.w * r.h)
   if (n === 0 || formas.length === 0) return null
   const cob = new Float32Array(n)
   const cortes: number[] = []
-  for (const { aneis, soNas } of formas) {
+  for (const { aneis, soNas, menosOnde } of formas) {
     // Sem o dono (quem chamou não pediu), a forma cobre como as outras.
     const restrita = soNas !== undefined && dono !== undefined ? soNas : null
+    const poupados = menosOnde !== undefined && dentro !== undefined ? bitsDosCorpos(menosOnde) : 0
+    const cobreOTexel = (t: number): boolean => restrita === null || (dono !== undefined && restrita.includes(dono[t]) && (dentro === undefined || (dentro[t] & poupados) === 0))
     let y0 = Infinity
     let y1 = -Infinity
     for (const a of aneis) {
@@ -575,7 +602,7 @@ export function buracoDoCampo(r: CaixaEmTexels, texel: number, formas: readonly 
           const ultima = Math.min(r.w - 1, Math.ceil(fb) - 1)
           for (let col = Math.floor(fa); col <= ultima; col += 1) {
             const cobre = Math.min(col + 1, fb) - Math.max(col, fa)
-            if (cobre > 0 && (restrita === null || (dono !== undefined && restrita.includes(dono[base + col])))) cob[base + col] += cobre / SUBLINHAS_DO_BURACO
+            if (cobre > 0 && cobreOTexel(base + col)) cob[base + col] += cobre / SUBLINHAS_DO_BURACO
           }
         }
       }

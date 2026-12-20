@@ -24,6 +24,11 @@ import { curvaGuardada } from './forma'
  * dela, como o Chão Liso de fundo (sem buraco e sem tirar a margem). As outras
  * salas seguem por cima de toda água (`salasDeFundo`).
  *
+ * O RIO E AS SALAS (20/12/2026, "a agua ta muito bugada"): o rio também é de
+ * toda sala por onde o traço dele passa, não só da que guarda a metade. O rio
+ * que atravessa duas salas (o canal do esgoto) aparece nas duas; a sala só tapa
+ * o rio que não passa por ela (o canal rente à parede, do lado de fora).
+ *
  * No jogador o entorno sai só do que ele recebe (as salas e o Chão do recorte):
  * a sala secreta que não chega a ele não abre buraco nem tira margem. A conta
  * da metade também: a peça e a água que ele recebe, nunca as do mestre.
@@ -371,14 +376,16 @@ function recorteParaMetade(celula: number, chaves: ReadonlySet<string>, margens:
   return { dentro, x0: c0 * celula, y0: l0 * celula, x1: (c1 + 1) * celula, y1: (l1 + 1) * celula, area: chaves.size * celula * celula }
 }
 
+/** O traço do rio (px de mundo) como quem vê o recebe: o mestre a curva inteira, o jogador os trechos do recorte. */
+function tracosDoRio(agua: Agua, grid: number): readonly (readonly number[])[] {
+  const recorte = agua.recorte
+  return recorte === undefined ? [curvaGuardada(agua, grid)] : (recorte.trechos ?? []).map((t) => t.pontos)
+}
+
 /** Esta água para a conta da metade, como quem vê a recebe (o mestre inteira; o jogador o recorte). */
 export function aguaParaMetade(agua: Agua, grid: number, mapa: EntornoDaAgua['mapa']): AguaParaMetade | null {
   const recorte = agua.recorte
-  if (agua.tipo === 'rio') {
-    const meia = (larguraDoRio(agua) * grid) / 2
-    if (recorte !== undefined) return rioParaMetade((recorte.trechos ?? []).map((t) => t.pontos), meia)
-    return rioParaMetade([curvaGuardada(agua, grid)], meia)
-  }
+  if (agua.tipo === 'rio') return rioParaMetade(tracosDoRio(agua, grid), (larguraDoRio(agua) * grid) / 2)
   if (recorte !== undefined) return recorteParaMetade(recorte.celula, new Set(recorte.celulas ?? []), (recorte.margens ?? []).filter((m) => m.length >= 4), grid)
   const xy = curvaGuardada(agua, grid)
   const forma = formaDosAneis([xy])
@@ -418,6 +425,26 @@ export function lisasDaAgua(agua: Agua, grid: number, entorno: EntornoDaAgua | u
 const SEM_FORMAS: readonly FormaDoEntorno[] = []
 const salasIndexadas = new WeakMap<FormaDoEntorno, FormaIndexada>()
 
+/** A sala com os segmentos por faixa (guardada pela forma e pela grade). */
+function salaIndexada(sala: FormaDoEntorno, grid: number): FormaIndexada {
+  const faixa = Math.max(1, grid)
+  const ja = salasIndexadas.get(sala)
+  if (ja !== undefined && ja.faixa === faixa) return ja
+  const indexada = indexarForma(sala, faixa)
+  salasIndexadas.set(sala, indexada)
+  return indexada
+}
+
+/**
+ * O traço do rio passa dentro da sala? Basta um ponto: a curva sai amostrada a cada 0,15 casa (`AMOSTRA_DA_CURVA`), e
+ * os trechos do jogador são pedaços dela.
+ */
+function tracoPassaNaSala(sala: FormaDoEntorno, tracos: readonly (readonly number[])[], grid: number): boolean {
+  const indexada = salaIndexada(sala, grid)
+  for (const xy of tracos) for (let i = 0; i + 1 < xy.length; i += 2) if (dentroDaForma(indexada, xy[i], xy[i + 1])) return true
+  return false
+}
+
 /** A sala guarda mais da metade da área desta água? Amostras na grade presa à origem, com o passo pela caixa da sala. */
 function guardaAMetade(sala: FormaDoEntorno, agua: AguaParaMetade, mapa: EntornoDaAgua['mapa'], grid: number): boolean {
   const sx0 = mapa === null ? sala.x0 : Math.max(0, sala.x0)
@@ -431,11 +458,7 @@ function guardaAMetade(sala: FormaDoEntorno, agua: AguaParaMetade, mapa: Entorno
   // Nem toda a caixa em comum daria a metade da água: nem conta (quase toda sala sai aqui).
   if (!(x1 > x0 && y1 > y0) || (x1 - x0) * (y1 - y0) * 2 <= agua.area) return false
   const lado = Math.max(grid * GRADE_DA_METADE, Math.sqrt(((sx1 - sx0) * (sy1 - sy0)) / AMOSTRAS_DA_METADE), 1)
-  let indexada = salasIndexadas.get(sala)
-  if (indexada === undefined || indexada.faixa !== Math.max(1, grid)) {
-    indexada = indexarForma(sala, Math.max(1, grid))
-    salasIndexadas.set(sala, indexada)
-  }
+  const indexada = salaIndexada(sala, grid)
   let naAgua = 0
   for (let j = Math.floor(y0 / lado); (j + 0.5) * lado <= y1; j += 1) {
     const y = (j + 0.5) * lado
@@ -453,15 +476,18 @@ const fundosGuardados = new WeakMap<Agua, { entorno: EntornoDaAgua; grid: number
 /**
  * As salas que ficam POR BAIXO desta água por guardarem mais da metade da área
  * dela (a que chega na borda do mapa já saiu do entorno): sem buraco e sem
- * tirar a margem nesta água; nas outras seguem por cima. Guardado pela água e
- * pelo entorno.
+ * tirar a margem nesta água; nas outras seguem por cima. O rio também fica por
+ * cima de toda sala por onde o traço dele passa (20/12/2026); o lago e o mar
+ * seguem só com a metade. Guardado pela água e pelo entorno.
  */
 export function salasDeFundo(agua: Agua, grid: number, entorno: EntornoDaAgua | undefined): readonly FormaDoEntorno[] {
   if (entorno === undefined || entorno.salas.length === 0) return SEM_FORMAS
   const ja = fundosGuardados.get(agua)
   if (ja !== undefined && ja.entorno === entorno && ja.grid === grid) return ja.salas
   const medida = medidaDaAgua(agua, grid, entorno.mapa)
-  const achadas = medida === null ? [] : entorno.salas.filter((sala) => guardaAMetade(sala, medida, entorno.mapa, grid))
+  const tracos = agua.tipo === 'rio' ? tracosDoRio(agua, grid) : null
+  const ehDaSala = (sala: FormaDoEntorno, m: AguaParaMetade): boolean => (tracos !== null && tracoPassaNaSala(sala, tracos, grid)) || guardaAMetade(sala, m, entorno.mapa, grid)
+  const achadas = medida === null ? [] : entorno.salas.filter((sala) => ehDaSala(sala, medida))
   const salas = achadas.length === 0 ? SEM_FORMAS : achadas
   fundosGuardados.set(agua, { entorno, grid, salas })
   return salas
