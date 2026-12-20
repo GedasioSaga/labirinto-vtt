@@ -15,7 +15,17 @@ const P = (x: number, y: number): RegionPoint => ({ x: x * G, y: y * G })
 const rect = (x0: number, y0: number, x1: number, y1: number): RegionPoint[] => [P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)]
 const sala = (id: string, pontos: RegionPoint[]): Region => ({ id, points: pontos, tag: 'region', fillColor: '#4d2f05', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: id } })
 const rio = (id: string, pontos: RegionPoint[], extra: Partial<Agua> = {}): Agua => ({ id, tipo: 'rio', cor: '#2d5f8c', largura: 2, pontos, ...extra })
-const entornoDe = (regioes: Region[]): ReturnType<typeof entornoDaAgua> => entornoDaAgua({ largura: 40 * G, altura: 20 * G, regioes, ocultas: [], chao: [], props: [] })
+const entornoDe = (regioes: Region[], lado = 60): ReturnType<typeof entornoDaAgua> => entornoDaAgua({ largura: lado * G, altura: lado * G, regioes, ocultas: [], chao: [], props: [] })
+
+/**
+ * O CASO REAL (o dono confirmou a cena do subsolo do castelo, 20/12/2026), em casas, com ids novos: as 3 salas do
+ * piso e os 2 rios (largura 2, beira de pedra). O horizontal tem 14,1 casas na sala A (43%) e 18,9 na B (57%); o
+ * vertical nasce na sala C, desce pela A e cruza o horizontal dentro dela.
+ */
+const SALAS_DO_CASO = [sala('sala-c', rect(8.79, 24.07, 20.65, 34.96)), sala('sala-a', rect(8.77, 34.96, 24.7, 45.92)), sala('sala-b', rect(24.7, 30.01, 44.04, 45.93))]
+const HORIZONTAL_DO_CASO: [number, number][] = [[10.63, 44.58], [12.76, 44.59], [16.2, 44.63], [21.07, 44.57], [27.67, 44.54], [35.46, 44.56], [40.91, 44.47], [43.59, 44.42]]
+const VERTICAL_DO_CASO: [number, number][] = [[9.36, 32.53], [10.09, 32.59], [10.82, 32.77], [10.93, 34.96], [10.85, 37.18], [10.83, 39.39], [10.82, 41.67], [10.79, 43.96], [10.77, 46.17], [10.75, 47.63]]
+const canalDoCaso = (id: string, pontos: [number, number][]): Agua => rio(id, pontos.map(([x, y]) => P(x, y)), { beira: 'pedra' })
 
 /** Quanto o chão cobre a água no ponto (casas): 0 = a água aparece, 255 = o chão por cima. */
 function chaoNoPonto(c: CampoComposto | null, x: number, y: number): number {
@@ -26,20 +36,18 @@ function chaoNoPonto(c: CampoComposto | null, x: number, y: number): number {
 }
 
 describe('o rio nas salas por onde passa', () => {
-  it('o rio que atravessa duas salas aparece nas duas (40/60), no mestre e no recorte do jogador; dois rios que se cruzam na sala não fazem o X', () => {
-    const salas = entornoDe([sala('esquerda', rect(2, 2, 16, 12)), sala('direita', rect(16, 2, 36, 12))])
-    // 10 casas do traço na sala da esquerda e 15 na da direita.
-    const atravessa = rio('atravessa', [P(6, 9), P(31, 9)])
-    const doMestre = campoDasAguas([atravessa], G, salas)
-    expect(chaoNoPonto(doMestre, 11, 9), 'na sala dos 40% a água aparece').toBe(0)
-    expect(chaoNoPonto(doMestre, 24, 9), 'na sala dos 60% também').toBe(0)
-    const doJogador = campoDasAguas([{ ...atravessa, pontos: [], recorte: { celula: G, trechos: [{ s0: 0, pontos: [6 * G, 9 * G, 31 * G, 9 * G] }] } }], G, salas)
-    expect(chaoNoPonto(doJogador, 11, 9), 'o jogador vê o mesmo na sala dos 40%').toBe(0)
-    // Um rio que desce na sala da esquerda e cruza o que vai para a direita (a ampulheta da imagem 24).
-    const desce = rio('desce', [P(5, 3), P(5, 16)])
-    const cruza = rio('cruza', [P(5, 9), P(33, 9)])
-    const cruzados = campoDasAguas([desce, cruza], G, salas)
-    for (const [x, y] of [[5.5, 9], [4.4, 9.1], [5.6, 8.6], [10, 9]]) expect(chaoNoPonto(cruzados, x, y), `no cruzamento (${x}, ${y}) a água aparece`).toBe(0)
+  it('o caso real: o rio que atravessa duas salas (43/57) aparece nas duas, no mestre e no recorte do jogador; o que cruza o outro na sala não faz o X', () => {
+    const salas = entornoDe(SALAS_DO_CASO)
+    const horizontal = canalDoCaso('rio-horizontal', HORIZONTAL_DO_CASO)
+    const doMestre = campoDasAguas([horizontal], G, salas)
+    expect(chaoNoPonto(doMestre, 17, 44.6), 'na sala A (43%) a água aparece').toBe(0)
+    expect(chaoNoPonto(doMestre, 35, 44.56), 'na sala B (57%) também').toBe(0)
+    const trecho = HORIZONTAL_DO_CASO.flatMap(([x, y]) => [x * G, y * G])
+    const doJogador = campoDasAguas([{ ...horizontal, pontos: [], recorte: { celula: G, trechos: [{ s0: 0, pontos: trecho }] } }], G, salas)
+    expect(chaoNoPonto(doJogador, 17, 44.6), 'o jogador vê o mesmo na sala A').toBe(0)
+    // Os dois rios do caso: o vertical desce da sala C, pela A, e cruza o horizontal dentro dela (a ampulheta da imagem 24).
+    const cruzados = campoDasAguas([canalDoCaso('rio-vertical', VERTICAL_DO_CASO), horizontal], G, salas)
+    for (const [x, y] of [[11.5, 44.0], [11.6, 45.2], [10.1, 43.9], [17, 44.6], [10.5, 34]]) expect(chaoNoPonto(cruzados, x, y), `nos rios (${x}, ${y}) a água aparece`).toBe(0)
   })
 
   it('o rio da sala que desce no canal de fora não tem entalhe; o canal rente à parede segue tapado pela sala', () => {
