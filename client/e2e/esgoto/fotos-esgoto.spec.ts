@@ -37,6 +37,14 @@ const AREAS: Record<string, ReadonlyArray<readonly [string, number, number, numb
     ['rio-de-baixo', 65, 82, 20],
     ['obra-velha', 112, 82, 26],
   ],
+  // T3c: só as salas que mudaram (puzzles, fechaduras e placas dos painéis).
+  t3c: [
+    ['juncao-e-cisterna', 73, 42, 20],
+    ['mercado', 36, 11, 20],
+    ['fornalha', 28, 38, 20],
+    ['montante', 104, 9, 22],
+    ['gruta-e-casa-do-dreno', 58, 86, 22],
+  ],
 }
 
 /**
@@ -47,7 +55,14 @@ async function recolherSeDer(page: Page): Promise<void> {
   const recolher = page.getByRole('button', { name: 'Recolher a página' })
   const quantos = await recolher.count()
   console.log(`[fotos] botões "Recolher a página": ${quantos}`)
-  if (quantos > 0 && (await recolher.first().isVisible())) await recolher.first().click()
+  // Recolhe todos (a T3 só recolhia o primeiro, e a coluna "Mesa online" ficou nas fotos).
+  for (let i = 0; i < quantos; i += 1) {
+    const visivel = recolher.first()
+    if (!(await visivel.isVisible())) break
+    await visivel.click()
+    await page.waitForTimeout(300)
+  }
+  console.log(`[fotos] depois de recolher: ${await recolher.count()} botões "Recolher a página"`)
   await page.waitForTimeout(500)
 }
 
