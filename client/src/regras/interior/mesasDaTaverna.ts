@@ -1,6 +1,6 @@
 import type { TipoMobilia } from '../../types/map'
 import type { PadraoDaZona } from '../../types/mapa/epoca'
-import { LADOS, type Lado } from './gradeDaSala'
+import { LADOS, OPOSTO, type Lado } from './gradeDaSala'
 import { anelLivre, assento, casa, emGrupo, entre, pegadaLocal, por, type BlocoLocal, type Salao } from './salao'
 
 /*
@@ -53,6 +53,11 @@ const DESVIO_DO_GRUPO = 0.28
 const CASAS_DO_SALAO_PEQUENO = 130
 /** A redonda do salão (lote 1, 20/12/2026). */
 const REDONDA: TipoMobilia = 'mesaRedondaDeSeis'
+/** O reservado do lote 2 (2x2: banco, mesa, banco e a divisória; `taverna.md` §2, L2-3) e o banco da série de reserva (L2-4). */
+const RESERVADO: TipoMobilia = 'reservadoMedieval'
+const BANCO_DO_RESERVADO: TipoMobilia = 'bancoDeEncostoAltoV2'
+/** As casas livres na frente do reservado, dentro do bloco dele (a entrada). */
+const CASAS_DA_ENTRADA = 1
 /** A ponta da mesa comprida fica a isto da face da parede (regra 9: de 0 a 0,5). */
 const PONTA_DA_COMPRIDA = 0.06
 /** Quantas cadeiras a mesa solta leva, pela sorte: 2 (30%), 3 (25%), 4 (o resto). */
@@ -179,7 +184,7 @@ export function montarMesa(a: Arrumando, grupo: Grupo, b: BlocoLocal, ponta?: La
     for (const lado of [l1, l2]) {
       const beira = emU ? (lado === 'norte' ? centro.y - meio : centro.y + meio) : lado === 'oeste' ? centro.x - meio : centro.x + meio
       const fila = emU ? { u: b.u, v: lado === 'norte' ? b.v : b.v + 2, w: b.w, h: 1 } : { u: lado === 'oeste' ? b.u : b.u + 2, v: b.v, w: 1, h: b.h }
-      // O reservado (banco de encosto alto, lote 1) é sempre de banco.
+      // O reservado (o banco de espaldar alto v2 do lote 2) é sempre de banco.
       if (a.padrao !== 'rico' || banco !== 'bancoCorrido' || s.sorte() < 0.4) {
         // O banco mais curto que a mesa encostada pela ponta vai até a parede, como a mesa (no reservado, ninguém deixa
         // meia casa entre o banco e a parede).
@@ -391,10 +396,54 @@ export function filaDeCompridas(a: Arrumando, ponta: 'oeste' | 'leste', v0: numb
 }
 
 /**
- * Os reservados de D: de 1 a `quantas` mesas compridas em série na parede `ponta` (banco, mesa, banco, banco, mesa...),
- * a ponta encostada; o corredor de 1 casa vale em volta da série inteira. Sem lugar para todas, uma a menos.
+ * Os reservados de D (3ª volta, 20/12/2026, o lote 2; `taverna.md` §2, L2-3 e L2-4): primeiro o reservado medieval do
+ * estúdio (`reservadosMedievais`); sem lugar para nenhum, a série banco-mesa-banco de antes, agora com o banco de
+ * espaldar alto v2 (o estúdio: "troca o banco-de-encosto-alto do lote 1").
  */
 export function serieDeReservados(a: Arrumando, ponta: 'oeste' | 'leste', v0: number, quantas: number, tipo: TipoMobilia): number {
+  const medievais = reservadosMedievais(a, ponta, v0, quantas)
+  return medievais > 0 ? medievais : serieDeBancoMesaBanco(a, ponta, v0, quantas, tipo)
+}
+
+/**
+ * De 1 a `quantas` reservados medievais em série na parede `ponta` (L2-3): cada um com a mesa (o norte do desenho)
+ * encostada na parede e a entrada (o sul) para o salão. O bloco de cada um leva a casa da entrada (nenhum grupo entra
+ * nela), e o corredor de 1 casa vale em volta da série inteira (regra 4): a parede come a meia espessura da primeira
+ * casa, e a frente do reservado passa dela, então só a casa da entrada não bastava para 1 casa livre na frente.
+ */
+function reservadosMedievais(a: Arrumando, ponta: 'oeste' | 'leste', v0: number, quantas: number): number {
+  const s = a.s
+  const { w: fundo, h: lado } = pegadaLocal(s, RESERVADO, ponta)
+  const [fundura, comprimento] = [Math.ceil(fundo - 1e-6), Math.ceil(lado - 1e-6)]
+  const w = fundura + CASAS_DA_ENTRADA
+  const u = ponta === 'oeste' ? s.u1 : s.u2 - w + 1
+  const x = ponta === 'oeste' ? s.u1 + fundo / 2 : s.u2 + 1 - fundo / 2
+  for (let n = quantas; n >= 1; n -= 1)
+    for (let v = v0; v + comprimento * n <= s.v2; v += 1) {
+      if (!anelLivre(s, { u, v, w, h: comprimento * n }, [ponta])) continue
+      const antes = a.mesas.length
+      const entrou = emGrupo(s, () => {
+        for (let j = 0; j < n; j += 1) {
+          const centro = { x, y: v + comprimento * j + lado / 2 }
+          if (por(s, 'mesas', RESERVADO, centro, ponta, { encosta: true, bloco: { u, v: v + comprimento * j, w, h: comprimento }, chegada: [OPOSTO[ponta]] }) === null) return false
+          a.mesas.push({ tipo: RESERVADO, x: centro.x, y: centro.y, comprida: true })
+        }
+        return true
+      })
+      if (entrou) {
+        a.blocos.push({ u, v, w, h: comprimento * n })
+        return n
+      }
+      a.mesas.length = antes
+    }
+  return 0
+}
+
+/**
+ * A série de reserva de D: de 1 a `quantas` mesas compridas em série na parede `ponta` (banco, mesa, banco, banco,
+ * mesa...), a ponta encostada; o corredor de 1 casa vale em volta da série inteira. Sem lugar para todas, uma a menos.
+ */
+function serieDeBancoMesaBanco(a: Arrumando, ponta: 'oeste' | 'leste', v0: number, quantas: number, tipo: TipoMobilia): number {
   const s = a.s
   const comprimento = Math.ceil(pegadaLocal(s, tipo, 'norte').w - 1e-6)
   const u = ponta === 'oeste' ? s.u1 : s.u2 - comprimento + 1
@@ -403,7 +452,7 @@ export function serieDeReservados(a: Arrumando, ponta: 'oeste' | 'leste', v0: nu
       if (!anelLivre(s, { u, v, w: comprimento, h: 3 * n }, [ponta])) continue
       const antes = a.mesas.length
       const entrou = emGrupo(s, () => {
-        for (let j = 0; j < n; j += 1) if (!montarMesa(a, 'compridaU', { u, v: v + 3 * j, w: comprimento, h: 3 }, ponta, tipo, SEM_DESVIO, 'bancoDeEncosto')) return false
+        for (let j = 0; j < n; j += 1) if (!montarMesa(a, 'compridaU', { u, v: v + 3 * j, w: comprimento, h: 3 }, ponta, tipo, SEM_DESVIO, BANCO_DO_RESERVADO)) return false
         return true
       })
       if (entrou) {

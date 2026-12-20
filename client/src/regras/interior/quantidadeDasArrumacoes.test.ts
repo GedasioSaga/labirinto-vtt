@@ -178,6 +178,8 @@ const ASSINATURAS_DE_HOJE: Readonly<Record<string, string>> = {
   adega: '76ccb1c9',
   oficina: '18a66f21',
 }
+/** A taverna depois do lote 2 (3ª volta, 20/12/2026): de '3217cb27' para '9c6f0c21'; as outras 7 seguem as de antes. */
+const TAVERNA_COM_O_LOTE_2 = '9c6f0c21'
 
 /**
  * LIMITE CONHECIDO (catraca exata, medida em 20/12/2026): a maioria que não fecha, em casos com Pouca < Média ou Muita >
@@ -196,7 +198,12 @@ const MUITA_CONHECIDA: Readonly<Record<string, number>> = { cozinha: 477, banhei
  * sementes de 600 com a cadeira longe da mesa na Pouca (s77 12x9 balcao, s112 18x12 fileiras, s182 24x14 fileiras) e 1
  * na Muita (s112), e a régua dela na Pouca sai do vazio de 4x4 em 76 salões (a Pouca põe menos mesas de propósito).
  */
-const PIOR_CONHECIDO: Readonly<Record<string, readonly [pouca: number, muita: number]>> = { taverna: [13, 24] }
+/*
+ * 3ª volta da taverna (o lote 2, 20/12/2026): de [13, 24] para [2, 7]. A causa medida: a tocha, o chapéu e o cesto sem
+ * chegada a pé no mundo, ou que a tiram de outra peça, saem (`semPenduradoQueTapa` em `lote2DaTaverna.ts`); a maior parte
+ * do defeito a mais da Pouca e da Muita era essa chegada. Sem a tocha nessa conta, a medida foi [16, 25].
+ */
+const PIOR_CONHECIDO: Readonly<Record<string, readonly [pouca: number, muita: number]>> = { taverna: [2, 7] }
 
 let guardado: ReturnType<typeof medir> | null = null
 const medido = (): ReturnType<typeof medir> => (guardado ??= medir())
@@ -205,7 +212,7 @@ describe('a quantidade nas 8 arrumações', () => {
   it('a Média e a quantidade ausente dão a saída de hoje, byte a byte', () => {
     const m = medido()
     const linhas = [...m.contas].map(([nome, c]) => `${nome}: ${c.casos} casos, pouca ${(c.pouca / Math.max(1, c.casos)).toFixed(2)} media ${(c.media / Math.max(1, c.casos)).toFixed(2)} muita ${(c.muita / Math.max(1, c.casos)).toFixed(2)}, P<M ${c.poucaMenor} M<C ${c.muitaMaior} P>M ${c.poucaMaior} C<M ${c.muitaMenor} caiu ${c.caiu} def ${c.defeitosPouca}/${c.defeitosMedia}/${c.defeitosMuita}`)
-    expect({ mediaDiferente: m.mediaDiferente, assinaturas: m.assinaturas, linhas, detalhes: m.detalhes }).toMatchObject({ mediaDiferente: 0, assinaturas: ASSINATURAS_DE_HOJE })
+    expect({ mediaDiferente: m.mediaDiferente, assinaturas: m.assinaturas, linhas, detalhes: m.detalhes }).toMatchObject({ mediaDiferente: 0, assinaturas: { ...ASSINATURAS_DE_HOJE, taverna: TAVERNA_COM_O_LOTE_2 } })
   }, 900_000)
 
   it('Pouca < Média < Muita em peças na maioria dos casos, por arrumação', () => {

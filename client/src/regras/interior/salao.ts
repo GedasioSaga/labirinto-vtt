@@ -79,8 +79,11 @@ export function casaLocal(s: Pick<Salao, 'g' | 'k'>, i: number): { u: number; v:
 /** O assento não conta no teto de peças (2ª volta da taverna: a mesa e os lugares dela são um grupo só). */
 const ehAssento = (tipo: TipoMobilia): boolean => usoDoObjeto(tipo)?.papel === 'assento'
 
-/** O que vai pendurado na parede (a tocha, a rede, a âncora) não ocupa chão: fica fora do teto, como na régua. */
-const PECAS_DA_PAREDE: ReadonlySet<string> = new Set(['tochas', 'enfeites'])
+/**
+ * O que vai pendurado na parede (a tocha, a rede, a âncora) não ocupa chão: fica fora do teto, como na régua. Desde a
+ * 3ª volta da taverna (o lote 2), também o chapéu no prego e o cesto do teto (`lote2DaTaverna.ts`).
+ */
+const PECAS_DA_PAREDE: ReadonlySet<string> = new Set(['tochas', 'enfeites', 'chapeus', 'cestos'])
 
 /** As peças postas que contam no teto: tudo menos o assento e o que vai pendurado na parede. */
 export function pecasQueContam(s: Salao): number {

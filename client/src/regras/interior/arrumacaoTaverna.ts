@@ -1,15 +1,16 @@
 import type { TipoMobilia } from '../../types/map'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
-import { ehMovelDeCimaDaMesa, ehMovelDoChao, tamanhoPadrao } from '../../lib/doMobilia/catalogo'
+import { ehMovelDeCimaDaMesa, tamanhoPadrao } from '../../lib/doMobilia/catalogo'
 import { usoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
 import type { Arranjo, FaltaDoArranjo, QuantidadeDoInterior } from './arranjo'
 import { novoEstado, pecaNoMundo, puxaoAteAFace, type AjusteNaParede, type Colocada, type PecaPosta } from './colocacao'
-import { BIT_DO_LADO, cantosDoObjeto, doMundoAoQuadro, LADOS, OPOSTO, vizinha, type GradeDaSala, type Lado } from './gradeDaSala'
-import { tocaACaixa } from './paredeTorta'
+import { BIT_DO_LADO, LADOS, OPOSTO, vizinha, type GradeDaSala, type Lado } from './gradeDaSala'
+import { casasNoMundo, CHAPEU, comSoleiras, ESTANTE_DE_BARRIS, notaDaPorta, PECA_DO_CHAPEU, penduradosDaQuantidade, porCesto, semPenduradoNaFrente, semPenduradoQueTapa } from './lote2DaTaverna'
 import { encherDeMesas, filaDeCompridas, porCanto, serieDeReservados, TIPOS, type Arrumando, type NotaDoGrupo } from './mesasDaTaverna'
 import type { ArrumacaoDoSalao, VarianteDoInterior } from './modelos'
 import { conferirNoMundo, empurrarAFila } from './naFace'
 import { alvoDaQuantidade } from './quantidade'
+import { ehRenteAoPiso } from './rentesAoPiso'
 import { anelLivre, assento, casa, casaLocal, deDentro, emGrupo, pecasQueContam, pegadaLocal, por, reservar, temEncosto, type BlocoLocal, type Salao } from './salao'
 import { tamanhoDaSala } from './variantes'
 import { ladoDaPorta, portaPrincipal } from './zonas'
@@ -41,6 +42,10 @@ import { ladoDaPorta, portaPrincipal } from './zonas'
  * a lareira de coifa na parede, a lareira central no meio do salão de 200 casas para cima, o banco de encosto alto no
  * reservado e a redonda de seis no lugar da redonda de 4 cadeiras. O estoque (a prateleira de depósito, o barril) e os
  * bancos do fogo e das compridas continuam os de antes.
+ *
+ * 3ª VOLTA (20/12/2026, o lote 2 do estúdio; as regras L2-1 a L2-7 em `taverna.md` §2): a estante de barris em baias na
+ * parede de trás do balcão (aqui, `porBalcaoDe`), o reservado medieval e o banco v2 na D (`mesasDaTaverna.ts`), e a
+ * soleira, o chapéu no prego e o cesto do teto (`lote2DaTaverna.ts`). As canecas e o jarro ficam fora.
  */
 
 /** O salão em que a arrumação vale: o lado menor e o maior, em casas, e quanto da caixa é sala (retângulo, não o L). */
@@ -84,6 +89,12 @@ const RUIDO = 3
 /** A C precisa de pelo menos isto de mesas, e tenta o fogo em até tantas posições por forma. */
 const MESAS_NO_FOGO_CENTRAL = 2
 const POSICOES_DO_FOGO = 4
+/**
+ * L2-2 (lote 2): a estante de barris em baias (3 casas) fica com o meio a tanto da ponta do balcão, na parede de trás,
+ * depois do barril no cavalete (que vai a 0,6): começa 2 casas depois da ponta. As tampas olham o salão: a casa da
+ * frente fica livre.
+ */
+const PASSO_DA_ESTANTE = 3.5
 
 /** Os pedaços do balcão (o de taverna, de 3 casas e banquetas desenhadas, e o comum, de 2) que somam o comprimento. */
 function pedacosDoBalcao(parede: number): TipoMobilia[] {
@@ -177,9 +188,22 @@ function porBalcaoDe(a: Arrumando, preferido: (x: number) => number, pedacos: re
     const barris = apertado ? 1 : a.padrao === 'pobre' ? 2 : 3
     const lados = s.sorte() < 0.5 ? [-1, 1] : [1, -1]
     const cavalete = a.padrao !== 'pobre'
-    let postos = 0
+    // L2-2: no médio e no rico do salão que não é apertado, a estante de barris em baias no lugar do 2º barril do primeiro
+    // lado em que ela cabe (o estoque não cresce), com a casa da frente livre.
+    let ladoDaEstante = 0
+    if (cavalete && !apertado)
+      for (const lado of lados) {
+        const x = lado < 0 ? u - PASSO_DA_ESTANTE : u + L + PASSO_DA_ESTANTE
+        if (naParede('estante', ESTANTE_DE_BARRIS, x, ['sul']) === null) continue
+        const { w, h } = pegadaLocal(s, ESTANTE_DE_BARRIS, 'norte')
+        reservar(s, { u: Math.floor(x - w / 2 + 1e-6), v: s.v1 + Math.ceil(h - 1e-6), w: Math.round(w), h: 1 })
+        ladoDaEstante = lado
+        break
+      }
+    let postos = ladoDaEstante === 0 ? 0 : 1
     for (const lado of lados)
       for (let j = 0; j < 2 && postos < barris; j += 1) {
+        if (lado === ladoDaEstante && j === 1) continue
         const tipo: TipoMobilia = cavalete && j === 0 ? 'barrilNoCavalete' : 'barril'
         const passo = cavalete ? [0.6, 2.5][j] : 0.5 + j
         const x = lado < 0 ? u - passo : u + L + passo
@@ -370,17 +394,20 @@ function maiorQuadradoLivre(s: Salao): { u: number; v: number; lado: number } | 
   return melhor
 }
 
-/** Uma peça de parede (a tocha, a rede de pesca): de costas numa parede lisa, fora das casas reservadas. */
-function porNaParede(a: Arrumando, peca: string, tipo: TipoMobilia): boolean {
+/**
+ * Uma peça de parede (a tocha, a rede de pesca, o chapéu no prego): de costas numa parede lisa, fora das casas
+ * reservadas. `nota` soma à sorte de cada casa (o chapéu perto da porta, L2-5).
+ */
+function porNaParede(a: Arrumando, peca: string, tipo: TipoMobilia, nota: (u: number, v: number) => number = () => 0): boolean {
   const s = a.s
   const casas: { u: number; v: number; lado: Lado; nota: number }[] = []
   for (let u = s.u1; u <= s.u2; u += 1) {
-    casas.push({ u, v: s.v1, lado: 'norte', nota: s.sorte() })
-    casas.push({ u, v: s.v2, lado: 'sul', nota: s.sorte() })
+    casas.push({ u, v: s.v1, lado: 'norte', nota: s.sorte() + nota(u, s.v1) })
+    casas.push({ u, v: s.v2, lado: 'sul', nota: s.sorte() + nota(u, s.v2) })
   }
   for (let v = s.v1; v <= s.v2; v += 1) {
-    casas.push({ u: s.u1, v, lado: 'oeste', nota: s.sorte() })
-    casas.push({ u: s.u2, v, lado: 'leste', nota: s.sorte() })
+    casas.push({ u: s.u1, v, lado: 'oeste', nota: s.sorte() + nota(s.u1, v) })
+    casas.push({ u: s.u2, v, lado: 'leste', nota: s.sorte() + nota(s.u2, v) })
   }
   casas.sort((p, q) => q.nota - p.nota)
   for (const c of casas) {
@@ -494,26 +521,13 @@ function noMundo(s: Salao, enfeites: boolean): { pecas: PecaPosta[]; recusadas: 
   return { pecas: [...firmes.pecas, ...emCima.pecas], recusadas: firmes.recusadas }
 }
 
-/** As casas da grade que a pegada de verdade da peça toca (a conta do `arranjo.test.ts`). */
-function casasNoMundo(g: GradeDaSala, p: PecaPosta): number[] {
-  const q = cantosDoObjeto({ x: p.x, y: p.y, width: p.largura, height: p.altura, rotation: p.giro }, 1)
-    .map((c) => doMundoAoQuadro(g.quadro, c))
-    .map((c) => ({ x: (c.x - g.quadro.origem.x) / g.lado, y: (c.y - g.quadro.origem.y) / g.lado }))
-  const xs = q.map((c) => c.x)
-  const ys = q.map((c) => c.y)
-  const out: number[] = []
-  for (let l = Math.max(0, Math.floor(Math.min(...ys))); l <= Math.min(g.linhas - 1, Math.floor(Math.max(...ys))); l += 1)
-    for (let c = Math.max(0, Math.floor(Math.min(...xs))); c <= Math.min(g.colunas - 1, Math.floor(Math.max(...xs))); c += 1) if (tocaACaixa(q, c, l, c + 1, l + 1)) out.push(l * g.colunas + c)
-  return out
-}
-
 /** A peça que não precisa de chegada própria: a de chão, a de cima da mesa, a mesa (chega-se pelas cadeiras), a da parede. */
-const semChegadaPropria = (p: PecaPosta): boolean => ehMovelDoChao(p.tipo) || ehMovelDeCimaDaMesa(p.tipo) || usoDoObjeto(p.tipo)?.papel === 'mesa' || PENDURADAS.has(p.peca)
+const semChegadaPropria = (p: PecaPosta): boolean => ehRenteAoPiso(p.tipo) || ehMovelDeCimaDaMesa(p.tipo) || usoDoObjeto(p.tipo)?.papel === 'mesa' || PENDURADAS.has(p.peca)
 const PENDURADAS: ReadonlySet<string> = new Set(['enfeites', 'tochas'])
 
 /** Quantas peças ficam sem casa vizinha que se alcança de uma porta, pelas pegadas de verdade (no mundo, não no bloco). */
 function semChegadaNoMundo(g: GradeDaSala, pecas: readonly PecaPosta[]): number {
-  const casas = pecas.map((p) => (ehMovelDoChao(p.tipo) || ehMovelDeCimaDaMesa(p.tipo) ? [] : casasNoMundo(g, p)))
+  const casas = pecas.map((p) => (ehRenteAoPiso(p.tipo) || ehMovelDeCimaDaMesa(p.tipo) ? [] : casasNoMundo(g, p)))
   const barrada = Uint8Array.from(g.ocupada)
   for (const lista of casas) for (const i of lista) barrada[i] = 1
   const alcancada = new Uint8Array(g.dentro.length)
@@ -633,11 +647,18 @@ function tavernaNoTeto(grade: GradeDaSala, variante: VarianteDoInterior, o: Opco
     const contam = pecasQueContam(s)
     if (o.enfeites) {
       for (const tipo of extras.filter(() => s.sorte() < 0.6).slice(0, 3)) porNaParede(a, 'enfeites', tipo)
+      // O lote 2 pendurado (L2-5 e L2-6): o chapéu no prego (o 1º perto da porta) e o cesto do teto, pela quantidade, antes
+      // das tochas (na Muita, com as tochas antes, o 2º chapéu não achava parede em 1 de 9 salões).
+      const { chapeus, cestos } = penduradosDaQuantidade(o.quantidade)
+      for (let k = 0; k < chapeus; k += 1) porNaParede(a, PECA_DO_CHAPEU, CHAPEU, k === 0 ? notaDaPorta(s) : () => 0)
+      for (let k = 0; k < cestos; k += 1) porCesto(s)
       for (let k = 0; k < 2; k += 1) porNaParede(a, 'tochas', 'tochaDeParede')
     }
     const final = noMundo(s, o.enfeites)
     const faltou: FaltaDoArranjo[] = final.recusadas.filter((p) => p.peca === variante.principal).map((p) => ({ peca: p.peca, motivo: 'nao-coube', tipo: p.tipo }))
-    const semEnfeite = o.enfeites ? semEnfeiteQueTapa(grade, final.pecas) : final.pecas
+    // A soleira diante da boca da lareira de parede (L2-1), no mundo; o pendurado que tira a chegada a pé sai.
+    const comSoleira = comSoleiras(grade, final.pecas)
+    const semEnfeite = o.enfeites ? semPenduradoQueTapa(grade, semPenduradoNaFrente(grade, semEnfeiteQueTapa(grade, comSoleira))) : comSoleira
     // O estoque a mais da Muita que tapa a chegada a pé de outra peça sai (o de antes da Muita nunca existia).
     const pecas = semEnfeite.some((p) => p.peca === ESTOQUE_A_MAIS) ? semEnfeiteQueTapa(grade, semEnfeite, ESTOQUE_A_MAIS) : semEnfeite
     return { arranjo: { pecas, faltou, variante: variante.id, arrumacao }, contam }
