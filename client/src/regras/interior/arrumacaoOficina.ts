@@ -1,7 +1,7 @@
 import type { TipoMobilia } from '../../types/map'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
 import { ehMovelDeCimaDaMesa, ehMovelDoChao } from '../../lib/doMobilia/catalogo'
-import type { Arranjo } from './arranjo'
+import type { Arranjo, QuantidadeDoInterior } from './arranjo'
 import { noMundo, salaoDoFundo } from './arrumacaoSala'
 import type { Colocada, PecaPosta } from './colocacao'
 import { ALVO_DA_OFICINA, BOCA_DA_FORJA, DENSIDADE_DA_OFICINA, type FaixaDaOficina, FRENTE_DA_BANCA, GIRO_DA_BIGORNA, LADO_DA_BANCA_DO_MEIO, LADO_DO_CARRO, type OpcoesDaOficina } from './ganchosDaOficina'
@@ -11,6 +11,7 @@ import type { ArrumacaoDaOficina, VarianteDoInterior } from './modelos'
 import { marcar, medidaDe, monteNoCanto, pontasDaParede, voltarA } from './pecasDaAdega'
 import { COLA, colarAoLado, distanciaEntreRets, encostar, type Posta } from './pecasDoBanheiro'
 import { bancaDoMeio, bancaNaParede, type BancaPosta, carroNaBaia, fogoNoFundo, linhaDeBancas, type Oficina, type PecaPedida, type PedidoDaBanca } from './pecasDaOficina'
+import { alvoDaQuantidade } from './quantidade'
 import type { PontoLocal } from './salao'
 import { chegaNoMundo, semChegadaNoMundo } from './salaNoMundo'
 import { tamanhoDaSala } from './variantes'
@@ -133,6 +134,8 @@ export interface OpcoesDaArrumacaoDaOficina {
   readonly padrao: PadraoDaZona
   /** O teto de peças escolhido (`TETO_DE_PECAS`): a oficina nunca passa dele. */
   readonly teto: number
+  /** A quantidade da escolha (Pouca, Média, Muita; ausente = Média): o alvo de peças pela régua (`quantidade.ts`). */
+  readonly quantidade?: QuantidadeDoInterior
   readonly oficina?: OpcoesDaOficina
 }
 
@@ -187,7 +190,7 @@ export function arrumarOficina(grade: GradeDaSala, variante: VarianteDoInterior,
   const alvoPedido = op.alvo === undefined || op.alvo <= 0 ? d.alvo : naFaixa(ALVO_DA_OFICINA, op.alvo)
   const teto = Math.min(o.teto, Math.floor((d.teto * casas) / 100 + 1e-9))
   const piso = Math.min(teto, Math.ceil((d.piso * casas) / 100 - 1e-9))
-  const alvo = Math.max(piso, Math.min(teto, Math.round((alvoPedido * casas) / 100)))
+  const alvo = alvoDaQuantidade({ piso, alvo: Math.max(piso, Math.min(teto, Math.round((alvoPedido * casas) / 100))), teto }, o.quantidade)
   const bom = NOTA_DO_FOCO + NOTA_DA_REGUA
   // A arrumação que não fecha (abaixo do bom) não ganha logo: a seguinte que a variante aceita ainda pode fechar.
   let melhorDeTodas = nenhumaAinda()

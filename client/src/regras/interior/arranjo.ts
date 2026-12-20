@@ -39,6 +39,7 @@ import { cadeirasEmVolta } from './conjunto'
 import { abreALinha, naLinha, noCanto, porSob, type OpcoesDoEncostado } from './encostado'
 import { faixaLivre, type OpcoesDaFaixa } from './faixaLivre'
 import { conferirNoMundo, empurrarAFila } from './naFace'
+import { FATOR_DA_QUANTIDADE } from './quantidade'
 import { ajusteNaParedeTorta, cantosGirados } from './paredeTorta'
 import { BIT_DO_LADO, LADOS, OPOSTO, vizinha, type GradeDaSala, type Lado } from './gradeDaSala'
 import type { ArrumacaoDaAdega, ArrumacaoDaCozinha, ArrumacaoDaOficina, ArrumacaoDaLoja, ArrumacaoDaSala, ArrumacaoDoBanheiro, ArrumacaoDoQuarto, ArrumacaoDoSalao, CandidatoDaPeca, ModeloDeInterior, OndeFica, PapelDaPeca, PecaDoModelo, VarianteDoInterior } from './modelos'
@@ -63,8 +64,7 @@ export const EPOCA_PADRAO: Epoca = 'medieval'
 /** Padrão quando a sala não tem zona. */
 export const PADRAO_PADRAO: PadraoDaZona = 'medio'
 
-/** Quanto a quantidade escolhida e o padrão da zona multiplicam as peças a mais (as acima do mínimo). */
-const FATOR_DA_QUANTIDADE: Readonly<Record<QuantidadeDoInterior, number>> = { pouca: 0.5, media: 1, cheia: 1.6 }
+/** Quanto o padrão da zona multiplica as peças a mais (as acima do mínimo); a quantidade, `FATOR_DA_QUANTIDADE`. */
 const FATOR_DO_PADRAO: Readonly<Record<PadraoDaZona, number>> = { rico: 1.25, medio: 1, pobre: 0.7 }
 /** Posições conferidas (cabe e liga) por peça antes de desistir dela. */
 const TENTATIVAS_POR_PECA = 40

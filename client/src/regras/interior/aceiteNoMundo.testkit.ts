@@ -192,4 +192,5 @@ const QUANTIDADES_DO_ACEITE: readonly QuantidadeDoInterior[] = ['pouca', 'media'
  * torta = a de sempre. Mede os defeitos de cada aceite na Pouca e na Muita (`quantidadeDasArrumacoes.test.ts`); as
  * catracas exatas (os LIMITES CONHECIDOS) são da Média e podem mudar nas outras.
  */
-export const QUANTIDADE_DO_ACEITE: QuantidadeDoInterior | undefined = QUANTIDADES_DO_ACEITE.find((q) => q === process.env.QUANTIDADE_DO_ACEITE)
+const QUANTIDADE_PEDIDA: unknown = import.meta.env.QUANTIDADE_DO_ACEITE
+export const QUANTIDADE_DO_ACEITE: QuantidadeDoInterior | undefined = QUANTIDADES_DO_ACEITE.find((q) => q === QUANTIDADE_PEDIDA)

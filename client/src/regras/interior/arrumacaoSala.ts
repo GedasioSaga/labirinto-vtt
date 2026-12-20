@@ -1,12 +1,13 @@
 import type { TipoMobilia } from '../../types/map'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
 import { usoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
-import type { Arranjo } from './arranjo'
+import type { Arranjo, QuantidadeDoInterior } from './arranjo'
 import { type AjusteNaParede, type Colocada, novoEstado, pecaNoMundo, type PecaPosta, puxaoAteAFace } from './colocacao'
 import { ALVO_DA_SALA, DENSIDADE_DA_SALA, type FaixaDaSala, LUGARES_DA_SALA, MEIO_LIVRE, type OpcoesDaSalaDeEstar, PASSAGEM_ATRAS } from './ganchosDaSala'
 import { type GradeDaSala, type Lado, LADOS, OPOSTO } from './gradeDaSala'
 import type { ArrumacaoDaSala, VarianteDoInterior } from './modelos'
 import { conferirNoMundo, empurrarAFila } from './naFace'
+import { alvoDaQuantidade, apoioDaQuantidade } from './quantidade'
 import { chegaNoMundo } from './salaNoMundo'
 import { casaLocal, emGrupo, pegadaLocal, type PontoLocal, type Salao } from './salao'
 import { tamanhoDaSala } from './variantes'
@@ -345,7 +346,7 @@ function completar(a: Sala, arrumacao: ArrumacaoDaSala): void {
     porExtra(a, extra)
   }
   const apoio = APOIO[a.epoca]
-  for (let k = 0; k < VOLTAS_DO_APOIO * apoio.length && pecasPostas(a) < Math.min(a.teto, a.piso + FOLGA_DO_PISO) && cabeMais(a, a.teto); k += 1) porExtra(a, apoio[k % apoio.length])
+  for (let k = 0; k < VOLTAS_DO_APOIO * apoio.length && pecasPostas(a) < Math.min(a.teto, a.apoioAte ?? a.piso + FOLGA_DO_PISO) && cabeMais(a, a.teto); k += 1) porExtra(a, apoio[k % apoio.length])
 }
 
 /** O lugar é medido por 10 casas. */
@@ -383,6 +384,8 @@ export interface OpcoesDaArrumacaoDaSala {
   readonly padrao: PadraoDaZona
   /** O teto de peças escolhido (`TETO_DE_PECAS`): a sala nunca passa dele. */
   readonly teto: number
+  /** A quantidade da escolha (Pouca, Média, Muita; ausente = Média): o alvo de peças pela régua (`quantidade.ts`). */
+  readonly quantidade?: QuantidadeDoInterior
   readonly sala?: OpcoesDaSalaDeEstar
 }
 
@@ -409,7 +412,7 @@ export function arrumarSalaDeEstar(grade: GradeDaSala, variante: VarianteDoInter
   // O teto escolhido pelo mestre manda sobre a régua (o piso desce junto, se preciso).
   const teto = Math.min(o.teto, Math.floor((d.teto * casas) / 100 + 1e-9))
   const piso = Math.min(teto, Math.ceil((d.piso * casas) / 100 - 1e-9))
-  const alvo = Math.max(piso, Math.min(teto, Math.round((Math.min(d.teto, Math.max(d.piso, alvoPedido)) * casas) / 100)))
+  const alvo = alvoDaQuantidade({ piso, alvo: Math.max(piso, Math.min(teto, Math.round((Math.min(d.teto, Math.max(d.piso, alvoPedido)) * casas) / 100))), teto }, o.quantidade)
   let melhor: { nota: number; arranjo: Arranjo } | null = null
   // A vez: na C, os lugares do sofá (`VEZES_DO_SOFA`); nas outras, o grupo seguinte (`VEZES_DO_GRUPO`). A sala pequena de
   // 2 portas tem poucos jeitos que deixam a régua.
@@ -431,6 +434,7 @@ export function arrumarSalaDeEstar(grade: GradeDaSala, variante: VarianteDoInter
       alvo,
       piso,
       teto,
+      apoioAte: apoioDaQuantidade(piso + FOLGA_DO_PISO, alvo, o.quantidade),
       lugares: LUGARES_DA_SALA[o.padrao],
       vez,
     }

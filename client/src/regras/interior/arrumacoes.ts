@@ -29,14 +29,16 @@ export interface CenaDaArrumacao {
 /** A arrumação das referências que vale nesta sala e nesta variante; `null` = nenhuma (o peça a peça). */
 export function arrumacaoDasReferencias(grade: GradeDaSala, variante: VarianteDoInterior, opcoes: OpcoesDoArranjo, cena: CenaDaArrumacao, reservada: Uint8Array, sorte: () => number): Arranjo | null {
   const { epoca, padrao, teto } = cena
+  // A quantidade da escolha (Pouca, Média, Muita) vale em todas, pela mesma conta (`quantidade.ts`); ausente = Média.
+  const { quantidade } = opcoes
   return (
-    arrumarTaverna(grade, variante, { epoca, padrao, teto, enfeites: opcoes.enfeites !== false }, reservada, sorte) ??
-    arrumarSalaDeEstar(grade, variante, { epoca, padrao, teto, ...(opcoes.salaDeEstar === undefined ? {} : { sala: opcoes.salaDeEstar }) }, reservada, sorte) ??
-    arrumarQuarto(grade, variante, { epoca, padrao, teto, ...(opcoes.quarto === undefined ? {} : { quarto: opcoes.quarto }) }, reservada, sorte) ??
-    arrumarCozinha(grade, variante, { epoca, padrao, teto, ...(opcoes.cozinha === undefined ? {} : { cozinha: opcoes.cozinha }) }, reservada, sorte) ??
-    arrumarBanheiro(grade, variante, { epoca, padrao, teto, ...(opcoes.banheiro === undefined ? {} : { banheiro: opcoes.banheiro }) }, reservada, sorte) ??
-    arrumarLoja(grade, variante, { epoca, padrao, teto, ...(opcoes.loja === undefined ? {} : { loja: opcoes.loja }) }, reservada, sorte) ??
-    arrumarAdega(grade, variante, { epoca, padrao, teto, ...(opcoes.adega === undefined ? {} : { adega: opcoes.adega }) }, reservada, sorte) ??
-    arrumarOficina(grade, variante, { epoca, padrao, teto, ...(opcoes.oficina === undefined ? {} : { oficina: opcoes.oficina }) }, reservada, sorte)
+    arrumarTaverna(grade, variante, { epoca, padrao, teto, quantidade, enfeites: opcoes.enfeites !== false }, reservada, sorte) ??
+    arrumarSalaDeEstar(grade, variante, { epoca, padrao, teto, quantidade, ...(opcoes.salaDeEstar === undefined ? {} : { sala: opcoes.salaDeEstar }) }, reservada, sorte) ??
+    arrumarQuarto(grade, variante, { epoca, padrao, teto, quantidade, ...(opcoes.quarto === undefined ? {} : { quarto: opcoes.quarto }) }, reservada, sorte) ??
+    arrumarCozinha(grade, variante, { epoca, padrao, teto, quantidade, ...(opcoes.cozinha === undefined ? {} : { cozinha: opcoes.cozinha }) }, reservada, sorte) ??
+    arrumarBanheiro(grade, variante, { epoca, padrao, teto, quantidade, ...(opcoes.banheiro === undefined ? {} : { banheiro: opcoes.banheiro }) }, reservada, sorte) ??
+    arrumarLoja(grade, variante, { epoca, padrao, teto, quantidade, ...(opcoes.loja === undefined ? {} : { loja: opcoes.loja }) }, reservada, sorte) ??
+    arrumarAdega(grade, variante, { epoca, padrao, teto, quantidade, ...(opcoes.adega === undefined ? {} : { adega: opcoes.adega }) }, reservada, sorte) ??
+    arrumarOficina(grade, variante, { epoca, padrao, teto, quantidade, ...(opcoes.oficina === undefined ? {} : { oficina: opcoes.oficina }) }, reservada, sorte)
   )
 }

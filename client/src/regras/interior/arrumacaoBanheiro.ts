@@ -1,7 +1,7 @@
 import type { TipoMobilia } from '../../types/map'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
 import { ehMovelDeCimaDaMesa, ehMovelDoChao } from '../../lib/doMobilia/catalogo'
-import type { Arranjo } from './arranjo'
+import type { Arranjo, QuantidadeDoInterior } from './arranjo'
 import { noMundo, salaoDoFundo } from './arrumacaoSala'
 import type { PecaPosta } from './colocacao'
 import {
@@ -12,6 +12,7 @@ import { type GradeDaSala, type Lado, LADOS, OPOSTO } from './gradeDaSala'
 import { idDaPeca, portasDoQuarto } from './grupoDoQuarto'
 import type { ArrumacaoDoBanheiro, VarianteDoInterior } from './modelos'
 import { type Banheiro, COLA, colarAoLado, encostar, type Posta, tapeteNaFrente } from './pecasDoBanheiro'
+import { alvoDaQuantidade } from './quantidade'
 import { chegaNoMundo, semChegadaNoMundo } from './salaNoMundo'
 import { tamanhoDaSala } from './variantes'
 import { ladoDaPorta, portaPrincipal } from './zonas'
@@ -86,6 +87,8 @@ export interface OpcoesDaArrumacaoDoBanheiro {
   readonly padrao: PadraoDaZona
   /** O teto de peças escolhido (`TETO_DE_PECAS`): o banheiro nunca passa dele. */
   readonly teto: number
+  /** A quantidade da escolha (Pouca, Média, Muita; ausente = Média): o alvo de peças pela régua (`quantidade.ts`). */
+  readonly quantidade?: QuantidadeDoInterior
   readonly banheiro?: OpcoesDoBanheiro
 }
 
@@ -139,7 +142,9 @@ export function arrumarBanheiro(grade: GradeDaSala, variante: VarianteDoInterior
   const casas = t.largura * t.altura
   const teto = Math.min(o.teto, Math.floor((d.teto * casas) / 100 + 1e-9))
   const piso = Math.min(teto, Math.ceil((d.piso * casas) / 100 - 1e-9))
-  const alvo = Math.max(piso, Math.min(teto, Math.max(3, Math.round((Math.min(d.teto, Math.max(d.piso, alvoPedido)) * casas) / 100))))
+  // A Pouca não baixa o alvo abaixo do foco (o vaso, a pia e o banho): no 3x2 pobre, com o alvo de 2, a pia saía.
+  const pisoDaQuantidade = Math.max(piso, Math.min(teto, PECAS_DO_FOCO))
+  const alvo = alvoDaQuantidade({ piso: pisoDaQuantidade, alvo: Math.max(piso, Math.min(teto, Math.max(PECAS_DO_FOCO, Math.round((Math.min(d.teto, Math.max(d.piso, alvoPedido)) * casas) / 100)))), teto }, o.quantidade)
   const temBanho = variante.pecas.some((p) => p.candidatos.some((c) => BANHOS.has(c.tipo)))
   const querBanho = op.banho !== false && temBanho && (arrumacao !== 'tinaELatrina' || casas >= CASAS_DA_TINA)
   const base: BaseDoBanheiro = {
@@ -413,6 +418,9 @@ function extrasDa(b: BaseDoBanheiro): readonly Extra[] {
     { tipo: 'prateleiraDeToalhas', junto: 'banhoOuPia', ate: TOALHA_DO_BANHO, frente: FRENTE_SOLTA }, { tipo: 'banqueta', junto: 'banho', ate: BANCO_DA_TINA, frente: 0 },
   ]
 }
+
+/** As peças do foco (o vaso, a pia e o banho): o alvo nunca fica abaixo delas, nem na quantidade Pouca. */
+const PECAS_DO_FOCO = 3
 
 /** Quantas voltas na lista de completar (a 2ª e a 3ª só com o que repete). */
 const VOLTAS_DO_EXTRA = 3

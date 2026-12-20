@@ -1,6 +1,6 @@
 import type { TipoMobilia } from '../../types/map'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
-import type { Arranjo } from './arranjo'
+import type { Arranjo, QuantidadeDoInterior } from './arranjo'
 import { noMundo, salaoDoFundo } from './arrumacaoSala'
 import { aoLongoNorteSul, naFaceDa, type Ret } from './baseDaSala'
 import { type Colocada, desfazer, type PecaPosta } from './colocacao'
@@ -11,6 +11,7 @@ import {
   banquinhoNaBoca, bocaDo, cabeALinha, type Cozinha, encostar, paredesDasPortas, pecasNaParede, type FogoPosto, juntoDoFogo, type Mesa, mesaEncostada, mesaSolta, type Modulo, naPontaDaLinha, type PlanoDaFila, porFila, porFogo,
 } from './linhaDaCozinha'
 import type { ArrumacaoDaCozinha, VarianteDoInterior } from './modelos'
+import { alvoDaQuantidade } from './quantidade'
 import { pegadaLocal, type PontoLocal } from './salao'
 import { chegaNoMundo, semChegadaNoMundo } from './salaNoMundo'
 import { tamanhoDaSala } from './variantes'
@@ -91,6 +92,8 @@ export interface OpcoesDaArrumacaoDaCozinha {
   readonly padrao: PadraoDaZona
   /** O teto de peças escolhido (`TETO_DE_PECAS`): a cozinha nunca passa dele. */
   readonly teto: number
+  /** A quantidade da escolha (Pouca, Média, Muita; ausente = Média): o alvo de peças pela régua (`quantidade.ts`). */
+  readonly quantidade?: QuantidadeDoInterior
   readonly cozinha?: OpcoesDaCozinha
 }
 
@@ -138,7 +141,7 @@ export function arrumarCozinha(grade: GradeDaSala, variante: VarianteDoInterior,
   // O teto escolhido pelo mestre manda sobre a régua (o piso desce junto, se preciso).
   const teto = Math.min(o.teto, Math.floor((d.teto * casas) / 100 + 1e-9))
   const piso = Math.min(teto, Math.ceil((d.piso * casas) / 100 - 1e-9))
-  const alvo = Math.max(piso, Math.min(teto, Math.round((Math.min(d.teto, Math.max(d.piso, alvoPedido)) * casas) / 100)))
+  const alvo = alvoDaQuantidade({ piso, alvo: Math.max(piso, Math.min(teto, Math.round((Math.min(d.teto, Math.max(d.piso, alvoPedido)) * casas) / 100))), teto }, o.quantidade)
   const base = { grade, variante, arrumacao, reservada, alem: 1, sorte, epoca: o.epoca, padrao: o.padrao, casas, alvo, piso, teto, op }
   // A 2ª rodada, só quando nenhum fundo fechou o fogo, a água, a régua e a mesa: só o arco da porta, e a pegada pode
   // passar da face para a casa da faixa até `ENTRA_NA_FAIXA` (o fogão de 1 casa na parede fina); a faixa segue guardada.

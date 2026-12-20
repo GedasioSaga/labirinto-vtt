@@ -1,7 +1,7 @@
 import type { TipoMobilia } from '../../types/map'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
 import { ehMovelDeCimaDaMesa, ehMovelDoChao } from '../../lib/doMobilia/catalogo'
-import type { Arranjo } from './arranjo'
+import type { Arranjo, QuantidadeDoInterior } from './arranjo'
 import { noMundo, salaoDoFundo } from './arrumacaoSala'
 import type { Ret } from './baseDaSala'
 import type { Colocada, PecaPosta } from './colocacao'
@@ -11,6 +11,7 @@ import { idDaPeca, portasDoQuarto } from './grupoDoQuarto'
 import type { ArrumacaoDaAdega, VarianteDoInterior } from './modelos'
 import { type Adega, ateAlguma, desfazerTodas, fileira, marcar, mesaDeProvar, monteNoCanto, naParedeEm, PARES_DOS_ASSENTOS, pontasDaParede, voltarA } from './pecasDaAdega'
 import { COLA, colarAoLado, encostar, type Posta } from './pecasDoBanheiro'
+import { alvoDaQuantidade } from './quantidade'
 import type { PontoLocal } from './salao'
 import { chegaNoMundo, semChegadaNoMundo } from './salaNoMundo'
 import { tamanhoDaSala } from './variantes'
@@ -146,6 +147,8 @@ export interface OpcoesDaArrumacaoDaAdega {
   readonly padrao: PadraoDaZona
   /** O teto de peças escolhido (`TETO_DE_PECAS`): a adega nunca passa dele. */
   readonly teto: number
+  /** A quantidade da escolha (Pouca, Média, Muita; ausente = Média): o alvo de peças pela régua (`quantidade.ts`). */
+  readonly quantidade?: QuantidadeDoInterior
   readonly adega?: OpcoesDaAdega
 }
 
@@ -195,7 +198,7 @@ export function arrumarAdega(grade: GradeDaSala, variante: VarianteDoInterior, o
   const alvoPedido = op.alvo === undefined || op.alvo <= 0 ? d.alvo : naFaixa(ALVO_DA_ADEGA, op.alvo)
   const teto = Math.min(o.teto, Math.floor((d.teto * casas) / 100 + 1e-9))
   const piso = Math.min(teto, Math.ceil((d.piso * casas) / 100 - 1e-9))
-  const alvo = Math.max(piso, Math.min(teto, Math.round((alvoPedido * casas) / 100)))
+  const alvo = alvoDaQuantidade({ piso, alvo: Math.max(piso, Math.min(teto, Math.round((alvoPedido * casas) / 100))), teto }, o.quantidade)
   for (const arrumacao of arrumacoesDaAdega(o.epoca, o.padrao, aceita)) {
     const base: BaseDaAdega = {
       grade, variante, arrumacao, reservada, alem: 1, sorte, epoca: o.epoca, padrao: o.padrao, casas, alvo, piso, teto, op,

@@ -93,6 +93,8 @@ export interface Sala {
   readonly piso: number
   readonly teto: number
   readonly lugares: readonly [number, number]
+  /** Até onde vai o apoio depois da lista de completar (`apoioDaQuantidade`, a quantidade Muita); ausente = o piso e a folga. */
+  readonly apoioAte?: number
   /** A vez da escolha no mesmo fundo: o lugar do sofá da C; nas outras, quantos pares (meio, jeito) do grupo pular. */
   readonly vez: number
   /** O bloco leve (o quarto): a peça que entra menos que isto numa casa não a toma (`blocosDa`); ausente = o de sempre. */

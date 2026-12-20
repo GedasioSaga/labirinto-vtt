@@ -1,12 +1,13 @@
 import type { TipoMobilia } from '../../types/map'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
 import { usoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
-import type { Arranjo } from './arranjo'
+import type { Arranjo, QuantidadeDoInterior } from './arranjo'
 import { noMundo, salaoDoFundo } from './arrumacaoSala'
 import type { Colocada, PecaPosta } from './colocacao'
 import { ALVO_DO_QUARTO, CHANCE_DO_BERCO, DENSIDADE_DO_QUARTO, type FaixaDoQuarto, LADO_LIVRE, type OpcoesDoQuarto, PE_LIVRE, QUARTO_GRANDE } from './ganchosDoQuarto'
 import { type GradeDaSala, type Lado, LADOS, OPOSTO } from './gradeDaSala'
 import type { ArrumacaoDoQuarto, VarianteDoInterior } from './modelos'
+import { alvoDaQuantidade, apoioDaQuantidade } from './quantidade'
 import { chegaNoMundo } from './salaNoMundo'
 import { tamanhoDaSala } from './variantes'
 import { ladoDaPorta, portaPrincipal } from './zonas'
@@ -321,7 +322,7 @@ function completar(q: Quarto): void {
     if (porExtra(q, extra) !== null) postos.add(extra[1])
   }
   const apoio = APOIO[q.epoca]
-  for (let k = 0; k < VOLTAS_DO_APOIO * apoio.length && pecasPostas(q) < Math.min(q.teto, q.piso + FOLGA_DO_PISO) && cabeMais(q, q.teto); k += 1) porExtra(q, apoio[k % apoio.length])
+  for (let k = 0; k < VOLTAS_DO_APOIO * apoio.length && pecasPostas(q) < Math.min(q.teto, q.apoioAte ?? q.piso + FOLGA_DO_PISO) && cabeMais(q, q.teto); k += 1) porExtra(q, apoio[k % apoio.length])
 }
 
 const naFaixa = (f: FaixaDoQuarto, v: number | undefined): number => Math.min(f.max, Math.max(f.min, v ?? f.padrao))
@@ -331,6 +332,8 @@ export interface OpcoesDaArrumacaoDoQuarto {
   readonly padrao: PadraoDaZona
   /** O teto de peças escolhido (`TETO_DE_PECAS`): o quarto nunca passa dele. */
   readonly teto: number
+  /** A quantidade da escolha (Pouca, Média, Muita; ausente = Média): o alvo de peças pela régua (`quantidade.ts`). */
+  readonly quantidade?: QuantidadeDoInterior
   readonly quarto?: OpcoesDoQuarto
 }
 
@@ -358,9 +361,10 @@ export function arrumarQuarto(grade: GradeDaSala, variante: VarianteDoInterior, 
   // O teto escolhido pelo mestre manda sobre a régua (o piso desce junto, se preciso).
   const teto = Math.min(o.teto, Math.floor((d.teto * casas) / 100 + 1e-9))
   const piso = Math.min(teto, Math.ceil((d.piso * casas) / 100 - 1e-9))
-  const alvo = Math.max(piso, Math.min(teto, Math.round((Math.min(d.teto, Math.max(d.piso, alvoPedido)) * casas) / 100)))
+  const alvo = alvoDaQuantidade({ piso, alvo: Math.max(piso, Math.min(teto, Math.round((Math.min(d.teto, Math.max(d.piso, alvoPedido)) * casas) / 100))), teto }, o.quantidade)
   const base: BaseDoQuarto = {
     grade, variante, arrumacao, reservada, sorte, epoca: o.epoca, padrao: o.padrao, alvo, piso, teto, op,
+    apoioAte: apoioDaQuantidade(piso + FOLGA_DO_PISO, alvo, o.quantidade),
     nomes: nomesDoQuarto(variante, arrumacao, o.epoca, o.padrao),
   }
   let melhor: { nota: number; arranjo: Arranjo } | null = null
@@ -399,6 +403,8 @@ interface BaseDoQuarto {
   readonly alvo: number
   readonly piso: number
   readonly teto: number
+  /** Até onde vai o apoio (`apoioDaQuantidade`). */
+  readonly apoioAte: number
   readonly op: OpcoesDoQuarto
   readonly nomes: NomesDoQuarto
 }
@@ -442,6 +448,7 @@ function tentarNoFundo(b: BaseDoQuarto, fundo: Lado, vez: number, deslizar: bool
     alvo: b.alvo,
     piso: b.piso,
     teto: b.teto,
+    apoioAte: b.apoioAte,
     lugares: [0, Number.MAX_SAFE_INTEGER],
     vez,
     toca: TOCA_DO_QUARTO,

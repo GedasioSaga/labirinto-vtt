@@ -2,13 +2,14 @@ import type { TipoMobilia } from '../../types/map'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
 import { ehMovelDeCimaDaMesa, ehMovelDoChao, tamanhoPadrao } from '../../lib/doMobilia/catalogo'
 import { usoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
-import type { Arranjo, FaltaDoArranjo } from './arranjo'
+import type { Arranjo, FaltaDoArranjo, QuantidadeDoInterior } from './arranjo'
 import { novoEstado, pecaNoMundo, puxaoAteAFace, type AjusteNaParede, type Colocada, type PecaPosta } from './colocacao'
 import { BIT_DO_LADO, cantosDoObjeto, doMundoAoQuadro, LADOS, OPOSTO, vizinha, type GradeDaSala, type Lado } from './gradeDaSala'
 import { tocaACaixa } from './paredeTorta'
 import { encherDeMesas, filaDeCompridas, porCanto, serieDeReservados, TIPOS, type Arrumando, type NotaDoGrupo } from './mesasDaTaverna'
 import type { ArrumacaoDoSalao, VarianteDoInterior } from './modelos'
 import { conferirNoMundo, empurrarAFila } from './naFace'
+import { alvoDaQuantidade } from './quantidade'
 import { anelLivre, assento, casa, casaLocal, deDentro, emGrupo, pecasQueContam, pegadaLocal, por, reservar, temEncosto, type BlocoLocal, type Salao } from './salao'
 import { tamanhoDaSala } from './variantes'
 import { ladoDaPorta, portaPrincipal } from './zonas'
@@ -60,6 +61,8 @@ const PECAS_POR_CASA = 0.1
 const PISO_POR_CASA = 0.06
 /** Quantas vezes o completar tenta uma peça de parede antes de desistir. */
 const TENTATIVAS_DO_PISO = 8
+/** O id do estoque que a quantidade Muita põe na parede além do da Média (sai se tapar a chegada a pé). */
+const ESTOQUE_A_MAIS = 'estoqueAMais'
 /** O vão (lado do quadrado livre, em casas) que ganha um pilar, e quantos pilares no máximo (a régua: vazio de até 4). */
 const VAO_DO_PILAR = 5
 /** Abaixo destas casas o salão é apertado: o estoque do balcão encolhe. */
@@ -324,9 +327,9 @@ function fogoCentralComMesas(a: Arrumando, nota: NotaDoGrupo): boolean {
  * O salão que ficou abaixo do piso da régua (o 12x9 da fogueira, onde só cabem 2 mesas) ganha o estoque encostado na
  * parede: barris e, no médio e no rico, a prateleira (regra 10: o barril encosta na parede; R6 e R12 guardam assim).
  */
-function completarAtePiso(a: Arrumando, piso: number): void {
+function completarAtePiso(a: Arrumando, piso: number, peca = 'estoque'): void {
   const estoque: TipoMobilia[] = a.padrao === 'pobre' ? ['barril'] : ['barril', 'barril', 'prateleiraDeDeposito']
-  for (let k = 0; k < TENTATIVAS_DO_PISO && pecasQueContam(a.s) < piso; k += 1) porNaParede(a, 'estoque', estoque[k % estoque.length])
+  for (let k = 0; k < TENTATIVAS_DO_PISO && pecasQueContam(a.s) < piso; k += 1) porNaParede(a, peca, estoque[k % estoque.length])
 }
 
 /**
@@ -532,11 +535,11 @@ function semChegadaNoMundo(g: GradeDaSala, pecas: readonly PecaPosta[]): number 
  * do último para o primeiro. A conta por bloco não vê: o banco de chegada só pelo lado da parede ficava ilhado quando a
  * rede de 2 casas fechava a única passagem junto dela (T1 na sala ideal, 20/12/2026).
  */
-function semEnfeiteQueTapa(g: GradeDaSala, pecas: readonly PecaPosta[]): PecaPosta[] {
-  const base = semChegadaNoMundo(g, pecas.filter((p) => p.peca !== 'enfeites'))
+function semEnfeiteQueTapa(g: GradeDaSala, pecas: readonly PecaPosta[], peca = 'enfeites'): PecaPosta[] {
+  const base = semChegadaNoMundo(g, pecas.filter((p) => p.peca !== peca))
   const atuais = [...pecas]
   while (semChegadaNoMundo(g, atuais) > base) {
-    const k = atuais.map((p) => p.peca).lastIndexOf('enfeites')
+    const k = atuais.map((p) => p.peca).lastIndexOf(peca)
     if (k < 0) break
     atuais.splice(k, 1)
   }
@@ -564,6 +567,8 @@ export interface OpcoesDaArrumacao {
   readonly padrao: PadraoDaZona
   readonly teto: number
   readonly enfeites: boolean
+  /** A quantidade da escolha (Pouca, Média, Muita; ausente = Média): o teto e o piso de peças (`quantidade.ts`). */
+  readonly quantidade?: QuantidadeDoInterior
 }
 
 /**
@@ -578,6 +583,26 @@ export function arrumarTaverna(grade: GradeDaSala, variante: VarianteDoInterior,
   const t = tamanhoDaSala(grade)
   if (Math.min(t.largura, t.altura) < LADO_MENOR_DO_SALAO || Math.max(t.largura, t.altura) < LADO_MAIOR_DO_SALAO || t.casas < SALA_NA_CAIXA * t.largura * t.altura) return null
   const teto = Math.min(Math.round(o.teto * Math.max(1, t.casas / CASAS_DO_TETO)), Math.floor(t.casas * PECAS_POR_CASA))
+  const piso = Math.min(teto, Math.ceil(t.casas * PISO_POR_CASA))
+  if (o.quantidade !== 'pouca') return tavernaNoTeto(grade, variante, o, reservada, sorte, { teto, piso })?.arranjo ?? null
+  // A Pouca (`quantidade.ts`): as mesas enchem o salão até o teto, então a taverna da Média (com a sorte gravada) diz
+  // quantas peças contam, e a Pouca a refaz com a mesma sorte e o teto pela conta da quantidade: as mesas além dele saem.
+  const gravada: number[] = []
+  const media = tavernaNoTeto(grade, variante, o, reservada, () => {
+    const x = sorte()
+    gravada.push(x)
+    return x
+  }, { teto, piso })
+  if (media === null) return null
+  let lida = 0
+  const repetir = (): number => (lida < gravada.length ? gravada[lida++] : sorte())
+  return tavernaNoTeto(grade, variante, o, reservada, repetir, { teto: alvoDaQuantidade({ piso, alvo: media.contam, teto }, 'pouca'), piso })?.arranjo ?? null
+}
+
+/** A taverna com o teto de peças que contam (`teto`) e o piso da régua; `contam` = as peças que contam no teto. */
+function tavernaNoTeto(grade: GradeDaSala, variante: VarianteDoInterior, o: OpcoesDaArrumacao, reservada: Uint8Array, sorte: () => number, regua: { readonly teto: number; readonly piso: number }): { arranjo: Arranjo; contam: number } | null {
+  const lista = variante.arrumacao ?? []
+  const { teto, piso } = regua
   const porta = portaPrincipal(grade)
   const daPorta = porta === undefined ? 'sul' : (ladoDaPorta(grade, porta.ancora) ?? 'sul')
   // Os enfeites da variante (a rede e a âncora da taverna de porto): na parede, depois de tudo.
@@ -602,14 +627,20 @@ export function arrumarTaverna(grade: GradeDaSala, variante: VarianteDoInterior,
     const balcao = arrumarSalao(a, arrumacao, porta?.ancora)
     if (balcao === null) continue
     pilarNoVao(a)
-    completarAtePiso(a, Math.min(teto, Math.ceil(t.casas * PISO_POR_CASA)))
+    completarAtePiso(a, piso)
+    // A Muita (`quantidade.ts`): mais estoque na parede, além do que a Média põe, até o alvo dela.
+    completarAtePiso(a, alvoDaQuantidade({ piso, alvo: pecasQueContam(s), teto }, o.quantidade), ESTOQUE_A_MAIS)
+    const contam = pecasQueContam(s)
     if (o.enfeites) {
       for (const tipo of extras.filter(() => s.sorte() < 0.6).slice(0, 3)) porNaParede(a, 'enfeites', tipo)
       for (let k = 0; k < 2; k += 1) porNaParede(a, 'tochas', 'tochaDeParede')
     }
     const final = noMundo(s, o.enfeites)
     const faltou: FaltaDoArranjo[] = final.recusadas.filter((p) => p.peca === variante.principal).map((p) => ({ peca: p.peca, motivo: 'nao-coube', tipo: p.tipo }))
-    return { pecas: o.enfeites ? semEnfeiteQueTapa(grade, final.pecas) : final.pecas, faltou, variante: variante.id, arrumacao }
+    const semEnfeite = o.enfeites ? semEnfeiteQueTapa(grade, final.pecas) : final.pecas
+    // O estoque a mais da Muita que tapa a chegada a pé de outra peça sai (o de antes da Muita nunca existia).
+    const pecas = semEnfeite.some((p) => p.peca === ESTOQUE_A_MAIS) ? semEnfeiteQueTapa(grade, semEnfeite, ESTOQUE_A_MAIS) : semEnfeite
+    return { arranjo: { pecas, faltou, variante: variante.id, arrumacao }, contam }
   }
   return null
 }
