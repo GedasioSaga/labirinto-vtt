@@ -15,6 +15,8 @@ export const QUARTO: ModeloDeInterior = {
   epoca: 'ambas',
   principal: 'cama',
   variantes: VARIANTES_DO_QUARTO,
+  // A arrumação das referências (`arrumacaoQuarto.ts`, 20/12/2026): a da época e da riqueza.
+  arrumacaoDoQuarto: ['catreNoCanto', 'dossel', 'ferroPobre', 'casalComCriados'],
   pecas: [
     // A cama é uma só, e a sala grande não a repete (volta 3 do conselho, 18/12/2026: o rico saía com duas camas de
     // casal, e na sala grande uma em cada zona). O Quarto na sala grande fica compacto; camas em fila são do Dormitório.

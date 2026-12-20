@@ -4,7 +4,7 @@ import { usoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
 import type { Colocada } from './colocacao'
 import { type Lado, LADOS, OPOSTO } from './gradeDaSala'
 import type { VarianteDoInterior } from './modelos'
-import { pegadaLocal, type PontoLocal, por, type Salao, temEncosto } from './salao'
+import { casa, pegadaLocal, type PontoLocal, por, type Salao, temEncosto } from './salao'
 
 /*
  * A BASE DA ARRUMAÇÃO DA SALA DE ESTAR (20/12/2026, 2ª volta; veio de `arrumacaoSala.ts`): o estado de uma tentativa
@@ -95,6 +95,8 @@ export interface Sala {
   readonly lugares: readonly [number, number]
   /** A vez da escolha no mesmo fundo: o lugar do sofá da C; nas outras, quantos pares (meio, jeito) do grupo pular. */
   readonly vez: number
+  /** O bloco leve (o quarto): a peça que entra menos que isto numa casa não a toma (`blocosDa`); ausente = o de sempre. */
+  readonly toca?: number
 }
 
 /** Algum móvel posto (não o de chão) pisa o retângulo. */
@@ -115,11 +117,33 @@ export const pecasPostas = (a: Sala): number => a.s.e.colocadas.length
 export const lugaresPostos = (a: Sala): number => a.s.e.colocadas.reduce((t, c) => t + lugaresDe(c.tipo), 0)
 export const cabeMais = (a: Sala, alvo: number): boolean => pecasPostas(a) < Math.min(alvo, a.teto)
 
-/** O bloco de casas que a pegada toca (a conta de ligação e a do teste andam pelas mesmas casas). */
-export function blocoTocado(r: Ret): { u: number; v: number; w: number; h: number } {
-  const u = Math.floor(r.x1 + TOCA_DO_BLOCO)
-  const v = Math.floor(r.y1 + TOCA_DO_BLOCO)
-  return { u, v, w: Math.ceil(r.x2 - TOCA_DO_BLOCO) - u, h: Math.ceil(r.y2 - TOCA_DO_BLOCO) - v }
+/**
+ * O bloco de casas que a pegada toca além de `toca` (a conta de ligação e a do teste andam pelas mesmas casas). Num eixo
+ * em que ela não passa de `toca` em casa nenhuma, fica a casa do meio dela.
+ */
+export function blocoTocado(r: Ret, toca = TOCA_DO_BLOCO): { u: number; v: number; w: number; h: number } {
+  let u = Math.floor(r.x1 + toca)
+  let v = Math.floor(r.y1 + toca)
+  let w = Math.ceil(r.x2 - toca) - u
+  let h = Math.ceil(r.y2 - toca) - v
+  if (w <= 0) [u, w] = [Math.floor((r.x1 + r.x2) / 2), 1]
+  if (h <= 0) [v, h] = [Math.floor((r.y1 + r.y2) / 2), 1]
+  return { u, v, w, h }
+}
+
+/**
+ * Os blocos que a peça pode tomar quando a sala tem `toca` (o quarto, 20/12/2026): o leve primeiro (a cama encostada na
+ * face entra 0,16 a 0,27 na casa do pé, e o baú colado nela mora nessa casa), depois o mesmo tamanho nas outras casas
+ * que ela toca, e por fim todas as que ela toca.
+ */
+function blocosDa(r: Ret, toca: number): { u: number; v: number; w: number; h: number }[] {
+  const forte = blocoTocado(r)
+  const leve = blocoTocado(r, toca)
+  const out = [leve]
+  for (let u = forte.u; u + leve.w <= forte.u + forte.w; u += 1)
+    for (let v = forte.v; v + leve.h <= forte.v + forte.h; v += 1) if (u !== leve.u || v !== leve.v) out.push({ u, v, w: leve.w, h: leve.h })
+  if (forte.w !== leve.w || forte.h !== leve.h) out.push(forte)
+  return out
 }
 
 export interface OpcoesDoExato {
@@ -139,14 +163,30 @@ export function porExato(a: Sala, peca: string, tipo: TipoMobilia, centro: Ponto
   const L = a.limite
   if (r.x1 < L.x1 - 1e-6 || r.y1 < L.y1 - 1e-6 || r.x2 > L.x2 + 1e-6 || r.y2 > L.y2 + 1e-6) return null
   if (o.sob === undefined && (a.livres.some((z) => sobrepoe(r, z)) || ocupado(a, r))) return null
-  const col = por(s, peca, tipo, centro, costas, {
-    bloco: blocoTocado(r),
-    chegada: o.chegada ?? [],
-    ...(o.encosta === true ? { encosta: true } : {}),
-    ...(o.sob === undefined ? {} : { sob: o.sob }),
-  })
-  if (col !== null) a.pegadas.set(col, r)
-  return col
+  // Com o bloco leve, a pegada de verdade ainda não pisa a faixa reservada da porta (só o de chão pode).
+  if (a.toca !== undefined && o.sob === undefined && pisaAReserva(s, blocoTocado(r))) return null
+  for (const bloco of a.toca === undefined ? [blocoTocado(r)] : blocosDa(r, a.toca)) {
+    const col = por(s, peca, tipo, centro, costas, {
+      bloco,
+      chegada: o.chegada ?? [],
+      ...(o.encosta === true ? { encosta: true } : {}),
+      ...(o.sob === undefined ? {} : { sob: o.sob }),
+    })
+    if (col === null) continue
+    a.pegadas.set(col, r)
+    return col
+  }
+  return null
+}
+
+/** Alguma casa do bloco (no quadro local) é da faixa reservada (a frente da porta, o caminho entre as portas). */
+function pisaAReserva(s: Salao, b: { u: number; v: number; w: number; h: number }): boolean {
+  for (let u = b.u; u < b.u + b.w; u += 1)
+    for (let v = b.v; v < b.v + b.h; v += 1) {
+      const i = casa(s, u, v)
+      if (i >= 0 && s.e.reservada[i] === 1) return true
+    }
+  return false
 }
 
 /** A posição na parede `lado`: `ao` corre ao longo dela, `fundo` sai da face para dentro. */

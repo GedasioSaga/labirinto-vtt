@@ -352,7 +352,7 @@ function completar(a: Sala, arrumacao: ArrumacaoDaSala): void {
 const dezenasDeCasas = (a: Sala): number => ((a.s.u2 - a.s.u1 + 1) * (a.s.v2 - a.s.v1 + 1)) / 10
 
 /** As peças no mundo (a encostada até a face, que aqui já é quase zero), conferidas (`conferirNoMundo`). */
-function noMundo(s: Salao): { pecas: PecaPosta[]; recusadas: PecaPosta[] } {
+export function noMundo(s: Salao): { pecas: PecaPosta[]; recusadas: PecaPosta[] } {
   const cols = s.e.colocadas
   const ajustes: AjusteNaParede[] = cols.map((c) => (c.costas !== undefined ? { ...puxaoAteAFace(s.g, c), graus: 0 } : { dx: 0, dy: 0, graus: 0 }))
   const pecas = empurrarAFila(cols, ajustes, cols.map(() => false)).map((aj, k) => pecaNoMundo(s.g, cols[k], aj))
@@ -360,7 +360,7 @@ function noMundo(s: Salao): { pecas: PecaPosta[]; recusadas: PecaPosta[] } {
 }
 
 /** O quadro do salão com o fundo (o foco) no lado `fundo` da grade. */
-function salaoDoFundo(grade: GradeDaSala, fundo: Lado, reservada: Uint8Array, sorte: () => number): Salao {
+export function salaoDoFundo(grade: GradeDaSala, fundo: Lado, reservada: Uint8Array, sorte: () => number): Salao {
   const k = LADOS.indexOf(fundo)
   let [u1, u2, v1, v2] = [Number.POSITIVE_INFINITY, -1, Number.POSITIVE_INFINITY, -1]
   for (let i = 0; i < grade.dentro.length; i += 1) {
