@@ -6,7 +6,7 @@ Montado das 21h33 às 22h45 (hora do `date`). Só mecânica: personagens e hist�
 
 12. Se o grupo achar o **suporte vazio** na sala da roda, as **marcas de arrasto** levam pela antecâmara até o Mercado.
 13. Se o grupo subir a **escadaria**: primeira entrada no Mercado, **+1**.
-14. Se o grupo quiser a ilha central, o anel está Alto: a **Descarga de emergência** baixa o anel e tranca a escadaria (o app faz). Nadar na Alta: teste com a corda; errar é 1d4 e +1.
+14. Se o grupo quiser a ilha central, o canal em volta da casa está Alto: a **Descarga de emergência** baixa o canal e tranca a escadaria (o app faz). Nadar na Alta: teste com a corda; errar é 1d4 e +1.
 15. Se a escadaria estiver trancada, a manivela das **Bombas** destranca a porta da enfermaria para a casa das máquinas. A enfermaria tem **gás**.
 16. Se o grupo juntar as 2 metades da senha (casa e réguas da Montante), o cofre abre com DORMEAFOGADA; arrombar custa +1 por tentativa.
 17. Se o grupo subir para a **Montante**: primeira entrada **+1**.

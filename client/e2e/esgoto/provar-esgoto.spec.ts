@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deserializeMap } from '../../src/lib/mapFile'
+import { conferirAgua, descreverAguas } from './agua-faz-sentido'
 import { fatiaDeslocada } from './base'
 import { MUDANCAS } from './busca'
 import { alavancasVoltam, analisar, CENARIOS, caminhosSeparados, grafoDeSalas, pontosPorSala, salasCaras, salasDaRota, tabelaDeAlcance, type Estado } from './provas'
@@ -18,6 +19,17 @@ const AQUI = dirname(fileURLToPath(import.meta.url))
 const PASTA = resolve(AQUI, '../../../docs/design/esgoto-grande')
 const ler = (caminho: string): string => readFileSync(resolve(PASTA, caminho), 'utf8')
 const SETORES_NOVOS = ['m-', 'n-']
+
+// Aceite do dono (19/12/2026): toda água tem origem e destino, atravessa parede só por abertura, comporta
+// atravessada no canal, nada em ciclo fechado, cascata só caindo num canal. Falha se achar qualquer erro.
+test('a água faz sentido (origem, destino, abertura, comporta, cascata)', () => {
+  test.skip(process.env.LAB_PROVAR_ESGOTO !== '1', 'só com LAB_PROVAR_ESGOTO=1')
+  const mapa = deserializeMap(ler('grande/map.json'))
+  const achados = conferirAgua(mapa)
+  for (const l of descreverAguas(mapa)) console.log(`[agua] ${l}`)
+  for (const a of achados) console.log(`[agua] ERRO ${a.regra} | ${a.id} | (${a.x}, ${a.y}) | ${a.texto}`)
+  expect(achados).toEqual([])
+})
 
 test('caminhos, rota curta, densidade, alavancas e regressão (b, c, d, e, k)', () => {
   test.skip(process.env.LAB_PROVAR_ESGOTO !== '1', 'só com LAB_PROVAR_ESGOTO=1')

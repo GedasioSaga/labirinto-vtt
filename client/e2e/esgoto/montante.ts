@@ -8,6 +8,7 @@ import type { Agua, MapData } from '../../src/types/map'
 import { item, luz, mudarPorta, objeto, pino, porta, px, sala, salaRedonda, vao } from './geometria'
 import { prefixoDosIds } from './ids'
 import { METADES_DO_COFRE } from './mercado'
+import { bueiroNaParede } from './retoques'
 
 const COR_N = '#4c5660'
 const LUZ_FRIA = '#9ec8ff'
@@ -81,9 +82,11 @@ function aguasDaMontante(mapa: MapData): MapData {
   if (!enxurrada || !coletor) throw new Error('a fatia deslocada perdeu a enxurrada ou o coletor B')
   const bocaDaEnxurrada = enxurrada.pontos[0]
   const bocaDoColetor = coletor.pontos[0]
+  // A chuva entra pela boca no teto de cada poço (o bueiro de cima, desenhado no ponto onde a água nasce) e desce
+  // para o sul: a enxurrada passa a parede do poço oeste pela grade do bueiro; o coletor sai pelo vão da banqueta.
   const novas = [
-    { id: 'nascente-da-enxurrada', nome: 'Nascente da enxurrada (cai do poço oeste)', tipo: 'rio', cor: '#3f5539', largura: 1.5, barra: true, beira: 'pedra', pontos: [{ x: bocaDaEnxurrada.x, y: px(11) }, bocaDaEnxurrada] },
-    { id: 'nascente-do-coletor', nome: 'Nascente do coletor B (cai do poço leste)', tipo: 'rio', cor: '#3f5539', largura: 3, barra: true, beira: 'pedra', pontos: [{ x: bocaDoColetor.x, y: px(11) }, bocaDoColetor] },
+    { id: 'nascente-da-enxurrada', nome: 'Nascente da enxurrada (chuva do poço oeste)', tipo: 'rio', cor: '#3f5539', largura: 1.5, barra: true, beira: 'pedra', pontos: [{ x: bocaDaEnxurrada.x, y: px(10.3) }, bocaDaEnxurrada] },
+    { id: 'nascente-do-coletor', nome: 'Nascente do coletor B (chuva do poço leste)', tipo: 'rio', cor: '#3f5539', largura: 3, barra: true, beira: 'pedra', pontos: [{ x: bocaDoColetor.x, y: px(10.3) }, bocaDoColetor] },
     {
       id: 'tanque-de-descarga',
       nome: 'Tanque de descarga',
@@ -96,15 +99,19 @@ function aguasDaMontante(mapa: MapData): MapData {
       pontos: [[111, 2], [115, 2], [115, 5], [111, 5]].map(([x, y]) => ({ x: px(x), y: px(y) })),
     },
   ] as Agua[]
-  return { ...mapa, aguas: [...(mapa.aguas ?? []), ...novas] }
+  let m: MapData = { ...mapa, aguas: [...(mapa.aguas ?? []), ...novas] }
+  m = objeto(m, 'chuva-oeste', 'bueiro', bocaDaEnxurrada.x / px(1), 10, 1.5, 1.5)
+  m = objeto(m, 'chuva-leste', 'bueiro', bocaDoColetor.x / px(1), 10, 2, 2)
+  return bueiroNaParede(m, 'bueiro-do-poco-oeste', bocaDaEnxurrada.x / px(1), 16, 1.5, true)
 }
 
 
 function conteudoDaMontante(mapa: MapData): MapData {
   let m = mapa
   m = setRoomConveyor(m, 'n-galeria', { direction: 'oeste', stepCells: 3 }, () => 'esteira-da-descarga')
-  // A banqueta: uma passarela de pedra rente ao canal, do poço leste até a ponte baixa do coletor. Na Alta a água a cobre.
-  m = objeto(m, 'banqueta-do-coletor', 'ponte', 87, 23.5, 3.5, 17)
+  // A banqueta: a calçada de pedra rente ao canal (a água corre do lado oeste dela), do poço leste até a ponte
+  // baixa do coletor. Na Alta a água a cobre. Passa pelos 2 vãos (poço | banqueta, banqueta | coletor B).
+  m = objeto(m, 'banqueta-do-coletor', 'calcadaSobreAgua', 87.5, 23.5, 2, 17)
   m = pino(m, 'perigo-da-onda', 106.5, 4.5, 'interrogacao', 'Perigo: onda da descarga', 'Descarga solta: a galeria empurra 3 casas para o oeste por rodada. Nichos ao norte.')
   m = pino(m, 'perigo-rampa', 59, 14, 'interrogacao', 'Perigo: rampa escorregadia', 'Molhada: teste ou escorrega até a galeria norte (1d4).')
   m = pino(m, 'perigo-banqueta', 87, 21, 'interrogacao', 'Perigo: banqueta coberta', 'Na Alta a água cobre a passarela: não passa.')
@@ -119,7 +126,6 @@ function conteudoDaMontante(mapa: MapData): MapData {
     mudaOMundo: { estadoId: ESTADO_DESCARGA, valor: 'Solta', perguntar: false, deNovo: 'volta' },
   })
   m = objeto(m, 'volante-do-tanque', 'manivelaDeValvula', 109.5, 4.5)
-  for (const [id, x] of [['chuva-oeste', 75], ['chuva-leste', 89]] as const) m = objeto(m, id, 'cascataEmDegraus', x, 8.5, 2, 2)
   m = pino(m, 'poco-oeste', 72.5, 13, 'interrogacao', 'Poço da chuva oeste', '')
   m = pino(m, 'poco-leste', 91.5, 13, 'interrogacao', 'Poço da chuva leste', '')
   m = pino(m, 'leitura-das-reguas', 99, 12.5, 'exclamacao', 'Senha do cofre: metade 2', `${METADES_DO_COFRE[1]}`, item('Senha do cofre, metade 2', `${METADES_DO_COFRE[1]}`, 'Pista', true))

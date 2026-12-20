@@ -86,7 +86,7 @@ export const MUDANCAS: Record<string, Mudanca> = {
   desvio: (mapa) => comNivelDaAgua(comNivelDaAgua(pullLever(mapa, 'valvula-de-desvio'), 'sifao', 'baixa'), 'vertedouro', 'alta'),
   comportaMestra: (mapa) => pullLever(mapa, 'comporta-mestra-alavanca'),
   grandeComporta: (mapa) => ({ ...mapa, props: mapa.props.map((p) => (p.id === 'grande-comporta-1' ? { ...p, mobiliaVersao: undefined } : p)) }),
-  // O cofre fica dentro do anel: primeiro a descarga de emergência baixa o anel (as pontes aparecem; a escadaria tranca).
+  // O cofre fica dentro do canal em U: primeiro a descarga de emergência baixa o canal (as pontes aparecem; a escadaria tranca).
   cofre: (mapa) => abrirPorta('porta-m-10')(pullLever(aplicarEstadoNoMapa(mapa, 'estado-represa', 'Aberta'), 'descarga-de-emergencia')),
   bombas: (mapa) => abrirPorta('porta-m-4')(aplicarEstadoNoMapa(mapa, 'estado-bombas', 'Trabalhando')),
   descarga: (mapa) => pullLever(aplicarEstadoNoMapa(mapa, 'estado-descarga', 'Solta'), 'registro-da-descarga'),

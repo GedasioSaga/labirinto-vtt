@@ -13,6 +13,7 @@ import { mudarPorta, porta } from './geometria'
 import { comIdsFixos, prefixoDosIds } from './ids'
 import { ESTADO_BOMBAS, ESTADO_REPRESA, montarMercado } from './mercado'
 import { ESTADO_DESCARGA, montarMontante } from './montante'
+import { retocarAguasDaFatia, retocarObjetos, texturasDeEsgoto } from './retoques'
 
 export const ID_DA_AVENTURA = 'adv_esgoto_grande'
 export const ID_DA_CENA = 'scene_esgoto_grande'
@@ -96,10 +97,12 @@ export function montarEsgoto(textoDaFatia: string): Montagem {
     let m = fatiaDeslocada(textoDaFatia)
     if (m.id !== ID_DO_MAPA) throw new Error('id do mapa errado')
     m = rodaParaOCofre(m)
+    m = retocarAguasDaFatia(m)
     m = montarMercado(m)
     m = montarMontante(m)
     m = esgotoAbandonado(m)
     m = portasPreparadas(m)
+    m = texturasDeEsgoto(retocarObjetos(m))
     // O arquivo nasce coerente com o valor inicial de cada estado (portas e luzes amarradas).
     return ESTADOS.reduce((acc, e) => aplicarEstadoNoMapa(acc, e.id, e.atual), m)
   })

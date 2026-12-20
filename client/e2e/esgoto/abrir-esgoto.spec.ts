@@ -112,6 +112,13 @@ test('abre no mestre e na jogadora, conta, mede e tira 3 prints (a, f, g)', asyn
   await olharPara(mestre, { x: 88 * CASA, y: 10 * CASA }, 26)
   await mestre.waitForTimeout(1_200)
   await mestre.screenshot({ path: resolve(PASTA, 't1-montante.png'), clip: tela })
+  // (g) 4 a 7: os recortes de perto dos lugares que o dono achou errados (19/12): o canal do capataz, os poços da
+  // chuva com a banqueta, a cisterna (coletor B e comporta-mestra) e o canal do acampamento.
+  for (const [nome, x, y, zoom] of [['zoom-canal-do-capataz', 40, 8.5, 55], ['zoom-pocos-da-chuva', 82, 15, 45], ['zoom-cisterna', 74, 52, 45], ['zoom-acampamento', 56.5, 42.5, 80]] as const) {
+    await olharPara(mestre, { x: x * CASA, y: y * CASA }, zoom)
+    await mestre.waitForTimeout(1_200)
+    await mestre.screenshot({ path: resolve(PASTA, `${nome}.png`), clip: tela })
+  }
 
   // (f) a ficha andando: o mestre arrasta a Lara 6 casas no hub, 3 vezes; a jogadora arrasta a dela
   await olharPara(mestre, { x: 74 * CASA, y: 36 * CASA }, 50)
