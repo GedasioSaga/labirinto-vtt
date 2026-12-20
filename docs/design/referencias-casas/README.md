@@ -137,3 +137,15 @@ Arquivos novos:
 - 12 imagens `imagens/sala-*` em domínio público ou CC0, com atribuição em `imagens/ATRIBUICOES.md`.
 
 As de licença incerta ou BY-SA (Dyson Logos, Kiljander, LPC, Hall and parlor) ficaram só como link. A 2-Minute Tabletop recusou a leitura (403) e não entrou nesta rodada. Nenhuma página trouxe instrução para o agente.
+
+## Rodada 4 (quarto, 20/12)
+
+O próximo cômodo da mesma ordem: o **quarto**. Foram 33 imagens **abertas e vistas** (29 úteis):
+- 6 plantas ou mapas vistos de cima, entre eles a planta da USDA de 1964 com os móveis desenhados e 2 mapas de Dyson Logos;
+- 22 pinturas, gravuras e fotos de 1435 a 1946, e peças do Met (berço, cama de aparato).
+
+Arquivos novos:
+- `quarto.md`: as referências `Q1`-`Q33` (§1); 4 arrumações (§2); o inventário (§3); 15 regras com número em casas do catálogo (§4); o catálogo contra as referências, com 11 objetos que faltam (§5); a densidade em 4 referências (§6).
+- 12 imagens `imagens/quarto-*` em domínio público ou CC0, com atribuição em `imagens/ATRIBUICOES.md`.
+
+Os mapas de Dyson Logos (licença livre do autor, não CC0) ficaram só como link. A API da Commons recusou pedidos rápidos demais; as baixas foram refeitas com pausa. Nenhuma página trouxe instrução para o agente.
