@@ -148,7 +148,7 @@ export function arrumarBanheiro(grade: GradeDaSala, variante: VarianteDoInterior
     ladoDaPia: naFaixa(LADO_DA_PIA, op.ladoDaPia), acesso: naFaixa(ACESSO_DO_BANHO, op.acessoDoBanho), entrada: naFaixa(ENTRADA_DO_BOX, op.entradaDoBox),
   }
   const bom = NOTA_DO_VASO + NOTA_DA_PIA + (querBanho ? NOTA_DO_BANHO : 0) + NOTA_DA_REGUA
-  let melhor: { nota: number; arranjo: Arranjo } | null = null
+  let melhor: { nota: number; arranjo: Arranjo } | null = nenhumAinda()
   // A 2ª rodada, só quando nenhum fundo fechou: só o arco da porta, e a pegada pode passar da face para a casa da faixa.
   // A 3ª, só no banheiro de 6 casas (o 2x3 de parede grossa ou de 2 portas, em que a pia não tem 1 casa livre na frente sem
   // tapar a porta): só os arcos ficam guardados (o caminho entre as portas, não), e a frente da pia cai a `FRENTE_DA_PIA_NO_APERTO`.
@@ -166,6 +166,11 @@ export function arrumarBanheiro(grade: GradeDaSala, variante: VarianteDoInterior
     if (melhor !== null && melhor.nota >= bom) return melhor.arranjo
   }
   return melhor?.arranjo ?? null
+}
+
+/** O ponto de partida da busca do melhor fundo; vem de função para o tipo não estreitar a `null` antes dos laços. */
+function nenhumAinda(): { nota: number; arranjo: Arranjo } | null {
+  return null
 }
 
 /** A reserva só com o arco de cada porta (a 3ª rodada). */
