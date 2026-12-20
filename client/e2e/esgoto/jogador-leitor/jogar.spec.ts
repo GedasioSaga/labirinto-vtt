@@ -18,7 +18,8 @@ import { fileURLToPath } from 'node:url'
 import { abrirArreio, discoDoEsgoto } from './arreio'
 import { lerGesto } from './gestos'
 
-const GRANDE = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../docs/design/esgoto-grande/grande')
+/** A pasta do mapa (map.json + adventure.json). `LAB_ARREIO_PASTA` aponta uma cópia congelada, para o construtor seguir editando o mapa do repo. */
+const GRANDE = process.env.LAB_ARREIO_PASTA ?? resolve(dirname(fileURLToPath(import.meta.url)), '../../../../docs/design/esgoto-grande/grande')
 const TEMP = (process.env.TEMP ?? process.env.TMP ?? '.').replace(/[\\/]+$/, '')
 
 /** Junta os pedaços do corpo do pedido. */
