@@ -483,7 +483,7 @@ describe('a arrumação do quarto (aceite de 20/12/2026)', () => {
     let ricos = 0
     let dosseis = 0
     // O LIMITE CONHECIDO 3 é só do quarto de 6x5: fora dele, qualquer falta de lareira ou de tapete é defeito.
-    const doLimite = { lareira: [] as string[], tapete: [] as string[] }
+    const doLimite: { lareira: string[]; tapete: string[] } = { lareira: [], tapete: [] }
     const anota = (caso: Caso, o: string): void => {
       if (caso.w === 6 && (o === 'sem lareira' || o.startsWith('sem tapete') || o === 'tapete longe do fogo')) {
         doLimite[o === 'sem lareira' ? 'lareira' : 'tapete'].push(caso.nome.split(' ')[0])
