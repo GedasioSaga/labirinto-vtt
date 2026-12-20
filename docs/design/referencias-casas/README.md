@@ -174,3 +174,16 @@ Arquivos novos:
 - 12 imagens `imagens/banheiro-*` em domínio público ou CC0, com atribuição em `imagens/ATRIBUICOES.md`.
 
 Ficaram só como link: as fotos CC BY e CC BY-SA (Breteuil, Kilfane, Ewelme, a sauna, o Urs Graf da Wellcome). As pinturas com nus (Valério Máximo, Dürer) foram vistas só pela disposição e não foram guardadas. A busca da Commons respondeu "too busy" e 429; as baixas foram refeitas com pausa. Nenhuma página trouxe instrução para o agente.
+
+## Rodada 7 (loja, 20/12)
+
+O próximo cômodo da mesma ordem: a **loja** (comércio de balcão). Foram 53 imagens **abertas e vistas** (50 úteis), mais a planta de Madison da Rodada 1 reaberta:
+- 13 plantas ou mapas vistos de cima. Entre eles: a planta HABS de Madison com o balcão em L e o corredor do caixeiro, a planta da Sears de 1929, 5 lojas de Dyson Logos, 1 loja de jogo da itch.io e as folhas CC0 de Kenney.
+- 22 pinturas, gravuras e iluminuras, de c. 1390 a c. 1870: o *Theatrum Sanitatis*, Petrus Christus, Massijs, Jost Amman, Bosse, Dou, Steen, Luyken, Watteau, Jelgerhuis, a *Encyclopédie*.
+- 19 fotos, de 1898 a 2026: armazéns FSA (Evans, Russell Lee), drogarias de c. 1900, Tilburg 1921, Honolua (HABS) e 2 lojas de conveniência.
+
+Arquivos novos:
+- `loja.md`: as referências `L01`-`L45`, `H1`, `D1`-`D5`, `K1` e `I1`-`I4` (§1); 4 arrumações (§2: loja de janela, armazém de balcão comprido, loja rica de balcões, autosserviço); o inventário (§3); 16 regras com número em casas do catálogo (§4), entre elas o balcão paralelo à parede de trás com a faixa do dono, a passagem do cliente de 1,5 casa e a porta do estoque atrás do balcão; o catálogo contra as referências, com 17 objetos que faltam (§5); a densidade em 4 referências (§6).
+- 12 imagens `imagens/loja-*` em domínio público ou CC0, com atribuição em `imagens/ATRIBUICOES.md`.
+
+Ficaram só como link: Dyson Logos (livre com crédito, não CC0), as lojas de jogo da itch.io (GabrielaTot, Mutterpixel) e as fotos CC BY e CC BY-SA (7-Eleven, Casey's, a botica de Gouda). Nenhuma planta aberta de loja de conveniência moderna nem imagem de cofre escondido. A busca da Commons respondeu "too busy" e 429; as baixas foram refeitas com pausa de 10 s. Nenhuma página trouxe instrução para o agente.
