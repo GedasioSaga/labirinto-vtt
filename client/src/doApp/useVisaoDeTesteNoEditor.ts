@@ -9,6 +9,7 @@ import { hostWorldOf, periodoDaSessao, useAdventureStore } from '../stores/adven
 import { useBatalhaDBTStore } from '../stores/batalhaDBTStore'
 import { useBatalhaStore } from '../stores/batalhaStore'
 import { mundoComAsCondicoesCriadas } from '../stores/condicoesPropriasStore'
+import { useCronometroStore } from '../stores/cronometroStore'
 import { mundoComAGenteDaVida } from '../stores/vidaStore'
 import { mundoComOsRastros } from '../stores/rastrosStore'
 import { JOGOS_DE_MESA_VAZIOS, ligarSalaAoJogoDeMesa, useJogoDeMesaDoMestreStore } from '../stores/jogoDeMesaDoMestreStore'
@@ -16,6 +17,7 @@ import { useMapStore } from '../stores/mapStore'
 import { lerDonosDaMesa, lerExploradoDaMesa } from '../stores/mesaDaSalaNoApp'
 import { useRpgStore } from '../stores/rpgStore'
 import { currentTableId } from './ajudantesDoEditor'
+import { somDoAvisoNaBiblioteca } from './automacaoNoApp'
 
 /**
  * A VISÃO DE JOGADOR no editor: o controlador da janela de teste, o estado
@@ -37,6 +39,12 @@ export function useVisaoDeTesteNoEditor(hostBridgeRef: RefObject<HostBridge | nu
       getBatalha: (sceneKey) => useBatalhaStore.getState().ligada(sceneKey) || useBatalhaDBTStore.getState().ligada(sceneKey),
       getPeriodo: () => periodoDaSessao(useAdventureStore.getState()),
       getCorpoNaTela: () => useAdventureStore.getState().adventure?.corpoNaTela ?? null,
+      // A LISTA "AO ACIONAR" no teste lê os estados, os relógios e os sons da mesa de verdade; grava só na camada.
+      automacao: {
+        estados: () => useAdventureStore.getState().adventure?.estados ?? [],
+        cronometros: () => useCronometroStore.getState().lista,
+        somDoAviso: somDoAvisoNaBiblioteca,
+      },
       avisos: PILHA_DO_EDITOR,
       abrirCanal: () => abrirCanalDoNavegador(),
       criarJanela: criarJanelaDoSistema,

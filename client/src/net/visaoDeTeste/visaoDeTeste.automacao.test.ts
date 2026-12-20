@@ -35,18 +35,18 @@ const painel: Prop = { id: PAINEL, src: '', x: ANA.x + 50, y: ANA.y, width: 50, 
 const luz: Light = { id: LUZ, x: ANA.x, y: ANA.y - 50, radius: 150, color: '#ffcc66', intensity: 1 }
 const poco: Agua = { id: POCO, tipo: 'lago', pontos: [{ x: 300, y: 50 }, { x: 400, y: 50 }, { x: 400, y: 150 }, { x: 300, y: 150 }], cor: '#2f7f8f', nivel: 'baixa' }
 
-/** O que a jogadora de teste vê das três coisas da lista (a tranca não vai a ela; a água baixa vai sem o `nivel`). */
+/** O que a jogadora de teste vê das três coisas da lista (a tranca não vai a ela, a luz apagada não sai, a água baixa vai sem o `nivel`). */
 function vistoPelaJogadora(conexao: PlayerConnection) {
   const map: MapData | null = conexao.getState().map
   const agua = map?.aguas?.find((a) => a.id === POCO)
   return {
     portaAberta: map?.walls.find((w) => w.id === PORTA_TRANCADA.id)?.door?.open === true,
-    luzApagada: map?.lights.find((l) => l.id === LUZ)?.apagada === true,
+    luzAcesa: map?.lights.some((l) => l.id === LUZ) === true,
     poco: agua === undefined ? 'sem água' : (agua.nivel ?? 'baixa'),
   }
 }
 
-const COMO_NO_EDITOR = { portaAberta: false, luzApagada: false, poco: 'baixa' }
+const COMO_NO_EDITOR = { portaAberta: false, luzAcesa: true, poco: 'baixa' }
 
 describe('a lista "Ao acionar" na Visão de jogador', () => {
   let bancada: Bancada
@@ -76,7 +76,7 @@ describe('a lista "Ao acionar" na Visão de jogador', () => {
 
     expect(conexao.acionarObjeto(PAINEL)).toBe(true)
     await vi.waitFor(() => expect(vistoPelaJogadora(conexao).portaAberta).toBe(true))
-    expect(vistoPelaJogadora(conexao)).toMatchObject({ luzApagada: true, poco: 'baixa' })
+    expect(vistoPelaJogadora(conexao)).toMatchObject({ luzAcesa: false, poco: 'baixa' })
 
     await vi.advanceTimersByTimeAsync(ATRASO_S * MS_POR_S + MS_POR_S)
     await vi.waitFor(() => expect(vistoPelaJogadora(conexao).poco).toBe('alta'))

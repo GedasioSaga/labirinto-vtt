@@ -10,6 +10,7 @@ import type { JogosDeMesaNoMestre } from '../jogoDeMesaNoHost'
 import { createHostBridge, type HostBridge, type HostBridgeDeps } from '../hostBridge'
 import type { HostWorld, PlayerInfo } from '../hostSession'
 import { NAME_MAX_LENGTH, NAME_MIN_LENGTH } from '../protocol'
+import { criarAutomacaoDeTeste, criarRelogiosDoTeste, type FontesDaAutomacao, type RelogiosDoTeste } from './automacaoDeTeste'
 import { criarAvisosDeTeste, type AvisosDeTeste } from './avisosDeTeste'
 import { criarCamadaDeTeste, fantasmaDaFicha, mesmoFantasma, type CamadaDeTeste } from './camadaDeTeste'
 import type { Canal } from './canal'
@@ -144,6 +145,8 @@ export interface DepsDaVisao extends FontesDaSemente {
   getBatalha?: HostBridgeDeps['getBatalha']
   getPeriodo?: HostBridgeDeps['getPeriodo']
   getCorpoNaTela?: HostBridgeDeps['getCorpoNaTela']
+  /** A LISTA "AO ACIONAR" no teste (`automacaoDeTeste.ts`): o que ela lê da mesa de verdade. Ausente = nada. */
+  automacao?: FontesDaAutomacao
   /** A pilha de avisos do editor: os do teste entram nela marcados "Teste ·". */
   avisos: ToastSink
   abrirCanal: () => Canal
@@ -205,6 +208,8 @@ interface Sessao {
   relogio: ReturnType<typeof setInterval>
   /** O que o teste mudou no mundo: vale para todas as gerações da janela. */
   camada: CamadaDeTeste
+  /** Os passos com atraso e as voltas da esteira do teste: da janela, como a camada; param no fechar. */
+  relogiosDaAutomacao: RelogiosDoTeste
   /** Já há uma conferência do fantasma marcada para o fim desta volta do relógio. */
   fantasmaAgendado: boolean
   /** A janela está escondida (minimizada): o recorte agendado não sai até ela voltar. */
@@ -523,6 +528,14 @@ export function criarControladorDaVisao(deps: DepsDaVisao): ControladorDaVisao {
       getCorpoNaTela: deps.getCorpoNaTela,
       // Tudo o que o jogador de teste muda vai para a camada da sessão, nada para as stores.
       ...criarEscritoresDeTeste(s.camada, deps.getWorld),
+      // A LISTA "AO ACIONAR" também (o motor do app, gravando na camada); a rodada atrasada vai à ponte de agora.
+      ...criarAutomacaoDeTeste({
+        camada: s.camada,
+        mundoBase: deps.getWorld,
+        fontes: deps.automacao ?? {},
+        relogios: s.relogiosDaAutomacao,
+        embrulhar: (aoRodar) => (rodada) => (daGeracaoAtual() ? aoRodar(rodada) : s.ponte?.notifyMapChanged()),
+      }),
       // A ficha pode já estar em outro lugar no teste (geração nova depois de "Trocar ficha").
       loadTable: () => mesaSemente(codigo, nome, ficha.id, s.camada.aplicarNoMundo(deps.getWorld()), semente),
       loadExploration: () => exploradoSemente(nome, cenas),
@@ -666,7 +679,8 @@ export function criarControladorDaVisao(deps: DepsDaVisao): ControladorDaVisao {
     clearInterval(s.relogio)
     s.pararDeOuvir()
     encerrarPonte(s, true)
-    // Reabrir começa do mundo de verdade: com a ficha onde ela está no editor.
+    // Reabrir começa do mundo de verdade: com a ficha onde ela está no editor, e sem passo atrasado do teste por rodar.
+    s.relogiosDaAutomacao.pararTodos()
     s.camada.limpar()
     enviar(s, { de: 'host', tipo: 'encerrar', sessao: s.id })
     s.canal.fechar()
@@ -700,6 +714,7 @@ export function criarControladorDaVisao(deps: DepsDaVisao): ControladorDaVisao {
       ultimaResposta: agora(),
       relogio: setInterval(() => conferirVida(s), PING_DA_VISAO_MS),
       camada: criarCamadaDeTeste(),
+      relogiosDaAutomacao: criarRelogiosDoTeste(),
       fantasmaAgendado: false,
       oculta: false,
       modoAoAbrir: modo,

@@ -1,0 +1,233 @@
+/**
+ * A AUTOMAÇÃO DOS ACIONÁVEIS: o MOTOR, um só para os dois donos do mundo (20/12/2026). Roda a lista "Ao acionar" sobre
+ * o mundo de agora e leva cada parte do `MundoDaAutomacao` ao dono (plano `docs/design/mecanicas/automacao-dos-acionaveis/
+ * PLANO.md` §3): o `mapa` à cena do acionável (com as marcas `puxada`, `antes` e `usado` junto), o evento `estado` ao
+ * dono (as outras cenas e o resto fora do mapa do acionável), os `cronometros` à mesa, a `esteira` pelo relógio do dono
+ * (a primeira volta na hora, depois uma a cada `cadaS`) e o `avisar` a quem roda a sala (`aoRodar`).
+ *
+ * Os donos (`DonoDoMundo`):
+ * - o app do mestre (`doApp/automacaoNoApp.ts`): grava nas stores do editor;
+ * - a Visão de jogador (`visaoDeTeste/automacaoDeTeste.ts`): grava só na camada de teste, nunca no jogo de verdade.
+ *
+ * A regra pura mora em `regras/automacao/`; aqui só a ordem das entregas e os relógios. O relógio vem do dono
+ * (`esperar`): por isso o motor mora em `net/` e não em `regras/`. Não importa store, `doApp/` nem tela.
+ *
+ * Os passos com atraso rodam depois, um por um, sobre o mundo DAQUELA hora; o Desfazer cancela os que ainda não
+ * rodaram e roda a volta de tudo o que a ida fez.
+ */
+import { advanceRoomConveyor } from '../lib/conveyors'
+import { ROTULO_MOBILIA } from '../lib/doMobilia/catalogo'
+import type { EstadoDoMundo } from '../lib/estadoDoMundo'
+import { mapaDoPiso } from '../lib/pisos'
+import { roomsAt } from '../lib/roomNesting'
+import {
+  automacaoNoMapa,
+  novoMundo,
+  planoDoDesfazer,
+  planoDoToque,
+  rodarPassoAtrasado,
+  rodarToque,
+  type AcionavelNoMapa,
+  type MundoDaAutomacao,
+  type PassoDoPlano,
+  type PlanoDoToque,
+} from '../regras/automacao'
+import type { Cronometro } from '../regras/cronometro'
+import type { MapData } from '../types/map'
+import type { ToqueDaAutomacao } from './hostSession'
+import type { AutomacaoFeita, AvisoDaAutomacao, PreviaDaAutomacao, RodadaDaAutomacao, SomDoAviso } from './ponte/automacaoNaPonte'
+
+/** Onde o acionável está: a cena aberta (`sceneId` ausente) ou uma de fundo já carregada. */
+export interface OndeAcionar {
+  acionavel: AcionavelNoMapa
+  sceneId?: string
+}
+
+/** Quem roda: o jogador (fora do Ctrl+Z) ou o mestre (o passo de agora é um passo do Ctrl+Z, onde o dono tem um). */
+export type ModoDoMapa = 'jogador' | 'mestre'
+
+/** Cada rodada (a de agora, um passo com atraso, uma volta da esteira) chama isto depois de gravar. */
+export type AoRodar = (rodada: RodadaDaAutomacao) => void
+
+/** O dono do mundo: de onde o motor lê e para onde ele grava. */
+export interface DonoDoMundo {
+  /** O mapa da cena (`sceneId` ausente = a aberta) como o dono o tem agora; `null` = fora do mundo. */
+  mapaDaCena(sceneId: string | undefined): MapData | null
+  /**
+   * Grava a conta na cena. `transform` recebe o mapa do dono: o mesmo de `mapaDaCena` devolve o resultado já feito, e
+   * outro (a repetição do registro do jogador, o mundo do teste reaplicado) refaz a conta sobre ele.
+   */
+  gravarMapa(sceneId: string | undefined, transform: (map: MapData) => MapData, modo: ModoDoMapa): void
+  /** Os estados da aventura como o dono os vê; vazio sem aventura. */
+  estados(): readonly EstadoDoMundo[]
+  /** O evento `estado` da lista: o que mora fora do mapa do acionável (as outras cenas, a rotina do NPC). */
+  trocarEstado(estadoId: string, valor: string, fixas: ReadonlySet<string>): void
+  cronometros(): readonly Cronometro[]
+  /** Os cronômetros que a lista mexeu (`depois`, na ordem de `antes`). */
+  gravarCronometros(antes: readonly Cronometro[], depois: readonly Cronometro[]): void
+  /** O som do Avisar pelo id da biblioteca; `undefined` = sem som (ou o som saiu da biblioteca). */
+  somDoAviso(id: string): SomDoAviso | undefined
+  /** O instante de agora (ms, relógio de parede). */
+  agora(): number
+  /** Roda `rodar` daqui a `ms`; devolve o cancelar. */
+  esperar(ms: number, rodar: () => void): () => void
+}
+
+export interface MotorDaAutomacao {
+  /** O que o mestre lê antes do Deixar; `null` = nada a rodar. */
+  previa(onde: OndeAcionar): PreviaDaAutomacao | null
+  /** Roda a lista do acionável e devolve o que o aviso mostra, com o Desfazer. `null` = nada a rodar. */
+  rodar(onde: OndeAcionar, modo: ModoDoMapa, fixas: ReadonlySet<string>, aoRodar: AoRodar): AutomacaoFeita | null
+}
+
+const MS_POR_S = 1000
+
+/** O toque que a sessão deixou seguir, como o motor o lê. */
+export const ondeDoToque = (toque: ToqueDaAutomacao): OndeAcionar => ({ acionavel: toque.origem, ...(toque.sceneId === undefined ? {} : { sceneId: toque.sceneId }) })
+
+/** Como o mestre chama o acionável no aviso. */
+function nomeDoAcionavel(map: MapData, acionavel: AcionavelNoMapa): string {
+  if (acionavel.tipo === 'pino') {
+    const nome = map.pins.find((p) => p.id === acionavel.id)?.description.trim() ?? ''
+    return nome === '' ? 'a alavanca' : nome
+  }
+  const mobilia = map.props.find((p) => p.id === acionavel.id)?.mobilia
+  return mobilia === undefined ? 'o objeto' : ROTULO_MOBILIA[mobilia].toLowerCase()
+}
+
+/** As fichas cujo centro está na sala (no piso de cada uma). */
+function fichasNaSala(map: MapData, salaId: string): string[] {
+  return map.tokens.filter((t) => roomsAt(mapaDoPiso(map, t.piso ?? 0).regions, { x: t.x, y: t.y }).some((r) => r.id === salaId)).map((t) => t.id)
+}
+
+/** Os relógios desta lista no ar (os passos com atraso e as voltas da esteira): o Desfazer os cancela. */
+function relogiosDaLista(esperar: DonoDoMundo['esperar']) {
+  const paradas = new Set<() => void>()
+  return {
+    depois(ms: number, rodar: () => void): void {
+      const parar = esperar(ms, () => {
+        paradas.delete(parar)
+        rodar()
+      })
+      paradas.add(parar)
+    },
+    cancelar(): void {
+      for (const parar of paradas) parar()
+      paradas.clear()
+    },
+  }
+}
+
+interface Entrega {
+  onde: OndeAcionar
+  fixas: ReadonlySet<string>
+  aoRodar: AoRodar
+  relogios: ReturnType<typeof relogiosDaLista>
+}
+
+export function criarMotorDaAutomacao(dono: DonoDoMundo): MotorDaAutomacao {
+  /** O mundo de agora, na cena do acionável. */
+  const mundoDeAgora = (map: MapData): MundoDaAutomacao => novoMundo(map, dono.agora(), { estados: dono.estados(), cronometros: dono.cronometros() })
+
+  /** Uma volta da esteira: só a da sala, fora do Ctrl+Z (é o relógio que anda, não o mestre). */
+  const andarAEsteira = (entrega: Entrega, salaId: string) => {
+    if (dono.mapaDaCena(entrega.onde.sceneId) === null) return
+    dono.gravarMapa(entrega.onde.sceneId, (m) => advanceRoomConveyor(m, salaId), 'jogador')
+    entrega.aoRodar({ avisos: [] })
+  }
+
+  /** Os avisos do Avisar desta rodada, com o som achado na biblioteca do dono. */
+  const avisosDaRodada = (depois: MundoDaAutomacao): AvisoDaAutomacao[] =>
+    depois.eventos.flatMap((evento): AvisoDaAutomacao[] => {
+      if (evento.tipo !== 'avisar') return []
+      const som = evento.som === undefined ? undefined : dono.somDoAviso(evento.som)
+      if (evento.frase === '' && som === undefined) return []
+      const comSom = som === undefined ? {} : { som }
+      if (evento.para === 'quemTocou') return [{ para: 'quemTocou', frase: evento.frase, ...comSom }]
+      return evento.salaId === undefined ? [] : [{ para: 'fichas', fichas: fichasNaSala(depois.mapa, evento.salaId), frase: evento.frase, ...comSom }]
+    })
+
+  /** Leva cada parte do mundo depois da rodada ao dono. `refazer` é a mesma conta sobre outro mapa. */
+  const entregarRodada = (entrega: Entrega, antes: MundoDaAutomacao, depois: MundoDaAutomacao, refazer: (map: MapData) => MapData, modoDoMapa: ModoDoMapa) => {
+    const { onde, fixas, relogios } = entrega
+    // 1. O estado no que mora fora do mapa do acionável (a troca do dono também o põe na cena do acionável)...
+    for (const evento of depois.eventos) if (evento.tipo === 'estado') dono.trocarEstado(evento.estadoId, evento.valor, fixas)
+    // 2. ...e o mapa do acionável por cima, com a lista na ordem e as marcas: o estado nunca desfaz a porta que veio depois.
+    if (depois.mapa !== antes.mapa) {
+      const base = dono.mapaDaCena(onde.sceneId)
+      dono.gravarMapa(onde.sceneId, (m) => (m === base ? depois.mapa : refazer(m)), modoDoMapa)
+    }
+    // 3. Os relógios da mesa.
+    dono.gravarCronometros(antes.cronometros, depois.cronometros)
+    // 4. A esteira: a primeira volta agora, as outras pelo relógio do dono.
+    for (const evento of depois.eventos) {
+      if (evento.tipo !== 'esteira') continue
+      andarAEsteira(entrega, evento.salaId)
+      for (let volta = 1; volta < evento.rodadas; volta += 1) relogios.depois(volta * evento.cadaS * MS_POR_S, () => andarAEsteira(entrega, evento.salaId))
+    }
+    // 5. Os avisos a quem roda a sala (a ponte difunde a tela nova e manda as frases e os sons).
+    entrega.aoRodar({ avisos: avisosDaRodada(depois) })
+  }
+
+  /** Um passo com atraso, sobre o mundo da hora em que roda. */
+  const rodarDepois = (entrega: Entrega, passo: PassoDoPlano) => {
+    const map = dono.mapaDaCena(entrega.onde.sceneId)
+    if (map === null) return
+    const antes = mundoDeAgora(map)
+    const depois = rodarPassoAtrasado(entrega.onde.acionavel, passo, antes)
+    const refazer = (m: MapData) => rodarPassoAtrasado(entrega.onde.acionavel, passo, { ...antes, mapa: m }).mapa
+    entregarRodada(entrega, antes, depois, refazer, 'jogador')
+  }
+
+  /** Roda um plano: os passos de agora já, os com atraso pelo relógio. */
+  const rodarPlano = (entrega: Entrega, plano: PlanoDoToque, modoDoMapa: ModoDoMapa): boolean => {
+    const map = dono.mapaDaCena(entrega.onde.sceneId)
+    if (map === null) return false
+    const automacao = automacaoNoMapa(map, entrega.onde.acionavel)
+    if (automacao === undefined) return false
+    const antes = mundoDeAgora(map)
+    const feito = rodarToque(entrega.onde.acionavel, automacao, plano, antes)
+    const refazer = (m: MapData) => {
+      const lista = automacaoNoMapa(m, entrega.onde.acionavel)
+      return lista === undefined ? m : rodarToque(entrega.onde.acionavel, lista, plano, { ...antes, mapa: m }).mundo.mapa
+    }
+    entregarRodada(entrega, antes, feito.mundo, refazer, modoDoMapa)
+    for (const passo of feito.depois) entrega.relogios.depois(passo.atrasoS * MS_POR_S, () => rodarDepois(entrega, passo))
+    return true
+  }
+
+  /**
+   * O plano de quem já passou pelas conferências: o mestre força (quem aciona, perto, trava e emperrada não contam). O
+   * toque do jogador chega aqui DEPOIS da sessão conferir tudo isso; o "eu aprovo" recalcula com o mundo da hora do Deixar.
+   */
+  const planoDeAgora = (onde: OndeAcionar): { plano: PlanoDoToque; nome: string } | null => {
+    const map = dono.mapaDaCena(onde.sceneId)
+    if (map === null) return null
+    const automacao = automacaoNoMapa(map, onde.acionavel)
+    if (automacao === undefined) return null
+    const plano = planoDoToque(automacao, { origem: 'mestre', estados: dono.estados(), mochila: [], perto: true, agoraMs: dono.agora() })
+    return 'recusa' in plano ? null : { plano, nome: nomeDoAcionavel(map, onde.acionavel) }
+  }
+
+  return {
+    previa(onde) {
+      const agora = planoDeAgora(onde)
+      return agora === null ? null : { nome: agora.nome, quantas: agora.plano.passos.length }
+    },
+    rodar(onde, modo, fixas, aoRodar) {
+      const agora = planoDeAgora(onde)
+      if (agora === null) return null
+      const entrega: Entrega = { onde, fixas, aoRodar, relogios: relogiosDaLista(dono.esperar) }
+      if (!rodarPlano(entrega, agora.plano, modo)) return null
+      const desfazer = () => {
+        entrega.relogios.cancelar()
+        const map = dono.mapaDaCena(onde.sceneId)
+        const automacao = map === null ? undefined : automacaoNoMapa(map, onde.acionavel)
+        const volta = automacao === undefined ? null : planoDoDesfazer(automacao)
+        // O Desfazer do aviso é do jogador (fora do Ctrl+Z); o do mestre é o próprio Ctrl+Z.
+        if (volta !== null) rodarPlano({ ...entrega, relogios: relogiosDaLista(dono.esperar) }, volta, 'jogador')
+      }
+      return { nome: agora.nome, quantas: agora.plano.passos.length, desfazer }
+    },
+  }
+}
