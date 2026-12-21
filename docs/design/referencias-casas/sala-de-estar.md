@@ -247,3 +247,13 @@ O que mudou da tabela acima ao implementar, com a causa:
   - a mesa de centro em 270 de 600;
   - o aparador de baixela em 560 de 1.200;
   - o dossel em 148 de 600.
+
+### Polimento A: o rádio na mesa encostada (21/12/2026, 02h53 pelo `date`)
+
+O catálogo passou a marcar o rádio como peça de cima da mesa (`ehMovelDeCimaDaMesa`, `client/src/lib/doMobilia/catalogo.ts:500`): desenhado por último, sem conta de sobreposição. A L-13 deixa de ser FORA e vira a L-14, escrita antes do código. Prova: o 6º `it` de `client/src/regras/interior/arrumacaoSala.test.ts`.
+
+| Nº | Objeto (pegada) | Onde vai | Quantos | Arrumação | Fonte |
+|---|---|---|---|---|---|
+| L-14 | Rádio com porta-retratos (0,5 x 0,4, de cima da mesa) | em cima da mesa ENCOSTADA da C (a `mesaQuadrada` de costas numa parede): o meio dele no eixo da mesa (desvio de até 0,05), as costas do lado da parede, a beira de trás a 0,05 da beira de trás da mesa (dentro do tampo), virado para a sala: o norte do desenho para a parede da mesa (o estúdio: "olham o sul"). A mesa encostada é a que tem um lado a até 0,1 casa da face de uma parede. Na C de mais de 35 casas a mesa vai ao meio (S13, `mesaNoMeio`) e fica sem rádio: as referências só o mostram na mesa encostada | 1 por sala, com os objetos de imagem ligados; não conta na régua nem na nota do fundo (entra depois dela) | C | §2 C ("uma mesa encostada leva o rádio, a lamparina e os retratos", E11, E14); §3 ("1 rádio na mesa", E11); F11; estúdio ("de cima de móvel: mesa encostada, aparador ... olham o sul") |
+
+Números do aceite (o 6º `it`, as 200 sementes x 3 salas x 2 épocas x 3 riquezas): 0 rádios fora da C, 0 fora de um tampo de mesa encostada, 0 fora do eixo, 0 com a beira de trás a mais de 0,1 da beira de trás da mesa, 0 com o norte do desenho fora da parede da mesa, 0 salas com 2; o rádio em 95% ou mais das C com a mesa encostada. Com `objetosDeImagem: false`, nenhum. PALPITE: 1 rádio em toda mesa encostada (E11 e E14 são 2 casas; a frequência não é medida).

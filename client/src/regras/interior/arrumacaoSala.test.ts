@@ -768,7 +768,8 @@ function conferirObjetos(caso: Caso, l: LoteDaSala, f: Conta2, detalhes: string[
     const campo = tipo === 'tvComRack' ? 'tvForaDaRegra' : tipo === 'mesaDeCentro' ? 'mesaDeCentroForaDaRegra' : tipo === 'cadeiraDeBalanco' ? 'balancoForaDaRegra' : tipo === 'paraFogo' ? 'paraFogoForaDaRegra' : tipo === 'espelhoDeParede' ? 'espelhoForaDaRegra' : tipo === 'pianoDeCauda' ? 'pianoDeCaudaForaDaRegra' : tipo === 'aparadorDeBaixela' ? 'baixelaForaDaRegra' : tipo === 'mesaComTapete' ? 'mesaComTapeteForaDaRegra' : tipo === 'dosselDoSenhor' ? 'dosselForaDaRegra' : tipo === 'sofaDeCanto' ? 'cantoForaDaRegra' : 'luzForaDaRegra'
     l[campo] += n
   }
-  l.radioPosto += doTipo('radioComRetratos').length
+  // Polimento A (L-14): o rádio vale só na C; o 6º `it` confere onde ele fica. Antes, todo rádio contava aqui.
+  if (arrumacao !== 'modernaPobre') l.radioPosto += doTipo('radioComRetratos').length
   const ehD = arrumacao === 'conversa'
   const ehB = arrumacao === 'solar'
   // L-1: a TV encostada, no meio da parede, a frente livre, os assentos que a olham a 1,5-2,5 da tela.
@@ -919,5 +920,82 @@ describe('os objetos de imagem na sala de estar (3ª volta, 20/12/2026)', () => 
     const mensagem = `${JSON.stringify(Object.fromEntries(Object.entries(l).filter(([, v]) => v > 0)))} | frequências ${JSON.stringify(f)} | abaixo do mínimo: ${abaixo.join(', ')} | ${detalhes.join(' | ')}`
     expect(l, mensagem).toEqual(LOTE_ZERO)
     expect(abaixo, mensagem).toEqual([])
+  }, 600_000)
+})
+
+/*
+ * POLIMENTO A (21/12/2026; a L-14 de `sala-de-estar.md`, escrita antes do código): o rádio com porta-retratos em cima da
+ * mesa encostada da C, nas mesmas sementes, salas, épocas e riquezas do 5º `it`.
+ */
+const RADIO = 'radioComRetratos'
+const MESA_DA_C = 'mesaQuadrada'
+/** L-14: o desvio do eixo da mesa e a folga da beira de trás, em casas (a regra pede 0,05; o aceite, até 0,1 de trás). */
+const EIXO_DO_RADIO = 0.05
+const TRAS_DO_RADIO = 0.1
+/** L-14: o rádio em pelo menos isto das C com a mesa encostada. */
+const RADIO_MINIMO = 0.95
+
+/** As pontas da projeção dos cantos da peça na direção `d`. */
+function projecao(p: PecaPosta, d: Ponto): [number, number] {
+  const v = cantos(p).map((q) => q.x * d.x + q.y * d.y)
+  return [Math.min(...v), Math.max(...v)]
+}
+
+describe('o rádio na mesa encostada da C (polimento A, L-14)', () => {
+  it(`${SEMENTES} sementes x 3 salas x 2 épocas x 3 riquezas: o rádio em cima da mesa encostada, no eixo, de costas na parede`, () => {
+    const c = { foraDaC: 0, foraDaMesa: 0, foraDoEixo: 0, longeDeTras: 0, giroTorto: 0, dois: 0 }
+    let comRadio = 0
+    let mesas = 0
+    const detalhes: string[] = []
+    for (const caso of casos()) {
+      const { pecas, arrumacao } = caso.arranjo
+      const paredes = caso.sala.mapa.walls
+      const radios = pecas.filter((p) => p.tipo === RADIO)
+      // A mesa encostada, medida no mundo (o arranjo devolvido não leva o `costas`): os lados dela a até COSTA_DE_PAREDE
+      // da face de uma parede.
+      const ladosNaParede = (m: PecaPosta): Ponto[] => {
+        const n = costasDoDesenho(m)
+        return [n, { x: -n.y, y: n.x }, { x: -n.x, y: -n.y }, { x: n.y, y: -n.x }].filter((d) => ateAFace(meioDoLado(m, d), paredes) <= COSTA_DE_PAREDE + EPS)
+      }
+      const encostadas = arrumacao === 'modernaPobre' ? pecas.filter((p) => p.tipo === MESA_DA_C && ladosNaParede(p).length > 0) : []
+      if (encostadas.length > 0) mesas += 1
+      if (encostadas.length > 0 && radios.length > 0) comRadio += 1
+      const antes = JSON.stringify(c)
+      if (radios.length > 1) c.dois += 1
+      for (const r of radios) {
+        if (arrumacao !== 'modernaPobre') {
+          c.foraDaC += 1
+          continue
+        }
+        const centro = { x: r.x / GRADE_DE_PROVA, y: r.y / GRADE_DE_PROVA }
+        const dentro = (m: PecaPosta, d: Ponto): boolean => {
+          const [a, b] = projecao(m, d)
+          const [ra, rb] = projecao(r, d)
+          return ra >= a - EPS && rb <= b + EPS
+        }
+        const mesa = encostadas.find((m) => dentro(m, { x: 1, y: 0 }) && dentro(m, { x: 0, y: 1 }))
+        if (mesa === undefined) {
+          c.foraDaMesa += 1
+          continue
+        }
+        // Vale a parede da mesa em que o rádio fica certo (a mesa do canto tem 2).
+        const meio = { x: mesa.x / GRADE_DE_PROVA, y: mesa.y / GRADE_DE_PROVA }
+        const costasDoRadio = costasDoDesenho(r)
+        const erros = ladosNaParede(mesa).map((dir) => ({
+          eixo: Math.abs((centro.x - meio.x) * -dir.y + (centro.y - meio.y) * dir.x) > EIXO_DO_RADIO + EPS,
+          tras: projecao(mesa, dir)[1] - projecao(r, dir)[1] > TRAS_DO_RADIO + EPS,
+          giro: costasDoRadio.x * dir.x + costasDoRadio.y * dir.y < 1 - EPS,
+        }))
+        const melhor = erros.find((e) => !e.eixo && !e.tras && !e.giro) ?? erros[0]
+        if (melhor.eixo) c.foraDoEixo += 1
+        if (melhor.tras) c.longeDeTras += 1
+        if (melhor.giro) c.giroTorto += 1
+      }
+      if (JSON.stringify(c) !== antes && detalhes.length < 12) detalhes.push(`${caso.nome} ${arrumacao ?? ''}`)
+    }
+    const mensagem = `${JSON.stringify(c)} | rádio em ${comRadio} de ${mesas} C com a mesa encostada | ${detalhes.join(' | ')}`
+    expect(c, mensagem).toEqual({ foraDaC: 0, foraDaMesa: 0, foraDoEixo: 0, longeDeTras: 0, giroTorto: 0, dois: 0 })
+    expect(mesas, mensagem).toBeGreaterThan(0)
+    expect(comRadio, mensagem).toBeGreaterThanOrEqual(RADIO_MINIMO * mesas)
   }, 600_000)
 })
