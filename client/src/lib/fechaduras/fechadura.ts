@@ -6,6 +6,7 @@ import {
   CANSA_S_MAX,
   COMBINACAO_MAX,
   COMBINACAO_MIN,
+  NUMEROS_DO_COFRE_ESCOLHIDOS,
   NUMEROS_NO_DISCO_DO_COFRE,
   RODADA_MAX,
   TRAVA_RODADAS_MAX,
@@ -113,7 +114,13 @@ export function fechaduraLida(value: unknown): Fechadura | undefined {
     if (travadaNaBatalha !== undefined) lida.travadaNaBatalha = travadaNaBatalha
   }
   const combinacao = numerosDoCofre(value.combinacao)
-  if (combinacao !== null) lida.combinacao = combinacao
+  if (combinacao !== null) {
+    lida.combinacao = combinacao
+    // Sem a combinação do mestre o "sem clique" não vale (a sorteada muda a cada tentativa): a porta volta a clicar.
+    if (value.clique === false) lida.clique = false
+  }
+  const quantos = NUMEROS_DO_COFRE_ESCOLHIDOS.find((n) => n === value.numerosDoCofre)
+  if (quantos !== undefined) lida.numerosDoCofre = quantos
   return lida
 }
 

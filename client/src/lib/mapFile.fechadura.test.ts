@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fechaduraParaOJogador, senhaConfere } from './fechaduras/fechadura'
+import type { Fechadura } from './fechaduras/tipos'
 import { createEmptyMap } from './mapFactory'
 import { deserializeMap, serializeMap } from './mapFile'
 
@@ -51,6 +52,29 @@ describe('mapFile: fechadura da porta', () => {
     const doJogador = fechaduraParaOJogador(doMestre)
     expect(doJogador).toEqual({ tipo: 'senha', dificuldade: 'normal', dica: 'Bem-vindo à Cidadela', peca: 'Chip' })
     expect(JSON.stringify(doJogador)).not.toContain('0451')
+  })
+
+  it('Cofre (21/12/2026): quantos números e o clique vão e voltam; os tortos saem; sem a combinação o "sem clique" sai; o jogador recebe os dois', () => {
+    const cego: Fechadura = { tipo: 'cofre', dificuldade: 'normal', combinacao: [12, 31, 7], numerosDoCofre: 2, clique: false }
+    const map = {
+      ...createEmptyMap('map_c', 'C', 5, 5, 64),
+      walls: [{ id: 'w', x1: 0, y1: 0, x2: 50, y2: 0, blocksLight: true, blocksMove: true, door: { open: false, locked: true, kind: 'normal' as const, fechadura: cego } }],
+    }
+    expect(deserializeMap(serializeMap(map)).walls[0]?.door?.fechadura).toEqual(cego)
+
+    const lida = (fechadura: string) => deserializeMap(`{"id": "t", "walls": [${portaTrancada(fechadura)}]}`).walls[0]?.door?.fechadura
+    for (const torto of ['4', '1', '"2"', '2.5', 'null', 'true']) {
+      expect(lida(`{"tipo": "cofre", "dificuldade": "normal", "numerosDoCofre": ${torto}}`), `numerosDoCofre: ${torto}`).toEqual({ tipo: 'cofre', dificuldade: 'normal' })
+    }
+    for (const torto of ['true', '"false"', '0', 'null']) {
+      expect(lida(`{"tipo": "cofre", "dificuldade": "normal", "combinacao": [1, 2], "clique": ${torto}}`), `clique: ${torto}`).toEqual({ tipo: 'cofre', dificuldade: 'normal', combinacao: [1, 2] })
+    }
+    // Sem a combinação do mestre (ausente ou torta), a porta volta a clicar.
+    expect(lida('{"tipo": "cofre", "dificuldade": "facil", "clique": false}')).toEqual({ tipo: 'cofre', dificuldade: 'facil' })
+    expect(lida('{"tipo": "cofre", "dificuldade": "facil", "clique": false, "combinacao": [1, 99]}')).toEqual({ tipo: 'cofre', dificuldade: 'facil' })
+
+    // Não são segredo: a tela do jogador precisa dos dois.
+    expect(fechaduraParaOJogador(cego)).toEqual(cego)
   })
 
   it('a senha certa sempre abre, sem diferença de maiúscula; a errada nunca', () => {

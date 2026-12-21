@@ -181,6 +181,81 @@ describe('cofre de disco: a regra', () => {
   })
 })
 
+/** Quantos números separam a marca do número `alvo`, pelo caminho mais curto. */
+const distancia = (posicao: number, alvo: number): number => {
+  const d = (((posicao - alvo) % NUMEROS_NO_DISCO) + NUMEROS_NO_DISCO) % NUMEROS_NO_DISCO
+  return Math.min(d, NUMEROS_NO_DISCO - d)
+}
+
+describe('cofre de disco: quantos números e o clique opcional (pedido de 21/12/2026)', () => {
+  it('sem o clique nada avisa o número: parar nele encaixa, parar longe gasta folga; o mestre escolhe 2 ou 3 números, e a combinação escrita manda', () => {
+    const cego: Fechadura = { tipo: 'cofre', dificuldade: 'normal', clique: false, combinacao: [12, 31, 7] }
+    const p0 = criarPartida(cego, SEMENTE)
+    expect(p0.clica).toBe(false)
+    expect(p0.combinacao).toEqual([12, 31, 7])
+
+    // 1. Segurando uma volta e meia: a roda pega, mas nada clica, nada abre janela, nada escapa.
+    let girando = segurar(p0, 'horario').partida
+    const eventos: string[] = []
+    while (girando.giroTotal < EMBALO + NUMEROS_NO_DISCO + 1 && !terminou(girando)) {
+      const passo = avancar(girando, 5)
+      girando = passo.partida
+      eventos.push(...passo.eventos)
+    }
+    expect(eventos).toContain('pegou')
+    expect(eventos).not.toContain('clique')
+    expect(eventos).not.toContain('escapou')
+    expect(girando.janelaMs).toBeNull()
+    expect(girando.escapadas).toBe(0)
+    // O motor anda mais devagar sem o clique.
+    const cemMs = avancar(segurar(p0, 'horario').partida, 100).partida
+    expect(cemMs.giroTotal).toBeCloseTo(CONFIG_DO_COFRE.normal.velocidadeSemClique * 0.1, 6)
+
+    // 2. Soltar antes de a roda pegar não custa nada.
+    const cedo = soltar(cemMs)
+    expect(cedo.eventos).toEqual(['soltou'])
+    expect(cedo.partida.escapadas).toBe(0)
+
+    // 3. Soltar com a roda pega longe do número: errou, gasta uma folga, não encaixa e a roda solta.
+    const longe = andarAte(segurar(p0, 'horario').partida, (q) => q.embalo >= EMBALO && distancia(q.posicao, 12) > 3)
+    const errou = soltar(longe)
+    expect(errou.eventos).toEqual(['errou'])
+    expect(errou.partida.escapadas).toBe(1)
+    expect(errou.partida.atual).toBe(0)
+    expect(errou.partida.embalo).toBe(0)
+
+    // 4. Parar no número encaixa e assenta o disco nele.
+    const noNumero = andarAte(segurar(errou.partida, 'horario').partida, (q) => q.embalo >= EMBALO && distancia(q.posicao, 12) <= 0.2)
+    const encaixou = soltar(noNumero)
+    expect(encaixou.eventos).toEqual(['encaixou'])
+    expect(encaixou.partida.atual).toBe(1)
+    expect(encaixou.partida.posicao).toBe(12)
+    const continuo = (q: PartidaDoCofre) => (((q.inicio + q.giroTotal) % NUMEROS_NO_DISCO) + NUMEROS_NO_DISCO) % NUMEROS_NO_DISCO
+    expect(continuo(encaixou.partida)).toBeCloseTo(12, 6)
+
+    // 5. O segundo erro no Normal (2 folgas) trava.
+    const longeDe31 = andarAte(segurar(encaixou.partida, 'anti').partida, (q) => q.embalo >= EMBALO && distancia(q.posicao, 31) > 3)
+    const travou = soltar(longeDe31)
+    expect(travou.eventos).toEqual(['errou', 'falhou'])
+    expect(travou.partida.fase).toBe('falhou')
+    expect(travou.partida.motivo).toBe('escapadas')
+
+    // 6. A ficha atenta alarga a margem no número, não a janela.
+    expect(criarPartida(cego, SEMENTE, { alargar: 0.25 }).config.tolerancia).toBeCloseTo(CONFIG_DO_COFRE.normal.tolerancia * 1.25, 9)
+
+    // 7. Quantos números: o sorteio corta para 2 ou 3, e o disco começa no mesmo lugar; a combinação escrita manda no tamanho.
+    const dificil = criarPartida(cofre('dificil'), SEMENTE)
+    const dois = criarPartida({ tipo: 'cofre', dificuldade: 'dificil', numerosDoCofre: 2 }, SEMENTE)
+    expect(dois.combinacao).toEqual(dificil.combinacao.slice(0, 2))
+    expect(dois.config.numeros).toBe(2)
+    expect(dois.posicao).toBe(dificil.posicao)
+    expect(criarPartida({ tipo: 'cofre', dificuldade: 'normal', numerosDoCofre: 3 }, SEMENTE).combinacao).toHaveLength(3)
+    expect(criarPartida({ tipo: 'cofre', dificuldade: 'normal', numerosDoCofre: 2, combinacao: [5, 17, 30, 2] }, SEMENTE).combinacao).toEqual([5, 17, 30, 2])
+    // Sem a combinação do mestre o "sem clique" não vale: a sorteada muda a cada tentativa e ninguém pode dar a dica.
+    expect(criarPartida({ tipo: 'cofre', dificuldade: 'normal', clique: false }, SEMENTE).clica).toBe(true)
+  })
+})
+
 describe('cofre de disco: o robô que joga como gente (camada 1)', () => {
   it('é o robô do registro', () => {
     expect(ROBO).toBe(jogarCofre)

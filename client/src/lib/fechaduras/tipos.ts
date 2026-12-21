@@ -72,6 +72,17 @@ export interface Fechadura {
    * Ausente = sai da semente, no tamanho da dificuldade.
    */
   combinacao?: number[]
+  /**
+   * Cofre (21/12/2026): quantos números tem a combinação sorteada. Ausente =
+   * pela dificuldade (3; 4 no Difícil). A combinação escrita manda no tamanho.
+   */
+  numerosDoCofre?: NumerosDoCofre
+  /**
+   * Cofre (21/12/2026): `false` = o disco não clica (sem som, tremor nem luz);
+   * o jogador para no número da dica e solta. Ausente = clica. Só vale com
+   * `combinacao`: a sorteada muda a cada tentativa e ninguém pode dar a dica.
+   */
+  clique?: false
   /** Mecanismo: o nome do item que falta (a peça). Ausente = não falta peça. */
   peca?: string
   /**
@@ -128,6 +139,10 @@ export const NUMEROS_NO_DISCO_DO_COFRE = 40
 /** A combinação do mestre tem de 2 a 6 números. */
 export const COMBINACAO_MIN = 2
 export const COMBINACAO_MAX = 6
+
+/** Quantos números o mestre pode escolher para a combinação sorteada do Cofre (21/12/2026). */
+export type NumerosDoCofre = 2 | 3
+export const NUMEROS_DO_COFRE_ESCOLHIDOS: readonly NumerosDoCofre[] = [2, 3]
 
 /** A senha que a porta nova ganha: a do teclado de sempre. */
 export const SENHA_PADRAO = '1234'
