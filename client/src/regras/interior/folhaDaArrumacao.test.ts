@@ -378,17 +378,55 @@ it.skipIf(typeof PEDIDO !== 'string')('grava a folha do diagnóstico da arrumaç
   fs.writeFileSync(`${PASTA}${String(PEDIDO)}.png`, emPng(t))
 }, 120_000)
 
+/** Os objetos de imagem da cozinha (3ª volta, 20/12/2026, `lote2DaCozinha.ts`) em cores próprias. */
+const DA_COZINHA_NA_FOLHA: Readonly<Record<string, Cor>> = {
+  bancadaModular: [60, 110, 200],
+  bancadaModularB: [100, 150, 230],
+  bancadaDeCanto: [20, 50, 130],
+  fogaoALenhaDeFerro: [240, 120, 20],
+  fogaoAGas: [255, 160, 60],
+  fogaoVitoriano: [200, 80, 10],
+  caixaDeLenha: [110, 62, 34],
+  ilhaDeCozinha: [200, 40, 160],
+  prateleiraDePratos: [235, 200, 40],
+  barraDePanelas: [240, 120, 170],
+  trempeComPanela: [80, 80, 80],
+  cepoDeCortar: [36, 140, 70],
+  fornoDePaoDeParede: [170, 30, 40],
+  cadeiraDeBebe: [120, 40, 160],
+}
+const corDaCozinha = (p: PecaPosta): Cor => DA_COZINHA_NA_FOLHA[p.tipo] ?? cor(p)
+const LEGENDA_DA_COZINHA: readonly string[] = [
+  'PORTA VERMELHA',
+  'FOGO LARANJA',
+  'AGUA AZUL-CLARO',
+  'TRACO PRETO = COSTAS',
+  'BANCADA AZUL, A B AZUL-CLARO, O CANTO AZUL-ESCURO',
+  'FOGAO A LENHA LARANJA, A GAS LARANJA-CLARO, VITORIANO FERRUGEM',
+  'CAIXA DE LENHA MARROM',
+  'ILHA MAGENTA',
+  'PRATOS AMARELO',
+  'BARRA DE PANELAS ROSA',
+  'TREMPE CINZA-ESCURO',
+  'CEPO VERDE',
+  'FORNO DE PAO VINHO',
+  'CADEIRA DE BEBE ROXO',
+]
+
 it.skipIf(typeof PEDIDO_DA_COZINHA !== 'string')('grava a folha do diagnóstico da arrumação da cozinha', async () => {
   const largura = SALAS_DA_COZINHA.reduce((s, [w]) => s + larguraDaColuna(w), 0) + MARGEM
   const alturaDaLinha = TITULO + 6 * PX + LEGENDA + MARGEM
-  const t = novaTela(largura, LINHAS_DA_COZINHA.length * alturaDaLinha + 2 * MARGEM + 20, FUNDO)
-  escrever(t, `COZINHA SEMENTE ${SEMENTE} - PORTA EM VERMELHO - FOGO LARANJA - AGUA AZUL - TRACO PRETO = COSTAS`, MARGEM, MARGEM, 2, TEXTO)
+  // 3ª volta (20/12/2026): a legenda quebrada na largura (a de uma linha só saía cortada à direita) e as cores dos novos.
+  const legenda = linhasDaLegenda(largura, [`COZINHA SEMENTE ${SEMENTE}`, ...LEGENDA_DA_COZINHA])
+  const topo = topoDasLinhas(legenda.length)
+  const t = novaTela(largura, LINHAS_DA_COZINHA.length * alturaDaLinha + topo, FUNDO)
+  legenda.forEach((l, i) => escrever(t, l, MARGEM, MARGEM + i * LINHA_DA_LEGENDA, 2, TEXTO))
   LINHAS_DA_COZINHA.forEach((l, i) => {
-    const oy = 2 * MARGEM + 20 + i * alturaDaLinha
+    const oy = topo + i * alturaDaLinha
     escrever(t, l.titulo, MARGEM, oy, 2, TEXTO)
     let ox = MARGEM
     for (const [w, h] of SALAS_DA_COZINHA) {
-      quarto(t, ox + MARGEM, oy + TITULO, w, h, l, COZINHA)
+      quarto(t, ox + MARGEM, oy + TITULO, w, h, l, COZINHA, corDaCozinha)
       ox += larguraDaColuna(w)
     }
   })

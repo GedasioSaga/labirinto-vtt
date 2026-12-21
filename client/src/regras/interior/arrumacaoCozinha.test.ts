@@ -56,12 +56,21 @@ const EPOCAS: readonly Epoca[] = ['medieval', 'moderno']
 const PADROES: readonly PadraoDaZona[] = ['pobre', 'medio', 'rico']
 const ESPESSURAS: readonly WallThicknessPreset[] = ['thin', 'medium', 'thick']
 
-const FOGOS: ReadonlySet<string> = new Set(['lareira', 'lareiraDeCoifa', 'fogao', 'fogueira', 'salamandra', 'fornoDePao'])
-/** A fila de trabalho (C-4): o que fica de costas na parede, emendado. */
-const DA_FILA: ReadonlySet<string> = new Set(['armario', 'aparador', 'pia', 'geladeira', 'fogao'])
-const MESAS: ReadonlySet<string> = new Set(['mesa', 'mesaQuadrada', 'mesaRedonda', 'mesaDeCaixote', 'mesaDeCorte', 'balcao', 'mesaDeBanquete'])
-/** C-14: a coisa de chão que encosta. */
-const DE_CHAO_JUNTO: ReadonlySet<string> = new Set(['balde', 'caldeirao', 'cestoDeVime', 'barril', 'panelasEBacias', 'sacosDeGrao', 'lixeiraDePedal', 'anforasDeBarro', 'troncos'])
+/** 3ª volta (os objetos de imagem, 20/12/2026): os 3 fogões e o forno de pão de parede também são fogo (C-1, C-2). */
+const FOGOS: ReadonlySet<string> = new Set(['lareira', 'lareiraDeCoifa', 'fogao', 'fogueira', 'salamandra', 'fornoDePao', 'fogaoALenhaDeFerro', 'fogaoAGas', 'fogaoVitoriano', 'fornoDePaoDeParede'])
+/**
+ * A fila de trabalho (C-4): o que fica de costas na parede, emendado. 3ª volta: as bancadas de imagem, os 3 fogões e a
+ * caixa de lenha da linha da D pobre (L-5: ela fica na linha, com a frente livre de C-5).
+ */
+const DA_FILA: ReadonlySet<string> = new Set([
+  'armario', 'aparador', 'pia', 'geladeira', 'fogao', 'bancadaModular', 'bancadaModularB', 'bancadaDeCanto', 'fogaoALenhaDeFerro', 'fogaoAGas', 'fogaoVitoriano', 'caixaDeLenha',
+])
+/** 3ª volta: a ilha de imagem (L-8) é mesa (C-9). */
+const MESAS: ReadonlySet<string> = new Set(['mesa', 'mesaQuadrada', 'mesaRedonda', 'mesaDeCaixote', 'mesaDeCorte', 'balcao', 'mesaDeBanquete', 'ilhaDeCozinha'])
+/** C-14: a coisa de chão que encosta. 3ª volta: a caixa de lenha, o cepo e a trempe. */
+const DE_CHAO_JUNTO: ReadonlySet<string> = new Set(['balde', 'caldeirao', 'cestoDeVime', 'barril', 'panelasEBacias', 'sacosDeGrao', 'lixeiraDePedal', 'anforasDeBarro', 'troncos', 'caixaDeLenha', 'cepoDeCortar', 'trempeComPanela'])
+/** 3ª volta: a cadeira de bebê (L-14) é cadeira da mesa, como o assento colado nela (a volta da mesa a deixa). */
+const ehDaMesa = (p: PecaPosta): boolean => ehAssento(p) || p.tipo === 'cadeiraDeBebe'
 /** §3: barril, saco e caixote só na A (medieval pobre) e na B (medieval médio). */
 const DE_DESPENSA: ReadonlySet<string> = new Set(['barril', 'sacosDeGrao', 'barrisDeitados', 'caixa', 'anforasDeBarro', 'pilhaDeCaixas'])
 
@@ -205,7 +214,7 @@ function conferir(caso: Caso, c: Contas, detalhes: string[]): number {
         const giro: PecaPosta = deLado ? { ...p, largura: p.altura, altura: p.largura, giro: p.giro + 90 } : p
         const f = faixaAtras(giro, d, VOLTA_DA_MESA)
         if (!f.every(naSala)) return false
-        return !livre(f, (j) => j === k || (ehAssento(pecas[j]) && distancia(pol[j], pol[k]) <= NA_MESA + EPS))
+        return !livre(f, (j) => j === k || (ehDaMesa(pecas[j]) && distancia(pol[j], pol[k]) <= NA_MESA + EPS))
       })
       if (ruim) c.mesaSemVolta += 1
     }
@@ -287,8 +296,8 @@ const casos = (): Caso[] => (guardados ??= gerarCasos())
  * C19 (a cozinha em U da USDA, 43, a mais cheia). Na cozinha de 4x4: de 3 a 6 peças (a §6 diz "3 a 7").
  */
 const PECAS_POR_100: readonly [number, number] = [15, 43]
-/** A barra de ganchos é coisa de parede (C-13): não conta. */
-const NAO_CONTAM: ReadonlySet<string> = new Set(['ganchoComCarne', 'pintura', 'tochaDeParede'])
+/** A barra de ganchos é coisa de parede (C-13): não conta. 3ª volta: os pendurados de imagem (L-9, L-10; C-12) também não. */
+const NAO_CONTAM: ReadonlySet<string> = new Set(['ganchoComCarne', 'pintura', 'tochaDeParede', 'prateleiraDePratos', 'barraDePanelas'])
 
 describe('a arrumação da cozinha (aceite de 20/12/2026)', () => {
   it(`${SEMENTES} sementes x 4 cozinhas x 2 épocas x 3 riquezas: posição válida e as regras C da referência`, () => {
@@ -361,7 +370,7 @@ describe('a arrumação da cozinha (aceite de 20/12/2026)', () => {
       const pecas = arranjo.pecas
       const pol = pecas.map(cantos)
       const paredes = sala.mapa.walls
-      const naMesa = (k: number): boolean => ehAssento(pecas[k]) && pecas.some((m, j) => MESAS.has(m.tipo) && j !== k && distancia(pol[k], pol[j]) <= NA_MESA + EPS)
+      const naMesa = (k: number): boolean => ehDaMesa(pecas[k]) && pecas.some((m, j) => MESAS.has(m.tipo) && j !== k && distancia(pol[k], pol[j]) <= NA_MESA + EPS)
       const fogos = pecas.flatMap((p, k) => (FOGOS.has(p.tipo) ? [k] : []))
       // O grupo a partir do fogo: cada peça a até `liga` de outra do grupo (`soDe` escolhe quem pode entrar).
       const grupoDoFogo = (liga: number, soDe: (k: number) => boolean): Set<number> => {
@@ -417,7 +426,152 @@ describe('a arrumação da cozinha (aceite de 20/12/2026)', () => {
     // parede da porta cheia 455. LIMITE CONHECIDO, catraca exata (só pode descer):
     expect(conta, mensagem).toEqual({ espalhada: 0, semArmarioNaLinha: SEM_ARMARIO_CONHECIDO, aPequena: A_PEQUENA_CONHECIDA, banquetaLonge: 0, paredeDaPortaCheia: PORTA_CHEIA_CONHECIDA, portaCheiaNaC: PORTA_CHEIA_NA_C })
   }, 900_000)
+
+  /*
+   * OS OBJETOS DE IMAGEM (3ª volta, 20/12/2026; as regras L-1 a L-16 de `cozinha.md`, "Lote 1 e 2: onde cada objeto
+   * vai", escritas antes do código). Nos mesmos casos dos 4 `it` de cima: cada objeto só na arrumação dele; o que ele
+   * troca não fica; a caixa, a trempe e o cepo junto do fogo e da parede; a bancada de canto no canto do L; os
+   * pendurados na parede, perto do fogo; o forno noutra parede que a da lareira; a cadeira de bebê virada para a mesa; e
+   * a frequência mínima de cada um (PALPITE: as referências dizem onde, não com que frequência).
+   */
+  it(`${SEMENTES} sementes x 4 cozinhas x 2 épocas x 3 riquezas: os objetos de imagem (L-1 a L-16)`, () => {
+    const conta = { foraDaRegra: 0, trocados: 0, caixaLonge: 0, cantoSolto: 0, penduradoLonge: 0, trempeLonge: 0, cepoSolto: 0, fornoNaParedeDoFogo: 0, bebeLonge: 0 }
+    const vezes = new Map<string, { tem: number; de: number }>()
+    const detalhes: string[] = []
+    const somar = (k: keyof typeof conta, caso: Caso): void => {
+      conta[k] += 1
+      if (detalhes.length < 16) detalhes.push(`${caso.nome} ${k}`)
+    }
+    for (const caso of casos()) {
+      const { sala, arranjo } = caso
+      const pecas = arranjo.pecas
+      const pol = pecas.map(cantos)
+      const paredes = sala.mapa.walls
+      const qual = arrumacaoDoCaso(caso)
+      const tipos = new Set(pecas.map((p) => p.tipo))
+      const centro = (k: number): Ponto => centroDe(pecas[k])
+      const fogos = pecas.flatMap((p, k) => (FOGOS.has(p.tipo) ? [k] : []))
+      const costa = (p: PecaPosta): string => {
+        const c = costasDoDesenho(p)
+        return `${Math.round(c.x)},${Math.round(c.y)}`
+      }
+      pecas.forEach((p, k) => {
+        const onde = ONDE_DA_IMAGEM[p.tipo]
+        if (onde !== undefined && !onde.includes(qual)) somar('foraDaRegra', caso)
+        if ((TROCADOS[qual] ?? []).includes(p.tipo)) somar('trocados', caso)
+        // L-5: a caixa colada no fogão a lenha (C-3).
+        if (p.tipo === 'caixaDeLenha' && !pecas.some((f, j) => f.tipo === 'fogaoALenhaDeFerro' && distancia(pol[k], pol[j]) <= LENHA_DO_FOGO + EPS)) somar('caixaLonge', caso)
+        // L-3: a bancada de canto emendada em módulos de 2 paredes (o canto do L).
+        if (p.tipo === 'bancadaDeCanto') {
+          const vizinhas = new Set(pecas.flatMap((m, j) => (j !== k && DA_FILA.has(m.tipo) && distancia(pol[k], pol[j]) <= EMENDA + EPS ? [costa(m)] : [])))
+          if (vizinhas.size < 2) somar('cantoSolto', caso)
+        }
+        // L-9, L-10: o pendurado de costas na face, a até 3 casas do fogo (C-11, C-12).
+        if (PENDURADOS.has(p.tipo)) {
+          const naFace = ateAFace(meioDoLado(p, costasDoDesenho(p)), paredes) <= COSTA_DO_PENDURADO + EPS
+          const perto = fogos.some((f) => Math.hypot(centro(f).x - centro(k).x, centro(f).y - centro(k).y) <= PENDURADO_DO_FOGO + EPS)
+          if (!naFace || !perto) somar('penduradoLonge', caso)
+        }
+        // L-11: a trempe junto do fogo (C-3).
+        if (p.tipo === 'trempeComPanela' && !fogos.some((f) => distancia(pol[k], pol[f]) <= LENHA_DO_FOGO + EPS)) somar('trempeLonge', caso)
+        // L-12: o cepo encostado numa parede (C-14).
+        if (p.tipo === 'cepoDeCortar' && Math.min(...pol[k].map((q) => ateAFace(q, paredes))) > JUNTO + EPS) somar('cepoSolto', caso)
+        // L-13: o forno numa parede que não é a da lareira (C-15).
+        if (p.tipo === 'fornoDePaoDeParede' && pecas.some((f) => (f.tipo === 'lareira' || f.tipo === 'lareiraDeCoifa') && costa(f) === costa(p))) somar('fornoNaParedeDoFogo', caso)
+        // L-14: a cadeira de bebê colada numa mesa, com a bandeja (a frente) virada para ela.
+        if (p.tipo === 'cadeiraDeBebe') {
+          const frente = frenteDe(p)
+          const naPonta = { x: centro(k).x + frente.x * PONTA_DA_BANDEJA, y: centro(k).y + frente.y * PONTA_DA_BANDEJA }
+          const olha = pecas.some((m, j) => MESAS.has(m.tipo) && distancia(pol[k], pol[j]) <= NA_MESA + EPS && distancia([naPonta], pol[j]) < distancia([centro(k)], pol[j]))
+          if (!olha) somar('bebeLonge', caso)
+        }
+      })
+      // A frequência de cada objeto, nas cozinhas em que ele vale.
+      const casas = caso.w * caso.h
+      const temMesa = pecas.some((p) => MESAS.has(p.tipo))
+      for (const [nome, f] of Object.entries(FREQUENCIA_MINIMA)) {
+        if (!f.em.includes(qual) || casas < (f.casas ?? 0) || (f.comMesa === true && !temMesa)) continue
+        const v = vezes.get(nome) ?? { tem: 0, de: 0 }
+        v.de += 1
+        if (f.tipos.some((t) => tipos.has(t))) v.tem += 1
+        vezes.set(nome, v)
+        const porTamanho = `${nome} ${caso.w}x${caso.h}`
+        const t = vezes.get(porTamanho) ?? { tem: 0, de: 0 }
+        t.de += 1
+        if (f.tipos.some((x) => tipos.has(x))) t.tem += 1
+        vezes.set(porTamanho, t)
+      }
+    }
+    const abaixo = Object.entries(FREQUENCIA_MINIMA).flatMap(([nome, f]) => {
+      const v = vezes.get(nome) ?? { tem: 0, de: 0 }
+      return v.de === 0 || v.tem / v.de < f.minimo ? [`${nome} ${v.tem}/${v.de} (pede ${f.minimo})`] : []
+    })
+    const mensagem = `${JSON.stringify(conta)} | abaixo: ${abaixo.join(', ')} | ${JSON.stringify(Object.fromEntries([...vezes].sort().map(([n, v]) => [n, `${v.tem}/${v.de}`])))} | ${detalhes.join(' | ')}`
+    expect({ conta, abaixo }, mensagem).toEqual({ conta: { foraDaRegra: 0, trocados: 0, caixaLonge: 0, cantoSolto: 0, penduradoLonge: 0, trempeLonge: 0, cepoSolto: 0, fornoNaParedeDoFogo: 0, bebeLonge: 0 }, abaixo: [] })
+  }, 900_000)
 })
+
+/** A arrumação de um caso: A, B, C ou a D com a riqueza (`Dpobre`, `Dmedio`, `Drico`); `velho` = o peça a peça. */
+function arrumacaoDoCaso(caso: Caso): string {
+  const a = caso.arranjo.arrumacao
+  if (a === 'fogoDeCanto') return 'A'
+  if (a === 'lareiraEMesa') return 'B'
+  if (a === 'fogoLargo') return 'C'
+  return a === 'bancadaEmLinha' ? `D${caso.padrao}` : 'velho'
+}
+
+/** L-1 a L-16: as arrumações de cada objeto de imagem; o espeto e o aro ficam FORA (L-15, L-16): nenhuma. */
+const ONDE_DA_IMAGEM: Readonly<Record<string, readonly string[]>> = {
+  bancadaModular: ['Dmedio', 'Drico'],
+  bancadaModularB: ['Dmedio', 'Drico'],
+  bancadaDeCanto: ['Dmedio', 'Drico'],
+  fogaoALenhaDeFerro: ['Dpobre'],
+  caixaDeLenha: ['Dpobre'],
+  fogaoAGas: ['Dmedio', 'Drico'],
+  fogaoVitoriano: ['Drico'],
+  ilhaDeCozinha: ['Drico'],
+  prateleiraDePratos: ['C'],
+  barraDePanelas: ['B', 'Dmedio', 'Drico'],
+  trempeComPanela: ['A', 'B'],
+  cepoDeCortar: ['A', 'B', 'C'],
+  fornoDePaoDeParede: ['C'],
+  cadeiraDeBebe: ['Dpobre', 'Dmedio'],
+  espetoDaLareira: [],
+  aroDeCaca: [],
+}
+/** O que o objeto de imagem troca e não fica: o fogão de sempre na D (L-4, L-6, L-7), o armário da fila e o balcão (L-1, L-2, L-8), o caldeirão da A (L-11). */
+const TROCADOS: Readonly<Record<string, readonly string[]>> = {
+  Dpobre: ['fogao'],
+  Dmedio: ['fogao', 'armario', 'balcao'],
+  Drico: ['fogao', 'armario', 'balcao'],
+  A: ['caldeirao'],
+}
+const PENDURADOS: ReadonlySet<string> = new Set(['prateleiraDePratos', 'barraDePanelas'])
+/** L-9, L-10: a costa do pendurado a até isto da face; o meio dele a até isto do meio de um fogo (C-11). */
+const COSTA_DO_PENDURADO = 0.05
+const PENDURADO_DO_FOGO = 3
+/** L-14: o ponto da bandeja, a isto do meio da cadeira de bebê, para a frente. */
+const PONTA_DA_BANDEJA = 0.25
+
+/**
+ * A FREQUÊNCIA MÍNIMA de cada objeto (PALPITE, escrita antes do código): a parte das cozinhas da arrumação (`em`; com
+ * `casas`, só as de tantas casas ou mais; com `comMesa`, só as que têm mesa) que o tem.
+ */
+const FREQUENCIA_MINIMA: Readonly<Record<string, { readonly tipos: readonly string[]; readonly em: readonly string[]; readonly minimo: number; readonly casas?: number; readonly comMesa?: boolean }>> = {
+  fogaoALenha: { tipos: ['fogaoALenhaDeFerro'], em: ['Dpobre'], minimo: 0.99 },
+  caixaDeLenha: { tipos: ['caixaDeLenha'], em: ['Dpobre'], minimo: 0.5 },
+  fogaoAGas: { tipos: ['fogaoAGas'], em: ['Dmedio'], minimo: 0.99 },
+  fogaoVitoriano: { tipos: ['fogaoVitoriano'], em: ['Drico'], minimo: 0.5 },
+  bancadas: { tipos: ['bancadaModular', 'bancadaModularB'], em: ['Dmedio', 'Drico'], minimo: 0.9 },
+  bancadaDeCanto: { tipos: ['bancadaDeCanto'], em: ['Dmedio', 'Drico'], minimo: 0.4 },
+  ilha: { tipos: ['ilhaDeCozinha'], em: ['Drico'], minimo: 0.5, casas: 30 },
+  pratos: { tipos: ['prateleiraDePratos'], em: ['C'], minimo: 0.6 },
+  barraDePanelas: { tipos: ['barraDePanelas'], em: ['B', 'Dmedio', 'Drico'], minimo: 0.5 },
+  trempe: { tipos: ['trempeComPanela'], em: ['A', 'B'], minimo: 0.3 },
+  cepo: { tipos: ['cepoDeCortar'], em: ['A', 'B', 'C'], minimo: 0.3 },
+  forno: { tipos: ['fornoDePaoDeParede'], em: ['C'], minimo: 0.5, casas: 40 },
+  cadeiraDeBebe: { tipos: ['cadeiraDeBebe'], em: ['Dpobre', 'Dmedio'], minimo: 0.15, comMesa: true },
+}
 
 /**
  * LIMITE CONHECIDO da 3ª volta (20/12/2026), catraca exata:
