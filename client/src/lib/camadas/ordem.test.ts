@@ -33,9 +33,6 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['aguaDoMapa', ['chao']],
   ['pocasDoMapa', ['chao']],
   ['plataformasDoMapa', ['chao']],
-  // 19/12/2026: o gás da sala e o gás pintado passaram para cima do chão, da água e das poças (sobre ladrilho sumiam).
-  ['hazardsGraphics', ['salas']],
-  ['gasPintadoDoMapa', ['salas']],
   ['relevoContainer', ['terreno']],
   // 26/11/2026: a grade passou para cima de todo o chão (o chão com material a cobria).
   ['gridFloorMask', []],
@@ -57,6 +54,10 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['aguaSobreAsPontes', []],
   ['roomNamesContainer', ['salas']],
   ['lightsContainer', ['iluminacao']],
+  // 19/12/2026: o gás da sala e o gás pintado passaram para cima do chão, da água e das poças (sobre ladrilho sumiam).
+  // 20/12/2026: e para cima dos objetos, das paredes, das portas e das luzes, como no jogador (pedido do dono).
+  ['hazardsGraphics', ['salas']],
+  ['gasPintadoDoMapa', ['salas']],
   ['watchConesGraphics', []],
   ['patrolRoutesGraphics', []],
   ['rastrosDoMapa', []],
