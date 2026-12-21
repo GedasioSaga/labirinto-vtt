@@ -55,6 +55,11 @@ export interface OpcoesDaAdega {
   readonly mesa?: boolean
   /** A tina do canto da cave rica (a casa de fazer, A-14); ausente = ligada. */
   readonly tina?: boolean
+  /**
+   * Os objetos de imagem da adega (3ª volta, 21/12/2026, `lote2DaAdega.ts`; as regras L-1 a L-12 do `adega.md`, "Lote 1
+   * e 2"); ausente = ligados. Desligados = a adega de antes, byte a byte (nada do lote gasta a sorte).
+   */
+  readonly objetosDeImagem?: boolean
 }
 
 /** Onde a peça que falta vai, quando existir: o lugar já está na regra. */

@@ -54,14 +54,17 @@ const ESPESSURAS: readonly WallThicknessPreset[] = ['thin', 'medium', 'thick']
 /** As variantes da adega (adega.md §5: D1 é a adega de barris; D2 e D3 cobrem o porão pobre, a arrumação A). */
 const ADEGAS: ReadonlySet<string> = new Set(['adega', 'despensa', 'poraoDeRaizes'])
 
-const DEITADOS: ReadonlySet<string> = new Set(['barrisDeitados', 'tonelDeAdega', 'barrilNoCavalete'])
-const GARRAFEIRAS: ReadonlySet<string> = new Set(['prateleiraDeGarrafas', 'prateleiraDePotes', 'prateleiraDeDeposito', 'aparador', 'ganchoComCarne'])
-const ESCADAS: ReadonlySet<string> = new Set(['escadaDeMao', 'escadaDeMarinheiro'])
-const MESAS: ReadonlySet<string> = new Set(['mesa', 'mesaRedonda', 'mesaRedondaDeSeis', 'mesaDeCaixote'])
-const ASSENTOS: ReadonlySet<string> = new Set(['banqueta', 'bancoCorrido', 'cadeira', 'cadeiraRemendada'])
-const DO_CHAO: ReadonlySet<string> = new Set(['barril', 'caixa', 'pilhaDeCaixas', 'sacosDeGrao', 'anforasDeBarro', 'cestoDeVime', 'paletesDeMadeira', 'barrilDePeixe', 'bau', 'tinaDeMadeira', 'lagarDeUva', 'geladeira'])
+// 3ª volta (os objetos de imagem, 21/12/2026): os tipos novos entram nas mesmas listas (o cavalete de frente e as 2
+// camadas são barril deitado; as garrafeiras A, B e C, garrafeira; a escada de pedra, escada; o barril-mesa, mesa; a
+// cadeira de barril, assento; o cesto de garrafas, coisa de chão), conferidos pelas mesmas regras.
+const DEITADOS: ReadonlySet<string> = new Set(['barrisDeitados', 'tonelDeAdega', 'barrilNoCavalete', 'barrilNoCavaleteNS', 'barrisEmDuasCamadas'])
+const GARRAFEIRAS: ReadonlySet<string> = new Set(['prateleiraDeGarrafas', 'garrafeira', 'garrafeiraB', 'garrafeiraC', 'prateleiraDePotes', 'prateleiraDeDeposito', 'aparador', 'ganchoComCarne'])
+const ESCADAS: ReadonlySet<string> = new Set(['escadaDeMao', 'escadaDeMarinheiro', 'escadaDePedra'])
+const MESAS: ReadonlySet<string> = new Set(['barrilMesa', 'mesa', 'mesaRedonda', 'mesaRedondaDeSeis', 'mesaDeCaixote'])
+const ASSENTOS: ReadonlySet<string> = new Set(['cadeiraDeBarril', 'banqueta', 'bancoCorrido', 'cadeira', 'cadeiraRemendada'])
+const DO_CHAO: ReadonlySet<string> = new Set(['cestoDeGarrafas', 'barril', 'caixa', 'pilhaDeCaixas', 'sacosDeGrao', 'anforasDeBarro', 'cestoDeVime', 'paletesDeMadeira', 'barrilDePeixe', 'bau', 'tinaDeMadeira', 'lagarDeUva', 'geladeira'])
 /** O que é de adega (adega.md §3 e §5, o que já existe, e as peças das variantes D1 a D3); o resto é de sala ou de cozinha. */
-const DA_ADEGA: ReadonlySet<string> = new Set([...DEITADOS, ...GARRAFEIRAS, ...ESCADAS, ...MESAS, ...ASSENTOS, ...DO_CHAO, 'alcapao', 'lampiao', 'tochaDeParede', 'velaNoPires', 'caldeirao', 'moDePedra'])
+const DA_ADEGA: ReadonlySet<string> = new Set([...DEITADOS, ...GARRAFEIRAS, ...ESCADAS, ...MESAS, ...ASSENTOS, ...DO_CHAO, 'alcapao', 'lampiao', 'tochaDeParede', 'velaNoPires', 'caldeirao', 'moDePedra', 'nichoDeCopos', 'moinhoDeMalte'])
 
 /** A-1: a cabeça de trás do barril na parede; A-6: a do tonel. */
 const COSTAS_DO_BARRIL = 0.3
@@ -240,8 +243,9 @@ function portasDaAdega(s: number, w: number, h: number): PortaDeProva[] {
 }
 
 /** Cada semente, adega, época e riqueza: a sala de prova e o arranjo, com uma das variantes da adega que servem. */
-function gerarCasos(): Caso[] {
+function gerarCasos(semImagem = false): Caso[] {
   const out: Caso[] = []
+  const opcoes = semImagem ? { adega: { objetosDeImagem: false } } : {}
   for (let s = 1; s <= SEMENTES; s += 1)
     for (const [w, h] of SALAS)
       for (const epoca of EPOCAS)
@@ -253,20 +257,30 @@ function gerarCasos(): Caso[] {
           const servem = variantesQueServem(grade, DEPOSITO, epoca, padrao).filter((v) => ADEGAS.has(v.id))
           const variante = servem[s % Math.max(1, servem.length)] ?? DEPOSITO.variantes?.find((v) => v.id === 'adega')
           if (variante === undefined) throw new Error('sem a variante adega')
-          out.push({ sala, w, h, epoca, padrao, variante: variante.id, principal: variante.principal, nome: `${nome} ${variante.id}`, arranjo: arranjarNaSala(grade, DEPOSITO, { quantidade: QUANTIDADE_DO_ACEITE, semente: s, epoca, padrao, variante: variante.id }) })
+          out.push({ sala, w, h, epoca, padrao, variante: variante.id, principal: variante.principal, nome: `${nome} ${variante.id}`, arranjo: arranjarNaSala(grade, DEPOSITO, { quantidade: QUANTIDADE_DO_ACEITE, semente: s, epoca, padrao, variante: variante.id, ...opcoes }) })
         }
   return out
 }
 
-/** Os casos, uma vez só para os 3 `it` (4.800 arranjos). */
+/** Os casos, uma vez só para os `it` (4.800 arranjos); os sem os objetos de imagem, só para o 5º. */
 let guardados: Caso[] | null = null
 const casos = (): Caso[] => (guardados ??= gerarCasos())
+let guardadosSemImagem: Caso[] | null = null
+const casosSemImagem = (): Caso[] => (guardadosSemImagem ??= gerarCasos(true))
 
 /*
  * A DENSIDADE (adega.md §6, no catálogo; contam os móveis que barram o passo): de D2 (a comprida de prateleiras, 16 por
  * 100) a D4 (o porão em L, 25). Na 4x3: de 2 a 3 peças; na 8x7, de 9 a 14.
  */
 const PECAS_POR_100: readonly [number, number] = [16, 25]
+/**
+ * 3ª volta (os objetos de imagem, 21/12/2026): a §6 conta em MÓDULOS (a `prateleiraDeGarrafas` de 3 casas é 1), então a
+ * garrafeira de 1,5 (L-2) vale meia peça; o nicho de copos (L-7, peça de parede) e a escada de pedra (L-8; a §6: "a
+ * escada também não") não contam. Com os tipos de antes, a conta é a mesma de antes (1 por peça que barra).
+ */
+const MEIO_MODULO: ReadonlySet<string> = new Set(['garrafeira', 'garrafeiraB', 'garrafeiraC'])
+const NAO_CONTAM: ReadonlySet<string> = new Set(['nichoDeCopos', 'escadaDePedra'])
+const pesoNaRegua = (p: PecaPosta): number => (!barra(p) || NAO_CONTAM.has(p.tipo) ? 0 : MEIO_MODULO.has(p.tipo) ? 0.5 : 1)
 
 const VOLTA = 360
 const MEIA_VOLTA = 180
@@ -294,9 +308,11 @@ function semACara(caso: Caso): string | null {
   if (arrumacao === undefined) return 'sem arrumação'
   if (!caso.arranjo.pecas.some((p) => p.peca === caso.principal)) return `sem a principal (${caso.principal})`
   if (arrumacao === 'porao' && deitados < 1) return 'porão sem barril deitado'
-  if (arrumacao === 'fileiras' && quantos('barrisDeitados') < 2) return 'fileiras sem 2 barris deitados'
+  // 3ª volta: as 2 camadas são módulo da fileira (L-3); a garrafeira de antes ou os módulos A, B e C em 2 paredes (L-2).
+  if (arrumacao === 'fileiras' && quantos('barrisDeitados') + quantos('barrisEmDuasCamadas') < 2) return 'fileiras sem 2 barris deitados'
   if (arrumacao === 'caveRica' && quantos('tonelDeAdega') < 1) return 'cave sem tonel'
-  if (arrumacao === 'garrafas' && quantos('prateleiraDeGarrafas') < 2) return 'garrafas sem 2 garrafeiras'
+  const paredesDeGarrafeira = new Set(caso.arranjo.pecas.filter((p) => p.tipo === 'prateleiraDeGarrafas' || MEIO_MODULO.has(p.tipo)).map((p) => Math.round(((p.giro % VOLTA) + VOLTA) % VOLTA)))
+  if (arrumacao === 'garrafas' && paredesDeGarrafeira.size < 2) return 'garrafas sem 2 garrafeiras'
   if ((arrumacao === 'caveRica' || arrumacao === 'garrafas') && !tipos.some((t) => MESAS.has(t))) return 'sem a mesa de provar'
   return null
 }
@@ -329,11 +345,11 @@ describe('a arrumação da adega (aceite de 20/12/2026)', () => {
       const arrumacao = arrumacaoDe(caso.arranjo)
       if (arrumacao !== undefined) arrumacoes.add(arrumacao)
       const casas = caso.w * caso.h
-      const pecas = caso.arranjo.pecas.filter(barra)
-      const porCem = (pecas.length / casas) * 100
+      const pecas = caso.arranjo.pecas.reduce((n, p) => n + pesoNaRegua(p), 0)
+      const porCem = (pecas / casas) * 100
       if (porCem >= PECAS_POR_100[0] - 1e-9 && porCem <= PECAS_POR_100[1] + 1e-9) continue
       fora += 1
-      if (detalhes.length < 16) detalhes.push(`${caso.nome} ${arrumacao ?? ''}: ${pecas.length} peças (${porCem.toFixed(0)}/100)`)
+      if (detalhes.length < 16) detalhes.push(`${caso.nome} ${arrumacao ?? ''}: ${pecas} peças (${porCem.toFixed(0)}/100)`)
     }
     const mensagem = `fora da régua ${fora} | arrumações: ${[...arrumacoes].join(', ')} | ${detalhes.join(' | ')}`
     expect(fora, mensagem).toBe(0)
@@ -366,7 +382,7 @@ describe('a arrumação da adega (aceite de 20/12/2026)', () => {
       const portas = portasDaAdega(s, caso.w, caso.h).length
       const chave = `${caso.w}x${caso.h} ${portas} porta${portas === 1 ? '' : 's'} ${ESPESSURAS[s % ESPESSURAS.length]}`
       todas.set(chave, (todas.get(chave) ?? 0) + 1)
-      const giros = caso.arranjo.pecas.filter((p) => p.tipo === 'barrisDeitados').map((p) => ((p.giro % VOLTA) + VOLTA) % VOLTA)
+      const giros = caso.arranjo.pecas.filter((p) => p.tipo === 'barrisDeitados' || p.tipo === 'barrisEmDuasCamadas').map((p) => ((p.giro % VOLTA) + VOLTA) % VOLTA)
       const opostos = giros.some((g) => giros.some((o) => Math.abs(Math.abs(g - o) - MEIA_VOLTA) <= FOLGA_DO_GIRO))
       if (opostos) continue
       porTamanho.set(chave, (porTamanho.get(chave) ?? 0) + 1)
@@ -375,4 +391,150 @@ describe('a arrumação da adega (aceite de 20/12/2026)', () => {
     const mensagem = `${JSON.stringify(Object.fromEntries(porTamanho))} de ${JSON.stringify(Object.fromEntries(todas))} | ${detalhes.join(' | ')}`
     expect(Object.fromEntries(porTamanho), mensagem).toEqual(UMA_FILEIRA_CONHECIDA)
   }, 900_000)
+
+  /*
+   * OS OBJETOS DE IMAGEM (3ª volta, 21/12/2026; as regras L-1 a L-12, com número, em `adega.md`, "Lote 1 e 2: onde cada
+   * objeto vai", escritas antes do código). Contado no mundo, nos mesmos casos: cada objeto só na arrumação dele, o que
+   * ele troca some, o cesto e o nicho a até 0,5 de um barril deitado, o nicho de costas, a escada com o lado comprido e o
+   * alto na parede, as garrafeiras de uma parede emendadas e sem 2 vizinhas iguais, o moinho perto da tina com a volta
+   * livre; a frequência mínima de cada um; A PEÇA PRINCIPAL (a da variante e a cara da arrumação, `semACara`) em toda
+   * arrumação e tamanho em que ela existia sem a imagem; e o DESCARTE (com a imagem desligada, nenhum objeto novo). A boca
+   * do barril e do tonel, o corredor, o pé da escada e a volta da mesa são do 1º `it`.
+   */
+  it(`${SEMENTES} sementes x 4 adegas x 2 épocas x 3 riquezas: os objetos de imagem (L-1 a L-12) e a peça principal`, () => {
+    const conta = { ...ZERO_DA_IMAGEM }
+    const vezes = new Map<string, { tem: number; de: number }>()
+    const detalhes: string[] = []
+    const somar = (k: keyof typeof conta, caso: Caso): void => {
+      conta[k] += 1
+      if (detalhes.length < 16) detalhes.push(`${caso.nome} ${arrumacaoDe(caso.arranjo) ?? ''} ${k}`)
+    }
+    const marcar = (nome: string, tem: boolean): void => {
+      const v = vezes.get(nome) ?? { tem: 0, de: 0 }
+      v.de += 1
+      if (tem) v.tem += 1
+      vezes.set(nome, v)
+    }
+    for (const caso of casos()) {
+      const { sala, arranjo } = caso
+      const pecas = arranjo.pecas
+      const pol = pecas.map(cantos)
+      const paredes = sala.mapa.walls
+      const arrumacao = arrumacaoDe(arranjo) ?? 'velho'
+      const tipos = new Set<string>(pecas.map((p) => p.tipo))
+      const comImagem = pecas.some((p) => DE_IMAGEM.has(p.tipo))
+      const naFace = (q: Ponto): boolean => ateAFace(q, paredes) <= COSTAS_DA_GARRAFEIRA + EPS
+      const deTipos = (ts: ReadonlySet<string>): number[] => pecas.flatMap((p, k) => (ts.has(p.tipo) ? [k] : []))
+      const perto = (k: number, js: readonly number[], ate: number): boolean => js.some((j) => j !== k && distancia(pol[k], pol[j]) <= ate + EPS)
+      const deitados = deTipos(DEITADOS)
+      const modulos = deTipos(MEIO_MODULO)
+      const giroDe = (p: PecaPosta): number => Math.round(((p.giro % VOLTA) + VOLTA) % VOLTA)
+      pecas.forEach((p, k) => {
+        const onde = ONDE_DA_IMAGEM[p.tipo]
+        if (onde !== undefined && !onde.includes(arrumacao)) somar('foraDaRegra', caso)
+        if (comImagem && (TROCADOS[arrumacao] ?? []).includes(p.tipo)) somar('trocados', caso)
+        // L-6, L-7: o cesto e o nicho a até 0,5 de um barril deitado; o nicho de costas na parede.
+        if ((p.tipo === 'cestoDeGarrafas' || p.tipo === 'nichoDeCopos') && !perto(k, deitados, JUNTO_DO_BARRIL)) somar('longeDoBarril', caso)
+        if (p.tipo === 'nichoDeCopos' && !naFace(meioDoLado(p, costasDoDesenho(p)))) somar('costasSoltas', caso)
+        // L-8: a escada com o lado comprido (o oeste do desenho) e o alto (o norte) na parede.
+        if (p.tipo === 'escadaDePedra') {
+          const c = costasDoDesenho(p)
+          if (!naFace(meioDoLado(deLado(p), { x: c.y, y: -c.x })) || !naFace(meioDoLado(p, c))) somar('escadaSolta', caso)
+        }
+        // L-2: a garrafeira com outra na mesma parede fica emendada a uma delas, e nunca ao lado de uma igual.
+        if (MEIO_MODULO.has(p.tipo)) {
+          const mesmaParede = modulos.filter((j) => j !== k && giroDe(pecas[j]) === giroDe(p))
+          if (mesmaParede.length > 0 && !perto(k, mesmaParede, EMENDA)) somar('garrafeiraPartida', caso)
+          if (mesmaParede.some((j) => pecas[j].tipo === p.tipo && distancia(pol[k], pol[j]) <= EMENDA + EPS)) somar('vizinhasIguais', caso)
+        }
+        // L-9: o moinho a até 1,5 da tina, com 0,5 livre dos 4 lados.
+        if (p.tipo === 'moinhoDeMalte') {
+          if (!perto(k, deTipos(TINAS), MOINHO_DA_TINA)) somar('moinhoLonge', caso)
+          const c = costasDoDesenho(p)
+          const dirs: Ponto[] = [c, { x: -c.x, y: -c.y }, { x: -c.y, y: c.x }, { x: c.y, y: -c.x }]
+          const livre = dirs.every((d) => {
+            const g = Math.abs(d.x * c.x + d.y * c.y) < 0.5 ? deLado(p) : p
+            const f = faixaAtras(g, d, VOLTA_DO_MOINHO)
+            return pecas.every((o, j) => j === k || !barra(o) || separa(f, pol[j]))
+          })
+          if (!livre) somar('moinhoSemVolta', caso)
+        }
+      })
+      const casas = caso.w * caso.h
+      for (const [nome, f] of Object.entries(FREQUENCIA_MINIMA)) {
+        if (!f.em.includes(arrumacao) || casas < (f.casas ?? 0) || (f.com !== undefined && !f.com.some((t) => tipos.has(t)))) continue
+        const tem = f.tipos.some((t) => tipos.has(t))
+        marcar(nome, tem)
+        marcar(`${nome} ${caso.w}x${caso.h}`, tem)
+      }
+    }
+    // A PEÇA PRINCIPAL e o DESCARTE: sem a imagem, nenhum objeto novo; com ela, nenhuma arrumação e tamanho com menos adegas
+    // com a principal e a cara.
+    const principalPor = new Map<string, [com: number, sem: number]>()
+    let novosSemImagem = 0
+    casos().forEach((caso, i) => {
+      const semImg = casosSemImagem()[i]
+      novosSemImagem += semImg.arranjo.pecas.filter((p) => DE_IMAGEM.has(p.tipo)).length
+      const chave = `${arrumacaoDe(semImg.arranjo) ?? 'velho'} ${caso.w}x${caso.h}`
+      const v = principalPor.get(chave) ?? [0, 0]
+      const mesma = arrumacaoDe(caso.arranjo) === arrumacaoDe(semImg.arranjo)
+      principalPor.set(chave, [v[0] + (semACara(caso) === null && mesma ? 1 : 0), v[1] + (semACara(semImg) === null ? 1 : 0)])
+    })
+    const semAPrincipal = [...principalPor].filter(([, [com, sem]]) => com < sem).map(([n, [com, sem]]) => `${n} ${com}/${sem}`)
+    const abaixo = Object.entries(FREQUENCIA_MINIMA).flatMap(([nome, f]) => {
+      const v = vezes.get(nome) ?? { tem: 0, de: 0 }
+      const conhecida = FREQUENCIA_CONHECIDA[nome]
+      if (conhecida !== undefined && v.de > 0 && v.tem / v.de < f.minimo) return v.tem === conhecida ? [] : [`${nome} ${v.tem}/${v.de} (catraca ${conhecida})`]
+      return v.de === 0 || v.tem / v.de < f.minimo ? [`${nome} ${v.tem}/${v.de} (pede ${f.minimo})`] : []
+    })
+    const mensagem = `${JSON.stringify(conta)} | abaixo: ${abaixo.join(', ')} | sem a principal: ${semAPrincipal.join(', ')} | novos sem imagem ${novosSemImagem} | ${JSON.stringify(Object.fromEntries([...vezes].sort().map(([n, v]) => [n, `${v.tem}/${v.de}`])))} | ${detalhes.join(' | ')}`
+    expect({ conta, abaixo, semAPrincipal, novosSemImagem }, mensagem).toEqual({ conta: ZERO_DA_IMAGEM, abaixo: [], semAPrincipal: [], novosSemImagem: 0 })
+  }, 1_800_000)
 })
+
+/** L-1 a L-12: as arrumações de cada objeto de imagem; os de FORA (L-10 a L-12), nenhuma. */
+const ONDE_DA_IMAGEM: Readonly<Record<string, readonly string[]>> = {
+  barrilNoCavaleteNS: ['porao'],
+  garrafeira: ['garrafas'],
+  garrafeiraB: ['garrafas'],
+  garrafeiraC: ['garrafas'],
+  barrisEmDuasCamadas: ['fileiras', 'caveRica'],
+  barrilMesa: ['fileiras', 'caveRica'],
+  cadeiraDeBarril: ['garrafas'],
+  cestoDeGarrafas: ['fileiras', 'caveRica', 'garrafas'],
+  nichoDeCopos: ['porao', 'fileiras'],
+  escadaDePedra: ['caveRica'],
+  moinhoDeMalte: ['caveRica'],
+  garrafeiraDupla: [],
+  prensaDeVara: [],
+  suporteDeFunis: [],
+}
+const DE_IMAGEM: ReadonlySet<string> = new Set(Object.keys(ONDE_DA_IMAGEM))
+/** O que o objeto de imagem troca: o cavalete de lado do porão (L-1), a garrafeira de 3 casas e a cadeira da D (L-2, L-5). */
+const TROCADOS: Readonly<Record<string, readonly string[]>> = { porao: ['barrilNoCavalete'], garrafas: ['prateleiraDeGarrafas', 'cadeira'] }
+const TINAS: ReadonlySet<string> = new Set(['tinaDeMadeira'])
+/** L-6, L-7: a até isto de um barril deitado; L-2: a emenda; L-9: o moinho perto da tina e a volta dele. */
+const JUNTO_DO_BARRIL = 0.5
+const EMENDA = 0.05
+const MOINHO_DA_TINA = 1.5
+const VOLTA_DO_MOINHO = 0.5
+const ZERO_DA_IMAGEM = { foraDaRegra: 0, trocados: 0, longeDoBarril: 0, costasSoltas: 0, escadaSolta: 0, garrafeiraPartida: 0, vizinhasIguais: 0, moinhoLonge: 0, moinhoSemVolta: 0 }
+
+/**
+ * A FREQUÊNCIA MÍNIMA de cada objeto (PALPITE, escrita antes do código): a parte das adegas da arrumação (`em`; com
+ * `casas`, só as de tantas casas ou mais; com `com`, só as que têm uma destas peças) que o tem.
+ */
+const FREQUENCIA_MINIMA: Readonly<Record<string, { readonly tipos: readonly string[]; readonly em: readonly string[]; readonly minimo: number; readonly casas?: number; readonly com?: readonly string[] }>> = {
+  cavaleteDeFrente: { tipos: ['barrilNoCavaleteNS'], em: ['porao'], minimo: 0.95, com: ['barrilNoCavaleteNS', 'barrilNoCavalete'] },
+  garrafeira: { tipos: [...MEIO_MODULO], em: ['garrafas'], minimo: 0.95 },
+  camadasNaB: { tipos: ['barrisEmDuasCamadas'], em: ['fileiras'], minimo: 0.5 },
+  camadasNaC: { tipos: ['barrisEmDuasCamadas'], em: ['caveRica'], minimo: 0.5 },
+  barrilMesa: { tipos: ['barrilMesa'], em: ['caveRica'], minimo: 0.5 },
+  cadeiraDeBarril: { tipos: ['cadeiraDeBarril'], em: ['garrafas'], minimo: 0.5 },
+  cesto: { tipos: ['cestoDeGarrafas'], em: ['fileiras', 'caveRica', 'garrafas'], minimo: 0.5 },
+  nicho: { tipos: ['nichoDeCopos'], em: ['porao', 'fileiras'], minimo: 0.5 },
+  escada: { tipos: ['escadaDePedra'], em: ['caveRica'], minimo: 0.5, casas: 40 },
+  moinho: { tipos: ['moinhoDeMalte'], em: ['caveRica'], minimo: 0.3, casas: 40 },
+}
+/** LIMITE CONHECIDO da 3ª volta (catraca exata; cada um com a medida e a causa). Vazio no vermelho. */
+const FREQUENCIA_CONHECIDA: Readonly<Record<string, number>> = {}
