@@ -81,6 +81,8 @@ export interface EncostoDoBanheiro {
    * banheira e da tina); o resto da frente, junto do canto, fica para o balde, o fogo e a toalha (B-11). Ausente = a frente inteira.
    */
   readonly frenteNaPonta?: number
+  /** A pegada a `ate` ou mais de todas estas (o mictório longe das pias, B-10; 3ª volta, 20/12/2026). */
+  readonly longe?: { readonly de: readonly Ret[]; readonly ate: number }
 }
 
 /** A menor distância entre dois retângulos do quadro local (0 = encostados ou sobrepostos). */
@@ -145,6 +147,8 @@ function porNaParede(b: ComPortas, peca: string, tipo: TipoMobilia, lado: Lado, 
   if (naFrenteDaPorta(b, corpo)) return null
   const junto = o.junto
   if (junto !== undefined && !junto.de.some((r) => distanciaEntreRets(r, corpo) <= junto.ate)) return null
+  const longe = o.longe
+  if (longe !== undefined && longe.de.some((r) => distanciaEntreRets(r, corpo) < longe.ate)) return null
   const livres = livresDa(b, lado, ao, comprido, fundo, o)
   if (!livres.every((r) => passagemLivre(b, r))) return null
   if (o.naoOlhaAPorta === true && olhaAPorta(b, lado, ao, comprido, fundo)) return null
@@ -187,9 +191,11 @@ function encostaEm(b: ComPortas, r: Ret, lado: Lado): boolean {
 
 /**
  * A peça de costas na mesma parede de `ref`, colada numa ponta dela a `folga` (o balde na tina, o papel no vaso); se a
- * ref está num canto, também na parede do lado, logo depois dela (o balde e o fogo da tina do canto, B-11).
+ * ref está num canto, também na parede do lado, logo depois dela (o balde e o fogo da tina do canto, B-11). `serve`
+ * (3ª volta do banheiro, 20/12/2026) filtra os lugares pela parede, o meio e a pegada (a baia só na parede da outra, o
+ * aquecedor só junto da cabeceira); ausente = todos, como antes.
  */
-export function colarAoLado(b: ComPortas, peca: string, tipo: TipoMobilia, ref: Posta, folga: number, frente = 0): Posta | null {
+export function colarAoLado(b: ComPortas, peca: string, tipo: TipoMobilia, ref: Posta, folga: number, frente = 0, serve?: (lado: Lado, ao: number, corpo: Ret) => boolean): Posta | null {
   const lugares: { lado: Lado; ao: number }[] = []
   const { comprido } = medidaNaParede(b, tipo, ref.lado)
   for (const s of b.s.sorte() < 0.5 ? [-1, 1] : [1, -1]) lugares.push({ lado: ref.lado, ao: ref.ao + s * (ref.comprido / 2 + folga + comprido / 2) })
@@ -200,8 +206,9 @@ export function colarAoLado(b: ComPortas, peca: string, tipo: TipoMobilia, ref: 
     lugares.push({ lado, ao: r0 - folga - c / 2 }, { lado, ao: r1 + folga + c / 2 })
   }
   for (const { lado, ao } of lugares) {
-    const c = medidaNaParede(b, tipo, lado).comprido
+    const { comprido: c, fundo } = medidaNaParede(b, tipo, lado)
     if (!temParede(b, lado, ao - c / 2, ao + c / 2)) continue
+    if (serve !== undefined && !serve(lado, ao, naFaixaDa(b, lado, ao - c / 2, ao + c / 2, 0, fundo))) continue
     const posta = porNaParede(b, peca, tipo, lado, ao, { frente })
     if (posta !== null) return posta
   }

@@ -68,6 +68,11 @@ export interface OpcoesDoBanheiro {
   readonly tapete?: boolean
   /** O box ao lado da banheira na suíte rica (B39); ausente = ligado. */
   readonly boxDaSuite?: boolean
+  /**
+   * Os objetos de imagem do catálogo (3ª volta, 20/12/2026, `lote2DoBanheiro.ts`, banheiro.md "Lote 1 e 2"); ausente =
+   * ligado. Desligado = o banheiro de antes, igual byte a byte.
+   */
+  readonly objetosDeImagem?: boolean
 }
 
 /** Onde a peça que falta vai, quando existir: o lugar já está na regra. */

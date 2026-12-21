@@ -10,6 +10,10 @@ import {
 } from './ganchosDoBanheiro'
 import { type GradeDaSala, type Lado, LADOS, OPOSTO } from './gradeDaSala'
 import { idDaPeca, portasDoQuarto } from './grupoDoQuarto'
+import {
+  aquecedorNaCabeceira, BAIA, emendar, type ExtraDoBanheiro, extrasComImagem, filaDeBaias, LATRINA_DE_BANCO, longeDoAquecedor, longeDoMictorio, porBaia, porMictorio, type SorteDoLote, sorteDoLote,
+  TINA_COM_DOSSEL, tiposComImagem, type TiposDoFoco,
+} from './lote2DoBanheiro'
 import type { ArrumacaoDoBanheiro, VarianteDoInterior } from './modelos'
 import { type Banheiro, COLA, colarAoLado, encostar, type Posta, tapeteNaFrente } from './pecasDoBanheiro'
 import { alvoDaQuantidade } from './quantidade'
@@ -66,9 +70,11 @@ const NOTA_DA_PIA = 5
 const NOTA_DO_BANHO = 3
 const NOTA_DA_REGUA = 3
 
-const VASOS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['privada', 'vasoSanitarioModerno'])
-const PIAS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['lavatorioComJarro', 'gabineteDeBanheiro'])
-const BANHOS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['tinaDeMadeira', 'banheira', 'banheiraModerna', 'boxDeChuveiro', 'chuveiroColetivo'])
+// Com os objetos de imagem (3ª volta, `lote2DoBanheiro.ts`): a caixa-sanitária, a latrina de banco e a baia são o vaso; a
+// pia de coluna e a de 2 cubas, a pia; a banheira de pés e a tina com dossel, o banho.
+const VASOS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['privada', 'vasoSanitarioModerno', 'caixaSanitaria', 'caixaSanitariaAberta', LATRINA_DE_BANCO, BAIA])
+const PIAS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['lavatorioComJarro', 'gabineteDeBanheiro', 'piaDeColuna', 'piaDupla'])
+const BANHOS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['tinaDeMadeira', 'banheira', 'banheiraModerna', 'boxDeChuveiro', 'chuveiroColetivo', 'banheiraDePes', TINA_COM_DOSSEL])
 
 /** A peça conta na régua: barra o passo (o tapete não). */
 const contaNaRegua = (tipo: TipoMobilia): boolean => !ehMovelDoChao(tipo) && !ehMovelDeCimaDaMesa(tipo)
@@ -117,7 +123,16 @@ interface BaseDoBanheiro {
   readonly acesso: number
   readonly entrada: number
   readonly op: OpcoesDoBanheiro
+  readonly quantidade?: QuantidadeDoInterior
+  /** Os objetos de imagem (`OpcoesDoBanheiro.objetosDeImagem`) e a sorte deles, tirada uma vez (`lote2DoBanheiro.ts`). */
+  readonly comImagem: boolean
+  readonly lote: SorteDoLote
+  /** A rodada refeita como antes da imagem (a peça principal e a régua): só ganha quando fecha ou traz o banho. */
+  readonly focoDeAntes?: boolean
 }
+
+/** A sorte do lote com a imagem desligada: nada sorteado. */
+const SEM_LOTE: SorteDoLote = { comBebe: false, betulaPrimeiro: false }
 
 /**
  * O banheiro na sala retangular, pela arrumação da época e da riqueza (ou o coletivo), se a variante a aceita
@@ -147,7 +162,16 @@ export function arrumarBanheiro(grade: GradeDaSala, variante: VarianteDoInterior
   const alvo = alvoDaQuantidade({ piso: pisoDaQuantidade, alvo: Math.max(piso, Math.min(teto, Math.max(PECAS_DO_FOCO, Math.round((Math.min(d.teto, Math.max(d.piso, alvoPedido)) * casas) / 100)))), teto }, o.quantidade)
   const temBanho = variante.pecas.some((p) => p.candidatos.some((c) => BANHOS.has(c.tipo)))
   const querBanho = op.banho !== false && temBanho && (arrumacao !== 'tinaELatrina' || casas >= CASAS_DA_TINA)
+  // A sorte do lote só corre com a imagem ligada: desligada, o banheiro de antes sai igual byte a byte.
+  const comImagem = op.objetosDeImagem !== false
+  // As rodadas de antes da imagem (a peça principal e a régua, abaixo) repetem os sorteios do começo, o do lote inclusive:
+  // saem iguais ao banheiro de antes (com outra sorte, o s144 3x3 da A ficava sem a tina que tinha).
+  const sorteDeNovo = repetidora(sorte)
+  const lote = comImagem ? sorteDoLote({ arrumacao, epoca: o.epoca, padrao: o.padrao, casas }, o.quantidade, sorteDeNovo.gravar) : SEM_LOTE
   const base: BaseDoBanheiro = {
+    ...(o.quantidade === undefined ? {} : { quantidade: o.quantidade }),
+    comImagem,
+    lote,
     grade, variante, arrumacao, reservada, alem: 1, sorte, epoca: o.epoca, padrao: o.padrao, casas, alvo, piso, teto, querBanho, op,
     frenteDoVaso: naFaixa(FRENTE_DO_VASO, op.frenteDoVaso), ladoDoVaso: naFaixa(LADO_DO_VASO, op.ladoDoVaso), frenteDaPia: naFaixa(FRENTE_DA_PIA, op.frenteDaPia),
     ladoDaPia: naFaixa(LADO_DA_PIA, op.ladoDaPia), acesso: naFaixa(ACESSO_DO_BANHO, op.acessoDoBanho), entrada: naFaixa(ENTRADA_DO_BOX, op.entradaDoBox),
@@ -157,14 +181,28 @@ export function arrumarBanheiro(grade: GradeDaSala, variante: VarianteDoInterior
   // A 2ª rodada, só quando nenhum fundo fechou: só o arco da porta, e a pegada pode passar da face para a casa da faixa.
   // A 3ª, só no banheiro de 6 casas (o 2x3 de parede grossa ou de 2 portas, em que a pia não tem 1 casa livre na frente sem
   // tapar a porta): só os arcos ficam guardados (o caminho entre as portas, não), e a frente da pia cai a `FRENTE_DA_PIA_NO_APERTO`.
-  const rodadas: BaseDoBanheiro[] = [base, { ...base, alem: 0, tocaNaReserva: ENTRA_NA_FAIXA }]
-  if (casas <= CASAS_DO_APERTO) rodadas.push({ ...base, alem: 0, tocaNaReserva: ENTRA_NA_FAIXA, reservada: soOsArcos(grade), frenteDaPia: Math.min(base.frenteDaPia, FRENTE_DA_PIA_NO_APERTO) })
+  const segunda: BaseDoBanheiro = { ...base, alem: 0, tocaNaReserva: ENTRA_NA_FAIXA }
+  // A PEÇA PRINCIPAL e a régua (3ª volta): as 2 rodadas com a imagem que não fecham (sem o banho, sem a régua) vão de novo
+  // com o vaso, a pia e o banho de antes (a privada é menor que a caixa-sanitária e a banheira que a tina com dossel: o
+  // banho faltava em 34 banheiros e 7 ficavam abaixo do piso); vale o de nota maior.
+  // Com a imagem: as 2 rodadas dela gravam a sorte; as de antes (`deAntes`: sem imagem nenhuma) a repetem do começo.
+  const comSorte = (b: BaseDoBanheiro, de: () => number): BaseDoBanheiro => (comImagem ? { ...b, sorte: de } : b)
+  const deAntes = (b: BaseDoBanheiro): BaseDoBanheiro => ({ ...b, comImagem: false, lote: SEM_LOTE, focoDeAntes: true, sorte: sorteDeNovo.repetir })
+  const rodadas: BaseDoBanheiro[] = [comSorte(base, sorteDeNovo.gravar), comSorte(segunda, sorteDeNovo.gravar), ...(comImagem ? [deAntes(base), deAntes(segunda)] : [])]
+  // O aperto vai como antes da imagem: a caixa-sanitária (0,6 de largura) com a pia de 0,62 deixava sem frente o vaso e a
+  // pia de 8 banheiros 3x2 de parede grossa.
+  const semFaixa: BaseDoBanheiro = { ...segunda, reservada: soOsArcos(grade), frenteDaPia: Math.min(base.frenteDaPia, FRENTE_DA_PIA_NO_APERTO) }
+  const aperto: BaseDoBanheiro = comImagem ? deAntes(semFaixa) : semFaixa
+  if (casas <= CASAS_DO_APERTO) rodadas.push(aperto)
   for (const b of rodadas) {
-    // A 3ª só quando as outras não deram nada: o aperto nunca troca um banheiro que fechou com a pia de frente livre.
-    if (b !== rodadas[0] && b !== rodadas[1] && melhor !== null) break
+    // O aperto só quando as outras não deram nada: ele nunca troca um banheiro que fechou com a pia de frente livre.
+    if (b === aperto && melhor !== null) break
     for (const fundo of fundos) {
       const feito = noFundo(b, fundo)
       if (feito === null) continue
+      // O foco de antes só ganha quando fecha a régua ou traz o banho que faltava: na conta de peças pura, a privada menor
+      // ganhava sempre (a caixa-sanitária caía de 1.457 para 1.283 na A).
+      if (b.focoDeAntes === true && b !== aperto && melhor !== null && feito.nota < bom && !(comOBanho(feito) && !comOBanho(melhor))) continue
       if (melhor === null || feito.nota > melhor.nota) melhor = feito
     }
     // O melhor dos fundos da rodada (mais peças no empate), não o primeiro que fecha: o banheiro pequeno tem pouca parede.
@@ -172,6 +210,29 @@ export function arrumarBanheiro(grade: GradeDaSala, variante: VarianteDoInterior
   }
   return melhor?.arranjo ?? null
 }
+
+/**
+ * A sorte que se repete: `gravar` sorteia e guarda; `repetir` devolve os guardados do começo, na ordem, e depois sorteia
+ * (e guarda) os que faltam.
+ */
+function repetidora(sorte: () => number): { readonly gravar: () => number; readonly repetir: () => number } {
+  const gravados: number[] = []
+  let lidos = 0
+  const gravar = (): number => {
+    const v = sorte()
+    gravados.push(v)
+    return v
+  }
+  const repetir = (): number => {
+    const v = gravados[lidos]
+    lidos += 1
+    return v ?? gravar()
+  }
+  return { gravar, repetir }
+}
+
+/** O arranjo tem o banho. */
+const comOBanho = (f: { readonly arranjo: Arranjo } | null): boolean => f !== null && f.arranjo.pecas.some((p) => BANHOS.has(p.tipo))
 
 /** O ponto de partida da busca do melhor fundo; vem de função para o tipo não estreitar a `null` antes dos laços. */
 function nenhumAinda(): { nota: number; arranjo: Arranjo } | null {
@@ -258,7 +319,10 @@ function tentarNoFundo(b: BaseDoBanheiro, fundo: Lado, fora: ReadonlySet<string>
   }
   const foco = montar(k, b, ordem)
   if (foco === null) return { nota: -1, arranjo: null, lugares: k.lugaresFirmes }
-  completar(k, b, foco)
+  // L-4: o aquecedor na cabeceira da banheira de pés, logo depois do foco (depois do completar, a casa ao lado da banheira
+  // já estava tomada: 14 de 1.074); a toalha que vem depois fica a 1 casa dele.
+  const aquecedor = b.comImagem ? aquecedorNaCabeceira(k, idDo(b, 'aquecedorDeBanho', 'aquecedor'), foco.banho, b.quantidade, () => postas(k) < k.teto) : null
+  completar(k, b, foco, aquecedor)
   // O vaso, a pia e o banho não saem (nem na conferência no mundo, nem para abrir a passagem): sem eles, trocam de lugar.
   const firmes = new Set([foco.vaso, foco.pia, ...(foco.banho === null ? [] : [foco.banho])].map((p) => chave(p.col)))
   const firme = (p: PecaPosta): boolean => firmes.has(chave(p))
@@ -284,8 +348,8 @@ function aoCanto(k: Banheiro, lado: Lado, ao: number): number {
 /** O comprimento da parede `lado` por dentro (de face a face). */
 const comprimentoDa = (k: Banheiro, lado: Lado): number => (lado === 'norte' || lado === 'sul' ? k.limite.x2 - k.limite.x1 : k.limite.y2 - k.limite.y1)
 
-/** Os tipos do vaso, da pia e do banho de cada arrumação, na ordem de preferência. */
-function tiposDa(b: BaseDoBanheiro): { vaso: TipoMobilia; pia: TipoMobilia; banhos: readonly TipoMobilia[] } {
+/** Os tipos do vaso, da pia e do banho de cada arrumação, na ordem de preferência (o de antes da imagem). */
+function tiposDeAntes(b: BaseDoBanheiro): { vaso: TipoMobilia; pia: TipoMobilia; banhos: readonly TipoMobilia[] } {
   if (b.epoca === 'medieval') {
     const banhos: readonly TipoMobilia[] = b.arrumacao === 'quartoDeBanho' ? ['banheira', 'tinaDeMadeira'] : ['tinaDeMadeira']
     return { vaso: 'privada', pia: 'lavatorioComJarro', banhos }
@@ -294,24 +358,33 @@ function tiposDa(b: BaseDoBanheiro): { vaso: TipoMobilia; pia: TipoMobilia; banh
   return { vaso: 'vasoSanitarioModerno', pia: 'gabineteDeBanheiro', banhos: b.padrao === 'pobre' ? ['boxDeChuveiro'] : ['banheiraModerna', 'boxDeChuveiro'] }
 }
 
+/** Os tipos do foco na ordem de tentativa; com a imagem, os de `lote2DoBanheiro.ts` na frente. O 1º vaso e a 1ª pia de antes dão o id. */
+function tiposDa(b: BaseDoBanheiro): TiposDoFoco & { readonly antes: ReturnType<typeof tiposDeAntes> } {
+  const antes = tiposDeAntes(b)
+  const t = b.comImagem ? tiposComImagem(b, antes) : { vasos: [antes.vaso], pias: [antes.pia], banhos: antes.banhos }
+  return { ...t, antes }
+}
+
 /** O banho: no canto (a banheira, a tina, o box) com o lado aberto livre; o chuveiro coletivo de costas numa parede. */
 function porBanho(k: Banheiro, b: BaseDoBanheiro, tipos: readonly TipoMobilia[]): Posta | null {
   for (const tipo of tipos) {
     const peca = idDo(b, tipo, 'banho')
+    // L-8: a tina com dossel serve pela frente inteira (sem a faixa só na ponta).
     const p =
       tipo === 'chuveiroColetivo'
         ? encostar(k, peca, tipo, { frente: b.entrada, firme: true, nota: (lado) => -comprimentoDa(k, lado) })
         : tipo === 'boxDeChuveiro'
           ? encostar(k, peca, tipo, { frente: b.entrada, canto: true, firme: true })
-          : encostar(k, peca, tipo, { frente: b.acesso, canto: true, firme: true, frenteNaPonta: ACESSO_NA_PONTA })
+          : tipo === TINA_COM_DOSSEL
+            ? encostar(k, peca, tipo, { frente: b.acesso, canto: true, firme: true })
+            : encostar(k, peca, tipo, { frente: b.acesso, canto: true, firme: true, frenteNaPonta: ACESSO_NA_PONTA })
     if (p !== null) return p
   }
   return null
 }
 
 /** O vaso (B-1): costas na parede, a folga dos lados, a frente livre (1 casa; sem lugar, os 2 pés da USDA), nunca de frente para a porta. */
-function porVaso(k: Banheiro, b: BaseDoBanheiro, tipo: TipoMobilia, nota?: (lado: Lado, ao: number) => number, lados?: readonly Lado[]): Posta | null {
-  const peca = idDo(b, tipo, 'privada')
+function porVaso(k: Banheiro, b: BaseDoBanheiro, tipo: TipoMobilia, nota?: (lado: Lado, ao: number) => number, lados?: readonly Lado[], peca = idDo(b, tipo, 'privada')): Posta | null {
   const perto = nota ?? ((lado: Lado, ao: number): number => -0.5 * aoCanto(k, lado, ao))
   for (const frente of [b.frenteDoVaso, FRENTE_MINIMA_DO_VASO]) {
     const p = encostar(k, peca, tipo, { frente, lado: b.ladoDoVaso, naoOlhaAPorta: true, firme: true, nota: perto, ...(lados === undefined ? {} : { lados }) })
@@ -321,8 +394,9 @@ function porVaso(k: Banheiro, b: BaseDoBanheiro, tipo: TipoMobilia, nota?: (lado
 }
 
 /** A pia (B-2): costas na parede, longe da parede do lado, 1 casa livre na frente. */
-function porPia(k: Banheiro, b: BaseDoBanheiro, tipo: TipoMobilia, nota?: (lado: Lado, ao: number) => number, lados?: readonly Lado[]): Posta | null {
-  return encostar(k, idDo(b, tipo, 'pia'), tipo, {
+function porPia(k: Banheiro, b: BaseDoBanheiro, tipo: TipoMobilia, nota?: (lado: Lado, ao: number) => number, lados?: readonly Lado[], peca = idDo(b, tipo, 'pia'), longe: ReturnType<typeof longeDoMictorio> = {}): Posta | null {
+  return encostar(k, peca, tipo, {
+    ...longe,
     frente: b.frenteDaPia,
     ladoDaParede: b.ladoDaPia,
     firme: true,
@@ -337,14 +411,29 @@ function montar(k: Banheiro, b: BaseDoBanheiro, ordem: OrdemDoBanho): Foco | nul
   let banho = ordem === 'antes' ? porBanho(k, b, t.banhos) : null
   if (ordem === 'antes' && banho === null) return null
   // No coletivo, a 1ª privada vai à parede mais comprida: a fila (B-10) cabe nela.
-  const vaso = porVaso(k, b, t.vaso, b.arrumacao === 'coletivo' ? (lado) => comprimentoDa(k, lado) : undefined)
+  const notaDoVaso = b.arrumacao === 'coletivo' ? (lado: Lado): number => comprimentoDa(k, lado) : undefined
+  // O de imagem leva o id da peça de antes (o vaso e a pia da variante); a baia tem as divisórias dela (L-10).
+  const idDoVaso = idDo(b, t.antes.vaso, 'privada')
+  const vaso = primeiroQueCabe(t.vasos, (tipo) => (tipo === BAIA ? porBaia(k, idDoVaso, notaDoVaso ?? semNota) : porVaso(k, b, tipo, notaDoVaso, undefined, idDoVaso)))
   if (vaso === null) return null
   // A pia noutra parede que a do vaso, de preferência (C: B30, B33; o pequeno também os põe frente a frente, B2).
-  const pia = porPia(k, b, t.pia, (lado) => (lado === vaso.lado ? -0.5 : 0))
+  const idDaPia = idDo(b, t.antes.pia, 'pia')
+  const pia = primeiroQueCabe(t.pias, (tipo) => porPia(k, b, tipo, (lado) => (lado === vaso.lado ? -0.5 : 0), undefined, idDaPia))
   if (pia === null) return null
   if (ordem === 'depois') banho = porBanho(k, b, t.banhos)
-  if (b.arrumacao === 'coletivo') emFila(k, b, t, vaso, pia, banho)
+  if (b.arrumacao === 'coletivo') emFila(k, b, vaso, pia, banho)
   return { vaso, pia, banho }
+}
+
+const semNota = (): number => 0
+
+/** O primeiro tipo, na ordem, que `por` consegue pôr. */
+function primeiroQueCabe(tipos: readonly TipoMobilia[], por: (tipo: TipoMobilia) => Posta | null): Posta | null {
+  for (const tipo of tipos) {
+    const p = por(tipo)
+    if (p !== null) return p
+  }
+  return null
 }
 
 /** Quantos de cada fila no coletivo (B12: 6 baias e 6 lavatórios em 46 casas). */
@@ -354,38 +443,30 @@ const naFila = (casas: number, porCasas: number, min: number, max: number): numb
  * B-10: as privadas em fila na parede da primeira, as pias na parede delas e os chuveiros na deles: cada fila só na
  * parede da primeira peça, a seguinte o mais perto da anterior (sem lugar, a fila para; nada de fila partida em 2 paredes).
  */
-function emFila(k: Banheiro, b: BaseDoBanheiro, t: ReturnType<typeof tiposDa>, vaso: Posta, pia: Posta, banho: Posta | null): void {
+function emFila(k: Banheiro, b: BaseDoBanheiro, vaso: Posta, pia: Posta, banho: Posta | null): void {
+  const cabe = (): boolean => postas(k) < k.alvo
   const fila = (primeira: Posta, quantas: number, por: (nota: (lado: Lado, ao: number) => number, lados: readonly Lado[]) => Posta | null): void => {
     let ultima = primeira
-    for (let i = 1; i < quantas && postas(k) < k.alvo; i += 1) {
+    for (let i = 1; i < quantas && cabe(); i += 1) {
       const ref = ultima
       const proxima = por((_lado, ao) => -Math.abs(ao - ref.ao), [ref.lado])
       if (proxima === null) return
       ultima = proxima
     }
   }
-  fila(vaso, naFila(b.casas, 8, 2, 4), (nota, lados) => porVaso(k, b, t.vaso, nota, lados))
-  fila(pia, naFila(b.casas, 12, 1, 3), (nota, lados) => porPia(k, b, t.pia, nota, lados))
-  if (banho !== null && t.banhos[0] === 'chuveiroColetivo')
+  const tipoDoVaso = vaso.col.tipo
+  // L-9: o banco de 4 furos já é a fila; L-10: as baias emendadas.
+  if (tipoDoVaso === BAIA) filaDeBaias(k, vaso.col.peca, vaso, naFila(b.casas, 8, 2, 4), cabe)
+  else if (tipoDoVaso !== LATRINA_DE_BANCO) fila(vaso, naFila(b.casas, 8, 2, 4), (nota, lados) => porVaso(k, b, tipoDoVaso, nota, lados, vaso.col.peca))
+  // L-11: o mictório numa parede só dele, antes da fila das pias (depois dela, 2 de 134), que fica a 1 casa dele.
+  const mictorio = b.comImagem && b.epoca === 'moderno' && cabe() ? porMictorio(k, idDo(b, 'mictorioDeCalha', 'mictorio')) : null
+  fila(pia, naFila(b.casas, 12, 1, 3), (nota, lados) => porPia(k, b, pia.col.tipo, nota, lados, pia.col.peca, longeDoMictorio(mictorio)))
+  if (banho !== null && banho.col.tipo === 'chuveiroColetivo')
     fila(banho, naFila(b.casas, 8, 2, 4), (nota, lados) => encostar(k, idDo(b, 'chuveiroColetivo', 'banho'), 'chuveiroColetivo', { frente: b.entrada, nota, lados }))
 }
 
-/** Uma peça de completar: o tipo e como ela entra. */
-interface Extra {
-  readonly tipo: TipoMobilia
-  /** Colada no vaso, na pia ou no banho (a ponta da mesma parede). */
-  readonly colada?: 'vaso' | 'pia' | 'banho'
-  /** Junto (a até `JUNTO`) do banho, ou do banho e da pia. */
-  readonly junto?: 'banho' | 'banhoOuPia'
-  readonly ate?: number
-  readonly canto?: boolean
-  readonly frente: number
-  readonly repete?: boolean
-  /** Só a partir desta riqueza. */
-  readonly rico?: boolean
-  /** Só sem a tina (o balde da tina fica nela, B-11). */
-  readonly semBanho?: boolean
-}
+/** Uma peça de completar: o tipo e como ela entra (desde a 3ª volta, em `lote2DoBanheiro.ts`, com a bacia e o lance). */
+type Extra = ExtraDoBanheiro
 
 /**
  * O que completa cada arrumação até o alvo (banheiro.md §3): na A, o balde colado na tina, o banquinho e o braseiro
@@ -426,7 +507,7 @@ const PECAS_DO_FOCO = 3
 const VOLTAS_DO_EXTRA = 3
 
 /** O tapete e o box da suíte (B39), depois as peças de completar até o alvo da régua, uma de cada por volta. */
-function completar(k: Banheiro, b: BaseDoBanheiro, foco: Foco): void {
+function completar(k: Banheiro, b: BaseDoBanheiro, foco: Foco, aquecedor: Posta | null): void {
   const { vaso, pia, banho } = foco
   if (banho !== null && b.op.tapete !== false && b.arrumacao !== 'coletivo' && b.arrumacao !== 'tinaELatrina') tapeteNaFrente(k, idDo(b, 'tapeteDeBanheiro', 'tapete'), 'tapeteDeBanheiro', banho)
   const segundo =
@@ -435,7 +516,7 @@ function completar(k: Banheiro, b: BaseDoBanheiro, foco: Foco): void {
       : null
   const banhos = [banho, segundo].filter((p): p is Posta => p !== null)
   const ref = (qual: 'vaso' | 'pia' | 'banho'): Posta | null => (qual === 'vaso' ? vaso : qual === 'pia' ? pia : (banhos[0] ?? null))
-  const extras = extrasDa(b)
+  const extras = b.comImagem ? extrasComImagem(b, extrasDa(b), b.lote) : extrasDa(b)
   for (let v = 0; v < VOLTAS_DO_EXTRA; v += 1) {
     let pos = 0
     for (const e of extras) {
@@ -444,19 +525,23 @@ function completar(k: Banheiro, b: BaseDoBanheiro, foco: Foco): void {
       const id = idDo(b, e.tipo)
       let feita: Posta | null = null
       if (e.colada !== undefined) {
-        const r = ref(e.colada)
+        // L-6, L-7: a bacia na pia, senão no banho.
+        const refs = e.colada === 'piaOuBanho' ? [pia, banhos[0] ?? null] : [ref(e.colada)]
         // O papel e o bidê ficam além da folga do lado do vaso (B-1); o resto colado.
-        if (r !== null) feita = colarAoLado(k, id, e.tipo, r, e.colada === 'vaso' ? b.ladoDoVaso + COLA : COLA, e.frente)
+        for (const r of refs) if (r !== null && feita === null) feita = colarAoLado(k, id, e.tipo, r, e.colada === 'vaso' ? b.ladoDoVaso + COLA : COLA, e.frente)
       } else {
-        const de = e.junto === 'banho' ? banhos : e.junto === 'banhoOuPia' ? [...banhos, pia] : []
+        const de = e.junto === 'banho' ? banhos : e.junto === 'banhoOuPia' ? [...banhos, pia] : e.junto === 'pia' ? [pia] : []
         if (e.junto !== undefined && de.length === 0) continue
         feita = encostar(k, id, e.tipo, {
           frente: e.frente,
           ...(e.canto === true ? { canto: true } : {}),
           ...(e.junto === undefined ? {} : { junto: { de: de.map((p) => p.ret), ate: e.ate ?? TOALHA_DO_BANHO } }),
+          ...longeDoAquecedor(e.tipo, aquecedor),
         })
       }
       if (feita !== null) pos += 1
+      // L-12: o 2º lance de sauna emendado no 1º, na mesma parede.
+      if (feita !== null && e.emenda !== undefined && postas(k) < k.alvo && emendar(k, idDo(b, e.emenda), e.emenda, feita, e.frente) !== null) pos += 1
     }
     if (pos === 0) return
   }

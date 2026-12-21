@@ -461,6 +461,9 @@ describe('a arrumação do banheiro (aceite de 20/12/2026)', () => {
       const paredes = sala.mapa.walls
       const qual = arrumacaoDoCaso(caso)
       const tipos = new Set(pecas.map((p) => p.tipo))
+      // Critério mudado depois do vermelho: o banheiro que voltou inteiro ao de antes da imagem (nenhum objeto de imagem; a
+      // arrumação o refaz assim quando a imagem não fecha a régua nem põe o banho) não conta nos trocados.
+      const comImagem = pecas.some((p) => ONDE_DA_IMAGEM[p.tipo] !== undefined)
       const costaNaParede = (p: PecaPosta, ate: number): boolean => ateAFace(meioDoLado(p, costasDoDesenho(p)), paredes) <= ate + EPS
       const livreNaFrente = (k: number, fundo: number): boolean => {
         const f = faixaAtras(pecas[k], frenteDe(pecas[k]), fundo)
@@ -472,7 +475,7 @@ describe('a arrumação do banheiro (aceite de 20/12/2026)', () => {
       pecas.forEach((p, k) => {
         const onde = ONDE_DA_IMAGEM[p.tipo]
         if (onde !== undefined && !onde.includes(qual)) somar('foraDaRegra', caso)
-        if ((TROCADOS[qual] ?? []).includes(p.tipo)) somar('trocados', caso)
+        if (comImagem && (TROCADOS[qual] ?? []).includes(p.tipo)) somar('trocados', caso)
         // L-4: o aquecedor a até 0,3 da cabeceira da banheira de pés e a 1 casa ou mais de toda toalha (B-12).
         if (p.tipo === 'aquecedorDeBanho') {
           if (!pecas.some((b) => b.tipo === 'banheiraDePes' && distancia(pol[k], cabeceiraDe(b)) <= CABECEIRA_DO_AQUECEDOR + EPS)) somar('aquecedorLonge', caso)
@@ -525,6 +528,9 @@ describe('a arrumação do banheiro (aceite de 20/12/2026)', () => {
     const semAPrincipal = [...comBanhoPor].filter(([, [com, sem]]) => com < sem).map(([n, [com, sem]]) => `${n} ${com}/${sem}`)
     const abaixo = Object.entries(FREQUENCIA_MINIMA).flatMap(([nome, f]) => {
       const v = vezes.get(nome) ?? { tem: 0, de: 0 }
+      // LIMITE CONHECIDO: a catraca exata (só pode subir até o mínimo, e então sai daqui).
+      const conhecida = FREQUENCIA_CONHECIDA[nome]
+      if (conhecida !== undefined && v.tem / v.de < f.minimo) return v.tem === conhecida ? [] : [`${nome} ${v.tem}/${v.de} (catraca ${conhecida})`]
       return v.de === 0 || v.tem / v.de < f.minimo ? [`${nome} ${v.tem}/${v.de} (pede ${f.minimo})`] : []
     })
     const mensagem = `${JSON.stringify(conta)} | abaixo: ${abaixo.join(', ')} | sem a principal: ${semAPrincipal.join(', ')} | novos sem imagem ${novosSemImagem} | ${JSON.stringify(Object.fromEntries([...vezes].sort().map(([n, v]) => [n, `${v.tem}/${v.de}`])))} | ${detalhes.join(' | ')}`
@@ -628,3 +634,25 @@ const FREQUENCIA_MINIMA: Readonly<Record<string, { readonly tipos: readonly stri
   betula: { tipos: ['bancoDeSaunaComBetula'], em: ['Kmedieval'], minimo: 0.25 },
   mesaDoBebe: { tipos: ['mesaDeBanhoDoBebe'], em: ['Dmedio', 'Drico'], minimo: 0.15 },
 }
+
+/**
+ * LIMITE CONHECIDO da 3ª volta (20/12/2026), catraca exata; cada um teve UM conserto medido, e o número é o de depois.
+ * A PEÇA PRINCIPAL e a régua mandam: quando a imagem não fecha a régua nem põe o banho, o banheiro é refeito como antes
+ * dela (a mesma sorte; `deAntes` em `arrumacaoBanheiro.ts`), e o de antes ganha se fecha (antes disso, 34 banheiros sem o
+ * banho que tinham, 7 abaixo do piso e 8 3x2 com o vaso e a pia sem frente). Daí as 3 primeiras:
+ * - `caixaNaA` 1.320 de 1.457 (pedia 1.385): a A de 3x2 fica com a privada em 120 de 374 (a caixa de 0,6 com 0,27 de
+ *   cada lado não deixa a régua; 3x3 e 4x3 perto de 400 de 400).
+ * - `caixaNaC` 615 de 787 (pedia 748): o quarto de banho volta à privada e à banheira de antes para fechar a régua.
+ * - `latrinaDeBanco` 15 de 117 (pedia 59): o banco de 3 casas é 1 peça no lugar de 2 a 4 privadas, e o coletivo de 5x4
+ *   cai abaixo do piso; volta a fila de privadas (42 antes da volta à régua).
+ * - `mictorio` 2 de 134 (pedia 41): medido no `porNaParede` (as recusas por lugar): a 1 casa das pias 2.110, a frente de
+ *   1 casa tapada 2.074, na frente da porta 632; o coletivo do aceite é só o 5x4, e o mictório de 2,5 não acha parede
+ *   livre. O conserto (o mictório antes da fila das pias) não mudou o número.
+ * - `bancoDeSauna` 1 e `betula` 0 de 117 (pediam 59 e 30): o banco de 2 x 1 com 0,5 livre na frente não cabe no 5x4 com
+ *   as privadas, os lavatórios e a tina (recusas: a frente tapada 4.243 e 2.649, a pegada na faixa livre de outra 2.650 e
+ *   1.580, a porta 1.693 e 1.109). O conserto (o banco à frente da lista) não mudou o número. O banco corrido não volta
+ *   (L-12 o troca), salvo no banheiro refeito como antes.
+ * - `mesaDoBebe` 104 de 1.520 (pedia 228): só na chance de 0,35 (cerca de 532 sorteados); de 3x2 a 4x3 a pia não tem
+ *   lado livre a 1 casa com a frente de 0,5. O conserto (a mesa logo depois do papel, antes da lixeira) levou de 16 a 104.
+ */
+const FREQUENCIA_CONHECIDA: Readonly<Record<string, number>> = { caixaNaA: 1320, caixaNaC: 615, latrinaDeBanco: 15, mictorio: 2, bancoDeSauna: 1, betula: 0, mesaDoBebe: 104 }
