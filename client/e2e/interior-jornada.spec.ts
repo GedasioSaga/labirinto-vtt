@@ -250,6 +250,36 @@ test('Interior pronto: o Quarto Moderno e Médio usa os objetos de imagem do qua
   test.info().annotations.push({ type: 'objetos de imagem', description: tipos.filter((t) => DE_IMAGEM_DO_QUARTO.has(t)).join(', ') })
 })
 
+/** Os estrados do quarto (polimento B, 21/12/2026, L-17 e L-18 de `quarto.md`, `comEstrados` em `lote2DoQuarto.ts`). */
+const ESTRADOS: ReadonlySet<string> = new Set(['estradoDeDossel', 'estradoDeDosselGrande'])
+
+// O ESTRADO SOB A CAMA (polimento B, 21/12/2026): na casa de 6x5, Época Medieval e Riqueza Rico, o clique no Quarto dá a
+// arrumação B (o dossel), e a cama de dossel ou de casal sai em cima do estrado dela: o meio da cama dentro da pegada do
+// estrado, o mesmo giro.
+test('Interior pronto: o Quarto Medieval e Rico põe o estrado sob a cama de dossel', async ({ page }) => {
+  test.setTimeout(240_000)
+  page.setDefaultTimeout(15_000)
+  page.setDefaultNavigationTimeout(180_000)
+  await abrirAventuraDeMentira(page, disco(), AVENTURA, 'INT009')
+  await pickTool(page, 'Selecionar')
+  await abrirACasa(page, CASA_1)
+  await page.getByRole('button', { name: 'Mobiliar', exact: true }).click()
+  await page.getByRole('radiogroup', { name: 'Época', exact: true }).getByRole('radio', { name: 'Medieval', exact: true }).click()
+  await page.getByRole('radiogroup', { name: 'Riqueza', exact: true }).getByRole('radio', { name: 'Rico', exact: true }).click()
+  await page.getByRole('radio', { name: 'Quarto', exact: true }).click()
+  await expect.poll(async () => (await moveis(page)).filter((m) => naCasa(m, CASA_1)).length).toBeGreaterThan(0)
+  const postos = (await moveis(page)).filter((m) => naCasa(m, CASA_1))
+  const cama = confereQuarto(postos, CASA_1)
+  const tipos = postos.map((m) => m.tipo)
+  const estrado = postos.find((m) => ESTRADOS.has(m.tipo))
+  expect(estrado, `sem estrado: ${tipos.join(', ')}`).toBeDefined()
+  if (estrado === undefined) throw new Error('sem estrado')
+  const k = caixa(estrado)
+  expect(cama.x > k.x1 && cama.x < k.x2 && cama.y > k.y1 && cama.y < k.y2, `a ${cama.tipo} não está sobre o ${estrado.tipo}: ${JSON.stringify({ cama, estrado })}`).toBe(true)
+  expect(estrado.giro, 'o estrado e a cama com giros diferentes').toBe(cama.giro)
+  test.info().annotations.push({ type: 'estrado', description: `${estrado.tipo} sob a ${cama.tipo}` })
+})
+
 /** Os objetos de imagem da cozinha que a arrumação usa (3ª volta, 20/12/2026, `regras/interior/lote2DaCozinha.ts`). */
 const DE_IMAGEM_DA_COZINHA: ReadonlySet<string> = new Set(['fogaoAGas', 'bancadaModular', 'bancadaModularB', 'barraDePanelas', 'cadeiraDeBebe'])
 
