@@ -15,7 +15,7 @@ import { exigirFormatoConhecido, FORMATO_CONHECIDO } from './formatoDosArquivos'
  * número e grava por cima sem os campos novos.
  */
 
-/** O formato que esta versão do app conhece. 1 = nível, margem, parada e anel da água; alavanca ligada a uma água. 2 = a chuva de fogo do Ambiente. 3 = a sala que inunda. 4 = o gás pintado. 5 = os rastros. 6 = a automação dos acionáveis (a lista e o gás desligado). */
+/** O formato que esta versão do app conhece. 1 = nível, margem, parada e anel da água; alavanca ligada a uma água. 2 = a chuva de fogo do Ambiente. 3 = a sala que inunda. 4 = o gás pintado. 5 = os rastros. 6 = a automação dos acionáveis (a lista e o gás desligado). 7 = o ralo que suga o gás. */
 export const VERSAO_DO_FORMATO_DO_MAPA = FORMATO_CONHECIDO.mapa
 
 export const AVISO_DE_FORMATO_NOVO =
@@ -57,8 +57,17 @@ function usaCampoDoFormato6(map: Pick<MapData, 'props' | 'pins' | 'gas'>): boole
   return comLista || (map.gas?.gases ?? []).some((g) => g.desligado === true)
 }
 
+/**
+ * O mapa usa campo do formato 7 (o ralo que suga o gás, 21/12/2026)? O ralo da peça (`Prop.ralo`). O app de antes
+ * leria o mapa e gravaria por cima sem o ralo, sem aviso; com o 7 ele abre só para leitura e avisa.
+ */
+function usaCampoDoFormato7(map: Pick<MapData, 'props'>): boolean {
+  return map.props.some((p) => p.ralo !== undefined)
+}
+
 /** O menor formato que guarda tudo o que o mapa usa; `null` = nenhum campo novo (o mapa de antes). */
 function formatoQueOMapaUsa(map: Pick<MapData, 'aguas' | 'pins' | 'props' | 'ambiente' | 'gas' | 'rastros'>): number | null {
+  if (usaCampoDoFormato7(map)) return 7
   if (usaCampoDoFormato6(map)) return 6
   if (usaCampoDoFormato5(map)) return 5
   if (usaCampoDoFormato4(map)) return 4

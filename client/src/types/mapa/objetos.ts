@@ -138,6 +138,25 @@ export interface AlarmeDoObjeto {
   desligado?: true
 }
 
+/**
+ * "O RALO QUE SUGA O GÁS" (21/12/2026, `regras/ralo.ts`; plano `docs/planos/ralo-que-suga/PLANO.md`): o ralo ligado
+ * esconde o gás pintado em volta dele, sem apagar o dado (o gás que vale é derivado, `gasSugado`). Só do mestre: o
+ * recorte do jogador nunca leva o campo (`lib/nevoa/pecasParaJogador.ts` é lista branca); ela só deixa de receber as
+ * casas sugadas. Ausente = o ralo de antes, que não faz nada.
+ */
+export interface RaloDoObjeto {
+  /** "Este ralo suga gás": liga/desliga sem apagar. Desligado, nem a lista o liga. */
+  ligado: boolean
+  /** Sugando agora (pela ficha ou pela lista "Ao acionar"). Ausente = parado. */
+  sugando?: true
+  /** Até onde suga, em casas da grade do gás (`RALO_ALCANCE`). */
+  alcance: number
+  /** `'todos'` (os gases no alcance) ou o id de um gás da cena. */
+  gas: string
+  /** Só as casas da sala do ralo (a parede segura). */
+  paraNaParede: boolean
+}
+
 /** As especialidades do canhão que atira (`regras/canhao.ts`, `MODELOS_DO_CANHAO`). */
 export type ModeloDoCanhao = 'muralha' | 'morteiro' | 'orgao' | 'antiaereo' | 'jato' | 'gigante'
 
@@ -184,6 +203,8 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
   alarme?: AlarmeDoObjeto
   /** Ideia 18: a peça é um canhão que atira (`CanhaoDoObjeto`). Ausente = só enfeite. */
   canhao?: CanhaoDoObjeto
+  /** 21/12/2026: o ralo que suga o gás (`RaloDoObjeto`). Só no ralo de masmorra; ausente = não suga. */
+  ralo?: RaloDoObjeto
   /**
    * "Corta a água" da comporta (`CorteDaAgua`). Só na comporta. A comporta nova nasce com ele ligado; ausente =
    * desligado (a comporta de antes de 14/12/2026 não mexe na água, então mapa antigo abre igual).
