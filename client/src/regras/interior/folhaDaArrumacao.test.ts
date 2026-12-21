@@ -237,12 +237,25 @@ function corDaAdega(p: PecaPosta): Cor {
   return cor(p)
 }
 
-/** A cor na oficina: a forja, a bigorna, a banca e o carro se destacam; o resto como nas outras folhas. */
+/**
+ * A cor na oficina: a forja, a bigorna, a banca e o carro se destacam; o resto como nas outras folhas. Desde a 3ª volta
+ * (21/12/2026): as bancas de carpinteiro em azul, como a banca; os painéis e o suporte de tenazes (de parede) em magenta;
+ * o torno e a furadeira em verde-água; a morsa, o carrinho e o guincho em amarelo; o escaninho, as tábuas e os pneus em
+ * marrom.
+ */
+const DE_PAREDE_DA_OFICINA: ReadonlySet<string> = new Set(['painelDeFerreiro', 'painelDeCarpinteiro', 'suporteDeTenazes'])
+const MAQUINAS_DA_OFICINA: ReadonlySet<string> = new Set(['tornoDeVolante', 'furadeiraDeColuna'])
+const SOLTOS_DA_OFICINA: ReadonlySet<string> = new Set(['morsaDePoste', 'carrinhoDeFerramentas', 'guinchoDeMotor'])
+const ESTOQUE_DA_OFICINA: ReadonlySet<string> = new Set(['escaninhoDeBarras', 'tabuasEncostadas', 'estanteDePneus', 'pilhaDePneus'])
 function corDaOficina(p: PecaPosta): Cor {
   if (p.tipo === 'fornalha' || p.tipo === 'fole') return [232, 135, 50]
   if (p.tipo === 'bigorna') return [140, 40, 40]
-  if (p.tipo === 'bancadaDeFerramentas') return [60, 110, 200]
+  if (p.tipo === 'bancadaDeFerramentas' || p.tipo === 'bancaDeCarpinteiro' || p.tipo === 'bancaDeCarpinteiroB') return [60, 110, 200]
   if (CARROS_DA_FOLHA.has(p.tipo)) return [150, 90, 175]
+  if (DE_PAREDE_DA_OFICINA.has(p.tipo)) return [200, 60, 160]
+  if (MAQUINAS_DA_OFICINA.has(p.tipo)) return [40, 165, 150]
+  if (SOLTOS_DA_OFICINA.has(p.tipo)) return [230, 200, 60]
+  if (ESTOQUE_DA_OFICINA.has(p.tipo)) return [150, 100, 60]
   return cor(p)
 }
 
@@ -513,7 +526,7 @@ it.skipIf(typeof PEDIDO_DA_OFICINA !== 'string')('grava a folha do diagnóstico 
   const largura = SALAS_DA_OFICINA.reduce((s, [w]) => s + larguraDaColuna(w), 0) + MARGEM
   const alturaDaLinha = TITULO + 12 * PX + LEGENDA + MARGEM
   const t = novaTela(largura, LINHAS_DA_OFICINA.length * alturaDaLinha + 2 * MARGEM + 20, FUNDO)
-  escrever(t, `OFICINA SEMENTE ${SEMENTE} - PORTA VERMELHA - FORJA E FOLE LARANJA - BIGORNA VINHO - BANCA AZUL - CARRO ROXO - TRACO PRETO = COSTAS`, MARGEM, MARGEM, 2, TEXTO)
+  escrever(t, `OFICINA SEMENTE ${SEMENTE} - PORTA VERMELHA - FORJA E FOLE LARANJA - BIGORNA VINHO - BANCA AZUL - CARRO ROXO - PAINEL MAGENTA - MAQUINA VERDE - MORSA CARRINHO AMARELO - ESTOQUE MARROM - TRACO PRETO = COSTAS`, MARGEM, MARGEM, 2, TEXTO)
   LINHAS_DA_OFICINA.forEach((l, i) => {
     const oy = 2 * MARGEM + 20 + i * alturaDaLinha
     escrever(t, l.titulo, MARGEM, oy, 2, TEXTO)
