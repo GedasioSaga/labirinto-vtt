@@ -294,6 +294,14 @@ function doOutroLadoDaPorta(g: GradeDaSala, a: Caixa, b: Caixa, costasA: Lado, c
 
 const BANHOS = new Set<string>(['banheira', 'tinaDeMadeira', 'banheiraModerna'])
 
+/**
+ * A peça que é da linha do fogo sem ser bancada nem fogo do modelo: a caixa de lenha colada ao fogão a lenha, do lado da
+ * fornalha (L-5 da 3ª volta da cozinha, `lote2DaCozinha.ts`), como o forno e o caldeirão `junto` dele. Liga a linha, não
+ * conta como bancada. Sem ela (20/12/2026), a D pobre da 4x13 da semente 65 (armário, armário, caixa, fogão, pia, armário,
+ * armário, de 0,07 em 0,07 casa na mesma parede) contava 2 linhas, e as cozinhas em linha caíram de 138 para 137 de 139.
+ */
+const DA_LINHA_DO_FOGO = new Set<string>(['caixaDeLenha'])
+
 function medirEncostado(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Arranjo, m: Encostado, comuns: boolean): void {
   const g = gradeDaSala(sala.mapa, sala.salaId)
   if (g === null) return
@@ -337,6 +345,7 @@ function medirEncostado(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Ar
   // A cozinha: as peças de trabalho de parede (fogo e bancada que não ficam no meio), as que estão rentes à parede.
   const deParede = arranjo.pecas.map((_, k) => k).filter((k) => {
     const pk = donos[k].peca
+    if (DA_LINHA_DO_FOGO.has(arranjo.pecas[k].tipo)) return true
     return pk !== undefined && (pk.papel === 'bancada' || pk.papel === 'fogo') && pk.onde.em !== 'meio'
   })
   const bancadas = deParede.filter((k) => donos[k].peca?.papel === 'bancada')
@@ -504,6 +513,7 @@ describe('arranjo dos interiores (I1 e I2, os 15 modelos com os anexos do P4b)',
     // cozinha que falta (a pobre da sala de 20x13, semente 41) é a zona da porta da sala grande repetida, de 5 casas de
     // largura, com a porta no meio da única parede de verdade: nenhum lugar do fogão deixa 2 casas para a mesa de corte,
     // e ela vai à divisa. A linha que pula a porta conta como linha (a bancada do outro lado da porta, na mesma parede).
+    // A caixa de lenha colada ao fogão liga a linha (`DA_LINHA_DO_FOGO`, 20/12/2026): 137 de 139 sem ela, 138 com ela.
     expect(enc.tapetesSoltos, `tapetes sem móvel em cima (de ${enc.tapetes}): ${foraDoLugar.join(' | ')}`).toBe(0)
     expect(enc.tapetes).toBeGreaterThan(200)
     expect(enc.camasSosNaParede / enc.camasSos, foraDoLugar.join(' | ')).toBeGreaterThanOrEqual(0.9)
