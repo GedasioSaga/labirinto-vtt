@@ -62,6 +62,7 @@ Rode todos de PowerShell. Os caminhos partem da raiz do repo.
   O histórico dos pedidos (`docs/arquivo/PEDIDOS-2026.md`, cerca de 880 KB) também: use `rg` nele, não leitura inteira.
 - **A mesma regra existe no mestre e no jogador.** Mexer num lado e não no outro faz o app e o site divergirem. A Fase 2 juntou as cópias conhecidas em `client/src/regras/` (o `CLAUDE.md` de lá diz quem chama cada uma); a que sobrou está anotada no `CLAUDE.md` de `client/src/net`.
 - **Tela sem rede**: `components/` e `screens/` não importam `net/` (muro `tela-sem-rede` da guarda). O valor vem da fachada do assunto em `client/src/servicos/`, e o tipo, de `client/src/tipos/rede.ts`.
+- **Sala não é só região.** O dono faz casas e cômodos só com paredes, às vezes com textura por área (nos mapas dele, tijolo marca cômodo e lajota marca chão ou corredor). Ao listar ou nomear salas de um mapa dele, conte também os espaços fechados por paredes e não trate toda textura de área como corredor. Dúvida: mostre um print e pergunte (decisão do dono, 21/12/2026).
 - **Código compartilhado**: `components/batalha/` e `lib/batalha/` também entram no site do Lobby (`lobby-site/telas/treino`, `telas/luta`). Mudança ali muda o site.
 - **Janelas extras** (batalha, sons, prelúdio, visão de jogador): só mostram o espelho. Ação aplicada fora da `main` não vale.
 
