@@ -79,8 +79,17 @@
   }
 }
 
-/* Movimento reduzido: fica só a cor, parada. */
+/* Movimento reduzido: fica só a cor, parada. A cor acende e apaga na hora, sem o fade de 0,4 e 0,6 s. */
 @media (prefers-reduced-motion: reduce) {
+  .pp-corpo__verde,
+  .pp-corpo__beira,
+  .pp-corpo__borda,
+  .pp-corpo__verde[data-acesa],
+  .pp-corpo__beira[data-acesa],
+  .pp-corpo__borda[data-acesa] {
+    transition: none;
+  }
+
   .pp-corpo__borda[data-acesa] .pp-corpo__batida {
     animation: none;
     opacity: 0.8;
