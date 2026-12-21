@@ -15,6 +15,7 @@ import type { Token } from '../types/map'
 import type { GasPintado } from '../types/mapa/gas'
 import { DANO_DO_GAS, entrouNoGas, respostaDoGas, textoDaPergunta } from '../regras/gas'
 import { limitarNaFaixa } from '../regras/faixa'
+import { gasSugado } from '../regras/ralo'
 import { condicaoDaFabrica } from '../lib/condicoes/fabrica'
 import { porCondicaoNaFicha } from '../lib/prazoDaCondicao'
 import { ehFichaDeJogador } from '../components/vida/soltarJeito'
@@ -84,8 +85,9 @@ export function VigiaDoGas() {
           const anterior = deAntes.get(ficha.id)
           if (anterior === undefined || (anterior.x === ficha.x && anterior.y === ficha.y && anterior.piso === ficha.piso)) continue
           if (!ehFichaDeJogador(ficha)) continue
-          // Quem atravessa também: uma pergunta por gás do caminho.
-          for (const gas of entrouNoGas(anterior, ficha, map.gas, ficha.piso ?? 0)) perguntar(ficha, gas, map.id)
+          // Quem atravessa também: uma pergunta por gás do caminho. Só o gás que vale: a casa que um ralo
+          // suga não pergunta (`regras/ralo.ts`).
+          for (const gas of entrouNoGas(anterior, ficha, gasSugado(map.gas, map.props, map.regions), ficha.piso ?? 0)) perguntar(ficha, gas, map.id)
         }
       }),
     [],

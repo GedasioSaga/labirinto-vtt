@@ -4,7 +4,8 @@
  * escolhido; sem ralo sugando, o mesmo objeto.
  */
 import { describe, expect, it } from 'vitest'
-import type { MapData, Prop, Region } from '../types/map'
+import type { MapData, Prop, Region, Token } from '../types/map'
+import { filterMapForPlayer } from '../lib/fogFilter'
 import type { GasDaCena } from '../types/mapa/gas'
 import { comPincelada, gasEm, type Casa } from './gas'
 import { comRaloSugando, gasSugado, lerRaloDoArquivo, raloPadrao, RALO_ALCANCE } from './ralo'
@@ -117,6 +118,21 @@ describe('O ralo que suga o gás', () => {
     expect(comRaloSugando(ligado, 'ralo-1', false).props[0]?.ralo?.sugando).toBeUndefined()
     // Peça que sumiu: o mesmo mapa.
     expect(comRaloSugando(mapa, 'outro', true)).toBe(mapa)
+  })
+
+  it('o recorte da jogadora perde as mesmas casas que o mestre, mesmo com o ralo dentro da zona oculta', () => {
+    const gas = gasDoEsgoto()
+    const props = [ralo({ alcance: 3 })]
+    const ana: Token = { id: 'ana', characterId: null, name: 'Ana', x: 125, y: 125, size: 1, image: null }
+    // A zona oculta cobre só a casa do ralo: o mapa cortado da jogadora não tem a peça.
+    const zona = { id: 'z', name: 'Breu', revealed: false, points: [{ x: 200, y: 200 }, { x: 250, y: 200 }, { x: 250, y: 250 }, { x: 200, y: 250 }] }
+    const mapa: MapData = { ...createEmptyMap('m', 'Esgoto', 40, 20, CASA), tokens: [ana], regions: SALAS, props, gas, concealZones: [zona] }
+    const doMestre = gasSugado(gas, props, SALAS)
+    const recebido = filterMapForPlayer(mapa, 'p1', { p1: ['ana'] }, 300).map.gas
+    // Ela vê a fileira e o roxo perto dela: a casa 0 tem gás, as do alcance não, igual ao mestre.
+    expect(cor(recebido, 0, 4)).toBe(VERDE)
+    for (const [x, y] of [[0, 4], [1, 4], [2, 4], [3, 4], [5, 5]] as const) expect(cor(recebido, x, y), `a casa ${x},${y}`).toBe(cor(doMestre, x, y))
+    expect(JSON.stringify(recebido)).not.toContain('ralo')
   })
 
   it('a leitura do arquivo: o torto sai e os números voltam à faixa', () => {

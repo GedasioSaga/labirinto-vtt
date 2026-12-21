@@ -1,6 +1,8 @@
 import type { Graphics, Renderer, Ticker } from 'pixi.js'
 import type { RegionPoint } from '../types/map'
+import type { GasDaCena } from '../types/mapa/gas'
 import { casasDoPincel, quantasCasas, type Casa } from '../regras/gas'
+import { gasSugado } from '../regras/ralo'
 import { useMapStore } from '../stores/mapStore'
 import { useFerramentaDoGas } from '../stores/ferramentaDoGas'
 import { criarPerigosDasSalas, malhasDoGas } from './gasDoPerigo'
@@ -50,10 +52,17 @@ export function criarGasNoEditor(dep: DependenciasDoGasNoEditor): GasNoEditor {
   perigos.camada.label = 'gasPintadoDoMapa'
   let pincelada: { apagar: boolean; casas: Map<string, Casa>; ultimo: RegionPoint } | null = null
 
+  /** O que foi desenhado por último: o gás que vale (pela referência), o piso e a grade. */
+  let pintado: { gas: GasDaCena | undefined; piso: number; grid: number } | null = null
+
   function repintar(): void {
     const { map, pisoAtivo } = useMapStore.getState()
-    perigos.desenhar({ areas: [], malhas: malhasDoGas(map.gas, pisoAtivo), grid: map.grid, animar: true })
-    const gas = map.gas
+    // O RALO QUE SUGA (21/12/2026, `regras/ralo.ts`): desenha e conta só o gás que vale. A conta devolve o mesmo
+    // objeto enquanto o gás e os ralos que sugam não mudam: arrastar outra peça não repinta.
+    const gas = gasSugado(map.gas, map.props, map.regions)
+    if (pintado !== null && pintado.gas === gas && pintado.piso === pisoAtivo && pintado.grid === map.grid) return
+    pintado = { gas, piso: pisoAtivo, grid: map.grid }
+    perigos.desenhar({ areas: [], malhas: malhasDoGas(gas, pisoAtivo), grid: map.grid, animar: true })
     dep.aoMudar?.(gas === undefined ? 0 : gas.gases.reduce((n, g) => n + quantasCasas(gas, g, pisoAtivo), 0))
   }
 
@@ -90,7 +99,8 @@ export function criarGasNoEditor(dep: DependenciasDoGasNoEditor): GasNoEditor {
   }
 
   const soltarAssinatura = useMapStore.subscribe((estado, antes) => {
-    if (estado.map.gas !== antes.map.gas || estado.pisoAtivo !== antes.pisoAtivo || estado.map.grid !== antes.map.grid) repintar()
+    const mudou = estado.map.gas !== antes.map.gas || estado.map.props !== antes.map.props || estado.map.regions !== antes.map.regions
+    if (mudou || estado.pisoAtivo !== antes.pisoAtivo || estado.map.grid !== antes.map.grid) repintar()
   })
   repintar()
 

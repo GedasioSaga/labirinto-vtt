@@ -96,8 +96,17 @@ interface Lembrado {
   gas: GasDaCena | undefined
 }
 
-/** A conta já feita, pela referência do gás e dos objetos (o redesenho e o recorte perguntam muitas vezes). */
-const memoria = new WeakMap<GasDaCena, WeakMap<readonly Prop[], Lembrado>>()
+/**
+ * A conta já feita, pela referência do gás e pela ASSINATURA dos ralos que sugam (não pela lista de objetos: arrastar
+ * outra peça não refaz a conta nem o desenho). O redesenho, a pergunta e o recorte de cada jogadora perguntam muito.
+ */
+const memoria = new WeakMap<GasDaCena, Map<string, Lembrado>>()
+/** Quantas assinaturas por gás ficam lembradas (o ralo arrastado gera uma por quadro). */
+const LEMBRADOS_POR_GAS = 8
+
+function assinaturaDosRalos(ralos: readonly RaloQueSuga[]): string {
+  return ralos.map((r) => `${r.id}|${r.x}|${r.y}|${r.piso ?? 0}|${r.ralo.alcance}|${r.ralo.gas}|${r.ralo.paraNaParede}`).join(';')
+}
 
 /**
  * O GÁS QUE VALE: o gás pintado menos as casas que os ralos sugando escondem. Para cada ralo, no piso dele, saem as
@@ -109,12 +118,15 @@ const memoria = new WeakMap<GasDaCena, WeakMap<readonly Prop[], Lembrado>>()
  */
 export function gasSugado(gas: GasDaCena | undefined, props: readonly Prop[], regioes?: readonly Region[]): GasDaCena | undefined {
   if (gas === undefined) return undefined
-  const lembrados = memoria.get(gas) ?? new WeakMap<readonly Prop[], Lembrado>()
-  const visto = lembrados.get(props)
-  if (visto !== undefined && visto.regioes === regioes) return visto.gas
   const ralos = props.filter(raloSugando)
-  const resultado = ralos.length === 0 ? gas : semAsCasasSugadas(gas, ralos, regioes ?? [])
-  lembrados.set(props, { regioes, gas: resultado })
+  if (ralos.length === 0) return gas
+  const assinatura = assinaturaDosRalos(ralos)
+  const lembrados = memoria.get(gas) ?? new Map<string, Lembrado>()
+  const visto = lembrados.get(assinatura)
+  if (visto !== undefined && visto.regioes === regioes) return visto.gas
+  const resultado = semAsCasasSugadas(gas, ralos, regioes ?? [])
+  if (lembrados.size >= LEMBRADOS_POR_GAS) lembrados.clear()
+  lembrados.set(assinatura, { regioes, gas: resultado })
   memoria.set(gas, lembrados)
   return resultado
 }
@@ -159,7 +171,11 @@ function casasDoAlcance(gas: GasDaCena, ralo: RaloQueSuga, salasDoPiso: readonly
   const alcance = limitarNaFaixa(ralo.ralo.alcance, RALO_ALCANCE)
   const cx = ralo.x / lado
   const cy = ralo.y / lado
+  // A sala mais de dentro onde o ralo está; a casa conta se o centro está nela e fora das Salas de dentro dela.
   const sala = ralo.ralo.paraNaParede ? roomsAt(salasDoPiso, { x: ralo.x, y: ralo.y })[0] : undefined
+  const deDentro = sala === undefined ? [] : salasDeDentro(sala, salasDoPiso)
+  const naSala = (centro: { x: number; y: number }): boolean =>
+    sala === undefined || (pointInPolygonInclusive(centro, sala.points) && !deDentro.some((r) => pointInPolygonInclusive(centro, r.points)))
   const indices: number[] = []
   const x0 = Math.max(0, Math.floor(cx - alcance - 0.5))
   const x1 = Math.min(gas.colunas - 1, Math.ceil(cx + alcance))
@@ -168,14 +184,14 @@ function casasDoAlcance(gas: GasDaCena, ralo: RaloQueSuga, salasDoPiso: readonly
   for (let y = y0; y <= y1; y += 1) {
     for (let x = x0; x <= x1; x += 1) {
       if (Math.hypot(x + 0.5 - cx, y + 0.5 - cy) > alcance) continue
-      if (sala !== undefined && !naMesmaSala(sala, salasDoPiso, { x: (x + 0.5) * lado, y: (y + 0.5) * lado })) continue
+      if (!naSala({ x: (x + 0.5) * lado, y: (y + 0.5) * lado })) continue
       indices.push(y * gas.colunas + x)
     }
   }
   return indices
 }
 
-/** O centro da casa está na sala do ralo, e não numa sala de dentro dela (a parede da sub-sala também segura). */
-function naMesmaSala(sala: Region, salasDoPiso: readonly Region[], centro: { x: number; y: number }): boolean {
-  return pointInPolygonInclusive(centro, sala.points) && roomsAt(salasDoPiso, centro)[0]?.id === sala.id
+/** As Salas DENTRO da sala do ralo (todos os pontos dentro dela): a parede delas também segura o gás. */
+function salasDeDentro(sala: Region, salasDoPiso: readonly Region[]): Region[] {
+  return salasDoPiso.filter((r) => r.id !== sala.id && r.room !== undefined && r.points.length >= 3 && r.points.every((p) => pointInPolygonInclusive(p, sala.points)))
 }

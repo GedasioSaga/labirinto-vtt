@@ -10,6 +10,7 @@ import { abismosDoMapa } from '../abismoPintado'
 import { aguasParaJogador } from '../agua/recorte'
 import { pocasParaJogador } from './pocasParaJogador'
 import { gasParaJogador } from './gasParaJogador'
+import { gasSugado } from '../../regras/ralo'
 import { plataformasParaJogador } from './plataformasParaJogador'
 import { recalledList } from './memoriaDaPlanta'
 import { contourSamples, drawingSamplePoints, interiorSamples } from './amostras'
@@ -238,7 +239,9 @@ export function faseDoPacote(ctx: {
     pocas: camadas.jogadorVe('chao') ? pocasParaJogador(map.pocas, (p) => !inHiddenPlace(p) && isPointKnown(p)) : undefined,
     // GÁS PINTADO (15/12/2026, `gasParaJogador`): só a casa do andar do grupo que ele conhece, fora de lugar escondido
     // e de sala secreta; sem resposta pronta nem o gás oculto. Sempre presente, para nunca vir pelo `...map`.
-    gas: camadas.jogadorVe('chao') ? gasParaJogador(map.gas, pisoDoGrupo(mapaInteiro, viewers, loans), (p) => !inHiddenPlace(p) && isPointKnown(p)) : undefined,
+    // O RALO QUE SUGA (21/12/2026, `regras/ralo.ts`): só o gás que vale. Os ralos e as salas vêm do `mapaInteiro`,
+    // nunca do mapa cortado: o ralo na zona oculta (ou secreto) também suga para ela, como a comporta seca o rio.
+    gas: camadas.jogadorVe('chao') ? gasParaJogador(gasSugado(map.gas, mapaInteiro.props, mapaInteiro.regions), pisoDoGrupo(mapaInteiro, viewers, loans), (p) => !inHiddenPlace(p) && isPointKnown(p)) : undefined,
     // PLATAFORMAS (mecânica 3b, `plataformasParaJogador`): a do piso do grupo, ou o vão dela, com o meio conhecido e
     // fora de lugar escondido e de zona oculta; sem paradas nem id do mestre. A lista do mestre fica (`CHAVES_DO_RECORTE`).
     plataformasVistas: camadas.jogadorVe('chao')
