@@ -2,7 +2,7 @@ import type { TipoMobilia } from '../../types/map'
 import { usoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
 import { AREA_PEQUENA, aoLongoNorteSul, lugaresNaParede, medidaNaParede, naFaceDa, type NaParede, ocupado, porExato, type Ret, type Sala, sobrepoe, temParede } from './baseDaSala'
 import type { Colocada } from './colocacao'
-import { FOGO_DA_PORTA } from './ganchosDaCozinha'
+import { FOGO_DA_PORTA, FOGOES_DE_IMAGEM } from './ganchosDaCozinha'
 import { type Lado, LADOS, OPOSTO } from './gradeDaSala'
 import { naFaixaDa, passagemLivre, type PortaDoQuarto } from './grupoDoQuarto'
 import type { ArrumacaoDaCozinha, VarianteDoInterior } from './modelos'
@@ -55,8 +55,8 @@ const FOLGA_DA_CADEIRA = 0.1
 /** A mesa solta anda até `ate` do ponto pedido, de quarto em quarto de casa. */
 const PASSO_DA_MESA = 0.25
 
-export const ehFogo = (tipo: TipoMobilia): boolean => tipo === 'lareira' || tipo === 'lareiraDeCoifa' || tipo === 'fogao' || tipo === 'fogueira' || tipo === 'salamandra'
-
+export const ehFogo = (tipo: TipoMobilia): boolean =>
+  tipo === 'lareira' || tipo === 'lareiraDeCoifa' || tipo === 'fogao' || tipo === 'fogueira' || tipo === 'salamandra' || FOGOES_DE_IMAGEM.has(tipo)
 /** O centro da peça posta, no quadro local. */
 export function centroDa(k: Sala, c: Colocada): PontoLocal | null {
   const r = k.pegadas.get(c)
@@ -157,12 +157,26 @@ export function naPontaDaLinha(k: Cozinha, peca: string, tipo: TipoMobilia, fren
   return k.linha === null ? null : colarNaParede(k, peca, tipo, frente, k.linha.de, k.linha.ate)
 }
 
+/**
+ * L-5 (3ª volta, 20/12/2026): a peça colada só do lado `s` do fogo (-1 = o `ao` menor, 1 = o maior), sem sorte; a caixa
+ * de lenha do lado da fornalha.
+ */
+export function juntoDoFogoNoLado(k: Cozinha, peca: string, tipo: TipoMobilia, frente: number, s: number): Colocada | null {
+  const f = k.fogo
+  return f === null ? null : colarNaParede(k, peca, tipo, frente, f.ao - f.comprido / 2, f.ao + f.comprido / 2, [s])
+}
+
+/** L-5: a peça emendada só na ponta `s` da linha (-1 = o `ao` menor, 1 = o maior), sem sorte; o armário da D pobre. */
+export function naPontaDaLinhaNoLado(k: Cozinha, peca: string, tipo: TipoMobilia, frente: number, s: number): Colocada | null {
+  return k.linha === null ? null : colarNaParede(k, peca, tipo, frente, k.linha.de, k.linha.ate, [s])
+}
+
 /** Cola a peça num dos lados do trecho `de`..`ate` da parede do fogo (o lado sorteado primeiro) e estica a linha. */
-function colarNaParede(k: Cozinha, peca: string, tipo: TipoMobilia, frente: number, de: number, ate: number): Colocada | null {
+function colarNaParede(k: Cozinha, peca: string, tipo: TipoMobilia, frente: number, de: number, ate: number, soNos?: readonly number[]): Colocada | null {
   const f = k.fogo
   if (f === null) return null
   const { comprido, fundo } = medidaNaParede(k, tipo, f.lado)
-  for (const s of k.s.sorte() < 0.5 ? [-1, 1] : [1, -1]) {
+  for (const s of soNos ?? (k.s.sorte() < 0.5 ? [-1, 1] : [1, -1])) {
     const ao = s < 0 ? de - COLA - comprido / 2 : ate + COLA + comprido / 2
     if (!temParede(k, f.lado, ao - comprido / 2, ao + comprido / 2)) continue
     const corpo = naFaixaDa(k, f.lado, ao - comprido / 2, ao + comprido / 2, 0, fundo)

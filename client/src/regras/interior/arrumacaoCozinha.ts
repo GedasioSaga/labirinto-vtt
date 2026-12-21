@@ -4,7 +4,11 @@ import type { Arranjo, QuantidadeDoInterior } from './arranjo'
 import { noMundo, salaoDoFundo } from './arrumacaoSala'
 import { aoLongoNorteSul, naFaceDa, type Ret } from './baseDaSala'
 import { type Colocada, desfazer, type PecaPosta } from './colocacao'
-import { AGUA_DO_FOGO, ALVO_DA_COZINHA, BOCA_DO_FOGO, DENSIDADE_DA_COZINHA, type FaixaDaCozinha, FRENTE_DA_FILA, type OpcoesDaCozinha, VOLTA_DA_MESA } from './ganchosDaCozinha'
+import { AGUA_DO_FOGO, ALVO_DA_COZINHA, BOCA_DO_FOGO, DENSIDADE_DA_COZINHA, type FaixaDaCozinha, FOGOES_DE_IMAGEM, FRENTE_DA_FILA, type OpcoesDaCozinha, VOLTA_DA_MESA } from './ganchosDaCozinha'
+import {
+  CASAS_DO_FORNO, cabeComCaixa, cadeirasComBebe, linhaComCaixa, type ExtraDaCozinha, extrasComImagem, fogoesDaD, fornoDePao, ILHA, PENDURADOS_DA_COZINHA, penduradosDaCozinha, planosComImagem,
+} from './lote2DaCozinha'
+import { chaveDaPeca, comMiudosQueChegam } from './lote2DoQuarto'
 import { type GradeDaSala, type Lado, LADOS, OPOSTO } from './gradeDaSala'
 import { idDaPeca, portasDoQuarto } from './grupoDoQuarto'
 import {
@@ -57,8 +61,8 @@ const CASAS_DA_ILHA = 30
 /** A lareira de coifa (3 x 1,2) só a partir desta; na de 6x5 ela tomava a parede e a cozinha ficava abaixo da régua. */
 const CASAS_DA_COIFA = 40
 const CASAS_DA_MESA_DE_SERVIR = 40
-/** O que pende da parede não conta na régua (C-13). */
-const NAO_CONTAM: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['ganchoComCarne'])
+/** O que pende da parede não conta na régua (C-13); a 3ª volta soma os pendurados de imagem (L-9, L-10). */
+const NAO_CONTAM: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['ganchoComCarne', ...PENDURADOS_DA_COZINHA])
 /** A nota: o fogo e a água pesam mais que o piso e o teto da régua. */
 const NOTA_DO_FOGO = 10
 const NOTA_DA_AGUA = 5
@@ -83,7 +87,7 @@ export function arrumacaoDaCozinhaDaCena(epoca: Epoca, padrao: PadraoDaZona): Ar
 
 /** A água da cozinha (C-6): a pia; no medieval, o balde, no lugar da pia de pedra que falta (CF5). */
 const ehAgua = (epoca: Epoca, tipo: TipoMobilia): boolean => tipo === 'pia' || (epoca === 'medieval' && tipo === 'balde')
-const ehFogoDoArranjo = (tipo: TipoMobilia): boolean => tipo === 'lareira' || tipo === 'lareiraDeCoifa' || tipo === 'fogao' || tipo === 'salamandra'
+const ehFogoDoArranjo = (tipo: TipoMobilia): boolean => tipo === 'lareira' || tipo === 'lareiraDeCoifa' || tipo === 'fogao' || tipo === 'salamandra' || FOGOES_DE_IMAGEM.has(tipo)
 
 const naFaixa = (f: FaixaDaCozinha, v: number | undefined): number => (v === undefined || !Number.isFinite(v) ? f.padrao : Math.min(f.max, Math.max(f.min, v)))
 
@@ -115,6 +119,11 @@ interface BaseDaCozinha {
   readonly piso: number
   readonly teto: number
   readonly op: OpcoesDaCozinha
+  /** 3ª volta: os objetos de imagem (`lote2DaCozinha.ts`), ligados salvo `objetosDeImagem: false`. */
+  readonly comImagem: boolean
+  readonly quantidade?: QuantidadeDoInterior
+  /** L-13: a tentativa sem o forno de pão de parede (a C que, com ele, fica abaixo do piso). */
+  readonly semForno?: boolean
 }
 
 /**
@@ -142,7 +151,10 @@ export function arrumarCozinha(grade: GradeDaSala, variante: VarianteDoInterior,
   const teto = Math.min(o.teto, Math.floor((d.teto * casas) / 100 + 1e-9))
   const piso = Math.min(teto, Math.ceil((d.piso * casas) / 100 - 1e-9))
   const alvo = alvoDaQuantidade({ piso, alvo: Math.max(piso, Math.min(teto, Math.round((Math.min(d.teto, Math.max(d.piso, alvoPedido)) * casas) / 100))), teto }, o.quantidade)
-  const base = { grade, variante, arrumacao, reservada, alem: 1, sorte, epoca: o.epoca, padrao: o.padrao, casas, alvo, piso, teto, op }
+  const base = {
+    grade, variante, arrumacao, reservada, alem: 1, sorte, epoca: o.epoca, padrao: o.padrao, casas, alvo, piso, teto, op,
+    comImagem: op.objetosDeImagem !== false, ...(o.quantidade === undefined ? {} : { quantidade: o.quantidade }),
+  }
   // A 2ª rodada, só quando nenhum fundo fechou o fogo, a água, a régua e a mesa: só o arco da porta, e a pegada pode
   // passar da face para a casa da faixa até `ENTRA_NA_FAIXA` (o fogão de 1 casa na parede fina); a faixa segue guardada.
   // Na cozinha de 20 casas para cima, o fundo bom também tem a mesa da arrumação (a de preparo, a ilha, a de refeição).
@@ -169,6 +181,11 @@ function noFundo(b: BaseDaCozinha, fundo: Lado): { nota: number; arranjo: Arranj
     if (feito.arranjo === null) feito = tentarNoFundo(b, fundo, fora, false, false)
     // A fila que não fica de pé (a cozinha pequena de 2 portas): o fogão e a pia emendados, a fila de 2 (C-4).
     if (feito.arranjo === null && b.arrumacao === 'bancadaEmLinha' && b.padrao !== 'pobre') feito = tentarNoFundo(b, fundo, fora, false, true)
+    // L-13 (3ª volta): a C de imagem abaixo do piso tenta de novo sem o forno (ele tomava a parede de 1 peça e saía no mundo).
+    if (b.comImagem && b.arrumacao === 'fogoLargo' && feito.arranjo !== null && feito.arranjo.pecas.filter((p) => !NAO_CONTAM.has(p.tipo)).length < b.piso) {
+      const semForno = tentarNoFundo({ ...b, semForno: true }, fundo, fora, true, false)
+      if (semForno.arranjo !== null && semForno.nota > feito.nota) feito = semForno
+    }
     if (feito.arranjo !== null && (melhor === null || feito.nota > melhor.nota)) melhor = { nota: feito.nota, arranjo: feito.arranjo }
     if (feito.fogoFalhou === null || (melhor !== null && melhor.nota >= NOTA_DO_FOGO + NOTA_DA_AGUA + 3)) break
     fora.add(feito.fogoFalhou)
@@ -217,13 +234,23 @@ function tentarNoFundo(b: BaseDaCozinha, fundo: Lado, fogoFora: ReadonlySet<stri
   }
   const mesas: Colocada[] = []
   if (!montar(k, { ...b, comMesa, soOPar }, mesas)) return { nota: -1, arranjo: null, fogoFalhou: k.fogoEm }
+  // L-9, L-10 (3ª volta): os pendurados antes do completar (a peça da lista não entra na frente deles, onde os taparia),
+  // nunca na parede de uma porta. No mundo, fora da conta da passagem e da nota.
+  // Na C, depois do completar: antes dele, tomavam a parede da última peça da lista e 3 C ricas de 8x6 caíam abaixo do
+  // piso (s45, s105, s165), mesmo com a tentativa `semForno`; os pratos da C ficam raros (LIMITE CONHECIDO no aceite).
+  const depois = b.arrumacao === 'fogoLargo'
+  const antesDaLista = b.comImagem && !depois ? penduradosDaCozinha(k, b.quantidade) : []
   completar(k, b)
+  const depoisDaLista = b.comImagem && depois ? penduradosDaCozinha(k, b.quantidade) : []
+  const miudos = new Set([...antesDaLista, ...depoisDaLista].map(chaveDaPeca))
+  const ehMiudo = (p: PecaPosta): boolean => miudos.has(chaveDaPeca(p))
   // O fogo, a água, a fila e as mesas não saem (nem na conferência no mundo, nem para abrir a passagem): sem eles, o
   // fogo troca de lugar e, por fim, o próximo fundo.
   const firmes = [k.fogo?.col, k.agua, ...k.fila, ...mesas].filter((c): c is Colocada => c !== undefined && c !== null)
   const chaves = new Set(firmes.map(chave))
   const firme = (p: PecaPosta): boolean => chaves.has(chave(p))
-  const final = noMundo(s)
+  const noFim = noMundo(s)
+  const final = { ...noFim, pecas: noFim.pecas.filter((p) => !ehMiudo(p)) }
   if (final.recusadas.some(firme)) return { nota: -1, arranjo: null, fogoFalhou: k.fogoEm }
   const pecas = chegaNoMundo(b.grade, final.pecas, firme)
   if (pecas === null) return { nota: -1, arranjo: null, fogoFalhou: k.fogoEm }
@@ -235,7 +262,8 @@ function tentarNoFundo(b: BaseDaCozinha, fundo: Lado, fogoFora: ReadonlySet<stri
   const nota =
     (temFogo ? NOTA_DO_FOGO : 0) + (temAgua ? NOTA_DA_AGUA : 0) + (n >= b.piso ? 2 : 0) + (n <= b.teto ? 1 : 0) +
     (mesas.some((m) => pecas.some((p) => chave(p) === chave(m))) ? NOTA_DA_MESA : 0) + n / 100 - (semArmario ? MULTA_SEM_ARMARIO : 0)
-  return { nota, arranjo: { pecas, faltou: [], variante: b.variante.id, arrumacao: b.arrumacao }, fogoFalhou: temFogo && temAgua && !semArmario ? null : k.fogoEm }
+  const comMiudos = miudos.size === 0 ? pecas : comMiudosQueChegam(b.grade, pecas, noFim.pecas.filter(ehMiudo))
+  return { nota, arranjo: { pecas: comMiudos, faltou: [], variante: b.variante.id, arrumacao: b.arrumacao }, fogoFalhou: temFogo && temAgua && !semArmario ? null : k.fogoEm }
 }
 
 /** As peças que contam na régua, postas até agora. */
@@ -280,6 +308,9 @@ function montar(k: Cozinha, b: BaseDaTentativa, mesas: Colocada[]): boolean {
       const servir = mesaEncostada(k, mesaSemCadeira(b, 'mesa', fogo.lado))
       if (servir !== null) mesas.push(servir)
     }
+    // L-13 (3ª volta): o forno de pão de parede na parede do lado, perto da lareira, depois das mesas (que são firmes);
+    // sem ele (`semForno`) quando a C com ele fica abaixo do piso (`noFundo`).
+    if (b.comImagem && b.semForno !== true && b.casas >= CASAS_DO_FORNO) fornoDePao(k, idDo(b, 'fornoDePaoDeParede'))
     return true
   }
   // C-16: o banquinho perto da boca (3ª volta: encostado a até `BANQUINHO_DA_BOCA` dela; senão, dentro dela, de lado).
@@ -319,7 +350,7 @@ function mesaDePreparo(k: Cozinha, b: BaseDaCozinha, fogo: FogoPosto): Colocada 
 /** D pobre (C20, C26, C32): o fogão de costas na parede, a pia colada nele, o armário perto e a mesa com 2 cadeiras. */
 /** D médio e rico sem lugar para a fila: o fogão e a pia emendados na mesma parede, a fila de 2 (C-4, C-6). */
 function montarOPar(k: Cozinha, b: BaseDaTentativa): boolean {
-  const fogo = porFogo(k, idDo(b, 'fogao', 'fogo'), ['fogao'], { nota: (l) => (l === 'norte' ? 1 : 0) })
+  const fogo = porFogo(k, idDo(b, 'fogao', 'fogo'), fogoesDaD(b.padrao, b.comImagem), { nota: (l) => (l === 'norte' ? 1 : 0) })
   if (fogo === null) return false
   k.agua = juntoDoFogo(k, idDo(b, 'pia'), 'pia', k.frente)
   if (k.agua === null) return false
@@ -330,14 +361,27 @@ function montarOPar(k: Cozinha, b: BaseDaTentativa): boolean {
 function montarModernaPobre(k: Cozinha, b: BaseDaTentativa, mesas: Colocada[]): boolean {
   // 3ª volta (e): o fogão onde a pia e o armário cabem na mesma parede (na 4x4 de parede grossa, só no canto); senão, como antes.
   const pedido = { nota: (l: Lado): number => (l === 'norte' ? 1 : 0) }
-  const fogo = porFogo(k, idDo(b, 'fogao', 'fogo'), ['fogao'], pedido, cabeALinha(k, ['pia', 'armario'])) ?? porFogo(k, idDo(b, 'fogao', 'fogo'), ['fogao'], pedido)
+  const fogoes = fogoesDaD(b.padrao, b.comImagem)
+  // L-5 (3ª volta): com a imagem, primeiro onde cabe também a caixa de lenha; ela só entra nesse lugar (noutro, tomaria
+  // o do armário da linha).
+  const comCaixa = b.comImagem ? porFogo(k, idDo(b, 'fogao', 'fogo'), fogoes, pedido, cabeComCaixa(k)) : null
+  const fogo = comCaixa ?? porFogo(k, idDo(b, 'fogao', 'fogo'), fogoes, pedido, cabeALinha(k, ['pia', 'armario'])) ?? porFogo(k, idDo(b, 'fogao', 'fogo'), fogoes, pedido)
   if (fogo === null) return false
-  k.agua = juntoDoFogo(k, idDo(b, 'pia'), 'pia', k.frente) ?? encostar(k, idDo(b, 'pia'), 'pia', { frente: k.frente, ateDoFogo: k.ateAAgua })
-  if (k.agua === null) return false
-  naPontaDaLinha(k, idDo(b, 'armario', 'bancada'), 'armario', k.frente)
+  const pia = (): Colocada | null => juntoDoFogo(k, idDo(b, 'pia'), 'pia', k.frente) ?? encostar(k, idDo(b, 'pia'), 'pia', { frente: k.frente, ateDoFogo: k.ateAAgua })
+  const armario = (): Colocada | null => naPontaDaLinha(k, idDo(b, 'armario', 'bancada'), 'armario', k.frente)
+  if (comCaixa !== null) {
+    // L-5: a pia e o armário do lado oposto ao da fornalha, a caixa de lenha do lado dela.
+    linhaComCaixa(k, { pia: idDo(b, 'pia'), armario: idDo(b, 'armario', 'bancada'), caixa: idDo(b, 'caixaDeLenha') }, { pia, armario })
+    if (k.agua === null) return false
+  } else {
+    k.agua = pia()
+    if (k.agua === null) return false
+    armario()
+  }
   if (b.comMesa && b.op.mesa !== false && b.casas >= CASAS_DA_MESA) {
     const quantas = Math.min(2, k.alvo - postas(k) - 1)
-    const cadeiras = Array.from({ length: Math.max(0, quantas) }, (): TipoMobilia => 'cadeira')
+    // L-14 (3ª volta): a última cadeira vira a de bebê, na chance.
+    const cadeiras = cadeirasComBebe(k, Array.from({ length: Math.max(0, quantas) }, (): TipoMobilia => 'cadeira'), b)
     if (cadeiras.length > 0) {
       const m = (tipo: TipoMobilia): Mesa => ({ peca: idDo(b, tipo, 'mesa'), tipo, cadeiras, minimo: 1, costas: 'norte', cadeira: idDo(b, 'cadeira', 'cadeiras') })
       const mesa = mesaEncostada(k, m('mesaQuadrada')) ?? mesaEncostada(k, m('mesaDeCaixote'))
@@ -360,13 +404,15 @@ function montarComFila(k: Cozinha, b: BaseDaTentativa, mesas: Colocada[]): boole
   const geladeira = mod('geladeira')
   // Os planos: a pia e o fogão com bancada entre eles; colados; a pia no canto; a pia na outra perna; a fila mínima.
   // O fogão nunca é a peça do canto (a outra perna taparia a boca dele).
-  const planos: PlanoDaFila[] = [
+  const deAntes: PlanoDaFila[] = [
     { a: [A, P, A, F, ...resto(6)], b: resto(6), nucleo: [4, 0], geladeira },
     { a: [A, P, F, ...resto(6)], b: resto(6), nucleo: [3, 0], geladeira },
     { a: [P, A, F, ...resto(6)], b: resto(6), nucleo: [3, 0], geladeira },
     { a: [A, F, ...resto(6)], b: [P, ...resto(6)], nucleo: [2, 1], geladeira },
     { a: [P, F, ...resto(6)], b: resto(6), nucleo: [2, 0], geladeira },
   ]
+  // L-1, L-2, L-6, L-7 (3ª volta): as bancadas e os fogões de imagem (L-3, a de canto no L, ficou fora).
+  const planos = b.comImagem ? planosComImagem(deAntes, fogoesDaD(b.padrao, true)) : deAntes
   const comMesa = b.comMesa && b.op.mesa !== false && b.casas >= CASAS_DA_MESA
   const comIlha = b.comMesa && b.padrao === 'rico' && b.op.ilha !== false && b.casas >= CASAS_DA_ILHA
   // A fila deixa o lugar da mesa (ou da ilha) e de 2 cadeiras na régua.
@@ -383,7 +429,8 @@ function montarComFila(k: Cozinha, b: BaseDaTentativa, mesas: Colocada[]): boole
   }
   if (comMesa) {
     const quantas = Math.min(4, k.alvo - postas(k) - 1)
-    const cadeiras = Array.from({ length: Math.max(0, quantas) }, (): TipoMobilia => 'cadeira')
+    // L-14 (3ª volta): a última cadeira vira a de bebê, na chance (não na D rica).
+    const cadeiras = cadeirasComBebe(k, Array.from({ length: Math.max(0, quantas) }, (): TipoMobilia => 'cadeira'), b)
     if (cadeiras.length >= 1) {
       const m = (tipo: TipoMobilia, minimo: number): Mesa => ({ peca: idDo(b, tipo, 'mesa'), tipo, cadeiras, minimo: Math.min(minimo, cadeiras.length), costas: fogo.lado, cadeira: idDo(b, 'cadeira', 'cadeiras') })
       const L = k.limite
@@ -398,10 +445,13 @@ function montarComFila(k: Cozinha, b: BaseDaTentativa, mesas: Colocada[]): boole
 /** A ilha (C30, C31): o balcão paralelo à parede do fogão, a 1 casa da frente da fila, as banquetas do lado de fora. */
 function ilhaNaFrente(k: Cozinha, b: BaseDaCozinha, fogo: FogoPosto): Colocada | null {
   const banquetas = Math.min(2, k.alvo - postas(k) - 1)
-  const m: Mesa = {
-    peca: idDo(b, 'balcao', 'ilha'), tipo: 'balcao', cadeiras: Array.from({ length: Math.max(0, banquetas) }, (): TipoMobilia => 'banqueta'), minimo: 0,
-    costas: fogo.lado, soDaFrente: true, cadeira: idDo(b, 'banqueta', 'banquetas'),
-  }
+  // L-8 (3ª volta): a ilha de imagem já traz as 2 banquetas no desenho, do lado de fora (o sul dela, longe da fila).
+  const m: Mesa = b.comImagem
+    ? { peca: idDo(b, 'balcao', 'ilha'), tipo: ILHA, cadeiras: [], minimo: 0, costas: fogo.lado, cadeira: idDo(b, 'banqueta', 'banquetas') }
+    : {
+        peca: idDo(b, 'balcao', 'ilha'), tipo: 'balcao', cadeiras: Array.from({ length: Math.max(0, banquetas) }, (): TipoMobilia => 'banqueta'), minimo: 0,
+        costas: fogo.lado, soDaFrente: true, cadeira: idDo(b, 'banqueta', 'banquetas'),
+      }
   const { w, h } = pegadaLocal(k.s, m.tipo, fogo.lado)
   const fundo = aoLongoNorteSul(fogo.lado) ? h : w
   // A frente mais funda da fila é a do fogão (1 casa); a ilha começa 1 casa depois dela.
@@ -409,16 +459,8 @@ function ilhaNaFrente(k: Cozinha, b: BaseDaCozinha, fogo: FogoPosto): Colocada |
   return mesaSolta(k, m, perto, BUSCA_DA_MESA)
 }
 
-/** Uma peça de completar: o tipo, a frente livre, no canto, colada no fogo, e se pode repetir. */
-interface Extra {
-  readonly tipo: TipoMobilia
-  readonly frente: number
-  readonly canto?: boolean
-  readonly junto?: boolean
-  /** Emendada na ponta da linha do fogo (o armário do pobre moderno: a bancada não fica solta noutra parede). */
-  readonly naLinha?: boolean
-  readonly repete?: boolean
-}
+/** Uma peça de completar (a forma mora em `lote2DaCozinha.ts`, que a usa na lista com a imagem). */
+type Extra = ExtraDaCozinha
 
 /**
  * O que completa cada arrumação até o alvo (cozinha.md §2): na A e na B, potes, armário, cesto, sacos e barris; na C,
@@ -471,7 +513,8 @@ const LUGARES_DO_EXTRA = 3
 
 /** Completa até o alvo da régua, perto do fogo primeiro (C-11), uma peça de cada por volta. */
 function completar(k: Cozinha, b: BaseDaCozinha): void {
-  const extras = extrasDa(b)
+  // L-11, L-12 (3ª volta): a trempe e o cepo na lista.
+  const extras = b.comImagem ? extrasComImagem(b.arrumacao, extrasDa(b)) : extrasDa(b)
   const boca = k.fogo === null ? undefined : bocaDo(k, k.fogo)
   const dasPortas = paredesDasPortas(k)
   // 3ª volta (b): cada peça de completar fica de pé NO MUNDO ao entrar (a conta do `chegaNoMundo`); a que derruba sai
@@ -481,11 +524,13 @@ function completar(k: Cozinha, b: BaseDaCozinha): void {
   const lista: Lista = { quebra: comoAntes ? 0 : quebraNoMundo(k, b), tabus: [] }
   // 3ª volta (d): a parede de uma porta leva no máximo `NA_PAREDE_DA_PORTA` peças (a B de 8x6 a enchia de peças soltas).
   const ladosLivres = (): Lado[] => LADOS.filter((l) => !dasPortas.includes(l) || pecasNaParede(k, l, COSTAS_NA_PORTA) < NA_PAREDE_DA_PORTA)
-  if (comoAntes) passarALista(k, b, extras, boca, null, k.alvo, () => LADOS)
+  // Com os objetos de imagem (o forno e o cepo tomam parede), a C também guarda a parede da porta (d), sem a conferência;
+  // na nova tentativa da C abaixo do piso (`semForno`), como antes.
+  if (comoAntes) passarALista(k, b, extras, boca, null, k.alvo, b.comImagem && b.semForno !== true ? ladosLivres : () => LADOS)
   else passarALista(k, b, extras, boca, lista, k.alvo, ladosLivres)
   // Abaixo do piso da régua, uma passada a mais até ele, como antes da 3ª volta: qualquer parede e sem a conferência a
   // cada peça (o `chegaNoMundo` do fim decide; a C rica de 8x6 de algumas sementes ficava com 7 peças, abaixo do piso de 8).
-  if (!comoAntes && postas(k) < k.piso) passarALista(k, b, extras, boca, null, k.piso, () => LADOS)
+  if ((!comoAntes || b.comImagem) && postas(k) < k.piso) passarALista(k, b, extras, boca, null, k.piso, () => LADOS)
   // Os tabus saem das faixas livres (só valiam para a lista de completar).
   k.livres.splice(0, k.livres.length, ...k.livres.filter((r) => !lista.tabus.includes(r)))
 }
@@ -512,6 +557,11 @@ function passarALista(k: Cozinha, b: BaseDaCozinha, extras: readonly Extra[], bo
 /** Uma peça de completar; o lugar que derruba vira tabu e ela tenta o seguinte, até `LUGARES_DO_EXTRA` vezes. */
 function porExtra(k: Cozinha, b: BaseDaCozinha, e: Extra, boca: PontoLocal | undefined, lados: readonly Lado[], lista: Lista | null): boolean {
   const id = idDo(b, e.tipo)
+  // L-12 (3ª volta): o cepo fora da parede de porta cheia, também na C (que completa sem a regra (d)).
+  const dasPortas = e.longeDaPortaCheia === true ? paredesDasPortas(k) : []
+  const seus = dasPortas.length === 0 ? lados : lados.filter((l) => !dasPortas.includes(l) || pecasNaParede(k, l, COSTAS_NA_PORTA) < NA_PAREDE_DA_PORTA)
+  // L-11: a trempe colada no fogo só se a parede dele ainda serve.
+  if (e.junto === true && dasPortas.length > 0 && k.fogo !== null && !seus.includes(k.fogo.lado)) return false
   for (let t = 0; t < (lista === null ? 1 : LUGARES_DO_EXTRA); t += 1) {
     const antes = { livres: k.livres.length, linha: k.linha }
     const col =
@@ -521,7 +571,7 @@ function porExtra(k: Cozinha, b: BaseDaCozinha, e: Extra, boca: PontoLocal | und
           ? juntoDoFogo(k, id, e.tipo, e.frente)
           : e.naLinha === true
             ? naPontaDaLinha(k, id, e.tipo, e.frente)
-            : encostar(k, id, e.tipo, { frente: e.frente, lados, ...(e.canto === true ? { canto: true } : {}), ...(boca === undefined ? {} : { perto: boca }) })
+            : encostar(k, id, e.tipo, { frente: e.frente, lados: seus, ...(e.canto === true ? { canto: true } : {}), ...(boca === undefined ? {} : { perto: boca }) })
     if (col === null) return false
     if (lista === null) return true
     const agora = quebraNoMundo(k, b)

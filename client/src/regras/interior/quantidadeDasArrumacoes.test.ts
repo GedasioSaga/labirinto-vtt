@@ -184,6 +184,8 @@ const TAVERNA_COM_O_LOTE_2 = '9c6f0c21'
 const SALA_COM_O_LOTE_2 = '28dce10e'
 /** O quarto com os objetos de imagem (3ª volta, 20/12/2026, `lote2DoQuarto.ts`): de 'a2c30471' para 'e3d6a89b'. */
 const QUARTO_COM_O_LOTE_2 = 'e3d6a89b'
+/** A cozinha com os objetos de imagem (3ª volta, 20/12/2026, `lote2DaCozinha.ts`): de '2808061c' para '2fcfc748'. */
+const COZINHA_COM_O_LOTE_2 = '2fcfc748'
 
 /**
  * LIMITE CONHECIDO (catraca exata, medida em 20/12/2026): a maioria que não fecha, em casos com Pouca < Média ou Muita >
@@ -200,9 +202,13 @@ const QUARTO_COM_O_LOTE_2 = 'e3d6a89b'
  * então saiu da catraca; a Muita > Média segue acima dela (era 453). Na 1ª versão do código desta volta, medidas 355 e
  * 376; a versão final não foi lida número a número (o `it` passa e não imprime). PALPITE (não medido peça a peça): o
  * penico e o esquentador, que a Pouca não põe (0 na Pouca, 1 na Média e na Muita, L-9 e L-12).
+ * A cozinha com os objetos de imagem (3ª volta, 20/12/2026): a Muita > Média foi de 477 a 443 de 960 (Pouca < Média de
+ * 706 a 721); média de peças Pouca 6,19, Média 7,58, Muita 8,29 (antes 6,2, 7,3 e 8,1). PALPITE (não medido): a Média
+ * subiu mais que a Muita (as bancadas de 1 casa no lugar do armário de 1 e o cepo entram nas duas), e a Muita esbarra
+ * no teto da régua.
  */
 const POUCA_CONHECIDA: Readonly<Record<string, number>> = { sala: 249, banheiro: 290 }
-const MUITA_CONHECIDA: Readonly<Record<string, number>> = { sala: 243, cozinha: 477, banheiro: 172 }
+const MUITA_CONHECIDA: Readonly<Record<string, number>> = { sala: 243, cozinha: 443, banheiro: 172 }
 
 /**
  * LIMITE CONHECIDO (catraca exata): os casos da taverna com mais defeito comum que a Média, na Pouca e na Muita. A conta
@@ -224,7 +230,7 @@ describe('a quantidade nas 8 arrumações', () => {
   it('a Média e a quantidade ausente dão a saída de hoje, byte a byte', () => {
     const m = medido()
     const linhas = [...m.contas].map(([nome, c]) => `${nome}: ${c.casos} casos, pouca ${(c.pouca / Math.max(1, c.casos)).toFixed(2)} media ${(c.media / Math.max(1, c.casos)).toFixed(2)} muita ${(c.muita / Math.max(1, c.casos)).toFixed(2)}, P<M ${c.poucaMenor} M<C ${c.muitaMaior} P>M ${c.poucaMaior} C<M ${c.muitaMenor} caiu ${c.caiu} def ${c.defeitosPouca}/${c.defeitosMedia}/${c.defeitosMuita}`)
-    expect({ mediaDiferente: m.mediaDiferente, assinaturas: m.assinaturas, linhas, detalhes: m.detalhes }).toMatchObject({ mediaDiferente: 0, assinaturas: { ...ASSINATURAS_DE_HOJE, taverna: TAVERNA_COM_O_LOTE_2, sala: SALA_COM_O_LOTE_2, quarto: QUARTO_COM_O_LOTE_2 } })
+    expect({ mediaDiferente: m.mediaDiferente, assinaturas: m.assinaturas, linhas, detalhes: m.detalhes }).toMatchObject({ mediaDiferente: 0, assinaturas: { ...ASSINATURAS_DE_HOJE, taverna: TAVERNA_COM_O_LOTE_2, sala: SALA_COM_O_LOTE_2, quarto: QUARTO_COM_O_LOTE_2, cozinha: COZINHA_COM_O_LOTE_2 } })
   }, 900_000)
 
   it('Pouca < Média < Muita em peças na maioria dos casos, por arrumação', () => {

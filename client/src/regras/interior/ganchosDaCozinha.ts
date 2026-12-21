@@ -1,3 +1,4 @@
+import type { TipoMobilia } from '../../types/map'
 import type { PadraoDaZona } from '../../types/mapa/epoca'
 import type { ArrumacaoDaCozinha } from './modelos'
 
@@ -60,7 +61,15 @@ export interface OpcoesDaCozinha {
   readonly lenha?: boolean
   /** A mesa de refeição da cozinha moderna média e pobre (C-10); ausente = ligada. */
   readonly mesa?: boolean
+  /**
+   * Os objetos de imagem da cozinha (3ª volta, 20/12/2026, `lote2DaCozinha.ts`; as regras L-1 a L-16 de `cozinha.md`);
+   * ausente = ligados; `false` = a cozinha de antes, igual byte a byte.
+   */
+  readonly objetosDeImagem?: boolean
 }
+
+/** L-4, L-6, L-7 (3ª volta): os fogões de imagem, que fazem o fogo da D (C-1, C-2) como o `fogao` de antes. */
+export const FOGOES_DE_IMAGEM: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['fogaoALenhaDeFerro', 'fogaoAGas', 'fogaoVitoriano'])
 
 /** Onde a peça que falta vai, quando existir: o lugar já está na regra. */
 export type LugarDoGanchoDaCozinha = 'fila' | 'cantoDaFila' | 'fogoDaFila' | 'juntoDoFogo' | 'bocaDoFogo' | 'nichoDaChamine' | 'paredePertoDoFogo' | 'paredeDoFundo' | 'teto' | 'solta' | 'naMesa'
@@ -91,10 +100,16 @@ export interface GanchoDaCozinha {
 }
 
 /**
- * OS GANCHOS: o que cada arrumação quer e o catálogo de hoje não tem. 20 objetos estão DESENHADOS no estúdio
- * (`~/jogos/texturas-labirinto/exportado/cozinha-lote1` e `-lote2`), sem o OK do dono, e a coluna de forno (CF14) nem
- * isso: nenhum entra no arranjo. Quando entrarem, o lugar já existe na regra: a bancada modular no lugar do `armario`
- * da fila, o fogão a gás no do `fogao`, a pia de pedra no do balde do medieval, a ilha no do `balcao`.
+ * OS GANCHOS: o que cada arrumação quer e o catálogo de antes não tinha. 20 objetos foram DESENHADOS no estúdio
+ * (`~/jogos/texturas-labirinto/exportado/cozinha-lote1` e `-lote2`) e a coluna de forno (CF14) não. Desde a 3ª volta
+ * (20/12/2026), 12 dos 16 que o catálogo traz entram no arranjo por `lote2DaCozinha.ts`, pelas regras L-1 a L-14 de
+ * (fora: a bancada de canto, CF1, L-3: no canto do L ela só se alcança pela quina, e a chegada a pé é por casa vizinha;
+ * o espeto e o aro, L-15 e L-16, pelo catálogo)
+ * `cozinha.md` ("Lote 1 e 2: onde cada objeto vai"), onde estão também as divergências com esta lista, resolvidas: os
+ * fogões de ferro e vitoriano só na D (o catálogo os marca modernos), a caixa de lenha só na D pobre, a prateleira de
+ * pratos só na C, a barra de panelas na parede livre, a trempe na A e na B, o forno de pão na parede do lado da
+ * lareira (C-15). Ficam como gancho: o espeto e o aro de caça (L-15, L-16: o catálogo não os desenha por cima), a pia
+ * de pedra e o armário alto (as 2 versões de cada, fora do catálogo pela curadoria) e a coluna de forno.
  */
 export const GANCHOS_DA_COZINHA: readonly GanchoDaCozinha[] = [
   { codigo: 'CF1', id: 'bancadaModular', objeto: 'Bancada modular de cozinha', medida: [1, 0.6], lugar: 'fila', arrumacoes: ['bancadaEmLinha'], noLugarDe: 'armario', referencias: 'C19, C20, C24, C25, C30', deChao: true, desenhado: true, encaixe: 'o tampo emenda sem costura no vizinho a leste ou a oeste (veio de 1 casa)' },

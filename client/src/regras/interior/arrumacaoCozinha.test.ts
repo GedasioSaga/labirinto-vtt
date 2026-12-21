@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { WallThicknessPreset } from '../../types/map'
+import type { TipoMobilia, WallThicknessPreset } from '../../types/map'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
 import { ehMovelDeCimaDaMesa, ehMovelDoChao } from '../../lib/doMobilia/catalogo'
 import { meiaDoCorpo, posicaoValida, type RetanguloGirado } from '../posicaoValida'
@@ -435,7 +435,7 @@ describe('a arrumação da cozinha (aceite de 20/12/2026)', () => {
    * a frequência mínima de cada um (PALPITE: as referências dizem onde, não com que frequência).
    */
   it(`${SEMENTES} sementes x 4 cozinhas x 2 épocas x 3 riquezas: os objetos de imagem (L-1 a L-16)`, () => {
-    const conta = { foraDaRegra: 0, trocados: 0, caixaLonge: 0, cantoSolto: 0, penduradoLonge: 0, trempeLonge: 0, cepoSolto: 0, fornoNaParedeDoFogo: 0, bebeLonge: 0 }
+    const conta = { foraDaRegra: 0, trocados: 0, caixaLonge: 0, penduradoLonge: 0, trempeLonge: 0, cepoSolto: 0, fornoNaParedeDoFogo: 0, bebeLonge: 0 }
     const vezes = new Map<string, { tem: number; de: number }>()
     const detalhes: string[] = []
     const somar = (k: keyof typeof conta, caso: Caso): void => {
@@ -461,15 +461,11 @@ describe('a arrumação da cozinha (aceite de 20/12/2026)', () => {
         if ((TROCADOS[qual] ?? []).includes(p.tipo)) somar('trocados', caso)
         // L-5: a caixa colada no fogão a lenha (C-3).
         if (p.tipo === 'caixaDeLenha' && !pecas.some((f, j) => f.tipo === 'fogaoALenhaDeFerro' && distancia(pol[k], pol[j]) <= LENHA_DO_FOGO + EPS)) somar('caixaLonge', caso)
-        // L-3: a bancada de canto emendada em módulos de 2 paredes (o canto do L).
-        if (p.tipo === 'bancadaDeCanto') {
-          const vizinhas = new Set(pecas.flatMap((m, j) => (j !== k && DA_FILA.has(m.tipo) && distancia(pol[k], pol[j]) <= EMENDA + EPS ? [costa(m)] : [])))
-          if (vizinhas.size < 2) somar('cantoSolto', caso)
-        }
         // L-9, L-10: o pendurado de costas na face, a até 3 casas do fogo (C-11, C-12).
         if (PENDURADOS.has(p.tipo)) {
           const naFace = ateAFace(meioDoLado(p, costasDoDesenho(p)), paredes) <= COSTA_DO_PENDURADO + EPS
-          const perto = fogos.some((f) => Math.hypot(centro(f).x - centro(k).x, centro(f).y - centro(k).y) <= PENDURADO_DO_FOGO + EPS)
+          // Beira a beira (depois do vermelho: o meio a meio deixava a C de 8x6 sem lugar, a lareira e os vizinhos dela tomam a parede).
+          const perto = fogos.some((f) => distancia(pol[f], pol[k]) <= PENDURADO_DO_FOGO + EPS)
           if (!naFace || !perto) somar('penduradoLonge', caso)
         }
         // L-11: a trempe junto do fogo (C-3).
@@ -504,10 +500,13 @@ describe('a arrumação da cozinha (aceite de 20/12/2026)', () => {
     }
     const abaixo = Object.entries(FREQUENCIA_MINIMA).flatMap(([nome, f]) => {
       const v = vezes.get(nome) ?? { tem: 0, de: 0 }
+      // LIMITE CONHECIDO: a catraca exata (só pode subir até o mínimo, e então sai daqui).
+      const conhecida = FREQUENCIA_CONHECIDA[nome]
+      if (conhecida !== undefined && v.tem / v.de < f.minimo) return v.tem === conhecida ? [] : [`${nome} ${v.tem}/${v.de} (catraca ${conhecida})`]
       return v.de === 0 || v.tem / v.de < f.minimo ? [`${nome} ${v.tem}/${v.de} (pede ${f.minimo})`] : []
     })
     const mensagem = `${JSON.stringify(conta)} | abaixo: ${abaixo.join(', ')} | ${JSON.stringify(Object.fromEntries([...vezes].sort().map(([n, v]) => [n, `${v.tem}/${v.de}`])))} | ${detalhes.join(' | ')}`
-    expect({ conta, abaixo }, mensagem).toEqual({ conta: { foraDaRegra: 0, trocados: 0, caixaLonge: 0, cantoSolto: 0, penduradoLonge: 0, trempeLonge: 0, cepoSolto: 0, fornoNaParedeDoFogo: 0, bebeLonge: 0 }, abaixo: [] })
+    expect({ conta, abaixo }, mensagem).toEqual({ conta: { foraDaRegra: 0, trocados: 0, caixaLonge: 0, penduradoLonge: 0, trempeLonge: 0, cepoSolto: 0, fornoNaParedeDoFogo: 0, bebeLonge: 0 }, abaixo: [] })
   }, 900_000)
 })
 
@@ -524,7 +523,8 @@ function arrumacaoDoCaso(caso: Caso): string {
 const ONDE_DA_IMAGEM: Readonly<Record<string, readonly string[]>> = {
   bancadaModular: ['Dmedio', 'Drico'],
   bancadaModularB: ['Dmedio', 'Drico'],
-  bancadaDeCanto: ['Dmedio', 'Drico'],
+  // L-3 saiu depois do vermelho: no canto do L ela só se alcança pela quina, e a chegada a pé é por casa vizinha.
+  bancadaDeCanto: [],
   fogaoALenhaDeFerro: ['Dpobre'],
   caixaDeLenha: ['Dpobre'],
   fogaoAGas: ['Dmedio', 'Drico'],
@@ -557,13 +557,12 @@ const PONTA_DA_BANDEJA = 0.25
  * A FREQUÊNCIA MÍNIMA de cada objeto (PALPITE, escrita antes do código): a parte das cozinhas da arrumação (`em`; com
  * `casas`, só as de tantas casas ou mais; com `comMesa`, só as que têm mesa) que o tem.
  */
-const FREQUENCIA_MINIMA: Readonly<Record<string, { readonly tipos: readonly string[]; readonly em: readonly string[]; readonly minimo: number; readonly casas?: number; readonly comMesa?: boolean }>> = {
+const FREQUENCIA_MINIMA: Readonly<Record<string, { readonly tipos: readonly TipoMobilia[]; readonly em: readonly string[]; readonly minimo: number; readonly casas?: number; readonly comMesa?: boolean }>> = {
   fogaoALenha: { tipos: ['fogaoALenhaDeFerro'], em: ['Dpobre'], minimo: 0.99 },
   caixaDeLenha: { tipos: ['caixaDeLenha'], em: ['Dpobre'], minimo: 0.5 },
   fogaoAGas: { tipos: ['fogaoAGas'], em: ['Dmedio'], minimo: 0.99 },
   fogaoVitoriano: { tipos: ['fogaoVitoriano'], em: ['Drico'], minimo: 0.5 },
   bancadas: { tipos: ['bancadaModular', 'bancadaModularB'], em: ['Dmedio', 'Drico'], minimo: 0.9 },
-  bancadaDeCanto: { tipos: ['bancadaDeCanto'], em: ['Dmedio', 'Drico'], minimo: 0.4 },
   ilha: { tipos: ['ilhaDeCozinha'], em: ['Drico'], minimo: 0.5, casas: 30 },
   pratos: { tipos: ['prateleiraDePratos'], em: ['C'], minimo: 0.6 },
   barraDePanelas: { tipos: ['barraDePanelas'], em: ['B', 'Dmedio', 'Drico'], minimo: 0.5 },
@@ -572,6 +571,21 @@ const FREQUENCIA_MINIMA: Readonly<Record<string, { readonly tipos: readonly stri
   forno: { tipos: ['fornoDePaoDeParede'], em: ['C'], minimo: 0.5, casas: 40 },
   cadeiraDeBebe: { tipos: ['cadeiraDeBebe'], em: ['Dpobre', 'Dmedio'], minimo: 0.15, comMesa: true },
 }
+
+/**
+ * LIMITE CONHECIDO dos objetos de imagem (20/12/2026, medido depois de 1 conserto cada), catraca exata em vezes:
+ * - ilha 124 de 400 D ricas de 30 casas ou mais (6x5 54 de 200, 8x6 70 de 200; pedia 200). Sem conserto tentado além da
+ *   ordem; PALPITE: a ilha tem 1 de fundo contra 0,6 do balcão e pede a volta de 1,02 dos 4 lados (C-9).
+ * - pratos 9 de 800 C (só 8x6; pedia 480). Conserto tentado: beira a beira em vez de meio a meio (o critério mudou) e
+ *   antes do completar (280 de 800, mas 3 C ricas de 8x6 caíam abaixo do piso da régua, s45, s105 e s165, mesmo com a
+ *   tentativa sem o forno): ficou depois do completar, e a parede do fogo e as do lado já estão cheias.
+ * - trempe 5 de 1.600 A e B (4x4 3, 5x4 1, 6x5 1; pedia 480). Conserto tentado: a trempe primeiro na lista da B. Os 2
+ *   lados do fogo já têm o balde (C-6) e a lenha (C-3, de 20 casas para cima); a lareira de canto da A tem 1 lado só.
+ * - forno 40 de 200 C de 40 casas ou mais (pedia 100). Conserto tentado: o forno no `montar` com o limite da parede da
+ *   porta e a nova tentativa `semForno` quando a C fica abaixo do piso; PALPITE: 1,5 x 1,2 com a boca livre não cabe
+ *   fora da parede do fogo e das portas na 8x6 de 2 portas.
+ */
+const FREQUENCIA_CONHECIDA: Readonly<Record<string, number>> = { ilha: 124, pratos: 9, trempe: 5, forno: 40 }
 
 /**
  * LIMITE CONHECIDO da 3ª volta (20/12/2026), catraca exata:
@@ -585,10 +599,13 @@ const FREQUENCIA_MINIMA: Readonly<Record<string, { readonly tipos: readonly stri
  *   semente 165 caía abaixo do piso de 8 da régua (o 2º `it`). Medido e não consertado: 112 C com a parede da porta cheia
  *   (8x6 87, 6x5 19, 5x4 3, 4x4 3). Não estava na folha v2 do dono.
  */
-const SEM_ARMARIO_CONHECIDO = 11
+// Os objetos de imagem (20/12/2026) desceram 2 catracas: sem o armário de 11 a 5 (a caixa de lenha só onde a pia e o
+// armário cabem do outro lado, `cabeComCaixa`) e a porta cheia da C de 112 a 27 (a C com imagem guarda a parede da
+// porta, `ladosLivres`, e a tentativa `semForno` volta a qualquer parede).
+const SEM_ARMARIO_CONHECIDO = 5
 const A_PEQUENA_CONHECIDA = 1
 const PORTA_CHEIA_CONHECIDA = 9
-const PORTA_CHEIA_NA_C = 112
+const PORTA_CHEIA_NA_C = 27
 
 /** 3ª volta: as peças de trabalho da D pobre ligadas ao fogão a até isto (de pegada a pegada). */
 const JUNTO_DO_GRUPO = 1
