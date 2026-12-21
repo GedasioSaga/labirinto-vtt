@@ -242,3 +242,39 @@ As divergências entre o catálogo e os ganchos de antes (`ganchosDaAdega.ts`, `
 A PEÇA PRINCIPAL: a que dá o uso à adega, a principal da variante e a cara da arrumação (a A com um barril deitado; a B com 2 barris deitados; a C com o tonel e a mesa de provar; a D com garrafeira em 2 paredes e a mesa de provar). Com os objetos de imagem, por arrumação e tamanho, as adegas com a peça principal e a cara não ficam abaixo das de sem a imagem; e nenhum objeto de imagem tapa a boca do tonel e do barril, o corredor da fileira, o pé da escada nem a volta da mesa (o 1º `it`). Quando a imagem não fecha a régua, a adega é refeita como antes dela, com a mesma sorte (como no banheiro), e essa só ganha se fecha.
 
 PALPITES (o que as referências não medem): a 2 camadas na ponta do fundo; 1 cesto e 1 nicho; o moinho a até 1,5 da tina; a escada só na C. As frequências mínimas do aceite (escritas no teste antes do código) também são PALPITE: as referências dizem onde, não com que frequência.
+
+### O QUE SAIU (21/12/2026, 01h42 pelo `date`)
+
+Entram 11 dos 17 objetos do estúdio, tudo de `client/src/regras/interior/lote2DaAdega.ts` e desligado junto por `OpcoesDaAdega.objetosDeImagem` (ausente = ligado; `false` = a adega de antes, byte a byte). Commits: o aceite vermelho `ce24b11c8`, o código `55da297d3`, a assinatura `6df6c0033`, a folha `4a0cff6eb`, a jornada `ae37a0a04`.
+
+| Regra | O que entrou | Medido (200 sementes x 4 adegas x 2 épocas x 3 riquezas) |
+|---|---|---|
+| L-1 | o barril no cavalete DE FRENTE no lugar do de lado, na A | 2.804 de 2.804 porões com cavalete |
+| L-2 | as garrafeiras A, B e C na D, até 2 emendadas por parede do foco, cada módulo MEIA peça na régua; no `completar`, o módulo seguinte colado ao que já está | 379 de 379 D; 0 partidas, 0 vizinhas iguais |
+| L-3 | as 2 camadas no 1º módulo de cada fileira (a ponta do fundo), na B e na C; onde não ficam de pé, o barril deitado, como antes | B 530 de 596, C 374 de 400 |
+| L-4 | o barril-mesa antes das mesas da cave e da mesa da fileira | 382 de 400 C |
+| L-5 | a cadeira de barril na mesa de provar da D | 379 de 379 D |
+| L-6 | o cesto de garrafas colado ao lado de um barril deitado (B, C e D; conta na régua) | 744 de 1.375 |
+| L-7 | o nicho de copos colado ao lado de um barril (A e B; fora da régua) | 2.483 de 4.021 |
+| L-8 | a escada de pedra numa lateral da C de 40 casas para cima, o alto no canto, o pé livre (fora da régua) | 159 de 400: LIMITE CONHECIDO |
+| L-9 | o moinho de malte a até 1,5 da tina, 0,5 livre dos 4 lados (C de 40 casas para cima) | 20 de 400: LIMITE CONHECIDO |
+
+Os defeitos do 5º `it` (fora da regra, trocados, longe do barril, costas soltas, escada solta, garrafeira partida, vizinhas iguais, moinho longe, moinho sem volta): 0 em todos (no vermelho, as 10 frequências estavam em 0). Sem a peça principal, por arrumação e tamanho: 0. Com a imagem desligada: 0 objetos novos. Quando a imagem não fecha a régua nem traz a principal, a adega é refeita como antes, com a mesma sorte (a arrumação que fecha primeiro ganha).
+
+FICARAM DE FORA: a garrafeira dupla (L-10), a prensa de vara (L-11), o suporte de funis (L-12: o catálogo o marca `onde: 'chao'` e ele não está em `ehMovelDeCimaDaMesa`, `lib/doMobilia/catalogo.ts:499`, nem em `ehMovelDoChao`, `:442`) e as estantes de ânforas (fora do catálogo).
+
+CRITÉRIOS MUDADOS DEPOIS DO VERMELHO (nenhum mínimo foi baixado):
+- `FREQUENCIA_CONHECIDA` de `{}` para `{ escada: 159, moinho: 20 }`, catraca exata. A escada: 8x5 0 de 200 (5 casas de fundo; a escada de 1,6 não cabe ao lado do tonel e da volta da mesa), 8x7 159 de 200. O conserto tentado (a escada ANTES do tonel) não a pôs em nenhuma 8x5 e baixou o barril-mesa de 382 para 263: desfeito. O moinho: o conserto tentado (a tina e o moinho antes das fileiras) o levou a 71, mas o barril-mesa caiu para 266 e as 2 camadas da C de 374 para 213: desfeito (a peça principal vale mais). PALPITE da causa do moinho: não sobra o quadrado de 2x2 livre a até 1,5 da tina.
+- `UMA_FILEIRA_CONHECIDA` da 8x7 de 2 portas de 38 para 39: medido caso a caso (s78, s156 e s180 medievais médias), a fileira ficou só na lateral leste com e sem a imagem; sem ela, o `completar` punha um barril deitado no fundo e outro na parede da porta (giros opostos contavam como 2 lados).
+- Um conserto que ficou: o 1º módulo de 2 camadas cai no barril deitado quando não fica de pé (sem isso, a lateral perdia a fileira); o nicho do porão vai logo depois dos barris, antes da prateleira (no 4x3, de 117 para 165 de 1.200).
+
+A ASSINATURA da Média da adega foi de `76ccb1c9` a `4e2f86fb` (`ADEGA_COM_O_LOTE_2` em `quantidadeDasArrumacoes.test.ts`); as outras 7 ficaram iguais (taverna `9c6f0c21`, sala `28dce10e`, quarto `e3d6a89b`, cozinha `2fcfc748`, banheiro `1065268e`, loja `d2c04a53`, oficina `18a66f21`). Por descarte, desfeito depois: com `objetosDeImagem: false`, a adega volta a `76ccb1c9`.
+
+NA FOLHA (`diagnostico/adega-arrumacao-v3-depois.png`, semente 2, lida contra a `-v3-antes.png`):
+- A (porão): o nicho (magenta) entra na parede do fundo, ao lado dos barris, no 5x8 e no 7x8; o 4x6 passou de 5 para 4 peças (sumiu o caixote do canto da porta); o meio do 5x8 e do 7x8 segue vazio, como antes (a A é de parede).
+- B (fileiras): os caixotes da ponta da porta viraram cestos de garrafa colados no fim de cada fileira; no 7x8 o barril-mesa fica sozinho no meio do corredor, sem assento. A folha pinta as 2 camadas da mesma cor do barril: nela não dá para vê-las.
+- C (cave rica): no 7x8, a escada de pedra (roxa) toma a parede oeste do canto do fundo até a metade, no lugar da fileira de barris daquele lado; a cave fica com o tonel e 1 módulo de barril só (antes, 2). No 5x8, o tonel, o barril-mesa com 2 banquetas e 1 barril embaixo à esquerda. O moinho não sai nesta semente.
+- D (garrafas): as garrafeiras emendadas de 2 em 2 no fundo e na lateral (no 7x8, 3 módulos na lateral leste), a mesa no meio com as 2 cadeiras de barril.
+- O 3x4 segue sempre porão.
+- No app, por clique: o 6º teste de `client/e2e/interior-jornada.spec.ts` (Moderno, Rico, Depósito, versão Adega de barris, na casa de 6x5): pelo menos 1 objeto de imagem da adega e a frente da porta livre; o arquivo inteiro passa (6 de 6).
+

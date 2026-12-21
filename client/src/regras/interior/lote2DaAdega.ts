@@ -3,7 +3,7 @@ import { ehMovelDeCimaDaMesa, ehMovelDoChao } from '../../lib/doMobilia/catalogo
 import { FOLGA_DO_CANTO, porExato, type Ret, sobrepoe } from './baseDaSala'
 import type { Colocada } from './colocacao'
 import { type Lado, LADOS } from './gradeDaSala'
-import { naFaixaDa, passagemLivre } from './grupoDoQuarto'
+import { passagemLivre } from './grupoDoQuarto'
 import { type Adega, desfazerTodas, fileira, medidaDe, naParedeEm, pontasDaParede } from './pecasDaAdega'
 import { COLA, colarAoLado, distanciaEntreRets, encostar, type Posta } from './pecasDoBanheiro'
 import { pegadaLocal, type PontoLocal } from './salao'
