@@ -294,3 +294,15 @@ A FOLHA DEPOIS (`diagnostico/loja-arrumacao-v3-depois.png`, semente 2), lida sem
 NO APP, por clique: o 5º teste de `client/e2e/interior-jornada.spec.ts` (Moderno, Rico, Loja na casa de 6x5): nenhum balcão de madeira; saíram o balcão-vitrine A e B, a ponta leste, o gaveteiro e a banqueta de palhinha, e a frente da porta ficou livre; o arquivo inteiro passa (5 de 5).
 
 PENDENTE: o meio vazio acima; o armário-vitrine e a vitrine refrigerada abaixo do mínimo; a D de 6x5 sem gôndola; a balança, o fatiador e a vara pedem a marca no catálogo (fora desta pasta).
+
+## Polimento B: a balança, o fatiador e a vara (21/12/2026, 03h55 pelo `date`)
+
+O catálogo passou a marcar os 3 como peça por cima dos móveis (`PECAS_POR_CIMA_DOS_MOVEIS`, `client/src/lib/doMobilia/catalogo.ts:510`, commit 8ccaf8d55): desenhados por último, sem conta de sobreposição. A L-16 e a L-17 deixam de ser FORA e viram a L-20 a L-22, escritas antes do código. Os 3 só valem sobre o balcão de madeira (`balcao`, 2 x 0,6) e a tábua de janela; entram depois da nota do fundo (não mudam o fundo escolhido), fora da régua (o `.json` da vara: "não conta como peça"; a balança: "não conta como peça de chão") e só com os objetos de imagem ligados. Prova: o 6º `it` de `client/src/regras/interior/arrumacaoLoja.test.ts`.
+
+| Nº | Objeto (pegada) | Onde vai | Quantos | Arrumação | Fonte |
+|---|---|---|---|---|---|
+| L-20 | Balança de mostrador (0,5 x 0,5, por cima, moderna) | sobre o módulo do balcão mais perto do meio da linha (na D, o caixa), o mesmo giro dele (o mostrador olha o sul, o freguês), o meio dela a 0,275 do meio do módulo para o leste do desenho, no meio da fundura; a pegada dentro da do balcão | 1 por loja | a B moderna (o armazém) e a D | L-7 da §4 ("no meio do balcão"); L39, L40, L41; estúdio |
+| L-21 | Fatiador de frios (0,5 x 0,5, por cima, moderno) | no mesmo módulo, colado à balança (0,05 entre as duas), o meio a 0,275 para o oeste, girado 180 graus do balcão (a lâmina para o dono, ao norte); só com a balança | 1 por loja | a B moderna e a D | L41; estúdio ("junto da balança, do lado do dono") |
+| L-22 | Vara de pendurar (2 x 0,4, por cima) | pendurada sobre o balcão: centrada na tábua de janela (A) ou no módulo do balcão mais perto do meio da linha (B medieval), o mesmo giro | 1 por loja | a A e a B medieval (a B moderna leva a balança e o fatiador no balcão) | L-15 da §4; L35, L02, L45, L10; estúdio ("acima do balcão, sem pisar o chão") |
+
+Números do aceite (o 6º `it`): 0 peças fora da arrumação da regra, 0 sem balcão embaixo, 0 fora do tampo, 0 com o giro errado, 0 lojas com 2, 0 fatiadores sem a balança ao lado (a mais de 0,1 beira a beira) ou noutro balcão, 0 em posição inválida; a balança, o fatiador e a vara em 95% ou mais das lojas da regra que têm o balcão (ou a tábua). Com `objetosDeImagem: false`, nenhum. PALPITE: as frequências e o 0,275 (as referências põem a balança no meio do balcão; o par balança e fatiador fica centrado no módulo).

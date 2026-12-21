@@ -739,3 +739,108 @@ const CASAS_DA_JANELA = 16
 const NA_FRENTE_MINIMO = 2
 /** (c) o caixa da D a até isto da porta (de pegada à linha da porta). */
 const CAIXA_DA_PORTA = 2
+
+/*
+ * A BALANÇA, O FATIADOR E A VARA (polimento B, 21/12/2026; as regras L-20 a L-22 em `docs/design/referencias-casas/loja.md`,
+ * escritas antes do código): por cima do balcão de madeira ou da tábua de janela.
+ */
+const DE_CIMA_DO_BALCAO: readonly string[] = ['balancaDeMostrador', 'fatiador', 'varaDePendurar']
+const BALCOES_DE_CIMA: ReadonlySet<string> = new Set(['balcao', 'tabuaDeJanela'])
+/** L-21: o fatiador a até isto (casas, beira a beira) da balança. */
+const FATIADOR_DA_BALANCA = 0.1
+/** L-20 a L-22: cada um em pelo menos esta fração das lojas da regra (PALPITE). */
+const DE_CIMA_MINIMO = 0.95
+/** L-21: o fatiador gira isto (graus) a mais que o balcão. */
+const GIRO_DO_FATIADOR = 180
+
+/** A regra deixa a peça de cima nesta loja (L-20 a L-22). */
+function deCimaDeixa(tipo: string, caso: Caso): boolean {
+  const a = caso.arranjo.arrumacao
+  if (tipo === 'varaDePendurar') return a === 'janela' || (a === 'armazem' && caso.epoca === 'medieval')
+  return a === 'autosservico' || (a === 'armazem' && caso.epoca === 'moderno')
+}
+
+interface ContasDeCima {
+  foraDaRegra: number
+  semBalcao: number
+  foraDoTampo: number
+  giroErrado: number
+  dobrado: number
+  fatiadorLonge: number
+  invalido: number
+  comImagemDesligada: number
+}
+
+/** Os cantos da peça (casas) no quadro do balcão (casas, a partir do meio dele). */
+function noQuadroDoBalcao(balcao: PecaPosta, q: Ponto): Ponto {
+  const a = (balcao.giro * Math.PI) / 180
+  const dx = q.x - balcao.x / GRADE_DE_PROVA
+  const dy = q.y - balcao.y / GRADE_DE_PROVA
+  return { x: dx * Math.cos(a) + dy * Math.sin(a), y: -dx * Math.sin(a) + dy * Math.cos(a) }
+}
+
+const giroIgual = (a: number, b: number): boolean => Math.abs((((a - b) % 360) + 360) % 360) < 0.5 || Math.abs((((a - b) % 360) + 360) % 360) > 359.5
+
+/** Confere as peças de cima de um caso; devolve o tipo e se a regra o deixa e se saiu. */
+function conferirOsDeCima(caso: Caso, c: ContasDeCima, anota: (texto: string) => void): Map<string, [vale: boolean, posto: boolean]> {
+  const pecas = caso.arranjo.pecas
+  const out = new Map<string, [boolean, boolean]>()
+  const temBalcao = pecas.some((p) => BALCOES_DE_CIMA.has(p.tipo))
+  const paredes = caso.sala.mapa.walls
+  const comCorpo = paredes.filter((p) => p.door === null).map((p) => ({ x1: p.x1, y1: p.y1, x2: p.x2, y2: p.y2, meia: meiaDoCorpo(p, GRADE_DE_PROVA) }))
+  for (const tipo of DE_CIMA_DO_BALCAO) {
+    const deste = pecas.filter((p) => p.tipo === tipo)
+    const vale = deCimaDeixa(tipo, caso) && temBalcao
+    out.set(tipo, [vale, deste.length > 0])
+    if (!deCimaDeixa(tipo, caso)) c.foraDaRegra += deste.length
+    if (deste.length > 1) c.dobrado += 1
+    for (const p of deste) {
+      const balcao = pecas.find((b) => BALCOES_DE_CIMA.has(b.tipo) && !separa(cantos(b), cantos(p)))
+      if (balcao === undefined) {
+        c.semBalcao += 1
+        anota(`${tipo} sem balcão`)
+        continue
+      }
+      const meia = { x: balcao.largura / GRADE_DE_PROVA / 2, y: balcao.altura / GRADE_DE_PROVA / 2 }
+      if (!cantos(p).every((q) => { const l = noQuadroDoBalcao(balcao, q); return Math.abs(l.x) <= meia.x + EPS && Math.abs(l.y) <= meia.y + EPS })) c.foraDoTampo += 1
+      if (!giroIgual(p.giro, balcao.giro + (tipo === 'fatiador' ? GIRO_DO_FATIADOR : 0))) c.giroErrado += 1
+      if (tipo === 'fatiador') {
+        const balanca = pecas.find((b) => b.tipo === 'balancaDeMostrador')
+        if (balanca === undefined || separa(cantos(balanca), cantos(balcao)) || distancia(cantos(balanca), cantos(p)) > FATIADOR_DA_BALANCA + EPS) c.fatiadorLonge += 1
+      }
+      const r = posicaoValida({ x: p.x, y: p.y, largura: p.largura, altura: p.altura, giro: p.giro }, { paredes: comCorpo, portas: paredes.filter((w) => w.door !== null), lado: GRADE_DE_PROVA, sala: caso.sala.mapa.regions[0].points, outras: [] })
+      if (!r.ok) {
+        c.invalido += 1
+        anota(`${tipo} ${r.motivo ?? ''}`)
+      }
+    }
+  }
+  return out
+}
+
+describe('a balança, o fatiador e a vara da loja (polimento B, 21/12/2026)', () => {
+  it(`${SEMENTES} sementes x 4 lojas x 2 épocas x 3 riquezas: por cima do balcão, no lugar da regra (L-20 a L-22)`, () => {
+    const c: ContasDeCima = { foraDaRegra: 0, semBalcao: 0, foraDoTampo: 0, giroErrado: 0, dobrado: 0, fatiadorLonge: 0, invalido: 0, comImagemDesligada: 0 }
+    const detalhes: string[] = []
+    const vale = new Map<string, number>()
+    const postos = new Map<string, number>()
+    for (const caso of casos()) {
+      const contas = conferirOsDeCima(caso, c, (texto) => {
+        if (detalhes.length < 16) detalhes.push(`${caso.nome} ${caso.arranjo.arrumacao ?? ''}: ${texto}`)
+      })
+      for (const [tipo, [deixa, posto]] of contas) {
+        if (!deixa) continue
+        for (const chave of [tipo, `${tipo}@${caso.w}x${caso.h}`]) {
+          vale.set(chave, (vale.get(chave) ?? 0) + 1)
+          if (posto) postos.set(chave, (postos.get(chave) ?? 0) + 1)
+        }
+      }
+    }
+    for (const caso of casosSemImagem()) c.comImagemDesligada += caso.arranjo.pecas.filter((p) => DE_CIMA_DO_BALCAO.includes(p.tipo)).length
+    const abaixo = DE_CIMA_DO_BALCAO.filter((tipo) => (vale.get(tipo) ?? 0) === 0 || (postos.get(tipo) ?? 0) < DE_CIMA_MINIMO * (vale.get(tipo) ?? 0))
+    const frequencias = [...vale].map(([k, n]) => `${k} ${postos.get(k) ?? 0}/${n}`).join(' ')
+    const mensagem = `${JSON.stringify(c)} | ${frequencias} | ${detalhes.join(' | ')}`
+    expect(c, mensagem).toEqual({ foraDaRegra: 0, semBalcao: 0, foraDoTampo: 0, giroErrado: 0, dobrado: 0, fatiadorLonge: 0, invalido: 0, comImagemDesligada: 0 })
+    expect(abaixo, mensagem).toEqual([])
+  }, 1_800_000)
+})
