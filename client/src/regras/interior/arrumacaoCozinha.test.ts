@@ -572,6 +572,7 @@ const FREQUENCIA_MINIMA: Readonly<Record<string, { readonly tipos: readonly Tipo
   cadeiraDeBebe: { tipos: ['cadeiraDeBebe'], em: ['Dpobre', 'Dmedio'], minimo: 0.15, comMesa: true },
   // Escrita DEPOIS do código (20/12/2026, a folha v3-depois): a D rica de 30 casas ou mais com o meio de pé (a ilha, o
   // balcão de antes ou a mesa de refeição, C-9); sem a imagem, 400 de 400 (medido por descarte nas salas do aceite).
+  // Polimento A (21/12/2026, L-17 de `cozinha.md`): saiu da catraca (193) e vale o mínimo de 0,99 (no máximo 4 de 400).
   centroDaDRica: { tipos: ['ilhaDeCozinha', 'balcao', 'mesa', 'mesaQuadrada'], em: ['Drico'], minimo: 0.99, casas: 30 },
 }
 
@@ -589,15 +590,13 @@ const FREQUENCIA_MINIMA: Readonly<Record<string, { readonly tipos: readonly Tipo
  *   fora da parede do fogo e das portas na 8x6 de 2 portas.
  */
 /*
- * - centroDaDRica 193 de 400 (6x5 110 de 200, 8x6 83 de 200; sem a imagem, 400 de 400): achado na folha v3-depois (a D
- *   rica de 8x6 com o meio vazio). Medido por descarte nas mesmas salas: todas as 207 sem o meio têm o fogão vitoriano, e a
- *   fila com ele vai até o teto (6x5 da s3: 5 bancadas, a pia, o vitoriano e a geladeira; na folha de antes, a semente 2
- *   de 6x5 tinha a fila de 6 peças e o balcão com as 2 banquetas). Conserto
- *   tentado: o balcão de antes quando a ilha não cabe (como o gás quando o vitoriano não cabe, L-7): o meio vazio seguiu
- *   em 207, e o balcão contava como trocado (26); desfeito. PALPITE: a fila do vitoriano toma o lugar do meio; o conserto
- *   seria a fila com o gás quando a do vitoriano não deixa a ilha nem a mesa (L-7 lido com o meio).
+ * - centroDaDRica: era catraca de 193 de 400 (6x5 110 de 200, 8x6 83 de 200; sem a imagem, 400 de 400). Polimento A
+ *   (21/12/2026), medido tentativa a tentativa nas 207 sem o meio: a ilha de imagem entra na grade e cai na conferência a
+ *   pé do mundo (`chegaNoMundo`), a tentativa com mesa cai inteira e o fundo fica sem mesa (a fila enche até o alvo). O
+ *   palpite de antes (a fila do vitoriano) não se confirmou: com o gás no lugar dele, 148 seguiam vazias. Saiu da catraca:
+ *   L-17 (as rodadas de novo sem a ilha, a mesa no meio) e o mínimo de 0,99.
  */
-const FREQUENCIA_CONHECIDA: Readonly<Record<string, number>> = { ilha: 124, pratos: 9, trempe: 5, forno: 40, centroDaDRica: 193 }
+const FREQUENCIA_CONHECIDA: Readonly<Record<string, number>> = { ilha: 124, pratos: 9, trempe: 5, forno: 40 }
 
 /**
  * LIMITE CONHECIDO da 3ª volta (20/12/2026), catraca exata:
