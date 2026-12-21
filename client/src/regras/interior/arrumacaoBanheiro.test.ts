@@ -656,3 +656,103 @@ const FREQUENCIA_MINIMA: Readonly<Record<string, { readonly tipos: readonly stri
  *   lado livre a 1 casa com a frente de 0,5. O conserto (a mesa logo depois do papel, antes da lixeira) levou de 16 a 104.
  */
 const FREQUENCIA_CONHECIDA: Readonly<Record<string, number>> = { caixaNaA: 1320, caixaNaC: 615, latrinaDeBanco: 15, mictorio: 2, bancoDeSauna: 1, betula: 0, mesaDoBebe: 104 }
+
+/*
+ * OS ESPELHOS (polimento B, 21/12/2026; as regras L-18 e L-19 em `docs/design/referencias-casas/banheiro.md`, escritas
+ * antes do código): acima da pia, centrado nela, a beira de trás na da pia; o redondo na D pobre e média, o de moldura
+ * na D rica e na C.
+ */
+const ESPELHO_DA_ARRUMACAO: Readonly<Record<string, string>> = { Dpobre: 'espelhoRedondo', Dmedio: 'espelhoRedondo', Drico: 'espelhoRetangular', C: 'espelhoRetangular' }
+const ESPELHOS: ReadonlySet<string> = new Set(['espelhoRedondo', 'espelhoRetangular'])
+/** B-2: o meio do espelho a até isto (casas) do eixo da pia. */
+const NO_EIXO_DA_PIA = 0.1
+/** L-18: a beira de trás do espelho a até isto (casas) da da pia. */
+const BEIRA_DA_PIA = 0.05
+/** L-18, L-19: o espelho em pelo menos esta fração das pias da C e da D (PALPITE). */
+const ESPELHO_MINIMO = 0.95
+
+interface ContasDoEspelho {
+  foraDaRegra: number
+  tipoTrocado: number
+  solto: number
+  foraDoEixo: number
+  beiraLonge: number
+  giroDiferente: number
+  dobrado: number
+  invalido: number
+  comImagemDesligada: number
+}
+
+/** O ponto em px no quadro da peça (x para o leste do desenho, y para o sul), em casas, a partir do meio dela. */
+function noQuadroDaPeca(p: PecaPosta, q: { readonly x: number; readonly y: number }): Ponto {
+  const a = (p.giro * Math.PI) / 180
+  const dx = (q.x - p.x) / GRADE_DE_PROVA
+  const dy = (q.y - p.y) / GRADE_DE_PROVA
+  return { x: dx * Math.cos(a) + dy * Math.sin(a), y: -dx * Math.sin(a) + dy * Math.cos(a) }
+}
+
+/** Confere os espelhos de um caso; devolve as pias da regra e quantas com o espelho. */
+function conferirOsEspelhos(caso: Caso, c: ContasDoEspelho, anota: (texto: string) => void): [pias: number, comEspelho: number] {
+  const pecas = caso.arranjo.pecas
+  const pedido = ESPELHO_DA_ARRUMACAO[arrumacaoDoCaso(caso)]
+  const espelhos = pecas.filter((p) => ESPELHOS.has(p.tipo))
+  const pias = pecas.filter((p) => PIAS.has(p.tipo))
+  if (pedido === undefined) {
+    c.foraDaRegra += espelhos.length
+    return [0, 0]
+  }
+  const donos = new Map<PecaPosta, number>()
+  for (const e of espelhos) {
+    if (e.tipo !== pedido) c.tipoTrocado += 1
+    const pia = pias.find((p) => !separa(cantos(p), cantos(e)))
+    if (pia === undefined) {
+      c.solto += 1
+      anota(`${e.tipo} solto`)
+      continue
+    }
+    donos.set(pia, (donos.get(pia) ?? 0) + 1)
+    const l = noQuadroDaPeca(pia, e)
+    if (Math.abs(l.x) > NO_EIXO_DA_PIA + EPS) c.foraDoEixo += 1
+    const beira = l.y - e.altura / GRADE_DE_PROVA / 2 + pia.altura / GRADE_DE_PROVA / 2
+    if (Math.abs(beira) > BEIRA_DA_PIA + EPS) {
+      c.beiraLonge += 1
+      anota(`${e.tipo} a ${beira.toFixed(2)} da beira de trás de ${pia.tipo}`)
+    }
+    if (Math.abs((((e.giro - pia.giro) % 360) + 360) % 360) > 0.5) c.giroDiferente += 1
+    const paredes = caso.sala.mapa.walls
+    const comCorpo = paredes.filter((p) => p.door === null).map((p) => ({ x1: p.x1, y1: p.y1, x2: p.x2, y2: p.y2, meia: meiaDoCorpo(p, GRADE_DE_PROVA) }))
+    const r = posicaoValida({ x: e.x, y: e.y, largura: e.largura, altura: e.altura, giro: e.giro }, { paredes: comCorpo, portas: paredes.filter((p) => p.door !== null), lado: GRADE_DE_PROVA, sala: caso.sala.mapa.regions[0].points, outras: [] })
+    if (!r.ok) {
+      c.invalido += 1
+      anota(`${e.tipo} ${r.motivo ?? ''}`)
+    }
+  }
+  c.dobrado += [...donos.values()].filter((n) => n > 1).length
+  return [pias.length, donos.size]
+}
+
+describe('os espelhos do banheiro (polimento B, 21/12/2026)', () => {
+  it(`${SEMENTES} sementes x 4 banheiros x 2 épocas x 3 riquezas: o espelho acima da pia da C e da D (L-18, L-19)`, () => {
+    const c: ContasDoEspelho = { foraDaRegra: 0, tipoTrocado: 0, solto: 0, foraDoEixo: 0, beiraLonge: 0, giroDiferente: 0, dobrado: 0, invalido: 0, comImagemDesligada: 0 }
+    const detalhes: string[] = []
+    const porArrumacao = new Map<string, [number, number]>()
+    let pias = 0
+    let comEspelho = 0
+    for (const caso of casos()) {
+      const [n, com] = conferirOsEspelhos(caso, c, (texto) => {
+        if (detalhes.length < 16) detalhes.push(`${caso.nome}: ${texto}`)
+      })
+      pias += n
+      comEspelho += com
+      const chave = `${arrumacaoDoCaso(caso)}@${caso.w}x${caso.h}`
+      const antes = porArrumacao.get(chave) ?? [0, 0]
+      if (n > 0) porArrumacao.set(chave, [antes[0] + com, antes[1] + n])
+    }
+    for (const caso of casosSemImagem()) c.comImagemDesligada += caso.arranjo.pecas.filter((p) => ESPELHOS.has(p.tipo)).length
+    const contas = [...porArrumacao].map(([k, [com, n]]) => `${k} ${com}/${n}`).join(' ')
+    const mensagem = `${JSON.stringify(c)} | espelho em ${comEspelho}/${pias} (${contas}) | ${detalhes.join(' | ')}`
+    expect(c, mensagem).toEqual({ foraDaRegra: 0, tipoTrocado: 0, solto: 0, foraDoEixo: 0, beiraLonge: 0, giroDiferente: 0, dobrado: 0, invalido: 0, comImagemDesligada: 0 })
+    expect(pias, mensagem).toBeGreaterThan(0)
+    expect(comEspelho, mensagem).toBeGreaterThanOrEqual(ESPELHO_MINIMO * pias)
+  }, 1_800_000)
+})
