@@ -54,6 +54,12 @@ export interface OpcoesDaSalaDeEstar {
   readonly meioLivre?: number
   /** A passagem atrás do sofá solto (`PASSAGEM_ATRAS`). */
   readonly passagemAtras?: number
+  /**
+   * Os objetos de imagem da sala (3ª volta, 20/12/2026; `lote2DaSala.ts`, as regras L-1 a L-12 de `sala-de-estar.md`):
+   * a TV, a mesa de centro, o balanço, as luzes, o para-fogo, o espelho, o piano de cauda, o aparador de baixela, a mesa
+   * com tapete, o dossel e o sofá de canto. Ausente = ligados; `false` = a sala de antes, byte a byte.
+   */
+  readonly objetosDeImagem?: boolean
 }
 
 /** Onde a peça que falta vai, quando existir: o lugar já está na regra (o meio do U, a parede do foco...). */

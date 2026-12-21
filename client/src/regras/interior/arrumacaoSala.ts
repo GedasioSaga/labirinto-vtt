@@ -14,6 +14,7 @@ import { tamanhoDaSala } from './variantes'
 import { ladoDaPorta, portaPrincipal } from './zonas'
 import { aoLongoNorteSul, cabeMais, ladoDoMenos, lugaresDe, lugaresNaParede, lugaresPostos, medidaNaParede, naFaceDa, naParede, type NaParede, nomesDa, ocupado, pecasPostas, porExato, type Sala, sobrepoe } from './baseDaSala'
 import { grupoDeVerdade, jeitosDo, porFoco, porGrupo, SEM_GRUPO, tapeteSobOGrupo, type JeitoDoGrupo } from './grupoDaSala'
+import { comBlocoLeve, comParaFogo, ESPELHOS_DA_QUANTIDADE, luzDoGrupo, mesaDoDonoComDossel, PECA_DO_ESPELHO, porBalanco, porEspelhos, porMesaDeCentro, porPianoNaDiagonal, porSofaEmL, porTela } from './lote2DaSala'
 
 /*
  * A ARRUMAÇÃO DA SALA DE ESTAR (20/12/2026; o dono: objetos "em lugares estranhos, alguns parecem até ficar dentro da
@@ -145,8 +146,11 @@ function aoLadoDoGrupo(a: Sala, peca: string, tipo: TipoMobilia): Colocada | nul
   return null
 }
 
-/** Um enfeite de parede ou de canto, da lista, até o alvo. */
-type Extra = readonly [peca: string, tipo: TipoMobilia, onde: 'parede' | 'canto' | 'aoLadoDoFoco' | 'luz' | 'lateral']
+/**
+ * Um enfeite de parede ou de canto, da lista, até o alvo. Desde a 3ª volta (`lote2DaSala.ts`): `foraDoFoco` (de costas
+ * numa parede que não é a do foco, L-9) e `semCauda` (o piano de armário, só se o de cauda não entrou na diagonal, L-8).
+ */
+type Extra = readonly [peca: string, tipo: TipoMobilia, onde: 'parede' | 'canto' | 'aoLadoDoFoco' | 'luz' | 'lateral' | 'foraDoFoco' | 'semCauda']
 
 /** A nota da parede longe do foco (a do fundo é a dele; as laterais ficam com o resto). */
 const longeDoFoco = (lado: Lado): number => (lado === 'norte' ? -3 : 0)
@@ -154,6 +158,8 @@ const longeDoFoco = (lado: Lado): number => (lado === 'norte' ? -3 : 0)
 function porExtra(a: Sala, [peca, tipo, onde]: Extra): Colocada | null {
   if (onde === 'canto') return naParede(a, peca, tipo, { canto: true })
   if (onde === 'luz') return aoLadoDoGrupo(a, peca, tipo)
+  if (onde === 'foraDoFoco') return naParede(comBlocoLeve(a), peca, tipo, { lados: ['oeste', 'leste', 'sul'] })
+  if (onde === 'semCauda') return a.s.e.colocadas.some((c) => c.tipo === 'pianoDeCauda') ? null : naParede(a, peca, tipo, { nota: longeDoFoco })
   // O banco da parede não olha o fogo de perto (seria do grupo, na distância errada).
   if (onde === 'lateral') return naParede(a, peca, tipo, { lados: ['oeste', 'leste'], naoOlha: true })
   if (usoDoObjeto(tipo)?.papel === 'assento') return naParede(a, peca, tipo, { nota: longeDoFoco, naoOlha: true })
@@ -182,7 +188,14 @@ function cadeiraQueSobra(a: Sala): Colocada | null {
   return naParede(a, 'cadeiras', tipo, { nota: perto }) ?? naParede(a, 'cadeiras', tipo, { canto: true })
 }
 
-const OS_EXTRAS: Readonly<Record<ArrumacaoDaSala, (p: PadraoDaZona) => readonly Extra[]>> = {
+/** O aparador da B: o de baixela (L-9) com os objetos de imagem, fora da parede do foco; senão, o de sempre. */
+const aparadorDoSolar = (novos: boolean): Extra => (novos ? ['aparador', 'aparadorDeBaixela', 'foraDoFoco'] : ['aparador', 'aparador', 'parede'])
+/** O piano de armário da D rica; com os objetos de imagem, só se o de cauda não entrou na diagonal (L-8). */
+const pianoDaConversa = (novos: boolean): Extra => (novos ? ['piano', 'piano', 'semCauda'] : ['piano', 'piano', 'parede'])
+/** As luzes da D ao lado do grupo (L-4 e L-5, S6): o abajur de pé na média e na rica, a mesinha com abajur na rica. */
+const LUZES_DA_CONVERSA: Readonly<Record<PadraoDaZona, readonly TipoMobilia[]>> = { pobre: [], medio: ['abajurDePe'], rico: ['abajurDePe', 'mesinhaComAbajur'] }
+
+const OS_EXTRAS: Readonly<Record<ArrumacaoDaSala, (p: PadraoDaZona, novos: boolean) => readonly Extra[]>> = {
   fogoPobre: () => [
     ['lenha', 'troncos', 'aoLadoDoFoco'],
     ['bau', 'bau', 'parede'],
@@ -193,9 +206,9 @@ const OS_EXTRAS: Readonly<Record<ArrumacaoDaSala, (p: PadraoDaZona) => readonly 
     ['sacos', 'sacosDeGrao', 'canto'],
     ['cesto', 'cestoDeVime', 'canto'],
   ],
-  solar: (p) => [
+  solar: (p, novos) => [
     ['banco', 'bancoDeEncosto', 'lateral'],
-    ['aparador', 'aparador', 'parede'],
+    aparadorDoSolar(novos),
     ['luz', 'candelabroDeChao', 'luz'],
     ['lenha', 'troncos', 'aoLadoDoFoco'],
     ['bau', 'bau', 'parede'],
@@ -212,10 +225,10 @@ const OS_EXTRAS: Readonly<Record<ArrumacaoDaSala, (p: PadraoDaZona) => readonly 
     ['armario', 'armario', 'parede'],
     ['vaso', 'vaso', 'canto'],
   ],
-  conversa: (p) => [
+  conversa: (p, novos) => [
     ['estante', 'estanteDeLivros', 'parede'],
     ['vaso', 'vaso', 'canto'],
-    ...(p === 'rico' ? ([['piano', 'piano', 'parede'], ['relogio', 'relogioDePe', 'canto'], ['jogo', 'mesaDeJogo', 'parede']] as const) : ([['aparador', 'aparador', 'parede']] as const)),
+    ...(p === 'rico' ? ([pianoDaConversa(novos), ['relogio', 'relogioDePe', 'canto'], ['jogo', 'mesaDeJogo', 'parede']] as const) : ([['aparador', 'aparador', 'parede']] as const)),
     ['estante', 'estanteDeLivros', 'parede'],
     ['vaso', 'vaso', 'canto'],
     ['aparador', 'aparador', 'parede'],
@@ -306,11 +319,12 @@ function mesaNoMeio(a: Sala, mesa: TipoMobilia, cadeiras: readonly [TipoMobilia,
 }
 
 /** Monta a arrumação neste fundo; `false` = não serve aqui. */
-function montar(a: Sala, arrumacao: ArrumacaoDaSala): boolean {
+function montar(a: Sala, arrumacao: ArrumacaoDaSala, novos: boolean): boolean {
   if (arrumacao === 'modernaPobre') {
     // C: o sofá na parede comprida (a de frente para a porta não; a sorte escolhe), a poltrona no canto, a mesa encostada.
+    // Com os objetos de imagem, primeiro o L do sofá de canto (L-12).
     const comprida = (lado: Lado): number => (medidaDaParede(a, lado) >= Math.max(medidaDaParede(a, 'norte'), medidaDaParede(a, 'oeste')) ? 2 : 0)
-    const sofa = naParede(a, a.nomes.assento, 'sofa', { nota: comprida, pular: a.vez })
+    const sofa = (novos ? porSofaEmL(a, comprida) : null) ?? naParede(a, a.nomes.assento, 'sofa', { nota: comprida, pular: a.vez })
     if (sofa === null) return false
     a.firmes.add(sofa)
     if (naParede(a, a.nomes.poltrona('oeste'), 'poltrona', { canto: true }) === null) naParede(a, a.nomes.poltrona('oeste'), 'poltrona', { nota: comprida })
@@ -320,14 +334,41 @@ function montar(a: Sala, arrumacao: ArrumacaoDaSala): boolean {
   // B rico grande: a lareira de coifa, se o grupo cabe na frente dela; senão, a de 2 (a coifa larga tirava o grupo).
   const coifa = arrumacao === 'solar' && a.padrao === 'rico' && medidaDaParede(a, 'norte') >= COIFA_A_PARTIR[0] && medidaDaParede(a, 'oeste') >= COIFA_A_PARTIR[1]
   const jeitos = jeitosDo(a, arrumacao)
-  if (!(coifa && comCoifa(a, jeitos))) {
+  // L-1: a D média com os objetos de imagem tem a TV como foco (E27, E28), com o balanço (L-3) e a mesa de centro (L-2);
+  // sem lugar para a TV, a lareira de sempre.
+  const frente = novos && arrumacao === 'conversa' && a.padrao === 'medio' ? porTela(a) : null
+  const sob = new Set<Colocada>()
+  if (frente !== null) {
+    // O grupo pelo bloco leve: a TV de 1,5 desloca o eixo meia casa, e o braço do U dividiria a casa com o sofá.
+    if (!porGrupo(comBlocoLeve(a), jeitos)) return false
+    porBalanco(a)
+    const mesa = porMesaDeCentro(a, frente)
+    if (mesa !== null) sob.add(mesa)
+  } else if (!(coifa && comCoifa(a, jeitos))) {
     if (porFoco(a, 'lareira') === null) return false
     if (!porGrupo(a, jeitos)) return false
   }
-  tapeteSobOGrupo(a)
-  if (arrumacao === 'solar' && a.padrao === 'rico' && !mesaDoDono(a)) mesaNaParede(a, 'mesaQuadrada', ['cadeiraDeEspaldarAlto', 'cadeira'], { nota: longeDoFoco })
-  else if (arrumacao === 'solar') mesaNaParede(a, a.s.sorte() < 0.5 ? 'mesaRedonda' : 'mesaQuadrada', ['cadeiraDeEspaldarAlto', 'cadeira'], { nota: longeDoFoco })
-  else if (arrumacao === 'fogoPobre') mesaNaParede(a, 'mesaDeCaixote', ['cadeiraRemendada'], { nota: longeDoFoco })
+  // L-11: a mesa do dono com o dossel vem antes do tapete (o tapete do grupo tomava as casas dela em toda B rica).
+  const comDossel = novos && arrumacao === 'solar' && a.padrao === 'rico' && mesaDoDonoComDossel(a, pertoDoGrupo)
+  // L-8: o piano de cauda na diagonal de um canto, antes das luzes, das cadeiras e dos extras (que tomavam os 4 cantos);
+  // o tapete do grupo não passa por baixo dele.
+  if (novos && arrumacao === 'conversa' && a.padrao === 'rico') porPianoNaDiagonal(a)
+  // L-4 e L-5: as luzes da D ao lado do grupo, antes do tapete, que passa por baixo delas; até o alvo.
+  if (novos && arrumacao === 'conversa')
+    for (const [k, tipo] of LUZES_DA_CONVERSA[a.padrao].entries()) {
+      if (!cabeMais(a, a.alvo)) break
+      const luz = luzDoGrupo(a, 'luz', tipo, k > 0)
+      if (luz !== null) sob.add(luz)
+    }
+  tapeteSobOGrupo(a, sob)
+  // B: a mesa com tapete no lugar da quadrada (L-10), pelo bloco leve (1,25 de comprido: as cadeiras das pontas dividiriam a casa).
+  const cadeiras: TipoMobilia[] = ['cadeiraDeEspaldarAlto', 'cadeira']
+  const mesaQuadrada = (): boolean => (novos && mesaNaParede(comBlocoLeve(a), 'mesaComTapete', cadeiras, { nota: longeDoFoco })) || mesaNaParede(a, 'mesaQuadrada', cadeiras, { nota: longeDoFoco })
+  if (arrumacao === 'solar' && a.padrao === 'rico' && !comDossel && !mesaDoDono(a)) mesaQuadrada()
+  else if (arrumacao === 'solar') {
+    if (a.s.sorte() < 0.5) mesaNaParede(a, 'mesaRedonda', cadeiras, { nota: longeDoFoco })
+    else mesaQuadrada()
+  } else if (arrumacao === 'fogoPobre') mesaNaParede(a, 'mesaDeCaixote', ['cadeiraRemendada'], { nota: longeDoFoco })
   return true
 }
 
@@ -337,10 +378,10 @@ function medidaDaParede(a: Sala, lado: Lado): number {
 }
 
 /** A cadeira que sobra até o piso de lugares, os extras até o alvo e o apoio até o piso de peças. */
-function completar(a: Sala, arrumacao: ArrumacaoDaSala): void {
+function completar(a: Sala, arrumacao: ArrumacaoDaSala, novos: boolean): void {
   // Os lugares antes dos enfeites: a cadeira encostada precisa de parede livre (S13).
   for (let k = 0; k < 8 && lugaresPostos(a) < a.lugares[0] * dezenasDeCasas(a) && cabeMais(a, a.teto); k += 1) if (cadeiraQueSobra(a) === null) break
-  for (const extra of OS_EXTRAS[arrumacao](a.padrao)) {
+  for (const extra of OS_EXTRAS[arrumacao](a.padrao, novos)) {
     if (!cabeMais(a, a.alvo)) break
     if (lugaresDe(extra[1]) > 0 && lugaresPostos(a) + lugaresDe(extra[1]) > a.lugares[1] * dezenasDeCasas(a)) continue
     porExtra(a, extra)
@@ -349,13 +390,19 @@ function completar(a: Sala, arrumacao: ArrumacaoDaSala): void {
   for (let k = 0; k < VOLTAS_DO_APOIO * apoio.length && pecasPostas(a) < Math.min(a.teto, a.apoioAte ?? a.piso + FOLGA_DO_PISO) && cabeMais(a, a.teto); k += 1) porExtra(a, apoio[k % apoio.length])
 }
 
+/** As peças que contam na régua e no teto: o espelho pende da parede (L-7) e fica fora, como a pintura. */
+const contaNaRegua = (pecas: readonly PecaPosta[]): number => pecas.filter((p) => p.peca !== PECA_DO_ESPELHO).length
+
 /** O lugar é medido por 10 casas. */
 const dezenasDeCasas = (a: Sala): number => ((a.s.u2 - a.s.u1 + 1) * (a.s.v2 - a.s.v1 + 1)) / 10
 
-/** As peças no mundo (a encostada até a face, que aqui já é quase zero), conferidas (`conferirNoMundo`). */
+/**
+ * As peças no mundo (a encostada até a face, que aqui já é quase zero), conferidas (`conferirNoMundo`). A solta leva o
+ * giro solto (`Salao.giros`: desde a 3ª volta, o piano de cauda na diagonal; antes nada da sala girava, e o mapa é o mesmo).
+ */
 export function noMundo(s: Salao): { pecas: PecaPosta[]; recusadas: PecaPosta[] } {
   const cols = s.e.colocadas
-  const ajustes: AjusteNaParede[] = cols.map((c) => (c.costas !== undefined ? { ...puxaoAteAFace(s.g, c), graus: 0 } : { dx: 0, dy: 0, graus: 0 }))
+  const ajustes: AjusteNaParede[] = cols.map((c) => (c.costas !== undefined ? { ...puxaoAteAFace(s.g, c), graus: 0 } : { dx: 0, dy: 0, graus: s.giros.get(c) ?? 0 }))
   const pecas = empurrarAFila(cols, ajustes, cols.map(() => false)).map((aj, k) => pecaNoMundo(s.g, cols[k], aj))
   return conferirNoMundo(s.g, pecas, cols.map((c) => c.chao))
 }
@@ -413,10 +460,15 @@ export function arrumarSalaDeEstar(grade: GradeDaSala, variante: VarianteDoInter
   const teto = Math.min(o.teto, Math.floor((d.teto * casas) / 100 + 1e-9))
   const piso = Math.min(teto, Math.ceil((d.piso * casas) / 100 - 1e-9))
   const alvo = alvoDaQuantidade({ piso, alvo: Math.max(piso, Math.min(teto, Math.round((Math.min(d.teto, Math.max(d.piso, alvoPedido)) * casas) / 100))), teto }, o.quantidade)
+  // Os objetos de imagem (3ª volta, `lote2DaSala.ts`); desligados, a sala de antes.
+  const novos = o.sala?.objetosDeImagem !== false
   let melhor: { nota: number; arranjo: Arranjo } | null = null
   // A vez: na C, os lugares do sofá (`VEZES_DO_SOFA`); nas outras, o grupo seguinte (`VEZES_DO_GRUPO`). A sala pequena de
   // 2 portas tem poucos jeitos que deixam a régua.
-  for (const fundo of fundos) for (let vez = 0; vez < (arrumacao === 'modernaPobre' ? VEZES_DO_SOFA : VEZES_DO_GRUPO); vez += 1) {
+  // Na C com os objetos de imagem, as vezes do sofá correm duas vezes: com o L do sofá de canto (L-12) e, se nenhuma
+  // fechou a régua, sem ele (o L toma a parede de 1 peça a mais e a 7x5 pobre ficava 1 peça abaixo do piso).
+  const vezes = arrumacao === 'modernaPobre' ? VEZES_DO_SOFA * (novos ? 2 : 1) : VEZES_DO_GRUPO
+  for (const fundo of fundos) for (let vez = 0; vez < vezes; vez += 1) {
     const s = salaoDoFundo(grade, fundo, reservada, sorte)
     const a: Sala = {
       s,
@@ -436,22 +488,28 @@ export function arrumarSalaDeEstar(grade: GradeDaSala, variante: VarianteDoInter
       teto,
       apoioAte: apoioDaQuantidade(piso + FOLGA_DO_PISO, alvo, o.quantidade),
       lugares: LUGARES_DA_SALA[o.padrao],
-      vez,
+      vez: arrumacao === 'modernaPobre' ? vez % VEZES_DO_SOFA : vez,
     }
-    if (!montar(a, arrumacao)) continue
-    completar(a, arrumacao)
-    const final = noMundo(s)
+    // A segunda volta da C é sem o L; o resto dos objetos de imagem segue como está.
+    const emL = novos && vez < VEZES_DO_SOFA
+    if (!montar(a, arrumacao, arrumacao === 'modernaPobre' ? emL : novos)) continue
+    // L-7: o espelho pende da parede (não conta na régua nem no teto, `pecasPostas`) e escolhe a parede antes dos extras.
+    if (novos && arrumacao === 'conversa') porEspelhos(a, ESPELHOS_DA_QUANTIDADE[o.quantidade ?? 'media'])
+    completar(a, arrumacao, novos)
+    const posto = noMundo(s)
     // O foco e o grupo não saem (nem na conferência no mundo, nem para abrir a passagem): sem eles, o próximo fundo.
     const chaves = new Set([...a.firmes].map((c) => `${c.peca}|${c.tipo}`))
     const firme = (p: PecaPosta): boolean => chaves.has(`${p.peca}|${p.tipo}`)
-    if (final.recusadas.some(firme)) continue
-    const pecas = chegaNoMundo(grade, final.pecas, firme)
+    if (posto.recusadas.some(firme)) continue
+    // L-6: o para-fogo na boca da lareira (D rica), já no mundo, se o teto ainda tem vaga.
+    const comTela = novos && arrumacao === 'conversa' && a.padrao === 'rico' ? comParaFogo(grade, posto.pecas, teto - contaNaRegua(posto.pecas)) : posto.pecas
+    const pecas = chegaNoMundo(grade, comTela, firme)
     if (pecas === null) continue
     const lugares = pecas.reduce((t, p) => t + lugaresDe(p.tipo), 0)
     // O grupo do foco primeiro (2ª volta: o fundo que só fechava a régua com o foco sem grupo saía antes de um com grupo),
     // depois a régua da §6: o primeiro fundo que fecha tudo; senão, o que chega mais perto.
     const comGrupo = arrumacao === 'modernaPobre' || grupoDeVerdade(a)
-    const nota = (comGrupo ? NOTA_DO_GRUPO : 0) + (pecas.length >= piso ? 2 : 0) + (lugares >= a.lugares[0] * (casas / 10) - 1e-9 ? 2 : 0) + pecas.length / 100
+    const nota = (comGrupo ? NOTA_DO_GRUPO : 0) + (contaNaRegua(pecas) >= piso ? 2 : 0) + (lugares >= a.lugares[0] * (casas / 10) - 1e-9 ? 2 : 0) + pecas.length / 100
     if (nota >= NOTA_DO_GRUPO + 4) return { pecas, faltou: [], variante: variante.id, arrumacao }
     if (melhor === null || nota > melhor.nota) melhor = { nota, arranjo: { pecas, faltou: [], variante: variante.id, arrumacao } }
   }

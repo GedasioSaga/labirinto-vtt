@@ -232,3 +232,18 @@ Os 13 objetos de imagem da sala de estar que o catálogo já traz (`client/src/l
 | L-13 | Rádio com porta-retratos (0,5 x 0,4) | **FORA desta volta.** O estúdio o fez para cima de um móvel (mesa encostada, aparador), mas o catálogo do app não o marca como "de cima da mesa" (`ehMovelDeCimaDaMesa`, `client/src/lib/doMobilia/catalogo.ts:500`): no mapa em 3/4 ele sairia por baixo da mesa e os aceites o contariam como sobreposto (o mesmo das canecas da taverna antes de 6987e877b). Entra quando o catálogo o marcar, fora de `regras/` | — | (seria a C: o rádio na mesa encostada de E11 e E14) | estúdio |
 
 PALPITES (o que as referências não medem): a TV em toda D média (as 2 referências médias a têm; nenhuma média tem lareira); a quantidade do espelho; o sofá de canto na sala pobre (L-12); a cadeira de balanço só quando o grupo tem 1 lado livre. Os 2 PNG do estúdio sem `.json` (`cadeiraDeBalanco_v1.png`, `mesinhaComAbajur_v1.png`, as versões de antes) o importador ignorou, e aqui também ficam fora.
+
+### Depois do código (20/12/2026, 21h13 pelo `date`)
+
+O que mudou da tabela acima ao implementar, com a causa:
+
+- **L-3**: a cadeira de balanço vai colada ao braço do sofá (0,02), no lado livre do U, com o centro a 1,6-2,4 do meio da tela. O braço do U de `doLado` caía em cima do sofá, porque a TV de 1,5 é mais estreita que a lareira. Com os dois lados livres, a sorte escolhe.
+- **L-4 e L-5**: as luzes entram antes do tapete, e o tapete passa por baixo delas. Depois do tapete, a casa ao lado do grupo era dele, e a luz não entrava.
+- **L-7**: o espelho escolhe a parede antes dos extras. Ele não conta na régua nem no teto.
+- **L-8**: o piano de cauda entra antes das luzes e das cadeiras, que tomavam os 4 cantos.
+- **L-11**: a mesa do dono com o dossel entra antes do tapete. A frente de quem serve tem de estar livre já nessa hora.
+- **L-12**: na C, se nenhum fundo fecha a régua com o L, a sala tenta de novo sem ele.
+- **Abaixo da frequência pedida (LIMITE CONHECIDO no teste)**:
+  - a mesa de centro em 270 de 600;
+  - o aparador de baixela em 560 de 1.200;
+  - o dossel em 148 de 600.

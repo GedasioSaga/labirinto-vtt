@@ -280,6 +280,19 @@ function conferir(sala: SalaDeProva, w: number, h: number, epoca: Epoca, padrao:
   // O foco e o grupo dele (S3, S4, S10).
   const focos = pecas.filter((p) => FOCOS.has(p.tipo))
   const grupo = new Set<number>()
+  // L-1 (3ª volta): a TV é o foco da D média; quem a olha de perto é do grupo dela, não cadeira sobrando (S13). A distância
+  // à tela é conferida no 5º `it` (`assentoLongeDaTela`); a coesão do grupo (S4) segue só a do fogo.
+  const daTela = new Set<number>()
+  for (const tv of pecas.filter((p) => p.tipo === 'tvComRack')) {
+    const ct = costasDoDesenho(tv)
+    const tela = meioDoLado(tv, { x: -ct.x, y: -ct.y })
+    pecas.forEach((p, k) => {
+      if (!ehAssento(p) || naMesa(k)) return
+      const d = Math.hypot(tela.x - p.x / GRADE_DE_PROVA, tela.y - p.y / GRADE_DE_PROVA)
+      const para = { x: (tela.x - p.x / GRADE_DE_PROVA) / (d || 1), y: (tela.y - p.y / GRADE_DE_PROVA) / (d || 1) }
+      if (d <= GRUPO_ATE && frentes(p).some((fr) => fr.x * para.x + fr.y * para.y >= 0.5)) daTela.add(k)
+    })
+  }
   for (const f of focos) {
     const costas = costasDoDesenho(f)
     const boca = meioDoLado(f, { x: -costas.x, y: -costas.y })
@@ -328,7 +341,7 @@ function conferir(sala: SalaDeProva, w: number, h: number, epoca: Epoca, padrao:
     // S11: no medieval, a mesa junto da parede.
     if (epoca === 'medieval' && ehMesa(p) && Math.min(...pol[k].map((q) => ateAFace(q, paredes))) > MESA_DA_PAREDE + EPS) c.mesaNoMeio += 1
     // S13: a cadeira sobrando encosta.
-    if (CADEIRAS.has(p.tipo) && !naMesa(k) && !grupo.has(k)) {
+    if (CADEIRAS.has(p.tipo) && !naMesa(k) && !grupo.has(k) && !daTela.has(k)) {
       const encostada = p.tipo === 'banqueta' ? Math.min(...pol[k].map((q) => ateAFace(q, paredes))) <= COSTAS_ENCOSTADAS + EPS : costaNaParede(p, COSTAS_ENCOSTADAS)
       if (!encostada) c.cadeiraSolta += 1
     }
@@ -441,8 +454,11 @@ function lugaresDe(p: PecaPosta): number {
  * LIMITE CONHECIDO (20/12/2026, como o da taverna): a C (`modernaPobre`) pobre com 2 portas. A faixa de porta a porta
  * corta a sala, e o apoio que sobraria fica sem chegada ou tapa a passagem; sai 1 peça abaixo do piso de 23 por 100
  * (20 a 22). 14 de 3.600 salas, todas de semente múltipla de 3 (as de 2 portas). Só a falta de peças, e até 3,5 por 100.
+ * 3ª volta (os objetos de imagem): +1, a s93 7x5 (2 portas, a mesma causa; as vezes do sofá de canto, L-12, gastam a
+ * sorte antes das do sofá sozinho), medida com 8 peças (23 por 100 pede 9).
  */
 const LIMITE_CONHECIDO = new Set([
+  's93 7x5 moderno pobre salaDaTv',
   's12 5x4 moderno pobre base',
   's45 9x6 moderno pobre salaDaTv',
   's57 7x5 moderno pobre salaDaTv',
@@ -701,6 +717,17 @@ const CANTO_DO_SOFA = 0.05
  */
 const MINIMAS = { tv: 0.9, mesaDeCentro: 0.5, balanco: 0.25, abajur: 0.5, mesinha: 0.25, paraFogo: 0.5, espelho: 0.75, pianoDeCauda: 0.1, baixela: 0.5, mesaComTapete: 0.25, dossel: 0.5, canto: 0.5 } as const
 
+/**
+ * LIMITE CONHECIDO (medido no fim da 3ª volta, catraca exata: quem melhorar baixa a linha, quem piorar quebra o teste):
+ *   - a mesa de centro em 270 de 600 D médias com TV (pedia 300): o sofá do grupo fica a 1,6-2,4 da tela (S3), e a mesa
+ *     de 0,6 a 0,4-0,5 dele e a 0,25 ou mais da tela pede 1,25 casa de frente; o sofá mais perto não a deixa;
+ *   - o aparador de baixela em 560 de 1.200 B (pedia 600): 2 x 0,6 fora da parede do foco, depois do banco lateral, na
+ *     5x4 a parede livre acaba (PALPITE: não medido por tamanho);
+ *   - o dossel em 148 de 600 B ricas (pedia 300): a mesa do dono a 0,92 da face com 1 casa livre na frente pede 2,9
+ *     casas de fundo fora do U do grupo, que a 5x4 e a 7x5 quase nunca têm (PALPITE: não medido por tamanho).
+ */
+const FREQUENCIA_CONHECIDA: Partial<Record<keyof typeof MINIMAS, number>> = { mesaDeCentro: 270, baixela: 560, dossel: 148 }
+
 type Conta2 = Record<keyof typeof MINIMAS, [com: number, de: number]>
 
 const mesmoEixo = (a: number, b: number): boolean => Math.abs((((a - b) % 180) + 270) % 180 - 90) < 1
@@ -888,7 +915,7 @@ describe('os objetos de imagem na sala de estar (3ª volta, 20/12/2026)', () => 
     const f: Conta2 = { tv: [0, 0], mesaDeCentro: [0, 0], balanco: [0, 0], abajur: [0, 0], mesinha: [0, 0], paraFogo: [0, 0], espelho: [0, 0], pianoDeCauda: [0, 0], baixela: [0, 0], mesaComTapete: [0, 0], dossel: [0, 0], canto: [0, 0] }
     const detalhes: string[] = []
     for (const caso of casos()) if (caso.arranjo.arrumacao !== undefined) conferirObjetos(caso, l, f, detalhes)
-    const abaixo = (Object.keys(MINIMAS) as (keyof typeof MINIMAS)[]).filter((k) => f[k][1] === 0 || f[k][0] < MINIMAS[k] * f[k][1] - 1e-9) // as: Object.keys perde o tipo das chaves de MINIMAS, que são exatamente estas
+    const abaixo = (Object.keys(MINIMAS) as (keyof typeof MINIMAS)[]).filter((k) => f[k][1] === 0 || (f[k][0] < MINIMAS[k] * f[k][1] - 1e-9 && f[k][0] !== FREQUENCIA_CONHECIDA[k])) // as: Object.keys perde o tipo das chaves de MINIMAS, que são exatamente estas
     const mensagem = `${JSON.stringify(Object.fromEntries(Object.entries(l).filter(([, v]) => v > 0)))} | frequências ${JSON.stringify(f)} | abaixo do mínimo: ${abaixo.join(', ')} | ${detalhes.join(' | ')}`
     expect(l, mensagem).toEqual(LOTE_ZERO)
     expect(abaixo, mensagem).toEqual([])

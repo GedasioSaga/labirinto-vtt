@@ -298,8 +298,11 @@ function grupoEmCima(r: Ret, g: Ret): boolean {
   return comum >= GRUPO_EM_CIMA * (g.x2 - g.x1) * (g.y2 - g.y1)
 }
 
-/** S7: o tapete embaixo do grupo (com 1/4 de um assento em cima), a 1 casa da boca e a 0,5 das paredes, nas duas direções. */
-export function tapeteSobOGrupo(a: Sala): void {
+/**
+ * S7: o tapete embaixo do grupo (com 1/4 de um assento em cima), a 1 casa da boca e a 0,5 das paredes, nas duas direções.
+ * `alem`: o que também pode ficar em cima dele (a mesa de centro da 3ª volta, L-2 de `lote2DaSala.ts`).
+ */
+export function tapeteSobOGrupo(a: Sala, alem: ReadonlySet<Colocada> = new Set()): void {
   const f = a.foco
   const tapete = a.nomes.tapete
   if (f === null || tapete === null || a.grupo.size === 0) return
@@ -310,8 +313,8 @@ export function tapeteSobOGrupo(a: Sala): void {
       const r: Ret = { x1: f.x - w / 2, y1, x2: f.x + w / 2, y2: y1 + h }
       if (r.x1 < a.limite.x1 + TAPETE_DA_PAREDE || r.x2 > a.limite.x2 - TAPETE_DA_PAREDE || !grupo.some((g) => grupoEmCima(r, g))) continue
       // Só embaixo do grupo: nenhuma outra pegada.
-      if (a.s.e.colocadas.some((c) => !c.chao && !a.grupo.has(c) && a.pegadas.has(c) && sobrepoe(r, a.pegadas.get(c) ?? r))) continue
-      if (porExato(a, tapete.peca, tapete.tipo, { x: f.x, y: y1 + h / 2 }, costas, { sob: (c) => a.grupo.has(c) }) !== null) return
+      if (a.s.e.colocadas.some((c) => !c.chao && !a.grupo.has(c) && !alem.has(c) && a.pegadas.has(c) && sobrepoe(r, a.pegadas.get(c) ?? r))) continue
+      if (porExato(a, tapete.peca, tapete.tipo, { x: f.x, y: y1 + h / 2 }, costas, { sob: (c) => a.grupo.has(c) || alem.has(c) }) !== null) return
     }
   }
 }

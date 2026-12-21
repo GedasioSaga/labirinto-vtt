@@ -104,6 +104,12 @@ export interface Sala {
    * fogão de 1 casa passa da face): ausente = `TOCA_DO_BLOCO`.
    */
   readonly tocaNaReserva?: number
+  /**
+   * O bloco COLADO (os objetos de imagem da sala, 20/12/2026, `lote2DaSala.ts`): a fileira da beira do bloco que outra
+   * peça posta já toma inteira sai dele (`blocoColado`). Toda casa que a pegada toca segue tomada, por ela ou pelo
+   * vizinho; só deixa duas peças coladas dividirem a casa da divisa. Ausente = o de sempre.
+   */
+  readonly colada?: boolean
 }
 
 /** Algum móvel posto (não o de chão) pisa o retângulo. */
@@ -120,7 +126,9 @@ export const lugaresDe = (tipo: TipoMobilia): number => {
   if (uso === undefined) return 0
   return uso.papel === 'assento' ? (uso.lugares ?? 1) : (uso.lugares ?? 0)
 }
-export const pecasPostas = (a: Sala): number => a.s.e.colocadas.length
+/** O que pende da parede e não conta na régua nem no teto: o espelho dos objetos de imagem (L-7, `lote2DaSala.ts`). */
+const PENDE_DA_PAREDE: ReadonlySet<string> = new Set(['espelho'])
+export const pecasPostas = (a: Sala): number => a.s.e.colocadas.filter((c) => !PENDE_DA_PAREDE.has(c.peca)).length
 export const lugaresPostos = (a: Sala): number => a.s.e.colocadas.reduce((t, c) => t + lugaresDe(c.tipo), 0)
 export const cabeMais = (a: Sala, alvo: number): boolean => pecasPostas(a) < Math.min(alvo, a.teto)
 
@@ -172,7 +180,7 @@ export function porExato(a: Sala, peca: string, tipo: TipoMobilia, centro: Ponto
   if (o.sob === undefined && (a.livres.some((z) => sobrepoe(r, z)) || ocupado(a, r))) return null
   // Com o bloco leve, a pegada de verdade ainda não pisa a faixa reservada da porta (só o de chão pode).
   if (a.toca !== undefined && o.sob === undefined && pisaAReserva(s, blocoTocado(r, a.tocaNaReserva ?? TOCA_DO_BLOCO))) return null
-  for (const bloco of a.toca === undefined ? [blocoTocado(r)] : blocosDa(r, a.toca)) {
+  for (const bloco of a.colada === true ? [blocoColado(s, r)] : a.toca === undefined ? [blocoTocado(r)] : blocosDa(r, a.toca)) {
     const col = por(s, peca, tipo, centro, costas, {
       bloco,
       chegada: o.chegada ?? [],
@@ -184,6 +192,25 @@ export function porExato(a: Sala, peca: string, tipo: TipoMobilia, centro: Ponto
     return col
   }
   return null
+}
+
+/**
+ * O bloco tocado sem as fileiras da beira (coluna ou linha) que outras peças postas já tomam inteiras (`Sala.colada`):
+ * a peça colada ao vizinho divide com ele a casa da divisa, e nenhuma casa que ela toca fica livre na conta das casas.
+ */
+function blocoColado(s: Salao, r: Ret): { u: number; v: number; w: number; h: number } {
+  let { u, v, w, h } = blocoTocado(r)
+  const tomada = (uu: number, vv: number): boolean => {
+    const i = casa(s, uu, vv)
+    return i >= 0 && s.e.bloqueada[i] === 1
+  }
+  const coluna = (uu: number): boolean => Array.from({ length: h }, (_, k) => tomada(uu, v + k)).every(Boolean)
+  if (w > 1 && coluna(u)) [u, w] = [u + 1, w - 1]
+  if (w > 1 && coluna(u + w - 1)) w -= 1
+  const linha = (vv: number): boolean => Array.from({ length: w }, (_, k) => tomada(u + k, vv)).every(Boolean)
+  if (h > 1 && linha(v)) [v, h] = [v + 1, h - 1]
+  if (h > 1 && linha(v + h - 1)) h -= 1
+  return { u, v, w, h }
 }
 
 /** Alguma casa do bloco (no quadro local) é da faixa reservada (a frente da porta, o caminho entre as portas). */
