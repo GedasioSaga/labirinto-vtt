@@ -299,17 +299,77 @@ function quarto(t: Tela, ox: number, oy: number, w: number, h: number, l: Linha,
 
 const larguraDaColuna = (w: number): number => Math.max(w * PX, COLUNA_MINIMA) + 2 * MARGEM
 
+/** O passo de uma letra da fonte de bitmap (`folhaDeContato.testkit.ts`) na escala 1. */
+const LETRA_DA_FONTE = 6
+/** A altura de uma linha da legenda na escala 2 (a letra tem 14 px; com 14 as linhas se tocavam). */
+const LINHA_DA_LEGENDA = 18
+/**
+ * A legenda quebrada em linhas que cabem na largura da folha (3ª volta do quarto, 20/12/2026): a 2ª linha da legenda
+ * da sala de estar saía cortada à direita na folha de 3 colunas.
+ */
+function linhasDaLegenda(largura: number, partes: readonly string[]): string[] {
+  const cabem = Math.floor((largura - 2 * MARGEM) / (LETRA_DA_FONTE * 2))
+  const linhas: string[] = []
+  let atual = ''
+  for (const parte of partes) {
+    const junto = atual === '' ? parte : `${atual} - ${parte}`
+    if (junto.length > cabem && atual !== '') {
+      linhas.push(atual)
+      atual = parte
+    } else atual = junto
+  }
+  if (atual !== '') linhas.push(atual)
+  return linhas
+}
+/** Onde a 1ª linha de salas começa, depois de `n` linhas de legenda. */
+const topoDasLinhas = (n: number): number => 2 * MARGEM + 6 + n * LINHA_DA_LEGENDA
+
+/** Os objetos de imagem do quarto (3ª volta, 20/12/2026) em cores próprias. */
+const DO_QUARTO_NA_FOLHA: Readonly<Record<string, Cor>> = {
+  comoda: [110, 62, 34],
+  comodaComEspelho: [200, 40, 160],
+  mala: [235, 200, 40],
+  penteadeiraComBanquinho: [240, 150, 30],
+  criadoMudoModerno: [120, 40, 160],
+  criadoMudoModernoEspelhado: [175, 110, 225],
+  closetEmbutido: [60, 110, 200],
+  bercoDeVime: [36, 140, 70],
+  bercoDeBalanco: [20, 80, 40],
+  penico: [170, 30, 40],
+  penicoDeFerro: [80, 80, 80],
+  cabideDeParede: [240, 120, 170],
+  esquentadorDeCama: [200, 110, 60],
+}
+const corDoQuarto = (p: PecaPosta): Cor => DO_QUARTO_NA_FOLHA[p.tipo] ?? cor(p)
+const LEGENDA_DO_QUARTO: readonly string[] = [
+  'PORTA VERMELHA',
+  'TRACO PRETO = COSTAS / CABECEIRA',
+  'COMODA MARROM',
+  'COMODA COM ESPELHO MAGENTA',
+  'MALA AMARELA',
+  'PENTEADEIRA LARANJA',
+  'CRIADO MODERNO ROXO, O ESPELHADO LILAS',
+  'CLOSET AZUL',
+  'BERCO DE VIME VERDE',
+  'BERCO DE BALANCO VERDE-ESCURO',
+  'PENICO VINHO, O DE FERRO CINZA-ESCURO',
+  'CABIDE ROSA',
+  'ESQUENTADOR COBRE',
+]
+
 it.skipIf(typeof PEDIDO !== 'string')('grava a folha do diagnóstico da arrumação do quarto', async () => {
   const largura = SALAS.reduce((s, [w]) => s + larguraDaColuna(w), 0) + MARGEM
   const alturaDaLinha = TITULO + 6 * PX + LEGENDA + MARGEM
-  const t = novaTela(largura, LINHAS.length * alturaDaLinha + 2 * MARGEM + 20, FUNDO)
-  escrever(t, `QUARTO SEMENTE ${SEMENTE} - PORTA EM VERMELHO - TRACO PRETO = COSTAS / CABECEIRA`, MARGEM, MARGEM, 2, TEXTO)
+  const legenda = linhasDaLegenda(largura, [`QUARTO SEMENTE ${SEMENTE}`, ...LEGENDA_DO_QUARTO])
+  const topo = topoDasLinhas(legenda.length)
+  const t = novaTela(largura, LINHAS.length * alturaDaLinha + topo, FUNDO)
+  legenda.forEach((l, i) => escrever(t, l, MARGEM, MARGEM + i * LINHA_DA_LEGENDA, 2, TEXTO))
   LINHAS.forEach((l, i) => {
-    const oy = 2 * MARGEM + 20 + i * alturaDaLinha
+    const oy = topo + i * alturaDaLinha
     escrever(t, l.titulo, MARGEM, oy, 2, TEXTO)
     let ox = MARGEM
     for (const [w, h] of SALAS) {
-      quarto(t, ox + MARGEM, oy + TITULO, w, h, l)
+      quarto(t, ox + MARGEM, oy + TITULO, w, h, l, QUARTO, corDoQuarto)
       ox += larguraDaColuna(w)
     }
   })
@@ -501,11 +561,12 @@ const corDaSala = (p: PecaPosta): Cor => DA_SALA_NA_FOLHA[p.tipo] ?? cor(p)
 it.skipIf(typeof PEDIDO_DA_SALA !== 'string')('grava a folha do diagnóstico da arrumação da sala de estar', async () => {
   const largura = SALAS_DA_SALA.reduce((s, [w]) => s + larguraDaColuna(w), 0) + MARGEM
   const alturaDaLinha = TITULO + 6 * PX + LEGENDA + MARGEM
-  const t = novaTela(largura, LINHAS_DA_SALA.length * alturaDaLinha + 2 * MARGEM + 20, FUNDO)
-  escrever(t, `SALA SEMENTE ${SEMENTE} - PORTA VERMELHA - TV AZUL - MESA DE CENTRO MARROM - BALANCO VERDE - ABAJUR AMARELO`, MARGEM, MARGEM, 2, TEXTO)
-  escrever(t, 'MESINHA LARANJA - PARA-FOGO CINZA - ESPELHO MAGENTA - PIANO DE CAUDA PRETO - BAIXELA MARROM - MESA COM TAPETE VINHO - DOSSEL ROXO - CANTO VERDE', MARGEM, MARGEM + 14, 2, TEXTO)
+  const legenda = linhasDaLegenda(largura, [`SALA SEMENTE ${SEMENTE}`, 'PORTA VERMELHA', 'TV AZUL', 'MESA DE CENTRO MARROM', 'BALANCO VERDE', 'ABAJUR AMARELO', 'MESINHA LARANJA', 'PARA-FOGO CINZA', 'ESPELHO MAGENTA', 'PIANO DE CAUDA PRETO', 'BAIXELA MARROM', 'MESA COM TAPETE VINHO', 'DOSSEL ROXO', 'CANTO VERDE'])
+  const topo = topoDasLinhas(legenda.length)
+  const t = novaTela(largura, LINHAS_DA_SALA.length * alturaDaLinha + topo, FUNDO)
+  legenda.forEach((l, i) => escrever(t, l, MARGEM, MARGEM + i * LINHA_DA_LEGENDA, 2, TEXTO))
   LINHAS_DA_SALA.forEach((l, i) => {
-    const oy = 2 * MARGEM + 34 + i * alturaDaLinha
+    const oy = topo + i * alturaDaLinha
     escrever(t, l.titulo, MARGEM, oy, 2, TEXTO)
     let ox = MARGEM
     for (const [w, h] of SALAS_DA_SALA) {

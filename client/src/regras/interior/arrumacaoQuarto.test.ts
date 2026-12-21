@@ -57,8 +57,17 @@ const ARRUMADAS: ReadonlySet<string> = new Set(['base', 'casalComLareira', 'catr
 const CAMAS: ReadonlySet<string> = new Set(['catre', 'catreDesarrumado', 'camaDeTrapos', 'camaDeCaixotes', 'esteiraDePalha', 'beliche', 'camaDeCasal', 'camaDeDossel'])
 const CASAL: ReadonlySet<string> = new Set(['camaDeCasal', 'camaDeDossel'])
 const BAUS: ReadonlySet<string> = new Set(['bau', 'bauDeFerro', 'caixa', 'trouxaDeRoupa', 'cofre'])
-const GUARDAS: ReadonlySet<string> = new Set(['guardaRoupa', 'armario', 'armarioDeFerro', 'aparador'])
-const DE_PAREDE: ReadonlySet<string> = new Set([...GUARDAS, 'lavatorioComJarro', 'estanteDeLivros', 'lareira', 'lareiraDeCoifa', 'relogioDePe', 'troncos', 'escrivaninha'])
+/*
+ * Os de guardar (Q-7). A 3ª volta (20/12/2026) somou os 4 de guardar dos objetos de imagem (L-1, L-2, L-4, L-6: a
+ * cômoda, a com espelho, a penteadeira e o closet), que a regra põe pela mesma Q-7; antes eram só os 4 primeiros.
+ */
+const GUARDAS: ReadonlySet<string> = new Set(['guardaRoupa', 'armario', 'armarioDeFerro', 'aparador', 'comoda', 'comodaComEspelho', 'penteadeiraComBanquinho', 'closetEmbutido'])
+/** De costas na parede; a 3ª volta somou a mala (L-3). */
+const DE_PAREDE: ReadonlySet<string> = new Set([...GUARDAS, 'lavatorioComJarro', 'estanteDeLivros', 'lareira', 'lareiraDeCoifa', 'relogioDePe', 'troncos', 'escrivaninha', 'mala'])
+/** Os criados-mudos (Q-5): o de sempre e, desde a 3ª volta, os 2 modernos (L-5), que o trocam na D. */
+const CRIADOS: ReadonlySet<string> = new Set(['criadoMudo', 'criadoMudoModerno', 'criadoMudoModernoEspelhado'])
+/** Os berços: o de grades e, desde a 3ª volta, o de vime e o de balanço (L-7, L-8), que o trocam na B. */
+const BERCOS: ReadonlySet<string> = new Set(['berco', 'bercoDeVime', 'bercoDeBalanco'])
 const FOCOS: ReadonlySet<string> = new Set(['lareira', 'lareiraDeCoifa'])
 
 /** Q-1: a cabeceira a até isto da face. Q-11: o centro da cama a até isto do meio da parede. */
@@ -244,7 +253,7 @@ function conferir(caso: Caso, c: Contas, detalhes: string[]): number {
   pecas.forEach((p, k) => {
     const centro = centroDe(p)
     // Q-5: o criado-mudo colado na cabeceira, de costas na parede.
-    if (p.tipo === 'criadoMudo') {
+    if (CRIADOS.has(p.tipo)) {
       const colado = camas.some((cama) => distancia(pol[k], pol[cama.k]) >= -EPS && distancia(pol[k], pol[cama.k]) <= CRIADO_COLADO + EPS && projecao(centro, cama.centro, cama.pe) < 0)
       if (!colado || !costaNaParede(p, COSTAS_NA_FACE)) c.criadoLonge += 1
     }
@@ -276,7 +285,7 @@ function conferir(caso: Caso, c: Contas, detalhes: string[]): number {
       if (!naBoca && !camas.some((cama) => !separa(pol[k], pol[cama.k]) || (distancia(pol[k], pol[cama.k]) <= TAPETE_DO_PE + EPS && projecao(centro, cama.centro, cama.pe) > cama.meioComprido))) c.tapeteSolto += 1
     }
     // O berço só no quarto de casal médio ou rico, encostado ou na beira da cama de casal.
-    if (p.tipo === 'berco') {
+    if (BERCOS.has(p.tipo)) {
       const casal = camas.filter((cama) => CASAL.has(pecas[cama.k].tipo))
       if (padrao === 'pobre' || casal.length === 0 || !(costaNaParede(p, COSTAS_NA_FACE) || casal.some((cama) => distancia(pol[k], pol[cama.k]) <= BEIRA_DA_CAMA + EPS))) c.bercoForaDoLugar += 1
     }
@@ -356,7 +365,11 @@ const casos = (): Caso[] => (guardados ??= gerarCasos())
  * (o erro da contagem a olho, ~10%) = 40. No quarto de 4x4: de 2 a 6 peças (a §6 diz "4 a 6").
  */
 const PECAS_POR_100: readonly [number, number] = [12, 40]
-const NAO_CONTAM: ReadonlySet<string> = new Set(['pintura', 'tapecariaDeParede', 'tochaDeParede'])
+/*
+ * A 3ª volta (20/12/2026) somou o que pende da parede (o cabide e o esquentador, L-11 e L-12) e o penico (L-9, L-10:
+ * miúdo de beira de cama, como os pratos da taverna), que a regra põe fora da régua.
+ */
+const NAO_CONTAM: ReadonlySet<string> = new Set(['pintura', 'tapecariaDeParede', 'tochaDeParede', 'cabideDeParede', 'esquentadorDeCama', 'penico', 'penicoDeFerro'])
 
 /*
  * LIMITE CONHECIDO 1 (medido em 20/12/2026, depois do código): o quarto de 4x4 com 2 portas em paredes diferentes. A
@@ -384,7 +397,7 @@ function camaComGrupo(caso: Caso, k: number): boolean {
     const d = distancia(pol[j], pol[k])
     if (d < -EPS) return false
     const ao = projecao(centroDe(p), cama.centro, cama.pe)
-    if (p.tipo === 'criadoMudo') return d <= CRIADO_COLADO + EPS && ao < 0
+    if (CRIADOS.has(p.tipo)) return d <= CRIADO_COLADO + EPS && ao < 0
     return BAUS.has(p.tipo) && d <= BAU_DO_PE + EPS && ao > 0
   })
 }
@@ -536,7 +549,7 @@ describe('a arrumação do quarto (aceite de 20/12/2026)', () => {
       // (3) Nada espremido: a peça solta tem 0,5 livre na frente.
       const camas = pecas.flatMap((p, k) => (CAMAS.has(p.tipo) ? [camaDe(p, k)] : []))
       pecas.forEach((p, k) => {
-        if (caso.arranjo.arrumacao === undefined || !barra(p) || CAMAS.has(p.tipo) || p.tipo === 'criadoMudo' || FOCOS.has(p.tipo) || ehMesa(p)) return
+        if (caso.arranjo.arrumacao === undefined || !barra(p) || CAMAS.has(p.tipo) || CRIADOS.has(p.tipo) || FOCOS.has(p.tipo) || ehMesa(p)) return
         if (ehAssento(p) && pecas.some((m, j) => ehMesa(m) && distancia(pol[k], pol[j]) <= NA_MESA + EPS)) return
         if (BAUS.has(p.tipo) && camas.some((cama) => distancia(pol[k], pol[cama.k]) <= BAU_DO_PE + EPS && projecao(centroDe(p), cama.centro, cama.pe) > 0)) return
         const cf = costasDoDesenho(p)
@@ -566,5 +579,194 @@ describe('a arrumação do quarto (aceite de 20/12/2026)', () => {
     expect(dosseis / Math.max(1, ricos), mensagem).toBeGreaterThanOrEqual(DOSSEL_NO_RICO)
     expect(doLimite.lareira.length, mensagem).toBeLessThanOrEqual(LAREIRA_DO_6X5_CONHECIDA)
     expect(doLimite.tapete.length, mensagem).toBeLessThanOrEqual(TAPETE_DO_6X5_CONHECIDO)
+  }, 900_000)
+})
+
+/*
+ * OS OBJETOS DE IMAGEM DO QUARTO (3ª volta, 20/12/2026; as regras L-1 a L-16 de `docs/design/referencias-casas/
+ * quarto.md`, "Lote 1 e 2: onde cada objeto vai", escritas antes do código). Nos mesmos casos dos 4 `it` de cima:
+ *   (a) cada objeto novo só na arrumação e na riqueza da regra (`ONDE_VALE`); a cama-armário e os 2 estrados nunca
+ *       (L-13 a L-15); e o que ele troca não sai mais ali (o criado-mudo de sempre na D, o berço de grades na B);
+ *   (b) a posição com número: a mala colada (0 a 0,05) na cômoda com espelho, de costas na mesma parede (L-3); o
+ *       penico a até 0,5 de uma cama (L-9, L-10); o esquentador a até 1,5 de uma cama (L-12); o cabide e o
+ *       esquentador de costas na face (até 0,1); os criados modernos do lado da regra (L-5: o espelhado a oeste da
+ *       cama, o outro a leste, no desenho dela); os de guardar passam pela Q-7 do 1º `it` (`GUARDAS`);
+ *   (c) o pendurado e o penico não tiram a chegada a pé de ninguém (a conta com e sem eles);
+ *   (d) a frequência mínima de cada um, PALPITE escrito antes (as referências dizem onde, não quantas vezes); o
+ *       cabide perto da porta (o meio a até 2,5 casas da linha dela) em pelo menos metade dos quartos com cabide.
+ */
+const ONDE_VALE: Readonly<Record<string, { readonly arrumacoes: readonly string[]; readonly padroes?: readonly PadraoDaZona[] }>> = {
+  comoda: { arrumacoes: ['casalComCriados'] },
+  comodaComEspelho: { arrumacoes: ['ferroPobre'] },
+  mala: { arrumacoes: ['ferroPobre'] },
+  penteadeiraComBanquinho: { arrumacoes: ['casalComCriados'] },
+  criadoMudoModerno: { arrumacoes: ['casalComCriados'] },
+  criadoMudoModernoEspelhado: { arrumacoes: ['casalComCriados'] },
+  closetEmbutido: { arrumacoes: ['casalComCriados'], padroes: ['medio'] },
+  bercoDeVime: { arrumacoes: ['dossel'], padroes: ['medio'] },
+  bercoDeBalanco: { arrumacoes: ['dossel'], padroes: ['rico'] },
+  penico: { arrumacoes: ['dossel'] },
+  penicoDeFerro: { arrumacoes: ['ferroPobre'] },
+  cabideDeParede: { arrumacoes: ['catreNoCanto', 'ferroPobre'] },
+  esquentadorDeCama: { arrumacoes: ['dossel'] },
+  camaArmario: { arrumacoes: [] },
+  estradoDeDossel: { arrumacoes: [] },
+  estradoDeDosselGrande: { arrumacoes: [] },
+}
+/** O que o objeto de imagem troca, e onde o de antes não sai mais. */
+const TROCADOS: Readonly<Record<string, string>> = { criadoMudo: 'casalComCriados', berco: 'dossel' }
+/** O que pende da parede e o miúdo de beira de cama: a conta da chegada com e sem eles. */
+const MIUDOS: ReadonlySet<string> = new Set(['penico', 'penicoDeFerro', 'cabideDeParede', 'esquentadorDeCama'])
+/** L-3: a mala colada na cômoda com espelho. L-9: o penico perto da cama. L-12: o esquentador perto da cama. */
+const MALA_COLADA = 0.05
+const PENICO_DA_CAMA = 0.5
+const ESQUENTADOR_DA_CAMA = 1.5
+/** L-11: o meio do cabide a até isto da linha de uma porta, em pelo menos `CABIDE_PERTO` dos quartos com cabide. */
+const CABIDE_DA_PORTA = 2.5
+const CABIDE_PERTO = 0.5
+/*
+ * (d) As frequências mínimas (PALPITE, 20/12/2026, antes do código): a fração dos quartos em que a regra pede o objeto
+ * (a arrumação e a riqueza de `ONDE_VALE`; os berços, só os de 30 casas para cima, `QUARTO_GRANDE`, onde a chance do
+ * berço vale) que o têm. Os criados modernos contam o quarto da D com pelo menos um. Na Pouca, o penico e o esquentador
+ * não entram (L-9, L-10, L-12): o mínimo deles vira 0.
+ */
+const MINIMAS: Readonly<Record<string, number>> = {
+  comoda: 0.4,
+  comodaComEspelho: 0.5,
+  mala: 0.25,
+  penteadeiraComBanquinho: 0.3,
+  criadosModernos: 0.9,
+  closetEmbutido: 0.4,
+  bercoDeVime: 0.2,
+  bercoDeBalanco: 0.2,
+  penico: 0.7,
+  penicoDeFerro: 0.7,
+  cabideDeParede: 0.7,
+  esquentadorDeCama: 0.6,
+}
+const ZERO_NA_POUCA: ReadonlySet<string> = new Set(['penico', 'penicoDeFerro', 'esquentadorDeCama'])
+
+interface ContasDoLote {
+  foraDaRegra: number
+  trocadoFica: number
+  malaSolta: number
+  penicoLonge: number
+  esquentadorLonge: number
+  penduradoSolto: number
+  criadoDoLadoErrado: number
+  chegadaPerdida: number
+}
+
+/** A regra deixa o objeto neste caso: a arrumação e a riqueza dela. */
+function regraDeixa(tipo: string, caso: Caso): boolean {
+  const regra = ONDE_VALE[tipo]
+  const arrumacao = caso.arranjo.arrumacao
+  if (regra === undefined || arrumacao === undefined || !regra.arrumacoes.includes(arrumacao)) return false
+  return regra.padroes === undefined || regra.padroes.includes(caso.padrao)
+}
+
+/** O caso conta na frequência do objeto: a regra o deixa e, nos berços, o quarto é grande (a chance do berço vale). */
+const valeNoCaso = (tipo: string, caso: Caso): boolean => regraDeixa(tipo, caso) && (!BERCOS.has(tipo) || caso.w * caso.h >= QUARTO_GRANDE)
+
+/** Confere um caso pelas regras (a) a (c); devolve os tipos novos postos e se o cabide ficou perto da porta. */
+function conferirOLote(caso: Caso, c: ContasDoLote, anota: (texto: string) => void): { tipos: Set<string>; cabidePerto: boolean | null } {
+  const pecas = caso.arranjo.pecas
+  const pol = pecas.map(cantos)
+  const paredes = caso.sala.mapa.walls
+  const camas = pecas.flatMap((p, k) => (CAMAS.has(p.tipo) ? [camaDe(p, k)] : []))
+  const perto = (k: number, ate: number): boolean => camas.some((cama) => distancia(pol[k], pol[cama.k]) >= -EPS && distancia(pol[k], pol[cama.k]) <= ate + EPS)
+  const portas = paredes.filter((p) => p.door !== null).map((p) => ({ a: { x: p.x1 / GRADE_DE_PROVA, y: p.y1 / GRADE_DE_PROVA }, b: { x: p.x2 / GRADE_DE_PROVA, y: p.y2 / GRADE_DE_PROVA } }))
+  const tipos = new Set<string>()
+  let cabidePerto: boolean | null = null
+  pecas.forEach((p, k) => {
+    if (ONDE_VALE[p.tipo] !== undefined) {
+      tipos.add(p.tipo)
+      if (!regraDeixa(p.tipo, caso)) {
+        c.foraDaRegra += 1
+        anota(`${p.tipo} fora da regra`)
+      }
+    }
+    if (TROCADOS[p.tipo] !== undefined && caso.arranjo.arrumacao === TROCADOS[p.tipo]) {
+      c.trocadoFica += 1
+      anota(`${p.tipo} ainda na ${TROCADOS[p.tipo]}`)
+    }
+    const costas = costasDoDesenho(p)
+    if (p.tipo === 'mala') {
+      const colada = pecas.some((o, j) => o.tipo === 'comodaComEspelho' && distancia(pol[k], pol[j]) >= -EPS && distancia(pol[k], pol[j]) <= MALA_COLADA + EPS && costasDoDesenho(o).x * costas.x + costasDoDesenho(o).y * costas.y > 0.9)
+      if (!colada) {
+        c.malaSolta += 1
+        anota('mala solta')
+      }
+    }
+    if ((p.tipo === 'penico' || p.tipo === 'penicoDeFerro') && !perto(k, PENICO_DA_CAMA)) {
+      c.penicoLonge += 1
+      anota(`${p.tipo} longe da cama`)
+    }
+    if (p.tipo === 'esquentadorDeCama' && !perto(k, ESQUENTADOR_DA_CAMA)) {
+      c.esquentadorLonge += 1
+      anota('esquentador longe da cama')
+    }
+    if ((p.tipo === 'cabideDeParede' || p.tipo === 'esquentadorDeCama') && ateAFace(meioDoLado(p, costas), paredes) > COSTAS_NA_FACE + EPS) {
+      c.penduradoSolto += 1
+      anota(`${p.tipo} longe da parede`)
+    }
+    if (p.tipo === 'cabideDeParede') {
+      const meio = centroDe(p)
+      const ok = portas.some((d) => pontoASegmento(meio, d.a, d.b) <= CABIDE_DA_PORTA + EPS)
+      cabidePerto = (cabidePerto ?? false) || ok
+    }
+    if (p.tipo === 'criadoMudoModerno' || p.tipo === 'criadoMudoModernoEspelhado') {
+      const sinal = p.tipo === 'criadoMudoModerno' ? 1 : -1
+      const certo = camas.some((cama) => distancia(pol[k], pol[cama.k]) >= -EPS && distancia(pol[k], pol[cama.k]) <= CRIADO_COLADO + EPS && projecao(centroDe(p), cama.centro, cama.lado) * sinal > 0)
+      if (!certo) {
+        c.criadoDoLadoErrado += 1
+        anota(`${p.tipo} do lado errado`)
+      }
+    }
+  })
+  if (pecas.some((p) => MIUDOS.has(p.tipo))) {
+    const g = gradeDaSala(caso.sala.mapa, caso.sala.salaId)
+    if (g === null) throw new Error(`sem grade: ${caso.nome}`)
+    if (contarChegada(g, pecas).semChegada > contarChegada(g, pecas.filter((p) => !MIUDOS.has(p.tipo))).semChegada) {
+      c.chegadaPerdida += 1
+      anota('o miúdo tira a chegada')
+    }
+  }
+  return { tipos, cabidePerto }
+}
+
+describe('os objetos de imagem do quarto (3ª volta, 20/12/2026)', () => {
+  it(`${SEMENTES} sementes x 4 quartos x 2 épocas x 3 riquezas: cada objeto de imagem no lugar da regra L e na frequência mínima`, () => {
+    const c: ContasDoLote = { foraDaRegra: 0, trocadoFica: 0, malaSolta: 0, penicoLonge: 0, esquentadorLonge: 0, penduradoSolto: 0, criadoDoLadoErrado: 0, chegadaPerdida: 0 }
+    const detalhes: string[] = []
+    const postos = new Map<string, number>()
+    const vale = new Map<string, number>()
+    let cabides = 0
+    let cabidesPerto = 0
+    for (const caso of casos()) {
+      const anota = (texto: string): void => {
+        if (detalhes.length < 16) detalhes.push(`${caso.nome} ${caso.arranjo.arrumacao ?? ''}: ${texto}`)
+      }
+      const { tipos, cabidePerto } = conferirOLote(caso, c, anota)
+      for (const tipo of Object.keys(MINIMAS)) {
+        const deste = tipo === 'criadosModernos' ? ['criadoMudoModerno', 'criadoMudoModernoEspelhado'] : [tipo]
+        if (!valeNoCaso(deste[0], caso)) continue
+        vale.set(tipo, (vale.get(tipo) ?? 0) + 1)
+        if (deste.some((t) => tipos.has(t))) postos.set(tipo, (postos.get(tipo) ?? 0) + 1)
+      }
+      if (cabidePerto !== null) {
+        cabides += 1
+        if (cabidePerto) cabidesPerto += 1
+      }
+    }
+    const pouca = QUANTIDADE_DO_ACEITE === 'pouca'
+    const abaixo = Object.entries(MINIMAS)
+      .filter(([tipo, minima]) => (postos.get(tipo) ?? 0) < (pouca && ZERO_NA_POUCA.has(tipo) ? 0 : minima) * (vale.get(tipo) ?? 0))
+      .map(([tipo]) => tipo)
+    const frequencias = Object.keys(MINIMAS).map((tipo) => `${tipo} ${postos.get(tipo) ?? 0}/${vale.get(tipo) ?? 0}`)
+    const mensagem = `${JSON.stringify(c)} | ${frequencias.join(', ')} | cabide perto da porta ${cabidesPerto}/${cabides} | ${detalhes.join(' | ')}`
+    expect(c, mensagem).toEqual({ foraDaRegra: 0, trocadoFica: 0, malaSolta: 0, penicoLonge: 0, esquentadorLonge: 0, penduradoSolto: 0, criadoDoLadoErrado: 0, chegadaPerdida: 0 })
+    expect(abaixo, mensagem).toEqual([])
+    expect(cabidesPerto, mensagem).toBeGreaterThanOrEqual(CABIDE_PERTO * cabides)
   }, 900_000)
 })
