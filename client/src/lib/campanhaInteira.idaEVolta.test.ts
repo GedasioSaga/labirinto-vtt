@@ -88,7 +88,7 @@ import { bibliotecaDeSonsVazia } from './sons/biblioteca'
 import { gravarBibliotecaGlobal } from './sons/bibliotecaNoDisco'
 import { anotarAventurasMigradas } from './sons/migracaoDosSons'
 import { criarPastaNoAcervo } from './tokenLibrary'
-import { gravarBits } from '../regras/gas'
+import { gasEm, gravarBits } from '../regras/gas'
 import { definirPredioDaSala } from './fabricaDoMapa/predios'
 import type { EfeitosDosPredios, PredioDaSala } from '../types/mapa/predios'
 import type { PopulacaoDaCampanha } from '../types/populacao'
@@ -1070,6 +1070,33 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     for (const segredo of ['automacao', idDoRelogio, 'agua_coletor', 'gas_vapor', 'desligado', 'puxada']) expect(pacote, `o recorte não leva ${segredo}`).not.toContain(segredo)
     expect(hasUnsavedWork()).toBe(false)
   })
+
+  it('o ralo que suga o gás (alcance, gás escolhido, ligado pela ficha, o evento na válvula) grava no formato 7, reabre igual e a jogadora não recebe o gás sugado (ralo, R6)', async () => {
+    esvaziarAMemoria()
+    const caminho = `${PASTA_DO_RALO}/map.json`
+    await saveAdventureToDisk(PASTA_DO_RALO, AVENTURA_DO_RALO, [{ file: 'map.json', map: cenaDoRalo() }])
+    expect(JSON.parse(disco.textos.get(caminho) ?? 'null'), 'map.json no formato 7 (o ralo)').toMatchObject({ versaoDoFormato: 7 })
+    await abrirComoOApp(caminho)
+    // O mestre liga o ralo pela ficha ("Sugar agora"), um passo do Ctrl+Z, e salva.
+    useMapStore.getState().ligarRalo(RALO_DO_ESGOTO.id, true)
+    await salvarComoOApp()
+    esvaziarAMemoria()
+    await abrirComoOApp(caminho)
+    const cena = useMapStore.getState().map
+    expect(cena.props.find((p) => p.id === RALO_DO_ESGOTO.id)?.ralo, 'o ralo volta sugando, com o alcance e o gás escolhido').toEqual({ ...RALO_DO_ESGOTO.ralo, sugando: true })
+    expect(cena.props.find((p) => p.id === VALVULA_DO_RALO.id)?.automacao, 'o evento do ralo na válvula volta igual').toEqual(LISTA_DA_VALVULA_DO_RALO)
+    expect(cena.gas, 'o gás pintado fica guardado inteiro: o ralo só esconde').toEqual(GAS_DO_ESGOTO)
+    expect(JSON.parse(disco.textos.get(caminho) ?? 'null'), 'regravado no formato 7').toMatchObject({ versaoDoFormato: 7 })
+    // A jogadora: com o ralo parado ela vê o gás na casa dele (a prova de que enxerga ali); sugando, não.
+    const donos = { p1: [HEROI_DO_ESGOTO.id] }
+    const parado = filterMapForPlayer({ ...cena, props: [RALO_DO_ESGOTO, VALVULA_DO_RALO] }, 'p1', donos, 700)
+    expect(gasEm(parado.map.gas, CASA_DO_RALO, 0)?.cor, 'com o ralo parado o gás chega').toBe('#6fa452')
+    const recorte = filterMapForPlayer(cena, 'p1', donos, 700)
+    expect(gasEm(recorte.map.gas, CASA_DO_RALO, 0), 'sugando, a casa do ralo vai sem gás').toBeNull()
+    const pacote = JSON.stringify(recorte)
+    for (const segredo of ['automacao', 'sugando', 'paraNaParede', 'gas_metano']) expect(pacote, `o recorte não leva ${segredo}`).not.toContain(segredo)
+    expect(hasUnsavedWork()).toBe(false)
+  })
 })
 
 /**
@@ -1110,6 +1137,22 @@ const AVENTURA_DO_ESGOTO: Adventure = {
 
 function cenaDoEsgoto(): MapData {
   return { ...createEmptyMap('map_esgoto', 'Esgoto', 640, 640, 64), tokens: [HEROI_DO_ESGOTO], props: [VALVULA_DO_ESGOTO], gas: GAS_DO_ESGOTO }
+}
+
+/**
+ * O RALO QUE SUGA O GÁS (21/12/2026, `docs/planos/ralo-que-suga/PLANO.md` R6): o ralo de masmorra na casa do metano
+ * do esgoto (alcance 1, só o metano), parado no arquivo, e a válvula com o evento 'ralo'. Pasta própria. Depois do
+ * esgoto: as constantes dele já existem quando estas nascem.
+ */
+const PASTA_DO_RALO = `${MAPAS}/adv_ralo`
+const CASA_DO_RALO = { x: 6 * 64 + 32, y: 1 * 64 + 32 }
+const RALO_DO_ESGOTO: MapData['props'][number] = { id: 'p_ralo', src: '', ...CASA_DO_RALO, width: 64, height: 64, linkedMapPath: null, mobilia: 'raloDeMasmorra', ralo: { ligado: true, alcance: 1, gas: 'gas_metano', paraNaParede: true } }
+const LISTA_DA_VALVULA_DO_RALO: AutomacaoDoAcionavel = { quem: 'sozinho', soDePerto: true, deNovo: 'volta', travaS: 2, efeitos: [{ tipo: 'ralo', ligado: true, alvo: 'p_ralo', valor: 'sugar' }] }
+const VALVULA_DO_RALO: MapData['props'][number] = { ...VALVULA_DO_ESGOTO, automacao: LISTA_DA_VALVULA_DO_RALO }
+const AVENTURA_DO_RALO: Adventure = { ...AVENTURA_DO_ESGOTO, id: 'adv_ralo', name: 'Ralo do esgoto' }
+
+function cenaDoRalo(): MapData {
+  return { ...cenaDoEsgoto(), id: 'map_ralo', props: [RALO_DO_ESGOTO, VALVULA_DO_RALO] }
 }
 
 /**

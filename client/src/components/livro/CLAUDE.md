@@ -40,6 +40,15 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
   "Passou para a lista. Veja em Ao acionar." (`role="status"`, o foco vai a ela). Jornada:
   `e2e/task-jornada-passar-para-a-lista.spec.ts` (2 cliques e o Ctrl+Z).
 
+## A seção Ralo (`FichaDoObjeto.tsx`, O RALO QUE SUGA O GÁS, 21/12/2026)
+- Só no ralo de masmorra (`ehRalo`), depois do Canhão, lembrada como as outras (`FichaDoObjetoLembrada id="ralo"`, ícone
+  `nevoa`, resumo "Sugando, 5 casas" de `resumoDoRalo`). O corpo é `components/ralo/RaloDoObjetoFicha.tsx` (textos em
+  `components/ralo/rotulosDoRalo.ts`): "Movida por", "Suga gás" (liga a opção), "Sugar agora"/"Parar" (`aria-pressed`),
+  o alcance de 1 a 20 casas, "Qual gás" (Todos perto ou um dos gases da cena, com a cor; o gás apagado aparece
+  desativado) e "Para na parede da sala". Grava por `stores/mapa/fatiaDoRalo.ts`. Nada anima na ficha (controle de toda
+  hora). A jogadora não liga o ralo tocando nele. Jornada: `e2e/task-jornada-ralo.spec.ts` (a ficha e a válvula, só
+  cliques).
+
 ## Fatia d2 da automação (20/12/2026): a lista, o "Movida por", copiar e colar, os modelos e o "Acionar agora"
 - `AlavancasDoMapa.tsx`: a ficha "Alavancas do mapa" do Livro › Cena (`PaginaCena.tsx`, fechada de fábrica, `lazy`;
   resumo "3 · 1 sem ligação" por `useResumoDasAlavancas`). Uma linha por acionável da cena (`acionaveisDaCena` de
