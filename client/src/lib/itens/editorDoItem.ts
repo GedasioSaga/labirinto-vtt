@@ -327,6 +327,9 @@ export function alcanceGuardado(forma: FormaDoAlcance): AlcanceNoItem {
     case 'ponto':
     case 'ficha':
       return forma.raio !== undefined ? { tipo: forma.tipo, ate: forma.ate, raio: forma.raio } : { tipo: forma.tipo, ate: forma.ate, lado: forma.lado }
+    case 'linha':
+      // "Inclui diagonal" (29/11/2026): sem isto o item guardava a linha sem a marca e a caixa desmarcava na hora.
+      return forma.diagonal === true ? { tipo: 'linha', ate: forma.ate, diagonal: true } : { tipo: 'linha', ate: forma.ate }
     default:
       return { tipo: forma.tipo, ate: forma.ate }
   }
