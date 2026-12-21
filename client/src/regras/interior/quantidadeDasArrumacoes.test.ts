@@ -189,8 +189,12 @@ const TAVERNA_COM_O_LOTE_2 = '6b5fcdd1'
  * Polimento A (21/12/2026, L-14 de `sala-de-estar.md`: o rádio na mesa encostada da C): de '28dce10e' para '717e0a8f'.
  */
 const SALA_COM_O_LOTE_2 = '717e0a8f'
-/** O quarto com os objetos de imagem (3ª volta, 20/12/2026, `lote2DoQuarto.ts`): de 'a2c30471' para 'e3d6a89b'. */
-const QUARTO_COM_O_LOTE_2 = 'e3d6a89b'
+/**
+ * O quarto com os objetos de imagem (3ª volta, 20/12/2026, `lote2DoQuarto.ts`): de 'a2c30471' para 'e3d6a89b'.
+ * Polimento B (21/12/2026, L-17 e L-18 de `quarto.md`: os estrados sob a cama da B rica, o tapete que os pisa sai): de
+ * 'e3d6a89b' para '184e33b3' (sem os estrados no arranjo, 'e3d6a89b' de novo e as outras 7 iguais, por descarte).
+ */
+const QUARTO_COM_O_LOTE_2 = '184e33b3'
 /**
  * A cozinha com os objetos de imagem (3ª volta, 20/12/2026, `lote2DaCozinha.ts`): de '2808061c' para '2fcfc748'.
  * Polimento A (21/12/2026, L-17 de `cozinha.md`: a D rica sem o meio refeita sem a ilha, com a mesa): de '2fcfc748' para
