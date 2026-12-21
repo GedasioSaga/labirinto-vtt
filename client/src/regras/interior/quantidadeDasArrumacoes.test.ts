@@ -218,8 +218,10 @@ const LOJA_COM_O_LOTE_2 = 'c479a006'
 /**
  * A adega com os objetos de imagem (3ª volta, 21/12/2026, `lote2DaAdega.ts`): de '76ccb1c9' para '4e2f86fb' (com
  * `objetosDeImagem: false`, '76ccb1c9' de novo e as outras 7 iguais, conferido por descarte e desfeito).
+ * Polimento B (21/12/2026, L-13 de `adega.md`: o suporte de funis sobre a mesa de provar da C): de '4e2f86fb' para
+ * '8b2aa6b1' (sem o suporte no arranjo, '4e2f86fb' de novo e as outras 7 iguais, por descarte).
  */
-const ADEGA_COM_O_LOTE_2 = '4e2f86fb'
+const ADEGA_COM_O_LOTE_2 = '8b2aa6b1'
 /**
  * A oficina com os objetos de imagem (3ª volta, 21/12/2026, `lote2DaOficina.ts`): de '18a66f21' para 'dbfc4591' (com
  * `objetosDeImagem: false`, '18a66f21' de novo e as outras 7 iguais, conferido por descarte e desfeito).
