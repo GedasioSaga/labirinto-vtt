@@ -379,3 +379,38 @@ test('Interior pronto: a Adega Moderna e Rica usa os objetos de imagem da adega'
   expect(tapada.map((m) => m.tipo), 'a frente da porta da Casa 1 ficou tapada').toEqual([])
   test.info().annotations.push({ type: 'objetos de imagem', description: tipos.filter((t) => DE_IMAGEM_DA_ADEGA.has(t)).join(', ') })
 })
+
+/** Os objetos de imagem da oficina (3ª volta, 21/12/2026, `regras/interior/lote2DaOficina.ts`). */
+const DE_IMAGEM_DA_OFICINA: ReadonlySet<string> = new Set([
+  'bancaDeCarpinteiro', 'bancaDeCarpinteiroB', 'painelDeCarpinteiro', 'painelDeFerreiro', 'suporteDeTenazes', 'morsaDePoste', 'tornoDeVolante', 'furadeiraDeColuna',
+  'escaninhoDeBarras', 'tabuasEncostadas', 'estanteDePneus', 'pilhaDePneus', 'carrinhoDeFerramentas', 'guinchoDeMotor',
+])
+
+// A OFICINA COM OS OBJETOS DE IMAGEM (3ª volta, 21/12/2026): na casa de 6x5, Época Medieval e Riqueza Médio, o clique na
+// Ferraria e na versão "Carpintaria" (F7) dá a arrumação B, com as bancas de carpinteiro no lugar da bancada de
+// ferramentas (L-1, em 230 de 230 B do aceite); a frente da porta fica livre.
+test('Interior pronto: a Carpintaria Medieval e Média usa os objetos de imagem da oficina (a banca de carpinteiro)', async ({ page }) => {
+  test.setTimeout(240_000)
+  page.setDefaultTimeout(15_000)
+  page.setDefaultNavigationTimeout(180_000)
+  await abrirAventuraDeMentira(page, disco(), AVENTURA, 'INT003')
+  await pickTool(page, 'Selecionar')
+  await abrirACasa(page, CASA_1)
+  await page.getByRole('button', { name: 'Mobiliar', exact: true }).click()
+  await page.getByRole('radiogroup', { name: 'Época', exact: true }).getByRole('radio', { name: 'Medieval', exact: true }).click()
+  await page.getByRole('radiogroup', { name: 'Riqueza', exact: true }).getByRole('radio', { name: 'Médio', exact: true }).click()
+  await page.getByRole('radio', { name: 'Ferraria', exact: true }).click()
+  await page.getByRole('radiogroup', { name: 'Versões', exact: true }).getByRole('radio', { name: 'Carpintaria', exact: true }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Pronto: Ferraria · Carpintaria' })).toBeVisible()
+  await expect.poll(async () => (await moveis(page)).filter((m) => naCasa(m, CASA_1)).length).toBeGreaterThan(0)
+  const postos = (await moveis(page)).filter((m) => naCasa(m, CASA_1))
+  const tipos = postos.map((m) => m.tipo)
+  expect(tipos.filter((t) => t === 'bancaDeCarpinteiro' || t === 'bancaDeCarpinteiroB').length, `sem a banca de carpinteiro: ${tipos.join(', ')}`).toBeGreaterThan(0)
+  const frente = { x1: CASA_1.porta, y1: ALTURA - G, x2: CASA_1.porta + G, y2: ALTURA }
+  const tapada = postos.filter((m) => {
+    const b = caixa(m)
+    return b.x1 < frente.x2 - 1 && b.x2 > frente.x1 + 1 && b.y1 < frente.y2 - 1 && b.y2 > frente.y1 + 1
+  })
+  expect(tapada.map((m) => m.tipo), 'a frente da porta da Casa 1 ficou tapada').toEqual([])
+  test.info().annotations.push({ type: 'objetos de imagem', description: tipos.filter((t) => DE_IMAGEM_DA_OFICINA.has(t)).join(', ') })
+})
