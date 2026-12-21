@@ -71,6 +71,9 @@ const NOTA_DA_MESA = 1
 
 /** A arrumação pede a mesa: a cozinha tem 20 casas ou mais e a opção não a desligou. */
 const querMesa = (b: { readonly casas: number; readonly op: OpcoesDaCozinha }): boolean => b.op.mesa !== false && b.casas >= CASAS_DA_MESA
+/** A D rica de imagem que pede a ilha (L-8): a cozinha de `CASAS_DA_ILHA` para cima, com a ilha ligada. */
+const comIlhaDeImagem = (b: BaseDaCozinha): boolean =>
+  b.comImagem && b.arrumacao === 'bancadaEmLinha' && b.padrao === 'rico' && b.op.ilha !== false && b.casas >= CASAS_DA_ILHA
 /** 3ª volta (e): o que a D pobre sem o armário na linha perde na nota (abaixo do "bom", maior que n/100). */
 const MULTA_SEM_ARMARIO = 0.5
 /** C-16 (3ª volta): o banquinho encostado com o centro a até isto do meio da boca do fogo. */
@@ -160,7 +163,12 @@ export function arrumarCozinha(grade: GradeDaSala, variante: VarianteDoInterior,
   // Na cozinha de 20 casas para cima, o fundo bom também tem a mesa da arrumação (a de preparo, a ilha, a de refeição).
   const bom = NOTA_DO_FOGO + NOTA_DA_AGUA + 3 + (querMesa(base) ? NOTA_DA_MESA : 0)
   let melhor: { nota: number; arranjo: Arranjo } | null = null
-  for (const b of [base, { ...base, alem: 0, tocaNaReserva: ENTRA_NA_FAIXA }]) {
+  const rodadas: readonly BaseDaCozinha[] = [base, { ...base, alem: 0, tocaNaReserva: ENTRA_NA_FAIXA }]
+  // L-17 (polimento A): a ilha de imagem que entra na grade e tira a chegada a pé no mundo derruba a tentativa com mesa
+  // inteira, e o fundo ficava sem mesa nenhuma (o meio vazio). Quando nenhum fundo fechou com ela, as 2 rodadas de novo
+  // com a ilha desligada: a mesa de refeição no meio (C-9). A cozinha que fechou com a ilha fica como antes.
+  const semIlha = comIlhaDeImagem(base) ? rodadas.map((r): BaseDaCozinha => ({ ...r, op: { ...r.op, ilha: false } })) : []
+  for (const b of [...rodadas, ...semIlha]) {
     for (const fundo of fundos) {
       const feito = noFundo(b, fundo)
       if (feito === null) continue
