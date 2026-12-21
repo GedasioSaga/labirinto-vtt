@@ -84,12 +84,6 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('pocasDoMapa', [], ['chao']),
   // PLATAFORMAS (mecânica 3b, `pixi/plataformasNoEditor.ts`): acima das poças, abaixo do relevo. Contam como Chão.
   faixa('plataformasDoMapa', [], ['chao']),
-  // O GÁS POR CIMA DO CHÃO (19/12/2026): o gás da sala (`hazardsGraphics`) e o gás pintado (`gasPintadoDoMapa`,
-  // `pixi/gasNoEditor.ts`, o pincel do Perigo › Gás) ficavam logo acima das salas, ABAIXO do chão com material,
-  // das Texturas, da água e das poças: sobre ladrilho o gás pintado sumia no editor (a jogadora já o via por cima).
-  // Agora ficam acima de tudo isso e abaixo do relevo, da grade, das paredes e dos objetos. Contam como Salas.
-  faixa('hazardsGraphics', [], ['salas']),
-  faixa('gasPintadoDoMapa', [], ['salas']),
   faixa('relevoContainer', [], ['terreno']),
   // GRADE POR CIMA DO CHÃO (qualidade de vida, 26/11/2026): antes ficava logo acima das salas e
   // o chão com material (Tábuas), as Texturas e a água cobriam a grade que a batalha usa. Agora
@@ -119,6 +113,15 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   // a mesa ou o tapete no meio da sala, onde a etiqueta mora, tapava o nome inteiro.
   faixa('roomNamesContainer', ['regiao'], ['salas']),
   faixa('lightsContainer', ['luz'], ['iluminacao']),
+  // O GÁS POR CIMA DOS OBJETOS (pedido do dono de 20/12/2026: "os objetos deveriam ficar dentro da névoa e não em
+  // cima"). O gás da sala (`hazardsGraphics`) e o gás pintado (`gasPintadoDoMapa`, `pixi/gasNoEditor.ts`, o pincel do
+  // Perigo › Gás) cobrem o desenho do mapa como no jogador (`hazards` e `gasPintadoContainer` depois de `lights`):
+  // chão, grade, paredes, portas, escadas, objetos, nomes das salas e luzes ficam DENTRO do gás. Por cima dele seguem
+  // os cones de vigia, as rotas, os rastros, a gente, a grade de batalha, os nomes dos lugares, as fichas, os pinos,
+  // os telhados e as ferramentas de edição. Contam como Salas (a camada Salas movida leva o gás junto).
+  // Antes: 19/12/2026 subiu o gás de cima das salas para cima do chão, da água e das poças (sobre ladrilho sumia).
+  faixa('hazardsGraphics', [], ['salas']),
+  faixa('gasPintadoDoMapa', [], ['salas']),
   faixa('watchConesGraphics', [], FIXA),
   faixa('patrolRoutesGraphics', [], FIXA),
   // A VIDA (R0.3 da rotina de NPC, `pixi/gente/`): a gente de fundo, os cones, as marcas e as ondas do barulho,

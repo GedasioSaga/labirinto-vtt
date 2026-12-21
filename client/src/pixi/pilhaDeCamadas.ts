@@ -420,13 +420,23 @@ export function alfaDoTelhadoNoEditor(opacidade: number, transparente: boolean):
 const FAIXAS_SECRETAS: ReadonlySet<string> = new Set(['secretStairsGraphics', 'secretDrawingsGraphics', 'secretPathsGraphics'])
 
 /**
+ * O GÁS NO EDITOR (20/12/2026): desde que ele cobre os objetos (`lib/camadas/ordem.ts`, pedido do dono), o mestre o
+ * vê ralo. Inteiro (miolo 0,94, `AJUSTE_DO_GAS`), o baú, o bueiro e a parede sumiam embaixo dele e o mestre não via
+ * o que edita. Com 0,65 o miolo fica em ~0,61: o mesmo gás que a jogadora vê perto da ficha (0,44 a 0,64), em que
+ * "o baú e a escada se reconhecem através dele". Só no editor: a tela do jogador não passa por aqui.
+ */
+export const ALFA_DO_GAS_NO_EDITOR = 0.65
+const FAIXAS_DO_GAS: ReadonlySet<string> = new Set(['hazardsGraphics', 'gasPintadoDoMapa'])
+
+/**
  * A opacidade de cada faixa do editor ANTES da camada (`alfaProprio` da pilha):
- * o esmaecido do "Oculto para jogadores" e o atalho "Transparente" dos telhados
- * (só do mestre, de sessão). A pilha multiplica pela opacidade da camada; nos
+ * o esmaecido do "Oculto para jogadores", o atalho "Transparente" dos telhados
+ * (só do mestre, de sessão) e o gás ralo. A pilha multiplica pela opacidade da camada; nos
  * telhados dá o mesmo que `alfaDoTelhadoNoEditor`, que o desenho deles escreve.
  */
 export function alfaProprioDaFaixaNoEditor(faixa: string, transparentes: boolean): number {
   if (faixa === 'telhadosContainer') return alfaDoTelhadoNoEditor(1, transparentes)
+  if (FAIXAS_DO_GAS.has(faixa)) return ALFA_DO_GAS_NO_EDITOR
   return FAIXAS_SECRETAS.has(faixa) ? SECRET_ITEM_ALPHA : 1
 }
 

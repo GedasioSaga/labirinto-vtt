@@ -56,7 +56,7 @@ describe('o gás cobre os objetos', () => {
   })
 
   it('com as camadas reordenadas, o gás segue Salas: Objetos posta acima de Tokens sai de dentro do gás', () => {
-    const lista = CAMADAS_PADRAO.filter((c) => c !== 'objetos')
+    const lista: CamadaId[] = CAMADAS_PADRAO.filter((c) => c !== 'objetos')
     lista.splice(lista.indexOf('tokens') + 1, 0, 'objetos')
     const pilha = ordemDeRender(modelo(lista), FAIXAS_EDITOR)
     const objetos = pilha.findIndex((e) => e.faixa === 'propsContainer' && e.camadas.includes('objetos'))
