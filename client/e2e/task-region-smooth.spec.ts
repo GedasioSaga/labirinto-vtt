@@ -6,6 +6,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import type { Wall, Region } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 type MapState = {
   walls: Wall[]
@@ -65,7 +66,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('Sala selecionada: botão "Suavizar contorno" arredonda o contorno e retraça todas as paredes sem buraco', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Sala')

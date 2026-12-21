@@ -14,6 +14,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import type { Token } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 // Parede horizontal em y=700 de mundo → y=350,0 de tela a 50%: limite exato de pixel.
 const WALL_Y = 700
@@ -88,7 +89,7 @@ test('1. zoom 50%: parede exterior continua com pixel diferente do fundo', async
   }, WALL_Y)
   await zoomToHalfAtOrigin(page)
 
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await expect

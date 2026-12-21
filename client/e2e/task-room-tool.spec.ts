@@ -21,6 +21,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { pickTool } from './helpers/tools'
 import type { Wall, Region } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 type MapState = {
   walls: Wall[]
@@ -96,7 +97,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('1. criação: arrasto canto-a-canto gera 1 região + 4 paredes vinculadas', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Sala')
@@ -135,7 +136,7 @@ test('1. criação: arrasto canto-a-canto gera 1 região + 4 paredes vinculadas'
 // e cai em `resizeRoomCornerLive`, que reconstrói o retângulo inteiro a
 // partir do canto oposto (âncora fixa) — não move só aquele ponto.
 test('2. arrastar canto (resize por canto): reconstrói o retângulo a partir do canto oposto, as 4 paredes acompanham', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Sala')
@@ -186,7 +187,7 @@ test('2. arrastar canto (resize por canto): reconstrói o retângulo a partir do
 // é a cobertura que os antigos testes 2/3 (vértice livre em Sala retangular)
 // perderam ao virar resize-por-canto acima.
 test('3. (Polígono Regular) inserir + remover ponto médio: vértice livre continua intacto pra shape "polygon"', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   // sides=4 com radiusPoint no eixo +x (ângulo inicial 0°) dá um "losango"
@@ -244,7 +245,7 @@ test('3. (Polígono Regular) inserir + remover ponto médio: vértice livre cont
 })
 
 test('4. mover corpo da região: todos os pontos e ambos extremos das 4 paredes deslocam pelo mesmo delta', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Sala')
@@ -283,7 +284,7 @@ test('4. mover corpo da região: todos os pontos e ambos extremos das 4 paredes 
 })
 
 test('5. arrastar a borda (parede vinculada) move a sala inteira, não só aquela parede', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Sala')
@@ -322,7 +323,7 @@ test('5. arrastar a borda (parede vinculada) move a sala inteira, não só aquel
 })
 
 test('6. parede solta: corpo e vértice continuam independentes (sem vínculo de região)', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Parede')
@@ -366,7 +367,7 @@ test('6. parede solta: corpo e vértice continuam independentes (sem vínculo de
 })
 
 test('7. Ctrl+Z logo depois de criar a sala remove a região e as 4 paredes num único passo', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Sala')
@@ -384,7 +385,7 @@ test('7. Ctrl+Z logo depois de criar a sala remove a região e as 4 paredes num 
 })
 
 test('8. Região solta (sem parede): botão "Criar parede na borda" cria as N paredes vinculadas', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Região')

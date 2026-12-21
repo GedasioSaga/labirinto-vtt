@@ -8,6 +8,7 @@
 // a flag isTauri, a janela atual (onCloseRequested) e o invoke/listen de eventos.
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 type TauriStub = {
   isTauri: boolean
@@ -54,7 +55,7 @@ test('desenhar Sala com a aba Jogo aberta deixa o Mapa à vista e pede o nome so
   await expect(mapa).toBeVisible()
   await expect(page.locator('#lb-rail-panel-room')).toBeVisible()
 
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await page.getByRole('button', { name: 'Sala', exact: true }).click()
   await page.mouse.move(box.x + 400, box.y + 400)

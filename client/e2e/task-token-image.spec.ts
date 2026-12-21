@@ -10,6 +10,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import type { Token } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 async function getTokens(page: Page): Promise<Token[]> {
   return page.evaluate(async () => {
@@ -43,7 +44,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('1. token sem imagem (image: null) desenha algo visível no canvas — círculo genérico', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   // Canto vazio do canvas, longe da barra de ferramentas e de qualquer painel.
@@ -74,7 +75,7 @@ test('2. token criado sem o CAMPO image (não apenas null) não derruba a págin
     if (msg.type() === 'error') errors.push(msg.text())
   })
 
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await page.evaluate(async () => {
@@ -102,6 +103,6 @@ test('2. token criado sem o CAMPO image (não apenas null) não derruba a págin
 
   // A página continua respondendo: o canvas segue de pé e reage a um clique.
   await page.mouse.click(box.x + 300, box.y + 300)
-  expect(await page.locator('canvas').isVisible()).toBe(true)
+  expect(await canvasDoMapa(page).isVisible()).toBe(true)
   expect(errors).toEqual([])
 })

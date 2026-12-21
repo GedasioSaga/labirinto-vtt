@@ -16,6 +16,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import type { Wall } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 async function getWalls(page: Page): Promise<Wall[]> {
   return page.evaluate(async () => {
@@ -66,7 +67,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('arrastar a ponta de uma parede existente pra perto (não exatamente em cima) do vértice de outra parede fecha o canto exatamente', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   // 1. Seleciona wallB clicando no CORPO dela (não numa ponta) — pré-requisito pro
@@ -103,7 +104,7 @@ test('arrastar a ponta de uma parede existente pra perto (não exatamente em cim
 })
 
 test('arrastar a ponta de uma parede existente NÃO gruda na própria outra ponta dela (excludeWallId)', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   // wallB tem x1=(400,650). Arrastar a ponta x2 pra perto de x1 (a OUTRA ponta da MESMA

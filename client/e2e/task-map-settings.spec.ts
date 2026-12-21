@@ -4,6 +4,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { livroDoMestre } from './helpers/livroDoMestre'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 async function resetMap(page: Page) {
   await page.evaluate(async () => {
@@ -80,7 +81,7 @@ test('2. clique no fundo fecha a janela', async ({ page }) => {
  * dois recortes no mesmo `end` só diferem se o TEXTO do rótulo diferir.
  */
 async function rulerLabelShot(page: Page, start: { x: number; y: number }, end: { x: number; y: number }) {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await page.mouse.move(box.x + start.x, box.y + start.y)
   await page.mouse.down()

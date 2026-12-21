@@ -7,6 +7,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import type { Region } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 async function getRegions(page: Page): Promise<Region[]> {
   return page.evaluate(async () => {
@@ -30,7 +31,7 @@ async function selectTool(page: Page, label: 'Selecionar' | 'Sala') {
 
 /** Desenha uma Sala arrastando na tela e devolve a caixa do canvas. */
 async function drawRoom(page: Page) {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await selectTool(page, 'Sala')
   await page.mouse.move(box.x + 400, box.y + 400)

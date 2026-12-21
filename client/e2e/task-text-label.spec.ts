@@ -4,6 +4,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import type { Drawing } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 async function getDrawings(page: Page): Promise<Drawing[]> {
   return page.evaluate(async () => {
@@ -40,7 +41,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('1. texto: clique no canvas cria rótulo e seleciona automaticamente', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Texto')
@@ -55,7 +56,7 @@ test('1. texto: clique no canvas cria rótulo e seleciona automaticamente', asyn
 })
 
 test('2. texto: digitar no campo do painel atualiza o texto do rótulo', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Texto')
@@ -70,7 +71,7 @@ test('2. texto: digitar no campo do painel atualiza o texto do rótulo', async (
 })
 
 test('3. texto: slider de tamanho de fonte atualiza o fontSize do rótulo', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Texto')
@@ -85,7 +86,7 @@ test('3. texto: slider de tamanho de fonte atualiza o fontSize do rótulo', asyn
 })
 
 test('5. texto: seletor de fonte com o rótulo selecionado atualiza o fontFamily do rótulo', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Texto')
@@ -100,7 +101,7 @@ test('5. texto: seletor de fonte com o rótulo selecionado atualiza o fontFamily
 })
 
 test('6. texto: mudar a fonte padrão (nenhum rótulo selecionado) e depois clicar no canvas cria o rótulo já com essa fontFamily', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   // Ferramenta Texto ativa mas SEM rótulo selecionado ainda: painel mostrado é
@@ -120,7 +121,7 @@ test('6. texto: mudar a fonte padrão (nenhum rótulo selecionado) e depois clic
 })
 
 test('4. texto: Delete com o rótulo selecionado apaga de map.drawings', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Texto')

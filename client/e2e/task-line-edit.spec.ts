@@ -6,6 +6,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import type { Drawing } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 type MapSnapshot = {
   drawings: Drawing[]
@@ -59,7 +60,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('linha: arrastar uma ponta move só ela, depois arrastar o corpo desloca as duas igualmente', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await page.evaluate(async () => {

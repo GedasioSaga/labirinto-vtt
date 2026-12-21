@@ -8,6 +8,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { pickTool } from './helpers/tools'
 import type { Wall, Drawing, Region } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 async function getWalls(page: Page): Promise<Wall[]> {
   return page.evaluate(async () => {
@@ -76,7 +77,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('1. parede terminando perto (nao exatamente em cima) de um vertice de regiao existente gruda EXATAMENTE nele', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await selectTool(page, 'Parede')
 
@@ -94,7 +95,7 @@ test('1. parede terminando perto (nao exatamente em cima) de um vertice de regia
 })
 
 test('2. linha terminando perto de um vertice de regiao existente gruda EXATAMENTE nele', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await selectTool(page, 'Linha')
 
@@ -112,7 +113,7 @@ test('2. linha terminando perto de um vertice de regiao existente gruda EXATAMEN
 })
 
 test('3. parede COMECANDO perto de um vertice de regiao existente gruda o ponto inicial EXATAMENTE nele', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await selectTool(page, 'Parede')
 
@@ -134,7 +135,7 @@ test('3. parede COMECANDO perto de um vertice de regiao existente gruda o ponto 
 })
 
 test('4. parede terminando longe de qualquer vertice (fora da tolerancia) NAO gruda — mantem o ponto bruto', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await selectTool(page, 'Parede')
 

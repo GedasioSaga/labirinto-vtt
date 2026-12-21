@@ -8,6 +8,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { pickTool } from './helpers/tools'
 import type { Drawing } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 const CUSTOM_FILL_ALPHA = 0.35
 
@@ -61,7 +62,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('1. ferramenta Retângulo: arrasto de canto a canto cria Drawing kind "rect" com a opacidade escolhida', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await selectTool(page, 'Retângulo')
 
@@ -78,7 +79,7 @@ test('1. ferramenta Retângulo: arrasto de canto a canto cria Drawing kind "rect
 })
 
 test('2. ferramenta Elipse: arrasto do centro até a borda cria Drawing kind "ellipse" com a opacidade escolhida', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await selectTool(page, 'Elipse')
 
@@ -95,7 +96,7 @@ test('2. ferramenta Elipse: arrasto do centro até a borda cria Drawing kind "el
 })
 
 test('3. ferramenta Polígono: cliques + duplo clique fecha e cria Drawing kind "polygon" com a opacidade escolhida', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await selectTool(page, 'Polígono')
 

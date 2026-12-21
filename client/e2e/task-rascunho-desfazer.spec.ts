@@ -7,6 +7,7 @@
 //     engolir o arrasto que começa logo abaixo da sala (fora do texto).
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 type Counts = { rooms: number; regions: number[]; drawings: number[]; floor: number[]; selection: number }
 
@@ -50,7 +51,7 @@ async function setTool(page: Page, tool: string, floorShapeKind?: string) {
 }
 
 async function canvasPoint(page: Page, x: number, y: number) {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   return { x: box.x + x, y: box.y + y }
 }

@@ -22,6 +22,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { pickTool } from './helpers/tools'
 import type { Wall, Region } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 type MapState = {
   walls: Wall[]
@@ -104,7 +105,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('1. Sala Circular: arrasto centro-borda gera 1 região de 64 pontos + 64 paredes vinculadas', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Sala Circular')
@@ -130,7 +131,7 @@ test('1. Sala Circular: arrasto centro-borda gera 1 região de 64 pontos + 64 pa
 })
 
 test('2. Polígono Regular: respeita o número de lados configurado na store (triângulo, sides=3)', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await setPolygonSides(page, 3)
@@ -148,7 +149,7 @@ test('2. Polígono Regular: respeita o número de lados configurado na store (tr
 })
 
 test('3. edição de vértice na Sala Circular: arrastar 1 ponto move só ele e resincroniza as 2 paredes adjacentes (reuso do vínculo Região↔Parede da Sala retangular)', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Sala Circular')
@@ -197,7 +198,7 @@ test('3. edição de vértice na Sala Circular: arrastar 1 ponto move só ele e 
 })
 
 test('4. Polígono Regular: respeita lados diferente de 3/6 (sides=8), sem hardcode', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await setPolygonSides(page, 8)
@@ -217,7 +218,7 @@ test('4. Polígono Regular: respeita lados diferente de 3/6 (sides=8), sem hardc
 })
 
 test('5. edição de vértice no Polígono Regular (sides=8): arrastar 1 ponto move só ele e resincroniza as 2 paredes adjacentes', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await setPolygonSides(page, 8)

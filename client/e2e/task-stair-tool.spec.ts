@@ -6,6 +6,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import type { Stair } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 async function getStairs(page: Page): Promise<Stair[]> {
   return page.evaluate(async () => {
@@ -53,7 +54,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('1. arrasto com a ferramenta Escada cria um Stair reto; clique seleciona; trocar direção persiste', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Escada')

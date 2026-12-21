@@ -6,6 +6,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { pickTool } from './helpers/tools'
 import type { Wall, Light, Region, Token } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 type MapState = {
   walls: Wall[]
@@ -65,7 +66,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('1. ferramenta Parede: arrasto cria parede permanente', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await selectTool(page, 'Parede')
 
@@ -84,7 +85,7 @@ test('1. ferramenta Parede: arrasto cria parede permanente', async ({ page }) =>
 })
 
 test('2. ferramenta Luz: um clique cria luz sem precisar arrastar', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await selectTool(page, 'Luz')
 
@@ -95,7 +96,7 @@ test('2. ferramenta Luz: um clique cria luz sem precisar arrastar', async ({ pag
 })
 
 test('2b. ferramenta Luz: arrasto longo cria luz com raio arrastado (maior que o padrão)', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await selectTool(page, 'Luz')
 
@@ -117,7 +118,7 @@ test('2b. ferramenta Luz: arrasto longo cria luz com raio arrastado (maior que o
 })
 
 test('2c. ferramenta Luz: arrasto curto cria luz com raio menor que o padrão', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await selectTool(page, 'Luz')
 
@@ -142,7 +143,7 @@ test('2d. ferramenta Luz: clique simples com "Travar na grade" ativo ainda usa r
   // o worldPoint do pointerup não era — um clique simples fora de uma interseção
   // de grade inflava dragDistance pelo próprio offset de snap e criava luz com
   // raio minúsculo em vez do raio padrão. Ver PixiCanvas.tsx (lightDraftRawStart).
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await page.evaluate(async () => {
     const mod = await import('/src/stores/mapStore.ts')
@@ -160,7 +161,7 @@ test('2d. ferramenta Luz: clique simples com "Travar na grade" ativo ainda usa r
 })
 
 test('3a. ferramenta Região: 3+ cliques + duplo clique fecha o polígono', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await selectTool(page, 'Região')
 
@@ -175,7 +176,7 @@ test('3a. ferramenta Região: 3+ cliques + duplo clique fecha o polígono', asyn
 })
 
 test('3b. ferramenta Região: Esc cancela o rascunho sem criar região', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await selectTool(page, 'Região')
 
@@ -192,7 +193,7 @@ test('3b. ferramenta Região: Esc cancela o rascunho sem criar região', async (
 // 17/09/2026: arrastar no vazio com Selecionar virou o retângulo de seleção (task-jornada-selecao-arrasto);
 // a vista anda com o botão do meio (ou com a roda, task-jornada-gestos-centrais).
 test('4. ferramenta Selecionar: arrasto no vazio com o botão do meio move a câmera, com o esquerdo não', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await selectTool(page, 'Selecionar')
 
@@ -219,7 +220,7 @@ test('4. ferramenta Selecionar: arrasto no vazio com o botão do meio move a câ
 })
 
 test('4b. ferramenta Selecionar: arrasto de token muda sua posição', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await page.evaluate(async () => {
@@ -241,7 +242,7 @@ test('4b. ferramenta Selecionar: arrasto de token muda sua posição', async ({ 
 })
 
 test('5. colisão: token não atravessa parede recém-criada', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   // parede vertical em x=550, de y=200 a y=400 + token em (400,300) à esquerda dela
@@ -283,7 +284,7 @@ test('5. colisão: token não atravessa parede recém-criada', async ({ page }) 
 })
 
 test('6. evidência visual: parede + luz + região desenhadas permanecem no canvas', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Parede')

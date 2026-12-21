@@ -61,6 +61,7 @@ import { enterEditor } from './helpers/enterEditor'
 import { pickTool } from './helpers/tools'
 import { TOOL_SHORTCUTS, hiddenTools } from '../src/lib/keymap'
 import { TOOL_LABELS } from '../src/components/labels'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 // Disco apertado nesta máquina: sem trace e sem vídeo. O screenshot de falha fica.
 test.use({ trace: 'off', video: 'off' })
@@ -107,7 +108,7 @@ function tipoDoPino(page: Page): Locator {
 }
 
 async function caixaDoCanvas(page: Page): Promise<Ponto> {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   return { x: box.x, y: box.y }
 }

@@ -36,6 +36,7 @@
 // ferramenta.
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 /** Onde cada rótulo é cravado, em px do canvas. Múltiplos de 64 (a célula da
  *  grade), para o snap de parede (`applySnap(..., 'wall')`) devolver o próprio
@@ -69,7 +70,7 @@ interface Caixa {
 }
 
 async function caixaDoCanvas(page: Page): Promise<Caixa> {
-  const caixa = await page.locator('canvas').boundingBox()
+  const caixa = await canvasDoMapa(page).boundingBox()
   if (!caixa) throw new Error('canvas sem bounding box')
   return caixa
 }

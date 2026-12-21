@@ -6,6 +6,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { pickTool } from './helpers/tools'
 import type { Region } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 async function getRegions(page: Page): Promise<Region[]> {
   return page.evaluate(async () => {
@@ -37,7 +38,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('1. região: escolher verde ANTES de desenhar e fechar o polígono aplica a cor', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Região')
@@ -55,7 +56,7 @@ test('1. região: escolher verde ANTES de desenhar e fechar o polígono aplica a
 })
 
 test('2. região: selecionar região existente e mudar a cor reflete em map.regions', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Região')

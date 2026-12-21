@@ -5,6 +5,7 @@
 // não derruba a página (sem erro de console/exceção não tratada).
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 interface EntityCounts {
   walls: number
@@ -53,7 +54,7 @@ test('1. arrastar com a ferramenta Medir não cria nenhuma entidade e não gera 
     if (msg.type() === 'error') errors.push(msg.text())
   })
 
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   const before = await getEntityCounts(page)
