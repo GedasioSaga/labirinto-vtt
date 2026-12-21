@@ -14,7 +14,7 @@ import { tamanhoDaSala } from './variantes'
 import { ladoDaPorta, portaPrincipal } from './zonas'
 import { aoLongoNorteSul, cabeMais, ladoDoMenos, lugaresDe, lugaresNaParede, lugaresPostos, medidaNaParede, naFaceDa, naParede, type NaParede, nomesDa, ocupado, pecasPostas, porExato, type Sala, sobrepoe } from './baseDaSala'
 import { grupoDeVerdade, jeitosDo, porFoco, porGrupo, SEM_GRUPO, tapeteSobOGrupo, type JeitoDoGrupo } from './grupoDaSala'
-import { comBlocoLeve, comParaFogo, ESPELHOS_DA_QUANTIDADE, luzDoGrupo, mesaDoDonoComDossel, PECA_DO_ESPELHO, porBalanco, porEspelhos, porMesaDeCentro, porPianoNaDiagonal, porSofaEmL, porTela } from './lote2DaSala'
+import { comBlocoLeve, comParaFogo, comRadio, ESPELHOS_DA_QUANTIDADE, luzDoGrupo, mesaDoDonoComDossel, PECA_DO_ESPELHO, porBalanco, porEspelhos, porMesaDeCentro, porPianoNaDiagonal, porSofaEmL, porTela } from './lote2DaSala'
 
 /*
  * A ARRUMAÇÃO DA SALA DE ESTAR (20/12/2026; o dono: objetos "em lugares estranhos, alguns parecem até ficar dentro da
@@ -510,8 +510,10 @@ export function arrumarSalaDeEstar(grade: GradeDaSala, variante: VarianteDoInter
     // depois a régua da §6: o primeiro fundo que fecha tudo; senão, o que chega mais perto.
     const comGrupo = arrumacao === 'modernaPobre' || grupoDeVerdade(a)
     const nota = (comGrupo ? NOTA_DO_GRUPO : 0) + (contaNaRegua(pecas) >= piso ? 2 : 0) + (lugares >= a.lugares[0] * (casas / 10) - 1e-9 ? 2 : 0) + pecas.length / 100
-    if (nota >= NOTA_DO_GRUPO + 4) return { pecas, faltou: [], variante: variante.id, arrumacao }
-    if (melhor === null || nota > melhor.nota) melhor = { nota, arranjo: { pecas, faltou: [], variante: variante.id, arrumacao } }
+    // L-14 (polimento A): o rádio na mesa encostada da C entra depois da nota (não muda o fundo escolhido nem a régua).
+    const comOsDeCima = novos && arrumacao === 'modernaPobre' ? comRadio(grade, pecas, s.e.colocadas) : pecas
+    if (nota >= NOTA_DO_GRUPO + 4) return { pecas: comOsDeCima, faltou: [], variante: variante.id, arrumacao }
+    if (melhor === null || nota > melhor.nota) melhor = { nota, arranjo: { pecas: comOsDeCima, faltou: [], variante: variante.id, arrumacao } }
   }
   return melhor?.arranjo ?? null
 }

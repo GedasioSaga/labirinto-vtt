@@ -316,7 +316,7 @@ export interface PecaPosta {
 }
 
 /** A direção de cada lado no quadro (y para baixo). */
-const DIRECAO_DO_LADO: Readonly<Record<Lado, RegionPoint>> = { norte: { x: 0, y: -1 }, leste: { x: 1, y: 0 }, sul: { x: 0, y: 1 }, oeste: { x: -1, y: 0 } }
+export const DIRECAO_DO_LADO: Readonly<Record<Lado, RegionPoint>> ={ norte: { x: 0, y: -1 }, leste: { x: 1, y: 0 }, sul: { x: 0, y: 1 }, oeste: { x: -1, y: 0 } }
 
 /** O retângulo da pegada no quadro, em casas: no bloco, encostado no lado que ela abraça, mais o desvio. */
 export function retanguloNoQuadro(tipo: TipoMobilia, pos: Posicao): Retangulo {

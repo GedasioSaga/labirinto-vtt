@@ -1,8 +1,8 @@
 import type { TipoMobilia } from '../../types/map'
 import { ehMovelDeCimaDaMesa, ehMovelDoChao, tamanhoPadrao } from '../../lib/doMobilia/catalogo'
 import type { QuantidadeDoInterior } from './arranjo'
-import { desfazer, type Colocada, type PecaPosta } from './colocacao'
-import { type GradeDaSala, type Lado, LADOS, OPOSTO } from './gradeDaSala'
+import { desfazer, DIRECAO_DO_LADO, type Colocada, type PecaPosta } from './colocacao'
+import { girar, type GradeDaSala, type Lado, LADOS, OPOSTO } from './gradeDaSala'
 import { conferirNoMundo } from './naFace'
 import { emGrupo, pegadaLocal, por } from './salao'
 import { aoLongoNorteSul, blocoTocado, casasDaParede, FOLGA_DO_CANTO, ladoDoMenos, lugaresNaParede, medidaNaParede, naFaceDa, naParede, ocupado, porExato, type Ret, type Sala, sobrepoe, temParede } from './baseDaSala'
@@ -19,7 +19,8 @@ import { BOCA, centroDe, doGrupo } from './grupoDaSala'
  *   - L-6 o para-fogo na boca da lareira, já no mundo (`comParaFogo`), L-7 o espelho pendurado (`porEspelhos`);
  *   - L-10 a mesa com tapete turco (`arrumacaoSala.ts`), L-11 o dossel do senhor na mesa do dono (`mesaDoDonoComDossel`)
  *     e L-12 o sofá de canto com o sofá ao lado (`porSofaEmL`);
- *   - o rádio com porta-retratos (L-13) fica fora: o catálogo não o marca como de cima da mesa.
+ *   - o rádio com porta-retratos (L-13 FORA; desde o polimento A, 21/12/2026, a L-14: o catálogo o marca como de cima)
+ *     em cima da mesa encostada da C (`comRadio`).
  * Tudo desliga junto pela opção `objetosDeImagem` (`OpcoesDaSalaDeEstar`).
  */
 
@@ -225,6 +226,39 @@ export function comParaFogo(g: GradeDaSala, pecas: readonly PecaPosta[], vagas: 
     restam -= 1
   }
   return out
+}
+
+/** L-14 (polimento A): o rádio com porta-retratos, de cima da mesa (`ehMovelDeCimaDaMesa`). */
+const RADIO: TipoMobilia = 'radioComRetratos'
+/** L-14: a mesa da C que leva o rádio (a de `mesaNaParede` de `arrumacaoSala.ts`, com o id `mesa`). */
+const MESA_DO_RADIO: TipoMobilia = 'mesaQuadrada'
+const PECA_DA_MESA = 'mesa'
+/** L-14: a beira de trás do rádio a esta folga (casas) da beira de trás da mesa, dentro do tampo. */
+const FOLGA_DO_RADIO = 0.05
+
+/**
+ * L-14: o rádio em cima da mesa encostada (a colocada com as costas numa parede, `mesaNaParede`; a do meio, S13, não
+ * tem), no eixo dela, a beira de trás a `FOLGA_DO_RADIO` da beira de trás da mesa e o norte do desenho para a parede
+ * (o estúdio: "olham o sul"), logo depois dela na lista. A direção da parede vem da colocada (a peça no mundo só leva o
+ * `costas` quando o bloco encosta, e a mesa de 1 casa no bloco colado não leva). Conferido no mundo só contra as
+ * paredes, o arco e o contorno (é de cima: nada por baixo conta); fora do lugar, não entra.
+ */
+export function comRadio(g: GradeDaSala, pecas: readonly PecaPosta[], colocadas: readonly Colocada[]): PecaPosta[] {
+  const lado = colocadas.find((c) => c.tipo === MESA_DO_RADIO && c.peca === PECA_DA_MESA)?.costas
+  const mesa = pecas.find((p) => p.tipo === MESA_DO_RADIO && p.peca === PECA_DA_MESA)
+  if (mesa === undefined || lado === undefined) return [...pecas]
+  const dir = girar(DIRECAO_DO_LADO[lado], { x: 0, y: 0 }, g.quadro.giro)
+  const t = tamanhoPadrao(RADIO, 'frente', g.lado)
+  const a = (mesa.giro * Math.PI) / 180
+  // A meia fundura da mesa na direção da parede (a pegada girada projetada nela).
+  const meiaMesa = (Math.abs(Math.cos(a) * dir.x + Math.sin(a) * dir.y) * mesa.largura + Math.abs(-Math.sin(a) * dir.x + Math.cos(a) * dir.y) * mesa.altura) / 2
+  const passo = meiaMesa - FOLGA_DO_RADIO * g.lado - t.height / 2
+  const giro = ((((Math.atan2(dir.x, -dir.y) * 180) / Math.PI) % 360) + 360) % 360
+  const radio: PecaPosta = { peca: 'radio', tipo: RADIO, x: mesa.x + dir.x * passo, y: mesa.y + dir.y * passo, giro, largura: t.width, altura: t.height }
+  const conferido = conferirNoMundo(g, [radio], [false], []).pecas[0]
+  if (conferido === undefined || conferido.x !== radio.x || conferido.y !== radio.y) return [...pecas]
+  const k = pecas.indexOf(mesa)
+  return [...pecas.slice(0, k + 1), radio, ...pecas.slice(k + 1)]
 }
 
 /** L-7: os espelhos da quantidade, de costas numa parede que não é a do foco, no lugar livre mais perto do meio dela. */
