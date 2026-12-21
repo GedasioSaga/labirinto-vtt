@@ -800,3 +800,112 @@ describe('os objetos de imagem do quarto (3ª volta, 20/12/2026)', () => {
     expect(cabidesPerto, mensagem).toBeGreaterThanOrEqual(CABIDE_PERTO * cabides)
   }, 900_000)
 })
+
+/*
+ * OS ESTRADOS (polimento B, 21/12/2026; as regras L-17 e L-18 em `docs/design/referencias-casas/quarto.md`, escritas
+ * antes do código): o estrado de chão sob a cama de dossel (o grande) e sob a de casal (o outro) da B rica, o mesmo
+ * giro, a cabeceira rente à beira norte dele, a cama inteira dentro. De chão: não tira chegada a pé.
+ */
+const ESTRADO_DA_CAMA: Readonly<Record<string, string>> = { camaDeDossel: 'estradoDeDosselGrande', camaDeCasal: 'estradoDeDossel' }
+const ESTRADOS: ReadonlySet<string> = new Set(Object.values(ESTRADO_DA_CAMA))
+/** L-17: a beira norte do estrado e a da cabeceira, rentes a isto (casas). */
+const CABECEIRA_RENTE = 0.05
+/** L-17: o estrado em pelo menos esta fração das B ricas com a dossel ou a de casal (PALPITE). */
+const ESTRADO_MINIMO = 0.9
+
+interface ContasDoEstrado {
+  foraDaBRica: number
+  tipoTrocado: number
+  giroDiferente: number
+  camaFora: number
+  cabeceiraLonge: number
+  dobrado: number
+  invalido: number
+  chegadaPerdida: number
+  comImagemDesligada: number
+}
+
+/** O ponto em casas no quadro da peça (x para o leste do desenho, y para o sul, o pé), a partir do meio dela. */
+function noQuadroDa(p: PecaPosta, q: Ponto): Ponto {
+  const a = (p.giro * Math.PI) / 180
+  const dx = (q.x - p.x) / GRADE_DE_PROVA
+  const dy = (q.y - p.y) / GRADE_DE_PROVA
+  return { x: dx * Math.cos(a) + dy * Math.sin(a), y: -dx * Math.sin(a) + dy * Math.cos(a) }
+}
+
+/** Confere os estrados de um caso pela L-17 e a L-18; devolve quantas camas da regra e quantas com o estrado. */
+function conferirOsEstrados(caso: Caso, c: ContasDoEstrado, anota: (texto: string) => void): [camas: number, comEstrado: number] {
+  const pecas = caso.arranjo.pecas
+  const daRegra = caso.arranjo.arrumacao === 'dossel' && caso.padrao === 'rico'
+  const estrados = pecas.filter((p) => ESTRADOS.has(p.tipo))
+  if (!daRegra) {
+    c.foraDaBRica += estrados.length
+    return [0, 0]
+  }
+  const camas = pecas.filter((p) => ESTRADO_DA_CAMA[p.tipo] !== undefined)
+  let comEstrado = 0
+  for (const cama of camas) {
+    const deBaixo = estrados.filter((e) => !separa(cantos(e), cantos(cama)))
+    if (deBaixo.length > 1) c.dobrado += 1
+    const e = deBaixo[0]
+    if (e === undefined) continue
+    comEstrado += 1
+    if (e.tipo !== ESTRADO_DA_CAMA[cama.tipo]) c.tipoTrocado += 1
+    if (Math.abs((((e.giro - cama.giro) % 360) + 360) % 360) > 0.5) c.giroDiferente += 1
+    const meiaE = { x: e.largura / GRADE_DE_PROVA / 2, y: e.altura / GRADE_DE_PROVA / 2 }
+    if (!cantos(cama).every((q) => { const l = noQuadroDa(e, q); return Math.abs(l.x) <= meiaE.x + EPS && Math.abs(l.y) <= meiaE.y + EPS })) c.camaFora += 1
+    const cabeceira = noQuadroDa(e, { x: cama.x, y: cama.y }).y - cama.altura / GRADE_DE_PROVA / 2
+    if (Math.abs(cabeceira + meiaE.y) > CABECEIRA_RENTE + EPS) {
+      c.cabeceiraLonge += 1
+      anota(`cabeceira a ${(cabeceira + meiaE.y).toFixed(2)}`)
+    }
+  }
+  const paredes = caso.sala.mapa.walls
+  const comCorpo = paredes.filter((p) => p.door === null).map((p) => ({ x1: p.x1, y1: p.y1, x2: p.x2, y2: p.y2, meia: meiaDoCorpo(p, GRADE_DE_PROVA) }))
+  const dePorta = paredes.filter((p) => p.door !== null)
+  for (const e of estrados) {
+    const r = posicaoValida({ x: e.x, y: e.y, largura: e.largura, altura: e.altura, giro: e.giro }, { paredes: comCorpo, portas: dePorta, lado: GRADE_DE_PROVA, sala: caso.sala.mapa.regions[0].points, outras: [] })
+    if (!r.ok) {
+      c.invalido += 1
+      anota(`estrado ${r.motivo ?? ''}`)
+    }
+  }
+  if (estrados.length > 0) {
+    const g = gradeDaSala(caso.sala.mapa, caso.sala.salaId)
+    if (g !== null && contarChegada(g, pecas).semChegada > contarChegada(g, pecas.filter((p) => !ESTRADOS.has(p.tipo))).semChegada) c.chegadaPerdida += 1
+  }
+  return [camas.length, comEstrado]
+}
+
+describe('os estrados do quarto (polimento B, 21/12/2026)', () => {
+  it(`${SEMENTES} sementes x 4 quartos x 2 épocas x 3 riquezas: o estrado sob a cama de dossel e a de casal da B rica (L-17, L-18)`, () => {
+    const c: ContasDoEstrado = { foraDaBRica: 0, tipoTrocado: 0, giroDiferente: 0, camaFora: 0, cabeceiraLonge: 0, dobrado: 0, invalido: 0, chegadaPerdida: 0, comImagemDesligada: 0 }
+    const detalhes: string[] = []
+    const porTamanho = new Map<string, [number, number]>()
+    let camas = 0
+    let comEstrado = 0
+    for (const caso of casos()) {
+      const anota = (texto: string): void => {
+        if (detalhes.length < 16) detalhes.push(`${caso.nome}: ${texto}`)
+      }
+      const [n, com] = conferirOsEstrados(caso, c, anota)
+      camas += n
+      comEstrado += com
+      const chave = `${caso.w}x${caso.h}`
+      const antes = porTamanho.get(chave) ?? [0, 0]
+      porTamanho.set(chave, [antes[0] + com, antes[1] + n])
+      if (caso.epoca !== 'medieval' || caso.padrao !== 'rico') continue
+      // O descarte: com os objetos de imagem desligados, nenhum estrado.
+      const g = gradeDaSala(caso.sala.mapa, caso.sala.salaId)
+      if (g === null) continue
+      const s = Number(caso.nome.split(' ')[0].slice(1))
+      const sem = arranjarNaSala(g, QUARTO, { quantidade: QUANTIDADE_DO_ACEITE, semente: s, epoca: caso.epoca, padrao: caso.padrao, variante: caso.variante, quarto: { objetosDeImagem: false } })
+      c.comImagemDesligada += sem.pecas.filter((p) => ESTRADOS.has(p.tipo)).length
+    }
+    const tamanhos = [...porTamanho].map(([t, [com, n]]) => `${t} ${com}/${n}`).join(' ')
+    const mensagem = `${JSON.stringify(c)} | estrado em ${comEstrado}/${camas} (${tamanhos}) | ${detalhes.join(' | ')}`
+    expect(c, mensagem).toEqual({ foraDaBRica: 0, tipoTrocado: 0, giroDiferente: 0, camaFora: 0, cabeceiraLonge: 0, dobrado: 0, invalido: 0, chegadaPerdida: 0, comImagemDesligada: 0 })
+    expect(camas, mensagem).toBeGreaterThan(0)
+    expect(comEstrado, mensagem).toBeGreaterThanOrEqual(ESTRADO_MINIMO * camas)
+  }, 900_000)
+})
