@@ -440,7 +440,7 @@ export function aceitaCurva(tipo: TipoMobilia | undefined): boolean {
  * sobe por cima dele.
  */
 export function ehMovelDoChao(tipo: TipoMobilia | undefined): boolean {
-  return tipo === 'tapete' || tipo === 'tapeteLongo' || tipo === 'tapeteDeBanheiro' ||tipo === 'ponte' || tipo === 'campinho' || tipo === 'horta' || tipo === 'canteiroDeFlores' || tipo === 'palcoDeBardo' || tipo === 'plantacaoEmFileiras' || tipo === 'ringueDeLuta' || tipo === 'pier' || tipo === 'celaComGrade' || tipo === 'armadilhaDeEspinhos' || tipo === 'circuloMagico' || tipo === 'sangueNoChao' || tipo === 'monteDeOuro' || tipo === 'monteDeMoedasDeOuro' || tipo === 'monteDeDiamantes' || tipo === 'monteDeJoias' || tipo === 'ponteLevadica' || tipo === 'pranchaDoNavio' || tipo === 'arquibancadaDeTorneio' || tipo === 'bueiro' || tipo === 'alcapao' || tipo === 'deckDeMadeira' || tipo === 'esteiraDePalha' || tipo === 'latrinaDeCela' || tipo === 'raloDeMasmorra' || tipo === 'fossoDoSalao' || tipo === 'seloDeOrbitas' || tipo === 'plataformaDeRitual' || tipo === 'ponteDeCorrente' || tipo === 'lajeTumular' || tipo === 'lajeTumularAcesa' || tipo === 'seloDeCristal' || tipo === 'ponteDePedraQuebrada' || tipo === 'ponteDeTabuasQuebrada' || tipo === 'calcadaSobreAgua' || tipo === 'tanqueComBorda' || tipo === 'passarelaDeTabuas' || tipo === 'fossoDeArena' || tipo === 'placaDePressao' || tipo === 'trilhoDeMina' || tipo === 'degrausParaOCanal' || tipo === 'cisterna' || tipo === 'lanceDeDegraus'
+  return tipo === 'tapete' || tipo === 'tapeteLongo' || tipo === 'tapeteDeBanheiro' ||tipo === 'ponte' || tipo === 'campinho' || tipo === 'horta' || tipo === 'canteiroDeFlores' || tipo === 'palcoDeBardo' || tipo === 'plantacaoEmFileiras' || tipo === 'ringueDeLuta' || tipo === 'pier' || tipo === 'celaComGrade' || tipo === 'armadilhaDeEspinhos' || tipo === 'circuloMagico' || tipo === 'sangueNoChao' || tipo === 'monteDeOuro' || tipo === 'monteDeMoedasDeOuro' || tipo === 'monteDeDiamantes' || tipo === 'monteDeJoias' || tipo === 'ponteLevadica' || tipo === 'pranchaDoNavio' || tipo === 'arquibancadaDeTorneio' || tipo === 'bueiro' || tipo === 'alcapao' || tipo === 'deckDeMadeira' || tipo === 'esteiraDePalha' || tipo === 'latrinaDeCela' || tipo === 'raloDeMasmorra' || tipo === 'fossoDoSalao' || tipo === 'seloDeOrbitas' || tipo === 'plataformaDeRitual' || tipo === 'ponteDeCorrente' || tipo === 'lajeTumular' || tipo === 'lajeTumularAcesa' || tipo === 'seloDeCristal' || tipo === 'ponteDePedraQuebrada' || tipo === 'ponteDeTabuasQuebrada' || tipo === 'calcadaSobreAgua' || tipo === 'tanqueComBorda' || tipo === 'passarelaDeTabuas' || tipo === 'fossoDeArena' || tipo === 'placaDePressao' || tipo === 'trilhoDeMina' || tipo === 'degrausParaOCanal' || tipo === 'cisterna' || tipo === 'lanceDeDegraus' || tipo === 'estradoDeDossel' || tipo === 'estradoDeDosselGrande'
 }
 
 /**
@@ -497,8 +497,20 @@ export function ehMovelQueBarra(tipo: TipoMobilia | undefined): boolean {
  * editor e o clique (que pega os pratos primeiro) leem esta lista.
  */
 export function ehMovelDeCimaDaMesa(tipo: TipoMobilia | undefined): boolean {
-  return tipo === 'pratos' || tipo === 'pratoDeCarne' || tipo === 'maquinaDeEscrever' || tipo === 'centroDeMesa' || tipo === 'velaNoPires' || tipo === 'canecasEJarro'
+  return tipo === 'pratos' || tipo === 'pratoDeCarne' || tipo === 'maquinaDeEscrever' || tipo === 'centroDeMesa' || tipo === 'velaNoPires' || tipo === 'canecasEJarro' || PECAS_POR_CIMA_DOS_MOVEIS.has(tipo as string)
 }
+
+/**
+ * As peças de imagem das salas que moram POR CIMA de outro móvel e não têm chão próprio (21/12/2026, o fim da rodada
+ * dos objetos de imagem das 8 salas: cada arrumação deixou estas de fora porque o catálogo as desenhava por baixo ou
+ * as contava como sobrepostas): o rádio com porta-retratos, a balança de mostrador e o fatiador (em cima do balcão),
+ * os dois espelhos do banheiro (acima da pia), o espeto da lareira, o aro de caça e o suporte de funis (pendurados no
+ * teto) e a vara de pendurar da loja. Valem como as canecas: desenhadas por último, sem conta de sobreposição.
+ */
+const PECAS_POR_CIMA_DOS_MOVEIS: ReadonlySet<string> = new Set([
+  'radioComRetratos', 'balancaDeMostrador', 'fatiador', 'espelhoRedondo', 'espelhoRetangular', 'espetoDaLareira', 'aroDeCaca',
+  'suporteDeFunis', 'varaDePendurar',
+])
 
 /**
  * As CAMAS, com as TRÊS cores (madeira, cobertor e travesseiro): a de solteiro
