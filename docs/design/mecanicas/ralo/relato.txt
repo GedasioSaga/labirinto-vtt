@@ -1,0 +1,10 @@
+Chromium do Playwright, 1280 x 800, app do mestre (Tauri de mentira), vite de desenvolvimento
+gás de 70 casas; com o ralo sugando (alcance 3): 41 casas
+ida (3 s desde o clique em "Sugar agora"): intervalo do rAF p95 16.8 ms (maior 50 ms, 178 quadros); trabalho do quadro p95 0.9 ms (maior 2.9 ms); tarefas longas [63]
+volta (3 s desde o clique em "Parar"): intervalo do rAF p95 16.9 ms (maior 67 ms, 177 quadros); trabalho do quadro p95 0.7 ms (maior 2.3 ms); tarefas longas [78]
+parado, depois (3 s, chão da máquina): intervalo do rAF p95 16.8 ms (maior 17 ms, 180 quadros); trabalho do quadro p95 0.6 ms (maior 0.8 ms); tarefas longas []
+folhas com o relógio da página parado (instalado antes de abrir) e andado à mão entre as fotos:
+quadros da folha da ida: antes, 16 (41 casas), 227 (41 casas), 455 (41 casas), 682 (41 casas), 909 (41 casas), 1136 (41 casas), 1364 (41 casas), 1591 (41 casas), 1818 (41 casas), 2045 (41 casas), 2273 (41 casas), 2500 (41 casas) ms
+quadros da folha da volta: antes, 16 (70 casas), 227 (70 casas), 455 (70 casas), 682 (70 casas), 909 (70 casas), 1136 (70 casas), 1364 (70 casas), 1591 (70 casas), 1818 (70 casas), 2045 (70 casas), 2273 (70 casas), 2500 (70 casas) ms
+quadros da folha do Parar no meio da ida (1 s depois do Sugar): antes, 16 (70 casas), 229 (70 casas), 457 (70 casas), 686 (70 casas), 914 (70 casas), 1143 (70 casas), 1371 (70 casas), 1600 (70 casas) ms
+quadros da folha do movimento reduzido: antes, 16 (41 casas), 67 (41 casas), 133 (41 casas), 200 (41 casas) ms
