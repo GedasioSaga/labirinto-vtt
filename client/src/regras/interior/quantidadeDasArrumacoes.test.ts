@@ -178,18 +178,26 @@ const ASSINATURAS_DE_HOJE: Readonly<Record<string, string>> = {
   adega: '76ccb1c9',
   oficina: '18a66f21',
 }
-/** A taverna depois do lote 2 (3ª volta, 20/12/2026): de '3217cb27' para '9c6f0c21'; as outras 7 seguem as de antes. */
-const TAVERNA_COM_O_LOTE_2 = '9c6f0c21'
-/** A sala de estar com os objetos de imagem (3ª volta, 20/12/2026, `lote2DaSala.ts`): de '6987cf4' para '28dce10e'. */
-const SALA_COM_O_LOTE_2 = '28dce10e'
+/**
+ * A taverna depois do lote 2 (3ª volta, 20/12/2026): de '3217cb27' para '9c6f0c21'; as outras 7 seguem as de antes.
+ * Polimento A (21/12/2026, L2-8 de `taverna.md`: as canecas nas mesas de mais de 2 lugares, chance 0,5): de '9c6f0c21'
+ * para '6b5fcdd1' (com `taverna: { canecas: 0 }`, '9c6f0c21' de novo, por descarte).
+ */
+const TAVERNA_COM_O_LOTE_2 = '6b5fcdd1'
+/**
+ * A sala de estar com os objetos de imagem (3ª volta, 20/12/2026, `lote2DaSala.ts`): de '6987cf4' para '28dce10e'.
+ * Polimento A (21/12/2026, L-14 de `sala-de-estar.md`: o rádio na mesa encostada da C): de '28dce10e' para '717e0a8f'.
+ */
+const SALA_COM_O_LOTE_2 = '717e0a8f'
 /** O quarto com os objetos de imagem (3ª volta, 20/12/2026, `lote2DoQuarto.ts`): de 'a2c30471' para 'e3d6a89b'. */
 const QUARTO_COM_O_LOTE_2 = 'e3d6a89b'
 /**
  * A cozinha com os objetos de imagem (3ª volta, 20/12/2026, `lote2DaCozinha.ts`): de '2808061c' para '2fcfc748'.
  * Polimento A (21/12/2026, L-17 de `cozinha.md`: a D rica sem o meio refeita sem a ilha, com a mesa): de '2fcfc748' para
- * '2e209080' (as outras 7 iguais).
+ * '2e209080' (as outras 7 iguais). Depois, L-18 e L-19 (o espeto na lareira da B e da C, o aro na mesa de preparo da C):
+ * de '2e209080' para 'f034f1d0' (a taverna e a sala mudaram junto, pelas peças delas; as outras 5 iguais).
  */
-const COZINHA_COM_O_LOTE_2 = '2e209080'
+const COZINHA_COM_O_LOTE_2 = 'f034f1d0'
 /**
  * O banheiro com os objetos de imagem (3ª volta, 20/12/2026, `lote2DoBanheiro.ts`): de 'a966f675' para '1065268e' (o id
  * do banho de imagem é o do banho de antes da variante; com o id 'banho', '8c8e96ce').
