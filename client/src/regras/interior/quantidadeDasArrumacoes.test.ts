@@ -198,6 +198,11 @@ const LOJA_COM_O_LOTE_2 = 'd2c04a53'
  * `objetosDeImagem: false`, '76ccb1c9' de novo e as outras 7 iguais, conferido por descarte e desfeito).
  */
 const ADEGA_COM_O_LOTE_2 = '4e2f86fb'
+/**
+ * A oficina com os objetos de imagem (3ª volta, 21/12/2026, `lote2DaOficina.ts`): de '18a66f21' para 'dbfc4591' (com
+ * `objetosDeImagem: false`, '18a66f21' de novo e as outras 7 iguais, conferido por descarte e desfeito).
+ */
+const OFICINA_COM_O_LOTE_2 = 'dbfc4591'
 
 /**
  * LIMITE CONHECIDO (catraca exata, medida em 20/12/2026): a maioria que não fecha, em casos com Pouca < Média ou Muita >
@@ -246,7 +251,7 @@ describe('a quantidade nas 8 arrumações', () => {
   it('a Média e a quantidade ausente dão a saída de hoje, byte a byte', () => {
     const m = medido()
     const linhas = [...m.contas].map(([nome, c]) => `${nome}: ${c.casos} casos, pouca ${(c.pouca / Math.max(1, c.casos)).toFixed(2)} media ${(c.media / Math.max(1, c.casos)).toFixed(2)} muita ${(c.muita / Math.max(1, c.casos)).toFixed(2)}, P<M ${c.poucaMenor} M<C ${c.muitaMaior} P>M ${c.poucaMaior} C<M ${c.muitaMenor} caiu ${c.caiu} def ${c.defeitosPouca}/${c.defeitosMedia}/${c.defeitosMuita}`)
-    expect({ mediaDiferente: m.mediaDiferente, assinaturas: m.assinaturas, linhas, detalhes: m.detalhes }).toMatchObject({ mediaDiferente: 0, assinaturas: { ...ASSINATURAS_DE_HOJE, taverna: TAVERNA_COM_O_LOTE_2, sala: SALA_COM_O_LOTE_2, quarto: QUARTO_COM_O_LOTE_2, cozinha: COZINHA_COM_O_LOTE_2, banheiro: BANHEIRO_COM_O_LOTE_2, loja: LOJA_COM_O_LOTE_2, adega: ADEGA_COM_O_LOTE_2 } })
+    expect({ mediaDiferente: m.mediaDiferente, assinaturas: m.assinaturas, linhas, detalhes: m.detalhes }).toMatchObject({ mediaDiferente: 0, assinaturas: { ...ASSINATURAS_DE_HOJE, taverna: TAVERNA_COM_O_LOTE_2, sala: SALA_COM_O_LOTE_2, quarto: QUARTO_COM_O_LOTE_2, cozinha: COZINHA_COM_O_LOTE_2, banheiro: BANHEIRO_COM_O_LOTE_2, loja: LOJA_COM_O_LOTE_2, adega: ADEGA_COM_O_LOTE_2, oficina: OFICINA_COM_O_LOTE_2 } })
   }, 900_000)
 
   it('Pouca < Média < Muita em peças na maioria dos casos, por arrumação', () => {
