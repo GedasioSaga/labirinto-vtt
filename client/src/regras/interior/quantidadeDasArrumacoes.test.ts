@@ -184,8 +184,12 @@ const TAVERNA_COM_O_LOTE_2 = '9c6f0c21'
 const SALA_COM_O_LOTE_2 = '28dce10e'
 /** O quarto com os objetos de imagem (3ª volta, 20/12/2026, `lote2DoQuarto.ts`): de 'a2c30471' para 'e3d6a89b'. */
 const QUARTO_COM_O_LOTE_2 = 'e3d6a89b'
-/** A cozinha com os objetos de imagem (3ª volta, 20/12/2026, `lote2DaCozinha.ts`): de '2808061c' para '2fcfc748'. */
-const COZINHA_COM_O_LOTE_2 = '2fcfc748'
+/**
+ * A cozinha com os objetos de imagem (3ª volta, 20/12/2026, `lote2DaCozinha.ts`): de '2808061c' para '2fcfc748'.
+ * Polimento A (21/12/2026, L-17 de `cozinha.md`: a D rica sem o meio refeita sem a ilha, com a mesa): de '2fcfc748' para
+ * '2e209080' (as outras 7 iguais).
+ */
+const COZINHA_COM_O_LOTE_2 = '2e209080'
 /**
  * O banheiro com os objetos de imagem (3ª volta, 20/12/2026, `lote2DoBanheiro.ts`): de 'a966f675' para '1065268e' (o id
  * do banho de imagem é o do banho de antes da variante; com o id 'banho', '8c8e96ce').
@@ -223,13 +227,17 @@ const OFICINA_COM_O_LOTE_2 = 'dbfc4591'
  * 706 a 721); média de peças Pouca 6,19, Média 7,58, Muita 8,29 (antes 6,2, 7,3 e 8,1). PALPITE (não medido): a Média
  * subiu mais que a Muita (as bancadas de 1 casa no lugar do armário de 1 e o cepo entram nas duas), e a Muita esbarra
  * no teto da régua.
+ * Polimento A da cozinha (21/12/2026, L-17): a Muita > Média foi de 443 a 466 de 960, ainda abaixo da maioria (480). A
+ * diferença só pode vir das D ricas de 6x5 e 8x6 com a imagem (o L-17 só roda nelas: a ilha que cai no mundo dá lugar à
+ * mesa); qual quantidade ganhou peça em cada uma não foi medido (PALPITE: a Média sem o meio enchia a fila até o alvo, e
+ * com a mesa e as cadeiras fica abaixo dele mais vezes).
  * O banheiro com os objetos de imagem (3ª volta, 20/12/2026): os casos foram de 942 a 948 (6 banheiros a mais com
  * arrumação), a Pouca < Média de 290 a 277 e a Muita > Média de 172 a 175 de 948; média de peças Pouca 4,53, Média 4,79,
  * Muita 4,97 (antes 4,5, 4,8 e 5,0). PALPITE (não medido peça a peça): o aquecedor e a mesa do bebê, que a Pouca não põe,
  * e as peças de imagem maiores (a caixa-sanitária, a tina com dossel) que tomam o lugar de 1 peça de completar.
  */
 const POUCA_CONHECIDA: Readonly<Record<string, number>> = { sala: 249, banheiro: 277 }
-const MUITA_CONHECIDA: Readonly<Record<string, number>> = { sala: 243, cozinha: 443, banheiro: 175 }
+const MUITA_CONHECIDA: Readonly<Record<string, number>> = { sala: 243, cozinha: 466, banheiro: 175 }
 
 /**
  * LIMITE CONHECIDO (catraca exata): os casos da taverna com mais defeito comum que a Média, na Pouca e na Muita. A conta
