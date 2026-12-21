@@ -460,7 +460,7 @@ describe('a arrumação do banheiro (aceite de 20/12/2026)', () => {
       const pol = pecas.map(cantos)
       const paredes = sala.mapa.walls
       const qual = arrumacaoDoCaso(caso)
-      const tipos = new Set(pecas.map((p) => p.tipo))
+      const tipos = new Set<string>(pecas.map((p) => p.tipo))
       // Critério mudado depois do vermelho: o banheiro que voltou inteiro ao de antes da imagem (nenhum objeto de imagem; a
       // arrumação o refaz assim quando a imagem não fecha a régua nem põe o banho) não conta nos trocados.
       const comImagem = pecas.some((p) => ONDE_DA_IMAGEM[p.tipo] !== undefined)
