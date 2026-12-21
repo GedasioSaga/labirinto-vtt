@@ -277,3 +277,40 @@ As divergências entre o catálogo e os ganchos de antes (`ganchosDaOficina.ts`,
 A PEÇA PRINCIPAL: a que dá o uso à oficina, a principal da variante e a cara da arrumação (a A com a forja, o fole e a BIGORNA DIANTE DA BOCA; a B com as bancas e o banquinho; a C com o fogo e a linha de 2 bancas; a D com o carro e a banca). Com os objetos de imagem, por arrumação e tamanho, as oficinas com a peça principal e a cara não ficam abaixo das de sem a imagem; nenhum objeto de imagem tapa a boca da forja, o giro da bigorna, a frente da banca nem a folga do carro (o 1º `it`); e nenhum fica solto no meio, a mais de 0,3 da parede (O-13: o meio é da bigorna, da banca do meio e do carro), salvo a banca do meio (L-1). Quando a imagem não fecha a régua nem traz a principal, a oficina é refeita como antes dela, com a mesma sorte (como no banheiro e na adega), e essa só ganha se fecha.
 
 PALPITES (o que as referências não medem): 1 painel, 1 suporte, 1 morsa, 1 torno e 1 escaninho por oficina; o carrinho e o guincho colados à banca. As frequências mínimas do aceite (escritas no teste antes do código) também são PALPITE: as referências dizem onde, não com que frequência.
+
+### O QUE SAIU (21/12/2026, 02h29 pelo `date`)
+
+Entram 14 dos 21 objetos do estúdio, tudo de `client/src/regras/interior/lote2DaOficina.ts` e desligado junto por `OpcoesDaOficina.objetosDeImagem` (ausente = ligado; `false` = a oficina de antes, byte a byte). Commits: o aceite vermelho `a0cda290b`, o código `d618b3297`, a assinatura `f52c77cbb`, a folha `d3f3df172`, a jornada `97c2ed51c`.
+
+| Regra | O que entrou | Medido (200 sementes x 4 oficinas x 2 épocas x 3 riquezas) |
+|---|---|---|
+| L-1 | as bancas de carpinteiro A e B alternadas na linha da B, na lateral e na do meio (com o id da banca de antes; sem lugar em parede nenhuma, a bancada de antes) | 230 de 230 B; 0 vizinhas iguais |
+| L-2 | o painel do carpinteiro colado numa ponta de banca (B; fora da régua) | 80 de 230: LIMITE CONHECIDO |
+| L-3 | o painel do ferreiro colado numa ponta de banca, senão da forja (A e C; fora da régua) | 707 de 2.039: LIMITE CONHECIDO |
+| L-4 | o suporte de tenazes colado na forja, no fole ou na água dela (A e C; fora da régua) | 666 de 2.039: LIMITE CONHECIDO |
+| L-5 | a morsa de poste colada na forja, no fole ou na água, numa ponta de banca ou na ponta de fora do painel (A e C) | 320 de 1.120 (10x8 e 14x12): LIMITE CONHECIDO |
+| L-6 | o torno de pedal numa ponta de banca (B e C) | 246 de 480 (10x8 e 14x12) |
+| L-7 | a furadeira de coluna colada na banca da garagem | 1.200 de 1.200 (10x8 e 14x12) |
+| L-8 | o escaninho de barras antes do `completar` (A e C) | 1.120 de 1.120 (10x8 e 14x12) |
+| L-9 | as tábuas no lugar dos troncos da B | 130 de 130 (de 40 casas para cima) |
+| L-10, L-11 | a estante e a pilha de pneus antes do `completar` (D) | 1.200 e 1.200 de 1.200 (10x8 e 14x12) |
+| L-12, L-13 | o carrinho e o guincho colados na banca, na prateleira de peças ou na furadeira (D) | carrinho 1.131 e guincho 495 de 1.200 (10x8 e 14x12) |
+
+Os defeitos do 4º `it` (fora da regra, trocados, costas soltas, solto no meio, longe da peça dele, vizinhas iguais): 0 em todos (no vermelho, as 13 frequências estavam em 0). Sem a peça principal, por arrumação e tamanho: 0. Com a imagem desligada: 0 objetos novos. Os 3 `it` de antes seguem verdes, com os tipos novos nas mesmas listas e os painéis e o suporte fora da régua.
+
+FICARAM DE FORA: o cavalete de raspar couro (L-14, o pátio), o eixo de transmissão (L-15) e o suporte de barras do teto (L-16): os dois pendem do teto e o catálogo não os marca como peça por cima (`PECAS_POR_CIMA_DOS_MOVEIS`, `lib/doMobilia/catalogo.ts:510`; `ehMovelDeCimaDaMesa`, `:500`; `ehMovelDoChao`, `:443`), a fornalha de alquimista, o forno e a roda de oleiro (L-17 a L-19) e o tear grande (L-20): sem arrumação própria.
+
+CRITÉRIOS MUDADOS DEPOIS DO VERMELHO (nenhum mínimo foi baixado):
+- L-4: o suporte de tenazes perto da forja passou de "a até 0,8 da forja" para "a até 0,5 da forja, do fole ou da água colada a ela": o fole tem 1,5 casa, e o suporte colado na ponta dele ficava a 1,53 da forja (579 casos).
+- L-5: a morsa também pode ficar no fole, na água e na ponta de fora do painel do ferreiro. O conserto que ficou (o painel antes da morsa) levou o painel de 153 para 707 e baixou a morsa de 863 para 188; a morsa no fole e na água, 190; na ponta do painel, 320.
+- `FREQUENCIA_CONHECIDA` de `{}` para `{ painelDoCarpinteiro: 80, painelDoFerreiro: 707, tenazes: 666, morsa: 320 }`, catraca exata. Por tamanho: o painel do carpinteiro 40 de 40 no 10x8 e no 14x12, 0 de 100 no 5x4 e 0 de 50 no 7x6 (PALPITE: a banca de 3 casas no fundo de 5 e de 7 não deixa as 2 casas do painel numa ponta); o painel do ferreiro e o suporte 0 de 369 no 5x4 (a A de 5x4 é a forja, o fole e a bigorna). O conserto tentado para o suporte, o bloco colado (`Sala.colada`, como na sala de estar), não mudou o número (670 para 669); ficou pelo painel e pela morsa. Na garagem, o bloco colado baixava o guincho de 495 para 261 e ficou de fora dela.
+- Um conserto que ficou: na B o painel antes do torno (com o torno antes, o painel do 10x8 caía de 8 de 8 para 0 nas 40 primeiras sementes); na C o torno antes da morsa e do painel (o torno da C saiu de 0).
+
+A ASSINATURA da Média da oficina foi de `18a66f21` a `dbfc4591` (`OFICINA_COM_O_LOTE_2` em `quantidadeDasArrumacoes.test.ts`); as outras 7 ficaram iguais (taverna `9c6f0c21`, sala `28dce10e`, quarto `e3d6a89b`, cozinha `2fcfc748`, banheiro `1065268e`, loja `d2c04a53`, adega `4e2f86fb`). Por descarte, desfeito depois: com `objetosDeImagem: false`, a oficina volta a `18a66f21`.
+
+NA FOLHA (`diagnostico/oficina-arrumacao-v3-depois.png`, semente 2, lida contra a `-v3-antes.png`):
+- A (ferraria): o 5x4 segue com 3 peças (a forja, o fole e a bigorna) e o 7x6 sem nenhum objeto de imagem nesta semente. No 10x8 e no 14x12, no fundo, a morsa (amarela), o painel (magenta) e a banca em fila, e o escaninho (marrom) na parede oeste. O meio segue vazio (O-13: só a bigorna), e no 14x12 o estoque segue espalhado nas paredes oeste e leste, como antes.
+- B (carpintaria): as bancas de carpinteiro no fundo; no 5x4 a banca e o banquinho só (2 peças, como antes). No 10x8 e no 14x12 o painel na ponta da linha e as tábuas na parede; no 14x12 o torno (verde-água) embaixo da banca da lateral leste e a banca do meio com os 2 banquinhos.
+- C (mestre): o suporte de tenazes (magenta) colado no fole; a linha de bancas numa lateral com a morsa na ponta; nesta semente o torno não sai na C. O 5x4 vira ferraria, como antes.
+- D (garagem): a furadeira (verde-água) colada na banca, a prateleira e o carrinho (amarelo) no fundo, a estante e a pilha de pneus (marrom) nas paredes; no 14x12 o guincho no canto do fundo, ao lado do carrinho. O 5x4 segue sem banca (o limite de antes).
+- No app, por clique: o 7º teste de `client/e2e/interior-jornada.spec.ts` (Medieval, Médio, Ferraria, versão Carpintaria, na casa de 6x5): pelo menos 1 banca de carpinteiro e a frente da porta livre; o arquivo inteiro passa (7 de 7).
