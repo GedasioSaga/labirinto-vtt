@@ -63,8 +63,8 @@ export interface ConfigDoCofre {
 /** Os números de cada dificuldade, ajustados pelo robô que joga como gente (logica.test.ts). */
 export const CONFIG_DO_COFRE: Readonly<Record<DificuldadeDaFechadura, ConfigDoCofre>> = {
   facil: { numeros: 3, janelaMs: 440, escapadasMax: 3, limiteMs: 45_000, tolerancia: 1.5, velocidadeSemClique: 8 },
-  normal: { numeros: 3, janelaMs: 275, escapadasMax: 2, limiteMs: 60_000, tolerancia: 0.5, velocidadeSemClique: 8 },
-  dificil: { numeros: 4, janelaMs: 225, escapadasMax: 3, limiteMs: 90_000, tolerancia: 0.5, velocidadeSemClique: 8 },
+  normal: { numeros: 3, janelaMs: 275, escapadasMax: 2, limiteMs: 60_000, tolerancia: 0.5, velocidadeSemClique: 6 },
+  dificil: { numeros: 4, janelaMs: 225, escapadasMax: 3, limiteMs: 90_000, tolerancia: 0.5, velocidadeSemClique: 10 },
 }
 
 /** Quantos números tem a combinação sorteada desta porta: o que o mestre escolheu, ou o da dificuldade. */

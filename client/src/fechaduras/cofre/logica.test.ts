@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { confereMeta, jogarPartidas, PARTIDAS_DA_PROVA, resumirPartidas } from '../../lib/fechaduras/roboDeGente'
+import { confereMeta, geradorDaSemente, jogarPartidas, METAS_COM_RELOGIO, PARTIDAS_DA_PROVA, resumirPartidas } from '../../lib/fechaduras/roboDeGente'
 import { DIFICULDADES_DA_FECHADURA, type DificuldadeDaFechadura, type Fechadura } from '../../lib/fechaduras/tipos'
 import {
   avancar,
@@ -253,6 +253,33 @@ describe('cofre de disco: quantos números e o clique opcional (pedido de 21/12/
     expect(criarPartida({ tipo: 'cofre', dificuldade: 'normal', numerosDoCofre: 2, combinacao: [5, 17, 30, 2] }, SEMENTE).combinacao).toEqual([5, 17, 30, 2])
     // Sem a combinação do mestre o "sem clique" não vale: a sorteada muda a cada tentativa e ninguém pode dar a dica.
     expect(criarPartida({ tipo: 'cofre', dificuldade: 'normal', clique: false }, SEMENTE).clica).toBe(true)
+  })
+
+  /**
+   * As metas sem o clique, escritas antes de codar o robô (docs/planos/fechadura-cofre-cego/PLANO.md, "(d)"):
+   * com a dica, as mesmas do jogo de hoje (Fácil 90-100% em 45 s, Normal 60-80% em 60 s, Difícil 25-45% em
+   * 90 s); sem a dica (às cegas), no máximo 2%. 200 partidas, semente 3011. Com o clique, as metas de sempre
+   * continuam no bloco do robô abaixo.
+   */
+  const METAS_SEM_CLIQUE_COM_A_DICA = METAS_COM_RELOGIO
+  const TETO_SEM_CLIQUE_SEM_A_DICA = 0.02
+  /** A porta sem clique de cada partida: a combinação do mestre muda com a semente, no tamanho da dificuldade. */
+  const cofreSemClique = (dificuldade: DificuldadeDaFechadura, semente: number): Fechadura => {
+    const sortear = geradorDaSemente(semente * 7919 + 17)
+    const combinacao = Array.from({ length: CONFIG_DO_COFRE[dificuldade].numeros }, () => Math.floor(sortear() * NUMEROS_NO_DISCO))
+    return { tipo: 'cofre', dificuldade, clique: false, combinacao }
+  }
+
+  it('sem o clique, o robô que leu a dica bate a meta de cada dificuldade, e o que joga às cegas quase nunca abre', () => {
+    const fora: string[] = []
+    for (const dificuldade of DIFICULDADES_DA_FECHADURA) {
+      const { ateS, taxaMin, taxaMax } = METAS_SEM_CLIQUE_COM_A_DICA[dificuldade]
+      const comADica = resumirPartidas(jogarPartidas(PARTIDAS_DA_PROVA, SEMENTE, (gente, semente) => jogarCofre(cofreSemClique(dificuldade, semente), gente)), ateS)
+      if (comADica.taxa < taxaMin || comADica.taxa > taxaMax) fora.push(`com a dica, ${dificuldade}: abriu ${Math.round(comADica.taxa * 100)}% (meta ${taxaMin * 100}% a ${taxaMax * 100}% em ${ateS} s)`)
+      const asCegas = resumirPartidas(jogarPartidas(PARTIDAS_DA_PROVA, SEMENTE, (gente, semente) => jogarCofre(cofreSemClique(dificuldade, semente), gente, { semDica: true })), ateS)
+      if (asCegas.taxa > TETO_SEM_CLIQUE_SEM_A_DICA) fora.push(`às cegas, ${dificuldade}: abriu ${Math.round(asCegas.taxa * 100)}% (teto ${TETO_SEM_CLIQUE_SEM_A_DICA * 100}%)`)
+    }
+    expect(fora).toEqual([])
   })
 })
 

@@ -1,7 +1,22 @@
-import { criarRoboDeGente, type PartidaDoRobo, type RoboDeGente } from '../../lib/fechaduras/roboDeGente'
+import { criarRoboDeGente, REACAO_MINIMA_MS, type PartidaDoRobo, type RoboDeGente } from '../../lib/fechaduras/roboDeGente'
 import type { Fechadura } from '../../lib/fechaduras/tipos'
 import type { RoboDaFechadura } from '../tipos'
-import { avancar, criarPartida, msAteOClique, segurar, sentidoDaVez, soltar, terminou, type FaseDoCofre, type ModoDeGirar, type PartidaDoCofre, type Sentido } from './logica'
+import {
+  avancar,
+  criarPartida,
+  EMBALO,
+  msAteOClique,
+  msAteONumero,
+  NUMEROS_NO_DISCO,
+  segurar,
+  sentidoDaVez,
+  soltar,
+  terminou,
+  type FaseDoCofre,
+  type ModoDeGirar,
+  type PartidaDoCofre,
+  type Sentido,
+} from './logica'
 
 /**
  * O ROBÔ DO COFRE DE DISCO (regra global de teste de jogos, camada 1): joga a
@@ -15,6 +30,10 @@ import { avancar, criarPartida, msAteOClique, segurar, sentidoDaVez, soltar, ter
  *   disco). Na passada seguinte do mesmo número ele antecipa, como gente: mira
  *   soltar um pouco depois do número, com erro de ~60 ms para cada lado. Soltar
  *   cedo demais faz a roda soltar (perde meia volta, não a folga).
+ * - Sem o clique (21/12/2026): ele SABE a combinação (faz o papel de quem leu
+ *   a dica), espera a roda pegar e mira soltar quando a marca passar pelo
+ *   número, com o mesmo erro de ~60 ms; às vezes hesita e passa. Às cegas
+ *   (`semDica`), para em números ao acaso.
  *
  * O relógio anda em passos de 5 ms, como os quadros de uma tela.
  */
@@ -72,25 +91,71 @@ function esperar(jogo: Jogo, ms: number): void {
   if (jogo.p.comecou) andar(jogo, ms)
 }
 
-function jogar(fechadura: Fechadura, gente: RoboDeGente, aoPasso?: (p: PartidaDoCofre) => void): { resultado: PartidaDoRobo; partida: PartidaDoCofre } {
+export interface OpcoesDoRoboDoCofre {
+  /** Sem o clique: às cegas, sem ter lido a dica. Para em números ao acaso (a prova de que só a dica abre). */
+  semDica?: boolean
+}
+
+function jogar(fechadura: Fechadura, gente: RoboDeGente, aoPasso?: (p: PartidaDoCofre) => void, opcoes: OpcoesDoRoboDoCofre = {}): { resultado: PartidaDoRobo; partida: PartidaDoCofre } {
   // A combinação sai do próprio robô: a mesma semente de gente dá o mesmo cofre.
   const jogo: Jogo = { p: criarPartida(fechadura, Math.floor(gente.sortear() * 2 ** 31)), passos: 0, aoPasso }
+  const erros = jogo.p.clica ? jogarComClique(jogo, gente) : jogarSemClique(jogo, gente, opcoes.semDica === true)
+  const p = jogo.p
+  return { resultado: { venceu: p.fase === 'aberta', segundos: p.tempoMs / 1000, passos: jogo.passos, erros }, partida: p }
+}
+
+/** Antes de cada giro, a reação; às vezes aperta primeiro a seta do lado errado e perde mais uma reação. Devolve se errou o lado. */
+function segurarOLadoDaVez(jogo: Jogo, gente: RoboDeGente): boolean {
+  esperar(jogo, gente.reacao())
+  if (terminou(jogo.p)) return false
+  const sentido = sentidoDaVez(jogo.p)
+  let errou = false
+  if (gente.errou(FATOR_DA_CONTRAMAO)) {
+    jogo.p = segurar(jogo.p, sentido === 'horario' ? 'anti' : 'horario').partida
+    jogo.passos += 1
+    errou = true
+    esperar(jogo, gente.reacao())
+    if (terminou(jogo.p)) return errou
+  }
+  jogo.p = segurar(jogo.p, sentido).partida
+  jogo.passos += 1
+  return errou
+}
+
+/**
+ * Sem o clique: segura o lado da vez, espera a roda pegar (o anel enche) e mira soltar quando a marca passar
+ * pelo número: o da dica, ou um ao acaso às cegas. Mira com o erro de gente; o número que chega antes de uma
+ * reação ele deixa passar e pega na volta seguinte. Às vezes hesita e passa do número.
+ */
+function jogarSemClique(jogo: Jogo, gente: RoboDeGente, semDica: boolean): number {
+  let erros = 0
+  while (!terminou(jogo.p)) {
+    if (segurarOLadoDaVez(jogo, gente)) erros += 1
+    if (terminou(jogo.p)) break
+    andarAte(jogo, (p) => p.embalo >= EMBALO || p.segurando === null)
+    if (jogo.p.segurando === null) continue
+    const numero = semDica ? Math.floor(gente.sortear() * NUMEROS_NO_DISCO) : jogo.p.combinacao[jogo.p.atual]
+    const ate = msAteONumero(jogo.p, numero) ?? 0
+    const voltaMs = (NUMEROS_NO_DISCO / jogo.p.config.velocidadeSemClique) * 1000
+    let mira = gente.comRuido(ate < REACAO_MINIMA_MS ? ate + voltaMs : ate, ERRO_DA_ANTECIPACAO_MS)
+    if (gente.errou()) {
+      mira += HESITACAO_MIN_MS + gente.sortear() * HESITACAO_VARIA_MS
+      erros += 1
+    }
+    andar(jogo, Math.max(0, mira))
+    if (jogo.p.segurando !== null) jogo.p = soltar(jogo.p).partida
+  }
+  return erros
+}
+
+/** Com o clique (o jogo de sempre): na 1ª passada solta pelo clique; depois de ver o número escapar, antecipa. Devolve os erros. */
+function jogarComClique(jogo: Jogo, gente: RoboDeGente): number {
   let erros = 0
   /** O número cujo clique ele já viu (escapou): na próxima passada, antecipa. */
   let viuOClique = -1
   while (!terminou(jogo.p)) {
-    esperar(jogo, gente.reacao())
+    if (segurarOLadoDaVez(jogo, gente)) erros += 1
     if (terminou(jogo.p)) break
-    const sentido = sentidoDaVez(jogo.p)
-    if (gente.errou(FATOR_DA_CONTRAMAO)) {
-      jogo.p = segurar(jogo.p, sentido === 'horario' ? 'anti' : 'horario').partida
-      jogo.passos += 1
-      erros += 1
-      esperar(jogo, gente.reacao())
-      if (terminou(jogo.p)) break
-    }
-    jogo.p = segurar(jogo.p, sentido).partida
-    jogo.passos += 1
     const numero = jogo.p.atual
     if (viuOClique === numero) {
       // Antecipa: solta perto do número que viu, com erro de mira.
@@ -117,12 +182,11 @@ function jogar(fechadura: Fechadura, gente: RoboDeGente, aoPasso?: (p: PartidaDo
     }
     if (jogo.p.segurando !== null) jogo.p = soltar(jogo.p).partida
   }
-  const p = jogo.p
-  return { resultado: { venceu: p.fase === 'aberta', segundos: p.tempoMs / 1000, passos: jogo.passos, erros }, partida: p }
+  return erros
 }
 
-export function jogarCofre(fechadura: Fechadura, gente: RoboDeGente): PartidaDoRobo {
-  return jogar(fechadura, gente).resultado
+export function jogarCofre(fechadura: Fechadura, gente: RoboDeGente, opcoes: OpcoesDoRoboDoCofre = {}): PartidaDoRobo {
+  return jogar(fechadura, gente, undefined, opcoes).resultado
 }
 
 export const ROBO: RoboDaFechadura | null = jogarCofre
