@@ -311,3 +311,36 @@ test('Interior pronto: o Banheiro Moderno e Médio usa os objetos de imagem do b
   expect(tapada.map((m) => m.tipo), 'a frente da porta da Casa 1 ficou tapada').toEqual([])
   test.info().annotations.push({ type: 'objetos de imagem', description: tipos.filter((t) => DE_IMAGEM_DO_BANHEIRO.has(t)).join(', ') })
 })
+
+/** Os objetos de imagem da loja rica moderna (3ª volta, 21/12/2026, `regras/interior/lote2DaLoja.ts`). */
+const DE_IMAGEM_DA_LOJA: ReadonlySet<string> = new Set([
+  'balcaoVitrine', 'balcaoVitrineB', 'pontaDeBalcaoVitrineLeste', 'pontaDeBalcaoVitrineOeste', 'armarioVitrine', 'gaveteiroDeBoticario', 'banquetaDeSodaMadeira', 'escrivaninhaAlta',
+])
+
+// A LOJA COM OS OBJETOS DE IMAGEM (3ª volta, 21/12/2026): na casa de 6x5, Época Moderno e Riqueza Rico, o clique na Loja
+// dá a arrumação C (rica), com o balcão-vitrine no lugar do balcão de madeira em todos os módulos (L-1 do lote, em 891 de
+// 891 C modernas do aceite); a frente da porta fica livre.
+test('Interior pronto: a Loja Moderna e Rica usa os objetos de imagem da loja (o balcão-vitrine)', async ({ page }) => {
+  test.setTimeout(240_000)
+  page.setDefaultTimeout(15_000)
+  page.setDefaultNavigationTimeout(180_000)
+  await abrirAventuraDeMentira(page, disco(), AVENTURA, 'INT003')
+  await pickTool(page, 'Selecionar')
+  await abrirACasa(page, CASA_1)
+  await page.getByRole('button', { name: 'Mobiliar', exact: true }).click()
+  await page.getByRole('radiogroup', { name: 'Época', exact: true }).getByRole('radio', { name: 'Moderno', exact: true }).click()
+  await page.getByRole('radiogroup', { name: 'Riqueza', exact: true }).getByRole('radio', { name: 'Rico', exact: true }).click()
+  await page.getByRole('radio', { name: 'Loja', exact: true }).click()
+  await expect.poll(async () => (await moveis(page)).filter((m) => naCasa(m, CASA_1)).length).toBeGreaterThan(0)
+  const postos = (await moveis(page)).filter((m) => naCasa(m, CASA_1))
+  const tipos = postos.map((m) => m.tipo)
+  expect(tipos.filter((t) => t === 'balcao'), `o balcão de madeira ainda sai: ${tipos.join(', ')}`).toEqual([])
+  expect(tipos.filter((t) => t === 'balcaoVitrine' || t === 'balcaoVitrineB').length, `sem o balcão-vitrine: ${tipos.join(', ')}`).toBeGreaterThan(0)
+  const frente = { x1: CASA_1.porta, y1: ALTURA - G, x2: CASA_1.porta + G, y2: ALTURA }
+  const tapada = postos.filter((m) => {
+    const b = caixa(m)
+    return b.x1 < frente.x2 - 1 && b.x2 > frente.x1 + 1 && b.y1 < frente.y2 - 1 && b.y2 > frente.y1 + 1
+  })
+  expect(tapada.map((m) => m.tipo), 'a frente da porta da Casa 1 ficou tapada').toEqual([])
+  test.info().annotations.push({ type: 'objetos de imagem', description: tipos.filter((t) => DE_IMAGEM_DA_LOJA.has(t)).join(', ') })
+})
