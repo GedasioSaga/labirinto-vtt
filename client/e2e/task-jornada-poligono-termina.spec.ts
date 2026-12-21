@@ -32,6 +32,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { pickTool } from './helpers/tools'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 /** O Pixi pinta no próximo tick do ticker. Mesma espera dos outros specs de pixel. */
 const PAINT_MS = 200
@@ -150,7 +151,7 @@ async function trocarParaSelecionarComATecla(page: Page): Promise<void> {
 }
 
 async function cantoDoCanvas(page: Page): Promise<{ x: number; y: number }> {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   if (box.width < 900 || box.height < 700) {
     throw new Error(`canvas pequeno demais para as sondas: ${Math.round(box.width)}x${Math.round(box.height)}`)

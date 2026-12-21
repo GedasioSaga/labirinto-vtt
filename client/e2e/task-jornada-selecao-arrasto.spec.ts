@@ -29,6 +29,7 @@
 // pan comparando a posição na tela de um objeto conhecido antes e depois.
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 /** O Pixi pinta no próximo tick do ticker: o redraw é síncrono na mutação, a
  *  PINTURA não. Mesma espera dos outros specs de pixel. */
@@ -133,7 +134,7 @@ async function desenharSala(page: Page, box: { x: number; y: number }, sala: typ
  * embaixo, fora do retângulo. Devolve o canto do canvas.
  */
 async function mapaDesenhadoComGesto(page: Page): Promise<{ x: number; y: number }> {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   // As sondas moram todas dentro desta área: se o canvas for menor que isso,
   // o teste estaria medindo o lugar errado — melhor falhar dizendo isso.

@@ -44,6 +44,7 @@
 // desta jornada (o centro da mudança caiu em x=219, dentro do painel).
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 // Disco da máquina está em ~2 GB livres: esta jornada não deixa trace nem
 // vídeo. O screenshot de falha (poucos KB, dentro de test-results/) fica.
@@ -86,7 +87,7 @@ interface Retrato {
 }
 
 async function fotoDoCanvas(page: Page): Promise<Retrato> {
-  const canvas = page.locator('canvas')
+  const canvas = canvasDoMapa(page)
   const box = await canvas.boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   return { foto: await canvas.screenshot(), largura: box.width }
@@ -310,7 +311,7 @@ interface Cenario {
  */
 async function mestreNovoComCasaFechada(page: Page): Promise<Cenario> {
   await enterEditor(page)
-  const canvas = await page.locator('canvas').boundingBox()
+  const canvas = await canvasDoMapa(page).boundingBox()
   if (!canvas) throw new Error('canvas sem bounding box')
   const box = { x: canvas.x, y: canvas.y }
   await page.keyboard.press('Control+0')

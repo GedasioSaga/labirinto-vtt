@@ -30,6 +30,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 /** O que `locator.screenshot()` devolve — sem @types/node no tsconfig dos e2e. */
 type Foto = Awaited<ReturnType<ReturnType<Page['locator']>['screenshot']>>
@@ -260,7 +261,7 @@ function fracaoMassaDegrau(recorte: Recorte): number {
 
 /** Foto do canvas depois que a tela para de mudar (duas fotos seguidas iguais). */
 async function fotoEstavel(page: Page): Promise<{ foto: Foto; largura: number }> {
-  const canvas = page.locator('canvas')
+  const canvas = canvasDoMapa(page)
   const caixa = await canvas.boundingBox()
   if (!caixa) throw new Error('canvas sem bounding box')
   let anterior = await canvas.screenshot()
@@ -305,7 +306,7 @@ test('o mestre sabe pela TELA que aquilo é uma escada e para que lado ela vai, 
   const grade = page.locator('label.lb-switch', { hasText: 'Mostrar grade' })
   await grade.locator('.lb-switch__track').click()
   await expect(grade.getByRole('checkbox')).not.toBeChecked()
-  const caixa = await page.locator('canvas').boundingBox()
+  const caixa = await canvasDoMapa(page).boundingBox()
   if (!caixa) throw new Error('canvas sem bounding box')
   const naTela = (x: number, y: number) => ({ x: caixa.x + x, y: caixa.y + y })
 

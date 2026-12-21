@@ -30,6 +30,7 @@ import { createHostSession } from '../src/net/hostSession'
 import type { HostMessage } from '../src/net/protocol'
 import type { MapData } from '../src/types/map'
 import { enterEditor } from './helpers/enterEditor'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 const CODE = 'PINO02'
 /** Folga para o Pixi terminar de pintar antes de fotografar (mesmo valor das jornadas irmãs). */
@@ -153,7 +154,7 @@ async function clicarInterruptor(page: Page, rotulo: string, oQueEra: string): P
 
 /** Caixa do `<canvas>` do editor, que ocupa a janela inteira (painéis flutuam por cima). */
 async function caixaDoCanvas(page: Page): Promise<{ x: number; y: number; width: number; height: number }> {
-  const caixa = await page.locator('canvas').boundingBox()
+  const caixa = await canvasDoMapa(page).boundingBox()
   if (!caixa) throw new Error('canvas sem bounding box')
   return caixa
 }

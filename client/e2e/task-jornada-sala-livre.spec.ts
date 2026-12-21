@@ -25,6 +25,7 @@ import { enterEditor } from './helpers/enterEditor'
 import { esconderColunaDireita } from './helpers/colunaDireita'
 import { livroDoMestre } from './helpers/livroDoMestre'
 import { pickTool } from './helpers/tools'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 test.use({ trace: 'off', video: 'off' })
 
@@ -126,7 +127,7 @@ async function amostrar(
 }
 
 async function fotoDoCanvas(page: Page): Promise<{ foto: Foto; largura: number }> {
-  const canvas = page.locator('canvas')
+  const canvas = canvasDoMapa(page)
   const box = await canvas.boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   return { foto: await canvas.screenshot(), largura: box.width }
@@ -198,7 +199,7 @@ async function recolherOLivroDoMestre(page: Page): Promise<void> {
 
 /** Desenha a sala de formato livre de ponta a ponta, como o mestre faria. */
 async function desenharSalaLivre(page: Page, cantos: { x: number; y: number }[], recolherOLivro = false) {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await abrirSalaLivre(page)
   if (recolherOLivro) await recolherOLivroDoMestre(page)

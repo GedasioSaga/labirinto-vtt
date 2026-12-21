@@ -24,6 +24,7 @@
 // token nem de visão — isso é jornada de outro gesto.
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 /** Lado da célula do mapa de teste, em px de mundo (`createEmptyMap(..., 64)`). */
 const GRADE = 64
@@ -102,7 +103,7 @@ async function referenciaDeCor(page: Page, hex: string): Promise<Foto> {
 /** Ponto de tela para a coordenada de mundo, com o canvas medido AGORA: abrir a
  *  setinha de variantes rola o editor alguns px (nota de `task-floor-pieces`). */
 async function naTela(page: Page, mundo: Ponto): Promise<Ponto> {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   return { x: box.x + mundo.x, y: box.y + mundo.y }
 }

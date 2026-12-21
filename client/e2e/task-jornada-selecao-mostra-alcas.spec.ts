@@ -38,6 +38,7 @@
 // grossa no futuro sobe a exigência junto, em vez de passar de graça.
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 /**
  * A sala desta jornada, em px do canvas (câmera 1:1 pelo Ctrl+0, grade de 64 px).
@@ -92,7 +93,7 @@ async function abrirOEditorA100(page: Page): Promise<void> {
 }
 
 async function caixaDoCanvas(page: Page): Promise<Caixa> {
-  const caixa = await page.locator('canvas').boundingBox()
+  const caixa = await canvasDoMapa(page).boundingBox()
   if (!caixa) throw new Error('canvas sem bounding box')
   return caixa
 }
@@ -115,7 +116,7 @@ async function tocarComoPessoa(page: Page, x: number, y: number): Promise<void> 
 }
 
 async function fotoDoCanvas(page: Page): Promise<{ foto: Foto; largura: number }> {
-  const canvas = page.locator('canvas')
+  const canvas = canvasDoMapa(page)
   const caixa = await canvas.boundingBox()
   if (!caixa) throw new Error('canvas sem bounding box')
   return { foto: await canvas.screenshot(), largura: caixa.width }

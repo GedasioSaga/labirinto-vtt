@@ -28,6 +28,7 @@
 //   y=288 é a primeira fileira DENTRO da sala; y=224, a primeira FORA.
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 /** Aresta de cima da sala. */
 const ARESTA_Y = 256
@@ -132,7 +133,7 @@ async function amostrar(page: Page, foto: Foto, larguraCss: number, pontos: Pont
 }
 
 async function fotoDoCanvas(page: Page): Promise<{ foto: Foto; largura: number }> {
-  const canvas = page.locator('canvas')
+  const canvas = canvasDoMapa(page)
   const caixa = await canvas.boundingBox()
   if (!caixa) throw new Error('canvas sem bounding box')
   return { foto: await canvas.screenshot(), largura: caixa.width }
@@ -197,7 +198,7 @@ async function cameraUmParaUm(page: Page) {
 
 /** Caixa do `<canvas>` do editor (os painéis flutuam por cima dele). */
 async function caixaDoCanvas(page: Page): Promise<{ x: number; y: number; width: number; height: number }> {
-  const caixa = await page.locator('canvas').boundingBox()
+  const caixa = await canvasDoMapa(page).boundingBox()
   if (!caixa) throw new Error('canvas sem bounding box')
   return caixa
 }

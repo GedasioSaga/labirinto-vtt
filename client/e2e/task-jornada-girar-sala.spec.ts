@@ -25,6 +25,7 @@
 // "a alça de girar não apareceu" ou "o painel não tem o campo Rotação".
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 test.use({ trace: 'off', video: 'off' })
 
@@ -72,7 +73,7 @@ type Rgb = [number, number, number]
 type Foto = Awaited<ReturnType<ReturnType<Page['locator']>['screenshot']>>
 
 async function fotoDoCanvas(page: Page): Promise<{ foto: Foto; largura: number }> {
-  const canvas = page.locator('canvas')
+  const canvas = canvasDoMapa(page)
   const box = await canvas.boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   return { foto: await canvas.screenshot(), largura: box.width }

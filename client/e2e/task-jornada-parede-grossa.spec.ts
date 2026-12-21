@@ -33,6 +33,7 @@
 //     nada.
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 /** O Pixi pinta no rAF seguinte: o redraw é síncrono, a PINTURA não. */
 const PAINT_MS = 150
@@ -75,7 +76,7 @@ interface Medida {
 }
 
 async function caixaDoCanvas(page: Page) {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   return box
 }
@@ -87,7 +88,7 @@ async function caixaDoCanvas(page: Page) {
  * estado do app é lido — só a imagem que o usuário vê.
  */
 async function medirParede(page: Page, xCss: number, yAlvoCss: number): Promise<Medida> {
-  const canvas = page.locator('canvas')
+  const canvas = canvasDoMapa(page)
   const box = await caixaDoCanvas(page)
   const foto: Foto = await canvas.screenshot()
   return page.evaluate(

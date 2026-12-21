@@ -29,6 +29,7 @@
 // evento sintético onde o gesto existe na tela.
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 // O Pixi pinta no próximo tick do ticker (requestAnimationFrame): o redraw é
 // síncrono na mutação, a PINTURA não. Mesma espera de task-token-image.spec.ts.
@@ -140,7 +141,7 @@ async function arrastar(page: Page, de: { x: number; y: number }, para: { x: num
 }
 
 async function caixaDoCanvas(page: Page) {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   return box
 }

@@ -31,6 +31,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import type { Region } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 /** Tempo com o botão parado no meio do arrasto — gesto de pessoa, não de robô. */
 const PAUSA_MS = 140
@@ -89,7 +90,7 @@ test('o portão desenha pixel: o gesto na tela do mestre muda a tela e a store q
   // no tamanho do canvas, ele já mexeu, e a foto de antes e a de depois medem
   // o mesmo retângulo de tela.
   await page.getByRole('button', { name: 'Sala', exact: true }).click()
-  const caixa = await page.locator('canvas').boundingBox()
+  const caixa = await canvasDoMapa(page).boundingBox()
   if (!caixa) throw new Error('canvas sem bounding box')
 
   // À direita do painel da esquerda (que termina por volta de x=280) e abaixo
@@ -122,7 +123,7 @@ test('o portão desenha pixel: o gesto na tela do mestre muda a tela e a store q
 
   // A caixa do canvas não pode ter mudado, senão a foto de depois olha outro
   // pedaço de mundo e a comparação não vale.
-  const caixaDepois = await page.locator('canvas').boundingBox()
+  const caixaDepois = await canvasDoMapa(page).boundingBox()
   expect(caixaDepois, 'o canvas sumiu depois do gesto').not.toBeNull()
   expect(
     { x: caixaDepois?.x, y: caixaDepois?.y, w: caixaDepois?.width, h: caixaDepois?.height },

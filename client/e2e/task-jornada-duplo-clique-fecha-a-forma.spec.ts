@@ -36,6 +36,7 @@
 // que o polígono fechado a dedo tenha chegado na cor de "fechado".
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 /** Polígono de referência: nasce e fecha pelo Enter, para colher as duas cores. */
 const REFERENCIA = [
@@ -87,7 +88,7 @@ const distanciaCor = (a: Cor, b: Cor): number =>
   Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]))
 
 async function caixaDoCanvas(page: Page): Promise<Caixa> {
-  const caixa = await page.locator('canvas').boundingBox()
+  const caixa = await canvasDoMapa(page).boundingBox()
   if (!caixa) throw new Error('canvas sem bounding box')
   return caixa
 }
@@ -98,7 +99,7 @@ async function caixaDoCanvas(page: Page): Promise<Caixa> {
  * tocado (mesmo helper de `task-jornada-saida-sem-parede.spec.ts`).
  */
 async function corEm(page: Page, ponto: Ponto): Promise<Cor> {
-  const canvas = page.locator('canvas')
+  const canvas = canvasDoMapa(page)
   const caixa = await canvas.boundingBox()
   if (!caixa) throw new Error('canvas sem bounding box')
   const foto: Foto = await canvas.screenshot()

@@ -23,6 +23,7 @@
 // para lá cai exatamente em cima dela.
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 const ARESTA_Y = 256
 /** Cantos da sala, livres dos dois painéis do livro. */
@@ -92,7 +93,7 @@ async function amostrar(page: Page, foto: Foto, larguraCss: number, pontos: { x:
 }
 
 async function fotoDoCanvas(page: Page): Promise<{ foto: Foto; largura: number }> {
-  const canvas = page.locator('canvas')
+  const canvas = canvasDoMapa(page)
   const box = await canvas.boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   return { foto: await canvas.screenshot(), largura: box.width }
@@ -110,7 +111,7 @@ async function ferramenta(page: Page, nome: string) {
  * de tipo pelo painel. Devolve a bounding box do canvas.
  */
 async function salaComPortaoTrocadoParaNormal(page: Page) {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   // Desenha a sala arrastando, como o mestre faz.

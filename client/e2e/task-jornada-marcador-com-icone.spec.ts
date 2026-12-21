@@ -34,6 +34,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { abrirPaginaDoLivro, livroDoMestre } from './helpers/livroDoMestre'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 /** Onde cada marcador é cravado, em px do canvas. */
 const P1 = { x: 520, y: 380 }
@@ -120,7 +121,7 @@ async function controlePorNome(page: Page, nome: RegExp, oQueEra: string): Promi
 
 /** Caixa do `<canvas>` do editor (os painéis flutuam por cima dele). */
 async function caixaDoCanvas(page: Page): Promise<{ x: number; y: number; width: number; height: number }> {
-  const caixa = await page.locator('canvas').boundingBox()
+  const caixa = await canvasDoMapa(page).boundingBox()
   if (!caixa) throw new Error('canvas sem bounding box')
   return caixa
 }
