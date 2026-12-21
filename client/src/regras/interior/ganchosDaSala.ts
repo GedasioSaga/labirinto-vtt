@@ -65,7 +65,11 @@ export interface OpcoesDaSalaDeEstar {
 /** Onde a peça que falta vai, quando existir: o lugar já está na regra (o meio do U, a parede do foco...). */
 export type LugarDoGancho = 'meioDoU' | 'foco' | 'aoLadoDoAssento' | 'frenteDoFoco' | 'parede' | 'canto' | 'sobreOMovel' | 'pontaDoL' | 'atrasDoDono'
 
-/** Uma peça que a arrumação QUER e o catálogo ainda não tem (sala-de-estar.md §5, F1 a F13). */
+/**
+ * Uma peça que a arrumação QUER e o catálogo não tinha (sala-de-estar.md §5, F1 a F13). Desde a 3ª volta (20/12/2026) os
+ * objetos de imagem do catálogo cobrem 12 dos 13 e entram por `lote2DaSala.ts` (regras L-1 a L-12); o F11, o rádio com
+ * porta-retratos, segue só gancho (L-13: não é peça de cima da mesa no catálogo). A lista fica como o registro do pedido.
+ */
 export interface GanchoDaSala {
   /** O código da §5. */
   readonly codigo: string
