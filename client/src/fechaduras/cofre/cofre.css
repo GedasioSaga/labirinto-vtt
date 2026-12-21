@@ -269,6 +269,24 @@
   gap: 8px;
 }
 
+/* Sem o clique: o número sob a marca, grande (a face só escreve de 5 em 5). Muda a cada quadro do giro: sem
+   transição, e os algarismos de largura fixa não deixam a linha tremer. */
+.fch-cofre__marca {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  color: var(--fch-tinta-fraca);
+  font-size: 0.95rem;
+}
+
+.fch-cofre__marca b {
+  color: var(--fch-tinta);
+  font: 700 2rem/1 ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
 .fch-cofre__casa {
   display: grid;
   justify-items: center;

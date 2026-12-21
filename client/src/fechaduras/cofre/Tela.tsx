@@ -27,6 +27,10 @@ import './cofre.css'
  * no número certo o disco treme, a luz da marca acende, o botão diz "Solte!" e
  * se ouve o clique. A regra é a `logica.ts`; aqui só o quadro, os gestos, o som
  * e o movimento.
+ *
+ * Sem o clique (21/12/2026, a porta do mestre com `clique: false`): nenhum som,
+ * tremor, luz ou "Solte!" no número; o mostrador "Na marca" diz o número sob a
+ * marca, e o jogador para nele pela pista. Com o clique, a tela é a de sempre.
  */
 
 /** O quadro mais longo que a regra anda de uma vez (aba escondida, engasgo): o relógio não pula. */
@@ -63,13 +67,15 @@ const doisDigitos = (n: number): string => String(n).padStart(2, '0')
 
 function anuncioDe(eventos: readonly EventoDoCofre[], antes: PartidaDoCofre, p: PartidaDoCofre): string | null {
   const folgas = p.config.escapadasMax - p.escapadas
+  const restam = folgas === 1 ? 'Resta 1 folga' : `Restam ${folgas} folgas`
   if (eventos.includes('abriu')) return 'Os números encaixaram. Os ferrolhos correm.'
   if (eventos.includes('falhou')) return p.motivo === 'tempo' ? 'O tempo acabou.' : 'Sem folga: o mecanismo travou.'
   if (eventos.includes('encaixou')) return `Encaixou o ${doisDigitos(p.combinacao[p.atual - 1])}. Agora gire para a ${NOME_DO_LADO[sentidoDaVez(p)]}.`
-  if (eventos.includes('escapou')) return `O número escapou. ${folgas === 1 ? 'Resta 1 folga' : `Restam ${folgas} folgas`}: segure mais uma volta.`
+  if (eventos.includes('escapou')) return `O número escapou. ${restam}: segure mais uma volta.`
+  if (eventos.includes('errou')) return `Não era esse número. ${restam}: dê meia volta.`
   if (eventos.includes('soltou')) return antes.embalo < EMBALO ? 'Soltou antes de a roda pegar: dê meia volta de novo.' : 'Soltou antes do clique: dê meia volta de novo.'
   if (eventos.includes('contramao')) return `Este número gira para a ${NOME_DO_LADO[sentidoDaVez(p)]} ${SETA[sentidoDaVez(p)]}.`
-  if (eventos.includes('pegou')) return 'A roda pegou. Escute o clique.'
+  if (eventos.includes('pegou')) return p.clica ? 'A roda pegou. Escute o clique.' : 'A roda pegou. Pare no número e solte.'
   return null
 }
 
@@ -172,14 +178,15 @@ export default function TelaDeCofre({ fechadura, semente, reduzido, aoTerminar, 
       if (eventos.includes('abriu')) tocarSomDoCofre('abriu')
       else if (eventos.includes('falhou')) tocarSomDoCofre('falhou')
       else if (eventos.includes('encaixou')) tocarSomDoCofre('encaixou')
-      else if (eventos.includes('escapou')) tocarSomDoCofre('escapou')
+      // Sem o clique, o número errado soa e treme como o número que escapa: gastou uma folga.
+      else if (eventos.includes('escapou') || eventos.includes('errou')) tocarSomDoCofre('escapou')
       else if (eventos.includes('contramao')) tocarSomDoCofre('contramao')
       if (eventos.includes('pegou')) tocarSomDoCofre('pegou')
       if (eventos.includes('clique')) {
         tocarSomDoCofre('clique')
         tremer(tremorRef.current, reduzido, 1.5)
       }
-      if (eventos.includes('escapou') || eventos.includes('contramao')) tremer(tremorRef.current, reduzido, 2.5)
+      if (eventos.includes('escapou') || eventos.includes('errou') || eventos.includes('contramao')) tremer(tremorRef.current, reduzido, 2.5)
       if (terminou(p) && fimAgendado.current === null) {
         seguraRef.current = null
         setLadoSegurado(null)
@@ -314,8 +321,9 @@ export default function TelaDeCofre({ fechadura, semente, reduzido, aoTerminar, 
     }
   }
 
-  const { config, combinacao } = partida
+  const { config, combinacao, clica } = partida
   const acabou = terminou(partida)
+  const naMarca = Math.round(partida.posicao) % NUMEROS_NO_DISCO
   const vez = sentidoDaVez(partida)
   const folgas = config.escapadasMax - partida.escapadas
   const restante = config.limiteMs - partida.tempoMs
@@ -329,7 +337,9 @@ export default function TelaDeCofre({ fechadura, semente, reduzido, aoTerminar, 
     : noClique
       ? 'Solte!'
       : pegou
-        ? 'Escute o clique…'
+        ? clica
+          ? 'Escute o clique…'
+          : 'Pare no número e solte'
         : partida.segurando !== null
           ? 'Pegando a roda…'
           : 'Segure para girar'
@@ -357,7 +367,7 @@ export default function TelaDeCofre({ fechadura, semente, reduzido, aoTerminar, 
 
       <div className="fch-cofre__mesa">
         <figure className="fch-cofre__porta">
-          <svg ref={svgRef} className="fch-cofre__desenho" viewBox="0 0 280 260" role="img" aria-label={`Disco do cofre no ${Math.round(partida.posicao) % NUMEROS_NO_DISCO}. ${partida.atual} de ${combinacao.length} números encaixados.`}>
+          <svg ref={svgRef} className="fch-cofre__desenho" viewBox="0 0 280 260" role="img" aria-label={`Disco do cofre no ${naMarca}. ${partida.atual} de ${combinacao.length} números encaixados.`}>
             <rect className="cf-placa" x="1" y="1" width="258" height="258" rx="14" />
             {[
               [16, 16],
@@ -408,6 +418,13 @@ export default function TelaDeCofre({ fechadura, semente, reduzido, aoTerminar, 
         </figure>
 
         <div className="fch-cofre__lado">
+          {!clica && (
+            // A face só escreve de 5 em 5: sem o clique, o número sob a marca vem grande aqui. Não é região viva
+            // (mudaria a cada quadro); o nome do disco já diz o número a quem usa leitor de tela.
+            <p className="fch-cofre__marca">
+              Na marca: <b>{doisDigitos(naMarca)}</b>
+            </p>
+          )}
           <div className="fch-cofre__combinacao" role="img" aria-label={`Combinação: ${combinacao.map((n, i) => (i < partida.atual ? doisDigitos(n) : 'vazio')).join(', ')}`}>
             {combinacao.map((n, i) => {
               const sentido: Sentido = i % 2 === 0 ? 'horario' : 'anti'
@@ -464,11 +481,19 @@ export default function TelaDeCofre({ fechadura, semente, reduzido, aoTerminar, 
         </div>
       </div>
 
-      <p className="fch-cofre__dica">
-        Segure o botão, a seta (← →) ou arraste o disco para o lado da vez. Depois de <b>meia volta</b> a roda pega: solte no <b>clique</b>, quando o disco tremer e a luz acender. Soltar cedo só custa meia volta; segurar
-        demais gasta uma folga. Sem olhar, ouça o clique: é ele o sinal.
-        {!partida.comecou && ' O relógio começa no primeiro giro.'}
-      </p>
+      {clica ? (
+        <p className="fch-cofre__dica">
+          Segure o botão, a seta (← →) ou arraste o disco para o lado da vez. Depois de <b>meia volta</b> a roda pega: solte no <b>clique</b>, quando o disco tremer e a luz acender. Soltar cedo só custa meia volta; segurar
+          demais gasta uma folga. Sem olhar, ouça o clique: é ele o sinal.
+          {!partida.comecou && ' O relógio começa no primeiro giro.'}
+        </p>
+      ) : (
+        <p className="fch-cofre__dica">
+          Segure o botão, a seta (← →) ou arraste o disco para o lado da vez. Depois de <b>meia volta</b> a roda pega: <b>pare com a marca no número</b> e solte. Este cofre não clica: o número certo vem da pista que vocês
+          acharam. Soltar cedo só custa meia volta; soltar no número errado gasta uma folga.
+          {!partida.comecou && ' O relógio começa no primeiro giro.'}
+        </p>
+      )}
       <p className="fch-cofre__anuncio" aria-live="polite">
         {anuncio}
       </p>
