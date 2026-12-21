@@ -308,6 +308,28 @@ Commits: `9c997a5e7` (lógica, robô, gráfico, som), `f5d641f29` (tela, jornada
 - [ ] O relógio quase nunca pesa: as partidas do robô duram de 9 a 16 s em média, contra 45, 60 e 90 s, como no Lock pick. Para ter pressão de tempo, basta baixar o `limiteMs`.
 - [ ] Nem a jornada nem o robô usam a mão arrastando o disco ou as setas do teclado: os dois giram pelo motor, com os botões. A regra da mão (`girar`) está nos testes de unidade.
 - [ ] O "Testar a fechadura" do mestre com o Cofre não foi passado no navegador; a jornada cobre só o lado do jogador.
+
+### Cofre: quantos números e o clique opcional (21/12/2026)
+
+Pedido do dono (voz, literal): "aqui na fechadura eu gostaria pode escolher se quero uma combinação de 2 ou 3, além disso gostaria de pode escolher dar a dica de o som a contecer ou ele simplismente ter que escolher as cegas só com a dica que eu mesmo der". Plano em `docs/planos/fechadura-cofre-cego/PLANO.md`.
+
+- **Quantos números** (`Fechadura.numerosDoCofre`, 2 ou 3; ausente = pela dificuldade): o seletor "Quantos números" (Pela dificuldade | 2 | 3) só aparece com a combinação vazia. Com a combinação escrita, vale o tamanho dela (2 a 6), e a nota diz "Tem N números: os da sua combinação". O sorteio tira os números da dificuldade e corta: o disco começa no mesmo lugar de antes.
+- **O clique opcional** (`Fechadura.clique: false`; ausente = clica, o jogo de sempre): interruptor "O disco dá o clique (som, tremor e luz)". Desligado, nada avisa o número: o jogador para o disco no número da dica e solta. Perto o bastante (`tolerancia`), encaixa e assenta; longe, "Não era esse número", gasta uma folga e a roda solta. Soltar antes de a roda pegar continua sem custo. Não há escapar segurando. A tela mostra "Na marca: NN" (a face só escreve de 5 em 5), e a casa enche a cada número certo.
+- **Sem o clique a combinação do mestre é obrigatória** (a sorteada muda a cada tentativa). Desligar com a combinação vazia sorteia uma e escreve no campo ("Sorteei 38-1 para você poder dar a dica. Troque se quiser."). Apagar com o clique desligado deixa a anterior, e a nota diz qual. O leitor do arquivo tira o `clique: false` sem combinação: a porta volta a clicar.
+- **A ficha atenta** alarga a tolerância sem o clique (a nota diz "margem no número"), no mesmo `alargar` que o host confere.
+- **Números** (`CONFIG_DO_COFRE`): tolerância Fácil 1,5, Normal 0,5, Difícil 0,5 (0,5 = exatamente o número do mostrador); motor sem clique Fácil 8, Normal 6, Difícil 10 números por segundo. O plano chutou 8 nos três; com 8 o robô dava Normal 50% e Difícil 56,5%, fora da meta.
+- **Formato do arquivo**: não sobe (nenhum campo da fechadura subiu). O app antigo perde os dois campos ao gravar, e a porta volta ao jogo de hoje.
+- **Segurança, igual a antes**: a combinação já chega à página do jogador (`fechaduraParaOJogador` a deixa passar, porque o disco joga lá). Sem o clique, quem abrir as ferramentas do navegador acha a resposta. O conserto (o host julgar o giro) fica para outra tarefa.
+
+| Medida (robô de gente, 200 partidas, semente 3011) | Fácil | Normal | Difícil |
+|---|---|---|---|
+| Sem clique, com a dica (meta 90-100 / 60-80 / 25-45%) | 99,5% · 17,4 s | 70,0% · 23,4 s | 37,5% · 22,3 s |
+| Sem clique, às cegas (teto 2%) | 0,5% | 0% | 0% |
+| Com o clique (o de sempre) | 100% · 9,4 s | 68,5% · 10,4 s | 34,5% · 16,3 s |
+
+Provas: `cofre/logica.test.ts` (a regra sem clique e os 2 números; o robô com e sem dica), `lib/mapFile.fechadura.test.ts` (leitor tolerante). Layout: `cofre/provas/layout-sem-clique-1280.png` (a tela do "Testar" segurando, roda pega) e `cofre/provas/ficha-do-mestre-sem-clique.png`, gravados por um harness descartável no vite, já apagado. O movimento do disco não mudou: sem folha de contato nem gráfico novo. O número errado reusa o som `escapou` e o tremor de 2,5 px.
+
+- [ ] O dono joga sem o clique, com a dica (3 rodadas em cada dificuldade) e diz se foi justo. Depois, ajustar só `tolerancia` e `velocidadeSemClique`.
 - [x] Núcleo, se o dono quiser: a opção "Combinação do mestre", em que o mestre escreve os números e um bilhete no mapa pode dar a combinação. Precisa de campo novo na `Fechadura` e no editor, e de decidir onde fica o segredo, porque hoje a tela do jogador gera a própria combinação e o host confia no "venceu". **Feito na G2** (`94f289987`, `5abbd2be9`).
 - [x] Núcleo, se o dono quiser: "A Percepção ajuda" (a ficha alarga a janela), pelo mesmo caminho pendente da Força do Arrombar e da Agilidade do Lock pick. **Feito na G1** (`7538d8b97`).
 - [ ] Leitor de tela: o aviso falado (aria-live) chega tarde demais para reagir ao clique, como no Lock pick. Ainda não há alternativa.

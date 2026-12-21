@@ -58,6 +58,7 @@ describe('mapFile: fechadura da porta', () => {
     const cego: Fechadura = { tipo: 'cofre', dificuldade: 'normal', combinacao: [12, 31, 7], numerosDoCofre: 2, clique: false }
     const map = {
       ...createEmptyMap('map_c', 'C', 5, 5, 64),
+      // `as const` só estreita o literal ao tipo de porta 'normal' (como no teste de cima); não esconde tipo nenhum.
       walls: [{ id: 'w', x1: 0, y1: 0, x2: 50, y2: 0, blocksLight: true, blocksMove: true, door: { open: false, locked: true, kind: 'normal' as const, fechadura: cego } }],
     }
     expect(deserializeMap(serializeMap(map)).walls[0]?.door?.fechadura).toEqual(cego)
