@@ -14,6 +14,7 @@ import { varianteDoModelo } from './variantes'
 import { arranjarNaSala } from './casaInteira'
 import { jogoDe } from './encostado'
 import { CASA_INTEIRA } from './modelos/casaInteira'
+import { cantos as cantosEmCasas, distancia } from './aceiteNoMundo.testkit'
 
 /*
  * Os 2 testes da I1 (PARTE-4): "nunca bloqueia porta" (200 sementes) e "cabe de 3x3 a 20x20". A conferência aqui não
@@ -133,6 +134,21 @@ function sobOJogo(donos: readonly DonoDaPeca[], arranjo: Arranjo, chao: number, 
   return jogoDe(onde.de, donos[chao].daVariante).has(arranjo.pecas[movel].peca.split(':')[0])
 }
 
+/** Polimento B (L-17 e L-18 de `quarto.md`, 21/12/2026): o estrado de chão fica sob a cama dele e sob o que encosta nela. */
+const ESTRADOS: ReadonlySet<string> = new Set(['estradoDeDossel', 'estradoDeDosselGrande'])
+const CAMAS_DO_ESTRADO: ReadonlySet<string> = new Set(['camaDeDossel', 'camaDeCasal'])
+/** O móvel encosta na cama a até isto (casas): o criado-mudo, o baú e o penico colados ficam na sobra do estrado. */
+const ENCOSTA_NA_CAMA = 0.05
+
+/** O estrado `chao` divide o chão com o `movel`: é a cama em cima dele, ou o que encosta nela. */
+function sobOEstrado(arranjo: Arranjo, chao: number, movel: number): boolean {
+  const pecas = arranjo.pecas
+  if (!ESTRADOS.has(pecas[chao].tipo)) return false
+  const estrado = cantosEmCasas(pecas[chao])
+  const camas = pecas.filter((p) => CAMAS_DO_ESTRADO.has(p.tipo) && distancia(cantosEmCasas(p), estrado) < 0)
+  return camas.some((c) => c === pecas[movel] || distancia(cantosEmCasas(c), cantosEmCasas(pecas[movel])) <= ENCOSTA_NA_CAMA)
+}
+
 /** Confere um arranjo pelos móveis que saem dele. */
 function conferir(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Arranjo): Defeitos {
   const g = gradeDaSala(sala.mapa, sala.salaId)
@@ -163,7 +179,7 @@ function conferir(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Arranjo)
       const chao = Number(ehMovelDoChao(p.tipo)) + Number(ehMovelDoChao(arranjo.pecas[j].tipo))
       // O tapete `sob` (P4) fica embaixo da peça de referência e do jogo dela; embaixo de outro móvel, é defeito.
       const [oDoChao, oMovel] = ehMovelDoChao(p.tipo) ? [k, j] : [j, k]
-      if (chao === 1 && !sobOJogo(donos, arranjo, oDoChao, oMovel)) d.chaoSobMovel += 1
+      if (chao === 1 && !sobOJogo(donos, arranjo, oDoChao, oMovel) && !sobOEstrado(arranjo, oDoChao, oMovel)) d.chaoSobMovel += 1
       else if (chao !== 1) d.sobreposta += 1
     }
     if (ehMovelDoChao(p.tipo)) return

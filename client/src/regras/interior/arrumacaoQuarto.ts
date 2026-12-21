@@ -17,7 +17,7 @@ import {
   cabeTapeteDiante, segundaCama, tapeteDiante, tapeteSobACama, tiposDaCama,
 } from './grupoDoQuarto'
 import {
-  cabidesDoQuarto, chaveDaPeca, comMiudosQueChegam, esquentadoresDoQuarto, type Extra, extrasComImagem, malaAoLado, PENICOS, penicosDoQuarto, semMalaSolta,
+  cabidesDoQuarto, chaveDaPeca, comEstrados, comMiudosQueChegam, esquentadoresDoQuarto, type Extra, extrasComImagem, malaAoLado, PENICOS, penicosDoQuarto, semMalaSolta,
   tipoDoBerco, tirarPenicos,
 } from './lote2DoQuarto'
 
@@ -412,6 +412,8 @@ export function arrumarQuarto(grade: GradeDaSala, variante: VarianteDoInterior, 
   for (const p of grade.portas) for (const i of p.frente[0] ?? [p.ancora]) soAsPortas[i] = 1
   // Basta o primeiro fundo com o grupo, o piso e, se a variante a tem, a lareira de pé.
   const bom = NOTA_DO_GRUPO + 2 + (arrumacao === 'dossel' && variante.pecas.some((p) => p.papel === 'fogo') ? NOTA_DO_FOGO : 0)
+  // L-17, L-18 (polimento B): os estrados entram depois da nota, no arranjo escolhido.
+  const pronto = (a: Arranjo): Arranjo => (comImagem ? { ...a, pecas: comEstrados(grade, a.pecas, arrumacao, o.padrao) } : a)
   for (const { deslizar, alem } of RODADAS) {
     if (melhor !== null) break
     const b = alem === 0 ? { ...base, reservada: soAsPortas } : base
@@ -419,11 +421,11 @@ export function arrumarQuarto(grade: GradeDaSala, variante: VarianteDoInterior, 
       for (let vez = 0; vez < (deslizar ? 1 : VEZES_DO_GRUPO); vez += 1) {
         const feito = noFundo(b, fundo, vez, deslizar, alem)
         if (feito === null) continue
-        if (feito.nota >= bom) return feito.arranjo
+        if (feito.nota >= bom) return pronto(feito.arranjo)
         if (melhor === null || feito.nota > melhor.nota) melhor = feito
       }
   }
-  return melhor?.arranjo ?? null
+  return melhor === null ? null : pronto(melhor.arranjo)
 }
 
 /** O que não muda entre um fundo e outro. */

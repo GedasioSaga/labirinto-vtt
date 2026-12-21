@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { WallThicknessPreset } from '../../types/map'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
-import { ehMovelDeCimaDaMesa, ehMovelDoChao } from '../../lib/doMobilia/catalogo'
+import { ehMovelDeCimaDaMesa, ehMovelDoChao, tamanhoPadrao } from '../../lib/doMobilia/catalogo'
 import { meiaDoCorpo, posicaoValida, type RetanguloGirado } from '../posicaoValida'
 import {
   area, ateAFace, barra, cantos, contarChegada, costasDoDesenho, distancia, ehAssento, ehMesa, EPS, faixa, faixaAtras, frentes, meioDoLado,
@@ -369,6 +369,7 @@ const PECAS_POR_100: readonly [number, number] = [12, 40]
  * A 3ª volta (20/12/2026) somou o que pende da parede (o cabide e o esquentador, L-11 e L-12) e o penico (L-9, L-10:
  * miúdo de beira de cama, como os pratos da taverna), que a regra põe fora da régua.
  */
+// Polimento B (21/12/2026): os estrados (L-17, L-18) contam na régua, como o tapete do pé que eles tiram.
 const NAO_CONTAM: ReadonlySet<string> = new Set(['pintura', 'tapecariaDeParede', 'tochaDeParede', 'cabideDeParede', 'esquentadorDeCama', 'penico', 'penicoDeFerro'])
 
 /*
@@ -610,8 +611,9 @@ const ONDE_VALE: Readonly<Record<string, { readonly arrumacoes: readonly string[
   cabideDeParede: { arrumacoes: ['catreNoCanto', 'ferroPobre'] },
   esquentadorDeCama: { arrumacoes: ['dossel'] },
   camaArmario: { arrumacoes: [] },
-  estradoDeDossel: { arrumacoes: [] },
-  estradoDeDosselGrande: { arrumacoes: [] },
+  // Polimento B (L-17, L-18): os estrados saíram do FORA; a frequência e o lugar no 6º `it`.
+  estradoDeDossel: { arrumacoes: ['dossel'], padroes: ['rico'] },
+  estradoDeDosselGrande: { arrumacoes: ['dossel'], padroes: ['rico'] },
 }
 /** O que o objeto de imagem troca, e onde o de antes não sai mais. */
 const TROCADOS: Readonly<Record<string, string>> = { criadoMudo: 'casalComCriados', berco: 'dossel' }
@@ -822,6 +824,8 @@ interface ContasDoEstrado {
   dobrado: number
   invalido: number
   chegadaPerdida: number
+  /** O estrado e outro de chão (o tapete) um em cima do outro. */
+  sobreOutroDeChao: number
   comImagemDesligada: number
 }
 
@@ -833,6 +837,18 @@ function noQuadroDa(p: PecaPosta, q: Ponto): Ponto {
   return { x: dx * Math.cos(a) + dy * Math.sin(a), y: -dx * Math.sin(a) + dy * Math.cos(a) }
 }
 
+/** O porquê do estrado que falta (o motivo do `posicaoValida` no lugar que a regra daria), contado no 6º `it`. */
+const FALTA_DO_ESTRADO = new Map<string, number>()
+
+/** O estrado que a L-17 poria sob a cama (a mesma conta do código, para medir a falta). */
+function estradoQueSeria(cama: PecaPosta): PecaPosta {
+  const tipo = ESTRADO_DA_CAMA[cama.tipo] ?? 'estradoDeDossel'
+  const t = tamanhoPadrao(tipo, 'frente', GRADE_DE_PROVA)
+  const a = (cama.giro * Math.PI) / 180
+  const passo = (t.height - cama.altura) / 2
+  return { peca: 'estrado', tipo, x: cama.x - Math.sin(a) * passo, y: cama.y + Math.cos(a) * passo, giro: cama.giro, largura: t.width, altura: t.height }
+}
+
 /** Confere os estrados de um caso pela L-17 e a L-18; devolve quantas camas da regra e quantas com o estrado. */
 function conferirOsEstrados(caso: Caso, c: ContasDoEstrado, anota: (texto: string) => void): [camas: number, comEstrado: number] {
   const pecas = caso.arranjo.pecas
@@ -842,33 +858,42 @@ function conferirOsEstrados(caso: Caso, c: ContasDoEstrado, anota: (texto: strin
     c.foraDaBRica += estrados.length
     return [0, 0]
   }
+  const paredes = caso.sala.mapa.walls
+  const comCorpo = paredes.filter((p) => p.door === null).map((p) => ({ x1: p.x1, y1: p.y1, x2: p.x2, y2: p.y2, meia: meiaDoCorpo(p, GRADE_DE_PROVA) }))
+  const dePorta = paredes.filter((p) => p.door !== null)
+  const valida = (e: PecaPosta): ReturnType<typeof posicaoValida> => posicaoValida({ x: e.x, y: e.y, largura: e.largura, altura: e.altura, giro: e.giro }, { paredes: comCorpo, portas: dePorta, lado: GRADE_DE_PROVA, sala: caso.sala.mapa.regions[0].points, outras: [] })
   const camas = pecas.filter((p) => ESTRADO_DA_CAMA[p.tipo] !== undefined)
   let comEstrado = 0
   for (const cama of camas) {
     const deBaixo = estrados.filter((e) => !separa(cantos(e), cantos(cama)))
     if (deBaixo.length > 1) c.dobrado += 1
     const e = deBaixo[0]
-    if (e === undefined) continue
+    if (e === undefined) {
+      // O porquê da falta: o estrado que a regra poria, conferido como o código confere.
+      const motivo = valida(estradoQueSeria(cama)).motivo ?? 'cabe'
+      FALTA_DO_ESTRADO.set(motivo, (FALTA_DO_ESTRADO.get(motivo) ?? 0) + 1)
+      anota(`sem estrado, ${motivo}: ${cama.tipo} em ${(cama.x / GRADE_DE_PROVA).toFixed(2)},${(cama.y / GRADE_DE_PROVA).toFixed(2)} giro ${cama.giro}`)
+      continue
+    }
     comEstrado += 1
     if (e.tipo !== ESTRADO_DA_CAMA[cama.tipo]) c.tipoTrocado += 1
     if (Math.abs((((e.giro - cama.giro) % 360) + 360) % 360) > 0.5) c.giroDiferente += 1
     const meiaE = { x: e.largura / GRADE_DE_PROVA / 2, y: e.altura / GRADE_DE_PROVA / 2 }
-    if (!cantos(cama).every((q) => { const l = noQuadroDa(e, q); return Math.abs(l.x) <= meiaE.x + EPS && Math.abs(l.y) <= meiaE.y + EPS })) c.camaFora += 1
+    // `cantos` dá casas; `noQuadroDa` lê o ponto em px, como o meio da peça.
+    if (!cantos(cama).every((q) => { const l = noQuadroDa(e, { x: q.x * GRADE_DE_PROVA, y: q.y * GRADE_DE_PROVA }); return Math.abs(l.x) <= meiaE.x + EPS && Math.abs(l.y) <= meiaE.y + EPS })) c.camaFora += 1
     const cabeceira = noQuadroDa(e, { x: cama.x, y: cama.y }).y - cama.altura / GRADE_DE_PROVA / 2
     if (Math.abs(cabeceira + meiaE.y) > CABECEIRA_RENTE + EPS) {
       c.cabeceiraLonge += 1
       anota(`cabeceira a ${(cabeceira + meiaE.y).toFixed(2)}`)
     }
   }
-  const paredes = caso.sala.mapa.walls
-  const comCorpo = paredes.filter((p) => p.door === null).map((p) => ({ x1: p.x1, y1: p.y1, x2: p.x2, y2: p.y2, meia: meiaDoCorpo(p, GRADE_DE_PROVA) }))
-  const dePorta = paredes.filter((p) => p.door !== null)
   for (const e of estrados) {
-    const r = posicaoValida({ x: e.x, y: e.y, largura: e.largura, altura: e.altura, giro: e.giro }, { paredes: comCorpo, portas: dePorta, lado: GRADE_DE_PROVA, sala: caso.sala.mapa.regions[0].points, outras: [] })
+    const r = valida(e)
     if (!r.ok) {
       c.invalido += 1
       anota(`estrado ${r.motivo ?? ''}`)
     }
+    if (pecas.some((o) => o !== e && ehMovelDoChao(o.tipo) && !separa(cantos(o), cantos(e)))) c.sobreOutroDeChao += 1
   }
   if (estrados.length > 0) {
     const g = gradeDaSala(caso.sala.mapa, caso.sala.salaId)
@@ -879,7 +904,7 @@ function conferirOsEstrados(caso: Caso, c: ContasDoEstrado, anota: (texto: strin
 
 describe('os estrados do quarto (polimento B, 21/12/2026)', () => {
   it(`${SEMENTES} sementes x 4 quartos x 2 épocas x 3 riquezas: o estrado sob a cama de dossel e a de casal da B rica (L-17, L-18)`, () => {
-    const c: ContasDoEstrado = { foraDaBRica: 0, tipoTrocado: 0, giroDiferente: 0, camaFora: 0, cabeceiraLonge: 0, dobrado: 0, invalido: 0, chegadaPerdida: 0, comImagemDesligada: 0 }
+    const c: ContasDoEstrado = { foraDaBRica: 0, tipoTrocado: 0, giroDiferente: 0, camaFora: 0, cabeceiraLonge: 0, dobrado: 0, invalido: 0, chegadaPerdida: 0, sobreOutroDeChao: 0, comImagemDesligada: 0 }
     const detalhes: string[] = []
     const porTamanho = new Map<string, [number, number]>()
     let camas = 0
@@ -903,8 +928,8 @@ describe('os estrados do quarto (polimento B, 21/12/2026)', () => {
       c.comImagemDesligada += sem.pecas.filter((p) => ESTRADOS.has(p.tipo)).length
     }
     const tamanhos = [...porTamanho].map(([t, [com, n]]) => `${t} ${com}/${n}`).join(' ')
-    const mensagem = `${JSON.stringify(c)} | estrado em ${comEstrado}/${camas} (${tamanhos}) | ${detalhes.join(' | ')}`
-    expect(c, mensagem).toEqual({ foraDaBRica: 0, tipoTrocado: 0, giroDiferente: 0, camaFora: 0, cabeceiraLonge: 0, dobrado: 0, invalido: 0, chegadaPerdida: 0, comImagemDesligada: 0 })
+    const mensagem = `${JSON.stringify(c)} | estrado em ${comEstrado}/${camas} (${tamanhos}) | falta: ${JSON.stringify([...FALTA_DO_ESTRADO])} | ${detalhes.join(' | ')}`
+    expect(c, mensagem).toEqual({ foraDaBRica: 0, tipoTrocado: 0, giroDiferente: 0, camaFora: 0, cabeceiraLonge: 0, dobrado: 0, invalido: 0, chegadaPerdida: 0, sobreOutroDeChao: 0, comImagemDesligada: 0 })
     expect(camas, mensagem).toBeGreaterThan(0)
     expect(comEstrado, mensagem).toBeGreaterThanOrEqual(ESTRADO_MINIMO * camas)
   }, 900_000)

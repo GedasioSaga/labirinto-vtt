@@ -1,5 +1,8 @@
 import type { TipoMobilia } from '../../types/map'
 import type { PadraoDaZona } from '../../types/mapa/epoca'
+import { ehMovelDoChao, tamanhoPadrao } from '../../lib/doMobilia/catalogo'
+import { posicaoValida, type RetanguloGirado } from '../posicaoValida'
+import { conferirNoMundo } from './naFace'
 import type { QuantidadeDoInterior } from './arranjo'
 import { type Colocada, desfazer, type PecaPosta } from './colocacao'
 import { type GradeDaSala, type Lado, LADOS, OPOSTO } from './gradeDaSala'
@@ -262,3 +265,57 @@ export function comMiudosQueChegam(g: GradeDaSala, pecas: readonly PecaPosta[], 
   }
   return atuais
 }
+
+/** L-17, L-18 (polimento B): o estrado de chão de cada cama da B rica (o grande na de dossel, o outro na de casal). */
+const ESTRADO_DA_CAMA: Readonly<Partial<Record<TipoMobilia, TipoMobilia>>> = { camaDeDossel: 'estradoDeDosselGrande', camaDeCasal: 'estradoDeDossel' }
+const PECA_DO_ESTRADO = 'estrado'
+
+/** L-17: os lados para onde o estrado anda a sobra dele, na ordem: centrado, depois para o leste e para o oeste da cama. */
+const LADOS_DO_ESTRADO: readonly number[] = [0, 1, -1]
+
+/**
+ * L-17: o estrado sob a cama, o mesmo giro, a beira norte rente à da cabeceira (a sobra do estúdio fica ao sul, o pé, e
+ * dos lados), centrado na largura dela; na cama de canto, que a conferência recusa centrado, ele anda a sobra do lado
+ * para longe da parede (a cama rente à beira dele). Só se a conferência no mundo (paredes, arco, contorno) o deixa onde
+ * está.
+ */
+function estradoDa(g: GradeDaSala, cama: PecaPosta, tipo: TipoMobilia): PecaPosta | null {
+  const t = tamanhoPadrao(tipo, 'frente', g.lado)
+  const a = (cama.giro * Math.PI) / 180
+  // O norte do desenho (a cabeceira) vai na parede: o meio do estrado anda para o pé a metade do que ele sobra.
+  const passo = (t.height - cama.altura) / 2
+  const sobra = (t.width - cama.largura) / 2
+  for (const lado of LADOS_DO_ESTRADO) {
+    const dx = Math.cos(a) * sobra * lado - Math.sin(a) * passo
+    const dy = Math.sin(a) * sobra * lado + Math.cos(a) * passo
+    const estrado: PecaPosta = { peca: PECA_DO_ESTRADO, tipo, x: cama.x + dx, y: cama.y + dy, giro: cama.giro, largura: t.width, altura: t.height }
+    const conferida = conferirNoMundo(g, [estrado], [false], []).pecas[0]
+    if (conferida !== undefined && conferida.x === estrado.x && conferida.y === estrado.y) return estrado
+  }
+  return null
+}
+
+/**
+ * L-17, L-18: os estrados, logo antes da cama dona na lista, só na B rica. Quem chama põe isto depois da nota do fundo:
+ * não muda o fundo escolhido. De chão: a ficha anda nele, não tira chegada a pé. O outro de chão (o tapete do pé) que
+ * pisa um estrado sai: o estrado traz o tapetinho do pé pintado, e o de chão não fica em cima de outro de chão.
+ */
+export function comEstrados(g: GradeDaSala, pecas: readonly PecaPosta[], arrumacao: ArrumacaoDoQuarto | undefined, padrao: PadraoDaZona): PecaPosta[] {
+  if (arrumacao !== 'dossel' || padrao !== 'rico') return [...pecas]
+  const out: PecaPosta[] = []
+  const estrados: RetanguloGirado[] = []
+  for (const p of pecas) {
+    const tipo = ESTRADO_DA_CAMA[p.tipo]
+    const estrado = tipo === undefined ? null : estradoDa(g, p, tipo)
+    if (estrado !== null) {
+      out.push(estrado)
+      estrados.push(retangulo(estrado))
+    }
+    out.push(p)
+  }
+  if (estrados.length === 0) return out
+  const pisaUmEstrado = (p: PecaPosta): boolean => posicaoValida(retangulo(p), { paredes: [], portas: [], lado: g.lado, outras: estrados }).motivo === 'sobre'
+  return out.filter((p) => p.peca === PECA_DO_ESTRADO || !ehMovelDoChao(p.tipo) || !pisaUmEstrado(p))
+}
+
+const retangulo = (p: PecaPosta): RetanguloGirado => ({ x: p.x, y: p.y, largura: p.largura, altura: p.altura, giro: p.giro })
