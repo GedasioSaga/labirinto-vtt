@@ -195,10 +195,18 @@ function cor(p: PecaPosta): Cor {
   return [170, 175, 182]
 }
 
-/** A cor na loja: o balcão, a prateleira e o lojista se destacam; o resto como nas outras folhas. */
+/**
+ * A cor na loja: o balcão, a prateleira e o lojista se destacam; o resto como nas outras folhas. Desde a 3ª volta
+ * (21/12/2026): o balcão-vitrine, a ponta dele e a tábua de janela em laranja, como o balcão; a gôndola de imagem e a
+ * ponta dela em verde-água; o armário-vitrine, a vitrine refrigerada e o gaveteiro em azul, como a prateleira.
+ */
+const BALCOES_DA_FOLHA = /^balcao|^tabuaDeJanela|^pontaDeBalcao/
+const GONDOLAS_DA_FOLHA = /^gondola|^pontaDeGondola/
+const PRATELEIRAS_DE_IMAGEM_DA_FOLHA = /Vitrine|gaveteiro/
 function corDaLoja(p: PecaPosta): Cor {
-  if (p.tipo === 'balcao') return [232, 135, 50]
-  if (PRATELEIRAS_DA_FOLHA.test(p.tipo)) return [60, 110, 200]
+  if (BALCOES_DA_FOLHA.test(p.tipo)) return [232, 135, 50]
+  if (GONDOLAS_DA_FOLHA.test(p.tipo)) return [40, 165, 150]
+  if (PRATELEIRAS_DA_FOLHA.test(p.tipo) || PRATELEIRAS_DE_IMAGEM_DA_FOLHA.test(p.tipo)) return [60, 110, 200]
   if (LOJISTAS_DA_FOLHA.has(p.tipo)) return [150, 90, 175]
   return cor(p)
 }
