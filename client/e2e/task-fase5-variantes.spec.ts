@@ -9,6 +9,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { pickTool } from './helpers/tools'
 import type { Drawing, Stair } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 async function getStairs(page: Page): Promise<Stair[]> {
   return page.evaluate(async () => {
@@ -50,7 +51,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('1. setinha da Escada: escolher "Grande" muda a preferência e a PRÓXIMA escada nasce com stepWidth = 2×grid', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await openVariantMenu(page, 'Escada')
@@ -68,7 +69,7 @@ test('1. setinha da Escada: escolher "Grande" muda a preferência e a PRÓXIMA e
 })
 
 test('2. setinha do Pincel: escolher "Lápis" muda a preferência e o PRÓXIMO traço nasce com texture "pencil"', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   // A setinha do Pincel agora é a do botão Desenho (plano 15/09, fatia 2); com
@@ -91,7 +92,7 @@ test('2. setinha do Pincel: escolher "Lápis" muda a preferência e o PRÓXIMO t
 })
 
 test('3. setinha da Borracha: escolher "Só uma parte" corta o traço em vez de apagar tudo', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await pickTool(page, 'Pincel')
@@ -118,7 +119,7 @@ test('3. setinha da Borracha: escolher "Só uma parte" corta o traço em vez de 
 })
 
 test('4. painel "Formato da linha": Curva converte a linha selecionada; Reta desfaz quando a curve resultante tem só 2 pontos', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await pickTool(page, 'Linha')

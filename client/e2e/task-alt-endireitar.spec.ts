@@ -12,6 +12,7 @@ import { installTauriFsStub } from './helpers/tauriFsStub'
 import { pickTool } from './helpers/tools'
 import { ALT_TOQUE_JANELA_MS } from '../src/lib/toqueDeAlt'
 import type { Drawing } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 type Linha = Extract<Drawing, { kind: 'line' }>
 
@@ -60,7 +61,7 @@ async function resetMap(page: Page) {
 }
 
 async function caixaDoCanvas(page: Page): Promise<Caixa> {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   return box
 }
@@ -195,7 +196,7 @@ test('5. Alt tocado no menu depois do Início: o mapa fechado fica como foi salv
   // A linha desenhada é trabalho não salvo: a saída pergunta, e "Salvar e sair" grava antes de trocar de tela.
   await page.getByRole('button', { name: 'Salvar e sair', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Criar Mapas' })).toBeVisible()
-  await expect(page.locator('canvas')).toHaveCount(0)
+  await expect(canvasDoMapa(page)).toHaveCount(0)
   // O Início só troca a tela: a store segue com a linha torta selecionada, e o mapa acabou de ser salvo.
   const antes = await lerEstado(page)
   expect(antes.selecionados).toEqual([torta.id])

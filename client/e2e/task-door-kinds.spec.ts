@@ -8,6 +8,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import type { Wall } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 async function getWalls(page: Page): Promise<Wall[]> {
   return page.evaluate(async () => {
@@ -56,7 +57,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('1. tipo "Normal": vão de 32px', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await addLongWall(page)
 
@@ -71,7 +72,7 @@ test('1. tipo "Normal": vão de 32px', async ({ page }) => {
 })
 
 test('2. tipo "Dupla": vão de 64px', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await addLongWall(page)
 
@@ -86,7 +87,7 @@ test('2. tipo "Dupla": vão de 64px', async ({ page }) => {
 })
 
 test('3. tipo "Portão": vão de 96px', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await addLongWall(page)
 
@@ -101,7 +102,7 @@ test('3. tipo "Portão": vão de 96px', async ({ page }) => {
 })
 
 test('4. toggle "Trancada" persiste em door.locked de uma porta já criada', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await page.evaluate(async () => {

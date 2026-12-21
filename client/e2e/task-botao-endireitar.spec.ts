@@ -9,6 +9,7 @@ import { enterEditor } from './helpers/enterEditor'
 import { installTauriFsStub } from './helpers/tauriFsStub'
 import { pickTool } from './helpers/tools'
 import type { Drawing } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 type Linha = Extract<Drawing, { kind: 'line' }>
 
@@ -52,7 +53,7 @@ async function resetMap(page: Page) {
 }
 
 async function caixaDoCanvas(page: Page): Promise<Caixa> {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   return box
 }

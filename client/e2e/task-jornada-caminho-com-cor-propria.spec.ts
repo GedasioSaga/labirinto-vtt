@@ -30,6 +30,7 @@
 // só régua quebrada ou editor que não abriu.
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 /** Fundo do mapa novo — `lib/mapFactory.ts` (`background.src`). */
 const COR_DO_FUNDO = { r: 0x2b, g: 0x2b, b: 0x2b }
@@ -91,7 +92,7 @@ function distancia(a: Rgb, b: Rgb): number {
 }
 
 async function caixaDoCanvas(page: Page): Promise<{ x: number; y: number }> {
-  const caixa = await page.locator('canvas').boundingBox()
+  const caixa = await canvasDoMapa(page).boundingBox()
   if (!caixa) throw new Error('canvas sem bounding box')
   return { x: caixa.x, y: caixa.y }
 }
@@ -185,7 +186,7 @@ test.beforeEach(async ({ page }) => {
 test('CONTROLE POSITIVO: o editor abre pelo menu, a barra traz as ferramentas de desenho e a régua de pixel lê o fundo do mapa novo', async ({
   page,
 }) => {
-  await expect(page.locator('canvas')).toBeVisible()
+  await expect(canvasDoMapa(page)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Selecionar', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Chão', exact: true })).toBeVisible()
 

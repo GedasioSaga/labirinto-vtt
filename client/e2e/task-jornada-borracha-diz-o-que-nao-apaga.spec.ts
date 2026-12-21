@@ -28,6 +28,7 @@
 // o mapa vazio de partida vem do `loadMap`, como nas outras jornadas.
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 const GRADE = 64
 /** Fundo do mapa novo — `lib/mapFactory.ts` (`background.src`): "aqui não tem nada". */
@@ -70,7 +71,7 @@ async function fotoDoFundo(page: Page): Promise<Foto> {
 }
 
 async function naTela(page: Page, mundo: Ponto): Promise<Ponto> {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   return { x: box.x + mundo.x, y: box.y + mundo.y }
 }

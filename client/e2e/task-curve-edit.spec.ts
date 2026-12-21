@@ -9,6 +9,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import type { Drawing } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 type MapSnapshot = {
   drawings: Drawing[]
@@ -62,7 +63,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('curva: arrastar o meio de um trecho insere ponto, duplo-clique nele remove, e arrastar o corpo desloca tudo igual', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   // Curva de 3 pontos colineares — deixa os midpoints (375,400) e (525,400)

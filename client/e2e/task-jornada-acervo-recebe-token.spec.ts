@@ -34,6 +34,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { abrirPaginaDoLivro, abrirNoMapa, livroDoMestre } from './helpers/livroDoMestre'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 /** 64x64 px: metade de cima #ff00ff, metade de baixo #00c853. */
 const FOTO_BASE64 =
@@ -227,7 +228,7 @@ async function guardarTokenComFotoNoAcervo(page: Page, nome: string): Promise<vo
 }
 
 async function naTela(page: Page, ponto: { x: number; y: number }): Promise<{ x: number; y: number }> {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   return { x: box.x + ponto.x, y: box.y + ponto.y }
 }

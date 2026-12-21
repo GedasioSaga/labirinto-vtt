@@ -16,6 +16,7 @@ import { enterEditor } from './helpers/enterEditor'
 import { installTauriFsStub } from './helpers/tauriFsStub'
 import { pickTool } from './helpers/tools'
 import type { Wall, Prop, Drawing, Region } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 type MapSnapshot = {
   walls: Wall[]
@@ -81,7 +82,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('1. alinhamento: prop arrastado perto de outro trava exatamente no candidato (mesmo x)', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await page.evaluate(async () => {
@@ -107,7 +108,7 @@ test('1. alinhamento: prop arrastado perto de outro trava exatamente no candidat
 })
 
 test('2. porta: virar parede em porta e alternar aberta/fechada reflete no store', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await page.evaluate(async () => {
@@ -199,7 +200,7 @@ test('3. link de cenário: campo escondido da janela, mas o dado ainda é salvo 
 })
 
 test('4. curva: arrasto cria Bézier e arrastar um ponto de controle move só ele', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Curva')
@@ -237,7 +238,7 @@ test('4. curva: arrasto cria Bézier e arrastar um ponto de controle move só el
 })
 
 test('6. alinhamento: vertice de Regiao arrastado perto da borda de outra regiao trava exatamente no candidato (mesmo x)', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await page.evaluate(async () => {
@@ -286,7 +287,7 @@ test('6. alinhamento: vertice de Regiao arrastado perto da borda de outra regiao
 })
 
 test('7. alinhamento: vertice de Parede solta arrastado perto de outra parede trava exatamente no candidato (mesmo x)', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await page.evaluate(async () => {
@@ -325,7 +326,7 @@ test('7. alinhamento: vertice de Parede solta arrastado perto de outra parede tr
 })
 
 test('8. alinhamento: corpo de Parede solta arrastado perto do extremo de outra parede trava exatamente no candidato (mesmo x)', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await page.evaluate(async () => {
@@ -367,7 +368,7 @@ test('8. alinhamento: corpo de Parede solta arrastado perto do extremo de outra 
 })
 
 test('9. alinhamento: corpo de Região arrastado perto do vértice de outra região trava exatamente no candidato (mesmo x)', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await page.evaluate(async () => {

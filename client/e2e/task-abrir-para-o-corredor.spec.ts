@@ -14,6 +14,7 @@ import { enterEditor } from './helpers/enterEditor'
 import { installTauriFsStub } from './helpers/tauriFsStub'
 import { pickTool } from './helpers/tools'
 import type { Region, Wall } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 interface Ponto {
   x: number
@@ -122,7 +123,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('imagem 4: o painel conta 1 corredor, o clique abre a quina e para as linhas na borda, o botão some; Ctrl+Z fecha e o traz de volta', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await pickTool(page, 'Sala')

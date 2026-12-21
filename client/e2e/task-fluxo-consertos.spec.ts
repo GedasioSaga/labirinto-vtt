@@ -12,6 +12,7 @@ import { enterEditor } from './helpers/enterEditor'
 import { escolherNoArquivo } from './helpers/livroDoMestre'
 import { installTauriFsStub } from './helpers/tauriFsStub'
 import type { Region, Token } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 type StoreSnapshot = { regions: Region[]; tokens: Token[]; selection: { kind: string; id: string }[]; activeTool: string }
 
@@ -32,7 +33,7 @@ async function resetMap(page: Page) {
 }
 
 async function drawRoomAt(page: Page, x0: number, y0: number, x1: number, y1: number) {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await page.getByRole('button', { name: 'Sala', exact: true }).click()
   await page.mouse.move(box.x + x0, box.y + y0)
@@ -43,7 +44,7 @@ async function drawRoomAt(page: Page, x0: number, y0: number, x1: number, y1: nu
 
 /** Ponto de mundo → ponto de página, pela câmera da store. */
 async function worldToPage(page: Page, x: number, y: number) {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   const camera = await page.evaluate(async () => (await import('/src/stores/mapStore.ts')).useMapStore.getState().camera)
   return { x: box.x + x * camera.scale + camera.x, y: box.y + y * camera.scale + camera.y }

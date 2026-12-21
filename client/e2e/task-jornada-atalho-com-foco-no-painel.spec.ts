@@ -36,6 +36,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
 import { pickTool } from './helpers/tools'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 const PAUSA_ANTES_DE_SOLTAR_MS = 150
 const PINTURA_MS = 300
@@ -56,7 +57,7 @@ const barra = (page: Page) => page.getByRole('toolbar', { name: 'Ferramentas do 
 const botaoDaParede = (page: Page) => barra(page).getByRole('button', { name: 'Parede', exact: true })
 
 async function caixaDoCanvas(page: Page): Promise<Ponto> {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   return { x: box.x, y: box.y }
 }

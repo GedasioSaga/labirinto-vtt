@@ -8,6 +8,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { pickTool } from './helpers/tools'
 import type { Wall, Drawing } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 /** Folga das provas: abaixo de `RETO` o traço está na reta; acima de `TORTO` ninguém o pôs lá. */
 const RETO = 0.01
@@ -118,7 +119,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('1. parede longe da reta (27 graus): o traço fica no ângulo da mão (x e y diferentes)', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await selectTool(page, 'Parede')
 
@@ -135,7 +136,7 @@ test('1. parede longe da reta (27 graus): o traço fica no ângulo da mão (x e 
 
 test('2. parede a poucos graus da reta: gruda sozinha num multiplo exato de 45 graus, e com Ctrl fica livre', async ({ page }, testInfo) => {
   testInfo.setTimeout(testInfo.timeout + TETO_EXTRA_DO_GESTO_REPETIDO_MS)
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   // Arrastos a 1,5°-3° da reta, um por quadrante: deitada, 45°, em pé e 135°.
@@ -163,7 +164,7 @@ test('2. parede a poucos graus da reta: gruda sozinha num multiplo exato de 45 g
 })
 
 test('3. parede: soltar Ctrl no meio do arrasto devolve o grude na reta', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await selectTool(page, 'Parede')
 
@@ -182,7 +183,7 @@ test('3. parede: soltar Ctrl no meio do arrasto devolve o grude na reta', async 
 })
 
 test('4. linha longe da reta (27 graus): o traço fica no ângulo da mão', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await selectTool(page, 'Linha')
 
@@ -200,7 +201,7 @@ test('4. linha longe da reta (27 graus): o traço fica no ângulo da mão', asyn
 })
 
 test('5. linha a poucos graus da reta: gruda sozinha num multiplo exato de 45 graus, e com Ctrl fica livre', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   for (const ctrl of [false, true]) {
@@ -217,7 +218,7 @@ test('5. linha a poucos graus da reta: gruda sozinha num multiplo exato de 45 gr
 
 test('6. parede + grade HEXAGONAL + snap de grade LIGADO: o grude vem depois da grade e o segmento final fica num multiplo exato de 45 graus (gap #4 da revisão T2)', async ({ page }, testInfo) => {
   testInfo.setTimeout(testInfo.timeout + TETO_EXTRA_DO_GESTO_REPETIDO_MS)
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   // Com a grade só, o vértice do hexágono deixa estes traços a 1,1° ou 4,1° da reta (pela conta de pixi/hexGrid.ts): torto, mas
@@ -243,7 +244,7 @@ test('6. parede + grade HEXAGONAL + snap de grade LIGADO: o grude vem depois da 
 })
 
 test('7. linha + grade HEXAGONAL + snap de grade LIGADO: gruda num multiplo exato de 45 graus, e com Ctrl fica no vértice da grade', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   for (const ctrl of [false, true]) {

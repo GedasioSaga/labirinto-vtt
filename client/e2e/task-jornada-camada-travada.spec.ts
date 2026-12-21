@@ -32,6 +32,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { esconderColunaDireita } from './helpers/colunaDireita'
 import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 /** O Pixi pinta no próximo tick do ticker: o redraw é síncrono na mutação, a
  *  PINTURA não. Mesma espera dos outros specs de pixel deste diretório. */
@@ -190,7 +191,7 @@ async function destravarTokens(page: Page): Promise<void> {
  * canvas.
  */
 async function salaComTokenDentro(page: Page): Promise<{ x: number; y: number }> {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   // As sondas moram todas dentro desta área: canvas menor que isso significaria
   // medir o lugar errado — melhor falhar dizendo isso do que sair verde à toa.

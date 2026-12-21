@@ -13,6 +13,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import type { FloorPiece } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 async function getFloor(page: Page): Promise<FloorPiece[]> {
   return page.evaluate(async () => {
@@ -46,7 +47,7 @@ async function resetMap(page: Page) {
 
 /** Ponto de tela para a coordenada de mundo (x,y), com o canvas medido agora. */
 async function at(page: Page, x: number, y: number): Promise<{ x: number; y: number }> {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   return { x: box.x + x, y: box.y + y }
 }

@@ -9,6 +9,7 @@ import { createHostSession } from '../src/net/hostSession'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import type { HostMessage } from '../src/net/protocol'
 import type { MapData, Token } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 const DPR = 1.25
 test.use({ deviceScaleFactor: DPR })
@@ -56,7 +57,7 @@ test.describe('editor', () => {
       state.addToken({ id: 'tokA', characterId: null, name: 'A', x: 416, y: 416, size: 1, image: null })
       state.addToken({ id: 'tokB', characterId: null, name: 'B', x: 544, y: 544, size: 1, image: null })
     })
-    const box = await page.locator('canvas').boundingBox()
+    const box = await canvasDoMapa(page).boundingBox()
     if (!box) throw new Error('canvas sem bounding box')
 
     const selection = () => page.evaluate(async () => (await import('/src/stores/mapStore.ts')).useMapStore.getState().selection)

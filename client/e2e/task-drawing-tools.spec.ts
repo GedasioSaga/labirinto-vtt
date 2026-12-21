@@ -5,6 +5,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { pickTool } from './helpers/tools'
 import type { Drawing } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 async function getDrawings(page: Page): Promise<Drawing[]> {
   return page.evaluate(async () => {
@@ -46,7 +47,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('1. pincel: arrasto com múltiplos pontos cria freehand, seleciona e apaga', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Pincel')
@@ -71,7 +72,7 @@ test('1. pincel: arrasto com múltiplos pontos cria freehand, seleciona e apaga'
 })
 
 test('2. linha: arrasto reto cria line, seleciona e apaga', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Linha')
@@ -93,7 +94,7 @@ test('2. linha: arrasto reto cria line, seleciona e apaga', async ({ page }) => 
 })
 
 test('3. círculo: arrasto radial cria circle, seleciona e apaga', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Círculo')
@@ -116,7 +117,7 @@ test('3. círculo: arrasto radial cria circle, seleciona e apaga', async ({ page
 })
 
 test('4. cor e espessura escolhidas na barra vão pro desenho criado', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Linha')
@@ -137,7 +138,7 @@ test('4. cor e espessura escolhidas na barra vão pro desenho criado', async ({ 
 })
 
 test('5. círculo preenchido: clique dentro do raio seleciona (não só na borda)', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Círculo')
@@ -156,7 +157,7 @@ test('5. círculo preenchido: clique dentro do raio seleciona (não só na borda
 })
 
 test('6. pixel: selecionar um desenho muda o pixel da região (destaque desenha de verdade)', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Linha')

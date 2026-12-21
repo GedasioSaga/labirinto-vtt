@@ -42,6 +42,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { abrirNoMapa } from './helpers/livroDoMestre'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 /** Onde fica a ficha da esquerda (centro de célula). */
 const ALIADO = { x: 480, y: 416 }
@@ -124,7 +125,7 @@ async function ferramenta(page: Page, nome: string): Promise<void> {
 
 /** Caixa do `<canvas>` do editor (os painéis flutuam por cima dele). */
 async function caixaDoCanvas(page: Page): Promise<{ x: number; y: number; width: number; height: number }> {
-  const caixa = await page.locator('canvas').boundingBox()
+  const caixa = await canvasDoMapa(page).boundingBox()
   if (!caixa) throw new Error('canvas sem bounding box')
   return caixa
 }

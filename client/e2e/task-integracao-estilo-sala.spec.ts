@@ -7,6 +7,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { pickTool } from './helpers/tools'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 type Rgb = [number, number, number]
 
@@ -112,7 +113,7 @@ test('retângulo selecionado: mudar cor e espessura no painel muda o retângulo,
 })
 
 test('Sala nova nasce marrom; a cor escolhida com a ferramenta Sala vale só para Sala', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await page.getByRole('button', { name: 'Sala', exact: true }).click()
