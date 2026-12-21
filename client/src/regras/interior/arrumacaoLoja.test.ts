@@ -630,9 +630,10 @@ const ONDE_DA_IMAGEM: Readonly<Record<string, readonly string[]>> = {
   almofarizDeChao: ['Cmedieval'],
   escrivaninhaAlta: ['Cmedieval', 'Cmoderno'],
   tabuaDeJanela: ['A'],
-  balancaDeMostrador: [],
-  fatiador: [],
-  varaDePendurar: [],
+  // Polimento B (L-20 a L-22): a balança, o fatiador e a vara saíram do FORA; o lugar e a frequência no 6º `it`.
+  balancaDeMostrador: ['Bmoderno', 'D'],
+  fatiador: ['Bmoderno', 'D'],
+  varaDePendurar: ['A', 'Bmedieval'],
   balcaoDeSoda: [],
   banquetaDeSoda: [],
   escadaDeTrilho: [],

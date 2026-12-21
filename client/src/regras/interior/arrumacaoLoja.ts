@@ -12,7 +12,7 @@ import type { ArrumacaoDaLoja, VarianteDoInterior } from './modelos'
 import { desfazerTodas, gondolas, type LinhaPosta, linhaDoBalcao, type Loja, lugarDaLinha, meiosDasPortas, naPonta, paraDentro, prateleiraAtrasDoModulo } from './pecasDaLoja'
 import { encostar, type EncostoDoBanheiro } from './pecasDoBanheiro'
 import {
-  balcoesDaLinha, banquetaNaFrente, comBanquetaEEscrivaninha, comGaveteiro, ESCRIVANINHA, estoqueComImagem, EXPOSITOR, filaDoFundo, GAVETEIRO, GELADEIRAS_DE_VIDRO,
+  balcoesDaLinha, banquetaNaFrente, comBanquetaEEscrivaninha, comGaveteiro, comOsDeCimaDaLoja, ESCRIVANINHA, estoqueComImagem, EXPOSITOR, filaDoFundo, GAVETEIRO, GELADEIRAS_DE_VIDRO,
   gondolasDeImagem, lateraisComImagem, naPontaFechada, pontaDaVitrine, pontasDaFila, type QualLoja, REFRIGERADAS,
 } from './lote2DaLoja'
 import { alvoDaQuantidade } from './quantidade'
@@ -184,6 +184,8 @@ export function arrumarLoja(grade: GradeDaSala, variante: VarianteDoInterior, o:
     }
     const fundos = fundosDa(base, daPorta, t.largura, t.altura)
     const bom = NOTA_DA_LINHA + (arrumacao === 'armazem' || arrumacao === 'rica' ? NOTA_DA_PRATELEIRA : 0) + NOTA_DA_REGUA
+    // L-20 a L-22 (polimento B): a balança, o fatiador e a vara entram depois da nota, no arranjo escolhido.
+    const pronto = (a: Arranjo): Arranjo => (base.imagem === null ? a : { ...a, pecas: comOsDeCimaDaLoja(grade, a.pecas, arrumacao, o.epoca) })
     let melhor = nenhumaAinda()
     // A 2ª rodada, só quando nenhum fundo fechou: só o arco da porta, e a pegada pode passar da face para a casa da faixa.
     // A faixa das portas (a frente e o caminho entre elas) fica sempre guardada (o teste 1 de `arranjo.test.ts`): a loja
@@ -193,9 +195,9 @@ export function arrumarLoja(grade: GradeDaSala, variante: VarianteDoInterior, o:
         const feito = noFundo(b, fundo)
         if (feito !== null && (melhor === null || feito.nota > melhor.nota)) melhor = feito
       }
-      if (melhor !== null && melhor.nota >= bom) return melhor.arranjo
+      if (melhor !== null && melhor.nota >= bom) return pronto(melhor.arranjo)
     }
-    if (melhor !== null) return melhor.arranjo
+    if (melhor !== null) return pronto(melhor.arranjo)
   }
   return null
 }

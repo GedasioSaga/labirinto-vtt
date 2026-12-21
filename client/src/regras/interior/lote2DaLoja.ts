@@ -1,8 +1,10 @@
 import type { TipoMobilia } from '../../types/map'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
+import { tamanhoPadrao } from '../../lib/doMobilia/catalogo'
+import { conferirNoMundo } from './naFace'
 import { medidaNaParede, naFaceDa, porExato, type Ret } from './baseDaSala'
-import type { Colocada } from './colocacao'
-import { type Lado, LADOS, OPOSTO } from './gradeDaSala'
+import type { Colocada, PecaPosta } from './colocacao'
+import { type GradeDaSala, type Lado, LADOS, OPOSTO } from './gradeDaSala'
 import { naFaixaDa } from './grupoDoQuarto'
 import type { ArrumacaoDaLoja } from './modelos'
 import { desfazerTodas, type LinhaPosta, type Loja } from './pecasDaLoja'
@@ -216,4 +218,48 @@ export function gondolasDeImagem(l: Loja, peca: string, pecaDaPonta: string, fai
     u += 2
   }
   return postas
+}
+
+/** L-20 a L-22 (polimento B): as peças por cima do balcão de madeira e da tábua de janela. */
+const BALANCA: TipoMobilia = 'balancaDeMostrador'
+const FATIADOR: TipoMobilia = 'fatiador'
+const VARA: TipoMobilia = 'varaDePendurar'
+const BALCOES_DE_CIMA: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['balcao', 'tabuaDeJanela'])
+/** L-20, L-21: o meio da balança (leste) e o do fatiador (oeste) a isto (casas) do meio do módulo: o par fica centrado. */
+const PAR_NO_MODULO = 0.275
+/** L-21: o fatiador gira isto (graus) a mais que o balcão (a lâmina para o dono, ao norte). */
+const GIRO_DO_FATIADOR = 180
+const VOLTA = 360
+
+/** A peça de cima no balcão, `ao` casas do meio dele para o leste do desenho, se a conferência no mundo a deixa onde está. */
+function sobreOBalcao(g: GradeDaSala, balcao: PecaPosta, tipo: TipoMobilia, ao: number, giroAMais: number): PecaPosta | null {
+  const t = tamanhoPadrao(tipo, 'frente', g.lado)
+  const a = (balcao.giro * Math.PI) / 180
+  const p: PecaPosta = { peca: tipo, tipo, x: balcao.x + Math.cos(a) * ao * g.lado, y: balcao.y + Math.sin(a) * ao * g.lado, giro: (balcao.giro + giroAMais) % VOLTA, largura: t.width, altura: t.height }
+  const conferida = conferirNoMundo(g, [p], [false], []).pecas[0]
+  return conferida !== undefined && conferida.x === p.x && conferida.y === p.y ? p : null
+}
+
+/**
+ * L-20 a L-22 (polimento B): no módulo do balcão mais perto do meio da linha (na D, o caixa; na A, a tábua), a balança e o
+ * fatiador colados (a B moderna e a D) ou a vara pendurada (a A e a B medieval), logo depois dele na lista. Quem chama
+ * põe isto depois da nota do fundo: não muda o fundo escolhido nem a régua.
+ */
+export function comOsDeCimaDaLoja(g: GradeDaSala, pecas: readonly PecaPosta[], arrumacao: ArrumacaoDaLoja, epoca: Epoca): PecaPosta[] {
+  const comPar = arrumacao === 'autosservico' || (arrumacao === 'armazem' && epoca === 'moderno')
+  const comVara = arrumacao === 'janela' || (arrumacao === 'armazem' && epoca === 'medieval')
+  const balcoes = pecas.filter((p) => BALCOES_DE_CIMA.has(p.tipo))
+  if ((!comPar && !comVara) || balcoes.length === 0) return [...pecas]
+  const meio = { x: balcoes.reduce((s, p) => s + p.x, 0) / balcoes.length, y: balcoes.reduce((s, p) => s + p.y, 0) / balcoes.length }
+  const doMeio = balcoes.reduce((m, p) => (Math.hypot(p.x - meio.x, p.y - meio.y) < Math.hypot(m.x - meio.x, m.y - meio.y) ? p : m))
+  const novas: PecaPosta[] = []
+  if (comPar) {
+    const balanca = sobreOBalcao(g, doMeio, BALANCA, PAR_NO_MODULO, 0)
+    const fatiador = balanca === null ? null : sobreOBalcao(g, doMeio, FATIADOR, -PAR_NO_MODULO, GIRO_DO_FATIADOR)
+    for (const p of [balanca, fatiador]) if (p !== null) novas.push(p)
+  } else {
+    const vara = sobreOBalcao(g, doMeio, VARA, 0, 0)
+    if (vara !== null) novas.push(vara)
+  }
+  return pecas.flatMap((p) => (p === doMeio ? [p, ...novas] : [p]))
 }
