@@ -8,6 +8,7 @@ import { createEmptyMap } from '../lib/mapFactory'
 import { SHAPES_LAYERS, createShapesRedrawer, type ShapesLayer, type ShapesSnapshot } from './shapesRedraw'
 import { findPropAt } from './propInteraction'
 import { SECRET_ITEM_ALPHA } from './constants'
+import { AJUSTE_DO_GAS } from './gasDoPerigo'
 import {
   alfaDoTelhadoNoEditor,
   alfaProprioDaFaixaNoEditor,
@@ -346,6 +347,15 @@ describe('pilha de camadas: opacidade', () => {
     }
     expect(alfaProprioDaFaixaNoEditor('secretStairsGraphics', false)).toBe(SECRET_ITEM_ALPHA)
     expect(alfaProprioDaFaixaNoEditor('wallsGraphics', true)).toBe(1)
+  })
+
+  it('O GÁS no editor (20/12/2026): por cima dos objetos, o mestre o vê tão ralo quanto a jogadora perto da ficha, e o baú se lê dentro dele', () => {
+    for (const gas of ['hazardsGraphics', 'gasPintadoDoMapa']) {
+      const miolo = AJUSTE_DO_GAS.fumaca.alfaNucleo * alfaProprioDaFaixaNoEditor(gas, false)
+      expect(miolo, gas).toBeGreaterThanOrEqual(AJUSTE_DO_GAS.alfaPertoRalo)
+      expect(miolo, gas).toBeLessThanOrEqual(AJUSTE_DO_GAS.alfaPertoDenso)
+    }
+    expect(alfaProprioDaFaixaNoEditor('propsContainer', false)).toBe(1)
   })
 
   it('Paredes e Portas com opacidades diferentes: as DUAS faixas divididas (linhas e paredes) se separam ao mesmo tempo, junto dos móveis', () => {
