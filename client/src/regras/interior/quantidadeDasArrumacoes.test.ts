@@ -186,6 +186,11 @@ const SALA_COM_O_LOTE_2 = '28dce10e'
 const QUARTO_COM_O_LOTE_2 = 'e3d6a89b'
 /** A cozinha com os objetos de imagem (3ª volta, 20/12/2026, `lote2DaCozinha.ts`): de '2808061c' para '2fcfc748'. */
 const COZINHA_COM_O_LOTE_2 = '2fcfc748'
+/**
+ * O banheiro com os objetos de imagem (3ª volta, 20/12/2026, `lote2DoBanheiro.ts`): de 'a966f675' para '1065268e' (o id
+ * do banho de imagem é o do banho de antes da variante; com o id 'banho', '8c8e96ce').
+ */
+const BANHEIRO_COM_O_LOTE_2 = '1065268e'
 
 /**
  * LIMITE CONHECIDO (catraca exata, medida em 20/12/2026): a maioria que não fecha, em casos com Pouca < Média ou Muita >
@@ -206,9 +211,13 @@ const COZINHA_COM_O_LOTE_2 = '2fcfc748'
  * 706 a 721); média de peças Pouca 6,19, Média 7,58, Muita 8,29 (antes 6,2, 7,3 e 8,1). PALPITE (não medido): a Média
  * subiu mais que a Muita (as bancadas de 1 casa no lugar do armário de 1 e o cepo entram nas duas), e a Muita esbarra
  * no teto da régua.
+ * O banheiro com os objetos de imagem (3ª volta, 20/12/2026): os casos foram de 942 a 948 (6 banheiros a mais com
+ * arrumação), a Pouca < Média de 290 a 277 e a Muita > Média de 172 a 175 de 948; média de peças Pouca 4,53, Média 4,79,
+ * Muita 4,97 (antes 4,5, 4,8 e 5,0). PALPITE (não medido peça a peça): o aquecedor e a mesa do bebê, que a Pouca não põe,
+ * e as peças de imagem maiores (a caixa-sanitária, a tina com dossel) que tomam o lugar de 1 peça de completar.
  */
-const POUCA_CONHECIDA: Readonly<Record<string, number>> = { sala: 249, banheiro: 290 }
-const MUITA_CONHECIDA: Readonly<Record<string, number>> = { sala: 243, cozinha: 443, banheiro: 172 }
+const POUCA_CONHECIDA: Readonly<Record<string, number>> = { sala: 249, banheiro: 277 }
+const MUITA_CONHECIDA: Readonly<Record<string, number>> = { sala: 243, cozinha: 443, banheiro: 175 }
 
 /**
  * LIMITE CONHECIDO (catraca exata): os casos da taverna com mais defeito comum que a Média, na Pouca e na Muita. A conta
@@ -230,7 +239,7 @@ describe('a quantidade nas 8 arrumações', () => {
   it('a Média e a quantidade ausente dão a saída de hoje, byte a byte', () => {
     const m = medido()
     const linhas = [...m.contas].map(([nome, c]) => `${nome}: ${c.casos} casos, pouca ${(c.pouca / Math.max(1, c.casos)).toFixed(2)} media ${(c.media / Math.max(1, c.casos)).toFixed(2)} muita ${(c.muita / Math.max(1, c.casos)).toFixed(2)}, P<M ${c.poucaMenor} M<C ${c.muitaMaior} P>M ${c.poucaMaior} C<M ${c.muitaMenor} caiu ${c.caiu} def ${c.defeitosPouca}/${c.defeitosMedia}/${c.defeitosMuita}`)
-    expect({ mediaDiferente: m.mediaDiferente, assinaturas: m.assinaturas, linhas, detalhes: m.detalhes }).toMatchObject({ mediaDiferente: 0, assinaturas: { ...ASSINATURAS_DE_HOJE, taverna: TAVERNA_COM_O_LOTE_2, sala: SALA_COM_O_LOTE_2, quarto: QUARTO_COM_O_LOTE_2, cozinha: COZINHA_COM_O_LOTE_2 } })
+    expect({ mediaDiferente: m.mediaDiferente, assinaturas: m.assinaturas, linhas, detalhes: m.detalhes }).toMatchObject({ mediaDiferente: 0, assinaturas: { ...ASSINATURAS_DE_HOJE, taverna: TAVERNA_COM_O_LOTE_2, sala: SALA_COM_O_LOTE_2, quarto: QUARTO_COM_O_LOTE_2, cozinha: COZINHA_COM_O_LOTE_2, banheiro: BANHEIRO_COM_O_LOTE_2 } })
   }, 900_000)
 
   it('Pouca < Média < Muita em peças na maioria dos casos, por arrumação', () => {

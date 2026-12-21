@@ -367,8 +367,10 @@ function tiposDa(b: BaseDoBanheiro): TiposDoFoco & { readonly antes: ReturnType<
 
 /** O banho: no canto (a banheira, a tina, o box) com o lado aberto livre; o chuveiro coletivo de costas numa parede. */
 function porBanho(k: Banheiro, b: BaseDoBanheiro, tipos: readonly TipoMobilia[]): Posta | null {
+  const deAntes = tiposDeAntes(b).banhos
   for (const tipo of tipos) {
-    const peca = idDo(b, tipo, 'banho')
+    // O banho de imagem leva o id do banho de antes da variante (a principal da B4 é a banheira).
+    const peca = idDo(b, deAntes.includes(tipo) ? tipo : (deAntes[0] ?? tipo), 'banho')
     // L-8: a tina com dossel serve pela frente inteira (sem a faixa só na ponta).
     const p =
       tipo === 'chuveiroColetivo'
