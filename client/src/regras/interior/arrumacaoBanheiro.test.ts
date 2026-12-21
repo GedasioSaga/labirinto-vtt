@@ -77,7 +77,7 @@ const DE_CHAO_JUNTO: ReadonlySet<string> = new Set(['balde', 'cestoDeRoupa', 'ce
 const DO_BANHEIRO: ReadonlySet<string> = new Set([
   ...COM_VASO, ...PIAS, ...BANHEIRAS, ...TOALHAS, ...ASSENTOS, ...DE_CHAO_JUNTO, 'tinaDeMadeira', 'boxDeChuveiro', 'chuveiroColetivo', 'bide',
   'armarioDeBanheiro', 'prateleiraDeFrascos', 'tapeteDeBanheiro', 'biombo', 'braseiro', 'caldeirao', 'armarioDeVestiario', 'raloDeMasmorra',
-  'mictorioDeCalha', 'aquecedorDeBanho', 'mesaDeBanhoDoBebe',
+  'mictorioDeCalha', 'aquecedorDeBanho', 'mesaDeBanhoDoBebe', 'espelhoRedondo', 'espelhoRetangular',
 ])
 
 /** B-1: as costas, o lado e a frente do vaso. */
@@ -565,8 +565,9 @@ const ONDE_DA_IMAGEM: Readonly<Record<string, readonly string[]>> = {
   bancoDeSaunaComBetula: ['Kmedieval'],
   mesaDeBanhoDoBebe: ['Dmedio', 'Drico'],
   banheiraEmbutida: [],
-  espelhoRedondo: [],
-  espelhoRetangular: [],
+  // Polimento B (L-18, L-19): os espelhos saíram do FORA; o lugar e a frequência no 5º `it`.
+  espelhoRedondo: ['Dpobre', 'Dmedio'],
+  espelhoRetangular: ['Drico', 'C'],
   latrinaDeParede: [],
   fogaoDePedras: [],
 }

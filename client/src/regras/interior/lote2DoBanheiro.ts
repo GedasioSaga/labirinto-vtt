@@ -1,8 +1,11 @@
 import type { TipoMobilia } from '../../types/map'
+import { tamanhoPadrao } from '../../lib/doMobilia/catalogo'
+import type { PecaPosta } from './colocacao'
+import { conferirNoMundo } from './naFace'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
 import type { QuantidadeDoInterior } from './arranjo'
 import { aoLongoNorteSul, type Ret } from './baseDaSala'
-import { type Lado, LADOS } from './gradeDaSala'
+import { type GradeDaSala, type Lado, LADOS } from './gradeDaSala'
 import type { ArrumacaoDoBanheiro } from './modelos'
 import { type Banheiro, COLA, colarAoLado, distanciaEntreRets, encostar, type Posta } from './pecasDoBanheiro'
 
@@ -211,4 +214,40 @@ export function extrasComImagem(q: QualBanheiro, extras: readonly ExtraDoBanheir
 /** L-12: o lance emendado (0,03) no anterior, na mesma parede, com a frente do anterior. */
 export function emendar(k: Banheiro, peca: string, tipo: TipoMobilia, ref: Posta, frente: number): Posta | null {
   return colarAoLado(k, peca, tipo, ref, COLA, frente, (lado) => lado === ref.lado)
+}
+
+/** L-18, L-19 (polimento B): as pias que levam espelho e o espelho de cada arrumação (o redondo na D pobre e média). */
+const PIAS_DO_ESPELHO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['gabineteDeBanheiro', 'lavatorioComJarro', 'piaDeColuna', 'piaDupla'])
+const ESPELHO_REDONDO: TipoMobilia = 'espelhoRedondo'
+const ESPELHO_DE_MOLDURA: TipoMobilia = 'espelhoRetangular'
+const PECA_DO_ESPELHO = 'espelho'
+
+/** L-18, L-19: o espelho da arrumação (a C e a D rica levam o de moldura entalhada; a A e o coletivo, nenhum). */
+function espelhoDa(arrumacao: ArrumacaoDoBanheiro, padrao: PadraoDaZona): TipoMobilia | null {
+  if (arrumacao === 'quartoDeBanho') return ESPELHO_DE_MOLDURA
+  if (arrumacao !== 'moderno') return null
+  return padrao === 'rico' ? ESPELHO_DE_MOLDURA : ESPELHO_REDONDO
+}
+
+/**
+ * L-18, L-19 (polimento B): o espelho acima de cada pia, logo depois dela na lista: o giro dela, o meio no eixo dela, a
+ * beira de trás na beira de trás dela (o norte do desenho, na parede). Só se a conferência no mundo (paredes, arco,
+ * contorno; nada por baixo conta: é peça de cima) o deixa onde está. Quem chama põe isto depois da nota do fundo.
+ */
+export function comEspelhos(g: GradeDaSala, pecas: readonly PecaPosta[], arrumacao: ArrumacaoDoBanheiro, padrao: PadraoDaZona): PecaPosta[] {
+  const tipo = espelhoDa(arrumacao, padrao)
+  if (tipo === null) return [...pecas]
+  const t = tamanhoPadrao(tipo, 'frente', g.lado)
+  const out: PecaPosta[] = []
+  for (const p of pecas) {
+    out.push(p)
+    if (!PIAS_DO_ESPELHO.has(p.tipo)) continue
+    const a = (p.giro * Math.PI) / 180
+    // Do meio da pia para o norte do desenho dela (as costas, na parede), até a beira de trás do espelho cair na dela.
+    const passo = p.altura / 2 - t.height / 2
+    const espelho: PecaPosta = { peca: PECA_DO_ESPELHO, tipo, x: p.x + Math.sin(a) * passo, y: p.y - Math.cos(a) * passo, giro: p.giro, largura: t.width, altura: t.height }
+    const conferido = conferirNoMundo(g, [espelho], [false], []).pecas[0]
+    if (conferido !== undefined && conferido.x === espelho.x && conferido.y === espelho.y) out.push(espelho)
+  }
+  return out
 }

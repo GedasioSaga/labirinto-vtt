@@ -11,7 +11,7 @@ import {
 import { type GradeDaSala, type Lado, LADOS, OPOSTO } from './gradeDaSala'
 import { idDaPeca, portasDoQuarto } from './grupoDoQuarto'
 import {
-  aquecedorNaCabeceira, BAIA, emendar, type ExtraDoBanheiro, extrasComImagem, filaDeBaias, LATRINA_DE_BANCO, longeDoAquecedor, longeDoMictorio, porBaia, porMictorio, type SorteDoLote, sorteDoLote,
+  aquecedorNaCabeceira, BAIA, comEspelhos, emendar, type ExtraDoBanheiro, extrasComImagem, filaDeBaias, LATRINA_DE_BANCO, longeDoAquecedor, longeDoMictorio, porBaia, porMictorio, type SorteDoLote, sorteDoLote,
   TINA_COM_DOSSEL, tiposComImagem, type TiposDoFoco,
 } from './lote2DoBanheiro'
 import type { ArrumacaoDoBanheiro, VarianteDoInterior } from './modelos'
@@ -177,6 +177,8 @@ export function arrumarBanheiro(grade: GradeDaSala, variante: VarianteDoInterior
     ladoDaPia: naFaixa(LADO_DA_PIA, op.ladoDaPia), acesso: naFaixa(ACESSO_DO_BANHO, op.acessoDoBanho), entrada: naFaixa(ENTRADA_DO_BOX, op.entradaDoBox),
   }
   const bom = NOTA_DO_VASO + NOTA_DA_PIA + (querBanho ? NOTA_DO_BANHO : 0) + NOTA_DA_REGUA
+  // L-18, L-19 (polimento B): os espelhos entram depois da nota, no arranjo escolhido.
+  const pronto = (a: Arranjo): Arranjo => (comImagem ? { ...a, pecas: comEspelhos(grade, a.pecas, arrumacao, o.padrao) } : a)
   let melhor: { nota: number; arranjo: Arranjo } | null = nenhumAinda()
   // A 2ª rodada, só quando nenhum fundo fechou: só o arco da porta, e a pegada pode passar da face para a casa da faixa.
   // A 3ª, só no banheiro de 6 casas (o 2x3 de parede grossa ou de 2 portas, em que a pia não tem 1 casa livre na frente sem
@@ -206,9 +208,9 @@ export function arrumarBanheiro(grade: GradeDaSala, variante: VarianteDoInterior
       if (melhor === null || feito.nota > melhor.nota) melhor = feito
     }
     // O melhor dos fundos da rodada (mais peças no empate), não o primeiro que fecha: o banheiro pequeno tem pouca parede.
-    if (melhor !== null && melhor.nota >= bom) return melhor.arranjo
+    if (melhor !== null && melhor.nota >= bom) return pronto(melhor.arranjo)
   }
-  return melhor?.arranjo ?? null
+  return melhor === null ? null : pronto(melhor.arranjo)
 }
 
 /**
