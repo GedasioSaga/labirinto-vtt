@@ -88,7 +88,7 @@ function SeletorDeLiquido({ id, liquido, dica, onChange }: { id: string; liquido
   )
 }
 
-interface SeletorDeCorProps {
+export interface SeletorDeCorProps {
   id: string
   liquido: Liquido
   cor: string
@@ -97,7 +97,7 @@ interface SeletorDeCorProps {
 }
 
 /** As cores prontas em botões com amostra (as da água ou as da lava), mais a cor livre (o raso e o fundo saem dela). */
-function SeletorDeCor({ id, liquido, cor, corPronta, onChange }: SeletorDeCorProps) {
+export function SeletorDeCor({ id, liquido, cor, corPronta, onChange }: SeletorDeCorProps) {
   const cores: readonly { id: CorPronta; nome: string; cor: string }[] = liquido === 'lava' ? CORES_DA_LAVA : CORES_DA_AGUA
   return (
     <div className="lb-field">

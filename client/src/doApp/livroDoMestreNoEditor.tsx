@@ -307,6 +307,7 @@ export function livroDoMestreNoEditor(ctx: ContextoDoLivroDoMestre) {
                   salaId={selectedRegion.id}
                   onPor={() => useMapStore.getState().porEnchenteNaSala(selectedRegion.id)}
                   onMudar={(aguaId, mudanca, juntar) => useMapStore.getState().mudarEnchente(aguaId, mudanca, juntar)}
+                  onCor={(aguaId, cor, corPronta, juntar) => useMapStore.getState().mudarAgua(aguaId, { cor, corPronta }, juntar)}
                   onComecar={(aguaId) => useMapStore.getState().comecarEnchente(aguaId)}
                   onPausar={(aguaId) => useMapStore.getState().pausarEnchente(aguaId)}
                   onEsvaziar={(aguaId) => useMapStore.getState().esvaziarEnchente(aguaId)}

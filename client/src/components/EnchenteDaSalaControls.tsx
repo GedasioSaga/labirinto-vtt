@@ -1,13 +1,18 @@
 import { useEffect, useId, useState } from 'react'
+import { CORES_DA_AGUA, corProntaDaLavaPelaCor, liquidoDa } from '../lib/agua/dados'
 import { andando, limiarBarraDa, msParaOAlvo, NIVEL_MAXIMO, nivelNoInstante, segundosValidos, SEGUNDOS_DA_ENCHENTE, subidaDaEnchente } from '../lib/agua/enchente'
+import type { CorPronta } from '../stores/ferramentaDaAgua'
 import type { MudancaDaEnchente } from '../stores/mapa/fatiaDaEnchente'
-import type { Agua } from '../types/map'
+import type { Agua, CorProntaDaAgua } from '../types/map'
+import { SeletorDeCor } from './AguaControls'
 
 export interface EnchenteDaSalaControlsProps {
   aguas: readonly Agua[] | undefined
   salaId: string
   onPor: () => void
   onMudar: (aguaId: string, mudanca: MudancaDaEnchente, juntar: string) => void
+  /** A cor do lago da sala (a pronta ou a livre; `corPronta` ausente = cor livre). `juntar`: o seletor de cor livre vira um passo só do desfazer. */
+  onCor: (aguaId: string, cor: string, corPronta: CorProntaDaAgua | undefined, juntar: string) => void
   onComecar: (aguaId: string) => void
   onPausar: (aguaId: string) => void
   onEsvaziar: (aguaId: string) => void
@@ -58,7 +63,7 @@ function Deslizador({ id, rotulo, valor, min, max, passo, texto, onChange }: Des
  * botão que põe o lago no contorno da sala, seco. Com água: o tempo, até onde e o limiar que barra; Começar, Pausar,
  * Esvaziar e Tirar a água.
  */
-export function EnchenteDaSalaControls({ aguas, salaId, onPor, onMudar, onComecar, onPausar, onEsvaziar, onTirar }: EnchenteDaSalaControlsProps) {
+export function EnchenteDaSalaControls({ aguas, salaId, onPor, onMudar, onCor, onComecar, onPausar, onEsvaziar, onTirar }: EnchenteDaSalaControlsProps) {
   const id = useId()
   const agua = (aguas ?? []).find((a) => a.enchente?.sala === salaId)
   const enchente = agua?.enchente
@@ -92,6 +97,13 @@ export function EnchenteDaSalaControls({ aguas, salaId, onPor, onMudar, onComeca
   else if (enchente.esvaziando === true) situacao = `Esvaziando: ${nivel}%, falta ${textoDoTempo(falta)}.`
   else situacao = `Subindo: ${nivel}%, falta ${textoDoTempo(falta)}.`
   const juntar = (campo: string): string => `enchente:${agua.id}:${campo}`
+  // Como na água escolhida (`AguaControls`): a lava guarda só a cor (o arquivo não conhece as cores prontas dela).
+  const liquido = liquidoDa(agua)
+  const lava = liquido === 'lava'
+  const trocarCor = (cor: string, corPronta: CorPronta | null): void => {
+    const pronta = lava || corPronta === null ? undefined : CORES_DA_AGUA.find((c) => c.id === corPronta)?.id
+    onCor(agua.id, cor, pronta, juntar('cor'))
+  }
 
   return (
     <section className="lb-section" aria-label="Água sobe">
@@ -133,6 +145,7 @@ export function EnchenteDaSalaControls({ aguas, salaId, onPor, onMudar, onComeca
         texto={`${limiar}%`}
         onChange={(limiarBarra) => onMudar(agua.id, { limiarBarra }, juntar('barra'))}
       />
+      <SeletorDeCor id={`${id}-cor`} liquido={liquido} cor={agua.cor} corPronta={lava ? corProntaDaLavaPelaCor(agua.cor) : (agua.corPronta ?? null)} onChange={trocarCor} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
         <button type="button" className="lb-btn" disabled={anda && enchente.esvaziando !== true} onClick={() => onComecar(agua.id)}>
           Começar
