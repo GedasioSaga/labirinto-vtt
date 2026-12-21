@@ -52,15 +52,32 @@ const PADROES: readonly PadraoDaZona[] = ['pobre', 'medio', 'rico']
 const ESPESSURAS: readonly WallThicknessPreset[] = ['thin', 'medium', 'thick']
 
 const LOJISTAS: ReadonlySet<string> = new Set(['banqueta', 'cadeiraGiratoria'])
+/*
+ * 3ª volta (os objetos de imagem, 21/12/2026): os conjuntos ganharam os tipos novos que fazem o mesmo papel (o balcão de
+ * vidro e a tábua de janela são balcão; o armário-vitrine, o gaveteiro, a vitrine refrigerada e a geladeira de vidro são
+ * prateleira de costas; os engradados, estoque; a banqueta de palhinha, assento; a gôndola de imagem, gôndola). As
+ * regras L da §4 seguem as mesmas, agora sobre esses tipos também.
+ */
+const BALCOES: ReadonlySet<string> = new Set(['balcao', 'balcaoVitrine', 'balcaoVitrineB', 'tabuaDeJanela'])
+/** A tábua de janela tem as costas do desenho na fachada (L-15 do lote): o lado do dono é o da frente dela. */
+const COSTAS_NA_FACHADA: ReadonlySet<string> = new Set(['tabuaDeJanela'])
+const GONDOLAS: ReadonlySet<string> = new Set(['gondola', 'gondolaB'])
 const PRATELEIRAS: ReadonlySet<string> = new Set([
   'prateleiraDeDeposito', 'prateleiraDePotes', 'prateleiraDeFrascos', 'prateleiraDeGarrafas', 'estanteDePocoes', 'estanteDeLivros', 'geladeira', 'armarioDeFerro',
   'armario', 'aparador', 'suporteDeArmas', 'panoplia', 'rolosDeTecido', 'guardaRoupa',
+  'armarioVitrine', 'gaveteiroDeBoticario', 'vitrineRefrigerada', 'vitrineRefrigeradaB', 'pontaDeVitrineRefrigeradaLeste', 'pontaDeVitrineRefrigeradaOeste', 'geladeiraDePortaDeVidro',
 ])
-const ESTOQUE: ReadonlySet<string> = new Set(['barril', 'sacosDeGrao', 'cestoDeVime', 'caixa', 'pilhaDeCaixas', 'caixoteDePeixe', 'anforasDeBarro', 'bau'])
-const ASSENTOS: ReadonlySet<string> = new Set(['banqueta', 'cadeiraGiratoria', 'cadeira', 'bancoCorrido', 'poltrona'])
+const ESTOQUE: ReadonlySet<string> = new Set(['barril', 'sacosDeGrao', 'cestoDeVime', 'caixa', 'pilhaDeCaixas', 'caixoteDePeixe', 'anforasDeBarro', 'bau', 'engradados'])
+const ASSENTOS: ReadonlySet<string> = new Set(['banqueta', 'cadeiraGiratoria', 'cadeira', 'bancoCorrido', 'poltrona', 'banquetaDeSodaMadeira', 'banquetaDeSoda'])
+/** Os 26 objetos de imagem da loja (`lib/mobilia/doMovelDeImagem/loja.ts`); onde cada um pode ir é o `ONDE_DA_IMAGEM`. */
+const DE_IMAGEM: ReadonlySet<string> = new Set([
+  'armarioVitrine', 'balancaDeMostrador', 'balcaoVitrine', 'balcaoVitrineB', 'gaveteiroDeBoticario', 'gondola', 'gondolaB', 'pontaDeGondola', 'tabuaDeJanela', 'vitrineRefrigerada',
+  'vitrineRefrigeradaB', 'almofarizDeChao', 'balcaoDeSoda', 'banquetaDeSoda', 'banquetaDeSodaMadeira', 'engradados', 'escadaDeTrilho', 'escrivaninhaAlta', 'expositorGiratorio',
+  'fatiador', 'geladeiraDePortaDeVidro', 'pontaDeBalcaoVitrineLeste', 'pontaDeBalcaoVitrineOeste', 'pontaDeVitrineRefrigeradaLeste', 'pontaDeVitrineRefrigeradaOeste', 'varaDePendurar',
+])
 /** O que é de loja (loja.md §3 e §5, o que já existe, e as peças das variantes L1 a L6); o resto é de sala ou de cozinha. */
 const DA_LOJA: ReadonlySet<string> = new Set([
-  ...LOJISTAS, ...PRATELEIRAS, ...ESTOQUE, ...ASSENTOS, 'balcao', 'balcaoDeTaverna', 'balancaDeMercador', 'cofre', 'salamandra', 'escadaDeMao', 'relogioDePe',
+  ...LOJISTAS, ...PRATELEIRAS, ...ESTOQUE, ...ASSENTOS, ...BALCOES, ...DE_IMAGEM, 'balcaoDeTaverna', 'balancaDeMercador', 'cofre', 'salamandra', 'escadaDeMao', 'relogioDePe',
   'lampiao', 'pedestalComLivro', 'lixeiraDePedal', 'manequimComArmadura', 'armadura', 'aljavasEFlechas', 'pedraDeAmolar', 'mesa', 'caldeirao', 'biombo',
   'globoTerrestre', 'harpa', 'tambores', 'pintura', 'navioNaGarrafa',
 ])
@@ -114,6 +131,8 @@ interface Caso {
 const centroDe = (p: PecaPosta): Ponto => ({ x: p.x / GRADE_DE_PROVA, y: p.y / GRADE_DE_PROVA })
 const oposto = (d: Ponto): Ponto => ({ x: -d.x, y: -d.y })
 const escalar = (a: Ponto, b: Ponto): number => a.x * b.x + a.y * b.y
+/** O lado do dono do balcão (as costas do desenho; na tábua de janela, a frente). */
+const costasDoBalcao = (p: PecaPosta): Ponto => (COSTAS_NA_FACHADA.has(p.tipo) ? oposto(costasDoDesenho(p)) : costasDoDesenho(p))
 
 /** O ponto dentro do polígono convexo (pelo sinal dos produtos vetoriais). */
 function dentroDe(q: Ponto, pol: Poligono): boolean {
@@ -147,19 +166,20 @@ function conferir(caso: Caso, c: Contas, detalhes: string[]): number {
   const costaNaParede = (p: PecaPosta, ate: number): boolean => ateAFace(meioDoLado(p, costasDoDesenho(p)), paredes) <= ate + EPS
   const portas = paredes.filter((p) => p.door !== null).map((p): Poligono => [{ x: p.x1 / GRADE_DE_PROVA, y: p.y1 / GRADE_DE_PROVA }, { x: p.x2 / GRADE_DE_PROVA, y: p.y2 / GRADE_DE_PROVA }])
   const ateAPorta = (q: Ponto): number => Math.min(...portas.map((d) => pontoASegmento(q, d[0], d[1])))
-  const balcoes = pecas.flatMap((p, k) => (p.tipo === 'balcao' ? [k] : []))
+  const balcoes = pecas.flatMap((p, k) => (BALCOES.has(p.tipo) ? [k] : []))
   const janela = arranjo.arrumacao === 'janela'
   const autosservico = arranjo.arrumacao === 'autosservico'
   /** A gôndola: a prateleira de costas na de outra (o par de 2 faces), fora da parede. */
   const deCostasNaOutra = (k: number): boolean =>
     pecas.some((o, j) => j !== k && PRATELEIRAS.has(o.tipo) && escalar(costasDoDesenho(o), costasDoDesenho(pecas[k])) < -0.9 && distancia(pol[k], pol[j]) <= 0.05)
-  const gondolas = pecas.flatMap((p, k) => (PRATELEIRAS.has(p.tipo) && !costaNaParede(p, COSTAS_DA_PRATELEIRA) && deCostasNaOutra(k) ? [k] : []))
+  // A gôndola de imagem (2 faces numa peça só) é gôndola por si (L-5 do lote).
+  const gondolas = pecas.flatMap((p, k) => (GONDOLAS.has(p.tipo) || (PRATELEIRAS.has(p.tipo) && !costaNaParede(p, COSTAS_DA_PRATELEIRA) && deCostasNaOutra(k)) ? [k] : []))
   let temDono = balcoes.length === 0
   pecas.forEach((p, k) => {
     const centro = centroDe(p)
-    const costas = costasDoDesenho(p)
+    const costas = BALCOES.has(p.tipo) ? costasDoBalcao(p) : costasDoDesenho(p)
     if (!DA_LOJA.has(p.tipo)) c.deSala += 1
-    if (p.tipo === 'balcao') {
+    if (BALCOES.has(p.tipo)) {
       // L-1, L-2 e L-13: o balcão paralelo à parede de trás, com a faixa do dono; na janela, a frente na fachada.
       if (janela) {
         if (ateAParede(meioDoLado(p, oposto(costas)), oposto(costas)) > FRENTE_NA_JANELA + EPS) c.balcaoLonge += 1
@@ -200,7 +220,7 @@ function conferir(caso: Caso, c: Contas, detalhes: string[]): number {
           const fundura = ateAParede(centro, costas) + ateAParede(centro, oposto(costas))
           // A porta atrás de algum módulo da mesma linha (os balcões de costas para a mesma parede).
           const portaDeTras = balcoes.some((b) => {
-            if (escalar(costasDoDesenho(pecas[b]), costas) < 0.9) return false
+            if (escalar(costasDoBalcao(pecas[b]), costas) < 0.9) return false
             const base = meioDoLado(pecas[b], costas)
             const meia = pecas[b].largura / GRADE_DE_PROVA / 2
             return portas.some((d) => {
@@ -241,7 +261,7 @@ function conferir(caso: Caso, c: Contas, detalhes: string[]): number {
   // L-5: a gôndola longe da frente do balcão, e o corredor entre duas gôndolas que não são o par.
   for (const g of gondolas) {
     const cg = centroDe(pecas[g])
-    if (balcoes.some((b) => escalar({ x: cg.x - centroDe(pecas[b]).x, y: cg.y - centroDe(pecas[b]).y }, oposto(costasDoDesenho(pecas[b]))) > 0 && distancia(pol[g], pol[b]) < GONDOLA_DO_BALCAO - EPS))
+    if (balcoes.some((b) => escalar({ x: cg.x - centroDe(pecas[b]).x, y: cg.y - centroDe(pecas[b]).y }, oposto(costasDoBalcao(pecas[b]))) > 0 && distancia(pol[g], pol[b]) < GONDOLA_DO_BALCAO - EPS))
       c.gondolaNaFrente += 1
     for (const o of gondolas) if (o > g && distancia(pol[g], pol[o]) > 0.05 && distancia(pol[g], pol[o]) < CORREDOR_MINIMO - EPS) c.corredorEstreito += 1
   }
@@ -291,8 +311,9 @@ const conhecidas = { rasa: 0, portaDeTras: 0 }
 const temBalcao = (v: { readonly pecas: readonly { readonly candidatos: readonly { readonly tipo: string }[] }[] }): boolean => v.pecas.some((p) => p.candidatos.some((x) => x.tipo === 'balcao'))
 
 /** Cada semente, loja, época e riqueza: a sala de prova e o arranjo, com uma das variantes com balcão que servem. */
-function gerarCasos(): Caso[] {
+function gerarCasos(semImagem = false): Caso[] {
   const out: Caso[] = []
+  const opcoes = semImagem ? { loja: { objetosDeImagem: false } } : {}
   for (let s = 1; s <= SEMENTES; s += 1)
     for (const [w, h] of SALAS)
       for (const epoca of EPOCAS)
@@ -303,14 +324,16 @@ function gerarCasos(): Caso[] {
           if (grade === null) throw new Error(`sem grade: ${nome}`)
           const servem = variantesQueServem(grade, LOJA, epoca, padrao).filter(temBalcao)
           const variante = servem[s % Math.max(1, servem.length)]?.id ?? 'base'
-          out.push({ sala, w, h, epoca, padrao, variante, nome: `${nome} ${variante}`, arranjo: arranjarNaSala(grade, LOJA, { quantidade: QUANTIDADE_DO_ACEITE, semente: s, epoca, padrao, variante }) })
+          out.push({ sala, w, h, epoca, padrao, variante, nome: `${nome} ${variante}`, arranjo: arranjarNaSala(grade, LOJA, { quantidade: QUANTIDADE_DO_ACEITE, semente: s, epoca, padrao, variante, ...opcoes }) })
         }
   return out
 }
 
-/** Os casos, uma vez só para os 3 `it` (4.800 arranjos). */
+/** Os casos, uma vez só para os `it` (4.800 arranjos); os sem os objetos de imagem, só para o 5º. */
 let guardados: Caso[] | null = null
 const casos = (): Caso[] => (guardados ??= gerarCasos())
+let guardadosSemImagem: Caso[] | null = null
+const casosSemImagem = (): Caso[] => (guardadosSemImagem ??= gerarCasos(true))
 
 /*
  * A DENSIDADE (loja.md §6, no catálogo; contam os móveis que barram o passo): de D4 (a rica de balcão de parede a
@@ -368,7 +391,7 @@ describe('a arrumação da loja (aceite de 20/12/2026)', () => {
     const porTipo = new Map<string, number>()
     for (const caso of casos()) {
       const tipos = caso.arranjo.pecas.map((p) => p.tipo)
-      const falta = [...(tipos.includes('balcao') ? [] : ['balcão']), ...(tipos.some((t) => LOJISTAS.has(t)) ? [] : ['lojista'])]
+      const falta = [...(tipos.some((t) => BALCOES.has(t)) ? [] : ['balcão']), ...(tipos.some((t) => LOJISTAS.has(t)) ? [] : ['lojista'])]
       if (falta.length === 0) continue
       sem.push(`${caso.nome} sem ${falta.join(' e ')}`)
       const chave = `${caso.w}x${caso.h} ${caso.arranjo.arrumacao ?? 'velho'} ${falta.join('+')}`
@@ -395,7 +418,7 @@ describe('a arrumação da loja (aceite de 20/12/2026)', () => {
     for (const caso of casos()) {
       const { arranjo, sala } = caso
       const pecas = arranjo.pecas
-      const balcoes = pecas.filter((p) => p.tipo === 'balcao')
+      const balcoes = pecas.filter((p) => BALCOES.has(p.tipo))
       const grande = caso.w * caso.h >= CASAS_DA_LOJA_MEDIA
       const comLinha = arranjo.arrumacao === 'armazem' || arranjo.arrumacao === 'rica'
       // (a) a linha do balcão de cada riqueza, na mesma semente, loja e época.
@@ -404,7 +427,7 @@ describe('a arrumação da loja (aceite de 20/12/2026)', () => {
         const linha = balcoes.map((p) => `${centroDe(p).x.toFixed(1)},${centroDe(p).y.toFixed(1)}`).sort().join(';')
         linhas.set(chave, [...(linhas.get(chave) ?? []), { caso, linha }])
       }
-      const fundo = balcoes.length > 0 ? costasDoDesenho(balcoes[0]) : null
+      const fundo = balcoes.length > 0 ? costasDoBalcao(balcoes[0]) : null
       // (a) a C rica veste as duas laterais com estante.
       if (grande && arranjo.arrumacao === 'rica' && fundo !== null) {
         const deLado = pecas.filter((p) => PRATELEIRAS.has(p.tipo) && Math.abs(costasDoDesenho(p).x * fundo.x + costasDoDesenho(p).y * fundo.y) < 0.5)
@@ -414,13 +437,13 @@ describe('a arrumação da loja (aceite de 20/12/2026)', () => {
       // (b) a 8x6 com peça na frente do balcão (do lado do cliente, fora o lojista).
       if (caso.w * caso.h >= CASAS_DA_LOJA_GRANDE && comLinha && fundo !== null && balcoes.length > 0) {
         const frente = Math.max(...balcoes.map((b) => -(centroDe(b).x * fundo.x + centroDe(b).y * fundo.y)))
-        const naFrente = pecas.filter((p) => barra(p) && p.tipo !== 'balcao' && !LOJISTAS.has(p.tipo) && -(centroDe(p).x * fundo.x + centroDe(p).y * fundo.y) > frente + PASSAGEM)
+        const naFrente = pecas.filter((p) => barra(p) && !BALCOES.has(p.tipo) && !LOJISTAS.has(p.tipo) && -(centroDe(p).x * fundo.x + centroDe(p).y * fundo.y) > frente + PASSAGEM)
         if (naFrente.length < NA_FRENTE_MINIMO) somar('frenteVazia', caso)
       }
       if (arranjo.arrumacao === 'autosservico') {
         // (c) a gôndola de 2 faces solta (a prateleira de depósito longe da parede) e o caixa perto da porta.
         const paredes = sala.mapa.walls
-        if (caso.w * caso.h >= CASAS_DA_LOJA_MEDIA && !pecas.some((p) => p.tipo === 'prateleiraDeDeposito' && ateAFace(meioDoLado(p, costasDoDesenho(p)), paredes) > COSTAS_DA_PRATELEIRA + EPS)) somar('dSemGondola', caso)
+        if (caso.w * caso.h >= CASAS_DA_LOJA_MEDIA && !pecas.some((p) => GONDOLAS.has(p.tipo) || (p.tipo === 'prateleiraDeDeposito' && ateAFace(meioDoLado(p, costasDoDesenho(p)), paredes) > COSTAS_DA_PRATELEIRA + EPS))) somar('dSemGondola', caso)
         const portas = paredes.filter((p) => p.door !== null).map((p): Poligono => [{ x: p.x1 / GRADE_DE_PROVA, y: p.y1 / GRADE_DE_PROVA }, { x: p.x2 / GRADE_DE_PROVA, y: p.y2 / GRADE_DE_PROVA }])
         if (balcoes.length > 0 && Math.min(...balcoes.map((b) => Math.min(...portas.map((d) => distancia(cantos(b), d))))) > CAIXA_DA_PORTA + EPS) somar('caixaLonge', caso)
       }
@@ -439,7 +462,229 @@ describe('a arrumação da loja (aceite de 20/12/2026)', () => {
       dSemGondola: D_SEM_GONDOLA_CONHECIDA, caixaLonge: CAIXA_LONGE_CONHECIDO, semJanela: SEM_JANELA_CONHECIDA,
     })
   }, 900_000)
+
+  /*
+   * OS OBJETOS DE IMAGEM (3ª volta, 21/12/2026; as regras L-1 a L-19, com número, em `loja.md`, "Lote 1 e 2: onde cada
+   * objeto vai", escritas antes do código). Contado no mundo, nos mesmos casos: cada objeto só na arrumação dele, o que ele
+   * troca some, as pontas coladas no módulo e do lado certo do desenho, as filas da parede do fundo emendadas, as peças de
+   * parede de costas, o gaveteiro atrás do balcão, a banqueta colada na frente dele, o almofariz e o expositor junto do
+   * balcão, a escrivaninha com a frente livre e a FAIXA DO DONO sem objeto de imagem; a frequência mínima de cada um; A
+   * PEÇA PRINCIPAL (o balcão com o lojista atrás) em toda arrumação e tamanho em que ela existia sem a imagem; e o
+   * DESCARTE (com a imagem desligada, nenhum objeto novo).
+   */
+  it(`${SEMENTES} sementes x 4 lojas x 2 épocas x 3 riquezas: os objetos de imagem (L-1 a L-19) e a peça principal`, () => {
+    const conta = { ...ZERO_DA_IMAGEM }
+    const vezes = new Map<string, { tem: number; de: number }>()
+    const detalhes: string[] = []
+    const somar = (k: keyof typeof conta, caso: Caso): void => {
+      conta[k] += 1
+      if (detalhes.length < 16) detalhes.push(`${caso.nome} ${caso.arranjo.arrumacao ?? ''} ${k}`)
+    }
+    const marcar = (nome: string, tem: boolean): void => {
+      const v = vezes.get(nome) ?? { tem: 0, de: 0 }
+      v.de += 1
+      if (tem) v.tem += 1
+      vezes.set(nome, v)
+    }
+    for (const caso of casos()) {
+      const { sala, arranjo } = caso
+      const pecas = arranjo.pecas
+      const pol = pecas.map(cantos)
+      const paredes = sala.mapa.walls
+      const qual = qualDoCaso(caso)
+      const tipos = new Set<string>(pecas.map((p) => p.tipo))
+      const comImagem = pecas.some((p) => DE_IMAGEM.has(p.tipo))
+      const costaNaParede = (p: PecaPosta): boolean => ateAFace(meioDoLado(p, costasDoDesenho(p)), paredes) <= COSTAS_DA_PRATELEIRA + EPS
+      const deTipos = (ts: ReadonlySet<string>): number[] => pecas.flatMap((p, k) => (ts.has(p.tipo) ? [k] : []))
+      const balcoes = deTipos(BALCOES)
+      const junto = (k: number, js: readonly number[], ate: number): boolean => js.some((j) => j !== k && distancia(pol[k], pol[j]) <= ate + EPS)
+      /** O lado do balcão `b` em que fica o ponto: > 0 = o do dono, < 0 = o do cliente. */
+      const ladoDoBalcao = (q: Ponto, b: number): number => escalar({ x: q.x - centroDe(pecas[b]).x, y: q.y - centroDe(pecas[b]).y }, costasDoBalcao(pecas[b]))
+      pecas.forEach((p, k) => {
+        const onde = ONDE_DA_IMAGEM[p.tipo]
+        if (onde !== undefined && !onde.includes(qual)) somar('foraDaRegra', caso)
+        // L-4: o gaveteiro só no boticário (o armazém) e na C da base.
+        if (p.tipo === 'gaveteiroDeBoticario' && caso.variante !== (qual.startsWith('B') ? 'boticario' : 'base')) somar('foraDaRegra', caso)
+        if (comImagem && ((TROCADOS[qual] ?? []).includes(p.tipo) || (qual === 'D' && p.tipo === 'prateleiraDeDeposito' && !costaNaParede(p)))) somar('trocados', caso)
+        // L-2, L-6, L-9: a ponta colada no módulo; a de leste do lado leste do desenho dele, a de oeste do oeste.
+        const ponta = PONTAS[p.tipo]
+        if (ponta !== undefined) {
+          const modulos = deTipos(ponta.de)
+          if (!junto(k, modulos, EMENDA)) somar('pontaSolta', caso)
+          const perto = modulos.filter((j) => distancia(pol[k], pol[j]) <= EMENDA + EPS)
+          if (ponta.lado !== 0 && perto.length > 0 && !perto.some((j) => ponta.lado * escalar({ x: centroDe(p).x - centroDe(pecas[j]).x, y: centroDe(p).y - centroDe(pecas[j]).y }, lesteDe(pecas[j])) > 0))
+            somar('pontaTrocada', caso)
+        }
+        if (DE_PAREDE.has(p.tipo) && !costaNaParede(p)) somar('costasSoltas', caso)
+        // L-4: o gaveteiro atrás de um balcão (do lado do dono), a até a faixa do dono dele.
+        if (p.tipo === 'gaveteiroDeBoticario' && !balcoes.some((b) => ladoDoBalcao(centroDe(p), b) > 0 && distancia(pol[k], pol[b]) <= FAIXA_DO_DONO[1] + EPS)) somar('gaveteiroLonge', caso)
+        // L-12: a banqueta colada na frente do balcão (do lado do cliente).
+        if (p.tipo === 'banquetaDeSodaMadeira' && !balcoes.some((b) => ladoDoBalcao(centroDe(p), b) < 0 && distancia(pol[k], pol[b]) <= JUNTO + EPS)) somar('banquetaLonge', caso)
+        // L-13, L-7: o almofariz e o expositor junto do balcão (o expositor também junto da ponta de gôndola).
+        if (p.tipo === 'almofarizDeChao' && !junto(k, balcoes, JUNTO)) somar('almofarizSolto', caso)
+        if (p.tipo === 'expositorGiratorio' && !junto(k, balcoes, JUNTO) && !junto(k, deTipos(PONTA_DE_GONDOLA), EXPOSITOR_DA_PONTA)) somar('expositorLonge', caso)
+        // L-14: a escrivaninha com a frente livre (quem escreve senta ali).
+        if (p.tipo === 'escrivaninhaAlta' && !pecas.every((o, j) => j === k || !barra(o) || separa(faixaAtras(p, oposto(costasDoDesenho(p)), FRENTE_DA_ESCRIVANINHA), pol[j]))) somar('escrivaninhaSemFrente', caso)
+      })
+      // L-8 a L-10: as filas da parede do fundo emendadas (cada peça a 0,05 ou menos de outra da fila).
+      for (const fila of FILAS_EMENDADAS) {
+        const ks = deTipos(fila)
+        if (ks.length >= 2 && !ks.every((k) => junto(k, ks, EMENDA))) somar('filaPartida', caso)
+      }
+      // A PEÇA PRINCIPAL, o lugar de quem atende: nenhum objeto de imagem (fora o balcão e as pontas dele) logo atrás do balcão.
+      for (const b of balcoes) {
+        const faixa = faixaAtras(pecas[b], costasDoBalcao(pecas[b]), FAIXA_ATRAS)
+        if (pecas.some((o, j) => j !== b && DE_IMAGEM.has(o.tipo) && !BALCOES.has(o.tipo) && !PONTAS_DO_BALCAO.has(o.tipo) && !separa(faixa, pol[j]))) somar('lugarDoDono', caso)
+      }
+      const casas = caso.w * caso.h
+      for (const [nome, f] of Object.entries(FREQUENCIA_MINIMA)) {
+        if (!f.em.includes(qual) || casas < (f.casas ?? 0) || (f.variantes !== undefined && !f.variantes.includes(caso.variante)) || (f.com !== undefined && !f.com.some((t) => tipos.has(t)))) continue
+        const tem = f.tipos.some((t) => tipos.has(t))
+        marcar(nome, tem)
+        marcar(`${nome} ${caso.w}x${caso.h}`, tem)
+      }
+    }
+    // A PEÇA PRINCIPAL e o DESCARTE: sem a imagem, nenhum objeto novo; com ela, nenhuma arrumação e tamanho com menos lojas
+    // que têm o balcão com o lojista atrás.
+    const principalPor = new Map<string, [com: number, sem: number]>()
+    let novosSemImagem = 0
+    casos().forEach((caso, i) => {
+      const semImg = casosSemImagem()[i]
+      novosSemImagem += semImg.arranjo.pecas.filter((p) => DE_IMAGEM.has(p.tipo)).length
+      const chave = `${qualDoCaso(semImg)} ${caso.w}x${caso.h}`
+      const v = principalPor.get(chave) ?? [0, 0]
+      principalPor.set(chave, [v[0] + (temOPrincipal(caso) && qualDoCaso(caso) === qualDoCaso(semImg) ? 1 : 0), v[1] + (temOPrincipal(semImg) ? 1 : 0)])
+    })
+    const semAPrincipal = [...principalPor].filter(([, [com, sem]]) => com < sem).map(([n, [com, sem]]) => `${n} ${com}/${sem}`)
+    const abaixo = Object.entries(FREQUENCIA_MINIMA).flatMap(([nome, f]) => {
+      const v = vezes.get(nome) ?? { tem: 0, de: 0 }
+      // LIMITE CONHECIDO: a catraca exata (só pode subir até o mínimo, e então sai daqui).
+      const conhecida = FREQUENCIA_CONHECIDA[nome]
+      if (conhecida !== undefined && v.tem / v.de < f.minimo) return v.tem === conhecida ? [] : [`${nome} ${v.tem}/${v.de} (catraca ${conhecida})`]
+      return v.de === 0 || v.tem / v.de < f.minimo ? [`${nome} ${v.tem}/${v.de} (pede ${f.minimo})`] : []
+    })
+    const mensagem = `${JSON.stringify(conta)} | abaixo: ${abaixo.join(', ')} | sem a principal: ${semAPrincipal.join(', ')} | novos sem imagem ${novosSemImagem} | ${JSON.stringify(Object.fromEntries([...vezes].sort().map(([n, v]) => [n, `${v.tem}/${v.de}`])))} | ${detalhes.join(' | ')}`
+    expect({ conta, abaixo, semAPrincipal, novosSemImagem }, mensagem).toEqual({ conta: ZERO_DA_IMAGEM, abaixo: [], semAPrincipal: [], novosSemImagem: 0 })
+  }, 1_800_000)
 })
+
+/** A arrumação de um caso: a A, a B e a C com a época, a D; `velho` = o peça a peça. */
+function qualDoCaso(caso: Caso): string {
+  const a = caso.arranjo.arrumacao
+  if (a === 'janela') return 'A'
+  if (a === 'armazem') return `B${caso.epoca}`
+  if (a === 'rica') return `C${caso.epoca}`
+  return a === 'autosservico' ? 'D' : 'velho'
+}
+
+/** O balcão (qualquer um) com o lojista atrás dele, a até 0,8 e virado para ele (L-2): a peça principal da loja. */
+function temOPrincipal(caso: Caso): boolean {
+  const pecas = caso.arranjo.pecas
+  const pol = pecas.map(cantos)
+  return pecas.some((b, k) => {
+    if (!BALCOES.has(b.tipo)) return false
+    const cb = centroDe(b)
+    const costas = costasDoBalcao(b)
+    const fundo = b.altura / GRADE_DE_PROVA / 2
+    return pecas.some((s, j) => {
+      if (!LOJISTAS.has(s.tipo)) return false
+      const cs = centroDe(s)
+      const para = { x: cb.x - cs.x, y: cb.y - cs.y }
+      const d = Math.hypot(para.x, para.y) || 1
+      return escalar({ x: cs.x - cb.x, y: cs.y - cb.y }, costas) > fundo - EPS && distancia(pol[j], pol[k]) <= LOJISTA_ATE + EPS && frentes(s).some((f) => escalar(f, para) / d >= 0.5)
+    })
+  })
+}
+
+/** O leste do desenho da peça, no mundo (as costas são o norte dele; na tela, y para baixo). */
+function lesteDe(p: PecaPosta): Ponto {
+  const c = costasDoDesenho(p)
+  return { x: -c.y, y: c.x }
+}
+
+/** L-1 a L-19: as arrumações de cada objeto de imagem; os de FORA (L-16 a L-19), nenhuma. */
+const ONDE_DA_IMAGEM: Readonly<Record<string, readonly string[]>> = {
+  balcaoVitrine: ['Cmoderno'],
+  balcaoVitrineB: ['Cmoderno'],
+  pontaDeBalcaoVitrineLeste: ['Cmoderno'],
+  pontaDeBalcaoVitrineOeste: ['Cmoderno'],
+  armarioVitrine: ['Cmoderno'],
+  gaveteiroDeBoticario: ['Bmedieval', 'Cmedieval', 'Cmoderno'],
+  gondola: ['D'],
+  gondolaB: ['D'],
+  pontaDeGondola: ['D'],
+  expositorGiratorio: ['D'],
+  vitrineRefrigerada: ['D'],
+  vitrineRefrigeradaB: ['D'],
+  pontaDeVitrineRefrigeradaLeste: ['D'],
+  pontaDeVitrineRefrigeradaOeste: ['D'],
+  geladeiraDePortaDeVidro: ['D'],
+  engradados: ['Bmoderno'],
+  banquetaDeSodaMadeira: ['Cmedieval', 'Cmoderno'],
+  almofarizDeChao: ['Cmedieval'],
+  escrivaninhaAlta: ['Cmedieval', 'Cmoderno'],
+  tabuaDeJanela: ['A'],
+  balancaDeMostrador: [],
+  fatiador: [],
+  varaDePendurar: [],
+  balcaoDeSoda: [],
+  banquetaDeSoda: [],
+  escadaDeTrilho: [],
+}
+/** O que o objeto de imagem troca: o balcão de madeira da A e da C moderna, a geladeira de antes da D (e o par de prateleiras, no teste). */
+const TROCADOS: Readonly<Record<string, readonly string[]>> = { A: ['balcao'], Cmoderno: ['balcao'], D: ['geladeira'] }
+const PONTA_DE_GONDOLA: ReadonlySet<string> = new Set(['pontaDeGondola'])
+const PONTAS_DO_BALCAO: ReadonlySet<string> = new Set(['pontaDeBalcaoVitrineLeste', 'pontaDeBalcaoVitrineOeste'])
+const VITRINES: ReadonlySet<string> = new Set(['balcaoVitrine', 'balcaoVitrineB'])
+const REFRIGERADAS: ReadonlySet<string> = new Set(['vitrineRefrigerada', 'vitrineRefrigeradaB'])
+/** Cada ponta: os módulos em que ela cola e o lado do desenho deles (1 = leste, -1 = oeste, 0 = qualquer). */
+const PONTAS: Readonly<Record<string, { readonly de: ReadonlySet<string>; readonly lado: -1 | 0 | 1 }>> = {
+  pontaDeBalcaoVitrineLeste: { de: VITRINES, lado: 1 },
+  pontaDeBalcaoVitrineOeste: { de: VITRINES, lado: -1 },
+  pontaDeVitrineRefrigeradaLeste: { de: REFRIGERADAS, lado: 1 },
+  pontaDeVitrineRefrigeradaOeste: { de: REFRIGERADAS, lado: -1 },
+  pontaDeGondola: { de: GONDOLAS, lado: 0 },
+}
+/** As peças de parede do lote: de costas, a 0-0,1 da face. */
+const DE_PAREDE: ReadonlySet<string> = new Set([
+  'armarioVitrine', 'gaveteiroDeBoticario', 'vitrineRefrigerada', 'vitrineRefrigeradaB', 'pontaDeVitrineRefrigeradaLeste', 'pontaDeVitrineRefrigeradaOeste', 'geladeiraDePortaDeVidro',
+  'escrivaninhaAlta', 'tabuaDeJanela',
+])
+const FILAS_EMENDADAS: readonly ReadonlySet<string>[] = [new Set([...REFRIGERADAS, 'pontaDeVitrineRefrigeradaLeste', 'pontaDeVitrineRefrigeradaOeste']), new Set(['geladeiraDePortaDeVidro'])]
+const ZERO_DA_IMAGEM = {
+  foraDaRegra: 0, trocados: 0, pontaSolta: 0, pontaTrocada: 0, costasSoltas: 0, gaveteiroLonge: 0, banquetaLonge: 0, almofarizSolto: 0, expositorLonge: 0,
+  escrivaninhaSemFrente: 0, filaPartida: 0, lugarDoDono: 0,
+}
+/** L-2, L-6, L-9: a folga máxima da emenda; L-7: o expositor a até isto da ponta de gôndola; L-14: a frente livre. */
+const EMENDA = 0.05
+const EXPOSITOR_DA_PONTA = 0.5
+const FRENTE_DA_ESCRIVANINHA = 0.5
+/** A faixa do dono guardada logo atrás do balcão (a fileira dele tem 0,75 ou mais; o lojista fica nela). */
+const FAIXA_ATRAS = 0.6
+
+/**
+ * A FREQUÊNCIA MÍNIMA de cada objeto (PALPITE, escrita antes do código): a parte das lojas da arrumação (`em`; com `casas`,
+ * só as de tantas casas ou mais; com `variantes`, só dessas; com `com`, só as que têm uma destas peças) que o tem.
+ */
+const FREQUENCIA_MINIMA: Readonly<Record<string, { readonly tipos: readonly string[]; readonly em: readonly string[]; readonly minimo: number; readonly casas?: number; readonly variantes?: readonly string[]; readonly com?: readonly string[] }>> = {
+  vitrineNaC: { tipos: ['balcaoVitrine', 'balcaoVitrineB'], em: ['Cmoderno'], minimo: 0.95 },
+  pontaDoBalcao: { tipos: [...PONTAS_DO_BALCAO], em: ['Cmoderno'], minimo: 0.5 },
+  armarioVitrine: { tipos: ['armarioVitrine'], em: ['Cmoderno'], minimo: 0.5 },
+  gaveteiroNoBoticario: { tipos: ['gaveteiroDeBoticario'], em: ['Bmedieval'], minimo: 0.5, casas: 30, variantes: ['boticario'] },
+  gaveteiroNaC: { tipos: ['gaveteiroDeBoticario'], em: ['Cmedieval', 'Cmoderno'], minimo: 0.5, casas: 30, variantes: ['base'] },
+  gondola: { tipos: [...GONDOLAS], em: ['D'], minimo: 0.75, casas: 48 },
+  pontaDeGondola: { tipos: ['pontaDeGondola'], em: ['D'], minimo: 0.5, com: [...GONDOLAS] },
+  expositor: { tipos: ['expositorGiratorio'], em: ['D'], minimo: 0.3 },
+  vitrineRefrigerada: { tipos: [...REFRIGERADAS], em: ['D'], minimo: 0.8 },
+  pontaDaRefrigerada: { tipos: ['pontaDeVitrineRefrigeradaLeste', 'pontaDeVitrineRefrigeradaOeste'], em: ['D'], minimo: 0.5, com: [...REFRIGERADAS] },
+  engradados: { tipos: ['engradados'], em: ['Bmoderno'], minimo: 0.5 },
+  banqueta: { tipos: ['banquetaDeSodaMadeira'], em: ['Cmedieval', 'Cmoderno'], minimo: 0.5 },
+  almofariz: { tipos: ['almofarizDeChao'], em: ['Cmedieval'], minimo: 0.5 },
+  escrivaninha: { tipos: ['escrivaninhaAlta'], em: ['Cmedieval', 'Cmoderno'], minimo: 0.3, casas: 30 },
+  tabua: { tipos: ['tabuaDeJanela'], em: ['A'], minimo: 0.95 },
+}
+/** LIMITE CONHECIDO da 3ª volta (catraca exata; cada um com o conserto medido e a causa). Vazio antes do código. */
+const FREQUENCIA_CONHECIDA: Readonly<Record<string, number>> = {}
 
 /**
  * LIMITE CONHECIDO da volta curta (20/12/2026), catraca exata:

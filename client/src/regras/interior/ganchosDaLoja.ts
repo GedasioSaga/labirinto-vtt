@@ -53,6 +53,11 @@ export interface OpcoesDaLoja {
   readonly cofre?: boolean
   /** A loja de janela (A) na loja pequena medieval pobre; ausente = ligada. Desligada = o armazém (B). */
   readonly janela?: boolean
+  /**
+   * Os objetos de imagem da loja (3ª volta, 21/12/2026, `lote2DaLoja.ts`; as regras L-1 a L-19 do `loja.md`, "Lote 1 e
+   * 2"); ausente = ligados. Desligados = a loja de antes, byte a byte (nada do lote gasta a sorte).
+   */
+  readonly objetosDeImagem?: boolean
 }
 
 /** Onde a peça que falta vai, quando existir: o lugar já está na regra. */
