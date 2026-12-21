@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { WallThicknessPreset } from '../../types/map'
+import type { TipoMobilia, WallThicknessPreset } from '../../types/map'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
 import { ehMovelDeCimaDaMesa, ehMovelDoChao, tamanhoPadrao } from '../../lib/doMobilia/catalogo'
 import { meiaDoCorpo, posicaoValida, type RetanguloGirado } from '../posicaoValida'
@@ -808,7 +808,7 @@ describe('os objetos de imagem do quarto (3ª volta, 20/12/2026)', () => {
  * antes do código): o estrado de chão sob a cama de dossel (o grande) e sob a de casal (o outro) da B rica, o mesmo
  * giro, a cabeceira rente à beira norte dele, a cama inteira dentro. De chão: não tira chegada a pé.
  */
-const ESTRADO_DA_CAMA: Readonly<Record<string, string>> = { camaDeDossel: 'estradoDeDosselGrande', camaDeCasal: 'estradoDeDossel' }
+const ESTRADO_DA_CAMA: Readonly<Record<string, TipoMobilia>> = { camaDeDossel: 'estradoDeDosselGrande', camaDeCasal: 'estradoDeDossel' }
 const ESTRADOS: ReadonlySet<string> = new Set(Object.values(ESTRADO_DA_CAMA))
 /** L-17: a beira norte do estrado e a da cabeceira, rentes a isto (casas). */
 const CABECEIRA_RENTE = 0.05
