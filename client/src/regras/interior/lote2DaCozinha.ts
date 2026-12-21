@@ -1,10 +1,12 @@
 import type { TipoMobilia } from '../../types/map'
 import type { PadraoDaZona } from '../../types/mapa/epoca'
+import { tamanhoPadrao } from '../../lib/doMobilia/catalogo'
 import type { QuantidadeDoInterior } from './arranjo'
 import { medidaNaParede, naFaceDa, porExato, type Ret, temParede } from './baseDaSala'
-import type { Colocada } from './colocacao'
+import { type Colocada, pecaNoMundo, type PecaPosta } from './colocacao'
 import { FOGO_DA_PORTA } from './ganchosDaCozinha'
-import { type Lado, LADOS, OPOSTO } from './gradeDaSala'
+import { type GradeDaSala, type Lado, LADOS, OPOSTO } from './gradeDaSala'
+import { conferirNoMundo } from './naFace'
 import { naFaixaDa, passagemLivre } from './grupoDoQuarto'
 import {
   type Cozinha, juntoDoFogoNoLado, type Modulo, naPontaDaLinhaNoLado, naFrenteDaPorta, paredesDasPortas, pertoDaPorta, type PlanoDaFila,
@@ -27,7 +29,9 @@ import type { ArrumacaoDaCozinha } from './modelos'
  *   L-11, L-12: a trempe e o cepo na lista de completar (`extrasComImagem`);
  *   L-13: o forno de pão de parede na parede do lado da lareira, na C grande (`fornoDePao`);
  *   L-14: a cadeira de bebê no lugar da última cadeira da mesa (`cadeirasComBebe`).
- * Fora (L-15, L-16): o espeto da lareira e o aro de caça do teto.
+ * Fora na 3ª volta (L-15, L-16): o espeto da lareira e o aro de caça do teto. No polimento A (21/12/2026), com o
+ * catálogo marcando os dois como peça por cima, entram como L-18 (o espeto na boca de cada lareira da B e da C) e L-19
+ * (o aro sobre a mesa de preparo solta da C), depois da nota do fundo (`comOsDeCimaDaCozinha`).
  */
 
 /** Uma peça de completar: o tipo, a frente livre, no canto, colada no fogo, emendada na linha e se pode repetir. */
@@ -276,4 +280,54 @@ export function penduradosDaCozinha(k: Cozinha, quantidade: QuantidadeDoInterior
   if (k.arrumacao === 'fogoLargo') return ate(PRATOS_DA_QUANTIDADE[q], () => pendurar(k, PRATOS))
   const comPanelas = k.arrumacao === 'lareiraEMesa' || (k.arrumacao === 'bancadaEmLinha' && k.padrao !== 'pobre')
   return comPanelas ? ate(PANELAS_DA_QUANTIDADE[q], () => pendurar(k, PANELAS)) : []
+}
+
+/** L-18 (polimento A): o espeto e as lareiras que o levam (de largura 2 e 3, maiores que ele, 1,6). */
+const ESPETO: TipoMobilia = 'espetoDaLareira'
+const LAREIRAS_DO_ESPETO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['lareira', 'lareiraDeCoifa'])
+/** L-18: a beira sul do espeto a isto (casas) para dentro da beira da frente da lareira. */
+const ESPETO_PARA_DENTRO = 0.02
+/** L-19 (polimento A): o aro de caça, sobre a mesa de preparo solta da C. */
+const ARO: TipoMobilia = 'aroDeCaca'
+/** L-18, L-19: as peças por cima, fora da régua (como os pendurados): quem conta as peças do arranjo as pula. */
+export const DE_CIMA_DA_COZINHA: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([ESPETO, ARO])
+/** L-19: a mesa no mundo é a colocada se o meio dela fica a até isto (casas) do da colocada. */
+const MESMA_MESA = 0.5
+
+/** A peça de cima no mundo, se a conferência (paredes, arco, contorno; nada por baixo conta) a deixa onde está. */
+function deCimaQueFica(g: GradeDaSala, p: PecaPosta): boolean {
+  const conferida = conferirNoMundo(g, [p], [false], []).pecas[0]
+  return conferida !== undefined && conferida.x === p.x && conferida.y === p.y
+}
+
+/** L-18: o espeto na boca da lareira: o giro dela, centrado na largura, a beira sul `ESPETO_PARA_DENTRO` para dentro. */
+function espetoDa(g: GradeDaSala, lareira: PecaPosta): PecaPosta | null {
+  const t = tamanhoPadrao(ESPETO, 'frente', g.lado)
+  if (lareira.largura < t.width) return null
+  const a = (lareira.giro * Math.PI) / 180
+  // A frente da lareira é o sul do desenho (as costas, o norte, vão na parede): o mesmo do para-fogo da sala.
+  const passo = lareira.altura / 2 - ESPETO_PARA_DENTRO * g.lado - t.height / 2
+  const espeto: PecaPosta = { peca: 'espeto', tipo: ESPETO, x: lareira.x - Math.sin(a) * passo, y: lareira.y + Math.cos(a) * passo, giro: lareira.giro, largura: t.width, altura: t.height }
+  return deCimaQueFica(g, espeto) ? espeto : null
+}
+
+/**
+ * L-18 e L-19 (polimento A): as peças por cima, logo depois da dona na lista: o espeto em cada lareira (`espeto`, a B e
+ * a C) e o aro centrado na mesa de preparo solta (`preparo`, a colocada da C; a do mundo é a `mesa` com o meio a até
+ * `MESMA_MESA` do dela). Quem chama põe isto depois da nota do fundo: não muda o fundo escolhido nem a régua.
+ */
+export function comOsDeCimaDaCozinha(g: GradeDaSala, pecas: readonly PecaPosta[], o: { readonly espeto: boolean; readonly preparo: Colocada | undefined }): PecaPosta[] {
+  const doPreparo = o.preparo === undefined ? null : pecaNoMundo(g, o.preparo, { dx: 0, dy: 0, graus: 0 })
+  const mesa = doPreparo === null ? undefined : pecas.find((p) => p.tipo === doPreparo.tipo && Math.hypot(p.x - doPreparo.x, p.y - doPreparo.y) <= MESMA_MESA * g.lado)
+  const out: PecaPosta[] = []
+  for (const p of pecas) {
+    out.push(p)
+    const espeto = o.espeto && LAREIRAS_DO_ESPETO.has(p.tipo) ? espetoDa(g, p) : null
+    if (espeto !== null) out.push(espeto)
+    if (p !== mesa) continue
+    const t = tamanhoPadrao(ARO, 'frente', g.lado)
+    const aro: PecaPosta = { peca: 'aro', tipo: ARO, x: p.x, y: p.y, giro: p.giro, largura: t.width, altura: t.height }
+    if (deCimaQueFica(g, aro)) out.push(aro)
+  }
+  return out
 }

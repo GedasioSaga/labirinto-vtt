@@ -6,7 +6,8 @@ import { aoLongoNorteSul, naFaceDa, type Ret } from './baseDaSala'
 import { type Colocada, desfazer, type PecaPosta } from './colocacao'
 import { AGUA_DO_FOGO, ALVO_DA_COZINHA, BOCA_DO_FOGO, DENSIDADE_DA_COZINHA, type FaixaDaCozinha, FOGOES_DE_IMAGEM, FRENTE_DA_FILA, type OpcoesDaCozinha, VOLTA_DA_MESA } from './ganchosDaCozinha'
 import {
-  CASAS_DO_FORNO, cabeComCaixa, cadeirasComBebe, linhaComCaixa, type ExtraDaCozinha, extrasComImagem, fogoesDaD, fornoDePao, ILHA, PENDURADOS_DA_COZINHA, penduradosDaCozinha, planosComImagem,
+  CASAS_DO_FORNO, cabeComCaixa, cadeirasComBebe, comOsDeCimaDaCozinha, DE_CIMA_DA_COZINHA, linhaComCaixa, type ExtraDaCozinha, extrasComImagem, fogoesDaD, fornoDePao, ILHA,
+  PENDURADOS_DA_COZINHA, penduradosDaCozinha, planosComImagem,
 } from './lote2DaCozinha'
 import { chaveDaPeca, comMiudosQueChegam } from './lote2DoQuarto'
 import { type GradeDaSala, type Lado, LADOS, OPOSTO } from './gradeDaSala'
@@ -62,7 +63,7 @@ const CASAS_DA_ILHA = 30
 const CASAS_DA_COIFA = 40
 const CASAS_DA_MESA_DE_SERVIR = 40
 /** O que pende da parede não conta na régua (C-13); a 3ª volta soma os pendurados de imagem (L-9, L-10). */
-const NAO_CONTAM: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['ganchoComCarne', ...PENDURADOS_DA_COZINHA])
+const NAO_CONTAM: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['ganchoComCarne', ...PENDURADOS_DA_COZINHA, ...DE_CIMA_DA_COZINHA])
 /** A nota: o fogo e a água pesam mais que o piso e o teto da régua. */
 const NOTA_DO_FOGO = 10
 const NOTA_DA_AGUA = 5
@@ -271,7 +272,15 @@ function tentarNoFundo(b: BaseDaCozinha, fundo: Lado, fogoFora: ReadonlySet<stri
     (temFogo ? NOTA_DO_FOGO : 0) + (temAgua ? NOTA_DA_AGUA : 0) + (n >= b.piso ? 2 : 0) + (n <= b.teto ? 1 : 0) +
     (mesas.some((m) => pecas.some((p) => chave(p) === chave(m))) ? NOTA_DA_MESA : 0) + n / 100 - (semArmario ? MULTA_SEM_ARMARIO : 0)
   const comMiudos = miudos.size === 0 ? pecas : comMiudosQueChegam(b.grade, pecas, noFim.pecas.filter(ehMiudo))
-  return { nota, arranjo: { pecas: comMiudos, faltou: [], variante: b.variante.id, arrumacao: b.arrumacao }, fogoFalhou: temFogo && temAgua && !semArmario ? null : k.fogoEm }
+  // L-18, L-19 (polimento A): o espeto na lareira da B e da C e o aro sobre a mesa de preparo solta da C, por cima,
+  // depois da nota (não mudam o fundo escolhido nem a régua).
+  const deCima = b.comImagem
+    ? comOsDeCimaDaCozinha(b.grade, comMiudos, {
+        espeto: b.arrumacao === 'lareiraEMesa' || b.arrumacao === 'fogoLargo',
+        preparo: b.arrumacao === 'fogoLargo' ? mesas.find((m) => m.tipo === 'mesa' && m.costas === undefined) : undefined,
+      })
+    : comMiudos
+  return { nota, arranjo: { pecas: deCima, faltou: [], variante: b.variante.id, arrumacao: b.arrumacao }, fogoFalhou: temFogo && temAgua && !semArmario ? null : k.fogoEm }
 }
 
 /** As peças que contam na régua, postas até agora. */
