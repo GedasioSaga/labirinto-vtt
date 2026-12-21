@@ -83,11 +83,12 @@ async function livrosEmTresAbas(page: Page): Promise<void> {
   await page.getByRole('alertdialog').getByRole('button', { name: 'Salvar e sair' }).click()
   await page.getByRole('button', { name: /Livros/ }).first().click()
   await page.getByRole('button', { name: /One Piece/ }).first().click()
-  // A aba do livro diz quantas são ("Condições 36"); as 3 abas de dentro também têm "Condições" no nome.
+  // A aba do livro diz quantas são ("Condições 37": o Bêbado entrou em 15/12, 7a3a96e2); as 3 abas de dentro também
+  // têm "Condições" no nome.
   await page.getByRole('tablist', { name: 'Partes do livro' }).getByRole('tab', { name: /^Condições/ }).click()
   const abas = page.getByRole('tablist').filter({ has: page.getByRole('tab', { name: /^De fábrica/ }) })
   await expect(abas.getByRole('tab')).toHaveText([/De fábrica/, /Condições do Mestre/, /Condições dos jogadores/])
-  await expect(page.getByRole('list', { name: 'Catálogo de condições' }).getByRole('listitem')).toHaveCount(36)
+  await expect(page.getByRole('list', { name: 'Catálogo de condições' }).getByRole('listitem')).toHaveCount(37)
   await page.screenshot({ path: `${FOTOS}/e8-01-livros-aba-de-fabrica.png` })
   await abas.getByRole('tab', { name: /Condições do Mestre/ }).click()
   await expect(abas.getByRole('tab', { name: /Condições do Mestre/ })).toHaveAttribute('aria-selected', 'true')

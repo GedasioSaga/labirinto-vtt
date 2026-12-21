@@ -18,8 +18,11 @@ const HEROI = 'Hector'
 const PIRATA = 'Pirata'
 const MINHA = 'Corte Profundo'
 const GRADE = 50
-/** As de fábrica no Livros › Condições: as 35 do rework e o Intangível (e623144b, 27/11), que veio depois desta jornada. */
-const DE_FABRICA = 36
+/**
+ * As de fábrica no Livros › Condições: as 35 do rework, o Intangível (e623144b, 27/11) e o Bêbado (7a3a96e2, 15/12, o
+ * corpo na tela), que vieram depois desta jornada.
+ */
+const DE_FABRICA = 37
 const FOTOS = '../docs/qualidade-de-vida/depois'
 
 function mapa(): MapData {
