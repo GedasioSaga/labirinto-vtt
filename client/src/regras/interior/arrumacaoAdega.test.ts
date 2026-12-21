@@ -552,3 +552,59 @@ const FREQUENCIA_MINIMA: Readonly<Record<string, { readonly tipos: readonly stri
  *     quadrado de 2x2 livre (1 do moinho e 0,5 de cada lado) a até 1,5 dela e a 0,5 das paredes.
  */
 const FREQUENCIA_CONHECIDA: Readonly<Record<string, number>> = { escada: 159, moinho: 20 }
+
+/*
+ * O SUPORTE DE FUNIS (polimento B, 21/12/2026; a regra L-13 em `docs/design/referencias-casas/adega.md`, escrita antes do
+ * código): pendurado sobre a mesa de provar da cave rica, o meio dele no meio dela.
+ */
+const SUPORTE = 'suporteDeFunis'
+const MESAS_DE_PROVAR: ReadonlySet<string> = new Set(['barrilMesa', 'mesa', 'mesaRedonda', 'mesaRedondaDeSeis'])
+/** L-13: o meio do suporte a até isto (casas) do meio da mesa. */
+const NO_MEIO_DA_MESA = 0.05
+/** L-13: o suporte em pelo menos esta fração das C com a mesa de provar (PALPITE). */
+const SUPORTE_MINIMO = 0.95
+
+describe('o suporte de funis da adega (polimento B, 21/12/2026)', () => {
+  it(`${SEMENTES} sementes x 4 adegas x 2 épocas x 3 riquezas: sobre a mesa de provar da cave rica (L-13)`, () => {
+    const c = { foraDaC: 0, foraDaMesa: 0, dobrado: 0, invalido: 0, comImagemDesligada: 0 }
+    const detalhes: string[] = []
+    const porTamanho = new Map<string, [number, number]>()
+    let comMesa = 0
+    let comSuporte = 0
+    for (const caso of casos()) {
+      const pecas = caso.arranjo.pecas
+      const suportes = pecas.filter((p) => p.tipo === SUPORTE)
+      if (caso.arranjo.arrumacao !== 'caveRica') {
+        c.foraDaC += suportes.length
+        continue
+      }
+      if (suportes.length > 1) c.dobrado += 1
+      const mesas = pecas.filter((p) => MESAS_DE_PROVAR.has(p.tipo))
+      for (const s of suportes) {
+        if (!mesas.some((m) => Math.hypot(m.x - s.x, m.y - s.y) <= (NO_MEIO_DA_MESA + EPS) * GRADE_DE_PROVA)) {
+          c.foraDaMesa += 1
+          if (detalhes.length < 16) detalhes.push(`${caso.nome}: suporte fora da mesa`)
+        }
+        const paredes = caso.sala.mapa.walls
+        const comCorpo = paredes.filter((p) => p.door === null).map((p) => ({ x1: p.x1, y1: p.y1, x2: p.x2, y2: p.y2, meia: meiaDoCorpo(p, GRADE_DE_PROVA) }))
+        const r = posicaoValida({ x: s.x, y: s.y, largura: s.largura, altura: s.altura, giro: s.giro }, { paredes: comCorpo, portas: paredes.filter((p) => p.door !== null), lado: GRADE_DE_PROVA, sala: caso.sala.mapa.regions[0].points, outras: [] })
+        if (!r.ok) {
+          c.invalido += 1
+          if (detalhes.length < 16) detalhes.push(`${caso.nome}: suporte ${r.motivo ?? ''}`)
+        }
+      }
+      if (mesas.length === 0) continue
+      comMesa += 1
+      if (suportes.length > 0) comSuporte += 1
+      const chave = `${caso.w}x${caso.h}`
+      const antes = porTamanho.get(chave) ?? [0, 0]
+      porTamanho.set(chave, [antes[0] + (suportes.length > 0 ? 1 : 0), antes[1] + 1])
+    }
+    for (const caso of casosSemImagem()) c.comImagemDesligada += caso.arranjo.pecas.filter((p) => p.tipo === SUPORTE).length
+    const tamanhos = [...porTamanho].map(([t, [com, n]]) => `${t} ${com}/${n}`).join(' ')
+    const mensagem = `${JSON.stringify(c)} | suporte em ${comSuporte}/${comMesa} (${tamanhos}) | ${detalhes.join(' | ')}`
+    expect(c, mensagem).toEqual({ foraDaC: 0, foraDaMesa: 0, dobrado: 0, invalido: 0, comImagemDesligada: 0 })
+    expect(comMesa, mensagem).toBeGreaterThan(0)
+    expect(comSuporte, mensagem).toBeGreaterThanOrEqual(SUPORTE_MINIMO * comMesa)
+  }, 1_800_000)
+})

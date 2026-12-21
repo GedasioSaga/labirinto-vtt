@@ -278,3 +278,13 @@ NA FOLHA (`diagnostico/adega-arrumacao-v3-depois.png`, semente 2, lida contra a 
 - O 3x4 segue sempre porão.
 - No app, por clique: o 6º teste de `client/e2e/interior-jornada.spec.ts` (Moderno, Rico, Depósito, versão Adega de barris, na casa de 6x5): pelo menos 1 objeto de imagem da adega e a frente da porta livre; o arquivo inteiro passa (6 de 6).
 
+
+## Polimento B: o suporte de funis (21/12/2026, 04h05 pelo `date`)
+
+O catálogo passou a marcar o suporte como peça por cima dos móveis (`PECAS_POR_CIMA_DOS_MOVEIS`, `client/src/lib/doMobilia/catalogo.ts:510`, commit 8ccaf8d55): desenhado por último, sem conta de sobreposição. A L-12 deixa de ser FORA e vira a L-13, escrita antes do código. Entra depois da nota do fundo (não muda o fundo escolhido), fora da régua (o `.json`: "não pisa o chão nem conta como peça de chão") e só com os objetos de imagem ligados. Prova: o 6º `it` de `client/src/regras/interior/arrumacaoAdega.test.ts`.
+
+| Nº | Objeto (pegada) | Onde vai | Quantos | Arrumação | Fonte |
+|---|---|---|---|---|---|
+| L-13 | Suporte de funis do teto (1, redondo, por cima) | pendurado sobre a mesa de provar da cave (o barril-mesa, a mesa redonda, a de seis ou a mesa, diante do tonel, A-7): o meio dele no meio dela, o mesmo giro. Sai se a conferência no mundo (paredes, arco, contorno) não o deixa onde está. A fileira (a outra escolha do estúdio) fica sem: o aro de 1 casa sobre a fileira encostada cobriria a parede | 1 por adega | a C (a cave rica) | A10 (os funis e jarros pendurados da abóbada), A13; estúdio ("vai sobre a mesa de provar ou sobre a fileira") |
+
+Números do aceite (o 6º `it`): 0 suportes fora da C, 0 com o meio a mais de 0,05 do meio de uma mesa de provar, 0 adegas com 2, 0 em posição inválida; o suporte em 95% ou mais das C com a mesa de provar. Com `objetosDeImagem: false`, nenhum. PALPITE: a frequência.
