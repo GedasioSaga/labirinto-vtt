@@ -11,7 +11,7 @@ import { idDaPeca, portasDoQuarto } from './grupoDoQuarto'
 import type { ArrumacaoDaAdega, VarianteDoInterior } from './modelos'
 import { type Adega, ateAlguma, desfazerTodas, fileira, marcar, mesaDeProvar, monteNoCanto, naParedeEm, PARES_DOS_ASSENTOS, pontasDaParede, voltarA } from './pecasDaAdega'
 import { COLA, colarAoLado, encostar, type Posta } from './pecasDoBanheiro'
-import { BARRIL_MESA, CADEIRA_DE_BARRIL, camadasNaPonta, CASAS_DA_ESCADA_E_DO_MOINHO, CAVALETE_DE_FRENTE, CESTO_DE_GARRAFAS, DUAS_CAMADAS, ESCADA_DE_PEDRA, escadaDePedra, garrafeirasDoFoco, juntoDeUmBarril, type LoteDaAdega, moduloNoCompletar, MOINHO_DE_MALTE, moinhoPertoDaTina, NICHO_DE_COPOS, novoLote, pesoNaRegua, sorteQueSeRepete } from './lote2DaAdega'
+import { BARRIL_MESA, CADEIRA_DE_BARRIL, camadasNaPonta, comSuporteDeFunis, CASAS_DA_ESCADA_E_DO_MOINHO, CAVALETE_DE_FRENTE, CESTO_DE_GARRAFAS, DUAS_CAMADAS, ESCADA_DE_PEDRA, escadaDePedra, garrafeirasDoFoco, juntoDeUmBarril, type LoteDaAdega, moduloNoCompletar, MOINHO_DE_MALTE, moinhoPertoDaTina, NICHO_DE_COPOS, novoLote, pesoNaRegua, sorteQueSeRepete } from './lote2DaAdega'
 import { alvoDaQuantidade } from './quantidade'
 import type { PontoLocal } from './salao'
 import { chegaNoMundo, semChegadaNoMundo } from './salaNoMundo'
@@ -205,8 +205,16 @@ export function arrumarAdega(grade: GradeDaSala, variante: VarianteDoInterior, o
   const pedido: PedidoDaAdega = { grade, variante, o, op, reservada, daPorta, largura: t.largura, altura: t.altura, casas, alvo, piso, teto, aceita }
   // A sorte do lote só corre com a imagem ligada: desligada, a adega de antes sai igual byte a byte.
   if (op.objetosDeImagem === false) return pelasArrumacoes(pedido, sorte, false)?.arranjo ?? null
-  // A PEÇA PRINCIPAL e a régua (3ª volta, como no banheiro): a adega com a imagem que não fecha na 1ª arrumação é refeita
-  // como antes dela, com a mesma sorte do começo; vale a que fecha na arrumação mais cedo (empate: a da imagem).
+  // L-13 (polimento B): o suporte de funis entra na adega escolhida.
+  const feita = comImagemOuDeAntes(pedido, sorte)
+  return feita === null ? null : { ...feita, pecas: comSuporteDeFunis(grade, feita.pecas, feita.arrumacao) }
+}
+
+/**
+ * A PEÇA PRINCIPAL e a régua (3ª volta, como no banheiro): a adega com a imagem que não fecha na 1ª arrumação é refeita
+ * como antes dela, com a mesma sorte do começo; vale a que fecha na arrumação mais cedo (empate: a da imagem).
+ */
+function comImagemOuDeAntes(pedido: PedidoDaAdega, sorte: () => number): Arranjo | null {
   const sorteDeNovo = sorteQueSeRepete(sorte)
   const com = pelasArrumacoes(pedido, sorteDeNovo.gravar, true)
   if (com !== null && com.fechou && com.indice === 0) return com.arranjo

@@ -1,8 +1,9 @@
 import type { TipoMobilia } from '../../types/map'
-import { ehMovelDeCimaDaMesa, ehMovelDoChao } from '../../lib/doMobilia/catalogo'
+import { ehMovelDeCimaDaMesa, ehMovelDoChao, tamanhoPadrao } from '../../lib/doMobilia/catalogo'
 import { FOLGA_DO_CANTO, porExato, type Ret, sobrepoe } from './baseDaSala'
-import type { Colocada } from './colocacao'
-import { type Lado, LADOS } from './gradeDaSala'
+import type { Colocada, PecaPosta } from './colocacao'
+import { type GradeDaSala, type Lado, LADOS } from './gradeDaSala'
+import { conferirNoMundo } from './naFace'
 import { passagemLivre } from './grupoDoQuarto'
 import { type Adega, desfazerTodas, fileira, medidaDe, naParedeEm, pontasDaParede } from './pecasDaAdega'
 import { COLA, colarAoLado, distanciaEntreRets, encostar, type Posta } from './pecasDoBanheiro'
@@ -224,4 +225,23 @@ export function sorteQueSeRepete(sorte: () => number): { readonly gravar: () => 
     return v ?? gravar()
   }
   return { gravar, repetir }
+}
+
+/** L-13 (polimento B): o suporte de funis do teto e as mesas de provar da cave que o levam. */
+const SUPORTE_DE_FUNIS: TipoMobilia = 'suporteDeFunis'
+const MESAS_DO_SUPORTE: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['barrilMesa', 'mesa', 'mesaRedonda', 'mesaRedondaDeSeis'])
+
+/**
+ * L-13 (polimento B): na C, o suporte de funis pendurado sobre a mesa de provar (o meio no meio dela, o mesmo giro), logo
+ * depois dela na lista, se a conferência no mundo (paredes, arco, contorno; nada por baixo conta) o deixa onde está.
+ * Quem chama põe isto na adega escolhida: não muda a arrumação nem a régua.
+ */
+export function comSuporteDeFunis(g: GradeDaSala, pecas: readonly PecaPosta[], arrumacao: string | undefined): PecaPosta[] {
+  const mesa = arrumacao === 'caveRica' ? pecas.find((p) => MESAS_DO_SUPORTE.has(p.tipo)) : undefined
+  if (mesa === undefined) return [...pecas]
+  const t = tamanhoPadrao(SUPORTE_DE_FUNIS, 'frente', g.lado)
+  const suporte: PecaPosta = { peca: 'funis', tipo: SUPORTE_DE_FUNIS, x: mesa.x, y: mesa.y, giro: mesa.giro, largura: t.width, altura: t.height }
+  const conferido = conferirNoMundo(g, [suporte], [false], []).pecas[0]
+  if (conferido === undefined || conferido.x !== suporte.x || conferido.y !== suporte.y) return [...pecas]
+  return pecas.flatMap((p) => (p === mesa ? [p, suporte] : [p]))
 }

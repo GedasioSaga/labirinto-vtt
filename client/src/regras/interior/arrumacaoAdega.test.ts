@@ -64,7 +64,7 @@ const MESAS: ReadonlySet<string> = new Set(['barrilMesa', 'mesa', 'mesaRedonda',
 const ASSENTOS: ReadonlySet<string> = new Set(['cadeiraDeBarril', 'banqueta', 'bancoCorrido', 'cadeira', 'cadeiraRemendada'])
 const DO_CHAO: ReadonlySet<string> = new Set(['cestoDeGarrafas', 'barril', 'caixa', 'pilhaDeCaixas', 'sacosDeGrao', 'anforasDeBarro', 'cestoDeVime', 'paletesDeMadeira', 'barrilDePeixe', 'bau', 'tinaDeMadeira', 'lagarDeUva', 'geladeira'])
 /** O que é de adega (adega.md §3 e §5, o que já existe, e as peças das variantes D1 a D3); o resto é de sala ou de cozinha. */
-const DA_ADEGA: ReadonlySet<string> = new Set([...DEITADOS, ...GARRAFEIRAS, ...ESCADAS, ...MESAS, ...ASSENTOS, ...DO_CHAO, 'alcapao', 'lampiao', 'tochaDeParede', 'velaNoPires', 'caldeirao', 'moDePedra', 'nichoDeCopos', 'moinhoDeMalte'])
+const DA_ADEGA: ReadonlySet<string> = new Set([...DEITADOS, ...GARRAFEIRAS, ...ESCADAS, ...MESAS, ...ASSENTOS, ...DO_CHAO, 'alcapao', 'lampiao', 'tochaDeParede', 'velaNoPires', 'caldeirao', 'moDePedra', 'nichoDeCopos', 'moinhoDeMalte', 'suporteDeFunis'])
 
 /** A-1: a cabeça de trás do barril na parede; A-6: a do tonel. */
 const COSTAS_DO_BARRIL = 0.3
@@ -511,7 +511,8 @@ const ONDE_DA_IMAGEM: Readonly<Record<string, readonly string[]>> = {
   moinhoDeMalte: ['caveRica'],
   garrafeiraDupla: [],
   prensaDeVara: [],
-  suporteDeFunis: [],
+  // Polimento B (L-13): o suporte de funis saiu do FORA; o lugar e a frequência no 6º `it`.
+  suporteDeFunis: ['caveRica'],
 }
 const DE_IMAGEM: ReadonlySet<string> = new Set(Object.keys(ONDE_DA_IMAGEM))
 /** O que o objeto de imagem troca: o cavalete de lado do porão (L-1), a garrafeira de 3 casas e a cadeira da D (L-2, L-5). */
