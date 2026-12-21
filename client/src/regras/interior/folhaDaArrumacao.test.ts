@@ -154,8 +154,8 @@ const LINHAS_DA_OFICINA: readonly Linha[] = [
   { titulo: 'D GARAGEM - MODERNO MEDIO (F6)', epoca: 'moderno', padrao: 'medio', variante: 'oficinaMecanica' },
 ]
 const CARROS_DA_FOLHA = new Set(['carroModerno', 'carroAntigo'])
-const DEITADOS_DA_FOLHA = new Set(['barrisDeitados', 'barrilNoCavalete', 'tonelDeAdega'])
-const GARRAFEIRAS_DA_FOLHA = new Set(['prateleiraDeGarrafas', 'prateleiraDePotes', 'prateleiraDeDeposito', 'ganchoComCarne'])
+const DEITADOS_DA_FOLHA = new Set(['barrisDeitados', 'barrilNoCavalete', 'tonelDeAdega', 'barrilNoCavaleteNS', 'barrisEmDuasCamadas'])
+const GARRAFEIRAS_DA_FOLHA = new Set(['prateleiraDeGarrafas', 'prateleiraDePotes', 'prateleiraDeDeposito', 'ganchoComCarne', 'garrafeira', 'garrafeiraB', 'garrafeiraC'])
 const PRATELEIRAS_DA_FOLHA = /prateleira|estante|suporteDeArmas|panoplia|armarioDeFerro|geladeira|expositor|vitrine/
 const LOJISTAS_DA_FOLHA = new Set(['banqueta', 'cadeiraGiratoria'])
 // Os objetos de imagem do banheiro (3ª volta, 20/12/2026) na cor do papel deles; as bacias, o mictório e o aquecedor com cor própria.
@@ -223,11 +223,17 @@ function corDoBanheiro(p: PecaPosta): Cor {
   return cor(p)
 }
 
-/** A cor na adega: o barril deitado, a garrafeira e a escada se destacam; o resto como nas outras folhas. */
+/**
+ * A cor na adega: o barril deitado, a garrafeira e a escada se destacam; o resto como nas outras folhas. Desde a 3ª volta
+ * (21/12/2026): o cavalete de frente e as 2 camadas em laranja, como o barril; os módulos A, B e C da garrafeira em azul;
+ * a escada de pedra em roxo, como a de mão; o nicho de copos e o cesto de garrafas em magenta; o moinho em vermelho-escuro.
+ */
 function corDaAdega(p: PecaPosta): Cor {
   if (DEITADOS_DA_FOLHA.has(p.tipo)) return [232, 135, 50]
   if (GARRAFEIRAS_DA_FOLHA.has(p.tipo)) return [60, 110, 200]
-  if (p.tipo === 'escadaDeMao') return [150, 90, 175]
+  if (p.tipo === 'escadaDeMao' || p.tipo === 'escadaDePedra') return [150, 90, 175]
+  if (p.tipo === 'nichoDeCopos' || p.tipo === 'cestoDeGarrafas') return [200, 60, 160]
+  if (p.tipo === 'moinhoDeMalte') return [140, 40, 40]
   return cor(p)
 }
 
@@ -489,7 +495,7 @@ it.skipIf(typeof PEDIDO_DA_ADEGA !== 'string')('grava a folha do diagnóstico da
   const largura = SALAS_DA_ADEGA.reduce((s, [w]) => s + larguraDaColuna(w), 0) + MARGEM
   const alturaDaLinha = TITULO + 8 * PX + LEGENDA + MARGEM
   const t = novaTela(largura, LINHAS_DA_ADEGA.length * alturaDaLinha + 2 * MARGEM + 20, FUNDO)
-  escrever(t, `ADEGA SEMENTE ${SEMENTE} - PORTA VERMELHA - BARRIL DEITADO LARANJA - GARRAFEIRA AZUL - ESCADA ROXA - TRACO PRETO = COSTAS`, MARGEM, MARGEM, 2, TEXTO)
+  escrever(t, `ADEGA SEMENTE ${SEMENTE} - PORTA VERMELHA - BARRIL DEITADO LARANJA - GARRAFEIRA AZUL - ESCADA ROXA - NICHO E CESTO MAGENTA - MOINHO VERMELHO-ESCURO - TRACO PRETO = COSTAS`, MARGEM, MARGEM, 2, TEXTO)
   LINHAS_DA_ADEGA.forEach((l, i) => {
     const oy = 2 * MARGEM + 20 + i * alturaDaLinha
     escrever(t, l.titulo, MARGEM, oy, 2, TEXTO)
