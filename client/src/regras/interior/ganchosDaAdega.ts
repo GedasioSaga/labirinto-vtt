@@ -82,8 +82,11 @@ export interface GanchoDaAdega {
 }
 
 /**
- * Os 17 objetos do estúdio (`~/jogos/texturas-labirinto/exportado/adega-lote1` e `-lote2`, rascunhos que o dono ainda não
- * aprovou). NENHUM entra no mapa nem no catálogo: quando entrar, a arrumação o põe no lugar que já está aqui.
+ * Os 17 objetos do estúdio (`~/jogos/texturas-labirinto/exportado/adega-lote1` e `-lote2`), como a pesquisa os pediu. Desde
+ * a 3ª volta (21/12/2026), 11 deles entram pelo `lote2DaAdega.ts`, pelas regras L-1 a L-9 do `adega.md` ("Lote 1 e 2"),
+ * que resolvem as divergências desta lista: a garrafeira só na D, o barril-mesa também na B, a cadeira de barril só na D,
+ * a escada de pedra só na C. Ficam de fora a garrafeira dupla e a prensa de vara (L-10, L-11: não cabem com a mesa e o
+ * tonel), o suporte de funis (L-12: o catálogo o marca de chão) e as estantes de ânforas (fora do catálogo).
  */
 export const GANCHOS_DA_ADEGA: readonly GanchoDaAdega[] = [
   { codigo: 'AF1', id: 'garrafeira', objeto: 'Garrafeira de garrafas deitadas (A)', medida: [1.5, 0.5], lugar: 'garrafeira', arrumacoes: ['garrafas', 'caveRica'], regra: 'A-11: de costas na parede, módulos emendados' },

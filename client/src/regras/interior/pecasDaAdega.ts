@@ -88,6 +88,11 @@ export interface PedidoDaFileira extends NaParedeDaAdega {
   readonly quantas: number
   /** Ainda cabe mais uma peça (o alvo e o teto da régua). */
   readonly cabe: () => boolean
+  /**
+   * Os tipos da `k`-ésima peça posta, na ordem, com a mesma pegada de `tipo` (3ª volta, `lote2DaAdega.ts`: as 2 camadas
+   * na ponta do fundo da fileira, senão o barril deitado; os módulos A-B-C da garrafeira); ausente = só `tipo`.
+   */
+  readonly tipoDa?: (k: number) => readonly TipoMobilia[]
 }
 
 /**
@@ -101,7 +106,8 @@ export function fileira(a: ComPortas, peca: string, tipo: TipoMobilia, lado: Lad
   const out: Posta[] = []
   let ao = o.de === -1 ? f0 + FOLGA_DO_CANTO + comprido / 2 : f1 - FOLGA_DO_CANTO - comprido / 2
   while (out.length < o.quantas && o.cabe() && ao - comprido / 2 >= f0 - LONGE && ao + comprido / 2 <= f1 + LONGE) {
-    const posta = naParedeEm(a, peca, tipo, lado, ao, o)
+    let posta: Posta | null = null
+    for (const t of o.tipoDa?.(out.length) ?? [tipo]) if (posta === null) posta = naParedeEm(a, peca, t, lado, ao, o)
     if (posta === null) ao += sentido * PASSO
     else {
       out.push(posta)

@@ -11,6 +11,7 @@ import { idDaPeca, portasDoQuarto } from './grupoDoQuarto'
 import type { ArrumacaoDaAdega, VarianteDoInterior } from './modelos'
 import { type Adega, ateAlguma, desfazerTodas, fileira, marcar, mesaDeProvar, monteNoCanto, naParedeEm, PARES_DOS_ASSENTOS, pontasDaParede, voltarA } from './pecasDaAdega'
 import { COLA, colarAoLado, encostar, type Posta } from './pecasDoBanheiro'
+import { BARRIL_MESA, CADEIRA_DE_BARRIL, camadasNaPonta, CASAS_DA_ESCADA_E_DO_MOINHO, CAVALETE_DE_FRENTE, CESTO_DE_GARRAFAS, DUAS_CAMADAS, ESCADA_DE_PEDRA, escadaDePedra, garrafeirasDoFoco, juntoDeUmBarril, type LoteDaAdega, moduloNoCompletar, MOINHO_DE_MALTE, moinhoPertoDaTina, NICHO_DE_COPOS, novoLote, pesoNaRegua, sorteQueSeRepete } from './lote2DaAdega'
 import { alvoDaQuantidade } from './quantidade'
 import type { PontoLocal } from './salao'
 import { chegaNoMundo, semChegadaNoMundo } from './salaNoMundo'
@@ -95,7 +96,7 @@ const TINA: TipoMobilia = 'tinaDeMadeira'
 const CESTO: TipoMobilia = 'cestoDeVime'
 const APARADOR: TipoMobilia = 'aparador'
 const BARRIL: TipoMobilia = 'barril'
-const DEITADOS: ReadonlySet<TipoMobilia> = new Set([CAVALETE, FILEIRA, TONEL])
+const DEITADOS: ReadonlySet<TipoMobilia> = new Set([CAVALETE, FILEIRA, TONEL, CAVALETE_DE_FRENTE, DUAS_CAMADAS])
 /** A-1 e A-11: o que se usa pela frente (a torneira, a garrafa, o pote, a carne) pede a boca livre. */
 const DE_BOCA_LIVRE: ReadonlySet<TipoMobilia> = new Set([FILEIRA, GARRAFEIRA, APARADOR, 'prateleiraDePotes', 'prateleiraDeDeposito', 'ganchoComCarne'])
 /** A prateleira de potes de cada época, quando a variante não diz a dela. */
@@ -173,6 +174,8 @@ interface BaseDaAdega {
   readonly pe: number
   readonly volta: number
   readonly op: OpcoesDaAdega
+  /** Os objetos de imagem (3ª volta, `lote2DaAdega.ts`); `false` = a adega de antes. */
+  readonly imagem: boolean
 }
 
 /** A melhor tentativa até aqui (começa vazia; tipada para o `tsc` não a estreitar a `never`). */
@@ -199,13 +202,56 @@ export function arrumarAdega(grade: GradeDaSala, variante: VarianteDoInterior, o
   const teto = Math.min(o.teto, Math.floor((d.teto * casas) / 100 + 1e-9))
   const piso = Math.min(teto, Math.ceil((d.piso * casas) / 100 - 1e-9))
   const alvo = alvoDaQuantidade({ piso, alvo: Math.max(piso, Math.min(teto, Math.round((alvoPedido * casas) / 100))), teto }, o.quantidade)
-  for (const arrumacao of arrumacoesDaAdega(o.epoca, o.padrao, aceita)) {
+  const pedido: PedidoDaAdega = { grade, variante, o, op, reservada, daPorta, largura: t.largura, altura: t.altura, casas, alvo, piso, teto, aceita }
+  // A sorte do lote só corre com a imagem ligada: desligada, a adega de antes sai igual byte a byte.
+  if (op.objetosDeImagem === false) return pelasArrumacoes(pedido, sorte, false)?.arranjo ?? null
+  // A PEÇA PRINCIPAL e a régua (3ª volta, como no banheiro): a adega com a imagem que não fecha na 1ª arrumação é refeita
+  // como antes dela, com a mesma sorte do começo; vale a que fecha na arrumação mais cedo (empate: a da imagem).
+  const sorteDeNovo = sorteQueSeRepete(sorte)
+  const com = pelasArrumacoes(pedido, sorteDeNovo.gravar, true)
+  if (com !== null && com.fechou && com.indice === 0) return com.arranjo
+  const sem = pelasArrumacoes(pedido, sorteDeNovo.repetir, false)
+  if (com === null) return sem?.arranjo ?? null
+  if (sem === null) return com.arranjo
+  if (com.fechou !== sem.fechou) return com.fechou ? com.arranjo : sem.arranjo
+  return sem.indice < com.indice ? sem.arranjo : com.arranjo
+}
+
+/** O que não muda entre a adega com a imagem e a de antes. */
+interface PedidoDaAdega {
+  readonly grade: GradeDaSala
+  readonly variante: VarianteDoInterior
+  readonly o: OpcoesDaArrumacaoDaAdega
+  readonly op: OpcoesDaAdega
+  readonly reservada: Uint8Array
+  readonly daPorta: Lado | undefined
+  readonly largura: number
+  readonly altura: number
+  readonly casas: number
+  readonly alvo: number
+  readonly piso: number
+  readonly teto: number
+  readonly aceita: readonly ArrumacaoDaAdega[]
+}
+
+/** A adega feita: o arranjo, a arrumação (o índice na ordem) e se fechou a nota boa (o foco e a régua). */
+interface Feita {
+  readonly arranjo: Arranjo
+  readonly indice: number
+  readonly fechou: boolean
+}
+
+/** As arrumações na ordem; a primeira que fecha ganha, senão a melhor da primeira que dá alguma. */
+function pelasArrumacoes(p: PedidoDaAdega, sorte: () => number, imagem: boolean): Feita | null {
+  const { o, op } = p
+  const arrumacoes = arrumacoesDaAdega(o.epoca, o.padrao, p.aceita)
+  for (let indice = 0; indice < arrumacoes.length; indice += 1) {
     const base: BaseDaAdega = {
-      grade, variante, arrumacao, reservada, alem: 1, sorte, epoca: o.epoca, padrao: o.padrao, casas, alvo, piso, teto, op,
+      grade: p.grade, variante: p.variante, arrumacao: arrumacoes[indice], reservada: p.reservada, alem: 1, sorte, epoca: o.epoca, padrao: o.padrao, casas: p.casas, alvo: p.alvo, piso: p.piso, teto: p.teto, op, imagem,
       boca: naFaixa(BOCA_DO_BARRIL, op.boca), corredor: naFaixa(CORREDOR_DA_FILEIRA, op.corredor), pe: naFaixa(PE_DA_ESCADA, op.pe), volta: naFaixa(VOLTA_DA_MESA, op.volta),
     }
-    const fundos = fundosDa(base, daPorta, t.largura, t.altura)
-    const oposto = daPorta === undefined ? undefined : OPOSTO[daPorta]
+    const fundos = fundosDa(base, p.daPorta, p.largura, p.altura)
+    const oposto = p.daPorta === undefined ? undefined : OPOSTO[p.daPorta]
     const bom = NOTA_DO_FOCO + NOTA_DA_REGUA
     let melhor = nenhumaAinda()
     // A 2ª rodada, só quando nenhum fundo fechou: só o arco da porta, e a pegada pode passar da face para a casa da faixa.
@@ -217,9 +263,9 @@ export function arrumarAdega(grade: GradeDaSala, variante: VarianteDoInterior, o
         const nota = feito.nota + (fundo === oposto && feito.nota >= bom ? NOTA_DO_OPOSTO : 0)
         if (melhor === null || nota > melhor.nota) melhor = { nota, arranjo: feito.arranjo }
       }
-      if (melhor !== null && melhor.nota >= bom) return melhor.arranjo
+      if (melhor !== null && melhor.nota >= bom) return { arranjo: melhor.arranjo, indice, fechou: true }
     }
-    if (melhor !== null) return melhor.arranjo
+    if (melhor !== null) return { arranjo: melhor.arranjo, indice, fechou: false }
   }
   return null
 }
@@ -248,7 +294,7 @@ function noFundo(b: BaseDaAdega, fundo: Lado): { nota: number; arranjo: Arranjo 
 const chave = (p: { readonly peca: string; readonly tipo: TipoMobilia }): string => `${p.peca}|${p.tipo}`
 /** O id da peça da variante com o tipo; senão, `senao`. */
 const idDo = (b: BaseDaAdega, tipo: TipoMobilia, senao: string): string => idDaPeca(b.variante, tipo, senao)
-const postas = (a: Adega): number => a.s.e.colocadas.filter((c) => contaNaRegua(c.tipo)).length
+const postas = (a: Adega): number => a.s.e.colocadas.reduce((n, c) => n + pesoNaRegua(c.tipo), 0)
 const cabeMais = (a: Adega): boolean => postas(a) < Math.min(a.alvo, a.teto)
 
 function tentarNoFundo(b: BaseDaAdega, fundo: Lado, fora: ReadonlySet<string>): { nota: number; arranjo: Arranjo | null; lugares: readonly string[] } {
@@ -283,9 +329,10 @@ function tentarNoFundo(b: BaseDaAdega, fundo: Lado, fora: ReadonlySet<string>): 
       return f.recusadas.length === 0 && semChegadaNoMundo(b.grade, f.pecas) === 0
     },
   }
-  const foco = b.arrumacao === 'porao' ? porao(a, b) : b.arrumacao === 'fileiras' ? fileiras(a, b) : b.arrumacao === 'caveRica' ? caveRica(a, b) : garrafas(a, b)
+  const l = novoLote()
+  const foco = b.arrumacao === 'porao' ? porao(a, b, l) : b.arrumacao === 'fileiras' ? fileiras(a, b, l) : b.arrumacao === 'caveRica' ? caveRica(a, b, l) : garrafas(a, b, l)
   if (foco === null) return { nota: -1, arranjo: null, lugares: [...a.lugaresFirmes] }
-  completar(a, b)
+  completar(a, b, l)
   if (b.arrumacao === 'fileiras') mesaDaFileira(a, b)
   // O foco não sai (nem na conferência no mundo, nem para abrir a chegada): sem ele, troca de lugar.
   const firmes = new Set(foco.map(chave))
@@ -295,7 +342,7 @@ function tentarNoFundo(b: BaseDaAdega, fundo: Lado, fora: ReadonlySet<string>): 
   if (final.recusadas.some(firme)) return falhou
   const pecas = chegaNoMundo(b.grade, final.pecas, firme)
   if (pecas === null || !pecas.some((p) => p.peca === b.variante.principal)) return falhou
-  const n = pecas.filter((p) => contaNaRegua(p.tipo)).length
+  const n = pecas.reduce((soma, p) => soma + pesoNaRegua(p.tipo), 0)
   // Acima do teto, a adega fica cheia demais (§6): este fundo não serve.
   if (n > b.teto) return { nota: -1, arranjo: null, lugares: [] }
   const nota = NOTA_DO_FOCO + (n >= b.piso ? 2 : 0) + (n <= b.teto ? 1 : 0) + n / 100
@@ -368,7 +415,7 @@ const PAREDES_DO_FOCO: readonly Lado[] = ['norte', 'oeste', 'leste', 'sul']
  * A: os barris deitados no cavalete, 2 ou 3, colados numa parede, a cabeça de trás nela (A-1: o do catálogo está de lado
  * no desenho e vai girado); na variante cuja principal é a fileira (a D1), os `barrisDeitados`. Firmes.
  */
-function barrisDoPorao(a: Adega, b: BaseDaAdega): Colocada[] | null {
+function barrisDoPorao(a: Adega, b: BaseDaAdega): Posta[] | null {
   const principal = b.variante.pecas.find((p) => p.id === b.variante.principal)
   const deFileira = principal?.candidatos.some((c) => c.tipo === FILEIRA) === true
   // Sem lugar para os barris no cavalete (o porão de 4x3 com 2 portas: a faixa delas corta as paredes compridas), a peça
@@ -389,14 +436,17 @@ function barrisDoPorao(a: Adega, b: BaseDaAdega): Colocada[] | null {
       ]
   const lugares = PAREDES_DO_FOCO.flatMap((lado) => [-1, 1].map((de) => ({ lado, de: de === -1 ? -1 : 1, nota: longeDaPorta(a)(lado, pontasDaParede(a, lado)[de === -1 ? 0 : 1]) + a.s.sorte() * 0.3 })))
   lugares.sort((p, q) => q.nota - p.nota)
-  for (const { tipo, quantas, minimo } of jeitos) {
-    const id = deFileira ? b.variante.principal : idDo(b, tipo, 'barris')
+  for (const jeito of jeitos) {
+    const { quantas, minimo } = jeito
+    const id = deFileira ? b.variante.principal : idDo(b, jeito.tipo, 'barris')
+    // L-1: o cavalete de frente no lugar do de lado (o eixo já é norte-sul no desenho: as costas na parede), com o id dele.
+    const tipo = b.imagem && jeito.tipo === CAVALETE ? CAVALETE_DE_FRENTE : jeito.tipo
     for (const { lado, de } of lugares) {
       // O eixo do barril perpendicular à parede: as costas do desenho a um quarto de volta dela (uma cabeça na parede, a
       // outra, a da torneira, para a adega; o teste confere as duas pontas).
       const costas = tipo === CAVALETE ? LADOS[(LADOS.indexOf(OPOSTO[lado]) + 3) % 4] : lado
       const linha = fileira(a, id, tipo, lado, { de: de === -1 ? -1 : 1, quantas, frente: b.boca, costas, cabe: () => true })
-      if (linha.length >= minimo) return linha.map((p) => p.col)
+      if (linha.length >= minimo) return linha
       desfazerTodas(
         a,
         linha.map((p) => p.col),
@@ -407,7 +457,7 @@ function barrisDoPorao(a: Adega, b: BaseDaAdega): Colocada[] | null {
 }
 
 /** A: o porão pobre. */
-function porao(a: Adega, b: BaseDaAdega): Colocada[] | null {
+function porao(a: Adega, b: BaseDaAdega, l: LoteDaAdega): Colocada[] | null {
   const foco: Colocada[] = []
   // A-15: a prateleira de potes (a principal da despensa e do porão de raízes é firme).
   const prateleira = (): boolean => {
@@ -431,8 +481,12 @@ function porao(a: Adega, b: BaseDaAdega): Colocada[] | null {
     if (prateleiraPrimeiro && !prateleira()) continue
     const barris = barrisDoPorao(a, b)
     if (barris === null) continue
-    foco.push(...barris)
+    foco.push(...barris.map((p) => p.col))
+    // L-7: o nicho de copos colado ao lado de um barril (peça de parede: fora da régua), logo depois deles (medido: depois
+    // da prateleira, o porão de 4x3 o tinha em 117 de 1.200).
+    if (b.imagem) juntoDeUmBarril(a, idDo(b, NICHO_DE_COPOS, 'nicho'), NICHO_DE_COPOS, barris)
     if (prateleiraPrimeiro || prateleira() || !daPrincipal) {
+      l.barris.push(...barris)
       feito = true
       break
     }
@@ -464,7 +518,7 @@ function noMeioDoFundo(a: Adega, peca: string, tipo: TipoMobilia, frente: number
 }
 
 /** B: a adega de fileiras. */
-function fileiras(a: Adega, b: BaseDaAdega): Colocada[] | null {
+function fileiras(a: Adega, b: BaseDaAdega, l: LoteDaAdega): Colocada[] | null {
   // A-9: no fundo, uma estante ou o tonel; a estante rasa primeiro. O tonel, com 3 casas de fundo no meio do fundo,
   // tranca a frente do primeiro barril de cada fileira na conta a pé (a de 8x7 com 2 portas ficava 1 peça abaixo do
   // piso); ele é a cara da cave rica (C).
@@ -472,9 +526,18 @@ function fileiras(a: Adega, b: BaseDaAdega): Colocada[] | null {
   for (const tipo of doFundo) if (noMeioDoFundo(a, idDo(b, tipo, 'fundo'), tipo, tipo === TONEL ? b.boca : b.corredor, false) !== null) break
   // A-1 a A-3: uma fileira em cada lateral, do fundo para a porta, com o corredor livre na frente.
   const id = idDo(b, FILEIRA, 'barris')
-  const barris: Colocada[] = []
-  for (const lado of laterais(a)) barris.push(...fileira(a, id, FILEIRA, lado, { de: -1, quantas: SEM_LIMITE, frente: b.corredor, cabe: () => cabeMais(a) }).map((p) => p.col))
-  return barris.length >= 2 ? barris : null
+  // L-3: a 1ª fileira com as 2 camadas na ponta do fundo.
+  laterais(a).forEach((lado, k) => l.barris.push(...fileira(a, id, FILEIRA, lado, { de: -1, quantas: SEM_LIMITE, frente: b.corredor, cabe: () => cabeMais(a), ...(b.imagem && k === 0 ? { tipoDa: camadasNaPonta(FILEIRA) } : {}) })))
+  if (l.barris.length < 2) return null
+  // L-7 e L-6: o nicho e o cesto colados ao lado de um barril da fileira.
+  if (b.imagem) miudosDoLote(a, b, l, true)
+  return l.barris.map((p) => p.col)
+}
+
+/** L-6 e L-7: o nicho (`comNicho`; fora da régua) e o cesto de garrafas (até o teto) colados ao lado de um barril deitado. */
+function miudosDoLote(a: Adega, b: BaseDaAdega, l: LoteDaAdega, comNicho: boolean): void {
+  if (comNicho) juntoDeUmBarril(a, idDo(b, NICHO_DE_COPOS, 'nicho'), NICHO_DE_COPOS, l.barris)
+  if (postas(a) + 1 <= a.teto) juntoDeUmBarril(a, idDo(b, CESTO_DE_GARRAFAS, 'cesto'), CESTO_DE_GARRAFAS, l.barris)
 }
 
 /**
@@ -492,7 +555,7 @@ function mesaDaFileira(a: Adega, b: BaseDaAdega): void {
   for (const comAssentos of comBancos ? [true, false] : [false]) {
     const posta = mesaDeProvar(a, {
       peca: idDo(b, MESA_DA_FILEIRA, 'mesa'),
-      tipos: [MESA_DA_FILEIRA],
+      tipos: b.imagem ? [BARRIL_MESA, MESA_DA_FILEIRA] : [MESA_DA_FILEIRA],
       assento: { peca: idDo(b, assento, 'assentos'), tipo: assento },
       comAssentos,
       pares: PARES_DOS_ASSENTOS,
@@ -514,8 +577,30 @@ function centrosDaMesa(a: Adega, primeiros: readonly PontoLocal[], perto: PontoL
 }
 
 /** C: a cave abobadada rica. */
-function caveRica(a: Adega, b: BaseDaAdega): Colocada[] | null {
-  // A-6: o tonel grande de costas no meio do fundo, de frente para quem entra.
+function caveRica(a: Adega, b: BaseDaAdega, l: LoteDaAdega): Colocada[] | null {
+  const foco = tonelEMesa(a, b)
+  if (foco === null) return null
+  // L-8: na cave grande, a escada de pedra numa lateral, com o alto no canto e o pé livre, antes das fileiras (o lado dela
+  // fica mais curto). Medido (21/12/2026): posta ANTES do tonel, a volta da mesa diante dele não cabia ao lado dela e a
+  // cave caía na de antes (o barril-mesa de 382 para 263 de 400 caves); na de 5 casas de fundo não cabe nunca.
+  const grande = b.imagem && b.casas >= CASAS_DA_ESCADA_E_DO_MOINHO
+  if (grande) escadaDePedra(a, idDo(b, ESCADA, 'escada'), b.pe)
+  // As fileiras dos lados (A-6, A07, F07), com a boca livre; L-3: as 2 camadas na ponta do fundo de cada uma.
+  const id = idDo(b, FILEIRA, 'barris')
+  for (const lado of laterais(a)) l.barris.push(...fileira(a, id, FILEIRA, lado, { de: -1, quantas: SEM_LIMITE, frente: b.boca, cabe: () => cabeMais(a), ...(b.imagem ? { tipoDa: camadasNaPonta(FILEIRA) } : {}) }))
+  // L-6: o cesto de garrafas colado ao lado de um barril.
+  if (b.imagem) miudosDoLote(a, b, l, false)
+  // A-14: a casa de fazer: a tina com o cesto num canto, na cave grande; L-9: o moinho de malte perto dela. Medido
+  // (21/12/2026): a tina e o moinho ANTES das fileiras punham o moinho em 71 de 400 caves (depois, 20), mas a cave caía
+  // mais na de antes (o barril-mesa de 382 para 266, as 2 camadas de 374 para 213): ficou depois.
+  if (b.op.tina !== false && b.casas >= CASAS_DA_TINA)
+    monteNoCanto(a, { pecas: [TINA, CESTO].map((tipo) => ({ peca: idDo(b, tipo, 'tina'), tipo })), frente: FRENTE_SOLTA, nota: longeDaPorta(a), cabe: () => cabeMais(a) })
+  if (grande && postas(a) + 1 <= a.teto) moinhoPertoDaTina(a, idDo(b, MOINHO_DE_MALTE, 'moinho'), TINA)
+  return foco
+}
+
+/** C: o tonel grande de costas no meio do fundo (A-6) e a mesa de provar diante dele (A-7); `null` = sem um dos dois. */
+function tonelEMesa(a: Adega, b: BaseDaAdega): Colocada[] | null {
   const tonel = noMeioDoFundo(a, idDo(b, TONEL, 'tonel'), TONEL, b.boca, false)
   if (tonel === null) return null
   const foco: Colocada[] = [tonel]
@@ -531,26 +616,31 @@ function caveRica(a: Adega, b: BaseDaAdega): Colocada[] | null {
       return out
     }
     const centros = (w: number, h: number): PontoLocal[] => centrosDaMesa(a, diante(w, h), { x: meio, y: r.y2 + MESA_DO_BARRIL + h / 2 })
-    const mesa = mesaDaAdega(a, b, MESAS_DA_CAVE, centros, [...PARES_DOS_ASSENTOS].reverse(), (m) => ateAlguma(a, m, DEITADOS) <= MESA_DO_BARRIL)
+    // L-4: o barril-mesa à frente das mesas (A13), com o id da mesa de antes.
+    const mesas = b.imagem ? [BARRIL_MESA, ...MESAS_DA_CAVE] : MESAS_DA_CAVE
+    const mesa = mesaDaAdega(a, b, mesas, centros, [...PARES_DOS_ASSENTOS].reverse(), (m) => ateAlguma(a, m, DEITADOS) <= MESA_DO_BARRIL, idDo(b, MESAS_DA_CAVE[0], 'prova'))
     if (mesa === null) return null
     foco.push(...mesa)
   }
-  // As fileiras dos lados (A-6, A07, F07), com a boca livre.
-  const id = idDo(b, FILEIRA, 'barris')
-  for (const lado of laterais(a)) fileira(a, id, FILEIRA, lado, { de: -1, quantas: SEM_LIMITE, frente: b.boca, cabe: () => cabeMais(a) })
-  // A-14: a casa de fazer: a tina com o cesto num canto, na cave grande.
-  if (b.op.tina !== false && b.casas >= CASAS_DA_TINA)
-    monteNoCanto(a, { pecas: [TINA, CESTO].map((tipo) => ({ peca: idDo(b, tipo, 'tina'), tipo })), frente: FRENTE_SOLTA, nota: longeDaPorta(a), cabe: () => cabeMais(a) })
   return foco
 }
 
 /** A mesa de provar da variante (a mesa e os assentos dela, A-7); os assentos só se a mesa e eles cabem na régua. */
-function mesaDaAdega(a: Adega, b: BaseDaAdega, tipos: readonly TipoMobilia[], centros: (w: number, h: number) => readonly PontoLocal[], pares: readonly (readonly [Lado, Lado])[], serve: (r: Ret) => boolean): Colocada[] | null {
-  const assento = ASSENTO[b.epoca]
+function mesaDaAdega(
+  a: Adega,
+  b: BaseDaAdega,
+  tipos: readonly TipoMobilia[],
+  centros: (w: number, h: number) => readonly PontoLocal[],
+  pares: readonly (readonly [Lado, Lado])[],
+  serve: (r: Ret) => boolean,
+  peca: string,
+  assento: TipoMobilia = ASSENTO[b.epoca],
+): Colocada[] | null {
+  // O id do assento é o do de antes (o da época): o objeto de imagem toma o lugar dele.
   return mesaDeProvar(a, {
-    peca: idDo(b, tipos[0], 'prova'),
+    peca,
     tipos,
-    assento: { peca: idDo(b, assento, 'assentos'), tipo: assento },
+    assento: { peca: idDo(b, ASSENTO[b.epoca], 'assentos'), tipo: assento },
     comAssentos: postas(a) + PECAS_DA_MESA <= a.teto,
     pares,
     centros,
@@ -560,16 +650,19 @@ function mesaDaAdega(a: Adega, b: BaseDaAdega, tipos: readonly TipoMobilia[], ce
 }
 
 /** D: a adega de garrafas e a sala de provar. */
-function garrafas(a: Adega, b: BaseDaAdega): Colocada[] | null {
-  // A-11: as garrafeiras de costas no fundo e numa lateral (o foco), uma por parede.
+function garrafas(a: Adega, b: BaseDaAdega, l: LoteDaAdega): Colocada[] | null {
+  // A-11: as garrafeiras de costas no fundo e numa lateral (o foco), uma por parede; L-2: os módulos A, B e C, até 2 por parede.
   const id = idDo(b, GARRAFEIRA, 'garrafeiras')
   const foco: Colocada[] = []
-  for (const lado of ['norte', ...laterais(a)] satisfies Lado[]) {
+  if (b.imagem) l.modulos.push(...garrafeirasDoFoco(a, id, ['norte', ...laterais(a)], GARRAFEIRAS_DO_FOCO, b.boca))
+  for (const lado of b.imagem ? [] : (['norte', ...laterais(a)] satisfies Lado[])) {
     if (foco.length >= GARRAFEIRAS_DO_FOCO) break
     const de = a.s.sorte() < 0.5 ? -1 : 1
     foco.push(...fileira(a, id, GARRAFEIRA, lado, { de, quantas: 1, frente: b.boca, cabe: () => true }).map((p) => p.col))
   }
-  if (foco.length < GARRAFEIRAS_DO_FOCO) return null
+  foco.push(...l.modulos.map((p) => p.col))
+  const paredes = b.imagem ? new Set(l.modulos.map((p) => p.lado)).size : foco.length
+  if (paredes < GARRAFEIRAS_DO_FOCO) return null
   // A-7: a mesa de provar no centro (F04), a de seis na sala grande; o centro a até 0,5 do da adega.
   if (b.op.mesa !== false) {
     const L = a.limite
@@ -578,7 +671,8 @@ function garrafas(a: Adega, b: BaseDaAdega): Colocada[] | null {
     for (let dx = -MESA_NO_CENTRO; dx <= MESA_NO_CENTRO + 1e-9; dx += PASSO_DA_MESA)
       for (let dy = -MESA_NO_CENTRO; dy <= MESA_NO_CENTRO + 1e-9; dy += PASSO_DA_MESA) if (Math.hypot(dx, dy) <= MESA_NO_CENTRO + 1e-9) perto.push({ x: centro.x + dx, y: centro.y + dy })
     perto.sort((p, q) => Math.hypot(p.x - centro.x, p.y - centro.y) - Math.hypot(q.x - centro.x, q.y - centro.y))
-    const mesa = mesaDaAdega(a, b, MESAS_DA_SALA_DE_PROVAR, () => perto, PARES_DOS_ASSENTOS, () => true)
+    // L-5: a cadeira de barril no lugar da cadeira (F04).
+    const mesa = mesaDaAdega(a, b, MESAS_DA_SALA_DE_PROVAR, () => perto, PARES_DOS_ASSENTOS, () => true, idDo(b, MESAS_DA_SALA_DE_PROVAR[0], 'prova'), b.imagem ? CADEIRA_DE_BARRIL : ASSENTO[b.epoca])
     if (mesa === null) return null
     foco.push(...mesa)
   }
@@ -588,6 +682,9 @@ function garrafas(a: Adega, b: BaseDaAdega): Colocada[] | null {
   const posta = encostar(a, barris, FILEIRA, { frente: b.boca, firme, nota: longeDaPorta(a) })
   if (posta !== null && firme) foco.push(posta.col)
   if (posta === null && firme) return null
+  // L-6: o cesto de garrafas colado ao lado do barril.
+  if (posta !== null) l.barris.push(posta)
+  if (b.imagem) miudosDoLote(a, b, l, false)
   // O aparador-balcão de costas numa parede (F04) e o monte do canto: o barril em pé e as caixas (A-12).
   if (cabeMais(a)) encostar(a, idDo(b, APARADOR, 'aparador'), APARADOR, { frente: b.boca, nota: longeDaPorta(a) })
   const doMonte: readonly TipoMobilia[] = [BARRIL, 'caixa']
@@ -596,7 +693,7 @@ function garrafas(a: Adega, b: BaseDaAdega): Colocada[] | null {
 }
 
 /** A régua: o que cada arrumação põe de costas nas paredes, longe da porta, até o alvo. */
-function completar(a: Adega, b: BaseDaAdega): void {
+function completar(a: Adega, b: BaseDaAdega, l: LoteDaAdega): void {
   const daArrumacao: Readonly<Record<ArrumacaoDaAdega, readonly TipoMobilia[]>> = {
     porao: [...prateleirasDa(b), ...estoqueDa(b)],
     fileiras: [FILEIRA, BARRIL, ...prateleirasDa(b), 'caixa', CESTO],
@@ -612,7 +709,9 @@ function completar(a: Adega, b: BaseDaAdega): void {
     let pos: Posta | null = null
     for (let k = 0; k < tipos.length && pos === null; k += 1) {
       const tipo = tipos[(k + volta) % tipos.length]
-      pos = encostar(a, idDo(b, tipo, tipo === FILEIRA ? 'barris' : 'estoque'), tipo, { frente: frenteDo(tipo), nota })
+      // L-2: o módulo da garrafeira emendado a um já posto (ou numa parede sem módulo).
+      if (b.imagem && tipo === GARRAFEIRA) pos = moduloNoCompletar(a, idDo(b, tipo, 'estoque'), l.modulos, b.boca, nota)
+      else pos = encostar(a, idDo(b, tipo, tipo === FILEIRA ? 'barris' : 'estoque'), tipo, { frente: frenteDo(tipo), nota })
     }
     if (pos === null) break
     naParede.push(pos)
@@ -620,7 +719,7 @@ function completar(a: Adega, b: BaseDaAdega): void {
   if (postas(a) >= a.piso) return
   // Abaixo do piso (a adega de 2 portas, cuja faixa toma paredes inteiras): a escada de mão num canto, com o pé livre
   // (A-8), e o miúdo amontoado junto do que já está na parede (A-12), até o piso.
-  if (b.op.escada !== false && !a.s.e.colocadas.some((c) => c.tipo === ESCADA)) encostar(a, idDo(b, ESCADA, 'escada'), ESCADA, { frente: b.pe, canto: true })
+  if (b.op.escada !== false && !a.s.e.colocadas.some((c) => c.tipo === ESCADA || c.tipo === ESCADA_DE_PEDRA)) encostar(a, idDo(b, ESCADA, 'escada'), ESCADA, { frente: b.pe, canto: true })
   for (const ref of naParede) {
     for (const tipo of MIUDO) {
       if (postas(a) >= a.piso) return

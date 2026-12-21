@@ -291,12 +291,16 @@ const FOLGA_DO_GIRO = 1
  * parede fina; 8x5: 140; 8x7: 145, todas de 2 portas). A grossa fecha as 83; a causa das outras não foi medida (PALPITE: a
  * 6x4 tem 4 casas de largura, e as 2 fileiras de 1 casa de fundo com a face da parede tocam 4 colunas, que a chegada a pé
  * por casa vê fechadas; nas de 2 portas, o caminho entre elas toma uma parede comprida). A catraca é exata: melhorou, baixe.
+ * 3ª volta (os objetos de imagem, 21/12/2026): a 8x7 de 2 portas foi de 38 a 39. Medido caso a caso, com e sem a imagem,
+ * nas que passaram a um lado: s78, s156 e s180 (medievais médias) têm a fileira só na lateral leste nas duas; sem a
+ * imagem, o completar punha um barril deitado no fundo e outro na parede da porta (giros opostos, contados como 2 lados),
+ * e com ela (a sorte do nicho e do cesto, que não couberam, corre antes) só no fundo. A lateral não perdeu a fileira nelas.
  */
 const UMA_FILEIRA_CONHECIDA: Readonly<Record<string, number>> = {
   '6x4 1 porta medium': 50,
   '6x4 2 portas thin': 80,
   '8x5 2 portas thin': 34,
-  '8x7 2 portas thin': 38,
+  '8x7 2 portas thin': 39,
 }
 
 /** A cara de cada arrumação (adega.md §2): o que não pode faltar nela. */
@@ -536,5 +540,15 @@ const FREQUENCIA_MINIMA: Readonly<Record<string, { readonly tipos: readonly stri
   escada: { tipos: ['escadaDePedra'], em: ['caveRica'], minimo: 0.5, casas: 40 },
   moinho: { tipos: ['moinhoDeMalte'], em: ['caveRica'], minimo: 0.3, casas: 40 },
 }
-/** LIMITE CONHECIDO da 3ª volta (catraca exata; cada um com a medida e a causa). Vazio no vermelho. */
-const FREQUENCIA_CONHECIDA: Readonly<Record<string, number>> = {}
+/**
+ * LIMITE CONHECIDO da 3ª volta (catraca exata, medida em 21/12/2026; vazio no vermelho, ce24b11c8):
+ *   escada de pedra: 159 de 400 caves de 40 casas ou mais (8x5 0 de 200, 8x7 159 de 200). Na 8x5 a cave tem 5 casas de
+ *     fundo: a escada (1,6) não cabe ao lado do tonel (2, no meio) e da volta de 1 da mesa diante dele. O conserto tentado
+ *     (a escada ANTES do tonel, que anda para o lado dela) não a pôs em nenhuma 8x5 e fez a cave cair na de antes (o
+ *     barril-mesa de 382 para 263 de 400): desfeito;
+ *   moinho de malte: 20 de 400 (8x5 0, 8x7 20). O conserto tentado (a tina e o moinho antes das fileiras) o levou a 71,
+ *     mas o barril-mesa caiu de 382 para 266 e as 2 camadas da C de 374 para 213 (a peça principal vale mais): desfeito.
+ *     PALPITE (não medido peça a peça): a tina fica no canto do fundo, entre a boca do tonel e a fileira, e não sobra o
+ *     quadrado de 2x2 livre (1 do moinho e 0,5 de cada lado) a até 1,5 dela e a 0,5 das paredes.
+ */
+const FREQUENCIA_CONHECIDA: Readonly<Record<string, number>> = { escada: 159, moinho: 20 }
