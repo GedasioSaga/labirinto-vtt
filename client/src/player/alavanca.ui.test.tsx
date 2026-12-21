@@ -126,7 +126,13 @@ describe('telas da alavanca', () => {
     act(() => root.render(<FichaDoPino {...painel({ value: null, options: [], onChange: vi.fn(), onPull: vi.fn(), pullBlocked: null })} />))
     expect(lista().disabled).toBe(true)
     expect(container.textContent).toContain('Ponha uma porta ou uma água no mapa para ligar a alavanca.')
-    expect(botoes().map((b) => b.textContent)).not.toContain('Acionar agora')
+    // O "Acionar agora" de "Liga a" (o botão de latão) só aparece com porta ou água ligada.
+    const foraDaLista = botoes().filter((b) => b.closest('.lb-ao-acionar__agora') === null)
+    expect(foraDaLista.map((b) => b.textContent)).not.toContain('Acionar agora')
+    // O de "Ao acionar" (automação, fatia d2, 3387a0678, 20/12/2026) testa a lista de eventos: vazia, ele fica desligado.
+    const daLista = container.querySelector<HTMLButtonElement>('.lb-ao-acionar__agora button')
+    expect(daLista?.textContent).toBe('Acionar agora')
+    expect(daLista?.disabled).toBe(true)
   })
 
   it('painel: a alavanca é um dos tipos do pino', () => {

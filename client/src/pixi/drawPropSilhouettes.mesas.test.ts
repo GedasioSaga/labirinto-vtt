@@ -97,22 +97,13 @@ describe('mesas e a chave de obra do Meio-Termo', () => {
 })
 
 describe('catálogo e menu do Objeto: as três mesas, sem mudar ordem nem id', () => {
-  it('no catálogo, a mesa e logo depois a quadrada e a redonda; no menu, as três abrindo "Sala e quarto"', () => {
+  it('no catálogo, a mesa e logo depois a quadrada e a redonda; no menu, as três abrindo "Mesas e assentos"', () => {
     const i = TIPOS_NO_CATALOGO.indexOf('mesa')
     expect(TIPOS_NO_CATALOGO.slice(i, i + 3)).toEqual(['mesa', 'mesaQuadrada', 'mesaRedonda'])
-    const sala = PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Sala e quarto')
-    // As partes da ficha (10/11/2026): as mesas e os assentos, a cama, os tapetes e a lareira; a cozinha e o banheiro à parte.
-    // A estante de livros e o guarda-roupa (11/11/2026), depois deles o lote 4 dos objetos novos e, no fim, as duas
-    // peças das referências (54bd8f54): a cadeira de espaldar alto e o centro de mesa. Depois, os lotes seguintes,
-    // cada um posto na Sala e quarto de propósito em `gruposDoObjeto.ts` (a lista tinha ficado velha, 29/11/2026): os
-    // móveis pobres e remendados, a mesa com computador, a vela no pires, a cama de trapos, o relógio de pé (L10) e a
-    // pintura.
-    expect(sala?.tipos).toEqual([
-      'mesa', 'cadeira', 'mesaQuadrada', 'mesaRedonda', 'sofa', 'poltrona', 'catre', 'aparador', 'tapete', 'tapeteLongo', 'lareira', 'estanteDeLivros', 'guardaRoupa',
-      'escrivaninha', 'criadoMudo', 'camaDeCasal', 'berco', 'banqueta', 'biombo', 'piano', 'candelabroDeChao',
-      'cadeiraDeEspaldarAlto', 'centroDeMesa',
-      'catreDesarrumado', 'camaDeCaixotes', 'mesaDeCaixote', 'cadeiraRemendada', 'cortinaDePassagem', 'cadeiraDePlastico', 'mesaComComputador', 'velaNoPires',
-      'camaDeTrapos', 'relogioDePe', 'pintura',
-    ])
+    // As categorias novas do painel Objeto (7e2026b2d, 18/12/2026): a "Sala e quarto" foi partida em "Mesas e assentos",
+    // "Sala" e "Quarto". As três mesas abrem "Mesas e assentos", com a cadeira entre a mesa e a quadrada, como antes.
+    // A lista inteira de cada grupo é guardada em `lib/toolVariants.test.ts`; aqui só a ordem das mesas.
+    const mesas = PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Mesas e assentos')
+    expect(mesas?.tipos.slice(0, 4)).toEqual(['mesa', 'cadeira', 'mesaQuadrada', 'mesaRedonda'])
   })
 })

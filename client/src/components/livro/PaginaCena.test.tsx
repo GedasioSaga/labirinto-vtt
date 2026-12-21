@@ -147,9 +147,11 @@ describe('PaginaCena: o resumo de cada ficha fechada', () => {
   })
   afterEach(encerrar)
 
-  it('sem os opcionais a página só tem Chão do mapa e Camadas, com o título da cena', () => {
+  // "Alavancas do mapa" (automação, fatia d2, f1826b46b, 20/12/2026) não é opcional: aparece sempre, fechada, entre o
+  // Chão do mapa e as Camadas ("Nenhuma nesta cena" sem acionável).
+  it('sem os opcionais a página só tem Chão do mapa, Alavancas do mapa e Camadas, com o título da cena', () => {
     pagina(props())
-    expect(titulos()).toEqual(['Chão do mapa', 'Camadas'])
+    expect(titulos()).toEqual(['Chão do mapa', 'Alavancas do mapa', 'Camadas'])
     expect(container.textContent).toContain('Cripta, 30 × 20 casas de 64 px')
   })
 
@@ -192,7 +194,7 @@ describe('PaginaCena: o resumo de cada ficha fechada', () => {
 
   it('Território diz o alerta da cena, em minúscula, e vem antes do Chão do mapa', () => {
     pagina(props({ territorio: territorio('cacada') }))
-    expect(titulos()).toEqual(['Território', 'Chão do mapa', 'Camadas'])
+    expect(titulos()).toEqual(['Território', 'Chão do mapa', 'Alavancas do mapa', 'Camadas'])
     expect(resumo('Território')).toBe('Alerta caçada')
     pagina(props({ territorio: territorio('calmo') }))
     expect(resumo('Território')).toBe('Alerta calmo')
@@ -308,11 +310,11 @@ describe('PaginaCena com o mapa montado: a seta no cabeçalho não empurra a sal
     expect(pontosDaSala()?.[0]).toEqual({ x: 320, y: 320 + GRADE })
   })
 
-  it('foco em "Chão do mapa" (onde o "Ir para Cena" o põe), seta para baixo: o foco vai à ficha seguinte ("Camadas", desde a fatia 6) e a sala fica', () => {
+  it('foco em "Chão do mapa" (onde o "Ir para Cena" o põe), seta para baixo: o foco vai à ficha seguinte ("Alavancas do mapa", desde a fatia d2 da automação) e a sala fica', () => {
     const chao = cabecalho('Chão do mapa')
     act(() => chao.focus())
     teclar(chao, 'ArrowDown')
-    expect(document.activeElement).toBe(cabecalho('Camadas'))
+    expect(document.activeElement).toBe(cabecalho('Alavancas do mapa'))
     expect(empurrao).not.toHaveBeenCalled()
     expect(pontosDaSala()).toEqual(SALA.points)
     expect(useMapStore.getState().past).toHaveLength(0)
@@ -322,8 +324,8 @@ describe('PaginaCena com o mapa montado: a seta no cabeçalho não empurra a sal
     const chao = cabecalho('Chão do mapa')
     act(() => chao.focus())
     teclar(chao, 'ArrowDown', true)
-    expect(document.activeElement).toBe(cabecalho('Camadas'))
-    teclar(cabecalho('Camadas'), 'ArrowUp', true)
+    expect(document.activeElement).toBe(cabecalho('Alavancas do mapa'))
+    teclar(cabecalho('Alavancas do mapa'), 'ArrowUp', true)
     expect(document.activeElement).toBe(chao)
     teclar(chao, 'End')
     expect(document.activeElement).toBe(cabecalho('Camadas'))
