@@ -209,8 +209,12 @@ const COZINHA_COM_O_LOTE_2 = 'f034f1d0'
  * 'd5600359' (sem os espelhos no arranjo, '1065268e' de novo e as outras 7 iguais, por descarte).
  */
 const BANHEIRO_COM_O_LOTE_2 = 'd5600359'
-/** A loja com os objetos de imagem (3ª volta, 21/12/2026, `lote2DaLoja.ts`): de '272d7fc5' para 'd2c04a53'. */
-const LOJA_COM_O_LOTE_2 = 'd2c04a53'
+/**
+ * A loja com os objetos de imagem (3ª volta, 21/12/2026, `lote2DaLoja.ts`): de '272d7fc5' para 'd2c04a53'.
+ * Polimento B (21/12/2026, L-20 a L-22 de `loja.md`: a balança, o fatiador e a vara por cima do balcão): de 'd2c04a53' para
+ * 'c479a006' (sem eles no arranjo, 'd2c04a53' de novo e as outras 7 iguais, por descarte).
+ */
+const LOJA_COM_O_LOTE_2 = 'c479a006'
 /**
  * A adega com os objetos de imagem (3ª volta, 21/12/2026, `lote2DaAdega.ts`): de '76ccb1c9' para '4e2f86fb' (com
  * `objetosDeImagem: false`, '76ccb1c9' de novo e as outras 7 iguais, conferido por descarte e desfeito).
