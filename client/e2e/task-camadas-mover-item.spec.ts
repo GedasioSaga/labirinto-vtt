@@ -185,6 +185,10 @@ test('arrastando a linha da lista para a camada: o alvo acende na pausa; travada
   const chao = page.getByRole('button', { name: 'Chão do mapa', exact: true })
   if ((await chao.getAttribute('aria-expanded')) === 'true') await chao.click()
   const linhaDaAna = page.locator('[data-objeto]').filter({ hasText: 'Ana' })
+  // De 15 a 20/12 a página ganhou linhas fixas acima das fichas (ruído, nível, furtividade, rastros, a vista do jogador)
+  // e a ficha Alavancas: com o livro no topo, a linha da Decoração ficava abaixo da janela até a 1900 px. O livro rola
+  // ANTES do arrasto, com a linha da Ana no alto; durante o arrasto ele não rola.
+  await linhaDaAna.evaluate((el) => el.scrollIntoView({ block: 'start' }))
   await expect(linhaDaAna).toBeInViewport()
   await expect(linhaDaCamada(page, 'decoracao')).toBeInViewport()
   await expect(linhaDaCamada(page, 'objetos')).toBeInViewport()
