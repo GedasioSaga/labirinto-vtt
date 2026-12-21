@@ -281,3 +281,33 @@ test('Interior pronto: a Cozinha Moderna e Média usa os objetos de imagem da co
   expect(tapada.map((m) => m.tipo), 'a frente da porta da Casa 1 ficou tapada').toEqual([])
   test.info().annotations.push({ type: 'objetos de imagem', description: tipos.filter((t) => DE_IMAGEM_DA_COZINHA.has(t)).join(', ') })
 })
+
+/** Os objetos de imagem do banheiro moderno médio (3ª volta, 20/12/2026, `regras/interior/lote2DoBanheiro.ts`). */
+const DE_IMAGEM_DO_BANHEIRO: ReadonlySet<string> = new Set(['piaDeColuna', 'banheiraDePes', 'aquecedorDeBanho', 'mesaDeBanhoDoBebe'])
+
+// O BANHEIRO COM OS OBJETOS DE IMAGEM (3ª volta, 20/12/2026): na casa de 6x5, Época Moderno e Riqueza Médio, o clique no
+// Banheiro dá a arrumação D (moderno), com a pia de coluna (L-1) e a banheira de pés (L-3) no lugar das de sempre, quando
+// cabem; ao menos um objeto de imagem do banheiro sai, e a frente da porta fica livre.
+test('Interior pronto: o Banheiro Moderno e Médio usa os objetos de imagem do banheiro (a pia de coluna, a banheira de pés)', async ({ page }) => {
+  test.setTimeout(240_000)
+  page.setDefaultTimeout(15_000)
+  page.setDefaultNavigationTimeout(180_000)
+  await abrirAventuraDeMentira(page, disco(), AVENTURA, 'INT003')
+  await pickTool(page, 'Selecionar')
+  await abrirACasa(page, CASA_1)
+  await page.getByRole('button', { name: 'Mobiliar', exact: true }).click()
+  await page.getByRole('radiogroup', { name: 'Época', exact: true }).getByRole('radio', { name: 'Moderno', exact: true }).click()
+  await page.getByRole('radiogroup', { name: 'Riqueza', exact: true }).getByRole('radio', { name: 'Médio', exact: true }).click()
+  await page.getByRole('radio', { name: 'Banheiro', exact: true }).click()
+  await expect.poll(async () => (await moveis(page)).filter((m) => naCasa(m, CASA_1)).length).toBeGreaterThan(0)
+  const postos = (await moveis(page)).filter((m) => naCasa(m, CASA_1))
+  const tipos = postos.map((m) => m.tipo)
+  expect(tipos.filter((t) => DE_IMAGEM_DO_BANHEIRO.has(t)).length, `sem objeto de imagem do banheiro: ${tipos.join(', ')}`).toBeGreaterThan(0)
+  const frente = { x1: CASA_1.porta, y1: ALTURA - G, x2: CASA_1.porta + G, y2: ALTURA }
+  const tapada = postos.filter((m) => {
+    const b = caixa(m)
+    return b.x1 < frente.x2 - 1 && b.x2 > frente.x1 + 1 && b.y1 < frente.y2 - 1 && b.y2 > frente.y1 + 1
+  })
+  expect(tapada.map((m) => m.tipo), 'a frente da porta da Casa 1 ficou tapada').toEqual([])
+  test.info().annotations.push({ type: 'objetos de imagem', description: tipos.filter((t) => DE_IMAGEM_DO_BANHEIRO.has(t)).join(', ') })
+})
