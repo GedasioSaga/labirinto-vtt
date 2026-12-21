@@ -318,3 +318,5 @@ NA FOLHA (`diagnostico/oficina-arrumacao-v3-depois.png`, semente 2, lida contra 
 ## Polimento B (21/12/2026, 04h10 pelo `date`): o eixo e o suporte do teto seguem FORA
 
 A rodada encaixou as peças que o catálogo marcou como por cima dos móveis (commit 8ccaf8d55). Nenhuma das 2 da oficina está na lista: `eixoDeTransmissao` (`client/src/lib/mobilia/doMovelDeImagem/oficina.ts:81`, marcado `onde: 'parede'`) e `suporteDeBarrasDoTeto` (`:123`, `onde: 'chao'`) não estão em `PECAS_POR_CIMA_DOS_MOVEIS` (`client/src/lib/doMobilia/catalogo.ts:510` a `:513`) nem em `ehMovelDoChao` (`:443`). Pendurados do teto sobre a garagem, a carpintaria ou a ferraria, sairiam contados como sobrepostos e desenhados pela base; o código da oficina não mudou e a assinatura da Média segue `dbfc4591`. Entram quando o catálogo os marcar (1 linha cada em `PECAS_POR_CIMA_DOS_MOVEIS`, fora de `regras/`).
+
+O que saiu do polimento B (21/12/2026, 04h12 pelo `date`): nada na oficina; `diagnostico/oficina-arrumacao-polimento-b-depois.png` é igual byte a byte à `-v3-depois.png` (o resumo da rodada no fim de `quarto.md`).

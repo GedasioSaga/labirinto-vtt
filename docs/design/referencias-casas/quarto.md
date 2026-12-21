@@ -249,3 +249,33 @@ O QUE MUDOU DEPOIS DO VERMELHO (o código, 21/12/2026; 1 conserto, as regras aci
 - A frequência: centrado, o estrado entrou em 239 de 566 camas (4x4 0/28, 5x4 31/147, 6x5 79/197, 7x6 129/194). A causa MEDIDA (o lugar que a regra daria, conferido como o código confere): fora do contorno 166, na parede 157, no arco 4: a cama da B rica fica no canto muitas vezes, rente à parede do lado. O conserto: centrado primeiro; senão, o estrado anda a sobra do lado (0,3) para longe da parede, e a cama fica rente à beira dele. Depois: 553 de 566 (4x4 24/28, 5x4 138/147, 6x5 197/197, 7x6 194/194); faltam 8 fora, 4 no arco e 1 na parede.
 - O tapete: o estrado pisava o tapete do pé da cama em 445 de 553. O de chão não fica em cima de outro de chão: o tapete que pisa um estrado sai (o estrado traz o tapetinho do pé pintado, estúdio). Com isso o estrado CONTA na régua, no lugar do tapete que tirou (fora da régua, 6 B ricas caíam abaixo do piso de 12 por 100: s8, s56 e s68 de 5x4, s45, s105 e s131 de 7x6).
 - O 1º teste de `arranjo.test.ts` conta o de chão sob um móvel: o estrado divide o chão com a cama dele e com o que encosta nela, a até 0,05 casa (o criado-mudo, o baú e o penico colados); outro móvel em cima dele segue contando.
+
+## O QUE SAIU DO POLIMENTO B (21/12/2026, 04h12 pelo `date`)
+
+A rodada encaixou as peças que o catálogo marcou no commit 8ccaf8d55, uma sala por vez, com a regra escrita antes, o vermelho commitado antes do código e a assinatura da Média medida antes e depois (as outras 7 salas byte a byte iguais a cada passo; sem a peça nova no arranjo, a assinatura de antes volta, por descarte).
+
+| Sala | O que entrou | Regra | Vermelho, depois | Assinatura da Média |
+|---|---|---|---|---|
+| Quarto | os 2 estrados de dossel sob a cama da B rica | L-17, L-18 | 0 de 566 camas; 553 de 566 | `e3d6a89b` a `184e33b3` |
+| Banheiro | os 2 espelhos acima da pia da C e da D | L-18, L-19 de `banheiro.md` | 0 de 3.040 pias; 3.040 de 3.040 | `1065268e` a `d5600359` |
+| Loja | a balança e o fatiador no balcão da B moderna e da D; a vara sobre o balcão da A e da B medieval | L-20 a L-22 de `loja.md` | 0 de 1.497 e 0 de 1.508; 1.497 de 1.497 e 1.508 de 1.508 | `d2c04a53` a `c479a006` |
+| Adega | o suporte de funis sobre a mesa de provar da C | L-13 de `adega.md` | 0 de 400 caves; 384 de 400 | `4e2f86fb` a `8b2aa6b1` |
+| Oficina | nada: o eixo e o suporte de barras do teto não estão em `PECAS_POR_CIMA_DOS_MOVEIS` | (FORA) | | `dbfc4591`, igual |
+
+O que ficou fora, e por quê:
+- Quarto: 13 das 566 camas sem estrado (o estrado sai do quadro da sala em 8, toca o arco da porta em 4 e a parede em 1; medido por motivo). A cama da B rica que é catre (a 4x4 e a 5x4 da semente 2) não leva estrado: a regra só dá estrado à de dossel e à de casal.
+- Adega: 16 das 400 caves com a mesa, todas na 8x5, ficam sem o suporte; a causa não foi medida (PALPITE: a conferência no mundo, parede ou arco, tira o aro de 1 casa da mesa que fica perto da parede).
+- Oficina: o `eixoDeTransmissao` (`client/src/lib/mobilia/doMovelDeImagem/oficina.ts:81`) e o `suporteDeBarrasDoTeto` (`:123`) pedem 1 linha cada em `PECAS_POR_CIMA_DOS_MOVEIS` (`client/src/lib/doMobilia/catalogo.ts:510`), fora de `regras/`.
+
+Critérios mudados (antes e depois):
+- Quarto: o estrado centrado era a regra; passou a centrado ou deslocado a sobra para o lado longe da parede (239 para 553 de 566). O tapete que pisa o estrado sai (antes ficaria debaixo dele, 445 de 553), e o estrado passou a contar na régua no lugar dele (fora da régua, 6 B ricas caíam abaixo do piso: s8, s56, s68 de 5x4; s45, s105, s131 de 7x6). O 5º `it` deixava os estrados em nenhuma arrumação; passou a deixá-los na B rica. O `arranjo.test.ts` ganhou a exceção `sobOEstrado`: a cama em cima do estrado, e o que encosta nela a até 0,05 (o baú do pé), não conta como chão sob móvel. O mínimo de 0,9 ficou.
+- Banheiro: os espelhos entraram em `DO_BANHEIRO` (o 1º `it` os contava como peça de sala, 3.040) e no `ONDE_DA_IMAGEM` do 4º `it` (antes nenhuma arrumação).
+- Loja: os 3 saíram do FORA no `ONDE_DA_IMAGEM` do 5º `it` (antes nenhuma arrumação; agora a B moderna e a D, e a A e a B medieval).
+- Adega: o suporte entrou em `DA_ADEGA` (o 1º `it` o contava como peça de sala, 384) e saiu do FORA do 5º `it` (agora a C).
+
+As folhas de depois (semente 2, `diagnostico/*-arrumacao-polimento-b-depois.png`; a peça nova em verde-água, a balança e o fatiador em amarelo e a vara em rosa):
+- Quarto: na B rica de 6x5 a cama está no canto de cima à direita e o estrado aparece só dos 2 lados de fora (o oeste e o pé); na de 7x6 a cama está centrada e o estrado faz uma moldura em 3 lados. O baú do pé fica em cima da beira do estrado nas 2. O tapete sumiu da B rica (a regra nova), e o meio da 7x6 ficou vazio, de 3 a 4 casas de chão sem nada entre o pé da cama e a parede da porta. Na 4x4 e na 5x4 a cama é catre, sem estrado.
+- Banheiro: o espelho é uma tira fina na beira de trás de cada pia da C e da D, e lê como espelho na parede; a pia dupla da D rica de 4x3 e 5x4 tem um espelho só, centrado. O meio dos 5x4 segue vazio, e o coletivo moderno de 3x2 a 4x3 sai como o banheiro moderno de base (como antes).
+- Loja: o par amarelo aparece em cima do balcão da B moderna e do caixa da D, nos 4 tamanhos. A vara rosa cobre dois terços da fundura do balcão na A e na B medieval: na folha, o balcão parece rosa, com uma tira laranja embaixo; na B medieval de 8x6 a vara fica no módulo da esquerda dos 2 (o empate no meio vai ao primeiro). Como a vara lê no app, com a imagem, não foi visto.
+- Adega: o aro de 1 casa cobre inteira a mesa de provar de 0,8 da C de 5x8 e 7x8: na folha, a mesa vira um quadrado verde-água com as banquetas dos lados. A escada de pedra da 7x8 segue tomando a parede esquerda (como antes).
+- Oficina: igual byte a byte à `oficina-arrumacao-v3-depois.png` (o mesmo md5): o código não mudou.

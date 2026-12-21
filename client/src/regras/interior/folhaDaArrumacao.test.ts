@@ -208,6 +208,9 @@ function corDaLoja(p: PecaPosta): Cor {
   if (GONDOLAS_DA_FOLHA.test(p.tipo)) return [40, 165, 150]
   if (PRATELEIRAS_DA_FOLHA.test(p.tipo) || PRATELEIRAS_DE_IMAGEM_DA_FOLHA.test(p.tipo)) return [60, 110, 200]
   if (LOJISTAS_DA_FOLHA.has(p.tipo)) return [150, 90, 175]
+  // Polimento B (21/12/2026): a balança e o fatiador (L-20, L-21) em amarelo e a vara (L-22) em rosa, por cima do balcão.
+  if (p.tipo === 'balancaDeMostrador' || p.tipo === 'fatiador') return [235, 200, 40]
+  if (p.tipo === 'varaDePendurar') return [240, 120, 170]
   return cor(p)
 }
 
@@ -220,6 +223,8 @@ function corDoBanheiro(p: PecaPosta): Cor {
   if (BACIAS_DA_FOLHA.has(p.tipo)) return [230, 200, 60]
   if (p.tipo === 'mictorioDeCalha') return [200, 60, 160]
   if (p.tipo === 'mesaDeBanhoDoBebe') return [196, 160, 112]
+  // Polimento B (21/12/2026): os espelhos (L-18, L-19), por cima da pia, em verde-água.
+  if (p.tipo === 'espelhoRedondo' || p.tipo === 'espelhoRetangular') return [0, 150, 150]
   return cor(p)
 }
 
@@ -234,6 +239,8 @@ function corDaAdega(p: PecaPosta): Cor {
   if (p.tipo === 'escadaDeMao' || p.tipo === 'escadaDePedra') return [150, 90, 175]
   if (p.tipo === 'nichoDeCopos' || p.tipo === 'cestoDeGarrafas') return [200, 60, 160]
   if (p.tipo === 'moinhoDeMalte') return [140, 40, 40]
+  // Polimento B (21/12/2026): o suporte de funis (L-13), por cima da mesa de provar, em verde-água.
+  if (p.tipo === 'suporteDeFunis') return [0, 150, 150]
   return cor(p)
 }
 
@@ -374,6 +381,9 @@ const DO_QUARTO_NA_FOLHA: Readonly<Record<string, Cor>> = {
   penicoDeFerro: [80, 80, 80],
   cabideDeParede: [240, 120, 170],
   esquentadorDeCama: [200, 110, 60],
+  // Polimento B (21/12/2026): os estrados (L-17, L-18), por baixo da cama, em verde-água.
+  estradoDeDossel: [0, 150, 150],
+  estradoDeDosselGrande: [0, 150, 150],
 }
 const corDoQuarto = (p: PecaPosta): Cor => DO_QUARTO_NA_FOLHA[p.tipo] ?? cor(p)
 const LEGENDA_DO_QUARTO: readonly string[] = [
@@ -390,6 +400,7 @@ const LEGENDA_DO_QUARTO: readonly string[] = [
   'PENICO VINHO, O DE FERRO CINZA-ESCURO',
   'CABIDE ROSA',
   'ESQUENTADOR COBRE',
+  'ESTRADO VERDE-AGUA',
 ]
 
 it.skipIf(typeof PEDIDO !== 'string')('grava a folha do diagnóstico da arrumação do quarto', async () => {

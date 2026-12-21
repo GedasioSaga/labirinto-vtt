@@ -315,3 +315,5 @@ O catálogo passou a marcar os 2 espelhos como peça por cima dos móveis (`PECA
 | L-19 | Espelho de moldura entalhada (0,8 x 0,15, por cima) | o mesmo, acima da bancada de 2 cubas (ou do gabinete) da D rica, centrado nela inteira (1 espelho, não 1 por cuba: o estúdio diz "centrado na pia dupla"), e acima do lavatório com jarro da C | 1 por pia | a D rica e a C | B-2; B30, B33, B34; estúdio |
 
 Números do aceite (o 5º `it`): 0 espelhos fora da C e da D, 0 com o tipo trocado, 0 soltos (sem pia embaixo), 0 fora do eixo (mais de 0,1), 0 com a beira de trás a mais de 0,05 da da pia, 0 com o giro diferente, 0 pias com 2, 0 em posição inválida; o espelho em 95% ou mais das pias da C e da D. Com `objetosDeImagem: false`, nenhum. PALPITE: a frequência.
+
+O que saiu do polimento B (21/12/2026, 04h12 pelo `date`): os espelhos em 3.040 de 3.040 pias da C e da D, 0 defeitos; assinatura da Média `1065268e` a `d5600359`; na folha `diagnostico/banheiro-arrumacao-polimento-b-depois.png` o espelho é uma tira fina na beira de trás da pia (o resumo da rodada no fim de `quarto.md`).
