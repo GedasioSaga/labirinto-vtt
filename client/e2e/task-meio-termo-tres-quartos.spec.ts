@@ -16,6 +16,7 @@ import { test, expect, type Browser, type Page, type WebSocketRoute } from '@pla
 import { addProp, addToken, createEmptyMap, setShowGrid } from '../src/lib/mapFactory'
 import { criarMovel } from '../src/lib/mobilia'
 import { TIPOS_MOBILIA } from '../src/lib/mobilia/tipos'
+import { ehMovelDeImagem } from '../src/lib/mobilia/moveisDeImagem'
 import { createExploration, encodeExploration } from '../src/lib/exploration'
 import { filterMapForPlayer, planOfWholeMap } from '../src/lib/fogFilter'
 import { deserializeMap, serializeMap } from '../src/lib/mapFile'
@@ -116,11 +117,17 @@ async function medirTipos(browser: Browser, tipos: readonly TipoMobilia[]): Prom
   return tempos
 }
 
-const PARTES = Math.ceil(TIPOS_MOBILIA.length / TIPOS_POR_PARTE)
+/**
+ * Os tipos com desenho por código. O móvel de imagem (20/12/2026, `lib/mobilia/moveisDeImagem.ts`) é um PNG pronto do
+ * estúdio e não tem desenho 3/4 (`chaveDoMovel` devolve null por decisão); qualquer outro tipo sem chave segue sendo
+ * erro ("sem desenho com textura").
+ */
+const TIPOS_DESENHADOS = TIPOS_MOBILIA.filter((tipo) => !ehMovelDeImagem(tipo))
+const PARTES = Math.ceil(TIPOS_DESENHADOS.length / TIPOS_POR_PARTE)
 for (let parte = 1; parte <= PARTES; parte += 1) {
   test(`tempo a 3x de cada tipo do catálogo em 3/4 (parte ${parte} de ${PARTES}), semente do app: fria <= 100 ms (registrada), mediana morna <= 50 ms, sem tarefa longa >= 200 ms`, async ({ browser }) => {
     test.setTimeout(300_000)
-    const tempos = await medirTipos(browser, TIPOS_MOBILIA.slice((parte - 1) * TIPOS_POR_PARTE, parte * TIPOS_POR_PARTE))
+    const tempos = await medirTipos(browser, TIPOS_DESENHADOS.slice((parte - 1) * TIPOS_POR_PARTE, parte * TIPOS_POR_PARTE))
     console.log(`[medida] 3/4 a 3x no Chromium, fria / mediana morna de ${MORNAS} (maior tarefa longa da página): ${tempos.map((t) => `${t.tipo} ${t.fria.toFixed(1)} / ${t.morna.toFixed(1)} (${t.maiorTarefa.toFixed(0)})`).join('; ')}`)
     const acimaDoTeto = tempos.filter((t) => t.fria > TETO_FRIA_MS || t.morna > TETO_MORNA_MS || t.maiorTarefa >= TETO_DA_TAREFA_LONGA_MS)
     expect(acimaDoTeto).toEqual([])
