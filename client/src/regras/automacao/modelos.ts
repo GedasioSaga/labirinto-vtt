@@ -13,7 +13,7 @@ type SemAlvo<T> = T extends unknown ? Omit<T, 'alvo' | 'ligado'> : never
 export type MoldeDoEfeito = SemAlvo<EfeitoDaAutomacao>
 
 /** O que a vaga aceita do clique no mapa; `aguaQueEnche` é a água com a "sala que inunda". */
-export type PedidoDaVaga = 'porta' | 'agua' | 'aguaQueEnche' | 'comporta' | 'sala' | 'luz'
+export type PedidoDaVaga = 'porta' | 'agua' | 'aguaQueEnche' | 'comporta' | 'sala' | 'luz' | 'ralo'
 
 export interface VagaDoModelo {
   pede: PedidoDaVaga
@@ -38,7 +38,7 @@ export interface ModeloPronto {
 
 const uma = (pede: PedidoDaVaga, pergunta: string, molde: MoldeDoEfeito): VagaDoModelo => ({ pede, pergunta, minimo: 1, maximo: 1, molde })
 
-/** Os 6 do plano, na ordem dele. */
+/** Os 6 do plano, na ordem dele, e o 7º, o ralo (21/12/2026). */
 export const MODELOS_PRONTOS: readonly ModeloPronto[] = [
   { id: 'porta', nome: 'Abre e fecha uma porta', pede: '1 porta', vagas: [uma('porta', 'Clique na porta que esta alavanca abre', { tipo: 'porta', valor: 'abrir' })] },
   {
@@ -61,6 +61,8 @@ export const MODELOS_PRONTOS: readonly ModeloPronto[] = [
   },
   { id: 'luzes', nome: 'Acende as luzes', pede: '1 a 6 luzes', vagas: [{ pede: 'luz', pergunta: 'Clique nas luzes que acendem', minimo: 1, maximo: 6, molde: { tipo: 'luz', valor: 'acender' } }] },
   { id: 'emperrada', nome: 'Emperrada até o estado X', pede: 'um estado e a frase', vagas: [], emperrada: true },
+  // 7 (21/12/2026, o ralo que suga o gás; plano `docs/planos/ralo-que-suga/PLANO.md` §2).
+  { id: 'ralo', nome: 'O ralo suga o gás', pede: '1 ralo', vagas: [uma('ralo', 'Clique no ralo que suga o gás', { tipo: 'ralo', valor: 'sugar' })] },
 ]
 
 /** O alvo do clique serve à vaga: o tipo certo, e a água da sala que inunda tem a cheia. */

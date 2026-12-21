@@ -1,4 +1,4 @@
-import type { MapData } from '../types/map'
+import type { AutomacaoDoAcionavel, MapData } from '../types/map'
 import { exigirFormatoConhecido, FORMATO_CONHECIDO } from './formatoDosArquivos'
 
 /**
@@ -58,11 +58,13 @@ function usaCampoDoFormato6(map: Pick<MapData, 'props' | 'pins' | 'gas'>): boole
 }
 
 /**
- * O mapa usa campo do formato 7 (o ralo que suga o gás, 21/12/2026)? O ralo da peça (`Prop.ralo`). O app de antes
- * leria o mapa e gravaria por cima sem o ralo, sem aviso; com o 7 ele abre só para leitura e avisa.
+ * O mapa usa campo do formato 7 (o ralo que suga o gás, 21/12/2026)? O ralo da peça (`Prop.ralo`) ou o efeito
+ * 'ralo' numa lista "Ao acionar" (do objeto ou do pino). O app de antes leria o mapa e gravaria por cima sem o ralo
+ * (e o leitor dele tiraria o efeito que não conhece), sem aviso; com o 7 ele abre só para leitura e avisa.
  */
-function usaCampoDoFormato7(map: Pick<MapData, 'props'>): boolean {
-  return map.props.some((p) => p.ralo !== undefined)
+function usaCampoDoFormato7(map: Pick<MapData, 'props' | 'pins'>): boolean {
+  const temEfeitoDoRalo = (lista: { automacao?: AutomacaoDoAcionavel }) => (lista.automacao?.efeitos ?? []).some((e) => e.tipo === 'ralo')
+  return map.props.some((p) => p.ralo !== undefined || temEfeitoDoRalo(p)) || map.pins.some(temEfeitoDoRalo)
 }
 
 /** O menor formato que guarda tudo o que o mapa usa; `null` = nenhum campo novo (o mapa de antes). */

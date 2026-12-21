@@ -24,6 +24,7 @@ const NOME_DO_PEDIDO: Readonly<Record<PedidoDaVaga, string>> = {
   comporta: 'uma comporta',
   sala: 'o chão de uma sala',
   luz: 'uma luz',
+  ralo: 'um ralo de masmorra',
 }
 
 const avisar = (texto: string) => useToastStore.getState().push('info', texto)

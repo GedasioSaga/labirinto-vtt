@@ -10,7 +10,7 @@ export const LIGAR = 'Ligar a um evento'
 export const LIGAR_MAIS = 'Ligar a mais um evento'
 export const CANCELAR = 'Cancelar'
 export const NO_TETO = 'Chegou ao teto de 12 eventos nesta alavanca. Tire um para ligar outro.'
-export const NADA_ALI = 'Aí não há nada para ligar. Clique numa comporta, porta, água, luz, gás ou sala.'
+export const NADA_ALI = 'Aí não há nada para ligar. Clique numa comporta, ralo, porta, água, luz, gás ou sala.'
 export const NAO_COUBE = 'Não deu para ligar: esta alavanca já tem 12 eventos.'
 
 /** O aviso sobre o mapa enquanto o clique está armado. */

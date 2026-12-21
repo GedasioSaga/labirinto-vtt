@@ -4,7 +4,9 @@ import { useCronometroStore } from '../../stores/cronometroStore'
 import { useMapStore } from '../../stores/mapStore'
 import type { Agua, AutomacaoDoAcionavel, Light, Prop } from '../../types/map'
 import type { PlayerConnection } from '../../player/playerConnection'
-import { ANA, PORTA_TRANCADA, carregarMesaDeDuasCenas, criarBancada, semAventura, type Bancada } from './visaoDeTeste.fixture'
+import { ANA, GRADE, PORTA_TRANCADA, carregarMesaDeDuasCenas, criarBancada, semAventura, type Bancada } from './visaoDeTeste.fixture'
+import type { GasDaCena } from '../../types/mapa/gas'
+import { comPincelada, gasEm } from '../../regras/gas'
 
 /**
  * A AUTOMAÇÃO NA VISÃO DE JOGADOR (E1, 20/12/2026): a lista "Ao acionar" do painel de válvulas roda na ponte de teste
@@ -48,6 +50,28 @@ function vistoPelaJogadora(conexao: PlayerConnection) {
 
 const COMO_NO_EDITOR = { portaAberta: false, luzAcesa: true, poco: 'baixa' }
 
+/** O RALO QUE SUGA O GÁS (21/12/2026): a fileira de gás da linha 2 (casas 1 a 8), o ralo na casa 5 (alcance 1). */
+const VALVULA_DO_RALO = 'valvula-do-ralo'
+const RALO_DO_LAB = 'ralo-do-lab'
+const ENTRE_TOQUES_MS = 3_000
+const LINHA_DO_GAS = 2
+const casaDoLab = (x: number) => ({ x: x * GRADE + GRADE / 2, y: LINHA_DO_GAS * GRADE + GRADE / 2 })
+const GAS_DO_LAB: GasDaCena = (() => {
+  const casas = Array.from({ length: 8 }, (_, i) => [i + 1, LINHA_DO_GAS] as const)
+  const gas = comPincelada(undefined, { casas, modo: 'pincel', cor: '#6fa452', piso: 0 }, { casa: GRADE, largura: 20 * GRADE, altura: 10 * GRADE }, () => 'gas-do-lab')
+  if (gas === null || gas === undefined) throw new Error('a pincelada não pintou')
+  return gas
+})()
+const LISTA_DO_RALO: AutomacaoDoAcionavel = { quem: 'sozinho', soDePerto: false, deNovo: 'volta', travaS: 0, efeitos: [{ ligado: true, tipo: 'ralo', alvo: RALO_DO_LAB, valor: 'sugar' }] }
+const valvulaDoRalo: Prop = { id: VALVULA_DO_RALO, src: '', x: ANA.x, y: ANA.y + GRADE * 2, width: 50, height: 50, linkedMapPath: null, mobilia: 'manivelaDeValvula', automacao: LISTA_DO_RALO }
+const raloDoLab: Prop = { id: RALO_DO_LAB, src: '', ...casaDoLab(5), width: 50, height: 50, linkedMapPath: null, mobilia: 'raloDeMasmorra', ralo: { ligado: true, alcance: 1, gas: 'todos', paraNaParede: true } }
+
+/** As colunas da linha do gás que a jogadora recebe com gás. */
+function casasDeGasVistas(conexao: PlayerConnection): number[] {
+  const gas = conexao.getState().map?.gas
+  return Array.from({ length: 10 }, (_, x) => x).filter((x) => gasEm(gas, casaDoLab(x), 0) !== null)
+}
+
 describe('a lista "Ao acionar" na Visão de jogador', () => {
   let bancada: Bancada
 
@@ -85,6 +109,27 @@ describe('a lista "Ao acionar" na Visão de jogador', () => {
     expect(useMapStore.getState().map).toBe(mapaDoEditor)
     expect(useAdventureStore.getState().adventure).toBe(aventura)
     expect(useCronometroStore.getState().lista).toBe(cronometros)
+  })
+
+  it('o ralo que suga o gás: a válvula liga, a jogadora deixa de receber as casas em volta do ralo; puxar de novo devolve todas (21/12/2026)', async () => {
+    const lab = useMapStore.getState().map
+    useMapStore.setState({ map: { ...lab, props: [valvulaDoRalo, raloDoLab], lights: [{ ...luz, ...casaDoLab(5), radius: 400 }], gas: GAS_DO_LAB } })
+    const mapaDoEditor = useMapStore.getState().map
+    const conexao = (await bancada.jogarCom(ANA.id)).conexao()
+    const antes = casasDeGasVistas(conexao)
+    // Ela vê as casas do alcance do ralo (4, 5 e 6) e outras fora dele antes de puxar.
+    expect(antes).toEqual(expect.arrayContaining([2, 4, 5, 6]))
+
+    expect(conexao.acionarObjeto(VALVULA_DO_RALO)).toBe(true)
+    await vi.waitFor(() => expect(casasDeGasVistas(conexao)).toEqual(antes.filter((x) => x < 4 || x > 6)))
+
+    // O toque seguido logo depois é o duplo clique, e o mestre o ignora (como em `visaoDeTeste.automacaoEstados.test.ts`).
+    await vi.advanceTimersByTimeAsync(ENTRE_TOQUES_MS)
+    expect(conexao.acionarObjeto(VALVULA_DO_RALO)).toBe(true)
+    await vi.waitFor(() => expect(casasDeGasVistas(conexao)).toEqual(antes))
+    // VAZAMENTO: o ralo nunca vai à jogadora, e o jogo de verdade não mudou.
+    expect(JSON.stringify(conexao.getState().map)).not.toContain('sugando')
+    expect(useMapStore.getState().map).toBe(mapaDoEditor)
   })
 
   it('fechar esquece: o atraso que ficou não roda nem lança erro, e a reabertura vê o mundo vivo', async () => {

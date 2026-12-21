@@ -29,6 +29,7 @@ import {
   VERBOS_DA_LUZ,
   VERBOS_DA_PORTA,
   VERBOS_DO_GAS,
+  VERBOS_DO_RALO,
   VERBOS_DO_NIVEL,
   VERBOS_DO_PERIGO,
   VERBOS_DO_RELOGIO,
@@ -95,6 +96,8 @@ function efeitoComTipo(base: BaseDoEfeito, bruto: Record<string, unknown>): Efei
       return umDe(VERBOS_DO_PERIGO, valor) && umDe(PERIGOS_DA_AUTOMACAO, bruto.perigo) ? { ...base, tipo: 'perigo', valor, perigo: bruto.perigo } : undefined
     case 'gas':
       return umDe(VERBOS_DO_GAS, valor) ? { ...base, tipo: 'gas', valor } : undefined
+    case 'ralo':
+      return umDe(VERBOS_DO_RALO, valor) ? { ...base, tipo: 'ralo', valor } : undefined
     case 'esteira':
       if (valor !== 'avancar') return undefined
       return { ...base, tipo: 'esteira', valor, rodadas: numeroNaFaixa(bruto.rodadas, RODADAS_DA_ESTEIRA), cadaS: numeroNaFaixa(bruto.cadaS, CADA_S_DA_ESTEIRA) }

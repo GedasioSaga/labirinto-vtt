@@ -9,6 +9,7 @@ import { NOME_COM_ARTIGO, ROTULO_MOBILIA } from '../../lib/doMobilia/catalogo'
 import { versoesDoMovel } from '../../lib/mobilia/versoes'
 import type { EfeitoDaAutomacao, MapData, Prop } from '../../types/map'
 import { nomeDaPorta, salaEm } from '../mundoQueMuda'
+import { ehRalo } from '../ralo'
 import type { GestoDoAcionavel, NomeNaFrase } from './frases'
 
 /** Os nomes que moram fora do mapa: os estados da aventura e os cronômetros da mesa. */
@@ -64,6 +65,11 @@ export function nomeDoAlvo(map: MapData, efeito: EfeitoDaAutomacao, fora: NomesD
     case 'comporta': {
       const prop = map.props.find((p) => p.id === efeito.alvo)
       return prop === undefined ? null : nomeDoObjeto(prop)
+    }
+    case 'ralo': {
+      // O ralo que sumiu, ou a peça que deixou de ser ralo: "o ralo que sumiu".
+      const prop = map.props.find((p) => p.id === efeito.alvo)
+      return prop === undefined || !ehRalo(prop) ? null : nomeDoObjeto(prop)
     }
     case 'versao': {
       const prop = map.props.find((p) => p.id === efeito.alvo)

@@ -31,6 +31,7 @@ export type TipoDoAlvo = 'objeto' | 'porta' | 'agua' | 'luz' | 'sala' | 'gas'
 const ALVO_DO_EFEITO: Readonly<Record<TipoDeEfeito, TipoDoAlvo | null>> = {
   comporta: 'objeto',
   versao: 'objeto',
+  ralo: 'objeto',
   porta: 'porta',
   nivel: 'agua',
   enchente: 'agua',

@@ -15,7 +15,9 @@ describe('os 6 modelos prontos', () => {
       if (modelo === undefined) throw new Error(`sem o modelo ${id}`)
       return modelo
     }
-    expect(MODELOS_PRONTOS.map((m) => m.id)).toEqual(['porta', 'desvio', 'comportaEEnchente', 'vaporEPortas', 'luzes', 'emperrada'])
+    // O 7º, o ralo que suga o gás, entrou em 21/12/2026 (`docs/planos/ralo-que-suga/PLANO.md`).
+    expect(MODELOS_PRONTOS.map((m) => m.id)).toEqual(['porta', 'desvio', 'comportaEEnchente', 'vaporEPortas', 'luzes', 'emperrada', 'ralo'])
+    expect(listaDoModelo(porId('ralo'), [['r1']])).toEqual([{ ...ligado, alvo: 'r1', tipo: 'ralo', valor: 'sugar' }])
     expect(listaDoModelo(porId('porta'), [['p1']])).toEqual([{ ...ligado, alvo: 'p1', tipo: 'porta', valor: 'abrir' }])
     expect(listaDoModelo(porId('desvio'), [['a1'], ['a2']])).toEqual([
       { ...ligado, alvo: 'a1', tipo: 'nivel', valor: 'baixa' },
