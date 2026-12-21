@@ -69,8 +69,11 @@ export interface PedidoDaLinha {
   readonly aberta: (de: number, ate: number) => -1 | 1
   /** A passagem do cliente reservada na frente (fora da janela). */
   readonly passagem: number
-  /** O id e o tipo do balcão (da variante) e do lojista. */
-  readonly balcao: { readonly peca: string; readonly tipo: TipoMobilia }
+  /**
+   * O id e o tipo do balcão (da variante) e do lojista. Com `tipos`, os módulos alternam entre eles (o balcão-vitrine A e
+   * B, a 3ª volta); `naFachada`: as costas do desenho na fachada, encostadas (a tábua de janela, L-15 do lote).
+   */
+  readonly balcao: { readonly peca: string; readonly tipo: TipoMobilia; readonly tipos?: readonly TipoMobilia[]; readonly naFachada?: boolean }
   readonly lojista: { readonly peca: string; readonly tipo: TipoMobilia }
 }
 
@@ -111,7 +114,9 @@ export function linhaDoBalcao(l: Loja, p: PedidoDaLinha): { linha: LinhaPosta; l
   const doDono = p.janela ? NA_FACHADA + fundo : p.fileiras - face + DA_DIVISA
   const faixa: readonly [number, number] = p.janela ? [1 - face + DENTRO, 2 - face - DENTRO] : [p.fileiras - 1 - face + DENTRO, p.fileiras - face - DENTRO]
   const centro = (doDono + doCliente) / 2
-  const costas = p.janela ? OPOSTO[p.lado] : p.lado
+  const naFachada = p.balcao.naFachada === true
+  const costas = p.janela && !naFachada ? OPOSTO[p.lado] : p.lado
+  const tipos = p.balcao.tipos ?? [p.balcao.tipo]
   // L-1: a porta da rua do lado do cliente (na janela, a fachada é a da porta).
   if (!p.janela && !meiosDasPortas(l).some((m) => paraDentro(l, p.lado, m) > centro + PORTA_NA_FRENTE)) return null
   for (const { de } of comeco) {
@@ -122,7 +127,8 @@ export function linhaDoBalcao(l: Loja, p: PedidoDaLinha): { linha: LinhaPosta; l
       const ao = de + passo * m + passo / 2
       const ret = naFaixaDa(l, p.lado, ao - comprido / 2, ao + comprido / 2, Math.min(doDono, doCliente), Math.max(doDono, doCliente))
       if (naFrenteDaPorta(l, ret)) break
-      const col = porExato(l, p.balcao.peca, p.balcao.tipo, naFaceDa(l, p.lado, ao, centro), costas, { chegada: [OPOSTO[p.lado]] })
+      const tipo = tipos[m % tipos.length] ?? p.balcao.tipo
+      const col = porExato(l, p.balcao.peca, tipo, naFaceDa(l, p.lado, ao, centro), costas, { chegada: [OPOSTO[p.lado]], ...(naFachada ? { encosta: true } : {}) })
       if (col === null) break
       modulos.push({ col, lado: p.lado, ao, comprido, fundo, ret })
     }

@@ -11,6 +11,10 @@ import { idDaPeca, portasDoQuarto } from './grupoDoQuarto'
 import type { ArrumacaoDaLoja, VarianteDoInterior } from './modelos'
 import { desfazerTodas, gondolas, type LinhaPosta, linhaDoBalcao, type Loja, lugarDaLinha, meiosDasPortas, naPonta, paraDentro, prateleiraAtrasDoModulo } from './pecasDaLoja'
 import { encostar, type EncostoDoBanheiro } from './pecasDoBanheiro'
+import {
+  balcoesDaLinha, banquetaNaFrente, comBanquetaEEscrivaninha, comGaveteiro, ESCRIVANINHA, estoqueComImagem, EXPOSITOR, filaDoFundo, GAVETEIRO, GELADEIRAS_DE_VIDRO,
+  gondolasDeImagem, lateraisComImagem, naPontaFechada, pontaDaVitrine, pontasDaFila, type QualLoja, REFRIGERADAS,
+} from './lote2DaLoja'
 import { alvoDaQuantidade } from './quantidade'
 import { chegaNoMundo, semChegadaNoMundo } from './salaNoMundo'
 import { tamanhoDaSala } from './variantes'
@@ -144,6 +148,8 @@ interface BaseDaLoja {
   readonly passagem: number
   readonly corredor: number
   readonly op: OpcoesDaLoja
+  /** Os objetos de imagem (3ª volta, `lote2DaLoja.ts`); `null` = desligados (a loja de antes, byte a byte). */
+  readonly imagem: QualLoja | null
 }
 
 /** A melhor tentativa até aqui (começa vazia; tipada para o `tsc` não a estreitar a `never`). */
@@ -174,6 +180,7 @@ export function arrumarLoja(grade: GradeDaSala, variante: VarianteDoInterior, o:
     const base: BaseDaLoja = {
       grade, variante, arrumacao, reservada, alem: 1, sorte, epoca: o.epoca, padrao: o.padrao, alvo, piso, teto, op,
       passagem: naFaixa(PASSAGEM_DO_CLIENTE, op.passagem), corredor: naFaixa(CORREDOR_DA_GONDOLA, op.corredor),
+      imagem: op.objetosDeImagem === false ? null : { arrumacao, epoca: o.epoca, padrao: o.padrao, variante: variante.id },
     }
     const fundos = fundosDa(base, daPorta, t.largura, t.altura)
     const bom = NOTA_DA_LINHA + (arrumacao === 'armazem' || arrumacao === 'rica' ? NOTA_DA_PRATELEIRA : 0) + NOTA_DA_REGUA
@@ -268,8 +275,22 @@ function tentarNoFundo(b: BaseDaLoja, fundo: Lado, fora: ReadonlySet<string>): {
   const pecas = chegaNoMundo(b.grade, final.pecas, firme)
   if (pecas === null) return falhou
   const n = pecas.filter((p) => contaNaRegua(p.tipo)).length
-  const nota = NOTA_DA_LINHA + (atras ? NOTA_DA_PRATELEIRA : 0) + (n >= b.piso ? 2 : 0) + (n <= b.teto ? 1 : 0) + n / 100
+  const nota = NOTA_DA_LINHA + (atras ? NOTA_DA_PRATELEIRA : 0) + (n >= b.piso ? 2 : 0) + (n <= b.teto ? 1 : 0) + n / 100 + notaDoCaixa(l, b, foco.linha)
   return { nota, arranjo: { pecas, faltou: [], variante: b.variante.id, arrumacao: b.arrumacao }, lugares: [] }
+}
+
+/**
+ * O caixa da D a até `CAIXA_PERTO` da porta vale `NOTA_DO_CAIXA_PERTO` (só com os objetos de imagem: a gôndola de 1 peça
+ * mudou a conta de peças de cada fundo, e o fundo com o caixa longe ganhava pelo `n / 100`; a loja de antes fica igual).
+ */
+const CAIXA_PERTO = 2
+const NOTA_DO_CAIXA_PERTO = 0.05
+function notaDoCaixa(l: Loja, b: BaseDaLoja, linha: LinhaPosta): number {
+  if (b.imagem === null || b.arrumacao !== 'autosservico') return 0
+  const perto = linha.modulos.some(({ ret: r }) =>
+    [{ x: r.x1, y: r.y1 }, { x: r.x2, y: r.y1 }, { x: r.x1, y: r.y2 }, { x: r.x2, y: r.y2 }].some((p) => ateAPorta(l, p) <= CAIXA_PERTO),
+  )
+  return perto ? NOTA_DO_CAIXA_PERTO : 0
 }
 
 /** O ponto local da parede `lado` em `ao` (na face). */
@@ -294,7 +315,9 @@ function ateAPorta(l: Loja, p: { readonly x: number; readonly y: number }): numb
 function montar(l: Loja, b: BaseDaLoja): { linha: LinhaPosta; lojista: Colocada } | null {
   const s = l.s
   const lojista = { peca: idDo(b, LOJISTA[b.epoca], 'lojista'), tipo: LOJISTA[b.epoca] }
-  const balcao = { peca: idDo(b, BALCAO, 'balcao'), tipo: BALCAO }
+  // L-1 e L-15 do lote: o balcão-vitrine na C moderna e a tábua na janela, com o id do balcão.
+  const deImagem = b.imagem === null ? null : balcoesDaLinha(b.imagem)
+  const balcao = { peca: idDo(b, BALCAO, 'balcao'), tipo: deImagem?.tipos[0] ?? BALCAO, ...(deImagem === null ? {} : { tipos: deImagem.tipos, naFachada: deImagem.naFachada }) }
   const fundura = s.v2 - s.v1 + 1
   const largura = s.u2 - s.u1 + 1
   // L-1 a L-4: a fileira da prateleira e a da faixa, se a passagem inteira ainda cabe; senão, só a da faixa (a loja rasa).
@@ -361,8 +384,13 @@ function prateleirasDa(b: BaseDaLoja): TipoMobilia[] {
 /** O estoque de chão: o da variante (fora o cofre), depois o da época. */
 function estoqueDa(b: BaseDaLoja): TipoMobilia[] {
   const da = tiposDaVariante(b, ['guarda']).filter((t) => t !== COFRE && t !== 'aljavasEFlechas')
-  return [...da, ...ESTOQUE[b.epoca].filter((t) => !da.includes(t))]
+  const tipos = [...da, ...ESTOQUE[b.epoca].filter((t) => !da.includes(t))]
+  // L-11 do lote: os engradados à frente na B moderna.
+  return b.imagem === null ? tipos : estoqueComImagem(b.imagem, tipos)
 }
+
+/** As prateleiras das laterais da rica (L-3 do lote: o armário-vitrine à frente na moderna). */
+const lateraisDa = (b: BaseDaLoja): TipoMobilia[] => (b.imagem === null ? prateleirasDa(b) : lateraisComImagem(b.imagem, prateleirasDa(b)))
 
 /** Põe o primeiro tipo que cabe encostado numa parede; devolve se pôs. */
 function umDe(l: Loja, b: BaseDaLoja, tipos: readonly TipoMobilia[], senao: string, o: EncostoDoBanheiro): boolean {
@@ -400,10 +428,18 @@ function completar(l: Loja, b: BaseDaLoja, linha: LinhaPosta): boolean {
   let atras = false
   const longeDaPorta = (lado: Lado, ao: number): number => 0.2 * ateAPorta(l, naParede(l, lado, ao))
   if (b.arrumacao === 'armazem' || b.arrumacao === 'rica') {
+    // L-2 do lote: a ponta do balcão-vitrine na ponta fechada, antes do resto (ela é o fim do balcão), até o teto.
+    // L-2 e L-13 do lote: a ponta do balcão-vitrine e o almofariz na ponta fechada, ANTES de tudo, até o teto (são o
+    // fim do balcão). Medido em 21/12/2026: postos depois das laterais, a rica sem as 2 estantes caía só de 444 a 394, o
+    // armário-vitrine subia de 302 a 765 de 891, mas a ponta caía de 891 a 59 e o almofariz de 871 a 35; ficaram antes.
+    if (b.imagem !== null && postas(l) < l.teto) pontaDaVitrine(l, linha, 'pontaDoBalcao')
+    if (b.imagem !== null) for (const tipo of naPontaFechada(b.imagem, [])) if (postas(l) < l.teto) naPonta(l, linha, idDo(b, tipo, 'estoque'), tipo)
     if (b.op.prateleiraAtras !== false && linha.faixa[0] > FRENTE_SOLTA) atras = prateleirasAtras(l, b, linha)
     // Volta curta (a): a rica veste as duas laterais com estante antes de tudo (o alvo da régua cortava na 1ª), até o teto.
     if (b.arrumacao === 'rica')
-      for (const lado of LATERAIS) if (postas(l) < l.teto) umDeAteOTeto(l, b, prateleirasDa(b), 'prateleiras', { frente: FRENTE_SOLTA, lados: [lado], nota: (_lado, ao) => -0.2 * ao })
+      for (const lado of LATERAIS) if (postas(l) < l.teto) umDeAteOTeto(l, b, lateraisDa(b), 'prateleiras', { frente: FRENTE_SOLTA, lados: [lado], nota: (_lado, ao) => -0.2 * ao })
+    // Depois das laterais: antes delas, a escrivaninha tomava uma lateral e a rica sem as 2 estantes foi de 361 a 741.
+    if (b.imagem !== null && comBanquetaEEscrivaninha(b.imagem)) noBalcaoDaRica(l, b, linha)
     // Volta curta (b): a loja grande ganha a mostra na frente do balcão, do lado do cliente, até o teto.
     if ((l.s.u2 - l.s.u1 + 1) * (l.s.v2 - l.s.v1 + 1) >= CASAS_DA_MOSTRA) mostra(l, b, linha)
     // L-11: o estoque colado na ponta fechada do balcão.
@@ -411,11 +447,14 @@ function completar(l: Loja, b: BaseDaLoja, linha: LinhaPosta): boolean {
     // L-8: o cofre no rico (e na variante que o pede), longe da porta.
     if (b.op.cofre !== false && (b.padrao === 'rico' || tiposDaVariante(b, ['guarda']).includes(COFRE)) && cabeMais(l)) cofre(l, b)
     // L-16: as laterais vestidas de estante na rica, do fundo para a porta.
-    if (b.arrumacao === 'rica') for (let k = 0; k < 4 && cabeMais(l); k += 1) if (!umDe(l, b, prateleirasDa(b), 'prateleiras', { frente: FRENTE_SOLTA, lados: LATERAIS, nota: (_lado, ao) => -0.2 * ao })) break
+    if (b.arrumacao === 'rica') for (let k = 0; k < 4 && cabeMais(l); k += 1) if (!umDe(l, b, lateraisDa(b), 'prateleiras', { frente: FRENTE_SOLTA, lados: LATERAIS, nota: (_lado, ao) => -0.2 * ao })) break
     // L-12: o assento do cliente encostado, perto da porta, na rica e na variante que tem espera.
     const espera = tiposDaVariante(b, ['assento']).filter((t) => !DO_LOJISTA.has(t))
     if (b.arrumacao === 'rica' || espera.length > 0) umDe(l, b, [...espera, ESPERA[b.epoca]], 'espera', { frente: FRENTE_SOLTA, nota: (lado, ao) => -longeDaPorta(lado, ao) })
-  } else if (b.arrumacao === 'autosservico') autosservico(l, b, linha)
+  } else if (b.arrumacao === 'autosservico') {
+    if (b.imagem === null) autosservico(l, b, linha)
+    else autosservicoComImagem(l, b, linha)
+  }
   // A régua: prateleira e estoque de costas nas paredes, longe da porta, até o alvo.
   for (let volta = 0; volta < 16 && cabeMais(l); volta += 1) {
     const tipos = volta % 2 === 0 ? [...prateleirasDa(b), ...estoqueDa(b)] : [...estoqueDa(b), ...prateleirasDa(b)]
@@ -432,9 +471,41 @@ function prateleirasAtras(l: Loja, b: BaseDaLoja, linha: LinhaPosta): boolean {
     .sort((p, q) => medidaNaParede(l, q, linha.lado).comprido - medidaNaParede(l, p, linha.lado).comprido)
     .map((tipo) => ({ peca: idDo(b, tipo, 'prateleiras'), tipo }))
   const modulos = [...linha.modulos].sort((p, q) => Math.abs(p.ao - meio) - Math.abs(q.ao - meio))
+  // L-4 do lote: o gaveteiro de boticário atrás do módulo do meio (o 1º que ganha prateleira).
+  const gaveteiro = b.imagem !== null && comGaveteiro(b.imagem) ? [{ peca: idDo(b, GAVETEIRO, 'prateleiras'), tipo: GAVETEIRO }] : []
   let alguma = false
-  for (const m of modulos) if (cabeMais(l) && prateleiraAtrasDoModulo(l, linha, m, pecas, () => cabeMais(l)) > 0) alguma = true
+  modulos.forEach((m, k) => {
+    if (cabeMais(l) && prateleiraAtrasDoModulo(l, linha, m, k === 0 ? [...gaveteiro, ...pecas] : pecas, () => cabeMais(l)) > 0) alguma = true
+  })
   return alguma
+}
+
+/** L-14 do lote: a escrivaninha precisa disto livre na frente (quem escreve fica ali). */
+const FRENTE_DA_ESCRIVANINHA = 0.5
+
+/** L-12 e L-14 do lote, na rica: a banqueta de palhinha na frente do balcão e a escrivaninha do caixeiro perto da porta. */
+function noBalcaoDaRica(l: Loja, b: BaseDaLoja, linha: LinhaPosta): void {
+  if (postas(l) < l.teto) banquetaNaFrente(l, linha, idDo(b, 'banquetaDeSodaMadeira', 'espera'), b.passagem)
+  if (postas(l) < l.teto) encostar(l, idDo(b, ESCRIVANINHA, 'escrivaninha'), ESCRIVANINHA, { frente: FRENTE_DA_ESCRIVANINHA, lados: LATERAIS, nota: (lado, ao) => -ateAPorta(l, naParede(l, lado, ao)) })
+}
+
+/**
+ * D com os objetos de imagem (L-5 a L-10 do lote): a fila refrigerada na parede do fundo (sem lugar, as geladeiras de
+ * vidro), as gôndolas de imagem com a ponta, o expositor na ponta do caixa e as 2 pontas da fila; as pontas e o
+ * expositor até o teto, o resto até o alvo, como as geladeiras e as gôndolas de antes.
+ */
+function autosservicoComImagem(l: Loja, b: BaseDaLoja, linha: LinhaPosta): void {
+  const s = l.s
+  const peca = idDo(b, GELADEIRA, 'geladeiras')
+  const cabeNaFila = (k: number): boolean => cabeMais(l) && (k === 0 || Math.min(l.alvo, l.teto) - postas(l) > LUGAR_DAS_GONDOLAS)
+  const refrigeradas = filaDoFundo(l, peca, REFRIGERADAS, cabeNaFila)
+  if (refrigeradas.length === 0) filaDoFundo(l, peca, GELADEIRAS_DE_VIDRO, cabeNaFila)
+  const ateOTeto = (): boolean => postas(l) < l.teto
+  const quantas = Math.min(l.alvo, l.teto) - postas(l)
+  if (quantas >= 1)
+    gondolasDeImagem(l, idDo(b, GONDOLA, 'gondolas'), 'pontaDeGondola', { deV: s.v1 + 2, ateV: s.v2, corredor: b.corredor, quantas }, linha.modulos.map((m) => m.ret), FRENTE_DO_CAIXA, ateOTeto)
+  if (ateOTeto()) naPonta(l, linha, idDo(b, EXPOSITOR, 'expositor'), EXPOSITOR)
+  pontasDaFila(l, peca, refrigeradas, ateOTeto)
 }
 
 /** L-8: o cofre de costas numa parede, a `COFRE_DA_PORTA` ou mais de toda porta; senão, não entra. */

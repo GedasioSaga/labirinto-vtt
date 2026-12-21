@@ -303,7 +303,13 @@ function conferir(caso: Caso, c: Contas, detalhes: string[]): number {
  */
 const SEM_ARRUMACAO_CONHECIDAS = 42
 const FUNDURA_DA_PRATELEIRA = 5
-const RASAS_CONHECIDAS = 1073
+/*
+ * 3ª volta (os objetos de imagem, 21/12/2026): `rasa` de 1.073 a 1.078 (medido; com `objetosDeImagem: false`, 1.073). No
+ * mesmo passo, a loja sem arrumação foi de 42 a 33 e a porta de trás de 12 a 9. PALPITE (não medido loja a loja): o fundo
+ * é escolhido pela conta de peças (`n / 100` na nota), e as peças do lote mudam essa conta, então mais lojas rasas ganham a
+ * arrumação ou trocam de fundo.
+ */
+const RASAS_CONHECIDAS = 1078
 const PORTAS_DE_TRAS_CONHECIDAS = 12
 const conhecidas = { rasa: 0, portaDeTras: 0 }
 
@@ -676,6 +682,8 @@ const FREQUENCIA_MINIMA: Readonly<Record<string, { readonly tipos: readonly stri
   pontaDeGondola: { tipos: ['pontaDeGondola'], em: ['D'], minimo: 0.5, com: [...GONDOLAS] },
   expositor: { tipos: ['expositorGiratorio'], em: ['D'], minimo: 0.3 },
   vitrineRefrigerada: { tipos: [...REFRIGERADAS], em: ['D'], minimo: 0.8 },
+  // Acrescentado depois do vermelho (21/12/2026), para medir L-10: a fila do fundo com a vitrine ou, sem lugar, a geladeira de vidro.
+  filaDoFundo: { tipos: [...REFRIGERADAS, 'geladeiraDePortaDeVidro'], em: ['D'], minimo: 0.95 },
   pontaDaRefrigerada: { tipos: ['pontaDeVitrineRefrigeradaLeste', 'pontaDeVitrineRefrigeradaOeste'], em: ['D'], minimo: 0.5, com: [...REFRIGERADAS] },
   engradados: { tipos: ['engradados'], em: ['Bmoderno'], minimo: 0.5 },
   banqueta: { tipos: ['banquetaDeSodaMadeira'], em: ['Cmedieval', 'Cmoderno'], minimo: 0.5 },
@@ -683,8 +691,16 @@ const FREQUENCIA_MINIMA: Readonly<Record<string, { readonly tipos: readonly stri
   escrivaninha: { tipos: ['escrivaninhaAlta'], em: ['Cmedieval', 'Cmoderno'], minimo: 0.3, casas: 30 },
   tabua: { tipos: ['tabuaDeJanela'], em: ['A'], minimo: 0.95 },
 }
-/** LIMITE CONHECIDO da 3ª volta (catraca exata; cada um com o conserto medido e a causa). Vazio antes do código. */
-const FREQUENCIA_CONHECIDA: Readonly<Record<string, number>> = {}
+/**
+ * LIMITE CONHECIDO da 3ª volta (catraca exata; cada um com o conserto medido e a causa):
+ * - `armarioVitrine` 302 de 891 C modernas (4x4 0 de 197, 5x4 8 de 200, 6x5 97 de 247, 8x6 197 de 247): a ponta do
+ *   balcão-vitrine (L-2) toma a casa da ponta fechada, e a lateral desse lado não leva a peça de 1,5 com a frente livre;
+ *   na 6x5 ela também toma a última vaga do teto. Conserto medido: a ponta e o almofariz depois das laterais deram 765 de
+ *   891 armários, mas a ponta caiu de 891 a 59 e o almofariz de 871 a 35; ficou a ponta antes (é o fim do balcão).
+ * - `vitrineRefrigerada` 314 de 406 D (4x4 55 de 100, 5x4 60 de 100; 6x5 e 8x6 199 de 206): na loja pequena a passagem de
+ *   2,05 do caixa toma a parede do fundo; entra a geladeira de vidro (L-10), e a fila do fundo sai em 405 de 406.
+ */
+const FREQUENCIA_CONHECIDA: Readonly<Record<string, number>> = { armarioVitrine: 302, vitrineRefrigerada: 314 }
 
 /**
  * LIMITE CONHECIDO da volta curta (20/12/2026), catraca exata:
@@ -698,11 +714,21 @@ const FREQUENCIA_CONHECIDA: Readonly<Record<string, number>> = {}
  * - `SEM_JANELA_CONHECIDA` 73: a 4x4 pobre medieval que pede a janela sai no armazém (a porta no meio da fachada de 4 casas
  *   deixa 1,5 casa de cada lado; o peitoril tem 2).
  */
-const LINHA_IGUAL_CONHECIDA = 512
-const RICA_SEM_LATERAIS_CONHECIDA = 361
-const FRENTE_VAZIA_CONHECIDA = 9
-const D_SEM_GONDOLA_CONHECIDA = 139
-const CAIXA_LONGE_CONHECIDO = 66
+/*
+ * 3ª volta (os objetos de imagem, 21/12/2026), medido com o lote ligado (desligado, os números de cima):
+ * - linha igual de 512 a 418 e a frente vazia de 9 a 6 (a ponta, o almofariz e a vitrine mudam a conta de peças e o fundo);
+ * - a rica sem as 2 laterais de 361 a 444: a ponta do balcão-vitrine e o almofariz vão antes das laterais e tomam a última
+ *   vaga do teto ou a casa do canto (depois delas: 394, mas a ponta caía de 891 a 59; ver `FREQUENCIA_CONHECIDA`);
+ * - a D sem gôndola de 139 a 118 (a gôndola de imagem é 1 peça, não o par; a 6x5 média segue 100 de 100);
+ * - o caixa longe de 66 a 57: com o lote, o fundo com o caixa a até 2 casas da porta ganha 0,05 na nota (`notaDoCaixa` em
+ *   `arrumacaoLoja.ts`; sem isso, a gôndola de 1 peça levava ao fundo do caixa longe, 95);
+ * - a janela igual, 73.
+ */
+const LINHA_IGUAL_CONHECIDA = 418
+const RICA_SEM_LATERAIS_CONHECIDA = 444
+const FRENTE_VAZIA_CONHECIDA = 6
+const D_SEM_GONDOLA_CONHECIDA = 118
+const CAIXA_LONGE_CONHECIDO = 57
 const SEM_JANELA_CONHECIDA = 73
 
 /** A volta curta: a loja média (6x5) e a grande (8x6), em casas; a de janela vai até 16. */
