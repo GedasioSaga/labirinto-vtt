@@ -62,6 +62,8 @@ export interface OpcoesDaOficina {
   readonly bancaDoMeio?: boolean
   /** O banquinho de quem trabalha na banca (B e C); ausente = ligado. */
   readonly assentos?: boolean
+  /** Os objetos de imagem da oficina (3ª volta, `lote2DaOficina.ts`); ausente = ligados, `false` = a oficina de antes. */
+  readonly objetosDeImagem?: boolean
 }
 
 /** Onde a peça que falta vai, quando existir: o lugar já está na regra. */

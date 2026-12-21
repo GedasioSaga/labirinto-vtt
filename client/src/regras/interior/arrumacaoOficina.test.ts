@@ -59,25 +59,58 @@ const ESPESSURAS: readonly WallThicknessPreset[] = ['thin', 'medium', 'thick']
 /** As variantes da oficina que entram no aceite: todas as da Ferraria, menos a fundição anã (F5, o cadinho no meio). */
 const FORA_DO_ACEITE: ReadonlySet<string> = new Set(['fundicaoAna'])
 
+/**
+ * OS OBJETOS DE IMAGEM (3ª volta, 21/12/2026; as regras L-1 a L-20 de `oficina.md`, "Lote 1 e 2: onde cada objeto vai"):
+ * as arrumações de cada um; os de FORA (L-14 a L-20), nenhuma. Entram nas mesmas listas dos de antes (a banca de
+ * carpinteiro é banca, o torno e a furadeira são máquinas, as tábuas, a pilha de pneus e o carrinho são estoque, o
+ * escaninho, a estante de pneus, os painéis, o suporte e a morsa ficam de costas na parede).
+ */
+const ONDE_DA_IMAGEM: Readonly<Record<string, readonly string[]>> = {
+  bancaDeCarpinteiro: ['banca'],
+  bancaDeCarpinteiroB: ['banca'],
+  painelDeCarpinteiro: ['banca'],
+  painelDeFerreiro: ['ferraria', 'mestre'],
+  suporteDeTenazes: ['ferraria', 'mestre'],
+  morsaDePoste: ['ferraria', 'mestre'],
+  tornoDeVolante: ['banca', 'mestre'],
+  furadeiraDeColuna: ['garagem'],
+  escaninhoDeBarras: ['ferraria', 'mestre'],
+  tabuasEncostadas: ['banca'],
+  estanteDePneus: ['garagem'],
+  pilhaDePneus: ['garagem'],
+  carrinhoDeFerramentas: ['garagem'],
+  guinchoDeMotor: ['garagem'],
+  cavaleteDeRasparCouro: [],
+  eixoDeTransmissao: [],
+  suporteDeBarrasDoTeto: [],
+  fornalhaDeAlquimista: [],
+  fornoDeOleiro: [],
+  rodaDeOleiro: [],
+  tearGrande: [],
+}
+const DE_IMAGEM: ReadonlySet<string> = new Set(Object.keys(ONDE_DA_IMAGEM))
+const BANCAS_DE_CARPINTEIRO: readonly string[] = ['bancaDeCarpinteiro', 'bancaDeCarpinteiroB']
+
 const FORJAS: ReadonlySet<string> = new Set(['fornalha'])
 const BIGORNAS: ReadonlySet<string> = new Set(['bigorna'])
 const AGUAS: ReadonlySet<string> = new Set(['balde', 'tinaDeMadeira'])
-const BANCAS: ReadonlySet<string> = new Set(['bancadaDeFerramentas'])
+const BANCAS: ReadonlySet<string> = new Set(['bancadaDeFerramentas', ...BANCAS_DE_CARPINTEIRO])
 const CARROS: ReadonlySet<string> = new Set(['carroModerno', 'carroAntigo'])
-const MAQUINAS: ReadonlySet<string> = new Set(['pedraDeAmolar', 'serra', 'gerador', 'tearDePedal', 'rocaDeFiar', 'mesaDeCalibragem'])
+const MAQUINAS: ReadonlySet<string> = new Set(['pedraDeAmolar', 'serra', 'gerador', 'tearDePedal', 'rocaDeFiar', 'mesaDeCalibragem', 'tornoDeVolante', 'furadeiraDeColuna'])
 const ESTOQUE: ReadonlySet<string> = new Set([
   'pilhaDeLingotes', 'troncos', 'sucataEngrenagens', 'sucataChapas', 'sucataTambores', 'tamborQuimico', 'barril', 'caixa', 'pilhaDeCaixas', 'feno', 'cocho',
-  'pilhaDeMinerio', 'armaduraEnferrujada', 'armaduraDespedacada', 'rodaDeCarroca', 'carrinhoDeMao', 'carrinhoDeMina',
+  'pilhaDeMinerio', 'armaduraEnferrujada', 'armaduraDespedacada', 'rodaDeCarroca', 'carrinhoDeMao', 'carrinhoDeMina', 'tabuasEncostadas', 'pilhaDePneus', 'carrinhoDeFerramentas',
 ])
 /** O que fica de costas na parede e segura o estoque amontoado (a estante, o armário, a prateleira, o suporte). */
 const DE_PAREDE: ReadonlySet<string> = new Set([
   'prateleiraDeDeposito', 'armarioDeFerro', 'estanteDePocoes', 'prateleiraDeFrascos', 'suporteDeArmas', 'panoplia', 'manequimComArmadura', 'armadura', 'posteDeAmarrarCavalos', 'escadaDeMao',
+  'escaninhoDeBarras', 'estanteDePneus', 'painelDeFerreiro', 'painelDeCarpinteiro', 'suporteDeTenazes', 'morsaDePoste',
 ])
 const ASSENTOS: ReadonlySet<string> = new Set(['banqueta', 'cadeira', 'cadeiraDePlastico', 'cadeiraGiratoria', 'bancoCorrido'])
 const MESAS: ReadonlySet<string> = new Set(['mesaDeLaboratorio', 'mesa', 'mesaDeCorte'])
 /** O que é de oficina (oficina.md §3 e §5, o que já existe, e as peças das variantes F1 a F6); o balcão não (O-16). */
 const DA_OFICINA: ReadonlySet<string> = new Set([
-  ...FORJAS, ...BIGORNAS, ...AGUAS, ...BANCAS, ...CARROS, ...MAQUINAS, ...ESTOQUE, ...DE_PAREDE, ...ASSENTOS, ...MESAS,
+  ...FORJAS, ...BIGORNAS, ...AGUAS, ...BANCAS, ...CARROS, ...MAQUINAS, ...ESTOQUE, ...DE_PAREDE, ...ASSENTOS, ...MESAS, ...DE_IMAGEM,
   'fole', 'cadinhoDeFundicao', 'braseiroComFerros', 'pilarComBraseiro', 'braseiro', 'trilhoDeMina', 'guinchoDeCorrente', 'luminariaArticulada', 'caldeirao',
 ])
 
@@ -300,8 +333,9 @@ function portasDaOficina(s: number, w: number, h: number): PortaDeProva[] {
 }
 
 /** Cada semente, oficina, época e riqueza: a sala de prova e o arranjo, com uma das variantes que servem. */
-function gerarCasos(): Caso[] {
+function gerarCasos(semImagem = false): Caso[] {
   const out: Caso[] = []
+  const opcoes = semImagem ? { oficina: { objetosDeImagem: false } } : {}
   for (let s = 1; s <= SEMENTES; s += 1)
     for (const [w, h] of SALAS)
       for (const epoca of EPOCAS)
@@ -314,7 +348,7 @@ function gerarCasos(): Caso[] {
           const servem = variantesQueServem(grade, FERRARIA, epoca, padrao).filter((v) => !FORA_DO_ACEITE.has(v.id))
           const variante = servem[s % Math.max(1, servem.length)] ?? servem[0]
           if (variante === undefined) throw new Error(`sem variante: ${nome}`)
-          out.push({ sala, w, h, epoca, padrao, portas, variante: variante.id, principal: variante.principal, nome: `${nome} ${variante.id}`, arranjo: arranjarNaSala(grade, FERRARIA, { quantidade: QUANTIDADE_DO_ACEITE, semente: s, epoca, padrao, variante: variante.id }) })
+          out.push({ sala, w, h, epoca, padrao, portas, variante: variante.id, principal: variante.principal, nome: `${nome} ${variante.id}`, arranjo: arranjarNaSala(grade, FERRARIA, { quantidade: QUANTIDADE_DO_ACEITE, semente: s, epoca, padrao, variante: variante.id, ...opcoes }) })
         }
   return out
 }
@@ -336,15 +370,23 @@ const SEM_ARRUMACAO_CONHECIDA: Readonly<Record<string, number>> = { '5x4 medieva
 const GARAGEM_SEM_BANCA_CONHECIDA: Readonly<Record<string, number>> = { '5x4': 549 }
 const chaveDaSala = (caso: Caso): string => `${caso.w}x${caso.h} ${caso.epoca}`
 
-/** Os casos, uma vez só para os 3 `it` (4.800 arranjos). */
+/** Os casos, uma vez só para os `it` (4.800 arranjos); os sem os objetos de imagem, só para o 4º. */
 let guardados: Caso[] | null = null
 const casos = (): Caso[] => (guardados ??= gerarCasos())
+let guardadosSemImagem: Caso[] | null = null
+const casosSemImagem = (): Caso[] => (guardadosSemImagem ??= gerarCasos(true))
 
 /*
  * A DENSIDADE (oficina.md §6, no catálogo; contam os móveis que barram o passo): de D2 (a oficina de bancas, 9 por 100)
  * a D1 (o oleiro, 16). Na 5x4: de 2 a 3 peças; na 14x12, de 16 a 26.
  */
 const PECAS_POR_100: readonly [number, number] = [9, 16]
+/**
+ * 3ª volta (os objetos de imagem, 21/12/2026): os painéis de parede (L-2, L-3) e o suporte de tenazes (L-4) não contam
+ * (o `.json`: peça de parede, "não ocupa chão"). Com os tipos de antes, a conta é a mesma de antes (1 por peça que barra).
+ */
+const NAO_CONTAM: ReadonlySet<string> = new Set(['painelDeFerreiro', 'painelDeCarpinteiro', 'suporteDeTenazes'])
+const pesoNaRegua = (p: PecaPosta): number => (!barra(p) || NAO_CONTAM.has(p.tipo) ? 0 : 1)
 /** O-7 e §2 B: a oficina de bancas de 40 casas ou mais tem 2 bancas ou mais; a de mestre (C), sempre 2 (a linha de morsas). */
 const CASAS_DAS_2_BANCAS = 40
 
@@ -399,11 +441,11 @@ describe('a arrumação da oficina (aceite de 20/12/2026)', () => {
       if (arrumacao === undefined) continue
       arrumacoes.add(arrumacao)
       const casas = caso.w * caso.h
-      const pecas = caso.arranjo.pecas.filter(barra)
-      const porCem = (pecas.length / casas) * 100
+      const pecas = caso.arranjo.pecas.reduce((n, p) => n + pesoNaRegua(p), 0)
+      const porCem = (pecas / casas) * 100
       if (porCem >= PECAS_POR_100[0] - 1e-9 && porCem <= PECAS_POR_100[1] + 1e-9) continue
       fora += 1
-      if (detalhes.length < 16) detalhes.push(`${caso.nome} ${arrumacao ?? ''}: ${pecas.length} peças (${porCem.toFixed(0)}/100)`)
+      if (detalhes.length < 16) detalhes.push(`${caso.nome} ${arrumacao ?? ''}: ${pecas} peças (${porCem.toFixed(0)}/100)`)
     }
     const mensagem = `fora da régua ${fora} | arrumações: ${[...arrumacoes].join(', ')} | ${detalhes.join(' | ')}`
     expect(fora, mensagem).toBe(0)
@@ -431,4 +473,128 @@ describe('a arrumação da oficina (aceite de 20/12/2026)', () => {
     expect(sem, mensagem).toEqual([])
     expect({ ...Object.fromEntries(Object.keys(GARAGEM_SEM_BANCA_CONHECIDA).map((k) => [k, 0])), ...Object.fromEntries(semBanca) }, mensagem).toEqual(GARAGEM_SEM_BANCA_CONHECIDA)
   }, 1_800_000)
+
+  /*
+   * OS OBJETOS DE IMAGEM (3ª volta, 21/12/2026; as regras L-1 a L-20, com número, em `oficina.md`, "Lote 1 e 2: onde cada
+   * objeto vai", escritas antes do código). Contado no mundo, nos mesmos casos: cada objeto só na arrumação dele, o que ele
+   * troca some (as tábuas no lugar dos troncos da B), as peças de parede de costas (0 a 0,1), nenhum solto no meio a mais de
+   * 0,3 da parede (O-13; a banca do meio, L-1, é do 1º `it`), cada um perto da peça dele (o painel e o torno da banca, o
+   * suporte da forja, a morsa da forja ou da banca, o carrinho e o guincho da banca ou do carro), as bancas de carpinteiro
+   * sem 2 vizinhas iguais; a frequência mínima de cada um; A PEÇA PRINCIPAL (a da variante e a cara da arrumação, `semACara`:
+   * a forja com a bigorna diante da boca, as bancas com o banquinho, o carro com a banca) em toda arrumação e tamanho em que
+   * ela existia sem a imagem; e o DESCARTE (com a imagem desligada, nenhum objeto novo). A boca da forja, o giro da bigorna,
+   * a frente da banca e da máquina e a folga do carro são do 1º `it`.
+   */
+  it(`${SEMENTES} sementes x 4 oficinas x 2 épocas x 3 riquezas: os objetos de imagem (L-1 a L-20) e a peça principal`, () => {
+    const conta = { ...ZERO_DA_IMAGEM }
+    const vezes = new Map<string, { tem: number; de: number }>()
+    const detalhes: string[] = []
+    const somar = (k: keyof typeof conta, caso: Caso, tipo: string): void => {
+      conta[k] += 1
+      if (detalhes.length < 16) detalhes.push(`${caso.nome} ${arrumacaoDe(caso.arranjo) ?? ''} ${k} ${tipo}`)
+    }
+    const marcar = (nome: string, tem: boolean): void => {
+      const v = vezes.get(nome) ?? { tem: 0, de: 0 }
+      v.de += 1
+      if (tem) v.tem += 1
+      vezes.set(nome, v)
+    }
+    for (const caso of casos()) {
+      const { sala, arranjo } = caso
+      const pecas = arranjo.pecas
+      const pol = pecas.map(cantos)
+      const paredes = sala.mapa.walls
+      const arrumacao = arrumacaoDe(arranjo) ?? 'velho'
+      const tipos = new Set<string>(pecas.map((p) => p.tipo))
+      const comImagem = pecas.some((p) => DE_IMAGEM.has(p.tipo))
+      const naParede = (k: number): boolean => Math.min(...pol[k].map((q) => ateAFace(q, paredes))) <= NO_MEIO + EPS
+      const deTipos = (ts: ReadonlySet<string>): number[] => pecas.flatMap((p, k) => (ts.has(p.tipo) ? [k] : []))
+      const perto = (k: number, js: readonly number[], ate: number): boolean => js.some((j) => j !== k && distancia(pol[k], pol[j]) <= ate + EPS)
+      const giroDe = (p: PecaPosta): number => Math.round(((p.giro % VOLTA) + VOLTA) % VOLTA)
+      pecas.forEach((p, k) => {
+        const onde = ONDE_DA_IMAGEM[p.tipo]
+        if (onde !== undefined && !onde.includes(arrumacao)) somar('foraDaRegra', caso, p.tipo)
+        if (comImagem && (TROCADOS[arrumacao] ?? []).includes(p.tipo)) somar('trocados', caso, p.tipo)
+        if (COSTAS_A_ZERO.has(p.tipo) && ateAFace(meioDoLado(p, costasDoDesenho(p)), paredes) > COSTAS_DE_PAREDE + EPS) somar('costasSoltas', caso, p.tipo)
+        // O-13: o meio é da bigorna, da banca do meio e do carro; o objeto de imagem fica na parede.
+        if (DE_IMAGEM.has(p.tipo) && !BANCAS_DE_CARPINTEIRO.includes(p.tipo) && !naParede(k)) somar('soltoNoMeio', caso, p.tipo)
+        const ref = PERTO_DE[p.tipo]
+        if (ref !== undefined && !perto(k, deTipos(ref.de), ref.ate)) somar('longeDaRef', caso, p.tipo)
+        // L-1: as bancas de carpinteiro emendadas na mesma parede nunca iguais (A-B-A).
+        if (BANCAS_DE_CARPINTEIRO.includes(p.tipo) && pecas.some((o, j) => j !== k && o.tipo === p.tipo && giroDe(o) === giroDe(p) && distancia(pol[k], pol[j]) <= EMENDA + EPS)) somar('vizinhasIguais', caso, p.tipo)
+      })
+      const casas = caso.w * caso.h
+      for (const [nome, f] of Object.entries(FREQUENCIA_MINIMA)) {
+        if (!f.em.includes(arrumacao) || casas < (f.casas ?? 0)) continue
+        const tem = f.tipos.some((t) => tipos.has(t))
+        marcar(nome, tem)
+        marcar(`${nome} ${caso.w}x${caso.h}`, tem)
+      }
+    }
+    // A PEÇA PRINCIPAL e o DESCARTE: sem a imagem, nenhum objeto novo; com ela, nenhuma arrumação e tamanho com menos
+    // oficinas com a principal e a cara.
+    const principalPor = new Map<string, [com: number, sem: number]>()
+    let novosSemImagem = 0
+    casos().forEach((caso, i) => {
+      const semImg = casosSemImagem()[i]
+      novosSemImagem += semImg.arranjo.pecas.filter((p) => DE_IMAGEM.has(p.tipo)).length
+      const chave = `${arrumacaoDe(semImg.arranjo) ?? 'velho'} ${caso.w}x${caso.h}`
+      const v = principalPor.get(chave) ?? [0, 0]
+      const mesma = arrumacaoDe(caso.arranjo) === arrumacaoDe(semImg.arranjo)
+      principalPor.set(chave, [v[0] + (semACara(caso) === null && mesma ? 1 : 0), v[1] + (semACara(semImg) === null ? 1 : 0)])
+    })
+    const semAPrincipal = [...principalPor].filter(([, [com, sem]]) => com < sem).map(([n, [com, sem]]) => `${n} ${com}/${sem}`)
+    const abaixo = Object.entries(FREQUENCIA_MINIMA).flatMap(([nome, f]) => {
+      const v = vezes.get(nome) ?? { tem: 0, de: 0 }
+      const conhecida = FREQUENCIA_CONHECIDA[nome]
+      if (conhecida !== undefined && v.de > 0 && v.tem / v.de < f.minimo) return v.tem === conhecida ? [] : [`${nome} ${v.tem}/${v.de} (catraca ${conhecida})`]
+      return v.de === 0 || v.tem / v.de < f.minimo ? [`${nome} ${v.tem}/${v.de} (pede ${f.minimo})`] : []
+    })
+    const mensagem = `${JSON.stringify(conta)} | abaixo: ${abaixo.join(', ')} | sem a principal: ${semAPrincipal.join(', ')} | novos sem imagem ${novosSemImagem} | ${JSON.stringify(Object.fromEntries([...vezes].sort().map(([n, v]) => [n, `${v.tem}/${v.de}`])))} | ${detalhes.join(' | ')}`
+    expect({ conta, abaixo, semAPrincipal, novosSemImagem }, mensagem).toEqual({ conta: ZERO_DA_IMAGEM, abaixo: [], semAPrincipal: [], novosSemImagem: 0 })
+  }, 3_600_000)
 })
+
+/** O que o objeto de imagem troca: a madeira da B (L-9: as tábuas no lugar dos troncos). */
+const TROCADOS: Readonly<Record<string, readonly string[]>> = { banca: ['troncos'] }
+/** L-2 a L-5, L-8 a L-10: as peças de costas na parede (0 a 0,1); O-13: a até isto da parede (fora do meio). */
+const COSTAS_A_ZERO: ReadonlySet<string> = new Set(['painelDeFerreiro', 'painelDeCarpinteiro', 'suporteDeTenazes', 'morsaDePoste', 'escaninhoDeBarras', 'tabuasEncostadas', 'estanteDePneus'])
+const COSTAS_DE_PAREDE = 0.1
+const NO_MEIO = 0.3
+/** L-1: emendadas = a até isto (a cola é 0,03). */
+const EMENDA = 0.05
+const VOLTA = 360
+/** A peça de que cada objeto fica perto, e a distância (L-2, L-3 e L-5 a L-7: 0,5; L-4: 0,8; L-12 e L-13: 1). */
+const PERTO_DE: Readonly<Record<string, { readonly de: ReadonlySet<string>; readonly ate: number }>> = {
+  painelDeCarpinteiro: { de: BANCAS, ate: 0.5 },
+  painelDeFerreiro: { de: new Set([...BANCAS, ...FORJAS]), ate: 0.5 },
+  suporteDeTenazes: { de: FORJAS, ate: 0.8 },
+  morsaDePoste: { de: new Set([...FORJAS, ...BANCAS]), ate: 0.5 },
+  tornoDeVolante: { de: BANCAS, ate: 0.5 },
+  furadeiraDeColuna: { de: BANCAS, ate: 0.5 },
+  carrinhoDeFerramentas: { de: new Set([...BANCAS, ...CARROS, 'prateleiraDeDeposito', 'furadeiraDeColuna']), ate: 1 },
+  guinchoDeMotor: { de: new Set([...BANCAS, ...CARROS, 'prateleiraDeDeposito', 'furadeiraDeColuna', 'carrinhoDeFerramentas']), ate: 1 },
+}
+const ZERO_DA_IMAGEM = { foraDaRegra: 0, trocados: 0, costasSoltas: 0, soltoNoMeio: 0, longeDaRef: 0, vizinhasIguais: 0 }
+
+/**
+ * A FREQUÊNCIA MÍNIMA de cada objeto (PALPITE, escrita antes do código): a parte das oficinas da arrumação (`em`; com
+ * `casas`, só as de tantas casas ou mais: na 7x6 o foco já enche a régua) que o tem.
+ */
+const FREQUENCIA_MINIMA: Readonly<Record<string, { readonly tipos: readonly string[]; readonly em: readonly string[]; readonly minimo: number; readonly casas?: number }>> = {
+  bancaDeCarpinteiro: { tipos: BANCAS_DE_CARPINTEIRO, em: ['banca'], minimo: 0.8 },
+  painelDoCarpinteiro: { tipos: ['painelDeCarpinteiro'], em: ['banca'], minimo: 0.5 },
+  painelDoFerreiro: { tipos: ['painelDeFerreiro'], em: ['ferraria', 'mestre'], minimo: 0.5 },
+  tenazes: { tipos: ['suporteDeTenazes'], em: ['ferraria', 'mestre'], minimo: 0.5 },
+  morsa: { tipos: ['morsaDePoste'], em: ['ferraria', 'mestre'], minimo: 0.5, casas: 80 },
+  torno: { tipos: ['tornoDeVolante'], em: ['banca', 'mestre'], minimo: 0.3, casas: 80 },
+  furadeira: { tipos: ['furadeiraDeColuna'], em: ['garagem'], minimo: 0.5, casas: 80 },
+  escaninho: { tipos: ['escaninhoDeBarras'], em: ['ferraria', 'mestre'], minimo: 0.5, casas: 80 },
+  tabuas: { tipos: ['tabuasEncostadas'], em: ['banca'], minimo: 0.5, casas: 40 },
+  estanteDePneus: { tipos: ['estanteDePneus'], em: ['garagem'], minimo: 0.5, casas: 80 },
+  pilhaDePneus: { tipos: ['pilhaDePneus'], em: ['garagem'], minimo: 0.3, casas: 80 },
+  carrinho: { tipos: ['carrinhoDeFerramentas'], em: ['garagem'], minimo: 0.3, casas: 80 },
+  guincho: { tipos: ['guinchoDeMotor'], em: ['garagem'], minimo: 0.3, casas: 80 },
+}
+/** LIMITE CONHECIDO da 3ª volta (catraca exata; vazio no vermelho). */
+const FREQUENCIA_CONHECIDA: Readonly<Record<string, number>> = {}
