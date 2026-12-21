@@ -5,7 +5,10 @@ import { usoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
 import type { Arranjo, FaltaDoArranjo, QuantidadeDoInterior } from './arranjo'
 import { novoEstado, pecaNoMundo, puxaoAteAFace, type AjusteNaParede, type Colocada, type PecaPosta } from './colocacao'
 import { BIT_DO_LADO, LADOS, OPOSTO, vizinha, type GradeDaSala, type Lado } from './gradeDaSala'
-import { casasNoMundo, CHAPEU, comSoleiras, ESTANTE_DE_BARRIS, notaDaPorta, PECA_DO_CHAPEU, penduradosDaQuantidade, porCesto, semPenduradoNaFrente, semPenduradoQueTapa } from './lote2DaTaverna'
+import {
+  casasNoMundo, chanceDasCanecas, CHAPEU, comCanecas, comSoleiras, ESTANTE_DE_BARRIS, mesaDeCanecas, mesaGrande, notaDaPorta, type OpcoesDaTaverna, PECA_DO_CHAPEU, penduradosDaQuantidade, porCesto,
+  semPenduradoNaFrente, semPenduradoQueTapa,
+} from './lote2DaTaverna'
 import { encherDeMesas, filaDeCompridas, porCanto, serieDeReservados, TIPOS, type Arrumando, type NotaDoGrupo } from './mesasDaTaverna'
 import type { ArrumacaoDoSalao, VarianteDoInterior } from './modelos'
 import { conferirNoMundo, empurrarAFila } from './naFace'
@@ -489,34 +492,41 @@ const POSTAS: Readonly<Record<string, readonly (readonly (readonly [TipoMobilia,
   mesaDeCaixote: [[['velaNoPires', 0, 0]], [['pratos', 0.02, 0]]],
 }
 
-function mesasPostas(s: Salao, pecas: readonly PecaPosta[]): PecaPosta[] {
+/** As coisas de cima de cada mesa; com `canecas` (a chance, L2-8), as canecas e o jarro na mesa de mais de 2 lugares. */
+function mesasPostas(s: Salao, pecas: readonly PecaPosta[], canecas: number): PecaPosta[] {
   const out: PecaPosta[] = []
   const lado = s.g.lado
   let anterior = -1
   for (const m of pecas) {
     const jeitos = POSTAS[m.tipo]
-    if (jeitos === undefined) continue
-    // Nunca o mesmo jeito em duas mesas seguidas.
-    let k = Math.floor(s.sorte() * jeitos.length)
-    if (k === anterior && jeitos.length > 1) k = (k + 1) % jeitos.length
-    anterior = k
-    const a = (m.giro * Math.PI) / 180
-    for (const [tipo, dx, dy] of jeitos[k]) {
-      const t = tamanhoPadrao(tipo, 'frente', lado)
-      out.push({ peca: `${m.peca}:posta`, tipo, x: m.x + (dx * Math.cos(a) - dy * Math.sin(a)) * lado, y: m.y + (dx * Math.sin(a) + dy * Math.cos(a)) * lado, giro: m.giro, largura: t.width, altura: t.height })
+    if (jeitos === undefined && !mesaDeCanecas(m.tipo)) continue
+    const daMesa: PecaPosta[] = []
+    if (jeitos !== undefined) {
+      // Nunca o mesmo jeito em duas mesas seguidas.
+      let k = Math.floor(s.sorte() * jeitos.length)
+      if (k === anterior && jeitos.length > 1) k = (k + 1) % jeitos.length
+      anterior = k
+      const a = (m.giro * Math.PI) / 180
+      for (const [tipo, dx, dy] of jeitos[k]) {
+        const t = tamanhoPadrao(tipo, 'frente', lado)
+        daMesa.push({ peca: `${m.peca}:posta`, tipo, x: m.x + (dx * Math.cos(a) - dy * Math.sin(a)) * lado, y: m.y + (dx * Math.sin(a) + dy * Math.cos(a)) * lado, giro: m.giro, largura: t.width, altura: t.height })
+      }
     }
+    // L2-8 (polimento A): a sorte das canecas só se gasta com a chance acima de 0 (0 = a taverna de antes).
+    const leva = canecas > 0 && mesaDeCanecas(m.tipo) && mesaGrande(m, pecas, lado) && s.sorte() < canecas
+    out.push(...(leva ? comCanecas(m, daMesa, lado) : daMesa))
   }
   return out
 }
 
 /** As peças no mundo: a encostada até a face, a cadeira com o giro solto; tudo conferido (`conferirNoMundo`). */
-function noMundo(s: Salao, enfeites: boolean): { pecas: PecaPosta[]; recusadas: PecaPosta[] } {
+function noMundo(s: Salao, enfeites: boolean, canecas: number): { pecas: PecaPosta[]; recusadas: PecaPosta[] } {
   const cols = s.e.colocadas
   const ajustes: AjusteNaParede[] = cols.map((c) => (c.costas !== undefined ? { ...puxaoAteAFace(s.g, c), graus: 0 } : { dx: 0, dy: 0, graus: s.giros.get(c) ?? 0 }))
   const pecas = empurrarAFila(cols, ajustes, cols.map(() => false)).map((a, k) => pecaNoMundo(s.g, cols[k], a))
   const firmes = conferirNoMundo(s.g, pecas, cols.map((c) => c.chao))
   if (!enfeites) return firmes
-  const postas = mesasPostas(s, firmes.pecas)
+  const postas = mesasPostas(s, firmes.pecas, canecas)
   const emCima = conferirNoMundo(s.g, postas, postas.map(() => false))
   return { pecas: [...firmes.pecas, ...emCima.pecas], recusadas: firmes.recusadas }
 }
@@ -583,6 +593,8 @@ export interface OpcoesDaArrumacao {
   readonly enfeites: boolean
   /** A quantidade da escolha (Pouca, Média, Muita; ausente = Média): o teto e o piso de peças (`quantidade.ts`). */
   readonly quantidade?: QuantidadeDoInterior
+  /** Polimento A: as opções da taverna (a chance das canecas, L2-8); ausente = os padrões. */
+  readonly taverna?: OpcoesDaTaverna
 }
 
 /**
@@ -654,7 +666,7 @@ function tavernaNoTeto(grade: GradeDaSala, variante: VarianteDoInterior, o: Opco
       for (let k = 0; k < cestos; k += 1) porCesto(s)
       for (let k = 0; k < 2; k += 1) porNaParede(a, 'tochas', 'tochaDeParede')
     }
-    const final = noMundo(s, o.enfeites)
+    const final = noMundo(s, o.enfeites, chanceDasCanecas(o.taverna))
     const faltou: FaltaDoArranjo[] = final.recusadas.filter((p) => p.peca === variante.principal).map((p) => ({ peca: p.peca, motivo: 'nao-coube', tipo: p.tipo }))
     // A soleira diante da boca da lareira de parede (L2-1), no mundo; o pendurado que tira a chegada a pé sai.
     const comSoleira = comSoleiras(grade, final.pecas)

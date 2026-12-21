@@ -29,6 +29,7 @@ import {
 } from './colocacao'
 import { arrumacaoDasReferencias } from './arrumacoes'
 import type { OpcoesDaSalaDeEstar } from './ganchosDaSala'
+import type { OpcoesDaTaverna } from './lote2DaTaverna'
 import type { OpcoesDoQuarto } from './ganchosDoQuarto'
 import type { OpcoesDaCozinha } from './ganchosDaCozinha'
 import type { OpcoesDoBanheiro } from './ganchosDoBanheiro'
@@ -133,6 +134,8 @@ export interface OpcoesDoArranjo {
   readonly casa?: OpcoesDaCasa
   /** O encostado (P4): o tapete `sob` e a bancada `emLinha`, cada um liga e desliga (`encostado.ts`). */
   readonly encostado?: OpcoesDoEncostado
+  /** A arrumação da taverna (`lote2DaTaverna.ts`, polimento A): a chance das canecas nas mesas grandes. */
+  readonly taverna?: OpcoesDaTaverna
   /** A arrumação da sala de estar (`arrumacaoSala.ts`): liga e desliga, o alvo de peças, o meio livre e a passagem. */
   readonly salaDeEstar?: OpcoesDaSalaDeEstar
   /** A arrumação do quarto (`arrumacaoQuarto.ts`): liga e desliga, o alvo, as passagens, o berço, as 2 camas e o tapete. */

@@ -32,7 +32,7 @@ export function arrumacaoDasReferencias(grade: GradeDaSala, variante: VarianteDo
   // A quantidade da escolha (Pouca, Média, Muita) vale em todas, pela mesma conta (`quantidade.ts`); ausente = Média.
   const { quantidade } = opcoes
   return (
-    arrumarTaverna(grade, variante, { epoca, padrao, teto, quantidade, enfeites: opcoes.enfeites !== false }, reservada, sorte) ??
+    arrumarTaverna(grade, variante, { epoca, padrao, teto, quantidade, enfeites: opcoes.enfeites !== false, ...(opcoes.taverna === undefined ? {} : { taverna: opcoes.taverna }) }, reservada, sorte) ??
     arrumarSalaDeEstar(grade, variante, { epoca, padrao, teto, quantidade, ...(opcoes.salaDeEstar === undefined ? {} : { sala: opcoes.salaDeEstar }) }, reservada, sorte) ??
     arrumarQuarto(grade, variante, { epoca, padrao, teto, quantidade, ...(opcoes.quarto === undefined ? {} : { quarto: opcoes.quarto }) }, reservada, sorte) ??
     arrumarCozinha(grade, variante, { epoca, padrao, teto, quantidade, ...(opcoes.cozinha === undefined ? {} : { cozinha: opcoes.cozinha }) }, reservada, sorte) ??

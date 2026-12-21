@@ -54,6 +54,76 @@ const CESTO_DA_FACE = 0.4
 const CESTO_LONGE_DA_PORTA = 2
 const MARGEM_DA_ANCORA = 1
 
+/** As opções da taverna (polimento A, 21/12/2026), em `OpcoesDoArranjo.taverna`; ausente = os padrões. */
+export interface OpcoesDaTaverna {
+  /** L2-8: a chance das canecas e do jarro em cada mesa de mais de 2 lugares, 0 a 1 (0 = nenhuma, sem gastar sorte). */
+  readonly canecas?: number
+}
+
+/** L2-8 (polimento A): as canecas e o jarro, peça de cima da mesa (`ehMovelDeCimaDaMesa`). */
+export const CANECAS: TipoMobilia = 'canecasEJarro'
+/** L2-8: a chance de fábrica (PALPITE: as referências não contam canecas por mesa). */
+export const CHANCE_DAS_CANECAS = 0.5
+/** L2-8: a mesa com até isto de lugares não leva canecas. */
+const LUGARES_DA_MESA_PEQUENA = 2
+/** L2-8: o assento é da mesa com o meio a até isto (casas) da pegada dela. */
+const ASSENTO_DA_MESA = 0.75
+/** L2-8: o meio das canecas a pelo menos isto (casas) do meio de cada outra coisa da mesa. */
+const ESPACO_NA_MESA = 0.4
+/** L2-8: os lugares das canecas em cada mesa, em casas no quadro dela (o 1º é o de quando nenhum fica livre). */
+const LUGARES_DAS_CANECAS: Readonly<Partial<Record<TipoMobilia, readonly (readonly [number, number])[]>>> = {
+  mesa: [[0, 0], [0.55, 0], [-0.55, 0]],
+  mesaRedonda: [[0, 0], [0.25, 0.1], [-0.25, 0.1], [0, -0.2]],
+  mesaQuadrada: [[0, 0], [0.2, 0.2], [-0.2, 0.2]],
+  mesaDeCaixote: [[0, 0], [0.2, 0.2], [-0.2, 0.2]],
+  mesaRedondaDeSeis: [[0, 0], [0.3, 0]],
+}
+
+/** L2-8: a chance das canecas pela opção (fora de 0 a 1, ou torta, o padrão). */
+export function chanceDasCanecas(o: OpcoesDaTaverna | undefined): number {
+  const v = o?.canecas
+  return v === undefined || !Number.isFinite(v) || v < 0 || v > 1 ? CHANCE_DAS_CANECAS : v
+}
+
+/** L2-8: a mesa leva canecas (tem lugar para elas no tampo). */
+export const mesaDeCanecas = (tipo: TipoMobilia): boolean => LUGARES_DAS_CANECAS[tipo] !== undefined
+
+/** O quanto o ponto (px) passa da pegada da peça (0 = dentro), no quadro dela. */
+function foraDaPegada(m: PecaPosta, x: number, y: number): number {
+  const a = (m.giro * Math.PI) / 180
+  const lx = (x - m.x) * Math.cos(a) + (y - m.y) * Math.sin(a)
+  const ly = -(x - m.x) * Math.sin(a) + (y - m.y) * Math.cos(a)
+  return Math.hypot(Math.max(0, Math.abs(lx) - m.largura / 2), Math.max(0, Math.abs(ly) - m.altura / 2))
+}
+
+/** L2-8: a mesa tem mais de 2 lugares: os desenhados nela mais os dos assentos com o meio a até `ASSENTO_DA_MESA` dela. */
+export function mesaGrande(mesa: PecaPosta, pecas: readonly PecaPosta[], lado: number): boolean {
+  const usoDaMesa = usoDoObjeto(mesa.tipo)
+  let lugares = usoDaMesa?.papel === 'assento' ? 0 : (usoDaMesa?.lugares ?? 0)
+  for (const p of pecas) {
+    const uso = usoDoObjeto(p.tipo)
+    if (p !== mesa && uso?.papel === 'assento' && foraDaPegada(mesa, p.x, p.y) <= ASSENTO_DA_MESA * lado) lugares += uso.lugares ?? 1
+  }
+  return lugares > LUGARES_DA_MESA_PEQUENA
+}
+
+/**
+ * L2-8: as coisas da mesa com as canecas: no 1º lugar da lista da mesa a `ESPACO_NA_MESA` ou mais de cada coisa dela;
+ * sem nenhum, no 1º lugar, e a coisa a menos que isso dele sai.
+ */
+export function comCanecas(mesa: PecaPosta, daMesa: readonly PecaPosta[], lado: number): PecaPosta[] {
+  const lugares = LUGARES_DAS_CANECAS[mesa.tipo] ?? []
+  if (lugares.length === 0) return [...daMesa]
+  const a = (mesa.giro * Math.PI) / 180
+  const noMundo = ([dx, dy]: readonly [number, number]): { x: number; y: number } => ({ x: mesa.x + (dx * Math.cos(a) - dy * Math.sin(a)) * lado, y: mesa.y + (dx * Math.sin(a) + dy * Math.cos(a)) * lado })
+  const longe = (q: { x: number; y: number }, p: PecaPosta): boolean => Math.hypot(p.x - q.x, p.y - q.y) >= ESPACO_NA_MESA * lado
+  const livre = lugares.map(noMundo).find((q) => daMesa.every((p) => longe(q, p)))
+  const onde = livre ?? noMundo(lugares[0])
+  const t = tamanhoPadrao(CANECAS, 'frente', lado)
+  const canecas: PecaPosta = { peca: `${mesa.peca}:posta`, tipo: CANECAS, x: onde.x, y: onde.y, giro: mesa.giro, largura: t.width, altura: t.height }
+  return [...daMesa.filter((p) => longe(onde, p)), canecas]
+}
+
 /** O chapéu e o cesto da quantidade (ausente = Média). */
 export function penduradosDaQuantidade(q: QuantidadeDoInterior | undefined): { chapeus: number; cestos: number } {
   const quantidade = q ?? 'media'
