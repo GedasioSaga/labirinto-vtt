@@ -14,6 +14,7 @@ import { writeFileSync } from 'node:fs'
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import type { DoorState, Wall } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
@@ -169,7 +170,7 @@ test('portas no app a 1440x900: fechada, aberta, trancada e com cor própria, la
   await page.keyboard.press('Control+0')
   await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
   await page.waitForTimeout(600)
-  await expect(page.locator('canvas')).toBeVisible()
+  await expect(canvasDoMapa(page)).toBeVisible()
 
   const app = GRAVAR_NO_REPOSITORIO ? `${PROVAS}/app-1440x900.png` : test.info().outputPath('app-1440x900.png')
   const foto = await page.screenshot({ path: app })

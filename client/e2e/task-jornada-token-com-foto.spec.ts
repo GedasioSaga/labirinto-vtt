@@ -49,6 +49,7 @@ import { abrirNoMapa } from './helpers/livroDoMestre'
 import { installTauriFsStub } from './helpers/tauriFsStub'
 import type { MapData, Token } from '../src/types/map'
 import type { HostMessage } from '../src/net/protocol'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 /** 64x64 px: metade de cima #ff00ff, metade de baixo #00c853. Duas cores de
  *  propósito — "a foto está desenhada" vira uma afirmação específica (as DUAS
@@ -261,7 +262,7 @@ test('1. token com foto no editor do mestre é redondo, com moldura, e a foto n�
   await discoComFoto(page)
   await enterEditor(page)
 
-  const caixa = await page.locator('canvas').boundingBox()
+  const caixa = await canvasDoMapa(page).boundingBox()
   if (!caixa) throw new Error('canvas sem bounding box')
   // O editor abre com o mapa inteiro encaixado: Ctrl+0 volta à câmera 1:1, e mundo = px do canvas.
   await page.keyboard.press('Control+0')

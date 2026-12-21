@@ -22,6 +22,7 @@ import { enterEditor } from './helpers/enterEditor'
 import { installTauriFsStub } from './helpers/tauriFsStub'
 import type { MapData } from '../src/types/map'
 import { abrirAbaJogo, esconderColunaDireita } from './helpers/colunaDireita'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 const CODE = 'GATDFB'
 const GRID = 50
@@ -99,7 +100,7 @@ test('1. jogador entra em sala com token livre e a tela não lhe dá mapa, nem o
   // decidir nada) OU, se o mestre decide mesmo, ler na tela QUEM ele é e ONDE
   // entrou. Hoje a tela só diz "Aguardando o mestre atribuir um personagem."
   const oQueApareceNaTela = async (): Promise<string> => {
-    if (await page.locator('canvas').isVisible()) return 'mapa'
+    if (await canvasDoMapa(page).isVisible()) return 'mapa'
     const texto = await textoNaTela(page)
     return texto.includes('Ana') && texto.includes(CODE) ? 'nome e código na tela' : `nem mapa nem quem/onde — só isto: "${texto}"`
   }

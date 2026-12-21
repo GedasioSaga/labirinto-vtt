@@ -43,6 +43,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { pickTool } from './helpers/tools'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 /** Fundo do mapa novo — `lib/mapFactory.ts` (`background.src`). */
 const COR_DO_FUNDO = { r: 0x2b, g: 0x2b, b: 0x2b }
@@ -145,7 +146,7 @@ function centro(sala: Retangulo): Ponto {
 }
 
 async function caixaDoCanvas(page: Page): Promise<{ x: number; y: number }> {
-  const caixa = await page.locator('canvas').boundingBox()
+  const caixa = await canvasDoMapa(page).boundingBox()
   if (!caixa) throw new Error('canvas sem bounding box')
   return { x: caixa.x, y: caixa.y }
 }

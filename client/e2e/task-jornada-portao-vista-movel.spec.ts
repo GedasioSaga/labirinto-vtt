@@ -27,6 +27,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { esconderColunaDireita } from './helpers/colunaDireita'
 import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 /** O Pixi redesenha na mutação, mas PINTA no próximo quadro (requestAnimationFrame). */
 const PAINT_MS = 150
@@ -77,7 +78,7 @@ function janelaDeControleVazia(canvas: Caixa): Caixa {
 }
 
 async function caixaDoCanvas(page: Page): Promise<Caixa> {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   return box
 }

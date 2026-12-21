@@ -5,6 +5,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { DRAWING_SHAPE_LABELS, pickTool } from './helpers/tools'
 import type { Drawing } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 async function storeState(page: Page): Promise<{ activeTool: string; lastDrawingTool: string; drawings: Drawing[] }> {
   return page.evaluate(async () => {
@@ -34,7 +35,7 @@ test('1. a barra tem Desenho e nenhum botão com nome de forma', async ({ page }
 })
 
 test('2. setinha → Elipse: ativa a elipse, a dica diz Elipse e o arrasto cria kind "ellipse"', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await pickTool(page, 'Elipse')
   await expect(page.getByRole('group', { name: 'Opções de Desenho' })).toHaveCount(0)

@@ -6,6 +6,7 @@
 // O mapa só tem um Text no mundo (o nome da sala), então esse valor é o dele.
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 test.use({ deviceScaleFactor: 1 })
 
@@ -44,7 +45,7 @@ test('nome da sala é rasterizado na resolução do zoom (400% → 4x) e volta a
   await page.keyboard.press('Control+0')
   await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
 
-  const host = page.locator('canvas').locator('..')
+  const host = canvasDoMapa(page).locator('..')
   await expect(host).toHaveAttribute('data-text-resolution', '1')
 
   await zoomBy(page, 4)

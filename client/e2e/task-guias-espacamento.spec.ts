@@ -15,6 +15,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import type { Region } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 /** `SMART_GUIDE_LABEL_COLOR` (src/pixi/constants.ts): 0xd600a8; também aceita o magenta da guia. */
 function ehMagenta(cor: { r: number; g: number; b: number }): boolean {
@@ -74,7 +75,7 @@ async function montaMapa(page: Page): Promise<void> {
 
 /** Ponto de mundo em px de página, pela câmera de agora, mais um desvio em px de TELA. */
 async function naPagina(page: Page, mundo: { x: number; y: number }, desvioY = 0): Promise<{ x: number; y: number }> {
-  const caixa = await page.locator('canvas').boundingBox()
+  const caixa = await canvasDoMapa(page).boundingBox()
   if (!caixa) throw new Error('canvas sem bounding box')
   const camera = await page.evaluate(async () => {
     const mod = await import('/src/stores/mapStore.ts')

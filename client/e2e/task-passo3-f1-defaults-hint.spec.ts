@@ -3,6 +3,7 @@
 // canvas depois do primeiro uso. Mapa novo é criado pelo fluxo real do menu.
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 async function readNewMap(page: Page) {
   return page.evaluate(async () => {
@@ -37,7 +38,7 @@ test('1. mapa novo nasce com chão marrom, 1,5 m por célula e grade desligada',
 })
 
 test('2. clique simples com a ferramenta Luz cria luz de 4 células', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   await armarALuz(page)
   await page.mouse.click(box.x + 700, box.y + 500)
@@ -50,7 +51,7 @@ test('2. clique simples com a ferramenta Luz cria luz de 4 células', async ({ p
 })
 
 test('3. a dica some depois do primeiro uso no canvas e volta ao trocar de ferramenta', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   const hint = page.locator('.lb-hint')
 

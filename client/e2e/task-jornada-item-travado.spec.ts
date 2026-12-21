@@ -18,6 +18,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { pickTool } from './helpers/tools'
 import { esconderColunaDireita } from './helpers/colunaDireita'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 /** Cor padrão de região nova (mapFactory) — fica com o "mar", a região de
  *  baixo. O `#lb-region-color` do painel mostra a cor da região SELECIONADA,
@@ -169,7 +170,7 @@ async function arrastar(
 }
 
 async function canvasBox(page: Page) {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
   if (box.width < 1270 || box.height < 790) {
     throw new Error(`canvas pequeno demais pro cenário: ${box.width}x${box.height}`)

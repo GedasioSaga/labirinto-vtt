@@ -8,6 +8,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { pickTool } from './helpers/tools'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 async function resetMap(page: Page) {
   await page.evaluate(async () => {
@@ -44,7 +45,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('parede: pixel da região muda ao selecionar (destaque amarelo desenha de verdade)', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Parede')
@@ -67,7 +68,7 @@ test('parede: pixel da região muda ao selecionar (destaque amarelo desenha de v
 })
 
 test('luz: pixel da região muda ao selecionar (anel de destaque desenha de verdade)', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await armarALuz(page)
@@ -87,7 +88,7 @@ test('luz: pixel da região muda ao selecionar (anel de destaque desenha de verd
 })
 
 test('região: pixel da área muda ao selecionar (preenchimento de destaque desenha de verdade)', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Região')
@@ -110,7 +111,7 @@ test('região: pixel da área muda ao selecionar (preenchimento de destaque dese
 })
 
 test('peça: pixel da região muda ao selecionar (contorno de destaque desenha de verdade)', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   // O mapa abre encaixado entre os livros (uns 42%): Ctrl+0 volta à câmera {0,0,1}, em que o ponto do mundo é o offset do canvas.

@@ -13,6 +13,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import type { Region } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 const REGION_COLOR = '#1e7a1e'
 const COLS = 6
@@ -100,7 +101,7 @@ test('1. grade de 18 regiões contíguas: nenhuma se perde no estado', async ({ 
 })
 
 test('2. grade de 18 regiões: nenhuma fica vazia (pixel do mesmo ponto muda antes/depois, em todas)', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   const cellClip = 20

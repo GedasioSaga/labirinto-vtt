@@ -37,6 +37,7 @@
 // dois lados: a régua acha parede onde tem parede e acha zero no meio do chão.
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 test.use({ trace: 'off', video: 'off' })
 
@@ -291,7 +292,7 @@ interface Cenario {
  * enquadramento é conferido no PIXEL, não na câmera.
  */
 async function montarCenario(page: Page): Promise<Cenario> {
-  const caixa = await page.locator('canvas').boundingBox()
+  const caixa = await canvasDoMapa(page).boundingBox()
   if (!caixa) throw new Error('canvas sem bounding box')
 
   // Cômodo com paredes, arrastando como o mestre faz.

@@ -14,6 +14,7 @@ import { createEmptyMap } from '../src/lib/mapFactory'
 import type { HostMessage } from '../src/net/protocol'
 import type { ConcealZone, MapData, Region, Token } from '../src/types/map'
 import { enterEditor } from './helpers/enterEditor'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 const CODE = 'ZON123'
 const GRID = 50
@@ -196,7 +197,7 @@ test('editor: ferramenta Zona oculta cria por arrasto, sem paredes, e o painel r
     mod.useMapStore.getState().loadMap(mapFactory.createEmptyMap('map_e2e_conceal', 'E2E Zona oculta', 30, 20, 64))
     mod.useMapStore.getState().setActiveTool('select')
   })
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await page.getByRole('button', { name: 'Zona oculta', exact: true }).click()

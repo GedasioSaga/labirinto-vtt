@@ -21,6 +21,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { escolherNoArquivo } from './helpers/livroDoMestre'
 import { installTauriFsStub } from './helpers/tauriFsStub'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 /** Palavras que qualquer versão razoável da pergunta tem de conter. */
 const TEXTO_DA_PERGUNTA = /não salv/i
@@ -35,7 +36,7 @@ async function invokesRegistrados(page: Page): Promise<string[]> {
  * aparece sobre ela. Nada é injetado na store.
  */
 async function desenharSalaSemSalvar(page: Page): Promise<void> {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await page.getByRole('button', { name: 'Sala', exact: true }).click()

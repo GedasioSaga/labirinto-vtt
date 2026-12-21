@@ -14,6 +14,7 @@ import { test, expect, type Browser, type BrowserContext, type Page, type WebSoc
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
 import type { FloorPiece, Light, MapData, Region, Token, Wall } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 test.use({ trace: 'off', video: 'off' })
 
@@ -413,7 +414,7 @@ test('a tinta do período e a luz quente: editor e jogador, dia, tarde e noite',
   // Zoom em 100% com a câmera na origem: px de mundo = px do canvas do editor.
   await mestre.getByRole('button', { name: /^Zoom:/ }).click()
   await expect(mestre.getByRole('button', { name: /^Zoom: 100%/ })).toBeVisible()
-  const caixa = await editor.locator('canvas').boundingBox()
+  const caixa = await canvasDoMapa(editor).boundingBox()
   if (caixa === null) throw new Error('o editor não tem canvas')
   const naTela = (p: Ponto): Ponto => ({ x: caixa.x + p.x, y: caixa.y + p.y })
   const recorte = (p: Ponto, lado: number) => ({ x: Math.max(caixa.x, caixa.x + p.x - lado / 2), y: Math.max(caixa.y, caixa.y + p.y - lado / 2), width: lado, height: lado })

@@ -7,6 +7,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { pickTool } from './helpers/tools'
 import type { Wall, Light, Region, Token, Prop } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 type MapState = {
   walls: Wall[]
@@ -91,7 +92,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('1. selecionar parede: destaca, botão vira "Apagar parede...", Delete apaga', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Parede')
@@ -114,7 +115,7 @@ test('1. selecionar parede: destaca, botão vira "Apagar parede...", Delete apag
 })
 
 test('2. selecionar luz: anel de destaque, Delete apaga', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await armarALuz(page)
@@ -132,7 +133,7 @@ test('2. selecionar luz: anel de destaque, Delete apaga', async ({ page }) => {
 })
 
 test('3. selecionar região: preenchimento de destaque, Delete apaga', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Região')
@@ -154,7 +155,7 @@ test('3. selecionar região: preenchimento de destaque, Delete apaga', async ({ 
 })
 
 test('4. selecionar token: halo de destaque, Delete apaga (comportamento preexistente)', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await page.evaluate(async () => {
@@ -173,7 +174,7 @@ test('4. selecionar token: halo de destaque, Delete apaga (comportamento preexis
 })
 
 test('5. selecionar peça (prop): contorno de destaque, Delete apaga', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   // ferramenta "Peça" dispara um file picker nativo (Tauri dialog), não automatizável aqui —
@@ -195,7 +196,7 @@ test('5. selecionar peça (prop): contorno de destaque, Delete apaga', async ({ 
 })
 
 test('6. clique em área vazia desseleciona: botão volta a "Nada selecionado" e fica desabilitado', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await page.evaluate(async () => {
@@ -216,7 +217,7 @@ test('6. clique em área vazia desseleciona: botão volta a "Nada selecionado" e
 })
 
 test('7. sem erro de console durante o fluxo completo de seleção+apagar', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   const consoleErrors: string[] = []

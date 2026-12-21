@@ -49,6 +49,7 @@
 //   cena: botão aceso por mouse em cima mudaria a foto sem a régua ter culpa.
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 /** Onde a ficha começa o arrasto longo: 5 quadrados à esquerda do destino. */
 const LONGE = { x: 416, y: 672 }
@@ -110,7 +111,7 @@ async function ferramenta(page: Page, nome: string): Promise<void> {
 
 /** Caixa do `<canvas>` do editor (os painéis flutuam por cima dele). */
 async function caixaDoCanvas(page: Page): Promise<{ x: number; y: number; width: number; height: number }> {
-  const caixa = await page.locator('canvas').boundingBox()
+  const caixa = await canvasDoMapa(page).boundingBox()
   if (!caixa) throw new Error('canvas sem bounding box')
   return caixa
 }

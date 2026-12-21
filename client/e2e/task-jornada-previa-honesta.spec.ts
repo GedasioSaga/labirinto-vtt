@@ -22,6 +22,7 @@
 // a grade ligada é régua cega, e aí o vermelho seria do teste, não do app.
 import { test, expect, type Page, type Locator } from '@playwright/test'
 import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 test.use({ trace: 'off', video: 'off' })
 
@@ -156,7 +157,7 @@ test('a prévia da criação promete a mesma grade que o editor entrega', async 
 
   await page.getByRole('button', { name: 'Criar mapa', exact: true }).click()
 
-  const canvas = page.locator('canvas')
+  const canvas = canvasDoMapa(page)
   await expect(canvas).toBeVisible()
   await esperarTelaParar(canvas)
   const fotoEditor = await canvas.screenshot()

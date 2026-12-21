@@ -5,6 +5,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { pickTool } from './helpers/tools'
 import type { Wall, Region } from '../src/types/map'
+import { canvasDoMapa } from './helpers/canvasDoMapa'
 
 type MapState = {
   walls: Wall[]
@@ -38,7 +39,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('1. borracha sobre uma wall existente remove ela do map.walls', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Parede')
@@ -55,7 +56,7 @@ test('1. borracha sobre uma wall existente remove ela do map.walls', async ({ pa
 })
 
 test('2. borracha sobre uma region remove ela do map.regions', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Região')
@@ -72,7 +73,7 @@ test('2. borracha sobre uma region remove ela do map.regions', async ({ page }) 
 })
 
 test('3. clicar com borracha em área vazia não quebra nada (não remove nada, sem erro)', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   const consoleErrors: string[] = []
@@ -96,7 +97,7 @@ test('3. clicar com borracha em área vazia não quebra nada (não remove nada, 
 })
 
 test('4. arrasto contínuo com borracha apaga várias paredes sob o cursor', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Parede')
@@ -122,7 +123,7 @@ test('4. arrasto contínuo com borracha apaga várias paredes sob o cursor', asy
 })
 
 test('5. undo depois de apagar com a borracha restaura o item apagado', async ({ page }) => {
-  const box = await page.locator('canvas').boundingBox()
+  const box = await canvasDoMapa(page).boundingBox()
   if (!box) throw new Error('canvas sem bounding box')
 
   await selectTool(page, 'Parede')
