@@ -41,7 +41,10 @@ import { variantesQueServem } from './variantes'
  *   nada de peça de sala (só as do banho, da lista `DO_BANHEIRO`);
  *   S5 da sala: toda porta chega às outras e toda peça tem uma casa vizinha alcançável (o vaso, a pia e o banho
  *   inclusive).
- * O 2º `it` mede a DENSIDADE da §6 e as 4 arrumações; o 3º, O FOCO SEM GRUPO: o vaso e a pia sempre presentes.
+ * O 2º `it` mede a DENSIDADE da §6 e as 4 arrumações; o 3º, O FOCO SEM GRUPO: o vaso e a pia sempre presentes; o 4º, OS
+ * OBJETOS DE IMAGEM (3ª volta, 20/12/2026; banheiro.md "Lote 1 e 2", L-1 a L-17: onde cada um vale, as distâncias e a
+ * frequência mínima), o DESCARTE (com `objetosDeImagem: false` nenhum objeto novo) e A PEÇA PRINCIPAL (o banho: com a
+ * imagem, em tantos banheiros de cada arrumação e tamanho quanto sem ela).
  * NÃO MEDIDO (PENDENTE): B-2 "o espelho acima da pia" (falta no catálogo: gancho), B-6 "a porta abre para fora" (a
  * folha não tem sentido na grade), B-9 e B-15 (a latrina de parede e as termas: ganchos), B-12 (o aquecedor: gancho) e
  * B-13 (as 2 cubas: a pia dupla é gancho).
@@ -58,17 +61,23 @@ const EPOCAS: readonly Epoca[] = ['medieval', 'moderno']
 const PADROES: readonly PadraoDaZona[] = ['pobre', 'medio', 'rico']
 const ESPESSURAS: readonly WallThicknessPreset[] = ['thin', 'medium', 'thick']
 
-const VASOS: ReadonlySet<string> = new Set(['vasoSanitarioModerno', 'privada', 'latrinaDeCela'])
-const PIAS: ReadonlySet<string> = new Set(['gabineteDeBanheiro', 'lavatorioComJarro'])
-const BANHEIRAS: ReadonlySet<string> = new Set(['banheira', 'banheiraModerna'])
+// Os objetos de imagem (3ª volta, 20/12/2026, banheiro.md "Lote 1 e 2") entram nos mesmos conjuntos: a caixa-sanitária e a
+// latrina de banco são vasos (B-1), a pia de coluna e a dupla são pias (B-2), a banheira de pés e a tina com dossel têm
+// as costas e a faixa do lado aberto (B-3), as bacias são coisa de chão que encosta (C-14) e os bancos de sauna, assentos.
+const VASOS: ReadonlySet<string> = new Set(['vasoSanitarioModerno', 'privada', 'latrinaDeCela', 'caixaSanitaria', 'caixaSanitariaAberta', 'latrinaDeBanco'])
+/** O vaso do 3º `it` (o foco): os de cima e a baia (a baia tem as divisórias dela: a folga do lado B-1 fica por dentro). */
+const COM_VASO: ReadonlySet<string> = new Set([...VASOS, 'baiaDePrivada'])
+const PIAS: ReadonlySet<string> = new Set(['gabineteDeBanheiro', 'lavatorioComJarro', 'piaDeColuna', 'piaDupla'])
+const BANHEIRAS: ReadonlySet<string> = new Set(['banheira', 'banheiraModerna', 'banheiraDePes', 'tinaComDossel'])
 const TOALHAS: ReadonlySet<string> = new Set(['toalheiro', 'prateleiraDeToalhas'])
-const ASSENTOS: ReadonlySet<string> = new Set(['banqueta', 'cadeira', 'bancoCorrido'])
+const ASSENTOS: ReadonlySet<string> = new Set(['banqueta', 'cadeira', 'bancoCorrido', 'bancoDeSauna', 'bancoDeSaunaComBetula'])
 /** C-14: a coisa de chão que encosta. */
-const DE_CHAO_JUNTO: ReadonlySet<string> = new Set(['balde', 'cestoDeRoupa', 'cestoDeVime', 'lixeiraDePedal', 'portaPapel'])
+const DE_CHAO_JUNTO: ReadonlySet<string> = new Set(['balde', 'cestoDeRoupa', 'cestoDeVime', 'lixeiraDePedal', 'portaPapel', 'baciaDePes', 'baciaDePesDeZinco'])
 /** O que é do banho (banheiro.md §3 e §5, o que já existe); o resto é peça de sala, de quarto ou de cozinha. */
 const DO_BANHEIRO: ReadonlySet<string> = new Set([
-  ...VASOS, ...PIAS, ...BANHEIRAS, ...TOALHAS, ...ASSENTOS, ...DE_CHAO_JUNTO, 'tinaDeMadeira', 'boxDeChuveiro', 'chuveiroColetivo', 'bide',
+  ...COM_VASO, ...PIAS, ...BANHEIRAS, ...TOALHAS, ...ASSENTOS, ...DE_CHAO_JUNTO, 'tinaDeMadeira', 'boxDeChuveiro', 'chuveiroColetivo', 'bide',
   'armarioDeBanheiro', 'prateleiraDeFrascos', 'tapeteDeBanheiro', 'biombo', 'braseiro', 'caldeirao', 'armarioDeVestiario', 'raloDeMasmorra',
+  'mictorioDeCalha', 'aquecedorDeBanho', 'mesaDeBanhoDoBebe',
 ])
 
 /** B-1: as costas, o lado e a frente do vaso. */
@@ -291,8 +300,9 @@ function conferir(caso: Caso, c: Contas, detalhes: string[]): number {
 }
 
 /** Cada semente, banheiro, época e riqueza: a sala de prova e o arranjo, com uma das variantes que servem. */
-function gerarCasos(): Caso[] {
+function gerarCasos(semImagem = false): Caso[] {
   const out: Caso[] = []
+  const opcoes = semImagem ? { banheiro: { objetosDeImagem: false } } : {}
   for (let s = 1; s <= SEMENTES; s += 1)
     for (const [w, h] of SALAS)
       for (const epoca of EPOCAS)
@@ -303,14 +313,16 @@ function gerarCasos(): Caso[] {
           if (grade === null) throw new Error(`sem grade: ${nome}`)
           const servem = variantesQueServem(grade, BANHEIRO, epoca, padrao)
           const variante = servem[s % servem.length]?.id ?? 'base'
-          out.push({ sala, w, h, epoca, padrao, variante, nome: `${nome} ${variante}`, arranjo: arranjarNaSala(grade, BANHEIRO, { quantidade: QUANTIDADE_DO_ACEITE, semente: s, epoca, padrao, variante }) })
+          out.push({ sala, w, h, epoca, padrao, variante, nome: `${nome} ${variante}`, arranjo: arranjarNaSala(grade, BANHEIRO, { quantidade: QUANTIDADE_DO_ACEITE, semente: s, epoca, padrao, variante, ...opcoes }) })
         }
   return out
 }
 
-/** Os casos, uma vez só para os 3 `it` (4.800 arranjos). */
+/** Os casos, uma vez só para os 4 `it` (4.800 arranjos); os sem os objetos de imagem, só para o 4º. */
 let guardados: Caso[] | null = null
 const casos = (): Caso[] => (guardados ??= gerarCasos())
+let guardadosSemImagem: Caso[] | null = null
+const casosSemImagem = (): Caso[] => (guardadosSemImagem ??= gerarCasos(true))
 
 /*
  * A DENSIDADE (banheiro.md §6, no catálogo; contam os móveis e aparelhos que barram o passo, não o tapete): de B12 (o
@@ -418,7 +430,7 @@ describe('a arrumação do banheiro (aceite de 20/12/2026)', () => {
     const porTipo = new Map<string, number>()
     for (const caso of casos()) {
       const tipos = caso.arranjo.pecas.map((p) => p.tipo)
-      const falta = [...(tipos.some((t) => VASOS.has(t)) ? [] : ['vaso']), ...(tipos.some((t) => PIAS.has(t)) ? [] : ['pia'])]
+      const falta = [...(tipos.some((t) => COM_VASO.has(t)) ? [] : ['vaso']), ...(tipos.some((t) => PIAS.has(t)) ? [] : ['pia'])]
       if (falta.length === 0) continue
       sem.push(`${caso.nome} sem ${falta.join(' e ')}`)
       const chave = `${caso.w}x${caso.h} ${caso.arranjo.arrumacao ?? 'velho'} ${falta.join('+')}`
@@ -427,4 +439,192 @@ describe('a arrumação do banheiro (aceite de 20/12/2026)', () => {
     const mensagem = `sem vaso ou pia ${sem.length} | ${JSON.stringify(Object.fromEntries(porTipo))} | ${sem.slice(0, 24).join(' | ')}`
     expect(sem, mensagem).toEqual([])
   }, 900_000)
+
+  it(`${SEMENTES} sementes x 4 banheiros x 2 épocas x 3 riquezas: os objetos de imagem (L-1 a L-17) e a peça principal`, () => {
+    const conta = { ...ZERO_DA_IMAGEM }
+    const vezes = new Map<string, { tem: number; de: number }>()
+    const detalhes: string[] = []
+    const somar = (k: keyof typeof conta, caso: Caso): void => {
+      conta[k] += 1
+      if (detalhes.length < 16) detalhes.push(`${caso.nome} ${k}`)
+    }
+    const marcar = (nome: string, tem: boolean): void => {
+      const v = vezes.get(nome) ?? { tem: 0, de: 0 }
+      v.de += 1
+      if (tem) v.tem += 1
+      vezes.set(nome, v)
+    }
+    for (const caso of casos()) {
+      const { sala, arranjo } = caso
+      const pecas = arranjo.pecas
+      const pol = pecas.map(cantos)
+      const paredes = sala.mapa.walls
+      const qual = arrumacaoDoCaso(caso)
+      const tipos = new Set(pecas.map((p) => p.tipo))
+      const costaNaParede = (p: PecaPosta, ate: number): boolean => ateAFace(meioDoLado(p, costasDoDesenho(p)), paredes) <= ate + EPS
+      const livreNaFrente = (k: number, fundo: number): boolean => {
+        const f = faixaAtras(pecas[k], frenteDe(pecas[k]), fundo)
+        return pecas.every((o, j) => j === k || !barra(o) || separa(f, pol[j]))
+      }
+      const deTipos = (ts: ReadonlySet<string>): number[] => pecas.flatMap((p, k) => (ts.has(p.tipo) ? [k] : []))
+      const banhos = pecas.flatMap((p, k) => (BANHEIRAS.has(p.tipo) || p.tipo === 'tinaDeMadeira' || p.tipo === 'boxDeChuveiro' ? [k] : []))
+      const pias = deTipos(PIAS)
+      pecas.forEach((p, k) => {
+        const onde = ONDE_DA_IMAGEM[p.tipo]
+        if (onde !== undefined && !onde.includes(qual)) somar('foraDaRegra', caso)
+        if ((TROCADOS[qual] ?? []).includes(p.tipo)) somar('trocados', caso)
+        // L-4: o aquecedor a até 0,3 da cabeceira da banheira de pés e a 1 casa ou mais de toda toalha (B-12).
+        if (p.tipo === 'aquecedorDeBanho') {
+          if (!pecas.some((b) => b.tipo === 'banheiraDePes' && distancia(pol[k], cabeceiraDe(b)) <= CABECEIRA_DO_AQUECEDOR + EPS)) somar('aquecedorLonge', caso)
+          if (pecas.some((t, j) => TOALHAS.has(t.tipo) && distancia(pol[k], pol[j]) < LONGE_DA_TOALHA - EPS)) somar('aquecedorNaToalha', caso)
+        }
+        // L-6, L-7: a bacia colada no lavatório, no banho ou num assento (C-14).
+        if ((p.tipo === 'baciaDePes' || p.tipo === 'baciaDePesDeZinco') && ![...pias, ...banhos, ...deTipos(ASSENTOS)].some((j) => distancia(pol[k], pol[j]) <= JUNTO + EPS)) somar('baciaSolta', caso)
+        // L-8: a tina com dossel com a frente inteira livre (para servir).
+        if (p.tipo === 'tinaComDossel' && !livreNaFrente(k, FRENTE_DO_DOSSEL)) somar('dosselSemFrente', caso)
+        // L-10: a baia de costas, com 1 casa livre na frente; as baias emendadas, numa parede só (B-10).
+        if (p.tipo === 'baiaDePrivada') {
+          if (!costaNaParede(p, COSTAS_DA_BAIA)) somar('baiaSolta', caso)
+          if (!livreNaFrente(k, FRENTE_DA_BAIA)) somar('baiaSemFrente', caso)
+        }
+        // L-11: o mictório de costas, numa parede sem vaso, baia nem pia, a 1 casa ou mais das pias, 1 casa livre na frente.
+        if (p.tipo === 'mictorioDeCalha') {
+          const mesmaParede = pecas.some((o) => (COM_VASO.has(o.tipo) || PIAS.has(o.tipo)) && direcao(o) === direcao(p))
+          const pertoDaPia = pias.some((j) => distancia(pol[k], pol[j]) < LONGE_DA_PIA - EPS)
+          if (!costaNaParede(p, COSTAS_DA_BAIA) || !livreNaFrente(k, FRENTE_DA_BAIA) || mesmaParede || pertoDaPia) somar('mictorioMalPosto', caso)
+        }
+        // L-13: a mesa do bebê de costas, a até 1 casa da pia.
+        if (p.tipo === 'mesaDeBanhoDoBebe' && (!costaNaParede(p, COSTAS_DA_BAIA) || !pias.some((j) => distancia(pol[k], pol[j]) <= BEBE_DA_PIA + EPS))) somar('bebeLonge', caso)
+      })
+      // L-10 e L-12: as baias e os lances de sauna emendados (0,05 ou menos de outro), na mesma parede.
+      for (const { nome, tipos: daFila } of FILAS_EMENDADAS) {
+        const fila = deTipos(daFila)
+        if (fila.length < 2) continue
+        const emendadas = fila.every((k) => fila.some((j) => j !== k && distancia(pol[k], pol[j]) <= EMENDA + EPS)) && fila.every((k) => direcao(pecas[k]) === direcao(pecas[fila[0]]))
+        if (!emendadas) somar(nome, caso)
+      }
+      // A frequência de cada objeto, nos banheiros em que ele vale.
+      const casas = caso.w * caso.h
+      for (const [nome, f] of Object.entries(FREQUENCIA_MINIMA)) {
+        if (!f.em.includes(qual) || casas < (f.casas ?? 0) || (f.com !== undefined && !f.com.some((t) => tipos.has(t)))) continue
+        const tem = f.tipos.some((t) => tipos.has(t))
+        marcar(nome, tem)
+        marcar(`${nome} ${caso.w}x${caso.h}`, tem)
+      }
+    }
+    // A PEÇA PRINCIPAL (o banho) e o DESCARTE: sem a imagem, nenhum objeto novo; com ela, nenhuma arrumação com menos banhos.
+    const comBanhoPor = new Map<string, [com: number, sem: number]>()
+    let novosSemImagem = 0
+    casos().forEach((caso, i) => {
+      const semImg = casosSemImagem()[i]
+      novosSemImagem += semImg.arranjo.pecas.filter((p) => ONDE_DA_IMAGEM[p.tipo] !== undefined).length
+      const chave = `${arrumacaoDoCaso(semImg)} ${caso.w}x${caso.h}`
+      const v = comBanhoPor.get(chave) ?? [0, 0]
+      comBanhoPor.set(chave, [v[0] + (comBanho(caso) && arrumacaoDoCaso(caso) === arrumacaoDoCaso(semImg) ? 1 : 0), v[1] + (comBanho(semImg) ? 1 : 0)])
+    })
+    const semAPrincipal = [...comBanhoPor].filter(([, [com, sem]]) => com < sem).map(([n, [com, sem]]) => `${n} ${com}/${sem}`)
+    const abaixo = Object.entries(FREQUENCIA_MINIMA).flatMap(([nome, f]) => {
+      const v = vezes.get(nome) ?? { tem: 0, de: 0 }
+      return v.de === 0 || v.tem / v.de < f.minimo ? [`${nome} ${v.tem}/${v.de} (pede ${f.minimo})`] : []
+    })
+    const mensagem = `${JSON.stringify(conta)} | abaixo: ${abaixo.join(', ')} | sem a principal: ${semAPrincipal.join(', ')} | novos sem imagem ${novosSemImagem} | ${JSON.stringify(Object.fromEntries([...vezes].sort().map(([n, v]) => [n, `${v.tem}/${v.de}`])))} | ${detalhes.join(' | ')}`
+    expect({ conta, abaixo, semAPrincipal, novosSemImagem }, mensagem).toEqual({ conta: ZERO_DA_IMAGEM, abaixo: [], semAPrincipal: [], novosSemImagem: 0 })
+  }, 1_800_000)
 })
+
+/** A arrumação de um caso: a A e a D com a riqueza, a C, o coletivo (K) com a época; `velho` = o peça a peça. */
+function arrumacaoDoCaso(caso: Caso): string {
+  const a = caso.arranjo.arrumacao
+  if (a === 'tinaELatrina') return `A${caso.padrao}`
+  if (a === 'quartoDeBanho') return 'C'
+  if (a === 'coletivo') return `K${caso.epoca}`
+  return a === 'moderno' ? `D${caso.padrao}` : 'velho'
+}
+
+/** L-1 a L-17: as arrumações de cada objeto de imagem; os de FORA (L-14 a L-17), nenhuma. */
+const ONDE_DA_IMAGEM: Readonly<Record<string, readonly string[]>> = {
+  piaDeColuna: ['Dpobre', 'Dmedio'],
+  piaDupla: ['Drico'],
+  banheiraDePes: ['Dmedio', 'Drico'],
+  aquecedorDeBanho: ['Dmedio', 'Drico'],
+  caixaSanitariaAberta: ['Apobre'],
+  caixaSanitaria: ['Amedio', 'C'],
+  baciaDePesDeZinco: ['Apobre', 'Amedio'],
+  baciaDePes: ['C'],
+  tinaComDossel: ['C'],
+  latrinaDeBanco: ['Kmedieval'],
+  baiaDePrivada: ['Kmoderno'],
+  mictorioDeCalha: ['Kmoderno'],
+  bancoDeSauna: ['Kmedieval'],
+  bancoDeSaunaComBetula: ['Kmedieval'],
+  mesaDeBanhoDoBebe: ['Dmedio', 'Drico'],
+  banheiraEmbutida: [],
+  espelhoRedondo: [],
+  espelhoRetangular: [],
+  latrinaDeParede: [],
+  fogaoDePedras: [],
+}
+/** O que o objeto de imagem troca sem volta: o banco corrido do coletivo medieval (L-12). */
+const TROCADOS: Readonly<Record<string, readonly string[]>> = { Kmedieval: ['bancoCorrido'] }
+
+const ZERO_DA_IMAGEM = {
+  foraDaRegra: 0, trocados: 0, aquecedorLonge: 0, aquecedorNaToalha: 0, baciaSolta: 0, dosselSemFrente: 0, baiaSolta: 0, baiaSemFrente: 0,
+  baiasPartidas: 0, mictorioMalPosto: 0, lancesPartidos: 0, bebeLonge: 0,
+}
+
+/** L-4: a beira do aquecedor a até isto da cabeceira; e a 1 casa ou mais da toalha (B-12). */
+const CABECEIRA_DO_AQUECEDOR = 0.3
+const LONGE_DA_TOALHA = 1
+/** L-8: a frente livre da tina com dossel (a faixa de acesso, B-3). */
+const FRENTE_DO_DOSSEL = 0.5
+/** L-10, L-11, L-13: as costas a até isto da face; a frente livre da baia e do mictório (B-10). */
+const COSTAS_DA_BAIA = 0.1
+const FRENTE_DA_BAIA = 1
+/** L-11: o mictório a 1 casa ou mais de toda pia. */
+const LONGE_DA_PIA = 1
+/** L-13: a mesa do bebê a até 1 casa da pia. */
+const BEBE_DA_PIA = 1
+/** L-10, L-12: a folga máxima entre as baias e entre os lances emendados. */
+const EMENDA = 0.05
+const FILAS_EMENDADAS: readonly { readonly nome: 'baiasPartidas' | 'lancesPartidos'; readonly tipos: ReadonlySet<string> }[] = [
+  { nome: 'baiasPartidas', tipos: new Set(['baiaDePrivada']) },
+  { nome: 'lancesPartidos', tipos: new Set(['bancoDeSauna', 'bancoDeSaunaComBetula']) },
+]
+
+/** A direção das costas (a parede, no banheiro retangular). */
+function direcao(p: PecaPosta): string {
+  const c = costasDoDesenho(p)
+  return `${Math.round(c.x)},${Math.round(c.y)}`
+}
+
+/** L-4: a cabeceira da banheira de pés (a ponta oeste do desenho, a dos registros): o segmento dessa beira, no mundo. */
+function cabeceiraDe(p: PecaPosta): Poligono {
+  const c = centroDe(p)
+  const l = larguraDe(p)
+  const f = frenteDe(p)
+  const meio = { x: c.x - (l.x * p.largura) / GRADE_DE_PROVA / 2, y: c.y - (l.y * p.largura) / GRADE_DE_PROVA / 2 }
+  const meia = p.altura / GRADE_DE_PROVA / 2
+  return [{ x: meio.x - f.x * meia, y: meio.y - f.y * meia }, { x: meio.x + f.x * meia, y: meio.y + f.y * meia }]
+}
+
+/**
+ * A FREQUÊNCIA MÍNIMA de cada objeto (PALPITE, escrita antes do código): a parte dos banheiros da arrumação (`em`; com
+ * `casas`, só os de tantas casas ou mais; com `com`, só os que têm uma destas peças) que o tem.
+ */
+const FREQUENCIA_MINIMA: Readonly<Record<string, { readonly tipos: readonly string[]; readonly em: readonly string[]; readonly minimo: number; readonly casas?: number; readonly com?: readonly string[] }>> = {
+  caixaNaA: { tipos: ['caixaSanitaria', 'caixaSanitariaAberta'], em: ['Apobre', 'Amedio'], minimo: 0.95 },
+  caixaNaC: { tipos: ['caixaSanitaria'], em: ['C'], minimo: 0.95 },
+  piaDeColuna: { tipos: ['piaDeColuna'], em: ['Dpobre', 'Dmedio'], minimo: 0.95 },
+  piaDupla: { tipos: ['piaDupla'], em: ['Drico'], minimo: 0.4 },
+  banheiraDePes: { tipos: ['banheiraDePes'], em: ['Dmedio', 'Drico'], minimo: 0.95, com: ['banheiraDePes', 'banheiraModerna'] },
+  aquecedor: { tipos: ['aquecedorDeBanho'], em: ['Dmedio', 'Drico'], minimo: 0.3, com: ['banheiraDePes'] },
+  baciaDeZinco: { tipos: ['baciaDePesDeZinco'], em: ['Apobre', 'Amedio'], minimo: 0.3 },
+  baciaDeLouca: { tipos: ['baciaDePes'], em: ['C'], minimo: 0.3 },
+  tinaComDossel: { tipos: ['tinaComDossel'], em: ['C'], minimo: 0.5, casas: 12 },
+  latrinaDeBanco: { tipos: ['latrinaDeBanco'], em: ['Kmedieval'], minimo: 0.5 },
+  baias: { tipos: ['baiaDePrivada'], em: ['Kmoderno'], minimo: 0.5 },
+  mictorio: { tipos: ['mictorioDeCalha'], em: ['Kmoderno'], minimo: 0.3 },
+  bancoDeSauna: { tipos: ['bancoDeSauna', 'bancoDeSaunaComBetula'], em: ['Kmedieval'], minimo: 0.5 },
+  betula: { tipos: ['bancoDeSaunaComBetula'], em: ['Kmedieval'], minimo: 0.25 },
+  mesaDoBebe: { tipos: ['mesaDeBanhoDoBebe'], em: ['Dmedio', 'Drico'], minimo: 0.15 },
+}

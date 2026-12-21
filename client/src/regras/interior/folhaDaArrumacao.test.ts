@@ -103,8 +103,10 @@ const LINHAS_DO_BANHEIRO: readonly Linha[] = [
   { titulo: 'A TINA E LATRINA - MEDIEVAL MEDIO (B1)', epoca: 'medieval', padrao: 'medio', variante: 'banhoDeTina' },
   { titulo: 'C QUARTO DE BANHO - MEDIEVAL RICO (BASE)', epoca: 'medieval', padrao: 'rico', variante: 'base' },
   { titulo: 'D MODERNO - MODERNO POBRE (B3)', epoca: 'moderno', padrao: 'pobre', variante: 'banheiroEmLinha' },
+  { titulo: 'D MODERNO - MODERNO MEDIO (BASE)', epoca: 'moderno', padrao: 'medio', variante: 'base' },
   { titulo: 'D MODERNO - MODERNO RICO (B4)', epoca: 'moderno', padrao: 'rico', variante: 'suite' },
   { titulo: 'B COLETIVO - MODERNO MEDIO (B5)', epoca: 'moderno', padrao: 'medio', variante: 'banheiroColetivo' },
+  { titulo: 'B COLETIVO - MEDIEVAL MEDIO (B5)', epoca: 'medieval', padrao: 'medio', variante: 'banheiroColetivo' },
 ]
 const SALAS_DA_LOJA: readonly (readonly [number, number])[] = [
   [4, 4],
@@ -156,9 +158,11 @@ const DEITADOS_DA_FOLHA = new Set(['barrisDeitados', 'barrilNoCavalete', 'tonelD
 const GARRAFEIRAS_DA_FOLHA = new Set(['prateleiraDeGarrafas', 'prateleiraDePotes', 'prateleiraDeDeposito', 'ganchoComCarne'])
 const PRATELEIRAS_DA_FOLHA = /prateleira|estante|suporteDeArmas|panoplia|armarioDeFerro|geladeira|expositor|vitrine/
 const LOJISTAS_DA_FOLHA = new Set(['banqueta', 'cadeiraGiratoria'])
-const VASOS_DA_FOLHA = new Set(['privada', 'vasoSanitarioModerno', 'latrinaDeCela', 'bide'])
-const PIAS_DA_FOLHA = new Set(['lavatorioComJarro', 'gabineteDeBanheiro', 'balde'])
-const BANHOS_DA_FOLHA = new Set(['banheira', 'banheiraModerna', 'tinaDeMadeira', 'boxDeChuveiro', 'chuveiroColetivo'])
+// Os objetos de imagem do banheiro (3ª volta, 20/12/2026) na cor do papel deles; as bacias, o mictório e o aquecedor com cor própria.
+const VASOS_DA_FOLHA = new Set(['privada', 'vasoSanitarioModerno', 'latrinaDeCela', 'bide', 'caixaSanitaria', 'caixaSanitariaAberta', 'latrinaDeBanco', 'baiaDePrivada'])
+const PIAS_DA_FOLHA = new Set(['lavatorioComJarro', 'gabineteDeBanheiro', 'balde', 'piaDeColuna', 'piaDupla'])
+const BANHOS_DA_FOLHA = new Set(['banheira', 'banheiraModerna', 'tinaDeMadeira', 'boxDeChuveiro', 'chuveiroColetivo', 'banheiraDePes', 'tinaComDossel'])
+const BACIAS_DA_FOLHA = new Set(['baciaDePes', 'baciaDePesDeZinco'])
 const FOGOS = new Set(['lareira', 'lareiraDeCoifa', 'fogao', 'fogueira', 'caldeirao', 'salamandra', 'fornoDePao'])
 const AGUAS = new Set(['pia', 'balde'])
 /** A largura mínima de uma coluna (a legenda cabe). */
@@ -204,7 +208,10 @@ function corDoBanheiro(p: PecaPosta): Cor {
   if (VASOS_DA_FOLHA.has(p.tipo)) return [150, 90, 175]
   if (PIAS_DA_FOLHA.has(p.tipo)) return [90, 200, 220]
   if (BANHOS_DA_FOLHA.has(p.tipo)) return [60, 110, 200]
-  if (p.tipo === 'braseiro') return [232, 135, 50]
+  if (p.tipo === 'braseiro' || p.tipo === 'aquecedorDeBanho') return [232, 135, 50]
+  if (BACIAS_DA_FOLHA.has(p.tipo)) return [230, 200, 60]
+  if (p.tipo === 'mictorioDeCalha') return [200, 60, 160]
+  if (p.tipo === 'mesaDeBanhoDoBebe') return [196, 160, 112]
   return cor(p)
 }
 
@@ -438,7 +445,7 @@ it.skipIf(typeof PEDIDO_DO_BANHEIRO !== 'string')('grava a folha do diagnóstico
   const largura = SALAS_DO_BANHEIRO.reduce((s, [w]) => s + larguraDaColuna(w), 0) + MARGEM
   const alturaDaLinha = TITULO + 4 * PX + LEGENDA + MARGEM
   const t = novaTela(largura, LINHAS_DO_BANHEIRO.length * alturaDaLinha + 2 * MARGEM + 20, FUNDO)
-  escrever(t, `BANHEIRO SEMENTE ${SEMENTE} - PORTA VERMELHA - VASO ROXO - PIA AZUL-CLARO - BANHO AZUL - TRACO PRETO = COSTAS`, MARGEM, MARGEM, 2, TEXTO)
+  escrever(t, `BANHEIRO SEMENTE ${SEMENTE} - PORTA VERMELHA - VASO ROXO - PIA AZUL-CLARO - BANHO AZUL - FOGO E AQUECEDOR LARANJA - BACIA AMARELA - MICTORIO MAGENTA - TRACO PRETO = COSTAS`, MARGEM, MARGEM, 2, TEXTO)
   LINHAS_DO_BANHEIRO.forEach((l, i) => {
     const oy = 2 * MARGEM + 20 + i * alturaDaLinha
     escrever(t, l.titulo, MARGEM, oy, 2, TEXTO)
