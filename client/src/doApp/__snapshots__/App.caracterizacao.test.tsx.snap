@@ -704,6 +704,17 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 </svg>
 <span>DOCS</span>
 </button>
+<button type="button" role="tab" class="gr-marcador" aria-selected="false" aria-controls="<id>" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="9" cy="9" r="3">
+</circle>
+<circle cx="16.5" cy="8.2" r="2.4">
+</circle>
+<path d="M3.5 18.5c.8-2.8 2.8-4.3 5.5-4.3s4.7 1.5 5.5 4.3 M15.6 13.3c2.4-.2 4.2 1.1 4.9 3.7">
+</path>
+</svg>
+<span>População</span>
+</button>
 </div>
 </div>
 <div class="gr-lombada__pe">
@@ -1181,6 +1192,34 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 </span>
 <span class="gr-ficha__tit">Ambiente da cena</span>
 <span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Noite 85%</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+<section class="gr-ficha" data-secao="alavancas">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M5 19.5h14 M12 19.5l4-12.5">
+</path>
+<circle cx="16.6" cy="5.6" r="2">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Alavancas do mapa</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma nesta cena</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -2526,6 +2565,12 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 </div>
 </div>
 </div>
+<div class="gr-folha" data-pagina="populacao" hidden="">
+<div class="lb-inspector__body lb-scroll">
+<h2 class="gr-titulo-pagina">População</h2>
+<p class="gr-sub-pagina">Da campanha: vale em todos os mapas dela. Os jogadores não veem nada daqui.</p>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -2834,6 +2879,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 <span>DOCS</span>
+</button>
+<button type="button" role="tab" class="gr-marcador" aria-selected="false" aria-controls="<id>" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="9" cy="9" r="3">
+</circle>
+<circle cx="16.5" cy="8.2" r="2.4">
+</circle>
+<path d="M3.5 18.5c.8-2.8 2.8-4.3 5.5-4.3s4.7 1.5 5.5 4.3 M15.6 13.3c2.4-.2 4.2 1.1 4.9 3.7">
+</path>
+</svg>
+<span>População</span>
 </button>
 </div>
 </div>
@@ -3427,6 +3483,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </section>
+<section class="gr-ficha" data-secao="alavancas">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M5 19.5h14 M12 19.5l4-12.5">
+</path>
+<circle cx="16.6" cy="5.6" r="2">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Alavancas do mapa</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma nesta cena</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
 <section class="gr-ficha gr-e-aberta" data-secao="layers">
 <h3 class="gr-ficha__h">
 <button type="button" class="gr-ficha__cab" aria-expanded="true" aria-controls="<id>">
@@ -4757,6 +4841,12 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </div>
+<div class="gr-folha" data-pagina="populacao" hidden="">
+<div class="lb-inspector__body lb-scroll">
+<h2 class="gr-titulo-pagina">População</h2>
+<p class="gr-sub-pagina">Da campanha: vale em todos os mapas dela. Os jogadores não veem nada daqui.</p>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -4829,6 +4919,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 <span>DOCS</span>
+</button>
+<button type="button" role="tab" class="gr-marcador" aria-selected="false" aria-controls="<id>" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="9" cy="9" r="3">
+</circle>
+<circle cx="16.5" cy="8.2" r="2.4">
+</circle>
+<path d="M3.5 18.5c.8-2.8 2.8-4.3 5.5-4.3s4.7 1.5 5.5 4.3 M15.6 13.3c2.4-.2 4.2 1.1 4.9 3.7">
+</path>
+</svg>
+<span>População</span>
 </button>
 </div>
 </div>
@@ -5319,6 +5420,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </section>
+<section class="gr-ficha" data-secao="alavancas">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M5 19.5h14 M12 19.5l4-12.5">
+</path>
+<circle cx="16.6" cy="5.6" r="2">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Alavancas do mapa</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma nesta cena</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
 <section class="gr-ficha gr-e-aberta" data-secao="layers">
 <h3 class="gr-ficha__h">
 <button type="button" class="gr-ficha__cab" aria-expanded="true" aria-controls="<id>">
@@ -6649,6 +6778,12 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </div>
+<div class="gr-folha" data-pagina="populacao" hidden="">
+<div class="lb-inspector__body lb-scroll">
+<h2 class="gr-titulo-pagina">População</h2>
+<p class="gr-sub-pagina">Da campanha: vale em todos os mapas dela. Os jogadores não veem nada daqui.</p>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -6721,6 +6856,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 <span>DOCS</span>
+</button>
+<button type="button" role="tab" class="gr-marcador" aria-selected="false" aria-controls="<id>" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="9" cy="9" r="3">
+</circle>
+<circle cx="16.5" cy="8.2" r="2.4">
+</circle>
+<path d="M3.5 18.5c.8-2.8 2.8-4.3 5.5-4.3s4.7 1.5 5.5 4.3 M15.6 13.3c2.4-.2 4.2 1.1 4.9 3.7">
+</path>
+</svg>
+<span>População</span>
 </button>
 </div>
 </div>
@@ -7330,6 +7476,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </section>
+<section class="gr-ficha" data-secao="alavancas">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M5 19.5h14 M12 19.5l4-12.5">
+</path>
+<circle cx="16.6" cy="5.6" r="2">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Alavancas do mapa</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma nesta cena</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
 <section class="gr-ficha gr-e-aberta" data-secao="layers">
 <h3 class="gr-ficha__h">
 <button type="button" class="gr-ficha__cab" aria-expanded="true" aria-controls="<id>">
@@ -8660,6 +8834,12 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </div>
+<div class="gr-folha" data-pagina="populacao" hidden="">
+<div class="lb-inspector__body lb-scroll">
+<h2 class="gr-titulo-pagina">População</h2>
+<p class="gr-sub-pagina">Da campanha: vale em todos os mapas dela. Os jogadores não veem nada daqui.</p>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -8732,6 +8912,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 <span>DOCS</span>
+</button>
+<button type="button" role="tab" class="gr-marcador" aria-selected="false" aria-controls="<id>" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="9" cy="9" r="3">
+</circle>
+<circle cx="16.5" cy="8.2" r="2.4">
+</circle>
+<path d="M3.5 18.5c.8-2.8 2.8-4.3 5.5-4.3s4.7 1.5 5.5 4.3 M15.6 13.3c2.4-.2 4.2 1.1 4.9 3.7">
+</path>
+</svg>
+<span>População</span>
 </button>
 </div>
 </div>
@@ -9188,6 +9379,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </section>
+<section class="gr-ficha" data-secao="alavancas">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M5 19.5h14 M12 19.5l4-12.5">
+</path>
+<circle cx="16.6" cy="5.6" r="2">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Alavancas do mapa</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma nesta cena</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
 <section class="gr-ficha gr-e-aberta" data-secao="layers">
 <h3 class="gr-ficha__h">
 <button type="button" class="gr-ficha__cab" aria-expanded="true" aria-controls="<id>">
@@ -10518,6 +10737,12 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </div>
+<div class="gr-folha" data-pagina="populacao" hidden="">
+<div class="lb-inspector__body lb-scroll">
+<h2 class="gr-titulo-pagina">População</h2>
+<p class="gr-sub-pagina">Da campanha: vale em todos os mapas dela. Os jogadores não veem nada daqui.</p>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -10590,6 +10815,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 <span>DOCS</span>
+</button>
+<button type="button" role="tab" class="gr-marcador" aria-selected="false" aria-controls="<id>" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="9" cy="9" r="3">
+</circle>
+<circle cx="16.5" cy="8.2" r="2.4">
+</circle>
+<path d="M3.5 18.5c.8-2.8 2.8-4.3 5.5-4.3s4.7 1.5 5.5 4.3 M15.6 13.3c2.4-.2 4.2 1.1 4.9 3.7">
+</path>
+</svg>
+<span>População</span>
 </button>
 </div>
 </div>
@@ -11168,6 +11404,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </section>
+<section class="gr-ficha" data-secao="alavancas">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M5 19.5h14 M12 19.5l4-12.5">
+</path>
+<circle cx="16.6" cy="5.6" r="2">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Alavancas do mapa</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma nesta cena</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
 <section class="gr-ficha gr-e-aberta" data-secao="layers">
 <h3 class="gr-ficha__h">
 <button type="button" class="gr-ficha__cab" aria-expanded="true" aria-controls="<id>">
@@ -12498,6 +12762,12 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </div>
+<div class="gr-folha" data-pagina="populacao" hidden="">
+<div class="lb-inspector__body lb-scroll">
+<h2 class="gr-titulo-pagina">População</h2>
+<p class="gr-sub-pagina">Da campanha: vale em todos os mapas dela. Os jogadores não veem nada daqui.</p>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -12570,6 +12840,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 <span>DOCS</span>
+</button>
+<button type="button" role="tab" class="gr-marcador" aria-selected="false" aria-controls="<id>" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="9" cy="9" r="3">
+</circle>
+<circle cx="16.5" cy="8.2" r="2.4">
+</circle>
+<path d="M3.5 18.5c.8-2.8 2.8-4.3 5.5-4.3s4.7 1.5 5.5 4.3 M15.6 13.3c2.4-.2 4.2 1.1 4.9 3.7">
+</path>
+</svg>
+<span>População</span>
 </button>
 </div>
 </div>
@@ -13133,6 +13414,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </section>
+<section class="gr-ficha" data-secao="alavancas">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M5 19.5h14 M12 19.5l4-12.5">
+</path>
+<circle cx="16.6" cy="5.6" r="2">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Alavancas do mapa</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma nesta cena</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
 <section class="gr-ficha gr-e-aberta" data-secao="layers">
 <h3 class="gr-ficha__h">
 <button type="button" class="gr-ficha__cab" aria-expanded="true" aria-controls="<id>">
@@ -14463,6 +14772,12 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </div>
+<div class="gr-folha" data-pagina="populacao" hidden="">
+<div class="lb-inspector__body lb-scroll">
+<h2 class="gr-titulo-pagina">População</h2>
+<p class="gr-sub-pagina">Da campanha: vale em todos os mapas dela. Os jogadores não veem nada daqui.</p>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -14535,6 +14850,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 <span>DOCS</span>
+</button>
+<button type="button" role="tab" class="gr-marcador" aria-selected="false" aria-controls="<id>" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="9" cy="9" r="3">
+</circle>
+<circle cx="16.5" cy="8.2" r="2.4">
+</circle>
+<path d="M3.5 18.5c.8-2.8 2.8-4.3 5.5-4.3s4.7 1.5 5.5 4.3 M15.6 13.3c2.4-.2 4.2 1.1 4.9 3.7">
+</path>
+</svg>
+<span>População</span>
 </button>
 </div>
 </div>
@@ -14676,6 +15002,9 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Região</span>
 <kbd class="gr-kbd" aria-hidden="true">G</kbd>
+</button>
+<button type="button" role="radio" data-valor="zona" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Zona</span>
 </button>
 </div>
 </div>
@@ -15103,6 +15432,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </section>
+<section class="gr-ficha" data-secao="alavancas">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M5 19.5h14 M12 19.5l4-12.5">
+</path>
+<circle cx="16.6" cy="5.6" r="2">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Alavancas do mapa</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma nesta cena</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
 <section class="gr-ficha gr-e-aberta" data-secao="layers">
 <h3 class="gr-ficha__h">
 <button type="button" class="gr-ficha__cab" aria-expanded="true" aria-controls="<id>">
@@ -16433,6 +16790,12 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </div>
+<div class="gr-folha" data-pagina="populacao" hidden="">
+<div class="lb-inspector__body lb-scroll">
+<h2 class="gr-titulo-pagina">População</h2>
+<p class="gr-sub-pagina">Da campanha: vale em todos os mapas dela. Os jogadores não veem nada daqui.</p>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -16505,6 +16868,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 <span>DOCS</span>
+</button>
+<button type="button" role="tab" class="gr-marcador" aria-selected="false" aria-controls="<id>" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="9" cy="9" r="3">
+</circle>
+<circle cx="16.5" cy="8.2" r="2.4">
+</circle>
+<path d="M3.5 18.5c.8-2.8 2.8-4.3 5.5-4.3s4.7 1.5 5.5 4.3 M15.6 13.3c2.4-.2 4.2 1.1 4.9 3.7">
+</path>
+</svg>
+<span>População</span>
 </button>
 </div>
 </div>
@@ -16648,6 +17022,9 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Região</span>
 <kbd class="gr-kbd" aria-hidden="true">G</kbd>
+</button>
+<button type="button" role="radio" data-valor="zona" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Zona</span>
 </button>
 </div>
 </div>
@@ -17075,6 +17452,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </section>
+<section class="gr-ficha" data-secao="alavancas">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M5 19.5h14 M12 19.5l4-12.5">
+</path>
+<circle cx="16.6" cy="5.6" r="2">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Alavancas do mapa</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma nesta cena</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
 <section class="gr-ficha gr-e-aberta" data-secao="layers">
 <h3 class="gr-ficha__h">
 <button type="button" class="gr-ficha__cab" aria-expanded="true" aria-controls="<id>">
@@ -18405,6 +18810,12 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </div>
+<div class="gr-folha" data-pagina="populacao" hidden="">
+<div class="lb-inspector__body lb-scroll">
+<h2 class="gr-titulo-pagina">População</h2>
+<p class="gr-sub-pagina">Da campanha: vale em todos os mapas dela. Os jogadores não veem nada daqui.</p>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -18477,6 +18888,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 <span>DOCS</span>
+</button>
+<button type="button" role="tab" class="gr-marcador" aria-selected="false" aria-controls="<id>" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="9" cy="9" r="3">
+</circle>
+<circle cx="16.5" cy="8.2" r="2.4">
+</circle>
+<path d="M3.5 18.5c.8-2.8 2.8-4.3 5.5-4.3s4.7 1.5 5.5 4.3 M15.6 13.3c2.4-.2 4.2 1.1 4.9 3.7">
+</path>
+</svg>
+<span>População</span>
 </button>
 </div>
 </div>
@@ -18934,6 +19356,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </section>
+<section class="gr-ficha" data-secao="alavancas">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M5 19.5h14 M12 19.5l4-12.5">
+</path>
+<circle cx="16.6" cy="5.6" r="2">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Alavancas do mapa</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma nesta cena</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
 <section class="gr-ficha gr-e-aberta" data-secao="layers">
 <h3 class="gr-ficha__h">
 <button type="button" class="gr-ficha__cab" aria-expanded="true" aria-controls="<id>">
@@ -20264,6 +20714,12 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </div>
+<div class="gr-folha" data-pagina="populacao" hidden="">
+<div class="lb-inspector__body lb-scroll">
+<h2 class="gr-titulo-pagina">População</h2>
+<p class="gr-sub-pagina">Da campanha: vale em todos os mapas dela. Os jogadores não veem nada daqui.</p>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -20336,6 +20792,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 <span>DOCS</span>
+</button>
+<button type="button" role="tab" class="gr-marcador" aria-selected="false" aria-controls="<id>" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="9" cy="9" r="3">
+</circle>
+<circle cx="16.5" cy="8.2" r="2.4">
+</circle>
+<path d="M3.5 18.5c.8-2.8 2.8-4.3 5.5-4.3s4.7 1.5 5.5 4.3 M15.6 13.3c2.4-.2 4.2 1.1 4.9 3.7">
+</path>
+</svg>
+<span>População</span>
 </button>
 </div>
 </div>
@@ -20819,6 +21286,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </section>
+<section class="gr-ficha" data-secao="alavancas">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M5 19.5h14 M12 19.5l4-12.5">
+</path>
+<circle cx="16.6" cy="5.6" r="2">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Alavancas do mapa</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma nesta cena</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
 <section class="gr-ficha gr-e-aberta" data-secao="layers">
 <h3 class="gr-ficha__h">
 <button type="button" class="gr-ficha__cab" aria-expanded="true" aria-controls="<id>">
@@ -22149,6 +22644,12 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </div>
+<div class="gr-folha" data-pagina="populacao" hidden="">
+<div class="lb-inspector__body lb-scroll">
+<h2 class="gr-titulo-pagina">População</h2>
+<p class="gr-sub-pagina">Da campanha: vale em todos os mapas dela. Os jogadores não veem nada daqui.</p>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -22221,6 +22722,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 <span>DOCS</span>
+</button>
+<button type="button" role="tab" class="gr-marcador" aria-selected="false" aria-controls="<id>" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="9" cy="9" r="3">
+</circle>
+<circle cx="16.5" cy="8.2" r="2.4">
+</circle>
+<path d="M3.5 18.5c.8-2.8 2.8-4.3 5.5-4.3s4.7 1.5 5.5 4.3 M15.6 13.3c2.4-.2 4.2 1.1 4.9 3.7">
+</path>
+</svg>
+<span>População</span>
 </button>
 </div>
 </div>
@@ -22726,6 +23238,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </section>
+<section class="gr-ficha" data-secao="alavancas">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M5 19.5h14 M12 19.5l4-12.5">
+</path>
+<circle cx="16.6" cy="5.6" r="2">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Alavancas do mapa</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma nesta cena</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
 <section class="gr-ficha gr-e-aberta" data-secao="layers">
 <h3 class="gr-ficha__h">
 <button type="button" class="gr-ficha__cab" aria-expanded="true" aria-controls="<id>">
@@ -24056,6 +24596,12 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </div>
+<div class="gr-folha" data-pagina="populacao" hidden="">
+<div class="lb-inspector__body lb-scroll">
+<h2 class="gr-titulo-pagina">População</h2>
+<p class="gr-sub-pagina">Da campanha: vale em todos os mapas dela. Os jogadores não veem nada daqui.</p>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -24128,6 +24674,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 <span>DOCS</span>
+</button>
+<button type="button" role="tab" class="gr-marcador" aria-selected="false" aria-controls="<id>" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="9" cy="9" r="3">
+</circle>
+<circle cx="16.5" cy="8.2" r="2.4">
+</circle>
+<path d="M3.5 18.5c.8-2.8 2.8-4.3 5.5-4.3s4.7 1.5 5.5 4.3 M15.6 13.3c2.4-.2 4.2 1.1 4.9 3.7">
+</path>
+</svg>
+<span>População</span>
 </button>
 </div>
 </div>
@@ -25046,6 +25603,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </section>
+<section class="gr-ficha" data-secao="alavancas">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M5 19.5h14 M12 19.5l4-12.5">
+</path>
+<circle cx="16.6" cy="5.6" r="2">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Alavancas do mapa</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma nesta cena</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
 <section class="gr-ficha gr-e-aberta" data-secao="layers">
 <h3 class="gr-ficha__h">
 <button type="button" class="gr-ficha__cab" aria-expanded="true" aria-controls="<id>">
@@ -26376,6 +26961,12 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </div>
+<div class="gr-folha" data-pagina="populacao" hidden="">
+<div class="lb-inspector__body lb-scroll">
+<h2 class="gr-titulo-pagina">População</h2>
+<p class="gr-sub-pagina">Da campanha: vale em todos os mapas dela. Os jogadores não veem nada daqui.</p>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -26448,6 +27039,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 <span>DOCS</span>
+</button>
+<button type="button" role="tab" class="gr-marcador" aria-selected="false" aria-controls="<id>" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="9" cy="9" r="3">
+</circle>
+<circle cx="16.5" cy="8.2" r="2.4">
+</circle>
+<path d="M3.5 18.5c.8-2.8 2.8-4.3 5.5-4.3s4.7 1.5 5.5 4.3 M15.6 13.3c2.4-.2 4.2 1.1 4.9 3.7">
+</path>
+</svg>
+<span>População</span>
 </button>
 </div>
 </div>
@@ -26999,6 +27601,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </span>
 <span class="gr-ficha__tit">Ambiente da cena</span>
 <span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Noite 85%</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+<section class="gr-ficha" data-secao="alavancas">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M5 19.5h14 M12 19.5l4-12.5">
+</path>
+<circle cx="16.6" cy="5.6" r="2">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Alavancas do mapa</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma nesta cena</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -28344,6 +28974,12 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </div>
+<div class="gr-folha" data-pagina="populacao" hidden="">
+<div class="lb-inspector__body lb-scroll">
+<h2 class="gr-titulo-pagina">População</h2>
+<p class="gr-sub-pagina">Da campanha: vale em todos os mapas dela. Os jogadores não veem nada daqui.</p>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -28416,6 +29052,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 <span>DOCS</span>
+</button>
+<button type="button" role="tab" class="gr-marcador" aria-selected="false" aria-controls="<id>" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="9" cy="9" r="3">
+</circle>
+<circle cx="16.5" cy="8.2" r="2.4">
+</circle>
+<path d="M3.5 18.5c.8-2.8 2.8-4.3 5.5-4.3s4.7 1.5 5.5 4.3 M15.6 13.3c2.4-.2 4.2 1.1 4.9 3.7">
+</path>
+</svg>
+<span>População</span>
 </button>
 </div>
 </div>
@@ -29058,6 +29705,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </section>
+<section class="gr-ficha" data-secao="alavancas">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M5 19.5h14 M12 19.5l4-12.5">
+</path>
+<circle cx="16.6" cy="5.6" r="2">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Alavancas do mapa</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma nesta cena</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
 <section class="gr-ficha gr-e-aberta" data-secao="layers">
 <h3 class="gr-ficha__h">
 <button type="button" class="gr-ficha__cab" aria-expanded="true" aria-controls="<id>">
@@ -30388,6 +31063,12 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </div>
+<div class="gr-folha" data-pagina="populacao" hidden="">
+<div class="lb-inspector__body lb-scroll">
+<h2 class="gr-titulo-pagina">População</h2>
+<p class="gr-sub-pagina">Da campanha: vale em todos os mapas dela. Os jogadores não veem nada daqui.</p>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -30460,6 +31141,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 <span>DOCS</span>
+</button>
+<button type="button" role="tab" class="gr-marcador" aria-selected="false" aria-controls="<id>" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="9" cy="9" r="3">
+</circle>
+<circle cx="16.5" cy="8.2" r="2.4">
+</circle>
+<path d="M3.5 18.5c.8-2.8 2.8-4.3 5.5-4.3s4.7 1.5 5.5 4.3 M15.6 13.3c2.4-.2 4.2 1.1 4.9 3.7">
+</path>
+</svg>
+<span>População</span>
 </button>
 </div>
 </div>
@@ -31275,6 +31967,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </section>
+<section class="gr-ficha" data-secao="alavancas">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M5 19.5h14 M12 19.5l4-12.5">
+</path>
+<circle cx="16.6" cy="5.6" r="2">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Alavancas do mapa</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma nesta cena</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
 <section class="gr-ficha gr-e-aberta" data-secao="layers">
 <h3 class="gr-ficha__h">
 <button type="button" class="gr-ficha__cab" aria-expanded="true" aria-controls="<id>">
@@ -32605,6 +33325,12 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </div>
+<div class="gr-folha" data-pagina="populacao" hidden="">
+<div class="lb-inspector__body lb-scroll">
+<h2 class="gr-titulo-pagina">População</h2>
+<p class="gr-sub-pagina">Da campanha: vale em todos os mapas dela. Os jogadores não veem nada daqui.</p>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -32677,6 +33403,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 <span>DOCS</span>
+</button>
+<button type="button" role="tab" class="gr-marcador" aria-selected="false" aria-controls="<id>" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="9" cy="9" r="3">
+</circle>
+<circle cx="16.5" cy="8.2" r="2.4">
+</circle>
+<path d="M3.5 18.5c.8-2.8 2.8-4.3 5.5-4.3s4.7 1.5 5.5 4.3 M15.6 13.3c2.4-.2 4.2 1.1 4.9 3.7">
+</path>
+</svg>
+<span>População</span>
 </button>
 </div>
 </div>
@@ -33336,6 +34073,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </section>
+<section class="gr-ficha" data-secao="alavancas">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M5 19.5h14 M12 19.5l4-12.5">
+</path>
+<circle cx="16.6" cy="5.6" r="2">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Alavancas do mapa</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma nesta cena</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
 <section class="gr-ficha gr-e-aberta" data-secao="layers">
 <h3 class="gr-ficha__h">
 <button type="button" class="gr-ficha__cab" aria-expanded="true" aria-controls="<id>">
@@ -34666,6 +35431,12 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </div>
+<div class="gr-folha" data-pagina="populacao" hidden="">
+<div class="lb-inspector__body lb-scroll">
+<h2 class="gr-titulo-pagina">População</h2>
+<p class="gr-sub-pagina">Da campanha: vale em todos os mapas dela. Os jogadores não veem nada daqui.</p>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -34738,6 +35509,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 <span>DOCS</span>
+</button>
+<button type="button" role="tab" class="gr-marcador" aria-selected="false" aria-controls="<id>" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="9" cy="9" r="3">
+</circle>
+<circle cx="16.5" cy="8.2" r="2.4">
+</circle>
+<path d="M3.5 18.5c.8-2.8 2.8-4.3 5.5-4.3s4.7 1.5 5.5 4.3 M15.6 13.3c2.4-.2 4.2 1.1 4.9 3.7">
+</path>
+</svg>
+<span>População</span>
 </button>
 </div>
 </div>
@@ -35271,6 +36053,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </section>
+<section class="gr-ficha" data-secao="alavancas">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M5 19.5h14 M12 19.5l4-12.5">
+</path>
+<circle cx="16.6" cy="5.6" r="2">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Alavancas do mapa</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma nesta cena</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
 <section class="gr-ficha gr-e-aberta" data-secao="layers">
 <h3 class="gr-ficha__h">
 <button type="button" class="gr-ficha__cab" aria-expanded="true" aria-controls="<id>">
@@ -36601,6 +37411,12 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </div>
+<div class="gr-folha" data-pagina="populacao" hidden="">
+<div class="lb-inspector__body lb-scroll">
+<h2 class="gr-titulo-pagina">População</h2>
+<p class="gr-sub-pagina">Da campanha: vale em todos os mapas dela. Os jogadores não veem nada daqui.</p>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -36673,6 +37489,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 <span>DOCS</span>
+</button>
+<button type="button" role="tab" class="gr-marcador" aria-selected="false" aria-controls="<id>" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="9" cy="9" r="3">
+</circle>
+<circle cx="16.5" cy="8.2" r="2.4">
+</circle>
+<path d="M3.5 18.5c.8-2.8 2.8-4.3 5.5-4.3s4.7 1.5 5.5 4.3 M15.6 13.3c2.4-.2 4.2 1.1 4.9 3.7">
+</path>
+</svg>
+<span>População</span>
 </button>
 </div>
 </div>
@@ -36840,6 +37667,120 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <section class="lb-section">
 <p class="lb-field__hint">Para a alavanca mudar o mundo, crie antes um estado da aventura (Livro › Aventura › Estados do mundo), como Energia: Ligada, Desligada.</p>
 </section>
+<div role="group" aria-labelledby="lb-pin-ao-acionar">
+<h3 class="lb-label" id="lb-pin-ao-acionar">Ao acionar</h3>
+<section class="lb-section lb-ao-acionar">
+<p class="lb-ao-acionar__frase" aria-live="polite">Ao puxar: nada ainda.</p>
+<p class="lb-ao-acionar__dica">Aponte no mapa o que esta alavanca mexe: a comporta, uma porta, uma água, uma luz, a sala ou o gás.</p>
+<div class="lb-ao-acionar__principais">
+<button type="button" data-ligar-evento="" class="gr-bt">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1">
+</path>
+</svg>Ligar a um evento</button>
+<div class="lb-ao-acionar__agora">
+<button type="button" class="gr-bt" disabled="" title="Roda a lista agora, como se um jogador tocasse. Ctrl+Z desfaz o que mudou no mapa.">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M7.5 5.5l11 6.5-11 6.5z">
+</path>
+</svg>Acionar agora</button>
+<p class="lb-ao-acionar__feito" role="status">
+</p>
+</div>
+</div>
+<div class="lb-ao-acionar__acoes">
+<div class="lb-menu-da-ficha">
+<button type="button" class="gr-bt" aria-haspopup="menu" aria-expanded="false">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="12" cy="12" r="8.5">
+</circle>
+<path d="M12 7.5V12l3 2">
+</path>
+</svg>Outros eventos</button>
+</div>
+<div class="lb-menu-da-ficha">
+<button type="button" class="gr-bt" aria-haspopup="menu" aria-expanded="false">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M12 4l2.3 4.9 5.2.6-3.9 3.6 1.1 5.2L12 15.7l-4.7 2.6 1.1-5.2-3.9-3.6 5.2-.6z">
+</path>
+</svg>Modelos</button>
+</div>
+<button type="button" class="gr-bt gr-bt--fantasma" disabled="">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M8.5 8.5h11v11h-11z M15.5 8.5v-4h-11v11h4">
+</path>
+</svg>Copiar ligação</button>
+<button type="button" class="gr-bt gr-bt--fantasma" disabled="" title="Copie antes a ligação de outra alavanca.">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1">
+</path>
+</svg>Colar ligação</button>
+</div>
+<div class="lb-field">
+<div class="gr-campo">
+<span class="gr-campo__rot" id="<id>">Quem aciona</span>
+<div class="gr-seg" role="radiogroup" aria-labelledby="<id>">
+<button type="button" role="radio" data-valor="sozinho" class="gr-seg__op" aria-checked="true" tabindex="0">
+<span>O jogador</span>
+</button>
+<button type="button" role="radio" data-valor="aprova" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Eu aprovo</span>
+</button>
+<button type="button" role="radio" data-valor="mestre" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Só eu</span>
+</button>
+</div>
+</div>
+<p class="lb-field__hint">O jogador toca e tudo acontece na hora. O aviso traz Desfazer.</p>
+</div>
+<details class="lb-ao-acionar__mais">
+<summary>
+<b>Mais opções</b> · Só de perto · De novo: volta tudo · Trava de 2 s</summary>
+<div class="lb-ao-acionar__mais-corpo">
+<div class="lb-field">
+<label class="lb-switch">
+<span>Só de perto</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>-perto" type="checkbox" checked="">
+</span>
+</label>
+<p class="lb-field__hint" id="<id>-perto">Precisa de uma ficha de quem tocou encostada no objeto.</p>
+</div>
+<div class="gr-campo">
+<span class="gr-campo__rot" id="<id>">Puxar de novo</span>
+<div class="gr-seg" role="radiogroup" aria-labelledby="<id>">
+<button type="button" role="radio" data-valor="volta" class="gr-seg__op" aria-checked="true" tabindex="0">
+<span>Volta tudo</span>
+</button>
+<button type="button" role="radio" data-valor="repete" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Faz de novo</span>
+</button>
+<button type="button" role="radio" data-valor="nada" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Nada</span>
+</button>
+</div>
+</div>
+<div class="lb-field">
+<div class="lb-ao-acionar__linha">
+<span class="lb-label">Trava</span>
+<span class="lb-ao-acionar__numero" role="group" aria-label="Trava">
+<button type="button" class="gr-bt" aria-label="Menos: Trava">−</button>
+<output aria-live="polite">2 s</output>
+<button type="button" class="gr-bt" aria-label="Mais: Trava">+</button>
+</span>
+</div>
+<p class="lb-field__hint">Toques dentro da trava não fazem nada: dois jogadores juntos não puxam duas vezes.</p>
+</div>
+<label class="lb-switch">
+<span>Emperrada quando</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</div>
+</details>
+</section>
+</div>
 <label class="lb-switch">
 <span>Oculto para jogadores</span>
 <span class="lb-switch__track">
@@ -37286,6 +38227,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </span>
 <span class="gr-ficha__tit">Ambiente da cena</span>
 <span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Noite 85%</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+<section class="gr-ficha" data-secao="alavancas">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M5 19.5h14 M12 19.5l4-12.5">
+</path>
+<circle cx="16.6" cy="5.6" r="2">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Alavancas do mapa</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">1 · 1 sem ligação</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -38631,6 +39600,12 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </div>
+<div class="gr-folha" data-pagina="populacao" hidden="">
+<div class="lb-inspector__body lb-scroll">
+<h2 class="gr-titulo-pagina">População</h2>
+<p class="gr-sub-pagina">Da campanha: vale em todos os mapas dela. Os jogadores não veem nada daqui.</p>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -38703,6 +39678,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 <span>DOCS</span>
+</button>
+<button type="button" role="tab" class="gr-marcador" aria-selected="false" aria-controls="<id>" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="9" cy="9" r="3">
+</circle>
+<circle cx="16.5" cy="8.2" r="2.4">
+</circle>
+<path d="M3.5 18.5c.8-2.8 2.8-4.3 5.5-4.3s4.7 1.5 5.5 4.3 M15.6 13.3c2.4-.2 4.2 1.1 4.9 3.7">
+</path>
+</svg>
+<span>População</span>
 </button>
 </div>
 </div>
@@ -39422,6 +40408,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </section>
+<section class="gr-ficha" data-secao="alavancas">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M5 19.5h14 M12 19.5l4-12.5">
+</path>
+<circle cx="16.6" cy="5.6" r="2">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Alavancas do mapa</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma nesta cena</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
 <section class="gr-ficha gr-e-aberta" data-secao="layers">
 <h3 class="gr-ficha__h">
 <button type="button" class="gr-ficha__cab" aria-expanded="true" aria-controls="<id>">
@@ -40752,6 +41766,12 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </div>
+<div class="gr-folha" data-pagina="populacao" hidden="">
+<div class="lb-inspector__body lb-scroll">
+<h2 class="gr-titulo-pagina">População</h2>
+<p class="gr-sub-pagina">Da campanha: vale em todos os mapas dela. Os jogadores não veem nada daqui.</p>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -40824,6 +41844,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 <span>DOCS</span>
+</button>
+<button type="button" role="tab" class="gr-marcador" aria-selected="false" aria-controls="<id>" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="9" cy="9" r="3">
+</circle>
+<circle cx="16.5" cy="8.2" r="2.4">
+</circle>
+<path d="M3.5 18.5c.8-2.8 2.8-4.3 5.5-4.3s4.7 1.5 5.5 4.3 M15.6 13.3c2.4-.2 4.2 1.1 4.9 3.7">
+</path>
+</svg>
+<span>População</span>
 </button>
 </div>
 </div>
@@ -41518,6 +42549,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </section>
+<section class="gr-ficha" data-secao="alavancas">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M5 19.5h14 M12 19.5l4-12.5">
+</path>
+<circle cx="16.6" cy="5.6" r="2">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Alavancas do mapa</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma nesta cena</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
 <section class="gr-ficha gr-e-aberta" data-secao="layers">
 <h3 class="gr-ficha__h">
 <button type="button" class="gr-ficha__cab" aria-expanded="true" aria-controls="<id>">
@@ -42848,6 +43907,12 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </div>
+<div class="gr-folha" data-pagina="populacao" hidden="">
+<div class="lb-inspector__body lb-scroll">
+<h2 class="gr-titulo-pagina">População</h2>
+<p class="gr-sub-pagina">Da campanha: vale em todos os mapas dela. Os jogadores não veem nada daqui.</p>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -42920,6 +43985,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 <span>DOCS</span>
+</button>
+<button type="button" role="tab" class="gr-marcador" aria-selected="false" aria-controls="<id>" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="9" cy="9" r="3">
+</circle>
+<circle cx="16.5" cy="8.2" r="2.4">
+</circle>
+<path d="M3.5 18.5c.8-2.8 2.8-4.3 5.5-4.3s4.7 1.5 5.5 4.3 M15.6 13.3c2.4-.2 4.2 1.1 4.9 3.7">
+</path>
+</svg>
+<span>População</span>
 </button>
 </div>
 </div>
@@ -43683,6 +44759,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </section>
+<section class="gr-ficha" data-secao="alavancas">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M5 19.5h14 M12 19.5l4-12.5">
+</path>
+<circle cx="16.6" cy="5.6" r="2">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Alavancas do mapa</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma nesta cena</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
 <section class="gr-ficha gr-e-aberta" data-secao="layers">
 <h3 class="gr-ficha__h">
 <button type="button" class="gr-ficha__cab" aria-expanded="true" aria-controls="<id>">
@@ -45013,6 +46117,12 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </div>
+<div class="gr-folha" data-pagina="populacao" hidden="">
+<div class="lb-inspector__body lb-scroll">
+<h2 class="gr-titulo-pagina">População</h2>
+<p class="gr-sub-pagina">Da campanha: vale em todos os mapas dela. Os jogadores não veem nada daqui.</p>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -45085,6 +46195,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 <span>DOCS</span>
+</button>
+<button type="button" role="tab" class="gr-marcador" aria-selected="false" aria-controls="<id>" tabindex="-1">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="9" cy="9" r="3">
+</circle>
+<circle cx="16.5" cy="8.2" r="2.4">
+</circle>
+<path d="M3.5 18.5c.8-2.8 2.8-4.3 5.5-4.3s4.7 1.5 5.5 4.3 M15.6 13.3c2.4-.2 4.2 1.1 4.9 3.7">
+</path>
+</svg>
+<span>População</span>
 </button>
 </div>
 </div>
@@ -45770,6 +46891,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </span>
 <span class="gr-ficha__tit">Ambiente da cena</span>
 <span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Noite 85%</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+<section class="gr-ficha" data-secao="alavancas">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M5 19.5h14 M12 19.5l4-12.5">
+</path>
+<circle cx="16.6" cy="5.6" r="2">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Alavancas do mapa</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma nesta cena</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -47113,6 +48262,12 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </h3>
 <p class="mg-vazio">Os documentos moram no aplicativo do mestre: abra o Labirinto instalado para escrevê-los.</p>
 </div>
+</div>
+</div>
+<div class="gr-folha" data-pagina="populacao" hidden="">
+<div class="lb-inspector__body lb-scroll">
+<h2 class="gr-titulo-pagina">População</h2>
+<p class="gr-sub-pagina">Da campanha: vale em todos os mapas dela. Os jogadores não veem nada daqui.</p>
 </div>
 </div>
 </div>
