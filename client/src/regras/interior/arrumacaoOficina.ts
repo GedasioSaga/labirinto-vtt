@@ -10,6 +10,8 @@ import { idDaPeca, portasDoQuarto } from './grupoDoQuarto'
 import type { ArrumacaoDaOficina, VarianteDoInterior } from './modelos'
 import { marcar, medidaDe, monteNoCanto, pontasDaParede, voltarA } from './pecasDaAdega'
 import { COLA, colarAoLado, distanciaEntreRets, encostar, type Posta } from './pecasDoBanheiro'
+import { sorteQueSeRepete } from './lote2DaAdega'
+import { antesDoCompletar, bancaDaVez, juntoDoFogo, madeiraDaVez, naCarpintaria, naGaragem, pesoNaRegua, type PedidoDoLote, tornoNaBanca } from './lote2DaOficina'
 import { bancaDoMeio, bancaNaParede, type BancaPosta, carroNaBaia, fogoNoFundo, linhaDeBancas, type Oficina, type PecaPedida, type PedidoDaBanca } from './pecasDaOficina'
 import { alvoDaQuantidade } from './quantidade'
 import type { PontoLocal } from './salao'
@@ -165,6 +167,8 @@ interface BaseDaOficina {
   readonly op: OpcoesDaOficina
   /** A porta principal em `grade.portas` (a mesma ordem de `Oficina.portas`): O-2 mede a forja contra ela. */
   readonly principal: number
+  /** Os objetos de imagem (3ª volta, `lote2DaOficina.ts`); `false` = a oficina de antes. */
+  readonly imagem: boolean
 }
 
 /** A melhor tentativa até aqui (começa vazia; tipada para o `tsc` não a estreitar a `never`). */
@@ -191,17 +195,63 @@ export function arrumarOficina(grade: GradeDaSala, variante: VarianteDoInterior,
   const teto = Math.min(o.teto, Math.floor((d.teto * casas) / 100 + 1e-9))
   const piso = Math.min(teto, Math.ceil((d.piso * casas) / 100 - 1e-9))
   const alvo = alvoDaQuantidade({ piso, alvo: Math.max(piso, Math.min(teto, Math.round((alvoPedido * casas) / 100))), teto }, o.quantidade)
+  const pedido: PedidoDaOficina = { grade, variante, o, op, reservada, daPorta, largura: t.largura, altura: t.altura, casas, alvo, piso, teto, aceita, principal: grade.portas.indexOf(porta) }
+  // A sorte do lote só corre com a imagem ligada: desligada, a oficina de antes sai igual byte a byte.
+  if (op.objetosDeImagem === false) return pelasArrumacoes(pedido, sorte, false)?.arranjo ?? null
+  // A PEÇA PRINCIPAL e a régua (3ª volta, como no banheiro e na adega): a oficina com a imagem que não fecha na 1ª
+  // arrumação é refeita como antes dela, com a mesma sorte do começo; vale a que fecha na arrumação mais cedo (empate: a da
+  // imagem).
+  const sorteDeNovo = sorteQueSeRepete(sorte)
+  const com = pelasArrumacoes(pedido, sorteDeNovo.gravar, true)
+  if (com !== null && com.fechou && com.indice === 0) return com.arranjo
+  const sem = pelasArrumacoes(pedido, sorteDeNovo.repetir, false)
+  if (com === null) return sem?.arranjo ?? null
+  if (sem === null) return com.arranjo
+  if (com.fechou !== sem.fechou) return com.fechou ? com.arranjo : sem.arranjo
+  return sem.indice < com.indice ? sem.arranjo : com.arranjo
+}
+
+/** O que não muda entre a oficina com a imagem e a de antes. */
+interface PedidoDaOficina {
+  readonly grade: GradeDaSala
+  readonly variante: VarianteDoInterior
+  readonly o: OpcoesDaArrumacaoDaOficina
+  readonly op: OpcoesDaOficina
+  readonly reservada: Uint8Array
+  readonly daPorta: Lado | undefined
+  readonly largura: number
+  readonly altura: number
+  readonly casas: number
+  readonly alvo: number
+  readonly piso: number
+  readonly teto: number
+  readonly aceita: readonly ArrumacaoDaOficina[]
+  readonly principal: number
+}
+
+/** A oficina feita: o arranjo, a arrumação (o índice na ordem) e se fechou a nota boa (o foco e a régua). */
+interface Feita {
+  readonly arranjo: Arranjo
+  readonly indice: number
+  readonly fechou: boolean
+}
+
+/** As arrumações na ordem; a primeira que fecha ganha, senão a de melhor nota entre todas. */
+function pelasArrumacoes(p: PedidoDaOficina, sorte: () => number, imagem: boolean): Feita | null {
+  const { o, op } = p
   const bom = NOTA_DO_FOCO + NOTA_DA_REGUA
+  const arrumacoes = arrumacoesDaOficina(o.epoca, o.padrao, p.aceita)
   // A arrumação que não fecha (abaixo do bom) não ganha logo: a seguinte que a variante aceita ainda pode fechar.
-  let melhorDeTodas = nenhumaAinda()
-  for (const arrumacao of arrumacoesDaOficina(o.epoca, o.padrao, aceita)) {
+  let melhorDeTodas: { nota: number; arranjo: Arranjo; indice: number } | null = null
+  for (let indice = 0; indice < arrumacoes.length; indice += 1) {
     const base: BaseDaOficina = {
-      grade, variante, arrumacao, reservada, alem: 1, sorte, epoca: o.epoca, padrao: o.padrao, casas, largura: t.largura, altura: t.altura, alvo, piso, teto, op,
+      grade: p.grade, variante: p.variante, arrumacao: arrumacoes[indice], reservada: p.reservada, alem: 1, sorte, epoca: o.epoca, padrao: o.padrao, casas: p.casas,
+      largura: p.largura, altura: p.altura, alvo: p.alvo, piso: p.piso, teto: p.teto, op, imagem,
       boca: naFaixa(BOCA_DA_FORJA, op.boca), giro: naFaixa(GIRO_DA_BIGORNA, op.giro), frente: naFaixa(FRENTE_DA_BANCA, op.frente),
-      ladoDaBanca: naFaixa(LADO_DA_BANCA_DO_MEIO, op.ladoDaBanca), ladoDoCarro: naFaixa(LADO_DO_CARRO, op.ladoDoCarro), principal: grade.portas.indexOf(porta),
+      ladoDaBanca: naFaixa(LADO_DA_BANCA_DO_MEIO, op.ladoDaBanca), ladoDoCarro: naFaixa(LADO_DO_CARRO, op.ladoDoCarro), principal: p.principal,
     }
-    const fundos = fundosDa(base, daPorta, t.largura, t.altura)
-    const oposto = daPorta === undefined ? undefined : OPOSTO[daPorta]
+    const fundos = fundosDa(base, p.daPorta, p.largura, p.altura)
+    const oposto = p.daPorta === undefined ? undefined : OPOSTO[p.daPorta]
     let melhor = nenhumaAinda()
     // A 2ª rodada, só quando nenhum fundo fechou: só o arco da porta, e a pegada pode passar da face para a casa da faixa.
     // A faixa das portas (a frente e o caminho entre elas) fica sempre guardada (o teste 1 de `arranjo.test.ts`).
@@ -212,11 +262,11 @@ export function arrumarOficina(grade: GradeDaSala, variante: VarianteDoInterior,
         const nota = feito.nota + (fundo === oposto && feito.nota >= bom ? NOTA_DO_OPOSTO : 0)
         if (melhor === null || nota > melhor.nota) melhor = { nota, arranjo: feito.arranjo }
       }
-      if (melhor !== null && melhor.nota >= bom) return melhor.arranjo
+      if (melhor !== null && melhor.nota >= bom) return { arranjo: melhor.arranjo, indice, fechou: true }
     }
-    if (melhor !== null && (melhorDeTodas === null || melhor.nota > melhorDeTodas.nota)) melhorDeTodas = melhor
+    if (melhor !== null && (melhorDeTodas === null || melhor.nota > melhorDeTodas.nota)) melhorDeTodas = { ...melhor, indice }
   }
-  return melhorDeTodas === null ? null : melhorDeTodas.arranjo
+  return melhorDeTodas === null ? null : { arranjo: melhorDeTodas.arranjo, indice: melhorDeTodas.indice, fechou: false }
 }
 
 /** Os fundos (o norte do quadro local): a parede oposta à porta primeiro (O-2: o fogo longe da porta), a mais funda depois. */
@@ -244,9 +294,11 @@ const chave = (p: { readonly peca: string; readonly tipo: TipoMobilia }): string
 /** O id da peça da variante com o tipo; senão, `senao`. */
 const idDo = (b: BaseDaOficina, tipo: TipoMobilia, senao: string): string => idDaPeca(b.variante, tipo, senao)
 const pedida = (b: BaseDaOficina, tipo: TipoMobilia, senao: string): PecaPedida => ({ peca: idDo(b, tipo, senao), tipo })
-const postas = (a: Oficina): number => a.s.e.colocadas.filter((c) => contaNaRegua(c.tipo)).length
+const postas = (a: Oficina): number => a.s.e.colocadas.reduce((n, c) => n + pesoNaRegua(c.tipo), 0)
 const cabeMais = (a: Oficina): boolean => postas(a) < Math.min(a.alvo, a.teto)
 const sobraNoTeto = (a: Oficina): number => a.teto - postas(a)
+/** O que o lote de imagem pede: o id da variante e se ainda cabe uma peça na régua. */
+const loteDe = (a: Oficina, b: BaseDaOficina): PedidoDoLote => ({ id: (tipo, senao) => idDo(b, tipo, senao), cabe: () => cabeMais(a) })
 
 function tentarNoFundo(b: BaseDaOficina, fundo: Lado, fora: ReadonlySet<string>): { nota: number; arranjo: Arranjo | null; lugares: readonly string[] } {
   const s = salaoDoFundo(b.grade, fundo, b.reservada, b.sorte)
@@ -283,6 +335,8 @@ function tentarNoFundo(b: BaseDaOficina, fundo: Lado, fora: ReadonlySet<string>)
   }
   const foco = b.arrumacao === 'ferraria' ? ferraria(a, b) : b.arrumacao === 'banca' ? banca(a, b) : b.arrumacao === 'mestre' ? mestre(a, b) : garagem(a, b)
   if (foco === null) return { nota: -1, arranjo: null, lugares: [...a.lugaresFirmes] }
+  // L-8, L-10, L-11: o escaninho (A e C) e a estante e a pilha de pneus (D), antes do resto da régua.
+  if (b.imagem && b.arrumacao !== 'banca') antesDoCompletar(a, loteDe(a, b), b.arrumacao === 'garagem', juntoDoResto(a))
   completar(a, b)
   // O foco não sai (nem na conferência no mundo, nem para abrir a chegada): sem ele, troca de lugar.
   const firmes = new Set(foco.map(chave))
@@ -292,7 +346,7 @@ function tentarNoFundo(b: BaseDaOficina, fundo: Lado, fora: ReadonlySet<string>)
   if (final.recusadas.some(firme)) return falhou
   const pecas = chegaNoMundo(b.grade, final.pecas, firme)
   if (pecas === null || !pecas.some((p) => p.peca === b.variante.principal)) return falhou
-  const n = pecas.filter((p) => contaNaRegua(p.tipo)).length
+  const n = pecas.reduce((soma, p) => soma + pesoNaRegua(p.tipo), 0)
   // Acima do teto, a oficina fica cheia demais (§6): este fundo não serve.
   if (n > b.teto) return { nota: -1, arranjo: null, lugares: [] }
   const nota = NOTA_DO_FOCO + (n >= b.piso ? 2 : 0) + 1 + n / 100 - (a.fogoPertoDeOutraPorta ? NOTA_DA_OUTRA_PORTA : 0)
@@ -365,7 +419,7 @@ function tiposDaVariante(b: BaseDaOficina, papeis: readonly string[]): TipoMobil
 const laterais = (a: Oficina): Lado[] => (a.s.sorte() < 0.5 ? ['oeste', 'leste'] : ['leste', 'oeste'])
 
 /** O canto do fogo no fundo (A e C): a forja, o fole e a bigorna, firmes; e a água colada na forja. */
-function fogo(a: Oficina, b: BaseDaOficina): { foco: Colocada[]; forja: Posta } | null {
+function fogo(a: Oficina, b: BaseDaOficina): { foco: Colocada[]; forja: Posta; fole: Posta | null } | null {
   // O-2: a forja na metade longe de TODAS as portas; sem lugar, longe só da principal (a grade não sabe qual é a da rua).
   const todas = a.portas.map((_p, i) => i)
   const longe = fogoLongeDe(a, b, todas)
@@ -374,7 +428,7 @@ function fogo(a: Oficina, b: BaseDaOficina): { foco: Colocada[]; forja: Posta } 
   return fogoLongeDe(a, b, [b.principal])
 }
 
-function fogoLongeDe(a: Oficina, b: BaseDaOficina, portas: readonly number[]): { foco: Colocada[]; forja: Posta } | null {
+function fogoLongeDe(a: Oficina, b: BaseDaOficina, portas: readonly number[]): { foco: Colocada[]; forja: Posta; fole: Posta | null } | null {
   const posto = fogoNoFundo(a, {
     forja: pedida(b, FORJA, 'forja'),
     fole: pedida(b, FOLE, 'fole'),
@@ -385,22 +439,28 @@ function fogoLongeDe(a: Oficina, b: BaseDaOficina, portas: readonly number[]): {
     serve: (centro) => portas.every((i) => naMetadeDoFundo(a, i, centro)),
   })
   if (posto === null) return null
-  return { foco: [posto.forja.col, posto.bigorna, ...(posto.fole === null ? [] : [posto.fole.col])], forja: posto.forja }
+  return { foco: [posto.forja.col, posto.bigorna, ...(posto.fole === null ? [] : [posto.fole.col])], forja: posto.forja, fole: posto.fole }
 }
 
 /** O-6: a água de têmpera colada na forja, do lado oposto ao fole (o fole já tomou a esquerda); depois do foco, que pesa mais no teto. */
-function aguaNaForja(a: Oficina, b: BaseDaOficina, forja: Posta): void {
-  if (b.op.agua === false || !cabeMais(a)) return
-  for (const tipo of AGUAS) if (colarAoLado(a, idDo(b, tipo, 'agua'), tipo, forja, COLA, FRENTE_SOLTA) !== null) return
+function aguaNaForja(a: Oficina, b: BaseDaOficina, forja: Posta): Posta | null {
+  if (b.op.agua === false || !cabeMais(a)) return null
+  for (const tipo of AGUAS) {
+    const posta = colarAoLado(a, idDo(b, tipo, 'agua'), tipo, forja, COLA, FRENTE_SOLTA)
+    if (posta !== null) return posta
+  }
+  return null
 }
 
 /** A: a ferraria de vila. */
 function ferraria(a: Oficina, b: BaseDaOficina): Colocada[] | null {
   const posto = fogo(a, b)
   if (posto === null) return null
-  aguaNaForja(a, b, posto.forja)
+  const agua = aguaNaForja(a, b, posto.forja)
   // O-7: uma banca na parede, perto do fogo, com a frente livre (o ferreiro trabalha de pé).
-  if (cabeMais(a)) encostar(a, idDo(b, BANCA, 'bancada'), BANCA, { frente: b.frente, nota: juntoDoResto(a) })
+  const posta = cabeMais(a) ? encostar(a, idDo(b, BANCA, 'bancada'), BANCA, { frente: b.frente, nota: juntoDoResto(a) }) : null
+  // L-3 a L-5: as tenazes, a morsa e o painel do ferreiro junto do fogo e da banca.
+  if (b.imagem) juntoDoFogo(a, loteDe(a, b), posto.forja, [posto.fole, agua], posta === null ? [] : [posta])
   return posto.foco
 }
 
@@ -423,7 +483,13 @@ function mestre(a: Oficina, b: BaseDaOficina): Colocada[] | null {
       const linha = linhaDeBancas(a, { banca: pedida(b, BANCA, 'bancada'), assento: assentoDa(b), frente: b.frente, firme: true, de, quantas, assentos, cabe: () => sobraNoTeto(a) > 0 }, lado)
       // O banquinho só é pedido se a opção o deixa (`OpcoesDaOficina.assentos`).
       if (linha.length >= 2 && (assentoDa(b) === null || linha.some((l) => l.assento !== null))) {
-        aguaNaForja(a, b, posto.forja)
+        const agua = aguaNaForja(a, b, posto.forja)
+        // L-3 a L-6: as tenazes, a morsa e o painel do ferreiro junto do fogo e da linha; o torno numa ponta da linha.
+        if (b.imagem) {
+          const bancas = linha.map((l) => l.banca)
+          tornoNaBanca(a, loteDe(a, b), bancas, b.frente)
+          juntoDoFogo(a, loteDe(a, b), posto.forja, [posto.fole, agua], bancas)
+        }
         return [...posto.foco, ...linha.map((l) => l.banca.col)]
       }
       voltarA(a, marca)
@@ -443,27 +509,45 @@ function centrosDoMeio(a: Oficina): PontoLocal[] {
 
 /** B: a carpintaria. */
 function banca(a: Oficina, b: BaseDaOficina): Colocada[] | null {
-  const pedido = { banca: pedida(b, BANCA, 'bancas'), assento: assentoDa(b), frente: b.frente, firme: true }
+  const id = idDo(b, BANCA, 'bancas')
   const quantas = Math.min(b.casas >= CASAS_DAS_2_BANCAS ? 2 : 1, sobraNoTeto(a) - 1)
+  // L-1: com a imagem, as bancas de carpinteiro (A-B-A) primeiro, com o id da banca de antes; sem lugar em nenhuma
+  // parede, a de antes.
+  const familias: readonly { readonly tipo: TipoMobilia; readonly tipoDa?: (k: number) => TipoMobilia }[] = b.imagem ? [{ tipo: bancaDaVez(0), tipoDa: bancaDaVez }, { tipo: BANCA }] : [{ tipo: BANCA }]
   // O-7: a linha de bancas no fundo (F07: a banca comprida sob a janela), com o banquinho; sem lugar, numa lateral.
   let foco: BancaPosta[] = []
-  for (const lado of ['norte', ...laterais(a)] satisfies Lado[]) {
-    const marca = marcar(a)
-    foco = linhaDeBancas(a, { ...pedido, de: a.s.sorte() < 0.5 ? -1 : 1, quantas, assentos: 1, cabe: () => sobraNoTeto(a) > 1 }, lado)
-    if (foco.length >= quantas && (pedido.assento === null || foco.some((l) => l.assento !== null))) break
-    voltarA(a, marca)
-    foco = []
+  let familia = familias[0]
+  for (const f of familias) {
+    familia = f
+    const pedido = { banca: { peca: id, tipo: f.tipo }, assento: assentoDa(b), frente: b.frente, firme: true, ...(f.tipoDa === undefined ? {} : { tipoDa: f.tipoDa }) }
+    for (const lado of ['norte', ...laterais(a)] satisfies Lado[]) {
+      const marca = marcar(a)
+      foco = linhaDeBancas(a, { ...pedido, de: a.s.sorte() < 0.5 ? -1 : 1, quantas, assentos: 1, cabe: () => sobraNoTeto(a) > 1 }, lado)
+      if (foco.length >= quantas && (pedido.assento === null || foco.some((l) => l.assento !== null))) break
+      voltarA(a, marca)
+      foco = []
+    }
+    if (foco.length > 0) break
   }
-  if (foco.length === 0) return null
+  if (foco.length === 0 || familia === undefined) return null
+  const daLinha = familia
+  const pedido = { banca: { peca: id, tipo: daLinha.tipo }, assento: assentoDa(b), frente: b.frente }
+  const bancas = foco.map((l) => l.banca)
   // Na sala média, a 2ª banca numa lateral (D2: as bancas em L); na grande, a banca do meio (O-8).
   if (b.casas >= CASAS_DA_BANCA_LATERAL && sobraNoTeto(a) > 1) {
+    const tipoDa = daLinha.tipoDa === undefined ? {} : { tipoDa: (k: number): TipoMobilia => bancaDaVez(foco.length + k) }
     for (const lado of laterais(a)) {
-      const outra = linhaDeBancas(a, { ...pedido, firme: false, de: -1, quantas: 1, assentos: 1, cabe: () => sobraNoTeto(a) > 1 }, lado)
+      const outra = linhaDeBancas(a, { ...pedido, ...tipoDa, firme: false, de: -1, quantas: 1, assentos: 1, cabe: () => sobraNoTeto(a) > 1 }, lado)
+      bancas.push(...outra.map((l) => l.banca))
       if (outra.length > 0) break
     }
   }
-  if (b.op.bancaDoMeio !== false && b.casas >= CASAS_DA_BANCA_DO_MEIO && Math.min(b.largura, b.altura) >= LADO_DA_SALA_DA_BANCA_DO_MEIO && sobraNoTeto(a) > 2)
-    bancaDoMeio(a, { banca: pedida(b, BANCA, 'bancas'), assento: assentoDa(b), frente: b.ladoDaBanca }, centrosDoMeio(a))
+  if (b.op.bancaDoMeio !== false && b.casas >= CASAS_DA_BANCA_DO_MEIO && Math.min(b.largura, b.altura) >= LADO_DA_SALA_DA_BANCA_DO_MEIO && sobraNoTeto(a) > 2) {
+    const meio = daLinha.tipoDa === undefined ? null : bancaDoMeio(a, { ...pedido, banca: { peca: id, tipo: bancaDaVez(1) }, frente: b.ladoDaBanca }, centrosDoMeio(a))
+    if (meio === null) bancaDoMeio(a, { banca: pedida(b, BANCA, 'bancas'), assento: assentoDa(b), frente: b.ladoDaBanca }, centrosDoMeio(a))
+  }
+  // L-2 e L-6: o painel do carpinteiro e o torno numa ponta de banca de parede.
+  if (b.imagem) naCarpintaria(a, loteDe(a, b), bancas, b.frente)
   return foco.map((l) => l.banca.col)
 }
 
@@ -499,7 +583,9 @@ function garagem(a: Oficina, b: BaseDaOficina): Colocada[] | null {
     if (carroNaBaia(a, { carro: { peca: idDo(b, outro, 'carro'), tipo: outro }, lado: b.ladoDoCarro, doFundo, firme: false }, meioDe(a, foco)) === null) break
   }
   // A prateleira de peças colada na banca.
-  if (banca !== null && cabeMais(a)) colarAoLado(a, idDo(b, PRATELEIRA, 'pecas'), PRATELEIRA, banca.banca, COLA, FRENTE_DA_ESTANTE)
+  const prateleira = banca !== null && cabeMais(a) ? colarAoLado(a, idDo(b, PRATELEIRA, 'pecas'), PRATELEIRA, banca.banca, COLA, FRENTE_DA_ESTANTE) : null
+  // L-7, L-12 e L-13: a furadeira, o carrinho e o guincho junto da banca.
+  if (b.imagem && banca !== null) naGaragem(a, loteDe(a, b), banca.banca, prateleira, b.frente)
   return [foco]
 }
 
@@ -561,7 +647,9 @@ function frenteDo(b: BaseDaOficina, tipo: TipoMobilia): number {
 /** A régua: o que a variante pede e o que cada arrumação põe de costas nas paredes, juntos, longe da porta, até o alvo. */
 function completar(a: Oficina, b: BaseDaOficina): void {
   const daVariante = tiposDaVariante(b, ['guarda', 'estante', 'armario', 'bancada', 'enfeite']).filter((t) => !FORA_DO_COMPLETAR.has(t))
-  const tipos = [...daVariante, ...DE_COMPLETAR[b.arrumacao].filter((t) => !daVariante.includes(t))]
+  const deAntes = [...daVariante, ...DE_COMPLETAR[b.arrumacao].filter((t) => !daVariante.includes(t))]
+  // L-9: na B, as tábuas no lugar dos troncos.
+  const tipos = b.imagem && b.arrumacao === 'banca' ? madeiraDaVez(deAntes) : deAntes
   const nota = juntoDoResto(a)
   const naParede: Posta[] = []
   for (let volta = 0; volta < VOLTAS_DA_REGUA && cabeMais(a); volta += 1) {

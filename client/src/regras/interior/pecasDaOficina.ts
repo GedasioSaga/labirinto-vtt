@@ -177,6 +177,8 @@ export interface PedidoDaLinha extends PedidoDaBanca {
   /** Quantas da linha levam o banquinho (as primeiras). */
   readonly assentos: number
   readonly cabe: () => boolean
+  /** O tipo da k-ésima banca posta (L-1, as bancas de carpinteiro A-B-A; mesmo comprido); ausente = `banca.tipo`. */
+  readonly tipoDa?: (k: number) => TipoMobilia
 }
 
 /** A linha de bancas coladas ao longo da parede `lado` (a banca comprida de F07, as morsas de A14); o lugar que não serve é pulado. */
@@ -186,7 +188,8 @@ export function linhaDeBancas(a: Oficina, p: PedidoDaLinha, lado: Lado): BancaPo
   const out: BancaPosta[] = []
   let ao = p.de === -1 ? f0 + comprido / 2 : f1 - comprido / 2
   while (out.length < p.quantas && p.cabe() && ao - comprido / 2 >= f0 - LONGE && ao + comprido / 2 <= f1 + LONGE) {
-    const posta = bancaNaParede(a, { ...p, assento: out.length < p.assentos ? p.assento : null }, lado, ao)
+    const banca = p.tipoDa === undefined ? p.banca : { peca: p.banca.peca, tipo: p.tipoDa(out.length) }
+    const posta = bancaNaParede(a, { ...p, banca, assento: out.length < p.assentos ? p.assento : null }, lado, ao)
     if (posta === null) ao -= p.de * PASSO
     else {
       out.push(posta)

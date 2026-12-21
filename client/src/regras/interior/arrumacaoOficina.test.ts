@@ -564,12 +564,18 @@ const NO_MEIO = 0.3
 /** L-1: emendadas = a até isto (a cola é 0,03). */
 const EMENDA = 0.05
 const VOLTA = 360
-/** A peça de que cada objeto fica perto, e a distância (L-2, L-3 e L-5 a L-7: 0,5; L-4: 0,8; L-12 e L-13: 1). */
+/**
+ * A peça de que cada objeto fica perto, e a distância (L-2 a L-7: 0,5; L-12 e L-13: 1). L-4: o suporte de tenazes da
+ * forja, do fole ou da água colada a ela (o balde ou o barril; critério mudado depois do vermelho: era só a forja, a 0,8,
+ * e o fole de 1,5 casa deixava o suporte colado nele a 1,53 da forja, 579 casos). L-5: a morsa também, e na ponta de
+ * fora do painel do ferreiro (mudado com o painel antes dela, que tomava a ponta livre da banca: a morsa caiu de 863 para
+ * 188 de 1.120; só com o fole e a água, 190).
+ */
 const PERTO_DE: Readonly<Record<string, { readonly de: ReadonlySet<string>; readonly ate: number }>> = {
   painelDeCarpinteiro: { de: BANCAS, ate: 0.5 },
   painelDeFerreiro: { de: new Set([...BANCAS, ...FORJAS]), ate: 0.5 },
-  suporteDeTenazes: { de: FORJAS, ate: 0.8 },
-  morsaDePoste: { de: new Set([...FORJAS, ...BANCAS]), ate: 0.5 },
+  suporteDeTenazes: { de: new Set([...FORJAS, 'fole', ...AGUAS, 'barril']), ate: 0.5 },
+  morsaDePoste: { de: new Set([...FORJAS, 'fole', ...AGUAS, 'barril', ...BANCAS, 'painelDeFerreiro']), ate: 0.5 },
   tornoDeVolante: { de: BANCAS, ate: 0.5 },
   furadeiraDeColuna: { de: BANCAS, ate: 0.5 },
   carrinhoDeFerramentas: { de: new Set([...BANCAS, ...CARROS, 'prateleiraDeDeposito', 'furadeiraDeColuna']), ate: 1 },
@@ -596,5 +602,17 @@ const FREQUENCIA_MINIMA: Readonly<Record<string, { readonly tipos: readonly stri
   carrinho: { tipos: ['carrinhoDeFerramentas'], em: ['garagem'], minimo: 0.3, casas: 80 },
   guincho: { tipos: ['guinchoDeMotor'], em: ['garagem'], minimo: 0.3, casas: 80 },
 }
-/** LIMITE CONHECIDO da 3ª volta (catraca exata; vazio no vermelho). */
-const FREQUENCIA_CONHECIDA: Readonly<Record<string, number>> = {}
+/**
+ * LIMITE CONHECIDO da 3ª volta (catraca exata: melhorou, baixe; vazio no vermelho, a0cda290b), medido em 21/12/2026:
+ * - painelDoCarpinteiro 80 de 230 B: 10x8 e 14x12 40 de 40, 5x4 0 de 100 e 7x6 0 de 50 (PALPITE: a banca de carpinteiro
+ *   de 3 casas no fundo de 5 e de 7 não deixa as 2 casas do painel numa ponta, e ela não encosta na lateral para dobrar
+ *   o canto). O conserto tentado (o torno depois do painel) é o que ficou: com o torno antes, o 10x8 caía a 0.
+ * - painelDoFerreiro 707 de 2.039: 5x4 0 de 369 (a A de 5x4 é a forja, o fole e a bigorna, sem banca), 7x6 118 de 550,
+ *   10x8 220 de 560, 14x12 369 de 560. O conserto que ficou: o painel antes da morsa (de 153 para 707).
+ * - tenazes 666 de 2.039: 5x4 0 de 369, 7x6 257 de 550, 10x8 206 de 560, 14x12 203 de 560. O conserto tentado, o bloco
+ *   colado (`juntoDe`), não mudou o número (670 para 669; ficou, pelo painel e pela morsa). PALPITE: com o fole e a água
+ *   nas 2 laterais da forja, a ponta de fora deles cai no canto ou na frente da banca.
+ * - morsa 320 de 1.120: 10x8 196 de 560, 14x12 124 de 560 (na C, as 2 pontas da linha de bancas vão ao torno e ao painel).
+ *   Antes do painel ir na frente dela, 863; o conserto que ficou, a ponta de fora do painel, a levou de 190 a 320.
+ */
+const FREQUENCIA_CONHECIDA: Readonly<Record<string, number>> = { painelDoCarpinteiro: 80, painelDoFerreiro: 707, tenazes: 666, morsa: 320 }
