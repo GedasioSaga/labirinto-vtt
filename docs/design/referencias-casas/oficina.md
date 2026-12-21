@@ -314,3 +314,7 @@ NA FOLHA (`diagnostico/oficina-arrumacao-v3-depois.png`, semente 2, lida contra 
 - C (mestre): o suporte de tenazes (magenta) colado no fole; a linha de bancas numa lateral com a morsa na ponta; nesta semente o torno não sai na C. O 5x4 vira ferraria, como antes.
 - D (garagem): a furadeira (verde-água) colada na banca, a prateleira e o carrinho (amarelo) no fundo, a estante e a pilha de pneus (marrom) nas paredes; no 14x12 o guincho no canto do fundo, ao lado do carrinho. O 5x4 segue sem banca (o limite de antes).
 - No app, por clique: o 7º teste de `client/e2e/interior-jornada.spec.ts` (Medieval, Médio, Ferraria, versão Carpintaria, na casa de 6x5): pelo menos 1 banca de carpinteiro e a frente da porta livre; o arquivo inteiro passa (7 de 7).
+
+## Polimento B (21/12/2026, 04h10 pelo `date`): o eixo e o suporte do teto seguem FORA
+
+A rodada encaixou as peças que o catálogo marcou como por cima dos móveis (commit 8ccaf8d55). Nenhuma das 2 da oficina está na lista: `eixoDeTransmissao` (`client/src/lib/mobilia/doMovelDeImagem/oficina.ts:81`, marcado `onde: 'parede'`) e `suporteDeBarrasDoTeto` (`:123`, `onde: 'chao'`) não estão em `PECAS_POR_CIMA_DOS_MOVEIS` (`client/src/lib/doMobilia/catalogo.ts:510` a `:513`) nem em `ehMovelDoChao` (`:443`). Pendurados do teto sobre a garagem, a carpintaria ou a ferraria, sairiam contados como sobrepostos e desenhados pela base; o código da oficina não mudou e a assinatura da Média segue `dbfc4591`. Entram quando o catálogo os marcar (1 linha cada em `PECAS_POR_CIMA_DOS_MOVEIS`, fora de `regras/`).
