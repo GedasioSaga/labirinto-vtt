@@ -236,7 +236,8 @@ export function criarRedesenho(
       currentMap.tokens,
     ))
     // GÁS PINTADO: só as casas do recorte; repinta só quando o desenho ou os olhos mudam (`gasPintadoNaCena.ts`).
-    naCamada('gas pintado', () => scene.gasPintado.atualizar(currentMap.gas, currentMap.grid, { animar: efeitosDoMapaLigados(currentSettings), leve: modoLeve, olhos: latestRef.current.olhares }))
+    // Os objetos e a cena: as casas que deixam de vir perto de um ralo que ela vê andam para ele (o puxão, R5).
+    naCamada('gas pintado', () => scene.gasPintado.atualizar(currentMap.gas, currentMap.grid, { animar: efeitosDoMapaLigados(currentSettings), leve: modoLeve, olhos: latestRef.current.olhares, props: currentMap.props, cena: currentMap.id }))
     naCamada('carimbos', () => scene.carimbos.atualizar(
       currentMap.carimbos !== undefined
         ? {

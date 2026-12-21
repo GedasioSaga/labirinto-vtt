@@ -10,6 +10,7 @@ import type { criarCachoeiraDoMapa } from '../cachoeiraDoMapa'
 import type { createNomesDosLugaresRenderer } from '../drawNomesDosLugares'
 import type { createRelevoRenderer, EntradaDoRelevo } from '../drawRelevo'
 import type { createRoomNamesRenderer } from '../drawRoomNames'
+import type { GasNoEditor } from '../gasNoEditor'
 import { type createTexturasRenderer, type EntradaDasTexturas, soltarPintura } from '../drawTexturas'
 import type { criarCamadaDaVisaoDosJogadores } from '../drawVisaoDosJogadores'
 import type { criarMapaDeLuz } from '../mapaDeLuz'
@@ -60,6 +61,7 @@ export interface ContextoDaImagemDaCena {
   readonly aguaDoMapa: ReturnType<typeof criarAguaDoMapa>
   readonly cachoeiraDoMapa: ReturnType<typeof criarCachoeiraDoMapa>
   readonly particulasDoMapa: ReturnType<typeof criarParticulasDoMapa>
+  readonly gasNoEditor: Pick<GasNoEditor, 'camadaDoSugado'>
   readonly backgroundSprite: Sprite
   readonly telhadosRenderer: ReturnType<typeof createTelhadosRenderer>
   exportScene: { map: MapData; viewport: { left: number; top: number; right: number; bottom: number }; paraJogadores: boolean } | null
@@ -183,6 +185,8 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       ctx.cachoeiraDoMapa.camada,
       // E as PARTÍCULAS: fumaça e brasa são um instante, e moram no palco, na câmera do editor.
       ctx.particulasDoMapa.camada,
+      // E o GÁS SUGADO pelo ralo (o fraco da ferramenta Gás aberta): é ajuda do editor, não o mapa.
+      ctx.gasNoEditor.camadaDoSugado,
       // E a CHUVA, a NEVE e o resto do Ambiente, pelo mesmo motivo; e o pincel do Ambiente que mora na sala
       // secreta, na zona oculta ou na casa de teto fechado sairia desenhado na imagem dos jogadores (FX-NEVOA2-062).
       ctx.neblinaDoEditor.ambiente,

@@ -8,7 +8,9 @@ import { erroNoContexto } from './malhaDoTraco'
 import { AJUSTE_DA_PENUMBRA } from './mapaDePenumbra'
 import { casasDoPiso, retangulosDoGas, type RetanguloDoGas } from '../regras/gas'
 import { casaPintadaNaMascara, mascaraDoGas, type MascaraDoGas } from '../regras/mascaraDoGas'
+import type { PontoDoMundo } from '../regras/ralo'
 import type { GasDaCena } from '../types/mapa/gas'
+import { criarPuxaoDoGas, type ParteDoPuxao, type SentidoDoPuxao } from './puxaoDoGas'
 
 /**
  * AS SALAS TOMADAS PELO PERIGO, no mestre e no jogador. O fogo, a água e todo
@@ -191,6 +193,17 @@ export interface EntradaDosPerigos {
   animar: boolean
   /** Modo leve: tudo na cor chapada. */
   leve?: boolean
+  /**
+   * O PUXÃO DO RALO (`puxaoDoGas.ts`): as casas que saíram (ou voltaram) neste desenho, em malhas à parte que andam
+   * para o ponto de cada ralo. Ausente = o puxão que anda segue andando. Sem o shader (modo leve), nada anda.
+   */
+  puxao?: PedidoDoPuxao
+}
+
+/** Um puxão pedido ao desenho do gás: as partes (uma por ralo e sentido) e quem avisar quando acabar sozinho. */
+export interface PedidoDoPuxao {
+  partes: readonly { sentido: SentidoDoPuxao; ponto: PontoDoMundo; malhas: readonly MalhaDoGas[] }[]
+  aoAcabar?: () => void
 }
 
 export interface DependenciasDoGas {
@@ -220,6 +233,10 @@ export interface PerigosDasSalas {
   usarPenumbra(campos: CamposParaOGas): void
   /** Quantas salas estão com o gás desenhado (para a conferência). */
   gases(): number
+  /** O puxão do ralo está andando? (`desenhar` com `puxao` sem shader não começa nada.) */
+  puxando(): boolean
+  /** Solta o puxão de agora, sem o `aoAcabar` dele (a pincelada do mestre, outra cena, outro andar). */
+  pararOPuxao(): void
   destruir(): void
 }
 
@@ -495,7 +512,9 @@ export function criarPerigosDasSalas(dep: DependenciasDoGas): PerigosDasSalas {
   gasDaSala.label = 'gasDaSala'
   gasDaSala.eventMode = 'none'
   gasDaSala.interactiveChildren = false
-  recortada.addChild(chapado, gasDeFora)
+  // O puxão do ralo fica acima do gás e sob a mesma máscara da visão (`recortada`).
+  const puxao = criarPuxaoDoGas({ ticker: dep.ticker, pedir: dep.pedir, reducedMotion: dep.reducedMotion, agora })
+  recortada.addChild(chapado, gasDeFora, puxao.camada)
   camada.addChild(recortada)
 
   let salas: GasDeUmaSala[] = []
@@ -630,6 +649,29 @@ export function criarPerigosDasSalas(dep: DependenciasDoGas): PerigosDasSalas {
     sala.fumaca?.textura.destroy()
   }
 
+  /**
+   * Começa o puxão do ralo: uma malha de fumaça por gás de cada parte (a máscara feita uma vez, aqui), com os olhos da
+   * jogadora já no lugar. Sem o shader (placa antiga, modo leve) não começa nada: `puxando()` diz.
+   */
+  function puxar(pedido: PedidoDoPuxao, olhos: readonly OlhoNoGas[], leve: boolean): void {
+    if (leve || !compila(dep.renderer, programaDaFumaca(), 'fumaça do gás pintado')) {
+      puxao.parar()
+      return
+    }
+    const partes: ParteDoPuxao[] = pedido.partes.flatMap((parte) => {
+      const pecas = parte.malhas.flatMap((malha) => {
+        const sala = criarMalha(malha, `puxao|${malha.chave}`)
+        if (sala === null) return []
+        sala.alvos = sala.fumaca === undefined ? [] : olhosNoGasPintado(sala.fumaca.mascara, sala.fumaca.casa, olhos)
+        alcancar(sala, 1)
+        return [{ mesh: sala.mesh, soltar: () => soltar(sala) }]
+      })
+      // A chave das malhas: as mesmas casas no sentido contrário continuam da presença de agora (`puxaoDoGas.ts`).
+      return pecas.length === 0 ? [] : [{ sentido: parte.sentido, ponto: parte.ponto, pecas, chave: parte.malhas.map((m) => m.chave).join(';') }]
+    })
+    puxao.comecar(partes, pedido.aoAcabar)
+  }
+
   function passo(): void {
     const t = agora()
     const desde = Math.abs(t - ultimoPasso)
@@ -663,7 +705,9 @@ export function criarPerigosDasSalas(dep: DependenciasDoGas): PerigosDasSalas {
       salas = []
     },
     gases: () => salas.length,
-    desenhar({ areas, malhas = [], grid, olhos, animar, leve }) {
+    puxando: () => puxao.andando(),
+    pararOPuxao: () => puxao.parar(),
+    desenhar({ areas, malhas = [], grid, olhos, animar, leve, puxao: pedido }) {
       const comGas = leve !== true && areas.some(ehGas) && compila(dep.renderer, programaDoGas(), 'gás do perigo')
       const comFumaca = leve !== true && malhas.length > 0 && compila(dep.renderer, programaDaFumaca(), 'fumaça do gás pintado')
       drawHazardAreas(chapado, comGas ? areas.filter((a) => !ehGas(a)) : areas)
@@ -712,8 +756,10 @@ export function criarPerigosDasSalas(dep: DependenciasDoGas): PerigosDasSalas {
         for (const sala of salas) alcancar(sala, 1)
       }
       if (salas.length > 0) dep.pedir()
+      if (pedido !== undefined) puxar(pedido, olhos ?? [], leve === true)
     },
     destruir() {
+      puxao.destruir()
       sairDoRelogio()
       for (const sala of salas) soltar(sala)
       salas = []

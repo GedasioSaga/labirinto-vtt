@@ -12,7 +12,7 @@ import type { MapData, Prop, Region } from '../types/map'
 import type { CasasDoGas, GasDaCena, GasPintado } from '../types/mapa/gas'
 import type { RaloDoObjeto } from '../types/mapa/objetos'
 import { limitarNaFaixa, type Faixa } from './faixa'
-import { gravarBits, lerBits, temBit } from './gas'
+import { casasDoPiso, gravarBits, lerBits, temBit } from './gas'
 
 /** O alcance do ralo, em casas da grade do gás. */
 export const RALO_ALCANCE: Faixa = { minimo: 1, maximo: 20, padrao: 5 }
@@ -194,4 +194,116 @@ function casasDoAlcance(gas: GasDaCena, ralo: RaloQueSuga, salasDoPiso: readonly
 /** As Salas DENTRO da sala do ralo (todos os pontos dentro dela): a parede delas também segura o gás. */
 function salasDeDentro(sala: Region, salasDoPiso: readonly Region[]): Region[] {
   return salasDoPiso.filter((r) => r.id !== sala.id && r.room !== undefined && r.points.length >= 3 && r.points.every((p) => pointInPolygonInclusive(p, sala.points)))
+}
+
+/* ------------------------------------------------------------ o puxão (só o desenho usa) */
+
+/** Um ponto do mundo, em px (o centro de um ralo). */
+export interface PontoDoMundo {
+  x: number
+  y: number
+}
+
+/**
+ * As casas do andar `piso` que `a` tem e `b` não tem, gás a gás pela COR (o recorte da jogadora renumera os ids; a
+ * cor é única na cena, porque pintar com outra cor é outro gás). O desenho do puxão usa as que SAÍRAM,
+ * `casasQueSairam(antes, depois)`, e as que VOLTARAM, `casasQueSairam(depois, antes)`. Grade diferente (outra cena)
+ * ou nada de diferente: `undefined`.
+ */
+export function casasQueSairam(a: GasDaCena | undefined, b: GasDaCena | undefined, piso: number): GasDaCena | undefined {
+  if (a === undefined) return undefined
+  if (b !== undefined && (b.casa !== a.casa || b.colunas !== a.colunas || b.linhas !== a.linhas)) return undefined
+  const total = a.colunas * a.linhas
+  const gases: GasPintado[] = []
+  for (const g of a.gases) {
+    const deA = casasDoPiso(g, piso)
+    if (deA === undefined) continue
+    const outro = b?.gases.find((o) => o.cor === g.cor)
+    const deB = outro === undefined ? undefined : casasDoPiso(outro, piso)
+    if (deB?.bits === deA.bits) continue
+    // As duas grades vêm do cache do `lerBits`: só leitura; o resto nasce numa grade nova.
+    const bitsA = lerBits(deA.bits, total)
+    const bitsB = deB === undefined ? null : lerBits(deB.bits, total)
+    const resto = new Uint8Array(bitsA.length)
+    let algum = false
+    for (let i = 0; i < resto.length; i += 1) {
+      resto[i] = (bitsA[i] ?? 0) & ~(bitsB?.[i] ?? 0)
+      if (resto[i] !== 0) algum = true
+    }
+    if (algum) gases.push({ id: g.id, cor: g.cor, casas: [{ ...(piso === 0 ? {} : { piso }), bits: gravarBits(resto) }] })
+  }
+  return gases.length === 0 ? undefined : { casa: a.casa, colunas: a.colunas, linhas: a.linhas, gases }
+}
+
+/** Um pedaço do puxão: as casas que vão para o mesmo ponto (ou voltam dele). */
+export interface PedacoDoPuxao {
+  /** O centro do ralo mais perto das casas; sem ralo, o miolo delas. */
+  ponto: PontoDoMundo
+  casas: GasDaCena
+}
+
+/**
+ * As casas do puxão divididas pelo ralo MAIS PERTO de cada uma: cada pedaço afunila para o centro do seu ralo (dois
+ * ralos ligados juntos puxam cada um o seu gás). Sem ralo, um pedaço só, para o miolo das casas. `ateCasas`: a casa
+ * mais longe que isso de todo ralo fica fora (a jogadora não sabe o alcance; o teto dele separa o ralo da borracha
+ * do mestre longe dali).
+ */
+export function pedacosDoPuxao(casas: GasDaCena | undefined, piso: number, ralos: readonly PontoDoMundo[], ateCasas = Infinity): PedacoDoPuxao[] {
+  if (casas === undefined) return []
+  const { colunas, casa: lado } = casas
+  const total = colunas * casas.linhas
+  const grupos = Math.max(1, ralos.length)
+  // Por grupo (ralo), por gás: a grade nova, nascida na primeira casa que cai nele.
+  const grades: (Uint8Array | null)[][] = Array.from({ length: grupos }, () => casas.gases.map(() => null))
+  const miolo = { x: 0, y: 0, quantas: 0 }
+  casas.gases.forEach((g, k) => {
+    const doPiso = casasDoPiso(g, piso)
+    if (doPiso === undefined) return
+    const bits = lerBits(doPiso.bits, total)
+    for (let i = 0; i < total; i += 1) {
+      if ((bits[i >> 3] ?? 0) === 0) {
+        i += 7 - (i & 7) // o byte inteiro vazio: pula para o próximo
+        continue
+      }
+      if (!temBit(bits, i)) continue
+      const x = ((i % colunas) + 0.5) * lado
+      const y = (Math.floor(i / colunas) + 0.5) * lado
+      const grupo = raloMaisPerto(ralos, x, y, ateCasas * lado)
+      if (grupo === null) continue
+      miolo.x += x
+      miolo.y += y
+      miolo.quantas += 1
+      const linha = grades[grupo] ?? []
+      const grade = (linha[k] ??= new Uint8Array(bits.length))
+      grade[i >> 3] = (grade[i >> 3] ?? 0) | (1 << (i & 7))
+    }
+  })
+  if (miolo.quantas === 0) return []
+  return grades.flatMap((linha, grupo): PedacoDoPuxao[] => {
+    const gases = casas.gases.flatMap((g, k): GasPintado[] => {
+      const grade = linha[k]
+      return grade === null || grade === undefined ? [] : [{ id: g.id, cor: g.cor, casas: [{ ...(piso === 0 ? {} : { piso }), bits: gravarBits(grade) }] }]
+    })
+    if (gases.length === 0) return []
+    const ralo = ralos[grupo]
+    const ponto = ralo === undefined ? { x: miolo.x / miolo.quantas, y: miolo.y / miolo.quantas } : { x: ralo.x, y: ralo.y }
+    return [{ ponto, casas: { casa: casas.casa, colunas, linhas: casas.linhas, gases } }]
+  })
+}
+
+/** O índice do ralo mais perto do ponto (0 sem ralo nenhum); `null` = todos mais longe que `ate` px. */
+function raloMaisPerto(ralos: readonly PontoDoMundo[], x: number, y: number, ate: number): number | null {
+  if (ralos.length === 0) return 0
+  let melhor: number | null = null
+  let distancia = ate
+  for (let j = 0; j < ralos.length; j += 1) {
+    const r = ralos[j]
+    if (r === undefined) continue
+    const d = Math.hypot(r.x - x, r.y - y)
+    if (d <= distancia) {
+      distancia = d
+      melhor = j
+    }
+  }
+  return melhor
 }
