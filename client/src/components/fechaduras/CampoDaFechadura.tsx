@@ -17,8 +17,10 @@ import {
   TIPOS_NO_EDITOR,
   type DificuldadeDaFechadura,
   type Fechadura,
+  type NumerosDoCofre,
   type TipoDeFechadura,
 } from '../../lib/fechaduras/tipos'
+import { numerosDaSorteada } from '../../fechaduras/cofre/logica'
 import { MolduraDaFechadura } from '../../fechaduras/MolduraDaFechadura'
 import { REGISTRO_DAS_FECHADURAS } from '../../fechaduras/registro'
 import type { AvisoNaTela, EstadoDaMoldura, FimDaTela } from '../../fechaduras/tipos'
@@ -139,12 +141,18 @@ function OpcaoDoAtributo({ fechadura, onChange }: { fechadura: Fechadura; onChan
             onChange={(texto) => onChange({ ...fechadura, atributo: texto }, 'atributo')}
           />
           <Nota>
-            Cada ponto do atributo na ficha de quem tenta dá {Math.round(ALARGAR_POR_PONTO * 100)}% a mais de {fechadura.tipo === 'arrombar' ? 'zona' : 'janela'}, até {Math.round(TETO_DO_ALARGAR * 100)}%. Ficha sem esse atributo joga normal.
+            Cada ponto do atributo na ficha de quem tenta dá {Math.round(ALARGAR_POR_PONTO * 100)}% a mais de {margemQueOAtributoAlarga(fechadura)}, até {Math.round(TETO_DO_ALARGAR * 100)}%. Ficha sem esse atributo joga normal.
           </Nota>
         </>
       )}
     </>
   )
+}
+
+/** O que o atributo alarga: a zona do Arrombar, a margem no número do Cofre sem o clique, a janela no resto. */
+function margemQueOAtributoAlarga(fechadura: Fechadura): string {
+  if (fechadura.tipo === 'arrombar') return 'zona'
+  return fechadura.tipo === 'cofre' && fechadura.clique === false ? 'margem no número' : 'janela'
 }
 
 function OpcoesDoTipo({ fechadura, onChange }: { fechadura: Fechadura; onChange: CampoDaFechaduraProps['onChange'] }) {
@@ -240,6 +248,8 @@ function OpcoesDoCofre({ fechadura, onChange }: { fechadura: Fechadura; onChange
   const externa = fechadura.combinacao?.join('-') ?? ''
   const [texto, setTexto] = useState(externa)
   const [anterior, setAnterior] = useState(externa)
+  /** A combinação que o editor sorteou ao desligar o clique (a nota diz qual foi). */
+  const [sorteei, setSorteei] = useState<string | null>(null)
   // Outra porta, ou o Ctrl+Z: a combinação mudou por fora e o campo volta a mostrá-la.
   if (anterior !== externa) {
     setAnterior(externa)
@@ -247,7 +257,18 @@ function OpcoesDoCofre({ fechadura, onChange }: { fechadura: Fechadura; onChange
     if (!corresponde) setTexto(externa)
   }
   const { combinacao: _combinacao, ...sorteada } = fechadura
+  const { clique: _clique, ...comClique } = fechadura
+  const semClique = fechadura.clique === false
   const lida = texto.trim() === '' ? null : combinacaoLida(texto)
+  const ligarOClique = (ligado: boolean) => {
+    if (ligado) return onChange(comClique)
+    if (fechadura.combinacao !== undefined) return onChange({ ...fechadura, clique: false })
+    // Sem o clique a combinação do mestre é obrigatória (a sorteada muda a cada tentativa): sorteia uma e escreve no campo.
+    const nova = combinacaoNova(numerosDaSorteada(fechadura))
+    setTexto(nova.join('-'))
+    setSorteei(nova.join('-'))
+    onChange({ ...fechadura, combinacao: nova, clique: false })
+  }
   return (
     <>
       <CampoTexto
@@ -256,20 +277,74 @@ function OpcoesDoCofre({ fechadura, onChange }: { fechadura: Fechadura; onChange
         maxLength={COMBINACAO_MAX * 3}
         onChange={(novo) => {
           setTexto(novo)
-          if (novo.trim() === '') return onChange(sorteada, 'combinacao')
+          if (novo.trim() === '') {
+            // Sem o clique, apagar não tira a combinação: fica a anterior, e a nota diz qual.
+            if (!semClique) onChange(sorteada, 'combinacao')
+            return
+          }
           const numeros = combinacaoLida(novo)
           if (numeros !== null) onChange({ ...fechadura, combinacao: numeros }, 'combinacao')
         }}
       />
+      <Nota>{notaDaCombinacao(fechadura, texto, lida, sorteei)}</Nota>
+      {fechadura.combinacao === undefined && (
+        <>
+          <CampoSeg
+            rotulo="Quantos números"
+            opcoes={OPCOES_DE_QUANTOS_NUMEROS}
+            valor={fechadura.numerosDoCofre === undefined ? 'dificuldade' : fechadura.numerosDoCofre === 2 ? '2' : '3'}
+            onChange={(valor) => {
+              const { numerosDoCofre: _antes, ...semNumeros } = fechadura
+              const numeros = NUMEROS_DA_OPCAO[valor]
+              onChange(numeros === undefined ? semNumeros : { ...semNumeros, numerosDoCofre: numeros })
+            }}
+          />
+          <Nota>Pela dificuldade: 3 números; 4 no Difícil.</Nota>
+        </>
+      )}
+      <Toggle label="O disco dá o clique (som, tremor e luz)" checked={!semClique} onChange={ligarOClique} />
       <Nota>
-        {texto.trim() === ''
-          ? 'Vazia: a combinação é sorteada para esta porta. Escreva a sua (ex.: 5-17-30) para um bilhete no mapa poder dá-la aos jogadores.'
-          : lida === null
-            ? `Ainda não vale: escreva de ${COMBINACAO_MIN} a ${COMBINACAO_MAX} números de 0 a ${NUMEROS_NO_DISCO_DO_COFRE - 1}, separados por espaço ou traço. Até lá fica a ${fechadura.combinacao === undefined ? 'sorteada' : `anterior (${fechadura.combinacao.join('-')})`}.`
-            : `O disco abre em ${lida.join('-')}, alternando o lado a cada número.`}
+        {semClique
+          ? 'Sem o clique, o jogador só acha os números pela dica que você der (um bilhete, uma fala). Ele para o disco no número e solta; número errado gasta uma folga.'
+          : 'O jogador acha cada número pelo clique.'}
       </Nota>
     </>
   )
+}
+
+type QuantosNumeros = 'dificuldade' | '2' | '3'
+
+const OPCOES_DE_QUANTOS_NUMEROS: readonly OpcaoDoSeg<QuantosNumeros>[] = [
+  { valor: 'dificuldade', rotulo: 'Pela dificuldade' },
+  { valor: '2', rotulo: '2' },
+  { valor: '3', rotulo: '3' },
+]
+
+const NUMEROS_DA_OPCAO: Readonly<Record<QuantosNumeros, NumerosDoCofre | undefined>> = { dificuldade: undefined, '2': 2, '3': 3 }
+
+/** O que a nota da "Combinação do mestre" diz: vazia, torta, a que vale, e o que muda sem o clique. */
+function notaDaCombinacao(fechadura: Fechadura, texto: string, lida: number[] | null, sorteei: string | null): string {
+  const vale = fechadura.combinacao?.join('-')
+  if (texto.trim() === '') {
+    return vale !== undefined && fechadura.clique === false
+      ? `Sem o clique a combinação é obrigatória: fica a anterior (${vale}).`
+      : 'Vazia: a combinação é sorteada para esta porta. Escreva a sua (ex.: 5-17-30) para um bilhete no mapa poder dá-la aos jogadores.'
+  }
+  if (lida === null) {
+    return `Ainda não vale: escreva de ${COMBINACAO_MIN} a ${COMBINACAO_MAX} números de 0 a ${NUMEROS_NO_DISCO_DO_COFRE - 1}, separados por espaço ou traço. Até lá fica a ${vale === undefined ? 'sorteada' : `anterior (${vale})`}.`
+  }
+  if (sorteei !== null && sorteei === vale && fechadura.clique === false) return `Sorteei ${sorteei} para você poder dar a dica. Troque se quiser.`
+  return `O disco abre em ${lida.join('-')}, alternando o lado a cada número. Tem ${lida.length} números: os da sua combinação.`
+}
+
+/** Uma combinação nova de `n` números do disco, sem o mesmo número duas vezes seguidas. */
+function combinacaoNova(n: number): number[] {
+  const numeros: number[] = []
+  while (numeros.length < n) {
+    const numero = Math.floor(Math.random() * NUMEROS_NO_DISCO_DO_COFRE)
+    if (numero !== numeros[numeros.length - 1]) numeros.push(numero)
+  }
+  return numeros
 }
 
 /**
