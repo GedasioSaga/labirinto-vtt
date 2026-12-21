@@ -205,8 +205,10 @@ const COZINHA_COM_O_LOTE_2 = 'f034f1d0'
 /**
  * O banheiro com os objetos de imagem (3ª volta, 20/12/2026, `lote2DoBanheiro.ts`): de 'a966f675' para '1065268e' (o id
  * do banho de imagem é o do banho de antes da variante; com o id 'banho', '8c8e96ce').
+ * Polimento B (21/12/2026, L-18 e L-19 de `banheiro.md`: o espelho acima da pia da C e da D): de '1065268e' para
+ * 'd5600359' (sem os espelhos no arranjo, '1065268e' de novo e as outras 7 iguais, por descarte).
  */
-const BANHEIRO_COM_O_LOTE_2 = '1065268e'
+const BANHEIRO_COM_O_LOTE_2 = 'd5600359'
 /** A loja com os objetos de imagem (3ª volta, 21/12/2026, `lote2DaLoja.ts`): de '272d7fc5' para 'd2c04a53'. */
 const LOJA_COM_O_LOTE_2 = 'd2c04a53'
 /**
