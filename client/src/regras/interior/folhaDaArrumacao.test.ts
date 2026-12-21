@@ -422,6 +422,9 @@ const DA_COZINHA_NA_FOLHA: Readonly<Record<string, Cor>> = {
   fogaoVitoriano: [200, 80, 10],
   caixaDeLenha: [110, 62, 34],
   ilhaDeCozinha: [200, 40, 160],
+  // Polimento A (21/12/2026): o espeto (L-18) e o aro (L-19), por cima, em verde-água.
+  espetoDaLareira: [0, 150, 150],
+  aroDeCaca: [0, 150, 150],
   prateleiraDePratos: [235, 200, 40],
   barraDePanelas: [240, 120, 170],
   trempeComPanela: [80, 80, 80],
@@ -445,6 +448,7 @@ const LEGENDA_DA_COZINHA: readonly string[] = [
   'CEPO VERDE',
   'FORNO DE PAO VINHO',
   'CADEIRA DE BEBE ROXO',
+  'ESPETO E ARO VERDE-AGUA',
 ]
 
 it.skipIf(typeof PEDIDO_DA_COZINHA !== 'string')('grava a folha do diagnóstico da arrumação da cozinha', async () => {
@@ -563,6 +567,8 @@ const DO_LOTE2_DA_FOLHA: Readonly<Record<string, Cor>> = {
   soleiraDeLareira: [150, 150, 150],
   chapeuECapaNoPrego: [200, 40, 160],
   cestoDoTeto: [235, 200, 40],
+  // Polimento A (21/12/2026): as canecas e o jarro (L2-8), por cima da mesa, em verde-água.
+  canecasEJarro: [0, 150, 150],
 }
 
 /** A cor na taverna: o lote 2 se destaca; o resto como nas outras folhas. */
@@ -582,7 +588,8 @@ it.skipIf(typeof PEDIDO_DA_TAVERNA !== 'string')('grava a folha do diagnóstico 
   const largura = SALAS_DA_TAVERNA.reduce((s, [w]) => s + larguraDaColuna(w), 0) + MARGEM
   const alturaDaLinha = TITULO + 14 * PX + LEGENDA + MARGEM
   const t = novaTela(largura, LINHAS_DA_TAVERNA.length * alturaDaLinha + 2 * MARGEM + 20, FUNDO)
-  escrever(t, `TAVERNA - PORTA VERMELHA - FOGO LARANJA - ESTANTE AZUL - RESERVADO MARROM - BANCO V2 VERDE - SOLEIRA CINZA - CHAPEU MAGENTA - CESTO AMARELO`, MARGEM, MARGEM, 2, TEXTO)
+  // Polimento A (21/12/2026): as canecas entraram na legenda, e ela perdeu o "TAVERNA" e os traços para caber na largura.
+  escrever(t, `PORTA VERMELHA  FOGO LARANJA  ESTANTE AZUL  RESERVADO MARROM  BANCO V2 VERDE  SOLEIRA CINZA  CHAPEU MAGENTA  CESTO AMARELO  CANECAS VERDE-AGUA`, MARGEM, MARGEM, 2, TEXTO)
   LINHAS_DA_TAVERNA.forEach((l, i) => {
     const oy = 2 * MARGEM + 20 + i * alturaDaLinha
     escrever(t, l.titulo, MARGEM, oy, 2, TEXTO)
@@ -628,13 +635,15 @@ const DA_SALA_NA_FOLHA: Readonly<Record<string, Cor>> = {
   mesaComTapete: [170, 30, 40],
   dosselDoSenhor: [120, 40, 160],
   sofaDeCanto: [80, 120, 60],
+  // Polimento A (21/12/2026): o rádio na mesa encostada da C (L-14), em verde-água.
+  radioComRetratos: [0, 150, 150],
 }
 const corDaSala = (p: PecaPosta): Cor => DA_SALA_NA_FOLHA[p.tipo] ?? cor(p)
 
 it.skipIf(typeof PEDIDO_DA_SALA !== 'string')('grava a folha do diagnóstico da arrumação da sala de estar', async () => {
   const largura = SALAS_DA_SALA.reduce((s, [w]) => s + larguraDaColuna(w), 0) + MARGEM
   const alturaDaLinha = TITULO + 6 * PX + LEGENDA + MARGEM
-  const legenda = linhasDaLegenda(largura, [`SALA SEMENTE ${SEMENTE}`, 'PORTA VERMELHA', 'TV AZUL', 'MESA DE CENTRO MARROM', 'BALANCO VERDE', 'ABAJUR AMARELO', 'MESINHA LARANJA', 'PARA-FOGO CINZA', 'ESPELHO MAGENTA', 'PIANO DE CAUDA PRETO', 'BAIXELA MARROM', 'MESA COM TAPETE VINHO', 'DOSSEL ROXO', 'CANTO VERDE'])
+  const legenda = linhasDaLegenda(largura, [`SALA SEMENTE ${SEMENTE}`, 'PORTA VERMELHA', 'TV AZUL', 'MESA DE CENTRO MARROM', 'BALANCO VERDE', 'ABAJUR AMARELO', 'MESINHA LARANJA', 'PARA-FOGO CINZA', 'ESPELHO MAGENTA', 'PIANO DE CAUDA PRETO', 'BAIXELA MARROM', 'MESA COM TAPETE VINHO', 'DOSSEL ROXO', 'CANTO VERDE', 'RADIO VERDE-AGUA'])
   const topo = topoDasLinhas(legenda.length)
   const t = novaTela(largura, LINHAS_DA_SALA.length * alturaDaLinha + topo, FUNDO)
   legenda.forEach((l, i) => escrever(t, l, MARGEM, MARGEM + i * LINHA_DA_LEGENDA, 2, TEXTO))

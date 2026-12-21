@@ -288,3 +288,39 @@ O catálogo passou a marcar os dois como peça por cima dos móveis (`PECAS_POR_
 | L-19 | Aro de caça do teto (1 x 1, por cima) | sobre a mesa de preparo solta da C (a `mesa` diante da boca, C-13), centrado nela; a beira do aro a 1 casa ou mais da pegada do fogo (a mesa já fica a `BOCA_DO_FOGO`, 1,02, da boca). Sem a mesa solta (a mesa de corte encostada de quando ela não cabe), não entra. Na ilha moderna, não: nenhuma referência moderna o mostra | 1 por cozinha | C | C4 (Teniers, a caça pendurada sobre a mesa); estúdio ("DE TETO ... vai sobre a mesa de preparo, a >= 1 casa da boca do fogo. Rica") |
 
 Números do aceite (o 5º `it`): 0 espetos fora da B e da C, 0 fora da pegada de uma lareira, 0 com a beira sul a mais de 0,1 da beira da frente dela, 0 com o giro diferente, 0 lareiras com 2; o espeto em 95% ou mais das lareiras da B e da C. 0 aros fora da C, 0 com o meio a mais de 0,05 do meio de uma `mesa`, 0 a menos de 1 casa de um fogo; o aro em 90% ou mais das C com a `mesa` solta (nenhum lado a até 0,1 da face de uma parede). Com `objetosDeImagem: false`, nenhum dos dois. PALPITE: as frequências (as referências dizem onde, não quantas vezes).
+
+## O QUE SAIU DO POLIMENTO A (21/12/2026, 03h15 pelo `date`)
+
+A rodada mexeu em 3 salas: a cozinha (o meio da D rica, o espeto e o aro), a sala de estar (o rádio) e a taverna (as canecas). As regras moram em cada documento: L-17, L-18 e L-19 aqui; L-14 em `sala-de-estar.md`; L2-8 em `taverna.md`.
+
+| Mudança | Antes | Depois | Prova |
+|---|---|---|---|
+| L-17, o meio da D rica (ilha, balcão ou mesa) | 193 de 400 (6x5 90 vazias, 8x6 117) | 400 de 400; a ilha segue em 124; o vitoriano em 800 de 800 | 5º `it` de `arrumacaoCozinha.test.ts`; `e2e/interior-jornada.spec.ts`, a cozinha Moderna e Rica |
+| L-18, o espeto na boca da lareira (B e C) | FORA (L-15) | em 1.517 de 1.517 lareiras; 0 fora da boca, 0 dobrados | 5º `it` |
+| L-19, o aro sobre a mesa de preparo (C) | FORA (L-16) | em 352 de 352 C com a mesa solta; 0 fora da mesa, 0 a menos de 1 casa do fogo | 5º `it` |
+| L-14, o rádio na mesa encostada (sala C) | FORA (L-13) | em 206 de 206 C com a mesa encostada; 0 fora do eixo, da beira ou do giro | 6º `it` de `arrumacaoSala.test.ts` |
+| L2-8, as canecas nas mesas de mais de 2 lugares (taverna) | FORA (L2-7) | em 1.540 de 3.644 mesas (42%, chance 0,5) | 4º `it` de `arrumacaoTaverna.test.ts` |
+
+Assinatura da Média (`quantidadeDasArrumacoes.test.ts`): cozinha `2fcfc748`, depois `2e209080` (L-17), depois `f034f1d0` (o espeto e o aro); sala `28dce10e` para `717e0a8f`; taverna `9c6f0c21` para `6b5fcdd1`. As outras 5 iguais: quarto `e3d6a89b`, banheiro `1065268e`, loja `d2c04a53`, adega `4e2f86fb`, oficina `dbfc4591`.
+
+Descarte, feito e desfeito no teste de quantidade:
+- tirar o rádio, o espeto e o aro do arranjo, com as canecas em 0, devolve `9c6f0c21`, `28dce10e` e `2e209080`. As peças novas não mexem em mais nada.
+- `objetosDeImagem: false` na sala e na cozinha devolve `6987cf4` e `2808061c`, as de antes do lote, com as linhas de Pouca e Muita de antes (211, 275 e 477).
+
+Critérios de teste que mudaram:
+- a catraca `centroDaDRica` (193) virou o mínimo de 0,99;
+- a Muita > Média da cozinha foi de 443 a 466 de 960;
+- o 5º `it` da sala conta o rádio só fora da C (antes, todo rádio contava).
+
+Folhas depois: `diagnostico/cozinha-arrumacao-polimento-a-depois.png`, `sala-de-estar-arrumacao-polimento-a-depois.png` e `taverna-arrumacao-polimento-a-depois.png` (semente 2; as 4 peças em verde-água).
+
+O que as folhas mostram:
+- a D rica de 6x5 e de 8x6 tem a mesa no meio com as cadeiras;
+- o espeto ocupa quase toda a boca de cada lareira da B e da C;
+- o aro cobre o meio da mesa de preparo da C de 6x5 e de 8x6.
+
+Defeitos que seguem nas folhas:
+- o meio vazio da A de 8x6 e da D pobre de 8x6;
+- a B de 8x6 com 5 peças em fila na parede da direita;
+- na sala, o rádio só sai na C de 7x5: a 5x4 fica sem mesa e a 9x6 põe a mesa no meio;
+- na taverna, as canecas trocam o prato ou a vela da mesa de 4 cadeiras quando não há lugar a 0,4 deles.
