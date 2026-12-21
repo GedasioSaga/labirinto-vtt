@@ -78,6 +78,16 @@ Os 7 objetos do lote 2 do estúdio (`~/jogos/texturas-labirinto/exportado/tavern
 
 PALPITES (frequência que as referências não medem): a soleira em toda lareira de parede (R1 e R3 a desenham; as outras 6 plantas com lareira não detalham o piso); a estante em todo salão médio ou rico que a comporta; o número de chapéus e de cestos por quantidade.
 
+### Polimento A: as canecas e o jarro (21/12/2026, 02h49 pelo `date`)
+
+O catálogo passou a marcar as canecas como peça de cima da mesa (`ehMovelDeCimaDaMesa`, `client/src/lib/doMobilia/catalogo.ts:500`): desenhadas por último, sem conta de sobreposição. A L2-7 deixa de ser FORA e vira a L2-8, escrita antes do código. Prova: o 4º `it` de `client/src/regras/interior/arrumacaoTaverna.test.ts`.
+
+| Nº | Objeto (pegada) | Onde vai | Quantos | Arrumação | Fonte |
+|---|---|---|---|---|---|
+| L2-8 | Canecas e jarro (0,5 x 0,5, de cima da mesa) | em cima da mesa que tem MAIS DE 2 LUGARES (os desenhados na mesa, como a redonda de seis, mais os dos assentos com o meio a até 0,75 casa da pegada dela), junto dos pratos e da vela da mesa (§1: "em todas as mesas, nunca igual de uma para outra"): o meio a 0,4 casa ou mais do meio de cada outra coisa da mesa, dentro do tampo (a beira a 0,25 ou mais); sem lugar assim, no 1º lugar da lista da mesa, e a coisa da mesa a menos de 0,4 dele sai. Nunca no reservado (o catálogo não diz os lugares dele nem onde fica o tampo no desenho) nem no balcão | 1 por mesa, com chance 0,5 (opção `taverna.canecas`, 0 a 1; 0 = nenhuma, sem gastar sorte); com os enfeites ligados; não conta | as 4 | §1 (itens em cima das mesas, 5 de 5 plantas); R7, R20 e Teniers 1645 (`taverna-teniers-danca-1645.jpg`: canecas e jarro na mesa); estúdio ("de pôr sobre mesa ou balcão") |
+
+Números do aceite (o 4º `it`, Média): 0 canecas fora de um tampo, 0 em mesa de até 2 lugares, 0 mesas com 2, 0 a menos de 0,4 de outra coisa da mesa; as canecas em 35% ou mais das mesas de mais de 2 lugares (a chance 0,5 menos as mesas que saem no mundo). PALPITE: a chance 0,5 e o limite de 2 lugares (as referências não contam canecas por mesa).
+
 ## 3. O catálogo de hoje contra as referências
 
 O modelo Taverna mora em `client/src/regras/interior/modelos/comercio.ts:12` e as 6 variantes em `client/src/regras/interior/modelos/variantes/taverna.ts` (T1 a T6). Os tamanhos de cada peça estão em `client/src/lib/mobilia/pecasNovas.ts` e os desenhos em `client/src/texturas/meioTermo/moveis/`. A folha `docs/design/cidade-viva/p4-tapete-canto.png` (vista nesta rodada) mostra a Taverna 9x7 média com:

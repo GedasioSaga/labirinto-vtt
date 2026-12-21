@@ -432,7 +432,73 @@ describe('a arrumação da taverna (aceite de 20/12/2026)', () => {
     expect(f.chapeuNaPorta, mensagem).toBeGreaterThanOrEqual(FREQUENCIA_MINIMA * f.comChapeu)
     expect(f.podeEstante * f.d * f.saloes, mensagem).toBeGreaterThan(0)
   }, 240_000)
+
+  /*
+   * POLIMENTO A (21/12/2026; a L2-8 de `taverna.md`, escrita antes do código): as canecas e o jarro em cima das mesas de
+   * mais de 2 lugares, nas mesmas sementes e salões do 3º `it`. Os defeitos comuns seguem com o 1º `it`.
+   */
+  it(`${SEMENTES} sementes x 3 salões: as canecas e o jarro em cima das mesas grandes (L2-8)`, () => {
+    const c = { foraDoTampo: 0, mesaPequena: 0, duasNaMesa: 0, coladas: 0 }
+    let comCanecas = 0
+    let grandes = 0
+    const detalhes: string[] = []
+    for (let s = 1; s <= SEMENTES; s += 1)
+      for (const [w, h] of SALOES) {
+        const nome = `s${s} ${w}x${h}`
+        const sala = salaDeProva({ nome, pontos: retangulo(w, h), portas: portasDaSemente(s, w, h) }, { material: 'madeira', thickness: ESPESSURAS[s % 3] })
+        const grade = gradeDaSala(sala.mapa, sala.salaId)
+        if (grade === null) throw new Error(`sem grade: ${nome}`)
+        const arranjo = arranjarNaSala(grade, TAVERNA, { quantidade: QUANTIDADE_DO_ACEITE, semente: s, epoca: 'medieval', padrao: PADROES[s % 3], variante: VARIANTE_DA_SEMENTE(s) })
+        if (arranjo.arrumacao === undefined) continue
+        const pecas = arranjo.pecas
+        const mesas = pecas.filter((p) => usoDoObjeto(p.tipo)?.papel === 'mesa')
+        const lugaresDaMesa = (m: PecaPosta): number =>
+          lugaresDe(m) + pecas.filter((p) => usoDoObjeto(p.tipo)?.papel === 'assento' && foraDaPegada(m, meioDe(p)) <= PERTO_DA_MESA + EPS).reduce((t, p) => t + lugaresDe(p), 0)
+        const canecas = pecas.filter((p) => p.tipo === CANECAS)
+        for (const k of canecas) {
+          const dona = mesas.find((m) => foraDaPegada(m, meioDe(k), BEIRA_DO_TAMPO) <= EPS)
+          const antes = { ...c }
+          if (dona === undefined) c.foraDoTampo += 1
+          else if (lugaresDaMesa(dona) <= LUGARES_PEQUENOS) c.mesaPequena += 1
+          if (pecas.some((o) => o !== k && ehMovelDeCimaDaMesa(o.tipo) && Math.hypot(meioDe(o).x - meioDe(k).x, meioDe(o).y - meioDe(k).y) < ESPACO_NA_MESA - EPS)) c.coladas += 1
+          if (detalhes.length < 12 && JSON.stringify(antes) !== JSON.stringify(c)) detalhes.push(`${nome} ${arranjo.arrumacao}`)
+        }
+        for (const m of mesas) {
+          const n = canecas.filter((k) => foraDaPegada(m, meioDe(k)) <= EPS).length
+          if (n > 1) c.duasNaMesa += 1
+          if (m.tipo === 'reservadoMedieval' || lugaresDaMesa(m) <= LUGARES_PEQUENOS) continue
+          grandes += 1
+          if (n > 0) comCanecas += 1
+        }
+      }
+    const mensagem = `${JSON.stringify(c)} | canecas em ${comCanecas} de ${grandes} mesas de mais de 2 lugares | ${detalhes.join(' | ')}`
+    expect(c, mensagem).toEqual({ foraDoTampo: 0, mesaPequena: 0, duasNaMesa: 0, coladas: 0 })
+    expect(grandes, mensagem).toBeGreaterThan(0)
+    expect(comCanecas, mensagem).toBeGreaterThanOrEqual(CANECAS_MINIMAS * grandes)
+  }, 240_000)
 })
+
+/** L2-8 (polimento A): as canecas, os lugares da mesa pequena, o assento da mesa, a beira do tampo, o espaço na mesa. */
+const CANECAS = 'canecasEJarro'
+const LUGARES_PEQUENOS = 2
+const PERTO_DA_MESA = 0.75
+const BEIRA_DO_TAMPO = 0.25
+const ESPACO_NA_MESA = 0.4
+/** L2-8: as canecas em pelo menos isto das mesas de mais de 2 lugares (a chance 0,5 menos as que saem no mundo). */
+const CANECAS_MINIMAS = 0.35
+
+/** O meio da peça, em casas. */
+const meioDe = (p: PecaPosta): { x: number; y: number } => ({ x: p.x / GRADE_DE_PROVA, y: p.y / GRADE_DE_PROVA })
+
+/** O quanto o ponto `q` (casas) passa da pegada da peça `m` encolhida de `margem` (0 = dentro), no quadro dela. */
+function foraDaPegada(m: PecaPosta, q: { readonly x: number; readonly y: number }, margem = 0): number {
+  const a = (m.giro * Math.PI) / 180
+  const dx = q.x - m.x / GRADE_DE_PROVA
+  const dy = q.y - m.y / GRADE_DE_PROVA
+  const lx = dx * Math.cos(a) + dy * Math.sin(a)
+  const ly = -dx * Math.sin(a) + dy * Math.cos(a)
+  return Math.hypot(Math.max(0, Math.abs(lx) - m.largura / GRADE_DE_PROVA / 2 + margem), Math.max(0, Math.abs(ly) - m.altura / GRADE_DE_PROVA / 2 + margem))
+}
 
 /*
  * O LOTE 2 (3ª volta, 20/12/2026): as regras com número de `docs/design/referencias-casas/taverna.md` §2, "Lote 2: onde
