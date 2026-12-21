@@ -31,6 +31,9 @@ import { alarmeLigado, alcanceDoAlarme } from '../../regras/vida/alarme'
 import { canhaoLigado, ehPecaDeCanhao, resolverCanhao } from '../../regras/canhao'
 import { CanhaoDoObjetoFicha } from '../canhao/CanhaoDoObjetoFicha'
 import { resumoDoCanhao, SECAO_DO_CANHAO } from '../canhao/rotulosDoCanhao'
+import { ehRalo, raloPadrao } from '../../regras/ralo'
+import { RaloDoObjetoFicha } from '../ralo/RaloDoObjetoFicha'
+import { resumoDoRalo, SECAO_DO_RALO } from '../ralo/rotulosDoRalo'
 import { ehComporta } from '../../lib/agua/comporta'
 import { conteudoDe, minigameLigado, resumoDoConteudo } from '../../lib/conteudoDoObjeto'
 import { ehMesaDeJogo } from '../../lib/mesasDeJogo'
@@ -219,6 +222,12 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
         {ehPecaDeCanhao(prop.mobilia) && (
           <FichaDoObjetoLembrada id="canhao" titulo={SECAO_DO_CANHAO} icone="mira" padrao resumo={resumoDoCanhao(canhaoLigado(prop), prop.canhao === undefined ? '' : resolverCanhao(prop.canhao).nome, prop.canhao === undefined ? 0 : resolverCanhao(prop.canhao).max)}>
             <CanhaoDoObjetoFicha prop={prop} />
+          </FichaDoObjetoLembrada>
+        )}
+        {/* O RALO QUE SUGA O GÁS (21/12/2026): só no ralo de masmorra (`regras/ralo.ts`). */}
+        {ehRalo(prop) && (
+          <FichaDoObjetoLembrada id="ralo" titulo={SECAO_DO_RALO} icone="nevoa" padrao resumo={resumoDoRalo(prop.ralo ?? raloPadrao())}>
+            <RaloDoObjetoFicha prop={prop} />
           </FichaDoObjetoLembrada>
         )}
         {/* R4.3 da rotina de NPC: qualquer peça vira alarme (o item no chão, não). */}

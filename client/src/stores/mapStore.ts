@@ -48,6 +48,7 @@ import { criarFatiaDaEnchente } from './mapa/fatiaDaEnchente'
 import { criarFatiaDaVida } from './mapa/fatiaDaVida'
 import { criarFatiaDaGente } from './mapa/fatiaDaGente'
 import { criarFatiaDoCanhao } from './mapa/fatiaDoCanhao'
+import { criarFatiaDoRalo } from './mapa/fatiaDoRalo'
 import { criarFatiaDoInterior } from './mapa/fatiaDoInterior'
 import { criarFatiaDaAutomacao } from './mapa/fatiaDaAutomacao'
 import { criarFatiaDosDesenhos } from './mapa/fatiaDosDesenhos'
@@ -424,6 +425,7 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     ...criarFatiaDaVida(ctx),
     ...criarFatiaDaGente(ctx),
     ...criarFatiaDoCanhao(ctx),
+    ...criarFatiaDoRalo(ctx),
     ...criarFatiaDoInterior(ctx),
     ...criarFatiaDaAutomacao(ctx),
     commitDragHistory: (before) => set((state) =>
