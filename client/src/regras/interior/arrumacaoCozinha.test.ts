@@ -435,7 +435,10 @@ describe('a arrumação da cozinha (aceite de 20/12/2026)', () => {
    * a frequência mínima de cada um (PALPITE: as referências dizem onde, não com que frequência).
    */
   it(`${SEMENTES} sementes x 4 cozinhas x 2 épocas x 3 riquezas: os objetos de imagem (L-1 a L-16)`, () => {
-    const conta = { foraDaRegra: 0, trocados: 0, caixaLonge: 0, penduradoLonge: 0, trempeLonge: 0, cepoSolto: 0, fornoNaParedeDoFogo: 0, bebeLonge: 0 }
+    const conta = { foraDaRegra: 0, trocados: 0, caixaLonge: 0, penduradoLonge: 0, trempeLonge: 0, cepoSolto: 0, fornoNaParedeDoFogo: 0, bebeLonge: 0, espetoForaDaBoca: 0, espetosDobrados: 0, aroForaDaMesa: 0 }
+    // Polimento A (L-18, L-19): as lareiras da B e da C com o espeto, e as C com a mesa solta com o aro.
+    const espetos = { tem: 0, de: 0 }
+    const aros = { tem: 0, de: 0 }
     const vezes = new Map<string, { tem: number; de: number }>()
     const detalhes: string[] = []
     const somar = (k: keyof typeof conta, caso: Caso): void => {
@@ -481,7 +484,30 @@ describe('a arrumação da cozinha (aceite de 20/12/2026)', () => {
           const olha = pecas.some((m, j) => MESAS.has(m.tipo) && distancia(pol[k], pol[j]) <= NA_MESA + EPS && distancia([naPonta], pol[j]) < distancia([centro(k)], pol[j]))
           if (!olha) somar('bebeLonge', caso)
         }
+        // L-18: o espeto dentro da pegada de uma lareira, a beira sul junto da beira da frente dela, com o giro dela.
+        if (p.tipo === ESPETO) {
+          const dona = pecas.find((f) => LAREIRAS.has(f.tipo) && dentroDa(f, p))
+          const giro = dona === undefined ? 360 : (((p.giro - dona.giro) % 360) + 360) % 360
+          const beira = dona === undefined ? Infinity : projecaoNa(dona, frenteDe(dona))[1] - projecaoNa(p, frenteDe(dona))[1]
+          if (dona === undefined || (giro > 1 && giro < 359) || beira > BEIRA_DO_ESPETO + EPS) somar('espetoForaDaBoca', caso)
+        }
+        // L-19: o aro com o meio sobre o meio de uma mesa, a 1 casa ou mais de todo fogo.
+        if (p.tipo === ARO) {
+          const sobre = pecas.some((m) => m.tipo === 'mesa' && Math.hypot(centro(k).x - centroDe(m).x, centro(k).y - centroDe(m).y) <= MEIO_DO_ARO + EPS)
+          if (!sobre || fogos.some((f) => distancia(pol[k], pol[f]) < ARO_DO_FOGO - EPS)) somar('aroForaDaMesa', caso)
+        }
       })
+      if (qual === 'B' || qual === 'C')
+        for (const f of pecas.filter((x) => LAREIRAS.has(x.tipo))) {
+          const n = pecas.filter((x) => x.tipo === ESPETO && dentroDa(f, x)).length
+          espetos.de += 1
+          if (n > 0) espetos.tem += 1
+          if (n > 1) somar('espetosDobrados', caso)
+        }
+      if (qual === 'C' && pecas.some((m) => m.tipo === 'mesa' && [0, 90, 180, 270].every((g) => ateAFace(meioDoLado(m, costasDoDesenho({ ...m, giro: m.giro + g })), paredes) > COSTA_DA_MESA + EPS))) {
+        aros.de += 1
+        if (tipos.has(ARO)) aros.tem += 1
+      }
       // A frequência de cada objeto, nas cozinhas em que ele vale.
       const casas = caso.w * caso.h
       const temMesa = pecas.some((p) => MESAS.has(p.tipo))
@@ -505,8 +531,13 @@ describe('a arrumação da cozinha (aceite de 20/12/2026)', () => {
       if (conhecida !== undefined && v.tem / v.de < f.minimo) return v.tem === conhecida ? [] : [`${nome} ${v.tem}/${v.de} (catraca ${conhecida})`]
       return v.de === 0 || v.tem / v.de < f.minimo ? [`${nome} ${v.tem}/${v.de} (pede ${f.minimo})`] : []
     })
-    const mensagem = `${JSON.stringify(conta)} | abaixo: ${abaixo.join(', ')} | ${JSON.stringify(Object.fromEntries([...vezes].sort().map(([n, v]) => [n, `${v.tem}/${v.de}`])))} | ${detalhes.join(' | ')}`
-    expect({ conta, abaixo }, mensagem).toEqual({ conta: { foraDaRegra: 0, trocados: 0, caixaLonge: 0, penduradoLonge: 0, trempeLonge: 0, cepoSolto: 0, fornoNaParedeDoFogo: 0, bebeLonge: 0 }, abaixo: [] })
+    if (espetos.de === 0 || espetos.tem < ESPETO_MINIMO * espetos.de) abaixo.push(`espeto ${espetos.tem}/${espetos.de} (pede ${ESPETO_MINIMO})`)
+    if (aros.de === 0 || aros.tem < ARO_MINIMO * aros.de) abaixo.push(`aro ${aros.tem}/${aros.de} (pede ${ARO_MINIMO})`)
+    const mensagem = `${JSON.stringify(conta)} | abaixo: ${abaixo.join(', ')} | espeto ${espetos.tem}/${espetos.de}, aro ${aros.tem}/${aros.de} | ${JSON.stringify(Object.fromEntries([...vezes].sort().map(([n, v]) => [n, `${v.tem}/${v.de}`])))} | ${detalhes.join(' | ')}`
+    expect({ conta, abaixo }, mensagem).toEqual({
+      conta: { foraDaRegra: 0, trocados: 0, caixaLonge: 0, penduradoLonge: 0, trempeLonge: 0, cepoSolto: 0, fornoNaParedeDoFogo: 0, bebeLonge: 0, espetoForaDaBoca: 0, espetosDobrados: 0, aroForaDaMesa: 0 },
+      abaixo: [],
+    })
   }, 900_000)
 })
 
@@ -519,7 +550,10 @@ function arrumacaoDoCaso(caso: Caso): string {
   return a === 'bancadaEmLinha' ? `D${caso.padrao}` : 'velho'
 }
 
-/** L-1 a L-16: as arrumações de cada objeto de imagem; o espeto e o aro ficam FORA (L-15, L-16): nenhuma. */
+/**
+ * L-1 a L-16: as arrumações de cada objeto de imagem; o espeto e o aro ficavam FORA (L-15, L-16), e desde o polimento A
+ * (21/12/2026) são a L-18 (B e C) e a L-19 (C).
+ */
 const ONDE_DA_IMAGEM: Readonly<Record<string, readonly string[]>> = {
   bancadaModular: ['Dmedio', 'Drico'],
   bancadaModularB: ['Dmedio', 'Drico'],
@@ -536,8 +570,38 @@ const ONDE_DA_IMAGEM: Readonly<Record<string, readonly string[]>> = {
   cepoDeCortar: ['A', 'B', 'C'],
   fornoDePaoDeParede: ['C'],
   cadeiraDeBebe: ['Dpobre', 'Dmedio'],
-  espetoDaLareira: [],
-  aroDeCaca: [],
+  espetoDaLareira: ['B', 'C'],
+  aroDeCaca: ['C'],
+}
+/** L-18, L-19 (polimento A): o espeto e o aro, as lareiras que levam o espeto e as folgas do aceite, em casas. */
+const ESPETO: TipoMobilia = 'espetoDaLareira'
+const ARO: TipoMobilia = 'aroDeCaca'
+const LAREIRAS: ReadonlySet<string> = new Set(['lareira', 'lareiraDeCoifa'])
+/** L-18: a beira sul do espeto a até isto da beira da frente da lareira (a regra pede 0,02 para dentro). */
+const BEIRA_DO_ESPETO = 0.1
+/** L-19: o meio do aro a até isto do meio da mesa; a beira dele a pelo menos isto de todo fogo. */
+const MEIO_DO_ARO = 0.05
+const ARO_DO_FOGO = 1
+/** L-19: a mesa solta não tem lado a até isto da face de uma parede. */
+const COSTA_DA_MESA = 0.1
+/** L-18, L-19: as frequências mínimas (PALPITE). */
+const ESPETO_MINIMO = 0.95
+const ARO_MINIMO = 0.9
+
+/** As pontas da projeção dos cantos da peça na direção `d`, em casas. */
+function projecaoNa(p: PecaPosta, d: Ponto): [number, number] {
+  const v = cantos(p).map((q) => q.x * d.x + q.y * d.y)
+  return [Math.min(...v), Math.max(...v)]
+}
+
+/** A pegada de `p` dentro da de `f` (nos 2 eixos de `f`). */
+function dentroDa(f: PecaPosta, p: PecaPosta): boolean {
+  const n = costasDoDesenho(f)
+  return [n, { x: -n.y, y: n.x }].every((d) => {
+    const [a, b] = projecaoNa(f, d)
+    const [pa, pb] = projecaoNa(p, d)
+    return pa >= a - EPS && pb <= b + EPS
+  })
 }
 /** O que o objeto de imagem troca e não fica: o fogão de sempre na D (L-4, L-6, L-7), o armário da fila e o balcão (L-1, L-2, L-8), o caldeirão da A (L-11). */
 const TROCADOS: Readonly<Record<string, readonly string[]>> = {
