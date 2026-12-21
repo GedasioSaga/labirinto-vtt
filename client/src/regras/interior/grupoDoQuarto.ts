@@ -240,19 +240,38 @@ export interface NomesDoQuarto {
   readonly criado: string
   readonly bau: string
   readonly tipoDoBau: TipoMobilia
+  /** O tipo do criado-mudo no lado `s` (-1 = o do `ladoDoMenos`) da cama com a cabeceira na parede `lado`. */
+  readonly criadoNoLado: (lado: Lado, s: -1 | 1) => TipoMobilia
+  /** O tipo do criado-mudo do meio das gêmeas. */
+  readonly criadoDoMeio: TipoMobilia
 }
 
-export function nomesDoQuarto(v: VarianteDoInterior, arrumacao: ArrumacaoDoQuarto, epoca: Epoca, padrao: PadraoDaZona): NomesDoQuarto {
+/** O criado-mudo de sempre (Q-5). */
+const CRIADO: TipoMobilia = 'criadoMudo'
+/**
+ * L-5 (3ª volta, 20/12/2026; `quarto.md`, "Lote 1 e 2"): na D, os criados-mudos modernos dos objetos de imagem no
+ * lugar do de sempre. O abajur fica do lado de FORA da cama: o do abajur a leste vai a leste dela, o espelhado a oeste
+ * (o README do lote 2 do estúdio); no meio das gêmeas, o do abajur a leste.
+ */
+const CRIADO_A_LESTE: TipoMobilia = 'criadoMudoModerno'
+const CRIADO_A_OESTE: TipoMobilia = 'criadoMudoModernoEspelhado'
+/** O lado `s`, ao longo da parede da cabeceira, que fica a leste da cama no desenho dela (o quadro local só gira). */
+const ladoDoLeste = (lado: Lado): -1 | 1 => (lado === 'norte' || lado === 'leste' ? 1 : -1)
+
+export function nomesDoQuarto(v: VarianteDoInterior, arrumacao: ArrumacaoDoQuarto, epoca: Epoca, padrao: PadraoDaZona, comImagem = false): NomesDoQuarto {
   const serve = (c: { readonly epoca?: string; readonly padroes?: readonly PadraoDaZona[] }): boolean =>
     (c.epoca === undefined || c.epoca === 'ambas' || c.epoca === epoca) && (c.padroes === undefined || c.padroes.includes(padrao))
   const pecaDoBau = v.pecas.find((p) => p.papel === 'guarda' && p.candidatos.some((c) => BAUS.has(c.tipo)))
   const tipoDoBau = pecaDoBau?.candidatos.find((c) => serve(c) && BAUS.has(c.tipo))?.tipo ?? (arrumacao === 'catreNoCanto' ? 'caixa' : 'bau')
+  const modernos = comImagem && arrumacao === 'casalComCriados'
   return {
     cama: v.principal,
     segunda: v.pecas.some((p) => p.id === 'segundaCama') ? 'segundaCama' : v.principal,
     criado: idDaPeca(v, 'criadoMudo', 'criados'),
     bau: pecaDoBau?.id ?? 'bau',
     tipoDoBau,
+    criadoNoLado: modernos ? (lado, s) => (s === ladoDoLeste(lado) ? CRIADO_A_LESTE : CRIADO_A_OESTE) : () => CRIADO,
+    criadoDoMeio: modernos ? CRIADO_A_LESTE : CRIADO,
   }
 }
 
@@ -291,7 +310,7 @@ function porJeito(q: Quarto, nomes: NomesDoQuarto, peca: string, tipo: TipoMobil
     // Os criados: os 2 lados, ou o lado livre (o do meio do quarto, no canto).
     const lados: (-1 | 1)[] = jeito.criados === 2 ? [-1, 1] : jeito.criados === 1 ? [cama.livres.length === 2 && q.s.sorte() < 0.5 ? 1 : cama.livres[0]] : []
     for (const s of lados) {
-      const criado = porCriado(q, nomes.criado, 'criadoMudo', cama, s)
+      const criado = porCriado(q, nomes.criado, nomes.criadoNoLado(lado, s), cama, s)
       if (criado === null) return false
       pecas.push(criado)
     }
@@ -366,7 +385,7 @@ export function segundaCama(q: Quarto, nomes: NomesDoQuarto, tipo: TipoMobilia):
  */
 export function gemeas(q: Quarto, nomes: NomesDoQuarto, tipo: TipoMobilia): boolean {
   const { comprido: largura } = medidaNaParede(q, tipo, 'norte')
-  const { comprido: cw } = medidaNaParede(q, 'criadoMudo', 'norte')
+  const { comprido: cw } = medidaNaParede(q, nomes.criadoDoMeio, 'norte')
   const meio = (q.limite.x1 + q.limite.x2) / 2
   const livres = q.livres.length
   const postas: CamaPosta[] = []
@@ -376,8 +395,8 @@ export function gemeas(q: Quarto, nomes: NomesDoQuarto, tipo: TipoMobilia): bool
       if (cama === null || !cama.livres.includes(s) || !peLivre(q, cama, 0)) return false
       postas.push(cama)
     }
-    const { fundo } = medidaNaParede(q, 'criadoMudo', 'norte')
-    const criado = porExato(q, nomes.criado, 'criadoMudo', naFaceDa(q, 'norte', meio, fundo / 2), 'norte', { encosta: true, chegada: ['sul'] })
+    const { fundo } = medidaNaParede(q, nomes.criadoDoMeio, 'norte')
+    const criado = porExato(q, nomes.criado, nomes.criadoDoMeio, naFaceDa(q, 'norte', meio, fundo / 2), 'norte', { encosta: true, chegada: ['sul'] })
     if (criado === null) return false
     for (const c of [...postas.map((p) => p.col), criado]) {
       q.grupo.add(c)
@@ -402,6 +421,8 @@ interface OndeDoTapete {
   readonly desvios: (largo: number) => readonly number[]
   readonly de: readonly number[]
   readonly grupo: ReadonlySet<Colocada>
+  /** As peças que dividem a CASA com o tapete sem ficar em cima dele (a pegada não se cruza): o penico da quina, L-9. */
+  readonly dividem?: ReadonlySet<Colocada>
   /** A peça que fica em cima (a cama): fora do eixo, pelo menos `TAPETE_SOB_A_PECA` da pegada dela sobre o tapete. */
   readonly sobre?: Ret
   /** A conta do `sobre` vale também no eixo (o assento diante do fogo é a única peça em cima do tapete). */
@@ -440,7 +461,7 @@ function* lugaresDoTapete(q: Quarto, tipo: TipoMobilia, o: OndeDoTapete): Genera
 /** Põe o tapete no primeiro lugar que cabe. */
 function porTapete(q: Quarto, peca: string, tipo: TipoMobilia, o: OndeDoTapete): Colocada | null {
   for (const { r, costas } of lugaresDoTapete(q, tipo, o)) {
-    const col = porExato(q, peca, tipo, { x: (r.x1 + r.x2) / 2, y: (r.y1 + r.y2) / 2 }, costas, { sob: (c) => o.grupo.has(c) })
+    const col = porExato(q, peca, tipo, { x: (r.x1 + r.x2) / 2, y: (r.y1 + r.y2) / 2 }, costas, { sob: (c) => o.grupo.has(c) || (o.dividem?.has(c) ?? false) })
     if (col === null) continue
     // O que vem depois (a lareira, o berço, os extras) não pisa o tapete: só o grupo fica em cima dele.
     q.livres.push(r)
@@ -458,9 +479,9 @@ const PASSO_DO_TAPETE = 0.25
  * Q-10: o tapete sob a metade do pé da cama, centrado no eixo dela e a `TAPETE_DA_PAREDE` das paredes; debaixo só do
  * grupo (a cama, os criados, o baú do pé), nunca de outra peça. A cama no canto (2ª volta, 20/12/2026: o B médio ficava
  * sem tapete): sem lugar no eixo, o tapete anda para o meio do quarto, ainda com `TAPETE_NA_CAMA` sob a cama. Sem
- * lugar, nada.
+ * lugar, nada. `dividem`: as peças que dividem a casa com o tapete sem ficar em cima dele (o penico da quina, L-9).
  */
-export function tapeteSobACama(q: Quarto, peca: string, tipo: TipoMobilia, cama: CamaPosta): Colocada | null {
+export function tapeteSobACama(q: Quarto, peca: string, tipo: TipoMobilia, cama: CamaPosta, dividem: ReadonlySet<Colocada> = new Set()): Colocada | null {
   const [ini, fim] = aoLongoNorteSul(cama.lado) ? [q.limite.x1, q.limite.x2] : [q.limite.y1, q.limite.y2]
   const paraOMeio = (ini + fim) / 2 >= cama.ao ? 1 : -1
   const desvios = (largo: number): number[] => {
@@ -472,7 +493,7 @@ export function tapeteSobACama(q: Quarto, peca: string, tipo: TipoMobilia, cama:
     return [0, ...doMeio.flatMap((d) => [paraOMeio * d, -paraOMeio * d])]
   }
   const sobre = q.pegadas.get(cama.col)
-  return porTapete(q, peca, tipo, { lado: cama.lado, ao: cama.ao, desvios, de: TAPETE_COBRE.map((cobre) => cama.comprido - cobre), grupo: q.grupo, ...(sobre === undefined ? {} : { sobre }) })
+  return porTapete(q, peca, tipo, { lado: cama.lado, ao: cama.ao, desvios, de: TAPETE_COBRE.map((cobre) => cama.comprido - cobre), grupo: q.grupo, dividem, ...(sobre === undefined ? {} : { sobre }) })
 }
 
 /** O tapete diante da lareira: colado na frente dela, no eixo ou até meia casa ao lado. */

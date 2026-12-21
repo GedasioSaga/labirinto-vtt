@@ -223,3 +223,29 @@ test('Interior pronto: Mobiliar, Quarto, Outra versão, uma versão pela miniatu
   await page.mouse.up()
   await expect.poll(async () => (await moveis(page)).find((m) => m.id === cama.id)?.x).not.toBe(cama.x)
 })
+
+/** Os objetos de imagem do quarto que a arrumação usa (3ª volta, 20/12/2026, `regras/interior/lote2DoQuarto.ts`). */
+const DE_IMAGEM_DO_QUARTO: ReadonlySet<string> = new Set(['comoda', 'penteadeiraComBanquinho', 'closetEmbutido', 'criadoMudoModerno', 'criadoMudoModernoEspelhado'])
+
+// O QUARTO COM OS OBJETOS DE IMAGEM (3ª volta, 20/12/2026): na casa de 6x5, Época Moderno e Riqueza Médio, o clique no
+// Quarto dá a arrumação D (a de casal com os criados), que usa os criados-mudos modernos no lugar do de sempre (L-5,
+// em todo quarto dela no aceite) e, quando cabem, a cômoda, a penteadeira e o closet.
+test('Interior pronto: o Quarto Moderno e Médio usa os objetos de imagem do quarto (os criados-mudos modernos)', async ({ page }) => {
+  test.setTimeout(240_000)
+  page.setDefaultTimeout(15_000)
+  page.setDefaultNavigationTimeout(180_000)
+  await abrirAventuraDeMentira(page, disco(), AVENTURA, 'INT002')
+  await pickTool(page, 'Selecionar')
+  await abrirACasa(page, CASA_1)
+  await page.getByRole('button', { name: 'Mobiliar', exact: true }).click()
+  await page.getByRole('radiogroup', { name: 'Época', exact: true }).getByRole('radio', { name: 'Moderno', exact: true }).click()
+  await page.getByRole('radiogroup', { name: 'Riqueza', exact: true }).getByRole('radio', { name: 'Médio', exact: true }).click()
+  await page.getByRole('radio', { name: 'Quarto', exact: true }).click()
+  await expect.poll(async () => (await moveis(page)).filter((m) => naCasa(m, CASA_1)).length).toBeGreaterThan(0)
+  const postos = (await moveis(page)).filter((m) => naCasa(m, CASA_1))
+  confereQuarto(postos, CASA_1)
+  const tipos = postos.map((m) => m.tipo)
+  expect(tipos.filter((t) => t === 'criadoMudo'), `o criado-mudo de sempre ainda sai: ${tipos.join(', ')}`).toEqual([])
+  expect(tipos.filter((t) => t === 'criadoMudoModerno' || t === 'criadoMudoModernoEspelhado').length, `sem criado-mudo moderno: ${tipos.join(', ')}`).toBeGreaterThan(0)
+  test.info().annotations.push({ type: 'objetos de imagem', description: tipos.filter((t) => DE_IMAGEM_DO_QUARTO.has(t)).join(', ') })
+})

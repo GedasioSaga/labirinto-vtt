@@ -53,6 +53,11 @@ export interface OpcoesDoQuarto {
   readonly duasCamas?: boolean
   /** O tapete sob a cama (Q-10); ausente = ligado. */
   readonly tapete?: boolean
+  /**
+   * Os objetos de imagem do catálogo (3ª volta, 20/12/2026, `lote2DoQuarto.ts`, as regras L-1 a L-16 de `quarto.md`);
+   * ausente = ligado; `false` = o quarto de antes.
+   */
+  readonly objetosDeImagem?: boolean
 }
 
 /** Onde a peça que falta vai, quando existir: o lugar já está na regra. */
@@ -78,22 +83,24 @@ export interface GanchoDoQuarto {
 }
 
 /**
- * OS GANCHOS: o que cada arrumação quer e o catálogo de hoje não tem. Os 16 objetos estão DESENHADOS no estúdio (lotes
- * 1 e 2), sem o OK do dono: nenhum entra no arranjo. Quando entrarem, o lugar já existe na regra: o criado-mudo
- * moderno no lugar do `criadoMudo` (colado na cabeceira), a cômoda na parede lateral com a frente livre, o estrado
- * embaixo da cama, o berço de balanço na frente dela.
+ * OS GANCHOS: o que cada arrumação quer e o catálogo não tinha. Os 16 objetos foram DESENHADOS no estúdio (lotes 1 e
+ * 2) e entraram no catálogo em 20/12/2026 (`lib/mobilia/doMovelDeImagem/quarto.ts`). Desde a 3ª volta (20/12/2026),
+ * 13 entram no arranjo pelas regras L-1 a L-12 de `quarto.md` ("Lote 1 e 2: onde cada objeto vai"), em
+ * `lote2DoQuarto.ts`, e a linha de cada um aqui diz a arrumação e a medida DO CATÁLOGO (o cabide tem 0,3 de fundo, não
+ * 0,15; a penteadeira, 0,85 com o banquinho, não 0,5). Ficam fora a cama-armário (L-13: pede a alcova de 3 lados) e os
+ * 2 estrados (L-14, L-15: o catálogo não os tem em `ehMovelDoChao`, e o mapa os desenharia por cima da cama).
  */
 export const GANCHOS_DO_QUARTO: readonly GanchoDoQuarto[] = [
-  { codigo: 'QF1', id: 'comoda', objeto: 'Cômoda de gavetas', medida: [1, 0.5], lugar: 'paredeLateral', arrumacoes: ['ferroPobre', 'casalComCriados'], referencias: 'Q15, Q24, Q26, Q28', pegadaDoMovel: true },
-  { codigo: 'QF1', id: 'comodaComEspelho', objeto: 'Cômoda com espelho', medida: [1, 0.5], lugar: 'paredeLateral', arrumacoes: ['ferroPobre', 'casalComCriados'], referencias: 'Q15', pegadaDoMovel: true },
-  { codigo: 'QF2', id: 'penteadeiraComBanquinho', objeto: 'Penteadeira com banquinho', medida: [1.25, 0.5], lugar: 'paredeLateral', arrumacoes: ['casalComCriados'], referencias: 'Q18, Q20, Q9', pegadaDoMovel: true, encaixe: 'o banquinho na frente, dentro da pegada' },
-  { codigo: 'QF3', id: 'penico', objeto: 'Penico de louça', medida: [0.3, 0.3], lugar: 'aoLadoDaCama', arrumacoes: ['catreNoCanto', 'dossel'], referencias: 'Q4', pegadaDoMovel: false, encaixe: 'sem pegadaDoMovel: a 0-0,5 do lado de descer (Q-13)' },
+  { codigo: 'QF1', id: 'comoda', objeto: 'Cômoda de gavetas', medida: [1, 0.5], lugar: 'paredeLateral', arrumacoes: ['casalComCriados'], referencias: 'Q15, Q24, Q26, Q28', pegadaDoMovel: true },
+  { codigo: 'QF1', id: 'comodaComEspelho', objeto: 'Cômoda com espelho', medida: [1, 0.5], lugar: 'paredeLateral', arrumacoes: ['ferroPobre'], referencias: 'Q15', pegadaDoMovel: true },
+  { codigo: 'QF2', id: 'penteadeiraComBanquinho', objeto: 'Penteadeira com banquinho', medida: [1.25, 0.85], lugar: 'paredeLateral', arrumacoes: ['casalComCriados'], referencias: 'Q18, Q20, Q9', pegadaDoMovel: true, encaixe: 'o banquinho na frente, dentro da pegada' },
+  { codigo: 'QF3', id: 'penico', objeto: 'Penico de louça', medida: [0.3, 0.3], lugar: 'aoLadoDaCama', arrumacoes: ['dossel'], referencias: 'Q4', pegadaDoMovel: false, encaixe: 'sem pegadaDoMovel: a 0-0,5 do lado de descer (Q-13)' },
   { codigo: 'QF3', id: 'penicoDeFerro', objeto: 'Penico de ferro esmaltado', medida: [0.3, 0.3], lugar: 'aoLadoDaCama', arrumacoes: ['ferroPobre'], referencias: 'Q4', pegadaDoMovel: false, encaixe: 'sem pegadaDoMovel: a 0-0,5 do lado de descer (Q-13)' },
   { codigo: 'QF4', id: 'camaArmario', objeto: 'Cama-armário (bedstee)', medida: [2, 1.4], lugar: 'cama', arrumacoes: ['dossel'], referencias: 'Q5, Q10, Q4', pegadaDoMovel: true, encaixe: '3 lados na parede (Q-12), o berço na frente' },
-  { codigo: 'QF5', id: 'bercoDeBalanco', objeto: 'Berço de balanço com capota', medida: [1, 0.55], lugar: 'naFrenteDaCama', arrumacoes: ['dossel', 'catreNoCanto'], referencias: 'Q8, Q5', pegadaDoMovel: true },
-  { codigo: 'QF5', id: 'bercoDeVime', objeto: 'Cesto-berço de vime', medida: [1, 0.55], lugar: 'naFrenteDaCama', arrumacoes: ['catreNoCanto'], referencias: 'Q5', pegadaDoMovel: false, encaixe: 'sem pegadaDoMovel' },
-  { codigo: 'QF6', id: 'cabideDeParede', objeto: 'Cabide de parede com roupa', medida: [1.5, 0.15], lugar: 'paredePertoDaPorta', arrumacoes: ['catreNoCanto', 'ferroPobre'], referencias: 'Q13, Q5, Q15, Q21', pegadaDoMovel: false, encaixe: 'de parede (Q-15): não conta na régua' },
-  { codigo: 'QF7', id: 'closetEmbutido', objeto: 'Closet embutido', medida: [2, 0.6], lugar: 'dentroDaParede', arrumacoes: ['casalComCriados'], referencias: 'Q24, Q25, Q12', pegadaDoMovel: false, encaixe: 'DENTRO da faixa da parede, em corte; não conta como peça de chão' },
+  { codigo: 'QF5', id: 'bercoDeBalanco', objeto: 'Berço de balanço com capota', medida: [1, 0.55], lugar: 'naFrenteDaCama', arrumacoes: ['dossel'], referencias: 'Q8, Q5', pegadaDoMovel: true },
+  { codigo: 'QF5', id: 'bercoDeVime', objeto: 'Cesto-berço de vime', medida: [1, 0.55], lugar: 'naFrenteDaCama', arrumacoes: ['dossel'], referencias: 'Q5', pegadaDoMovel: false, encaixe: 'sem pegadaDoMovel' },
+  { codigo: 'QF6', id: 'cabideDeParede', objeto: 'Cabide de parede com roupa', medida: [1.5, 0.3], lugar: 'paredePertoDaPorta', arrumacoes: ['catreNoCanto', 'ferroPobre'], referencias: 'Q13, Q5, Q15, Q21', pegadaDoMovel: false, encaixe: 'de parede (Q-15): não conta na régua' },
+  { codigo: 'QF7', id: 'closetEmbutido', objeto: 'Closet embutido', medida: [2, 0.6], lugar: 'dentroDaParede', arrumacoes: ['casalComCriados'], referencias: 'Q24, Q25, Q12', pegadaDoMovel: false, encaixe: 'encostado, com a frente livre: a parede do jogo (0,19 a 0,5) não o cabe DENTRO; conta na régua, como o guarda-roupa que ele troca (L-6)' },
   { codigo: 'QF8', id: 'estradoDeDossel', objeto: 'Estrado da cama de casal', medida: [2.6, 2.3], lugar: 'debaixoDaCama', arrumacoes: ['dossel'], referencias: 'Q3', pegadaDoMovel: true, encaixe: 'para a camaDeCasal: a cama centrada em x e encostada ao norte do estrado' },
   { codigo: 'QF8', id: 'estradoDeDosselGrande', objeto: 'Estrado da cama de dossel', medida: [2.8, 2.9], lugar: 'debaixoDaCama', arrumacoes: ['dossel'], referencias: 'Q3', pegadaDoMovel: true, encaixe: 'para a camaDeDossel: a cama centrada em x e encostada ao norte do estrado' },
   { codigo: 'QF9', id: 'esquentadorDeCama', objeto: 'Esquentador de cama', medida: [0.3, 0.8], lugar: 'paredePertoDaPorta', arrumacoes: ['dossel'], referencias: 'Q5', pegadaDoMovel: false, encaixe: 'de parede, junto da cama' },

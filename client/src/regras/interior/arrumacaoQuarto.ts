@@ -16,6 +16,10 @@ import {
   type CamaPosta, foraDasPortas, gemeas, idDaPeca, naFaixaDa, nomesDoQuarto, type NomesDoQuarto, passagemLivre, porGrupoDaCama, portasDoQuarto, type Quarto,
   cabeTapeteDiante, segundaCama, tapeteDiante, tapeteSobACama, tiposDaCama,
 } from './grupoDoQuarto'
+import {
+  cabidesDoQuarto, chaveDaPeca, comMiudosQueChegam, esquentadoresDoQuarto, type Extra, extrasComImagem, malaAoLado, PENICOS, penicosDoQuarto, semMalaSolta,
+  tipoDoBerco, tirarPenicos,
+} from './lote2DoQuarto'
 
 /*
  * A ARRUMAÇÃO DO QUARTO (20/12/2026; o dono: objetos "em lugares estranhos, alguns parecem até ficar dentro da
@@ -114,15 +118,13 @@ function encostarEm(q: Quarto, peca: string, tipo: TipoMobilia, e: Encosto, o: N
   return null
 }
 
-/** Um enfeite ou apoio da lista, até o alvo: de guardar, de parede, de canto ou assento encostado (Q-13). */
-type Extra = readonly [peca: string, tipo: TipoMobilia, onde: 'guarda' | 'parede' | 'canto' | 'assento']
-
-function porExtra(q: Quarto, [peca, tipo, onde]: Extra): Colocada | null {
+/** Um enfeite ou apoio da lista, até o alvo (o tipo `Extra` mora em `lote2DoQuarto.ts`); devolve a peça e a parede. */
+function porExtra(q: Quarto, [peca, tipo, onde]: Extra): { col: Colocada; lado: Lado; ao: number } | null {
   // O id da peça da variante com o tipo, menos o assento da lareira (a cadeira solta não é a de frente para o fogo).
   const id = q.variante.pecas.find((p) => p.onde.em !== 'defronte' && p.candidatos.some((c) => c.tipo === tipo))?.id ?? peca
-  if (onde === 'guarda') return encostarEm(q, id, tipo, { frente: FRENTE_DO_MOVEL, guarda: true })?.col ?? null
-  if (onde === 'canto') return encostarEm(q, id, tipo, { frente: FRENTE_SOLTA, guarda: false }, { canto: true })?.col ?? null
-  return encostarEm(q, id, tipo, { frente: FRENTE_SOLTA, guarda: false })?.col ?? null
+  if (onde === 'guarda') return encostarEm(q, id, tipo, { frente: FRENTE_DO_MOVEL, guarda: true })
+  if (onde === 'canto') return encostarEm(q, id, tipo, { frente: FRENTE_SOLTA, guarda: false }, { canto: true })
+  return encostarEm(q, id, tipo, { frente: FRENTE_SOLTA, guarda: false })
 }
 
 const OS_EXTRAS: Readonly<Record<ArrumacaoDoQuarto, (p: PadraoDaZona) => readonly Extra[]>> = {
@@ -271,10 +273,13 @@ function semAssentoSemFogo(q: Quarto, pecas: readonly PecaPosta[]): PecaPosta[] 
   return out.filter((p) => chave(p) !== q.tapeteDoFogo)
 }
 
-/** O berço (Q19, Q5): no quarto de casal médio ou rico grande, de lado na parede, com a frente livre; pela chance. */
-function berco(q: Quarto, chance: number): void {
+/**
+ * O berço (Q19, Q5): no quarto de casal médio ou rico grande, de lado na parede, com a frente livre; pela chance. Com
+ * os objetos de imagem, o da B é o de vime ou o de balanço (L-7, L-8, `tipoDoBerco`).
+ */
+function berco(q: Quarto, chance: number, comImagem: boolean): void {
   if (q.padrao === 'pobre' || !q.camas.some((c) => c.largura > 1.5) || casasDo(q) < QUARTO_GRANDE || q.s.sorte() * 100 >= chance) return
-  encostarEm(q, idDaPeca(q.variante, 'berco'), 'berco', { frente: FRENTE_DO_BERCO, guarda: true })
+  encostarEm(q, idDaPeca(q.variante, 'berco'), tipoDoBerco(q, comImagem), { frente: FRENTE_DO_BERCO, guarda: true })
 }
 
 const casasDo = (q: Quarto): number => (q.s.u2 - q.s.u1 + 1) * (q.s.v2 - q.s.v1 + 1)
@@ -283,7 +288,10 @@ const casasDo = (q: Quarto): number => (q.s.u2 - q.s.u1 + 1) * (q.s.v2 - q.s.v1 
 const deSolteiro = (q: Quarto, tipos: readonly TipoMobilia[]): TipoMobilia => tipos.find((t) => medidaNaParede(q, t, 'norte').comprido <= 1.2) ?? 'catre'
 
 /** Monta a arrumação neste fundo; `false` = a cama não cabe aqui. */
-function montar(q: Quarto, nomes: NomesDoQuarto, tipos: readonly TipoMobilia[], o: OpcoesDoQuarto): boolean {
+function montar(q: Quarto, nomes: NomesDoQuarto, tipos: readonly TipoMobilia[], o: OpcoesDoQuarto, imagem: { readonly com: boolean; readonly quantidade: QuantidadeDoInterior | undefined }): boolean {
+  const comImagem = imagem.com
+  // L-9, L-10: o penico na quina do pé antes do tapete, que divide a casa com ele (sem passar por baixo).
+  const penicos = (): ReadonlySet<Colocada> => new Set(comImagem ? penicosDoQuarto(q, imagem.quantidade) : [])
   const grande = casasDo(q) >= QUARTO_GRANDE
   // D médio de solteiro no quarto grande: as gêmeas (Q20, Q24); senão o grupo da cama, em degraus.
   const gemeasPostas = q.arrumacao === 'casalComCriados' && grande && q.vez === 0 && tipos[0] === deSolteiro(q, tipos) && gemeas(q, nomes, tipos[0])
@@ -301,25 +309,49 @@ function montar(q: Quarto, nomes: NomesDoQuarto, tipos: readonly TipoMobilia[], 
     // O tapete diante do fogo só com o assento de frente: a beira dele fica em cima do tapete (sem ele, o tapete solto).
     const sobre = [...grupoDoFogo].find((c) => c !== fogo?.col)
     const doAssento = sobre === undefined ? undefined : q.pegadas.get(sobre)
+    // L-7: o berço de vime antes do tapete (1ª medida, depois dele: 37 de 400 B médios grandes, 6 no 6x5).
+    if (comImagem) berco(q, naFaixa(CHANCE_DO_BERCO, o.berco), comImagem)
     const diante = comTapete && fogo !== null && fogo.assentoDeFrente && doAssento !== undefined ? tapeteDiante(q, tapete.id, tapete.tipo, fogo, grupoDoFogo, doAssento) : null
-    if (diante !== null) q.tapeteDoFogo = `${diante.peca}|${diante.tipo}`
-    else if (comTapete) tapeteSobACama(q, tapete.id, tapete.tipo, cama)
-  } else {
-    // Q-10: o tapete sob o pé da cama (nunca no pobre).
-    if (comTapete) tapeteSobACama(q, tapete.id, tapete.tipo, cama)
-    if (q.arrumacao === 'dossel') lareiraComAssento(q)
+    if (diante !== null) {
+      q.tapeteDoFogo = `${diante.peca}|${diante.tipo}`
+      penicos()
+    } else tapeteDoPe(q, tapete, cama, comTapete, penicos)
+    if (!comImagem) berco(q, naFaixa(CHANCE_DO_BERCO, o.berco), comImagem)
+    return true
   }
-  berco(q, naFaixa(CHANCE_DO_BERCO, o.berco))
+  tapeteDoPe(q, tapete, cama, comTapete, penicos)
+  if (q.arrumacao === 'dossel') lareiraComAssento(q)
+  berco(q, naFaixa(CHANCE_DO_BERCO, o.berco), comImagem)
   return true
 }
 
-/** Os extras até o alvo e o apoio até o piso de peças. */
-function completar(q: Quarto): void {
+/**
+ * Q-10: o tapete sob o pé da cama (nunca no pobre), dividindo a casa com o penico da quina (L-9). O tapete vem antes do
+ * penico: sem lugar com ele, o penico sai, o tapete tenta sozinho e o penico volta onde couber.
+ */
+function tapeteDoPe(q: Quarto, tapete: { readonly id: string; readonly tipo: TipoMobilia }, cama: CamaPosta, comTapete: boolean, penicos: () => ReadonlySet<Colocada>): void {
+  const emCima = penicos()
+  if (!comTapete || emCima.size === 0) {
+    if (comTapete) tapeteSobACama(q, tapete.id, tapete.tipo, cama)
+    return
+  }
+  if (tapeteSobACama(q, tapete.id, tapete.tipo, cama, emCima) !== null) return
+  tirarPenicos(q, emCima)
+  tapeteSobACama(q, tapete.id, tapete.tipo, cama)
+  penicos()
+}
+
+/** Os extras até o alvo e o apoio até o piso de peças; com os objetos de imagem, os de guardar deles e a mala (L-3). */
+function completar(q: Quarto, comImagem: boolean): void {
   const postos = new Set(q.s.e.colocadas.map((c) => c.tipo))
-  for (const extra of OS_EXTRAS[q.arrumacao](q.padrao)) {
+  const extras = OS_EXTRAS[q.arrumacao](q.padrao)
+  for (const extra of comImagem ? extrasComImagem(q.arrumacao, q.padrao, extras) : extras) {
     if (!cabeMais(q, q.alvo)) break
     if (postos.has(extra[1])) continue
-    if (porExtra(q, extra) !== null) postos.add(extra[1])
+    const posto = porExtra(q, extra)
+    if (posto === null) continue
+    postos.add(extra[1])
+    if (comImagem && extra[1] === 'comodaComEspelho' && cabeMais(q, q.alvo)) malaAoLado(q, posto)
   }
   const apoio = APOIO[q.epoca]
   for (let k = 0; k < VOLTAS_DO_APOIO * apoio.length && pecasPostas(q) < Math.min(q.teto, q.apoioAte ?? q.piso + FOLGA_DO_PISO) && cabeMais(q, q.teto); k += 1) porExtra(q, apoio[k % apoio.length])
@@ -362,10 +394,13 @@ export function arrumarQuarto(grade: GradeDaSala, variante: VarianteDoInterior, 
   const teto = Math.min(o.teto, Math.floor((d.teto * casas) / 100 + 1e-9))
   const piso = Math.min(teto, Math.ceil((d.piso * casas) / 100 - 1e-9))
   const alvo = alvoDaQuantidade({ piso, alvo: Math.max(piso, Math.min(teto, Math.round((Math.min(d.teto, Math.max(d.piso, alvoPedido)) * casas) / 100))), teto }, o.quantidade)
+  const comImagem = op.objetosDeImagem !== false
   const base: BaseDoQuarto = {
     grade, variante, arrumacao, reservada, sorte, epoca: o.epoca, padrao: o.padrao, alvo, piso, teto, op,
     apoioAte: apoioDaQuantidade(piso + FOLGA_DO_PISO, alvo, o.quantidade),
-    nomes: nomesDoQuarto(variante, arrumacao, o.epoca, o.padrao),
+    nomes: nomesDoQuarto(variante, arrumacao, o.epoca, o.padrao, comImagem),
+    comImagem,
+    quantidade: o.quantidade,
   }
   let melhor: { nota: number; arranjo: Arranjo } | null = null
   // A rodada seguinte só quando nenhum fundo serviu na de antes (o quarto pequeno de 2 portas): a cama no lugar livre
@@ -407,6 +442,9 @@ interface BaseDoQuarto {
   readonly apoioAte: number
   readonly op: OpcoesDoQuarto
   readonly nomes: NomesDoQuarto
+  /** Os objetos de imagem (3ª volta, `lote2DoQuarto.ts`); `false` = o quarto de antes. */
+  readonly comImagem: boolean
+  readonly quantidade: QuantidadeDoInterior | undefined
 }
 
 /** Quantos lugares da lareira um fundo tenta quando ela não chega no mundo (2ª volta). */
@@ -467,9 +505,16 @@ function tentarNoFundo(b: BaseDoQuarto, fundo: Lado, vez: number, deslizar: bool
     tapeteDoFogo: null,
     querTapeteNoFogo: false,
   }
-  if (!montar(q, b.nomes, tiposDaCama(b.variante, b.arrumacao, b.epoca, b.padrao, b.sorte), b.op)) return null
-  completar(q)
-  const final = noMundo(s)
+  if (!montar(q, b.nomes, tiposDaCama(b.variante, b.arrumacao, b.epoca, b.padrao, b.sorte), b.op, { com: b.comImagem, quantidade: b.quantidade })) return null
+  // L-9 a L-12: o penico (posto no `montar`), o esquentador (antes do completar) e o cabide (depois); no mundo, fora da
+  // conta da passagem e da nota.
+  const esquentadores = b.comImagem ? esquentadoresDoQuarto(q, b.quantidade) : []
+  completar(q, b.comImagem)
+  const penicos = q.s.e.colocadas.filter((c) => PENICOS.has(c.tipo))
+  const miudos = new Set((b.comImagem ? [...penicos, ...esquentadores, ...cabidesDoQuarto(q, b.quantidade)] : []).map(chaveDaPeca))
+  const ehMiudo = (p: PecaPosta): boolean => miudos.has(chaveDaPeca(p))
+  const noFim = noMundo(s)
+  const final = { ...noFim, pecas: noFim.pecas.filter((p) => !ehMiudo(p)) }
   // A cama e o grupo dela não saem (nem na conferência no mundo, nem para abrir a passagem): sem eles, o próximo.
   const chaves = new Set([...q.firmes].map((c) => `${c.peca}|${c.tipo}`))
   const firme = (p: PecaPosta): boolean => chaves.has(`${p.peca}|${p.tipo}`)
@@ -482,11 +527,12 @@ function tentarNoFundo(b: BaseDoQuarto, fundo: Lado, vez: number, deslizar: bool
   const comFogo = doFogo === null ? null : (chegaNoMundo(b.grade, final.pecas, (p) => firme(p) || ehFogo(p) || ehAssentoDoFogo(p)) ?? chegaNoMundo(b.grade, final.pecas, (p) => firme(p) || ehFogo(p)))
   const chegou = comFogo ?? chegaNoMundo(b.grade, final.pecas, firme)
   if (chegou === null) return null
-  const pecas = semAssentoSemFogo(q, chegou)
+  const pecas = semMalaSolta(semAssentoSemFogo(q, chegou))
   const comGrupo = q.grupo.size - q.camas.length >= q.camas.length
   // Sem o tapete diante do fogo (não coube, ou saiu com o assento): vale menos e a lareira troca de lugar.
   const semTapete = q.querTapeteNoFogo && (q.tapeteDoFogo === null || !pecas.some((p) => `${p.peca}|${p.tipo}` === q.tapeteDoFogo))
   const nota = (comGrupo ? NOTA_DO_GRUPO : 0) + (pecas.some(ehFogo) ? NOTA_DO_FOGO : 0) - (semTapete ? 1 : 0) + (pecas.length >= b.piso ? 2 : 0) + pecas.length / 100
   const fogoFalhou = doFogo !== null && (!pecas.some(ehFogo) || semTapete) ? q.fogoEm : null
-  return { nota, arranjo: { pecas, faltou: [], variante: b.variante.id, arrumacao: b.arrumacao }, fogoFalhou }
+  const comMiudos = miudos.size === 0 ? pecas : comMiudosQueChegam(b.grade, pecas, noFim.pecas.filter(ehMiudo))
+  return { nota, arranjo: { pecas: comMiudos, faltou: [], variante: b.variante.id, arrumacao: b.arrumacao }, fogoFalhou }
 }

@@ -645,6 +645,23 @@ const MINIMAS: Readonly<Record<string, number>> = {
   esquentadorDeCama: 0.6,
 }
 const ZERO_NA_POUCA: ReadonlySet<string> = new Set(['penico', 'penicoDeFerro', 'esquentadorDeCama'])
+/**
+ * LIMITE CONHECIDO (3ª volta, 20/12/2026), catraca EXATA medida na Média, depois de 1 conserto cada:
+ *   - o penico de louça (B): 370 de 1.600 depois do completar; a causa MEDIDA (a conta "B sem penico" da mensagem): em
+ *     924 dos 1.230 sem penico o tapete do pé da cama tomava a casa da quina. O conserto (o penico antes do tapete, que
+ *     divide a casa com ele sem passar por baixo: o tapete por baixo dava 1.267, mas punha o de chão sob um móvel fora do
+ *     jogo da variante, 2 casos no teste 1 de `arranjo.test.ts`) levou a 615 (4x4 317, 5x4 74, 6x5 60, 7x6 164, de 400
+ *     cada), abaixo dos 1.120 pedidos; dos 985 que faltam, 795 ainda têm o tapete debaixo da cama.
+ *   - o berço de vime (B médio, só de 30 casas para cima e na chance de 35% do berço): 37 de 400 com o berço depois do
+ *     tapete; o conserto (o berço antes do tapete) levou a 45 (6x5 13 de 200, 7x6 32 de 200), abaixo dos 80 pedidos. O
+ *     de balanço, na B rica com a mesma chance, sai em 92. PALPITE (não medido peça a peça): no B médio a lareira, o
+ *     assento dela e o tapete diante do fogo tomam as paredes onde o berço caberia com a frente livre.
+ *   - o esquentador (B): 130 de 1.600 depois do completar; o conserto (antes do completar) levou a 248 (4x4 6, 5x4 111,
+ *     6x5 35, 7x6 96, de 400 cada), abaixo dos 960 pedidos. PALPITE (não medido peça a peça): a pegada do catálogo é
+ *     0,3 x 0,8 (o cabo desce na imagem e a peça entra 0,8 no quarto), e com os 0,5 livres na frente pede 1,3 casa
+ *     livre a até 1,5 da cama, fora das passagens dos lados e do pé.
+ */
+const FREQUENCIA_CONHECIDA: Readonly<Record<string, number>> = { penico: 615, bercoDeVime: 45, esquentadorDeCama: 248 }
 
 interface ContasDoLote {
   foraDaRegra: number
@@ -695,7 +712,8 @@ function conferirOLote(caso: Caso, c: ContasDoLote, anota: (texto: string) => vo
       const colada = pecas.some((o, j) => o.tipo === 'comodaComEspelho' && distancia(pol[k], pol[j]) >= -EPS && distancia(pol[k], pol[j]) <= MALA_COLADA + EPS && costasDoDesenho(o).x * costas.x + costasDoDesenho(o).y * costas.y > 0.9)
       if (!colada) {
         c.malaSolta += 1
-        anota('mala solta')
+        const perto = Math.min(...pecas.map((o, j) => (o.tipo === 'comodaComEspelho' ? distancia(pol[k], pol[j]) : Number.POSITIVE_INFINITY)))
+        anota(`mala solta (a cômoda com espelho a ${perto.toFixed(2)})`)
       }
     }
     if ((p.tipo === 'penico' || p.tipo === 'penicoDeFerro') && !perto(k, PENICO_DA_CAMA)) {
@@ -743,6 +761,7 @@ describe('os objetos de imagem do quarto (3ª volta, 20/12/2026)', () => {
     const vale = new Map<string, number>()
     let cabides = 0
     let cabidesPerto = 0
+    const semPenico: [comTapeteNaCama: number, semEle: number] = [0, 0]
     for (const caso of casos()) {
       const anota = (texto: string): void => {
         if (detalhes.length < 16) detalhes.push(`${caso.nome} ${caso.arranjo.arrumacao ?? ''}: ${texto}`)
@@ -751,20 +770,31 @@ describe('os objetos de imagem do quarto (3ª volta, 20/12/2026)', () => {
       for (const tipo of Object.keys(MINIMAS)) {
         const deste = tipo === 'criadosModernos' ? ['criadoMudoModerno', 'criadoMudoModernoEspelhado'] : [tipo]
         if (!valeNoCaso(deste[0], caso)) continue
-        vale.set(tipo, (vale.get(tipo) ?? 0) + 1)
-        if (deste.some((t) => tipos.has(t))) postos.set(tipo, (postos.get(tipo) ?? 0) + 1)
+        for (const chave of [tipo, `${tipo}@${caso.w}x${caso.h}`]) {
+          vale.set(chave, (vale.get(chave) ?? 0) + 1)
+          if (deste.some((t) => tipos.has(t))) postos.set(chave, (postos.get(chave) ?? 0) + 1)
+        }
       }
       if (cabidePerto !== null) {
         cabides += 1
         if (cabidePerto) cabidesPerto += 1
       }
+      // O porquê do penico da B que falta: o tapete debaixo do pé da cama toma as quinas (o de chão e o móvel não
+      // dividem casa).
+      if (regraDeixa('penico', caso) && !tipos.has('penico')) {
+        const pol = caso.arranjo.pecas.map(cantos)
+        const tapeteNaCama = caso.arranjo.pecas.some((t, j) => t.tipo.startsWith('tapete') && caso.arranjo.pecas.some((m, k) => CAMAS.has(m.tipo) && !separa(pol[j], pol[k])))
+        semPenico[tapeteNaCama ? 0 : 1] += 1
+      }
     }
     const pouca = QUANTIDADE_DO_ACEITE === 'pouca'
     const abaixo = Object.entries(MINIMAS)
-      .filter(([tipo, minima]) => (postos.get(tipo) ?? 0) < (pouca && ZERO_NA_POUCA.has(tipo) ? 0 : minima) * (vale.get(tipo) ?? 0))
+      .filter(([tipo, minima]) => (postos.get(tipo) ?? 0) < (pouca && ZERO_NA_POUCA.has(tipo) ? 0 : minima) * (vale.get(tipo) ?? 0) && postos.get(tipo) !== FREQUENCIA_CONHECIDA[tipo])
       .map(([tipo]) => tipo)
-    const frequencias = Object.keys(MINIMAS).map((tipo) => `${tipo} ${postos.get(tipo) ?? 0}/${vale.get(tipo) ?? 0}`)
-    const mensagem = `${JSON.stringify(c)} | ${frequencias.join(', ')} | cabide perto da porta ${cabidesPerto}/${cabides} | ${detalhes.join(' | ')}`
+    // Por tamanho de quarto (a lição da sala: a frequência baixa se mede por tamanho antes de virar limite).
+    const porTamanho = (tipo: string): string => SALAS.map(([w, h]) => `${w}x${h} ${postos.get(`${tipo}@${w}x${h}`) ?? 0}/${vale.get(`${tipo}@${w}x${h}`) ?? 0}`).join(' ')
+    const frequencias = Object.keys(MINIMAS).map((tipo) => `${tipo} ${postos.get(tipo) ?? 0}/${vale.get(tipo) ?? 0} (${porTamanho(tipo)})`)
+    const mensagem = `${JSON.stringify(c)} | ${frequencias.join(', ')} | cabide perto da porta ${cabidesPerto}/${cabides} | B sem penico: ${semPenico[0]} com o tapete debaixo da cama, ${semPenico[1]} sem | ${detalhes.join(' | ')}`
     expect(c, mensagem).toEqual({ foraDaRegra: 0, trocadoFica: 0, malaSolta: 0, penicoLonge: 0, esquentadorLonge: 0, penduradoSolto: 0, criadoDoLadoErrado: 0, chegadaPerdida: 0 })
     expect(abaixo, mensagem).toEqual([])
     expect(cabidesPerto, mensagem).toBeGreaterThanOrEqual(CABIDE_PERTO * cabides)

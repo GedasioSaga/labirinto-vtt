@@ -182,6 +182,8 @@ const ASSINATURAS_DE_HOJE: Readonly<Record<string, string>> = {
 const TAVERNA_COM_O_LOTE_2 = '9c6f0c21'
 /** A sala de estar com os objetos de imagem (3ª volta, 20/12/2026, `lote2DaSala.ts`): de '6987cf4' para '28dce10e'. */
 const SALA_COM_O_LOTE_2 = '28dce10e'
+/** O quarto com os objetos de imagem (3ª volta, 20/12/2026, `lote2DoQuarto.ts`): de 'a2c30471' para 'e3d6a89b'. */
+const QUARTO_COM_O_LOTE_2 = 'e3d6a89b'
 
 /**
  * LIMITE CONHECIDO (catraca exata, medida em 20/12/2026): a maioria que não fecha, em casos com Pouca < Média ou Muita >
@@ -194,8 +196,12 @@ const SALA_COM_O_LOTE_2 = '28dce10e'
  * Média caiu de 275 para 243 de 522, abaixo da maioria (261): média de peças Pouca 9,39, Média 10,19, Muita 11,23.
  * PALPITE (não medido por sala): na Média a TV com o grupo, as luzes, o piano e o espelho já põem a sala perto do teto, e
  * a Muita acha menos lugar a pé para a peça a mais.
+ * O quarto com os objetos de imagem (3ª volta, 20/12/2026): a Pouca < Média passou da maioria (313,5 de 627; era 310),
+ * então saiu da catraca; a Muita > Média segue acima dela (era 453). Na 1ª versão do código desta volta, medidas 355 e
+ * 376; a versão final não foi lida número a número (o `it` passa e não imprime). PALPITE (não medido peça a peça): o
+ * penico e o esquentador, que a Pouca não põe (0 na Pouca, 1 na Média e na Muita, L-9 e L-12).
  */
-const POUCA_CONHECIDA: Readonly<Record<string, number>> = { sala: 249, quarto: 310, banheiro: 290 }
+const POUCA_CONHECIDA: Readonly<Record<string, number>> = { sala: 249, banheiro: 290 }
 const MUITA_CONHECIDA: Readonly<Record<string, number>> = { sala: 243, cozinha: 477, banheiro: 172 }
 
 /**
@@ -218,7 +224,7 @@ describe('a quantidade nas 8 arrumações', () => {
   it('a Média e a quantidade ausente dão a saída de hoje, byte a byte', () => {
     const m = medido()
     const linhas = [...m.contas].map(([nome, c]) => `${nome}: ${c.casos} casos, pouca ${(c.pouca / Math.max(1, c.casos)).toFixed(2)} media ${(c.media / Math.max(1, c.casos)).toFixed(2)} muita ${(c.muita / Math.max(1, c.casos)).toFixed(2)}, P<M ${c.poucaMenor} M<C ${c.muitaMaior} P>M ${c.poucaMaior} C<M ${c.muitaMenor} caiu ${c.caiu} def ${c.defeitosPouca}/${c.defeitosMedia}/${c.defeitosMuita}`)
-    expect({ mediaDiferente: m.mediaDiferente, assinaturas: m.assinaturas, linhas, detalhes: m.detalhes }).toMatchObject({ mediaDiferente: 0, assinaturas: { ...ASSINATURAS_DE_HOJE, taverna: TAVERNA_COM_O_LOTE_2, sala: SALA_COM_O_LOTE_2 } })
+    expect({ mediaDiferente: m.mediaDiferente, assinaturas: m.assinaturas, linhas, detalhes: m.detalhes }).toMatchObject({ mediaDiferente: 0, assinaturas: { ...ASSINATURAS_DE_HOJE, taverna: TAVERNA_COM_O_LOTE_2, sala: SALA_COM_O_LOTE_2, quarto: QUARTO_COM_O_LOTE_2 } })
   }, 900_000)
 
   it('Pouca < Média < Muita em peças na maioria dos casos, por arrumação', () => {

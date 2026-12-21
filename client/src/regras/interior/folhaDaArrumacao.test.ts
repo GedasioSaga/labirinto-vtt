@@ -21,7 +21,8 @@ import { variantesQueServem } from './variantes'
  * de verdade com um traço grosso nas COSTAS (a cabeceira da cama, o encosto da cadeira, o fundo do móvel). Pulada sem a
  * variável. De `client/`:
  *   $env:FOLHA_DO_QUARTO='quarto-arrumacao-v1'; $env:FOLHA_SEMENTE='2'; rtk proxy npx vitest run src/regras/interior/folhaDaArrumacao.test.ts
- * grava `docs/design/referencias-casas/diagnostico/<nome>.png`.
+ * grava `docs/design/referencias-casas/diagnostico/<nome>.png`. Desde a 3ª volta (os objetos de imagem, 20/12/2026) os 13
+ * novos do quarto têm cor própria (`DO_QUARTO_NA_FOLHA`, na legenda quebrada na largura): v3-antes e v3, semente 2.
  * A DA COZINHA (20/12/2026): as 4 arrumações (a D nas 3 riquezas) nas cozinhas 4x4, 6x5 e 8x6 do aceite, com
  *   $env:FOLHA_DA_COZINHA='cozinha-arrumacao-v1' (o fogo em laranja, a água em azul-claro, a mesa em marrom-claro).
  * A DO BANHEIRO (20/12/2026): as 4 arrumações (a A e a D em 2 riquezas) nos banheiros 3x2, 3x3, 4x3 e 5x4 do aceite,
