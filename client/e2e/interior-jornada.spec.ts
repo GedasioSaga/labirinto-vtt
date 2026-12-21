@@ -282,6 +282,38 @@ test('Interior pronto: a Cozinha Moderna e Média usa os objetos de imagem da co
   test.info().annotations.push({ type: 'objetos de imagem', description: tipos.filter((t) => DE_IMAGEM_DA_COZINHA.has(t)).join(', ') })
 })
 
+/** A peça do meio da D rica (C-9, L-17 de `cozinha.md`): a ilha, o balcão ou a mesa de refeição. */
+const MEIO_DA_D_RICA: ReadonlySet<string> = new Set(['ilhaDeCozinha', 'balcao', 'mesa', 'mesaQuadrada'])
+
+// A COZINHA D RICA COM O MEIO (polimento A, 21/12/2026, L-17): na casa de 6x5, Época Moderno e Riqueza Rico, o clique na
+// Cozinha dá a arrumação D rica, e o meio tem a peça central (a ilha, o balcão ou a mesa), com o meio dela a 1 casa ou
+// mais de toda parede da casa; antes do polimento, 207 de 400 D ricas do aceite saíam com o meio vazio.
+test('Interior pronto: a Cozinha Moderna e Rica tem a peça do meio (a ilha, o balcão ou a mesa)', async ({ page }) => {
+  test.setTimeout(240_000)
+  page.setDefaultTimeout(15_000)
+  page.setDefaultNavigationTimeout(180_000)
+  await abrirAventuraDeMentira(page, disco(), AVENTURA, 'INT003')
+  await pickTool(page, 'Selecionar')
+  await abrirACasa(page, CASA_1)
+  await page.getByRole('button', { name: 'Mobiliar', exact: true }).click()
+  await page.getByRole('radiogroup', { name: 'Época', exact: true }).getByRole('radio', { name: 'Moderno', exact: true }).click()
+  await page.getByRole('radiogroup', { name: 'Riqueza', exact: true }).getByRole('radio', { name: 'Rico', exact: true }).click()
+  await page.getByRole('radio', { name: 'Cozinha', exact: true }).click()
+  await expect.poll(async () => (await moveis(page)).filter((m) => naCasa(m, CASA_1)).length).toBeGreaterThan(0)
+  const postos = (await moveis(page)).filter((m) => naCasa(m, CASA_1))
+  const tipos = postos.map((m) => m.tipo)
+  expect(tipos.filter((t) => t === 'fogao'), `o fogão de sempre ainda sai: ${tipos.join(', ')}`).toEqual([])
+  const doMeio = postos.filter((m) => MEIO_DA_D_RICA.has(m.tipo) && m.x - CASA_1.x1 >= G && CASA_1.x2 - m.x >= G && m.y >= G && ALTURA - m.y >= G)
+  expect(doMeio.map((m) => m.tipo), `o meio da cozinha rica ficou vazio: ${tipos.join(', ')}`).not.toEqual([])
+  const frente = { x1: CASA_1.porta, y1: ALTURA - G, x2: CASA_1.porta + G, y2: ALTURA }
+  const tapada = postos.filter((m) => {
+    const b = caixa(m)
+    return b.x1 < frente.x2 - 1 && b.x2 > frente.x1 + 1 && b.y1 < frente.y2 - 1 && b.y2 > frente.y1 + 1
+  })
+  expect(tapada.map((m) => m.tipo), 'a frente da porta da Casa 1 ficou tapada').toEqual([])
+  test.info().annotations.push({ type: 'peça do meio', description: doMeio.map((m) => m.tipo).join(', ') })
+})
+
 /** Os objetos de imagem do banheiro moderno médio (3ª volta, 20/12/2026, `regras/interior/lote2DoBanheiro.ts`). */
 const DE_IMAGEM_DO_BANHEIRO: ReadonlySet<string> = new Set(['piaDeColuna', 'banheiraDePes', 'aquecedorDeBanho', 'mesaDeBanhoDoBebe'])
 
