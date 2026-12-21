@@ -426,7 +426,8 @@ const FAIXAS_SECRETAS: ReadonlySet<string> = new Set(['secretStairsGraphics', 's
  * "o baú e a escada se reconhecem através dele". Só no editor: a tela do jogador não passa por aqui.
  */
 export const ALFA_DO_GAS_NO_EDITOR = 0.65
-const FAIXAS_DO_GAS: ReadonlySet<string> = new Set(['hazardsGraphics', 'gasPintadoDoMapa'])
+/** As faixas do gás ralo. A "Exportar imagem" dos jogadores as põe de volta no alfa da camada (`canvas/imagemDaCena.ts`). */
+export const FAIXAS_DO_GAS: ReadonlySet<string> = new Set(['hazardsGraphics', 'gasPintadoDoMapa'])
 
 /**
  * A opacidade de cada faixa do editor ANTES da camada (`alfaProprio` da pilha):

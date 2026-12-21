@@ -16,7 +16,7 @@ import type { criarMapaDeLuz } from '../mapaDeLuz'
 import type { createMontadorEmFatias } from '../montagemEmFatias'
 import type { criarNeblinaDoEditor } from '../neblinaNoEditor'
 import type { criarParticulasDoMapa } from '../particulasDoMapa'
-import { type criarPilha, nosCriadosDasFaixas, nosDeTrabalho } from '../pilhaDeCamadas'
+import { type criarPilha, FAIXAS_DO_GAS, nosCriadosDasFaixas, nosDeTrabalho } from '../pilhaDeCamadas'
 import { paintedTextLayer } from '../shapesRedraw'
 import type { createTelhadosRenderer } from '../telhadosRenderer'
 import type { criarTerrenoDoChao } from '../terrenoDoChao'
@@ -192,6 +192,10 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     const fundoVisivel = ctx.backgroundSprite.visible
     // O TELHADO sai seco, como o chão: a neve do pincel que mora dentro da casa cobria o telhado dela na imagem.
     const climaDosTelhados = ctx.telhadosRenderer.clima()
+    // O GÁS que a pilha pinta (os nós com camada, como em `aplicarAlfa`): o editor o vê ralo (`ALFA_DO_GAS_NO_EDITOR`).
+    // O alfa de agora volta no `finally`: a pilha só o reescreve quando a entrada dela muda.
+    const nosDoGas = [...FAIXAS_DO_GAS].flatMap((faixa) => ctx.pilha.nosDaFaixa(faixa)).filter((n) => n.camadas.length > 0)
+    const alfasDoGas = nosDoGas.map(({ no }) => no.alpha)
     try {
       ctx.exportScene = {
         map: mapaDaImagem,
@@ -219,7 +223,12 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       if (outraCena && paintedTextLayer(ctx.montagemDaCena.concluir())) ctx.syncTextResolution()
       // Telhado cheio na imagem dos jogadores: a pilha (`atualizarPilha`, em `redrawTokens`) pode repor o alfa do
       // "Transparente" do editor depois de `paintTelhados`; aqui vale a opacidade da camada, como na tela deles.
-      if (paraJogadores) ctx.telhadosContainer.alpha = contextoDeCamadas(mapaDaImagem).alfa('telhados')
+      // O gás também: cheio na imagem dos jogadores, na opacidade da camada dele, como na tela deles (sem o ralo do editor).
+      if (paraJogadores) {
+        const camadas = contextoDeCamadas(mapaDaImagem)
+        ctx.telhadosContainer.alpha = camadas.alfa('telhados')
+        for (const { no, camadas: doNo } of nosDoGas) no.alpha = camadas.alfa(doNo[0])
+      }
       // A escala do mundo mudou para a do PNG: o texto é rasterizado nela
       // (sem isto o nome sairia na resolução do zoom do editor, esticado).
       ctx.syncTextResolution()
@@ -247,6 +256,10 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       ctx.nomesDosLugares.setCameraScale(ctx.camera.scale)
       overlays.forEach((overlay, i) => {
         overlay.visible = wasVisible[i]
+      })
+      // Antes do `redrawScene`: se a entrada da pilha mudou na volta, ela tem a última palavra.
+      nosDoGas.forEach(({ no }, i) => {
+        no.alpha = alfasDoGas[i]
       })
       ctx.backgroundSprite.visible = fundoVisivel
       ctx.telhadosRenderer.setClima(climaDosTelhados)
