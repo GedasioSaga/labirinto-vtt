@@ -15,9 +15,9 @@ export const PLANTAS: readonly FamiliaVistaDeCima[] = [
       'copa-redonda-outono': { nome: 'Copa redonda de outono', casas: 3.5, altura: 2, sombra: 'deitada' },
       'copa-redonda-outono-mostarda': { nome: 'Copa redonda de outono mostarda', casas: 3.5, altura: 2, sombra: 'deitada' },
       'copa-redonda-outono-vermelha': { nome: 'Copa redonda de outono vermelha', casas: 3.5, altura: 2, sombra: 'deitada' },
-      'copa-redonda-nevada': { nome: 'Copa redonda nevada', casas: 3, altura: 2, sombra: 'deitada' },
-      'copa-redonda-nevada-pouca': { nome: 'Copa redonda com pouca neve', casas: 3, altura: 2, sombra: 'deitada' },
-      'copa-redonda-geada': { nome: 'Copa redonda geada', casas: 3, altura: 2, sombra: 'deitada' },
+      'copa-redonda-nevada': { nome: 'Copa redonda nevada', casas: 3.5, altura: 2, sombra: 'deitada' },
+      'copa-redonda-nevada-pouca': { nome: 'Copa redonda com pouca neve', casas: 3.5, altura: 2, sombra: 'deitada' },
+      'copa-redonda-geada': { nome: 'Copa redonda geada', casas: 3.5, altura: 2, sombra: 'deitada' },
     },
   },
   {

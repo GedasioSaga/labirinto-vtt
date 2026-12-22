@@ -3,7 +3,7 @@
  *
  * Quem segura a neve é a folha: as cobertas que se encostam viram uma placa só, então a beira sai rendada, do recorte
  * das próprias folhas, e as que ficam sozinhas na passagem são os cacos. A luz sai do relevo, lóbulo por lóbulo, medido
- * numa grade de 1 px, em cinco tons, como na neve da copa redonda.
+ * numa grade de 1 px, em cinco tons. A copa redonda assenta a mesma neve, gomo por gomo (`_copasRedondasNeve.ts`).
  */
 import { misturar, passoSuave, type Rgb } from '../../texturas/ruido'
 import type { Forma, Ponto } from '../../texturas/meioTermo/moveis/formas'
@@ -108,12 +108,12 @@ const ENTRE_OS_ESCUROS = 46
 type Sorte = (i: number, k: number) => number
 
 /** Uma folha com neve; `quanto` é o quanto ela passou do corte, e perto de 0 está a beira da placa. */
-interface Coberta {
+export interface Coberta {
   readonly f: FolhaPosta
   readonly quanto: number
 }
 
-interface NaNeve {
+export interface NaNeve {
   readonly cobertas: readonly Coberta[]
   /** As folhas que saem por cima da neve, e o recorte dos furinhos que deixam ver a de baixo. */
   readonly furam: readonly FolhaPosta[]
@@ -248,16 +248,19 @@ function tabelaDeTons(tons: NeveDaCopa['tons']): Float32Array {
 // ---------- a neve ----------
 
 export function placasDeNeve(arvore: Arvore, semente: number, porte: number, neve: NeveDaCopa): PlacasDeNeve {
-  const { raio } = arvore
   const sorte = sorteioDaPeca(semente, 12100)
-  const meio = Math.ceil(raio) + 2
-  const grade: Grade = { meio, lado: meio * 2 }
   const altura = alturaDaMassa(arvore.lobulos)
   const passo = PASSO_DO_ACASO / porte
   const segura: Campo = (x, y) => neve.segura(x, y, altura(x, y)) + DO_ACASO * 2 * ruido(x * passo + semente * 3.7 + 11, y * passo + 47)
+  return neveNasFolhas(arvore, quemFicaCoberta(arvore.daMassa.flat(), segura, porte, sorte), semente, porte, neve)
+}
 
-  const naNeve = quemFicaCoberta(arvore.daMassa.flat(), segura, porte, sorte)
-  const placas = juntarPlacas(grade, naNeve, porte, sorte)
+/** A neve que assenta nestas folhas, para quem já sabe quais estão cobertas (a copa redonda, gomo por gomo). */
+export function neveNasFolhas({ raio, lobulos }: Pick<Arvore, 'raio' | 'lobulos'>, naNeve: NaNeve, semente: number, porte: number, neve: Pick<NeveDaCopa, 'tons' | 'rolo'>): PlacasDeNeve {
+  const meio = Math.ceil(raio) + 2
+  const grade: Grade = { meio, lado: meio * 2 }
+  const altura = alturaDaMassa(lobulos)
+  const placas = juntarPlacas(grade, naNeve, porte, sorteioDaPeca(semente, 12100))
   const luzes = luzDaNeve(grade, placas, (x, y) => altura(x, y) * DO_RELEVO * porte, neve.rolo)
   const tons = tabelaDeTons(neve.tons)
   return {

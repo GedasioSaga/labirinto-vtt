@@ -1,200 +1,242 @@
 /**
- * A NEVE DA COPA REDONDA (não é carimbo): a calota que assenta no alto da copa nevada.
+ * A NEVE DA COPA REDONDA (não é carimbo): o monte que assenta em cada gomo.
  *
- * A beira dela é o recorte das próprias folhas que ela cobre, fundidas umas nas outras, e não um contorno sorteado: só
- * assim a neve parece deitada na folhagem. Com lobos sorteados por ângulo ela lia como crisântemo, e com flocos soltos,
- * como ovos. A luz sai do relevo da copa, gomo por gomo, medido numa grade de 1 px.
+ * A neve em si é a da copa grande (`_copasGrandesNeve.ts`): o recorte das folhas cobertas, a marca delas por cima e a luz
+ * do relevo em cinco tons. Aqui se decide ONDE ela está. Cada gomo ganha um monte, que enche o pedaço dele que se vê e
+ * para em dois lugares: na franja de folhas da beira e antes do monte de cima. Por isso entre dois montes há sempre folha.
  */
-import { misturar, passoSuave, rgb, type Rgb } from '../../texturas/ruido'
 import type { Forma, Ponto } from '../../texturas/meioTermo/moveis/formas'
 import { ruido, type Textura } from '../../texturas/meioTermo/moveis/motor'
-import { formaDaFolha, LUZ_X, LUZ_Y, type Folha } from './_folha'
-import type { FolhaDaCopa, Gomo } from './_copasRedondas'
+import { misturar, passoSuave, type Rgb } from '../../texturas/ruido'
+import type { Lobulo } from './_copasGrandes'
+import { neveNasFolhas, type Coberta, type NeveDaCopa } from './_copasGrandesNeve'
+import type { Gomo } from './_copasRedondas'
+import { LUZ_X, LUZ_Y, sorteioDaPeca, VOLTA } from './_folha'
 
-/** Do branco do lado da luz ao azulado do vinco entre dois gomos. */
-const BRILHO = rgb('#eff3f5')
-export const NEVE = rgb('#e4ecf2')
-const MEIA = rgb('#cedae5')
-export const SOMBRA_DA_NEVE = rgb('#b2c3d3')
-const FUNDA = rgb('#93aabf')
+type Tons = NeveDaCopa['tons']
+/** Um acaso de 0 a 1 para cada par (coisa, pergunta): sempre o mesmo. */
+type Sorte = (i: number, k: number) => number
 
-// ---------- onde a neve segura ----------
+export interface MonteDeNeve {
+  /** A distância média do meio até a beira (px). */
+  readonly raio: number
+  readonly forma: Forma
+  readonly textura: Textura
+}
 
-/** Uma medida em cada ponto da copa. */
-export type Campo = (x: number, y: number) => number
+// ---------- um pedaço da copa ----------
 
-/** Quanto os gomos de fora são mais baixos que o do meio, e em que faixa o vinco entre dois deles arredonda. */
-const DE_FORA = 0.8
-const VINCO = 0.08
+/** Em quantos rumos a beira de um pedaço é medida, e a direção de cada um. */
+const RUMOS = 48
+const DIRECOES: readonly Ponto[] = Array.from({ length: RUMOS }, (_, i) => [Math.cos((i / RUMOS) * VOLTA), Math.sin((i / RUMOS) * VOLTA)])
 
-/** A altura da copa: 1 no alto do gomo do meio, 0 na beira dos gomos, abaixo de 0 fora deles. */
-export function alturaDaCopa(gomos: readonly Gomo[]): Campo {
-  const montes = gomos.map((g, i) => {
-    const raio = g.raio * 1.06
-    return { x: g.x + LUZ_X * g.raio * 0.1, y: g.y + LUZ_Y * g.raio * 0.1, inverso: 1 / (raio * raio), alto: i === gomos.length - 1 ? 1 : DE_FORA }
+interface Pedaco {
+  readonly x: number
+  readonly y: number
+  /** A distância do meio até a beira em cada rumo. */
+  readonly beira: readonly number[]
+}
+
+function ateABeira(beira: readonly number[], rumo: number): number {
+  const k = (((rumo / VOLTA) % 1) + 1) * RUMOS
+  const i = Math.floor(k)
+  const daqui = beira[i % RUMOS]
+  return daqui + (beira[(i + 1) % RUMOS] - daqui) * (k - i)
+}
+
+function dentroDe({ x, y, beira }: Pedaco, px: number, py: number): boolean {
+  return Math.hypot(px - x, py - y) < ateABeira(beira, Math.atan2(py - y, px - x))
+}
+
+function raioMedio(beira: readonly number[]): number {
+  return beira.reduce((soma, raio) => soma + raio, 0) / RUMOS
+}
+
+// ---------- onde o monte está ----------
+
+/** Até onde o monte de tamanho 1 vai, em raios do gomo: o que sobra é a franja verde. */
+const ATE_A_FRANJA = 0.95
+/** Quanto a beira sai do círculo em 2, 3 e 5 ondas, e até onde ela pode ir, em raios do gomo. */
+const ONDAS = [[2, 0.1], [3, 0.08], [5, 0.04]] as const
+const NO_MAXIMO = 1.02
+/** Quanto o monte escorrega para a luz, em raios: o pequeno vai mais, e o verde que sobra fica do lado da sombra. */
+const PUXA = 0.05
+const DO_PEQUENO = 0.45
+
+/** O alto do gomo até a franja, como se nada estivesse por cima. */
+function altoDoGomo(gomo: Gomo, tamanho: number, sorte: Sorte): Pedaco {
+  const puxa = (PUXA + DO_PEQUENO * Math.max(0, 1 - tamanho)) * gomo.raio
+  const fases = ONDAS.map((_, n) => sorte(n, 21) * VOLTA)
+  const beira = DIRECOES.map((_, i) => {
+    const torta = ONDAS.reduce((soma, [vezes, alta], n) => soma + alta * Math.cos((vezes * i * VOLTA) / RUMOS + fases[n]), 1)
+    return Math.min(NO_MAXIMO, ATE_A_FRANJA * tamanho * torta) * gomo.raio
   })
-  return (x, y) => {
-    let maior = -9
-    let segundo = -9
-    for (const m of montes) {
-      const dx = x - m.x
-      const dy = y - m.y
-      const h = m.alto * (1 - (dx * dx + dy * dy) * m.inverso)
-      if (h > maior) {
-        segundo = maior
-        maior = h
-      } else if (h > segundo) segundo = h
-    }
-    const perto = Math.max(VINCO - (maior - segundo), 0) / VINCO
-    return maior + (perto * perto * VINCO) / 4
-  }
+  return { x: gomo.x + LUZ_X * puxa, y: gomo.y + LUZ_Y * puxa, beira }
 }
 
-export interface Calota {
-  /** A altura da copa em que a neve começa a segurar. */
-  readonly corte: number
-  /** Quanto essa altura sobe do meio até a beira: quanto mais, menor a calota. */
-  readonly doLonge: number
-}
+/** O passo com que se procura o meio e a beira da parte livre (px). */
+const PASSO_DO_MEIO = 3
+const PASSO_DA_BEIRA = 1.5
 
-/** Quanto cada ponto passa da altura em que a neve segura: positivo é neve. */
-export function ondeSegura(altura: Campo, raio: number, calota: Calota): Campo {
-  const cx = LUZ_X * raio * 0.08
-  const cy = LUZ_Y * raio * 0.08
-  return (x, y) => altura(x, y) - calota.corte - (calota.doLonge * ((x - cx) ** 2 + (y - cy) ** 2)) / (raio * raio)
-}
-
-// ---------- a grade ----------
-
-const LADO = 176
-const MEIO = LADO / 2
-
-function lerDaGrade(grade: Float32Array, x: number, y: number): number {
-  const gx = x + MEIO - 0.5
-  const gy = y + MEIO - 0.5
-  const i = Math.min(LADO - 2, Math.max(0, Math.floor(gx)))
-  const j = Math.min(LADO - 2, Math.max(0, Math.floor(gy)))
-  const fx = gx - i
-  const o = j * LADO + i
-  const emCima = grade[o] * (1 - fx) + grade[o + 1] * fx
-  const embaixo = grade[o + LADO] * (1 - fx) + grade[o + LADO + 1] * fx
-  return emCima + (embaixo - emCima) * (gy - j)
-}
-
-// ---------- a calota ----------
-
-/** A neve não chega à ponta da folha: sobra um fio da folha de baixo em volta. */
-const ENCOLHE = 0.9
-/** A faixa em que duas folhas vizinhas fundem (px). */
-const FUNDE = 3
-/** Quanto do relevo da copa a neve mostra, o quanto a copa inteira é redonda, e a altura do rolo da beira (px). */
-const DO_RELEVO = 20
-const DO_DOMO = 14
-const ROLO = 4
-/** Uma parte das folhas cobertas ainda marca a neve por cima, com esta altura (px). */
-const MARCAM = 0.35
-const DA_MARCA = 1.6
-
-const naGrade = (v: number): number => Math.min(LADO - 1, Math.max(0, Math.round(v + MEIO)))
-
-/** Passa por cada célula da grade a até 4 px da caixa da forma. */
-function emVolta(forma: Forma, fazer: (celula: number, d: number) => void): void {
-  for (let j = naGrade(forma.b[1] - 4); j <= naGrade(forma.b[3] + 4); j += 1) {
-    for (let i = naGrade(forma.b[0] - 4); i <= naGrade(forma.b[2] + 4); i += 1) fazer(j * LADO + i, forma.d(i + 0.5 - MEIO, j + 0.5 - MEIO))
-  }
-}
-
-/**
- * Quanta neve tem de sobrar em volta de um rasgo (px): perto da beira ele deixava uma argola fina. Sem essa sobra a neve
- * não abre, só cede: fica um vinco em forma de folha, com a parede desta largura (px).
- */
-const SOBRA = 3.8
-const PAREDE = 1.8
-
-function temNeveEmVolta(distancia: Float32Array, f: Folha): boolean {
-  const co = Math.cos(f.rumo)
-  const si = Math.sin(f.rumo)
-  // As duas pontas e os dois lados, em frações do comprimento.
-  const cantos: readonly Ponto[] = [[0, 0], [1, 0], [0.45, 0.3], [0.45, -0.3]]
-  return cantos.every(([t, v]) => lerDaGrade(distancia, f.x + (co * t - si * v) * f.comprimento, f.y + (si * t + co * v) * f.comprimento) < -SOBRA)
-}
-
-/** A distância até a beira da neve e a marca das folhas, na grade. */
-function assentar(cobertas: readonly FolhaDaCopa[], marca: (f: FolhaDaCopa) => boolean): { distancia: Float32Array; marcas: Float32Array } {
-  const distancia = new Float32Array(LADO * LADO).fill(FUNDE + 2)
-  const marcas = new Float32Array(LADO * LADO)
-  for (const f of cobertas) {
-    const puxa = f.folha.comprimento * (1 - ENCOLHE) * 0.3
-    const forma = formaDaFolha({
-      ...f.folha,
-      x: f.folha.x + Math.cos(f.folha.rumo) * puxa,
-      y: f.folha.y + Math.sin(f.folha.rumo) * puxa,
-      comprimento: f.folha.comprimento * ENCOLHE,
-      largura: f.folha.largura * ENCOLHE,
-      cheia: 0.5,
-    })
-    const marcada = marca(f)
-    emVolta(forma, (o, d) => {
-      if (marcada) marcas[o] = Math.max(marcas[o], Math.min(1, Math.max(0, -d / 2.6)))
-      const perto = Math.max(FUNDE - Math.abs(d - distancia[o]), 0) / FUNDE
-      distancia[o] = Math.min(d, distancia[o]) - (perto * perto * FUNDE) / 4
-    })
-  }
-  return { distancia, marcas }
-}
-
-/**
- * A calota sobre as folhas cobertas: a forma, e a luz do relevo dela em cinco tons. O rasgo tem forma de folha e beira
- * redonda como a de fora, e quem aparece nele é o que foi pintado debaixo; `rasgados` são os que abriram.
- */
-export function calotaDeNeve(cobertas: readonly FolhaDaCopa[], rasgos: readonly Folha[], altura: Campo, segura: Campo, raio: number, sorte: (i: number, k: number) => number): { forma: Forma; textura: Textura; rasgados: readonly Folha[] } {
-  const { distancia, marcas } = assentar(cobertas, (f) => sorte(f.semente, 6) < MARCAM)
-  const cadaCelula = (fazer: (celula: number, x: number, y: number) => void): void => {
-    for (let o = 0; o < LADO * LADO; o += 1) fazer(o, (o % LADO) + 0.5 - MEIO, Math.floor(o / LADO) + 0.5 - MEIO)
-  }
-  // No meio a neve é inteira: fecha os vãos que sobram entre as folhas.
-  cadaCelula((o, x, y) => {
-    const passa = segura(x, y) - 0.1
-    if (passa > 0) distancia[o] = Math.min(distancia[o], -passa / 0.03)
-  })
-  const rasgados = rasgos.filter((f) => temNeveEmVolta(distancia, f))
-  for (const rasgo of rasgos) {
-    const abre = rasgados.includes(rasgo)
-    emVolta(formaDaFolha(rasgo), (o, d) => {
-      if (abre) distancia[o] = Math.max(distancia[o], -d)
-      else marcas[o] = Math.min(marcas[o], Math.max(-1, d / PAREDE))
-    })
-  }
-  const relevo = new Float32Array(LADO * LADO)
-  cadaCelula((o, x, y) => {
-    const daBeira = Math.min(1, Math.max(0, -distancia[o] / ROLO))
-    relevo[o] = altura(x, y) * DO_RELEVO - (DO_DOMO * (x * x + y * y)) / (raio * raio) + marcas[o] * DA_MARCA + ROLO * 0.8 * Math.sqrt(1 - (1 - daBeira) ** 2)
-  })
-  const luzes = new Float32Array(LADO * LADO)
-  for (let j = 1; j < LADO - 1; j += 1) {
-    for (let i = 1; i < LADO - 1; i += 1) {
-      const o = j * LADO + i
-      const dx = (relevo[o + 1] - relevo[o - 1]) / 2
-      const dy = (relevo[o + LADO] - relevo[o - LADO]) / 2
-      luzes[o] = (dx * 0.62 + dy * 0.48 + 0.62) / Math.sqrt(dx * dx + dy * dy + 1)
+/** O que se vê de um pedaço por baixo dos outros: o meio passa para o meio da parte livre, e a beira é a primeira que aparece em cada rumo. */
+function parteLivre(alto: Pedaco, livre: (x: number, y: number) => boolean): Pedaco {
+  const cabe = (x: number, y: number): boolean => dentroDe(alto, x, y) && livre(x, y)
+  const alcance = Math.max(...alto.beira)
+  let [pontos, somaX, somaY] = [0, 0, 0]
+  for (let y = alto.y - alcance; y <= alto.y + alcance; y += PASSO_DO_MEIO) {
+    for (let x = alto.x - alcance; x <= alto.x + alcance; x += PASSO_DO_MEIO) {
+      if (!cabe(x, y)) continue
+      pontos += 1
+      somaX += x
+      somaY += y
     }
   }
+  const [mx, my] = [somaX / Math.max(1, pontos), somaY / Math.max(1, pontos)]
+  const beira = DIRECOES.map(([co, si]) => {
+    let t = 0
+    while (cabe(mx + co * t, my + si * t)) t += PASSO_DA_BEIRA
+    return t
+  })
+  return { x: mx, y: my, beira }
+}
+
+/** O verde entre a beira de um monte e a do que está por cima (px). */
+const DA_JUNTA = 6
+
+/** Um monte que já está no lugar, com os pontos da beira e a distância do meio em que ele já não atrapalha ninguém. */
+interface Posto {
+  readonly pedaco: Pedaco
+  readonly pontos: readonly Ponto[]
+  readonly alcance: number
+}
+
+function pousar(pedaco: Pedaco): Posto {
   return {
-    rasgados,
-    forma: { b: [-raio, -raio, raio, raio], d: (x, y) => lerDaGrade(distancia, x, y) },
-    textura: (_u, _v, x, y, p, s) => {
-      const cor = tomDaNeve(lerDaGrade(luzes, x, y) + ruido(x * 0.2 + p.su, y * 0.2 + p.sv) * 0.1)
-      for (let i = 0; i < 3; i += 1) s[i] = cor[i]
+    pedaco,
+    pontos: DIRECOES.map(([co, si], i) => [pedaco.x + co * pedaco.beira[i], pedaco.y + si * pedaco.beira[i]]),
+    alcance: Math.max(...pedaco.beira) + DA_JUNTA,
+  }
+}
+
+/** A junta é medida até o ponto mais perto da beira: contada a partir do meio, nos montes em lua ela mentia. */
+function longeDo({ pedaco, pontos, alcance }: Posto, x: number, y: number): boolean {
+  if (Math.hypot(x - pedaco.x, y - pedaco.y) > alcance) return true
+  return !dentroDe(pedaco, x, y) && pontos.every(([px, py]) => Math.hypot(x - px, y - py) > DA_JUNTA)
+}
+
+// ---------- as folhas cobertas ----------
+
+/** A folha coberta: a mesma da copa grande (px), e a largura dela em fração do comprimento. */
+const COMPRIMENTO = 19.5
+const LARGURA = 0.62
+/** Quanto monte cabe a cada folha (px quadrados): com menos folhas sobrava um furo entre elas. */
+const CHAO_DA_FOLHA = 60
+/** A que distância da beira do monte fica o meio da folha de fora, em comprimentos: a ponta dela passa um pouco, e recorta a neve. */
+const DA_PONTA = 0.44
+const ANGULO_DE_OURO = Math.PI * (3 - Math.sqrt(5))
+/** Quanto o vento anda por px. */
+const PASSO_DO_VENTO = 0.045
+/** Quanto a folha do meio do monte passou do corte: a da beira passou de zero, e só mostra o recorte dela. */
+const NO_MEIO = 0.35
+
+/** As folhas cobertas de um monte, em volta de (0, 0), espalhadas como as de um lóbulo da copa grande: em rodas certas e todas para fora, ele lia como flor. */
+function folhasDoMonte(beira: readonly number[], sorte: Sorte): Coberta[] {
+  const chao = (Math.PI * beira.reduce((soma, r) => soma + r * r, 0)) / RUMOS
+  const quantas = Math.round(chao / CHAO_DA_FOLHA)
+  const [defasagem, lugar] = [sorte(0, 1) * VOLTA, sorte(0, 2) * 90]
+  return Array.from({ length: quantas }, (_, i): Coberta => {
+    const q = Math.sqrt((i + 0.5) / quantas)
+    const a = defasagem + i * ANGULO_DE_OURO + (sorte(i, 3) - 0.5) * 0.6
+    const comprimento = COMPRIMENTO * (0.8 + 0.42 * sorte(i, 4))
+    // A largura da folha também tem de caber: onde a beira entra, ela passava para o monte vizinho.
+    const meia = (comprimento * LARGURA * 0.5) / Math.max(8, ateABeira(beira, a))
+    const cabe = Math.min(ateABeira(beira, a - meia), ateABeira(beira, a), ateABeira(beira, a + meia))
+    const longe = Math.max(0, cabe - COMPRIMENTO * DA_PONTA) * q
+    const [x, y] = [Math.cos(a) * longe, Math.sin(a) * longe]
+    const vento = ruido(x * PASSO_DO_VENTO + lugar, y * PASSO_DO_VENTO + 130) * 2
+    const rumo = a + (vento * 1.9 + (sorte(i, 5) - 0.5) * 1.7) * (1 - 0.6 * q * q)
+    const [co, si] = [Math.cos(rumo) * comprimento * 0.5, Math.sin(rumo) * comprimento * 0.5]
+    const largura = comprimento * (LARGURA - 0.07 + 0.14 * sorte(i, 6))
+    const folha = { x: x - co, y: y - si, rumo, comprimento, largura, curva: (sorte(i, 7) - 0.5) * 0.36, bojo: 0.18, cheia: 0.3 }
+    return { f: { folha, x, y, tom: 0, noSol: false, naBeira: q > 0.84, semente: i }, quanto: 0.01 + NO_MEIO * (1 - q) }
+  })
+}
+
+// ---------- o monte ----------
+
+/** O tamanho do monte diante do da copa grande, em que as medidas da neve foram tomadas, por px de raio: com o mesmo relevo do grande, o monte pequeno ficava quase todo azul. */
+const PORTE = 0.0135
+/** A altura do rolo da beira (px). */
+const ROLO = 4
+/** Quantos montinhos em volta do alto: um alto liso lia como almofada. */
+const MONTINHOS = 3
+
+function relevoDoMonte(beira: readonly number[], raio: number, sorte: Sorte): Lobulo[] {
+  const defasagem = sorte(0, 30) * VOLTA
+  const emVolta = Array.from({ length: MONTINHOS }, (_, i): Lobulo => {
+    const a = defasagem + ((i + sorte(i, 31) * 0.5) / MONTINHOS) * VOLTA
+    const longe = ateABeira(beira, a) * 0.5
+    return { x: Math.cos(a) * longe, y: Math.sin(a) * longe, raio: raio * (0.62 + 0.14 * sorte(i, 32)), andar: 1 }
+  })
+  return [{ x: 0, y: 0, raio: raio * 0.75, andar: 2 }, ...emVolta]
+}
+
+/** A sombra de um gomo na neve do de baixo: quanto ela anda (px), a faixa macia, e quanto puxa a neve para o azul do vinco. */
+const DA_SOMBRA = 9
+const MACIA = 8
+const NO_AZUL = 0.5
+/** A parte da neve que não escurece com a sombra do motor, que é cinza: quem a escurece é o azul daqui. */
+const SEM_CINZA = 0.72
+
+function monteDeNeve({ x: cx, y: cy, beira }: Pedaco, porCima: readonly Gomo[], sorte: Sorte, semente: number, tons: Tons): MonteDeNeve {
+  const raio = raioMedio(beira)
+  const alcance = Math.max(...beira) + 4
+  const { forma, textura } = neveNasFolhas({ raio: alcance, lobulos: relevoDoMonte(beira, raio, sorte) }, { cobertas: folhasDoMonte(beira, sorte), furam: [], furos: [] }, semente, PORTE * raio, { tons, rolo: ROLO })
+  const sombras = porCima.map((g) => ({ x: g.x - LUZ_X * DA_SOMBRA, y: g.y - LUZ_Y * DA_SOMBRA, raio: g.raio * 0.9 + MACIA })).filter((g) => Math.hypot(g.x - cx, g.y - cy) < g.raio + alcance)
+  const [x0, y0, x1, y1] = forma.b
+  return {
+    raio,
+    forma: { b: [x0 + cx, y0 + cy, x1 + cx, y1 + cy], d: (x, y) => forma.d(x - cx, y - cy) },
+    textura: (u, v, x, y, p, s, escala) => {
+      textura(u, v, x - cx, y - cy, p, s, escala)
+      s[4] = SEM_CINZA
+      let dentro = 0
+      for (const g of sombras) dentro = Math.max(dentro, g.raio - Math.hypot(x - g.x, y - g.y))
+      if (dentro === 0) return
+      const k = passoSuave(MACIA / 2, MACIA * 1.5, dentro + ruido(x * 0.16 + p.su, y * 0.16 + p.sv) * 7) * NO_AZUL
+      for (let i = 0; i < 3; i += 1) s[i] += (tons[4][i] - s[i]) * k
     },
   }
 }
 
-/** Os cinco tons, um degrau de cada vez, com a passagem curta. */
-function tomDaNeve(luz: number): Rgb {
-  if (luz < 0.26) return misturar(FUNDA, SOMBRA_DA_NEVE, passoSuave(0.1, 0.16, luz))
-  if (luz < 0.48) return misturar(SOMBRA_DA_NEVE, MEIA, passoSuave(0.36, 0.42, luz))
-  if (luz < 0.67) return misturar(MEIA, NEVE, passoSuave(0.54, 0.6, luz))
-  return misturar(NEVE, BRILHO, passoSuave(0.74, 0.8, luz))
+/** Os tons da neve de um gomo: no lado da sombra da copa cada um desce até um terço de degrau. */
+function tonsDoGomo([a, b, c, d, e]: Tons, luz: number): Tons {
+  const k = Math.min(0.35, Math.max(0, 0.06 - luz * 0.6))
+  const desce = (de: Rgb, para: Rgb): Rgb => misturar(de, para, k)
+  return [desce(a, b), desce(b, c), desce(c, d), desce(d, e), e]
 }
 
-export const TONS_DA_NEVE: readonly Rgb[] = [BRILHO, NEVE, MEIA, SOMBRA_DA_NEVE, FUNDA]
+/** Daqui para dentro de um gomo de cima, em raios dele, a folha está enterrada e não leva neve. */
+const ENTERRADA = 0.98
+/** O gomo quase todo debaixo dos outros fica verde: um monte de raio menor que isto (px) lia como respingo. */
+const MENOR_MONTE = 15
+
+/** O monte de cada gomo, na ordem deles. `tamanhos` diz quem leva neve e quanta: 1 vai até a franja, e quem não está nela fica verde. */
+export function montesDeNeve(gomos: readonly Gomo[], tamanhos: ReadonlyMap<number, number>, semente: number, tons: Tons): readonly (MonteDeNeve | undefined)[] {
+  const postos: Posto[] = []
+  const montes = gomos.map((): MonteDeNeve | undefined => undefined)
+  // Do gomo mais alto para o mais baixo: um monte só sabe onde parar depois que os de cima estão no lugar.
+  for (let numero = gomos.length - 1; numero >= 0; numero -= 1) {
+    const tamanho = tamanhos.get(numero)
+    if (tamanho === undefined) continue
+    const doMonte = semente * 8 + numero
+    const sorte = sorteioDaPeca(doMonte, 6600)
+    const porCima = gomos.slice(numero + 1)
+    const livre = (x: number, y: number): boolean => porCima.every((g) => Math.hypot(x - g.x, y - g.y) > g.raio * ENTERRADA) && postos.every((p) => longeDo(p, x, y))
+    const pedaco = parteLivre(altoDoGomo(gomos[numero], tamanho, sorte), livre)
+    if (raioMedio(pedaco.beira) < MENOR_MONTE) continue
+    postos.push(pousar(pedaco))
+    montes[numero] = monteDeNeve(pedaco, porCima, sorte, doMonte, tonsDoGomo(tons, gomos[numero].luz))
+  }
+  return montes
+}
