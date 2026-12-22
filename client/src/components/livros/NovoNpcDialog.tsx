@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { chaveDoNome } from '../../lib/contasDosJogadores'
-import { ATALHOS_DA_FORCA, fichaPeloComeco, modelosDeNpc, trocarForca } from '../../lib/livros/combate'
+import { ATALHOS_DA_FORCA, comOQueEraDele, fichaPeloComeco, modelosDeNpc, trocarForca } from '../../lib/livros/combate'
 import { FORCA_PADRAO, forcaDe, RECURSO_QUE_A_FORCA_MULTIPLICA, type Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { PERSONAGEM_NOME_MAX } from '../../servicos/sessao'
@@ -102,12 +102,7 @@ export function NovoNpcDialog({ modo, sistema, personagens, onClose, onFeito }: 
     else if (comeco === BRANCO) ficha = fichaPeloComeco({ tipo: 'branco' }, sistema, limpo)
     else if (modeloEscolhido !== undefined) ficha = fichaPeloComeco({ tipo: 'modelo', modelo: modeloEscolhido }, sistema, limpo)
     else return { erro: 'Esse modelo não está mais no bestiário. Escolha outro começo.' }
-    if (darFicha && comeco !== PROPRIA) {
-      // O MESMO id: os tokens do mapa ligados a ele continuam ligados. Retrato e anotação dele ficam.
-      const antes = modo.personagem
-      ficha = { ...ficha, id: antes.id, retrato: antes.retrato ?? ficha.retrato }
-      if (antes.notaDoMestre !== undefined) ficha.notaDoMestre = antes.notaDoMestre
-    }
+    if (darFicha && comeco !== PROPRIA) ficha = comOQueEraDele(ficha, modo.personagem)
     return { ficha: trocarForca(ficha, forca) }
   }
 

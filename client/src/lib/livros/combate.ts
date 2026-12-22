@@ -580,6 +580,33 @@ export function novaVariacao(modelo: Personagem, nome: string): Personagem {
   return variacao
 }
 
+/**
+ * "Dar ficha" ao NPC de cenário: a ficha `nova` traz os números e as técnicas,
+ * e o que é da PESSOA continua o de `antes`: o id (os tokens do mapa seguem
+ * ligados), o retrato, a descrição, a nota, os documentos, as condições, as
+ * características, as moedas e de quem ela é. A mochila soma, a dela primeiro:
+ * as armas da ficha de um modelo moram na mochila dele.
+ */
+export function comOQueEraDele(nova: Personagem, antes: Personagem): Personagem {
+  const { notaDoMestre, documentos, condicoes, caracteristicas, moedas, dono, nomeDoJogador } = antes
+  const dela = antes.mochila ?? []
+  const mochila = [...dela, ...(nova.mochila ?? []).filter((vaga) => !dela.some((sua) => sua.id === vaga.id))]
+  return {
+    ...nova,
+    id: antes.id,
+    retrato: antes.retrato ?? nova.retrato,
+    descricao: nova.descricao === '' ? antes.descricao : nova.descricao,
+    ...(mochila.length === 0 ? {} : { mochila }),
+    ...(moedas === undefined ? {} : { moedas }),
+    ...(documentos === undefined ? {} : { documentos }),
+    ...(condicoes === undefined ? {} : { condicoes }),
+    ...(caracteristicas === undefined ? {} : { caracteristicas }),
+    ...(dono === undefined ? {} : { dono }),
+    ...(nomeDoJogador === undefined ? {} : { nomeDoJogador }),
+    ...(notaDoMestre === undefined ? {} : { notaDoMestre }),
+  }
+}
+
 // ───────────────────────────────────────────────────────────────────────────
 // "Quem entra na batalha?" (o Iniciar batalha, components/livro/QuemEntraNaBatalha.tsx)
 // ───────────────────────────────────────────────────────────────────────────
