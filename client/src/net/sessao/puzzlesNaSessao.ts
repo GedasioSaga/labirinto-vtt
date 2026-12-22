@@ -9,7 +9,8 @@ import { alcancePeloObjeto } from '../../lib/obstaculosDeObjeto'
 import { congeladaPresaA } from '../../lib/congelar'
 import type { Token, Prop, TokenContract, MapData, Wall, DoorState } from '../../types/map'
 import { type Personagem } from '../../lib/personagem'
-import type { PuzzleMotivoDaRecusa, PuzzleFechadoMotivo, PuzzlePlayerMessage } from '../protocoloDoPuzzle'
+import type { PuzzleHostMessage, PuzzleMotivoDaRecusa, PuzzleFechadoMotivo, PuzzlePlayerMessage } from '../protocoloDoPuzzle'
+import { criarDespedidas } from '../despedidasDosMinijogos'
 import { pinoDeMinigameDoMapa, seloDoPonto, pontoDoDesafio } from '../../lib/desafios'
 import { alcancaPino } from '../../regras/alcance'
 import type { VistaDoPuzzle } from '../../puzzles/tipos'
@@ -91,6 +92,11 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
     const record = players.get(playerId)
     // Fora do jogo (mesa, removido) morre calado: não há tela para o aviso.
     if (record === undefined || statusOf(playerId) !== 'playing') return { outbound: [] }
+    const emJogo = objetosEmJogo.get(playerId)
+    // A resposta se perdeu na queda, e a página que voltou manda a vitória de novo: o mesmo desfecho, sem abrir outra vez.
+    if (msg.type === 'objeto.venceu' && emJogo?.desfecho !== undefined && emJogo.sessao === msg.sessao && emJogo.propId === msg.propId) {
+      return reply(clientId, { type: 'objeto.desfecho', sessao: emJogo.sessao, propId: emJogo.propId, desfecho: emJogo.desfecho })
+    }
     const recusa = (motivo: ObjetoMotivoDaRecusa): HostResult => reply(clientId, { type: 'objeto.recusado', propId: msg.propId, motivo })
     const scene = sceneFor(playerId, world)
     if (scene === null || inPausedScene(scene)) return recusa('indisponivel')
@@ -102,7 +108,6 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
     // O jogo do móvel tem de estar no app (`minigames/registro.ts`): sem ele, o objeto não abre.
     if (jogoDeObjetoDoMovel(jogo) === null) return recusa('indisponivel')
     if (msg.type === 'objeto.venceu') {
-      const emJogo = objetosEmJogo.get(playerId)
       if (emJogo === undefined || emJogo.sessao !== msg.sessao || emJogo.propId !== msg.propId || emJogo.cena !== sceneKey(scene)) return { outbound: [] }
       objetosEmJogo.delete(playerId)
       const token = map.tokens.find((t) => t.id === emJogo.tokenId)
@@ -120,6 +125,7 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
         novoId: randomId,
         documentoDaBiblioteca,
       })
+      objetosEmJogo.set(playerId, { ...emJogo, desfecho })
       return {
         outbound: [{ clientId, msg: { type: 'objeto.desfecho', sessao: emJogo.sessao, propId: prop.id, desfecho } }],
         applyObjetoAberto: { ...backgroundSceneId(scene, world), ...aplicado },
@@ -175,13 +181,18 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
     return [{ clientId, msg: { type: 'puzzle.vista', vista } }]
   }
 
+  /** PUZZLES: o desfecho e o fechado. Quem está fora do ar não ouve, e a página que volta segue com o puzzle na tela. */
+  const despedidas = criarDespedidas<PuzzleHostMessage>((playerId) => players.get(playerId)?.clientId ?? null)
+
   /** PUZZLES: ele sai do puzzle pelo lado do host; com a tela no ar, ela lê `puzzle.fechado`. */
   function fecharPuzzleDe(playerId: string, clientId: string | null, motivo: PuzzleFechadoMotivo): Outbound[] {
     const aberto = puzzlesAbertos.get(playerId)
     puzzlesAbertos.delete(playerId)
     if (clientId === null || aberto === undefined) return []
     vistasDoPuzzleEnviadas.delete(clientId)
-    return [{ clientId, msg: { type: 'puzzle.fechado', desafioId: aberto.desafioId, motivo } }]
+    const msg: PuzzleHostMessage = { type: 'puzzle.fechado', desafioId: aberto.desafioId, motivo }
+    despedidas.guardar(playerId, msg)
+    return [{ clientId, msg }]
   }
 
   /**
@@ -254,6 +265,8 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
       // O selo pedido: o do desafio, ou (na cooperação) o de um dos outros pontos. É ele que a ficha precisa alcançar.
       const ficha = fichaNoPuzzle(playerId, scene, world, msg.desafioId, msg.tokenId)
       if (typeof ficha === 'string') return recusa(ficha)
+      // O puzzle pode ser o mesmo de antes: o fim guardado não vale para a entrada nova.
+      despedidas.esquecer(playerId)
       // Um puzzle por vez: entrar noutro troca. Guarda o selo: é o id que a tela dele conhece, e o ponto dele.
       puzzlesAbertos.set(playerId, { desafioId: msg.desafioId, cena: sceneKey(scene), tokenId: ficha.id, assinatura: assinaturaDoPuzzle(desafio.minigame) })
       return { outbound: vistaDoPuzzlePara(clientId, vistaParaABoneco(desafio, ficha, personagens, documentoDaBiblioteca, { selo: msg.desafioId, agora: now() }), true) }
@@ -291,11 +304,13 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
     if (resolvido !== null) {
       // Todos os que estão dentro leem o desfecho (na cooperação, em qualquer ponto, cada um pelo selo dele); o que se ganha é só de quem resolveu.
       for (const [outroId, outro] of puzzlesAbertos) {
-        const outroCliente = players.get(outroId)?.clientId ?? null
-        if (seloDoPonto(outro.desafioId).desafioId !== desafio.id || outro.cena !== aberto.cena || outroCliente === null) continue
+        if (seloDoPonto(outro.desafioId).desafioId !== desafio.id || outro.cena !== aberto.cena) continue
         const premio = outroId === playerId ? resolvido.premio : { itens: [], moedas: 0, documentos: [] }
         const { por, modo, texto, abriuPorta } = resolvido
-        outbound.push({ clientId: outroCliente, msg: { type: 'puzzle.resolvido', desafioId: outro.desafioId, por, modo, texto, premio, abriuPorta } })
+        const daqui: PuzzleHostMessage = { type: 'puzzle.resolvido', desafioId: outro.desafioId, por, modo, texto, premio, abriuPorta }
+        despedidas.guardar(outroId, daqui)
+        const outroCliente = players.get(outroId)?.clientId ?? null
+        if (outroCliente !== null) outbound.push({ clientId: outroCliente, msg: daqui })
       }
     }
     return { outbound, applyPuzzle: { ...backgroundSceneId(scene, world), ...resultado.aplicado } }
@@ -432,10 +447,16 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
     }
   }
 
-  /** PUZZLES: quem volta (resume, F5) e estava dentro de um puzzle recebe a vista de novo, se ele ainda vale. */
+  /**
+   * PUZZLES: quem volta (resume, F5) e estava dentro de um puzzle recebe a vista de novo, se ele ainda vale, e o cartão
+   * de quem resolveu, se ele segue resolvido. Fechado sem ele ouvir (o mestre ainda não tinha notado a queda): o motivo.
+   */
   function puzzleNaVolta(clientId: string, playerId: string, world: HostWorld): Outbound[] {
     vistasDoPuzzleEnviadas.delete(clientId)
-    return syncDoPuzzle(playerId, clientId, world)
+    if (!puzzlesAbertos.has(playerId)) return despedidas.naVolta(playerId)
+    const agora = syncDoPuzzle(playerId, clientId, world)
+    const resolvido = agora.some(({ msg }) => msg.type === 'puzzle.vista' && msg.vista.resolvido)
+    return resolvido ? [...agora, ...despedidas.naVolta(playerId)] : agora
   }
 
   /** DOCUMENTOS: os personagens das fichas que são DELE de verdade (`fichasDoPersonagem`: sem as emprestadas), na ordem da aventura. */

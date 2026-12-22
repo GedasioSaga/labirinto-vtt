@@ -87,7 +87,8 @@ export function criarEnvios(ctx: ContextoDosEnvios) {
       const vista = msg.vista
       if (vista.desafioId === ctx.puzzleQueSaiu) return
       if (aberto !== undefined && aberto.desafioId === vista.desafioId && aberto.fechado === null) {
-        ctx.setState({ puzzle: { ...aberto, vista } })
+        // Zerado pelo mestre: o cartão de antes não vale mais, e o próximo desfecho é outro.
+        ctx.setState({ puzzle: { ...aberto, vista, resolvido: vista.resolvido ? aberto.resolvido : null } })
         return
       }
       ctx.setState({ puzzle: { desafioId: vista.desafioId, vista, recusa: null, castigo: null, resolvido: null, fechado: null }, puzzleRecusado: undefined })
@@ -113,7 +114,8 @@ export function criarEnvios(ctx: ContextoDosEnvios) {
         if (desteAberto !== undefined) ctx.setState({ puzzle: { ...desteAberto, castigo: { id: ctx.nextNoticeId++, erro: msg.erro, castigo: msg.castigo } } })
         return
       case 'puzzle.resolvido': {
-        if (desteAberto === undefined) return
+        // Já com o cartão deste desfecho: é o mestre repetindo na volta de uma queda.
+        if (desteAberto === undefined || (desteAberto.resolvido !== null && desteAberto.vista.resolvido)) return
         const { por, modo, texto, premio, abriuPorta } = msg
         ctx.setState({ puzzle: { ...desteAberto, resolvido: { por, modo, texto, premio, abriuPorta } } })
         return

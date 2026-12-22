@@ -7,6 +7,7 @@ import { act, type ReactElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { conteudoVazio } from '../../lib/conteudoDoObjeto'
+import { idDoSeloDoPonto } from '../../lib/desafios'
 import { buildPin, createEmptyMap } from '../../lib/mapFactory'
 import { minigamePadrao } from '../../lib/pins'
 import { MINIGAME_ALAVANCA_PADRAO } from '../../minigames/alavanca/tipos'
@@ -19,8 +20,13 @@ import { MINIGAME_TIRO_PADRAO } from '../../minigames/tiro/tipos'
 import type { MinigameDoPino } from '../../minigames/tipos'
 import type { HostWorld } from '../../net/hostSession'
 import { motorDeMentira } from '../../net/jogoDeMesa.fixture'
+import { mapaComObjetoAberto } from '../../net/objetoNoHost'
 import type { FogoAlturaNoPlacar, FogoPlacar } from '../../net/protocoloDoFogo'
-import type { MapData, Pin, Prop, Token } from '../../types/map'
+import { mapaComPuzzle } from '../../net/puzzleNoHost'
+import { cooperacaoPadrao } from '../../puzzles/cooperacao/cooperacao'
+import { puzzleDoModelo } from '../../puzzles/padroes'
+import { VERSAO_DO_PUZZLE, type Puzzle } from '../../puzzles/tipos'
+import type { Desafio, MapData, Pin, Prop, Token } from '../../types/map'
 import { mesaComQueda, type PaginaDaMesa } from './mesaComQueda.fixture'
 
 const PINO = 'pino-jogo'
@@ -49,6 +55,14 @@ const pino = (id: string, minigame: MinigameDoPino): Pin => ({ ...buildPin(id, {
 const comPino = (minigame: MinigameDoPino): HostWorld => salao({ pins: [pino(PINO, minigame)] })
 const AS_DUAS = { Ana: 't-ana', Bia: 't-bia' }
 type Mesa = ReturnType<typeof mesaComQueda>
+
+/** O que a sessão mandou aplicar vai ao mapa do mestre, como a ponte faz. */
+function gravaNoMapa(m: Mesa): void {
+  for (const { applyObjetoAberto, applyPuzzle } of m.resultados) {
+    if (applyObjetoAberto !== undefined) m.mundo.open.map = mapaComObjetoAberto(m.mundo.open.map, applyObjetoAberto)
+    if (applyPuzzle !== undefined) m.mundo.open.map = mapaComPuzzle(m.mundo.open.map, applyPuzzle)
+  }
+}
 
 const ALTURA: FogoAlturaNoPlacar = { viva: 80, inicial: 10, vivasNoFim: 8, queimadas: 2 }
 const placarDoFogo = (ids: string[]): FogoPlacar => ({
@@ -207,6 +221,56 @@ describe('a volta da queda: o que acabou no mestre chega à tela dela', () => {
     expect(ana.estado().alavanca?.encerrada).toBe('fora')
   })
 
+  it('alavanca sozinha no pino: quem pediu cai ainda no convite, a alavanca fica livre para a Bia, e na volta ela lê que saiu', () => {
+    const m = mesaComQueda(comPino({ ...MINIGAME_ALAVANCA_PADRAO, entrada: 'pino' }), AS_DUAS)
+    const [ana, bia] = [m.pagina('Ana'), m.pagina('Bia')]
+    expect(ana.conexao.pedirAlavanca(PINO)).toBe(true)
+    m.escoa()
+    expect(m.s.alavanca()?.fase).toBe('convite')
+    ana.cai()
+    expect(bia.conexao.pedirAlavanca(PINO)).toBe(true)
+    m.escoa()
+    expect(bia.estado().alavancaRecusado).toBeUndefined()
+    expect(m.s.alavanca()?.participantes.map((p) => p.nome)).toEqual(['Bia'])
+    ana.volta()
+    expect(ana.estado().alavanca?.encerrada).toBe('saiu')
+  })
+
+  it.each<{ jogo: 'pesca' | 'tiro' | 'danca'; minigame: MinigameDoPino; fecha(ana: PaginaDaMesa): void; fechaFora: boolean }>(
+    [false, true].flatMap((fechaFora) => [
+      { jogo: 'pesca' as const, minigame: { ...MINIGAME_PESCA_PADRAO }, fecha: (ana: PaginaDaMesa) => ana.conexao.fecharPesca(), fechaFora },
+      { jogo: 'tiro' as const, minigame: { ...MINIGAME_TIRO_PADRAO }, fecha: (ana: PaginaDaMesa) => ana.conexao.fecharTiro(), fechaFora },
+      { jogo: 'danca' as const, minigame: minigamePadrao(), fecha: (ana: PaginaDaMesa) => ana.conexao.fecharDanca(), fechaFora },
+    ]),
+  )('$jogo: a tela que ela fechou não abre sozinha na volta (fechou já fora do ar: $fechaFora)', ({ jogo, minigame, fecha, fechaFora }) => {
+    const m = mesaComQueda(comPino(minigame), AS_DUAS)
+    const ana = m.pagina('Ana')
+    const chamada = [m.idDe('Ana')]
+    if (jogo === 'danca') m.entrega(m.s.convidarParaDanca(PINO, chamada, m.mundo))
+    else m.entrega(jogo === 'pesca' ? m.s.convidarParaPesca(PINO, chamada, m.mundo) : m.s.convidarParaTiro(PINO, chamada, m.mundo))
+    expect(ana.estado()[jogo]).toBeDefined()
+    if (!fechaFora) fecha(ana)
+    ana.cai()
+    if (fechaFora) fecha(ana)
+    ana.volta()
+    expect(ana.estado()[jogo]).toBeUndefined()
+  })
+
+  it('tiro: fechou a barraca e pediu de novo no pino, e a resposta se perdeu na queda: na volta a barraca abre', () => {
+    const m = mesaComQueda(comPino({ ...MINIGAME_TIRO_PADRAO, entrada: 'pino' }), AS_DUAS)
+    const ana = m.pagina('Ana')
+    expect(ana.conexao.pedirTiro(PINO)).toBe(true)
+    m.escoa()
+    ana.conexao.fecharTiro()
+    m.fio.msPorMensagem = 200
+    expect(ana.conexao.pedirTiro(PINO)).toBe(true)
+    m.escoa()
+    ana.cai()
+    m.fio.msPorMensagem = 0
+    ana.volta()
+    expect(ana.estado().tiro?.convite.pinId).toBe(PINO)
+  })
+
   it('tiro: as barracas que o mestre encerrou com ela fora chegam encerradas, qualquer que seja a última', () => {
     const OUTRO = 'pino-jogo-2'
     const barraca: MinigameDoPino = { ...MINIGAME_TIRO_PADRAO, entrada: 'pino', tentativas: 1, permitida: 'escolha' }
@@ -284,6 +348,97 @@ describe('a volta da queda: baú', () => {
     ana.cai()
     ana.volta()
     expect(ana.estado().objeto?.recusa).toBeNull()
+  })
+
+  it('o mestre abriu para ela e a resposta se perdeu na queda: na volta ela vê o que levou, e nada é dado de novo', () => {
+    const m = mesaComQueda(salao({ props: [objeto('barril-1', 'barril', { conteudo: { ...conteudoVazio(), moedas: 5 } })] }), AS_DUAS)
+    const ana = m.pagina('Ana')
+    expect(ana.conexao.abrirObjeto('barril-1')).toBe(true)
+    m.escoa()
+    // A resposta sai do mestre e ainda está no fio quando a rede dela cai.
+    m.fio.msPorMensagem = 200
+    expect(ana.conexao.venceuObjeto()).toBe(true)
+    m.escoa()
+    gravaNoMapa(m)
+    ana.cai()
+    m.fio.msPorMensagem = 0
+    ana.volta()
+    expect(ana.estado().objeto).toMatchObject({ recusa: null, desfecho: { moedas: 5 } })
+    expect(m.resultados.filter((r) => r.applyObjetoAberto !== undefined)).toHaveLength(1)
+  })
+})
+
+describe('a volta da queda: puzzle', () => {
+  const MOLDE = puzzleDoModelo('fonte')
+  /** Um lampião em cada ponto; os dois acesos juntos resolvem. */
+  const DUAS_ALAVANCAS: Puzzle = { ...MOLDE, encaixes: [], futuro: { ...cooperacaoPadrao(), janela: 30 }, desfecho: { ...MOLDE.desfecho, abrePorta: false } }
+  const desafio = (puzzle: Puzzle): Desafio => ({
+    id: 'd-coop',
+    nome: 'Duas alavancas',
+    lugar: { tipo: 'ponto', x: 200, y: 230 },
+    minigame: { jogo: 'puzzle', versao: VERSAO_DO_PUZZLE, npc: '', modeloId: null, puzzle },
+    outrosLugares: [{ lugar: { tipo: 'ponto', x: 210, y: 230 } }],
+  })
+
+  /** A Ana num ponto e a Bia no outro, as duas com a tela do puzzle aberta. */
+  function asDuasDentro() {
+    const m = mesaComQueda(salao({ desafios: [desafio(DUAS_ALAVANCAS)] }), AS_DUAS)
+    const [ana, bia] = [m.pagina('Ana'), m.pagina('Bia')]
+    expect(ana.conexao.entrarNoPuzzle('d-coop')).toBe(true)
+    expect(bia.conexao.entrarNoPuzzle(idDoSeloDoPonto('d-coop', 1))).toBe(true)
+    m.escoa()
+    expect(bia.estado().puzzle?.vista.resolvido).toBe(false)
+    return { m, ana, bia }
+  }
+  /** O mestre muda o desafio no editor, e a mudança sai a quem está na sala. */
+  function mestreMuda(m: Mesa, novo: Desafio): void {
+    m.mundo.open.map = { ...m.mundo.open.map, desafios: [novo] }
+    m.entrega(m.s.broadcast(m.mundo))
+    m.escoa()
+  }
+  /** Cada uma aperta o dela; a Ana cai entre os dois, e quem resolve é a Bia. */
+  function biaResolveSemAna({ m, ana, bia }: ReturnType<typeof asDuasDentro>): void {
+    const aperta = (pagina: PaginaDaMesa, botao: number): void => {
+      expect(pagina.conexao.acaoNoPuzzle({ tipo: 'apertar', botao })).toBe(true)
+      m.escoa()
+      gravaNoMapa(m)
+      m.entrega(m.s.broadcast(m.mundo))
+      m.escoa()
+    }
+    aperta(ana, 0)
+    ana.cai()
+    aperta(bia, 1)
+    expect(bia.estado().puzzle?.resolvido).not.toBeNull()
+  }
+
+  it('a Bia resolveu com ela fora: na volta vem o cartão de quem resolveu, uma vez só', () => {
+    const mesa = asDuasDentro()
+    const { ana, bia } = mesa
+    biaResolveSemAna(mesa)
+    ana.volta()
+    expect(ana.estado().puzzle?.vista.resolvido).toBe(true)
+    const cartao = ana.estado().puzzle?.resolvido
+    expect(cartao).toEqual({ ...bia.estado().puzzle?.resolvido, premio: { itens: [], moedas: 0, documentos: [] } })
+    // Outra queda: o mesmo desfecho chega de novo, e o cartão que ela já leu não abre outra vez.
+    ana.cai()
+    ana.volta()
+    expect(ana.estado().puzzle?.resolvido).toBe(cartao)
+  })
+
+  it('a Bia resolveu e o mestre zerou com ela fora: na volta o puzzle está por resolver, sem cartão', () => {
+    const mesa = asDuasDentro()
+    biaResolveSemAna(mesa)
+    mestreMuda(mesa.m, desafio(DUAS_ALAVANCAS))
+    mesa.ana.volta()
+    expect(mesa.ana.estado().puzzle).toMatchObject({ vista: { resolvido: false }, resolvido: null })
+  })
+
+  it('o mestre mudou o puzzle antes de notar a queda dela: na volta a tela fecha', () => {
+    const { m, ana } = asDuasDentro()
+    ana.cai({ mestreViu: false })
+    mestreMuda(m, desafio({ ...DUAS_ALAVANCAS, futuro: { ...cooperacaoPadrao(), janela: 3 } }))
+    ana.volta()
+    expect(ana.estado().puzzle?.fechado).toBe('mudou')
   })
 })
 

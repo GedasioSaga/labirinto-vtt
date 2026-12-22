@@ -39,6 +39,8 @@ export interface ObjetoEmJogo {
   cena: string
   /** A ficha dele que encostou: é ela que recebe. */
   tokenId: string
+  /** Já aberto por ele: a resposta que a queda pode ter perdido, para repetir sem abrir de novo. */
+  desfecho?: DesfechoDoObjetoNoFio
 }
 
 /** O que a abertura deixou, para a página Jogos e o aviso do mestre. */
