@@ -1,0 +1,36 @@
+/**
+ * QUEM TEM PÉ NO CHÃO (22/12/2026, item 1): só a peça que pousa no chão escurece o chão em volta. Pura.
+ *
+ * Fica de fora: a que é o próprio chão (o tapete não sobe: a sombra dos outros é que cai nele), a que está em cima de
+ * outra (o prato pousa na mesa), a pendurada na parede ou no teto, o fogo solto e o que o mestre pôs com altura 0.
+ */
+import { ehMovelDoChao, ficaEmCima } from '../../lib/mobilia'
+import type { Prop, TipoMobilia } from '../../types/map'
+
+/** Pendurados na parede ou no teto, esticados de ponta a ponta ou só luz: nada deles encosta no chão. */
+const SEM_PE: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
+  // Na parede.
+  'tochaDeParede', 'arandelaDeCristal', 'tapecariaDeParede', 'cartazDeProcurado', 'pintura', 'alvoDeDardos', 'grilhoesDeParede', 'quadroDeChaves',
+  'alavancaDeParede', 'painelDeAlavancas', 'painelDeValvulas', 'quadroDeDisjuntores', 'manivelaDeValvula', 'toalheiro', 'portaPapel', 'placaDeLoja',
+  'mostradorDeRelogio', 'relogioEmblema', 'espelhoDeParede', 'cabideDeParede', 'chapeuECapaNoPrego', 'prateleiraDePratos', 'prateleiraDePotes',
+  'prateleiraDeFrascos', 'prateleiraDeToalhas', 'nichoDeCopos', 'painelDeCarpinteiro', 'painelDeFerreiro', 'barraDePanelas', 'aroDeCaca',
+  'caracolTelefone', 'caracolTelefoneCamera', 'caracolTelefoneDourado', 'escadaDeMarinheiro', 'panoplia', 'teiaDeAranha', 'timao',
+  // No teto ou esticados no ar.
+  'cestoDoTeto', 'lustreDeVelas', 'correntePendurada', 'corrente', 'laminaPendular', 'guinchoDeCorrente', 'ganchoComCarne', 'gaiolaSuspensa',
+  'suporteDeBarrasDoTeto', 'eixoDeTransmissao', 'globoDeLuzRubra', 'varalDeBandeirinhas', 'varalDeLanternas', 'dosselDoSenhor',
+  // Só luz, ou fundo pintado.
+  'fogo', 'muroDeFogo', 'canhaoColossalDeFrente',
+])
+
+/** Moram no chão dos objetos e mesmo assim sobem dele: o palco, o estrado, os montes. */
+const CHAO_QUE_SOBE: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
+  'palcoDeBardo', 'ringueDeLuta', 'arquibancadaDeTorneio', 'plataformaDeRitual', 'estradoDeDossel', 'estradoDeDosselGrande', 'deckDeMadeira',
+  'lajeTumular', 'lajeTumularAcesa', 'tanqueComBorda', 'monteDeOuro', 'monteDeMoedasDeOuro', 'monteDeDiamantes', 'monteDeJoias',
+])
+
+/** O móvel pousa no chão, e o pé dele escurece em volta? */
+export function temPeNoChao(prop: Pick<Prop, 'mobilia' | 'emCima' | 'alturaDaSombra'>): boolean {
+  if (prop.mobilia === undefined || prop.alturaDaSombra === 0) return false
+  if (ehMovelDoChao(prop.mobilia)) return CHAO_QUE_SOBE.has(prop.mobilia)
+  return !SEM_PE.has(prop.mobilia) && !ficaEmCima(prop)
+}
