@@ -151,7 +151,9 @@ const MIUDA: Gramado = {
   ],
 }
 
-export const textura = formaDoCampo('grama-com-folhagem', 'Com folhas', folhagem(CLARA), { tom: [9, 1, -12], luz: 0.012, moita: [-9, -8, -3], broto: [6, 5, 1], meio: rgb('#87c577'), ralo: 0.1 })
-export const mata = formaDoCampo('grama-com-folhagem-mata', 'Com folhas, na mata', folhagem(DE_MATA), { tom: [7, 1, -6], luz: 0.014, moita: [-8, -8, -2], broto: [6, 5, 1], meio: rgb('#5a9056'), ralo: 0.12 })
-export const miuda = formaDoCampo('grama-com-folhagem-miuda', 'Com folhas miúdas', folhagem(MIUDA), { tom: [9, 1, -11], luz: 0.012, moita: [-10, -9, -3], broto: [6, 5, 1], meio: rgb('#80bf70'), ralo: 0.55 })
-export const noite = formaDoCampo('grama-com-folhagem-noite', 'Com folhas, à noite', folhagem(DE_NOITE), { tom: [2, 5, -4], luz: 0.014, moita: [-5, -9, -6], broto: [4, 7, 5], meio: rgb('#33686c'), ralo: 0.12 })
+const CARTAO = { grupo: 'grama-com-folhagem', nome: 'Grama com folhas' }
+
+export const textura = formaDoCampo(CARTAO, 'grama-com-folhagem', 'Clara', folhagem(CLARA), { tom: [9, 1, -12], luz: 0.012, moita: [-9, -8, -3], broto: [6, 5, 1], meio: rgb('#87c577'), ralo: 0.1 })
+export const mata = formaDoCampo(CARTAO, 'grama-com-folhagem-mata', 'Na mata', folhagem(DE_MATA), { tom: [7, 1, -6], luz: 0.014, moita: [-8, -8, -2], broto: [6, 5, 1], meio: rgb('#5a9056'), ralo: 0.12 })
+export const miuda = formaDoCampo(CARTAO, 'grama-com-folhagem-miuda', 'Miúda', folhagem(MIUDA), { tom: [9, 1, -11], luz: 0.012, moita: [-10, -9, -3], broto: [6, 5, 1], meio: rgb('#80bf70'), ralo: 0.55 })
+export const noite = formaDoCampo(CARTAO, 'grama-com-folhagem-noite', 'À noite', folhagem(DE_NOITE), { tom: [2, 5, -4], luz: 0.014, moita: [-5, -9, -6], broto: [4, 7, 5], meio: rgb('#33686c'), ralo: 0.12 })

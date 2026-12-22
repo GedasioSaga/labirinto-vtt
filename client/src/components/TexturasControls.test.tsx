@@ -68,7 +68,7 @@ describe('TexturasControls', () => {
     const cartoes = agruparPorForma(listarTexturas()).map((grupo) => grupo.nome)
     expect(opcoes.map((b) => b.textContent)).toEqual(cartoes)
     // Os de antes seguem na ordem: o Cascalho depois da Terra (12/11), os de 14/11 e o lote das referências (ae53649d).
-    expect(cartoes.slice(0, 3)).toEqual(['Areia', 'Duna', 'Campo'])
+    expect(cartoes.slice(0, 4)).toEqual(['Areia', 'Duna', 'Areia com ondinhas', 'Campo'])
     const ordem = ['Terra', 'Cascalho', 'Lajotas de pedra', 'Pisos de madeira', 'Pisos de pedra', 'Base militar', 'Pisos de cerâmica', 'Linóleo verde', 'Rua de tijolos']
     expect(ordem.map((nome) => cartoes.indexOf(nome)).every((indice, i, todos) => indice >= 0 && (i === 0 || indice > todos[i - 1]))).toBe(true)
     expect(opcoes.filter((b) => b.getAttribute('aria-checked') === 'true').map((b) => b.textContent)).toEqual(['Floresta'])

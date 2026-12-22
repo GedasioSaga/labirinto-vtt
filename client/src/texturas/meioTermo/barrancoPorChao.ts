@@ -181,9 +181,25 @@ export const MATERIAL_DO_CHAO: Readonly<Record<string, MaterialDoBarranco>> = {
   'lajeado-poligonal': 'pedra',
   areia: 'areia',
   duna: 'areia',
+  // A arte nova (22/12/2026, item 16): a areia com ondinhas é areia; a grama de lâminas e a com folhas, grama verde. O
+  // capim de outono e a grama gasta ficam Terra, como o Campo amarelo e o morto.
+  'areia-com-ondas': 'areia',
+  'areia-com-ondas-em-pe': 'areia',
+  'areia-com-ondas-molhada': 'areia',
+  'areia-com-ondas-deserto': 'areia',
+  'areia-com-ondas-laranja': 'areia',
   neve: 'neve',
   grama: 'grama',
   'grama-escura': 'grama',
+  'grama-de-laminas': 'grama',
+  'grama-de-laminas-curta': 'grama',
+  'grama-de-laminas-alta': 'grama',
+  'grama-de-laminas-mata': 'grama',
+  'grama-de-laminas-noite': 'grama',
+  'grama-com-folhagem': 'grama',
+  'grama-com-folhagem-miuda': 'grama',
+  'grama-com-folhagem-mata': 'grama',
+  'grama-com-folhagem-noite': 'grama',
   terra: 'terra',
 }
 

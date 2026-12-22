@@ -1,5 +1,5 @@
 import { texturaDoCatalogo } from './catalogo'
-import { pixelsDoLadrilho } from './ladrilhos'
+import { parteDoLadrilho, pixelsDoLadrilho } from './ladrilhos'
 import type { PedidoDeLadrilho, RespostaDoLadrilho } from './ladrilhosNoWorker'
 
 /**
@@ -25,7 +25,7 @@ function ehRegistro(valor: unknown): valor is Record<string, unknown> {
 
 function ehPedido(valor: unknown): valor is PedidoDeLadrilho {
   if (!ehRegistro(valor)) return false
-  const { pedido, id, lado, amostras } = valor
+  const { pedido, id, lado, amostras, parte } = valor
   return (
     typeof pedido === 'number' &&
     Number.isSafeInteger(pedido) &&
@@ -37,7 +37,10 @@ function ehPedido(valor: unknown): valor is PedidoDeLadrilho {
     typeof amostras === 'number' &&
     Number.isSafeInteger(amostras) &&
     amostras >= 1 &&
-    amostras <= 4
+    amostras <= 4 &&
+    typeof parte === 'number' &&
+    parte > 0 &&
+    parte <= 1
   )
 }
 
@@ -51,7 +54,7 @@ self.addEventListener('message', (evento) => {
   }
   let pixels: Uint8ClampedArray
   try {
-    pixels = pixelsDoLadrilho(textura.cor, pedido.lado, pedido.amostras)
+    pixels = pixelsDoLadrilho(parteDoLadrilho(textura.cor, pedido.parte), pedido.lado, pedido.amostras)
   } catch {
     responder({ tipo: 'erro', pedido: pedido.pedido })
     return

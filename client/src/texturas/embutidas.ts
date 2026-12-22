@@ -7,6 +7,7 @@ import { texturaBasaltoHexagonal } from './chaos/basaltoHexagonal'
 import { texturaBolinhasPretas } from './chaos/bolinhas'
 import { texturaChapaDePouso } from './chaos/chapaDePouso'
 import { texturaConcreto } from './chaos/concreto'
+import { AREIAS_DA_ARTE_NOVA, FOLHICOS_DA_ARTE_NOVA, GRAMAS_DA_ARTE_NOVA, TERRAS_DA_ARTE_NOVA } from './chaos/daArteNova'
 import { texturaEscamasCinza } from './chaos/escamas'
 import { texturaEstrelinhas } from './chaos/estrelinhas'
 import { texturaLajeDeTemplo } from './chaos/lajeDeTemplo'
@@ -1438,6 +1439,8 @@ function calcamento(u: number, v: number): number {
 export const TEXTURAS_EMBUTIDAS: readonly DefinicaoDeTextura[] = [
   { id: 'areia', nome: 'Areia', escala: 36, cor: areia },
   { id: 'duna', nome: 'Duna', escala: 64, cor: duna },
+  // A arte nova (22/12/2026, item 16): os cartões entram logo depois do parente de antes.
+  ...AREIAS_DA_ARTE_NOVA,
   // As formas de um grupo ficam juntas, a primeira é a que o cartão escolhe na primeira vez.
   { id: 'grama', nome: 'Campo', escala: 30, forma: { grupo: 'grama', nome: 'Verde' }, cor: gramaNoTom(CAMPO_VERDE), vida: vidaDoCampo(CAMPO_VERDE) },
   { id: 'grama-amarela', nome: 'Campo', escala: 30, forma: { grupo: 'grama', nome: 'Amarelo' }, cor: gramaNoTom(CAMPO_AMARELO), vida: vidaDoCampo(CAMPO_AMARELO) },
@@ -1445,14 +1448,17 @@ export const TEXTURAS_EMBUTIDAS: readonly DefinicaoDeTextura[] = [
   { id: 'grama-morta', nome: 'Campo', escala: CAMPO_MORTO_ESCALA, lado: LADO_MAIOR, forma: { grupo: 'grama', nome: 'Morto' }, cor: campoMorto },
   // A Escura (lote das referências, 15/11/2026: "grama escura"): o capim da Verde num verde fundo, no fim do cartão.
   { id: 'grama-escura', nome: 'Campo', escala: 30, forma: { grupo: 'grama', nome: 'Escura' }, cor: gramaNoTom(CAMPO_ESCURO), vida: vidaDoCampo(CAMPO_ESCURO) },
+  ...GRAMAS_DA_ARTE_NOVA,
   { id: 'floresta', nome: 'Floresta', escala: 40, cor: (u, v) => copas(u, v, FLORESTA) },
   { id: 'bosque', nome: 'Bosque', escala: BOSQUE_ESCALA, lado: LADO_GRANDE, cor: bosque },
   { id: 'pinheiros', nome: 'Pinheiros', escala: 36, cor: (u, v) => copas(u, v, PINHEIROS) },
   { id: 'chao-de-floresta', nome: 'Chão de floresta', escala: CHAO_ESCALA, lado: LADO_GRANDE, cor: chaoDaFloresta },
+  ...FOLHICOS_DA_ARTE_NOVA,
   { id: 'pantano', nome: 'Pântano', escala: PANTANO_ESCALA, lado: LADO_GRANDE, cor: pantano },
   { id: 'terra', nome: 'Terra', escala: TERRA_ESCALA, lado: LADO_GRANDE, cor: terra },
   // A leva de 24/11/2026 (docs/design/objetos-24-11/LISTA.md). A terra rachada, solta, ao lado da Terra.
   { id: 'terra-rachada', nome: 'Terra rachada', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, cor: texturaTerraRachada },
+  ...TERRAS_DA_ARTE_NOVA,
   // Cascalho (pedido CHÃO E CAMINHO de 12/11/2026, `cascalho.ts`): medido em casas, a pedrinha tem o tamanho certo contra a casa.
   // Ladrilho de 1024 (256 px por casa): no de 512 a pedrinha miúda ficava com 3 px de raio e virava listra fina.
   { id: 'cascalho', nome: 'Cascalho', escala: 64, casas: CASCALHO_CASAS, lado: LADO_MAIOR, cor: cascalho },

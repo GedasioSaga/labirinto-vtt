@@ -30,7 +30,8 @@ export const AJUSTE_DO_CHAO_MOLHADO = {
   /** De quanto em quanto tempo o chão secando (sem chuva caindo) pede um quadro. */
   quadroSecandoMs: 250,
   /** Os materiais e as texturas em que a chuva forte abre poça (a rua, a trilha, o pátio do protótipo). Grama, areia e tábua não. */
-  texturasComPoca: ['calcamento', 'terra', 'cascalho'] as readonly string[],
+  // A terra batida da arte nova (22/12/2026) empoça como a Terra; a fria, de inverno, fica de fora.
+  texturasComPoca: ['calcamento', 'terra', 'cascalho', 'terra-batida', 'terra-batida-lisa', 'terra-batida-ocre', 'terra-batida-escura'] as readonly string[],
   /** Texels da máscara das poças por casa e o teto do lado. */
   texelsDaPocaPorCasa: 2,
   ladoMaximoDaPoca: 1024,

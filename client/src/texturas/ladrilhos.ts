@@ -51,6 +51,11 @@ function pintarLinhas(cor: CorDaTextura, lado: number, amostras: number, dados: 
 }
 
 /** O ladrilho inteiro de uma vez (teste e miniatura). */
+/** A cor que mostra só o canto de `parte` (0 a 1) do ladrilho: a miniatura do painel, para a folha e a poça terem tamanho de ler. */
+export function parteDoLadrilho(cor: CorDaTextura, parte: number): CorDaTextura {
+  return parte === 1 ? cor : (u, v) => cor(u * parte, v * parte)
+}
+
 export function pixelsDoLadrilho(cor: CorDaTextura, lado: number, amostras = 1): Uint8ClampedArray {
   const dados = new Uint8ClampedArray(lado * lado * 4)
   pintarLinhas(cor, lado, amostras, dados, 0, lado)

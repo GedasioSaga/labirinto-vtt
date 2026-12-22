@@ -17,7 +17,8 @@ import { escolherImagemDeTextura, ladrilhoDaImagem, nomeDoArquivo } from '../lib
 import { ImagePickerUnavailableError } from '../lib/imageImport'
 import { agruparPorForma, assinarTexturas, listarTexturas, type GrupoDeFormas, type TexturaDoCatalogo } from '../texturas/catalogo'
 import { theme } from '../theme'
-import { FATIA_DO_LADRILHO_MS, LADO_DA_MINIATURA, pixelsEmFatias } from '../texturas/ladrilhos'
+import { FATIA_DO_LADRILHO_MS, LADO_DA_MINIATURA, parteDoLadrilho, pixelsEmFatias } from '../texturas/ladrilhos'
+import { ladrilhoNoWorker } from '../texturas/ladrilhosNoWorker'
 import { mapaDoPiso } from '../lib/pisos'
 import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'
@@ -33,7 +34,7 @@ const MODOS: Array<{ modo: ModoDaTextura; rotulo: string; dica: string }> = [
 ]
 
 // ---------------------------------------------------------------------------
-// Miniaturas: geradas uma por vez, cada uma em fatias, e guardadas.
+// Miniaturas: geradas uma por vez, fora da página quando dá (senão em fatias), e guardadas.
 
 const miniaturas = new Map<string, Uint8ClampedArray>()
 let filaDeMiniaturas: Promise<void> = Promise.resolve()
@@ -50,9 +51,8 @@ const ESCALA_DA_MINIATURA = 64
 /** As de chão de masmorra (medidas em casas) mostram duas casas: a tábua e a lajota com o tamanho de ler. */
 const CASAS_DA_MINIATURA = 2
 
-function corDaMiniatura(textura: TexturaDoCatalogo): TexturaDoCatalogo['cor'] {
-  const parte = Math.min(1, textura.casas !== undefined ? CASAS_DA_MINIATURA / textura.casas : ESCALA_DA_MINIATURA / textura.escala)
-  return parte === 1 ? textura.cor : (u, v) => textura.cor(u * parte, v * parte)
+function parteDaMiniatura(textura: TexturaDoCatalogo): number {
+  return Math.min(1, textura.casas !== undefined ? CASAS_DA_MINIATURA / textura.casas : ESCALA_DA_MINIATURA / textura.escala)
 }
 
 function miniaturaDe(textura: TexturaDoCatalogo): Promise<Uint8ClampedArray | null> {
@@ -61,10 +61,14 @@ function miniaturaDe(textura: TexturaDoCatalogo): Promise<Uint8ClampedArray | nu
   if (pronta !== undefined) return Promise.resolve(pronta)
   // Uma por vez e em fatias de poucos ms: a miniatura da Serra inteira custava
   // ~170 ms numa tarefa só, e abrir o painel somava ~750 ms de travadas.
+  // No worker (22/12/2026) porque as gramas de lâminas e os chãos de terra
+  // preparam o ladrilho inteiro na 1ª cor, 100 a 265 ms que fatia nenhuma divide.
   const vez = filaDeMiniaturas.then(async () => {
     const ja = miniaturas.get(chave)
     if (ja !== undefined) return ja
-    const dados = await pixelsEmFatias(corDaMiniatura(textura), LADO_DA_MINIATURA, () => false, FATIA_DO_LADRILHO_MS, AMOSTRAS_DA_MINIATURA)
+    const parte = parteDaMiniatura(textura)
+    const fora = () => ladrilhoNoWorker(textura.id, LADO_DA_MINIATURA, AMOSTRAS_DA_MINIATURA, parte)
+    const dados = await pixelsEmFatias(parteDoLadrilho(textura.cor, parte), LADO_DA_MINIATURA, () => false, FATIA_DO_LADRILHO_MS, AMOSTRAS_DA_MINIATURA, fora)
     // Cor de um pacote que lança: sem miniatura (o quadro fica vazio), e a fila segue.
     if (dados !== null) miniaturas.set(chave, dados)
     return dados

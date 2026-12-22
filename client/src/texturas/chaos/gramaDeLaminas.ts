@@ -66,9 +66,11 @@ const ALTA: Capim = {
 
 const capim = (c: Capim): CorDoChao => chaoDeCapim(c.plantio, c.acabamento, vaoLiso(c.fundo, c.acabamento.sombra))
 
+const CARTAO = { grupo: 'grama-de-laminas', nome: 'Grama de lâminas' }
+
 // A vida é a mesma receita da do Campo: o tom, a moita e o broto mudam pelo lugar no mapa, e nunca se repetem.
-export const textura = formaDoCampo('grama-de-laminas', 'De lâminas', capim(DE_DIA), { tom: [9, 0, -13], luz: 0.012, moita: [-12, -10, -2], broto: [7, 6, 1], meio: rgb('#7bbd68'), ralo: 0.55 })
-export const mata = formaDoCampo('grama-de-laminas-mata', 'De lâminas, na mata', capim(DE_MATA), { tom: [7, 1, -6], luz: 0.014, moita: [-9, -9, -2], broto: [8, 7, 1], meio: rgb('#53864f'), ralo: 0.6 })
-export const noite = formaDoCampo('grama-de-laminas-noite', 'De lâminas, à noite', capim(DE_NOITE), { tom: [2, 5, -4], luz: 0.014, moita: [-5, -9, -6], broto: [4, 8, 6], meio: rgb('#35696b'), ralo: 0.6 })
-export const curta = formaDoCampo('grama-de-laminas-curta', 'De lâminas curtas', capim(CURTA), { tom: [9, 0, -12], luz: 0.012, moita: [-11, -9, -2], broto: [7, 6, 1], meio: rgb('#7fc067'), ralo: 0.6 })
-export const alta = formaDoCampo('grama-de-laminas-alta', 'De lâminas altas', capim(ALTA), { tom: [10, 1, -11], luz: 0.014, moita: [-12, -11, -3], broto: [9, 7, 0], meio: rgb('#74b25f'), ralo: 0.55 })
+export const textura = formaDoCampo(CARTAO, 'grama-de-laminas', 'De dia', capim(DE_DIA), { tom: [9, 0, -13], luz: 0.012, moita: [-12, -10, -2], broto: [7, 6, 1], meio: rgb('#7bbd68'), ralo: 0.55 })
+export const mata = formaDoCampo(CARTAO, 'grama-de-laminas-mata', 'Na mata', capim(DE_MATA), { tom: [7, 1, -6], luz: 0.014, moita: [-9, -9, -2], broto: [8, 7, 1], meio: rgb('#53864f'), ralo: 0.6 })
+export const noite = formaDoCampo(CARTAO, 'grama-de-laminas-noite', 'À noite', capim(DE_NOITE), { tom: [2, 5, -4], luz: 0.014, moita: [-5, -9, -6], broto: [4, 8, 6], meio: rgb('#35696b'), ralo: 0.6 })
+export const curta = formaDoCampo(CARTAO, 'grama-de-laminas-curta', 'Curta', capim(CURTA), { tom: [9, 0, -12], luz: 0.012, moita: [-11, -9, -2], broto: [7, 6, 1], meio: rgb('#7fc067'), ralo: 0.6 })
+export const alta = formaDoCampo(CARTAO, 'grama-de-laminas-alta', 'Alta', capim(ALTA), { tom: [10, 1, -11], luz: 0.014, moita: [-12, -11, -3], broto: [9, 7, 0], meio: rgb('#74b25f'), ralo: 0.55 })

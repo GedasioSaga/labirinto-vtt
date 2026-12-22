@@ -7,8 +7,8 @@
  * As ilhas laranja e oliva não moram no ladrilho, que as repetia em fila a cada 8 casas: são a `moita` e o `broto` da vida
  * do chão, que mudam pelo lugar no mapa.
  */
-import { empacotar, fbm, hash, lerp, misturar, passoSuave, rgb, valor } from '../ruido'
-import { CASAS, chaoDeCapim, corDaTerra, formaDoCampo, PLANTIO_COMUM, TEXEL, tons, vaoLiso, type Acabamento, type Cisco, type CorDoChao, type Plantio, type Terra, type TonsDaLamina, type Tufo, type Vao } from './_gramasECapins'
+import { fbm, passoSuave, rgb } from '../ruido'
+import { chaoDeCapim, corDaTerra, formaDoCampo, PLANTIO_COMUM, TEXEL, tons, vaoLiso, type Acabamento, type Cisco, type CorDoChao, type Plantio, type Terra, type TonsDaLamina, type Tufo, type Vao } from './_gramasECapins'
 
 interface Palha {
   readonly plantio: Plantio
@@ -79,112 +79,8 @@ const SECO: Palha = {
 
 const palha = (c: Palha): CorDoChao => chaoDeCapim(c.plantio, c.acabamento, c.vao, c.miudos)
 
-/**
- * Em aguadas, sem lâmina marcada: tinta rala em poças largas de beira macia e, por cima, a marca do pincel no rumo do
- * vento, que só aparece em alguns lugares. Com o pincel marcado por toda parte, de longe o chão virava listra; com a poça
- * de beira dura, camuflagem; e correndo pelas curvas de nível do ruído, ágata.
- */
-const TINTA = { rala: rgb('#cfb871'), cheia: rgb('#bba158'), quente: rgb('#c6a05e'), clara: rgb('#dac687'), escura: rgb('#b0954f') }
-const SEMENTE_DA_TINTA = 8941
-/** Quantos passos o fiapo anda para cada lado do ponto, e o tamanho do passo, no ladrilho. */
-const PASSOS = 5
-const PASSO = 0.085 / CASAS
-/** Fiapos e riscos de cerda por lado do ladrilho. */
-const FIAPOS = 54
-const CERDAS = 170
-/** Pontos por lado da tabela do vento (potência de 2: o índice dá a volta no `&`). */
-const MALHA = 256
-/** Quanto o vento balança, em radianos por unidade do ruído, em volta do rumo principal. */
-const BALANCO = 3.4
-const RUMO_DO_VENTO = 0.5
+const CARTAO = { grupo: 'capim-de-outono', nome: 'Capim de outono' }
 
-/** O passo do fiapo (x, y) em cada ponto da malha. */
-function malhaDoVento(): Float64Array {
-  const passo = new Float64Array(MALHA * MALHA * 2)
-  for (let k = 0; k < MALHA * MALHA; k += 1) {
-    const rumo = RUMO_DO_VENTO + BALANCO * fbm((k % MALHA) / MALHA, Math.floor(k / MALHA) / MALHA, 3, 2, SEMENTE_DA_TINTA)
-    passo[k * 2] = Math.cos(rumo) * PASSO
-    passo[k * 2 + 1] = Math.sin(rumo) * PASSO
-  }
-  return passo
-}
-
-/** O ruído do pincel já sorteado, com uma fileira a mais em cada borda para o vizinho não precisar dar a volta. */
-interface Riscos {
-  readonly lado: number
-  readonly cantos: Float64Array
-}
-
-/** Cada texel lê o ruído do pincel vinte vezes: com os cantos numa tabela, o ladrilho gasta quase um terço a menos de CPU. */
-function sortearRiscos(lado: number, semente: number): Riscos {
-  const fila = lado + 1
-  return { lado, cantos: Float64Array.from({ length: fila * fila }, (_, k) => hash((k % fila) % lado, Math.floor(k / fila) % lado, semente)) }
-}
-
-/** O mesmo que `valor(u * lado, v * lado, lado, semente)`, lido da tabela. */
-function riscoEm({ lado, cantos }: Riscos, u: number, v: number): number {
-  const x = u * lado
-  const y = v * lado
-  const x0 = Math.floor(x)
-  const y0 = Math.floor(y)
-  const fx = x - x0
-  const fy = y - y0
-  // A mesma curva quíntica do `valor`: com outra, o desenho muda.
-  const sx = fx * fx * fx * (fx * (fx * 6 - 15) + 10)
-  const sy = fy * fy * fy * (fy * (fy * 6 - 15) + 10)
-  const i = (y0 - Math.floor(y0 / lado) * lado) * (lado + 1) + x0 - Math.floor(x0 / lado) * lado
-  const j = i + lado + 1
-  return lerp(lerp(cantos[i], cantos[i + 1], sx), lerp(cantos[j], cantos[j + 1], sx), sy)
-}
-
-/** O que o pincel precisa para pintar um ponto. */
-interface Pincel {
-  readonly vento: Float64Array
-  readonly fiapos: Riscos
-  readonly cerdas: Riscos
-}
-
-/** A marca do pincel no ponto, em volta de 0: o fiapo e o risco das cerdas. */
-const PINCEL = new Float64Array(2)
-
-/** Deixa em `PINCEL` a média de cada ruído ao longo do vento que passa pelo ponto. */
-function pincelar({ vento, fiapos, cerdas }: Pincel, u: number, v: number): void {
-  let fiapo = 0
-  let cerda = 0
-  for (const sentido of [1, -1]) {
-    let x = u
-    let y = v
-    for (let k = 0; k < PASSOS; k += 1) {
-      fiapo += riscoEm(fiapos, x, y)
-      cerda += riscoEm(cerdas, x, y)
-      const i = ((Math.floor(y * MALHA) & (MALHA - 1)) * MALHA + (Math.floor(x * MALHA) & (MALHA - 1))) * 2
-      x += vento[i] * sentido
-      y += vento[i + 1] * sentido
-    }
-  }
-  PINCEL[0] = fiapo / (PASSOS * 2) - 0.5
-  PINCEL[1] = cerda / (PASSOS * 2) - 0.5
-}
-
-function aguadas(): CorDoChao {
-  let pincel: Pincel | null = null
-  const s = SEMENTE_DA_TINTA
-  return (u, v) => {
-    pincel ??= { vento: malhaDoVento(), fiapos: sortearRiscos(FIAPOS, s + 1), cerdas: sortearRiscos(CERDAS, s + 6) }
-    pincelar(pincel, u, v)
-    const fio = PINCEL[0]
-    // O fiapo entra um pouco na conta da poça: a beira dela se desfaz no rumo do vento.
-    let c = misturar(TINTA.cheia, TINTA.rala, passoSuave(-0.24, 0.24, fbm(u, v, 7, 3, s + 2) + fio * 0.7))
-    c = misturar(c, TINTA.quente, 0.55 * passoSuave(0.02, 0.4, fbm(u, v, 8, 2, s + 3) + fio * 0.5))
-    const marca = 0.15 + 0.5 * passoSuave(-0.1, 0.3, fbm(u, v, 6, 2, s + 4))
-    c = misturar(c, TINTA.clara, marca * passoSuave(0.03, 0.13, fio))
-    c = misturar(c, TINTA.escura, marca * 0.7 * passoSuave(-0.03, -0.13, fio))
-    const f = 1 + PINCEL[1] * 0.2 + (valor(u * 512, v * 512, 512, s + 5) - 0.5) * 0.014
-    return empacotar([c[0] * f, c[1] * f, c[2] * f])
-  }
-}
-
-export const textura = formaDoCampo('capim-de-outono', 'De outono', palha(DOURADO), { tom: [6, 2, -6], luz: 0.014, moita: [1, -18, -17], broto: [-11, -1, -9], meio: rgb('#c5ab61'), ralo: 0.55 })
-export const ferrugem = formaDoCampo('capim-de-outono-ferrugem', 'De outono, ferrugem', palha(FERRUGEM), { tom: [5, 5, 1], luz: 0.014, moita: [-13, -15, -6], broto: [6, 13, 5], meio: rgb('#b47c52'), ralo: 0.5 })
-export const seco = formaDoCampo('capim-de-outono-seco', 'De outono, seco', palha(SECO), { tom: [5, 2, -5], luz: 0.014, moita: [3, 3, 0], broto: [-4, -6, -5], meio: rgb('#a78e66'), ralo: 0.55 })
-export const aguado = formaDoCampo('capim-de-outono-aguado', 'De outono, em aguadas', aguadas(), { tom: [6, 2, -6], luz: 0.014, moita: [1, -17, -16], broto: [-10, 0, -9], meio: rgb('#c5ac64'), ralo: 0.3 })
+export const textura = formaDoCampo(CARTAO, 'capim-de-outono', 'Dourado', palha(DOURADO), { tom: [6, 2, -6], luz: 0.014, moita: [1, -18, -17], broto: [-11, -1, -9], meio: rgb('#c5ab61'), ralo: 0.55 })
+export const ferrugem = formaDoCampo(CARTAO, 'capim-de-outono-ferrugem', 'Ferrugem', palha(FERRUGEM), { tom: [5, 5, 1], luz: 0.014, moita: [-13, -15, -6], broto: [6, 13, 5], meio: rgb('#b47c52'), ralo: 0.5 })
+export const seco = formaDoCampo(CARTAO, 'capim-de-outono-seco', 'Seco', palha(SECO), { tom: [5, 2, -5], luz: 0.014, moita: [3, 3, 0], broto: [-4, -6, -5], meio: rgb('#a78e66'), ralo: 0.55 })

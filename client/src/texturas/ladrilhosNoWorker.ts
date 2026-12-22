@@ -20,6 +20,8 @@ export interface PedidoDeLadrilho {
   readonly id: string
   readonly lado: number
   readonly amostras: number
+  /** Quanto do ladrilho a imagem mostra, de 0 a 1 (`parteDoLadrilho`). O mapa pede 1; a miniatura do painel, menos. */
+  readonly parte: number
 }
 
 /** O que o worker manda de volta: o aviso de que abriu, ou a resposta de um pedido. */
@@ -132,7 +134,7 @@ function canalAberto(): CanalDosLadrilhos | null {
  * não deu (textura de pacote, sem worker, worker quebrado): quem pediu pinta
  * em fatias na thread da página.
  */
-export function ladrilhoNoWorker(id: string, lado: number, amostras = 1): Promise<Uint8ClampedArray | null> {
+export function ladrilhoNoWorker(id: string, lado: number, amostras = 1, parte = 1): Promise<Uint8ClampedArray | null> {
   if (texturaDoCatalogo(id)?.origem !== 'embutida') return Promise.resolve(null)
   const aberto = canalAberto()
   if (aberto === null) return Promise.resolve(null)
@@ -141,7 +143,7 @@ export function ladrilhoNoWorker(id: string, lado: number, amostras = 1): Promis
   return new Promise((resolver) => {
     esperando.set(pedido, { bytes: lado * lado * 4, resolver })
     try {
-      aberto.postMessage({ pedido, id, lado, amostras })
+      aberto.postMessage({ pedido, id, lado, amostras, parte })
     } catch {
       esperando.delete(pedido)
       resolver(null)

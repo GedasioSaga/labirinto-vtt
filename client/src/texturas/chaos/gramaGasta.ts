@@ -138,7 +138,9 @@ const TERRA: Gasto = {
   tamanho: 0.85,
 }
 
-export const textura = formaDoCampo('grama-gasta', 'Gasta', gasta(CLARA), { tom: [6, 2, -5], luz: 0.014, moita: [-6, -1, -6], broto: [3, -2, 0], meio: rgb('#968a6d'), ralo: 0.52 })
-export const umida = formaDoCampo('grama-gasta-umida', 'Gasta e úmida', gasta(UMIDA), { tom: [4, 2, -4], luz: 0.014, moita: [-6, 0, -4], broto: [3, -2, 0], meio: rgb('#685d49'), ralo: 0.52 })
-export const cinza = formaDoCampo('grama-gasta-cinza', 'Gasta e cinza', gasta(CINZA), { tom: [4, 2, -3], luz: 0.014, moita: [-4, -1, -4], broto: [2, -1, -1], meio: rgb('#878478'), ralo: 0.52 })
-export const terra = formaDoCampo('grama-gasta-terra', 'Gasta, quase terra', gasta(TERRA), { tom: [5, 1, -5], luz: 0.015, moita: [-6, -3, -5], broto: [5, 3, 2], meio: rgb('#9a8362'), ralo: 0.5 })
+const CARTAO = { grupo: 'grama-gasta', nome: 'Grama gasta' }
+
+export const textura = formaDoCampo(CARTAO, 'grama-gasta', 'Clara', gasta(CLARA), { tom: [6, 2, -5], luz: 0.014, moita: [-6, -1, -6], broto: [3, -2, 0], meio: rgb('#968a6d'), ralo: 0.52 })
+export const umida = formaDoCampo(CARTAO, 'grama-gasta-umida', 'Úmida', gasta(UMIDA), { tom: [4, 2, -4], luz: 0.014, moita: [-6, 0, -4], broto: [3, -2, 0], meio: rgb('#685d49'), ralo: 0.52 })
+export const cinza = formaDoCampo(CARTAO, 'grama-gasta-cinza', 'Cinza', gasta(CINZA), { tom: [4, 2, -3], luz: 0.014, moita: [-4, -1, -4], broto: [2, -1, -1], meio: rgb('#878478'), ralo: 0.52 })
+export const terra = formaDoCampo(CARTAO, 'grama-gasta-terra', 'Quase terra', gasta(TERRA), { tom: [5, 1, -5], luz: 0.015, moita: [-6, -3, -5], broto: [5, 3, 2], meio: rgb('#9a8362'), ralo: 0.5 })

@@ -452,6 +452,12 @@ export function chaoDeCapim(plantio: Plantio, acabamento: Acabamento, vao: Vao, 
 }
 
 /** Como estas texturas entram no catálogo (`embutidas.ts`): formas do Campo, com 8 casas por ladrilho e sem torção. */
-export function formaDoCampo(id: string, nome: string, cor: CorDoChao, vida: VidaDoChao): DefinicaoDeTextura {
-  return { id, nome: 'Campo', escala: 64, casas: CASAS, lado: 1024, forma: { grupo: 'grama', nome }, cor, vida }
+export function formaDoCampo(cartao: CartaoDeGrama, id: string, nome: string, cor: CorDoChao, vida: VidaDoChao): DefinicaoDeTextura {
+  return { id, nome: cartao.nome, escala: 64, casas: CASAS, lado: 1024, forma: { grupo: cartao.grupo, nome }, cor, vida }
+}
+
+/** O cartão do painel: cada grama nova tem o seu (as dezesseis juntas no Campo enchiam a fileira de formas dele). */
+export interface CartaoDeGrama {
+  readonly grupo: string
+  readonly nome: string
 }
