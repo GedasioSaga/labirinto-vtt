@@ -1,5 +1,6 @@
 import { DIF, medalha, passou, pontosMaximos, pontosMaximosPorAcertos, tirosMaximos } from '../minigames/tiro/sim'
 import type { DificuldadeTiro, MedalhaTiro, MinigameTiro } from '../minigames/tiro/tipos'
+import { criarDespedidas, type Despedidas } from './despedidasDosMinijogos'
 import type {
   TiroConviteMessage,
   TiroDesfecho,
@@ -179,6 +180,16 @@ function numerosPossiveis(dif: DificuldadeTiro, n: { t: number; pontos: number; 
 export function criarTiroNoHost(ctx: ContextoDoTiro): TiroNoHost {
   /** Por pino: a sessão de agora (ou a última encerrada). */
   const sessoes = new Map<string, Tiro>()
+  /**
+   * Quem está fora do ar quando o mestre encerra volta com a barraca aberta na tela: na volta ouve que ela fechou.
+   * Por pino, como as sessões: quem gastou as tentativas numa barraca pode estar noutra, e o mestre fecha as duas.
+   */
+  const despedidas = new Map<string, Despedidas<TiroHostMessage>>()
+  const despedidasDoPino = (pinId: string): Despedidas<TiroHostMessage> => {
+    const doPino = despedidas.get(pinId) ?? criarDespedidas<TiroHostMessage>((playerId) => ctx.conexaoDe(playerId))
+    despedidas.set(pinId, doPino)
+    return doPino
+  }
 
   const para = (p: Participante, msg: TiroHostMessage): SaidaDoTiro[] => {
     const clientId = ctx.conexaoDe(p.playerId)
@@ -391,7 +402,10 @@ export function criarTiroNoHost(ctx: ContextoDoTiro): TiroNoHost {
       const avisados = s.participantes.filter((p) => p.status !== 'saiu')
       for (const p of s.participantes) if (p.status === 'atirando') fecharRodada(s, p, 'encerrado')
       // Quem está na barraca, ou já gastou as tentativas, fica sabendo: a tela fecha a barraca.
-      return avisados.flatMap((p) => para(p, msg))
+      return avisados.flatMap((p) => {
+        despedidasDoPino(pinId).guardar(p.playerId, msg)
+        return para(p, msg)
+      })
     },
 
     reabrir(conf) {
@@ -404,7 +418,8 @@ export function criarTiroNoHost(ctx: ContextoDoTiro): TiroNoHost {
     },
 
     entrou(playerId) {
-      return emCadaSessao(playerId, (s, p) => {
+      const fechadas = [...despedidas.values()].flatMap((doPino) => doPino.naVolta(playerId))
+      const abertas = emCadaSessao(playerId, (s, p) => {
         if (p.status === 'saiu') return []
         // No meio da rodada a aba nova perdeu o jogo: a tentativa foi gasta, e a barraca volta ao convite.
         if (p.status === 'atirando') {
@@ -413,6 +428,7 @@ export function criarTiroNoHost(ctx: ContextoDoTiro): TiroNoHost {
         }
         return boasVindas(s, p)
       })
+      return [...fechadas, ...abertas]
     },
 
     caiu(playerId) {

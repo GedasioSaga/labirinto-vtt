@@ -9,11 +9,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { conteudoVazio } from '../../lib/conteudoDoObjeto'
 import { buildPin, createEmptyMap } from '../../lib/mapFactory'
 import { minigamePadrao } from '../../lib/pins'
+import { MINIGAME_ALAVANCA_PADRAO } from '../../minigames/alavanca/tipos'
 import { MINIGAME_BOLHA_PADRAO } from '../../minigames/bolha/tipos'
 import { BolhaOverlay } from '../../minigames/bolha/tela/BolhaOverlay'
 import { MINIGAME_FOGO_PADRAO } from '../../minigames/fogo/tipos'
 import { FogoOverlay } from '../../minigames/fogo/tela/FogoOverlay'
 import { MINIGAME_PESCA_PADRAO } from '../../minigames/pesca/tipos'
+import { MINIGAME_TIRO_PADRAO } from '../../minigames/tiro/tipos'
 import type { MinigameDoPino } from '../../minigames/tipos'
 import type { HostWorld } from '../../net/hostSession'
 import { motorDeMentira } from '../../net/jogoDeMesa.fixture'
@@ -163,6 +165,66 @@ describe('a volta da queda: o que acabou no mestre chega à tela dela', () => {
     expect(m.s.fogo()?.participantes.map((p) => p.nome)).toEqual(['Bia'])
     if (como === 'caiu') ana.volta()
     expect(ana.estado().fogo?.encerrada).toBe(ouve)
+  })
+
+  it.each<{ como: string; tipo: 'encerrado' | 'subiu'; mestreViu: boolean; acaba(m: Mesa): void }>([
+    { como: 'o mestre encerrou', tipo: 'encerrado', mestreViu: true, acaba: (m) => m.entrega(m.s.encerrarAlavanca()) },
+    {
+      como: 'o tempo acabou, e o mestre nem viu a queda',
+      tipo: 'subiu',
+      mestreViu: false,
+      acaba: (m) => {
+        // Só o relógio anda: ela volta na primeira tentativa.
+        vi.setSystemTime(Date.now() + 60_000)
+        m.entrega(m.s.repassarAlavanca())
+      },
+    },
+  ])('alavanca em dupla: a rodada que acabou com ela fora chega acabada na volta, igual à da Bia ($como)', ({ tipo, mestreViu, acaba }) => {
+    const m = mesaComQueda(comPino({ ...MINIGAME_ALAVANCA_PADRAO }), AS_DUAS)
+    const [ana, bia] = [m.pagina('Ana'), m.pagina('Bia')]
+    m.entrega(m.s.convidarParaAlavanca(PINO, [m.idDe('Ana'), m.idDe('Bia')], m.mundo))
+    for (const pagina of [ana, bia]) expect(pagina.conexao.prontoAlavanca()).toBe(true)
+    m.escoa()
+    expect(ana.estado().alavanca?.comecar?.ordem).toHaveLength(2)
+    ana.cai({ mestreViu })
+    acaba(m)
+    expect(bia.estado().alavanca?.fim?.tipo).toBe(tipo)
+    ana.volta()
+    expect(ana.estado().alavanca?.fim).toEqual(bia.estado().alavanca?.fim)
+  })
+
+  it('alavanca: a rodada que começou com ela fora não a deixa no convite', () => {
+    const m = mesaComQueda(comPino({ ...MINIGAME_ALAVANCA_PADRAO }), AS_DUAS)
+    const [ana, bia] = [m.pagina('Ana'), m.pagina('Bia')]
+    m.entrega(m.s.convidarParaAlavanca(PINO, [m.idDe('Ana'), m.idDe('Bia')], m.mundo))
+    expect(ana.conexao.prontoAlavanca()).toBe(true)
+    m.escoa()
+    ana.cai()
+    expect(bia.conexao.prontoAlavanca()).toBe(true)
+    m.escoa()
+    expect(m.s.alavanca()?.ordem).toEqual([m.idDe('Bia')])
+    ana.volta()
+    expect(ana.estado().alavanca?.encerrada).toBe('fora')
+  })
+
+  it('tiro: as barracas que o mestre encerrou com ela fora chegam encerradas, qualquer que seja a última', () => {
+    const OUTRO = 'pino-jogo-2'
+    const barraca: MinigameDoPino = { ...MINIGAME_TIRO_PADRAO, entrada: 'pino', tentativas: 1, permitida: 'escolha' }
+    const m = mesaComQueda(salao({ pins: [pino(PINO, barraca), pino(OUTRO, barraca)] }), AS_DUAS)
+    const ana = m.pagina('Ana')
+    // Gasta a tentativa numa barraca e passa para a outra.
+    expect(ana.conexao.pedirTiro(OUTRO)).toBe(true)
+    m.escoa()
+    expect(ana.conexao.prontoTiro('normal')).toBe(true)
+    m.escoa()
+    expect(ana.conexao.fimTiro({ desfecho: 'desistiu', t: 0, pontos: 0, tiros: 0, acertos: 0, comboMax: 0, derrubados: 0, proibidos: 0, secos: 0, recargas: 0 })).toBe(true)
+    expect(ana.conexao.pedirTiro(PINO)).toBe(true)
+    m.escoa()
+    expect(ana.estado().tiro?.convite.pinId).toBe(PINO)
+    ana.cai()
+    for (const pinId of [PINO, OUTRO]) m.entrega(m.s.encerrarTiro(pinId))
+    ana.volta()
+    expect(ana.estado().tiro).toMatchObject({ convite: { pinId: PINO }, encerrada: 'mestre' })
   })
 })
 

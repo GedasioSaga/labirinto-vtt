@@ -2,6 +2,7 @@ import { CONTAGEM } from '../minigames/alavanca/som'
 import { criarPartida, DT, forcaMax, passo, regras, type Partida } from '../minigames/alavanca/sim'
 import { TEXTOS_DA_CENA } from '../minigames/alavanca/cenas'
 import { ALAVANCA_JOGADORES_MAX, type CenaAlavanca, type DificuldadeAlavanca, type MinigameAlavanca } from '../minigames/alavanca/tipos'
+import { criarDespedidas } from './despedidasDosMinijogos'
 import type {
   AlavancaComecarMessage,
   AlavancaConviteMessage,
@@ -191,6 +192,8 @@ export function textoDoDesfechoDaAlavanca(tipo: AlavancaTipoDoFim, portaAberta: 
 
 export function criarAlavancaNoHost(ctx: ContextoDaAlavanca): AlavancaNoHost {
   let alavanca: Alavanca | null = null
+  /** Quem caiu no meio volta com a alavanca aberta na tela: na volta ouve como ela acabou. */
+  const despedidas = criarDespedidas<AlavancaHostMessage>((playerId) => ctx.conexaoDe(playerId))
 
   const ativa = (): Alavanca | null => (alavanca !== null && ativaNaFase(alavanca.fase) ? alavanca : null)
   const daSessao = (sessao: string): Alavanca | null => {
@@ -202,6 +205,11 @@ export function criarAlavancaNoHost(ctx: ContextoDaAlavanca): AlavancaNoHost {
   const para = (playerId: string, msg: AlavancaHostMessage): SaidaDaAlavanca[] => {
     const clientId = ctx.conexaoDe(playerId)
     return clientId === null ? [] : [{ clientId, msg }]
+  }
+  /** A última mensagem da alavanca para ele: sai agora e, de novo, na volta de uma queda. */
+  const despedir = (playerId: string, msg: AlavancaHostMessage): SaidaDaAlavanca[] => {
+    despedidas.guardar(playerId, msg)
+    return para(playerId, msg)
   }
   /** A quem segue na alavanca: o `fora` já recebeu o `alavanca.encerra`. */
   const aTodos = (a: Alavanca, msg: AlavancaHostMessage): SaidaDaAlavanca[] =>
@@ -274,7 +282,7 @@ export function criarAlavancaNoHost(ctx: ContextoDaAlavanca): AlavancaNoHost {
     const outbound: SaidaDaAlavanca[] = []
     for (const p of a.participantes) {
       if (prontos.includes(p)) continue
-      if (p.status !== 'fora') outbound.push(...para(p.playerId, { type: 'alavanca.encerra', sessao: a.sessao, motivo: 'fora' }))
+      if (p.status !== 'fora') outbound.push(...despedir(p.playerId, { type: 'alavanca.encerra', sessao: a.sessao, motivo: 'fora' }))
       p.status = 'fora'
     }
     for (const p of prontos) p.status = 'girando'
@@ -296,9 +304,9 @@ export function criarAlavancaNoHost(ctx: ContextoDaAlavanca): AlavancaNoHost {
   }
 
   const encerrarSemRodada = (a: Alavanca): SaidaDaAlavanca[] => {
-    const outbound = aTodos(a, { type: 'alavanca.encerra', sessao: a.sessao, motivo: 'mestre' })
+    const msg: AlavancaHostMessage = { type: 'alavanca.encerra', sessao: a.sessao, motivo: 'mestre' }
     a.fase = 'encerrada'
-    return outbound
+    return a.participantes.filter((p) => p.status !== 'fora').flatMap((p) => despedir(p.playerId, msg))
   }
 
   /** O fim da rodada: o resultado a todos que giraram e o sinal da porta. */
@@ -319,7 +327,7 @@ export function criarAlavancaNoHost(ctx: ContextoDaAlavanca): AlavancaNoHost {
       maiorPausa: r(Math.min(P.R.tempo, P.maiorPausa), 3),
       portaAberta: porta !== undefined,
     }
-    const outbound = a.participantes.filter((p) => p.status === 'girando' || p.status === 'saiu').flatMap((p) => para(p.playerId, fim))
+    const outbound = a.participantes.filter((p) => p.status === 'girando' || p.status === 'saiu').flatMap((p) => despedir(p.playerId, fim))
     const desfecho: AlavancaDesfechoSinal = { sessao: a.sessao, tipo, ...(porta === undefined ? {} : { porta: { ...porta } }), texto: textoDoDesfechoDaAlavanca(tipo, porta !== undefined, a.conf.minigame.cena) }
     return { outbound, desfecho }
   }
@@ -485,7 +493,8 @@ export function criarAlavancaNoHost(ctx: ContextoDaAlavanca): AlavancaNoHost {
     entrou(playerId) {
       const a = ativa()
       const p = a === null ? undefined : participanteDe(a, playerId)
-      if (a === null || p === undefined || p.status === 'fora' || p.status === 'saiu') return []
+      // Fora da alavanca de agora: a página pode ter ficado na que acabou (ou começou sem ele) enquanto ele estava fora do ar.
+      if (a === null || p === undefined || p.status === 'fora' || p.status === 'saiu') return despedidas.naVolta(playerId)
       const outbound = para(playerId, conviteDe(a))
       if (a.fase !== 'convite' && p.status === 'girando') outbound.push(...para(playerId, comecarDe(a)))
       outbound.push(...para(playerId, estadoDe(a)))
