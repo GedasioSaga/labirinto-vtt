@@ -15,6 +15,8 @@ export interface ContextoDosAvisosDosPedidos {
   readonly clearDoorNotice: () => void
   readonly forgetHideWaiting: () => Partial<PlayerState>
   readonly clearTravelTimer: () => void
+  readonly clearTokenAction: () => void
+  readonly clearItemTimer: () => void
   chegadaDoLivro: ChegadaDoLivro | null
   livroTimer: ReturnType<typeof setTimeout> | null
   waitingPointActions: PointActionKind[]
@@ -174,7 +176,9 @@ export function criarAvisosDosPedidos(ctx: ContextoDosAvisosDosPedidos) {
 
   /**
    * Tira da tela a espera de todo pedido ainda sem resposta (passagem, porta,
-   * ação no ponto, mão). Respostas já na tela ficam: elas somem sozinhas.
+   * ação no ponto, mão, ação na ficha, item, e o que ia a um colega: pista,
+   * mapa, caminho, carta). O mestre os esqueceu, e enquanto esperam eles travam
+   * o pedido seguinte. Respostas já na tela ficam: elas somem sozinhas.
    */
   function forgetWaitingRequests(): void {
     const travelWaiting = ctx.state.travel?.phase === 'waiting'
@@ -185,12 +189,26 @@ export function criarAvisosDosPedidos(ctx: ContextoDosAvisosDosPedidos) {
     if (callWaiting) clearCallTimer()
     const pointWaiting = ctx.state.pointNotice?.phase === 'waiting'
     ctx.waitingPointActions = []
+    const actionWaiting = ctx.state.tokenAction?.phase === 'waiting'
+    if (actionWaiting) ctx.clearTokenAction()
+    const itemWaiting = ctx.state.item?.phase === 'sent' || ctx.state.item?.phase === 'npc_pedido'
+    if (itemWaiting) ctx.clearItemTimer()
     ctx.setState({
       ...ctx.forgetHideWaiting(),
       ...(travelWaiting ? { travel: undefined } : {}),
       ...(doorSent ? { doorRequest: undefined } : {}),
       ...(callWaiting ? { call: undefined } : {}),
       ...(pointWaiting ? { pointNotice: undefined } : {}),
+      ...(actionWaiting ? { tokenAction: undefined } : {}),
+      ...(itemWaiting ? { item: undefined } : {}),
+      ...(ctx.state.cluePeers?.phase === 'loading' ? { cluePeers: undefined } : {}),
+      ...(ctx.state.clueShow?.phase === 'sending' ? { clueShow: undefined } : {}),
+      ...(ctx.state.mapPeers?.phase === 'loading' ? { mapPeers: undefined } : {}),
+      ...(ctx.state.mapShare?.phase === 'sending' ? { mapShare: undefined } : {}),
+      ...(ctx.state.routePeers?.phase === 'loading' ? { routePeers: undefined } : {}),
+      ...(ctx.state.routeShow?.phase === 'sending' ? { routeShow: undefined } : {}),
+      ...(ctx.state.letterPeers?.phase === 'loading' ? { letterPeers: undefined } : {}),
+      ...(ctx.state.letterSend?.phase === 'sending' ? { letterSend: undefined } : {}),
     })
   }
 

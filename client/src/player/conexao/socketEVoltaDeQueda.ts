@@ -14,6 +14,23 @@ import type { criarNotasAcoesELaser } from './notasAcoesELaser'
 import type { criarAvisosDosPedidos } from './avisosDosPedidos'
 import type { VariaveisDaConexao } from './variaveis'
 
+/**
+ * O que o mestre só manda quando está ACESO. A conexão nova é, para ele, uma tela limpa: o que acabou enquanto a página
+ * estava fora ele nunca diz, e o que ainda vale ele manda de novo logo atrás do mapa.
+ */
+const NADA_ACESO: Partial<PlayerState> = {
+  alarm: undefined,
+  paused: undefined,
+  pausaDoCronometro: undefined,
+  cronometros: undefined,
+  somPelaPorta: undefined,
+  destinations: undefined,
+  wait: undefined,
+  laser: undefined,
+  playerLasers: undefined,
+  secretCheck: undefined,
+}
+
 /** O que criarSocketEVoltaDeQueda usa da conexão do jogador (a closure de `createPlayerConnection`). */
 export interface ContextoDoSocket extends Pick<VariaveisDaConexao, 'attemptTimer' | 'retryTimer' | 'manualTimer' | 'pending' | 'state' | 'socket' | 'wakeProbeTimer' | 'pingTimer' | 'motorLigando' | 'lastHeardAt' | 'watchingSince' | 'ultimoTiqueDoPing' | 'medidaEnviada' | 'loopsVivos' | 'chaveDaMidia' | 'pendingBilhete' | 'pendingPin' | 'received' | 'myNotesDirty' | 'myNotesSentAt'> {
   readonly clearTravelTimer: ReturnType<typeof criarSegredoPassagemEViagem>['clearTravelTimer']
@@ -46,6 +63,7 @@ export interface ContextoDoSocket extends Pick<VariaveisDaConexao, 'attemptTimer
   readonly clearCallTimer: ReturnType<typeof criarAvisosDosPedidos>['clearCallTimer']
   readonly clearHideTimer: ReturnType<typeof criarAvisosDoMapa>['clearHideTimer']
   readonly forgetPointActions: ReturnType<typeof criarAvisosDosPedidos>['forgetPointActions']
+  readonly forgetWaitingRequests: ReturnType<typeof criarAvisosDosPedidos>['forgetWaitingRequests']
   readonly clearNoiseTimer: ReturnType<typeof criarAvisosDosPedidos>['clearNoiseTimer']
   readonly clearSecretCheckNotice: ReturnType<typeof criarSegredoPassagemEViagem>['clearSecretCheckNotice']
   readonly clearMapSharedTimer: () => void
@@ -286,6 +304,15 @@ export function criarSocketEVoltaDeQueda(ctx: ContextoDoSocket) {
     ctx.send({ type: 'view.patches', grupo: true, vida: true, rastros: true })
   }
 
+  /** O mestre aceitou a volta de uma queda: a tela esquece o que ele não vai dizer que acabou, e os pedidos que ele esqueceu. */
+  function limparOQueAcabou(): void {
+    ctx.clearLaserTimer()
+    ctx.clearPlayerLasers()
+    ctx.dropQueuedSecretChecks()
+    ctx.forgetWaitingRequests()
+    ctx.setState(NADA_ACESO)
+  }
+
   function open(): void {
     ctx.pending.clear()
     // A chave é por socket: a do anterior não prova este (o servidor manda outra no primeiro frame).
@@ -320,10 +347,12 @@ export function criarSocketEVoltaDeQueda(ctx: ContextoDoSocket) {
     // Aberto depois de a conexão trocar de socket, não vale mais nada.
     const receive = criarEntradaEmOrdem((data) => {
       if (ctx.socket !== current) return
+      const voltando = ctx.state.reconnecting !== undefined
       ctx.handleMessage(data)
       if (foiAceita || ctx.socket !== current || !aceita()) return
       foiAceita = true
       prazoDoSilencio = PRIMEIRA_TELA_PRAZO_MS
+      if (voltando) limparOQueAcabou()
       if (avisarNoAceite) avisarQueLeRemendos()
       // CUTSCENE EM VÍDEO: a que ficou na tela pode ter acabado enquanto ela estava fora. Contar o andamento pergunta:
       // o mestre responde "parar" se a exibição não existe mais, e senão o `preparar` dele já vem a caminho.
@@ -409,7 +438,7 @@ export function criarSocketEVoltaDeQueda(ctx: ContextoDoSocket) {
     // já também: quem diz se ele segue fora é o host, na retomada.
     // O chat fica, como na volta automática: o `welcome` zera as listas e as
     // menções não lidas voltam com a história do canal delas.
-    ctx.setState({ status: 'connecting', hide: undefined, compra: undefined, porAtravessar: undefined, olhares: undefined, ondas: undefined, gente: undefined, avisosDaVida: undefined, alto: undefined, letterPeers: undefined, letterSend: undefined, selfName: undefined, chatSend: undefined, error: undefined, rev: -1, map: undefined, objetosLembrados: undefined, vision: undefined, explored: undefined, ownTokens: undefined, partyTokens: undefined, concealed: undefined, glimpses: undefined, elsewhere: undefined, peek: undefined, pinPeek: undefined, sceneName: undefined, place: undefined, destinations: undefined, hazards: undefined, hazardNotice: undefined, gatilhos: undefined, andares: undefined, luz: undefined, batalha: undefined, caminhos: undefined, caminhosZerados: undefined, batalhaIniciada: undefined, signals: undefined, laser: undefined, playerLasers: undefined, doorNotice: undefined, doorRequest: undefined, moveNotice: undefined, travel: undefined, note: undefined, arrival: undefined, alarm: undefined, item: undefined, lever: undefined, roomText: undefined, notebook: undefined, unreadNotes: undefined, clues: undefined, colecoes: undefined, shownClue: undefined, shownPin: undefined, cluePeers: undefined, clueShow: undefined, paused: undefined, call: undefined, reconnecting: undefined, pointNotice: undefined, noise: undefined, secretCheck: undefined, secretCheckNotice: undefined, mapPeers: undefined, mapShare: undefined, mapShared: undefined, tokenAction: undefined, actedOn: undefined, doorReply: undefined, wait: undefined, waitEnded: undefined, waitingTokens: undefined, away: undefined, ...ctx.NO_PASSAGE_WATCH, ...NO_ROUTE })
+    ctx.setState({ status: 'connecting', hide: undefined, compra: undefined, porAtravessar: undefined, olhares: undefined, ondas: undefined, gente: undefined, avisosDaVida: undefined, alto: undefined, letterPeers: undefined, letterSend: undefined, selfName: undefined, chatSend: undefined, error: undefined, rev: -1, map: undefined, objetosLembrados: undefined, vision: undefined, explored: undefined, ownTokens: undefined, partyTokens: undefined, concealed: undefined, glimpses: undefined, elsewhere: undefined, peek: undefined, pinPeek: undefined, sceneName: undefined, place: undefined, hazards: undefined, hazardNotice: undefined, gatilhos: undefined, andares: undefined, luz: undefined, batalha: undefined, caminhos: undefined, caminhosZerados: undefined, batalhaIniciada: undefined, signals: undefined, doorNotice: undefined, doorRequest: undefined, moveNotice: undefined, travel: undefined, note: undefined, arrival: undefined, item: undefined, lever: undefined, roomText: undefined, notebook: undefined, unreadNotes: undefined, clues: undefined, colecoes: undefined, shownClue: undefined, shownPin: undefined, cluePeers: undefined, clueShow: undefined, call: undefined, reconnecting: undefined, pointNotice: undefined, noise: undefined, secretCheckNotice: undefined, mapPeers: undefined, mapShare: undefined, mapShared: undefined, tokenAction: undefined, actedOn: undefined, doorReply: undefined, waitEnded: undefined, waitingTokens: undefined, away: undefined, ...NADA_ACESO, ...ctx.NO_PASSAGE_WATCH, ...NO_ROUTE })
     open()
   }
 
