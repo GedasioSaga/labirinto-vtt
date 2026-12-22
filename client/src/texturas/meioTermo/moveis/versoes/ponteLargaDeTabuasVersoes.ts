@@ -8,8 +8,8 @@
  * - TREVINHO: falta uma prancha e o trevo tomou as frestas.
  * - NEVE: a neve no tabuado inteiro, menos nas duas trilhas das rodas.
  */
-import { hash, misturar, type Rgb } from '../../../ruido'
-import { caixa, type Ponto } from '../formas'
+import { hash, misturar, passoSuave, type Rgb } from '../../../ruido'
+import { caixa, type Forma, type Ponto } from '../formas'
 import { contato, ruido } from '../motor'
 import type { MontarMovel } from '../contexto'
 import { liso } from '../apoioDosLivrosEPapeis'
@@ -17,10 +17,9 @@ import { emGrade, porNeve } from '../apoioDoCais'
 import { mancha } from '../apoioDosCaixotes'
 import { ESCURO_DO_FRIO } from '../caixoteNevado'
 import type { TonsDaPedra } from '../pedraPartida'
-import { cordaoDeNeve, mosaico, pintarPedras, porPilarete, porPrancha, vezes, type Pedra } from '../apoioDasPontes'
+import { ALFA_DO_VAO, cordaoDeNeve, mosaico, pintarPedras, porPilarete, porPrancha, vezes, type Pedra } from '../apoioDasPontes'
 import {
   abrirObra,
-  ALFA_DO_VAO,
   corDaPrancha,
   fileira,
   lugaresDosPilaretes,
@@ -200,17 +199,40 @@ const trevinho: MontarMovel = (c, cena) => {
 
 // ---------- com neve ----------
 
+/**
+ * A neve do meio, por cima das frestas: em cada uma ela caiu um pouco, e a beira do monte entra ali; numa ou noutra caiu
+ * toda. Sem os entalhes o cordão lia como linguiça; com uma ilha de neve por prancha, como fileira de dentes.
+ */
+function entalhadaNasFrestas(f: Forma, frestas: readonly number[], sem: number): Forma {
+  const fundo = frestas.map((_, j) => (hash(j, sem, 5434) < 0.12 ? 40 : 1.6 + 3.4 * hash(j, sem, 5435)))
+  return {
+    b: f.b,
+    d(a, b) {
+      let perto = 0
+      for (let j = 1; j < frestas.length; j += 1) if (Math.abs(a - frestas[j]) < Math.abs(a - frestas[perto])) perto = j
+      return f.d(a, b) + fundo[perto] * (1 - passoSuave(0.3, 3.8, Math.abs(a - frestas[perto])))
+    },
+  }
+}
+
 const comNeve: MontarMovel = (c, cena) => {
   const o = abrirObra(c, cena, 23)
   cena.corDoPiso = ESCURO_DO_FRIO
   const { P, k, sem, viga, dentro } = o
   const neve = (de: number, ate: number, eixo: number, meia: number, s: number): void => porNeve(c, cena, P.virada(cordaoDeNeve(de, ate, () => eixo, meia, s)), s, 2.4)
   porVao(o, -P.ida, P.ida)
-  for (const p of fileira(-P.ida, P.ida, 0, P.meia - 2, sem)) pregar(o, p, dentro)
-  // O monte do meio, entre as duas trilhas das rodas, com uma falha onde o vento varreu, e a neve encostada no pé das vigas.
-  const falha = P.ida * 0.3
-  neve(-P.ida + 5, falha - 5, 1, 15 * k, sem + 500)
-  neve(falha + 9, P.ida - 7, -1, 13 * k, sem + 501)
+  const pranchas = fileira(-P.ida, P.ida, 0, P.meia - 2, sem)
+  for (const p of pranchas) pregar(o, p, dentro)
+  // O monte do meio, entre as duas trilhas das rodas, em três pedaços: entre um e outro o vento varreu uma prancha.
+  const frestas = pranchas.slice(1).map((p, i) => (pranchas[i].a + pranchas[i].meia + p.a - p.meia) / 2)
+  const varrida = (onde: number): PranchaDaFileira => pranchas.reduce((melhor, p) => (Math.abs(p.a - onde) < Math.abs(melhor.a - onde) ? p : melhor))
+  const [v1, v2] = [varrida(-P.ida * 0.42), varrida(P.ida * 0.28)]
+  const pedacos: readonly (readonly [number, number, number, number])[] = [[-P.ida + 5, v1.a - v1.meia * 0.7, 1, 13.5], [v1.a + v1.meia * 0.5, v2.a - v2.meia * 0.9, -1.5, 16], [v2.a + v2.meia * 0.6, P.ida - 7, 1.5, 14.5]]
+  pedacos.forEach(([de, ate, eixo, meia], i) => {
+    const s = sem + 500 + i
+    if (ate - de > 14) porNeve(c, cena, P.virada(entalhadaNasFrestas(cordaoDeNeve(de, ate, () => eixo * k, meia * k, s), frestas, s)), s, 2.4)
+  })
+  // E a neve encostada no pé das vigas.
   for (const lado of [-1, 1] as const) {
     const encontro = -lado * P.ida * 0.2
     neve(-P.ida + 3, encontro + 24, lado * (dentro + 3), 16 * k, sem + 504 + lado)

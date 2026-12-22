@@ -19,7 +19,7 @@ import { QUARTO, type ContextoDoMovel, type MontarMovel } from './contexto'
 import { claridade, liso, tingir, traco, type Risco } from './apoioDosLivrosEPapeis'
 import { levada } from './apoioDosCaixotes'
 import { doJeito } from './apoioDoCais'
-import { CORTE, ESCURO_DA_PONTE, faixa, madeirasDaPonte, MUSGO, ponteDaPegada, porPrancha, vezes, type MadeirasDaPonte, type Ponte } from './apoioDasPontes'
+import { ALFA_DO_VAO, CORTE, ESCURO_DA_PONTE, faixa, madeirasDaPonte, MUSGO, ponteDaPegada, porPrancha, vezes, type MadeirasDaPonte, type Ponte } from './apoioDasPontes'
 
 // ---------- as cores ----------
 
@@ -128,7 +128,7 @@ function corDaTabua(mad: MadeirasDaPonte, t: number, q: DesenhoDoArco): Rgb {
 function porTablado(arco: Arco, mad: MadeirasDaPonte, q: DesenhoDoArco, sem: number): void {
   const { P, k, ida, beira } = arco
   const cortes = cortesDoArco(arco)
-  P.por(caixa(-ida + 2, -beira + 3, ida - 2, beira - 3), liso([0x2c, 0x25, 0x21]), { bisel: 0, contorno: 0, alfa: q.velha === true ? 0.5 : 0.9 })
+  P.por(caixa(-ida + 2, -beira + 3, ida - 2, beira - 3), liso([0x2c, 0x25, 0x21]), { bisel: 0, contorno: 0, alfa: q.velha === true ? ALFA_DO_VAO : 0.9 })
   const falta = q.velha === true ? Math.round((cortes.length - 1) * 0.7) : -1
   // As duas travessas do arco, por baixo: só a tábua que falta as deixa ver.
   if (q.velha === true) for (const lado of [-1, 1]) P.por(caixa(-ida + 4, lado * (beira - 24 * k) - 6 * k, ida - 4, lado * (beira - 24 * k) + 6 * k, 1), liso(misturar(mad.funda, mad.gasta, 0.35)), { bisel: 1.6, contorno: 0.2 }, (a, b, s) => { s[3] += ruido(a * 0.04 + sem, b * 0.8 + lado * 9) * 0.3 })

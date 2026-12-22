@@ -446,6 +446,12 @@ const CINZA = rgb('#8a857a')
 const FUNDO_DA_RACHA = rgb('#3d3028')
 /** O escuro das pontes de madeira: pardo frio. Com o da nogueira, as frestas avermelhavam. */
 export const ESCURO_DA_PONTE = rgb('#483c33')
+/**
+ * O escuro debaixo do tabuado, por cima da sombra no chão: as frestas são vazadas e a água aparece por elas. Mais forte que
+ * isto, a soma com a sombra passava do ponto em que o motor levanta o escuro: a beira do vão saía pontilhada, e o vão de uma
+ * tábua que falta virava uma chapa cinza.
+ */
+export const ALFA_DO_VAO = 0.3
 
 /** Os cinco tons de madeira da família, da velha clara à nova. */
 export interface MadeirasDaPonte {

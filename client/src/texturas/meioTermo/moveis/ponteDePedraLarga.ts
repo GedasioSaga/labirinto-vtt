@@ -142,6 +142,37 @@ function pedrasDoPiso(m: Medidas, piso: 'lajota' | 'pedrinha', sem: number, romb
   })
 }
 
+/** De quanto em quanto a ponta do piso é medida, de través (px), e quanto o leito para antes dela. */
+const FIADA = 2
+const LEITO_ANTES = 3
+
+/** Onde o piso acaba numa das pontas, em cada ponto de través (px do meio da ponte, menos um nada): até ali vai o leito. */
+function fimDoPiso(pedras: readonly Pedra[], m: Medidas, lado: -1 | 1): (b: number) => number {
+  const n = Math.ceil((m.dentro * 2 + 12) / FIADA)
+  const b0 = -m.dentro - 6
+  const acaba = new Float32Array(n + 1).fill(m.ida - 24)
+  for (const { pontos } of pedras) {
+    if (Math.max(...pontos.map((p) => p[0] * lado)) < m.ida - 30) continue
+    pontos.forEach(([ax, ay], i) => {
+      const [bx, by] = pontos[(i + 1) % pontos.length]
+      const [de, ate] = [Math.max(0, Math.ceil((Math.min(ay, by) - b0) / FIADA)), Math.min(n, Math.floor((Math.max(ay, by) - b0) / FIADA))]
+      for (let j = de; j <= ate; j += 1) acaba[j] = Math.max(acaba[j], lado * (ax + ((bx - ax) * (b0 + j * FIADA - ay)) / (by - ay || 1)))
+    })
+  }
+  return (b) => {
+    const j = Math.max(1, Math.min(n - 1, Math.round((b - b0) / FIADA)))
+    return Math.min(acaba[j - 1], acaba[j], acaba[j + 1]) - LEITO_ANTES
+  }
+}
+
+/** O leito onde as pedras assentam: sem ele a água aparecia no encontro de três juntas. Para antes da ponta do piso e do rombo. */
+function leitoDoPiso(pedras: readonly Pedra[], m: Medidas, rombo: Rombo | null): Forma {
+  const beira = m.dentro + 4
+  const f = faixa(-m.ida, m.ida, () => -beira, (a) => (rombo === null ? beira : Math.min(beira, rombo.ate(a) - 18 * m.k)), 4)
+  const [antes, depois] = [fimDoPiso(pedras, m, -1), fimDoPiso(pedras, m, 1)]
+  return { b: f.b, d: (a, b) => Math.max(f.d(a, b), a < 0 ? -a - antes(b) : a - depois(b)) }
+}
+
 /** O tom do piso por lugar: claro no meio, onde se passa, e escuro no pé da mureta. */
 function tomDoPiso(m: Medidas, rombo: Rombo | null): (a: number, b: number) => number {
   return (a, b) => {
@@ -345,17 +376,14 @@ export function ponteDePedra(c: ContextoDoMovel, cena: Cena, q: DesenhoDaPonteDe
   const lajota = q.piso !== 'pedrinha'
   const doPiso = pedrasDoPiso(m, q.piso ?? 'lajota', sem, rombo)
 
+  // Na pedrinha há junta em todo lugar: com a da lajota o piso inteiro escurecia.
+  const junta = comNeve ? misturar(o.junta, NEVE_FINA, 0.42) : lajota ? o.junta : misturar(o.junta, tons[0], 0.5)
   porContrafortes(o, rombo === null ? 0 : RAIZ, sem + 100)
+  P.por(leitoDoPiso(doPiso, m, rombo), liso(junta), { bisel: 0, contorno: 0 })
   if (rombo !== null) {
     porSoltos(o, rombo, CAIDOS, true, sem + 301)
     porMioloDoRombo(o, rombo, doPiso, sem + 310)
   }
-  // Na pedrinha há junta em todo lugar: com a da lajota o piso inteiro escurecia.
-  const junta = comNeve ? misturar(o.junta, NEVE_FINA, 0.42) : lajota ? o.junta : misturar(o.junta, tons[0], 0.5)
-  // O leito onde as pedras assentam: sem ele a água aparecia no encontro de três juntas. No rombo ele recua para longe da beira.
-  const [doLeito, beiraDoLeito] = [m.ida - 15, m.dentro + 4]
-  const atras = (a: number): number => (rombo !== null && Math.abs(a - rombo.meio) < rombo.boca + 16 ? m.dentro - (ROMBO.fundo + 16) * m.k : beiraDoLeito)
-  P.por(faixa(-doLeito, doLeito, () => -beiraDoLeito, atras, 4), liso(junta), { bisel: 0, contorno: 0 })
   const piso = porPedras(o, doPiso, { meiaJunta: lajota ? 0.95 : 0.5, passo: lajota ? 1.25 : 1.15, torto: lajota ? 2 : 1.2, engorda: 1.6, macio: lajota ? 0.8 : 3 }, {
     tom: lajota ? -0.14 : 0.06,
     chanfro: lajota ? 1.5 : 2.6,

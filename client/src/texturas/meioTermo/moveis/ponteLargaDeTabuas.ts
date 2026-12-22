@@ -20,7 +20,7 @@ import { contato, type Cena } from './motor'
 import { QUARTO, type ContextoDoMovel, type MontarMovel } from './contexto'
 import { liso, type Risco } from './apoioDosLivrosEPapeis'
 import { doJeito } from './apoioDoCais'
-import { ESCURO_DA_PONTE, madeirasDaPonte, ponteDaPegada, porPilarete, porPrancha, rachaAoComprido, vezes, type MadeirasDaPonte, type Ponta, type Ponte } from './apoioDasPontes'
+import { ALFA_DO_VAO, ESCURO_DA_PONTE, madeirasDaPonte, ponteDaPegada, porPilarete, porPrancha, rachaAoComprido, vezes, type MadeirasDaPonte, type Ponta, type Ponte } from './apoioDasPontes'
 
 // ---------- as medidas (px do protótipo, na largura de fábrica) ----------
 
@@ -43,11 +43,7 @@ const ALTURA = 0.4
 /** Nas pontas a ponte encosta na margem: a sombra dela some este tanto antes (px). */
 const ENCOSTA = 10
 
-/**
- * O escuro debaixo do tabuado, por cima da sombra no chão: as frestas são vazadas e a água aparece por elas. Mais forte que
- * isto, a soma com a sombra passava do ponto em que o motor levanta o escuro, e a beira do vão saía pontilhada.
- */
-export const ALFA_DO_VAO = 0.3
+/** O escuro transparente debaixo do tabuado. */
 const VAO_ESCURO = liso([0x26, 0x23, 0x21])
 
 export interface ObraDeTabuas {
