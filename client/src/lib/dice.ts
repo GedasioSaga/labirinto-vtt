@@ -30,10 +30,24 @@ export const MASTER_ROLLER_NAME = 'Mestre'
 /** Menos tipográfico (U+2212): é o que a tela mostra, e o leitor de tela lê "menos". */
 const MINUS = '−'
 
+/** Quantos grupos a mais cabem numa fórmula ("2d6+1d4" tem um). */
+export const DICE_TERMOS_MAX = 5
+/** Letras de uma fórmula escrita à mão. */
+export const DICE_FORMULA_MAX = 60
+
+/** Um grupo a mais da fórmula: "+1d4", ou "−1d4" com `menos`. */
+export interface TermoDeDados {
+  count: number
+  sides: DiceSides
+  menos?: true
+}
+
 export interface DiceRequest {
   count: number
   sides: DiceSides
   modifier: number
+  /** FÓRMULA (22/12/2026, item 41): os grupos depois do primeiro, na ordem escrita. Ausente = um tipo de dado só, como antes. */
+  mais?: TermoDeDados[]
 }
 
 /**
@@ -45,10 +59,13 @@ export interface DiceRollEntry extends DiceRequest {
   id: string
   from: string
   master?: true
+  /** As faces do primeiro grupo e depois as de cada `mais`, na ordem. */
   results: number[]
   total: number
   /** Hora do host (ms desde 1970). */
   at: number
+  /** RESERVADA (22/12/2026, item 41): só quem rolou e o mestre veem. No fio, só a quem rolou. */
+  soMestre?: true
 }
 
 /**
@@ -78,9 +95,33 @@ export function isDiceModifier(value: unknown): value is number {
   return isIntegerIn(value, -DICE_MODIFIER_LIMIT, DICE_MODIFIER_LIMIT)
 }
 
+function lerTermo(value: unknown): TermoDeDados | null {
+  if (typeof value !== 'object' || value === null) return null
+  const count: unknown = Reflect.get(value, 'count')
+  const sides: unknown = Reflect.get(value, 'sides')
+  const menos: unknown = Reflect.get(value, 'menos')
+  if (!isDiceCount(count) || !isDiceSides(sides) || (menos !== undefined && menos !== true)) return null
+  return menos === true ? { count, sides, menos } : { count, sides }
+}
+
+/** Os grupos a mais; `null` = algum torto, ou dados demais na soma: rolar outra coisa é pior que não rolar. */
+function lerTermos(value: unknown, noPrimeiro: number): TermoDeDados[] | null {
+  if (value === undefined) return []
+  if (!Array.isArray(value) || value.length > DICE_TERMOS_MAX) return null
+  const termos: TermoDeDados[] = []
+  let dados = noPrimeiro
+  for (const bruto of value) {
+    const termo = lerTermo(bruto)
+    if (termo === null) return null
+    dados += termo.count
+    termos.push(termo)
+  }
+  return dados > DICE_COUNT_MAX ? null : termos
+}
+
 /**
  * Valida o pedido que vem de fora (a rede, o formulário). Devolve cópia só com
- * os três campos: resultado ou total que viessem junto ficam para trás.
+ * os campos do pedido: resultado ou total que viessem junto ficam para trás.
  */
 export function parseDiceRequest(value: unknown): DiceRequest | null {
   if (typeof value !== 'object' || value === null) return null
@@ -88,13 +129,23 @@ export function parseDiceRequest(value: unknown): DiceRequest | null {
   const sides: unknown = Reflect.get(value, 'sides')
   const modifier: unknown = Reflect.get(value, 'modifier')
   if (!isDiceCount(count) || !isDiceSides(sides) || !isDiceModifier(modifier)) return null
-  return { count, sides, modifier }
+  const mais = lerTermos(Reflect.get(value, 'mais'), count)
+  if (mais === null) return null
+  return mais.length === 0 ? { count, sides, modifier } : { count, sides, modifier, mais }
 }
 
 export function rollDice(request: DiceRequest, rollDie: RollDie): { results: number[]; total: number } {
   const results: number[] = []
-  for (let i = 0; i < request.count; i += 1) results.push(rollDie(request.sides))
-  return { results, total: results.reduce((sum, face) => sum + face, request.modifier) }
+  let total = request.modifier
+  const grupos: readonly TermoDeDados[] = [{ count: request.count, sides: request.sides }, ...(request.mais ?? [])]
+  for (const { count, sides, menos } of grupos) {
+    for (let i = 0; i < count; i += 1) {
+      const face = rollDie(sides)
+      results.push(face)
+      total += menos === true ? -face : face
+    }
+  }
+  return { results, total }
 }
 
 /** Faixa de uma palavra de 32 bits: o maior múltiplo de `sides` que cabe nela. */
@@ -114,9 +165,10 @@ export function secureRollDie(sides: DiceSides): number {
   }
 }
 
-/** "2d6+3", "1d20", "1d4−5". */
+/** "2d6+3", "1d20", "1d4−5", "2d6+1d4−1d8+3". */
 export function formatDiceExpression(request: DiceRequest): string {
-  const base = `${request.count}d${request.sides}`
+  const termos = (request.mais ?? []).map(({ count, sides, menos }) => `${menos === true ? MINUS : '+'}${count}d${sides}`)
+  const base = `${request.count}d${request.sides}${termos.join('')}`
   if (request.modifier === 0) return base
   return request.modifier > 0 ? `${base}+${request.modifier}` : `${base}${MINUS}${-request.modifier}`
 }

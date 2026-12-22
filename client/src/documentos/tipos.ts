@@ -119,6 +119,11 @@ export const MOEDA_DO_CARTAZ_MAX = 20
 export const DE_ONDE_MAX = 60
 /** O nome de quem pegou o papel ("Lara"), como o nome do jogador no chat. */
 export const NOME_DE_QUEM_PEGOU_MAX = 40
+/** O PDF: o nome do arquivo, quantas páginas, quantas páginas com nome e o tamanho de cada nome. */
+export const NOME_DO_PDF_MAX = 120
+export const PAGINAS_DO_PDF_MAX = 2000
+export const MARCADORES_DO_PDF_MAX = 200
+export const NOME_DO_MARCADOR_MAX = 80
 
 /** Id de trecho: o do protótipo (`c1`, `b2`). Fica dentro da marca `{{cifra:c1}}` do texto da página. */
 export const FORMA_DO_ID_DO_TRECHO = /^[a-z0-9]{1,16}$/
@@ -149,8 +154,22 @@ export interface Documento {
    * Ausente = o documento de antes do cartaz: abre igual.
    */
   cartaz?: CartazDoDocumento
+  /** UM PDF INTEIRO (22/12/2026, item 42). Ausente = documento comum. Só do mestre: a jogadora recebe a página pronta, como imagem. */
+  pdf?: PdfDoDocumento
   criadoEm: number
   mudadoEm: number
+}
+
+/** O PDF guardado no computador do mestre; as páginas viram imagem só quando pedidas. */
+export interface PdfDoDocumento {
+  /** `<sha256 em hexa>.pdf`, dentro de `documentos/pdf/` do app. */
+  arquivo: string
+  /** O nome do arquivo escolhido, só para o mestre ler. Até `NOME_DO_PDF_MAX`. */
+  nome: string
+  /** 1 a `PAGINAS_DO_PDF_MAX`. */
+  paginas: number
+  /** O nome que o mestre deu a uma página, pelo número dela (1 = primeira). Até `MARCADORES_DO_PDF_MAX`. */
+  marcadores?: Readonly<Record<string, string>>
 }
 
 /** Um texto do cartaz que o mestre liga e desliga. `texto` vazio = o texto padrão daquele lugar. */

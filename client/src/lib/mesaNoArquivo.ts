@@ -10,6 +10,8 @@
  * leitura depois que o arquivo passa a ter a mesa.
  */
 import { lerCronometrosGuardados, type Cronometro } from '../regras/cronometro'
+import { lerMesasDeCartas } from './cartas/leitor'
+import type { MesaDeCartas } from './cartas/tipos'
 import { isRecord } from './fio/validar'
 import {
   loadSavedExploration,
@@ -31,14 +33,23 @@ export interface MesaDaAventura {
   notas?: SavedMyNotes
   /** CRONÔMETRO (plano das mecânicas novas, seção 5): os da sessão, sempre pausados. Ausente = nenhum guardado. */
   cronometros?: Cronometro[]
+  /** MESAS DE CARTAS (22/12/2026, item 43): o monte, as mãos e o descarte de cada uma. Só do mestre. Ausente = nenhuma. */
+  cartas?: MesaDeCartas[]
 }
 
-function comPartes(donos: SavedTable | null, explorado: SavedExploration | null, notas: SavedMyNotes | null, cronometros: Cronometro[] | null = null): MesaDaAventura {
+function comPartes(
+  donos: SavedTable | null,
+  explorado: SavedExploration | null,
+  notas: SavedMyNotes | null,
+  cronometros: Cronometro[] | null = null,
+  cartas: MesaDeCartas[] | null = null,
+): MesaDaAventura {
   return {
     ...(donos === null ? {} : { donos }),
     ...(explorado === null ? {} : { explorado }),
     ...(notas === null ? {} : { notas }),
     ...(cronometros === null ? {} : { cronometros }),
+    ...(cartas === null ? {} : { cartas }),
   }
 }
 
@@ -49,7 +60,13 @@ function comPartes(donos: SavedTable | null, explorado: SavedExploration | null,
  */
 export function lerMesaDoArquivo(bruto: unknown): MesaDaAventura | undefined {
   if (!isRecord(bruto)) return undefined
-  return comPartes(parseSavedTable(bruto.donos), parseSavedExploration(bruto.explorado), parseSavedMyNotes(bruto.notas), lerCronometrosGuardados(bruto.cronometros))
+  return comPartes(
+    parseSavedTable(bruto.donos),
+    parseSavedExploration(bruto.explorado),
+    parseSavedMyNotes(bruto.notas),
+    lerCronometrosGuardados(bruto.cronometros),
+    lerMesasDeCartas(bruto.cartas),
+  )
 }
 
 /** A mesa que o localStorage antigo guarda para `tableId` (a migração). Nada lança; sem nada = `{}`. */

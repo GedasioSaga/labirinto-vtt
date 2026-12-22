@@ -3,6 +3,7 @@ import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
 import { usoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
 import { limitarNaFaixa, type Faixa } from '../faixa'
 import { TETO_DE_PECAS } from './limites'
+import type { AjustesDoAcabamento } from './meusArranjos'
 import {
   beiraDoBloco,
   blocoDaPegada,
@@ -117,6 +118,8 @@ export interface OpcoesDaCasa extends OpcoesDaDivisa {
 }
 
 export interface OpcoesDoArranjo {
+  /** O acabamento (22/12/2026), que entra depois de mobiliar: `arranjar` o ignora, só `aplicar.ts` o lê. */
+  readonly acabamento?: AjustesDoAcabamento
   readonly epoca?: Epoca
   readonly padrao?: PadraoDaZona
   readonly semente?: number

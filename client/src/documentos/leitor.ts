@@ -30,9 +30,13 @@ import {
   LEGENDA_DA_FOTO_MAX,
   LETRAS_DO_DOCUMENTO,
   MANCHAS_DO_PAPEL,
+  MARCADORES_DO_PDF_MAX,
   MOSTRAS_DO_TRECHO,
+  NOME_DO_MARCADOR_MAX,
+  NOME_DO_PDF_MAX,
   ORIGENS_DO_DOCUMENTO,
   PAGINAS_DO_DOCUMENTO_MAX,
+  PAGINAS_DO_PDF_MAX,
   PAPEIS_DO_DOCUMENTO,
   PAPEL_PADRAO,
   TEXTO_CIFRADO_MAX,
@@ -56,6 +60,7 @@ import type {
   LadoDaFoto,
   PaginaDoDocumento,
   PapelDoDocumento,
+  PdfDoDocumento,
   SeloDoDocumento,
   TrechoProtegido,
 } from './tipos'
@@ -65,6 +70,8 @@ const FORMA_DO_ID = /^[A-Za-z0-9_-]{1,80}$/
 /** Nomes que, como chave de um objeto, mexem no protótipo dele em vez de guardar um valor. */
 const IDS_PROIBIDOS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype'])
 const COR = /^#[0-9a-fA-F]{6}$/
+/** O PDF guardado pelo hash do conteúdo: nunca um caminho do computador. */
+const ARQUIVO_DO_PDF = /^[0-9a-f]{64}[.]pdf$/
 /** As cores de um selo novo no protótipo: a primeira cera e a primeira tinta de carimbo. */
 const COR_DA_CERA_PADRAO = '#8e2a22'
 const COR_DO_CARIMBO_PADRAO = '#33508f'
@@ -130,6 +137,7 @@ export function lerDocumento(valor: unknown): Documento | null {
   const papel = lerPapel(valor.papel)
   // O papel cartaz sempre tem o cartaz; o de outro papel o guarda se já tinha (trocou de papel e pode voltar).
   const cartaz = papel === 'cartaz' || isRecord(valor.cartaz) ? lerCartaz(valor.cartaz) : undefined
+  const pdf = lerPdfDoDocumento(valor.pdf)
   return {
     id: valor.id,
     versao: Math.max(versaoLida, VERSAO_DO_DOCUMENTO),
@@ -142,9 +150,35 @@ export function lerDocumento(valor: unknown): Documento | null {
     extras: lerExtras(valor.extras),
     trechos: lerTrechos(valor.trechos),
     ...(cartaz === undefined ? {} : { cartaz }),
+    ...(pdf === null ? {} : { pdf }),
     criadoEm,
     mudadoEm: instanteLido(valor.mudadoEm, criadoEm),
   }
+}
+
+/** Página que o PDF tem, com nome: o resto sai, até `MARCADORES_DO_PDF_MAX`. */
+function lerMarcadores(valor: unknown, paginas: number): Record<string, string> | undefined {
+  if (!isRecord(valor)) return undefined
+  const bons: [string, string][] = []
+  for (const [pagina, cru] of Object.entries(valor)) {
+    if (bons.length >= MARCADORES_DO_PDF_MAX) break
+    const numero = Number(pagina)
+    const nome = textoAparado(cru, NOME_DO_MARCADOR_MAX)
+    // `String(numero)` barra "01", "1e2" e afins: a chave é o número como o app o escreve.
+    if (nome === '' || !Number.isInteger(numero) || numero < 1 || numero > paginas || String(numero) !== pagina) continue
+    bons.push([pagina, nome])
+  }
+  return bons.length === 0 ? undefined : Object.fromEntries(bons)
+}
+
+/** O PDF do documento (só texto e número, sem abrir o arquivo). Torto = `null`: o documento abre sem o PDF. */
+export function lerPdfDoDocumento(valor: unknown): PdfDoDocumento | null {
+  if (!isRecord(valor)) return null
+  const { arquivo, paginas } = valor
+  if (typeof arquivo !== 'string' || !ARQUIVO_DO_PDF.test(arquivo)) return null
+  if (typeof paginas !== 'number' || !Number.isInteger(paginas) || paginas < 1 || paginas > PAGINAS_DO_PDF_MAX) return null
+  const marcadores = lerMarcadores(valor.marcadores, paginas)
+  return { arquivo, nome: textoAparado(valor.nome, NOME_DO_PDF_MAX), paginas, ...(marcadores === undefined ? {} : { marcadores }) }
 }
 
 /** De 1 a `PAGINAS_DO_DOCUMENTO_MAX`: sem nenhuma página boa, o documento fica com uma em branco. */

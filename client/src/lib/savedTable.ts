@@ -159,10 +159,37 @@ export interface SavedSeatExploration {
   scenes: SavedSceneMemory[]
 }
 
+/**
+ * NÉVOA DO GRUPO (22/12/2026, item 25): o que o grupo junto abriu num piso de uma cena, para quem faltou receber na volta.
+ * Nunca sai do `explored` dos assentos: ele contém o "Revelar planta" e entregaria o que ninguém viu.
+ */
+export interface SavedGroupScene {
+  mapId: string
+  piso: number
+  width: number
+  height: number
+  grid: number
+  explored: ExploredWire
+  /** Quando o grupo abriu algo novo aqui pela última vez (ms do relógio do mestre). */
+  mexidaEm: number
+  secretas?: SavedSecretRoom[]
+}
+
+export interface SavedGroupFog {
+  cenas: SavedGroupScene[]
+  /** Quando cada um saiu da mesa pela última vez (ms). */
+  saidas: { name: string; em: number }[]
+}
+
 export interface SavedExploration {
   version: typeof SAVED_EXPLORATION_VERSION
   seats: SavedSeatExploration[]
+  /** Ausente = mesa de antes, ou grupo que ainda não abriu nada. O app de antes ignora a chave: a versão não muda. */
+  grupo?: SavedGroupFog
 }
+
+/** Teto de cenas do grupo: acima dele ficam as que o grupo mexeu por último. */
+export const MAX_CENAS_DO_GRUPO = 32
 
 /** Teto de cenas lidas por jogador: arquivo adulterado não vira memória sem fim. */
 const MAX_SAVED_SCENES = 16
@@ -288,14 +315,54 @@ function parseSeatExploration(value: unknown): SavedSeatExploration | null {
   return parsed.length === 0 ? null : { name, scenes: parsed }
 }
 
-/** Explorado válido com ao menos um jogador, ou `null`. */
+function isTime(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+}
+
+function parseGroupScene(value: unknown): SavedGroupScene | null {
+  if (!isRecord(value)) return null
+  const { mapId, piso, width, height, grid, explored, mexidaEm, secretas } = value
+  if (typeof mapId !== 'string' || mapId === '' || typeof piso !== 'number' || !Number.isInteger(piso)) return null
+  if (!isPositiveNumber(width) || !isPositiveNumber(height) || !isPositiveNumber(grid) || !isTime(mexidaEm)) return null
+  const wire = parseExploredWire(explored)
+  if (wire === null) return null
+  const salas = secretas === undefined ? undefined : parseSecretRooms(secretas)
+  return { mapId, piso, width, height, grid, explored: wire, mexidaEm, ...(salas === undefined ? {} : { secretas: salas }) }
+}
+
+/** A saída mais nova de cada nome: a repetida não faz ninguém parecer ausente há mais tempo. */
+function parseGroupExits(value: unknown): SavedGroupFog['saidas'] {
+  const porNome = new Map<string, number>()
+  for (const raw of Array.isArray(value) ? value : []) {
+    if (!isRecord(raw)) continue
+    const { name, em } = raw
+    if (typeof name !== 'string' || name.trim() === '' || !isTime(em)) continue
+    porNome.set(name, Math.max(em, porNome.get(name) ?? 0))
+  }
+  return [...porNome].slice(0, MAX_SEATS).map(([name, em]) => ({ name, em }))
+}
+
+/** A névoa do grupo gravada; cena torta sai sozinha, e sem nenhuma cena nem saída boa = `undefined`. */
+export function parseGroupFog(raw: unknown): SavedGroupFog | undefined {
+  if (!isRecord(raw)) return undefined
+  const lidas = (Array.isArray(raw.cenas) ? raw.cenas : []).map(parseGroupScene).filter((cena): cena is SavedGroupScene => cena !== null)
+  const maisNovas = new Set([...lidas].sort((a, b) => b.mexidaEm - a.mexidaEm).slice(0, MAX_CENAS_DO_GRUPO))
+  // Na ordem do arquivo: quem lê e grava de novo tem o mesmo texto.
+  const cenas = lidas.filter((cena) => maisNovas.has(cena))
+  const saidas = parseGroupExits(raw.saidas)
+  return cenas.length === 0 && saidas.length === 0 ? undefined : { cenas, saidas }
+}
+
+/** Explorado válido com ao menos um jogador ou com a névoa do grupo, ou `null`. */
 export function parseSavedExploration(raw: unknown): SavedExploration | null {
   if (!isRecord(raw) || raw.version !== SAVED_EXPLORATION_VERSION || !Array.isArray(raw.seats)) return null
   const seats = raw.seats
     .slice(0, MAX_SEATS)
     .map(parseSeatExploration)
     .filter((seat): seat is SavedSeatExploration => seat !== null)
-  return seats.length === 0 ? null : { version: SAVED_EXPLORATION_VERSION, seats }
+  const grupo = parseGroupFog(raw.grupo)
+  if (seats.length === 0 && grupo === undefined) return null
+  return { version: SAVED_EXPLORATION_VERSION, seats, ...(grupo === undefined ? {} : { grupo }) }
 }
 
 export function loadSavedExploration(storage: TableStorage | null, tableId: string): SavedExploration | null {
@@ -308,9 +375,9 @@ export function loadSavedExploration(storage: TableStorage | null, tableId: stri
   }
 }
 
-/** Só a cena mais recente de cada jogador: o que cabe quando o storage não aguenta tudo. */
+/** Só a cena mais recente de cada jogador, sem a névoa do grupo: o que cabe quando o storage não aguenta tudo. */
 function latestScenesOnly(exploration: SavedExploration): SavedExploration {
-  return { ...exploration, seats: exploration.seats.map((seat) => ({ ...seat, scenes: seat.scenes.slice(-1) })) }
+  return { version: exploration.version, seats: exploration.seats.map((seat) => ({ ...seat, scenes: seat.scenes.slice(-1) })) }
 }
 
 /**

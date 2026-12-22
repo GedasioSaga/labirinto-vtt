@@ -20,6 +20,7 @@ export function opcoesDaSaida(epoca: Epoca, padrao: PadraoDaZona, ajustes: Ajust
     teto: ajustes.teto,
     faixa: { ligada: ajustes.faixaLigada, casas: ajustes.faixaCasas },
     salaGrande: { ligada: ajustes.salaGrande, vezes: ajustes.salaGrandeVezes },
+    acabamento: ajustes.acabamento,
   }
 }
 

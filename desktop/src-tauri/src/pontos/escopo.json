@@ -10,6 +10,7 @@
     { "padroes": ["sons/sons.json", "sons/migracao.json"], "motivo": "a biblioteca de sons e a nota do que já migrou: as duas voltam juntas, senão um som apagado reaparece" },
     { "padroes": ["sistemas/*.json"], "motivo": "os sistemas de RPG criados ou importados" },
     { "padroes": ["puzzles/puzzles.json"], "motivo": "os puzzles do mestre" },
+    { "padroes": ["conjuntos/conjuntos.json"], "motivo": "os conjuntos de móveis do mestre" },
     { "padroes": ["batalha/regras-do-campo.json"], "motivo": "a biblioteca de regras do campo" },
     { "padroes": ["cutscenes.json"], "motivo": "a lista de cutscenes (os vídeos ficam de fora)" }
   ],

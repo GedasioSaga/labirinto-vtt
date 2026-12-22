@@ -15,3 +15,9 @@ export const FAIXA_DA_PORTA: Faixa = { minimo: 1, maximo: 3, padrao: 1 }
 
 /** De quantas vezes a área ideal a sala conta como grande: 2 a 6, padrão 2. */
 export const SALA_GRANDE: Faixa = { minimo: 2, maximo: 6, padrao: 2 }
+
+/** ACABAMENTO (22/12/2026, item 15): até quantas coisas em cima de cada móvel. */
+export const COISAS_EM_CIMA: Faixa = { minimo: 1, maximo: 6, padrao: 3 }
+
+/** ACABAMENTO (22/12/2026, item 16): quanto encher a sala na Muita, em %. */
+export const ENCHER_POR_CENTO: Faixa = { minimo: 50, maximo: 150, padrao: 100 }

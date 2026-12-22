@@ -738,7 +738,7 @@ Cada linha é uma edição pequena num arquivo disputado, com o módulo ainda va
 | `documentos/{tipos,leitor,biblioteca}.ts`, `lib/chat.ts`, `lib/chatStore.ts` (`chatLine`), `lib/dice.ts` | seção 1.12 | campos e leitura; `chatLine` monta campo a campo e hoje perderia `npc` |
 | `lib/batalha/area.ts:35`, `alcance/forma.ts:32`, `mecanica/doModelo/tipos.ts` (:53, :141, :155, :497, :576), `doModelo/versoes.ts`, os leitores da mecânica | | máscara, `poupa`, `gira`, `paredes`, `visual`, versão 17 |
 | `lib/condicoesProprias.ts:601,661` | | `naFicha` na leitura e na gravação |
-| `regras/interior/meusArranjos.ts`, `conjuntos/conjuntosSalvos.ts` | 1.5 | `acabamento`; leitura e gravação dos conjuntos |
+| `regras/interior/{meusArranjos, arranjo:119, receita}.ts`, `conjuntos/conjuntosSalvos.ts` | 1.5; `OpcoesDoArranjo` leva `acabamento?`, que só `aplicar.ts` vai ler | `acabamento`; leitura e gravação dos conjuntos |
 | `lib/mapaNovo.ts` | novo | seção 2, com cada `com...` neutro |
 | `screens/NewDungeonMap.tsx:84`, `stores/aventura/cenaQueNasce.ts:78` | em volta de `comForaDoChaoDeCenaNova(` | `comMapaNovo(...)` |
 | `stores/mapa/{fatiaDaCena:68, fatiaDasParedesESalas:75, fatiaDasPortasEEscadas:23, fatiaDoInterior:36}`, `acoesDaCena.ts:417`, `acoesDosObjetos.ts` | | as ações da A2 e da D em fatias que já existem |
@@ -769,7 +769,7 @@ export function salaDoFormato8(sala: Region, lerObjeto: (bruto: Prop) => Prop): 
 | `net/protocolo/mensagensDoJogador.ts` | :132, :764, :788 | `n?` e `ms?` no `PingMessage`; `TokenJeitoMessage`; `DiceRolarMessage` e `SussurroEnviarMessage` |
 | `net/protocolo/leitorDoJogador.ts` | :326, :355, :526 | `parsePing(value)`; `case 'token.jeito'`; `case 'dice.rolar'` e `case 'sussurro.enviar'` |
 | `net/protocolo/todasAsMensagensDoMestre.ts` | :39, :261-263, :275 | `FundoHostMessage`, `TelaPuxarMessage`, `SussurroHostMessage`, `CampanhaHostMessage`; `n?` no `pong` |
-| `net/protocolo/{leitoresDasAcoesEDoMapa:165, leitoresDoChatEDasPistas:217}` | | `mais` e `soMestre`; `npc` |
+| `net/protocolo/{leitoresDasAcoesEDoMapa:165, leitoresDoChatEDasPistas:217}` | | `mais` e `soMestre`; `npc`. Os tipos vieram no passo 1; até este passo a rolagem com `mais` que chega pela rede é recusada, e nenhuma tela a manda |
 | `net/protocolo/cutsceneEBatalha.ts` | :159-163 | `ehIdDeVideo` passa a usar a forma de `lib/midia.ts` (`ehRefDeVideo` já existe lá desde o passo 1, com o prefixo `midia:`) |
 | `net/protocolo/versaoDoProtocolo.ts` | ~:374 | uma nota só, com todos os tipos |
 | `net/batalha/{efeitosEMiraDaBatalha:56,:254, pedidosDaBatalha:283,:352, estadoDaBatalhaNoFio:448,:458}` e `lib/batalha/alcanceDoCartao.ts:138` | | `visual`, `poupadas`, e copiar `aDedo` ao remontar a forma |
@@ -1062,7 +1062,7 @@ Muros da guarda: `regras/` não importa `net`, `pixi`, `stores` nem React; `comp
 | `regras/sombra/alturasDosMoveis.ts` (gerado) | A1 cria o gerador; o integrador da C o roda ao fim de cada lote |
 | `pixi/drawTexturas.ts`, `pixi/aguaDoMapa.ts` | se a I mexer em desempenho, na onda 2; na onda 3 são de B |
 | Edição em massa de altura (E2) | usa `definirAlturaDaSombra`, da A1: a linha da altura entra quando a A1 fechar |
-| `desktop/src-tauri/*` | um escritor por vez, na fila `rust`: conjuntos no `escopo.json` (passo 4 da frente 0), janela da mesa (H1, item 37), `documentos/pdf/**` no `fora` (H2) |
+| `desktop/src-tauri/*` | um escritor por vez, na fila `rust`: conjuntos na lista `ENTRAM` do teste de `escopo.rs` (passo 4 da frente 0; a linha do `escopo.json` entrou no passo 1), janela da mesa (H1, item 37), `documentos/pdf/**` no `fora` (H2) |
 
 ## 9. O mapa que usa tudo, no teste da campanha (g)
 
@@ -1083,7 +1083,7 @@ Em `lib/campanhaInteira.idaEVolta.test.ts` (1.210 linhas), com os dados em `lib/
 2. Valor torto (um por campo) some ou vai ao limite, e o resto do mapa abre. Campo de fio posto à mão (`bordasVistas`, `areasVistas`, `tetoAberto`, `molduraNaTela`, `segundaBarra`) é descartado.
 3. **Recorte.** No pacote da jogadora, como texto, não aparece: `estadoDoInterior`, `semente`, `"beira"`, `efeitosNasFichas`, `naFicha`, `doDono`, `visualDasFichas`, `"moldura"`, `"golpes"`, `"areas"`, `aoEntrar`, os nomes das duas áreas, `fundoDoJogador`, o vaso da mesa escondida, `janelaDePerto` na porta secreta, `minuto`, `calendario`. Aparece: `sombras`, `luzViva`, `coberturas`, `forma`, `emCima`, `desgaste`, `custoDeAndar`, `molduraNaTela`.
 4. **O que não vai ao disco.** O texto de um sussurro e o de uma rolagem reservada não estão em nenhum arquivo nem no `localStorage`. O `size` gravado da ficha com a condição continua 1.
-5. A tabela `QUEM_GRAVA_NA_PASTA_DO_APP` (:606) ganha uma linha por módulo novo que abre a pasta do app; o teste de :884 compara a lista exata. Conjuntos = `'entra'` (com `escopo.json` e o teste de `escopo.rs:329`); PDF = `'fora'`; o importador da campanha = `'entra'`.
+5. A tabela `QUEM_GRAVA_NA_PASTA_DO_APP` (:606) ganha uma linha por módulo novo que abre a pasta do app; o teste de :884 compara a lista exata. Conjuntos = `'entra'` (a linha da tabela, a do `escopo.json` e o `gravarConjuntos([])` da prova entraram no passo 1, porque o módulo novo já deixaria o teste vermelho; falta o teste de `escopo.rs:329`); PDF = `'fora'`; o importador da campanha = `'entra'`.
 
 Com os módulos vazios, os itens 1, 2, 4 e 5 já ficam verdes na frente 0. Do item 3, o que depende de peça calculada (`bordasVistas`, `areasVistas`, `tetoAberto`, `molduraNaTela`) entra como **ausente** e cada frente troca a linha dela por bilhete. O `it` da campanha num arquivo (item 46) nasce com a H2.
 
@@ -1109,6 +1109,11 @@ Com os módulos vazios, os itens 1, 2, 4 e 5 já ficam verdes na frente 0. Do it
 | 16 | A dona de `drawTexturas.ts` e `aguaDoMapa.ts` é a B | Sem os dois, os itens 8 e 9 não existem |
 | 17 | O bug de "Apagar todos" fica com a E2 | É o mesmo arquivo da edição em massa |
 | 18 | As cenas novas do teste ficam em pasta própria | As antigas continuam sendo a prova de que nada mudou |
+| 19 | `lerMesasDeCartas` lê a mesa sem olhar os baralhos; a carta que o baralho não tem mais sai na loja (H2) | A mesa e o baralho moram em lugares diferentes do arquivo, e a leitura de um não deve depender do outro |
+| 20 | Na dúvida a carta da mesa volta fechada, e a mesma carta em dois lugares fica no primeiro | Abrir por engano mostra segredo; repetir inventa carta |
+| 21 | Regras de cartas de fábrica: tudo permitido e mão sem limite; baralho sem carta é guardado | O mestre monta o baralho aos poucos |
+| 22 | `lerBarra` devolve as casas na ordem da barra, e a última escrita vence a repetida | É o que a tela mostra depois de pôr por cima |
+| 23 | `apitoDoMinuto` e `levarAgendaA` com calendário já vieram no passo 1; comparar momentos pelo minuto fica com a H2 | Sem isso, passar a hora apagaria o calendário do arquivo |
 
 ## 11. Plano de escrita em 4 passos (i)
 
@@ -1119,7 +1124,7 @@ Um agente por vez, em sequência. Cada passo termina com um commit só dos próp
 | **1. Tipos e gravação** | seção 1 inteira, seção 2, as lojas da seção 6 com ação vazia ou de verdade, e a tabela "Passo 1" da seção 5. Inclui `CHAVES_DO_RECORTE` e a trava de `regionForPlayer`, porque o campo não pode existir sem elas | `tsc` limpo; guarda limpa; testes de `mapFile`, `versaoDoFormato`, `carimbos`, `movementRules`, `entityClone`, `adventure`, `documentos` verdes; um mapa antigo grava byte a byte igual |
 | **2. Protocolo, sessão e recorte** | seção 3, seção 4, módulos vazios de `net/`, `lib/nevoa/`, `player/conexao/`, `regras/movimento/`, `regras/calendario/`, e a tabela "Passo 2" | `tsc` e guarda; testes de `net/hostSession.*`, `fogFilter`, `viewPatch`, `moveValidation`, `visibility` e `npcWatch` verdes; o recorte congelado (`lib/__fixtures__/recorte-*`) igual |
 | **3. Desenho e tela** | módulos vazios de `pixi/`, `player/vista/`, `components/`, e a tabela "Passo 3". Primeiro os dois arquivos que abrem espaço em `montarCena.ts`, num commit só deles | `tsc` e guarda; `ordem.test.ts` verde; a foto golden das camadas **sem um pixel de diferença**; o app e a página do jogador abrem sem erro no console |
-| **4. Teste da campanha** | seção 9, `escopo.json` e `escopo.rs` | o teste da campanha inteiro verde; `cargo test` do escopo verde |
+| **4. Teste da campanha** | seção 9 e `escopo.rs` | o teste da campanha inteiro verde; `cargo test` do escopo verde |
 
 - `tsc`, testes, navegador, `cargo` e commit passam pela fila da máquina.
 - Quem achar que uma linha deste documento não bate com o código **conserta a linha aqui** no mesmo commit e diz no retorno. O documento é a verdade das frentes; não pode ficar velho.

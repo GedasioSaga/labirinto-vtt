@@ -19,6 +19,11 @@ import { marcadorDaMochilaDoArquivo } from './mochila/marcador'
 import { fixadasDoArquivo } from './cenasFixadas'
 import { exigirFormatoConhecido, FORMATO_CONHECIDO } from './formatoDosArquivos'
 import { lerMesaDoArquivo, type MesaDaAventura } from './mesaNoArquivo'
+import { lerNevoaDoGrupo, type NevoaDoGrupo } from '../regras/nevoaDoGrupo'
+import { lerBarra } from './barraDoMestre/leitor'
+import type { CasaDaBarra } from './barraDoMestre/tipos'
+import { lerBaralhos } from './cartas/leitor'
+import type { Baralho } from './cartas/tipos'
 
 /**
  * AVENTURA: várias cenas (mapas) numa pasta só. Cada cena continua sendo um
@@ -180,6 +185,12 @@ export interface Adventure {
    * Só do mestre: a aventura nunca vai pela rede. Aditivo: a versão não muda.
    */
   mesa?: MesaDaAventura
+  /** NÉVOA DO GRUPO (22/12/2026, item 25): quem faltou recebe o que o grupo abriu na ausência. Ausente = não recebe. Aditivo. */
+  nevoaDoGrupo?: NevoaDoGrupo
+  /** BARALHOS DO MESTRE (22/12/2026, item 43, `lib/cartas/`). Ausente = só os prontos do app. Aditivo. */
+  baralhos?: Baralho[]
+  /** BARRA DE ATALHOS (22/12/2026, item 45, `lib/barraDoMestre/`): só as casas ocupadas. Ausente = vazia. Aditivo. */
+  barra?: CasaDaBarra[]
 }
 
 /** Nome de cena vazio vira este, em vez de uma entrada sem nome na lista. */
@@ -365,6 +376,10 @@ export function parseAdventure(json: string): Adventure {
   const fixadas = fixadasDoArquivo(parsed.fixadas, seen)
   // MESA DA SALA: sem a chave, a aventura abre sem ela (e a mesa vem do localStorage antigo).
   const mesa = lerMesaDoArquivo(parsed.mesa)
+  // NÉVOA DO GRUPO, BARALHOS e BARRA: idem; torto sai sozinho, e a aventura sem eles grava igual.
+  const nevoaDoGrupo = lerNevoaDoGrupo(parsed.nevoaDoGrupo)
+  const baralhos = lerBaralhos(parsed.baralhos)
+  const barra = lerBarra(parsed.barra)
   const adventure: Adventure = {
     version: typeof parsed.version === 'number' ? parsed.version : ADVENTURE_VERSION,
     id: typeof parsed.id === 'string' && parsed.id.length > 0 ? parsed.id : `adv_${crypto.randomUUID()}`,
@@ -388,6 +403,9 @@ export function parseAdventure(json: string): Adventure {
     ...(mochilaMigrada === undefined ? {} : { mochilaMigrada }),
     ...(fixadas === undefined ? {} : { fixadas }),
     ...(mesa === undefined ? {} : { mesa }),
+    ...(nevoaDoGrupo === undefined ? {} : { nevoaDoGrupo }),
+    ...(baralhos === undefined ? {} : { baralhos }),
+    ...(barra === undefined ? {} : { barra }),
   }
   // Agenda ausente ou ilegível: a aventura abre sem o campo, igual a uma antiga.
   const agenda = lerAgenda(parsed.agenda)

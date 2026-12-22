@@ -12,6 +12,8 @@
  */
 
 import { clampAlarmText } from '../net/protocol'
+import { lerCalendario } from '../regras/calendario/leitor'
+import type { CalendarioDaCampanha } from '../regras/calendario/tipos'
 
 /** Os quatro apitos do dia, na ordem em que soam. */
 export type Apito = 'aurora' | 'meio' | 'brasa' | 'sombra'
@@ -24,6 +26,11 @@ export const NOME_DO_APITO: Readonly<Record<Apito, string>> = { aurora: 'Aurora'
 export interface MomentoDaMesa {
   dia: number
   apito: Apito
+  /**
+   * CALENDÁRIO (22/12/2026, item 44): a hora do relógio em minutos, 0 a 1439. Ausente = só o apito, como antes. Com ele, o
+   * `apito` gravado é sempre o desta hora (`apitoDoMinuto`): o app de antes continua lendo a agenda.
+   */
+  minuto?: number
 }
 
 /**
@@ -59,6 +66,19 @@ export interface AgendaDaCampanha {
   agora: MomentoDaMesa
   /** Na ordem em que o mestre marcou. */
   eventos: EventoDaAgenda[]
+  /** CALENDÁRIO DO MESTRE (22/12/2026, item 44). Ausente = "Dia N" e os 4 apitos, e a luz não segue a hora. */
+  calendario?: CalendarioDaCampanha
+}
+
+/** Até que minuto do dia vale cada apito: Aurora antes das 10h, Meio antes das 17h, Brasa antes das 20h30, Sombra no resto. */
+const FIM_DO_APITO: Readonly<Record<Exclude<Apito, 'sombra'>, number>> = { aurora: 600, meio: 1020, brasa: 1230 }
+const MINUTOS_DO_DIA = 1440
+
+/** O apito em que a hora do relógio cai. */
+export function apitoDoMinuto(minuto: number): Apito {
+  if (minuto < FIM_DO_APITO.aurora) return 'aurora'
+  if (minuto < FIM_DO_APITO.meio) return 'meio'
+  return minuto < FIM_DO_APITO.brasa ? 'brasa' : 'sombra'
 }
 
 /** Campanha nova começa no primeiro apito do primeiro dia. */
@@ -176,7 +196,9 @@ export function levarAgendaA(agenda: AgendaDaCampanha, agora: MomentoDaMesa): Av
   const eventos = agenda.eventos.map((evento): EventoDaAgenda => (vencem.has(evento.id) ? { ...evento, disparado: true } : evento))
   // `sort` é estável: no mesmo momento, fica a ordem em que o mestre marcou.
   const disparados = eventos.filter((evento) => vencem.has(evento.id)).sort((a, b) => compararMomentos(a.quando, b.quando))
-  return { agenda: { agora: { dia: agora.dia, apito: agora.apito }, eventos }, disparados }
+  const { dia, apito, minuto } = agora
+  // O calendário (e o que mais a agenda guardar) fica: só a hora e os eventos mudam.
+  return { agenda: { ...agenda, agora: { dia, apito, ...(minuto === undefined ? {} : { minuto }) }, eventos }, disparados }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -185,9 +207,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function momentoOuNull(raw: unknown): MomentoDaMesa | null {
   if (!isRecord(raw)) return null
-  const { dia, apito } = raw
+  const { dia, apito, minuto } = raw
   if (typeof dia !== 'number' || !isDiaValido(dia) || !isApito(apito)) return null
-  return { dia, apito }
+  // Minuto torto some sozinho e fica o apito; o bom manda no apito.
+  if (typeof minuto !== 'number' || !Number.isInteger(minuto) || minuto < 0 || minuto >= MINUTOS_DO_DIA) return { dia, apito }
+  return { dia, apito: apitoDoMinuto(minuto), minuto }
 }
 
 function eventoOuNull(raw: unknown): EventoDaAgenda | null {
@@ -221,5 +245,7 @@ export function lerAgenda(raw: unknown): AgendaDaCampanha | undefined {
     vistos.add(evento.id)
     eventos.push(evento)
   }
-  return { agora, eventos }
+  // Calendário torto sai sozinho: a agenda continua com o dia e os apitos.
+  const calendario = lerCalendario(raw.calendario)
+  return { agora, eventos, ...(calendario === undefined ? {} : { calendario }) }
 }

@@ -1,7 +1,7 @@
 import { limitarNaFaixa, type Faixa } from '../faixa'
 import { EPOCAS, PADROES_DA_ZONA, type Epoca, type PadraoDaZona } from '../../types/mapa/epoca'
 import type { QuantidadeDoInterior } from './arranjo'
-import { FAIXA_DA_PORTA, SALA_GRANDE, TETO_DE_PECAS } from './limites'
+import { COISAS_EM_CIMA, ENCHER_POR_CENTO, FAIXA_DA_PORTA, SALA_GRANDE, TETO_DE_PECAS } from './limites'
 
 /*
  * "MEUS ARRANJOS" (interiores prontos, 18/12/2026; o "Meu modelo" do plano, antecipado): o mestre monta uma sala do
@@ -13,6 +13,20 @@ import { FAIXA_DA_PORTA, SALA_GRANDE, TETO_DE_PECAS } from './limites'
  * Só do mestre: a aventura nunca vai pela rede. Este arquivo é leve de propósito (o `lib/adventure.ts` também entra na
  * página do jogador): só tipos, a leitura tolerante e as contas da lista. Puro (muro `regras-puras`).
  */
+
+/** O ACABAMENTO (22/12/2026, itens 15 e 16): o que a sala ganha depois de mobiliada. */
+export interface AjustesDoAcabamento {
+  /** Coisas em cima de mesa, estante, bancada e balcão. */
+  readonly emCima: boolean
+  /** Até quantas por móvel (`COISAS_EM_CIMA`, 1 a 6). */
+  readonly emCimaQuantos: number
+  /** Só na Muita: caixas nos cantos, tapete e enfeites. */
+  readonly encher: boolean
+  /** Quanto encher, em % (`ENCHER_POR_CENTO`, 50 a 150). */
+  readonly encherPorCento: number
+}
+
+export const ACABAMENTO_PADRAO: AjustesDoAcabamento = { emCima: true, emCimaQuantos: COISAS_EM_CIMA.padrao, encher: true, encherPorCento: ENCHER_POR_CENTO.padrao }
 
 /** Os ajustes do arranjo: cada efeito liga e desliga e tem valor (a regra aceita os quatro, `OpcoesDoArranjo`). */
 export interface AjustesDoArranjo {
@@ -29,6 +43,8 @@ export interface AjustesDoArranjo {
   readonly salaGrande: boolean
   /** A partir de quantas vezes a sala ideal (`SALA_GRANDE`, 2 a 6). */
   readonly salaGrandeVezes: number
+  /** Ausente num arranjo de antes de 22/12/2026 = `ACABAMENTO_PADRAO`. */
+  readonly acabamento: AjustesDoAcabamento
 }
 
 export const AJUSTES_PADRAO: AjustesDoArranjo = {
@@ -39,6 +55,7 @@ export const AJUSTES_PADRAO: AjustesDoArranjo = {
   teto: TETO_DE_PECAS.padrao,
   salaGrande: true,
   salaGrandeVezes: SALA_GRANDE.padrao,
+  acabamento: ACABAMENTO_PADRAO,
 }
 
 /** O que refaz um arranjo em qualquer sala: o modelo, a versão, a vez, a época, a riqueza e os ajustes. */
@@ -82,6 +99,16 @@ function texto(valor: unknown, teto: number): string | undefined {
 const numero = (valor: unknown, faixa: Faixa): number => (typeof valor === 'number' ? limitarNaFaixa(valor, faixa) : faixa.padrao)
 const sim = (valor: unknown, padrao: boolean): boolean => (typeof valor === 'boolean' ? valor : padrao)
 
+function lerAcabamento(valor: unknown): AjustesDoAcabamento {
+  if (!ehRegistro(valor)) return ACABAMENTO_PADRAO
+  return {
+    emCima: sim(valor.emCima, ACABAMENTO_PADRAO.emCima),
+    emCimaQuantos: numero(valor.emCimaQuantos, COISAS_EM_CIMA),
+    encher: sim(valor.encher, ACABAMENTO_PADRAO.encher),
+    encherPorCento: numero(valor.encherPorCento, ENCHER_POR_CENTO),
+  }
+}
+
 /** Os ajustes lidos campo a campo: o torto volta ao de fábrica, o resto fica. */
 function lerAjustes(valor: unknown): AjustesDoArranjo {
   if (!ehRegistro(valor)) return AJUSTES_PADRAO
@@ -93,6 +120,7 @@ function lerAjustes(valor: unknown): AjustesDoArranjo {
     teto: numero(valor.teto, TETO_DE_PECAS),
     salaGrande: sim(valor.salaGrande, AJUSTES_PADRAO.salaGrande),
     salaGrandeVezes: numero(valor.salaGrandeVezes, SALA_GRANDE),
+    acabamento: lerAcabamento(valor.acabamento),
   }
 }
 
@@ -130,6 +158,9 @@ export function lerMeusArranjos(valor: unknown): ArranjoSalvo[] | undefined {
   return lista.length === 0 ? undefined : lista
 }
 
+const mesmoAcabamento = (a: AjustesDoAcabamento, b: AjustesDoAcabamento): boolean =>
+  a.emCima === b.emCima && a.emCimaQuantos === b.emCimaQuantos && a.encher === b.encher && a.encherPorCento === b.encherPorCento
+
 /** Os ajustes iguais, campo a campo. */
 export const mesmosAjustes = (a: AjustesDoArranjo, b: AjustesDoArranjo): boolean =>
   a.faixaLigada === b.faixaLigada &&
@@ -138,7 +169,8 @@ export const mesmosAjustes = (a: AjustesDoArranjo, b: AjustesDoArranjo): boolean
   a.enfeites === b.enfeites &&
   a.teto === b.teto &&
   a.salaGrande === b.salaGrande &&
-  a.salaGrandeVezes === b.salaGrandeVezes
+  a.salaGrandeVezes === b.salaGrandeVezes &&
+  mesmoAcabamento(a.acabamento, b.acabamento)
 
 /** As duas receitas dão o mesmo arranjo em qualquer sala (o nome não conta). */
 export function mesmaReceita(a: ReceitaDoArranjo, b: ReceitaDoArranjo): boolean {

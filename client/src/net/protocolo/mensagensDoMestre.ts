@@ -611,6 +611,8 @@ export interface ChatEntry {
   text: string
   mentions: string[]
   fromMaster?: true
+  /** FALA DE NPC (22/12/2026, item 35): o mestre fala como este nome. Só vale com `fromMaster`: a marca vem do host, nunca do nome. */
+  npc?: string
 }
 
 /** CHAT: as últimas mensagens do canal, a quem entra na sala ou troca de cena. Troca a lista inteira. */

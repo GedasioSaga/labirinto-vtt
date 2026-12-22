@@ -74,6 +74,7 @@ import { guardarCopiaDasCondicoesAoAbrir } from '../stores/conversaoDasCondicoes
 import { parseRecoveryCopy, serializeRecoveryCopy } from './recoveryCopy'
 import { captureEditorWork, restoreRecoveryCopy } from '../stores/recoveryAutosave'
 import { gravarBiblioteca } from '../documentos/biblioteca'
+import { gravarConjuntos } from '../conjuntos/conjuntosSalvos'
 import { gravarMeusPuzzles } from '../puzzles/meusPuzzles'
 import { acervoVazio, gravarAcervoDeItens } from './acervoDeItens'
 import { bibliotecaDeRegrasVazia } from './batalha/regrasDoCampo'
@@ -604,6 +605,7 @@ const MIDIA = `${'c'.repeat(64)}.webp`
  * `desktop/src-tauri/src/pontos/escopo.json`: é onde se decide se volta no tempo.
  */
 const QUEM_GRAVA_NA_PASTA_DO_APP: Readonly<Record<string, Readonly<Record<string, Classe>>>> = {
+  'conjuntos/conjuntosSalvos.ts': { 'conjuntos/conjuntos.json': 'entra', 'conjuntos/conjuntos.json.anterior': 'fora' },
   'documentos/biblioteca.ts': { 'documentos/documentos.json': 'entra', 'documentos/documentos.json.anterior': 'fora' },
   'lib/acervoDeItens.ts': { 'itens/itens.json': 'entra', 'itens/itens.json.antes-dos-efeitos': 'fora' },
   'lib/batalha/regrasDoCampoNoDisco.ts': { 'batalha/regras-do-campo.json': 'entra' },
@@ -638,6 +640,7 @@ async function gravarAsBibliotecas(pastaId: string): Promise<void> {
     await gravarSistema({ ...SISTEMA_ONE_PIECE, id: 'sistema-da-casa', nome: vez })
     await gravarCatalogo(SISTEMA_ONE_PIECE.id, [])
     await gravarMeusPuzzles([])
+    await gravarConjuntos([])
     await gravarBibliotecaGlobal(bibliotecaDeSonsVazia())
     await anotarAventurasMigradas([vez])
     await criarPastaNoAcervo(vez)
