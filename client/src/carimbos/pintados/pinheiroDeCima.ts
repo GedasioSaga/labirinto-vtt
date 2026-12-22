@@ -10,16 +10,16 @@ import { carimboPintado, type CarimboPintado } from './pintura'
 const PX_DA_CASA = 56
 
 const GARRAFA: CoresDoPinheiro = {
-  escada: ['#1f5f4a', '#256d54', '#2e7f60', '#3d936f', '#58a980', '#8ac59c'].map(rgb),
+  escada: ['#1e5e48', '#267056', '#328664', '#469c75', '#67b389', '#9bd0a5'].map(rgb),
   marrom: rgb('#525a42'),
-  nervura: rgb('#a3cfa8'),
+  nervura: rgb('#aed6ae'),
   piso: rgb('#1d4a3c'),
 }
 const ESMERALDA: CoresDoPinheiro = {
-  escada: ['#1f6146', '#277450', '#33895d', '#46a16c', '#69b882', '#9bd0a0'].map(rgb),
-  marrom: rgb('#566246'),
-  nervura: rgb('#b9dcae'),
-  piso: rgb('#1f4c3a'),
+  escada: ['#286a42', '#307e4b', '#3f9459', '#57aa69', '#7cc082', '#acd8a2'].map(rgb),
+  marrom: rgb('#5e6a44'),
+  nervura: rgb('#c4e2ae'),
+  piso: rgb('#235038'),
 }
 
 /** Entre as duas, e mais quente: o pinheiro velho. */
@@ -69,7 +69,7 @@ function pinheiro(id: string, nome: string, casas: number, p: Omit<Pinheiro, 'ra
 }
 
 export const carimbo = pinheiro('pinheiro-de-cima', 'Pinheiro visto de cima', 3, { cores: GARRAFA, saias: SAIAS, desvio: [24, 36], desigual: 0.14, torta: 0.07 })
-export const esmeralda = pinheiro('pinheiro-de-cima-esmeralda', 'Pinheiro esmeralda visto de cima', 3, { cores: ESMERALDA, saias: SAIAS, desvio: [24, 36], desigual: 0.14, torta: 0.07 })
+export const esmeralda = pinheiro('pinheiro-de-cima-esmeralda', 'Pinheiro esmeralda visto de cima', 3, { cores: ESMERALDA, saias: SAIAS, desvio: [24, 36], desigual: 0.14, torta: 0.07, salto: 8 })
 export const fino = pinheiro('pinheiro-de-cima-fino', 'Pinheiro fino visto de cima', 2.2, { cores: GARRAFA, saias: SAIAS_CURTAS, desvio: [20, 27], desigual: 0.16, torta: 0.05 })
 export const largo = pinheiro('pinheiro-de-cima-largo', 'Pinheiro velho visto de cima', 3.5, { cores: ESMERALDA_ESCURA, saias: SAIAS_LARGAS, desvio: [26, 42], desigual: 0.26, torta: 0.1 })
 

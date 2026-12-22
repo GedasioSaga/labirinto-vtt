@@ -26,7 +26,7 @@ const CIANO: CoresDeEncanto = {
   piso: rgb('#43325e'),
 }
 const DOURADA: CoresDeEncanto = {
-  cima: ['#9c7436', '#b38943', '#c69e54', '#d5b26b', '#dfc486', '#e8d6a6'].map(rgb),
+  cima: ['#98733a', '#ae8848', '#c09c5b', '#ceb074', '#d8c18f', '#e2d3ae'].map(rgb),
   baixo: ['#1c484c', '#24585b', '#2f6c6d', '#408281', '#5a9a94'].map(rgb),
   centro: rgb('#7c5226'),
   casca: { sombra: rgb('#4f4031'), meio: rgb('#695540'), luz: rgb('#8f7654') },

@@ -38,14 +38,14 @@ const PETROLEO: CoresDaPalmeira = {
   piso: PISO_DA_FOLHA,
 }
 const BANANEIRA: CoresDaPalmeira = {
-  escada: ['#2c5a38', '#386c3e', '#4a8344', '#62984e', '#7dab5e', '#97bb74'].map(rgb),
+  escada: ['#2c5a38', '#386c3e', '#4a8344', '#62984e', '#7ca963', '#96b87c'].map(rgb),
   nervura: rgb('#c0d094'),
   miolo: rgb('#24452f'),
   piso: PISO_DA_FOLHA,
 }
 const OURO_VELHO: CoresDaPalmeira = {
-  escada: ['#6e4e30', '#835f36', '#9e763e', '#b48b4a', '#cea256', '#dcb974'].map(rgb),
-  nervura: rgb('#e4cb94'),
+  escada: ['#6e5034', '#83623c', '#9b7644', '#b08a50', '#c5a061', '#d3b57e'].map(rgb),
+  nervura: rgb('#decb9c'),
   miolo: rgb('#4e3626'),
   piso: rgb('#5a3f2a'),
 }
@@ -72,6 +72,8 @@ interface Especie {
   readonly abre: readonly [number, number]
   /** O raio do escuro no meio da roseta, em fração do dela. */
   readonly miolo: number
+  /** Soma à semente: a de sombra não repete as rosetas da verde. */
+  readonly salto?: number
 }
 
 const DE_COQUEIRO: readonly Camada[] = [
@@ -91,7 +93,7 @@ const DE_SECA: readonly Camada[] = [
 ]
 
 const COQUEIRO: Especie = { cores: VERDE, camadas: DE_COQUEIRO, vira: [0.2, 0.85], desigual: 0.3, falta: 0.05, abre: [1.05, 0.5], miolo: 0.15 }
-const COQUEIRO_ESCURO: Especie = { ...COQUEIRO, cores: PETROLEO }
+const COQUEIRO_ESCURO: Especie = { ...COQUEIRO, cores: PETROLEO, salto: 8 }
 const DE_FOLHAS_LARGAS: Especie = { cores: BANANEIRA, camadas: DE_BANANEIRA, vira: [0.1, 0.55], inteira: true, desigual: 0, falta: 0, abre: [1.12, 1.12], miolo: 0.085 }
 const SECA: Especie = { cores: OURO_VELHO, camadas: DE_SECA, vira: [0.4, 1.35], desigual: 0.5, falta: 0.16, abre: [0.9, 0.36], miolo: 0.12 }
 
@@ -124,7 +126,7 @@ function rasgosDaFolha(comprimento: number, sorte: (i: number, k: number) => num
 }
 
 function porFronde(c: ContextoDoCarimbo, cena: Cena, e: Especie, eixo: Eixo, largura: number, tom: number, numero: number, alto: number): void {
-  const sorte = sorteioDaPeca(c.semente, 11400 + numero * 53)
+  const sorte = sorteioDaPeca(c.semente + (e.salto ?? 0), 11400 + numero * 53)
   const nervura = misturar(tomDaEscada(e.cores.escada, tom + 1), e.cores.nervura, 0.6)
   const pintada = e.inteira
     ? folhaRasgada({ ...eixo, largura, perfil: perfilDaFolha, abre: e.abre[0], rasgos: rasgosDaFolha(eixo.comprimento, sorte), haste: [2.2, 0.9], sorte }, { ...DA_FOLHA_INTEIRA, nervura })
@@ -146,7 +148,7 @@ const entre = ([a, b]: readonly [number, number], k: number): number => a + (b -
 function montar(c: ContextoDoCarimbo, cena: Cena, e: Especie): void {
   cena.corDoPiso = e.cores.piso
   e.camadas.forEach((camada, k) => {
-    const sorte = sorteioDaPeca(c.semente, 11000 + k * 37)
+    const sorte = sorteioDaPeca(c.semente + (e.salto ?? 0), 11000 + k * 37)
     const fase = c.giro + sorte(0, 1) * VOLTA
     const quantas = camada.frondes[(c.semente + k) % 2]
     const ordem = Array.from({ length: quantas }, (_, i) => i).sort((a, b) => sorte(a, 9) - sorte(b, 9))

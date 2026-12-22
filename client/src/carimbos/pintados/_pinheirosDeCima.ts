@@ -38,6 +38,8 @@ export interface Pinheiro {
   /** Quanto o comprimento muda de galho para galho, e quanto a saia inteira foge do círculo. */
   readonly desigual: number
   readonly torta: number
+  /** Soma à semente. Sem ele, dois verdes lado a lado no mapa eram a mesma árvore pintada de outra cor. */
+  readonly salto?: number
 }
 
 /** A neve do galho que aponta para `rumo`, na saia `k`; `sorte` é o sorteio dele. Sem resposta = galho limpo. */
@@ -60,7 +62,7 @@ const TAPA = 0.6
 const PASSO = 2.9
 
 function porGalho(c: ContextoDoCarimbo, cena: Cena, p: Pinheiro, x: number, y: number, rumo: number, longe: number, largura: number, tom: number, numero: number, alto: number, pe: number, neve?: NeveDaPena): void {
-  const sorte = sorteioDaPeca(c.semente, 13400 + numero * 41)
+  const sorte = sorteioDaPeca(c.semente + (p.salto ?? 0), 13400 + numero * 41)
   const paraALuz = Math.cos(rumo) * LUZ_X + Math.sin(rumo) * LUZ_Y
   const doTom = tom + (paraALuz > 0 ? 1 : 0.25) * paraALuz + (sorte(0, 5) - 0.5) * 0.5
   const verde = tomDaEscada(p.cores.escada, doTom)
@@ -96,7 +98,8 @@ function porGalho(c: ContextoDoCarimbo, cena: Cena, p: Pinheiro, x: number, y: n
 /** Põe as saias, de baixo para cima, e devolve onde ficou a ponta. */
 export function porPinheiro(c: ContextoDoCarimbo, cena: Cena, p: Pinheiro, neve?: NeveDoGalho): readonly [number, number] {
   cena.corDoPiso = p.cores.piso
-  const geral = sorteioDaPeca(c.semente, 13000)
+  const semente = c.semente + (p.salto ?? 0)
+  const geral = sorteioDaPeca(semente, 13000)
   // A ponta aponta sempre para cima e para a esquerda, com uns 20 graus de folga para os oito não ficarem iguais.
   const para = Math.atan2(-0.62, -0.78) + (geral(0, 1) - 0.5) * 0.7
   const quanto = p.desvio[0] + (p.desvio[1] - p.desvio[0]) * geral(0, 2)
@@ -105,7 +108,7 @@ export function porPinheiro(c: ContextoDoCarimbo, cena: Cena, p: Pinheiro, neve?
   // A massa: o escuro que fecha a copa por baixo dos galhos.
   cena.partes.push(c.peca(elipse(0, 0, p.raio * 0.62, p.raio * 0.62), { classe: 'liso', rgb: p.cores.piso }, { bisel: 0, contorno: 0, semente: 3 }))
   p.saias.forEach((saia, k) => {
-    const sorte = sorteioDaPeca(c.semente, 13100 + k * 29)
+    const sorte = sorteioDaPeca(semente, 13100 + k * 29)
     const [x, y] = centro(k)
     const deCima = k + 1 < p.saias.length ? p.saias[k + 1].raio * p.raio * TAPA : 0
     const [cx, cy] = deCima > 0 ? centro(k + 1) : [x, y]
