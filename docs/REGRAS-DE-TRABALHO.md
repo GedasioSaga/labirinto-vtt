@@ -8,6 +8,7 @@ Uma página, fonte única. Quando uma memória antiga do Claude disser outra coi
 - Nunca cortar pedido em silêncio. Pendência de agente entra na fila na hora.
 
 ## Modelo e agentes
+- **Exceção do goal de 22/12/2026** (dono: "dessa vez não vai ter limite pode usar quantos quiser contanto que [não] destrua o desempenho do computador ou atrapalhe um ao outro"): só durante `docs/planos/goal-2026-12-22.md`, valem os números de lá para agentes, escritores, effort max no item 16, conselho (2 passagens) e testes (3 por item). Fora dele, valem as regras abaixo.
 - Padrão: Opus 5.5 com esforço xhigh. Fable só quando o dono pedir.
 - No máximo 5 agentes em voo. Escritores: no máximo 3 ao mesmo tempo, em arquivos sem nada em comum. Rust: 1 escritor por vez.
 - Não mandar recado (SendMessage) para agente de workflow em andamento: abre uma segunda execução que escreve nos mesmos arquivos.

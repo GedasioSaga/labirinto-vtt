@@ -1,6 +1,13 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 22/12/2026 00:09 (hora do `date`).
+Atualizado em 22/12/2026 02:05 (hora do `date`).
+
+## Próximo goal: passar o Foundry, 41 itens (espera o dono colar)
+- **Objetivo e plano:** `docs/planos/goal-2026-12-22.md` (texto do goal, frentes, dono de cada arquivo, critério de cada item). Lista comparada em `docs/planos/foundry-2026-12-22/LISTA.md`.
+- **Estado:** nada construído. Pesquisa e escolha prontas. Traço atual mantido por decisão do dono.
+- **Próximo passo:** quando o goal começar, a frente 0 (contrato de dados e encaixes), sozinha.
+- **Critério de pronto:** a seção "PRONTO QUANDO" do goal.
+- **Evidência:** os 41 itens do texto, da tabela de critérios e da mensagem do dono conferidos por script, iguais.
 
 ## Frente atual: esgoto do dono (desde 21/12)
 ### Objetivo
