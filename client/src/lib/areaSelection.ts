@@ -25,6 +25,7 @@ import { contextoDeCamadas } from './camadas/consulta'
 import type { ItemPorTipo, TipoDeObjeto } from './camadas/padrao'
 import { isDegenerateRegion } from '../pixi/shapes'
 import { moveWall, moveRegion, moveStair, moveFloorPiece, pecasDaPlantaDaCasa } from './mapFactory'
+import { presasNaSalaTravada } from './fabricaDoMapa/salas'
 import { pieceBounds } from './floorSdf'
 import { ancestorsOf, subtreeIds } from './roomNesting'
 import { carryAttachedLights } from './lightAttachment'
@@ -472,11 +473,13 @@ export function selectEntitiesInArea(map: MapData, rect: AreaRect, pinos?: Pinos
   const normalized = normalizeRect(rect)
   const mode = areaSelectionMode(rect)
   const inArea = (entity: AreaGeometryEntity) => matchesArea(entity, normalized, mode)
+  // Pelo CONTORNO da sala, como traço fechado: o laço de toque inteiro dentro dela não a toca, e ainda pega os móveis.
+  const presas = presasNaSalaTravada(map, ({ points }) => points.length >= 3 && inArea({ kind: 'polyline', points: [...points, points[0]] }))
 
   // Parede presa a um desenho (`Wall.desenhoId`) não entra sozinha: ela anda,
   // muda e some com o desenho, que entra pela própria forma logo abaixo.
   const walls = alcancaveis(map, 'parede', map.walls)
-    .filter((wall) => wall.desenhoId === undefined)
+    .filter((wall) => wall.desenhoId === undefined && !presas.paredes.has(wall.id))
     .filter((wall) => inArea(wallEntity(wall)))
     .map((wall) => wall.id)
 
@@ -494,7 +497,7 @@ export function selectEntitiesInArea(map: MapData, rect: AreaRect, pinos?: Pinos
     .map((token) => token.id)
 
   const props = alcancaveis(map, 'objeto', map.props)
-    .filter((prop) => inArea(propEntity(prop)))
+    .filter((prop) => !presas.moveis.has(prop.id) && inArea(propEntity(prop)))
     .map((prop) => prop.id)
 
   const stairs = alcancaveis(map, 'escada', map.stairs)
@@ -715,9 +718,11 @@ export function moveAreaSelection(map: MapData, selection: AreaSelection, dx: nu
 
   let next = map
   const movedRegionIds = new Set<string>()
-  // A casa leva as paredes e os móveis da planta dela (`pecasDaPlantaDaCasa`): os que ela já levou não andam de novo.
-  const paredesLevadas = new Set<string>()
-  const moveisLevados = new Set<string>()
+  // A casa leva as paredes e os móveis da planta dela (`pecasDaPlantaDaCasa`): os que ela já levou não andam de novo. Os
+  // da Sala com o cadeado nem começam: `moveWall` levaria a sala inteira pela parede dela.
+  const presas = presasNaSalaTravada(map, (sala) => selection.regions.includes(sala.id))
+  const paredesLevadas = new Set(presas.paredes)
+  const moveisLevados = new Set(presas.moveis)
   const levarAPlanta = (regionId: string): void => {
     const pecas = pecasDaPlantaDaCasa(next, regionId)
     for (const id of pecas.paredes) paredesLevadas.add(id)
@@ -741,9 +746,6 @@ export function moveAreaSelection(map: MapData, selection: AreaSelection, dx: nu
     if (!wall || !canInteract(wall)) continue
     if (wall.regionId !== undefined) {
       if (movedRegionIds.has(wall.regionId)) continue
-      // O cadeado da Sala segura quem a pega pela parede (22/12/2026): `moveWall` levaria a sala inteira.
-      const sala = next.regions.find((r) => r.id === wall.regionId)
-      if (sala !== undefined && !canInteract(sala)) continue
       movedRegionIds.add(wall.regionId)
       // `moveWall` delega para `moveRegion`, que leva a planta da sala dona da parede.
       levarAPlanta(wall.regionId)

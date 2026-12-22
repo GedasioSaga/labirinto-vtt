@@ -20,6 +20,7 @@ import {
   isQuarterAngle, normalizeRotation, quarterAngleGridShift, roomCentroid, roomRotationOf, rotatePointAround, rotateVector, rotationDelta,
   rotationPivot, rotationTrig, withoutRotationNoise, type RotationTrig,
 } from '../roomRotation'
+import { canInteract } from '../itemTransform'
 import { addDoorOnWall } from './portas'
 
 export function addRegion(map: MapData, region: Region): MapData {
@@ -71,6 +72,26 @@ export function pecasDaPlantaDaCasa(map: Pick<MapData, 'regions' | 'walls' | 'pr
   const moveis = new Set<string>()
   for (const p of map.props) {
     if (p.planta !== undefined && dentro(p.planta.casa, p, [{ x: p.x, y: p.y }])) moveis.add(p.id)
+  }
+  return { paredes, moveis }
+}
+
+/**
+ * O CADEADO DA SALA NO CONJUNTO (22/12/2026, bug 12): o que é da Sala travada e não vai sem ela. Sempre as paredes dela
+ * (`regionId`): mexer numa mexe na Sala. E, quando a Sala iria junto (`iria`), também as paredes e os móveis da planta:
+ * sem isso a seta levava só o miolo da casa, e o Delete a esvaziava. Escolhidos sem ela, continuam soltos: o cadeado é da
+ * casa, não de cada cadeira.
+ */
+export function presasNaSalaTravada(map: Pick<MapData, 'regions' | 'walls' | 'props'>, iria: (sala: Region) => boolean): PecasDaPlanta {
+  const travadas = map.regions.filter((sala) => !canInteract(sala))
+  const ids = new Set(travadas.map((sala) => sala.id))
+  const paredes = new Set(map.walls.filter((w) => w.regionId !== undefined && ids.has(w.regionId)).map((w) => w.id))
+  const moveis = new Set<string>()
+  for (const sala of travadas) {
+    if (!iria(sala)) continue
+    const pecas = pecasDaPlantaDaCasa(map, sala.id)
+    for (const id of pecas.paredes) paredes.add(id)
+    for (const id of pecas.moveis) moveis.add(id)
   }
   return { paredes, moveis }
 }

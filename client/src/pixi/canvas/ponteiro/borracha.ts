@@ -1,5 +1,6 @@
 import { avisarCamadaTravada } from '../../../lib/avisoCamadaTravada'
 import { eraseDecisionForProp, eraseDecisionForStair, eraseDecisionForToken, eraseDecisionForWall } from '../../../lib/eraseGeometry'
+import { canInteract } from '../../../lib/itemTransform'
 import type { PinosNoToque } from '../../../lib/marcadorDeContinente'
 import { camadaTravadaNaBorrachaNoPiso } from '../../../lib/pisoEmEdicao'
 import { findErasableAt, type SelectableHit } from '../../../lib/selectionHitTest'
@@ -17,7 +18,7 @@ import type { Point } from '../../world'
  * respeitando a camada travada. Saiu do `useEffect` gigante sem mudar o
  * comportamento: a função é a de antes, criada uma vez por `criarBorracha`; a
  * passada (um Ctrl+Z por gesto) continua em `passadaDaBorracha.ts`. Teste:
- * `PixiCanvas.camadaTravada.test.tsx` e `PixiCanvas.fantasmaDeTeste.test.tsx`.
+ * `PixiCanvas.camadaTravada.test.tsx`, `PixiCanvas.fantasmaDeTeste.test.tsx` e, o cadeado da Sala, `PixiCanvas.arrastos.test.tsx`.
  */
 
 // Fase 5, N1 "borracha: apagar parte" — raio do círculo de corte, como fração
@@ -80,6 +81,18 @@ export function criarBorracha(ctx: ContextoDaBorracha) {
       }
       return eraseDecisionForWall(probe, center, radius) === 'remove'
     })
+  }
+
+  /**
+   * A SALA COM O CADEADO É BARREIRA (22/12/2026, bug 12): a borracha para nela, na parede e no chão. `hitTestMap` tira a
+   * sala travada da lista, e o toque seguia até a casa de baixo e a apagava inteira, com a travada dentro.
+   */
+  const naSalaTravada = (map: MapData, point: Point): boolean => {
+    const { regions } = ctx.doPisoEmEdicao(map)
+    const porCima = findErasableAt({ ...ctx.hitTestMap(map), regions }, point, ctx.pinosNoToque(map))
+    const salaId = porCima?.kind === 'region' ? porCima.id : porCima?.kind === 'wall' ? map.walls.find((w) => w.id === porCima.id)?.regionId : undefined
+    const sala = regions.find((r) => r.id === salaId)
+    return sala !== undefined && !canInteract(sala)
   }
 
   /**
@@ -162,6 +175,8 @@ export function criarBorracha(ctx: ContextoDaBorracha) {
       if (ctx.floorHitAt(map, point)) ctx.passadaDaBorracha.avisarQueNaoApagaChao()
       return
     }
+    // Depois do Terreno: o carimbo e o risco por cima da sala travada não são dela, e saem como sempre.
+    if ((hit.kind === 'wall' || hit.kind === 'region') && naSalaTravada(map, point)) return
 
     if (eraseMode === 'parte') {
       const radius = map.grid * ERASE_PART_RADIUS_RATIO

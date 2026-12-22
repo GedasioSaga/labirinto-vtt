@@ -6,6 +6,7 @@ import { ehSoRealceNoMapa } from '../../lib/batalha/realceNoMapa'
 import { resolveShortcut, type ShortcutEvent } from '../../lib/keymap'
 import { LASER_KEY_TAP_MS, isLaserKey } from '../../lib/laser'
 import { pinKindAfterShortcut } from '../../lib/pins'
+import { mapaDoPiso } from '../../lib/pisos'
 import { isSelectionEmpty, selectionFromAreaSelection } from '../../lib/selectionModel'
 import { comFichaPropriaNasCopias } from '../../stores/fichaPropriaDoToken'
 import type { CameraOrigin } from '../../stores/followStore'
@@ -515,8 +516,10 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
       // regras da seleção por área (item travado e token oculto ficam de fora).
       case 'selectAll': {
         const { map, setSelection, pisoAtivo } = useMapStore.getState()
+        // As salas cruas: `hitTestMap` tira a travada, e é por ela que o laço sabe que paredes e móveis ficam com a casa.
+        const alcance = { ...ctx.hitTestMap(map), regions: mapaDoPiso(map, pisoAtivo).regions }
         // `pisoAtivo`: os riscos do Barranco do piso em edição (o mapa do piso não os recorta).
-        setSelection(selectionFromAreaSelection(selectEntitiesInArea(ctx.hitTestMap(map), SELECT_ALL_RECT, undefined, pisoAtivo)))
+        setSelection(selectionFromAreaSelection(selectEntitiesInArea(alcance, SELECT_ALL_RECT, undefined, pisoAtivo)))
         break
       }
       // Agrupar objetos: o store guarda o grupo e avisa o que fez; o clique

@@ -8,8 +8,9 @@ import { avisarCamadaTravada } from '../../../lib/avisoCamadaTravada'
 import { contextoDeCamadas } from '../../../lib/camadas/consulta'
 import { gestoNoPino } from '../../../lib/camadas/trava'
 import { desafiosDo, patchDoOutroLugar } from '../../../lib/desafios'
-import { expandToGroup, NO_GROUPS } from '../../../lib/itemGroups'
-import { canInteract, isHidden } from '../../../lib/itemTransform'
+import { presasNaSalaTravada } from '../../../lib/fabricaDoMapa/salas'
+import { expandToGroup, groupOfItem, NO_GROUPS } from '../../../lib/itemGroups'
+import { isHidden } from '../../../lib/itemTransform'
 import { visiblePins } from '../../../lib/layers'
 import type { PinosNoToque } from '../../../lib/marcadorDeContinente'
 import { findPinAt, pinSizeFloor, pinSizeScale, pinTapTolerance } from '../../../lib/pins'
@@ -237,8 +238,6 @@ export function criarAlvoDoClique(ctx: ContextoDoAlvoDoClique) {
     const camadas = contextoDeCamadas(map)
     return {
       ...interagiveis(map),
-      // A parede de Sala TRAVADA também continua clicável: é o caminho da porta e do painel dela. Travada ela mesma, sai.
-      walls: map.walls.filter((wall) => canInteract(wall) && !camadas.travada(camadas.camadaDe('parede', wall))),
       tokens: map.tokens.filter((token) => !camadas.travada(camadas.camadaDe('ficha', token))),
       props: map.props.filter((prop) => !camadas.travada(camadas.camadaDe('objeto', prop))),
       // Região/Sala TRAVADA continua clicável, pelo mesmo motivo do token
@@ -267,9 +266,13 @@ export function criarAlvoDoClique(ctx: ContextoDoAlvoDoClique) {
    */
   const selectionOnClick = (map: MapData, item: SelectionItem): SelectionSet => {
     const groups = useMapStore.getState().itemGroups[map.id] ?? NO_GROUPS
-    if (groups.length === 0) return selectionOfItem(item)
+    const grupo = groupOfItem(groups, item)
+    if (grupo === null) return selectionOfItem(item)
     const reachable = selectionFromAreaSelection(selectEntitiesInArea(hitTestMap(map), SELECT_ALL_RECT, undefined, useMapStore.getState().pisoAtivo))
-    return expandToGroup(groups, item, (member) => selectionHas(reachable, member))
+    // Casa com o cadeado no grupo: o miolo dela fica com ela, como no laço em volta (`presasNaSalaTravada`).
+    const presas = presasNaSalaTravada(ctx.doPisoEmEdicao(map), (sala) => selectionHas(grupo.members, { kind: 'region', id: sala.id }))
+    const presa = ({ kind, id }: SelectionItem): boolean => (kind === 'wall' && presas.paredes.has(id)) || (kind === 'prop' && presas.moveis.has(id))
+    return expandToGroup(groups, item, (member) => !presa(member) && selectionHas(reachable, member))
   }
 
   return { hitTestMap, seloAt, papelAt, marcarDesafioNoClique, marcarPapelNoClique, pinAt, abrirETalvezArrastarPino, itemDoTerrenoNoClique, clickSelectMap, selectionOnClick }

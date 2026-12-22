@@ -4,15 +4,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Container, EventBoundary, FederatedPointerEvent } from 'pixi.js'
 import { buildRoomFromDraft } from '../lib/drawingFactory'
 import { createEmptyMap } from '../lib/mapFactory'
+import { criarMovel } from '../lib/mobilia'
+import { selecaoDoLacoNoPiso } from '../lib/pisoEmEdicao'
 import { useMapStore } from '../stores/mapStore'
 import type { SelectionItem } from '../lib/selectionModel'
-import type { Drawing, MapData, Pin, Region, Stair, Token, Wall } from '../types/map'
+import type { Drawing, MapData, Pin, Prop, Region, Stair, Token, Wall } from '../types/map'
 import { PixiCanvas } from './PixiCanvas'
 
 /**
  * O ARRASTO DO MESTRE (22/12/2026, bugs 12, 13 e 14), com o PixiCanvas montado e o ponteiro e o teclado de verdade: o
  * Esc no meio devolve o que estava na mão, a ponta da linha gasta um Ctrl+Z por arrasto, e o cadeado da Sala segura
- * também pela parede e pelo laço.
+ * também pela parede, pelo laço e na borracha.
  *
  * Mesmo arranjo sem navegador de `PixiCanvas.soltarFora.test.tsx`.
  */
@@ -243,5 +245,70 @@ describe('o cadeado da Sala', () => {
     arrasta({ x: 290, y: 256 }, { x: 390, y: 300 })
     ponteiro('pointerup', { x: 390, y: 300 })
     expect(s().map.regions[0]?.points[0]?.x).toBeGreaterThan(300)
+  })
+
+  it('para a borracha, na parede e no chão dela: não sai nada, nem a casa que está por baixo', async () => {
+    const casa = buildRoomFromDraft('casa', ['casa-n', 'casa-l', 'casa-s', 'casa-o'], { x: 128, y: 128 }, { x: 768, y: 704 })
+    const comCasa = (sala: Region): MapData => {
+      const map = mapaBase(sala)
+      return { ...map, regions: [{ ...casa.region, room: { shape: 'rect', name: 'Casa' } }, { ...sala, parentId: 'casa' }], walls: [...casa.walls, ...map.walls] }
+    }
+    const antes = comCasa(TRAVADA)
+    await abre(antes)
+    const apaga = (ponto: Ponto): void => {
+      ponteiro('pointerdown', ponto)
+      ponteiro('pointerup', ponto)
+    }
+    for (const modo of ['objeto', 'parte'] as const) {
+      act(() => useMapStore.setState({ activeTool: 'eraser', eraseMode: modo }))
+      apaga({ x: 290, y: 256 })
+      expect(s().map, `a parede, no modo ${modo}`).toBe(antes)
+      apaga({ x: 400, y: 450 })
+      expect(s().map, `o chão, no modo ${modo}`).toBe(antes)
+    }
+
+    // Destravada, a borracha tira a parede tocada e só ela.
+    act(() => useMapStore.setState({ map: comCasa(SALA), eraseMode: 'objeto' }))
+    apaga({ x: 290, y: 256 })
+    expect(s().map.regions).toHaveLength(2)
+    expect(s().map.walls.map((w) => w.id)).toEqual(antes.walls.map((w) => w.id).filter((id) => id !== 'sala-n'))
+  })
+
+  it('segura o miolo da casa dividida em cômodos junto com o contorno: no laço, no Ctrl+A e no grupo', async () => {
+    const divisoria: Wall = { ...SOLTA, id: 'divisoria', x1: 448, y1: 256, x2: 448, y2: 576, planta: { casa: 'sala', assinatura: 'x' } }
+    const mesa: Prop = { ...criarMovel('mesa', { x: 352, y: 416 }, GRADE, 'mesa'), planta: { casa: 'sala' } }
+    const base = mapaBase(TRAVADA)
+    const antes: MapData = { ...base, walls: [...PAREDES, divisoria], tokens: [], stairs: [], drawings: [], pins: [], props: [mesa] }
+    await abre(antes)
+    arrasta({ x: 180, y: 180 }, { x: 720, y: 660 })
+    ponteiro('pointerup', { x: 720, y: 660 })
+    expect(s().selection).toEqual([])
+    tecla('ArrowRight')
+    tecla('Delete')
+    expect(s().map).toBe(antes)
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', ctrlKey: true, bubbles: true, cancelable: true }))
+    })
+    expect(s().selection).toEqual([])
+
+    // O laço que não sai da casa pega o móvel: o cadeado é da casa, não de cada mesa.
+    expect(selecaoDoLacoNoPiso(antes, 0, { x1: 270, y1: 300, x2: 430, y2: 540 })).toEqual([{ kind: 'prop', id: 'mesa' }])
+
+    // Agrupados com a casa, o clique num móvel não leva o miolo; sem ela no grupo, o grupo vai inteiro.
+    const mesa2: Prop = { ...mesa, id: 'mesa2', x: 544 }
+    act(() => useMapStore.setState({ map: { ...antes, props: [mesa, mesa2] }, selection: [{ kind: 'region', id: 'sala' }, { kind: 'prop', id: 'mesa' }, { kind: 'prop', id: 'mesa2' }] }))
+    act(() => void s().groupSelected())
+    act(() => s().setSelection([]))
+    ponteiro('pointerdown', mesa)
+    ponteiro('pointerup', mesa)
+    expect(s().selection).toEqual([{ kind: 'prop', id: 'mesa' }])
+    act(() => void s().ungroupSelected())
+    act(() => s().setSelection([{ kind: 'prop', id: 'mesa' }, { kind: 'prop', id: 'mesa2' }]))
+    act(() => void s().groupSelected())
+    act(() => s().setSelection([]))
+    ponteiro('pointerdown', mesa)
+    ponteiro('pointerup', mesa)
+    expect(s().selection).toEqual([{ kind: 'prop', id: 'mesa' }, { kind: 'prop', id: 'mesa2' }])
   })
 })
