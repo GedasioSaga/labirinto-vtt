@@ -8,7 +8,7 @@
  */
 import type { Rgb } from '../../texturas/ruido'
 import { elipse, elipseGirada, type Forma, type Ponto } from '../../texturas/meioTermo/moveis/formas'
-import { ruido, type Cena, type Textura } from '../../texturas/meioTermo/moveis/motor'
+import type { Cena, Textura } from '../../texturas/meioTermo/moveis/motor'
 import { galhada, ramo, texturaDaCasca, trechosDoRamo, type CoresDaCasca, type Ramo } from './_copasAbertasGalhos'
 import { gomosDaCopa } from './_copasRedondas'
 import { LUZ_X, LUZ_Y, sorteioDaPeca, tomDaEscada, VOLTA } from './_folha'
@@ -118,11 +118,11 @@ function texturaDaFlor(p: Posta, centro?: Rgb): Textura {
 
 /** A folha recortada: um veio claro em cada ponta e a metade que olha para a luz mais clara. */
 function texturaDaFolha(p: Posta, c: Contorno): Textura {
-  return (_u, _v, x, y, peca, s) => {
+  return (_u, _v, x, y, _p, s) => {
     const dx = x - p.x
     const dy = y - p.y
     const r = Math.sqrt(dx * dx + dy * dy) / p.raio
-    s[3] += ((dx * LUZ_X + dy * LUZ_Y) / p.raio) * 0.14 + 0.12 * passoDoVeio(lerContorno(c.eixo, voltaDe(p, dx, dy))) * Math.min(1, r * 2) + ruido(x * 0.3 + peca.su, y * 0.3) * 0.05
+    s[3] += ((dx * LUZ_X + dy * LUZ_Y) / p.raio) * 0.14 + 0.12 * passoDoVeio(lerContorno(c.eixo, voltaDe(p, dx, dy))) * Math.min(1, r * 2)
   }
 }
 
