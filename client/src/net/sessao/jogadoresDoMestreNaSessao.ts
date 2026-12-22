@@ -107,13 +107,14 @@ export function criarJogadoresDoMestreNaSessao(ctx: ContextoDosJogadoresDoMestre
     revPorConexao,
   } = ctx
 
-  // MINHAS NOTAS da mesa guardada, como chegaram (ninguém entrou ainda): é o que o "Desfazer" devolve à dona, e não o
-  // que quem pegou o nome dela por engano mexeu ou apagou.
+  // MINHAS NOTAS da mesa guardada, como chegaram (ninguém entrou ainda): diz quais são da dona quando o "Desfazer" as
+  // devolve, e traz de volta a que quem pegou o nome dela por engano apagou.
   const notasDaMesaGuardada = new Map(parkedMyNotes)
 
   /**
-   * "Desfazer" a ficha devolvida: as notas que vieram com o nome voltam a esperar a dona, e quem entrou por engano fica
-   * só com as que ele escreveu. Devolve a lista dele, ou `null` se não foi ele que as levou.
+   * "Desfazer" a ficha devolvida: as notas que vieram com o nome voltam a esperar a dona, e quem estava com elas fica só
+   * com as que escreveu. O texto volta como está agora: quem o mexeu pode ser a própria dona, com o Desfazer clicado por
+   * engano, e o que ela editou não se perde. Devolve a lista dele, ou `null` se não foi ele que as levou.
    */
   const devolverNotas = (playerId: string, seatName: string): PersonalNote[] | null => {
     const key = normalizeName(seatName)
@@ -122,8 +123,12 @@ export function criarJogadoresDoMestreNaSessao(ctx: ContextoDosJogadoresDoMestre
     const ids = new Set(daDona.notes.map((note) => note.id))
     const comOutro = [...myNotes].some(([outro, notes]) => outro !== playerId && notes.some((note) => ids.has(note.id)))
     if (comOutro) return null
-    parkedMyNotes.set(key, daDona)
-    const dele = (myNotes.get(playerId) ?? []).filter((note) => !ids.has(note.id))
+    const comEle = myNotes.get(playerId) ?? []
+    const deAgora = new Map(comEle.map((note) => [note.id, note]))
+    const devolvida: SavedSeatNotes = { ...daDona, notes: daDona.notes.map((note) => deAgora.get(note.id) ?? note) }
+    parkedMyNotes.set(key, devolvida)
+    notasDaMesaGuardada.set(key, devolvida)
+    const dele = comEle.filter((note) => !ids.has(note.id))
     // Vazia também se guarda: diz que a lista dele mudou, e não que ele nunca anotou.
     myNotes.set(playerId, dele)
     return dele

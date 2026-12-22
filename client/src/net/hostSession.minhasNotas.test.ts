@@ -160,7 +160,7 @@ describe('hostSession: Minhas notas', () => {
  * assento e as notas dela. O Desfazer devolvia a ficha e o mapa, e deixava as notas com quem entrou por engano.
  */
 describe('hostSession: Desfazer devolve também as notas', () => {
-  it('quem entrou por engano fica sem elas, a dona as reencontra intactas, e o arquivo da mesa guarda as duas partes', () => {
+  it('quem entrou por engano fica sem elas, a dona as reencontra, e nada do que alguém escreveu se perde', () => {
     let n = 0
     const relogio = { t: 10_000 }
     const s = createHostSession({
@@ -185,11 +185,13 @@ describe('hostSession: Desfazer devolve também as notas', () => {
     s.handleMessage('c1', { type: 'mynotes.set', notes: [{ ...BAU, text: 'mexida' }, dele] }, mundo)
 
     expect(livros(s.undoReclaim(engano.playerId), 'c1')).toEqual([{ type: 'mynotes.book', notes: [dele] }])
-    expect(s.savedMyNotes()).toEqual([{ name: 'Ana', notes: [BAU, RATO, dele] }])
+    // O que ele apagou volta. O texto mexido fica: quem está ali pode ser a própria dona, com o Desfazer clicado por engano.
+    const mexida: PersonalNote = { ...BAU, text: 'mexida' }
+    expect(s.savedMyNotes()).toEqual([{ name: 'Ana', notes: [mexida, RATO, dele] }])
 
     // A dona chega com ele ainda na sala: vira "Ana (2)", com as notas dela.
     const dona = entra('c2', 'Ana')
-    expect(livros(dona.result, 'c2')).toEqual([{ type: 'mynotes.book', notes: [BAU, RATO] }])
-    expect(s.savedMyNotes()).toEqual([{ name: 'Ana', notes: [BAU, RATO, dele] }])
+    expect(livros(dona.result, 'c2')).toEqual([{ type: 'mynotes.book', notes: [mexida, RATO] }])
+    expect(s.savedMyNotes()).toEqual([{ name: 'Ana', notes: [mexida, RATO, dele] }])
   })
 })
