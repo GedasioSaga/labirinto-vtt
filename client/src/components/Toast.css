@@ -168,7 +168,8 @@
   flex: 1 1 160px;
   flex-direction: column;
   gap: 2px;
-  min-width: 0;
+  /* A mesma base: sem o mínimo, a torrada de texto curto encolhe até ele e o × cai para a linha de baixo. */
+  min-width: 160px;
 }
 
 .lb-toast--error.gr-torrada {
