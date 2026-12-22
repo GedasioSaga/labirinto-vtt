@@ -32,6 +32,7 @@ import { sameRefs, visibleWalls, drawPlayerGrid } from './chaoDoMapa'
 import { syncOwnerRing, placeCompanionLabel, separarNomesDasFichas, syncFacingNib, sizeTokenView, sizeTokenLabel } from './fichas'
 import { createGhostView, paintGhostView } from './fantasma'
 import type { Scene } from './cena'
+import { idDoTetoDeDentro, salaDoTelhado } from './tetosDeDentro'
 import { obstaculosDasLuzes, presosNaParede } from './chaoNaCena'
 import type { ContextoDaVista } from './contexto'
 
@@ -277,16 +278,23 @@ export function criarCamadasDoMapa(
     const { map: currentMap, vision: currentVision, explored: currentExplored, porAtravessar: toCross } = latestRef.current
     // As mesmas paredes da camada `doors` (o recorte devolve o mesmo resultado para a mesma entrada).
     const walls = paredesVisiveis(scene.culler.cull(currentMap, currentVision, currentExplored).walls, currentMap.hiddenLayers)
-    const visiveis = scene.telhados.idsVisiveis()
+    const desenhados = scene.telhados.idsVisiveis()
+    // A cópia de dentro vale como o telhado da Sala dela: a porta da rua não some debaixo do beiral quando a ficha entra.
+    const visiveis = new Set([...desenhados].map(salaDoTelhado))
     // O telhado que está sumindo já saiu do pacote (a ficha entrou): o polígono dele vem da olhada anterior.
-    const tetos = new Map(salasComTetoDe(visibleRegions(currentMap.regions, currentMap.hiddenLayers)).map((s) => [s.id, s.points]))
+    const salasDaVista = visibleRegions(currentMap.regions, currentMap.hiddenLayers)
+    const deDentro = salasDaVista.filter((s) => desenhados.has(idDoTetoDeDentro(s.id)))
+    const tetos = new Map([...salasComTetoDe(salasDaVista), ...deDentro].map((s) => [s.id, s.points]))
     for (const [id, pontos] of scene.tetosDasPortas) if (visiveis.has(id) && !tetos.has(id)) tetos.set(id, pontos)
     scene.tetosDasPortas = tetos
     const salas = [...tetos].map(([id, points]) => ({ id, points }))
     const portas = portasNoTelhado(portasDeFora(walls, salas, currentMap.grid), visiveis, currentVision, currentExplored)
     const { scale } = scene.camera
     const res = scene.app.renderer.resolution
-    redrawSelosDasPortas(scene, walls, salas.filter((sala) => visiveis.has(sala.id)), portas, scale, res)
+    // Dentro de casa, só a porta que ela não vê agora está debaixo da telha; a que ela vê segue com o selo.
+    const aVista = (w: Wall) => portaAVistaAntesEDepois(w, currentVision, w, currentVision)
+    const comSelo = deDentro.length === 0 ? walls : portasSemTelhadoPorCima(walls, deDentro, new Set([...portas, ...walls.filter(aVista)].map((w) => w.id)))
+    redrawSelosDasPortas(scene, comSelo, salas.filter((sala) => desenhados.has(sala.id)), portas, scale, res)
     // Mesma receita de chave de `redrawWallsLayer`: a porta que troca `open` muda a chave e anima.
     const key = JSON.stringify([portas, scale, res, toCross, scene.pilha.assinaturaDa('portasNoTelhado')])
     if (key === scene.lastPortasNoTelhadoKey) return

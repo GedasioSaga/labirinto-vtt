@@ -6,14 +6,8 @@ import type { RoofPeek } from '../../lib/fogFilter'
 import { roomHasRoof } from '../../lib/roomOps'
 import { telhadoParaDesenhar } from '../../pixi/telhadosRenderer'
 import { visibleRegions } from '../../lib/layers'
-import type { CoberturasDoMapa } from '../../types/mapa/coberturas'
 import type { Scene } from './cena'
-
-/** O TELHADO DE DENTRO (22/12/2026, item 20): a visão dela e o ajuste da cena. Ausente ou desligado = a casa abre inteira. */
-export interface PedidoDosTetosDeDentro {
-  readonly vision: readonly (readonly RegionPoint[])[]
-  readonly telhado: CoberturasDoMapa['telhado']
-}
+import { ajustarTetosDeDentro, idDoTetoDeDentro, salasDeDentro, type PedidoDosTetosDeDentro } from './tetosDeDentro'
 
 /**
  * TETO DE CONSTRUÇÃO — o telhado do prédio, desenhado (telha ou madeira, na
@@ -29,8 +23,10 @@ export interface PedidoDosTetosDeDentro {
  *
  * Teto que sai do pacote (a ficha entrou) desbota; o que volta aparece, com a
  * foto da sala por baixo (`fotografarTelhadosQueFecham`).
+ *
+ * `dentro`: a casa em que ela está (`RoomMeta.tetoAberto`) segue coberta no que ela não enxerga (`tetosDeDentro.ts`).
  */
-export function redrawRoofs(scene: Scene, regions: Region[], peek: RoofPeek | undefined, mapaId: string, grid: number, _dentro?: PedidoDosTetosDeDentro): void {
+export function redrawRoofs(scene: Scene, regions: Region[], peek: RoofPeek | undefined, mapaId: string, grid: number, dentro?: PedidoDosTetosDeDentro): void {
   const roofs = regions.filter((r) => roomHasRoof(r.room) && r.points.length >= 3)
   const peekedIds = new Set(peek?.roofIds ?? [])
   const peekVision = (peek?.vision ?? []).filter((poly) => poly.length >= 3)
@@ -39,13 +35,20 @@ export function redrawRoofs(scene: Scene, regions: Region[], peek: RoofPeek | un
   const whole = peeked.length === 0 ? roofs : roofs.filter((r) => !peekedIds.has(r.id))
   // A chaminé (Meio-Termo) entra na chave: ligar ou desligar repinta o telhado.
   const estilo = (r: Region) => [r.room?.modeloDoTeto ?? null, r.room?.corDoTeto ?? null, r.room?.chamine ?? null]
+  const deDentro = salasDeDentro(regions, dentro)
+  // Fora da chave: a máscara é a geometria da névoa e acompanha a visão sozinha; aqui entra só ter ou não visão.
+  ajustarTetosDeDentro(scene.tetosDeDentro, deDentro, dentro, grid)
   // O Desenhado (e a grade, a escala da arte dele) também: virar Desenhado repinta os telhados.
-  const key = JSON.stringify([mapaId, desenhadoLigado(), grid, whole.map((r) => [r.id, r.points, estilo(r)]), peeked.map((r) => [r.id, r.points, estilo(r)]), peeked.length === 0 ? [] : peekVision])
+  const key = JSON.stringify([mapaId, desenhadoLigado(), grid, whole.map((r) => [r.id, r.points, estilo(r)]), peeked.map((r) => [r.id, r.points, estilo(r)]), peeked.length === 0 ? [] : peekVision, deDentro.map((r) => [r.id, r.points, estilo(r)])])
   if (key === scene.lastRoofsKey) return
   scene.lastRoofsKey = key
   const peekedSet = new Set(peeked.map((r) => r.id))
   scene.telhados.desenhar(
-    roofs.map((r) => telhadoParaDesenhar(r, peekedSet.has(r.id) ? scene.peekedRoofs : scene.roofs)),
+    [
+      ...roofs.map((r) => telhadoParaDesenhar(r, peekedSet.has(r.id) ? scene.peekedRoofs : scene.roofs)),
+      // Na hora: ele já estava lá, e só a parte que ela vê some (o telhado fechado desbota por cima dele).
+      ...deDentro.map((r) => ({ ...telhadoParaDesenhar(r, scene.tetosDeDentro.miolo), id: idDoTetoDeDentro(r.id), naHora: true as const })),
+    ],
     mapaId,
     grid,
   )

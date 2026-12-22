@@ -82,6 +82,8 @@ export interface TelhadoParaDesenhar {
    * chave do cache é a de antes.
    */
   chamine?: true
+  /** Aparece e sai sem subir nem desbotar: a cópia de dentro (`player/vista/tetosDeDentro.ts`) fica embaixo do telhado que já anima. */
+  naHora?: true
 }
 
 /**
@@ -191,6 +193,7 @@ interface Telhado {
   progresso: number
   caminho: Caminho | null
   saindo: boolean
+  naHora: boolean
   /** O que cai neste telhado (contado pelos pontos dele) e as duas camadas do clima, por cima do corpo. */
   clima: ClimaDoTelhado | null
 }
@@ -698,6 +701,7 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
       progresso,
       caminho: null,
       saindo: false,
+      naHora: t.naHora === true,
       clima: null,
     }
     vestir(novo, pegarTextura(t, chave).textura)
@@ -826,7 +830,7 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
       presentes.add(item.id)
       let t = telhados.get(item.id)
       if (t === undefined) {
-        const entra = anima && conhecidos.has(item.id)
+        const entra = anima && conhecidos.has(item.id) && item.naHora !== true
         t = criar(pedido, chave, entra ? 0 : 1)
         telhados.set(item.id, t)
         if (entra) iniciarCaminho(t, 1, agora)
@@ -869,7 +873,7 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
     }
     for (const t of [...telhados.values()]) {
       if (presentes.has(t.id) || t.saindo) continue
-      if (anima && t.progresso > 0) {
+      if (anima && t.progresso > 0 && !t.naHora) {
         t.saindo = true
         tirarFoto(t)
         iniciarCaminho(t, 0, agora)
