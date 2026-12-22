@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { nomeDaAura, type AuraDaFicha } from '../lib/auras'
 import { JEITOS_DE_ANDAR } from '../regras/movimento/jeito'
 import { numeroDeCasas } from '../regras/movimento/rotulo'
@@ -27,6 +27,9 @@ function inicioDoMenu(ponto: number, tamanho: number, janela: number): number {
   return Math.max(MARGEM_DA_BORDA_PX, ponto - AFASTAMENTO_PX - tamanho)
 }
 
+/** O mestre aceita uma troca do jeito a cada 300 ms (`TOKEN_JEITO_MIN_INTERVAL_MS`, no host) e desfaz a que vem antes; a folga é da rede. */
+const ESPACO_ENTRE_TROCAS_MS = 450
+
 interface MenuDaFichaDoJogadorProps {
   /** Onde o jogador clicou (botão direito) ou segurou, em px da janela. */
   screenX: number
@@ -50,6 +53,10 @@ interface MenuDaFichaDoJogadorProps {
  */
 export function MenuDaFichaDoJogador({ screenX, screenY, aura, jeito, onClose }: MenuDaFichaDoJogadorProps) {
   const menuRef = useRef<HTMLDivElement>(null)
+  /** A altura clicada que ainda não foi ao mestre: cliques seguidos somam na tela e saem num pedido só. */
+  const [alturaNaMao, setAlturaNaMao] = useState<number | null>(null)
+  const ultimaTroca = useRef(Number.NEGATIVE_INFINITY)
+  const espera = useRef<number | undefined>(undefined)
 
   useEffect(() => {
     const menu = menuRef.current
@@ -82,6 +89,26 @@ export function MenuDaFichaDoJogador({ screenX, screenY, aura, jeito, onClose }:
     onClose()
   }
 
+  /** Manda já, ou assim que o mestre aceitar outra. Só a última vale, e ela sai mesmo com o menu fechado. */
+  const trocar = (novo: JeitoDeAndar, altura?: number) => {
+    if (jeito === undefined) return
+    window.clearTimeout(espera.current)
+    const mandar = () => {
+      ultimaTroca.current = performance.now()
+      setAlturaNaMao(null)
+      jeito.aoTrocar(novo, altura)
+    }
+    const falta = ultimaTroca.current + ESPACO_ENTRE_TROCAS_MS - performance.now()
+    if (falta <= 0) return mandar()
+    espera.current = window.setTimeout(mandar, falta)
+    if (novo !== 'voar') onClose()
+  }
+  const alturaNaTela = alturaNaMao ?? jeito?.altura ?? 0
+  const mudarAltura = (altura: number) => {
+    setAlturaNaMao(altura)
+    trocar('voar', altura)
+  }
+
   const itensDeJeito = jeito === undefined ? [] : JEITOS_DE_ANDAR.filter((opcao) => opcao === 'andar' || opcao === jeito.atual || jeito.opcoes.includes(opcao))
   const voando = jeito?.atual === 'voar' && jeito.opcoes.includes('voar')
   const linhas = itensDeJeito.length + (voando ? 1 : 0) + (aura === undefined ? 0 : 1)
@@ -108,20 +135,20 @@ export function MenuDaFichaDoJogador({ screenX, screenY, aura, jeito, onClose }:
             aria-checked={opcao === jeito.atual}
             className="pp-pointmenu__item"
             // O jeito que o mestre pôs e ela não pode ligar aparece marcado, sem clique que ligue de novo.
-            onClick={() => (opcao === jeito.atual ? onClose() : jeito.aoTrocar(opcao))}
+            onClick={() => (opcao === jeito.atual ? onClose() : trocar(opcao))}
           >
             {ROTULO_DO_JEITO[opcao]}
           </button>
         ))}
       {jeito !== undefined && voando && (
         <div className="pp-menudaficha__altura" role="group" aria-label="Altura do voo">
-          <button type="button" role="menuitem" className="pp-menudaficha__passo" aria-label="Descer uma casa" disabled={jeito.altura <= 1} onClick={() => jeito.aoTrocar('voar', Math.max(1, Math.ceil(jeito.altura) - 1))}>
+          <button type="button" role="menuitem" className="pp-menudaficha__passo" aria-label="Descer uma casa" disabled={alturaNaTela <= 1} onClick={() => mudarAltura(Math.max(1, Math.ceil(alturaNaTela) - 1))}>
             −
           </button>
           <output className="pp-menudaficha__casas" aria-live="polite">
-            {`${numeroDeCasas(jeito.altura)} ${jeito.altura === 1 ? 'casa' : 'casas'}`}
+            {`${numeroDeCasas(alturaNaTela)} ${alturaNaTela === 1 ? 'casa' : 'casas'}`}
           </output>
-          <button type="button" role="menuitem" className="pp-menudaficha__passo" aria-label="Subir uma casa" disabled={jeito.altura >= ALTURA_MAX_NO_MENU} onClick={() => jeito.aoTrocar('voar', Math.min(ALTURA_MAX_NO_MENU, Math.floor(jeito.altura) + 1))}>
+          <button type="button" role="menuitem" className="pp-menudaficha__passo" aria-label="Subir uma casa" disabled={alturaNaTela >= ALTURA_MAX_NO_MENU} onClick={() => mudarAltura(Math.min(ALTURA_MAX_NO_MENU, Math.floor(alturaNaTela) + 1))}>
             +
           </button>
         </div>
