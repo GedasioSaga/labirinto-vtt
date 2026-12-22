@@ -41,7 +41,7 @@ export function recadosERespostas(ctx: EntradaDeRecadosERespostas) {
     <>
       {state.alarm && (
         // `key` no id: alarme novo remonta a faixa (anima, anuncia e vibra de novo).
-        <PlayerAlarmBanner key={state.alarm.id} text={state.alarm.text} vibrationTarget={typeof navigator === 'undefined' ? undefined : navigator} />
+        <PlayerAlarmBanner key={state.alarm.id} id={state.alarm.id} text={state.alarm.text} vibrationTarget={typeof navigator === 'undefined' ? undefined : navigator} />
       )}
       {/* CRONÔMETRO do mestre: no alto, abaixo do alarme; conta sozinho a partir da chegada. No zero
           com a frase e o tremor, o mapa treme junto da frase, sem o recado "Tudo treme!". */}

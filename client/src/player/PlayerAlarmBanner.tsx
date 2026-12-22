@@ -25,7 +25,15 @@ export function vibrarAlarme(target: VibrationTarget | undefined): boolean {
   }
 }
 
+/**
+ * O alarme que já vibrou nesta página. Fora do componente porque a volta de uma queda tira a faixa e a repõe com o mesmo
+ * alarme (`NADA_ACESO`, `conexao/socketEVoltaDeQueda.ts`): com o Wi-Fi piscando, o celular vibrava a cada volta.
+ */
+let jaVibrou: string | null = null
+
 export interface PlayerAlarmBannerProps {
+  /** O id que o mestre deu a este alarme. */
+  id: string
   /** O alarme como o mestre escreveu. Vai para a tela como TEXTO: HTML aparece literal. */
   text: string
   /** De onde vem a vibração; o `navigator` da página. Injetável para o teste. */
@@ -38,16 +46,19 @@ export interface PlayerAlarmBannerProps {
  * leitor de tela anunciar na hora. Não rouba o foco e não cobre o mapa além
  * da faixa: o jogador pode estar arrastando a ficha para fugir.
  *
- * Vibra uma vez ao aparecer. Alarme novo remonta a faixa (`key` no id, em
- * `main.tsx`) e vibra de novo; o mesmo alarme a cada snapshot, não.
+ * Vibra uma vez por alarme. Alarme novo remonta a faixa (`key` no id, em
+ * `main.tsx`) e vibra de novo; o mesmo alarme a cada snapshot, ou depois de a
+ * conexão cair e voltar, não.
  */
-export function PlayerAlarmBanner({ text, vibrationTarget }: PlayerAlarmBannerProps) {
+export function PlayerAlarmBanner({ id, text, vibrationTarget }: PlayerAlarmBannerProps) {
   // Guardado na montagem: o efeito roda uma vez por alarme (cada alarme novo é
   // uma montagem nova, `key`), e não a cada render com outro objeto de alvo.
   const [target] = useState(vibrationTarget)
   useEffect(() => {
+    if (jaVibrou === id) return
+    jaVibrou = id
     vibrarAlarme(target)
-  }, [target])
+  }, [id, target])
 
   const ref = useRef<HTMLDivElement | null>(null)
   // A altura da faixa vai para `--pp-alarm-space`, e o que fica no alto

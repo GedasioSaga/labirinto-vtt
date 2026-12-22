@@ -42,7 +42,7 @@ describe('PlayerAlarmBanner (alarme do mestre)', () => {
   })
 
   it('anuncia como alerta, mostra HTML do mestre como TEXTO e não tem botão de fechar', () => {
-    act(() => root.render(<PlayerAlarmBanner text={'<b>Fogo</b><img src=x onerror="alert(1)">'} vibrationTarget={undefined} />))
+    act(() => root.render(<PlayerAlarmBanner id="a1" text={'<b>Fogo</b><img src=x onerror="alert(1)">'} vibrationTarget={undefined} />))
     const alerta = container.querySelector('[role="alert"]')
     expect(alerta).not.toBeNull()
     expect(alerta?.textContent).toContain('<b>Fogo</b><img src=x onerror="alert(1)">')
@@ -53,13 +53,25 @@ describe('PlayerAlarmBanner (alarme do mestre)', () => {
 
   it('vibra uma vez ao aparecer, e não de novo a cada render do mesmo alarme', () => {
     const vibrate = vi.fn(() => true)
-    act(() => root.render(<PlayerAlarmBanner text="Sino!" vibrationTarget={{ vibrate }} />))
-    act(() => root.render(<PlayerAlarmBanner text="Sino!" vibrationTarget={{ vibrate }} />))
+    act(() => root.render(<PlayerAlarmBanner id="sino" text="Sino!" vibrationTarget={{ vibrate }} />))
+    act(() => root.render(<PlayerAlarmBanner id="sino" text="Sino!" vibrationTarget={{ vibrate }} />))
     expect(vibrate).toHaveBeenCalledTimes(1)
   })
 
+  it('a conexão que cai e volta tira e repõe a faixa do mesmo alarme: não vibra de novo; o alarme novo, sim', () => {
+    const vibrate = vi.fn(() => true)
+    const soa = (id: string) => act(() => root.render(<PlayerAlarmBanner key={id} id={id} text="Fogo!" vibrationTarget={{ vibrate }} />))
+    soa('fogo-1')
+    // O aceite da volta apaga o que estava aceso, e o mestre manda o alarme de novo atrás do mapa (`NADA_ACESO`).
+    act(() => root.render(<></>))
+    soa('fogo-1')
+    expect(vibrate).toHaveBeenCalledTimes(1)
+    soa('fogo-2')
+    expect(vibrate).toHaveBeenCalledTimes(2)
+  })
+
   it('reserva o alto da tela enquanto soa e devolve ao sair', () => {
-    act(() => root.render(<PlayerAlarmBanner text="Sino!" vibrationTarget={undefined} />))
+    act(() => root.render(<PlayerAlarmBanner id="a1" text="Sino!" vibrationTarget={undefined} />))
     expect(document.documentElement.style.getPropertyValue(ALARM_SPACE_VAR)).toMatch(/^\d+px$/)
     act(() => root.render(<></>))
     expect(document.documentElement.style.getPropertyValue(ALARM_SPACE_VAR)).toBe('')
@@ -69,7 +81,7 @@ describe('PlayerAlarmBanner (alarme do mestre)', () => {
     const campo = document.createElement('input')
     document.body.appendChild(campo)
     campo.focus()
-    act(() => root.render(<PlayerAlarmBanner text="Sino!" vibrationTarget={undefined} />))
+    act(() => root.render(<PlayerAlarmBanner id="a1" text="Sino!" vibrationTarget={undefined} />))
     expect(document.activeElement).toBe(campo)
     campo.remove()
   })
