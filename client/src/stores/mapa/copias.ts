@@ -19,6 +19,7 @@ import { CAMADA_DA_AGUA, CAMADA_DO_BARRANCO } from '../../lib/terrenoNaSelecao'
 import { isStairPin, stairMouth, stairPinOf } from '../../lib/stairTravel'
 import { comCarimbos, comCarimbosImportados, ehTipoImportado, TETO_DE_CARIMBOS } from '../../lib/carimbos'
 import { type SelectionSet, type SelectionItem } from '../../lib/selectionModel'
+import { semMarcas } from './fatiaDaAutomacao'
 import { movedRoomIds } from './selecao'
 import { nascemNoPiso } from '../../lib/pisos'
 import { reparentRooms } from './ajudantes'
@@ -220,7 +221,7 @@ export function comODentroDaSala(
     const nova = copiaDe.get(chaveDoItem({ kind: 'region', id }))
     if (nova !== undefined) novaDe.set(id, nova.id)
   }
-  return comOQueMoraNasSalas(comAPlantaDaCasa(comSalas, source, salaId, offset, novaDe, copiaDe), source, novaDe, recorte)
+  return comOQueMoraNasSalas(comAPlantaDaCasa(comSalas, source, salaId, offset, novaDe, recorte, copiaDe), source, novaDe, recorte)
 }
 
 /**
@@ -236,6 +237,7 @@ function comAPlantaDaCasa(
   salaId: string,
   offset: Offset,
   novaDe: ReadonlyMap<string, string>,
+  recorte: boolean,
   copiaDe: Map<string, SelectionItem>,
 ): MapData {
   const plantas = new Map<string, NonNullable<Region['planta']>>()
@@ -258,7 +260,7 @@ function comAPlantaDaCasa(
     const chave = chaveDoItem({ kind: 'prop', id: prop.id })
     const casa = prop.planta === undefined ? undefined : novaDe.get(prop.planta.casa)
     if (casa === undefined || !pecas.moveis.has(prop.id) || copiaDe.has(chave)) continue
-    const copia: Prop = { ...cloneProp(prop, offset), planta: { casa } }
+    const copia: Prop = { ...cloneProp(prop, offset), planta: { casa }, ...(recorte || prop.automacao === undefined ? {} : { automacao: semMarcas(prop.automacao) }) }
     copiaDe.set(chave, { kind: 'prop', id: copia.id })
     props.push(copia)
   }
@@ -430,7 +432,7 @@ export function cloneSelectionInto(
       }
       next = comImagemDoCarimbo(next, source, cloned.entity.tipo)
     }
-    const named = recorte ? withSourceRoomName(cloned, source, item.id) : comNomeNumerado(cloned, next)
+    const named = recorte ? withSourceRoomName(cloned, source, item.id) : comoNuncaPuxado(comNomeNumerado(cloned, next))
     next = addClonedEntity(next, withoutMissingParent(withSourceFloorColor(named, source, next), next))
     copiaDe.set(chaveDoItem(item), { kind: cloned.kind, id: cloned.entity.id })
     if (cloned.kind === 'region') {
@@ -483,6 +485,17 @@ export function cloneSelectionInto(
     tetoDeCarimbos,
     escadasSemLigacao,
   }
+}
+
+/**
+ * A CÓPIA DO ACIONÁVEL (a alavanca, a válvula, o pino Alavanca) nasce sem ter sido puxada (`semMarcas`, a mesma regra do
+ * "Colar ligação"): com as marcas do original, o "uma vez só" já nascia gasto e o toque do jogador não fazia nada. A
+ * peça recortada não passa por aqui: é a mesma, e continua como estava.
+ */
+export function comoNuncaPuxado(cloned: CloneableEntity): CloneableEntity {
+  if (cloned.kind === 'prop' && cloned.entity.automacao !== undefined) return { kind: 'prop', entity: { ...cloned.entity, automacao: semMarcas(cloned.entity.automacao) } }
+  if (cloned.kind === 'pin' && cloned.entity.automacao !== undefined) return { kind: 'pin', entity: { ...cloned.entity, automacao: semMarcas(cloned.entity.automacao) } }
+  return cloned
 }
 
 /** O número no fim do nome do token ("Marinheiro 3"), que a cópia troca pelo próximo livre. */

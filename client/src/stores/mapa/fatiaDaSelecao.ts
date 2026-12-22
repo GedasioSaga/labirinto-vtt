@@ -12,7 +12,7 @@ import { type ContextoDaStore } from './contexto'
 import { barradoPeloGesto } from './gesto'
 import { GROUP_CREATED_TEXT, GROUP_NEEDS_TWO_TEXT, GROUP_UNDONE_TEXT, PORTA_TIRADA_TEXT, UNGROUP_NOTHING_TEXT } from './textos'
 import { SEM_ESCOLHA, selecaoNoPainel, conjuntoDoShift, selectionBounds } from './selecao'
-import { addClonedEntity, comODentroDaSala, snapOffsetToGrid, cloneSelectionInto } from './copias'
+import { addClonedEntity, comODentroDaSala, comoNuncaPuxado, snapOffsetToGrid, cloneSelectionInto } from './copias'
 
 export function criarFatiaDaSelecao(ctx: ContextoDaStore) {
   const { set, get, withHistory, avisarOQueFicouDeFora, gravarGrupos, encerrarDigitacao } = ctx
@@ -177,7 +177,7 @@ export function criarFatiaDaSelecao(ctx: ContextoDaStore) {
       return true
     },
     insertClonedEntityLive: (cloned, sourceRegionId) => set((state) => {
-      const comACopia = addClonedEntity(state.map, cloned)
+      const comACopia = addClonedEntity(state.map, comoNuncaPuxado(cloned))
       const map = cloned.kind === 'region' && sourceRegionId !== undefined
         ? comODentroDaSala(comACopia, state.map, sourceRegionId, cloned.entity.id, { dx: 0, dy: 0 })
         : comACopia
