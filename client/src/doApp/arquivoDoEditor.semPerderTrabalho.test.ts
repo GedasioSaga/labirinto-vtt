@@ -134,6 +134,31 @@ describe('Importar mapa (pasta)', () => {
     await perguntas[0]?.run()
     expect(useMapStore.getState().map.name).toBe('Mapa B')
   })
+
+  it('mapa que já existe aqui: pergunta. Cancelar e a cópia deixam o daqui como está; trocar guarda um ponto antes', async () => {
+    const daqui = serializeMap({ ...mapaDaqui, pins: [PINO] })
+    disco.textos.set(CAMINHO, daqui)
+    disco.textos.set(`${PENDRIVE}/map.json`, serializeMap({ ...mapaDaqui, name: 'Mapa A velho' }))
+    const importar = async (resposta: string): Promise<void> => {
+      dialogo.resposta = resposta
+      menuArquivo().handleImportFolder()
+      await esperarODisco()
+    }
+
+    await importar('Cancelar')
+    expect(dialogo.perguntas).toHaveLength(1)
+    expect([disco.textos.get(CAMINHO) === daqui, useMapStore.getState().map.name]).toEqual([true, 'Vazio'])
+
+    await importar('Guardar como cópia')
+    expect(disco.textos.get(CAMINHO)).toBe(daqui)
+    expect(useMapStore.getState().map.name).toBe('Mapa A velho (cópia)')
+    expect(useMapStore.getState().map.id).not.toBe('map_a')
+
+    nosPontos.length = 0
+    await importar('Trocar o daqui')
+    expect(nosPontos[0], 'o ponto é tirado com o mapa daqui ainda no disco').toBe(daqui)
+    expect([useMapStore.getState().map.id, useMapStore.getState().map.name]).toEqual(['map_a', 'Mapa A velho'])
+  })
 })
 
 describe('Abrir com o adventure.json danificado', () => {

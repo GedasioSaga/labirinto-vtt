@@ -1,14 +1,13 @@
 import type { Dispatch, ReactNode, RefObject, SetStateAction } from 'react'
 import { isTauri } from '@tauri-apps/api/core'
-import { join } from '@tauri-apps/api/path'
 import { ask } from '@tauri-apps/plugin-dialog'
 import type { HostBridge } from '../net/hostBridge'
 import { migrarMochilaAoAbrir } from '../net/nuvem/migracaoDaMochila'
 import { conferirMochilaAoAbrir, marcarMapaImportado } from '../net/nuvem/mochilaPendenteNoApp'
 import { motivoDaFalhaDeArquivo, temPonteDoApp } from '../lib/foraDoApp'
 import { pickBackgroundImage, importBackgroundImage } from '../lib/imageImport'
-import { pickExportFolder, pickImportFolder, exportMapFolder, importMapFolder } from '../lib/mapExport'
-import { saveMapToAppData, saveMapToPath, pickMapJsonToOpen, openMapFile, openMapFileFirst, mapDirFor, defaultMapsDir, type OpenedMapFile } from '../lib/mapFileIO'
+import { pickExportFolder, pickImportFolder, exportMapFolder } from '../lib/mapExport'
+import { saveMapToAppData, saveMapToPath, pickMapJsonToOpen, openMapFile, openMapFileFirst, mapDirFor, type OpenedMapFile } from '../lib/mapFileIO'
 import { imageExportFileName, type ImageExportOptions, type MapImageExporter } from '../lib/mapImageExport'
 import { saveMapImage } from '../lib/mapImageSave'
 import { levarMidiaDoMapaSolto } from '../lib/midiaDaPasta'
@@ -36,6 +35,7 @@ import type { MapData } from '../types/map'
 import type { Screen } from '../types/screen'
 import { MAP_SAVED_TEXT, reportFileError } from './ajudantesDoEditor'
 import { avisarMapaDeFora } from './avisoDoMapaDeFora'
+import { trazerPastaDoMapa } from './pastaDoMapa'
 import { portasDaVolta } from './portasDaVolta'
 import { UnsavedChangesDialog, type SaidaParaOInicio, type VoltaNoTempoPedida } from './UnsavedChangesDialog'
 import { voltarNoTempo } from './voltarNoTempoDoApp'
@@ -458,17 +458,16 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
     try {
       const sourceDir = await pickImportFolder()
       if (!sourceDir) return
-      const mapsDir = await defaultMapsDir()
-      const importedMapId = await importMapFolder(sourceDir, mapsDir)
+      const importado = await trazerPastaDoMapa(sourceDir)
+      if (importado === null) return
       // Importar por cima de um mapa que já está numa pasta convertida: anota para a abertura conferir os bonecos.
-      await marcarMapaImportado(importedMapId)
+      await marcarMapaImportado(importado.id)
       // Já está no disco sem ninguém ter salvado: sem um ponto que o cite, a lixeira não saberia que ele era da campanha.
       pedirPonto('salvar')
-      const importedPath = await join(await mapDirFor(importedMapId), 'map.json')
-      // O mapa importado já ganha pasta própria em mapsDir/importedMapId — mesma
-      // lógica de "sincronizar currentMapPath com a origem" de handleOpen, senão
-      // o próximo Salvar/Início gravaria por engano no caminho do mapa anterior.
-      await openMapFileWithFolder(importedPath)
+      // O mapa importado já ganha pasta própria em maps/ — mesma lógica de
+      // "sincronizar currentMapPath com a origem" de handleOpen, senão o próximo
+      // Salvar/Início gravaria por engano no caminho do mapa anterior.
+      await openMapFileWithFolder(importado.path)
     } catch (err) {
       reportFileError('importar a pasta do mapa', err)
     }

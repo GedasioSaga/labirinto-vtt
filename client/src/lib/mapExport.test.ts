@@ -248,9 +248,9 @@ describe('importMapFolder', () => {
     const map = makeMap({ id: 'map_importado' })
     readTextFileMock.mockResolvedValue(JSON.stringify(map))
 
-    const returnedId = await importMapFolder('C:\\origem', 'C:\\appdata\\maps')
+    const importado = await importMapFolder('C:\\origem', 'C:\\appdata\\maps')
 
-    expect(returnedId).toBe('map_importado')
+    expect(importado).toEqual({ id: 'map_importado', path: 'C:\\appdata\\maps\\map_importado\\map.json' })
     expect(invokeMock).toHaveBeenCalledWith('grant_fs_access', { path: 'C:\\appdata\\maps\\map_importado' })
   })
 

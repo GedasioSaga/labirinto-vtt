@@ -1,11 +1,35 @@
 import { open } from '@tauri-apps/plugin-dialog'
 import { invoke } from '@tauri-apps/api/core'
 import { copyFile, exists, readDir, readTextFile, type DirEntry } from '@tauri-apps/plugin-fs'
-import { join } from '@tauri-apps/api/path'
-import type { MapData } from '../types/map'
+import { dirname, join } from '@tauri-apps/api/path'
+import type { MapData, Token } from '../types/map'
+import { ADVENTURE_FILE, baseName, fileSegments, type Adventure, type SceneEntry } from './adventure'
+import { ARQUIVO_DA_BATALHA_SALVA } from './batalha/batalhaSalva'
+import { lerAventuraDaPasta } from './doMapFileIO/aventuraDaPasta'
+import { ARQUIVO_DAS_TENTATIVAS } from './fechaduras/tentativas'
 import { serializeMap, deserializeMap } from './mapFile'
-import { ensureDir, assertPathWithinRoot, copyDirRecursive, rebaseMapImagePaths, writeTextFileSafely } from './mapFileIO'
-import { levarMidiaDoMapaSolto } from './midiaDaPasta'
+import {
+  ensureDir,
+  assertPathWithinRoot,
+  copyDirRecursive,
+  defaultMapsDir,
+  duplicateMapFolder,
+  lastSaveMsOf,
+  mapDirFor,
+  mapImagePaths,
+  rebaseMapImagePaths,
+  saveAdventureToDisk,
+  scenePath,
+  writeTextFileSafely,
+} from './mapFileIO'
+import { levarMidiaDaAventura, levarMidiaDoMapaSolto, PASTA_DE_MIDIA_DA_AVENTURA } from './midiaDaPasta'
+import { comHoraDoSalvar } from './mochila/horaDoSalvar'
+import { ARQUIVO_DE_SONS } from './sons/biblioteca'
+
+/** O mapa na raiz da pasta: é por ele que o Importar reconhece a pasta de um mapa. */
+const MAPA_DA_RAIZ = 'map.json'
+/** Caminho inteiro (`C:/...`, `//servidor/...`): o que não é assim não é arquivo do disco do mestre. */
+const CAMINHO_INTEIRO = /^([a-zA-Z]:)?[\\/]/
 
 export async function pickExportFolder(): Promise<string | null> {
   const selected = await open({ directory: true, multiple: false, title: 'Escolher pasta de destino' })
@@ -17,8 +41,22 @@ export async function pickImportFolder(): Promise<string | null> {
   return typeof selected === 'string' ? selected : null
 }
 
+/** As imagens que o mapa usa do disco, sem repetir. */
+function imagensDoMapa(map: MapData): string[] {
+  const achadas = new Set<string>()
+  mapImagePaths(map, (path) => {
+    if (CAMINHO_INTEIRO.test(path)) achadas.add(path)
+    return path
+  })
+  return [...achadas]
+}
+
+// ───────────────────────────────────────────────────────────────────────────
+// Exportar
+// ───────────────────────────────────────────────────────────────────────────
+
 /**
- * Copia a pasta do mapa para `destDir` (pendrive, nuvem, pasta compartilhada).
+ * Copia a pasta do mapa SEM aventura para `destDir` (pendrive, nuvem, pasta compartilhada).
  *
  * O `map.json` gravado no destino é o mapa com os caminhos de imagem
  * REAPONTADOS para `destDir`: as imagens sempre foram copiadas junto, mas o
@@ -32,13 +70,13 @@ export async function exportMapFolder(map: MapData, sourceMapDir: string, destDi
 
   await ensureDir(destDir)
 
-  const destMapJsonPath = await join(destDir, 'map.json')
+  const destMapJsonPath = await join(destDir, MAPA_DA_RAIZ)
   await writeTextFileSafely(destMapJsonPath, serializeMap(rebaseMapImagePaths(map, sourceMapDir, destDir)))
 
   if (await exists(sourceMapDir)) {
     const entries = await readDir(sourceMapDir)
     for (const entry of entries) {
-      if (!entry.name || entry.name === 'map.json') continue
+      if (!entry.name || entry.name === MAPA_DA_RAIZ) continue
       await copyEntry(entry, sourceMapDir, destDir)
     }
   }
@@ -58,14 +96,169 @@ async function copyEntry(entry: DirEntry, fromDir: string, toDir: string): Promi
   else await copyFile(from, to)
 }
 
-export async function importMapFolder(sourceDir: string, appDataMapsDir: string): Promise<string> {
+/** A aventura aberta, como o Salvar a gravaria agora. */
+export interface AventuraParaExportar {
+  adventure: Adventure
+  /** A pasta dela. */
+  dir: string
+  /** Os mapas que estão na memória, por id de cena. A cena que falta aqui vem do disco. */
+  mapas: ReadonlyMap<string, MapData>
+  /** As fichas guardadas fora do mapa: a mídia delas também vai. */
+  tokens: readonly Token[]
+}
+
+/**
+ * EXPORTAR LEVA A AVENTURA INTEIRA, seja qual for a cena aberta. A imagem de
+ * cada cena mora em `maps/<id do mapa da cena>`, fora da pasta da aventura:
+ * copiar só a pasta deixava o fundo e as fichas das outras cenas para trás.
+ * Aqui cada cena leva as imagens dela para a pasta do `map.json` dela, e o
+ * mapa exportado aponta para lá.
+ *
+ * Devolve o nome das cenas que não abriram (arquivo sumido ou ilegível): elas
+ * continuam na lista, sem o mapa, e quem chama avisa o mestre.
+ */
+export async function exportAdventureFolder({ adventure, dir, mapas, tokens }: AventuraParaExportar, destDir: string): Promise<string[]> {
+  await invoke('grant_fs_access', { path: destDir })
+  await ensureDir(destDir)
+  await copiarRestoDaPasta(dir, destDir)
+
+  const semAbrir: string[] = []
+  const scenes: SceneEntry[] = []
+  const writes: { file: string; map: MapData }[] = []
+  for (const entry of adventure.scenes) {
+    // A cena da raiz pode ter outro nome (`torre.json` da área de trabalho): exportada, ela é o `map.json` que o Importar procura.
+    const file = fileSegments(entry.file).length === 1 ? MAPA_DA_RAIZ : entry.file
+    scenes.push({ ...entry, file })
+    const map = mapas.get(entry.id) ?? (await mapaDoDisco(dir, entry))
+    if (map === null) semAbrir.push(entry.name)
+    else writes.push({ file, map: await comImagensNaPasta(map, await dirname(await scenePath(destDir, file))) })
+  }
+  await saveAdventureToDisk(destDir, { ...adventure, scenes }, writes)
+  await levarMidiaDaAventura(destDir, { personagens: adventure.personagens, mapas: writes.map((write) => write.map), tokens })
+  return semAbrir
+}
+
+/** O que `exportAdventureFolder` grava por conta própria. */
+const GRAVADOS_A_PARTE: ReadonlySet<string> = new Set([MAPA_DA_RAIZ, ADVENTURE_FILE])
+/** O que a pasta de uma aventura tem do app, além das cenas. */
+const DO_APP: ReadonlySet<string> = new Set([PASTA_DE_MIDIA_DA_AVENTURA, ARQUIVO_DE_SONS, ARQUIVO_DA_BATALHA_SALVA, ARQUIVO_DAS_TENTATIVAS])
+
+/** Sons, mídia, batalha guardada e imagens da pasta da aventura. A pasta fora de `maps/` pode ser a área de trabalho: dela só vai o que é do app. */
+async function copiarRestoDaPasta(dir: string, destDir: string): Promise<void> {
+  if (!(await exists(dir))) return
+  const dentroDoApp = estaDentro(dir, await defaultMapsDir())
+  for (const entry of await readDir(dir)) {
+    if (!entry.name || GRAVADOS_A_PARTE.has(entry.name)) continue
+    if (dentroDoApp || DO_APP.has(entry.name)) await copyEntry(entry, dir, destDir)
+  }
+}
+
+function estaDentro(path: string, root: string): boolean {
+  try {
+    assertPathWithinRoot(path, root)
+    return true
+  } catch {
+    return false
+  }
+}
+
+async function mapaDoDisco(dir: string, entry: SceneEntry): Promise<MapData | null> {
+  try {
+    return deserializeMap(await readTextFile(await scenePath(dir, entry.file)))
+  } catch {
+    return null
+  }
+}
+
+/** Copia para `pasta` as imagens que o mapa usa e o aponta para elas. A que não dá para ler fica com o caminho de antes. */
+async function comImagensNaPasta(map: MapData, pasta: string): Promise<MapData> {
+  const copiadas = new Map<string, string>()
+  const usados = new Set<string>()
+  await ensureDir(pasta)
+  for (const origem of imagensDoMapa(map)) {
+    const nome = baseName(origem)
+    // Duas imagens de pastas diferentes podem ter o mesmo nome (`background_original.png` da cena duplicada).
+    const livre = usados.has(nome.toLowerCase()) ? `${usados.size}-${nome}` : nome
+    const destino = await join(pasta, livre)
+    try {
+      if (!(await exists(origem))) continue
+      await copyFile(origem, destino)
+    } catch {
+      continue
+    }
+    usados.add(livre.toLowerCase())
+    copiadas.set(origem, destino)
+  }
+  return mapImagePaths(map, (path) => copiadas.get(path) ?? path)
+}
+
+// ───────────────────────────────────────────────────────────────────────────
+// Importar
+// ───────────────────────────────────────────────────────────────────────────
+
+/** O mapa importado: a pasta dele em `maps/` e o arquivo por onde ele abre. */
+export interface MapaImportado {
+  id: string
+  path: string
+}
+
+interface PastaLida {
+  /** O nome da pasta dela em `maps/`. */
+  id: string
+  nome: string
+  /** O arquivo por onde ela abre, relativo à pasta. */
+  arquivo: string
+  /** O `map.json` da raiz; `null` = aventura com todas as cenas em `scenes/`. */
+  raiz: MapData | null
+}
+
+async function lerPastaDoMapa(sourceDir: string, mapsDir: string): Promise<PastaLida> {
   await invoke('grant_fs_access', { path: sourceDir })
+  const lida = await lerAventuraDaPasta(sourceDir)
+  if (lida.estado === 'lida' && !lida.adventure.scenes.some((scene) => scene.file === MAPA_DA_RAIZ)) {
+    const { adventure } = lida
+    const inicial = adventure.scenes.find((scene) => scene.id === adventure.startSceneId) ?? adventure.scenes[0]
+    return { id: await pastaDaAventura(adventure.id, mapsDir), nome: adventure.name, arquivo: inicial.file, raiz: null }
+  }
+  const map = deserializeMap(await readTextFile(await join(sourceDir, MAPA_DA_RAIZ)))
+  return { id: map.id, nome: map.name, arquivo: MAPA_DA_RAIZ, raiz: map }
+}
 
-  const mapJsonPath = await join(sourceDir, 'map.json')
-  const content = await readTextFile(mapJsonPath)
-  const map = deserializeMap(content)
+/**
+ * A aventura sem mapa na raiz não diz o nome da pasta dela: é a daqui que tem o
+ * mesmo id (a sala guardada é achada por ele, e duas pastas com o mesmo id
+ * dividiriam a mesa) ou, sem nenhuma, uma com o id dela.
+ */
+async function pastaDaAventura(adventureId: string, mapsDir: string): Promise<string> {
+  for (const entry of (await exists(mapsDir)) ? await readDir(mapsDir) : []) {
+    if (!entry.isDirectory) continue
+    const daqui = await lerAventuraDaPasta(await join(mapsDir, entry.name))
+    if (daqui.estado === 'lida' && daqui.adventure.id === adventureId) return entry.name
+  }
+  // O id vem de um arquivo de fora: só vira nome de pasta se tiver cara de id.
+  return /^[\w-]+$/.test(adventureId) ? adventureId : `adv_${crypto.randomUUID()}`
+}
 
-  const destDir = await join(appDataMapsDir, map.id)
+/**
+ * O que há em `maps/` no lugar onde a pasta importada entraria: nada; um mapa
+ * daqui; ou `so-imagens`, a pasta onde uma cena de outra aventura guarda o fundo
+ * e as fichas dela, que a importação não pode trocar.
+ */
+export type LugarDoImportado = 'livre' | 'mapa' | 'so-imagens'
+
+export async function conferirImportacao(sourceDir: string, mapsDir: string): Promise<{ nome: string; lugar: LugarDoImportado }> {
+  const { id, nome } = await lerPastaDoMapa(sourceDir, mapsDir)
+  const destDir = await join(mapsDir, id)
+  if (!(await exists(destDir))) return { nome, lugar: 'livre' }
+  const temMapa = (await exists(await join(destDir, MAPA_DA_RAIZ))) || (await exists(await join(destDir, ADVENTURE_FILE)))
+  return { nome, lugar: temMapa ? 'mapa' : 'so-imagens' }
+}
+
+/** Traz a pasta para `maps/`, por cima do que houver no lugar dela: quem chama pergunta antes (`conferirImportacao`). */
+export async function importMapFolder(sourceDir: string, appDataMapsDir: string): Promise<MapaImportado> {
+  const { id, arquivo, raiz } = await lerPastaDoMapa(sourceDir, appDataMapsDir)
+
+  const destDir = await join(appDataMapsDir, id)
   assertPathWithinRoot(destDir, appDataMapsDir)
   await invoke('grant_fs_access', { path: destDir })
   await ensureDir(destDir)
@@ -81,10 +274,59 @@ export async function importMapFolder(sourceDir: string, appDataMapsDir: string)
   // pendrive, a pasta do amigo). Reapontar para a pasta local é o que faz o
   // mapa importado abrir COM fundo e COM token; nada a reescrever quando as
   // imagens já são relativas ou moram fora da pasta do mapa.
-  const rebased = rebaseMapImagePaths(map, sourceDir, destDir)
-  if (rebased !== map) {
-    await writeTextFileSafely(await join(destDir, 'map.json'), serializeMap(rebased))
+  const rebased = raiz === null ? null : rebaseMapImagePaths(raiz, sourceDir, destDir)
+  if (rebased !== null && rebased !== raiz) {
+    await writeTextFileSafely(await join(destDir, MAPA_DA_RAIZ), serializeMap(rebased))
   }
+  await apontarImagensQueVieram(destDir)
 
-  return map.id
+  return { id, path: await join(destDir, ...fileSegments(arquivo)) }
+}
+
+/** "Guardar como cópia": a pasta entra com id novo, como o Duplicar, e nada daqui muda. */
+export async function importMapFolderAsCopy(sourceDir: string): Promise<MapaImportado> {
+  await invoke('grant_fs_access', { path: sourceDir })
+  const { id, path } = await duplicateMapFolder(sourceDir, baseName(sourceDir))
+  await apontarImagensQueVieram(await mapDirFor(id))
+  return { id, path }
+}
+
+/**
+ * NOUTRO COMPUTADOR a pasta exportada tem outro endereço (o pendrive era `D:`,
+ * aqui é `E:`), e cada mapa ainda aponta para o de lá. A imagem exportada mora
+ * na pasta do `map.json` que a usa: a que veio nessa pasta, com o mesmo nome, é
+ * ela. Cena que não abre fica como veio.
+ */
+async function apontarImagensQueVieram(destDir: string): Promise<void> {
+  const lida = await lerAventuraDaPasta(destDir)
+  const files = new Set([MAPA_DA_RAIZ, ...(lida.estado === 'lida' ? lida.adventure.scenes.map((scene) => scene.file) : [])])
+  for (const file of files) {
+    try {
+      const path = await scenePath(destDir, file)
+      if (!(await exists(path))) continue
+      const content = await readTextFile(path)
+      const map = deserializeMap(content)
+      const vieram = await imagensQueVieram(map, file, await dirname(path))
+      const apontado = mapImagePaths(map, (image) => vieram.get(image) ?? image)
+      // Importar não é jogar: a cena guarda a hora do último salvar (`lib/mochila/horaDoSalvar.ts`).
+      if (apontado !== map) await writeTextFileSafely(path, comHoraDoSalvar(serializeMap(apontado), await lastSaveMsOf(path, content)))
+    } catch {
+      // A cena ilegível não impede as outras de abrir com imagem.
+    }
+  }
+}
+
+/** Caminho de antes -> caminho daqui, das imagens do mapa `file` que estão em `pasta`. */
+async function imagensQueVieram(map: MapData, file: string, pasta: string): Promise<Map<string, string>> {
+  const vieram = new Map<string, string>()
+  const pastaDaCena = fileSegments(file).slice(0, -1)
+  for (const image of imagensDoMapa(map)) {
+    const partes = fileSegments(image)
+    // Fora da raiz, só a que morava na pasta desta cena: a de `maps/<id>` da outra máquina não veio, e o nome igual é de outra imagem.
+    const mesmaPasta = pastaDaCena.every((parte, indice) => partes[partes.length - 1 - pastaDaCena.length + indice] === parte)
+    if (!mesmaPasta) continue
+    const aqui = await join(pasta, baseName(image))
+    if (await exists(aqui)) vieram.set(image, aqui)
+  }
+  return vieram
 }
