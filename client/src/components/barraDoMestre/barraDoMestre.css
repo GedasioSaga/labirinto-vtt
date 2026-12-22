@@ -1,0 +1,330 @@
+/*
+ * A BARRA DE ATALHOS DO MESTRE (22/12/2026, item 45): o mesmo couro da barra de ferramentas, um degrau acima dela. A casa
+ * vazia é um rebaixo no couro; a cheia, uma placa; o som tocando, a placa de latão da ferramenta armada.
+ */
+
+/* A barra entra em cima da de ferramentas, que não sai do lugar: o pé do mapa vira coluna. */
+.lb-editor__base:has(.bm-ancora) {
+  flex-direction: column;
+  align-items: center;
+}
+.bm-ancora {
+  align-self: stretch;
+  height: 0;
+}
+
+.lb-editor__base:has(.bm-barra) {
+  --bm-altura: 68px;
+  --bm-vao: 6px;
+}
+
+.bm-barra {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: stretch;
+  gap: var(--lb-space-2);
+  box-sizing: border-box;
+  max-width: 100%;
+  height: var(--bm-altura);
+  margin-bottom: var(--bm-vao);
+  padding: 6px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--lb-gr-couro-3), var(--lb-gr-couro-2) 45%, var(--lb-gr-couro-1));
+  box-shadow: var(--lb-shadow-float), inset 0 1px 0 rgba(255, 236, 200, 0.08), inset 0 0 0 1px rgba(199, 209, 217, 0.1);
+  font-family: var(--lb-font-sans);
+  pointer-events: auto;
+  user-select: none;
+  transition:
+    opacity 160ms var(--lb-gr-ease-out),
+    transform 160ms var(--lb-gr-ease-out);
+}
+@starting-style {
+  .bm-barra {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* A dica da ferramenta sobe para cima da barra, e a seta dela, que apontaria para uma casa, sai. */
+.lb-editor__base:has(.bm-barra) .lb-hint { bottom: calc(100% + var(--bm-altura) + var(--bm-vao) + 10px); }
+.lb-editor__base:has(.bm-barra) .lb-hint::before { display: none; }
+.lb-editor__base:has(.bm-barra) .lb-toolbar:hover ~ .lb-hint,
+.lb-editor__base:has(.bm-barra) .lb-toolbar:has(:focus-visible) ~ .lb-hint { transform: none; }
+/* O balão da casa abre na mesma faixa: enquanto a mão está na barra, só ele fala. */
+.lb-editor__base:has(.bm-barra:hover) .lb-hint,
+.lb-editor__base:has(.bm-barra :focus-visible) .lb-hint { opacity: 0; }
+
+/* ------------------------------------------------------------------ as pontas: a página, a trava e o desligar */
+.bm-lado {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  width: 24px;
+}
+.bm-mini {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--lb-gr-gravado);
+  cursor: pointer;
+  transition:
+    color var(--lb-motion-fast) ease,
+    background-color var(--lb-motion-fast) ease,
+    transform var(--lb-motion-fast) var(--lb-gr-ease-out);
+}
+.bm-lado:last-of-type .bm-mini { height: 26px; }
+.bm-mini svg { width: 15px; height: 15px; pointer-events: none; }
+.bm-mini--cima svg { transform: rotate(180deg); }
+.bm-mini:active { transform: scale(0.94); }
+.bm-mini[aria-pressed='true'] { color: var(--lb-color-brass); }
+.bm-mini[data-sobre] { background: var(--lb-color-brass-soft); color: var(--lb-color-brass-bright); }
+.bm-mini:disabled { visibility: hidden; }
+.bm-pagina {
+  font-size: var(--lb-font-size-md);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--lb-color-parchment-dim);
+}
+
+/* ------------------------------------------------------------------ as casas */
+.bm-casas {
+  display: flex;
+  gap: 3px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* 72 px com folga; com os dois livros abertos a 1280 elas encolhem juntas até caber. */
+.bm-casa {
+  flex: 0 1 72px;
+  width: 72px;
+  min-width: 0;
+  display: flex;
+}
+.bm-casa__botao {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 5px 2px 2px;
+  border: 0;
+  border-radius: 9px;
+  background: linear-gradient(180deg, rgba(255, 236, 200, 0.1), rgba(255, 236, 200, 0.04));
+  box-shadow: inset 0 0 0 1px rgba(255, 236, 200, 0.1), 0 1px 2px rgba(0, 0, 0, 0.45);
+  color: var(--lb-gr-gravado-forte);
+  cursor: pointer;
+  transition:
+    color var(--lb-motion-fast) ease,
+    background-color var(--lb-motion-fast) ease,
+    box-shadow var(--lb-motion-fast) ease,
+    transform var(--lb-motion-fast) var(--lb-gr-ease-out);
+}
+.bm-casa__botao:active { transform: scale(0.97); }
+.bm-casa__botao:focus-visible,
+.bm-mini:focus-visible { outline: none; box-shadow: var(--lb-shadow-focus); }
+
+.bm-casa__arte {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+}
+.bm-casa__arte > svg { width: 21px; height: 21px; }
+.bm-casa__arte[data-retrato] {
+  overflow: hidden;
+  border-radius: var(--lb-radius-full);
+  box-shadow: 0 0 0 1px var(--lb-gr-filete-latao);
+  font-size: var(--lb-font-size-xs);
+}
+.bm-casa__arte[data-retrato] > img { width: 100%; height: 100%; object-fit: cover; }
+.bm-casa__arte[data-retrato] > .lb-ficha__iniciais { display: grid; place-items: center; width: 100%; height: 100%; font-size: var(--lb-font-size-sm); }
+
+/* Duas linhas no meio de um espaço fixo: com os dois livros abertos a 1280 a casa tem 49 px, e uma linha só cortava todo nome. */
+.bm-casa__nome {
+  display: grid;
+  align-content: center;
+  width: 100%;
+  height: 24px;
+  font-size: var(--lb-font-size-xs);
+  line-height: 12px;
+  text-align: center;
+  color: var(--lb-color-parchment-dim);
+  pointer-events: none;
+}
+.bm-casa__nome > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.bm-casa__tecla {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  font-size: var(--lb-font-size-xs);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--lb-color-parchment-faint);
+  pointer-events: none;
+}
+
+/* A vazia é o rebaixo do couro; o "+" só aparece quando ela pode receber algo. */
+.bm-casa__botao--vazia {
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.2);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(0, 0, 0, 0.3);
+  color: var(--lb-gr-gravado);
+}
+.bm-casa__botao--vazia .bm-casa__arte { opacity: 0.3; transition: opacity var(--lb-motion-fast) ease; }
+.bm-casa__botao--vazia .bm-casa__arte > svg { width: 16px; height: 16px; }
+.bm-casa__botao--vazia[aria-disabled] { cursor: default; }
+.bm-casa__botao--vazia[aria-disabled] .bm-casa__arte { opacity: 0; }
+.bm-casa__botao--vazia[aria-disabled]:active { transform: none; }
+
+/* Soando: a placa de latão da ferramenta armada. */
+.bm-casa__botao[data-tocando] {
+  background: linear-gradient(180deg, var(--lb-gr-latao-1), var(--lb-gr-latao-2) 55%, var(--lb-gr-latao-3));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -1px 0 rgba(0, 0, 0, 0.25), 0 1px 3px rgba(0, 0, 0, 0.6);
+  color: var(--lb-color-brass-contrast);
+}
+.bm-casa__botao[data-tocando] .bm-casa__nome,
+.bm-casa__botao[data-tocando] .bm-casa__tecla { color: var(--lb-color-brass-contrast); }
+
+/* A cena que já está na tela. */
+.bm-casa__botao[data-aberta]::after {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  left: 30%;
+  right: 30%;
+  height: 2px;
+  border-radius: var(--lb-radius-full);
+  background: var(--lb-color-brass);
+}
+.bm-casa__botao[data-aberta] .bm-casa__nome { color: var(--lb-color-brass-bright); }
+
+/* O alvo saiu do programa: a casa fica, apagada, e o balão diz por quê. */
+.bm-casa__botao[data-sumiu] {
+  background: none;
+  box-shadow: none;
+  outline: 1px dashed var(--lb-gr-filete-forte);
+  outline-offset: -1px;
+  color: var(--lb-color-parchment-faint);
+}
+.bm-casa__botao[data-sumiu] .bm-casa__arte { opacity: 0.55; filter: grayscale(1); }
+.bm-casa__botao[data-sumiu] .bm-casa__nome { color: var(--lb-color-parchment-faint); text-decoration: line-through; }
+.bm-casa__botao[data-sumiu]:focus-visible { outline: none; box-shadow: var(--lb-shadow-focus); }
+
+/* ------------------------------------------------------------------ arrastando algo que cabe aqui */
+.bm-barra[data-arrastando]:not([data-travada]) .bm-casa__botao--vazia { box-shadow: inset 0 0 0 1px var(--lb-gr-filete-latao); }
+.bm-barra[data-arrastando]:not([data-travada]) .bm-casa__botao--vazia .bm-casa__arte { opacity: 0.8; }
+.bm-barra:not([data-travada]) .bm-casa[data-sobre] .bm-casa__botao {
+  box-shadow: inset 0 0 0 2px var(--lb-color-brass-bright);
+  background-color: var(--lb-color-brass-soft);
+}
+.bm-barra[data-arrastando][data-travada] .bm-casas { opacity: 0.45; }
+
+@media (hover: hover) and (pointer: fine) {
+  .bm-mini:hover { background: var(--lb-gr-hover); color: var(--lb-gr-gravado-forte); }
+  .bm-mini[aria-pressed='true']:hover { color: var(--lb-color-brass-bright); }
+  .bm-casa__botao:hover:not([data-tocando], [aria-disabled]) { background-color: var(--lb-gr-hover-forte); }
+  .bm-casa__botao:hover .bm-casa__nome { color: var(--lb-color-parchment); }
+  .bm-casa__botao[data-tocando]:hover .bm-casa__nome { color: var(--lb-color-brass-contrast); }
+  .bm-casa__botao--vazia:hover:not([aria-disabled]) .bm-casa__arte { opacity: 1; }
+}
+
+/* Vão estreito demais para o nome: fica o desenho, e o balão diz o resto. */
+@container lb-base (width < 480px) {
+  .bm-casa__nome { display: none; }
+  .bm-casa__botao { justify-content: center; padding: 0; }
+}
+
+/* ------------------------------------------------------------------ o "Pôr aqui" */
+/* Altura fixa: o pop abre para cima, e encolher com a busca o soltaria da casa. */
+.bm-por { display: flex; flex-direction: column; width: 268px; height: min(360px, 50vh); }
+.bm-por__busca {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--lb-space-2);
+  height: 34px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--lb-gr-filete);
+  color: var(--lb-gr-gravado);
+}
+.bm-por__busca svg { flex: none; width: 16px; height: 16px; }
+.bm-por__campo {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--lb-font-size-md);
+  color: var(--lb-color-parchment);
+}
+.bm-por .bm-por__campo:focus-visible { outline: none; box-shadow: none; }
+.bm-por__campo::placeholder { color: var(--lb-color-parchment-faint); }
+.bm-por__busca:focus-within { border-bottom-color: var(--lb-gr-filete-latao); }
+.bm-por__lista { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 0; }
+.bm-por__opcao {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: var(--lb-font-size-md);
+  color: var(--lb-color-parchment);
+  cursor: pointer;
+}
+.bm-por__opcao svg { flex: none; width: 17px; height: 17px; color: var(--lb-gr-gravado); }
+.bm-por__opcao[aria-selected='true'] { background: var(--lb-gr-hover-forte); }
+.bm-por__nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bm-por__opcao small { flex: none; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-faint); }
+.bm-por__nada { margin: 0; padding: 16px 10px; font-size: var(--lb-font-size-sm); line-height: 1.45; color: var(--lb-color-parchment-dim); }
+.bm-por__resto { margin: 0; padding: 4px 10px 8px 37px; font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-faint); }
+
+/* ------------------------------------------------------------------ o que se arrasta */
+/* Fora da tela: o navegador só a fotografa para pôr sob o ponteiro. */
+.bm-etiqueta {
+  position: fixed;
+  top: -200px;
+  left: 0;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--lb-color-stone-raised);
+  color: var(--lb-color-parchment);
+  font: 600 var(--lb-font-size-md) / 1.2 var(--lb-font-sans);
+}
+.bm-puxador { cursor: grab; }
+.bm-puxador:active { cursor: grabbing; }
+.bm-puxador:disabled { cursor: default; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bm-barra,
+  .bm-mini,
+  .bm-casa__botao { transition: none; }
+  @starting-style {
+    .bm-barra { opacity: 1; transform: none; }
+  }
+}
