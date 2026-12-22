@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { useMapStore } from './mapStore'
 import { buildRoomFromDraft } from '../lib/drawingFactory'
 import { createEmptyMap } from '../lib/mapFactory'
+import { selecaoDoLacoNoPiso } from '../lib/pisoEmEdicao'
 import { EMPTY_SELECTION } from '../lib/selectionModel'
 import type { MapData, Pin, Token } from '../types/map'
 
@@ -98,5 +99,31 @@ describe('o que mora na sala', () => {
     s().moveRegionLive('copia', 400, 0)
     expect(moradores(s().map, 'copia')).toEqual(esperado(s().map, 'copia'))
     expect(moradores(s().map, 'cripta')).toEqual(esperado(s().map, 'cripta'))
+
+    // No 1º piso, o passo que limpa o chão embaixo da cópia nasce no piso dela.
+    const noPrimeiro = <T extends object>(lista: T[]): T[] => lista.map((item) => ({ ...item, piso: 1 }))
+    s().loadMap({ ...inteira, regions: noPrimeiro(inteira.regions), walls: noPrimeiro(inteira.walls), texturas: noPrimeiro(inteira.texturas ?? []) })
+    s().insertClonedEntityLive({ kind: 'region', entity: { ...original, id: 'copia', piso: 1 } }, 'cripta')
+    expect((s().map.texturas ?? []).map((passo) => [passo.tipo, passo.piso])).toEqual([['pincel', 1], ['balde', 1], ['sala', 1], ['balde', 1]])
+  })
+
+  it('pega pelo laço, que leva o lago junto na seleção: a sala nova tem um lago só, e o grupo vem inteiro', () => {
+    const inteira = s().map
+    const noLaco = selecaoDoLacoNoPiso(inteira, 0, { x1: 50, y1: 50, x2: 350, y2: 350 })
+    expect(noLaco.map((item) => item.kind)).toContain('agua')
+    s().setSelection(noLaco)
+    s().groupSelected()
+    s().duplicateSelected()
+    expect(s().map.aguas).toHaveLength(2)
+    expect(moradores(s().map, 'cripta')).toEqual(esperado(s().map, 'cripta'))
+    expect(moradores(s().map, nova())).toEqual(esperado(s().map, nova()))
+    expect(s().map.grupos?.map((grupo) => grupo.members.length)).toEqual([noLaco.length, noLaco.length])
+
+    s().loadMap(inteira)
+    s().setSelection(noLaco)
+    expect(s().cutSelected()).toBe(true)
+    expect(s().pasteClipboardAt({ x: 700, y: 400 })).toBe(true)
+    expect(s().map.aguas).toHaveLength(1)
+    expect(moradores(s().map, nova())).toEqual(esperado(s().map, nova()))
   })
 })

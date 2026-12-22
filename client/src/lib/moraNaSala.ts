@@ -7,6 +7,7 @@
  * O perigo (fogo, fumaça) fica de fora da cópia: é o que está acontecendo na sala, não o que ela é.
  */
 import type { Agua, AreaTrigger, MapData, PinceladaDeTextura } from '../types/map'
+import { pisoDe } from './pisoDaEntidade'
 
 /** A sala (ou região) de que o passo de textura é, pelo id. `undefined` = o passo é do chão, de um desenho ou de uma área. */
 function salaDoPasso(passo: PinceladaDeTextura): string | undefined {
@@ -99,6 +100,7 @@ export function comOQueMoraNasSalas(map: MapData, source: MapData, novaDe: Reado
 /**
  * SALA POR CIMA DA TEXTURA (`salasPorCimaDasTexturas`, `lib/texturas.ts`): a sala nova ganha um passo que limpa o chão
  * de baixo dela. A cópia que traz o balde precisa desse passo ANTES do balde; posto no fim, ele apagaria o chão copiado.
+ * Ele nasce no piso da sala: o Alt+arrastar não passa pelo `nascemNoPiso`.
  */
 function comAsSalasPorBaixo(texturas: PinceladaDeTextura[], map: MapData, novaDe: ReadonlyMap<string, string>): PinceladaDeTextura[] {
   const antes = map.texturas?.length ?? 0
@@ -107,5 +109,5 @@ function comAsSalasPorBaixo(texturas: PinceladaDeTextura[], map: MapData, novaDe
   const jaTem = new Set(copiadas.flatMap((passo) => (passo.tipo === 'sala' ? [passo.regiao] : [])))
   const novas = new Set(novaDe.values())
   const salas = map.regions.filter((r) => r.room !== undefined && novas.has(r.id) && !jaTem.has(r.id))
-  return [...texturas.slice(0, antes), ...salas.map((r): PinceladaDeTextura => ({ id: crypto.randomUUID(), tipo: 'sala', regiao: r.id })), ...copiadas]
+  return [...texturas.slice(0, antes), ...salas.map((r): PinceladaDeTextura => ({ id: crypto.randomUUID(), tipo: 'sala', regiao: r.id, ...(pisoDe(r) === 0 ? {} : { piso: pisoDe(r) }) })), ...copiadas]
 }

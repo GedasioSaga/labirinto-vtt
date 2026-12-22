@@ -1,5 +1,5 @@
 /** AS CÓPIAS: clonar a seleção (Ctrl+D, Ctrl+V, Alt+arrastar) com nome, cor, grupo, tocha e camada certos, e o que ficou de fora. */
-import type { MapData, Wall, Light, Prop, Region } from '../../types/map'
+import type { Agua, MapData, Wall, Light, Prop, Region } from '../../types/map'
 import type { Selection } from '../../types/tools'
 import * as mapFactory from '../../lib/mapFactory'
 import { cloneEntity, cloneLightComAFicha, cloneLinkedWalls, cloneProp, cloneRoomDescendants, cloneWall, type CloneableEntity, type Offset } from '../../lib/entityClone'
@@ -185,15 +185,16 @@ export function anotarCopiasDaSala(
   dentro: { regions: Region[]; walls: Wall[] },
 ): void {
   const paredesDe = (regionId: string): Wall[] => source.walls.filter((w) => w.regionId === regionId)
-  const anotar = (kind: 'wall' | 'region', originais: readonly { id: string }[], copias: readonly { id: string }[]): void => {
-    if (originais.length !== copias.length) return
-    originais.forEach((original, i) => copiaDe.set(chaveDoItem({ kind, id: original.id }), { kind, id: copias[i].id }))
-  }
-  anotar('wall', paredesDe(salaId), paredes)
+  anotarPelaOrdem(copiaDe, 'wall', paredesDe(salaId), paredes)
   const idsDeDentro = new Set(descendantsOf(source.regions, salaId).map((r) => r.id))
   const subSalas = source.regions.filter((r) => idsDeDentro.has(r.id))
-  anotar('region', subSalas, dentro.regions)
-  anotar('wall', subSalas.flatMap((sub) => paredesDe(sub.id)), dentro.walls)
+  anotarPelaOrdem(copiaDe, 'region', subSalas, dentro.regions)
+  anotarPelaOrdem(copiaDe, 'wall', subSalas.flatMap((sub) => paredesDe(sub.id)), dentro.walls)
+}
+
+function anotarPelaOrdem(copiaDe: Map<string, SelectionItem>, kind: 'wall' | 'region' | 'agua', originais: readonly { id: string }[], copias: readonly { id: string }[]): void {
+  if (originais.length !== copias.length) return
+  originais.forEach((original, i) => copiaDe.set(chaveDoItem({ kind, id: original.id }), { kind, id: copias[i].id }))
 }
 
 /**
@@ -221,8 +222,14 @@ export function comODentroDaSala(
     const nova = copiaDe.get(chaveDoItem({ kind: 'region', id }))
     if (nova !== undefined) novaDe.set(id, nova.id)
   }
-  return comOQueMoraNasSalas(comAPlantaDaCasa(comSalas, source, salaId, offset, novaDe, recorte, copiaDe), source, novaDe, recorte)
+  const pronto = comOQueMoraNasSalas(comAPlantaDaCasa(comSalas, source, salaId, offset, novaDe, recorte, copiaDe), source, novaDe, recorte)
+  // O lago da "Água sobe" se escolhe no mapa, e pode ser de um grupo: o grupo acha a cópia dele aqui.
+  for (const [velha, nova] of novaDe) anotarPelaOrdem(copiaDe, 'agua', aguasDaSala(source, velha), aguasDaSala(pronto, nova))
+  return pronto
 }
+
+/** Os lagos da "Água sobe" da sala. */
+const aguasDaSala = (map: MapData, salaId: string): Agua[] => (map.aguas ?? []).filter((agua) => agua.enchente?.sala === salaId)
 
 /**
  * A PLANTA DA CASA vai inteira com a Sala copiada: a planta, as paredes de dentro, as portas e os móveis dela
@@ -388,12 +395,16 @@ export function cloneSelectionInto(
   for (const id of selectedRegionIds) {
     for (const d of descendantsOf(source.regions, id)) coveredRegionIds.add(d.id)
   }
-  // As peças da planta da casa escolhida vêm com ela (`comODentroDaSala`): as que o laço também pegou não se copiam de novo.
-  const daPlanta = new Set<string>()
+  // As peças da planta da casa escolhida e o lago da "Água sobe" vêm com a sala (`comODentroDaSala`): o que o laço também
+  // pegou não se copia de novo.
+  const vemComASala = new Set<string>()
   for (const id of selectedRegionIds) {
     const pecas = pecasDaPlantaDaCasa(source, id)
-    for (const parede of pecas.paredes) daPlanta.add(chaveDoItem({ kind: 'wall', id: parede }))
-    for (const movel of pecas.moveis) daPlanta.add(chaveDoItem({ kind: 'prop', id: movel }))
+    for (const parede of pecas.paredes) vemComASala.add(chaveDoItem({ kind: 'wall', id: parede }))
+    for (const movel of pecas.moveis) vemComASala.add(chaveDoItem({ kind: 'prop', id: movel }))
+  }
+  for (const id of [...selectedRegionIds, ...coveredRegionIds]) {
+    for (const agua of aguasDaSala(source, id)) vemComASala.add(chaveDoItem({ kind: 'agua', id: agua.id }))
   }
   const camadas = contextoDeCamadas(target)
   const travadas = new Set<CamadaId>()
@@ -411,7 +422,7 @@ export function cloneSelectionInto(
     // Parede de uma Sala que também está selecionada já vem junto com a Sala.
     const wallRegionId = item.kind === 'wall' ? source.walls.find((w) => w.id === item.id)?.regionId ?? '' : ''
     if (item.kind === 'wall' && (selectedRegionIds.has(wallRegionId) || coveredRegionIds.has(wallRegionId))) continue
-    if (daPlanta.has(chaveDoItem(item))) continue
+    if (vemComASala.has(chaveDoItem(item))) continue
     const cloned = cloneSelectedEntity(source, item, offset)
     if (!cloned) continue
     // CADEADO E OLHO DA CAMADA DE DESTINO: o que cairia em camada travada ou oculta fica de fora.
