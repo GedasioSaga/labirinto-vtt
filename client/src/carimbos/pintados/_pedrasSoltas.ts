@@ -163,6 +163,7 @@ interface Lado {
   readonly ay: number
   readonly dx: number
   readonly dy: number
+  readonly l: number
   readonly l2: number
   /** Quanto sobem, por px, a encosta e o ombro, e onde o ombro começa. */
   readonly encosta: number
@@ -184,7 +185,7 @@ function ladosDaPedra(p: PedraPorContorno, cantos: readonly Ponto[]): Lado[] {
     const larga = p.saia * (0.5 + 0.9 * ((1 + contraALuz) / 2) ** 1.25) * (p.cantos[i][2] ?? 1)
     const encosta = (p.alto * ALTURA_DA_ENCOSTA) / (larga * LARGURA_DA_ENCOSTA)
     const ombro = (p.alto * (1 - ALTURA_DA_ENCOSTA)) / (larga * (1 - LARGURA_DA_ENCOSTA))
-    return { ax, ay, dx, dy, l2: dx * dx + dy * dy || 1e-9, encosta, ombro, base: p.alto - ombro * larga, sorteio: (hash(i, p.numero, 8301) - 0.5) * SORTEIO_DO_LADO }
+    return { ax, ay, dx, dy, l, l2: dx * dx + dy * dy || 1e-9, encosta, ombro, base: p.alto - ombro * larga, sorteio: (hash(i, p.numero, 8301) - 0.5) * SORTEIO_DO_LADO }
   })
 }
 
@@ -230,6 +231,23 @@ function foraDosCantos(cantos: readonly Ponto[], x: number, y: number): boolean 
   return !dentro
 }
 
+/**
+ * A distância até a beira ao longo de uma linha da malha: a conta mais cara da pedra. Longe da beira só interessa saber que
+ * está longe: mede um ponto, pula o tanto que ele garante sem chegar a `perto` px dela e preenche o meio por interpolação.
+ */
+function medirALinha(lisa: Forma, x0: number, y: number, passo: number, perto: number, saida: Float64Array): void {
+  const fim = saida.length - 1
+  let aqui = lisa.d(x0, y)
+  saida[0] = aqui
+  for (let i = 0; i < fim; ) {
+    const pula = Math.max(1, Math.min(fim - i, Math.floor((Math.abs(aqui) - perto) / passo)))
+    const la = lisa.d(x0 + (i + pula) * passo, y)
+    for (let k = 1; k <= pula; k += 1) saida[i + k] = aqui + ((la - aqui) * k) / pula
+    i += pula
+    aqui = la
+  }
+}
+
 /** Faz a pedra: a silhueta e o relevo dela, numa malha de `passo` px. */
 export function fazerPedra(p: PedraPorContorno, passo = 1): PedraPronta {
   const noLugar = ([x, y]: readonly [number, number, number?]): Ponto => {
@@ -244,6 +262,9 @@ export function fazerPedra(p: PedraPorContorno, passo = 1): PedraPronta {
   const W = Math.ceil((lisa.b[2] + folga - x0) / passo) + 1
   const H = Math.ceil((lisa.b[3] + folga - y0) / passo) + 1
   const longe = new Float32Array(W * H)
+  const ateALisa = new Float64Array(W)
+  // Na pedra enterrada a linha da terra corre por dentro, e ali a distância também tem de ser a certa.
+  const perto = PERTO_DA_BEIRA + 2 + (p.enterrada === undefined ? 0 : p.enterrada[1] + SOBE_A_TERRA * 2)
   const pinta = new Float32Array(W * H * CAMPOS)
   const lados = ladosDaPedra(p, cantos)
   const n = lados.length
@@ -272,11 +293,12 @@ export function fazerPedra(p: PedraPorContorno, passo = 1): PedraPronta {
   const luzDoPlano = (sx: number, sy: number): number => (LUZ_ALTA - (sx * LUZ_X + sy * LUZ_Y) * LUZ_NO_CHAO) / Math.sqrt(sx * sx + sy * sy + 1)
   for (let j = 0; j < H; j += 1) {
     const y = y0 + j * passo
+    medirALinha(lisa, x0, y, passo, perto, ateALisa)
     for (let i = 0; i < W; i += 1) {
       const x = x0 + i * passo
       const o = j * W + i
       // A beira só perde pedra: a caixa da forma continua valendo.
-      const d = lisa.d(x, y) + p.treme * (0.33 + ruido(x * 0.12 + r1, y * 0.12 + r2) * 0.42 + ruido(x * 0.37 + r2, y * 0.37 + r1) * 0.24)
+      const d = ateALisa[i] + p.treme * (0.33 + ruido(x * 0.12 + r1, y * 0.12 + r2) * 0.42 + ruido(x * 0.37 + r2, y * 0.37 + r1) * 0.24)
       longe[o] = d
       if (d > passo * 2) continue
       // As quinas tremem com o ruído: reta, a pedra parecia peça de máquina.
@@ -303,17 +325,26 @@ export function fazerPedra(p: PedraPorContorno, passo = 1): PedraPronta {
         gy[k] = t.gy - cgy * 2
         if (z[k] < menor) menor = z[k]
       }
+      const teto = menor + LONGE_DEMAIS * p.macio
       for (let k = 0; k < n; k += 1) {
         const l = lados[k]
+        const a = m + k * 2
         const wx = px - l.ax
         const wy = py - l.ay
+        const cruza = l.dx * wy - l.dy * wx
+        // Pela reta do lado já se sabe que os planos dele passam alto demais para pesar na mistura.
+        const reta = Math.abs(cruza) / l.l
+        if (!fora && l.encosta * reta > teto && l.base + l.ombro * reta > teto) {
+          z[a] = Infinity
+          z[a + 1] = Infinity
+          continue
+        }
         const onde = (wx * l.dx + wy * l.dy) / l.l2
         const h = onde < 0 ? 0 : onde > 1 ? 1 : onde
         const qx = wx - l.dx * h
         const qy = wy - l.dy * h
-        const sinal = fora && h === onde && l.dx * wy - l.dy * wx < 0 ? -1 : 1
+        const sinal = fora && h === onde && cruza < 0 ? -1 : 1
         const dist = sinal * (Math.sqrt(qx * qx + qy * qy) || 1e-6)
-        const a = m + k * 2
         z[a] = l.encosta * dist
         gx[a] = (qx / dist) * l.encosta
         gy[a] = (qy / dist) * l.encosta
@@ -357,34 +388,30 @@ export function fazerPedra(p: PedraPorContorno, passo = 1): PedraPronta {
   return { forma: { b: lisa.b, d: (x, y) => distancia(malha, x, y) }, malha, pedra: p }
 }
 
-/** Onde o ponto cai na malha: o vizinho de cima à esquerda e o quanto anda até o da direita e o de baixo (0 a 1). */
-const CAI = { i: 0, u: 0, v: 0 }
-function acharNaMalha(m: Malha, x: number, y: number): void {
-  const u = Math.max(0, Math.min(m.W - 1.001, (x - m.x0) / m.passo))
-  const v = Math.max(0, Math.min(m.H - 1.001, (y - m.y0) / m.passo))
-  const i = Math.floor(u)
-  const j = Math.floor(v)
-  CAI.i = j * m.W + i
-  CAI.u = u - i
-  CAI.v = v - j
-}
+/** A casa da malha em que o ponto cai, com a parte quebrada (0 a 1) que anda até a vizinha. */
+const naMalha = (x: number, x0: number, passo: number, quantas: number): number => Math.max(0, Math.min(quantas - 1.001, (x - x0) / passo))
 
-/** A distância até a beira, entre os quatro pontos vizinhos da malha. */
+/** A distância até a beira, entre os quatro pontos vizinhos da malha. O motor chama isto várias vezes por pixel. */
 function distancia(m: Malha, x: number, y: number): number {
-  acharNaMalha(m, x, y)
-  const { i, u, v } = CAI
   const { longe, W } = m
+  const cx = naMalha(x, m.x0, m.passo, W)
+  const cy = naMalha(y, m.y0, m.passo, m.H)
+  const u = cx % 1
+  const v = cy % 1
+  const i = (cy - v) * W + (cx - u)
   return (longe[i] * (1 - u) + longe[i + 1] * u) * (1 - v) + (longe[i + W] * (1 - u) + longe[i + W + 1] * u) * v
 }
 
 /** Os campos da malha no ponto, em `LIDO`. */
 const LIDO = new Float64Array(CAMPOS)
 function lerCampos(m: Malha, x: number, y: number): void {
-  acharNaMalha(m, x, y)
-  const { i, u, v } = CAI
-  const { pinta } = m
-  const acima = i * CAMPOS
-  const abaixo = acima + m.W * CAMPOS
+  const { pinta, W } = m
+  const cx = naMalha(x, m.x0, m.passo, W)
+  const cy = naMalha(y, m.y0, m.passo, m.H)
+  const u = cx % 1
+  const v = cy % 1
+  const acima = ((cy - v) * W + (cx - u)) * CAMPOS
+  const abaixo = acima + W * CAMPOS
   for (let k = 0; k < CAMPOS; k += 1) {
     LIDO[k] = (pinta[acima + k] * (1 - u) + pinta[acima + CAMPOS + k] * u) * (1 - v) + (pinta[abaixo + k] * (1 - u) + pinta[abaixo + CAMPOS + k] * u) * v
   }

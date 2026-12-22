@@ -116,11 +116,17 @@ function musgo(qual: number): NonNullable<PinturaDaPedra['acabar']> {
   const nx = Math.cos(rumo)
   const ny = Math.sin(rumo)
   const r = qual * 13.7
-  const quanto = (x: number, y: number): number => (x * nx + y * ny) / 52 + ruido(x * 0.045 + r, y * 0.045) * 1.5 + ruido(x * 0.12, y * 0.12 + r) * 0.9 + ruido(x * 0.36 + r, y * 0.36) * 0.5 - 0.62
+  const ilha = (x: number, y: number): number => (x * nx + y * ny) / 52 + ruido(x * 0.045 + r, y * 0.045) * 1.5 - 0.62
+  const mordida = (x: number, y: number): number => ruido(x * 0.12, y * 0.12 + r) * 0.9 + ruido(x * 0.36 + r, y * 0.36) * 0.5
   return (x, y, luz, s) => {
-    const q = quanto(x, y)
+    const perto = ilha(x, y)
+    // A mordida soma 0,7 no máximo: longe da ilha nem vale sortear.
+    if (perto < -0.7) return
+    const q = perto + mordida(x, y)
     if (q <= 0) return
-    const vira = Math.max(-1, Math.min(1, (q - quanto(x + LUZ_X * 1.7, y + LUZ_Y * 1.7)) * 3.2))
+    const lx = x + LUZ_X * 1.7
+    const ly = y + LUZ_Y * 1.7
+    const vira = Math.max(-1, Math.min(1, (q - ilha(lx, ly) - mordida(lx, ly)) * 3.2))
     const k = Math.max(0, Math.min(2, 0.85 + (luz - 0.5) * 1.5 + vira * 0.55 + ruido(x * 0.8 + r, y * 0.8) * 1.3))
     const [a, b] = k < 1 ? [MUSGO[0], MUSGO[1]] : [MUSGO[1], MUSGO[2]]
     const vai = k < 1 ? k : k - 1
