@@ -35,7 +35,7 @@ Arquivos soltos na raiz:
 |---|---|
 | `animacoes/` | Fontes do pacote de animações: `transicao`, `porta`, `cenario`, `textura`, `carimbo`, `golpe`, `logo`, `batalha`. São compiladas e assinadas por `scripts/pacote-animacoes.cjs` e vão para a release `animacoes`, sem instalador novo. Regras em `animacoes/README.md`. |
 | `assets/` | Imagens importadas pelo código (hoje só `judge/`). |
-| `batalhaJanela/` | Segunda janela da Mesa da Batalha. `MesaDaBatalha.tsx` mostra o espelho (`espelhoOP.ts`) e devolve pedidos por `protocolo.ts`. |
+| `batalhaJanela/` | Segunda janela da Mesa da Batalha. `MesaDaBatalha.tsx` mostra o espelho (`espelhoOP.ts`) e devolve pedidos por `protocolo.ts`. O `ping` diz se a janela está minimizada (`escondida`): aí o Edge acorda o relógio dela só uma vez por minuto, e a principal espera 3 minutos em vez de 6 s. Depois que a janela fecha, só uma nova (`ola`) ou o pedido de abrir a traz de volta: a página que morre ainda manda `ping`. |
 | `carimbos/` | Catálogo da ferramenta Carimbos: os vistos de lado (`embutidos.ts`, `novos/`), os vistos de cima (`pintados/`: um arquivo por família, a ficha de todos em `tabela.ts` e a pintura num worker) e os que chegam pelo pacote (`catalogo.ts`). |
 | `cenario/` | Imagem animada do pino "!": estilos, seção do editor, prévia e `catalogo.ts`. |
 | `components/` | Telas e painéis React do editor do mestre: 260 arquivos de código no topo e 26 subpastas (`batalha`, `arena`, `dbt`, `grimorio`, `livro`, `puzzles`, `secaoDasCenas`, `painelDaSala`...). `icons.tsx` (4.562 linhas) é tabela. Falam com a rede só por `servicos/` e `tipos/rede.ts`. |
@@ -55,7 +55,7 @@ Arquivos soltos na raiz:
 | `regras/` | A regra do jogo que o mestre e o jogador calculam igual (alcance até o pino, congelado, ajudante, veículo, camada oculta), e `batalha/` (alcance dos selos, selos da carta, caixa REAÇÃO). Funções puras: a guarda proíbe React, Pixi, Tauri, rede, store e tela (muro `regras-puras`). Detalhe em `regras/CLAUDE.md`. |
 | `screens/` | Menus: `MainMenu`, `LoadMapScreen`, `NewDungeonMap`, `LivrosScreen`, `OptionsScreen`, `RoleplayScreen`. |
 | `servicos/` | Fachadas finas da rede para as telas, uma por assunto (`sessao`, `visaoDeTeste`, `minijogos`, `fechaduras`, `batalha`, `cutscene`, `sons`, `nuvem`, `membrosDoLobby`, `mochila`): só reexportam de `net/` os valores que `components/` e `screens/` usam. Detalhe em `servicos/CLAUDE.md`. |
-| `sonsJanela/` | Janela destacada dos Sons. Mostra o espelho da `main` (`protocolo.ts`, `controleDaJanela.ts`). |
+| `sonsJanela/` | Janela destacada dos Sons. Mostra o espelho da `main` (`protocolo.ts`, `controleDaJanela.ts`). O `ping` com `escondida` e a volta depois de fechar seguem a regra da `batalhaJanela/`. |
 | `stores/` | Estado zustand do mestre: `mapStore.ts` (as fatias em `mapa/`), `adventureStore.ts` (as fatias em `aventura/`), a batalha (`batalhaFabrica.ts`, `batalha/`) e dezenas de stores pequenas. Detalhe em `stores/CLAUDE.md`. |
 | `texturas/` | Texturas de chão, parede e telhado desenhadas por código (`embutidas.ts`, `catalogo.ts`). |
 | `transicoes/` | Transições de viagem em 3D (three), abertura de batalha e cutscene de vídeo (`motor.ts`, `catalogo.ts`). |

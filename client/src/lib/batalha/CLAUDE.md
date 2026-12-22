@@ -27,6 +27,8 @@ Lógica pura da batalha do sistema padrão (One Piece). Não tem tela, rede nem 
   - `vez.ts` (`mudancasDaVez`, `semAVez`, o que a foto da vez perde: selos, gasto e recarga; `partesDe`);
   - `reverter.ts` (`reverterTurnos`).
   - Fica em `registro.ts`: o recorte do jogador, escrever e riscar a linha, as consultas (`linhaDesfeita`, `escudoMaisAlto`...) e o ajuste da ficha.
+- `cartaDeVolta.ts` (22/12/2026): o que sai da luta com a carta e volta com ela. `guardarCarta`/`voltarCarta` no Desfazer de "saiu da luta" (`doRegistro/reverter.ts`); `fichasQueSairam`/`comAFichaDeVolta` na ficha apagada do mapa que o Ctrl+Z devolve (`stores/batalha/ordem.ts`, `normalizarCena`; guardado em `BatalhaDaCena.foraDoMapa`, só na memória).
+- O PRIMEIRO PASSO sai de onde a ficha ESTÁ, não do centro da casa (22/12/2026): `MapaDosBlocos.saida`, montado por `mapaDoPassoDaFicha` (`movimentoEmBatalha.ts`) no passo, na prévia, no alcance e no esbarrão. Vale para parede, objeto, abismo, água e poço. Prova: `lib/moveValidation.foraDoCentro.test.ts`.
 - `vistaDoJogador.ts` (188): o recorte que o jogador vê (`CartaParaJogador`...). É o par de `lib/fogFilter.ts` na batalha. É fachada: reexporta os públicos de `daVista/` (importe de `vistaDoJogador.ts`, como sempre):
   - `tipos.ts` (`CartaParaJogador`, `EstadoParaJogador`, `CombateParaJogador`, `ReacaoParaJogador`, `ContextoDoJogador`... e os tetos do fio);
   - `cartas.ts` (o lado, a forma e os selos da carta, as condições criadas, o bando, a vida do NPC do lado dele, o escudo, aparências e retratos);

@@ -70,7 +70,8 @@ foto não é estável de rodada para rodada; a comparação vale entre rodadas i
 
 ## O que ficou
 
-- (a) A tela do jogador (`player/PlayerView.tsx`, arquivo quente) inicia o Pixi do mesmo jeito e deve ter a mesma
+- (a) FEITO em 22/12/2026 por `player/vista/aberturaDaVista.ts` (a espera da placa e a compilação antes da cena). O
+  texto de antes: a tela do jogador (`player/PlayerView.tsx`, arquivo quente) inicia o Pixi do mesmo jeito e deve ter a mesma
   espera na abertura; não medida nem mudada aqui. Dono: a próxima etapa de desempenho da tela do jogador (medir
   primeiro com a mesma spec, trocando o caminho de abertura; se passar de 200 ms, chamar `esperarAGpuSossegar`
   antes do `init` dela).
