@@ -4,7 +4,7 @@ import { comPortasDoNpc } from '../lib/caminhamento/tiqueDosNpcs'
 import { chaveDaVida, comFichasMovidas, type FichaComVida, type MovimentoDaVida, passoDasFichasComVida } from '../lib/vida/fichas'
 import { chaveDaLinha, linhaDeAgora, lugarDaHora, lugarFixo, quantosMudamNaHora } from '../lib/vida/dia'
 import { estaCongelada } from '../regras/congelado'
-import { angulosDaCena, conesDasFichasComVida, type ConeDaFicha } from '../lib/vida/cones'
+import { angulosDaCena, conesDasFichasComVida, conesDeQuemAindaOlha, type ConeDaFicha } from '../lib/vida/cones'
 import { chaveDoFigurante, passoDaGente } from '../lib/vida/gente/passo'
 import { mapaComAsZonas } from '../lib/vida/gente/area'
 import { zonasDaCampanha } from '../regras/populacao/efetivo'
@@ -152,7 +152,12 @@ function acertarRelogio(): void {
       useVidaStore.setState(pendente)
     }
   }
+}
+
+/** O que o mapa que mudou não tem mais sai na hora: a gente sem área e o cone sem ficha. */
+function largarOQueSaiuDoMapa(): void {
   largarGenteSemArea()
+  largarConesSemFicha()
 }
 
 /**
@@ -178,6 +183,23 @@ function largarGenteSemArea(): void {
   if (nova === null) return
   regarAgenda()
   useVidaStore.setState({ gente: nova })
+}
+
+/** O CONE SAI COM A FICHA (bug de 22/12/2026), pelo mesmo motivo: sem ficha com vida, ou com os NPCs pausados, não vem tique. */
+function largarConesSemFicha(): void {
+  const { cones } = useVidaStore.getState()
+  if (cones.size === 0) return
+  let novos: Map<string, readonly ConeDaFicha[]> | null = null
+  for (const { sceneId, map } of cenasDaVida()) {
+    const lista = cones.get(sceneId)
+    if (lista === undefined) continue
+    const ficam = conesDeQuemAindaOlha(map, lista)
+    if (ficam === lista) continue
+    novos ??= new Map(cones)
+    if (ficam.length > 0) novos.set(sceneId, ficam)
+    else novos.delete(sceneId)
+  }
+  if (novos !== null) useVidaStore.setState({ cones: novos })
 }
 
 /**
@@ -744,10 +766,17 @@ const pararAoAbrir = subscribeToOpenings(() => useVidaStore.getState().reset())
 
 // Vida que aparece ou some (ficha, área de gente, cena que carrega): o relógio liga ou desliga.
 const seguirOMapa = useMapStore.subscribe((estado, antes) => {
-  if (estado.map.tokens !== antes.map.tokens || estado.map.gente !== antes.map.gente) acertarRelogio()
+  if (estado.map.tokens !== antes.map.tokens || estado.map.gente !== antes.map.gente) {
+    acertarRelogio()
+    largarOQueSaiuDoMapa()
+  }
 })
 const seguirAsCenas = useAdventureStore.subscribe((estado, antes) => {
-  if (estado.cache !== antes.cache || estado.activeSceneId !== antes.activeSceneId) acertarRelogio()
+  if (estado.cache === antes.cache && estado.activeSceneId === antes.activeSceneId) return
+  acertarRelogio()
+  // No meio da troca de cena o mapa na mesa ainda é o da outra: largar aqui levaria a gente e os cones da cena que abre.
+  // O mapa dela entra logo depois, e o `seguirOMapa` acima confere com o mapa certo.
+  if (estado.activeSceneId === antes.activeSceneId) largarOQueSaiuDoMapa()
 })
 
 // PAUSA GERAL: o mesmo acordo da rotina e da patrulha.

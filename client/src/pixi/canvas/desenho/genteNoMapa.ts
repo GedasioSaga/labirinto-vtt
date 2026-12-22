@@ -68,20 +68,28 @@ export function criarGenteNoMapa(ctx: ContextoDaGenteNoMapa): GenteNoMapa {
   ctx.camada.addChild(camada.container)
   registrarNaSonda('vidaMestre', camada)
   let vazia = true
+  let cenaNaTela = cenaAbertaDaVida()
   const desenhar = (): void => {
     const map = useMapStore.getState().map
-    const vida = vidaDoMestreNoDesenho(cenaAbertaDaVida(), map)
+    cenaNaTela = cenaAbertaDaVida()
+    const vida = vidaDoMestreNoDesenho(cenaNaTela, map)
     const nada = vida.gente.length === 0 && vida.cones.length === 0 && vida.marcas.length === 0 && vida.ondas.length === 0
     if (nada && vazia) return
     vazia = nada
     camada.mostrar(vida, map.grid)
   }
-  const parar = useVidaStore.subscribe((estado, antes) => {
+  const pararDaVida = useVidaStore.subscribe((estado, antes) => {
     if (estado.gente !== antes.gente || estado.cones !== antes.cones || estado.avisos !== antes.avisos) desenhar()
+  })
+  // A troca de cena não mexe no `vidaStore`: com os NPCs pausados nenhum tique viria, e a gente e os cones da cena de
+  // antes ficavam no mapa desta. Pelo mapa, e não pela aventura: a cena aberta muda antes de o mapa dela entrar.
+  const pararDoMapa = useMapStore.subscribe(() => {
+    if (cenaAbertaDaVida() !== cenaNaTela) desenhar()
   })
   return {
     destruir() {
-      parar()
+      pararDaVida()
+      pararDoMapa()
       camada.destruir()
     },
   }

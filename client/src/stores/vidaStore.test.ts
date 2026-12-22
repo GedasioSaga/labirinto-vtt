@@ -31,6 +31,7 @@ vi.mock('@tauri-apps/api/path', () => ({
 const { useAdventureStore } = await import('./adventureStore')
 const { useMapStore } = await import('./mapStore')
 const { usePatrulhaAndandoStore } = await import('./patrulhaAndandoStore')
+const { usePausaDosNpcsStore } = await import('./pausaDosNpcsStore')
 const { useVidaStore } = await import('./vidaStore')
 const { createEmptyMap } = await import('../lib/mapFactory')
 const { mulberry32 } = await import('../lib/dados3d/acaso')
@@ -118,6 +119,7 @@ beforeEach(() => {
 afterEach(() => {
   // Sem vida em cena nenhuma, o relógio desliga AINDA no relógio falso deste teste; ligado, o próximo
   // teste herdaria o id de um intervalo que o `useRealTimers` jogou fora, e o relógio não ligaria mais.
+  usePausaDosNpcsStore.getState().retomar()
   useAdventureStore.getState().reset()
   useMapStore.getState().loadMap(createEmptyMap('vazio', 'Vazio', 10, 10, GRID))
   useVidaStore.getState().reset()
@@ -232,6 +234,48 @@ describe('"Tirar a gente" (bug de 16/12/2026: os figurantes ficavam parados no m
       expect(useVidaStore.getState().gente.get(MAPA_SOLTO) ?? []).toEqual([])
       expect(vi.getTimerCount()).toBe(0)
     }
+  })
+})
+
+describe('a troca de cena não leva a vida da cena que abre (bug de 22/12/2026)', () => {
+  it('sair da praça e voltar, com os NPCs pausados: os mesmos figurantes no mesmo lugar, e o cone do guarda', () => {
+    // No meio da troca a aventura já aponta para a cena que abre e o mapa na mesa ainda é o da outra, sem gente nem guarda.
+    useMapStore.getState().loadMap(salao([npc('guarda', 500, 500, { vida: { jeito: 'guarda' } })]))
+    const vila = useAdventureStore.getState().createScene('Vila', null)
+    const [praca] = Object.keys(useAdventureStore.getState().cache)
+    if (praca === undefined) throw new Error('a praça não ficou de fundo')
+    useAdventureStore.getState().switchScene(praca)
+    useMapStore.getState().porGenteNaSala('salao', 'pouca')
+    for (let k = 0; k < 3; k += 1) {
+      proximoTique()
+      useVidaStore.getState().darPasso()
+    }
+    const gente = useVidaStore.getState().gente.get(praca)
+    const cones = useVidaStore.getState().cones.get(praca)
+    expect(gente?.length).toBeGreaterThan(0)
+    expect(cones).toHaveLength(1)
+    usePausaDosNpcsStore.getState().pausar()
+    useAdventureStore.getState().switchScene(vila)
+    useAdventureStore.getState().switchScene(praca)
+    expect(useVidaStore.getState().gente.get(praca)).toEqual(gente)
+    expect(useVidaStore.getState().cones.get(praca)).toEqual(cones)
+  })
+})
+
+describe('o cone sai com a ficha (bug de 22/12/2026: ele ficava no mapa depois de apagar o guarda)', () => {
+  it('apagar o último guarda leva o cone dele na hora; Ctrl+Z e o tique o trazem de volta', () => {
+    useMapStore.getState().loadMap(salao([npc('guarda', 500, 500, { vida: { jeito: 'guarda' } })]))
+    proximoTique()
+    useVidaStore.getState().darPasso()
+    expect(useVidaStore.getState().cones.get(MAPA_SOLTO)).toHaveLength(1)
+    // Sem ficha com vida o relógio desliga: nenhum tique viria tirar o cone.
+    useMapStore.getState().removeToken('guarda')
+    expect(vi.getTimerCount()).toBe(0)
+    expect(useVidaStore.getState().cones.get(MAPA_SOLTO) ?? []).toEqual([])
+    useMapStore.getState().undo()
+    proximoTique()
+    useVidaStore.getState().darPasso()
+    expect(useVidaStore.getState().cones.get(MAPA_SOLTO)).toHaveLength(1)
   })
 })
 

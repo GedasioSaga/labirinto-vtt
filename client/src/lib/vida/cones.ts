@@ -93,6 +93,16 @@ export function temCone(vida: VidaDaFicha): boolean {
   return vida.cone ?? (vida.jeito === undefined || vida.jeito === 'guarda')
 }
 
+/**
+ * Os cones cuja ficha segue no mapa e ainda olha. A store aplica fora do tique, como em `genteComAreaViva`: apagar a
+ * última ficha com vida desliga o relógio, e nenhum tique viria tirar o cone dela. Ninguém sai: a MESMA lista.
+ */
+export function conesDeQuemAindaOlha(map: Pick<MapData, 'tokens'>, cones: readonly ConeDaFicha[]): readonly ConeDaFicha[] {
+  const olham = new Set(map.tokens.filter((t) => t.vida !== undefined && temCone(t.vida)).map((t) => t.id))
+  const ficam = cones.filter((c) => olham.has(c.tokenId))
+  return ficam.length === cones.length ? cones : ficam
+}
+
 function coneDe(token: Token, ang: number, map: MapData, alcance: number): number[] {
   const segmentos = pertoDe(segmentosDoPiso(map, pisoDe(token)), token.x, token.y, alcance)
   const watch = { direcao: (ang * 180) / Math.PI, abertura: ABERTURA_DO_CONE_GRAUS, alcance: ALCANCE_DO_CONE_CASAS }
