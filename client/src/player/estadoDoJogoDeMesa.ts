@@ -42,6 +42,8 @@ export function receberJogoDeMesa(atual: JogoDeMesaDoJogador | undefined, msg: J
       return { ...j, convites, mesa: msg.lugar === 0 ? undefined : j.mesa }
     }
     case 'jogoDeMesa.conviteFechado':
+      // O mestre repete o fechamento a cada volta de queda: sem o convite na tela, não há cartão nem aviso.
+      if (!j.convites.some((c) => c.convite === msg.convite)) return j
       return { ...j, convites: j.convites.filter((c) => c.convite !== msg.convite), aviso: msg.motivo }
     case 'jogoDeMesa.estado': {
       const nova = j.partida?.partida !== msg.partida

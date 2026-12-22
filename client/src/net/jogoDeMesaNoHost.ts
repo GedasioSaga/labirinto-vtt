@@ -7,6 +7,7 @@ import type {
   JogoDeMesaMesaMessage,
   MotivoDaRecusaDeMesa,
 } from './protocoloDoJogoDeMesa'
+import { criarDespedidas } from './despedidasDosMinijogos'
 
 /**
  * JOGOS DE MESA, lado do host (09/12/2026, docs/design/jogos-de-mesa/PLANO.md
@@ -218,6 +219,15 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
   }
   const aPessoa = (p: PessoaNaMesa, msg: JogoDeMesaHostMessage): SaidaDoJogoDeMesa[] => (p.tipo === 'mestre' ? [] : aoJogador(p.playerId, msg))
 
+  /** O convite ou a partida que acabou com alguém fora do ar: a página dele volta com a janela ainda aberta. */
+  const despedidas = criarDespedidas<JogoDeMesaHostMessage>((playerId) => ctx.conexaoDe(playerId))
+  /** A última mensagem do convite ou da partida: sai agora e, de novo, na volta de uma queda. */
+  const despedir = (playerId: string, msg: JogoDeMesaHostMessage): SaidaDoJogoDeMesa[] => {
+    despedidas.guardar(playerId, msg)
+    return aoJogador(playerId, msg)
+  }
+  const despedirPessoa = (p: PessoaNaMesa, msg: JogoDeMesaHostMessage): SaidaDoJogoDeMesa[] => (p.tipo === 'mestre' ? [] : despedir(p.playerId, msg))
+
   const emAndamento = (): Partida[] => [...partidas.values()].filter((p) => !acabou(p))
   const partidaNaMesa = (propId: string): Partida | undefined => emAndamento().find((p) => p.propId === propId)
   const mesaOcupada = (propId: string): boolean => partidaNaMesa(propId) !== undefined || [...convites.values()].some((c) => c.propId === propId)
@@ -267,8 +277,8 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
   ]
 
   const fimATodos = (p: Partida, msg: JogoDeMesaFimMessage): SaidaDoJogoDeMesa[] => [
-    ...p.lugares.flatMap((l) => aPessoa(l, msg)),
-    ...[...p.assistindo].flatMap((playerId) => aoJogador(playerId, msg)),
+    ...p.lugares.flatMap((l) => despedirPessoa(l, msg)),
+    ...[...p.assistindo].flatMap((playerId) => despedir(playerId, msg)),
   ]
 
   /**
@@ -286,7 +296,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
   const fecharConvite = (c: Convite, motivo: string, peloMestre: boolean): SaidaDoJogoDeMesa[] => {
     convites.delete(c.id)
     if (!peloMestre) avisarOMestre(c, { tipo: 'convite', motivo })
-    return c.lugares.flatMap((l) => aPessoa(l, { type: 'jogoDeMesa.conviteFechado', convite: c.id, motivo }))
+    return c.lugares.flatMap((l) => despedirPessoa(l, { type: 'jogoDeMesa.conviteFechado', convite: c.id, motivo }))
   }
 
   const comecar = (c: Convite): SaidaDoJogoDeMesa[] => {
@@ -463,7 +473,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
         if (lugarPorChave(p.lugares, chave) !== -1) return estadoATodos(p)
         return p.assistindo.has(playerId) ? aoJogador(playerId, estadoPara(p, null)) : []
       })
-      return [...dosConvites, ...dasPartidas]
+      return [...despedidas.naVolta(playerId), ...dosConvites, ...dasPartidas]
     },
 
     caiu(playerId) {

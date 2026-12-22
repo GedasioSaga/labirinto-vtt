@@ -15,13 +15,16 @@ import { FogoOverlay } from '../../minigames/fogo/tela/FogoOverlay'
 import { MINIGAME_PESCA_PADRAO } from '../../minigames/pesca/tipos'
 import type { MinigameDoPino } from '../../minigames/tipos'
 import type { HostWorld } from '../../net/hostSession'
+import { motorDeMentira } from '../../net/jogoDeMesa.fixture'
 import type { FogoAlturaNoPlacar, FogoPlacar } from '../../net/protocoloDoFogo'
-import type { MapData, Token } from '../../types/map'
+import type { MapData, Prop, Token } from '../../types/map'
 import { mesaComQueda } from './mesaComQueda.fixture'
 
 const PINO = 'pino-jogo'
 
 const ficha = (id: string, x: number): Token => ({ id, characterId: null, name: `nome-${id}`, x, y: 200, size: 1, image: null })
+
+const objeto = (id: string, mobilia: Prop['mobilia'], extra: Partial<Prop> = {}): Prop => ({ id, src: '', x: 200, y: 240, width: 60, height: 60, linkedMapPath: null, mobilia, ...extra })
 
 /** O salão com a Ana e a Bia encostadas no que o caso põe no mapa. */
 function salao(extra: Partial<MapData>): HostWorld {
@@ -136,6 +139,46 @@ describe('a volta da queda: o que acabou no mestre chega à tela dela', () => {
     expect(m.s.danca()?.fase).toBe('fim')
     ana.volta()
     expect(ana.estado().danca?.encerrada).toBe('saiu')
+  })
+})
+
+describe('a volta da queda: jogo de mesa', () => {
+  /** A Ana desafia a Bia para uma partida de damas (com o motor de mentira). */
+  function desafio() {
+    const m = mesaComQueda(salao({ props: [objeto('mesa-1', 'mesaDeJogo')] }), AS_DUAS, { jogosDeMesa: { damas: motorDeMentira } })
+    const [ana, bia] = [m.pagina('Ana'), m.pagina('Bia')]
+    expect(ana.conexao.abrirMesaDeJogo('mesa-1')).toBe(true)
+    m.escoa()
+    const refs = (ana.estado().jogoDeMesa?.mesa?.convidaveis ?? []).map((c) => c.ref)
+    expect(ana.conexao.desafiarNaMesa('mesa-1', 'damas', refs)).toBe(true)
+    m.escoa()
+    const convite = ana.estado().jogoDeMesa?.convites[0]?.convite
+    if (convite === undefined) throw new Error('sem convite')
+    return { m, ana, bia, convite }
+  }
+
+  it('o desafio que fechou com a queda sai da tela dela, e o aviso não volta numa página que não o tinha', () => {
+    const { ana } = desafio()
+    ana.cai()
+    ana.volta()
+    expect(ana.estado().jogoDeMesa).toMatchObject({ convites: [], aviso: 'Ana saiu.' })
+    // Outra queda depois: o mesmo fim chega de novo, e a página já não tem o que fechar.
+    const antes = ana.estado().jogoDeMesa
+    ana.cai()
+    ana.volta()
+    expect(ana.estado().jogoDeMesa).toBe(antes)
+  })
+
+  it('a partida que a Bia abandonou com a Ana fora chega acabada, com o resultado', () => {
+    const { m, ana, bia, convite } = desafio()
+    expect(bia.conexao.responderConviteDeMesa(convite, true)).toBe(true)
+    m.escoa()
+    expect(ana.estado().jogoDeMesa?.partida).toMatchObject({ partida: convite, vez: 0 })
+    ana.cai()
+    expect(bia.conexao.desistirNaMesa(convite)).toBe(true)
+    m.escoa()
+    ana.volta()
+    expect(ana.estado().jogoDeMesa?.partida).toMatchObject({ vez: null, resultado: { vencedores: [0], motivo: 'desistência' } })
   })
 })
 
