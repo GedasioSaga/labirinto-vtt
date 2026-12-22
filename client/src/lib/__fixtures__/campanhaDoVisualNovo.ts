@@ -1,0 +1,485 @@
+/**
+ * O MAPA QUE USA TUDO (goal de 22/12/2026, `docs/planos/goal-2026-12-22/CONTRATO.md` §9): a aventura `adv_visual`, com três
+ * cenas cheias dos campos novos (Torre coberta, Vila a céu aberto, Farol da luz) e a cena Antiga, sem nenhum. Todo valor
+ * foge do padrão: campo que se perde na gravação volta diferente, nunca igual por acaso.
+ *
+ * Os casos moram em `lib/campanhaInteira.idaEVolta.test.ts` (a trava de publicação). Campo novo do mapa ou da aventura
+ * entra aqui, na cena do assunto dele.
+ */
+import { conjuntoNovo, type ConjuntoSalvo } from '../../conjuntos/conjuntosSalvos'
+import { documentoNovo } from '../../documentos/biblioteca'
+import type { Documento } from '../../documentos/tipos'
+import type { ChatEntry } from '../../net/protocol'
+import type { CalendarioDaCampanha } from '../../regras/calendario/tipos'
+import { AJUSTES_PADRAO, type ArranjoSalvo } from '../../regras/interior/meusArranjos'
+import type { Carimbo, CondicaoPropria, Light, MapData, Prop, Region, RegionPoint, Token, Wall } from '../../types/map'
+import { ADVENTURE_VERSION, sceneFileFor, type Adventure } from '../adventure'
+import type { CasaDaBarra } from '../barraDoMestre/tipos'
+import { REGRAS_DE_FABRICA, type Baralho, type MesaDeCartas } from '../cartas/tipos'
+import { porCondicao } from '../condicoes/naFicha'
+import { createExploration, encodeExploration, markRings } from '../exploration'
+import { createEmptyMap } from '../mapFactory'
+import { novoCartao, novoPersonagem, type Personagem } from '../personagem'
+import { SAVED_EXPLORATION_VERSION, type SavedGroupScene } from '../savedTable'
+import { SISTEMA_ONE_PIECE } from '../sistemaOnePiece'
+
+const CASA = 64
+const LARGURA = 20 * CASA
+const ALTURA = 16 * CASA
+
+export const TORRE = 's_torre'
+export const VILA_NOVA = 's_vila_nova'
+export const FAROL = 's_farol'
+export const ANTIGA = 's_antiga'
+
+/** Os nomes que só o mestre lê: nenhum pode chegar à jogadora. */
+export const NOME_DA_NUVEM = 'Nuvem de veneno'
+export const NOME_DO_OLHO = 'Olho do capitão'
+
+function retangulo(x: number, y: number, largura: number, altura: number): RegionPoint[] {
+  const [oeste, norte, leste, sul] = [x * CASA, y * CASA, (x + largura) * CASA, (y + altura) * CASA]
+  return [{ x: oeste, y: norte }, { x: leste, y: norte }, { x: leste, y: sul }, { x: oeste, y: sul }]
+}
+
+function ficha(id: string, nome: string, coluna: number, linha: number, extra: Partial<Token> = {}): Token {
+  return { id, characterId: null, name: nome, x: (coluna + 0.5) * CASA, y: (linha + 0.5) * CASA, size: 1, image: null, ...extra }
+}
+
+function movel(id: string, mobilia: NonNullable<Prop['mobilia']>, coluna: number, linha: number, extra: Partial<Prop> = {}): Prop {
+  return { id, src: '', x: (coluna + 0.5) * CASA, y: (linha + 0.5) * CASA, width: CASA, height: CASA, linkedMapPath: null, mobilia, ...extra }
+}
+
+function carimbo(id: string, tipo: string, coluna: number, linha: number, extra: Partial<Carimbo> = {}): Carimbo {
+  return { id, tipo, x: (coluna + 0.5) * CASA, y: (linha + 0.5) * CASA, tamanho: CASA, giro: 15, ...extra }
+}
+
+function parede(id: string, de: readonly [number, number], ate: readonly [number, number], extra: Partial<Wall> = {}): Wall {
+  return { id, x1: de[0] * CASA, y1: de[1] * CASA, x2: ate[0] * CASA, y2: ate[1] * CASA, blocksLight: true, blocksMove: true, door: null, ...extra }
+}
+
+function sala(id: string, nome: string, points: RegionPoint[], extra: Partial<Region> = {}): Region {
+  return { id, points, tag: 'sala', fillColor: '#5a4a3a', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: nome }, ...extra }
+}
+
+// ------------------------------------------------------------------ a Torre: sombra, cobertura, altura, moldura e área presa
+
+/** A dona vê a própria ficha a 3 casas do chão; o jeito e o que ela pode ligar são do guarda. */
+export const HEROINA = ficha('t_nara', 'Nara', 4, 12, { characterId: 'p_nara', movimento: { altura: 3 } })
+
+export const GUARDA = ficha('t_guarda', 'Guarda', 6, 12, {
+  moldura: { id: 'osso', sai: false },
+  movimento: { jeito: 'voar', altura: 2.5, doDono: ['nadar', 'voar'] },
+  areas: [
+    {
+      id: 'area_nuvem',
+      nome: NOME_DA_NUVEM,
+      cor: '#6fa452',
+      forca: 0.55,
+      forma: { tipo: 'raio', casas: 2, aDedo: { mais: [{ frente: 3, lado: 1 }], furos: [{ frente: 0, lado: 0 }, { frente: 1, lado: -1 }] } },
+      gira: true,
+      paredes: true,
+      aoEntrar: { ligada: true, tipo: 'dano', dano: 10, condicao: 'envenenado' },
+    },
+    { id: 'area_olho', nome: NOME_DO_OLHO, cor: '#aa3311', forca: 0.8, forma: { tipo: 'leque', casas: 3 }, secret: true },
+  ],
+})
+
+/** O muro partido pela porta: os dois pedaços e a porta com a mesma altura. */
+const MURO_DA_TORRE: Wall[] = [
+  parede('w_muro_1', [2, 8], [6, 8], { alturaDaSombra: 1.25 }),
+  parede('w_muro_porta', [6, 8], [7, 8], { alturaDaSombra: 1.25, door: { open: false, locked: false, kind: 'normal' } }),
+  parede('w_muro_2', [7, 8], [12, 8], { alturaDaSombra: 1.25 }),
+]
+
+const SALA_DO_TRONO = sala('r_trono', 'Sala do trono', retangulo(14, 2, 4, 4), {
+  room: { shape: 'rect', name: 'Sala do trono', roof: true, modeloDoTeto: 'palha', corDoTeto: '#9a8155' },
+})
+
+export function cenaDaTorre(): MapData {
+  return {
+    ...createEmptyMap('map_torre', 'Torre', LARGURA, ALTURA, CASA),
+    sombras: {
+      ligado: true,
+      pe: { largura: 0.8, forca: 0.55 },
+      sol: { modo: 'fixo', direcao: 210, comprimento: 1.2, desfoque: 0.4, forca: 0.35 },
+      fichas: { ligado: false, forca: 0.45 },
+      luzes: { ligado: true, forca: 0 },
+    },
+    coberturas: { telhado: { ligado: true, forca: 85 }, copa: { ligada: true, forca: 90, clareira: 4 } },
+    movement: { maxStepCells: 7, tokensOccupy: true, terreno: { agua: 2.5, escalar: 3 } },
+    efeitosNasFichas: { visao: true, luz: true },
+    visualDasFichas: { ligado: true, moldura: 'ferro', grossura: 130, sai: 40, segundaBarra: { ligada: true, recurso: 'sp', soMestre: true } },
+    golpes: { quais: 'todos', tamanho: 3 },
+    tokens: [HEROINA, GUARDA],
+    walls: MURO_DA_TORRE,
+    regions: [SALA_DO_TRONO],
+    props: [movel('p_estatua', 'armario', 3, 10, { alturaDaSombra: 3.5 })],
+    carimbos: [
+      carimbo('c_folhas', 'folhas', 2, 14, { alturaDaSombra: 0 }),
+      carimbo('c_pedras', 'pedras', 8, 13, { copa: true }),
+      carimbo('c_arvore', 'arvore', 10, 14, { copa: false }),
+    ],
+  }
+}
+
+// ------------------------------------------------------------------ a Vila: bordas, interior com estado, em cima, vídeo e fundo
+
+const CADEIRA = movel('p_cadeira', 'cadeira', 4, 9)
+/** A cadeira como o estado da sala a deixou. */
+export const CADEIRA_QUEIMADA: Prop = { ...CADEIRA, desgaste: 'queimado' }
+const BANCO_TIRADO = movel('p_banco', 'bancoCorrido', 6, 9, { width: 2 * CASA })
+/** A mesa escondida e o vaso em cima dela: sozinho no ar, o vaso denunciaria a mesa. */
+export const MESA_ESCONDIDA = movel('p_mesa_escondida', 'mesa', 9, 12, { secret: true })
+export const VASO_DA_ESCONDIDA = movel('p_vaso', 'vaso', 9, 12, { width: CASA / 2, height: CASA / 2, emCima: true })
+
+const CASA_QUEIMADA = sala('r_casa_queimada', 'Casa queimada', retangulo(2, 7, 6, 4), {
+  estadoDoInterior: {
+    estado: 'queimada',
+    forca: 70,
+    vez: 2,
+    sujeira: false,
+    mexidas: [CADEIRA],
+    tiradas: [BANCO_TIRADO],
+    postas: [{ kind: 'prop', id: 'entulho-1' }, { kind: 'carimbo', id: 'fuligem-1' }],
+  },
+})
+
+export function cenaDaVilaNova(): MapData {
+  return {
+    ...createEmptyMap('map_vila_nova', 'Vila nova', LARGURA, ALTURA, CASA),
+    background: { type: 'image', src: 'data:image/webp;base64,UklGRg==' },
+    fundoDoJogador: { ligado: true },
+    bordas: {
+      semente: 4242,
+      beira: { ligado: true, valor: 70, folhas: false },
+      parede: { ligado: true, valor: 55, teias: false },
+      encontro: { ligado: true, valor: 65, texturas: { grama: 'quebrada', conves: 'reta' } },
+      margem: { ligado: false, valor: 40, pedras: false },
+    },
+    // O terreno vazio é "ligado, com os padrões": tem de voltar vazio, não sumir.
+    movement: { terreno: {} },
+    aguas: [
+      { id: 'agua_rio', tipo: 'rio', pontos: [{ x: 0, y: 160 }, { x: 640, y: 192 }, { x: 1280, y: 160 }], cor: '#4a7f9a', largura: 1.5 },
+      { id: 'agua_rio_secreto', tipo: 'rio', pontos: [{ x: 0, y: 960 }, { x: 1280, y: 960 }], cor: '#4a7f9a', largura: 1, secret: true },
+    ],
+    tokens: [ficha('t_nara', 'Nara', 5, 12, { characterId: 'p_nara' })],
+    regions: [CASA_QUEIMADA, sala('r_porao_da_vila', 'Porão', retangulo(12, 9, 4, 4), { custoDeAndar: 1.5 })],
+    props: [
+      movel('p_mesa', 'mesa', 3, 8),
+      movel('p_caveira', 'cranio', 3, 8, { width: CASA / 2, height: CASA / 2, emCima: true }),
+      CADEIRA_QUEIMADA,
+      movel('entulho-1', 'monteDeEntulho', 6, 8),
+      MESA_ESCONDIDA,
+      VASO_DA_ESCONDIDA,
+      { id: 'p_cachoeira', src: '', x: 640, y: 480, width: 128, height: 128, linkedMapPath: null, video: { midia: `midia:${'e'.repeat(64)}.webm`, pausadoEm: 2.5, opacidade: 0.8 } },
+      { id: 'p_fogueira_filmada', src: '', x: 832, y: 480, width: 128, height: 128, linkedMapPath: null, video: { midia: `midia:${'f'.repeat(64)}.mp4` } },
+    ],
+    carimbos: [carimbo('fuligem-1', 'fuligem', 5, 8)],
+  }
+}
+
+// ------------------------------------------------------------------ o Farol: luz viva, forma da luz e a janela de perto
+
+export const LAMPADA: Light = { id: 'l_lampada', x: 6.5 * CASA, y: 6.5 * CASA, radius: 5 * CASA, color: '#ffcc88', intensity: 0.8, forma: { claro: 40, cone: 90, giro: 45 }, ritmo: { tipo: 'crepita' } }
+const JANELA_DO_FAROL = parede('w_janela', [3, 5], [5, 5], { blocksLight: false, janela: true, janelaDePerto: 3 })
+export const PORTA_SECRETA = parede('w_porta_secreta', [5, 5], [6, 5], { door: { open: false, locked: false, kind: 'normal', secret: true } })
+
+export function cenaDoFarol(): MapData {
+  return {
+    ...createEmptyMap('map_farol', 'Farol', LARGURA, ALTURA, CASA),
+    luzViva: { realce: { ligado: true, valor: 45 }, brilho: { ligado: false, valor: 35 }, janelas: { ligado: true, valor: 80 }, anoitecer: { ligado: true, valor: 8 } },
+    tokens: [ficha('t_nara', 'Nara', 5, 8, { characterId: 'p_nara' })],
+    walls: [JANELA_DO_FAROL, PORTA_SECRETA],
+    lights: [LAMPADA],
+  }
+}
+
+/** Nada de novo: a prova de que a cena de antes continua gravando o arquivo de antes. */
+export function cenaAntiga(): MapData {
+  return {
+    ...createEmptyMap('map_antiga', 'Antiga', LARGURA, ALTURA, CASA),
+    tokens: [ficha('t_velho', 'Velho', 3, 3)],
+    // Já presa à sala, como a abertura do app a deixa: regravar tem de dar o mesmo texto.
+    walls: [parede('w_antiga', [2, 2], [6, 2], { regionId: 'r_antiga', regionEdgeIndex: 0 })],
+    regions: [sala('r_antiga', 'Salão', retangulo(2, 2, 4, 4))],
+    props: [movel('p_antigo', 'mesa', 4, 4)],
+    lights: [{ id: 'l_antiga', x: 256, y: 256, radius: 192, color: '#ffcc88', intensity: 0.8 }],
+  }
+}
+
+// ------------------------------------------------------------------ as fichas: a condição que mexe na ficha e a mecânica 17
+
+export const CONDICAO_NA_FICHA: CondicaoPropria = {
+  id: 'cond_encolhido',
+  nome: 'Encolhido',
+  cor: '#8a5acf',
+  simbolo: 'olho',
+  naFicha: { visao: 2.5, tamanho: 0.5, luz: { cor: '#66ccff', alcanceEmCasas: 3, forca: 0.6, crepita: true } },
+}
+
+/** A habilidade com tudo o que pede a versão 17: a área a dedo, o poupar, a zona que gira e para na parede, e o visual. */
+export const MECANICA_17 = {
+  versao: 17,
+  acao: 'completa',
+  custos: [],
+  limite: {},
+  alvo: { quem: 'inimigos', forma: { tipo: 'raio', casas: 2, aDedo: { mais: [{ frente: 3, lado: 0 }], furos: [{ frente: 1, lado: -1 }], so: true } }, poupa: 3 },
+  teste: { tipo: 'naoErra' },
+  efeitos: [{ tipo: 'zona', rodadas: 3, presa: 'quemUsa', pegas: [{ quem: 'inimigos', condicao: { nome: 'Lento', turnos: 1 } }], gira: true, paredes: true }],
+  visual: { tipo: 'flecha', cor: '#c94f2f', tamanho: 3, velocidade: 'rapida' },
+}
+
+function fichaDaNara(): Personagem {
+  const base = novoPersonagem(SISTEMA_ONE_PIECE, 'jogador', 'Nara')
+  const comHabilidade: Personagem = {
+    ...base,
+    id: 'p_nara',
+    recursos: { ...base.recursos, hp: 120, sp: 35 },
+    maximos: { ...base.maximos, hp: 200, sp: 60 },
+    abas: { ...base.abas, habilidades: [{ ...novoCartao('Chuva de flechas'), id: 'cart_chuva', mecanica: MECANICA_17 }] },
+  }
+  return porCondicao(comHabilidade, { condId: CONDICAO_NA_FICHA.id, duracao: 2 }, [CONDICAO_NA_FICHA], () => 'posta_encolhido')
+}
+
+// ------------------------------------------------------------------ a aventura: calendário, barra, cartas, arranjo e a névoa do grupo
+
+const CALENDARIO: CalendarioDaCampanha = {
+  meses: [{ nome: 'Brumas', dias: 28 }, { nome: 'Marés', dias: 31 }, { nome: 'Cinzas', dias: 25 }],
+  semana: ['Vela', 'Âncora', 'Leme', 'Corda', 'Porto'],
+  luas: [
+    { id: 'lua_branca', nome: 'Alva', ciclo: 28, deslocamento: 5, cor: '#e0e8ff' },
+    { id: 'lua_rubra', nome: 'Rubra', ciclo: 41, deslocamento: 12, cor: '#c0504a' },
+  ],
+  estacoes: [
+    { nome: 'Cheia', mes: 0, dia: 10, cor: '#4a8f6b', nascer: 330, por: 1140 },
+    { nome: 'Seca', mes: 2, dia: 3, cor: '#c98f3a', nascer: 420, por: 1020 },
+  ],
+  inicio: { ano: 1522, mes: 1, dia: 9, semana: 3 },
+  sufixoDoAno: ' da Terceira Era',
+  mudaALuz: true,
+  forcaDaLua: 0.3,
+  dataParaTodos: true,
+}
+
+/** Uma casa de cada ação, na ordem da barra (a leitura devolve nela). */
+const BARRA: CasaDaBarra[] = [
+  { pagina: 0, casa: 0, nome: 'Trovão', acao: { tipo: 'som', somId: 'som_trovao' } },
+  { pagina: 0, casa: 4, nome: 'Farol', acao: { tipo: 'cena', cenaId: FAROL } },
+  { pagina: 0, casa: 9, nome: 'Nara', acao: { tipo: 'personagem', personagemId: 'p_nara' } },
+  { pagina: 1, casa: 2, nome: 'Guarda', acao: { tipo: 'peca', cenaId: TORRE, peca: 'ficha', id: GUARDA.id } },
+  { pagina: 3, casa: 7, nome: 'Alavanca', acao: { tipo: 'automacao', cenaId: VILA_NOVA, onde: 'objeto', id: 'p_mesa' } },
+  { pagina: 4, casa: 1, nome: 'Percepção', acao: { tipo: 'rolagem', formula: '2d6+1d4', escondida: true } },
+]
+
+const BARALHO: Baralho = {
+  id: 'bar_destino',
+  nome: 'Destino',
+  verso: '#3a2f55',
+  cartas: [
+    { id: 'c_dama', nome: 'Dama de copas', figura: { tipo: 'naipe', naipe: 'copas', valor: 'Q' } },
+    { id: 'c_louco', nome: 'Louco', figura: { tipo: 'curinga' }, copias: 2 },
+    { id: 'c_aviso', nome: 'Aviso', figura: { tipo: 'texto', texto: 'O capitão mente' } },
+  ],
+}
+
+/** Uma carta em cada lugar: monte, mão, mão do mestre, fechada na mesa e descarte. */
+const MESA_DE_CARTAS: MesaDeCartas = {
+  id: 'mesa_destino',
+  baralhoId: BARALHO.id,
+  nome: 'Mesa do capitão',
+  aberta: true,
+  monte: [{ n: 'n1', carta: 'c_dama' }],
+  maos: [{ dono: 'jogador_nara', nome: 'Nara', cartas: [{ n: 'n2', carta: 'c_louco' }] }],
+  maoDoMestre: [{ n: 'n3', carta: 'c_aviso' }],
+  mesa: [{ n: 'n4', carta: 'c_louco', aberta: false, de: 'jogador_nara' }],
+  descarte: [{ n: 'n5', carta: 'c_dama' }],
+  regras: { ...REGRAS_DE_FABRICA, jogadorPassa: false, mostraQuantas: false, maximoNaMao: 7 },
+}
+
+const ARRANJO_COM_ACABAMENTO: ArranjoSalvo = {
+  id: 'arranjo_cheio',
+  nome: 'Taverna cheia',
+  modeloId: 'taverna',
+  variante: 'base',
+  vez: 3,
+  epoca: 'medieval',
+  padrao: 'rico',
+  ajustes: { ...AJUSTES_PADRAO, acabamento: { emCima: false, emCimaQuantos: 5, encher: false, encherPorCento: 120 } },
+}
+
+function abertaPeloGrupo(mapa: MapData, piso: number, mexidaEm: number, extra: Partial<SavedGroupScene> = {}): SavedGroupScene {
+  const exploracao = createExploration(mapa)
+  markRings(exploracao, [retangulo(0, 0, 5, 5)])
+  return { mapId: mapa.id, piso, width: mapa.width, height: mapa.height, grid: mapa.grid, explored: encodeExploration(exploracao), mexidaEm, ...extra }
+}
+
+export function aventuraDoVisualNovo(): Adventure {
+  return {
+    version: ADVENTURE_VERSION,
+    id: 'adv_visual',
+    name: 'Ilha do visual novo',
+    startSceneId: TORRE,
+    scenes: [
+      { id: TORRE, name: 'Torre', file: 'map.json' },
+      { id: VILA_NOVA, name: 'Vila nova', file: sceneFileFor(VILA_NOVA) },
+      { id: FAROL, name: 'Farol', file: sceneFileFor(FAROL) },
+      { id: ANTIGA, name: 'Antiga', file: sceneFileFor(ANTIGA) },
+    ],
+    sistemaDeRpg: SISTEMA_ONE_PIECE.id,
+    personagens: [fichaDaNara()],
+    mochilaMigrada: 2,
+    periodo: 'tarde',
+    agenda: { agora: { dia: 12, apito: 'brasa', minuto: 1110 }, eventos: [{ id: 'ev_feira', titulo: 'Feira da vila', quando: { dia: 14, apito: 'meio', minuto: 720 } }], calendario: CALENDARIO },
+    nevoaDoGrupo: { quemFaltouRecebe: true },
+    baralhos: [BARALHO],
+    barra: BARRA,
+    arranjos: [ARRANJO_COM_ACABAMENTO],
+    mesa: {
+      explorado: {
+        version: SAVED_EXPLORATION_VERSION,
+        seats: [],
+        grupo: {
+          cenas: [abertaPeloGrupo(cenaDaTorre(), 0, 5_000, { secretas: [{ id: 'r_trono', points: SALA_DO_TRONO.points }] }), abertaPeloGrupo(cenaDaVilaNova(), 1, 9_000)],
+          saidas: [{ name: 'Nara', em: 4_000 }],
+        },
+      },
+      cartas: [MESA_DE_CARTAS],
+    },
+  }
+}
+
+export function cenasDoVisualNovo(): { file: string; map: MapData }[] {
+  return [
+    { file: 'map.json', map: cenaDaTorre() },
+    { file: sceneFileFor(VILA_NOVA), map: cenaDaVilaNova() },
+    { file: sceneFileFor(FAROL), map: cenaDoFarol() },
+    { file: sceneFileFor(ANTIGA), map: cenaAntiga() },
+  ]
+}
+
+// ------------------------------------------------------------------ o que mora na pasta do app: conjunto, documento com PDF e chat
+
+function conjuntoDaTaverna(): ConjuntoSalvo {
+  const conjunto = conjuntoNovo(
+    'Mesa da taverna',
+    [
+      { tipo: 'objeto', dx: 0, dy: 0, largura: 2, altura: 1, visual: { mobilia: 'mesa', rotation: 90, alturaDaSombra: 0.75 } },
+      { tipo: 'objeto', dx: 0.25, dy: 0, largura: 0.5, altura: 0.5, visual: { mobilia: 'vaso', emCima: true, desgaste: 'velho' } },
+      { tipo: 'carimbo', dx: 1.5, dy: -1, tamanho: 1, visual: { tipo: 'pedras', giro: 30, copa: true } },
+    ],
+    new Date('2026-12-22T10:00:00.000Z'),
+    'conjunto_taverna',
+  )
+  if (conjunto === null) throw new Error('o conjunto da taverna não nasceu')
+  return conjunto
+}
+export const CONJUNTO = conjuntoDaTaverna()
+
+export const DOCUMENTO_COM_PDF: Documento = {
+  ...documentoNovo(1_000, 'doc_regras'),
+  titulo: 'Regras da casa',
+  pdf: { arquivo: `${'d'.repeat(64)}.pdf`, nome: 'regras.pdf', paginas: 12, marcadores: { '7': 'Combate no mar' } },
+}
+
+export const FALA_DO_NPC: ChatEntry = { id: 'chat_npc', at: 1_000, from: 'Mestre', fromMaster: true, npc: 'Velho do Farol', text: 'Não suba à noite.', mentions: [] }
+
+// ------------------------------------------------------------------ o torto: um valor mexido à mão por campo, e o que tem de sobrar
+
+/** Os campos de fio, que só o recorte da jogadora tem: num arquivo eles são jogados fora. */
+const MARCAS_DE_FIO_NA_FICHA = { molduraNaTela: { id: 'ouro', grossura: 100, sai: 0 }, segundaBarra: { proporcao: { atual: 1, maximo: 2 }, tom: 'energia' } }
+
+/** A cena como alguém a editou à mão. `unknown` de propósito: nada disto cabe nos tipos do mapa. */
+export function cenaTorta(): Record<string, unknown> {
+  const [nuvem, olho] = GUARDA.areas ?? []
+  return {
+    ...cenaDaTorre(),
+    versaoDoFormato: 8,
+    sombras: 'forte',
+    luzViva: { realce: { ligado: true, valor: 900 }, brilho: { ligado: 'sim', valor: 35 } },
+    bordas: { semente: 'sorte', beira: { ligado: true, valor: 140, folhas: 0 }, encontro: { ligado: true, valor: 65, texturas: { grama: 'torta', conves: 'reta' } } },
+    coberturas: { telhado: { ligado: true, forca: 5 }, copa: 7 },
+    visualDasFichas: 'ouro',
+    golpes: { quais: 'alguns' },
+    fundoDoJogador: true,
+    efeitosNasFichas: {},
+    movement: { maxStepCells: 7, terreno: { agua: 99, escalar: 'muito' } },
+    bordasVistas: [{ id: '0,0', p: 'AAAA' }],
+    areasVistas: [{ id: 'area-0', cor: '#ffffff', forca: 1, faixas: [[0, 0, 1]] }],
+    tokens: [
+      { ...HEROINA, movimento: 'voa' },
+      { ...GUARDA, ...MARCAS_DE_FIO_NA_FICHA, moldura: { id: 'gelo' }, movimento: { jeito: 'correr', altura: 99 }, areas: [{ ...nuvem, forma: { tipo: 'bola' } }, { ...olho, forma: { tipo: 'leque', casas: 50 } }] },
+    ],
+    walls: [{ ...MURO_DA_TORRE[0], alturaDaSombra: 'alta' }, { ...JANELA_DO_FAROL, janelaDePerto: 'longe' }],
+    lights: [{ ...LAMPADA, forma: { claro: 'muito', cone: 3, giro: 45 } }],
+    regions: [{ ...SALA_DO_TRONO, room: { ...SALA_DO_TRONO.room, tetoAberto: true } }, { ...CASA_QUEIMADA, custoDeAndar: 'caro', estadoDoInterior: { estado: 'inundada' } }],
+    props: [
+      movel('p_estatua', 'armario', 3, 10, { alturaDaSombra: 99 }),
+      { ...VASO_DA_ESCONDIDA, emCima: 'sim' },
+      { ...CADEIRA, desgaste: 'mofado' },
+      { ...movel('p_filme', 'mesa', 5, 10), video: { midia: '../fora.mp4' } },
+    ],
+    carimbos: [{ ...carimbo('c_pedras', 'pedras', 8, 13), copa: 'sim', alturaDaSombra: -3 }],
+  }
+}
+
+/** O que sobra da `cenaTorta`: o que não se entende some, o número fora da faixa vai ao limite e as peças ficam. */
+export function cenaTortaAberta(): Partial<MapData> {
+  const [, olho] = GUARDA.areas ?? []
+  if (olho === undefined) throw new Error('o guarda perdeu a segunda área')
+  const { movimento: _daNara, ...nara } = HEROINA
+  const { moldura: _doGuarda, ...guarda } = GUARDA
+  const { alturaDaSombra: _doMuro, ...muro } = MURO_DA_TORRE[0]
+  const { janelaDePerto: _daJanela, ...janela } = JANELA_DO_FAROL
+  const { estadoDoInterior: _daCasa, ...casa } = CASA_QUEIMADA
+  const { emCima: _doVaso, ...vaso } = VASO_DA_ESCONDIDA
+  return {
+    luzViva: { realce: { ligado: true, valor: 100 } },
+    bordas: { beira: { ligado: true, valor: 100 }, encontro: { ligado: true, valor: 65, texturas: { conves: 'reta' } } },
+    coberturas: { telhado: { ligado: true, forca: 20 } },
+    movement: { maxStepCells: 7, terreno: { agua: 5 } },
+    tokens: [nara, { ...guarda, movimento: { altura: 20 }, areas: [{ ...olho, forma: { tipo: 'leque', casas: 10 } }] }],
+    walls: [muro, janela],
+    lights: [{ ...LAMPADA, forma: { cone: 10, giro: 45 } }],
+    regions: [SALA_DO_TRONO, casa],
+    props: [movel('p_estatua', 'armario', 3, 10, { alturaDaSombra: 8 }), vaso, CADEIRA, movel('p_filme', 'mesa', 5, 10)],
+    carimbos: [carimbo('c_pedras', 'pedras', 8, 13, { alturaDaSombra: 0 })],
+  }
+}
+
+/** A aventura torta: em cada lista, uma entrada quebrada antes da boa. */
+export function aventuraTorta(): Record<string, unknown> {
+  const boa = aventuraDoVisualNovo()
+  const grupo = boa.mesa?.explorado?.grupo
+  return {
+    ...boa,
+    id: 'adv_visual_torta',
+    scenes: boa.scenes.slice(0, 1),
+    periodo: 'madrugada',
+    agenda: { agora: { dia: 12, apito: 'brasa', minuto: 'tarde' }, eventos: [], calendario: { ...CALENDARIO, luas: [{ id: 'sem_ciclo', nome: 'Torta' }, CALENDARIO.luas[0]], forcaDaLua: 9 } },
+    nevoaDoGrupo: { quemFaltouRecebe: 'sim' },
+    baralhos: [{ id: 7 }, BARALHO],
+    barra: [{ ...BARRA[0], pagina: 9 }, { ...BARRA[1], acao: { tipo: 'explodir' } }, BARRA[2]],
+    arranjos: [{ ...ARRANJO_COM_ACABAMENTO, ajustes: { ...ARRANJO_COM_ACABAMENTO.ajustes, acabamento: { emCima: false, emCimaQuantos: 99, encher: false, encherPorCento: 1 } } }],
+    mesa: {
+      explorado: { ...boa.mesa?.explorado, grupo: { cenas: [{ mapId: 'map_torre' }, grupo?.cenas[1]], saidas: [{ name: '', em: 1 }, { name: 'Nara', em: 4_000 }] } },
+      cartas: [{ id: 'sem_baralho' }, { ...MESA_DE_CARTAS, monte: [{ n: 'n1' }], regras: { ...MESA_DE_CARTAS.regras, maximoNaMao: 999 } }],
+    },
+  }
+}
+
+/** O que sobra da `aventuraTorta`. */
+export function aventuraTortaAberta(): Partial<Adventure> {
+  const boa = aventuraDoVisualNovo()
+  const explorado = boa.mesa?.explorado
+  const vila = explorado?.grupo?.cenas[1]
+  if (explorado === undefined || vila === undefined) throw new Error('a névoa do grupo perdeu a segunda cena')
+  return {
+    periodo: undefined,
+    agenda: { agora: { dia: 12, apito: 'brasa' }, eventos: [], calendario: { ...CALENDARIO, luas: [CALENDARIO.luas[0]], forcaDaLua: 1 } },
+    nevoaDoGrupo: undefined,
+    baralhos: [BARALHO],
+    barra: [BARRA[2]],
+    arranjos: [{ ...ARRANJO_COM_ACABAMENTO, ajustes: { ...ARRANJO_COM_ACABAMENTO.ajustes, acabamento: { emCima: false, emCimaQuantos: 6, encher: false, encherPorCento: 50 } } }],
+    mesa: { explorado: { ...explorado, grupo: { cenas: [vila], saidas: [{ name: 'Nara', em: 4_000 }] } }, cartas: [{ ...MESA_DE_CARTAS, monte: [], regras: { ...MESA_DE_CARTAS.regras, maximoNaMao: 60 } }] },
+  }
+}

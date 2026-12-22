@@ -45,7 +45,7 @@ import {
   type SavedMyNotes,
   type SavedTable,
 } from './savedTable'
-import { gravarDonosDaMesa, gravarExploradoDaMesa, gravarNotasDaMesa, lerDonosDaMesa, lerExploradoDaMesa, lerNotasDaMesa } from '../stores/mesaDaSalaNoApp'
+import { gravarDonosDaMesa, gravarExploradoDaMesa, gravarNotasDaMesa, lerDonosDaMesa, lerExploradoDaMesa, lerNotasDaMesa, portasDaMesaGuardada } from '../stores/mesaDaSalaNoApp'
 import { combatentesIniciais } from './batalha/turnos'
 import { ARQUIVO_DA_BATALHA_SALVA } from './batalha/batalhaSalva'
 import { apagarBatalhaSalva, gravarBatalhaSalva, lerBatalhaSalva } from './batalha/batalhaSalvaNoDisco'
@@ -73,14 +73,16 @@ import { guardarCopiaDasHabilidadesAoAbrir } from '../stores/conversaoDasHabilid
 import { guardarCopiaDasCondicoesAoAbrir } from '../stores/conversaoDasCondicoes'
 import { parseRecoveryCopy, serializeRecoveryCopy } from './recoveryCopy'
 import { captureEditorWork, restoreRecoveryCopy } from '../stores/recoveryAutosave'
-import { gravarBiblioteca } from '../documentos/biblioteca'
-import { gravarConjuntos } from '../conjuntos/conjuntosSalvos'
+import { gravarBiblioteca, lerBiblioteca } from '../documentos/biblioteca'
+import { gravarConjuntos, lerConjuntos } from '../conjuntos/conjuntosSalvos'
+import { createHostBridge } from '../net/hostBridge'
 import { gravarMeusPuzzles } from '../puzzles/meusPuzzles'
 import { acervoVazio, gravarAcervoDeItens } from './acervoDeItens'
 import { bibliotecaDeRegrasVazia } from './batalha/regrasDoCampo'
 import { gravarBibliotecaDeRegras } from './batalha/regrasDoCampoNoDisco'
 import { gravarSistema } from './bibliotecaDeSistemas'
-import { mudarCondicoesDaPasta } from './condicoesNoDisco'
+import { createTauriChatStore } from './chatStore'
+import { lerCondicoesDaPasta, mudarCondicoesDaPasta } from './condicoesNoDisco'
 import { mudarEtiquetasDaPasta } from './etiquetasNoDisco'
 import { gravarTentativasNoDisco } from './fechaduras/tentativasNoDisco'
 import { gravarCatalogo } from './livros/catalogoNoDisco'
@@ -94,6 +96,31 @@ import { definirPredioDaSala } from './fabricaDoMapa/predios'
 import type { EfeitosDosPredios, PredioDaSala } from '../types/mapa/predios'
 import type { PopulacaoDaCampanha } from '../types/populacao'
 import { lembrancas, pessoaDoCenso } from '../regras/populacao/censo'
+import type { HostDiceRoll } from './dice'
+import {
+  ANTIGA,
+  CONDICAO_NA_FICHA,
+  CONJUNTO,
+  DOCUMENTO_COM_PDF,
+  FALA_DO_NPC,
+  FAROL,
+  HEROINA,
+  NOME_DA_NUVEM,
+  NOME_DO_OLHO,
+  PORTA_SECRETA,
+  TORRE,
+  VASO_DA_ESCONDIDA,
+  VILA_NOVA,
+  aventuraDoVisualNovo,
+  aventuraTorta,
+  aventuraTortaAberta,
+  cenaDaTorre,
+  cenaDaVilaNova,
+  cenaDoFarol,
+  cenaTorta,
+  cenaTortaAberta,
+  cenasDoVisualNovo,
+} from './__fixtures__/campanhaDoVisualNovo'
 
 /**
  * O disco em memória no lugar do `@tauri-apps/plugin-fs`: texto, binário e
@@ -170,9 +197,10 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
     if (texto === undefined) throw disco.naoExiste(caminho)
     return texto
   },
-  writeTextFile: async (caminho: string, texto: string) => {
+  // `append` soma no fim, como o plugin: é o que o chat usa.
+  writeTextFile: async (caminho: string, texto: string, opcoes?: { append?: boolean }) => {
     disco.gravados.add(caminho)
-    disco.textos.set(caminho, texto)
+    disco.textos.set(caminho, opcoes?.append === true ? (disco.textos.get(caminho) ?? '') + texto : texto)
   },
   readFile: async (caminho: string) => {
     const dados = disco.binarios.get(caminho)
@@ -1100,7 +1128,179 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     for (const segredo of ['automacao', 'sugando', 'paraNaParede', 'gas_metano']) expect(pacote, `o recorte não leva ${segredo}`).not.toContain(segredo)
     expect(hasUnsavedWork()).toBe(false)
   })
+
+  it('o mapa que usa tudo do visual novo (três cenas no formato 8, a cena antiga como era, a aventura, a condição, o conjunto, o PDF e a fala do NPC) grava, reabre, muda, grava e volta igual (goal de 22/12)', async () => {
+    esvaziarAMemoria()
+    const caminho = `${PASTA_DO_VISUAL}/map.json`
+    await gravarOVisualNovo()
+    const antigaNoDisco = disco.textos.get(arquivoDoVisual(ANTIGA)) ?? ''
+    await abrirComoOApp(caminho)
+    // O mestre mexe numa coisa por cena: a aberta pela store, as de fundo pelo cache. A Antiga é regravada sem mudar nada.
+    const loja = useAdventureStore.getState()
+    useMapStore.getState().mudarSombras({ sol: { direcao: 45 } })
+    loja.updateBackgroundScene(VILA_NOVA, (mapa) => ({ ...mapa, bordas: { ...mapa.bordas, semente: 77 } }))
+    loja.updateBackgroundScene(FAROL, (mapa) => ({ ...mapa, luzViva: { ...mapa.luzViva, brilho: { ligado: false, valor: 20 } } }))
+    loja.updateBackgroundScene(ANTIGA, (mapa) => ({ ...mapa }))
+    disco.textos.delete(arquivoDoVisual(ANTIGA))
+    await salvarComoOApp()
+    esvaziarAMemoria()
+    await abrirComoOApp(caminho)
+
+    const torre = cenaDaTorre()
+    const vila = cenaDaVilaNova()
+    const farol = cenaDoFarol()
+    const sombras = torre.sombras
+    if (sombras === undefined) throw new Error('a Torre perdeu as sombras')
+    compararCampoACampo('Torre', { ...torre, sombras: { ...sombras, sol: { ...sombras.sol, direcao: 45 } } }, useMapStore.getState().map)
+    compararCampoACampo('Vila nova', { ...vila, bordas: { ...vila.bordas, semente: 77 } }, mapaDaCenaDeFundo(VILA_NOVA))
+    compararCampoACampo('Farol', { ...farol, luzViva: { ...farol.luzViva, brilho: { ligado: false, valor: 20 } } }, mapaDaCenaDeFundo(FAROL))
+    for (const cena of [TORRE, VILA_NOVA, FAROL]) expect(JSON.parse(disco.textos.get(arquivoDoVisual(cena)) ?? 'null'), `${cena} no formato 8`).toMatchObject({ versaoDoFormato: 8 })
+    expect(disco.textos.get(arquivoDoVisual(ANTIGA)), 'a cena antiga regrava o mesmo texto, byte a byte').toBe(antigaNoDisco)
+    expect(antigaNoDisco, 'a cena antiga sem a versão do formato').not.toContain('versaoDoFormato')
+
+    compararCampoACampo('adventure.json', aventuraDoVisualNovo(), useAdventureStore.getState().adventure ?? {})
+    expect((await lerCondicoesDaPasta(PASTA_DO_VISUAL)).condicoes, 'a condição que mexe na ficha').toEqual([CONDICAO_NA_FICHA])
+    expect((await lerConjuntos()).conjuntos, 'o conjunto de 3 peças').toEqual([CONJUNTO])
+    expect((await lerBiblioteca()).documentos, 'o documento com o PDF').toEqual([DOCUMENTO_COM_PDF])
+    expect((await createTauriChatStore('adv_visual').load()).global, 'a fala com o nome do NPC').toEqual([FALA_DO_NPC])
+    const semClasse = [...disco.gravados].filter((gravado) => classificar(gravado.slice(PASTA_DO_APP.length)) === null)
+    expect(semClasse, 'todo arquivo gravado aqui está no escopo.json dos pontos').toEqual([])
+    expect(hasUnsavedWork()).toBe(false)
+  })
+
+  it('o torto do visual novo (um valor por campo, no mapa, na aventura e nas bibliotecas) some ou vai ao limite, os campos de fio são jogados fora e o resto abre (goal de 22/12)', async () => {
+    const aviso = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    esvaziarAMemoria()
+    const pasta = `${MAPAS}/adv_visual_torta`
+    await gravarOVisualNovo()
+    // Os arquivos como alguém os editou à mão: direto no disco, sem passar pelo gravador do app.
+    disco.textos.set(`${pasta}/map.json`, JSON.stringify(cenaTorta()))
+    disco.textos.set(`${pasta}/adventure.json`, JSON.stringify(aventuraTorta()))
+    const mexer = (arquivo: string, de: string, para: string): void => {
+      const texto = disco.textos.get(arquivo) ?? ''
+      expect(texto, `${arquivo} tem ${de}`).toContain(de)
+      disco.textos.set(arquivo, texto.replace(de, para))
+    }
+    const compacto = (arquivo: string): void => void disco.textos.set(arquivo, JSON.stringify(JSON.parse(disco.textos.get(arquivo) ?? 'null')))
+    const [condicoes, conjuntos, documentos] = [`${PASTA_DO_VISUAL}/condicoes.json`, `${PASTA_DO_APP}conjuntos/conjuntos.json`, `${PASTA_DO_APP}documentos/documentos.json`]
+    for (const arquivo of [condicoes, conjuntos, documentos]) compacto(arquivo)
+    mexer(condicoes, '"tamanho":0.5', '"tamanho":"grande"')
+    mexer(conjuntos, '"desgaste":"velho"', '"desgaste":"mofado"')
+    mexer(conjuntos, '"tamanho":1,', '"tamanho":"grande",')
+    mexer(documentos, '"paginas":12', '"paginas":-1')
+    mexer(CHAT_DO_VISUAL, '"fromMaster":true,', '')
+
+    await abrirComoOApp(`${pasta}/map.json`)
+    const { sombras: _s, visualDasFichas: _v, golpes: _g, efeitosNasFichas: _e, ...inteira } = cenaDaTorre()
+    compararCampoACampo('cena torta', { ...inteira, ...cenaTortaAberta() }, useMapStore.getState().map)
+    compararCampoACampo('aventura torta', { ...aventuraDoVisualNovo(), id: 'adv_visual_torta', scenes: aventuraDoVisualNovo().scenes.slice(0, 1), ...aventuraTortaAberta() }, useAdventureStore.getState().adventure ?? {})
+    const { naFicha, ...condicao } = CONDICAO_NA_FICHA
+    expect((await lerCondicoesDaPasta(PASTA_DO_VISUAL)).condicoes, 'o tamanho torto sai, a visão e a luz ficam').toEqual([{ ...condicao, naFicha: { visao: naFicha?.visao, luz: naFicha?.luz } }])
+    const [mesa, vaso] = CONJUNTO.pecas
+    expect((await lerConjuntos()).conjuntos[0]?.pecas, 'o carimbo sem tamanho sai, o vaso perde só o desgaste').toEqual([mesa, { ...vaso, visual: { mobilia: 'vaso', emCima: true } }])
+    const { pdf: _pdf, ...semPdf } = DOCUMENTO_COM_PDF
+    expect((await lerBiblioteca()).documentos, 'o PDF torto sai e o documento fica').toEqual([semPdf])
+    const { npc: _npc, fromMaster: _fromMaster, ...fala } = FALA_DO_NPC
+    expect((await createTauriChatStore('adv_visual').load()).global, 'sem a marca do mestre não há nome de NPC').toEqual([fala])
+    aviso.mockRestore()
+  })
+
+  it('a jogadora recebe do visual novo só o que é dela, e a rolagem reservada e o sussurro não vão a arquivo nenhum (goal de 22/12)', async () => {
+    esvaziarAMemoria()
+    await gravarOVisualNovo()
+    await abrirComoOApp(`${PASTA_DO_VISUAL}/map.json`)
+    const donos = { p1: [HEROINA.id] }
+    const recorte = (mapa: MapData): string => JSON.stringify(filterMapForPlayer(mapa, 'p1', donos, 700))
+    const pacotes = { torre: recorte(useMapStore.getState().map), vila: recorte(mapaDaCenaDeFundo(VILA_NOVA)), farol: recorte(mapaDaCenaDeFundo(FAROL)) }
+    const daJogadora = { torre: ['"sombras"', '"coberturas"', '"altura":3', '"terreno"', '"molduraNaTela":{"id":"osso","grossura":130,"sai":0}'], vila: ['"emCima"', '"desgaste"', '"custoDeAndar"', '"encontro"', '"video"'], farol: ['"luzViva"', '"forma"', '"janelaDePerto":3'] }
+    const doMestre = [
+      'estadoDoInterior', '"semente"', '"beira"', '"parede"', 'efeitosNasFichas', 'naFicha', 'doDono', 'visualDasFichas', '"moldura"', '"golpes"', '"areas"', 'aoEntrar',
+      NOME_DA_NUVEM, NOME_DO_OLHO, 'fundoDoJogador', 'agua_rio_secreto', 'p_mesa_escondida', 'p_banco', '"segundaBarra"', '"minuto"', '"calendario"', 'versaoDoFormato',
+    ]
+    // Peças calculadas de funções ainda NEUTRAS: a frente dona (entre parênteses) troca a linha dela quando as encher.
+    const aindaNeutro = ['"bordasVistas"' /* B */, '"areasVistas"' /* G */, '"tetoAberto"' /* E1 */]
+    for (const [nome, pacote] of Object.entries(pacotes)) for (const segredo of [...doMestre, ...aindaNeutro]) expect(pacote, `${nome}: o recorte não leva ${segredo}`).not.toContain(segredo)
+    for (const cena of ['torre', 'vila', 'farol'] as const) for (const campo of daJogadora[cena]) expect(pacotes[cena], `${cena}: a jogadora recebe ${campo}`).toContain(campo) // as const: só fixa os três nomes, que são as chaves dos dois objetos
+    // FALTA A FRENTE D (`emCimaDeEscondido`): hoje o vaso da mesa escondida vai sozinho. Ela troca por `not.toContain`.
+    expect(pacotes.vila, 'o vaso em cima da mesa escondida').toContain(`"${VASO_DA_ESCONDIDA.id}"`)
+    // A porta secreta com a marca da janela de perto (só na memória: o arquivo a tira) sai como parede lisa.
+    const farol = mapaDaCenaDeFundo(FAROL)
+    const comMarca = { ...farol, walls: farol.walls.map((w) => (w.id === PORTA_SECRETA.id ? { ...w, janela: true, janelaDePerto: 7 } : w)) }
+    expect(recorte(comMarca), 'a janela de perto não denuncia a porta secreta').not.toContain('"janelaDePerto":7')
+
+    // A sala de verdade, com as portas da mesa e o chat do app: o que é reservado passa por ela e não vai ao disco.
+    const mesa = await abrirASalaDoVisual()
+    mesa.receber({ type: 'dice.rolar', count: 3, sides: 6, modifier: 97, soMestre: true })
+    const [reservada] = mesa.rolagens
+    expect(reservada, 'a rolagem reservada chegou ao mestre').toMatchObject({ from: 'Nara', modifier: 97, soMestre: true })
+    mesa.ponte.masterSussurro(mesa.nara, SUSSURRO)
+    mesa.receber({ type: 'sussurro.enviar', reqId: 'r_sussurro', text: SUSSURRO })
+    expect(mesa.ponte.masterChatSend('Boa noite a todos')).toBe(true)
+    await vi.waitFor(() => expect(disco.textos.get(CHAT_DO_VISUAL), 'a fala aberta vai ao disco: o caminho do chat está ligado').toContain('Boa noite a todos'), ESPERA_DO_DISCO)
+    gravarDonosDaMesa('adv_visual', { version: SAVED_TABLE_VERSION, code: 'SALA42', seats: [{ name: 'Nara', tokenIds: [HEROINA.id], visionRadius: 6, sceneKey: 'map_torre' }] })
+    await salvarComoOApp()
+    const guardado = [...disco.textos.values(), JSON.stringify({ ...window.localStorage })].join('\n')
+    for (const reservado of [SUSSURRO, reservada?.id ?? 'sem id', '"results"']) expect(guardado, `nenhum arquivo leva ${reservado}`).not.toContain(reservado)
+  })
 })
+
+/**
+ * O VISUAL NOVO (goal de 22/12/2026, `docs/planos/goal-2026-12-22/CONTRATO.md` §9): os dados moram em
+ * `lib/__fixtures__/campanhaDoVisualNovo.ts`. Aventura própria, numa pasta fora da campanha de cima.
+ */
+const PASTA_DO_VISUAL = `${MAPAS}/adv_visual`
+const CHAT_DO_VISUAL = `${PASTA_DO_APP}chat/adv_visual/global.jsonl`
+const SUSSURRO = 'A chave está no fundo do poço'
+
+function arquivoDoVisual(cena: string): string {
+  return `${PASTA_DO_VISUAL}/${cena === TORRE ? 'map.json' : sceneFileFor(cena)}`
+}
+
+/** A aventura, a condição dela e as bibliotecas do app, pelos gravadores de cada uma. O chat recomeça do zero. */
+async function gravarOVisualNovo(): Promise<void> {
+  disco.apagar(PASTA_DO_VISUAL)
+  disco.apagar(CHAT_DO_VISUAL)
+  await saveAdventureToDisk(PASTA_DO_VISUAL, aventuraDoVisualNovo(), cenasDoVisualNovo())
+  await mudarCondicoesDaPasta(PASTA_DO_VISUAL, () => [CONDICAO_NA_FICHA])
+  await gravarConjuntos([CONJUNTO])
+  await gravarBiblioteca([DOCUMENTO_COM_PDF])
+  await createTauriChatStore('adv_visual').append(null, FALA_DO_NPC)
+}
+
+/** A sala do mestre com a Nara dentro, dona da ficha dela, sem Tauri: as portas da mesa e do chat são as do app. */
+async function abrirASalaDoVisual() {
+  const ouvintes = new Map<string, (evento: { payload: unknown }) => void>()
+  const enviadas: unknown[] = []
+  const rolagens: HostDiceRoll[] = []
+  const chat = createTauriChatStore('adv_visual')
+  const SALA = { code: 'AB12CD', urls: ['http://192.168.0.2:7777'], qrSvg: '<svg/>' }
+  const ponte = createHostBridge({
+    invoke: async (comando, args) => {
+      if (comando === 'net_send') enviadas.push(args)
+      return comando === 'net_start_room' ? SALA : undefined
+    },
+    listen: async (nome, tratar) => {
+      ouvintes.set(nome, tratar)
+      return () => undefined
+    },
+    getMap: () => useMapStore.getState().map,
+    applyMove: () => undefined,
+    applyDoor: () => undefined,
+    onDiceRoll: (rolagem) => void rolagens.push(rolagem),
+    loadChat: () => chat.load(),
+    appendChat: (cena, entrada) => chat.append(cena, entrada),
+    now: () => 1_000,
+    ...portasDaMesaGuardada(() => 'adv_visual'),
+  })
+  await ponte.start()
+  const receber = (msg: object): void => ouvintes.get('net:message')?.({ payload: { clientId: 'c_nara', msg } })
+  receber({ type: 'join', code: SALA.code, name: 'Nara' })
+  await vi.waitFor(() => expect(JSON.stringify(enviadas)).toContain('"welcome"'), ESPERA_DO_DISCO)
+  const nara = /"playerId":"([^"]+)"/.exec(JSON.stringify(enviadas))?.[1]
+  if (nara === undefined) throw new Error('a Nara não entrou na sala')
+  ponte.assignToken(nara, HEROINA.id)
+  return { ponte, receber, rolagens, nara }
+}
 
 /**
  * A AUTOMAÇÃO DOS ACIONÁVEIS, fatia f (`docs/design/mecanicas/automacao-dos-acionaveis/PLANO.md` §5): a válvula de B
