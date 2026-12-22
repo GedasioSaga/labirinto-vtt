@@ -1,6 +1,28 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 21/12/2026 12:13 (hora do `date`).
+Atualizado em 22/12/2026 00:09 (hora do `date`).
+
+## Frente atual: esgoto do dono (desde 21/12)
+### Objetivo
+O dono joga o esgoto no app dele, num mapa separado, e diz o que ajustar. Depois do teste, decidir o conserto do raspão de quina.
+### Estado atual
+- Mapa "Esgoto do Castelo (teste)" no app: `maps/map_2496e55a-1993-481a-a451-280e3d307319`, solto, com aventura própria. Acervo com 23 itens na pasta "Esgoto (teste)" e 3 documentos. O mapa real e o Tree verdadeiro não foram tocados. Backup em `~/jogos/esgoto-do-dono/backup-app-2112-2330` (sem a pasta `preparo`).
+- 0.6.57 publicada em 21/12 às 23:53 (commit `324a689ca`, tag `v0.6.57`) e já instalada no app do dono (versão do exe lida em 22/12).
+- **Resolução completa, com as respostas dos puzzles:** `~/jogos/esgoto-do-dono/RESOLUCAO.md`. O dono avisou em 22/12 que vai perguntar "sobre a resolução e tal".
+- Cópia de partida `~/jogos/esgoto-do-dono/pronto/*-2112-2221.json`; roteiros em `~/jogos/esgoto-do-dono/instalacao/`; relatórios em `pronto/relatorios/`.
+### Próximos passos
+1. Responder às perguntas do dono com o `RESOLUCAO.md` e ouvir o teste. Uma decisão por vez, com recomendação.
+2. Consertar o raspão de quina em `client/src/lib/collision.ts` (na fila do PEDIDOS; recomendado, sem resposta dele). Tolerância de pelo menos 0,25 px.
+3. Ressalvas menores: tira de 24 px na roda da K; colega preso na F1 com 2 ou mais jogadores; 30 tocos soltos da sala; "Item especial (trocar)" espera ele escolher.
+4. Verificador desta frente: Opus 5.6 max, nunca Fable. Não mexer nos dados do app sem pedido.
+### Critério de pronto
+- O dono vence o esgoto no app dele, do começo na A até o Tri, sem intervenção do Claude.
+- Com o conserto da quina: a caminhada de 1/4 de casa da A ao Tri (hoje 402 passos, 0 recusas) passa a ser recusada nas quinas (53,25; 77,75) e (74,5; 82,75), e as 52 portas seguem passando.
+### Evidência
+- `verificacao-opus-max.md`: PRONTO COM RESSALVAS; 37 partidas vencidas; 0 trancas puladas por clique natural.
+- `instalacao/conferir.mjs` contra o app, com o código da 0.6.57: TUDO CERTO; 6 ralos e 6 ações lidos; 432 arquivos dos mapas dele com hash igual.
+- Publicação: exit 0, campanha inteira 10 de 10, `latest.json` público em 0.6.57 com assinatura.
+- Não provado: visual dos tocos, dificuldade dos minijogos na mão, sala em rede com jogadores.
 
 ## GOAL de 20/12 (em curso; texto em `docs/planos/goal-2026-12-20.md`)
 - **Objetivo:** terminar sozinho tudo o que está aberto: automação, esgoto grande, população, mobília por sala, fechamento. Pedido extra do dono: quando o esgoto terminar, colocar o mapa no programa principal dele (com o app fechado e com backup). NUNCA publicar sem a palavra dele.
