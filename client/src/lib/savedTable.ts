@@ -177,8 +177,11 @@ export interface SavedGroupScene {
 
 export interface SavedGroupFog {
   cenas: SavedGroupScene[]
-  /** Quando cada um saiu da mesa pela última vez (ms). */
-  saidas: { name: string; em: number }[]
+  /**
+   * Quando cada um saiu da mesa pela última vez (ms). `pendentes`: as cenas separadas numa ausência de antes que ele ainda
+   * não viu (as chaves de `sessao/nevoaDoGrupoNaSessao.ts`); ausente = nenhuma.
+   */
+  saidas: { name: string; em: number; pendentes?: string[] }[]
 }
 
 export interface SavedExploration {
@@ -332,14 +335,15 @@ function parseGroupScene(value: unknown): SavedGroupScene | null {
 
 /** A saída mais nova de cada nome: a repetida não faz ninguém parecer ausente há mais tempo. */
 function parseGroupExits(value: unknown): SavedGroupFog['saidas'] {
-  const porNome = new Map<string, number>()
+  const porNome = new Map<string, SavedGroupFog['saidas'][number]>()
   for (const raw of Array.isArray(value) ? value : []) {
     if (!isRecord(raw)) continue
     const { name, em } = raw
-    if (typeof name !== 'string' || name.trim() === '' || !isTime(em)) continue
-    porNome.set(name, Math.max(em, porNome.get(name) ?? 0))
+    if (typeof name !== 'string' || name.trim() === '' || !isTime(em) || em < (porNome.get(name)?.em ?? 0)) continue
+    const pendentes = (Array.isArray(raw.pendentes) ? raw.pendentes : []).filter((cena): cena is string => typeof cena === 'string' && cena !== '').slice(0, MAX_CENAS_DO_GRUPO)
+    porNome.set(name, { name, em, ...(pendentes.length === 0 ? {} : { pendentes }) })
   }
-  return [...porNome].slice(0, MAX_SEATS).map(([name, em]) => ({ name, em }))
+  return [...porNome.values()].slice(0, MAX_SEATS)
 }
 
 /** A névoa do grupo gravada; cena torta sai sozinha, e sem nenhuma cena nem saída boa = `undefined`. */

@@ -45,7 +45,9 @@ export function criarMemoriaNaSessao(ctx: ContextoDaMemoria) {
       if (stored.dims.grid !== map.grid) return undefined
       // `dims` do mapa de agora: é com elas que a mesa grava e confere o fio na retomada.
       // A visão da planta velha não vale na nova: o próximo snapshot manda a de agora.
-      memory = { ...stored, key, dims, exp: resizeExploration(stored.exp, worldSizeOf(dims)), vision: [] }
+      // O que ele VIU (`seen`) cresce junto: do tamanho antigo, "Dar o que o grupo viu" e a névoa do grupo não o somariam.
+      const noTamanhoDeAgora = (exp: Exploration): Exploration => resizeExploration(exp, worldSizeOf(dims))
+      memory = { ...stored, key, dims, exp: noTamanhoDeAgora(stored.exp), seen: noTamanhoDeAgora(stored.seen), vision: [] }
       byScene.set(memoryId, memory)
       // A planta lembrada também: sem ela o próximo recorte mostraria a de agora, com o que o mestre mudou longe dele.
       levarPlanta(stored, memory)
