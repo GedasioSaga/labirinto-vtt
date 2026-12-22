@@ -43,11 +43,13 @@ const RAIO = 224
 const MIOLO = { x: 13, y: 9 } as const
 /** O raio da camada que gira: girada em volta do miolo, ela nunca passa da pegada. */
 const RAIO_QUE_GIRA = RAIO - Math.hypot(MIOLO.x, MIOLO.y) - 3
+/** Quanto da pegada o disco ocupa: a beira dele é transparente, e chegar até a borda só custava tempo de pintar. */
+const NA_PEGADA = 0.95
 
 /** O giro da peça na tela: pivô no miolo, em fração da pegada quadrada. Devagar: uma volta a cada 26 s. */
 export const ANIMACAO_DO_REDEMOINHO: AnimacaoDoMovel = {
   animador: 'girar',
-  pivo: { x: 0.5 + MIOLO.x / (2 * RAIO), y: 0.5 + MIOLO.y / (2 * RAIO) },
+  pivo: { x: 0.5 + (NA_PEGADA * MIOLO.x) / (2 * RAIO), y: 0.5 + (NA_PEGADA * MIOLO.y) / (2 * RAIO) },
   periodoMs: 26_000,
 }
 
@@ -457,7 +459,7 @@ export interface RedemoinhoMontado {
 }
 
 /** Quantas vezes a pegada é maior que a do desenho: a peça é redonda e segue o menor lado. */
-export const crescido = (c: ContextoDoMovel): number => Math.min(c.w, c.h) / (2 * RAIO)
+export const crescido = (c: ContextoDoMovel): number => (NA_PEGADA * Math.min(c.w, c.h)) / (2 * RAIO)
 
 export function redemoinhoCom(q: JeitoDoRedemoinho): RedemoinhoMontado {
   return {
