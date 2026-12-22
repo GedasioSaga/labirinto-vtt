@@ -6,6 +6,7 @@ import type { MapData, Token } from '../types/map'
 import { ADVENTURE_FILE, baseName, fileSegments, type Adventure, type SceneEntry } from './adventure'
 import { ARQUIVO_DA_BATALHA_SALVA } from './batalha/batalhaSalva'
 import { lerAventuraDaPasta } from './doMapFileIO/aventuraDaPasta'
+import { ErroQueEnsina } from './erroQueEnsina'
 import { ARQUIVO_DAS_TENTATIVAS } from './fechaduras/tentativas'
 import { serializeMap, deserializeMap } from './mapFile'
 import {
@@ -30,6 +31,8 @@ import { ARQUIVO_DE_SONS } from './sons/biblioteca'
 const MAPA_DA_RAIZ = 'map.json'
 /** Caminho inteiro (`C:/...`, `//servidor/...`): o que não é assim não é arquivo do disco do mestre. */
 const CAMINHO_INTEIRO = /^([a-zA-Z]:)?[\\/]/
+/** O Exportar recusado (ver `exigirPastaLivre`). */
+const PASTA_COM_OUTRO_MAPA = 'a pasta escolhida já guarda outro mapa, e exportar nela gravaria por cima dele. Nada foi gravado. Escolha uma pasta vazia.'
 
 export async function pickExportFolder(): Promise<string | null> {
   const selected = await open({ directory: true, multiple: false, title: 'Escolher pasta de destino' })
@@ -119,6 +122,7 @@ export interface AventuraParaExportar {
  */
 export async function exportAdventureFolder({ adventure, dir, mapas, tokens }: AventuraParaExportar, destDir: string): Promise<string[]> {
   await invoke('grant_fs_access', { path: destDir })
+  await exigirPastaLivre(destDir, adventure.id, mapas)
   await ensureDir(destDir)
   await copiarRestoDaPasta(dir, destDir)
 
@@ -136,6 +140,23 @@ export async function exportAdventureFolder({ adventure, dir, mapas, tokens }: A
   await saveAdventureToDisk(destDir, { ...adventure, scenes }, writes)
   await levarMidiaDaAventura(destDir, { personagens: adventure.personagens, mapas: writes.map((write) => write.map), tokens })
   return semAbrir
+}
+
+/**
+ * A pasta escolhida não tem mapa, ou o que tem é desta aventura (a cópia de sempre no mesmo pendrive). Se não, lança
+ * antes de gravar: exportar ali trocava calado o `map.json` e a lista de cenas de outra. O arquivo que não abre não
+ * diz de quem é, então conta como de outra.
+ */
+async function exigirPastaLivre(destDir: string, adventureId: string, mapas: AventuraParaExportar['mapas']): Promise<void> {
+  const naPasta = await lerAventuraDaPasta(destDir)
+  if (naPasta.estado === 'lida' && naPasta.adventure.id === adventureId) return
+  if (naPasta.estado === 'ausente') {
+    if (!(await exists(await join(destDir, MAPA_DA_RAIZ)))) return
+    // Só o mapa, sem a lista de cenas (o exportado por um app antigo). Vale o id do mapa: o da cena, a cópia do Duplicar divide com o original.
+    const mapa = await mapaDoDisco(destDir, { file: MAPA_DA_RAIZ })
+    if (mapa !== null && [...mapas.values()].some((meu) => meu.id === mapa.id)) return
+  }
+  throw new ErroQueEnsina(PASTA_COM_OUTRO_MAPA)
 }
 
 /** O que `exportAdventureFolder` grava por conta própria. */
@@ -162,7 +183,7 @@ function estaDentro(path: string, root: string): boolean {
   }
 }
 
-async function mapaDoDisco(dir: string, entry: SceneEntry): Promise<MapData | null> {
+async function mapaDoDisco(dir: string, entry: Pick<SceneEntry, 'file'>): Promise<MapData | null> {
   try {
     return deserializeMap(await readTextFile(await scenePath(dir, entry.file)))
   } catch {

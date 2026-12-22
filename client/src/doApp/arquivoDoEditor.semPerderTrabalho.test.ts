@@ -44,7 +44,7 @@ vi.mock('@tauri-apps/api/core', async (importOriginal) => ({
 const { acoesDoArquivo } = await import('./arquivoDoEditor')
 const { createEmptyMap } = await import('../lib/mapFactory')
 const { serializeMap } = await import('../lib/mapFile')
-const { listSavedMaps } = await import('../lib/mapFileIO')
+const { duplicateMap, listSavedMaps } = await import('../lib/mapFileIO')
 const { useAdventureStore } = await import('../stores/adventureStore')
 const { useMapStore } = await import('../stores/mapStore')
 const { subscribeToDirtyFlag, useSessionStore } = await import('../stores/sessionStore')
@@ -185,6 +185,37 @@ describe('Exportar mapa (pasta)', () => {
     const { src } = useMapStore.getState().map.background
     expect(src.startsWith(`${MAPAS}/`), src).toBe(true)
     expect(disco.binarios.get(src)).toEqual(new Uint8Array([7]))
+  })
+
+  it('pasta que já guarda outro mapa: recusa sem tocar em nada e diz para escolher outra; a da própria aventura aceita de novo', async () => {
+    const naPasta = (): [string, string][] => [...disco.textos].filter(([caminho]) => caminho.startsWith(PENDRIVE))
+    const exportar = async () => {
+      useToastStore.setState({ toasts: [] })
+      await menuArquivo().handleExportFolder()
+      return useToastStore.getState().toasts.map((aviso) => `${aviso.kind}: ${aviso.text}`)
+    }
+    await salvarComDuasCenas()
+    await exportar()
+    const exportou = [`info: Mapa exportado em ${PENDRIVE}`]
+    expect(await exportar(), 'a cópia de sempre no mesmo pendrive').toEqual(exportou)
+    // O exportado por um app antigo: só o map.json, sem a lista de cenas.
+    disco.textos.delete(`${PENDRIVE}/adventure.json`)
+    expect(await exportar(), 'o mesmo mapa').toEqual(exportou)
+
+    // O outro mais parecido que existe: a cópia do Duplicar, com as cenas de mesmo id.
+    const copia = await duplicateMap('map_a')
+    menuArquivo().handleOpenSavedPath(copia.path)
+    await esperarODisco()
+    expect(useAdventureStore.getState().dir).toBe(`${MAPAS}/${copia.id}`)
+    const recusa = [expect.stringMatching(/^instrucao: Não foi possível exportar o mapa: .*Escolha uma pasta vazia/)]
+    const daAventuraA = naPasta()
+    expect(await exportar()).toEqual(recusa)
+    expect(naPasta()).toEqual(daAventuraA)
+
+    disco.textos.delete(`${PENDRIVE}/adventure.json`)
+    const soOMapa = naPasta()
+    expect(await exportar()).toEqual(recusa)
+    expect(naPasta()).toEqual(soOMapa)
   })
 })
 
