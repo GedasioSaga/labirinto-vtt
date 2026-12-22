@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { tamanhoNaturalDoTipo } from '../carimbos/catalogo'
 import { createEmptyMap } from '../lib/mapFactory'
 import { criarMovel } from '../lib/mobilia'
@@ -6,6 +6,7 @@ import { unidadeDoRelevo } from '../lib/relevo'
 import type { SelectionSet } from '../lib/selectionModel'
 import type { Carimbo, Light, MapData, Token } from '../types/map'
 import { useMapStore } from './mapStore'
+import { subscribeToShapesRedraw } from './shapesSubscription'
 import { useToastStore } from './toastStore'
 
 /**
@@ -78,5 +79,15 @@ describe('editar vários de uma vez', () => {
 
     for (let passo = 0; passo < 5; passo++) loja().undo()
     expect(mapa()).toEqual(aberto)
+
+    // A MOLDURA em volta do grupo segue o tamanho novo, e o Ctrl+Z, com só móveis e fichas escolhidos.
+    loja().setSelection([{ kind: 'prop', id: 'cadeira' }, { kind: 'token', id: 'gigante' }])
+    const redesenhar = vi.fn()
+    const parar = subscribeToShapesRedraw(redesenhar)
+    loja().mudarTamanhoDosVarios(0.9)
+    expect(redesenhar).toHaveBeenCalledTimes(1)
+    loja().undo()
+    expect(redesenhar).toHaveBeenCalledTimes(2)
+    parar()
   })
 })

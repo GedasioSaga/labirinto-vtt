@@ -37,6 +37,10 @@ export function subscribeToShapesRedraw(onChange: () => void): () => void {
       state.map.frame,
       state.map.hiddenLayers,
       state.selection,
+      // A MOLDURA DO GRUPO (22/12/2026, item 26): com vários escolhidos, o objeto e a ficha que mudam de tamanho ou de lugar
+      // mudam a caixa em volta. Sem grupo, os dois seguem fora: a camada deles é outra.
+      state.selection.length > 1 ? state.map.props : null,
+      state.selection.length > 1 ? state.map.tokens : null,
       // A5 — overlay das zonas ocultas e o destaque da zona aberta no painel.
       state.map.concealZones,
       state.selectedConcealZoneId,

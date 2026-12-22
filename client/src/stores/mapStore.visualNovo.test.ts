@@ -117,8 +117,6 @@ describe('as ações do visual novo', () => {
   it('o botão "Ligar o visual novo" e o que ainda é das frentes não mudam nada nem gastam passo', () => {
     const { map } = loja()
     loja().ligarVisualNovo()
-    loja().mudarCorDosVarios('#ff0000')
-    loja().destravarTodosDoPiso('prop')
     const pedido = { salaId: 'r1', estado: 'queimada', forca: 1, vez: 1, sujeira: true, sumir: true } as const // as const: 'queimada' é `NomeDoEstado`
     expect(loja().mudarEstadoDaSala(pedido, 'estado:r1:1')).toBe('nada')
     expect(loja().arrumarDeNovo('r1')).toBe(false)

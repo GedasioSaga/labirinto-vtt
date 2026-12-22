@@ -95,7 +95,9 @@ export function runClipboardShortcut(kind: ClipboardShortcut, target: PasteTarge
   const { map, selection } = store
   const done = kind === 'copy' ? store.copySelected() : store.cutSelected()
   if (!done) return false
-  const noun = describeItems(map, selection)
+  // O recorte de vários deixa o travado no mapa (22/12/2026, item 26): o aviso conta o que foi de verdade.
+  const levados = useMapStore.getState().clipboard?.items ?? selection
+  const noun = describeItems(map, levados)
   const text =
     kind === 'copy'
       ? `${noun.text} ${participle('copiad', noun)} — ${PASTE_HINT}`
@@ -104,7 +106,7 @@ export function runClipboardShortcut(kind: ClipboardShortcut, target: PasteTarge
   // (análise de 18/11/2026: o recorte a desligava dos dois lados e só dizia
   // "Escada recortada"). A cópia nunca leva a ligação; o recorte a devolve
   // quando a escada volta a esta cena (`cloneSelectionInto`, em `mapStore.ts`).
-  const ligada = selection.some((item) => {
+  const ligada = levados.some((item) => {
     if (item.kind !== 'stair') return false
     const pino = stairPinOf(map, item.id)
     return pino !== undefined && travelDestinationOf(pino) !== null
