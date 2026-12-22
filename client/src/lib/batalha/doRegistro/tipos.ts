@@ -1,4 +1,5 @@
 import type { CartaoDaFicha, Modificador, ParteDoAjuste, Personagem } from '../../personagem'
+import type { CartaGuardada } from '../cartaDeVolta'
 import type { AcoesExtras, AutorDaAcao, CartaDaOrdem, GastoDaVez, TurnosDaCena } from '../turnos'
 import type { RegrasDaBatalha } from '../regrasDoCampo'
 import type { AlvoDoGolpe, CombateDoPersonagem, ContraAtaque, FormaNaBatalha, FormaPendente, GolpeDaBatalha, InvocacaoPendente, InvocadoNaBatalha, LembreteDaMarca, SeloDaBatalha, ZonaDaBatalha } from '../combate'
@@ -87,8 +88,8 @@ export type Reversao =
   | { tipo: 'ordem'; antes: readonly string[] }
   /** Carta extra ou combatente que entrou: desfazer = tirar. */
   | { tipo: 'cartaNova'; cartaId: string }
-  /** Carta que saiu: desfazer = pôr de volta no mesmo lugar. */
-  | { tipo: 'cartaRemovida'; carta: CartaDaOrdem; indice: number }
+  /** Carta que saiu: desfazer = pôr de volta no mesmo lugar, com o que era dela (as ações extras, o d20). Sem `dados` = linha de antes, ou nada a devolver. */
+  | ({ tipo: 'cartaRemovida' } & CartaGuardada)
   | { tipo: 'equipe'; personagemId: string; antes: string | null; depois: string | null }
   | { tipo: 'ficha'; personagemId: string; partes: readonly ParteDaFicha[] }
   | { tipo: 'regras'; antes: RegrasDaBatalha | null }

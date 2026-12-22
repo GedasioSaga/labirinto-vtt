@@ -3,6 +3,7 @@
  * tirar combatente, carta extra, remover carta, as regras do campo e a ordem em dia com o mapa
  * (`normalizarCena`). Quem sai com a vez passa a vez antes (`passarAVezDeQuemSai`, da fatia da vez).
  */
+import { comAFichaDeVolta, fichasQueSairam, guardarCarta } from '../../lib/batalha/cartaDeVolta'
 import { textoDaLinha, type Reversao } from '../../lib/batalha/registro'
 import {
   adicionarCartaExtra as adicionarCartaExtraNaOrdem,
@@ -115,7 +116,7 @@ export function criarOrdem(nucleo: NucleoDaBatalha, fatiaDaVez: VezDaBatalha) {
       const primeira = removidas[0]
       if (primeira === undefined) return false
       // Desfazer volta as partes da última para a primeira: em ordem decrescente aqui, cada uma reentra no lugar certo.
-      const partes: Reversao[] = [...removidas].sort((a, b) => b.indice - a.indice).map(({ carta, indice }) => ({ tipo: 'cartaRemovida', carta, indice }))
+      const partes: Reversao[] = [...removidas].sort((a, b) => b.indice - a.indice).map(({ carta, indice }) => ({ tipo: 'cartaRemovida', ...guardarCarta(cena.turnos, carta, indice) }))
       const linha: LinhaNova = { tipo: 'combatente', texto: `${nomeDaCarta(primeira.carta, mesaDoRpg().personagens)} saiu da luta`, tokenIds: [tokenId], reversao: { tipo: 'composta', partes } }
       gravarCena(sceneKey, comMudanca(cena, turnos, linha))
       return true
@@ -149,7 +150,7 @@ export function criarOrdem(nucleo: NucleoDaBatalha, fatiaDaVez: VezDaBatalha) {
         tipo: carta.extra === undefined ? 'combatente' : 'cartaExtra',
         texto: carta.extra === undefined ? `${nome} saiu da luta` : `Carta extra de ${nome} saiu`,
         tokenIds: [carta.tokenId],
-        reversao: { tipo: 'cartaRemovida', carta, indice },
+        reversao: { tipo: 'cartaRemovida', ...guardarCarta(cena.turnos, carta, indice) },
       }
       gravarCena(sceneKey, comMudanca(cena, feito.turnos, linha))
       return true
@@ -169,8 +170,15 @@ export function criarOrdem(nucleo: NucleoDaBatalha, fatiaDaVez: VezDaBatalha) {
       // A ficha apagada tinha a vez: ela anda antes pelo "Passar a vez" (começo de vez, virada), como no "Tirar".
       passarAVezDeQuemSai(sceneKey, (carta) => carta.bando === undefined && !tokenIdsDaCena.has(carta.tokenId))
       const cena = cenaDe(sceneKey) ?? inicio
-      const turnos = normalizar(cena.turnos, tokenIdsDaCena)
-      if (turnos !== cena.turnos) gravarCena(sceneKey, comMudanca(cena, turnos, null))
+      const limpos = normalizar(cena.turnos, tokenIdsDaCena)
+      // Apagada sem querer: o Ctrl+Z a devolve ao mapa com o mesmo id, e ela volta ao lugar na ordem com o que levou.
+      const voltaram = Object.values(cena.foraDoMapa ?? {}).filter((fora) => tokenIdsDaCena.has(fora.tokenId))
+      const turnos = voltaram.reduce((agora, fora) => comAFichaDeVolta(agora, fora, tokenIdsDaCena), limpos)
+      if (turnos === cena.turnos && voltaram.length === 0) return
+      const sairam = limpos === cena.turnos ? [] : fichasQueSairam(cena.turnos, limpos, tokenIdsDaCena)
+      const aindaFora = Object.values(cena.foraDoMapa ?? {}).filter((fora) => !tokenIdsDaCena.has(fora.tokenId))
+      const foraDoMapa = Object.fromEntries([...aindaFora, ...sairam].map((fora) => [fora.tokenId, fora]))
+      gravarCena(sceneKey, { ...comMudanca(cena, turnos, null), foraDoMapa })
     },
   }
   return { acoes }

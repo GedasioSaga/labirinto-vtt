@@ -1,4 +1,5 @@
 import { inserirCarta, removerCarta, type TurnosDaCena } from '../turnos'
+import { voltarCarta } from '../cartaDeVolta'
 import type { Reversao } from './tipos'
 import { semAVez } from './vez'
 import { combateSemALinha, comSelo, comValor, naOrdemDe, semAReacaoComTecnica } from './semALinha'
@@ -51,7 +52,7 @@ export function reverterTurnos(turnos: TurnosDaCena, reversao: Reversao): Turnos
       return tirada === null ? turnos : semAEscolhaDeQuemSaiu(tirada.turnos, tirada.removida.carta.personagemId)
     }
     case 'cartaRemovida':
-      return inserirCarta(turnos, reversao.carta, reversao.indice)
+      return voltarCarta(turnos, reversao)
     case 'gasto':
       // Outra vez (a vez passou e o gasto zerou): voltar a foto zeraria o gasto da vez de agora.
       if (reversao.vez !== undefined && (turnos.vez !== reversao.vez.cartaId || turnos.rodada !== reversao.vez.rodada)) return turnos

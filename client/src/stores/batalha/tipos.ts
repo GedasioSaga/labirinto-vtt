@@ -18,6 +18,7 @@ import type {
 } from '../../lib/batalha/combate'
 import type { JudgeNaCena } from '../../lib/batalha/judge'
 import type { CancelamentoDaAjuda, RespostaDaAjuda } from '../../lib/batalha/requisitos/modelo'
+import type { FichaForaDoMapa } from '../../lib/batalha/cartaDeVolta'
 import type { BatalhaEmTurnos, TelaDoPedido, VezEsperada } from '../../lib/batalha/ponte'
 import type { AcaoDaMira, AlcanceDaMira } from '../../lib/batalha/golpe'
 import type { RegrasDaBatalha } from '../../lib/batalha/regrasDoCampo'
@@ -62,6 +63,11 @@ export interface BatalhaDaCena extends BatalhaEmTurnos {
   rev: number
   /** F1: sobe a cada mudança da ordem, do registro ou das regras: o host refaz só o `batalha.estado`. */
   turnosRev: number
+  /**
+   * O que cada ficha apagada do mapa levou da luta, por token: o Ctrl+Z que a devolve ao mapa a devolve à ordem
+   * (`normalizarCena`). Só na memória, como o próprio Ctrl+Z: a batalha salva não o lê de volta. Ausente = ninguém saiu.
+   */
+  foraDoMapa?: Readonly<Record<string, FichaForaDoMapa>>
 }
 
 /** O último "ligou a batalha": `seq` novo a cada `ligar`, para o App mandar o aviso uma vez. */

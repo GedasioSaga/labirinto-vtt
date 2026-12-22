@@ -49,7 +49,7 @@ export type TextoDaBatalhaSalva = { ok: true; salva: BatalhaSalva } | { ok: fals
 
 /** A cena como vai ao arquivo: sem as animações e sem os pedidos de ajuda (REQUISITOS E: nunca salvos; ao reabrir, caem). */
 function cenaParaOArquivo(cena: BatalhaDaCena): BatalhaDaCena {
-  const { efeitos: _animacoes, ...semEfeitos } = cena
+  const { efeitos: _animacoes, foraDoMapa: _doCtrlZ, ...semEfeitos } = cena
   if (semEfeitos.turnos.pedidosDeAjuda === undefined) return semEfeitos
   const { pedidosDeAjuda: _naoSalvos, ...turnos } = semEfeitos.turnos
   return { ...semEfeitos, turnos }
