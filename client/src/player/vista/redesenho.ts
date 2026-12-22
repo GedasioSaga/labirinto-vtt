@@ -14,6 +14,7 @@ import { visiblePins } from '../../lib/layers'
 import { drawMarcas } from '../../pixi/drawMarcas'
 import { drawDocumentos } from '../../pixi/drawDocumentos'
 import { arrivalCamera, firstOwnToken } from '../playerCamera'
+import { conhecidoDaJogadora } from '../playerTokenDrag'
 import { arrivalCamera as arrivalCameraForFloor } from '../arrivalCamera'
 import { pisoDoRecorte } from '../../lib/barranco'
 import { chaoPintadoDoPiso } from '../../lib/materialDoBarranco'
@@ -528,7 +529,7 @@ export function criarRedesenho(
     if (drag?.kind === 'token') scene.tokenViews.get(drag.tokenId)?.wrapper.position.set(drag.x, drag.y)
     // CAMPO DE BATALHA: as marcas do campo antes do anel da vez (que se põe por fora do anel do lado).
     naCamada('campo', () => scene.campo.sincronizar(latestRef.current.campo, scene.tokenViews, currentMap.grid, prefersReducedMotion()))
-    naCamada('chaoDaBatalha', () => sincronizarChaoDaBatalha(scene, currentMap, latestRef.current.campo, latestRef.current.alcanceDaVez, latestRef.current.muralhas))
+    naCamada('chaoDaBatalha', () => sincronizarChaoDaBatalha(scene, currentMap, latestRef.current.campo, latestRef.current.alcanceDaVez, latestRef.current.muralhas, conhecidoDaJogadora(latestRef.current)))
     // BATALHA F1: o anel da vez segue a ficha (que pode ter acabado de entrar ou sair da visão).
     naCamada('anelDaVez', () => syncAnelDaVez(scene, currentMap, latestRef.current.vezTokenId, now))
     // BATALHA F3: o Judge acompanha a ficha da vez (que pode ter acabado de andar, entrar ou sair da visão).

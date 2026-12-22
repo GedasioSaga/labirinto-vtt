@@ -12,6 +12,7 @@ import {
 } from '../../pixi/constants'
 import { desenharAnel } from '../../pixi/drawMarcasDoCampo'
 import type { CampoDaBatalha } from '../../lib/batalha/marcasNoCampo'
+import type { KnownArea } from '../../lib/knownPath'
 import { mirasParaDesenhar, useMiraNoMapa } from '../../stores/batalha/miraNoMapa'
 import type { MuralhaDaZona } from '../../lib/batalha/combate'
 import { prefersReducedMotion } from './constantes'
@@ -47,9 +48,10 @@ export function desenharChaoDaBatalha(scene: Scene): void {
 /**
  * CAMPO DE BATALHA: lê de novo o que o chão desenha (o mapa, o campo e as casas da vez) e desenha. L7 (MUR): as
  * `muralhas` que o host mandou ficam fora do alcance, que dá a volta nelas (como a prévia do passo e o host).
+ * `conhecido`: o que ela já viu. Fora disto o terreno não pesa, como no host: o contorno que encolhe na névoa contaria a água.
  */
-export function sincronizarChaoDaBatalha(scene: Scene, map: MapData, campo: CampoDaBatalha | null, alcanceDaVez: { tokenId: string; sobra: number } | null, muralhas: readonly MuralhaDaZona[] | undefined): void {
-  const casas = scene.calcularAlcance(map, alcanceDaVez?.tokenId ?? null, alcanceDaVez?.sobra ?? null, muralhas)
+export function sincronizarChaoDaBatalha(scene: Scene, map: MapData, campo: CampoDaBatalha | null, alcanceDaVez: { tokenId: string; sobra: number } | null, muralhas: readonly MuralhaDaZona[] | undefined, conhecido: KnownArea): void {
+  const casas = scene.calcularAlcance(map, alcanceDaVez?.tokenId ?? null, alcanceDaVez?.sobra ?? null, muralhas, conhecido)
   scene.chaoDaBatalha = { map, campo, casas }
   desenharChaoDaBatalha(scene)
 }

@@ -15,6 +15,7 @@ import { centrarNoLivre } from '../pixi/cameraDaMira'
 import { useMiraNoMapa } from '../stores/batalha/miraNoMapa'
 import { MEASURE_OFF, withMeasureArmed, foraDeCampoDeTexto, teclaDaMedida } from './playerMeasure'
 import { ajustarTamanho, fimQueDesenha, girarCone, medidaDoGesto } from '../lib/batalha/ferramentasDoJogador'
+import { conhecidoDaJogadora } from './playerTokenDrag'
 import { NO_ZOOM_STEP, type ZoomLimits } from './playerZoom'
 import { createRevisitMemory } from './revisitChanges'
 import {
@@ -677,7 +678,7 @@ function PlayerViewDoCanvas({
     const scene = sceneRef.current
     if (!scene) return
     scene.campo.sincronizar(campo, scene.tokenViews, latestRef.current.map.grid, prefersReducedMotion())
-    sincronizarChaoDaBatalha(scene, latestRef.current.map, campo, alcanceDaVez, muralhas)
+    sincronizarChaoDaBatalha(scene, latestRef.current.map, campo, alcanceDaVez, muralhas, conhecidoDaJogadora(latestRef.current))
     syncAnelDaVez(scene, latestRef.current.map, vezTokenId, performance.now())
   }, [vezTokenId, campo, alcanceDaVez, muralhas])
 

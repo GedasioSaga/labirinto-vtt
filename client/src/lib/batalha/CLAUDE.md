@@ -98,6 +98,7 @@ Lógica pura da batalha do sistema padrão (One Piece). Não tem tela, rede nem 
 - e2e: os specs `lab-*.spec.ts` (laboratório), `b*-*.spec.ts` (balanceador), `mesa-trava-da-mira-em-janela.spec.ts` e `task-jornada-alvos-do-golpe.spec.ts`.
 
 ## Pegadinhas reais
+- **O passo em batalha gasta o CUSTO, não os blocos** (item 22, 22/12/2026), com `movement.terreno` ligado na cena. `movimentoEmBatalha.ts` devolve `custo` só quando ele difere dos blocos, arredondado para cima; quem desconta usa `custo ?? blocos`. O balanceador ainda não conta o terreno.
 - **Mudança aqui chega ao site do Lobby.** Publique o app e o site juntos (`scripts/publicar-versao.cjs` faz os dois).
 - **Toda mecânica nova entra no balanceador** (`lib/treino/balanceador.ts`, menu "o que considerar"). Efeito novo vira opção liga/desliga com valor, nunca embutido na peça.
 - **Duas fontes de mecânica.** `mecanica/` (montada no editor) e `mecanicasAMao.ts` (fichas antigas) convivem. `mecanicasAMao.ts` só passa parâmetros às funções gerais (`disputa.ts`...). Por isso, mudar uma função geral muda também as fichas antigas: rode os `mecanicasAMao.*.test.ts`.
