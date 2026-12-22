@@ -7,190 +7,196 @@
  * do meio (45, 135...) fica no meio do lado e a teia abre para os dois lados, para a parede reta. Os fios somem na
  * ponta. No piso claro o fio branco some, então cada um tem a sombra fina dele, e um véu de pó fecha o canto.
  *
- * É UMA peça só, do tamanho do quadro, cuja textura mede a distância do ponto ao fio mais perto: o resto do quadro sai
- * transparente.
+ * São três fichas do mesmo desenho: a de sempre (7 a 9 fios), a gasta (os arcos partidos e, na velha, o fio frouxo e
+ * peludo de pó) e a miúda, de mesa e caixote. A gasta é ficha própria porque girar troca o desenho: com as rasgadas
+ * entre os oito, o canto de baixo só tinha teia rasgada. A miúda tem menos fios, e não os mesmos fios menores:
+ * encolhida, a grande virava uma mancha. O fio velho aberto em três na ponta lia como galho seco: quem envelhece a teia
+ * é a lanugem curta, as voltas caídas e os retalhos de pó.
  */
-import { hash, rgb, type Rgb } from '../../texturas/ruido'
-import { caixa } from '../../texturas/meioTermo/moveis/formas'
-import { ruido, type Cena, type Textura } from '../../texturas/meioTermo/moveis/motor'
-import { carimboPintado, type ContextoDoCarimbo } from './pintura'
+import { hash, type Rgb } from '../../texturas/ruido'
+import { fioFrouxo, FIO_DA_TEIA, ESCURO_DA_SEDA, formaDaTrama, lanugem, pingo, pontaSolta, SEDA, tecerTrama, texturaDaTrama, VEU_DA_TEIA, type FioDeTeia } from '../../texturas/meioTermo/moveis/apoioDasTeias'
+import { poligono, type Ponto } from '../../texturas/meioTermo/moveis/formas'
+import { ruido, type Cena } from '../../texturas/meioTermo/moveis/motor'
+import { carimboPintado, type CarimboPintado, type ContextoDoCarimbo } from './pintura'
 
-const CASAS = 1.2
-const MEIO = (CASAS * 56) / 2
+/** Meia grossura dos fios que saem do canto e das voltas (px): 0,025 casa e um pouco menos. Mais finos, sumiam na mesa. */
+const MEIA_DO_RAIO = 0.7
+const MEIA_DA_VOLTA = 0.5
+const FORCA_NO_CANTO = 0.92
+const FORCA_NA_PONTA = 0.42
+const VEU_NO_CANTO = 0.44
+/** A sombra do fio, mais forte que a dos móveis: é ela que mostra a teia na pedra clara, no tamanho de mesa. */
+const FORCA_DA_SOMBRA = 0.6
+const FORCA_DO_RETALHO = 0.17
 
-const FIO: Rgb = rgb('#e8eae5')
-const VEU: Rgb = rgb('#a9a89f')
-const SOMBRA_DO_FIO: Rgb = [0x2e, 0x2c, 0x2a]
-
-/** Meia grossura dos fios que saem do canto e das voltas (px): 0,02 casa e um pouco menos. */
-const MEIA_DO_RAIO = 0.52
-const MEIA_DA_VOLTA = 0.36
-/** Abaixo disto, em pixels da imagem, o fio sumiria no tamanho de mesa. */
-const MEIA_MINIMA_EM_PIXELS = 0.5
-const FORCA_NO_CANTO = 0.84
-const FORCA_NA_PONTA = 0.24
-const SOMBRA_X = 1.05
-const SOMBRA_Y = 0.85
-const FORCA_DA_SOMBRA = 0.4
-const VEU_NO_CANTO = 0.34
-
-/** Uma das oito teias: quantos fios, em que alturas ficam as voltas (frações do fio) e quantas romperam. */
-interface Teia {
+/** Uma teia: quantos fios, em que alturas ficam as voltas (frações do fio) e o quanto o tempo a estragou. */
+interface Receita {
   readonly fios: number
   readonly voltas: readonly number[]
+  /** A chance de cada volta ter rompido. */
   readonly rompidas: number
+  /** Os vãos fechados por um retalho de pó: [o vão, a volta de baixo]. */
+  readonly retalhos?: readonly (readonly [number, number])[]
+  /** Os fios que partiram no meio do caminho. */
+  readonly partidos?: readonly number[]
+  /** O fio frouxo e peludo, com as voltas caídas. */
+  readonly velha?: true
 }
 
-const TEIAS: readonly Teia[] = [
-  { fios: 7, voltas: [0.17, 0.31, 0.47, 0.66], rompidas: 0.06 },
-  { fios: 8, voltas: [0.2, 0.37, 0.57, 0.76], rompidas: 0.06 },
-  { fios: 9, voltas: [0.12, 0.22, 0.34, 0.47, 0.62, 0.79], rompidas: 0.07 },
-  { fios: 9, voltas: [0.16, 0.29, 0.44, 0.6, 0.78], rompidas: 0.1 },
-  // Rasgada: os arcos partidos.
-  { fios: 7, voltas: [0.18, 0.33, 0.51, 0.7], rompidas: 0.38 },
-  { fios: 8, voltas: [0.18, 0.35, 0.54, 0.75], rompidas: 0.32 },
-  // Velha: poucos fios, tortos.
-  { fios: 6, voltas: [0.22, 0.43, 0.66], rompidas: 0.22 },
-  { fios: 7, voltas: [0.2, 0.4, 0.62], rompidas: 0.24 },
+const INTEIRAS: readonly Receita[] = [
+  { fios: 7, voltas: [0.17, 0.31, 0.47, 0.66], rompidas: 0.06, retalhos: [[1, 1], [3, 0]] },
+  { fios: 8, voltas: [0.2, 0.37, 0.57, 0.76], rompidas: 0.06, retalhos: [[2, 1], [5, 0]] },
+  { fios: 9, voltas: [0.12, 0.22, 0.34, 0.47, 0.62, 0.79], rompidas: 0.07, retalhos: [[2, 2], [5, 3], [3, 1]] },
+  { fios: 9, voltas: [0.16, 0.29, 0.44, 0.6, 0.78], rompidas: 0.08, retalhos: [[4, 1], [6, 2]] },
+  { fios: 7, voltas: [0.18, 0.33, 0.51, 0.7], rompidas: 0.06, retalhos: [[2, 1], [4, 0]] },
+  { fios: 8, voltas: [0.18, 0.35, 0.54, 0.75], rompidas: 0.07, retalhos: [[1, 0], [4, 1]] },
+  { fios: 9, voltas: [0.13, 0.24, 0.37, 0.52, 0.7], rompidas: 0.06, retalhos: [[3, 2], [6, 1], [1, 1]] },
+  { fios: 9, voltas: [0.15, 0.27, 0.41, 0.57, 0.75], rompidas: 0.08, retalhos: [[2, 1], [5, 2]] },
+]
+const GASTAS: readonly Receita[] = [
+  { fios: 7, voltas: [0.18, 0.33, 0.51, 0.7], rompidas: 0.42, partidos: [3], retalhos: [[1, 0]] },
+  { fios: 8, voltas: [0.18, 0.35, 0.54, 0.75], rompidas: 0.4, partidos: [5], retalhos: [[2, 0]] },
+  { fios: 7, voltas: [0.2, 0.36, 0.54, 0.73], rompidas: 0.16, velha: true, retalhos: [[1, 0], [2, 1], [4, 0], [3, 2]] },
+  { fios: 8, voltas: [0.2, 0.37, 0.56, 0.75], rompidas: 0.16, velha: true, retalhos: [[2, 0], [3, 1], [5, 0], [4, 2]] },
+  { fios: 8, voltas: [0.16, 0.31, 0.48, 0.67], rompidas: 0.4, partidos: [2, 6], retalhos: [[4, 1]] },
+  { fios: 8, voltas: [0.2, 0.38, 0.6], rompidas: 0.42, partidos: [3], retalhos: [[5, 0]] },
+  { fios: 8, voltas: [0.18, 0.34, 0.52, 0.72], rompidas: 0.16, velha: true, retalhos: [[1, 1], [3, 0], [5, 1], [4, 2]] },
+  { fios: 7, voltas: [0.22, 0.4, 0.58, 0.76], rompidas: 0.16, velha: true, retalhos: [[0, 0], [2, 0], [3, 1], [4, 2]] },
+]
+const MIUDAS: readonly Receita[] = [
+  { fios: 5, voltas: [0.3, 0.6], rompidas: 0 },
+  { fios: 6, voltas: [0.34, 0.66], rompidas: 0 },
+  { fios: 5, voltas: [0.26, 0.48, 0.74], rompidas: 0.08 },
+  { fios: 6, voltas: [0.36, 0.7], rompidas: 0.1 },
+  { fios: 5, voltas: [0.34, 0.66], rompidas: 0.1 },
+  { fios: 6, voltas: [0.3, 0.6], rompidas: 0 },
+  { fios: 5, voltas: [0.3, 0.52, 0.76], rompidas: 0 },
+  { fios: 6, voltas: [0.32, 0.64], rompidas: 0.1 },
 ]
 
-/** Um fio que sai do canto. */
+/** Um fio que sai do canto: o rumo, o comprimento, o quanto treme (px) e até onde vai (1 = inteiro). */
 interface Raio {
-  readonly co: number
-  readonly si: number
   readonly rumo: number
   readonly comprido: number
+  readonly treme: number
+  readonly semente: number
+  readonly vai: number
 }
 
-/** Uma volta entre o fio `i` e o seguinte: a altura em cada um, a barriga (fração) e se rompeu. */
-interface Volta {
-  readonly de: number
-  readonly ate: number
-  readonly barriga: number
-  readonly rompeu: boolean
-  readonly altura: number
-}
-
-interface Fios {
+interface Leque {
+  /** O ponto de saída dos fios. */
   readonly ox: number
   readonly oy: number
   readonly raios: readonly Raio[]
-  /** As voltas de cada vão, na ordem dos fios. */
-  readonly vaos: readonly (readonly Volta[])[]
-  readonly semente: number
 }
 
-function tecer(giro: number, semente: number): Fios {
-  const teia = TEIAS[semente % TEIAS.length]
+function abrirLeque(receita: Receita, meio: number, giro: number, semente: number): Leque {
   const sorte = (i: number, k: number): number => hash(i, k, 7300 + semente)
   const naQuina = semente % 2 === 0
   // O meio do leque, sem giro, vai do canto de cima à esquerda para dentro (45 graus).
-  const meio = Math.PI / 4 + giro
+  const paraDentro = Math.PI / 4 + giro
   const longe = naQuina ? Math.SQRT2 : 1
   const abre = naQuina ? Math.PI / 2 - 0.1 : Math.PI * 0.8
-  const n = teia.fios
+  const n = receita.fios
   const raios = Array.from({ length: n }, (_, i): Raio => {
     const naPonta = i === 0 || i === n - 1
     const passo = i / (n - 1) - 0.5
-    const rumo = meio + (passo + (naPonta ? 0 : (sorte(i, 1) - 0.5) * (0.5 / n))) * abre
-    // O fio que corre rente à parede vai mais longe; os do meio param antes.
-    const comprido = MEIO * (naQuina ? 2 : 1.35) * (naPonta ? 0.94 : 0.7 + 0.24 * sorte(i, 2))
-    return { co: Math.cos(rumo), si: Math.sin(rumo), rumo, comprido }
+    return {
+      rumo: paraDentro + (passo + (naPonta ? 0 : (sorte(i, 1) - 0.5) * (0.5 / n))) * abre,
+      // O fio que corre rente à parede vai mais longe; os do meio param antes.
+      comprido: meio * (naQuina ? 2 : 1.35) * (naPonta ? 0.94 : 0.7 + 0.24 * sorte(i, 2)),
+      treme: receita.velha === true ? 3.2 : 1.1,
+      semente: i + semente * 11,
+      vai: receita.partidos?.includes(i) === true ? 0.52 + 0.14 * sorte(i, 4) : receita.velha === true && !naPonta ? 0.8 + 0.1 * sorte(i, 4) : 1,
+    }
   })
-  const vaos = raios.slice(0, -1).map((r, i) =>
-    teia.voltas.map((altura, v): Volta => {
+  return { ox: -Math.cos(paraDentro) * longe * meio, oy: -Math.sin(paraDentro) * longe * meio, raios }
+}
+
+/** O ponto do fio na altura `ate` (fração do comprimento). */
+function noRaio(leque: Leque, r: Raio, ate: number): Ponto {
+  const ao = r.comprido * ate
+  const co = Math.cos(r.rumo)
+  const si = Math.sin(r.rumo)
+  // Junto do canto os fios não tremem: saem todos do mesmo ponto.
+  const lado = ruido(ao * 0.11 + r.semente * 7.3, r.semente * 3.1) * r.treme * Math.min(1, ao / 12)
+  return [leque.ox + co * ao - si * lado, leque.oy + si * ao + co * lado]
+}
+
+function forcaEm(ate: number): number {
+  return FORCA_NO_CANTO + (FORCA_NA_PONTA - FORCA_NO_CANTO) * Math.min(1, ate)
+}
+
+const PASSOS_DO_RAIO = 9
+
+function fiosDoCanto(leque: Leque, velha: boolean): FioDeTeia[] {
+  return leque.raios.flatMap((r, i) => {
+    const pontos = Array.from({ length: PASSOS_DO_RAIO + 1 }, (_, k): Ponto => noRaio(leque, r, (r.vai * k) / PASSOS_DO_RAIO))
+    const fio: FioDeTeia = { pontos, meia: MEIA_DO_RAIO, forca: (t) => forcaEm(t * r.vai) }
+    if (velha) return [fio, ...lanugem(pontos.slice(1), 90 + r.semente)]
+    if (r.vai === 1) return [fio]
+    const solta = pontaSolta(pontos[pontos.length - 1], r.rumo, r.comprido * 0.17, i % 2 === 0 ? 2.6 : -2.6)
+    return [fio, { pontos: solta, meia: 0.55, forca: (t: number) => 0.64 - 0.2 * t }]
+  })
+}
+
+/** As voltas entre um fio e o seguinte: a inteira faz barriga para o canto, a rompida fica pendurada de um lado só. */
+function voltasDaTeia(leque: Leque, receita: Receita, semente: number): { fios: FioDeTeia[]; retalhos: Ponto[][] } {
+  const fios: FioDeTeia[] = []
+  const retalhos: Ponto[][] = []
+  const funda = receita.velha === true ? 1.7 : 1
+  leque.raios.slice(0, -1).forEach((r, i) => {
+    const seguinte = leque.raios[i + 1]
+    const meioDoVao = (r.rumo + seguinte.rumo) / 2
+    const cordas = receita.voltas.map((altura, v): Ponto[] => {
       const treme = (k: number): number => altura + (hash(k, v, 7310 + semente) - 0.5) * 0.05
-      return {
-        de: r.comprido * treme(i),
-        ate: raios[i + 1].comprido * treme(i + 1),
-        barriga: (0.1 + 0.09 * hash(i, v, 7320 + semente)) * (raios[i + 1].rumo - r.rumo),
-        rompeu: sorte(i * 11 + v, 3) < teia.rompidas,
-        altura,
-      }
-    }),
-  )
-  return { ox: -Math.cos(meio) * longe * MEIO, oy: -Math.sin(meio) * longe * MEIO, raios, vaos, semente }
+      const a = noRaio(leque, r, treme(i))
+      const b = noRaio(leque, seguinte, treme(i + 1))
+      const barriga = (0.1 + 0.09 * hash(i, v, 7320 + semente)) * funda * (seguinte.rumo - r.rumo) * Math.min(r.comprido, seguinte.comprido) * altura
+      return fioFrouxo(a, b, -Math.cos(meioDoVao) * barriga, -Math.sin(meioDoVao) * barriga)
+    })
+    cordas.forEach((corda, v) => {
+      const altura = receita.voltas[v]
+      if (altura > Math.min(r.vai, seguinte.vai)) return
+      const a = corda[0]
+      const b = corda[corda.length - 1]
+      const forca = forcaEm(altura + 0.08)
+      fios.push(pingo(a[0], a[1], 0.92, forca), pingo(b[0], b[1], 0.92, forca))
+      if (hash(i * 11 + v, 3, 7300 + semente) >= receita.rompidas) fios.push({ pontos: corda, meia: MEIA_DA_VOLTA, forca })
+      else fios.push({ pontos: pontaSolta(a, Math.atan2(b[1] - a[1], b[0] - a[0]) + 0.25, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.42, 1.5, 5), meia: MEIA_DA_VOLTA, forca })
+    })
+    for (const [vao, v] of receita.retalhos ?? []) if (vao === i && v + 1 < cordas.length) retalhos.push([...cordas[v], ...[...cordas[v + 1]].reverse()])
+  })
+  return { fios, retalhos }
 }
 
-function limitar(t: number, a: number, b: number): number {
-  return t < a ? a : t > b ? b : t
-}
-
-/** O quanto o fio de meia grossura `meia`, a `d` px do ponto, cobre: a força cai do canto (`ate` 0) para a ponta (1). */
-function marca(d: number, meia: number, ate: number, escala: number, macio: number): number {
-  const cobre = limitar(0.5 + (Math.max(meia * escala, MEIA_MINIMA_EM_PIXELS) - d * escala) / macio, 0, 1)
-  return cobre * (FORCA_NO_CANTO + (FORCA_NA_PONTA - FORCA_NO_CANTO) * limitar(ate, 0, 1))
-}
-
-/** O quanto os fios cobrem o ponto, de 0 a 1. */
-function cobertura(f: Fios, x: number, y: number, escala: number, macio: number): number {
-  const dx = x - f.ox
-  const dy = y - f.oy
-  const r = Math.hypot(dx, dy)
-  let melhor = 0
-  for (const [i, raio] of f.raios.entries()) {
-    const ao = dx * raio.co + dy * raio.si
-    const L = raio.comprido
-    // O fio não é uma régua: treme um nada.
-    const atraves = Math.abs(-dx * raio.si + dy * raio.co + ruido(ao * 0.11 + i * 7.3, f.semente * 3.1) * 1.1)
-    const d = ao < 0 ? r : ao > L ? Math.hypot(ao - L, atraves) : atraves
-    melhor = Math.max(melhor, marca(d, MEIA_DO_RAIO, ao / L, escala, macio))
+function montar(receitas: readonly Receita[], casas: number, c: ContextoDoCarimbo, cena: Cena): void {
+  const meio = (casas * 56) / 2
+  const receita = receitas[c.semente % receitas.length]
+  const leque = abrirLeque(receita, meio, c.giro, c.semente)
+  const { fios, retalhos } = voltasDaTeia(leque, receita, c.semente)
+  const trama = tecerTrama([...fiosDoCanto(leque, receita.velha === true), ...fios])
+  const alcanceDoVeu = meio * 1.05
+  const veu = (x: number, y: number): number => {
+    const r = Math.hypot(x - leque.ox, y - leque.oy) / alcanceDoVeu
+    if (r >= 1) return 0
+    return (1 - r) * (1 - r) * VEU_NO_CANTO * Math.min(1, Math.max(0, 0.55 + ruido(x * 0.1 + c.semente * 9.7, y * 0.1) * 1.5))
   }
-  const rumo = Math.atan2(dy, dx)
-  for (const [i, voltas] of f.vaos.entries()) {
-    let a = rumo - f.raios[i].rumo
-    a -= Math.round(a / (Math.PI * 2)) * Math.PI * 2
-    const setor = f.raios[i + 1].rumo - f.raios[i].rumo
-    if (a < 0 || a > setor) continue
-    const t = a / setor
-    const paraLa = Math.sin(setor - a)
-    const paraCa = Math.sin(a)
-    const inteiro = Math.sin(setor)
-    for (const v of voltas) {
-      // A volta rompida guarda só o começo, pendurado do fio.
-      if (v.rompeu && t > 0.34) continue
-      const barriga = v.barriga * Math.min(v.de, v.ate) * (v.rompeu ? 2.4 * t : 4 * t * (1 - t))
-      // A corda reta entre os dois fios, em volta do canto, menos a barriga para dentro.
-      const reta = (v.de * v.ate * inteiro) / (v.ate * paraLa + v.de * paraCa || 1e-9)
-      melhor = Math.max(melhor, marca(Math.abs(r - (reta - barriga)), MEIA_DA_VOLTA, v.altura + 0.08, escala, macio))
-    }
-    break
+  cena.corDoPiso = ESCURO_DA_SEDA
+  for (const [i, pontos] of retalhos.entries()) {
+    cena.partes.push(c.peca(poligono(pontos), SEDA, { bisel: 0, contorno: 0, alfa: FORCA_DO_RETALHO * (receita.velha === true ? 1.5 : 1), suave: 0.8, semente: 2 + i }))
   }
-  return melhor
+  cena.partes.push(c.peca(formaDaTrama(trama, [-meio, -meio, meio, meio], veu), SEDA, { bisel: 0, contorno: 0, tabua: 0, textura: texturaDaTrama({ trama, veu, forcaDaSombra: FORCA_DA_SOMBRA }), semente: 1 }))
 }
 
-/** A sombra fina, o véu de pó e o fio, de baixo para cima. */
-function texturaDaTeia(f: Fios): Textura {
-  return (_u, _v, x, y, p, s, escala) => {
-    const sombra = cobertura(f, x - SOMBRA_X, y - SOMBRA_Y, escala, 1.9) * FORCA_DA_SOMBRA
-    const falha = 0.74 + 0.26 * limitar(0.5 + ruido(x * 0.22 + p.su, y * 0.22 + p.sv) * 1.6, 0, 1)
-    const fio = cobertura(f, x, y, escala, 1) * falha
-    const r = Math.hypot(x - f.ox, y - f.oy) / (MEIO * 1.05)
-    const mancha = limitar(0.55 + ruido(x * 0.1 + p.su, y * 0.1) * 1.5, 0, 1)
-    const veu = r < 1 ? (1 - r) * (1 - r) * VEU_NO_CANTO * mancha : 0
-    let a = sombra
-    let vermelho = SOMBRA_DO_FIO[0] * a
-    let verde = SOMBRA_DO_FIO[1] * a
-    let azul = SOMBRA_DO_FIO[2] * a
-    for (const [cor, alfa] of [[VEU, veu], [FIO, fio]] as const) {
-      vermelho = cor[0] * alfa + vermelho * (1 - alfa)
-      verde = cor[1] * alfa + verde * (1 - alfa)
-      azul = cor[2] * alfa + azul * (1 - alfa)
-      a = alfa + a * (1 - alfa)
-    }
-    s[5] = a
-    if (a <= 0) return
-    s[0] = vermelho / a
-    s[1] = verde / a
-    s[2] = azul / a
-  }
+function teia(id: string, nome: string, casas: number, receitas: readonly Receita[]): CarimboPintado {
+  return carimboPintado({ id, nome, casas, altura: 0, sombra: 'nenhuma', montar: (c, cena) => montar(receitas, casas, c, cena) })
 }
 
-function montar(c: ContextoDoCarimbo, cena: Cena): void {
-  cena.corDoPiso = [0x4c, 0x4a, 0x46]
-  cena.partes.push(c.peca(caixa(-MEIO, -MEIO, MEIO, MEIO), { classe: 'liso', rgb: FIO }, { bisel: 0, contorno: 0, tabua: 0, textura: texturaDaTeia(tecer(c.giro, c.semente)), semente: 1 }))
-}
+export const carimbo = teia('teia-de-canto', 'Teia de canto', 1.2, INTEIRAS)
+/** A mesma teia com os arcos partidos ou o fio velho e peludo, para o canto que ninguém visita há anos. */
+export const gasta = teia('teia-de-canto-gasta', 'Teia de canto rasgada', 1.2, GASTAS)
+/** Para a quina da mesa, do caixote e da estante. */
+export const miuda = teia('teia-de-canto-miuda', 'Teia miúda', 0.6, MIUDAS)
 
-export const carimbo = carimboPintado({ id: 'teia-de-canto', nome: 'Teia de canto', casas: CASAS, altura: 0, sombra: 'nenhuma', montar })
-
-export const paleta: readonly Rgb[] = [FIO, VEU]
+export const paleta: readonly Rgb[] = [FIO_DA_TEIA, VEU_DA_TEIA]
