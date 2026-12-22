@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 22/12/2026 16:59 (hora do `date`).
+Atualizado em 22/12/2026 17:30 (hora do `date`).
 
 ## Próximo goal: passar o Foundry, 41 itens (EM CURSO desde 22/12 02:07)
 ### Objetivo
@@ -9,7 +9,7 @@ Construir os 41 itens que o dono escolheu, sem publicar nem instalar. Plano e cr
 - `~/jogos/goal-2212/`: `REGRAS-DO-AGENTE.md` (todo agente lê), `vez.cjs` (fila: 1 tsc, 1 vitest, 1 playwright, 3 navegadores; espera RAM, memória comprometida e disco de 8 GB; `--quem dono-...` passa na frente), `trava.cjs` (costura, um por vez), `painel.cjs "60 minutes ago"` (situação de tudo), `vigia.cjs <min>` (acorda se disco ou RAM apertarem), `estado/` (um arquivo por item e lote), `bilhetes/`, `bugs/`, `fontes/`, `desempenho/COMO-RODAR.md`.
 - Roteiros em `tmp/goal-2212/wf/` (`frentes.cjs` + `gerar.cjs` geram `frente-X.js`; `gerar-consertos.cjs` para bugs; `arte-2.js`). Workflow só aceita script de dentro do repo.
 - Em segundo plano: `servidor-fotos.mjs` (porta 1549, sem recarga) e `segurar-grafo.cjs` (segura o refazer do grafo; parar no fim e rodar `node ~/.claude/scripts/graph-sync.js C:/dev/labirinto --foreground`).
-### Estado em 22/12/2026 16:59
+### Estado em 22/12/2026 17:30
 - **Frente 0 fechada** (formato 8, protocolo, recorte, encaixes, teste da campanha). 125 de 125 mapas antigos gravam byte a byte iguais (commit `585921101` acertou o conserto dos pisos).
 - **Rodando (workflows da sessão 1665c923):** A1 `wf_b89679f7-c73`, A2 `wf_d2ad47cd-d18`, D `wf_2f2d9109-d2d`, E1 `wf_be4415ec-ef5`, E2 `wf_e34f570b-2d6`, F `wf_d768b9c7-e1d`, H1 `wf_82f802cc-caf`, H2 `wf_8056a413-a58`, B `wf_00cf71a7-b5c`, consertos de bugs `wf_46db94e5-23b`, arte segunda leva `wf_c00f4ad7-f96`; agentes: bugs dos minijogos, conselho da arte.
 - **Itens:** 20 verificado; 26, 36 e 44 na segunda volta (reprovados uma vez na conferência, consertados); 10 costurado; 1 na costura; 6, 15 e 22 construídos, na fila; 25 e 41 em construção. Nenhum passou pelo conselho ainda.
@@ -44,8 +44,11 @@ Commits `2415c6435`, `c6900aa13`, `a9a1d86c1`, `ccc9b1982`, `332013d32` (frente 
 - Cópia do mapa: `~/jogos/esgoto-do-dono/edicao-2212/mapa.json` + `documentos.json` (versões 4 a 9 guardadas; `mudancas.log`). O app do dono não foi tocado: instalar só com ok explícito.
 - Mudado com ele olhando: papel "Aviso do depósito" na F; canal da T esticado (a beirada pulava a roda da K); vão na parede da N atrás da porta O-N; roda da K = checkpoint (começo: oeste cheio, leste seco; girar seca o oeste de vez); fonte da N abre a porta da T (antes livre); Brasão do Crepúsculo no baú do quartinho da C; Engrenagem 2 no baú da T; mini sala da K com Poção Grande, Lock pick e pergaminho que fala das alavancas da E1; "Marcas na parede" virou os papéis "Roda das comportas" e "Porta de ferro".
 - Provado jogando em 22/12, do começo: C, H, ralos, quartinho da C, L, O, N (porta trancada), fonte, T, K, atalho K-C-K-T, porta de ferro e baú. Antes, no mapa anterior: G, J, L e Engrenagem 3.
-- Falta: jogar da E1 até o Tri no mapa novo; atualizar `~/jogos/esgoto-do-dono/RESOLUCAO.md`; uma pista na G (oferecida, sem resposta). O "Bilhete amassado" da C dá o mesmo código do papel "Porta de ferro".
-- Mesa: `tmp/goal-2212/esgoto/abrir-tudo.sh`; disco do cofre: `./j.sh cofre.js`; ficha parada na K.
+- Depois (22/12 17h30): corredor com chão e parede até a H1 e parede de cima da B1 completada (por esses dois furos a ficha saía do mapa e andava por fora de tudo; `vazio.js` e `furos.cjs` não acham mais nenhum); válvula da M destranca a porta M-corredor e a da X destranca a porta da V.
+- **Provado jogando do começo ao Tri, mais os 4 selos e o altar.** As portas ligadas às válvulas foram provadas depois do Tri, na mesma partida (a M abre só a primeira; a X destranca a última).
+- Solução nova: `~/jogos/esgoto-do-dono/edicao-2212/RESOLUCAO-NOVA.md`.
+- Falta decidir com o dono: instalar no app dele (só com ok); prêmio de verdade no altar (hoje "Item especial (trocar)"); pista na G; "Bilhete amassado" da C repete o código da K.
+- Mesa: `tmp/goal-2212/esgoto/abrir-tudo.sh`. Enquanto ela está aberta, a fila do goal para por falta de memória comprometida: fechar assim que ele terminar.
 
 ## Frente atual: esgoto do dono (desde 21/12)
 ### Objetivo
