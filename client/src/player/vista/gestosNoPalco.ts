@@ -116,6 +116,13 @@ export function ligarGestosNoPalco(
     if (scene.drag) return
     const { x, y } = event.global
     const pointerId = event.pointerId
+    // Botão direito ou do meio do mouse: só arrasta a câmera (sem toque, sinal, medida nem marca). O Pixi avisa
+    // qualquer botão aqui, e procurar um menu no chão fazia a ficha andar até lá.
+    if (event.button > 0) {
+      cancelLongPress()
+      scene.drag = { kind: 'pan', pointerId, lastX: x, lastY: y, startX: x, startY: y, canTap: false }
+      return
+    }
     // MODO OLHAR: Alt+clique é o sinal do jogador. O arrasto comum segue abaixo: é a câmera.
     const olhar = latestRef.current.onAcaoNoOlhar
     if (olhar !== undefined && event.altKey) {

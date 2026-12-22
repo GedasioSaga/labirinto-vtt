@@ -87,13 +87,15 @@ export function criarGestos(
     }
     // BATALHA F2 (S4): a mira também — a própria ficha vira alvo pelo toque no palco, e não anda.
     if (event.altKey || current.signalArmed || current.measureArmed || current.laserArmed || current.destinationArmed || current.noteArmed || current.aoEscolherFicha !== undefined) return
+    // AURA DA FICHA: a própria ficha com aura tem menu (ligar e desligar); a emprestada e a sem aura, não.
+    const temMenu = current.onMenuDaFicha !== undefined && current.ownTokens.includes(tokenId) && auraQueOJogadorLiga(current.map.tokens.find((t) => t.id === tokenId)) !== null
+    // Botão do meio, ou o direito sem menu para abrir: não pega a ficha. O toque sobe, e o palco só arrasta a câmera.
+    if (event.button > 0 && !(temMenu && event.button === 2)) return
     event.stopPropagation()
     // Outro gesto já em curso (o segundo dedo nem chega aqui: a captura do palco o fez pinça).
     if (scene.drag !== null) return
     const view = scene.tokenViews.get(tokenId)?.wrapper
     if (!view) return
-    // AURA DA FICHA: a própria ficha com aura tem menu (ligar e desligar); a emprestada e a sem aura, não.
-    const temMenu = current.onMenuDaFicha !== undefined && current.ownTokens.includes(tokenId) && auraQueOJogadorLiga(current.map.tokens.find((t) => t.id === tokenId)) !== null
     // Botão direito nela: quem abre o menu é o `contextmenu` deste clique, e a ficha não anda.
     if (temMenu && event.button === 2) {
       direitoNaFichaRef.current = { tokenId, x: event.global.x, y: event.global.y }
