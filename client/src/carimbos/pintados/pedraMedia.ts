@@ -98,9 +98,13 @@ function pedra(id: string, nome: string, tons: TonsDaRocha): CarimboPintado {
 
 const GRANITO: TonsDaRocha = [rgb('#6e6a62'), rgb('#9a968b'), rgb('#bfbcaf')]
 const ARENITO: TonsDaRocha = [rgb('#7c6449'), rgb('#ab9068'), rgb('#c8b187')]
+const ARDOSIA: TonsDaRocha = [rgb('#4a5357'), rgb('#6b767a'), rgb('#97a2a4')]
+const TERRA: TonsDaRocha = [rgb('#5c4a3a'), rgb('#8a7056'), rgb('#b59a78')]
 
 export const carimbo = pedra('pedra-media', 'Pedra solta média', GRANITO)
 /** A mesma pedra em arenito, para praia, deserto e trilha de terra clara. */
 export const areia = pedra('pedra-media-areia', 'Pedra solta de arenito', ARENITO)
+export const ardosia = pedra('pedra-media-ardosia', 'Pedra solta de ardósia', ARDOSIA)
+export const terra = pedra('pedra-media-terra', 'Pedra solta de terra', TERRA)
 
-export const paleta: readonly Rgb[] = [...GRANITO, ...ARENITO]
+export const paleta: readonly Rgb[] = [...GRANITO, ...ARENITO, ...ARDOSIA, ...TERRA]
