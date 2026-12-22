@@ -144,6 +144,11 @@ function criarControle(avisar: Avisar, abrirCanal: (nome: string) => Canal): Con
   let ultimoPing = 0
   /** O último `ping` disse que a janela está minimizada. */
   let escondida = false
+  /**
+   * A janela fechou (não é silêncio: ela, o Rust ou o mestre disse). A página que morre ainda passa por escondida e bate
+   * o relógio, e esses `ping` chegam depois: só uma janela nova (`ola`) ou o pedido de abrir a trazem de volta.
+   */
+  let fechada = false
   /** A janela da batalha está viva (respondeu há pouco). Fato do fio, não modo: o modo mora em `useMesaDaBatalha`. */
   let viva = false
   let abrindo: Promise<void> | null = null
@@ -165,6 +170,7 @@ function criarControle(avisar: Avisar, abrirCanal: (nome: string) => Canal): Con
   /** A janela está viva: o fio espelha a batalha para ela, e o modo passa a ser `janela`. */
   const ganharJanela = () => {
     viva = true
+    fechada = false
     gravarArmazem(window.sessionStorage, CHAVE_ABERTA, '1')
     espelhar(true)
     mudarModo('janela')
@@ -177,6 +183,7 @@ function criarControle(avisar: Avisar, abrirCanal: (nome: string) => Canal): Con
   const perderJanela = (destino: ModoNoApp, porque: 'fechou' | 'parou' | null) => {
     const estava = viva
     viva = false
+    fechada = porque !== 'parou'
     escondida = false
     gravarArmazem(window.sessionStorage, CHAVE_ABERTA, null)
     espelhar(false)
@@ -194,6 +201,7 @@ function criarControle(avisar: Avisar, abrirCanal: (nome: string) => Canal): Con
     switch (mensagem.tipo) {
       case 'ola':
       case 'ping':
+        if (mensagem.tipo === 'ping' && fechada) return
         ultimoPing = Date.now()
         escondida = mensagem.tipo === 'ping' && mensagem.escondida
         // A janela também confere se a principal vive (F5 nela, travada): o pong responde.

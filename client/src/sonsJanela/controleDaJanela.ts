@@ -140,6 +140,11 @@ function criarControle(fios: FiosDosSons, avisar: Avisar, abrirCanal: (nome: str
   let ultimoPing = 0
   /** O último `ping` disse que a janela está minimizada. */
   let escondida = false
+  /**
+   * A janela fechou (não é silêncio: ela, o Rust ou o mestre disse). A página que morre ainda passa por escondida e bate
+   * o relógio, e esses `ping` chegam depois: só uma janela nova (`ola`) ou o pedido de abrir a trazem de volta.
+   */
+  let fechada = false
   /** A última mudança da janela já aplicada aqui (biblioteca, volume, mudo). */
   let vez = 0
   let estadoNaFila = false
@@ -202,6 +207,7 @@ function criarControle(fios: FiosDosSons, avisar: Avisar, abrirCanal: (nome: str
     gravarArmazem(localDoNavegador, CHAVE_LEMBRADA, viva ? '1' : null)
     espelhar(viva)
     if (!viva) escondida = false
+    fechada = !viva && porque !== PAROU
     if (antes === viva) return
     useSonsEmJanela.setState({ emJanela: viva })
     if (!viva && porque !== undefined) avisar(porque)
@@ -287,6 +293,7 @@ function criarControle(fios: FiosDosSons, avisar: Avisar, abrirCanal: (nome: str
     switch (mensagem.tipo) {
       case 'ola':
       case 'ping':
+        if (mensagem.tipo === 'ping' && fechada) return
         ultimoPing = Date.now()
         escondida = mensagem.tipo === 'ping' && mensagem.escondida
         // A janela também confere se a principal vive (F5 nela, travada): o pong responde.

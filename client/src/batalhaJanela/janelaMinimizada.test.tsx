@@ -2,12 +2,14 @@ import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { criarParDeCanais, type Canal } from '../net/visaoDeTeste/canal'
-import { iniciarMesaDaBatalha, useMesaDaBatalha } from './controleDaJanela'
+import { iniciarMesaDaBatalha, trazerMesaParaOApp, useMesaDaBatalha } from './controleDaJanela'
 import { JanelaDaBatalha } from './JanelaDaBatalha'
 
 /**
  * A janela da batalha minimizada: o Edge acorda o relógio de 2 s dela uma vez por minuto (medido em 22/12/2026).
  * A principal não pode tomar isso por janela morta; a janela à vista que se cala continua caindo em segundos.
+ * E a janela que FECHA também passa por escondida e ainda pode bater o relógio mais uma vez, depois do `adeus` (medido
+ * no WebView2 e no Chromium): esses `ping` não podem trazê-la de volta.
  */
 
 const lados: Canal[] = []
@@ -58,7 +60,7 @@ afterEach(() => {
   window.localStorage.clear()
 })
 
-it('minimizada por 10 minutos, a batalha segue na janela; à vista e calada, volta para o app', async () => {
+async function abrirAJanela(): Promise<void> {
   desligar = iniciarMesaDaBatalha((texto) => avisos.push(texto))
   raiz = createRoot(document.createElement('div'))
   const agendar = vi.spyOn(globalThis, 'setInterval').mockImplementation((bater) => {
@@ -70,6 +72,10 @@ it('minimizada por 10 minutos, a batalha segue na janela; à vista e calada, vol
   expect(relogioDaJanela).toHaveLength(1)
   await passar(20 * SEGUNDO, 2 * SEGUNDO)
   expect(useMesaDaBatalha.getState().modo).toBe('janela')
+}
+
+it('minimizada por 10 minutos, a batalha segue na janela; à vista e calada, volta para o app', async () => {
+  await abrirAJanela()
 
   await mostrar('hidden')
   await passar(10 * MINUTO, MINUTO)
@@ -81,4 +87,25 @@ it('minimizada por 10 minutos, a batalha segue na janela; à vista e calada, vol
   expect(avisos).toHaveLength(1)
   expect(avisos[0]).toContain('parou de responder')
   expect(useMesaDaBatalha.getState().modo).toBe('minimalista')
+})
+
+const esconder = () => mostrar('hidden')
+const adeus = () => act(async () => void window.dispatchEvent(new Event('pagehide')))
+const trazer = () => act(async () => trazerMesaParaOApp())
+const ultimaBatida = () => act(async () => relogioDaJanela.splice(0).forEach((bater) => bater()))
+
+it.each([
+  { como: 'pelo X, com o adeus antes de ficar escondida', passos: [adeus, esconder, ultimaBatida], quantosAvisos: 1 },
+  { como: 'pelo X, com o adeus depois de ficar escondida', passos: [esconder, adeus, ultimaBatida], quantosAvisos: 1 },
+  { como: 'por "Trazer para o app"', passos: [trazer, esconder, adeus, ultimaBatida], quantosAvisos: 0 },
+])('fechada $como, a janela que morre não volta', async ({ passos, quantosAvisos }) => {
+  await abrirAJanela()
+  vi.spyOn(window, 'close').mockImplementation(() => undefined)
+  const modos: string[] = []
+  const pararDeAnotar = useMesaDaBatalha.subscribe((estado) => modos.push(estado.modo))
+  for (const passo of passos) await passo()
+  await passar(4 * MINUTO, MINUTO)
+  pararDeAnotar()
+  expect(modos).toEqual(['minimalista'])
+  expect(avisos).toHaveLength(quantosAvisos)
 })
