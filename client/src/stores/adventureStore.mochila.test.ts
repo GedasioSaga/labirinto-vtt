@@ -377,6 +377,7 @@ async function copiaDoSalvamentoAutomatico(): Promise<RecoveryCopy> {
   const autosave = startRecoveryAutosave({
     storage: { write: async (copia) => void gravadas.push(copia), clear: async () => undefined },
     getLooseMapPath: () => null,
+    getStoredTokens: () => [],
     intervalMs: 1,
   })
   try {
