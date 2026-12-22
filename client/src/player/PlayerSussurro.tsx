@@ -148,7 +148,7 @@ export function PlayerSussurro({ sussurros, envio, naoLidos, onSend, onRead, par
     <div className="pc-sussurro" hidden={!visivel}>
       <div
         ref={listaRef}
-        className="pc-log"
+        className="pc-sussurro__log"
         role="log"
         aria-label="Seus sussurros"
         tabIndex={0}

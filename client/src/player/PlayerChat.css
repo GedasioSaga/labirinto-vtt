@@ -68,7 +68,8 @@
   background: var(--lb-color-brass, #e0a44a);
 }
 
-.pc-log {
+.pc-log,
+.pc-sussurro__log {
   min-height: 9rem;
   max-height: min(40vh, 320px);
   overflow-y: auto;

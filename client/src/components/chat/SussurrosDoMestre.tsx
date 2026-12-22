@@ -96,7 +96,7 @@ export function SussurrosDoMestre({ sussurros, jogadores, faces, visivel, onSuss
     <>
       <div
         ref={listaRef}
-        className="lb-mchat__log lb-scroll"
+        className="lb-sussurro__log lb-scroll"
         role="log"
         aria-label="Sussurros da mesa"
         tabIndex={0}

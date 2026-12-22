@@ -81,13 +81,15 @@
 
 /* ── As mensagens ─────────────────────────────────────────────────── */
 
-.lb-mchat__log {
+.lb-mchat__log,
+.lb-sussurro__log {
   min-height: 0;
   overflow-y: auto;
   padding-right: 2px;
 }
 
-.lb-mchat__log:focus-visible {
+.lb-mchat__log:focus-visible,
+.lb-sussurro__log:focus-visible {
   outline: 2px solid var(--lb-color-brass-bright, #f3ba66);
   outline-offset: 2px;
 }
