@@ -190,6 +190,24 @@ describe('store do acervo: criar, editar, apagar', () => {
     expect(gravado?.itens).toEqual([pocao()])
   })
 
+  it('reler o Acervo enquanto um item grava não o tira da tela nem do próximo gravar (bug 43)', async () => {
+    const item = (nome: string) => ({ ...novoItemDoCatalogo('Arma'), nome })
+    const naTela = () => useAcervoDeItensStore.getState().itens.map((atual) => atual.nome)
+    const { recarregar, salvarItem } = useAcervoDeItensStore.getState()
+    await recarregar()
+
+    // Outro painel abre com a gravação em curso.
+    await Promise.all([salvarItem(item('Espada')), recarregar()])
+    expect(naTela()).toEqual(['Espada'])
+
+    // O contrário: a leitura já tinha começado quando o mestre salvou.
+    await Promise.all([recarregar(), salvarItem(item('Lança'))])
+    expect(naTela()).toEqual(['Espada', 'Lança'])
+
+    await salvarItem(item('Lanterna'))
+    expect(acervoDoTexto(textos.get(INDICE) ?? '')?.itens.map((atual) => atual.nome)).toEqual(['Espada', 'Lança', 'Lanterna'])
+  })
+
   it('com a leitura falhada, nada grava', async () => {
     textos.set(INDICE, serializarAcervo({ itens: [pocao()], categorias: [], pastas: [] }))
     leituraFalhaEm.add(INDICE)

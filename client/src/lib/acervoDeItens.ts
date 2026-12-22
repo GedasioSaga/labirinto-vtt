@@ -356,8 +356,12 @@ function motivo(causa: unknown): string {
   return /os error 5|denied|negado/i.test(texto) ? 'o Windows negou o acesso ao arquivo (outro programa pode estar com ele aberto)' : texto
 }
 
-/** Lê o índice. Nunca lança: o erro vira `aviso`, e `lido: false` barra quem grava. */
-export async function lerAcervoDeItens(): Promise<AcervoDeItensLido> {
+/** Lê o índice, depois das gravações já pedidas. Nunca lança: o erro vira `aviso`, e `lido: false` barra quem grava. */
+export function lerAcervoDeItens(): Promise<AcervoDeItensLido> {
+  return naFila(lerIndice)
+}
+
+async function lerIndice(): Promise<AcervoDeItensLido> {
   let caminho: string
   let texto: string
   try {

@@ -63,9 +63,17 @@ function comCategoria(categorias: readonly string[], categoria: string): string[
 }
 
 export const useAcervoDeItensStore = create<AcervoDeItensState>()((set, get) => {
+  /**
+   * Quantas vezes a tela mudou à frente do disco, como em `documentosStore`: a
+   * leitura que começou antes de uma dessas mudanças volta com a lista velha, e
+   * o próximo item salvo a gravaria por cima do que acabou de entrar.
+   */
+  let mudancasNaTela = 0
+
   /** Troca a tela, grava; falhou, relê o disco e devolve o erro a quem chamou. */
   const gravar = async (proximo: AcervoDeItens): Promise<void> => {
     if (!get().podeGravar) throw new Error(ACERVO_DE_ITENS_NAO_LIDO)
+    mudancasNaTela += 1
     set({ itens: proximo.itens, categorias: proximo.categorias, pastas: proximo.pastas })
     try {
       await gravarAcervoDeItens(proximo)
@@ -86,7 +94,10 @@ export const useAcervoDeItensStore = create<AcervoDeItensState>()((set, get) => 
         set({ ...acervoVazio(), aviso: null, podeGravar: false })
         return
       }
+      // A leitura espera as gravações já pedidas (`lerAcervoDeItens` entra na fila delas); a que vier depois de começar é a conta acima.
+      const antes = mudancasNaTela
       const lido = await lerAcervoDeItens()
+      if (mudancasNaTela !== antes) return
       set({ ...lido.acervo, aviso: lido.aviso, podeGravar: lido.lido })
     },
 
