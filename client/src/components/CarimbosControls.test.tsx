@@ -248,7 +248,8 @@ describe('CarimbosControls', () => {
     expect(achados).toContain('Pinheiro com neve')
     expect(achados).not.toContain('Tufo de capim')
     act(() => botaoDeNome('Limpar busca').click())
-    expect(radios('Objeto')).toHaveLength(FAMILIAS_VISTAS_DE_CIMA.length)
+    // Só os azulejos: com uma família escolhida, a tira de versões dela também mora na grade.
+    expect(palco.querySelectorAll('.lb-carimbos__opcao')).toHaveLength(FAMILIAS_VISTAS_DE_CIMA.length)
   })
 
   it('a borracha não mostra objeto, tamanho nem densidade; a largura vira a da borracha', () => {

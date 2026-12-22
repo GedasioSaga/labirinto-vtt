@@ -38,7 +38,7 @@ export interface FamiliaVistaDeCima {
   readonly pecas: Readonly<Record<string, PecaVistaDeCima>>
 }
 
-export type GrupoVistoDeCima = 'copas' | 'moitas' | 'capim' | 'folhas' | 'trepadeiras' | 'pedras' | 'chao'
+export type GrupoVistoDeCima = 'copas' | 'moitas' | 'capim' | 'folhas' | 'trepadeiras' | 'pedras' | 'chao' | 'achados'
 
 /** Os grupos do painel, na ordem em que aparecem. */
 export const GRUPOS_VISTOS_DE_CIMA: ReadonlyArray<{ readonly id: GrupoVistoDeCima; readonly nome: string }> = [
@@ -49,6 +49,7 @@ export const GRUPOS_VISTOS_DE_CIMA: ReadonlyArray<{ readonly id: GrupoVistoDeCim
   { id: 'trepadeiras', nome: 'Hera, musgo e raiz' },
   { id: 'pedras', nome: 'Pedras e rochas' },
   { id: 'chao', nome: 'Chão gasto e entulho' },
+  { id: 'achados', nome: 'Ossos, moedas e papéis' },
 ]
 
 /** A peça que vira linha no Traço: uma emenda na outra e segue o rumo da mão. */
@@ -632,8 +633,43 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Ossos soltos',
+    grupo: 'achados',
+    busca: 'esqueleto osso morto resto costela cranio rastro trilha cemiterio toca caverna masmorra bicho',
+    pecas: {
+      'osso-avulso': { nome: 'Osso solto', casas: 0.65, altura: 0, sombra: 'nenhuma' },
+      'osso-avulso-em-x': { nome: 'Dois ossos cruzados', casas: 0.7, altura: 0, sombra: 'nenhuma' },
+      'osso-avulso-trio': { nome: 'Três ossos soltos', casas: 0.8, altura: 0, sombra: 'nenhuma' },
+      'osso-avulso-punhado': { nome: 'Punhado de ossos', casas: 0.8, altura: 0, sombra: 'nenhuma' },
+      'osso-avulso-costela': { nome: 'Costela solta', casas: 0.65, altura: 0, sombra: 'nenhuma' },
+      'osso-avulso-enterrado': { nome: 'Osso meio enterrado', casas: 0.9, altura: 0, sombra: 'nenhuma' },
+    },
+  },
+  {
+    nome: 'Caveiras',
+    grupo: 'achados',
+    busca: 'cranio esqueleto osso morto cemiterio necromante ritual masmorra pirata',
+    pecas: {
+      'caveira-solta': { nome: 'Caveira de cocuruto', casas: 0.5, altura: 0.1, sombra: 'deitada' },
+      'caveira-solta-de-lado': { nome: 'Caveira de lado', casas: 0.5, altura: 0.1, sombra: 'deitada' },
+      'caveira-solta-tombada': { nome: 'Caveira tombada', casas: 0.5, altura: 0.1, sombra: 'deitada' },
+      'caveira-solta-duas': { nome: 'Duas caveiras', casas: 0.75, altura: 0.1, sombra: 'deitada' },
+    },
+  },
+  {
+    nome: 'Moedas soltas',
+    grupo: 'achados',
+    busca: 'dinheiro ouro prata tesouro rastro trilha mercado ladrao saque masmorra',
+    pecas: {
+      'moedas-soltas': { nome: 'Moedas soltas', casas: 1.3, altura: 0, sombra: 'nenhuma' },
+      'moedas-soltas-punhado': { nome: 'Punhado de moedas', casas: 0.8, altura: 0, sombra: 'nenhuma' },
+      'moedas-soltas-rastro': { nome: 'Rastro de moedas', casas: 1.3, altura: 0, sombra: 'nenhuma' },
+      'moedas-soltas-gemas': { nome: 'Moedas e pedras preciosas', casas: 1, altura: 0, sombra: 'nenhuma' },
+    },
+  },
+  {
     nome: 'Papéis soltos',
-    grupo: 'chao',
+    grupo: 'achados',
     busca: 'papel folha carta documento bilhete pagina nota escritorio biblioteca arquivo escola lixo amassado molhado',
     pecas: {
       'papeis-soltos': { nome: 'Papéis soltos', casas: 1, altura: 0, sombra: 'nenhuma' },
@@ -647,7 +683,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
   },
   {
     nome: 'Livros caídos',
-    grupo: 'chao',
+    grupo: 'achados',
     busca: 'livro tomo grimorio pagina estante biblioteca escritorio estudo leitura',
     pecas: {
       'livro-caido': { nome: 'Livros caídos', casas: 0.9, altura: 0.05, sombra: 'deitada' },

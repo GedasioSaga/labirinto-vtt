@@ -9,6 +9,7 @@ import * as arvoreNuaDeCima from './arvoreNuaDeCima'
 import * as capimDaMargem from './capimDaMargem'
 import * as capimEmEstrela from './capimEmEstrela'
 import * as capimSeco from './capimSeco'
+import * as caveiraSolta from './caveiraSolta'
 import * as copaAberta from './copaAberta'
 import * as copaAbertaNevada from './copaAbertaNevada'
 import * as copaAbertaOutono from './copaAbertaOutono'
@@ -34,10 +35,12 @@ import * as lascasDeMadeira from './lascasDeMadeira'
 import * as lequeDeCapim from './lequeDeCapim'
 import * as livroCaido from './livroCaido'
 import * as manchaDeUmidade from './manchaDeUmidade'
+import * as moedasSoltas from './moedasSoltas'
 import * as moitaDensa from './moitaDensa'
 import * as moitaEmRoseta from './moitaEmRoseta'
 import * as moitaPontuda from './moitaPontuda'
 import * as nuvemDeFolhinhas from './nuvemDeFolhinhas'
+import * as ossoAvulso from './ossoAvulso'
 import * as palmeiraDeCima from './palmeiraDeCima'
 import * as papeisSoltos from './papeisSoltos'
 import * as pedraDeMargem from './pedraDeMargem'
@@ -118,6 +121,9 @@ const ARQUIVOS: ReadonlyArray<Readonly<Record<string, unknown>>> = [
   romboNoPiso,
   tabuasSoltas,
   lascasDeMadeira,
+  ossoAvulso,
+  caveiraSolta,
+  moedasSoltas,
   papeisSoltos,
   livroCaido,
   manchaDeUmidade,

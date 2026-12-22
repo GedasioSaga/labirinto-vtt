@@ -11,6 +11,8 @@ import { FAMILIAS_VISTAS_DE_CIMA, GRUPOS_VISTOS_DE_CIMA } from './tabela'
 
 /** Poucos texels bastam para ver se o desenho passou da beira, e são 8 desenhos de cada peça. */
 const LADO_DO_TESTE = 40
+/** Nesse tamanho a ponta de um capim que para rente à beira respinga um nada nela (medido: até 9 de 255); corte de verdade passa de 100. */
+const RESPINGO_NA_BEIRA = 16
 const PRAZO_DOS_DESENHOS_MS = 60_000
 
 function ateOFim<T>(passos: Generator<void, T, void>): T {
@@ -65,7 +67,7 @@ describe('peças vistas de cima', () => {
     for (const [id, peca] of PINTADOS) {
       for (let variante = 0; variante < 8; variante += 1) {
         const { naBeira, dentro } = lerOpacidade(ateOFim(pintarNoQuadro(peca, variante, LADO_DO_TESTE)), LADO_DO_TESTE)
-        if (naBeira > 0 || dentro === 0) errados.push(`${id} ${variante}: beira ${naBeira}, dentro ${dentro}`)
+        if (naBeira > RESPINGO_NA_BEIRA || dentro === 0) errados.push(`${id} ${variante}: beira ${naBeira}, dentro ${dentro}`)
       }
     }
     expect(errados).toEqual([])
