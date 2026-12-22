@@ -5,13 +5,14 @@
  */
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
-import type { AberturaParaBaixo, MapData, Region, SceneFloor, Token } from '../types/map'
+import type { AberturaParaBaixo, MapData, Region, SceneFloor, Token, Wall } from '../types/map'
 import { createHostSession, type HostResult, type HostScene, type HostWorld } from './hostSession'
 import type { PedidoDoRetrato } from './vistaDoPredioNoHost'
 
 const CODE = 'VIS001'
 const TORRE = 'Torre do Pico'
-const ficha = (id: string, name: string, x: number, y: number): Token => ({ id, characterId: null, name, x, y, size: 1, image: null })
+const ficha = (id: string, name: string, x: number, y: number, extra: Partial<Token> = {}): Token => ({ id, characterId: null, name, x, y, size: 1, image: null, ...extra })
+const quadro = (x0: number, y0: number, x1: number, y1: number) => [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }]
 const ADEGA: Region = { id: 'r-adega', tag: 'sala', fillColor: '#553322', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: 'Adega Secreta' }, points: [{ x: 250, y: 50 }, { x: 600, y: 50 }, { x: 600, y: 350 }, { x: 250, y: 350 }] }
 const abertura = (mostrar: AberturaParaBaixo['mostrar']): AberturaParaBaixo => ({
   id: 'ab', tipo: 'sacada', fundo: 'andar', mostrar, deOnde: 'beira', altura: 'media', cenaDeBaixo: 's-n07',
@@ -63,5 +64,39 @@ describe('a vista do jogador não entrega o segredo', () => {
     expect(pedidos.flatMap((p) => p.pedacos.map((x) => x.rotulo))).not.toContain('N07')
     // Nada mudou: a vista não sai de novo (a imagem não viaja a cada passo).
     expect(paraBia(s.broadcast(mundo('aoVivo'))).some((m) => m.type === 'vista.predio')).toBe(false)
+  })
+
+  /** O que a Bia recebe pela abertura "Ao vivo", com o N07 acrescido de `extra`. */
+  function pelaAbertura(extra: Partial<MapData>) {
+    const base = mundo('aoVivo')
+    const [n07, n06] = base.background
+    const comExtra: HostWorld = { ...base, background: [{ ...n07, map: { ...n07.map, ...extra } }, n06] }
+    const s = createHostSession({ code: CODE, visionRadius: 700, now: () => 0, randomId: () => 'id' })
+    const welcome = s.handleMessage('c-bia', { type: 'join', code: CODE, name: 'Bia' }, comExtra).outbound[0]?.msg
+    if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
+    s.assignToken(welcome.playerId, 'bia')
+    const vista = paraBia(s.broadcast(comExtra)).find((m) => m.type === 'vista.predio')
+    if (vista?.type !== 'vista.predio') throw new Error('a Bia deveria receber a vista')
+    return vista.baixo?.[0]
+  }
+
+  it('ao vivo, quem está na sala secreta, na zona oculta ou noutro piso não aparece, nem a sala de dentro da zona', () => {
+    const sala = (id: string, points: Region['points'], extra: Partial<Region> = {}): Region => ({ ...ADEGA, id, room: { shape: 'rect', name: id }, points, ...extra })
+    const parede = (id: string, x1: number, y1: number, x2: number, y2: number, regionId: string): Wall => ({ id, x1, y1, x2, y2, blocksLight: true, blocksMove: true, door: null, regionId })
+    const baixo = pelaAbertura({
+      regions: [ADEGA, sala('r-cripta', quadro(380, 120, 440, 180), { secret: true }), sala('r-toca', quadro(385, 205, 435, 255))],
+      walls: [parede('p-cripta', 380, 120, 440, 120, 'r-cripta'), parede('p-toca', 385, 205, 435, 205, 'r-toca')],
+      concealZones: [{ id: 'z', name: 'Emboscada', points: quadro(380, 200, 440, 260), revealed: false }],
+      tokens: [ficha('guarda', 'Guarda', 350, 200), ficha('n1', 'Zeca', 410, 150), ficha('n2', 'Beto', 410, 230), ficha('n3', 'Caio', 470, 200, { piso: 1 })],
+    })
+    expect(baixo?.fichas?.map((f) => f.letra)).toEqual(['G'])
+    // Só o chão da Adega: nem a sala da zona, nem parede que desenhe a cripta ou a toca.
+    expect(baixo?.salas).toHaveLength(1)
+    expect(baixo?.paredes).toBeUndefined()
+  })
+
+  it('a letra do disco sai do nome que a jogadora recebe, não do nome de trabalho', () => {
+    const baixo = pelaAbertura({ tokens: [ficha('n', 'Vampiro', 420, 200, { publicName: 'Mendigo' })] })
+    expect(baixo?.fichas?.map((f) => f.letra)).toEqual(['M'])
   })
 })

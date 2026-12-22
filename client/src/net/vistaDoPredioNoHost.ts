@@ -7,13 +7,17 @@
  *   nada; a imagem é montada pelo mestre (`HostSessionOptions.comporRetrato`) só com os pedaços conhecidos.
  * - Lado de fora: a paisagem e o efeito da altura (`regras/vistaDoPredio.ts`).
  * - Olhar para baixo: cada abertura que ela enxerga; o andar de baixo já levado para a tela dela, só o que cai na
- *   abertura, e as fichas só no "Ao vivo". Ver de cima não conta como visitar: nada aqui cria memória.
+ *   abertura, e as fichas só no "Ao vivo". Ver de cima não conta como visitar: nada aqui cria memória. O andar passa
+ *   antes pelo corte do recorte (`lib/nevoa/andarVistoDeCima.ts`): sala secreta, zona oculta, camada e piso.
  */
-import type { AberturaParaBaixo, MapData, PedidoDoRetrato, RegionPoint, Token } from '../types/map'
-import type { PlayerMapView } from '../lib/fogFilter'
+import type { AberturaParaBaixo, MapData, PedidoDoRetrato, RegionPoint } from '../types/map'
+import { allPlayerTokens, type PlayerMapView } from '../lib/fogFilter'
+import { andarVistoDeCima } from '../lib/nevoa/andarVistoDeCima'
+import { tokenAsSeenByPlayer } from '../lib/tokenPublicName'
 import { COR_DA_SALA_DE_BAIXO, corBoa, letraECorDaFicha } from '../lib/vista/coresDaVista'
 import { andaresDoPredio, andaresNaImagem, comporRetrato, efeitoDeFora, ordemDosAndares, retratoQueVale } from '../regras/vistaDoPredio'
 import { alcancaAbertura, amostrasDaAbertura, areaVistaDeCima, caixaDe, deBaixoParaCima, dentroDoPoligono, focoDoOlho, olhoPermitido, paredesAMostra, quemApareceDeCima, salasAMostra, TAMANHO_DE_BAIXO } from '../regras/olharParaBaixo'
+import type { PlayerMemory } from './memoriaNoHost'
 import type { BaixoNoFio, ForaNoFio, RetratoNoFio, VistaDoPredioHostMessage } from './protocoloDaVista'
 import { allScenes, type HostScene, type HostWorld } from './sessao/mundoDaSessao'
 
@@ -26,13 +30,15 @@ export type ComporRetrato = (pedido: PedidoDoRetrato) => string | null
 export interface ContextoDaVistaNoHost {
   /** Por jogador, a chave do que saiu da última vez. Registrado como `'conexao'`: a conexão nova recebe de novo. */
   enviadas: Map<string, string>
-  existingMemory: (playerId: string, map: MapData, piso: number) => unknown
+  existingMemory: (playerId: string, map: MapData, piso: number) => Pick<PlayerMemory, 'secretRooms'> | undefined
   ownership: Record<string, string[]>
+  /** "Revelar para…": por zona, a quem o mestre a abriu. Ausente = a zona ativa esconde de todos. */
+  secretReveals?: ReadonlyMap<string, ReadonlySet<string>>
   comporRetrato?: ComporRetrato
 }
 
 export function criarVistaDoPredioNoHost(ctx: ContextoDaVistaNoHost) {
-  const { enviadas, existingMemory, ownership, comporRetrato: compor } = ctx
+  const { enviadas, existingMemory, ownership, secretReveals, comporRetrato: compor } = ctx
 
   /** O pedido do retrato da jogadora (só os andares que ela conhece levam faixa), ou `null`. */
   function pedidoDoRetrato(playerId: string, scene: HostScene, world: HostWorld): PedidoDoRetrato | null {
@@ -61,9 +67,14 @@ export function criarVistaDoPredioNoHost(ctx: ContextoDaVistaNoHost) {
   }
 
   /** O andar de baixo pela abertura, como ela vê agora, já na tela de cima. */
-  function baixoDe(abertura: AberturaParaBaixo, olho: RegionPoint | null, deBaixo: MapData | undefined, casa: number): BaixoNoFio {
+  function baixoDe(playerId: string, abertura: AberturaParaBaixo, olho: RegionPoint | null, andar: MapData | undefined, casa: number): BaixoNoFio {
     const base: BaixoNoFio = { pontos: abertura.pontos, fundo: abertura.fundo, altura: abertura.altura, alcanca: olho !== null }
-    if (olho === null || abertura.fundo !== 'andar' || deBaixo === undefined) return base
+    if (olho === null || abertura.fundo !== 'andar' || andar === undefined) return base
+    const deBaixo = andarVistoDeCima(andar, {
+      fichasDeJogador: allPlayerTokens(ownership),
+      zonaReveladaAEla: (zoneId) => secretReveals?.get(zoneId)?.has(playerId) === true,
+      salasDescobertas: existingMemory(playerId, andar, 0)?.secretRooms,
+    })
     const area = areaVistaDeCima(abertura, olho, casa)
     const c = caixaDe(area)
     const f = focoDoOlho(abertura, olhoPermitido(abertura, olho, casa))
@@ -83,10 +94,10 @@ export function criarVistaDoPredioNoHost(ctx: ContextoDaVistaNoHost) {
         const b = levar({ x: w.x2, y: w.y2 })
         return [a.x, a.y, b.x, b.y]
       })
-    const visiveis = deBaixo.tokens.filter((t: Token) => t.hidden !== true && t.secret !== true)
-    const fichas = quemApareceDeCima(abertura, olho, visiveis.map((t) => ({ x: t.x - (abertura.prumo?.x ?? 0), y: t.y - (abertura.prumo?.y ?? 0), t })), casa).map(({ t }) => {
+    const fichas = quemApareceDeCima(abertura, olho, deBaixo.tokens.map((t) => ({ x: t.x - (abertura.prumo?.x ?? 0), y: t.y - (abertura.prumo?.y ?? 0), t })), casa).map(({ t }) => {
       const p = levar({ x: t.x, y: t.y })
-      const { letra, cor } = letraECorDaFicha(t)
+      // A letra sai do nome que os jogadores recebem: a do nome de trabalho entregaria o disfarce.
+      const { letra, cor } = letraECorDaFicha(tokenAsSeenByPlayer(t, false))
       return { x: p.x, y: p.y, r: ((t.size ?? 1) * casa * TAMANHO_DE_BAIXO[abertura.altura]) / 2, cor, letra }
     })
     return { ...base, ...(salas.length > 0 ? { salas } : {}), ...(paredes.length > 0 ? { paredes } : {}), ...(fichas.length > 0 ? { fichas } : {}) }
@@ -102,7 +113,7 @@ export function criarVistaDoPredioNoHost(ctx: ContextoDaVistaNoHost) {
     for (const a of aberturas) {
       if (!amostrasDaAbertura(a).some(enxerga)) continue
       const deBaixo = a.cenaDeBaixo === undefined ? undefined : allScenes(world).find((s) => s.sceneId === a.cenaDeBaixo)?.map
-      lista.push(baixoDe(a, alcancaAbertura(a, olhos, enxerga, casa), deBaixo, casa))
+      lista.push(baixoDe(playerId, a, alcancaAbertura(a, olhos, enxerga, casa), deBaixo, casa))
     }
     return lista
   }

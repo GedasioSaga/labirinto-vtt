@@ -7,9 +7,10 @@
  * cima e as fichas dele ficam como estão. Um canvas sobre o mapa do editor, que lê a câmera publicada
  * (`data-camera`), no molde do `PalcoDoCanhao`. Só desenha: nada aqui vai à rede.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { cameraDoCanvas } from '../../lib/canhao/cameraDoMapa'
+import { andarVistoDeCima } from '../../lib/nevoa/andarVistoDeCima'
 import { COR_DA_SALA_DE_BAIXO, corBoa, FUNDO_DO_ANDAR_DE_BAIXO, PAREDE_CLARA_DE_BAIXO, TINTA_AZUL_DE_BAIXO } from '../../lib/vista/coresDaVista'
 import { areaQueDaParaVer, caixaDe, contornoVerdadeiro, paredesAMostra, salasAMostra } from '../../regras/olharParaBaixo'
 import type { AberturaParaBaixo, MapData, RegionPoint } from '../../types/map'
@@ -32,6 +33,8 @@ export interface CenaDeBaixo {
   sceneId: string
   map: MapData
 }
+/** A planta do andar de baixo já sem o que os jogadores não veem (`lib/nevoa/andarVistoDeCima.ts`). */
+type PlantaDeBaixo = Pick<MapData, 'regions' | 'walls'>
 /** As telas de rascunho da mancha da área (a máscara, a máscara gasta e a tinta). */
 interface Rascunhos {
   mascara: HTMLCanvasElement
@@ -125,7 +128,7 @@ function pintarArea(c: CanvasRenderingContext2D, pedacos: readonly (readonly Reg
 }
 
 /** O andar de baixo dentro da abertura, com a área por cima; devolve a assinatura da área (px de lá) para a prova. */
-function desenharAndarDeBaixo(c: CanvasRenderingContext2D, tela: ParaTela, a: AberturaParaBaixo, deBaixo: MapData, casa: number, r: Rascunhos): string {
+function desenharAndarDeBaixo(c: CanvasRenderingContext2D, tela: ParaTela, a: AberturaParaBaixo, deBaixo: PlantaDeBaixo, casa: number, r: Rascunhos): string {
   const caixa = caixaDe(a.pontos)
   const contorno = contornoVerdadeiro(a, casa)
   const cb = caixaDe(contorno)
@@ -142,7 +145,7 @@ function desenharAndarDeBaixo(c: CanvasRenderingContext2D, tela: ParaTela, a: Ab
   // O andar de baixo com as cores do desenho dela (`lib/vista/coresDaVista.ts`): o fundo, as salas, as paredes e a tinta.
   c.fillStyle = FUNDO_DO_ANDAR_DE_BAIXO
   c.fillRect(t0.x, t0.y, t1.x - t0.x, t1.y - t0.y)
-  // Só a planta à mostra, como no fio dela: sala secreta ou escondida e parede secreta ficam de fora.
+  // Só a planta à mostra, como no fio dela: sala secreta ou escondida e o que mora na zona oculta ficam de fora.
   for (const sala of salasAMostra(deBaixo.regions)) {
     caminho(c, sala.points, mini)
     c.fillStyle = corBoa(sala.fillColor, COR_DA_SALA_DE_BAIXO)
@@ -175,11 +178,11 @@ function desenharAndarDeBaixo(c: CanvasRenderingContext2D, tela: ParaTela, a: Ab
   return `${area.length}:${[tudo.x0, tudo.y0, tudo.x1, tudo.y1].map(Math.round).join(',')}`
 }
 
-function desenharContornos(c: CanvasRenderingContext2D, cam: Cam, aberturas: readonly AberturaParaBaixo[], casa: number, cenas: readonly CenaDeBaixo[], r: Rascunhos): string[] {
+function desenharContornos(c: CanvasRenderingContext2D, cam: Cam, aberturas: readonly AberturaParaBaixo[], casa: number, andares: ReadonlyMap<string, PlantaDeBaixo>, r: Rascunhos): string[] {
   const tela: ParaTela = (p) => ({ x: p.x * cam.escala + cam.x, y: p.y * cam.escala + cam.y })
   const formas: string[] = []
   for (const a of aberturas) {
-    const deBaixo = a.fundo === 'andar' ? cenas.find((s) => s.sceneId === a.cenaDeBaixo)?.map : undefined
+    const deBaixo = a.fundo === 'andar' && a.cenaDeBaixo !== undefined ? andares.get(a.cenaDeBaixo) : undefined
     formas.push(deBaixo === undefined ? '' : desenharAndarDeBaixo(c, tela, a, deBaixo, casa, r))
     // A linha laranja do encaixe: a beira da abertura no mapa de cima.
     caminho(c, a.pontos, tela)
@@ -196,6 +199,11 @@ function desenharContornos(c: CanvasRenderingContext2D, cam: Cam, aberturas: rea
 export function ContornoDaAberturaNoMapa({ aberturas, casa, cenas }: { aberturas: readonly AberturaParaBaixo[]; casa: number; cenas: readonly CenaDeBaixo[] }) {
   const [alvo, setAlvo] = useState<HTMLCanvasElement | null>(null)
   const palcoRef = useRef<HTMLCanvasElement>(null)
+  // Só os andares que alguma abertura mostra, cortados uma vez por mudança: o desenho corre a cada passo da câmera.
+  const andares = useMemo(() => {
+    const usados = new Set(aberturas.map((a) => a.cenaDeBaixo))
+    return new Map(cenas.filter((s) => usados.has(s.sceneId)).map((s): [string, PlantaDeBaixo] => [s.sceneId, andarVistoDeCima(s.map)]))
+  }, [aberturas, cenas])
 
   useEffect(() => {
     let quadro = 0
@@ -237,11 +245,11 @@ export function ContornoDaAberturaNoMapa({ aberturas, casa, cenas }: { aberturas
       palco.style.height = `${h}px`
       c.setTransform(dpr, 0, 0, dpr, 0, 0)
       c.clearRect(0, 0, w, h)
-      palco.dataset.formas = desenharContornos(c, cam, aberturas, casa, cenas, rascunhos).join('|')
+      palco.dataset.formas = desenharContornos(c, cam, aberturas, casa, andares, rascunhos).join('|')
     }
     desenhar()
     return () => cancelAnimationFrame(quadro)
-  }, [alvo, aberturas, casa, cenas])
+  }, [alvo, aberturas, casa, andares])
 
   if (alvo === null || alvo.parentElement === null || aberturas.length === 0) return null
   return createPortal(<canvas ref={palcoRef} className="lb-vista-contorno" aria-hidden="true" />, alvo.parentElement)
