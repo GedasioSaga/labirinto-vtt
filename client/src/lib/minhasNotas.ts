@@ -103,6 +103,25 @@ export function readPersonalNoteList(value: unknown): PersonalNote[] {
   return notes
 }
 
+/** O que a tela sabe do caderno do mestre, por id: as notas que ele tinha na última vez que falou, e todas as que já passaram por ela. */
+export interface NotasConhecidas {
+  tinhaOMestre: ReadonlySet<string>
+  jaVistas: ReadonlySet<string>
+}
+
+/**
+ * A lista do mestre chegou com a da tela ainda por entregar: vale a da tela, com o texto dela. Menos a nota que o mestre
+ * tinha e tirou (o "Desfazer" a devolveu à dona), mais a que esta tela nunca viu. A que ele ainda tem e a tela já não,
+ * foi apagada aqui: não volta.
+ */
+export function juntarNotas(daTela: readonly PersonalNote[], doMestre: readonly PersonalNote[], { tinhaOMestre, jaVistas }: NotasConhecidas): PersonalNote[] {
+  const noMestre = new Set(doMestre.map((note) => note.id))
+  const naTela = new Set(daTela.map((note) => note.id))
+  const novas = doMestre.filter((note) => !naTela.has(note.id) && !jaVistas.has(note.id))
+  const ficam = daTela.filter((note) => noMestre.has(note.id) || !tinhaOMestre.has(note.id))
+  return [...novas, ...ficam].slice(-MY_NOTES_MAX)
+}
+
 /**
  * A tela manda no máximo uma lista a cada intervalo destes — o dobro do do
  * host, para o atraso da rede não fazer duas listas seguidas caírem dentro da

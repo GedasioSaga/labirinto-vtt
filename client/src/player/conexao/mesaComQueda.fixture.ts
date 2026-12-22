@@ -7,6 +7,7 @@ import { createHostSession, type HostResult, type HostWorld } from '../../net/ho
 import { createPlayerConnection, reconnectDelayMs, type PlayerConnection, type SocketLike, type StorageLike } from '../playerConnection'
 
 const CODE = 'AB12CD'
+const PASSO_DO_FIO_MS = 10
 
 class SocketDaMesa implements SocketLike {
   readyState = 0
@@ -15,6 +16,8 @@ class SocketDaMesa implements SocketLike {
   onmessage: ((event: MessageEvent) => void) | null = null
   onclose: ((event: CloseEvent) => void) | null = null
   onerror: ((event: Event) => void) | null = null
+  /** Quando o fio fica livre para a mensagem seguinte (`fio.msPorMensagem`). */
+  livreEm = 0
   constructor(readonly id: string) {}
   send(data: string): void {
     this.saida.push(data)
@@ -34,6 +37,8 @@ export interface PaginaDaMesa {
   estado(): ReturnType<PlayerConnection['getState']>
   /** A rede piscou e a página viu. `mestreViu: false` = para o mestre a conexão ainda está de pé, e o que ele manda se perde. */
   cai(opcoes?: { mestreViu: boolean }): void
+  /** O Wi-Fi some sem avisar: nada mais chega de um lado nem do outro, e o socket da página segue "aberto". O mestre já a deu como caída. */
+  emudece(): void
   /** A volta sozinha, no tempo da primeira tentativa, com o mestre difundindo como a ponte faz. */
   volta(): void
 }
@@ -44,12 +49,23 @@ export function mesaComQueda(mundo: HostWorld, quem: Readonly<Record<string, str
   const s = createHostSession({ code: CODE, visionRadius: 700, now: () => Date.now(), randomId: () => `id-${(ids += 1)}`, ...extra })
   const sockets = new Map<string, SocketDaMesa>()
   const resultados: HostResult[] = []
+  /** Quanto cada mensagem do mestre demora no fio dela, uma atrás da outra. 0 = chega na hora. */
+  const fio = { msPorMensagem: 0 }
 
   const entrega = (r: HostResult): void => {
     resultados.push(r)
     for (const { clientId, msg } of r.outbound) {
       const socket = sockets.get(clientId)
-      if (socket?.readyState === 1) socket.onmessage?.(new MessageEvent('message', { data: JSON.stringify(msg) }))
+      if (socket?.readyState !== 1) continue
+      const chega = (): void => {
+        if (socket.readyState === 1 && sockets.has(clientId)) socket.onmessage?.(new MessageEvent('message', { data: JSON.stringify(msg) }))
+      }
+      if (fio.msPorMensagem === 0) {
+        chega()
+        continue
+      }
+      socket.livreEm = Math.max(socket.livreEm, Date.now()) + fio.msPorMensagem
+      setTimeout(chega, socket.livreEm - Date.now())
     }
   }
   /** O que as páginas mandaram chega ao mestre, e a resposta volta, até todas se calarem. */
@@ -101,6 +117,11 @@ export function mesaComQueda(mundo: HostWorld, quem: Readonly<Record<string, str
         socket.onclose?.(new CloseEvent('close'))
         escoa()
       },
+      emudece() {
+        const socket = atual()
+        sockets.delete(socket.id)
+        entrega(s.disconnect(socket.id))
+      },
       volta() {
         vi.advanceTimersByTime(reconnectDelayMs(1))
         abre()
@@ -134,6 +155,14 @@ export function mesaComQueda(mundo: HostWorld, quem: Readonly<Record<string, str
     entrega,
     escoa,
     resultados,
+    fio,
+    /** O tempo passa com o fio andando: o que cada lado manda chega ao outro no caminho. */
+    passa(ms: number): void {
+      for (let falta = ms; falta > 0; falta -= PASSO_DO_FIO_MS) {
+        vi.advanceTimersByTime(Math.min(PASSO_DO_FIO_MS, falta))
+        escoa()
+      }
+    },
     idDe(nome: string): string {
       const id = pagina(nome).estado().playerId
       if (id === undefined) throw new Error(`${nome} sem playerId`)

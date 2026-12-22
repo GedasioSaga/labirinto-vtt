@@ -2,6 +2,8 @@
 import type { RegionPoint } from '../../types/map'
 import type { MochilaPlayerMessage } from '../../net/protocoloDaMochila'
 import type { TrocaPlayerMessage } from '../../net/protocoloDaTroca'
+import { isRecord } from '../../lib/fio/validar'
+import { lerNumeroDoPing } from '../../net/protocoloDoPing'
 import { LASER_SEND_INTERVAL_MS, LASER_TRAIL_MS, pruneRemoteLasers, type LaserTrail, type RemoteLaser } from '../../lib/laser'
 import {
   type PlayerMessage,
@@ -13,7 +15,8 @@ import {
   type CutsceneProntaMessage,
   type CutsceneVideoDoJogador,
 } from '../../net/protocol'
-import { MY_NOTES_SEND_INTERVAL_MS } from '../../lib/minhasNotas'
+import { juntarNotas, MY_NOTES_SEND_INTERVAL_MS, type PersonalNote } from '../../lib/minhasNotas'
+import type { TokenAction } from '../../lib/tokenActions'
 import { tokenCardName, type TokenActionNotice } from '../tokenCard'
 import type { FimDaEspera } from '../../lib/encontroMarcado'
 import type { OwnWait } from './avisos'
@@ -26,8 +29,11 @@ export interface ContextoDasNotasAcoesELaser {
   nextNoticeId: number
   lockTimer: ReturnType<typeof setTimeout> | null
   markTimer: ReturnType<typeof setTimeout> | null
+  readonly numeroDoPing: number
   myNotesDirty: boolean
   myNotesSentAt: number
+  notasNoAr: { lista: readonly PersonalNote[]; ping: number } | null
+  notasDaEntradaPorLer: boolean
   pendingActionReqId: string | null
   ownLaserBuffer: RegionPoint[]
   ownLaserTimer: ReturnType<typeof setTimeout> | null
@@ -48,6 +54,9 @@ export function criarNotasAcoesELaser(ctx: ContextoDasNotasAcoesELaser) {
   }
 
   let myNotesTimer: ReturnType<typeof setTimeout> | null = null
+  /** Os ids das notas que o mestre tinha na última vez que falou, e os de todas as que já passaram por esta tela (`juntarNotas`). */
+  let tinhaOMestre: ReadonlySet<string> = new Set<string>()
+  const jaVistas = new Set<string>()
 
   /** Agenda o envio: nunca antes do intervalo desde o último, nem antes de `atLeastMs`. */
   function scheduleMyNotes(atLeastMs: number): void {
@@ -59,6 +68,10 @@ export function criarNotasAcoesELaser(ctx: ContextoDasNotasAcoesELaser) {
   function forgetMyNotes(): void {
     clearMyNotesTimer()
     ctx.myNotesDirty = false
+    ctx.notasNoAr = null
+    ctx.notasDaEntradaPorLer = false
+    tinhaOMestre = new Set<string>()
+    jaVistas.clear()
     ctx.setState({ myNotes: undefined })
   }
 
@@ -68,46 +81,83 @@ export function criarNotasAcoesELaser(ctx: ContextoDasNotasAcoesELaser) {
     myNotesTimer = null
   }
 
-  /** Manda a lista de AGORA. Socket fechado: fica suja, e a volta (`mynotes.book`) manda de novo. */
+  /** Manda a lista de AGORA. Ela segue suja até o `pong` do ping seguinte; socket fechado, ou a do mestre por chegar: sai na volta (`receberNotasDoMestre`). */
   function sendMyNotes(): void {
     myNotesTimer = null
-    if (!ctx.myNotesDirty) return
-    if (!ctx.send({ type: 'mynotes.set', notes: [...(ctx.state.myNotes ?? [])] })) return
-    ctx.myNotesDirty = false
+    if (!ctx.myNotesDirty || ctx.notasDaEntradaPorLer) return
+    const lista = ctx.state.myNotes ?? []
+    if (!ctx.send({ type: 'mynotes.set', notes: [...lista] })) return
+    ctx.notasNoAr = { lista, ping: ctx.numeroDoPing + 1 }
     ctx.myNotesSentAt = Date.now()
+    for (const note of lista) jaVistas.add(note.id)
+  }
+
+  /** A lista que o mestre guarda. Ela vale inteira, menos quando a tela tem mudança que ele ainda não leu: aí as duas se juntam e a soma vai a ele. */
+  function receberNotasDoMestre(doMestre: PersonalNote[]): void {
+    ctx.notasDaEntradaPorLer = false
+    const lista = ctx.myNotesDirty ? juntarNotas(ctx.state.myNotes ?? [], doMestre, { tinhaOMestre, jaVistas }) : doMestre
+    tinhaOMestre = new Set(doMestre.map((note) => note.id))
+    for (const note of doMestre) jaVistas.add(note.id)
+    if (lista.length > 0 || ctx.state.myNotes !== undefined) ctx.setState({ myNotes: lista })
+    if (ctx.myNotesDirty) scheduleMyNotes(0)
   }
 
   /**
-   * `mynotes.book`: a lista guardada vale — menos quando a tela mudou a dela
-   * fora do ar, e aí é a da tela que vai ao host. `too_soon`: o host não
-   * guardou; a lista de agora vai de novo depois do intervalo.
+   * O `pong`: o mestre leu tudo o que saiu antes daquele ping. Na volta, a entrada já chegou inteira; sem lista no
+   * meio dela, ele não guarda nota nenhuma. E a lista mandada antes do ping está guardada.
+   */
+  function confirmarNotas(ping: number | undefined): void {
+    if (ctx.notasDaEntradaPorLer) receberNotasDoMestre([])
+    const noAr = ctx.notasNoAr
+    if (noAr === null || ping === undefined || ping < noAr.ping) return
+    ctx.notasNoAr = null
+    tinhaOMestre = new Set(noAr.lista.map((note) => note.id))
+    if (noAr.lista === ctx.state.myNotes) ctx.myNotesDirty = false
+  }
+
+  /**
+   * `mynotes.book` e `mynotes.rejected` (`too_soon`: o host não guardou; a lista de agora vai de novo depois do
+   * intervalo), e o `pong` que o `socketEVoltaDeQueda.ts` repassa enquanto há lista por ler ou por confirmar.
    */
   function handleMyNotesMessage(data: unknown): void {
+    if (isRecord(data) && data.type === 'pong') {
+      confirmarNotas(lerNumeroDoPing(data.n))
+      return
+    }
     const msg = parseMyNotesHostMessage(data)
     if (msg === null) return
     if (msg.type === 'mynotes.rejected') {
       ctx.myNotesDirty = true
+      ctx.notasNoAr = null
       scheduleMyNotes(MY_NOTES_SEND_INTERVAL_MS)
       return
     }
-    if (ctx.myNotesDirty) {
-      scheduleMyNotes(0)
-      return
-    }
-    ctx.setState({ myNotes: msg.notes })
+    receberNotasDoMestre(msg.notes)
   }
 
   let tokenActionTimer: ReturnType<typeof setTimeout> | null = null
+  /**
+   * O pedido que saiu da tela ainda sem resposta (a queda o largou). O mestre costuma esquecê-lo com ela; mas, se a página
+   * voltou antes de ele notar, o pedido segue na Caixa dele, e a resposta que ele escrever ainda é para ela.
+   */
+  let acaoForaDaTela: { reqId: string; action: TokenAction; targetName: string } | null = null
 
-  function clearTokenAction(): void {
+  function soltarAcaoDaTela(): void {
     if (tokenActionTimer !== null) clearTimeout(tokenActionTimer)
     tokenActionTimer = null
     ctx.pendingActionReqId = null
   }
 
+  /** A tela larga o pedido. O que ainda esperava o mestre fica anotado. */
+  function clearTokenAction(): void {
+    const daTela = ctx.state.tokenAction
+    if (daTela?.phase === 'waiting' && ctx.pendingActionReqId !== null) acaoForaDaTela = { reqId: ctx.pendingActionReqId, action: daTela.action, targetName: daTela.targetName }
+    soltarAcaoDaTela()
+  }
+
   /**
-   * A volta do pedido de ação. Só a do pedido que ESTÁ esperando: resposta
-   * atrasada de um pedido antigo, ou de outro `reqId`, não mexe na tela.
+   * A volta do pedido de ação. Só a de um pedido ainda sem resposta (o da tela,
+   * ou o `acaoForaDaTela`): a de outro `reqId` não mexe na tela.
    */
   function handleTokenActionMessage(data: unknown): void {
     const msg = parseTokenActionHostMessage(data)
@@ -119,10 +169,25 @@ export function criarNotasAcoesELaser(ctx: ContextoDasNotasAcoesELaser) {
       ctx.setState({ actedOn: { id: ctx.nextNoticeId++, from: msg.from, action: msg.action, tokenName: token === undefined ? 'você' : tokenCardName(token), text: msg.text } })
       return
     }
-    const waiting = ctx.state.tokenAction
-    if (waiting === undefined || waiting.phase !== 'waiting' || msg.reqId !== ctx.pendingActionReqId) return
-    clearTokenAction()
-    const base = { id: ctx.nextNoticeId++, action: waiting.action, targetName: waiting.targetName }
+    const daTela = ctx.state.tokenAction
+    const foraDaTela = acaoForaDaTela?.reqId === msg.reqId ? acaoForaDaTela : null
+    const pedido = daTela?.phase === 'waiting' && msg.reqId === ctx.pendingActionReqId ? daTela : foraDaTela
+    if (pedido === null) return
+    if (msg.type === 'token.action.rejected' && msg.reason === 'pending' && acaoForaDaTela !== null) {
+      // "Já tem um pedido esperando": é o que a queda tirou da tela. Ele volta a ela, com a espera que é verdade.
+      const { reqId, action, targetName } = acaoForaDaTela
+      acaoForaDaTela = null
+      soltarAcaoDaTela()
+      ctx.pendingActionReqId = reqId
+      ctx.setState({ tokenAction: { id: ctx.nextNoticeId++, phase: 'waiting', action, targetName } })
+      return
+    }
+    if (pedido === foraDaTela) {
+      // A resposta do pedido antigo entra no lugar do que a tela mostra; se ele ainda espera, é a vez dele de ficar anotado.
+      acaoForaDaTela = null
+      clearTokenAction()
+    } else soltarAcaoDaTela()
+    const base = { id: ctx.nextNoticeId++, action: pedido.action, targetName: pedido.targetName }
     if (msg.type === 'token.action.answer' && msg.reply !== undefined) {
       // Com o texto do mestre, a resposta se lê no tempo de quem lê: fica até ele fechar (`dismissTokenAction`).
       ctx.setState({ tokenAction: { ...base, phase: msg.accepted ? 'accepted' : 'refused', reply: msg.reply } })

@@ -1,9 +1,10 @@
 /** O socket do jogador: abrir, entrar (`join`), o ping, o silêncio do host, a queda e a volta sozinha, largar e recomeçar. Saiu da closure de `createPlayerConnection`. */
-import { MANUAL_RECONNECT_AFTER_MS, reconnectDelayMs, RECONNECT_ATTEMPT_TIMEOUT_MS, SILENCE_DEAD_AFTER_MS, PRIMEIRA_TELA_PRAZO_MS, NOTAS_SEM_CONFIRMACAO_MS, PING_ATRASADO_MS, WAKE_PROBE_MS, CONNECTION_LOST, PING_INTERVAL_MS, NO_ROUTE } from './prazos'
+import { MANUAL_RECONNECT_AFTER_MS, reconnectDelayMs, RECONNECT_ATTEMPT_TIMEOUT_MS, SILENCE_DEAD_AFTER_MS, PRIMEIRA_TELA_PRAZO_MS, PING_ATRASADO_MS, WAKE_PROBE_MS, CONNECTION_LOST, PING_INTERVAL_MS, NO_ROUTE } from './prazos'
 import type { JoinMessage, PlayerMessage, SomFalhouMessage, CutsceneProntaMessage, CutsceneCarregandoMessage, CutsceneVideoDoJogador } from '../../net/protocol'
 import { readAparelho, readResume } from './memoriaDoAparelho'
 import { tableJoin, type PlayerConnectionOptions, type StorageLike } from './opcoes'
 import { ACEITA_GZIP, criarEntradaEmOrdem } from '../../net/pacoteComprimido'
+import { lerObjetoDoFio } from '../../lib/fio/validar'
 import type { PlayerState } from './estado'
 import type { MochilaPlayerMessage } from '../../net/protocoloDaMochila'
 import type { TrocaPlayerMessage } from '../../net/protocoloDaTroca'
@@ -31,8 +32,11 @@ const NADA_ACESO: Partial<PlayerState> = {
   secretCheck: undefined,
 }
 
+/** O `pong` cabe nisto com folga: mensagem maior é outra coisa, e o mapa não é lido duas vezes. */
+const PONG_MAX_CARACTERES = 64
+
 /** O que criarSocketEVoltaDeQueda usa da conexão do jogador (a closure de `createPlayerConnection`). */
-export interface ContextoDoSocket extends Pick<VariaveisDaConexao, 'attemptTimer' | 'retryTimer' | 'manualTimer' | 'pending' | 'state' | 'socket' | 'wakeProbeTimer' | 'pingTimer' | 'motorLigando' | 'lastHeardAt' | 'watchingSince' | 'ultimoTiqueDoPing' | 'medidaEnviada' | 'loopsVivos' | 'chaveDaMidia' | 'pendingBilhete' | 'pendingPin' | 'received' | 'myNotesDirty' | 'myNotesSentAt'> {
+export interface ContextoDoSocket extends Pick<VariaveisDaConexao, 'attemptTimer' | 'retryTimer' | 'manualTimer' | 'pending' | 'state' | 'socket' | 'wakeProbeTimer' | 'pingTimer' | 'motorLigando' | 'lastHeardAt' | 'watchingSince' | 'ultimoTiqueDoPing' | 'medidaEnviada' | 'loopsVivos' | 'chaveDaMidia' | 'pendingBilhete' | 'pendingPin' | 'received' | 'myNotesDirty' | 'numeroDoPing' | 'notasNoAr' | 'notasDaEntradaPorLer'> {
   readonly clearTravelTimer: ReturnType<typeof criarSegredoPassagemEViagem>['clearTravelTimer']
   readonly setState: (patch: Partial<PlayerState>) => void
   readonly forgetHideWaiting: ReturnType<typeof criarAvisosDoMapa>['forgetHideWaiting']
@@ -51,6 +55,7 @@ export interface ContextoDoSocket extends Pick<VariaveisDaConexao, 'attemptTimer
   readonly handleMessage: (raw: unknown) => void
   readonly stopWalk: () => void
   readonly clearSignalTimers: () => void
+  readonly handleMyNotesMessage: ReturnType<typeof criarNotasAcoesELaser>['handleMyNotesMessage']
   readonly clearLaserTimer: ReturnType<typeof criarNotasAcoesELaser>['clearLaserTimer']
   readonly clearPlayerLasers: ReturnType<typeof criarNotasAcoesELaser>['clearPlayerLasers']
   readonly resetOwnLaser: ReturnType<typeof criarNotasAcoesELaser>['resetOwnLaser']
@@ -165,9 +170,19 @@ export function criarSocketEVoltaDeQueda(ctx: ContextoDoSocket) {
    * O ping diz ao host se a aba está em segundo plano, para ele esperar mais.
    * Com o MOTOR de um minigame ligando (`motorCarregando`), também: a thread
    * vai travar por segundos e nenhum ping sai nesse meio.
+   * MINHAS NOTAS: com lista por confirmar ele vai numerado, e o `pong` com o número prova que o mestre a leu.
    */
   function sendPing(): void {
-    ctx.send(ctx.isHidden() || ctx.motorLigando ? { type: 'ping', away: true } : { type: 'ping' })
+    if (ctx.myNotesDirty) ctx.numeroDoPing += 1
+    ctx.send({ type: 'ping', ...(ctx.isHidden() || ctx.motorLigando ? { away: true } : {}), ...(ctx.myNotesDirty ? { n: ctx.numeroDoPing } : {}) })
+  }
+
+  /** MINHAS NOTAS: o `pong` diz até onde o mestre leu. Só enquanto há lista por ler ou por confirmar. */
+  function repassarPongAsNotas(data: unknown): void {
+    if (!ctx.myNotesDirty && !ctx.notasDaEntradaPorLer) return
+    if (typeof data !== 'string' || data.length > PONG_MAX_CARACTERES) return
+    const msg = lerObjetoDoFio(data)
+    if (msg?.type === 'pong') ctx.handleMyNotesMessage(msg)
   }
 
   /** Quanto silêncio a conexão de agora aguenta: aprende com a demora da primeira tela dela (ver `open`). */
@@ -227,8 +242,6 @@ export function criarSocketEVoltaDeQueda(ctx: ContextoDoSocket) {
   function handleSocketLost(): void {
     // COMPARTILHAR COM O MESTRE: a queda apagou a marca no host; a volta manda a medida de novo.
     ctx.medidaEnviada = null
-    // MINHAS NOTAS: a lista que saiu perto do silêncio volta a ser "por mandar"; senão a guardada no mestre, a de antes, a apagaria da tela na volta.
-    if (ctx.myNotesSentAt >= ctx.lastHeardAt - NOTAS_SEM_CONFIRMACAO_MS) ctx.myNotesDirty = true
     // SONS AO VIVO: na volta o mestre manda os loops de novo, no ponto de agora; o parado durante a queda não volta.
     ctx.loopsVivos.clear()
     // A chave era deste socket: a volta recebe outra.
@@ -317,6 +330,9 @@ export function criarSocketEVoltaDeQueda(ctx: ContextoDoSocket) {
     ctx.pending.clear()
     // A chave é por socket: a do anterior não prova este (o servidor manda outra no primeiro frame).
     ctx.chaveDaMidia = null
+    // MINHAS NOTAS: o `pong` deste socket não confirma a lista que saiu por outro; e quem já esteve na sala espera a do mestre antes de mandar a dela.
+    ctx.notasNoAr = null
+    ctx.notasDaEntradaPorLer = ctx.state.playerId !== undefined
     const current = ctx.createSocket(ctx.url)
     ctx.socket = current
     prazoDoSilencio = SILENCE_DEAD_AFTER_MS
@@ -349,15 +365,16 @@ export function criarSocketEVoltaDeQueda(ctx: ContextoDoSocket) {
       if (ctx.socket !== current) return
       const voltando = ctx.state.reconnecting !== undefined
       ctx.handleMessage(data)
+      repassarPongAsNotas(data)
       if (foiAceita || ctx.socket !== current || !aceita()) return
       foiAceita = true
       prazoDoSilencio = PRIMEIRA_TELA_PRAZO_MS
       if (voltando) limparOQueAcabou()
       if (avisarNoAceite) avisarQueLeRemendos()
       // CUTSCENE EM VÍDEO: a que ficou na tela pode ter acabado enquanto ela estava fora. Contar o andamento pergunta:
-      // o mestre responde "parar" se a exibição não existe mais, e senão o `preparar` dele já vem a caminho.
+      // o mestre responde "parar" se a parou, e senão o `preparar` dela já vem a caminho, com o vídeo que ela tem.
       const cutscene = ctx.state.cutsceneVideo
-      if (cutscene !== undefined) ctx.send({ type: 'cutscene.video.progresso', exibicao: cutscene.exibicao, pct: cutscene.pct })
+      if (cutscene !== undefined) ctx.send({ type: 'cutscene.video.progresso', exibicao: cutscene.exibicao, pct: cutscene.pct, ...(cutscene.falhou === true ? { falhou: true } : {}) })
     })
     current.onmessage = (event) => {
       if (ctx.socket !== current) return

@@ -3,6 +3,7 @@ import type { TransicaoEscolhida } from '../../transicoes/catalogo'
 import type { BaixaDoVideo } from '../baixarVideoDaCutscene'
 import type { ChegadaDoLivro } from '../../net/protocoloDoLivro'
 import type { MedidaCompartilhada } from '../../lib/batalha/ferramentasDoJogador'
+import type { PersonalNote } from '../../lib/minhasNotas'
 import type { PointActionKind } from '../../lib/pointActions'
 import type { FogoParaOJogo } from '../estadoDoFogo'
 import type { AlavancaVivoMessage } from '../../net/protocoloDaAlavanca'
@@ -150,10 +151,19 @@ export interface VariaveisDaConexao {
   waitingPointActions: PointActionKind[]
   lockTimer: ReturnType<typeof setTimeout> | null
   markTimer: ReturnType<typeof setTimeout> | null
-  // MINHAS NOTAS: a lista da tela mudou e o host ainda não a guardou; o relógio do próximo envio.
+  /** O número do último `ping` numerado (`n`): o `pong` que o traz de volta prova que o mestre leu tudo o que saiu antes dele. */
+  numeroDoPing: number
+  // MINHAS NOTAS: a lista da tela mudou e o host ainda não disse que a guardou (o envio não prova: o navegador o aceita com o fio morto).
   myNotesDirty: boolean
-  /** MINHAS NOTAS: quando a lista saiu pela última vez. A queda olha isto: a que saiu com o fio já morto não chegou. */
+  /** MINHAS NOTAS: quando a lista saiu pela última vez, para o intervalo entre dois envios. */
   myNotesSentAt: number
+  /** MINHAS NOTAS: a lista mandada nesta conexão e o número do ping cujo `pong` a confirma; `null` = nada no ar. */
+  notasNoAr: { lista: readonly PersonalNote[]; ping: number } | null
+  /**
+   * MINHAS NOTAS: esta conexão é uma volta, e a lista que o mestre guarda ainda não chegou (ela vem atrás do mapa, que
+   * demora). Até lá nada sai daqui: a do mestre, mais velha, chegaria depois e apagaria a da tela.
+   */
+  notasDaEntradaPorLer: boolean
   /** `reqId` do pedido de ação que espera o mestre; `null` = nenhum. Só a resposta com ele vale. */
   pendingActionReqId: string | null
   /** Pontos do PRÓPRIO laser à espera da janela de envio (mesmo throttle do laser do mestre, `hostBridge`). */
@@ -222,8 +232,11 @@ export function criarVariaveis(options: PlayerConnectionOptions): VariaveisDaCon
     waitingPointActions: [],
     lockTimer: null,
     markTimer: null,
+    numeroDoPing: 0,
     myNotesDirty: false,
     myNotesSentAt: -Infinity,
+    notasNoAr: null,
+    notasDaEntradaPorLer: false,
     pendingActionReqId: null,
     ownLaserBuffer: [],
     ownLaserTimer: null,
