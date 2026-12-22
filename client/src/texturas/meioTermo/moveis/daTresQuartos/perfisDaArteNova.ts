@@ -4,6 +4,9 @@
  * fatiava o fardo e sumia com um saco), e o que já traz a própria luz passa sem mudança (`propria`). Também passam sem
  * mudança a pilha de livros e os papéis, que a beirada cobria, e a boca de caverna e o desabamento, que terminam em pedra
  * miúda e ficavam com um risco de sombra solto embaixo (folha das 26 lida em 22/12/2026).
+ *
+ * As do 2º lote que passam sem mudança são `DE_LUZ_PROPRIA`: o montador lê o quarto de volta (`c.giro`) para a luz, a chama e a face do muro
+ * ficarem certas na tela em qualquer giro, e só o modo derivado manda pintar o quarto na imagem (`giroDaImagem`).
  */
 import type { IdDaArteNova } from '../../../../lib/mobilia/doMovelDaArteNova/ids'
 import { SOMBRA_DO_TAPETE } from '../tapete'
@@ -12,6 +15,7 @@ import { DERIVADO, EM_PE, FORCA_DA_SOMBRA_DAS_PILHAS, type PerfilDoTresQuartos }
 const DE_MESA: PerfilDoTresQuartos = { modo: 'derivado', espessura: 0 }
 const DE_MONTE: PerfilDoTresQuartos = { modo: 'em-pe', forcaDaSombraDeBaixo: FORCA_DA_SOMBRA_DAS_PILHAS }
 const COMO_ESTA: PerfilDoTresQuartos = { modo: 'em-pe', propria: true }
+const DE_LUZ_PROPRIA: PerfilDoTresQuartos = { modo: 'derivado', propria: true }
 const DE_TAPETE: PerfilDoTresQuartos = { modo: 'derivado', alturaSolta: SOMBRA_DO_TAPETE.z }
 
 export const PERFIS_DA_ARTE_NOVA = {
@@ -25,7 +29,7 @@ export const PERFIS_DA_ARTE_NOVA = {
   tapeteRedondo: DE_TAPETE,
   tapeteLiso: DE_TAPETE,
   tapeteRasgado: DE_TAPETE,
-  peleDeAnimal: { modo: 'derivado', propria: true },
+  peleDeAnimal: DE_LUZ_PROPRIA,
   lampiaoDeMesa: COMO_ESTA,
   garrafas: DE_MESA,
   cestaDePao: DE_MESA,
@@ -37,8 +41,30 @@ export const PERFIS_DA_ARTE_NOVA = {
   moedasEmPilha: DERIVADO,
   pedraDesabada: COMO_ESTA,
   teiaEsticada: DERIVADO,
-  casuloDeTeia: { modo: 'derivado', propria: true },
+  casuloDeTeia: DE_LUZ_PROPRIA,
   frascosDeRemedio: DE_MESA,
   bocaDeCaverna: COMO_ESTA,
   troncoComprido: EM_PE,
+  camaDesfeita: DE_LUZ_PROPRIA,
+  mesaVelha: DE_LUZ_PROPRIA,
+  cadeiraTombada: DE_LUZ_PROPRIA,
+  velasEmPunhado: DE_LUZ_PROPRIA,
+  casticalDeTresVelas: DE_LUZ_PROPRIA,
+  lareiraDeCima: DE_LUZ_PROPRIA,
+  pilarComTampa: DERIVADO,
+  muroQuebrado: DE_LUZ_PROPRIA,
+  colunaTombada: DE_LUZ_PROPRIA,
+  cercaDeViga: DERIVADO,
+  guardaCorpoDeMadeira: DERIVADO,
+  palicadaDeToras: DE_LUZ_PROPRIA,
+  pierTorto: DE_LUZ_PROPRIA,
+  posteDeTora: DE_LUZ_PROPRIA,
+  cordaSolta: DE_LUZ_PROPRIA,
+  cordaEsticada: DE_LUZ_PROPRIA,
+  picaretaEPa: DE_LUZ_PROPRIA,
+  vagoneteTombado: DE_LUZ_PROPRIA,
+  sacoDeDormir: DE_LUZ_PROPRIA,
+  fogueiraApagada: DE_LUZ_PROPRIA,
+  barcoNaufragado: DE_LUZ_PROPRIA,
+  mastroDeCima: DE_LUZ_PROPRIA,
 } as const satisfies Record<IdDaArteNova, PerfilDoTresQuartos>

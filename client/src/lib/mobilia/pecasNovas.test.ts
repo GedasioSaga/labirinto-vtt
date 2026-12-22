@@ -1150,9 +1150,9 @@ describe('peças novas: registro', () => {
 
   it('silhueta redonda: a mesa redonda, o poço, o vaso, o balde de água, o moinho, o caldeirão, a banqueta, o candelabro de chão, o cesto de vime, o canteiro de flores, o toco de árvore, a árvore seca, a tenda de adivinha, a colmeia, o braseiro, o círculo mágico, a bola de cristal, a moeda de ouro, o diamante, a tocha de pé, a torre de pedra, o lustre de velas, o ouriço antitanque, a fruta de espirais, o prato de carne no osso, a lanterna de pedra japonesa, o mastro de fitas, o globo terrestre, o relógio de sol, o farol, o coreto, o quiosque, o silo, o carrossel, o cesto de roupa, o esterilizador, a cadeira giratória, o altar redondo, os fungos, a cisterna, o tubulão em pé, a chaminé industrial, a caldeira colossal, o tambor químico e o torreão com canhão; o resto é retângulo', () => {
     // Os 133 das 8 salas (20/12/2026) ficam de fora: o redondo deles vem da curadoria do estúdio. Da arte nova
-    // (22/12/2026), só o tapete redondo.
+    // (22/12/2026), o tapete redondo, o poste de tora e a roda da fogueira apagada.
     const redondos = PECAS_NOVAS.filter((tipo) => ehMovelRedondo(tipo) && !ehMovelDasSalas(tipo) && !ehMovelDaArteNova(tipo))
-    expect(PECAS_NOVAS.filter((tipo) => ehMovelRedondo(tipo) && ehMovelDaArteNova(tipo))).toEqual(['tapeteRedondo'])
+    expect(PECAS_NOVAS.filter((tipo) => ehMovelRedondo(tipo) && ehMovelDaArteNova(tipo))).toEqual(['tapeteRedondo', 'posteDeTora', 'fogueiraApagada'])
     expect(redondos).toEqual(['mesaRedonda', 'vaso', 'poco', 'balde', 'moinho', 'caldeirao', 'banqueta', 'candelabroDeChao', 'cestoDeVime', 'canteiroDeFlores', 'tocoDeArvore', 'arvoreSeca', 'tendaDeAdivinha', 'colmeia', 'braseiro', 'circuloMagico', 'bolaDeCristal', 'moedaDeOuro', 'diamante', 'tochaDePe', 'torreDePedra', 'lustreDeVelas', 'ouricoAntitanque', 'frutaDeEspirais', 'pratoDeCarne', 'lanternaDePedra', 'mastroDeFitas', 'globoTerrestre', 'relogioDeSol', 'farol', 'coreto', 'quiosque', 'siloDeGraos', 'carrossel', 'cestoDeRoupa', 'esterilizador', 'cadeiraGiratoria', 'altarRedondo', 'torreDoDragao', 'montanhaPequena', 'montanhaMedia', 'montanhaGrande', 'baldeDeDejetos', 'braseiroComFerros', 'rodaDeTortura', 'fossoDoSalao', 'globoDeLuzRubra', 'seloDeOrbitas', 'plataformaDeRitual', 'colunaLisa', 'braseiroDeChamaFria', 'pedestalEntalhado', 'pocoDeSangue', 'velaNoPires',
       // O esgoto (08/12/2026): os três cachos de fungos e a cisterna.
       'fungosPequenos', 'fungosMedios', 'fungosGrandes', 'cisterna',
@@ -1327,9 +1327,9 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // alavancas (as fatias de antes andaram mais 5). E as 21 da leva de 14/12/2026, logo depois do esgoto (as fatias de antes
     // andaram mais 21). E as 26 da leva de 15/12/2026, logo depois da de 14/12 (as fatias de antes andaram mais 26). Os 6
     // móveis de imagem da taverna (20/12/2026) entram com os parentes, no começo: as fatias do fim não andam.
-    // A arte nova (22/12/2026, item 16) soma 26, também com os parentes; `catalogo` é a lista sem ela.
+    // A arte nova (22/12/2026, item 16) soma 48, também com os parentes; `catalogo` é a lista sem ela.
     expect(catalogo).toHaveLength(532)
-    expect(TIPOS_NO_CATALOGO).toHaveLength(532 + 26 + 133)
+    expect(TIPOS_NO_CATALOGO).toHaveLength(532 + 48 + 133)
     // O móvel de imagem (20/12/2026) tem o PNG do estúdio no lugar do desenho com textura.
     for (const tipo of TIPOS_NO_CATALOGO) expect(TIPOS_COM_TEXTURA.some((t) => t === tipo) || ehMovelDeImagem(tipo), tipo).toBe(true)
     expect(new Set(TIPOS_NO_CATALOGO).size).toBe(TIPOS_NO_CATALOGO.length)
@@ -1346,8 +1346,8 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     expect(acharObjetos(itens, 'sucata').map((item) => item.tipo)).toEqual([
       'sucataChapas', 'sucataEngrenagens', 'sucataTambores', 'destrocosDeMadeira', 'escombrosDePedra', 'ossos',
       'carrocaQuebrada', 'barrilQuebrado', 'caixaQuebrada', 'vigaCaida', 'armaduraEnferrujada', 'armaduraDespedacada',
-      // O desabamento da arte nova (22/12/2026), no grupo Destroços e sucata.
-      'cranio', 'monteDeEntulho', 'ossadaGigante', 'pedraDesabada',
+      // O desabamento e o vagonete tombado da arte nova (22/12/2026), no grupo Destroços e sucata.
+      'cranio', 'monteDeEntulho', 'ossadaGigante', 'pedraDesabada', 'vagoneteTombado',
     ])
   })
 
@@ -1356,15 +1356,19 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // 19 construções). O pilar e os três blocos de inscrições moram em "Monumentos e colunas", na Construção.
     const itens = TIPOS_DO_OBJETO.map((tipo) => ({ tipo, rotulo: ROTULO_MOBILIA[tipo], grupo: GRUPOS_DE_OBJETO.find((g) => g.id === grupoDoObjeto(tipo))?.titulo ?? '' }))
     // A prancha do navio e o navio na garrafa (lote L08, 14/11/2026) têm "navio" no nome: vêm primeiro, antes do grupo.
-    expect(acharObjetos(itens, 'navio').map((item) => item.tipo)).toEqual(['pranchaDoNavio', 'navioNaGarrafa',
-      // O lampião de mesa da arte nova (22/12/2026) tem "navio" nas palavras da busca.
-      'lampiaoDeMesa', 'canhao', 'ancora', 'cordasEnroladas', 'timao', 'bote', 'redeDePesca', 'pier', 'caixoteDePeixe',
+    // E o mastro de navio da arte nova (22/12/2026).
+    expect(acharObjetos(itens, 'navio').map((item) => item.tipo)).toEqual(['pranchaDoNavio', 'navioNaGarrafa', 'mastroDeCima',
+      // Da arte nova (22/12/2026), os que têm "navio" nas palavras da busca.
+      'lampiaoDeMesa', 'guardaCorpoDeMadeira', 'cordaSolta', 'barcoNaufragado', 'canhao', 'ancora', 'cordasEnroladas', 'timao', 'bote', 'redeDePesca', 'pier', 'caixoteDePeixe',
       // As bússolas de 15/12/2026, no grupo Porto e navio.
-      'bussolaDeAmpulheta', 'bussolaDeEsfera', 'bussolaDePedestal', 'estanteDeBussolas', 'mesaDeCalibragem'])
+      'bussolaDeAmpulheta', 'bussolaDeEsfera', 'bussolaDePedestal', 'estanteDeBussolas', 'mesaDeCalibragem',
+      // E os outros da arte nova no mesmo grupo.
+      'pierTorto', 'posteDeTora', 'cordaEsticada'])
     // E, das referências (16/11/2026), o alçapão, a coluna quebrada, o altar redondo e a laje de sacrifício no fim, na
-    // ordem do catálogo. O frontão de templo (14/12/2026) tem "templo" no nome: vem primeiro, antes do grupo.
+    // ordem do catálogo. O frontão de templo (14/12/2026) tem "templo" no nome: vem primeiro, antes do grupo; a coluna
+    // tombada (22/12/2026) vem depois dele, pelas palavras da busca.
     expect(acharObjetos(itens, 'templo').map((item) => item.tipo)).toEqual([
-      'frontaoDeTemplo',
+      'frontaoDeTemplo', 'colunaTombada',
       'altar', 'armadura', 'braseiro', 'celaComGrade', 'corrente', 'armadilhaDeEspinhos',
       'circuloMagico', 'teiaDeAranha', 'tochaDeParede', 'tochaDePe', 'alcapao', 'colunaQuebrada',
       'altarRedondo', 'lajeDeSacrificio', 'cadeiraDeFerro', 'mesaDeFerro', 'catreDeFerro', 'esteiraDePalha',
@@ -1379,8 +1383,8 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
       'colunaEgipcia',
       // As alavancas (07/12/2026), no fim do Templo e masmorra.
       'alavancaDeParede', 'alavancaDeChao', 'painelDeAlavancas', 'manivelaDeValvula',
-      // Da arte nova (22/12/2026), no grupo Masmorra e armadilha.
-      'teiaEsticada', 'casuloDeTeia', 'bocaDeCaverna',
+      // Da arte nova (22/12/2026), nos grupos Masmorra e armadilha e Templo e ruína.
+      'teiaEsticada', 'casuloDeTeia', 'bocaDeCaverna', 'pilarComTampa', 'muroQuebrado',
     ])
     const monumentos: TipoMobilia[] = ['pilar', 'blocoDeInscricoesAzul', 'blocoDeInscricoesVermelho', 'blocoDeInscricoesDourado']
     expect(monumentos.map((tipo) => GRUPOS_DE_OBJETO.find((g) => g.id === grupoDoObjeto(tipo))?.titulo)).toEqual([
@@ -1398,6 +1402,8 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
       'fornalhaDeAlquimista', 'frascosDeRemedio',
       'circuloMagico', 'estanteDePocoes', 'bolaDeCristal', 'pedestalComLivro', 'globoDeLuzRubra', 'seloDeOrbitas',
       'pedestalComCristal', 'arandelaDeCristal', 'braseiroDeChamaFria', 'seloDeCristal', 'portalMagico', 'esferaArmilar',
+      // O punhado de velas (22/12/2026, a arte nova) entra pelo título do grupo, depois dos que já estavam nele.
+      'velasEmPunhado',
     ])
     // Os grupos novos entram antes de "Outros", que continua no fim; o Tesouro (12/11/2026) logo depois da Magia.
     // E os 4 grupos da Construção (12/11/2026, `construcoes.ts`) depois do Tesouro, ainda antes de "Outros". Os grupos
@@ -1428,13 +1434,13 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // vulcânico (L09, 28/11/2026) tem "ouro" no nome (respirad-ouro): vem com as de ouro, pelo nome. A mala de couro e o
     // cavalete de raspar couro (20/12/2026) também (c-ouro).
     expect(acharObjetos(itens, 'ouro').map((item) => item.tipo)).toEqual([
-      'barraDeOuro', 'monteDeOuro', 'moedaDeOuro', 'monteDeMoedasDeOuro', 'respiradouroVulcanico', 'mala', 'cavaleteDeRasparCouro', 'moedasEmPilha', 'diamante', 'monteDeDiamantes', 'joia', 'monteDeJoias',
+      'barraDeOuro', 'monteDeOuro', 'moedaDeOuro', 'monteDeMoedasDeOuro', 'respiradouroVulcanico', 'mala', 'cavaleteDeRasparCouro', 'moedasEmPilha', 'vagoneteTombado', 'diamante', 'monteDeDiamantes', 'joia', 'monteDeJoias',
     ])
     // CONSTRUÇÕES (12/11/2026): as duas torres são construções. A ficha do Objeto não as tem; a da Construção acha as
     // duas pelo nome e, depois, o resto de "Torres e prédios" pelo título do grupo (como "templo" acha o grupo dele).
     // No Objeto, "torre" acha o guindaste de torre e a torreta em domo (14/12/2026), pelo nome, e a escada de marinheiro
-    // (15/12/2026), pelas palavras da busca.
-    expect(acharObjetos(dasFichas(TIPOS_DO_OBJETO), 'torre').map((item) => item.tipo)).toEqual(['guindasteDeTorre', 'torretaEmDomo', 'escadaDeMarinheiro'])
+    // (15/12/2026) e o parapeito de madeira (22/12/2026), pelas palavras da busca.
+    expect(acharObjetos(dasFichas(TIPOS_DO_OBJETO), 'torre').map((item) => item.tipo)).toEqual(['guindasteDeTorre', 'torretaEmDomo', 'escadaDeMarinheiro', 'guardaCorpoDeMadeira'])
     // As três torres de 14/11/2026 (a de cerco, a do sino e a de rádio) também pelo nome. A caixa d'água elevada, o
     // pombal e o silo moram nos grupos da lista do dia (base militar e vila e campo), não em "Torres e prédios".
     expect(acharObjetos(dasFichas(TIPOS_DA_CONSTRUCAO), 'torre').map((item) => item.tipo)).toEqual([

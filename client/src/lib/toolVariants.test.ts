@@ -464,43 +464,43 @@ describe('TOOL_VARIANTS', () => {
     // lote e o grupo daquele dia) mora nos comentários de `lib/mobilia/doGrupoDoObjeto/grupoPorTipo.ts`; a prova de que
     // só o grupo mudou é `doGrupoDoObjeto/categorias.test.ts`.
     expect(PARTES_DO_MENU_DE_OBJETO.map((p) => [p.titulo, p.tipos.length])).toEqual([
-      ['Mesas e assentos', 13],
+      ['Mesas e assentos', 15],
       ['Sala', 30],
-      ['Quarto', 24],
+      ['Quarto', 25],
       ['Cozinha', 30],
       ['Banheiro', 36],
       ['Rua e calçada', 20],
       ['Veículos e transporte', 5],
-      ['Jardim e quintal', 18],
+      ['Jardim e quintal', 21],
       ['Esgoto e canal', 9],
       ['Loja e mercado', 26],
       ['Feira e barraca', 12],
       // 13 de 18/12 mais os 6 móveis de imagem do lote 1 e os 7 do lote 2 (20/12/2026). As contas de 20/12 somam os 133
       // das 8 salas (`lib/mobilia/doMovelDeImagem/`), e a Loja e mercado nasce com os 26 da loja.
-      ['Taverna e festa', 26],
+      ['Taverna e festa', 27],
       ['Lazer, jogo e esporte', 27],
-      // A arte nova (22/12/2026, item 16) soma 26 em doze partes.
+      // A arte nova (22/12/2026, item 16) soma 48: 26 do 1º lote e 22 do 2º.
       ['Armazenagem', 30],
       ['Escritório e delegacia', 7],
       ['Hospital e necrotério', 7],
       ['Perícia e laboratório', 3],
-      ['Obra e canteiro', 3],
+      ['Obra e canteiro', 4],
       ['Ferraria e mina', 30],
       ['Fábrica e usina', 25],
       ['Fazenda', 17],
-      ['Porto e navio', 13],
-      ['Castelo', 16],
-      ['Cerco e defesa', 20],
+      ['Porto e navio', 19],
+      ['Castelo', 18],
+      ['Cerco e defesa', 21],
       ['Base militar', 16],
       ['Mar e piratas', 14],
       ['Tesouro', 9],
-      ['Destroços e sucata', 16],
-      ['Templo e ruína', 16],
+      ['Destroços e sucata', 17],
+      ['Templo e ruína', 19],
       ['Prisão e cela', 19],
       ['Masmorra e armadilha', 22],
       ['Sala de tortura', 17],
       ['Cemitério', 20],
-      ['Magia e alquimia', 14],
+      ['Magia e alquimia', 15],
     ])
     // Dentro de cada parte, a ordem das linhas de `GRUPO_DO_OBJETO`.
     // Os das 8 salas vêm por último em cada parte, na ordem das salas (a lista é a de `doMovelDeImagem/`).

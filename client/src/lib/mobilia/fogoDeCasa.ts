@@ -39,16 +39,24 @@ export function ehMovelComFogoDeCasa(tipo: string | undefined): tipo is MovelCom
  * de lâmpada: o controle dele se chama "Luz" e não tem chama animada (`temChama` continua só com o fogo de casa);
  * apagado, a luz do mapa some (`luzDoObjeto`) e o desenho troca para a lente escura (a variante 1). A LUMINÁRIA
  * ARTICULADA (16/11/2026, lote L1 das referências) acende do mesmo jeito: "Luz", e apagada a boca da cúpula escurece.
+ * As velas, o castiçal e a lareira vista de cima (22/12/2026) dizem "Fogo" e já trazem a chama pintada na imagem: a
+ * língua animada por cima delas dobraria o fogo.
  */
-export type MovelQueAcende = MovelComFogoDeCasa | 'holofote' | 'luminariaArticulada' | 'pilarComBraseiro' | 'lanternaGradeada' | 'globoDeLuzRubra'
+const FOGO_PINTADO = ['pilarComBraseiro', 'velasEmPunhado', 'casticalDeTresVelas', 'lareiraDeCima'] as const
+type MovelDeFogoPintado = (typeof FOGO_PINTADO)[number]
+export type MovelQueAcende = MovelComFogoDeCasa | MovelDeFogoPintado | 'holofote' | 'luminariaArticulada' | 'lanternaGradeada' | 'globoDeLuzRubra'
+
+function ehDeFogoPintado(tipo: string | undefined): tipo is MovelDeFogoPintado {
+  return FOGO_PINTADO.some((t) => t === tipo)
+}
 
 export function ehMovelQueAcende(tipo: string | undefined): tipo is MovelQueAcende {
-  return ehMovelComFogoDeCasa(tipo) || tipo === 'holofote' || tipo === 'luminariaArticulada' || tipo === 'pilarComBraseiro' || tipo === 'lanternaGradeada' || tipo === 'globoDeLuzRubra'
+  return ehMovelComFogoDeCasa(tipo) || ehDeFogoPintado(tipo) || tipo === 'holofote' || tipo === 'luminariaArticulada' || tipo === 'lanternaGradeada' || tipo === 'globoDeLuzRubra'
 }
 
 /** O nome do controle no painel: "Fogo" no que queima, "Luz" no de lâmpada. */
 export function rotuloDoAcender(tipo: MovelQueAcende): 'Fogo' | 'Luz' {
-  return ehMovelComFogoDeCasa(tipo) || tipo === 'pilarComBraseiro' ? 'Fogo' : 'Luz'
+  return ehMovelComFogoDeCasa(tipo) || ehDeFogoPintado(tipo) ? 'Fogo' : 'Luz'
 }
 
 /** Uma língua: a base em fração da pegada (x da largura, y da altura), a altura em fração do lado menor e o atraso de fase. */

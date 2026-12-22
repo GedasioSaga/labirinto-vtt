@@ -18,6 +18,7 @@ const SEM_PE: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   // No teto ou esticados no ar.
   'cestoDoTeto', 'lustreDeVelas', 'correntePendurada', 'corrente', 'laminaPendular', 'guinchoDeCorrente', 'ganchoComCarne', 'gaiolaSuspensa',
   'suporteDeBarrasDoTeto', 'eixoDeTransmissao', 'globoDeLuzRubra', 'varalDeBandeirinhas', 'varalDeLanternas', 'dosselDoSenhor',
+  'cordaEsticada', 'mastroDeCima',
   // Só luz, ou fundo pintado.
   'fogo', 'muroDeFogo', 'canhaoColossalDeFrente',
 ])

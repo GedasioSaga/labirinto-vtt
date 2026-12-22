@@ -10,6 +10,10 @@ export const IDS_DA_ARTE_NOVA = [
   'garrafas', 'cestaDePao', 'papeisETinteiro', 'pilhaDeLivros', 'livroAberto', 'mapaAberto',
   'ferramentasSoltas', 'moedasEmPilha', 'pedraDesabada', 'teiaEsticada', 'casuloDeTeia', 'frascosDeRemedio',
   'bocaDeCaverna', 'troncoComprido',
+  'camaDesfeita', 'mesaVelha', 'cadeiraTombada', 'velasEmPunhado', 'casticalDeTresVelas', 'lareiraDeCima',
+  'pilarComTampa', 'muroQuebrado', 'colunaTombada', 'cercaDeViga', 'guardaCorpoDeMadeira', 'palicadaDeToras',
+  'pierTorto', 'posteDeTora', 'cordaSolta', 'cordaEsticada', 'picaretaEPa', 'vagoneteTombado',
+  'sacoDeDormir', 'fogueiraApagada', 'barcoNaufragado', 'mastroDeCima',
 ] as const
 
 export type IdDaArteNova = (typeof IDS_DA_ARTE_NOVA)[number]

@@ -457,9 +457,9 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
     // mais a caixa quebrada (16/11/2026) e as duas estátuas de cavalo (21/11/2026): cada um com um desenho diferente.
     // E a pintura de parede (28/11/2026): 390. E as quatro alavancas (07/12/2026): 394. E os cinco do esgoto (08/12/2026): 399.
     // E os 20 da leva de 14/12/2026: 419. E os 26 da de 15/12/2026: 445. E os 6 móveis de imagem da taverna (20/12/2026): 451.
-    // Os 133 das 8 salas (20/12/2026) emprestam o ícone de um parente: o número de desenhos diferentes não muda. Os 26 da
-    // arte nova (22/12/2026) têm cada um o seu: 477.
-    expect(new Set(desenhos).size).toBe(477)
+    // Os 133 das 8 salas (20/12/2026) emprestam o ícone de um parente: o número de desenhos diferentes não muda. Os 48 da
+    // arte nova (22/12/2026) têm cada um o seu: 499.
+    expect(new Set(desenhos).size).toBe(499)
     expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual(radios.map((_, i) => (i === 0 ? 'true' : 'false')))
   })
 

@@ -50,6 +50,7 @@ const CAMINHOS_SOBRE_A_AGUA: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'ponteLevadica',
   'calcadaSobreAgua',
   'pier',
+  'pierTorto',
   'deckDeMadeira',
   'passarelaDeTabuas',
   'pranchaDoNavio',

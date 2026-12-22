@@ -58,6 +58,50 @@ import { montarBocaDeCaverna } from '../bocaDeCaverna'
 import { versoesDaBocaDeCaverna } from '../versoes/bocaDeCavernaVersoes'
 import { montarTroncoComprido } from '../troncoComprido'
 import { versoesDoTroncoComprido } from '../versoes/troncoCompridoVersoes'
+import { montarCamaDesfeita } from '../camaDesfeita'
+import { versoesDaCamaDesfeita } from '../versoes/camaDesfeitaVersoes'
+import { montarMesaVelha } from '../mesaVelha'
+import { versoesDaMesaVelha } from '../versoes/mesaVelhaVersoes'
+import { montarCadeiraTombada } from '../cadeiraTombada'
+import { versoesDaCadeiraTombada } from '../versoes/cadeiraTombadaVersoes'
+import { montarVelasEmPunhado } from '../velasEmPunhado'
+import { versoesDasVelasEmPunhado } from '../versoes/velasEmPunhadoVersoes'
+import { montarCasticalDeTresVelas } from '../casticalDeTresVelas'
+import { versoesDoCasticalDeTresVelas } from '../versoes/casticalDeTresVelasVersoes'
+import { montarLareiraDeCima } from '../lareiraDeCima'
+import { versoesDaLareiraDeCima } from '../versoes/lareiraDeCimaVersoes'
+import { montarPilarComTampa } from '../pilarComTampa'
+import { versoesDoPilarComTampa } from '../versoes/pilarComTampaVersoes'
+import { montarMuroQuebrado } from '../muroQuebrado'
+import { versoesDoMuroQuebrado } from '../versoes/muroQuebradoVersoes'
+import { montarColunaTombada } from '../colunaTombada'
+import { versoesDaColunaTombada } from '../versoes/colunaTombadaVersoes'
+import { montarCercaDeViga } from '../cercaDeViga'
+import { versoesDoCercaDeViga } from '../versoes/cercaDeVigaVersoes'
+import { montarGuardaCorpoDeMadeira } from '../guardaCorpoDeMadeira'
+import { versoesDoGuardaCorpoDeMadeira } from '../versoes/guardaCorpoDeMadeiraVersoes'
+import { montarPalicadaDeToras } from '../palicadaDeToras'
+import { versoesDoPalicadaDeToras } from '../versoes/palicadaDeTorasVersoes'
+import { montarPierTorto } from '../pierTorto'
+import { versoesDoPierTorto } from '../versoes/pierTortoVersoes'
+import { montarPosteDeTora } from '../posteDeTora'
+import { versoesDoPosteDeTora } from '../versoes/posteDeToraVersoes'
+import { montarCordaSolta } from '../cordaSolta'
+import { versoesDaCordaSolta } from '../versoes/cordaSoltaVersoes'
+import { montarCordaEsticada } from '../cordaEsticada'
+import { versoesDaCordaEsticada } from '../versoes/cordaEsticadaVersoes'
+import { montarPicaretaEPa } from '../picaretaEPa'
+import { versoesDaPicaretaEPa } from '../versoes/picaretaEPaVersoes'
+import { montarVagoneteTombado } from '../vagoneteTombado'
+import { versoesDoVagoneteTombado } from '../versoes/vagoneteTombadoVersoes'
+import { montarSacoDeDormir } from '../sacoDeDormir'
+import { versoesDoSacoDeDormir } from '../versoes/sacoDeDormirVersoes'
+import { montarFogueiraApagada } from '../fogueiraApagada'
+import { versoesDaFogueiraApagada } from '../versoes/fogueiraApagadaVersoes'
+import { montarBarcoNaufragado } from '../barcoNaufragado'
+import { versoesDoBarcoNaufragado } from '../versoes/barcoNaufragadoVersoes'
+import { montarMastroDeCima } from '../mastroDeCima'
+import { versoesDoMastroDeCima } from '../versoes/mastroDeCimaVersoes'
 
 export const MONTADORES_DA_ARTE_NOVA = {
   caixaReforcada: montarCaixaReforcada,
@@ -86,6 +130,28 @@ export const MONTADORES_DA_ARTE_NOVA = {
   frascosDeRemedio: montarFrascosDeRemedio,
   bocaDeCaverna: montarBocaDeCaverna,
   troncoComprido: montarTroncoComprido,
+  camaDesfeita: montarCamaDesfeita,
+  mesaVelha: montarMesaVelha,
+  cadeiraTombada: montarCadeiraTombada,
+  velasEmPunhado: montarVelasEmPunhado,
+  casticalDeTresVelas: montarCasticalDeTresVelas,
+  lareiraDeCima: montarLareiraDeCima,
+  pilarComTampa: montarPilarComTampa,
+  muroQuebrado: montarMuroQuebrado,
+  colunaTombada: montarColunaTombada,
+  cercaDeViga: montarCercaDeViga,
+  guardaCorpoDeMadeira: montarGuardaCorpoDeMadeira,
+  palicadaDeToras: montarPalicadaDeToras,
+  pierTorto: montarPierTorto,
+  posteDeTora: montarPosteDeTora,
+  cordaSolta: montarCordaSolta,
+  cordaEsticada: montarCordaEsticada,
+  picaretaEPa: montarPicaretaEPa,
+  vagoneteTombado: montarVagoneteTombado,
+  sacoDeDormir: montarSacoDeDormir,
+  fogueiraApagada: montarFogueiraApagada,
+  barcoNaufragado: montarBarcoNaufragado,
+  mastroDeCima: montarMastroDeCima,
 } as const satisfies Record<IdDaArteNova, MontarMovel>
 
 export const VERSOES_DA_ARTE_NOVA = {
@@ -115,4 +181,26 @@ export const VERSOES_DA_ARTE_NOVA = {
   frascosDeRemedio: versoesDosFrascosDeRemedio,
   bocaDeCaverna: versoesDaBocaDeCaverna,
   troncoComprido: versoesDoTroncoComprido,
+  camaDesfeita: versoesDaCamaDesfeita,
+  mesaVelha: versoesDaMesaVelha,
+  cadeiraTombada: versoesDaCadeiraTombada,
+  velasEmPunhado: versoesDasVelasEmPunhado,
+  casticalDeTresVelas: versoesDoCasticalDeTresVelas,
+  lareiraDeCima: versoesDaLareiraDeCima,
+  pilarComTampa: versoesDoPilarComTampa,
+  muroQuebrado: versoesDoMuroQuebrado,
+  colunaTombada: versoesDaColunaTombada,
+  cercaDeViga: versoesDoCercaDeViga,
+  guardaCorpoDeMadeira: versoesDoGuardaCorpoDeMadeira,
+  palicadaDeToras: versoesDoPalicadaDeToras,
+  pierTorto: versoesDoPierTorto,
+  posteDeTora: versoesDoPosteDeTora,
+  cordaSolta: versoesDaCordaSolta,
+  cordaEsticada: versoesDaCordaEsticada,
+  picaretaEPa: versoesDaPicaretaEPa,
+  vagoneteTombado: versoesDoVagoneteTombado,
+  sacoDeDormir: versoesDoSacoDeDormir,
+  fogueiraApagada: versoesDaFogueiraApagada,
+  barcoNaufragado: versoesDoBarcoNaufragado,
+  mastroDeCima: versoesDoMastroDeCima,
 } as const satisfies Record<IdDaArteNova, VersoesDesenhadas>

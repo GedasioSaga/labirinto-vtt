@@ -51,7 +51,7 @@ export const PASSO_DA_FLECHA = 0.02
  * tambores não pode parecer carimbo. O número é quantos jeitos cada uma tem; o de cada objeto sai do id dele
  * (`varianteDoId`), e a mesma peça guarda no máximo esse tanto de imagens por tamanho.
  */
-const JEITOS_PELO_ID: Readonly<Partial<Record<TipoMobilia, number>>> = { tamborQuimico: 5, vigaTrelicada: 4, guardaCorpoDeAco: 4, respiroBlindado: 6 }
+const JEITOS_PELO_ID: Readonly<Partial<Record<TipoMobilia, number>>> = { tamborQuimico: 5, vigaTrelicada: 4, guardaCorpoDeAco: 4, respiroBlindado: 6, pierTorto: 4, posteDeTora: 4 }
 
 export interface ChaveDoMovel {
   readonly desenho: DesenhoDoMovel

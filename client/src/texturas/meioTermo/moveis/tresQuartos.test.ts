@@ -140,7 +140,11 @@ describe('vista 3/4: o catálogo inteiro', () => {
   // O lampião de mesa, as ferramentas de bancada e o casulo (22/12/2026) trazem a própria altura e a própria luz no
   // desenho (`propria`, em `daTresQuartos/perfisDaArteNova.ts`): a 3/4 passa a peça como está.
   const IGUAIS_NA_TRES_QUARTOS: readonly TipoMobilia[] = ['ossario', 'canhaoColossalDeFrente', 'lampiaoDeMesa', 'ferramentasSoltas', 'casuloDeTeia',
-    'papeisETinteiro', 'pilhaDeLivros', 'pedraDesabada', 'bocaDeCaverna']
+    'papeisETinteiro', 'pilhaDeLivros', 'pedraDesabada', 'bocaDeCaverna',
+    'camaDesfeita', 'mesaVelha', 'cadeiraTombada', 'velasEmPunhado', 'casticalDeTresVelas', 'lareiraDeCima', 'muroQuebrado', 'colunaTombada',
+    'palicadaDeToras', 'cordaSolta', 'cordaEsticada', 'picaretaEPa', 'vagoneteTombado', 'sacoDeDormir', 'fogueiraApagada', 'barcoNaufragado', 'mastroDeCima']
+  // Com a chama e o clarão pintados na imagem (22/12/2026), o fogo é boa parte do desenho e passa da saturação dos outros.
+  const SATURACAO_DO_FOGO: Partial<Record<TipoMobilia, number>> = { velasEmPunhado: 0.66, casticalDeTresVelas: 0.64, lareiraDeCima: 0.69 }
   // A CABEÇA COLOSSAL (24/11/2026) tem 3/4 própria: a cabeça de pé, de frente, cujo alto fica 3,5 px abaixo do alto da
   // vista de cima (que mostra o topo da cabeça). A regra do tampo não se aplica a ela, como aos montes.
   // A bússola de pedestal (15/12/2026) também: a 3/4 dela é a bússola de frente, desenhada à parte da de cima (o octógono
@@ -174,7 +178,7 @@ describe('vista 3/4: o catálogo inteiro', () => {
         // Mesma entrada, mesma imagem.
         expect(digitalDosPixels(pintar(tres, nivel).pixels)).toBe(digitalDosPixels(b.pixels))
         const m = medirImagem(b.pixels, b.limites.W, b.limites.H, deCima.casasW * deCima.casasH * G * G * b.S * b.S)
-        expect(m.saturacaoP95, `${tipo} nível ${nivel} saturação`).toBeLessThanOrEqual(0.62)
+        expect(m.saturacaoP95, `${tipo} nível ${nivel} saturação`).toBeLessThanOrEqual(SATURACAO_DO_FOGO[tipo] ?? 0.62)
         expect(m.luminanciaLinearMinima, `${tipo} nível ${nivel} piso de luz`).toBeGreaterThanOrEqual(PISO_DE_LUZ - (FOLGA_DO_PISO[tipo] ?? 0.002))
         expect(m.contornoMinimo, `${tipo} nível ${nivel} contorno`).toBeGreaterThanOrEqual(0.06)
         // O CAMPINHO (10/11/2026) é chão: o gramado fica onde está e só as traves sobem, no meio da altura

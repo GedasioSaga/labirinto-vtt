@@ -13,7 +13,7 @@ import { usoDoObjeto } from '../../mobilia/usoDoObjeto'
 
 type UsoDoMovel = Extract<FazerDoDia, 'trabalha' | 'atende' | 'conversa' | 'dorme'>
 
-const DEITA: readonly TipoMobilia[] = ['catre', 'camaDeCasal', 'catreDeFerro', 'esteiraDePalha', 'catreDesarrumado', 'camaDeCaixotes', 'leitoHospitalar', 'camaDeTrapos']
+const DEITA: readonly TipoMobilia[] = ['catre', 'camaDeCasal', 'catreDeFerro', 'esteiraDePalha', 'catreDesarrumado', 'camaDeCaixotes', 'leitoHospitalar', 'camaDeTrapos', 'camaDesfeita', 'sacoDeDormir']
 /** Quem atende sem ser balcão: as barracas de feira (o balcão vem da tabela de uso). */
 const BARRACAS: readonly TipoMobilia[] = ['barraca', 'bancaDeFrutas', 'barracaDeEspeciarias']
 const TRABALHA: readonly TipoMobilia[] = ['bigorna', 'fornalha', 'bancadaDeFerramentas', 'mesaDeCorte', 'mesaDeInstrumentos', 'mesaDeLaboratorio', 'mesaDeCalibragem', 'mesaComComputador']
