@@ -33,14 +33,18 @@ export interface MaterialDoChao {
   readonly pedras: boolean
   /** A cor da amostra no painel (a média do material, do protótipo aprovado). */
   readonly amostra: string
-  /** A cor lisa com que o app de antes pintava esse chão (Caminho e tintas do Chão): o "Dar material" acha o material por ela. */
-  readonly hoje: string
+  /**
+   * A cor lisa com que o app de antes pintava esse chão (Caminho e tintas do Chão): o "Dar material" acha o material por
+   * ela. `null` = material que não existia naquele app, então nenhum caminho antigo vira ele.
+   */
+  readonly hoje: string | null
 }
 
-/** Os materiais do painel, na ordem do protótipo aprovado. */
+/** Os materiais do painel, na ordem do protótipo aprovado; a Terra pisada (22/12/2026, item 16) entra ao lado da batida. */
 export const MATERIAIS_DO_CHAO: readonly MaterialDoChao[] = [
   { textura: 'calcamento', nome: 'Calçamento', pedras: true, amostra: '#c9c4b8', hoje: '#6e6e72' },
   { textura: 'terra', nome: 'Terra batida', pedras: false, amostra: '#977b55', hoje: '#8a6a45' },
+  { textura: 'terra-batida', nome: 'Terra pisada', pedras: false, amostra: '#c0aa81', hoje: null },
   { textura: 'cascalho', nome: 'Cascalho', pedras: true, amostra: '#b2a68e', hoje: '#8f8a80' },
   { textura: 'areia', nome: 'Areia', pedras: false, amostra: '#cfbb82', hoje: '#cbb57e' },
   { textura: 'conves', nome: 'Tábuas', pedras: false, amostra: '#8d6239', hoje: '#8d6239' },
@@ -664,7 +668,7 @@ export function materialPelaCor(cor: string): string {
   let melhor = MATERIAL_PADRAO
   let menor = Infinity
   for (const m of MATERIAIS_DO_CHAO) {
-    if (m.textura === null) continue
+    if (m.textura === null || m.hoje === null) continue
     const [mr, mg, mb] = componentes(m.hoje)
     const d = (r - mr) ** 2 + (g - mg) ** 2 + (b - mb) ** 2
     if (d < menor) {

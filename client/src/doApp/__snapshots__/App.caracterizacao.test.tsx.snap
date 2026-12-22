@@ -7096,6 +7096,9 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: rgb(151, 123, 85); vertical-align: middle;">
 </span>Terra batida</button>
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">
+<span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: rgb(192, 170, 129); vertical-align: middle;">
+</span>Terra pisada</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">
 <span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: rgb(178, 166, 142); vertical-align: middle;">
 </span>Cascalho</button>
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">
