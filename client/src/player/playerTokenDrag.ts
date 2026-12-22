@@ -3,20 +3,29 @@
  * aparece sob o dedo e o que o rótulo diz. O desenho é do `PlayerView`.
  *
  * As duas perguntas usam as funções que o host usa para decidir
- * (`lib/movementRules.ts`) e a régua do Medir (`lib/tokenDragDistance.ts` →
+ * (`regras/movimento/custo.ts`) e a régua do Medir (`regras/movimento/rota.ts` →
  * `measureCells`): a ficha para na tela exatamente onde o host vai aceitar, e
  * "6 quadrados" aqui é o mesmo 6 que o Medir diria.
  */
-import type { MapData } from '../types/map'
+import type { Exploration } from '../lib/exploration'
+import type { KnownArea } from '../lib/knownPath'
+import type { MapData, RegionPoint } from '../types/map'
 import type { Point } from '../pixi/world'
-import { clampToMaxStep, maxStepOf, passoMaximoDaFicha } from '../lib/movementRules'
-import { rotuloDeQuadradosAndados } from '../lib/tokenDragDistance'
+import { maxStepOf, passoMaximoDaFicha } from '../lib/movementRules'
+import { ateOndeOCustoDeixa } from '../regras/movimento/custo'
+import { medirRota, rotuloDaRota } from '../regras/movimento/rota'
+import { TERRENO_NEUTRO, type TerrenoDaCena } from '../regras/movimento/terreno'
 
 export interface TokenDragPreview {
   /** Onde a ficha fica: o dedo, ou o último ponto do alcance quando a cena tem passo máximo. */
   at: Point
-  /** "6 quadrados", ou `null` enquanto a ficha não saiu da casa. */
+  /** "6 casas", "6 casas · custo 9", ou `null` enquanto a ficha não saiu da casa. */
   label: string | null
+}
+
+/** O que a tela dela conhece, do jeito que o host confere: fora disto o terreno não pesa, nem aqui nem lá. */
+export function conhecidoDaJogadora(tela: { readonly explored?: Exploration; readonly vision?: readonly RegionPoint[][]; readonly concealed?: readonly RegionPoint[][] }): KnownArea {
+  return { explored: tela.explored, vision: tela.vision ?? [], concealed: tela.concealed ?? [] }
 }
 
 type DragMap = Pick<MapData, 'grid' | 'gridShape' | 'measurementMode' | 'movement'>
@@ -25,8 +34,9 @@ type DragMap = Pick<MapData, 'grid' | 'gridShape' | 'measurementMode' | 'movemen
  * `ficha`: a ficha arrastada, como a tela a recebeu. Com a pastilha "Lento"
  * (Fase 3), o alcance é a METADE do passo da cena (`passoMaximoDaFicha`), o
  * mesmo corte que o host faz ao soltar. Ausente = o passo da cena.
+ * `terreno` (22/12/2026, item 22): o que cada casa custa na tela DELA, a mesma conta do host.
  */
-export function previewTokenDrag(map: DragMap, origin: Point, wanted: Point, ficha?: { conditions?: unknown }): TokenDragPreview {
-  const at = clampToMaxStep(map, origin, wanted, ficha === undefined ? maxStepOf(map) : passoMaximoDaFicha(map, ficha))
-  return { at, label: rotuloDeQuadradosAndados(origin, at, map.grid, map.gridShape, map.measurementMode) }
+export function previewTokenDrag(map: DragMap, origin: Point, wanted: Point, ficha?: { conditions?: unknown }, terreno: TerrenoDaCena = TERRENO_NEUTRO): TokenDragPreview {
+  const at = ateOndeOCustoDeixa(map, terreno, origin, wanted, ficha === undefined ? maxStepOf(map) : passoMaximoDaFicha(map, ficha))
+  return { at, label: rotuloDaRota(medirRota(map, terreno, [origin, at])) }
 }

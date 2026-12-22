@@ -9,6 +9,7 @@ import { aguaDoRecorteQueBarra } from '../../lib/agua/regra'
 import type { PlayerMessage, SomFalhouMessage, CutsceneProntaMessage, CutsceneCarregandoMessage, CutsceneVideoDoJogador } from '../../net/protocol'
 import type { MochilaPlayerMessage } from '../../net/protocoloDaMochila'
 import type { TrocaPlayerMessage } from '../../net/protocoloDaTroca'
+import { conhecidoDaJogadora } from '../playerTokenDrag'
 import type { PlayerState } from './estado'
 import type { criarSegredoPassagemEViagem } from './segredoPassagemEViagem'
 import type { criarAvisosDoMapa } from './avisosDoMapa'
@@ -34,7 +35,7 @@ export function criarMovimento(ctx: ContextoDoMovimento) {
     const reqId = `m${ctx.nextReqId++}`
     // MODO BATALHA (B6): a prévia sobre o recorte, ANTES do movimento otimista (é de onde a ficha sai).
     // L7 (MUR): com a Muralha de pé que o host mandou, a mesma parede que ele conta.
-    const previa = ctx.state.batalha === true ? previaDoPassoEmBatalha(map, tokenId, { x, y }, ctx.state.batalhaEstado?.muralhas) : null
+    const previa = ctx.state.batalha === true ? previaDoPassoEmBatalha(map, tokenId, { x, y }, ctx.state.batalhaEstado?.muralhas, conhecidoDaJogadora(ctx.state)) : null
     const previstos = previa !== null && previa.ok && previa.blocos !== undefined ? { previstos: previa.blocos } : {}
     // CLICAR PARA ANDAR: o trecho de caminhada vai marcado; o arrasto, sem a marca.
     if (!ctx.send(caminhada ? { type: 'token.move', reqId, tokenId, x, y, caminhada: true } : { type: 'token.move', reqId, tokenId, x, y })) return null

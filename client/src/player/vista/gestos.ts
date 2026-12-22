@@ -5,7 +5,11 @@ import { recenterTarget, startCameraGlide } from '../edgeFollow'
 import { auraQueOJogadorLiga } from '../../lib/auras'
 import { SIGNAL_LONG_PRESS_MS } from '../../lib/signals'
 import { pruneLaserTrail } from '../../lib/laser'
-import { passoMaximoDaFicha, reachOutline } from '../../lib/movementRules'
+import { passoMaximoDaFicha } from '../../lib/movementRules'
+import { contornoDoAlcance } from '../../regras/movimento/custo'
+import { jeitoQueAJogadoraTroca } from '../../regras/movimento/jeito'
+import { TERRENO_NEUTRO, terrenoDaCena } from '../../regras/movimento/terreno'
+import { conhecidoDaJogadora } from '../playerTokenDrag'
 import { prefersReducedMotion } from './constantes'
 import { tokenRadius, TOKEN_HELD_CURSOR, syncTokenLift, showCursorNow } from './fichas'
 import type { Scene } from './cena'
@@ -87,8 +91,9 @@ export function criarGestos(
     }
     // BATALHA F2 (S4): a mira também — a própria ficha vira alvo pelo toque no palco, e não anda.
     if (event.altKey || current.signalArmed || current.measureArmed || current.laserArmed || current.destinationArmed || current.noteArmed || current.aoEscolherFicha !== undefined) return
-    // AURA DA FICHA: a própria ficha com aura tem menu (ligar e desligar); a emprestada e a sem aura, não.
-    const temMenu = current.onMenuDaFicha !== undefined && current.ownTokens.includes(tokenId) && auraQueOJogadorLiga(current.map.tokens.find((t) => t.id === tokenId)) !== null
+    // AURA e JEITO DE ANDAR: a própria ficha com aura para ligar, ou com um jeito que o mestre deixou trocar, tem menu; a emprestada, não.
+    const ficha = current.map.tokens.find((t) => t.id === tokenId)
+    const temMenu = current.onMenuDaFicha !== undefined && current.ownTokens.includes(tokenId) && (auraQueOJogadorLiga(ficha) !== null || jeitoQueAJogadoraTroca(ficha) !== null)
     // Botão do meio, ou o direito sem menu para abrir: não pega a ficha. O toque sobe, e o palco só arrasta a câmera.
     if (event.button > 0 && !(temMenu && event.button === 2)) return
     event.stopPropagation()
@@ -117,8 +122,8 @@ export function criarGestos(
       x: view.x,
       y: view.y,
       origin,
-      // O contorno do alcance também encolhe com o Lento (`passoMaximoDaFicha`).
-      reach: reachOutline(latestRef.current.map, origin, passoMaximoDaFicha(latestRef.current.map, latestRef.current.map.tokens.find((t) => t.id === tokenId) ?? {})),
+      // O contorno do alcance também encolhe com o Lento (`passoMaximoDaFicha`) e com o terreno que custa mais.
+      reach: contornoDoAlcance(current.map, ficha === undefined ? TERRENO_NEUTRO : terrenoDaCena(current.map, ficha, conhecidoDaJogadora(current)), origin, passoMaximoDaFicha(current.map, ficha ?? {})),
       label: null,
       caminho: null,
       previaChave: null,

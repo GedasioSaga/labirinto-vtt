@@ -11,6 +11,8 @@ import { gravarCompartilharComMestre } from '../compartilharComMestre'
 import type { ChatChannel } from '../../lib/chat'
 import { coverBounds } from '../playerCamera'
 import { auraQueOJogadorLiga } from '../../lib/auras'
+import { alturaDaFicha } from '../../regras/movimento/altura'
+import { jeitoQueAJogadoraTroca } from '../../regras/movimento/jeito'
 import { ReconnectingOverlay } from '../ReconnectingOverlay'
 
 type EntradaDeUsarMedidaEConversa = Pick<SessionProps, 'connection'> & Pick<ReturnType<typeof usarEstadoEFerramentas>, 'setMeasuredRoute' | 'medidaAtual' | 'compartilhar' | 'setCompartilhar' | 'state'> & Pick<ReturnType<typeof usarMenusNotasECaminho>, 'pointMenu' | 'menuDaFicha'>
@@ -64,13 +66,17 @@ export function usarMedidaEConversa(ctx: EntradaDeUsarMedidaEConversa) {
   const openPointMenu = pointMenu !== null && pointMenu.sceneEpoch === state.sceneEpoch ? pointMenu : null
   // AURA DA FICHA: o menu só vale na cena em que abriu, e enquanto a ficha é dele e tem aura (o mestre pode tirar com o menu aberto).
   const menuDaFichaAberto = menuDaFicha !== null && menuDaFicha.sceneEpoch === state.sceneEpoch && (state.ownTokens ?? []).includes(menuDaFicha.tokenId) ? menuDaFicha : null
-  const auraDoMenu = menuDaFichaAberto === null ? null : auraQueOJogadorLiga(state.map?.tokens.find((t) => t.id === menuDaFichaAberto.tokenId))
+  const fichaDoMenu = menuDaFichaAberto === null ? undefined : state.map?.tokens.find((t) => t.id === menuDaFichaAberto.tokenId)
+  const auraDoMenu = auraQueOJogadorLiga(fichaDoMenu)
+  // JEITO DE ANDAR (22/12/2026, item 22): os que o mestre deixou, enquanto ele deixa.
+  const trocaDeJeito = jeitoQueAJogadoraTroca(fichaDoMenu)
+  const jeitoDoMenu = trocaDeJeito === null || fichaDoMenu === undefined ? null : { ...trocaDeJeito, altura: alturaDaFicha(fichaDoMenu) }
 
   // Queda com volta automática: a tela de baixo fica (esmaecida), o véu por cima.
   const reconnecting = state.reconnecting && <ReconnectingOverlay info={state.reconnecting} onRetry={() => connection.retryNow()} />
   const closeArrival = useCallback(() => connection.dismissArrival(), [connection])
   return {
     settleMeasure, medidaMudou, mapObstacles, panelRef, barRef, trocarCompartilhar, sendChat, readChat, askCluePeers, closeArrival,
-    dismissSharedRoute, askRoutePeers, openPointMenu, menuDaFichaAberto, auraDoMenu, closeWaitEnded, reconnecting,
+    dismissSharedRoute, askRoutePeers, openPointMenu, menuDaFichaAberto, auraDoMenu, jeitoDoMenu, closeWaitEnded, reconnecting,
   }
 }

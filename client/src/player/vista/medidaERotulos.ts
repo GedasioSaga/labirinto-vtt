@@ -19,7 +19,9 @@ import { centroDaCasa, type Casa } from '../../lib/batalha/blocos'
 import { previaDoPassoEmBatalha } from '../../lib/batalha/previaDoPasso'
 import { drawSharedRoute, sharedRouteLabel } from '../drawSharedRoute'
 import { zoomLimits } from '../playerZoom'
-import { previewTokenDrag } from '../playerTokenDrag'
+import { numeroDeCasas } from '../../regras/movimento/rotulo'
+import { terrenoDaCena } from '../../regras/movimento/terreno'
+import { conhecidoDaJogadora, previewTokenDrag } from '../playerTokenDrag'
 import { REVISIT_NOTE, REVISIT_PAD_PX } from '../revisitPulse'
 import { MEASURE_LABEL_OFFSET_PX, prefersReducedMotion, VEIL_KEYFRAMES, VEIL_TIMING } from './constantes'
 import type { Drag, Scene } from './cena'
@@ -337,7 +339,9 @@ export function criarMedidaERotulos(
     const { map, batalha: emBatalha } = latestRef.current
     if (!emBatalha) {
       // LENTO (Fase 3): a ficha lenta anda metade do passo; a prévia mostra o mesmo corte que o host faz ao soltar.
-      const preview = previewTokenDrag(map, drag.origin, wanted, map.tokens.find((t) => t.id === drag.tokenId))
+      // TERRENO CUSTA MAIS (22/12/2026, item 22): idem, com o custo do que ela conhece.
+      const ficha = map.tokens.find((t) => t.id === drag.tokenId)
+      const preview = previewTokenDrag(map, drag.origin, wanted, ficha, ficha === undefined ? undefined : terrenoDaCena(map, ficha, conhecidoDaJogadora(latestRef.current)))
       drag.x = preview.at.x
       drag.y = preview.at.y
       drag.label = preview.label
@@ -347,7 +351,7 @@ export function criarMedidaERotulos(
     const chave = `${Math.floor(wanted.x / map.grid)},${Math.floor(wanted.y / map.grid)}`
     if (chave === drag.previaChave) return
     drag.previaChave = chave
-    const previa = previaDoPassoEmBatalha(map, drag.tokenId, wanted, latestRef.current.muralhas)
+    const previa = previaDoPassoEmBatalha(map, drag.tokenId, wanted, latestRef.current.muralhas, conhecidoDaJogadora(latestRef.current))
     if (!previa.ok) {
       drag.x = wanted.x
       drag.y = wanted.y
@@ -358,7 +362,7 @@ export function criarMedidaERotulos(
     drag.x = previa.x
     drag.y = previa.y
     const blocos = previa.blocos ?? 0
-    drag.label = blocos === 0 ? null : textoBlocos(blocos)
+    drag.label = blocos === 0 ? null : previa.custo === undefined ? textoBlocos(blocos) : `${textoBlocos(blocos)} · custo ${numeroDeCasas(previa.custo)}`
     const casas = previa.caminho ?? []
     drag.caminho = casas.length > 1 ? casas.map((casa) => centroDaCasa(casa, map.grid)) : null
   }

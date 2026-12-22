@@ -1,0 +1,80 @@
+/* O MENU DA PRÓPRIA FICHA (22/12/2026, item 22): o do ponto (`.pp-pointmenu`, player.css) com o jeito de andar. Com os
+   quatro jeitos, a altura e a aura ele passa da altura de lá. As duas classes vencem player.css, que entra depois. */
+
+.pp-pointmenu.pp-menudaficha {
+  max-height: none;
+}
+
+/* O jeito de agora: o visto à direita, e a cor do que está ligado. */
+.pp-menudaficha .pp-pointmenu__item[role='menuitemradio'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pp-menudaficha .pp-pointmenu__item[aria-checked='true'][role='menuitemradio'] {
+  color: var(--lb-color-brass, #e0a44a);
+}
+
+.pp-menudaficha .pp-pointmenu__item[aria-checked='true'][role='menuitemradio']::after {
+  content: '';
+  width: 5px;
+  height: 10px;
+  margin: 0 4px 3px 0;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.pp-menudaficha__altura {
+  display: grid;
+  grid-template-columns: var(--lb-control-touch, 44px) 1fr var(--lb-control-touch, 44px);
+  align-items: center;
+}
+
+.pp-menudaficha__casas {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--lb-color-parchment, #eceae4);
+}
+
+.pp-menudaficha__passo {
+  height: var(--lb-control-touch, 44px);
+  padding: 0;
+  font: inherit;
+  font-size: 20px;
+  color: var(--lb-color-parchment, #eceae4);
+  background: rgba(255, 255, 255, 0.06);
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: transform var(--lb-motion-fast, 110ms) var(--lb-motion-ease, ease);
+}
+
+.pp-menudaficha__passo:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.pp-menudaficha__passo:focus-visible {
+  outline: 2px solid var(--lb-color-brass, #e0a44a);
+  outline-offset: -2px;
+}
+
+.pp-menudaficha__passo:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: 0ms;
+}
+
+@media (hover: hover) {
+  .pp-menudaficha__passo:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-menudaficha__passo {
+    transition: none;
+  }
+}

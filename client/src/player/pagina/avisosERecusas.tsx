@@ -30,7 +30,7 @@ import { mapSharedNoticeText } from '../PlayerMapShare'
 import { hazardNoticeText } from '../../lib/hazards'
 import { textoDoFimDaEspera } from '../../lib/encontroMarcado'
 
-type EntradaDeAvisosERecusas = Pick<ReturnType<typeof usarEstadoEFerramentas>, 'measureArmed' | 'measuredRoute' | 'puzzleFechado'> & Pick<ReturnType<typeof calcularTelaDaMesa>, 'otherFloor' | 'moveNoticeShown' | 'actionReply' | 'actionNotice'> & Pick<ReturnType<typeof usarMedidaEConversa>, 'dismissSharedRoute' | 'askRoutePeers' | 'openPointMenu' | 'menuDaFichaAberto' | 'auraDoMenu' | 'closeWaitEnded'> & Pick<SessionProps, 'connection'> & Pick<ReturnType<typeof usarFichasEInventario>, 'ownTokens'> & Pick<ReturnType<typeof usarMenusNotasECaminho>, 'setPointMenu' | 'pointMenuLegs' | 'closePointMenu' | 'setMenuDaFicha' | 'fecharMenuDaFicha'> & {
+type EntradaDeAvisosERecusas = Pick<ReturnType<typeof usarEstadoEFerramentas>, 'measureArmed' | 'measuredRoute' | 'puzzleFechado'> & Pick<ReturnType<typeof calcularTelaDaMesa>, 'otherFloor' | 'moveNoticeShown' | 'actionReply' | 'actionNotice'> & Pick<ReturnType<typeof usarMedidaEConversa>, 'dismissSharedRoute' | 'askRoutePeers' | 'openPointMenu' | 'menuDaFichaAberto' | 'auraDoMenu' | 'jeitoDoMenu' | 'closeWaitEnded'> & Pick<SessionProps, 'connection'> & Pick<ReturnType<typeof usarFichasEInventario>, 'ownTokens'> & Pick<ReturnType<typeof usarMenusNotasECaminho>, 'setPointMenu' | 'pointMenuLegs' | 'closePointMenu' | 'setMenuDaFicha' | 'fecharMenuDaFicha'> & {
   state: EstadoNaMesa
 }
 
@@ -40,7 +40,7 @@ type EntradaDeAvisosERecusas = Pick<ReturnType<typeof usarEstadoEFerramentas>, '
 export function avisosERecusas(ctx: EntradaDeAvisosERecusas) {
   const {
     measureArmed, measuredRoute, otherFloor, state, dismissSharedRoute, askRoutePeers, connection, ownTokens, puzzleFechado, openPointMenu,
-    setPointMenu, pointMenuLegs, closePointMenu, menuDaFichaAberto, auraDoMenu, setMenuDaFicha, fecharMenuDaFicha, moveNoticeShown, actionReply,
+    setPointMenu, pointMenuLegs, closePointMenu, menuDaFichaAberto, auraDoMenu, jeitoDoMenu, setMenuDaFicha, fecharMenuDaFicha, moveNoticeShown, actionReply,
     actionNotice, closeWaitEnded,
   } = ctx
   return (
@@ -176,17 +176,35 @@ export function avisosERecusas(ctx: EntradaDeAvisosERecusas) {
           onClose={closePointMenu}
         />
       )}
-      {menuDaFichaAberto !== null && auraDoMenu !== null && (
+      {menuDaFichaAberto !== null && (auraDoMenu !== null || jeitoDoMenu !== null) && (
         <MenuDaFichaDoJogador
           // Outra ficha (ou a mesma de novo) remonta o menu, e o foco volta ao item.
           key={`${menuDaFichaAberto.tokenId}-${menuDaFichaAberto.screenX}-${menuDaFichaAberto.screenY}`}
           screenX={menuDaFichaAberto.screenX}
           screenY={menuDaFichaAberto.screenY}
-          aura={auraDoMenu}
-          onAura={(ligada) => {
-            connection.setOwnTokenAura(menuDaFichaAberto.tokenId, ligada)
-            setMenuDaFicha(null)
-          }}
+          aura={
+            auraDoMenu === null
+              ? undefined
+              : {
+                  atual: auraDoMenu,
+                  aoTrocar: (ligada) => {
+                    connection.setOwnTokenAura(menuDaFichaAberto.tokenId, ligada)
+                    setMenuDaFicha(null)
+                  },
+                }
+          }
+          jeito={
+            jeitoDoMenu === null
+              ? undefined
+              : {
+                  ...jeitoDoMenu,
+                  aoTrocar: (novo, altura) => {
+                    connection.setOwnTokenJeito(menuDaFichaAberto.tokenId, novo, altura)
+                    // Voando, o menu fica: a altura se ajusta clicando, com a ficha à vista.
+                    if (novo !== 'voar') setMenuDaFicha(null)
+                  },
+                }
+          }
           onClose={fecharMenuDaFicha}
         />
       )}
