@@ -1,0 +1,17 @@
+/* "Mudar vários" (22/12/2026, item 26): quase tudo sai das peças do painel; aqui só o que é desta seção. */
+
+/* "9 de 12": quantos a mudança pega, quando não pega em todos. Discreto, na ponta da linha do rótulo. */
+.lb-varios__quantos {
+  font-size: var(--lb-font-size-sm);
+}
+
+.lb-varios__cor {
+  display: flex;
+  align-items: center;
+  gap: var(--lb-space-2);
+}
+
+/* "Cor padrão" encosta à direita, embaixo da amostra que ele zera. */
+.lb-varios__padrao {
+  align-self: flex-end;
+}
