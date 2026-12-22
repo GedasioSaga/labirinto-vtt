@@ -133,9 +133,10 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     const texturasDaImagem = valorOuNada(texturasPintadas, '[exportar] as texturas da imagem falharam')
     const terrenoDaImagem = valorOuNada(terrenoPintado, '[exportar] o terreno do chão da imagem falhou')
     // BORDAS VIVAS (22/12/2026, itens 6 e 7): as da imagem saem do mapa DELA, sem as da sala secreta.
-    const bordasDaImagem = ctx.destroyed ? null : ctx.bordasNoEditor.pintarAParte(mapaDaImagem)
+    const bordasDaImagem = ctx.destroyed ? null : await ctx.bordasNoEditor.pintarAParte(mapaDaImagem)
     // O mapa fechou durante a espera: o palco já não existe para trocar.
     if (ctx.destroyed) {
+      bordasDaImagem?.destroy({ children: true })
       for (const pintura of [texturasDaImagem, terrenoDaImagem]) {
         if (pintura === null) continue
         soltarPintura(pintura)
