@@ -109,6 +109,14 @@ export function* contaDasBordas(map: MapaDasBordas): Generator<void, readonly Bl
   return blocos
 }
 
+/**
+ * As peças da imagem exportada e da miniatura. As duas saem sem água nenhuma, porque a do mestre tem a secreta: o mato em
+ * volta de um rio que a imagem não mostra o desenharia, e o do rio secreto o contaria aos jogadores.
+ */
+export function pecasDaImagem(map: MapaDasBordas): readonly BlocoDeBordas[] {
+  return pecasDasBordas({ ...map, aguas: undefined })
+}
+
 /** Quantas peças há no bloco, sem abri-lo: 4 letras do texto são 3 bytes. */
 export function quantasNoBloco({ p }: BlocoDeBordas): number {
   const enchimento = p.endsWith('==') ? 2 : p.endsWith('=') ? 1 : 0

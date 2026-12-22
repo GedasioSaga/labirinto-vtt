@@ -330,6 +330,8 @@ const ONDA_FINA = { amplitude: 0.05, escala: 0.16 }
 const ONDA_FINA_DA_GRAMA = { amplitude: 0.09, escala: 0.12 }
 /** Pedras soltas: lado da célula em que cada uma pode cair, raio, e até onde saem da forma limpa (casas). */
 const PEDRA = { celula: 0.42, raioMin: 0.07, raioVar: 0.07, alcance: 0.4, chance: 0.6 }
+/** O raio da menor pedra solta, em casas: quem planta na beira (`regras/bordas/beira.ts`) confere a peça mais fino que isto. */
+export const RAIO_DA_MENOR_PEDRA = PEDRA.raioMin
 /** Passo da grade do contorno do terreno, em px de mundo (o do Chão). */
 const PASSO_DO_CONTORNO = 3
 /** Folga do descarte por caixa, além da fusão. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dentroDoContorno, distanciaAoTraco, pontoNaAgua } from '../../lib/agua/forma'
+import { caixaDaAgua, dentroDoContorno, distanciaAoTraco, pontoNaAgua } from '../../lib/agua/forma'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { formasDoTerreno } from '../../lib/terrenoDoChao'
 import type { Agua, FloorPiece, MapData, PinceladaDeTextura, RegionPoint, Wall } from '../../types/map'
@@ -71,13 +71,36 @@ function todas(map: MapData): PecaDaBorda[] {
   return pecasDasBordas(map).flatMap((b) => lerBloco(b, map.grid))
 }
 
-/** O centro e 16 pontos do contorno da peça. */
+/** O disco da peça em quatro anéis: a pedrinha solta da trilha cabe entre o centro e o contorno sem tocar em nenhum dos dois. */
 function pontosDaPeca(p: PecaDaBorda): RegionPoint[] {
   const r = raioDaPeca(p.tipo, p.variante) * p.escala * G
-  return [{ x: p.x, y: p.y }, ...Array.from({ length: 16 }, (_, i) => ({ x: p.x + Math.cos((i * Math.PI) / 8) * r, y: p.y + Math.sin((i * Math.PI) / 8) * r }))]
+  return [[0, 1], [0.4, 16], [0.75, 32], [1, 48]].flatMap(([parte, quantos]) =>
+    Array.from({ length: quantos }, (_, i) => ({ x: p.x + Math.cos((i * 2 * Math.PI) / quantos) * r * parte, y: p.y + Math.sin((i * 2 * Math.PI) / quantos) * r * parte })),
+  )
 }
 
 const emLinha = (pontos: readonly RegionPoint[]): number[] => pontos.flatMap((p) => [p.x, p.y])
+
+/** O que se desenha com a caixa dele: a peça longe dela não precisa da conta. */
+interface NaCaixa {
+  tem: (p: RegionPoint) => boolean
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+}
+
+function daTrilha(pontos: readonly RegionPoint[]): NaCaixa {
+  const xy = emLinha(pontos)
+  const xs = pontos.map((p) => p.x)
+  const ys = pontos.map((p) => p.y)
+  return { tem: (p) => dentroDoContorno(xy, p.x, p.y), x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }
+}
+
+const encosta = (c: NaCaixa, p: PecaDaBorda): boolean => {
+  const r = raioDaPeca(p.tipo, p.variante) * p.escala * G
+  return p.x + r >= c.x0 && p.x - r <= c.x1 && p.y + r >= c.y0 && p.y - r <= c.y1
+}
 
 describe('a beira viva (item 6)', () => {
   it('em 200 mapas sorteados, nenhuma peça pisa na trilha nem na água', () => {
@@ -86,17 +109,20 @@ describe('a beira viva (item 6)', () => {
     for (let n = 0; n < 200; n += 1) {
       const map = mapaSorteado(n)
       // A trilha como ela é PINTADA: o contorno do desenho, com a onda e as pedras soltas da borda.
-      const aneis = formasDoTerreno(map.floor, G).flatMap((f) => f.aneis.map(emLinha))
+      const aneis = formasDoTerreno(map.floor, G).flatMap((f) => f.aneis.map(daTrilha))
       const tracos = [
         ...(map.texturas ?? []).flatMap((t) => (t.id === 'pintada' && t.tipo === 'pincel' ? [{ xy: emLinha(t.pontos), meia: t.raio }] : [])),
         ...map.drawings.flatMap((d) => (d.kind === 'path' ? [{ xy: emLinha(d.points), meia: d.width / 2 }] : [])),
       ]
+      const aguas = (map.aguas ?? []).map((a): NaCaixa => ({ tem: (p) => pontoNaAgua(a, G, p.x, p.y), ...caixaDaAgua(a, G) }))
       for (const peca of todas(map)) {
         quantas += 1
+        const aneisPerto = aneis.filter((a) => encosta(a, peca))
+        const aguasPerto = aguas.filter((a) => encosta(a, peca))
         for (const p of pontosDaPeca(peca)) {
           // Anel dentro de anel é buraco: par ou ímpar, como o desenho enche.
-          const naTrilha = aneis.filter((xy) => dentroDoContorno(xy, p.x, p.y)).length % 2 === 1 || tracos.some((t) => distanciaAoTraco(t.xy, p.x, p.y) < t.meia)
-          if (naTrilha || (map.aguas ?? []).some((a) => pontoNaAgua(a, G, p.x, p.y))) emCima.push(`mapa ${n}: ${peca.tipo} em ${Math.round(p.x)},${Math.round(p.y)}`)
+          const naTrilha = aneisPerto.filter((a) => a.tem(p)).length % 2 === 1 || tracos.some((t) => distanciaAoTraco(t.xy, p.x, p.y) < t.meia)
+          if (naTrilha || aguasPerto.some((a) => a.tem(p))) emCima.push(`mapa ${n}: ${peca.tipo} em ${Math.round(p.x)},${Math.round(p.y)}`)
         }
       }
     }
@@ -132,5 +158,10 @@ describe('a beira viva (item 6)', () => {
     const porVao = Array.from({ length: 40 }, (_, i) => todas(reta).filter((p) => p.y < 4 * G && Math.floor(p.x / (2 * G)) === i).length)
     expect(porVao.filter((n) => n === 0).length).toBeGreaterThan(4)
     expect(porVao.filter((n) => n >= 3).length).toBeGreaterThan(8)
+
+    // A trilha que corre por fora do mapa chama o mato para perto dela, e ele para na beira do mapa.
+    const porFora = todas({ ...reta, height: 7, drawings: [{ id: 'fora', kind: 'path', points: [{ x: 0, y: 8.5 * G }, { x: 80 * G, y: 8.5 * G }], color: '#8a6a45', width: G }] })
+    expect(porFora.length).toBeGreaterThan(10)
+    expect(porFora.filter((p) => p.y > 7 * G)).toEqual([])
   })
 })

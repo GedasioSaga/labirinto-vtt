@@ -10,7 +10,7 @@
  * A peça só fica se o disco dela inteiro está fora da trilha e da água. Pura.
  */
 import { valueNoise } from '../../lib/floorSdf'
-import { hashDaCelula } from '../../lib/terrenoDoChao'
+import { hashDaCelula, RAIO_DA_MENOR_PEDRA } from '../../lib/terrenoDoChao'
 import type { BeiraViva } from '../../types/mapa/bordas'
 import { CASAS_DO_BLOCO, escalaGuardada, ESCALA_DA_PECA, PASSO_DO_GIRO, PASSOS_DO_GIRO, PECAS_POR_BLOCO, posicaoGuardada } from './bloco'
 import { PESO_NA_AGUA, PLANTIO, raioDaPeca, type FamiliaDaBeira, type OpcaoDePeca } from './tabelas'
@@ -57,8 +57,13 @@ const FAMILIA = { semForca: 0.05, comForca: -0.6, subida: 0.2 } as const
 const CHANCE = { minima: 0.7, maxima: 1.5 } as const
 /** A peça grande só nasce onde o trecho está cheio. */
 const MIOLO = 0.7
-/** Onde a peça é conferida: o centro, meio caminho e o contorno (parte do raio, quantos pontos). */
-const ANEIS_DA_PECA = [[0, 1], [1, 16], [0.5, 8]] as const
+/**
+ * De quanto em quanto a peça é conferida contra a trilha e a água, em casas: tão junto que a menor pedra solta da trilha,
+ * com a folga, não cabe entre quatro pontos vizinhos. A peça grande ganha mais pontos, e a pequena não paga por eles.
+ */
+const PASSO_DA_CONFERENCIA = (RAIO_DA_MENOR_PEDRA + NUMEROS_DA_BEIRA.folgaDaTrilha) * Math.SQRT2
+/** Onde o chão debaixo dela é conferido, que é mancha larga (parte do raio, quantos pontos). */
+const ANEIS_DO_CHAO = [[0, 1], [1, 8], [0.5, 4]] as const
 /** Do puxão inteiro para o menor: fica no primeiro lugar em que a peça cabe. */
 const PASSOS_DO_PUXAO = [1, 0.7, 0.4, 0] as const
 const SEMENTES = { x: 21, y: 22, vez: 23, familia: 24, especie: 25, escala: 26, giro: 27, desenho: 28, capim: 31, pedras: 32, folhas: 33, mancha: 34, puxao: 35, trecho: 36 } as const
@@ -147,13 +152,15 @@ function juntas(a: Candidata, b: Candidata, forca: number): boolean {
   return Math.hypot(a.x - b.x, a.y - b.y) < (a.raio + b.raio) * aperto
 }
 
+const noMapa = (x: number, y: number, { largura, altura }: LugarDoBloco): boolean => x >= 0 && y >= 0 && x <= largura && y <= altura
+
 function candidata(ix: number, iy: number, lugar: LugarDoBloco, { semente, forca, familias }: ReceitaDaBeira, perto: Vizinhanca): Candidata | null {
   const { grid } = lugar
   const n = NUMEROS_DA_BEIRA
   const sorte = (qual: number): number => hashDaCelula(ix, iy, semente + qual * 7919)
   const x = (ix + sorte(SEMENTES.x)) * n.celula * grid
   const y = (iy + sorte(SEMENTES.y)) * n.celula * grid
-  if (x < 0 || y < 0 || x > lugar.largura || y > lugar.altura) return null
+  if (!noMapa(x, y, lugar)) return null
 
   // O trecho e a mancha de cada família: ruídos largos do mundo, com o corte que a força desce. É a conta barata, e a maioria
   // das células para aqui, antes de medir trilha e água.
@@ -207,10 +214,10 @@ function candidata(ix: number, iy: number, lugar: LugarDoBloco, { semente, forca
   if (rumo === null) return null
   const anda = daPraia ? 0 : Math.max(0, sobra - n.colada * grid * sorte(SEMENTES.x)) * (n.puxao[0] + (n.puxao[1] - n.puxao[0]) * sorte(SEMENTES.puxao))
   const daPeca = { raio, naPraia, medida, rumo, grid }
-  // A onda da trilha avança entre um ponto e outro: se ali não cabe, a peça para antes.
+  // A onda da trilha avança entre um ponto e outro, e a beira pode estar fora do mapa: se ali não cabe, a peça para antes.
   const passos: readonly number[] = anda > 0 ? PASSOS_DO_PUXAO : [0]
   const lugares = passos.map((parte) => lugarGuardado(x + rumo.x * anda * parte, y + rumo.y * anda * parte, grid))
-  const onde = lugares.find((l) => cabe(l.x, l.y, daPeca, perto))
+  const onde = lugares.find((l) => noMapa(l.x, l.y, lugar) && cabe(l.x, l.y, daPeca, perto))
   if (onde === undefined) return null
   const giro = Math.floor(sorte(SEMENTES.giro) * PASSOS_DO_GIRO) * PASSO_DO_GIRO
   // A grande tem a vez: a miúda é que sai de perto dela.
@@ -245,7 +252,7 @@ function cabe(x: number, y: number, { raio, naPraia, medida, rumo, grid }: PecaQ
   const n = NUMEROS_DA_BEIRA
   if (perto.semBeira(x, y) < raio + n.folgaSemBeira * grid || perto.barreira(x, y) < raio + n.folgaDaBarreira * grid) return false
   if (perto.parede(x, y) < raio + n.folgaDaParede * grid) return false
-  if (!pecaLivre(x, y, raio, naPraia, n.folgaDaTrilha * grid, perto)) return false
+  if (!pecaLivre(x, y, raio, naPraia, grid, perto)) return false
   // O mato de fora não nasce por causa do rio de dentro. Um pouco além da beira: a parede em cima dela também separa.
   const ate = medida(x, y) + grid * 0.5
   return perto.parede(x, y) >= ate || !perto.paredeEntre(x, y, x + rumo.x * ate, y + rumo.y * ate)
@@ -255,17 +262,29 @@ function cabe(x: number, y: number, { raio, naPraia, medida, rumo, grid }: PecaQ
  * A peça inteira, ponto a ponto: fora da trilha e da água, e sobre chão de plantar. Só a distância do centro não basta: a
  * beira ondulada avança entre um ponto e outro, e a pedrinha solta da trilha cabe debaixo da peça sem tocar o contorno.
  */
-function pecaLivre(x: number, y: number, raio: number, naPraia: boolean, folga: number, perto: Vizinhanca): boolean {
-  for (const [parte, pontos] of ANEIS_DA_PECA) {
+function pecaLivre(x: number, y: number, raio: number, naPraia: boolean, grid: number, perto: Vizinhanca): boolean {
+  const folga = NUMEROS_DA_BEIRA.folgaDaTrilha * grid
+  const passo = PASSO_DA_CONFERENCIA * grid
+  const aneis = Math.ceil(raio / passo)
+  // Do contorno para o meio: é pela borda que a peça costuma tocar, e a recusa sai cedo.
+  for (let anel = aneis; anel >= 0; anel -= 1) {
+    const r = (raio * anel) / aneis
+    const pontos = Math.max(1, Math.ceil((2 * Math.PI * r) / passo))
     for (let i = 0; i < pontos; i += 1) {
       const a = (i / pontos) * Math.PI * 2
-      const px = x + Math.cos(a) * raio * parte
-      const py = y + Math.sin(a) * raio * parte
+      const px = x + Math.cos(a) * r
+      const py = y + Math.sin(a) * r
       if (perto.trilha(px, py) < folga || perto.agua(px, py) < folga || perto.mar(px, py) < folga) return false
-      if (!naPraia && i % 2 === 0 && perto.chao(px, py) === null) return false
     }
   }
-  return true
+  if (naPraia) return true
+  return ANEIS_DO_CHAO.every(([parte, pontos]) => {
+    for (let i = 0; i < pontos; i += 1) {
+      const a = (i / pontos) * Math.PI * 2
+      if (perto.chao(x + Math.cos(a) * raio * parte, y + Math.sin(a) * raio * parte) === null) return false
+    }
+    return true
+  })
 }
 
 /** Para que lado a beira fica mais perto (comprimento 1); `null` = bem no meio de duas. */

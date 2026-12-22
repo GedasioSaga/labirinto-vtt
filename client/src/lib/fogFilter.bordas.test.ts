@@ -3,10 +3,11 @@
  * o segredo. O rio secreto não pode aparecer nem pela falta: o mato que ele empurraria nasce como se ele não existisse.
  */
 import { describe, expect, it } from 'vitest'
-import { lerBloco, pecasDasBordas } from '../regras/bordas/pecas'
-import type { Agua, Drawing, MapData, Region, Token, Wall } from '../types/map'
+import { lerBloco, pecasDaImagem, pecasDasBordas } from '../regras/bordas/pecas'
+import type { Agua, Drawing, MapData, PinceladaDeTextura, Region, RegionPoint, Token, Wall } from '../types/map'
 import { filterMapForPlayer } from './fogFilter'
 import { createEmptyMap } from './mapFactory'
+import { mapForImageExport } from './mapImageExport'
 
 const G = 64
 const ponto = (x: number, y: number) => ({ x: x * G, y: y * G })
@@ -23,32 +24,67 @@ const SECRETOS = {
   ),
 }
 
+const COFRE: RegionPoint[] = SECRETOS.sala.points
+const calcado = (alvo: Extract<PinceladaDeTextura, { tipo: 'balde' }>['alvo']): PinceladaDeTextura[] => [{ id: 'calcado', tipo: 'balde', textura: 'calcamento', forca: 1, alvo }]
+/** Em L, com um braço fino: a maior parte da caixa dela fica fora dela. */
+const EM_L: RegionPoint[] = [ponto(11, 7), ponto(14, 7), ponto(14, 7.5), ponto(11.8, 7.5), ponto(11.8, 10), ponto(11, 10)]
+
+/** Cada forma que o recorte não entrega a ela, e que a conta tomava por trilha ou por água: o mato nascia em volta e a desenhava. */
+const FORMAS_ESCONDIDAS: Record<string, Partial<MapData>> = {
+  'balde de área na sala secreta': { regions: [{ ...SECRETOS.sala, filled: false }], walls: SECRETOS.paredes, texturas: calcado({ tipo: 'area', pontos: COFRE }) },
+  'balde de área fechada por paredes invisíveis': { walls: SECRETOS.paredes.map((w) => ({ ...w, regionId: undefined, hidden: true, blocksLight: false })), texturas: calcado({ tipo: 'area', pontos: COFRE }) },
+  'balde do desenho cheio que mora na sala secreta': {
+    regions: [SECRETOS.sala],
+    walls: SECRETOS.paredes,
+    drawings: [{ id: 'piso', kind: 'rect', x: 11.05 * G, y: 7.05 * G, w: 2.9 * G, h: 2.9 * G, color: '#8a6a45', width: 0, filled: true, fillAlpha: 1 }],
+    texturas: calcado({ tipo: 'desenho', id: 'piso' }),
+  },
+  'balde da sala em camada escondida dos jogadores': { regions: [{ ...SECRETOS.sala, secret: undefined }], ocultasDoJogador: ['salas'], versaoDasCamadas: 2, texturas: calcado({ tipo: 'regiao', id: 'cofre' }) },
+  'chão calçado da sala secreta em L': {
+    regions: [{ ...SECRETOS.sala, points: EM_L }],
+    floor: [{ id: 'calcada', op: 'add', material: 'calcamento', borda: 0, soPintura: true, modifiers: {}, shape: { kind: 'poly', points: EM_L } }],
+  },
+  'lago com os cantos de controle fora da sala secreta': { regions: [SECRETOS.sala], walls: SECRETOS.paredes, aguas: [{ id: 'lago', tipo: 'lago', cor: '#3f86a8', pontos: [ponto(12.5, 6.9), ponto(14.1, 8.5), ponto(12.5, 10.1), ponto(10.9, 8.5)] }] },
+}
+
 /** Campo aberto com uma trilha; a ficha vê umas 8 casas. */
-function cena(comSegredo: boolean): MapData {
+function cena(segredo: Partial<MapData>): MapData {
   return {
     ...createEmptyMap('m-bordas', 'Campo', 30, 12, G),
     bordas: { beira: { ligado: true, valor: 100 }, semente: 7 },
     tokens: [ANA],
-    drawings: comSegredo ? [TRILHA, SECRETOS.desvio] : [TRILHA],
-    aguas: comSegredo ? [SECRETOS.rio] : [],
-    regions: comSegredo ? [SECRETOS.sala] : [],
-    walls: comSegredo ? SECRETOS.paredes : [],
+    ...segredo,
+    drawings: [TRILHA, ...(segredo.drawings ?? [])],
   }
 }
+const COM_SEGREDO = cena({ drawings: [SECRETOS.desvio], aguas: [SECRETOS.rio], regions: [SECRETOS.sala], walls: SECRETOS.paredes })
+const SEM_SEGREDO = cena({})
 
 describe('bordas vivas no recorte (item 6)', () => {
   it('o mapa com e sem rio, trilha e sala secretos manda a mesma lista, só do que ele conhece', () => {
-    const { map: dela } = filterMapForPlayer(cena(true), 'p1', POSSE, RAIO)
-    const { map: semSegredo } = filterMapForPlayer(cena(false), 'p1', POSSE, RAIO)
+    const { map: dela } = filterMapForPlayer(COM_SEGREDO, 'p1', POSSE, RAIO)
+    const { map: semSegredo } = filterMapForPlayer(SEM_SEGREDO, 'p1', POSSE, RAIO)
     const pecas = (dela.bordasVistas ?? []).flatMap((b) => lerBloco(b, G))
     // A sala secreta fechada não entrega o que nasceria dentro dela; fora dali, tudo igual.
     const foraDoCofre = (m: MapData) => (m.bordasVistas ?? []).flatMap((b) => lerBloco(b, G)).filter((p) => !(p.x > 11 * G && p.x < 14 * G && p.y > 7 * G && p.y < 10 * G))
     expect(foraDoCofre(dela)).toEqual(foraDoCofre(semSegredo))
+    const quantasMudam = (segredo: Partial<MapData>) => {
+      const antes = new Set(foraDoCofre(semSegredo).map((p) => JSON.stringify(p)))
+      const agora = foraDoCofre(filterMapForPlayer(cena(segredo), 'p1', POSSE, RAIO).map).map((p) => JSON.stringify(p))
+      return agora.filter((p) => !antes.has(p)).length + [...antes].filter((p) => !agora.includes(p)).length
+    }
+    expect(Object.fromEntries(Object.entries(FORMAS_ESCONDIDAS).map(([nome, segredo]) => [nome, quantasMudam(segredo)]))).toEqual(
+      Object.fromEntries(Object.keys(FORMAS_ESCONDIDAS).map((nome) => [nome, 0])),
+    )
     // Não é igual por estar vazio, nem por mandar o mapa inteiro.
     expect(pecas.length).toBeGreaterThan(10)
     expect(Math.max(...pecas.map((p) => Math.hypot(p.x - ANA.x, p.y - ANA.y)))).toBeLessThan(10 * G)
+    // A imagem exportada para os jogadores também não conta o rio secreto.
+    const daImagem = (m: MapData) => pecasDaImagem(mapForImageExport(m, { grid: false, masterOnly: false }))
+    expect(daImagem(SEM_SEGREDO).length).toBeGreaterThan(0)
+    expect(daImagem(COM_SEGREDO)).toEqual(daImagem(SEM_SEGREDO))
     // O mestre, que vê o rio, tem outro mato.
-    expect(pecasDasBordas(cena(true))).not.toEqual(pecasDasBordas(cena(false)))
+    expect(pecasDasBordas(COM_SEGREDO)).not.toEqual(pecasDasBordas(SEM_SEGREDO))
     // A semente e a regra ficam com ele.
     expect(JSON.stringify(dela)).not.toMatch(/"semente"|"beira"/)
   })

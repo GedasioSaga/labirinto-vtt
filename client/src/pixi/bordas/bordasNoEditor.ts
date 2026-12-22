@@ -1,7 +1,7 @@
 import { Container } from 'pixi.js'
 import type { Caixa } from '../../lib/texturas'
 import { mapaDoPiso } from '../../lib/pisos'
-import { contaDasBordas, pecasDasBordas, type MapaDasBordas } from '../../regras/bordas/pecas'
+import { contaDasBordas, pecasDaImagem, type MapaDasBordas } from '../../regras/bordas/pecas'
 import { useMapStore } from '../../stores/mapStore'
 import type { MapData } from '../../types/map'
 import type { BlocoDeBordas } from '../../types/mapa/bordas'
@@ -97,7 +97,7 @@ export function criarBordasNoEditor({ el }: { el: HTMLElement }): BordasNoEditor
       desenho?.ajustarAVista(nova)
     },
     async pintarAParte(map) {
-      const blocos = pecasDasBordas(map)
+      const blocos = pecasDaImagem(map)
       if (blocos.length === 0) return null
       const daImagem = criarDesenhoDasBordas()
       daImagem.atualizar(blocos, map.grid)
