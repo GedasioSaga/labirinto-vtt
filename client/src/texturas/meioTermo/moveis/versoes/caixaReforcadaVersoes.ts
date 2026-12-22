@@ -81,8 +81,9 @@ const ALTURA_NA_PILHA = ALTURA_DA_REFORCADA * 0.8
 export const versoesDaCaixaReforcada: VersoesDesenhadas = {
   aberta: (c, cena) => {
     const { por, cinta } = caixaAberta(c, cena)
-    const f = cinta.ia - FUNDURA
-    tufoDePalha(por, f * 0.4, f * 0.5, f * 0.5, f * 0.36, 14, 760, 0.86)
+    const [fa, fb] = [cinta.ia - FUNDURA, cinta.ib - FUNDURA]
+    const f = Math.min(fa, fb)
+    tufoDePalha(por, fa * 0.4, fb * 0.5, f * 0.5, f * 0.36, 14, 760, 0.86)
     ferragensDaCaixa(c, por, caixaInteira(c), cinta, false)
   },
   comCarga: (c, cena) => {

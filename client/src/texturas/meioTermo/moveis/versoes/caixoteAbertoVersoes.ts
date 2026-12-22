@@ -214,6 +214,17 @@ function garrafa(c: ContextoDoMovel, cena: Cena, x: number, y: number, ang: numb
   por(capsula(l * 0.09, paraALuz * w * 0.52, l * 0.6, paraALuz * w * 0.52, 0.42), REFLEXO, { bisel: 0, contorno: 0, alfa: 0.55, suave: 0.4 })
 }
 
+/** Quatro garrafas, uma para cada lado, num pedaço do vão de centro (x, y) e meios lados (ia, ib), com dois fios de palha por cima. */
+function quatroGarrafas(c: ContextoDoMovel, cena: Cena, por: Por, x: number, y: number, ia: number, ib: number, sem: number): void {
+  const l = ib * 1.72
+  garrafa(c, cena, x - ia * 0.7, y + ib * 0.86, -QUARTO + 0.04, l, VERDE_GARRAFA, sem)
+  garrafa(c, cena, x - ia * 0.22, y - ib * 0.88, QUARTO - 0.03, l, AMBAR, sem + 4)
+  garrafa(c, cena, x + ia * 0.26, y + ib * 0.88, -QUARTO - 0.02, l, VERDE_GARRAFA, sem + 8)
+  garrafa(c, cena, x + ia * 0.62, y - ib * 0.8, QUARTO - 0.16, l * 1.06, AMBAR, sem + 12)
+  fioDePalha(por, x - ia * 0.46, y + ib * 0.62, 8, 0.3, 1.04)
+  fioDePalha(por, x + ia * 0.42, y - ib * 0.4, 8.5, -0.5, 1.04)
+}
+
 // ---------- a corda ----------
 
 const CANHAMO = liso([0xc2, 0xa8, 0x7a])
@@ -358,13 +369,13 @@ export const versoesDoCaixoteAberto: VersoesDesenhadas = {
     const [, , ia, ib] = boca
     camaDePalha(por, boca, 620, 0.96)
     beiraDoCaixoteAberto(aberto)
-    const l = ib * 1.72
-    garrafa(c, cena, -ia * 0.7, ib * 0.86, -QUARTO + 0.04, l, VERDE_GARRAFA, 640)
-    garrafa(c, cena, -ia * 0.22, -ib * 0.88, QUARTO - 0.03, l, AMBAR, 644)
-    garrafa(c, cena, ia * 0.26, ib * 0.88, -QUARTO - 0.02, l, VERDE_GARRAFA, 648)
-    garrafa(c, cena, ia * 0.62, -ib * 0.8, QUARTO - 0.16, l * 1.06, AMBAR, 652)
-    fioDePalha(por, -ia * 0.46, ib * 0.62, 8, 0.3, 1.04)
-    fioDePalha(por, ia * 0.42, -ib * 0.4, 8.5, -0.5, 1.04)
+    // No caixote esticado entram mais garrafas do mesmo tamanho, em vez de quatro compridas.
+    const meio = Math.min(ia, ib)
+    const [colunas, linhas] = [Math.round(ia / meio), Math.round(ib / meio)]
+    const [pa, pb] = [ia / colunas, ib / linhas]
+    for (let j = 0; j < linhas; j += 1) {
+      for (let i = 0; i < colunas; i += 1) quatroGarrafas(c, cena, por, (2 * i + 1) * pa - ia, (2 * j + 1) * pb - ib, pa, pb, 640 + (j * colunas + i) * 16)
+    }
   },
   corda: comMercadoria(
     (por, ia, ib) => {
