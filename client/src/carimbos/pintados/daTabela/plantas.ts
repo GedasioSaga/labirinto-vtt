@@ -275,7 +275,7 @@ export const PLANTAS: readonly FamiliaVistaDeCima[] = [
       'folhagem-na-sombra': { nome: 'Folhagem escura', casas: 2.5, altura: 0, sombra: 'nenhuma' },
       'folhagem-na-sombra-miuda': { nome: 'Folhagem escura miúda', casas: 1.2, altura: 0, sombra: 'nenhuma' },
       'folhagem-na-sombra-comprida': { nome: 'Folhagem escura do vão', casas: 2.5, altura: 0, sombra: 'nenhuma', ladoCerto: true },
-      'folhagem-na-sombra-franja': { nome: 'Franja de folhagem escura', casas: 3, altura: 0, sombra: 'nenhuma', ladoCerto: true },
+      'folhagem-na-sombra-franja': { nome: 'Franja de folhagem escura', casas: 3, altura: 0, sombra: 'nenhuma', traco: FITA, ladoCerto: true },
       'folhagem-na-sombra-rala': { nome: 'Folhagem rala', casas: 2, altura: 0, sombra: 'nenhuma' },
     },
   },
