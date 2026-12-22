@@ -7,6 +7,7 @@ import { isStairPin } from './stairTravel'
 import { withoutCarrier } from './carry'
 import { presaNaCopiaDaCena } from './paredesPresas'
 import { withoutAttachment } from './lightAttachment'
+import { comIdsNovos } from './idsDaCopia'
 import { descendantsDoPiso } from './roomNesting'
 import type { EntidadePorTipo } from './tiposDoEditor'
 
@@ -147,7 +148,8 @@ function duplicateRoomName(name: string): string {
 
 /**
  * A PLANTA DA CASA: a Sala copiada sai sem `planta`. As paredes de dentro, copiadas junto, também saem sem a marca
- * (`cloneWall`): a cópia é uma casa com paredes do dono. Só a cópia da cena inteira guarda a planta (`cloneSceneMap`).
+ * (`cloneWall`): a peça copiada sozinha é do dono. A casa inteira leva a planta com ela (`comODentroDaSala`,
+ * `stores/mapa/copias.ts`), como a cópia da cena (`cloneSceneMap`).
  */
 export function cloneRegion(region: Region, offset: Offset): Region {
   // O ESTADO DA SALA (22/12/2026) também fica na original: as peças que ele guarda para a volta são as de lá. Só a Sala
@@ -461,6 +463,11 @@ function comPlantaNaCasaNova<T extends Wall | Prop>(copia: T, marca: T['planta']
   return marca === undefined || casa === undefined ? copia : { ...copia, planta: { ...marca, casa } }
 }
 
+/** Id original -> id da cópia, pela ordem das duas listas. */
+function idsTrocados(antes: readonly { id: string }[], depois: readonly { id: string }[]): ReadonlyMap<string, string> {
+  return new Map(antes.map((item, i) => [item.id, depois[i].id]))
+}
+
 /**
  * Cópia de um mapa inteiro para ser OUTRA cena da aventura: toda entidade
  * ganha id novo (dois ids iguais em cenas diferentes confundem a travessia de
@@ -470,6 +477,9 @@ function comPlantaNaCasaNova<T extends Wall | Prop>(copia: T, marca: T['planta']
  * fora — cada jogador tem UMA ficha, na cena onde ele está.
  *
  * As salas mantêm o nome: a cena inteira é a cópia, não cada sala dela.
+ *
+ * O que aponta para uma peça pelo id (o fogo e a gente na sala, a rotina do guarda, a alavanca que abre a porta) aponta
+ * para a da cópia (`comIdsNovos`, 22/12/2026). A água, o gás e o papel guardam o id da original, e seguem valendo.
  */
 export function cloneSceneMap(map: MapData, mapId: string, name: string, dropTokenIds: ReadonlySet<string>): MapData {
   const regionIds = new Map(map.regions.map((region) => [region.id, crypto.randomUUID()]))
@@ -506,9 +516,17 @@ export function cloneSceneMap(map: MapData, mapId: string, name: string, dropTok
   const fichasQueVem = map.tokens.filter((token) => !dropTokenIds.has(token.id))
   const tokens = fichasQueVem.map((token) => cloneToken(token, NO_OFFSET))
   const copiaDaFicha = new Map(fichasQueVem.map((token, i) => [token.id, tokens[i].id]))
+  const lights = map.lights.map((light) => cloneLightComAFicha(light, NO_OFFSET, copiaDaFicha))
+  const props = map.props.map((prop) => comPlantaNaCasaNova(cloneProp(prop, NO_OFFSET), prop.planta, regionIds))
+  // O pino de uma escada que leva a outro andar NÃO vem: solto, ele não leva a
+  // lugar nenhum, e com o `escadaId` da escada original (a cópia ganhou id
+  // novo) ficaria órfão — invisível ao mestre e impossível de apagar. A escada
+  // copiada sai como a escada de sempre; o "Leva a…" dela liga de novo.
+  const pinosQueVem = map.pins.filter((pin) => !isStairPin(pin))
+  const pins = pinosQueVem.map(cloneLoosePin)
   // GRUPOS SALVOS: todo id da cópia é novo, e os grupos apontariam para os ids da cena original. A cópia sai sem grupo.
   const { grupos: _gruposDaOriginal, ...semGrupos } = map
-  return {
+  const copia: MapData = {
     ...semGrupos,
     id: mapId,
     name,
@@ -516,10 +534,10 @@ export function cloneSceneMap(map: MapData, mapId: string, name: string, dropTok
     gridSettings: { ...map.gridSettings },
     background: { ...map.background },
     walls,
-    lights: map.lights.map((light) => cloneLightComAFicha(light, NO_OFFSET, copiaDaFicha)),
+    lights,
     regions,
     tokens,
-    props: map.props.map((prop) => comPlantaNaCasaNova(cloneProp(prop, NO_OFFSET), prop.planta, regionIds)),
+    props,
     stairs: map.stairs.map((stair) => cloneStair(stair, NO_OFFSET)),
     drawings,
     floor: map.floor.map((piece) => cloneFloorPiece(piece, NO_OFFSET)),
@@ -527,15 +545,20 @@ export function cloneSceneMap(map: MapData, mapId: string, name: string, dropTok
     lines: map.lines.map((line) => ({ ...line, id: crypto.randomUUID(), points: line.points.map((p) => ({ x: p.x, y: p.y })) })),
     markers: map.markers.map((marker) => ({ ...marker, id: crypto.randomUUID() })),
     concealZones: map.concealZones.map((zone) => ({ ...zone, id: crypto.randomUUID(), points: offsetPoints(zone.points, NO_OFFSET) })),
-    // O pino de uma escada que leva a outro andar NÃO vem: solto, ele não leva a
-    // lugar nenhum, e com o `escadaId` da escada original (a cópia ganhou id
-    // novo) ficaria órfão — invisível ao mestre e impossível de apagar. A escada
-    // copiada sai como a escada de sempre; o "Leva a…" dela liga de novo.
-    pins: map.pins.filter((pin) => !isStairPin(pin)).map(cloneLoosePin),
+    pins,
     frame: map.frame ? { ...map.frame } : null,
     fog: { mode: map.fog.mode, revealed: [...map.fog.revealed] },
     hiddenLayers: [...map.hiddenLayers],
     lockedLayers: [...map.lockedLayers],
     scale: { ...map.scale },
   }
+  return comIdsNovos(copia, {
+    region: regionIds,
+    wall: idsTrocados(map.walls, walls),
+    prop: idsTrocados(map.props, props),
+    light: idsTrocados(map.lights, lights),
+    token: copiaDaFicha,
+    drawing: drawingIds,
+    pin: idsTrocados(pinosQueVem, pins),
+  })
 }
