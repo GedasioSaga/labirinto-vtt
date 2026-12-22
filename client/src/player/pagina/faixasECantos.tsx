@@ -115,7 +115,17 @@ export function faixasECantos(ctx: EntradaDeFaixasECantos) {
         <div className="pp-estado" data-periodo={state.luz?.periodo ?? PERIODO_PADRAO}>
           <PlayerScreenAwake active={screenAwake} />
         </div>
-        <AvisoDaPuxada puxada={state.telaPuxada} grid={state.map.grid} espelho={espelhoDaCamera} floorTab={floorTab} onLargarAndar={() => setFloorTab(null)} onIr={focusOnPoint} />
+        {/* PUXAR A TELA (22/12/2026, item 36): leva a câmera ao ponto do mestre e oferece o Voltar. */}
+        <AvisoDaPuxada
+          puxada={state.telaPuxada}
+          mapId={state.map.id}
+          grid={state.map.grid}
+          espelho={espelhoDaCamera}
+          andarDeMemoria={otherFloor === null ? null : floorTab}
+          onAndar={setFloorTab}
+          telaMontada={zoomLimits}
+          onIr={focusOnPoint}
+        />
         {/*
           DADO ROLADO NA SALA: as últimas rolagens da mesa, no pé da coluna,
           logo acima do alto-falante. A caixa em volta ocupa o que sobra da

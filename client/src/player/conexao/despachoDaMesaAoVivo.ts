@@ -1,8 +1,9 @@
 /**
  * A MESA AO VIVO no jogador (22/12/2026, itens 36 e 41): o `tela.puxar` e os `sussurro.*` do mestre viram estado
  * (`telaPuxada`, `sussurros`, `sussurroEnvio`). Quem leva a câmera e quem mostra a conversa são as telas.
- * NEUTRO até a frente H1 encher: nada muda.
+ * O `sussurro.*` ainda é NEUTRO (item 41).
  */
+import { parseTelaPuxar } from '../../net/protocoloDaPuxada'
 import type { RecusaDoSussurro } from '../../net/protocoloDoSussurro'
 import type { PlayerState } from './estado'
 
@@ -25,6 +26,12 @@ export interface ContextoDoDespachoDaMesaAoVivo {
   readonly setState: (patch: Partial<PlayerState>) => void
 }
 
-export function criarDespachoDaMesaAoVivo(_ctx: ContextoDoDespachoDaMesaAoVivo): { despacharMesaAoVivo: (data: Record<string, unknown>) => void } {
-  return { despacharMesaAoVivo: () => undefined }
+export function criarDespachoDaMesaAoVivo(ctx: ContextoDoDespachoDaMesaAoVivo): { despacharMesaAoVivo: (data: Record<string, unknown>) => void } {
+  function despacharMesaAoVivo(data: Record<string, unknown>): void {
+    const puxada = parseTelaPuxar(data)
+    if (puxada === null) return
+    const { id, x, y, casas } = puxada
+    ctx.setState({ telaPuxada: { id, x, y, ...(casas === undefined ? {} : { casas }) } })
+  }
+  return { despacharMesaAoVivo }
 }
