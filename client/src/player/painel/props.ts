@@ -114,8 +114,8 @@ export interface PlayerPanelProps {
   /** Modo "Anotar" ligado: o próximo toque no mapa marca onde vai a anotação pessoal. Sem o callback, não há botão. */
   noteArmed?: boolean
   onToggleNote?: () => void
-  /** DADO ROLADO NA SALA: pede a rolagem ao host. Sem o callback, não há aba Dados. */
-  onRollDice?: (request: DiceRequest) => void
+  /** DADO ROLADO NA SALA: pede a rolagem ao host; `soMestre` só na rolagem reservada (ela e o mestre a veem). Sem o callback, não há aba Dados. */
+  onRollDice?: (request: DiceRequest, soMestre?: true) => void
   /**
    * As rolagens da mesa, como chegam do host. Na GAVETA a aba Dados as mostra
    * embaixo do formulário: aberta, a gaveta tira de cena a lista que flutua

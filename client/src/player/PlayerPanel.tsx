@@ -170,7 +170,8 @@ export function PlayerPanel({
   // O chat some quando o mestre reinicia a sessão: quem estava na aba dele volta ao Jogo.
   const tab: PanelTab = chosenTab === 'chat' && chat === undefined ? 'jogo' : chosenTab
   const chatUnread = chat?.unread
-  const chatMention = chatUnread !== undefined && (chatUnread.cena.length > 0 || chatUnread.global.length > 0)
+  // O sussurro é sempre para ela: acende o mesmo ponto da menção.
+  const chatMention = (chatUnread !== undefined && (chatUnread.cena.length > 0 || chatUnread.global.length > 0)) || (chat?.sussurro?.naoLidos ?? 0) > 0
   const tabButtons = useRef<Partial<Record<PanelTab, HTMLButtonElement | null>>>({})
   const tabListRef = useRef<HTMLDivElement | null>(null)
   const tabIndicatorRef = useRef<HTMLSpanElement | null>(null)
@@ -876,7 +877,7 @@ export function PlayerPanel({
           {onRollDice !== undefined && (
             <div role="tabpanel" id={`${panelId}-panel-dados`} aria-labelledby={`${panelId}-tab-dados`} className="pp-tabpanel" hidden={tab !== 'dados'}>
               <section className="pp-section">
-                <DiceForm onRoll={(request) => onRollDice(request)} />
+                <DiceForm onRoll={(request, reservada) => (reservada ? onRollDice(request, true) : onRollDice(request))} allowSoMestre />
                 {diceRolls.length > 0 && <DiceFeed rolls={diceRolls} className="pp-dados-rolagens" />}
               </section>
             </div>

@@ -1,16 +1,21 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import type { FormEvent, KeyboardEvent } from 'react'
-import { CHAT_TEXT_MAX_LENGTH, chatSpeakerLabel, cleanChatText, mentionsMaster } from '../lib/chat'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { chatSpeakerLabel, mentionsMaster, type OpcoesDaFalaDoMestre } from '../lib/chat'
 import type { MasterChatState, ChatEntry } from '../tipos/rede'
 import { formatNoteTime } from '../player/PlayerNotebook'
+import { ComposerDoMestre, SEM_RASCUNHO } from './chat/ComposerDoMestre'
+import { SussurrosDoMestre, type JogadorNaSala, type SussurroLido } from './chat/SussurrosDoMestre'
 import { ImagemOuIniciais } from './FichaPecas'
 import './MasterChatPanel.css'
 
 /**
  * CHAT DOS JOGADORES na tela do mestre (fatia D de docs/plano-chat.md): o
  * página Chat do livro da mesa (`livro/LivroDaMesa.tsx`). O mestre lê o
- * Global e cada cena com conversa; escreve só no Global (a cena é só leitura
- * para ele). Cada linha é texto do React — nunca HTML, nunca link automático.
+ * Global e cada cena com conversa; escreve no Global e, desde o item 41
+ * (22/12/2026), na cena aberta no mapa, como ele mesmo ou como um personagem
+ * (`chat/ComposerDoMestre.tsx`). As outras cenas são só leitura. O canal aberto
+ * é onde ele fala: não há um "onde" à parte para discordar do que está na tela.
+ * A aba Sussurros (`chat/SussurrosDoMestre.tsx`) tem o que se disse a dois.
+ * Cada linha é texto do React — nunca HTML, nunca link automático.
  * O que chegou com o canal fora da vista conta como não lido; a menção ao
  * mestre (`@mestre`) acende forte, no canal, na aba e no botão que reabre a
  * coluna. O mestre apaga qualquer linha (com confirmação): ela some para todos.
@@ -21,8 +26,14 @@ export interface MasterChatPanelProps {
   active: boolean
   /** O total não lido e se há `@mestre` esperando, a cada mudança — a aba e o botão de reabrir mostram. */
   onUnreadChange?: (unread: ChatUnread) => void
-  /** Manda no Global; `false` = não saiu (sala fechada, texto vazio ou longo demais). */
-  onSend: (text: string) => boolean
+  /** Manda no canal aberto: sem opção, no Global e como mestre. `false` = não saiu (sala fechada, texto vazio ou longo demais). */
+  onSend: (text: string, opcoes?: OpcoesDaFalaDoMestre) => boolean
+  /** A cena aberta no mapa, onde o mestre também fala. Ausente (teste) = só o Global. */
+  cenaAberta?: { key: string; name: string }
+  /** FALAR COMO: os personagens da cena aberta (`nomesParaFalar`). Ausente (teste) = sem a escolha. */
+  nomesParaFalar?: readonly string[]
+  /** SUSSURRO: quem está na sala e como mandar. Ausente (teste) = sem a aba. */
+  sussurro?: { jogadores: readonly JogadorNaSala[]; onSussurro: (playerId: string, text: string) => boolean }
   /** A foto da ficha de cada jogador, pelo nome na sala (`chatFacesByName`). Sem ela, a linha mostra as iniciais. */
   faces?: ReadonlyMap<string, string>
   /** Apaga a linha `id` para todos: do Global (`sceneKey` `null`) ou da cena. */
@@ -42,23 +53,13 @@ export const NO_CHAT_UNREAD: ChatUnread = { count: 0, mention: false }
 type ChannelId = string
 
 const GLOBAL: ChannelId = 'global'
+const SUSSURROS: ChannelId = 'sussurros'
 
 /** Nome da cena que saiu da aventura (a conversa dela continua guardada na sala). */
 const SCENE_GONE = 'Cena fora da aventura'
 
-type LocalAlert = 'empty' | 'long' | 'failed'
-
-const ALERT_TEXT: Record<LocalAlert, string> = {
-  empty: 'Escreva a mensagem antes de mandar.',
-  long: `Passou de ${CHAT_TEXT_MAX_LENGTH} caracteres. Corte um pouco e mande de novo.`,
-  failed: 'A mensagem não saiu: a mesa online está fechada.',
-}
-
 /** Até esta distância do fim, em px, o log acompanha a mensagem nova; mais acima, quem lê não é empurrado. */
 const STICK_DISTANCE_PX = 48
-
-/** O contador aparece quando faltam menos caracteres que isto. */
-const COUNTER_FROM = 250
 
 interface Channel {
   id: ChannelId
@@ -70,16 +71,32 @@ interface Channel {
 
 const sceneChannelId = (key: string): ChannelId => `cena:${key}`
 
-function channelsOf(chat: MasterChatState): Channel[] {
+/** O Global, a cena aberta no mapa (mesmo sem conversa ainda: é ali que o mestre começa uma) e as outras com conversa. */
+function channelsOf(chat: MasterChatState, cenaAberta: MasterChatPanelProps['cenaAberta']): Channel[] {
+  const cenas = chat.scenes.map((scene) => ({ id: sceneChannelId(scene.key), sceneKey: scene.key, name: scene.name ?? SCENE_GONE, messages: scene.messages }))
+  const calada = cenaAberta !== undefined && !chat.scenes.some((scene) => scene.key === cenaAberta.key)
   return [
     { id: GLOBAL, sceneKey: null, name: 'Global', messages: chat.global },
-    ...chat.scenes.map((scene) => ({ id: sceneChannelId(scene.key), sceneKey: scene.key, name: scene.name ?? SCENE_GONE, messages: scene.messages })),
+    ...(calada ? [{ id: sceneChannelId(cenaAberta.key), sceneKey: cenaAberta.key, name: cenaAberta.name, messages: [] }] : []),
+    ...cenas,
   ]
+}
+
+/** O que um canal tem de novo, para a pastilha e para a aba. */
+interface Novidade {
+  count: number
+  mention: boolean
 }
 
 /** As linhas que o mestre ainda não viu: as dele e as que voltaram do disco (`restoredIds`) nunca contam. */
 function unreadOf(channel: Channel, seen: ReadonlySet<string> | undefined, restored: ReadonlySet<string> | undefined): ChatEntry[] {
   return channel.messages.filter((entry) => entry.fromMaster !== true && seen?.has(entry.id) !== true && restored?.has(entry.id) !== true)
+}
+
+/** Os sussurros dos jogadores que o mestre ainda não viu; o que é para ele chama como uma menção. */
+function novidadeDosSussurros(sussurros: readonly SussurroLido[], seen: ReadonlySet<string> | undefined): Novidade {
+  const novos = sussurros.filter((linha) => linha.dePlayerId !== null && seen?.has(linha.id) !== true)
+  return { count: novos.length, mention: novos.some((linha) => linha.paraPlayerId === null) }
 }
 
 export function unreadLabel(count: number, mention: boolean): string {
@@ -92,43 +109,47 @@ export function chatUnreadLabel(base: string, unread: ChatUnread): string {
   return unread.count === 0 ? base : `${base} (${unreadLabel(unread.count, unread.mention)})`
 }
 
-export function MasterChatPanel({ chat, active, onUnreadChange, onSend, onDelete, faces = NO_FACES }: MasterChatPanelProps) {
+export function MasterChatPanel({ chat, active, onUnreadChange, onSend, onDelete, faces = NO_FACES, cenaAberta, nomesParaFalar, sussurro }: MasterChatPanelProps) {
   const [channelId, setChannelId] = useState<ChannelId>(GLOBAL)
   // Por canal: os ids já vistos (com o painel aberto nele).
   const [seen, setSeen] = useState<ReadonlyMap<ChannelId, ReadonlySet<string>>>(() => new Map())
-  const [draft, setDraft] = useState('')
-  const [alert, setAlert] = useState<LocalAlert | null>(null)
+  // O texto começado e a voz de "Falar como": passar por um canal só de leitura não os perde.
+  const [draft, setDraft] = useState(SEM_RASCUNHO)
   // A linha que espera o "Apagar" de confirmação (apagar some para todos: dois cliques, nunca um).
   const [confirmId, setConfirmId] = useState<string | null>(null)
   const logRef = useRef<HTMLDivElement | null>(null)
-  const inputRef = useRef<HTMLTextAreaElement | null>(null)
   const stickRef = useRef(true)
-  const baseId = useId()
-  const inputId = `${baseId}-input`
-  const alertId = `${baseId}-alert`
-  const countId = `${baseId}-count`
 
-  const channels = channelsOf(chat)
+  const channels = channelsOf(chat, cenaAberta)
+  const sussurros = chat.sussurros ?? NENHUM_SUSSURRO
+  const noSussurro = channelId === SUSSURROS && sussurro !== undefined
   // O canal escolhido sumiu (a sala reabriu): volta ao Global.
   const current = channels.find((channel) => channel.id === channelId) ?? channels[0]
-  const writable = current.id === GLOBAL
+  const naCenaAberta = cenaAberta !== undefined && current.sceneKey === cenaAberta.key
+  const writable = current.id === GLOBAL || naCenaAberta
   const lastId = current.messages.at(-1)?.id ?? ''
-  const unreadByChannel = new Map(channels.map((channel) => [channel.id, unreadOf(channel, seen.get(channel.id), chat.restoredIds)]))
-  const unreadTotal = [...unreadByChannel.values()].reduce((sum, list) => sum + list.length, 0)
-  const mentionWaiting = [...unreadByChannel.values()].some((list) => list.some((entry) => mentionsMaster(entry.mentions)))
-  const left = CHAT_TEXT_MAX_LENGTH - draft.length
-  const counter = left >= COUNTER_FROM ? null : left >= 0 ? `Faltam ${left} caracteres` : `Passou ${-left} caracteres do limite`
-  const currentUnread = unreadByChannel.get(current.id)?.length ?? 0
+  const novidadeDe = new Map<ChannelId, Novidade>(
+    channels.map((channel) => {
+      const list = unreadOf(channel, seen.get(channel.id), chat.restoredIds)
+      return [channel.id, { count: list.length, mention: list.some((entry) => mentionsMaster(entry.mentions)) }]
+    }),
+  )
+  if (sussurro !== undefined) novidadeDe.set(SUSSURROS, novidadeDosSussurros(sussurros, seen.get(SUSSURROS)))
+  const unreadTotal = [...novidadeDe.values()].reduce((sum, { count }) => sum + count, 0)
+  const mentionWaiting = [...novidadeDe.values()].some(({ mention }) => mention)
+  const aberto = noSussurro ? SUSSURROS : current.id
+  const naTela: readonly { id: string }[] = noSussurro ? sussurros : current.messages
+  const currentUnread = novidadeDe.get(aberto)?.count ?? 0
 
   // Painel à vista num canal: o que está nele foi visto.
   useEffect(() => {
     if (!active || currentUnread === 0) return
     setSeen((before) => {
       const next = new Map(before)
-      next.set(current.id, new Set(current.messages.map((entry) => entry.id)))
+      next.set(aberto, new Set(naTela.map((entry) => entry.id)))
       return next
     })
-  }, [active, current, currentUnread])
+  }, [active, aberto, naTela, currentUnread])
 
   // A aba e o botão de reabrir a coluna leem o contador daqui. Ref, não
   // dependência: o pai passa uma função nova a cada render.
@@ -144,7 +165,7 @@ export function MasterChatPanel({ chat, active, onUnreadChange, onSend, onDelete
   useLayoutEffect(() => {
     const box = logRef.current
     if (box !== null && stickRef.current) box.scrollTop = box.scrollHeight
-  }, [lastId, current.id, active])
+  }, [lastId, current.id, active, noSussurro])
 
   function trackScroll(): void {
     const box = logRef.current
@@ -158,57 +179,24 @@ export function MasterChatPanel({ chat, active, onUnreadChange, onSend, onDelete
     stickRef.current = true
   }
 
-  function send(): void {
-    const text = cleanChatText(draft)
-    if (text === '' || text.length > CHAT_TEXT_MAX_LENGTH) {
-      setAlert(text === '' ? 'empty' : 'long')
-      inputRef.current?.focus()
-      return
-    }
-    if (!onSend(text)) {
-      setAlert('failed')
-      return
-    }
-    setAlert(null)
-    setDraft('')
-    stickRef.current = true
-  }
-
-  function submit(event: FormEvent<HTMLFormElement>): void {
-    event.preventDefault()
-    send()
-  }
-
-  function onFieldKeyDown(event: KeyboardEvent<HTMLTextAreaElement>): void {
-    // Enter que confirma a palavra do teclado de acentos/IME não é Enter de mandar.
-    if (event.nativeEvent.isComposing) return
-    if (event.key === 'Enter' && !event.shiftKey) {
-      event.preventDefault()
-      send()
-    }
-  }
+  // Os canais fixos primeiro: a lista de cenas cresce no meio da sessão, e o Sussurros não pode andar debaixo do ponteiro.
+  const [oGlobal, ...asCenas] = channels
+  const pastilhas: { id: ChannelId; name: string }[] = [oGlobal, ...(sussurro === undefined ? [] : [{ id: SUSSURROS, name: 'Sussurros' }]), ...asCenas]
 
   return (
     // A moldura é dele, como a do RoomPanel na aba Jogo. O Esc passa direto:
     // largar a seleção continua sendo do editor.
     <section className="lb-panel lb-mchat" aria-label="Chat dos jogadores">
       <div className="lb-mchat__channels" role="group" aria-label="Canal">
-        {channels.map((channel) => {
-          const unread = unreadByChannel.get(channel.id) ?? []
-          const mention = unread.some((entry) => mentionsMaster(entry.mentions))
+        {pastilhas.map(({ id, name }) => {
+          const { count, mention } = novidadeDe.get(id) ?? { count: 0, mention: false }
           return (
-            <button
-              key={channel.id}
-              type="button"
-              className="lb-mchat__channel"
-              aria-pressed={channel.id === current.id}
-              onClick={() => chooseChannel(channel.id)}
-            >
-              <span className="lb-mchat__channel-name">{channel.name}</span>
-              {unread.length > 0 && (
+            <button key={id} type="button" className="lb-mchat__channel" aria-pressed={id === aberto} onClick={() => chooseChannel(id)}>
+              <span className="lb-mchat__channel-name">{name}</span>
+              {count > 0 && (
                 <span className={mention ? 'lb-mchat__badge lb-mchat__badge--mention' : 'lb-mchat__badge'}>
-                  {mention ? `@${unread.length}` : unread.length}
-                  <span className="lb-sr-only"> ({unreadLabel(unread.length, mention)})</span>
+                  {mention ? `@${count}` : count}
+                  <span className="lb-sr-only"> ({unreadLabel(count, mention)})</span>
                 </span>
               )}
             </button>
@@ -216,77 +204,65 @@ export function MasterChatPanel({ chat, active, onUnreadChange, onSend, onDelete
         })}
       </div>
 
-      {/* Um log por canal: trocar de canal começa do fim do outro, não da rolagem deste. */}
-      <div key={current.id} ref={logRef} className="lb-mchat__log lb-scroll" role="log" aria-label={`Mensagens: ${current.name}`} tabIndex={0} onScroll={trackScroll}>
-        {current.messages.length === 0 ? (
-          <p className="lb-mchat__empty">{writable ? 'Ninguém falou no Global ainda.' : 'Ninguém falou nesta cena ainda.'}</p>
+      {/* Montada mesmo escondida: o sussurro começado não se perde ao olhar outro canal. */}
+      {sussurro !== undefined && (
+        <div className="lb-mchat__pagina" hidden={!noSussurro}>
+          <SussurrosDoMestre sussurros={sussurros} jogadores={sussurro.jogadores} faces={faces} visivel={active && noSussurro} onSussurro={sussurro.onSussurro} />
+        </div>
+      )}
+      <div className="lb-mchat__pagina" hidden={noSussurro}>
+        {/* Um log por canal: trocar de canal começa do fim do outro, não da rolagem deste. */}
+        <div key={current.id} ref={logRef} className="lb-mchat__log lb-scroll" role="log" aria-label={`Mensagens: ${current.name}`} tabIndex={0} onScroll={trackScroll}>
+          {current.messages.length === 0 ? (
+            <p className="lb-mchat__empty">{current.id === GLOBAL ? 'Ninguém falou no Global ainda.' : 'Ninguém falou nesta cena ainda.'}</p>
+          ) : (
+            <ul className="lb-mchat__list">
+              {current.messages.map((entry) => (
+                <MasterChatLine
+                  key={entry.id}
+                  entry={entry}
+                  face={entry.fromMaster === true ? null : (faces.get(entry.from) ?? null)}
+                  confirming={confirmId === entry.id}
+                  onAsk={() => setConfirmId(entry.id)}
+                  onCancel={() => setConfirmId(null)}
+                  onConfirm={() => {
+                    setConfirmId(null)
+                    onDelete(current.sceneKey, entry.id)
+                  }}
+                />
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {writable ? (
+          <ComposerDoMestre
+            cena={naCenaAberta ? current.name : null}
+            rascunho={draft}
+            onRascunho={setDraft}
+            nomes={nomesParaFalar}
+            onSend={onSend}
+            onMandou={() => {
+              stickRef.current = true
+            }}
+          />
         ) : (
-          <ul className="lb-mchat__list">
-            {current.messages.map((entry) => (
-              <MasterChatLine
-                key={entry.id}
-                entry={entry}
-                face={entry.fromMaster === true ? null : (faces.get(entry.from) ?? null)}
-                confirming={confirmId === entry.id}
-                onAsk={() => setConfirmId(entry.id)}
-                onCancel={() => setConfirmId(null)}
-                onConfirm={() => {
-                  setConfirmId(null)
-                  onDelete(current.sceneKey, entry.id)
-                }}
-              />
-            ))}
-          </ul>
+          <p className="lb-mchat__readonly">
+            {cenaAberta === undefined
+              ? 'Só leitura: aqui só os jogadores da cena falam. Você fala no Global.'
+              : current.name === SCENE_GONE
+                ? 'Só leitura: esta cena não está mais na aventura.'
+                : 'Só leitura: abra esta cena no mapa para falar nela.'}
+          </p>
         )}
       </div>
-
-      {writable ? (
-        <form className="lb-mchat__form" aria-label="Mandar mensagem no Global" noValidate onSubmit={submit}>
-          <label className="lb-sr-only" htmlFor={inputId}>
-            Mensagem para o Global
-          </label>
-          <div className="lb-mchat__row">
-            <textarea
-              ref={inputRef}
-              id={inputId}
-              className="lb-input lb-mchat__input"
-              rows={2}
-              value={draft}
-              maxLength={CHAT_TEXT_MAX_LENGTH}
-              placeholder="Mensagem para todos"
-              autoComplete="off"
-              aria-invalid={alert === 'empty' || alert === 'long' ? true : undefined}
-              aria-describedby={[counter === null ? '' : countId, alert === null ? '' : alertId].filter((id) => id !== '').join(' ') || undefined}
-              onChange={(event) => {
-                setDraft(event.target.value)
-                setAlert(null)
-              }}
-              onKeyDown={onFieldKeyDown}
-            />
-            <button type="submit" className="lb-btn lb-btn--primary lb-mchat__send">
-              Enviar
-            </button>
-          </div>
-          {counter !== null && (
-            <p id={countId} className="lb-mchat__note">
-              {counter}
-            </p>
-          )}
-          {alert !== null && (
-            <p id={alertId} className="lb-mchat__alert" role="alert">
-              {ALERT_TEXT[alert]}
-            </p>
-          )}
-        </form>
-      ) : (
-        <p className="lb-mchat__readonly">Só leitura: aqui só os jogadores da cena falam. Você fala no Global.</p>
-      )}
     </section>
   )
 }
 
 /** Sem fotos (teste, sala sem ninguém): o mesmo mapa vazio a cada render. */
 const NO_FACES: ReadonlyMap<string, string> = new Map()
+const NENHUM_SUSSURRO: readonly SussurroLido[] = []
 
 interface MasterChatLineProps {
   entry: ChatEntry
@@ -300,21 +276,24 @@ interface MasterChatLineProps {
 
 /**
  * Uma fala: a miniatura de quem falou (a foto da ficha, ou as iniciais), quem
- * (o mestre pela marca do host; o jogador chamado "Mestre" com " (jogador)"),
+ * (o mestre pela marca do host, com o nome do personagem e a etiqueta "NPC"
+ * se falou como um; o jogador chamado "Mestre" com " (jogador)"),
  * a hora e o texto, este só como texto do React. A que menciona o mestre se
  * destaca. "Apagar" pede confirmação na própria linha.
  */
 function MasterChatLine({ entry, face, confirming, onAsk, onCancel, onConfirm }: MasterChatLineProps) {
   const master = entry.fromMaster === true
+  const quem = chatSpeakerLabel(entry.from, master, entry.npc)
   const mention = mentionsMaster(entry.mentions)
   const className = ['lb-mchat__msg', master ? 'lb-mchat__msg--master' : '', mention ? 'lb-mchat__msg--mention' : ''].filter((name) => name !== '').join(' ')
   return (
     <li className={className}>
       <p className="lb-mchat__meta">
         <span className="lb-mchat__face" aria-hidden="true">
-          <ImagemOuIniciais imagem={face} nome={chatSpeakerLabel(entry.from, master)} />
+          <ImagemOuIniciais imagem={face} nome={quem} />
         </span>
-        <span className="lb-mchat__from">{chatSpeakerLabel(entry.from, master)}</span>
+        <span className="lb-mchat__from">{quem}</span>
+        {master && entry.npc !== undefined && <span className="lb-mchat__npc">NPC</span>}
         <time className="lb-mchat__time">{formatNoteTime(entry.at)}</time>
         {mention && (
           <span className="lb-mchat__tag">
@@ -322,7 +301,7 @@ function MasterChatLine({ entry, face, confirming, onAsk, onCancel, onConfirm }:
           </span>
         )}
         {!confirming && (
-          <button type="button" className="lb-mchat__delete" aria-label={`Apagar a mensagem de ${chatSpeakerLabel(entry.from, master)} das ${formatNoteTime(entry.at)}`} onClick={onAsk}>
+          <button type="button" className="lb-mchat__delete" aria-label={`Apagar a mensagem de ${quem} das ${formatNoteTime(entry.at)}`} onClick={onAsk}>
             Apagar
           </button>
         )}

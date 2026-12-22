@@ -3,9 +3,10 @@ import { type LetterSendMessage, type ChatEntry, type ChatSendMessage, type Chat
 import { LETTER_SEND_MIN_INTERVAL_MS, LETTER_PENDING_MAX_PER_PLAYER } from '../../lib/correio'
 import { type LetterRequest, type Outbound, type MasterChatState, type PlayerStatus } from './tiposDosPedidos'
 import { type HostWorld, sceneKey, type HostMapSource, allScenes, toWorld, type HostScene } from './mundoDaSessao'
-import { CHAT_MASTER_MENTION, CHAT_HISTORY_MAX, takeChatTurn, findMentions, cleanChatText, CHAT_TEXT_MAX_LENGTH, CHAT_MASTER_NAME, type ChatChannel } from '../../lib/chat'
+import { CHAT_MASTER_MENTION, CHAT_HISTORY_MAX, takeChatTurn, findMentions, cleanChatText, cleanPlayerName, CHAT_TEXT_MAX_LENGTH, CHAT_MASTER_NAME, type ChatChannel } from '../../lib/chat'
 import { type PlayerRecord, type PendingLetter } from './registrosDaSessao'
 import type { HostSession, OpcoesDaFalaNaSessao } from '../contratoDaSessao'
+import { isRoomName } from '../protocolo/leitoresDosRecados'
 import type { MesaAoVivoNaSessao } from './mesaAoVivoNaSessao'
 
 // CORREIO E CHAT NA SESSÃO: a carta entre jogadores (que espera o mestre entregar
@@ -201,27 +202,33 @@ export function criarCorreioEChatNaSessao(ctx: ContextoDoCorreioEChat) {
   }
 
   /**
-   * CHAT, a fala do mestre (fatia D): só no Global, a todo jogador com ficha,
-   * com `fromMaster`. O texto passa pela mesma limpeza e pelo mesmo teto do
-   * jogador; as menções são achadas aqui, entre quem joga. Sem ritmo: quem
+   * CHAT, a fala do mestre (fatia D), a todo jogador com ficha, com
+   * `fromMaster`. O texto passa pela mesma limpeza e pelo mesmo teto do
+   * jogador; as menções são achadas aqui, entre quem ouve. Sem ritmo: quem
    * escreve é a pessoa no próprio app, não uma conexão da rede.
-   * `opcoes` (22/12/2026, item 41): a fala como NPC ou só na cena. NEUTRO até a frente H1 encher: a fala com opção não
-   * sai, porque mandá-la ao Global mostraria a todos o que era de uma cena só.
+   * `opcoes` (22/12/2026, item 41): `npc` põe o nome do personagem na linha, e `cena` a deixa só em quem está na cena
+   * aberta, na conversa daquela cena. O nome vem escrito pela tela: a sessão nunca sabe de que ficha ele saiu.
    */
   function masterChatSend(raw: string, opcoes?: OpcoesDaFalaNaSessao): HostResult & { sent: boolean } {
-    if (opcoes?.npc !== undefined || opcoes?.cena !== undefined) return { outbound: [], sent: false }
     const text = cleanChatText(raw)
     if (text === '' || text.length > CHAT_TEXT_MAX_LENGTH) return { outbound: [], sent: false }
-    const names = [...players.values()].filter((other) => statusOf(other.playerId) === 'playing').map((other) => other.name)
-    const mentions = findMentions(text, names)
-    // Quem ganhou a ficha desde o último broadcast recebe a história ANTES da linha nova.
-    const outbound: Outbound[] = [...syncChatGlobal()]
-    const entry: ChatEntry = { id: randomId(), at: now(), from: CHAT_MASTER_NAME, text, mentions, fromMaster: true }
-    keepChatEntry(globalChat, entry)
+    const npc = opcoes?.npc === undefined ? undefined : cleanPlayerName(opcoes.npc)
+    // Nome que não vale não vira fala do mestre: ela sairia com a voz errada.
+    if (npc !== undefined && !isRoomName(npc)) return { outbound: [], sent: false }
+    const world = opcoes?.cena === undefined ? null : toWorld(opcoes.cena)
+    // `null` = o Global.
+    const scene = world === null ? null : sceneKey(world.open)
+    const hears = (playerId: string): boolean => (world === null ? statusOf(playerId) === 'playing' : chatSceneOf(playerId, world) === scene)
+    const mentions = findMentions(text, [...players.values()].filter((other) => hears(other.playerId)).map((other) => other.name))
+    // Quem ganhou a ficha, ou trocou de cena, desde o último broadcast recebe a história ANTES da linha nova.
+    const outbound: Outbound[] = [...syncChatGlobal(), ...(world === null ? [] : syncChatScenes(world))]
+    const entry: ChatEntry = { id: randomId(), at: now(), from: CHAT_MASTER_NAME, text, mentions, fromMaster: true, ...(npc === undefined ? {} : { npc }) }
+    keepChatEntry(scene === null ? globalChat : sceneChat(scene), entry)
+    const channel: ChatChannel = scene === null ? 'global' : 'cena'
     for (const [otherClient, otherId] of byClient) {
-      if (statusOf(otherId) === 'playing') outbound.push({ clientId: otherClient, msg: { type: 'chat.msg', channel: 'global', msg: chatEntryFor(entry, otherId) } })
+      if (hears(otherId)) outbound.push({ clientId: otherClient, msg: { type: 'chat.msg', channel, msg: chatEntryFor(entry, otherId) } })
     }
-    return { outbound, chatChanged: true, chatAppended: { sceneKey: null, entry: copyChatEntry(entry) }, sent: true }
+    return { outbound, chatChanged: true, chatAppended: { sceneKey: scene, entry: copyChatEntry(entry) }, sent: true }
   }
 
   /**

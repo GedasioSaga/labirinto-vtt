@@ -1,0 +1,91 @@
+/* A CONVERSA DO MESTRE (22/12/2026, item 41): "Falar como", a etiqueta NPC e a aba Sussurros, dentro do painel do chat
+   (MasterChatPanel.css). O painel vem na frente dos seletores que empatam com `.lb-input` (main.css, carregado depois). */
+/* Uma página por vez embaixo dos canais: a lista ocupa o meio e o campo fica no pé. */
+.lb-panel.lb-mchat {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.lb-mchat__pagina {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 8px;
+  min-height: 0;
+}
+
+.lb-mchat__pagina[hidden] {
+  display: none;
+}
+
+.lb-voz {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.lb-voz__rotulo {
+  font-size: 12px;
+  color: var(--lb-color-parchment-dim, #a2a09a);
+}
+
+.lb-mchat .lb-voz__campo {
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+
+/* O nome escrito à mão fica embaixo da lista, na mesma coluna. */
+.lb-mchat .lb-voz__campo--nome {
+  grid-column: 2;
+}
+
+.lb-mchat .lb-voz__campo[aria-invalid='true'] {
+  border-color: var(--lb-color-ember, #e2645a);
+}
+
+/* A mesma etiqueta do "escondido" dos dados: quem falou foi o mestre, com outro nome. */
+.lb-mchat__npc {
+  align-self: center;
+  padding: 0 5px;
+  border: 1px solid var(--lb-color-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: var(--lb-radius-sm, 6px);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 15px;
+  letter-spacing: 0.05em;
+  color: var(--lb-color-parchment-dim, #a2a09a);
+}
+
+.lb-sussurro__para {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Discreto como o "Apagar" da linha do chat, e à mão sem precisar do mouse em cima. */
+.lb-sussurro__responder {
+  margin-left: auto;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--lb-radius-sm, 6px);
+  background: transparent;
+  color: var(--lb-color-parchment-dim, #a2a09a);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.lb-sussurro__responder:active {
+  color: var(--lb-color-brass, #e0a44a);
+}
+
+.lb-sussurro__responder:focus-visible {
+  outline: 2px solid var(--lb-color-brass-bright, #f3ba66);
+  outline-offset: 1px;
+}
+
+@media (hover: hover) {
+  .lb-sussurro__responder:hover {
+    color: var(--lb-color-brass-bright, #f3ba66);
+  }
+}

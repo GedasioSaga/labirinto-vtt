@@ -212,10 +212,11 @@ export function nameSkeleton(name: string): string {
  * comparação é pelo esqueleto (`nameSkeleton`), para que um invisível, a letra
  * larga ou a letra cirílica ou grega não tirem a marca. É a regra do
  * `rollerLabel` (`lib/dice.ts`). A fala do mestre (fatia D) vem com a marca
- * do host (`fromMaster`), não pelo nome: só ela vira "Mestre".
+ * do host (`fromMaster`), não pelo nome: só ela vira "Mestre", ou o personagem
+ * que ele escolheu (`npc`), que a tela marca com a etiqueta "NPC".
  */
-export function chatSpeakerLabel(from: string, fromMaster = false): string {
-  if (fromMaster) return CHAT_MASTER_NAME
+export function chatSpeakerLabel(from: string, fromMaster = false, npc?: string): string {
+  if (fromMaster) return npc ?? CHAT_MASTER_NAME
   return nameSkeleton(from) === nameSkeleton(CHAT_MASTER_MENTION) ? `${from} (jogador)` : from
 }
 

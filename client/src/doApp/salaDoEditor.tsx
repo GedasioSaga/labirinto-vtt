@@ -1,10 +1,11 @@
 import type { Dispatch, ReactNode, RefObject, SetStateAction } from 'react'
-import { MasterChatPanel, type ChatUnread } from '../components/MasterChatPanel'
+import { MasterChatPanel, type ChatUnread, type MasterChatPanelProps } from '../components/MasterChatPanel'
 import type { RevealToControlsProps } from '../components/PlayerSecretControls'
 import { OpenRoom } from '../components/RoomPanel'
 import type { ActiveAlarmView } from '../components/SceneAlarmControls'
 import { Acoes } from '../components/grimorio/Botao'
 import { chatFacesByName } from '../lib/chat'
+import { nomesParaFalar } from '../lib/nomesParaFalar'
 import { gatherCandidates } from '../lib/gatherParty'
 import { partyMembers, peopleByScene } from '../lib/party'
 import { savedTableSummary } from '../lib/savedTable'
@@ -142,6 +143,19 @@ export function acoesDaSala(ctx: ContextoDaSala): AcoesDaSala {
     const world = roomPanelWorld()
     return chatFacesByName(roomPlayers, [world.open, ...world.background].flatMap((scene) => scene.map.tokens))
   }
+  /** CHAT (item 41): a cena aberta no mapa, onde o mestre também fala, os personagens dela sem dono e o sussurro. */
+  const conversaDoMestre = (): Pick<MasterChatPanelProps, 'cenaAberta' | 'nomesParaFalar' | 'sussurro'> => {
+    const { map, name } = roomPanelWorld().open
+    return {
+      // A mesma chave da conversa na sessão (`sceneKey`): o id do mapa.
+      cenaAberta: { key: map.id, name },
+      nomesParaFalar: nomesParaFalar(map, new Set(roomPlayers.flatMap((player) => player.tokenIds))),
+      sussurro: {
+        jogadores: roomPlayers,
+        onSussurro: (playerId, text) => hostBridgeRef.current?.masterSussurro(playerId, text) ?? false,
+      },
+    }
+  }
   /** A lista do "Reunir o grupo aqui" do pino aberto: agrupada por cena, com quem já está em volta dele à parte. */
   const gatherListFor = (pin: { x: number; y: number }) => {
     const world = roomPanelWorld()
@@ -205,7 +219,8 @@ export function acoesDaSala(ctx: ContextoDaSala): AcoesDaSala {
         faces={chatFaces()}
         active={rightOpen && paginaDaMesa === 'chat'}
         onUnreadChange={setChatUnread}
-        onSend={(text) => hostBridgeRef.current?.masterChatSend(text) ?? false}
+        {...conversaDoMestre()}
+        onSend={(text, opcoes) => hostBridgeRef.current?.masterChatSend(text, opcoes) ?? false}
         onDelete={(sceneKey, id) => hostBridgeRef.current?.masterChatDelete(sceneKey, id)}
       />
     )

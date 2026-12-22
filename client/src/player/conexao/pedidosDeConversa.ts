@@ -82,9 +82,20 @@ export function criarPedidosDeConversa(ctx: ContextoDaConversa): PedidosDeConver
       return ctx.send({ type: 'dice.rolar', ...valid, ...(soMestre ? { soMestre: true } : {}) })
     },
 
-    // SUSSURRO (22/12/2026, item 41): NEUTROS até a frente H1 encher (nada sai).
-    sendSussurro: () => false,
-    markSussurrosLidos: () => undefined,
+    sendSussurro(para, text) {
+      const clean = cleanChatText(text)
+      if (clean === '' || clean.length > CHAT_TEXT_MAX_LENGTH) return false
+      // Um por vez, e só com ficha na mesa: o host recusaria com `not_seated`.
+      if (ctx.state.status !== 'playing' || ctx.state.sussurroEnvio?.phase === 'sending') return false
+      const reqId = `s${ctx.nextReqId++}`
+      if (!ctx.send({ type: 'sussurro.enviar', reqId, para, text: clean })) return false
+      ctx.setState({ sussurroEnvio: { reqId, phase: 'sending' } })
+      return true
+    },
+
+    markSussurrosLidos() {
+      if ((ctx.state.sussurrosNaoLidos ?? 0) > 0) ctx.setState({ sussurrosNaoLidos: 0 })
+    },
 
     dismissArrival() {
       if (ctx.state.arrival !== undefined) ctx.setState({ arrival: undefined })

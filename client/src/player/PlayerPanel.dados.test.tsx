@@ -71,7 +71,8 @@ describe('PlayerPanel: aba Dados', () => {
     expect(painel.getAttribute('aria-labelledby')).toBe(aba.id)
     const nomes = Array.from(painel.querySelectorAll('button')).map((b) => (b.textContent ?? '').trim())
     expect(nomes).toEqual(expect.arrayContaining(['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'Rolar']))
-    expect(painel.querySelector('input[type="checkbox"]')).toBeNull()
+    // Item 41 (22/12/2026): somar dados de tipos diferentes, e a rolagem que só ela e o mestre veem.
+    expect(Array.from(painel.querySelectorAll('input[type="checkbox"]')).map((caixa) => caixa.parentElement?.textContent)).toEqual(['Vários dados', 'Só para o mestre'])
     expect(painel.textContent).not.toMatch(/escondid/i)
   })
 

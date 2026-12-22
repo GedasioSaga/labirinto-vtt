@@ -1,0 +1,93 @@
+/* O canal Sussurro do chat (22/12/2026, item 41), dentro da aba Chat do Painel (PlayerChat.css). */
+.pc-sussurro {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pc-sussurro[hidden] {
+  display: none;
+}
+
+.pc-sussurro__destino {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.pc-chat .pc-sussurro__escolha {
+  min-width: 0;
+  min-height: 44px;
+  text-overflow: ellipsis;
+}
+
+.pc-sussurro__quem-le {
+  margin: 0;
+  font-size: 12px;
+}
+
+.pc-sussurro__para {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A letra é pequena como a hora; a área do toque cresce para fora dela sem empurrar as linhas. */
+.pc-sussurro__responder {
+  position: relative;
+  margin-left: auto;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--lb-radius-sm, 6px);
+  background: transparent;
+  color: var(--lb-color-parchment-dim, #a2a09a);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform var(--lb-motion-fast, 110ms) var(--lb-motion-ease, ease);
+}
+
+.pc-sussurro__responder::after {
+  content: '';
+  position: absolute;
+  inset: -12px -4px;
+}
+
+.pc-sussurro__responder:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) {
+  .pc-sussurro__responder:hover {
+    color: var(--lb-color-brass-bright, #f3ba66);
+  }
+}
+
+/* A etiqueta de quem fala pela boca do mestre, igual à do "só para o mestre" dos dados. */
+.pc-msg__npc {
+  align-self: center;
+  padding: 0 5px;
+  border: 1px solid var(--lb-color-line-panel, rgba(255, 255, 255, 0.12));
+  border-radius: var(--lb-radius-sm, 6px);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 15px;
+  letter-spacing: 0.05em;
+}
+
+/* Abaixo de 16 px o Safari do iPhone dá zoom no campo ao focar. */
+@media (pointer: coarse) {
+  .pc-chat .pc-sussurro__escolha {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-sussurro__responder {
+    transition: none;
+  }
+
+  .pc-sussurro__responder:active {
+    transform: none;
+  }
+}

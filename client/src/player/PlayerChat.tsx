@@ -5,6 +5,7 @@ import type { ChatEntry, PartyMember } from '../net/protocol'
 import { formatNoteTime } from './PlayerNotebook'
 import { ImagemOuIniciais } from '../components/FichaPecas'
 import type { ChatLog, ChatSend, ChatUnread } from './playerConnection'
+import { PlayerSussurro, type SussurroNoChat } from './PlayerSussurro'
 import './PlayerChat.css'
 
 /**
@@ -12,6 +13,8 @@ import './PlayerChat.css'
  * ou o Global, cada linha só como texto do React (sem HTML, sem link
  * automático), e o campo em que "@" sugere quem está no canal e o mestre.
  * O texto só sai do campo quando o mestre confirma; recusado, fica.
+ * O Sussurro (item 41) é o terceiro botão, mas não um canal: a mensagem, as
+ * recusas e quem lê são outros, e moram no `PlayerSussurro.tsx`.
  */
 export interface PlayerChatProps {
   /** O que o mestre mandou de cada canal, do mais velho ao mais novo. */
@@ -29,6 +32,8 @@ export interface PlayerChatProps {
    * que esta tela já tem. Sem ela, a linha mostra as iniciais.
    */
   faces?: ReadonlyMap<string, string>
+  /** O SUSSURRO ao mestre ou a uma colega. Ausente (teste, tela antiga) = sem o botão. */
+  sussurro?: SussurroNoChat
   /** A aba está à vista: só então as marcas do canal aberto contam como lidas. */
   visible: boolean
   /** Manda a mensagem; `false` = não saiu (sem conexão com o mestre). */
@@ -120,8 +125,9 @@ function counterText(left: number): string | null {
   return `Passou ${-left} ${left === -1 ? 'caractere' : 'caracteres'} do limite`
 }
 
-export function PlayerChat({ log, unread, status, selfName, party, faces = NO_FACES, visible, onSend, onRead }: PlayerChatProps) {
+export function PlayerChat({ log, unread, status, selfName, party, faces = NO_FACES, sussurro, visible, onSend, onRead }: PlayerChatProps) {
   const [channel, setChannel] = useState<ChatChannel>('cena')
+  const [sussurroAberto, setSussurroAberto] = useState(false)
   const [draft, setDraft] = useState('')
   const [caret, setCaret] = useState(0)
   const [activeIndex, setActiveIndex] = useState(0)
@@ -143,6 +149,7 @@ export function PlayerChat({ log, unread, status, selfName, party, faces = NO_FA
   const countId = `${baseId}-count`
   const alertId = `${baseId}-alert`
 
+  const noSussurro = sussurroAberto && sussurro !== undefined
   const messages = log[channel]
   const lastId = messages.at(-1)?.id ?? ''
   const sending = status?.phase === 'sending'
@@ -161,9 +168,9 @@ export function PlayerChat({ log, unread, status, selfName, party, faces = NO_FA
   const describedBy = [hintId, counter === null ? '' : countId, shownAlert === null ? '' : alertId].filter((id) => id !== '').join(' ')
 
   useEffect(() => {
-    if (!visible || unreadHere === 0) return
+    if (!visible || noSussurro || unreadHere === 0) return
     onRead(channel)
-  }, [visible, channel, unreadHere, onRead])
+  }, [visible, noSussurro, channel, unreadHere, onRead])
 
   // Só a confirmação limpa o campo; o que foi escrito enquanto a mensagem ia fica.
   useEffect(() => {
@@ -187,7 +194,7 @@ export function PlayerChat({ log, unread, status, selfName, party, faces = NO_FA
   useLayoutEffect(() => {
     const box = logRef.current
     if (box !== null && stickRef.current) box.scrollTop = box.scrollHeight
-  }, [lastId, channel, visible])
+  }, [lastId, channel, visible, noSussurro])
 
   useLayoutEffect(() => {
     const list = listRef.current
@@ -204,6 +211,7 @@ export function PlayerChat({ log, unread, status, selfName, party, faces = NO_FA
 
   function chooseChannel(next: ChatChannel): void {
     setChannel(next)
+    setSussurroAberto(false)
     setActiveIndex(0)
     stickRef.current = true
   }
@@ -293,7 +301,7 @@ export function PlayerChat({ log, unread, status, selfName, party, faces = NO_FA
     <div className="pc-chat">
       <div className="pc-channels" role="group" aria-label="Canal">
         {CHAT_CHANNELS.map((item) => (
-          <button key={item} type="button" className="pc-channel" aria-pressed={item === channel} onClick={() => chooseChannel(item)}>
+          <button key={item} type="button" className="pc-channel" aria-pressed={!noSussurro && item === channel} onClick={() => chooseChannel(item)}>
             {CHANNEL_NAME[item]}
             {unread !== undefined && unread[item].length > 0 && (
               <span className="pc-unread">
@@ -302,110 +310,128 @@ export function PlayerChat({ log, unread, status, selfName, party, faces = NO_FA
             )}
           </button>
         ))}
-      </div>
-
-      {/* Um log por canal: trocar de canal começa do fim do outro, não da rolagem deste. */}
-      <div key={channel} ref={logRef} className="pc-log" role="log" aria-label={LOG_LABEL[channel]} tabIndex={0} onScroll={trackScroll}>
-        {messages.length === 0 ? (
-          <p className="pp-empty pc-log__empty">{EMPTY_TEXT[channel]}</p>
-        ) : (
-          <ul className="pc-list">
-            {messages.map((entry) => (
-              <ChatLine
-                key={entry.id}
-                entry={entry}
-                mine={selfName !== undefined && entry.mentions.includes(selfName)}
-                face={entry.fromMaster === true ? null : (faces.get(entry.from) ?? null)}
-              />
-            ))}
-          </ul>
+        {sussurro !== undefined && (
+          <button type="button" className="pc-channel" aria-pressed={noSussurro} onClick={() => setSussurroAberto(true)}>
+            Sussurro
+            {sussurro.naoLidos > 0 && (
+              <span className="pc-unread">
+                <span className="pp-visually-hidden"> (sussurro novo)</span>
+              </span>
+            )}
+          </button>
         )}
       </div>
 
-      <form className="pc-form" aria-label="Mandar mensagem" noValidate onSubmit={submit}>
-        <label className="pp-label" htmlFor={inputId}>
-          {FIELD_LABEL[channel]}
-        </label>
-        <div className="pc-field">
-          {options.length > 0 && (
-            <ul ref={listRef} id={listId} className="pc-suggest" role="listbox" aria-label="Mencionar">
-              {options.map((name, index) => (
-                <li
-                  key={name}
-                  id={`${listId}-opt-${index}`}
-                  className="pc-suggest__option"
-                  role="option"
-                  aria-selected={index === active}
-                  // Sem isto o toque tira o foco do campo antes do clique e as sugestões somem.
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => insertMention(name)}
-                >
-                  @{name}
-                </li>
-              ))}
-            </ul>
-          )}
-          {query !== null && options.length === 0 && (
-            <p className="pc-suggest pc-suggest__none" role="status">
-              Nenhum jogador com esse nome
-            </p>
-          )}
-          <div className="pc-row">
-            <textarea
-              ref={inputRef}
-              id={inputId}
-              className="pp-input pc-input"
-              rows={2}
-              value={draft}
-              maxLength={CHAT_TEXT_MAX_LENGTH}
-              enterKeyHint="send"
-              autoComplete="off"
-              aria-autocomplete="list"
-              aria-controls={options.length > 0 ? listId : undefined}
-              aria-activedescendant={active >= 0 ? `${listId}-opt-${active}` : undefined}
-              aria-invalid={localAlert === 'empty' || localAlert === 'long' ? true : undefined}
-              aria-describedby={describedBy}
-              onChange={changeDraft}
-              onSelect={followCaret}
-              onKeyDown={onFieldKeyDown}
-              onBlur={() => setSuggestOpen(false)}
-            />
-            <button type="submit" className="pp-button pc-send" disabled={sending}>
-              {sending ? 'Enviando…' : 'Enviar'}
-            </button>
+      {/* Montado mesmo fechado: o sussurro começado não se perde ao olhar outro canal. */}
+      {sussurro !== undefined && <PlayerSussurro {...sussurro} party={party ?? SEM_COLEGAS} faces={faces} visivel={visible && noSussurro} />}
+      {!noSussurro && (
+        <>
+          {/* Um log por canal: trocar de canal começa do fim do outro, não da rolagem deste. */}
+          <div key={channel} ref={logRef} className="pc-log" role="log" aria-label={LOG_LABEL[channel]} tabIndex={0} onScroll={trackScroll}>
+            {messages.length === 0 ? (
+              <p className="pp-empty pc-log__empty">{EMPTY_TEXT[channel]}</p>
+            ) : (
+              <ul className="pc-list">
+                {messages.map((entry) => (
+                  <ChatLine
+                    key={entry.id}
+                    entry={entry}
+                    mine={selfName !== undefined && entry.mentions.includes(selfName)}
+                    face={entry.fromMaster === true ? null : (faces.get(entry.from) ?? null)}
+                  />
+                ))}
+              </ul>
+            )}
           </div>
-        </div>
-        <p id={hintId} className="pp-visually-hidden">
-          Enter manda; Shift e Enter quebram a linha.
-        </p>
-        {counter !== null && (
-          <p id={countId} className="pp-empty pc-count">
-            {counter}
-          </p>
-        )}
-        {shownAlert !== null && (
-          <p id={alertId} className="pp-error pc-alert" role="alert">
-            {shownAlert}
-          </p>
-        )}
-      </form>
+
+          <form className="pc-form" aria-label="Mandar mensagem" noValidate onSubmit={submit}>
+            <label className="pp-label" htmlFor={inputId}>
+              {FIELD_LABEL[channel]}
+            </label>
+            <div className="pc-field">
+              {options.length > 0 && (
+                <ul ref={listRef} id={listId} className="pc-suggest" role="listbox" aria-label="Mencionar">
+                  {options.map((name, index) => (
+                    <li
+                      key={name}
+                      id={`${listId}-opt-${index}`}
+                      className="pc-suggest__option"
+                      role="option"
+                      aria-selected={index === active}
+                      // Sem isto o toque tira o foco do campo antes do clique e as sugestões somem.
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => insertMention(name)}
+                    >
+                      @{name}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {query !== null && options.length === 0 && (
+                <p className="pc-suggest pc-suggest__none" role="status">
+                  Nenhum jogador com esse nome
+                </p>
+              )}
+              <div className="pc-row">
+                <textarea
+                  ref={inputRef}
+                  id={inputId}
+                  className="pp-input pc-input"
+                  rows={2}
+                  value={draft}
+                  maxLength={CHAT_TEXT_MAX_LENGTH}
+                  enterKeyHint="send"
+                  autoComplete="off"
+                  aria-autocomplete="list"
+                  aria-controls={options.length > 0 ? listId : undefined}
+                  aria-activedescendant={active >= 0 ? `${listId}-opt-${active}` : undefined}
+                  aria-invalid={localAlert === 'empty' || localAlert === 'long' ? true : undefined}
+                  aria-describedby={describedBy}
+                  onChange={changeDraft}
+                  onSelect={followCaret}
+                  onKeyDown={onFieldKeyDown}
+                  onBlur={() => setSuggestOpen(false)}
+                />
+                <button type="submit" className="pp-button pc-send" disabled={sending}>
+                  {sending ? 'Enviando…' : 'Enviar'}
+                </button>
+              </div>
+            </div>
+            <p id={hintId} className="pp-visually-hidden">
+              Enter manda; Shift e Enter quebram a linha.
+            </p>
+            {counter !== null && (
+              <p id={countId} className="pp-empty pc-count">
+                {counter}
+              </p>
+            )}
+            {shownAlert !== null && (
+              <p id={alertId} className="pp-error pc-alert" role="alert">
+                {shownAlert}
+              </p>
+            )}
+          </form>
+        </>
+      )}
     </div>
   )
 }
 
 /** Sem fotos (teste, tela antiga): o mesmo mapa vazio a cada render. */
 const NO_FACES: ReadonlyMap<string, string> = new Map()
+const SEM_COLEGAS: readonly PartyMember[] = []
 
 /**
  * Uma fala: a miniatura de quem falou (a foto da ficha, ou as iniciais), quem
  * (o jogador chamado "Mestre" com " (jogador)"), a hora e o texto, este só
  * como texto do React. A que me menciona se destaca; a do mestre (marca do
- * host, nunca o nome) também, com cor própria.
+ * host, nunca o nome) também, com cor própria. A do mestre como um personagem
+ * leva o nome dele e a etiqueta "NPC": nenhum jogador consegue a etiqueta.
  */
 function ChatLine({ entry, mine, face }: { entry: ChatEntry; mine: boolean; face: string | null }) {
   const master = entry.fromMaster === true
   const className = ['pc-msg', master ? 'pc-msg--master' : '', mine ? 'pc-msg--me' : ''].filter((name) => name !== '').join(' ')
-  const speaker = chatSpeakerLabel(entry.from, master)
+  const speaker = chatSpeakerLabel(entry.from, master, entry.npc)
   return (
     <li className={className}>
       <p className="pc-msg__meta">
@@ -413,6 +439,7 @@ function ChatLine({ entry, mine, face }: { entry: ChatEntry; mine: boolean; face
           <ImagemOuIniciais imagem={face} nome={speaker} />
         </span>
         <span className="pc-msg__from">{speaker}</span>
+        {master && entry.npc !== undefined && <span className="pc-msg__npc">NPC</span>}
         <time className="pc-msg__time">{formatNoteTime(entry.at)}</time>
         {mine && (
           <span className="pc-msg__tag">
