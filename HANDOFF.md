@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 22/12/2026 14:47 (hora do `date`).
+Atualizado em 22/12/2026 15:05 (hora do `date`).
 
 ## Próximo goal: passar o Foundry, 41 itens (EM CURSO desde 22/12 02:07)
 ### Objetivo
@@ -9,12 +9,12 @@ Construir os 41 itens que o dono escolheu, sem publicar nem instalar. Plano e cr
 - `~/jogos/goal-2212/`: `REGRAS-DO-AGENTE.md` (todo agente lê), `vez.cjs` (fila: 1 tsc, 1 vitest, 1 playwright, 3 navegadores; espera RAM, memória comprometida e disco de 8 GB; `--quem dono-...` passa na frente), `trava.cjs` (costura, um por vez), `painel.cjs "60 minutes ago"` (situação de tudo), `vigia.cjs <min>` (acorda se disco ou RAM apertarem), `estado/` (um arquivo por item e lote), `bilhetes/`, `bugs/`, `fontes/`, `desempenho/COMO-RODAR.md`.
 - Roteiros em `tmp/goal-2212/wf/` (`frentes.cjs` + `gerar.cjs` geram `frente-X.js`; `gerar-consertos.cjs` para bugs; `arte-2.js`). Workflow só aceita script de dentro do repo.
 - Em segundo plano: `servidor-fotos.mjs` (porta 1549, sem recarga) e `segurar-grafo.cjs` (segura o refazer do grafo; parar no fim e rodar `node ~/.claude/scripts/graph-sync.js C:/dev/labirinto --foreground`).
-### Estado em 22/12/2026 14:47
+### Estado em 22/12/2026 15:05
 - **Frente 0 fechada** (formato 8, protocolo, recorte, encaixes, teste da campanha). 125 de 125 mapas antigos gravam byte a byte iguais (commit `585921101` acertou o conserto dos pisos).
 - **Rodando (workflows da sessão 1665c923):** A1 `wf_b89679f7-c73`, A2 `wf_d2ad47cd-d18`, D `wf_2f2d9109-d2d`, E1 `wf_be4415ec-ef5`, E2 `wf_e34f570b-2d6`, F `wf_d768b9c7-e1d`, H1 `wf_82f802cc-caf`, H2 `wf_8056a413-a58`, B `wf_00cf71a7-b5c`, consertos de bugs `wf_46db94e5-23b`, arte segunda leva `wf_c00f4ad7-f96`; agentes: integrador da arte (lote 2), costureiro dos bugs, jogador do esgoto.
 - **Itens:** 26, 36 e 44 verificados; 20 em verificação; 1, 10, 15 e 22 construídos, na costura. Nenhum passou pelo conselho ainda.
 - **Item 16:** 407 de 407 imagens vistas; 150 de 150 peças da primeira leva desenhadas; segunda leva de 143 em produção (o dono aprovou a galeria e a segunda leva em 22/12). Só `capim-de-outono-aguado` não ficou bom. Galeria privada: https://claude.ai/artifact/YMXT6FqJX5vPFDVAJtNPn7
-- **Bugs:** rodada 1 com 63 confirmados, quase todos consertados; o resto em costura.
+- **Bugs:** rodada 1 com 63 confirmados e as 11 sobras do conferente consertadas; bilhetes em costura (`bug-*.md`, agente "Costurar bilhetes dos bugs"; falta `bug-sobras-r1.md`).
 - **Desempenho antes:** medido; a jogadora abrindo a cena tinha uma tarefa de 406 a 542 ms (meta 200).
 - **Pedido do dono que passa na frente:** ver o Claude jogando o "Esgoto do Castelo (teste)" até o Tri, em vídeo; vídeos em `~/jogos/esgoto-do-dono/video/`.
 ### Próximos passos
@@ -37,7 +37,7 @@ Commits `2415c6435`, `c6900aa13`, `a9a1d86c1`, `ccc9b1982`, `332013d32` (frente 
 - **Regra dele:** quando ele diz "para", parar na hora (`curl -X POST http://127.0.0.1:1578/parar`) e só voltar com "segue".
 - **Mudanças até agora:** baú da manivela em (29,9; 31,8); bilhete "Ordem de serviço" na salinha do painel (22,5; 33,3); painel dos ralos fora da D (27,3; 52,6), onde ele pôs; portas da D (`a2eaab98`) e do quartinho da C (`b4d52789`) trancadas até o ralo ligar; baú da Roldana dentro da D (22,6; 52,3), sugestão do Claude.
 - Sala I (aprovado por ele, 22/12 ~14:45): volta a 100% de água e barra; o painel de válvulas do começo (`70291f07`) com a Engrenagem 1 seca a I; o bilhete cita isso.
-- **Provado jogando do começo:** D e quartinho da C trancados antes do ralo; painel dos ralos recusa sem energia; gerador (`./j.sh resolve-giro.js`, `./j.sh sai.js`, `./j.sh 11`); gás sai, D abre com a Roldana; papel 6-2-9; cofre da E dá a Engrenagem 1; painel de válvulas recusa sem ela e, com ela, seca a I; a ficha entrou na I seca. **Parado em (30,5; 74), na I.** Falta: G, porta da J com a Roldana (`./j.sh 13`), 14, 15, 16 e o resto dos passos.
+- **Provado jogando do começo:** D e quartinho da C trancados antes do ralo; painel dos ralos recusa sem energia; gerador (`./j.sh resolve-giro.js`, `./j.sh sai.js`, `./j.sh 11`); gás sai, D abre com a Roldana; papel 6-2-9; cofre da E dá a Engrenagem 1; painel de válvulas recusa sem ela e, com ela, seca a I; a ficha entrou na I seca. **Parado em (30,5; 74), na I. Janelas fechadas às 15:05 (ele se despediu); a partida está em `edicao-2212/partida-parada-na-sala-I.json`, e `abrir-tudo.sh` recomeça da sala A com o mapa limpo.** Falta: G, porta da J com a Roldana (`./j.sh 13`), 14, 15, 16 e o resto dos passos.
 - **Achados para olhar com ele:** a lista "Onde o plano de ontem era outro" do relatório do jogador (roda da K, lago da I, pontes fixas, Desvio, luz da S, enchente da V), fim comprido (640 casas andando), "Você não conhece o caminho" ao clicar em corredor.
 
 ## Frente atual: esgoto do dono (desde 21/12)
