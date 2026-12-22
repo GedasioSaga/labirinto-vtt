@@ -1,5 +1,5 @@
 /** O socket do jogador: abrir, entrar (`join`), o ping, o silêncio do host, a queda e a volta sozinha, largar e recomeçar. Saiu da closure de `createPlayerConnection`. */
-import { MANUAL_RECONNECT_AFTER_MS, reconnectDelayMs, RECONNECT_ATTEMPT_TIMEOUT_MS, SILENCE_DEAD_AFTER_MS, PING_ATRASADO_MS, WAKE_PROBE_MS, CONNECTION_LOST, PING_INTERVAL_MS, NO_ROUTE } from './prazos'
+import { MANUAL_RECONNECT_AFTER_MS, reconnectDelayMs, RECONNECT_ATTEMPT_TIMEOUT_MS, SILENCE_DEAD_AFTER_MS, PRIMEIRA_TELA_PRAZO_MS, PING_ATRASADO_MS, WAKE_PROBE_MS, CONNECTION_LOST, PING_INTERVAL_MS, NO_ROUTE } from './prazos'
 import type { JoinMessage, PlayerMessage, SomFalhouMessage, CutsceneProntaMessage, CutsceneCarregandoMessage, CutsceneVideoDoJogador } from '../../net/protocol'
 import { readAparelho, readResume } from './memoriaDoAparelho'
 import { tableJoin, type PlayerConnectionOptions, type StorageLike } from './opcoes'
@@ -152,13 +152,16 @@ export function criarSocketEVoltaDeQueda(ctx: ContextoDoSocket) {
     ctx.send(ctx.isHidden() || ctx.motorLigando ? { type: 'ping', away: true } : { type: 'ping' })
   }
 
+  /** Quanto silêncio a conexão de agora aguenta: aprende com a demora da primeira tela dela (ver `open`). */
+  let prazoDoSilencio = SILENCE_DEAD_AFTER_MS
+
   /**
    * O host sumiu sem fechar? Só conta depois de entrar na sala: antes do
    * `welcome` quem decide quanto esperar é a tela (o prazo do aperto de mão).
    */
   function hostSilent(): boolean {
     const since = Math.max(ctx.lastHeardAt, ctx.watchingSince)
-    return ctx.socket !== null && ctx.state.playerId !== undefined && Date.now() - since >= SILENCE_DEAD_AFTER_MS
+    return ctx.socket !== null && ctx.state.playerId !== undefined && Date.now() - since >= prazoDoSilencio
   }
 
   function pingOrGiveUp(): void {
@@ -287,7 +290,9 @@ export function criarSocketEVoltaDeQueda(ctx: ContextoDoSocket) {
     ctx.chaveDaMidia = null
     const current = ctx.createSocket(ctx.url)
     ctx.socket = current
+    prazoDoSilencio = SILENCE_DEAD_AFTER_MS
     let foiAceita = false
+    let primeiraTelaChegou = false
     let avisarNoAceite = false
     current.onopen = () => {
       if (ctx.socket !== current) return
@@ -316,12 +321,20 @@ export function criarSocketEVoltaDeQueda(ctx: ContextoDoSocket) {
       ctx.handleMessage(data)
       if (foiAceita || ctx.socket !== current || !aceita()) return
       foiAceita = true
+      prazoDoSilencio = PRIMEIRA_TELA_PRAZO_MS
       if (avisarNoAceite) avisarQueLeRemendos()
     })
     current.onmessage = (event) => {
       if (ctx.socket !== current) return
+      const calado = Date.now() - ctx.lastHeardAt
       // Qualquer mensagem do host é prova de vida, não só o pong.
       ctx.lastHeardAt = Date.now()
+      // A primeira depois do aceite é a primeira tela (ou a espera): o mestre a manda colada nele. O que ela demorou
+      // mede o fio, e a tela da cena seguinte, do mesmo tamanho, cabe no dobro. Fio rápido fica no prazo de sempre.
+      if (foiAceita && !primeiraTelaChegou) {
+        primeiraTelaChegou = true
+        prazoDoSilencio = Math.min(PRIMEIRA_TELA_PRAZO_MS, Math.max(SILENCE_DEAD_AFTER_MS, 2 * calado))
+      }
       clearWakeProbe()
       receive(event.data)
     }

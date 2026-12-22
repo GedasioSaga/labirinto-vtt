@@ -11,6 +11,7 @@ import {
   WAKE_PROBE_MS,
 } from './playerConnection'
 import type { SocketLike, StorageLike } from './playerConnection'
+import { PRIMEIRA_TELA_PRAZO_MS } from './conexao/prazos'
 
 /**
  * RECONEXÃO AUTOMÁTICA: Wi-Fi que pisca ou tela bloqueada não trocam mais o
@@ -435,5 +436,74 @@ describe('playerConnection: aba em segundo plano com o timer estrangulado', () =
     expect(first.closed).toBe(true)
     expect(connection.getState().reconnecting).toBeDefined()
     expect(sockets).toHaveLength(2)
+  })
+})
+
+/**
+ * CONEXÃO LENTA (goal de 22/12, bug 25): a tela inteira, com as fotos, chega numa mensagem só, e o pong espera atrás
+ * dela. Pelo túnel a 1 Mbps são 8 s sem mensagem nenhuma: é a tela baixando, não o mestre sumido. A página largava o
+ * socket no meio, pedia tudo de novo e nunca entrava na mesa.
+ */
+describe('playerConnection: a tela inteira demora mais que o prazo do silêncio', () => {
+  const BAIXANDO = 9_000
+
+  it('a primeira tela chega sem a página largar o socket, e a da cena seguinte também', () => {
+    const { connection, sockets, first } = jogando()
+    first.drop()
+    vi.advanceTimersByTime(reconnectDelayMs(1))
+    const lento = sockets[1]
+    if (!lento) throw new Error('sem a volta')
+    lento.open()
+    lento.receive({ type: 'welcome', playerId: 'p1', resumeToken: 'tok' })
+    vi.advanceTimersByTime(BAIXANDO)
+    lento.receive({ type: 'snapshot', rev: 1, map: mapWithToken(60, 60), vision: [] })
+    lento.receive({ type: 'pong' })
+    // A cena seguinte vem do mesmo tamanho, pelo mesmo fio.
+    vi.advanceTimersByTime(BAIXANDO)
+    lento.receive({ type: 'snapshot', rev: 2, map: mapWithToken(110, 60), vision: [] })
+    expect(lento.closed).toBe(false)
+    expect(sockets).toHaveLength(2)
+    expect(connection.getState().reconnecting).toBeUndefined()
+    expect(connection.getState().map?.tokens[0]).toMatchObject({ x: 110, y: 60 })
+  })
+
+  it('o mestre que some antes da primeira tela ainda é percebido', () => {
+    const { connection, sockets, first } = jogando()
+    first.drop()
+    vi.advanceTimersByTime(reconnectDelayMs(1))
+    sockets[1]?.open()
+    sockets[1]?.receive({ type: 'welcome', playerId: 'p1', resumeToken: 'tok' })
+    vi.advanceTimersByTime(PRIMEIRA_TELA_PRAZO_MS + PING_INTERVAL_MS)
+    expect(sockets[1]?.closed).toBe(true)
+    expect(connection.getState().reconnecting).toBeDefined()
+  })
+})
+
+/**
+ * MINHAS NOTAS E O WI-FI QUE SOME SEM AVISAR (goal de 22/12, bug 26): o navegador aceita o envio com o fio morto. A
+ * lista que saiu nos segundos antes da queda pode não ter chegado, e a guardada no mestre a apagava da tela na volta.
+ */
+describe('playerConnection: a nota escrita com o fio já morto', () => {
+  it('na volta a lista da tela vai de novo ao mestre, e a guardada (velha) não a troca', () => {
+    const nota = (id: string, text: string) => ({ id, mapId: 'm1', x: 100, y: 100, text })
+    const { connection, sockets, first } = jogando()
+    const doMestre = [nota('n1', 'o barão mente')]
+    first.receive({ type: 'mynotes.book', notes: doMestre })
+    // O Wi-Fi sumiu aqui: nada mais chega de um lado nem do outro, e o socket segue "aberto".
+    const daTela = [...doMestre, nota('n2', 'a senha do cofre é 4417')]
+    connection.setMyNotes(daTela)
+    vi.advanceTimersByTime(SILENCE_DEAD_AFTER_MS + PING_INTERVAL_MS)
+    expect(first.sent).toContainEqual({ type: 'mynotes.set', notes: daTela })
+    expect(connection.getState().reconnecting).toBeDefined()
+
+    vi.advanceTimersByTime(reconnectDelayMs(1))
+    const volta = sockets[1]
+    volta?.open()
+    volta?.receive({ type: 'welcome', playerId: 'p1', resumeToken: 'tok' })
+    volta?.receive({ type: 'snapshot', rev: 7, map: mapWithToken(10, 10), vision: [] })
+    volta?.receive({ type: 'mynotes.book', notes: doMestre })
+    vi.advanceTimersByTime(2_000)
+    expect(connection.getState().myNotes).toEqual(daTela)
+    expect(volta?.sent).toContainEqual({ type: 'mynotes.set', notes: daTela })
   })
 })

@@ -21,6 +21,12 @@ export const PING_INTERVAL_MS = 2_000
  */
 export const SILENCE_DEAD_AFTER_MS = 5_000
 /**
+ * O prazo do silêncio entre o mestre aceitar a conexão e a primeira tela dela chegar inteira. A tela leva as fotos
+ * numa mensagem só, e o pong espera atrás dela: pelo túnel a 1 Mbps, 1 MB são 8 s sem mensagem nenhuma, e largar o
+ * socket ali recomeçava a baixa para sempre. 60 s cabem 7 MB nessa banda.
+ */
+export const PRIMEIRA_TELA_PRAZO_MS = 60_000
+/**
  * A tela acendeu e o host está mudo há mais que `SILENCE_DEAD_AFTER_MS`: um
  * ping sai na hora e, sem resposta nisto, a volta começa sem esperar a espera
  * crescente. Não derruba direto porque o silêncio pode ser só do timer da aba
