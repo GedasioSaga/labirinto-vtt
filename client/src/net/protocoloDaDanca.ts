@@ -113,6 +113,8 @@ export interface DancaConviteMessage {
   premio: MinigameDanca['premio']
   musica: MusicaDaDanca
   participantes: DancaParticipante[]
+  /** Repetido porque a conexão é nova: a página que fechou esta tela não a reabre. Ausente = a chamada de agora. */
+  volta?: boolean
 }
 
 export interface DancaEstadoMessage {
@@ -334,7 +336,7 @@ export function parseDancaHostMessage(value: unknown): DancaHostMessage | null {
       const participantes = listaDe(value.participantes, DANCA_PARTICIPANTES_MAX, lerParticipante, 1)
       if (!textoEntre(pinId, 1, DANCA_SESSAO_MAX) || !textoEntre(npc, 0, TEXTO_CURTO_MAX) || !textoEntre(fala, 0, TEXTO_CURTO_MAX)) return null
       if (permitida === undefined || notaMin === undefined || premio === null || musica === null || participantes === null) return null
-      return { type: 'danca.convite', sessao, pinId, npc, fala, permitida, notaMin, premio, musica, participantes }
+      return { type: 'danca.convite', sessao, pinId, npc, fala, permitida, notaMin, premio, musica, participantes, ...(value.volta === true ? { volta: true } : {}) }
     }
     case 'danca.estado': {
       const fase = umDaLista(FASES_NO_FIO, value.fase)

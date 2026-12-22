@@ -179,9 +179,9 @@ export function criarPescaNoHost(ctx: ContextoDaPesca): PescaNoHost {
     }
   }
 
-  /** O que a conexão de quem acaba de entrar recebe: o convite, o estado e, se pausada, a pausa. */
+  /** O que a conexão nova de quem estava no convite recebe: o convite (de `volta`), o estado e, se pausada, a pausa. */
   const boasVindas = (s: Pesca, p: Participante): SaidaDaPesca[] => [
-    ...para(p, conviteDe(s)),
+    ...para(p, { ...conviteDe(s), volta: true }),
     ...para(p, estadoDe(s)),
     ...(s.fase === 'pausa' ? para(p, { type: 'pesca.pausa', sessao: s.sessao }) : []),
   ]

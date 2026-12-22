@@ -24,6 +24,7 @@ export interface ContextoDoDespachoDosMinigames {
   readonly isTable: boolean
   readonly state: PlayerState
   nextNoticeId: number
+  readonly telasQueFechou: Map<string, string>
   readonly ouvintesDoFogo: Set<(msg: FogoParaOJogo) => void>
   readonly ouvintesDaAlavanca: Set<(msg: AlavancaVivoMessage) => void>
   readonly setState: (patch: Partial<PlayerState>) => void
@@ -31,6 +32,13 @@ export interface ContextoDoDespachoDosMinigames {
 }
 
 export function criarDespachoDosMinigames(ctx: ContextoDoDespachoDosMinigames) {
+  /** O convite repetido na volta de uma queda, de uma tela que ela fechou: fica fechada. A chamada nova abre, e esquece que fechou. */
+  function jaFechou(convite: { pinId: string; sessao: string; volta?: boolean }): boolean {
+    if (convite.volta === true && ctx.telasQueFechou.get(convite.pinId) === convite.sessao) return true
+    ctx.telasQueFechou.delete(convite.pinId)
+    return false
+  }
+
   /** As mensagens do mestre sobre os minigames, o jogo de mesa, o objeto, o documento e o puzzle. */
   function despacharMinigames(data: Record<string, unknown>): void {
     switch (data.type) {
@@ -45,7 +53,7 @@ export function criarDespachoDosMinigames(ctx: ContextoDoDespachoDosMinigames) {
         // A tela da mesa só olha: a dança é de quem o mestre chamou.
         if (ctx.isTable) return
         const msg = parseDancaHostMessage(data)
-        if (msg === null) return
+        if (msg === null || (msg.type === 'danca.convite' && jaFechou(msg))) return
         const danca = receberDanca(ctx.state.danca, msg, performance.now())
         if (danca !== ctx.state.danca) ctx.setState({ danca })
         return
@@ -168,7 +176,7 @@ export function criarDespachoDosMinigames(ctx: ContextoDoDespachoDosMinigames) {
         // A tela da mesa só olha: a pesca é de quem entrou nela.
         if (ctx.isTable) return
         const msg = parsePescaHostMessage(data)
-        if (msg === null) return
+        if (msg === null || (msg.type === 'pesca.convite' && jaFechou(msg))) return
         if (msg.type === 'pesca.recusado') {
           if (ctx.state.status !== 'playing') return
           const id = ctx.nextNoticeId++
@@ -255,7 +263,7 @@ export function criarDespachoDosMinigames(ctx: ContextoDoDespachoDosMinigames) {
         // A tela da mesa só olha: a barraca é de quem entrou nela.
         if (ctx.isTable) return
         const msg = parseTiroHostMessage(data)
-        if (msg === null) return
+        if (msg === null || (msg.type === 'tiro.convite' && jaFechou(msg))) return
         if (msg.type === 'tiro.recusado') {
           if (ctx.state.status !== 'playing') return
           const id = ctx.nextNoticeId++

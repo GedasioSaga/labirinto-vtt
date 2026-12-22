@@ -230,9 +230,9 @@ export function criarTiroNoHost(ctx: ContextoDoTiro): TiroNoHost {
     }
   }
 
-  /** O que a conexão de quem entra (ou volta) recebe: o convite, o estado e, se pausada, a pausa. */
-  const boasVindas = (s: Tiro, p: Participante): SaidaDoTiro[] => [
-    ...para(p, conviteDe(s, p)),
+  /** O que quem já está na barraca recebe ao pedi-la de novo, ou numa conexão nova (`volta`): o convite, o estado e, se pausada, a pausa. */
+  const boasVindas = (s: Tiro, p: Participante, volta = false): SaidaDoTiro[] => [
+    ...para(p, volta ? { ...conviteDe(s, p), volta } : conviteDe(s, p)),
     ...para(p, estadoDe(s)),
     ...(s.fase === 'pausa' ? para(p, { type: 'tiro.pausa', sessao: s.sessao }) : []),
   ]
@@ -424,9 +424,9 @@ export function criarTiroNoHost(ctx: ContextoDoTiro): TiroNoHost {
         // No meio da rodada a aba nova perdeu o jogo: a tentativa foi gasta, e a barraca volta ao convite.
         if (p.status === 'atirando') {
           fecharRodada(s, p, 'saiu')
-          return [...boasVindas(s, p), ...estadoATodos(s)]
+          return [...boasVindas(s, p, true), ...estadoATodos(s)]
         }
-        return boasVindas(s, p)
+        return boasVindas(s, p, true)
       })
       return [...fechadas, ...abertas]
     },

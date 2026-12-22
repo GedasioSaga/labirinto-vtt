@@ -351,7 +351,7 @@ export function criarDancaNoHost(ctx: ContextoDaDanca): DancaNoHost {
       // Fora da dança de agora: a página pode ter ficado na que acabou enquanto ele estava fora do ar.
       if (d === null || p === undefined || p.status === 'fora') return despedidas.naVolta(playerId)
       // No convite, a aba nova não tem nada: o convite e o estado de novo (o Pronto dela fica).
-      if (d.fase === 'convite') return [...para(p, conviteDe(d)), ...para(p, estadoDe(d))]
+      if (d.fase === 'convite') return [...para(p, { ...conviteDe(d), volta: true }), ...para(p, estadoDe(d))]
       // No meio da música a aba nova perdeu a música: quem dançava sai, e ela fica sabendo.
       if (p.status === 'dancando') {
         tirarDaPista(d, p)

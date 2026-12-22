@@ -30,6 +30,7 @@ export interface ContextoDosMinigames {
   motorLigando: boolean
   nextNoticeId: number
   puzzleQueSaiu: string | null
+  readonly telasQueFechou: Map<string, string>
   ultimoVivoDaPesca: number
   ultimoVivoDoTiro: number
   readonly ouvintesDoFogo: Set<(msg: FogoParaOJogo) => void>
@@ -111,6 +112,11 @@ export type PedidosDosMinigames = Pick<
 >
 
 export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosMinigames {
+  /** O convite que o mestre repete na volta de uma queda não reabre esta tela (`despachoDosMinigames.ts`). */
+  function lembrarQueFechou({ sessao, convite }: { sessao: string; convite: { pinId: string } }): void {
+    ctx.telasQueFechou.set(convite.pinId, sessao)
+  }
+
   return {
     dancaPronto(dificuldade) {
       const danca = ctx.state.danca
@@ -137,7 +143,9 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
     },
 
     fecharDanca() {
-      if (ctx.state.danca !== undefined) ctx.setState({ danca: undefined })
+      if (ctx.state.danca === undefined) return
+      lembrarQueFechou(ctx.state.danca)
+      ctx.setState({ danca: undefined })
     },
 
     prontoFogo(ferramenta, dificuldade) {
@@ -312,6 +320,7 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
       if (ctx.state.pesca !== undefined && ctx.state.pesca.encerrada === undefined && !ctx.state.pesca.fimEnviado) return false
       const pin = ctx.state.map?.pins.find((p) => p.id === pinId)
       if (pin?.kind !== 'minigame' || pin.minigameVisivel?.jogo !== 'pesca' || pin.minigameVisivel.entrada !== 'pino') return false
+      ctx.telasQueFechou.delete(pinId)
       return ctx.enviarPesca({ type: 'pesca.pedir', pinId })
     },
 
@@ -474,6 +483,7 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
       if (pesca === undefined) return
       // Desistiu no meio: o mestre fica sabendo do cesto que ele tem, em vez de vê-lo pescando para sempre.
       if (pescaNaAgua(pesca)) ctx.enviarPesca({ type: 'pesca.fim', sessao: pesca.sessao, cesto: pesca.cesto })
+      lembrarQueFechou(pesca)
       ctx.setState({ pesca: undefined })
     },
 
@@ -483,6 +493,7 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
       if (tiroAtirando(ctx.state.tiro)) return false
       const pin = ctx.state.map?.pins.find((p) => p.id === pinId)
       if (pin?.kind !== 'minigame' || pin.minigameVisivel?.jogo !== 'tiro' || pin.minigameVisivel.entrada !== 'pino') return false
+      ctx.telasQueFechou.delete(pinId)
       return ctx.enviarTiro({ type: 'tiro.pedir', pinId })
     },
 
@@ -518,6 +529,7 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
 
     fecharTiro() {
       if (ctx.state.tiro === undefined) return
+      lembrarQueFechou(ctx.state.tiro)
       ctx.setState({ tiro: undefined })
     }
   }

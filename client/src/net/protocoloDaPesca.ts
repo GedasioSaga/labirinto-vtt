@@ -102,6 +102,8 @@ export interface PescaConviteMessage {
   premio: MinigamePesca['premio']
   consequencia: MinigamePesca['consequencia']
   participantes: PescaParticipante[]
+  /** Repetido porque a conexão é nova: a página que fechou esta tela não a reabre. Ausente = a chamada de agora. */
+  volta?: boolean
 }
 
 export interface PescaEstadoMessage {
@@ -271,7 +273,7 @@ export function parsePescaHostMessage(value: unknown): PescaHostMessage | null {
       const participantes = listaDe(value.participantes, PESCA_PARTICIPANTES_MAX, lerParticipante, 1)
       if (!idValido(pinId) || !textoEntre(npc, 0, NPC_MAX_LENGTH) || !textoEntre(fala, 0, FALA_MAX_LENGTH) || !textoEntre(lago, 0, LAGO_MAX_LENGTH)) return null
       if (!lanceValido(lances) || permitida === undefined || premio === null || consequencia === null || participantes === null) return null
-      return { type: 'pesca.convite', sessao, pinId, npc, fala, lago, lances, permitida, premio, consequencia, participantes }
+      return { type: 'pesca.convite', sessao, pinId, npc, fala, lago, lances, permitida, premio, consequencia, participantes, ...(value.volta === true ? { volta: true } : {}) }
     }
     case 'pesca.estado': {
       const fase = umDaLista(FASES_NO_FIO, value.fase)

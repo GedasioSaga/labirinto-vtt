@@ -121,6 +121,8 @@ export interface TiroConviteMessage {
   premio: MinigameTiro['premio']
   consequencia: MinigameTiro['consequencia']
   participantes: TiroParticipante[]
+  /** Repetido porque a conexão é nova: a página que fechou esta tela não a reabre. Ausente = a chamada de agora. */
+  volta?: boolean
 }
 
 export interface TiroEstadoMessage {
@@ -281,7 +283,7 @@ export function parseTiroHostMessage(value: unknown): TiroHostMessage | null {
       if (!idValido(pinId) || !textoEntre(npc, 0, NPC_MAX_LENGTH) || !textoEntre(fala, 0, FALA_MAX_LENGTH) || !textoEntre(barraca, 0, BARRACA_MAX_LENGTH)) return null
       if (!rodadaValida(tentativas) || !inteiroEntre(usadas, 0, tentativas) || permitida === undefined || meta === undefined) return null
       if (premio === null || consequencia === null || participantes === null) return null
-      return { type: 'tiro.convite', sessao, pinId, npc, fala, barraca, tentativas, usadas, permitida, meta, premio, consequencia, participantes }
+      return { type: 'tiro.convite', sessao, pinId, npc, fala, barraca, tentativas, usadas, permitida, meta, premio, consequencia, participantes, ...(value.volta === true ? { volta: true } : {}) }
     }
     case 'tiro.estado': {
       const fase = umDaLista(FASES_NO_FIO, value.fase)
