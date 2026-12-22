@@ -129,12 +129,22 @@ const GRAO = 0.09
 /** Onde a nervura se abre em duas e onde ela some, do talo (0) à beira (1). */
 const FORQUILHA = 0.5
 const FIM_DA_NERVURA = 0.9
-/** A água por cima do pedaço que afundou: a cor dela e o quanto dele ainda se vê. */
+/**
+ * O pedaço que afundou some na água do mapa, seja ela qual for: a tinta de água é pouca e o vulto para onde ele começa,
+ * porque com muita tinta ele saía azul no brejo.
+ */
 const DEBAIXO_DA_AGUA: Rgb = rgb('#40707e')
-const COBERTO = 0.62
+const COBERTO = 0.28
+const AINDA_SE_VE = 0.4
 /** O vulto que a folha deixa na água: o mesmo tom do capim e da pedra de margem. */
 const AFUNDADO: Rgb = rgb('#1f4a56')
 export const CORES_DA_AGUA: readonly Rgb[] = [DEBAIXO_DA_AGUA, AFUNDADO]
+
+/** O quanto a água cobre um ponto da folha, de 0 a 1. */
+function submersa({ x: fx, y: fy, raio, semente }: Nenufar, [rumo, linha]: Mergulho, x: number, y: number): number {
+  const alem = (x - fx) * Math.cos(rumo) + (y - fy) * Math.sin(rumo) - linha * raio
+  return passoSuave(-1.2, 3.4, alem + ruido(x * 0.1 + semente * 7.3, y * 0.1) * 5)
+}
 
 function risco(e: number, meia: number): number {
   const k = 1 - Math.abs(e) / meia
@@ -229,9 +239,9 @@ function texturaDoNenufar(f: Nenufar, forma: FormaDoNenufar, cores: CoresDoNenuf
       for (let c = 0; c < 3; c += 1) s[c] = s[c] * sombra * (1 - vira) + avesso[c] * tom * vira
     }
     if (mergulho) {
-      const fundo = passoSuave(-1.2, 3.4, (x - f.x) * Math.cos(mergulho[0]) + (y - f.y) * Math.sin(mergulho[0]) - mergulho[1] * R + ruido(x * 0.1 + p.su, y * 0.1 + p.sv) * 5)
+      const fundo = submersa(f, mergulho, x, y)
       for (let c = 0; c < 3; c += 1) s[c] += (DEBAIXO_DA_AGUA[c] - s[c]) * COBERTO * fundo
-      s[5] = 1 - 0.45 * fundo
+      s[5] = 1 - (1 - AINDA_SE_VE) * fundo
     }
   }
 }
@@ -240,6 +250,10 @@ function texturaDoNenufar(f: Nenufar, forma: FormaDoNenufar, cores: CoresDoNenuf
 export function porNenufar(c: ContextoDoCarimbo, cena: Cena, f: Nenufar, cores: CoresDoNenufar): void {
   const forma = formaDoNenufar(f)
   const semente = f.semente * 2
-  cena.partes.push(c.peca(forma, { classe: 'liso', rgb: AFUNDADO }, { bisel: 0, contorno: 0, suave: 2.4, alfa: 0.48, dx: 1.8, dy: 1.7, semente }))
+  const { mergulho } = f
+  const soOndeBoia: Textura | undefined = mergulho && ((_u, _v, x, y, _p, s) => {
+    s[5] = 1 - submersa(f, mergulho, x, y)
+  })
+  cena.partes.push(c.peca(forma, { classe: 'liso', rgb: AFUNDADO }, { bisel: 0, contorno: 0, suave: 2.4, alfa: 0.48, dx: 1.8, dy: 1.7, semente, textura: soOndeBoia }))
   cena.partes.push(c.peca(forma, { classe: 'folha', rgb: cores.escada[2] }, { textura: texturaDoNenufar(f, forma, cores), bisel: 0.8, contorno: 0.17, semente: semente + 1, projeta: { dist: 1.8, forca: 0.32, suave: 1.2 } }))
 }

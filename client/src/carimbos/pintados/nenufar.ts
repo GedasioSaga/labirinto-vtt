@@ -135,7 +135,7 @@ function porCacho(c: ContextoDoCarimbo, cena: Cena, cacho: Cacho, tintas: readon
 
 // ---------- a florzinha ----------
 
-const PETALA: readonly Rgb[] = ['#b08240', '#d2b26e', '#dacaa0'].map(rgb)
+const PETALA: readonly Rgb[] = ['#b08240', '#d2b26e', '#d8c9a4'].map(rgb)
 const MIOLO: Rgb = rgb('#b07f38')
 
 /** Pétalas em volta do miolo, cada uma com a ponta fina, numa forma só. */
