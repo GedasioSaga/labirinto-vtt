@@ -1,4 +1,4 @@
-import { Container, Graphics, Text, Texture } from 'pixi.js'
+import { Container, Graphics, type Sprite, Text, Texture } from 'pixi.js'
 import { convertFileSrc } from '@tauri-apps/api/core'
 import { createTokenGlides, stepGlides, syncGlide, type GlidePoint } from '../player/tokenGlide'
 import { curvaDePeso } from '../puzzles/estatuas/deslizeDaEstatua'
@@ -23,7 +23,6 @@ import { isTokenPhotoData, tokenPhotoLabel, tokenPhotoRef } from '../lib/tokenPh
 import {
   criarTextoDosSelos,
   escalarTextoDosSelos,
-  fitPhotoSprite,
   pintarTextoDosSelos,
   textoDosSelosNaFicha,
   texturaDaForma,
@@ -47,6 +46,7 @@ import { AWAY_TOKEN_ALPHA, desenharAroDoJeito, drawAwaySeal, HIDDEN_TOKEN_GHOST_
 import { criarBalaoDaFala, escreverNoBalao, posarBalao, topoDaFicha } from './fichas/balaoDaFala'
 import { SEM_APARENCIA, type AparenciaDasFichas } from './fichas/aparenciaDasFichas'
 import { raioDaFoto } from './fichas/moldura/medidas'
+import { encaixarDentro, sincronizarMoldura, soltarMoldura, topoDaMoldura } from './fichas/moldura/vistaDaMoldura'
 import { textoComAltura } from '../regras/movimento/rotulo'
 import type { TokenGlideContext, TokensMotion, TokensRenderer } from './fichas/tiposDoRenderer'
 import { ensureGraphics, ensureSprite, syncAlerta, syncHealthBar, textureDoArquivo } from './fichas/pecasDaFicha'
@@ -421,7 +421,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
    * marcas). Desligada ou sem aura: apaga. Volto já apaga a aura com a foto.
    */
   function syncAura(entry: TokenEntry, token: Token, outlineRadius: number, away: boolean): void {
-    auras.sincronizar(token.id, entry.wrapper, lerAura(token.aura), outlineRadius, entry.turnRing ?? entry.ring, away ? AWAY_TOKEN_ALPHA : 1)
+    auras.sincronizar(token.id, entry.wrapper, lerAura(token.aura), outlineRadius, topoDaMoldura(entry.moldura, entry.turnRing ?? entry.ring), away ? AWAY_TOKEN_ALPHA : 1)
   }
 
   /** O deslize em curso desta ficha já vai para `target`? (redesenho sem relação não o corta) */
@@ -619,6 +619,8 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
           sprite: null,
           photoMask: null,
           graphics: null,
+          moldura: null,
+          reencaixar: null,
           ring,
           turnRing: null,
           bar: null,
@@ -687,7 +689,9 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
       const ghost = isHidden(token)
       entry.wrapper.alpha = ghost ? HIDDEN_TOKEN_GHOST_ALPHA : token.secret ? SECRET_ITEM_ALPHA : 1
       if (pino !== null) {
-        // O pino não leva aura, como não leva vida nem condição.
+        // O pino não leva moldura nem aura, como não leva vida nem condição.
+        entry.moldura = soltarMoldura(entry.moldura)
+        entry.reencaixar = null
         auras.sincronizar(token.id, entry.wrapper, null, 0, entry.ring, 1)
         if (paintMarcador(entry, token, pino, selected)) changedLabels += 1
         // Já na pose de agora: o pino recém-nascido não espera o próximo quadro para ter pirâmide.
@@ -706,6 +710,22 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
       const corDoCampo = corDoLado(marcaDoCampo?.lado ?? null)
       // ROTINA DE NPC: a cor do jeito (ou a que o mestre deu) na ficha com vida. Só no mestre: a ficha chega à jogadora sem `vida`.
       const corDoJeito = token.vida === undefined ? null : parseHexColor(corDaFicha(token.vida))
+      const corEscolhida = corDoJeito ?? parseHexColor(token.color)
+      // CAMPO DE BATALHA: na batalha o lado da ficha toma o lugar da moldura, colado na foto.
+      const molduraAgora = corDoCampo === null ? moldura : null
+      const dona = entry
+      const molduraEm = (raio: number, foto: Sprite | null) => (molduraAgora === null ? null : {
+        wrapper: dona.wrapper,
+        moldura: molduraAgora,
+        raio,
+        foto,
+        corDoDisco: tokenFillColor(token),
+        cor: corEscolhida,
+        aneis: dona.ring,
+        // O selo do Volto já e o floco são desenhados no anel: com um deles, a cabeça não passa por cima.
+        cabecaSobre: away || estaCongelada(token) ? null : (dona.turnRing ?? dona.ring),
+        alfa: away ? AWAY_TOKEN_ALPHA : 1,
+      })
 
       // `tokenPhotoRef` devolve `null` (e não `undefined`) para token
       // construído fora do type-checker — mapa legado antes da migração, ou o
@@ -719,13 +739,18 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
         const radius = (gridSize * token.size) / 2
         // A foto é recortada DENTRO da moldura: raio do token menos a
         // espessura do anel, senão o latão cobriria a borda da foto.
-        const photoRadius = raioDaFoto(radius, moldura)
+        const photoRadius = raioDaFoto(radius, molduraAgora)
         entry.photoMask?.clear().circle(0, 0, photoRadius).fill({ color: 0xffffff })
-        fitPhotoSprite(sprite, photoRadius)
         // Anchor já é 0.5 (ensureSprite), então gira em torno do centro do
         // token. `undefined` → 0 radiano: aparência idêntica à de hoje
         // (types/map.ts documenta Token.rotation undefined === 0).
         sprite.rotation = rotationToRadians(token.rotation)
+        // Depois do giro: o personagem que sai do anel gira com a foto.
+        entry.reencaixar = () => {
+          dona.moldura = sincronizarMoldura(dona.moldura, molduraEm(radius, sprite))
+          if (dona.moldura === null) encaixarDentro(sprite, photoRadius)
+        }
+        entry.reencaixar()
 
         // CONTEÚDO, não só nome de arquivo. Trocar a foto de um token grava a
         // foto nova por cima do MESMO caminho, então `photoRef` é idêntico dos
@@ -779,8 +804,8 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
             .then((texture) => {
               if (cache.get(token.id) !== currentEntry || currentEntry.loadToken !== localLoadToken || !currentEntry.sprite) return
               currentEntry.sprite.texture = texture
-              // A proporção só é conhecida com a textura na mão: reencaixa.
-              fitPhotoSprite(currentEntry.sprite, photoRadius)
+              // A proporção só é conhecida com a textura na mão, e a ficha pode ter mudado de tamanho enquanto ela vinha.
+              currentEntry.reencaixar?.()
             })
             .catch(() => {
               // textura não carregou — sprite fica com Texture.EMPTY
@@ -804,12 +829,11 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
         // foto: o disco inteiro é a cara do personagem, então é o aro que
         // sobra para dizer "este é aliado". Sem cor escolhida, o latão de
         // sempre — token com foto antigo não muda de aparência.
-        // CAMPO DE BATALHA: na batalha o lado da ficha toma o lugar da moldura, colado na foto.
         if (corDoCampo !== null) desenharLado(entry.ring, photoRadius, corDoCampo)
-        else
+        else if (molduraAgora === null)
           entry.ring
             .circle(0, 0, radius - TOKEN_FRAME_WIDTH / 2)
-            .stroke({ width: TOKEN_FRAME_WIDTH, color: corDoJeito ?? parseHexColor(token.color) ?? TOKEN_FRAME_COLOR })
+            .stroke({ width: TOKEN_FRAME_WIDTH, color: corEscolhida ?? TOKEN_FRAME_COLOR })
         if (selected) {
           entry.ring.circle(0, 0, radius).stroke({ width: 4, color: SELECTION_COLOR })
         }
@@ -817,15 +841,21 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
         baseDoLado = photoRadius
       } else {
         const graphics = ensureGraphics(entry)
-        const radius = tokenCircleRadius(gridSize, token.size)
-        drawTokenCircle(graphics, radius, selected, tokenFillColor(token))
+        // Com moldura o disco é do tamanho da ficha com foto, e a seleção vai no anel, como nela.
+        const radius = molduraAgora === null ? tokenCircleRadius(gridSize, token.size) : (gridSize * token.size) / 2
+        entry.moldura = sincronizarMoldura(entry.moldura, molduraEm(radius, null))
+        if (molduraAgora === null) drawTokenCircle(graphics, radius, selected, tokenFillColor(token))
+        else {
+          graphics.clear().circle(0, 0, raioDaFoto(radius, molduraAgora)).fill({ color: tokenFillColor(token) })
+          if (selected) entry.ring.circle(0, 0, radius).stroke({ width: 4, color: SELECTION_COLOR })
+        }
         // Círculo genérico é simétrico hoje, mas gira igual ao sprite pra
         // não haver salto visual quando o token ganha/perde imagem depois.
         graphics.rotation = rotationToRadians(token.rotation)
         outlineRadius = radius
         baseDoLado = radius
         if (corDoCampo !== null) desenharLado(entry.ring, radius, corDoCampo)
-        else if (corDoJeito !== null) desenharAroDoJeito(entry.ring, radius, corDoJeito)
+        else if (corDoJeito !== null && molduraAgora === null) desenharAroDoJeito(entry.ring, radius, corDoJeito)
       }
 
       // Barra de vida SOB o disco, e o nome logo abaixo dela. A vida é a da

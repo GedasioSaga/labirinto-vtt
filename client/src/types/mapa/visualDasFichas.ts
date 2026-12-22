@@ -31,8 +31,8 @@ export interface FichasNaCena {
 
 /** A escolha DESTA ficha, do mestre. Nunca vai pela rede. Ausente = a da cena. */
 export interface MolduraDaFicha {
-  /** 'nenhuma' = o aro liso de antes, mesmo com a cena ligada. */
-  id: IdDaMoldura | 'nenhuma'
+  /** 'nenhuma' = o aro liso de antes, mesmo com a cena ligada. Ausente = a da cena (só o `sai` é desta ficha). */
+  id?: IdDaMoldura | 'nenhuma'
   /** `false` = esta não sai do anel. Ausente = o que a cena diz. */
   sai?: false
 }

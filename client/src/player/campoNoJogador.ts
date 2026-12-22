@@ -23,6 +23,9 @@ export interface VistaDaFichaNoCampo {
   label: Text
   /** Raio do disco em px de mundo. */
   radius: number
+  /** O lado tomou o lugar da moldura desenhada (item 33). Mudou: `refazerOVisual`. */
+  semMoldura: boolean
+  refazerOVisual: () => void
 }
 
 interface MarcasDaFicha {
@@ -56,6 +59,7 @@ export function criarCampoNoJogador(): CampoNoJogador {
   function soltar(tokenId: string): void {
     const m = marcas.get(tokenId)
     if (m === undefined) return
+    comMoldura(vistasAgora.get(tokenId), true)
     for (const g of [m.aro, m.cantos, m.sinal]) {
       g.removeFromParent()
       g.destroy()
@@ -80,6 +84,13 @@ export function criarCampoNoJogador(): CampoNoJogador {
     return m
   }
 
+  /** Na batalha o lado fica no lugar da moldura desenhada, colado na foto, como no mestre; fora dela, a moldura volta. */
+  function comMoldura(vista: VistaDaFichaNoCampo | undefined, tem: boolean): void {
+    if (vista === undefined || vista.wrapper.destroyed || vista.semMoldura === !tem) return
+    vista.semMoldura = !tem
+    vista.refazerOVisual()
+  }
+
   function baseDoLado(vista: VistaDaFichaNoCampo): number {
     return vista.photo.visible ? Math.max(1, vista.radius - TOKEN_FRAME_WIDTH) : vista.radius
   }
@@ -87,11 +98,12 @@ export function criarCampoNoJogador(): CampoNoJogador {
   return {
     sincronizar(campo, vistas, grid, reduzido) {
       campoAgora = campo
-      vistasAgora.clear()
       const fichas = campo?.fichas
       for (const tokenId of [...marcas.keys()]) {
         if (fichas === undefined || !fichas.has(tokenId) || !vistas.has(tokenId)) soltar(tokenId)
       }
+      // Só agora: `soltar` devolve a moldura à vista que ele guardava.
+      vistasAgora.clear()
       if (fichas === undefined) return
       for (const [tokenId, marca] of fichas) {
         const vista = vistas.get(tokenId)
@@ -99,6 +111,7 @@ export function criarCampoNoJogador(): CampoNoJogador {
         vistasAgora.set(tokenId, vista)
         const m = marcasDe(tokenId, vista)
         const cor = corDoLado(marca.lado)
+        comMoldura(vista, cor === null)
         const base = baseDoLado(vista)
         const meiaCasa = Math.max(vista.radius, grid / 2)
         const chave = `${base}|${meiaCasa}|${cor}|${marca.lado?.forma}|${marca.anel}|${marca.alvo}|${campo?.quemAge === tokenId}`

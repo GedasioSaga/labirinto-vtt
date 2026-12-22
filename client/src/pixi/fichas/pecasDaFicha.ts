@@ -4,6 +4,7 @@ import type { HealthAmount } from '../../lib/tokenHealth'
 import { drawTokenHealthBar, HEALTH_BAR_LABEL } from '../drawTokenHealth'
 import { WATCH_ALERT_LABEL, drawWatchAlert } from '../drawNpcWatch'
 import type { TokenEntry } from './entradaDaFicha'
+import { soltarMoldura } from './moldura/vistaDaMoldura'
 
 /*
  * AS PEÇAS DA ENTRADA DA FICHA (saíram de dentro do `createTokensRenderer`,
@@ -38,6 +39,8 @@ export function syncAlerta(entry: TokenEntry, alerta: WatchAlert | null, outline
 
 export function ensureSprite(entry: TokenEntry): Sprite {
   if (entry.graphics) {
+    // A moldura do disco sai com ele: a da foto nasce com as peças dela.
+    entry.moldura = soltarMoldura(entry.moldura)
     entry.wrapper.removeChild(entry.graphics)
     entry.graphics.destroy()
     entry.graphics = null
@@ -88,6 +91,8 @@ export function syncHealthBar(entry: TokenEntry, health: HealthAmount | null, ra
 
 export function ensureGraphics(entry: TokenEntry): Graphics {
   if (entry.sprite) {
+    entry.moldura = soltarMoldura(entry.moldura)
+    entry.reencaixar = null
     entry.wrapper.removeChild(entry.sprite)
     entry.sprite.destroy()
     entry.sprite = null

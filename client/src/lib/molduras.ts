@@ -34,8 +34,11 @@ export function ehMoldura(valor: unknown): valor is IdDaMoldura {
 
 /** A escolha de uma ficha; `null` = torta ou ausente. */
 export function lerMoldura(valor: unknown): MolduraDaFicha | null {
-  if (!isRecord(valor) || (valor.id !== 'nenhuma' && !ehMoldura(valor.id))) return null
-  return { id: valor.id, ...(valor.sai === false ? { sai: false } : {}) }
+  if (!isRecord(valor)) return null
+  const naoSai = valor.sai === false ? { sai: false as const } : {}
+  if (valor.id === undefined) return valor.sai === false ? { sai: false } : null
+  if (valor.id !== 'nenhuma' && !ehMoldura(valor.id)) return null
+  return { id: valor.id, ...naoSai }
 }
 
 /** A moldura pronta que chega pela rede; `null` = o aro liso. */

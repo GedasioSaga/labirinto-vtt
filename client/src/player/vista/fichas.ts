@@ -15,13 +15,15 @@ import {
   type VistaDoMarcador,
 } from '../../pixi/vistaDoMarcador'
 import { TOKEN_FRAME_COLOR, TOKEN_FRAME_WIDTH, TOKEN_NAME_FILL_COLOR, TOKEN_NAME_OUTLINE_COLOR } from '../../pixi/constants'
+import { raioDaFoto } from '../../pixi/fichas/moldura/medidas'
+import { encaixarDentro, sincronizarMoldura, soltarMoldura, type VistaDaMoldura } from '../../pixi/fichas/moldura/vistaDaMoldura'
+import { lerMolduraNaTela } from '../../lib/molduras'
 import { parseHexColor } from '../../lib/tokenColor'
 import { readTokenHealth } from '../../lib/tokenHealth'
 import { drawTokenHealthBar, HEALTH_BAR_LABEL, tokenLabelTop } from '../../pixi/drawTokenHealth'
 import {
   criarTextoDosSelos,
   escalarTextoDosSelos,
-  fitPhotoSprite,
   pintarTextoDosSelos,
   texturaDaForma,
   textureFromDataUrl,
@@ -58,6 +60,12 @@ export interface TokenView {
   /** Foto do token, recortada no círculo por `photoMask`; invisível quando o token não tem foto. */
   photo: Sprite
   photoMask: Graphics
+  /** MOLDURA (22/12/2026, item 33): o aro desenhado e o personagem que sai dele, os mesmos do mestre. `null` = o aro liso, em `body`. */
+  moldura: VistaDaMoldura | null
+  /** CAMPO DE BATALHA: o lado da ficha toma o lugar da moldura (`campoNoJogador.ts` a tira e devolve por `semMoldura`). */
+  semMoldura: boolean
+  /** Refaz o disco ou a foto, com o aro dela, pelas medidas da última pintura: a textura chega depois, e a batalha troca o aro. */
+  refazerOVisual: () => void
   /** Aro de dono (ownerMarker.ts): só na ficha do próprio jogador, com espessura de TELA. */
   ring: Graphics
   /** Raio do disco em px de mundo e se a ficha é do jogador: o aro se refaz no zoom sem o token à mão. */
@@ -175,24 +183,42 @@ export function paintTokenView(view: TokenView, token: Token, grid: number, own:
   // ficha azul. A ficha dos outros segue com o contorno branco fino.
   view.radius = radius
   view.own = own
-  view.body.clear()
-  if (forma === null && tokenPhotoRef(token) === null) {
-    view.photo.visible = false
-    view.body.circle(0, 0, radius).fill({ color })
-    if (!own) view.body.stroke({ width: 2, color: TOKEN_OUTLINE })
-  } else {
+  const temFoto = forma !== null || tokenPhotoRef(token) !== null
+  // Já resolvida pelo mestre: a escolha da ficha e a da cena não chegam aqui.
+  const daFicha = lerMolduraNaTela(token.molduraNaTela)
+  view.refazerOVisual = () => {
+    const moldura = view.semMoldura ? null : daFicha
+    const dentro = raioDaFoto(radius, moldura)
+    view.body.clear()
+    view.photo.visible = temFoto
+    view.moldura = sincronizarMoldura(view.moldura, moldura === null ? null : {
+      wrapper: view.wrapper,
+      moldura,
+      raio: radius,
+      foto: temFoto ? view.photo : null,
+      corDoDisco: color,
+      cor: chosen,
+      aneis: view.ring,
+      cabecaSobre: view.ring,
+      alfa: 1,
+    })
+    if (!temFoto) {
+      view.body.circle(0, 0, moldura === null ? radius : dentro).fill({ color })
+      if (!own && moldura === null) view.body.stroke({ width: 2, color: TOKEN_OUTLINE })
+      return
+    }
     // Só referência auto-contida chega aqui: lib/fogFilter.ts apaga o caminho
     // do disco do mestre antes de o mapa sair da máquina dele.
-    const photoRadius = Math.max(1, radius - TOKEN_FRAME_WIDTH)
-    view.photoMask.clear().circle(0, 0, photoRadius).fill({ color: 0xffffff })
-    view.photo.visible = true
-    fitPhotoSprite(view.photo, photoRadius)
-    // Moldura da cor do dono: com a foto ocupando o disco, é ela que continua
+    view.photoMask.clear().circle(0, 0, dentro).fill({ color: 0xffffff })
+    if (moldura !== null) return
+    encaixarDentro(view.photo, dentro)
+    // Aro da cor do dono: com a foto ocupando o disco, é ele que continua
     // dizendo qual token é o seu sem depender do nome estar ligado.
     view.body
       .circle(0, 0, radius - TOKEN_FRAME_WIDTH / 2)
       .stroke({ width: TOKEN_FRAME_WIDTH, color: chosen ?? (own ? TOKEN_FRAME_COLOR : OTHER_TOKEN_COLOR) })
   }
+  view.refazerOVisual()
   // Barra de vida: a mesma do mestre, e o nome desce para baixo dela.
   const health = readTokenHealth(token.health)
   drawTokenHealthBar(view.bar, radius, health)
@@ -225,6 +251,8 @@ export function paintMarcadorView(view: TokenView, token: Token, cor: string, ow
   view.own = own
   view.body.clear()
   view.photo.visible = false
+  view.moldura = soltarMoldura(view.moldura)
+  view.refazerOVisual = () => undefined
   drawTokenHealthBar(view.bar, radius, null)
   view.hasHealth = false
   drawTokenConditions(view.marks, [], radius, 0)
@@ -383,7 +411,7 @@ export function syncFacing(view: TokenView, token: Token, turns: TokenTurns, syn
  * BATALHA F3: `forma` (a imagem da forma, já pronta) vence a foto; a da mídia
  * vem por URL da sala e vai ao `Assets.load` (`texturaDaForma`).
  */
-export function syncTokenPhoto(view: TokenView, token: Token, grid: number, forma: string | null = null): void {
+export function syncTokenPhoto(view: TokenView, token: Token, _grid: number, forma: string | null = null): void {
   const ref = forma ?? tokenPhotoRef(token)
   if (ref === null || (forma === null && !isTokenPhotoData(ref))) {
     view.loadedPhoto = null
@@ -393,13 +421,13 @@ export function syncTokenPhoto(view: TokenView, token: Token, grid: number, form
   view.loadedPhoto = ref
   view.loadSeq += 1
   const seq = view.loadSeq
-  const photoRadius = Math.max(1, tokenRadius(token, grid) - TOKEN_FRAME_WIDTH)
   void (forma === null ? textureFromDataUrl(ref) : texturaDaForma(ref))
     .then((texture) => {
       // Trocou de foto de novo (ou a cena morreu) durante o carregamento: a antiga não vence.
       if (view.loadSeq !== seq || view.photo.destroyed) return
       view.photo.texture = texture
-      fitPhotoSprite(view.photo, photoRadius)
+      // A proporção (e o fundo transparente) só se sabe com a textura na mão.
+      view.refazerOVisual()
     })
     .catch(() => {
       // Foto que não decodifica deixa o token com a moldura e o disco vazio —
@@ -476,6 +504,9 @@ export function createTokenView(token: Token, grid: number, own: boolean, waitin
     body,
     photo,
     photoMask,
+    moldura: null,
+    semMoldura: false,
+    refazerOVisual: () => undefined,
     ring,
     radius: tokenRadius(token, grid),
     own,

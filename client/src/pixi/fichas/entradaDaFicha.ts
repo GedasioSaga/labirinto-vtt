@@ -8,6 +8,7 @@ import { mesmaMoldura } from '../../lib/molduras'
 import type { MolduraNaTela } from '../../types/mapa/visualDasFichas'
 import { mesmaSegunda, type SegundaDaFicha } from './aparenciaDasFichas'
 import type { BalaoDaFala } from './balaoDaFala'
+import type { VistaDaMoldura } from './moldura/vistaDaMoldura'
 
 /*
  * A ENTRADA DE CADA FICHA NO CACHE (saiu de `tokensRenderer.ts` na Fase 3 da
@@ -128,6 +129,10 @@ export interface TokenEntry {
    *  do sprite (nasce e morre com ele). */
   photoMask: Graphics | null
   graphics: Graphics | null
+  /** MOLDURA (item 33): o aro desenhado e o personagem que sai dele. `null` = o aro liso, no `ring`. */
+  moldura: VistaDaMoldura | null
+  /** Encaixa a foto e a moldura de novo com as medidas da última pintura: a textura chega depois dela. */
+  reencaixar: (() => void) | null
   ring: Graphics
   /** Anel da VEZ (`TURN_RING_*`): Graphics próprio, e não um traço a mais em
    *  `ring`, porque é ele que pulsa (escala e transparência). Nasce só na
