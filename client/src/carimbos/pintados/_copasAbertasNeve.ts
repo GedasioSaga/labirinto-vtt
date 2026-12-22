@@ -67,7 +67,7 @@ interface Monte {
 const RAIO_DAS_MEDIDAS = 154
 /** A altura do rolo da beira (px). */
 const ROLO = 4.6
-/** Fora da grade do monte (px): longe o bastante para não fazer sombra. */
+/** Fora da janela do monte (px): longe o bastante para não fazer sombra. */
 const LONGE = 9
 /** Com menos do que isto das folhas cobertas o tufo fica sem neve: sobrava uma pétala branca no meio do verde. */
 const MINIMO = 0.18
@@ -154,6 +154,25 @@ function queFuram(monte: Forma, t: TufoPosto, folhas: readonly FolhaDoTufo[], se
     .map((f) => ({ ...f, tom: Math.min(f.tom, TOM_DE_QUEM_FURA), noSol: false }))
 }
 
+/** Até que distância (px) do monte alguém pergunta por ele, a sombra larga e a folha que espia, e o passo (px) com que a janela dele é procurada. */
+const PERTO_DO_MONTE = 5.5
+const PASSO_DA_JANELA = 2
+
+/** A janela justa do monte na copa. A grade dele tem a folga da folha mais comprida, e andar nessa folga custava mais do que pintar a neve. */
+function janelaDoMonte({ d }: Forma, alcance: number, t: TufoPosto): Forma['b'] {
+  let [x0, y0, x1, y1] = [0, 0, 0, 0]
+  for (let y = -alcance; y <= alcance; y += PASSO_DA_JANELA) {
+    for (let x = -alcance; x <= alcance; x += PASSO_DA_JANELA) {
+      if (d(x, y) > PERTO_DO_MONTE) continue
+      x0 = Math.min(x0, x - PASSO_DA_JANELA)
+      y0 = Math.min(y0, y - PASSO_DA_JANELA)
+      x1 = Math.max(x1, x + PASSO_DA_JANELA)
+      y1 = Math.max(y1, y + PASSO_DA_JANELA)
+    }
+  }
+  return [t.x + x0, t.y + y0, t.x + x1, t.y + y1]
+}
+
 /** De onde o vento trouxe a neve (radianos, na árvore sem giro). */
 const VENTO = -2.2
 
@@ -177,7 +196,8 @@ function monteDoTufo({ semente, giro }: ContextoDoCarimbo, copa: CopaNoInverno, 
     },
   })
   if (comNeve.filter((f) => forma.d(f.x, f.y) < 0).length < MINIMO * comNeve.length) return undefined
-  const monte: Forma = { b: [t.x - alcance, t.y - alcance, t.x + alcance, t.y + alcance], d: (x, y) => (Math.abs(x - t.x) > alcance || Math.abs(y - t.y) > alcance ? LONGE : forma.d(x - t.x, y - t.y)) }
+  const b = janelaDoMonte(forma, alcance, t)
+  const monte: Forma = { b, d: (x, y) => (x < b[0] || y < b[1] || x > b[2] || y > b[3] ? LONGE : forma.d(x - t.x, y - t.y)) }
   return { forma: monte, textura: (u, v, x, y, p, s, escala) => textura(u, v, x - t.x, y - t.y, p, s, escala), furam: queFuram(monte, t, folhas, semente) }
 }
 
@@ -348,6 +368,22 @@ function corpoDoTufo(t: TufoPosto): Folha {
   return { x: t.x - Math.cos(t.eixo) * meio, y: t.y - Math.sin(t.eixo) * meio, rumo: t.eixo, comprimento: meio * 2, largura: t.ry * CORPO * 2, curva: 0, bojo: 0, cheia: 0.9 }
 }
 
+/** A sombra larga do monte nas folhas e nos galhos de baixo: a conta de `sombrearForma`, só na janela dele. Aquela anda na copa inteira, uma vez por monte. */
+function sombrearMonte({ daLuz: { canto, lado, porPx }, luz }: Tela, { b, d }: Forma, { dist, forca, suave }: SombraNaTela): void {
+  const daBorda = 0.5 / suave
+  const dx = LUZ_X * dist
+  const dy = LUZ_Y * dist
+  const celula = (v: number): number => Math.min(lado - 1, Math.max(0, Math.floor((v - canto) * porPx)))
+  const [i0, j0, i1, j1] = [celula(b[0] - dx), celula(b[1] - dy), celula(b[2] - dx), celula(b[3] - dy)]
+  for (let j = j0; j <= j1; j += 1) {
+    const y = canto + (j + 0.5) / porPx + dy
+    for (let i = i0; i <= i1; i += 1) {
+      const k = 0.5 - d(canto + (i + 0.5) / porPx + dx, y) * daBorda
+      if (k > 0) luz[j * lado + i] *= 1 - forca * passoSuave(0, 1, k)
+    }
+  }
+}
+
 function espia(t: TufoPosto, f: FolhaDoTufo, monte: Monte): boolean {
   return ((f.x - t.x) * LUZ_X + (f.y - t.y) * LUZ_Y) / t.ry > LADO_DA_LUZ && monte.forma.d(f.x, f.y) < ENCOSTA_NA_NEVE
 }
@@ -366,7 +402,7 @@ function pintarTufo(c: ContextoDoCarimbo, tela: Tela, t: TufoPosto, folhas: read
   if (monte !== undefined) {
     pintarFolhas(tela, monte.furam, cores)
     pintarNeve(c, tela, monte, cores.neve, 5 + t.numero)
-    sombrearForma(tela, monte.forma, SOMBRA_DA_NEVE)
+    sombrearMonte(tela, monte.forma, SOMBRA_DA_NEVE)
   }
   pintarFolhas(tela, monte === undefined ? folhas : folhas.filter((f) => !espia(t, f, monte)), cores)
   sombrear(tela, corpoDoTufo(t), SOMBRA_DO_TUFO[t.andar])
