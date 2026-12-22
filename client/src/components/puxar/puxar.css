@@ -1,0 +1,54 @@
+/* PUXAR A TELA (22/12/2026, item 36): a ficha do Livro › Mesa e o aviso no mapa enquanto o mestre escolhe o ponto. */
+.lb-puxar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Entre os dois livros, acima da barra de ferramentas e do balão de dica dela, como o aviso do "Atribuir token"
+   (AtribuirToken.css): no alto do mapa ele tapava "Visão dos jogadores" e o nome da cena. */
+.lb-aviso-da-puxada {
+  position: absolute;
+  bottom: 184px;
+  left: calc(var(--lb-livroesq-espaco, var(--lb-layout-livro-do-mestre, 0px)) + var(--lb-layout-edge-gap, 16px));
+  right: calc(var(--lb-coldir-espaco, var(--lb-layout-livro-do-mestre, 0px)) + var(--lb-layout-edge-gap, 16px));
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: var(--lb-space-2);
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 4px 4px 4px 14px;
+  border-radius: var(--lb-radius-sm);
+  background: rgba(20, 18, 16, 0.92);
+  box-shadow: inset 0 0 0 1px var(--lb-color-brass-soft), var(--lb-shadow-float);
+  color: var(--lb-color-parchment);
+  font-size: var(--lb-font-size-sm);
+  /* O ponto que ele quer pode estar embaixo do aviso: só o Cancelar pega o clique. */
+  pointer-events: none;
+  transition:
+    opacity 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    translate 160ms cubic-bezier(0.23, 1, 0.32, 1);
+
+  @starting-style {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+.lb-aviso-da-puxada > button {
+  flex: none;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-aviso-da-puxada {
+    transition: opacity 160ms ease;
+
+    @starting-style {
+      translate: none;
+    }
+  }
+}
