@@ -7,9 +7,9 @@
  * TEM LADO CERTO: sem giro, a terra fica no alto do quadro e a água embaixo, com a beira no meio (o mesmo da pedra de
  * margem). O que nasce no raso e o junco avulso vão inteiros na água, a uns 0,4 casa da beira.
  *
- * O que está debaixo da água não tem cor de folha: é um vulto da cor da água, um tom mais escura e a meia força, e por isso
- * serve em qualquer água do programa. É rente: a sombra é pintada aqui. A do programa, pela silhueta, dava uma segunda
- * lâmina para cada uma afundada.
+ * O que está debaixo da água não tem cor de folha: é um vulto escuro a meia força, que deixa passar a cor da água. Foi
+ * visto no azul de rio, no de mar fundo e em dois verdes de pântano; na água de esgoto, tão escura quanto ele, tende a sumir.
+ * É rente: a sombra é pintada aqui. A do programa, pela silhueta, dava uma segunda lâmina para cada uma afundada.
  *
  * O que não serviu: o leque de vinte lâminas grossas (cílio postiço; o que enche são os fiapos por baixo), a ondinha justa em
  * volta da lâmina (nó de bambu) e a espiga trançada (corda).
