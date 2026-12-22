@@ -12,7 +12,7 @@ export interface Segment {
   y1: number
   x2: number
   y2: number
-  /** JANELA POR DISTÂNCIA (22/12/2026, item 10): só segura quem olha de mais longe que isto, em px do mundo. A luz sempre atravessa. */
+  /** JANELA POR DISTÂNCIA (22/12/2026, item 24): só segura quem olha de mais longe que isto, em px do mundo. A luz sempre atravessa. */
   soDePerto?: number
 }
 

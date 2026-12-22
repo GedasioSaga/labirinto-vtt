@@ -188,7 +188,7 @@ function ehObjeto(valor: unknown): valor is Record<string, unknown> {
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
- * A PASSAGEM DA LUZ no fio (22/12/2026, item 12): o anoitecer que anda aos poucos. Vai o TOM de onde a luz vem, nunca o
+ * A PASSAGEM DA LUZ no fio (22/12/2026, item 13): o anoitecer que anda aos poucos. Vai o TOM de onde a luz vem, nunca o
  * nome do período de antes.
  */
 export interface PassagemDaLuz {
@@ -201,7 +201,7 @@ export interface PassagemDaLuz {
   chegouEm?: number
 }
 
-/** O que entra na conta da luz além do período: a troca em curso (item 12) e o céu do calendário (item 44). */
+/** O que entra na conta da luz além do período: a troca em curso (item 13) e o céu do calendário (item 44). */
 export interface ExtrasDaLuz {
   passagem?: PassagemDoPeriodo | null
   ceu?: CeuDaHora | null

@@ -205,7 +205,7 @@ export function criarCorreioEChatNaSessao(ctx: ContextoDoCorreioEChat) {
    * com `fromMaster`. O texto passa pela mesma limpeza e pelo mesmo teto do
    * jogador; as menções são achadas aqui, entre quem joga. Sem ritmo: quem
    * escreve é a pessoa no próprio app, não uma conexão da rede.
-   * `opcoes` (22/12/2026, item 37): a fala como NPC ou só na cena. NEUTRO até a frente H1 encher: a fala com opção não
+   * `opcoes` (22/12/2026, item 41): a fala como NPC ou só na cena. NEUTRO até a frente H1 encher: a fala com opção não
    * sai, porque mandá-la ao Global mostraria a todos o que era de uma cena só.
    */
   function masterChatSend(raw: string, opcoes?: OpcoesDaFalaNaSessao): HostResult & { sent: boolean } {

@@ -196,7 +196,7 @@ export interface PlayerConnection extends PedidosDaCampanha {
    */
   setOwnTokenAura(tokenId: string, ligada: boolean): boolean
   /**
-   * JEITO DE ANDAR (22/12/2026, item 30): troca o do PRÓPRIO token, entre os que o mestre deixou
+   * JEITO DE ANDAR (22/12/2026, item 22): troca o do PRÓPRIO token, entre os que o mestre deixou
    * (`MovimentoDaFicha.doDono`). Aplica na hora e envia. Mesmas recusas de `setOwnTokenName`, mais o jeito não deixado.
    */
   setOwnTokenJeito(tokenId: string, jeito: JeitoDeAndar, altura?: number): boolean
@@ -548,7 +548,7 @@ export interface PlayerConnection extends PedidosDaCampanha {
    * fora da faixa ou socket fechado. `soMestre`: só ela e o mestre veem.
    */
   rollDice(request: DiceRequest, soMestre?: boolean): boolean
-  /** SUSSURRO (22/12/2026, item 34): só `para` recebe (`null` = o mestre). `false` = não saiu. */
+  /** SUSSURRO (22/12/2026, item 41): só `para` recebe (`null` = o mestre). `false` = não saiu. */
   sendSussurro(para: string | null, text: string): boolean
   /** SUSSURRO: ela abriu a conversa; a marca de não lido apaga. */
   markSussurrosLidos(): void

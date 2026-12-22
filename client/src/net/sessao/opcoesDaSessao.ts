@@ -109,7 +109,7 @@ export interface HostSessionOptions {
    * dele (`luzParaJogador`); à noite a visão dele cai (`raioNoPeriodo`).
    */
   getPeriodo?: () => PeriodoLido | null
-  /** A TROCA DE PERÍODO EM CURSO nesta cena (22/12/2026, item 12; `stores/passagemDaLuz.ts`). Ausente ou `null` = nenhuma. */
+  /** A TROCA DE PERÍODO EM CURSO nesta cena (22/12/2026, item 13; `stores/passagemDaLuz.ts`). Ausente ou `null` = nenhuma. */
   getPassagem?: (map: MapData) => PassagemDoPeriodo | null
   /** O SOL DO CALENDÁRIO (22/12/2026, item 44): a hora e a estação da aventura. Só a hora SOLAR sai, e só em cena externa. */
   getHoraDoSol?: () => HoraDoSol | null

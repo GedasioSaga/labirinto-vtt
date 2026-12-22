@@ -289,7 +289,7 @@ export function criarFichaNaSessao(ctx: ContextoDaFicha) {
   }
 
   /**
-   * JEITO DE ANDAR (22/12/2026, item 30): a dona troca o da PRÓPRIA ficha, entre os que o mestre deixou
+   * JEITO DE ANDAR (22/12/2026, item 22): a dona troca o da PRÓPRIA ficha, entre os que o mestre deixou
    * (`MovimentoDaFicha.doDono`). A mesma autoridade e a mesma recusa do `token.aura`: em silêncio, com o recorte dela
    * saindo de novo.
    */

@@ -1,5 +1,5 @@
 /**
- * AS PAREDES QUE SEGURAM ESTA FICHA (22/12/2026, item 30): a porta única por onde o jeito de andar e a altura entram no
+ * AS PAREDES QUE SEGURAM ESTA FICHA (22/12/2026, item 22): a porta única por onde o jeito de andar e a altura entram no
  * passo, a mesma no mestre, no host e na tela da jogadora. Pura. Hoje são as paredes de sempre: a frente F1 enche. Quem
  * guarda conta pela referência da lista (`lib/obstaculosDeObjeto.ts`) continua recebendo o MESMO array.
  */

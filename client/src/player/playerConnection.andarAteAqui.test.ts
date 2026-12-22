@@ -115,6 +115,24 @@ describe('requestWalk: andar até aqui em trechos validados pelo host', () => {
     expect(connection.getState().moveNotice?.reason).toBe('wall')
   })
 
+  it('rota com paradas: anda com "clicar para andar" desligado, sem se dizer caminhada, e para se a mesa pôs a ficha antes da parada', () => {
+    const { connection, socket } = jogando()
+    const semClique = { ...createEmptyMap('capital', '', 20, 12, 50), tokens: [ENZO], cliqueParaAndar: false }
+    socket.receive({ type: 'snapshot', rev: 2, map: semClique, vision: [], ownTokens: ['enzo'], concealed: [] })
+    expect(connection.requestWalk('enzo', CAMINHO), 'o clique está desligado').toBe(false)
+    expect(connection.requestRota('enzo', CAMINHO)).toBe(true)
+    expect(JSON.stringify(socket.sent), 'a mesa recusaria a caminhada nesta cena').not.toContain('caminhada')
+
+    aceita(socket, 0)
+    vi.advanceTimersByTime(WALK_LEG_PAUSE_MS)
+    const segunda = socket.moves()[1]
+    if (!segunda) throw new Error('a segunda parada não saiu')
+    socket.receive({ type: 'token.move.accepted', reqId: segunda.reqId, x: 500, y: 120 })
+    vi.advanceTimersByTime(WALK_LEG_PAUSE_MS * 3)
+    expect(socket.moves(), 'de 500 a última parada cortaria caminho').toHaveLength(2)
+    expect(connection.getState().map?.tokens[0]).toMatchObject({ x: 500, y: 120 })
+  })
+
   it('o jogador arrasta a ficha no meio do caminho: a caminhada para e o arrasto vale', () => {
     const { connection, socket } = jogando()
     connection.requestWalk('enzo', CAMINHO)

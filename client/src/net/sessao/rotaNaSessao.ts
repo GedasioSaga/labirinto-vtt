@@ -135,7 +135,7 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
       case 'ping':
         // Só quem está na sala ouve o pong: a conexão dada como caída fica
         // sem resposta, e o cliente dela nota o silêncio e volta pelo resume.
-        // `n` (22/12/2026, item 35): o número do ping volta no pong, para ela medir a ida e volta. Página antiga não o manda.
+        // `n` (22/12/2026, item 38): o número do ping volta no pong, para ela medir a ida e volta. Página antiga não o manda.
         return byClient.has(clientId) ? reply(clientId, msg.n === undefined ? { type: 'pong' } : { type: 'pong', n: msg.n }) : { outbound: [] }
       case 'view.resync':
         return handleResync(clientId, world)

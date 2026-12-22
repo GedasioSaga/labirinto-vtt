@@ -808,7 +808,7 @@ export interface MasterChatScene {
   messages: ChatEntry[]
 }
 
-/** SUSSURRO (22/12/2026, item 34) como o mestre o lê: as duas pontas com o id delas; `null` = o próprio mestre. */
+/** SUSSURRO (22/12/2026, item 41) como o mestre o lê: as duas pontas com o id delas; `null` = o próprio mestre. */
 export interface SussurroNoMestre {
   id: string
   at: number

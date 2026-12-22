@@ -1,4 +1,4 @@
-/** A ALTURA da ficha e do que barra o passo dela, em casas (22/12/2026, item 30). Pura. NEUTRA até a frente F1 encher. */
+/** A ALTURA da ficha e do que barra o passo dela, em casas (22/12/2026, item 22). Pura. NEUTRA até a frente F1 encher. */
 import { ehConstrucao } from '../../lib/mobilia/construcoes'
 import type { Carimbo, Prop, Token } from '../../types/map'
 

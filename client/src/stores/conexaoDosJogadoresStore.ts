@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 
 /**
- * A CONEXÃO DE CADA JOGADOR na tela do mestre (22/12/2026, item 35): a última ida e volta, em ms, por jogador. `null` = caiu
+ * A CONEXÃO DE CADA JOGADOR na tela do mestre (22/12/2026, item 38): a última ida e volta, em ms, por jogador. `null` = caiu
  * (ou ainda não mediu). Estado da sala aberta: não vai ao disco.
  */
 interface ConexaoDosJogadoresState {

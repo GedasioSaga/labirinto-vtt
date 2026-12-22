@@ -38,7 +38,7 @@ import type { AbaloResult, AlvoDaEntrega, AvisoDaFichaQueDeu, CallTarget, Carava
 
 export type { HostSessionOptions } from './sessao/opcoesDaSessao'
 
-/** A fala do mestre com opção (22/12/2026, item 37). `npc`: sai com esse nome. `cena`: só quem está nessa cena a recebe. */
+/** A fala do mestre com opção (22/12/2026, item 41). `npc`: sai com esse nome. `cena`: só quem está nessa cena a recebe. */
 export interface OpcoesDaFalaNaSessao {
   npc?: string
   cena?: HostMapSource
@@ -250,10 +250,10 @@ export interface HostSession {
    * a fala como NPC e a fala só na cena.
    */
   masterChatSend(text: string, opcoes?: OpcoesDaFalaNaSessao): HostResult & { sent: boolean }
-  /** SUSSURRO (22/12/2026, item 34): o mestre cochicha com um jogador, e só ele recebe (`sessao/mesaAoVivoNaSessao.ts`). */
+  /** SUSSURRO (22/12/2026, item 41): o mestre cochicha com um jogador, e só ele recebe (`sessao/mesaAoVivoNaSessao.ts`). */
   masterSussurro(playerId: string, text: string): HostResult & { sent: boolean }
   /**
-   * PUXAR A TELA (22/12/2026, item 33): a tela de quem joga na cena de `source` vai ao ponto. `puxados` e `emOutraCena`
+   * PUXAR A TELA (22/12/2026, item 36): a tela de quem joga na cena de `source` vai ao ponto. `puxados` e `emOutraCena`
    * são os nomes, só para o mestre.
    */
   puxarTela(ponto: { x: number; y: number; casas?: number }, source: HostMapSource): HostResult & { puxados: string[]; emOutraCena: string[] }

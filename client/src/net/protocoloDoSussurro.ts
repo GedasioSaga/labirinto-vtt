@@ -1,5 +1,5 @@
 /**
- * SUSSURRO (22/12/2026, item 34): a conversa de duas pontas, jogador com jogador ou jogador com o mestre. Vai só às duas
+ * SUSSURRO (22/12/2026, item 41): a conversa de duas pontas, jogador com jogador ou jogador com o mestre. Vai só às duas
  * pontas, com uma cópia montada para cada uma, e nunca ao disco. Nem o `playerId`, nem a cena, nem a existência da conversa
  * chega aos outros. O mestre lê todas: está dito na tela de quem escreve.
  */

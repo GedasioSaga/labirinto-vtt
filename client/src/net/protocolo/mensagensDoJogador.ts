@@ -797,7 +797,7 @@ export type PlayerMessage =
   | DiceRollMessage
   // ROLAGEM COM FÓRMULA OU SÓ PARA O MESTRE (item 41, `protocoloDosDados.ts`).
   | DiceRolarMessage
-  // SUSSURRO (item 34): a conversa de duas pontas (`protocoloDoSussurro.ts`).
+  // SUSSURRO (item 41): a conversa de duas pontas (`protocoloDoSussurro.ts`).
   | SussurroEnviarMessage
   | PinLeverMessage
   | DoorPeekMessage

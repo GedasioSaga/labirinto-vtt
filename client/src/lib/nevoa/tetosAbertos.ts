@@ -1,5 +1,5 @@
 /**
- * O TELHADO ABERTO PARA ELA (22/12/2026, item 24; `RoomMeta.tetoAberto`): de quais Salas a jogadora de dentro recebe o
+ * O TELHADO ABERTO PARA ELA (22/12/2026, item 20; `RoomMeta.tetoAberto`): de quais Salas a jogadora de dentro recebe o
  * telhado, para vê-lo em volta de si. Só com o contorno já conhecido: quem nasceu dentro sem ver a rua não ganha a marca,
  * senão o desenho contaria o tamanho do prédio. Pura. VAZIA até a frente E1 encher.
  */

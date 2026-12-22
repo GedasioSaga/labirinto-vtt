@@ -1,5 +1,5 @@
 /**
- * A PASSAGEM DA LUZ (22/12/2026, item 12): o anoitecer que anda aos poucos em vez de trocar seco. Pura. O tipo do fio
+ * A PASSAGEM DA LUZ (22/12/2026, item 13): o anoitecer que anda aos poucos em vez de trocar seco. Pura. O tipo do fio
  * (`PassagemDaLuz`) mora em `lib/periodo.ts`. A frente A2 enche o andamento.
  */
 import type { LuzDoJogador, PassagemDaLuz } from '../../lib/periodo'

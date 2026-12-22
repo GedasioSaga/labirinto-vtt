@@ -301,7 +301,7 @@ export interface HostBridgeDeps {
   onPlayerLaser?: (laser: HostPlayerLaser) => void
   /** COMPARTILHAR COM O MESTRE (B6): a medida de um jogador (ou o apagar dela), só para a tela do mestre. */
   onMedidaDoJogador?: (medida: HostMedidaDoJogador) => void
-  /** CONEXÃO (22/12/2026, item 35): a última ida e volta deste jogador, em ms; `null` = caiu. Só para a tela do mestre. */
+  /** CONEXÃO (22/12/2026, item 38): a última ida e volta deste jogador, em ms; `null` = caiu. Só para a tela do mestre. */
   onConexaoDoJogador?: (playerId: string, ms: number | null) => void
   /** MODO BATALHA: a cena (`tableSceneKey`) está em batalha na sessão do mestre (`stores/batalhaStore.ts`). */
   getBatalha?: (sceneKey: string) => boolean
@@ -858,9 +858,9 @@ export interface HostBridge extends RedeDosSons {
    * texto vazio/longo demais. `opcoes`: a fala como NPC, ou só na cena aberta.
    */
   masterChatSend(text: string, opcoes?: OpcoesDaFalaDoMestre): boolean
-  /** SUSSURRO (22/12/2026, item 34): só este jogador recebe. `false` = não saiu. */
+  /** SUSSURRO (22/12/2026, item 41): só este jogador recebe. `false` = não saiu. */
   masterSussurro(playerId: string, text: string): boolean
-  /** PUXAR A TELA (22/12/2026, item 33) de quem joga na cena aberta até o ponto. `null` com a sala fechada. */
+  /** PUXAR A TELA (22/12/2026, item 36) de quem joga na cena aberta até o ponto. `null` com a sala fechada. */
   puxarTela(x: number, y: number, casas?: number): { puxados: number; emOutraCena: string[] } | null
   /**
    * CHAT: o mestre apaga a linha `id` do Global (`sceneKey` `null`) ou da

@@ -1,5 +1,5 @@
 /**
- * PUXAR A TELA (22/12/2026, item 33): o mestre leva a tela de quem joga na cena aberta até um ponto. Vai só o ponto (o mesmo
+ * PUXAR A TELA (22/12/2026, item 36): o mestre leva a tela de quem joga na cena aberta até um ponto. Vai só o ponto (o mesmo
  * que o laser já manda) e quantas casas mostrar: nunca o que há nele, a cena nem quem mais foi puxado. A névoa não muda.
  */
 import { ehNumeroFinito, ehTextoAte } from '../lib/fio/validar'

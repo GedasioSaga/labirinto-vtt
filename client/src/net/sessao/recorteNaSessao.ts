@@ -430,7 +430,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     // TEMA DO AMBIENTE: a tinta é a do PISO dele (o tema do piso, senão o do mapa), até de dia.
     const sessao = sessionPeriod()
     const pisoDele = pisoOf(playerId, map)
-    // O SOL DO CALENDÁRIO e a troca de período em curso entram na mesma tinta (22/12/2026, itens 12 e 44).
+    // O SOL DO CALENDÁRIO e a troca de período em curso entram na mesma tinta (22/12/2026, itens 13 e 44).
     const ceu = ceuDaCena(map, horaDoSol())
     const luz = luzParaJogador(map, sessao, pisoDele, { passagem: options.getPassagem?.(map) ?? null, ceu })
     if (luz !== null) base.luz = luz

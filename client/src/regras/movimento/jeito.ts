@@ -1,5 +1,5 @@
 /**
- * O JEITO DE ANDAR (22/12/2026, item 30; `types/mapa/movimento.ts`): o que cada jeito atravessa. Pura, igual no mestre e no
+ * O JEITO DE ANDAR (22/12/2026, item 22; `types/mapa/movimento.ts`): o que cada jeito atravessa. Pura, igual no mestre e no
  * jogador. NEUTRO até a frente F1 encher: toda ficha anda no chão.
  */
 import type { Agua, MapData, Token } from '../../types/map'

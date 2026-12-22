@@ -1,5 +1,5 @@
 /**
- * O PING COM TEMPO (22/12/2026, item 36): o `ping` que a página já manda a cada volta ganha o número dele e a última ida e
+ * O PING COM TEMPO (22/12/2026, item 38): o `ping` que a página já manda a cada volta ganha o número dele e a última ida e
  * volta medida. O mestre devolve o número no `pong` e guarda o tempo só para a tela dele: nada disso volta aos jogadores.
  */
 import { ehNumeroFinito } from '../lib/fio/validar'

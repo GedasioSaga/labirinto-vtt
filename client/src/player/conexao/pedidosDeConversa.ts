@@ -82,7 +82,7 @@ export function criarPedidosDeConversa(ctx: ContextoDaConversa): PedidosDeConver
       return ctx.send({ type: 'dice.rolar', ...valid, ...(soMestre ? { soMestre: true } : {}) })
     },
 
-    // SUSSURRO (22/12/2026, item 34): NEUTROS até a frente H1 encher (nada sai).
+    // SUSSURRO (22/12/2026, item 41): NEUTROS até a frente H1 encher (nada sai).
     sendSussurro: () => false,
     markSussurrosLidos: () => undefined,
 

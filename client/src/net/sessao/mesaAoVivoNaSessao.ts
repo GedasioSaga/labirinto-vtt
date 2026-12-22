@@ -7,7 +7,7 @@ import type { HostResult } from './resultadoDaSessao'
 import type { Outbound, PlayerStatus, SussurroNoMestre } from './tiposDosPedidos'
 
 /**
- * A MESA AO VIVO (22/12/2026, itens 33 e 34): o mestre puxa a tela de quem joga na cena aberta, e o sussurro de duas
+ * A MESA AO VIVO (22/12/2026, itens 36 e 41): o mestre puxa a tela de quem joga na cena aberta, e o sussurro de duas
  * pontas. O sussurro vai só às duas pontas e nunca ao disco; a cena e quem mais foi puxado não vão a ninguém.
  * NEUTRO até a frente H1 encher: nada sai.
  */

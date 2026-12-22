@@ -1,7 +1,7 @@
 /**
- * A CAMPANHA na ponte do mestre (22/12/2026, itens 38 a 46): a página do diário mostrada à mesa, as cartas de baralho e a
+ * A CAMPANHA na ponte do mestre (22/12/2026, itens 42 a 44): a página de PDF mostrada à mesa, as cartas de baralho e a
  * data. Fica fora da sessão, como os sons: o que ela manda não depende do recorte do mapa, só de quem entrou na sala.
- * NEUTRO até a frente G encher: nada sai, e o que chega some.
+ * NEUTRO até a frente H2 encher: nada sai, e o que chega some.
  */
 import type { AcaoDaJogadora, MotivoDaRecusaDeCartas } from '../campanha/protocoloDaCampanha'
 import type { HostResult, HostSession, HostWorld } from '../hostSession'

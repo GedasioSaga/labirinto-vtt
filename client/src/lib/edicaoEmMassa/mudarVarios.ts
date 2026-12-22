@@ -1,4 +1,4 @@
-/** EDIÇÃO EM MASSA (22/12/2026, item 25): a mesma mudança em vários itens selecionados. Pura. A frente E preenche. */
+/** EDIÇÃO EM MASSA (22/12/2026, item 26): a mesma mudança em vários itens selecionados. Pura. A frente E preenche. */
 import type { MapData } from '../../types/map'
 import type { SelectionKind } from '../../types/tools'
 import type { SelectionSet } from '../selectionModel'

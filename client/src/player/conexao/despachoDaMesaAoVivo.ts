@@ -1,5 +1,5 @@
 /**
- * A MESA AO VIVO no jogador (22/12/2026, itens 33 e 34): o `tela.puxar` e os `sussurro.*` do mestre viram estado
+ * A MESA AO VIVO no jogador (22/12/2026, itens 36 e 41): o `tela.puxar` e os `sussurro.*` do mestre viram estado
  * (`telaPuxada`, `sussurros`, `sussurroEnvio`). Quem leva a câmera e quem mostra a conversa são as telas.
  * NEUTRO até a frente H1 encher: nada muda.
  */

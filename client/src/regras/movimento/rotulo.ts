@@ -1,4 +1,4 @@
-/** O QUE SE LÊ DO MOVIMENTO (22/12/2026, item 30): o selo da altura, o resumo do menu e o que vai a cada jogador. Pura. */
+/** O QUE SE LÊ DO MOVIMENTO (22/12/2026, item 22): o selo da altura, o resumo do menu e o que vai a cada jogador. Pura. */
 import type { Token } from '../../types/map'
 import type { MovimentoDaFicha } from '../../types/mapa/movimento'
 
