@@ -4,7 +4,8 @@
  *
  * De baixo para cima: a sombra macia do vão, os tufos de baixo, a galhada, os do meio e os de cima. O galho passa por
  * cima do tufo de baixo e some por baixo do de cima: é isso que mostra os andares da copa. Os galhos moram em
- * `_copasAbertasGalhos.ts`; as folhas e a neve, em `_copasAbertasTufo.ts`.
+ * `_copasAbertasGalhos.ts`; as folhas, em `_copasAbertasTufo.ts`; e o inverno, que pinta esta mesma árvore de outro
+ * jeito, em `_copasAbertasNeve.ts`.
  */
 import type { Rgb } from '../../texturas/ruido'
 import { elipseGirada, type Ponto } from '../../texturas/meioTermo/moveis/formas'
@@ -16,13 +17,11 @@ import {
   folhaEm,
   folhasDoTufo,
   porFolhas,
-  porFolhasNevadas,
   porMassa,
   texturaComPe,
   type Andar,
   type CoresDaFolha,
   type FolhaDoTufo,
-  type NeveDaCopa,
   type TufoPosto,
 } from './_copasAbertasTufo'
 import { LUZ_X, LUZ_Y, porFolha, sorteioDaPeca, tomDaEscada, VOLTA } from './_folha'
@@ -160,7 +159,6 @@ export interface CopaAberta {
   readonly cheio?: number
   /** Quantas folhas soltas ficam pousadas nos galhos. */
   readonly pousadas?: number
-  readonly neve?: NeveDaCopa
 }
 
 // ---------- o esqueleto ----------
@@ -191,12 +189,13 @@ interface PontaDoGraveto {
   readonly rumo: number
 }
 
-interface Esqueleto {
+export interface Esqueleto {
   readonly tronco: Ponto
   /** Do meio da copa à beira (px), ao comprido e na largura dela. */
   readonly meia: Ponto
   /** De baixo para cima. */
   readonly tufos: readonly TufoPosto[]
+  /** O primeiro é o corpo do tronco. */
   readonly ramos: readonly Ramo[]
   readonly pontas: readonly PontaDoGraveto[]
 }
@@ -207,7 +206,7 @@ function graveto(de: Ponto, rumo: number, longe: number, arco: number): { ramo: 
 }
 
 /** Põe o plano no mapa: gira, escala e liga cada tufo ao tronco. */
-function esqueletoDaArvore(c: ContextoDoCarimbo, copa: CopaAberta): Esqueleto {
+export function esqueletoDaArvore(c: ContextoDoCarimbo, copa: Pick<CopaAberta, 'raio' | 'salto' | 'folhagem' | 'cheio'>): Esqueleto {
   const { raio, folhagem = 1, cheio = 1 } = copa
   const plano = PLANOS[(c.semente + (copa.salto ?? 0)) % PLANOS.length]
   const co = Math.cos(c.giro)
@@ -315,26 +314,26 @@ function porAvulsas(c: ContextoDoCarimbo, cena: Cena, copa: CopaAberta, e: Esque
   }
 }
 
-/** Põe a árvore na cena. */
-export function porCopaAberta(c: ContextoDoCarimbo, cena: Cena, copa: CopaAberta): void {
-  const { cores, raio, cheio = 1, neve } = copa
-  const e = esqueletoDaArvore(c, copa)
-  const { tufos, tronco, meia } = e
-  // O chão do vão, macio e puxado para o lado cheio da copa: na abertura da ferradura ele aparecia como nódoa.
+/** O chão do vão, macio e puxado para o lado cheio da copa: na abertura da ferradura ele aparecia como nódoa. */
+export function porVao(c: ContextoDoCarimbo, cena: Cena, { tufos, tronco, meia }: Esqueleto, cor: Rgb): void {
   const meioX = tufos.reduce((soma, t) => soma + t.x, 0) / tufos.length
   const meioY = tufos.reduce((soma, t) => soma + t.y, 0) / tufos.length
   const vao = elipseGirada(tronco[0] * 0.66 + meioX * 0.34, tronco[1] * 0.66 + meioY * 0.34, meia[0] * VAO, meia[1] * VAO, c.giro)
-  cena.partes.push(c.peca(vao, { classe: 'liso', rgb: cores.vao }, { bisel: 0, contorno: 0, alfa: 0.4, suave: Math.min(...meia) * BEIRA_DO_VAO, semente: 2 }))
+  cena.partes.push(c.peca(vao, { classe: 'liso', rgb: cor }, { bisel: 0, contorno: 0, alfa: 0.4, suave: Math.min(...meia) * BEIRA_DO_VAO, semente: 2 }))
+}
+
+/** Põe a árvore na cena. */
+export function porCopaAberta(c: ContextoDoCarimbo, cena: Cena, copa: CopaAberta): void {
+  const { cores, raio, cheio = 1 } = copa
+  const e = esqueletoDaArvore(c, copa)
+  const { tufos, tronco } = e
+  porVao(c, cena, e, cores.vao)
 
   const sorte = sorteioDaPeca(c.semente, 7900)
   const folhagens = tufos.map((t) => folhasDoTufo({ semente: c.semente, raio, cheio }, t, tufos.slice(t.numero + 1)))
   const porTufo = (t: TufoPosto, folhas: readonly FolhaDoTufo[]): void => {
     if (cheio >= 1) porMassa(c, cena, cores, t)
-    if (neve === undefined || neve.cobre[t.andar] === 0 || t.numero < tufos.length - neve.tufos) {
-      porFolhas(c, cena, cores, folhas, sorte(t.numero, 1) * TOQUE_DO_TUFO)
-      return
-    }
-    porFolhasNevadas(c, cena, cores, neve, t, folhas)
+    porFolhas(c, cena, cores, folhas, sorte(t.numero, 1) * TOQUE_DO_TUFO)
   }
   const naPonta = (t: TufoPosto, f: FolhaDoTufo): boolean => Math.hypot(f.x - t.ponta[0], f.y - t.ponta[1]) < EM_CIMA_DA_PONTA
   const deBaixo = tufos.filter((t) => t.andar === 0)

@@ -1,6 +1,6 @@
 /**
- * O TUFO da copa aberta (não é carimbo): as folhas da ponta de um galho e, no inverno, a calota de neve em cima delas.
- * Quem monta a árvore é `_copasAbertas.ts`.
+ * O TUFO da copa aberta (não é carimbo): as folhas da ponta de um galho. Quem monta a árvore é `_copasAbertas.ts`; a neve
+ * que assenta nelas mora em `_copasAbertasNeve.ts`.
  *
  * Duas coisas fazem o tufo ler como folhagem, e não como flor:
  * - A folha é estreita, cai para qualquer lado no miolo, só na beira aponta para fora, e quem cobre quem é meio sorteado.
@@ -12,7 +12,6 @@
 import { misturar, passoSuave, type Rgb } from '../../texturas/ruido'
 import { elipseGirada, type Ponto } from '../../texturas/meioTermo/moveis/formas'
 import type { Cena, Textura } from '../../texturas/meioTermo/moveis/motor'
-import { galhada, longeDoTrecho, type Trecho } from './_copasAbertasGalhos'
 import { LUZ_X, LUZ_Y, porFolha, sorteioDaPeca, texturaDaFolha, tomDaEscada, VOLTA, type Folha } from './_folha'
 import type { ContextoDoCarimbo } from './pintura'
 
@@ -198,92 +197,4 @@ export function porFolhas(c: ContextoDoCarimbo, cena: Cena, cores: CoresDaFolha,
       projeta: f.comSombra ? { dist: 2.4, forca: 0.24, suave: 1.6 } : undefined,
     })
   }
-}
-
-// ---------- a neve ----------
-
-export interface NeveDaCopa {
-  readonly neve: Rgb
-  /** O degrau azulado da beira de baixo. */
-  readonly sombra: Rgb
-  /** Que parte do tufo a calota cobre, por andar; 0 = tufo sem neve. */
-  readonly cobre: readonly [number, number, number]
-  /** Quantos tufos levam neve, dos mais altos para os mais baixos. */
-  readonly tufos: number
-}
-
-/** Quanto (fração do raio menor do tufo) a calota escorrega para a luz: embaixo sobra a beira verde. */
-const PUXA_DA_NEVE = 0.14
-/** Que parte das folhas da calota fura a neve. */
-const FURAM = 0.24
-/** A neve de uma folha, em frações do comprimento dela: o raio no pé, o raio na ponta e até onde ela vai. Fina e comprida, a calota lia como estrela. */
-const PE_DA_NEVE = 0.4
-const PONTA_DA_NEVE = 0.34
-const COMPRIDA = 0.34
-/** O miolo da calota, em fração do raio menor dela: fecha os vãos entre as folhas. */
-const MIOLO_DA_NEVE = 0.68
-/** Quantos px antes de se encontrarem a neve de duas folhas começa a se fundir. */
-const EMENDA_DA_NEVE = 4
-/** Os nós da tabela da calota em cada lado da célula: gorda, ela dispensa a malha fina do graveto. */
-const NOS_DA_NEVE = 5
-/** Quanto (px) o branco escorrega para a luz: o que sobra embaixo é o degrau azulado. */
-const DEGRAU_DA_NEVE = 5.5
-/** O plano do meio, entre o branco e o degrau: a largura dele (fração do raio menor do tufo) e quanto do azul ele leva. */
-const PLANO_DO_MEIO = 0.42
-const AZUL_DO_MEIO = 0.34
-/** Quantas folhas aparecem por baixo da neve, a largura (px) do arco de cada uma e quanto do azul ele leva. */
-const ARCOS = 5
-const LARGURA_DO_ARCO = 2.4
-const AZUL_DO_ARCO = 0.85
-
-function trechoDaNeve(ax: number, ay: number, dx: number, dy: number, ra: number, afina: number, galho: number): Trecho {
-  return { ax, ay, dx, dy, l2: dx * dx + dy * dy, ra, afina, galho, de: 0 }
-}
-
-/**
- * A calota de um tufo e as folhas que a furam. A beira é a das próprias folhas do tufo, engordadas e fundidas: em bolas ela
- * lia como nuvem presa na árvore, e com o contorno de cada folha, como pedra.
- */
-export function porFolhasNevadas(c: ContextoDoCarimbo, cena: Cena, cores: CoresDaFolha, neve: NeveDaCopa, t: TufoPosto, folhas: readonly FolhaDoTufo[]): void {
-  const cobre = neve.cobre[t.andar]
-  const menor = Math.min(t.rx, t.ry)
-  const px = LUZ_X * menor * PUXA_DA_NEVE
-  const py = LUZ_Y * menor * PUXA_DA_NEVE
-  const sorte = sorteioDaPeca(c.semente, 8100 + t.numero * 23)
-  const cobertas = folhas.filter((f) => dentroDoTufo(t, f.x - px, f.y - py) < cobre)
-  const furam = cobertas.filter((f) => sorte(f.semente, 22) < FURAM)
-
-  const daFolha = cobertas.map((f, i): Trecho => {
-    const L = f.folha.comprimento
-    return trechoDaNeve(f.x - Math.cos(f.folha.rumo) * L * 0.3, f.y - Math.sin(f.folha.rumo) * L * 0.3, Math.cos(f.folha.rumo) * L * COMPRIDA, Math.sin(f.folha.rumo) * L * COMPRIDA, L * PE_DA_NEVE, L * (PONTA_DA_NEVE - PE_DA_NEVE), i + 1)
-  })
-  const meio = Math.max(1, t.rx - t.ry)
-  const miolo = trechoDaNeve(t.x + px - Math.cos(t.eixo) * meio * 0.5, t.y + py - Math.sin(t.eixo) * meio * 0.5, Math.cos(t.eixo) * meio, Math.sin(t.eixo) * meio, menor * cobre * MIOLO_DA_NEVE, 0, 0)
-  const { forma } = galhada([miolo, ...daFolha], EMENDA_DA_NEVE, NOS_DA_NEVE)
-  const plano = menor * PLANO_DO_MEIO
-  const comArco = daFolha.filter((_, i) => i % Math.max(1, Math.floor(daFolha.length / ARCOS)) === 0)
-  const textura: Textura = (_u, _v, x, y, _p, s) => {
-    let azul = Math.max(
-      passoSuave(-0.6, 0.5, forma.d(x - LUZ_X * DEGRAU_DA_NEVE, y - LUZ_Y * DEGRAU_DA_NEVE)),
-      AZUL_DO_MEIO * passoSuave(-0.6, 0.5, forma.d(x - LUZ_X * plano, y - LUZ_Y * plano)),
-    )
-    for (const folha of comArco) {
-      if (azul >= AZUL_DO_ARCO) break
-      const dentro = 1 - passoSuave(-0.5, 0.4, longeDoTrecho(folha, x, y))
-      if (dentro > 0) azul = Math.max(azul, AZUL_DO_ARCO * dentro * passoSuave(-0.9, 0.7, longeDoTrecho(folha, x - LUZ_X * LARGURA_DO_ARCO, y - LUZ_Y * LARGURA_DO_ARCO)))
-    }
-    s[0] += (neve.sombra[0] - s[0]) * azul
-    s[1] += (neve.sombra[1] - s[1]) * azul
-    s[2] += (neve.sombra[2] - s[2]) * azul
-  }
-
-  // A folha com o pé, o meio e a ponta debaixo da neve não aparece: não entra.
-  const aparece = (f: FolhaDoTufo): boolean => {
-    const dx = f.x - f.folha.x
-    const dy = f.y - f.folha.y
-    return [0, 1, 2].some((k) => forma.d(f.folha.x + dx * k, f.folha.y + dy * k) > -1.5)
-  }
-  porFolhas(c, cena, cores, folhas.filter(aparece), 0)
-  cena.partes.push(c.peca(forma, { classe: 'liso', rgb: neve.neve }, { bisel: 2.4, contorno: 0.05, luz: 0.06, semente: 5 + t.numero, textura }))
-  porFolhas(c, cena, cores, furam, 0)
 }
