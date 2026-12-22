@@ -57,6 +57,14 @@ describe('mapFactory: porta secreta', () => {
     expect(out.regions.find((r) => r.id === 'r-quarto')?.secret).toBe(false)
   })
 
+  it('a sala oculta do 1º piso, com o contorno no mesmo ponto da porta do térreo, continua oculta', () => {
+    const base = mapa()
+    const m: MapData = { ...base, regions: [...base.regions, { ...sala('r-de-cima', 900, 100, 1150, 450, true), piso: 1 }] }
+    const out = revealSecretPassage(m, 'porta')
+    expect(out.regions.find((r) => r.id === 'r-de-cima')?.secret).toBe(true)
+    expect(out.regions.find((r) => r.id === 'r-quarto')?.secret).toBe(false)
+  })
+
   it('porta comum ou parede inexistente: devolve o mesmo mapa', () => {
     const m = mapa()
     expect(revealSecretPassage(m, 'outra')).toBe(m)

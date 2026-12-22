@@ -7,6 +7,7 @@
  * que reexporta daqui.
  */
 import type { MapData, Wall, Region, DoorState, DoorSide, DoorKind } from '../../types/map'
+import { pisoDe } from '../pisoDaEntidade'
 import { pointOnPolygonBorder } from '../roomNesting'
 import { closeIfLocked } from '../doorLock'
 
@@ -441,8 +442,9 @@ export function setDoorSemEspiar(map: MapData, wallId: string, semEspiar: boolea
  * "Revelar passagem" — um clique desliga o segredo da porta E o oculto
  * ("Oculto para jogadores", `Region.secret`) da sala ligada a ela: a sala a
  * que a porta pertence (`regionId`) e toda sala oculta cujo contorno passa
- * pelo meio da porta (a do outro lado). Sala oculta que não encosta na porta
- * continua oculta. O estado da porta (fechada, trancada) não muda: é o mestre
+ * pelo meio da porta (a do outro lado), as duas no piso da porta: a do andar de
+ * cima, na mesma planta, não é o outro lado. Sala oculta que não encosta na
+ * porta continua oculta. O estado da porta (fechada, trancada) não muda: é o mestre
  * mostrando que ali TEM uma porta, não abrindo. Parede inexistente ou porta
  * que não é secreta: mesma referência.
  */
@@ -450,7 +452,8 @@ export function revealSecretPassage(map: MapData, wallId: string): MapData {
   const wall = map.walls.find((w) => w.id === wallId)
   if (!wall || wall.door?.secret !== true) return map
   const middle = { x: (wall.x1 + wall.x2) / 2, y: (wall.y1 + wall.y2) / 2 }
-  const linked = (r: Region): boolean => r.secret === true && (r.id === wall.regionId || pointOnPolygonBorder(middle, r.points))
+  const linked = (r: Region): boolean =>
+    r.secret === true && pisoDe(r) === pisoDe(wall) && (r.id === wall.regionId || pointOnPolygonBorder(middle, r.points))
   const revealed = setDoorSecret(map, wallId, false)
   return { ...revealed, regions: map.regions.map((r) => (linked(r) ? { ...r, secret: false } : r)) }
 }
