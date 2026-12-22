@@ -494,6 +494,17 @@ function rasterParaPassada(graphics: Graphics, repintar: () => void): RasterDosM
 }
 
 /**
+ * Quanto a coisa em cima do móvel (`Prop.emCima`, item 15) sobe na 3/4, em px de mundo: 0,56 casa da imagem (50 px), a
+ * altura da mesa posta (`ALTURA_DA_MESA_POSTA`). Sem isso ela fica no pé da mesa, que subiu sozinha.
+ */
+const SUBIDA_DA_MESA_POSTA = 28
+/** As que já trazem essa subida pintada na imagem (`alturaSolta` no perfil da 3/4). */
+const JA_SOBEM: ReadonlySet<Prop['mobilia']> = new Set<Prop['mobilia']>(['pratos', 'pratoDeCarne', 'maquinaDeEscrever', 'centroDeMesa'])
+
+const subidaDeCima = (prop: PropSilhouette, vista: 'tres-quartos' | undefined): number =>
+  vista === undefined || prop.emCima !== true || JA_SOBEM.has(prop.mobilia) ? 0 : SUBIDA_DA_MESA_POSTA
+
+/**
  * MEIO-TERMO (chave de obra `meioTermoLigado()`): o móvel com textura, a
  * imagem pronta de `rasterDosMoveis.ts` colada com `graphics.texture` e girada
  * por `setTransform` só pelo que a imagem não traz pintado (`giroPintado`).
@@ -537,16 +548,17 @@ function drawTexturedFurniture(
   // volta pintado (a sombra e a luz não giram): aqui só gira o resto. O giro é o da imagem colada
   // (a do Atual pode estar no lugar da Desenhada enquanto ela pinta). O vaso Desenhado não gira nada.
   const trig = rotationTrig(mostrar.naoGira === true ? 0 : (prop.rotation ?? 0) - mostrar.giroPintado)
+  const y = prop.y - subidaDeCima(prop, vista)
   if (mostrar.sombra !== undefined) {
     // A sombra à parte (F3d) vai para a camada única das sombras, opaca (a camada põe o 0,25 uma
     // vez só); sem a camada, por baixo do corpo neste mesmo desenho, a 0,25, como antes.
     const alvo = sombra ?? graphics
     const r = modulo.retanguloNoMundo(mostrar, prop.width, prop.height, mostrar.sombra.limites)
-    alvo.save().setFillStyle({ color: IMAGE_TINT, alpha: sombra === undefined ? ALFA_DA_SOMBRA_DOS_MOVEIS : IMAGE_ALPHA }).setTransform(trig.cos, trig.sin, -trig.sin, trig.cos, prop.x, prop.y)
+    alvo.save().setFillStyle({ color: IMAGE_TINT, alpha: sombra === undefined ? ALFA_DA_SOMBRA_DOS_MOVEIS : IMAGE_ALPHA }).setTransform(trig.cos, trig.sin, -trig.sin, trig.cos, prop.x, y)
     alvo.texture(mostrar.sombra.textura, COR_DA_SOMBRA_DOS_MOVEIS, r.x, r.y, r.w, r.h)
     alvo.restore()
   }
-  graphics.save().setFillStyle({ color: IMAGE_TINT, alpha: IMAGE_ALPHA }).setTransform(trig.cos, trig.sin, -trig.sin, trig.cos, prop.x, prop.y)
+  graphics.save().setFillStyle({ color: IMAGE_TINT, alpha: IMAGE_ALPHA }).setTransform(trig.cos, trig.sin, -trig.sin, trig.cos, prop.x, y)
   const tinta = tintaDoDesgaste(prop)
   // A cerca longa vem em ladrilhos (cada um com a sua textura, lado a lado); o resto, numa imagem só.
   for (const ladrilho of mostrar.ladrilhos) {
