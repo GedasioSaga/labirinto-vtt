@@ -268,12 +268,27 @@ export function criarSocketEVoltaDeQueda(ctx: ContextoDoSocket) {
     return ctx.options.conta === undefined ? { type: 'join', code: ctx.code, name: ctx.name } : null
   }
 
+  /** O mestre já aceitou a conexão de agora: o `welcome` (na TV, a espera ou a tela) tirou a página do "conectando" e do "reconectando". */
+  function aceita(): boolean {
+    return ctx.state.reconnecting === undefined && ctx.state.status !== 'connecting' && !sessionOver()
+  }
+
+  /**
+   * Este jogador aplica só o que mudou (`net/viewPatch.ts`). `grupo`: lê nele as fichas de colega (`partyTokens`);
+   * `vida`: a gente de fundo (`vida.gente`, R0.2a). Mestre antigo ignora os campos.
+   */
+  function avisarQueLeRemendos(): void {
+    ctx.send({ type: 'view.patches', grupo: true, vida: true, rastros: true })
+  }
+
   function open(): void {
     ctx.pending.clear()
     // A chave é por socket: a do anterior não prova este (o servidor manda outra no primeiro frame).
     ctx.chaveDaMidia = null
     const current = ctx.createSocket(ctx.url)
     ctx.socket = current
+    let foiAceita = false
+    let avisarNoAceite = false
     current.onopen = () => {
       if (ctx.socket !== current) return
       const join = ctx.isTable ? tableJoin(ctx.code, ctx.name, ctx.options.tableKey) : playerJoin()
@@ -286,11 +301,10 @@ export function criarSocketEVoltaDeQueda(ctx: ContextoDoSocket) {
       // O prazo do silêncio conta a partir de agora, não da conexão anterior.
       ctx.lastHeardAt = Date.now()
       ctx.send(ctx.options.aceitaGzip === true ? { ...join, accept: [ACEITA_GZIP] } : join)
-      // Este jogador aplica só o que mudou (`net/viewPatch.ts`). Vai depois do
-      // `join`, na mesma conexão: o host só aceita o aviso de quem já entrou.
-      // `grupo`: lê nele as fichas de colega (`partyTokens`); `vida`: a gente de fundo (`vida.gente`, R0.2a).
-      // Mestre antigo ignora os campos.
-      ctx.send({ type: 'view.patches', grupo: true, vida: true, rastros: true })
+      // Vai depois do `join`, na mesma conexão: o host só aceita o aviso de quem já entrou. Com conta, o PIN, o
+      // aparelho e o bilhete são conferidos antes, e quem está sendo conferido ainda não entrou: o aviso espera o aceite.
+      avisarNoAceite = join.pin !== undefined || join.device !== undefined || join.ticket !== undefined
+      if (!avisarNoAceite) avisarQueLeRemendos()
       stopPing()
       ctx.ultimoTiqueDoPing = Date.now()
       ctx.pingTimer = setInterval(pingOrGiveUp, PING_INTERVAL_MS)
@@ -298,7 +312,11 @@ export function criarSocketEVoltaDeQueda(ctx: ContextoDoSocket) {
     // Pacote comprimido abre fora de ordem (assíncrono): a entrada o põe de volta na fila.
     // Aberto depois de a conexão trocar de socket, não vale mais nada.
     const receive = criarEntradaEmOrdem((data) => {
-      if (ctx.socket === current) ctx.handleMessage(data)
+      if (ctx.socket !== current) return
+      ctx.handleMessage(data)
+      if (foiAceita || ctx.socket !== current || !aceita()) return
+      foiAceita = true
+      if (avisarNoAceite) avisarQueLeRemendos()
     })
     current.onmessage = (event) => {
       if (ctx.socket !== current) return
