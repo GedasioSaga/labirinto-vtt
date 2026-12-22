@@ -1,17 +1,27 @@
 /**
- * OS CHÃOS DA ARTE NOVA (22/12/2026, item 16 do goal): as gramas de lâmina, a terra, a areia, o folhiço e os pisos gastos,
- * juntos por lugar na lista de `embutidas.ts`. Cada arquivo traz a definição pronta, uma por forma do cartão; a primeira
+ * OS CHÃOS DA ARTE NOVA (22/12/2026, item 16 do goal): as gramas de lâmina, a terra, a areia, o folhiço, os pisos de pedra,
+ * a caverna, a pedra vulcânica, as neves e o claro de sol, juntos por lugar na lista de `embutidas.ts`. Cada arquivo traz a definição pronta, uma por forma do cartão; a primeira
  * é a que o cartão escolhe na primeira vez.
  */
 import type { DefinicaoDeTextura } from '../embutidas'
 import * as areiaComOndas from './areiaComOndas'
 import * as assoalhoEmpenado from './assoalhoEmpenado'
+import * as blocosMisturados from './blocosMisturados'
 import * as capimDeOutono from './capimDeOutono'
+import * as cavernaDeLascas from './cavernaDeLascas'
+import * as cavernaLisa from './cavernaLisa'
+import * as claroDeSol from './claroDeSol'
 import * as folhicoDaMata from './folhicoDaMata'
 import * as gramaComFolhagem from './gramaComFolhagem'
 import * as gramaDeLaminas from './gramaDeLaminas'
 import * as gramaGasta from './gramaGasta'
+import * as lajeadoMiudo from './lajeadoMiudo'
+import * as lajeDeQuinaClara from './lajeDeQuinaClara'
 import * as lajeGasta from './lajeGasta'
+import * as neveComCisco from './neveComCisco'
+import * as neveDeCacos from './neveDeCacos'
+import * as neveRala from './neveRala'
+import * as pedraVulcanica from './pedraVulcanica'
 import * as terraBatida from './terraBatida'
 
 const { textura: laminas, mata, noite, curta, alta } = gramaDeLaminas
@@ -31,4 +41,25 @@ export const AREIAS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [areiaComOndas
 
 export const ASSOALHOS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [assoalhoEmpenado.textura, assoalhoEmpenado.avermelhado, assoalhoEmpenado.bege, assoalhoEmpenado.emPe, assoalhoEmpenado.remendado]
 
-export const LAJES_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [lajeGasta.textura, lajeGasta.mato, lajeGasta.terra, lajeGasta.areia, lajeGasta.patio]
+export const LAJES_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [
+  lajeGasta.textura, lajeGasta.mato, lajeGasta.terra, lajeGasta.areia, lajeGasta.patio,
+  lajeDeQuinaClara.textura, lajeDeQuinaClara.gasta, lajeDeQuinaClara.trincada, lajeDeQuinaClara.falhada, lajeDeQuinaClara.comAreia,
+  lajeadoMiudo.textura, lajeadoMiudo.tabaco, lajeadoMiudo.ardosia, lajeadoMiudo.falhado,
+  blocosMisturados.textura, blocosMisturados.miudo, blocosMisturados.mordido, blocosMisturados.noite,
+]
+
+export const CAVERNAS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [
+  cavernaLisa.textura, cavernaLisa.quaseLisa, cavernaLisa.esverdeada, cavernaLisa.petroleo, cavernaLisa.lilas,
+  cavernaDeLascas.textura, cavernaDeLascas.cinza, cavernaDeLascas.terra, cavernaDeLascas.laranja, cavernaDeLascas.clara,
+]
+
+export const VULCANICAS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [pedraVulcanica.textura, pedraVulcanica.calma, pedraVulcanica.chocolate, pedraVulcanica.quente]
+
+export const NEVES_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [
+  neveDeCacos.textura, neveDeCacos.grandes, neveDeCacos.manchas, neveDeCacos.luar,
+  neveComCisco.textura, neveComCisco.rala, neveComCisco.cheia,
+  neveRala.textura, neveRala.cheia, neveRala.terra,
+]
+
+/** De pintar por cima de outro chão, com força baixa, como a Sombra lisa. */
+export const CLAROS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [claroDeSol.textura, claroDeSol.doDia, claroDeSol.deLuar]

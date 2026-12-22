@@ -7,7 +7,10 @@ import { texturaBasaltoHexagonal } from './chaos/basaltoHexagonal'
 import { texturaBolinhasPretas } from './chaos/bolinhas'
 import { texturaChapaDePouso } from './chaos/chapaDePouso'
 import { texturaConcreto } from './chaos/concreto'
-import { AREIAS_DA_ARTE_NOVA, ASSOALHOS_DA_ARTE_NOVA, FOLHICOS_DA_ARTE_NOVA, GRAMAS_DA_ARTE_NOVA, LAJES_DA_ARTE_NOVA, TERRAS_DA_ARTE_NOVA } from './chaos/daArteNova'
+import {
+  AREIAS_DA_ARTE_NOVA, ASSOALHOS_DA_ARTE_NOVA, CAVERNAS_DA_ARTE_NOVA, CLAROS_DA_ARTE_NOVA, FOLHICOS_DA_ARTE_NOVA,
+  GRAMAS_DA_ARTE_NOVA, LAJES_DA_ARTE_NOVA, NEVES_DA_ARTE_NOVA, TERRAS_DA_ARTE_NOVA, VULCANICAS_DA_ARTE_NOVA,
+} from './chaos/daArteNova'
 import { texturaEscamasCinza } from './chaos/escamas'
 import { texturaEstrelinhas } from './chaos/estrelinhas'
 import { texturaLajeDeTemplo } from './chaos/lajeDeTemplo'
@@ -1501,6 +1504,7 @@ export const TEXTURAS_EMBUTIDAS: readonly DefinicaoDeTextura[] = [
   { id: 'moldura-entalhada', nome: 'Pisos de pedra', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'pisos-de-pedra', nome: 'Moldura entalhada' }, cor: texturaMolduraEntalhada },
   { id: 'ladrilho-azulado', nome: 'Pisos de pedra', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'pisos-de-pedra', nome: 'Ladrilho azulado' }, cor: texturaLadrilhoAzulado },
   ...LAJES_DA_ARTE_NOVA,
+  ...CAVERNAS_DA_ARTE_NOVA,
   // Base militar (pedido de 14/11/2026, `chaos/`): cinco formas, o Concreto é a padrão.
   { id: 'concreto', nome: 'Base militar', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'base-militar', nome: 'Concreto' }, cor: texturaConcreto },
   { id: 'asfalto-faixa', nome: 'Base militar', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'base-militar', nome: 'Asfalto com faixa' }, cor: texturaAsfaltoFaixa },
@@ -1547,8 +1551,10 @@ export const TEXTURAS_EMBUTIDAS: readonly DefinicaoDeTextura[] = [
   // L08: o cartão Neve ganha a neve pisada e o gelo de lago rachado, os dois tabelados (`chaos/nevePisada.ts`, `chaos/gelo.ts`).
   { id: 'neve-pisada', nome: 'Neve', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'neve', nome: 'Pisada' }, cor: texturaNevePisada },
   { id: 'gelo', nome: 'Neve', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'neve', nome: 'Gelo de lago' }, cor: texturaGelo },
+  ...NEVES_DA_ARTE_NOVA,
   // L09: a lava e o inferno, as cinzas com brasinhas e o basalto com veio de brasa.
   { id: 'cinzas', nome: 'Cinzas', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, cor: texturaCinzas },
+  ...VULCANICAS_DA_ARTE_NOVA,
   { id: 'basalto-com-brasa', nome: 'Basalto com brasa', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, cor: texturaBasaltoComBrasa },
   // A onda 4 do plano (28/11/2026). L10: o mosaico de engrenagem, latão embutido na pedra em xadrez (piso desenhado).
   { id: 'mosaico-de-engrenagem', nome: 'Mosaico de engrenagem', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, cor: texturaMosaicoDeEngrenagem },
@@ -1567,6 +1573,7 @@ export const TEXTURAS_EMBUTIDAS: readonly DefinicaoDeTextura[] = [
   { id: 'chao-manchado-de-composto', nome: 'Piso manchado de composto', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, cor: texturaChaoManchadoDeComposto },
   // E a sombra de pintar por cima de outro chão, com força de 0,3 a 0,5: com força 1 vira um retângulo quase preto.
   { id: 'sombra-lisa', nome: 'Sombra lisa', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, cor: texturaSombraLisa },
+  ...CLAROS_DA_ARTE_NOVA,
   // A leva de 15/12/2026: a grade sobre o composto, a placa creme e a faixa de perigo, e os dois mares de fumaça (o
   // ladrilho de 16 casas, rolo por rolo igual nos dois, para um passar por cima do outro).
   { id: 'grade-sobre-composto', nome: 'Grade sobre o composto', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, cor: texturaGradeSobreComposto },

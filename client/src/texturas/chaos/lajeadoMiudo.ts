@@ -207,4 +207,4 @@ const forma = (id: string, nome: string, v: Versao): ReturnType<typeof formaDaPe
 export const textura = forma('lajeado-miudo', 'Creme', CREME)
 export const tabaco = forma('lajeado-miudo-tabaco', 'Tabaco', TABACO)
 export const ardosia = forma('lajeado-miudo-ardosia', 'Ardósia', ARDOSIA)
-export const falhado = forma('lajeado-miudo-falhado', 'Com pedra faltando', FALHADO)
+export const falhado = forma('lajeado-miudo-falhado', 'Falhado', FALHADO)

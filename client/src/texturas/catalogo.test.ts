@@ -56,16 +56,18 @@ describe('agruparPorForma', () => {
       ['chapa-azulada', 'Aço azulado'],
       ['chapa-vinho', 'Curva cor de vinho'],
     ])
-    // A arte nova (22/12/2026, item 16): nove cartões de várias formas, cada um depois do parente de antes.
-    const daArteNova = ['areia-com-ondas', 'grama-de-laminas', 'grama-com-folhagem', 'capim-de-outono', 'grama-gasta', 'folhico-da-mata', 'terra-batida', 'assoalho-empenado', 'laje-gasta']
+    // A arte nova (22/12/2026, item 16): dezenove cartões de várias formas, cada um depois do parente de antes.
+    const daArteNova = ['areia-com-ondas', 'grama-de-laminas', 'grama-com-folhagem', 'capim-de-outono', 'grama-gasta', 'folhico-da-mata', 'terra-batida', 'assoalho-empenado', 'laje-gasta',
+      'laje-de-quina-clara', 'lajeado-miudo', 'blocos-misturados', 'caverna-lisa', 'caverna-de-lascas', 'neve-de-cacos', 'neve-com-cisco', 'neve-rala', 'pedra-vulcanica', 'claro-de-sol']
     expect(grupos.filter((g) => daArteNova.includes(g.grupo)).map((g) => [g.nome, g.formas.length])).toEqual([
       ['Areia com ondinhas', 5], ['Grama de lâminas', 5], ['Grama e folhas', 4], ['Capim de outono', 3], ['Grama gasta', 4], ['Folhiço da mata', 4], ['Terra batida', 5],
-      ['Assoalho torto', 5], ['Laje gasta', 5],
+      ['Assoalho torto', 5], ['Laje gasta', 5], ['Laje de uma casa', 5], ['Lajeado miúdo', 4], ['Blocos misturados', 4], ['Caverna lisa', 5], ['Caverna de lascas', 5],
+      ['Neve em cacos', 4], ['Neve com cisco', 3], ['Neve rala', 3], ['Pedra vulcânica', 4], ['Claro de sol', 3],
     ])
     expect(grupos.filter((g) => g.formas.length > 1)).toHaveLength(12 + daArteNova.length)
     // O Cascalho (CHÃO E CAMINHO, 12/11/2026) é cartão de uma forma, depois da Terra; os três de 14/11/2026 no fim;
     // depois deles, os do lote das referências: os Pisos de cerâmica, o Linóleo verde e a Rua de tijolos.
-    expect(grupos.map((g) => g.formas[0].id)).toEqual(['areia', 'duna', 'areia-com-ondas', 'grama', 'grama-de-laminas', 'grama-com-folhagem', 'capim-de-outono', 'grama-gasta', 'floresta', 'bosque', 'pinheiros', 'chao-de-floresta', 'folhico-da-mata', 'pantano', 'terra', 'terra-rachada', 'terra-batida', 'cascalho', 'pedra', 'neve', 'conves', 'lajotas', 'calcamento', 'chao-de-metal', 'assoalho-claro', 'assoalho-empenado', 'paralelepipedo', 'laje-gasta', 'concreto', 'azulejo-verde', 'linoleo-verde', 'rua-de-tijolos', 'tijolo-de-cela', 'granito-salpicado', 'lajeado-poligonal', 'tabuleiro-marmore', 'chao-de-mina', 'lajotas-do-esgoto', 'calcada-em-leque', 'terra-arada', 'cinzas', 'basalto-com-brasa', 'mosaico-de-engrenagem', 'arenito-em-lajes', 'chapa-enferrujada', 'chao-manchado-de-composto', 'sombra-lisa',
+    expect(grupos.map((g) => g.formas[0].id)).toEqual(['areia', 'duna', 'areia-com-ondas', 'grama', 'grama-de-laminas', 'grama-com-folhagem', 'capim-de-outono', 'grama-gasta', 'floresta', 'bosque', 'pinheiros', 'chao-de-floresta', 'folhico-da-mata', 'pantano', 'terra', 'terra-rachada', 'terra-batida', 'cascalho', 'pedra', 'neve', 'conves', 'lajotas', 'calcamento', 'chao-de-metal', 'assoalho-claro', 'assoalho-empenado', 'paralelepipedo', 'laje-gasta', 'laje-de-quina-clara', 'lajeado-miudo', 'blocos-misturados', 'caverna-lisa', 'caverna-de-lascas', 'concreto', 'azulejo-verde', 'linoleo-verde', 'rua-de-tijolos', 'tijolo-de-cela', 'granito-salpicado', 'lajeado-poligonal', 'tabuleiro-marmore', 'chao-de-mina', 'lajotas-do-esgoto', 'calcada-em-leque', 'terra-arada', 'neve-de-cacos', 'neve-com-cisco', 'neve-rala', 'cinzas', 'pedra-vulcanica', 'basalto-com-brasa', 'mosaico-de-engrenagem', 'arenito-em-lajes', 'chapa-enferrujada', 'chao-manchado-de-composto', 'sombra-lisa', 'claro-de-sol',
       // A leva de 15/12/2026, cada uma num cartão próprio.
       'grade-sobre-composto', 'placa-creme', 'faixa-de-perigo', 'mar-de-fumaca', 'mar-de-fumaca-escura'])
   })

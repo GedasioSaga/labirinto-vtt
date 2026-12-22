@@ -68,7 +68,7 @@ const GRUPO = 'caverna-lisa'
 const VIDA = { tom: [-3, 1, 4], luz: 0.02, moita: [-10, -10, -10], broto: [9, 9, 9], ralo: 0.3 } as const
 
 export const textura = formaDaPeca(GRUPO, NOME, 'caverna-lisa', 'Cinza-azulada', lisa(AZULADA), { ...VIDA, meio: AZULADA.base })
-export const esverdeada = formaDaPeca(GRUPO, NOME, 'caverna-lisa-esverdeada', 'Cinza-esverdeada', lisa(ESVERDEADA), { ...VIDA, tom: [1, 2, -4], meio: ESVERDEADA.base })
+export const esverdeada = formaDaPeca(GRUPO, NOME, 'caverna-lisa-esverdeada', 'Esverdeada', lisa(ESVERDEADA), { ...VIDA, tom: [1, 2, -4], meio: ESVERDEADA.base })
 export const petroleo = formaDaPeca(GRUPO, NOME, 'caverna-lisa-petroleo', 'Petróleo', lisa(PETROLEO), { ...VIDA, tom: [-3, 1, 2], moita: [-8, -8, -8], broto: [8, 9, 9], meio: PETROLEO.base })
 export const lilas = formaDaPeca(GRUPO, NOME, 'caverna-lisa-lilas', 'Lilás', lisa(LILAS), { ...VIDA, tom: [3, -2, 2], meio: LILAS.base })
 export const quaseLisa = formaDaPeca(GRUPO, NOME, 'caverna-lisa-quase-lisa', 'Quase lisa', lisa(QUASE_LISA), { ...VIDA, meio: QUASE_LISA.base })

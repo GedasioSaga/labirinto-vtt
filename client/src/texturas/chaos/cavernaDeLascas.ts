@@ -137,7 +137,7 @@ const GRUPO = 'caverna-de-lascas'
 /** O `ralo` apaga moita inteira pelo lugar no mapa: as do ladrilho voltariam a cada oito casas. */
 const VIDA = { luz: 0.02, moita: [-7, -7, -7], broto: [6, 6, 6], ralo: 0.32 } as const
 
-export const textura = formaDaPeca(GRUPO, NOME, 'caverna-de-lascas', 'Azul-acinzentada', chaoDeLascas(AZULADA), { ...VIDA, tom: [-3, 1, 4], meio: rgb('#5a6473') })
+export const textura = formaDaPeca(GRUPO, NOME, 'caverna-de-lascas', 'Azulada', chaoDeLascas(AZULADA), { ...VIDA, tom: [-3, 1, 4], meio: rgb('#5a6473') })
 export const cinza = formaDaPeca(GRUPO, NOME, 'caverna-de-lascas-cinza', 'Cinza', chaoDeLascas(CINZA), { ...VIDA, tom: [2, 0, -3], meio: rgb('#656563') })
 export const terra = formaDaPeca(GRUPO, NOME, 'caverna-de-lascas-terra', 'Terra', chaoDeLascas(TERRA), { ...VIDA, tom: [4, 0, -4], meio: rgb('#685848') })
 export const laranja = formaDaPeca(GRUPO, NOME, 'caverna-de-lascas-laranja', 'Laranja', chaoDeLascas(LARANJA), { ...VIDA, tom: [5, -2, -5], moita: [-10, -9, -7], meio: rgb('#a5734f') })

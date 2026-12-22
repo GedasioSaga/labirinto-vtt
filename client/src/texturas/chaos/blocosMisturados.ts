@@ -136,7 +136,7 @@ const NOITE: Versao = {
   vida: { tom: [4, 2, -3], luz: 0.02, moita: [-4, -4, -3], broto: [4, 4, 4], meio: rgb('#455067'), ralo: 1 },
 }
 
-const forma = (id: string, nome: string, v: Versao): ReturnType<typeof formaDaPeca> => formaDaPeca('blocos-misturados', 'Blocos de tamanhos misturados', id, nome, blocos(v), v.vida)
+const forma = (id: string, nome: string, v: Versao): ReturnType<typeof formaDaPeca> => formaDaPeca('blocos-misturados', 'Blocos misturados', id, nome, blocos(v), v.vida)
 
 export const textura = forma('blocos-misturados', 'De sala', SALA)
 export const miudo = forma('blocos-misturados-miudo', 'Miúdo', MIUDO)

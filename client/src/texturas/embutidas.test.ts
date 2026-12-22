@@ -10,7 +10,10 @@
  * - sai igual toda vez (cada tela pinta a sua, e todas precisam ver o mesmo).
  */
 import { describe, expect, it } from 'vitest'
-import { AREIAS_DA_ARTE_NOVA, ASSOALHOS_DA_ARTE_NOVA, FOLHICOS_DA_ARTE_NOVA, GRAMAS_DA_ARTE_NOVA, LAJES_DA_ARTE_NOVA, TERRAS_DA_ARTE_NOVA } from './chaos/daArteNova'
+import {
+  AREIAS_DA_ARTE_NOVA, ASSOALHOS_DA_ARTE_NOVA, CAVERNAS_DA_ARTE_NOVA, CLAROS_DA_ARTE_NOVA, FOLHICOS_DA_ARTE_NOVA,
+  GRAMAS_DA_ARTE_NOVA, LAJES_DA_ARTE_NOVA, NEVES_DA_ARTE_NOVA, TERRAS_DA_ARTE_NOVA, VULCANICAS_DA_ARTE_NOVA,
+} from './chaos/daArteNova'
 import { TEXTURAS_EMBUTIDAS } from './embutidas'
 import { pixelsDoLadrilho } from './ladrilhos'
 
@@ -104,17 +107,25 @@ describe('biblioteca inicial de texturas', () => {
       'cascalho', 'pedra', 'neve', 'conves', 'lajotas', 'lajotas-escuras', 'piso-de-masmorra', 'calcamento', 'chao-de-metal', 'chao-de-metal-xadrez', 'chao-de-metal-grade', 'chao-de-metal-paineis',
       'assoalho-claro', 'tabua-envernizada', 'taco-espinha', 'parque-cesta', 'madeira-gasta', 'troncos', 'tabuas-com-frestas', 'assoalho-empenado', 'assoalho-empenado-avermelhado', 'assoalho-empenado-bege', 'assoalho-empenado-em-pe', 'assoalho-empenado-remendado',
       'paralelepipedo', 'marmore', 'pedra-musgo', 'laje-de-templo', 'rocha-de-caverna', 'basalto-hexagonal', 'pedras-com-lama', 'marmore-negro', 'moldura-entalhada', 'ladrilho-azulado', 'laje-gasta', 'laje-gasta-mato', 'laje-gasta-terra', 'laje-gasta-areia', 'laje-gasta-patio',
+      // O 2º lote da arte nova: três lajes de interior e as duas cavernas depois delas, as neves depois do gelo, a
+      // vulcânica entre as cinzas e o basalto, e o claro de sol depois da sombra de pintar.
+      'laje-de-quina-clara', 'laje-de-quina-clara-gasta', 'laje-de-quina-clara-trincada', 'laje-de-quina-clara-falhada', 'laje-de-quina-clara-com-areia',
+      'lajeado-miudo', 'lajeado-miudo-tabaco', 'lajeado-miudo-ardosia', 'lajeado-miudo-falhado', 'blocos-misturados', 'blocos-misturados-miudo', 'blocos-misturados-mordido', 'blocos-misturados-noite',
+      'caverna-lisa', 'caverna-lisa-quase-lisa', 'caverna-lisa-esverdeada', 'caverna-lisa-petroleo', 'caverna-lisa-lilas',
+      'caverna-de-lascas', 'caverna-de-lascas-cinza', 'caverna-de-lascas-terra', 'caverna-de-lascas-laranja', 'caverna-de-lascas-clara',
       'concreto', 'asfalto-faixa', 'lona-camuflagem', 'piso-de-borracha', 'chapa-de-pouso',
       'azulejo-verde', 'azulejo-branco', 'losangos-bege', 'losangos-amarelos', 'escamas-cinza', 'estrelinhas', 'bolinhas-pretas',
       'linoleo-verde', 'rua-de-tijolos', 'tijolo-de-cela', 'granito-salpicado', 'lajeado-poligonal',
       'tabuleiro-marmore', 'tabuleiro-madeira', 'tabuleiro-jardim', 'tabuleiro-vermelho', 'tabuleiro-diagonal',
       // O cartão Esgoto (08/12/2026): as Lajotas do esgoto e a Galeria redonda logo antes do Tijolo de esgoto.
       'chao-de-mina', 'lajotas-do-esgoto', 'galeria-redonda', 'tijolo-de-esgoto', 'calcada-em-leque', 'rua-de-lama',
-      'terra-arada', 'neve-pisada', 'gelo', 'cinzas', 'basalto-com-brasa', 'mosaico-de-engrenagem', 'faixa-de-pedestres', 'faixa-de-pedestres-em-pe', 'calcada-portuguesa', 'arenito-em-lajes',
+      'terra-arada', 'neve-pisada', 'gelo', 'neve-de-cacos', 'neve-de-cacos-grandes', 'neve-de-cacos-manchas', 'neve-de-cacos-luar',
+      'neve-com-cisco', 'neve-com-cisco-rala', 'neve-com-cisco-cheia', 'neve-rala', 'neve-rala-cheia', 'neve-rala-terra',
+      'cinzas', 'pedra-vulcanica', 'pedra-vulcanica-calma', 'pedra-vulcanica-chocolate', 'pedra-vulcanica-quente', 'basalto-com-brasa', 'mosaico-de-engrenagem', 'faixa-de-pedestres', 'faixa-de-pedestres-em-pe', 'calcada-portuguesa', 'arenito-em-lajes',
       // A leva de 14/12/2026: o cartão Chapa de ferro e o piso manchado.
       'chapa-enferrujada', 'chapa-azulada', 'chapa-vinho', 'chao-manchado-de-composto',
       // E a sombra de pintar por cima de outro chão.
-      'sombra-lisa',
+      'sombra-lisa', 'claro-de-sol', 'claro-de-sol-dia', 'claro-de-sol-luar',
       // A leva de 15/12/2026.
       'grade-sobre-composto',
       'placa-creme',
@@ -431,9 +442,12 @@ describe('Campo em duas formas, Verde e Amarelo (pedido de 13/10/2026)', () => {
     expect(texturaDe('grama').vida).toBeDefined()
     expect(texturaDe('grama-amarela').vida).toBeDefined()
     expect(texturaDe('grama-escura').vida).toBeDefined()
-    // Os 40 chãos de 22/12/2026 (item 16) já nasceram com ela: a mancha larga nunca mora no ladrilho.
-    const daArteNova = new Set([...AREIAS_DA_ARTE_NOVA, ...GRAMAS_DA_ARTE_NOVA, ...FOLHICOS_DA_ARTE_NOVA, ...TERRAS_DA_ARTE_NOVA, ...ASSOALHOS_DA_ARTE_NOVA, ...LAJES_DA_ARTE_NOVA])
-    expect(daArteNova.size).toBe(40)
+    // Os 80 chãos de 22/12/2026 (item 16) já nasceram com ela: a mancha larga nunca mora no ladrilho.
+    const daArteNova = new Set([
+      ...AREIAS_DA_ARTE_NOVA, ...GRAMAS_DA_ARTE_NOVA, ...FOLHICOS_DA_ARTE_NOVA, ...TERRAS_DA_ARTE_NOVA, ...ASSOALHOS_DA_ARTE_NOVA, ...LAJES_DA_ARTE_NOVA,
+      ...CAVERNAS_DA_ARTE_NOVA, ...NEVES_DA_ARTE_NOVA, ...VULCANICAS_DA_ARTE_NOVA, ...CLAROS_DA_ARTE_NOVA,
+    ])
+    expect(daArteNova.size).toBe(80)
     expect([...daArteNova].filter((t) => t.vida === undefined)).toEqual([])
     expect(TEXTURAS_EMBUTIDAS.filter((t) => t.vida !== undefined && !daArteNova.has(t)).map((t) => t.id)).toEqual(['grama', 'grama-amarela', 'grama-escura'])
   })
