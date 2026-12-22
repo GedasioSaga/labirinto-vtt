@@ -8,7 +8,7 @@
  *
  * O ladrilho tem 8 casas e é um TORO: a coisa que passa da borda entra do outro lado.
  */
-import { empacotar, hash, passoSuave, type Rgb } from '../ruido'
+import { hash, passoSuave, type Rgb } from '../ruido'
 import { espalhar, sorteador } from '../espalhar'
 import type { VidaDoChao } from '../meioTermo/chaoNoMundo'
 import type { DefinicaoDeTextura } from '../embutidas'
@@ -60,6 +60,8 @@ export const PERFIS = {
   /** Concha em leque: sai de um ponto e abre até a beira redonda. */
   leque: perfil((t) => (t < 0.62 ? 0.18 + (0.82 * t) / 0.62 : Math.sqrt(Math.max(0, 1 - ((t - 0.62) / 0.38) ** 2)))),
 } as const
+/** A maior meia largura de uma silhueta: fecha a faixa em que a folha pinta. */
+const MAIOR_PERFIL = Math.max(...Object.values(PERFIS).flatMap((p) => [...p]))
 
 /** O que toda coisa caída tem: o lugar, a cor e a sombra curta que ela faz no que está embaixo. */
 interface Caida {
@@ -245,11 +247,17 @@ function medirTira(t: Tira, a: number, e: number): void {
 /** A borda das coisas, em casas: macia o bastante para não serrilhar, firme de perto. */
 const MACIO = TEXEL * 1.7
 
+/** Onde, ao longo da linha de texels, `k * x + resto` fica entre `de` e `ate`. */
+function trecho(k: number, resto: number, de: number, ate: number): readonly [number, number] {
+  if (Math.abs(k) < 1e-9) return resto >= de && resto <= ate ? [-Infinity, Infinity] : [Infinity, -Infinity]
+  const p = (de - resto) / k
+  const q = (ate - resto) / k
+  return p < q ? [p, q] : [q, p]
+}
+
 /** Pinta a coisa nos texels do bloco. (ox, oy) é o primeiro texel do bloco em relação ao meio dela, em casas. */
 function pintarTira(tela: Float32Array, t: Tira, ox: number, oy: number, sombra: Rgb): void {
-  const [w, h] = alcance(t)
-  const x0 = Math.max(0, Math.ceil((-w - ox) * POR_CASA))
-  const x1 = Math.min(BLOCO - 1, Math.floor((w - ox) * POR_CASA))
+  const [, h] = alcance(t)
   const y0 = Math.max(0, Math.ceil((-h - oy) * POR_CASA))
   const y1 = Math.min(BLOCO - 1, Math.floor((h - oy) * POR_CASA))
   const co = Math.cos(t.rumo)
@@ -259,22 +267,30 @@ function pintarTira(tela: Float32Array, t: Tira, ox: number, oy: number, sombra:
   const luzDaPonta = co * LUZ_X + si * LUZ_Y
   const longeA = -(LUZ_X * co + LUZ_Y * si) * t.altura
   const longeE = -(-LUZ_X * si + LUZ_Y * co) * t.altura
-  const macioDaSombra = MACIO + t.altura * 0.9
-  // A caixa de uma folha de viés tem mais canto vazio do que folha: fora da faixa dela nem se mede.
-  const folga = TEXEL * 2 + t.altura * 1.6
-  const longo = t.comprimento / 2 + folga
-  const largo = t.meiaLargura + (Math.abs(t.curva) + Math.abs(t.quina)) * t.comprimento * 0.5 + folga
+  const macioDaSombra = (MACIO + t.altura * 0.9) * 0.6
+  // A faixa da folha e da sombra dela, de lado (e) e ao longo (a). A caixa reta em volta de uma folha de viés tem mais canto
+  // vazio do que folha: andar só na faixa tirou uns 10% do tempo do folhiço cheio, com o mesmo desenho.
+  const sobra = t.forca > 0 ? Math.max(MACIO / 2, macioDaSombra) : MACIO / 2
+  const ponta = 0.5 + sobra / t.comprimento
+  const arco = t.comprimento * t.curva * 2 * ponta * ponta
+  const quebra = t.comprimento * t.quina * ponta
+  const largo = t.meiaLargura * MAIOR_PERFIL + sobra
+  const e0 = Math.min(0, arco) + Math.min(0, quebra) + Math.min(0, longeE) - largo
+  const e1 = Math.max(0, arco) + Math.max(0, quebra) + Math.max(0, longeE) + largo
+  const longo = t.comprimento / 2 + sobra + Math.abs(t.vies) * Math.max(-e0, e1)
   for (let y = y0; y <= y1; y += 1) {
     const dy = oy + y * TEXEL
-    for (let x = x0; x <= x1; x += 1) {
+    const [aDe, aAte] = trecho(co, dy * si, Math.min(0, longeA) - longo, Math.max(0, longeA) + longo)
+    const [eDe, eAte] = trecho(-si, dy * co, e0, e1)
+    const x1 = Math.min(BLOCO - 1, Math.floor((Math.min(aAte, eAte) - ox) * POR_CASA))
+    for (let x = Math.max(0, Math.ceil((Math.max(aDe, eDe) - ox) * POR_CASA)); x <= x1; x += 1) {
       const dx = ox + x * TEXEL
       const a = dx * co + dy * si
       const e = -dx * si + dy * co
-      if (Math.abs(e) > largo || Math.abs(a) > longo) continue
       let cai = 0
       if (t.forca > 0) {
         medirTira(t, a - longeA, e - longeE)
-        cai = NA_TIRA[0] >= macioDaSombra ? 0 : t.forca * passoSuave(macioDaSombra * 0.6, -macioDaSombra * 0.6, NA_TIRA[0])
+        cai = NA_TIRA[0] >= macioDaSombra ? 0 : t.forca * passoSuave(macioDaSombra, -macioDaSombra, NA_TIRA[0])
       }
       medirTira(t, a, e)
       const cobre = Math.max(0, Math.min(1, 0.5 - NA_TIRA[0] / MACIO)) * t.alfa
@@ -330,14 +346,21 @@ export type CorDoChao = DefinicaoDeTextura['cor']
 
 const volta = (d: number): number => d - Math.round(d / CASAS) * CASAS
 
-/** Um campo do bloco sabido só de `passo` em `passo` texels (com a primeira fileira do bloco seguinte): o meio sai dos cantos. */
-function noMeioDosCantos(cantos: Float32Array, passo: number, x: number, y: number, canais: number, q: number): number {
+/** Um campo do bloco sabido só de `passo` em `passo` texels, com a primeira fileira do bloco seguinte: o meio sai dos cantos. */
+function encher(para: Float32Array | Float64Array, cantos: Float32Array, passo: number, canais: number): void {
   const porLinha = (BLOCO / passo + 1) * canais
-  const k = Math.floor(y / passo) * porLinha + Math.floor(x / passo) * canais + q
-  const fx = (x % passo) / passo
-  const cima = cantos[k] + (cantos[k + canais] - cantos[k]) * fx
-  const baixo = cantos[k + porLinha] + (cantos[k + porLinha + canais] - cantos[k + porLinha]) * fx
-  return cima + ((baixo - cima) * (y % passo)) / passo
+  for (let y = 0; y < BLOCO; y += 1) {
+    for (let x = 0; x < BLOCO; x += 1) {
+      const fx = (x % passo) / passo
+      const canto = Math.floor(y / passo) * porLinha + Math.floor(x / passo) * canais
+      for (let q = 0; q < canais; q += 1) {
+        const k = canto + q
+        const cima = cantos[k] + (cantos[k + canais] - cantos[k]) * fx
+        const baixo = cantos[k + porLinha] + (cantos[k + porLinha + canais] - cantos[k + porLinha]) * fx
+        para[(y * BLOCO + x) * canais + q] = cima + ((baixo - cima) * (y % passo)) / passo
+      }
+    }
+  }
 }
 
 /** O fundo do bloco: as manchas e, na areia, a ondinha por cima delas. */
@@ -348,24 +371,22 @@ function pintarFundo(tela: Float32Array, c: ChaoComCoisas, bx: number, by: numbe
     const cor = c.fundo((bx * BLOCO + (i % deCores) * PASSO_DO_FUNDO + 0.5) / LADO, (by * BLOCO + Math.floor(i / deCores) * PASSO_DO_FUNDO + 0.5) / LADO)
     for (let q = 0; q < 3; q += 1) cores[i * 3 + q] = cor[q]
   }
-  for (let y = 0; y < BLOCO; y += 1) {
-    for (let x = 0; x < BLOCO; x += 1) {
-      for (let q = 0; q < 3; q += 1) tela[(y * BLOCO + x) * 3 + q] = noMeioDosCantos(cores, PASSO_DO_FUNDO, x, y, 3, q)
-    }
-  }
+  encher(tela, cores, PASSO_DO_FUNDO, 3)
   if (c.onda === undefined) return
   const { em, crista, cova } = c.onda
   const deOndas = BLOCO / PASSO_DA_ONDA + 1
-  const ondas = Float32Array.from({ length: deOndas * deOndas }, (_, i) => em(bx * BLOCO + (i % deOndas) * PASSO_DA_ONDA, by * BLOCO + Math.floor(i / deOndas) * PASSO_DA_ONDA))
-  for (let y = 0; y < BLOCO; y += 1) {
-    for (let x = 0; x < BLOCO; x += 1) {
-      const onda = noMeioDosCantos(ondas, PASSO_DA_ONDA, x, y, 1, 0)
-      const para = onda > 0 ? crista : cova
-      const i = (y * BLOCO + x) * 3
-      for (let q = 0; q < 3; q += 1) tela[i + q] += (para[q] - tela[i + q]) * Math.abs(onda)
-    }
+  const cantos = new Float32Array(deOndas * deOndas)
+  for (let i = 0; i < cantos.length; i += 1) cantos[i] = em(bx * BLOCO + (i % deOndas) * PASSO_DA_ONDA, by * BLOCO + Math.floor(i / deOndas) * PASSO_DA_ONDA)
+  const ondas = new Float64Array(BLOCO * BLOCO)
+  encher(ondas, cantos, PASSO_DA_ONDA, 1)
+  for (let i = 0; i < ondas.length; i += 1) {
+    const para = ondas[i] > 0 ? crista : cova
+    for (let q = 0; q < 3; q += 1) tela[i * 3 + q] += (para[q] - tela[i * 3 + q]) * Math.abs(ondas[i])
   }
 }
+
+/** Um canal da cor pronto para a tela: inteiro, de 0 a 255. */
+const canal = (c: number): number => Math.round(Math.min(255, Math.max(0, c)))
 
 function pintarBloco(c: ChaoComCoisas, coisas: readonly Coisa[], bx: number, by: number): Int32Array {
   const tela = new Float32Array(BLOCO * BLOCO * 3)
@@ -381,7 +402,7 @@ function pintarBloco(c: ChaoComCoisas, coisas: readonly Coisa[], bx: number, by:
   const pronto = new Int32Array(BLOCO * BLOCO)
   for (let i = 0; i < pronto.length; i += 1) {
     const grao = 1 + (hash(bx * BLOCO + (i % BLOCO), by * BLOCO + Math.floor(i / BLOCO), c.semente + 5) - 0.5) * c.grao
-    pronto[i] = empacotar([tela[i * 3] * grao, tela[i * 3 + 1] * grao, tela[i * 3 + 2] * grao])
+    pronto[i] = (canal(tela[i * 3] * grao) << 16) | (canal(tela[i * 3 + 1] * grao) << 8) | canal(tela[i * 3 + 2] * grao)
   }
   return pronto
 }
