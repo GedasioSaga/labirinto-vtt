@@ -1,8 +1,9 @@
 /**
  * A PLANTA DA CASA NA CÓPIA (Cidade viva, parte 5, P0; `docs/planos/cidade-viva/PARTE-5-PLANTA.md` §5 e volta 2,
- * item 5). Copiar e colar, e duplicar, tiram a marca da planta da sala, das paredes de dentro e do móvel: a cópia é
- * uma casa com paredes do dono, e o "Tirar a planta" nunca a leva. Só a cópia da cena inteira guarda a marca, com a
- * casa trocada pelo id novo da sala; a marca de uma casa que não está no mapa não volta.
+ * item 5). A marca nunca aponta para a casa ORIGINAL: o "Tirar a planta" dela não leva a cópia. A parede e o móvel
+ * copiados sozinhos saem sem marca (são do dono); a casa copiada leva a planta inteira, com a marca na casa nova
+ * (22/12/2026, bug 9: sem isso o Ctrl+X e Ctrl+V devolviam a casa vazia). A cópia da cena inteira faz o mesmo; a marca
+ * de uma casa que não está no mapa não volta.
  */
 import { describe, expect, it } from 'vitest'
 import { useMapStore } from '../stores/mapStore'
@@ -54,24 +55,28 @@ function marcasDasOriginais(map: MapData): unknown[] {
 }
 
 describe('a planta da casa na cópia', () => {
-  it('copiar, colar e duplicar tiram a marca; a cópia da cena inteira a põe de volta com a casa nova', () => {
+  it('a peça copiada sozinha sai sem marca; a casa copiada e a cópia da cena inteira levam a planta para a casa nova', () => {
     const marcasDeAntes = marcasDasOriginais(vila())
     useMapStore.setState({ map: vila(), past: [], future: [], selection: EMPTY_SELECTION, activeTool: 'select', clipboard: null })
 
-    // Ctrl+C e Ctrl+V da casa, da divisória com a porta e da cama.
+    // Ctrl+C e Ctrl+V da divisória com a porta e da cama, sem a casa.
     const store = () => useMapStore.getState()
-    store().setSelection(selectionFromItems([{ kind: 'region', id: 'casa' }, { kind: 'wall', id: 'div' }, { kind: 'wall', id: 'porta' }, { kind: 'prop', id: 'cama' }]))
+    store().setSelection(selectionFromItems([{ kind: 'wall', id: 'div' }, { kind: 'wall', id: 'porta' }, { kind: 'prop', id: 'cama' }]))
     expect(store().copySelected()).toBe(true)
     expect(store().pasteClipboardAt({ x: 1400, y: 300 })).toBe(true)
     const colada = marcasDasCopias(store().map)
-    expect(colada, 'colar: a sala, as 2 paredes e a cama nascem sem marca').toEqual([undefined, undefined, undefined, undefined])
+    expect(colada, 'colar: as 2 paredes e a cama nascem sem marca').toEqual([undefined, undefined, undefined])
 
-    // Duplicar o quarteirão leva a casa de dentro (sub-sala): nenhuma das duas cópias leva a planta.
+    // Duplicar o quarteirão leva a casa de dentro (sub-sala) com a planta, as 2 paredes e a cama, todas da casa nova.
     store().setSelection(selectionFromItems([{ kind: 'region', id: 'quarteirao' }]))
     store().duplicateSelected()
-    const depoisDeDuplicar = marcasDasCopias(store().map)
-    expect(depoisDeDuplicar.length, 'duplicar: o quarteirão e a casa de dentro').toBe(colada.length + 2)
-    expect(depoisDeDuplicar.every((m) => m === undefined), 'duplicar: nenhuma cópia com marca').toBe(true)
+    const novaCasa = store().map.regions.find((r) => r.planta !== undefined && r.id !== 'casa')
+    expect(novaCasa?.planta, 'duplicar: a planta da casa de dentro vem igual').toEqual(PLANTA_DA_CASA)
+    expect(marcasDasCopias(store().map).filter((m) => m !== undefined && m !== novaCasa?.planta), 'duplicar: as peças são da casa nova').toEqual([
+      { casa: novaCasa?.id, assinatura: 'ass-div' },
+      { casa: novaCasa?.id, assinatura: 'ass-porta' },
+      { casa: novaCasa?.id },
+    ])
     expect(marcasDasOriginais(store().map), 'as originais continuam marcadas').toEqual(marcasDeAntes)
 
     // A cópia da cena inteira: a planta da sala fica, as paredes e a cama apontam para a casa nova, a órfã sai solta.

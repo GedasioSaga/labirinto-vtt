@@ -236,8 +236,8 @@ export interface Wall extends NoPiso, NaCamada {
   /**
    * A PLANTA DA CASA (`MarcaDaPlantaNaParede`): a parede que a planta pôs dentro da casa. Não usa `regionId` de
    * propósito: vinculada, arrastar a divisória moveria a casa inteira. Só do mestre: o recorte da jogadora tira o
-   * campo (`lib/nevoa/pecasParaJogador.ts`, `wallForPlayer`), e copiar, colar e duplicar o tiram
-   * (`lib/entityClone.ts`). Ausente = parede comum, inclusive em mapa de antes; torta sai na leitura
+   * campo (`lib/nevoa/pecasParaJogador.ts`, `wallForPlayer`), e a parede copiada sozinha o perde
+   * (`lib/entityClone.ts`); a que vem com a casa inteira passa a ser da casa nova (`stores/mapa/copias.ts`). Ausente = parede comum, inclusive em mapa de antes; torta sai na leitura
    * (`lib/doMapFile/marcasDaPlanta.ts`).
    */
   planta?: MarcaDaPlantaNaParede

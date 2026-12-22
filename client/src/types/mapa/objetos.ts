@@ -196,7 +196,8 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
   src: string
   /**
    * A PLANTA DA CASA (`MarcaDaPlantaNoMovel`). Só do mestre: o recorte da jogadora é lista branca e não leva o campo
-   * (`lib/nevoa/pecasParaJogador.ts`), e copiar, colar e duplicar o tiram (`lib/entityClone.ts`). Ausente = móvel
+   * (`lib/nevoa/pecasParaJogador.ts`), e o móvel copiado sozinho o perde (`lib/entityClone.ts`); o que vem com a casa
+   * inteira passa a ser da casa nova (`stores/mapa/copias.ts`). Ausente = móvel
    * comum, inclusive em mapa de antes; torta sai na leitura (`lib/doMapFile/marcasDaPlanta.ts`).
    */
   planta?: MarcaDaPlantaNoMovel

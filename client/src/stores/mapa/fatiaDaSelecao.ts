@@ -1,7 +1,6 @@
 /** Fatia da store do mapa: a câmera, a seleção, os grupos, apagar, duplicar, copiar, recortar e colar. */
 import { comOsDeCima } from '../../regras/interior/oQueEstaEmCima'
 import * as mapFactory from '../../lib/mapFactory'
-import { cloneLinkedWalls, cloneRoomDescendants } from '../../lib/entityClone'
 import { areaSelectionBounds } from '../../lib/areaSelection'
 import { groupItems, NO_GROUPS, ungroupItems } from '../../lib/itemGroups'
 import { useToastStore } from '../toastStore'
@@ -13,7 +12,7 @@ import { type ContextoDaStore } from './contexto'
 import { barradoPeloGesto } from './gesto'
 import { GROUP_CREATED_TEXT, GROUP_NEEDS_TWO_TEXT, GROUP_UNDONE_TEXT, PORTA_TIRADA_TEXT, UNGROUP_NOTHING_TEXT } from './textos'
 import { SEM_ESCOLHA, selecaoNoPainel, conjuntoDoShift, selectionBounds } from './selecao'
-import { addClonedEntity, snapOffsetToGrid, cloneSelectionInto } from './copias'
+import { addClonedEntity, comODentroDaSala, snapOffsetToGrid, cloneSelectionInto } from './copias'
 
 export function criarFatiaDaSelecao(ctx: ContextoDaStore) {
   const { set, get, withHistory, avisarOQueFicouDeFora, gravarGrupos, encerrarDigitacao } = ctx
@@ -173,18 +172,10 @@ export function criarFatiaDaSelecao(ctx: ContextoDaStore) {
       return true
     },
     insertClonedEntityLive: (cloned, sourceRegionId) => set((state) => {
-      const withEntity = addClonedEntity(state.map, cloned)
-      const zero = { dx: 0, dy: 0 }
-      const inner = cloned.kind === 'region' && sourceRegionId !== undefined
-        ? cloneRoomDescendants(state.map.regions, state.map.walls, sourceRegionId, cloned.entity.id, zero)
-        : null
-      const map = cloned.kind === 'region' && sourceRegionId !== undefined && inner
-        ? {
-            ...withEntity,
-            regions: [...withEntity.regions, ...inner.regions],
-            walls: [...withEntity.walls, ...cloneLinkedWalls(state.map.walls, sourceRegionId, cloned.entity.id, zero), ...inner.walls],
-          }
-        : withEntity
+      const comACopia = addClonedEntity(state.map, cloned)
+      const map = cloned.kind === 'region' && sourceRegionId !== undefined
+        ? comODentroDaSala(comACopia, state.map, sourceRegionId, cloned.entity.id, { dx: 0, dy: 0 })
+        : comACopia
       return { map, selection: selectionOfItem({ kind: cloned.kind, id: cloned.entity.id }) }
     }),
   } satisfies Partial<MapStoreState>

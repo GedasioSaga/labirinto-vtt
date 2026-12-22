@@ -189,7 +189,7 @@ export interface Region extends PlayerSecret, NoPiso, NaCamada {
   /**
    * A PLANTA DA CASA (`PlantaDaCasa`): o que a casa é, para a População e a rotina saberem onde fica o quarto e a
    * cozinha. Só a planta grava. Só do mestre: o recorte da jogadora tira o campo (`lib/nevoa/pecasParaJogador.ts`,
-   * `regionForPlayer`), e copiar, colar e duplicar o tiram (`lib/entityClone.ts`; a cópia da cena inteira o mantém).
+   * `regionForPlayer`). A casa copiada leva a planta, com as peças dela (`stores/mapa/copias.ts`; na cena inteira, `lib/entityClone.ts`).
    * Ausente = sala sem planta, inclusive em mapa de antes; torta sai na leitura (`lib/doMapFile/marcasDaPlanta.ts`).
    */
   planta?: PlantaDaCasa

@@ -2,6 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { useMapStore } from './mapStore'
 import { useToastStore } from './toastStore'
 import * as mapFactory from '../lib/mapFactory'
+import { cloneRegion } from '../lib/entityClone'
 import { criarMovel } from '../lib/doMobilia/catalogo'
 import { deserializeMap, serializeMap } from '../lib/mapFile'
 import { GRADE_DE_PROVA, retangulo, salaDeProva } from '../regras/interior/salasDeProva.fixture'
@@ -122,5 +123,67 @@ describe('planta da casa na store', () => {
     expect(s().map).toBe(antes)
     expect(s().past.length).toBe(passos)
     expect(useToastStore.getState().toasts.map((t) => t.text)).toContain('A camada Paredes está travada')
+  })
+})
+
+/** O que há dentro da casa `casa`, medido do canto dela: as paredes com as portas e os móveis marcados. */
+function dentroDaCasa(map: MapData, casa: string): string[] {
+  const canto = map.regions.find((r) => r.id === casa)?.points[0]
+  if (canto === undefined) throw new Error('a casa sumiu')
+  const m = (v: number): string => v.toFixed(1)
+  return [
+    ...map.walls.filter((w) => w.planta?.casa === casa).map((w) => `parede ${[w.x1 - canto.x, w.y1 - canto.y, w.x2 - canto.x, w.y2 - canto.y].map(m).join(',')} ${w.door === null ? '' : 'porta'}`),
+    ...map.props.filter((p) => p.planta?.casa === casa).map((p) => `movel ${p.mobilia} ${m(p.x - canto.x)},${m(p.y - canto.y)} ${p.rotation ?? 0}`),
+  ].sort()
+}
+
+describe('a casa dividida em cômodos na cópia', () => {
+  // A leitura do arquivo prende o contorno à Sala, como a ferramenta Sala faz.
+  beforeEach(() => s().loadMap(deserializeMap(serializeMap(s().map))))
+
+  const daCasa = () => s().setSelection([{ kind: 'region', id: SALA }])
+  /** A outra casa do mapa, a que nasceu da cópia. */
+  const nova = (): string => s().map.regions.find((r) => r.id !== SALA && r.parentId === undefined)?.id ?? 'nenhuma'
+
+  it('Ctrl+X e Ctrl+V trazem de volta as paredes de dentro, as portas e os móveis, com a planta na casa colada', () => {
+    s().porPlanta(pedido(0), 'planta:sala:1')
+    const antes = dentroDaCasa(s().map, SALA)
+    const planta = s().map.regions[0]?.planta
+    expect(antes.length).toBeGreaterThan(5)
+
+    daCasa()
+    expect(s().cutSelected()).toBe(true)
+    expect(s().map.props).toEqual([])
+    expect(s().pasteClipboardAt({ x: 1200, y: 900 })).toBe(true)
+
+    expect(dentroDaCasa(s().map, nova())).toEqual(antes)
+    expect(s().map.regions.find((r) => r.id === nova())?.planta).toEqual(planta)
+    // Nada em dobro nem solto: só o contorno da casa fica fora da planta.
+    expect(s().map.walls.filter((w) => w.planta === undefined).every((w) => w.regionId === nova())).toBe(true)
+    expect(s().map.props.every((p) => p.planta?.casa === nova())).toBe(true)
+  })
+
+  it('Ctrl+D (com os móveis no laço) e Alt+arrastar dão a casa inteira, uma vez só, e o interior anda com a cópia', () => {
+    s().porPlanta(pedido(0), 'planta:sala:1')
+    const antes = dentroDaCasa(s().map, SALA)
+    const { walls, props } = s().map
+    const inteira = s().map
+
+    s().setSelection([{ kind: 'region', id: SALA }, ...props.map((p) => ({ kind: 'prop' as const, id: p.id }))])
+    s().duplicateSelected()
+    expect(dentroDaCasa(s().map, nova())).toEqual(antes)
+    expect([s().map.walls.length, s().map.props.length]).toEqual([walls.length * 2, props.length * 2])
+    s().moveRegion(nova(), 100, 50)
+    expect(dentroDaCasa(s().map, nova())).toEqual(antes)
+    expect(dentroDaCasa(s().map, SALA)).toEqual(antes)
+
+    // Alt+arrastar: a cópia nasce por cima da original, e cada passo do arrasto é um `moveRegionLive`.
+    s().loadMap(inteira)
+    const original = inteira.regions[0]
+    if (original === undefined) throw new Error('a casa sumiu')
+    s().insertClonedEntityLive({ kind: 'region', entity: cloneRegion(original, { dx: 0, dy: 0 }) }, SALA)
+    s().moveRegionLive(nova(), 100, 50)
+    expect(dentroDaCasa(s().map, nova())).toEqual(antes)
+    expect(dentroDaCasa(s().map, SALA)).toEqual(antes)
   })
 })
