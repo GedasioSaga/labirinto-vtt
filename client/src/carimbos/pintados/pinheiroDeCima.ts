@@ -69,7 +69,7 @@ function pinheiro(id: string, nome: string, casas: number, p: Omit<Pinheiro, 'ra
 }
 
 export const carimbo = pinheiro('pinheiro-de-cima', 'Pinheiro visto de cima', 3, { cores: GARRAFA, saias: SAIAS, desvio: [24, 36], desigual: 0.14, torta: 0.07 })
-export const esmeralda = pinheiro('pinheiro-de-cima-esmeralda', 'Pinheiro esmeralda visto de cima', 3, { cores: ESMERALDA, saias: SAIAS, desvio: [24, 36], desigual: 0.14, torta: 0.07, salto: 8 })
+export const esmeralda = pinheiro('pinheiro-de-cima-esmeralda', 'Pinheiro esmeralda visto de cima', 3, { cores: ESMERALDA, saias: SAIAS, desvio: [24, 36], desigual: 0.14, torta: 0.07, salto: 11 })
 export const fino = pinheiro('pinheiro-de-cima-fino', 'Pinheiro fino visto de cima', 2.2, { cores: GARRAFA, saias: SAIAS_CURTAS, desvio: [20, 27], desigual: 0.16, torta: 0.05 })
 export const largo = pinheiro('pinheiro-de-cima-largo', 'Pinheiro velho visto de cima', 3.5, { cores: ESMERALDA_ESCURA, saias: SAIAS_LARGAS, desvio: [26, 42], desigual: 0.26, torta: 0.1 })
 
