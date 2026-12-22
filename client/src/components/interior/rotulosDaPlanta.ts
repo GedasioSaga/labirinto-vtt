@@ -142,6 +142,7 @@ export function textoDaPlantaDeAntes(tipo: TipoDeCasa, usos: readonly UsoDoComod
   return `Pronto: ${NOME_DO_TIPO[tipo]}${lista.length === 0 ? '' : ` (${lista})`}`
 }
 
+export const ACABAMENTO_NO_PROXIMO = 'O mapa já mudou depois da planta: a escolha vale na próxima planta ou em "Outros móveis".'
 export const OUTROS_MOVEIS_POSTOS = 'Outros móveis postos; as paredes ficaram.'
 
 const paredes = (n: number): string => (n === 1 ? '1 parede' : `${n} paredes`)

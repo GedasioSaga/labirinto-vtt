@@ -1,11 +1,13 @@
 import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react'
 import type { CitadoQueFicou } from '../../regras/interior/citados'
+import type { AjustesDoAcabamento } from '../../regras/interior/meusArranjos'
 import type { PlantaGerada, RecusaDaPlanta } from '../../regras/interior/planta/gerador'
 import type { TipoDeCasa } from '../../regras/interior/planta/programa'
 import { useMapStore } from '../../stores/mapStore'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
 import { listasDeFora } from './apoioDaEscolha'
 import { AvisoDosCitados } from './AvisoDosCitados'
+import { CoisasEmCimaDosMoveis } from './CoisasEmCimaDosMoveis'
 import type { DesenhoDaMiniatura, PlantaDaSala, TracadoDaPlanta } from './desenhoDaMiniatura'
 import { escolhaLembrada, lembrarEscolha } from './escolhaLembrada'
 import { LegendaDaMiniatura, MiniaturaDoArranjo } from './MiniaturaDoArranjo'
@@ -58,7 +60,8 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
   const [tipo] = useState<TipoDeCasa>(TIPOS_DA_TELA[0])
   const [vez, setVez] = useState(PRIMEIRA_VEZ)
   const escolha = useMemo<EscolhaDaPlanta>(() => ({ tipo, epoca, padrao }), [tipo, epoca, padrao])
-  const tela = usePlantasDaCasa(salaId, escolha, vez)
+  const [acabamento, setAcabamento] = useState<AjustesDoAcabamento>(() => escolhaLembrada().ajustes.acabamento)
+  const tela = usePlantasDaCasa(salaId, escolha, vez, acabamento)
   const [postas, setPostas] = useState<readonly PlantaPosta[]>([])
   const [nota, setNota] = useState<string | null>(null)
   const [ficaram, setFicaram] = useState<readonly CitadoQueFicou[]>([])
@@ -98,7 +101,7 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
     if (conjunto === null || planta === undefined || indice === marcada) return
     const chave = novaChaveDaPlanta(salaId)
     const antesTinhaPlanta = casaTemPlanta(useMapStore.getState().map, salaId)
-    const resultado = useMapStore.getState().porPlanta({ salaId, planta, epoca: conjunto.escolha.epoca, padrao: conjunto.escolha.padrao, fora: listasDeFora() }, chave)
+    const resultado = useMapStore.getState().porPlanta({ salaId, planta, epoca: conjunto.escolha.epoca, padrao: conjunto.escolha.padrao, fora: listasDeFora(), ajustes: acabamento }, chave)
     // `null`: a camada Paredes, Portas ou Objetos recusou (a store já mostrou o aviso com o botão que libera).
     if (resultado === null) return setNota(P.CAMADA_RECUSOU)
     if (resultado.recusa !== undefined) return setNota(P.RECUSA_DA_STORE[resultado.recusa])
@@ -107,16 +110,28 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
     setNota(null)
   }
 
-  const outrosMoveis = () => {
-    if (topo === undefined || !topoNoMapa) return
-    const vezDosMoveis = topo.vezDosMoveis + 1
-    const pedido = { salaId, planta: topo.planta, epoca: topo.escolha.epoca, padrao: topo.escolha.padrao, fora: listasDeFora(), vez: vezDosMoveis }
-    const resultado = useMapStore.getState().outrosMoveis(pedido, topo.chave)
+  /** Os móveis da planta posta, na vez e com as coisas em cima pedidas; as paredes ficam. Emenda no passo dela do Ctrl+Z. */
+  const refazerMoveis = (posta: PlantaPosta, vezDosMoveis: number, ajustes: AjustesDoAcabamento, aviso: string | null) => {
+    const pedido = { salaId, planta: posta.planta, epoca: posta.escolha.epoca, padrao: posta.escolha.padrao, fora: listasDeFora(), vez: vezDosMoveis, ajustes }
+    const resultado = useMapStore.getState().outrosMoveis(pedido, posta.chave)
     if (resultado === null) return setNota(P.CAMADA_DOS_MOVEIS_RECUSOU)
     if (resultado.recusa !== undefined) return setNota(P.RECUSA_DA_STORE[resultado.recusa])
     setPostas((antes) => antes.map((p, i) => (i === antes.length - 1 ? { ...p, vezDosMoveis } : p)))
     if (resultado.ficaram.length > 0) setFicaram(resultado.ficaram)
-    setNota(P.OUTROS_MOVEIS_POSTOS)
+    setNota(aviso)
+  }
+
+  const outrosMoveis = () => {
+    if (topo !== undefined && topoNoMapa) refazerMoveis(topo, topo.vezDosMoveis + 1, acabamento, P.OUTROS_MOVEIS_POSTOS)
+  }
+
+  const mudarAcabamento = (novo: AjustesDoAcabamento) => {
+    setAcabamento(novo)
+    lembrarEscolha({ ajustes: { ...escolhaLembrada().ajustes, acabamento: novo } })
+    if (topo === undefined || !topoNoMapa) return
+    // Refazer os móveis apagaria o que o mestre mexeu depois da planta: aí a escolha só vale no próximo clique dele.
+    if (podeVoltar) refazerMoveis(topo, topo.vezDosMoveis, novo, null)
+    else setNota(P.ACABAMENTO_NO_PROXIMO)
   }
 
   const voltar = () => {
@@ -193,6 +208,7 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
           {P.DICA_DO_TIPO}
         </p>
       </div>
+      <CoisasEmCimaDosMoveis acabamento={acabamento} onMudar={mudarAcabamento} />
 
       {motivo !== null ? (
         <p className="lb-planta__motivo">{P.MOTIVO_DO_BOTAO[motivo]}</p>

@@ -3,6 +3,7 @@
  * dos citados. Arquivo próprio, fora do `labels.ts`.
  */
 import { ROTULO_MOBILIA } from '../../lib/mobilia'
+import type { NadaEmCima } from '../../regras/interior/acabamento/nadaEmCima'
 import type { FaltaDoArranjo, QuantidadeDoInterior } from '../../regras/interior/arranjo'
 import type { Citacao, CitadoQueFicou } from '../../regras/interior/citados'
 import type { ModeloDeInterior } from '../../regras/interior/modelos'
@@ -62,6 +63,11 @@ export const DICA_DOS_ENFEITES = 'Tapete, quadro e vaso.'
 export const COISAS_EM_CIMA = 'Coisas em cima dos móveis'
 export const DICA_DAS_COISAS_EM_CIMA = 'Prato, livro, vela ou ferramenta na mesa, na estante, na bancada e no balcão, conforme o cômodo.'
 export const QUANTAS_EM_CIMA = 'Até quantas em cada móvel'
+/** Por que a chave e a régua não mudam nada na sala posta agora. */
+export const NADA_EM_CIMA: Readonly<Record<NadaEmCima, string>> = {
+  jaVem: 'Nesta sala a chave e a régua não mudam nada: os móveis daqui já vêm com coisas no próprio desenho.',
+  semMovel: 'Nesta sala a chave e a régua não mudam nada: não há mesa, estante, bancada nem balcão.',
+}
 export const DICA_DA_QUANTIDADE = 'Quanto o modelo tenta pôr na sala.'
 export const TETO = 'Limite de peças'
 // "Normal" e não "Média": a Riqueza logo acima já tem "Médio" (a regra chama de `media`).

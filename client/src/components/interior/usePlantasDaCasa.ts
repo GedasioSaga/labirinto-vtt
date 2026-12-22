@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { objetosDoComodo } from '../../regras/interior/citados'
+import type { AjustesDoAcabamento } from '../../regras/interior/meusArranjos'
 import type { PlantaGerada, RecusaDaPlanta } from '../../regras/interior/planta/gerador'
 import { useMapStore } from '../../stores/mapStore'
 import { listasDeFora } from './apoioDaEscolha'
@@ -101,7 +102,7 @@ interface MoveisDoConjunto {
 
 const SEM_MOVEIS: ReadonlyMap<number, DesenhoDaMiniatura> = new Map()
 
-export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: number): PlantasNaTela {
+export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: number, acabamento: AjustesDoAcabamento): PlantasNaTela {
   const props = useMapStore((s) => s.map.props)
   const regions = useMapStore((s) => s.map.regions)
   const walls = useMapStore((s) => s.map.walls)
@@ -152,7 +153,7 @@ export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: 
       alca = null
       const item = fila.shift()
       if (!viva || item === undefined) return
-      const desenho = desenhoDaPlanta(base, grade, item.planta, { epoca: conjunto.escolha.epoca, padrao: conjunto.escolha.padrao })
+      const desenho = desenhoDaPlanta(base, grade, item.planta, { epoca: conjunto.escolha.epoca, padrao: conjunto.escolha.padrao, ajustes: acabamento })
       setMoveis((antes) => ({ chave: conjunto.chave, porIndice: new Map(antes.chave === conjunto.chave ? antes.porIndice : SEM_MOVEIS).set(item.indice, desenho) }))
       if (fila.length > 0) alca = quandoOcioso(passo)
     }
@@ -161,8 +162,9 @@ export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: 
       viva = false
       if (alca !== null) cancelar(alca)
     }
-    // A casa entra pela assinatura e pelos móveis que ficam nela: pôr a planta não refaz as miniaturas.
-  }, [conjunto, chaveDaCasa, daCasa])
+    // A casa entra pela assinatura e pelos móveis que ficam nela: pôr a planta não refaz as miniaturas. As coisas em cima
+    // dos móveis refazem só os móveis: a planta (o worker) é a mesma.
+  }, [conjunto, chaveDaCasa, daCasa, acabamento])
 
   // O conjunto de outra casa não aparece (os índices das casas não valem nela).
   const aVista = conjunto !== null && conjunto.chaveDaCasa === chaveDaCasa ? conjunto : null

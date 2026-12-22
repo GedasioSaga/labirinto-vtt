@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react'
+import { nadaEmCima } from '../../regras/interior/acabamento/nadaEmCima'
 import { comodosDaCasa, comodosDosPisos, type ModoDoInterior, type PedidoDoInterior } from '../../regras/interior/aplicar'
 import { objetosDoComodo, type CitadoQueFicou } from '../../regras/interior/citados'
 import { modeloDeInterior, nomeDoModelo, type ModeloDeInterior } from '../../regras/interior/modelos'
@@ -94,6 +95,12 @@ export function EscolhaDoInterior({ salaId, onFechar }: Props) {
   // O Desfazer volta a sala de antes enquanto o passo desta escolha for o último do Ctrl+Z; outra edição do mestre por
   // cima apaga o botão (desfaria ela, não a escolha).
   const podeDesfazer = useMapStore((s) => aplicado !== null && passoDosMoveisNoTopo(s.past, s.map, aplicado.postos))
+  // A chave e a régua das coisas em cima não mudam nada nesta sala? A tela diz por quê, ao lado delas.
+  const semNadaEmCima = useMapStore((s) => {
+    if (aplicado === null) return null
+    const postos = new Set(aplicado.postos)
+    return nadaEmCima(s.map.props.filter((p) => postos.has(p.id)))
+  })
   const idDaEpoca = useId()
   const idDoPadrao = useId()
   const idDoModo = useId()
@@ -393,7 +400,7 @@ export function EscolhaDoInterior({ salaId, onFechar }: Props) {
       <p id={idDaDicaDasAcoes} className="lb-field__hint">
         {R.DICA_DAS_ACOES}
       </p>
-      <AjustesDoArranjo ajustes={ajustes} onMudar={mudarAjustes} />
+      <AjustesDoArranjo ajustes={ajustes} avisoDeCima={semNadaEmCima === null ? null : R.NADA_EM_CIMA[semNadaEmCima]} onMudar={mudarAjustes} />
       {casa.length > 1 && (
         <MobiliarVarios salaId={salaId} comodos={casa} titulo={R.MOBILIAR_A_CASA} dica={R.dicaDaCasa(casa.length)} epoca={epoca} opcoes={opcoes} modo={modo} grade={grade} />
       )}

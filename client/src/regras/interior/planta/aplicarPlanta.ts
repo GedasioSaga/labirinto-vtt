@@ -4,6 +4,7 @@ import { acabarNoMundo } from '../acabamento/indice'
 import { movelDaPeca } from '../aplicar'
 import type { Arranjo } from '../arranjo'
 import type { GradeDaSala, MapaDaGrade } from '../gradeDaSala'
+import type { AjustesDoAcabamento } from '../meusArranjos'
 import { modeloDeInterior } from '../modelos'
 import type { PlantaGerada } from './gerador'
 import { mobiliarOComodo } from './mobiliaDoComodo'
@@ -24,6 +25,8 @@ export interface PedidoDeAplicar {
   readonly padrao: PadraoDaZona
   /** O estilo das paredes da planta (ausente = o da casa). */
   readonly estilo?: EstiloDaParede
+  /** As coisas em cima dos móveis (item 15): a chave e a régua da tela. Ausente = o de fábrica. */
+  readonly ajustes?: AjustesDoAcabamento
 }
 
 export interface ComodoMobiliado {
@@ -68,7 +71,7 @@ export function aplicarPlanta(mapa: MapaDaGrade, grade: GradeDaSala, planta: Pla
     // jantar e do escritório, o assento sem acesso fora): `mobiliaDoComodo.ts`.
     const arranjo = mobiliarOComodo(recorte, modelo, c.comodo, { epoca: pedido.epoca, padrao: pedido.padrao, semente: sementeDoComodo(planta.semente, k) })
     const ids: string[] = []
-    const acabadas = acabarNoMundo(recorte, arranjo.pecas, { modeloId: modelo.id, epoca: pedido.epoca, padrao: pedido.padrao, semente: sementeDoComodo(planta.semente, k), fixos: [] })
+    const acabadas = acabarNoMundo(recorte, arranjo.pecas, { modeloId: modelo.id, epoca: pedido.epoca, padrao: pedido.padrao, semente: sementeDoComodo(planta.semente, k), fixos: [], ajustes: pedido.ajustes })
     for (const peca of acabadas) {
       const movel: Prop = { ...movelDaPeca(peca, mapa.grid, novoId(), grade.piso), planta: { casa: grade.salaId } }
       moveis.push(movel)

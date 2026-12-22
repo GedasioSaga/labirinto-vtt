@@ -3,7 +3,7 @@ import type { Prop, Token } from '../../types/map'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { criarMovel } from '../../lib/doMobilia/catalogo'
 import { filterMapForPlayer } from '../../lib/fogFilter'
-import { comOsDeCima, giradoComOsDeCima } from './oQueEstaEmCima'
+import { comOsDeCima, emCimaDeEscondido, giradoComOsDeCima, levarOsDeCima, noTamanhoComOsDeCima, selecaoComOsDeCima } from './oQueEstaEmCima'
 
 /*
  * O QUE ESTÁ EM CIMA (22/12/2026, item 15): mover, girar e apagar a mesa leva o que é dela e nada da mesa ao lado; e a
@@ -37,6 +37,14 @@ describe('o que está em cima do móvel (item 15)', () => {
     for (const graus of [30, 60, 90]) aoVivo = giradoComOsDeCima(aoVivo, 'mesa-a', graus, antes)
     expect(aoVivo.filter((p, i) => p !== antes[i]).map((p) => p.id).sort()).toEqual(['mesa-a', 'prato-a', 'vaso-a'])
     expect(giradoComOsDeCima(aoVivo, 'mesa-a', undefined, antes)).toEqual(antes)
+    // Copiar, alinhar e mudar o tamanho: o que é dela vai junto, e na mesa encolhida nada passa da beira.
+    expect(selecaoComOsDeCima({ props: [...CENA] }, [{ kind: 'prop', id: 'mesa-a' }]).map((i) => i.id).sort()).toEqual(['mesa-a', 'prato-a', 'vaso-a'])
+    const andou = CENA.map((p) => (p.id === 'mesa-a' ? { ...p, y: p.y + G } : p))
+    const alinhada = levarOsDeCima({ props: [...CENA] }, { props: andou }, ['mesa-a']).props
+    expect(alinhada.filter((p, i) => p.y !== CENA[i].y).map((p) => [p.id, p.y / G]).sort()).toEqual([['mesa-a', 6], ['prato-a', 6], ['vaso-a', 6]])
+    const encolheu = CENA.map((p) => (p.id === 'mesa-a' ? { ...p, width: G } : p))
+    const encolhida = noTamanhoComOsDeCima(encolheu, 'mesa-a', [...CENA]).filter((p) => p.id === 'vaso-a' || p.id === 'prato-a')
+    for (const p of encolhida) expect(Math.abs(p.x - 5 * G) + p.width / 2).toBeLessThan(Math.max(G, p.width) / 2 + 0.01)
   })
 
   it('a mesa escondida ou secreta não deixa no recorte da jogadora o que está em cima dela', () => {
@@ -50,5 +58,10 @@ describe('o que está em cima do móvel (item 15)', () => {
       expect(ids).toEqual(expect.arrayContaining(['mesa-b', 'vaso-b', 'vaso-no-chao']))
       for (const some of ['mesa-a', 'vaso-a', 'prato-a']) expect(ids).not.toContain(some)
     }
+    // Mostrada de novo: o interruptor grava `secret: false`, e o que está em cima volta com ela.
+    for (const resto of [{ hidden: false }, { secret: false }] as const) expect(chegam(resto)).toEqual(chegam({}))
+    // O móvel que o recorte não entrega por outro motivo (a camada dela) também leva o que está em cima.
+    const pelaCamada = CENA.filter((p) => emCimaDeEscondido(p, CENA, (m) => m.id === 'mesa-a')).map((p) => p.id)
+    expect(pelaCamada.sort()).toEqual(['prato-a', 'vaso-a'])
   })
 })

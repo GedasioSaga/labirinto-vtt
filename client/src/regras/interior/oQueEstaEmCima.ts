@@ -7,6 +7,7 @@
 import { ehMovelDoChao, ficaEmCima } from '../../lib/doMobilia/catalogo'
 import { canInteract } from '../../lib/itemTransform'
 import { ehConstrucao } from '../../lib/mobilia/construcoes'
+import type { SelectionItem } from '../../lib/selectionModel'
 import type { MapData, Prop } from '../../types/map'
 
 const pisoDe = (p: Pick<Prop, 'piso'>): number => p.piso ?? 0
@@ -47,13 +48,80 @@ export function emCimaDosEscolhidos(map: Pick<MapData, 'props'>, escolhidos: rea
   return comOsDeCima(map, andam).filter((id) => !ids.has(id))
 }
 
+/** A seleção com o que está em cima dos objetos dela, no fim: copiar, duplicar e recortar a mesa levam o que é dela. */
+export function selecaoComOsDeCima(map: Pick<MapData, 'props'>, selecao: readonly SelectionItem[]): readonly SelectionItem[] {
+  const ids = selecao.flatMap((item) => (item.kind === 'prop' ? [item.id] : []))
+  const juntos = comOsDeCima(map, ids).slice(ids.length)
+  return juntos.length === 0 ? selecao : [...selecao, ...juntos.map((id): SelectionItem => ({ kind: 'prop', id }))]
+}
+
 /**
- * A peça está em cima de um móvel escondido ou secreto? O recorte a tira junto: sozinha no ar, ela denunciaria a mesa. Na
- * dúvida (o centro cai num à vista e num escondido), esconde.
+ * Depois de um passo que moveu objetos cada um para um lado (alinhar, distribuir): o que estava em cima de cada um anda o
+ * mesmo tanto que ele. O que o mestre escolheu junto já andou por conta própria e fica como está.
  */
-export function emCimaDeEscondido(peca: Prop, props: readonly Prop[]): boolean {
+export function levarOsDeCima<M extends Pick<MapData, 'props'>>(antes: M, depois: M, escolhidos: readonly string[]): M {
+  const ids = new Set(escolhidos)
+  const lugar = new Map(depois.props.map((p) => [p.id, p]))
+  const passos = new Map<string, { readonly dx: number; readonly dy: number }>()
+  for (const movel of antes.props) {
+    const agora = ids.has(movel.id) ? lugar.get(movel.id) : undefined
+    if (agora === undefined || (agora.x === movel.x && agora.y === movel.y)) continue
+    for (const id of comOsDeCima(antes, [movel.id])) if (!ids.has(id)) passos.set(id, { dx: agora.x - movel.x, dy: agora.y - movel.y })
+  }
+  if (passos.size === 0) return depois
+  return {
+    ...depois,
+    props: depois.props.map((p) => {
+      const passo = passos.get(p.id)
+      return passo === undefined ? p : { ...p, x: p.x + passo.dx, y: p.y + passo.dy }
+    }),
+  }
+}
+
+/** Metade do que a peça ocupa em cada eixo do móvel, com o giro dela em relação a ele. */
+function meiosNoEixo(peca: Prop, movel: Prop): { readonly x: number; readonly y: number } {
+  const a = (((peca.rotation ?? 0) - (movel.rotation ?? 0)) * Math.PI) / 180
+  const cos = Math.abs(Math.cos(a))
+  const sen = Math.abs(Math.sin(a))
+  return { x: (peca.width * cos + peca.height * sen) / 2, y: (peca.width * sen + peca.height * cos) / 2 }
+}
+
+/**
+ * Os objetos com o móvel já no tamanho novo e o que estava em cima dele espalhado na mesma proporção, sem passar da beira:
+ * encolher a mesa não deixa o prato pendurado para fora. A coisa não muda de tamanho; a que ficou maior que o móvel vai
+ * para o meio. `deAntes`: os objetos do começo do gesto, como em `giradoComOsDeCima`.
+ */
+export function noTamanhoComOsDeCima(props: Prop[], id: string, deAntes: Prop[]): Prop[] {
+  const antes = deAntes.find((p) => p.id === id)
+  const agora = props.find((p) => p.id === id)
+  if (antes === undefined || agora === undefined) return props
+  const ids = new Set(comOsDeCima({ props: deAntes }, [id]).slice(1))
+  if (ids.size === 0) return props
+  const juntos = new Map(deAntes.filter((p) => ids.has(p.id)).map((p) => [p.id, p]))
+  const a = ((antes.rotation ?? 0) * Math.PI) / 180
+  const noEixo = (v: number, meia: number): number => (meia <= 0 ? 0 : Math.min(meia, Math.max(-meia, v)))
+  return props.map((p) => {
+    const de = juntos.get(p.id)
+    if (de === undefined) return p
+    const dx = de.x - antes.x
+    const dy = de.y - antes.y
+    const meios = meiosNoEixo(de, antes)
+    const u = noEixo(((dx * Math.cos(a) + dy * Math.sin(a)) * agora.width) / antes.width, agora.width / 2 - meios.x)
+    const v = noEixo(((-dx * Math.sin(a) + dy * Math.cos(a)) * agora.height) / antes.height, agora.height / 2 - meios.y)
+    return { ...p, x: agora.x + u * Math.cos(a) - v * Math.sin(a), y: agora.y + u * Math.sin(a) + v * Math.cos(a) }
+  })
+}
+
+/**
+ * A peça está em cima de um móvel que a jogadora não recebe? O recorte a tira junto (e a luz dela): sozinha no ar, ela
+ * denunciaria a mesa. Na dúvida (o centro cai num à vista e num escondido), esconde.
+ *
+ * O móvel escondido ou secreto conta sempre; o mostrado de novo guarda `secret: false` e não conta. `ficaDeFora` diz do que
+ * o recorte tira por outro motivo: a camada que os jogadores não veem, a sala secreta, o teto fechado, a zona oculta.
+ */
+export function emCimaDeEscondido(peca: Prop, props: readonly Prop[], ficaDeFora: (movel: Prop) => boolean = () => false): boolean {
   if (!ficaEmCima(peca)) return false
-  return props.some((m) => (m.hidden === true || m.secret !== undefined) && m.id !== peca.id && pisoDe(m) === pisoDe(peca) && segura(m) && centroNaPegada(peca, m))
+  return props.some((m) => m.id !== peca.id && pisoDe(m) === pisoDe(peca) && segura(m) && centroNaPegada(peca, m) && (m.hidden === true || m.secret === true || ficaDeFora(m)))
 }
 
 /**

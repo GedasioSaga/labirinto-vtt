@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { MapData, Prop } from '../../../types/map'
 import { createEmptyMap } from '../../../lib/mapFactory'
-import { ficaEmCima } from '../../../lib/doMobilia/catalogo'
+import { ehMovelDoChao, ficaEmCima } from '../../../lib/doMobilia/catalogo'
 import { posicaoValida, type RetanguloGirado } from '../../posicaoValida'
 import { mobiliarSala } from '../aplicar'
 import { MODELOS_DE_INTERIOR } from '../modelos'
+import { aplicarPlanta } from '../planta/aplicarPlanta'
+import { casaPlanejada } from '../planta/casaPlanejada.fixture'
 import { ACABAMENTO_PADRAO } from '../meusArranjos'
 import { GRADE_DE_PROVA, retangulo, salaDeProva } from '../salasDeProva.fixture'
-import { dentroDoTampo, ehMovelDeApoio, naPegada, tampoNoMundo } from './superficies'
+import { dentroDoTampo, ehMovelDeApoio, naPegada, tampoDe, tampoNoMundo } from './superficies'
 
 /*
  * ACEITE DO ITEM 15 (22/12/2026): "Mesa, estante, bancada e balcão saem com coisas em cima nos 15 modelos, sem nada
@@ -21,6 +23,8 @@ const MEDIA: Readonly<Record<string, readonly [number, number]>> = {
   delegacia: [7, 6], cela: [4, 3], templo: [8, 10], deposito: [6, 5], estabulo: [8, 6], paiol: [6, 6], quintal: [8, 6],
 }
 const QUANTIDADES = ['pouca', 'media', 'cheia'] as const
+/** Pendem do teto ou da parede: o móvel só com uma destas está vazio, e a lista do teste não vem da regra testada. */
+const PENDEM = new Set<string | undefined>(['varaDePendurar', 'aroDeCaca', 'suporteDeFunis', 'espetoDaLareira', 'espelhoRedondo', 'espelhoRetangular'])
 
 const pegada = (p: Prop): RetanguloGirado => ({ x: p.x, y: p.y, largura: p.width, altura: p.height, giro: p.rotation ?? 0 })
 
@@ -42,6 +46,7 @@ describe('coisas em cima dos móveis (item 15)', () => {
     const demais: string[] = []
     const paraFora: string[] = []
     const encostam: string[] = []
+    const noChao: string[] = []
     for (const modelo of MODELOS_DE_INTERIOR) {
       for (const escala of [0.8, 1, 1.4]) {
         let comApoio = 0
@@ -51,7 +56,13 @@ describe('coisas em cima dos móveis (item 15)', () => {
           const onde = `${modelo.id} ${escala} semente ${s}`
           // A sala entupida de feno não tem onde pôr mesa: vale a caixa com algo em cima.
           if (props.some((p) => p.mobilia !== undefined && ehMovelDeApoio(p.mobilia)) || props.some((p) => p.emCima === true)) comApoio += 1
-          const deCima = props.filter(ficaEmCima)
+          const deCima = props.filter((p) => ficaEmCima(p) && !PENDEM.has(p.mobilia))
+          const moveis = props.flatMap((p) => (p.mobilia === undefined || ficaEmCima(p) || ehMovelDoChao(p.mobilia) ? [] : [{ tipo: p.mobilia, ...pegada(p) }]))
+          // Coisa de mesa fora de uma mesa: só a vela, no chão e sem encostar em móvel nenhum.
+          for (const c of deCima) {
+            if (moveis.some((m) => (ehMovelDeApoio(m.tipo) || tampoDe(m) !== undefined) && naPegada(m, c))) continue
+            if (c.mobilia !== 'velaNoPires' || !posicaoValida(pegada(c), { paredes: [], portas: [], lado: GRADE_DE_PROVA, outras: moveis }).ok) noChao.push(`${onde}: ${c.mobilia}`)
+          }
           for (const p of props) {
             if (p.mobilia === undefined || ficaEmCima(p)) continue
             const movel = { tipo: p.mobilia, ...pegada(p) }
@@ -73,8 +84,24 @@ describe('coisas em cima dos móveis (item 15)', () => {
     }
     expect(paraFora.slice(0, 20)).toEqual([])
     expect(encostam.slice(0, 20)).toEqual([])
+    expect(noChao.slice(0, 20)).toEqual([])
     expect(demais.slice(0, 20)).toEqual([])
     expect(vazios.slice(0, 20)).toEqual([])
     expect(salasSemApoio.slice(0, 20)).toEqual([])
   }, 60_000)
+
+  it('a casa dividida em cômodos segue a chave e a régua da tela', () => {
+    const casa = casaPlanejada('18x12', 18, 12, { aresta: 2, casa: 9 }, 'medieval', 'medio', 1)
+    if (casa === null) throw new Error('a casa de prova ficou sem planta')
+    const porMovel = (emCima: boolean, emCimaQuantos: number): number[] => {
+      let n = 0
+      const pedido = { epoca: 'medieval', padrao: 'medio', ajustes: { ...ACABAMENTO_PADRAO, emCima, emCimaQuantos } } as const
+      const moveis = aplicarPlanta(casa.mapa, casa.grade, casa.planta, pedido, () => `p${(n += 1)}`)?.moveis ?? []
+      const deCima = moveis.filter((p) => ficaEmCima(p) && !PENDEM.has(p.mobilia))
+      return moveis.flatMap((m) => (m.mobilia !== undefined && !ficaEmCima(m) && ehMovelDeApoio(m.mobilia) ? [deCima.filter((c) => naPegada(pegada(m), c)).length] : []))
+    }
+    expect(Math.max(...porMovel(false, 3))).toBe(0)
+    expect(Math.max(...porMovel(true, 1))).toBe(1)
+    expect(Math.max(...porMovel(true, 6))).toBeGreaterThan(3)
+  })
 })

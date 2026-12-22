@@ -1,11 +1,11 @@
-import { ehMovelDeCimaDaMesa } from '../../../lib/doMobilia/catalogo'
 import { usoDoObjeto } from '../../../lib/mobilia/usoDoObjeto'
-import type { RegionPoint, TipoMobilia } from '../../../types/map'
+import type { RegionPoint } from '../../../types/map'
 import type { Epoca } from '../../../types/mapa/epoca'
 import { posicaoValida, type RetanguloGirado } from '../../posicaoValida'
 import type { QuantidadeDoInterior } from '../arranjo'
 import type { PecaPosta } from '../colocacao'
 import { ACENDEM, miudezaDaEpoca, temaDoModelo, UMA_POR_SALA, type NomeDaMiudeza, type PecaDaMiudeza, type TemaDaSala } from './miudos'
+import { pende, pousaNoTampo } from './penduradas'
 import { dentroDoTampo, doMundoAoTampo, doTampoAoMundo, ehMovelDeApoio, naPegada, tampoNoMundo, type TampoNoMundo } from './superficies'
 
 /*
@@ -51,9 +51,6 @@ const FILAS: Readonly<Record<number, readonly (readonly number[])[]>> = {
   6: [[-0.95, -0.6, -0.2, 0.18, 0.58, 0.95]],
 }
 
-/** As de cima que estão POSTAS num móvel. As outras do catálogo ficam na parede ou penduradas (o espelho, a vara). */
-const SAO_DA_MESA: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['pratos', 'pratoDeCarne', 'maquinaDeEscrever', 'centroDeMesa', 'velaNoPires', 'canecasEJarro', 'radioComRetratos', 'balancaDeMostrador', 'fatiador'])
-
 export interface PedidoDeCima {
   readonly modeloId: string
   readonly epoca: Epoca
@@ -70,7 +67,7 @@ interface Apoio {
   readonly movel: PecaPosta
   readonly tampo: TampoNoMundo
   readonly emCima: RetanguloGirado[]
-  /** O que já estava ali e não conta na soma: o que o desenho do móvel traz e os objetos do mestre. */
+  /** O que já estava ali e não conta na soma: o que o desenho do móvel traz, o que pende sobre ele e os objetos do mestre. */
   readonly estorvam: readonly RetanguloGirado[]
   readonly nomes: Set<NomeDaMiudeza>
 }
@@ -94,7 +91,7 @@ const giroLimpo = (graus: number): number => ((graus % 360) + 360) % 360
 /** Tira o que a arrumação pôs sobre os móveis: o liga e desliga vale para tudo o que fica em cima deles. */
 export function semCoisasEmCima(pecas: readonly PecaPosta[]): PecaPosta[] {
   const apoios = pecas.filter((q) => ehMovelDeApoio(q.tipo))
-  return pecas.filter((q) => !SAO_DA_MESA.has(q.tipo) || !apoios.some((m) => naPegada(m, q)))
+  return pecas.filter((q) => !pousaNoTampo(q) || !apoios.some((m) => naPegada(m, q)))
 }
 
 /** O que a arrumação já pôs num móvel e passa do "até quantas" sai, da última para a primeira. */
@@ -102,7 +99,7 @@ export function apararOExcesso(pecas: readonly PecaPosta[], quantos: number): Pe
   const saem = new Set<PecaPosta>()
   for (const m of pecas) {
     if (!ehMovelDeApoio(m.tipo)) continue
-    for (const q of pecas.filter((x) => SAO_DA_MESA.has(x.tipo) && naPegada(m, x)).slice(quantos)) saem.add(q)
+    for (const q of pecas.filter((x) => pousaNoTampo(x) && naPegada(m, x)).slice(quantos)) saem.add(q)
   }
   return pecas.filter((q) => !saem.has(q))
 }
@@ -116,7 +113,7 @@ export function semNadaNoMeioDaMesinha(pecas: readonly PecaPosta[], lado: number
   for (const movel of pecas) {
     const tampo = tampoNoMundo(movel)
     if (tampo === null || tampo.jeito !== 'mesa' || Math.max(tampo.meioLargura, tampo.meiaAltura) * 2 > LADO_DA_MESINHA * lado) continue
-    const nele = pecas.filter((q) => SAO_DA_MESA.has(q.tipo) && naPegada(movel, q))
+    const nele = pecas.filter((q) => pousaNoTampo(q) && naPegada(movel, q))
     if (nele.length === 1 && lugaresDaMesa({ movel, tampo }, pecas, lado).length >= 2) saem.add(nele[0])
   }
   return pecas.filter((q) => !saem.has(q))
@@ -317,11 +314,12 @@ function emFila(a: Apoio, faltam: number, lista: readonly NomeDaMiudeza[], memor
 /** As coisas de cima dos móveis já postos: só as novas, na ordem dos móveis. */
 export function coisasEmCima(pecas: readonly PecaPosta[], o: PedidoDeCima, lado: number): PecaPosta[] {
   const tema = temaDoModelo(o.modeloId)
-  const deCima = pecas.filter((q) => ehMovelDeCimaDaMesa(q.tipo) || q.emCima === true)
+  const deCima = pecas.filter(pousaNoTampo)
+  const penduradas = pecas.filter(pende)
   const apoios: Apoio[] = []
   for (const movel of pecas) {
     const tampo = tampoNoMundo(movel)
-    if (tampo !== null) apoios.push({ movel, tampo, emCima: deCima.filter((q) => naPegada(movel, q)), estorvam: [...tampo.jaTem, ...o.fixos], nomes: jaNoMovel(deCima.filter((q) => naPegada(movel, q))) })
+    if (tampo !== null) apoios.push({ movel, tampo, emCima: deCima.filter((q) => naPegada(movel, q)), estorvam: [...tampo.jaTem, ...penduradas, ...o.fixos], nomes: jaNoMovel(deCima.filter((q) => naPegada(movel, q))) })
   }
   const altos = apoios.filter((a) => a.tampo.jeito !== 'baixo')
   const acesas = deCima.filter((q) => q.tipo === 'velaNoPires').length
