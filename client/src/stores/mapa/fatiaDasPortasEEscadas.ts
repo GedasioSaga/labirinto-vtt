@@ -10,7 +10,7 @@ import { comTemaDoAndar, comTemaDoAndarEmTodos } from '../../lib/temasDoAmbiente
 import { selectionOfItem } from '../../lib/selectionModel'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
-import { DOOR_LENGTH_BY_KIND } from './textos'
+import { DOOR_LENGTH_BY_KIND, ESCADA_SEM_DESTINO_TEXT } from './textos'
 import { SEM_ESCOLHA } from './selecao'
 
 export function criarFatiaDasPortasEEscadas(ctx: ContextoDaStore) {
@@ -117,6 +117,8 @@ export function criarFatiaDasPortasEEscadas(ctx: ContextoDaStore) {
       // A parede que o cômodo levado ganha no lugar da parede da casa nasce no piso para onde ele foi.
       withHistory((current) => comSelecaoNoPiso(current, selection, piso), undefined, piso)
       set({ pisoAtivo: piso, pendingParentRoomId: null })
+      const ligadas = new Set(map.stairs.filter((s) => s.levaAoPiso !== undefined).map((s) => s.id))
+      if (get().map.stairs.some((s) => s.levaAoPiso === undefined && ligadas.has(s.id))) useToastStore.getState().push('info', ESCADA_SEM_DESTINO_TEXT)
     },
     definirAlturaDoPiso: (piso, altura) => {
       if (!ehPiso(piso)) return

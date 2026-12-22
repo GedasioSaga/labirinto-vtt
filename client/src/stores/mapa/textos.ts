@@ -10,6 +10,9 @@ export const GROUP_UNDONE_TEXT = 'Grupo desfeito'
 /** O aviso de tirar a porta sozinha (`removeSelected`), o mesmo para o teclado e o botão "Tirar porta". */
 export const PORTA_TIRADA_TEXT = 'Porta tirada; a parede ficou inteira — Ctrl+Z desfaz'
 
+/** "Levar ao piso" pôs a escada no piso aonde ela levava: ela vai sem destino (`comSelecaoNoPiso`). */
+export const ESCADA_SEM_DESTINO_TEXT = 'A escada já levava a este piso e ficou sem destino. Ligue de novo em "Leva ao piso"'
+
 export const UNGROUP_NOTHING_TEXT = 'Nada do que está selecionado faz parte de um grupo'
 
 /**

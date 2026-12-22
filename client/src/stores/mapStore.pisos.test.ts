@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
+import { selectionOfItem } from '../lib/selectionModel'
 import type { MapData, Stair, Token, Wall } from '../types/map'
+import { ESCADA_SEM_DESTINO_TEXT } from './mapa/textos'
 import { useMapStore } from './mapStore'
+import { useToastStore } from './toastStore'
 
 /**
  * PISOS NA MESMA CENA no editor do mestre: pôr a ficha e a escada em outro
@@ -50,5 +53,27 @@ describe('mapStore — pisos na mesma cena', () => {
     useMapStore.getState().setStairPisos('escada', { levaAoPiso: null })
     expect('levaAoPiso' in current().stairs[0]).toBe(false)
     expect(useMapStore.getState().past).toHaveLength(2)
+  })
+
+  it('duplicar, vendo o 1º piso, a escada que vem do térreo: a cópia também liga os dois pisos', () => {
+    useMapStore.getState().setStairPisos('escada', { levaAoPiso: 1 })
+    useMapStore.getState().setPisoAtivo(1)
+    useMapStore.getState().setSelection(selectionOfItem({ kind: 'stair', id: 'escada' }))
+    useMapStore.getState().duplicateSelected()
+    expect(current().stairs.map((e) => [e.piso ?? 0, e.levaAoPiso])).toEqual([[0, 1], [0, 1]])
+  })
+
+  it('levar a escada ao piso aonde ela já leva: ela vai sem destino e o mestre é avisado; a outros pisos, a ligação fica', () => {
+    useToastStore.setState({ toasts: [] })
+    useMapStore.getState().setStairPisos('escada', { levaAoPiso: 1 })
+    useMapStore.getState().setSelection(selectionOfItem({ kind: 'stair', id: 'escada' }))
+    useMapStore.getState().moverSelecaoAoPiso(2)
+    expect(current().stairs[0]).toMatchObject({ piso: 2, levaAoPiso: 1 })
+    expect(useToastStore.getState().toasts).toEqual([])
+
+    useMapStore.getState().moverSelecaoAoPiso(1)
+    expect(current().stairs[0].piso).toBe(1)
+    expect(current().stairs[0]).not.toHaveProperty('levaAoPiso')
+    expect(useToastStore.getState().toasts.map((t) => t.text)).toEqual([ESCADA_SEM_DESTINO_TEXT])
   })
 })

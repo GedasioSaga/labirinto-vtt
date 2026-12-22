@@ -138,7 +138,7 @@ function doPiso<T extends NoPiso>(list: T[] | undefined, chave: string, pertence
 }
 
 /** A escada aparece no piso dela e no piso a que leva. */
-function escadaNoPiso(stair: Stair, piso: number): boolean {
+function escadaNoPiso(stair: Pick<Stair, 'piso' | 'levaAoPiso'>, piso: number): boolean {
   return pisoDe(stair) === piso || stair.levaAoPiso === piso
 }
 
@@ -203,13 +203,17 @@ function desafioNoPiso(desafio: Desafio, piso: number): boolean {
 /** Entidade com piso e identidade — toda lista do mapa que tem piso. */
 type ComPisoEId = NoPiso & { id: string }
 
-/** A lista `depois` com o que NÃO existia em `antes` posto no piso `piso`. Nada nasceu fora dele: a própria lista. */
+/**
+ * A lista `depois` com o que NÃO existia em `antes` posto no piso `piso`. Nada nasceu fora dele: a própria lista. A
+ * escada que já leva a `piso` (a cópia feita vendo o andar de cima) fica no piso dela: posta em `piso`, levaria ao
+ * próprio andar.
+ */
 function nascidosNoPiso<T extends ComPisoEId>(antes: readonly T[] | undefined, depois: T[], piso: number): T[] {
   if (antes === depois) return depois
   const existiam = new Set((antes ?? []).map((item) => item.id))
   let mudou = false
   const out = depois.map((item) => {
-    if (existiam.has(item.id) || pisoDe(item) === piso) return item
+    if (existiam.has(item.id) || escadaNoPiso(item, piso)) return item
     mudou = true
     return comPiso(item, piso)
   })
@@ -254,9 +258,10 @@ export interface ItemParaPiso {
  * "Levar ao piso" da seleção: cada item escolhido vai ao piso `piso`. A sala
  * leva as sub-salas, as paredes dela e a planta de "Dividir em cômodos" (parede
  * de sala escolhida sozinha leva a sala inteira: sala com metade das paredes em
- * outro piso não fecha), e a sub-sala que vai sem a de fora solta dela (`semASalaDeForaQueFicou`); a
- * ficha leva o que anda com ela — a ficha que ela leva, a tocha e o pino
- * preso (`comFichasNoPiso`). Nada muda: o próprio mapa.
+ * outro piso não fecha), e a sub-sala que vai sem a de fora solta dela
+ * (`semASalaDeForaQueFicou`); a ficha leva o que anda com ela — a ficha que ela
+ * leva, a tocha e o pino preso (`comFichasNoPiso`); a escada que já levava a
+ * `piso` vai sem destino (`semEscadaAoProprioPiso`). Nada muda: o próprio mapa.
  *
  * A regra de cada tipo mora em `vai`, um registro EXAUSTIVO por
  * `SelectionKind`, e as listas vêm da tabela (`lib/tiposDoEditor.ts`): antes
@@ -314,7 +319,25 @@ export function comSelecaoNoPiso(map: MapData, itens: readonly ItemParaPiso[], p
     if (!lista.some((item) => vaiDoTipo(item) && pisoDe(item) !== piso)) return lista
     return lista.map((item) => (vaiDoTipo(item) && pisoDe(item) !== piso ? comPiso(item, piso) : item))
   })
-  return semASalaDeForaQueFicou(map, levado, salas, piso)
+  return semEscadaAoProprioPiso(semASalaDeForaQueFicou(map, levado, salas, piso), ids('stair'))
+}
+
+/**
+ * A escada levada ao piso aonde ela já levava fica SEM DESTINO, em vez de ligar
+ * o piso a ele mesmo. Não se inventa outro destino (o piso seguinte pode não
+ * existir, e a ficha cairia numa tela vazia): o mestre é avisado e liga de novo.
+ */
+function semEscadaAoProprioPiso(map: MapData, levadas: ReadonlySet<string>): MapData {
+  const emLaco = (s: Stair): boolean => levadas.has(s.id) && s.levaAoPiso === pisoDe(s)
+  if (!map.stairs.some(emLaco)) return map
+  return {
+    ...map,
+    stairs: map.stairs.map((s) => {
+      if (!emLaco(s)) return s
+      const { levaAoPiso: _aoProprioPiso, ...semDestino } = s
+      return semDestino
+    }),
+  }
 }
 
 /**
