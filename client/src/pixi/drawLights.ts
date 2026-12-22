@@ -4,6 +4,8 @@ import { SELECTION_COLOR } from './constants'
 import { LIGHT_HIT_RADIUS } from '../lib/selectionHitTest'
 import { computeVisibility, type Segment } from '../lib/visibility'
 import { agoraDosRitmos, forcaDoRitmo, minimoDoRitmo } from '../lib/ritmoDaLuz'
+import { areaDaLuz } from '../regras/luz/formaDaLuz'
+import { criarQuedasDaForma } from './luz/quedasDaForma'
 
 /** De quanto em quanto tempo o halo com ritmo troca de força, em ms (o passo do mapa de luz). */
 const PASSO_DO_RITMO_MS = 50
@@ -27,6 +29,13 @@ export const LIGHT_GRADIENT_STOPS: readonly { offset: number; alphaPerIntensity:
   { offset: 0.5, alphaPerIntensity: 0.38 },
   { offset: 1, alphaPerIntensity: 0 },
 ]
+
+/** O halo do dia em `t` (0 = centro, 1 = alcance), de 0 a 1: as paradas acima, na força do centro. */
+function quedaDoHalo(t: number): number {
+  const [centro, meio] = LIGHT_GRADIENT_STOPS
+  const noMeio = meio.alphaPerIntensity / centro.alphaPerIntensity
+  return t <= meio.offset ? 1 + ((noMeio - 1) * t) / meio.offset : (noMeio * (1 - t)) / (1 - meio.offset)
+}
 
 function clamp01(value: number): number {
   return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0
@@ -141,6 +150,7 @@ function lightShapeKey(light: Light): string {
 export function createLightsRenderer(): LightsRenderer {
   const cache = new Map<string, FillGradient>()
   const polygons = new Map<string, PolygonCache>()
+  const quedasDaForma = criarQuedasDaForma(quedaDoHalo)
   const halos: Halo[] = []
   let markers: Graphics | null = null
 
@@ -202,6 +212,7 @@ export function createLightsRenderer(): LightsRenderer {
   function drawHalos(lights: Light[], occluders: Segment[]): void {
     const usedGradients = new Set<string>()
     const usedPolygons = new Set<string>()
+    quedasDaForma.comecar()
 
     for (let i = 0; i < halos.length; i += 1) {
       const { halo, sombra, nucleo } = halos[i]
@@ -218,6 +229,15 @@ export function createLightsRenderer(): LightsRenderer {
       }
       halo.visible = true
       halo.alpha = 1
+      // RAIO CLARO e CONE (`Light.forma`): a queda é uma textura no espaço do mapa, e o polígono já sai cortado, sem máscara.
+      if (light.forma !== undefined) {
+        usedPolygons.add(lightShapeKey(light))
+        const area = areaDaLuz(light, clipPolygon(light, occluders))
+        const queda = quedasDaForma.deitar({ x: light.x, y: light.y, forma: light.forma }, light.radius, 0)
+        if (area.length >= 3) halo.poly(area, true).fill({ ...queda, textureSpace: 'global', color: light.color, alpha: clamp01(light.intensity) * LIGHT_GRADIENT_STOPS[0].alphaPerIntensity })
+        pintarNucleo(nucleo, light, usedGradients)
+        continue
+      }
       const key = lightGradientKey(light)
       let gradient = cache.get(key)
       if (!gradient) {
@@ -244,6 +264,7 @@ export function createLightsRenderer(): LightsRenderer {
     for (const key of polygons.keys()) {
       if (!usedPolygons.has(key)) polygons.delete(key)
     }
+    quedasDaForma.varrer()
   }
 
   /** O passo do último `bater`; `null` = os halos foram repintados e a força de cada um está por escrever. */
@@ -313,6 +334,7 @@ export function createLightsRenderer(): LightsRenderer {
     for (const gradient of cache.values()) gradient.destroy()
     cache.clear()
     polygons.clear()
+    quedasDaForma.destruir()
     // Gradientes destruídos: o próximo draw precisa repintar os halos.
     lastHalos = null
   }

@@ -1,5 +1,6 @@
 import type { BrilhoDoObjeto, CarriedItem, Light, LuzDoItem, MapData, NaCamada, NoPiso, Prop, Token } from '../types/map'
 import { brilhoAceso } from './brilhoESomDoObjeto'
+import { chaveDaForma } from './luzViva'
 import { chaveDoRitmo } from './ritmoDaLuz'
 
 /**
@@ -173,7 +174,7 @@ export function luzesDosItens(map: Pick<MapData, 'props' | 'pins' | 'tokens' | '
 /** O conteúdo que muda o desenho: a mesma lista com o mesmo conteúdo não refaz halo nem mapa de luz. */
 function conteudoDasLuzes(luzes: readonly Light[]): string {
   let chave = ''
-  for (const l of luzes) chave += `${l.id}|${l.x}|${l.y}|${l.radius}|${l.color}|${l.intensity}|${l.crepita === true}|${chaveDoRitmo(l.ritmo)}|${l.tingeDoObjeto?.raio ?? ''},${l.tingeDoObjeto?.forca ?? ''}|${l.piso ?? 0}|${l.camada ?? ''};`
+  for (const l of luzes) chave += `${l.id}|${l.x}|${l.y}|${l.radius}|${l.color}|${l.intensity}|${l.crepita === true}|${chaveDoRitmo(l.ritmo)}|${chaveDaForma(l.forma)}|${l.tingeDoObjeto?.raio ?? ''},${l.tingeDoObjeto?.forca ?? ''}|${l.piso ?? 0}|${l.camada ?? ''};`
   return chave
 }
 

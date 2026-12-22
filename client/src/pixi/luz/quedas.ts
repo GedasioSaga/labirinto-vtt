@@ -1,30 +1,33 @@
 /** As texturas redondas da luz (o claro no chão e o brilho da chama): uma conta por texel, uma vez, e o Graphics as estica. */
 import { BufferImageSource, Matrix, Texture } from 'pixi.js'
+import { rotationTrig } from '../../lib/roomRotation'
 import { quedaComRealce, tomaODaTinta } from './realce'
 
 /** Lado da textura; a borda fica transparente porque o preenchimento global repete a textura. */
 const LADO = 128
-const RAIO = LADO / 2 - 2
+const BORDA = 2
 
-/** A `t` do centro (1 = a borda): a cor (igual nos três canais, já multiplicada) e a opacidade, de 0 a 1. */
-type Texel = (t: number) => readonly [cor: number, alfa: number]
+/** A `t` do centro (1 = a borda), a (`dx`, `dy`) dele: a cor (igual nos três canais, já multiplicada) e a opacidade, de 0 a 1. */
+type Texel = (t: number, dx: number, dy: number) => readonly [cor: number, alfa: number]
 
 interface TexturaRedonda {
   readonly textura: Texture
   pintar(texel: Texel): void
 }
 
-function criarTexturaRedonda(): TexturaRedonda {
-  const pixels = new Uint8Array(LADO * LADO * 4)
-  const source = new BufferImageSource({ resource: pixels, width: LADO, height: LADO, format: 'rgba8unorm', alphaMode: 'premultiplied-alpha', scaleMode: 'linear' })
+function criarTexturaRedonda(lado = LADO): TexturaRedonda {
+  const pixels = new Uint8Array(lado * lado * 4)
+  const source = new BufferImageSource({ resource: pixels, width: lado, height: lado, format: 'rgba8unorm', alphaMode: 'premultiplied-alpha', scaleMode: 'linear' })
   return {
     textura: new Texture({ source }),
     pintar(texel) {
-      const centro = LADO / 2
-      for (let y = 0; y < LADO; y += 1) {
-        for (let x = 0; x < LADO; x += 1) {
-          const [cor, alfa] = texel(Math.hypot(x + 0.5 - centro, y + 0.5 - centro) / RAIO)
-          const i = (y * LADO + x) * 4
+      const centro = lado / 2
+      for (let y = 0; y < lado; y += 1) {
+        for (let x = 0; x < lado; x += 1) {
+          const dx = x + 0.5 - centro
+          const dy = y + 0.5 - centro
+          const [cor, alfa] = texel(Math.hypot(dx, dy) / (centro - BORDA), dx, dy)
+          const i = (y * lado + x) * 4
           // Branco pré-multiplicado: a cor de cada luz entra pelo `color` do preenchimento.
           pixels.fill(Math.round(255 * cor), i, i + 3)
           pixels[i + 3] = Math.round(255 * alfa)
@@ -35,8 +38,8 @@ function criarTexturaRedonda(): TexturaRedonda {
   }
 }
 
-function texturaPintada(texel: Texel): Texture {
-  const { textura, pintar } = criarTexturaRedonda()
+export function texturaPintada(texel: Texel, lado = LADO): Texture {
+  const { textura, pintar } = criarTexturaRedonda(lado)
   pintar(texel)
   return textura
 }
@@ -75,9 +78,12 @@ export function texturaDoBrilho(): Texture {
   })
 }
 
-/** Textura (pixel) → mundo: o centro da textura no ponto, a borda dela em `raio`. */
-export function matrizRedonda(x: number, y: number, raio: number): Matrix {
-  const k = raio / RAIO
-  const meio = (LADO / 2) * k
-  return new Matrix(k, 0, 0, k, x - meio, y - meio)
+/** Textura (pixel) → mundo: o centro da textura no ponto, a borda dela em `raio`, girada em `giro` graus (sentido horário). */
+export function matrizRedonda(x: number, y: number, raio: number, giro = 0, lado = LADO): Matrix {
+  const k = raio / (lado / 2 - BORDA)
+  const meio = lado / 2
+  const { sin, cos } = rotationTrig(giro)
+  const a = k * cos
+  const b = k * sin
+  return new Matrix(a, b, -b, a, x - meio * a + meio * b, y - meio * b - meio * a)
 }

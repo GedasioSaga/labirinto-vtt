@@ -45,7 +45,11 @@ export function corDoBrilho(cor: number): number {
 
 /** A queda do claro em `t` (0 = centro, 1 = alcance): a de sempre sem realce; com ele, mais cheia no meio e o mesmo fim. */
 export function quedaComRealce(t: number, realce: number): number {
-  const queda = quedaDaLuz(t)
+  return comRealce(quedaDaLuz(t), realce)
+}
+
+/** O mesmo realce sobre uma queda já pronta (a da luz com raio claro ou cone). */
+export function comRealce(queda: number, realce: number): number {
   const forca = grampear01(realce)
   return forca === 0 ? queda : queda + (1 - (1 - queda) ** EXPOENTE_DO_ALCANCE - queda) * forca
 }

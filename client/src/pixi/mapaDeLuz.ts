@@ -33,6 +33,7 @@ import {
 } from './luz/partePura'
 import { TRANSPARENTE, criarPorCimaDaTinta, deitarNaVista, tamanhoDaFolha, type QuadroPorCima } from './luz/porCima'
 import { criarQuedaViva, matrizRedonda, texturaDaQueda, texturaDoBrilho } from './luz/quedas'
+import { criarQuedasDaForma } from './luz/quedasDaForma'
 import { corViva, ganhoDoRealce, opacidadeDoBrilho } from './luz/realce'
 import { AJUSTE_DA_PENUMBRA, criarBorrao, type Borrao } from './mapaDePenumbra'
 
@@ -178,6 +179,8 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
   const nevoaDaChama = texturaDoBrilho()
   // O claro com realce (`luz/realce.ts`): cobre a tinta em vez de só somar. Repintado quando a força muda.
   const quedaViva = criarQuedaViva()
+  // A queda da luz com raio claro ou cone (`Light.forma`): uma textura por forma. Sem elas, nada é criado.
+  const quedasDaForma = criarQuedasDaForma()
   const porCima = criarPorCimaDaTinta(renderizador)
   let realce = 0
   // `dynamic`: sem ele o Sprite do Pixi não ouve o `resize` da textura e guarda o
@@ -249,10 +252,16 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
   let chaveDoDesenho: string | null = null
   let chaveDoContorno: string | null = null
 
+  /** A queda desta luz com esta força de realce, já no lugar. */
+  function quedaDe(luz: LuzNoMapa, forca: number): { texture: Texture; matrix: Matrix } {
+    if (luz.forma !== undefined) return quedasDaForma.deitar({ x: luz.x, y: luz.y, forma: luz.forma }, luz.raio, forca)
+    return { texture: forca > 0 ? quedaViva.textura : queda, matrix: matrizRedonda(luz.x, luz.y, luz.raio) }
+  }
+
   /** O claro de uma luz neste desenho: a queda e a cor de sempre, somando, ou as do realce, cobrindo a tinta. */
   function pintarClaro(desenho: Graphics, poligono: RegionPoint[], luz: LuzNoMapa, alpha: number): void {
     desenho.blendMode = realce > 0 ? 'normal' : 'add'
-    desenho.poly(poligono, true).fill({ texture: realce > 0 ? quedaViva.textura : queda, matrix: matrizRedonda(luz.x, luz.y, luz.raio), textureSpace: 'global', color: corViva(luz.cor, realce), alpha })
+    desenho.poly(poligono, true).fill({ ...quedaDe(luz, realce), textureSpace: 'global', color: corViva(luz.cor, realce), alpha })
   }
 
   /** A névoa desta chama, já no palco do brilho; `null` = a luz não tem chama. */
@@ -286,6 +295,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
       comRitmo.brilho?.destroy()
     }
     luzesComRitmoNoPalco = []
+    quedasDaForma.comecar()
     for (const luz of luzes) {
       if (luz.crepita !== true && luz.ritmo === undefined) {
         pintarClaro(claros, luz.poligono, luz, luz.forca)
@@ -303,12 +313,13 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
       }
       // O filtro multiplica pela queda de sempre: a do realce tem outra opacidade, então ele ganha um desenho só dele.
       const filtro = realce > 0 ? new Graphics() : new Graphics(desenho.context)
-      if (realce > 0) filtro.poly(luz.poligono, true).fill({ texture: queda, matrix: matrizRedonda(luz.x, luz.y, luz.raio), textureSpace: 'global', color: luz.cor, alpha: 1 })
+      if (realce > 0) filtro.poly(luz.poligono, true).fill({ ...quedaDe(luz, 0), textureSpace: 'global', color: luz.cor, alpha: 1 })
       filtro.blendMode = 'multiply'
       filtro.alpha = luz.forca * FILTRO_DA_COR
       filtrosDaCor.addChild(filtro)
       luzesComRitmoNoPalco.push({ desenho, filtro, brilho, id: luz.id, ritmo: luz.ritmo, forca: luz.forca, caixa })
     }
+    quedasDaForma.varrer()
     // O tremor reescreve o alpha das novas no próximo passo.
     if (luzesQueCrepitamNoPalco.length > 0) passoDoTremor = -1
     passoDoRitmo = RITMO_POR_DESENHAR
@@ -629,6 +640,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     for (const t of folhas.values()) t.destroy(true)
     folhas.clear()
     for (const t of [textura, queda, quedaViva.textura, nevoaDaChama]) t.destroy(true)
+    quedasDaForma.destruir()
     poligonos.clear()
     poligonosDosFogos.clear()
     luzesDosFogosNoPalco = []

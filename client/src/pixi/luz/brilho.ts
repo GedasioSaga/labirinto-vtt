@@ -82,7 +82,8 @@ export function brilhoDaLuz(luz: Pick<LuzNoMapa, 'x' | 'y' | 'crepita' | 'ritmo'
  */
 export function desenharBrilho(luz: LuzNoMapa, { x, y, raio }: OndeBrilha, textura: Texture): Graphics {
   const quadrado = [{ x: x - raio, y: y - raio }, { x: x + raio, y: y - raio }, { x: x + raio, y: y + raio }, { x: x - raio, y: y + raio }]
-  const poligono = cortarPelaJanela(luz.poligono, quadrado)
+  // A luz com cone brilha em volta da chama inteira: cortada pelo cone, a névoa viraria uma fatia de borda dura.
+  const poligono = cortarPelaJanela(luz.poligonoInteiro ?? luz.poligono, quadrado)
   const desenho = new Graphics()
   desenho.blendMode = 'add'
   if (poligono.length >= 3) desenho.poly(poligono, true).fill({ texture: textura, matrix: matrizRedonda(x, y, raio), textureSpace: 'global', color: corDoBrilho(luz.cor), alpha: 1 })

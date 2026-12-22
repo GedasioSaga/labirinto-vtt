@@ -13,6 +13,8 @@ import { LUZ_POR_PERIODO, ambienteDaHora, ambienteDoPeriodo, periodoDaCena, type
 import { faseDoId } from '../../lib/ritmoDaLuz'
 import { ambienteComTema, type AmbienteComTema, type EscolhaDoTema } from '../../lib/temasDoAmbiente'
 import { computeVisibility, type Segment } from '../../lib/visibility'
+import { areaDaLuz } from '../../regras/luz/formaDaLuz'
+import type { FormaDaLuz } from '../../types/mapa/luzViva'
 
 /**
  * A PARTE PURA DO MAPA DE LUZ (saiu de `pixi/mapaDeLuz.ts` em 22/12/2026, que a reexporta): a tinta do período, a queda e
@@ -183,6 +185,10 @@ export interface LuzNoMapa {
   crepita?: boolean
   /** O ritmo da luz (`Light.ritmo`): o claro bate na conta de `lib/ritmoDaLuz.ts`. */
   ritmo?: RitmoDaLuz
+  /** O raio claro e o cone (`Light.forma`). Ausente = a luz redonda de sempre. */
+  forma?: FormaDaLuz
+  /** Só com cone: a visibilidade sem o corte dele (`poligono` já vem cortado). */
+  poligonoInteiro?: RegionPoint[]
 }
 
 /** Cache do raycast por luz: a mesma pose com os mesmos obstáculos não recalcula. */
@@ -205,7 +211,9 @@ export function luzesDoMapa(luzes: readonly Light[], obstaculos: Segment[], fato
     const poligono = guardado !== undefined && guardado.obstaculos === obstaculos ? guardado.poligono : computeVisibility({ x: l.x, y: l.y }, obstaculos, l.radius, 'luz')
     cache?.set(chave, { obstaculos, poligono })
     if (poligono.length < 3) continue
-    saida.push({ id: l.id, x: l.x, y: l.y, raio: l.radius, cor: corDoHex(l.color), forca, poligono, ...(l.crepita === true ? { crepita: true } : {}), ...(l.ritmo === undefined ? {} : { ritmo: l.ritmo }) })
+    // O cache guarda a volta inteira: girar o cone não refaz o raycast.
+    const area = areaDaLuz(l, poligono)
+    saida.push({ id: l.id, x: l.x, y: l.y, raio: l.radius, cor: corDoHex(l.color), forca, poligono: area, ...(area === poligono ? {} : { poligonoInteiro: poligono }), ...(l.forma === undefined ? {} : { forma: l.forma }), ...(l.crepita === true ? { crepita: true } : {}), ...(l.ritmo === undefined ? {} : { ritmo: l.ritmo }) })
   }
   return saida
 }
