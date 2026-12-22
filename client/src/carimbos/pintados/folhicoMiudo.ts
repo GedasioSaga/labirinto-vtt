@@ -5,23 +5,51 @@
  * Vai em duas camadas: por baixo as folhas velhas, apagadas e miúdas, que fazem a mancha; por cima as novas, maiores,
  * dobradas pela nervura, claras do lado da luz e escuras do outro. As folhas caem umas em cima das outras, em ninhos.
  * É rente ao chão: a sombra é pintada aqui, o programa não faz outra.
+ *
+ * A versão APAGADA é a mesma mancha para debaixo da copa, o beco e o pé do muro: tons a meio caminho da terra, quase sem
+ * luz na dobra e um pouco do chão aparecendo pela folha. A normal, na mesma sombra, fica com pontos laranja acesos.
  */
 import { misturar, rgb, type Rgb } from '../../texturas/ruido'
 import { capsula, elipseGirada, type Ponto } from '../../texturas/meioTermo/moveis/formas'
 import type { Cena } from '../../texturas/meioTermo/moveis/motor'
 import { formaDaFolha, porFolha, sorteioDaPeca, VOLTA, type Folha } from './_folha'
 import { espalharPunhado, type Grao, type Punhado } from './_punhado'
-import { carimboPintado, type ContextoDoCarimbo } from './pintura'
+import { carimboPintado, type CarimboPintado, type ContextoDoCarimbo } from './pintura'
 
 const CASAS = 2.4
 const RAIO = (CASAS * 56) / 2
 
-const NOVAS: readonly Rgb[] = ['#a5764d', '#b18a52', '#96694a', '#a3824e', '#8f5b43', '#a27a4e', '#7f7d4f'].map(rgb)
-/** O tom das folhas velhas: o marrom da terra que elas estão virando. */
-const VELHA: Rgb = rgb('#7d6147')
-const BOLOTA: Rgb = rgb('#a67f52')
-const CHAPEU_DA_BOLOTA: Rgb = rgb('#74573c')
-const GRAVETO: Rgb = rgb('#7c5e45')
+interface CoresDoFolhico {
+  readonly novas: readonly Rgb[]
+  /** O tom das folhas velhas: o marrom da terra que elas estão virando. */
+  readonly velha: Rgb
+  readonly bolota: Rgb
+  readonly chapeu: Rgb
+  readonly graveto: Rgb
+  /** Quanto a luz marca a dobra, a beira e a sombra de cada folha: 1 = ao sol. */
+  readonly sol: number
+  /** Quanto as folhas novas cobrem o chão: abaixo de 1 elas já pegam um pouco da cor dele. */
+  readonly cobre: number
+}
+
+const DE_OUTONO: CoresDoFolhico = {
+  novas: ['#a5764d', '#b18a52', '#96694a', '#a3824e', '#8f5b43', '#a27a4e', '#7f7d4f'].map(rgb),
+  velha: rgb('#7d6147'),
+  bolota: rgb('#a67f52'),
+  chapeu: rgb('#74573c'),
+  graveto: rgb('#7c5e45'),
+  sol: 1,
+  cobre: 1,
+}
+const APAGADO: CoresDoFolhico = {
+  novas: ['#8a7855', '#93815a', '#806b50', '#8a7551', '#78614a', '#857b57', '#737852'].map(rgb),
+  velha: rgb('#74664c'),
+  bolota: rgb('#8a7552'),
+  chapeu: rgb('#6b5843'),
+  graveto: rgb('#6f5d48'),
+  sol: 0.5,
+  cobre: 0.88,
+}
 
 type Mancha = 'nuvem' | 'meia-lua' | 'faixa' | 'punhado'
 
@@ -69,25 +97,25 @@ function folhaNoChao(g: Grao, sorte: (i: number, k: number) => number, gorda: nu
   }
 }
 
-function porGraveto(c: ContextoDoCarimbo, cena: Cena, g: Grao, rumo: number): void {
+function porGraveto(c: ContextoDoCarimbo, cena: Cena, cores: CoresDoFolhico, g: Grao, rumo: number): void {
   const meio = 2.6 + g.raio
   const graveto = capsula(g.x - Math.cos(rumo) * meio, g.y - Math.sin(rumo) * meio, g.x + Math.cos(rumo) * meio, g.y + Math.sin(rumo) * meio, 0.7)
-  cena.sombras.push({ forma: graveto, z: 1.8, suave: 0.8, forca: 0.26 })
-  cena.partes.push(c.peca(graveto, { classe: 'casca', rgb: GRAVETO }, { bisel: 0.6, contorno: 0.14, eixo: rumo, semente: g.numero + 1 }))
+  cena.sombras.push({ forma: graveto, z: 1.8, suave: 0.8, forca: 0.26 * cores.sol })
+  cena.partes.push(c.peca(graveto, { classe: 'casca', rgb: cores.graveto }, { bisel: 0.6, contorno: 0.14, eixo: rumo, semente: g.numero + 1 }))
 }
 
 /** A bolota: o corpo e o chapéu, que cobre um terço dela. */
-function porBolota(c: ContextoDoCarimbo, cena: Cena, g: Grao, rumo: number): void {
+function porBolota(c: ContextoDoCarimbo, cena: Cena, cores: CoresDoFolhico, g: Grao, rumo: number): void {
   const r = 1.5 + g.raio * 0.24
   const co = Math.cos(rumo) * r
   const si = Math.sin(rumo) * r
   const corpo = elipseGirada(g.x, g.y, r * 1.3, r * 0.9, rumo)
-  cena.sombras.push({ forma: corpo, z: 2.6, suave: 0.9, forca: 0.28 })
-  cena.partes.push(c.peca(corpo, { classe: 'liso', rgb: BOLOTA }, { bisel: r * 0.6, contorno: 0.16, semente: g.numero + 1 }))
-  cena.partes.push(c.peca(elipseGirada(g.x - co * 0.7, g.y - si * 0.7, r * 0.68, r, rumo), { classe: 'folha', rgb: CHAPEU_DA_BOLOTA }, { bisel: r * 0.4, contorno: 0.16, semente: g.numero + 101 }))
+  cena.sombras.push({ forma: corpo, z: 2.6, suave: 0.9, forca: 0.28 * cores.sol })
+  cena.partes.push(c.peca(corpo, { classe: 'liso', rgb: cores.bolota }, { bisel: r * 0.6, contorno: 0.16, semente: g.numero + 1 }))
+  cena.partes.push(c.peca(elipseGirada(g.x - co * 0.7, g.y - si * 0.7, r * 0.68, r, rumo), { classe: 'folha', rgb: cores.chapeu }, { bisel: r * 0.4, contorno: 0.16, semente: g.numero + 101 }))
 }
 
-function montar(c: ContextoDoCarimbo, cena: Cena): void {
+function montar(c: ContextoDoCarimbo, cena: Cena, cores: CoresDoFolhico): void {
   const { mancha, quantos, ninhos } = BORRIFOS[c.semente % BORRIFOS.length]
   const co = Math.cos(c.giro)
   const si = Math.sin(c.giro)
@@ -105,23 +133,29 @@ function montar(c: ContextoDoCarimbo, cena: Cena): void {
   const velhas = sorteioDaPeca(c.semente, 7100)
   for (const g of espalharPunhado({ ...comum, quantos: Math.round(quantos * 0.9), raioMenor: 1.5, raioMaior: 3.6, vao: -1.2 })) {
     const f = folhaNoChao(g, velhas, 0.42)
-    cena.sombras.push({ forma: formaDaFolha(f), z: 1, suave: 0.9, forca: 0.14 })
-    porFolha(c, cena, f, misturar(VELHA, NOVAS[Math.floor(velhas(g.numero, 5) * NOVAS.length)], 0.3), { bisel: 0.4, contorno: 0.1, dobra: 0.07, nervura: 0.03, alfa: 0.82, semente: 300 + g.numero })
+    cena.sombras.push({ forma: formaDaFolha(f), z: 1, suave: 0.9, forca: 0.14 * cores.sol })
+    porFolha(c, cena, f, misturar(cores.velha, cores.novas[Math.floor(velhas(g.numero, 5) * cores.novas.length)], 0.3), { bisel: 0.4, contorno: 0.1, dobra: 0.07 * cores.sol, nervura: 0.03, alfa: 0.82, semente: 300 + g.numero })
   }
   const novas = sorteioDaPeca(c.semente, 7000)
   for (const g of espalharPunhado({ ...comum, semente: comum.semente + 40, quantos, raioMenor: 2, raioMaior: 5, vao: -1.6 })) {
     const qual = novas(g.numero, 1)
-    if (qual < 0.07) porGraveto(c, cena, g, novas(g.numero, 2) * VOLTA)
-    else if (qual < 0.12) porBolota(c, cena, g, novas(g.numero, 2) * VOLTA)
+    if (qual < 0.07) porGraveto(c, cena, cores, g, novas(g.numero, 2) * VOLTA)
+    else if (qual < 0.12) porBolota(c, cena, cores, g, novas(g.numero, 2) * VOLTA)
     else {
       const f = folhaNoChao(g, novas, 0.46)
-      const cor = NOVAS[Math.floor(novas(g.numero, 5) * NOVAS.length)]
-      cena.sombras.push({ forma: formaDaFolha(f), z: 2.4, suave: 1, forca: 0.24 })
-      porFolha(c, cena, f, cor, { bisel: 0.7, contorno: 0.13, dobra: 0.13, nervura: 0.08, tom: 0.94 + 0.14 * novas(g.numero, 6), semente: g.numero + 1, projeta: { dist: 1.4, forca: 0.26, suave: 1 } })
+      const cor = cores.novas[Math.floor(novas(g.numero, 5) * cores.novas.length)]
+      cena.sombras.push({ forma: formaDaFolha(f), z: 2.4, suave: 1, forca: 0.24 * cores.sol })
+      porFolha(c, cena, f, cor, { bisel: 0.7 * cores.sol, contorno: 0.05 + 0.08 * cores.sol, dobra: 0.13 * cores.sol, nervura: 0.08, alfa: cores.cobre, tom: 0.94 + 0.14 * novas(g.numero, 6), semente: g.numero + 1, projeta: { dist: 1.4, forca: 0.26 * cores.sol, suave: 1 } })
     }
   }
 }
 
-export const carimbo = carimboPintado({ id: 'folhico-miudo', nome: 'Folhas caídas miúdas', casas: CASAS, altura: 0, sombra: 'nenhuma', montar })
+function folhico(id: string, nome: string, cores: CoresDoFolhico): CarimboPintado {
+  return carimboPintado({ id, nome, casas: CASAS, altura: 0, sombra: 'nenhuma', montar: (c, cena) => montar(c, cena, cores) })
+}
 
-export const paleta: readonly Rgb[] = [...NOVAS, VELHA, BOLOTA, CHAPEU_DA_BOLOTA, GRAVETO]
+export const carimbo = folhico('folhico-miudo', 'Folhas caídas miúdas', DE_OUTONO)
+/** A mesma mancha para o lado da sombra: debaixo da copa, no pé do muro, no beco. */
+export const apagado = folhico('folhico-miudo-apagado', 'Folhas caídas miúdas na sombra', APAGADO)
+
+export const paleta: readonly Rgb[] = [DE_OUTONO, APAGADO].flatMap((q) => [...q.novas, q.velha, q.bolota, q.chapeu, q.graveto])
