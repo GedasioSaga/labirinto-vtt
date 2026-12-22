@@ -20,7 +20,7 @@ import {
 } from '../lib/mobilia'
 import { parseHexColor } from '../lib/tokenColor'
 import { meioTermoLigado } from '../lib/estiloDoMapa'
-import { COR_DA_SOMBRA, FORCA_DA_SOMBRA } from '../lib/sombra'
+import { COR_DA_SOMBRA, FORCA_DA_SOMBRA, sombrasNovasLigadas } from '../lib/sombra'
 import { saiComTextura } from '../lib/mobilia/desenhoDoMovel'
 import { varianteDaPilha } from '../lib/mobilia/pilhas'
 import { formaDoChafariz, varianteDaFormaDoChafariz } from '../lib/mobilia/chafariz'
@@ -549,9 +549,10 @@ function drawTexturedFurniture(
   // (a do Atual pode estar no lugar da Desenhada enquanto ela pinta). O vaso Desenhado não gira nada.
   const trig = rotationTrig(mostrar.naoGira === true ? 0 : (prop.rotation ?? 0) - mostrar.giroPintado)
   const y = prop.y - subidaDeCima(prop, vista)
-  if (mostrar.sombra !== undefined) {
+  if (mostrar.sombra !== undefined && !sombrasNovasLigadas()) {
     // A sombra à parte (F3d) vai para a camada única das sombras, opaca (a camada põe o 0,25 uma
     // vez só); sem a camada, por baixo do corpo neste mesmo desenho, a 0,25, como antes.
+    // Com as sombras novas do mapa, ela sai: a do pé (`pixi/sombra/`) já escurece o chão, e as duas somariam.
     const alvo = sombra ?? graphics
     const r = modulo.retanguloNoMundo(mostrar, prop.width, prop.height, mostrar.sombra.limites)
     alvo.save().setFillStyle({ color: IMAGE_TINT, alpha: sombra === undefined ? ALFA_DA_SOMBRA_DOS_MOVEIS : IMAGE_ALPHA }).setTransform(trig.cos, trig.sin, -trig.sin, trig.cos, prop.x, y)

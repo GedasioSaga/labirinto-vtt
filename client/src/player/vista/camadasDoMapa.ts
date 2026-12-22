@@ -129,7 +129,8 @@ export function criarCamadasDoMapa(
     // opacidade própria separa dos de Objetos); mapa de hoje = um nó por faixa.
     let desenhadas = 0
     for (const { no, itens } of distribuir(silhuetas, scene.pilha.nosDaFaixa('props'), deObjeto)) {
-      if (no instanceof Graphics) desenhadas += drawPropSilhouettes(no, itens, scale, res, vistaDosMoveis, currentMap.grid)
+      // Com as sombras novas, o tapete sai antes e a sombra do pé entra entre ele e o resto (`pixi/sombra/moveisComTapete.ts`).
+      if (no instanceof Graphics) desenhadas += scene.sombras.moveis(no, itens, (desenho, lista) => drawPropSilhouettes(desenho, lista, scale, res, vistaDosMoveis, currentMap.grid))
     }
     // Fogueira que sai da visão (ou da camada visível) leva a chama junto.
     for (const { no, itens } of distribuir(silhuetas, scene.pilha.nosDaFaixa('chamasCamada'), deObjeto)) {

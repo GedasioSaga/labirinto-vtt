@@ -13,5 +13,5 @@ O desenho das sombras do mapa (`MapData.sombras`), no editor, na tela da jogador
 - A camada `sombrasDoChao` fica EMBAIXO de carimbo, móvel e parede: é o que garante que a sombra nunca pinta o topo deles. Não suba.
 - O tapete é objeto e cobriria a sombra da mesa. Por isso existe `noTapete`, que pinta só dentro dos tapetes e fica logo acima deles: `noTapete.ts` no editor, `moveisComTapete.ts` na jogadora.
 - Na jogadora a camada tem a máscara do conhecido, e a lista é a do recorte: o secreto não chega, então não tem sombra.
-- Ligadas as sombras, a parede e o móvel perdem a sombra pintada neles (`sombrasNovasLigadas` e `versaoDaSombraPintada`, em `lib/sombra.ts`). Sombra nova assada em peça tem de respeitar as duas.
+- Ligadas as sombras, a parede e o móvel perdem a sombra pintada neles (`sombrasNovasLigadas` e `versaoDaSombraPintada`, em `lib/sombra.ts`). Sombra nova assada em peça tem de respeitar as duas. A sombra à parte do móvel de imagem e do Desenhado sai em `pixi/drawPropSilhouettes.ts`; a de contato que já vem dentro do PNG do estúdio fica.
 - `medidas.ts` publica `data-sombras-*` no elemento do mapa: é por ali que as jornadas e a medida de desempenho leem.
