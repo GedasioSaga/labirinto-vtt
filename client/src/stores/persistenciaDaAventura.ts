@@ -88,8 +88,10 @@ export async function gravarAventura(get: LerEstado, set: GravarEstado, stored: 
 
   // A MESA DA SALA (donos, explorado, notas) vai junto no `adventure.json` (Fase 2, item 3).
   const mesaGravada = mesaDaAventura(adventure)
-  // Danificado não dá para saber de quem é, e recusar prendia o trabalho do mestre: o arquivo fica ao lado, e o Salvar segue.
-  if (naPasta?.estado === 'danificada') await guardarAventuraDanificada(dir, Date.now())
+  // A aventura ainda não gravada nasceu de um mapa que abriu sem lista de cenas. Uma lista na pasta é a que a abertura não
+  // conseguiu ler: segue danificada, ou só estava presa (antivírus, nuvem) e já se lê. Recusar prendia o trabalho do mestre:
+  // ela fica ao lado, como o aviso da abertura promete, e o Salvar segue.
+  if (naPasta !== null && naPasta.estado !== 'ausente') await guardarAventuraDanificada(dir, Date.now())
   await saveAdventureToDisk(dir, aventuraParaODisco(adventure), writes)
   // Retratos e imagens de item vão junto para a pasta (`lib/midiaDaPasta.ts`):
   // a aventura copiada para outro computador abre com eles. Nunca lança — o

@@ -3,7 +3,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { copyFile, exists, readDir, readTextFile, type DirEntry } from '@tauri-apps/plugin-fs'
 import { dirname, join } from '@tauri-apps/api/path'
 import type { MapData, Token } from '../types/map'
-import { ADVENTURE_FILE, baseName, fileSegments, type Adventure, type SceneEntry } from './adventure'
+import { ADVENTURE_FILE, baseName, fileSegments, samePath, type Adventure, type SceneEntry } from './adventure'
 import { ARQUIVO_DA_BATALHA_SALVA } from './batalha/batalhaSalva'
 import { lerAventuraDaPasta } from './doMapFileIO/aventuraDaPasta'
 import { ErroQueEnsina } from './erroQueEnsina'
@@ -71,6 +71,8 @@ export async function exportMapFolder(map: MapData, sourceMapDir: string, destDi
   await invoke('grant_fs_access', { path: destDir })
   await invoke('grant_fs_access', { path: sourceMapDir })
 
+  const daRaiz = new Set([map.id])
+  await exigirPastaLivre(destDir, { adventureId: null, daRaiz, dasCenas: daRaiz })
   await ensureDir(destDir)
 
   const destMapJsonPath = await join(destDir, MAPA_DA_RAIZ)
@@ -99,6 +101,14 @@ async function copyEntry(entry: DirEntry, fromDir: string, toDir: string): Promi
   else await copyFile(from, to)
 }
 
+/** O que a exportação deixou para trás. */
+export interface FaltasDaExportacao {
+  /** As cenas que não abriram (arquivo sumido ou ilegível). */
+  semAbrir: string[]
+  /** As cenas com imagem que não pôde ser copiada (pendrive cheio, arquivo preso), e o motivo da primeira. */
+  semImagem: { cena: string; motivo: unknown }[]
+}
+
 /** A aventura aberta, como o Salvar a gravaria agora. */
 export interface AventuraParaExportar {
   adventure: Adventure
@@ -117,16 +127,22 @@ export interface AventuraParaExportar {
  * Aqui cada cena leva as imagens dela para a pasta do `map.json` dela, e o
  * mapa exportado aponta para lá.
  *
- * Devolve o nome das cenas que não abriram (arquivo sumido ou ilegível): elas
- * continuam na lista, sem o mapa, e quem chama avisa o mestre.
+ * Devolve o que faltou, e quem chama avisa o mestre: a cena que não abriu
+ * continua na lista, sem o mapa, e a sem imagem vai com o mapa inteiro.
  */
-export async function exportAdventureFolder({ adventure, dir, mapas, tokens }: AventuraParaExportar, destDir: string): Promise<string[]> {
+export async function exportAdventureFolder({ adventure, dir, mapas, tokens }: AventuraParaExportar, destDir: string): Promise<FaltasDaExportacao> {
   await invoke('grant_fs_access', { path: destDir })
-  await exigirPastaLivre(destDir, adventure.id, mapas)
+  await exigirPastaLivre(destDir, {
+    adventureId: adventure.id,
+    daRaiz: await idsDaRaiz(adventure, dir, mapas),
+    dasCenas: new Set([...mapas.values()].map((map) => map.id)),
+  })
   await ensureDir(destDir)
-  await copiarRestoDaPasta(dir, destDir)
+  // Exportada na própria pasta: o resto já está lá, e o Windows recusa copiar um arquivo por cima dele mesmo.
+  if (!samePath(dir, destDir)) await copiarRestoDaPasta(dir, destDir)
 
   const semAbrir: string[] = []
+  const semImagem: FaltasDaExportacao['semImagem'] = []
   const scenes: SceneEntry[] = []
   const writes: { file: string; map: MapData }[] = []
   for (const entry of adventure.scenes) {
@@ -134,28 +150,50 @@ export async function exportAdventureFolder({ adventure, dir, mapas, tokens }: A
     const file = fileSegments(entry.file).length === 1 ? MAPA_DA_RAIZ : entry.file
     scenes.push({ ...entry, file })
     const map = mapas.get(entry.id) ?? (await mapaDoDisco(dir, entry))
-    if (map === null) semAbrir.push(entry.name)
-    else writes.push({ file, map: await comImagensNaPasta(map, await dirname(await scenePath(destDir, file))) })
+    if (map === null) {
+      semAbrir.push(entry.name)
+      continue
+    }
+    const levado = await comImagensNaPasta(map, await dirname(await scenePath(destDir, file)))
+    writes.push({ file, map: levado.map })
+    if (levado.motivo !== undefined) semImagem.push({ cena: entry.name, motivo: levado.motivo })
   }
   await saveAdventureToDisk(destDir, { ...adventure, scenes }, writes)
   await levarMidiaDaAventura(destDir, { personagens: adventure.personagens, mapas: writes.map((write) => write.map), tokens })
-  return semAbrir
+  return { semAbrir, semImagem }
+}
+
+/** De quem a pasta escolhida pode ser. Os ids são de MAPA: o da cena, a cópia do Duplicar divide com o original. */
+interface QuemExporta {
+  /** `null` = mapa sem aventura. */
+  adventureId: string | null
+  /** O mapa da raiz. */
+  daRaiz: ReadonlySet<string>
+  dasCenas: ReadonlySet<string>
+}
+
+/** O id do mapa da raiz da aventura: o da cena dela e o nome da pasta em `maps/`, que o diz mesmo com a cena sumida daqui. */
+async function idsDaRaiz(adventure: Adventure, dir: string, mapas: AventuraParaExportar['mapas']): Promise<Set<string>> {
+  const ids = new Set([baseName(dir)])
+  const raiz = adventure.scenes.find((entry) => fileSegments(entry.file).length === 1)
+  const map = raiz === undefined ? null : (mapas.get(raiz.id) ?? (await mapaDoDisco(dir, raiz)))
+  if (map !== null) ids.add(map.id)
+  return ids
 }
 
 /**
- * A pasta escolhida não tem mapa, ou o que tem é desta aventura (a cópia de sempre no mesmo pendrive). Se não, lança
- * antes de gravar: exportar ali trocava calado o `map.json` e a lista de cenas de outra. O arquivo que não abre não
- * diz de quem é, então conta como de outra.
+ * A pasta escolhida não tem mapa, ou o que tem é de quem exporta (a cópia de sempre no mesmo pendrive). Se não, lança
+ * antes de gravar: exportar ali trocava calado o `map.json` e a lista de cenas de outra. A lista de cenas diz de quem a
+ * pasta é; com outro id (o portal antigo ganha um a cada abertura) ou ilegível, quem diz é o mapa da raiz. Sem lista
+ * (um app antigo exportava só a cena aberta), vale qualquer cena. O mapa que não abre conta como de outra.
  */
-async function exigirPastaLivre(destDir: string, adventureId: string, mapas: AventuraParaExportar['mapas']): Promise<void> {
+async function exigirPastaLivre(destDir: string, { adventureId, daRaiz, dasCenas }: QuemExporta): Promise<void> {
   const naPasta = await lerAventuraDaPasta(destDir)
   if (naPasta.estado === 'lida' && naPasta.adventure.id === adventureId) return
-  if (naPasta.estado === 'ausente') {
-    if (!(await exists(await join(destDir, MAPA_DA_RAIZ)))) return
-    // Só o mapa, sem a lista de cenas (o exportado por um app antigo). Vale o id do mapa: o da cena, a cópia do Duplicar divide com o original.
-    const mapa = await mapaDoDisco(destDir, { file: MAPA_DA_RAIZ })
-    if (mapa !== null && [...mapas.values()].some((meu) => meu.id === mapa.id)) return
-  }
+  const temMapa = await exists(await join(destDir, MAPA_DA_RAIZ))
+  if (naPasta.estado === 'ausente' && !temMapa) return
+  const mapa = temMapa ? await mapaDoDisco(destDir, { file: MAPA_DA_RAIZ }) : null
+  if (mapa !== null && (daRaiz.has(mapa.id) || (naPasta.estado === 'ausente' && dasCenas.has(mapa.id)))) return
   throw new ErroQueEnsina(PASTA_COM_OUTRO_MAPA)
 }
 
@@ -191,9 +229,13 @@ async function mapaDoDisco(dir: string, entry: Pick<SceneEntry, 'file'>): Promis
   }
 }
 
-/** Copia para `pasta` as imagens que o mapa usa e o aponta para elas. A que não dá para ler fica com o caminho de antes. */
-async function comImagensNaPasta(map: MapData, pasta: string): Promise<MapData> {
+/**
+ * Copia para `pasta` as imagens que o mapa usa e o aponta para elas. A que já não existe no disco fica com o caminho de
+ * antes (aqui ela também não aparece); a que existe e não foi copiada também, e `motivo` diz por que a primeira não foi.
+ */
+async function comImagensNaPasta(map: MapData, pasta: string): Promise<{ map: MapData; motivo?: unknown }> {
   const copiadas = new Map<string, string>()
+  const falhas: unknown[] = []
   const usados = new Set<string>()
   await ensureDir(pasta)
   for (const origem of imagensDoMapa(map)) {
@@ -201,16 +243,22 @@ async function comImagensNaPasta(map: MapData, pasta: string): Promise<MapData> 
     // Duas imagens de pastas diferentes podem ter o mesmo nome (`background_original.png` da cena duplicada).
     const livre = usados.has(nome.toLowerCase()) ? `${usados.size}-${nome}` : nome
     const destino = await join(pasta, livre)
+    if (samePath(origem, destino)) {
+      usados.add(livre.toLowerCase())
+      continue
+    }
     try {
       if (!(await exists(origem))) continue
       await copyFile(origem, destino)
-    } catch {
+    } catch (erro) {
+      falhas.push(erro)
       continue
     }
     usados.add(livre.toLowerCase())
     copiadas.set(origem, destino)
   }
-  return mapImagePaths(map, (path) => copiadas.get(path) ?? path)
+  const levado = mapImagePaths(map, (path) => copiadas.get(path) ?? path)
+  return falhas.length === 0 ? { map: levado } : { map: levado, motivo: falhas[0] ?? 'erro desconhecido' }
 }
 
 // ───────────────────────────────────────────────────────────────────────────

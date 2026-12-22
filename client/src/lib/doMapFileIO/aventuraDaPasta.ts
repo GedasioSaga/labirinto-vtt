@@ -28,8 +28,9 @@ export async function lerAventuraDaPasta(dir: string): Promise<AventuraDaPasta> 
 }
 
 /**
- * Guarda o `adventure.json` danificado ao lado, byte a byte, antes de o Salvar
- * pôr outro no lugar: é a única pista da lista de cenas e das fichas. Falhou,
+ * Guarda ao lado, byte a byte, o `adventure.json` que a abertura não conseguiu
+ * ler, antes de o Salvar pôr outro no lugar: é a única pista da lista de cenas
+ * e das fichas (inteiro, se ele só estava preso na hora de abrir). Falhou,
  * lança, e nada é trocado. O nome é o que o "Voltar no tempo" já ignora
  * (`desktop/src-tauri/src/pontos/escopo.json`).
  */

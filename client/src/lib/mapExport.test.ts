@@ -127,6 +127,9 @@ describe('pickImportFolder', () => {
 })
 
 describe('exportMapFolder', () => {
+  // A pasta que já existe é a cópia de sempre deste mapa: a de outro mapa é recusada (`arquivoDoEditor.semPerderTrabalho.test.ts`).
+  beforeEach(() => readTextFileMock.mockResolvedValue(JSON.stringify(makeMap())))
+
   it('concede acesso ao diretório de destino e ao diretório de origem do mapa', async () => {
     const map = makeMap()
 

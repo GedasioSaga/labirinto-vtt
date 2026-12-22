@@ -4,9 +4,9 @@ import { ask } from '@tauri-apps/plugin-dialog'
 import type { HostBridge } from '../net/hostBridge'
 import { migrarMochilaAoAbrir } from '../net/nuvem/migracaoDaMochila'
 import { conferirMochilaAoAbrir, marcarMapaImportado } from '../net/nuvem/mochilaPendenteNoApp'
-import { motivoDaFalhaDeArquivo, temPonteDoApp } from '../lib/foraDoApp'
+import { motivoDaFalhaDeArquivo, motivoDaFalhaDeDisco, temPonteDoApp } from '../lib/foraDoApp'
 import { pickBackgroundImage, importBackgroundImage } from '../lib/imageImport'
-import { pickExportFolder, pickImportFolder } from '../lib/mapExport'
+import { type FaltasDaExportacao, pickExportFolder, pickImportFolder } from '../lib/mapExport'
 import { saveMapToAppData, saveMapToPath, pickMapJsonToOpen, openMapFile, openMapFileFirst, mapDirFor, type OpenedMapFile } from '../lib/mapFileIO'
 import { imageExportFileName, type ImageExportOptions, type MapImageExporter } from '../lib/mapImageExport'
 import { saveMapImage } from '../lib/mapImageSave'
@@ -42,7 +42,19 @@ import { voltarNoTempo } from './voltarNoTempoDoApp'
 import { importarUvtt } from '../lib/importarMapa/importarUvtt'
 
 const AVENTURA_DANIFICADA =
-  'A lista de cenas deste mapa (adventure.json) está danificada: só esta cena abriu, sem as fichas da aventura. As outras cenas continuam na pasta. Para trazer tudo de volta, saia sem salvar e use Carregar Mapa > Voltar no tempo. Se salvar agora, a aventura recomeça só com esta cena, e o arquivo danificado fica guardado ao lado.'
+  'A lista de cenas deste mapa (adventure.json) não pôde ser lida: só esta cena abriu, sem as fichas da aventura. As outras cenas continuam na pasta. Saia sem salvar e abra o mapa de novo: se era só o antivírus ou a nuvem segurando o arquivo, tudo volta. Se este aviso aparecer outra vez, use Carregar Mapa > Voltar no tempo. Se salvar agora, a aventura recomeça só com esta cena, e a lista de antes fica guardada ao lado.'
+
+/** O aviso do Exportar: o que faltou fica na tela até o mestre dispensar, porque noutro computador ele só descobriria tarde. */
+function avisoDoExportado(destDir: string, { semAbrir, semImagem }: FaltasDaExportacao): [ToastKind, string] {
+  const primeira = semImagem[0]
+  if (semAbrir.length === 0 && primeira === undefined) return ['info', `Mapa exportado em ${destDir}`]
+  const cenas = semAbrir.length === 0 ? '' : `, menos o que não abriu do disco: ${semAbrir.join(', ')}`
+  const imagens =
+    primeira === undefined
+      ? ''
+      : `, mas sem todas as imagens de: ${semImagem.map((falta) => falta.cena).join(', ')}. Motivo: ${motivoDaFalhaDeDisco(primeira.motivo)}. Resolva e exporte de novo na mesma pasta`
+  return ['instrucao', `Mapa exportado em ${destDir}${cenas}${imagens}.`]
+}
 
 /** A troca de mapa que espera a resposta da pergunta de trabalho não salvo. */
 export interface AberturaPendente {
@@ -421,10 +433,9 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
     try {
       const destDir = await pickExportFolder()
       if (!destDir) return
-      const semAbrir = await exportarMapaAberto(hostBridgeRef.current?.storedTokens() ?? [], destDir)
+      const faltas = await exportarMapaAberto(hostBridgeRef.current?.storedTokens() ?? [], destDir)
       // O mestre precisa ver que deu certo e onde a pasta foi parar, como no "Exportar imagem".
-      if (semAbrir.length === 0) useToastStore.getState().push('info', `Mapa exportado em ${destDir}`)
-      else useToastStore.getState().push('instrucao', `Mapa exportado em ${destDir}, menos o que não abriu do disco: ${semAbrir.join(', ')}.`)
+      useToastStore.getState().push(...avisoDoExportado(destDir, faltas))
     } catch (err) {
       reportFileError('exportar o mapa', err)
     }

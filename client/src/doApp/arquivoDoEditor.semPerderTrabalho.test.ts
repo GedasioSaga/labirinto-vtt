@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { disco } from '../lib/discoDeMentira.testkit'
+import { disco, pluginFsDeMentira } from '../lib/discoDeMentira.testkit'
 
 /**
  * O MENU ARQUIVO NÃO PERDE TRABALHO CALADO (caça de 22/12/2026): importar,
@@ -217,6 +217,63 @@ describe('Exportar mapa (pasta)', () => {
     expect(await exportar()).toEqual(recusa)
     expect(naPasta()).toEqual(soOMapa)
   })
+
+  it('a pasta do próprio mapa é aceita mesmo quando a lista de cenas de lá não diz: outra sessão, cortada, e a cena da raiz sumida daqui', async () => {
+    const exportar = async () => {
+      useToastStore.setState({ toasts: [] })
+      await menuArquivo().handleExportFolder()
+      return useToastStore.getState().toasts.map((aviso) => `${aviso.kind}: ${aviso.text}`)
+    }
+    await salvarComDuasCenas()
+    await exportar()
+    const exportou = [`info: Mapa exportado em ${PENDRIVE}`]
+    const listaDeLa = `${PENDRIVE}/adventure.json`
+    const inteira = disco.textos.get(listaDeLa) ?? ''
+
+    // O mapa com portal antigo ganha um id de aventura a cada abertura: a lista de lá tem o da sessão passada.
+    disco.textos.set(listaDeLa, JSON.stringify({ ...JSON.parse(inteira), id: 'adv_da_sessao_passada' }))
+    expect(await exportar(), 'exportado noutra sessão').toEqual(exportou)
+    disco.textos.set(listaDeLa, inteira.slice(0, inteira.length >> 1))
+    expect(await exportar(), 'a lista de lá cortada').toEqual(exportou)
+
+    // App antigo: só o map.json, e aqui a cena da raiz não abre mais.
+    disco.textos.delete(listaDeLa)
+    disco.textos.delete(CAMINHO)
+    useAdventureStore.setState((estado) => ({ cache: Object.fromEntries(Object.entries(estado.cache).map(([id, cena]) => [id, cena.status === 'ok' && cena.map.id === 'map_a' ? { status: 'indisponivel' as const, reason: 'sumiu' } : cena])) }))
+    expect(await exportar(), 'a cena da raiz sumiu daqui').toEqual([`instrucao: Mapa exportado em ${PENDRIVE}, menos o que não abriu do disco: Mapa A.`])
+
+    // Mapa no editor sem aventura (o Recuperar de uma cópia sem arquivo): também não grava por cima do mapa de outro.
+    fecharOMapa()
+    const deLa = disco.textos.get(`${PENDRIVE}/map.json`)
+    expect(await exportar(), 'mapa sem aventura').toEqual([expect.stringContaining('Escolha uma pasta vazia')])
+    expect(disco.textos.get(`${PENDRIVE}/map.json`)).toBe(deLa)
+  })
+
+  it('a imagem que não coube no pendrive é dita, com a cena e o motivo; a que já não existe aqui não impede nada', async () => {
+    await salvarComDuasCenas()
+    const copiar = pluginFsDeMentira.copyFile
+    const cheio = vi.spyOn(pluginFsDeMentira, 'copyFile').mockImplementation(async (de, para) => {
+      if (para.startsWith(PENDRIVE) && para.endsWith('.png')) throw 'Espaço insuficiente no disco. (os error 112)'
+      return copiar(de, para)
+    })
+    useToastStore.setState({ toasts: [] })
+    await menuArquivo().handleExportFolder()
+    cheio.mockRestore()
+    expect(useToastStore.getState().toasts.map((aviso) => `${aviso.kind}: ${aviso.text}`)).toEqual([
+      `instrucao: Mapa exportado em ${PENDRIVE}, mas sem todas as imagens de: Covil. Motivo: Espaço insuficiente no disco. (os error 112). Resolva e exporte de novo na mesma pasta.`,
+    ])
+
+    // Na própria pasta da aventura não há o que copiar: o Windows recusa o arquivo por cima dele mesmo, e isso não é falta.
+    const porCimaDeSi = vi.spyOn(pluginFsDeMentira, 'copyFile').mockImplementation(async (de, para) => {
+      if (de === para) throw 'O arquivo já está sendo usado por outro processo. (os error 32)'
+      return copiar(de, para)
+    })
+    useToastStore.setState({ toasts: [] })
+    dialogo.pasta = `${MAPAS}/map_a`
+    await menuArquivo().handleExportFolder()
+    porCimaDeSi.mockRestore()
+    expect(useToastStore.getState().toasts.map((aviso) => `${aviso.kind}: ${aviso.text}`)).toEqual([`info: Mapa exportado em ${MAPAS}/map_a`])
+  })
 })
 
 describe('Dois mapas soltos na mesma pasta', () => {
@@ -276,5 +333,25 @@ describe('Abrir com o adventure.json danificado', () => {
     expect(disco.textos.get(CAMINHO)).toContain('uma hora de trabalho')
     const guardados = [...disco.textos].filter(([caminho]) => caminho.startsWith(`${AVENTURA}.danificado-`))
     expect(guardados.map(([, texto]) => texto)).toEqual([estragado])
+  })
+
+  it('recusado pelo disco só na hora de abrir: o Salvar ainda guarda ao lado a lista de cenas que não foi lida', async () => {
+    await salvarComDuasCenas()
+    const inteira = disco.textos.get(AVENTURA)
+    fecharOMapa()
+    const ler = pluginFsDeMentira.readTextFile
+    const antivirus = vi.spyOn(pluginFsDeMentira, 'readTextFile').mockImplementation(async (caminho) => {
+      if (caminho === AVENTURA) throw 'O arquivo já está sendo usado por outro processo. (os error 32)'
+      return ler(caminho)
+    })
+    menuArquivo().handleOpenSavedPath(CAMINHO)
+    await esperarODisco()
+    antivirus.mockRestore()
+    expect(nomes()).toEqual(['Mapa A'])
+
+    useMapStore.getState().addPin(PINO)
+    await menuArquivo().handleSave()
+    const guardados = [...disco.textos].filter(([caminho]) => caminho.startsWith(`${AVENTURA}.danificado-`))
+    expect(guardados.map(([, texto]) => texto)).toEqual([inteira])
   })
 })

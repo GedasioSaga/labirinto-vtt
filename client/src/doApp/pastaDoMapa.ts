@@ -3,6 +3,7 @@ import {
   conferirImportacao,
   exportAdventureFolder,
   exportMapFolder,
+  type FaltasDaExportacao,
   importMapFolder,
   importMapFolderAsCopy,
   type MapaImportado,
@@ -48,15 +49,15 @@ export async function trazerPastaDoMapa(sourceDir: string): Promise<MapaImportad
 /**
  * Exporta o que está no editor, com o que ainda não foi salvo e as fichas
  * guardadas (`stored`): a aventura inteira, seja qual for a cena aberta.
- * Devolve o nome das cenas que não abriram e por isso não foram.
+ * Devolve o que não foi: as cenas que não abriram e as que ficaram sem imagem.
  */
-export async function exportarMapaAberto(stored: readonly StoredToken[], destDir: string): Promise<string[]> {
+export async function exportarMapaAberto(stored: readonly StoredToken[], destDir: string): Promise<FaltasDaExportacao> {
   const { map } = useMapStore.getState()
   const state = useAdventureStore.getState()
   const { adventure, activeSceneId, cache } = state
   if (adventure === null || activeSceneId === null) {
     await exportMapFolder(withStoredTokens(map, stored), await mapDirFor(map.id), destDir)
-    return []
+    return { semAbrir: [], semImagem: [] }
   }
   const comoNoArquivo = comFichasGuardadas(stored, new Set(adventure.scenes.map((scene) => scene.id)), activeSceneId)
   const mapas = new Map<string, MapData>()
