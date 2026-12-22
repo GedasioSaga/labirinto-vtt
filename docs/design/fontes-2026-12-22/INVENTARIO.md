@@ -13,8 +13,9 @@ Os mapas de referência são de outro autor. Servem para saber o que existe numa
 | Coisas anotadas pelos leitores | 9.170 (1.416 "temos", 4.398 "variante de uma nossa", 3.356 "falta") |
 | Depois de somar por tipo, em 15 lotes | 1.857 |
 | Peças diferentes, sem a repetição entre os lotes | **974** |
-| A desenhar agora | **150**, em 51 famílias de 2 a 4 peças irmãs |
-| Ficou de fora, cada uma com o motivo | **824** |
+| Primeira leva, a desenhar agora (seção 3) | **150**, em 51 famílias de 2 a 4 peças irmãs |
+| Segunda leva (seção 4.1) | **147**: 143 a desenhar, em 43 famílias; 2 já cobertas pela primeira; 2 que são opção da ferramenta Telhado |
+| Ficou de fora, cada uma com o motivo | **677** |
 
 - **Mapas**: em quantas imagens a peça aparece. É a união dos códigos: a mesma imagem não conta duas vezes quando a peça foi anotada como borda, sujeira e objeto.
 - **Nota** = mapas x falta x uso. *Falta*: 3 para tema de quase toda sessão de fantasia (vila, castelo, masmorra, esgoto, navio, mata), 2 para o que é comum, 1 para tema próprio (neve, vulcão, encanto). *Uso*: 1 sozinha; 1,5 se as bordas vivas ou o Mobiliar usam; 2 se os dois usam.
@@ -243,163 +244,176 @@ Todas são vistas **de cima** e desenhadas do zero no nosso traço (Meio-Termo, 
 | 149 | Móveis gastos e revirados | Mesa velha | `mesaVelha` | móvel | 4 | 18 | 2 x 1 | 0,5 | 5 versões | D | F013, F110, F240 | a desenhar |
 | 150 | Móveis gastos e revirados | Cadeira caída | `cadeiraTombada` | móvel | 4 | 18 | 0,7 x 0,6 | 0,25 | 4 versões | D | F013, F269, F358 | a desenhar |
 
-## 4. O que ficou de fora, com o motivo: 824
+## 4. O que não entrou na primeira leva: 824
 
-Cada linha é uma coisa diferente vista nos mapas. O número entre colchetes é em quantos mapas ela aparece.
+Cada linha é uma coisa diferente vista nos mapas. O número entre colchetes é em quantos mapas ela aparece. As 147 da seção 4.1 formam a segunda leva; as outras 677 ficam de fora, com o motivo.
 
-### 4.1. Falta mesmo e fica para a próxima leva (147)
+### 4.1. Segunda leva: 147 peças
 
-Valem desenho, mas não couberam agora. Estão pela quantidade de mapas que as mostram.
+Faltam mesmo e não couberam na primeira. O dono aprovou em 22/12/2026 desenhar estas também. Valem as regras e as colunas da seção 3, sem a nota: aqui a ordem é a do que mais serve à mesa. Navio, tesouro, armas, portais, túmulos, pólvora e pontes vêm na frente; depois castelo, vila, taverna e masmorra; por fim mobília, magia, chão, mata, rocha, lava, água e gelo. A descrição de cada uma vai na lista que os artistas recebem.
 
-| Peça | Id sugerido | Mapas | Motivo | Vista em |
-|---|---|---|---|---|
-| Mancha velha de sangue | `sangue-seco` | 14 | serve por agora: Poça de sangue (`sangue-poca`) ou Sangue no chão (`sangueNoChao`) | F072, F333, F351 |
-| Plataforma redonda de anéis de pedra, inteira e quebrada | `plataformaDeAneis` | 14 | serve por agora: Altar redondo (`altarRedondo`) ou Plataforma de ritual (`plataformaDeRitual`) | F003, F162, F348 |
-| Jaula baixa de tiras largas de ferro | `jaulaBaixa` | 13 | serve por agora: Jaula de chão (`jaulaDeChao`) | F072, F324, F355 |
-| Água-furtada para pousar no telhado | `aguaFurtada` | 12 | é opção da ferramenta Telhado, como a chaminé que ela já tem; ver a seção 5 | F040, F054, F353 |
-| Carrinho de mão de duas rodas, vazio e com carga | `carrinhoDeDuasRodas` | 12 | serve por agora: Carrinho de mão (`carrinhoDeMao`) | F048, F311, F372 |
-| Toldo de pano em várias cores, torto | `toldoDeCores` | 12 | serve por agora: Toldo listrado (`toldoListrado`) | F018, F077, F375 |
-| Abóbora inteira vista de cima (solta, em par e em monte) | `aboboras` | 11 | falta mesmo; é peça de festa e de horta, não de toda sessão | F122, F330, F355 |
-| Cadeira de encosto curvo com assento de madeira | `cadeiraDeEncostoCurvo` | 10 | serve por agora: Cadeira (`cadeira`) | F062, F349, F358 |
-| Espinha de peixe de pedra | `espinha-de-pedra` | 10 | serve por agora: Rua de tijolos (`rua-de-tijolos`) ou Pisos de madeira (`taco-espinha`) | F053, F238, F336 |
-| Ilhota de pedra rachada para pular | `ilhota-rachada` | 10 | falta mesmo; não coube nas 150 desta leva | F133, F387, F407 |
-| Mato cerrado (mancha fechada de 2 a 8 casas) | `mato-cerrado` | 10 | serve por agora: Chão de floresta (`chao-de-floresta`) | F186, F282, F314 |
-| Monte de ossos com caveiras | `monte-de-ossos` | 10 | serve por agora: Ossos espalhados (`ossos-espalhados`) | F024, F336, F405 |
-| Ponte de pedra larga com mureta de blocos, que continua o piso da rua | `ponteDePedraLarga` | 10 | serve por agora a nossa `ponteSobrePilares`, que já tem piso de laje e mureta de blocos | F002, F205, F326 |
-| Almofada de chão quadrada com botão | `almofadaDeChao` | 9 | falta mesmo; não coube nas 150 desta leva | F057, F199, F365 |
-| Balcão em L com banquetas enfiadas por baixo | `balcaoEmL` | 9 | serve por agora: Balcão de taverna (`balcaoDeTaverna`) | F062, F354, F371 |
-| Caldeirão de poção solto no chão, sem fogo | `caldeiraoSemFogo` | 9 | serve por agora: Caldeirão (`caldeirao`) | F062, F329, F371 |
-| Gosma verde em respingo e pocinha de pontas | `gosma-verde` | 9 | por agora, a poça de ácido da ferramenta Poça; a forma respingada só existe na Poça roxa (`poca-roxa`) | F031, F111, F343 |
-| Lápide vista de cima em vários feitios | `lapideDeCima` | 9 | falta mesmo; não coube nas 150 desta leva | F328, F340, F355 |
-| Pétalas soltas no chão e na água | `petalas-soltas` | 9 | falta mesmo; não coube nas 150 desta leva | F062, F260, F362 |
-| Poltrona de couro de braço redondo | `poltronaDeCouro` | 9 | serve por agora: Poltrona (`poltrona`) | F057, F334, F372 |
-| Ponte de tábuas tortas sem corda | `ponteLargaDeTabuas` | 9 | serve por agora: Ponte (`ponte`) | F007, F232, F332 |
-| Sofá de couro com encosto curvo | `sofaDeCouro` | 9 | serve por agora: Sofá (`sofa`) | F057, F334, F372 |
-| Tufo de folhas preso na ponta do galho | `cacho-de-folhas` | 9 | falta mesmo; não coube nas 150 desta leva | F010, F332, F372 |
-| Arma largada no chão ou em cima da mesa (adaga, espada, besta) | `armaLargada` | 8 | falta mesmo; não coube nas 150 desta leva | F062, F204, F371 |
-| Assador comprido de brasas, com espeto | `assadorDeBrasas` | 8 | serve por agora: Churrasqueira (`churrasqueira`) ou Fosso de brasas (`fossoDeBrasas`) | F013, F359, F371 |
-| Cacto redondo visto de cima, com e sem flor | `cacto-de-cima` | 8 | temos cacto só de lado; tema de deserto, que esperou para o claro de sol e a água entrarem | F071, F083, F090 |
-| Contraforte encostado na parede | `contraforte` | 8 | falta mesmo; não coube nas 150 desta leva | F001, F319, F388 |
-| Crânio de dragão ou fera gigante, visto de cima | `cranio-de-fera` | 8 | falta mesmo; não coube nas 150 desta leva | F077, F318, F386 |
-| Placa ou pedra de rocha dentro da lava | `crosta-de-lava` | 8 | falta mesmo; não coube nas 150 desta leva | F386, F397, F407 |
-| Toco com neve em cima | `toco-nevado` | 8 | serve por agora: Toco de árvore (`tocoDeArvore`) | F192, F222, F368 |
-| Trapo rasgado | `trapo-rasgado` | 8 | falta mesmo; saiu desta leva para o tapete de musgo entrar | F049, F136, F374 |
-| Cadeira nobre entalhada vista de cima | `cadeiraNobre` | 7 | serve por agora: Cadeira de espaldar alto (`cadeiraDeEspaldarAlto`) | F057, F334, F372 |
-| Claraboia e alçapão de telhado | `claraboia` | 7 | é opção da ferramenta Telhado, como a chaminé que ela já tem; ver a seção 5 | F040, F353, F375 |
-| Crânio humano gigante (osso, pedra, olhos acesos, em chamas) | `cranio-gigante` | 7 | falta mesmo; não coube nas 150 desta leva | F095, F335, F384 |
-| Ponta de ferro saindo do murinho | `pontaDeFerroNoMuro` | 7 | falta mesmo; não coube nas 150 desta leva | F112, F342, F386 |
-| Toco serrado liso, sem raiz | `toco-serrado` | 7 | serve por agora: Toco de árvore (`tocoDeArvore`) | F033, F129, F365 |
-| Bancada de armas (à venda e arsenal) | `bancadaDeArmas` | 6 | serve por agora: Suporte de armas (`suporteDeArmas`) | F011, F110, F371 |
-| Baú tombado, vazio ou derramando moedas | `bauTombado` | 6 | serve por agora: Baú (`bau`) | F015, F097, F377 |
-| Corrente grossa esticada de um ponto a outro | `correnteEsticada` | 6 | serve por agora: Corrente (`corrente`) | F009, F381, F392 |
-| Crista de rocha solta que nasce e morre no chão | `crista-de-rocha` | 6 | falta mesmo; não coube nas 150 desta leva | F142, F209, F274 |
-| Escadaria em meia-lua | `escadaEmMeiaLua` | 6 | serve por agora: Estrado em meia-lua (`estradoEmMeiaLua`) | F105, F313, F345 |
-| Escudo avulso | `escudoAvulso` | 6 | falta mesmo; não coube nas 150 desta leva | F001, F204, F371 |
-| Gema facetada inteira (flutuando ou em cima do pedestal) | `gemaFacetada` | 6 | falta mesmo; não coube nas 150 desta leva | F003, F315, F390 |
-| Lenha cortada solta | `lenha-solta` | 6 | serve por agora: Troncos (`troncos`) | F007, F312, F366 |
-| Leque de raízes no pé da árvore | `raizes-no-pe` | 6 | falta mesmo; não coube nas 150 desta leva | F061, F148, F321 |
-| Ovo grande de bicho, avulso e em ninhada | `ovo-de-bicho` | 6 | falta mesmo; não coube nas 150 desta leva | F005, F308, F378 |
-| Roseta de folha grossa: agave, bromélia e suculenta (de cima) | `roseta-grossa` | 6 | falta mesmo; tema de deserto, que esperou para o claro de sol e a água entrarem | F085, F283, F289 |
-| Arco de pedra visto de cima sobre a entrada | `arcoDePedraDeCima` | 5 | serve por agora: Arco do portão (`arcoDoPortao`) | F017, F108, F388 |
-| Armadura no suporte vista de cima | `armaduraDeCima` | 5 | falta mesmo; não coube nas 150 desta leva | F011, F360, F395 |
-| Banco de igreja avulso: inteiro, torto e partido | `bancoPartido` | 5 | serve por agora: Banco de encosto alto (`bancoDeEncosto`) | F010, F305, F319 |
-| Beira e base de ilha flutuante | `beira-de-ilha-no-ceu` | 5 | falta mesmo; não coube nas 150 desta leva | F188, F277, F383 |
-| Bloco de gelo visto de cima (cortado e bruto) | `bloco-de-gelo-de-cima` | 5 | falta mesmo; não coube nas 150 desta leva | F193, F199, F228 |
-| Bolha de carne (cacho vermelho) | `veias-organicas` | 5 | falta mesmo; não coube nas 150 desta leva | F093, F123, F324 |
-| Bolinhas em dupla e trio (frutinha, seixinho, cogumelinho) | `frutinhas-caidas` | 5 | falta mesmo; não coube nas 150 desta leva | F017, F140, F372 |
-| Cachoeira larga de queda única, entre dois níveis de água | `cachoeira-larga` | 5 | serve por agora: Cascata em degraus (`cascataEmDegraus`) ou Espuma d'água (`espuma-dagua`) | F032, F277, F287 |
-| Carranca de pedra saindo da parede, vista de cima | `carrancaDePedra` | 5 | falta mesmo; não coube nas 150 desta leva | F114, F316, F378 |
-| Estante-ilha com livros em toda a volta | `estanteIlha` | 5 | serve por agora: Estante de livros (`estanteDeLivros`) | F104, F109, F116 |
-| Filete de água que escorre pela rocha | `filete-de-agua` | 5 | falta mesmo; não coube nas 150 desta leva | F037, F223, F321 |
-| Lajedo de rocha em placas grandes com fenda | `lajedo-de-rocha` | 5 | serve por agora: Pisos de pedra (`rocha-de-caverna`) | F017, F135, F292 |
-| Módulo de quina da estante | `estanteDeQuina` | 5 | serve por agora: Estante de livros (`estanteDeLivros`) | F106, F113, F336 |
-| Poste com várias placas de direção, visto de cima | `posteDePlacas` | 5 | serve por agora: Placa de seta (`placaDeSeta`) | F120, F141, F157 |
-| Túmulo de moldura em degraus, com a tampa trincada ou quebrada | `tumuloQuebrado` | 5 | serve por agora: Túmulo de pedra (`tumuloDePedra`) | F086, F114, F304 |
-| Amarração de corda (em volta de pedra, tora, poste ou carga) | `amarracaoDeCorda` | 4 | falta mesmo; não coube nas 150 desta leva | F070, F290, F301 |
-| Assoalho podre com buracos e beira quebrada | `assoalho-podre` | 4 | serve por agora: Pisos de madeira (`tabuas-com-frestas`) | F013, F352, F358 |
-| Barreira de luz no vão da porta | `barreira-de-luz` | 4 | falta mesmo; não coube nas 150 desta leva | F096, F354, F360 |
-| Cavalete de madeira de pés cruzados (barreira e suporte) | `cavaleteDeMadeira` | 4 | falta mesmo; não coube nas 150 desta leva | F152, F323, F351 |
-| Chapéu de cogumelo gigante visto de cima | `cogumelo-gigante-de-cima` | 4 | falta mesmo; não coube nas 150 desta leva | F005, F163, F288 |
-| Cogumelos-disco em cacho, encostados na parede (de cima) | `cogumelos-em-disco` | 4 | serve por agora: Fungos médios (`fungosMedios`) | F015, F032, F034 |
-| Disco de lâminas no piso | `discoDeLaminas` | 4 | falta mesmo; não coube nas 150 desta leva | F107, F316, F381 |
-| Emaranhado que tapa a passagem: cipós, espinhos e folhas (de cima) | `espinheiro` | 4 | falta mesmo; não coube nas 150 desta leva | F016, F327, F369 |
-| Estante curva (módulo em arco) | `estanteCurva` | 4 | serve por agora: Estante de livros (`estanteDeLivros`) | F106, F113, F334 |
-| Estátua colossal | `estatuaColossal` | 4 | falta mesmo; não coube nas 150 desta leva | F037, F310, F339 |
-| Fera ou demônio alado de pedra visto de cima | `feraDePedra` | 4 | falta mesmo; não coube nas 150 desta leva | F116, F378, F386 |
-| Flor luminosa: gelo, azul e verde-água (de cima) | `flor-luminosa` | 4 | falta mesmo; não coube nas 150 desta leva | F125, F234, F288 |
-| Fogo-fátuo: bola de luz solta no ar | `fogo-fatuo` | 4 | falta mesmo; não coube nas 150 desta leva | F025, F288, F311 |
-| Fonte em trevo | `fonteEmTrevo` | 4 | serve por agora: Chafariz (`chafariz`) | F259, F311, F319 |
-| Furinhos de sol filtrados pela copa | `furinhos-de-sol` | 4 | por agora, o claro de sol desta lista com o pincel miúdo | F048, F148, F155 |
-| Pedra comprida em pé (menir) | `menir` | 4 | falta mesmo; não coube nas 150 desta leva | F008, F152, F185 |
-| Planta submersa, só o vulto | `planta-submersa` | 4 | falta mesmo; não coube nas 150 desta leva | F144, F283, F289 |
-| Portal de parede visto de cima | `portalDeParede` | 4 | falta mesmo; não coube nas 150 desta leva | F067, F318, F336 |
-| Torre redonda em ruína, aberta por cima | `torreEmRuina` | 4 | serve por agora: Torre de pedra (`torreDePedra`) | F124, F249, F295 |
-| Árvore inteira tombada, com raiz e galhada | `arvore-tombada` | 3 | falta mesmo; não coube nas 150 desta leva | F124, F140, F213 |
-| Barril de pólvora, tampa vermelha | `barrilDePolvora` | 3 | serve por agora: Barril (`barril`) | F072, F114, F364 |
-| Boca de túnel em arco na parede | `bocaDeTunel` | 3 | falta mesmo; não coube nas 150 desta leva | F082, F139, F380 |
-| Busto de pedra em base redonda | `bustoDePedra` | 3 | serve por agora: Estátua (`estatua`) | F057, F058, F059 |
-| Caixa comprida de tábuas (fechada e com a tampa arrastada) | `caixaComprida` | 3 | serve por agora: Baú (`bau`) | F107, F333, F362 |
-| Carga na água: boiando, meio afundada e afundada | `cargaBoiando` | 3 | serve por agora: Barril (`barril`) | F018, F056, F326 |
-| Céu de estrelas para o vazio | `ceu-de-estrelas` | 3 | falta mesmo; não coube nas 150 desta leva | F099, F248, F354 |
-| Chão coberto de moedas de ouro | `chao-de-moedas` | 3 | falta mesmo; não coube nas 150 desta leva | F101, F102, F107 |
-| Chão de carne viva | `chao-de-carne` | 3 | falta mesmo; não coube nas 150 desta leva | F093, F123, F342 |
-| Cubo de gosma translúcida | `cubo-de-gosma` | 3 | falta mesmo; não coube nas 150 desta leva | F034, F114, F316 |
-| Estandarte ou flâmula de parede visto do alto | `estandarteDeCima` | 3 | falta mesmo; não coube nas 150 desta leva | F108, F261, F388 |
-| Furinhos, covinhas e riscos na pedra | `furinhos-na-pedra` | 3 | falta mesmo; não coube nas 150 desta leva | F301, F348, F383 |
-| Ilhota rasa de lama ou areia | `ilhota-de-lama` | 3 | falta mesmo; não coube nas 150 desta leva | F267, F271, F282 |
-| Linha de luz entre dois pontos | `linha-de-luz` | 3 | falta mesmo; não coube nas 150 desta leva | F095, F114, F382 |
-| Lona rasgada jogada sobre caixas | `lonaSobreCaixas` | 3 | falta mesmo; não coube nas 150 desta leva | F050, F068, F070 |
-| Moldura de pontas de gelo | `pontas-de-gelo` | 3 | falta mesmo; não coube nas 150 desta leva | F196, F197, F199 |
-| Portal monumental de pedra com a boca escura | `portalMonumental` | 3 | falta mesmo; não coube nas 150 desta leva | F001, F378, F386 |
-| Queda, jorro e bica de lava | `queda-de-lava` | 3 | falta mesmo; não coube nas 150 desta leva | F381, F383, F399 |
-| Redemoinho | `redemoinho` | 3 | falta mesmo; não coube nas 150 desta leva | F044, F291, F387 |
-| Rocha em arco, gancho ou furada | `rocha-em-arco` | 3 | falta mesmo; não coube nas 150 desta leva | F291, F300, F385 |
-| Sarcófago em forma de gente, de ouro | `sarcofagoDeOuro` | 3 | falta mesmo; não coube nas 150 desta leva | F092, F316, F329 |
-| Telhado rompido | `telhadoRompido` | 3 | é opção da ferramenta Telhado; ver a seção 5 | F040, F041, F339 |
-| Torre com espinhos ou lâminas de ferro | `torreComEspinhos` | 3 | falta mesmo; não coube nas 150 desta leva | F005, F111, F336 |
-| Alaúde deitado | `alaude` | 2 | falta mesmo; não coube nas 150 desta leva | F354, F367 |
-| Alvo de treino raso na parede, visto de cima, e flecha caída | `alvoDeParede` | 2 | falta mesmo; não coube nas 150 desta leva | F011, F096 |
-| Anel de teletransporte com coluna de luz | `anel-de-teletransporte` | 2 | falta mesmo; não coube nas 150 desta leva | F354, F398 |
-| Arbusto queimado de folha pontuda (de cima) | `moita-queimada` | 2 | serve por agora: Arbusto (`arbusto`) | F404, F406 |
-| Árvore de folha larga em rosetas empilhadas (de cima) | `arvore-em-rosetas` | 2 | falta mesmo; não coube nas 150 desta leva | F234, F286 |
-| Banco em arco, de madeira e de pedra | `bancoEmArco` | 2 | falta mesmo; não coube nas 150 desta leva | F124, F366 |
-| Barco comprido com a vela recolhida | `barcoComVela` | 2 | falta mesmo; não coube nas 150 desta leva | F045, F062 |
-| Bola de pedra (armadilha que rola e remate de mureta) | `bolaDePedra` | 2 | falta mesmo; não coube nas 150 desta leva | F114, F194 |
-| Colosso de pedra caído: rosto, ombros e peito | `colosso-caido` | 2 | serve por agora: Cabeça colossal (`cabecaColossal`) | F076, F132 |
-| Coluna vertebral colossal | `osso-gigante` | 2 | serve por agora: Ossada gigante (`ossadaGigante`) | F077, F252 |
-| Cristal gigante com a quina acesa | `cristal-gigante` | 2 | falta mesmo; não coube nas 150 desta leva | F201, F250 |
-| Cúpula de energia vista de cima | `redoma-de-energia` | 2 | falta mesmo; não coube nas 150 desta leva | F320, F360 |
-| Degraus de embarque com rolos de corda | `degrausDeEmbarque` | 2 | falta mesmo; não coube nas 150 desta leva | F018, F315 |
-| Espantalho visto de cima | `espantalhoDeCima` | 2 | falta mesmo; não coube nas 150 desta leva | F327, F355 |
-| Estalactite de gelo pendurada, vista de cima | `estalactite-de-gelo` | 2 | falta mesmo; não coube nas 150 desta leva | F196, F199 |
-| Estojo cilíndrico de relíquia | `estojoDeReliquia` | 2 | falta mesmo; não coube nas 150 desta leva | F114, F118 |
-| Flor de pedra | `flor-de-pedra` | 2 | falta mesmo; não coube nas 150 desta leva | F399, F400 |
-| Guardião de cabeça de chacal com cajado | `guardiaoDeChacal` | 2 | falta mesmo; não coube nas 150 desta leva | F069, F092 |
-| Lasca comprida de gelo deitada | `lasca-de-gelo` | 2 | falta mesmo; não coube nas 150 desta leva | F193, F225 |
-| Mastro de proa deitado (gurupés) | `gurupes` | 2 | por agora, o mastro visto de cima desta lista deitado na proa | F049, F302 |
-| Mochila de couro | `mochilaDeCouro` | 2 | falta mesmo; não coube nas 150 desta leva | F173, F207 |
-| Navio inteiro visto de cima | `navioDeCima` | 2 | falta mesmo; não coube nas 150 desta leva | F049, F066 |
-| Nó de tentáculos | `tentaculos` | 2 | falta mesmo; não coube nas 150 desta leva | F104, F389 |
-| Panela, caneca e colher soltas | `panelasSoltas` | 2 | serve por agora: Panelas e bacias (`panelasEBacias`) | F136, F240 |
-| Planta exótica gigante em estrela | `planta-exotica-gigante` | 2 | falta mesmo; não coube nas 150 desta leva | F272, F289 |
-| Plataforma de ferro com piso vazado | `plataformaDeFerro` | 2 | falta mesmo; não coube nas 150 desta leva | F381, F392 |
-| Plataforma redonda em anel, muito acima do chão | `plataformaAlta` | 2 | falta mesmo; não coube nas 150 desta leva | F397, F398 |
-| Ponte de chapas ou grades de ferro em módulos | `ponteDeFerro` | 2 | falta mesmo; não coube nas 150 desta leva | F387, F393 |
-| Ponte de rochas caídas ou em brasa | `ponteDeRochas` | 2 | falta mesmo; não coube nas 150 desta leva | F400, F405 |
-| Ponte em arco com corrimão laqueado curvo | `ponteEmArco` | 2 | serve por agora: Ponte (`ponte`) | F274, F276 |
-| Porteira de tábua na cerca | `porteiraDeTabua` | 2 | falta mesmo; não coube nas 150 desta leva | F325, F372 |
-| Rasgo de luz no ar (fenda de passagem) | `rasgo-de-luz` | 2 | falta mesmo; não coube nas 150 desta leva | F031, F306 |
-| Rosa de placas de pedra empilhadas | `rosa-de-pedra` | 2 | falta mesmo; não coube nas 150 desta leva | F402, F403 |
-| Rosto gigante em relevo no piso | `rosto-em-relevo` | 2 | falta mesmo; não coube nas 150 desta leva | F099, F183 |
-| Telhado redondo de tábuas em leque (cabana redonda) | `cabanaRedonda` | 2 | falta mesmo; não coube nas 150 desta leva | F066, F071 |
-| Andaime de madeira elevado em módulos | `andaimeDeMadeira` | 1 | serve por agora: Escada de mão (`escadaDeMao`) | F076 |
-| Esteira de espuma atrás do barco | `esteira-de-barco` | 1 | aparece em 1 mapa só; serve à mesa, mas não coube nesta leva | F290 |
-| Iceberg meio afundado | `iceberg` | 1 | aparece em 1 mapa só; serve à mesa, mas não coube nesta leva | F202 |
-| Jangada de toras com vela | `jangada` | 1 | aparece em 1 mapa só; serve à mesa, mas não coube nesta leva | F290 |
-| Jato de fogo saindo da parede | `jato-de-fogo` | 1 | aparece em 1 mapa só; serve à mesa, mas não coube nesta leva | F107 |
-| Mão colossal de pedra | `mao-colossal` | 1 | aparece em 1 mapa só; serve à mesa, mas não coube nesta leva | F132 |
-| Navio atracado visto de cima | `navioAtracado` | 1 | aparece em 1 mapa só; serve à mesa, mas não coube nesta leva | F045 |
-| Timão visto de cima | `timaoDeCima` | 1 | aparece em 1 mapa só; serve à mesa, mas não coube nesta leva | F049 |
+- **143 a desenhar**, em 43 famílias de 2 a 4 peças irmãs, com os números 151 a 293.
+- **2 já cobertas** pela primeira leva e **2 que são opção da ferramenta Telhado**: no fim desta seção, com o porquê.
+- **Id**: é o do levantamento, menos em 18 peças que mudaram de tipo. A que acende, estica ou é grande demais para carimbo virou móvel, e o telhado rompido virou carimbo.
+- **Camada**: nas 6 marcadas com E (195, 264, 271, 272, 292 e 293) o carimbo nasce na camada da copa: cobre parede, móvel e gente e abre a clareira em volta da ficha.
+- **Rumo**: 9 têm lado certo (158, 261, 273, 277, 279, 280, 287, 292 e 293), e os oito desenhos são os oito rumos.
+- **Grupo novo no painel**: as texturas 163, 255 e 256 pedem o grupo Fantasia, porque nenhum dos que existem serve.
+- **Situação**: começa em "a desenhar" e muda quando a peça entra no programa.
+
+| Nº | Família | Peça | Id | Tipo | Mapas | Casas (L x A) | Altura | Desenhos | Usada por | Vista em | Situação |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 151 | Navio visto de cima | Navio inteiro visto de cima | `navioDeCima` | móvel | 2 | 12 x 4 | 1,2 | 6 versões | à mão | F049, F066 | a desenhar |
+| 152 | Navio visto de cima | Mastro de proa deitado (gurupés) | `gurupes` | móvel | 2 | 6 x 0,8 | 1,2 | 4 versões | à mão | F049, F302 | a desenhar |
+| 153 | Navio visto de cima | Timão visto de cima | `timaoDeCima` | móvel | 1 | 1,1 x 0,7 | 0,6 | 4 versões | à mão | F049 | a desenhar |
+| 154 | Navio visto de cima | Navio pequeno para mapa de cidade | `navioAtracado` | móvel | 1 | 3 x 1,2 | 0,5 | 4 versões | à mão | F045 | a desenhar |
+| 155 | Barco a vela e embarque | Barco comprido com vela | `barcoComVela` | móvel | 2 | 5 x 2,5 | 0,6 | 4 versões | à mão | F045, F062 | a desenhar |
+| 156 | Barco a vela e embarque | Jangada de toras com vela | `jangada` | móvel | 1 | 6 x 4 | 0,25 | 4 versões | à mão | F290 | a desenhar |
+| 157 | Barco a vela e embarque | Degraus de embarque com rolos de corda | `degrausDeEmbarque` | móvel | 2 | 0,9 x 0,9 | 0 | 4 versões | à mão | F018, F315 | a desenhar |
+| 158 | Barco a vela e embarque | Esteira de espuma atrás do barco | `esteira-de-barco` | carimbo | 1 | 5 x 3 | 0 | 1 e 2 irmãos | à mão | F290 | a desenhar |
+| 159 | Tentáculos e mar bravo | Tentáculos | `tentaculos` | móvel | 2 | 5 x 3 | 0,8 | 6 versões | à mão | F104, F389 | a desenhar |
+| 160 | Tentáculos e mar bravo | Redemoinho | `redemoinho` | móvel | 3 | 8 x 8 | 0 | 4 versões | à mão | F044, F291, F387 | a desenhar |
+| 161 | Tentáculos e mar bravo | Carga boiando na água | `cargaBoiando` | móvel | 3 | 1 x 0,7 | 0 | 6 versões | B | F018, F056, F326 | a desenhar |
+| 162 | Tesouro | Baú tombado, vazio ou derramando moedas | `bauTombado` | móvel | 6 | 1,8 x 1,4 | 0,35 | 5 versões | D | F015, F097, F377 | a desenhar |
+| 163 | Tesouro | Chão coberto de moedas | `chao-de-moedas` | textura | 3 | 8 x 8 | 0 | 1 e 3 formas | à mão | F101, F102, F107 | a desenhar |
+| 164 | Tesouro | Gema facetada grande | `gemaFacetada` | móvel | 6 | 1,2 x 1,4 | 0,6 | 5 versões | à mão | F003, F315, F390 | a desenhar |
+| 165 | Tesouro | Estojo de pergaminho ou relíquia | `estojoDeReliquia` | móvel | 2 | 0,8 x 0,5 | 0,15 | 4 versões | à mão | F114, F118 | a desenhar |
+| 166 | Armas largadas | Arma largada no chão ou na mesa | `armaLargada` | móvel | 8 | 0,9 x 0,4 | 0,05 | 8 versões | D | F062, F204, F371 | a desenhar |
+| 167 | Armas largadas | Escudo largado | `escudoAvulso` | móvel | 6 | 0,75 x 0,75 | 0,08 | 5 versões | D | F001, F204, F371 | a desenhar |
+| 168 | Armas largadas | Bancada de armas | `bancadaDeArmas` | móvel | 6 | 3 x 0,7 | 0,5 | 5 versões | D | F011, F110, F371 | a desenhar |
+| 169 | Armas largadas | Armadura no suporte, vista de cima | `armaduraDeCima` | móvel | 5 | 0,7 x 0,6 | 1,2 | 5 versões | à mão | F011, F360, F395 | a desenhar |
+| 170 | Portais de luz | Portal de parede visto de cima | `portalDeParede` | móvel | 4 | 2,8 x 1,1 | 1,2 | 5 versões | à mão | F067, F318, F336 | a desenhar |
+| 171 | Portais de luz | Rasgo de luz no ar | `rasgoDeLuz` | móvel | 2 | 0,8 x 3 | 0 | 3 versões | à mão | F031, F306 | a desenhar |
+| 172 | Portais de luz | Anel de teletransporte | `anelDeTeletransporte` | móvel | 2 | 2,7 x 2,7 | 0 | 4 versões | à mão | F354, F398 | a desenhar |
+| 173 | Arcos e bocas de pedra | Portal monumental de pedra | `portalMonumental` | móvel | 3 | 6 x 3 | 2 | 4 versões | à mão | F001, F378, F386 | a desenhar |
+| 174 | Arcos e bocas de pedra | Arco de pedra visto de cima | `arcoDePedraDeCima` | móvel | 5 | 3,5 x 1 | 2 | 5 versões | à mão | F017, F108, F388 | a desenhar |
+| 175 | Arcos e bocas de pedra | Boca de túnel em arco, no muro | `bocaDeTunel` | móvel | 3 | 3 x 1,6 | 1,2 | 4 versões | à mão | F082, F139, F380 | a desenhar |
+| 176 | Lápides e túmulos | Lápide vista de cima | `lapideDeCima` | móvel | 9 | 0,8 x 0,6 | 0,5 | 8 versões | à mão | F328, F340, F355 | a desenhar |
+| 177 | Lápides e túmulos | Túmulo em degraus, inteiro ou quebrado | `tumuloQuebrado` | móvel | 5 | 1 x 2 | 0,4 | 5 versões | à mão | F086, F114, F304 | a desenhar |
+| 178 | Lápides e túmulos | Sarcófago em forma de gente, de ouro | `sarcofagoDeOuro` | móvel | 3 | 1 x 2,4 | 0,5 | 4 versões | à mão | F092, F316, F329 | a desenhar |
+| 179 | Pólvora, caixa e mochila | Barril de pólvora | `barrilDePolvora` | móvel | 3 | 0,7 x 0,7 | 0,5 | 5 versões | à mão | F072, F114, F364 | a desenhar |
+| 180 | Pólvora, caixa e mochila | Caixa comprida de tábuas | `caixaComprida` | móvel | 3 | 1,7 x 0,6 | 0,4 | 4 versões | à mão | F107, F333, F362 | a desenhar |
+| 181 | Pólvora, caixa e mochila | Lona jogada sobre caixas | `lonaSobreCaixas` | móvel | 3 | 2 x 1,6 | 0,5 | 4 versões | D | F050, F068, F070 | a desenhar |
+| 182 | Pólvora, caixa e mochila | Mochila de couro | `mochilaDeCouro` | móvel | 2 | 0,7 x 0,8 | 0,25 | 4 versões | D | F173, F207 | a desenhar |
+| 183 | Pontes de pedra e de tábua | Ponte de pedra larga com mureta de blocos | `ponteDePedraLarga` | móvel | 10 | 6 x 3 | 0,6 | 5 versões | à mão | F002, F205, F326 | a desenhar |
+| 184 | Pontes de pedra e de tábua | Ponte larga de pranchas, para carroça | `ponteLargaDeTabuas` | móvel | 9 | 6 x 3 | 0,4 | 5 versões | à mão | F007, F232, F332 | a desenhar |
+| 185 | Pontes de pedra e de tábua | Ponte em arco com corrimão laqueado | `ponteEmArco` | móvel | 2 | 5 x 2,8 | 0,8 | 4 versões | à mão | F274, F276 | a desenhar |
+| 186 | Pontes de ferro e de rocha | Ponte de ferro em módulos | `ponteDeFerro` | móvel | 2 | 4 x 2,2 | 0,4 | 4 versões | à mão | F387, F393 | a desenhar |
+| 187 | Pontes de ferro e de rocha | Plataforma de ferro com piso vazado | `plataformaDeFerro` | móvel | 2 | 4 x 4 | 0,5 | 4 versões | à mão | F381, F392 | a desenhar |
+| 188 | Pontes de ferro e de rocha | Ponte de rochas caídas | `ponteDeRochas` | móvel | 2 | 4 x 2,5 | 0,5 | 4 versões | à mão | F400, F405 | a desenhar |
+| 189 | Muro de castelo | Contraforte encostado no muro | `contraforte` | móvel | 8 | 1 x 1 | 1,5 | 5 versões | à mão | F001, F319, F388 | a desenhar |
+| 190 | Muro de castelo | Escadaria em meia-lua | `escadaEmMeiaLua` | móvel | 6 | 4 x 2 | 0,3 | 5 versões | à mão | F105, F313, F345 | a desenhar |
+| 191 | Muro de castelo | Estandarte de parede visto do alto | `estandarteDeCima` | móvel | 3 | 1 x 1,5 | 1,5 | 4 versões | à mão | F108, F261, F388 | a desenhar |
+| 192 | Torres, cabana e telhado rompido | Torre redonda em ruína, aberta por cima | `torreEmRuina` | móvel | 4 | 5 x 5 | 1,2 | 5 versões | à mão | F124, F249, F295 | a desenhar |
+| 193 | Torres, cabana e telhado rompido | Torre com espinhos de ferro | `torreComEspinhos` | móvel | 3 | 5 x 5 | 3 | 4 versões | à mão | F005, F111, F336 | a desenhar |
+| 194 | Torres, cabana e telhado rompido | Cabana redonda vista de cima | `cabanaRedonda` | móvel | 2 | 4 x 4 | 1,6 | 4 versões | à mão | F066, F071 | a desenhar |
+| 195 | Torres, cabana e telhado rompido | Telhado rompido | `telhado-rompido` | carimbo | 3 | 6 x 5 | 1,5 | 3 e 2 irmãos | E | F040, F041, F339 | a desenhar |
+| 196 | Feira e carga da vila | Toldo de pano em várias cores, torto | `toldoDeCores` | móvel | 12 | 2,2 x 1,6 | 1 | 6 versões | à mão | F018, F077, F375 | a desenhar |
+| 197 | Feira e carga da vila | Carrinho de empurrar de duas rodas | `carrinhoDeDuasRodas` | móvel | 12 | 1,6 x 0,9 | 0,4 | 6 versões | à mão | F048, F311, F372 | a desenhar |
+| 198 | Feira e carga da vila | Poste com placas de direção, visto de cima | `posteDePlacas` | móvel | 5 | 1,8 x 1,6 | 1,2 | 5 versões | à mão | F120, F141, F157 | a desenhar |
+| 199 | Madeira de obra | Andaime de madeira elevado | `andaimeDeMadeira` | móvel | 1 | 4 x 1,4 | 1,2 | 5 versões | à mão | F076 | a desenhar |
+| 200 | Madeira de obra | Cavalete de madeira de pés cruzados | `cavaleteDeMadeira` | móvel | 4 | 1,8 x 0,6 | 0,5 | 4 versões | à mão | F152, F323, F351 | a desenhar |
+| 201 | Balcão e fogo da taverna | Balcão em L com banquetas | `balcaoEmL` | móvel | 9 | 4 x 2,6 | 0,6 | 5 versões | à mão | F062, F354, F371 | a desenhar |
+| 202 | Balcão e fogo da taverna | Caldeirão solto no chão, sem fogo | `caldeiraoSemFogo` | móvel | 9 | 0,9 x 0,9 | 0,4 | 6 versões | à mão | F062, F329, F371 | a desenhar |
+| 203 | Balcão e fogo da taverna | Assador comprido de brasas, com espeto | `assadorDeBrasas` | móvel | 8 | 3 x 1,1 | 0,3 | 5 versões | à mão | F013, F359, F371 | a desenhar |
+| 204 | Balcão e fogo da taverna | Panela, caneca e colher soltas | `panelasSoltas` | móvel | 2 | 0,6 x 0,45 | 0,1 | 5 versões | D | F136, F240 | a desenhar |
+| 205 | Horta e quintal | Abóboras vistas de cima | `aboboras` | móvel | 11 | 1,4 x 1,1 | 0,3 | 6 versões | à mão | F122, F330, F355 | a desenhar |
+| 206 | Horta e quintal | Espantalho visto de cima | `espantalhoDeCima` | móvel | 2 | 1,2 x 0,7 | 0,9 | 4 versões | à mão | F327, F355 | a desenhar |
+| 207 | Horta e quintal | Porteira de tábua na cerca | `porteiraDeTabua` | móvel | 2 | 1,5 x 0,5 | 0,4 | 4 versões | à mão | F325, F372 | a desenhar |
+| 208 | Horta e quintal | Frutinhas caídas | `frutinhas-caidas` | carimbo | 5 | 0,7 x 0,5 | 0 | 5 e 2 irmãos | à mão | F017, F140, F372 | a desenhar |
+| 209 | Gosma, carne e ninho | Gosma derramada | `gosma-verde` | carimbo | 9 | 2 x 1,5 | 0 | 4 e 2 irmãos | à mão | F031, F111, F343 | a desenhar |
+| 210 | Gosma, carne e ninho | Cubo de gosma | `cuboDeGosma` | móvel | 3 | 1 x 1 | 0,6 | 4 versões | à mão | F034, F114, F316 | a desenhar |
+| 211 | Gosma, carne e ninho | Veias e bolhas de carne | `veias-organicas` | carimbo | 5 | 2,4 x 1,2 | 0,1 | 3 e 2 irmãos | à mão | F093, F123, F324 | a desenhar |
+| 212 | Gosma, carne e ninho | Ovo grande de bicho e ninho | `ovoDeBicho` | móvel | 6 | 1 x 0,9 | 0,35 | 6 versões | à mão | F005, F308, F378 | a desenhar |
+| 213 | Cela, corrente e amarra | Jaula baixa de tiras de ferro | `jaulaBaixa` | móvel | 13 | 1,1 x 1,1 | 0,5 | 5 versões | à mão | F072, F324, F355 | a desenhar |
+| 214 | Cela, corrente e amarra | Corrente grossa esticada | `correnteEsticada` | móvel | 6 | 4 x 0,4 | 0,6 | 6 versões | à mão | F009, F381, F392 | a desenhar |
+| 215 | Cela, corrente e amarra | Amarração de corda | `amarracaoDeCorda` | móvel | 4 | 0,8 x 0,6 | 0,1 | 4 versões | à mão | F070, F290, F301 | a desenhar |
+| 216 | Sangue velho, ossos e trapo | Mancha velha de sangue | `sangue-seco` | carimbo | 14 | 2,4 x 1,8 | 0 | 4 e 3 irmãos | D | F072, F333, F351 | a desenhar |
+| 217 | Sangue velho, ossos e trapo | Monte de ossos com caveiras | `monte-de-ossos` | carimbo | 10 | 1,8 x 1,4 | 0,3 | 3 e 3 irmãos | D | F024, F336, F405 | a desenhar |
+| 218 | Sangue velho, ossos e trapo | Trapo rasgado | `trapo-rasgado` | carimbo | 8 | 0,9 x 0,7 | 0 | 4 e 1 irmão | D | F049, F136, F374 | a desenhar |
+| 219 | Armadilhas | Disco de lâminas e serra gigante | `discoDeLaminas` | móvel | 4 | 1,6 x 1,6 | 0,1 | 4 versões | à mão | F107, F316, F381 | a desenhar |
+| 220 | Armadilhas | Pontas de ferro saindo da parede | `pontaDeFerroNoMuro` | móvel | 7 | 2 x 0,6 | 0,4 | 5 versões | à mão | F112, F342, F386 | a desenhar |
+| 221 | Armadilhas | Jato de fogo saindo da parede | `jatoDeFogo` | móvel | 1 | 1,8 x 0,6 | 0,3 | 3 versões | à mão | F107 | a desenhar |
+| 222 | Armadilhas | Bola de pedra | `bolaDePedra` | móvel | 2 | 1 x 1 | 0,8 | 5 versões | à mão | F114, F194 | a desenhar |
+| 223 | Crânios e ossos gigantes | Caveira gigante | `cranioGigante` | móvel | 7 | 3 x 3,4 | 1 | 6 versões | à mão | F095, F335, F384 | a desenhar |
+| 224 | Crânios e ossos gigantes | Crânio de fera ou dragão | `cranioDeFera` | móvel | 8 | 2,6 x 2,4 | 0,7 | 5 versões | à mão | F077, F318, F386 | a desenhar |
+| 225 | Crânios e ossos gigantes | Osso gigante avulso | `ossoGigante` | móvel | 2 | 6 x 1,8 | 0,6 | 5 versões | à mão | F077, F252 | a desenhar |
+| 226 | Plataformas e fonte redondas | Plataforma redonda de anéis de pedra | `plataformaDeAneis` | móvel | 14 | 4 x 4 | 0,3 | 6 versões | à mão | F003, F162, F348 | a desenhar |
+| 227 | Plataformas e fonte redondas | Plataforma em anel, muito acima do chão | `plataformaAlta` | móvel | 2 | 8 x 8 | 2 | 4 versões | à mão | F397, F398 | a desenhar |
+| 228 | Plataformas e fonte redondas | Rosto gigante em relevo no piso | `rostoEmRelevo` | móvel | 2 | 3 x 3 | 0,1 | 4 versões | à mão | F099, F183 | a desenhar |
+| 229 | Plataformas e fonte redondas | Fonte em trevo | `fonteEmTrevo` | móvel | 4 | 2,6 x 2,6 | 0,4 | 4 versões | à mão | F259, F311, F319 | a desenhar |
+| 230 | Estátuas vistas de cima | Estátua colossal | `estatuaColossal` | móvel | 4 | 3,6 x 3,6 | 2,5 | 4 versões | à mão | F037, F310, F339 | a desenhar |
+| 231 | Estátuas vistas de cima | Fera alada de pedra | `feraDePedra` | móvel | 4 | 2,4 x 2,6 | 1,4 | 4 versões | à mão | F116, F378, F386 | a desenhar |
+| 232 | Estátuas vistas de cima | Busto de pedra em base redonda | `bustoDePedra` | móvel | 3 | 0,6 x 0,6 | 0,9 | 4 versões | à mão | F057, F058, F059 | a desenhar |
+| 233 | Estátuas vistas de cima | Guardião de cabeça de chacal | `guardiaoDeChacal` | móvel | 2 | 1,6 x 1,8 | 1,4 | 3 versões | à mão | F069, F092 | a desenhar |
+| 234 | Pedaços de colosso e carranca | Colosso de pedra caído | `colossoCaido` | móvel | 2 | 7 x 6 | 1,2 | 4 versões | à mão | F076, F132 | a desenhar |
+| 235 | Pedaços de colosso e carranca | Mão colossal de pedra | `maoColossal` | móvel | 1 | 3,5 x 5 | 0,8 | 4 versões | à mão | F132 | a desenhar |
+| 236 | Pedaços de colosso e carranca | Carranca de pedra saindo da parede | `carrancaDePedra` | móvel | 5 | 1,2 x 1,1 | 0,9 | 5 versões | à mão | F114, F316, F378 | a desenhar |
+| 237 | Estantes que emendam | Estante de biblioteca, de meio de sala | `estanteIlha` | móvel | 5 | 5 x 1,2 | 1,2 | 5 versões | à mão | F104, F109, F116 | a desenhar |
+| 238 | Estantes que emendam | Estante de quina | `estanteDeQuina` | móvel | 5 | 2 x 2 | 1,2 | 5 versões | à mão | F106, F113, F336 | a desenhar |
+| 239 | Estantes que emendam | Estante curva, para sala redonda | `estanteCurva` | móvel | 4 | 4 x 1,6 | 1,2 | 4 versões | à mão | F106, F113, F334 | a desenhar |
+| 240 | Cadeiras e bancos | Cadeira de encosto curvo | `cadeiraDeEncostoCurvo` | móvel | 10 | 0,6 x 0,6 | 0,4 | 4 versões | à mão | F062, F349, F358 | a desenhar |
+| 241 | Cadeiras e bancos | Cadeira nobre entalhada | `cadeiraNobre` | móvel | 7 | 0,65 x 0,65 | 0,6 | 4 versões | à mão | F057, F334, F372 | a desenhar |
+| 242 | Cadeiras e bancos | Banco comprido partido ou caído | `bancoPartido` | móvel | 5 | 3 x 0,9 | 0,3 | 4 versões | à mão | F010, F305, F319 | a desenhar |
+| 243 | Cadeiras e bancos | Banco em arco | `bancoEmArco` | móvel | 2 | 2,2 x 0,9 | 0,3 | 5 versões | à mão | F124, F366 | a desenhar |
+| 244 | Couro e almofada | Poltrona de couro | `poltronaDeCouro` | móvel | 9 | 0,85 x 0,85 | 0,4 | 5 versões | à mão | F057, F334, F372 | a desenhar |
+| 245 | Couro e almofada | Sofá de couro | `sofaDeCouro` | móvel | 9 | 1,8 x 0,85 | 0,4 | 5 versões | à mão | F057, F334, F372 | a desenhar |
+| 246 | Couro e almofada | Almofada de chão | `almofadaDeChao` | móvel | 9 | 0,5 x 0,5 | 0,1 | 5 versões | à mão | F057, F199, F365 | a desenhar |
+| 247 | Música e treino | Alaúde e instrumentos de mão | `alaude` | móvel | 2 | 0,8 x 0,4 | 0,1 | 4 versões | à mão | F354, F367 | a desenhar |
+| 248 | Música e treino | Alvo de treino e flecha caída | `alvoDeParede` | móvel | 2 | 0,8 x 0,4 | 0,9 | 5 versões | à mão | F011, F096 | a desenhar |
+| 249 | Magia de luz | Barreira de luz no vão da porta | `barreiraDeLuz` | móvel | 4 | 1 x 0,4 | 0 | 4 versões | à mão | F096, F354, F360 | a desenhar |
+| 250 | Magia de luz | Linha de luz entre dois pontos | `linhaDeLuz` | móvel | 3 | 4 x 0,4 | 0 | 4 versões | à mão | F095, F114, F382 | a desenhar |
+| 251 | Magia de luz | Redoma de energia | `redomaDeEnergia` | móvel | 2 | 6 x 6 | 0 | 3 versões | à mão | F320, F360 | a desenhar |
+| 252 | Magia de luz | Fogo-fátuo | `fogoFatuo` | móvel | 4 | 0,9 x 1,3 | 0 | 5 versões | à mão | F025, F288, F311 | a desenhar |
+| 253 | Pisos de pedra | Espinha de peixe de pedra | `espinha-de-pedra` | textura | 10 | 8 x 8 | 0 | 1 e 4 formas | à mão | F053, F238, F336 | a desenhar |
+| 254 | Pisos de pedra | Lajedo de rocha | `lajedo-de-rocha` | textura | 5 | 8 x 8 | 0 | 1 e 4 formas | à mão | F017, F135, F292 | a desenhar |
+| 255 | Chãos de tema | Chão de carne viva | `chao-de-carne` | textura | 3 | 8 x 8 | 0 | 1 e 2 formas | à mão | F093, F123, F342 | a desenhar |
+| 256 | Chãos de tema | Céu de estrelas | `ceu-de-estrelas` | textura | 3 | 8 x 8 | 0 | 1 e 2 formas | à mão | F099, F248, F354 | a desenhar |
+| 257 | Chãos de tema | Mato cerrado | `mato-cerrado` | textura | 10 | 8 x 8 | 0 | 1 e 3 formas | à mão | F186, F282, F314 | a desenhar |
+| 258 | Tocos, lenha e árvore caída | Toco serrado | `toco-serrado` | carimbo | 7 | 1,1 x 1 | 0,3 | 5 | à mão | F033, F129, F365 | a desenhar |
+| 259 | Tocos, lenha e árvore caída | Toco com neve | `toco-nevado` | carimbo | 8 | 1 x 0,95 | 0,3 | 5 | à mão | F192, F222, F368 | a desenhar |
+| 260 | Tocos, lenha e árvore caída | Lenha solta | `lenha-solta` | carimbo | 6 | 1,4 x 1 | 0,15 | 4 e 1 irmão | à mão | F007, F312, F366 | a desenhar |
+| 261 | Tocos, lenha e árvore caída | Árvore tombada | `arvore-tombada` | carimbo | 3 | 6 x 4 | 0,6 | 2 e 2 irmãos | à mão | F124, F140, F213 | a desenhar |
+| 262 | Raiz, espinho e folhagem solta | Raízes no pé da árvore | `raizes-no-pe` | carimbo | 6 | 4 x 4 | 0,1 | 3 e 2 irmãos | à mão | F061, F148, F321 | a desenhar |
+| 263 | Raiz, espinho e folhagem solta | Espinheiro que tapa a passagem | `espinheiro` | carimbo | 4 | 3 x 2,4 | 0,4 | 3 e 2 irmãos | à mão | F016, F327, F369 | a desenhar |
+| 264 | Raiz, espinho e folhagem solta | Cacho de folhas para o galho | `cacho-de-folhas` | carimbo | 9 | 1,8 x 1,5 | 1,5 | 4 e 2 irmãos | E | F010, F332, F372 | a desenhar |
+| 265 | Raiz, espinho e folhagem solta | Moita queimada | `moita-queimada` | carimbo | 2 | 2,4 x 2 | 0,3 | 4 | à mão | F404, F406 | a desenhar |
+| 266 | Pétalas e luz miúda | Pétalas soltas | `petalas-soltas` | carimbo | 9 | 2 x 1,6 | 0 | 3 e 3 irmãos | à mão | F062, F260, F362 | a desenhar |
+| 267 | Pétalas e luz miúda | Furinhos de sol entre as folhas | `furinhos-de-sol` | carimbo | 4 | 2,5 x 1,6 | 0 | 5 | à mão | F048, F148, F155 | a desenhar |
+| 268 | Cactos e plantas de roseta | Cacto visto de cima | `cacto-de-cima` | carimbo | 8 | 1,2 x 1,1 | 0,3 | 4 e 2 irmãos | à mão | F071, F083, F090 | a desenhar |
+| 269 | Cactos e plantas de roseta | Planta de roseta grossa | `roseta-grossa` | carimbo | 6 | 0,9 x 0,9 | 0,15 | 4 e 1 irmão | à mão | F085, F283, F289 | a desenhar |
+| 270 | Cactos e plantas de roseta | Planta estranha gigante | `planta-exotica-gigante` | carimbo | 2 | 3 x 3 | 0,5 | 3 e 1 irmão | à mão | F272, F289 | a desenhar |
+| 271 | Cactos e plantas de roseta | Árvore em rosetas | `arvore-em-rosetas` | carimbo | 2 | 3,4 x 3,4 | 3 | 3 e 2 irmãos | E | F234, F286 | a desenhar |
+| 272 | Cogumelos e flor que brilha | Cogumelo gigante visto de cima | `cogumelo-gigante-de-cima` | carimbo | 4 | 3,5 x 3,3 | 1,5 | 3 e 2 irmãos | E | F005, F163, F288 | a desenhar |
+| 273 | Cogumelos e flor que brilha | Cogumelos em disco, na parede | `cogumelos-em-disco` | carimbo | 4 | 1,8 x 1,2 | 0,3 | 3 e 2 irmãos | à mão | F015, F032, F034 | a desenhar |
+| 274 | Cogumelos e flor que brilha | Flor luminosa | `flor-luminosa` | carimbo | 4 | 0,8 x 0,7 | 0,05 | 5 | à mão | F125, F234, F288 | a desenhar |
+| 275 | Ilhotas e beira de ilha no céu | Ilhota de pedra para pular | `ilhota-rachada` | carimbo | 10 | 3,6 x 3 | 0,3 | 4 e 2 irmãos | à mão | F133, F387, F407 | a desenhar |
+| 276 | Ilhotas e beira de ilha no céu | Ilhota de lama na água rasa | `ilhota-de-lama` | carimbo | 3 | 3,2 x 2,4 | 0 | 3 e 1 irmão | à mão | F267, F271, F282 | a desenhar |
+| 277 | Ilhotas e beira de ilha no céu | Beira de ilha no céu | `beira-de-ilha-no-ceu` | carimbo | 5 | 4 x 2,6 | 0 | 4 e 1 irmão | à mão | F188, F277, F383 | a desenhar |
+| 278 | Pedra em pé e crista | Menir | `menir` | carimbo | 4 | 1,6 x 1,2 | 1,5 | 5 | à mão | F008, F152, F185 | a desenhar |
+| 279 | Pedra em pé e crista | Crista de rocha | `crista-de-rocha` | carimbo | 6 | 6 x 1,8 | 0,4 | 5 e 1 irmão | à mão | F142, F209, F274 | a desenhar |
+| 280 | Pedra em pé e crista | Rocha em arco ou furada | `rocha-em-arco` | carimbo | 3 | 2,6 x 2 | 0,6 | 4 | à mão | F291, F300, F385 | a desenhar |
+| 281 | Pedra em pé e crista | Furinhos e covinhas na pedra | `furinhos-na-pedra` | carimbo | 3 | 1,2 x 0,9 | 0 | 5 | à mão | F301, F348, F383 | a desenhar |
+| 282 | Vulcão | Placas de crosta na lava | `crosta-de-lava` | carimbo | 8 | 1,8 x 1,4 | 0 | 5 | à mão | F386, F397, F407 | a desenhar |
+| 283 | Vulcão | Queda de lava | `quedaDeLava` | móvel | 3 | 2 x 4 | 0 | 5 versões | à mão | F381, F383, F399 | a desenhar |
+| 284 | Vulcão | Flor de pedra | `flor-de-pedra` | carimbo | 2 | 3 x 2,7 | 0,8 | 3 e 1 irmão | à mão | F399, F400 | a desenhar |
+| 285 | Vulcão | Rosa de placas de pedra | `rosa-de-pedra` | carimbo | 2 | 3 x 2,9 | 0,6 | 3 e 1 irmão | à mão | F402, F403 | a desenhar |
+| 286 | Água que cai e água funda | Cachoeira larga | `cachoeiraLarga` | móvel | 5 | 4 x 3,6 | 0 | 5 versões | à mão | F032, F277, F287 | a desenhar |
+| 287 | Água que cai e água funda | Filete de água na rocha | `filete-de-agua` | carimbo | 5 | 1 x 3,6 | 0 | 4 e 1 irmão | à mão | F037, F223, F321 | a desenhar |
+| 288 | Água que cai e água funda | Planta debaixo da água | `planta-submersa` | carimbo | 4 | 2,4 x 1,8 | 0 | 4 | à mão | F144, F283, F289 | a desenhar |
+| 289 | Gelo em bloco | Bloco de gelo visto de cima | `bloco-de-gelo-de-cima` | carimbo | 5 | 1,4 x 1,4 | 0,4 | 4 e 1 irmão | à mão | F193, F199, F228 | a desenhar |
+| 290 | Gelo em bloco | Lasca de gelo gigante | `lasca-de-gelo` | carimbo | 2 | 3,5 x 1,6 | 0,5 | 4 | à mão | F193, F225 | a desenhar |
+| 291 | Gelo em bloco | Iceberg | `iceberg` | carimbo | 1 | 6 x 5 | 0,5 | 3 e 1 irmão | à mão | F202 | a desenhar |
+| 292 | Gelo pendurado | Moldura de pontas de gelo | `pontas-de-gelo` | carimbo | 3 | 4 x 1,2 | 1,2 | 4 e 1 irmão | E | F196, F197, F199 | a desenhar |
+| 293 | Gelo pendurado | Estalactite de gelo pendurada | `estalactite-de-gelo` | carimbo | 2 | 1 x 2,6 | 2 | 4 e 1 irmão | E | F196, F199 | a desenhar |
+
+**As 4 que não se desenham.**
+
+| Peça | Id | Mapas | Vista em | Situação | Por quê |
+|---|---|---|---|---|---|
+| Assoalho podre | `assoalho-podre` | 4 | F013, F352, F358 | já coberta por `assoalho-empenado` com `rombo-no-piso-assoalho` | o assoalho empenado já tem a tábua torta, a fresta e a ponta lascada, em cinco formas; o buraco é o carimbo de rombo no assoalho, com oito desenhos, pousado por cima |
+| Cristal gigante | `cristal-gigante` | 2 | F201, F250 | já coberta por `cristal-deitado-quinteto` | é um maciço de cinco prismas grossos do mesmo pé, com cerca de 4 casas e cinco cores; o clarão em volta se faz com a ferramenta Luz |
+| Água-furtada no telhado | `aguaFurtada` | 12 | F040, F054, F353 | opção da ferramenta Telhado | o que o mestre pousa (carimbo, móvel e copa) fica embaixo do telhado, e ela tem de seguir a cor e a telha dele e sumir quando ele abre; o lugar é ao lado da chaminé (seção 5) |
+| Claraboia e alçapão de telhado | `claraboia` | 7 | F040, F353, F375 | opção da ferramenta Telhado | o mesmo motivo da água-furtada (seção 5) |
 
 ### 4.2. Já temos e serve (62)
 
