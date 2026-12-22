@@ -101,6 +101,11 @@ export type DrawingTool =
    * Uma pincelada inteira é um passo do Ctrl+Z (`pixi/canvas/ponteiro/pincelDaZona.ts`, `stores/ferramentaDaZona.ts`).
    */
   | 'zona'
+  /**
+   * PINCEL DE CONJUNTO (22/12/2026, item 18): o mestre escolhe no painel um conjunto de objetos que salvou; o clique põe
+   * um e o arrasto põe vários (`pixi/canvas/ponteiro/pincelDoConjunto.ts`, `stores/ferramentaDoConjunto.ts`).
+   */
+  | 'conjunto'
 
 /**
  * O que o clique da ferramenta "Porta" abre na parede:

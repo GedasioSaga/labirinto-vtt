@@ -1,4 +1,5 @@
 /** Fatia da store do mapa: a câmera, a seleção, os grupos, apagar, duplicar, copiar, recortar e colar. */
+import { comOsDeCima } from '../../regras/interior/oQueEstaEmCima'
 import * as mapFactory from '../../lib/mapFactory'
 import { cloneLinkedWalls, cloneRoomDescendants } from '../../lib/entityClone'
 import { areaSelectionBounds } from '../../lib/areaSelection'
@@ -97,7 +98,8 @@ export function criarFatiaDaSelecao(ctx: ContextoDaStore) {
             case 'light': next = mapFactory.removeLight(next, item.id); break
             case 'region': next = mapFactory.removeRegion(next, item.id); break
             case 'stair': next = mapFactory.removeStair(next, item.id); break
-            case 'prop': next = mapFactory.removeProp(next, item.id); break
+            // O que está em cima do móvel sai junto (22/12/2026, item 15): sozinho, ficaria no ar.
+            case 'prop': for (const id of comOsDeCima(map, [item.id])) next = mapFactory.removeProp(next, id); break
             case 'drawing': next = mapFactory.removeDrawing(next, item.id); break
             case 'floor': next = mapFactory.removeFloorPiece(next, item.id); break
             case 'carimbo': carimbos.add(item.id); break

@@ -77,6 +77,10 @@ export type ModoDoGesto =
   | 'painting-gas'
   // Zona (Cidade viva, B4): a pincelada que leva a zona às salas (`canvas/ponteiro/pincelDaZona.ts`).
   | 'painting-zona'
+  // Conjunto (22/12/2026, item 18): a pincelada que põe o conjunto salvo (`canvas/ponteiro/pincelDoConjunto.ts`).
+  | 'painting-conjunto'
+  // Cone da luz (22/12/2026, item 11): a alça que vira o cone (`canvas/ponteiro/giroDoCone.ts`).
+  | 'rotating-light'
   // Muro de fogo: o traço à mão ou o canto do ponto a ponto (`muroDeFogoNoEditor.ts`).
   | 'painting-muro-de-fogo'
   // Texturas: arrasto do pincel (ou da borracha) de textura.

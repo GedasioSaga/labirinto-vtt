@@ -19,6 +19,7 @@ import { circleDrawingRadiusHandle } from '../../drawEditHandles'
 import type { createRoomRotateGesture } from '../../roomRotateGesture'
 import type { createStairHandleGesture } from '../../stairHandleGesture'
 import type { Point } from '../../world'
+import { pegouAlcaDoCone } from './giroDoCone'
 
 /**
  * AS ALÇAS DA SELEÇÃO ÚNICA no pointerdown do Selecionar (`PixiCanvas.tsx`,
@@ -310,6 +311,14 @@ export function pegarAlcaDaSelecaoUnica(ctx: ContextoDasAlcas, aperto: ApertoNaA
 
   if (single.kind === 'light') {
     const light = map.lights.find((l) => l.id === single.id)
+    // A alça que vira o cone (22/12/2026, item 11) fica por cima da do raio.
+    if (light && pegouAlcaDoCone(light, worldPoint, ctx.escala)) {
+      ctx.gesto.mode = 'rotating-light'
+      ctx.gesto.draggingLightId = light.id
+      ctx.gesto.lightRadiusDragSnapshot = map
+      ctx.updateCursor()
+      return true
+    }
     if (light && isOnRadiusHandle(light, worldPoint, ctx.escala)) {
       ctx.gesto.mode = 'dragging-light-radius'
       ctx.gesto.draggingLightId = light.id

@@ -157,6 +157,7 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
     ctx.measurementIndicatorRenderer.hide()
     ctx.tokenDragDistanceRenderer.hide()
     ctx.gesto.tokenDragOrigin = null
+    ctx.gesto.tokenDragParadas = []
     ctx.gesto.tokenDragLastShown = null
     ctx.dimensionLabelRenderer.hide()
     ctx.hoverGraphics.clear()

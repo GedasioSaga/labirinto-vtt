@@ -313,6 +313,8 @@ export interface PecaPosta {
   readonly altura: number
   /** A peça encostada: a direção, no mundo (unitária), de onde fica a parede das costas dela. Ausente = solta. */
   readonly costas?: RegionPoint
+  /** Em cima de outro móvel (22/12/2026, item 15): vai ao mapa como `Prop.emCima`. Ausente = no chão. */
+  readonly emCima?: true
 }
 
 /** A direção de cada lado no quadro (y para baixo). */

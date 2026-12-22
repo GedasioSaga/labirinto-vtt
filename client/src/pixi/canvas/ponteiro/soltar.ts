@@ -21,6 +21,7 @@ import { LIGHT_CLICK_THRESHOLD, REGION_DRAG_THRESHOLD, TRAVEL_CLICK_SLOP_PX } fr
 import type { FederatedPointerEvent } from 'pixi.js'
 import type { ContextoDoPonteiro } from './contexto'
 import { soltarPincelDaZona } from './pincelDaZona'
+import { soltarPincelDoConjunto } from './pincelDoConjunto'
 
 /**
  * O POINTERUP DO EDITOR (`PixiCanvas.tsx`, Fase 3 da arrumação): fecha o gesto
@@ -220,6 +221,7 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
   if (ctx.gesto.mode === 'painting-poca') ctx.pocasNoEditor.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
   if (ctx.gesto.mode === 'painting-gas') ctx.gasNoEditor.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
   if (ctx.gesto.mode === 'painting-zona') soltarPincelDaZona(ctx, ctx.toWorldPoint(event.global.x, event.global.y))
+  if (ctx.gesto.mode === 'painting-conjunto') soltarPincelDoConjunto(ctx, ctx.toWorldPoint(event.global.x, event.global.y))
   if (ctx.gesto.mode === 'painting-carimbo') ctx.gestoDoCarimbo.soltar({ world: ctx.toWorldPoint(event.global.x, event.global.y), screen: { x: event.global.x, y: event.global.y } })
 
   if (ctx.gesto.mode === 'drawing-polygon-room' && ctx.gesto.polygonDraftCenter) {
@@ -350,10 +352,10 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
   if (ctx.gesto.mode === 'dragging-drawing-key-point' && ctx.gesto.keyPointDragSnapshot) {
     useMapStore.getState().commitDragHistory(ctx.gesto.keyPointDragSnapshot)
   }
-  // Fecha o arrasto da alça de raio da Luz no mesmo padrão de Curva acima:
+  // Fecha o arrasto da alça de raio da Luz (e o da que vira o cone) no mesmo padrão de Curva acima:
   // lightRadiusDragSnapshot é o `map` de ANTES do gesto (pointerdown); os
   // pointermoves do meio usaram updateLightRadiusLive, sem histórico.
-  if (ctx.gesto.mode === 'dragging-light-radius' && ctx.gesto.lightRadiusDragSnapshot) {
+  if ((ctx.gesto.mode === 'dragging-light-radius' || ctx.gesto.mode === 'rotating-light') && ctx.gesto.lightRadiusDragSnapshot) {
     useMapStore.getState().commitDragHistory(ctx.gesto.lightRadiusDragSnapshot)
   }
   // Fecha o arrasto de canto de Sala retangular no mesmo padrão de Luz
@@ -571,6 +573,7 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
   // pra não precisar de um hide() por ramo de pointerup.
   ctx.tokenDragDistanceRenderer.hide()
   ctx.gesto.tokenDragOrigin = null
+  ctx.gesto.tokenDragParadas = []
   ctx.gesto.tokenDragLastShown = null
   // Onda 2, item 16 (Frente C) — mesmo choke point de
   // angleIndicatorRenderer: cobre TODOS os pointerup de forma

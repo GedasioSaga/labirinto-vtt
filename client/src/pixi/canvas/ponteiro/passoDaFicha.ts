@@ -161,6 +161,7 @@ export function criarPassoDaFicha(ctx: ContextoDoPassoDaFicha) {
     ctx.gesto.mode = 'dragging-token'
     ctx.gesto.tokenDragSnapshot = map
     ctx.gesto.tokenDragOrigin = { x: token.x, y: token.y }
+    ctx.gesto.tokenDragParadas = []
     ctx.gesto.tokenDragPegada = ctx.pinosDaCena(map).has(token.id) ? { x: token.x - aperto.pegouEm.x, y: token.y - aperto.pegouEm.y } : { x: 0, y: 0 }
     ctx.gesto.tokenDragLastShown = null
     ctx.gesto.tokenDragLifted = false

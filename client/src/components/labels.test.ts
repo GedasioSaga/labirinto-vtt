@@ -34,10 +34,12 @@ describe('botão Desenho e posições da barra', () => {
     expect(new Set(inBar).size).toBe(inBar.length)
     // CHÃO E CAMINHO (12/11/2026, decisão do mestre): a ferramenta Caminho saiu da barra (o Chão traça o caminho);
     // o rótulo fica para o caminho antigo selecionado.
-    const visible = (Object.keys(TOOL_LABELS) as DrawingTool[]).filter((tool) => tool !== 'token' && tool !== 'path')
+    // CONJUNTO (22/12/2026, item 18): escondida até o pincel dela funcionar; quem a mostrar tira daqui.
+    const visible = (Object.keys(TOOL_LABELS) as DrawingTool[]).filter((tool) => tool !== 'token' && tool !== 'path' && tool !== 'conjunto')
     expect([...inBar].sort()).toEqual([...visible].sort())
     expect(inBar).not.toContain('token')
     expect(inBar).not.toContain('path')
+    expect(inBar).not.toContain('conjunto')
   })
 })
 

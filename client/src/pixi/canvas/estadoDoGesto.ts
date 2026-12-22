@@ -28,6 +28,8 @@ export interface EstadoDoGesto {
   mode: ModoDoGesto
   /** Cidade viva, B4: as salas que a pincelada de zona em curso já tocou (`ponteiro/pincelDaZona.ts`); `null` = nenhuma. */
   pinceladaDaZona: string[] | null
+  /** Onde a pincelada de conjunto em curso já pôs uma cópia (`ponteiro/pincelDoConjunto.ts`); `null` = nenhuma. */
+  pinceladaDoConjunto: Point[] | null
   lastPoint: { x: number; y: number }
   draggingTokenId: string | null
   draggingPinId: string | null
@@ -145,6 +147,8 @@ export interface EstadoDoGesto {
   // quadrados ela já andou". Guarda a posição da PEÇA, não a do ponteiro:
   // quem pega o disco pela borda não pode ver um quadrado a mais.
   tokenDragOrigin: Point | null
+  // As paradas pousadas no meio do arrasto da ficha (22/12/2026, item 30), na ordem. Vazia = arrasto direto.
+  tokenDragParadas: Point[]
   // MAPA DE CONTINENTE: de onde o ponteiro pegou o pino (ficha − ponteiro,
   // em mundo). O pino se pega pela cabeça, bem acima do ponto da ficha; sem
   // isto o pé pulava para baixo do ponteiro no primeiro passo. Disco segue
@@ -324,6 +328,7 @@ export function criarEstadoDoGesto(): EstadoDoGesto {
   return {
     mode: 'idle',
     pinceladaDaZona: null,
+    pinceladaDoConjunto: null,
     lastPoint: { x: 0, y: 0 },
     draggingTokenId: null,
     draggingPinId: null,
@@ -369,6 +374,7 @@ export function criarEstadoDoGesto(): EstadoDoGesto {
     roomCornerDragSnapshot: null,
     measureDraftStart: null,
     tokenDragOrigin: null,
+    tokenDragParadas: [],
     tokenDragPegada: { x: 0, y: 0 },
     tokenDragLastShown: null,
     tokenDragLifted: false,

@@ -52,6 +52,8 @@ export type GestureMode =
   // Alça de ponto-chave do traço do Pincel e do polígono (lib/pontosChave.ts).
   | 'dragging-drawing-key-point'
   | 'dragging-light-radius'
+  // Alça que vira o cone da luz (22/12/2026).
+  | 'rotating-light'
   | 'erasing'
   | 'drawing-room'
   | 'drawing-polygon-room'
@@ -111,6 +113,8 @@ export type GestureMode =
   | 'painting-gas'
   // Zona (Cidade viva, B4): o pincel que leva a zona às salas tocadas.
   | 'painting-zona'
+  // Conjunto (22/12/2026): o pincel que põe o conjunto salvo.
+  | 'painting-conjunto'
   // Muro de fogo: o traço à mão ou o canto do ponto a ponto.
   | 'painting-muro-de-fogo'
   // Texturas: arrasto do pincel (ou da borracha) de textura.
@@ -259,6 +263,8 @@ const CREATION_TOOLS = new Set<DrawingTool>([
   'gas',
   // Zona: o clique ou o arrasto leva a zona às salas.
   'zona',
+  // Conjunto: o clique põe um, o arrasto põe vários.
+  'conjunto',
   // Texturas: o clique pinta (pincel) ou enche (balde).
   'texturas',
   // Carimbos: o clique solta um objeto (ou apaga, com a borracha).
@@ -384,6 +390,7 @@ export function resolveCursor(input: ResolveCursorInput): string {
     case 'painting-poca':
     case 'painting-gas':
     case 'painting-zona':
+    case 'painting-conjunto':
     case 'painting-muro-de-fogo':
     case 'painting-textura':
     case 'painting-neblina':
@@ -417,6 +424,7 @@ export function resolveCursor(input: ResolveCursorInput): string {
     case 'dragging-drawing-key-point':
     case 'dragging-line-point':
     case 'dragging-light-radius':
+    case 'rotating-light':
     // Alça da escada: mão fechada segurando a alça, como a ponta da linha.
     case 'resizing-stair':
     // Alça de curvar da cerca: a mesma mão fechada da alça de curvar da escada.

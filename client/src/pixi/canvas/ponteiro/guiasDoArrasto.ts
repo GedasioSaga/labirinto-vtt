@@ -334,18 +334,25 @@ export function criarGuiasDoArrasto(ctx: ContextoDasGuias) {
    * Objeto: a caixa é a do desenho girado (`guideBoxOfProp`). Sem grade, o
    * ponto pego continua sob o cursor; com ela, o CENTRO (a âncora) cai no
    * vértice, como sempre caiu (decisão c de `smartGuides.ts`: a grade manda).
+   * `juntos`: os objetos que andam o mesmo tanto (o que está em cima da mesa, 22/12/2026, item 15); a seleção mostrada
+   * segue sendo só a do objeto pego.
    */
-  const startPropGuideDrag = (propId: string, pointer: Point): BodyGuideDrag | null => {
+  const startPropGuideDrag = (propId: string, pointer: Point, juntos: readonly string[] = []): BodyGuideDrag | null => {
     const propNow = () => useMapStore.getState().map.props.find((p) => p.id === propId)
     const prop = propNow()
-    const drag = startBodyGuideDrag(pointer, prop === undefined ? null : guideBoxOfProp(prop), { props: [propId] }, 'prop', {
+    const drag = startBodyGuideDrag(pointer, prop === undefined ? null : guideBoxOfProp(prop), { props: [propId, ...juntos] }, 'prop', {
       anchor: () => {
         const atual = propNow()
         return atual === undefined ? null : { x: atual.x, y: atual.y }
       },
       move: (dx, dy) => {
         const atual = propNow()
-        if (atual !== undefined) useMapStore.getState().movePropLive(propId, atual.x + dx, atual.y + dy)
+        if (atual === undefined) return
+        useMapStore.getState().movePropLive(propId, atual.x + dx, atual.y + dy)
+        for (const id of juntos) {
+          const junto = useMapStore.getState().map.props.find((p) => p.id === id)
+          if (junto !== undefined) useMapStore.getState().movePropLive(id, junto.x + dx, junto.y + dy)
+        }
       },
     })
     return drag === null ? null : { ...drag, gridOn: 'anchor' }

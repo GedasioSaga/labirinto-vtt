@@ -3,11 +3,10 @@ import { baldeDeTintaNoPonto } from '../../../lib/baldeDeTinta'
 import { buildTextDrawing } from '../../../lib/drawingFactory'
 import { pincelDeBlocosApaga } from '../../../lib/floorTool'
 import { findPropCornerHandleAt } from '../../../lib/handleHitArea'
-import { importPropImage, pickImageFile } from '../../../lib/imageImport'
+import { trazerPecaDoArquivo } from '../../../lib/videoDaPeca'
 import { canInteract } from '../../../lib/itemTransform'
 import { visibleTokens, visibleWalls } from '../../../lib/layers'
 import { buildPin } from '../../../lib/mapFactory'
-import { mapDirFor } from '../../../lib/mapFileIO'
 import { ROOM_CIRCLE_SIDES } from '../../../lib/roomCircle'
 import { findDoorAt, findSelectableAt, findWallAt } from '../../../lib/selectionHitTest'
 import { selectionOfItem, selectionSingle } from '../../../lib/selectionModel'
@@ -24,6 +23,7 @@ import type { FederatedPointerEvent } from 'pixi.js'
 import { apertarNaSelecao } from './apertarNaSelecao'
 import type { ContextoDoPonteiro } from './contexto'
 import { comecarPincelDaZona } from './pincelDaZona'
+import { comecarPincelDoConjunto } from './pincelDoConjunto'
 
 /**
  * O POINTERDOWN DO EDITOR (`PixiCanvas.tsx`, Fase 3 da arrumação): pan, mira e
@@ -385,6 +385,12 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
     return
   }
 
+  // CONJUNTO (22/12/2026, item 18, `pincelDoConjunto.ts`): o módulo encaixa na grade; Alt solta fora dela.
+  if (activeTool === 'conjunto') {
+    comecarPincelDoConjunto(ctx, worldPoint, event.altKey)
+    return
+  }
+
   // NEBLINA: sem snap, como as Texturas; Alt troca pincel e borracha só nesta pincelada.
   if (activeTool === 'neblina') {
     ctx.gestoDaNeblina.comecar(worldPoint, event.altKey)
@@ -514,22 +520,13 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
       // calada — a tela ficava muda, a Peça seguia marcada como ativa e a
       // pessoa clicava de novo achando que tinha errado o alvo.
       try {
-        const sourcePath = await pickImageFile()
+        const propId = crypto.randomUUID()
+        // Imagem, ou vídeo (22/12/2026, item 29, `lib/videoDaPeca.ts`).
+        const peca = await trazerPecaDoArquivo(map.id, propId)
         // `null` é cancelamento: a pessoa fechou o diálogo de propósito.
         // Não é falha, então nada de aviso e a Peça continua ativa.
-        if (!sourcePath) return
-        const propId = crypto.randomUUID()
-        const mapDir = await mapDirFor(map.id)
-        const imported = await importPropImage(sourcePath, mapDir, propId)
-        useMapStore.getState().addProp({
-          id: propId,
-          src: imported.destPath,
-          x: point.x,
-          y: point.y,
-          width: imported.width,
-          height: imported.height,
-          linkedMapPath: null,
-        })
+        if (peca === null) return
+        useMapStore.getState().addProp({ id: propId, x: point.x, y: point.y, linkedMapPath: null, ...peca })
       } catch (err) {
         // A tela DIZ o que houve, com a razão junto — mesmo formato de
         // `reportFileError` em App.tsx:57, que é o texto de erro de

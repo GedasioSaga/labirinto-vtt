@@ -176,7 +176,7 @@ export interface ContextoDoPonteiro {
   readonly startDrawingGuideDrag: (drawingId: string, pointer: Point, moveLive: (id: string, dx: number, dy: number) => void) => BodyGuideDrag | null
   readonly startFloorGuideDrag: (pieceId: string, pointer: Point) => BodyGuideDrag | null
   readonly startPieceDrag: (event: { altKey: boolean; global: Point; }, id: string, clone: CloneableEntity | null, drag: (draggedId: string) => void) => void
-  readonly startPropGuideDrag: (propId: string, pointer: Point) => BodyGuideDrag | null
+  readonly startPropGuideDrag: (propId: string, pointer: Point, juntos?: readonly string[]) => BodyGuideDrag | null
   readonly startRoomGuideDrag: (regionId: string, pointer: Point) => BodyGuideDrag | null
   readonly startSelectionGuideDrag: (pointer: Point) => BodyGuideDrag | null
   readonly startShapeDraft: (worldPoint: Point, event: GuideKeys, endAlignsWithStart: boolean) => Point

@@ -82,6 +82,8 @@ export type PropertyGroupId =
   | 'gas'
   /** Pincel de zona (Cidade viva, B4): a zona da campanha que a PRÓXIMA pincelada põe nas salas (`ZonaControls`). */
   | 'zona'
+  /** Pincel de conjunto (22/12/2026, item 18): o conjunto que o PRÓXIMO clique põe (`ConjuntoControls`). */
+  | 'conjunto'
   /** PAREDES AO REDOR do desenho selecionado (`ParedesAoRedorControls`). */
   | 'paredesAoRedor'
   /** Parede presa a um desenho selecionada: o aviso (`AvisoParedePresa`) no lugar dos controles de parede. */
@@ -95,7 +97,7 @@ export const PROPERTY_GROUP_IDS: readonly PropertyGroupId[] = [
   'lightControls', 'lightPreset', 'stairControls', 'stairSize', 'room',
   'layers', 'selection',
   'floorPiece', 'floorStyle', 'playerVisibility', 'concealZone', 'pin', 'pathStyle',
-  'revealBrush', 'penhasco', 'barranco', 'abismo', 'texturas', 'neblina', 'carimbos', 'agua', 'poca', 'gas', 'zona', 'paredesAoRedor', 'paredePresa',
+  'revealBrush', 'penhasco', 'barranco', 'abismo', 'texturas', 'neblina', 'carimbos', 'agua', 'poca', 'gas', 'zona', 'conjunto', 'paredesAoRedor', 'paredePresa',
 ]
 
 /**
@@ -395,6 +397,7 @@ export function relevantPropertyGroups(
   if (activeTool === 'poca') groups.add('poca')
   if (activeTool === 'gas') groups.add('gas')
   if (activeTool === 'zona') groups.add('zona')
+  if (activeTool === 'conjunto') groups.add('conjunto')
 
   // Pino e zona oculta abertos contam: o painel é o cartão deles, e o mapa
   // inteiro embaixo seria o mesmo vazamento da Sala.

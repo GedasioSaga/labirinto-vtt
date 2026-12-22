@@ -1,5 +1,6 @@
 import type { Prop, Region, Wall } from '../../../types/map'
 import type { Epoca, PadraoDaZona } from '../../../types/mapa/epoca'
+import { acabarNoMundo } from '../acabamento/indice'
 import { movelDaPeca } from '../aplicar'
 import type { Arranjo } from '../arranjo'
 import type { GradeDaSala, MapaDaGrade } from '../gradeDaSala'
@@ -66,7 +67,8 @@ export function aplicarPlanta(mapa: MapaDaGrade, grade: GradeDaSala, planta: Pla
     // jantar e do escritório, o assento sem acesso fora): `mobiliaDoComodo.ts`.
     const arranjo = mobiliarOComodo(recorte, modelo, c.comodo, { epoca: pedido.epoca, padrao: pedido.padrao, semente: sementeDoComodo(planta.semente, k) })
     const ids: string[] = []
-    for (const peca of arranjo.pecas) {
+    const acabadas = acabarNoMundo(recorte, arranjo.pecas, { modeloId: modelo.id, epoca: pedido.epoca, padrao: pedido.padrao, semente: sementeDoComodo(planta.semente, k), fixos: [] })
+    for (const peca of acabadas) {
       const movel: Prop = { ...movelDaPeca(peca, mapa.grid, novoId(), grade.piso), planta: { casa: grade.salaId } }
       moveis.push(movel)
       ids.push(movel.id)

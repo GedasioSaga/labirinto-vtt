@@ -8,6 +8,7 @@ import { arrumarOficina } from './arrumacaoOficina'
 import { arrumarQuarto } from './arrumacaoQuarto'
 import { arrumarSalaDeEstar } from './arrumacaoSala'
 import { arrumarTaverna } from './arrumacaoTaverna'
+import { arrumacaoNova } from './arrumacoesNovas'
 import type { GradeDaSala } from './gradeDaSala'
 import type { VarianteDoInterior } from './modelos'
 
@@ -39,6 +40,7 @@ export function arrumacaoDasReferencias(grade: GradeDaSala, variante: VarianteDo
     arrumarBanheiro(grade, variante, { epoca, padrao, teto, quantidade, ...(opcoes.banheiro === undefined ? {} : { banheiro: opcoes.banheiro }) }, reservada, sorte) ??
     arrumarLoja(grade, variante, { epoca, padrao, teto, quantidade, ...(opcoes.loja === undefined ? {} : { loja: opcoes.loja }) }, reservada, sorte) ??
     arrumarAdega(grade, variante, { epoca, padrao, teto, quantidade, ...(opcoes.adega === undefined ? {} : { adega: opcoes.adega }) }, reservada, sorte) ??
-    arrumarOficina(grade, variante, { epoca, padrao, teto, quantidade, ...(opcoes.oficina === undefined ? {} : { oficina: opcoes.oficina }) }, reservada, sorte)
+    arrumarOficina(grade, variante, { epoca, padrao, teto, quantidade, ...(opcoes.oficina === undefined ? {} : { oficina: opcoes.oficina }) }, reservada, sorte) ??
+    arrumacaoNova(grade, variante, opcoes, cena, reservada, sorte)
   )
 }

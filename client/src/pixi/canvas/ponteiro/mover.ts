@@ -19,7 +19,9 @@ import { panBy } from '../../world'
 import { TRAVEL_CLICK_SLOP_PX } from './folgas'
 import type { FederatedPointerEvent } from 'pixi.js'
 import type { ContextoDoPonteiro } from './contexto'
+import { girarCone } from './giroDoCone'
 import { moverPincelDaZona } from './pincelDaZona'
+import { moverPincelDoConjunto } from './pincelDoConjunto'
 
 /**
  * O POINTERMOVE DO EDITOR (`PixiCanvas.tsx`, Fase 3 da arrumação): o passo de
@@ -356,6 +358,11 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     return
   }
 
+  if (ctx.gesto.mode === 'rotating-light') {
+    girarCone(ctx.gesto, ctx.toWorldPoint(event.global.x, event.global.y), event.altKey)
+    return
+  }
+
   // B3 (bug3 "mover e redimensionar") — resize por canto de Drawing
   // rect/ellipse/polygon, Token e Prop. Mesmo padrão *Live (sem
   // histórico) de resizing-room-corner acima. Onda 3, item 17 (Frente
@@ -545,6 +552,11 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
 
   if (ctx.gesto.mode === 'painting-zona') {
     moverPincelDaZona(ctx, ctx.toWorldPoint(event.global.x, event.global.y))
+    return
+  }
+
+  if (ctx.gesto.mode === 'painting-conjunto') {
+    moverPincelDoConjunto(ctx, ctx.toWorldPoint(event.global.x, event.global.y), event.altKey)
     return
   }
 

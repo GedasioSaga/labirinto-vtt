@@ -3,6 +3,7 @@ import { encostarTochaArrastadaNaParede } from '../../../stores/mobiliaNoPonto'
 import { andarDoMestreNaBatalha, segurarNoArrasto } from './arrastoDaFicha'
 import type { ContextoDoPonteiro } from './contexto'
 import { soltarPincelDaZona } from './pincelDaZona'
+import { soltarPincelDoConjunto } from './pincelDoConjunto'
 
 /**
  * O POINTERUPOUTSIDE DO EDITOR (`PixiCanvas.tsx`, Fase 3 da arrumação): o botão
@@ -33,7 +34,7 @@ export function soltarForaDoCanvas(ctx: ContextoDoPonteiro): void {
   if (ctx.gesto.mode === 'dragging-drawing-key-point' && ctx.gesto.keyPointDragSnapshot) {
     useMapStore.getState().commitDragHistory(ctx.gesto.keyPointDragSnapshot)
   }
-  if (ctx.gesto.mode === 'dragging-light-radius' && ctx.gesto.lightRadiusDragSnapshot) {
+  if ((ctx.gesto.mode === 'dragging-light-radius' || ctx.gesto.mode === 'rotating-light') && ctx.gesto.lightRadiusDragSnapshot) {
     useMapStore.getState().commitDragHistory(ctx.gesto.lightRadiusDragSnapshot)
   }
   if (ctx.gesto.mode === 'resizing-room-corner' && ctx.gesto.roomCornerDragSnapshot) {
@@ -128,6 +129,8 @@ export function soltarForaDoCanvas(ctx: ContextoDoPonteiro): void {
   if (ctx.gesto.mode === 'painting-gas') ctx.gasNoEditor.soltar(null)
   // Zona solta fora do canvas: as salas que a pincelada já tocou valem.
   if (ctx.gesto.mode === 'painting-zona') soltarPincelDaZona(ctx, null)
+  // Conjunto solto fora do canvas: o que a pincelada já pôs vale.
+  if (ctx.gesto.mode === 'painting-conjunto') soltarPincelDoConjunto(ctx, null)
   // Carimbos soltos fora do canvas: o que o spray já espalhou vale.
   if (ctx.gesto.mode === 'painting-carimbo') ctx.gestoDoCarimbo.soltar(null)
   // Onda 1, item 3 (Frente F) — mesmo padrão de commit acima, ver
@@ -286,6 +289,7 @@ export function soltarForaDoCanvas(ctx: ContextoDoPonteiro): void {
   // número não pode ficar grudado na tela.
   ctx.tokenDragDistanceRenderer.hide()
   ctx.gesto.tokenDragOrigin = null
+  ctx.gesto.tokenDragParadas = []
   ctx.gesto.tokenDragLastShown = null
   // Onda 2, item 16 (Frente C) — mesmo choke point acima: o mouse saiu
   // do canvas no meio de um arrasto de forma, o rótulo não pode ficar

@@ -253,6 +253,8 @@ export const TOOL_SHORTCUTS: Record<DrawingTool, string> = {
   gas: '',
   // Pincel de zona (Cidade viva, B4): sem letra, como a Água e o Gás; a barra o alcança no fim do Terreno.
   zona: '',
+  // Pincel de conjunto (22/12/2026, item 18): sem letra, e ainda fora da barra.
+  conjunto: '',
   // Carimbos: a mesma família de Shift+letra. O A sozinho é do Polígono;
   // Shift+A estava livre e é o A de "árvore", o carimbo mais usado.
   carimbos: 'Shift+A',

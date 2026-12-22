@@ -1,3 +1,4 @@
+import { acabarNoMundo } from './acabamento/indice'
 import type { MapData, Prop, Region } from '../../types/map'
 import { criarMovel, ehMovelDoChao } from '../../lib/doMobilia/catalogo'
 import type { FaltaDoArranjo, ZonaDoArranjo } from './arranjo'
@@ -72,6 +73,7 @@ export function movelDaPeca(peca: PecaPosta, grade: number, id: string, piso: nu
     height: peca.altura,
     ...(peca.giro === 0 ? {} : { rotation: peca.giro }),
     ...(piso === 0 ? {} : { piso }),
+    ...(peca.emCima === true ? { emCima: true } : {}),
   }
 }
 
@@ -99,7 +101,9 @@ export function mobiliarSala<M extends MapData>(map: M, pedido: PedidoDoInterior
   // A conferência final no mundo (19/12/2026): com os objetos que ficam na sala e, na Casa inteira, entre as zonas.
   const fixos = objetosDaSala(troca.map, sala).map((p) => ({ x: p.x, y: p.y, largura: p.width, altura: p.height, giro: p.rotation ?? 0 }))
   const conferidas = conferirNoMundo(grade, arranjo.pecas, arranjo.pecas.map((p) => ehMovelDoChao(p.tipo)), fixos).pecas
-  const moveis = conferidas.map((peca) => movelDaPeca(peca, map.grid, novoId(), piso))
+  // O ACABAMENTO (22/12/2026, `acabamento/indice.ts`): o que fica em cima dos móveis, já postos e conferidos.
+  const acabadas = acabarNoMundo(grade, conferidas, { modeloId: modelo.id, epoca: opcoes.epoca, padrao: opcoes.padrao, quantidade: opcoes.quantidade, ajustes: opcoes.acabamento, semente: vez, fixos })
+  const moveis = acabadas.map((peca) => movelDaPeca(peca, map.grid, novoId(), piso))
   return {
     map: { ...troca.map, props: [...troca.map.props, ...moveis] },
     salaId: sala.id,

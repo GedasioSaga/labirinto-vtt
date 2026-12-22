@@ -1,3 +1,4 @@
+import { comOsDeCima } from '../../../regras/interior/oQueEstaEmCima'
 import { useDocumentosDoMestreStore } from '../../../components/documentos/documentosDoMestreStore'
 import { isFreeMoveModifier } from '../../../lib/alignmentGuides'
 import { areaSelectionBounds, ctrlPressPicksToken, ctrlStartsMarquee } from '../../../lib/areaSelection'
@@ -379,6 +380,7 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
         // Origem do contador de quadrados: onde a PEÇA está agora. Vale
         // igual no Alt+arrastar — a cópia nasce exatamente aqui.
         ctx.gesto.tokenDragOrigin = { x: token.x, y: token.y }
+        ctx.gesto.tokenDragParadas = []
         ctx.gesto.tokenDragPegada = ctx.pinosDaCena(map).has(token.id) ? { x: token.x - worldPoint.x, y: token.y - worldPoint.y } : { x: 0, y: 0 }
         ctx.gesto.tokenDragLastShown = null
         ctx.gesto.tokenDragLifted = false
@@ -398,7 +400,9 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
         ctx.gesto.mode = 'dragging-prop'
         ctx.gesto.propDragSnapshot = map
         ctx.startPieceDrag(event, hit.id, { kind: 'prop', entity: prop }, (id) => {
-          ctx.gesto.bodyGuideDrag = ctx.startPropGuideDrag(id, worldPoint)
+          // O que está em cima dele anda junto (22/12/2026, item 15). A cópia do Alt+arrastar (outro id) sai sozinha.
+          const juntos = id === hit.id ? comOsDeCima(map, [id]).filter((outro) => outro !== id) : []
+          ctx.gesto.bodyGuideDrag = ctx.startPropGuideDrag(id, worldPoint, juntos)
         })
       }
     } else if (hit.kind === 'wall') {
@@ -546,6 +550,7 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
       // Mesma origem do ramo de cima: pegar a ficha pela folga em volta
       // do disco não pode contar quadrado que ela não andou.
       ctx.gesto.tokenDragOrigin = { x: selectedToken.x, y: selectedToken.y }
+      ctx.gesto.tokenDragParadas = []
       ctx.gesto.tokenDragLastShown = null
       ctx.gesto.tokenDragLifted = false
       ctx.startTokenGuides(selectedToken.id)
