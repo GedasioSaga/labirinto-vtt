@@ -223,6 +223,11 @@
 .lb-fogo__selo {
   color: var(--fg-brasa);
 }
+/* A faixa não pega o mouse (ele é do jogo); o botão, que só aparece com o placar enviado, pega. */
+.lb-fogo__voltar {
+  margin-left: auto;
+  pointer-events: auto;
+}
 .lb-fogo__selo--erro {
   color: #ff8a80;
 }

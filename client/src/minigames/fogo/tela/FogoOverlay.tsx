@@ -259,7 +259,15 @@ function TelaDoFogo({ fogo, playerId, acoes, urlDoJogo = urlDoJogoFogoPara(windo
           </span>
           {estadoDoJogo === 'carregando' && <span>Carregando o jogo…</span>}
           {fogo.pausada && <span className="lb-fogo__selo">Pausado pelo mestre</span>}
-          {fogo.fimEnviado && <span className="lb-fogo__selo">Esperando os colegas terminarem…</span>}
+          {fogo.fimEnviado && (
+            <>
+              <span className="lb-fogo__selo">Esperando os colegas terminarem…</span>
+              {/* O placar já é do mestre: sair daqui não o perde, e sem o botão quem esperava uma mesa que caiu ficava preso. */}
+              <button type="button" className="lb-btn lb-fogo__voltar" onClick={acoes.fecharFogo}>
+                Voltar ao mapa
+              </button>
+            </>
+          )}
         </div>
       )}
       {tela === 'parou' && (

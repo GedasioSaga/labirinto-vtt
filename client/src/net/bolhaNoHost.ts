@@ -17,6 +17,7 @@ import {
   type BolhaStatus,
 } from './protocoloDaBolha'
 import { conferirPlacarDaBolha, type PartidaDaBolha } from './conferirPlacarDaBolha'
+import { criarDespedidas } from './despedidasDosMinijogos'
 
 /**
  * MINIGAME BOLHA D'ÁGUA AO VIVO, lado do mestre: a partida ativa, quem joga e
@@ -161,12 +162,20 @@ export function textoDoDesfechoDaBolha(bolha: Pick<BolhaAoVivo, 'modo' | 'partic
 
 export function criarBolhaNoHost(ctx: ContextoDaBolha): BolhaNoHost {
   let bolha: Bolha | null = null
+  /** Quem caiu no meio volta com o jogo aberto na tela: na volta ouve como a partida acabou. */
+  const despedidas = criarDespedidas<BolhaHostMessage>((playerId) => ctx.conexaoDe(playerId))
 
   const ativa = (): Bolha | null => (bolha !== null && ativaNaFase(bolha.fase) ? bolha : null)
 
   const para = (p: Participante, msg: BolhaHostMessage): SaidaDaBolha[] => {
     const clientId = ctx.conexaoDe(p.playerId)
     return clientId === null ? [] : [{ clientId, msg }]
+  }
+
+  /** A última mensagem da partida para ele: sai agora e, de novo, na volta de uma queda. */
+  const despedir = (p: Participante, msg: BolhaHostMessage): SaidaDaBolha[] => {
+    despedidas.guardar(p.playerId, msg)
+    return para(p, msg)
   }
 
   const estadoDe = (b: Bolha): BolhaEstadoMessage => ({
@@ -223,7 +232,7 @@ export function criarBolhaNoHost(ctx: ContextoDaBolha): BolhaNoHost {
   const fecharSemDesfecho = (b: Bolha, motivo: BolhaMotivoDoFim): SaidaDaBolha[] => {
     b.fase = 'encerrada'
     const msg = encerra(b, motivo)
-    return b.participantes.filter((p) => p.status !== 'fora').flatMap((p) => para(p, msg))
+    return b.participantes.filter((p) => p.status !== 'fora').flatMap((p) => despedir(p, msg))
   }
 
   /** Ninguém mais jogando: o desfecho, uma vez só. Cada um com o SEU placar. */
@@ -250,7 +259,8 @@ export function criarBolhaNoHost(ctx: ContextoDaBolha): BolhaNoHost {
       if (!passou && m.consequencia.texto.trim() !== '') seu.consequencia = { ...m.consequencia }
       const msg: BolhaDesfechoMessage = { type: 'bolha.desfecho', sessao: b.sessao, modo: b.modo, mesa: mesa.map((l) => ({ ...l })), seu }
       if (p.placar !== undefined) msg.placar = { ...p.placar }
-      return para(p, msg)
+      // Quem saiu no meio ouve na volta que saiu, com o porquê, e não um resultado que não jogou.
+      return p.status === 'saiu' ? para(p, msg) : despedir(p, msg)
     })
   }
 
@@ -265,7 +275,7 @@ export function criarBolhaNoHost(ctx: ContextoDaBolha): BolhaNoHost {
     for (const p of b.participantes) {
       // Quem já ficou de fora no convite ("Agora não") fechou a tela: não precisa ouvir de novo.
       if (jogam.includes(p) || p.status === 'fora') continue
-      outbound.push(...para(p, encerra(b, 'fora')))
+      outbound.push(...despedir(p, encerra(b, 'fora')))
       p.status = 'fora'
     }
     for (const p of jogam) p.status = 'jogando'
@@ -292,6 +302,7 @@ export function criarBolhaNoHost(ctx: ContextoDaBolha): BolhaNoHost {
   /** Quem jogava saiu (caiu, aba nova, expulso, desistiu): fica com 'saiu' e o desfecho não espera por ele. */
   const tirarDoJogo = (b: Bolha, p: Participante): SaidaDaBolha[] => {
     p.status = 'saiu'
+    despedidas.guardar(p.playerId, encerra(b, 'saiu'))
     return [...estadoATodos(b), ...concluirSePronto(b)]
   }
 
@@ -417,7 +428,8 @@ export function criarBolhaNoHost(ctx: ContextoDaBolha): BolhaNoHost {
     entrou(playerId) {
       const b = ativa()
       const p = b?.participantes.find((item) => item.playerId === playerId)
-      if (b === null || p === undefined || p.status === 'fora') return []
+      // Fora da partida de agora: a página pode ter ficado na que acabou enquanto ele estava fora do ar.
+      if (b === null || p === undefined || p.status === 'fora') return despedidas.naVolta(playerId)
       // No convite, a aba nova não tem nada: o convite e o estado de novo (o Pronto dela fica).
       if (b.fase === 'convite') return [...para(p, conviteDe(b)), ...para(p, estadoDe(b))]
       // No meio do jogo a aba nova perdeu a partida: quem jogava sai, e ela fica sabendo.
@@ -432,7 +444,7 @@ export function criarBolhaNoHost(ctx: ContextoDaBolha): BolhaNoHost {
       if (b === null || p === undefined) return []
       // Sozinho no pino, quem pediu fechou a aba no convite: aberto, o convite prendia o
       // pino até o mestre encerrar (auditoria da 0.5.46). Fecha sem desfecho.
-      if (b.fase === 'convite' && b.sozinho !== undefined && p.status !== 'fora') return fecharSemDesfecho(b, 'fora')
+      if (b.fase === 'convite' && b.sozinho !== undefined && p.status !== 'fora') return fecharSemDesfecho(b, 'saiu')
       // No convite de equipe a queda não muda nada: quem volta recebe o convite de novo.
       if (b.fase === 'convite' || p.status !== 'jogando') return []
       return tirarDoJogo(b, p)

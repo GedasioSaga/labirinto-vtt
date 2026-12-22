@@ -1,4 +1,5 @@
 import { ALTURAS_FOGO, FERRAMENTAS_FOGO, type DificuldadeFogo, type FerramentaFogo, type MinigameFogo, type ModoFogo } from '../minigames/fogo/tipos'
+import { criarDespedidas } from './despedidasDosMinijogos'
 import {
   FOGO_ATRASO_PADRAO,
   FOGO_EQUIPE_MAX,
@@ -208,12 +209,20 @@ function lotesDaFila(id: string, fila: readonly { tique: number; e: FogoEntrada 
 
 export function criarFogoNoHost(ctx: ContextoDoFogo): FogoNoHost {
   let fogo: Fogo | null = null
+  /** Quem caiu no meio volta com o jogo aberto na tela: na volta ouve como a partida acabou. */
+  const despedidas = criarDespedidas<FogoHostMessage>((playerId) => ctx.conexaoDe(playerId))
 
   const ativo = (): Fogo | null => (fogo !== null && ativaNaFase(fogo.fase) ? fogo : null)
 
   const para = (p: Participante, msg: FogoHostMessage): SaidaDoFogo[] => {
     const clientId = ctx.conexaoDe(p.playerId)
     return clientId === null ? [] : [{ clientId, msg }]
+  }
+
+  /** A última mensagem da partida para ele: sai agora e, de novo, na volta de uma queda. */
+  const despedir = (p: Participante, msg: FogoHostMessage): SaidaDoFogo[] => {
+    despedidas.guardar(p.playerId, msg)
+    return para(p, msg)
   }
 
   const estadoDe = (f: Fogo): FogoEstadoMessage => ({
@@ -278,6 +287,7 @@ export function criarFogoNoHost(ctx: ContextoDoFogo): FogoNoHost {
   const tirarDoJogo = (f: Fogo, p: Participante): SaidaDoFogo[] => {
     p.status = 'saiu'
     p.fila = []
+    despedidas.guardar(p.playerId, encerra(f, 'saiu'))
     if (f.modo !== 'equipe') return []
     const sair: FogoHostMessage = { type: 'fogo.sair', sessao: f.sessao, id: p.playerId, depoisDe: p.ultimoRepassado }
     return jogando(f).flatMap((o) => para(o, sair))
@@ -296,7 +306,7 @@ export function criarFogoNoHost(ctx: ContextoDoFogo): FogoNoHost {
   const fecharSemDesfecho = (f: Fogo, motivo: FogoMotivoDoFim): SaidaDoFogo[] => {
     f.fase = 'encerrada'
     const msg = encerra(f, motivo)
-    return f.participantes.filter((p) => p.status !== 'fora').flatMap((p) => para(p, msg))
+    return f.participantes.filter((p) => p.status !== 'fora').flatMap((p) => despedir(p, msg))
   }
 
   /** O fim de um aparelho, para comparar com o dos colegas: tique, hash e o placar inteiro (as linhas por id, as alturas na ordem fixa). */
@@ -354,7 +364,8 @@ export function criarFogoNoHost(ctx: ContextoDoFogo): FogoNoHost {
       if (!passou && m.consequencia.texto.trim() !== '') seu.consequencia = { ...m.consequencia }
       const msg: FogoDesfechoMessage = { type: 'fogo.desfecho', sessao: f.sessao, modo: f.modo, mesa, seu }
       if (placar !== undefined) msg.placar = resumoDe(placar)
-      return para(p, msg)
+      // Quem saiu no meio ouve na volta que saiu, com o porquê, e não um resultado que não jogou.
+      return p.status === 'saiu' ? para(p, msg) : despedir(p, msg)
     })
   }
 
@@ -369,7 +380,7 @@ export function criarFogoNoHost(ctx: ContextoDoFogo): FogoNoHost {
     for (const p of f.participantes) {
       // Quem já ficou de fora no convite ("Agora não") fechou a tela: não precisa ouvir de novo.
       if (jogam.includes(p) || p.status === 'fora') continue
-      outbound.push(...para(p, encerra(f, 'fora')))
+      outbound.push(...despedir(p, encerra(f, 'fora')))
       p.status = 'fora'
     }
     for (const p of jogam) p.status = 'jogando'
@@ -557,7 +568,8 @@ export function criarFogoNoHost(ctx: ContextoDoFogo): FogoNoHost {
     entrou(playerId) {
       const f = ativo()
       const p = f?.participantes.find((item) => item.playerId === playerId)
-      if (f === null || p === undefined || p.status === 'fora') return []
+      // Fora da partida de agora: a página pode ter ficado na que acabou enquanto ele estava fora do ar.
+      if (f === null || p === undefined || p.status === 'fora') return despedidas.naVolta(playerId)
       // No convite, a aba nova não tem nada: o convite e o estado de novo (o Pronto dela fica).
       if (f.fase === 'convite') return [...para(p, conviteDe(f)), ...para(p, estadoDe(f))]
       // No meio do jogo a aba nova perdeu a partida: quem jogava sai, e ela fica sabendo.

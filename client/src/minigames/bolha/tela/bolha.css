@@ -209,3 +209,8 @@
 .lb-bolha__selo {
   color: var(--bl-agua);
 }
+/* A faixa não pega o mouse (ele é do jogo); o botão, que só aparece com o placar enviado, pega. */
+.lb-bolha__voltar {
+  margin-left: auto;
+  pointer-events: auto;
+}

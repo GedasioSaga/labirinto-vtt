@@ -227,7 +227,15 @@ function TelaDaBolha({ bolha, playerId, acoes, urlDoJogo = urlDoJogoBolhaPara(wi
           </span>
           {estadoDoJogo === 'carregando' && <span>Carregando o jogo…</span>}
           {bolha.pausada && <span className="lb-bolha__selo">Pausado pelo mestre</span>}
-          {bolha.fimEnviado && <span className="lb-bolha__selo">Placar enviado: esperando o resultado da mesa…</span>}
+          {bolha.fimEnviado && (
+            <>
+              <span className="lb-bolha__selo">Placar enviado: esperando o resultado da mesa…</span>
+              {/* O placar já é do mestre: sair daqui não o perde, e sem o botão quem esperava uma mesa que caiu ficava preso. */}
+              <button type="button" className="lb-btn lb-bolha__voltar" onClick={acoes.fecharBolha}>
+                Voltar ao mapa
+              </button>
+            </>
+          )}
         </div>
       )}
       {tela === 'parou' && (

@@ -1,0 +1,148 @@
+/**
+ * A VOLTA DA QUEDA NOS MINIJOGOS (goal de 22/12): a rede da jogadora pisca, a página volta sozinha e continua com a
+ * tela do jogo aberta. O que acabou no mestre enquanto ela estava fora tem de chegar na volta, e a tela que cobre o
+ * mapa tem de ter saída. Mestre e página de verdade dos dois lados (`mesaComQueda.fixture.ts`).
+ */
+import { act, type ReactElement } from 'react'
+import { createRoot } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { buildPin, createEmptyMap } from '../../lib/mapFactory'
+import { MINIGAME_BOLHA_PADRAO } from '../../minigames/bolha/tipos'
+import { BolhaOverlay } from '../../minigames/bolha/tela/BolhaOverlay'
+import { MINIGAME_FOGO_PADRAO } from '../../minigames/fogo/tipos'
+import { FogoOverlay } from '../../minigames/fogo/tela/FogoOverlay'
+import type { MinigameDoPino } from '../../minigames/tipos'
+import type { HostWorld } from '../../net/hostSession'
+import type { FogoAlturaNoPlacar, FogoPlacar } from '../../net/protocoloDoFogo'
+import type { MapData, Token } from '../../types/map'
+import { mesaComQueda } from './mesaComQueda.fixture'
+
+const PINO = 'pino-jogo'
+
+const ficha = (id: string, x: number): Token => ({ id, characterId: null, name: `nome-${id}`, x, y: 200, size: 1, image: null })
+
+/** O salão com a Ana e a Bia encostadas no que o caso põe no mapa. */
+function salao(extra: Partial<MapData>): HostWorld {
+  return {
+    open: {
+      sceneId: 's-salao',
+      name: 'Salão',
+      map: {
+        ...createEmptyMap('m-salao', 'Salão', 30, 10, 50),
+        floor: [{ id: 'chao', shape: { kind: 'rect', cx: 750, cy: 250, w: 1500, h: 500 }, op: 'add', modifiers: {} }],
+        tokens: [ficha('t-ana', 180), ficha('t-bia', 220)],
+        ...extra,
+      },
+    },
+    background: [],
+  }
+}
+const comPino = (minigame: MinigameDoPino): HostWorld => salao({ pins: [{ ...buildPin(PINO, { x: 200, y: 230 }, 'minigame'), minigame }] })
+const AS_DUAS = { Ana: 't-ana', Bia: 't-bia' }
+
+const ALTURA: FogoAlturaNoPlacar = { viva: 80, inicial: 10, vivasNoFim: 8, queimadas: 2 }
+const placarDoFogo = (ids: string[]): FogoPlacar => ({
+  vitoria: true,
+  motivo: 'apagado',
+  modo: 'equipe',
+  contam: ['rasteiro', 'tronco', 'copa'],
+  pontos: 100,
+  estrelas: 2,
+  florestaViva: 80,
+  alturas: { rasteiro: { ...ALTURA }, tronco: { ...ALTURA }, copa: { ...ALTURA } },
+  casas: 3,
+  tempoS: 40,
+  porJogador: ids.map((id) => ({ id, ferramenta: 'areia', pontos: 50, fogoCerto: 1000 })),
+})
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.setSystemTime(1_000_000)
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+describe('a volta da queda: o que acabou no mestre chega à tela dela', () => {
+  it('bolha sozinha no pino: ela cai no meio e, na volta, sabe que saiu, mesmo com a Bia já jogando no lugar', () => {
+    const m = mesaComQueda(comPino({ ...MINIGAME_BOLHA_PADRAO, permitida: 'normal' }), AS_DUAS)
+    const ana = m.pagina('Ana')
+    expect(ana.conexao.pedirBolha(PINO)).toBe(true)
+    m.escoa()
+    expect(ana.conexao.prontoBolha('normal')).toBe(true)
+    m.escoa()
+    expect(m.s.bolha()?.fase).toBe('jogo')
+    ana.cai()
+    // Com a única jogadora fora, a partida acabou no mestre: o pino já aceita outra.
+    expect(m.pagina('Bia').conexao.pedirBolha(PINO)).toBe(true)
+    m.escoa()
+    expect(m.s.bolha()?.participantes.map((p) => p.nome)).toEqual(['Bia'])
+    ana.volta()
+    expect(ana.estado().bolha?.encerrada).toBe('saiu')
+  })
+
+  it.each([{ mestreViu: true }, { mestreViu: false }])('fogo em equipe: ela terminou, cai esperando a Bia, e na volta recebe o resultado (o mestre viu a queda: $mestreViu)', (queda) => {
+    const m = mesaComQueda(comPino({ ...MINIGAME_FOGO_PADRAO }), AS_DUAS)
+    const [ana, bia] = [m.pagina('Ana'), m.pagina('Bia')]
+    const ids = [m.idDe('Ana'), m.idDe('Bia')]
+    m.entrega(m.s.convidarParaFogo(PINO, ids.map((playerId) => ({ playerId, ferramenta: 'areia' })), 'equipe', m.mundo))
+    for (const pagina of [ana, bia]) expect(pagina.conexao.prontoFogo('areia')).toBe(true)
+    m.escoa()
+    m.entrega(m.s.comecarFogo('normal'))
+    expect(ana.conexao.fimFogo(353, 7, placarDoFogo(ids))).toBe(true)
+    m.escoa()
+    ana.cai(queda)
+    expect(bia.conexao.fimFogo(353, 7, placarDoFogo(ids))).toBe(true)
+    m.escoa()
+    expect(bia.estado().fogo?.desfecho?.seu.passou).toBe(true)
+    ana.volta()
+    expect(ana.estado().fogo?.desfecho).toEqual(bia.estado().fogo?.desfecho)
+  })
+})
+
+describe('a tela que cobre o mapa tem saída depois do placar enviado', () => {
+  /** Monta a tela e clica no "Voltar ao mapa" dela. */
+  function voltarAoMapa(tela: ReactElement): void {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(''))))
+    const raiz = createRoot(document.createElement('div'))
+    act(() => raiz.render(tela))
+    const botao = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Voltar ao mapa')
+    act(() => botao?.click())
+    act(() => raiz.unmount())
+  }
+
+  it('bolha e fogo: com o placar enviado e a mesa ainda jogando, "Voltar ao mapa" fecha', () => {
+    const fechar = vi.fn()
+    const participantes = [{ playerId: 'p-ana', nome: 'Ana' }]
+    const { npc, fala, premio, consequencia, cenario } = MINIGAME_BOLHA_PADRAO
+    const comuns = { sessao: 's1', pausada: false, fimEnviado: true }
+    voltarAoMapa(
+      <BolhaOverlay
+        playerId="p-ana"
+        acoes={{ prontoBolha: () => true, fimBolha: () => true, falhouBolha: () => true, fecharBolha: fechar }}
+        bolha={{
+          ...comuns,
+          pronto: true,
+          convite: { sessao: 's1', pinId: PINO, npc, fala, cenario, modo: 'solo', premio, consequencia, participantes },
+          comecar: { semente: 1, dificuldade: 'normal', cenario, modo: 'solo', jogadores: [{ id: 'p-ana', nome: 'Ana' }] },
+        }}
+      />,
+    )
+    expect(fechar).toHaveBeenCalledTimes(1)
+    voltarAoMapa(
+      <FogoOverlay
+        playerId="p-ana"
+        acoes={{ prontoFogo: () => true, entradasFogo: () => true, hashFogo: () => true, fimFogo: () => true, falhouFogo: () => true, ouvirFogo: () => () => undefined, fecharFogo: fechar }}
+        fogo={{
+          ...comuns,
+          pronto: 'areia',
+          convite: { sessao: 's1', pinId: PINO, npc, fala, floresta: '', modo: 'solo', premio, consequencia, participantes: [{ playerId: 'p-ana', nome: 'Ana', ferramenta: 'areia' }] },
+          comecar: { semente: 1, dificuldade: 'normal', atraso: 3, jogadores: [{ id: 'p-ana', nome: 'Ana', ferramenta: 'areia' }] },
+        }}
+      />,
+    )
+    expect(fechar).toHaveBeenCalledTimes(2)
+  })
+})
