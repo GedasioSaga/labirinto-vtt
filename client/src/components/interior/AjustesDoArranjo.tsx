@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { TETO_DE_PECAS, type QuantidadeDoInterior } from '../../regras/interior/arranjo'
 import { FAIXA_DA_PORTA } from '../../regras/interior/faixaLivre'
+import { COISAS_EM_CIMA } from '../../regras/interior/limites'
 import { SALA_GRANDE } from '../../regras/interior/salaGrande'
 import { Toggle } from '../Toggle'
 import { ajustesDeFabrica, type AjustesDoArranjo as Ajustes } from './escolhaLembrada'
@@ -12,8 +13,8 @@ interface Props {
 }
 
 /**
- * OS AJUSTES DO ARRANJO (PARTE-4, "Efeitos e opções"): a faixa livre da porta, a quantidade, os enfeites e o teto de
- * peças. Cada efeito liga e desliga e tem valor; mudar um refaz o modelo aberto e as miniaturas. Fechada, a seção diz
+ * OS AJUSTES DO ARRANJO (PARTE-4, "Efeitos e opções"): a faixa livre da porta, a quantidade, os enfeites, as
+ * coisas em cima dos móveis e o teto de peças. Cada efeito liga e desliga e tem valor; mudar um refaz o modelo aberto e as miniaturas. Fechada, a seção diz
  * em uma linha como está (o mestre sabe sem abrir).
  */
 export function AjustesDoArranjo({ ajustes, onMudar }: Props) {
@@ -22,6 +23,8 @@ export function AjustesDoArranjo({ ajustes, onMudar }: Props) {
   const idDaQuantidade = useId()
   const idDaQuantidadeDica = useId()
   const idDosEnfeites = useId()
+  const idDeCima = useId()
+  const idDeCimaDica = useId()
   const idDoTeto = useId()
   const idDoTetoDica = useId()
   const idDaSalaGrande = useId()
@@ -81,6 +84,31 @@ export function AjustesDoArranjo({ ajustes, onMudar }: Props) {
           <p id={idDosEnfeites} className="lb-field__hint">
             {R.DICA_DOS_ENFEITES}
           </p>
+        </div>
+        <div className="lb-field">
+          <Toggle label={R.COISAS_EM_CIMA} checked={ajustes.acabamento.emCima} describedBy={idDeCimaDica} onChange={(emCima) => onMudar({ acabamento: { ...ajustes.acabamento, emCima } })} />
+          <p id={idDeCimaDica} className="lb-field__hint">
+            {R.DICA_DAS_COISAS_EM_CIMA}
+          </p>
+          <div className="lb-regua-da-chave" data-apagada={ajustes.acabamento.emCima ? undefined : ''}>
+            <div className="lb-section__row">
+              <label className="lb-label" htmlFor={idDeCima}>
+                {R.QUANTAS_EM_CIMA}
+              </label>
+              <span className="lb-num">{ajustes.acabamento.emCimaQuantos}</span>
+            </div>
+            <input
+              id={idDeCima}
+              className="lb-range"
+              type="range"
+              min={COISAS_EM_CIMA.minimo}
+              max={COISAS_EM_CIMA.maximo}
+              step={1}
+              value={ajustes.acabamento.emCimaQuantos}
+              disabled={!ajustes.acabamento.emCima}
+              onChange={(e) => onMudar({ acabamento: { ...ajustes.acabamento, emCimaQuantos: Number(e.target.value) } })}
+            />
+          </div>
         </div>
         <div className="lb-field">
           <div className="lb-section__row">

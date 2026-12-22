@@ -59,6 +59,9 @@ export const LARGURA_DA_FAIXA = 'Livre na frente da porta'
 export const ROTULO_DA_QUANTIDADE = 'Quantidade de móveis'
 export const ENFEITES = 'Enfeites'
 export const DICA_DOS_ENFEITES = 'Tapete, quadro e vaso.'
+export const COISAS_EM_CIMA = 'Coisas em cima dos móveis'
+export const DICA_DAS_COISAS_EM_CIMA = 'Prato, livro, vela ou ferramenta na mesa, na estante, na bancada e no balcão, conforme o cômodo.'
+export const QUANTAS_EM_CIMA = 'Até quantas em cada móvel'
 export const DICA_DA_QUANTIDADE = 'Quanto o modelo tenta pôr na sala.'
 export const TETO = 'Limite de peças'
 // "Normal" e não "Média": a Riqueza logo acima já tem "Médio" (a regra chama de `media`).
@@ -68,7 +71,7 @@ export const QUANTIDADES: readonly QuantidadeDoInterior[] = ['pouca', 'media', '
 export const casas = (n: number): string => (n === 1 ? '1 casa' : `${n} casas`)
 export const pecas = (n: number): string => (n === 1 ? '1 peça' : `${n} peças`)
 /** O teto é um corte, não uma meta: "limite: corta o que passar de 24 peças". */
-export const dicaDoTeto = (n: number): string => `Corta o que passar de ${pecas(n)}, mesmo na quantidade Cheia. As cadeiras contam.`
+export const dicaDoTeto = (n: number): string => `Corta o que passar de ${pecas(n)}, mesmo na quantidade Cheia. As cadeiras contam; o que fica em cima dos móveis, não.`
 
 /** A sala no topo da escolha: "Sala de 6 × 5 casas." */
 export function tamanhoDaSala(colunas: number, linhas: number): string {
@@ -80,6 +83,8 @@ export function resumoDosAjustes(a: AjustesDoArranjo): string {
   const partes: string[] = []
   if (a.quantidade !== AJUSTES_PADRAO.quantidade) partes.push(NOME_DA_QUANTIDADE[a.quantidade])
   if (a.enfeites !== AJUSTES_PADRAO.enfeites) partes.push(a.enfeites ? 'com enfeites' : 'sem enfeites')
+  if (!a.acabamento.emCima) partes.push('móveis vazios')
+  else if (a.acabamento.emCimaQuantos !== AJUSTES_PADRAO.acabamento.emCimaQuantos) partes.push(`até ${a.acabamento.emCimaQuantos} em cima de cada móvel`)
   if (!a.faixaLigada) partes.push('portas sem faixa livre')
   else if (a.faixaCasas !== AJUSTES_PADRAO.faixaCasas) partes.push(`porta livre ${casas(a.faixaCasas)}`)
   if (a.teto !== AJUSTES_PADRAO.teto) partes.push(`limite de ${pecas(a.teto)}`)
