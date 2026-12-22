@@ -59,15 +59,20 @@ const ASPEREZA_DA_BEIRA = 0.16
 /** Até onde, na mesma régua, a chapa em volta fica manchada, e quanto. */
 const LONGE_DA_FERRUGEM = 0.14
 const MANCHA_EM_VOLTA = 0.26
+/** Quanto a mancha miúda pesa ao lado da larga. O ruído do motor vai de -0,5 a 0,5: ela soma no máximo metade disto. */
+const MANCHA_MIUDA = 0.42
 
 /** De 0 (chapa limpa) a 1 (ferrugem), em manchas largas. `limiar` mais baixo = mais ferrugem (de 0,5 a -0,3). */
 export function ferrugemEm(u: number, v: number, sem: number, limiar: number): number {
-  const larga = ruido(u * 0.06 + sem * 3.1, v * 0.06 + sem * 1.7) + 0.42 * ruido(u * 0.2 + sem, v * 0.2 + sem * 2.3)
-  // Na maior parte da chapa não há ferrugem: a conta acaba aqui.
-  if (larga < limiar - LONGE_DA_FERRUGEM) return 0
+  const comeca = limiar - LONGE_DA_FERRUGEM
+  const primeira = ruido(u * 0.06 + sem * 3.1, v * 0.06 + sem * 1.7)
+  // Na maior parte da chapa não há ferrugem: a conta acaba aqui, sem o segundo ruído.
+  if (primeira + MANCHA_MIUDA / 2 < comeca) return 0
+  const larga = primeira + MANCHA_MIUDA * ruido(u * 0.2 + sem, v * 0.2 + sem * 2.3)
+  if (larga < comeca) return 0
   const cheia = passoSuave(limiar - BEIRA_DA_FERRUGEM, limiar + BEIRA_DA_FERRUGEM, larga + ASPEREZA_DA_BEIRA * ruido(u * 0.62, v * 0.62 + sem))
   // Em volta dela a chapa já está manchada: sem isso a ferrugem lia como adesivo.
-  return Math.max(cheia, MANCHA_EM_VOLTA * passoSuave(limiar - LONGE_DA_FERRUGEM, limiar, larga))
+  return Math.max(cheia, MANCHA_EM_VOLTA * passoSuave(comeca, limiar, larga))
 }
 
 /** Pinta a ferrugem na força `k`: três tons em mancha, sem o brilho da chapa. */

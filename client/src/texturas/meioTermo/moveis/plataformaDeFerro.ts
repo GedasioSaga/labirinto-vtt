@@ -19,7 +19,7 @@
  */
 import { limitar01, misturar, passoSuave, type Rgb } from '../../ruido'
 import type { ContextoDoMovel, MontarMovel } from './contexto'
-import { barra, caixa, elipse, poligono, type Forma, type Ponto } from './formas'
+import { barra, caixa, poligono, type Forma, type Ponto } from './formas'
 import { contato, type Cena, type MaterialDaPeca, type Textura } from './motor'
 import { luzNaCoisa } from './apoioDosLivrosEPapeis'
 import { BRILHO, enferrujar, ESCURO_DO_VAO, ferrugemEm, fio, grao, malhaDeLosangos, PISO_DO_FERRO, rebite, tonsDoFerro, type TonsDoFerro } from './apoioDasPontesDeFerroEDeRocha'
@@ -60,6 +60,18 @@ function oficinaDe(c: ContextoDoMovel, cena: Cena, escurece = 0): Oficina {
   return { c, cena, t: tonsDoFerro(c.m.metal), luz: luzNaCoisa(c.giro, 0), escurece }
 }
 
+/** O disco: a mesma distância da elipse de raios iguais, com uma raiz no lugar de duas. */
+function disco(cx: number, cy: number, raio: number): Forma {
+  return {
+    b: [cx - raio, cy - raio, cx + raio, cy + raio],
+    d(x, y) {
+      const dx = x - cx
+      const dy = y - cy
+      return Math.sqrt(dx * dx + dy * dy) - raio
+    },
+  }
+}
+
 // ---------- a malha e o pistão ----------
 
 function texDaMalha({ t, luz, escurece }: Oficina): Textura {
@@ -73,10 +85,9 @@ function texDaMalha({ t, luz, escurece }: Oficina): Textura {
 
 /** O que segura a plataforma, visto pela malha: a sombra redonda no fundo e a cabeça de aço do pistão dentro dela. */
 function porPistao({ c, cena, t, escurece }: Oficina, x: number, y: number, raio: number, sem: number): void {
-  const disco = (k: number): Forma => elipse(x, y, raio * k, raio * k)
   cena.partes.push(
-    c.peca(disco(1), ESCURO, { bisel: 0, contorno: 0, alfa: 0.95, suave: 4, semente: sem }),
-    c.peca(disco(0.66), metal(t.luz), { tabua: 0, bisel: raio * 0.14, contorno: 0.3, metal: BRILHO, luz: -escurece, semente: sem + 1, projeta: { dist: 7, forca: 0.5, suave: 3 } }),
+    c.peca(disco(x, y, raio), ESCURO, { bisel: 0, contorno: 0, alfa: 0.95, suave: 4, semente: sem }),
+    c.peca(disco(x, y, raio * 0.66), metal(t.luz), { tabua: 0, bisel: raio * 0.14, contorno: 0.3, metal: BRILHO, luz: -escurece, semente: sem + 1, projeta: { dist: 7, forca: 0.5, suave: 3 } }),
   )
 }
 
@@ -96,28 +107,36 @@ function quadroReto(hw: number, hh: number, iw: number, ih: number): Forma {
     d(x, y) {
       const ax = x < 0 ? -x : x
       const ay = y < 0 ? -y : y
-      const [a, b] = [ax - hw + CANTO, ay - hh + CANTO]
-      const fora = a > 0 && b > 0 ? Math.sqrt(a * a + b * b) - CANTO : Math.max(a, b) - CANTO
+      const a = ax - hw + CANTO
+      const b = ay - hh + CANTO
+      const fora = (a > 0 && b > 0 ? Math.sqrt(a * a + b * b) : Math.max(a, b)) - CANTO
       const furo = Math.max(ax - iw, ay - ih)
       return fora > -furo ? fora : -furo
     },
   }
 }
 
-/** Onde estão as emendas de chapa de um lado de meia medida `meio`: nas quinas e, no lado comprido, a cada chapa. */
-function emendaMaisPerto(t: number, meio: number, moldura: number): number {
+/** Um lado da moldura sem as quinas: a meia medida dele e em quantas partes iguais, de que passo, ele se divide. */
+interface Fileira {
+  readonly reto: number
+  readonly partes: number
+  readonly passo: number
+}
+
+function fileiraDe(meio: number, moldura: number, alvo: number): Fileira {
   const reto = meio - moldura
-  const chapas = Math.max(1, Math.round((2 * reto) / CHAPA))
-  const passo = (2 * reto) / chapas
+  const partes = Math.max(1, Math.round((2 * reto) / alvo))
+  return { reto, partes, passo: (2 * reto) / partes }
+}
+
+/** A distância até a emenda de chapa mais perto: nas quinas e, no lado comprido, a cada chapa. */
+function daEmenda({ reto, passo }: Fileira, t: number): number {
   return t - (Math.round((t + reto) / passo) * passo - reto)
 }
 
-/** O rebite mais perto ao longo de um lado: a fileira começa a meio passo da quina. */
-function rebiteMaisPerto(t: number, meio: number, moldura: number): number {
-  const reto = meio - moldura
-  const n = Math.max(1, Math.round((2 * reto) / PASSO_DO_REBITE))
-  const passo = (2 * reto) / n
-  const i = Math.max(0, Math.min(n - 1, Math.floor((t + reto) / passo)))
+/** A distância, ao longo do lado, até o rebite mais perto: a fileira começa a meio passo da quina. */
+function doRebite({ reto, partes, passo }: Fileira, t: number): number {
+  const i = Math.max(0, Math.min(partes - 1, Math.floor((t + reto) / passo)))
   return t - ((i + 0.5) * passo - reto)
 }
 
@@ -130,6 +149,8 @@ function dobras(s: Float32Array, t: TonsDoFerro, daBeira: number, moldura: numbe
 }
 
 function texDaMoldura({ t, luz, escurece }: Oficina, hw: number, hh: number, moldura: number, sem: number): Textura {
+  const chapas = { doLado: fileiraDe(hh, moldura, CHAPA), doAlto: fileiraDe(hw, moldura, CHAPA) }
+  const rebites = { doLado: fileiraDe(hh, moldura, PASSO_DO_REBITE), doAlto: fileiraDe(hw, moldura, PASSO_DO_REBITE) }
   return (_u, _v, x, y, _p, s, escala) => {
     const doLado = hw - Math.abs(x)
     const doAlto = hh - Math.abs(y)
@@ -138,7 +159,7 @@ function texDaMoldura({ t, luz, escurece }: Oficina, hw: number, hh: number, mol
     dobras(s, t, daBeira, moldura, escala)
     const naQuina = doLado < moldura && doAlto < moldura
     const noLado = doLado < doAlto
-    const emenda = noLado ? emendaMaisPerto(y, hh, moldura) : emendaMaisPerto(x, hw, moldura)
+    const emenda = noLado ? daEmenda(chapas.doLado, y) : daEmenda(chapas.doAlto, x)
     if (daBeira > BEIRA) {
       fio(s, emenda, 0.5, t.fundo, 0.66, escala)
       fio(s, emenda - 1.1, 0.4, t.luz, 0.34, escala)
@@ -148,8 +169,8 @@ function texDaMoldura({ t, luz, escurece }: Oficina, hw: number, hh: number, mol
     enferrujar(s, x, y, k, sem)
     if (!naQuina) {
       const meio = moldura * 0.55
-      if (noLado) rebite(s, Math.sign(x) * (doLado - meio) * -1, rebiteMaisPerto(y, hh, moldura), REBITE, luz, escala)
-      else rebite(s, rebiteMaisPerto(x, hw, moldura), Math.sign(y) * (doAlto - meio) * -1, REBITE, luz, escala)
+      if (noLado) rebite(s, Math.sign(x) * (doLado - meio) * -1, doRebite(rebites.doLado, y), REBITE, luz, escala)
+      else rebite(s, doRebite(rebites.doAlto, x), Math.sign(y) * (doAlto - meio) * -1, REBITE, luz, escala)
     }
     s[3] -= escurece
   }
@@ -313,9 +334,9 @@ export const plataformaRedonda: MontarMovel = (c, cena) => {
   const moldura = Math.min(MOLDURA, 2 * raio * MOLDURA_NO_MAXIMO) * 0.92
   const pe = raio - DENTE
   const dentro = pe - moldura
-  cena.sombras.push(contato(dentado(raio), 0.32), { forma: elipse(0, 0, raio - 1.5, raio - 1.5), z: ALTURA_DA_PLATAFORMA_DE_FERRO * c.g, forca: 0.32, suave: 3 })
+  cena.sombras.push(contato(dentado(raio), 0.32), { forma: disco(0, 0, raio - 1.5), z: ALTURA_DA_PLATAFORMA_DE_FERRO * c.g, forca: 0.32, suave: 3 })
   porPistao(o, 0, 0, dentro * 0.62, 20)
-  cena.partes.push(c.peca(elipse(0, 0, dentro + 1, dentro + 1), metal(t.meio), { tabua: 0, bisel: 0, contorno: 0, metal: 0, semente: 30, textura: texDaMalha(o) }))
+  cena.partes.push(c.peca(disco(0, 0, dentro + 1), metal(t.meio), { tabua: 0, bisel: 0, contorno: 0, metal: 0, semente: 30, textura: texDaMalha(o) }))
   const larga = moldura * 0.62
   porVigasEmX(o, dentro + 3, larga, 34)
   const rebites = Math.round((VOLTA * (pe - moldura * 0.55)) / PASSO_DO_REBITE / 4) * 4
@@ -335,7 +356,7 @@ export const plataformaRedonda: MontarMovel = (c, cena) => {
   }
   cena.partes.push(
     c.peca(dentado(raio, dentro), metal(t.chapa), { tabua: 0, bisel: 1.9, contorno: 0.3, metal: BRILHO, semente: 40, textura, projeta: { dist: 5, forca: 0.44, suave: 2 } }),
-    c.peca(elipse(0, 0, larga * 1.3, larga * 1.3), metal(t.chapa), { tabua: 0, bisel: 2, contorno: 0.3, metal: BRILHO, tom: 1.05, semente: 60, projeta: { dist: 3.4, forca: 0.42, suave: 1.4 } }),
+    c.peca(disco(0, 0, larga * 1.3), metal(t.chapa), { tabua: 0, bisel: 2, contorno: 0.3, metal: BRILHO, tom: 1.05, semente: 60, projeta: { dist: 3.4, forca: 0.42, suave: 1.4 } }),
   )
   porPlaca(o, 0, 0, larga * 0.86, 62)
 }
