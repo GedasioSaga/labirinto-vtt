@@ -22,7 +22,7 @@ export function forcaDaParte(parte: { ligado: boolean; valor: number } | undefin
   return parte?.ligado === true ? parte.valor / 100 : 0
 }
 
-/** O mapa com as bordas vivas, se ainda não tem o campo. NEUTRO até a frente B ligar: devolve o mapa igual. */
+/** O mapa com as bordas vivas, se ainda não tem o campo: o que o mestre já escolheu, até desligado, fica como está. */
 export function comBordasNovas(map: MapData): MapData {
-  return map
+  return map.bordas === undefined ? { ...map, bordas: bordasNovas() } : map
 }
