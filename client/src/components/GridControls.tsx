@@ -119,13 +119,18 @@ function MostrarParedesTortas() {
  * enxergar o que tem dentro. É de sessão (liga a cada abertura do editor,
  * `stores/telhadosNoEditor.ts`), não vai ao arquivo nem aos jogadores. Mora
  * aninhado na linha Telhados, e só aparece enquanto o mestre vê os telhados.
+ * As copas das árvores (22/12/2026, item 20) têm o mesmo atalho, só na cena que as usa; começa desligado, porque em volta
+ * de cada ficha a copa já abre.
  */
 export function TransparenteDosTelhados() {
   const transparentes = useTelhadosNoEditor((state) => state.transparentes)
-  const { setTransparentes } = useTelhadosNoEditor.getState()
+  const copasTransparentes = useTelhadosNoEditor((state) => state.copasTransparentes)
+  const temCopas = useMapStore((state) => state.map.coberturas?.copa?.ligada === true)
+  const { setTransparentes, setCopasTransparentes } = useTelhadosNoEditor.getState()
   return (
     <div className="lb-quick-toggles" role="group" aria-label="Telhados">
       <Toggle label="Transparente" checked={transparentes} onChange={setTransparentes} />
+      {temCopas && <Toggle label="Copas transparentes" checked={copasTransparentes} onChange={setCopasTransparentes} />}
       <span className="lb-camadas__nota">Só para você, até fechar o editor.</span>
     </div>
   )

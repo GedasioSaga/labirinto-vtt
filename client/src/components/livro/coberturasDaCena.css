@@ -1,0 +1,5 @@
+/* TELHADO E COPA (22/12/2026, item 20): na página Cena, na mesma margem das fichas (`paginas.css`). */
+.lb-coberturas {
+  margin: 16px 0 0;
+  padding: 0 12px 0 14px;
+}
