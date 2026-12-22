@@ -140,6 +140,10 @@ export function acertarGrade(g: GradeDaImagem, b: Caixa, x: number, y: number, e
 export const colunaNaGrade = (g: GradeDaImagem, x: number): number => Math.floor(x * g.S - g.faseX + 0.5) - g.coluna0
 export const linhaNaGrade = (g: GradeDaImagem, y: number): number => Math.floor(y * g.S - g.faseY + 0.5) - g.linha0
 
+/** O bloco de pixels da linha, em potência de dois: 16. */
+const BLOCO = 4
+const blocosPorLinha = (W: number): number => (W >> BLOCO) + 1
+
 export interface Espuma {
   /** Só os quadrados por onde passa pincelada: o motor pula o resto. */
   readonly forma: Forma
@@ -184,10 +188,14 @@ export function tecerEspuma(pinceladas: readonly Pincelada[], limite: Caixa, tin
   let naLinha = NaN
   let cristas = new Uint8Array(0)
   let veus = cristas
+  /** Em quais blocos de 16 pixels de cada linha passa pincelada: a linha inteira pula os outros. */
+  let blocos = cristas
   const passar = (): void => {
     const { S, faseX, faseY, coluna0, linha0, W, H } = g
     cristas = new Uint8Array(W * H)
     veus = new Uint8Array(W * H)
+    const naLinhaDeBlocos = blocosPorLinha(W)
+    blocos = new Uint8Array(naLinhaDeBlocos * H)
     for (let i = 0; i < T.length; i += POR_TRECHO) {
       const ax = T[i] * S - faseX - coluna0
       const ay = T[i + 1] * S - faseY - linha0
@@ -195,10 +203,16 @@ export function tecerEspuma(pinceladas: readonly Pincelada[], limite: Caixa, tin
       const dy = T[i + 3] * S
       const inv = T[i + 4] / (S * S)
       const ate = Math.max(MEIA_MINIMA, T[i + 5] * S, (T[i + 5] + T[i + 6]) * S) + BORDA_DO_VEU / 2
-      const [c0, c1] = [Math.max(0, Math.ceil(Math.min(ax, ax + dx) - ate)), Math.min(W - 1, Math.floor(Math.max(ax, ax + dx) + ate))]
       const [l0, l1] = [Math.max(0, Math.ceil(Math.min(ay, ay + dy) - ate)), Math.min(H - 1, Math.floor(Math.max(ay, ay + dy) + ate))]
+      const desce = dy < 0 ? -ate : ate
       for (let l = l0; l <= l1; l += 1) {
         const py = l - ay
+        // Só o pedaço que esta linha corta: na diagonal, a caixa inteira do trecho tem o dobro de pixels.
+        const de = dy === 0 ? 0 : limitar((py - desce) / dy, 0, 1) * dx
+        const para = dy === 0 ? dx : limitar((py + desce) / dy, 0, 1) * dx
+        const c0 = Math.max(0, Math.ceil(ax + Math.min(de, para) - ate))
+        const c1 = Math.min(W - 1, Math.floor(ax + Math.max(de, para) + ate))
+        for (let q = c0 >> BLOCO; q <= c1 >> BLOCO; q += 1) blocos[l * naLinhaDeBlocos + q] = 1
         for (let c = c0, o = l * W + c0; c <= c1; c += 1, o += 1) {
           const px = c - ax
           let h = (px * dx + py * dy) * inv
@@ -262,9 +276,16 @@ export function tecerEspuma(pinceladas: readonly Pincelada[], limite: Caixa, tin
       const inicio = Math.max(0, -colunaNaGrade(g, x))
       const de = lugarNaGrade(x + inicio / escala, y)
       if (de < 0) return
-      const quantos = Math.min(linha.length / 4 - inicio, g.W - (de % g.W))
-      for (let i = 0; i < quantos; i += 1) {
-        if (veus[de + i] <= 0) continue
+      const c0 = de % g.W
+      const l = (de - c0) / g.W
+      const c1 = Math.min(g.W, c0 + linha.length / 4 - inicio)
+      for (let c = c0; c < c1; c += 1) {
+        if (blocos[l * blocosPorLinha(g.W) + (c >> BLOCO)] === 0) {
+          c |= (1 << BLOCO) - 1
+          continue
+        }
+        const i = c - c0
+        if (veus[de + i] === 0) continue
         const q = (inicio + i) * 4
         ponto[0] = linha[q]
         ponto[1] = linha[q + 1]

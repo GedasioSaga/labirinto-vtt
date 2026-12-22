@@ -33,7 +33,7 @@ import type { ContextoDoMovel, MontarMovel } from './contexto'
 import { luzNaCoisa } from './apoioDosLivrosEPapeis'
 import {
   acertarGrade, CHEIA, cobrir, colunaNaGrade, ESPUMA, gradeVazia, limitar, linhaNaGrade, liso, MAR, porEspuma, tecerEspuma, VOLTA,
-  type Pincelada, type TintaDaEspuma,
+  type GradeDaImagem, type Pincelada, type TintaDaEspuma,
 } from './apoioDoMarBravo'
 
 // ---------- as medidas (px do desenho de 8 x 8 casas, meio da pegada em 0, 0) ----------
@@ -99,7 +99,7 @@ const DE_MAR: JeitoDoRedemoinho = {
 
 /** Um ruído comprido ao longo da corrente e fino de través, que dá a volta sem emenda. */
 const COLUNAS_DA_CORRENTE = 512
-const LINHAS_DA_CORRENTE = 64
+const LINHAS_DA_CORRENTE = 32
 /** Quantas ondas de tinta cabem numa volta (grossas e finas) e quantas ao longo do braço. */
 const RISCAS = [[26, 2.1, 0.62], [71, 3.4, 0.38]] as const
 
@@ -237,70 +237,92 @@ function camadaQueGira(q: JeitoDoRedemoinho, k: number): Camada {
 }
 
 /** De quantos em quantos px do desenho a pintura lisa é medida. */
-const PASSO_DA_GRADE = 1.7
+const PASSO_DA_GRADE = 1.75
+/** Entre dois nós a conta é em inteiros, com 16 bits de fração: passar cada número quebrado para byte custava mais que somar. */
+const FRACAO = 16
 
-/** Pinta uma linha da imagem que começa em `x`, com quatro bytes por pixel: a cor e a cobertura. */
-type Linha = (linha: Uint8Array, x: number, y: number, escala: number) => void
+/** Prepara a pintura de uma imagem e devolve quem pinta cada linha dela, com quatro bytes por pixel: a cor e a cobertura. */
+type Pintura = (g: GradeDaImagem) => (linha: Uint8Array, l: number) => void
 
 /**
- * As camadas lisas medidas numa grade e lidas com a passagem macia de um nó ao outro: o milhão de pixels lê, em vez de fazer
- * a conta da espiral. Cada linha da grade sai quando o motor chega nela, para a conta não prender a fila.
+ * As camadas lisas medidas numa grade, um nó a cada tantos pixels, com a passagem reta de um nó ao outro: o milhão de pixels
+ * só soma, em vez de fazer a conta da espiral. Cada linha da grade sai quando o motor chega nela, para a conta não prender a
+ * fila.
  */
-function emGrade(R: number, passo: number, camadas: readonly Camada[]): Linha {
-  const lado = Math.ceil((2 * R) / passo) + 2
-  const T = new Float32Array(lado * lado * 4)
-  const feita = new Uint8Array(lado)
-  const p = new Float32Array(7)
-  /** Meia corda do disco na altura `y`, com `folga` px a mais no raio. */
-  const meiaCorda = (y: number, folga: number): number => Math.sqrt(Math.max(0, (R + folga) ** 2 - y * y))
-  const medir = (j: number): void => {
-    if (feita[j] === 1) return
-    feita[j] = 1
-    const y = -R + j * passo
-    const meia = meiaCorda(y, 2 * passo)
-    const ate = Math.min(lado - 1, Math.floor((meia + R) / passo))
-    for (let i = Math.max(0, Math.ceil((R - meia) / passo)), o = (j * lado + i) * 4; i <= ate; i += 1, o += 4) {
-      // Onde nada pinta fica a cor do nó anterior, transparente: preto ali sujaria a passagem de um nó ao outro.
-      p[5] = 0
-      for (const camada of camadas) camada(-R + i * passo, y, p)
-      T[o] = p[0]
-      T[o + 1] = p[1]
-      T[o + 2] = p[2]
-      T[o + 3] = p[5]
+function emGrade(R: number, passo: number, camadas: readonly Camada[]): Pintura {
+  return (g) => {
+    const { S, W, H } = g
+    const P = Math.max(1, Math.round(passo * S))
+    const nos = Math.ceil(W / P) + 1
+    const T = new Float32Array(nos * (Math.ceil(H / P) + 1) * 4)
+    const medidas = new Uint8Array(Math.ceil(H / P) + 1)
+    const p = new Float32Array(7)
+    /** Além do disco, só os nós que o último pixel dele ainda lê. */
+    const alcance = R + (2 * P) / S
+    const [x0, y0] = [(g.coluna0 + g.faseX) / S, (g.linha0 + g.faseY) / S]
+    const medir = (j: number): void => {
+      if (medidas[j] === 1) return
+      medidas[j] = 1
+      const y = y0 + (j * P) / S
+      for (let i = 0, o = j * nos * 4; i < nos; i += 1, o += 4) {
+        const x = x0 + (i * P) / S
+        // Onde nada pinta fica a cor do nó anterior, transparente: preto ali sujaria a passagem de um nó ao outro.
+        p[5] = 0
+        if (x * x + y * y < alcance * alcance) for (const camada of camadas) camada(x, y, p)
+        T[o] = p[0]
+        T[o + 1] = p[1]
+        T[o + 2] = p[2]
+        T[o + 3] = p[5] * CHEIA
+      }
     }
-  }
-  // A linha já entre as duas da grade: o pixel só anda de um nó ao seguinte.
-  const L = new Float32Array(lado * 4)
-  return (linha, x, y, escala) => {
-    const gy = limitar((y + R) / passo, 0, lado - 1.001)
-    const j = Math.floor(gy)
-    medir(j)
-    medir(j + 1)
-    const f = gy - j
-    for (let o = j * lado * 4, n = o + lado * 4, i = 0; i < L.length; i += 1) L[i] = T[o + i] + (T[n + i] - T[o + i]) * f
-    const meia = meiaCorda(y, 1 / escala)
-    const de = Math.max(0, Math.ceil((-meia - x) * escala))
-    const ate = Math.min(linha.length / 4 - 1, Math.floor((meia - x) * escala))
-    const anda = 1 / (escala * passo)
-    for (let i = de, o = de * 4, gx = (x + R) / passo + de * anda; i <= ate; i += 1, o += 4, gx += anda) {
-      const no = gx < 0 ? 0 : gx > lado - 2 ? lado - 2 : gx | 0
-      const h = gx - no
-      const n = no * 4
-      linha[o] = L[n] + (L[n + 4] - L[n]) * h + 0.5
-      linha[o + 1] = L[n + 1] + (L[n + 5] - L[n + 1]) * h + 0.5
-      linha[o + 2] = L[n + 2] + (L[n + 6] - L[n + 2]) * h + 0.5
-      linha[o + 3] = (L[n + 3] + (L[n + 7] - L[n + 3]) * h) * CHEIA + 0.5
+    // A linha já entre as duas da grade: o pixel só anda de um nó ao seguinte.
+    const L = new Int32Array(nos * 4)
+    return (linha, l) => {
+      const j = Math.floor(l / P)
+      medir(j)
+      medir(j + 1)
+      const f = l / P - j
+      // O meio a mais arredonda: o byte corta a fração.
+      for (let i = 0, cima = j * nos * 4, baixo = cima + nos * 4; i < L.length; i += 1) L[i] = (T[cima + i] + (T[baixo + i] - T[cima + i]) * f + 0.5) * (1 << FRACAO)
+      const y = y0 + l / S
+      const meia = Math.sqrt(Math.max(0, alcance * alcance - y * y))
+      const ate = Math.min(nos - 2, Math.ceil(((meia - x0) * S) / P))
+      for (let i = Math.max(0, Math.floor(((-meia - x0) * S) / P)); i <= ate; i += 1) {
+        const n = i * 4
+        let r = L[n]
+        let v = L[n + 1]
+        let b = L[n + 2]
+        let a = L[n + 3]
+        const andaR = ((L[n + 4] - r) / P) | 0
+        const andaV = ((L[n + 5] - v) / P) | 0
+        const andaB = ((L[n + 6] - b) / P) | 0
+        const andaA = ((L[n + 7] - a) / P) | 0
+        for (let o = i * P * 4, fim = Math.min(o + P * 4, linha.length); o < fim; o += 4) {
+          linha[o] = r >> FRACAO
+          linha[o + 1] = v >> FRACAO
+          linha[o + 2] = b >> FRACAO
+          linha[o + 3] = a >> FRACAO
+          r += andaR
+          v += andaV
+          b += andaB
+          a += andaA
+        }
+      }
     }
   }
 }
+
+/** Do byte para a cobertura de 0 a 1. */
+const POR_BYTE = 1 / CHEIA
 
 /**
  * A imagem da peça, pintada uma linha por vez quando o motor chega nela: camada por camada em cada pixel, só chamar custava
  * mais que a conta. Fica guardada inteira porque a peça girada um quarto de volta é lida de través, e em bytes, como a tela:
  * em número quebrado eram 16 MB por peça.
  */
-function porLinhas(b: Caixa, pintar: Linha): (s: Float32Array, x: number, y: number, escala: number) => void {
+function porLinhas(b: Caixa, pintura: Pintura): (s: Float32Array, x: number, y: number, escala: number) => void {
   const g = gradeVazia()
+  let pintar: ReturnType<Pintura> = () => undefined
   let imagem = new Uint8Array(0)
   let feitas = imagem
   let [naLinha, inicio] = [NaN, 0]
@@ -308,6 +330,7 @@ function porLinhas(b: Caixa, pintar: Linha): (s: Float32Array, x: number, y: num
     if (y !== naLinha || escala !== g.S) {
       naLinha = y
       if (acertarGrade(g, b, x, y, escala)) {
+        pintar = pintura(g)
         imagem = new Uint8Array(g.W * g.H * 4)
         feitas = new Uint8Array(g.H)
       }
@@ -315,14 +338,14 @@ function porLinhas(b: Caixa, pintar: Linha): (s: Float32Array, x: number, y: num
       inicio = l * g.W
       if (feitas[l] === 0) {
         feitas[l] = 1
-        pintar(imagem.subarray(inicio * 4, (inicio + g.W) * 4), (g.coluna0 + g.faseX) / escala, (g.linha0 + l + g.faseY) / escala, escala)
+        pintar(imagem.subarray(inicio * 4, (inicio + g.W) * 4), l)
       }
     }
     const o = (inicio + colunaNaGrade(g, x)) * 4
     s[0] = imagem[o]
     s[1] = imagem[o + 1]
     s[2] = imagem[o + 2]
-    s[5] = imagem[o + 3] / CHEIA
+    s[5] = imagem[o + 3] * POR_BYTE
   }
 }
 
@@ -411,9 +434,12 @@ function porCamadas(c: ContextoDoMovel, cena: Cena, q: JeitoDoRedemoinho, k: num
   const acesa = q.acesa ?? 0
   const lisas = emGrade(RAIO * k, PASSO_DA_GRADE * k, camadas)
   const espuma = pinceladas.length > 0 ? tecerEspuma(pinceladas, forma.b, q.espuma) : null
-  const pintada = porLinhas(forma.b, (linha, x, y, escala) => {
-    lisas(linha, x, y, escala)
-    espuma?.pintarLinha(linha, x, y, escala)
+  const pintada = porLinhas(forma.b, (g) => {
+    const lisa = lisas(g)
+    return (linha, l) => {
+      lisa(linha, l)
+      espuma?.pintarLinha(linha, (g.coluna0 + g.faseX) / g.S, (g.linha0 + l + g.faseY) / g.S, g.S)
+    }
   })
   const textura: Textura = (_u, _v, x, y, _p, s, escala) => {
     pintada(s, x, y, escala)
