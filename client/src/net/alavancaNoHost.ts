@@ -125,6 +125,8 @@ interface Participante {
   status: AlavancaStatus
   /** O último aperto aceito (ms do host): o teto de apertos por segundo. */
   ultimoGiroMs: number
+  /** Fora do ar desde (ms do host). Ausente = na mesa. */
+  caiuEmMs?: number
 }
 
 interface Aperto {
@@ -171,7 +173,7 @@ export interface AlavancaNoHost {
   repassar(): { outbound: SaidaDaAlavanca[]; desfecho?: AlavancaDesfechoSinal }
   /** A conexão do jogador é nova (entrou, voltou): o que ela precisa receber da alavanca. */
   entrou(playerId: string): SaidaDaAlavanca[]
-  /** A conexão caiu (já sem `conexaoDe`): sozinho no convite, ele fecha; na rodada, quem caiu continua nela. */
+  /** A conexão caiu (já sem `conexaoDe`): sozinho no convite, ele fecha; na rodada, quem caiu continua nela (pausada e sozinho, por `VOLTA_DA_QUEDA_MS`). */
   caiu(playerId: string): SaidaDaAlavanca[]
   /** O jogador foi expulso (já sem `conexaoDe`). */
   esquecer(playerId: string): SaidaDaAlavanca[]
@@ -181,6 +183,8 @@ export interface AlavancaNoHost {
 
 /** O mais rápido que um aperto conta (ms entre dois do mesmo jogador): 20 por segundo, bem acima de gente. */
 const GIRO_MIN_MS = 50
+/** Quem girava sozinho, caiu com a rodada pausada e não voltou: passado isto, a alavanca é de quem pedir. O mesmo prazo de volta do duelo da Arena. */
+const VOLTA_DA_QUEDA_MS = 3 * 60_000
 /** Ninguém no convite nem na rodada leva a alavanca a fechar. */
 const ativaNaFase = (fase: AlavancaFase): boolean => fase === 'convite' || fase === 'contagem' || fase === 'rodada' || fase === 'pausa'
 const r = (v: number, casas: number): number => Number(v.toFixed(casas))
@@ -312,6 +316,22 @@ export function criarAlavancaNoHost(ctx: ContextoDaAlavanca): AlavancaNoHost {
     return a.participantes.filter((p) => p.status !== 'fora').flatMap((p) => despedir(p.playerId, msg))
   }
 
+  /**
+   * Sozinho, com a rodada pausada e fora do ar há tempo demais: na pausa o relógio da rodada não anda, e ela não
+   * acabaria nunca. Quem confere é o pedido seguinte; sem ninguém querendo a alavanca, quem caiu ainda pode voltar.
+   */
+  const abandonada = (a: Alavanca): boolean =>
+    a.sozinho && a.fase === 'pausa' && a.participantes.every((p) => p.caiuEmMs !== undefined && ctx.agora() - p.caiuEmMs >= VOLTA_DA_QUEDA_MS)
+  const ocupada = (): boolean => {
+    const a = ativa()
+    return a !== null && !abandonada(a)
+  }
+  /** Fecha a abandonada, se há uma, para a próxima entrar no lugar. */
+  const soltarAbandonada = (): SaidaDaAlavanca[] => {
+    const a = ativa()
+    return a === null ? [] : encerrarSemRodada(a, 'saiu')
+  }
+
   /** O fim da rodada: o resultado a todos que giraram e o sinal da porta. */
   const acabar = (a: Alavanca, P: Partida, tipo: AlavancaTipoDoFim): { outbound: SaidaDaAlavanca[]; desfecho: AlavancaDesfechoSinal } => {
     const porta = tipo === 'baixou' ? a.conf.porta : undefined
@@ -376,19 +396,21 @@ export function criarAlavancaNoHost(ctx: ContextoDaAlavanca): AlavancaNoHost {
 
   return {
     convidar(conf, convidados) {
-      if (ativa() !== null) return { outbound: [], resultado: { ok: false, motivo: 'ocupada' } }
+      if (ocupada()) return { outbound: [], resultado: { ok: false, motivo: 'ocupada' } }
       if (convidados.length === 0) return { outbound: [], resultado: { ok: false, motivo: 'ninguem' } }
+      const solta = soltarAbandonada()
       const a = novaSessao(conf, convidados.slice(0, ALAVANCA_JOGADORES_MAX), false)
       alavanca = a
-      const outbound = [...aTodos(a, conviteDe(a)), ...aTodos(a, estadoDe(a))]
+      const outbound = [...solta, ...aTodos(a, conviteDe(a)), ...aTodos(a, estadoDe(a))]
       return { outbound, resultado: { ok: true, sessao: a.sessao, convidados: a.participantes.length } }
     },
 
     pedir(conf, quem) {
-      if (ativa() !== null) return { outbound: [], resultado: { ok: false, motivo: 'ocupado' } }
+      if (ocupada()) return { outbound: [], resultado: { ok: false, motivo: 'ocupado' } }
+      const solta = soltarAbandonada()
       const a = novaSessao(conf, [quem], true)
       alavanca = a
-      return { outbound: [...aTodos(a, conviteDe(a)), ...aTodos(a, estadoDe(a))], resultado: { ok: true, sessao: a.sessao } }
+      return { outbound: [...solta, ...aTodos(a, conviteDe(a)), ...aTodos(a, estadoDe(a))], resultado: { ok: true, sessao: a.sessao } }
     },
 
     pronto(playerId, sessao) {
@@ -498,6 +520,7 @@ export function criarAlavancaNoHost(ctx: ContextoDaAlavanca): AlavancaNoHost {
       const p = a === null ? undefined : participanteDe(a, playerId)
       // Fora da alavanca de agora: a página pode ter ficado na que acabou (ou começou sem ele) enquanto ele estava fora do ar.
       if (a === null || p === undefined || p.status === 'fora' || p.status === 'saiu') return despedidas.naVolta(playerId)
+      p.caiuEmMs = undefined
       const outbound = para(playerId, conviteDe(a))
       if (a.fase !== 'convite' && p.status === 'girando') outbound.push(...para(playerId, comecarDe(a)))
       outbound.push(...para(playerId, estadoDe(a)))
@@ -507,10 +530,11 @@ export function criarAlavancaNoHost(ctx: ContextoDaAlavanca): AlavancaNoHost {
     caiu(playerId) {
       const a = ativa()
       const p = a === null ? undefined : participanteDe(a, playerId)
+      if (a === null || p === undefined) return []
+      p.caiuEmMs = ctx.agora()
       // Sozinho no pino, quem pediu fechou a aba no convite: aberto, ele prendia a alavanca da mesa toda até o mestre
       // encerrar. No convite do mestre a queda não muda nada: quem volta recebe o convite de novo.
-      if (a === null || p === undefined || !a.sozinho || a.fase !== 'convite' || p.status === 'fora') return []
-      return encerrarSemRodada(a, 'saiu')
+      return a.sozinho && a.fase === 'convite' && p.status !== 'fora' ? encerrarSemRodada(a, 'saiu') : []
     },
 
     esquecer(playerId) {

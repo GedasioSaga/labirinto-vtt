@@ -334,6 +334,13 @@ function TelaDaAlavanca({ alavanca, playerId, acoes }: AlavancaOverlayProps) {
     if (pausaPor !== null && C !== null) continuo(C, C.ctx.currentTime, 0, 0, 0)
   }, [pausaPor])
 
+  // ---- a rodada fechou sem fim (sozinho, ficou fora do ar tempo demais): sai do jogo, e fica só o aviso
+  useEffect(() => {
+    if (encerrada === undefined || J.current.tela === 'convite') return
+    mostrarContagem('')
+    irPara('convite')
+  }, [encerrada])
+
   // ---- a ponte que chega do host
   useEffect(
     () =>
@@ -933,7 +940,7 @@ function textoDoEncerramento(T: TextosDaCena, motivo: AlavancaMotivoDoFim): { ti
     case 'fora':
       return { titulo: 'A rodada começou sem você', texto: 'Quem estava pronto já está girando.' }
     case 'saiu':
-      return { titulo: 'Você saiu da alavanca', texto: 'A conexão caiu antes da rodada. Toque na alavanca para pedir de novo.' }
+      return { titulo: 'Você saiu da alavanca', texto: 'A conexão caiu. Toque na alavanca para pedir de novo.' }
   }
 }
 
