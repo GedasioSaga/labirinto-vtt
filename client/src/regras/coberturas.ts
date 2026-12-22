@@ -54,9 +54,11 @@ export function comMudancaNasCoberturas(antes: CoberturasDoMapa | undefined, mud
   return { ...(telhado === undefined ? {} : { telhado }), ...(copa === undefined ? {} : { copa }) }
 }
 
-/** O mapa com a parte da cobertura que falta. NEUTRO até a frente E1 ligar: devolve o mapa igual. */
+/** O mapa com a parte da cobertura que falta, ligada. O que o mestre já escolheu fica; sem nada a pôr, o MESMO mapa. */
 export function comCoberturasNovas(map: MapData): MapData {
-  return map
+  const { telhado, copa } = map.coberturas ?? {}
+  if (telhado !== undefined && copa !== undefined) return map
+  return { ...map, coberturas: { telhado: telhado ?? TELHADO_NOVO, copa: copa ?? COPA_NOVA } }
 }
 
 /** Abaixo disto não há telhado de dentro: a sala toda à vista abre inteira, sem lasca na borda. */
