@@ -154,6 +154,25 @@ describe('copiar, colar e recortar', () => {
     expect(depois.some((t) => t.id === 'grog')).toBe(false)
   })
 
+  it('a ficha com tocha recortada leva a luz: nada fica aceso no lugar antigo, e a colada chega com uma tocha só', () => {
+    const tocha = { id: 'tocha', x: 100, y: 100, radius: 150, color: '#ffb066', intensity: 1, attachedTokenId: 'grog' }
+    const lustre = { id: 'lustre', x: 500, y: 100, radius: 150, color: '#ffffff', intensity: 1 }
+    const comTocha = mapFactory.addToken(mapFactory.addLight(mapFactory.addLight(cripta(), tocha), lustre), { id: 'grog', characterId: null, name: 'Grog', x: 100, y: 100, size: 1, image: null })
+    useMapStore.setState({ map: comTocha })
+    useMapStore.getState().setSelection(selectionOfItem({ kind: 'token', id: 'grog' }))
+    expect(useMapStore.getState().cutSelected()).toBe(true)
+    expect(useMapStore.getState().map.lights).toEqual([lustre])
+    // Um Ctrl+Z devolve a ficha com a tocha presa.
+    useMapStore.getState().undo()
+    expect(useMapStore.getState().map).toEqual(comTocha)
+    useMapStore.getState().redo()
+
+    useMapStore.getState().pasteClipboardAt({ x: 500, y: 500 })
+    const { map } = useMapStore.getState()
+    const grog = map.tokens[0]
+    expect(map.lights.filter((l) => l.id !== 'lustre').map((l) => [l.x, l.y, l.attachedTokenId])).toEqual([[grog?.x, grog?.y, grog?.id]])
+  })
+
   it('sala recortada e colada mantém o nome exato (não é cópia, é a mesma sala em outro lugar)', () => {
     selecionar('region', 'sala-despensa')
     useMapStore.getState().cutSelected()

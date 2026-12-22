@@ -149,8 +149,13 @@ export function criarFatiaDaSelecao(ctx: ContextoDaStore) {
     },
     cutSelected: () => {
       if (barradoPeloGesto() || !get().copySelected()) return false
-      const { clipboard } = get()
+      const { clipboard, map, selection } = get()
       if (clipboard !== null) set({ clipboard: { ...clipboard, cut: true } })
+      // A TOCHA PRESA sai com a ficha recortada: apagar a ficha só solta a luz (`removeToken`), e a colada traz a dela
+      // (`comTochasDoLote`), então sobrava uma acesa no lugar antigo.
+      const recortadas = new Set(selection.flatMap((item) => (item.kind === 'token' ? [item.id] : [])))
+      const tochas = map.lights.filter((luz) => luz.attachedTokenId !== undefined && recortadas.has(luz.attachedTokenId))
+      if (tochas.length > 0) set({ selection: selectionFromItems([...selection, ...tochas.map(({ id }) => ({ kind: 'light' as const, id }))]) })
       get().removeSelected()
       return true
     },
