@@ -27,8 +27,20 @@ export interface AvisoDaPuxadaProps {
   onIr: FocarNoPonto
 }
 
-/** Quanto o "Voltar" fica à mão, contado só com a aba à vista. */
+/** Quanto o "Voltar" fica à mão, contado só enquanto ela pode vê-lo e clicar nele. */
 const PRAZO_DO_AVISO_MS = 30_000
+/** De quanto em quanto se confere isso: nenhum evento avisa que outra tela cobriu ou descobriu o canto. */
+const CONFERIR_A_VISTA_MS = 500
+
+/**
+ * O clique no meio do botão chega nele? Com a aba escondida, a gaveta do painel aberta ou outra tela por cima (a ficha, um
+ * documento, um puzzle, um vídeo), não. Pergunta à tela, e não ao estado de cada janela: tela nova já nasce contada.
+ */
+function aoAlcance(botao: HTMLElement | null): boolean {
+  if (botao === null || document.visibilityState !== 'visible') return false
+  const { left, top, width, height } = botao.getBoundingClientRect()
+  return botao.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+}
 
 /** Onde ele estava antes da primeira puxada ainda aberta. `camera` só existe depois que a puxada de fato moveu a tela. */
 interface Volta {
@@ -53,6 +65,7 @@ export function AvisoDaPuxada({ puxada, mapId, grid, espelho, andarDeMemoria, on
   const cena = useRef(mapId)
   /** O aviso de montagem que valia quando a tela do mapa ao vivo saiu (ou ainda não tinha montado): só um novo a dá por pronta. */
   const montagemVelha = useRef(telaMontada)
+  const botaoVoltar = useRef<HTMLButtonElement>(null)
 
   function fechar(): void {
     volta.current = null
@@ -97,16 +110,27 @@ export function AvisoDaPuxada({ puxada, mapId, grid, espelho, andarDeMemoria, on
   useEffect(() => {
     if (aberta === null) return
     let relogio: ReturnType<typeof setTimeout> | undefined
-    // Quem estava noutra aba volta, acha a tela em outro lugar e ainda tem o prazo inteiro para desfazer.
-    const contar = () => {
+    const parar = () => {
       clearTimeout(relogio)
-      if (document.visibilityState === 'visible') relogio = setTimeout(fechar, PRAZO_DO_AVISO_MS)
+      relogio = undefined
     }
-    contar()
-    document.addEventListener('visibilitychange', contar)
+    const vencer = () => {
+      parar()
+      // Coberto entre uma conferida e outra: o prazo recomeça quando ele voltar à vista.
+      if (aoAlcance(botaoVoltar.current)) fechar()
+    }
+    // Quem estava noutra aba ou lendo a ficha volta, acha o mapa em outro lugar e ainda tem o prazo inteiro para desfazer.
+    const conferir = () => {
+      if (!aoAlcance(botaoVoltar.current)) parar()
+      else relogio ??= setTimeout(vencer, PRAZO_DO_AVISO_MS)
+    }
+    conferir()
+    const vigia = setInterval(conferir, CONFERIR_A_VISTA_MS)
+    document.addEventListener('visibilitychange', conferir)
     return () => {
-      clearTimeout(relogio)
-      document.removeEventListener('visibilitychange', contar)
+      parar()
+      clearInterval(vigia)
+      document.removeEventListener('visibilitychange', conferir)
     }
   }, [aberta])
 
@@ -127,11 +151,12 @@ export function AvisoDaPuxada({ puxada, mapId, grid, espelho, andarDeMemoria, on
 
   if (aberta === null) return null
   return (
-    <div className="pp-puxada">
+    // MODO OLHAR da Visão de jogador: o aviso só mexe na câmera, então fica livre como o mapa e o zoom.
+    <div className="pp-puxada" data-camera-livre="">
       <p className="pp-puxada__texto" role="status">
         O mestre levou sua tela
       </p>
-      <button type="button" className="pp-puxada__voltar" title="Voltar para onde você estava olhando" onClick={voltar}>
+      <button ref={botaoVoltar} type="button" className="pp-puxada__voltar" title="Voltar para onde você estava olhando" onClick={voltar}>
         Voltar
       </button>
       <button type="button" className="pp-puxada__fechar" aria-label="Fechar o aviso e ficar aqui" title="Ficar aqui" onClick={fechar}>

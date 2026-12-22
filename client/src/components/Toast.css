@@ -256,6 +256,8 @@
   font-size: var(--lb-font-size-sm);
   line-height: var(--lb-font-leading-normal);
   color: var(--lb-color-parchment);
+  /* Nome de jogador sem espaço (até 32 letras) quebra dentro do aviso, em vez de passar por cima do livro ao lado. */
+  overflow-wrap: anywhere;
 }
 
 /* Linha viva do pedido ("há 3 min · agora a 20 casas do pino"): pequena e
