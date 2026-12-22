@@ -10,6 +10,7 @@ import {
   LARGURA_DO_SPRAY_MIN,
   TAMANHO_DO_CARIMBO_MAX,
   TAMANHO_DO_CARIMBO_MIN,
+  carimboDestravado,
   type ModoDoCarimbo,
 } from '../lib/carimbos'
 import { escolherImagemDeCarimbo, imagemDoCarimbo, nomeDoArquivoDoCarimbo } from '../lib/carimboImportado'
@@ -71,6 +72,9 @@ export function CarimbosControls() {
   const importar = useMapStore((s) => s.importarCarimbo)
   const remover = useMapStore((s) => s.removerCarimboImportado)
   const apagarTodos = useMapStore((s) => s.apagarTodosOsCarimbos)
+  // Os de cadeado fechado ficam no "Apagar todos" (22/12/2026, item 26): o botão ao lado os solta.
+  const travados = useMapStore((s) => (mapaDoPiso(s.map, s.pisoAtivo).carimbos ?? []).reduce((soma, c) => (carimboDestravado(c) ? soma : soma + 1), 0))
+  const destravarTodos = useMapStore((s) => s.destravarTodosDoPiso)
   const [importando, setImportando] = useState(false)
 
   const importadoEscolhido = importados.find((c) => c.id === escolhido)
@@ -248,6 +252,11 @@ export function CarimbosControls() {
           <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" onClick={apagarTodos}>
             Apagar todos os objetos
           </button>
+          {travados > 0 && (
+            <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" onClick={() => destravarTodos('carimbo')}>
+              {`Destravar todos (${travados.toLocaleString('pt-BR')})`}
+            </button>
+          )}
         </>
       )}
     </section>
