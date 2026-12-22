@@ -3,13 +3,15 @@
  * ficha da cena aberta anda (o mestre arrastou, o jogador andou, a vida a levou: a posição chega aqui pela store),
  * o passo vira marcas no `rastrosStore`. Quem deixa, o tipo (pegada, sangue, arrasto, molhada) e a poça que molha
  * os pés são da regra; aqui só se diz quem é a ficha (de jogador, caída, a vida em porcento) e quando foi.
- * O figurante da gente de fundo não é ficha: não deixa rastro (1ª entrega).
+ * O figurante da gente de fundo não é ficha: não deixa rastro (1ª entrega). A ficha escondida, secreta ou de camada que
+ * os jogadores não veem também não.
  */
 import { useEffect } from 'react'
 import type { MapData, Token } from '../types/map'
 import { naoPisaNoChao } from '../regras/movimento/jeito'
 import { rastrosDe, type FichaQueAnda, type Passo } from '../regras/rastros'
 import { ehFichaDeJogador } from '../components/vida/soltarJeito'
+import { fichasNaCamadaDoJogador } from '../lib/nevoa/escondidoDosJogadores'
 import { tokenConditionsOf } from '../lib/tokenConditions'
 import { vidasDaCena, type VidasDaCena } from '../lib/vidaDaFicha'
 import { personagensAtivos, sistemaAtivo, useAdventureStore } from '../stores/adventureStore'
@@ -50,8 +52,11 @@ export function passosDasFichas(antes: MapData, depois: MapData): Passo[] {
     return anterior !== undefined && (anterior.x !== t.x || anterior.y !== t.y) && (anterior.piso ?? 0) === (t.piso ?? 0)
   })
   if (andaram.length === 0) return []
+  // A ficha que os jogadores não veem não marca o chão: a pegada contaria onde ela anda (bug 58, 22/12/2026).
+  const aVista = fichasNaCamadaDoJogador(depois, andaram).filter((t) => t.hidden !== true && t.secret !== true)
+  if (aVista.length === 0) return []
   const vidas = vidasSeSangra(depois, config.sangue)
-  return andaram.flatMap((ficha) => {
+  return aVista.flatMap((ficha) => {
     const anterior = deAntes.get(ficha.id)
     if (anterior === undefined) return []
     return [{ ficha: fichaQueAnda(ficha, vidas), antes: { x: anterior.x, y: anterior.y }, depois: { x: ficha.x, y: ficha.y }, piso: ficha.piso ?? 0 }]
