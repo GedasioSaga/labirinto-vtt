@@ -160,6 +160,16 @@ const HASH_ANTES_DA_F5: Record<string, string> = {
   'terra-batida-ocre': '85f529aefe1eaaa5b12eab1e46f569805bf54553fb97a3d8fe5577f4aad63be5',
   'terra-batida-escura': '614ceead348734771bef40a9efb5c9a3b78f1ae7fe39ac338fa1089d212273aa',
   'terra-batida-fria': '3374f737a8e5a32bda9f3a19265e6efcc448381e933ae33c11d1010898fff006',
+  'assoalho-empenado': '393841f8b09b5c03983ad6648ba8e6c7f17dd8aaf28741dfc8ab21e6f3f8eaff',
+  'assoalho-empenado-avermelhado': '539a84ae9f602f7cb354624e682082d7db068c820caa6e287ac08453c720e3d6',
+  'assoalho-empenado-bege': '14d536534072ad2f0f7a278f2ab73d548f9c645ab05d495da1675cdefc149117',
+  'assoalho-empenado-em-pe': '9445ede1f31b155d79e18994a768701c0ad77e82c4b5f665c76fa33c2f46394b',
+  'assoalho-empenado-remendado': '8ba5605c2f6d30ba0c833e7b0d7fdc4f7b17adeccf0922b4ac4d475e2ca68c21',
+  'laje-gasta': '2d38f3db8dc3e3d82b2c01250b4ef861b88f7c5b763f634e046dd07eeccc52e8',
+  'laje-gasta-mato': 'edf0a010e4953f6f184858353047e295fe3c13567283e82922b5b75374ceefed',
+  'laje-gasta-terra': '7f169300f517c52ebd0e80b3da45cd24da61c45e9f4083611079e26f7e43b9dc',
+  'laje-gasta-areia': 'ef791d3243696cc3a31e3c2513b0b96a030ec2991b5bdfbcf81fd848734a5282',
+  'laje-gasta-patio': 'de37221bc81269a4e0c7a14edd9452aa2a023c0065d0aca74f121c9d62a8c0ca',
 }
 
 async function sha256(bytes: Uint8ClampedArray): Promise<string> {

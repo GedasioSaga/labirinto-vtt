@@ -80,7 +80,7 @@ describe('TexturasControls', () => {
     act(() => radios('Textura')[0].click())
     expect(useMapStore.getState().texturaEscolhida).toBe('areia')
     act(() => radios('Textura')[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })))
-    expect(useMapStore.getState().texturaEscolhida).toBe('floresta')
+    expect(useMapStore.getState().texturaEscolhida).toBe('grama')
     act(() => radios('Textura')[3].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })))
     // O End vai ao último cartão do catálogo (o lote de chão mais novo da frente de arte).
     expect(useMapStore.getState().texturaEscolhida).toBe(ultimaDaBiblioteca())

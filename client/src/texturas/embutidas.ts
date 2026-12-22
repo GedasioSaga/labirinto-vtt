@@ -7,7 +7,7 @@ import { texturaBasaltoHexagonal } from './chaos/basaltoHexagonal'
 import { texturaBolinhasPretas } from './chaos/bolinhas'
 import { texturaChapaDePouso } from './chaos/chapaDePouso'
 import { texturaConcreto } from './chaos/concreto'
-import { AREIAS_DA_ARTE_NOVA, FOLHICOS_DA_ARTE_NOVA, GRAMAS_DA_ARTE_NOVA, TERRAS_DA_ARTE_NOVA } from './chaos/daArteNova'
+import { AREIAS_DA_ARTE_NOVA, ASSOALHOS_DA_ARTE_NOVA, FOLHICOS_DA_ARTE_NOVA, GRAMAS_DA_ARTE_NOVA, LAJES_DA_ARTE_NOVA, TERRAS_DA_ARTE_NOVA } from './chaos/daArteNova'
 import { texturaEscamasCinza } from './chaos/escamas'
 import { texturaEstrelinhas } from './chaos/estrelinhas'
 import { texturaLajeDeTemplo } from './chaos/lajeDeTemplo'
@@ -1484,6 +1484,7 @@ export const TEXTURAS_EMBUTIDAS: readonly DefinicaoDeTextura[] = [
   { id: 'madeira-gasta', nome: 'Pisos de madeira', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'pisos-de-madeira', nome: 'Madeira velha' }, cor: texturaMadeiraGasta },
   { id: 'troncos', nome: 'Pisos de madeira', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'pisos-de-madeira', nome: 'Troncos' }, cor: texturaTroncos },
   { id: 'tabuas-com-frestas', nome: 'Pisos de madeira', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'pisos-de-madeira', nome: 'Tábuas com frestas' }, cor: texturaTabuasComFrestas },
+  ...ASSOALHOS_DA_ARTE_NOVA,
   // Pisos de pedra (pedido de 14/11/2026, `chaos/`): seis formas, o Paralelepípedo é a padrão. O grupo não se chama
   // `pedra` porque esse já é o id da Serra.
   { id: 'paralelepipedo', nome: 'Pisos de pedra', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'pisos-de-pedra', nome: 'Paralelepípedo' }, cor: texturaParalelepipedo },
@@ -1499,6 +1500,7 @@ export const TEXTURAS_EMBUTIDAS: readonly DefinicaoDeTextura[] = [
   { id: 'marmore-negro', nome: 'Pisos de pedra', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'pisos-de-pedra', nome: 'Mármore negro' }, cor: texturaMarmoreNegro },
   { id: 'moldura-entalhada', nome: 'Pisos de pedra', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'pisos-de-pedra', nome: 'Moldura entalhada' }, cor: texturaMolduraEntalhada },
   { id: 'ladrilho-azulado', nome: 'Pisos de pedra', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'pisos-de-pedra', nome: 'Ladrilho azulado' }, cor: texturaLadrilhoAzulado },
+  ...LAJES_DA_ARTE_NOVA,
   // Base militar (pedido de 14/11/2026, `chaos/`): cinco formas, o Concreto é a padrão.
   { id: 'concreto', nome: 'Base militar', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'base-militar', nome: 'Concreto' }, cor: texturaConcreto },
   { id: 'asfalto-faixa', nome: 'Base militar', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'base-militar', nome: 'Asfalto com faixa' }, cor: texturaAsfaltoFaixa },

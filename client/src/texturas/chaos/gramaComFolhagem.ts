@@ -151,7 +151,7 @@ const MIUDA: Gramado = {
   ],
 }
 
-const CARTAO = { grupo: 'grama-com-folhagem', nome: 'Grama com folhas' }
+const CARTAO = { grupo: 'grama-com-folhagem', nome: 'Grama e folhas' }
 
 export const textura = formaDoCampo(CARTAO, 'grama-com-folhagem', 'Clara', folhagem(CLARA), { tom: [9, 1, -12], luz: 0.012, moita: [-9, -8, -3], broto: [6, 5, 1], meio: rgb('#87c577'), ralo: 0.1 })
 export const mata = formaDoCampo(CARTAO, 'grama-com-folhagem-mata', 'Na mata', folhagem(DE_MATA), { tom: [7, 1, -6], luz: 0.014, moita: [-8, -8, -2], broto: [6, 5, 1], meio: rgb('#5a9056'), ralo: 0.12 })

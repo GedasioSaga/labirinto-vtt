@@ -10,7 +10,7 @@
  * - sai igual toda vez (cada tela pinta a sua, e todas precisam ver o mesmo).
  */
 import { describe, expect, it } from 'vitest'
-import { AREIAS_DA_ARTE_NOVA, FOLHICOS_DA_ARTE_NOVA, GRAMAS_DA_ARTE_NOVA, TERRAS_DA_ARTE_NOVA } from './chaos/daArteNova'
+import { AREIAS_DA_ARTE_NOVA, ASSOALHOS_DA_ARTE_NOVA, FOLHICOS_DA_ARTE_NOVA, GRAMAS_DA_ARTE_NOVA, LAJES_DA_ARTE_NOVA, TERRAS_DA_ARTE_NOVA } from './chaos/daArteNova'
 import { TEXTURAS_EMBUTIDAS } from './embutidas'
 import { pixelsDoLadrilho } from './ladrilhos'
 
@@ -92,7 +92,7 @@ describe('biblioteca inicial de texturas', () => {
     // A leva de 24/11/2026: a Terra rachada depois da Terra, as Lajotas de masmorra, as Tábuas com frestas e o Ladrilho
     // azulado no fim dos cartões deles, e o Tijolo de cela, o Granito salpicado e o Lajeado poligonal no fim da lista.
     expect(ids).toEqual([
-      // A arte nova (22/12/2026, item 16): as areias com ondinhas, as quatro gramas, o folhiço e a terra batida, cada
+      // A arte nova (22/12/2026, item 16): as areias com ondinhas, as quatro gramas, o folhiço, a terra batida e os pisos gastos, cada
       // cartão logo depois do parente de antes.
       'areia', 'duna', 'areia-com-ondas', 'areia-com-ondas-em-pe', 'areia-com-ondas-molhada', 'areia-com-ondas-deserto', 'areia-com-ondas-laranja',
       'grama', 'grama-amarela', 'grama-morta', 'grama-escura',
@@ -102,8 +102,8 @@ describe('biblioteca inicial de texturas', () => {
       'floresta', 'bosque', 'pinheiros', 'chao-de-floresta', 'folhico-da-mata', 'folhico-da-mata-ralo', 'folhico-da-mata-molhado', 'folhico-da-mata-noite',
       'pantano', 'terra', 'terra-rachada', 'terra-batida', 'terra-batida-lisa', 'terra-batida-ocre', 'terra-batida-escura', 'terra-batida-fria',
       'cascalho', 'pedra', 'neve', 'conves', 'lajotas', 'lajotas-escuras', 'piso-de-masmorra', 'calcamento', 'chao-de-metal', 'chao-de-metal-xadrez', 'chao-de-metal-grade', 'chao-de-metal-paineis',
-      'assoalho-claro', 'tabua-envernizada', 'taco-espinha', 'parque-cesta', 'madeira-gasta', 'troncos', 'tabuas-com-frestas',
-      'paralelepipedo', 'marmore', 'pedra-musgo', 'laje-de-templo', 'rocha-de-caverna', 'basalto-hexagonal', 'pedras-com-lama', 'marmore-negro', 'moldura-entalhada', 'ladrilho-azulado',
+      'assoalho-claro', 'tabua-envernizada', 'taco-espinha', 'parque-cesta', 'madeira-gasta', 'troncos', 'tabuas-com-frestas', 'assoalho-empenado', 'assoalho-empenado-avermelhado', 'assoalho-empenado-bege', 'assoalho-empenado-em-pe', 'assoalho-empenado-remendado',
+      'paralelepipedo', 'marmore', 'pedra-musgo', 'laje-de-templo', 'rocha-de-caverna', 'basalto-hexagonal', 'pedras-com-lama', 'marmore-negro', 'moldura-entalhada', 'ladrilho-azulado', 'laje-gasta', 'laje-gasta-mato', 'laje-gasta-terra', 'laje-gasta-areia', 'laje-gasta-patio',
       'concreto', 'asfalto-faixa', 'lona-camuflagem', 'piso-de-borracha', 'chapa-de-pouso',
       'azulejo-verde', 'azulejo-branco', 'losangos-bege', 'losangos-amarelos', 'escamas-cinza', 'estrelinhas', 'bolinhas-pretas',
       'linoleo-verde', 'rua-de-tijolos', 'tijolo-de-cela', 'granito-salpicado', 'lajeado-poligonal',
@@ -431,9 +431,9 @@ describe('Campo em duas formas, Verde e Amarelo (pedido de 13/10/2026)', () => {
     expect(texturaDe('grama').vida).toBeDefined()
     expect(texturaDe('grama-amarela').vida).toBeDefined()
     expect(texturaDe('grama-escura').vida).toBeDefined()
-    // Os 30 chãos de 22/12/2026 (item 16) já nasceram com ela: a mancha larga nunca mora no ladrilho.
-    const daArteNova = new Set([...AREIAS_DA_ARTE_NOVA, ...GRAMAS_DA_ARTE_NOVA, ...FOLHICOS_DA_ARTE_NOVA, ...TERRAS_DA_ARTE_NOVA])
-    expect(daArteNova.size).toBe(30)
+    // Os 40 chãos de 22/12/2026 (item 16) já nasceram com ela: a mancha larga nunca mora no ladrilho.
+    const daArteNova = new Set([...AREIAS_DA_ARTE_NOVA, ...GRAMAS_DA_ARTE_NOVA, ...FOLHICOS_DA_ARTE_NOVA, ...TERRAS_DA_ARTE_NOVA, ...ASSOALHOS_DA_ARTE_NOVA, ...LAJES_DA_ARTE_NOVA])
+    expect(daArteNova.size).toBe(40)
     expect([...daArteNova].filter((t) => t.vida === undefined)).toEqual([])
     expect(TEXTURAS_EMBUTIDAS.filter((t) => t.vida !== undefined && !daArteNova.has(t)).map((t) => t.id)).toEqual(['grama', 'grama-amarela', 'grama-escura'])
   })
