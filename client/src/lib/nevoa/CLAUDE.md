@@ -115,6 +115,10 @@ usam. O corpo é o código de antes, sem mudança.
     conhecido em `conhecidoForaDoEscondido` entra também em `talvezNaCaixa`**, senão o jogador perde água e traço que vê.
 - `faseDaMemoria.ts`: marcadores, linhas, escadas, desenhos, Salas, paredes, portas e chão (vistos ou lembrados).
 - `faseDasFichasELuzes.ts`: fichas que saem (vistas, sombras, ondas dos cegos, marcas do guarda), escadas e luzes.
+  - A luz com CONE (`luzAVista`, item 11, 22/12/2026): no escuro o centro dela é a ponta do claro, em cima da borda da
+    visão. Ela vai no pacote pelo centro, como sempre, ou por um ponto 8 px à frente, só se o lugar dela não é escondido
+    e nenhuma parede de verdade separa os dois. Prova: `coneNoEscuro.test.ts` (quem está atrás do cone e o farolete
+    atrás da parede não saem no fio).
 - `faseDosObjetosEPinos.ts`: objetos, construções, papéis e pinos que saem; o que o mestre guarda.
 - `faseDoPacote.ts`: o objeto `filtered`, o mapa que vai para o jogador.
   - A água recebe os objetos do `mapaInteiro` (14/12): as comportas fechadas secam o rio (`RecorteDaAgua.seco`, `lib/agua/comporta.ts`), inclusive a secreta e a da zona oculta (o rio seco é o mundo). A comporta escondida nunca sai, e o `cortaAgua` não está na lista branca do objeto (`pecasParaJogador.ts`).
