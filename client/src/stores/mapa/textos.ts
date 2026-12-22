@@ -10,6 +10,19 @@ export const GROUP_UNDONE_TEXT = 'Grupo desfeito'
 /** O aviso de tirar a porta sozinha (`removeSelected`), o mesmo para o teclado e o botão "Tirar porta". */
 export const PORTA_TIRADA_TEXT = 'Porta tirada; a parede ficou inteira — Ctrl+Z desfaz'
 
+/** O "Tamanho" de vários que não mudou ninguém: todos já no limite do tipo deles (22/12/2026, item 26). */
+export const JA_NO_MAIOR_TAMANHO_TEXT = 'Já estão no maior tamanho.'
+export const JA_NO_MENOR_TAMANHO_TEXT = 'Já estão no menor tamanho.'
+
+/** Um aviso só dos travados que ficaram, por mais vezes que o mestre aperte Delete. */
+export const CHAVE_DOS_TRAVADOS = 'travados-ficaram'
+
+/** Os travados que ficaram no Apagar de vários, no recortar e no "Apagar todos os objetos" (22/12/2026, item 26). */
+export function textoDosTravadosQueFicaram(quantos: number, nome: 'item' | 'objeto'): string {
+  if (quantos === 1) return `1 ${nome} travado ficou. Destrave para apagar.`
+  return `${quantos} ${nome === 'item' ? 'itens' : 'objetos'} travados ficaram. Destrave para apagar.`
+}
+
 /** "Levar ao piso" pôs a escada no piso aonde ela levava: ela vai sem destino (`comSelecaoNoPiso`). */
 export const ESCADA_SEM_DESTINO_TEXT = 'A escada já levava a este piso e ficou sem destino. Ligue de novo em "Leva ao piso"'
 

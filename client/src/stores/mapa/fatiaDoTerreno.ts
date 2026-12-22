@@ -18,8 +18,10 @@ import { INTENSIDADE_DA_QUANTIDADE, comAmbiente, comAmbientePintado, somarPincel
 import { alvoComParedes, caixaDoAlvo } from '../../lib/baldeDeTextura'
 import { comCarimbos, comCarimbosImportados, idsDebaixoDaBorracha, nomeDoCarimbo, PREFIXO_IMPORTADO, semCarimboImportado, semCarimbos, carimboPorId, carimboDestravado, comMudancaDoCarimbo, soAsChaves, TETO_DE_CARIMBOS } from '../../lib/carimbos'
 import { consultaDaTerra, regioesDaTerra } from '../../lib/relevo'
+import { useToastStore } from '../toastStore'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
+import { CHAVE_DOS_TRAVADOS, textoDosTravadosQueFicaram } from './textos'
 import { TEXTURA_ESCOLHIDA_PADRAO, texturaNaCena, CARIMBO_ESCOLHIDO_PADRAO, escolhaDoCarimbo, carimboNaCena } from './escolhasDasFerramentas'
 
 export function criarFatiaDoTerreno(ctx: ContextoDaStore) {
@@ -253,7 +255,8 @@ export function criarFatiaDoTerreno(ctx: ContextoDaStore) {
       // PISOS: a borracha alcança só os objetos do piso em edição.
       const { map, pisoAtivo } = get()
       const antes = mapaDoPiso(map, pisoAtivo).carimbos
-      const sai = idsDebaixoDaBorracha(antes, caminho, raio)
+      // O de cadeado fechado não está debaixo da borracha: passar por cima não o leva, como no "Apagar todos" (22/12/2026, item 26).
+      const sai = idsDebaixoDaBorracha(antes?.filter(carimboDestravado), caminho, raio)
       if (antes === undefined || sai.size === 0) return 'nada-a-apagar'
       // O de camada travada fica onde está (e avisa); o livre ao lado sai.
       const presos = antes.filter((c) => sai.has(c.id) && camadaTravadaDoItem(map, 'carimbo', c) !== null)
@@ -299,9 +302,13 @@ export function criarFatiaDoTerreno(ctx: ContextoDaStore) {
       const { map, pisoAtivo } = get()
       const doPiso = mapaDoPiso(map, pisoAtivo).carimbos ?? []
       if (doPiso.length === 0) return
-      // Os de camada travada ficam (e avisam); sem nenhum livre, nada muda.
-      const presos = doPiso.filter((c) => camadaTravadaDoItem(map, 'carimbo', c) !== null)
-      barradoPelaCamada(camadasTravadasDosItens(map, 'carimbo', presos))
+      // Os de camada travada e os de cadeado fechado ficam, cada um com o aviso dele; sem nenhum livre, nada muda.
+      const naCamadaTravada = doPiso.filter((c) => camadaTravadaDoItem(map, 'carimbo', c) !== null)
+      barradoPelaCamada(camadasTravadasDosItens(map, 'carimbo', naCamadaTravada))
+      const daCamada = new Set(naCamadaTravada.map((c) => c.id))
+      const presos = doPiso.filter((c) => daCamada.has(c.id) || !carimboDestravado(c))
+      const comCadeado = presos.length - naCamadaTravada.length
+      if (comCadeado > 0) useToastStore.getState().push('info', textoDosTravadosQueFicaram(comCadeado, 'objeto'), undefined, { chave: CHAVE_DOS_TRAVADOS })
       if (presos.length === doPiso.length) return
       withHistory((m) => comCarimbos(m, comListaDoPiso(m.carimbos ?? [], presos, pisoAtivo)))
     },

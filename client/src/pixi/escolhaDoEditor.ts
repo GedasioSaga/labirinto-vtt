@@ -2,6 +2,7 @@ import type { MapData } from '../types/map'
 import type { SelectionKind } from '../types/tools'
 import type { SelectionSet } from '../lib/selectionModel'
 import { EMPTY_SELECTION } from '../lib/selectionModel'
+import { separarOsTravados } from '../lib/edicaoEmMassa/mudarVarios'
 import { mapaDoPiso } from '../lib/pisos'
 import { portaSozinhaNaSelecao } from '../lib/mapFactory'
 import { barradoPeloGesto, useMapStore } from '../stores/mapStore'
@@ -280,7 +281,8 @@ export function criarEscolhaNoCanvas(dep: {
       }
       // O mapa é lido ANTES da remoção: depois dela não há como saber se
       // a região apagada era uma Sala (ver `describeDeletion`).
-      const apagados = escolha.conjunto
+      // De vários escolhidos, o travado fica: o aviso conta só o que sai.
+      const apagados = separarOsTravados(map, escolha.conjunto).apagar
       // A porta sozinha não some: `removeSelected` a tira e dá o aviso dela (o mesmo do botão "Tirar porta").
       const oQueSumiu = portaSozinhaNaSelecao(map, apagados) !== null ? null : describeDeletion(map, apagados)
       useMapStore.getState().removeSelected()

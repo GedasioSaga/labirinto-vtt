@@ -1,33 +1,61 @@
-/** Fatia da store do mapa: a EDIÇÃO EM MASSA dos itens selecionados (`lib/edicaoEmMassa/mudarVarios.ts`), com desfazer. */
-import { destravarNoPiso, mudarVarios } from '../../lib/edicaoEmMassa/mudarVarios'
+/**
+ * Fatia da store do mapa: a EDIÇÃO EM MASSA dos itens selecionados (22/12/2026, item 26; `lib/edicaoEmMassa/mudarVarios.ts`).
+ * Cada ação é um passo do Ctrl+Z, por mais itens que mude, e nenhum quando nada muda.
+ */
+import { camadasQueSeguram, destravarNoPiso, mudarVarios, travadosNoPiso, type MudancaEmMassa } from '../../lib/edicaoEmMassa/mudarVarios'
+import type { SelectionSet } from '../../lib/selectionModel'
 import type { SelectionKind } from '../../types/tools'
+import { useToastStore } from '../toastStore'
 import type { ContextoDaStore } from './contexto'
+import { barradoPeloGesto } from './gesto'
+import { JA_NO_MAIOR_TAMANHO_TEXT, JA_NO_MENOR_TAMANHO_TEXT } from './textos'
 
+/** `soDoTipo`: só os escolhidos daquele tipo ("Mudar em" do painel). Ausente = todos. */
 export interface AcoesDaEdicaoEmMassa {
   /** `null` = a cor de fábrica. Arrastar no seletor de cor é um passo só do Ctrl+Z. */
-  mudarCorDosVarios: (cor: string | null) => void
+  mudarCorDosVarios: (cor: string | null, soDoTipo?: SelectionKind) => void
+  /** A amostra de material: cada escolha é um passo, como na ficha do móvel. */
+  mudarMaterialDosVarios: (cor: string, soDoTipo?: SelectionKind) => void
   /** Em volta do centro de cada item. */
-  mudarTamanhoDosVarios: (fator: number) => void
-  travarOsVarios: (travado: boolean) => void
+  mudarTamanhoDosVarios: (fator: number, soDoTipo?: SelectionKind) => void
+  travarOsVarios: (travado: boolean, soDoTipo?: SelectionKind) => void
   destravarTodosDoPiso: (tipo: SelectionKind) => void
 }
 
-export function criarFatiaDaEdicaoEmMassa({ get, passoSeMudou }: ContextoDaStore): AcoesDaEdicaoEmMassa {
+export function criarFatiaDaEdicaoEmMassa({ get, passoSeMudou, barradoPelaCamada }: ContextoDaStore): AcoesDaEdicaoEmMassa {
+  const escolhidos = (soDoTipo: SelectionKind | undefined): SelectionSet => {
+    const { selection } = get()
+    return soDoTipo === undefined ? selection : selection.filter((item) => item.kind === soDoTipo)
+  }
+  /** Muda, avisa as camadas travadas que seguraram algum item e diz se o mapa mudou. */
+  const mudar = (mudanca: MudancaEmMassa, soDoTipo: SelectionKind | undefined, juntar?: string): boolean => {
+    if (barradoPeloGesto()) return false
+    const { map: antes } = get()
+    const itens = escolhidos(soDoTipo)
+    barradoPelaCamada(camadasQueSeguram(antes, itens))
+    passoSeMudou((map) => mudarVarios(map, itens, mudanca), juntar)
+    return get().map !== antes
+  }
   return {
-    mudarCorDosVarios: (cor) => {
-      const { selection } = get()
-      passoSeMudou((m) => mudarVarios(m, selection, { tipo: 'cor', cor }), 'varios-cor')
+    mudarCorDosVarios: (cor, soDoTipo) => {
+      mudar({ tipo: 'cor', cor }, soDoTipo, `varios-cor:${soDoTipo ?? 'todos'}`)
     },
-    mudarTamanhoDosVarios: (fator) => {
-      const { selection } = get()
-      passoSeMudou((m) => mudarVarios(m, selection, { tipo: 'tamanho', fator }))
+    mudarMaterialDosVarios: (cor, soDoTipo) => {
+      mudar({ tipo: 'cor', cor }, soDoTipo)
     },
-    travarOsVarios: (travado) => {
-      const { selection } = get()
-      passoSeMudou((m) => mudarVarios(m, selection, { tipo: 'cadeado', travado }))
+    mudarTamanhoDosVarios: (fator, soDoTipo) => {
+      const mudou = mudar({ tipo: 'tamanho', fator }, soDoTipo)
+      // Todos no limite do tipo: sem o aviso, o botão pareceria quebrado.
+      const noLimite = !mudou && fator !== 1 && camadasQueSeguram(get().map, escolhidos(soDoTipo)).length === 0
+      if (noLimite) useToastStore.getState().push('info', fator > 1 ? JA_NO_MAIOR_TAMANHO_TEXT : JA_NO_MENOR_TAMANHO_TEXT, undefined, { chave: 'varios-no-limite' })
+    },
+    travarOsVarios: (travado, soDoTipo) => {
+      mudar({ tipo: 'cadeado', travado }, soDoTipo)
     },
     destravarTodosDoPiso: (tipo) => {
-      const { pisoAtivo } = get()
+      if (barradoPeloGesto()) return
+      const { map, pisoAtivo } = get()
+      barradoPelaCamada(camadasQueSeguram(map, travadosNoPiso(map, tipo, pisoAtivo)))
       passoSeMudou((m) => destravarNoPiso(m, tipo, pisoAtivo))
     },
   }
