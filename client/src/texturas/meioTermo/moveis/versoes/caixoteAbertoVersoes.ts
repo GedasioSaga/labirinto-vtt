@@ -8,7 +8,7 @@
  * - CORDA: o rolo de cânhamo em duas camadas de voltas, com a ponta escorrendo pela ripa da frente.
  * - PANO: duas peças dobradas e uma terceira puxada para fora, caindo em pregas pela ripa da frente.
  *
- * As cores são vivas, mas contidas (saturação HSV até 0,62): a feira tem de conversar com a madeira e com o chão.
+ * As cores são vivas, mas contidas (saturação HSV até 0,62; a laranja, 0,7): a feira tem de conversar com a madeira e com o chão.
  */
 import { hash, misturar, type Rgb } from '../../../ruido'
 import { anel, barra, cadeia, caixa, capsula, dentroDe, elipse, elipseGirada, menos, poligono, type Ponto } from '../formas'
@@ -41,7 +41,7 @@ interface Fruta {
 }
 
 const MACA: Fruta = { cores: [[0xaa, 0x4c, 0x40], [0xaa, 0x4c, 0x40], [0xb2, 0x58, 0x46], [0x9a, 0x44, 0x3e]], clara: [0xd6, 0x90, 0x78], bochecha: [0xc6, 0xa0, 0x5c], raio: 4.2, passo: [8, 6.4], tipo: 'maca' }
-const LARANJA: Fruta = { cores: [[0xc8, 0x86, 0x52], [0xc8, 0x86, 0x52], [0xc0, 0x7c, 0x4c], [0xca, 0x92, 0x5c]], clara: [0xdc, 0xb0, 0x80], bochecha: [0xca, 0x9a, 0x62], raio: 4.5, passo: [8, 8], tipo: 'laranja' }
+const LARANJA: Fruta = { cores: [[0xd0, 0x80, 0x44], [0xd0, 0x80, 0x44], [0xc8, 0x76, 0x3e], [0xca, 0x84, 0x4c]], clara: [0xe0, 0xae, 0x78], bochecha: [0xd0, 0x98, 0x58], raio: 4.5, passo: [8, 8], tipo: 'laranja' }
 
 /** A casca da laranja: poros finos, que só aparecem de perto. */
 const texDosPoros: Textura = (_u, _v, x, y, p, s, escala) => {
@@ -90,9 +90,9 @@ function folhinha(por: Por, x: number, y: number, ang: number, l: number, sem: n
 /** A laranja cortada ao meio: a casca, a pele branca e os gomos separados por riscos claros. */
 function meiaLaranja(por: Por, x: number, y: number, r: number): void {
   const PELE = liso([0xe6, 0xd2, 0xa8])
-  por(elipse(x, y, r, r), liso(LARANJA.cores[0]), { bisel: 0.9, contorno: 0.16, projeta: SOMBRA_DA_FRUTA })
+  por(elipse(x, y, r, r), liso(LARANJA.cores[0]), { bisel: 0.9, contorno: 0.16, tom: 0.85, projeta: SOMBRA_DA_FRUTA })
   por(elipse(x, y, r * 0.86, r * 0.86), PELE, { bisel: 0, contorno: 0 })
-  por(elipse(x, y, r * 0.75, r * 0.75), liso([0xce, 0x98, 0x62]), { bisel: 0.4, contorno: 0, textura: texDosPoros })
+  por(elipse(x, y, r * 0.75, r * 0.75), liso([0xc4, 0x99, 0x72]), { bisel: 0.4, contorno: 0, tom: 0.95, textura: texDosPoros })
   for (let i = 0; i < 4; i += 1) {
     const a = 0.3 + (i * Math.PI) / 4
     por(capsula(x - Math.cos(a) * r * 0.72, y - Math.sin(a) * r * 0.72, x + Math.cos(a) * r * 0.72, y + Math.sin(a) * r * 0.72, 0.26), PELE, { bisel: 0, contorno: 0, alfa: 0.85 })
@@ -154,7 +154,7 @@ function texDosFrisos(cx: number, cy: number, r: number): Textura {
 }
 
 /** As camadas do pé de alface, de fora para dentro: o raio, o quanto já é miolo e o tom. */
-const CAMADAS_DA_ALFACE: readonly (readonly [number, number, number])[] = [[1, 0, 0.9], [0.8, 0.26, 0.98], [0.58, 0.56, 1], [0.34, 1, 0.95]]
+const CAMADAS_DA_ALFACE: readonly (readonly [number, number, number])[] = [[1, 0, 0.9], [0.8, 0.26, 0.98], [0.58, 0.56, 0.95], [0.34, 1, 0.91]]
 const PONTOS_DO_BABADO = 30
 
 /** O pé de alface crespa: camadas de beira franzida, cada uma menor e mais clara. */
@@ -258,7 +258,7 @@ function pontaDeCorda(por: Por, pontos: readonly Ponto[], sem: number): void {
     }
     return (ao + tr) / PASSO_DA_TORCAO
   }
-  por(cadeia(pontos, RAIO_DA_CORDA), CANHAMO, { bisel: RAIO_DA_CORDA * 0.85, contorno: 0.16, textura: texDaTorcao(em), semente: sem, projeta: { dist: 1.5, forca: 0.42, suave: 0.9 } })
+  por(cadeia(pontos, RAIO_DA_CORDA), CANHAMO, { bisel: RAIO_DA_CORDA * 0.85, contorno: 0.16, tom: 0.94, textura: texDaTorcao(em), semente: sem, projeta: { dist: 1.5, forca: 0.42, suave: 0.9 } })
   const [[ax, ay], [bx, by]] = pontos.slice(-2)
   const l = Math.hypot(bx - ax, by - ay)
   por(barra(ax + ((bx - ax) * (l - 1.2)) / l, ay + ((by - ay) * (l - 1.2)) / l, bx, by, 2 * RAIO_DA_CORDA + 0.3), FALCACA, { bisel: 1, contorno: 0.16 })
@@ -339,9 +339,9 @@ export const versoesDoCaixoteAberto: VersoesDesenhadas = {
     },
   ),
   laranja: comMercadoria(
-    (por, ia, ib) => camadaDeFruta(por, ia, ib, LARANJA, 0.86, 700),
+    (por, ia, ib) => camadaDeFruta(por, ia, ib, LARANJA, 0.78, 700),
     (por, ia, ib) => {
-      ALTO_DA_LARANJA.forEach(([x, y], i) => umaFruta(por, x * ia, y * ib, LARANJA, 0.95, 760 + i))
+      ALTO_DA_LARANJA.forEach(([x, y], i) => umaFruta(por, x * ia, y * ib, LARANJA, 0.86, 760 + i))
       meiaLaranja(por, ia * 0.02, -ib * 0.06, LARANJA.raio * 1.1)
       folhinha(por, ia * 0.56, -ib * 0.62, -0.5, 7, 780)
       folhinha(por, ia * 0.5, -ib * 0.6, -1.7, 5.6, 781)
