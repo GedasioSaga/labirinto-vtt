@@ -471,18 +471,10 @@ export function buildCurveDrawing(id: string, rawPoints: Point[], color: string,
 // chamar, e o caso "nada a converter" não aloca nem perde identidade.
 export function convertLineToCurve(drawing: Drawing): Drawing {
   if (drawing.kind !== 'line') return drawing
-  const points: Point[] = [{ x: drawing.x1, y: drawing.y1 }, { x: drawing.x2, y: drawing.y2 }]
-  return {
-    id: drawing.id,
-    kind: 'curve',
-    points,
-    color: drawing.color,
-    width: drawing.width,
-    ...(drawing.cap !== undefined ? { cap: drawing.cap } : {}),
-    // Dobrar a linha não pode trocar o estilo do traço: uma passagem secreta
-    // continua pontilhada depois de virar curva.
-    ...(drawing.dash !== undefined ? { dash: drawing.dash } : {}),
-  }
+  // Só a forma troca; o resto vai inteiro. A lista de campos à mão esquecia o
+  // `secret` (a linha oculta aparecia aos jogadores), a trava, a camada e o piso.
+  const { x1, y1, x2, y2, ...resto } = drawing
+  return { ...resto, kind: 'curve', points: [{ x: x1, y: y1 }, { x: x2, y: y2 }] }
 }
 
 // Sentido inverso de convertLineToCurve (Fase 4, Agente B — CONTRATO item 2:
@@ -498,20 +490,10 @@ export function convertLineToCurve(drawing: Drawing): Drawing {
 // oferece "Reta" quando `curve.points.length === 2`, ver CONTRATO).
 export function convertCurveToLine(drawing: Drawing): Drawing {
   if (drawing.kind !== 'curve') return drawing
-  if (drawing.points.length !== 2) return drawing
-  const [p1, p2] = drawing.points
-  return {
-    id: drawing.id,
-    kind: 'line',
-    x1: p1.x,
-    y1: p1.y,
-    x2: p2.x,
-    y2: p2.y,
-    color: drawing.color,
-    width: drawing.width,
-    ...(drawing.cap !== undefined ? { cap: drawing.cap } : {}),
-    ...(drawing.dash !== undefined ? { dash: drawing.dash } : {}),
-  }
+  const { points, ...resto } = drawing
+  if (points.length !== 2) return drawing
+  const [p1, p2] = points
+  return { ...resto, kind: 'line', x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y }
 }
 
 /**

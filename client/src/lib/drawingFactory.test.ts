@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Point } from '../pixi/world'
+import type { ComParedesAoRedor, ComTrava, Drawing, NaCamada, NoPiso, PlayerSecret } from '../types/map'
 import {
   isValidWallDraft,
   buildWallFromDraft,
@@ -811,6 +812,28 @@ describe('convertCurveToLine (sentido inverso, item 2 do CONTRATO)', () => {
   it('drawing que não é curve volta INALTERADO (mesma referência)', () => {
     const circle = buildCircleDrawing('d13', { x: 0, y: 0 }, 10, '#ff0000', 2, false)
     expect(convertCurveToLine(circle)).toBe(circle)
+  })
+})
+
+// Bug 33 (22/12/2026): trocar "Reta" por "Curva" numa linha oculta a revelava
+// aos jogadores, porque a troca refazia o desenho só com cor e traço.
+describe('trocar o formato da linha muda só a forma', () => {
+  // `Required` de propósito: campo comum novo em `Drawing` obriga a passar por aqui.
+  const comuns: Required<PlayerSecret & NoPiso & NaCamada & ComParedesAoRedor & ComTrava> = {
+    secret: true,
+    locked: true,
+    camada: 'livre_segredos',
+    piso: 2,
+    paredes: { ativo: true, invisivel: true, cor: '#112233', passagem: 'janela' },
+  }
+
+  it('oculto, cadeado, camada, piso e paredes ao redor sobrevivem nos dois sentidos', () => {
+    const reta: Drawing = { ...comuns, ...buildLineDrawing('d14', { x: 0, y: 0 }, { x: 100, y: 50 }, '#ff00ff', 4, 'butt', 'dotted') }
+    const curva = convertLineToCurve(reta)
+    expect(curva).toEqual({
+      ...comuns, id: 'd14', kind: 'curve', points: [{ x: 0, y: 0 }, { x: 100, y: 50 }], color: '#ff00ff', width: 4, cap: 'butt', dash: 'dotted',
+    })
+    expect(convertCurveToLine(curva)).toEqual(reta)
   })
 })
 
