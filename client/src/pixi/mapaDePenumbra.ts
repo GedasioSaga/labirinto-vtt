@@ -1,5 +1,6 @@
 import { Container, Geometry, GlProgram, Graphics, GraphicsContext, Matrix, Mesh, RenderTexture, Shader, UniformGroup, type Renderer, type TextureSource } from 'pixi.js'
 import type { RegionPoint } from '../types/map'
+import { programaPronto } from './aquecerPrograma'
 import { erroNoContexto } from './malhaDoTraco'
 
 /**
@@ -421,9 +422,18 @@ function programas(): { borrao: GlProgram; fator: GlProgram } {
   return { borrao: programaDoBorrao, fator: programaDoFator }
 }
 
+/** Os programas da penumbra, para quem os compila em segundo plano antes da cena (`player/vista/aberturaDaVista.ts`). */
+export function programasDaPenumbra(): GlProgram[] {
+  const { borrao, fator } = programas()
+  return [borrao, fator]
+}
+
 const compilou = new WeakMap<object, boolean>()
 
-/** Os shaders da penumbra compilam neste renderer (WebGL2)? Uma vez por renderer. Não = a névoa de hoje. */
+/**
+ * Os shaders da penumbra compilam neste renderer (WebGL2)? Uma vez por renderer. Não = a névoa de hoje.
+ * Já compilados em segundo plano (`aquecerPrograma`), a resposta vem pronta; senão compila aqui e a página espera a placa.
+ */
 export function penumbraCompila(renderer: Renderer): boolean {
   const sabido = compilou.get(renderer)
   if (sabido !== undefined) return sabido
@@ -432,8 +442,9 @@ export function penumbraCompila(renderer: Renderer): boolean {
     const gl = renderer.gl
     if (gl.isContextLost()) erro = 'contexto perdido'
     else {
+      const conferir = (p: GlProgram): string | null => (programaPronto(renderer, p) === true ? null : erroNoContexto(gl, p))
       const { borrao, fator } = programas()
-      erro = erroNoContexto(gl, borrao) ?? erroNoContexto(gl, fator)
+      erro = conferir(borrao) ?? conferir(fator)
     }
   }
   const ok = erro === null
