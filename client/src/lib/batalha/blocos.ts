@@ -243,6 +243,11 @@ function baldeDaCasa(mapa: MapaDosBlocos, casa: Casa): readonly number[] {
 
 const SEM_PAREDES: readonly number[] = []
 
+/** Nenhuma parede chega perto da casa: o caso de quase todo passo da busca, que sai sem montar ponto nenhum. */
+function semParedePerto(mapa: MapaDosBlocos, casa: Casa): boolean {
+  return !mapa.baldes.has(chaveDaCasa(mapa, casa.col, casa.row))
+}
+
 /** Alguma parede do balde da casa encosta no traço p→q? */
 function baldeEncostaNoTraco(mapa: MapaDosBlocos, casa: Casa, p: Point, q: Point): boolean {
   for (const indice of baldeDaCasa(mapa, casa)) {
@@ -254,6 +259,7 @@ function baldeEncostaNoTraco(mapa: MapaDosBlocos, casa: Casa, p: Point, q: Point
 
 /** Passo reto de centro a centro: alguma parede encosta no traço? Basta olhar os baldes das duas casas. */
 function tracoBarrado(mapa: MapaDosBlocos, a: Casa, b: Casa): boolean {
+  if (semParedePerto(mapa, a) && semParedePerto(mapa, b)) return false
   const p = centroDaCasa(a, mapa.grid)
   const q = centroDaCasa(b, mapa.grid)
   return baldeEncostaNoTraco(mapa, a, p, q) || baldeEncostaNoTraco(mapa, b, p, q)
@@ -304,6 +310,10 @@ function diagonalContraOBalde(mapa: MapaDosBlocos, casa: Casa, p: Point, q: Poin
  * `d` (o traço fica dentro das duas), então os baldes delas bastam.
  */
 function vereditoDaDiagonal(mapa: MapaDosBlocos, a: Casa, d: Casa): VereditoDoPasso {
+  const b = { col: d.col, row: a.row }
+  const c = { col: a.col, row: d.row }
+  // Quase todo passo da busca: nenhuma parede perto das quatro casas.
+  if (semParedePerto(mapa, a) && semParedePerto(mapa, d) && semParedePerto(mapa, b) && semParedePerto(mapa, c)) return 'livre'
   const p = centroDaCasa(a, mapa.grid)
   const q = centroDaCasa(d, mapa.grid)
   const deA = diagonalContraOBalde(mapa, a, p, q)
@@ -311,8 +321,6 @@ function vereditoDaDiagonal(mapa: MapaDosBlocos, a: Casa, d: Casa): VereditoDoPa
   const deD = diagonalContraOBalde(mapa, d, p, q)
   if (deD === 'parede') return 'parede'
   if (deA === 'quina' || deD === 'quina') return 'quina'
-  const b = { col: d.col, row: a.row }
-  const c = { col: a.col, row: d.row }
   const retoBarrado = tracoBarrado(mapa, a, b) || tracoBarrado(mapa, b, d) || tracoBarrado(mapa, a, c) || tracoBarrado(mapa, c, d)
   return retoBarrado ? 'quina' : 'livre'
 }

@@ -10,8 +10,8 @@ import { filterMapForPlayer } from '../fogFilter'
 import { createEmptyMap } from '../mapFactory'
 import { validateTokenMove } from '../moveValidation'
 import { pontoNaAgua } from './forma'
-import { aguaPorCasa } from './porCasa'
-import { pontoNoRecorte } from './regra'
+import { aguaPorCasa, trechoPertoDaAgua } from './porCasa'
+import { pontoNoRecorte, provaDaAguaDoRecorte, provaDaAguaQueBarra } from './regra'
 
 const G = 64
 const DONO = { p1: ['bia'] }
@@ -69,6 +69,30 @@ describe('a água repartida pelas casas', () => {
       }
     }
     expect(molhados).toBeGreaterThan(4000)
+  })
+
+  it('nunca chama de seco um trecho que a prova da água barra, e poupa a maior parte dos trechos', () => {
+    const sorte = sorteio(23)
+    const canto = (x: number, y: number): RegionPoint => ({ x: x * G, y: y * G })
+    const aguas: Agua[] = [rioDoMeio(28, 20), { id: 'tanque', tipo: 'lago', reto: true, cor: '#3388aa', barra: true, pontos: [canto(3, 3), canto(8, 3), canto(8, 9), canto(3, 9)] }]
+    const mapa = cena(28, 20, aguas, bia(12.5, 9.5))
+    const { map: recorte } = filterMapForPlayer(mapa, 'p1', DONO, 9 * G)
+    for (const [prova, lista] of [[provaDaAguaQueBarra(mapa, 0), aguas], [provaDaAguaDoRecorte(recorte, 0), recorte.aguas ?? []]] as const) {
+      const perto = trechoPertoDaAgua(lista, G)
+      let barrados = 0
+      let secos = 0
+      for (let k = 0; k < 8000; k += 1) {
+        // Metade de centro a centro de casas vizinhas (a busca), metade de um ponto solto (a saída da ficha), às vezes em cima da linha da grade.
+        const de = canto(Math.floor(sorte() * 28) + (k % 2 === 0 ? 0.5 : sorte()), Math.floor(sorte() * 20) + (k % 2 === 0 ? 0.5 : sorte()))
+        const para = k % 5 === 0 ? canto(Math.round(de.x / G) + 1, Math.round(de.y / G)) : { x: de.x + (Math.floor(sorte() * 3) - 1) * G, y: de.y + (Math.floor(sorte() * 3) - 1) * G }
+        const barra = prova?.(de, para) != null
+        if (barra) barrados += 1
+        if (!perto(de, para)) secos += 1
+        if (barra) expect(perto(de, para), `${de.x},${de.y} a ${para.x},${para.y}`).toBe(true)
+      }
+      expect(barrados).toBeGreaterThan(300)
+      expect(secos).toBeGreaterThan(4000)
+    }
   })
 
   it('em volta de um tanque reto na grade, a prévia dá os mesmos blocos do host em toda casa', () => {

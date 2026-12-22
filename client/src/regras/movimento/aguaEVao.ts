@@ -4,6 +4,7 @@
  * jogadora, com o recorte dela (as águas cortadas e `plataformasVistas`).
  */
 import type { TrechoBarrado } from '../../lib/batalha/movimentoEmBatalha'
+import { trechoPertoDaAgua } from '../../lib/agua/porCasa'
 import { provaDaAguaDoRecorte, provaDaAguaQueBarra } from '../../lib/agua/regra'
 import { pisoDe } from '../../lib/pisos'
 import type { Agua, MapData, Prop, RegionPoint } from '../../types/map'
@@ -37,9 +38,10 @@ export function aguaEVaoDoPasso(map: MapaComAguaEVao, ficha: FichaQueAnda, sabe:
 
   const toda = provaDaAguaQueBarra(map, piso, sabe.aguaEscondida, sabe.ponteEscondida) ?? provaDaAguaDoRecorte(map, piso, (agua) => atravessaAAgua(ficha, agua))
   if (toda !== null) {
-    noHost.agua = (de, ate) => toda(de, ate) !== null
+    const perto = trechoPertoDaAgua(map.aguas ?? [], map.grid)
+    noHost.agua = (de, ate) => perto(de, ate) && toda(de, ate) !== null
     const vista = aguaAVista === undefined ? toda : provaDaAguaQueBarra({ ...map, aguas: map.aguas?.filter(aguaAVista) }, piso, sabe.aguaEscondida, sabe.ponteEscondida)
-    if (vista !== null) paraOJogador.agua = vista === toda ? noHost.agua : (de, ate) => vista(de, ate) !== null
+    if (vista !== null) paraOJogador.agua = vista === toda ? noHost.agua : (de, ate) => perto(de, ate) && vista(de, ate) !== null
   }
 
   if (atravessaOBuraco(ficha)) return { noHost, paraOJogador }

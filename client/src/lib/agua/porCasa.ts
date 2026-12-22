@@ -1,4 +1,4 @@
-import type { Agua, RecorteDaAgua } from '../../types/map'
+import type { Agua, RecorteDaAgua, RegionPoint } from '../../types/map'
 import { larguraDoRio } from './dados'
 import { curvaGuardada } from './forma'
 
@@ -149,18 +149,30 @@ function celulasPorCasa({ celula, celulas, margens }: RecorteDaAgua, casa: numbe
   }
   const alcance = celula * Math.SQRT2
   const { xy, daCasa } = repartir(margens ?? [], celula, alcance)
+  // Medido uma vez: a prévia do passo em batalha pergunta milhares de pontos por arrasto, e a raiz de cada trecho pesava nela.
+  const comprimentos = Array.from({ length: xy.length / 4 }, (_, i) => Math.hypot(xy[i * 4 + 2] - xy[i * 4], xy[i * 4 + 3] - xy[i * 4 + 1]))
   const naTerra = (chave: number, x: number, y: number): boolean => {
+    const lista = daCasa.get(chave)
+    if (lista === undefined) return false
     let distancia = alcance
     let afastado: number | null = null
-    for (const trecho of daCasa.get(chave) ?? []) {
+    for (const trecho of lista) {
+      const comprimento = comprimentos[trecho]
+      if (comprimento === 0) continue
       const k = trecho * 4
       const vx = xy[k + 2] - xy[k]
       const vy = xy[k + 3] - xy[k + 1]
-      const comprimento = Math.hypot(vx, vy)
-      if (comprimento === 0) continue
-      const t = Math.min(1, Math.max(0, ((x - xy[k]) * vx + (y - xy[k + 1]) * vy) / (comprimento * comprimento)))
-      const d = Math.hypot(x - xy[k] - vx * t, y - xy[k + 1] - vy * t)
-      const lado = (vx * (y - xy[k + 1]) - vy * (x - xy[k])) / comprimento
+      const px = x - xy[k]
+      const py = y - xy[k + 1]
+      const t = Math.min(1, Math.max(0, (px * vx + py * vy) / (comprimento * comprimento)))
+      const dx = px - vx * t
+      const dy = py - vy * t
+      const d2 = dx * dx + dy * dy
+      // Longe demais para ser o mais perto, ou para empatar com ele: sai antes da raiz.
+      const perto = distancia + EMPATE_DA_MARGEM_PX
+      if (d2 > perto * perto) continue
+      const d = Math.sqrt(d2)
+      const lado = (vx * py - vy * px) / comprimento
       // Na quina dois trechos empatam: vale o que está mais de frente para o ponto.
       const empate = Math.abs(d - distancia) < EMPATE_DA_MARGEM_PX
       if (empate && afastado !== null ? Math.abs(lado) <= Math.abs(afastado) : d > distancia) continue
@@ -204,4 +216,40 @@ export function aguaPorCasa(agua: Agua, casa: number): AguaPorCasa {
   const porCasa = montar(agua, casa)
   guardadas.set(agua, { casa, porCasa })
   return porCasa
+}
+
+/** Sobra em volta do trecho, em px: a amostra em cima da linha da grade pode cair na casa do outro lado por arredondamento. */
+const FOLGA_DO_TRECHO_PX = 1e-6
+
+/** Guardada pela própria lista, como a de cada água: a lista editada é outra. */
+const listasGuardadas = new WeakMap<readonly Agua[], { casa: number; temAgua: Map<number, boolean> }>()
+
+/**
+ * Alguma casa por onde o trecho passa tem água, de qualquer piso, barrando ou não? `false` = o trecho é seco, e a prova da
+ * água (`regra.ts`) nem precisa amostrá-lo: é o caso de quase todo passo da busca em batalha.
+ */
+export function trechoPertoDaAgua(aguas: readonly Agua[], casa: number): (de: RegionPoint, ate: RegionPoint) => boolean {
+  if (!(casa > 0)) return () => true
+  let guardada = listasGuardadas.get(aguas)
+  if (guardada === undefined || guardada.casa !== casa) {
+    guardada = { casa, temAgua: new Map() }
+    listasGuardadas.set(aguas, guardada)
+  }
+  const { temAgua } = guardada
+  return (de, ate) => {
+    const c1 = Math.floor((Math.max(de.x, ate.x) + FOLGA_DO_TRECHO_PX) / casa)
+    const l1 = Math.floor((Math.max(de.y, ate.y) + FOLGA_DO_TRECHO_PX) / casa)
+    for (let lin = Math.floor((Math.min(de.y, ate.y) - FOLGA_DO_TRECHO_PX) / casa); lin <= l1; lin += 1) {
+      for (let col = Math.floor((Math.min(de.x, ate.x) - FOLGA_DO_TRECHO_PX) / casa); col <= c1; col += 1) {
+        const chave = chaveDaCasaDaAgua(col, lin)
+        let tem = temAgua.get(chave)
+        if (tem === undefined) {
+          tem = aguas.some((agua) => aguaPorCasa(agua, casa).naCasa(col, lin))
+          temAgua.set(chave, tem)
+        }
+        if (tem) return true
+      }
+    }
+    return false
+  }
 }
