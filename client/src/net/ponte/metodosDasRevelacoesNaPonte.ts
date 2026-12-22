@@ -26,7 +26,7 @@ export interface ContextoDasRevelacoes {
   scheduleBroadcast: () => void
 }
 
-export function criarMetodosDasRevelacoesNaPonte(ctx: ContextoDasRevelacoes): Pick<HostBridge, 'setVisionRadius' | 'setVisionFactor' | 'setPinAudience' | 'lerCenario' | 'dizerFala' | 'showPin' | 'setSecretReveal' | 'revealPlan' | 'hidePlan' | 'forgetPlayerMemory' | 'seatSeedFor' | 'revealPlanFor' | 'giveGroupView' | 'shareMap' | 'giveRoomsMap'> {
+export function criarMetodosDasRevelacoesNaPonte(ctx: ContextoDasRevelacoes): Pick<HostBridge, 'setVisionRadius' | 'setVisionFactor' | 'setPinAudience' | 'lerCenario' | 'dizerFala' | 'showPin' | 'setSecretReveal' | 'revealPlan' | 'hidePlan' | 'forgetPlayerMemory' | 'reiniciarNevoa' | 'entregarNevoaDoGrupo' | 'seatSeedFor' | 'revealPlanFor' | 'giveGroupView' | 'shareMap' | 'giveRoomsMap'> {
   const {
     lerSessao,
     lerPendingBroadcast,
@@ -137,6 +137,21 @@ export function criarMetodosDasRevelacoesNaPonte(ctx: ContextoDasRevelacoes): Pi
       if (session === null) return
       // Sem a cena: a sessão esquece todas (e as memórias das fichas dele), não só a de agora.
       session.hidePlan(playerId)
+      broadcastNow()
+    },
+
+    reiniciarNevoa(alvo, escopo) {
+      const session = lerSessao()
+      if (session === null) return null
+      const resultado = session.reiniciarNevoa(alvo, escopo, world())
+      broadcastNow()
+      return resultado
+    },
+
+    entregarNevoaDoGrupo() {
+      const session = lerSessao()
+      if (session === null) return
+      session.entregarNevoaDoGrupo()
       broadcastNow()
     },
 

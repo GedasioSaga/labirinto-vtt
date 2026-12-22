@@ -220,7 +220,9 @@ export function parseChatEntry(value: unknown): ChatEntry | null {
   if (!isBoundedString(id, 1, REQ_ID_MAX_LENGTH) || !isFiniteNumber(at) || !isRoomName(from)) return null
   if (!isBoundedString(text, 1, CHAT_TEXT_MAX_LENGTH) || !isChatMentionList(mentions)) return null
   // Só o `true` marca: qualquer outro valor é linha de jogador.
-  return fromMaster === true ? { id, at, from, text, mentions: [...mentions], fromMaster } : { id, at, from, text, mentions: [...mentions] }
+  if (fromMaster !== true) return { id, at, from, text, mentions: [...mentions] }
+  // FALA DE NPC (22/12/2026, item 35): só na linha do mestre; torta, a fala fica como dele.
+  return { id, at, from, text, mentions: [...mentions], fromMaster, ...(isRoomName(value.npc) ? { npc: value.npc } : {}) }
 }
 
 /**

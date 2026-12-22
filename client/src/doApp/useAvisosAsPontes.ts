@@ -7,6 +7,8 @@ import { useCondicoesPropriasStore } from '../stores/condicoesPropriasStore'
 import { mapChangeCause, useMapStore } from '../stores/mapStore'
 import { subscribeToPlayerWorldChanges } from '../stores/playerWorldSubscription'
 import { useRpgStore } from '../stores/rpgStore'
+import { mudouOCeu } from '../regras/calendario/horaDaSessao'
+import { vigiarPassagemDaLuz } from '../stores/passagemDaLuz'
 import { useVidaStore } from '../stores/vidaStore'
 import { useRastrosStore } from '../stores/rastrosStore'
 
@@ -18,6 +20,8 @@ import { useRastrosStore } from '../stores/rastrosStore'
  * como antes (ele só lê a ref da sala e o controlador da Visão de jogador).
  */
 export function useAvisosAsPontes(notificarPontes: (avisar: (ponte: HostBridge) => void) => void) {
+  // A TROCA DE PERÍODO AOS POUCOS (22/12/2026): a vigia nasce antes dos avisos, para a passagem já existir quando a tela sai.
+  useEffect(() => vigiarPassagemDaLuz(), [])
   // Desfazer/refazer avisa como tal: a caravana do mapa-mundi não o lê como arrasto.
   useEffect(
     () =>
@@ -84,7 +88,9 @@ export function useAvisosAsPontes(notificarPontes: (avisar: (ponte: HostBridge) 
   useEffect(
     () =>
       useAdventureStore.subscribe((state, previous) => {
-        if (periodoDaSessao(state) !== periodoDaSessao(previous)) notificarPontes((ponte) => ponte.notifyPeriodoChanged())
+        // O SOL DO CALENDÁRIO: a hora andou o bastante para o céu mudar vale como troca de período.
+        const oCeuMudou = state.adventure?.agenda !== previous.adventure?.agenda && mudouOCeu(previous.adventure, state.adventure)
+        if (periodoDaSessao(state) !== periodoDaSessao(previous) || oCeuMudou) notificarPontes((ponte) => ponte.notifyPeriodoChanged())
       }),
     [],
   )

@@ -16,6 +16,7 @@ import { selectedTokenColor } from '../../lib/tokenColor'
 import { tokenPublicNameMode } from '../../lib/tokenPublicName'
 import { type PlayerRecord } from './registrosDaSessao'
 import { type MedidaCompartilharMessage } from '../protocoloDaMedida'
+import type { DiceRolarMessage } from '../protocoloDosDados'
 import { medidaCabeNoMapa } from '../../lib/batalha/ferramentasDoJogador'
 import { isPointInsideMap, POINT_ACTION_MIN_INTERVAL_MS, MAX_PENDING_POINT_ACTIONS_PER_PLAYER, roomNameAt, hiddenCluesAt, type PointActionKind } from '../../lib/pointActions'
 import { type PlayerMemory } from '../memoriaNoHost'
@@ -233,13 +234,14 @@ export function criarSinaisNaSessao(ctx: ContextoDosSinais) {
    * diz nada de onde ninguém está (`diceRollForPlayer` só deixa passar quem
    * rolou, o dado e o resultado), então não há o que recortar por cena. A
    * escondida do mestre o recorte devolve `null`, e ela não sai para ninguém.
+   * A RESERVADA (`soMestre`, 22/12/2026) volta só a quem rolou (`deQuem`): os outros nem sabem que houve rolagem.
    */
-  const diceOutbound = (roll: HostDiceRoll): Outbound[] => {
-    const forPlayers = diceRollForPlayer(roll)
-    if (forPlayers === null) return []
+  const diceOutbound = (roll: HostDiceRoll, deQuem?: string): Outbound[] =>
     // Um objeto por destinatário: quem despacha pode mexer num sem tocar o dos outros.
-    return [...byClient.keys()].map((clientId): Outbound => ({ clientId, msg: { type: 'dice.rolled', roll: { ...forPlayers, results: [...forPlayers.results] } } }))
-  }
+    [...byClient.keys()].flatMap((clientId): Outbound[] => {
+      const forPlayer = diceRollForPlayer(roll, clientId === deQuem ? 'quemRolou' : 'mesa')
+      return forPlayer === null ? [] : [{ clientId, msg: { type: 'dice.rolled', roll: forPlayer } }]
+    })
 
   /**
    * "Espiar" pela porta FECHADA encostada no token do jogador. Mesma autoridade
@@ -287,7 +289,8 @@ export function criarSinaisNaSessao(ctx: ContextoDosSinais) {
 
   const newDiceRoll = (request: DiceRequest, from: string): HostDiceRoll => {
     const { results, total } = rollDice(request, rollDie)
-    return { id: randomId(), from, count: request.count, sides: request.sides, modifier: request.modifier, results, total, at: now() }
+    const mais = request.mais === undefined ? {} : { mais: request.mais.map((termo) => ({ ...termo })) }
+    return { id: randomId(), from, count: request.count, sides: request.sides, modifier: request.modifier, ...mais, results, total, at: now() }
   }
 
   /**
@@ -295,7 +298,7 @@ export function criarSinaisNaSessao(ctx: ContextoDosSinais) {
    * recusa; a de dentro do intervalo mínimo morre em silêncio (não é mensagem
    * malformada, é dedo apressado ou laço).
    */
-  function handleDiceRoll(clientId: string, msg: DiceRollMessage): HostResult {
+  function handleDiceRoll(clientId: string, msg: DiceRollMessage | DiceRolarMessage): HostResult {
     const playerId = byClient.get(clientId)
     if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
     const record = players.get(playerId)
@@ -304,8 +307,9 @@ export function criarSinaisNaSessao(ctx: ContextoDosSinais) {
     const last = lastDiceRollAt.get(playerId)
     if (last !== undefined && at - last < DICE_ROLL_MIN_INTERVAL_MS) return { outbound: [] }
     lastDiceRollAt.set(playerId, at)
-    const roll = newDiceRoll(msg, record.name)
-    return { outbound: diceOutbound(roll), diceRoll: roll }
+    const rolada = newDiceRoll(msg, record.name)
+    const roll: HostDiceRoll = msg.type === 'dice.rolar' && msg.soMestre === true ? { ...rolada, soMestre: true } : rolada
+    return { outbound: diceOutbound(roll, clientId), diceRoll: roll }
   }
 
   /**

@@ -134,11 +134,15 @@ export function parseDiceRequest(value: unknown): DiceRequest | null {
   return mais.length === 0 ? { count, sides, modifier } : { count, sides, modifier, mais }
 }
 
+/** Os grupos do pedido na ordem das faces de `results`: o primeiro e depois cada `mais`. */
+export function termosDoPedido(request: DiceRequest): readonly TermoDeDados[] {
+  return [{ count: request.count, sides: request.sides }, ...(request.mais ?? [])]
+}
+
 export function rollDice(request: DiceRequest, rollDie: RollDie): { results: number[]; total: number } {
   const results: number[] = []
   let total = request.modifier
-  const grupos: readonly TermoDeDados[] = [{ count: request.count, sides: request.sides }, ...(request.mais ?? [])]
-  for (const { count, sides, menos } of grupos) {
+  for (const { count, sides, menos } of termosDoPedido(request)) {
     for (let i = 0; i < count; i += 1) {
       const face = rollDie(sides)
       results.push(face)

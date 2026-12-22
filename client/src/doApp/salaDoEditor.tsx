@@ -18,6 +18,7 @@ import { useDiceStore } from '../stores/diceStore'
 import { useDonosDasFichasStore } from '../stores/donosDasFichasStore'
 import { useLaserStore } from '../stores/laserStore'
 import { useLivroDaMesaStore, type PaginaDaMesa } from '../stores/livroDaMesaStore'
+import { useConexaoDosJogadoresStore } from '../stores/conexaoDosJogadoresStore'
 import { useMedidasDosJogadoresStore } from '../stores/medidasDosJogadoresStore'
 import { lerDonosDaMesa } from '../stores/mesaDaSalaNoApp'
 import { useNoiseStore } from '../stores/noiseStore'
@@ -128,6 +129,7 @@ export function acoesDaSala(ctx: ContextoDaSala): AcoesDaSala {
     useSignalStore.getState().clear()
     usePlayerLaserStore.getState().clear()
     useMedidasDosJogadoresStore.getState().clear()
+    useConexaoDosJogadoresStore.getState().clear()
     useLaserStore.getState().setToggled(false)
     useDiceStore.getState().clear()
     // Sala fechada: o painel esvazia; a conversa guardada volta do disco quando a sala reabrir.

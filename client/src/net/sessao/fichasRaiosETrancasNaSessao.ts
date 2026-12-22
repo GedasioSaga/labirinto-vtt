@@ -1,12 +1,15 @@
 import { VISION_FACTOR_DEFAULT, playerVisionRadius } from '../../lib/sceneVision'
 import { type MapData, type TokenContract, type Wall, type Pin } from '../../types/map'
 import { type Outbound } from './tiposDosPedidos'
-import { type HostWorld, allScenes, type HostScene, tableSceneKey, sceneKey } from './mundoDaSessao'
+import { type HostWorld, allScenes, type HostScene, tableSceneKey, sceneKey, type RpgDoMundo } from './mundoDaSessao'
 import { tokenAsSeenByPlayer } from '../../lib/tokenPublicName'
 import { isContractDue } from '../../lib/tokenLoan'
 import { type NoteEntry, type HostMessage } from '../protocol'
 import { type Ferrolho, type Barra, type PlayerRecord } from './registrosDaSessao'
 import { type TrancasDaCena, raioDoPeriodo, comCegueira } from '../../lib/fogFilter'
+import { comLimiteDaVisao } from '../../lib/nevoa/raio'
+import { efeitosNoMundo, limitesDaVisao } from '../../lib/condicoes/efeitosNaFicha'
+import type { HoraDoSol } from '../../regras/calendario/tipos'
 import { type LadoDaPorta } from '../../lib/ferrolho'
 import { type PeriodoLido, raioNoPeriodo, periodoDaCena } from '../../lib/periodo'
 import { fichasCegasDoMapa } from '../../lib/cegueira/fichasCegas'
@@ -38,13 +41,15 @@ export interface ContextoDasFichasRaiosETrancas {
   secretReveals: Map<string, Set<string>>
   loans: Map<string, { ownerId: string; borrowerId: string }>
   lerCegosDoMundo: () => ReadonlySet<string>
+  /** As fichas de personagem do último mundo recortado, para o limite da visão por condição. */
+  lerRpgDoMundo: () => RpgDoMundo | undefined
 }
 
 export function criarFichasRaiosETrancasNaSessao(ctx: ContextoDasFichasRaiosETrancas) {
   const {
     visionOverrides, options, visionFactors, ownership, helperLoans, avancarOwnershipRev, waitingIfLostLast, now, players,
     randomId, rememberNote, noteMessage, ferrolhos, avancarViewEpoch, barras, pinAudiences, seenPins, secretReveals, loans,
-    lerCegosDoMundo,
+    lerCegosDoMundo, lerRpgDoMundo,
   } = ctx
 
   /** Raio em px do jogador para cena SEM "Visão nesta cena": o do mestre ou o global (o de sempre). */
@@ -267,6 +272,9 @@ export function criarFichasRaiosETrancasNaSessao(ctx: ContextoDasFichasRaiosETra
   /** O período da sessão agora; `null` = o mestre não tem período. */
   const sessionPeriod = (): PeriodoLido | null => options.getPeriodo?.() ?? null
 
+  /** O sol do calendário agora; `null` = sem calendário, ou ele não manda na luz. */
+  const horaDoSol = (): HoraDoSol | null => options.getHoraDoSol?.() ?? null
+
   /**
    * DIA/TARDE/NOITE: o raio do jogador NESTA cena, agora. À noite (cena
    * externa com a sessão à noite, ou cena fixa na noite) cai — e é este raio
@@ -289,18 +297,22 @@ export function criarFichasRaiosETrancasNaSessao(ctx: ContextoDasFichasRaiosETra
    * período da cena vale para as duas (`radiusIn`) e vai marcado no raio
    * (`raioDoPeriodo`): à noite o recorte soma o claro das luzes na linha de
    * visão (L2), e só conta a luz acesa no período da cena (`acesaEm`, L3).
+   * O CEGO POR CONDIÇÃO (22/12/2026, item 31): o raio já sai cortado no limite dela, e o limite vai marcado
+   * (`comLimiteDaVisao`) para a Sala com raio próprio e o claro das luzes não o aumentarem.
    */
   const tokenRadiusIn = (playerId: string, map: MapData): ((tokenId: string) => number) => {
-    const raio = (tokenId: string): number => radiusIn(loans.get(tokenId)?.ownerId ?? playerId, map)
+    const limites = limitesDaVisao(efeitosNoMundo(map, lerRpgDoMundo()), map.grid)
+    const raio = (tokenId: string): number => Math.min(radiusIn(loans.get(tokenId)?.ownerId ?? playerId, map), limites.get(tokenId) ?? Number.POSITIVE_INFINITY)
     const periodo = sessionPeriod()
     const comPeriodo = periodo === null ? raio : raioDoPeriodo(raio, periodoDaCena(map, periodo))
     // CEGUEIRA: as fichas cegas vão marcadas no raio; o recorte vê a metade e manda as ondas (`comCegueira`).
     const cegas = fichasCegasDoMapa(map, lerCegosDoMundo())
-    return cegas.size === 0 ? comPeriodo : comCegueira(comPeriodo, cegas)
+    const comAsCegas = cegas.size === 0 ? comPeriodo : comCegueira(comPeriodo, cegas)
+    return limites.size === 0 ? comAsCegas : comLimiteDaVisao(comAsCegas, limites)
   }
 
   return {
-    loansFor, tokenRadiusIn, radiusFor, factorFor, emBatalha, trancasDe, sessionPeriod, inRoomOrder, mudarBarra, radiusIn,
+    loansFor, tokenRadiusIn, radiusFor, factorFor, emBatalha, trancasDe, sessionPeriod, horaDoSol, inRoomOrder, mudarBarra, radiusIn,
     barraAtiva, ferrolhoAtivo, tirarFerrolho, correrFerrolho, giveToken, expireDue, audienceOf, jogadorVePino, porNoQuemVe,
     secretRevealOf, podarFerrolhosDe, baseRadiusFor,
   }

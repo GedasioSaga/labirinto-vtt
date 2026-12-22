@@ -24,6 +24,7 @@ import { type PecaDeColecao } from '../../lib/colecao'
 import { type BarrasParaJogador } from '../../lib/vidaDaFicha'
 import { type FormasVisiveis } from '../../lib/mudarFicha'
 import { type PastilhasDasFichas } from '../../lib/condicoes/pastilhas'
+import { efeitosDasFichasDoMapa, mapaComOsEfeitos } from '../../lib/condicoes/efeitosNaFicha'
 
 // ESPERAS E MESA NA SESSÃO: o que espera e o que a mesa mostra.
 // O encontro marcado (settleWait, wait.set, wait.clear), a dança que acaba, quem fica
@@ -396,13 +397,15 @@ export function criarEsperasEMesaNaSessao(ctx: ContextoDasEsperasEMesa) {
     // cor automática de cada um (`corDoDono: false`): na mesa ela denunciaria quem
     // é quem, como a do sinal (`SIGNAL_NEUTRAL_COLOR`). A "Cor" da ficha vale.
     const pinoOf = coresDosPinos(map, ownership, { corDoDono: false })
-    const view = filterMapForGroup(mapaComAsAurasDasFormas(map, aurasDoMapa(map, world)), viewers, merged, doors, allPlayerTokens(ownership), {
+    const pastilhas = pastilhasDoMapa(map, world)
+    const mapaDaMesa = mapaComAsAurasDasFormas(mapaComOsEfeitos(map, efeitosDasFichasDoMapa(map, pastilhas)), aurasDoMapa(map, world))
+    const view = filterMapForGroup(mapaDaMesa, viewers, merged, doors, allPlayerTokens(ownership), {
       pinAudiences,
       loans: loaned,
       pinoOf,
       barras: barrasDoMapa(map, world),
       formas: formasDoMapa(map, world),
-      pastilhas: pastilhasDoMapa(map, world),
+      pastilhas,
     })
     // Mesmas regras de `snapshotFor`: a visão de agora entra na memória que
     // viaja, fora de zona oculta (a sala secreta fechada é chão vazio, N3: o

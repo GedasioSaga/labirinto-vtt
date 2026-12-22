@@ -142,6 +142,11 @@ export type PedidoDeAcao =
       ponto?: { col: number; row: number }
       centroId?: string
       /**
+       * Fila 8 (22/12/2026): as casas da área que quem usa escolheu poupar (`alvo.poupa` da mecânica 17). O host confere a
+       * quantidade e que cada uma está na área. Ausente = nenhuma.
+       */
+      poupadas?: readonly { col: number; row: number }[]
+      /**
        * Fase C do alcance (ALCANCE.md §3.4, §5): o lado que a mira escolheu (o host confere a área
        * virada para ele; ausente = qualquer lado, como o pedido de antes) e a confirmação do
        * "Fora do alcance, usar mesmo assim?": sem ela, alvo ou centro fora das casas acesas é recusado.
@@ -179,7 +184,7 @@ export type PedidoDeAcao =
    * das peças), fora o do mestre com `daMira`. `ponto`/`centroId` = o centro
    * da área longe (a granada), como na habilidade. Nunca é contra-ataque.
    */
-  | { tipo: 'item'; vagaId: string; alvos: readonly PedidoDeAlvo[]; ponto?: { col: number; row: number }; centroId?: string; direcao?: LadoDaMira; foraDoAlcance?: true; contraDe?: undefined; respostas?: RespostasDoPedido; forcarRequisitos?: true; ajudaDe?: string; /** L8e: os saltos escolhidos na mira, como na técnica (o item com "quem usa escolhe"). */ saltos?: readonly string[]; daMira?: AjusteDoItem }
+  | { tipo: 'item'; vagaId: string; alvos: readonly PedidoDeAlvo[]; ponto?: { col: number; row: number }; centroId?: string; /** Fila 8: as casas poupadas, como na habilidade. */ poupadas?: readonly { col: number; row: number }[]; direcao?: LadoDaMira; foraDoAlcance?: true; contraDe?: undefined; respostas?: RespostasDoPedido; forcarRequisitos?: true; ajudaDe?: string; /** L8e: os saltos escolhidos na mira, como na técnica (o item com "quem usa escolhe"). */ saltos?: readonly string[]; daMira?: AjusteDoItem }
 
 /**
  * L8h (decisão 34 (c) do laboratório): o "Ajustar" da mira do MESTRE no item, como na técnica montada: com ele, o número

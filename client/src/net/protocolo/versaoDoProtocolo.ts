@@ -372,5 +372,19 @@
  * acionável emperrado com a frase ligada pelo mestre ("A válvula não gira: falta a engrenagem."), só a quem tocou.
  * O resto do toque usa as mensagens de sempre (`objeto.acionar`, `pin.lever`): o resultado chega pelo recorte e pelo
  * recado. Página antiga ignora o campo e lê "A alavanca não se move".
+ *
+ * 22/12/2026 (goal "passar o Foundry", passo 2; o mapa inteiro em `docs/planos/goal-2026-12-22/CONTRATO.md`, seção 3),
+ * tudo aditivo: página antiga ignora o tipo que não conhece, mestre antigo recusa o pedido (`error invalid_message`).
+ * Mestre -> jogador: `fundo.pedacos` (`protocoloDoFundo.ts`, os pedaços da imagem importada que ela já conhece, nunca o
+ * endereço dela), `tela.puxar` (`protocoloDaPuxada.ts`, só o ponto e quantas casas), `sussurro.msg|historia|resultado`
+ * (`protocoloDoSussurro.ts`, só às duas pontas) e `campanha.pagina|pagina.recolhida|cartas|cartas.recusa|data`
+ * (`campanha/protocoloDaCampanha.ts`, já recortadas para ela).
+ * Jogador -> mestre: `token.jeito` (`protocoloDoJeito.ts`, a dona troca o jeito de andar da própria ficha), `dice.rolar`
+ * (`protocoloDosDados.ts`, vários dados juntos ou só para o mestre; o `dice.roll` segue para o pedido simples),
+ * `sussurro.enviar` e `campanha.cartas.pedir` (este fora da `PlayerMessage`: a ponte o pega pelo prefixo `campanha.`).
+ * Campos novos: `ping.n`, `ping.ms` e `pong.n` (a ida e volta, só para a tela do mestre); `mais` e `soMestre` na rolagem;
+ * `npc` na linha do chat, só com `fromMaster`; `visual` no efeito `golpe`; `poupadas` na mira e nos pedidos de habilidade e
+ * de item; `aDedo` dentro das formas de área; `luz.passagem` e `luz.horaSolar` na vista. O resto (sombras, bordas, copas,
+ * áreas presas, molduras) vai dentro do mapa, pelo recorte.
  */
 export const PROTOCOL_VERSION = 1

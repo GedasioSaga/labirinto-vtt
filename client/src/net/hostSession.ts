@@ -11,13 +11,16 @@ import { parsePlayerMessage, type PinReadMessage } from './protocol'
 import { TRAVEL_REQUEST_MIN_INTERVAL_MS, TRAVEL_REQUEST_PLAYER_MIN_INTERVAL_MS, VIEW_RESYNC_MIN_INTERVAL_MS, VIEW_REJECTED_MIN_INTERVAL_MS, type ViewRejectedMessage } from './protocol'
 import { parseMochilaPlayerMessage } from './protocoloDaMochila'
 import { parseTrocaPlayerMessage } from './protocoloDaTroca'
-import { toWorld, type HostScene, type HostWorld } from './sessao/mundoDaSessao'
+import { toWorld, type HostScene, type HostWorld, type RpgDoMundo } from './sessao/mundoDaSessao'
 import { valorDoFio, addToSet } from './sessao/utilidadesDaSessao'
 import { type PlayerStatus } from './sessao/tiposDosPedidos'
 import { type HostResult } from './sessao/resultadoDaSessao'
 import { criarMinijogosNaSessao } from './sessao/minijogosNaSessao'
 import { criarPuzzlesNaSessao } from './sessao/puzzlesNaSessao'
 import { criarCorreioEChatNaSessao } from './sessao/correioEChatNaSessao'
+import { criarMesaAoVivoNaSessao } from './sessao/mesaAoVivoNaSessao'
+import { criarNevoaDoGrupoNaSessao } from './sessao/nevoaDoGrupoNaSessao'
+import { criarFundoNaSessao } from './sessao/fundoNaSessao'
 import { criarPistasEMapasNaSessao } from './sessao/pistasEMapasNaSessao'
 import { criarChegadasNaSessao } from './sessao/chegadasNaSessao'
 import { criarViagensNaSessao } from './sessao/viagensNaSessao'
@@ -117,7 +120,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     hazardSeen, tableKey, tableClients, telaDaMesaEnviada, pedidosDePersonagem, pedidosDoLivro, partesPorSistema, personagensEnviados,
     criadasEnviadas, batalhaNoHost, batalhaDBTNoHost, pinRead, lastViewRejectedAt, lastResyncAt, viajouNoVeiculo,
     lastPeekAt, lastLockAnswerAt, lastMarkAt, lastTravelRequestAt, lastTravelRequestByPlayer, lastCabineCallAt, pendingLetters,
-    lastLetterAt, copyChatEntry, globalChat, sceneChats, chatRestoredIds, chatPace, chatSceneSent, chatGlobalSent, lastSignal,
+    lastLetterAt, copyChatEntry, globalChat, sceneChats, chatRestoredIds, chatPace, chatSceneSent, chatGlobalSent,
+    sussurrosDe, sussurrosNoMestre, sussurroPace, sussurroSent, lastSignal,
     lastDoorToggleAt, lastDiceRollAt, rollDie, laserWindows, medidaWindows, medidasNoMestre, laserRecipients, laserTableOrigins,
     pendingPointActions, lastPointActionAt, destinations, lastDestinationAt, sentDestinations, pendingDoors, lastDoorRequestAt,
     pendingHides, lastHideRequestAt, pendingItems, lastItemTakeAt, pendingPurchases, lastPurchaseAt, lastLeverAt,
@@ -133,7 +137,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
   // FICHAS, RAIOS E TRANCAS NA SESSÃO (sessao/fichasRaiosETrancasNaSessao.ts).
   const {
-    loansFor, tokenRadiusIn, radiusFor, factorFor, emBatalha, trancasDe, sessionPeriod, inRoomOrder, mudarBarra, radiusIn,
+    loansFor, tokenRadiusIn, radiusFor, factorFor, emBatalha, trancasDe, sessionPeriod, horaDoSol, inRoomOrder, mudarBarra, radiusIn,
     barraAtiva, ferrolhoAtivo, tirarFerrolho, correrFerrolho, giveToken, expireDue, audienceOf, jogadorVePino, porNoQuemVe,
     secretRevealOf, podarFerrolhosDe, baseRadiusFor,
   } = criarFichasRaiosETrancasNaSessao({
@@ -149,6 +153,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
       viewEpoch += 1
     },
     lerCegosDoMundo: () => cegosDoMundo,
+    lerRpgDoMundo: () => rpgDoMundo,
   })
 
   /**
@@ -157,6 +162,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
    * os recortes de porta e item entre dois snapshots usam o mesmo mundo.
    */
   let cegosDoMundo: ReadonlySet<string> = new Set()
+  /** O EFEITO DA CONDIÇÃO NA FICHA (22/12/2026, item 31): as fichas do mesmo mundo, para o limite da visão (`tokenRadiusIn`). */
+  let rpgDoMundo: RpgDoMundo | undefined
 
   /** Polígonos das zonas ocultas ativas (`?? []`: mapa montado fora do deserializeMap pode vir sem o campo). */
   const statusOf = (playerId: string): PlayerStatus => ((ownership[playerId]?.length ?? 0) > 0 ? 'playing' : 'waiting')
@@ -206,6 +213,16 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     ownsTokenIn: (...args) => ownsTokenIn(...args),
   })
 
+  // NÉVOA DO GRUPO (sessao/nevoaDoGrupoNaSessao.ts): o que o grupo abriu na ausência de quem volta, e o reinício da névoa.
+  const nevoaDoGrupo = criarNevoaDoGrupoNaSessao({
+    options, now, players, ownership, memories, tokenMemories, pendingExploration, claimedSeats, lastViews, telaDaMesaEnviada,
+    loansFor, pisoOf, floorMapOf,
+    // Declaradas mais abaixo: entram por uma seta (só rodam depois de a sessão montar).
+    sceneFor: (...args) => sceneFor(...args),
+    forgetSentView: (...args) => forgetSentView(...args),
+    dropPlanGrants: (...args) => dropPlanGrants(...args),
+  })
+
   // A VISTA DO JOGADOR (net/vistaDoPredioNoHost.ts): retrato, lado de fora e olhar para baixo, só quando muda.
   const { vistaDoPredioPara } = criarVistaDoPredioNoHost({ enviadas: porJogador.registrar('conexao', new Map<string, string>()), existingMemory, ownership, comporRetrato: options.comporRetrato })
 
@@ -235,7 +252,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   } = criarRecorteNaSessao({
     options, now, players, ownership, papeisDaSessao, peeks, enteredRooms, bitsAtLastCut, seenPins, pinAudiences,
     secretReveals, pinReceived, cenarios, fichasDaTela, telaDoJogador, sentViews, patchClients,
-    patchMinSnapshotLength, factorFor, radiusFor, loansFor, emBatalha, trancasDe, sessionPeriod, tokenRadiusIn,
+    patchMinSnapshotLength, factorFor, radiusFor, loansFor, emBatalha, trancasDe, sessionPeriod, horaDoSol, tokenRadiusIn, nevoaDoGrupo,
     pisoOf, floorMapOf, existingMemory, rememberedPlaces, memoryFor, esquecerForaDoChao, esquecerSalasQueAbriram,
     inheritFromTokens, recordTokenMemories, sceneFor, elsewhereFor, viewInputsFor, ocupadasKey, roomTextCardsFor,
     floorsFor, planRevealedFor, isOtherPlayersToken, vidaDoJogador, rastrosDoJogador, vistaDoPredioPara, revPorConexao,
@@ -252,6 +269,9 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     lerOwnershipRev: () => ownershipRev,
     definirCegosDoMundo: (valor) => {
       cegosDoMundo = valor
+    },
+    definirRpgDoMundo: (valor) => {
+      rpgDoMundo = valor
     },
   })
 
@@ -376,6 +396,11 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   })
 
 
+  // MESA AO VIVO (sessao/mesaAoVivoNaSessao.ts): puxar a tela e o sussurro. Antes do chat, que leva a história do sussurro.
+  const { metodosDaMesaAoVivo, handleSussurro, historiaDoSussurro, sussurrosDoMestre } = criarMesaAoVivoNaSessao({
+    byClient, players, statusOf, sceneFor, now, randomId, reply, sussurrosDe, sussurrosNoMestre, sussurroPace, sussurroSent,
+  })
+
   // CORREIO E CHAT (sessao/correioEChatNaSessao.ts).
   const {
     handleLetterPeers,
@@ -411,6 +436,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     markUnseenLetter,
     rememberNote,
     reply,
+    historiaDoSussurro,
+    sussurrosDoMestre,
   })
 
   // SINAIS: o sinal, a espiada pela porta, o dado, o destino, o laser, a medida e a ação no ponto (sessao/sinaisNaSessao.ts).
@@ -461,7 +488,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
   // FICHA: piso, veículo, editar, aura, acender e usar item (sessao/fichaNaSessao.ts).
   const {
-    handleTokenEdit, handleTokenAura, handleItemAcender, handleItemUsar, handleTokenPiso, handleVehicleBoard,
+    handleTokenEdit, handleTokenAura, handleTokenJeito, handleItemAcender, handleItemUsar, handleTokenPiso, handleVehicleBoard,
     handleVehicleLeave,
   } = criarFichaNaSessao({
     options, now, players, byClient, ownership, awayPlayers, lastPisoChangeAt, lastVehicleActionAt, lastTokenPhotoAt,
@@ -615,7 +642,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     options, now, randomId, porJogador, players, byClient, ownership, memories, currentScene, awayPlayers,
     personagensEnviados, criadasEnviadas, visionOverrides, notebooks, awayNotes, cluebooks, pinAudiences,
     tableClients, pausedSent, lastPartySent, pendingReturns, loans, pendingSeats, pendingExploration, myNotes,
-    lastMyNotesAt, parkedMyNotes, claimedSeats, helperLoans, pendingLetters, chatSceneSent, chatGlobalSent,
+    lastMyNotesAt, parkedMyNotes, claimedSeats, helperLoans, pendingLetters, chatSceneSent, chatGlobalSent, sussurroSent,
     sentDestinations, pendingSeatClaims, lastSeatOptionsSent, secretReveals, pinReceived, pinRead, cenarios,
     secretChecks, dancaNoHost, fogoNoHost, bolhaNoHost, alavancaNoHost, pescaNoHost, tiroNoHost, jogoDeMesaNoHost,
     batalhaNoHost, batalhaDBTNoHost, lostSecretCheckCard, sentViews, patchClients, revPorConexao,
@@ -635,7 +662,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     waitingIfLostLast, withPendingSecretChecks, syncAlarms, uniqueName, handleTableJoin, personagensUpdate,
     criadasUpdate, conexaoNaBatalha, conexaoNaBatalhaDBT, chatSceneUpdate, chatGlobalUpdate, pruneDestinations,
     destinationUpdateFor, forgetPointActionsOf, forgetTradesOf, forgetTravelsOf, puzzleNaVolta,
-    voltouComAMesa, plantaEmDia, guardarPlanta, levarPlanta,
+    voltouComAMesa, plantaEmDia, guardarPlanta, levarPlanta, nevoaDoGrupo,
   })
 
   // ROTA NA SESSÃO (sessao/rotaNaSessao.ts).
@@ -653,7 +680,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     handlePinAnswer, handleMarkPlace, handleTokenAction, handleWaitSet, handleWaitClear, handleAway, handleRouteShow,
     handleLetterPeers, handleLetterSend, handleTokenPiso, handleVehicleBoard, handleVehicleLeave, handleChatSend, handleDanca,
     handleFogo, handleBolha, handleAlavanca, handlePesca, handleObjeto, handlePuzzle, handleDocumento, handleTiro,
-    handleJogoDeMesa,
+    handleJogoDeMesa, handleTokenJeito, handleSussurro,
   })
 
   // RESPOSTAS DO MESTRE NA SESSÃO (sessao/respostasDoMestreNaSessao.ts).
@@ -732,6 +759,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const { metodosDosRecadosDoMundo } = criarRecadosDoMundoNaSessao({ byClient, statusOf, sceneFor, existingMemory, ownership, randomId, now })
   // SOM PELA PORTA (sessao/somPelaPortaNaSessao.ts): o som das salas que cada jogadora ouve, abafado pela porta.
   const { metodosDoSomPelaPorta } = criarSomPelaPortaNaSessao({ byClient, statusOf, sceneFor, existingMemory, ownership })
+  // IMAGEM DE FUNDO (sessao/fundoNaSessao.ts): quais casas da imagem do mestre cada jogadora pode receber.
+  const { metodosDoFundo } = criarFundoNaSessao({ byClient, statusOf, sceneFor, existingMemory, pisoOf, secretReveals, ownership })
 
   // AVISOS DO MESTRE NA SESSÃO (sessao/avisosDoMestreNaSessao.ts).
   const { metodosDosAvisos } = criarAvisosDoMestreNaSessao({
@@ -785,6 +814,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     ...metodosDosJogadores,
 
     ...metodosDasRevelacoes,
+    ...nevoaDoGrupo.metodosDaNevoaDoGrupo,
 
     ...metodosDaDifusao,
 
@@ -797,8 +827,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     ...metodosDoCanhao,
     ...metodosDosRecadosDoMundo,
     ...metodosDoSomPelaPorta,
-
-
+    ...metodosDaMesaAoVivo,
+    ...metodosDoFundo,
   }
   return api
 }

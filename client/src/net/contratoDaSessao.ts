@@ -29,12 +29,20 @@ import type { IdDoJogo } from '../lib/jogosDeMesa/contrato'
 import type { PuzzleAoVivo } from './puzzleNoHost'
 import type { PointActionAnswer } from '../lib/pointActions'
 import type { MiraNaMesaNoFio } from './protocoloDaBatalha'
-import type { SavedSeat, SavedSeatExploration, SavedSeatNotes } from '../lib/savedTable'
+import type { SavedGroupFog, SavedSeat, SavedSeatExploration, SavedSeatNotes } from '../lib/savedTable'
+import type { AlvoDaNevoa, EscopoDaNevoa, ResultadoDoReinicio } from '../regras/nevoaDoGrupo'
+import type { PedidoDeFundo } from './sessao/fundoNaSessao'
 import type { TiroAoVivo, TiroConviteResultado } from './tiroNoHost'
 import type { TradeProposal } from '../lib/troca'
 import type { AbaloResult, AlvoDaEntrega, AvisoDaFichaQueDeu, CallTarget, CaravanArrival, CaravanFollow, EntradaComConta, EntregaDoNpc, GatherArrival, HeldTokens, HostMapSource, HostResult, HostWorld, LoanTerms, MapChangeCause, MasterCall, MasterChatState, PartesDoBroadcast, PinClueState, PlayerInfo, PlayerNoteDelivery, SecretCheckState, TradeProposeRefusal, TravelRequestStatus } from './hostSession'
 
 export type { HostSessionOptions } from './sessao/opcoesDaSessao'
+
+/** A fala do mestre com opção (22/12/2026, item 37). `npc`: sai com esse nome. `cena`: só quem está nessa cena a recebe. */
+export interface OpcoesDaFalaNaSessao {
+  npc?: string
+  cena?: HostMapSource
+}
 
 export interface HostSession {
   handleMessage(clientId: string, raw: unknown, source: HostMapSource): HostResult
@@ -236,11 +244,19 @@ export interface HostSession {
    */
   masterChat(source: HostMapSource): MasterChatState
   /**
-   * CHAT: o mestre fala no Global (só nele: a cena é só leitura para ele). A
-   * linha chega a todo jogador com ficha, com `fromMaster`. Texto vazio
-   * depois da limpeza, ou acima de `CHAT_TEXT_MAX_LENGTH`: nada sai (`sent: false`).
+   * CHAT: o mestre fala no Global. A linha chega a todo jogador com ficha,
+   * com `fromMaster`. Texto vazio depois da limpeza, ou acima de
+   * `CHAT_TEXT_MAX_LENGTH`: nada sai (`sent: false`). `opcoes` (22/12/2026):
+   * a fala como NPC e a fala só na cena.
    */
-  masterChatSend(text: string): HostResult & { sent: boolean }
+  masterChatSend(text: string, opcoes?: OpcoesDaFalaNaSessao): HostResult & { sent: boolean }
+  /** SUSSURRO (22/12/2026, item 34): o mestre cochicha com um jogador, e só ele recebe (`sessao/mesaAoVivoNaSessao.ts`). */
+  masterSussurro(playerId: string, text: string): HostResult & { sent: boolean }
+  /**
+   * PUXAR A TELA (22/12/2026, item 33): a tela de quem joga na cena de `source` vai ao ponto. `puxados` e `emOutraCena`
+   * são os nomes, só para o mestre.
+   */
+  puxarTela(ponto: { x: number; y: number; casas?: number }, source: HostMapSource): HostResult & { puxados: string[]; emOutraCena: string[] }
   /**
    * CHAT: o mestre apaga a linha `id` do Global (`sceneKey` `null`) ou da cena
    * `sceneKey`: some da história e da tela de todos (`chat.delete`). Com
@@ -409,6 +425,13 @@ export interface HostSession {
   tiroDeCanhao(tiro: TiroDoMestre, source: HostMapSource): HostResult
   /** SOM PELA PORTA (ideia 7, `sessao/somPelaPortaNaSessao.ts`): a lista do que cada jogadora ouve, só a quem mudou. */
   somPelaPorta(source: HostMapSource): HostResult
+  /**
+   * IMAGEM DE FUNDO (22/12/2026, item 27b; `sessao/fundoNaSessao.ts`): as casas da imagem a cortar e mandar agora, por
+   * conexão. Só a que está `pronta` para cortar entra, para a marca de "já mandei" não mentir.
+   */
+  fundoAMandar(source: HostMapSource, pronta: (src: string) => boolean): PedidoDeFundo[]
+  /** O envio da imagem falhou: esta conexão a recebe de novo, do começo. */
+  esquecerFundoDe(clientId: string): void
   /**
    * O MUNDO QUE MUDA (ideia 8, volta 2; `sessao/recadosDoMundoNaSessao.ts`): o recado de cada jogadora que viu ou ouviu
    * a mudança, com o id para o Desfazer. Chamar antes de difundir o mundo novo (a luz de antes é a da última vista).
@@ -802,6 +825,13 @@ export interface HostSession {
    */
   hidePlan(playerId: string, source?: HostMapSource): void
   /**
+   * REINICIAR A NÉVOA (22/12/2026, item 25; `sessao/nevoaDoGrupoNaSessao.ts`) de um jogador ou de todos, da cena ou da
+   * campanha. A visão atual volta a marcar no próximo broadcast. Difundir é de quem chama.
+   */
+  reiniciarNevoa(alvo: AlvoDaNevoa, escopo: EscopoDaNevoa, source: HostMapSource): ResultadoDoReinicio
+  /** O mestre ligou "quem faltou recebe": o que estava separado sai no próximo broadcast. */
+  entregarNevoaDoGrupo(): void
+  /**
    * O envio para esta conexão falhou (fila cheia, socket caindo): ela não tem
    * a tela que o host acha que tem. O próximo broadcast manda a inteira.
    */
@@ -887,6 +917,8 @@ export interface HostSession {
    * Só do mestre. `held` como em `savedSeats`.
    */
   savedExploration(held?: HeldTokens): SavedSeatExploration[]
+  /** NÉVOA DO GRUPO a gravar junto (`SavedExploration.grupo`): o que o grupo já abriu, por cena. `undefined` = nada. */
+  savedGroupFog(): SavedGroupFog | undefined
   /**
    * MINHAS NOTAS a gravar, por nome: as de quem está na sala e as guardadas de
    * quem ainda não voltou (ou saiu da lista). Só do mestre, só para o disco.

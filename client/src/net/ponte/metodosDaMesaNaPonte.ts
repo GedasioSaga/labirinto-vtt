@@ -25,7 +25,7 @@ export interface ContextoDaMesa {
   showOpenTrade: (offerId: string, line: string) => void
 }
 
-export function criarMetodosDaMesaNaPonte(ctx: ContextoDaMesa): Pick<HostBridge, 'alvosDaEntregaDoNpc' | 'entregarDoNpc' | 'avisarEntregaDaFicha' | 'proposeTrade' | 'rollDice' | 'masterChatSend' | 'masterChatDelete' | 'noise' | 'secretCheck' | 'closeSecretCheck'> {
+export function criarMetodosDaMesaNaPonte(ctx: ContextoDaMesa): Pick<HostBridge, 'alvosDaEntregaDoNpc' | 'entregarDoNpc' | 'avisarEntregaDaFicha' | 'proposeTrade' | 'rollDice' | 'masterChatSend' | 'masterSussurro' | 'puxarTela' | 'masterChatDelete' | 'noise' | 'secretCheck' | 'closeSecretCheck'> {
   const {
     deps,
     lerSessao,
@@ -98,15 +98,38 @@ export function criarMetodosDaMesaNaPonte(ctx: ContextoDaMesa): Pick<HostBridge,
       return result.diceRoll ?? null
     },
 
-    masterChatSend(text) {
+    masterChatSend(text, opcoes) {
       const session = lerSessao()
       if (session === null) return false
-      const result = session.masterChatSend(text)
+      // "Na cena" é a cena aberta no editor: a sessão só conhece o mundo que se passa a ela.
+      const result = session.masterChatSend(
+        text,
+        opcoes === undefined ? undefined : { ...(opcoes.npc === undefined ? {} : { npc: opcoes.npc }), ...(opcoes.onde === 'cena' ? { cena: world() } : {}) },
+      )
       if (!result.sent) return false
       void dispatch(result)
       persistChatLine(result)
       notifyMasterChat()
       return true
+    },
+
+    masterSussurro(playerId, text) {
+      const session = lerSessao()
+      if (session === null) return false
+      const result = session.masterSussurro(playerId, text)
+      if (!result.sent) return false
+      void dispatch(result)
+      // Só a tela do mestre relê: o sussurro nunca vai ao disco.
+      notifyMasterChat()
+      return true
+    },
+
+    puxarTela(x, y, casas) {
+      const session = lerSessao()
+      if (session === null) return null
+      const { puxados, emOutraCena, ...result } = session.puxarTela({ x, y, ...(casas === undefined ? {} : { casas }) }, world())
+      void dispatch(result)
+      return { puxados: puxados.length, emOutraCena }
     },
 
     masterChatDelete(sceneKey, id) {

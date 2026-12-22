@@ -21,6 +21,7 @@ import type { Figurante } from '../lib/vida/tipos'
 import type { ConeDaFicha } from '../lib/vida/cones'
 import type { AvisosDaCena } from '../lib/vida/tiro'
 import type { MarcaDeRastro } from '../types/mapa/rastros'
+import { luzParaComparar } from '../regras/luz/passagem'
 
 /**
  * Com o que o último recorte de um jogador foi feito. Igual no broadcast
@@ -203,6 +204,8 @@ export function extrasOf(msg: TelaSemRev): string {
   delete rest.caminhos
   delete rest.vida
   delete rest.rastros
+  // A PASSAGEM DA LUZ (22/12/2026): o andamento muda a cada pergunta e a página anda sozinha; comparar por ele reenviaria sempre.
+  if (rest.luz !== undefined) rest.luz = luzParaComparar(rest.luz)
   return JSON.stringify(rest)
 }
 

@@ -20,6 +20,9 @@ import type { AlavancaPlayerMessage } from '../protocoloDaAlavanca'
 import type { TiroPlayerMessage } from '../protocoloDoTiro'
 import type { JogoDeMesaPlayerMessage } from '../protocoloDoJogoDeMesa'
 import type { MedidaCompartilharMessage } from '../protocoloDaMedida'
+import type { TokenJeitoMessage } from '../protocoloDoJeito'
+import type { DiceRolarMessage } from '../protocoloDosDados'
+import type { SussurroEnviarMessage } from '../protocoloDoSussurro'
 import type { BatalhaAcaoPlayerMessage, BatalhaMiraMessage, BatalhaPlayerMessage } from '../protocoloDaBatalha'
 import type { BatalhaDBTPlayerMessage } from '../protocoloDaBatalhaDBT'
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos que o jogador usa; os nomes de antes ficam por apelido.
@@ -130,6 +133,10 @@ export interface PingMessage {
    * (`HOST_AWAY_STALE_AFTER_MS`) até um ping sem a marca chegar.
    */
   away?: true
+  /** O número deste ping, que o `pong` devolve: sem ele, dois pongs se confundem (22/12/2026, `protocoloDoPing.ts`). */
+  n?: number
+  /** A última ida e volta medida pela página, em ms. Só a tela do mestre a mostra. */
+  ms?: number
 }
 
 /**
@@ -762,6 +769,8 @@ export type PlayerMessage =
   | PinBarMessage
   | TokenEditMessage
   | TokenAuraMessage
+  // O JEITO DE ANDAR (item 22): a dona troca o da própria ficha, entre os que o mestre deixou (`protocoloDoJeito.ts`).
+  | TokenJeitoMessage
   | ItemAcenderMessage
   | ItemUsarMessage
   | PinTravelRequestMessage
@@ -786,6 +795,10 @@ export type PlayerMessage =
   | LetterSendMessage
   | ChatSendMessage
   | DiceRollMessage
+  // ROLAGEM COM FÓRMULA OU SÓ PARA O MESTRE (item 41, `protocoloDosDados.ts`).
+  | DiceRolarMessage
+  // SUSSURRO (item 34): a conversa de duas pontas (`protocoloDoSussurro.ts`).
+  | SussurroEnviarMessage
   | PinLeverMessage
   | DoorPeekMessage
   | PinReadMessage

@@ -5,7 +5,8 @@ import { type LetterRequest, type Outbound, type MasterChatState, type PlayerSta
 import { type HostWorld, sceneKey, type HostMapSource, allScenes, toWorld, type HostScene } from './mundoDaSessao'
 import { CHAT_MASTER_MENTION, CHAT_HISTORY_MAX, takeChatTurn, findMentions, cleanChatText, CHAT_TEXT_MAX_LENGTH, CHAT_MASTER_NAME, type ChatChannel } from '../../lib/chat'
 import { type PlayerRecord, type PendingLetter } from './registrosDaSessao'
-import type { HostSession } from '../contratoDaSessao'
+import type { HostSession, OpcoesDaFalaNaSessao } from '../contratoDaSessao'
+import type { MesaAoVivoNaSessao } from './mesaAoVivoNaSessao'
 
 // CORREIO E CHAT NA SESSÃO: a carta entre jogadores (que espera o mestre entregar
 // ou interceptar), o chat da cena e o geral, e o chat do mestre. Saiu de
@@ -33,10 +34,13 @@ export interface ContextoDoCorreioEChat {
   markUnseenLetter: (playerId: string, noteId: string) => void
   rememberNote: (playerId: string, note: NoteEntry) => void
   reply: (clientId: string, msg: HostMessage) => HostResult
+  /** SUSSURRO (`mesaAoVivoNaSessao.ts`): a história segue o caminho do Global, e a lista do mestre vai com o chat dele. */
+  historiaDoSussurro: MesaAoVivoNaSessao['historiaDoSussurro']
+  sussurrosDoMestre: MesaAoVivoNaSessao['sussurrosDoMestre']
 }
 
 export function criarCorreioEChatNaSessao(ctx: ContextoDoCorreioEChat) {
-  const { now, randomId, players, byClient, notebooks, pendingLetters, lastLetterAt, copyChatEntry, globalChat, sceneChats, chatRestoredIds, chatPace, chatSceneSent, chatGlobalSent, statusOf, sceneFor, noteMessage, notebookMessage, markUnseenLetter, rememberNote, reply } = ctx
+  const { now, randomId, players, byClient, notebooks, pendingLetters, lastLetterAt, copyChatEntry, globalChat, sceneChats, chatRestoredIds, chatPace, chatSceneSent, chatGlobalSent, statusOf, sceneFor, noteMessage, notebookMessage, markUnseenLetter, rememberNote, reply, historiaDoSussurro, sussurrosDoMestre } = ctx
 
   /**
    * CORREIO — a quem posso escrever: todo mundo na sala menos ele, só pelo
@@ -141,13 +145,15 @@ export function criarCorreioEChatNaSessao(ctx: ContextoDoCorreioEChat) {
    * sem ficha não tem chat, e o global não chega a ele.
    */
   const chatGlobalUpdate = (clientId: string, playerId: string): Outbound[] => {
+    // SUSSURRO: a história dele vai junto, e antes do retorno: ela tem a própria marca de "já mandei".
+    const doSussurro = historiaDoSussurro(clientId, playerId)
     const seated = statusOf(playerId) === 'playing'
-    if (seated === chatGlobalSent.has(clientId)) return []
+    if (seated === chatGlobalSent.has(clientId)) return doSussurro
     if (seated) chatGlobalSent.add(clientId)
     else chatGlobalSent.delete(clientId)
     // A lista guardada nunca esvazia: 0 linhas = ele nunca viu nenhuma.
-    if (globalChat.length === 0) return []
-    return [{ clientId, msg: { type: 'chat.history', channel: 'global', messages: seated ? globalChat.map((entry) => chatEntryFor(entry, playerId)) : [] } }]
+    if (globalChat.length === 0) return doSussurro
+    return [...doSussurro, { clientId, msg: { type: 'chat.history', channel: 'global', messages: seated ? globalChat.map((entry) => chatEntryFor(entry, playerId)) : [] } }]
   }
 
   const syncChatGlobal = (): Outbound[] =>
@@ -199,8 +205,11 @@ export function criarCorreioEChatNaSessao(ctx: ContextoDoCorreioEChat) {
    * com `fromMaster`. O texto passa pela mesma limpeza e pelo mesmo teto do
    * jogador; as menções são achadas aqui, entre quem joga. Sem ritmo: quem
    * escreve é a pessoa no próprio app, não uma conexão da rede.
+   * `opcoes` (22/12/2026, item 37): a fala como NPC ou só na cena. NEUTRO até a frente H1 encher: a fala com opção não
+   * sai, porque mandá-la ao Global mostraria a todos o que era de uma cena só.
    */
-  function masterChatSend(raw: string): HostResult & { sent: boolean } {
+  function masterChatSend(raw: string, opcoes?: OpcoesDaFalaNaSessao): HostResult & { sent: boolean } {
+    if (opcoes?.npc !== undefined || opcoes?.cena !== undefined) return { outbound: [], sent: false }
     const text = cleanChatText(raw)
     if (text === '' || text.length > CHAT_TEXT_MAX_LENGTH) return { outbound: [], sent: false }
     const names = [...players.values()].filter((other) => statusOf(other.playerId) === 'playing').map((other) => other.name)
@@ -241,11 +250,13 @@ export function criarCorreioEChatNaSessao(ctx: ContextoDoCorreioEChat) {
   function masterChat(source: HostMapSource): MasterChatState {
     const scenes = allScenes(toWorld(source))
     const copy = (list: readonly ChatEntry[]): ChatEntry[] => list.map(copyChatEntry)
+    const sussurros = sussurrosDoMestre()
     return {
       global: copy(globalChat),
       scenes: [...sceneChats]
         .filter(([, list]) => list.length > 0)
         .map(([key, list]) => ({ key, name: scenes.find((scene) => sceneKey(scene) === key)?.name ?? null, messages: copy(list) })),
+      ...(sussurros.length > 0 ? { sussurros } : {}),
       ...(chatRestoredIds.size > 0 ? { restoredIds: chatRestoredIds } : {}),
     }
   }

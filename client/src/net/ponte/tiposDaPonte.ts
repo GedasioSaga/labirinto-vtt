@@ -36,6 +36,9 @@ import type { PlayerScreen } from '../playerScreens'
 import type { SementeDoDono } from '../visaoDeTeste/semente'
 import type { PeriodoLido } from '../../lib/periodo'
 import type { DiceRequest } from '../../lib/dice'
+import type { OpcoesDaFalaDoMestre } from '../../lib/chat'
+import type { AlvoDaNevoa, EscopoDaNevoa, ResultadoDoReinicio } from '../../regras/nevoaDoGrupo'
+import type { ContextoDaCampanha } from './campanhaNaPonte'
 import type { AppliedObjetoAberto } from '../objetoNoHost'
 import type { AppliedPuzzle, PuzzleAoVivo } from '../puzzleNoHost'
 import type { AppliedDocumento } from '../documentoNoHost'
@@ -125,6 +128,8 @@ export interface HostBridgeDeps {
   getEstadosDoMundo?: HostSessionOptions['getEstadosDoMundo']
   /** Os cronômetros que a ponte manda aos jogadores; ausente = os da mesa (a store). A Visão de jogador põe os do teste por cima. */
   getCronometros?: () => readonly Cronometro[]
+  /** MESA DE CARTAS (22/12/2026): o gesto da jogadora, aplicado no app (`campanhaNaPonte.ts`). Ausente = esta mesa não joga cartas. */
+  pedirCartas?: ContextoDaCampanha['pedirCartas']
   /**
    * "Destrancar e abrir" do pedido da porta trancada: tirar o cadeado e abrir
    * a porta `wallId` (na cena de fundo `sceneId`, quando vier). Sem este
@@ -296,6 +301,8 @@ export interface HostBridgeDeps {
   onPlayerLaser?: (laser: HostPlayerLaser) => void
   /** COMPARTILHAR COM O MESTRE (B6): a medida de um jogador (ou o apagar dela), só para a tela do mestre. */
   onMedidaDoJogador?: (medida: HostMedidaDoJogador) => void
+  /** CONEXÃO (22/12/2026, item 35): a última ida e volta deste jogador, em ms; `null` = caiu. Só para a tela do mestre. */
+  onConexaoDoJogador?: (playerId: string, ms: number | null) => void
   /** MODO BATALHA: a cena (`tableSceneKey`) está em batalha na sessão do mestre (`stores/batalhaStore.ts`). */
   getBatalha?: (sceneKey: string) => boolean
   /** MODO BATALHA: o host aceitou `blocos` para a ficha na cena, andando `casas`; o caminho andado soma. */
@@ -323,8 +330,14 @@ export interface HostBridgeDeps {
   onEsbarrouNaParede?: HostSessionOptions['onEsbarrouNaParede']
   /** DIA/TARDE/NOITE: o período da sessão no mestre. O jogador só recebe o da cena dele (`luzParaJogador`). */
   getPeriodo?: () => PeriodoLido | null
+  /** A troca de período em curso na cena (`HostSessionOptions.getPassagem`). */
+  getPassagem?: HostSessionOptions['getPassagem']
+  /** O sol do calendário da aventura (`HostSessionOptions.getHoraDoSol`). */
+  getHoraDoSol?: HostSessionOptions['getHoraDoSol']
   /** O CORPO NA TELA: os efeitos ligados na aventura (`HostSessionOptions.getCorpoNaTela`). */
   getCorpoNaTela?: HostSessionOptions['getCorpoNaTela']
+  /** NÉVOA DO GRUPO: o que a aventura deixa a quem faltou (`HostSessionOptions.getNevoaDoGrupo`). */
+  getNevoaDoGrupo?: HostSessionOptions['getNevoaDoGrupo']
   /** TELA DA MESA: quantas telas estão conectadas mudou (entrou, caiu, sala fechou). */
   onTableScreensChange?: (screens: number) => void
   /** Chamado NOVO de um jogador: o bipe. A linha na caixa "Chamados" a ponte já põe. */
@@ -522,6 +535,10 @@ export interface HostBridge extends RedeDosSons {
    * snapshot sai na hora com a névoa do que a ficha vê agora.
    */
   forgetPlayerMemory(playerId: string): void
+  /** REINICIAR A NÉVOA (22/12/2026, item 25) de um ou de todos, da cena aberta ou da campanha. `null` com a sala fechada. */
+  reiniciarNevoa(alvo: AlvoDaNevoa, escopo: EscopoDaNevoa): ResultadoDoReinicio | null
+  /** O mestre ligou "quem faltou recebe": o que o grupo abriu sai agora a quem estava esperando. */
+  entregarNevoaDoGrupo(): void
   /**
    * VISÃO DE JOGADOR: a memória do dono da ficha `tokenId` como a mesa a
    * gravaria agora (assento, raio, fator e o explorado do térreo de cada cena),
@@ -838,9 +855,13 @@ export interface HostBridge extends RedeDosSons {
   /**
    * CHAT: o mestre fala no Global; a mesa inteira (quem tem ficha) recebe e a
    * tela dele relê por `onMasterChatChange`. `false` com a sala fechada ou
-   * texto vazio/longo demais.
+   * texto vazio/longo demais. `opcoes`: a fala como NPC, ou só na cena aberta.
    */
-  masterChatSend(text: string): boolean
+  masterChatSend(text: string, opcoes?: OpcoesDaFalaDoMestre): boolean
+  /** SUSSURRO (22/12/2026, item 34): só este jogador recebe. `false` = não saiu. */
+  masterSussurro(playerId: string, text: string): boolean
+  /** PUXAR A TELA (22/12/2026, item 33) de quem joga na cena aberta até o ponto. `null` com a sala fechada. */
+  puxarTela(x: number, y: number, casas?: number): { puxados: number; emOutraCena: string[] } | null
   /**
    * CHAT: o mestre apaga a linha `id` do Global (`sceneKey` `null`) ou da
    * cena: some da tela de todos e do disco (`deleteChat`). `false` com a sala

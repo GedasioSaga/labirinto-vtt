@@ -18,7 +18,11 @@ import type { PecaDoAcervo } from '../../puzzles/tipos'
 import type { Documento } from '../../documentos/tipos'
 import type { PonteDaBatalha } from '../../lib/batalha/ponte'
 import type { PonteDaBatalhaDBT } from '../../lib/dbt/batalha/ponte'
-import type { SavedSeat, SavedSeatExploration, SavedSeatNotes } from '../../lib/savedTable'
+import type { SavedGroupFog, SavedSeat, SavedSeatExploration, SavedSeatNotes } from '../../lib/savedTable'
+import type { HoraDoSol } from '../../regras/calendario/tipos'
+import type { PassagemDoPeriodo } from '../../regras/luz/passagem'
+import type { NevoaDoGrupo } from '../../regras/nevoaDoGrupo'
+import type { MapData } from '../../types/map'
 
 export interface HostSessionOptions {
   code: string
@@ -105,11 +109,17 @@ export interface HostSessionOptions {
    * dele (`luzParaJogador`); à noite a visão dele cai (`raioNoPeriodo`).
    */
   getPeriodo?: () => PeriodoLido | null
+  /** A TROCA DE PERÍODO EM CURSO nesta cena (22/12/2026, item 12; `stores/passagemDaLuz.ts`). Ausente ou `null` = nenhuma. */
+  getPassagem?: (map: MapData) => PassagemDoPeriodo | null
+  /** O SOL DO CALENDÁRIO (22/12/2026, item 44): a hora e a estação da aventura. Só a hora SOLAR sai, e só em cena externa. */
+  getHoraDoSol?: () => HoraDoSol | null
   /**
    * O CORPO NA TELA (`regras/corpoNaTela.ts`): os 3 efeitos que o mestre ligou na aventura, lidos a cada recorte.
    * Vão no snapshot só ligados (`corpoParaOFio`); a página calcula o efeito com a ficha DELA. Ausente = nada sai.
    */
   getCorpoNaTela?: () => CorpoNaTela | null
+  /** A NÉVOA DO GRUPO (22/12/2026, item 25): o que o mestre deixa a quem faltou, lido a cada entrega. Ausente = nada. */
+  getNevoaDoGrupo?: () => NevoaDoGrupo | null
   /**
    * A AUTOMAÇÃO DOS ACIONÁVEIS (fatia e): os estados da aventura agora, para o "só se" e o "emperrada quando" do toque
    * do jogador (`regras/automacao.ts`, `planoDoToque`). Ausente = nenhum estado (mapa solto).
@@ -140,6 +150,8 @@ export interface HostSessionOptions {
    * recorte de sempre, cena a cena. Ausente = todos começam do zero.
    */
   restoreExploration?: readonly SavedSeatExploration[]
+  /** Retomar a mesa: a névoa que o grupo já tinha aberto (`SavedExploration.grupo`). Ausente = começa do zero. */
+  restoreNevoaDoGrupo?: SavedGroupFog
   /**
    * MINHAS NOTAS guardadas da mesa, por nome (`lib/savedTable.ts`). Quem entra
    * (sem resume) com o nome delas as recebe de volta, com ou sem assento: a nota

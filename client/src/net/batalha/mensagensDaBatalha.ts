@@ -263,7 +263,7 @@ export type BatalhaHostMessage = BatalhaEstadoMessage | BatalhaAliadosMessage | 
  * mouse fica só na tela dele.
  */
 export type BatalhaMiraMessage =
-  | { type: 'batalha.mira'; tokenId: string; acao: AcaoDaMira; direcao?: LadoDaMira; ponto?: Casa; centroId?: string }
+  | { type: 'batalha.mira'; tokenId: string; acao: AcaoDaMira; direcao?: LadoDaMira; ponto?: Casa; centroId?: string; poupadas?: Casa[] }
   | { type: 'batalha.mira'; off: true }
 
 /**
@@ -280,6 +280,8 @@ export interface MiraNaMesaNoFio {
   ponto?: Casa
   /** O centro da área numa ficha; só vai a quem vê essa ficha. */
   centroId?: string
+  /** Fila 8 (22/12/2026): as casas que quem mira poupou. Não diz quem está nelas. */
+  poupadas?: Casa[]
 }
 
 /** Host → cada tela que vê a ficha de quem mira. `off` = a mira fechou, a vez passou ou a ficha sumiu da tela dele. */

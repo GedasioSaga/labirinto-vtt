@@ -17,6 +17,9 @@ import { type PuzzlePlayerMessage } from '../protocoloDoPuzzle'
 import { type PersonagemCriarMessage, type PersonagemEditarMessage, type PersonagemImagemMessage, type PersonagemAjustarMessage } from '../protocoloDoPersonagem'
 import { type ObjetoPlayerMessage } from '../protocoloDoObjeto'
 import { type LivroPedirMessage } from '../protocoloDoLivro'
+import type { DiceRolarMessage } from '../protocoloDosDados'
+import type { TokenJeitoMessage } from '../protocoloDoJeito'
+import type { SussurroEnviarMessage } from '../protocoloDoSussurro'
 
 // ROTA NA SESSÃO: cada mensagem do jogador, já validada, vai ao seu tratador.
 // O routeMessage é um switch pelo msg.type; os tratadores vêm dos outros criar*NaSessao.
@@ -70,7 +73,7 @@ export interface ContextoDaRota {
   handleMyNotesSet: (clientId: string, msg: MyNotesSetMessage) => HostResult
   handleCallLower: (clientId: string) => HostResult
   handlePointAction: (clientId: string, msg: PointActionMessage, world: HostWorld) => HostResult
-  handleDiceRoll: (clientId: string, msg: DiceRollMessage) => HostResult
+  handleDiceRoll: (clientId: string, msg: DiceRollMessage | DiceRolarMessage) => HostResult
   handlePinLever: (clientId: string, msg: PinLeverMessage, world: HostWorld) => HostResult
   handleObjetoAcionar: (clientId: string, msg: { propId: string }, world: HostWorld) => HostResult
   handleSeatClaim: (clientId: string, msg: SeatClaimMessage, world: HostWorld) => HostResult
@@ -102,6 +105,8 @@ export interface ContextoDaRota {
   handleDocumento: (clientId: string, msg: DocumentoPlayerMessage, world: HostWorld) => HostResult
   handleTiro: (clientId: string, msg: TiroPlayerMessage, world: HostWorld) => HostResult
   handleJogoDeMesa: (clientId: string, msg: JogoDeMesaPlayerMessage, world: HostWorld) => HostResult
+  handleTokenJeito: (clientId: string, msg: TokenJeitoMessage, world: HostWorld) => HostResult
+  handleSussurro: (clientId: string, msg: SussurroEnviarMessage) => HostResult
 }
 
 export function criarRotaNaSessao(ctx: ContextoDaRota) {
@@ -117,7 +122,7 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
     handlePinAnswer, handleMarkPlace, handleTokenAction, handleWaitSet, handleWaitClear, handleAway, handleRouteShow,
     handleLetterPeers, handleLetterSend, handleTokenPiso, handleVehicleBoard, handleVehicleLeave, handleChatSend, handleDanca,
     handleFogo, handleBolha, handleAlavanca, handlePesca, handleObjeto, handlePuzzle, handleDocumento, handleTiro,
-    handleJogoDeMesa,
+    handleJogoDeMesa, handleTokenJeito, handleSussurro,
   } = ctx
 
   /** Cada mensagem já validada vai ao seu tratador. Quem chama roda protegido (`lib/fio/rotaProtegida.ts`): o erro vira aviso, sem rollback. */
@@ -130,7 +135,8 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
       case 'ping':
         // Só quem está na sala ouve o pong: a conexão dada como caída fica
         // sem resposta, e o cliente dela nota o silêncio e volta pelo resume.
-        return byClient.has(clientId) ? reply(clientId, { type: 'pong' }) : { outbound: [] }
+        // `n` (22/12/2026, item 35): o número do ping volta no pong, para ela medir a ida e volta. Página antiga não o manda.
+        return byClient.has(clientId) ? reply(clientId, msg.n === undefined ? { type: 'pong' } : { type: 'pong', n: msg.n }) : { outbound: [] }
       case 'view.resync':
         return handleResync(clientId, world)
       case 'view.rejected':
@@ -162,6 +168,8 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
         return handleTokenEdit(clientId, msg, world)
       case 'token.aura':
         return handleTokenAura(clientId, msg, world)
+      case 'token.jeito':
+        return handleTokenJeito(clientId, msg, world)
       case 'item.acender':
         return handleItemAcender(clientId, msg, world)
       case 'item.usar':
@@ -240,6 +248,7 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
       case 'point.action':
         return handlePointAction(clientId, msg, world)
       case 'dice.roll':
+      case 'dice.rolar':
         return handleDiceRoll(clientId, msg)
       case 'pin.lever':
         return handlePinLever(clientId, msg, world)
@@ -281,6 +290,8 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
         return handleVehicleLeave(clientId, msg, world)
       case 'chat.send':
         return handleChatSend(clientId, msg, world)
+      case 'sussurro.enviar':
+        return handleSussurro(clientId, msg)
       case 'danca.pronto':
       case 'danca.toques':
       case 'danca.fim':

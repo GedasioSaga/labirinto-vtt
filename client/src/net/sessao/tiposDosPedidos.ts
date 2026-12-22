@@ -1,5 +1,6 @@
 import { type MedidaCompartilhada } from '../../lib/batalha/ferramentasDoJogador'
 import type { MarcaNoLugar, PinPassage, RegionPoint } from '../../types/map'
+import type { JeitoDeAndar } from '../../types/mapa/movimento'
 import { type ChamadaAceita } from '../../lib/cabine'
 import { type ItemChange, type ItemParaDar } from '../../lib/items'
 import { type SeatHold } from '../../lib/gatherParty'
@@ -273,6 +274,8 @@ export interface AppliedTokenEdit {
   image?: string | null
   /** AURA DA FICHA: o jogador ligou (`true`) ou desligou a aura da própria ficha (`token.aura`). */
   auraLigada?: boolean
+  /** O JEITO DE ANDAR (22/12/2026): a dona trocou o da própria ficha (`token.jeito`), entre os que o mestre deixou. */
+  movimento?: { jeito: JeitoDeAndar; altura?: number }
   sceneId?: string
   /**
    * A FOTO SEGUE A FICHA (`retratoNoToken`): o retrato da ficha de personagem
@@ -805,10 +808,23 @@ export interface MasterChatScene {
   messages: ChatEntry[]
 }
 
+/** SUSSURRO (22/12/2026, item 34) como o mestre o lê: as duas pontas com o id delas; `null` = o próprio mestre. */
+export interface SussurroNoMestre {
+  id: string
+  at: number
+  dePlayerId: string | null
+  de: string
+  paraPlayerId: string | null
+  para: string
+  text: string
+}
+
 /** CHAT, leitura do mestre: o Global e as cenas com conversa, na ordem da primeira fala em cada uma. */
 export interface MasterChatState {
   global: ChatEntry[]
   scenes: MasterChatScene[]
+  /** Os sussurros da sala, do mais antigo ao mais novo. Ausente = nenhum. */
+  sussurros?: SussurroNoMestre[]
   /**
    * CHAT SALVO: os ids das linhas que vieram do disco ao abrir a sala. São
    * conversa de outra sessão, que o mestre já teve a chance de ler: não

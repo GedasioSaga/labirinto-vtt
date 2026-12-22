@@ -41,7 +41,8 @@ const NAIPES: readonly NaipeDeCarta[] = ['copas', 'ouros', 'espadas', 'paus']
 const ehId = (valor: unknown): valor is string => ehTextoAte(valor, 1, ID_MAX)
 const lista = (valor: unknown): readonly unknown[] => (Array.isArray(valor) ? valor : [])
 
-function lerFigura(valor: unknown): FiguraDaCarta | null {
+/** Também a figura que chega à página (`net/campanha/protocoloDaCampanha.ts`). */
+export function lerFigura(valor: unknown): FiguraDaCarta | null {
   if (!isRecord(valor)) return null
   switch (valor.tipo) {
     case 'naipe': {

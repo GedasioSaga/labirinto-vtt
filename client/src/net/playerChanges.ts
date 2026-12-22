@@ -7,6 +7,7 @@ import { openPinLock } from '../lib/pinLock'
 import { comNivelDaAgua } from '../lib/lever'
 import { adicionarMarca, apagarMarca } from '../lib/marcas'
 import { mapaComAuraLigada } from '../lib/auras'
+import { mapaComJeito } from '../regras/movimento/jeito'
 import { comFichaNoPiso } from '../lib/pisos'
 import { comEmpurraoRemoto, comMovimentoRemoto } from '../lib/movimentoRemoto'
 import { boardVehicle, leaveVehicle } from '../lib/vehicle'
@@ -55,7 +56,7 @@ function setDoorOpen(wallId: string, open: boolean): MapTransform {
  * `image` chega como referência embutida: ela vira a cópia que viaja, e o
  * caminho do disco do mestre (se havia um) deixa de valer para este token.
  */
-function editToken({ tokenId, name, image, auraLigada }: AppliedTokenEdit): MapTransform {
+function editToken({ tokenId, name, image, auraLigada, movimento }: AppliedTokenEdit): MapTransform {
   return (map) => {
     const token = map.tokens.find((t) => t.id === tokenId)
     if (token === undefined) return map
@@ -63,7 +64,8 @@ function editToken({ tokenId, name, image, auraLigada }: AppliedTokenEdit): MapT
     const sameImage = token.image === null && (token.imageData ?? null) === image
     const comFoto = image === undefined || sameImage ? renamed : mapFactory.setTokenImage(renamed, tokenId, null, image)
     // AURA DA FICHA: só o interruptor; num passo antigo do desfazer a ficha pode nem ter aura (`mapaComAuraLigada` devolve o mesmo mapa).
-    return auraLigada === undefined ? comFoto : mapaComAuraLigada(comFoto, tokenId, auraLigada)
+    const comAura = auraLigada === undefined ? comFoto : mapaComAuraLigada(comFoto, tokenId, auraLigada)
+    return movimento === undefined ? comAura : mapaComJeito(comAura, tokenId, movimento)
   }
 }
 

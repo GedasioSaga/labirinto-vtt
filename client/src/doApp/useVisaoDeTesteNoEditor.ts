@@ -5,6 +5,8 @@ import type { HostBridge } from '../net/hostBridge'
 import { abrirCanalDoNavegador } from '../net/visaoDeTeste/canal'
 import { criarJanelaDoSistema } from '../net/visaoDeTeste/janela'
 import { criarControladorDaVisao } from '../net/visaoDeTeste/visaoDeTeste'
+import { horaDoSolDaAventura } from '../regras/calendario/horaDaSessao'
+import { passagemDaCena } from '../stores/passagemDaLuz'
 import { hostWorldOf, periodoDaSessao, useAdventureStore } from '../stores/adventureStore'
 import { useBatalhaDBTStore } from '../stores/batalhaDBTStore'
 import { useBatalhaStore } from '../stores/batalhaStore'
@@ -39,6 +41,8 @@ export function useVisaoDeTesteNoEditor(hostBridgeRef: RefObject<HostBridge | nu
       getWorld: () => mundoComOsRastros(mundoComAGenteDaVida(mundoComAsCondicoesCriadas(hostWorldOf(useAdventureStore.getState(), useMapStore.getState().map, useRpgStore.getState().biblioteca)))),
       getBatalha: (sceneKey) => useBatalhaStore.getState().ligada(sceneKey) || useBatalhaDBTStore.getState().ligada(sceneKey),
       getPeriodo: () => periodoDaSessao(useAdventureStore.getState()),
+      getPassagem: passagemDaCena,
+      getHoraDoSol: () => horaDoSolDaAventura(useAdventureStore.getState().adventure),
       getCorpoNaTela: () => useAdventureStore.getState().adventure?.corpoNaTela ?? null,
       // A LISTA "AO ACIONAR" no teste lê os estados, os relógios e os sons da mesa de verdade; grava só na camada.
       automacao: {

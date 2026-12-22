@@ -1,3 +1,4 @@
+import type { TokenJeitoMessage } from '../protocoloDoJeito'
 import { type TokenPisoMessage, type VehicleRejection, type VehicleBoardMessage, type VehicleLeaveMessage, type TokenEditMessage, type TokenAuraMessage, type ItemAcenderMessage, type ItemUsarMessage, ITEM_USAR_MOTIVO_MAX, type HostMessage } from '../protocol'
 import { type HostWorld, type HostScene, allScenes, tableSceneKey, type RpgDoMundo } from './mundoDaSessao'
 import { type HostResult } from './resultadoDaSessao'
@@ -13,6 +14,7 @@ import { disembarkSpot } from '../../lib/gatherParty'
 import { type Personagem } from '../../lib/personagem'
 import { retratoNoToken } from '../../lib/mudarFicha'
 import { lerAura } from '../../lib/auras'
+import { aDonaPodeTrocarPara, mapaComJeito } from '../../regras/movimento/jeito'
 import { carriedItemsOf } from '../../lib/items'
 import { mesmoLadoNaBatalha, quemLutaPeloDono } from '../../lib/batalha/equipes'
 import { tokenPublicNameMode } from '../../lib/tokenPublicName'
@@ -287,6 +289,31 @@ export function criarFichaNaSessao(ctx: ContextoDaFicha) {
   }
 
   /**
+   * JEITO DE ANDAR (22/12/2026, item 30): a dona troca o da PRÓPRIA ficha, entre os que o mestre deixou
+   * (`MovimentoDaFicha.doDono`). A mesma autoridade e a mesma recusa do `token.aura`: em silêncio, com o recorte dela
+   * saindo de novo.
+   */
+  function handleTokenJeito(clientId: string, msg: TokenJeitoMessage, world: HostWorld): HostResult {
+    const playerId = byClient.get(clientId)
+    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
+    if (statusOf(playerId) !== 'playing') return { outbound: [] }
+    const refuse = (): HostResult => {
+      lastViews.delete(playerId)
+      return resendView(clientId, playerId, world)
+    }
+    if (!(ownership[playerId] ?? []).includes(msg.tokenId)) return refuse()
+    if (helperLoans.has(msg.tokenId) || loans.get(msg.tokenId)?.borrowerId === playerId) return refuse()
+    const scene = allScenes(world).find((s) => s.map.tokens.some((t) => t.id === msg.tokenId))
+    const token = scene?.map.tokens.find((t) => t.id === msg.tokenId)
+    if (scene === undefined || token === undefined || npcDoMestre(token, personagensDeJogador(world))) return refuse()
+    if (!aDonaPodeTrocarPara(token, msg.jeito)) return refuse()
+    const movimento = { jeito: msg.jeito, ...(msg.altura === undefined ? {} : { altura: msg.altura }) }
+    // Já está como ela pediu: nada a gravar, nada a mandar.
+    if (mapaComJeito(scene.map, msg.tokenId, movimento) === scene.map) return { outbound: [] }
+    return { outbound: [], applyTokenEdit: { tokenId: msg.tokenId, movimento, ...backgroundSceneId(scene, world) } }
+  }
+
+  /**
    * ITEM QUE ILUMINA: o jogador acende ou apaga um item da mochila da PRÓPRIA
    * ficha. Mesma autoridade do `token.aura` (só o dono; nunca a emprestada nem
    * o NPC do "Atribuir"); a vaga tem de estar na mochila do mapa do mestre e o
@@ -379,7 +406,7 @@ export function criarFichaNaSessao(ctx: ContextoDaFicha) {
   }
 
   return {
-    handleTokenEdit, handleTokenAura, handleItemAcender, handleItemUsar, handleTokenPiso, handleVehicleBoard,
+    handleTokenEdit, handleTokenAura, handleTokenJeito, handleItemAcender, handleItemUsar, handleTokenPiso, handleVehicleBoard,
     handleVehicleLeave,
   }
 }

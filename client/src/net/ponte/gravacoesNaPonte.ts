@@ -30,7 +30,9 @@ export function criarGravacoesNaPonte(ctx: ContextoDasGravacoes) {
     // que a mesa guardada ainda pode retomar.
     const held = heldTokenIds()
     if (session.savedSeats(held).length === 0) return
-    deps.saveExploration({ version: SAVED_EXPLORATION_VERSION, seats: session.savedExploration(held) })
+    // NÉVOA DO GRUPO: vai na mesma gravação; sem nada aberto pelo grupo, o campo nem sai.
+    const grupo = session.savedGroupFog()
+    deps.saveExploration({ version: SAVED_EXPLORATION_VERSION, seats: session.savedExploration(held), ...(grupo === undefined ? {} : { grupo }) })
   }
 
   /** Grava o explorado uma vez, `EXPLORATION_SAVE_DELAY_MS` depois da primeira mudança pendente. */

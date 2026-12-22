@@ -5,7 +5,7 @@ import { cleanItemName } from '../../lib/items'
 import { isCoinAmount, TRADE_FROM_MAX_LENGTH, TRADE_ITEMS_MAX } from '../../lib/troca'
 import { LASER_MAX_POINTS_PER_MESSAGE } from '../../lib/laser'
 import { type DestinationMark, MAX_DESTINATION_MARKS, SIGNAL_COLOR_PATTERN } from '../../lib/signals'
-import { type DiceRollEntry, MASTER_ROLLER_NAME, parseDiceRequest } from '../../lib/dice'
+import { type DiceRequest, type DiceRollEntry, MASTER_ROLLER_NAME, parseDiceRequest, termosDoPedido } from '../../lib/dice'
 import { isTokenAction, isTokenActionRejection, TOKEN_ACTION_REPLY_MAX_LENGTH, TOKEN_ACTION_TEXT_MAX_LENGTH } from '../../lib/tokenActions'
 import { ESPERA_ONDE_MAX_LENGTH, isFimDaEsperaMotivo, type MinhaEspera } from '../../lib/encontroMarcado'
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos que o jogador usa; os nomes de antes ficam por apelido.
@@ -162,23 +162,32 @@ export function parseDestinationsMessage(value: unknown): DestinationsMessage | 
   return { type: 'destinations', marks: parsed }
 }
 
+/** Uma face por dado, cada uma de 1 ao lado do SEU grupo, e o total que elas dão com o sinal dele; incoerente = `null`. */
+function lerFaces(results: unknown, total: unknown, request: DiceRequest): number[] | null {
+  if (!Array.isArray(results)) return null
+  const faces: number[] = []
+  let soma = request.modifier
+  for (const { count, sides, menos } of termosDoPedido(request)) {
+    for (let i = 0; i < count; i += 1) {
+      const face: unknown = results[faces.length]
+      if (typeof face !== 'number' || !Number.isInteger(face) || face < 1 || face > sides) return null
+      faces.push(face)
+      soma += menos === true ? -face : face
+    }
+  }
+  return results.length === faces.length && total === soma ? faces : null
+}
+
 function parseDiceRollEntry(value: unknown): DiceRollEntry | null {
   if (!isRecord(value)) return null
   const request = parseDiceRequest(value)
   if (request === null) return null
-  const { id, from, master, results, total, at } = value
+  const { id, from, master, at } = value
   if (!isBoundedString(id, 1, REQ_ID_MAX_LENGTH) || !isRoomName(from) || !isNoteTime(at)) return null
   if (master !== undefined && (master !== true || from !== MASTER_ROLLER_NAME)) return null
-  // Uma face por dado, cada uma de 1 a `sides`, e o total que elas dão: rolagem incoerente não vai à tela.
-  if (!Array.isArray(results) || results.length !== request.count) return null
-  const faces: number[] = []
-  for (const face of results) {
-    if (typeof face !== 'number' || !Number.isInteger(face) || face < 1 || face > request.sides) return null
-    faces.push(face)
-  }
-  if (typeof total !== 'number' || total !== faces.reduce((sum, face) => sum + face, request.modifier)) return null
-  const entry: DiceRollEntry = { id, from, ...request, results: faces, total, at }
-  return master === true ? { ...entry, master } : entry
+  const faces = lerFaces(value.results, value.total, request)
+  if (faces === null || !isFiniteNumber(value.total)) return null
+  return { id, from, ...request, results: faces, total: value.total, at, ...(master === true ? { master } : {}), ...(value.soMestre === true ? { soMestre: true } : {}) }
 }
 
 /**

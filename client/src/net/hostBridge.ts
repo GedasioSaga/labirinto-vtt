@@ -20,6 +20,8 @@ import { criarDesafiosNaPonte } from './ponte/desafiosNaPonte'
 import { criarSonsAoVivoNaPonte } from './ponte/sonsAoVivoNaPonte'
 import { criarCronometroNaPonte } from './ponte/cronometroNaPonte'
 import { criarSomPelaPortaNaPonte } from './ponte/somPelaPortaNaPonte'
+import { criarFundoNaPonte } from './ponte/fundoNaPonte'
+import { criarCampanhaNaPonte } from './ponte/campanhaNaPonte'
 import { criarCutsceneEmVideoNaPonte } from './ponte/cutsceneEmVideoNaPonte'
 import { criarGravacoesNaPonte } from './ponte/gravacoesNaPonte'
 import { criarItensETrocasNaPonte } from './ponte/itensETrocasNaPonte'
@@ -311,6 +313,18 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
   const { esquecerCronometros, avisarCronometros } = criarCronometroNaPonte({ lerSessao: () => session, world, now, dispatch, reportError, lerCronometros: deps.getCronometros })
   // SOM PELA PORTA: o som das salas a cada jogadora, depois de cada mudança no mapa (só liga o relógio com sala com som).
   const { esquecerSomPelaPorta } = criarSomPelaPortaNaPonte({ lerSessao: () => session, world, dispatch, reportError })
+  // IMAGEM DE FUNDO: as casas da imagem do mestre que cada jogadora já conhece.
+  const { esquecerFundo } = criarFundoNaPonte({ lerSessao: () => session, world, dispatch, reportError })
+  // CAMPANHA: a página mostrada, as cartas e a data. A ponte da Visão de jogador não se registra, como nos sons.
+  const { receberDaCampanha, esquecerCampanha } = criarCampanhaNaPonte({
+    lerSessao: () => session,
+    world,
+    now,
+    dispatch,
+    reportError,
+    registrar: deps.redeDosSons !== false,
+    pedirCartas: deps.pedirCartas,
+  })
 
   const { receberDoVideo, tirarDaExibicaoDeVideo, encerrarExibicaoDeVideo, reconciliarCutsceneDeVideo, redeDaCutsceneDestaPonte } = criarCutsceneEmVideoNaPonte({
     lerSessao: () => session,
@@ -574,6 +588,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     dispatch,
     receberFalhaDeSom,
     receberDoVideo,
+    receberDaCampanha,
     sendThenKick,
     broadcastNow,
     onWaitsChanged,
@@ -722,6 +737,8 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       limparSons()
       esquecerCronometros()
       esquecerSomPelaPorta()
+      esquecerFundo()
+      esquecerCampanha()
       cancelarLargadas()
       // Avisa antes de derrubar: sem `room.closed` o jogador veria queda de rede,
       // não "O mestre encerrou a sala".

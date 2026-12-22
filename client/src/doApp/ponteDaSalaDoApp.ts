@@ -31,6 +31,10 @@ import { useDiceStore } from '../stores/diceStore'
 import { useDonosDasFichasStore } from '../stores/donosDasFichasStore'
 import { useJogoDeMesaDoMestreStore } from '../stores/jogoDeMesaDoMestreStore'
 import { useMapStore } from '../stores/mapStore'
+import { horaDoSolDaAventura } from '../regras/calendario/horaDaSessao'
+import { pedirCartasNoApp } from '../stores/cartas/pedidoDaJogadora'
+import { useConexaoDosJogadoresStore } from '../stores/conexaoDosJogadoresStore'
+import { passagemDaCena } from '../stores/passagemDaLuz'
 import { useMedidasDosJogadoresStore } from '../stores/medidasDosJogadoresStore'
 import { portasDaMesaGuardada } from '../stores/mesaDaSalaNoApp'
 import { useMesaDoPino } from '../stores/mesaDoPino'
@@ -223,8 +227,13 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
       useToastStore.getState().push('info', invisivel ? `${nome} esbarrou na parede invisível` : `${nome} esbarrou numa parede que ainda estava na névoa`),
     // O período vai no snapshot recortado (`luzParaJogador`): só o da cena de cada jogador, nunca hora.
     getPeriodo: () => periodoDaSessao(useAdventureStore.getState()),
+    // A TROCA DE PERÍODO AOS POUCOS e o SOL DO CALENDÁRIO: só o andamento e a hora solar da cena externa saem daqui.
+    getPassagem: passagemDaCena,
+    getHoraDoSol: () => horaDoSolDaAventura(useAdventureStore.getState().adventure),
+    pedirCartas: pedirCartasNoApp,
     // O CORPO NA TELA: só a configuração viaja; o efeito sai da ficha de cada jogadora na página dela.
     getCorpoNaTela: () => useAdventureStore.getState().adventure?.corpoNaTela ?? null,
+    getNevoaDoGrupo: () => useAdventureStore.getState().adventure?.nevoaDoGrupo ?? null,
     onTableScreensChange: setTableScreens,
     // B1 — sinal do jogador: o canvas desenha pela store e o bipe avisa quem não está olhando.
     // G6 — sinal de cena de FUNDO não vira ping aqui (as coordenadas são de
@@ -239,6 +248,7 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
     // Laser do jogador: o canvas desenha pela store, só o da cena aberta.
     onPlayerLaser: (laser) => usePlayerLaserStore.getState().receive(laser),
     onMedidaDoJogador: (medida) => useMedidasDosJogadoresStore.getState().receive(medida),
+    onConexaoDoJogador: (playerId, ms) => useConexaoDosJogadoresStore.getState().definir(playerId, ms),
     // Chamar o mestre: a linha na caixa "Chamados" a ponte já põe; aqui só o bipe.
     onCall: () => playSignalSound(),
     // "Ir lá" do chamado: a cena de quem chamou (ou a aberta, no mapa solto) com a ficha no centro.

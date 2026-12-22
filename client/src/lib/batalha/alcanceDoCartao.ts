@@ -1,3 +1,4 @@
+import { lerAreaADedo } from '../../regras/areaADedo'
 import type { FormaDoAlcance } from './alcance/forma'
 import { pecasDoCartao } from './mecanica/leitura'
 import { CASAS_MAX, type MecanicaV1 } from './mecanica/modelo'
@@ -133,10 +134,19 @@ function explosaoGuardada(peca: Readonly<Record<string, unknown>>): { raio: numb
 /**
  * A forma guardada no campo `alcance` (do cartão ou da entrada do catálogo),
  * conferida; `null` = torta (fica no disco como veio, mas aqui não vale).
- * Os números: 1 a `CASAS_MAX`; o anel de 2 até o `ate`.
+ * Os números: 1 a `CASAS_MAX`; o anel de 2 até o `ate`. As casas a dedo
+ * (`aDedo`, 22/12/2026) vão por cima da forma que tem área; a máscara que não
+ * se lê sai sozinha.
  */
 export function formaDoAlcanceGuardada(peca: unknown): FormaDoAlcance | null {
   if (!ehRegistro(peca)) return null
+  const { aDedo: bruta, ...semMascara } = peca
+  const forma = formaPuraGuardada(semMascara)
+  const aDedo = lerAreaADedo(bruta)
+  return forma === null || aDedo === undefined || forma.tipo === 'si' || forma.tipo === 'alvo' ? forma : { ...forma, aDedo }
+}
+
+function formaPuraGuardada(peca: Readonly<Record<string, unknown>>): FormaDoAlcance | null {
   switch (peca.tipo) {
     case 'si':
       return soChaves(peca, ['tipo']) ? { tipo: 'si' } : null

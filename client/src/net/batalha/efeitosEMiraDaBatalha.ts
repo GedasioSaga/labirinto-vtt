@@ -25,8 +25,10 @@ import {
 } from '../../lib/batalha/combate'
 import { LADOS_DA_MIRA, type Casa, type LadoDaMira } from '../../lib/batalha/area'
 import { formaDoAlcanceGuardada } from '../../lib/batalha/alcanceDoCartao'
+import { CASAS_MAX } from '../../lib/batalha/mecanica/modelo'
 import type { AcaoDaMira } from '../../lib/batalha/golpe'
 import { ehNomeDeSelo } from '../../lib/batalha/selos'
+import { lerVisualNaTela } from '../../regras/visualDoGolpe'
 import { type EfeitoParaJogador } from '../../lib/batalha/vistaDoJogador'
 import { leitorTolerante } from '../../lib/fio/leitorTolerante'
 import { ehTextoAte as textoAte, isRecord } from '../../lib/fio/validar'
@@ -58,7 +60,9 @@ function lerEfeito(value: unknown): EfeitoParaJogador | 'desconhecido' | null {
       const alvos = lerLista(value.alvos, ALVOS_MAX, (item) => (textoAte(item, 1, ID_DA_BATALHA_MAX) ? item : null))
       if (!textoAte(golpeId, 1, ID_DA_BATALHA_MAX) || !textoAte(atacanteTokenId, 1, ID_DA_BATALHA_MAX) || !textoAte(nome, 0, NOME_DO_GOLPE_MAX)) return null
       if (alvos === null || alvos.length === 0 || typeof surpresa !== 'boolean' || typeof overload !== 'boolean') return null
-      return { seq, tipo: 'golpe', golpeId, atacanteTokenId, nome, alvos, surpresa, overload }
+      // Só aparência (22/12/2026, Fila 8): torto sai sozinho e o golpe chega.
+      const visual = opcionalNosEfeitos('visual', value.visual, (bruto) => lerVisualNaTela(bruto) ?? null)
+      return { seq, tipo: 'golpe', golpeId, atacanteTokenId, nome, alvos, surpresa, overload, ...(visual === undefined ? {} : { visual }) }
     }
     case 'reacao': {
       const { golpeId, tokenId, d20, modificador, total } = value
@@ -217,9 +221,21 @@ function lerAcaoDaMira(value: unknown): AcaoDaMira | null {
   }
 }
 
-/** Os campos opcionais da mira (lado, ponto, centro) no pedido do jogador: ausente fica ausente; torto derruba a mensagem inteira. */
-function lerOndeDaMira(value: Record<string, unknown>): { direcao?: LadoDaMira; ponto?: Casa; centroId?: string } | null {
-  const onde: { direcao?: LadoDaMira; ponto?: Casa; centroId?: string } = {}
+interface OndeDaMira {
+  direcao?: LadoDaMira
+  ponto?: Casa
+  centroId?: string
+  poupadas?: Casa[]
+}
+
+/** As casas poupadas da mira (Fila 8): de 1 a `CASAS_MAX`. */
+function lerPoupadasDaMira(value: unknown): Casa[] | null {
+  return cheia(lerLista(value, CASAS_MAX, lerCasaDaMira))
+}
+
+/** Os campos opcionais da mira (lado, ponto, centro, poupadas) no pedido do jogador: ausente fica ausente; torto derruba a mensagem inteira. */
+function lerOndeDaMira(value: Record<string, unknown>): OndeDaMira | null {
+  const onde: OndeDaMira = {}
   if (value.direcao !== undefined) {
     const direcao = lerDirecaoDaMira(value.direcao)
     if (direcao === null) return null
@@ -234,19 +250,26 @@ function lerOndeDaMira(value: Record<string, unknown>): { direcao?: LadoDaMira; 
     if (!textoAte(value.centroId, 1, ID_DA_BATALHA_MAX)) return null
     onde.centroId = value.centroId
   }
+  if (value.poupadas !== undefined) {
+    const poupadas = lerPoupadasDaMira(value.poupadas)
+    if (poupadas === null) return null
+    onde.poupadas = poupadas
+  }
   return onde
 }
 
 /** Os mesmos campos do mestre para a mesa: cada um torto sai sozinho com aviso, e a mira do colega aparece. */
-function lerOndeDaMiraNaMesa(value: Record<string, unknown>): { direcao?: LadoDaMira; ponto?: Casa; centroId?: string } {
+function lerOndeDaMiraNaMesa(value: Record<string, unknown>): OndeDaMira {
   const opcional = leitorTolerante('jogador:batalha.miraNaMesa')
-  const onde: { direcao?: LadoDaMira; ponto?: Casa; centroId?: string } = {}
+  const onde: OndeDaMira = {}
   const direcao = opcional('direcao', value.direcao, lerDirecaoDaMira)
   if (direcao !== undefined) onde.direcao = direcao
   const ponto = opcional('ponto', value.ponto, lerCasaDaMira)
   if (ponto !== undefined) onde.ponto = ponto
   const centroId = opcional('centroId', value.centroId, lerTexto(1, ID_DA_BATALHA_MAX))
   if (centroId !== undefined) onde.centroId = centroId
+  const poupadas = opcional('poupadas', value.poupadas, lerPoupadasDaMira)
+  if (poupadas !== undefined) onde.poupadas = poupadas
   return onde
 }
 

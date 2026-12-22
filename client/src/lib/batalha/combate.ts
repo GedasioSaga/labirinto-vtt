@@ -1,3 +1,4 @@
+import type { VisualNaTela } from '../../regras/visualDoGolpe'
 import type { SaidaDaCondicao, TipoDoGolpe } from '../condicoes/modelo'
 import type { AoAcertarDoGolpe } from './aoAcertarDoItem'
 import type { ValeEmDoGolpe } from './requisitos/modelo'
@@ -536,7 +537,8 @@ export interface ForaDaVezDoGolpe {
 }
 
 export type EfeitoDaBatalha =
-  | { seq: number; tipo: 'golpe'; golpeId: string; atacanteTokenId: string; nome: string; alvos: readonly string[]; surpresa: boolean; overload: boolean }
+  /** `visual` (22/12/2026, item 35): o que voa de quem ataca ao alvo, pronto para tocar. Ausente = o risco de sempre. */
+  | { seq: number; tipo: 'golpe'; golpeId: string; atacanteTokenId: string; nome: string; alvos: readonly string[]; surpresa: boolean; overload: boolean; visual?: VisualNaTela }
   | { seq: number; tipo: 'reacao'; golpeId: string | null; tokenId: string; d20: number; modificador: number; total: number }
   | { seq: number; tipo: 'dano'; tokenId: string; valor: number; saida: SaidaDaReacao | 'direto' }
   /** F3 (fatia J): o MESTRE desfez uma linha e o Judge ergue a carta. Sem token: vai a todos na cena. */

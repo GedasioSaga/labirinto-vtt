@@ -37,6 +37,10 @@ import type { CronometroHostMessage } from '../protocoloDoCronometro'
 import type { CanhaoHostMessage } from '../protocoloDoCanhao'
 import type { VistaDoPredioHostMessage } from '../protocoloDaVista'
 import type { SomPelaPortaHostMessage } from '../protocoloDoSomPelaPorta'
+import type { FundoHostMessage } from '../protocoloDoFundo'
+import type { TelaPuxarMessage } from '../protocoloDaPuxada'
+import type { SussurroHostMessage } from '../protocoloDoSussurro'
+import type { CampanhaHostMessage } from '../campanha/protocoloDaCampanha'
 
 /** MAPA POR ANDARES: um andar onde o jogador não está agora, como ele o lembra. */
 export interface FloorMemoryWire {
@@ -261,6 +265,14 @@ export type HostMessage =
   | SomPelaPortaHostMessage
   // A VISTA DO JOGADOR: retrato do prédio, lado de fora e olhar para baixo, já cortados por jogadora (`protocoloDaVista.ts`).
   | VistaDoPredioHostMessage
+  // A IMAGEM DE FUNDO: os pedaços do mapa importado que ela já conhece (`protocoloDoFundo.ts`).
+  | FundoHostMessage
+  // PUXAR A TELA: o ponto, e quantas casas mostrar (`protocoloDaPuxada.ts`).
+  | TelaPuxarMessage
+  // SUSSURRO: só às duas pontas (`protocoloDoSussurro.ts`).
+  | SussurroHostMessage
+  // A CAMPANHA: a página de PDF, as cartas e a data, já recortadas para ela (`campanha/protocoloDaCampanha.ts`).
+  | CampanhaHostMessage
   | { type: 'kicked' }
   | { type: 'room.closed' }
   // A mesma pessoa entrou por outra aba (ou aparelho) com o resume desta
@@ -272,4 +284,5 @@ export type HostMessage =
   | AccountHostMessage
   // Resposta ao `ping` de quem está na sala: só "estou aqui", sem nada dentro.
   // É o que deixa o jogador notar a conexão morta que nunca fecha.
-  | { type: 'pong' }
+  // `n` (22/12/2026): o número do ping que ele responde, para a página medir a ida e volta. Ausente = ping sem número.
+  | { type: 'pong'; n?: number }

@@ -17,6 +17,8 @@ import type { AppliedDoor, AppliedItems, AppliedMark, AppliedNivelDaAgua, Applie
 import type { AppliedObjetoAberto } from '../objetoNoHost'
 import { lerCutsceneCarregando, lerCutscenePronta, lerCutsceneVideoDoJogador, parsePlayerMessage, parseSomFalhou, type CutsceneVideoDoJogador, type SomFalhouMessage } from '../protocol'
 import type { AppliedPuzzle } from '../puzzleNoHost'
+import type { CampanhaNaPonte } from './campanhaNaPonte'
+import { avisarConexao } from './conexaoNaPonte'
 import { accountCredentialOf, entrouNaSala, parseClientId, type AccountCredential } from './leitoresDaPonte'
 import { KICK_ON_JOIN_ERROR, PLAYER_JOINED_TOAST_MS } from './limitesDaPonte'
 import { accountDeviceFailedText, doorKeyLine, secretCheckAnswerText } from './textosDaPonte'
@@ -60,6 +62,8 @@ export interface ContextoDasMensagens {
   dispatch: (result: HostResult) => Promise<void>
   receberFalhaDeSom: (clientId: string, falha: SomFalhouMessage) => void
   receberDoVideo: (clientId: string, msg: CutsceneVideoDoJogador) => void
+  /** A CAMPANHA (`campanhaNaPonte.ts`): `campanha.*` de quem entrou. */
+  receberDaCampanha: CampanhaNaPonte['receberDaCampanha']
   sendThenKick: (result: HostResult, clientId: string) => Promise<void>
   broadcastNow: (partes?: PartesDoBroadcast) => void
   onWaitsChanged: () => void
@@ -138,6 +142,7 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
     dispatch,
     receberFalhaDeSom,
     receberDoVideo,
+    receberDaCampanha,
     sendThenKick,
     broadcastNow,
     onWaitsChanged,
@@ -217,6 +222,11 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
       if (carregando !== null) largadasEmCurso.get(carregando.preparo)?.carregando(clientId)
       return
     }
+    // CAMPANHA (22/12/2026): as cartas e a página mostrada de quem ENTROU ficam fora da sessão; o freio de ritmo é de lá.
+    if (isRecord(crua) && typeof crua.type === 'string' && crua.type.startsWith('campanha.') && entrouNaSala(session, clientId)) {
+      receberDaCampanha(clientId, crua)
+      return
+    }
     // Só o ping diz em que plano está a aba; qualquer outra mensagem vem de quem está olhando.
     const parsed = parsePlayerMessage(event.payload.msg)
     if (parsed?.type === 'ping' && parsed.away === true) awayClients.add(clientId)
@@ -227,6 +237,7 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
       else gzipClients.delete(clientId)
     }
     const before = session.listPlayers()
+    if (parsed?.type === 'ping') avisarConexao(deps, before, clientId, parsed)
     // Tela da mesa conta como "já entrou": o lixo que ela mandasse depois não a derruba como join recusado.
     const wasTable = session.isTable(clientId)
     const wasJoined = wasTable || before.some((p) => p.clientId === clientId)

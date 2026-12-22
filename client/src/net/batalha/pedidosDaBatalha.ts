@@ -36,7 +36,7 @@ import {
 import { NUMERO_DA_FICHA_MAX } from '../../lib/ajusteDaFicha'
 import { COMO_MARCA } from '../../lib/batalha/marca'
 import { LADOS_DA_MIRA, type LadoDaMira } from '../../lib/batalha/area'
-import { SALTOS_MAX } from '../../lib/batalha/mecanica/modelo'
+import { CASAS_MAX, SALTOS_MAX } from '../../lib/batalha/mecanica/modelo'
 import { lerRespostas } from '../../lib/batalha/perguntaNaHora'
 import { PREFIXO_DA_AJUDA } from '../../lib/batalha/requisitos/modelo'
 import type { VezEsperada } from '../../lib/batalha/ponte'
@@ -150,6 +150,13 @@ function lerPonto(value: unknown): { col: number; row: number } | undefined | fa
   if (!isRecord(value) || Object.keys(value).length !== 2) return false
   const { col, row } = value
   return inteiroAte(col, -CASA_DO_PONTO_MAX, CASA_DO_PONTO_MAX) && inteiroAte(row, -CASA_DO_PONTO_MAX, CASA_DO_PONTO_MAX) ? { col, row } : false
+}
+
+/** Fila 8 (22/12/2026): as casas da área que quem usa poupou, de 1 a `CASAS_MAX`; ausente, ou `false` = torto. */
+function lerPoupadas(value: unknown): { col: number; row: number }[] | undefined | false {
+  if (value === undefined) return undefined
+  const casas = lerLista(value, CASAS_MAX, (item) => lerPonto(item) || null)
+  return casas === null || casas.length === 0 ? false : casas
 }
 
 /** Fase 6: a ficha no centro da área em volta de um alvo; ausente, ou `false` = torto. */
@@ -313,6 +320,9 @@ export function lerPedidoDeAcao(value: unknown): PedidoDeAcao | null {
       if (respostas !== undefined) pedido.respostas = respostas
       if (ponto !== undefined) pedido.ponto = ponto
       if (centroId !== undefined) pedido.centroId = centroId
+      const poupadas = lerPoupadas(value.poupadas)
+      if (poupadas === false) return null
+      if (poupadas !== undefined) pedido.poupadas = poupadas
       if (forcarDoPedido(value) === false) return null
       if (forcarDoPedido(value) === true) pedido.forcarRequisitos = true
       const ajudaDe = ajudaDoPedido(value)
@@ -357,7 +367,10 @@ export function lerPedidoDeAcao(value: unknown): PedidoDeAcao | null {
       const respostas = value.respostas === undefined ? undefined : lerRespostas(value.respostas)
       const forcar = forcarDoPedido(value)
       if (respostas === null || forcar === false) return null
+      const poupadas = lerPoupadas(value.poupadas)
+      if (poupadas === false) return null
       const pedido: PedidoDeAcao = { tipo: 'item', vagaId, alvos: alvosLidos, ...doAlcance }
+      if (poupadas !== undefined) pedido.poupadas = poupadas
       if (ponto !== undefined) pedido.ponto = ponto
       if (centroId !== undefined) pedido.centroId = centroId
       if (respostas !== undefined) pedido.respostas = respostas

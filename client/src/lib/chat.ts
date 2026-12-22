@@ -8,6 +8,12 @@
 /** Onde a mensagem é dita. O jogador nunca sabe qual cena é: só "a cena". */
 export type ChatChannel = 'cena' | 'global'
 
+/** A fala do mestre com opção (22/12/2026, item 37). `npc`: sai com esse nome. `onde: 'cena'`: só quem está na cena aberta a recebe. */
+export interface OpcoesDaFalaDoMestre {
+  npc?: string
+  onde?: 'global' | 'cena'
+}
+
 /** Na ordem em que a tela oferece. */
 export const CHAT_CHANNELS: readonly ChatChannel[] = ['cena', 'global']
 

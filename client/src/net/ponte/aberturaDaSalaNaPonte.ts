@@ -128,7 +128,8 @@ export function criarAberturaDaSalaNaPonte(ctx: ContextoDaAberturaDaSala) {
       const saved = options.resume === true ? (deps.loadTable?.() ?? null) : null
       const restoreSeats = saved?.seats ?? []
       // O explorado só vale com a mesa: sem assento, não há de quem ele seja.
-      const restoreExploration = saved === null ? [] : (deps.loadExploration?.()?.seats ?? [])
+      const exploradoGuardado = saved === null ? null : (deps.loadExploration?.() ?? null)
+      const restoreExploration = exploradoGuardado?.seats ?? []
       // MINHAS NOTAS: com ou sem "Retomar a mesa" — a nota é de quem a escreveu, e volta a quem entrar com o nome dele.
       const restoreMyNotes = deps.loadMyNotes?.()?.seats ?? []
       // A conversa guardada é lida junto com a abertura no Rust (nunca lança: falha vira aviso).
@@ -169,13 +170,17 @@ export function criarAberturaDaSalaNaPonte(ctx: ContextoDaAberturaDaSala) {
         motivoDoDarNaLuta: deps.motivoDoDarNaLuta,
         onEsbarrouNaParede: deps.onEsbarrouNaParede,
         getPeriodo: deps.getPeriodo,
+        getPassagem: deps.getPassagem,
+        getHoraDoSol: deps.getHoraDoSol,
         getCorpoNaTela: deps.getCorpoNaTela,
+        getNevoaDoGrupo: deps.getNevoaDoGrupo,
         getEstadosDoMundo: deps.getEstadosDoMundo,
         // A VISTA DO JOGADOR: o retrato montado aqui; a imagem do mestre que acaba de carregar pede outra difusão.
         comporRetrato: criarCompositorDoRetrato(() => scheduleBroadcast()),
         jogosDeMesa: deps.jogosDeMesa,
         restoreSeats,
         restoreExploration,
+        restoreNevoaDoGrupo: exploradoGuardado?.grupo,
         restoreMyNotes,
         restoreChat,
       }))

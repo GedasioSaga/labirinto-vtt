@@ -2,6 +2,7 @@
 
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos que o jogador usa; os nomes de antes ficam por apelido.
 import { isRecord } from '../../lib/fio/validar'
+import { ehIdDeVideo } from '../../lib/midia'
 
 /** Teto do id da transição de batalha e do texto dela, em caracteres. */
 export const BATALHA_TRANSICAO_MAX = 64
@@ -156,11 +157,7 @@ export type CutsceneVideoDoJogador = CutsceneVideoProgressoMessage | CutsceneVid
 
 /** Título do vídeo na mesa e na Galeria, em caracteres. */
 export const CUTSCENE_TITULO_MAX = 80
-const FORMA_DO_ID_DE_VIDEO = /^[0-9a-f]{64}\.(mp4|webm)$/
-
-export function ehIdDeVideo(value: unknown): value is string {
-  return typeof value === 'string' && FORMA_DO_ID_DE_VIDEO.test(value)
-}
+export { ehIdDeVideo }
 
 /** Valida o `preparar` que o jogador recebe (e que o mestre monta antes de mandar). */
 export function lerCutsceneVideoPreparar(value: unknown): CutsceneVideoPrepararMessage | null {

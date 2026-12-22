@@ -120,6 +120,8 @@ export function criarVigiaDasConexoesNaPonte(ctx: ContextoDaVigiaDasConexoes) {
     notifyPuzzlesIfChanged()
     forgetScreen(clientId)
     if (dropped !== undefined) scheduleDropAnnounce(dropped.playerId, dropped.name)
+    // CONEXÃO: o número de quem caiu some da tela do mestre.
+    if (dropped !== undefined) deps.onConexaoDoJogador?.(dropped.playerId, null)
     pruneTravelToasts()
     pruneCallToasts()
     pruneReturnToasts()

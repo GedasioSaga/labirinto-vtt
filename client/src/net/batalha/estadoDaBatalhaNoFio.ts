@@ -94,6 +94,7 @@ import { lerCatalogoDeCondicoes } from '../../lib/condicoesProprias'
 import { condicaoParaOJogador } from '../../lib/condicoes/paraOJogador'
 import { lerPilhas, lerSaidaDaCondicao, lerTipoDaCondicao } from '../../lib/condicoes/leitura'
 import { NIVEL_DO_ACUMULADOR_MAX, SUBIDAS_POR_RODADA_MAX } from '../../lib/batalha/requisitos/modelo'
+import { lerAreaADedo } from '../../regras/areaADedo'
 import { avisarCampoIgnorado, leitorTolerante, lerSoVerdadeiro, type LerOpcional } from '../../lib/fio/leitorTolerante'
 import { ehTextoAte as textoAte, isRecord } from '../../lib/fio/validar'
 import {
@@ -444,8 +445,15 @@ const CASAS_DO_ITEM_MAX = 200
 const NOME_DO_ITEM_MAX = 200
 const RESUMO_DO_ITEM_MAX = 200
 
-/** Fase 8: a forma da área do item (raio, frente ou linha), no teto das casas. */
+/** A forma e, por cima, as casas postas e tiradas a dedo (22/12/2026, Fila 8); a máscara torta sai sozinha. */
 function lerFormaDaArea(forma: Record<string, unknown>): FormaDaArea | null {
+  const base = lerFormaPura(forma)
+  const aDedo = lerAreaADedo(forma.aDedo)
+  return base === null || aDedo === undefined ? base : { ...base, aDedo }
+}
+
+/** Fase 8: a forma da área do item (raio, frente ou linha), no teto das casas. */
+function lerFormaPura(forma: Record<string, unknown>): FormaDaArea | null {
   if (forma.tipo === 'raio' && inteiroAte(forma.casas, 0, CASAS_DO_ITEM_MAX)) return { tipo: 'raio', casas: forma.casas }
   if (forma.tipo === 'frente' && inteiroAte(forma.lado, 1, CASAS_DO_ITEM_MAX)) return { tipo: 'frente', lado: forma.lado }
   if (forma.tipo === 'linha' && inteiroAte(forma.alcance, 1, CASAS_DO_ITEM_MAX)) return { tipo: 'linha', alcance: forma.alcance }

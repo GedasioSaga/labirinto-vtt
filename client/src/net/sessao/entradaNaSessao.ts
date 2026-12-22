@@ -34,6 +34,7 @@ import { type PecaDeColecao } from '../../lib/colecao'
 import { type SentView, type SnapshotMessage, type TelaMontada } from '../telaEnviadaNoHost'
 import { type RevPorConexao } from './revPorConexao'
 import { type LeituraDoPatch } from '../viewPatch'
+import type { NevoaDoGrupoNaSessao } from './nevoaDoGrupoNaSessao'
 
 // ENTRADA NA SESSÃO: o jogador chega à mesa. As fichas para escolher (assentos), o join com
 // nome ou com conta, o que ele recebe ao entrar, as anotações guardadas pelo nome, o esquecer
@@ -77,6 +78,7 @@ export interface ContextoDaEntrada {
   pendingLetters: Map<string, PendingLetter>
   chatSceneSent: Map<string, string | null>
   chatGlobalSent: Set<string>
+  sussurroSent: Set<string>
   sentDestinations: Map<string, string>
   pendingSeatClaims: Map<string, { requestId: string; tokenId: string }>
   lastSeatOptionsSent: Map<string, string>
@@ -138,6 +140,8 @@ export interface ContextoDaEntrada {
   forgetTradesOf: (playerId: string) => void
   forgetTravelsOf: (playerId: string) => void
   puzzleNaVolta: (clientId: string, playerId: string, world: HostWorld) => Outbound[]
+  /** NÉVOA DO GRUPO: quem entrou, e quando tinha saído. */
+  nevoaDoGrupo: Pick<NevoaDoGrupoNaSessao, 'entrou'>
   voltouComAMesa: (memory: PlayerMemory, mapId: string, world: HostWorld) => void
   plantaEmDia: (memory: PlayerMemory) => boolean
   guardarPlanta: (memory: PlayerMemory, plan: PlanMemory) => void
@@ -149,7 +153,7 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     options, now, randomId, porJogador, players, byClient, ownership, memories, currentScene, awayPlayers,
     personagensEnviados, criadasEnviadas, visionOverrides, notebooks, awayNotes, cluebooks, pinAudiences,
     tableClients, pausedSent, lastPartySent, pendingReturns, loans, pendingSeats, pendingExploration, myNotes,
-    lastMyNotesAt, parkedMyNotes, claimedSeats, helperLoans, pendingLetters, chatSceneSent, chatGlobalSent,
+    lastMyNotesAt, parkedMyNotes, claimedSeats, helperLoans, pendingLetters, chatSceneSent, chatGlobalSent, sussurroSent,
     sentDestinations, pendingSeatClaims, lastSeatOptionsSent, secretReveals, pinReceived, pinRead, cenarios,
     secretChecks, dancaNoHost, fogoNoHost, bolhaNoHost, alavancaNoHost, pescaNoHost, tiroNoHost, jogoDeMesaNoHost,
     batalhaNoHost, batalhaDBTNoHost, lostSecretCheckCard, sentViews, patchClients, revPorConexao, avancarOwnershipRev, avancarViewEpoch, waits,
@@ -157,7 +161,7 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     pausedUpdate, pendingNoteFor, dropPlanGrants, seedSentView, forgetSentView, waitStateOf, reply, awayMessage,
     waitingIfLostLast, withPendingSecretChecks, syncAlarms, uniqueName, handleTableJoin, personagensUpdate,
     criadasUpdate, conexaoNaBatalha, conexaoNaBatalhaDBT, chatSceneUpdate, chatGlobalUpdate, pruneDestinations,
-    destinationUpdateFor, forgetPointActionsOf, forgetTradesOf, forgetTravelsOf, puzzleNaVolta,
+    destinationUpdateFor, forgetPointActionsOf, forgetTradesOf, forgetTravelsOf, puzzleNaVolta, nevoaDoGrupo,
     voltouComAMesa, plantaEmDia, guardarPlanta, levarPlanta,
   } = ctx
 
@@ -464,6 +468,7 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     // cena dele (só o que mudou). Quem aguarda não recebe nenhum dos dois.
     chatSceneSent.delete(clientId)
     chatGlobalSent.delete(clientId)
+    sussurroSent.delete(clientId)
     outbound.push(...chatGlobalUpdate(clientId, playerId))
     outbound.push(...chatSceneUpdate(clientId, playerId, world))
     // FICHA DE PERSONAGEM: a conexão nova não tem nada; numa aventura, o sistema e os personagens dele saem inteiros.
@@ -573,12 +578,15 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
       pausedSent.delete(replaced)
       chatSceneSent.delete(replaced)
       chatGlobalSent.delete(replaced)
+      sussurroSent.delete(replaced)
       lastPartySent.delete(replaced)
       lastSeatOptionsSent.delete(replaced)
       // Conexão antiga não fica com estado de patch de uma sessão que não é mais dela.
       patchClients.delete(replaced)
       replacedOut.push({ clientId: replaced, msg: { type: 'session.replaced' } })
     }
+    // NÉVOA DO GRUPO: antes de apagar quando ele saiu, que é por onde se sabe o que perdeu. Troca de aparelho não é ausência.
+    if (replaced === null) nevoaDoGrupo.entrou(record.playerId, wantedName, record.disconnectedAt)
     record.clientId = clientId
     record.disconnectedAt = null
     record.name = uniqueName(wantedName, record.playerId)

@@ -144,6 +144,8 @@ export interface DepsDaVisao extends FontesDaSemente {
   getWorld: () => HostWorld
   getBatalha?: HostBridgeDeps['getBatalha']
   getPeriodo?: HostBridgeDeps['getPeriodo']
+  getPassagem?: HostBridgeDeps['getPassagem']
+  getHoraDoSol?: HostBridgeDeps['getHoraDoSol']
   getCorpoNaTela?: HostBridgeDeps['getCorpoNaTela']
   /** A LISTA "AO ACIONAR" no teste (`automacaoDeTeste.ts`): o que ela lê da mesa de verdade. Ausente = nada. */
   automacao?: FontesDaAutomacao
@@ -525,6 +527,8 @@ export function criarControladorDaVisao(deps: DepsDaVisao): ControladorDaVisao {
       getWorld: () => mundoDoTeste(s),
       getBatalha: deps.getBatalha,
       getPeriodo: deps.getPeriodo,
+      getPassagem: deps.getPassagem,
+      getHoraDoSol: deps.getHoraDoSol,
       getCorpoNaTela: deps.getCorpoNaTela,
       // Tudo o que o jogador de teste muda vai para a camada da sessão, nada para as stores.
       ...criarEscritoresDeTeste(s.camada, deps.getWorld),

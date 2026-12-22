@@ -123,9 +123,14 @@ export function idDaRefDeAudio(ref: unknown): string | null {
 /** `<64 hex minúsculos>.<mp4|webm>`: o vídeo como peça do mapa (22/12/2026, item 29, `lib/videoDoObjeto.ts`). */
 const FORMA_DO_ID_DE_VIDEO = /^[0-9a-f]{64}\.(mp4|webm)$/
 
+/** O id de um vídeo, sem o prefixo: o que a cutscene manda (`net/protocolo/cutsceneEBatalha.ts` reexporta). */
+export function ehIdDeVideo(value: unknown): value is string {
+  return typeof value === 'string' && FORMA_DO_ID_DE_VIDEO.test(value)
+}
+
 /** `midia:<id>` com id de vídeo na forma exata. */
 export function ehRefDeVideo(value: unknown): value is string {
-  return typeof value === 'string' && value.startsWith(PREFIXO_DA_REF) && FORMA_DO_ID_DE_VIDEO.test(value.slice(PREFIXO_DA_REF.length))
+  return typeof value === 'string' && value.startsWith(PREFIXO_DA_REF) && ehIdDeVideo(value.slice(PREFIXO_DA_REF.length))
 }
 
 /** O tipo do áudio pela ASSINATURA dos bytes — a regra do Rust (`tipo_dos_bytes`), mais estrita no m4a (só marca de áudio). */

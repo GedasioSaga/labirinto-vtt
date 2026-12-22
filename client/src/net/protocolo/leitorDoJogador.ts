@@ -25,6 +25,10 @@ import { parseAlavancaPlayerMessage } from '../protocoloDaAlavanca'
 import { parseTiroPlayerMessage } from '../protocoloDoTiro'
 import { parseJogoDeMesaPlayerMessage } from '../protocoloDoJogoDeMesa'
 import { parseMedidaCompartilhar } from '../protocoloDaMedida'
+import { parsePing } from '../protocoloDoPing'
+import { parseTokenJeito } from '../protocoloDoJeito'
+import { parseDiceRolar } from '../protocoloDosDados'
+import { parseSussurroEnviar } from '../protocoloDoSussurro'
 import { parseBatalhaAgir, parseBatalhaAjuda, parseBatalhaAjustar, parseBatalhaArmas, parseBatalhaCompanions, parseBatalhaContador, parseBatalhaDano, parseBatalhaDesfazer, parseBatalhaEvoluir, parseBatalhaInvocar, parseBatalhaMarcar, parseBatalhaMira, parseBatalhaPassar, parseBatalhaPassiva, parseBatalhaReagir, parseBatalhaRecarregar, parseBatalhaZerarCarga } from '../protocoloDaBatalha'
 import { parseBatalhaDBTPlayerMessage } from '../protocoloDaBatalhaDBT'
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos que o jogador usa; os nomes de antes ficam por apelido.
@@ -323,7 +327,7 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
     case 'token.move':
       return parseTokenMove(value)
     case 'ping':
-      return value.away === true ? { type: 'ping', away: true } : { type: 'ping' }
+      return parsePing(value)
     case 'view.resync':
       return { type: 'view.resync' }
     case 'view.rejected': {
@@ -353,6 +357,8 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
       return parseTokenEdit(value)
     case 'token.aura':
       return isBoundedString(value.tokenId, 1, REQ_ID_MAX_LENGTH) && typeof value.ligada === 'boolean' ? { type: 'token.aura', tokenId: value.tokenId, ligada: value.ligada } : null
+    case 'token.jeito':
+      return parseTokenJeito(value)
     case 'personagem.criar':
       return parsePersonagemCriar(value)
     case 'personagem.editar':
@@ -528,6 +534,10 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
       const request = parseDiceRequest(value)
       return request === null ? null : { type: 'dice.roll', ...request }
     }
+    case 'dice.rolar':
+      return parseDiceRolar(value)
+    case 'sussurro.enviar':
+      return parseSussurroEnviar(value)
     case 'pin.lever':
       return isBoundedString(value.pinId, 1, REQ_ID_MAX_LENGTH) ? { type: 'pin.lever', pinId: value.pinId } : null
     case 'seat.claim':

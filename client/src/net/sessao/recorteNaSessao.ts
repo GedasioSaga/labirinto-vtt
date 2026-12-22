@@ -2,7 +2,7 @@ import type { CenariosNaSessao } from '../cenariosNaSessao'
 import { type CompanionMarks, type OwnTokenElsewhere, memoryVetoRings, playerEyeTokens, type PlayerMapView, filterMapForPlayer, comCabineParaJogador, marcarTrancasParaJogador, waitingTokensForPlayer, sceneNameForPlayer, type TrancasDaCena } from '../../lib/fogFilter'
 import { signalColor } from '../../lib/signals'
 import { type MapData, type DoorState, type Pin, type TokenContract, type Token } from '../../types/map'
-import { type HostWorld, allScenes, travelLookup, tableSceneKey, type HostScene, sceneKey } from './mundoDaSessao'
+import { type HostWorld, allScenes, travelLookup, tableSceneKey, type HostScene, sceneKey, type RpgDoMundo } from './mundoDaSessao'
 import { type BarrasParaJogador, barrasParaJogador } from '../../lib/vidaDaFicha'
 import { type FormasVisiveis, formasVisiveisDoMapa } from '../../lib/mudarFicha'
 import { type PastilhasDasFichas, pastilhasDasFichasDoMapa } from '../../lib/condicoes/pastilhas'
@@ -29,6 +29,11 @@ import { type PapeisDosDocumentos } from '../../documentos/recorte'
 import { type VidaNoFio } from '../protocoloDaVida'
 import type { RastrosNoFio } from '../../regras/rastrosNoFio'
 import { corpoParaOFio } from '../../regras/corpoNaTela'
+import { ceuDaCena } from '../../regras/calendario/horaSolar'
+import type { HoraDoSol } from '../../regras/calendario/tipos'
+import { efeitosDasFichasDoMapa, mapaComOsEfeitos } from '../../lib/condicoes/efeitosNaFicha'
+import { comSegundaBarra } from '../../lib/segundaBarra'
+import type { NevoaDoGrupoNaSessao } from './nevoaDoGrupoNaSessao'
 
 // RECORTE NA SESSÃO: a vista que vai a cada jogador. O snapshot (com as camadas do mapa:
 // barras, formas, pastilhas, auras), a chave da tela, o patch contra a última tela mandada
@@ -66,9 +71,13 @@ export interface ContextoDoRecorte {
   emBatalha: (scene: HostScene) => boolean
   trancasDe: (map: MapData) => TrancasDaCena
   sessionPeriod: () => PeriodoLido | null
+  horaDoSol: () => HoraDoSol | null
+  nevoaDoGrupo: Pick<NevoaDoGrupoNaSessao, 'entregarNoRecorte'>
   tokenRadiusIn: (playerId: string, map: MapData) => ((tokenId: string) => number)
   /** O `cegosDoMundo = ...` do closure: é `let`. */
   definirCegosDoMundo: (valor: ReadonlySet<string>) => void
+  /** O `rpgDoMundo = ...` do closure: é `let`. */
+  definirRpgDoMundo: (valor: RpgDoMundo | undefined) => void
   pisoOf: (playerId: string, map: MapData) => number
   floorMapOf: (playerId: string, map: MapData) => MapData
   existingMemory: (playerId: string, map: MapData, piso?: number) => PlayerMemory | undefined
@@ -104,7 +113,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     options, now, players, ownership, lerMemorySeq, definirMemorySeq, papeisDaSessao, peeks, enteredRooms,
     bitsAtLastCut, seenPins, pinAudiences, secretReveals, pinReceived, cenarios, fichasDaTela, telaDoJogador,
     sentViews, patchClients, patchMinSnapshotLength, lerOwnershipRev, revPorConexao, factorFor, radiusFor,
-    loansFor, emBatalha, trancasDe, sessionPeriod, tokenRadiusIn, definirCegosDoMundo, pisoOf,
+    loansFor, emBatalha, trancasDe, sessionPeriod, horaDoSol, nevoaDoGrupo, tokenRadiusIn, definirCegosDoMundo, definirRpgDoMundo, pisoOf,
     floorMapOf, existingMemory, rememberedPlaces, memoryFor, esquecerForaDoChao, esquecerSalasQueAbriram,
     inheritFromTokens, recordTokenMemories, sceneFor, elsewhereFor, viewInputsFor, ocupadasKey, roomTextCardsFor,
     floorsFor, planRevealedFor, isOtherPlayersToken, waitingTokenIds, settleWait, meusPersonagensDe,
@@ -125,7 +134,12 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
   const barrasDoMapa = (map: MapData, world: HostWorld, playerId?: string): BarrasParaJogador | undefined =>
     world.rpg === undefined
       ? undefined
-      : barrasParaJogador(map.tokens, world.rpg.personagens, world.rpg.sistema, playerId === undefined ? undefined : (personagensDaEquipe(playerId, world) ?? undefined))
+      : comSegundaBarra(
+          barrasParaJogador(map.tokens, world.rpg.personagens, world.rpg.sistema, playerId === undefined ? undefined : (personagensDaEquipe(playerId, world) ?? undefined)),
+          map,
+          world.rpg.personagens,
+          world.rpg.sistema,
+        )
 
   /**
    * MUDAR FICHA: por token deste mapa, a imagem da forma que ele mostra fora da
@@ -204,7 +218,10 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     const scene = allScenes(world).find((s) => s.map.id === map.id) ?? { sceneId: null, name: map.name, map }
     // CEGUEIRA: quem é cego vem da ficha DESTE mundo, antes de qualquer recorte (`tokenRadiusIn`).
     definirCegosDoMundo(personagensCegos(world.rpg?.personagens ?? []))
+    definirRpgDoMundo(world.rpg)
     const memory = memoryFor(playerId, map, world)
+    // NÉVOA DO GRUPO: o que o grupo abriu enquanto ele faltou entra na memória antes do recorte.
+    nevoaDoGrupo.entregarNoRecorte(playerId, map, memory)
     const exp = memory.exp
     // FORA DO CHÃO (N6): de "Livre" para "Bloqueado", o que ele lembra fora do Chão sai antes do recorte.
     esquecerForaDoChao(memory, floorMapOf(playerId, map), memory.seen)
@@ -231,10 +248,12 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     const oneWay = oneWayExitsOf(map, scene.sceneId, travelLookup(allScenes(world)))
     // MODO BATALHA: a parede invisível em que ele esbarrou é parede comum PARA ELE (regra de 27/10).
     // Transformações (M4, D8): a aura da forma ligada vai no token do recorte (a do mestre não muda).
-    const mapaDoRecorte = comParedesReveladas(mapaComAsAurasDasFormas(map, aurasDoMapa(map, world)), memory.paredesReveladas)
+    // O EFEITO DA CONDIÇÃO (22/12/2026, item 31): aura, tamanho e luz da pastilha acesa entram na ficha pela mesma porta.
+    const pastilhas = pastilhasDoMapa(map, world)
+    const mapaComEfeitos = mapaComAsAurasDasFormas(mapaComOsEfeitos(map, efeitosDasFichasDoMapa(map, pastilhas)), aurasDoMapa(map, world))
+    const mapaDoRecorte = comParedesReveladas(mapaComEfeitos, memory.paredesReveladas)
     const barras = barrasDoMapa(map, world, playerId)
     const formas = formasDoMapa(map, world)
-    const pastilhas = pastilhasDoMapa(map, world)
     // PEÇA DO ACERVO LIGADA AO JOGADOR: a régua do host (`fichasDoPersonagem`) decide o que não sai `emprestada`.
     const fichasDele = new Set(fichasDoPersonagem(playerId, world).map(({ token }) => token.id))
     const recortar = (): PlayerMapView =>
@@ -411,13 +430,15 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     // TEMA DO AMBIENTE: a tinta é a do PISO dele (o tema do piso, senão o do mapa), até de dia.
     const sessao = sessionPeriod()
     const pisoDele = pisoOf(playerId, map)
-    const luz = luzParaJogador(map, sessao, pisoDele)
+    // O SOL DO CALENDÁRIO e a troca de período em curso entram na mesma tinta (22/12/2026, itens 12 e 44).
+    const ceu = ceuDaCena(map, horaDoSol())
+    const luz = luzParaJogador(map, sessao, pisoDele, { passagem: options.getPassagem?.(map) ?? null, ceu })
     if (luz !== null) base.luz = luz
     // O CORPO NA TELA: só a configuração (3 chaves e números, só os ligados); nunca a vida nem a condição de outra ficha.
     const corpoNaTela = corpoParaOFio(options.getCorpoNaTela?.())
     if (corpoNaTela !== null) base.corpoNaTela = corpoNaTela
     // A vista do piso de baixo leva a tinta DELE quando é outra (cada piso no seu tema); igual, nada a mais sai.
-    const luzDeBaixo = alto?.abaixo === undefined ? undefined : luzDoPisoDeBaixo(map, sessao, pisoDele)
+    const luzDeBaixo = alto?.abaixo === undefined ? undefined : luzDoPisoDeBaixo(map, sessao, pisoDele, ceu)
     if (alto !== null) base.alto = alto.abaixo === undefined || luzDeBaixo === undefined ? alto : { ...alto, abaixo: { ...alto.abaixo, luz: luzDeBaixo } }
     // CONE PELO VÃO: campo aditivo, só vai quando há cone.
     if (view.glimpses.length > 0) base.glimpses = view.glimpses
@@ -476,6 +497,8 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
       batalhaAqui,
       caminhosRev,
       map === null || periodoAqui === null ? null : periodoDaCena(map, periodoAqui),
+      // O SOL DO CALENDÁRIO: a hora andou o bastante para o céu DESTA cena mudar, e a tela sai de novo.
+      map === null ? null : ceuDaCena(map, horaDoSol()),
       factorFor(playerId),
       equipe === null ? null : [...equipe].sort(),
       // O CORPO NA TELA: o mestre ligou ou mudou a força, e a tela sai de novo sem o mapa mudar.

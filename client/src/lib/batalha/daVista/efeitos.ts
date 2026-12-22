@@ -2,6 +2,7 @@ import { ATRIBUTO_DO_TESTE_MAX, type ContraDoTeste, type EfeitoDaBatalha, EFEITO
 import type { EfeitoParaJogador } from './tipos'
 import { ehNomeDeSelo } from '../selos'
 import { ehImagemDaMesa } from '../../midia'
+import type { VisualNaTela } from '../../../regras/visualDoGolpe'
 
 /**
  * Os efeitos no recorte (corte de `vistaDoJogador.ts`, Fase 3): `efeitosParaJogador` e o corte do
@@ -50,7 +51,8 @@ export function efeitosParaJogador(
     if (efeito.tipo === 'golpe') {
       const alvos = efeito.alvos.filter((tokenId) => tokensNoRecorte.has(tokenId))
       if (!tokensNoRecorte.has(efeito.atacanteTokenId) || alvos.length === 0) continue
-      saem.push({ ...efeito, nome: efeito.nome.slice(0, NOME_DO_GOLPE_MAX), alvos })
+      const { visual, ...semVisual } = efeito
+      saem.push({ ...semVisual, nome: efeito.nome.slice(0, NOME_DO_GOLPE_MAX), alvos, ...(visual === undefined ? {} : { visual: visualParaJogador(visual) }) })
       continue
     }
     if (efeito.tipo === 'teste') {
@@ -62,6 +64,11 @@ export function efeitosParaJogador(
     if (tokensNoRecorte.has(efeito.tokenId)) saem.push({ ...efeito })
   }
   return saem.slice(-EFEITOS_POR_MENSAGEM)
+}
+
+/** O visual do golpe campo a campo: só a aparência, nunca o que mais a mecânica tiver. */
+function visualParaJogador({ tipo, cor, tamanho, velocidade, emCadeia }: VisualNaTela): VisualNaTela {
+  return { tipo, cor, tamanho, velocidade, ...(emCadeia === true ? { emCadeia } : {}) }
 }
 
 /** Dados 3D, E2: o teste campo a campo; quem resiste fora do recorte vai sem ficha (`null`); os nomes no teto do fio. */
