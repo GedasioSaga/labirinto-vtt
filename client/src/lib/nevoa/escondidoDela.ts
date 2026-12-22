@@ -7,7 +7,7 @@
  * As contas são as das fases do recorte (`lib/fogFilter.ts`), não cópias: camada, zona oculta (com o pincel de revelar)
  * e sala secreta fechada.
  */
-import type { MapData, Prop, Region, Wall } from '../../types/map'
+import type { Light, MapData, Prop, Region, Token, Wall } from '../../types/map'
 import { contextoDeCamadas } from '../camadas/consulta'
 import { mapaDoPiso, pisoDe } from '../pisos'
 import { pointInPolygonInclusive } from '../roomNesting'
@@ -57,19 +57,22 @@ export function salasFechadasPara(map: MapData, salasDescobertas: ReadonlySet<st
 }
 
 /** As perguntas por peça num piso do mapa do mestre. `true` = o recorte dela não a entrega. */
-export function escondidoDela(mapaInteiro: MapData, piso: number, abriu: OQueAbriuParaEla = {}): { objeto: (prop: Prop) => boolean; porta: (wall: Wall) => boolean } {
+export function escondidoDela(mapaInteiro: MapData, piso: number, abriu: OQueAbriuParaEla = {}): { objeto: (prop: Prop) => boolean; porta: (wall: Wall) => boolean; luz: (light: Light) => boolean } {
   const reveladoAEla = abriu.reveladoAEla ?? NADA_REVELADO
   const map = comCamadaApagadaOcultaDoJogador(mapaDoPiso(mapaInteiro, piso))
   const { inConcealZone } = faseDasZonasOcultas({ map, revealedToPlayer: reveladoAEla })
   const { inSecretRoom, portaNaSecreta } = salasFechadasPara(map, abriu.salasDescobertas)
   const camadas = contextoDeCamadas(map)
+  const lugarEscondido = (p: { x: number; y: number }): boolean => inConcealZone(p) || inSecretRoom(p)
+  const fichaEscondida = (t: Token): boolean =>
+    t.hidden === true || (t.secret === true && !reveladoAEla(t.id)) || pisoDe(t) !== piso || !camadas.jogadorVeItem('ficha', t) || lugarEscondido(t)
   return {
     objeto: (prop) =>
       prop.hidden === true ||
       (prop.secret === true && !reveladoAEla(prop.id)) ||
       pisoDe(prop) !== piso ||
       !camadas.jogadorVeItem('objeto', prop) ||
-      propSamplePoints(prop).some((p) => inConcealZone(p) || inSecretRoom(p)),
+      propSamplePoints(prop).some(lugarEscondido),
     // A porta com o meio na zona, a secreta e a da sala fechada vão como parede lisa, ou não vão.
     porta: (wall) =>
       wall.hidden === true ||
@@ -78,5 +81,11 @@ export function escondidoDela(mapaInteiro: MapData, piso: number, abriu: OQueAbr
       !camadas.jogadorVeItem('parede', wall) ||
       inConcealZone(wallMidpoint(wall)) ||
       portaNaSecreta(wall),
+    // Apagada pelo estado do mundo não conta: é a mudança que o recado diz. A tocha presa segue a ficha que a leva.
+    luz: (light) => {
+      if (light.hidden === true || pisoDe(light) !== piso || !camadas.jogadorVeItem('luz', light) || lugarEscondido(light)) return true
+      const dono = light.attachedTokenId === undefined ? undefined : mapaInteiro.tokens.find((t) => t.id === light.attachedTokenId)
+      return dono !== undefined && fichaEscondida(dono)
+    },
   }
 }

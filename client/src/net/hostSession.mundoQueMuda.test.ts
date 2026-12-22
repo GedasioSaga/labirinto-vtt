@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildPin, createEmptyMap } from '../lib/mapFactory'
 import { aplicarEstadoNoMapa } from '../lib/estadoDoMundo'
 import { PERCEBEM_PADRAO } from '../regras/mundoQueMuda'
-import type { DoorState, MapData, Pin, Prop, Region, Token, Wall } from '../types/map'
+import type { DoorState, Light, MapData, Pin, Prop, Region, Token, Wall } from '../types/map'
 import { createHostSession, DOOR_TOGGLE_MIN_INTERVAL_MS, type HostResult } from './hostSession'
 
 /**
@@ -143,5 +143,28 @@ describe('o mundo que muda não vaza para o jogador', () => {
     const adega = (y0: number): Region => ({ ...despensa, points: [{ x: 60, y: y0 }, { x: 260, y: y0 }, { x: 260, y: 600 }, { x: 60, y: 600 }] })
     expect(recado({ regions: [adega(380)] }), 'solta, com o meio na sala secreta').toEqual([])
     expect(recado({ regions: [adega(400)] }), 'solta, em cima da borda').toEqual(['Uma porta trancou.'])
+  })
+
+  it('a luz que não está no mapa dela (zona oculta, sala secreta, teto fechado, presa em ficha escondida) não vira "A luz apagou."', () => {
+    const luz: Light = { id: 'lampiao', x: 200, y: 450, radius: 400, color: '#ffcc66', intensity: 1, porEstado: { estadoId: ENERGIA, efeitos: [{ valor: 'Ligada', efeito: 'acesa' }, { valor: 'Desligada', efeito: 'apagada' }] } }
+    const recado = (extra: Partial<MapData>): string[] => {
+      const antes: MapData = { ...salao(), walls: [], lights: [luz], ...extra }
+      let n = 0
+      const s = createHostSession({ code: CODE, visionRadius: 700, now: () => 0, randomId: () => `id-${(n += 1)}` })
+      const welcome = s.handleMessage('c1', { type: 'join', code: CODE, name: 'Lara' }, antes).outbound[0]?.msg
+      if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
+      s.assignToken(welcome.playerId, 'lara')
+      s.broadcast(antes)
+      const r = s.recadosDoMundo(antes, aplicarEstadoNoMapa(antes, ENERGIA, 'Desligada'))
+      return r.outbound.flatMap((o) => (o.msg.type === 'scene.note' ? [o.msg.text] : []))
+    }
+    const quadro = [{ x: 100, y: 350 }, { x: 300, y: 350 }, { x: 300, y: 600 }, { x: 100, y: 600 }]
+    const cripta: Region = { id: 'cripta', tag: 'sala', fillColor: '#333333', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: 'Cripta' }, points: quadro }
+    const vulto: Token = { id: 'vulto', characterId: null, name: 'Vulto', x: 200, y: 450, size: 1, image: null, hidden: true }
+    expect(recado({}), 'controle').toEqual(['A luz apagou.'])
+    expect(recado({ concealZones: [{ id: 'z', name: 'Emboscada', points: quadro, revealed: false }] }), 'zona oculta').toEqual([])
+    expect(recado({ regions: [{ ...cripta, secret: true }] }), 'sala secreta').toEqual([])
+    expect(recado({ regions: [{ ...cripta, room: { shape: 'rect', name: 'Cripta', roof: true } }] }), 'casa de teto fechado').toEqual([])
+    expect(recado({ tokens: [...salao().tokens, vulto], lights: [{ ...luz, attachedTokenId: 'vulto' }] }), 'a tocha de quem está escondido').toEqual([])
   })
 })
