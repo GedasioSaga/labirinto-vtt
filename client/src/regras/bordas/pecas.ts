@@ -1,39 +1,116 @@
 /**
  * AS PEÇAS DAS BORDAS VIVAS (22/12/2026, itens 6 e 7): capim, pedra, folha e sujeira que nascem na beira dos chãos, na água
- * e no pé da parede. Pura. VAZIA até a frente B encher.
+ * e no pé da parede. Pura.
+ *
+ * A conta é por BLOCO de 8 x 8 casas e fica guardada: o bloco só é refeito quando muda alguma coisa a menos de
+ * `ALCANCE_DO_BLOCO` casas dele. Arrastar uma parede refaz os blocos em volta dela; o resto do mapa nem é olhado.
  */
 import type { MapData } from '../../types/map'
 import type { BlocoDeBordas } from '../../types/mapa/bordas'
+import { ALCANCE_DO_BLOCO, plantarBeira, receitaDaBeira } from './beira'
+import { CASAS_DO_BLOCO, gravarBloco, lerBloco, BYTES_DA_PECA, PECAS_POR_PISO } from './bloco'
+import { forcaDaParte, SEMENTE_MAXIMA } from './limites'
+import { itensDoMapa, medirVizinhanca, pertoDoBloco } from './vizinhanca'
+
+export { CASAS_DO_BLOCO, gravarBloco, lerBloco }
+export { TIPOS_DE_PECA, type PecaDaBorda, type TipoDePeca } from './tipos'
 
 /** O que a conta olha. Objetos e carimbos ficam de fora: arrastar móvel não pode refazer o mato. */
 export type MapaDasBordas = Pick<MapData, 'id' | 'width' | 'height' | 'grid' | 'bordas' | 'floor' | 'texturas' | 'regions' | 'drawings' | 'walls' | 'aguas' | 'stairs' | 'penhascos'>
 
-/** Os tipos de peça. A ORDEM é o número gravado no bloco: só acrescentar no fim, até 32. */
-export const TIPOS_DE_PECA = ['capim', 'capim-seco', 'flor', 'junco', 'samambaia', 'folha', 'galho', 'seixo', 'pedra', 'pedra-com-neve', 'concha', 'musgo', 'poeira', 'entulho', 'palha', 'ferrugem', 'teia', 'neve'] as const
-export type TipoDePeca = (typeof TIPOS_DE_PECA)[number]
+const NENHUMA: readonly BlocoDeBordas[] = []
+/** Quantas listas prontas ficam guardadas: cada piso à vista, no mestre e no recorte da mesa. */
+const LISTAS_GUARDADAS = 8
+/** Quantas versões de um mesmo bloco: a do mestre, a da mesa, e a do outro piso. */
+const VERSOES_DO_BLOCO = 4
+const BLOCOS_GUARDADOS = 3000
 
-export interface PecaDaBorda {
-  tipo: TipoDePeca
-  /** Centro, em px de mundo. */
-  x: number
-  y: number
-  /** Radianos, em 16 passos. */
-  giro: number
-  /** Multiplica o tamanho do tipo: 0,6 a 1,4, em 8 passos. */
-  escala: number
-  /** 0 a 7: qual desenho do tipo. */
-  variante: number
+interface ListaPronta {
+  readonly chaves: readonly unknown[]
+  readonly blocos: readonly BlocoDeBordas[]
 }
 
-/** Lado do bloco, em casas. */
-export const CASAS_DO_BLOCO = 8
+interface VersaoDoBloco {
+  readonly sinais: readonly unknown[]
+  readonly bloco: BlocoDeBordas | null
+}
+
+const listas: ListaPronta[] = []
+const porBloco = new Map<string, VersaoDoBloco[]>()
+
+function iguais(a: readonly unknown[], b: readonly unknown[]): boolean {
+  return a.length === b.length && a.every((v, i) => Object.is(v, b[i]))
+}
+
+/** A semente do mapa: a que o mestre sorteou, ou a que sai do id dele. */
+export function sementeDasBordas(map: Pick<MapaDasBordas, 'id' | 'bordas'>): number {
+  if (map.bordas?.semente !== undefined) return map.bordas.semente
+  let h = 2166136261
+  for (let i = 0; i < map.id.length; i += 1) h = Math.imul(h ^ map.id.charCodeAt(i), 16777619)
+  return (h >>> 0) % SEMENTE_MAXIMA
+}
 
 /** As peças do piso, em blocos. Mesmas referências = o mesmo resultado, sem conta. */
-export function pecasDasBordas(_map: MapaDasBordas): readonly BlocoDeBordas[] {
-  return []
+export function pecasDasBordas(map: MapaDasBordas): readonly BlocoDeBordas[] {
+  const conta = contaDasBordas(map)
+  for (;;) {
+    const passo = conta.next()
+    if (passo.done === true) return passo.value
+  }
 }
 
-/** Lê um bloco. Torto = lista vazia. */
-export function lerBloco(_bloco: BlocoDeBordas, _grid: number): readonly PecaDaBorda[] {
-  return []
+/**
+ * A mesma conta, parando depois de cada bloco que precisou ser feito: o editor a anda em fatias, e o mapa grande que abre
+ * não trava a tela. Largada no meio, o que já foi feito fica guardado.
+ */
+export function* contaDasBordas(map: MapaDasBordas): Generator<void, readonly BlocoDeBordas[], void> {
+  const { width, height, grid, bordas } = map
+  const semente = sementeDasBordas(map)
+  const receita = receitaDaBeira(bordas?.beira, forcaDaParte(bordas?.beira), semente)
+  if (receita === null || !(grid > 0)) return NENHUMA
+  const receitaEmTexto = `${semente}|${receita.forca}|${receita.familias.join()}|${width}|${height}|${grid}`
+  const chaves = [receitaEmTexto, map.floor, map.texturas, map.regions, map.drawings, map.walls, map.aguas, map.stairs, map.penhascos]
+  const guardada = listas.findIndex((l) => iguais(l.chaves, chaves))
+  if (guardada >= 0) {
+    const [lista] = listas.splice(guardada, 1)
+    listas.push(lista)
+    return lista.blocos
+  }
+
+  const itens = itensDoMapa(map)
+  const lugar = { grid, largura: width * grid, altura: height * grid }
+  const lado = CASAS_DO_BLOCO * grid
+  const alcance = ALCANCE_DO_BLOCO * grid
+  const blocos: BlocoDeBordas[] = []
+  let quantas = 0
+  for (let linha = 0; linha * CASAS_DO_BLOCO < height; linha += 1) {
+    for (let coluna = 0; coluna * CASAS_DO_BLOCO < width; coluna += 1) {
+      const caixa = { minX: coluna * lado, minY: linha * lado, maxX: (coluna + 1) * lado, maxY: (linha + 1) * lado }
+      const perto = pertoDoBloco(itens, caixa, alcance)
+      if (!perto.temBeira) continue
+      const chave = `${coluna},${linha}|${receitaEmTexto}`
+      const versoes = porBloco.get(chave) ?? []
+      let versao = versoes.find((v) => iguais(v.sinais, perto.sinais))
+      if (versao === undefined) {
+        const pecas = plantarBeira({ coluna, linha, ...lugar }, receita, medirVizinhanca(perto, caixa, alcance))
+        versao = { sinais: perto.sinais, bloco: pecas.length === 0 ? null : gravarBloco(coluna, linha, pecas, grid) }
+        if (porBloco.size >= BLOCOS_GUARDADOS) porBloco.clear()
+        porBloco.set(chave, [...versoes.slice(1 - VERSOES_DO_BLOCO), versao])
+        yield
+      }
+      if (versao.bloco === null) continue
+      quantas += quantasNoBloco(versao.bloco)
+      if (quantas > PECAS_POR_PISO) break
+      blocos.push(versao.bloco)
+    }
+  }
+  listas.push({ chaves, blocos })
+  if (listas.length > LISTAS_GUARDADAS) listas.shift()
+  return blocos
+}
+
+/** Quantas peças há no bloco, sem abri-lo: 4 letras do texto são 3 bytes. */
+export function quantasNoBloco({ p }: BlocoDeBordas): number {
+  const enchimento = p.endsWith('==') ? 2 : p.endsWith('=') ? 1 : 0
+  return ((p.length / 4) * 3 - enchimento) / BYTES_DA_PECA
 }

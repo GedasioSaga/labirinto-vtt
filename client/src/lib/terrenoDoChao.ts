@@ -351,7 +351,8 @@ function distanciaACaixa(b: Bounds, x: number, y: number): number {
   return Math.hypot(dx, dy)
 }
 
-function hashDaCelula(ix: number, iy: number, semente: number): number {
+/** O sorteio de uma célula, de 0 a 1: só depende dela e da semente (as pedras soltas daqui e as bordas vivas). */
+export function hashDaCelula(ix: number, iy: number, semente: number): number {
   let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263) ^ Math.imul(semente, 982451653)
   h = Math.imul(h ^ (h >>> 13), 1274126177)
   h ^= h >>> 16
@@ -505,6 +506,14 @@ function campoDoMaterial(floor: readonly FloorPiece[], textura: string, grid: nu
   return { sample, bounds, lipschitz: (1 + inclinacao + inclinacaoDaBorda) * 1.25 }
 }
 
+/**
+ * O campo de um material: quantos px faltam até a beira dele (negativo = dentro), já com a onda e as pedras soltas do
+ * desenho. É por ele que o capim da beira (`regras/bordas/`) sabe onde a trilha acaba de verdade. `null` = sem o material.
+ */
+export function campoDoTerreno(floor: readonly FloorPiece[], textura: string, grid: number): CompiledFloor | null {
+  return campoDoMaterial(floor, textura, grid, MATERIAIS_DO_CHAO.some((m) => m.textura === textura && m.pedras))
+}
+
 /** A forma de um material, pronta para o balde: os anéis dele e a posição da peça mais nova. */
 export interface FormaDoTerreno {
   textura: string
@@ -550,8 +559,7 @@ function aneisDoMaterial(floor: readonly FloorPiece[], textura: string, grid: nu
     contornosRecentes.push(achado)
     return achado.aneis
   }
-  const pedras = MATERIAIS_DO_CHAO.some((m) => m.textura === textura && m.pedras)
-  const campo = campoDoMaterial(floor, textura, grid, pedras)
+  const campo = campoDoTerreno(floor, textura, grid)
   const aneis =
     campo === null || campo.bounds === null
       ? []
