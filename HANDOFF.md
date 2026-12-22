@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 22/12/2026 15:05 (hora do `date`).
+Atualizado em 22/12/2026 15:12 (hora do `date`).
 
 ## Próximo goal: passar o Foundry, 41 itens (EM CURSO desde 22/12 02:07)
 ### Objetivo
@@ -9,12 +9,12 @@ Construir os 41 itens que o dono escolheu, sem publicar nem instalar. Plano e cr
 - `~/jogos/goal-2212/`: `REGRAS-DO-AGENTE.md` (todo agente lê), `vez.cjs` (fila: 1 tsc, 1 vitest, 1 playwright, 3 navegadores; espera RAM, memória comprometida e disco de 8 GB; `--quem dono-...` passa na frente), `trava.cjs` (costura, um por vez), `painel.cjs "60 minutes ago"` (situação de tudo), `vigia.cjs <min>` (acorda se disco ou RAM apertarem), `estado/` (um arquivo por item e lote), `bilhetes/`, `bugs/`, `fontes/`, `desempenho/COMO-RODAR.md`.
 - Roteiros em `tmp/goal-2212/wf/` (`frentes.cjs` + `gerar.cjs` geram `frente-X.js`; `gerar-consertos.cjs` para bugs; `arte-2.js`). Workflow só aceita script de dentro do repo.
 - Em segundo plano: `servidor-fotos.mjs` (porta 1549, sem recarga) e `segurar-grafo.cjs` (segura o refazer do grafo; parar no fim e rodar `node ~/.claude/scripts/graph-sync.js C:/dev/labirinto --foreground`).
-### Estado em 22/12/2026 15:05
+### Estado em 22/12/2026 15:12
 - **Frente 0 fechada** (formato 8, protocolo, recorte, encaixes, teste da campanha). 125 de 125 mapas antigos gravam byte a byte iguais (commit `585921101` acertou o conserto dos pisos).
-- **Rodando (workflows da sessão 1665c923):** A1 `wf_b89679f7-c73`, A2 `wf_d2ad47cd-d18`, D `wf_2f2d9109-d2d`, E1 `wf_be4415ec-ef5`, E2 `wf_e34f570b-2d6`, F `wf_d768b9c7-e1d`, H1 `wf_82f802cc-caf`, H2 `wf_8056a413-a58`, B `wf_00cf71a7-b5c`, consertos de bugs `wf_46db94e5-23b`, arte segunda leva `wf_c00f4ad7-f96`; agentes: integrador da arte (lote 2), costureiro dos bugs, jogador do esgoto.
-- **Itens:** 26, 36 e 44 verificados; 20 em verificação; 1, 10, 15 e 22 construídos, na costura. Nenhum passou pelo conselho ainda.
+- **Rodando (workflows da sessão 1665c923):** A1 `wf_b89679f7-c73`, A2 `wf_d2ad47cd-d18`, D `wf_2f2d9109-d2d`, E1 `wf_be4415ec-ef5`, E2 `wf_e34f570b-2d6`, F `wf_d768b9c7-e1d`, H1 `wf_82f802cc-caf`, H2 `wf_8056a413-a58`, B `wf_00cf71a7-b5c`, consertos de bugs `wf_46db94e5-23b`, arte segunda leva `wf_c00f4ad7-f96`; agentes: integrador da arte (lote 2), bugs dos minijogos.
+- **Itens:** 20 verificado; 26, 36 e 44 na segunda volta (reprovados uma vez na conferência, consertados); 10 costurado; 1 na costura; 6, 15 e 22 construídos, na fila; 25 e 41 em construção. Nenhum passou pelo conselho ainda.
 - **Item 16:** 407 de 407 imagens vistas; 150 de 150 peças da primeira leva desenhadas; segunda leva de 143 em produção (o dono aprovou a galeria e a segunda leva em 22/12). Só `capim-de-outono-aguado` não ficou bom. Galeria privada: https://claude.ai/artifact/YMXT6FqJX5vPFDVAJtNPn7
-- **Bugs:** rodada 1 com 63 confirmados e as 11 sobras do conferente consertadas; bilhetes em costura (`bug-*.md`, agente "Costurar bilhetes dos bugs"; falta `bug-sobras-r1.md`).
+- **Bugs:** rodada 1 fechada (63 confirmados, 11 sobras, tudo encaixado; commits `711a675ac`, `6a021e309`, `5e61eefa2`, `2a846f994`, `c173d02b0`). Rodando: agente dos 3 vizinhos de minijogo (Alavanca grave, Fogo, Tiro). Faltam as rodadas 2 e 3 e medir a abertura da jogadora de novo.
 - **Desempenho antes:** medido; a jogadora abrindo a cena tinha uma tarefa de 406 a 542 ms (meta 200).
 - **Pedido do dono que passa na frente:** ver o Claude jogando o "Esgoto do Castelo (teste)" até o Tri, em vídeo; vídeos em `~/jogos/esgoto-do-dono/video/`.
 ### Próximos passos
