@@ -139,6 +139,87 @@ export function termosDoPedido(request: DiceRequest): readonly TermoDeDados[] {
   return [{ count: request.count, sides: request.sides }, ...(request.mais ?? [])]
 }
 
+/** Quantos dados o pedido rola, somando os grupos. */
+export function contaDosDados(request: DiceRequest): number {
+  return termosDoPedido(request).reduce((soma, { count }) => soma + count, 0)
+}
+
+/** Os lados do dado de cada face de `results`, na mesma ordem: a mesa 3D desenha o d6 e o d4 da mesma rolagem por aqui. */
+export function ladosDeCadaDado(request: DiceRequest): DiceSides[] {
+  return termosDoPedido(request).flatMap(({ count, sides }) => Array.from({ length: count }, () => sides))
+}
+
+/** Quanto cada face de `results` pesa na conta, na mesma ordem: 1 soma, −1 tira ("−1d4"). */
+export function sinalDeCadaDado(request: DiceRequest): (1 | -1)[] {
+  return termosDoPedido(request).flatMap(({ count, menos }) => Array.from({ length: count }, (): 1 | -1 => (menos === true ? -1 : 1)))
+}
+
+/** Por que a fórmula escrita à mão não serve. Quem explica em português é a tela (`components/dados/CampoDaFormula.tsx`). */
+export type ErroDaFormula = 'vazia' | 'torta' | 'dado' | 'quantidade' | 'modificador' | 'termos' | 'sem_dado'
+
+export type FormulaLida = { ok: true; pedido: DiceRequest } | { ok: false; erro: ErroDaFormula }
+
+/** Um pedaço da fórmula: o sinal e "2d6", "d20", "d%" ou um número solto. O menos é o do teclado ou o da tela. */
+const PEDACO_DA_FORMULA = /\s*([+−-]?)\s*(?:(\d*)\s*d\s*(\d+|%)|(\d+))\s*/iy
+
+/**
+ * Lê "2d6+1d4+3" como se escreve à mão: com espaço, `D`, `d20` sem número e `d%`. O primeiro dado SOMADO vem na frente
+ * ("3−1d4+2d6" vira "2d6−1d4+3"): a conta é a mesma, e o pedido antigo tem de ter um dado que soma.
+ */
+export function lerFormulaDeDados(texto: string): FormulaLida {
+  const recusa = (erro: ErroDaFormula): FormulaLida => ({ ok: false, erro })
+  if (texto.trim() === '') return recusa('vazia')
+  if (texto.length > DICE_FORMULA_MAX) return recusa('termos')
+  const grupos: TermoDeDados[] = []
+  let modifier = 0
+  // A fórmula inteira primeiro: o primeiro motivo de recusa espera, porque "2d7 fogo" é torta antes de ser dado que não existe.
+  let erro: ErroDaFormula | null = null
+  PEDACO_DA_FORMULA.lastIndex = 0
+  while (PEDACO_DA_FORMULA.lastIndex < texto.length) {
+    const noComeco = PEDACO_DA_FORMULA.lastIndex === 0
+    const pedaco = PEDACO_DA_FORMULA.exec(texto)
+    if (pedaco === null) return recusa('torta')
+    const [, sinal, quantos, lados, numero] = pedaco
+    // Só o primeiro pedaço vem sem sinal: "2d6 1d4" não diz se soma.
+    if (sinal === '' && !noComeco) return recusa('torta')
+    const menos = sinal !== '' && sinal !== '+'
+    if (lados === undefined) {
+      modifier += menos ? -Number(numero) : Number(numero)
+      continue
+    }
+    const count = quantos === '' ? 1 : Number(quantos)
+    const sides = lados === '%' ? 100 : Number(lados)
+    if (!isDiceSides(sides)) erro ??= 'dado'
+    else if (!isDiceCount(count)) erro ??= 'quantidade'
+    else grupos.push(menos ? { count, sides, menos } : { count, sides })
+  }
+  if (erro !== null) return recusa(erro)
+  const naFrente = grupos.findIndex((grupo) => grupo.menos !== true)
+  if (naFrente < 0) return recusa('sem_dado')
+  const { count, sides } = grupos[naFrente]
+  const mais = grupos.filter((_, i) => i !== naFrente)
+  if (mais.length > DICE_TERMOS_MAX) return recusa('termos')
+  const pedido: DiceRequest = { count, sides, modifier, ...(mais.length === 0 ? {} : { mais }) }
+  if (contaDosDados(pedido) > DICE_COUNT_MAX) return recusa('quantidade')
+  return isDiceModifier(modifier) ? { ok: true, pedido } : recusa('modificador')
+}
+
+/**
+ * A fórmula com mais um dado de `sides`, para o botão do dado: o mesmo dado aumenta o grupo dele ("1d6" vira "2d6"), e o
+ * outro entra antes do número solto. Texto que ainda não se lê ganha o dado no fim: quem digita não perde o que escreveu.
+ */
+export function somarDadoNaFormula(texto: string, sides: DiceSides): string {
+  if (texto.trim() === '') return `1d${sides}`
+  const lida = lerFormulaDeDados(texto)
+  if (!lida.ok) return `${texto.trimEnd().replace(/[+−-]$/, '')}+1d${sides}`
+  const { pedido } = lida
+  if (pedido.sides === sides) return formatDiceExpression({ ...pedido, count: pedido.count + 1 })
+  const mais = pedido.mais ?? []
+  const jaTem = mais.findIndex((grupo) => grupo.sides === sides && grupo.menos !== true)
+  const somados = jaTem < 0 ? [...mais, { count: 1, sides }] : mais.map((grupo, i) => (i === jaTem ? { ...grupo, count: grupo.count + 1 } : grupo))
+  return formatDiceExpression({ ...pedido, mais: somados })
+}
+
 export function rollDice(request: DiceRequest, rollDie: RollDie): { results: number[]; total: number } {
   const results: number[] = []
   let total = request.modifier

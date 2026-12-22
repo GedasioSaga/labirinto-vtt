@@ -59,7 +59,8 @@ describe('DiceForm', () => {
     expect(campo('Quantidade').value).toBe('1')
     expect(campo('Modificador').value).toBe('0')
     expect(botao('Rolar')).toBeDefined()
-    expect(container.querySelector('input[type="checkbox"]')).toBeNull()
+    // A única caixa é a de somar dados de tipos diferentes (22/12/2026, item 41).
+    expect(Array.from(container.querySelectorAll('input[type="checkbox"]')).map((caixa) => caixa.parentElement?.textContent)).toEqual(['Vários dados'])
   })
 
   it('escolher o dado não rola; Rolar manda quantidade, dado e modificador', () => {

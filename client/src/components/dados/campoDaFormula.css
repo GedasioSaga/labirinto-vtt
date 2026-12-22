@@ -1,0 +1,87 @@
+/* VÁRIOS DADOS (22/12/2026, item 41): o campo da conta, dentro do formulário de dados (Dice.css) das duas telas.
+   Seletores com o formulário na frente: não dependem da ordem em que os dois arquivos entram na página. */
+.lb-dice-form .lb-formula {
+  display: grid;
+  gap: 4px;
+}
+
+.lb-dice-form .lb-formula__linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+
+.lb-dice-form .lb-formula__campo {
+  font-family: var(--lb-font-utility, ui-monospace, monospace);
+}
+
+.lb-dice-form .lb-formula__campo::placeholder {
+  color: var(--lb-color-parchment-faint, #858480);
+}
+
+.lb-dice-form .lb-formula__limpar {
+  min-height: 36px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--lb-color-parchment, #eceae4);
+  background: transparent;
+  border: 1px solid var(--lb-color-line-panel, rgba(255, 255, 255, 0.12));
+  border-radius: var(--lb-radius-sm, 5px);
+  cursor: pointer;
+  transition:
+    background-color var(--lb-motion-fast, 120ms) var(--lb-motion-ease, ease),
+    transform var(--lb-motion-fast, 120ms) var(--lb-motion-ease, ease);
+}
+
+.lb-dice-form .lb-formula__limpar:active {
+  transform: scale(0.97);
+}
+
+.lb-dice-form .lb-formula__limpar:disabled {
+  color: var(--lb-color-parchment-faint, #858480);
+  cursor: default;
+  transform: none;
+}
+
+.lb-dice-form .lb-formula__limpar:focus-visible {
+  outline: 2px solid var(--lb-color-brass-bright, #f3ba66);
+  outline-offset: 2px;
+}
+
+.lb-dice-form .lb-formula__ajuda {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.lb-dice-form .lb-formula__ajuda:not(.lb-dice-form__error) {
+  color: var(--lb-color-parchment-dim, #b8b6b0);
+}
+
+/* "só para o mestre" na lista de rolagens: a pastilha do "escondido", sem as maiúsculas. Em 260 px (o canto da jogadora)
+   elas comiam o nome de quem rolou; e a pastilha inteira desce de linha, nunca partida em duas. */
+.lb-dice-feed .lb-dice-feed__reservada {
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .lb-dice-form .lb-formula__limpar:not(:disabled):hover {
+    background: var(--lb-color-stone-hover, #2c2c32);
+  }
+}
+
+/* Dedo: o alvo do chat e do painel do jogador (44 px). */
+@media (pointer: coarse) {
+  .lb-dice-form .lb-formula__limpar {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-dice-form .lb-formula__limpar {
+    transition: none;
+  }
+}

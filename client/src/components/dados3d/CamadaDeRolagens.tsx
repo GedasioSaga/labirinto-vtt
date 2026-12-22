@@ -11,7 +11,7 @@
  *   mapa, a lista e o painel embaixo continuam clicáveis.
  */
 import { useEffect, useRef, useState } from 'react'
-import { formatDiceExpression, formatDiceTotal, rollerLabel, type HostDiceRoll } from '../../lib/dice'
+import { formatDiceExpression, formatDiceTotal, ladosDeCadaDado, rollerLabel, sinalDeCadaDado, type HostDiceRoll } from '../../lib/dice'
 import { sementeDoTexto } from '../../lib/dados3d/acaso'
 import { corDoAtributo, type EstiloDoDado, type Rgb } from '../../lib/dados3d/estilos'
 import { planoDaRolagemLivre, type PlanoDaRolagemLivre } from '../../lib/dados3d/rolagemLivre'
@@ -104,7 +104,7 @@ export function CamadaDeRolagens({ rolls, estilo, tela }: CamadaDeRolagensProps)
       }
       let plano: PlanoDaRolagemLivre
       try {
-        plano = planoDaRolagemLivre(roll.results, roll.sides)
+        plano = planoDaRolagemLivre(roll.results, ladosDeCadaDado(roll), sinalDeCadaDado(roll))
       } catch {
         // Face fora do dado: o host e o leitor do fio já recusam; aqui só não trava a fila por causa dela.
         tocarProxima()
@@ -172,6 +172,7 @@ export function CamadaDeRolagens({ rolls, estilo, tela }: CamadaDeRolagensProps)
           <span className="dados3d-rolagens__quem">{rollerLabel(naTela.roll)}</span>
           <span className="dados3d-rolagens__expr">{formatDiceExpression(naTela.roll)}</span>
           {naTela.roll.hidden === true && <span className="dados3d-rolagens__escondido">escondido</span>}
+          {naTela.roll.soMestre === true && <span className="dados3d-rolagens__escondido">só para o mestre</span>}
         </p>
       )}
       <div ref={palcoRef} className="dados3d-rolagens__palco" />
@@ -199,7 +200,7 @@ function ContaDaRolagem({ rolagem }: { rolagem: RolagemNaTela }) {
         {plano.mais !== null && (
           <span className="dados3d-rolagens__valor dados3d-rolagens__valor--mais">
             <b style={atraso(plano.visiveis.length)}>+{plano.mais.quantos}</b>
-            <small>{pronto ? `soma ${plano.mais.soma}` : 'fora da mesa'}</small>
+            <small>{pronto ? `soma ${formatDiceTotal(plano.mais.soma)}` : 'fora da mesa'}</small>
           </span>
         )}
         {roll.modifier !== 0 && (
