@@ -44,6 +44,7 @@ import { criarVistaDoMarcador, escalarVistaDoMarcador, pintarVistaDoMarcador, po
 import { lerAura } from '../lib/auras'
 import { criarAurasNoMapa } from './auras/vistaDaAura'
 import { AWAY_TOKEN_ALPHA, desenharAroDoJeito, drawAwaySeal, HIDDEN_TOKEN_GHOST_ALPHA, NO_AWAY_TOKENS, poseDaBatida, poseDaChegada, SECRET_RING_GAP, strokeDashedCircle, TOKEN_LABEL_FONT_SIZE, TOKEN_LIFT_MS, TOKEN_LIFT_SCALE, TOKEN_SETTLE_MS, TURN_RING_LABEL, TURN_RING_PULSE_MS, type PulsoDaVez } from './fichas/desenhoDaFicha'
+import { criarBalaoDaFala, escreverNoBalao, posarBalao, topoDaFicha } from './fichas/balaoDaFala'
 import type { TokenGlideContext, TokensMotion, TokensRenderer } from './fichas/tiposDoRenderer'
 import { ensureGraphics, ensureSprite, syncAlerta, syncHealthBar, textureDoArquivo } from './fichas/pecasDaFicha'
 import { DEGRAU_DO_PULSO_MS, easeOutCubic, MARCADOR_SELECAO_RX, MARCADOR_SELECAO_RY, NO_PINS, NO_REMOTE_MOVES, paintIsCurrent, progressOf, SEM_ALERTAS, SEM_CAMPO, SEM_FORMAS, SEM_SELOS, SEM_VIDAS, SINAL_RAIO, SINAL_VAO, VIDA_NA_HORA_MS, type ScaleTween, type TokenEntry, type TokenPaint } from './fichas/entradaDaFicha'
@@ -433,6 +434,17 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
     entry.label.visible = sizing.visible && (entry.painted === null || entry.painted.pino === null)
     if (entry.marcador !== null) escalarVistaDoMarcador(entry.marcador, lastCameraScale)
     if (entry.selos !== null) escalarTextoDosSelos(entry.selos, lastCameraScale)
+    if (entry.fala !== null) posarBalao(entry.fala, topoDaFicha(entry.raio, [entry.marks, entry.alerta, entry.selos]), lastCameraScale)
+  }
+
+  /** O BALÃO DA FALA em cima da ficha (`fichas/balaoDaFala.ts`). Devolve `true` quando a frase mudou. O lugar e o tamanho são do `applyLabelSizing`. */
+  function syncFala(entry: TokenEntry, fala: string): boolean {
+    if (entry.fala === null) {
+      if (fala === '') return false
+      entry.fala = criarBalaoDaFala()
+      entry.wrapper.addChild(entry.fala.raiz)
+    }
+    return escreverNoBalao(entry.fala, fala) && fala !== ''
   }
 
   /**
@@ -515,6 +527,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
     entry.marks.clear()
     syncAlerta(entry, null, 0)
     syncSelos(entry, '', 0)
+    syncFala(entry, '')
     selecao.clear()
     if (selected) {
       selecao.ellipse(0, 0, MARCADOR_SELECAO_RX, MARCADOR_SELECAO_RY).fill({ color: SELECTION_COLOR, alpha: 0.18 })
@@ -579,6 +592,8 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
     const now = clock()
     /** Nomes que nasceram ou trocaram de texto: o retorno de `draw`. */
     let changedLabels = 0
+    /** Quem começou uma frase neste desenho: vem para a frente no fim, para a ficha vizinha não cobrir o balão. */
+    const comecaramAFalar: Container[] = []
 
     for (const token of tokens) {
       let entry = cache.get(token.id)
@@ -607,6 +622,8 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
           nomeTopo: 0,
           marks,
           selos: null,
+          fala: null,
+          raio: 0,
           alerta: null,
           cantos: null,
           sinal: null,
@@ -843,6 +860,11 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
       syncAlerta(entry, alerta, outlineRadius)
       // BATALHA F3: os selos ("ATORDOADO 2") logo acima das marcas, em pé como elas.
       if (syncSelos(entry, textoDosSelos, outlineRadius)) changedLabels += 1
+      entry.raio = outlineRadius
+      if (syncFala(entry, token.fala ?? '')) {
+        changedLabels += 1
+        comecaramAFalar.push(entry.wrapper)
+      }
 
       // VOLTO JÁ: o disco apaga e o selo diz por quê. O alpha do wrapper
       // (fantasma/secreta) continua valendo por cima: o selo não revela nada.
@@ -867,6 +889,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
       entry.painted = pintura
       applyLabelSizing(entry)
     }
+    for (const wrapper of comecaramAFalar) wrapper.parent?.addChild(wrapper)
     // Depois de toda ficha no lugar e com o nome no tamanho do zoom: nenhum nome por cima do outro.
     ultimasFichas = tokens
     separarNomes(tokens)

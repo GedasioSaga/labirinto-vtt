@@ -4,6 +4,7 @@ import type { Token, WatchAlert } from '../../types/map'
 import { mesmaVida, type VidaDaFicha, type VidasDaCena } from '../../lib/vidaDaFicha'
 import type { VistaDoMarcador } from '../vistaDoMarcador'
 import type { FotosDaForma, SelosNasFichas } from '../tokenPhotoSprite'
+import type { BalaoDaFala } from './balaoDaFala'
 
 /*
  * A ENTRADA DE CADA FICHA NO CACHE (saiu de `tokensRenderer.ts` na Fase 3 da
@@ -145,6 +146,10 @@ export interface TokenEntry {
    *  Nasce só no guarda que tem ficha de jogador no olhar e morre quando ela
    *  sai: as outras fichas continuam com os filhos de sempre. */
   alerta: Graphics | null
+  /** O balão da FALA (`balaoDaFala.ts`). Nasce na primeira vez que a ficha fala e depois só se esvazia, como os selos. */
+  fala: BalaoDaFala | null
+  /** O raio do disco (ou da moldura) da última pintura: o balão da fala se põe acima dele a cada zoom. */
+  raio: number
   /** CAMPO DE BATALHA: os cantos do alvo na casa. Nasce só no alvo e morre quando ele sai. */
   cantos: Graphics | null
   /** CAMPO DE BATALHA: o ponto ou o losango do lado, à esquerda do nome. Nasce na primeira ficha com lado. */

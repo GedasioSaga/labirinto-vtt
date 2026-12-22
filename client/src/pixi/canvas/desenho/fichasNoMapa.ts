@@ -113,7 +113,9 @@ export function criarFichasNoMapa(ctx: ContextoDasFichasNoMapa) {
     if (pilhaMudou.moveis) ctx.redrawProps()
     const { map, selection } = ctx.sceneState()
     const { vistas, saindo } = plataformasDoPiso()
-    const fichasDoPiso = visibleTokens(saindo.length === 0 ? map.tokens : [...map.tokens, ...saindo], map)
+    const fichasNoPiso = visibleTokens(saindo.length === 0 ? map.tokens : [...map.tokens, ...saindo], map)
+    // O BALÃO DA FALA é do momento da sessão, como o balão do guarda: a imagem exportada sai sem ele.
+    const fichasDoPiso = ctx.exportScene === null ? fichasNoPiso : fichasNoPiso.map(({ fala: _fala, ...calada }) => calada)
     const single = selectionSingle(selection)
     // VOLTO JÁ: selo de ausente na ficha de quem saiu da mesa. A imagem
     // exportada é do mapa, não da sessão: sai sem selo.

@@ -36,6 +36,7 @@ import { TOKEN_LOCK_LABEL, drawTokenLock } from '../../pixi/drawTokenLock'
 import { TOKEN_FROST_LABEL, drawTokenFrozen } from '../../pixi/drawTokenFrozen'
 import { tokenLabelObstacles, type LabelObstacle } from '../../pixi/drawRoomNames'
 import { applyTokenTouch } from '../tokenTouch'
+import { criarBalaoDaFala, escreverNoBalao, posarBalao, topoDaFicha, type BalaoDaFala } from '../../pixi/fichas/balaoDaFala'
 import { drawFacingNib, facingLabelOffset, tokenFacing } from '../facingMarker'
 import { syncTurn, type TokenTurns } from '../tokenTurn'
 import { lastSeenLabel, type LastSeenGhost } from '../lastSeen'
@@ -48,6 +49,8 @@ export const OWN_TOKEN_CSS = `#${OWN_TOKEN_COLOR.toString(16).padStart(6, '0')}`
 export const OTHER_TOKEN_COLOR = 0x9ca3af
 export const TOKEN_OUTLINE = 0xffffff
 export const LABEL_FONT_SIZE = 12
+/** Acima da própria (`tokenTouch.ts`, que o repõe a cada tela): o balão nunca fica por baixo de outra ficha. */
+const Z_DE_QUEM_FALA = 2
 
 export interface TokenView {
   wrapper: Container
@@ -97,6 +100,8 @@ export interface TokenView {
   marcador: VistaDoMarcador | null
   /** BATALHA F3: os selos ("ATORDOADO 2") acima do disco. Nasce na primeira vez que a ficha ganha selo e depois só se esvazia. */
   selos: Text | null
+  /** O balão do que a ficha está dizendo (`pixi/fichas/balaoDaFala.ts`), o mesmo do mestre. Nasce na primeira fala e depois só se esvazia. */
+  fala: BalaoDaFala | null
   /** Referência já carregada em `photo` (a foto ou a imagem da forma): sem isto, todo snapshot recarregaria a mesma foto. */
   loadedPhoto: string | null
   /** Contador do carregamento em curso — o mesmo guard de pixi/tokensRenderer.ts, para a foto antiga não vencer a nova. */
@@ -196,6 +201,8 @@ export function paintTokenView(view: TokenView, token: Token, grid: number, own:
   drawTokenConditions(view.marks, tokenConditionsOf(token), radius, grid, condicoesPropriasOf(token))
   // OLHOS DO GUARDA: a marca que o recorte pôs no guarda que este jogador vê.
   drawWatchAlert(view.alert, watchAlertOf(token), radius)
+  // O que ela está dizendo: só chega a fala da ficha que este jogador vê. O lugar e o tamanho são do zoom (`sizeTokenView`).
+  escreverAFala(view, token.fala ?? '')
   // FICHA SEGURADA PELO MESTRE: o cadeado diz por que ela não anda antes do arrasto.
   drawTokenLock(view.lock, ownLocked(token, own), radius)
   // CONGELAR FICHA: o floco diz o mesmo da ficha congelada (o cadeado, que segura mais, vence o canto).
@@ -227,6 +234,7 @@ export function paintMarcadorView(view: TokenView, token: Token, cor: string, ow
   paintCompanion(view, undefined)
   // BATALHA F3: o pino não leva selo, como não leva vida.
   if (view.selos !== null) pintarTextoDosSelos(view.selos, '', radius, 1)
+  escreverAFala(view, '')
   view.label.text = token.name
   let marcador = view.marcador
   if (marcador === null) {
@@ -416,6 +424,15 @@ export function syncSelosDaVista(view: TokenView, conteudo: string, cameraScale:
   pintarTextoDosSelos(texto, conteudo, view.radius, cameraScale)
 }
 
+function escreverAFala(view: TokenView, fala: string): void {
+  if (view.fala === null) {
+    if (fala === '') return
+    view.fala = criarBalaoDaFala()
+    view.wrapper.addChild(view.fala.raiz)
+  }
+  escreverNoBalao(view.fala, fala)
+}
+
 /** A chave da pintura com a imagem da forma: ligar ou desligar a forma troca o disco pela foto (e de volta). */
 export function chaveDaVista(token: Token, grid: number, own: boolean, waiting: boolean, forma: string | null): string {
   const chave = tokenViewKey(token, grid, own, waiting)
@@ -479,6 +496,7 @@ export function createTokenView(token: Token, grid: number, own: boolean, waitin
     pino: null,
     marcador: null,
     selos: null,
+    fala: null,
     loadedPhoto: null,
     loadSeq: 0,
   }
@@ -495,6 +513,11 @@ export function sizeTokenView(view: TokenView, cameraScale: number, showNames: b
   if (view.marcador !== null) escalarVistaDoMarcador(view.marcador, cameraScale)
   // BATALHA F3: os selos são da batalha, não do nome: "Mostrar nomes" não os esconde.
   if (view.selos !== null) escalarTextoDosSelos(view.selos, cameraScale)
+  // O balão da fala também não segue "Mostrar nomes". Quem fala vem para a frente: a ficha vizinha não o cobre.
+  if (view.fala !== null) {
+    posarBalao(view.fala, topoDaFicha(view.radius, [view.marks, view.alert, view.selos]), cameraScale)
+    if (view.fala.raiz.visible) view.wrapper.zIndex = Z_DE_QUEM_FALA
+  }
   if (view.pino === null) {
     sizeTokenLabel(view.label, cameraScale, showNames)
     return
@@ -541,12 +564,17 @@ export function tokenViewKey(token: Token, grid: number, own: boolean, waiting =
     // As condições criadas pelo mestre também: marcar, editar (nome, cor, desenho) ou tirar repinta na hora.
     condicoesPropriasOf(token),
     watchAlertOf(token),
+    // A fala idem: sem ela o balão ficaria na tela depois de a ficha voltar a andar.
+    token.fala ?? null,
     waiting,
     token.companion ?? null,
     ownLocked(token, own),
     ownFrozen(token, own),
     // MAPA DE CONTINENTE: virar pino (ou deixar de ser, ou trocar de cor) repinta na hora.
     token.pino ?? null,
+    // A MOLDURA e a SEGUNDA BARRA (22/12/2026, itens 25 e 44): já resolvidas no recorte; trocar repinta na hora.
+    token.molduraNaTela ?? null,
+    token.segundaBarra ?? null,
   ])
 }
 
