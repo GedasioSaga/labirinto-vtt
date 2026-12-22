@@ -1,4 +1,4 @@
-import type { Container } from 'pixi.js'
+import { Sprite, type Container } from 'pixi.js'
 import { expect, it } from 'vitest'
 import { contextoDeCamadas } from '../../lib/camadas/consulta'
 import { MODELO_PADRAO } from '../../lib/camadas/padrao'
@@ -88,7 +88,8 @@ function escurosDaParede(camada: CamadaId | undefined, alfa: number): Record<'to
   })
   sombra.pintar({ x: 0, y: 0, escala: 1, largura: LADO * GRID, altura: LADO * GRID }, Infinity)
   const ler = (dono: Container, casa: number): number => {
-    const pixels: unknown = dono.children[0] !== undefined && 'texture' in dono.children[0] ? Reflect.get(Reflect.get(Reflect.get(dono.children[0], 'texture'), 'source'), 'resource') : null
+    const folha = dono.children[0]
+    const pixels: unknown = folha instanceof Sprite ? folha.texture.source.resource : null
     return pixels instanceof Uint8Array ? escuro(pixels, Math.floor(casa * PX) + BEIRADA, 4 * PX) : 0
   }
   const nas = (casa: number): { no: number; deBaixo: number } => ({ no: ler(sombra.no, casa), deBaixo: ler(sombra.deBaixo, casa) })

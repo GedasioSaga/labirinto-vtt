@@ -145,7 +145,7 @@ export function espessuraDaPedra(w: Pick<WallWithStyle, 'thickness' | 'feitio'>,
   if (!desenhadoLigado() || w.feitio === 'linha') return null
   const parede = pedirFaceDoTraco(ID_DA_PAREDE)
   if (parede === null) return null
-  if (daUltimaFace?.bruto !== parede.bruto) daUltimaFace = { bruto: parede.bruto, params: lerParamsDaParede(parede.bruto) }
+  if (daUltimaFace === null || daUltimaFace.bruto !== parede.bruto) daUltimaFace = { bruto: parede.bruto, params: lerParamsDaParede(parede.bruto) }
   const { params } = daUltimaFace
   const k = grid / CASA_DO_TRACO
   return params === null ? null : espessuraDoTraco(w, params, k) * k
