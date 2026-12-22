@@ -30,6 +30,8 @@ import { criarFatiaDasFichas } from './aventura/fatiaDasFichas'
 import { criarFatiaDaTravessia } from './aventura/fatiaDaTravessia'
 import { criarFatiaDasCenasDeFundo } from './aventura/fatiaDasCenasDeFundo'
 import { criarFatiaDaPopulacao } from './aventura/fatiaDaPopulacao'
+import { criarFatiaDaBarra } from './aventura/fatiaDaBarra'
+import { criarFatiaDosBaralhos } from './aventura/fatiaDosBaralhos'
 
 export { subscribeToApito } from './aventura/apito'
 export type { ApitoTocado } from './aventura/apito'
@@ -427,6 +429,9 @@ export const useAdventureStore = create<AdventureState>()((set, get) => ({
   ...criarFatiaDaTravessia({ set, get, syncBonecosNaCenaDeFundo }),
 
   ...criarFatiaDaPopulacao({ set, get }),
+
+  ...criarFatiaDosBaralhos({ set, get }),
+  ...criarFatiaDaBarra({ set, get }),
 
   hasPendingScenes: () => temTrabalhoPorSalvar(get()),
 

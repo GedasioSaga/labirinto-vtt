@@ -1,5 +1,7 @@
 /** Ajudantes puros das ações da store do mapa: o espelho dos grupos, o arrasto do conjunto, as salas aninhadas, o giro, o encaixe na grade, o endireitar e a região sem a chave de água. */
-import type { MapData, Region } from '../../types/map'
+import type { LayerId, MapData, Region, Token } from '../../types/map'
+import { avisarCamadaOculta, avisarCamadaTravada } from '../../lib/avisoCamadaTravada'
+import { isLayerLocked, isLayerVisible } from '../../lib/layers'
 import * as mapFactory from '../../lib/mapFactory'
 import { ancestorsOf, subtreeIds } from '../../lib/roomNesting'
 import { canInteract } from '../../lib/itemTransform'
@@ -9,6 +11,42 @@ import { planoDeEndireitarSala, regioesDaSelecao } from '../../lib/alinhamento'
 import { selectionToAreaSelection, type SelectionSet } from '../../lib/selectionModel'
 import { type AndadoNoArrasto } from './acoesDaCena'
 import { type MapStoreState } from './estado'
+
+/** Dois valores de dado puro, iguais por conteúdo (na mesma ordem de chaves). */
+export function mesmoConteudo(a: unknown, b: unknown): boolean {
+  return JSON.stringify(a) === JSON.stringify(b)
+}
+
+/** Os grupos de ajuste da cena que o formato 8 trouxe (22/12/2026): um objeto pequeno cada, todos opcionais. */
+type AjusteDaCena = 'sombras' | 'bordas' | 'coberturas' | 'efeitosNasFichas' | 'visualDasFichas' | 'golpes'
+
+/** O mapa com o ajuste trocado (`undefined` = sem a chave). Conteúdo igual devolve o MESMO mapa: o `passoSeMudou` não gasta passo. */
+export function comCampoDoMapa<C extends AjusteDaCena>(map: MapData, campo: C, valor: MapData[C]): MapData {
+  if (mesmoConteudo(map[campo], valor)) return map
+  const novo = { ...map }
+  delete novo[campo]
+  return valor === undefined ? novo : { ...novo, [campo]: valor }
+}
+
+/** O mapa com a ficha trocada. Ficha que não existe ou que `trocar` devolve igual (a mesma referência) = o MESMO mapa. */
+export function comFichaTrocada(map: MapData, tokenId: string, trocar: (ficha: Token) => Token): MapData {
+  const antes = map.tokens.find((t) => t.id === tokenId)
+  if (antes === undefined) return map
+  const depois = trocar(antes)
+  return depois === antes ? map : { ...map, tokens: map.tokens.map((t) => (t.id === tokenId ? depois : t)) }
+}
+
+/**
+ * Travada, o que nasce ficaria fora do alcance do Selecionar (e o que sai passaria por cima do cadeado); oculta,
+ * invisível. Um aviso por camada que recusa, todos de uma vez, cada um com o botão que libera.
+ */
+export function camadaRecusa(map: MapData, camadas: readonly LayerId[]): boolean {
+  const travadas = camadas.filter((c) => isLayerLocked(map.lockedLayers, c))
+  const ocultas = camadas.filter((c) => !isLayerVisible(map.hiddenLayers, c))
+  for (const c of travadas) avisarCamadaTravada(c)
+  for (const c of ocultas) avisarCamadaOculta(c)
+  return travadas.length > 0 || ocultas.length > 0
+}
 
 /**
  * GRUPOS SALVOS: `itemGroups[map.id]` é o espelho de `MapData.grupos`, que é

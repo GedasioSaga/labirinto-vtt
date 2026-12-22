@@ -11,6 +11,7 @@ import type { OffFloor } from '../../lib/offFloor'
 import type { CenaDaRotina, MovimentoDaRotina } from '../../lib/rotinaDoNpc'
 import type { Adventure } from '../../lib/adventure'
 import type { CorpoNaTela } from '../../regras/corpoNaTela'
+import type { NevoaDoGrupo } from '../../regras/nevoaDoGrupo'
 import type { PercebemDoMundo } from '../../regras/mundoQueMuda'
 import type { JeitoSalvo } from '../../types/mapa/diaDaFicha'
 import type { ArranjoSalvo } from '../../regras/interior/meusArranjos'
@@ -25,6 +26,8 @@ import type { ChamadaAceita } from '../../lib/cabine'
 import type { OpenedMapFile } from '../../lib/mapFileIO'
 import type { StoredToken } from '../../lib/storedTokens'
 import type { EstadoDaPopulacao } from './estadoDaPopulacao'
+import type { AcoesDaBarra } from './fatiaDaBarra'
+import type { AcoesDosBaralhos } from './fatiaDosBaralhos'
 
 /**
  * Cena de fundo: o mapa, o desfazer e a câmera dela, ou o motivo de não ter
@@ -104,7 +107,7 @@ export interface SceneListItem {
 }
 
 /** A população da campanha (Cidade viva V4, B2) mora em `estadoDaPopulacao.ts`, preenchida pela `fatiaDaPopulacao.ts`. */
-export interface AdventureState extends EstadoDaPopulacao {
+export interface AdventureState extends EstadoDaPopulacao, AcoesDosBaralhos, AcoesDaBarra {
   adventure: Adventure | null
   /** Pasta da aventura. `null` enquanto ela ainda não foi gravada nenhuma vez. */
   dir: string | null
@@ -290,6 +293,11 @@ export interface AdventureState extends EstadoDaPopulacao {
    * não era aventura vira uma antes (`virarAventura`).
    */
   setCorpoNaTela: (corpo: CorpoNaTela) => void
+  /**
+   * NÉVOA DO GRUPO (`regras/nevoaDoGrupo.ts`, 22/12/2026): quem faltou recebe o que o grupo abriu. Grava em
+   * `adventure.nevoaDoGrupo` e pede Salvar como o corpo na tela; `undefined` tira o campo. O mesmo valor não muda nada.
+   */
+  setNevoaDoGrupo: (nevoa: NevoaDoGrupo | undefined) => void
   /**
    * "MEUS JEITOS" (rotina de NPC, R2.4): guarda um jeito (o id novo entra no fim; o mesmo id troca o de antes) ou apaga.
    * Grava em `adventure.jeitos` e pede Salvar, como o corpo na tela; o mapa sem aventura vira uma. Fora do desfazer

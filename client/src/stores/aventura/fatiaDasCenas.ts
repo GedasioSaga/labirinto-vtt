@@ -304,6 +304,16 @@ export function criarFatiaDasCenas(ctx: ContextoDaAventura) {
       set({ adventure: { ...adventure, corpoNaTela: corpo }, structureDirty: true })
     },
 
+    setNevoaDoGrupo: (nevoa) => {
+      // Desligar no mapa solto não precisa de aventura: já está desligada.
+      if (get().adventure?.nevoaDoGrupo?.quemFaltouRecebe === nevoa?.quemFaltouRecebe) return
+      if (get().adventure === null) get().virarAventura(null)
+      const { adventure } = get()
+      if (adventure === null) return
+      const { nevoaDoGrupo: _antes, ...semNevoa } = adventure
+      set({ adventure: nevoa === undefined ? semNevoa : { ...adventure, nevoaDoGrupo: nevoa }, structureDirty: true })
+    },
+
     guardarMeuJeito: (jeito) => {
       if (get().adventure === null) get().virarAventura(null)
       const { adventure } = get()

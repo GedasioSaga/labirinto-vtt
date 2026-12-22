@@ -51,6 +51,17 @@ import { criarFatiaDoCanhao } from './mapa/fatiaDoCanhao'
 import { criarFatiaDoRalo } from './mapa/fatiaDoRalo'
 import { criarFatiaDoInterior } from './mapa/fatiaDoInterior'
 import { criarFatiaDaAutomacao } from './mapa/fatiaDaAutomacao'
+import { criarFatiaDaEdicaoEmMassa } from './mapa/fatiaDaEdicaoEmMassa'
+import { criarFatiaDaMasmorra } from './mapa/fatiaDaMasmorra'
+import { criarFatiaDasAreasPresas } from './mapa/fatiaDasAreasPresas'
+import { criarFatiaDasBordas } from './mapa/fatiaDasBordas'
+import { criarFatiaDasCoberturas } from './mapa/fatiaDasCoberturas'
+import { criarFatiaDasSombras } from './mapa/fatiaDasSombras'
+import { criarFatiaDoMovimento } from './mapa/fatiaDoMovimento'
+import { criarFatiaDosConjuntos } from './mapa/fatiaDosConjuntos'
+import { criarFatiaDoVideo } from './mapa/fatiaDoVideo'
+import { criarFatiaDoVisualDasFichas } from './mapa/fatiaDoVisualDasFichas'
+import { criarFatiaDoVisualNovo } from './mapa/fatiaDoVisualNovo'
 import { criarFatiaDosDesenhos } from './mapa/fatiaDosDesenhos'
 import { criarFatiaDosArrastos } from './mapa/fatiaDosArrastos'
 export { selectAlignableUnitCount, selectEndireitarMudaria, selectCorredoresParaAbrir, selectBloqueioParaAbrir, selectMotivoSemCorredor, selectNomeNaPilula, mapChangeCause } from './mapa/seletores'
@@ -428,6 +439,17 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     ...criarFatiaDoRalo(ctx),
     ...criarFatiaDoInterior(ctx),
     ...criarFatiaDaAutomacao(ctx),
+    ...criarFatiaDoVisualNovo(ctx),
+    ...criarFatiaDasSombras(ctx),
+    ...criarFatiaDasBordas(ctx),
+    ...criarFatiaDosConjuntos(ctx),
+    ...criarFatiaDaMasmorra(ctx),
+    ...criarFatiaDasCoberturas(ctx),
+    ...criarFatiaDaEdicaoEmMassa(ctx),
+    ...criarFatiaDoVideo(ctx),
+    ...criarFatiaDoMovimento(ctx),
+    ...criarFatiaDoVisualDasFichas(ctx),
+    ...criarFatiaDasAreasPresas(ctx),
     commitDragHistory: (before) => set((state) =>
       changedOnlyByPlayer(state.map, before) ? {} : { past: pushPast(state.past, withLaterPlayerChanges(before)), future: [] },
     ),

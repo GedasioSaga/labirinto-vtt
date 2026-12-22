@@ -9,10 +9,11 @@
  * Cada planta aplicada é um passo próprio (a tela muda a chave a cada planta, `planta:<sala>:<n>`), "Outros móveis"
  * emenda no passo da planta (a mesma chave) e "Tirar a planta" é um passo sem chave.
  */
-import { avisarCamadaOculta, avisarCamadaTravada } from '../../lib/avisoCamadaTravada'
-import { isLayerLocked, isLayerVisible } from '../../lib/layers'
+import { pisoDe } from '../../lib/pisos'
 import { mobiliarSala, type PedidoDoInterior, type ResultadoDoInterior } from '../../regras/interior/aplicar'
+import { aplicarEstado, voltarAoArrumado, type PedidoDoEstado } from '../../regras/interior/estado/indice'
 import type { LayerId, MapData } from '../../types/map'
+import { camadaRecusa as recusaDasCamadas } from './ajudantes'
 import type { ContextoDaStore } from './contexto'
 import {
   comAPlanta,
@@ -60,7 +61,15 @@ export interface AcoesDoInterior {
    * `null` = a camada Paredes, Portas ou Objetos recusou.
    */
   tirarAPlanta: (salaId: string, opcoes?: OpcoesDoTirar) => ResultadoDoTirar | null
+  /**
+   * ESTADO DA SALA (22/12/2026, item 19): abandonada, saqueada ou queimada. `chave` = `estado:<sala>:<n>`: a força e "Outro
+   * jeito" emendam no passo da escolha. `recusado` = a camada Objetos está travada ou oculta, com o aviso.
+   */
+  mudarEstadoDaSala: (pedido: PedidoDoEstado, chave: string) => ResultadoDoEstado
+  /** Volta a sala ao arrumado, num passo. `false` = nada mudou. */
+  arrumarDeNovo: (salaId: string) => boolean
 }
+export type ResultadoDoEstado = 'ok' | 'nada' | 'recusado'
 
 /** Onde os móveis nascem: a camada dos objetos, a mesma do móvel posto à mão (`stores/mobiliaNoPonto.ts`). */
 const CAMADA_DO_MOVEL: LayerId = 'objetos'
@@ -75,18 +84,7 @@ function semMapa<R extends { readonly map: unknown }>(resultado: R): Omit<R, 'ma
 }
 
 export function criarFatiaDoInterior(ctx: ContextoDaStore) {
-  /**
-   * Travada, o que nasce ficaria fora do alcance do Selecionar (e o que sai passaria por cima do cadeado); oculta,
-   * invisível. Um aviso por camada que recusa, todos de uma vez, cada um com o botão que libera.
-   */
-  const camadaRecusa = (camadas: readonly LayerId[]): boolean => {
-    const { map } = ctx.get()
-    const travadas = camadas.filter((c) => isLayerLocked(map.lockedLayers, c))
-    const ocultas = camadas.filter((c) => !isLayerVisible(map.hiddenLayers, c))
-    for (const c of travadas) avisarCamadaTravada(c)
-    for (const c of ocultas) avisarCamadaOculta(c)
-    return travadas.length > 0 || ocultas.length > 0
-  }
+  const camadaRecusa = (camadas: readonly LayerId[]): boolean => recusaDasCamadas(ctx.get().map, camadas)
 
   /** Um cômodo: o resultado entra no passo da `chave`, com os móveis no piso da sala (não no piso em edição). */
   const umComodo = (pedido: PedidoDoInterior, chave: string): ResultadoDaEscolha => {
@@ -147,6 +145,25 @@ export function criarFatiaDoInterior(ctx: ContextoDaStore) {
       if (resultado.map !== ctx.get().map) ctx.withHistory(() => resultado.map)
       limparSelecao()
       return semMapa(resultado)
+    },
+    mudarEstadoDaSala: (pedido: PedidoDoEstado, chave: string): ResultadoDoEstado => {
+      if (camadaRecusa([CAMADA_DO_MOVEL])) return 'recusado'
+      const { map } = ctx.get()
+      const depois = aplicarEstado(map, pedido, novoId)
+      if (depois === map) return 'nada'
+      const sala = map.regions.find((r) => r.id === pedido.salaId)
+      ctx.withHistory(() => depois, chave, sala === undefined ? undefined : pisoDe(sala))
+      limparSelecao()
+      return 'ok'
+    },
+    arrumarDeNovo: (salaId: string): boolean => {
+      if (camadaRecusa([CAMADA_DO_MOVEL])) return false
+      const { map } = ctx.get()
+      const depois = voltarAoArrumado(map, salaId)
+      if (depois === map) return false
+      ctx.withHistory(() => depois)
+      limparSelecao()
+      return true
     },
   } satisfies AcoesDoInterior
 }

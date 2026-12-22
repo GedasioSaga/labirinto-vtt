@@ -5,6 +5,7 @@ import { mapaDoPiso } from '../../lib/pisos'
 import { apagarNaCamada, encherNaCamada, pintarNaCamada } from '../../lib/camadasDoPincel'
 import { linkDrawnWallToRoom } from '../../lib/roomLink'
 import { chaveDeArrastoDeCor } from '../../lib/historicoDeCor'
+import { comFormaOuNada } from '../../lib/luzViva'
 import { comAcesaEm } from '../../lib/periodo'
 import { caminhosComMaterial } from '../../lib/terrenoDoChao'
 import { camadasTravadasDosItens } from '../../lib/camadas/trava'
@@ -72,6 +73,16 @@ export function criarFatiaDasParedesESalas(ctx: ContextoDaStore) {
     })),
     updateLightRitmoLive: (id, ritmo) => set((state) => ({
       map: { ...state.map, lights: state.map.lights.map((l) => (l.id === id ? { ...l, ritmo } : l)) },
+    })),
+    updateLightFormaLive: (id, forma) => set((state) => ({
+      map: {
+        ...state.map,
+        lights: state.map.lights.map((l) => {
+          if (l.id !== id) return l
+          const { forma: _antes, ...semForma } = l
+          return { ...semForma, ...comFormaOuNada(forma) }
+        }),
+      },
     })),
     addFloorPiece: (piece) => withHistory((map) => mapFactory.addFloorPiece(map, piece)),
     darMaterialAosCaminhos: (ids) => {

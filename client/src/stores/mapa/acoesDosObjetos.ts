@@ -42,6 +42,8 @@ export interface AcoesDosObjetos {
   updateLightRadiusLive: (id: string, radius: number) => void
   /** RITMO DA LUZ: o brilho mínimo arrastado, sem histórico (quem chama fecha o passo). */
   updateLightRitmoLive: (id: string, ritmo: Light['ritmo']) => void
+  /** FORMA DA LUZ (22/12/2026): o raio claro e o cone arrastados, sem histórico, como acima. Vazia ou a de sempre = sem o campo. */
+  updateLightFormaLive: (id: string, forma: Light['forma']) => void
   addFloorPiece: (piece: FloorPiece) => void
   /** Várias peças numa entrada de histórico só ("Chão a partir da imagem de fundo"). */
   addFloorPieces: (pieces: FloorPiece[]) => void

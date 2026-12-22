@@ -558,7 +558,7 @@ export function faltaVisualNovo(map: MapData): boolean { return comVisualNovo(ma
 - **Regra de cada `com...`:** só acrescenta o campo **ausente** e devolve a mesma referência quando não há nada a fazer. Nunca religa o que o mestre desligou (muda o contrato da A2, que religava as quatro partes).
 - Quem chama `comMapaNovo`: `screens/NewDungeonMap.tsx:84` e `stores/aventura/cenaQueNasce.ts:78`, em volta de `comForaDoChaoDeCenaNova(...)`, e o importador de mapa (E2). **Nunca** `createEmptyMap` (`lib/mapFactory.ts:76`) nem `initialMap` (`stores/mapStore.ts:96`): os dois alimentam testes e o mapa vazio de hoje.
 - **Na frente 0 cada `com...` devolve o mapa igual.** Assim o mapa novo ainda grava como hoje e o botão não aparece. Cada frente liga a sua, no arquivo dela, no último commit dela, depois da foto aprovada.
-- **O botão:** componente `components/livro/LigarVisualNovo.tsx`, no topo de `components/livro/PaginaCena.tsx`, escondido quando `faltaVisualNovo` é falso. Um lugar só: não repetir em `LuzDaCenaRapida.tsx`. Ação `ligarVisualNovo()`: um passo do Ctrl+Z. Com aventura aberta, chama também `setAgenda` com `ligarCalendarioNoVisual(adventure)` (H2), que põe o calendário de fábrica se não houver um; nada muda de cara até a hora passar, e o Ctrl+Z do mapa não o desfaz (a agenda nunca esteve no Ctrl+Z).
+- **O botão:** componente `components/livro/LigarVisualNovo.tsx`, no topo de `components/livro/PaginaCena.tsx`, escondido quando `faltaVisualNovo` é falso. Um lugar só: não repetir em `LuzDaCenaRapida.tsx`. Ação `ligarVisualNovo()` de `stores/visualNovo.ts` (é a que a tela chama): a ação de mesmo nome da store do mapa, um passo do Ctrl+Z. Com aventura aberta, chama também `setAgenda` com `ligarCalendarioNoVisual(adventure)` (H2), que põe o calendário de fábrica se não houver um; nada muda de cara até a hora passar, e o Ctrl+Z do mapa não o desfaz (a agenda nunca esteve no Ctrl+Z).
 - **Fora do botão, de propósito:** custo do terreno e efeitos das condições mudam regra no meio de uma campanha; a imagem de fundo para os jogadores pode ser rascunho do mestre. Cada um tem a própria chave em "Esta cena".
 
 ## 3. Mensagens novas (b)
@@ -948,14 +948,14 @@ Todas as ações do mapa passam pelo histórico: um passo do Ctrl+Z; `juntar` un
 
 | Fatia em `stores/mapa/` | Ações | Frente |
 |---|---|---|
-| `fatiaDoVisualNovo.ts` | `ligarVisualNovo(): void` | 0 |
+| `fatiaDoVisualNovo.ts` | `ligarVisualNovo(): void`, só o mapa. O botão chama `stores/visualNovo.ts`, que soma o calendário: a store do mapa não importa a da aventura, que já a importa | 0 |
 | `fatiaDasSombras.ts` | `mudarSombras(mudanca: MudancaDasSombras, juntar?: string): void` · `definirAlturaDaSombra(alvo: AlvoDaAltura, altura: number ou null, juntar?: string): void` (`AlvoDaAltura = { tipo: 'objeto', 'carimbo' ou 'parede'; id: string }`; `null` = a do tipo; numa parede partida por porta muda todos os pedaços) | A1 |
 | `fatiaDaCena.ts` (:68, já existe) | `setLuzViva(parte: Partial<LuzViva>, typingKey?: string): void` · `setLuzVivaLive(parte: Partial<LuzViva>): void` | A2 |
 | `fatiaDasParedesESalas.ts` (:75, já existe) | `updateLightFormaLive(id: string, forma?: FormaDaLuz): void` | A2 |
 | `fatiaDasPortasEEscadas.ts` (:23, já existe) | `setJanelaDePerto(id: string, casas?: number, typingKey?: string): void` | A2 |
 | `fatiaDasBordas.ts` | `definirBordas(mudanca: Partial<BordasDoMapa>, juntar?: string): void` · `definirBordaDaTextura(textura: string, escolha: EscolhaDaBorda ou null): void` · `sortearBordas(): void` | B |
 | `fatiaDoInterior.ts` (:36, já existe) | `mudarEstadoDaSala(pedido: PedidoDoEstado, chave: string): 'ok', 'nada' ou 'recusado'` · `arrumarDeNovo(salaId: string): boolean` | D |
-| `fatiaDosConjuntos.ts` | `porConjunto(conjunto: ConjuntoSalvo, pontos: readonly RegionPoint[], opcoes: OpcoesDoPor): number` | D |
+| `fatiaDosConjuntos.ts` | `porConjunto(conjunto: ConjuntoSalvo, pontos: readonly RegionPoint[], opcoes: OpcoesDoPor): number`. `OpcoesDoPor { giro; variar }` e a regra `porNoMapa` moram em `regras/conjuntos/porNoMapa.ts` (nenhum contrato dizia onde) | D |
 | `fatiaDaMasmorra.ts` | `porMasmorra(planta: MasmorraGerada, onde: RegionPoint): { salas: number; pecas: number } ou null` | D |
 | `fatiaDasCoberturas.ts` | `mudarCoberturas(mudanca: MudancaDasCoberturas, juntar?: string): void`; `Carimbo.copa` usa `mudarCarimbo`, que já existe | E1 |
 | `fatiaDaEdicaoEmMassa.ts` | `mudarCorDosVarios(cor: string ou null): void` · `mudarTamanhoDosVarios(fator: number): void` · `travarOsVarios(travado: boolean): void` · `destravarTodosDoPiso(tipo: SelectionKind): void` | E2 |
@@ -994,7 +994,8 @@ Regra: a assinatura é a do contrato da frente, exceto onde este documento a mud
 | `lib/linhaDeVisao.ts`: `trechoSegura`, `distanciaAoTrecho` | corpo de verdade. Nada muda, porque nenhum trecho tem `soDePerto` até a A2 ligar `visionSegments` | A2 |
 | `regras/bordas/pecas.ts`, `lib/nevoa/bordasParaJogador.ts` | lista vazia; `undefined`. `bordasParaJogador` com corpo de verdade | B |
 | `pixi/bordas/bordasNoEditor.ts`, `player/vista/bordasNaCena.ts`, `AguaDoMapa.setMargem` | camada vazia; nada | B |
-| `regras/interior/acabamento/indice.ts`, `arrumacoesNovas.ts`, `estado/indice.ts`, `oQueEstaEmCima.ts` | as mesmas peças; `null`; o mesmo mapa; os mesmos ids e `false` | D |
+| `regras/interior/acabamento/indice.ts`, `arrumacoesNovas.ts`, `estado/indice.ts`, `oQueEstaEmCima.ts` | as mesmas peças; `null`; o mesmo mapa; os mesmos ids e `false`. `estado/indice.ts` já existe desde o passo 1 | D |
+| `regras/conjuntos/porNoMapa.ts`, `regras/masmorra/indice.ts` (`montarMasmorra`; `gerarMasmorra` nasce com a D), `lib/edicaoEmMassa/mudarVarios.ts` (`mudarVarios`, `destravarNoPiso`) | o mesmo mapa. Desde o passo 1, porque as ações da seção 6 os chamam | D, D, E2 |
 | `pixi/moveis/tintaDoDesgaste.ts`, `pixi/canvas/ponteiro/pincelDoConjunto.ts`, `ficaEmCima` em `lib/doMobilia/catalogo.ts` | `0xffffff`; nada; corpo de verdade | D |
 | `pixi/copas/carimbosComCopas.ts`, `player/vista/{tetosDeDentro, copasNaCena}.ts`, `lib/nevoa/tetosAbertos.ts` | o renderer de hoje mais um contêiner vazio; vazio; nada; conjunto vazio | E1 |
 | `net/sessao/nevoaDoGrupoNaSessao.ts` | nada; `savedGroupFog()` = o que foi restaurado, para não perder o dado | E1 |
@@ -1005,7 +1006,7 @@ Regra: a assinatura é a do contrato da frente, exceto onde este documento a mud
 | `lib/molduras.ts`, `lib/segundaBarra.ts`, `pixi/fichas/aparenciaDasFichas.ts`, `pixi/canvas/desenho/aparenciaNoMapa.ts`, `pixi/fichas/moldura/{medidas, vistaDaMoldura}.ts` | leitura de verdade; `null`; `barras` como veio; `SEM_APARENCIA`; o raio de hoje; `null` | F2 |
 | `lib/nevoa/areasParaJogador.ts`, `pixi/canvas/desenho/areasNoMapa.ts`, `player/vista/areasNaCena.ts`, `doApp/vigiaDasAreas.tsx` | `undefined`; `destruir` vazio; nada; `null` | G |
 | `net/sessao/mesaAoVivoNaSessao.ts`, `net/ponte/conexaoNaPonte.ts`, `player/conexao/despachoDaMesaAoVivo.ts`, `player/vista/irAoPonto.ts` | nada a mandar; nada; nada; as 4 linhas de hoje | H1 |
-| `regras/calendario/{horaSolar, horaDaSessao}.ts` | `ceuDaCena` e `horaDoSolDaAventura` = `null`; `mudouOCeu` = `false`; `ligarCalendarioNoVisual` = a mesma aventura | H2 |
+| `regras/calendario/{horaSolar, horaDaSessao}.ts` | `ceuDaCena` e `horaDoSolDaAventura` = `null`; `mudouOCeu` = `false`; `ligarCalendarioNoVisual` = a mesma aventura (esta, em `horaDaSessao.ts`, desde o passo 1) | H2 |
 | `net/ponte/campanhaNaPonte.ts`, `player/conexao/{despachoDaCampanha, pedidosDaCampanha}.ts`, `stores/cartas/pedidoDaJogadora.ts` | nada; nada; nada; `'nao-pode'` | H2 |
 | Componentes: `LigarVisualNovo` (0); `SombrasDaCena`, `AlturaDaSombra` (A1); `LuzVivaDaCena`, `FormaDaLuzControls`, `JanelaDePertoControls` (A2); `BordasDoMapaControls`, `BordaDaTextura` (B); `EstadoDaSala`, `SalvarConjunto`, `ConjuntoControls`, `GerarMasmorra` (D); `CoberturasDaCena`, `ReiniciarNevoa`, `NevoaDaMesa` (E1); `EdicaoEmMassa`, `FundoParaJogadores`, `VideoDoObjetoFicha` (E2); `MovimentoDaFichaControls`, `CustoDaAreaControls`, `EfeitosNasFichasDaCena` (F1); `FichasDaCena`, `VidaNaFicha` (F2); `GolpesDaCena`, `AreaDaFichaControls` (G); `PuxarTela`, `AvisoDaPuxadaNoMapa`, `AvisoDaPuxada`, `SeloDaConexao`, `BotaoDaJanela`, `JanelasDaMesaNoEditor`, `PlayerSussurro` (H1); `BarraDoMestre`, `PreferenciaDaBarra`, `CartasNoLivro`, `ItensDoMenuDaCampanha`, `CampanhaDoJogador` (H2) | `null`. Quem monta não põe moldura nem título em volta: ficha vazia no Livro seria mudança de tela. `cartaoDaArea` (G) e `cartaoDoMovimento` (F1) = `[]` | cada uma |
 
@@ -1114,6 +1115,10 @@ Com os módulos vazios, os itens 1, 2, 4 e 5 já ficam verdes na frente 0. Do it
 | 21 | Regras de cartas de fábrica: tudo permitido e mão sem limite; baralho sem carta é guardado | O mestre monta o baralho aos poucos |
 | 22 | `lerBarra` devolve as casas na ordem da barra, e a última escrita vence a repetida | É o que a tela mostra depois de pôr por cima |
 | 23 | `apitoDoMinuto` e `levarAgendaA` com calendário já vieram no passo 1; comparar momentos pelo minuto fica com a H2 | Sem isso, passar a hora apagaria o calendário do arquivo |
+| 24 | A ação de store passa pelos limites da leitura do arquivo; o torto não entra e não gasta passo | A tela não consegue guardar o que o arquivo recusaria ao abrir |
+| 25 | Só o PRIMEIRO custo de área do mapa liga "Terreno custa mais" (`movement.terreno = {}`) | Quem desligou a regra depois não a vê voltar a cada área nova |
+| 26 | A área presa nova nasce com 2 casas em volta, força 0,5, `#d9a441` e à vista (`AREA_NOVA`, `regras/areaPresa.ts`) | O contrato da G não dava o começo |
+| 27 | Na mecânica 17, casa a dedo torta ou repetida é mecânica inválida; no mapa, ela só sai | A habilidade é tudo ou nada, como as outras peças; o mapa nunca deixa de abrir |
 
 ## 11. Plano de escrita em 4 passos (i)
 

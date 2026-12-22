@@ -8,6 +8,7 @@ import { comAlarmeNoMapa, comBrilhoNoMapa, comSomNoMapa } from '../../lib/brilho
 import { comSomDaSalaNoMapa } from '../../regras/somPelaPorta'
 import { comComportaTrocada, comCorteDaComporta } from '../../lib/agua/comporta'
 import { comFichasEmpurradas } from '../../lib/agua/empurraoDaComporta'
+import { comLuzViva } from '../../lib/luzViva'
 import { comMetalicoNoMapa } from '../../lib/metalDoMapa'
 import * as mapFactory from '../../lib/mapFactory'
 import { comAmbienteDoPeriodo, comAtalhoDaNoite, comCenaExterna, comPeriodoFixo, comVisaoDoPeriodo, semAjusteDoPeriodo } from '../../lib/periodo'
@@ -64,6 +65,12 @@ export function criarFatiaDaCena(ctx: ContextoDaStore) {
     setAmbienteDaCenaLive: (periodo, patch) => {
       const map = get().map
       const next = comAmbienteDoPeriodo(map, periodo, patch)
+      if (next !== map) set({ map: next })
+    },
+    setLuzViva: (parte, typingKey) => passoSeMudou((map) => comLuzViva(map, parte), typingKey),
+    setLuzVivaLive: (parte) => {
+      const map = get().map
+      const next = comLuzViva(map, parte)
       if (next !== map) set({ map: next })
     },
     setVisaoDoPeriodo: (periodo, casas) => passoSeMudou((map) => comVisaoDoPeriodo(map, periodo, casas), `ambiente:${periodo}:visao`),

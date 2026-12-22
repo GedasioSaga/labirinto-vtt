@@ -8,6 +8,7 @@
 import type { MapData, Token, FeitioDaParede, MaterialDaParede, MapScale, MeasurementMode, DrawingCap, DrawingDash, PinIcon, PinKind, RoomMeta, MovementRules, HazardKind, AreaTriggerKind, SceneFloor, NivelAlerta, TipoDePerigo, ParedesDoDesenho, TracoDePenhasco, RegionPoint as PontoDoMundo, Carimbo, Periodo, AmbienteDoPeriodo, NeblinaDoMapa, QuantidadeDeParticulas, EfeitoDoAmbiente } from '../../types/map'
 import type { ModoDoBarulho } from '../../types/mapa/vida'
 import type { FurtividadeDaCena } from '../../types/mapa/furtividade'
+import type { LuzViva } from '../../types/mapa/luzViva'
 import { type PatchDoDesafio } from '../../lib/desafios'
 import type { Desafio, SomDaSala } from '../../types/map'
 import type { OffFloor } from '../../lib/offFloor'
@@ -415,6 +416,9 @@ export interface AcoesDaCena {
   setPeriodoFixo: (periodo: Periodo | undefined) => void
   setAmbienteDaCena: (periodo: PeriodoConfiguravel, patch: AmbienteDoPeriodo, typingKey?: string) => void
   setAmbienteDaCenaLive: (periodo: PeriodoConfiguravel, patch: AmbienteDoPeriodo) => void
+  /** LUZ VIVA (`lib/luzViva.ts`, 22/12/2026): realce, brilho, janelas e anoitecer da cena. A `Live` é o arrasto, SEM passo, como a do ambiente. */
+  setLuzViva: (parte: Partial<LuzViva>, typingKey?: string) => void
+  setLuzVivaLive: (parte: Partial<LuzViva>) => void
   setVisaoDoPeriodo: (periodo: PeriodoConfiguravel, casas: number | undefined) => void
   aplicarAtalhoDaNoite: (id: IdDoAtalhoDaNoite) => void
   voltarAoPadraoDoPeriodo: (periodo: PeriodoConfiguravel) => void

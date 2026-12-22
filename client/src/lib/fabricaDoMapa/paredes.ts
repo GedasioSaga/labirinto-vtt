@@ -7,6 +7,8 @@
  * que reexporta daqui.
  */
 import type { MapData, Wall, FeitioDaParede, MaterialDaParede } from '../../types/map'
+import { alturaLida } from '../../regras/sombra/leitura'
+import { lerJanelaDePerto } from '../luzViva'
 import { EDGE_PIECE_EPSILON } from './portas'
 import { moveRegion } from './salas'
 
@@ -82,7 +84,7 @@ export function setWallJanela(map: MapData, wallId: string, janela: boolean): Ma
     walls: map.walls.map((w) => {
       if (w.id !== wallId) return w
       if (janela) return { ...w, janela: true }
-      const { janela: _janela, ...comum } = w
+      const { janela: _janela, janelaDePerto: _dePerto, ...comum } = w
       return comum
     }),
   }
@@ -105,6 +107,39 @@ export function definirGrade(map: MapData, wallId: string, ligada: boolean): Map
       if (ligada) return { ...w, grade: true }
       const { grade: _grade, ...semGrade } = w
       return semGrade
+    }),
+  }
+}
+
+/** JANELA SÓ DE PERTO (`Wall.janelaDePerto`, 22/12/2026): até quantas casas ela mostra o outro lado; `undefined` = de qualquer distância. */
+export function definirJanelaDePerto(map: MapData, wallId: string, casas: number | undefined): MapData {
+  const alvo = map.walls.find((w) => w.id === wallId)
+  const lidas = lerJanelaDePerto(casas)
+  if (alvo === undefined || alvo.door !== null || alvo.janela !== true || alvo.janelaDePerto === lidas) return map
+  return {
+    ...map,
+    walls: map.walls.map((w) => {
+      if (w.id !== wallId) return w
+      const { janelaDePerto: _antes, ...semLimite } = w
+      return lidas === undefined ? semLimite : { ...semLimite, janelaDePerto: lidas }
+    }),
+  }
+}
+
+/** ALTURA DA SOMBRA da parede (`Wall.alturaDaSombra`, 22/12/2026), em todos os pedaços da mesma parede; `null` = a do tipo. Travada não muda. */
+export function comAlturaDaParede(map: MapData, wallId: string, altura: number | null): MapData {
+  const alvo = map.walls.find((w) => w.id === wallId)
+  if (alvo === undefined || alvo.locked === true) return map
+  const { alturaDaSombra: lida } = alturaLida(altura)
+  const ids = pedacosDaMesmaParede(map.walls, alvo)
+  const muda = (w: Wall): boolean => ids.has(w.id) && w.alturaDaSombra !== lida
+  if (!map.walls.some(muda)) return map
+  return {
+    ...map,
+    walls: map.walls.map((w) => {
+      if (!muda(w)) return w
+      const { alturaDaSombra: _antes, ...semAltura } = w
+      return lida === undefined ? semAltura : { ...semAltura, alturaDaSombra: lida }
     }),
   }
 }

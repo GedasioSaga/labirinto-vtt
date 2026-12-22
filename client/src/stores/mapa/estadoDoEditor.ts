@@ -126,6 +126,8 @@ export interface EstadoDoEditor {
   setWallLineStyleForWall: (id: string, lineStyle: Wall['lineStyle']) => void
   /** Liga/desliga 'Janela' numa parede sem porta (`Wall.janela`). Com histórico. */
   setWallJanela: (id: string, janela: boolean) => void
+  /** Janela "Só de perto" (`Wall.janelaDePerto`, 22/12/2026), em casas; `undefined` = de qualquer distância. Com histórico. */
+  setJanelaDePerto: (id: string, casas: number | undefined, typingKey?: string) => void
   /** "Deixa passar" / "Deixa ver" de uma parede (`blocksMove`/`blocksLight`). Com histórico. */
   setWallPassagem: (id: string, patch: { blocksMove?: boolean; blocksLight?: boolean }) => void
   /** Cor de uma parede; `null` volta à padrão. Com histórico. */
