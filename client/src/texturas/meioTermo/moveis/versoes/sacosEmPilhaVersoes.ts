@@ -10,7 +10,7 @@
  * O lugar de material é o da 1ª (`pano`); a corda, as listras e os mantimentos são fixos.
  */
 import { hash, type Rgb } from '../../../ruido'
-import { elipse, type Ponto } from '../formas'
+import { caixa, elipse, type Ponto } from '../formas'
 import { ruido, type Cena, type MaterialDaPeca } from '../motor'
 import type { ContextoDoMovel } from '../contexto'
 import { porNoLugar, sombraNoChao, type Lugar } from '../apoioDosCaixotes'
@@ -135,15 +135,19 @@ export const versoesDosSacosEmPilha: VersoesDesenhadas = {
     const camada = c.g * ALTURA_DE_UM_SACO
     // A mureta esticada ganha saco, e não saco comprido.
     const n = Math.max(2, Math.round(c.w / 24.3))
-    const l = (c.w - 1.2) / n
+    // A beira do saco ondula: um tico para dentro, ela não sai da pegada.
+    const folga = 0.4
+    const l = (c.w - 2 * folga) / n
     const b = c.hh * 0.38
     const y = c.hh - b - 0.8
-    vaoDoMonte(c, cena, [[-c.hw + 6, -y], [0, -y - 2], [c.hw - 6, -y], [c.hw - 6, y], [0, y + 2], [-c.hw + 6, y]])
+    // O vão vai até as duas pontas: entre duas muretas encostadas aparece o escuro, e não um fio do chão.
+    const ponta = c.hw - 0.7
+    vaoDoMonte(c, cena, caixa(-ponta, -y, ponta, y))
     const pano = (k: number): MaterialDaPeca => deEstopa(c.m.pano, 0.6 + 0.4 * hash(k, 5, 981))
     const torto = (k: number, sal: number, quanto: number): number => (hash(k, 9, sal) - 0.5) * quanto
     /** Uma fiada de sacos inteiros: `meia` encurta o primeiro e alonga o último, e a emenda não cai na da fiada de cima. */
     const fiada = (em: number, meia: number, k: number, o: Partial<Saco>): void => {
-      let x = -c.hw + 0.6
+      let x = folga - c.hw
       for (let i = 0; i < n; i += 1) {
         const larga = l * (1 + (i === 0 ? -meia : i === n - 1 ? meia : 0))
         saco(c, cena, { x: x + larga / 2, y: em + torto(k + i, 982, 2), ang: torto(k + i, 983, 0.16), a: larga * 0.5, b, topo: camada, degrau: 0, pano: pano(k + i), sem: 250 + k + i, ...o })

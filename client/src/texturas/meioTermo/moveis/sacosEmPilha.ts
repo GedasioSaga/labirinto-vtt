@@ -11,7 +11,7 @@
  * `versoes/sacosEmPilhaVersoes.ts`. Material: `pano`; a estopa sai dele puxada para o pardo.
  */
 import { hash, type Rgb } from '../../ruido'
-import { cadeia, caixa, type Ponto } from './formas'
+import { cadeia, caixa, type Forma, type Ponto } from './formas'
 import { ruido, type Cena, type MaterialDaPeca } from './motor'
 import type { ContextoDoMovel, MontarMovel } from './contexto'
 import { levada, mancha, porNoLugar, sombraNoChao, type Lugar } from './apoioDosCaixotes'
@@ -143,8 +143,8 @@ function listras(px: number, py: number, s: Float32Array, escala: number, b: num
 const VAO: MaterialDaPeca = liso([0x62, 0x5b, 0x54])
 
 /** O fundo escuro de um monte: tapa o chão que apareceria claro entre dois sacos. */
-export function vaoDoMonte(c: ContextoDoMovel, cena: Cena, pontos: readonly Ponto[]): void {
-  cena.partes.push(c.peca(mancha(pontos), VAO, { tabua: 0, bisel: 0, contorno: 0, semente: 9 }))
+export function vaoDoMonte(c: ContextoDoMovel, cena: Cena, forma: Forma): void {
+  cena.partes.push(c.peca(forma, VAO, { tabua: 0, bisel: 0, contorno: 0, semente: 9 }))
 }
 
 /** A pegada em que o monte foi desenhado (px do protótipo). */
@@ -164,7 +164,7 @@ export const montarSacosEmPilha: MontarMovel = (c, cena) => {
   const [meio, pardo] = [deEstopa(claro, 0.4), deEstopa(claro, 0.95)]
   const camada = c.g * ALTURA_DE_UM_SACO
   noTamanho(c, cena, PEGADA_DO_MONTE, (partida) => {
-    vaoDoMonte(c, partida, [[-26, -14], [26, -14], [20, 0], [14, 8], [-12, 7], [-19, 0]])
+    vaoDoMonte(c, partida, mancha([[-26, -14], [26, -14], [20, 0], [14, 8], [-12, 7], [-19, 0]]))
     const deitado = (x: number, y: number, a: number, b: number, ang: number, andar: 0 | 1 | 2, pano: MaterialDaPeca, sem: number, o: Partial<Saco> = {}): void =>
       saco(c, partida, { x, y, ang, a, b, topo: camada * (andar + 1), degrau: andar === 0 ? 0 : camada, pano, sem, ...o })
     deitado(-23.4, -18.6, 12.6, 9, 0.02, 0, meio, 201)
