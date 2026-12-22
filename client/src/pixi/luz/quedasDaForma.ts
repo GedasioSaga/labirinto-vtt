@@ -17,8 +17,9 @@ const FIM_DA_PASSAGEM = 1.45
 /** A luz fraca no centro, e a curva com que ela some: devagar no meio e inteira na borda. */
 const FRACA = 0.46
 const CURVA_DA_FRACA = 2.6
-/** Com o raio claro quase no fim do alcance, é daqui (do raio) até a borda que ele some. */
+/** Daqui (do raio) até a borda a luz some. Quanto maior o raio claro, mais cedo: claro até o fim, virava um disco colado. */
 const COMECO_DO_FIM = 0.8
+const FIM_MAIS_CEDO = 0.38
 
 /** A beira macia do cone: esta parte da meia abertura, e nunca mais larga que o teto em graus. */
 const PARTE_MACIA_DO_CONE = 0.62
@@ -40,7 +41,7 @@ export function quedaComClaro(t: number, claro: number): number {
   const c = claro / 100
   const clara = 1 - CAI_NO_CLARO * grampear01(t / c) ** 2
   const fraca = FRACA * (1 - grampear01(t) ** CURVA_DA_FRACA)
-  return (clara + (fraca - clara) * suave(COMECO_DA_PASSAGEM * c, FIM_DA_PASSAGEM * c, t)) * (1 - suave(COMECO_DO_FIM, 1, t))
+  return (clara + (fraca - clara) * suave(COMECO_DA_PASSAGEM * c, FIM_DA_PASSAGEM * c, t)) * (1 - suave(COMECO_DO_FIM - FIM_MAIS_CEDO * c * c, 1, t))
 }
 
 /** Quanto do claro sobra a `graus` do meio do cone: inteiro no meio, zero na beira. */
