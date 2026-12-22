@@ -10,7 +10,7 @@ import { limitarComPasso, type Faixa } from '../faixa'
 /** O que o mapa novo traz. */
 export const SOMBRAS_PADRAO: SombrasDoMapa = {
   ligado: true,
-  pe: { largura: 0.35, forca: 0.4 },
+  pe: { largura: 0.4, forca: 0.45 },
   sol: { modo: 'hora', direcao: 58, comprimento: 0.45, desfoque: 0.12, forca: 0.3 },
   fichas: { ligado: true, forca: 0.35 },
   luzes: { ligado: true, forca: 0.6 },
@@ -107,7 +107,7 @@ export function comMudancaNasSombras(antes: SombrasDoMapa | undefined, mudanca: 
   })
 }
 
-/** O mapa com as sombras novas, se ainda não tem o campo. NEUTRO até a frente A1 ligar: devolve o mapa igual. */
+/** O mapa com as sombras novas, se ainda não tem o campo; quem já escolheu (ligadas ou não) volta igual. */
 export function comSombrasNovas(map: MapData): MapData {
-  return map
+  return map.sombras === undefined ? { ...map, sombras: SOMBRAS_PADRAO } : map
 }
