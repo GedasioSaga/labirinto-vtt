@@ -180,7 +180,7 @@ function alcaDaCurva(ctx: ContextoDasAlcas, id: string, drawing: Extract<Drawing
 function alcaDaParede(ctx: ContextoDasAlcas, id: string, worldPoint: Point, map: MapData): boolean {
   const wall = map.walls.find((w) => w.id === id)
   // A porta não tem bolinha de ponta: a ponta dela anda pela alça da porta, ao longo da parede.
-  if (!wall || wall.regionId !== undefined || wall.door !== null) return false
+  if (!wall || !canInteract(wall) || wall.regionId !== undefined || wall.door !== null) return false
   const index = findVertexHandleAt(
     [{ x: wall.x1, y: wall.y1 }, { x: wall.x2, y: wall.y2 }],
     worldPoint,
@@ -310,7 +310,8 @@ export function pegarAlcaDaSelecaoUnica(ctx: ContextoDasAlcas, aperto: ApertoNaA
   }
 
   if (single.kind === 'light') {
-    const light = map.lights.find((l) => l.id === single.id)
+    // Travada: nenhuma alça pega a luz.
+    const light = map.lights.find((l) => l.id === single.id && canInteract(l))
     // A alça que vira o cone (22/12/2026, item 11) fica por cima da do raio.
     if (light && pegouAlcaDoCone(light, worldPoint, ctx.escala)) {
       ctx.gesto.mode = 'rotating-light'

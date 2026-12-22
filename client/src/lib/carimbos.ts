@@ -1,7 +1,7 @@
 import type { Carimbo, CarimboImportado, MapData, RegionPoint } from '../types/map'
 import { pisoLido } from './pisoDaEntidade'
 import { camadaLida } from './camadas/arquivo'
-import { andarDoCarimbo, carimboDeCima } from '../regras/carimbosDeCima'
+import { andarDoCarimbo, carimboDeCima, estaNoAr } from '../regras/carimbosDeCima'
 import { alturaLida } from '../regras/sombra/leitura'
 
 /**
@@ -349,7 +349,8 @@ export function caixaDoCarimbo(c: Pick<Carimbo, 'tipo' | 'x' | 'y' | 'tamanho' |
  * a frente pela base (`y`, depois `x`, depois a ordem da lista,
  * `pixi/drawCarimbos.ts`), então ganha o de maior `y`. Antes da base vem o andar
  * (`regras/carimbosDeCima.ts`): a copa cobre a pedra, e a pedra cobre a mancha do
- * chão. `alcancavel` tira o que o mestre não vê. Varre a lista uma vez: 5.000
+ * chão. O que está no ar é a exceção: a sombra da nuvem é larga e deixa ver tudo
+ * embaixo, então só pega o clique onde não há outro. `alcancavel` tira o que o mestre não vê. Varre a lista uma vez: 5.000
  * caixas são ~0,1 ms, então não há índice para manter em dia a cada mudança.
  */
 export function carimboNoPonto(lista: readonly Carimbo[] | undefined, p: RegionPoint, alcancavel?: (c: Carimbo) => boolean): Carimbo | null {
@@ -360,7 +361,7 @@ export function carimboNoPonto(lista: readonly Carimbo[] | undefined, p: RegionP
     const caixa = caixaDoCarimbo(c)
     if (p.x < caixa.minX || p.x > caixa.maxX || p.y < caixa.minY || p.y > caixa.maxY) continue
     if (carimboDeCima(c.tipo) !== undefined && Math.hypot(p.x - c.x, p.y - c.y) > c.tamanho * RAIO_DO_VISTO_DE_CIMA) continue
-    const andar = andarDoCarimbo(c.tipo)
+    const andar = estaNoAr(c.tipo) ? -Infinity : andarDoCarimbo(c.tipo)
     if (achado !== null && (andar < andarDoAchado || (andar === andarDoAchado && (c.y < achado.y || (c.y === achado.y && c.x < achado.x))))) continue
     if (alcancavel !== undefined && !alcancavel(c)) continue
     achado = c
@@ -867,7 +868,8 @@ export function criarTraco(opcoes: OpcoesDoTraco): Spray {
  */
 export function carimbosParaJogador(lista: readonly Carimbo[] | undefined, mostra: (c: Carimbo) => boolean): Carimbo[] | undefined {
   if (lista === undefined || lista.length === 0) return undefined
-  const vao = lista.filter((c) => mostra(c))
+  // O cadeado é da edição do mestre (22/12/2026, item 26): não vai, como nos outros itens.
+  const vao = lista.filter((c) => mostra(c)).map((c) => (c.locked === true ? comMudancaDoCarimbo(c, { locked: false }) : c))
   return vao.length > 0 ? vao : undefined
 }
 

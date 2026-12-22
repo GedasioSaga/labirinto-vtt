@@ -406,17 +406,20 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
         })
       }
     } else if (hit.kind === 'wall') {
-      ctx.gesto.mode = 'dragging-wall-body'
-      ctx.gesto.bodyDragSnapshot = map
+      // Travada (22/12/2026, item 26): é selecionada, para o cadeado se soltar, e não anda. A escada, abaixo, igual.
       const wall = map.walls.find((w) => w.id === hit.id)
-      ctx.startPieceDrag(event, hit.id, wall === undefined ? null : { kind: 'wall', entity: wall }, (id) => {
-        ctx.gesto.draggingWallBodyId = id
-        // Parede de sala leva a sala inteira (`moveWall` → `moveRegion`): o
-        // arrasto é o da sala, com guias pela caixa dela. A cópia do
-        // Alt+arrastar (outro id) nasce solta (`cloneWall`) e segue como parede solta.
-        const salaDaParede = id === hit.id ? wall?.regionId : undefined
-        ctx.gesto.bodyGuideDrag = salaDaParede === undefined ? ctx.startWallGuideDrag(id, worldPoint) : ctx.startRoomGuideDrag(salaDaParede, worldPoint)
-      })
+      if (wall && canInteract(wall)) {
+        ctx.gesto.mode = 'dragging-wall-body'
+        ctx.gesto.bodyDragSnapshot = map
+        ctx.startPieceDrag(event, hit.id, { kind: 'wall', entity: wall }, (id) => {
+          ctx.gesto.draggingWallBodyId = id
+          // Parede de sala leva a sala inteira (`moveWall` → `moveRegion`): o
+          // arrasto é o da sala, com guias pela caixa dela. A cópia do
+          // Alt+arrastar (outro id) nasce solta (`cloneWall`) e segue como parede solta.
+          const salaDaParede = id === hit.id ? wall.regionId : undefined
+          ctx.gesto.bodyGuideDrag = salaDaParede === undefined ? ctx.startWallGuideDrag(id, worldPoint) : ctx.startRoomGuideDrag(salaDaParede, worldPoint)
+        })
+      }
     } else if (hit.kind === 'region') {
       // `canInteract`: desde que `clickSelectMap` passou a deixar a
       // Região travada chegar no hit-test, é ESTE ponto que segura o
@@ -439,12 +442,14 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
       // B3 (bug3 "mover e redimensionar"): wiring que faltava — a ação
       // já existia na store (moveStair), só não tinha gesto nenhum a
       // chamando (selectionHitTest.ts documenta isso explicitamente).
-      ctx.gesto.mode = 'dragging-stair-body'
-      ctx.gesto.bodyDragSnapshot = map
       const stair = map.stairs.find((s) => s.id === hit.id)
-      ctx.startPieceDrag(event, hit.id, stair === undefined ? null : { kind: 'stair', entity: stair }, (id) => {
-        ctx.gesto.bodyGuideDrag = ctx.startStairGuideDrag(id, worldPoint)
-      })
+      if (stair && canInteract(stair)) {
+        ctx.gesto.mode = 'dragging-stair-body'
+        ctx.gesto.bodyDragSnapshot = map
+        ctx.startPieceDrag(event, hit.id, { kind: 'stair', entity: stair }, (id) => {
+          ctx.gesto.bodyGuideDrag = ctx.startStairGuideDrag(id, worldPoint)
+        })
+      }
     } else if (hit.kind === 'floor') {
       // Mesmo esquema de corpo de wall/region/stair: snapshot de antes
       // do gesto, pointermove com moveFloorPieceLive, 1 undo no pointerup.

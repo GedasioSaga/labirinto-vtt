@@ -254,6 +254,11 @@ export function criarAlvoDoClique(ctx: ContextoDoAlvoDoClique) {
       // ao interruptor, e o clique nele não pega o que está por baixo. Quem segura o arrasto é
       // `canInteract` no ramo do desenho; a borracha usa `hitTestMap`, que o tira.
       drawings: map.drawings.filter((drawing) => !camadas.travada(camadas.camadaDe('desenho', drawing))),
+      // Luz, parede e escada TRAVADAS também (22/12/2026, item 26): "Mudar vários" trava as três, e sem o clique nelas o
+      // cadeado não se soltava mais. O "Travar no lugar" está na ficha (`components/edicaoEmMassa/CadeadoDoItem.tsx`).
+      lights: map.lights.filter((light) => !camadas.travada(camadas.camadaDe('luz', light))),
+      walls: map.walls.filter((wall) => !camadas.travada(camadas.camadaDe('parede', wall))),
+      stairs: map.stairs.filter((stair) => !camadas.travada(camadas.camadaDe('escada', stair))),
     }
   }
 

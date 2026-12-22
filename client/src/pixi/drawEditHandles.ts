@@ -323,7 +323,8 @@ export function drawEditHandles(
       drawCornerHandlesOnScreen(graphics, [{ x: wall.x1, y: wall.y1 }, { x: wall.x2, y: wall.y2 }], length, length, scale)
       return
     }
-    if (wall.regionId !== undefined) return
+    // Travada (22/12/2026, item 26): sem alça, como a luz e a escada; o pointerdown também não a pega.
+    if (wall.regionId !== undefined || isLocked(wall)) return
 
     drawVertexHandle(graphics, wall.x1, wall.y1, scale)
     drawVertexHandle(graphics, wall.x2, wall.y2, scale)
@@ -405,7 +406,7 @@ export function drawEditHandles(
 
   if (selection.kind === 'light') {
     const light = map.lights.find((l) => l.id === selection.id)
-    if (light) drawLightRadiusHandle(graphics, light, scale)
+    if (light && !isLocked(light)) drawLightRadiusHandle(graphics, light, scale)
     return
   }
 

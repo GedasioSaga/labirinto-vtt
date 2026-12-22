@@ -6,7 +6,7 @@
 //   2. O cadeado desliga a cor e o tamanho na tela e NÃO chega à jogadora: é trava de edição do mestre.
 //   3. Três mudanças, três Ctrl+Z: as seis voltam ao que eram, na tela dos dois. Depois do Enter no tamanho o Ctrl+Z já é do mapa.
 //   4. A luz, a parede e a escada travadas em lote têm volta: com a seleção largada e o laço passando por cima delas, o
-//      "Destravar tudo neste piso" solta as três.
+//      "Destravar tudo neste piso" solta as três. Uma a uma, o clique também as alcança, e o interruptor da ficha solta.
 //
 // COMO RODAR: npx playwright test e2e/task-jornada-edicao-em-massa.spec.ts --workers=1 --trace=off --reporter=line
 // Fotos (só layout, dados inventados): MASSA_PROVAS=<pasta fora do repositório>
@@ -33,7 +33,7 @@ const NOGUEIRA = '#5f4532'
 const movel = (id: string, mobilia: Prop['mobilia'], x: number, y: number): Prop => ({ id, src: '', x, y, width: LADO, height: LADO, linkedMapPath: null, mobilia })
 const CADEIRAS = [620, 700, 780].flatMap((x, coluna) => [130, 210].map((y, linha) => movel(`cadeira-${coluna}-${linha}`, 'cadeira', x, y)))
 const BAU = movel('bau-de-fora', 'bau', 920, 330)
-// Os três que, travados, o clique e o laço não alcançam.
+// Os três que, travados, o laço pula: a volta é o clique em cada um ou o "Destravar tudo".
 const LUZ: Light = { id: 'luz', x: 110, y: 130, radius: 60, color: '#ffcc88', intensity: 0.8 }
 const PAREDE: Wall = { id: 'parede-solta', x1: 220, y1: 80, x2: 220, y2: 200, blocksLight: true, blocksMove: true, door: null }
 const ESCADA: Stair = { id: 'escada', shape: 'straight', direction: 'up', segments: [{ x1: 340, y1: 90, x2: 340, y2: 190 }], stepWidth: 40 }
@@ -167,4 +167,17 @@ test('o mestre muda a madeira, o tamanho e o cadeado de seis cadeiras, e três C
   await fotoEm(PROVAS, mestre, '4-mestre-destravou')
   await lacarOsTres(mestre)
   await expect(painel.getByText(/^Travados/)).toHaveText('Travados 0 de 3')
+
+  // 5. Uma a uma, com um clique: a travada é escolhida, e o "Travar no lugar" da ficha a solta.
+  await painel.getByText(/^Travados/).click()
+  const cadeado = mestre.getByRole('region', { name: 'Cadeado' })
+  for (const [nome, x, y] of [['luz', LUZ.x, LUZ.y], ['parede', PAREDE.x1, 110], ['escada', 340, 110]] as const) {
+    await mestre.keyboard.press('Escape')
+    const ponto = await naTela(mestre, x, y)
+    await mestre.mouse.click(ponto.x, ponto.y)
+    const interruptor = cadeado.getByRole('checkbox')
+    await expect(interruptor, `a ${nome} travada deveria ser escolhida pelo clique`).toBeChecked()
+    await cadeado.getByText('Travar no lugar').click()
+    await expect(interruptor).not.toBeChecked()
+  }
 })

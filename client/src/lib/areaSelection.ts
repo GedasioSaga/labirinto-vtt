@@ -36,7 +36,7 @@ import { carryAttachedPins, carryPinsByTokenSteps } from './pinAttach'
 import { carrierIdOf, followStep } from './carry'
 import { mapaDoPiso, pisoDe } from './pisos'
 import { leaveVehiclesLeftBehind, withRiders } from './vehicle'
-import { caixaDoCarimbo, moverCarimbos } from './carimbos'
+import { caixaDoCarimbo, carimboPorId, moverCarimbos } from './carimbos'
 import { abismosDoPiso, caixaDoAbismo, CAMADA_DO_ABISMO, moverAbismos } from './abismo'
 import { isStairPin } from './stairTravel'
 import {
@@ -598,7 +598,11 @@ export function areaSelectionBounds(map: MapData, selection: AreaSelection): Are
     if (drawing) bounds.push(entityBounds(drawingEntity(drawing)))
   }
   // Carimbos aos milhares: um passo pela lista do mapa, nunca um `find` por id.
-  if (selection.carimbos !== undefined && selection.carimbos.length > 0) {
+  // Um só vai pelo índice: "Alinhar e distribuir" pergunta item por item, e 1.500 passos pela lista de 1.500 pesavam.
+  if (selection.carimbos !== undefined && selection.carimbos.length === 1) {
+    const carimbo = carimboPorId(map.carimbos, selection.carimbos[0])
+    if (carimbo !== undefined) bounds.push(caixaDoCarimbo(carimbo))
+  } else if (selection.carimbos !== undefined && selection.carimbos.length > 0) {
     const ids = new Set(selection.carimbos)
     for (const carimbo of map.carimbos ?? []) if (ids.has(carimbo.id)) bounds.push(caixaDoCarimbo(carimbo))
   }

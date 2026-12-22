@@ -136,7 +136,7 @@ export function resolveHoverHit(input: HoverHitInput): HoverHit {
     }
     if (selection.kind === 'light') {
       const light = map.lights.find((l) => l.id === selection.id)
-      if (light && isOnRadiusHandle(light, worldPoint, scale)) return { kind: 'radius', corner: null, target: null }
+      if (light && canInteract(light) && isOnRadiusHandle(light, worldPoint, scale)) return { kind: 'radius', corner: null, target: null }
     }
     // Alças da escada (pontas, laterais, meio): a mesma condição do pointerdown (`pixi/stairHandleGesture.ts`).
     if (selection.kind === 'stair') {
@@ -212,7 +212,7 @@ export function resolveHoverHit(input: HoverHitInput): HoverHit {
     if (selection.kind === 'wall') {
       const wall = map.walls.find((w) => w.id === selection.id)
       // Parede presa a um desenho não tem alça: ela anda com o desenho.
-      if (wall && wall.regionId === undefined && wall.desenhoId === undefined && wall.door === null) {
+      if (wall && canInteract(wall) && wall.regionId === undefined && wall.desenhoId === undefined && wall.door === null) {
         const pts = [{ x: wall.x1, y: wall.y1 }, { x: wall.x2, y: wall.y2 }]
         if (findVertexHandleAt(pts, worldPoint, scale) !== null) return { kind: 'vertex', corner: null, target: null }
       }

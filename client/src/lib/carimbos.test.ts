@@ -193,13 +193,15 @@ describe('borracha', () => {
 
 describe('jogador', () => {
   it('só os de base no que ele conhece; dos importados, só os usados, sem o nome do mestre', () => {
-    const lista = [objeto('a', 10, 10, 'importado:farol'), objeto('b', 900, 10, 'importado:covil'), objeto('c', 20, 20)]
+    const lista: Carimbo[] = [{ ...objeto('a', 10, 10, 'importado:farol'), locked: true }, objeto('b', 900, 10, 'importado:covil'), objeto('c', 20, 20)]
     const importados: CarimboImportado[] = [
       { id: 'importado:farol', nome: 'Farol do mestre', imagem: IMAGEM },
       { id: 'importado:covil', nome: 'Covil do dragão', imagem: IMAGEM },
     ]
     const vao = carimbosParaJogador(lista, (p) => p.x < 100)
     expect(vao?.map((c) => c.id)).toEqual(['a', 'c'])
+    // O cadeado é da edição do mestre: não vai.
+    expect(vao?.[0]).not.toHaveProperty('locked')
     expect(importadosParaJogador(importados, vao)).toEqual([{ id: 'importado:farol', nome: 'Carimbo', imagem: IMAGEM }])
     expect(carimbosParaJogador(lista, () => false)).toBeUndefined()
     expect(importadosParaJogador(importados, undefined)).toBeUndefined()
