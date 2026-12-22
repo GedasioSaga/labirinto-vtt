@@ -8,9 +8,10 @@ import { BARRANCO_SEGURA_A_FICHA_TEXT, BLOCKED_MOVE_TEXT, DOOR_OPENED_BY_MOVE_TE
 import { useToastStore, type ToastAction } from '../toastStore'
 import { useFechaduraDoMestreStore } from '../fechaduraDoMestreStore'
 import { fechaduraParaOMestre } from '../../net/fechaduraDoMestre'
-import { ehParedeDoBarranco, paredesParaAndar } from '../../lib/barranco'
+import { ehParedeDoBarranco } from '../../lib/barranco'
 import type { Casa } from '../../lib/batalha/area'
 import { ehParedeDaMuralha, paredesDaMuralhaNoMapa } from '../../lib/batalha/zona'
+import { paredesDoChaoParaAFicha } from '../../regras/movimento/paredes'
 
 /**
  * Quanto tempo o aviso de movimento barrado fica na tela. O dobro do `info`
@@ -94,7 +95,8 @@ export function moveTokenExplaining(map: MapData, token: Token, targetX: number,
   const to = { x: targetX, y: targetY }
   // PISOS NA MESMA CENA: só a parede do piso da ficha barra — a do piso de cima não existe aqui.
   // BARRANCO: a linha do barranco do piso segura o arrasto do mestre como parede (a visão passa por cima).
-  const doPiso = paredesParaAndar(mapaDoPiso(map, pisoDe(token)).walls, map, pisoDe(token))
+  // JEITO DE ANDAR (22/12/2026, item 22): quem voa ou escala passa dele; a parede segura todos.
+  const doPiso = paredesDoChaoParaAFicha(mapaDoPiso(map, pisoDe(token)).walls, map, token)
   // L7 (MUR): as casas da Muralha viram parede só enquanto ela dura (`paredesDaMuralhaNoMapa`; nunca vão ao arquivo).
   const paredes = muralha.length === 0 ? doPiso : [...doPiso, ...paredesDaMuralhaNoMapa(muralha, map.grid)]
   const blocked = describeBlockedMove(from, to, paredes, map.grid)

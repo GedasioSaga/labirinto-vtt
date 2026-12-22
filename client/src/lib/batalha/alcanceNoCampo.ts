@@ -1,7 +1,10 @@
 import { aguaEVaoDoPasso, juntarAguaEVao } from '../../regras/movimento/aguaEVao'
+import { casasAoAlcanceComCusto } from '../../regras/movimento/caminhoComCusto'
+import { custoEntreCasas } from '../../regras/movimento/custo'
+import { paredesParaAndarDaFicha } from '../../regras/movimento/paredes'
+import { terrenoDaCena } from '../../regras/movimento/terreno'
 import type { MapData } from '../../types/map'
-import { paredesParaAndarDoJogador } from '../obstaculosDeObjeto'
-import { pisoDe } from '../pisos'
+import type { KnownArea } from '../knownPath'
 import { casasAoAlcance, type Casa, type ParedeDoPasso } from './blocos'
 import type { MuralhaDaZona } from './combate'
 import { casaDoToken, mapaDoPassoDaFicha } from './movimentoEmBatalha'
@@ -18,6 +21,9 @@ import { casasDasMuralhas, paredesDaMuralha } from './zona'
  * a casa de pedra fica fora, e o alcance dá a volta nela. A água que barra e o
  * poço da plataforma também (`regras/movimento/aguaEVao.ts`), como no passo.
  *
+ * TERRENO CUSTA MAIS (22/12/2026, item 22): a água, o barranco e a área difícil comem a sobra, como no passo.
+ * `conhecido` = o que o jogador já viu (o mestre não passa: conhece tudo).
+ *
  * Montar o mapa dos blocos custa (todas as paredes do piso): o cálculo guarda
  * o último e só refaz quando as paredes, os objetos, a Muralha, o lugar da
  * ficha ou os blocos que sobram mudam. O arrasto de OUTRA ficha não refaz nada.
@@ -26,7 +32,7 @@ import { casasDasMuralhas, paredesDaMuralha } from './zona'
 /** Teto de blocos para o desenho: passo de mesa nenhum chega perto, e a busca fica pequena. */
 export const BLOCOS_DO_ALCANCE_MAX = 40
 
-export type CalculoDoAlcance = (map: MapData, tokenId: string | null, sobra: number | null, muralhas?: readonly MuralhaDaZona[]) => readonly Casa[] | null
+export type CalculoDoAlcance = (map: MapData, tokenId: string | null, sobra: number | null, muralhas?: readonly MuralhaDaZona[], conhecido?: KnownArea) => readonly Casa[] | null
 
 /** A Muralha na chave do cache pelo valor (as casas), não pela lista: o mestre tira uma lista nova das zonas a cada desenho. */
 function chaveDaMuralha(casas: readonly Casa[]): string {
@@ -36,7 +42,7 @@ function chaveDaMuralha(casas: readonly Casa[]): string {
 export function criarCalculoDoAlcance(): CalculoDoAlcance {
   let chave: unknown[] | null = null
   let resultado: readonly Casa[] | null = null
-  return (map, tokenId, sobra, muralhas) => {
+  return (map, tokenId, sobra, muralhas, conhecido) => {
     if (tokenId === null || sobra === null || sobra <= 0 || map.gridShape !== 'square' || map.grid <= 0) {
       chave = null
       resultado = null
@@ -47,14 +53,15 @@ export function criarCalculoDoAlcance(): CalculoDoAlcance {
     const casa = casaDoToken({ x: ficha.x, y: ficha.y }, ficha.size, map.grid)
     const blocos = Math.min(BLOCOS_DO_ALCANCE_MAX, Math.floor(sobra))
     const casasDaMuralha = casasDasMuralhas(muralhas)
-    const nova = [map.walls, map.props, map.carimbos, map.aguas, map.plataformas, map.plataformasVistas, map.grid, map.width, map.height, tokenId, ficha.x, ficha.y, blocos, ficha.size, chaveDaMuralha(casasDaMuralha)]
+    const nova = [map.walls, map.props, map.carimbos, map.aguas, map.plataformas, map.plataformasVistas, map.grid, map.width, map.height, tokenId, ficha.x, ficha.y, blocos, ficha.size, ficha.movimento, map.movement, map.regions, map.barranco, map.abismos, map.abismoPintado, conhecido?.explored, conhecido?.vision, conhecido?.concealed, chaveDaMuralha(casasDaMuralha)]
     if (chave !== null && nova.every((valor, i) => valor === chave?.[i])) return resultado
     chave = nova
-    const doMapa = paredesParaAndarDoJogador(map.walls, map, pisoDe(ficha), ficha)
+    const doMapa = paredesParaAndarDaFicha(map.walls, map, ficha)
     const paredes: readonly ParedeDoPasso[] = casasDaMuralha.length === 0 ? doMapa : [...doMapa, ...paredesDaMuralha(casasDaMuralha, map.grid)]
     const barrado = juntarAguaEVao(aguaEVaoDoPasso(map, ficha, { aguaEscondida: () => false, ponteEscondida: () => false }).noHost)
     const mapa = mapaDoPassoDaFicha(paredes, barrado, { x: ficha.x, y: ficha.y, tamanho: ficha.size }, { grid: map.grid, colunas: map.width, linhas: map.height })
-    resultado = casasAoAlcance(mapa, casa, blocos).map((item) => item.casa)
+    const custo = custoEntreCasas(terrenoDaCena(map, ficha, conhecido), map.grid, ficha.size)
+    resultado = (custo === undefined ? casasAoAlcance(mapa, casa, blocos) : casasAoAlcanceComCusto(mapa, casa, blocos, custo)).map((item) => item.casa)
     return resultado
   }
 }

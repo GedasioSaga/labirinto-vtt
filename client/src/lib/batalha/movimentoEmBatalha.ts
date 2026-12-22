@@ -1,5 +1,5 @@
 import type { Point } from '../../pixi/world'
-import type { CustoDaCasa } from '../../regras/movimento/caminhoComCusto'
+import { menorCaminhoComCusto, type CustoDaCasa } from '../../regras/movimento/caminhoComCusto'
 import { pegadaDaFicha, type PegadaNaGrade } from './area'
 import { casaDoPonto, centroDaCasa, chegaAoCentro, conferirPasso, FOLGA_DA_QUINA, menorCaminhoEmBlocos, montarMapaDosBlocos, paredeBarraOPasso, type Casa, type MapaDosBlocos, type ParedeDoPasso } from './blocos'
 
@@ -21,7 +21,8 @@ import { casaDoPonto, centroDaCasa, chegaAoCentro, conferirPasso, FOLGA_DA_QUINA
  *   sempre a mesma forma (aceito, com o lugar e os blocos andados), sem dizer
  *   se foi parede invisível, porta ou chão, e revela no máximo a casa onde parou.
  * - O passo máximo da cena (`passoMaximo`) continua valendo: a ficha anda até
- *   o bloco dele no caminho.
+ *   o bloco dele no caminho. TERRENO CUSTA MAIS (22/12/2026, item 22): com
+ *   `custoDaCasa`, o caminho é o mais barato e o passo acaba pelo custo.
  *
  * Só grade quadrada. Puro: sem store, sem rede, sem Pixi.
  */
@@ -132,6 +133,16 @@ function limitarAoMapa(casa: Casa, colunas: number, linhas: number): Casa {
   return { col: Math.min(ultimaColuna, Math.max(0, casa.col)), row: Math.min(ultimaLinha, Math.max(0, casa.row)) }
 }
 
+/** O custo de chegar a cada casa do caminho. Sem terreno que pese, um por bloco. */
+function custosDoCaminho(caminho: readonly Casa[], custoDaCasa: CustoDaCasa | undefined): number[] {
+  let soma = 0
+  return caminho.map((casa, k) => {
+    const anterior = caminho[k - 1]
+    if (anterior !== undefined) soma += custoDaCasa === undefined ? 1 : custoDaCasa(anterior, casa)
+    return soma
+  })
+}
+
 export function passoEmBatalha(pedido: PedidoEmBatalha): PassoEmBatalha {
   const { grid } = pedido
   const deslocamento = deslocamentoDaFicha(pedido.tamanho, grid)
@@ -144,11 +155,18 @@ export function passoEmBatalha(pedido: PedidoEmBatalha): PassoEmBatalha {
   const montar = (paredes: readonly ParedeDoPasso[], barrado: TrechoBarrado | undefined): MapaDosBlocos =>
     mapaDoPassoDaFicha(paredes, barrado, { ...pedido.de, tamanho: pedido.tamanho }, pedido)
   const mapaDoJogador = montar(pedido.paredesDoJogador, pedido.barradoParaOJogador)
-  const conhecido = menorCaminhoEmBlocos(mapaDoJogador, origem, destino, LIMITE_DA_BUSCA_EM_BLOCOS)
+  const { custoDaCasa } = pedido
+  const conhecido =
+    custoDaCasa === undefined
+      ? menorCaminhoEmBlocos(mapaDoJogador, origem, destino, LIMITE_DA_BUSCA_EM_BLOCOS)
+      : menorCaminhoComCusto(mapaDoJogador, origem, destino, LIMITE_DA_BUSCA_EM_BLOCOS, custoDaCasa)
   if (conhecido === null) return { ok: false, reason: 'wall' }
   const caminho = conhecido.caminho
   const ultimo = caminho.length - 1
-  const ate = pedido.passoMaximo === null ? ultimo : Math.min(ultimo, Math.max(0, Math.floor(pedido.passoMaximo)))
+  const custos = custosDoCaminho(caminho, custoDaCasa)
+  const paga = pedido.passoMaximo === null ? Infinity : Math.max(0, Math.floor(pedido.passoMaximo))
+  // O custo só cresce: a última casa que o passo máximo paga.
+  const ate = custos.filter((custo) => custo <= paga).length - 1
 
   // O host anda esse caminho com todas as paredes e para antes do primeiro passo que não vale.
   const oMesmo = pedido.paredesDoHost === pedido.paredesDoJogador && pedido.barradoNoHost === pedido.barradoParaOJogador
@@ -173,7 +191,9 @@ export function passoEmBatalha(pedido: PedidoEmBatalha): PassoEmBatalha {
   const casaFinal = caminho[parada] ?? origem
   // Não saiu da casa, e o centro dela fica do outro lado do que a segurou: a ficha fica onde está.
   const ponto = parada === 0 && !chegaAoCentro(mapaDoHost, origem) ? pedido.de : pontoDaCasa(casaFinal)
-  return { ok: true, x: ponto.x, y: ponto.y, blocos: parada, caminho: caminho.slice(0, parada + 1) }
+  // O Movimento da batalha é um número inteiro: meia casa de custo gasta a casa toda.
+  const custo = Math.ceil(custos[parada] ?? parada)
+  return { ok: true, x: ponto.x, y: ponto.y, blocos: parada, ...(custo === parada ? {} : { custo }), caminho: caminho.slice(0, parada + 1) }
 }
 
 /**

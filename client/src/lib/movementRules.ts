@@ -26,7 +26,7 @@ export const MAX_STEP_CELLS_LIMIT = 99
  * ponto flutuante: o ponto cortado já sai em coordenada inteira e dentro do
  * alcance, então o host aceita o pedido que a tela do jogador fez.
  */
-const STEP_EPSILON_CELLS = 1e-6
+export const STEP_EPSILON_CELLS = 1e-6
 
 /** Iterações da busca binária do corte: 2^-40 do trajeto é bem abaixo de 1 px. */
 const CLAMP_ITERATIONS = 40

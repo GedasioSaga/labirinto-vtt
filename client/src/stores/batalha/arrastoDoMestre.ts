@@ -1,6 +1,8 @@
 import type { ParedeDoPasso } from '../../lib/batalha/blocos'
 import { passoEmBatalha } from '../../lib/batalha/movimentoEmBatalha'
 import type { AutorDBT } from '../../lib/dbt/batalha/tipos'
+import { custoEntreCasas } from '../../regras/movimento/custo'
+import { terrenoDaCena } from '../../regras/movimento/terreno'
 import type { MapData } from '../../types/map'
 import type { BatalhaDBTState } from '../batalhaDBTStore'
 import type { BatalhaState } from './tipos'
@@ -25,6 +27,7 @@ export interface BatalhasDoArrasto {
  * ficha fora da luta ou sem andar uma casa: nada.
  * L7h (fila nº 14e (d)): na batalha DBT a ficha da luta soma igual, pelo `somarCaminho` dela, com o mestre de autor (a
  * linha "andou" e o Desfazer do mestre, como o passo do jogador leva o jogador em `App.tsx`).
+ * TERRENO CUSTA MAIS (22/12/2026, item 22): o que soma no Mov é o custo, como no passo do jogador.
  */
 export function andarDoMestreNaBatalha(antes: MapData, depois: MapData, sceneKey: string, tokenId: string | null, batalhas: BatalhasDoArrasto): void {
   const de = tokenId === null ? undefined : antes.tokens.find((token) => token.id === tokenId)
@@ -32,14 +35,15 @@ export function andarDoMestreNaBatalha(antes: MapData, depois: MapData, sceneKey
   if (tokenId === null || de === undefined || para === undefined || !(depois.grid > 0)) return
   const casas = Math.round(Math.max(Math.abs(para.x - de.x), Math.abs(para.y - de.y)) / depois.grid)
   if (casas === 0) return
-  const caminho = () => passoEmBatalha({ grid: depois.grid, colunas: depois.width, linhas: depois.height, de: { x: de.x, y: de.y }, para: { x: para.x, y: para.y }, tamanho: para.size, passoMaximo: null, paredesDoHost: SEM_PAREDES_NO_ARRASTO, paredesDoJogador: SEM_PAREDES_NO_ARRASTO, noChao: () => true, ocupada: () => false })
+  const custoDaCasa = custoEntreCasas(terrenoDaCena(antes, de), depois.grid, para.size)
+  const caminho = () => passoEmBatalha({ grid: depois.grid, colunas: depois.width, linhas: depois.height, de: { x: de.x, y: de.y }, para: { x: para.x, y: para.y }, tamanho: para.size, passoMaximo: null, paredesDoHost: SEM_PAREDES_NO_ARRASTO, paredesDoJogador: SEM_PAREDES_NO_ARRASTO, noChao: () => true, ocupada: () => false, custoDaCasa })
   const batalha = batalhas.batalha()
   if (!batalha.ligada(sceneKey)) {
     const dbt = batalhas.dbt()
     const cena = dbt.cenas[sceneKey]
     if (cena === undefined || !Object.hasOwn(cena.combatentes, tokenId)) return
     const passo = caminho()
-    if (passo.ok && passo.blocos > 0) dbt.somarCaminho(sceneKey, tokenId, passo.blocos, passo.caminho, MESTRE)
+    if (passo.ok && passo.blocos > 0) dbt.somarCaminho(sceneKey, tokenId, passo.custo ?? passo.blocos, passo.caminho, MESTRE)
     return
   }
   const turnos = batalha.cenas[sceneKey]?.turnos
@@ -47,6 +51,6 @@ export function andarDoMestreNaBatalha(antes: MapData, depois: MapData, sceneKey
   const naLuta = turnos.cartas.some((carta) => carta.tokenId === tokenId) || (turnos.invocados ?? []).some((invocado) => invocado.tokenId === tokenId)
   if (!naLuta) return
   const passo = caminho()
-  if (passo.ok && passo.blocos > 0) batalha.somarCaminho(sceneKey, tokenId, passo.blocos, passo.caminho)
+  if (passo.ok && passo.blocos > 0) batalha.somarCaminho(sceneKey, tokenId, passo.custo ?? passo.blocos, passo.caminho)
   batalhas.batalha().arrastarOsAgarrados(sceneKey, tokenId, casas, { tipo: 'mestre' })
 }

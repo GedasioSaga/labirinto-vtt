@@ -1,7 +1,9 @@
 import type { Agua, MapData, RegionPoint, Token, Wall } from '../../types/map'
 import { raioDaFicha } from '../caminhamento/daFicha'
 import { moveCrossesWall } from '../collision'
-import { obstaculosDeObjeto, paredesParaAndarDoJogador, pontoNoObstaculo } from '../obstaculosDeObjeto'
+import { atravessaAAgua } from '../../regras/movimento/jeito'
+import { paredesParaAndarDaFicha } from '../../regras/movimento/paredes'
+import { obstaculosDeObjeto, pontoNoObstaculo } from '../obstaculosDeObjeto'
 import { pisoDe } from '../pisoDaEntidade'
 import { corteDoRio, noTrechoSeco } from './comporta'
 import { larguraDoRio } from './dados'
@@ -17,6 +19,7 @@ import { naPonteDoPiso } from './regra'
  *
  * - Só a ficha do mesmo piso do rio, no rio (dentro da largura), seca antes e molhada depois.
  * - A ficha numa ponte do piso fica (a ponte é caminho por cima da água), menos na água Alta, que cobre a ponte.
+ * - Quem nada ou voa fica (22/12/2026, item 22): a água não a cobre.
  * - O rio secreto não empurra: o empurrão contaria à jogadora que ele existe (como a recusa, `regra.ts`).
  * - A MARGEM É LUGAR LIVRE (volta 4 do conselho): dentro do mapa, sem parede (nem objeto que barra, barranco,
  *   carimbo ou abismo) entre o leito e o ponto novo, fora de objeto com "Barra a passagem" e sem outra ficha do
@@ -92,7 +95,7 @@ function paraOndeVai(ctx: Contexto, agua: Agua, xy: readonly number[], ficha: To
   const { meio, normal } = base
   // No meio exato, o lado que olha para o meio do mapa primeiro.
   const rumo = base.direcao ?? ((meioDoMapa.x - meio.x) * normal.x + (meioDoMapa.y - meio.y) * normal.y >= 0 ? normal : { x: -normal.x, y: -normal.y })
-  const paredes = paredesParaAndarDoJogador(ctx.mapa.walls, ctx.mapa, ctx.piso, ficha)
+  const paredes = paredesParaAndarDaFicha(ctx.mapa.walls, ctx.mapa, ficha)
   for (const lado of [rumo, { x: -rumo.x, y: -rumo.y }]) {
     const alvo = naMargem(agua, grid, meio, lado, distancia)
     if (!pontoNaAgua(agua, grid, alvo.x, alvo.y) && lugarLivre(ctx, ficha, paredes, ficha, alvo)) return alvo
@@ -116,7 +119,7 @@ export function comFichasEmpurradas(antes: MapData, depois: MapData): MapData {
     const xy = curvaGuardada(agua, grid)
     const ctx: Contexto = { mapa: depois, piso, onde }
     for (const ficha of depois.tokens) {
-      if (vistas.has(ficha.id) || pisoDe(ficha) !== piso || !Number.isFinite(ficha.x) || !Number.isFinite(ficha.y)) continue
+      if (vistas.has(ficha.id) || atravessaAAgua(ficha, agua) || pisoDe(ficha) !== piso || !Number.isFinite(ficha.x) || !Number.isFinite(ficha.y)) continue
       if (!pontoNaAgua(agua, grid, ficha.x, ficha.y)) continue
       if (!noTrechoSeco(agua, corteAntes, grid, ficha.x, ficha.y) || noTrechoSeco(agua, corteDepois, grid, ficha.x, ficha.y)) continue
       if (agua.nivel !== 'alta' && naPonteDoPiso(depois.props, piso, ficha)) continue

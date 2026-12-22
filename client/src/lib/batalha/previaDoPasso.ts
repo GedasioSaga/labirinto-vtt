@@ -1,8 +1,9 @@
 import type { MapData } from '../../types/map'
 import type { Point } from '../../pixi/world'
+import { paredesParaAndarDaFicha } from '../../regras/movimento/paredes'
+import { terrenoDaCena } from '../../regras/movimento/terreno'
+import type { KnownArea } from '../knownPath'
 import { validateTokenMove, type TokenMoveResult } from '../moveValidation'
-import { paredesParaAndarDoJogador } from '../obstaculosDeObjeto'
-import { pisoDe } from '../pisos'
 import type { MuralhaDaZona } from './combate'
 import { casasDasMuralhas, paredesDaMuralha } from './zona'
 
@@ -22,17 +23,21 @@ const QUEM_ARRASTA = 'previa'
  *
  * L7 (MUR): `muralhas` são as Muralhas de pé que o host mandou no estado da
  * batalha (`EstadoParaJogador.muralhas`): parede que ele conhece, como no host.
+ *
+ * TERRENO CUSTA MAIS (22/12/2026, item 22): `conhecido` é a área que ele já viu, a mesma em que o host faz a conta. Fora
+ * dela a casa custa 1 nos dois lados.
  */
-export function previaDoPassoEmBatalha(recorte: MapData, tokenId: string, para: Point, muralhas?: readonly MuralhaDaZona[]): TokenMoveResult {
+export function previaDoPassoEmBatalha(recorte: MapData, tokenId: string, para: Point, muralhas?: readonly MuralhaDaZona[], conhecido?: KnownArea): TokenMoveResult {
   // BARRANCO: o que ele vê do barranco segura a prévia; o host usa todos (o esbarrão avisa a diferença).
   // OBJETO QUE BARRA: o objeto grande que ele vê também; a ficha que está dentro de um sai.
   const ficha = recorte.tokens.find((t) => t.id === tokenId)
-  const paredes = paredesParaAndarDoJogador(recorte.walls, recorte, ficha === undefined ? 0 : pisoDe(ficha), ficha ?? null)
+  if (ficha === undefined) return { ok: false, reason: 'unknown_token' }
+  const paredes = paredesParaAndarDaFicha(recorte.walls, recorte, ficha)
   const muralha = paredesDaMuralha(casasDasMuralhas(muralhas), recorte.grid)
   return validateTokenMove(
     recorte,
     { playerId: QUEM_ARRASTA, tokenId, x: para.x, y: para.y },
     { [QUEM_ARRASTA]: [tokenId] },
-    { occupants: recorte.tokens, batalha: { paredesDoJogador: paredes, comCaminho: true, muralha } },
+    { occupants: recorte.tokens, terreno: terrenoDaCena(recorte, ficha, conhecido), batalha: { paredesDoJogador: paredes, comCaminho: true, muralha } },
   )
 }

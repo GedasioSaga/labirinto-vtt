@@ -1,8 +1,8 @@
 import type { MapData, Token } from '../types/map'
 import type { Point } from '../pixi/world'
 import { caminhoConhecido, destinoConhecidoForaDoChao, isPointKnown, type KnownArea } from './knownPath'
-import { mapaParaAndarDoJogador, objetoBarraOPonto } from './obstaculosDeObjeto'
-import { pisoDe } from './pisos'
+import { disputamACasa } from '../regras/movimento/altura'
+import { mapaParaAndarDaFicha, objetoSeguraNoPonto } from '../regras/movimento/paredes'
 import { MAX_PATH_SAMPLES } from './moveValidation'
 import { findOccupant, tokensOccupy } from './movementRules'
 
@@ -103,16 +103,18 @@ function casasEmVolta(map: Pick<MapData, 'grid' | 'width' | 'height'>, alvo: Poi
  */
 export function planejarCaminhada(map: MapData, quemAnda: Token, alvo: Point, area: KnownArea): PlanoDaCaminhada {
   if (!cliqueParaAndarLigado(map)) return { tipo: 'aviso', motivo: 'caminhada_desligada' }
-  const ocupado = (p: Point): boolean => tokensOccupy(map) && findOccupant(map.tokens, quemAnda.id, p, map.grid) !== undefined
+  // ALTURA (22/12/2026, item 22): a ficha que voa bem acima não ocupa a casa, e a que passa por cima não desvia do móvel.
+  const quemDisputa = map.tokens.filter((t) => disputamACasa(t, quemAnda))
+  const ocupado = (p: Point): boolean => tokensOccupy(map) && findOccupant(quemDisputa, quemAnda.id, p, map.grid) !== undefined
   const destinoPedido = { x: Math.round(alvo.x), y: Math.round(alvo.y) }
   // BARRANCO: o caminho desvia do barranco que ele vê (rampa e ponta do risco deixam passar).
   // OBJETO QUE BARRA: e contorna o objeto grande que ele vê; a ficha que está dentro de um sai.
-  const mapaQueAnda = mapaParaAndarDoJogador(map, pisoDe(quemAnda), quemAnda)
+  const mapaQueAnda = mapaParaAndarDaFicha(map, quemAnda)
   if (!ocupado(destinoPedido)) {
     const r = caminhoConhecido(mapaQueAnda, quemAnda, destinoPedido, area)
     if (r.tipo === 'caminho') return { tipo: 'andar', trechos: r.trechos, destino: destinoPedido }
     // O destino fica dentro de um objeto que barra (só os que a tela dele recebeu): a frase da recusa do host.
-    if (objetoBarraOPonto(map, pisoDe(quemAnda), destinoPedido, quemAnda)) return { tipo: 'aviso', motivo: 'objeto' }
+    if (objetoSeguraNoPonto(map, quemAnda, destinoPedido)) return { tipo: 'aviso', motivo: 'objeto' }
     // Ele conhece o ponto; quem barra é a borda do Chão. No escuro, a frase de sempre.
     return { tipo: 'aviso', motivo: destinoConhecidoForaDoChao(mapaQueAnda, destinoPedido, area) ? 'outside_floor' : 'caminho_desconhecido' }
   }
