@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MapData, Prop, Wall } from '../../types/map'
 import { createEmptyMap } from '../../lib/mapFactory'
-import { ehMovelDeCimaDaMesa, ehMovelDoChao } from '../../lib/doMobilia/catalogo'
+import { ehMovelDoChao, ficaEmCima } from '../../lib/doMobilia/catalogo'
 import { meiaDoCorpo, posicaoValida, type RetanguloGirado } from '../posicaoValida'
 import { mobiliarSala } from './aplicar'
 import type { PecaPosta } from './colocacao'
@@ -104,8 +104,9 @@ function conferirSemente(s: number, r: Resumo, detalhes: string[]): number {
   const portas = res.map.walls.filter((w) => w.door !== null)
   let defeitos = 0
   for (const p of firmes) {
-    const cimaDaMesa = ehMovelDeCimaDaMesa(p.mobilia)
-    const outras = cimaDaMesa ? [] : firmes.filter((q) => q.id !== p.id && !ehMovelDeCimaDaMesa(q.mobilia)).map(retanguloDe)
+    // As coisas em cima dos móveis (item 15) têm teste próprio: `acabamento/emCima.test.ts`.
+    const cimaDaMesa = ficaEmCima(p)
+    const outras = cimaDaMesa ? [] : firmes.filter((q) => q.id !== p.id && !ficaEmCima(q)).map(retanguloDe)
     const c = posicaoValida(retanguloDe(p), { paredes, portas, lado: GRADE_DE_PROVA, sala: sala?.points, outras })
     if (c.ok || c.motivo === undefined) continue
     r[c.motivo] += 1
