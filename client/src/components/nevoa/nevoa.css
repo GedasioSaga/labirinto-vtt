@@ -1,0 +1,10 @@
+/* A névoa no Grupo (item 25): a pergunta do "Reiniciar a névoa" e o bloco da mesa inteira, no pé da página. */
+
+/* Dentro da fileira de botões, a pergunta e o aviso tomam a linha inteira. */
+.nevoa-linha { flex: 1 1 100%; min-width: 0; }
+
+/* O mesmo desenho do "Apagar em dois cliques" da População. */
+.nevoa-confirma { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; border-radius: var(--lb-radius-sm); border: 1px solid rgba(226, 100, 90, 0.4); }
+.nevoa-confirma__txt { margin: 0; font-size: var(--lb-font-size-sm); line-height: 1.45; color: var(--lb-color-parchment); }
+
+.nevoa-mesa { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--lb-gr-filete-forte); }
