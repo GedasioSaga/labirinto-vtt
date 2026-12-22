@@ -75,9 +75,14 @@ export function comLuzViva(map: MapData, parte: Partial<LuzViva>): MapData {
   return resto
 }
 
-/** O mapa com a luz viva, se ainda não tem o campo. NEUTRO até a frente A2 ligar: devolve o mapa igual. */
+/** As partes que o visual novo liga: só as que já têm desenho. O claro da janela e o anoitecer (item 13) entram aqui com o deles. */
+const PARTES_DO_VISUAL_NOVO: readonly ParteDaLuzViva[] = ['realce', 'brilho']
+
+/** O mapa com cada parte da luz viva que ainda não tem, na força de partida. A que o mestre desligou fica desligada; nada a pôr: o MESMO mapa. */
 export function comLuzVivaPadrao(map: MapData): MapData {
-  return map
+  const faltam = PARTES_DO_VISUAL_NOVO.filter((parte) => map.luzViva?.[parte] === undefined)
+  if (faltam.length === 0) return map
+  return comLuzViva(map, Object.fromEntries(faltam.map((parte) => [parte, LUZ_VIVA_PADRAO[parte]])))
 }
 
 /** O raio claro, em % do raio da luz. */
