@@ -13,7 +13,7 @@ export interface ContextoDaCampanha {
   now: () => number
   dispatch: (result: HostResult) => Promise<void>
   reportError: (context: string, error: unknown) => void
-  /** `false` = a ponte da Visão de jogador, que não pode tomar o lugar da mesa de verdade. */
+  /** `false` = a ponte da Visão de jogador, que não pode tomar o lugar da mesa de verdade: nela só a data aparece. */
   registrar: boolean
   /** O gesto dela numa mesa de cartas; `null` = feito. Ausente = esta mesa não joga cartas. */
   pedirCartas?: (playerId: string, nome: string, mesaId: string, acao: AcaoDaJogadora) => MotivoDaRecusaDeCartas | null
@@ -27,7 +27,6 @@ export interface CampanhaNaPonte {
 }
 
 export function criarCampanhaNaPonte(ctx: ContextoDaCampanha): CampanhaNaPonte {
-  if (!ctx.registrar) return { receberDaCampanha: () => undefined, esquecerCampanha: () => undefined }
   const { esquecerData } = criarDataNaPonte(ctx)
   return { receberDaCampanha: () => undefined, esquecerCampanha: esquecerData }
 }

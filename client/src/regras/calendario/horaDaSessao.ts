@@ -31,7 +31,7 @@ function solDaAgenda({ agora }: AgendaDaCampanha, calendario: CalendarioDaCampan
 /** A conta de uma agenda, guardada pela referência: o editor pergunta a cada quadro, e a agenda só muda quando a mesa mexe nela. */
 const guardadas = new WeakMap<AgendaDaCampanha, HoraDoSol>()
 
-function horaDoSolDaAgenda(agenda: AgendaDaCampanha | undefined): HoraDoSol | null {
+export function horaDoSolDaAgenda(agenda: AgendaDaCampanha | undefined): HoraDoSol | null {
   if (agenda?.calendario?.mudaALuz !== true) return null
   const guardada = guardadas.get(agenda)
   if (guardada !== undefined) return guardada

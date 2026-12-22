@@ -6,6 +6,12 @@
   overflow-wrap: anywhere;
 }
 
+/* O bloco só recebe o foco pelo programa, quando o botão clicado sai da tela: sem anel em volta de tudo. */
+.lb-agenda:focus {
+  outline: none;
+  box-shadow: none;
+}
+
 /* ------------------------------------------------------------------ a data e a hora */
 .lb-data {
   display: grid;
@@ -139,6 +145,16 @@
 .lb-data__saltos .lb-btn {
   padding-inline: 4px;
   font-size: var(--lb-font-size-sm);
+  white-space: nowrap;
+}
+
+/* O Desfazer, embaixo dos saltos do relógio. Uma linha só: a data comprida do mestre termina em reticências, e inteira na dica. */
+.lb-agenda__desfazer {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 

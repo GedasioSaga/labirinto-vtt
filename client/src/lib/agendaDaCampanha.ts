@@ -180,6 +180,15 @@ function soOMomento({ dia, apito, minuto }: MomentoDaMesa): MomentoDaMesa {
 }
 
 /**
+ * A agenda sem calendário: volta ao "Dia N" e aos quatro apitos. A hora do relógio sai junto, dela e dos eventos: escondida,
+ * ela mandaria no que já passou, e o evento "dia 4, Brasa" das 19h só dispararia no apito seguinte.
+ */
+export function semCalendario({ calendario: _antes, ...agenda }: AgendaDaCampanha): AgendaDaCampanha {
+  const semRelogio = ({ dia, apito }: MomentoDaMesa): MomentoDaMesa => ({ dia, apito })
+  return { ...agenda, agora: semRelogio(agenda.agora), eventos: agenda.eventos.map((evento) => ({ ...evento, quando: semRelogio(evento.quando) })) }
+}
+
+/**
  * A agenda com um evento novo no fim. `null` quando não dá: título vazio, dia
  * fora de 1..DIA_MAXIMO, momento que já passou (ele nunca dispararia na
  * hora — só no próximo avanço, fora de hora), ou `efeito` que não soaria.
@@ -265,5 +274,5 @@ export function lerAgenda(raw: unknown): AgendaDaCampanha | undefined {
   }
   // Calendário torto sai sozinho: a agenda continua com o dia e os apitos.
   const calendario = lerCalendario(raw.calendario)
-  return { agora, eventos, ...(calendario === undefined ? {} : { calendario }) }
+  return calendario === undefined ? semCalendario({ agora, eventos }) : { agora, eventos, calendario }
 }

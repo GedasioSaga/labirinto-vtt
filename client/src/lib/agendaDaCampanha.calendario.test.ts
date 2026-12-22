@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { diaDaData, dataDoDia, estacaoDoDia, textoDaData } from '../regras/calendario/data'
 import { maisMinutos } from '../regras/calendario/saltos'
 import type { CalendarioDaCampanha } from '../regras/calendario/tipos'
-import { adicionarEvento, lerAgenda, levarAgendaA, momentoNoMinuto, type AgendaDaCampanha } from './agendaDaCampanha'
+import { adicionarEvento, lerAgenda, levarAgendaA, momentoNoMinuto, proximoApito, semCalendario, type AgendaDaCampanha } from './agendaDaCampanha'
 
 const CALENDARIO: CalendarioDaCampanha = {
   meses: [{ nome: 'Brasamora', dias: 30 }, { nome: 'Longavista', dias: 45 }, { nome: 'Cinzal', dias: 20 }],
@@ -19,7 +19,7 @@ const CALENDARIO: CalendarioDaCampanha = {
 }
 
 describe('a agenda com calendário', () => {
-  it('andar 10 min mantém o calendário e dispara o evento das 18h30 uma vez só; reabrir devolve igual', () => {
+  it('andar 10 min mantém o calendário e dispara o evento das 18h30 uma vez só; reabrir devolve igual; apagar não deixa hora escondida', () => {
     expect(textoDaData(CALENDARIO, 40)).toBe('Ferro, 4 de Cinzal de 812 da Queda')
     expect(estacaoDoDia(CALENDARIO, 40)?.nome).toBe('Cheias')
     for (const dia of [1, 40, 51, 52, 400]) expect(diaDaData(CALENDARIO, dataDoDia(CALENDARIO, dia))).toBe(dia)
@@ -37,5 +37,14 @@ describe('a agenda com calendário', () => {
     expect(agenda.agora).toEqual({ dia: 40, apito: 'brasa', minuto: 1120 })
     expect(agenda.calendario).toEqual(CALENDARIO)
     expect(lerAgenda(JSON.parse(JSON.stringify(agenda)))).toEqual(agenda)
+
+    // Sem calendário a tela só diz "dia 40, Meio" e "dia 40, Brasa": o evento das 19h tem de sair nesse apito, e não no seguinte.
+    const comJantar = adicionarEvento({ ...nasce, agora: momentoNoMinuto(40, 930) }, 'O jantar', momentoNoMinuto(40, 1140))
+    if (comJantar === null) throw new Error('o evento não entrou')
+    const apagada = semCalendario(comJantar)
+    expect(JSON.stringify(apagada)).not.toMatch(/minuto|calendario/)
+    expect(levarAgendaA(apagada, proximoApito(apagada.agora)).disparados.map((evento) => evento.titulo)).toEqual(['O jantar'])
+    // O calendário estragado no arquivo cai na mesma regra.
+    expect(lerAgenda({ ...comJantar, calendario: { meses: [] } })).toEqual(apagada)
   })
 })

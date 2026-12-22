@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import {
   APITOS,
   adicionarEvento,
@@ -25,7 +25,7 @@ import {
   type EventoDaAgenda,
   type MomentoDaMesa,
 } from '../lib/agendaDaCampanha'
-import { textoCurtoDaData } from '../regras/calendario/data'
+import { textoCurtoDaData, textoDaHora } from '../regras/calendario/data'
 import { comCalendarioDeFabrica, periodoDaAgenda } from '../regras/calendario/horaDaSessao'
 import { MINUTOS_DO_DIA } from '../regras/calendario/limitesDaAgenda'
 import type { CalendarioDaCampanha } from '../regras/calendario/tipos'
@@ -34,6 +34,7 @@ import { periodoDaSessao, useAdventureStore, type SceneListItem } from '../store
 import { useToastStore } from '../stores/toastStore'
 import { quantosMudamNaHoraDaSessao, useVidaStore } from '../stores/vidaStore'
 import { DataDaMesa } from './calendario/DataDaMesa'
+import { DesfazerDaAgenda, useDesfazerDaAgenda } from './calendario/DesfazerDaAgenda'
 import { minutoDoCampo, minutoNoCampo } from './calendario/horaNoCampo'
 import { MesDoCalendario } from './calendario/MesDoCalendario'
 import { OpcoesDoCalendario } from './calendario/OpcoesDoCalendario'
@@ -71,15 +72,18 @@ const AVISO_NA_CAIXA = { grupo: GRUPO_DA_AGENDA, sempreEmCaixa: true } as const
  * "Agenda", sem prazo: quem decide que já leu é ele. O alarme do evento é a
  * única coisa que sai da janela do mestre, e só aqui, no disparo. Vários
  * alarmes no mesmo avanço soam na ordem da hora: o último fica soando.
+ * Devolve os avisos que pôs, para o Desfazer tirá-los.
  */
-function dispararEventos(disparados: readonly EventoDaAgenda[], calendario: CalendarioDaCampanha | undefined, onAlarm: SoarAlarme | undefined): void {
+function dispararEventos(disparados: readonly EventoDaAgenda[], calendario: CalendarioDaCampanha | undefined, onAlarm: SoarAlarme | undefined): string[] {
   const { push } = useToastStore.getState()
+  const avisos: string[] = []
   for (const evento of disparados) {
-    push('info', avisoDoEvento(evento, calendario), null, AVISO_NA_CAIXA)
+    avisos.push(push('info', avisoDoEvento(evento, calendario), null, AVISO_NA_CAIXA))
     if (evento.efeito === undefined) continue
     const enviados = onAlarm === undefined ? null : onAlarm([...evento.efeito.cenas], evento.efeito.texto)
-    if (enviados === null) push('error', `Alarme de "${evento.titulo}" não soou: a mesa online não está aberta.`, null, AVISO_NA_CAIXA)
+    if (enviados === null) avisos.push(push('error', `Alarme de "${evento.titulo}" não soou: a mesa online não está aberta.`, null, AVISO_NA_CAIXA))
   }
+  return avisos
 }
 
 /** As cenas onde o alarme pode soar: da aventura (não o mapa solto) e com o arquivo aberto. */
@@ -322,6 +326,18 @@ function EventoForm({ agora, noCalendario, cenas, onMarcar }: EventoFormProps) {
   )
 }
 
+/** Quanta gente com dia marcado muda de lugar com esta agenda na mesa. Pergunta-se ANTES de gravar: depois, a hora da mesa já é a nova. */
+function quantosMudamCom(agenda: AgendaDaCampanha): number {
+  const periodo = periodoDaAgenda(agenda)
+  return periodo === null || periodo === periodoDaSessao(useAdventureStore.getState()) ? 0 : quantosMudamNaHoraDaSessao(periodo)
+}
+
+/** A hora que o Desfazer devolve: "era 13h30", e com o dia quando ele mudou. */
+function eraEm(antes: MomentoDaMesa, depois: MomentoDaMesa, calendario: CalendarioDaCampanha | undefined): string {
+  const soAHora = calendario !== undefined && antes.dia === depois.dia
+  return `era ${soAHora ? textoDaHora(minutoDoMomento(antes)) : formatarMomento(antes, calendario)}`
+}
+
 /** Gente com dia marcado que a hora nova manda a outro lugar: por padrão vai andando, e aqui o mestre a põe lá de uma vez. */
 function GenteDaHora({ quantos, onJaLa, onDispensar }: { quantos: number; onJaLa(): void; onDispensar(): void }) {
   return (
@@ -346,7 +362,8 @@ function GenteDaHora({ quantos, onJaLa, onDispensar }: { quantos: number; onJaLa
  * alarme do evento, se houver, soa só nesse momento.
  *
  * Sem calendário a hora é "Dia N" e o apito. Com ele (22/12/2026, item 44) é a
- * data do mundo do mestre e a hora do relógio, que muda o sol e a luz.
+ * data do mundo do mestre e a hora do relógio, que muda a luz. Nos dois, o que a
+ * Agenda muda ela desfaz (`calendario/DesfazerDaAgenda.tsx`).
  */
 export function AgendaSection({ agenda, onChange, cenas = [], onAlarm, onApito }: AgendaSectionProps) {
   const atual = agenda ?? novaAgenda()
@@ -355,15 +372,30 @@ export function AgendaSection({ agenda, onChange, cenas = [], onAlarm, onApito }
   const [escolhido, setEscolhido] = useState<number | null>(null)
   const [indo, setIndo] = useState(0)
   const diaNoMes = escolhido ?? atual.agora.dia
+  const { passo, gravar, desfazer, aoTeclar } = useDesfazerDaAgenda(agenda, onChange)
+
+  const raizRef = useRef<HTMLDivElement>(null)
+  /** Há botão que sai da tela no próprio clique ("Levar a mesa a", "Já estar lá", "Apagar mesmo") e leva o foco: sem isto o Ctrl+Z logo depois iria para o mapa. */
+  const segurarOFoco = () => {
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body) raizRef.current?.focus({ preventScroll: true })
+    })
+  }
 
   const levarA = (momento: MomentoDaMesa) => {
     const { agenda: nova, disparados } = levarAgendaA(atual, momento)
-    // Quem muda de lugar se conta ANTES: depois de gravar, a hora da mesa já é a nova.
-    const periodo = periodoDaAgenda(nova)
-    const mudam = periodo === null || periodo === periodoDaSessao(useAdventureStore.getState()) ? 0 : quantosMudamNaHoraDaSessao(periodo)
-    onChange(nova)
+    const mudam = quantosMudamCom(nova)
+    gravar(nova, eraEm(atual.agora, momento, calendario), { aoGravar: () => dispararEventos(disparados, calendario, onAlarm) })
     setIndo(mudam)
-    dispararEventos(disparados, calendario, onAlarm)
+  }
+
+  /** A volta também é uma troca de hora: quem já tinha saído do lugar volta andando, ou de uma vez. */
+  const voltar = () => {
+    if (passo === null) return
+    const mudam = quantosMudamCom(passo.antes)
+    if (passo.antes.agora.dia !== atual.agora.dia) setEscolhido(null)
+    desfazer()
+    setIndo(mudam)
   }
 
   /** O relógio andou para a frente: trocou de apito, as esteiras andam uma vez, por mais apitos que a hora tenha pulado. */
@@ -381,15 +413,17 @@ export function AgendaSection({ agenda, onChange, cenas = [], onAlarm, onApito }
   const marcar = (titulo: string, quando: MomentoDaMesa, efeito: EfeitoDoEvento | undefined): boolean => {
     const nova = adicionarEvento(atual, titulo, quando, efeito)
     if (nova === null) return false
-    onChange(nova)
+    gravar(nova, 'evento marcado')
     return true
   }
+
+  const botaoDeDesfazer = <DesfazerDaAgenda passo={passo} onDesfazer={voltar} />
 
   // O resumo é o dia da mesa, não quantos eventos há (protótipo consolidado,
   // fichas da Aventura): de fora, o mestre consulta a hora em que a mesa está.
   return (
     <FichaDaPagina id="agenda" titulo="Agenda" icone="relogio" padrao={false} resumo={calendario === undefined ? `Dia ${atual.agora.dia}` : textoCurtoDaData(calendario, atual.agora.dia)}>
-      <div className="lb-agenda">
+      <div ref={raizRef} className="lb-agenda" tabIndex={-1} onClick={segurarOFoco} onKeyDown={(evento) => aoTeclar(evento, voltar)}>
         {calendario === undefined ? (
           <>
             <p className="lb-agenda__agora" aria-live="polite">
@@ -411,18 +445,19 @@ export function AgendaSection({ agenda, onChange, cenas = [], onAlarm, onApito }
                 Próximo dia
               </button>
             </div>
+            {passo !== null && botaoDeDesfazer}
             <button
               type="button"
               className="lb-agenda__criar"
-              onClick={() => onChange(comCalendarioDeFabrica(atual, periodoDaSessao(useAdventureStore.getState())))}
+              onClick={() => gravar(comCalendarioDeFabrica(atual, periodoDaSessao(useAdventureStore.getState())), 'calendário criado')}
             >
               <b>Criar calendário</b>
-              <span>Meses, luas e estações do seu mundo. A hora passa a mudar o sol e a luz das cenas externas.</span>
+              <span>Meses, luas e estações do seu mundo. A hora passa a mudar a luz das cenas externas.</span>
             </button>
           </>
         ) : (
           <>
-            <DataDaMesa agora={atual.agora} calendario={calendario} onAndar={andarA} onDiaSeguinte={() => irAoDia(Math.min(DIA_MAXIMO, atual.agora.dia + 1))} />
+            <DataDaMesa agora={atual.agora} calendario={calendario} onAndar={andarA} onDiaSeguinte={() => irAoDia(Math.min(DIA_MAXIMO, atual.agora.dia + 1))} desfazer={botaoDeDesfazer} />
             {indo > 0 && (
               <GenteDaHora
                 quantos={indo}
@@ -463,7 +498,7 @@ export function AgendaSection({ agenda, onChange, cenas = [], onAlarm, onApito }
                   className="lb-btn lb-btn--ghost lb-agenda__remover"
                   aria-label={`Remover ${evento.titulo}`}
                   title="Remover evento"
-                  onClick={() => onChange(removerEvento(atual, evento.id))}
+                  onClick={() => gravar(removerEvento(atual, evento.id), 'evento removido')}
                 >
                   ×
                 </button>
@@ -472,7 +507,7 @@ export function AgendaSection({ agenda, onChange, cenas = [], onAlarm, onApito }
           </ul>
         )}
         <EventoForm agora={atual.agora} noCalendario={calendario === undefined ? undefined : { calendario, dia: diaNoMes }} cenas={cenasComAlarme(cenas)} onMarcar={marcar} />
-        {calendario !== undefined && <OpcoesDoCalendario agenda={atual} calendario={calendario} onChange={onChange} />}
+        {calendario !== undefined && <OpcoesDoCalendario agenda={atual} calendario={calendario} onGravar={(nova, rotulo, arrasto) => gravar(nova, rotulo, { arrasto })} />}
       </div>
     </FichaDaPagina>
   )

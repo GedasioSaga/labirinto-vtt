@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { minutoDoMomento, momentoNoMinuto, type MomentoDaMesa } from '../../lib/agendaDaCampanha'
 import { estacaoDoDia, solDoDia, textoDaData } from '../../regras/calendario/data'
 import { diasAteACheia, faseDaLua } from '../../regras/calendario/luas'
@@ -21,10 +22,12 @@ export interface DataDaMesaProps {
   /** A hora andou (ou voltou) dentro do relógio. */
   onAndar(momento: MomentoDaMesa): void
   onDiaSeguinte(): void
+  /** O Desfazer da Agenda, embaixo dos saltos: é ali que se erra a hora. */
+  desfazer: ReactNode
 }
 
 /** A DATA E A HORA DA MESA, no alto da Agenda com calendário: a data por extenso, a estação, o céu do dia, os saltos e as luas. */
-export function DataDaMesa({ agora, calendario, onAndar, onDiaSeguinte }: DataDaMesaProps) {
+export function DataDaMesa({ agora, calendario, onAndar, onDiaSeguinte, desfazer }: DataDaMesaProps) {
   const estacao = estacaoDoDia(calendario, agora.dia)
   const { nascer, por } = solDoDia(calendario, agora.dia)
   return (
@@ -59,6 +62,7 @@ export function DataDaMesa({ agora, calendario, onAndar, onDiaSeguinte }: DataDa
           Anoitecer
         </button>
       </div>
+      {desfazer}
       {calendario.luas.length > 0 && (
         <ul className="lb-data__luas" aria-label="Luas">
           {calendario.luas.map((lua) => {

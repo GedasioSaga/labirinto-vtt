@@ -308,9 +308,12 @@ export interface EditorDoCalendarioProps {
  * "Cancelar". A data de hoje fica parada enquanto os meses mudam, e quem anda é o começo da campanha.
  */
 export function EditorDoCalendario({ aberto, onFechar, ...resto }: EditorDoCalendarioProps) {
+  // Um rascunho por abertura: na saída a janela ainda está montada, e reabrir ali traria de volta o que o "Cancelar" jogou fora.
+  const [abertura, setAbertura] = useState({ aberto, vez: 0 })
+  if (abertura.aberto !== aberto) setAbertura({ aberto, vez: aberto ? abertura.vez + 1 : abertura.vez })
   return (
     <Dialogo aberto={aberto} titulo="Calendário da campanha" descricao="Os meses, a semana, as luas e as estações do seu mundo." classe="lb-cal" onFechar={onFechar}>
-      <Rascunho onFechar={onFechar} {...resto} />
+      <Rascunho key={abertura.vez} onFechar={onFechar} {...resto} />
     </Dialogo>
   )
 }
