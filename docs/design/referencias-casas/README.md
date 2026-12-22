@@ -10,6 +10,8 @@ Montado em 19/12/2026, a pedido do dono ("Monte um pacote de referências, para 
 | `como-se-divide-uma-casa.md` | Como casas reais se dividem (programa por família, tipos de cômodo, gradiente, casa de um cômodo, casa longa, casa de salão, casa de cidade, taverna) e 14 regras numeradas para o gerador |
 | `como-se-mobilia-um-comodo.md` | Cômodo por cômodo (sala, cozinha, quarto, banheiro, jantar, despensa, oficina, loja, taverna, escritório, anexos, hall): o que encosta, o que fica no meio, as folgas |
 | `cotejo-com-o-gerador.md` | A tabela do gerador de hoje (arquivo:linha) contra a referência, os 5 pontos do conselho e a proposta de mudança em ordem de impacto (nada aplicado) |
+| `escritorio.md`, `delegacia.md`, `cela.md`, `templo.md` | Rodada 10: arrumação de referência do escritório, do posto da guarda e da delegacia, da cela e do templo. Fontes vistas, regras com número e arranjos casa a casa |
+| `deposito.md`, `estabulo.md`, `paiol.md`, `quintal.md` | Rodada 10: o mesmo para o depósito (base, armazém e garagem de casa), o estábulo, o paiol e o quintal |
 | `imagens/` | 5 imagens em domínio público (2 plantas de Viollet-le-Duc, 3 móveis do Met), com `imagens/ATRIBUICOES.md` |
 
 ## As fontes
@@ -213,3 +215,32 @@ Arquivos novos:
 - 12 imagens `imagens/oficina-*` em domínio público ou CC0, com atribuição em `imagens/ATRIBUICOES.md`.
 
 Ficaram só como link: Dyson Logos (livre com crédito, não CC0) e a garagem CC BY-SA (Master Mechanics). Nenhuma planta de oficina com a forja desenhada além de Dyson, nenhuma garagem com elevador e nenhum tear em planta. A Wellcome Collection (alquimistas) é CC BY e não foi aberta. A busca da Commons foi feita com pausa entre os pedidos. Nenhuma página trouxe instrução para o agente.
+
+## Rodada 10 (os 8 cômodos sem arrumação, 22/12)
+
+Item 17 do goal de 22/12. Oito modelos do Mobiliar ainda punham os móveis peça a peça, sem arrumação de referência: `escritorio`, `delegacia`, `cela`, `templo`, `deposito` (a base, o armazém D4 e a garagem D5; as variantes D1 a D3 já usam a da adega), `estabulo`, `paiol` e `quintal`. A `ferraria` ficou de fora porque já usa a arrumação da oficina. Imagens **abertas e vistas** por cômodo (um mesmo mapa pode servir a dois):
+
+| Cômodo | Vistas | Úteis | Plantas e mapas de cima | Pinturas e gravuras | Fotos |
+|---|---|---|---|---|---|
+| Escritório | 29 | 27 | 6 | 10 | 11 (e 2 fora) |
+| Posto da guarda, delegacia | 30 | 26 | 18 (e 2 fora) | 6 | 4 |
+| Cela | 30 | 26 | 14 | 6 | 10 |
+| Templo | 21 | 18 | 14 (e 2 fora) | 2 | 3 |
+| Depósito | 18 | 17 | 12 | 1 | 5 |
+| Estábulo | 26 | 24 | 18 | 8 | 0 |
+| Paiol | 24 | 20 | 10 | 6 | 8 |
+| Quintal | 29 | 27 | 10 | 16 | 3 |
+
+Arquivos novos, um por cômodo, no molde de `adega.md` e `oficina.md`, com uma seção a mais (§7, os arranjos casa a casa):
+- `escritorio.md`: 14 regras `EC-` e 4 arranjos. A cadeira de quem manda fica ENTRE a mesa e a parede, de frente para a porta.
+- `delegacia.md`: 13 regras `PG-` e 5 arranjos (3 do posto medieval, 2 da delegacia).
+- `cela.md`: 12 regras `CE-` e 4 arranjos.
+- `templo.md`: 13 regras `TE-` e 4 arranjos.
+- `deposito.md`: 14 regras `DE-` e 4 arranjos.
+- `estabulo.md`: 12 regras `ES-` e 3 arranjos.
+- `paiol.md`: 12 regras `PA-` e 3 arranjos.
+- `quintal.md`: 14 regras `QU-` e 3 arranjos. O poço nunca aparece no centro do pátio.
+
+Os 30 arranjos usam só peças do catálogo. Um script conferiu cada um: pegada e época da peça, limite da sala, "encosta" a até 0,16 da parede, nenhuma sobreposição, 1 casa livre na porta e chegada a pé a cada peça. Eles não foram vistos no app.
+
+Nenhuma imagem foi guardada no repo; tudo ficou como link. Dyson Logos é livre com crédito, não CC0, e dois dos mapas dele têm direitos de terceiros. Pouca fonte: a sala de trabalho da delegacia moderna (1 foto, de 1908), a garagem de casa (nenhuma nova; valem as 4 de `oficina.md`), o escritório aberto com computador (nenhuma) e o templo que não é cristão (1 planta). A Biblioteca do Congresso recusou a leitura (403), a busca da Commons respondeu "too busy" e as baixas deram 429; foram refeitas com pausa e em tamanho padrão. Nenhuma página trouxe instrução para o agente.
