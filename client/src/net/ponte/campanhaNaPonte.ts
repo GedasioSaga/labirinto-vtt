@@ -1,10 +1,11 @@
 /**
  * A CAMPANHA na ponte do mestre (22/12/2026, itens 42 a 44): a página de PDF mostrada à mesa, as cartas de baralho e a
  * data. Fica fora da sessão, como os sons: o que ela manda não depende do recorte do mapa, só de quem entrou na sala.
- * NEUTRO até a frente H2 encher: nada sai, e o que chega some.
+ * Hoje só a data (`dataNaPonte.ts`); a página e as cartas entram com os itens 42 e 43, e até lá o que ela pede some.
  */
 import type { AcaoDaJogadora, MotivoDaRecusaDeCartas } from '../campanha/protocoloDaCampanha'
 import type { HostResult, HostSession, HostWorld } from '../hostSession'
+import { criarDataNaPonte } from './dataNaPonte'
 
 export interface ContextoDaCampanha {
   lerSessao: () => HostSession | null
@@ -25,6 +26,8 @@ export interface CampanhaNaPonte {
   esquecerCampanha: () => void
 }
 
-export function criarCampanhaNaPonte(_ctx: ContextoDaCampanha): CampanhaNaPonte {
-  return { receberDaCampanha: () => undefined, esquecerCampanha: () => undefined }
+export function criarCampanhaNaPonte(ctx: ContextoDaCampanha): CampanhaNaPonte {
+  if (!ctx.registrar) return { receberDaCampanha: () => undefined, esquecerCampanha: () => undefined }
+  const { esquecerData } = criarDataNaPonte(ctx)
+  return { receberDaCampanha: () => undefined, esquecerCampanha: esquecerData }
 }
