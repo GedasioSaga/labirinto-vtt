@@ -1,9 +1,10 @@
-import { exists, mkdir, readTextFile, remove, rename, writeTextFile } from '@tauri-apps/plugin-fs'
+import { exists, mkdir, readTextFile, remove, rename } from '@tauri-apps/plugin-fs'
 import { appDataDir, join } from '@tauri-apps/api/path'
 import type { MapData, ModeloDeCamadas } from '../types/map'
 import { parseAdventure, type Adventure } from './adventure'
 import { batalhaSalvaDoTexto, textoDaBatalhaSalva, type BatalhaSalva } from './batalha/batalhaSalva'
 import { lerModeloDeCamadas } from './camadas/arquivo'
+import { writeTextFileSafely } from './doMapFileIO/gravacaoSegura'
 import { deserializeMap, serializeMap } from './mapFile'
 import { rpgDoArquivo, type RpgDaPasta } from './pastasDeMapas'
 import { gravarPelaPorta } from './pontos/portaDasGravacoes'
@@ -26,9 +27,10 @@ import { gravarPelaPorta } from './pontos/portaDasGravacoes'
  * e o RPG da pasta de mapas. Os campos novos são opcionais: a cópia de uma
  * versão anterior do app continua abrindo, só com os mapas.
  *
- * Grava direto no arquivo final, sem arquivo temporário + renomear. Uma queda
- * no meio da escrita deixa o JSON cortado — `parseRecoveryCopy` trata isso como
- * "sem cópia", nunca como erro.
+ * Grava como o `map.json` (`writeTextFileSafely`): a escrita que falha no meio
+ * (disco cheio, queda) deixa a cópia boa de antes. O JSON cortado por uma
+ * versão anterior do app conta como "sem cópia" (`parseRecoveryCopy`), nunca
+ * como erro.
  */
 
 export interface RecoveryCopy {
@@ -233,7 +235,7 @@ export function writeRecoveryCopy(copy: RecoveryCopy): Promise<void> {
   return gravarPelaPorta(async () => {
     const { dir, file } = await recoveryPaths()
     if (!(await exists(dir))) await mkdir(dir, { recursive: true })
-    await writeTextFile(file, serializeRecoveryCopy(copy))
+    await writeTextFileSafely(file, serializeRecoveryCopy(copy))
   }, DA_SESSAO)
 }
 
@@ -257,12 +259,14 @@ export function clearRecoveryCopy(): Promise<void> {
  * cópia legível vale o lugar (a cortada por uma queda não troca uma guardada
  * inteira). Um lugar só: guardar outra troca a guardada de antes.
  */
-export async function setAsideRecoveryCopy(): Promise<void> {
-  const { file, setAside } = await recoveryPaths()
-  if (!(await exists(file))) return
-  const text = await readTextFile(file)
-  if (parseRecoveryCopy(text) === null) return
-  await writeTextFile(setAside, text)
+export function setAsideRecoveryCopy(): Promise<void> {
+  return gravarPelaPorta(async () => {
+    const { file, setAside } = await recoveryPaths()
+    if (!(await exists(file))) return
+    const text = await readTextFile(file)
+    if (parseRecoveryCopy(text) === null) return
+    await writeTextFileSafely(setAside, text)
+  }, DA_SESSAO)
 }
 
 export async function clearSetAsideRecoveryCopy(): Promise<void> {

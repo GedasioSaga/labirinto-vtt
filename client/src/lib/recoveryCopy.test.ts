@@ -4,14 +4,14 @@ import { createEmptyMap } from './mapFactory'
 import { novoPersonagem } from './personagem'
 import { SISTEMA_ONE_PIECE } from './sistemaOnePiece'
 // vi.mock abaixo é içado para antes deste import pelo vitest.
-import { clearRecoveryCopy, formatRecoveryTime, parseRecoveryCopy, readRecoveryCopy, serializeRecoveryCopy, writeRecoveryCopy } from './recoveryCopy'
+import { clearRecoveryCopy, formatRecoveryTime, parseRecoveryCopy, readPendingRecoveryCopy, readRecoveryCopy, serializeRecoveryCopy, setAsideRecoveryCopy, writeRecoveryCopy } from './recoveryCopy'
 
 /**
  * Disco em memória no lugar do plugin-fs e do path do Tauri: o suficiente
  * para provar ONDE a cópia de recuperação grava e que ela nunca toca a pasta
  * de mapas salvos.
  */
-const disco = vi.hoisted(() => ({ textos: new Map<string, string>(), pastas: new Set<string>() }))
+const disco = vi.hoisted(() => ({ textos: new Map<string, string>(), pastas: new Set<string>(), cheio: false }))
 
 vi.mock('@tauri-apps/api/path', () => ({
   appDataDir: async () => 'C:/appdata',
@@ -23,8 +23,16 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
   mkdir: async (caminho: string) => {
     disco.pastas.add(caminho)
   },
+  // Como o disco de verdade: primeiro corta o arquivo, depois escreve; sem espaço, fica o pedaço.
   writeTextFile: async (caminho: string, texto: string) => {
-    disco.textos.set(caminho, texto)
+    disco.textos.set(caminho, disco.cheio ? texto.slice(0, 20) : texto)
+    if (disco.cheio) throw new Error('Não há espaço suficiente no disco. (os error 112)')
+  },
+  rename: async (de: string, para: string) => {
+    const texto = disco.textos.get(de)
+    if (texto === undefined) throw new Error(`arquivo não existe: ${de}`)
+    disco.textos.set(para, texto)
+    disco.textos.delete(de)
   },
   readTextFile: async (caminho: string) => {
     const texto = disco.textos.get(caminho)
@@ -61,6 +69,7 @@ function mapaComSala(): MapData {
 beforeEach(() => {
   disco.textos.clear()
   disco.pastas.clear()
+  disco.cheio = false
 })
 
 describe('cópia de recuperação: formato', () => {
@@ -134,6 +143,22 @@ describe('cópia de recuperação: disco', () => {
     expect(await readRecoveryCopy()).toBeNull()
     // Apagar de novo, sem arquivo, não é erro.
     await expect(clearRecoveryCopy()).resolves.toBeUndefined()
+  })
+
+  it('a gravação que falha no meio (disco cheio) deixa a cópia boa de antes, a desta abertura e a guardada', async () => {
+    const copia = (nome: string) => ({ savedAtMs: COPIA_MS, mapPath: null, map: { ...mapaComSala(), name: nome }, scenes: {} })
+    await writeRecoveryCopy(copia('Guardada'))
+    await setAsideRecoveryCopy()
+    await writeRecoveryCopy(copia('Boa'))
+
+    disco.cheio = true
+    await expect(writeRecoveryCopy(copia('Seguinte'))).rejects.toThrow('os error 112')
+    expect((await readRecoveryCopy())?.map.name).toBe('Boa')
+    await expect(setAsideRecoveryCopy()).rejects.toThrow('os error 112')
+    disco.cheio = false
+
+    await clearRecoveryCopy()
+    expect((await readPendingRecoveryCopy())?.copy.map.name).toBe('Guardada')
   })
 
   it('arquivo ilegível no disco não derruba a leitura', async () => {
