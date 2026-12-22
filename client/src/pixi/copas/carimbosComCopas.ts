@@ -116,7 +116,8 @@ export function createCarimbosComCopas(opcoes: OpcoesDasCopas = {}): CarimbosCom
       arvores = ligada ? (entrada?.carimbos ?? []).filter(ehCopa) : []
       if (entrada === null || copa === undefined || arvores.length === 0) {
         base.atualizar(entrada)
-        cima.atualizar(null)
+        // Mapa sem copa ligada não paga nada pelo segundo desenhista.
+        if (antes.length > 0) cima.atualizar(null)
       } else {
         base.atualizar({ ...entrada, fantasmas: new Set(arvores.map((c) => c.id)) })
         cima.atualizar({ ...entrada, carimbos: arvores, sombras: false })

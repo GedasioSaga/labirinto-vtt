@@ -4,6 +4,7 @@
  */
 import { ehTipoImportado } from '../lib/carimbos'
 import type { Carimbo, RegionPoint } from '../types/map'
+import { ANDAR_DO_CARIMBO, andarDoCarimbo, carimboDeCima } from './carimbosDeCima'
 import { cortarPelaJanela } from './olharParaBaixo'
 
 /** A copa em frações do tamanho do carimbo, a partir do ponto dele. */
@@ -15,34 +16,25 @@ export interface FormaDaCopa {
 
 /** A árvore desenhada de lado: o ponto é o pé do tronco e a copa fica acima dele. */
 const DE_LADO: FormaDaCopa = { cx: 0, cy: -0.5, raio: 0.5 }
-/** A vista de cima: o ponto é o meio. A fechada enche o quadro; a aberta tem braços e vãos, e quase encosta na beira. */
-const FECHADA: FormaDaCopa = { cx: 0, cy: 0, raio: 0.48 }
-const ABERTA: FormaDaCopa = { cx: 0, cy: 0, raio: 0.44 }
+/** A vista de cima: o ponto é o meio, e a folhagem quase encosta na beira do quadro. */
+const DE_CIMA: FormaDaCopa = { cx: 0, cy: 0, raio: 0.46 }
 const DO_IMPORTADO: FormaDaCopa = { cx: 0, cy: 0, raio: 0.5 }
 
-const todas = (forma: FormaDaCopa, tipos: readonly string[]): Record<string, FormaDaCopa> => Object.fromEntries(tipos.map((tipo) => [tipo, forma]))
-
 /**
- * As espécies que são copa sem o mestre dizer nada. Árvore nova entra aqui com a forma dela; sem linha, é carimbo de
- * chão. De fora de propósito: `arvore-morta` e `arvore-de-ossos` (sem folha, não cobrem nada), arbusto e capim.
+ * As árvores desenhadas de lado que são copa sem o mestre dizer nada. De fora de propósito: `arvore-morta` e
+ * `arvore-de-ossos` (sem folha, não cobrem nada), arbusto e capim. As vistas de cima já dizem que são copa na tabela
+ * delas (`andar: 'copa'`, `carimbos/pintados/tabela.ts`): espécie nova de lá entra aqui sozinha.
  */
-export const ESPECIES_DE_COPA: Readonly<Record<string, FormaDaCopa>> = {
-  ...todas(DE_LADO, [
-    'pinheiro', 'pinheiro-nevado', 'arvore', 'arvore-redonda', 'palmeira', 'betula', 'cerejeira', 'mangue', 'palmeira-de-selva', 'carvalho', 'bananeira',
-    'bambuzal', 'tamareira', 'macieira', 'arvore-de-outono', 'arvore-de-doces', 'arvore-congelada', 'salgueiro', 'cogumelo-gigante', 'araucaria',
-    'ipe-roxo', 'ipe-amarelo',
-  ]),
-  ...todas(FECHADA, [
-    'copa-redonda', 'copa-redonda-oliva', 'copa-redonda-aneis', 'copa-redonda-meia-luz', 'copa-redonda-outono', 'copa-redonda-outono-mostarda',
-    'copa-redonda-outono-vermelha', 'copa-redonda-nevada', 'copa-redonda-nevada-pouca', 'copa-redonda-geada',
-  ]),
-  ...todas(ABERTA, [
-    'copa-aberta', 'copa-aberta-oliva', 'copa-aberta-outono', 'copa-aberta-outono-mostarda', 'copa-aberta-outono-vermelha', 'copa-aberta-outono-rala',
-    'copa-aberta-nevada', 'copa-aberta-nevada-pouca', 'copa-aberta-nevada-coberta',
-  ]),
-}
+const ARVORES_DE_LADO: ReadonlySet<string> = new Set([
+  'pinheiro', 'pinheiro-nevado', 'arvore', 'arvore-redonda', 'palmeira', 'betula', 'cerejeira', 'mangue', 'palmeira-de-selva', 'carvalho', 'bananeira',
+  'bambuzal', 'tamareira', 'macieira', 'arvore-de-outono', 'arvore-de-doces', 'arvore-congelada', 'salgueiro', 'cogumelo-gigante', 'araucaria',
+  'ipe-roxo', 'ipe-amarelo',
+])
 
-const daEspecie = (tipo: string): FormaDaCopa | undefined => (Object.hasOwn(ESPECIES_DE_COPA, tipo) ? ESPECIES_DE_COPA[tipo] : undefined)
+function daEspecie(tipo: string): FormaDaCopa | undefined {
+  if (ARVORES_DE_LADO.has(tipo)) return DE_LADO
+  return andarDoCarimbo(tipo) === ANDAR_DO_CARIMBO.copa ? DE_CIMA : undefined
+}
 
 /** Este carimbo cobre o que está embaixo? A escolha do mestre vence o que a espécie diz. */
 export function ehCopa(c: Pick<Carimbo, 'tipo' | 'copa'>): boolean {
@@ -52,7 +44,8 @@ export function ehCopa(c: Pick<Carimbo, 'tipo' | 'copa'>): boolean {
 /** O círculo que a copa cobre, em px do mapa; `null` no carimbo que não é copa. */
 export function areaDaCopa(c: Pick<Carimbo, 'tipo' | 'x' | 'y' | 'tamanho' | 'copa'>): { x: number; y: number; raio: number } | null {
   if (!ehCopa(c)) return null
-  const forma = daEspecie(c.tipo) ?? (ehTipoImportado(c.tipo) ? DO_IMPORTADO : DE_LADO)
+  // O que virou copa pela mão do mestre: a imagem importada e a peça vista de cima têm o ponto no meio; o resto, no pé.
+  const forma = daEspecie(c.tipo) ?? (ehTipoImportado(c.tipo) ? DO_IMPORTADO : carimboDeCima(c.tipo) !== undefined ? DE_CIMA : DE_LADO)
   return { x: c.x + forma.cx * c.tamanho, y: c.y + forma.cy * c.tamanho, raio: forma.raio * c.tamanho }
 }
 
