@@ -1,11 +1,10 @@
-import type { Point } from '../../pixi/world'
 import { aguaEVaoDoPasso, juntarAguaEVao } from '../../regras/movimento/aguaEVao'
 import type { MapData } from '../../types/map'
 import { paredesParaAndarDoJogador } from '../obstaculosDeObjeto'
 import { pisoDe } from '../pisos'
-import { casasAoAlcance, montarMapaDosBlocos, type Casa, type ParedeDoPasso } from './blocos'
+import { casasAoAlcance, type Casa, type ParedeDoPasso } from './blocos'
 import type { MuralhaDaZona } from './combate'
-import { casaDoToken, pontoDaCasaDaFicha } from './movimentoEmBatalha'
+import { casaDoToken, mapaDoPassoDaFicha } from './movimentoEmBatalha'
 import { casasDasMuralhas, paredesDaMuralha } from './zona'
 
 /**
@@ -20,7 +19,7 @@ import { casasDasMuralhas, paredesDaMuralha } from './zona'
  * poço da plataforma também (`regras/movimento/aguaEVao.ts`), como no passo.
  *
  * Montar o mapa dos blocos custa (todas as paredes do piso): o cálculo guarda
- * o último e só refaz quando as paredes, os objetos, a Muralha, a casa da
+ * o último e só refaz quando as paredes, os objetos, a Muralha, o lugar da
  * ficha ou os blocos que sobram mudam. O arrasto de OUTRA ficha não refaz nada.
  */
 
@@ -48,14 +47,13 @@ export function criarCalculoDoAlcance(): CalculoDoAlcance {
     const casa = casaDoToken({ x: ficha.x, y: ficha.y }, ficha.size, map.grid)
     const blocos = Math.min(BLOCOS_DO_ALCANCE_MAX, Math.floor(sobra))
     const casasDaMuralha = casasDasMuralhas(muralhas)
-    const nova = [map.walls, map.props, map.carimbos, map.aguas, map.plataformas, map.plataformasVistas, map.grid, map.width, map.height, tokenId, casa.col, casa.row, blocos, ficha.size, chaveDaMuralha(casasDaMuralha)]
+    const nova = [map.walls, map.props, map.carimbos, map.aguas, map.plataformas, map.plataformasVistas, map.grid, map.width, map.height, tokenId, ficha.x, ficha.y, blocos, ficha.size, chaveDaMuralha(casasDaMuralha)]
     if (chave !== null && nova.every((valor, i) => valor === chave?.[i])) return resultado
     chave = nova
     const doMapa = paredesParaAndarDoJogador(map.walls, map, pisoDe(ficha), ficha)
     const paredes: readonly ParedeDoPasso[] = casasDaMuralha.length === 0 ? doMapa : [...doMapa, ...paredesDaMuralha(casasDaMuralha, map.grid)]
     const barrado = juntarAguaEVao(aguaEVaoDoPasso(map, ficha, { aguaEscondida: () => false, ponteEscondida: () => false }).noHost)
-    const centro = (c: Casa): Point => pontoDaCasaDaFicha(c, ficha.size, map.grid)
-    const mapa = { ...montarMapaDosBlocos(paredes, map.grid, map.width, map.height), ...(barrado === undefined ? {} : { barrado: (a: Casa, b: Casa) => barrado(centro(a), centro(b)) }) }
+    const mapa = mapaDoPassoDaFicha(paredes, barrado, { x: ficha.x, y: ficha.y, tamanho: ficha.size }, { grid: map.grid, colunas: map.width, linhas: map.height })
     resultado = casasAoAlcance(mapa, casa, blocos).map((item) => item.casa)
     return resultado
   }

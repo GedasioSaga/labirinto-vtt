@@ -1,7 +1,7 @@
 import type { Point } from '../../pixi/world'
 import type { CustoDaCasa } from '../../regras/movimento/caminhoComCusto'
 import { pegadaDaFicha, type PegadaNaGrade } from './area'
-import { casaDoPonto, centroDaCasa, conferirPasso, FOLGA_DA_QUINA, menorCaminhoEmBlocos, montarMapaDosBlocos, paredeBarraOPasso, type Casa, type MapaDosBlocos, type ParedeDoPasso } from './blocos'
+import { casaDoPonto, centroDaCasa, chegaAoCentro, conferirPasso, FOLGA_DA_QUINA, menorCaminhoEmBlocos, montarMapaDosBlocos, paredeBarraOPasso, type Casa, type MapaDosBlocos, type ParedeDoPasso } from './blocos'
 
 /**
  * MOVIMENTO EM BATALHA (fatia B4 de docs/planos/modo-batalha-2026-10-24.md):
@@ -9,7 +9,8 @@ import { casaDoPonto, centroDaCasa, conferirPasso, FOLGA_DA_QUINA, menorCaminhoE
  * batalha. O cliente só mostra.
  *
  * - O destino vai para o centro da casa (ficha de tamanho par vai para o
- *   canto da grade, como no encaixe do arrasto).
+ *   canto da grade, como no encaixe do arrasto). A saída é onde a ficha está:
+ *   com a parede ou a margem entre ela e o centro da casa, ela não muda de lado.
  * - Os blocos contam sempre como no `chessboard` (diagonal = 1), pelo menor
  *   caminho legal; a diagonal que raspa a quina de uma parede não vale e o
  *   caminho dá a volta (`lib/batalha/blocos.ts`).
@@ -61,7 +62,7 @@ export interface PedidoEmBatalha {
   /** As paredes que o jogador conhece (o recorte que ele recebeu), no mesmo piso. */
   paredesDoJogador: readonly ParedeDoPasso[]
   /**
-   * ÁGUA QUE BARRA e POÇO DA PLATAFORMA (`regras/movimento/aguaEVao.ts`), de centro a centro: o que segura no host e o
+   * ÁGUA QUE BARRA e POÇO DA PLATAFORMA (`regras/movimento/aguaEVao.ts`), de ponto a ponto: o que segura no host e o
    * que o jogador já vê. Como nas paredes, o caminho desvia do que ele vê, e o host para antes do que ele não vê.
    */
   barradoNoHost?: TrechoBarrado
@@ -96,6 +97,22 @@ export function casaDoToken(p: Point, tamanho: number, grid: number): Casa {
   return casaDaFicha(p, deslocamentoDaFicha(tamanho, grid), grid)
 }
 
+/** O mapa dos blocos do passo de uma ficha: as paredes, o que barra sem ser parede (nos pontos da ficha) e de onde ela sai. */
+export function mapaDoPassoDaFicha(
+  paredes: readonly ParedeDoPasso[],
+  barrado: TrechoBarrado | undefined,
+  ficha: { readonly x: number; readonly y: number; readonly tamanho: number },
+  grade: { readonly grid: number; readonly colunas: number; readonly linhas: number },
+): MapaDosBlocos {
+  const { grid, colunas, linhas } = grade
+  const deslocamento = deslocamentoDaFicha(ficha.tamanho, grid)
+  const mapa = { ...montarMapaDosBlocos(paredes, grid, colunas, linhas), saida: { casa: casaDaFicha(ficha, deslocamento, grid), ponto: { x: ficha.x - deslocamento, y: ficha.y - deslocamento } } }
+  if (barrado === undefined) return mapa
+  // As paredes contam pela casa de referência; a água e o poço, por onde a ficha de tamanho par fica de fato.
+  const naFicha = (p: Point): Point => (deslocamento === 0 ? p : { x: p.x + deslocamento, y: p.y + deslocamento })
+  return { ...mapa, barrado: (de, ate) => barrado(naFicha(de), naFicha(ate)) }
+}
+
 /**
  * A ficha inteira na grade com o centro em `p` (px do mundo), como o alcance a confere: a pegada pela
  * casa de referência do passo (`casaDoToken`) e onde o corpo está de fato (`corpo`, lado = `size`
@@ -124,10 +141,8 @@ export function passoEmBatalha(pedido: PedidoEmBatalha): PassoEmBatalha {
   if (!pedido.noChao(pontoDaCasa(destino))) return { ok: false, reason: 'outside_floor' }
 
   // O caminho que o jogador faria com o que conhece: é o da prévia dele (B6).
-  const montar = (paredes: readonly ParedeDoPasso[], barrado: TrechoBarrado | undefined): MapaDosBlocos => {
-    const mapa = montarMapaDosBlocos(paredes, grid, pedido.colunas, pedido.linhas)
-    return barrado === undefined ? mapa : { ...mapa, barrado: (a, b) => barrado(pontoDaCasa(a), pontoDaCasa(b)) }
-  }
+  const montar = (paredes: readonly ParedeDoPasso[], barrado: TrechoBarrado | undefined): MapaDosBlocos =>
+    mapaDoPassoDaFicha(paredes, barrado, { ...pedido.de, tamanho: pedido.tamanho }, pedido)
   const mapaDoJogador = montar(pedido.paredesDoJogador, pedido.barradoParaOJogador)
   const conhecido = menorCaminhoEmBlocos(mapaDoJogador, origem, destino, LIMITE_DA_BUSCA_EM_BLOCOS)
   if (conhecido === null) return { ok: false, reason: 'wall' }
@@ -156,7 +171,8 @@ export function passoEmBatalha(pedido: PedidoEmBatalha): PassoEmBatalha {
     parada -= 1
   }
   const casaFinal = caminho[parada] ?? origem
-  const ponto = pontoDaCasa(casaFinal)
+  // Não saiu da casa, e o centro dela fica do outro lado do que a segurou: a ficha fica onde está.
+  const ponto = parada === 0 && !chegaAoCentro(mapaDoHost, origem) ? pedido.de : pontoDaCasa(casaFinal)
   return { ok: true, x: ponto.x, y: ponto.y, blocos: parada, caminho: caminho.slice(0, parada + 1) }
 }
 
@@ -166,19 +182,19 @@ export function passoEmBatalha(pedido: PedidoEmBatalha): PassoEmBatalha {
  * conhece (`conhecidas`, ids do recorte dele) e que barram o primeiro passo
  * barrado. É o que passa a valer como explorado para ele. Vazio quando nenhuma
  * parede desconhecida barra (a ficha parou por outro motivo: chão, passo
- * máximo, casa ocupada).
+ * máximo, casa ocupada). `ficha`: de onde ela sai, como no passo.
  */
 export function paredesQueBarramOCaminho<W extends ParedeDoPasso & { readonly id: string }>(
   caminho: readonly Casa[],
   paredesDoHost: readonly W[],
   conhecidas: ReadonlySet<string>,
-  grid: number,
-  colunas: number,
-  linhas: number,
+  ficha: { readonly x: number; readonly y: number; readonly tamanho: number },
+  grade: { readonly grid: number; readonly colunas: number; readonly linhas: number },
 ): W[] {
+  const { grid } = grade
   const desconhecidas = paredesDoHost.filter((w) => !conhecidas.has(w.id) && paredeBarraOPasso(w))
   if (desconhecidas.length === 0) return []
-  const mapa = montarMapaDosBlocos(desconhecidas, grid, colunas, linhas)
+  const mapa = mapaDoPassoDaFicha(desconhecidas, undefined, ficha, grade)
   for (let k = 1; k < caminho.length; k += 1) {
     const a = caminho[k - 1]
     const b = caminho[k]
@@ -191,7 +207,7 @@ export function paredesQueBarramOCaminho<W extends ParedeDoPasso & { readonly id
     const maxY = (Math.max(a.row, b.row) + 1) * grid + folga
     return desconhecidas.filter((w) => {
       if (Math.max(w.x1, w.x2) < minX || Math.min(w.x1, w.x2) > maxX || Math.max(w.y1, w.y2) < minY || Math.min(w.y1, w.y2) > maxY) return false
-      return conferirPasso(montarMapaDosBlocos([w], grid, colunas, linhas), a, b) !== 'livre'
+      return conferirPasso(mapaDoPassoDaFicha([w], undefined, ficha, grade), a, b) !== 'livre'
     })
   }
   return []

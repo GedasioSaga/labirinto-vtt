@@ -38,7 +38,7 @@ export function aguaEVaoDoPasso(map: MapaComAguaEVao, ficha: FichaQueAnda, sabe:
   const toda = provaDaAguaQueBarra(map, piso, sabe.aguaEscondida, sabe.ponteEscondida) ?? provaDaAguaDoRecorte(map, piso, (agua) => atravessaAAgua(ficha, agua))
   if (toda !== null) {
     noHost.agua = (de, ate) => toda(de, ate) !== null
-    const vista = aguaAVista === undefined ? toda : provaDaAguaQueBarra(map, piso, (agua, p) => !aguaAVista(agua) || sabe.aguaEscondida(agua, p), sabe.ponteEscondida)
+    const vista = aguaAVista === undefined ? toda : provaDaAguaQueBarra({ ...map, aguas: map.aguas?.filter(aguaAVista) }, piso, sabe.aguaEscondida, sabe.ponteEscondida)
     if (vista !== null) paraOJogador.agua = vista === toda ? noHost.agua : (de, ate) => vista(de, ate) !== null
   }
 

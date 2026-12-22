@@ -64,6 +64,15 @@ export const FOLGA_DA_QUINA = 1 / 4
  */
 export type VereditoDoPasso = 'livre' | 'parede' | 'quina' | 'invalido'
 
+/**
+ * De onde a ficha sai de verdade: a casa dela e o ponto (px de mundo) em que ela está. Fora da batalha ela anda solta, e
+ * a parede ou a margem pode passar entre ela e o centro da casa: o primeiro passo não pode começar do outro lado.
+ */
+export interface SaidaDaFicha {
+  readonly casa: Casa
+  readonly ponto: Point
+}
+
 /** As paredes que barram, já separadas por casa: monte uma vez e consulte muitas. */
 export interface MapaDosBlocos {
   readonly grid: number
@@ -73,8 +82,10 @@ export interface MapaDosBlocos {
   readonly paredes: readonly TracoDeParede[]
   /** Casa (`col + row * colunas`) → índices, em `paredes`, das que chegam a até `FOLGA_DA_QUINA` dela. */
   readonly baldes: ReadonlyMap<number, readonly number[]>
-  /** O que segura o passo sem ser parede: a água que barra e o poço da plataforma, de casa a casa. Ausente = nada. */
-  readonly barrado?: (de: Casa, para: Casa) => boolean
+  /** O que segura o passo sem ser parede: a água que barra e o poço da plataforma, de ponto a ponto. Ausente = nada. */
+  readonly barrado?: (de: Point, ate: Point) => boolean
+  /** Ausente = a ficha está no centro da casa de onde sai. */
+  readonly saida?: SaidaDaFicha
 }
 
 export interface MovimentoEmBlocos {
@@ -306,25 +317,70 @@ function vereditoDaDiagonal(mapa: MapaDosBlocos, a: Casa, d: Casa): VereditoDoPa
   return retoBarrado ? 'quina' : 'livre'
 }
 
-/** O veredito de um passo de 1 bloco, reto ou diagonal, de `de` para `para`. */
+/** A saída da ficha, quando ela sai de `casa` e não está no centro dela. */
+function saidaForaDoCentro(mapa: MapaDosBlocos, casa: Casa): Point | null {
+  const { saida } = mapa
+  if (saida === undefined || saida.casa.col !== casa.col || saida.casa.row !== casa.row) return null
+  const centro = centroDaCasa(casa, mapa.grid)
+  return saida.ponto.x === centro.x && saida.ponto.y === centro.y ? null : saida.ponto
+}
+
+/** A ficha a menos disto da parede está em cima dela: sobra de arredondamento, não um lado. */
+const EM_CIMA_DA_PAREDE_PX = 1e-6
+
+/**
+ * A ficha que sai de `casa` chega ao centro dela? Não, quando a parede, a água ou o poço passa entre os dois. Em cima da
+ * parede (a porta que fechou nela) não há lado: conta como no centro, senão nenhum passo a tiraria dali.
+ */
+export function chegaAoCentro(mapa: MapaDosBlocos, casa: Casa): boolean {
+  const ponto = saidaForaDoCentro(mapa, casa)
+  if (ponto === null) return true
+  const centro = centroDaCasa(casa, mapa.grid)
+  for (const indice of baldeDaCasa(mapa, casa)) {
+    const w = mapa.paredes[indice]
+    if (w === undefined || !segmentsIntersect(ponto, centro, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 })) continue
+    if (distanciaAoTraco(ponto.x, ponto.y, w.x1, w.y1, w.x2, w.y2) > EM_CIMA_DA_PAREDE_PX) return false
+  }
+  return mapa.barrado?.(ponto, centro) !== true
+}
+
+/** O traço reto da ficha, de onde ela está ao centro da casa vizinha: basta não encostar em parede (como fora da batalha). */
+function passoDireto(mapa: MapaDosBlocos, ponto: Point, de: Casa, para: Casa): VereditoDoPasso {
+  const ate = centroDaCasa(para, mapa.grid)
+  // Na diagonal, saindo de fora do centro, o traço também passa por uma das duas casas ao lado da quina.
+  const casas = [de, para, { col: para.col, row: de.row }, { col: de.col, row: para.row }]
+  return casas.some((casa) => baldeEncostaNoTraco(mapa, casa, ponto, ate)) || mapa.barrado?.(ponto, ate) === true ? 'parede' : 'livre'
+}
+
+/**
+ * O veredito de um passo de 1 bloco, reto ou diagonal, de `de` para `para`. O primeiro passo (`MapaDosBlocos.saida`) sai
+ * de onde a ficha está: pelo centro da casa dela, se ela chega nele, ou direto para a casa vizinha.
+ */
 export function conferirPasso(mapa: MapaDosBlocos, de: Casa, para: Casa): VereditoDoPasso {
   if (!casaNoMapa(mapa, de) || !casaNoMapa(mapa, para) || blocosEntre(de, para) !== 1) return 'invalido'
+  const ponto = saidaForaDoCentro(mapa, de)
+  if (ponto !== null && !chegaAoCentro(mapa, de)) return passoDireto(mapa, ponto, de, para)
   const diagonal = de.col !== para.col && de.row !== para.row
   const veredito = diagonal ? vereditoDaDiagonal(mapa, de, para) : tracoBarrado(mapa, de, para) ? 'parede' : 'livre'
-  return veredito === 'livre' && mapa.barrado?.(de, para) === true ? 'parede' : veredito
+  if (veredito !== 'livre' || mapa.barrado === undefined) return veredito
+  const ate = centroDaCasa(para, mapa.grid)
+  if (!mapa.barrado(centroDaCasa(de, mapa.grid), ate)) return 'livre'
+  // Quem está dentro da água sai dela, mesmo quando o centro da casa já é terra.
+  return ponto !== null && !mapa.barrado(ponto, ate) ? 'livre' : 'parede'
 }
 
 /**
  * O menor movimento de `de` até `para`, um bloco por passo, só por passos
  * livres e dentro do mapa. Em campo livre conta max(|dx|, |dy|); com parede no
- * caminho conta a volta. `null` quando não se chega em até `limite` blocos.
+ * caminho conta a volta. `null` quando não se chega em até `limite` blocos
+ * (nem ao centro da própria casa, quando a ficha está do outro lado do que barra).
  * Busca em largura na janela de `limite` casas em volta de `de`.
  */
 export function menorCaminhoEmBlocos(mapa: MapaDosBlocos, de: Casa, para: Casa, limite: number): MovimentoEmBlocos | null {
   if (Number.isNaN(limite) || !casaNoMapa(mapa, de) || !casaNoMapa(mapa, para)) return null
   const teto = Math.max(0, Math.floor(limite))
   if (blocosEntre(de, para) > teto) return null
-  if (blocosEntre(de, para) === 0) return { blocos: 0, caminho: [de] }
+  if (blocosEntre(de, para) === 0) return chegaAoCentro(mapa, de) ? { blocos: 0, caminho: [de] } : null
 
   const c0 = Math.max(0, de.col - teto)
   const c1 = Math.min(mapa.colunas - 1, de.col + teto)

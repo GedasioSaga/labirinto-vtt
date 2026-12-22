@@ -90,7 +90,10 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     })
     if (!soConhecidas.ok || soConhecidas.blocos === undefined || soConhecidas.blocos <= blocosNoHost || soConhecidas.caminho === undefined) return []
     const conhecidas = new Set(paredesDoJogador.map((w) => w.id))
-    return paredesQueBarramOCaminho(soConhecidas.caminho, floorMap.walls, conhecidas, floorMap.grid, floorMap.width, floorMap.height)
+    const ficha = floorMap.tokens.find((t) => t.id === msg.tokenId)
+    if (ficha === undefined) return []
+    const grade = { grid: floorMap.grid, colunas: floorMap.width, linhas: floorMap.height }
+    return paredesQueBarramOCaminho(soConhecidas.caminho, floorMap.walls, conhecidas, { x: ficha.x, y: ficha.y, tamanho: ficha.size }, grade)
   }
 
   /**
