@@ -1,7 +1,7 @@
 import type { AlturaDeUmPiso, AlturaDoPiso, Desafio, Light, MapData, NoPiso, Pin, Region, Stair, Token, Wall } from '../types/map'
 import type { SelectionKind } from '../types/tools'
 import { carriedBy, carrierIdOf, withoutCarrier } from './carry'
-import { reparentRoom } from './fabricaDoMapa/salas'
+import { pecasDaPlantaDaCasa, reparentRoom } from './fabricaDoMapa/salas'
 import { subtreeIds } from './roomNesting'
 import { stairCenterline } from './stairCurve'
 import { comCadaTipo, TIPOS_DO_EDITOR, type EntidadePorTipo } from './tiposDoEditor'
@@ -252,9 +252,9 @@ export interface ItemParaPiso {
 
 /**
  * "Levar ao piso" da seleção: cada item escolhido vai ao piso `piso`. A sala
- * leva as sub-salas e as paredes dela (parede de sala escolhida sozinha leva
- * a sala inteira: sala com metade das paredes em outro piso não fecha), e a
- * sub-sala que vai sem a de fora solta dela (`semASalaDeForaQueFicou`); a
+ * leva as sub-salas, as paredes dela e a planta de "Dividir em cômodos" (parede
+ * de sala escolhida sozinha leva a sala inteira: sala com metade das paredes em
+ * outro piso não fecha), e a sub-sala que vai sem a de fora solta dela (`semASalaDeForaQueFicou`); a
  * ficha leva o que anda com ela — a ficha que ela leva, a tocha e o pino
  * preso (`comFichasNoPiso`). Nada muda: o próprio mapa.
  *
@@ -277,10 +277,17 @@ export function comSelecaoNoPiso(map: MapData, itens: readonly ItemParaPiso[], p
     ...map.walls.flatMap((w) => (w.regionId !== undefined && paredes.has(w.id) ? [w.regionId] : [])),
   ]
   for (const regionId of salasEscolhidas) for (const id of subtreeIds(map.regions, regionId)) salas.add(id)
+  // A divisória, a porta e o móvel da planta não têm `regionId`: vão pela marca da casa.
+  const daPlanta = new Set<string>()
+  for (const regionId of new Set(salasEscolhidas)) {
+    const pecas = pecasDaPlantaDaCasa(map, regionId)
+    for (const id of [...pecas.paredes, ...pecas.moveis]) daPlanta.add(id)
+  }
+  const moveis = ids('prop')
   const pinos = ids('pin')
   const vai: { readonly [K in SelectionKind]: (item: EntidadePorTipo[K]) => boolean } = {
     region: (r) => salas.has(r.id),
-    wall: (w) => paredes.has(w.id) || (w.regionId !== undefined && salas.has(w.regionId)),
+    wall: (w) => paredes.has(w.id) || daPlanta.has(w.id) || (w.regionId !== undefined && salas.has(w.regionId)),
     // A ficha vai por `comFichasNoPiso`, abaixo, com tudo o que anda com ela.
     token: () => false,
     // O pino PRESO a uma ficha tem o piso da ficha (`comFichasNoPiso`): sozinho
@@ -288,7 +295,7 @@ export function comSelecaoNoPiso(map: MapData, itens: readonly ItemParaPiso[], p
     pin: (p) => pinos.has(p.id) && p.presoA === undefined,
     light: escolhido('light'),
     stair: escolhido('stair'),
-    prop: escolhido('prop'),
+    prop: (p) => moveis.has(p.id) || daPlanta.has(p.id),
     drawing: escolhido('drawing'),
     floor: escolhido('floor'),
     carimbo: escolhido('carimbo'),

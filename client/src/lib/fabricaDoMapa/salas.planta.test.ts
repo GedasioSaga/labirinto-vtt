@@ -3,6 +3,7 @@ import type { MapData, Prop, Wall } from '../../types/map'
 import { buildRoomFromDraft } from '../drawingFactory'
 import { EMPTY_AREA_SELECTION, moveAreaSelection } from '../areaSelection'
 import { addRoom, createEmptyMap, moveRegion, removeRegion, rotateRegion } from '../mapFactory'
+import { comSelecaoNoPiso, pisoDe } from '../pisos'
 
 /**
  * A CASA LEVA A PLANTA (parte 5, P0b, `docs/planos/cidade-viva/PARTE-5-PLANTA.md`): mover, girar e apagar a casa levam
@@ -53,6 +54,18 @@ describe('a casa leva a planta (P0b)', () => {
     expect(objeto(peloLaco, 'cama')).toEqual(objeto(movido, 'cama'))
     expect(objeto(peloLaco, 'mesa')).toEqual(objeto(movido, 'mesa'))
     expect(objeto(peloLaco, 'aMao')).toMatchObject({ x: 544, y: 608 })
+  })
+
+  it('"Levar ao piso" sobe a casa com a divisória e os móveis da planta; o móvel à mão, o marcado fora dela e o que já estava em outro piso ficam', () => {
+    const base = casaComPlanta()
+    const antes = { ...base, props: [...base.props, movel('noOutroPiso', 160, 480, { planta: { casa: 'casa' }, piso: 2 })] }
+    const levado = comSelecaoNoPiso(antes, [{ kind: 'region', id: 'casa' }], 1)
+    expect(levado.walls.map((w) => [w.id, pisoDe(w)])).toEqual([['c0', 1], ['c1', 1], ['c2', 1], ['c3', 1], ['div', 1]])
+    expect(levado.props.map((p) => [p.id, pisoDe(p)])).toEqual([['cama', 1], ['mesa', 1], ['aMao', 0], ['foraDaCasa', 0], ['noOutroPiso', 2]])
+    // Escolher a casa junto com uma parede dela leva a mesma planta.
+    expect(comSelecaoNoPiso(antes, [{ kind: 'wall', id: 'c0' }], 1).props).toEqual(levado.props)
+    // O móvel que o mestre pôs em outro piso é de lá: apagar a casa não o leva.
+    expect(removeRegion(antes, 'casa').props.map((p) => p.id)).toEqual(['aMao', 'foraDaCasa', 'noOutroPiso'])
   })
 
   it('girar 90° leva as peças da planta em volta do pivô da casa e soma o giro do móvel, de 0° a 360°', () => {

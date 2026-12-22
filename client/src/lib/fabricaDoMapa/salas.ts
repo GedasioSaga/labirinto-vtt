@@ -6,7 +6,7 @@
  * sem mudar uma linha das funções. Quem chama continua importando de `mapFactory`,
  * que reexporta daqui.
  */
-import type { MapData, Wall, Region, RegionPoint, RoomMeta, Prop } from '../../types/map'
+import type { MapData, NoPiso, Wall, Region, RegionPoint, RoomMeta, Prop } from '../../types/map'
 import type { Point } from '../../pixi/world'
 import { syncLinkedWallsToPoints, remapForInsert, remapForRemove, translateLinkedWalls, previousEdgeIndex } from '../roomLink'
 import { simplifyPolygon, chaikinSmooth } from '../regionSmoothing'
@@ -45,27 +45,28 @@ export interface PecasDaPlanta {
 
 /**
  * As peças da PLANTA DA CASA (`Wall.planta`, `Prop.planta`; parte 5, P0b) que vão com a sala `regionId` quando ela é
- * movida, girada ou apagada: as marcadas com uma sala da subárvore e dentro do contorno DELA (a parede com as duas
- * pontas, o móvel com o centro; a borda conta). A planta não usa `regionId` (vinculada, arrastar a divisória moveria a
- * casa inteira), então vai por aqui, inteira, como a parede vinculada sem aresta. Fica como hoje: a peça sem marca (a
- * que o mestre pôs à mão) e a marcada que ele arrastou para fora da casa. EXPORTADA para `lib/areaSelection.ts`: a
- * peça que a casa já levou não anda de novo pela seleção.
+ * movida, girada, apagada ou levada a outro piso: as marcadas com uma sala da subárvore, no piso DELA e dentro do
+ * contorno dela (a parede com as duas pontas, o móvel com o centro; a borda conta). A planta não usa `regionId`
+ * (vinculada, arrastar a divisória moveria a casa inteira), então vai por aqui, inteira, como a parede vinculada sem
+ * aresta. Fica como hoje: a peça sem marca (a que o mestre pôs à mão) e a marcada que ele arrastou para fora da casa ou
+ * levou a outro piso. EXPORTADA para `lib/areaSelection.ts` (a peça que a casa já levou não anda de novo pela seleção)
+ * e `lib/pisos.ts`.
  */
 export function pecasDaPlantaDaCasa(map: Pick<MapData, 'regions' | 'walls' | 'props'>, regionId: string): PecasDaPlanta {
   const ids = subtreeIds(map.regions, regionId)
-  const contornos = new Map<string, readonly RegionPoint[]>()
-  for (const r of map.regions) if (ids.has(r.id)) contornos.set(r.id, r.points)
-  const dentro = (casa: string, pontos: readonly RegionPoint[]): boolean => {
-    const contorno = contornos.get(casa)
-    return contorno !== undefined && pontos.every((p) => pointInPolygonInclusive(p, contorno))
+  const salas = new Map<string, Region>()
+  for (const r of map.regions) if (ids.has(r.id)) salas.set(r.id, r)
+  const dentro = (casa: string, peca: NoPiso, pontos: readonly RegionPoint[]): boolean => {
+    const sala = salas.get(casa)
+    return sala !== undefined && pisoDe(peca) === pisoDe(sala) && pontos.every((p) => pointInPolygonInclusive(p, sala.points))
   }
   const paredes = new Set<string>()
   for (const w of map.walls) {
-    if (w.planta !== undefined && dentro(w.planta.casa, [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }])) paredes.add(w.id)
+    if (w.planta !== undefined && dentro(w.planta.casa, w, [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }])) paredes.add(w.id)
   }
   const moveis = new Set<string>()
   for (const p of map.props) {
-    if (p.planta !== undefined && dentro(p.planta.casa, [{ x: p.x, y: p.y }])) moveis.add(p.id)
+    if (p.planta !== undefined && dentro(p.planta.casa, p, [{ x: p.x, y: p.y }])) moveis.add(p.id)
   }
   return { paredes, moveis }
 }
