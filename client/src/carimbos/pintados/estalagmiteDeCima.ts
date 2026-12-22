@@ -132,20 +132,24 @@ const ANEIS: readonly (readonly Pilha[])[] = [
   [{ x: 0, y: 1, raios: [33, 26, 18, 11, 5], lados: 7, rumo: -45, pende: 3.5 }],
   [{ x: -2, y: 2, raios: [32, 22, 14, 7], lados: 6, rumo: -35, pende: 5 }],
 ]
-/** Cada andar é uma parede curta com a beira de cima quebrada. */
-const PERFIL_DO_ANDAR: readonly Anel[] = [[0, 1], [0.62, 0.84], [1, 0.72]]
+/**
+ * Cada andar é uma parede curta com a beira quebrada, e em cima dela sobra um degrau claro antes do andar seguinte. É o
+ * degrau que faz ler como anéis: sem ele só se viam paredes, cada uma de um tom, e a pilha virava uma pedra facetada.
+ */
+const PERFIL_DO_ANDAR: readonly Anel[] = [[0, 1], [0.7, 0.93], [1, 0.86]]
 
 function porAneis(c: ContextoDoCarimbo, cena: Cena, pilhas: readonly Pilha[], escada: EscadaDaPedra): void {
   pilhas.forEach((p, k) => {
     porMancha(c, cena, [p.x, p.y], p.raios[0], escada[0], c.semente * 5 + k, false)
     const r = (p.rumo * Math.PI) / 180
+    // Os andares saem do mesmo polígono, só um pouco virados: sorteado um a um, o de cima furava a beira do de baixo.
+    const numero = c.semente * 23 + k * 9
     p.raios.forEach((raio, i) => {
-      const numero = c.semente * 23 + k * 9 + i
       const anda = p.pende * i
       const x = p.x + Math.cos(r) * anda
       const y = p.y + Math.sin(r) * anda
       const sobe = i / (p.raios.length - 1)
-      porPonta(c, cena, { x, y, raio, rumo: p.rumo + (hash(i, numero, 77) - 0.5) * 40, longe: p.pende, lados: Math.max(5, p.lados - (i > 1 ? 1 : 0)), perfil: PERFIL_DO_ANDAR }, escada, { clareia: 0.14, pe: 0.22, ateOnde: 0.4, camadas: 4, soma: -0.12 + 0.26 * sobe }, numero)
+      porPonta(c, cena, { x, y, raio, rumo: p.rumo + (hash(i, numero, 77) - 0.5) * 26, longe: p.pende, lados: Math.max(5, p.lados - (i > 1 ? 1 : 0)), perfil: PERFIL_DO_ANDAR }, escada, { clareia: 0.14, pe: 0.22, ateOnde: 0.4, camadas: 4, soma: -0.16 + 0.32 * sobe }, numero)
     })
   })
 }
