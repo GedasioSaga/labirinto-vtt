@@ -13,6 +13,9 @@ export const PORTA_TIRADA_TEXT = 'Porta tirada; a parede ficou inteira — Ctrl+
 /** "Levar ao piso" pôs a escada no piso aonde ela levava: ela vai sem destino (`comSelecaoNoPiso`). */
 export const ESCADA_SEM_DESTINO_TEXT = 'A escada já levava a este piso e ficou sem destino. Ligue de novo em "Leva ao piso"'
 
+/** A ficha da escada recusa "Piso" e "Leva ao piso" com o mesmo número (`setStairPisos`): a ligação que havia fica. */
+export const ESCADA_NO_PROPRIO_PISO_TEXT = 'A escada liga dois pisos: "Piso" e "Leva ao piso" precisam ser diferentes'
+
 export const UNGROUP_NOTHING_TEXT = 'Nada do que está selecionado faz parte de um grupo'
 
 /**

@@ -257,6 +257,19 @@ describe('sub-salas em prédio de dois pisos', () => {
     expect(s().map.walls.filter((w) => w.regionId === 'quarto')).toHaveLength(doQuarto.length)
   })
 
+  it('o cômodo que sobe e desce pelo "Levar ao piso" volta a ser da casa: ela o leva junto de novo', () => {
+    abrir(houseMap(), 0)
+    s().setSelection(selectionOfItem({ kind: 'region', id: 'quarto' }))
+    s().moverSelecaoAoPiso(1)
+    s().moverSelecaoAoPiso(0)
+    expect(sala('quarto')?.parentId).toBe('casa')
+    expect(s().map.regions.map((r) => r.id)).toEqual(['casa', 'quarto', 'armario', 'outra'])
+
+    s().moveRegion('casa', 64, 0)
+    expect(sala('quarto')?.points[0]).toEqual({ x: 64, y: 0 })
+    expect(sala('armario')?.points[0]).toEqual({ x: 128, y: 64 })
+  })
+
   it('colar no andar de cima um cômodo copiado do térreo: a Sala de fora é a do andar em que ele cai, não a casa de baixo', () => {
     const base = houseMap()
     const andar = buildRoomFromDraft('andar', ['p0', 'p1', 'p2', 'p3'], { x: 0, y: 0 }, { x: 640, y: 640 })

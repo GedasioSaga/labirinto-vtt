@@ -3,14 +3,14 @@ import * as mapFactory from '../../lib/mapFactory'
 import { mudarMaterialDaEscada } from '../../lib/materialDaEscada'
 import { abrirVaoDosDoisLados, desabarParede as desabarParedeNoMapa } from '../../lib/abrirVao'
 import { abrirSalaParaCorredores as abrirSalaParaCorredoresNoMapa, bloqueioDaSala } from '../../lib/abrirCorredor'
-import { comAlturaDoPiso, comEscadaNosPisos, comFichaNoPiso, comSelecaoNoPiso, ehPiso, mapaDoPiso, pisoDe } from '../../lib/pisos'
+import { comAlturaDoPiso, comEscadaNosPisos, comFichaNoPiso, comSelecaoNoPiso, ehPiso, escadaLevariaAoProprioPiso, mapaDoPiso, pisoDe } from '../../lib/pisos'
 import { SALA_SECRETA_SEGURA_O_VAO_TEXT, avisoDaSalaQueNaoAbriu, avisoDoCorredorAberto } from '../../components/labels'
 import { useToastStore } from '../toastStore'
 import { comTemaDoAndar, comTemaDoAndarEmTodos } from '../../lib/temasDoAmbiente'
 import { selectionOfItem } from '../../lib/selectionModel'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
-import { DOOR_LENGTH_BY_KIND, ESCADA_SEM_DESTINO_TEXT } from './textos'
+import { DOOR_LENGTH_BY_KIND, ESCADA_NO_PROPRIO_PISO_TEXT, ESCADA_SEM_DESTINO_TEXT } from './textos'
 import { SEM_ESCOLHA } from './selecao'
 
 export function criarFatiaDasPortasEEscadas(ctx: ContextoDaStore) {
@@ -94,6 +94,10 @@ export function criarFatiaDasPortasEEscadas(ctx: ContextoDaStore) {
       set({ pisoAtivo: piso })
     },
     setStairPisos: (id, mudanca) => {
+      if (escadaLevariaAoProprioPiso(get().map, id, mudanca)) {
+        useToastStore.getState().push('info', ESCADA_NO_PROPRIO_PISO_TEXT)
+        return
+      }
       if (comEscadaNosPisos(get().map, id, mudanca) === get().map) return
       withHistory((map) => comEscadaNosPisos(map, id, mudanca))
       const { map, pisoAtivo } = get()

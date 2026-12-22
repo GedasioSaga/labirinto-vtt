@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
 import { selectionOfItem } from '../lib/selectionModel'
 import type { MapData, Stair, Token, Wall } from '../types/map'
-import { ESCADA_SEM_DESTINO_TEXT } from './mapa/textos'
+import { ESCADA_NO_PROPRIO_PISO_TEXT, ESCADA_SEM_DESTINO_TEXT } from './mapa/textos'
 import { useMapStore } from './mapStore'
 import { useToastStore } from './toastStore'
 
@@ -75,5 +75,24 @@ describe('mapStore — pisos na mesma cena', () => {
     expect(current().stairs[0].piso).toBe(1)
     expect(current().stairs[0]).not.toHaveProperty('levaAoPiso')
     expect(useToastStore.getState().toasts.map((t) => t.text)).toEqual([ESCADA_SEM_DESTINO_TEXT])
+  })
+
+  it('a ficha da escada não aceita "Piso" e "Leva ao piso" iguais: a ligação fica como estava, com aviso, e quem digita 12 passa pelo 1 sem perder nada', () => {
+    const pisos = (): (number | undefined)[] => [current().stairs[0].piso ?? 0, current().stairs[0].levaAoPiso]
+    const avisos = (): string[] => useToastStore.getState().toasts.map((t) => t.text)
+    useToastStore.setState({ toasts: [] })
+    useMapStore.getState().setStairPisos('escada', { levaAoPiso: 1 })
+    expect(avisos()).toEqual([])
+
+    useMapStore.getState().setStairPisos('escada', { piso: 1 })
+    expect(pisos()).toEqual([0, 1])
+    expect(avisos()).toEqual([ESCADA_NO_PROPRIO_PISO_TEXT])
+    useMapStore.getState().setStairPisos('escada', { piso: 12 })
+    expect(pisos()).toEqual([12, 1])
+
+    useMapStore.getState().setStairPisos('escada', { levaAoPiso: 12 })
+    expect(pisos()).toEqual([12, 1])
+    // Só as duas mudanças que valeram entram no Ctrl+Z.
+    expect(useMapStore.getState().past).toHaveLength(2)
   })
 })

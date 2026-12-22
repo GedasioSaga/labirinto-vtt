@@ -258,10 +258,11 @@ export interface ItemParaPiso {
  * "Levar ao piso" da seleção: cada item escolhido vai ao piso `piso`. A sala
  * leva as sub-salas, as paredes dela e a planta de "Dividir em cômodos" (parede
  * de sala escolhida sozinha leva a sala inteira: sala com metade das paredes em
- * outro piso não fecha), e a sub-sala que vai sem a de fora solta dela
- * (`semASalaDeForaQueFicou`); a ficha leva o que anda com ela — a ficha que ela
- * leva, a tocha e o pino preso (`comFichasNoPiso`); a escada que já levava a
- * `piso` vai sem destino (`semEscadaAoProprioPiso`). Nada muda: o próprio mapa.
+ * outro piso não fecha), e a que vai sem a sala de fora passa a ser da que a
+ * tem dentro no piso novo (`comASalaDeForaDoPiso`); a ficha leva o que anda com
+ * ela — a ficha que ela leva, a tocha e o pino preso (`comFichasNoPiso`); a
+ * escada que já levava a `piso` vai sem destino (`semEscadaAoProprioPiso`).
+ * Nada muda: o próprio mapa.
  *
  * A regra de cada tipo mora em `vai`, um registro EXAUSTIVO por
  * `SelectionKind`, e as listas vêm da tabela (`lib/tiposDoEditor.ts`): antes
@@ -319,7 +320,7 @@ export function comSelecaoNoPiso(map: MapData, itens: readonly ItemParaPiso[], p
     if (!lista.some((item) => vaiDoTipo(item) && pisoDe(item) !== piso)) return lista
     return lista.map((item) => (vaiDoTipo(item) && pisoDe(item) !== piso ? comPiso(item, piso) : item))
   })
-  return semEscadaAoProprioPiso(semASalaDeForaQueFicou(map, levado, salas, piso), ids('stair'))
+  return semEscadaAoProprioPiso(comASalaDeForaDoPiso(map, levado, salas, piso), ids('stair'))
 }
 
 /**
@@ -341,13 +342,15 @@ function semEscadaAoProprioPiso(map: MapData, levadas: ReadonlySet<string>): Map
 }
 
 /**
- * O cômodo que mudou de piso sem a casa solta dela, como o que é arrastado
- * para fora (`reparentRoom`): preso, mover ou apagar a casa do outro piso o
- * levaria junto. O lado que usava a parede da casa ganha parede própria.
+ * A sala que mudou de piso sem a de fora tem a de fora recalculada no piso a que
+ * chegou, como a que é arrastada (`reparentRoom`). Solta da casa que ficou:
+ * presa, mover ou apagar a casa do outro piso a levaria junto, e o lado que
+ * usava a parede da casa ganha parede própria. E presa à que a tem dentro lá:
+ * o cômodo que sobe e desce de novo volta a andar com a casa dele.
  */
-function semASalaDeForaQueFicou(antes: MapData, levado: MapData, foram: ReadonlySet<string>, piso: number): MapData {
+function comASalaDeForaDoPiso(antes: MapData, levado: MapData, foram: ReadonlySet<string>, piso: number): MapData {
   return antes.regions
-    .filter((r) => foram.has(r.id) && pisoDe(r) !== piso && r.parentId !== undefined && !foram.has(r.parentId))
+    .filter((r) => foram.has(r.id) && pisoDe(r) !== piso && (r.parentId === undefined || !foram.has(r.parentId)))
     .reduce((map, r) => reparentRoom(map, r.id, antes), levado)
 }
 
@@ -446,13 +449,29 @@ function comFichasNoPiso(map: MapData, escolhidas: ReadonlySet<string>, piso: nu
   }
 }
 
+/** O que a ficha da escada muda: o piso dela e/ou o piso a que leva (`null` = de enfeite). */
+export interface MudancaDosPisosDaEscada {
+  piso?: number
+  levaAoPiso?: number | null
+}
+
+/** A mudança deixaria a escada levando ao piso em que ela mesma está? */
+export function escadaLevariaAoProprioPiso(map: Pick<MapData, 'stairs'>, stairId: string, mudanca: MudancaDosPisosDaEscada): boolean {
+  const stair = map.stairs.find((s) => s.id === stairId)
+  if (stair === undefined) return false
+  const leva = mudanca.levaAoPiso === undefined ? stair.levaAoPiso : mudanca.levaAoPiso
+  return leva === (mudanca.piso ?? pisoDe(stair))
+}
+
 /**
  * O mestre muda a escada: o piso dela e/ou o piso a que leva (`null` = de
  * enfeite, sem ligar nada). Escada inexistente ou nada muda: o próprio mapa.
+ * Também a mudança que a ligaria ao próprio piso: o campo grava a cada tecla,
+ * e soltar a ligação ali a perderia no "1" de quem digita "12".
  */
-export function comEscadaNosPisos(map: MapData, stairId: string, mudanca: { piso?: number; levaAoPiso?: number | null }): MapData {
+export function comEscadaNosPisos(map: MapData, stairId: string, mudanca: MudancaDosPisosDaEscada): MapData {
   const stair = map.stairs.find((s) => s.id === stairId)
-  if (stair === undefined) return map
+  if (stair === undefined || escadaLevariaAoProprioPiso(map, stairId, mudanca)) return map
   let next = mudanca.piso === undefined ? stair : comPiso(stair, mudanca.piso)
   if (mudanca.levaAoPiso !== undefined) {
     if (mudanca.levaAoPiso === null) {
