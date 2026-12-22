@@ -37,7 +37,8 @@ const CRUZADO: readonly Desenho[] = [
   { maiores: [[5, 21, 18, 14, 3.8, 'escura'], [-22, -7, -8, -17, 4.8, 'madeira'], [22, -3, -5, 6, 7, 'pinho'], [12, -20, -2, 1, 5.2, 'pinho']], farpas: 6 },
   { maiores: [[-16, 19, -2, 16, 3.8, 'pinho'], [12, -15, 21, 2, 4.6, 'pinho'], [-22, 4, 2, -5, 5, 'pinho'], [-13, -18, 3, 4, 6.6, 'madeira']], farpas: 5 },
   { maiores: [[-22, -8, -11, -15, 3.8, 'pinho'], [8, -20, 19, -5, 5.2, 'pinho'], [-20, 9, 4, 13, 5.4, 'escura'], [6, 22, -4, -4, 6.6, 'pinho']], farpas: 5 },
-  { maiores: [[14, 9, 22, 13, 3.6, 'pinho'], [5, -20, 19, -11, 4.6, 'madeira'], [-12, 18, 10, 5, 5.8, 'pinho'], [-23, 4, 4, -4, 6.6, 'pinho']], farpas: 6 },
+  // Duas quase paralelas com uma atravessada em cima liam como boneco de palito.
+  { maiores: [[-20, -3, -20, 8, 3.6, 'pinho'], [-11, 16, 6, 21, 4.6, 'madeira'], [20, -6, -6, 2, 5.6, 'pinho'], [-11, -17, 3, 7, 6.6, 'pinho']], farpas: 6 },
 ]
 
 /** Põe uma lasca grande com o meio em (x, y), sem deixar a ponta sair do quadro. */
