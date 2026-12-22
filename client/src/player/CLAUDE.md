@@ -71,6 +71,8 @@ Tudo o que roda no navegador do jogador (`player.html` → `boot.tsx` → `main.
   - A conta do movimento é pura (`movimentoDoCorpo.ts`): tremor até 6,5 px (3,5-4 px na força 60), arrepio de 0,9 s a cada 2 s. Movimento reduzido: a câmera para e a batida para; fica a cor. A jogadora desliga tudo em "Efeitos do corpo" (`painel/ajustes.ts`, `efeitosDoCorpoLigados`). `canvas.dataset.corpo` = o deslocamento de agora (prova). Prova: `e2e/corpo-na-tela.spec.ts` e `docs/design/mecanicas/corpo-na-tela/`.
 - Subpastas: `fechadura/`, `puzzle/` e `visaoDeTeste/` (o lado jogador da Visão de jogador).
 
+- O VISUAL NOVO na página (goal de 22/12/2026): `vista/visualNovoNaCena.ts` é o dono único das faixas novas (sombras, claros das janelas, bordas, áreas presas, tetos de dentro, vídeos); `montarCena.ts` só o chama. `AvisoDaPuxada.tsx`, `PlayerSussurro.tsx` (H1) e `pagina/CampanhaDoJogador.tsx` (H2) já estão montados e vazios; a ordem do CSS deles está em `pagina/ordemDosEstilos.ts`.
+
 ## O que NÃO mora aqui
 - A decisão. Quem decide é o mestre (`net/hostSession.ts`). O jogador só pede, mostra e prevê (movimento otimista, depois confirmado).
 - Regra copiada do mestre. Ela mora em `client/src/regras/`, e daqui só se importa.

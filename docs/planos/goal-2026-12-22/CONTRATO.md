@@ -842,6 +842,8 @@ export function salaDoFormato8(sala: Region, lerObjeto: (bruto: Prop) => Prop): 
 
 ### Passo 3: desenho e telas
 
+**Feito em 22/12/2026**, em quatro commits: `d81ede406` (desenho dos dois lados), `230cd5ce4` (gestos, ferramenta `'conjunto'` escondida e acabamento da sala), `3c753173b` (telas do mestre) e `a9a1d86c1` (página do jogador). Os números de linha das tabelas abaixo são os de ANTES do passo: procure pelo nome. O que ficou diferente do que estava escrito aqui já foi corrigido na linha, e as escolhas estão na seção 10, a partir da 36.
+
 **Antes de encaixar, abrir espaço.** `player/vista/montarCena.ts` tem 985 linhas e seis frentes pedem lugar nele:
 
 1. Tirar os carimbos (:231-255) para `player/vista/carimbosNaCena.ts`, sem mudar comportamento.
@@ -885,7 +887,7 @@ export function montarVisualNovoNaCena(
 | `pixi/canvas/reacoesDoMapa.ts` | :299-305, :419, :442 | efeitos das condições repintam; copas no olho do Terreno; `definirSombrasDaCena` | F1, E1, A1 |
 | `pixi/canvas/desenho/montagemDasFormas.ts` | :74, :143, :209, :312 | copas; `versaoDaSombraPintada()` na chave | E1, A1 |
 | `pixi/canvas/desenho/fichasNoMapa.ts` | :136, :155 | `tokensComOsEfeitos`; `aparenciaDasFichas(map)`; `carimbos.abrir(...)` | F1, F2, E1 |
-| `pixi/tokensRenderer.ts` (886) | :544, :653, :658 | parâmetro `aparencia`, `textoComAltura(...)`, campos do `TokenPaint` | F2, F1 |
+| `pixi/tokensRenderer.ts` (886) | :544, :653, :658 | parâmetro `aparencia`, `textoComAltura(...)`, campos do `TokenPaint`. `sincronizarMoldura` ainda não é chamada: quem a liga é a F2, dona do arquivo | F2, F1 |
 | `pixi/PixiCanvas.tsx` | :435, :573 | `definirSombrasDaCena(...)`; `<VidaNaFicha />` | A1, F2 |
 | `pixi/shapesRedraw.ts`, `stores/shapesSubscription.ts` | :179, :223, :239; :70, :74 | `bordas`, `sombras`, `coberturas` | B, A1, E1 |
 | `stores/tokensSubscription.ts` | :12 | `state.map.visualDasFichas` **e** `state.map.efeitosNasFichas`. Conferido: hoje assina só fichas e seleção; sem as duas, mudar só a cena não repinta | F2, F1 |
@@ -894,15 +896,16 @@ export function montarVisualNovoNaCena(
 | `pixi/{drawPropLooks:130, drawPropSilhouettes:127,:549, pecasQueMexem:44,:377, propInteraction:65}`, `pixi/moveis/chaveDesenhada.ts:143` | | vídeo; `emCima`, `desgaste`, `tintaDoDesgaste(prop)` | E2, D |
 | `lib/doMobilia/catalogo.ts` (:284, :499), `lib/mobilia/vistaTresQuartos.ts` (:102, :121) | | `ficaEmCima` e a ordem de desenho | D |
 | `pixi/pilhaDeCamadas.ts` | :438 | 3º argumento das copas | E1 |
-| `lib/obstaculosDeObjeto.ts` | :394 | `export` em `MapaComObjetos` (hoje é só do arquivo) | F1 |
+| `lib/obstaculosDeObjeto.ts` | | nada: `MapaComObjetos` já era exportado | F1 |
+| `lib/midia.ts` | `resolverComBase` | aceita também a referência de vídeo (`idDaRefDeVideo`). Sem isso a jogadora nunca teria o endereço de um vídeo no mapa | E2 |
 
 **Gestos e a ferramenta `'conjunto'`.** Os mesmos arquivos servem D, A2, F1 e E2: tudo de uma vez.
 
 - `types/tools.ts:103`, `components/labels.ts` (:54, :142, :212, :258), `lib/keymap.ts:255`, `lib/toolProperties.ts` (:84, :98, :397), `lib/toolVariants.ts:615`: a ferramenta `'conjunto'`, cópia do que a `'zona'` tem. **Escondida na frente 0:** fica fora de `labels.ts:258` e de `toolVariants.ts:615`, as duas linhas que a mostram; a D pede as duas por bilhete quando o pincel funcionar.
 - `pixi/modoDoGesto.ts:79`: os modos `'painting-conjunto'` (D) e `'rotating-light'` (A2). `pixi/cursorPolicy.ts` (:54, :113, :261, :386, :419).
 - `pixi/canvas/estadoDoGesto.ts` (:30, :147, :326, :371): `pinceladaDoConjunto` (D) e `tokenDragParadas: Point[]` (F1, sempre vazio até a F1 encher).
-- `pixi/canvas/ponteiro/{apertar:26,:386, mover:22,:549, soltar:23,:222, soltarFora:5,:130}`: `pincelDoConjunto.ts` (D). `{alcasDaSelecao:313, mover:348, soltar:356, soltarFora:36}`: `ponteiro/giroDoCone.ts` (A2, módulo vazio novo). `apertar.ts:517`: objeto com vídeo (E2).
-- `pixi/canvas/ponteiro/apertarNaSelecao.ts:400` e `stores/mapa/fatiaDaSelecao.ts:68`: `comOsDeCima(map, ids)` (D).
+- `pixi/canvas/ponteiro/{apertar:26,:386, mover:22,:549, soltar:23,:222, soltarFora:5,:130}`: `pincelDoConjunto.ts` (D). `{alcasDaSelecao:313, mover:348, soltar:356, soltarFora:36}`: `ponteiro/giroDoCone.ts` (A2, módulo vazio novo: `pegouAlcaDoCone` e `girarCone`, que usam os campos e a gravação da alça do raio). `apertar.ts:517`: objeto com vídeo (E2), pelo `trazerPecaDoArquivo` de `lib/videoDaPeca.ts`, que hoje só traz imagem.
+- `pixi/canvas/ponteiro/apertarNaSelecao.ts:400` (com `guiasDoArrasto.ts`, o arrasto de um objeto só) e `stores/mapa/fatiaDaSelecao.ts:68`: `comOsDeCima(map, ids)` (D). Prova: `pixi/PixiCanvas.emCima.test.tsx`.
 
 **Jogador**
 
@@ -926,18 +929,19 @@ export function montarVisualNovoNaCena(
 | `components/livro/PaginaCena.tsx` | topo `<LigarVisualNovo />`; depois de `<RastrosDaCena />` (:84) `<FichasDaCena />`, `<EfeitosNasFichasDaCena />`, `<GolpesDaCena />`; depois de `<VistaDoJogadorDaCena />` (:86) `<FundoParaJogadores />`; depois de `<EscolhaDoEstilo />` (:88) `<SombrasDaCena />`, `<BordasDoMapaControls />`, `<CoberturasDaCena />` |
 | `components/livro/FichaDoToken.tsx` | depois de :287 `cartoes.push(...cartaoDaArea(token))` (G) e ~:297 `cartoes.push(...cartaoDoMovimento(token))` (F1): listas que o módulo devolve, vazias (`[]`) na frente 0. Cartão com título e corpo vazio seria mudança de tela |
 | `components/livro/FichaDoObjeto.tsx` | :194-201 `<AlturaDaSombra />` (A1); :239 `<VideoDoObjetoFicha />` (E2) |
-| `components/livro/FichaDoCarimbo.tsx`, `FichaDaParede.tsx` | :171-177 altura (A1) e "É copa" (E1); :59 altura |
-| `components/{LuzDaCenaRapida:185, LightControls:185, WallStyleControls:227}` | `<LuzVivaDaCena />`; `<FormaDaLuzControls />`; `<JanelaDePertoControls />` (A2) |
+| `components/livro/FichaDoCarimbo.tsx`, `FichaDaParede.tsx` | :171-177 altura (A1) e `<CopaDoCarimbo />` ("É copa", E1); :59 altura, pela prop nova `parede` (o `PropertiesPanel` passa a parede escolhida) |
+| `components/{LuzDaCenaRapida:185, LightControls:185, WallStyleControls:227}` | `<LuzVivaDaCena />`; `<FormaDaLuzControls />`; `<JanelaDePertoControls />` (A2). As props `forma`/`onFormaChange` e `perto` já vêm ligadas às ações por `doApp/{propsDaLuz, propsDaParede}.ts` |
+| `components/painelDePropriedades/regiao.tsx` | `<CustoDaAreaControls />` (F1): faltava nesta tabela |
 | `components/TexturasControls.tsx` | :520 `<BordaDaTextura />` (B) |
 | `components/PropertiesPanel.tsx` (897) | :285 `<EdicaoEmMassa />` (E2); :286 `<SalvarConjunto />` e :527 a seção `conjunto` (D) |
 | `components/NadaSelecionado.tsx`, `components/interior/InteriorDaSala.tsx` | ~:115 `<GerarMasmorra />`; :62 `<EstadoDaSala />` (D) |
-| `components/GrupoCompacto.tsx` (962) | :386 `<SeloDaConexao />` (H1); :556 e :959 névoa (E1), só quando a prop `nevoa?` chega. Só a linha da montagem |
+| `components/GrupoCompacto.tsx` (976), `RoomPanel.tsx` | :386 `<SeloDaConexao />` (H1); :556 e :959 névoa (E1), só quando a prop `nevoa?` chega. Só a linha da montagem |
 | `components/livro/PaginaMesa.tsx`, `PaginaJogos.tsx` | :59 puxar e janela (H1), por props `puxarTela?` e `janelaDoMapa?` que a frente 0 cria e **não passa** (a H1 pede por bilhete); depois de "Ruído", `<PreferenciaDaBarra />` (H2), que traz a própria moldura; :162 `<CartasNoLivro />` |
 | `components/livro/LivroDoMestre.tsx` | :320 importar mapa (E2), escondido por `UVTT_PRONTO = false` até existir; :322 `<ItensDoMenuDaCampanha />` (H2) |
-| `App.tsx`, `doApp/{arquivoDoEditor, livroDoMestreNoEditor}.tsx` | `handleImportUvtt` (E2) |
+| `App.tsx`, `doApp/{arquivoDoEditor, livroDoMestreNoEditor}.tsx` | `handleImportUvtt` (E2), já inteiro, com os cuidados do importar pasta. Falta encher `lib/importarMapa/importarUvtt.ts` (hoje `null`) e virar `UVTT_PRONTO` em `lib/importarMapa/pronto.ts` |
 | `doApp/telaDoEditor.tsx` | :265, :489 (H1; o :366 com as props de `PaginaMesa` fica para o bilhete); :322 `<BarraDoMestre />` (H2); :480 `<VigiaDasAreas />` (G) |
 | `doApp/propsDaSala.tsx` | nada na frente 0: a prop `nevoa` entra em :206 por bilhete da E1. Passada com o componente vazio, ela tiraria o "Esconder de novo" de hoje |
-| `client/vite.config.ts` | :140 a página `janela-da-mesa.html` (H1), junto do arquivo |
+| `client/vite.config.ts` | :140 a página `janela-da-mesa.html` (H1), junto do arquivo e de `janelasDaMesa/{entrada.tsx, protocolo.ts}` |
 
 `main.css` e `player.css` não mudam: cada frente tem o CSS do assunto dela.
 
@@ -997,7 +1001,7 @@ Regra: a assinatura é a do contrato da frente, exceto onde este documento a mud
 | `lib/linhaDeVisao.ts`: `trechoSegura`, `distanciaAoTrecho` | corpo de verdade. Nada muda, porque nenhum trecho tem `soDePerto` até a A2 ligar `visionSegments` | A2 |
 | `regras/bordas/pecas.ts`, `lib/nevoa/bordasParaJogador.ts` | lista vazia; `undefined`. `bordasParaJogador` com corpo de verdade | B |
 | `pixi/bordas/bordasNoEditor.ts`, `player/vista/bordasNaCena.ts`, `AguaDoMapa.setMargem` | camada vazia; nada | B |
-| `regras/interior/acabamento/indice.ts`, `arrumacoesNovas.ts`, `estado/indice.ts`, `oQueEstaEmCima.ts` | as mesmas peças; `null`; o mesmo mapa; os mesmos ids e `false`. `estado/indice.ts` já existe desde o passo 1 | D |
+| `regras/interior/acabamento/indice.ts`, `arrumacoesNovas.ts`, `estado/indice.ts`, `oQueEstaEmCima.ts` | as mesmas peças, numa lista nova; `null`; o mesmo mapa; os mesmos ids e `false`. `estado/indice.ts` já existe desde o passo 1 | D |
 | `regras/conjuntos/porNoMapa.ts`, `regras/masmorra/indice.ts` (`montarMasmorra`; `gerarMasmorra` nasce com a D), `lib/edicaoEmMassa/mudarVarios.ts` (`mudarVarios`, `destravarNoPiso`) | o mesmo mapa. Desde o passo 1, porque as ações da seção 6 os chamam | D, D, E2 |
 | `pixi/moveis/tintaDoDesgaste.ts`, `pixi/canvas/ponteiro/pincelDoConjunto.ts`, `ficaEmCima` em `lib/doMobilia/catalogo.ts` | `0xffffff`; nada; corpo de verdade | D |
 | `pixi/copas/carimbosComCopas.ts`, `player/vista/{tetosDeDentro, copasNaCena}.ts`, `lib/nevoa/tetosAbertos.ts` | o renderer de hoje mais um contêiner vazio; vazio; nada; conjunto vazio | E1 |
@@ -1011,9 +1015,23 @@ Regra: a assinatura é a do contrato da frente, exceto onde este documento a mud
 | `net/sessao/mesaAoVivoNaSessao.ts`, `net/ponte/conexaoNaPonte.ts`, `player/conexao/despachoDaMesaAoVivo.ts`, `player/vista/irAoPonto.ts` | nada a mandar; nada; nada; as 4 linhas de hoje | H1 |
 | `regras/calendario/{horaSolar, horaDaSessao}.ts` | `ceuDaCena` e `horaDoSolDaAventura` = `null`; `mudouOCeu` = `false`; `ligarCalendarioNoVisual` = a mesma aventura (esta, em `horaDaSessao.ts`, desde o passo 1) | H2 |
 | `net/ponte/campanhaNaPonte.ts`, `player/conexao/{despachoDaCampanha, pedidosDaCampanha}.ts`, `stores/cartas/pedidoDaJogadora.ts` | nada; nada; nada; `'nao-pode'` | H2 |
-| Componentes: `LigarVisualNovo` (0); `SombrasDaCena`, `AlturaDaSombra` (A1); `LuzVivaDaCena`, `FormaDaLuzControls`, `JanelaDePertoControls` (A2); `BordasDoMapaControls`, `BordaDaTextura` (B); `EstadoDaSala`, `SalvarConjunto`, `ConjuntoControls`, `GerarMasmorra` (D); `CoberturasDaCena`, `ReiniciarNevoa`, `NevoaDaMesa` (E1); `EdicaoEmMassa`, `FundoParaJogadores`, `VideoDoObjetoFicha` (E2); `MovimentoDaFichaControls`, `CustoDaAreaControls`, `EfeitosNasFichasDaCena` (F1); `FichasDaCena`, `VidaNaFicha` (F2); `GolpesDaCena`, `AreaDaFichaControls` (G); `PuxarTela`, `AvisoDaPuxadaNoMapa`, `AvisoDaPuxada`, `SeloDaConexao`, `BotaoDaJanela`, `JanelasDaMesaNoEditor`, `PlayerSussurro` (H1); `BarraDoMestre`, `PreferenciaDaBarra`, `CartasNoLivro`, `ItensDoMenuDaCampanha`, `CampanhaDoJogador` (H2) | `null`. Quem monta não põe moldura nem título em volta: ficha vazia no Livro seria mudança de tela. `cartaoDaArea` (G) e `cartaoDoMovimento` (F1) = `[]` | cada uma |
+| Componentes: `LigarVisualNovo` (0); `SombrasDaCena`, `AlturaDaSombra` (A1); `LuzVivaDaCena`, `FormaDaLuzControls`, `JanelaDePertoControls` (A2); `BordasDoMapaControls`, `BordaDaTextura` (B); `EstadoDaSala`, `SalvarConjunto`, `ConjuntoControls`, `GerarMasmorra` (D); `CoberturasDaCena`, `CopaDoCarimbo`, `ReiniciarNevoa`, `NevoaDaMesa` (E1); `EdicaoEmMassa`, `FundoParaJogadores`, `VideoDoObjetoFicha` (E2); `MovimentoDaFichaControls`, `CustoDaAreaControls`, `EfeitosNasFichasDaCena` (F1); `FichasDaCena`, `VidaNaFicha` (F2); `GolpesDaCena`, `AreaDaFichaControls` (G); `PuxarTela`, `AvisoDaPuxadaNoMapa`, `AvisoDaPuxada`, `SeloDaConexao`, `BotaoDaJanela`, `JanelasDaMesaNoEditor`, `PlayerSussurro` (H1); `BarraDoMestre`, `PreferenciaDaBarra`, `CartasNoLivro`, `ItensDoMenuDaCampanha`, `CampanhaDoJogador` (H2) | `null`. Quem monta não põe moldura nem título em volta: ficha vazia no Livro seria mudança de tela. `cartaoDaArea` (G) e `cartaoDoMovimento` (F1) = `[]` | cada uma |
 
 `LigarVisualNovo` é o único com corpo de verdade (seção 2): nasce escondido, porque `faltaVisualNovo` é falso enquanto os `com...` são neutros.
+
+**Vazios sem quem chame no fim do passo 3**, de propósito: quem os chama é um arquivo da própria dona, e a frente liga os dois juntos.
+
+| Módulo | Quem vai chamar | Frente |
+|---|---|---|
+| `regras/luz/formaDaLuz.ts`, `lib/sons/nivelDaMusica.ts` | `pixi/mapaDeLuz.ts`, `pixi/drawLights.ts`, `lib/luzNaFicha.ts` e o ritmo da luz | A2 |
+| `regras/luz/claroDaJanela.ts` | `pixi/luz/clarosDasJanelas.ts` e `player/vista/clarosDasJanelasNaCena.ts`, que já são chamados | A2 |
+| `regras/bordas/pecas.ts` | `pixi/bordas/bordasNoEditor.ts` e `player/vista/bordasNaCena.ts`, que já são chamados | B |
+| `regras/movimento/rota.ts` | a régua do arrasto (`pixi/canvas/ponteiro/passoDaFicha.ts` e `player/vista/medidaERotulos.ts`) | F1 |
+| `pixi/fichas/moldura/vistaDaMoldura.ts` | `pixi/tokensRenderer.ts` | F2 |
+| `components/puxar/PuxarTela.tsx`, `components/janelas/BotaoDaJanela.tsx` | `doApp/telaDoEditor.tsx`, pelas props `puxarTela?` e `janelaDoMapa?` de `PaginaMesa` | H1 |
+
+`stores/{puxarTelaStore, cartasStore, paginaMostradaStore}.ts` e `janelasDaMesa/controle.ts` nascem com a frente dona (H1, H2): ninguém os lê ainda.
+
 Muros da guarda: `regras/` não importa `net`, `pixi`, `stores` nem React; `components/` e `screens/` não importam `net/` (tipo de rede sai por `tipos/rede.ts`, valor por `servicos/`).
 
 ## 8. Arquivo e frente dona (f)
@@ -1130,6 +1148,12 @@ Com os módulos vazios, os itens 1, 2, 4 e 5 já ficam verdes na frente 0. Do it
 | 33 | O limite da visão por condição viaja junto do raio (`comLimiteDaVisao`, em `lib/nevoa/raio.ts`) e corta depois da Sala com raio próprio | Nenhuma Sala devolve a visão de quem está cego |
 | 34 | `areasVistas` sai sempre no pacote, e quem o preenche é o fim de `fogFilter.ts` | Só ali estão as paredes DO RECORTE; o que vier no mapa do mestre é jogado fora |
 | 35 | Máscara `aDedo` torta no fio ou no `alcance` do cartão sai sozinha; na mecânica 17 continua inválida (27) | O cartão é só o que se mostra; a mecânica é o que se aplica |
+| 36 | Tapete (`ehMovelDoChao`) fica no chão mesmo com `emCima` | Ele nunca tapa a mesa em que alguém o largou |
+| 37 | Arrastar o móvel leva o que está em cima, mas a seleção mostrada segue sendo só ele; apagar também leva | A Ficha do livro não troca no meio do gesto, e nenhuma vela fica no ar |
+| 38 | `tintaDaCena` recebe a passagem do período e o céu num objeto só, ainda sem uso | A2 e H2 enchem sem mudar a assinatura de novo |
+| 39 | A chave das formas do editor leva `versaoDaSombraPintada()` | Mudar a sombra da cena refaz só o que tem sombra pintada |
+| 40 | `BordasDoMapaControls` traz a própria moldura, como os outros da página Cena | Moldura de quem monta, com o componente vazio, seria mudança de tela |
+| 41 | A ferramenta `'conjunto'` existe em tudo (nome, dica, cursor, atalho vazio) menos na barra | A D mostra com duas linhas; `components/labels.test.ts` avisa quem a mostrar sem querer |
 
 ## 11. Plano de escrita em 4 passos (i)
 
