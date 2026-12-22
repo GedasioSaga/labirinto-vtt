@@ -30,8 +30,9 @@ export interface ComodoMobiliado {
   /** O índice em `PlantaGerada.comodos`. */
   readonly indice: number
   readonly recorte: GradeDaSala
+  /** Com o acabamento (22/12/2026): `pecas` são as que foram ao mapa, na ordem de `moveis`. */
   readonly arranjo: Arranjo
-  /** Os ids dos móveis do cômodo em `PlantaAplicada.moveis`. */
+  /** Os ids dos móveis do cômodo em `PlantaAplicada.moveis`, um por peça do arranjo. */
   readonly moveis: readonly string[]
 }
 
@@ -73,7 +74,7 @@ export function aplicarPlanta(mapa: MapaDaGrade, grade: GradeDaSala, planta: Pla
       moveis.push(movel)
       ids.push(movel.id)
     }
-    comodos.push({ indice: k, recorte, arranjo, moveis: ids })
+    comodos.push({ indice: k, recorte, arranjo: { ...arranjo, pecas: acabadas }, moveis: ids })
   })
   return { paredes, portas, moveis, sala: { ...sala, planta: planta.marca }, comodos }
 }
