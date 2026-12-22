@@ -325,6 +325,10 @@ export function criarSocketEVoltaDeQueda(ctx: ContextoDoSocket) {
       foiAceita = true
       prazoDoSilencio = PRIMEIRA_TELA_PRAZO_MS
       if (avisarNoAceite) avisarQueLeRemendos()
+      // CUTSCENE EM VÍDEO: a que ficou na tela pode ter acabado enquanto ela estava fora. Contar o andamento pergunta:
+      // o mestre responde "parar" se a exibição não existe mais, e senão o `preparar` dele já vem a caminho.
+      const cutscene = ctx.state.cutsceneVideo
+      if (cutscene !== undefined) ctx.send({ type: 'cutscene.video.progresso', exibicao: cutscene.exibicao, pct: cutscene.pct })
     })
     current.onmessage = (event) => {
       if (ctx.socket !== current) return

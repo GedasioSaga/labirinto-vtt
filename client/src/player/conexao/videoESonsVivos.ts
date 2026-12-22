@@ -35,9 +35,17 @@ export function criarVideoESonsVivos(ctx: ContextoDoVideoESons) {
 
   /** CUTSCENE EM VÍDEO: começa a baixar o vídeo inteiro de `/media/<id>`, contando o andamento ao mestre. */
   function prepararCutsceneVideo(pedido: CutsceneVideoPrepararMessage): void {
-    soltarCutsceneVideo()
     const { exibicao, video, titulo } = pedido
     const jaLargou = pedido.jaLargou === true
+    const atual = ctx.state.cutsceneVideo
+    if (atual !== undefined && atual.exibicao === exibicao && atual.video === video && atual.falhou !== true) {
+      // VOLTA DA QUEDA: a conexão nova recebe o `preparar` da exibição que esta tela já tem (ou ainda baixa). O vídeo e
+      // o ponto dele ficam: baixar de novo recomeçaria o filme do zero, fora do passo da mesa.
+      if (jaLargou && !atual.jaLargou) ctx.setState({ cutsceneVideo: { ...atual, jaLargou, ...(atual.url === undefined ? {} : { largouEm: performance.now() }) } })
+      ctx.send(atual.url === undefined ? { type: 'cutscene.video.progresso', exibicao, pct: atual.pct } : { type: 'cutscene.video.pronta', exibicao })
+      return
+    }
+    soltarCutsceneVideo()
     if (ctx.options.baseDoVideo !== undefined) {
       // MODO TREINO: o vídeo já está neste computador; o `id` veio conferido (`ehIdDeVideo`), então a URL não sai da pasta.
       ctx.setState({ cutsceneVideo: { exibicao, video, titulo, jaLargou, pct: 100, url: `${ctx.options.baseDoVideo}${video}`, ...(jaLargou ? { largouEm: performance.now() } : {}) } })

@@ -164,8 +164,17 @@ export function criarCutsceneEmVideoNaPonte(ctx: ContextoDaCutsceneEmVideo) {
   /** O que a tela conta do vídeo: andamento, pronta, fim. Só da exibição em curso e de quem está nela. */
   const receberDoVideo = (clientId: string, msg: CutsceneVideoDoJogador) => {
     const atual = exibicaoDeVideo
-    const tela = atual?.telas.get(clientId)
-    if (atual === null || tela === undefined || msg.exibicao !== atual.numero) return
+    if (atual === null || msg.exibicao !== atual.numero) {
+      // Quem caiu e voltou conta o andamento da exibição que ainda tem na tela. Ela acabou com a tela fora, e o
+      // "parar" não a alcançou: sem esta resposta, o vídeo cobriria o mapa até o fim, sem botão de sair.
+      if (msg.type === 'cutscene.video.progresso') {
+        const ordem: CutsceneVideoPararMessage = { type: 'cutscene.video.parar', exibicao: msg.exibicao }
+        void dispatch({ outbound: [{ clientId, msg: ordem }] })
+      }
+      return
+    }
+    const tela = atual.telas.get(clientId)
+    if (tela === undefined) return
     if (msg.type === 'cutscene.video.progresso') {
       tela.pct = msg.pct
       const falhouAgora = msg.falhou === true && !tela.falhou
