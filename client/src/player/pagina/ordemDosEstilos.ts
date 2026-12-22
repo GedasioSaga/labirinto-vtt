@@ -172,3 +172,7 @@ import '../efeitosDaTela/CorpoNaTela'
 import './SonsPelaPorta'
 // A VISTA DO JOGADOR (item 10): a camada sobre o mapa e o retrato do prédio (`vistaDoPredio.css`).
 import '../vista/VistaDoPredioNaTela'
+// GOAL DE 22/12/2026: a puxada de tela, o sussurro e a página, as cartas e a data da campanha.
+import '../AvisoDaPuxada'
+import '../PlayerSussurro'
+import './CampanhaDoJogador'

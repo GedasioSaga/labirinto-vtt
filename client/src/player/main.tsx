@@ -13,6 +13,7 @@ import type { PlayerConnection } from './playerConnection'
 import { PlayerView } from './PlayerView'
 import { PalcoDoCanhao } from '../components/canhao/PalcoDoCanhao'
 import { fichasNoRetrato, VistaDoPredioNaTela } from './vista/VistaDoPredioNaTela'
+import { CampanhaDoJogador } from './pagina/CampanhaDoJogador'
 const SEM_TIROS: never[] = []
 import { PlayerMarkCard } from './PlayerMarkCard'
 import { isPointInsideMap } from '../lib/pointActions'
@@ -144,6 +145,8 @@ export function Session(props: SessionProps) {
           )}
           <PlayerView
             map={state.map}
+            // A IMAGEM DE FUNDO DO MESTRE (22/12/2026, item 27): só os pedaços que o host mandou.
+            fundo={state.fundo}
             vision={visaoNaTela ?? state.vision}
             explored={state.explored}
             concealed={state.concealed}
@@ -195,6 +198,11 @@ export function Session(props: SessionProps) {
             onMove={(id, x, y) => {
               ultimaFichaArrastada.current = id
               connection.requestMove(id, x, y)
+            }}
+            // ROTA COM PARADAS (22/12/2026, item 30): o arrasto que pousou no meio do caminho.
+            onRota={(id, pontos) => {
+              ultimaFichaArrastada.current = id
+              connection.requestRota(id, pontos)
             }}
             onFloorClick={(x, y) => {
               // O clique que só fechou o menu do toque longo não anda.
@@ -301,6 +309,7 @@ export function Session(props: SessionProps) {
         />
         {avisosERecusas({ ...estadoEFerramentas, ...telaDaMesa, ...medidaEConversa, ...props, ...fichasEInventario, ...menusNotasECaminho, state })}
         {telasPorCima({ ...estadoEFerramentas, ...revelacaoECartoes, ...props, ...fichasEInventario, ...documentos, ...pinoAbertoEPuzzle, ...medidaEConversa, state })}
+        <CampanhaDoJogador campanha={state.campanha} acoes={connection} />
       </PlayerErrorBoundary>
     )
   }

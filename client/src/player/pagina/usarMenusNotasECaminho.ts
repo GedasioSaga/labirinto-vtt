@@ -7,9 +7,8 @@ import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { NO_PERSONAL_NOTES, HANDSHAKE_DEADLINE_MS } from './constantes'
 import type { FocusPointRequest } from '../PlayerView'
 import { type PersonalNote, removePersonalNote, notesOnMap } from '../personalNotes'
-import { mapaParaAndarDoJogador } from '../../lib/obstaculosDeObjeto'
+import { mapaParaAndarDaFicha } from '../../regras/movimento/paredes'
 import { mapaParaPlanejar } from '../objetosLembrados'
-import { pisoDe } from '../../lib/pisos'
 import { findKnownPath } from '../../lib/knownPath'
 import { type PreparoDoCaminho, criarPreparoDoCaminho } from '../../lib/preparoDoCaminho'
 import { type ZoomStepRequest, NO_ZOOM_STEP, type ZoomLimits, type ZoomDirection } from '../playerZoom'
@@ -18,6 +17,9 @@ import { useScreenWakeLock } from '../screenWakeLock'
 import { escapeDisarmsMeasure } from '../playerMeasure'
 
 type EntradaDeUsarMenusNotasECaminho = Pick<ReturnType<typeof usarEstadoEFerramentas>, 'state' | 'vistaDBT' | 'measureArmed' | 'laserArmed' | 'destinationArmed' | 'setMeasureArmed' | 'setLaserArmed' | 'setDestinationArmed'> & Pick<SessionProps, 'connection'>
+
+/** "Leve a câmera até este ponto". `extra` é do mestre que puxa a tela (22/12/2026, item 36): o zoom, a volta e o deslizar. */
+export type FocarNoPonto = (x: number, y: number, extra?: Pick<FocusPointRequest, 'mostrarPx' | 'camera' | 'suave'>) => void
 
 /**
  * Os hooks do `Session` logo depois do `openMarkId`, na mesma ordem de antes.
@@ -49,8 +51,8 @@ export function usarMenusNotasECaminho(ctx: EntradaDeUsarMenusNotasECaminho) {
    * toque mais novo é o que move a câmera, mesmo no mesmo ponto.
    */
   const [pointFocus, setPointFocus] = useState<FocusPointRequest | null>(null)
-  const focusOnPoint = useCallback((x: number, y: number) => {
-    setPointFocus((current) => ({ x, y, seq: (current?.seq ?? 0) + 1 }))
+  const focusOnPoint = useCallback<FocarNoPonto>((x, y, extra) => {
+    setPointFocus((current) => ({ ...extra, x, y, seq: (current?.seq ?? 0) + 1 }))
   }, [])
   const changePersonalNotes = useCallback(
     (change: (notes: readonly PersonalNote[]) => readonly PersonalNote[]) => {
@@ -85,7 +87,7 @@ export function usarMenusNotasECaminho(ctx: EntradaDeUsarMenusNotasECaminho) {
     if (walker === undefined) return null
     // O mesmo mapa do clique para andar (`planejarCaminhada`): o barranco e o objeto que barra, no piso da ficha,
     // com os objetos que barram já vistos e fora da visão (J5, `mapaParaPlanejar`).
-    const mapaQueAnda = mapaParaAndarDoJogador(mapaParaPlanejar(map, state.objetosLembrados), pisoDe(walker), walker)
+    const mapaQueAnda = mapaParaAndarDaFicha(mapaParaPlanejar(map, state.objetosLembrados), walker)
     return findKnownPath(mapaQueAnda, walker, { x: pointMenu.x, y: pointMenu.y }, { explored: state.explored, vision: state.vision, concealed: state.concealed ?? [] })
   }, [pointMenu, state.map, state.objetosLembrados, state.explored, state.vision, state.concealed])
   /**
@@ -94,7 +96,7 @@ export function usarMenusNotasECaminho(ctx: EntradaDeUsarMenusNotasECaminho) {
    * longo seria uma tarefa longa. Abrir ou fechar porta não a refaz, e parede
    * que anda com uma ficha do mestre não a refaz a cada pacote (F4).
    *
-   * O mapa é o MESMO das duas consultas (`mapaParaAndarDoJogador`, pela ficha
+   * O mapa é o MESMO das duas consultas (`mapaParaAndarDaFicha`, pela ficha
    * dele): com outra lista de paredes a malha adiantada não serviria a elas.
    */
   const fichasProprias = state.ownTokens
@@ -103,7 +105,7 @@ export function usarMenusNotasECaminho(ctx: EntradaDeUsarMenusNotasECaminho) {
     const map = state.map
     if (map === undefined) return undefined
     const propria = map.tokens.find((t) => fichasProprias?.includes(t.id) === true)
-    return propria === undefined ? map : mapaParaAndarDoJogador(mapaParaPlanejar(map, objetosLembrados), pisoDe(propria), propria)
+    return propria === undefined ? map : mapaParaAndarDaFicha(mapaParaPlanejar(map, objetosLembrados), propria)
   }, [state.map, fichasProprias, objetosLembrados])
   const preparoDoCaminho = useRef<PreparoDoCaminho | null>(null)
   // Criado e parado no mesmo efeito (o StrictMode monta duas vezes); o efeito

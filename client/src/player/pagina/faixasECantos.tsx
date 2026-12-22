@@ -24,8 +24,9 @@ import { PlayerFerrolho } from '../PlayerFerrolho'
 import { PlayerEscada } from '../PlayerEscada'
 import { PlayerVeiculo } from '../PlayerVeiculo'
 import { BotaoLerPapel } from '../PlayerDocumentos'
+import { AvisoDaPuxada } from '../AvisoDaPuxada'
 
-type EntradaDeFaixasECantos = Pick<SessionProps, 'connection'> & Pick<ReturnType<typeof usarFichasEInventario>, 'servePersonagens' | 'setFicha' | 'where' | 'ownTokens' | 'focusToken' | 'fichaDoToken' | 'acaoFerrolho'> & Pick<ReturnType<typeof usarEstadoEFerramentas>, 'vistaDBT' | 'enviarNaBatalhaDBT' | 'recusaDaBatalhaDBT' | 'sistemaDoJogador'> & Pick<ReturnType<typeof calcularTelaDaMesa>, 'otherFloor' | 'noCardOnTop'> & Pick<ReturnType<typeof usarMenusNotasECaminho>, 'floorTab' | 'setFloorTab' | 'screenAwake' | 'zoomLimits' | 'requestZoomStep'> & Pick<ReturnType<typeof usarDocumentos>, 'papelAoAlcance' | 'lerPapel'> & {
+type EntradaDeFaixasECantos = Pick<SessionProps, 'connection'> & Pick<ReturnType<typeof usarFichasEInventario>, 'servePersonagens' | 'setFicha' | 'where' | 'ownTokens' | 'focusToken' | 'fichaDoToken' | 'acaoFerrolho' | 'espelhoDaCamera'> & Pick<ReturnType<typeof usarEstadoEFerramentas>, 'vistaDBT' | 'enviarNaBatalhaDBT' | 'recusaDaBatalhaDBT' | 'sistemaDoJogador'> & Pick<ReturnType<typeof calcularTelaDaMesa>, 'otherFloor' | 'noCardOnTop'> & Pick<ReturnType<typeof usarMenusNotasECaminho>, 'floorTab' | 'setFloorTab' | 'screenAwake' | 'zoomLimits' | 'requestZoomStep' | 'focusOnPoint'> & Pick<ReturnType<typeof usarDocumentos>, 'papelAoAlcance' | 'lerPapel'> & {
   state: EstadoNaMesa
 }
 
@@ -36,7 +37,7 @@ export function faixasECantos(ctx: EntradaDeFaixasECantos) {
   const {
     state, connection, servePersonagens, setFicha, vistaDBT, enviarNaBatalhaDBT, otherFloor, recusaDaBatalhaDBT, floorTab, setFloorTab, where,
     ownTokens, focusToken, screenAwake, zoomLimits, requestZoomStep, fichaDoToken, sistemaDoJogador, noCardOnTop, acaoFerrolho, papelAoAlcance,
-    lerPapel,
+    lerPapel, espelhoDaCamera, focusOnPoint,
   } = ctx
   return (
     <>
@@ -114,6 +115,7 @@ export function faixasECantos(ctx: EntradaDeFaixasECantos) {
         <div className="pp-estado" data-periodo={state.luz?.periodo ?? PERIODO_PADRAO}>
           <PlayerScreenAwake active={screenAwake} />
         </div>
+        <AvisoDaPuxada puxada={state.telaPuxada} grid={state.map.grid} espelho={espelhoDaCamera} floorTab={floorTab} onLargarAndar={() => setFloorTab(null)} onIr={focusOnPoint} />
         {/*
           DADO ROLADO NA SALA: as últimas rolagens da mesa, no pé da coluna,
           logo acima do alto-falante. A caixa em volta ocupa o que sobra da
