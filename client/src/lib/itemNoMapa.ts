@@ -46,6 +46,9 @@ export type ItemNoMapa =
 /** O que o jogador lê ao tocar a estrela: o item ainda sem nome. */
 export const NOME_DO_BRILHO = 'Algo brilha aqui'
 
+/** O nome do item no pino "só de perto" lido de longe: ela sabe que há um item, não qual. */
+export const ITEM_DE_LONGE = 'Um item'
+
 /** A forma do objeto no chão: a estrela pela marca do objeto, senão a imagem. */
 export function formaNoChao(prop: Pick<Prop, 'marcaDoItem'>): FormaNoChao {
   return prop.marcaDoItem === 'estrela' ? 'estrela' : 'chao'
@@ -142,8 +145,18 @@ export function itemParaJogador(item: PinItem): PinItem {
  * chega na resposta do "Pegar" (`pin.take.answer`) e o item inteiro, na mochila.
  */
 export function itemDoBrilho(item: PinItem): PinItem {
-  return item.livre === true ? { nome: NOME_DO_BRILHO, livre: true } : { nome: NOME_DO_BRILHO }
+  return soOModoDePegar(item, NOME_DO_BRILHO)
 }
+
+/**
+ * O que o JOGADOR recebe do item de um pino "só de perto" enquanto a ficha dele está longe: o painel promete ao mestre
+ * que só quem chega perto lê o texto e vê a imagem, e o nome do item já é o texto. Perto, chega o `itemParaJogador`.
+ */
+export function itemDeLonge(item: PinItem): PinItem {
+  return soOModoDePegar(item, ITEM_DE_LONGE)
+}
+
+const soOModoDePegar = (item: PinItem, nome: string): PinItem => (item.livre === true ? { nome, livre: true } : { nome })
 
 /**
  * O item do acervo como ele nasce no mapa: os dados que vão para a mochila,

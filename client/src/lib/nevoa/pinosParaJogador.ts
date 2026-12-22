@@ -13,7 +13,7 @@ import { parseCenario } from '../../cenario/catalogo'
 import { exitLabelsOf, exitPassageOf, isArrivalOnly, isExitPassage, unreadExitLabels } from '../pinTravel'
 import { isDaVista } from '../espiar'
 import { itemOfPin } from '../items'
-import { itemParaJogador } from '../itemNoMapa'
+import { itemDeLonge, itemParaJogador } from '../itemNoMapa'
 import { keyForPin } from '../doorKey'
 import { alcancaPino } from '../../regras/alcance'
 import { publicLockOf } from '../pinLock'
@@ -239,7 +239,8 @@ export function pinForPlayer(
   // (`itemOfPin`) e pela lista do que vai (`itemParaJogador`): o id do acervo
   // e o preço ficam no host.
   const item = itemOfPin(pin)
-  if (item !== null) forPlayer.item = itemParaJogador(item)
+  // "Só de perto" com a ficha longe: o item vai sem nome, texto nem imagem, como o resto do pino.
+  if (item !== null) forPlayer.item = readable ? itemParaJogador(item) : itemDeLonge(item)
   // ALCANCE PELO OBJETO (J9): a ficha que encosta no objeto grande alcança a
   // passagem trancada no meio dele, como no host. `pelosObjetos` lê só os
   // objetos que este recorte entrega (o escondido dele não conta).

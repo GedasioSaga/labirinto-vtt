@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MapData, Pin } from '../types/map'
 import { filterMapForPlayer } from './fogFilter'
+import { ITEM_DE_LONGE } from './itemNoMapa'
 import { createEmptyMap } from './mapFactory'
 
 /**
@@ -40,6 +41,21 @@ describe('fogFilter: nome do local atravessa só com a descrição', () => {
     expect(pino?.description).toBe('')
     expect(pino !== undefined && 'nome' in pino).toBe(false)
     expect(JSON.stringify(view)).not.toContain('Faca')
+  })
+
+  it('o item do pino "só de perto", de longe, chega sem nome, texto, imagem, categoria nem quantidade; perto, inteiro', () => {
+    const IMAGEM = `midia:${'9'.repeat(64)}.webp`
+    const item = { nome: 'Adaga do prefeito', livre: true as const, imagem: IMAGEM, descricao: 'Tem o brasão da casa.', categoria: 'Arma', quantidade: 2 }
+    const adaga: Pin = { id: 'pino-8', x: 700, y: 200, kind: 'exclamacao', icon: 'item', description: '', image: null, item, lerDePerto: 1, marco: true }
+    const longe = filterMapForPlayer(mapaCom([adaga]), 'diego', POSSE, RAIO)
+    const pino = longe.map.pins.find((p) => p.id === 'pino-8')
+    expect(pino?.longe).toBe(true)
+    // Só o que o botão precisa: há um item, e se ele pega direto.
+    expect(pino?.item).toEqual({ nome: ITEM_DE_LONGE, livre: true })
+    for (const segredo of ['Adaga', 'brasão', IMAGEM, 'Arma']) expect(JSON.stringify(longe), segredo).not.toContain(segredo)
+
+    const perto = filterMapForPlayer(mapaCom([{ ...adaga, x: 240 }]), 'diego', POSSE, RAIO)
+    expect(perto.map.pins[0].item).toEqual(item)
   })
 
   it('nome em branco não atravessa', () => {
