@@ -462,32 +462,33 @@ export interface No {
 }
 
 /** Os riscos no comprido: onde correm na largura (de -1 a 1) e a partir de que raio (px) cabem. */
-const RISCOS: readonly (readonly [number, number])[] = [[0.06, 2.6], [-0.48, 4.6], [0.52, 5], [-0.2, 8.6]]
+const RISCOS: readonly (readonly [number, number])[] = [[0.06, 2.6], [-0.48, 4.6], [0.52, 5], [-0.2, 8.6], [0.29, 9.4], [-0.74, 10]]
 /** Meia largura do risco, e quanto ele se afasta do fio de luz que corre ao lado (px). */
 const MEIO_RISCO = 0.85
 const DO_RISCO_AO_FIO = 1.4
-/** No nó: de quanto em quanto (px) corre o veio que contorna a madeira, e até que fundo. Até o meio, ele fechava num losango. */
+/** No nó: de quanto em quanto (px) corre o veio que contorna a madeira, e até que fundo (px, ou fração do raio do nó gordo). Até o meio, ele fechava num losango. */
 const VAO_DO_NO = 4
 const FUNDO_DO_VEIO = 10
-/** Em quantos px a casca de um galho passa à do vizinho: na forquilha e no nó. */
+const FUNDO_NO_NO_GORDO = 0.66
+/** Em quantos px a casca de um galho passa à do vizinho: na forquilha, no nó, e por px de raio no galho gordo, onde a emenda curta lia como faceta. */
 const DIVISA = 1.1
 const DIVISA_DO_NO = 3.6
+const DIVISA_POR_RAIO = 0.26
 
 /** A casca: um cilindro deitado em cinco tons, com um ou dois veios no comprido, e a fita de neve no lado de cima. */
 export function texturaDoGalho({ forma, perto }: Madeira, { escada, neve }: CoresDoGalho, no?: No): Textura {
+  const fundoDoVeio = no === undefined ? FUNDO_DO_VEIO : Math.max(FUNDO_DO_VEIO, no.raio * FUNDO_NO_NO_GORDO)
+  // De cada galho perto do ponto, o trecho mais perto: a distância e quanto se andou nele. Reusado de ponto em ponto.
+  const daVez: Trecho[] = []
+  const longeDe: number[] = []
+  const uDe: number[] = []
   return (_u, _v, x, y, p, s) => {
     const lista = perto(x, y)
     const doNo = no === undefined ? 0 : 1 - passoSuave(0.5, 1.8, Math.hypot(x - no.x, y - no.y) / no.raio)
-    const mole = DIVISA + (DIVISA_DO_NO - DIVISA) * doNo
-    let peso = 0
-    let q = 0
-    let fita = 0
-    let maior = 0
-    // O trecho mais perto de todos: o lado (-1 a 1), o comprimento, o raio e quanto a beira esquerda olha para a luz.
-    let lado = 0
-    let aoLongo = 0
-    let raio = 0
-    let naLuz = 0
+    let quantos = 0
+    let menor = LONGE
+    let segundo = LONGE
+    let raioDoMenor = 0
     let deste: Trecho | undefined
     let longe = LONGE
     let uDeste = 0
@@ -506,12 +507,38 @@ export function texturaDoGalho({ forma, perto }: Madeira, { escada, neve }: Core
         uDeste = u
       }
       if (deste === undefined || (i + 1 < lista.length && lista[i + 1].galho === t.galho)) continue
-      const w = Math.exp(-longe / mole)
-      const r = deste.ra + (deste.afina * uDeste) / deste.comprimento
-      const l = Math.min(0.98, Math.max(-0.98, ((y - deste.ay) * deste.ex - (x - deste.ax) * deste.ey) / r))
-      const a = deste.de + uDeste + p.su + deste.galho * 23
+      daVez[quantos] = deste
+      longeDe[quantos] = longe
+      uDe[quantos] = uDeste
+      quantos += 1
+      if (longe < menor) {
+        segundo = menor
+        menor = longe
+        raioDoMenor = deste.ra
+      } else if (longe < segundo) segundo = longe
+      longe = LONGE
+    }
+    if (quantos === 0) return
+    const divisa = DIVISA + (DIVISA_DO_NO - DIVISA) * doNo
+    const mole = Math.max(divisa, DIVISA_POR_RAIO * raioDoMenor)
+    let peso = 0
+    let q = 0
+    let fita = 0
+    let maior = 0
+    // Do galho que manda no ponto: o lado (-1 a 1), o comprimento, o raio e quanto a beira esquerda olha para a luz.
+    let lado = 0
+    let aoLongo = 0
+    let raio = 0
+    let naLuz = 0
+    for (let i = 0; i < quantos; i += 1) {
+      const t = daVez[i]
+      const u = uDe[i]
+      const w = Math.exp((menor - longeDe[i]) / mole)
+      const r = t.ra + (t.afina * u) / t.comprimento
+      const l = Math.min(0.98, Math.max(-0.98, ((y - t.ay) * t.ex - (x - t.ax) * t.ey) / r))
+      const a = t.de + u + p.su + t.galho * 23
+      const daLuz = t.naLuz + (t.viraLuz * u) / t.comprimento
       peso += w
-      const daLuz = deste.naLuz + (deste.viraLuz * uDeste) / deste.comprimento
       q += w * (1.08 * l * daLuz + 0.7 * Math.sqrt(1 - l * l) + 0.36 * ruido(a * 0.055, l * 2.3 + p.sv))
       if (neve !== undefined) {
         const cheia = neve.cobre[0] + (neve.cobre[1] - neve.cobre[0]) * (0.5 + ruido(a * 0.045, 5.9))
@@ -524,13 +551,12 @@ export function texturaDoGalho({ forma, perto }: Madeira, { escada, neve }: Core
         raio = r
         naLuz = daLuz
       }
-      longe = LONGE
     }
-    if (peso === 0) return
     q /= peso
     if (no !== undefined && doNo > 0) q += doNo * 0.3 * (((x - no.x) * LUZ_X + (y - no.y) * LUZ_Y) / no.raio)
     let tom = passoSuave(0.02, 0.16, q) + passoSuave(0.36, 0.48, q) + passoSuave(0.72 - 0.1 * doNo, 0.86 + 0.12 * doNo, q)
-    const sozinho = passoSuave(0.62, 0.95, maior / peso)
+    // Na divisa entre dois galhos o risco some.
+    const sozinho = passoSuave(0.5 * divisa, 2.9 * divisa, segundo - menor)
     let fundo = 0
     let fio = 0
     for (let i = 0; i < RISCOS.length && sozinho > 0; i += 1) {
@@ -547,7 +573,7 @@ export function texturaDoGalho({ forma, perto }: Madeira, { escada, neve }: Core
       const deDentro = -forma.d(x, y)
       const volta = (deDentro + 3.4 * ruido(x * 0.09 + p.su, y * 0.09 + p.sv)) / VAO_DO_NO
       const dist = Math.abs(volta - Math.round(volta)) * VAO_DO_NO
-      const forca = doNo * passoSuave(-0.16, 0.06, ruido(x * 0.08 + p.sv, y * 0.08 + p.su)) * (1 - passoSuave(FUNDO_DO_VEIO - 2, FUNDO_DO_VEIO, deDentro))
+      const forca = doNo * passoSuave(-0.16, 0.06, ruido(x * 0.08 + p.sv, y * 0.08 + p.su)) * (1 - passoSuave(fundoDoVeio - 2, fundoDoVeio, deDentro))
       fundo = Math.max(fundo * (1 - doNo), forca * (1 - dist / MEIO_RISCO))
       fio *= 1 - doNo
     }
