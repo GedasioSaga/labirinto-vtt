@@ -8,7 +8,7 @@
  * `planta` e `Light.attachedTokenId`. Id que não está na tabela fica como está.
  */
 import { estatuasDoPuzzle } from '../puzzles/estatuas/estatuas'
-import type { AutomacaoDoAcionavel, Desafio, EfeitoDaAutomacao, MapData, Pin, PinceladaDeTextura, TipoDeEfeito, Token } from '../types/map'
+import type { AutomacaoDoAcionavel, Desafio, EfeitoDaAutomacao, EstadoDoInterior, MapData, Pin, PinceladaDeTextura, Prop, TipoDeEfeito, Token } from '../types/map'
 import type { LugarDoDesafio } from '../types/mapa/desafios'
 import type { LinhaDoDia } from '../types/mapa/diaDaFicha'
 import type { SelectionKind } from '../types/tools'
@@ -53,6 +53,26 @@ function naAutomacao(automacao: AutomacaoDoAcionavel, id: Troca): AutomacaoDoAci
     return alvo === efeito.alvo ? efeito : { ...efeito, alvo }
   })
   return efeitos === automacao.efeitos ? automacao : { ...automacao, efeitos }
+}
+
+function noObjeto(prop: Prop, id: Troca): Prop {
+  const automacao = prop.automacao === undefined ? undefined : naAutomacao(prop.automacao, id)
+  return automacao === prop.automacao ? prop : { ...prop, automacao }
+}
+
+/** O ESTADO DA SALA (item 19) guarda peças inteiras, com a casa da planta delas, e os ids do que ele pôs. */
+function noEstado(estado: EstadoDoInterior, id: Troca): EstadoDoInterior {
+  const guardada = (prop: Prop): Prop => ({
+    ...noObjeto(prop, id),
+    id: id('prop', prop.id),
+    ...(prop.planta === undefined ? {} : { planta: { ...prop.planta, casa: id('region', prop.planta.casa) } }),
+  })
+  return {
+    ...estado,
+    mexidas: estado.mexidas.map(guardada),
+    tiradas: estado.tiradas.map(guardada),
+    postas: estado.postas.map((posta) => ({ ...posta, id: id(posta.kind, posta.id) })),
+  }
 }
 
 function naTextura(passo: PinceladaDeTextura, id: Troca): PinceladaDeTextura {
@@ -131,10 +151,8 @@ export function comIdsNovos(map: MapData, ids: IdsTrocados): MapData {
   const salas = (lista: string[]): string[] => cadaUm(lista, (sala) => id('region', sala))
   return {
     ...map,
-    props: cadaUm(map.props, (prop) => {
-      const automacao = prop.automacao === undefined ? undefined : naAutomacao(prop.automacao, id)
-      return automacao === prop.automacao ? prop : { ...prop, automacao }
-    }),
+    regions: cadaUm(map.regions, (sala) => (sala.estadoDoInterior === undefined ? sala : { ...sala, estadoDoInterior: noEstado(sala.estadoDoInterior, id) })),
+    props: cadaUm(map.props, (prop) => noObjeto(prop, id)),
     pins: cadaUm(map.pins, (pin) => noPino(pin, id)),
     tokens: cadaUm(map.tokens, (token) => naVida(token, id)),
     ...(map.texturas === undefined ? {} : { texturas: cadaUm(map.texturas, (passo) => naTextura(passo, id)) }),

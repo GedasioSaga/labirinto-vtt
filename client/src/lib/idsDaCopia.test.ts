@@ -7,6 +7,7 @@ import type { MapData } from '../types/map'
 function citados(map: MapData): string[] {
   const semOsDaPeca = {
     ...map,
+    estados: map.regions.map(({ estadoDoInterior }) => estadoDoInterior),
     regions: [],
     walls: [],
     lights: [],

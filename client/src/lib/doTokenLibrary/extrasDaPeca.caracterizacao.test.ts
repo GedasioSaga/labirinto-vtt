@@ -102,3 +102,12 @@ describe('caracterização: extras da peça do acervo', () => {
     }).toMatchSnapshot()
   })
 })
+
+// A FORMA DA LUZ (22/12/2026, item 11): o guarda guardado com a lanterna de facho volta com o facho, não com a tocha redonda.
+it('a luz de cone vai para o acervo, passa pelo arquivo e volta ao mapa com a mesma forma', () => {
+  const forma = { claro: 40, cone: 90, giro: 180 }
+  const mesa = { luzes: [{ id: 'l1', x: 0, y: 0, radius: 256, color: '#ffaa00', intensity: 1, attachedTokenId: 't1', forma }], grade: 64, personagens: [], mochilaNaFicha: false, sistemaId: undefined }
+  const peca = { id: 'a1', nome: 'Guarda', tamanho: 1, arquivo: 'token_a1.webp', ...extrasDaPeca(TOKEN, mesa) }
+  const [lida] = itensDoIndice(JSON.stringify({ versao: 1, itens: [peca] }))?.itens ?? []
+  expect(luzesDaPecaNoMapa(lida?.luzes ?? [], { id: 'novo', x: 10, y: 20 }, 50).map((luz) => luz.forma)).toEqual([forma])
+})

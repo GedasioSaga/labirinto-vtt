@@ -38,7 +38,17 @@ export function cenaQueApontaParaTudo(): MapData {
     ...createEmptyMap('map_original', 'Cripta', 20, 20, 50),
     regions: [
       { ...sala.region, room: { shape: 'rect', name: 'Cripta' }, planta: { tipo: 'familia', estrategia: 'hallCentral', vez: 1, comodos: [] } },
-      { ...quarto.region, parentId: 'velho-sala', room: { shape: 'rect', name: 'Quarto' } },
+      {
+        ...quarto.region,
+        parentId: 'velho-sala',
+        room: { shape: 'rect', name: 'Quarto' },
+        estadoDoInterior: {
+          estado: 'saqueada', forca: 60, vez: 1,
+          mexidas: [{ ...objeto('velho-objeto', 300), planta: { casa: 'velho-sala' }, automacao }],
+          tiradas: [{ ...objeto('tirada', 310), planta: { casa: 'velho-sala' } }],
+          postas: [{ kind: 'prop', id: 'velho-marca' }],
+        },
+      },
     ],
     walls: [
       ...sala.walls.map((w) => (w.id === 'velho-porta' ? { ...w, door: { open: false, locked: false, kind: 'normal' as const } } : w)),

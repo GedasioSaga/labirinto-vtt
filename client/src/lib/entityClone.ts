@@ -149,7 +149,8 @@ function duplicateRoomName(name: string): string {
  * (`cloneWall`): a cópia é uma casa com paredes do dono. Só a cópia da cena inteira guarda a planta (`cloneSceneMap`).
  */
 export function cloneRegion(region: Region, offset: Offset): Region {
-  // O ESTADO DA SALA (22/12/2026) também fica na original: as peças que ele guarda para a volta são as de lá.
+  // O ESTADO DA SALA (22/12/2026) também fica na original: as peças que ele guarda para a volta são as de lá. Só a Sala
+  // recortada, que é a mesma em outro lugar, o recebe de volta (`comOEstadoDasSalas`, `stores/mapa/copias.ts`).
   const { planta: _planta, estadoDoInterior: _estado, ...semPlanta } = region
   return {
     ...semPlanta,

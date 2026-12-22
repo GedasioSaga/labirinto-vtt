@@ -1,5 +1,5 @@
 /** AS CÓPIAS: clonar a seleção (Ctrl+D, Ctrl+V, Alt+arrastar) com nome, cor, grupo, tocha e camada certos, e o que ficou de fora. */
-import type { Agua, GatilhoDoMundo, MapData, Wall, Light, Prop, Region } from '../../types/map'
+import type { Agua, EstadoDoInterior, GatilhoDoMundo, MapData, Wall, Light, Prop, Region } from '../../types/map'
 import type { Selection } from '../../types/tools'
 import * as mapFactory from '../../lib/mapFactory'
 import { cloneEntity, cloneLightComAFicha, cloneLinkedWalls, cloneProp, cloneRoomDescendants, cloneWall, type CloneableEntity, type Offset } from '../../lib/entityClone'
@@ -329,6 +329,36 @@ function idsDoRecorte(target: MapData, copiaDe: ReadonlyMap<string, SelectionIte
   return ids
 }
 
+/**
+ * O ESTADO DA SALA RECORTADA (22/12/2026, item 19) volta com ela: sem isto, o "Voltar ao arrumado" sumia e as peças que
+ * o estado tirou do mapa se perdiam. O que ele lembra anda junto com a Sala; a peça que ficou no lugar (a Sala foi
+ * recortada sem ela) é lembrada onde está, e a que não existe no destino sai da memória. Os ids trocam em `comIdsNovos`.
+ */
+function comOEstadoDasSalas(map: MapData, target: MapData, source: MapData, offset: Offset, ids: IdsTrocados): MapData {
+  const estados = new Map<string, EstadoDoInterior>()
+  for (const { id, estadoDoInterior: estado } of source.regions) {
+    const colada = ids.region?.get(id)
+    if (estado === undefined || colada === undefined) continue
+    const veio = (kind: 'prop' | 'carimbo', peca: string): boolean => ids[kind]?.has(peca) === true
+    const conhecida = (kind: 'prop' | 'carimbo', peca: string): boolean => veio(kind, peca) || existeNoMapa(target, kind, peca)
+    const andou = (peca: Prop): Prop => ({ ...peca, x: peca.x + offset.dx, y: peca.y + offset.dy })
+    estados.set(colada, {
+      ...estado,
+      mexidas: estado.mexidas.filter((peca) => conhecida('prop', peca.id)).map((peca) => (veio('prop', peca.id) ? andou(peca) : peca)),
+      tiradas: estado.tiradas.map(andou),
+      postas: estado.postas.filter((posta) => conhecida(posta.kind, posta.id)),
+    })
+  }
+  if (estados.size === 0) return map
+  return {
+    ...map,
+    regions: map.regions.map((r) => {
+      const estadoDoInterior = estados.get(r.id)
+      return estadoDoInterior === undefined ? r : { ...r, estadoDoInterior }
+    }),
+  }
+}
+
 /** Os grupos das cópias do lote entram no mapa de destino, no mesmo passo do desfazer (`gruposDasCopias`). */
 export function comGruposDoLote(map: MapData, source: MapData, copiaDe: ReadonlyMap<string, SelectionItem>): MapData {
   const daOrigem = gruposDoMapa(source)
@@ -485,7 +515,10 @@ export function cloneSelectionInto(
   }
   next = comTochasDoLote(next, source, offset, copiaDaFicha, fichaDaLuz, luzesNoLote)
   next = comGruposDoLote(next, source, copiaDe)
-  if (recorte) next = comIdsNovos(next, idsDoRecorte(target, copiaDe))
+  if (recorte) {
+    const ids = idsDoRecorte(target, copiaDe)
+    next = comIdsNovos(comOEstadoDasSalas(next, target, source, offset, ids), ids)
+  }
   // O piso vem ANTES da sala de fora: a cópia do térreo colada no 1º piso é filha de quem está lá, não da casa de baixo.
   next = nascemNoPiso(target, next, piso)
   // Cópia de sub-sala que caiu fora da mãe vira sala de topo (ou filha de onde caiu).

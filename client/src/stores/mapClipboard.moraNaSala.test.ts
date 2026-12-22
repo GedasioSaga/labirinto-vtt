@@ -9,7 +9,7 @@ import { buildRoomFromDraft } from '../lib/drawingFactory'
 import { createEmptyMap } from '../lib/mapFactory'
 import { selecaoDoLacoNoPiso } from '../lib/pisoEmEdicao'
 import { EMPTY_SELECTION } from '../lib/selectionModel'
-import type { MapData, Pin, Token } from '../types/map'
+import type { MapData, Pin, Prop, Token } from '../types/map'
 
 const s = () => useMapStore.getState()
 
@@ -125,5 +125,37 @@ describe('o que mora na sala', () => {
     expect(s().pasteClipboardAt({ x: 700, y: 400 })).toBe(true)
     expect(s().map.aguas).toHaveLength(1)
     expect(moradores(s().map, nova())).toEqual(esperado(s().map, nova()))
+  })
+
+  it('o estado da sala (saqueada) volta no Ctrl+X e Ctrl+V, com as peças que ele tirou; a cópia do Ctrl+D nasce arrumada', () => {
+    const peca = (id: string, x: number): Prop => ({ id, src: '', x, y: 200, width: 50, height: 50, linkedMapPath: null, mobilia: 'mesa' })
+    const inteira = s().map
+    const comEstado: MapData = {
+      ...inteira,
+      props: [{ ...peca('mesa', 160), rotation: 40 }, peca('caco', 240)],
+      regions: inteira.regions.map((r) => ({
+        ...r,
+        estadoDoInterior: { estado: 'saqueada', forca: 60, vez: 1, mexidas: [peca('mesa', 150)], tiradas: [peca('cofre', 200)], postas: [{ kind: 'prop', id: 'caco' }] },
+      })),
+    }
+    s().loadMap(comEstado)
+    s().setSelection([{ kind: 'region', id: 'cripta' }, { kind: 'prop', id: 'mesa' }, { kind: 'prop', id: 'caco' }])
+    s().duplicateSelected()
+    expect(s().map.regions.map((r) => r.estadoDoInterior?.estado), 'só a original está saqueada').toEqual(['saqueada', undefined])
+
+    s().loadMap(comEstado)
+    s().setSelection([{ kind: 'region', id: 'cripta' }, { kind: 'prop', id: 'mesa' }, { kind: 'prop', id: 'caco' }])
+    expect(s().cutSelected()).toBe(true)
+    expect(s().pasteClipboardAt({ x: 700, y: 400 })).toBe(true)
+    const { map } = s()
+    const [mesa, caco] = map.props
+    // A sala andou 500 x 200: o que ela lembra anda junto, e as peças que vieram têm id novo.
+    expect(contorno(map, nova())).toBe('600,300 800,300 800,500 600,500')
+    expect(map.regions[0]?.estadoDoInterior).toEqual({
+      estado: 'saqueada', forca: 60, vez: 1,
+      mexidas: [{ ...peca('mesa', 650), id: mesa?.id, y: 400 }],
+      tiradas: [{ ...peca('cofre', 700), y: 400 }],
+      postas: [{ kind: 'prop', id: caco?.id }],
+    })
   })
 })

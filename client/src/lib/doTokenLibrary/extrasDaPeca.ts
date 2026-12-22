@@ -1,5 +1,6 @@
-import type { CarriedItem, Light, Periodo, RitmoDaLuz, Token } from '../../types/map'
+import type { CarriedItem, FormaDaLuz, Light, Periodo, RitmoDaLuz, Token } from '../../types/map'
 import { readCarriedItems } from '../items'
+import { comFormaOuNada } from '../luzViva'
 import { lerAcesaEm } from '../periodo'
 import { comRitmoOuNada } from '../ritmoDaLuz'
 import { novoIdDePersonagem, personagemDoArquivo, type Personagem } from '../personagem'
@@ -31,6 +32,8 @@ export interface LuzDaPeca {
   acesaEm?: Periodo[]
   crepita?: true
   ritmo?: RitmoDaLuz
+  /** O raio claro e o cone (22/12/2026, item 11), como `Light.forma`: já em % e graus, vale em qualquer grade. */
+  forma?: FormaDaLuz
 }
 
 /**
@@ -86,6 +89,7 @@ function luzDaPecaLida(valor: unknown): LuzDaPeca | null {
     ...(acesaEm !== undefined ? { acesaEm } : {}),
     ...(valor.crepita === true ? { crepita: true } : {}),
     ...comRitmoOuNada(valor.ritmo),
+    ...comFormaOuNada(valor.forma),
   }
 }
 
@@ -185,6 +189,7 @@ function luzGuardada(luz: Light, grade: number): LuzDaPeca {
     ...(luz.acesaEm !== undefined ? { acesaEm: [...luz.acesaEm] } : {}),
     ...(luz.crepita === true ? { crepita: true } : {}),
     ...comRitmoOuNada(luz.ritmo),
+    ...comFormaOuNada(luz.forma),
   }
 }
 
@@ -236,6 +241,7 @@ export function luzesDaPecaNoMapa(
     ...(luz.acesaEm !== undefined ? { acesaEm: [...luz.acesaEm] } : {}),
     ...(luz.crepita === true ? { crepita: true } : {}),
     ...comRitmoOuNada(luz.ritmo),
+    ...comFormaOuNada(luz.forma),
   }))
 }
 

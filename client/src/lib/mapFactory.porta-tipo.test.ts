@@ -205,3 +205,11 @@ describe('setWallDoorKind — a luz não vaza onde a aresta deveria estar cobert
     expect(maisLonge, `a luz vazou ${arred(-maisLonge)}px além da aresta — aresta: ${desenho(depois)}`).toBe(0)
   })
 })
+
+// A JANELA QUE SÓ DEIXA VER DE PERTO (22/12/2026, item 24) é da janela: o pedaço que vira porta não a leva.
+it('porta posta numa janela de perto: a distância fica nos dois pedaços de janela e sai da porta', () => {
+  const { region, walls } = buildRoomFromDraft(SALA, ['e0', 'e1', 'e2', 'e3'], { x: 0, y: 0 }, { x: ARESTA_COMPRIMENTO, y: 320 })
+  const comJanela = walls.map((w) => (w.id === 'e0' ? { ...w, janela: true, janelaDePerto: 3 } : w))
+  const map = addDoorOnWall(addRoom(createEmptyMap('m_janela', 'Janela', 30, 20, GRADE), region, comJanela), 'e0', { x: 256, y: 0 }, VAO.normal, 'normal')
+  expect(pedacosDaAresta(map).map((w) => [w.door !== null, w.janelaDePerto])).toEqual([[false, 3], [true, undefined], [false, 3]])
+})

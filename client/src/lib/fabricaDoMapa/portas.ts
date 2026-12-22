@@ -500,7 +500,9 @@ export function addDoorOnWall(map: MapData, wallId: string, point: { x: number; 
   const split = splitWallAround(wall, point, doorLength)
   if (split === null) return map
 
-  const door: Wall = { ...split.middle, door: { open: false, locked: false, kind } }
+  // A distância da janela de perto (item 24) é da janela: fica nos pedaços do lado e não vai para a porta.
+  const { janelaDePerto: _daJanela, ...trecho } = split.middle
+  const door: Wall = { ...trecho, door: { open: false, locked: false, kind } }
   return replaceWallWithPieces(map, wallId, [split.before, door, split.after])
 }
 

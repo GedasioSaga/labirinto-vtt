@@ -200,8 +200,9 @@ export interface Region extends PlayerSecret, NoPiso, NaCamada {
   custoDeAndar?: number
   /**
    * O ESTADO DA SALA (22/12/2026, item 19): abandonada, saqueada ou queimada, com o que é preciso para voltar.
-   * Ausente = arrumada. Só do mestre: `regionForPlayer` tira, senão as peças tiradas vazariam. Copiar, colar e
-   * duplicar tiram (`lib/entityClone.ts`). Lido em `lib/doMapFile/estadoDoInterior.ts`. Grava o formato 8.
+   * Ausente = arrumada. Só do mestre: `regionForPlayer` tira, senão as peças tiradas vazariam. Copiar e duplicar tiram
+   * (`lib/entityClone.ts`); recortar e colar leva, porque é a mesma sala (`stores/mapa/copias.ts`). Lido em
+   * `lib/doMapFile/estadoDoInterior.ts`. Grava o formato 8.
    */
   estadoDoInterior?: EstadoDoInterior
 }
