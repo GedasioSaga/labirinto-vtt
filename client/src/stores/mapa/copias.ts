@@ -17,6 +17,7 @@ import { isStairPin, stairMouth, stairPinOf } from '../../lib/stairTravel'
 import { comCarimbos, comCarimbosImportados, ehTipoImportado, TETO_DE_CARIMBOS } from '../../lib/carimbos'
 import { type SelectionSet, type SelectionItem } from '../../lib/selectionModel'
 import { movedRoomIds } from './selecao'
+import { nascemNoPiso } from '../../lib/pisos'
 import { reparentRooms } from './ajudantes'
 
 /**
@@ -260,7 +261,8 @@ export function snapOffsetToGrid(delta: number, grid: number): number {
  * `target` são o MESMO mapa no Ctrl+D e podem ser mapas diferentes no Ctrl+V
  * (outra cena, outro mapa). `recorte`: o lote é a volta do que foi recortado
  * (Ctrl+X e a primeira colagem), não uma cópia — a Sala mantém o nome do
- * original e a escada ligada a outro andar volta ligada.
+ * original e a escada ligada a outro andar volta ligada. `piso`: o piso em
+ * edição, onde as cópias nascem.
  *
  * O LOTE É UM SÓ (análise de 18/11/2026): os ids trocam DENTRO dele. A tocha
  * copiada com a ficha fica presa à cópia da ficha (`comTochasDoLote`), o grupo
@@ -277,6 +279,7 @@ export function cloneSelectionInto(
   selection: SelectionSet,
   offset: Offset,
   recorte: boolean,
+  piso: number,
 ): LoteDeCopias {
   const items: SelectionItem[] = []
   // Cópia de Sala → Sala original, para a cópia herdar as arestas que estavam sobre a mãe.
@@ -371,6 +374,8 @@ export function cloneSelectionInto(
   }
   next = comTochasDoLote(next, source, offset, copiaDaFicha, fichaDaLuz, luzesNoLote)
   next = comGruposDoLote(next, source, copiaDe)
+  // O piso vem ANTES da sala de fora: a cópia do térreo colada no 1º piso é filha de quem está lá, não da casa de baixo.
+  next = nascemNoPiso(target, next, piso)
   // Cópia de sub-sala que caiu fora da mãe vira sala de topo (ou filha de onde caiu).
   return {
     map: reparentRooms(next, movedRoomIds(next, items), source, sources),

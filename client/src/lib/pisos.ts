@@ -1,6 +1,7 @@
 import type { AlturaDeUmPiso, AlturaDoPiso, Desafio, Light, MapData, NoPiso, Pin, Region, Stair, Token, Wall } from '../types/map'
 import type { SelectionKind } from '../types/tools'
 import { carriedBy, carrierIdOf, withoutCarrier } from './carry'
+import { reparentRoom } from './fabricaDoMapa/salas'
 import { subtreeIds } from './roomNesting'
 import { stairCenterline } from './stairCurve'
 import { comCadaTipo, TIPOS_DO_EDITOR, type EntidadePorTipo } from './tiposDoEditor'
@@ -252,7 +253,8 @@ export interface ItemParaPiso {
 /**
  * "Levar ao piso" da seleção: cada item escolhido vai ao piso `piso`. A sala
  * leva as sub-salas e as paredes dela (parede de sala escolhida sozinha leva
- * a sala inteira: sala com metade das paredes em outro piso não fecha); a
+ * a sala inteira: sala com metade das paredes em outro piso não fecha), e a
+ * sub-sala que vai sem a de fora solta dela (`semASalaDeForaQueFicou`); a
  * ficha leva o que anda com ela — a ficha que ela leva, a tocha e o pino
  * preso (`comFichasNoPiso`). Nada muda: o próprio mapa.
  *
@@ -300,11 +302,23 @@ export function comSelecaoNoPiso(map: MapData, itens: readonly ItemParaPiso[], p
   const fichasMudaram = comFichas.tokens !== map.tokens || comFichas.lights !== map.lights || comFichas.pins !== map.pins
   const base: MapData = fichasMudaram ? { ...map, ...comFichas } : map
   // Devolver a MESMA lista é "nada mudou": `comCadaTipo` devolve o mesmo mapa.
-  return comCadaTipo(base, (lista, tipo) => {
+  const levado = comCadaTipo(base, (lista, tipo) => {
     const vaiDoTipo = vai[tipo]
     if (!lista.some((item) => vaiDoTipo(item) && pisoDe(item) !== piso)) return lista
     return lista.map((item) => (vaiDoTipo(item) && pisoDe(item) !== piso ? comPiso(item, piso) : item))
   })
+  return semASalaDeForaQueFicou(map, levado, salas, piso)
+}
+
+/**
+ * O cômodo que mudou de piso sem a casa solta dela, como o que é arrastado
+ * para fora (`reparentRoom`): preso, mover ou apagar a casa do outro piso o
+ * levaria junto. O lado que usava a parede da casa ganha parede própria.
+ */
+function semASalaDeForaQueFicou(antes: MapData, levado: MapData, foram: ReadonlySet<string>, piso: number): MapData {
+  return antes.regions
+    .filter((r) => foram.has(r.id) && pisoDe(r) !== piso && r.parentId !== undefined && !foram.has(r.parentId))
+    .reduce((map, r) => reparentRoom(map, r.id, antes), levado)
 }
 
 /** Distância do ponto ao segmento (a linha central do lance). */

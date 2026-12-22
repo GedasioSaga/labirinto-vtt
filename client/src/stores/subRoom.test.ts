@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useMapStore } from './mapStore'
 import type { MapData } from '../types/map'
 import * as mapFactory from '../lib/mapFactory'
@@ -209,5 +209,72 @@ describe('mapStore com sub-salas', () => {
     expect(useMapStore.getState().pendingParentRoomId).toBe('casa')
     useMapStore.getState().setActiveTool('wall')
     expect(useMapStore.getState().pendingParentRoomId).toBeNull()
+  })
+})
+
+/**
+ * PRÉDIO DE DOIS PISOS: a Sala de fora é do MESMO piso. O 1º piso repete a planta do térreo, e a conta de x/y achava a
+ * casa de baixo em volta do quarto de cima: mover a casa o levava, e apagá-la o apagava sem aviso.
+ */
+describe('sub-salas em prédio de dois pisos', () => {
+  const s = () => useMapStore.getState()
+  const sala = (id: string) => s().map.regions.find((r) => r.id === id)
+  const abrir = (map: MapData, pisoAtivo: number) =>
+    useMapStore.setState({ map, past: [], future: [], selection: EMPTY_SELECTION, activeTool: 'select', pendingParentRoomId: null, pisoAtivo })
+  afterEach(() => useMapStore.setState({ pisoAtivo: 0 }))
+
+  it('arrastar a sala do 1º piso por cima da casa do térreo não a prende: apagar a casa não a leva', () => {
+    const base = houseMap()
+    abrir({ ...base, regions: base.regions.map((r) => (r.id === 'outra' ? { ...r, piso: 1 } : r)), walls: base.walls.map((w) => (w.regionId === 'outra' ? { ...w, piso: 1 } : w)) }, 1)
+    const antes = s().map
+    s().moveRegionLive('outra', -800, 300)
+    s().reparentAfterMoveLive(antes, ['outra'])
+    expect(sala('outra')?.parentId).toBeUndefined()
+
+    s().setPisoAtivo(0)
+    s().setSelection(selectionOfItem({ kind: 'region', id: 'casa' }))
+    s().removeSelected()
+    expect(s().map.regions.map((r) => r.id)).toEqual(['outra'])
+    expect(s().map.walls.map((w) => w.id).sort()).toEqual(['o0', 'o1', 'o2', 'o3'])
+  })
+
+  it('"Levar ao piso" de um cômodo o solta da casa que ficou, fechado dos quatro lados; o que vai dentro dele continua dentro', () => {
+    abrir(houseMap(), 0)
+    s().setSelection(selectionOfItem({ kind: 'region', id: 'quarto' }))
+    s().moverSelecaoAoPiso(1)
+    expect(sala('quarto')).toMatchObject({ piso: 1 })
+    expect(sala('quarto')?.parentId).toBeUndefined()
+    expect(sala('armario')).toMatchObject({ piso: 1, parentId: 'quarto' })
+    // Topo e esquerda usavam a parede da casa, que ficou no térreo: nascem no piso do quarto.
+    const doQuarto = s().map.walls.filter((w) => w.regionId === 'quarto')
+    expect([...new Set(doQuarto.map((w) => w.regionEdgeIndex))].sort()).toEqual([0, 1, 2, 3])
+    expect(doQuarto.every((w) => w.piso === 1)).toBe(true)
+
+    s().setPisoAtivo(0)
+    s().setSelection(selectionOfItem({ kind: 'region', id: 'casa' }))
+    s().removeSelected()
+    expect(s().map.regions.map((r) => r.id).sort()).toEqual(['armario', 'outra', 'quarto'])
+    expect(s().map.walls.filter((w) => w.regionId === 'quarto')).toHaveLength(doQuarto.length)
+  })
+
+  it('colar no andar de cima um cômodo copiado do térreo: a Sala de fora é a do andar em que ele cai, não a casa de baixo', () => {
+    const base = houseMap()
+    const andar = buildRoomFromDraft('andar', ['p0', 'p1', 'p2', 'p3'], { x: 0, y: 0 }, { x: 640, y: 640 })
+    abrir(mapFactory.addRoom(base, { ...andar.region, piso: 1 }, andar.walls.map((w) => ({ ...w, piso: 1 }))), 0)
+    const colarNoPiso = (piso: number) => {
+      s().setPisoAtivo(piso)
+      expect(s().pasteClipboardAt({ x: 160, y: 160 })).toBe(true)
+      const id = s().selection[0].id
+      const lados = s().map.walls.filter((w) => w.regionId === id)
+      expect(lados.every((w) => w.piso === piso)).toBe(true)
+      return { sala: sala(id), lados: [...new Set(lados.map((w) => w.regionEdgeIndex))].sort() }
+    }
+    s().setSelection(selectionOfItem({ kind: 'region', id: 'quarto' }))
+    s().copySelected()
+    // No 1º piso há uma sala em volta, com parede no topo e à esquerda do cômodo; no 2º, nada.
+    const noPrimeiro = colarNoPiso(1)
+    expect([noPrimeiro.sala?.piso, noPrimeiro.sala?.parentId, noPrimeiro.lados]).toEqual([1, 'andar', [1, 2]])
+    const noSegundo = colarNoPiso(2)
+    expect([noSegundo.sala?.piso, noSegundo.sala?.parentId, noSegundo.lados]).toEqual([2, undefined, [0, 1, 2, 3]])
   })
 })

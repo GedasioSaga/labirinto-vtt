@@ -114,7 +114,8 @@ export function criarFatiaDasPortasEEscadas(ctx: ContextoDaStore) {
     moverSelecaoAoPiso: (piso) => {
       const { map, selection } = get()
       if (!ehPiso(piso) || comSelecaoNoPiso(map, selection, piso) === map) return
-      withHistory((current) => comSelecaoNoPiso(current, selection, piso))
+      // A parede que o cômodo levado ganha no lugar da parede da casa nasce no piso para onde ele foi.
+      withHistory((current) => comSelecaoNoPiso(current, selection, piso), undefined, piso)
       set({ pisoAtivo: piso, pendingParentRoomId: null })
     },
     definirAlturaDoPiso: (piso, altura) => {

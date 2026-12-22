@@ -10,6 +10,7 @@ import type { MapData, Wall, Region, RegionPoint, RoomMeta, Prop } from '../../t
 import type { Point } from '../../pixi/world'
 import { syncLinkedWallsToPoints, remapForInsert, remapForRemove, translateLinkedWalls, previousEdgeIndex } from '../roomLink'
 import { simplifyPolygon, chaikinSmooth } from '../regionSmoothing'
+import { pisoDe } from '../pisoDaEntidade'
 import { edgesCoveredByParent, findContainingRoom, insertIndexAfterSubtree, pointInPolygonInclusive, subtreeIds } from '../roomNesting'
 import {
   isAxisAlignedRect, rectCornerShift, resizeRoomCornerInOwnAxis, resizeRoomDimensions as resizeRoomDimensionsPoints, type RoomCorner,
@@ -302,7 +303,8 @@ function restoreDoorOnRegion(map: MapData, regionId: string, doorWall: Wall): Ma
 
 /**
  * Recalcula a Sala de fora de `regionId` depois de mover: a sala mais funda
- * que contém a movida (fora da própria subárvore) vira mãe e a subárvore vai
+ * DO MESMO PISO que contém a movida (fora da própria subárvore; a casa do
+ * térreo não é mãe do quarto de cima) vira mãe e a subárvore vai
  * para logo depois da subárvore dela no array; fora de todas vira sala de
  * topo, no mesmo lugar do array. Cor não muda. Sem mudança (ou região que não
  * é Sala) devolve `map` pela mesma referência.
@@ -312,7 +314,7 @@ export function reparentRoom(map: MapData, regionId: string, before?: MapData, s
   if (!region || region.room === undefined) return map
   const subtree = subtreeIds(map.regions, regionId)
   const others = map.regions.filter((r) => !subtree.has(r.id))
-  const parent = findContainingRoom(others, region.points)
+  const parent = findContainingRoom(others.filter((r) => pisoDe(r) === pisoDe(region)), region.points)
   const currentParentId = region.parentId !== undefined && others.some((r) => r.id === region.parentId) ? region.parentId : undefined
   // `before` é o mapa de antes do gesto (mover, redimensionar, duplicar a partir de `sourceId`).
   const newWalls = before ? wallsForEdgesLeftByParent(before, sourceId, map.walls, region, parent ?? null) : []
@@ -336,7 +338,8 @@ export function reparentRoom(map: MapData, regionId: string, before?: MapData, s
  * mãe antiga (sala `sourceId` em `before`) e não está coberta pela mãe nova
  * ganha parede vinculada — com ou sem troca de mãe. Buraco feito pelo usuário
  * (aresta sem parede que não estava sobre a mãe) continua buraco; aresta que
- * já tem parede (ou pedaço) não é tocada.
+ * já tem parede (ou pedaço) não é tocada. A parede nova é do piso da Sala: o
+ * fim do arrasto não passa pelo `nascemNoPiso`.
  */
 function wallsForEdgesLeftByParent(before: MapData, sourceId: string, walls: readonly Wall[], region: Region, parent: Region | null): Wall[] {
   const old = before.regions.find((r) => r.id === sourceId)
@@ -347,6 +350,7 @@ function wallsForEdgesLeftByParent(before: MapData, sourceId: string, walls: rea
   const wasCovered = edgesCoveredByParent(old.points, before.walls, oldParent)
   if (wasCovered.size === 0) return []
   const covered = parent ? edgesCoveredByParent(region.points, walls, parent) : new Set<number>()
+  const noPiso = region.piso === undefined ? {} : { piso: region.piso }
   const linked = new Set(walls.filter((w) => w.regionId === region.id).map((w) => w.regionEdgeIndex))
   const n = region.points.length
   const out: Wall[] = []
@@ -354,7 +358,7 @@ function wallsForEdgesLeftByParent(before: MapData, sourceId: string, walls: rea
     if (!wasCovered.has(edge) || linked.has(edge) || covered.has(edge)) continue
     const from = region.points[edge]
     const to = region.points[(edge + 1) % n]
-    out.push({ id: crypto.randomUUID(), x1: from.x, y1: from.y, x2: to.x, y2: to.y, blocksLight: true, blocksMove: true, door: null, regionId: region.id, regionEdgeIndex: edge })
+    out.push({ id: crypto.randomUUID(), x1: from.x, y1: from.y, x2: to.x, y2: to.y, blocksLight: true, blocksMove: true, door: null, regionId: region.id, regionEdgeIndex: edge, ...noPiso })
   }
   return out
 }

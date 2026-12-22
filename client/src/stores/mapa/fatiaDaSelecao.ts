@@ -129,7 +129,7 @@ export function criarFatiaDaSelecao(ctx: ContextoDaStore) {
       const hasRoom = selection.some((item) => item.kind === 'region' && map.regions.find((r) => r.id === item.id)?.room !== undefined)
       const bounds = hasRoom ? areaSelectionBounds(map, selectionToAreaSelection(selection)) : null
       const offset = bounds ? { dx: bounds.maxX - bounds.minX + map.grid, dy: 0 } : { dx: map.grid, dy: map.grid }
-      const lote = cloneSelectionInto(map, map, selection, offset, false)
+      const lote = cloneSelectionInto(map, map, selection, offset, false, get().pisoAtivo)
       avisarOQueFicouDeFora(lote)
       // Nenhum item entrou (não existia mais no mapa, ou a camada e o teto
       // seguraram tudo): sem passo vazio no desfazer, e a seleção antiga fica.
@@ -160,7 +160,7 @@ export function criarFatiaDaSelecao(ctx: ContextoDaStore) {
         dx: snapOffsetToGrid(point.x - clipboard.center.x, map.grid),
         dy: snapOffsetToGrid(point.y - clipboard.center.y, map.grid),
       }
-      const result = cloneSelectionInto(map, clipboard.source, clipboard.items, offset, clipboard.cut)
+      const result = cloneSelectionInto(map, clipboard.source, clipboard.items, offset, clipboard.cut, get().pisoAtivo)
       // Camada travada ou oculta, cena cheia de carimbos, escada que perdeu a ligação: o mestre ouve.
       avisarOQueFicouDeFora(result)
       if (result.items.length === 0) return false
