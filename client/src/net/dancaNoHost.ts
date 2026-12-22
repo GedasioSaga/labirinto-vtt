@@ -16,6 +16,7 @@ import {
   type DancaStatus,
   type DancaToquesMessage,
 } from './protocoloDaDanca'
+import { criarDespedidas } from './despedidasDosMinijogos'
 
 /**
  * MINIGAME DE DANÇA AO VIVO, lado do mestre: a dança ativa e as regras de
@@ -179,6 +180,8 @@ const comPrimeiro = (fase: DancaFase): boolean => fase === 'convite' || fase ===
 
 export function criarDancaNoHost(ctx: ContextoDaDanca): DancaNoHost {
   let danca: Danca | null = null
+  /** Quem caiu no meio volta com a dança aberta na tela: na volta ouve como ela acabou. */
+  const despedidas = criarDespedidas<DancaHostMessage>((playerId) => ctx.conexaoDe(playerId))
 
   /** A dança que ainda aceita mensagem (convite, música ou pausa). */
   const ativa = (): Danca | null => (danca !== null && comPrimeiro(danca.fase) ? danca : null)
@@ -186,6 +189,12 @@ export function criarDancaNoHost(ctx: ContextoDaDanca): DancaNoHost {
   const para = (p: Participante, msg: DancaHostMessage): SaidaDaDanca[] => {
     const clientId = ctx.conexaoDe(p.playerId)
     return clientId === null ? [] : [{ clientId, msg }]
+  }
+
+  /** A última mensagem da dança para ele: sai agora e, de novo, na volta de uma queda. */
+  const despedir = (p: Participante, msg: DancaHostMessage): SaidaDaDanca[] => {
+    despedidas.guardar(p.playerId, msg)
+    return para(p, msg)
   }
 
   const estadoDe = (d: Danca): DancaEstadoMessage => ({
@@ -218,6 +227,12 @@ export function criarDancaNoHost(ctx: ContextoDaDanca): DancaNoHost {
   }
 
   const encerra = (d: Danca, motivo: DancaMotivoDoFim): DancaHostMessage => ({ type: 'danca.encerra', sessao: d.sessao, motivo })
+
+  /** Quem dançava caiu, recarregou a página ou foi expulso: não passou, e o desfecho não espera por ele. */
+  const tirarDaPista = (d: Danca, p: Participante): void => {
+    p.status = 'saiu'
+    despedidas.guardar(p.playerId, encerra(d, 'saiu'))
+  }
 
   /** A dança e o participante, se a mensagem vale: mesma sessão, fase certa e quem foi chamado. */
   const doJogador = (playerId: string, sessao: string, fases: readonly DancaFase[]): { d: Danca; p: Participante } | null => {
@@ -293,7 +308,7 @@ export function criarDancaNoHost(ctx: ContextoDaDanca): DancaNoHost {
       const outbound: SaidaDaDanca[] = []
       for (const p of d.participantes) {
         if (dancam.some((item) => item.p === p)) continue
-        outbound.push(...para(p, encerra(d, 'fora')))
+        outbound.push(...despedir(p, encerra(d, 'fora')))
         p.status = 'fora'
       }
       for (const { p } of dancam) p.status = 'dancando'
@@ -327,18 +342,19 @@ export function criarDancaNoHost(ctx: ContextoDaDanca): DancaNoHost {
       if (d === null) return null
       d.fase = 'encerrada'
       const msg = encerra(d, 'mestre')
-      return d.participantes.filter((p) => p.status !== 'fora').flatMap((p) => para(p, msg))
+      return d.participantes.filter((p) => p.status !== 'fora').flatMap((p) => despedir(p, msg))
     },
 
     entrou(playerId) {
       const d = ativa()
       const p = d?.participantes.find((item) => item.playerId === playerId)
-      if (d === null || p === undefined || p.status === 'fora') return []
+      // Fora da dança de agora: a página pode ter ficado na que acabou enquanto ele estava fora do ar.
+      if (d === null || p === undefined || p.status === 'fora') return despedidas.naVolta(playerId)
       // No convite, a aba nova não tem nada: o convite e o estado de novo (o Pronto dela fica).
       if (d.fase === 'convite') return [...para(p, conviteDe(d)), ...para(p, estadoDe(d))]
       // No meio da música a aba nova perdeu a música: quem dançava sai, e ela fica sabendo.
       if (p.status === 'dancando') {
-        p.status = 'saiu'
+        tirarDaPista(d, p)
         return [...para(p, encerra(d, 'saiu')), ...estadoATodos(d)]
       }
       if (p.status === 'saiu') return para(p, encerra(d, 'saiu'))
@@ -351,7 +367,7 @@ export function criarDancaNoHost(ctx: ContextoDaDanca): DancaNoHost {
       const p = d?.participantes.find((item) => item.playerId === playerId)
       // No convite a queda não muda nada: quem volta recebe o convite de novo, e quem não volta fica de fora no "Começar".
       if (d === null || p === undefined || d.fase === 'convite' || p.status !== 'dancando') return []
-      p.status = 'saiu'
+      tirarDaPista(d, p)
       return estadoATodos(d)
     },
 
@@ -360,7 +376,7 @@ export function criarDancaNoHost(ctx: ContextoDaDanca): DancaNoHost {
       const p = d?.participantes.find((item) => item.playerId === playerId)
       if (d === null || p === undefined) return []
       if (d.fase === 'convite') d.participantes = d.participantes.filter((item) => item !== p)
-      else if (p.status === 'dancando') p.status = 'saiu'
+      else if (p.status === 'dancando') tirarDaPista(d, p)
       else return []
       return estadoATodos(d)
     },
@@ -386,7 +402,9 @@ export function criarDancaNoHost(ctx: ContextoDaDanca): DancaNoHost {
         const seu: DancaDesfechoMessage['seu'] = { passou }
         if (todosPassaram && m.premio.tipo !== 'nada') seu.premio = { ...m.premio }
         if (!passou && m.consequencia.tipo !== 'nada') seu.consequencia = { ...m.consequencia }
-        outbound.push(...para(p, { type: 'danca.desfecho', sessao: d.sessao, todosPassaram, portaAberta: porta !== undefined, mesa, seu }))
+        const msg: DancaDesfechoMessage = { type: 'danca.desfecho', sessao: d.sessao, todosPassaram, portaAberta: porta !== undefined, mesa, seu }
+        // Quem saiu no meio ouve na volta que saiu, com o porquê, e não um resultado que não dançou.
+        outbound.push(...(p.status === 'saiu' ? para(p, msg) : despedir(p, msg)))
         if (todosPassaram) {
           // O prêmio é de CADA um: a chave de latão na mochila de todos, a pista nas "Minhas pistas" de todos.
           if (m.premio.tipo === 'item' && m.premio.texto.trim() !== '') itens.push({ playerId: p.playerId, nome: p.nome, itemId: ctx.randomId(), texto: m.premio.texto })

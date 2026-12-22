@@ -13,6 +13,7 @@ import type {
   PescaVivo,
   PescaVivoMessage,
 } from './protocoloDaPesca'
+import { criarDespedidas } from './despedidasDosMinijogos'
 
 /**
  * MINIGAME DE PESCA AO VIVO, lado do mestre: uma sessão por pino e as regras
@@ -187,6 +188,15 @@ export function criarPescaNoHost(ctx: ContextoDaPesca): PescaNoHost {
 
   const encerra = (s: Pesca, motivo: PescaMotivoDoFim): PescaHostMessage => ({ type: 'pesca.encerra', sessao: s.sessao, motivo })
 
+  /** Quem caiu no meio volta com a pesca aberta na tela: na volta ouve que ela acabou para ele. */
+  const despedidas = criarDespedidas<PescaHostMessage>((playerId) => ctx.conexaoDe(playerId))
+
+  /** Quem pescava caiu, recarregou a página ou foi expulso: os peixes de agora em diante não contam. */
+  const tirarDaPesca = (s: Pesca, p: Participante): void => {
+    p.status = 'saiu'
+    despedidas.guardar(p.playerId, encerra(s, 'saiu'))
+  }
+
   /** Quem está convidado ou pescando em ALGUM pino: não entra em outra pesca ao mesmo tempo. */
   const ocupado = (playerId: string): boolean =>
     [...sessoes.values()].some((s) => ativa(s) && s.participantes.some((p) => p.playerId === playerId && emJogo(p)))
@@ -209,6 +219,8 @@ export function criarPescaNoHost(ctx: ContextoDaPesca): PescaNoHost {
 
   /** Entra (ou volta, se já tinha terminado ou saído) com a pesca zerada. */
   const entrar = (s: Pesca, jogador: { playerId: string; nome: string }): Participante => {
+    // A sessão pode ser a mesma de que ele saiu: o fim guardado não vale para a entrada nova.
+    despedidas.esquecer(jogador.playerId)
     const novo: Participante = { playerId: jogador.playerId, nome: jogador.nome, status: 'convidado', lances: [] }
     const i = s.participantes.findIndex((p) => p.playerId === jogador.playerId)
     if (i === -1) s.participantes.push(novo)
@@ -317,25 +329,30 @@ export function criarPescaNoHost(ctx: ContextoDaPesca): PescaNoHost {
       s.fase = 'encerrada'
       const msg = encerra(s, 'mestre')
       // Quem já terminou fica com o resultado na tela: o encerramento é para quem ainda estava no jogo.
-      return s.participantes.filter(emJogo).flatMap((p) => para(p, msg))
+      return s.participantes.filter(emJogo).flatMap((p) => {
+        despedidas.guardar(p.playerId, msg)
+        return para(p, msg)
+      })
     },
 
     entrou(playerId) {
-      return emCadaSessao(playerId, (s, p) => {
+      const acabou = despedidas.naVolta(playerId)
+      const abertas = emCadaSessao(playerId, (s, p) => {
         // No convite, a aba nova não tem nada: o convite e o estado de novo.
         if (p.status === 'convidado') return boasVindas(s, p)
         // No meio da pesca a aba nova perdeu o jogo: quem pescava sai, e ela fica sabendo.
         if (p.status !== 'pescando') return []
-        p.status = 'saiu'
+        tirarDaPesca(s, p)
         return [...para(p, encerra(s, 'saiu')), ...estadoATodos(s)]
       })
+      return [...acabou, ...abertas]
     },
 
     caiu(playerId) {
       // No convite a queda não muda nada: quem volta recebe o convite de novo.
       return emCadaSessao(playerId, (s, p) => {
         if (p.status !== 'pescando') return []
-        p.status = 'saiu'
+        tirarDaPesca(s, p)
         return estadoATodos(s)
       })
     },
@@ -343,7 +360,7 @@ export function criarPescaNoHost(ctx: ContextoDaPesca): PescaNoHost {
     esquecer(playerId) {
       return emCadaSessao(playerId, (s, p) => {
         if (p.status === 'convidado') s.participantes = s.participantes.filter((item) => item !== p)
-        else if (p.status === 'pescando') p.status = 'saiu'
+        else if (p.status === 'pescando') tirarDaPesca(s, p)
         else return []
         return estadoATodos(s)
       })

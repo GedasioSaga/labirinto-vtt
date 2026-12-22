@@ -194,7 +194,7 @@ describe('pescaNoHost: pausa, encerramento e quedas', () => {
     expect(pesca.aoVivo()[0].fase).toBe('encerrada')
   })
 
-  it('quem cai pescando sai; quem cai convidado recebe o convite de novo ao voltar', () => {
+  it('quem cai pescando sai, e ouve isso ao voltar; quem cai convidado recebe o convite de novo', () => {
     const { pesca, conectados } = mesa()
     const sessao = sessaoDe(pesca.convidar(conf(), [ANA, BRUNO]))
     pesca.pronto(ANA.playerId, { type: 'pesca.pronto', sessao, dificuldade: 'normal' })
@@ -209,7 +209,8 @@ describe('pescaNoHost: pausa, encerramento e quedas', () => {
     conectados.set(BRUNO.playerId, 'c-bruno-2')
     expect(tipos(pesca.entrou(BRUNO.playerId), 'c-bruno-2')).toEqual(['pesca.convite', 'pesca.estado'])
     conectados.set(ANA.playerId, 'c-ana-2')
-    expect(pesca.entrou(ANA.playerId)).toEqual([])
+    // A página dela seguiu pescando fora do ar: sem ouvir que saiu, encheria um cesto que o mestre ignora.
+    expect(para(pesca.entrou(ANA.playerId), 'c-ana-2')).toEqual([{ type: 'pesca.encerra', sessao, motivo: 'saiu' }])
   })
 
   it('aba nova no meio da pesca: quem pescava sai, e fica sabendo', () => {

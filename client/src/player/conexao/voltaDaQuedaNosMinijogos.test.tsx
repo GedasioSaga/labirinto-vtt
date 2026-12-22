@@ -7,10 +7,12 @@ import { act, type ReactElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildPin, createEmptyMap } from '../../lib/mapFactory'
+import { minigamePadrao } from '../../lib/pins'
 import { MINIGAME_BOLHA_PADRAO } from '../../minigames/bolha/tipos'
 import { BolhaOverlay } from '../../minigames/bolha/tela/BolhaOverlay'
 import { MINIGAME_FOGO_PADRAO } from '../../minigames/fogo/tipos'
 import { FogoOverlay } from '../../minigames/fogo/tela/FogoOverlay'
+import { MINIGAME_PESCA_PADRAO } from '../../minigames/pesca/tipos'
 import type { MinigameDoPino } from '../../minigames/tipos'
 import type { HostWorld } from '../../net/hostSession'
 import type { FogoAlturaNoPlacar, FogoPlacar } from '../../net/protocoloDoFogo'
@@ -98,6 +100,42 @@ describe('a volta da queda: o que acabou no mestre chega à tela dela', () => {
     expect(bia.estado().fogo?.desfecho?.seu.passou).toBe(true)
     ana.volta()
     expect(ana.estado().fogo?.desfecho).toEqual(bia.estado().fogo?.desfecho)
+  })
+
+  it('pesca: quem caiu pescando sabe que saiu, em vez de encher um cesto que o mestre ignora; e pode entrar de novo na mesma pesca', () => {
+    const m = mesaComQueda(comPino({ ...MINIGAME_PESCA_PADRAO, entrada: 'pino' }), AS_DUAS)
+    const [ana, bia] = [m.pagina('Ana'), m.pagina('Bia')]
+    for (const pagina of [ana, bia]) {
+      expect(pagina.conexao.pedirPesca(PINO)).toBe(true)
+      m.escoa()
+      expect(pagina.conexao.prontoPesca('normal')).toBe(true)
+      m.escoa()
+    }
+    ana.cai()
+    ana.volta()
+    expect(ana.estado().pesca?.encerrada).toBe('saiu')
+    expect(ana.conexao.lancePesca({ lance: 1, resultado: 'escapou' })).toBe(false)
+    // De volta à mesma pesca (a Bia segue nela): outra queda, ainda no convite, não repete o "saiu" velho.
+    ana.conexao.fecharPesca()
+    expect(ana.conexao.pedirPesca(PINO)).toBe(true)
+    m.escoa()
+    ana.cai()
+    ana.volta()
+    expect(ana.estado().pesca).toMatchObject({ sessao: bia.estado().pesca?.sessao, lances: [] })
+    expect(ana.estado().pesca?.encerrada).toBeUndefined()
+  })
+
+  it('dança: a única na pista cai no meio da música e, na volta, sabe que saiu', () => {
+    const m = mesaComQueda(comPino(minigamePadrao()), AS_DUAS)
+    const ana = m.pagina('Ana')
+    m.entrega(m.s.convidarParaDanca(PINO, [m.idDe('Ana')], m.mundo))
+    expect(ana.conexao.dancaPronto('expert')).toBe(true)
+    m.escoa()
+    m.entrega(m.s.comecarDanca())
+    ana.cai()
+    expect(m.s.danca()?.fase).toBe('fim')
+    ana.volta()
+    expect(ana.estado().danca?.encerrada).toBe('saiu')
   })
 })
 
