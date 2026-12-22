@@ -1,9 +1,11 @@
 /**
  * SOM PELA PORTA (ideia 7) na ponte do mestre: depois de cada mudança no mapa (porta aberta ou fechada, ficha que
  * andou, som da sala mexido) pede à sessão a lista do que cada jogadora ouve e manda só a quem mudou
- * (`sessao/somPelaPortaNaSessao.ts`). Com alguma sala com som na cena aberta, confere também a cada segundo (quem
- * entrou agora, quem trocou de cena). Sem sala com som, nada roda: o relógio nem liga.
+ * (`sessao/somPelaPortaNaSessao.ts`). Vale para a cena aberta no editor e para as de fundo: com o grupo dividido, a
+ * jogadora pode estar numa cena que o mestre não olha. Com alguma sala com som em qualquer delas, confere também a
+ * cada segundo (quem entrou agora, quem trocou de cena). Sem sala com som, nada roda: o relógio nem liga.
  */
+import { useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
 import { usePausaDosSonsDaMesa } from '../../stores/pausaDosSonsDaMesa'
 import type { MapData } from '../../types/map'
@@ -12,7 +14,7 @@ import { mundoComSalasCaladas } from '../somPelaPortaNoHost'
 
 /** Junta as mudanças de um arrasto num envio só. */
 export const PAUSA_DO_SOM_PELA_PORTA_MS = 120
-/** De quanto em quanto a ponte confere quem precisa da lista, com sala com som na cena. */
+/** De quanto em quanto a ponte confere quem precisa da lista, com sala com som em alguma cena. */
 export const PASSO_DO_SOM_PELA_PORTA_MS = 1_000
 
 export interface ContextoDoSomPelaPortaNaPonte {
@@ -23,6 +25,13 @@ export interface ContextoDoSomPelaPortaNaPonte {
 }
 
 const temSomDeSala = (map: MapData): boolean => map.regions.some((r) => r.som !== undefined)
+
+/** A cena aberta ou qualquer uma de fundo. Lê as stores, e não o `world()`: roda a cada mudança de um arrasto. */
+function algumaCenaComSom(): boolean {
+  if (temSomDeSala(useMapStore.getState().map)) return true
+  const { cache, activeSceneId } = useAdventureStore.getState()
+  return Object.entries(cache).some(([sceneId, slot]) => sceneId !== activeSceneId && slot.status === 'ok' && temSomDeSala(slot.map))
+}
 
 export function criarSomPelaPortaNaPonte(ctx: ContextoDoSomPelaPortaNaPonte) {
   const { lerSessao, world, dispatch, reportError } = ctx
@@ -47,13 +56,19 @@ export function criarSomPelaPortaNaPonte(ctx: ContextoDoSomPelaPortaNaPonte) {
     }
   }
 
+  const aoMudarCena = () => {
+    const algum = algumaCenaComSom()
+    // Relógio ligado sem som em cena nenhuma: a sala acabou de perder o último, e quem ouvia ainda recebe a lista vazia.
+    if (agendado === null && (algum || relogio !== null)) agendado = setTimeout(enviar, PAUSA_DO_SOM_PELA_PORTA_MS)
+    acertarRelogio(algum)
+  }
   useMapStore.subscribe((agora, antes) => {
-    if (agora.map === antes.map) return
-    // A sala que perdeu o último som ainda manda a lista vazia a quem ouvia: o envio vem antes de parar o relógio.
-    if (agendado === null) agendado = setTimeout(enviar, PAUSA_DO_SOM_PELA_PORTA_MS)
-    acertarRelogio(temSomDeSala(agora.map))
+    if (agora.map !== antes.map) aoMudarCena()
   })
-  acertarRelogio(temSomDeSala(useMapStore.getState().map))
+  useAdventureStore.subscribe((agora, antes) => {
+    if (agora.cache !== antes.cache || agora.activeSceneId !== antes.activeSceneId) aoMudarCena()
+  })
+  acertarRelogio(algumaCenaComSom())
   usePausaDosSonsDaMesa.subscribe((agora, antes) => {
     if (agora.salas !== antes.salas && agendado === null) agendado = setTimeout(enviar, PAUSA_DO_SOM_PELA_PORTA_MS)
   })
