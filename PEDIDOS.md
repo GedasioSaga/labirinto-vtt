@@ -723,6 +723,7 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 ## Fila aberta
 
 ### Bugs achados nos testes de navegador (12 e 13/12)
+- a ficha entra em sala fechada raspando a quina: na regra do raspão (client/src/lib/collision.ts), um passo que corta a parede a até 1/4 de casa do canto, e termina para dentro dele, é aceito. Numa sala de teste quadrada e fechada, 1.032 de 1.144 pontos de fora entraram num arrasto só. Vale para todo mapa, no mestre e no jogador. O dono decidiu em 21/12/2026: no esgoto, dois tocos de parede tapam o canto do depósito da F; o conserto do programa fica para outra tarefa, com teste que falha antes (achado pelo Fable, relatório em ~/jogos/esgoto-do-dono/pronto/relatorios/verificacao-fable.md);
 - 13/12: sete saíram da lista, consertados na 0.6.39 com teste que falhava antes: zona oculta, viajar junto, casa fechada, Salas a 0%, setas no raio de visão, barra em duas fileiras e movimento reduzido nos dados. Commits e provas em docs/planos/consertos-0.6.39/;
 - para o dono decidir: ao sair sem salvar e criar outro mapa, o app pergunta das alterações duas vezes, mesmo depois de "Descartar e sair";
 - para o dono decidir: 129 das 479 peças do Meio-Termo em vista 3/4 pintam acima do limite de 50 ms (a pior, torreDePedra, leva 464 ms). Não trava, mas a peça demora a aparecer. Otimizar as piores ou ter limite por tamanho (achado em 13/12; o custo era parecido na 0.6.35);
