@@ -136,6 +136,15 @@ describe('hostSession: chamar a cabine', () => {
     expect(x.s.handleMessage('c2', { type: 'cabine.call', pinId: 'grade-topo' }, w).chamadaDeCabine).toBeDefined()
   })
 
+  it('com a cena pausada a cabine não é chamada; despausada, a mesma chamada vale', () => {
+    const w = mundo(PARADA_TERREO)
+    const t = mesa(w)
+    t.s.setScenePaused(TOPO, true, w)
+    expect(t.s.handleMessage('c2', { type: 'cabine.call', pinId: 'grade-topo' }, w)).toEqual({ outbound: [] })
+    t.s.setScenePaused(TOPO, false, w)
+    expect(t.s.handleMessage('c2', { type: 'cabine.call', pinId: 'grade-topo' }, w).chamadaDeCabine).toBeDefined()
+  })
+
   it('pino de outra cena não se chama: a Ana, no Térreo, não chama pela grade do Topo', () => {
     const w = mundo(PARADA_TOPO)
     const t = mesa(w)

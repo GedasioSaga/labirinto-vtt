@@ -461,7 +461,8 @@ export function criarViagensNaSessao(ctx: ContextoDasViagens) {
     const last = lastCabineCallAt.get(playerId)
     if (last !== undefined && at - last < CABINE_CALL_MIN_INTERVAL_MS) return { outbound: [] }
     const scene = sceneFor(playerId, world)
-    if (scene === null || scene.sceneId === null) return { outbound: [] }
+    // Cena pausada: a cabine não é chamada, e o silêncio é o das outras recusas (o aviso da pausa já está na tela).
+    if (scene === null || scene.sceneId === null || inPausedScene(scene)) return { outbound: [] }
     const pin = scene.map.pins.find((p) => p.id === msg.pinId)
     const cabine = pin === undefined || pin.kind !== 'viagem' ? null : cabineDaParada(world.cabines, scene.sceneId, pin.id)
     if (pin === undefined || cabine === null || passageOf(pin) === 'trancada') return { outbound: [] }

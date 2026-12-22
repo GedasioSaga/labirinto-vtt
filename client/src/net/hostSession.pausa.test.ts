@@ -161,6 +161,19 @@ describe('hostSession: pausa por cena', () => {
     expect(tentar(true, chave)).toEqual({ outbound: [] })
   })
 
+  it('a combinação certa da fechadura não abre com a cena pausada, nem é dita errada; despausada, abre', () => {
+    const cofre: Pin = { id: 'cofre', x: 200, y: 240, kind: 'exclamacao', description: 'Cofre', image: null, segredo: { resposta: '9382', forma: 'volantes', abrePorta: 'cela' } }
+    const salao: HostWorld = { open: { ...SALAO, map: mapa('m-salao', 'Salao Norte', [ficha('lanterna', 200, 200)], [cofre]) }, background: [CRIPTA] }
+    const { s } = mesa()
+    s.broadcast(salao)
+    s.setScenePaused('s-salao', true, salao)
+    const tentar = (): HostResult => s.handleMessage('c1', { type: 'pin.answer', pinId: 'cofre', tentativa: '9382' }, salao)
+    // `too_soon` é o "espere e tente de novo": sem motivo, a tela diria "Não abre." para a resposta certa.
+    expect(tentar()).toEqual({ outbound: [{ clientId: 'c1', msg: { type: 'pin.answer.result', pinId: 'cofre', ok: false, reason: 'too_soon' } }] })
+    s.setScenePaused('s-salao', false, salao)
+    expect(tentar().applyLock, 'a recusa da pausa não gastou o intervalo').toMatchObject({ pinId: 'cofre' })
+  })
+
   it('quem volta (resume) para a cena pausada já chega com o aviso, depois do mapa', () => {
     const { s } = mesa()
     const caio = s.handleMessage('c9', { type: 'join', code: CODE, name: 'Caio' }, mundo).outbound[0]?.msg

@@ -397,13 +397,15 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
     const record = players.get(playerId)
     const naoAbre = reply(clientId, { type: 'pin.answer.result', pinId: msg.pinId, ok: false })
     if (record === undefined || statusOf(playerId) !== 'playing') return naoAbre
-    // O limite vem ANTES de tudo, como o da passagem: barato, por jogador, e
+    const espere = reply(clientId, { type: 'pin.answer.result', pinId: msg.pinId, ok: false, reason: 'too_soon' })
+    // Cena pausada: nada se abre. Responde "espere", e não o "não abre" da combinação errada (ela pode ser a certa), e
+    // antes do limite: tentar de novo depois de despausar não esbarra num "cedo demais".
+    if (inPausedScene(sceneFor(playerId, world))) return espere
+    // O limite vem ANTES do resto, como o da passagem: barato, por jogador, e
     // segura quem tenta varrer as combinações em laço.
     const at = now()
     const last = lastLockAnswerAt.get(playerId)
-    if (last !== undefined && at - last < LOCK_ANSWER_MIN_INTERVAL_MS) {
-      return reply(clientId, { type: 'pin.answer.result', pinId: msg.pinId, ok: false, reason: 'too_soon' })
-    }
+    if (last !== undefined && at - last < LOCK_ANSWER_MIN_INTERVAL_MS) return espere
     lastLockAnswerAt.set(playerId, at)
     const scene = sceneFor(playerId, world)
     if (scene === null) return naoAbre
