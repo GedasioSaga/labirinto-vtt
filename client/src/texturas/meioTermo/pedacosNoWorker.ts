@@ -35,7 +35,11 @@ interface CanalDosPedacos {
 
 /** Tempo para o worker carregar e dizer "pronto"; passou, ele é dado como quebrado (as fatias assumem). */
 const ESPERA_DO_WORKER_MS = 8000
-/** Chãos guardados no worker: os de um mapa cheio de texturas. Passou, o mais antigo sai dele (e volta se for pedido). */
+/**
+ * Chãos guardados no worker (até 64 MB: o ladrilho maior tem 4). Passou, o mais antigo sai dele e volta se for pedido.
+ * Um mapa com mais texturas reenvia chãos a cada volta da vista, e isso não se paga consertar: com 24, medido em
+ * 22/12/2026, cada reenvio custa cerca de 1 ms e a CPU por quadro do zoom é a mesma com teto de 16 chãos, 64 ou 96 MB.
+ */
 export const CHAOS_NO_WORKER = 16
 
 const BYTES_DOS_PIXELS = LADO_DO_PEDACO * LADO_DO_PEDACO * 4
