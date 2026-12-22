@@ -9,7 +9,7 @@ import {
   type LuzDosCarimbosNaCelula,
 } from '../../lib/luzDoFogo'
 import type { FachoQueGira } from '../../lib/fachoDoFarol'
-import { LUZ_POR_PERIODO, ambienteDoPeriodo, periodoDaCena, type Ambiente, type ExtrasDaLuz, type LuzDoJogador, type PeriodoLido } from '../../lib/periodo'
+import { LUZ_POR_PERIODO, ambienteDaHora, ambienteDoPeriodo, periodoDaCena, type Ambiente, type ExtrasDaLuz, type LuzDoJogador, type PeriodoLido } from '../../lib/periodo'
 import { faseDoId } from '../../lib/ritmoDaLuz'
 import { ambienteComTema, type AmbienteComTema, type EscolhaDoTema } from '../../lib/temasDoAmbiente'
 import { computeVisibility, type Segment } from '../../lib/visibility'
@@ -115,18 +115,20 @@ export function tintaDoPeriodo(periodo: Periodo, ambiente: Ambiente, alfa: numbe
  * interior fica de dia, D1) e o ambiente dela (`ambienteDoPeriodo`, D7). O
  * TEMA do piso em edição (`temaDoPiso`), quando há, substitui a cor e a força
  * do período e dá o fator das luzes (`ambienteComTema`), até de dia.
- * `extras`: a troca de período em curso e o céu do calendário entram aqui; a frente A2 escreve a conta (hoje não mudam nada).
+ * Com calendário (`extras.ceu`, item 44) o ambiente é o da hora, na mesma conta da jogadora. A `passagem` (item 13) é da
+ * frente A2 e ainda não muda nada.
  */
 export function tintaDaCena(
   cena: Pick<MapData, 'externa' | 'periodoFixo' | 'ambientePorPeriodo'>,
   sessao: PeriodoLido | null | undefined,
   alfa: number,
   tema?: EscolhaDoTema | null,
-  _extras?: ExtrasDaLuz,
+  extras?: ExtrasDaLuz,
 ): Tinta | null {
   const periodo = periodoDaCena(cena, sessao)
-  const doPeriodo: AmbienteComTema = { ...ambienteDoPeriodo(cena, periodo), fatorDaLuz: LUZ_POR_PERIODO[periodo] }
-  return tintaDoAmbiente(periodo, ambienteComTema(doPeriodo, tema), alfa)
+  const ceu = extras?.ceu ?? null
+  const semTema: AmbienteComTema = ceu === null ? { ...ambienteDoPeriodo(cena, periodo), fatorDaLuz: LUZ_POR_PERIODO[periodo] } : ambienteDaHora(cena, ceu)
+  return tintaDoAmbiente(periodo, ambienteComTema(semTema, tema), alfa)
 }
 
 /**

@@ -1,7 +1,8 @@
 import type { AmbienteDoPeriodo, Light, MapData, Periodo, Region } from '../types/map'
 import { SCENE_VISION_CELLS_MAX, readSceneVisionCells } from './sceneVision'
-import { ambienteComTema, temaDoPiso } from './temasDoAmbiente'
+import { ambienteComTema, temaDoPiso, type AmbienteComTema } from './temasDoAmbiente'
 import { agoraDosRitmos } from './ritmoDaLuz'
+import { misturarPelaHora } from '../regras/calendario/tintaDaHora'
 import type { PassagemDoPeriodo } from '../regras/luz/passagem'
 import type { CeuDaHora } from '../regras/calendario/tipos'
 
@@ -229,21 +230,33 @@ export interface LuzDoJogador extends Ambiente {
 /** Quanto da força de cada luz entra em cada período: à tarde a luz só tira o laranja (protótipo L4a). */
 export const LUZ_POR_PERIODO: Readonly<Record<Periodo, number>> = { dia: 0, tarde: 0.3, noite: 1 }
 
+/** A luz desta cena na hora do calendário (item 44): entre o dia, a tarde e a noite DELA, com o claro da lua. */
+export function ambienteDaHora(map: Pick<MapData, 'ambientePorPeriodo'>, ceu: CeuDaHora): AmbienteComTema {
+  return misturarPelaHora(ceu, { tarde: ambienteDoPeriodo(map, 'tarde'), noite: ambienteDoPeriodo(map, 'noite') }, LUZ_POR_PERIODO)
+}
+
 /**
  * `snapshot.luz` desta cena com a sessão em `sessao`, no piso `piso` do
  * jogador. Sem tema: `null` (o campo nem sai, e o snapshot fica igual ao de
  * antes da Luz) quando o mestre não tem período ou quando a cena está de dia —
  * dia não tem tinta. Com tema no piso (o dele, senão o do mapa): a cor e a
  * força do tema no lugar das do período, e o fator das luzes, até de dia.
- * `extras`: a passagem e o céu entram aqui; a frente A2 escreve a conta (hoje não mudam nada).
+ * Com calendário (`extras.ceu`, item 44): a tinta é a da hora, e sai até de dia, com a `horaSolar`. A `passagem` (item 13)
+ * é da frente A2 e ainda não muda nada.
  */
 export function luzParaJogador(
   map: Pick<MapData, 'externa' | 'periodoFixo' | 'ambientePorPeriodo' | 'tema' | 'temasDosPisos'>,
   sessao: PeriodoLido | null,
   piso = 0,
-  _extras?: ExtrasDaLuz,
+  extras?: ExtrasDaLuz,
 ): LuzDoJogador | null {
   const tema = temaDoPiso(map, piso)
+  const ceu = extras?.ceu ?? null
+  if (ceu !== null) {
+    // Sai até de dia: a sombra da jogadora anda com a hora solar o dia inteiro.
+    const { cor, forca, fatorDaLuz } = ambienteComTema(ambienteDaHora(map, ceu), tema)
+    return { periodo: periodoDaCena(map, sessao), cor, forca, fatorDaLuz, horaSolar: ceu.hora }
+  }
   if (tema === undefined || tema.id === 'normal') {
     if (sessao === null) return null
     const periodo = periodoDaCena(map, sessao)

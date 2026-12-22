@@ -11,6 +11,7 @@ import { EscolhaDosCompanions } from '../../components/caracteristicas/EscolhaDo
 import { FaixaDoJogadorDBT } from '../../components/dbt/batalha/FaixaDoJogadorDBT'
 import { PlayerFloorTabs } from '../PlayerFloorTabs'
 import { PlayerWhereAmI } from '../PlayerWhereAmI'
+import { DataDaCampanha } from './campanha/DataDaCampanha'
 import { PERIODO_PADRAO } from '../../lib/periodo'
 import { PlayerScreenAwake } from '../PlayerScreenAwake'
 import { RolagensDoCanto } from '../RolagensDoCanto'
@@ -104,6 +105,8 @@ export function faixasECantos(ctx: EntradaDeFaixasECantos) {
       */}
       <div className="pp-canto">
         {state.andares && <PlayerFloorTabs andares={state.andares} selected={floorTab ?? state.andares.atual} onSelect={setFloorTab} />}
+        {/* A DATA DA CAMPANHA (22/12/2026, item 44): só quando o mestre a mostra. */}
+        {state.campanha?.data !== undefined && <DataDaCampanha data={state.campanha.data} />}
         <PlayerWhereAmI sceneName={state.sceneName} where={where} showTokenName={ownTokens.length > 1} onFocus={focusToken} />
         {/*
           SELO DE ESTADO: "Tela acesa". Só informa. No notebook fica no fim
