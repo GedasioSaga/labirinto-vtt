@@ -95,6 +95,16 @@ describe('a vista do jogador não entrega o segredo', () => {
     expect(baixo?.paredes).toBeUndefined()
   })
 
+  it('a Área e o cômodo sem vínculo desenhados dentro da sala secreta não mostram a forma dela', () => {
+    const cripta: Region = { ...ADEGA, id: 'r-cripta', room: { shape: 'rect', name: 'Cripta' }, points: quadro(360, 130, 480, 270), secret: true }
+    // O tijolo é Área (sem `room`) e o nicho foi desenhado antes da Cripta: nenhum dos dois tem `parentId`.
+    const tijolo: Region = { ...ADEGA, id: 'a-tijolo', room: undefined, points: quadro(365, 135, 475, 265) }
+    const nicho: Region = { ...ADEGA, id: 'r-nicho', room: { shape: 'rect', name: 'Nicho' }, points: quadro(390, 170, 450, 230) }
+    expect(pelaAbertura({ regions: [nicho, cripta, tijolo], tokens: [] })?.salas).toBeUndefined()
+    // Controle: a Adega, que tem a Cripta dentro dela, continua à mostra.
+    expect(pelaAbertura({ regions: [nicho, ADEGA, cripta, tijolo], tokens: [] })?.salas).toHaveLength(1)
+  })
+
   it('a letra do disco sai do nome que a jogadora recebe, não do nome de trabalho', () => {
     const baixo = pelaAbertura({ tokens: [ficha('n', 'Vampiro', 420, 200, { publicName: 'Mendigo' })] })
     expect(baixo?.fichas?.map((f) => f.letra)).toEqual(['M'])

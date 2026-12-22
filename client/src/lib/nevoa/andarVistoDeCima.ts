@@ -8,10 +8,14 @@
  * borda disfarçadas de parede. O teto de construção não entra: a abertura é o furo nele. A névoa também não: ver um
  * andar que ela não conhece é para isso que a abertura serve.
  *
+ * CUSTO: roda a cada tela de cada jogadora que alcança a abertura, e o disfarce das paredes é quase todo ele (de 20 ms
+ * num andar de 1.000 paredes). As paredes ficam guardadas; a ficha que anda lá embaixo não as refaz.
+ *
  * Quem chama: `net/vistaDoPredioNoHost.ts` (o fio dela) e `components/vista/ContornoDaAberturaNoMapa.tsx` (a miniatura
  * do mestre, que mostra o que qualquer jogador veria: sem zona revelada só a um nem sala descoberta).
  */
-import type { MapData } from '../../types/map'
+import type { MapData, Region, Wall } from '../../types/map'
+import { porReferencia } from '../cacheDoRecorte'
 import { contextoDeCamadas } from '../camadas/consulta'
 import { mapaDoPiso } from '../pisos'
 import { type OQueAbriuParaEla, salasFechadasPara } from './escondidoDela'
@@ -27,6 +31,24 @@ export interface QuemOlhaDeCima extends OQueAbriuParaEla {
   fichasDeJogador?: ReadonlySet<string>
 }
 
+/** As paredes já disfarçadas, pelas listas de paredes e de Salas do andar (imutáveis) e pelas secretas abertas a ela. */
+const paredesGuardadas = new WeakMap<Wall[], WeakMap<Region[], Map<string, Wall[]>>>()
+
+/** As paredes como ela as conhece: porta secreta e borda da sala secreta viram parede lisa; o que é de dentro some. */
+function paredesDisfarcadas(map: MapData, salas: ReturnType<typeof salasFechadasPara>): Wall[] {
+  const porSalas = porReferencia(paredesGuardadas, map.walls, () => new WeakMap<Region[], Map<string, Wall[]>>())
+  const porAbertas = porReferencia(porSalas, map.regions, () => new Map<string, Wall[]>())
+  const abertas = JSON.stringify([...salas.openSecretIds])
+  const guardadas = porAbertas.get(abertas)
+  if (guardadas !== undefined) return guardadas
+  const portasSecretas = new Set(map.walls.filter((w) => w.door?.secret === true).map((w) => w.id))
+  const lisas = portasSecretas.size > 0 ? map.walls.map(secretDoorAsWall) : map.walls
+  const disfarce = disguisedSecretBorderWalls(lisas, salas.secretRoomIds, salas.playerRegions)
+  const conhecidas = mergeSecretDoorSeams(disfarce.size === 0 ? lisas : lisas.flatMap((w) => disfarce.get(w) ?? [w]), portasSecretas).filter((w) => !salas.daSalaSecreta(w))
+  porAbertas.set(abertas, conhecidas)
+  return conhecidas
+}
+
 export function andarVistoDeCima(andar: MapData, quem: QuemOlhaDeCima = {}): Pick<MapData, 'regions' | 'walls' | 'tokens'> {
   const comAZona = comCamadaApagadaOcultaDoJogador(mapaDoPiso(andar, 0))
   const zonas = faseDasZonasOcultas({ map: comAZona, revealedToPlayer: quem.reveladoAEla ?? (() => false) })
@@ -34,17 +56,12 @@ export function andarVistoDeCima(andar: MapData, quem: QuemOlhaDeCima = {}): Pic
     zonas.zones.length === 0
       ? comAZona
       : mapaSemOQueMoraNaZona({ map: comAZona, mapaInteiro: comAZona, remembered: undefined, zonas, fichasQueFicam: quem.fichasDeJogador ?? NENHUMA }).map
-  const { secretRoomIds, inSecretRoom, playerRegions, daSalaSecreta } = salasFechadasPara(map, quem.salasDescobertas)
+  const salas = salasFechadasPara(map, quem.salasDescobertas)
   const camadas = contextoDeCamadas(map)
 
-  const portasSecretas = new Set(map.walls.filter((w) => w.door?.secret === true).map((w) => w.id))
-  const lisas = portasSecretas.size > 0 ? map.walls.map(secretDoorAsWall) : map.walls
-  const disfarce = disguisedSecretBorderWalls(lisas, secretRoomIds, playerRegions)
-  const conhecidas = mergeSecretDoorSeams(disfarce.size === 0 ? lisas : lisas.flatMap((w) => disfarce.get(w) ?? [w]), portasSecretas)
-
   return {
-    regions: map.regions.filter((r) => !secretRoomIds.has(r.id) && camadas.jogadorVeItem('regiao', r)),
-    walls: conhecidas.filter((w) => w.hidden !== true && !daSalaSecreta(w) && camadas.jogadorVeItem('parede', w)),
-    tokens: map.tokens.filter((t) => t.hidden !== true && t.secret !== true && camadas.jogadorVeItem('ficha', t) && !inSecretRoom({ x: t.x, y: t.y })),
+    regions: map.regions.filter((r) => !salas.secretRoomIds.has(r.id) && !salas.dentroDaSecreta(r) && camadas.jogadorVeItem('regiao', r)),
+    walls: paredesDisfarcadas(map, salas).filter((w) => w.hidden !== true && camadas.jogadorVeItem('parede', w)),
+    tokens: map.tokens.filter((t) => t.hidden !== true && t.secret !== true && camadas.jogadorVeItem('ficha', t) && !salas.inSecretRoom({ x: t.x, y: t.y })),
   }
 }

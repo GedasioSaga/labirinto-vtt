@@ -7,11 +7,11 @@
  * As contas são as das fases do recorte (`lib/fogFilter.ts`), não cópias: camada, zona oculta (com o pincel de revelar)
  * e sala secreta fechada.
  */
-import type { MapData, Prop, Wall } from '../../types/map'
+import type { MapData, Prop, Region, Wall } from '../../types/map'
 import { contextoDeCamadas } from '../camadas/consulta'
 import { mapaDoPiso, pisoDe } from '../pisos'
 import { pointInPolygonInclusive } from '../roomNesting'
-import { propSamplePoints, wallMidpoint, wallSamples } from './amostras'
+import { DOOR_VISION_PROBE, doorSamples, interiorSamples, propSamplePoints, wallMidpoint, wallSamples } from './amostras'
 import { comCamadaApagadaOcultaDoJogador } from './escondidoDosJogadores'
 import { faseDasSalasSecretas } from './faseDasSalasSecretas'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
@@ -26,7 +26,7 @@ export interface OQueAbriuParaEla {
 
 const NADA_REVELADO = (): boolean => false
 
-/** As salas secretas que seguem fechadas para ela, com o que some junto, e a pergunta por parede. */
+/** As salas secretas que seguem fechadas para ela, com o que some junto, e as perguntas por parede, Sala e porta. */
 export function salasFechadasPara(map: MapData, salasDescobertas: ReadonlySet<string> | undefined) {
   // Sem olhos: só o que ela já descobriu abre.
   const salas = faseDasSalasSecretas({
@@ -46,7 +46,14 @@ export function salasFechadasPara(map: MapData, salasDescobertas: ReadonlySet<st
       const amostras = wallSamples(w)
       return amostras.every((p) => pointInPolygonInclusive(p, r.points)) && amostras.some((p) => strictlyInside(r.points, p))
     })
-  return { ...salas, daSalaSecreta }
+  /**
+   * A Sala ou a Área inteira lá dentro sem `parentId` (a Área nunca tem; o cômodo desenhado antes da secreta também
+   * não): o recorte só a entrega por uma amostra à vista, e nenhuma das dela está. A que tem um pedaço fora segue indo.
+   */
+  const dentroDaSecreta = (r: Region): boolean => fechadas.length > 0 && r.points.length >= 3 && interiorSamples(r.points, r.points).every(salas.inSecretRoom)
+  /** A porta com o meio lá dentro, mesmo solta e atravessada na borda; em cima da borda, um dos lados fica de fora. */
+  const portaNaSecreta = (w: Wall): boolean => daSalaSecreta(w) || (fechadas.length > 0 && doorSamples(w, DOOR_VISION_PROBE).every(salas.inSecretRoom))
+  return { ...salas, daSalaSecreta, dentroDaSecreta, portaNaSecreta }
 }
 
 /** As perguntas por peça num piso do mapa do mestre. `true` = o recorte dela não a entrega. */
@@ -54,7 +61,7 @@ export function escondidoDela(mapaInteiro: MapData, piso: number, abriu: OQueAbr
   const reveladoAEla = abriu.reveladoAEla ?? NADA_REVELADO
   const map = comCamadaApagadaOcultaDoJogador(mapaDoPiso(mapaInteiro, piso))
   const { inConcealZone } = faseDasZonasOcultas({ map, revealedToPlayer: reveladoAEla })
-  const { inSecretRoom, daSalaSecreta } = salasFechadasPara(map, abriu.salasDescobertas)
+  const { inSecretRoom, portaNaSecreta } = salasFechadasPara(map, abriu.salasDescobertas)
   const camadas = contextoDeCamadas(map)
   return {
     objeto: (prop) =>
@@ -70,6 +77,6 @@ export function escondidoDela(mapaInteiro: MapData, piso: number, abriu: OQueAbr
       pisoDe(wall) !== piso ||
       !camadas.jogadorVeItem('parede', wall) ||
       inConcealZone(wallMidpoint(wall)) ||
-      daSalaSecreta(wall),
+      portaNaSecreta(wall),
   }
 }

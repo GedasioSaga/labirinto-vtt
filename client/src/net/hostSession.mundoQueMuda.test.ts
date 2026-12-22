@@ -139,5 +139,9 @@ describe('o mundo que muda não vaza para o jogador', () => {
     expect(recado({}), 'controle').toEqual(['Uma porta trancou.'])
     expect(recado({ concealZones: [{ id: 'z', name: 'Emboscada', points: emVolta, revealed: false }] }), 'zona oculta').toEqual([])
     expect(recado({ regions: [despensa], walls: salao().walls.map((w) => (w.id === 'porta-cozinha' ? { ...w, regionId: 'despensa' } : w)) }), 'sala secreta').toEqual([])
+    // Solta e atravessada na borda, com o meio lá dentro: o recorte também não a entrega. No meio da borda, entrega.
+    const adega = (y0: number): Region => ({ ...despensa, points: [{ x: 60, y: y0 }, { x: 260, y: y0 }, { x: 260, y: 600 }, { x: 60, y: 600 }] })
+    expect(recado({ regions: [adega(380)] }), 'solta, com o meio na sala secreta').toEqual([])
+    expect(recado({ regions: [adega(400)] }), 'solta, em cima da borda').toEqual(['Uma porta trancou.'])
   })
 })
