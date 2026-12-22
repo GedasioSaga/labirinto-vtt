@@ -17,6 +17,7 @@ it('a clareira abre em volta da ficha que está debaixo, só onde ela enxerga: a
   expect(fichasSobAsCopas([debaixo], [{ ...COPA, copa: false }]), 'o mestre disse que esta não é copa').toEqual([])
   expect(ehCopa(carimbo('p', 'pedras', 0, 0)), 'pedra não é copa').toBe(false)
   expect(ehCopa(carimbo('p', 'pedras', 0, 0, { copa: true })), 'a escolha do mestre vence a espécie').toBe(true)
+  expect(ehCopa(carimbo('h', 'hera-em-cacho', 0, 0)), 'a hera sobe no muro: por cima da parede e do móvel (item 16)').toBe(true)
 
   // Uma parede meia casa a leste dela: a visão para ali.
   const visao = [[{ x: 0, y: 0 }, { x: 10.5 * CASA, y: 0 }, { x: 10.5 * CASA, y: 20 * CASA }, { x: 0, y: 20 * CASA }]]

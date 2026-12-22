@@ -149,14 +149,14 @@ function deitado(id: string, nome: string, montagem: Montagem, escada: EscadaDoC
 
 const trio = naParede(TRIOS)
 
-export const carimbo = deitado('cristal-deitado', 'Cristais grandes deitados', trio, AZUL)
-export const quinteto = deitado('cristal-deitado-quinteto', 'Cinco cristais grandes deitados', naParede(QUINTETOS), AZUL)
-export const lanca = deitado('cristal-deitado-lanca', 'Lança de cristal deitada', naParede(LANCAS), AZUL)
-export const cruzado = deitado('cristal-deitado-cruzado', 'Dois cristais cruzados', naParede(CRUZADOS), AZUL)
+export const carimbo = deitado('cristal-deitado', 'Cristais grandes na parede', trio, AZUL)
+export const quinteto = deitado('cristal-deitado-quinteto', 'Cinco cristais grandes na parede', naParede(QUINTETOS), AZUL)
+export const lanca = deitado('cristal-deitado-lanca', 'Lança de cristal na parede', naParede(LANCAS), AZUL)
+export const cruzado = deitado('cristal-deitado-cruzado', 'Dois cristais cruzados na parede', naParede(CRUZADOS), AZUL)
 export const comRocha = deitado('cristal-deitado-rocha', 'Cristais grandes num pé de rocha', naRocha, AZUL)
-export const lilas = deitado('cristal-deitado-lilas', 'Cristais lilás deitados', trio, LILAS)
-export const verde = deitado('cristal-deitado-verde', 'Cristais verdes deitados', trio, VERDE)
-export const vermelho = deitado('cristal-deitado-vermelho', 'Cristais vermelhos deitados', trio, VERMELHO)
-export const ambar = deitado('cristal-deitado-ambar', 'Cristais de âmbar deitados', trio, AMBAR, { acende: 0.8, tom: -0.04, pe: 0.4 })
+export const lilas = deitado('cristal-deitado-lilas', 'Cristais lilás na parede', trio, LILAS)
+export const verde = deitado('cristal-deitado-verde', 'Cristais verdes na parede', trio, VERDE)
+export const vermelho = deitado('cristal-deitado-vermelho', 'Cristais vermelhos na parede', trio, VERMELHO)
+export const ambar = deitado('cristal-deitado-ambar', 'Cristais de âmbar na parede', trio, AMBAR, { acende: 0.8, tom: -0.04, pe: 0.4 })
 
 export const paleta: readonly Rgb[] = [...AZUL, ...LILAS, ...VERDE, ...VERMELHO, ...AMBAR, ...ARDOSIA]

@@ -169,6 +169,10 @@ export const LUZ_DOS_OBJETOS: Readonly<Partial<Record<TipoMobilia, LuzDoObjeto>>
   // A arte nova (22/12/2026, item 16): o lampião de mesa (a versão apagada não ilumina) e a vela em cima da pilha de livros.
   lampiaoDeMesa: { alcanceEmCasas: 3, cor: 0xffe2a0, forca: 0.75, fumacaEBrasas: false },
   pilhaDeLivros: { alcanceEmCasas: 1.5, cor: 0xffe8c4, forca: 0.7, fumacaEBrasas: false, soNasVersoes: ['vela'] },
+  // As velas e a lareira de cima (22/12/2026), no tom das de sempre. As versões apagadas, tombada e em ruína não iluminam (`semLuz`).
+  velasEmPunhado: { alcanceEmCasas: 1.5, cor: 0xffe8c4, forca: 0.7, fumacaEBrasas: false },
+  casticalDeTresVelas: { alcanceEmCasas: 2, cor: 0xffe8c4, forca: 0.75, fumacaEBrasas: false },
+  lareiraDeCima: { alcanceEmCasas: 3.5, cor: 0xffd8a4, forca: 0.9, fumacaEBrasas: true },
 }
 
 /** A luz de um CARIMBO: a do objeto, sem fumaça nem brasas, e se ela treme como a do fogo. */
@@ -176,6 +180,12 @@ export type LuzDoCarimbo = Omit<LuzDoObjeto, 'fumacaEBrasas'> & {
   /** Treme como o fogo (o tremor de `pixi/mapaDeLuz.ts`); senão, fica parada. */
   treme: boolean
 }
+
+// A arte nova vista de cima (22/12/2026, item 16), toda parada: pedra, fungo e inseto não tremem como o fogo.
+const LUZ_DO_AMBAR: LuzDoCarimbo = { alcanceEmCasas: 2, cor: 0xf6e2b0, forca: 0.6, treme: false }
+const LUZ_DO_FUNGO: LuzDoCarimbo = { alcanceEmCasas: 1.3, cor: 0xd8f2ea, forca: 0.5, treme: false }
+/** Fraca de propósito: é uma luzinha no ar, não uma lâmpada. */
+const LUZ_DO_VAGA_LUME: LuzDoCarimbo = { alcanceEmCasas: 1.9, cor: 0xf0f4d0, forca: 0.3, treme: false }
 
 /**
  * OS CARIMBOS QUE ILUMINAM (lote C6 de 14/11/2026), por id do carimbo da
@@ -207,6 +217,23 @@ export const LUZ_DOS_CARIMBOS: Readonly<Record<string, LuzDoCarimbo>> = {
   'clarao-de-janela': { alcanceEmCasas: 1.5, cor: 0xffe6bc, forca: 0.35, treme: false },
   // A leva de 15/12/2026: a faísca elétrica, fria e trêmula.
   'faisca-eletrica': { alcanceEmCasas: 2, cor: 0xcfe3ff, forca: 0.5, treme: true },
+  // Os vistos de cima (22/12/2026): só o cristal de âmbar acende (os outros são pedra fria); a poeira dourada não é inseto.
+  'cristais-em-roseta-ambar': LUZ_DO_AMBAR,
+  'cristal-deitado-ambar': { ...LUZ_DO_AMBAR, alcanceEmCasas: 3 },
+  'fungo-aceso': LUZ_DO_FUNGO,
+  'fungo-aceso-um': LUZ_DO_FUNGO,
+  'fungo-aceso-cacho': LUZ_DO_FUNGO,
+  'fungo-aceso-planta': LUZ_DO_FUNGO,
+  'fungo-aceso-tapete': { ...LUZ_DO_FUNGO, alcanceEmCasas: 2 },
+  'fungo-aceso-ciano': { ...LUZ_DO_FUNGO, cor: 0xd2ecf6 },
+  'fungo-aceso-rosa': { ...LUZ_DO_FUNGO, cor: 0xf6dcea },
+  'vaga-lumes': LUZ_DO_VAGA_LUME,
+  'vaga-lumes-poucos': LUZ_DO_VAGA_LUME,
+  'vaga-lumes-nuvem': LUZ_DO_VAGA_LUME,
+  'vaga-lumes-em-voo': LUZ_DO_VAGA_LUME,
+  'vaga-lumes-ambar': { ...LUZ_DO_VAGA_LUME, cor: 0xf6e2b0 },
+  'vaga-lumes-ciano': { ...LUZ_DO_VAGA_LUME, cor: 0xd2ecf6 },
+  'vaga-lumes-violeta': { ...LUZ_DO_VAGA_LUME, cor: 0xe2d6f6 },
 }
 
 /** O carimbo do tipo ilumina? `Object.hasOwn`: o tipo vem do mapa, e `constructor` também tem a forma de um id. */

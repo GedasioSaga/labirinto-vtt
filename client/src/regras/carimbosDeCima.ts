@@ -18,10 +18,11 @@ export interface CarimboDeCima {
 
 /**
  * De baixo para cima: a mancha do chão, o miúdo caído (folha, pedrinha), o platô, o que está de pé (a moita, a pedra e
- * todo carimbo de antes, visto de lado) e a copa. Dentro do mesmo andar vale o norte-sul. Só quem é do mesmo andar
- * disputa espaço no spray: a folha cai debaixo da copa.
+ * todo carimbo de antes, visto de lado), a copa e o que está no ar (a sombra da nuvem, o facho de luz, o vaga-lume), que
+ * passa por cima até do móvel e da ficha, com a cobertura das copas ligada ou não. Dentro do mesmo andar vale o norte-sul.
+ * Só quem é do mesmo andar disputa espaço no spray: a folha cai debaixo da copa.
  */
-export const ANDAR_DO_CARIMBO = { mancha: -3, miudo: -2, plato: -1, dePe: 0, copa: 1 } as const
+export const ANDAR_DO_CARIMBO = { mancha: -3, miudo: -2, plato: -1, dePe: 0, copa: 1, ar: 2 } as const
 
 const POR_TIPO: ReadonlyMap<string, CarimboDeCima> = new Map(
   FAMILIAS_VISTAS_DE_CIMA.flatMap(({ andar, pecas }) =>
@@ -39,4 +40,8 @@ export function carimboDeCima(tipo: string): CarimboDeCima | undefined {
 
 export function andarDoCarimbo(tipo: string): number {
   return carimboDeCima(tipo)?.andar ?? ANDAR_DO_CARIMBO.dePe
+}
+
+export function estaNoAr(tipo: string): boolean {
+  return andarDoCarimbo(tipo) === ANDAR_DO_CARIMBO.ar
 }

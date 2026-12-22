@@ -1,0 +1,40 @@
+/** O formato da ficha de cada peça vista de cima e os três jeitos de ela andar no Traço. Quem usa importa de `../tabela.ts`. */
+import type { TracoDoCarimbo } from '../../../lib/carimbos'
+import type { SombraDoCarimbo } from '../../embutidos'
+
+export interface PecaVistaDeCima {
+  readonly nome: string
+  readonly casas: number
+  readonly altura: number
+  readonly sombra: SombraDoCarimbo
+  /** Como ela anda no Traço; ausente = o passo comum. */
+  readonly traco?: TracoDoCarimbo
+  /**
+   * Encosta em algo (a parede no alto, a água embaixo, o meio da árvore): nasce sempre no giro 0, e quem gira é o mestre.
+   * Ausente = o giro é sorteado no clique.
+   */
+  readonly ladoCerto?: true
+}
+
+export interface FamiliaVistaDeCima {
+  /** O nome curto, o do azulejo do painel. O nome inteiro é o de cada peça. */
+  readonly nome: string
+  readonly grupo: GrupoVistoDeCima
+  /**
+   * A vez dela no desenho e no clique, quando a altura não basta para dizer: `mancha` é do próprio chão, e a folha cai em
+   * cima; `plato` tem altura, mas os outros ficam em cima dele; `copa` cobre todos, e o que está no `ar` (a luz que entra, a
+   * sombra da nuvem) passa por cima até da copa. Ver `regras/carimbosDeCima.ts`.
+   */
+  readonly andar?: 'mancha' | 'plato' | 'copa' | 'ar'
+  readonly busca: string
+  readonly pecas: Readonly<Record<string, PecaVistaDeCima>>
+}
+
+export type GrupoVistoDeCima = 'copas' | 'moitas' | 'capim' | 'folhas' | 'trepadeiras' | 'pedras' | 'neve' | 'agua' | 'cristais' | 'chao' | 'achados' | 'luz'
+
+/** A peça que vira linha no Traço: uma emenda na outra e segue o rumo da mão. */
+export const FITA: TracoDoCarimbo = { espaco: 0.8, emenda: true, rumo: true, preferido: true }
+/** A mesma emenda, na peça que também se põe sozinha: escolhê-la não liga o Traço. */
+export const FITA_LARGA: TracoDoCarimbo = { espaco: 0.8, emenda: true, rumo: true, preferido: false }
+/** Uma atrás da outra, com vão entre elas e no rumo da mão: a folha que desce a corrente. */
+export const FILA: TracoDoCarimbo = { espaco: 1.2, rumo: true }

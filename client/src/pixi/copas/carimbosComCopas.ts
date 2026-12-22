@@ -1,4 +1,5 @@
 import { AlphaFilter, Container } from 'pixi.js'
+import { estaNoAr } from '../../regras/carimbosDeCima'
 import { ehCopa, fichasSobAsCopas } from '../../regras/copas'
 import type { Carimbo, RegionPoint } from '../../types/map'
 import type { CoberturasDoMapa } from '../../types/mapa/coberturas'
@@ -13,7 +14,7 @@ export interface EntradaComCopas extends EntradaDosCarimbos {
 export interface OpcoesDasCopas extends OpcoesDosCarimbos {
   /** Onde a ficha está desenhada agora: a clareira acompanha o deslize. Ausente = o ponto dado em `abrir`. */
   ondeEstaAFicha?: (tokenId: string) => RegionPoint | null
-  /** Avisado quando passa a haver copa (ou nenhuma): o jogador esconde junto o contêiner com a máscara do conhecido. */
+  /** Avisado quando passa a haver copa ou algo no ar (ou nada): o jogador esconde junto o contêiner com a máscara do conhecido. */
   aoMudarAsCopas?: (visivel: boolean) => void
 }
 
@@ -25,7 +26,7 @@ export interface FichaQueAbre {
 }
 
 export interface CarimbosComCopas extends Omit<CarimbosRenderer, 'atualizar'> {
-  /** As copas, acima dos móveis e das paredes. Escondido enquanto não há copa. */
+  /** As copas e o que está no ar, acima dos móveis e das paredes. Escondido enquanto não há nenhum. */
   readonly copas: Container
   atualizar: (entrada: EntradaComCopas | null) => void
   /** As fichas que podem abrir clareira. `visao` (jogador) limita o furo ao que ela enxerga. Lista vazia = copa inteira, na hora (a foto do mapa). */
@@ -41,13 +42,16 @@ const CHEIA = 0.999
  * OS CARIMBOS E AS COPAS (22/12/2026, item 20): o desenhista de sempre, mais a camada em que a copa da árvore cobre o que
  * está embaixo e abre em volta da ficha.
  *
- * São dois desenhistas. O do chão recebe todos (das copas ficam a sombra e um corpo fraco, `fantasmas`); o de cima, só
+ * São três desenhistas. O do chão recebe todos (das copas ficam a sombra e um corpo fraco, `fantasmas`); o de cima, só
  * as copas, sem sombra. Força e clareira valem para o conjunto das copas de uma vez: sem o filtro em volta, uma copa a
- * 60% por cima de outra ficaria mais forte no cruzamento, e o vão apagaria o mapa inteiro em vez da folhagem.
+ * 60% por cima de outra ficaria mais forte no cruzamento, e o vão apagaria o mapa inteiro em vez da folhagem. O terceiro
+ * é o do que está no ar (`estaNoAr`): mora na mesma faixa, mas fora do filtro, porque a nuvem não abre em volta de ninguém.
  */
 export function createCarimbosComCopas(opcoes: OpcoesDasCopas = {}): CarimbosComCopas {
   const { ondeEstaAFicha, aoMudarAsCopas, ...doChao } = opcoes
   let temCopa = false
+  let temNoAr = false
+  let haviaNoAr = false
   let temPrevia = false
   let forca = 1
   let cena: string | null = null
@@ -60,18 +64,23 @@ export function createCarimbosComCopas(opcoes: OpcoesDasCopas = {}): CarimbosCom
   let visao: readonly (readonly RegionPoint[])[] | undefined
 
   const base = createCarimbosRenderer(doChao)
+  const { ladoDaArte, texelsDoPedaco, assar, pintarPedaco, movimento } = opcoes
+  const deCima = { ladoDaArte, texelsDoPedaco, assar, pintarPedaco, movimento }
   const cima = createCarimbosRenderer({
-    ladoDaArte: opcoes.ladoDaArte,
-    texelsDoPedaco: opcoes.texelsDoPedaco,
-    assar: opcoes.assar,
-    pintarPedaco: opcoes.pintarPedaco,
-    movimento: opcoes.movimento,
+    ...deCima,
     aoMudarVisibilidade: (visivel) => {
       temCopa = visivel
       mostrarOuEsconder()
     },
   })
-  const clareiras = criarClareiras({ ondeEstaAFicha, movimento: opcoes.movimento })
+  const ar = createCarimbosRenderer({
+    ...deCima,
+    aoMudarVisibilidade: (visivel) => {
+      temNoAr = visivel
+      mostrarOuEsconder()
+    },
+  })
+  const clareiras = criarClareiras({ ondeEstaAFicha, movimento })
   const filtro = new AlphaFilter({ alpha: 1, resolution: 'inherit' })
   filtro.enabled = false
   const palco = new Container()
@@ -82,10 +91,10 @@ export function createCarimbosComCopas(opcoes: OpcoesDasCopas = {}): CarimbosCom
   copas.eventMode = 'none'
   copas.interactiveChildren = false
   copas.visible = false
-  copas.addChild(palco)
+  copas.addChild(palco, ar.camada)
 
   function mostrarOuEsconder(): void {
-    const agora = temCopa || temPrevia
+    const agora = temCopa || temNoAr || temPrevia
     if (copas.visible === agora) return
     copas.visible = agora
     aoMudarAsCopas?.(agora)
@@ -109,7 +118,13 @@ export function createCarimbosComCopas(opcoes: OpcoesDasCopas = {}): CarimbosCom
   return {
     ...base,
     copas,
-    atualizar(entrada) {
+    atualizar(toda) {
+      const noAr = (toda?.carimbos ?? []).filter((c) => estaNoAr(c.tipo))
+      if (toda !== null && noAr.length > 0) ar.atualizar({ ...toda, carimbos: noAr, sombras: false })
+      // Só ao esvaziar: o `null` leva junto a prévia do spray que estiver aberta.
+      else if (haviaNoAr) ar.atualizar(null)
+      haviaNoAr = noAr.length > 0
+      const entrada = toda === null || noAr.length === 0 ? toda : { ...toda, carimbos: toda.carimbos?.filter((c) => !estaNoAr(c.tipo)) }
       const copa = entrada?.copa
       ligada = copa?.ligada === true
       const antes = arvores
@@ -137,17 +152,21 @@ export function createCarimbosComCopas(opcoes: OpcoesDasCopas = {}): CarimbosCom
       visao = novaVisao
       reabrir()
     },
-    // A árvore do spray já nasce por cima das outras, como vai ficar.
+    // A árvore do spray já nasce por cima das outras, como vai ficar; a nuvem e o facho, por cima de tudo.
     mostrarPrevia(novos, apagando, importados) {
-      const copasNovas = ligada ? novos.filter(ehCopa) : []
-      base.mostrarPrevia(copasNovas.length === 0 ? novos : novos.filter((c) => !ehCopa(c)), apagando, importados)
+      const noAr = novos.filter((c) => estaNoAr(c.tipo))
+      const copasNovas = ligada ? novos.filter((c) => !estaNoAr(c.tipo) && ehCopa(c)) : []
+      const emCima = new Set([...noAr, ...copasNovas])
+      base.mostrarPrevia(emCima.size === 0 ? novos : novos.filter((c) => !emCima.has(c)), apagando, importados)
       cima.mostrarPrevia(copasNovas, apagando, importados)
-      temPrevia = copasNovas.length > 0
+      ar.mostrarPrevia(noAr, apagando, importados)
+      temPrevia = emCima.size > 0
       mostrarOuEsconder()
     },
     limparPrevia() {
       base.limparPrevia()
       cima.limparPrevia()
+      ar.limparPrevia()
       temPrevia = false
       mostrarOuEsconder()
     },
@@ -156,6 +175,7 @@ export function createCarimbosComCopas(opcoes: OpcoesDasCopas = {}): CarimbosCom
       clareiras.destruir()
       base.destruir()
       cima.destruir()
+      ar.destruir()
       filtro.destroy()
       copas.destroy({ children: true })
     },

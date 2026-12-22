@@ -5,11 +5,14 @@
  */
 import type { CarimboPintado } from './pintura'
 import * as anelDeFolhas from './anelDeFolhas'
+import * as anelDeOnda from './anelDeOnda'
 import * as arvoreNuaDeCima from './arvoreNuaDeCima'
+import * as bolhaNaAgua from './bolhaNaAgua'
 import * as capimDaMargem from './capimDaMargem'
 import * as capimEmEstrela from './capimEmEstrela'
 import * as capimSeco from './capimSeco'
 import * as caveiraSolta from './caveiraSolta'
+import * as cogumelosMiudos from './cogumelosMiudos'
 import * as copaAberta from './copaAberta'
 import * as copaAbertaNevada from './copaAbertaNevada'
 import * as copaAbertaOutono from './copaAbertaOutono'
@@ -19,19 +22,30 @@ import * as copaGrandeNevada from './copaGrandeNevada'
 import * as copaRedonda from './copaRedonda'
 import * as copaRedondaNevada from './copaRedondaNevada'
 import * as copaRedondaOutono from './copaRedondaOutono'
+import * as cristaisEmRoseta from './cristaisEmRoseta'
+import * as cristalDeitado from './cristalDeitado'
+import * as crostaDeGelo from './crostaDeGelo'
 import * as entulhoMiudo from './entulhoMiudo'
+import * as estalagmiteDeCima from './estalagmiteDeCima'
+import * as fachoDeLuz from './fachoDeLuz'
 import * as falhaDeTerra from './falhaDeTerra'
+import * as fiosDeMargem from './fiosDeMargem'
 import * as florzinhasSoltas from './florzinhasSoltas'
 import * as folhaAvulsa from './folhaAvulsa'
 import * as folhagemNaSombra from './folhagemNaSombra'
+import * as folhasBoiando from './folhasBoiando'
 import * as folhicoMiudo from './folhicoMiudo'
 import * as franjaDeGrama from './franjaDeGrama'
+import * as fungoAceso from './fungoAceso'
 import * as galhosNus from './galhosNus'
 import * as heraEmCacho from './heraEmCacho'
 import * as heraEmCordao from './heraEmCordao'
 import * as ilhaDeMato from './ilhaDeMato'
 import * as lajesSoltas from './lajesSoltas'
+import * as lascasDeCristal from './lascasDeCristal'
 import * as lascasDeMadeira from './lascasDeMadeira'
+import * as lascasDeRocha from './lascasDeRocha'
+import * as lentilhaDagua from './lentilhaDagua'
 import * as lequeDeCapim from './lequeDeCapim'
 import * as livroCaido from './livroCaido'
 import * as manchaDeUmidade from './manchaDeUmidade'
@@ -39,6 +53,7 @@ import * as moedasSoltas from './moedasSoltas'
 import * as moitaDensa from './moitaDensa'
 import * as moitaEmRoseta from './moitaEmRoseta'
 import * as moitaPontuda from './moitaPontuda'
+import * as nenufar from './nenufar'
 import * as nuvemDeFolhinhas from './nuvemDeFolhinhas'
 import * as ossoAvulso from './ossoAvulso'
 import * as palmeiraDeCima from './palmeiraDeCima'
@@ -47,17 +62,23 @@ import * as pedraDeMargem from './pedraDeMargem'
 import * as pedraGrande from './pedraGrande'
 import * as pedraMedia from './pedraMedia'
 import * as pedraMiuda from './pedraMiuda'
+import * as pedraNevada from './pedraNevada'
 import * as pedrasNoPeDaParede from './pedrasNoPeDaParede'
 import * as pedraSubmersa from './pedraSubmersa'
 import * as pedriscoRalo from './pedriscoRalo'
 import * as pinheiroDeCima from './pinheiroDeCima'
 import * as pinheiroDeCimaNevado from './pinheiroDeCimaNevado'
+import * as placaDeNeve from './placaDeNeve'
 import * as plantaDeFolhaLarga from './plantaDeFolhaLarga'
 import * as platoDeRocha from './platoDeRocha'
+import * as pocaRasa from './pocaRasa'
 import * as raizComprida from './raizComprida'
+import * as reflexoNaAgua from './reflexoNaAgua'
 import * as rochaRente from './rochaRente'
 import * as rochedoFacetado from './rochedoFacetado'
+import * as rochedoNevado from './rochedoNevado'
 import * as romboNoPiso from './romboNoPiso'
+import * as sombraDeNuvem from './sombraDeNuvem'
 import * as sujeiraDeCanto from './sujeiraDeCanto'
 import * as tabuasSoltas from './tabuasSoltas'
 import * as tapeteDeMusgo from './tapeteDeMusgo'
@@ -66,6 +87,7 @@ import * as tijolosCaidos from './tijolosCaidos'
 import * as touceiraDeCapim from './touceiraDeCapim'
 import * as trevinho from './trevinho'
 import * as tufoDeCapim from './tufoDeCapim'
+import * as vagaLumes from './vagaLumes'
 
 const ARQUIVOS: ReadonlyArray<Readonly<Record<string, unknown>>> = [
   copaRedonda,
@@ -115,6 +137,25 @@ const ARQUIVOS: ReadonlyArray<Readonly<Record<string, unknown>>> = [
   pedrasNoPeDaParede,
   pedraDeMargem,
   pedraSubmersa,
+  lascasDeRocha,
+  estalagmiteDeCima,
+  pedraNevada,
+  rochedoNevado,
+  placaDeNeve,
+  crostaDeGelo,
+  anelDeOnda,
+  fiosDeMargem,
+  reflexoNaAgua,
+  bolhaNaAgua,
+  pocaRasa,
+  nenufar,
+  folhasBoiando,
+  lentilhaDagua,
+  cristaisEmRoseta,
+  cristalDeitado,
+  lascasDeCristal,
+  cogumelosMiudos,
+  fungoAceso,
   entulhoMiudo,
   tijolosCaidos,
   lajesSoltas,
@@ -130,6 +171,9 @@ const ARQUIVOS: ReadonlyArray<Readonly<Record<string, unknown>>> = [
   falhaDeTerra,
   sujeiraDeCanto,
   teiaDeCanto,
+  vagaLumes,
+  fachoDeLuz,
+  sombraDeNuvem,
 ]
 
 function ehPintado(valor: unknown): valor is CarimboPintado {
