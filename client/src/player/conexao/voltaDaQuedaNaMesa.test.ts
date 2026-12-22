@@ -110,7 +110,7 @@ describe('a volta da queda: a tela fica como a mesa está agora', () => {
 
 describe('a volta da queda: o pedido que morreu com a conexão', () => {
   it('nada fica "aguardando": ela pode pedir de novo a ação, o item, a mão e o mapa', () => {
-    const m = mesaComQueda(salao({ props: [objetoDeItem('chao-pocao', { x: 230, y: 200 }, 40, { nome: 'Poção', livre: false })] }), { Ana: 't-ana', Bia: 't-bia' })
+    const m = mesaComQueda(salao({ props: [objetoDeItem('chao-pocao', { x: 230, y: 200 }, 40, { nome: 'Poção' })] }), { Ana: 't-ana', Bia: 't-bia' })
     const ana = m.pagina('Ana')
     expect(ana.conexao.requestTokenAction('t-npc', 'acao', 'empurrar')).toBe(true)
     expect(ana.conexao.takePin('chao-pocao')).toBe(true)
