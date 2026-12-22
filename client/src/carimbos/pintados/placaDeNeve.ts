@@ -1,9 +1,9 @@
 /**
  * PLACA DE NEVE (22/12/2026): o retalho raso de neve, visto de cima, que põe inverno em qualquer coisa sem redesenhar nada.
  *
- * Onde se usa: no piso, no degrau, no pé da parede, na rocha, na telha, na laje. Por cima de móvel ou de muro, com "por
- * cima de tudo" ligado no carimbo (o campo `copa`). O monte de neve que já existia é um volume visto de frente: este não tem
- * altura, só os 0,05 casa de grossura que a beira mostra.
+ * Onde se usa: no piso, no degrau, no pé da parede, na rocha, na telha, na laje. Por cima de móvel ou de muro, com "É copa"
+ * ligado no carimbo (o campo `copa`) e as copas ligadas na cena. O monte de neve que já existia é um volume visto de frente:
+ * este não tem altura, só os 0,05 casa de grossura que a beira mostra.
  *
  * Como lê a 25% de zoom: mancha branca de beira recortada, com um lado azul (o de baixo, à direita). No piso claro é esse
  * lado azul, e a sombra curta junto dele, que a separam da pedra.
@@ -125,24 +125,30 @@ export const redonda = retalho('placa-de-neve-redonda', 'Placa de neve redonda',
   ],
 })
 
-/** A que corre no topo do muro, no degrau e no pé da cerca. */
-export const comprida = retalho('placa-de-neve-comprida', 'Placa de neve comprida', {
-  casas: 2,
-  salto: 21600,
-  beira: { grandes: { menor: 4, maior: 8.5, tentativas: 22, baias: 0.4 }, miudos: { menor: 1.4, maior: 3.2, tentativas: 26, baias: 0.4 }, migalhas: 1 },
-  neve: { camada: { recuo: 4.5, varia: 9, altura: 1.3 } },
-  // As pontas têm quase a largura do meio: afinadas, uma placa emendada na outra fazia um pescoço a cada emenda.
-  retalhos: [
-    { massa: [[-43, 1, 9], [-31, -1, 10], [-16, 1, 11], [0, -1, 10], [17, 1, 12], [33, 0, 10], [43, -1, 9]] },
-    { massa: [[-43, -1, 8], [-29, 1, 11], [-13, 2, 9], [5, 0, 12], [22, -2, 10], [42, 0, 10]] },
-    { massa: [[-44, 1, 8], [-34, 1, 9], [-20, -1, 12], [-3, 1, 10], [13, 0, 9], [30, -1, 11], [43, 0, 9]] },
-    { massa: [[-42, 0, 10], [-26, -2, 10], [-9, 1, 12], [9, 2, 9], [25, 0, 11], [43, -1, 8]] },
-    { massa: [[-43, -1, 9], [-32, 1, 10], [-15, 0, 9], [1, -2, 12], [18, 1, 10], [32, 2, 10], [44, 0, 8]] },
-    { massa: [[-42, 1, 10], [-23, 0, 12], [-6, -1, 9], [11, 1, 11], [28, 0, 9], [43, 0, 9]] },
-    { massa: [[-44, 0, 8], [-33, -2, 10], [-17, 1, 10], [-1, 2, 11], [16, -1, 12], [32, 0, 9], [43, 1, 9]] },
-    { massa: [[-43, 1, 9], [-28, 0, 11], [-10, -1, 10], [7, 0, 9], [23, 2, 12], [42, 0, 9]] },
-  ],
-})
+/**
+ * A que corre no topo do muro, no degrau e no pé da cerca. No Traço uma emenda na outra; como também se põe sozinha,
+ * escolhê-la não liga o Traço.
+ */
+export const comprida: CarimboPintado = {
+  ...retalho('placa-de-neve-comprida', 'Placa de neve comprida', {
+    casas: 2,
+    salto: 21600,
+    beira: { grandes: { menor: 4, maior: 8.5, tentativas: 22, baias: 0.4 }, miudos: { menor: 1.4, maior: 3.2, tentativas: 26, baias: 0.4 }, migalhas: 1 },
+    neve: { camada: { recuo: 4.5, varia: 9, altura: 1.3 } },
+    // As pontas têm quase a largura do meio: afinadas, uma placa emendada na outra fazia um pescoço a cada emenda.
+    retalhos: [
+      { massa: [[-43, 1, 9], [-31, -1, 10], [-16, 1, 11], [0, -1, 10], [17, 1, 12], [33, 0, 10], [43, -1, 9]] },
+      { massa: [[-43, -1, 8], [-29, 1, 11], [-13, 2, 9], [5, 0, 12], [22, -2, 10], [42, 0, 10]] },
+      { massa: [[-44, 1, 8], [-34, 1, 9], [-20, -1, 12], [-3, 1, 10], [13, 0, 9], [30, -1, 11], [43, 0, 9]] },
+      { massa: [[-42, 0, 10], [-26, -2, 10], [-9, 1, 12], [9, 2, 9], [25, 0, 11], [43, -1, 8]] },
+      { massa: [[-43, -1, 9], [-32, 1, 10], [-15, 0, 9], [1, -2, 12], [18, 1, 10], [32, 2, 10], [44, 0, 8]] },
+      { massa: [[-42, 1, 10], [-23, 0, 12], [-6, -1, 9], [11, 1, 11], [28, 0, 9], [43, 0, 9]] },
+      { massa: [[-44, 0, 8], [-33, -2, 10], [-17, 1, 10], [-1, 2, 11], [16, -1, 12], [32, 0, 9], [43, 1, 9]] },
+      { massa: [[-43, 1, 9], [-28, 0, 11], [-10, -1, 10], [7, 0, 9], [23, 2, 12], [42, 0, 9]] },
+    ],
+  }),
+  traco: { espaco: 0.8, emenda: true, rumo: true, preferido: false },
+}
 
 /** O degelo: dois rombos grandes e a beira toda comida. */
 export const furada = retalho('placa-de-neve-furada', 'Placa de neve com furos', {
