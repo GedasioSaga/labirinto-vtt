@@ -260,3 +260,26 @@ describe('sala SECRETA do outro lado — a parede dela guarda o segredo', () => 
     expect(passa(corte.map, DENTRO_DO_ARMAZEM, DENTRO_DA_OFICINA)).toBe(true)
   })
 })
+
+describe('prédio de dois pisos com a mesma planta — o gesto é só do piso da parede', () => {
+  /** Os dois prédios no térreo e, por cima, a mesma planta no 1º piso (ids com `-p1`). */
+  function doisPisos(): MapData {
+    const terreo = doisPredios()
+    return {
+      ...terreo,
+      regions: [...terreo.regions, ...terreo.regions.map((r) => ({ ...r, id: `${r.id}-p1`, piso: 1 }))],
+      walls: [...terreo.walls, ...terreo.walls.map((w) => ({ ...w, id: `${w.id}-p1`, regionId: `${w.regionId}-p1`, piso: 1 }))],
+    }
+  }
+  const doPiso = (map: MapData, piso: number): Wall[] => map.walls.filter((w) => (w.piso ?? 0) === piso)
+
+  it('abrir vão e desabar no térreo deixam as paredes do 1º piso como estavam, e a trava de lá não recusa o gesto daqui', () => {
+    const antes = doisPisos()
+    for (const corte of [abrirVaoDosDoisLados(antes, 'a1', { x: 512, y: 160 }, GRADE), desabarParede(antes, 'a1')]) {
+      expect(doPiso(corte.map, 1)).toEqual(doPiso(antes, 1))
+      expect(passa({ ...corte.map, walls: doPiso(corte.map, 0) }, DENTRO_DO_ARMAZEM, DENTRO_DA_OFICINA)).toBe(true)
+    }
+    const comTravaEmCima = { ...antes, walls: antes.walls.map((w) => (w.id === 'a1-p1' ? { ...w, locked: true } : w)) }
+    expect(desabarParede(comTravaEmCima, 'a1').travadaNoCaminho).toBe(false)
+  })
+})

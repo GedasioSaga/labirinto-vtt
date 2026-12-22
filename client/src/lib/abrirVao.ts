@@ -90,12 +90,12 @@ function cortar(parede: Wall, eixo: Eixo, de: number, ate: number): Wall[] | nul
 }
 
 /** A parede clicada e todas as que estão na mesma linha dela (o outro lado).
- *  Com `piso`, só as desse piso: a parede do andar de cima, na mesma planta,
- *  nunca é o outro lado desta. Sem ele, de todos os pisos. */
-function mesmaLinha(map: MapData, eixo: Eixo, piso: number | undefined): Wall[] {
+ *  Só as do `piso`: a parede do andar de cima, na mesma planta, nunca é o
+ *  outro lado desta. */
+function mesmaLinha(map: MapData, eixo: Eixo, piso: number): Wall[] {
   return map.walls.filter(
     (w) =>
-      (piso === undefined || pisoDe(w) === piso) &&
+      pisoDe(w) === piso &&
       foraDaLinha(eixo, { x: w.x1, y: w.y1 }) <= MESMA_LINHA_TOLERANCIA &&
       foraDaLinha(eixo, { x: w.x2, y: w.y2 }) <= MESMA_LINHA_TOLERANCIA,
   )
@@ -143,9 +143,10 @@ const NADA_MUDOU: Omit<CorteNaParede, 'map'> = { salaSecretaPoupada: false, trav
  * por baixo continua barrando no jogo.
  *
  * `piso`: só as paredes desse piso entram — no corte, na trava e na sala
- * secreta. Sem ele, a linha vale em todos os pisos.
+ * secreta. OBRIGATÓRIO de propósito: sem ele, abrir o vão no térreo derrubava a
+ * parede do andar de cima com a mesma planta.
  */
-function cortarNaLinha(map: MapData, eixo: Eixo, de: number, ate: number, piso?: number): CorteNaParede {
+function cortarNaLinha(map: MapData, eixo: Eixo, de: number, ate: number, piso: number): CorteNaParede {
   const escondidas = salasEscondidasIds(map)
   const ehEscondida = (w: Wall): boolean => w.regionId !== undefined && escondidas.has(w.regionId)
   const cortes = mesmaLinha(map, eixo, piso).flatMap((parede) => {
@@ -178,7 +179,7 @@ export function abrirVaoDosDoisLados(map: MapData, wallId: string, ponto: { x: n
   // O vão não passa da ponta da parede clicada (mesma regra de `splitWallAround`,
   // mapFactory.ts). Sem isso, clique perto da quina cortaria a parede colinear
   // do prédio vizinho — que é a face externa dele, não o outro lado desta.
-  return cortarNaLinha(map, eixo, Math.max(0, centro - metade), Math.min(eixo.comprimento, centro + metade))
+  return cortarNaLinha(map, eixo, Math.max(0, centro - metade), Math.min(eixo.comprimento, centro + metade), pisoDe(parede))
 }
 
 /**
@@ -218,5 +219,5 @@ export function desabarParede(map: MapData, wallId: string): CorteNaParede {
   if (!parede) return { map, ...NADA_MUDOU }
   const eixo = eixoDa(parede)
   if (eixo === null) return { map, ...NADA_MUDOU }
-  return cortarNaLinha(map, eixo, 0, eixo.comprimento)
+  return cortarNaLinha(map, eixo, 0, eixo.comprimento, pisoDe(parede))
 }
