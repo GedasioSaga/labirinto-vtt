@@ -12,9 +12,16 @@ import type { CalendarioDaCampanha, HoraDoSol } from './tipos'
 /** A hora solar de cada período: os mesmos números que a sombra usa quando não há hora (`regras/sombra/sol.ts`). */
 const HORA_DO_PERIODO: Readonly<Record<Periodo, number>> = { dia: 9, tarde: 17, noite: 0 }
 
-/** O minuto do relógio que põe a cena neste período. A volta de `periodoDaHora`. */
+/** O relógio da mesa anda de 10 em 10 minutos: "9h00", e não "8h53". */
+const PASSO_DO_RELOGIO_MIN = 10
+
+/**
+ * O minuto do relógio que põe a cena neste período. A volta de `periodoDaHora`. A tarde fica no minuto exato, porque a luz dela
+ * só está inteira ali; o dia e a noite têm folga, e o relógio sobe à dezena seguinte.
+ */
 export function minutoDoPeriodo(periodo: Periodo, sol: Pick<HoraDoSol, 'nascer' | 'por'>): number {
-  return minutoDaHoraSolar(HORA_DO_PERIODO[periodo], sol)
+  const minuto = minutoDaHoraSolar(HORA_DO_PERIODO[periodo], sol)
+  return periodo === 'tarde' ? minuto : Math.ceil(minuto / PASSO_DO_RELOGIO_MIN) * PASSO_DO_RELOGIO_MIN
 }
 
 function solDaAgenda({ agora }: AgendaDaCampanha, calendario: CalendarioDaCampanha): HoraDoSol {
@@ -24,15 +31,24 @@ function solDaAgenda({ agora }: AgendaDaCampanha, calendario: CalendarioDaCampan
 /** A conta de uma agenda, guardada pela referência: o editor pergunta a cada quadro, e a agenda só muda quando a mesa mexe nela. */
 const guardadas = new WeakMap<AgendaDaCampanha, HoraDoSol>()
 
-/** A hora da agenda como o céu a lê. `null` = sem calendário, ou ele não manda na luz. */
-export function horaDoSolDaAventura(adventure: Adventure | null): HoraDoSol | null {
-  const agenda = adventure?.agenda
+function horaDoSolDaAgenda(agenda: AgendaDaCampanha | undefined): HoraDoSol | null {
   if (agenda?.calendario?.mudaALuz !== true) return null
   const guardada = guardadas.get(agenda)
   if (guardada !== undefined) return guardada
   const sol = solDaAgenda(agenda, agenda.calendario)
   guardadas.set(agenda, sol)
   return sol
+}
+
+/** A hora da agenda como o céu a lê. `null` = sem calendário, ou ele não manda na luz. */
+export function horaDoSolDaAventura(adventure: Adventure | null): HoraDoSol | null {
+  return horaDoSolDaAgenda(adventure?.agenda)
+}
+
+/** O período que a hora desta agenda pede; `null` = a hora não manda na luz, e o período é o que o mestre escolheu. */
+export function periodoDaAgenda(agenda: AgendaDaCampanha): Periodo | null {
+  const sol = horaDoSolDaAgenda(agenda)
+  return sol === null ? null : periodoDaHora(sol)
 }
 
 /** Uma cena externa que segue a sessão: onde o céu do calendário aparece. */

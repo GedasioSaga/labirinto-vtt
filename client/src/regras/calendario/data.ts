@@ -54,10 +54,15 @@ export function dataDoDia(calendario: CalendarioDaCampanha, dia: number): DataDo
   }
 }
 
-/** O caminho de volta de `dataDoDia`; `null` = antes do começo da campanha, ou além do último dia que a agenda aceita. */
-export function diaDaData(calendario: CalendarioDaCampanha, data: Pick<DataDoCalendario, 'ano' | 'mes' | 'dia'>): number | null {
+/** O caminho de volta de `dataDoDia`, sem limite: antes do começo da campanha dá zero ou menos. A grade do mês mostra esses dias também. */
+export function diaCorrido(calendario: CalendarioDaCampanha, data: Pick<DataDoCalendario, 'ano' | 'mes' | 'dia'>): number {
   const { inicio } = calendario
-  const dia = (data.ano - inicio.ano) * diasDoAno(calendario) + diaNoAno(calendario, data.mes, data.dia) - diaNoAno(calendario, inicio.mes, inicio.dia) + 1
+  return (data.ano - inicio.ano) * diasDoAno(calendario) + diaNoAno(calendario, data.mes, data.dia) - diaNoAno(calendario, inicio.mes, inicio.dia) + 1
+}
+
+/** O dia da agenda desta data; `null` = antes do começo da campanha, ou além do último dia que a agenda aceita. */
+export function diaDaData(calendario: CalendarioDaCampanha, data: Pick<DataDoCalendario, 'ano' | 'mes' | 'dia'>): number | null {
+  const dia = diaCorrido(calendario, data)
   return dia >= 1 && dia <= DIA_MAXIMO ? dia : null
 }
 
@@ -97,7 +102,12 @@ export function textoCurtoDaData(calendario: CalendarioDaCampanha, dia: number):
 export function textoDaData(calendario: CalendarioDaCampanha, dia: number): string {
   const data = dataDoDia(calendario, dia)
   const semana = data.semana === null ? '' : `${calendario.semana[data.semana]}, `
-  return `${semana}${data.dia} de ${calendario.meses[data.mes].nome} de ${data.ano}${calendario.sufixoDoAno ?? ''}`
+  return `${semana}${data.dia} de ${textoDoMes(calendario, data)}`
+}
+
+/** "Brasamora de 812 da Queda". */
+export function textoDoMes(calendario: CalendarioDaCampanha, { ano, mes }: Pick<DataDoCalendario, 'ano' | 'mes'>): string {
+  return `${calendario.meses[mes].nome} de ${ano}${calendario.sufixoDoAno ?? ''}`
 }
 
 /** "18h30". */

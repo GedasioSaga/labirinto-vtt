@@ -1,0 +1,573 @@
+/* O CALENDÁRIO na Agenda do mestre (22/12/2026, item 44): a data, o céu do dia, o mês e o editor. */
+
+/* Os nomes são do mestre: palavra comprida quebra em vez de empurrar o painel para o lado. */
+.lb-agenda,
+.lb-cal__resultado {
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------------ a data e a hora */
+.lb-data {
+  display: grid;
+  gap: var(--lb-space-2);
+}
+
+.lb-data__texto {
+  margin: 0;
+  color: var(--lb-color-parchment);
+  font: 400 19px/1.25 var(--lb-font-display);
+  text-wrap: balance;
+}
+
+.lb-data__estacao {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--lb-color-parchment-dim);
+  font-size: var(--lb-font-size-sm);
+}
+
+.lb-data__cor {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+/* A faixa das 24 horas: o céu da estação, com o sol ou a lua no lugar do pino. */
+.lb-ceu {
+  display: grid;
+  gap: 5px;
+}
+
+.lb-ceu__topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.lb-ceu__hora {
+  color: var(--lb-color-parchment);
+  font: 600 17px/1 var(--lb-font-utility);
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-ceu__faixa {
+  appearance: none;
+  width: 100%;
+  height: 26px;
+  margin: 0;
+  border: 1px solid var(--lb-gr-filete-forte);
+  border-radius: 13px;
+  background-color: #1b2242;
+  cursor: grab;
+}
+
+.lb-ceu__faixa:active {
+  cursor: grabbing;
+}
+
+.lb-ceu__faixa:focus-visible {
+  outline: none;
+  box-shadow: var(--lb-shadow-focus);
+}
+
+.lb-ceu__faixa::-webkit-slider-runnable-track {
+  height: 24px;
+}
+
+.lb-ceu__faixa::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%, #fff6d8, #f9d27a 48%, #e8a640);
+  box-shadow:
+    0 0 0 3px rgb(255 236 180 / 45%),
+    0 1px 4px rgb(0 0 0 / 45%);
+}
+
+.lb-ceu__faixa::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%, #fff6d8, #f9d27a 48%, #e8a640);
+  box-shadow:
+    0 0 0 3px rgb(255 236 180 / 45%),
+    0 1px 4px rgb(0 0 0 / 45%);
+}
+
+.lb-ceu__faixa[data-astro='lua']::-webkit-slider-thumb {
+  background: radial-gradient(circle at 36% 34%, #fbfaf2, #d9d8dd 58%, #aeb0c0);
+  box-shadow:
+    0 0 0 3px rgb(214 220 255 / 26%),
+    0 1px 4px rgb(0 0 0 / 55%);
+}
+
+.lb-ceu__faixa[data-astro='lua']::-moz-range-thumb {
+  background: radial-gradient(circle at 36% 34%, #fbfaf2, #d9d8dd 58%, #aeb0c0);
+  box-shadow:
+    0 0 0 3px rgb(214 220 255 / 26%),
+    0 1px 4px rgb(0 0 0 / 55%);
+}
+
+/* O nascer e o pôr da estação, embaixo do lugar deles na faixa. */
+.lb-ceu__pontas {
+  position: relative;
+  height: 14px;
+  color: var(--lb-color-parchment-faint);
+  font: 500 var(--lb-font-size-xs)/14px var(--lb-font-utility);
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-ceu__pontas span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.lb-data__saltos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.lb-data__saltos .lb-btn {
+  padding-inline: 4px;
+  font-size: var(--lb-font-size-sm);
+  white-space: nowrap;
+}
+
+.lb-data__luas {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  color: var(--lb-color-parchment-dim);
+  font-size: var(--lb-font-size-sm);
+  list-style: none;
+}
+
+.lb-data__luas li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lb-data__luas b {
+  color: var(--lb-color-parchment);
+  font-weight: 600;
+}
+
+.lb-data__cheia {
+  color: var(--lb-color-parchment-faint);
+}
+
+.lb-data__lua {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+/* ------------------------------------------------------------------ o mês */
+.lb-mes {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--lb-color-line);
+  border-radius: var(--lb-radius-md);
+  background: var(--lb-color-stone-sunken);
+}
+
+.lb-mes__topo {
+  display: grid;
+  grid-template-columns: 28px 1fr 28px;
+  align-items: center;
+  gap: 4px;
+}
+
+.lb-mes__nome {
+  color: var(--lb-color-parchment);
+  font-size: var(--lb-font-size-sm);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.lb-mes .lb-mes__seta {
+  display: grid;
+  width: 28px;
+  min-width: 0;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  place-items: center;
+}
+
+.lb-mes .lb-mes__seta svg {
+  width: 16px;
+  height: 16px;
+  transform: rotate(90deg);
+}
+
+.lb-mes .lb-mes__seta--depois svg {
+  transform: rotate(-90deg);
+}
+
+.lb-mes__grade {
+  display: grid;
+  gap: 2px;
+}
+
+.lb-mes__semana {
+  overflow: hidden;
+  padding-bottom: 2px;
+  color: var(--lb-color-parchment-faint);
+  font-size: var(--lb-font-size-xs);
+  text-align: center;
+}
+
+.lb-mes__dia {
+  display: grid;
+  grid-template-rows: 1fr 10px;
+  justify-items: center;
+  min-width: 0;
+  height: 34px;
+  padding: 3px 0 2px;
+  border: 0;
+  /* A cor da estação passa por baixo do mês: dá para ver o dia em que ela vira. */
+  border-bottom: 2px solid transparent;
+  border-radius: 5px 5px 2px 2px;
+  background: transparent;
+  color: var(--lb-color-parchment-dim);
+  font: 500 var(--lb-font-size-sm)/1.2 var(--lb-font-utility);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color var(--lb-motion-fast) ease;
+}
+
+.lb-mes__dia:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.lb-mes__dia:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.lb-mes__dia:focus-visible {
+  outline: 2px solid var(--lb-color-brass);
+  outline-offset: 1px;
+}
+
+.lb-mes__dia[aria-pressed='true'] {
+  background: var(--lb-color-brass-soft);
+  color: var(--lb-color-brass-bright);
+}
+
+.lb-mes__dia[aria-current='date'] > span:first-child {
+  min-width: 20px;
+  border-radius: 9px;
+  background: var(--lb-color-brass);
+  color: var(--lb-color-brass-contrast);
+  font-weight: 700;
+  text-align: center;
+}
+
+.lb-mes__marcas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  height: 10px;
+}
+
+.lb-mes__evento {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--lb-color-brass-bright);
+}
+
+.lb-mes__lua {
+  width: 10px;
+  height: 10px;
+}
+
+/* Semana comprida (até 14 dias): a casa estreita, com o número menor e as marcas uma por cima da outra. */
+.lb-mes__grade[data-apertado] {
+  gap: 1px;
+}
+
+.lb-mes__grade[data-apertado] .lb-mes__dia {
+  font-size: var(--lb-font-size-xs);
+}
+
+.lb-mes__grade[data-apertado] .lb-mes__dia[aria-current='date'] > span:first-child {
+  min-width: 100%;
+  border-radius: 4px;
+}
+
+.lb-mes__grade[data-apertado] .lb-mes__marcas > * + * {
+  margin-left: -5px;
+}
+
+.lb-mes__grade[data-apertado] .lb-mes__semana {
+  font-size: 9px;
+}
+
+/* ------------------------------------------------------------------ o resto da agenda */
+.lb-agenda__criar,
+.lb-cal__modelo {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px dashed var(--lb-gr-filete-latao);
+  border-radius: var(--lb-radius-md);
+  background: transparent;
+  color: var(--lb-color-parchment-dim);
+  font: inherit;
+  font-size: var(--lb-font-size-sm);
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--lb-motion-fast) ease,
+    transform var(--lb-motion-fast) var(--lb-gr-ease-out);
+}
+
+.lb-agenda__criar b,
+.lb-cal__modelo b {
+  color: var(--lb-color-brass-bright);
+  font-size: var(--lb-font-size-md);
+  font-weight: 600;
+}
+
+.lb-agenda__criar:active,
+.lb-cal__modelo:active {
+  transform: scale(0.985);
+}
+
+.lb-agenda__criar:focus-visible,
+.lb-cal__modelo:focus-visible {
+  outline: 2px solid var(--lb-color-brass);
+  outline-offset: 2px;
+}
+
+/* O nome do mês é do mestre e pode ser comprido: um botão embaixo do outro, com o texto em duas linhas se precisar. */
+.lb-agenda__ida {
+  display: grid;
+  gap: 4px;
+}
+
+.lb-agenda__ida .lb-btn {
+  padding-block: 6px;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+/* O reloginho do campo de hora é do navegador: sem isto ele sai preto no escuro. */
+.lb-agenda input[type='time'],
+.lb-cal input[type='time'] {
+  color-scheme: dark;
+}
+
+.lb-agenda__gente {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--lb-gr-filete-latao);
+  border-radius: var(--lb-radius-md);
+  background: var(--lb-color-brass-soft);
+  color: var(--lb-color-parchment);
+  font-size: var(--lb-font-size-sm);
+}
+
+.lb-agenda__dia-do-evento {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--lb-color-parchment);
+  overflow-wrap: anywhere;
+}
+
+.lb-cal-opcoes {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--lb-color-line);
+}
+
+.lb-cal-opcoes__claro {
+  display: grid;
+  grid-template-columns: auto 1fr 4ch;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--lb-font-size-sm);
+}
+
+.lb-cal-opcoes__claro input {
+  min-width: 0;
+  accent-color: var(--lb-color-brass);
+}
+
+.lb-cal-opcoes__claro output {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ------------------------------------------------------------------ o editor */
+.lb-cal .gr-dlg__corpo {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.lb-cal .gr-dlg-duas {
+  align-content: start;
+  /* Altura parada: trocar de seção não faz a janela pular. */
+  height: min(470px, calc(100vh - 290px));
+  flex: none;
+  padding: 16px 18px 20px;
+  overflow: auto;
+}
+
+.lb-cal__secao {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.lb-cal__secao > :not(.gr-bt) {
+  width: 100%;
+}
+
+.lb-cal__duas,
+.lb-cal__quatro {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.lb-cal__quatro {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.lb-cal__lista {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lb-cal__lista--duas {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.lb-cal__linha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lb-cal__linha > .gr-entrada {
+  flex: 1;
+  min-width: 0;
+}
+
+/* "Dias" ao lado do número, e não em cima: a linha do mês fica numa altura só. */
+.lb-cal__linha > .gr-campo {
+  flex-direction: row;
+  align-items: center;
+  width: 158px;
+}
+
+.lb-cal__linha > .gr-campo .gr-num {
+  flex: 1;
+}
+
+.lb-cal__cartao {
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--lb-gr-filete);
+  border-radius: var(--lb-radius-md);
+  background: var(--lb-gr-cartao);
+}
+
+.lb-cal__lua {
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
+
+.lb-cal__cor {
+  flex: none;
+  width: 34px;
+  height: 32px;
+  padding: 3px;
+  border: 1px solid var(--lb-gr-filete-forte);
+  border-radius: var(--lb-radius-sm);
+  background: var(--lb-gr-campo);
+  cursor: pointer;
+}
+
+.lb-cal__cor:focus-visible {
+  outline: none;
+  box-shadow: var(--lb-shadow-focus);
+}
+
+.lb-cal__pe {
+  display: grid;
+  gap: 10px;
+  padding: 12px 18px 16px;
+  border-top: 1px solid var(--lb-gr-filete);
+}
+
+.lb-cal__resultado {
+  margin: 0;
+  color: var(--lb-color-parchment);
+  font: 400 16px/1.3 var(--lb-font-display);
+}
+
+.lb-cal__vao {
+  flex: 1;
+}
+
+@media (max-width: 620px) {
+  .lb-cal__quatro {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lb-cal__lista--duas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lb-mes__dia:hover:not(:disabled, [aria-pressed='true']) {
+    background: var(--lb-gr-hover);
+    color: var(--lb-color-parchment);
+  }
+
+  .lb-agenda__criar:hover,
+  .lb-cal__modelo:hover {
+    background: var(--lb-color-brass-soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-mes__dia:active:not(:disabled),
+  .lb-agenda__criar:active,
+  .lb-cal__modelo:active {
+    transform: none;
+  }
+}
