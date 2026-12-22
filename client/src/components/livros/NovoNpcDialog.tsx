@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { chaveDoNome } from '../../lib/contasDosJogadores'
-import { ATALHOS_DA_FORCA, comOQueEraDele, fichaPeloComeco, modelosDeNpc, trocarForca } from '../../lib/livros/combate'
+import { ATALHOS_DA_FORCA, comOQueEraDele, fichaPeloComeco, modelosDeNpc, oQueOModeloTroca, trocarForca } from '../../lib/livros/combate'
 import { FORCA_PADRAO, forcaDe, RECURSO_QUE_A_FORCA_MULTIPLICA, type Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { PERSONAGEM_NOME_MAX } from '../../servicos/sessao'
@@ -35,6 +35,8 @@ const BRANCO = 'branco'
 const PREFIXO_DO_MODELO = 'modelo:'
 
 const FOCAVEIS = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+const emLista = (itens: readonly string[]): string => (itens.length < 2 ? itens.join('') : `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}`)
 
 /** O que cada começo faz, dito embaixo do seletor. */
 function dicaDoComeco(comeco: string, modelo: Personagem | undefined): string {
@@ -72,6 +74,7 @@ export function NovoNpcDialog({ modo, sistema, personagens, onClose, onFeito }: 
 
   const modeloEscolhido = comeco.startsWith(PREFIXO_DO_MODELO) ? modelos.find((modelo) => `${PREFIXO_DO_MODELO}${modelo.id}` === comeco) : undefined
   const darFicha = modo.tipo === 'darFicha'
+  const troca = darFicha && modeloEscolhido !== undefined ? oQueOModeloTroca(modo.personagem, sistema) : []
 
   useEffect(() => {
     const abriu = document.activeElement
@@ -208,7 +211,7 @@ export function NovoNpcDialog({ modo, sistema, personagens, onClose, onFeito }: 
             </select>
             <span className="mu-campo__dica" id={dicaId}>
               {dicaDoComeco(comeco, modeloEscolhido)}
-              {darFicha && modeloEscolhido !== undefined && modo.personagem.descricao !== '' && ` A descrição que ${modo.personagem.nome} tem hoje dá lugar à do modelo.`}
+              {darFicha && troca.length > 0 && ` Sai o que ${modo.personagem.nome} tem hoje em ${emLista(troca)}: fica o do modelo.`}
             </span>
           </div>
           <div className="mu-campo">

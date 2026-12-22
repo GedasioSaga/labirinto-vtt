@@ -586,10 +586,11 @@ export function novaVariacao(modelo: Personagem, nome: string): Personagem {
  * "Dar ficha" ao NPC de cenário: a ficha `nova` traz os números e as técnicas,
  * e o que é da PESSOA continua o de `antes`: o id (os tokens do mapa seguem
  * ligados), o retrato, a nota, os documentos, as condições, as
- * características, as moedas e de quem ela é. A descrição fica só na ficha
- * mínima e na em branco: a da variação é sempre a do modelo
- * (`sincronizarVariacoes`), e a janela avisa. A mochila soma, a dela primeiro:
- * as armas da ficha de um modelo moram na mochila dele.
+ * características, as moedas e de quem ela é. A descrição, as etiquetas, as
+ * escolhas (Raça, Ofício) e os atributos ficam só na ficha mínima e na em
+ * branco: os da variação são sempre os do modelo (`sincronizarVariacoes`), e a
+ * janela avisa (`oQueOModeloTroca`). A mochila soma, a dela primeiro: as armas
+ * da ficha de um modelo moram na mochila dele.
  */
 export function comOQueEraDele(nova: Personagem, antes: Personagem): Personagem {
   const { notaDoMestre, documentos, condicoes, caracteristicas, moedas, dono, nomeDoJogador } = antes
@@ -603,6 +604,15 @@ export function comOQueEraDele(nova: Personagem, antes: Personagem): Personagem 
     id: antes.id,
     retrato: antes.retrato ?? nova.retrato,
     descricao: nova.descricao === '' ? antes.descricao : nova.descricao,
+    ...(nova.combate?.modeloId === undefined
+      ? {
+          etiquetas: antes.etiquetas,
+          escolhas: antes.escolhas,
+          atributos: { ...nova.atributos, ...antes.atributos },
+          modificadoresDosAtributos: antes.modificadoresDosAtributos,
+          ...(nova.dbt === undefined || antes.dbt === undefined ? {} : { dbt: comAPessoaDBT(nova.dbt, antes.dbt) }),
+        }
+      : {}),
     ...(mochila.length === 0 ? {} : { mochila }),
     ...(moedas === undefined ? {} : { moedas }),
     ...(documentos === undefined ? {} : { documentos }),
@@ -612,6 +622,32 @@ export function comOQueEraDele(nova: Personagem, antes: Personagem): Personagem 
     ...(nomeDoJogador === undefined ? {} : { nomeDoJogador }),
     ...(notaDoMestre === undefined ? {} : { notaDoMestre }),
   }
+}
+
+/** Dragon Ball: quem ele é e o que carrega moram na ficha estruturada; os números e as técnicas são os da `nova`. */
+function comAPessoaDBT(nova: FichaDBT, antes: FichaDBT): FichaDBT {
+  const { raca, variante, racaLivre, inventario, tamanho, idade, personalidade, historia, notas } = antes
+  return { ...nova, raca, variante, racaLivre, inventario, tamanho, idade, personalidade, historia, notas }
+}
+
+/**
+ * O que `personagem` tem preenchido e perde ao virar variação de um modelo, com o nome que a ficha dá: a janela do "Dar
+ * ficha" diz antes de gravar. Atributo no valor de uma ficha nova não conta como preenchido.
+ */
+export function oQueOModeloTroca(personagem: Personagem, sistema: SistemaDeRpg): string[] {
+  const { dbt } = personagem
+  const deFabrica = novoPersonagem(sistema, 'npc', personagem.nome).atributos
+  const temAtributos =
+    Object.entries(personagem.atributos).some(([id, valor]) => valor !== (deFabrica[id] ?? 0)) || Object.values(personagem.modificadoresDosAtributos).some((valor) => valor !== 0)
+  return [
+    ...(personagem.descricao === '' ? [] : ['descrição']),
+    ...(personagem.etiquetas.length === 0 ? [] : ['etiquetas']),
+    ...sistema.escolhas.filter((escolha) => (personagem.escolhas[escolha.id] ?? '') !== '').map((escolha) => escolha.rotulo),
+    ...(temAtributos ? ['atributos'] : []),
+    ...(dbt === undefined || dbt.raca === '' ? [] : ['raça']),
+    ...(dbt === undefined || [dbt.historia, dbt.personalidade, dbt.notas].every((texto) => texto === '') ? [] : ['história']),
+    ...(dbt === undefined || dbt.inventario.length === 0 ? [] : ['inventário']),
+  ]
 }
 
 // ───────────────────────────────────────────────────────────────────────────

@@ -2,6 +2,8 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { armasDe, limiteDeArmas } from '../../lib/batalha/leituraDaFicha'
+import { SISTEMA_DRAGON_BALL } from '../../lib/dbt/sistemaDragonBall'
+import { comOQueEraDele, fichaPeloComeco, oQueOModeloTroca } from '../../lib/livros/combate'
 import { novoPersonagem, type Personagem } from '../../lib/personagem'
 import { SISTEMA_ONE_PIECE } from '../../lib/sistemaOnePiece'
 
@@ -81,8 +83,28 @@ describe('Dar ficha ao NPC de cenário', () => {
   it('com a ficha de um modelo, a chave dele fica e as armas do modelo entram junto', async () => {
     const ficha = await darFicha('modelo:guarda')
     expect(ficha.combate?.modeloId).toBe('guarda')
-    expect(document.body.textContent, 'a descrição é a única coisa dele que sai, e a janela diz').toContain('A descrição que Taverneiro tem hoje dá lugar à do modelo.')
+    expect(document.body.textContent, 'a descrição é a única coisa dele que sai, e a janela diz').toContain('Sai o que Taverneiro tem hoje em descrição: fica o do modelo.')
     expect([ficha.moedas, ficha.mochila?.map((vaga) => vaga.nome)]).toEqual([300, ['Chave do porão', 'Lança']])
+  })
+
+  it('etiquetas, raça e atributos dele: ficam na ficha mínima; na de um modelo saem, e a janela diz quais antes de confirmar', async () => {
+    const quemEleE = { etiquetas: ['Informante'], escolhas: { raca: 'Humano' }, atributos: { ...TAVERNEIRO.atributos, forca: 12 }, modificadoresDosAtributos: { forca: 2 } }
+    disco = [{ ...TAVERNEIRO, ...quemEleE }, { ...GUARDA, etiquetas: ['Vigia'] }]
+    expect(await darFicha('minima')).toMatchObject({ ...quemEleE, maximos: { hp: 300 } })
+    act(() => root.render(<></>))
+
+    disco = [{ ...TAVERNEIRO, ...quemEleE }, { ...GUARDA, etiquetas: ['Vigia'] }]
+    const doModelo = await darFicha('modelo:guarda')
+    expect(doModelo.etiquetas).toEqual(['Vigia'])
+    expect(document.body.textContent).toContain('Sai o que Taverneiro tem hoje em descrição, etiquetas, Raça e atributos: fica o do modelo.')
+
+    // Dragon Ball: a raça, a história e o inventário moram na ficha estruturada, que a mínima monta do zero.
+    const vazio = novoPersonagem(SISTEMA_DRAGON_BALL, 'npc', 'Kenshi')
+    if (vazio.dbt === undefined) throw new Error('sem a ficha Dragon Ball')
+    const kenshi: Personagem = { ...vazio, dbt: { ...vazio.dbt, raca: 'saiyajin', historia: 'Fugiu do planeta.' } }
+    const minima = comOQueEraDele(fichaPeloComeco({ tipo: 'minima' }, SISTEMA_DRAGON_BALL, 'Kenshi'), kenshi)
+    expect([minima.dbt?.raca, minima.dbt?.historia, minima.dbt?.tecnicas.length, minima.dbt?.ajustes.pvMax]).toEqual(['saiyajin', 'Fugiu do planeta.', 1, 300])
+    expect(oQueOModeloTroca(kenshi, SISTEMA_DRAGON_BALL)).toEqual(['raça', 'história'])
   })
 
   it('com a ficha de um modelo já armado, a arma dele entra guardada: a luta é com a do modelo, dentro do "Armas por batalha"', async () => {
