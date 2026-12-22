@@ -44,4 +44,4 @@ export const carimbo = copa('copa-aberta-nevada', 'Copa aberta com neve', { neve
 export const pouca = copa('copa-aberta-nevada-pouca', 'Copa aberta com pouca neve', { neve: NEVE, sombra: SOMBRA_DA_NEVE, cobre: [0, 0.62, 0.66], tufos: 2 }, 3)
 export const coberta = copa('copa-aberta-nevada-coberta', 'Copa aberta toda nevada', { neve: NEVE, sombra: SOMBRA_DA_NEVE, cobre: [0.8, 0.88, 0.9], tufos: 99 }, 5)
 
-export const paleta: readonly Rgb[] = [NEVE, SOMBRA_DA_NEVE, ...FRIOS, FRIO.quente]
+export const paleta: readonly Rgb[] = [NEVE, SOMBRA_DA_NEVE, ...FRIOS, FRIO.quente, FRIO.casca.sombra, FRIO.casca.meio, FRIO.casca.luz]

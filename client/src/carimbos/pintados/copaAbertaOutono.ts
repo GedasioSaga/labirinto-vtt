@@ -76,4 +76,4 @@ export const vermelha = copa('copa-aberta-outono-vermelha', 'Copa aberta de outo
 /** O fim do outono: mais galho que folha. */
 export const rala = copa('copa-aberta-outono-rala', 'Copa aberta de outono rala', { ...DE_OUTONO, cores: LARANJA, salto: 6, folhagem: 0.8, cheio: 0.5 })
 
-export const paleta: readonly Rgb[] = [LARANJA, MOSTARDA, VERMELHO].flatMap((c) => [...c.escadas.flat(), c.quente]).concat(CASCA.sombra, CASCA.meio, CASCA.luz)
+export const paleta: readonly Rgb[] = [...[LARANJA, MOSTARDA, VERMELHO].flatMap((c) => [...c.escadas.flat(), c.quente]), CASCA.sombra, CASCA.meio, CASCA.luz]
