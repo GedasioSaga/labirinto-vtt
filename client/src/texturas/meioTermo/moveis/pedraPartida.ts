@@ -7,7 +7,7 @@
  * é VIVA (um fio de largura fixa em px, não em altura) e o tremido acompanha o tamanho. Com o tremido da rocha, o caco de
  * meio palmo perdia as faces e virava bolinha.
  */
-import { misturar, type Rgb } from '../../ruido'
+import type { Rgb } from '../../ruido'
 import { poligono, type Forma, type Ponto } from './formas'
 import { desvioDaProjecao, ruido, texturaDaClasse, type Textura } from './motor'
 
@@ -96,12 +96,10 @@ export function texturaDeFaces(x0: number, y0: number, faces: readonly Face[], t
     const daVizinha = Math.max(0, 0.5 - daQuina * escala)
     // Cada face tem um nada de mancha: chapada demais ela lê como papel.
     const tom = Math.max(-1, Math.min(1, a.tom + (b.tom - a.tom) * daVizinha + m * 0.34))
-    const cor = tom >= 0 ? misturar(tons[1], tons[2], tom) : misturar(tons[1], tons[0], -tom)
     // O `tom` da peça chega já multiplicado na cor que o motor entrega: ele vale para as três cores da face.
     const daPeca = s[1] / p.mat.rgb[1]
-    s[0] = cor[0] * daPeca
-    s[1] = cor[1] * daPeca
-    s[2] = cor[2] * daPeca
+    const ponta = tom >= 0 ? tons[2] : tons[0]
+    for (let i = 0; i < 3; i += 1) s[i] = (tons[1][i] + (ponta[i] - tons[1][i]) * Math.abs(tom)) * daPeca
     // A quina entre duas faces na luz brilha; entre o tampo e a face escura ela quase some, senão o caco vira azulejo.
     if (daQuina < FIO) s[3] += (1 - daQuina / FIO) * LUZ_DO_FIO * Math.max(0.16, Math.min(1, (a.tom + b.tom) * 0.8))
   }
@@ -123,28 +121,69 @@ export function ladosDaPedra(pontos: readonly Ponto[], x: number, y: number): La
   })
 }
 
-/** Longe da beira (px) o roído não muda nem o chanfro nem a sombra: ali a conta dele é pulada. */
-const LONGE_DA_BEIRA = 4.5
+/** Até onde, para fora do canto arredondado (px), a distância é a certa; daí em diante basta saber que é longe. */
+const FAIXA_DA_SOMBRA = 5
+
+/**
+ * A distância até o contorno, barata no convexo (quase toda pedra): por dentro o ponto mais perto está sempre no lado mais
+ * perto, e só a faixa de fora, onde o canto arredonda, paga a conta do polígono inteiro. Um monte tem cem pedras, e a
+ * distância é a conta que mais se repete nele. `canto` é o raio (px) com que quem chama vai arredondar.
+ */
+export function contornoDaPedra(pontos: readonly Ponto[], canto: number): Forma {
+  const inteiro = poligono(pontos)
+  const n = pontos.length
+  const area = pontos.reduce((s, [x, y], i) => s + x * pontos[(i + 1) % n][1] - pontos[(i + 1) % n][0] * y, 0)
+  // Cada lado como uma reta: para fora dele, a conta é positiva.
+  const nx = new Float64Array(n)
+  const ny = new Float64Array(n)
+  const nc = new Float64Array(n)
+  pontos.forEach(([ax, ay], i) => {
+    const [bx, by] = pontos[(i + 1) % n]
+    const k = Math.sign(area) / (Math.hypot(bx - ax, by - ay) || 1)
+    nx[i] = (by - ay) * k
+    ny[i] = (ax - bx) * k
+    nc[i] = -(nx[i] * ax + ny[i] * ay)
+  })
+  const foraDosLados = (x: number, y: number): number => {
+    let m = -Infinity
+    for (let i = 0; i < n; i += 1) {
+      const d = nx[i] * x + ny[i] * y + nc[i]
+      if (d > m) m = d
+    }
+    return m
+  }
+  if (pontos.some(([x, y]) => foraDosLados(x, y) > 1e-6)) return inteiro
+  return {
+    b: inteiro.b,
+    d: (x, y) => {
+      const m = foraDosLados(x, y)
+      return m < 0 || m > canto + FAIXA_DA_SOMBRA ? m : inteiro.d(x, y)
+    },
+  }
+}
 
 /** O contorno de um bloco ou de uma laje: o polígono com o canto gasto e a beira roída (que só perde pedra). */
 export function chapa(pontos: readonly Ponto[], canto: number, roida: number, numero: number): Forma {
   const cx = pontos.reduce((s, p) => s + p[0], 0) / pontos.length
   const cy = pontos.reduce((s, p) => s + p[1], 0) / pontos.length
-  const base = poligono(
+  const base = contornoDaPedra(
     pontos.map(([x, y]): Ponto => {
       const k = 1 - (canto * 1.3) / (Math.hypot(x - cx, y - cy) || 1)
       return [cx + (x - cx) * k, cy + (y - cy) * k]
     }),
+    canto,
   )
   const [x0, y0, x1, y1] = base.b
   const b: Forma['b'] = [x0 - canto, y0 - canto, x1 + canto, y1 + canto]
   // O miúdo tem a beira lisa, e a conta dela sai pela metade.
   if (roida === 0) return { b, d: (x, y) => base.d(x, y) - canto }
+  // Longe da beira o roído não muda nem o chanfro nem a sombra: ali a conta dele é pulada.
+  const longe = 1.8 + roida * 1.7
   return {
     b,
     d: (x, y) => {
       const d = base.d(x, y) - canto
-      if (d > LONGE_DA_BEIRA || d < -LONGE_DA_BEIRA) return d
+      if (d > longe || d < -longe) return d
       return d + roida * (0.5 + ruido(x * 0.17 + numero * 7, y * 0.17) * 0.7 + ruido(x * 0.55, y * 0.55 + numero * 3) * 0.4)
     },
   }

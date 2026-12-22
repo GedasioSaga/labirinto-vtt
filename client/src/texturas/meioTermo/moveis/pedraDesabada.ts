@@ -4,7 +4,8 @@
  *
  * Os lados ESQUERDO e DIREITO são os da parede: ali a pedra é cortada reta, na linha da pegada, e o vão fecha inteiro. Os
  * outros dois ficam ralos e soltam pedrisco. As pedras são sorteadas pela PEGADA, das maiores para as menores, cada uma
- * no lugar que sobrou: o mestre estica o tampão e entram mais pedras, em vez de as mesmas ficarem largas.
+ * no lugar que sobrou: o mestre estica o tampão e entram mais pedras, em vez de as mesmas ficarem largas. Só no tampão
+ * enorme elas crescem, para o desenho não pesar.
  *
  * O monte sai da ordem e do tom, não de uma sombra por cima: a pedra mais alta é pintada por último, é maior e mais
  * clara, e o tampo dela pende para o lado em que o monte desce. Os escombros de antes eram caixotes com a face de lado à
@@ -15,10 +16,10 @@
 import { hash, luz, misturar, type Rgb } from '../../ruido'
 import type { ContextoDoMovel, MontarMovel } from './contexto'
 import { formaDaFolha, texturaDaFolha, type Folha } from '../../../carimbos/pintados/_folha'
-import { caixa, cadeia, dentroDe, elipseGirada, poligono, type Forma, type Ponto } from './formas'
+import { caixa, cadeia, dentroDe, elipseGirada, type Forma, type Ponto } from './formas'
 import { TOM_DA_NEVE, TOM_DA_NEVE_NA_SOMBRA } from './bonecoDeNeve'
 import { contato, ruido, type Cena, type MaterialDaPeca, type Textura } from './motor'
-import { chapa, faceCaindo, ladosDaPedra, paraALuz, tampo, texturaDeFaces, type TonsDaPedra } from './pedraPartida'
+import { chapa, contornoDaPedra, faceCaindo, ladosDaPedra, paraALuz, tampo, texturaDeFaces, type TonsDaPedra } from './pedraPartida'
 
 /** Altura em casas: a sombra sai dela. */
 export const ALTURA_DO_DESABAMENTO = 1
@@ -31,6 +32,8 @@ const SEMENTE = 4545
 const VOLTA = Math.PI * 2
 /** A pegada de partida, em px (3 por 2,4 casas): o número de tentativas acompanha a área. */
 const AREA_DE_PARTIDA = 168 * 134
+/** Até quantas pegadas de partida entram mais pedras; daí em diante são as mesmas tantas, maiores. */
+const PEGADAS_DE_MAIS_PEDRA = 3
 
 const sorte = (i: number, k: number): number => hash(i, k, SEMENTE)
 
@@ -42,6 +45,8 @@ interface Pedra {
   readonly alto: number
   /** De que lado da crista ela está: -1 = em cima, 1 = embaixo. */
   readonly lado: number
+  /** Quanto ela cresceu com a pegada enorme; 1 = o tamanho de sempre. */
+  readonly escala: number
   readonly numero: number
 }
 
@@ -116,7 +121,9 @@ const LEVAS_DE_BLOCO: readonly Leva[] = [
 /** Sorteia as pedras do monte, das maiores para as menores: cada uma fica onde ainda cabe. */
 function sortearPedras(c: ContextoDoMovel, perfil: Perfil, levas: readonly Leva[]): Pedra[] {
   const pedras: Pedra[] = []
-  const mais = Math.max(0.5, (c.w * c.h) / AREA_DE_PARTIDA)
+  const pegadas = (c.w * c.h) / AREA_DE_PARTIDA
+  const mais = Math.max(0.5, Math.min(PEGADAS_DE_MAIS_PEDRA, pegadas))
+  const escala = Math.sqrt(Math.max(1, pegadas / PEGADAS_DE_MAIS_PEDRA))
   let n = 0
   for (const leva of levas) {
     for (let t = 0; t < leva.tentativas * mais; t += 1) {
@@ -125,10 +132,10 @@ function sortearPedras(c: ContextoDoMovel, perfil: Perfil, levas: readonly Leva[
       const y = (sorte(n, 2) * 2 - 1) * c.hh
       const alto = alturaNoMonte(perfil, x, y)
       if (alto < leva.desde) continue
-      const raio = Math.min(leva.menor + (leva.maior - leva.menor) * sorte(n, 3), c.hh * 0.5)
+      const raio = Math.min((leva.menor + (leva.maior - leva.menor) * sorte(n, 3)) * escala, c.hh * 0.5)
       if (Math.abs(y) + raio * 0.95 > c.hh) continue
       if (pedras.some((p) => Math.hypot(p.x - x, p.y - y) < leva.junto * (p.raio + raio))) continue
-      pedras.push({ x, y, raio, alto, lado: y < valorEm(perfil.crista, perfil.lugar(x)) ? -1 : 1, numero: n })
+      pedras.push({ x, y, raio, alto, lado: y < valorEm(perfil.crista, perfil.lugar(x)) ? -1 : 1, escala, numero: n })
     }
   }
   return pedras.sort((a, b) => a.alto + a.raio * 0.012 - (b.alto + b.raio * 0.012))
@@ -139,7 +146,10 @@ function tonsDaPedra(material: MaterialDaPeca, numero: number): TonsDaPedra {
   const [r, g, b] = material.rgb
   const puxa = (sorte(numero, 20) - 0.5) * 0.09
   const base: Rgb = [r * (1 + puxa), g, b * (1 - puxa)]
-  return [luz(base, -0.31), luz(base, -0.03), luz(base, 0.22)]
+  // Na luz a cor desbota um pouco: o arenito claro, só clareado, saía cor de laranja.
+  const clara = luz(base, 0.22)
+  const cinza = (clara[0] + clara[1] + clara[2]) / 3
+  return [luz(base, -0.31), luz(base, -0.03), misturar(clara, [cinza, cinza, cinza], 0.3)]
 }
 
 /** O contorno de uma rocha: cinco a sete cantos desiguais. */
@@ -158,11 +168,11 @@ function contornoDaRocha({ x, y, raio, numero }: Pedra): Ponto[] {
 const BLOCO = { hw: 19.5, hh: 11 } as const
 
 /** O contorno de um bloco: retângulo com um canto quebrado, inteiro ou partido no meio. */
-function contornoDoBloco({ x, y, raio, numero }: Pedra): Ponto[] {
+function contornoDoBloco({ x, y, raio, escala, numero }: Pedra): Ponto[] {
   const rumo = sorte(numero, 5) * VOLTA
-  const inteiro = raio > 15
-  const hw = inteiro ? BLOCO.hw : BLOCO.hw * (0.5 + 0.14 * sorte(numero, 6))
-  const { hh } = BLOCO
+  const inteiro = raio > 15 * escala
+  const hw = BLOCO.hw * escala * (inteiro ? 1 : 0.5 + 0.14 * sorte(numero, 6))
+  const hh = BLOCO.hh * escala
   const lasca = hh * (0.3 + 0.5 * sorte(numero, 8))
   const co = Math.cos(rumo)
   const si = Math.sin(rumo)
@@ -194,18 +204,21 @@ function porPedra(c: ContextoDoMovel, cena: Cena, pedra: Pedra, tons: TonsDaPedr
     const rumo = sorte(numero, 13) * VOLTA
     faces.push(faceCaindo(Math.cos(rumo) * raio * 0.32, Math.sin(rumo) * raio * 0.32, alto, rumo, 0.34))
   }
-  // A miúda não tem beira roída nem joga sombra nas outras: nela isso não aparece, e o monte tem dezenas.
+  // A miúda não tem beira roída nem joga sombra nas outras: nela isso não aparece, e o monte tem dezenas. A da beira do
+  // monte também não joga: em volta dela já está tudo escuro.
+  const jogaSombra = raio > 5.5 && pedra.alto > 0.2
   const inteira = chapa(pontos, Math.min(1.8, raio * 0.12), raio > 7 ? Math.min(1.3, raio * 0.08) : 0, numero)
   // Só quem passa da linha da parede paga a conta do corte.
   const forma = Math.abs(x) + raio * 1.3 > c.hw ? dentroDe(inteira, caixa(-c.hw, -c.hh, c.hw, c.hh)) : inteira
   cena.partes.push(
-    c.peca(forma, { classe: 'pedra', pedra: c.m.pedra.pedra ?? 'granito', rgb: tons[1] }, {
+    // O veio do arenito corre todo para o mesmo lado: em pedra solta e girada ele lia como tábua. Fica só a cor dele.
+    c.peca(forma, { classe: 'pedra', pedra: c.m.pedra.pedra === 'ardosia' ? 'ardosia' : 'granito', rgb: tons[1] }, {
       bisel: Math.min(1.7, 0.6 + raio * 0.07),
       contorno: 0.2,
       tom: o.tom,
       semente: 1 + (numero % 997),
       textura: texturaDeFaces(x, y, faces, tons, Math.min(1.1, raio * 0.07)),
-      projeta: raio > 4.5 ? { dist: 1.2 + raio * 0.13, forca: 0.42, suave: 1 + raio * 0.07 } : undefined,
+      projeta: jogaSombra ? { dist: 1.2 + raio * 0.13, forca: 0.42, suave: 1 + raio * 0.07 } : undefined,
     }),
   )
   return pontos
@@ -276,7 +289,7 @@ function porPedrisco(c: ContextoDoMovel, cena: Cena, perfil: Perfil): void {
     const y = valorEm(lado > 0 ? perfil.baixo : perfil.cima, perfil.lugar(x)) + lado * (fora * 17 - 3)
     if (Math.abs(x) + raio > c.hw || Math.abs(y) + raio > c.hh) continue
     if (soltas.some((p) => Math.hypot(p.x - x, p.y - y) < p.raio + raio + 0.8)) continue
-    soltas.push({ x, y, raio, alto: 1, lado, numero: 6000 + i })
+    soltas.push({ x, y, raio, alto: 1, lado, escala: 1, numero: 6000 + i })
   }
   for (const pedra of soltas) {
     const pontos = porPedra(c, cena, pedra, tonsDaPedra(c.m.pedra, pedra.numero), { bloco: false, tom: 0.92 })
@@ -293,7 +306,17 @@ function porTabua(c: ContextoDoMovel, cena: Cena, x: number, y: number, comprime
   const hw = largura / 2
   const farpas = (ponta: number): Ponto[] =>
     [-1, -0.45, -0.1, 0.35, 1].map((t, i) => noMapa(ponta * (hl - (i % 2 === 0 ? 0.6 + 0.5 * sorte(numero + i, 41) : 0.1) * largura * 0.8 * sorte(numero * 3 + i, 40 + ponta)), t * hw * ponta))
-  const forma = chapa([...farpas(1), ...farpas(-1)], 0.5, 0.5, numero)
+  const comFarpas = chapa([...farpas(1), ...farpas(-1)], 0.5, 0.5, numero)
+  // Girada, a tábua ocupa um canto só da caixa dela: longe do retângulo não vale medir as farpas.
+  const forma: Forma = {
+    b: comFarpas.b,
+    d: (px, py) => {
+      const a = (px - x) * co + (py - y) * si
+      const b = (py - y) * co - (px - x) * si
+      const doRetangulo = Math.max(Math.abs(a) - hl, Math.abs(b) - hw)
+      return doRetangulo > 5 ? doRetangulo : comFarpas.d(px, py)
+    },
+  }
   cena.partes.push(c.peca(forma, c.m.madeira, { bisel: 1.1, tabua: 0, eixo: rumo, contorno: 0.24, semente: 700 + numero, projeta: { dist: 3.4, forca: 0.44, suave: 1.6 } }))
   for (const lado of [-0.72, 0.68]) {
     const [px, py] = noMapa(hl * lado, hw * 0.1)
@@ -338,15 +361,13 @@ function porHera(c: ContextoDoMovel, cena: Cena, x0: number, y0: number): void {
 const texturaDaNeve = (forma: Forma): Textura => (_u, _v, x, y, p, s) => {
   // A beira que olha contra a luz é azul: é ela que dá a grossura da neve.
   const daSombra = Math.max(0, Math.min(1, 1 + forma.d(x + 3, y + 2.4) / 4))
-  const cor = misturar(TOM_DA_NEVE, TOM_DA_NEVE_NA_SOMBRA, daSombra * 0.8 + ruido(x * 0.1 + p.su, y * 0.1 + p.sv) * 0.24)
-  s[0] = cor[0]
-  s[1] = cor[1]
-  s[2] = cor[2]
+  const k = Math.max(0, Math.min(1, daSombra * 0.8 + ruido(x * 0.1 + p.su, y * 0.1 + p.sv) * 0.24))
+  for (let i = 0; i < 3; i += 1) s[i] = TOM_DA_NEVE[i] + (TOM_DA_NEVE_NA_SOMBRA[i] - TOM_DA_NEVE[i]) * k
 }
 
 /** O contorno mole da neve: o polígono de dentro com o canto bem redondo, ondulado sem dente. */
 function almofada(pontos: readonly Ponto[], canto: number, onda: number, numero: number): Forma {
-  const base = poligono(pontos)
+  const base = contornoDaPedra(pontos, canto)
   const [x0, y0, x1, y1] = base.b
   return { b: [x0 - canto, y0 - canto, x1 + canto, y1 + canto], d: (x, y) => base.d(x, y) - canto + onda * (0.5 + ruido(x * 0.12 + numero, y * 0.12)) }
 }
@@ -357,7 +378,7 @@ function porNeve(c: ContextoDoMovel, cena: Cena, pedra: Pedra, pontos: readonly 
   const cobre = 0.36 + 0.36 * alto
   const forma = almofada(pontos.map(([px, py]): Ponto => [x - raio * 0.07 + (px - x) * cobre, y - raio * 0.06 + (py - y) * cobre]), raio * 0.24, raio * 0.22, numero % 211)
   const cortada = Math.abs(x) + raio * 1.3 > c.hw ? dentroDe(forma, caixa(-c.hw, -c.hh, c.hw, c.hh)) : forma
-  cena.partes.push(c.peca(cortada, { classe: 'liso', rgb: TOM_DA_NEVE }, { bisel: Math.min(2.4, raio * 0.2), contorno: 0.1, semente: 900 + (numero % 500), textura: texturaDaNeve(forma), projeta: { dist: 1.2, forca: 0.22, suave: 1 } }))
+  cena.partes.push(c.peca(cortada, { classe: 'liso', rgb: TOM_DA_NEVE }, { bisel: Math.min(2.4, raio * 0.2), contorno: 0.1, semente: 900 + (numero % 500), textura: texturaDaNeve(forma), projeta: raio > 12 ? { dist: 1.2, forca: 0.22, suave: 1 } : undefined }))
 }
 
 /** A neve que encheu os vãos da crista: uma manta só, embaixo das pedras de cima e por cima das outras. */
@@ -366,7 +387,7 @@ function porMantaDeNeve(c: ContextoDoMovel, cena: Cena, perfil: Perfil): void {
     b: [-c.hw, -c.hh, c.hw, c.hh],
     d: (x, y) => Math.max(Math.abs(x) - c.hw, (0.52 + ruido(x * 0.045 + 5, y * 0.045) * 0.42 - alturaNoMonte(perfil, x, y)) * c.hh * 0.8),
   }
-  cena.partes.push(c.peca(forma, { classe: 'liso', rgb: TOM_DA_NEVE }, { bisel: 2.2, contorno: 0.1, semente: 899, textura: texturaDaNeve(forma), projeta: { dist: 1.6, forca: 0.26, suave: 1.2 } }))
+  cena.partes.push(c.peca(forma, { classe: 'liso', rgb: TOM_DA_NEVE }, { bisel: 2.2, contorno: 0.1, semente: 899, textura: texturaDaNeve(forma) }))
 }
 
 /** As tábuas do teto que vieram junto: x, y (fração da meia pegada), comprimento, largura (px), rumo. */
@@ -385,7 +406,7 @@ function porTabuas(c: ContextoDoMovel, cena: Cena, jeito: JeitoDoDesabamento): v
     if (comprimento < largura * 2) return
     porTabua(c, cena, x, y, comprimento, largura, rumo, 1 + i)
     for (const [k, onde] of [[0, -0.3], [1, 0.36]] as const) {
-      const pedra: Pedra = { x: x + Math.cos(rumo) * comprimento * onde, y: y + Math.sin(rumo) * comprimento * onde + 3, raio: 8 + 5 * sorte(i, 70 + k), alto: 0.95, lado: 1, numero: 7000 + i * 2 + k }
+      const pedra: Pedra = { x: x + Math.cos(rumo) * comprimento * onde, y: y + Math.sin(rumo) * comprimento * onde + 3, raio: 8 + 5 * sorte(i, 70 + k), alto: 0.95, lado: 1, escala: 1, numero: 7000 + i * 2 + k }
       porPedra(c, cena, pedra, tonsDaPedra(c.m.pedra, pedra.numero), { bloco: jeito === 'blocos' && k === 0, tom: 1 })
     }
   })
@@ -405,14 +426,14 @@ function desabar(c: ContextoDoMovel, cena: Cena, jeito: JeitoDoDesabamento): voi
   porFundo(c, cena, perfil, tonsDaPedra(c.m.pedra, 0))
   // Um monte não é um muro: na beira ele é baixo, e só o miolo tem a altura inteira.
   const beira = fatiaDoMonte(c, perfil, 0.94)
-  // A sombra da crista é a do alto só (`solta`): a da beira já cobre o caminho do chão até ela.
-  cena.sombras.push(contato(beira), { forma: beira, z: ALTURA_DA_BEIRA * c.g }, { forma: fatiaDoMonte(c, perfil, 0.55), z: ALTURA_DO_DESABAMENTO * c.g, solta: true })
+  // Cada uma é só a do alto dela (`solta`): a de baixo já cobre o caminho do chão até lá, e arrastar o monte inteiro pesa.
+  cena.sombras.push(contato(beira), { forma: beira, z: ALTURA_DA_BEIRA * c.g, solta: true }, { forma: fatiaDoMonte(c, perfil, 0.55), z: ALTURA_DO_DESABAMENTO * c.g, solta: true })
   porPedrisco(c, cena, perfil)
   const pedras = sortearPedras(c, perfil, jeito === 'blocos' ? LEVAS_DE_BLOCO : LEVAS_DE_ROCHA)
   const daCrista = pedras.findIndex((p) => p.alto > 0.6)
   pedras.forEach((pedra, i) => {
     if (i === daCrista && jeito === 'neve') porMantaDeNeve(c, cena, perfil)
-    const bloco = jeito === 'blocos' && pedra.raio > 10
+    const bloco = jeito === 'blocos' && pedra.raio > 10 * pedra.escala
     const pontos = porPedra(c, cena, pedra, tonsDaPedra(c.m.pedra, pedra.numero), { bloco, tom: tomDaAltura(pedra) })
     if (jeito === 'neve' && pedra.alto > 0.3 && pedra.raio > 6) porNeve(c, cena, pedra, pontos)
   })
