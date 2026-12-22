@@ -7,7 +7,8 @@ import * as mapFactory from '../lib/mapFactory'
 import type { RecoveryCopy } from '../lib/recoveryCopy'
 import type { OpenedMapFile } from '../lib/mapFileIO'
 import { ADVENTURE_VERSION } from '../lib/adventure'
-import type { Wall } from '../types/map'
+import type { StoredToken } from '../lib/storedTokens'
+import type { Token, Wall } from '../types/map'
 
 const parede: Wall = { id: 'w1', x1: 0, y1: 0, x2: 64, y2: 0, blocksLight: true, blocksMove: true, door: null }
 const outraParede: Wall = { ...parede, id: 'w2', y1: 64, y2: 64 }
@@ -49,8 +50,8 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-function ligar(disco: ReturnType<typeof discoFalso>, extras: { onError?: (err: unknown) => void } = {}): RecoveryAutosave {
-  autosave = startRecoveryAutosave({ storage: disco, getLooseMapPath: () => CAMINHO, now: () => AGORA, ...extras })
+function ligar(disco: ReturnType<typeof discoFalso>, extras: { onError?: (err: unknown) => void; getStoredTokens?: () => StoredToken[] } = {}): RecoveryAutosave {
+  autosave = startRecoveryAutosave({ storage: disco, getLooseMapPath: () => CAMINHO, getStoredTokens: () => [], now: () => AGORA, ...extras })
   return autosave
 }
 
@@ -181,6 +182,26 @@ describe('salvamento automático da cópia de recuperação', () => {
     expect(ultima.scenes[torre]?.walls.map((w) => w.id)).toEqual(['w1'])
     // Aventura nunca gravada: não há arquivo de cena para reabrir.
     expect(ultima.mapPath).toBeNull()
+  })
+
+  it('"Guardar ficha" tira a ficha do mapa, não da cópia: ela vai na cena de onde saiu, aberta ou de fundo', async () => {
+    const ficha = (id: string): Token => ({ id, characterId: null, name: id, x: 32, y: 32, size: 1, image: null })
+    const guardadas: StoredToken[] = []
+    const disco = discoFalso()
+    const a = ligar(disco, { getStoredTokens: () => guardadas })
+
+    const torre = useAdventureStore.getState().createScene('Torre', CAMINHO)
+    const raiz = useAdventureStore.getState().adventure?.startSceneId
+    if (raiz === undefined) throw new Error('sem a cena da raiz')
+    useMapStore.getState().addWall(parede)
+    guardadas.push({ token: ficha('escudo'), sceneId: torre }, { token: ficha('lirio'), sceneId: raiz })
+    useAdventureStore.getState().switchScene(raiz)
+    await vi.advanceTimersByTimeAsync(RECOVERY_INTERVAL_MS)
+    await a.idle()
+
+    const ultima = disco.gravadas[disco.gravadas.length - 1]
+    expect(ultima.map.tokens.map((token) => token.id)).toEqual(['lirio'])
+    expect(ultima.scenes[torre]?.tokens.map((token) => token.id)).toEqual(['escudo'])
   })
 
   it('falha de disco avisa uma vez só, não a cada intervalo', async () => {

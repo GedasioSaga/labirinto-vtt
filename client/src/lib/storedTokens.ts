@@ -8,7 +8,8 @@ import type { MapData, Token } from '../types/map'
  * O arquivo em disco nunca perde a ficha guardada: quem grava passa por
  * `withStoredTokens`, e a ficha volta ao arquivo na cena de onde saiu. Sem
  * isso, "Guardar ficha" + Salvar + fechar a janela apagava a ficha para sempre
- * (a cópia só existia na memória da ponte).
+ * (a cópia só existia na memória da ponte). A cópia de recuperação também: ela
+ * é o que o "Recuperar" + Salvar põe no arquivo.
  */
 export interface StoredToken {
   token: Token
@@ -30,6 +31,14 @@ export function storedTokensOfScene(
 ): StoredToken[] {
   const isActive = sceneId === scenes.activeId
   return stored.filter((entry) => entry.sceneId === sceneId || (isActive && (entry.sceneId === null || !scenes.ids.has(entry.sceneId))))
+}
+
+/**
+ * Como cada cena da aventura vai ao disco (o Salvar e a cópia de recuperação): com as fichas guardadas que moram nela.
+ */
+export function comFichasGuardadas(stored: readonly StoredToken[], sceneIds: ReadonlySet<string>, activeId: string): (sceneId: string, map: MapData) => MapData {
+  const scenes = { ids: sceneIds, activeId }
+  return (sceneId, map) => withStoredTokens(map, storedTokensOfScene(stored, sceneId, scenes))
 }
 
 /**

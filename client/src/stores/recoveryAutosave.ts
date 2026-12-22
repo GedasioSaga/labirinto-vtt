@@ -9,6 +9,7 @@ import { scenePath, type OpenedMapFile, type SceneLoad } from '../lib/mapFileIO'
 import { rpgDe, type PastaAberta } from '../lib/pastasDeMapas'
 import type { AventuraNaCopia, PendingRecoveryCopy, RecoveryCopy } from '../lib/recoveryCopy'
 import type { BatalhaSalva } from '../lib/batalha/batalhaSalva'
+import { comFichasGuardadas, withStoredTokens, type StoredToken } from '../lib/storedTokens'
 import type { MapData } from '../types/map'
 
 /**
@@ -58,6 +59,11 @@ export interface RecoveryAutosaveOptions {
   storage: RecoveryStorage
   /** Origem do mapa SOLTO em edição (fora de aventura); `null` = mapa novo. */
   getLooseMapPath: () => string | null
+  /**
+   * As fichas de "Guardar ficha" (`HostBridge.storedTokens`): saíram do mapa e só vivem na ponte da sala. A cópia as leva
+   * na cena delas, como o Salvar: sem elas, a queda + "Recuperar" + Salvar apagava a ficha do arquivo.
+   */
+  getStoredTokens: () => readonly StoredToken[]
   /** Chamado na primeira falha de disco de uma sequência de falhas. */
   onError?: (err: unknown) => void
   intervalMs?: number
@@ -87,9 +93,10 @@ export interface RecoveryAutosave {
  * desde o último Salvar ou nunca foi gravada; o RPG da pasta, quando tem
  * mudança por gravar. Sem eles o "Recuperar" trazia os mapas de agora com as
  * fichas e a lista do último Salvar. A batalha em andamento da mesa também
- * (Fase 2, item 3): o arquivo dela fica no último ponto salvo.
+ * (Fase 2, item 3): o arquivo dela fica no último ponto salvo. As fichas
+ * guardadas (`stored`) voltam às cenas delas (`getStoredTokens`).
  */
-export async function captureEditorWork(getLooseMapPath: () => string | null, savedAtMs: number): Promise<RecoveryCopy> {
+export async function captureEditorWork(getLooseMapPath: () => string | null, savedAtMs: number, stored: readonly StoredToken[] = []): Promise<RecoveryCopy> {
   const map = useMapStore.getState().map
   const adventureState = useAdventureStore.getState()
   const { adventure, dir, rootPath, rootMapId, activeSceneId, cache, dirty, structureDirty, pasta, pastaSuja } = adventureState
@@ -98,14 +105,15 @@ export async function captureEditorWork(getLooseMapPath: () => string | null, sa
   const daPasta: Pick<RecoveryCopy, 'pasta'> = pasta !== null && pastaSuja ? { pasta: { pastaId: pasta.pastaId, rpg: rpgDe(pasta) } } : {}
   // A mesa é a da batalha salva (`lugarDaAventura`): a aventura e as cenas dela, ou o mapa solto.
   const daBatalha = adventure === null ? batalhaDaMesa(map.id, [map.id], savedAtMs) : batalhaDaMesa(adventure.id, adventure.scenes.map((scene) => scene.id), savedAtMs)
-  if (adventure === null || activeSceneId === null) return { savedAtMs, mapPath: getLooseMapPath(), map, scenes: {}, ...daFicha, ...daPasta, ...daBatalha }
+  if (adventure === null || activeSceneId === null) return { savedAtMs, mapPath: getLooseMapPath(), map: withStoredTokens(map, stored), scenes: {}, ...daFicha, ...daPasta, ...daBatalha }
 
   // Aventura nunca gravada: no disco não há nada dela, então TODA cena lida vai na cópia, não só as com mudança.
   const nuncaGravada = dir === null
+  const comoNoArquivo = comFichasGuardadas(stored, new Set(adventure.scenes.map((scene) => scene.id)), activeSceneId)
   const scenes: Record<string, MapData> = {}
   for (const sceneId of Object.keys(nuncaGravada ? cache : dirty)) {
     const slot = cache[sceneId]
-    if (sceneId !== activeSceneId && slot !== undefined && slot.status === 'ok') scenes[sceneId] = slot.map
+    if (sceneId !== activeSceneId && slot !== undefined && slot.status === 'ok') scenes[sceneId] = comoNoArquivo(sceneId, slot.map)
   }
   const entry = adventure.scenes.find((scene) => scene.id === activeSceneId)
   // Aventura nunca gravada (`dir === null`): não há arquivo onde reabrir a cena.
@@ -113,7 +121,7 @@ export async function captureEditorWork(getLooseMapPath: () => string | null, sa
   // A mesa da sala (donos, explorado, notas) vai como a sessão deixou, e não como o arquivo a trouxe.
   const daAventura: Pick<RecoveryCopy, 'aventura'> =
     structureDirty || nuncaGravada ? { aventura: { dados: aventuraComMesa(adventure), activeSceneId, dir, rootPath, rootMapId } } : {}
-  return { savedAtMs, mapPath, map, scenes, ...daFicha, ...daAventura, ...daPasta, ...daBatalha }
+  return { savedAtMs, mapPath, map: comoNoArquivo(activeSceneId, map), scenes, ...daFicha, ...daAventura, ...daPasta, ...daBatalha }
 }
 
 /**
@@ -321,7 +329,7 @@ export async function restoreRecoveryCopy(
 }
 
 export function startRecoveryAutosave(options: RecoveryAutosaveOptions): RecoveryAutosave {
-  const { storage, getLooseMapPath, onError, intervalMs = RECOVERY_INTERVAL_MS, now = Date.now } = options
+  const { storage, getLooseMapPath, getStoredTokens, onError, intervalMs = RECOVERY_INTERVAL_MS, now = Date.now } = options
   let timer: ReturnType<typeof setTimeout> | null = null
   let ownsCopy = false
   // A cópia que já estava no disco quando esta abertura começou saiu do caminho (guardada, recuperada ou descartada)?
@@ -356,7 +364,7 @@ export function startRecoveryAutosave(options: RecoveryAutosaveOptions): Recover
     timer = null
     if (stopped || !hasUnsavedWork()) return
     ownsCopy = true
-    const copy = captureEditorWork(getLooseMapPath, now())
+    const copy = captureEditorWork(getLooseMapPath, now(), getStoredTokens())
     // A falha é tratada quando a fila chega nesta cópia (`await copy` abaixo
     // cai no `onError`); isto só evita o aviso de rejeição não tratada
     // enquanto a cópia espera a vez.

@@ -93,6 +93,7 @@ export function useDiscoDoEditor(ctx: ContextoDoDisco): void {
       // `setAside`: a cópia de uma abertura anterior que o mestre ainda não recuperou não é sobrescrita pela desta.
       storage: { write: writeRecoveryCopy, clear: clearRecoveryCopy, setAside: setAsideRecoveryCopy, clearSetAside: clearSetAsideRecoveryCopy },
       getLooseMapPath: () => currentMapPathRef.current,
+      getStoredTokens: () => hostBridgeRef.current?.storedTokens() ?? [],
       onError: (err) => reportFileError('guardar a cópia de recuperação', err),
     })
     recoveryAutosaveRef.current = autosave
