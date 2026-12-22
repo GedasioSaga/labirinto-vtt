@@ -51,6 +51,7 @@ const { restoreRecoveryCopy, startRecoveryAutosave } = await import('./recoveryA
 const { useToastStore } = await import('./toastStore')
 const { parseRecoveryCopy, serializeRecoveryCopy } = await import('../lib/recoveryCopy')
 type RecoveryCopy = import('../lib/recoveryCopy').RecoveryCopy
+type StoredToken = import('../lib/storedTokens').StoredToken
 type PastaAberta = import('../lib/pastasDeMapas').PastaAberta
 type OpenedMapFile = import('../lib/mapFileIO').OpenedMapFile
 type SceneLoad = import('../lib/mapFileIO').SceneLoad
@@ -370,14 +371,14 @@ describe('Ctrl+Z do mapa não duplica nem perde item', () => {
 })
 
 /** A cópia de recuperação que o salvamento automático grava agora (como no app: um intervalo curto, e espera o disco). */
-async function copiaDoSalvamentoAutomatico(): Promise<RecoveryCopy> {
+async function copiaDoSalvamentoAutomatico(guardadas: readonly StoredToken[] = []): Promise<RecoveryCopy> {
   const gravadas: RecoveryCopy[] = []
   // O "Salvar" aceso pelo mapa mexido, como no app (`App.tsx` liga isto na raiz).
   const pararSujeira = subscribeToDirtyFlag()
   const autosave = startRecoveryAutosave({
     storage: { write: async (copia) => void gravadas.push(copia), clear: async () => undefined },
     getLooseMapPath: () => null,
-    getStoredTokens: () => [],
+    getStoredTokens: () => guardadas,
     intervalMs: 1,
   })
   try {
@@ -422,6 +423,39 @@ describe.each<Onde>(['pasta', 'aventura sem pasta', 'Configurar só neste mapa']
     expect(itens(bonecoDa('t_luffy_goa').mochila)).toEqual(['Poção x1'])
     expect(useAdventureStore.getState().switchScene(SKY)).toBe(true)
     expect(itens(bonecoDa('t_luffy_sky').mochila)).toEqual(['Poção x1'])
+  })
+
+  it('"Guardar ficha", as fichas mudam com os bonecos fora e o app cai: valem as fichas de agora, e os bonecos voltam mostrando elas', async () => {
+    // O Luffy sai com 3 Poções e 50 moedas; a Nami, sem nada. Nenhum dos dois tem outro boneco.
+    const fichas = (): Personagem[] => [ficha('p_luffy', 'Luffy', { mochila: [{ ...VAGA_DA_POCAO, quantidade: 3 }], moedas: 50 }), ficha('p_zoro', 'Zoro'), ficha('p_nami', 'Nami')]
+    const cenas = (): Pick<Abertura, 'sky' | 'goa'> => ({
+      sky: cena('map_sky', 'Sky Lagoon', [boneco('t_luffy_sky', 'p_luffy'), boneco('t_zoro_sky', 'p_zoro', { x: 160 }), boneco('t_nami_sky', 'p_nami', { x: 224 })]),
+      goa: cena('map_goa', 'Reino de Goa', [boneco('t_guarda', null, { x: 224, mochila: [CORDA] })]),
+    })
+    await abrir(onde, { personagens: fichas(), ...cenas() })
+    const guardadas = ['t_luffy_sky', 't_nami_sky'].map((id): StoredToken => {
+      const token = bonecoDa(id)
+      bonecoVaiSerGuardado(id)
+      useMapStore.getState().removeToken(id)
+      return { token, sceneId: SKY }
+    })
+    useAdventureStore.getState().ajustarPersonagem('p_luffy', (luffy) => ({ ...luffy, mochila: [VAGA_DA_POCAO], moedas: 7 }))
+    useAdventureStore.getState().ajustarPersonagem('p_nami', (nami) => ({ ...nami, mochila: [CORDA], moedas: 10 }))
+    const copia = await copiaDoSalvamentoAutomatico(guardadas)
+
+    queda()
+    const disco = doDisco(onde, { personagens: fichas(), ...cenas() })
+    await restoreRecoveryCopy(copia, async () => disco.aberto, async () => disco.pasta)
+    expect(['p_luffy', 'p_nami'].map((id) => [itens(fichaAtiva(id)?.mochila), fichaAtiva(id)?.moedas])).toEqual([
+      [['Poção x1'], 7],
+      [['Corda x1'], 10],
+    ])
+    expect(['t_luffy_sky', 't_nami_sky'].map((id) => [itens(bonecoDa(id).mochila), bonecoDa(id).moedas])).toEqual([
+      [['Poção x1'], 7],
+      [['Corda x1'], 10],
+    ])
+    // A própria cópia já não levava a mochila de quando o Luffy saiu (quem confere os bonecos na abertura também a lê).
+    expect(copia.map.tokens.find((token) => token.id === 't_luffy_sky')?.mochila).toBeUndefined()
   })
 })
 

@@ -11,6 +11,7 @@ import { pisoDe } from '../lib/pisos'
 import { comFichasNoPadrao, fichasForaDoPadrao } from '../lib/tamanhoAoEntrar'
 import type { Personagem } from '../lib/personagem'
 import type { PastaAberta } from '../lib/pastasDeMapas'
+import type { StoredToken } from '../lib/storedTokens'
 import { comAutor, comoTudoOuNada } from '../net/nuvem/emissor'
 import { linkBack, pinFocusPoint, travelLinkChanges, unlinkBack } from '../lib/pinTravel'
 import { loadPendingScenes, type ArrivedScene } from '../lib/mapFileIO'
@@ -862,9 +863,29 @@ export function bonecoVaiSerGuardado(tokenId: string, sceneId?: string): void {
  * ela estiver. O boneco de ficha com vários no mapa volta com o que é dele.
  */
 export function bonecoQueVoltaDaGuarda(token: Token): Token {
-  if (!guardadosQueMostravamAFicha.delete(token.id)) return token
+  return guardadosQueMostravamAFicha.delete(token.id) ? semACopiaDaFicha(token) : token
+}
+
+function semACopiaDaFicha(token: Token): Token {
   const { mochila: _copia, moedas: _bolsaCopiada, ...semMochila } = token
   return semMochila
+}
+
+/**
+ * As fichas guardadas como vão na cópia de recuperação: cada boneco como
+ * voltaria da guarda (`bonecoQueVoltaDaGuarda`), sem a mochila de quando saiu.
+ * A anotação fica, porque ele continua guardado. Ficha que já não manda na
+ * mochila (apagada, pasta sem sistema): o boneco leva o que tinha, senão
+ * aquilo não estaria em lugar nenhum.
+ */
+export function guardadasSemACopiaDaFicha(stored: readonly StoredToken[]): readonly StoredToken[] {
+  const fichas = fichasDonasDaMochila(useAdventureStore.getState())
+  if (fichas === null) return stored
+  return stored.map((entry) => {
+    const { token } = entry
+    const mostrava = guardadosQueMostravamAFicha.has(token.id) && fichas.some((ficha) => ficha.id === token.characterId)
+    return mostrava ? { ...entry, token: semACopiaDaFicha(token) } : entry
+  })
 }
 
 /**

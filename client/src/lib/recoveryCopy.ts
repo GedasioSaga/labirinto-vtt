@@ -54,6 +54,13 @@ export interface RecoveryCopy {
    */
   mochilaNaFicha?: true
   /**
+   * Com `mochilaNaFicha`: os bonecos que estavam guardados ("Guardar ficha"),
+   * por id. Eles vão nos mapas da cópia, mas não mostravam a ficha de então (ela
+   * muda com o boneco fora): o "Recuperar" não leva a mochila deles para ela.
+   * Ausente = ninguém guardado.
+   */
+  guardadas?: string[]
+  /**
    * A AVENTURA como estava na memória, quando a lista de cenas ou o que mora
    * no `adventure.json` (fichas, HP, agenda, cabines, estados) mudou desde o
    * último Salvar, ou quando ela nunca foi gravada. Ausente = mapa solto, ou
@@ -116,6 +123,7 @@ export function serializeRecoveryCopy(copy: RecoveryCopy): string {
     mapPath: copy.mapPath,
     ...(camadas === undefined ? {} : { camadas }),
     ...(copy.mochilaNaFicha === true ? { mochilaNaFicha: true } : {}),
+    ...(copy.guardadas === undefined ? {} : { guardadas: copy.guardadas }),
     ...(copy.aventura === undefined ? {} : { aventura: copy.aventura }),
     ...(copy.pasta === undefined ? {} : { pasta: copy.pasta }),
   })
@@ -207,6 +215,7 @@ export function parseRecoveryCopy(text: string): RecoveryCopy | null {
       if (scene !== null) scenes[sceneId] = scene
     }
   }
+  const guardadas = Array.isArray(parsed.guardadas) ? parsed.guardadas.filter((id): id is string => typeof id === 'string') : []
   const aventura = parseAdventureInCopy(parsed.aventura)
   const pasta = parseFolderInCopy(parsed.pasta)
   const batalha = parseBattleInCopy(parsed.batalha)
@@ -216,6 +225,7 @@ export function parseRecoveryCopy(text: string): RecoveryCopy | null {
     map,
     scenes,
     ...(parsed.mochilaNaFicha === true ? { mochilaNaFicha: true } : {}),
+    ...(guardadas.length === 0 ? {} : { guardadas }),
     ...(aventura === undefined ? {} : { aventura }),
     ...(pasta === undefined ? {} : { pasta }),
     ...(batalha === undefined ? {} : { batalha }),

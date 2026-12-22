@@ -4,7 +4,7 @@ import { useToastStore } from './toastStore'
 import { useBatalhaStore } from './batalhaStore'
 import { useBatalhaDBTStore } from './batalhaDBTStore'
 import { aventuraComMesa } from './mesaDaSala'
-import { acertarMochilasRecuperadas, hasUnsavedWork, mochilaMoraNaFicha, semAcertoDosBonecos, useAdventureStore } from './adventureStore'
+import { acertarMochilasRecuperadas, guardadasSemACopiaDaFicha, hasUnsavedWork, mochilaMoraNaFicha, semAcertoDosBonecos, useAdventureStore } from './adventureStore'
 import { scenePath, type OpenedMapFile, type SceneLoad } from '../lib/mapFileIO'
 import { rpgDe, type PastaAberta } from '../lib/pastasDeMapas'
 import type { AventuraNaCopia, PendingRecoveryCopy, RecoveryCopy } from '../lib/recoveryCopy'
@@ -101,15 +101,17 @@ export async function captureEditorWork(getLooseMapPath: () => string | null, sa
   const adventureState = useAdventureStore.getState()
   const { adventure, dir, rootPath, rootMapId, activeSceneId, cache, dirty, structureDirty, pasta, pastaSuja } = adventureState
   // MOCHILA NA FICHA: sem as fichas na cópia, o "Recuperar" leva a mochila dos bonecos para elas (`restoreRecoveryCopy`).
-  const daFicha: Pick<RecoveryCopy, 'mochilaNaFicha'> = mochilaMoraNaFicha(adventureState) ? { mochilaNaFicha: true } : {}
+  const idsGuardados: Pick<RecoveryCopy, 'guardadas'> = stored.length === 0 ? {} : { guardadas: stored.map(({ token }) => token.id) }
+  const daFicha: Pick<RecoveryCopy, 'mochilaNaFicha' | 'guardadas'> = mochilaMoraNaFicha(adventureState) ? { mochilaNaFicha: true, ...idsGuardados } : {}
+  const guardadas = guardadasSemACopiaDaFicha(stored)
   const daPasta: Pick<RecoveryCopy, 'pasta'> = pasta !== null && pastaSuja ? { pasta: { pastaId: pasta.pastaId, rpg: rpgDe(pasta) } } : {}
   // A mesa é a da batalha salva (`lugarDaAventura`): a aventura e as cenas dela, ou o mapa solto.
   const daBatalha = adventure === null ? batalhaDaMesa(map.id, [map.id], savedAtMs) : batalhaDaMesa(adventure.id, adventure.scenes.map((scene) => scene.id), savedAtMs)
-  if (adventure === null || activeSceneId === null) return { savedAtMs, mapPath: getLooseMapPath(), map: withStoredTokens(map, stored), scenes: {}, ...daFicha, ...daPasta, ...daBatalha }
+  if (adventure === null || activeSceneId === null) return { savedAtMs, mapPath: getLooseMapPath(), map: withStoredTokens(map, guardadas), scenes: {}, ...daFicha, ...daPasta, ...daBatalha }
 
   // Aventura nunca gravada: no disco não há nada dela, então TODA cena lida vai na cópia, não só as com mudança.
   const nuncaGravada = dir === null
-  const comoNoArquivo = comFichasGuardadas(stored, new Set(adventure.scenes.map((scene) => scene.id)), activeSceneId)
+  const comoNoArquivo = comFichasGuardadas(guardadas, new Set(adventure.scenes.map((scene) => scene.id)), activeSceneId)
   const scenes: Record<string, MapData> = {}
   for (const sceneId of Object.keys(nuncaGravada ? cache : dirty)) {
     const slot = cache[sceneId]
@@ -305,6 +307,8 @@ function warnScenesLeftBehind(count: number): void {
  * dos bonecos recuperados volta para elas, o mapa aberto primeiro — a Poção
  * pega depois do último Salvar não some na troca de cena. Nos dois casos, os
  * bonecos recuperados passam a mostrar as fichas (`acertarMochilasRecuperadas`).
+ * O boneco que estava guardado (`guardadas`) fica fora da conta: a ficha pode
+ * ter mudado com ele fora, e a mochila dele a desfaria.
  *
  * BATALHA (Fase 2, item 3): a da cópia volta logo depois de a mesa reabrir,
  * em geral antes de a leitura do `batalha-em-andamento.json` terminar; a
@@ -324,7 +328,9 @@ export async function restoreRecoveryCopy(
   semAcertoDosBonecos(() => useMapStore.getState().loadMap(copy.map))
   // As fichas da pasta voltam antes do acerto das mochilas: é com elas que os bonecos recuperados são comparados.
   if (copy.pasta !== undefined) useAdventureStore.getState().reporRpgDaPasta(copy.pasta.pastaId, copy.pasta.rpg)
-  acertarMochilasRecuperadas([copy.map, ...Object.values(copy.scenes)], copy.mochilaNaFicha === true)
+  const guardadas = new Set(copy.guardadas)
+  const semGuardadas = [copy.map, ...Object.values(copy.scenes)].map((map): MapData => ({ ...map, tokens: map.tokens.filter((token) => !guardadas.has(token.id)) }))
+  acertarMochilasRecuperadas(semGuardadas, copy.mochilaNaFicha === true)
   return origem
 }
 
