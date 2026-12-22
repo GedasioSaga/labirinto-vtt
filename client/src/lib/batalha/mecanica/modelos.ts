@@ -7,7 +7,7 @@ import { formaDoAlcanceGuardada } from '../alcanceDoCartao'
 import { CAMPO_DO_CUSTO, CAMPO_DO_EFEITO, type LeituraDaAcao, type LeituraDoCusto, type LeituraDoTempo } from '../leituraDaFicha'
 import { leituraDaTecnica } from '../leituraDaTecnica'
 import { formulaDaMecanica } from '../mecanicasAMao'
-import { CD_MAX, FORMULA_MAX, LIMITE_MAX, golpeQueVale, lerMecanica, migrarV1ParaV2, precisaDaVersao2, precisaDaVersao3, precisaDaVersao4, precisaDaVersao5, precisaDaVersao6, precisaDaVersao7, precisaDaVersao8, precisaDaVersao9, precisaDaVersao10, precisaDaVersao11, precisaDaVersao12, precisaDaVersao13, precisaDaVersao14, precisaDaVersao15, precisaDaVersao16, criticoNaCondicaoDaTecnica, REGRA_DE_PARTIDA, testeRolado, VERSAO_GRAVADA, type AlvoDaMecanica, alcanceAceitaOValor, areaAceitaOValor, centroDaArea, type CdDoTeste, type Custo, type FormaDoAlvo, type MecanicaV1, type Numero, type NumeroSimples, type QuemOAlvoPega, type ReacaoDaMecanica, type Teste, type UsoDaMecanica, type Efeito } from './modelo'
+import { CD_MAX, FORMULA_MAX, LIMITE_MAX, golpeQueVale, lerMecanica, migrarV1ParaV2, precisaDaVersao2, precisaDaVersao3, precisaDaVersao4, precisaDaVersao5, precisaDaVersao6, precisaDaVersao7, precisaDaVersao8, precisaDaVersao9, precisaDaVersao10, precisaDaVersao11, precisaDaVersao12, precisaDaVersao13, precisaDaVersao14, precisaDaVersao15, precisaDaVersao16, precisaDaVersao17, criticoNaCondicaoDaTecnica, REGRA_DE_PARTIDA, testeRolado, VERSAO_GRAVADA, type AlvoDaMecanica, alcanceAceitaOValor, areaAceitaOValor, centroDaArea, type CdDoTeste, type Custo, type FormaDoAlvo, type MecanicaV1, type Numero, type NumeroSimples, type QuemOAlvoPega, type ReacaoDaMecanica, type Teste, type UsoDaMecanica, type Efeito } from './modelo'
 import { ELEMENTOS_DE_FABRICA, PECA_DE_PARTIDA, pecasParaGuardar, type FamiliaDaPeca, type PecaDaMecanica, type PecaTransformacao } from './pecas'
 import type { FichaDaPrevia } from './resumo'
 
@@ -689,7 +689,10 @@ export function guardarMecanica(mecanica: MecanicaV1): MecanicaGuardada {
   // Reviver, as partes novas da Transformação) grava 14.
   // Transformações (M1): as partes novas da forma (a Fadiga em %, o multiplica, o "não deixa desligar") gravam 15.
   // Pedido de 07/12/2026: o "até tirarem" da condição do gatilho grava 16.
-  const versionada = precisaDaVersao16(mecanica)
+  // Goal de 22/12/2026: a área a dedo, o poupar, a zona que gira ou para na parede e o visual do golpe gravam 17.
+  const versionada = precisaDaVersao17(mecanica)
+    ? { ...comPecas, versao: 17 }
+    : precisaDaVersao16(mecanica)
     ? { ...comPecas, versao: 16 }
     : precisaDaVersao15(mecanica)
     ? { ...comPecas, versao: 15 }

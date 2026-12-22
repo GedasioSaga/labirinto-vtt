@@ -89,7 +89,7 @@ function condicaoDaPega(valor: unknown, onde: string): CondicaoDaPeca {
 
 /** E4: a Zona no chão (as rodadas, presa ou não, e 1 ou 2 pegas). */
 function zonaLida(peca: Record<string, unknown>, onde: string): Extract<Efeito, { tipo: 'zona' }> {
-  soChaves(peca, ['tipo', 'rodadas', 'presa', 'pegas', 'bloqueia', 'armadilha'], onde)
+  soChaves(peca, ['tipo', 'rodadas', 'presa', 'pegas', 'bloqueia', 'armadilha', 'gira', 'paredes'], onde)
   const pegas = lista(peca.pegas, PEGAS_DA_ZONA_MAX, `${onde} (pegas)`).map((pega, indice) => pegaDaZonaLida(pega, indice, onde))
   const bloqueia = peca.bloqueia === undefined ? undefined : umDe(peca.bloqueia, ['passagem', 'visao'] as const, `${onde} (a Muralha barra a passagem, ou a passagem e a visão)`)
   const armadilha = peca.armadilha === undefined ? undefined : armadilhaLida(peca.armadilha, onde)
@@ -98,6 +98,15 @@ function zonaLida(peca: Record<string, unknown>, onde: string): Extract<Efeito, 
   const zona: Extract<Efeito, { tipo: 'zona' }> = { tipo: 'zona', rodadas: inteiro(peca.rodadas, 1, RODADAS_DA_ZONA_MAX, `${onde} (rodadas)`), presa: umDe(peca.presa ?? 'chao', ['chao', 'quemUsa'] as const, `${onde} (no chão ou com quem usa)`), pegas }
   if (bloqueia !== undefined) zona.bloqueia = bloqueia
   if (armadilha !== undefined) zona.armadilha = armadilha
+  // Versão 17 (Fila 8).
+  if (peca.gira !== undefined) {
+    if (peca.gira !== true || zona.presa !== 'quemUsa') torta(`${onde}: virar com a ficha só vale na zona presa a quem usa, sim ou ausente`)
+    zona.gira = true
+  }
+  if (peca.paredes !== undefined) {
+    if (peca.paredes !== true) torta(`${onde}: parar na parede é sim ou ausente`)
+    zona.paredes = true
+  }
   return zona
 }
 

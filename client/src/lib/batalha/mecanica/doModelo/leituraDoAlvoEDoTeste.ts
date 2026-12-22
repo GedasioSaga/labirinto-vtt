@@ -3,6 +3,7 @@ import { ETIQUETA_MAX, etiquetaLida } from '../../etiquetas'
 import { NOME_DO_SELO_MAX } from '../../combate'
 import { alcanceAceitaOValor, type AlvoDaMecanica, areaAceitaOValor, ATRIBUTO_MAX, CASAS_MAX, CD_MAX, type CdDoTeste, centroDaArea, type FormaDoAlvo, type NumeroDaCd, type QuemRolaNoTeste, type Teste, type TesteNoAcerto } from './tipos'
 import { inteiro, lista, numeroSimples, registro, soChaves, texto, torta, umDe } from './leitor'
+import { aDedoDaForma } from './leituraDaVersao17'
 
 /** A leitura do alvo (a forma, o alcance, a área) e do teste (quem rola, a CD, o contra o quê). */
 
@@ -17,8 +18,8 @@ function forma(valor: unknown): FormaDoAlvo {
     // Versão 3: as duas saem de quem usa, com o tamanho como alcance (a versão é conferida em `mecanicaLida`).
     case 'cruz':
     case 'leque':
-      soChaves(peca, ['tipo', 'casas'], 'alvo')
-      return { tipo, casas: inteiro(peca.casas, 1, CASAS_MAX, 'casas') }
+      soChaves(peca, ['tipo', 'casas', 'aDedo'], 'alvo')
+      return { tipo, casas: inteiro(peca.casas, 1, CASAS_MAX, 'casas'), ...aDedoDaForma(peca) }
     case 'varios': {
       soChaves(peca, ['tipo', 'max', 'dividirDano', 'somaInteira'], 'alvo')
       const lida: FormaDoAlvo = { tipo, max: inteiro(peca.max, 2, CASAS_MAX, 'máximo de alvos') }
@@ -30,27 +31,29 @@ function forma(valor: unknown): FormaDoAlvo {
       return lida
     }
     case 'linha': {
-      soChaves(peca, ['tipo', 'casas', 'diagonal'], 'alvo')
-      const lida: FormaDoAlvo = { tipo, casas: inteiro(peca.casas, 1, CASAS_MAX, 'casas') }
+      soChaves(peca, ['tipo', 'casas', 'diagonal', 'aDedo'], 'alvo')
+      const lida: FormaDoAlvo = { tipo, casas: inteiro(peca.casas, 1, CASAS_MAX, 'casas'), ...aDedoDaForma(peca) }
       if (peca.diagonal === true) lida.diagonal = true
       else if (peca.diagonal !== undefined) torta('incluir a diagonal só aceita "sim"')
+      // A casa a dedo conta para um dos 4 lados: na diagonal ela não tem onde cair.
+      if (lida.diagonal === true && lida.aDedo !== undefined) torta('a linha que inclui a diagonal não aceita a área feita a dedo')
       return lida
     }
     case 'raio': {
-      soChaves(peca, ['tipo', 'casas', 'centro'], 'alvo')
-      const lida: FormaDoAlvo = { tipo, casas: inteiro(peca.casas, 1, CASAS_MAX, 'casas') }
+      soChaves(peca, ['tipo', 'casas', 'centro', 'aDedo'], 'alvo')
+      const lida: FormaDoAlvo = { tipo, casas: inteiro(peca.casas, 1, CASAS_MAX, 'casas'), ...aDedoDaForma(peca) }
       // Fase 6: em volta de um ponto ou de uma ficha escolhida; 'si' (ou ausente) = em volta de quem usa, como sempre.
       const centro = umDe(peca.centro ?? 'si', ['si', 'alvo', 'ponto'] as const, 'centro da área')
       if (centro !== 'si') lida.centro = centro
       return lida
     }
     case 'quadrado': {
-      soChaves(peca, ['tipo', 'lado', 'centro'], 'alvo')
+      soChaves(peca, ['tipo', 'lado', 'centro', 'aDedo'], 'alvo')
       const lado = inteiro(peca.lado, 1, CASAS_MAX, 'lado do quadrado')
       const centro = umDe(peca.centro, ['si', 'frente', 'ponto'] as const, 'centro do quadrado')
       if (centro === 'si' && lado % 2 === 0) torta('o quadrado em volta de quem usa precisa de lado ímpar (3x3, 5x5)')
       if (centro === 'ponto' && lado % 2 === 0) torta('o quadrado em volta de um ponto precisa de lado ímpar (3x3, 5x5)')
-      return { tipo, lado, centro }
+      return { tipo, lado, centro, ...aDedoDaForma(peca) }
     }
   }
 }
@@ -93,7 +96,7 @@ function alvoDaVersao6(peca: Record<string, unknown>, lido: AlvoDaMecanica): Alv
 
 export function alvo(valor: unknown): AlvoDaMecanica {
   const peca = registro(valor, 'alvo')
-  soChaves(peca, ['quem', 'forma', 'exigeSelo', 'alcance', 'alcanceMinimo', 'estado', 'corpoACorpo', 'corpoACorpoSemRaca', 'exigeEtiqueta', 'alcanceDoValor', 'areaDoValor', 'semAlvo'], 'alvo', 'alvo')
+  soChaves(peca, ['quem', 'forma', 'exigeSelo', 'alcance', 'alcanceMinimo', 'estado', 'corpoACorpo', 'corpoACorpoSemRaca', 'exigeEtiqueta', 'alcanceDoValor', 'areaDoValor', 'semAlvo', 'poupa'], 'alvo', 'alvo')
   const quem = umDe(peca.quem, ['inimigos', 'aliados', 'todos', 'si', 'escolha'] as const, 'quem o alvo pega')
   const lida = forma(peca.forma)
   // Construtor C3: a área marca os inimigos, os aliados (a cura em área) ou todos; "em si" não tem área.
@@ -122,6 +125,10 @@ export function alvo(valor: unknown): AlvoDaMecanica {
     if (peca.semAlvo !== true) torta('o "sem alvo" é sim ou ausente')
     if (quem === 'si' || (lida.tipo !== 'um' && lida.tipo !== 'varios') || lido.estado !== undefined) torta('"sem alvo" só no alvo escolhido, sem área nem caído')
     lido.semAlvo = true
+  }
+  if (peca.poupa !== undefined) {
+    if (lida.tipo === 'um' || lida.tipo === 'varios') torta('poupar casas só vale na área')
+    lido.poupa = inteiro(peca.poupa, 1, CASAS_MAX, 'casas a poupar')
   }
   return alvoDaVersao6(peca, lido)
 }

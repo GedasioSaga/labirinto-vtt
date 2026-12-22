@@ -6,7 +6,7 @@ import { centroDaArea, type Efeito, type GolpeDaMecanica, type MecanicaV2, type 
 import { extraDaVersao10 } from './leituraDoDano'
 import { baseDaVersao10 } from './leitor'
 
-/** Quando a mecânica precisa de cada versão (`precisaDaVersao2` a `precisaDaVersao16`) e a migração da 1 para a 2 (parte de `modelo.ts`, que reexporta tudo). */
+/** Quando a mecânica precisa de cada versão (`precisaDaVersao2` a `precisaDaVersao17`) e a migração da 1 para a 2 (parte de `modelo.ts`, que reexporta tudo). */
 
 /** O golpe com o que vale: sem tipo nenhum (nem como bate, nem o que causa) = `undefined` (o cartão não precisa da 4). */
 export function golpeQueVale(golpe: GolpeDaMecanica | undefined): GolpeDaMecanica | undefined {
@@ -216,6 +216,14 @@ export function precisaDaVersao14(mecanica: Partial<Pick<MecanicaV2, 'efeitos' |
  * M4: a aura da forma (`aura`) e quem controla (`controle`, `atacaAliados`).
  * M3b: o dano do 1º golpe do invocado (`primeiroDano`).
  */
+/** Mecânica 17 (22/12/2026, frente G): a área feita a dedo, o "poupar", a zona que gira ou para na parede e o visual do golpe. */
+export function precisaDaVersao17(mecanica: Partial<Pick<MecanicaV2, 'alvo' | 'efeitos' | 'visual'>>): boolean {
+  const forma = mecanica.alvo?.forma
+  if (mecanica.visual !== undefined || mecanica.alvo?.poupa !== undefined) return true
+  if (forma !== undefined && 'aDedo' in forma && forma.aDedo !== undefined) return true
+  return (mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'zona' && (efeito.gira === true || efeito.paredes === true))
+}
+
 /** Mecânica 16 (pedido de 07/12/2026): a condição do gatilho (em si ou no alvo) que fica até tirarem. */
 export function precisaDaVersao16(mecanica: Partial<Pick<MecanicaV2, 'pecas'>>): boolean {
   return (mecanica.pecas ?? []).some((peca) => peca.tipo === 'gatilho' && peca.efeitos.some((efeito) => (efeito.tipo === 'condSi' || efeito.tipo === 'condAlvo') && efeito.ateTirar === true))

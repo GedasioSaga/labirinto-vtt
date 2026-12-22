@@ -1,3 +1,5 @@
+import type { AreaADedo } from '../../../../regras/areaADedo'
+import type { VisualDoGolpe } from '../../../../regras/visualDoGolpe'
 import type { SoForaDaVez, VantagemDoDado } from '../../combate'
 import type { CategoriaDoTeste, CondicaoDaPeca, PecaDaMecanica, PedidoDaCondicaoPosta } from '../pecas'
 import type { SoSe } from '../../requisitos/soSe'
@@ -50,10 +52,13 @@ import type { AjusteDaCondicao, CondicaoNaHabilidade } from '../../../condicoes/
 // `precisaDaVersao15`.
 // Pedido de 07/12/2026: a 16 é a 15 com o "até tirarem" da condição posta pelo gatilho (`EfeitoDoGatilho.ateTirar`). A 0.6.27
 // lê a 15 e diz "atualize o app" na 16. Quem grava usa a 16 só com `precisaDaVersao16`.
-export const VERSAO_DA_MECANICA = 16
+// Goal de 22/12/2026 (frente G): a 17 é a 16 com a área feita a dedo (`aDedo` na forma), o "poupar" do alvo, a zona que gira
+// ou para na parede e o visual do golpe. A 0.6.57 lê a 16 e diz "atualize o app" na 17. Quem grava usa a 17 só com
+// `precisaDaVersao17`.
+export const VERSAO_DA_MECANICA = 17
 
 /** As versões que este app lê. A peça lida guarda a versão com que veio. */
-export type VersaoDaMecanica = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16
+export type VersaoDaMecanica = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17
 
 /**
  * A versão que este app GRAVA numa mecânica nova (modelos, arma montada).
@@ -143,12 +148,15 @@ export type FormaDoAlvo =
   // `somaInteira` (migração das habilidades, M1): com o dano dividido, a base se divide antes das somas (resposta, raça, todo
   // golpe), que vão inteiras em cada alvo, como a linha `divide` da tabela à mão; ausente = a divisão depois de tudo (C1).
   | { tipo: 'varios'; max: number; dividirDano?: true; somaInteira?: true }
-  // `diagonal`: "Inclui diagonal" (29/11/2026), a linha também nas 4 diagonais; ausente = só os 4 lados (as técnicas de antes).
-  | { tipo: 'linha'; casas: number; diagonal?: true }
-  | { tipo: 'quadrado'; lado: number; centro: 'si' | 'frente' | 'ponto' }
-  | { tipo: 'raio'; casas: number; centro?: 'alvo' | 'ponto' }
-  | { tipo: 'cruz'; casas: number }
-  | { tipo: 'leque'; casas: number }
+  // `aDedo` (versão 17): as casas da área que o mestre pôs e tirou uma a uma; ausente = a forma pura. Não com `diagonal`.
+  | ({ aDedo?: AreaADedo } & (
+      // `diagonal`: "Inclui diagonal" (29/11/2026), a linha também nas 4 diagonais; ausente = só os 4 lados (as técnicas de antes).
+      | { tipo: 'linha'; casas: number; diagonal?: true }
+      | { tipo: 'quadrado'; lado: number; centro: 'si' | 'frente' | 'ponto' }
+      | { tipo: 'raio'; casas: number; centro?: 'alvo' | 'ponto' }
+      | { tipo: 'cruz'; casas: number }
+      | { tipo: 'leque'; casas: number }
+    ))
 
 export type QuemOAlvoPega = 'inimigos' | 'aliados' | 'todos' | 'si' | 'escolha'
 
@@ -199,6 +207,8 @@ export interface AlvoDaMecanica {
    * (o alcance mede quem for marcado). Ausente = com alvo, como antes. Versão 15.
    */
   semAlvo?: true
+  /** POUPAR (Fila 8, versão 17): quantas casas da área quem usa pode tirar na mira, para não pegar um aliado. Só com área. Ausente = nenhuma. */
+  poupa?: number
 }
 
 /** Versão 6 (kit magnético, D8): as formas cujo tamanho pode sair de um valor da ficha (`areaDoValor`): as que têm `casas`. */
@@ -511,6 +521,10 @@ export interface ZonaDaMecanica {
    * vê. Com a armadilha o golpe não tira o dano na hora: o dano é da armadilha. Só no chão; não é Muralha.
    */
   armadilha?: ArmadilhaDaZona
+  /** Fila 8, versão 17: vira junto com a ficha. Só com `presa: 'quemUsa'`. Ausente = guarda o lado em que nasceu. */
+  gira?: true
+  /** Fila 8, versão 17: a parede do mapa corta a zona. Ausente = atravessa, como antes. */
+  paredes?: true
 }
 
 /** L8 (ARM): a armadilha da zona (ver `ZonaDaMecanica.armadilha`). */
@@ -575,6 +589,8 @@ export type JeitoDoMover = (typeof JEITOS_DO_MOVER)[number]
  */
 export interface MecanicaV2 {
   versao: VersaoDaMecanica
+  /** Versão 17 (item 35): o que se vê sair de quem ataca; só aparência. Ausente = automático pelo tipo do dano. */
+  visual?: VisualDoGolpe
   acao: AcaoDaMecanica
   custos: readonly Custo[]
   limite: Limite

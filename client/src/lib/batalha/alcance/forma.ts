@@ -9,6 +9,7 @@
  *
  * Puro: sem store, sem rede, sem Pixi.
  */
+import type { AreaADedo } from '../../../regras/areaADedo'
 
 /**
  * A explosão da área longe, em volta do centro: a `raio` casas (o `raio` da mecânica) ou o
@@ -31,13 +32,16 @@ export type ExplosaoDoAlcance = { raio: number; lado?: undefined } | { lado: num
  */
 export type FormaDoAlcance =
   | { tipo: 'alvo'; ate: number; de?: number }
-  | { tipo: 'linha'; ate: number; diagonal?: true }
-  | { tipo: 'volta'; ate: number }
-  | { tipo: 'frente'; lado: number }
-  | { tipo: 'cruz'; ate: number }
-  | { tipo: 'leque'; ate: number }
-  | ({ tipo: 'ponto'; ate: number } & ExplosaoDoAlcance)
-  | ({ tipo: 'ficha'; ate: number } & ExplosaoDoAlcance)
+  // `aDedo` (22/12/2026, Fila 8): as casas da área que o mestre pôs e tirou uma a uma; ausente = a forma pura.
+  | ({ aDedo?: AreaADedo } & (
+      | { tipo: 'linha'; ate: number; diagonal?: true }
+      | { tipo: 'volta'; ate: number }
+      | { tipo: 'frente'; lado: number }
+      | { tipo: 'cruz'; ate: number }
+      | { tipo: 'leque'; ate: number }
+      | ({ tipo: 'ponto'; ate: number } & ExplosaoDoAlcance)
+      | ({ tipo: 'ficha'; ate: number } & ExplosaoDoAlcance)
+    ))
   | { tipo: 'si' }
 
 export type TipoDoAlcance = FormaDoAlcance['tipo']

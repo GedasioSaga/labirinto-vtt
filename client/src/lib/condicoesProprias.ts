@@ -1,5 +1,6 @@
 import type { CondicaoPropria, MapData, OrigemDaCondicao, Token } from '../types/map'
 import { lerPecasDaCondicao, lerPrazoDaCondicao, lerSaidasDaCondicao, lerTipoDaCondicao } from './condicoes/leitura'
+import { lerEfeitoNaFicha } from './condicoes/efeitosNaFicha'
 import { chaveDaCondicao, CONFIRA_DA_CONDICAO_MAX, ehIdDeCondicao, pecasComCritico } from './condicoes/modelo'
 import { CORES_DE_CONDICAO, DESENHO_NOVO_ORDEM, ehDesenhoDoRework, type DesenhoDoRework } from './condicoes/paletaEDesenho'
 import { desenhoDoIcone, ehIconeDoCatalogo, nomeDoIcone, type IdDoIcone } from './iconesDeCondicao/catalogo'
@@ -600,6 +601,8 @@ function comCamposDoRework(lida: CondicaoPropria, cru: object): CondicaoPropria 
   // O CORPO NA TELA: o efeito que este app não conhece só some (a condição continua igual).
   const efeitoNaTela = campoDe(cru, 'efeitoNaTela')
   if (ehEfeitoNaTela(efeitoNaTela)) comCampos.efeitoNaTela = efeitoNaTela
+  const naFicha = lerEfeitoNaFicha(campoDe(cru, 'naFicha'))
+  if (naFicha !== undefined) comCampos.naFicha = naFicha
   return comCampos
 }
 
@@ -656,7 +659,8 @@ export function temCampoDoRework(condicao: CondicaoPropria): boolean {
     condicao.saidas !== undefined ||
     condicao.confira !== undefined ||
     condicao.origem !== undefined ||
-    condicao.efeitoNaTela !== undefined
+    condicao.efeitoNaTela !== undefined ||
+    condicao.naFicha !== undefined
   )
 }
 

@@ -33,6 +33,10 @@ export interface ZonaDoGolpe {
   bloqueia?: BloqueioDaZona
   /** L8 (ARM): a armadilha; o dano é o da técnica de quem pôs (`golpe.ts`), que o golpe não tira na hora. */
   armadilha?: ArmadilhaDaZonaNoGolpe
+  /** Fila 8 (22/12/2026): vira junto com a ficha; só com `presa: 'quemUsa'`. Ausente = guarda o lado em que nasceu. */
+  gira?: true
+  /** Fila 8: a parede do mapa corta a zona. Ausente = atravessa. */
+  paredes?: true
 }
 
 /**
@@ -85,4 +89,7 @@ export interface ZonaDaBatalha {
   muralha?: MuralhaDaZona
   /** L8 (ARM): a armadilha, com os disparos que faltam (o último a tira do chão). */
   armadilha?: ArmadilhaDaZonaNoGolpe
+  /** Fila 8 (22/12/2026): como em `ZonaDoGolpe`. */
+  gira?: true
+  paredes?: true
 }
