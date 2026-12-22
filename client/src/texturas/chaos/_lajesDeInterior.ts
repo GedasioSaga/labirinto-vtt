@@ -483,9 +483,8 @@ export function pintarPedra(p: Pedra, j: Jeito): Peca {
   const chanfro = j.chanfro * porte
   const altura = p.estado === 'solta' ? Math.min(j.altura, p.meia * 0.8) : j.altura * (0.5 + 0.5 * porte)
   const macia = altura * 0.25
-  const treme = j.treme
-  /** O que a racha serpenteia a mais que a junta. */
-  const aMais = Float64Array.from(p.lados, (l) => (l[3] < 1 && j.racha !== undefined ? j.racha - treme : 0))
+  /** Quanto cada lado serpenteia: a racha, mais que a junta. */
+  const treme = Float64Array.from(p.lados, (l) => (l[3] < 1 ? j.racha ?? j.treme : j.treme))
   const roido = j.roido * porte
   const fresta = FRESTA.largura * (0.4 + 0.6 * porte)
   const encosta = FRESTA.forca * limitar(j.altura / DEGRAU_CHEIO, 0.2, 1)
@@ -493,7 +492,7 @@ export function pintarPedra(p: Pedra, j: Jeito): Peca {
   const porRaio = 1 / (p.raio * p.raio)
   const areia = j.areia
   const sobeAte = areia === undefined ? 0 : areia.lingua + areia.quina
-  const solta = (treme + Math.max(...aMais) + roido) / 2
+  const solta = (Math.max(...treme) + roido) / 2
   /** Até onde a peça alcança fora da borda: pintando, só a borda macia; sombreando, até onde a sombra chega. */
   const corpo = (p.estado === 'falta' ? BEIRA_DO_BURACO : MACIO) + solta
   const alcanceDaSombra = Math.max(altura + macia, fresta) + solta
@@ -512,13 +511,17 @@ export function pintarPedra(p: Pedra, j: Jeito): Peca {
   const [er, eg, eb] = [j.escura[0] - cr, j.escura[1] - cg, j.escura[2] - cb]
   const [qx, qy] = p.quina
   const mordidas = p.mordidas ?? []
-  const mx = Float64Array.from(mordidas, (m) => m[0])
-  const my = Float64Array.from(mordidas, (m) => m[1])
-  const mr0 = Float64Array.from(mordidas, (m) => m[2])
+  const mordeX = Float64Array.from(mordidas, (m) => m[0])
+  const mordeY = Float64Array.from(mordidas, (m) => m[1])
+  const mordeAte = Float64Array.from(mordidas, (m) => m[2])
+  /** Os lados e as mordidas que contam no trecho da vez. */
   const lados = new Uint8Array(n)
   const dentes = new Uint8Array(mordidas.length)
 
-  /** As duas passadas são a mesma volta pelos texels: a da sombra só olha onde o leito ficou descoberto. */
+  /**
+   * As duas passadas são a mesma volta pelos texels: a da sombra só olha onde o leito ficou descoberto. É um laço só, sem
+   * função por texel, porque ele roda um milhão de vezes por ladrilho.
+   */
   const passar = ({ tela, coberto, sombra, terra, x0: bx0, y0: by0 }: Bloco, ox: number, oy: number, sombreando: boolean): void => {
     const fora = sombreando ? alcanceDaSombra : corpo
     const queremCai = sombreando || p.funda > 0
@@ -538,26 +541,27 @@ export function pintarPedra(p: Pedra, j: Jeito): Peca {
       const linha = (Y & M) << 8
       const outraLinha = ((Y + 101) & M) << 8
       const linhaDela = ((Y + deY) & M) << 8
-      const x0 = primeiroTexel(de, ox)
       const x1 = ultimoTexel(ate, ox)
+      let proximoTrecho = 0
       let quantosLados = 0
       let quantosDentes = 0
-      for (let x = x0; x <= x1; x += 1) {
+      for (let x = primeiroTexel(de, ox); x <= x1; x += 1) {
+        const q = y * BLOCO + x
+        if (sombreando && coberto[q] > 0.996) continue
         const dx = ox + x * TEXEL
-        if ((x - x0) % TRECHO === 0) {
+        if (x >= proximoTrecho) {
           // De trecho em trecho, só os lados e as mordidas que contam ali: na beira são um ou dois de oito, no miolo nenhum.
+          proximoTrecho = x + TRECHO
           const fim = dx + (TRECHO - 1) * TEXEL
           quantosLados = 0
           for (let k = 0; k < n; k += 1) if (nx[k] * (nx[k] > 0 ? fim : dx) + ny[k] * dy - nl[k] > -conta) lados[quantosLados++] = k
           quantosDentes = 0
-          for (let k = 0; k < mx.length; k += 1) {
-            const alcance = mr0[k] + beira
-            if (Math.abs(dy - my[k]) < alcance && dx < mx[k] + alcance && fim > mx[k] - alcance) dentes[quantosDentes++] = k
+          for (let k = 0; k < mordeX.length; k += 1) {
+            const alcance = mordeAte[k] + beira
+            if (Math.abs(dy - mordeY[k]) < alcance && dx < mordeX[k] + alcance && fim > mordeX[k] - alcance) dentes[quantosDentes++] = k
           }
         }
         const X = bx0 + x
-        const q = y * BLOCO + x
-        if (sombreando && coberto[q] > 0.996) continue
         const grao = relevo[linha | (X & M)]
         let d = -LONGE
         let luzDoLado = 0
@@ -567,8 +571,6 @@ export function pintarPedra(p: Pedra, j: Jeito): Peca {
         if (quantosLados + quantosDentes > 0) {
           const ondaX = onda[linha | (X & M)]
           const ondaY = onda[outraLinha | ((X + 37) & M)]
-          const px = dx + ondaX * treme
-          const py = dy + ondaY * treme
           let s1 = -LONGE
           let s2 = -LONGE
           let o1 = 0
@@ -576,7 +578,7 @@ export function pintarPedra(p: Pedra, j: Jeito): Peca {
           let cai = -LONGE
           for (let i = 0; i < quantosLados; i += 1) {
             const k = lados[i]
-            const s = nx[k] * (px + ondaX * aMais[k]) + ny[k] * (py + ondaY * aMais[k]) - nl[k]
+            const s = nx[k] * (dx + ondaX * treme[k]) + ny[k] * (dy + ondaY * treme[k]) - nl[k]
             if (queremCai && s + olha[k] * altura > cai) cai = s + olha[k] * altura
             if (s > s1) {
               s2 = s1
@@ -590,10 +592,10 @@ export function pintarPedra(p: Pedra, j: Jeito): Peca {
           }
           for (let i = 0; i < quantosDentes; i += 1) {
             const k = dentes[i]
-            const ex = px - mx[k]
-            const ey = py - my[k]
+            const ex = dx + ondaX * j.treme - mordeX[k]
+            const ey = dy + ondaY * j.treme - mordeY[k]
             const longe = Math.sqrt(ex * ex + ey * ey) + 1e-9
-            const s = mr0[k] - longe
+            const s = mordeAte[k] - longe
             const o = -(ex * LUZ_X + ey * LUZ_Y) / longe
             if (s + o * altura > cai) cai = s + o * altura
             if (s > s1) {
