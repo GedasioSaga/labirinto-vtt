@@ -1221,12 +1221,17 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const aindaNeutro = ['"bordasVistas"' /* B */, '"areasVistas"' /* G */, '"tetoAberto"' /* E1 */]
     for (const [nome, pacote] of Object.entries(pacotes)) for (const segredo of [...doMestre, ...aindaNeutro]) expect(pacote, `${nome}: o recorte não leva ${segredo}`).not.toContain(segredo)
     for (const cena of ['torre', 'vila', 'farol'] as const) for (const campo of daJogadora[cena]) expect(pacotes[cena], `${cena}: a jogadora recebe ${campo}`).toContain(campo) // as const: só fixa os três nomes, que são as chaves dos dois objetos
-    // FALTA A FRENTE D (`emCimaDeEscondido`): hoje o vaso da mesa escondida vai sozinho. Ela troca por `not.toContain`.
-    expect(pacotes.vila, 'o vaso em cima da mesa escondida').toContain(`"${VASO_DA_ESCONDIDA.id}"`)
+    // O que está em cima do móvel escondido some com ele (`emCimaDeEscondido`, frente D): o vaso sozinho denunciaria a mesa.
+    expect(pacotes.vila, 'o vaso em cima da mesa escondida').not.toContain(`"${VASO_DA_ESCONDIDA.id}"`)
     // A porta secreta com a marca da janela de perto (só na memória: o arquivo a tira) sai como parede lisa.
     const farol = mapaDaCenaDeFundo(FAROL)
     const comMarca = { ...farol, walls: farol.walls.map((w) => (w.id === PORTA_SECRETA.id ? { ...w, janela: true, janelaDePerto: 7 } : w)) }
     expect(recorte(comMarca), 'a janela de perto não denuncia a porta secreta').not.toContain('"janelaDePerto":7')
+    // FALTA A FRENTE A2 (item 24): a janela só deixa ver a 2 casas, a Nara está a 3,5 e mesmo assim enxerga o orc do outro lado. Ela troca por `not.toContain`.
+    const muro = (id: string, x1: number, x2: number): MapData['walls'][number] => ({ id, x1: x1 * farol.grid, y1: 5 * farol.grid, x2: x2 * farol.grid, y2: 5 * farol.grid, blocksLight: true, blocksMove: true, door: null })
+    const comOrc = { ...farol, tokens: [...farol.tokens, boneco('t_orc', 'Orc', null, 4.5 * farol.grid, 2.5 * farol.grid)], walls: [...farol.walls.map((w) => (w.janela === true ? { ...w, janelaDePerto: 2 } : w)), muro('w_oeste', 0, 3), muro('w_leste', 6, 40)] }
+    expect(recorte(comOrc), 'o orc do outro lado da janela de perto').toContain('"t_orc"')
+    expect(recorte({ ...comOrc, walls: comOrc.walls.map((w) => ({ ...w, janela: undefined, blocksLight: true })) }), 'com a janela tapada ele some: é por ela que a Nara o vê').not.toContain('"t_orc"')
 
     // A sala de verdade, com as portas da mesa e o chat do app: o que é reservado passa por ela e não vai ao disco.
     const mesa = await abrirASalaDoVisual()
@@ -1234,7 +1239,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const [reservada] = mesa.rolagens
     expect(reservada, 'a rolagem reservada chegou ao mestre').toMatchObject({ from: 'Nara', modifier: 97, soMestre: true })
     mesa.ponte.masterSussurro(mesa.nara, SUSSURRO)
-    mesa.receber({ type: 'sussurro.enviar', reqId: 'r_sussurro', text: SUSSURRO })
+    mesa.receber({ type: 'sussurro.enviar', reqId: 'r_sussurro', para: null, text: SUSSURRO })
     expect(mesa.ponte.masterChatSend('Boa noite a todos')).toBe(true)
     await vi.waitFor(() => expect(disco.textos.get(CHAT_DO_VISUAL), 'a fala aberta vai ao disco: o caminho do chat está ligado').toContain('Boa noite a todos'), ESPERA_DO_DISCO)
     gravarDonosDaMesa('adv_visual', { version: SAVED_TABLE_VERSION, code: 'SALA42', seats: [{ name: 'Nara', tokenIds: [HEROINA.id], visionRadius: 6, sceneKey: 'map_torre' }] })
