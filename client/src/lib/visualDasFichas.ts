@@ -7,7 +7,7 @@ export function visualNovoDasFichas(): FichasNaCena {
   return { ligado: true, moldura: 'latao', grossura: 100, sai: 40, segundaBarra: { ligada: true } }
 }
 
-/** O mapa com o visual das fichas, se ainda não tem o campo. NEUTRO até a frente F2 ligar: devolve o mapa igual. */
+/** O mapa com o visual das fichas, se ainda não tem o campo; quem já tem (mesmo desligado) volta igual. */
 export function comVisualNovoDasFichas(map: MapData): MapData {
-  return map
+  return map.visualDasFichas === undefined ? { ...map, visualDasFichas: visualNovoDasFichas() } : map
 }
