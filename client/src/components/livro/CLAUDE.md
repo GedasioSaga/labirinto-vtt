@@ -74,3 +74,12 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
   estreita o número com − e + e o "⋯" descem à direita, e os campos de fora ocupam a linha toda (na grade antiga caíam
   na coluna do interruptor e a frase descia letra por letra). Prova nas larguras 262, 300, 360 e 460 px: o 2º teste de
   `e2e/task-jornada-som-do-aviso.spec.ts`; prints `docs/design/mecanicas/automacao-dos-acionaveis/ao-acionar-*px.png`.
+
+## Telhado e copa (item 20, 22/12/2026)
+- `CoberturasDaCena.tsx` + `coberturasDaCena.css` (Livro › Esta cena, "Telhado e copa"): uma chave para o telhado e uma
+  para a copa; com a chave ligada, a força (e, na copa, a clareira de 1 a 8 casas). Desligar guarda os números. Grava por
+  `mudarCoberturas` (`stores/mapa/fatiaDasCoberturas.ts`); o arrasto de um deslizante é um passo só do Ctrl+Z.
+- `CopaDoCarimbo.tsx` ("É copa", na ficha do carimbo): a escolha do mestre vence a espécie; voltar ao que a espécie diz
+  apaga o campo. A regra é de `regras/copas.ts`: a tela não decide que árvore é copa.
+- "Copas transparentes" é do editor, só do mestre e só até fechar: mora na linha Telhados das Camadas
+  (`TransparenteDosTelhados`, em `components/GridControls.tsx`). Jornada: `e2e/task-jornada-telhado-por-visao.spec.ts`.

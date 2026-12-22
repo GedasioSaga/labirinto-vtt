@@ -1215,10 +1215,11 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const daJogadora = { torre: ['"sombras"', '"coberturas"', '"altura":3', '"terreno"', '"molduraNaTela":{"id":"osso","grossura":130,"sai":0}'], vila: ['"emCima"', '"desgaste"', '"custoDeAndar"', '"encontro"', '"video"'], farol: ['"luzViva"', '"forma"', '"janelaDePerto":3'] }
     const doMestre = [
       'estadoDoInterior', '"semente"', '"beira"', '"parede"', 'efeitosNasFichas', 'naFicha', 'doDono', 'visualDasFichas', '"moldura"', '"golpes"', '"areas"', 'aoEntrar',
-      NOME_DA_NUVEM, NOME_DO_OLHO, 'fundoDoJogador', 'agua_rio_secreto', 'p_mesa_escondida', 'p_banco', '"segundaBarra"', '"minuto"', '"calendario"', 'versaoDoFormato',
+      NOME_DA_NUVEM, NOME_DO_OLHO, 'fundoDoJogador', 'agua_rio_secreto', 'p_mesa_escondida', 'p_banco', '"segundaBarra"', '"minuto"', '"calendario"', 'versaoDoFormato', '"tetoAberto"',
     ]
     // Peças calculadas de funções ainda NEUTRAS: a frente dona (entre parênteses) troca a linha dela quando as encher.
-    const aindaNeutro = ['"bordasVistas"' /* B */, '"areasVistas"' /* G */, '"tetoAberto"' /* E1 */]
+    const aindaNeutro = ['"bordasVistas"' /* B */, '"areasVistas"' /* G */]
+    // tetoAberto: a Nara está fora da Sala do trono, e quem está fora não recebe a marca (item 20). Dentro: fogFilter.tetoAberto.test.ts.
     for (const [nome, pacote] of Object.entries(pacotes)) for (const segredo of [...doMestre, ...aindaNeutro]) expect(pacote, `${nome}: o recorte não leva ${segredo}`).not.toContain(segredo)
     for (const cena of ['torre', 'vila', 'farol'] as const) for (const campo of daJogadora[cena]) expect(pacotes[cena], `${cena}: a jogadora recebe ${campo}`).toContain(campo) // as const: só fixa os três nomes, que são as chaves dos dois objetos
     // O que está em cima do móvel escondido some com ele (`emCimaDeEscondido`, frente D): o vaso sozinho denunciaria a mesa.

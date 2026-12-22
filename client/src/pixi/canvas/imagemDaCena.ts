@@ -205,10 +205,11 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     const fundoVisivel = ctx.backgroundSprite.visible
     // O TELHADO sai seco, como o chão: a neve do pincel que mora dentro da casa cobria o telhado dela na imagem.
     const climaDosTelhados = ctx.telhadosRenderer.clima()
-    // O GÁS que a pilha pinta (os nós com camada, como em `aplicarAlfa`): o editor o vê ralo (`ALFA_DO_GAS_NO_EDITOR`).
+    // O GÁS e as COPAS que a pilha pinta (os nós com camada, como em `aplicarAlfa`): o editor vê o gás ralo
+    // (`ALFA_DO_GAS_NO_EDITOR`) e, com "Copas transparentes", as árvores também (22/12/2026, item 20).
     // O alfa de agora volta no `finally`: a pilha só o reescreve quando a entrada dela muda.
-    const nosDoGas = [...FAIXAS_DO_GAS].flatMap((faixa) => ctx.pilha.nosDaFaixa(faixa)).filter((n) => n.camadas.length > 0)
-    const alfasDoGas = nosDoGas.map(({ no }) => no.alpha)
+    const nosRalos = [...FAIXAS_DO_GAS, 'copasDoMapa'].flatMap((faixa) => ctx.pilha.nosDaFaixa(faixa)).filter((n) => n.camadas.length > 0)
+    const alfasDosRalos = nosRalos.map(({ no }) => no.alpha)
     try {
       ctx.exportScene = {
         map: mapaDaImagem,
@@ -238,11 +239,11 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       if (outraCena && paintedTextLayer(ctx.montagemDaCena.concluir())) ctx.syncTextResolution()
       // Telhado cheio na imagem dos jogadores: a pilha (`atualizarPilha`, em `redrawTokens`) pode repor o alfa do
       // "Transparente" do editor depois de `paintTelhados`; aqui vale a opacidade da camada, como na tela deles.
-      // O gás também: cheio na imagem dos jogadores, na opacidade da camada dele, como na tela deles (sem o ralo do editor).
+      // O gás e as copas também: cheios na imagem dos jogadores, na opacidade da camada deles, como na tela deles (sem o ralo do editor).
       if (paraJogadores) {
         const camadas = contextoDeCamadas(mapaDaImagem)
         ctx.telhadosContainer.alpha = camadas.alfa('telhados')
-        for (const { no, camadas: doNo } of nosDoGas) no.alpha = camadas.alfa(doNo[0])
+        for (const { no, camadas: doNo } of nosRalos) no.alpha = camadas.alfa(doNo[0])
       }
       // A escala do mundo mudou para a do PNG: o texto é rasterizado nela
       // (sem isto o nome sairia na resolução do zoom do editor, esticado).
@@ -277,8 +278,8 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
         overlay.visible = wasVisible[i]
       })
       // Antes do `redrawScene`: se a entrada da pilha mudou na volta, ela tem a última palavra.
-      nosDoGas.forEach(({ no }, i) => {
-        no.alpha = alfasDoGas[i]
+      nosRalos.forEach(({ no }, i) => {
+        no.alpha = alfasDosRalos[i]
       })
       ctx.backgroundSprite.visible = fundoVisivel
       ctx.telhadosRenderer.setClima(climaDosTelhados)

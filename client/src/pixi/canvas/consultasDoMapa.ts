@@ -174,7 +174,7 @@ export function criarConsultasDoMapa(ctx: ContextoDasConsultasDoMapa) {
   // Os pares (faixa, camada) com itens das faixas que dividem itens por nó (`paresDoEditor.ts`).
   const paresDoMapa = criarParesDoEditor()
 
-  let entradaDaPilha: { map: MapData; modelo: MapData['modeloCamadas']; opacidades: MapData['opacidadeDasCamadas']; transparentes: boolean; pares: string } | null = null
+  let entradaDaPilha: { map: MapData; modelo: MapData['modeloCamadas']; opacidades: MapData['opacidadeDasCamadas']; atalhos: string; pares: string } | null = null
   const NADA_MUDOU = { formas: false, moveis: false } as const
   /**
    * Devolve o que repintar quando um par (faixa, camada) ganhou ou perdeu nó:
@@ -183,23 +183,25 @@ export function criarConsultasDoMapa(ctx: ContextoDasConsultasDoMapa) {
    */
   const atualizarPilha = (): { readonly formas: boolean; readonly moveis: boolean } => {
     const { map } = sceneState()
-    const transparentes = useTelhadosNoEditor.getState().transparentes
+    // Os dois atalhos "Transparente" (telhados e copas) trocam a opacidade da faixa deles.
+    const { transparentes, copasTransparentes } = useTelhadosNoEditor.getState()
+    const atalhos = `${transparentes}|${copasTransparentes}`
     const anterior = entradaDaPilha
-    // Mesmo mapa (a store é imutável) e mesmo atalho: nada a recalcular — o caso de todo quadro de zoom e de pan.
-    if (anterior !== null && anterior.map === map && anterior.transparentes === transparentes) return NADA_MUDOU
+    // Mesmo mapa (a store é imutável) e mesmos atalhos: nada a recalcular — o caso de todo quadro de zoom e de pan.
+    if (anterior !== null && anterior.map === map && anterior.atalhos === atalhos) return NADA_MUDOU
     const pares = paresDoMapa(map)
     const chaveDosPares = pares.map((par) => `${par.faixa}|${par.camada}`).join(',')
     if (
       anterior !== null &&
       anterior.modelo === map.modeloCamadas &&
       anterior.opacidades === map.opacidadeDasCamadas &&
-      anterior.transparentes === transparentes &&
+      anterior.atalhos === atalhos &&
       anterior.pares === chaveDosPares
     ) {
       entradaDaPilha = { ...anterior, map }
       return NADA_MUDOU
     }
-    entradaDaPilha = { map, modelo: map.modeloCamadas, opacidades: map.opacidadeDasCamadas, transparentes, pares: chaveDosPares }
+    entradaDaPilha = { map, modelo: map.modeloCamadas, opacidades: map.opacidadeDasCamadas, atalhos, pares: chaveDosPares }
     const assinatura = ctx.pilha.assinatura()
     const moveis = ctx.pilha.assinaturaDa('propsContainer')
     ctx.pilha.atualizar({ modelo: map.modeloCamadas ?? MODELO_PADRAO, alfa: contextoDeCamadas(map).alfa, pares })

@@ -59,14 +59,15 @@ describe('formato 8: o visual novo no arquivo do mapa', () => {
     }
   })
 
-  it('o mapa sem campo novo, inclusive o que nasce agora, grava o mesmo texto de antes', () => {
+  it('o mapa sem campo novo grava o mesmo texto de antes; o que nasce agora grava o 8 e volta igual', () => {
     const antigo: MapData = { ...base(), tokens: [FICHA], props: [OBJETO], walls: [PAREDE, JANELA], lights: [LUZ], carimbos: [CARIMBO], regions: [SALA], movement: { maxStepCells: 7 } }
     // O leitor completa os campos de sempre na primeira leitura; daí em diante o texto não muda mais.
     const texto = serializeMap(deserializeMap(serializeMap(antigo)))
     expect(formatoGravado(texto)).toBeUndefined()
     expect(serializeMap(deserializeMap(texto))).toBe(texto)
-    // Cada frente liga a sua parte no fim: enquanto isso, o mapa novo nasce como antes.
-    expect(serializeMap(comMapaNovo(deserializeMap(texto)))).toBe(texto)
+    const novo = serializeMap(comMapaNovo(deserializeMap(texto)))
+    expect(formatoGravado(novo)).toBe(8)
+    expect(serializeMap(deserializeMap(novo))).toBe(novo)
   })
 
   it('valor torto e marca que é só do recorte saem sozinhos, e o resto do mapa abre', () => {

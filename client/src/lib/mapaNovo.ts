@@ -1,7 +1,7 @@
 /**
  * O VISUAL NOVO (22/12/2026): um lugar só para o que o mapa que nasce agora traz ligado e para o que o botão "Ligar o
  * visual novo" liga num mapa de antes. Cada `com...` só acrescenta o campo AUSENTE (nunca religa o que o mestre desligou)
- * e devolve a mesma referência quando não há nada a fazer. Hoje todos são neutros: cada frente liga o seu, no arquivo dela.
+ * e devolve a mesma referência quando não há nada a fazer. Cada frente liga o seu, no arquivo dela.
  *
  * NUNCA pôr em `createEmptyMap` (`lib/mapFactory.ts`) nem no mapa inicial da store: os dois são o mapa vazio de sempre.
  */

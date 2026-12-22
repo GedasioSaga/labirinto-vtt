@@ -4,6 +4,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
+import { COBERTURAS_DO_MAPA_NOVO } from '../regras/coberturas'
 import type { MapData } from '../types/map'
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(async () => undefined), isTauri: () => false }))
@@ -114,9 +115,8 @@ describe('as ações do visual novo', () => {
     expect(loja().map.tokens[0]).not.toHaveProperty('areas')
   })
 
-  it('o botão "Ligar o visual novo" e o que ainda é das frentes não mudam nada nem gastam passo', () => {
+  it('"Ligar o visual novo" é um passo só, e repetir não gasta outro; o que ainda é das frentes não muda nada', () => {
     const { map } = loja()
-    loja().ligarVisualNovo()
     const pedido = { salaId: 'r1', estado: 'queimada', forca: 1, vez: 1, sujeira: true, sumir: true } as const // as const: 'queimada' é `NomeDoEstado`
     expect(loja().mudarEstadoDaSala(pedido, 'estado:r1:1')).toBe('nada')
     expect(loja().arrumarDeNovo('r1')).toBe(false)
@@ -124,5 +124,9 @@ describe('as ações do visual novo', () => {
     expect([loja().map === map, loja().past.length]).toEqual([true, 0])
     useMapStore.setState({ map: { ...map, lockedLayers: ['objetos'] } })
     expect(loja().mudarEstadoDaSala(pedido, 'estado:r1:2')).toBe('recusado')
+
+    loja().ligarVisualNovo()
+    loja().ligarVisualNovo()
+    expect([loja().map.coberturas, loja().past.length]).toEqual([COBERTURAS_DO_MAPA_NOVO, 1])
   })
 })
