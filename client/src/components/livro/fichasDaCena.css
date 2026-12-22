@@ -1,0 +1,77 @@
+/* O VISUAL DAS FICHAS (22/12/2026, item 33): na página Cena, na mesma margem das outras chaves de fora das fichas. */
+.gr-molduras {
+  margin: 16px 0 0;
+  padding: 0 12px 0 14px;
+}
+
+/* Três colunas: a mesma conta de COLUNAS no componente, que anda nelas com as setas. */
+.gr-molduras__grade {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.gr-molduras__opcao {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 4px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--lb-radius-sm, 4px);
+  background: none;
+  color: var(--lb-color-parchment-dim, var(--lb-color-parchment));
+  font: inherit;
+  cursor: pointer;
+  transition: transform var(--lb-motion-fast, 110ms) var(--lb-motion-ease, ease);
+}
+
+.gr-molduras__opcao:active {
+  transform: scale(0.97);
+  transition-duration: 0ms;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .gr-molduras__opcao:hover {
+    background: color-mix(in srgb, var(--lb-color-brass) 12%, transparent);
+  }
+}
+
+.gr-molduras__opcao:focus-visible {
+  outline: 2px solid var(--lb-color-brass);
+  outline-offset: 1px;
+}
+
+/* A que vale: a caixa inteira, e o nome mais forte (a cor não é o único sinal: `aria-checked`). */
+.gr-molduras__opcao[aria-checked='true'] {
+  border-color: var(--lb-color-brass);
+  background: color-mix(in srgb, var(--lb-color-brass) 16%, transparent);
+}
+
+.gr-molduras__opcao[aria-checked='true'] .gr-molduras__nome {
+  font-weight: 600;
+}
+
+.gr-molduras__aro {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+}
+
+.gr-molduras__aro canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.gr-molduras__nome {
+  font-size: var(--lb-font-size-xs);
+  line-height: 1.2;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gr-molduras__opcao {
+    transition: none;
+  }
+}

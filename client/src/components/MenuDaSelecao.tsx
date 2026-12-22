@@ -137,10 +137,11 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
   const personagens = useAdventureStore(personagensAtivos)
   const fichaRef = useRef<HTMLButtonElement | null>(null)
   const desligarRef = useRef<HTMLButtonElement | null>(null)
-  // "Mudar ficha ›" ou "Aura ›" aberto (um token só na seleção).
+  // "Mudar ficha ›", "Aura ›" ou "Moldura ›" aberto (um token só na seleção).
   const [aparenciaAberta, setAparenciaAberta] = useState<AparenciaAberta | null>(null)
   const formaRef = useRef<HTMLButtonElement | null>(null)
   const auraRef = useRef<HTMLButtonElement | null>(null)
+  const molduraRef = useRef<HTMLButtonElement | null>(null)
   // "Vida ›" no topo (pedido de 25/11/2026), com ficha na seleção.
   const [rapidoAberto, setRapidoAberto] = useState<RapidoAberto | null>(null)
   const vidaRef = useRef<HTMLButtonElement | null>(null)
@@ -353,7 +354,7 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
       return
     }
     if (!noSubmenu) {
-      const pais = [vidaRef.current, condicoesRef.current, abrirFichaRef.current, pertoRef.current, comportaRef.current, itemRef.current, duplicarRef.current, porCimaRef.current, porBaixoRef.current, tresQuartosRef.current, cenaRef.current, fichaRef.current, desligarRef.current, formaRef.current, auraRef.current].filter((item): item is HTMLButtonElement => item !== null)
+      const pais = [vidaRef.current, condicoesRef.current, abrirFichaRef.current, pertoRef.current, comportaRef.current, itemRef.current, duplicarRef.current, porCimaRef.current, porBaixoRef.current, tresQuartosRef.current, cenaRef.current, fichaRef.current, desligarRef.current, formaRef.current, auraRef.current, molduraRef.current].filter((item): item is HTMLButtonElement => item !== null)
       const noPai = pais.findIndex((item) => item === document.activeElement)
       if (event.key === 'ArrowRight' || event.key === 'Enter' || event.key === ' ') {
         event.preventDefault()
@@ -640,7 +641,7 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
             <span>{ligados.length > 1 ? `Desligar ficha dos ${ligados.length}` : 'Desligar ficha'}</span>
           </button>
           {fichas.length === 1 && (
-            <ItensDaAparenciaDaFicha tokenId={fichas[0]} aberta={aparenciaAberta} onAbrir={abrirAparencia} formaRef={formaRef} auraRef={auraRef} onClose={onClose} />
+            <ItensDaAparenciaDaFicha tokenId={fichas[0]} aberta={aparenciaAberta} onAbrir={abrirAparencia} formaRef={formaRef} auraRef={auraRef} molduraRef={molduraRef} onClose={onClose} />
           )}
         </>
       )}

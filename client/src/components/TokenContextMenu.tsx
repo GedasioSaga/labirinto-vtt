@@ -76,10 +76,11 @@ export function TokenContextMenu({ tokenId, tokenName, x, y, congelado, onCongel
   // "Enviar para cena ›" aberto; `focar` = abriu pelo teclado.
   const [cenasAbertas, setCenasAbertas] = useState<{ focar: boolean } | null>(null)
   const cenaRef = useRef<HTMLButtonElement | null>(null)
-  // "Mudar ficha ›" ou "Aura ›" aberto.
+  // "Mudar ficha ›", "Aura ›" ou "Moldura ›" aberto.
   const [aparenciaAberta, setAparenciaAberta] = useState<AparenciaAberta | null>(null)
   const formaRef = useRef<HTMLButtonElement | null>(null)
   const auraRef = useRef<HTMLButtonElement | null>(null)
+  const molduraRef = useRef<HTMLButtonElement | null>(null)
   // "Vida ›" (pedido de 25/11/2026): o mesmo do menu da seleção, também na ficha de jogador.
   const [rapidoAberto, setRapidoAberto] = useState<RapidoAberto | null>(null)
   const vidaRef = useRef<HTMLButtonElement | null>(null)
@@ -203,7 +204,7 @@ export function TokenContextMenu({ tokenId, tokenName, x, y, congelado, onCongel
     // Nenhuma tecla do menu vale como atalho do editor (Esc largaria a seleção, setas moveriam o token).
     event.stopPropagation()
     if (escrevendoPara !== null) return
-    const list = [...itemRefs.current.slice(0, items.length), vidaRef.current, condicoesRef.current, abrirFichaRef.current, pertoRef.current, cenaRef.current, formaRef.current, auraRef.current].filter((el): el is HTMLButtonElement => el !== null)
+    const list = [...itemRefs.current.slice(0, items.length), vidaRef.current, condicoesRef.current, abrirFichaRef.current, pertoRef.current, cenaRef.current, formaRef.current, auraRef.current, molduraRef.current].filter((el): el is HTMLButtonElement => el !== null)
     const current = list.findIndex((el) => el === document.activeElement)
     const focusAt = (index: number) => {
       event.preventDefault()
@@ -319,7 +320,7 @@ export function TokenContextMenu({ tokenId, tokenName, x, y, congelado, onCongel
               onSair={onClose}
             />
           )}
-          <ItensDaAparenciaDaFicha tokenId={tokenId} aberta={aparenciaAberta} onAbrir={abrirAparencia} formaRef={formaRef} auraRef={auraRef} onClose={onClose} />
+          <ItensDaAparenciaDaFicha tokenId={tokenId} aberta={aparenciaAberta} onAbrir={abrirAparencia} formaRef={formaRef} auraRef={auraRef} molduraRef={molduraRef} onClose={onClose} />
         </>
       )}
     </div>

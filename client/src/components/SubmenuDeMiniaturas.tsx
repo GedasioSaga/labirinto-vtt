@@ -14,6 +14,8 @@ export interface SubmenuDeMiniaturasProps {
   /** O nome acessível do submenu ("Mudar ficha", "Aura"). */
   rotulo: string
   itens: readonly MiniaturaDoSubmenu[]
+  /** Embaixo da grade: um item a mais (`menuitemcheckbox`) ou a frase que explica a grade. */
+  pe?: ReactNode
   /** O item pai que abriu o submenu: ele abre na altura dele. */
   ancora: HTMLElement | null
   /** Abriu pelo teclado: o foco entra na opção marcada (ou na primeira). */
@@ -31,7 +33,7 @@ const FOLGA_DA_BORDA = 8
 const COLUNAS = 3
 
 function botoes(raiz: HTMLElement | null): HTMLButtonElement[] {
-  return Array.from(raiz?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]') ?? [])
+  return Array.from(raiz?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"], [role="menuitemcheckbox"]:not([aria-disabled="true"])') ?? [])
 }
 
 /**
@@ -41,7 +43,7 @@ function botoes(raiz: HTMLElement | null): HTMLButtonElement[] {
  * animação própria. As setas andam na grade; a esquerda, na primeira coluna,
  * volta ao item pai; Home e End vão às pontas.
  */
-export function SubmenuDeMiniaturas({ rotulo, itens, ancora, focar, onFechar, onSair }: SubmenuDeMiniaturasProps) {
+export function SubmenuDeMiniaturas({ rotulo, itens, pe, ancora, focar, onFechar, onSair }: SubmenuDeMiniaturasProps) {
   const ref = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -131,6 +133,7 @@ export function SubmenuDeMiniaturas({ rotulo, itens, ancora, focar, onFechar, on
           </button>
         ))}
       </div>
+      {pe !== undefined && <div className="lb-minis__pe">{pe}</div>}
     </div>
   )
 }

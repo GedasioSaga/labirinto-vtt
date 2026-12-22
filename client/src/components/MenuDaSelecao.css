@@ -353,6 +353,23 @@
   background: linear-gradient(to top right, transparent calc(50% - 1px), var(--lb-color-parchment-faint) calc(50% - 1px), var(--lb-color-parchment-faint) calc(50% + 1px), transparent calc(50% + 1px));
 }
 
+/* "Aro simples" (item 33): o aro liso de sempre, também na página Cena (`FichasDaCena`). */
+.lb-minis__aroliso {
+  display: block;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  border: 3px solid var(--lb-color-brass);
+  border-radius: 50%;
+}
+
+/* O pé do submenu: uma escolha que vale junto com a miniatura, e a frase que a explica. */
+.lb-minis__pe {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid color-mix(in srgb, var(--lb-color-parchment-faint) 40%, transparent);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lb-minis__item {
     transition: none;
