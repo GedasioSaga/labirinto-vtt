@@ -4,7 +4,7 @@ import { fitPhotoSprite } from '../../tokenPhotoSprite'
 import { raioDaFoto } from './medidas'
 import { corDoFundo } from './pintura'
 import { recorteDaArte } from './recorteDaArte'
-import { aroDaMoldura, campoDaMoldura, encaixeQueSai, saidaDaMoldura, type PecaDaMoldura } from './texturasDaMoldura'
+import { aroDaMoldura, campoDaMoldura, encaixeDoPersonagem, saidaDaMoldura, type Arco, type PecaDaMoldura } from './texturasDaMoldura'
 
 /** Nomes (`Container.label`) das peças no invólucro da ficha: é por eles que um teste as acha. */
 export const MOLDURA_LABEL = 'moldura'
@@ -27,6 +27,12 @@ export interface VistaDaMoldura {
   readonly moldura: Sprite
   campo: Sprite | null
   saida: Sprite | null
+  /** Os pedaços do anel de fora que a cabeça não cobre; `null` = o anel inteiro. Ver `anelSemACabeca`. */
+  livres: readonly Arco[] | null
+  /** O aro que a ficha quer agora. */
+  aro: Pick<EntradaDaMoldura, 'moldura' | 'raio' | 'cor'>
+  /** Veste o aro que ela quer; sem ele pintado ainda, o de antes fica até o quadro em que ele estiver. */
+  readonly vestirOAro: () => void
 }
 
 export interface EntradaDaMoldura {
@@ -79,6 +85,22 @@ function porAoLado(wrapper: Container, peca: Sprite, onde: 'embaixo' | 'em cima'
   wrapper.addChildAt(peca, wrapper.getChildIndex(vizinha) + (onde === 'embaixo' ? 0 : 1))
 }
 
+function novaVista(aro: VistaDaMoldura['aro']): VistaDaMoldura {
+  const vista: VistaDaMoldura = {
+    moldura: novoSprite(MOLDURA_LABEL),
+    campo: null,
+    saida: null,
+    livres: null,
+    aro,
+    vestirOAro: () => {
+      if (vista.moldura.destroyed) return
+      const peca = aroDaMoldura(vista.aro.moldura, vista.aro.raio, vista.aro.cor, vista.vestirOAro)
+      if (peca !== null) vestir(vista.moldura, peca)
+    },
+  }
+  return vista
+}
+
 function porOCampo(vista: VistaDaMoldura, daFoto: number, cor: ColorSource): Sprite {
   vista.campo ??= novoSprite(CAMPO_LABEL)
   const { campo } = vista
@@ -100,9 +122,12 @@ export function encaixarDentro(foto: Sprite, daFoto: number): void {
 export function sincronizarMoldura(atual: VistaDaMoldura | null, entrada: EntradaDaMoldura | null): VistaDaMoldura | null {
   if (entrada === null) return soltarMoldura(atual)
   const { wrapper, moldura, raio, foto, corDoDisco, cor, aneis, cabecaSobre, alfa } = entrada
-  const vista: VistaDaMoldura = atual ?? { moldura: novoSprite(MOLDURA_LABEL), campo: null, saida: null }
+  const aro = { moldura, raio, cor }
+  const vista = atual ?? novaVista(aro)
+  vista.aro = aro
+  vista.livres = null
   const daFoto = raioDaFoto(raio, moldura)
-  vestir(vista.moldura, aroDaMoldura(moldura, raio, cor))
+  vista.vestirOAro()
   porAoLado(wrapper, vista.moldura, 'embaixo', aneis)
 
   if (foto === null) {
@@ -128,20 +153,20 @@ export function sincronizarMoldura(atual: VistaDaMoldura | null, entrada: Entrad
   porAoLado(wrapper, campo, 'embaixo', foto)
 
   const textura = foto.texture
-  const encaixe = moldura.sai > 0 ? encaixeQueSai(recorte, textura.width, textura.height, raio, daFoto, moldura.sai) : null
-  const peca = encaixe === null ? null : saidaDaMoldura(textura, encaixe, moldura, raio)
-  if (encaixe === null || peca === null) {
-    encaixarDentro(foto, daFoto)
-    vista.saida = soltarPeca(vista.saida)
-    return vista
-  }
+  const encaixe = encaixeDoPersonagem(recorte, textura.width, textura.height, raio, daFoto, moldura.sai)
   // A foto e o pedaço que sai são o mesmo desenho, no mesmo lugar: giram juntos em volta do centro da ficha.
   const cos = Math.cos(foto.rotation)
   const sen = Math.sin(foto.rotation)
   foto.scale.set(encaixe.escala)
   foto.position.set(encaixe.x * cos - encaixe.y * sen, encaixe.x * sen + encaixe.y * cos)
+  const peca = moldura.sai > 0 ? saidaDaMoldura(textura, encaixe, moldura, raio) : null
+  if (peca === null) {
+    vista.saida = soltarPeca(vista.saida)
+    return vista
+  }
   vista.saida ??= novoSprite(SAIDA_LABEL)
   vestir(vista.saida, peca)
+  vista.livres = peca.livres
   vista.saida.rotation = foto.rotation
   vista.saida.alpha = alfa
   porAoLado(wrapper, vista.saida, cabecaSobre === null ? 'embaixo' : 'em cima', cabecaSobre ?? aneis)
@@ -154,6 +179,18 @@ export function topoDaMoldura(atual: VistaDaMoldura | null, aneis: Container): C
   const wrapper = aneis.parent
   if (cabeca === null || wrapper === null || cabeca.parent !== wrapper) return aneis
   return wrapper.getChildIndex(cabeca) > wrapper.getChildIndex(aneis) ? cabeca : aneis
+}
+
+/**
+ * O contorno da própria ficha fica ACIMA da noite (`mapaDeLuz.ts`), e a cabeça, embaixo dela: para ele não riscar o rosto,
+ * estes são os pedaços dele a desenhar. `undefined` = o círculo inteiro.
+ */
+export function anelSemACabeca(atual: VistaDaMoldura | null): readonly Arco[] | undefined {
+  const saida = atual?.saida ?? null
+  if (atual === null || atual.livres === null || saida === null) return undefined
+  // A cabeça gira com a foto; sem giro, a mesma lista de sempre.
+  const giro = saida.rotation
+  return giro === 0 ? atual.livres : atual.livres.map(([de, ate]) => [de + giro, ate + giro] as const)
 }
 
 /** Tira as peças da ficha. A foto fica: quem chama a encaixa de novo (`encaixarDentro`). */

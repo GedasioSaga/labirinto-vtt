@@ -16,6 +16,8 @@ const RAIO_NA_IMAGEM = { comum: 128, grande: 192 }
 /** Acima deste raio, em px do mapa, a ficha é grande (2 casas ou mais, numa casa de 64). */
 const RAIO_GRANDE = 56
 const AROS_GUARDADOS = 48
+/** Quanto se pinta de aro por quadro: a cena com dezenas de cores entra aos poucos, em vez de segurar a tela. */
+const PINTURA_POR_QUADRO_MS = 8
 /** Por foto: o deslizante "Sai do anel" passa por várias medidas da mesma. */
 const SAIDAS_POR_FOTO = 6
 
@@ -27,6 +29,15 @@ export interface PecaDaMoldura {
   readonly pxPorMundo: number
 }
 
+/** Um pedaço de anel, de um ângulo ao outro, como no canvas (0 = leste, no sentido do relógio). */
+export type Arco = readonly [de: number, ate: number]
+
+/** A parte do personagem que passa do anel. */
+export interface PecaQueSai extends PecaDaMoldura {
+  /** Onde um anel em volta da ficha passaria sem riscar a cabeça dela. */
+  readonly livres: readonly Arco[]
+}
+
 export function raioNaImagem(raio: number): number {
   return raio >= RAIO_GRANDE ? RAIO_NA_IMAGEM.grande : RAIO_NA_IMAGEM.comum
 }
@@ -35,18 +46,36 @@ function texturaDaTela(tela: HTMLCanvasElement): Texture {
   return new Texture({ source: new CanvasSource({ resource: tela, autoGenerateMipmaps: true, scaleMode: 'linear' }) })
 }
 
-function novaTela(largura: number, altura: number): { tela: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null {
+/** `paraLer`: a tela que se lê de volta fica fora da placa de vídeo; ler de lá segurava a página por quase 100 ms. */
+function novaTela(largura: number, altura: number, paraLer = false): { tela: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null {
   const tela = document.createElement('canvas')
   tela.width = largura
   tela.height = altura
-  const ctx = tela.getContext('2d')
+  const ctx = tela.getContext('2d', { willReadFrequently: paraLer })
   // Sem canvas 2d (teste): quem pede fica com a textura vazia, e a ficha não quebra.
   return ctx === null ? null : { tela, ctx }
 }
 
 const aros = new Map<string, PecaDaMoldura>()
+/** Quem pediu um aro e ficou para o próximo quadro. */
+const esperando = new Set<() => void>()
+let pintadoNoQuadroMs = 0
+let quadroPedido = false
 
-export function aroDaMoldura(moldura: MolduraNaTela, raio: number, cor: number | null): PecaDaMoldura {
+function pedirOProximoQuadro(): void {
+  if (quadroPedido) return
+  quadroPedido = true
+  requestAnimationFrame(() => {
+    quadroPedido = false
+    pintadoNoQuadroMs = 0
+    const agora = [...esperando]
+    esperando.clear()
+    for (const tentar of agora) tentar()
+  })
+}
+
+/** `null` = o quadro já pintou o que podia: `tentarDeNovo` é chamada no próximo. */
+export function aroDaMoldura(moldura: MolduraNaTela, raio: number, cor: number | null, tentarDeNovo: () => void): PecaDaMoldura | null {
   const naImagem = raioNaImagem(raio)
   const escala = naImagem / raio
   const faixa = Math.round(faixaDaMoldura(raio, moldura) * escala)
@@ -58,10 +87,17 @@ export function aroDaMoldura(moldura: MolduraNaTela, raio: number, cor: number |
     aros.set(chave, guardado)
     return { ...guardado, pxPorMundo: escala }
   }
+  pedirOProximoQuadro()
+  if (pintadoNoQuadroMs >= PINTURA_POR_QUADRO_MS) {
+    esperando.add(tentarDeNovo)
+    return null
+  }
+  const antes = performance.now()
   const { lado, pixels } = pintarMoldura({ id: moldura.id, raio: naImagem, faixa, cor })
   const nova = novaTela(lado, lado)
   nova?.ctx.putImageData(new ImageData(pixels, lado, lado), 0, 0)
   const peca: PecaDaMoldura = { textura: nova === null ? Texture.EMPTY : texturaDaTela(nova.tela), centroX: lado / 2, centroY: lado / 2, pxPorMundo: escala }
+  pintadoNoQuadroMs += performance.now() - antes
   aros.set(chave, peca)
   while (aros.size > AROS_GUARDADOS) {
     const velha = aros.keys().next().value
@@ -99,17 +135,20 @@ export interface EncaixeDaFoto {
   readonly escala: number
 }
 
+/** Sem sair, a cabeça para aqui, em partes do raio da foto: rente ao alto, o aro redondo cortaria o chapéu. */
+const ALTO_DE_DENTRO = 0.9
 /** Quanto a cabeça passa do anel com "Sai do anel" em 100%, em partes do raio da ficha. */
 const SAIDA_MAXIMA = 0.9
 /** Até quanto a arte cresce para encher o anel: desenho pequeno numa imagem larga não vira um borrão. */
 const AUMENTO_MAXIMO = 2.2
 
 /**
- * O personagem fica de pé na beira de baixo do anel e a cabeça passa da de cima. A largura da imagem nunca fica menor que
+ * O personagem fica de pé na beira de baixo do anel e a cabeça passa da de cima; com `sai` 0, ela fica inteira dentro (a
+ * figura alta, centrada como retrato, perdia a cabeça). A largura da imagem nunca fica menor que
  * no encaixe de dentro (`fitPhotoSprite`), então ligar a saída não encolhe ninguém. Pura.
  */
-export function encaixeQueSai(recorte: RecorteDaArte, largura: number, altura: number, raio: number, daFoto: number, sai: number): EncaixeDaFoto {
-  const topo = -(daFoto + (raio * SAIDA_MAXIMA * sai) / 100)
+export function encaixeDoPersonagem(recorte: RecorteDaArte, largura: number, altura: number, raio: number, daFoto: number, sai: number): EncaixeDaFoto {
+  const topo = sai === 0 ? -daFoto * ALTO_DE_DENTRO : -(daFoto + (raio * SAIDA_MAXIMA * sai) / 100)
   const deDentro = Math.max((daFoto * 2) / largura, (daFoto * 2) / altura)
   const dePe = (daFoto - topo) / ((recorte.baixo - recorte.alto) * altura)
   const escala = Math.max(deDentro, Math.min(dePe, deDentro * AUMENTO_MAXIMO))
@@ -121,10 +160,15 @@ const PASSA_POR_CIMA = { de: 0.12, ate: 0.4 }
 /** A sombra do personagem: funda em cima do aro, leve no chão. */
 const SOMBRA_DO_CORPO = { noAro: 0.6, noChao: 0.3, borrao: 0.11, desvio: 0.07 }
 
-const saidas = new WeakMap<object, Map<string, PecaDaMoldura | null>>()
+/** O anel de quem chama passa por aqui, em partes do raio: logo por fora do aro. */
+const RAIO_DO_ANEL_DE_FORA = 1.05
+/** De quantos em quantos pedaços da meia volta de cima se pergunta se há corpo. */
+const PASSOS_DA_MEIA_VOLTA = 120
+
+const saidas = new WeakMap<object, Map<string, PecaQueSai | null>>()
 
 /** O pedaço do personagem que passa por cima do aro, com a sombra que ele deixa. `null` = a foto não pôde ser lida. */
-export function saidaDaMoldura(foto: Texture, encaixe: EncaixeDaFoto, moldura: MolduraNaTela, raio: number): PecaDaMoldura | null {
+export function saidaDaMoldura(foto: Texture, encaixe: EncaixeDaFoto, moldura: MolduraNaTela, raio: number): PecaQueSai | null {
   const daFoto = raioDaFoto(raio, moldura)
   const chave = [raioNaImagem(raio), raio, daFoto, encaixe.x, encaixe.y, encaixe.escala].map((n) => n.toFixed(2)).join('|')
   let daImagem = saidas.get(foto.source)
@@ -144,7 +188,7 @@ export function saidaDaMoldura(foto: Texture, encaixe: EncaixeDaFoto, moldura: M
   return peca
 }
 
-function pintarSaida(foto: Texture, encaixe: EncaixeDaFoto, raio: number, daFoto: number): PecaDaMoldura | null {
+function pintarSaida(foto: Texture, encaixe: EncaixeDaFoto, raio: number, daFoto: number): PecaQueSai | null {
   const imagem = imagemDaTextura(foto)
   if (imagem === null) return null
   const k = raioNaImagem(raio) / raio
@@ -154,7 +198,7 @@ function pintarSaida(foto: Texture, encaixe: EncaixeDaFoto, raio: number, daFoto
   const largura = Math.max(2, Math.ceil(meiaLargura * 2 * k))
   const altura = Math.max(2, Math.ceil(topo * k))
   const cx = largura / 2
-  const corpo = novaTela(largura, altura)
+  const corpo = novaTela(largura, altura, true)
   const pronta = novaTela(largura, altura)
   if (corpo === null || pronta === null) return null
 
@@ -163,8 +207,10 @@ function pintarSaida(foto: Texture, encaixe: EncaixeDaFoto, raio: number, daFoto
   corpo.ctx.scale(encaixe.escala * k, encaixe.escala * k)
   corpo.ctx.drawImage(imagem, -foto.width / 2, -foto.height / 2)
   corpo.ctx.setTransform(1, 0, 0, 1, 0, 0)
+  const livres: Arco[] = []
   try {
-    esmaecerEmbaixo(corpo.ctx, largura, altura, cx)
+    const alfas = esmaecerEmbaixo(corpo.ctx, largura, altura, cx)
+    livres.push(...arcosLivres(alfas, largura, altura, raio * RAIO_DO_ANEL_DE_FORA * k))
   } catch {
     return null
   }
@@ -196,11 +242,11 @@ function pintarSaida(foto: Texture, encaixe: EncaixeDaFoto, raio: number, daFoto
   sombrear(raio, daFoto, SOMBRA_DO_CORPO.noAro)
   sombrear(Infinity, raio, SOMBRA_DO_CORPO.noChao)
   ctx.drawImage(corpo.tela, 0, 0)
-  return { textura: texturaDaTela(pronta.tela), centroX: cx, centroY: altura, pxPorMundo: k }
+  return { textura: texturaDaTela(pronta.tela), centroX: cx, centroY: altura, pxPorMundo: k, livres }
 }
 
 /** O corpo só passa por cima do aro na parte do alto; perto da linha do meio ele some por baixo dele, sem risco reto. */
-function esmaecerEmbaixo(ctx: CanvasRenderingContext2D, largura: number, altura: number, cx: number): void {
+function esmaecerEmbaixo(ctx: CanvasRenderingContext2D, largura: number, altura: number, cx: number): Uint8ClampedArray {
   const quadro = ctx.getImageData(0, 0, largura, altura)
   const { data } = quadro
   for (let y = 0; y < altura; y += 1) {
@@ -213,4 +259,23 @@ function esmaecerEmbaixo(ctx: CanvasRenderingContext2D, largura: number, altura:
     }
   }
   ctx.putImageData(quadro, 0, 0)
+  return data
+}
+
+/** O corpo só cobre a meia volta de cima (`esmaecerEmbaixo`): a de baixo é livre inteira. */
+function arcosLivres(pixels: Uint8ClampedArray, largura: number, altura: number, raio: number): Arco[] {
+  const arcos: Arco[] = []
+  let de: number | null = 0
+  for (let passo = 0; passo <= PASSOS_DA_MEIA_VOLTA; passo += 1) {
+    const angulo = Math.PI * (1 + passo / PASSOS_DA_MEIA_VOLTA)
+    const x = Math.floor(largura / 2 + Math.cos(angulo) * raio)
+    const y = Math.floor(altura + Math.sin(angulo) * raio)
+    const coberto = x >= 0 && x < largura && y >= 0 && y < altura && pixels[(y * largura + x) * 4 + 3] > 127
+    if (coberto && de !== null) {
+      arcos.push([de, angulo])
+      de = null
+    } else if (!coberto && de === null) de = angulo
+  }
+  if (de !== null) arcos.push([de, Math.PI * 2])
+  return arcos
 }

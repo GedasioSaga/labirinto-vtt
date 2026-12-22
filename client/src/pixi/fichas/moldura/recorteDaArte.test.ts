@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { medirRecorte } from './recorteDaArte'
-import { encaixeQueSai } from './texturasDaMoldura'
+import { encaixeDoPersonagem } from './texturasDaMoldura'
 
 const LADO = 64
 /** Os alfas de uma imagem em que `dentro` diz onde há corpo. */
@@ -26,14 +26,15 @@ it('só o personagem recortado sai do anel: a cabeça passa do aro, o meio dele 
 
   const [raio, daFoto] = [32, 27]
   const alto = (sai: number) => {
-    const { y, escala } = encaixeQueSai(recorte, LADO, LADO, raio, daFoto, sai)
+    const { y, escala } = encaixeDoPersonagem(recorte, LADO, LADO, raio, daFoto, sai)
     return y + (recorte.alto - 0.5) * LADO * escala
   }
   // A força manda na altura da cabeça: mais força, mais alta, sempre acima do aro (o `y` cresce para baixo).
+  expect(alto(0), 'sem sair, a cabeça inteira dentro').toBeGreaterThan(-daFoto)
   expect(alto(10)).toBeLessThan(-daFoto)
   expect(alto(50)).toBeLessThan(alto(10))
   expect(alto(100)).toBeLessThan(alto(50))
   expect(alto(100)).toBeLessThan(-raio)
-  const cheio = encaixeQueSai(recorte, LADO, LADO, raio, daFoto, 100)
+  const cheio = encaixeDoPersonagem(recorte, LADO, LADO, raio, daFoto, 100)
   expect(cheio.y + (recorte.baixo - 0.5) * LADO * cheio.escala, 'sem vão embaixo').toBeGreaterThanOrEqual(daFoto - 0.01)
 })
