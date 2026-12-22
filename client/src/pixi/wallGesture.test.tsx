@@ -64,7 +64,7 @@ let root: Root
 
 beforeEach(() => {
   Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
-  useMapStore.setState({ map: doisPredios(), selection: [], past: [], future: [], activeTool: 'select', floorShapeKind: 'rect' })
+  useMapStore.setState({ map: doisPredios(), selection: [], past: [], future: [], activeTool: 'select', floorShapeKind: 'rect', pisoAtivo: 0 })
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -153,6 +153,17 @@ describe('clique direito na parede → menu → store', () => {
     expect(menu()).toBeNull()
   })
 
+  it('com a mesma planta no 1º piso, o clique no térreo pega a parede do térreo, e a de cima fica como estava', () => {
+    const terreo = doisPredios()
+    const deCima = terreo.walls.map((w) => ({ ...w, id: `${w.id}-p1`, regionId: undefined, piso: 1 }))
+    act(() => useMapStore.setState({ map: { ...terreo, walls: [...terreo.walls, ...deCima] } }))
+    cliqueDireito({ x: 512, y: 160 })
+    act(() => item('Desabar parede').click())
+    const paredes = useMapStore.getState().map.walls
+    expect(paredes.filter((w) => w.piso === 1)).toEqual(deCima)
+    expect(divisa(useMapStore.getState().map).filter((w) => w.piso === undefined)).toHaveLength(0)
+  })
+
   it('fora de parede: nenhum menu, e o clique direito continua sendo o do navegador', () => {
     expect(cliqueDireito({ x: 250, y: 160 })).toBe(false)
     expect(menu()).toBeNull()
@@ -176,7 +187,7 @@ describe('clique direito na parede → menu → store', () => {
 })
 
 describe('botaoDireitoEhDaParede — o pointerdown do botão direito na parede não começa outro gesto', () => {
-  const estado = () => ({ map: doisPredios(), activeTool: 'select' as const, floorShapeKind: 'rect' as const })
+  const estado = () => ({ map: doisPredios(), activeTool: 'select' as const, floorShapeKind: 'rect' as const, pisoAtivo: 0 })
 
   it('botão direito em cima de parede: é do menu da parede', () => {
     expect(botaoDireitoEhDaParede(estado(), 2, { x: 512, y: 160 }, 1)).toBe(true)

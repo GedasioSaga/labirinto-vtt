@@ -75,7 +75,7 @@ export function cliqueDireitoNoMapa(ctx: ContextoDoPonteiro, event: MouseEvent):
       // A PAREDE ganha do objeto que a cobre (armadura encostada, parede em cima de píer ou
       // tapete): na folga do menu dela, este ouvinte sai sem selecionar e quem abre é o
       // "Abrir vão / Desabar" de `ligarMenuDaParede`, logo abaixo. Fora da parede, o objeto.
-      if (alvo.kind !== 'token' && paredeDoGesto(estado.map, ponto, WALL_GESTURE_HIT_TOLERANCE / ctx.camera.scale) !== null) return
+      if (alvo.kind !== 'token' && paredeDoGesto(ctx.doPisoEmEdicao(estado.map), ponto, WALL_GESTURE_HIT_TOLERANCE / ctx.camera.scale) !== null) return
       // Camada travada: o direito, como o esquerdo, não pega o que está embaixo dela.
       if (comSelecionar && camadaTravadaNoPiso(estado.map, estado.pisoAtivo, ponto, ctx.pinosNoToque(estado.map)) !== null) return
       estado.setSelection(alvo.kind === 'token' ? [{ kind: 'token', id: alvo.id }] : ctx.selectionOnClick(estado.map, { kind: alvo.kind, id: alvo.id }))

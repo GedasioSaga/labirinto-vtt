@@ -1,4 +1,6 @@
 import { paredeDoGesto } from '../lib/abrirVao'
+import { mapaDoPiso } from '../lib/pisos'
+import type { Wall } from '../types/map'
 import type { useMapStore } from '../stores/mapStore'
 import type { Point } from './world'
 
@@ -18,7 +20,7 @@ export const WALL_GESTURE_HIT_TOLERANCE = 12
 const BOTAO_DIREITO = 2
 
 /** O que o gesto lê da store — o mínimo, para o teste montar sem a store inteira. */
-export type EstadoDoGesto = Pick<ReturnType<typeof useMapStore.getState>, 'activeTool' | 'floorShapeKind' | 'map'>
+export type EstadoDoGesto = Pick<ReturnType<typeof useMapStore.getState>, 'activeTool' | 'floorShapeKind' | 'map' | 'pisoAtivo'>
 
 /** O menu aberto: `ponto` em px de MUNDO (onde o vão abre); `x`/`y` e `limite` em px do contêiner. */
 export interface MenuDaParede {
@@ -34,6 +36,11 @@ function pincelDeBlocos(estado: EstadoDoGesto): boolean {
   return estado.activeTool === 'floor' && estado.floorShapeKind === 'blocos'
 }
 
+/** A parede sob o ponto, só no piso em edição: a do andar de cima, na mesma planta, não está na tela e ganharia o clique. */
+function paredeNoPisoEmEdicao(estado: EstadoDoGesto, ponto: Point, escala: number): Wall | null {
+  return paredeDoGesto(mapaDoPiso(estado.map, estado.pisoAtivo), ponto, WALL_GESTURE_HIT_TOLERANCE / escala)
+}
+
 /**
  * `pointerdown` do botão direito EM CIMA de parede é do menu da parede
  * (`contextmenu`): não pode começar, por baixo, um traço, uma seleção ou um
@@ -41,7 +48,7 @@ function pincelDeBlocos(estado: EstadoDoGesto): boolean {
  */
 export function botaoDireitoEhDaParede(estado: EstadoDoGesto, botao: number, pontoNoMundo: Point, escala: number): boolean {
   if (botao !== BOTAO_DIREITO || pincelDeBlocos(estado)) return false
-  return paredeDoGesto(estado.map, pontoNoMundo, WALL_GESTURE_HIT_TOLERANCE / escala) !== null
+  return paredeNoPisoEmEdicao(estado, pontoNoMundo, escala) !== null
 }
 
 interface DependenciasDoMenu {
@@ -70,7 +77,7 @@ export function ligarMenuDaParede(el: HTMLElement, deps: DependenciasDoMenu): ()
     const caixa = el.getBoundingClientRect()
     const naTela = { x: event.clientX - caixa.left, y: event.clientY - caixa.top }
     const ponto = deps.paraMundo(naTela.x, naTela.y)
-    const parede = paredeDoGesto(estado.map, ponto, WALL_GESTURE_HIT_TOLERANCE / deps.escala())
+    const parede = paredeNoPisoEmEdicao(estado, ponto, deps.escala())
     if (parede === null) return
     event.preventDefault()
     deps.abrir({ wallId: parede.id, ponto, x: naTela.x, y: naTela.y, limite: { width: caixa.width, height: caixa.height } })
