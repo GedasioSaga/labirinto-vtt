@@ -73,9 +73,18 @@ export function comGruposEspelhados(state: MapStoreState, pedido: Partial<MapSto
  * sairia do lugar. Com `andado`, ela anda pela diferença do TOTAL do arrasto
  * arredondado à célula dela — acompanha o conjunto e continua na grade.
  * Sem `andado`, ou sem peça de blocos na seleção: o `moveAreaSelection` de sempre.
+ * `juntos`: os objetos que andam com a seleção sem estar nela (`emCimaDosEscolhidos`).
  */
-export function moverSelecaoNoArrasto(map: MapData, selection: SelectionSet, dx: number, dy: number, andado: AndadoNoArrasto | undefined): MapData {
-  const area = selectionToAreaSelection(selection)
+export function moverSelecaoNoArrasto(
+  map: MapData,
+  selection: SelectionSet,
+  dx: number,
+  dy: number,
+  andado: AndadoNoArrasto | undefined,
+  juntos: readonly string[] = [],
+): MapData {
+  const escolhidos = selectionToAreaSelection(selection)
+  const area = juntos.length === 0 ? escolhidos : { ...escolhidos, props: [...escolhidos.props, ...juntos] }
   const pecas = area.pecasDeChao
   if (andado === undefined || pecas === undefined) return moveAreaSelection(map, area, dx, dy)
   const ehDeBlocos = (id: string): boolean => map.floor.find((p) => p.id === id)?.shape.kind === 'blocos'

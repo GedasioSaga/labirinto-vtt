@@ -16,6 +16,7 @@ import { subtreeIds } from '../../../lib/roomNesting'
 import { selectionHas, selectionToAreaSelection } from '../../../lib/selectionModel'
 import { dragBoxWithGuides, dragPointWithGuides, gapEnds, type GapMark, guideModeForDrag, type GuideOverlay, pointBox, sameOverlay, screenPxToWorld, SMART_GUIDE_SCREEN_PX, type SmartGuide } from '../../../lib/smartGuides'
 import { passengerIdsOf } from '../../../lib/vehicle'
+import { emCimaDosEscolhidos } from '../../../regras/interior/oQueEstaEmCima'
 import { useMapStore } from '../../../stores/mapStore'
 import type { MapData } from '../../../types/map'
 import { drawTracosRetos, type Traco } from '../../drawAlinhamento'
@@ -385,18 +386,21 @@ export function criarGuiasDoArrasto(ctx: ContextoDasGuias) {
    * que anda, medida como as vizinhas (`guideBoxOfSelection`: sem o item
    * travado, com o objeto girado e a placa da escada). `moveSelectionLive`
    * move tudo pelo mesmo passo, e a âncora é o passo já dado — não há uma
-   * peça só para ler. Este arrasto nunca teve grade.
+   * peça só para ler. Este arrasto nunca teve grade. O que está em cima
+   * dos móveis escolhidos vai junto, decidido aqui, uma vez: a cada passo, a
+   * mesa pegaria o prato da mesa por cima da qual ela passa.
    */
   const startSelectionGuideDrag = (pointer: Point): BodyGuideDrag | null => {
     const { map, selection, pisoAtivo } = useMapStore.getState()
     const box = guideBoxOfSelection(map, selectionToAreaSelection(selection), pisoAtivo)
+    const juntos = emCimaDosEscolhidos(map, selectionToAreaSelection(selection).props)
     let andou: Point = { x: 0, y: 0 }
-    const drag = startBodyGuideDrag(pointer, box ?? pointBox(pointer), {}, null, {
+    const drag = startBodyGuideDrag(pointer, box ?? pointBox(pointer), { props: [...juntos] }, null, {
       anchor: () => andou,
       move: (dx, dy) => {
         // O total andado vai junto: a peça de chão de blocos acompanha o conjunto em célula inteira.
         const depois = { x: andou.x + dx, y: andou.y + dy }
-        useMapStore.getState().moveSelectionLive(dx, dy, { antes: andou, depois })
+        useMapStore.getState().moveSelectionLive(dx, dy, { antes: andou, depois }, juntos)
         andou = depois
       },
     })

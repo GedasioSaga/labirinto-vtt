@@ -3,20 +3,16 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Container, EventBoundary, FederatedPointerEvent } from 'pixi.js'
 import { createEmptyMap } from '../lib/mapFactory'
+import { ROOM_ROTATE_HANDLE } from '../lib/roomRotation'
 import { useMapStore } from '../stores/mapStore'
 import type { Prop } from '../types/map'
 import { PixiCanvas } from './PixiCanvas'
 
 /**
- * O QUE ESTÁ EM CIMA DO MÓVEL (22/12/2026, item 15) no gesto do mestre: arrastar a mesa leva a vela, apagar a mesa apaga a
- * vela, e a seleção mostrada segue sendo só a mesa. A regra (`regras/interior/oQueEstaEmCima.ts`) é da frente D e aqui é de
- * mentira: a prova é a fiação. O palco sem GPU é o de `PixiCanvas.guias.test.tsx`.
+ * O QUE ESTÁ EM CIMA DO MÓVEL (22/12/2026, item 15) nos gestos do mestre: arrastar (sozinha ou com o banco), empurrar com as
+ * setas, girar e apagar a mesa leva a vela dela, nunca o prato da mesa ao lado, e a seleção mostrada segue sendo só a mesa.
+ * A regra é `regras/interior/oQueEstaEmCima.ts`. O palco sem GPU é o de `PixiCanvas.guias.test.tsx`.
  */
-vi.mock('../regras/interior/oQueEstaEmCima', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../regras/interior/oQueEstaEmCima')>()),
-  comOsDeCima: (_map: unknown, ids: readonly string[]) => (ids.includes('mesa') ? [...ids, 'vela'] : ids),
-}))
-
 const tela = vi.hoisted(() => {
   const apps: { stage: Container }[] = []
   return { apps }
@@ -53,7 +49,8 @@ vi.mock('pixi.js', async (importOriginal) => {
 })
 
 const CAMERA = { x: 0, y: 0, scale: 1 }
-const objeto = (id: string, x: number, y: number, lado: number): Prop => ({ id, src: '', x, y, width: lado, height: lado, linkedMapPath: null, mobilia: 'caixa' })
+const objeto = (id: string, x: number, y: number, lado: number, resto: Partial<Prop> = {}): Prop => ({ id, src: '', x, y, width: lado, height: lado, linkedMapPath: null, mobilia: 'caixa', ...resto })
+const NO_LUGAR = { mesa: [300, 300], vela: [340, 340], banco: [600, 300], outra: [300, 460], prato: [300, 405] }
 const exportador = vi.fn()
 let raiz: HTMLDivElement
 let root: Root
@@ -71,7 +68,10 @@ beforeEach(async () => {
   tela.apps.length = 0
   exportador.mockClear()
   useMapStore.setState({
-    map: { ...createEmptyMap('m_em_cima', 'Em cima', 40, 20, 64), props: [objeto('mesa', 300, 300, 160), objeto('vela', 340, 340, 20), objeto('banco', 600, 300, 60)] },
+    map: { ...createEmptyMap('m_em_cima', 'Em cima', 40, 20, 64), props: [
+        objeto('mesa', 300, 300, 160), objeto('vela', 340, 340, 20, { emCima: true }), objeto('banco', 600, 300, 60),
+        objeto('outra', 300, 460, 120), objeto('prato', 300, 405, 20, { emCima: true }),
+      ] },
     selection: [],
     past: [],
     future: [],
@@ -112,23 +112,63 @@ function ponteiro(tipo: 'pointerdown' | 'pointermove' | 'pointerup', x: number, 
 
 const onde = () => Object.fromEntries(useMapStore.getState().map.props.map((p) => [p.id, [p.x, p.y]]))
 
+/** Um Ctrl+Z só desfaz o gesto inteiro. */
+const desfazerTudo = (): void => {
+  expect(useMapStore.getState().past).toHaveLength(1)
+  act(() => useMapStore.getState().undo())
+  expect(onde()).toEqual(NO_LUGAR)
+}
+const escolher = (...ids: string[]): void => act(() => useMapStore.setState({ selection: ids.map((id) => ({ kind: 'prop' as const, id })) }))
+
 it('arrastar a mesa leva a vela o mesmo tanto, num Ctrl+Z só, e a seleção segue sendo só a mesa', () => {
   ponteiro('pointerdown', 250, 250)
   ponteiro('pointermove', 290, 275)
   ponteiro('pointermove', 330, 300)
   ponteiro('pointerup', 330, 300)
-  expect(onde()).toEqual({ mesa: [380, 350], vela: [420, 390], banco: [600, 300] })
+  expect(onde()).toEqual({ ...NO_LUGAR, mesa: [380, 350], vela: [420, 390] })
   expect(useMapStore.getState().selection.map((item) => item.id)).toEqual(['mesa'])
-  act(() => useMapStore.getState().undo())
-  expect(onde()).toEqual({ mesa: [300, 300], vela: [340, 340], banco: [600, 300] })
+  desfazerTudo()
+
+  // Com o banco também escolhido: a mesa passa por cima do prato da outra e não o leva.
+  escolher('mesa', 'banco')
+  ponteiro('pointerdown', 450, 300)
+  ponteiro('pointermove', 490, 325)
+  ponteiro('pointermove', 530, 350)
+  ponteiro('pointerup', 530, 350)
+  expect(onde()).toEqual({ ...NO_LUGAR, mesa: [380, 350], vela: [420, 390], banco: [680, 350] })
+  expect(useMapStore.getState().selection.map((item) => item.id)).toEqual(['mesa', 'banco'])
+  desfazerTudo()
+
+  // As setas.
+  escolher('mesa')
+  act(() => useMapStore.getState().moveSelectionBy(64, 0))
+  expect(onde()).toEqual({ ...NO_LUGAR, mesa: [364, 300], vela: [404, 340] })
+  desfazerTudo()
 })
 
-it('apagar a mesa apaga a vela junto, num Ctrl+Z só', () => {
-  act(() => {
-    useMapStore.setState({ selection: [{ kind: 'prop', id: 'mesa' }] })
-    useMapStore.getState().removeSelected()
-  })
-  expect(Object.keys(onde())).toEqual(['banco'])
-  act(() => useMapStore.getState().undo())
-  expect(Object.keys(onde())).toEqual(['mesa', 'vela', 'banco'])
+it('girar a mesa pela alça ou pela ficha gira a vela em volta dela; apagar a mesa apaga a vela. Um Ctrl+Z cada', () => {
+  const naAlca = (graus: number): [number, number] => {
+    const raio = 80 + ROOM_ROTATE_HANDLE.offsetPx
+    const a = (graus * Math.PI) / 180
+    return [300 + raio * Math.sin(a), 300 - raio * Math.cos(a)]
+  }
+  const girada = { ...NO_LUGAR, vela: [260, 340] }
+  const inteiros = () => Object.fromEntries(Object.entries(onde()).map(([id, xy]) => [id, xy.map(Math.round)]))
+  escolher('mesa')
+  ponteiro('pointerdown', ...naAlca(0))
+  // No meio do giro a quina da mesa passa por cima do prato da outra.
+  for (const graus of [45, 90]) ponteiro('pointermove', ...naAlca(graus))
+  ponteiro('pointerup', ...naAlca(90))
+  expect(inteiros()).toEqual(girada)
+  expect(useMapStore.getState().map.props.map((p) => p.rotation ?? 0)).toEqual([90, 90, 0, 0, 0])
+  desfazerTudo()
+
+  act(() => useMapStore.getState().updateProp('mesa', { rotation: 90 }))
+  expect(inteiros()).toEqual(girada)
+  desfazerTudo()
+
+  escolher('mesa')
+  act(() => useMapStore.getState().removeSelected())
+  expect(Object.keys(onde())).toEqual(['banco', 'outra', 'prato'])
+  desfazerTudo()
 })

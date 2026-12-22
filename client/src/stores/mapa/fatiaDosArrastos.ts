@@ -3,10 +3,10 @@ import type { Prop } from '../../types/map'
 import * as mapFactory from '../../lib/mapFactory'
 import { roomRotationOf, rotationDelta } from '../../lib/roomRotation'
 import { canInteract } from '../../lib/itemTransform'
-import { moveAreaSelection } from '../../lib/areaSelection'
 import { alignSelectionItems, distributeSelectionItems } from '../../lib/alignDistribute'
 import { arrastarPontoChave, editavelPorPontos, inserirPontoChave, removerPontoChave, trocarDesenhoPorPontos } from '../../lib/pontosChave'
 import { selectionToAreaSelection, isSelectionEmpty } from '../../lib/selectionModel'
+import { emCimaDosEscolhidos, giradoComOsDeCima } from '../../regras/interior/oQueEstaEmCima'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
 import { barradoPeloGesto } from './gesto'
@@ -48,7 +48,11 @@ export function criarFatiaDosArrastos(ctx: ContextoDaStore) {
       const map = settleRoomRotation(mapFactory.alignQuarterTurnToGrid(state.map, id, before), id, before)
       return map === state.map ? {} : { map }
     }),
-    setPropRotationLive: (id, rotation) => set((state) => {
+    setPropRotationLive: (id, rotation, antes) => set((state) => {
+      if (antes !== undefined) {
+        const props = giradoComOsDeCima(state.map.props, id, rotation, antes.props)
+        return props === state.map.props ? {} : { map: { ...state.map, props } }
+      }
       const prop = state.map.props.find((p) => p.id === id)
       // Mesmo giro (ou objeto que sumiu): nada muda, e nenhum render acorda.
       if (!prop || prop.rotation === rotation) return {}
@@ -170,15 +174,15 @@ export function criarFatiaDosArrastos(ctx: ContextoDaStore) {
     setRegionStrokeWidthForRegionLive: (id, strokeWidth) => set((state) => ({
       map: { ...state.map, regions: state.map.regions.map((r) => (r.id === id ? { ...r, strokeWidth } : r)) },
     })),
-    moveSelectionLive: (dx, dy, andado) => set((state) =>
+    moveSelectionLive: (dx, dy, andado, juntos) => set((state) =>
       isSelectionEmpty(state.selection)
         ? {}
-        : { map: moverSelecaoNoArrasto(state.map, state.selection, dx, dy, andado) },
+        : { map: moverSelecaoNoArrasto(state.map, state.selection, dx, dy, andado, juntos) },
     ),
     moveSelectionBy: (dx, dy) => {
       const { map, selection } = get()
       if (isSelectionEmpty(selection) || barradoPeloGesto()) return
-      const moved = moveAreaSelection(map, selectionToAreaSelection(selection), dx, dy)
+      const moved = moverSelecaoNoArrasto(map, selection, dx, dy, undefined, emCimaDosEscolhidos(map, selectionToAreaSelection(selection).props))
       if (moved === map) return
       const after = reparentRooms(moved, movedRoomIds(moved, selection), map)
       withHistory(() => after)

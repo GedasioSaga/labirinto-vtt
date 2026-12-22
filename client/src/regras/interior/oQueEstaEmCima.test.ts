@@ -30,6 +30,13 @@ describe('o que está em cima do móvel (item 15)', () => {
       return p === undefined ? [] : [p.x / G, p.y / G, p.rotation ?? 0].map((v) => Math.round(v * 100) / 100)
     }
     expect({ mesa: em('mesa-a'), vaso: em('vaso-a'), prato: em('prato-a'), ao_lado: em('vaso-b') }).toEqual({ mesa: [5, 5, 90], vaso: [5, 5.7, 90], prato: [5, 4.5, 90], ao_lado: [6.3, 5, 0] })
+    // Pela alça, aos poucos: no meio do giro a mesa passa por cima do vaso da mesa de baixo, que não é dela, e o Esc põe
+    // cada coisa no lugar exato.
+    const antes = [...CENA, mesa('mesa-c', 5, { y: 6 * G }), vaso('vaso-c', 5, { y: 5.8 * G })]
+    let aoVivo = antes
+    for (const graus of [30, 60, 90]) aoVivo = giradoComOsDeCima(aoVivo, 'mesa-a', graus, antes)
+    expect(aoVivo.filter((p, i) => p !== antes[i]).map((p) => p.id).sort()).toEqual(['mesa-a', 'prato-a', 'vaso-a'])
+    expect(giradoComOsDeCima(aoVivo, 'mesa-a', undefined, antes)).toEqual(antes)
   })
 
   it('a mesa escondida ou secreta não deixa no recorte da jogadora o que está em cima dela', () => {

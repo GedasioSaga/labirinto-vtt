@@ -245,8 +245,9 @@ export interface AcoesDaCena {
   /** Fecha o arrasto de giro: sala de fora e ordem dos cantos, uma vez só. SEM histórico. */
   finishRoomRotationLive: (before: MapData, id: string) => void
   /** Giro do OBJETO ao vivo, pela alça (`pixi/roomRotateGesture.ts`): SEM histórico, par de
-   *  `commitDragHistory(before)` no pointerup. `undefined` tira o campo (o Esc devolve o de antes). */
-  setPropRotationLive: (id: string, rotation: number | undefined) => void
+   *  `commitDragHistory(before)` no pointerup. `undefined` tira o campo (o Esc devolve o de antes).
+   *  Com `antes` (o mapa do pointerdown), o que estava em cima do móvel gira junto; sem ele, só o objeto. */
+  setPropRotationLive: (id: string, rotation: number | undefined, antes?: MapData) => void
   /**
    * Variantes "live" de resize por canto (B3, bug3 "mover e redimensionar"),
    * para os kinds que não tinham resize algum antes desta fase: Drawing
@@ -568,9 +569,11 @@ export interface AcoesDaCena {
    * pointerup, mesmo padrão de `moveCurveLive`/`resizeRoomCornerLive`. Sem
    * efeito (`{}`) se a seleção estiver vazia. `andado`: quanto o arrasto já
    * andou ao todo — com ele a peça de chão de blocos acompanha o conjunto em
-   * célula inteira (`moverSelecaoNoArrasto`).
+   * célula inteira (`moverSelecaoNoArrasto`). `juntos`: os objetos que andam
+   * o mesmo tanto sem estar escolhidos (`emCimaDosEscolhidos`), decididos no
+   * começo do arrasto.
    */
-  moveSelectionLive: (dx: number, dy: number, andado?: AndadoNoArrasto) => void
+  moveSelectionLive: (dx: number, dy: number, andado?: AndadoNoArrasto, juntos?: readonly string[]) => void
   /**
    * Variante COM histórico de mover o conjunto inteiro por delta fixo — usada
    * pelo nudge por seta (Onda 1, item 7): cada tecla é UMA entrada de undo,

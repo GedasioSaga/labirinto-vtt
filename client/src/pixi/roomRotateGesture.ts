@@ -33,7 +33,8 @@ import {
  * inclinando que nem as casas"): `beginProp` pega a mesma bolinha sobre o
  * objeto (`propRotateHandle`) e o resto do gesto é o mesmo — a mesma trava, a
  * mesma etiqueta, um Ctrl+Z só. O objeto gira em volta do próprio centro e
- * guarda o ângulo em `Prop.rotation` (`setPropRotationLive`).
+ * guarda o ângulo em `Prop.rotation` (`setPropRotationLive`). O que estava em
+ * cima dele no começo do gesto gira junto (`giradoComOsDeCima`).
  *
  * ESCADA (pedido de 12/11/2026: "uma vez que eu coloco a escada não da para
  * colocar trocar para vertical e horizontal"): `beginStair` pega a mesma
@@ -116,7 +117,7 @@ export function createRoomRotateGesture(store: RoomRotateStore = useMapStore) {
     const passo = rotationDelta(giro.rotacaoAtual, alvo)
     if (passo !== 0) {
       if (giro.alvo.kind === 'region') store.getState().rotateRoomLive(giro.alvo.id, passo)
-      else if (giro.alvo.kind === 'prop') store.getState().setPropRotationLive(giro.alvo.id, alvo)
+      else if (giro.alvo.kind === 'prop') store.getState().setPropRotationLive(giro.alvo.id, alvo, giro.antes)
       else if (giro.alvo.kind === 'carimbo') store.getState().mudarCarimboLive(giro.alvo.inicial.id, giroGravadoDoCarimbo(giro.alvo.inicial, alvo))
       else gravarEscada(giro.alvo.id, rotateStairBy(giro.alvo.inicial, alvo - giro.rotacaoInicial))
     }
@@ -215,7 +216,7 @@ export function createRoomRotateGesture(store: RoomRotateStore = useMapStore) {
       // olhos do mestre, e um Ctrl+Z que "não faz nada" é pior que nenhum.
       if (rotacaoAtual === rotacaoInicial) {
         // O objeto pode ter passado por outro ângulo: volta ao campo de antes, sem histórico.
-        if (alvo.kind === 'prop') store.getState().setPropRotationLive(alvo.id, alvo.rotacaoGuardada)
+        if (alvo.kind === 'prop') store.getState().setPropRotationLive(alvo.id, alvo.rotacaoGuardada, antes)
         // A escada também: volta aos lances do começo, sem histórico.
         if (alvo.kind === 'stair') gravarEscada(alvo.id, alvo.inicial)
         // E o carimbo, ao giro de antes (e o importado, à inclinação de antes, se só inclinava).
@@ -231,9 +232,9 @@ export function createRoomRotateGesture(store: RoomRotateStore = useMapStore) {
     cancel(): boolean {
       if (!giro) return false
       const volta = rotationDelta(giro.rotacaoAtual, giro.rotacaoInicial)
-      const alvo = giro.alvo
+      const { alvo, antes } = giro
       giro = null
-      if (alvo.kind === 'prop') store.getState().setPropRotationLive(alvo.id, alvo.rotacaoGuardada)
+      if (alvo.kind === 'prop') store.getState().setPropRotationLive(alvo.id, alvo.rotacaoGuardada, antes)
       else if (alvo.kind === 'stair') gravarEscada(alvo.id, alvo.inicial)
       else if (alvo.kind === 'carimbo') store.getState().mudarCarimboLive(alvo.inicial.id, giroDeAntesDoCarimbo(alvo.inicial))
       else if (volta !== 0) store.getState().rotateRoomLive(alvo.id, volta)

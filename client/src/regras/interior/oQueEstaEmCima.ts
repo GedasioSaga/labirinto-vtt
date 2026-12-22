@@ -5,6 +5,7 @@
  * pendurada, e nenhum id de móvel secreto vai ao jogador.
  */
 import { ehMovelDoChao, ficaEmCima } from '../../lib/doMobilia/catalogo'
+import { canInteract } from '../../lib/itemTransform'
 import { ehConstrucao } from '../../lib/mobilia/construcoes'
 import type { MapData, Prop } from '../../types/map'
 
@@ -37,6 +38,16 @@ export function comOsDeCima(map: Pick<MapData, 'props'>, ids: readonly string[])
 }
 
 /**
+ * O que está em cima dos objetos escolhidos sem ter sido escolhido: anda com eles. O móvel travado não anda, e o que está
+ * nele também fica.
+ */
+export function emCimaDosEscolhidos(map: Pick<MapData, 'props'>, escolhidos: readonly string[]): readonly string[] {
+  const ids = new Set(escolhidos)
+  const andam = map.props.filter((p) => ids.has(p.id) && canInteract(p)).map((p) => p.id)
+  return comOsDeCima(map, andam).filter((id) => !ids.has(id))
+}
+
+/**
  * A peça está em cima de um móvel escondido ou secreto? O recorte a tira junto: sozinha no ar, ela denunciaria a mesa. Na
  * dúvida (o centro cai num à vista e num escondido), esconde.
  */
@@ -48,23 +59,31 @@ export function emCimaDeEscondido(peca: Prop, props: readonly Prop[]): boolean {
 /**
  * Os objetos com o móvel girado para `rotation` e o que está em cima dele junto, em volta do mesmo centro: girar a mesa
  * não deixa o prato no ar. Ausente = sem giro. Mesmo giro ou objeto que sumiu: a lista que entrou.
+ *
+ * `deAntes`: no giro ao vivo, os objetos do começo do gesto. Quem vai junto e o lugar de cada um saem dele: decidido a
+ * cada quadro, a mesa que passa por cima do vaso da vizinha o levaria, e o Esc não o devolveria ao lugar.
  */
-export function giradoComOsDeCima(props: Prop[], id: string, rotation: number | undefined): Prop[] {
-  const movel = props.find((p) => p.id === id)
-  if (movel === undefined || movel.rotation === rotation) return props
+export function giradoComOsDeCima(props: Prop[], id: string, rotation: number | undefined, deAntes: Prop[] = props): Prop[] {
+  const movel = deAntes.find((p) => p.id === id)
+  const agora = props.find((p) => p.id === id)
+  if (movel === undefined || agora === undefined || agora.rotation === rotation) return props
   const graus = (rotation ?? 0) - (movel.rotation ?? 0)
   const a = (graus * Math.PI) / 180
-  const juntos = new Set(comOsDeCima({ props }, [id]))
+  const ids = new Set(comOsDeCima({ props: deAntes }, [id]))
+  const juntos = new Map(deAntes.filter((p) => ids.has(p.id)).map((p) => [p.id, p]))
   const comGiro = (p: Prop, giro: number | undefined): Prop => {
     const { rotation: _antes, ...semGiro } = p
     return giro === undefined ? semGiro : { ...p, rotation: giro }
   }
   return props.map((p) => {
     if (p.id === id) return comGiro(p, rotation)
-    if (!juntos.has(p.id)) return p
-    const dx = p.x - movel.x
-    const dy = p.y - movel.y
-    const giro = ((((p.rotation ?? 0) + graus) % 360) + 360) % 360
+    const antes = juntos.get(p.id)
+    if (antes === undefined) return p
+    // De volta ao giro do começo: o lugar exato, sem o resto da conta.
+    if (graus === 0) return { ...comGiro(p, antes.rotation), x: antes.x, y: antes.y }
+    const dx = antes.x - movel.x
+    const dy = antes.y - movel.y
+    const giro = ((((antes.rotation ?? 0) + graus) % 360) + 360) % 360
     return { ...comGiro(p, giro === 0 ? undefined : giro), x: movel.x + dx * Math.cos(a) - dy * Math.sin(a), y: movel.y + dx * Math.sin(a) + dy * Math.cos(a) }
   })
 }

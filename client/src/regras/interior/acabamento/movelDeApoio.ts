@@ -27,7 +27,7 @@ const SOLTAS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['mesaDePatio', 'b
 const APOIO_DE_TODOS: readonly TipoMobilia[] = ['aparador', 'mesaQuadrada', 'mesaDeCaixote', 'criadoMudo']
 
 /** O bloco da peça encostada no lado `lado`, a partir de `ao` ao longo da parede e de `fundo` a partir dela. */
-function encostada(g: GradeDaSala, tipo: TipoMobilia, lado: Lado, c: number, l: number): Colocada {
+function encostada(tipo: TipoMobilia, lado: Lado, c: number, l: number): Colocada {
   const giro = giroPara('norte', lado)
   const { cw, ch } = blocoDaPegada(tipo, giro)
   return { peca: 'apoio', tipo, pos: { c: lado === 'leste' ? c - cw + 1 : c, l: lado === 'sul' ? l - ch + 1 : l, cw, ch, giro, abraca: lado }, chao: false, chegada: [OPOSTO[lado]], costas: lado }
@@ -68,7 +68,7 @@ export function comMovelDeApoio(g: GradeDaSala, pecas: readonly PecaPosta[], o: 
         const i = l * g.colunas + c
         if (g.dentro[i] === 0) continue
         if (SOLTAS.has(tipo)) candidatos.push(solta(tipo, 0, c, l), solta(tipo, 90, c, l))
-        else for (const lado of LADOS) if ((g.encosto[i] & BIT_DO_LADO[lado]) !== 0) candidatos.push(encostada(g, tipo, lado, c, l))
+        else for (const lado of LADOS) if ((g.encosto[i] & BIT_DO_LADO[lado]) !== 0) candidatos.push(encostada(tipo, lado, c, l))
       }
     for (const col of candidatos) {
       const casas = casasDoBloco(g, col.pos)

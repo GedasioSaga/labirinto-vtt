@@ -187,7 +187,7 @@ function cabeNoTampo(a: Apoio, r: RetanguloGirado, lado: number): boolean {
 }
 
 /** Põe a coisa no lugar querido do tampo (px, no quadro dele), ou perto, encolhendo se precisar. */
-function porPerto(a: Apoio, m: PecaDaMiudeza, alvo: RegionPoint, giro: number, o: PedidoDeCima, lado: number): RetanguloGirado | null {
+function porPerto(a: Apoio, m: PecaDaMiudeza, alvo: RegionPoint, giro: number, lado: number): RetanguloGirado | null {
   for (const escala of ESCALAS) {
     const largura = m.largura * escala * lado
     const altura = m.altura * escala * lado
@@ -225,7 +225,7 @@ function porUma(a: Apoio, lista: readonly NomeDaMiudeza[], alvo: (m: PecaDaMiude
   for (const nome of lista) {
     const m = miudezaDaEpoca(nome, o.epoca)
     if (m === null) continue
-    const r = porPerto(a, m, alvo(m), giro, o, lado)
+    const r = porPerto(a, m, alvo(m), giro, lado)
     if (r === null) continue
     const usos = memoria.usos.get(nome) ?? 0
     memoria.usos.set(nome, usos + 1)
