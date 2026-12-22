@@ -1,0 +1,29 @@
+/* LUZ VIVA (22/12/2026): as chaves do realce e do brilho no balão "Luz da cena" (`LuzVivaDaCena.tsx`). */
+.lb-luz-viva {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lb-space-3);
+  padding-top: var(--lb-space-3);
+  border-top: 1px solid var(--lb-color-line);
+}
+
+.lb-luz-viva > .lb-eyebrow {
+  margin: 0;
+}
+
+/* A força na mesma linha do número: o deslizante estica, o número tem lugar fixo e não empurra o polegar ao mudar. */
+.lb-luz-viva__forca {
+  display: flex;
+  align-items: center;
+  gap: var(--lb-space-2);
+}
+
+.lb-luz-viva__forca > .lb-range {
+  flex: 1;
+  min-width: 0;
+}
+
+.lb-luz-viva__forca > .lb-num {
+  min-width: 4ch;
+  text-align: right;
+}

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
-import type { MapData, Periodo } from '../types/map'
+import type { Periodo } from '../types/map'
 import { ambienteNoEscuro, PASSO_DO_ESCURO } from '../lib/luzDaCena'
 import { PERIODOS, ambienteDoPeriodo, lerPeriodo, periodoDaCena } from '../lib/periodo'
 import { TOOL_SHORTCUTS } from '../lib/keymap'
@@ -11,6 +11,7 @@ import { Toggle } from './Toggle'
 import type { ComSaidaFilho } from './grimorio/ComSaida'
 import { andarPelosRadios } from './grimorio/comum'
 import { LuzVivaDaCena } from './luzViva/LuzVivaDaCena'
+import { useArrastoComUmPasso } from './useArrastoComUmPasso'
 import './LuzDaCenaRapida.css'
 
 export interface LuzDaCenaRapidaProps extends ComSaidaFilho {
@@ -20,9 +21,6 @@ export interface LuzDaCenaRapidaProps extends ComSaidaFilho {
   onPorLuz: () => void
 }
 
-/** Sem outra mudança por este tempo, o arrasto da força vira UM passo do Ctrl+Z (o mesmo prazo dos controles do painel). */
-const FIM_DO_ARRASTO_MS = 400
-
 const FRASE_DO_PERIODO: Readonly<Record<Periodo, string>> = {
   dia: 'Esta cena fica de dia. Os jogadores veem o mapa claro.',
   tarde: 'Esta cena fica à tarde. O fogo e as luzes clareiam um pouco.',
@@ -31,29 +29,6 @@ const FRASE_DO_PERIODO: Readonly<Record<Periodo, string>> = {
 
 function porcento(forca: number): string {
   return `${Math.round(forca * 100)}%`
-}
-
-/**
- * O arrasto do controle deslizante anda ao vivo no mapa e vira um passo só do
- * desfazer quando para (ou quando o balão fecha no meio).
- */
-function useArrastoComUmPasso(): (aplicar: () => void) => void {
-  const antes = useRef<MapData | null>(null)
-  const relogio = useRef<number | null>(null)
-  const fechar = () => {
-    if (relogio.current !== null) window.clearTimeout(relogio.current)
-    relogio.current = null
-    const mapaDeAntes = antes.current
-    antes.current = null
-    if (mapaDeAntes !== null) useMapStore.getState().commitDragHistory(mapaDeAntes)
-  }
-  useEffect(() => fechar, [])
-  return (aplicar) => {
-    if (antes.current === null) antes.current = useMapStore.getState().map
-    if (relogio.current !== null) window.clearTimeout(relogio.current)
-    aplicar()
-    relogio.current = window.setTimeout(fechar, FIM_DO_ARRASTO_MS)
-  }
 }
 
 /**
