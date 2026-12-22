@@ -8,6 +8,8 @@
  * Puro: sem store, sem rede.
  */
 
+import type { AreaADedo } from '../../regras/areaADedo'
+
 export interface Casa {
   col: number
   row: number
@@ -30,15 +32,17 @@ export type LadoDaMira = Direcao | Diagonal
  * do centro (Giro de Pá 1; 3x3 = raio 1, 5x5 = raio 2). `frente`: o quadrado
  * `lado` x `lado` logo à frente, centrado na linha de quem usa (Aplauso 6x6).
  * `linha`: a linha reta à frente até `alcance` casas (Projeção Letal); com
- * `diagonal`, ela também vai nas 4 diagonais.
+ * `diagonal`, ela também vai nas 4 diagonais. `aDedo` (22/12/2026, Fila 8): as casas que o mestre pôs e tirou da forma;
+ * ausente = a forma pura.
  */
-export type FormaDaArea =
+export type FormaDaArea = { aDedo?: AreaADedo } & (
   | { tipo: 'raio'; casas: number }
   | { tipo: 'frente'; lado: number }
   | { tipo: 'linha'; alcance: number; diagonal?: true }
   // Fase C do alcance: as quatro linhas retas até `casas`, e o leque à frente (1, 3, 5 por fileira).
   | { tipo: 'cruz'; casas: number }
   | { tipo: 'leque'; casas: number }
+)
 
 /**
  * Quem entra: só os inimigos de quem usa, só os aliados (construtor C3: a

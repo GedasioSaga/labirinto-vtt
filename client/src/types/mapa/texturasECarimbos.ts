@@ -93,6 +93,10 @@ export interface Carimbo extends NoPiso, NaCamada {
    * mapa de antes abre com a mesma cara.
    */
   giroLivre?: true
+  /** Altura para a sombra, em casas (22/12/2026, item 3), 0 a 8, passo 0,05. Ausente = a do desenho; 0 = sem sombra. Grava o formato 8. */
+  alturaDaSombra?: number
+  /** COPA (22/12/2026, item 20): `true` = cobre o que está embaixo; `false` = nunca. Ausente = o que a espécie diz. Grava o formato 8. */
+  copa?: boolean
 }
 
 /** Um carimbo que o mestre trouxe de uma imagem dele (`lib/carimboImportado.ts`). */

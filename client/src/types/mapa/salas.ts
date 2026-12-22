@@ -76,6 +76,11 @@ export interface RoomMeta {
    *  fechado (`lib/fogFilter.ts`). O desenho é da MT10. */
   chamine?: true
   /**
+   * SÓ NO RECORTE DO JOGADOR, nunca no arquivo (22/12/2026, item 20): a Sala tem telhado e ele está aberto para esta
+   * pessoa. `salaDoFormato8` o tira de um arquivo mexido à mão.
+   */
+  tetoAberto?: true
+  /**
    * CÔMODO LEMBRADO — "Cômodo: aparece só depois de visto". O jogador NÃO
    * recebe a Sala (nem silhueta, nem nome, nem pino, desenho ou escada de
    * dentro) até vê-la: com a ficha estritamente dentro, ou olhando para dentro

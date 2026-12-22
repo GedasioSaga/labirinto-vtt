@@ -1,5 +1,7 @@
 /** A grade, a escala, o modo de medir e as regras de movimento (saíram do `types/map.ts`, Fase 3). */
 
+import type { CustoDoTerreno } from './movimento'
+
 /** 'triangle' (F3, dívida "grid-triangular"): matemática em pixi/triGrid.ts.
  *  Render/snap/medição ainda não ligados no PixiCanvas — ver contrato do
  *  agente C6. Nenhum consumidor existente faz switch exaustivo sobre este
@@ -52,4 +54,6 @@ export interface MovementRules {
   /** `true`: uma ficha não pode parar em cima de outra ('Lugar ocupado').
    *  `undefined` === desligado, sem linha de migração (mesma leitura acima). */
   tokensOccupy?: boolean
+  /** O TERRENO CUSTA (22/12/2026, itens 22 e 30): presente = ligado, até vazio. Ausente = toda casa custa 1. Grava o formato 8. */
+  terreno?: CustoDoTerreno
 }

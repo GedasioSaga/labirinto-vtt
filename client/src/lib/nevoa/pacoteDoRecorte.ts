@@ -223,6 +223,8 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   // PRÉDIOS (Cidade viva, A0): os efeitos ficam; vão à jogadora só junto da silhueta com teto, e isso é da A5.
   predios: 'fica',
   movement: 'vai',
+  // EFEITOS DAS CONDIÇÕES (22/12/2026): o jogador recebe só o resultado, na ficha.
+  efeitosNasFichas: 'fica',
   hazards: 'fica',
   perigos: 'vai',
   gatilhos: 'fica',
@@ -265,6 +267,12 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   aberturas: 'fica',
   // A configuração dos rastros fica: o jogador recebe só as marcas que vê, pela tela (`lib/nevoa/rastrosParaJogador.ts`).
   rastros: 'fica',
+  // O QUE COBRE O MAPA (22/12/2026): só aparência.
+  coberturas: 'vai',
+  // O VISUAL DOS GOLPES da cena: o jogador recebe o golpe pronto.
+  golpes: 'fica',
+  // ÁREAS PRESAS ÀS FICHAS: casas e cor, só as que ele vê. Só o recorte escreve.
+  areasVistas: 'vai',
   textoChegada: 'fica',
   externa: 'fica',
   periodoFixo: 'fica',
@@ -272,12 +280,21 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   tema: 'fica',
   temasDosPisos: 'fica',
   visaoPorPeriodo: 'fica',
+  luzViva: 'vai',
   vistaDosMoveis: 'vai',
   manchasDoChao: 'vai',
+  sombras: 'vai',
+  // BORDAS VIVAS (22/12/2026): só o encontro e a margem (`bordasParaJogador`); as peças vão prontas, só as conhecidas.
+  bordas: 'vai',
+  bordasVistas: 'vai',
   estiloVisual: 'vai',
   andar: 'fica',
   alerta: 'fica',
   conveyors: 'fica',
+  // VISUAL DAS FICHAS (22/12/2026): a moldura e a segunda barra vão já resolvidas em cada ficha.
+  visualDasFichas: 'fica',
+  // A imagem de fundo nunca vai no pacote: os pedaços conhecidos vão por mensagem própria.
+  fundoDoJogador: 'fica',
 }
 
 function ehChaveDoRecorte(chave: string): chave is keyof MapData {

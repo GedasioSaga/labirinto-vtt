@@ -7,6 +7,7 @@ import type { PinItem } from './itens'
 import type { RitmoDaLuz } from './luzes'
 import type { NoPiso } from './pisos'
 import type { RegionPoint } from './salas'
+import type { VideoDoObjeto } from './video'
 
 /** A armadilha de um baú, caixa ou barril (pedido de 15/11/2026): surpresa total, só dispara ao abrir. */
 export type TipoDeArmadilha = 'cobra' | 'aranha'
@@ -356,6 +357,11 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
    *  efetiva sai de uma função só (`lib/mobilia/vistaTresQuartos.ts`); vai ao
    *  jogador junto do tipo. */
   mobiliaTresQuartos?: boolean
+  /** COISA EM CIMA (22/12/2026, item 15): esta peça está em cima de um móvel e é desenhada por cima dele, fora da
+   *  sombra de chão. Só `true` existe. Ausente = segue o tipo, como sempre. Vai ao jogador. Grava o formato 8. */
+  emCima?: true
+  /** DESGASTE (22/12/2026, item 19): a tinta da peça na sala abandonada ou queimada. Ausente = a cor de sempre. Vai ao jogador. Grava o formato 8. */
+  desgaste?: DesgasteDoObjeto
   /** "Rótulo para jogadores": nome curto escrito na silhueta que o jogador vê
    *  ("Guarda-roupa"). Ausente = só a silhueta, como antes deste campo — sem
    *  linha de migração. ATRAVESSA para o jogador só junto com o objeto, aparado
@@ -410,7 +416,14 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
   /** FAZ SOM (0.6.41, o mesmo pedido). Vai ao jogador junto do objeto que ele recebe, sem o nome do arquivo
    *  (`somParaJogador`). Ausente = mudo, e mapa de antes abre e salva igual. */
   som?: SomDoObjeto
+  /** Altura para a sombra, em casas (22/12/2026, item 3), 0 a 8, passo 0,05. Ausente = a do tipo; 0 = sem sombra, não rasteiro. Grava o formato 8. */
+  alturaDaSombra?: number
+  /** VÍDEO COMO PEÇA (22/12/2026, item 29, `lib/videoDoObjeto.ts`). Ausente = objeto de sempre. Vai ao jogador só com o objeto à vista. Grava o formato 8. */
+  video?: VideoDoObjeto
 }
+
+/** Como a peça está gasta: o tempo da sala abandonada ou o fogo da queimada. */
+export type DesgasteDoObjeto = 'velho' | 'queimado'
 
 /** Móveis do catálogo da mobília desenhada (`lib/mobilia.ts`). */
 export type TipoMobilia = import('../../lib/mobilia/tipos').TipoMobilia

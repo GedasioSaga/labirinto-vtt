@@ -1,6 +1,7 @@
 import type { Carimbo, CarimboImportado, MapData, RegionPoint } from '../types/map'
 import { pisoLido } from './pisoDaEntidade'
 import { camadaLida } from './camadas/arquivo'
+import { alturaLida } from '../regras/sombra/leitura'
 
 /**
  * CARIMBOS (fatia 5 do plano do relevo de 09/10/2026): a ferramenta em que o
@@ -172,7 +173,10 @@ function lerCarimbo(valor: unknown): Carimbo | null {
   const tapa = 'tapaVisao' in valor && valor.tapaVisao === true ? COM_TAPA : {}
   // O giro livre só vale no importado (o da biblioteca escolhe o desenho pelo giro): no outro, sai.
   const livre = 'giroLivre' in valor && valor.giroLivre === true && ehTipoImportado(tipo) ? COM_GIRO_LIVRE : {}
-  return { id, tipo, x, y, tamanho, giro: numeroFinito(giro) ? normalizarGiro(giro) : 0, ...pisoLido(valor), ...camadaLida(valor), ...travado, ...barra, ...tapa, ...livre }
+  // SOMBRA E COPA (22/12/2026, itens 3 e 20): a altura torta sai; a copa só vale `true` ou `false`.
+  const altura = 'alturaDaSombra' in valor ? alturaLida(valor.alturaDaSombra) : {}
+  const copa = 'copa' in valor && typeof valor.copa === 'boolean' ? { copa: valor.copa } : {}
+  return { id, tipo, x, y, tamanho, giro: numeroFinito(giro) ? normalizarGiro(giro) : 0, ...pisoLido(valor), ...camadaLida(valor), ...travado, ...barra, ...tapa, ...livre, ...altura, ...copa }
 }
 
 /** Os objetos do arquivo, ou `undefined` (sem o campo). Objeto quebrado ou repetido sai; o resto fica na ordem. */
@@ -264,7 +268,7 @@ export function mesmosCarimbos(a: readonly Carimbo[] | undefined, b: readonly Ca
   for (let i = 0; i < a.length; i++) {
     const p = a[i]
     const q = b[i]
-    if (p !== q && (p.id !== q.id || p.tipo !== q.tipo || p.x !== q.x || p.y !== q.y || p.tamanho !== q.tamanho || p.giro !== q.giro || p.locked !== q.locked || p.barra !== q.barra || p.tapaVisao !== q.tapaVisao || p.giroLivre !== q.giroLivre)) return false
+    if (p !== q && (p.id !== q.id || p.tipo !== q.tipo || p.x !== q.x || p.y !== q.y || p.tamanho !== q.tamanho || p.giro !== q.giro || p.locked !== q.locked || p.barra !== q.barra || p.tapaVisao !== q.tapaVisao || p.giroLivre !== q.giroLivre || p.alturaDaSombra !== q.alturaDaSombra || p.copa !== q.copa)) return false
   }
   return true
 }
@@ -411,6 +415,10 @@ export interface MudancaDoCarimbo {
   tapaVisao?: boolean
   /** Giro livre do importado (`Carimbo.giroLivre`): `false` volta à inclinação de antes. No da biblioteca, nunca fica. */
   giroLivre?: boolean
+  /** Altura para a sombra, em casas: `null` volta à do desenho; 0 = sem sombra. */
+  alturaDaSombra?: number | null
+  /** Copa: `null` volta ao que a espécie diz. */
+  copa?: boolean | null
 }
 
 /** A mudança só mexe nas chaves (cadeado, passagem, visão)? Essas valem também no carimbo travado. */
@@ -431,10 +439,13 @@ export function comMudancaDoCarimbo(c: Carimbo, mudanca: MudancaDoCarimbo): Cari
   const barra = mudanca.barra === undefined ? c.barra === true : mudanca.barra
   const tapa = mudanca.tapaVisao === undefined ? c.tapaVisao === true : mudanca.tapaVisao
   const livre = ehTipoImportado(tipo) && (mudanca.giroLivre === undefined ? c.giroLivre === true : mudanca.giroLivre)
+  const altura = alturaLida(mudanca.alturaDaSombra === undefined ? c.alturaDaSombra : mudanca.alturaDaSombra)
+  const copa = mudanca.copa === undefined ? c.copa : mudanca.copa
   const chavesIguais = travado === (c.locked === true) && barra === (c.barra === true) && tapa === (c.tapaVisao === true) && livre === (c.giroLivre === true)
-  if (tipo === c.tipo && tamanho === c.tamanho && giro === c.giro && chavesIguais) return c
-  const { locked: _cadeado, barra: _barra, tapaVisao: _tapa, giroLivre: _livre, ...resto } = c
-  return { ...resto, tipo, tamanho, giro, ...(travado ? COM_CADEADO : {}), ...(barra ? COM_BARRA : {}), ...(tapa ? COM_TAPA : {}), ...(livre ? COM_GIRO_LIVRE : {}) }
+  const visualIgual = altura.alturaDaSombra === c.alturaDaSombra && (copa ?? undefined) === c.copa
+  if (tipo === c.tipo && tamanho === c.tamanho && giro === c.giro && chavesIguais && visualIgual) return c
+  const { locked: _cadeado, barra: _barra, tapaVisao: _tapa, giroLivre: _livre, alturaDaSombra: _altura, copa: _copa, ...resto } = c
+  return { ...resto, tipo, tamanho, giro, ...(travado ? COM_CADEADO : {}), ...(barra ? COM_BARRA : {}), ...(tapa ? COM_TAPA : {}), ...(livre ? COM_GIRO_LIVRE : {}), ...altura, ...(typeof copa === 'boolean' ? { copa } : {}) }
 }
 
 // ---------------------------------------------------------------------------

@@ -170,9 +170,10 @@ function pontaETracejado<C, T>(d: { cap?: C; dash?: T }): { cap?: C; dash?: T } 
  * pelo `somPelaPorta` (`net/somPelaPortaNoHost.ts`), nunca o arquivo nem o "abafa".
  * A PLANTA DA CASA (`Region.planta`: o tipo, a estratégia e os cômodos) também fica:
  * diria qual cômodo é o quarto antes de ela entrar.
+ * O ESTADO DA SALA (`Region.estadoDoInterior`, 22/12/2026) também fica: ele guarda as peças que o mestre tirou.
  */
 export function regionForPlayer(region: Region): Region {
-  const { data: _data, tag: _tag, locked: _locked, som: _som, planta: _planta, ...drawn } = region
+  const { data: _data, tag: _tag, locked: _locked, som: _som, planta: _planta, estadoDoInterior: _estado, ...drawn } = region
   return { ...drawn, tag: '', data: {} }
 }
 

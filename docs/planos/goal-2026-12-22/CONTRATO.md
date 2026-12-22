@@ -109,6 +109,7 @@ export type MudancaDasSombras = Partial<Pick<SombrasDoMapa, 'ligado'>> & {
 ```
 
 Leitura em `regras/sombra/leitura.ts` (corpo de verdade já no passo 1): `SOMBRAS_PADRAO`, `FAIXAS_DA_SOMBRA`, `lerSombras(valor: unknown): SombrasDoMapa | null`, `sombrasDoArquivo(valor: unknown): Pick<MapData, 'sombras'>`, `lerAlturaDaSombra<T extends { alturaDaSombra?: number }>(peca: T): T`, `alturaLida(valor: unknown): { alturaDaSombra?: number }`, `comMudancaNasSombras(antes: SombrasDoMapa | undefined, mudanca: MudancaDasSombras): SombrasDoMapa`, `comSombrasNovas(map: MapData): MapData`.
+**Corrigido no passo 1:** as frações das sombras andam de 0,01 em 0,01 (com 0,05 o desfoque padrão 0,12 voltaria do arquivo como 0,10); só a `alturaDaSombra` das peças anda de 0,05 em 0,05.
 
 - `ligado` que não é booleano = `false`. Número torto = o padrão; fora da faixa = o limite. `direcao` por resto, 0 a 359. Altura 0 é valor válido: comparar com `undefined`.
 - **Não usar `limitarNaFaixa` nas frações**: ela arredonda para inteiro (`regras/faixa.ts`), e 0,35 viraria 0. Usar `limitarComPasso` (1.13).
@@ -170,7 +171,7 @@ export interface BordasDoMapa {
 export interface BlocoDeBordas { id: string; p: string }
 ```
 
-`regras/bordas/limites.ts` (já completo no passo 1): `FORCA_DAS_BORDAS: Faixa` 0..100 (60), `SEMENTE_MAXIMA`, `TETO_DE_TEXTURAS_COM_BORDA` 200, `bordasNovas(): BordasDoMapa` (60/50/60/60), `forcaDaParte(parte): number`, `comBordasNovas(map: MapData): MapData`. Leitor `lib/doMapFile/bordasDoArquivo.ts`: `lerBordas(valor: unknown): BordasDoMapa | undefined`, `bordasDoArquivo(valor: unknown): Pick<MapData, 'bordas'>`. Textura se consulta por `Object.hasOwn(texturas, id)`.
+`regras/bordas/limites.ts` (já completo no passo 1): `FORCA_DAS_BORDAS: Faixa` 0..100 (60), `SEMENTE_MAXIMA`, `TETO_DE_TEXTURAS_COM_BORDA` 200, `bordasNovas(): BordasDoMapa` (60/50/60/60), `forcaDaParte(parte): number`, `comBordasNovas(map: MapData): MapData`. Leitor `lib/doMapFile/bordasDoArquivo.ts`: `lerBordas(valor: unknown): BordasDoMapa | undefined`, `bordasDoArquivo(valor: unknown): Pick<MapData, 'bordas'>`. Textura se consulta por `Object.hasOwn(texturas, id)`. **Corrigido no passo 1:** `lib/nevoa/bordasParaJogador.ts` e a linha dele em `lib/nevoa/faseDoPacote.ts` já entraram com o campo, porque sem eles a semente iria no recorte até o passo 2.
 
 ### 1.5 Interior (D): `types/mapa/objetos.ts` e `types/mapa/regioesEAreas.ts`
 
@@ -489,6 +490,8 @@ Conferido no código: `limitarNaFaixa` **arredonda para inteiro**. A1 (0 a 1), G
 - Valor torto sai sozinho e o resto do mapa abre. Número fora da faixa vai ao limite.
 - Lista ou objeto que fica vazio sai do mapa, com duas exceções que são valor: `movement.terreno: {}` e `alturaDaSombra: 0`. Compare com `undefined`, nunca com "é falso".
 - A página do jogador passa o que recebeu pelos mesmos leitores. Torto na tela = o desenho de antes, sem recusar a tela.
+- **Ordem gravada:** lista de opções fixas (`movimento.doDono`) volta sempre na ordem da lista de opções, não na do arquivo.
+- `lerRespostaDoGas` (`lib/doMapFile/gasDoArquivo.ts`) é o leitor de `aoEntrar` da área presa, e `lerObjetoDoArquivo` é função do módulo `lib/mapFile.ts`, usada pelos objetos e pelo estado do interior.
 - O leitor de `lib/mapFile.ts` monta o mapa chave a chave: `bordasVistas` e `areasVistas` de um arquivo mexido à mão já não entram. `molduraNaTela`, `segundaBarra` (ficha) e `tetoAberto` (sala) entram por cópia, então `fichaDoFormato8` e `salaDoFormato8` os tiram.
 
 ### 1.14 Formato 8
@@ -767,7 +770,7 @@ export function salaDoFormato8(sala: Region, lerObjeto: (bruto: Prop) => Prop): 
 | `net/protocolo/leitorDoJogador.ts` | :326, :355, :526 | `parsePing(value)`; `case 'token.jeito'`; `case 'dice.rolar'` e `case 'sussurro.enviar'` |
 | `net/protocolo/todasAsMensagensDoMestre.ts` | :39, :261-263, :275 | `FundoHostMessage`, `TelaPuxarMessage`, `SussurroHostMessage`, `CampanhaHostMessage`; `n?` no `pong` |
 | `net/protocolo/{leitoresDasAcoesEDoMapa:165, leitoresDoChatEDasPistas:217}` | | `mais` e `soMestre`; `npc` |
-| `net/protocolo/cutsceneEBatalha.ts` | :159-163 | `ehIdDeVideo` passa a vir de `lib/midia.ts` |
+| `net/protocolo/cutsceneEBatalha.ts` | :159-163 | `ehIdDeVideo` passa a usar a forma de `lib/midia.ts` (`ehRefDeVideo` já existe lá desde o passo 1, com o prefixo `midia:`) |
 | `net/protocolo/versaoDoProtocolo.ts` | ~:374 | uma nota só, com todos os tipos |
 | `net/batalha/{efeitosEMiraDaBatalha:56,:254, pedidosDaBatalha:283,:352, estadoDaBatalhaNoFio:448,:458}` e `lib/batalha/alcanceDoCartao.ts:138` | | `visual`, `poupadas`, e copiar `aDedo` ao remontar a forma |
 
@@ -995,7 +998,7 @@ Regra: a assinatura é a do contrato da frente, exceto onde este documento a mud
 | `pixi/moveis/tintaDoDesgaste.ts`, `pixi/canvas/ponteiro/pincelDoConjunto.ts`, `ficaEmCima` em `lib/doMobilia/catalogo.ts` | `0xffffff`; nada; corpo de verdade | D |
 | `pixi/copas/carimbosComCopas.ts`, `player/vista/{tetosDeDentro, copasNaCena}.ts`, `lib/nevoa/tetosAbertos.ts` | o renderer de hoje mais um contêiner vazio; vazio; nada; conjunto vazio | E1 |
 | `net/sessao/nevoaDoGrupoNaSessao.ts` | nada; `savedGroupFog()` = o que foi restaurado, para não perder o dado | E1 |
-| `lib/videoDoObjeto.ts`, `pixi/videosDosObjetos.ts`, `player/vista/{videosNaCena, fundoNaCena}.ts` | leitura e `videoParaJogador` de verdade; o resto vazio | E2 |
+| `lib/videoDoObjeto.ts`, `pixi/videosDosObjetos.ts`, `player/vista/{videosNaCena, fundoNaCena}.ts` | a leitura veio no passo 1; `videoParaJogador` de verdade no passo 2; o resto vazio | E2 |
 | `lib/fundo/cortadorDoFundo.ts`, `net/sessao/fundoNaSessao.ts`, `net/ponte/fundoNaPonte.ts`, `player/conexao/despachoDoFundo.ts` | `pronta` = `false`; nada a mandar; nada; nada | E2 |
 | `regras/movimento/{jeito, altura, paredes, terreno, custo, rota, rotulo, caminhoComCusto}.ts` | `'andar'`; 0; as paredes de hoje; `TERRENO_NEUTRO`; `cellsBetween`; a rota de hoje; o mesmo texto. **`movimentoParaOJogador` com corpo de verdade** | F1 |
 | `lib/condicoes/efeitosNaFicha.ts`, `pixi/canvas/desenho/efeitosNoMapa.ts` | `undefined` e a mesma referência em tudo | F1 |
@@ -1067,7 +1070,7 @@ Em `lib/campanhaInteira.idaEVolta.test.ts` (1.210 linhas), com os dados em `lib/
 
 | Cena | Campos e valores |
 |---|---|
-| **Torre** (coberta) | `sombras { ligado: true, pe: { largura: 0.8, forca: 0.55 }, sol: { modo: 'fixo', direcao: 210, comprimento: 1.2, desfoque: 0.4, forca: 0.35 }, fichas: { ligado: false, forca: 0.45 }, luzes: { ligado: true, forca: 0 } }` · objeto com `alturaDaSombra: 3.5`, carimbo com `0`, parede partida por porta com `1.25` nos pedaços · `coberturas { telhado: { ligado: true, forca: 85 }, copa: { ligada: true, forca: 90, clareira: 4 } }`, sala com `roof`, modelo e cor · carimbos `pedras` com `copa: true` e `arvore` com `copa: false` · `movement { maxStepCells: 7, tokensOccupy: true, terreno: { agua: 2.5, escalar: 3 } }` · `efeitosNasFichas { visao: true, luz: true }` · `visualDasFichas { ligado: true, moldura: 'ferro', grossura: 130, sai: 40, segundaBarra: { ligada: true, recurso: 'sp', soMestre: true } }` · guarda com `moldura { id: 'osso', sai: false }`, `movimento { jeito: 'voar', altura: 2.5, doDono: ['voar', 'nadar'] }` e duas `areas`: "Nuvem de veneno" (raio 2, dois furos, uma casa a mais, `gira`, `paredes`, `aoEntrar` com dano 10) e "Olho do capitão" (leque 3, `secret`) · heroína com `movimento { altura: 3 }` · `golpes { quais: 'todos', tamanho: 3 }` |
+| **Torre** (coberta) | `sombras { ligado: true, pe: { largura: 0.8, forca: 0.55 }, sol: { modo: 'fixo', direcao: 210, comprimento: 1.2, desfoque: 0.4, forca: 0.35 }, fichas: { ligado: false, forca: 0.45 }, luzes: { ligado: true, forca: 0 } }` · objeto com `alturaDaSombra: 3.5`, carimbo com `0`, parede partida por porta com `1.25` nos pedaços · `coberturas { telhado: { ligado: true, forca: 85 }, copa: { ligada: true, forca: 90, clareira: 4 } }`, sala com `roof`, modelo e cor · carimbos `pedras` com `copa: true` e `arvore` com `copa: false` · `movement { maxStepCells: 7, tokensOccupy: true, terreno: { agua: 2.5, escalar: 3 } }` · `efeitosNasFichas { visao: true, luz: true }` · `visualDasFichas { ligado: true, moldura: 'ferro', grossura: 130, sai: 40, segundaBarra: { ligada: true, recurso: 'sp', soMestre: true } }` · guarda com `moldura { id: 'osso', sai: false }`, `movimento { jeito: 'voar', altura: 2.5, doDono: ['nadar', 'voar'] }` e duas `areas`: "Nuvem de veneno" (raio 2, dois furos, uma casa a mais, `gira`, `paredes`, `aoEntrar` com dano 10) e "Olho do capitão" (leque 3, `secret`) · heroína com `movimento { altura: 3 }` · `golpes { quais: 'todos', tamanho: 3 }` |
 | **Vila** (ao ar livre) | `bordas { semente: 4242, beira: { ligado: true, valor: 70, folhas: false }, parede: { ligado: true, valor: 55, teias: false }, encontro: { ligado: true, valor: 60, texturas: { grama: 'quebrada', conves: 'reta' } }, margem: { ligado: false, valor: 40, pedras: false } }` · um rio `secret` · `movement { terreno: {} }` (tem de voltar vazio, não sumir) · porão com `custoDeAndar: 1.5` · sala com mesa e, em cima, um crânio `emCima`; cadeira `desgaste: 'queimado'`; mesa `hidden` com um vaso `emCima`; `estadoDoInterior { estado: 'queimada', forca: 70, vez: 2, sujeira: false, mexidas: [a cadeira], tiradas: [um banco], postas: [{ kind: 'prop', id: 'entulho-1' }, { kind: 'carimbo', id: 'fuligem-1' }] }`, com os dois no mapa · `background` de imagem e `fundoDoJogador { ligado: true }` · objeto com vídeo `.webm`, `pausadoEm: 2.5`, `opacidade: 0.8`; outro `.mp4` sem os opcionais |
 | **Farol** (luz) | `luzViva { realce: { ligado: true, valor: 60 }, brilho: { ligado: false, valor: 35 }, janelas: { ligado: true, valor: 80 }, anoitecer: { ligado: true, valor: 8 } }` · luz com `forma { claro: 40, cone: 90, giro: 45 }` e ritmo `'crepita'` · janela sem porta com `janelaDePerto: 3` e uma porta secreta ao lado (o leitor já tira o campo de quem tem porta; a trava do recorte se prova com o mapa em memória, sem passar pelo arquivo). Quando a A2 criar os ritmos novos, somar uma luz `'tocha'` e uma `'musica'` |
 | **Antiga** | nenhum campo novo: volta sem as chaves, sem `versaoDoFormato`, e o arquivo sai byte a byte igual ao de antes do goal |

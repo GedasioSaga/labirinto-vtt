@@ -180,6 +180,12 @@ export interface Wall extends NoPiso, NaCamada {
    */
   janela?: boolean
   /**
+   * JANELA POR DISTÂNCIA (22/12/2026, item 24): só quem está a até tantas casas da janela vê por ela, 0,5 a 30,
+   * passo 0,5. Ausente = de qualquer distância, como antes. Só em janela sem porta (`lib/luzViva.ts`,
+   * `janelaDePertoDoArquivo`). Grava o formato 8.
+   */
+  janelaDePerto?: number
+  /**
    * GRADE DE PRISÃO (Meio-Termo, retoque Q): a janela (`janela`) desenhada como
    * grade de barras. Só DESENHO: quem deixa ver e barra o passo é a `janela`,
    * e a grade só vale nela, numa parede sem porta. Só `true` é gravado e lido
@@ -235,4 +241,6 @@ export interface Wall extends NoPiso, NaCamada {
    * (`lib/doMapFile/marcasDaPlanta.ts`).
    */
   planta?: MarcaDaPlantaNaParede
+  /** Altura para a sombra, em casas (22/12/2026, item 3), 0 a 8, passo 0,05. Ausente = a da espessura; 0 = sem sombra. Grava o formato 8. */
+  alturaDaSombra?: number
 }

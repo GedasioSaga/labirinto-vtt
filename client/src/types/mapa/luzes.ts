@@ -3,6 +3,7 @@
 import type { Periodo } from './ambiente'
 import type { NaCamada } from './camadas'
 import type { EfeitoNaLuz, RegraDeEstado } from './estadoDoMundo'
+import type { FormaDaLuz } from './luzViva'
 import type { NoPiso } from './pisos'
 
 /** O jeito de a luz bater (0.6.41): treme como fogo, pulsa, acende e apaga como sirene, ou falha como lâmpada velha. */
@@ -86,4 +87,9 @@ export interface Light extends NoPiso, NaCamada {
    * gravada; vai ao jogador (`lightForPlayer`). Ausente = só o halo.
    */
   tingeDoObjeto?: { raio: number; forca: number }
+  /**
+   * A FORMA DA LUZ (22/12/2026, item 11, `lib/luzViva.ts`): o raio claro e o cone. Ausente = a luz redonda de sempre.
+   * Grava o formato 8.
+   */
+  forma?: FormaDaLuz
 }

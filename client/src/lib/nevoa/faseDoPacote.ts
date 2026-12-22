@@ -12,6 +12,7 @@ import { pocasParaJogador } from './pocasParaJogador'
 import { gasParaJogador } from './gasParaJogador'
 import { gasSugado } from '../../regras/ralo'
 import { plataformasParaJogador } from './plataformasParaJogador'
+import { bordasParaJogador } from './bordasParaJogador'
 import { recalledList } from './memoriaDaPlanta'
 import { contourSamples, drawingSamplePoints, interiorSamples } from './amostras'
 import { drawingOutline } from './pincelNoChao'
@@ -247,6 +248,9 @@ export function faseDoPacote(ctx: {
     plataformasVistas: camadas.jogadorVe('chao')
       ? plataformasParaJogador(map.plataformas, pisoDoGrupo(mapaInteiro, viewers, loans), (p) => !moraEscondido(p) && !inHiddenPlace(p) && isPointKnown(p), Date.now())
       : undefined,
+    // BORDAS VIVAS (22/12/2026, itens 8 e 9): só o encontro dos chãos e a margem da água, que a tela dele pinta. Sempre
+    // presente, para nunca vir pelo `...map`: a semente, a beira e o pé da parede são do mestre.
+    bordas: terrenoVisivel ? bordasParaJogador(map.bordas) : undefined,
     tokens,
     // Marcador (camada Portas) e linha (camada Paredes) seguem o olho da camada, como o resto.
     markers: naCamadaDoJogador('marcador', recalledList(map.markers, markers, memoryMode)).filter(

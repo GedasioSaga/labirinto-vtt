@@ -15,6 +15,7 @@ import { measureCells } from './measurement'
 import { TOKEN_CONDITION_LABELS, tokenConditionsOf } from './tokenConditions'
 import { condicoesPropriasOf } from './condicoesProprias'
 import { condicaoDaFabrica, condicaoDaFabricaPeloNome } from './condicoes/fabrica'
+import { lerCustoDoTerreno } from '../regras/movimento/leitura'
 import type { PecaDaCondicao } from './condicoes/modelo'
 
 /** Teto do passo máximo: acima disto a regra não limita nada numa mesa real. */
@@ -46,8 +47,9 @@ export type StepMap = Pick<MapData, 'grid' | 'gridShape' | 'measurementMode' | '
 /**
  * Lê as regras de um valor cru (arquivo, snapshot). Passo precisa ser número
  * finito >= 1 (fração é truncada, acima do teto é cortado); ocupação só vale
- * `true`. Sem nenhuma regra válida volta `undefined` — o mapa fica livre e
- * sem campo novo, igual a um mapa de antes.
+ * `true`; o custo do terreno conta como ligado até vazio (`{}` = os padrões).
+ * Sem nenhuma regra válida volta `undefined` — o mapa fica livre e sem campo
+ * novo, igual a um mapa de antes.
  */
 export function readMovementRules(raw: unknown): MovementRules | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined
@@ -56,7 +58,9 @@ export function readMovementRules(raw: unknown): MovementRules | undefined {
   const rules: MovementRules = {}
   if (typeof step === 'number' && Number.isFinite(step) && step >= 1) rules.maxStepCells = Math.min(MAX_STEP_CELLS_LIMIT, Math.floor(step))
   if (occupy === true) rules.tokensOccupy = true
-  return rules.maxStepCells === undefined && rules.tokensOccupy === undefined ? undefined : rules
+  const terreno = lerCustoDoTerreno(Reflect.get(raw, 'terreno'))
+  if (terreno !== undefined) rules.terreno = terreno
+  return Object.keys(rules).length === 0 ? undefined : rules
 }
 
 /** Passo máximo da cena em quadrados, ou `null` quando o movimento é livre. */

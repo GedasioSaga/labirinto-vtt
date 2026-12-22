@@ -5,11 +5,14 @@ import type { GatilhoDaCondicao } from '../../lib/itens/modelo'
 import type { PecaDaCondicao, PrazoDaCondicao, SaidaDaCondicao, TipoDaCondicao } from '../../lib/condicoes/modelo'
 import type { DesenhoNovoDeCondicao } from '../../lib/condicoesProprias'
 import type { Periodo } from './ambiente'
+import type { AreaPresa } from './areaPresa'
 import type { NaCamada, PlayerSecret } from './camadas'
 import type { CarriedItem } from './itens'
+import type { EfeitoNaFicha, MovimentoDaFicha } from './movimento'
 import type { NoPiso } from './pisos'
 import type { RegionPoint } from './salas'
 import type { VidaDaFicha } from './vida'
+import type { MolduraDaFicha, MolduraNaTela, SegundaBarraNaTela } from './visualDasFichas'
 import type { CensoDaFicha } from '../populacao'
 
 /**
@@ -127,6 +130,11 @@ export interface CondicaoPropria {
    * ligou em Grupo › O corpo na tela. Ausente = nenhum. Lido em `lerCondicaoPropria`; torto some.
    */
   efeitoNaTela?: EfeitoNaTela
+  /**
+   * O QUE ELA MUDA NA FICHA enquanto dura (22/12/2026, item 31): visão, tamanho e luz. Ausente = só a pastilha.
+   * Lido em `lib/condicoes/efeitosNaFicha.ts`; torto some. Nunca vai ao jogador (`condicaoParaOJogador` é lista).
+   */
+  naFicha?: EfeitoNaFicha
 }
 
 /** De que jogador e de que ficha a condição veio (`CondicaoPropria.origem`). */
@@ -454,6 +462,8 @@ export interface Token extends PlayerSecret, NoPiso, NaCamada {
    * jogador junto com a ficha que ele vê (`lib/fogFilter.ts`): é aparência.
    */
   aura?: AuraDaFicha
+  /** ÁREAS PRESAS À FICHA (22/12/2026, item 32), até 3. Ausente = nenhuma. Só do mestre: ela recebe `MapData.areasVistas`. Grava o formato 8. */
+  areas?: readonly AreaPresa[]
   /**
    * Transformações (M4b): a `aura` desta ficha vem da forma ligada, não do token (`tokensComAsAurasDasFormas`). Só na tela:
    * o desenho do mestre e o recorte do jogador a escrevem; o arquivo nunca grava (`fichaComAuraDoArquivo` a descarta).
@@ -478,6 +488,14 @@ export interface Token extends PlayerSecret, NoPiso, NaCamada {
    * arquivo trouxer. Ausente = a foto de sempre.
    */
   fotoDaForma?: string
+  /** COMO ANDA E A QUE ALTURA (22/12/2026, item 22). Ausente = no chão, andando. Aos colegas vai só a altura. Grava o formato 8. */
+  movimento?: MovimentoDaFicha
+  /** A MOLDURA DESTA FICHA (22/12/2026, item 33). Ausente = a da cena. Só do mestre. Grava o formato 8. */
+  moldura?: MolduraDaFicha
+  /** Campo de FIO, só no recorte do jogador: a moldura já resolvida. O arquivo que a trouxer a perde (`fichaDoFormato8`). */
+  molduraNaTela?: MolduraNaTela
+  /** Campo de FIO, só no recorte do jogador: a segunda barra, onde a vida já vai. O arquivo que a trouxer a perde. */
+  segundaBarra?: SegundaBarraNaTela
 }
 
 /** A ficha do jogador a bordo de um veículo, como a tela dele a lê. */

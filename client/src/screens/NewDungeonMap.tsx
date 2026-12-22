@@ -3,6 +3,7 @@ import { useEffect, useId, useMemo, useState } from 'react'
 import type { MapData, GridShape } from '../types/map'
 import * as mapFactory from '../lib/mapFactory'
 import { comForaDoChaoDeCenaNova } from '../lib/offFloor'
+import { comMapaNovo } from '../lib/mapaNovo'
 import { GridShapePicker } from '../components/GridShapePicker'
 import { MapPreview } from '../components/MapPreview'
 import { Toggle } from '../components/Toggle'
@@ -81,11 +82,11 @@ export function NewDungeonMap({ onCreate, onBack }: NewDungeonMapProps) {
    */
   const draftMap = useMemo<MapData>(
     () =>
-      comForaDoChaoDeCenaNova({
+      comMapaNovo(comForaDoChaoDeCenaNova({
         ...mapFactory.createEmptyMap(mapId, NOME_PADRAO_DO_MAPA, safeWidth, safeHeight, safeGrid),
         gridShape,
         showGrid,
-      }),
+      })),
     [mapId, safeWidth, safeHeight, safeGrid, gridShape, showGrid],
   )
 

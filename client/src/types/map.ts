@@ -25,6 +25,15 @@ import type { AmbienteDoMapa, AmbienteDoPeriodo, NeblinaDoMapa, ParticulasDaCena
 import type { Carimbo, CarimboImportado, PinceladaDeTextura, TexturaImportada } from './mapa/texturasECarimbos'
 import type { AreaDeGente, VidaDaCena } from './mapa/vida'
 import type { EfeitosDosPredios } from './mapa/predios'
+import type { SombrasDoMapa } from './mapa/sombras'
+import type { LuzViva } from './mapa/luzViva'
+import type { BlocoDeBordas, BordasDoMapa } from './mapa/bordas'
+import type { CoberturasDoMapa } from './mapa/coberturas'
+import type { FundoDoJogador } from './mapa/fundo'
+import type { EfeitosNasFichas } from './mapa/movimento'
+import type { FichasNaCena } from './mapa/visualDasFichas'
+import type { AreaVista } from './mapa/areaPresa'
+import type { GolpesDaCena } from '../regras/visualDoGolpe'
 
 export { LAYER_IDS } from './mapa/camadas'
 export type { LayerId, CamadaPadraoId, CamadaLivreId, CamadaId, CamadaDef, ModeloDeCamadas, CamadaDoJogador, NaCamada, PlayerSecret } from './mapa/camadas'
@@ -55,6 +64,18 @@ export type { ModoDoPenhasco, AlturaDoPenhasco, TracoDePenhasco, AlturaDoBarranc
 export type { Periodo, AmbienteDoPeriodo, NeblinaDoMapa, QuantidadeDeParticulas, ParticulasDaCena, PinceladaDeNeblina, EfeitoDoAmbiente, EfeitoNoMapa, TipoDeFolhas, DirecaoDoVento, VentoDaCena, FrequenciaDoRelampago, AmbienteDoMapa, PinceladaDeAmbiente, ChuvaDeFogo } from './mapa/ambiente'
 export type { PinceladaDeTextura, AlvoDoBalde, AlvoDoBaldePorId, TexturaImportada, Carimbo, CarimboImportado } from './mapa/texturasECarimbos'
 export type { VidaDaFicha, AreaDeGente, VidaDaCena } from './mapa/vida'
+export type { SombrasDoMapa, ModoDoSol, MudancaDasSombras } from './mapa/sombras'
+export type { LuzViva, FormaDaLuz } from './mapa/luzViva'
+export type { BordasDoMapa, BeiraViva, PeDaParede, EncontroDeChaos, MargemDaAgua, EscolhaDaBorda, BlocoDeBordas } from './mapa/bordas'
+export type { CoberturasDoMapa } from './mapa/coberturas'
+export type { VideoDoObjeto } from './mapa/video'
+export type { FundoDoJogador } from './mapa/fundo'
+export type { JeitoDeAndar, JeitoEspecial, MovimentoDaFicha, CustoDoTerreno, EfeitosNasFichas, EfeitoNaFicha } from './mapa/movimento'
+export type { IdDaMoldura, SegundaBarraDaCena, FichasNaCena, MolduraDaFicha, MolduraNaTela, SegundaBarraNaTela } from './mapa/visualDasFichas'
+export type { AreaPresa, AreaVista } from './mapa/areaPresa'
+export type { GolpesDaCena } from '../regras/visualDoGolpe'
+export type { DesgasteDoObjeto } from './mapa/objetos'
+export type { EstadoDoInterior, NomeDoEstado } from './mapa/regioesEAreas'
 
 /**
  * Todas as coordenadas e distâncias (x, y, x1/y1/x2/y2, radius) estão em pixels
@@ -130,6 +151,11 @@ export interface MapData {
   showGrid: boolean
   gridSettings: GridSettings
   background: MapBackground
+  /**
+   * IMAGEM DE FUNDO PARA OS JOGADORES (22/12/2026, item 27): o mestre deixou a imagem do `background` chegar a eles.
+   * Ausente = só ele a vê, como antes. Fica no recorte: o jogador recebe só os pedaços que conhece. Grava o formato 8.
+   */
+  fundoDoJogador?: FundoDoJogador
   walls: Wall[]
   lights: Light[]
   regions: Region[]
@@ -233,6 +259,8 @@ export interface MapData {
   predios?: EfeitosDosPredios
   /** Passo máximo e ocupação das fichas dos jogadores. `undefined` = livre. */
   movement?: MovementRules
+  /** O que as condições mudam nas fichas desta cena (22/12/2026, item 31). Ausente = nada muda, como antes. Só do mestre. Grava o formato 8. */
+  efeitosNasFichas?: EfeitosNasFichas
   /**
    * ZONAS DE PERIGO (fogo, fumaça, vapor, água). `undefined` === nenhuma —
    * sem linha de migração: mapa salvo antes do campo abre igual, e a última
@@ -377,6 +405,12 @@ export interface MapData {
    * configuração não vai ao jogador (ele recebe só as marcas que vê, pelo caminho da tela).
    */
   rastros?: RastrosDoMapa
+  /** O QUE COBRE O MAPA (22/12/2026, item 20, `types/mapa/coberturas.ts`). Ausente = igual a antes. Vai ao jogador: é só aparência. Grava o formato 8. */
+  coberturas?: CoberturasDoMapa
+  /** O VISUAL DOS GOLPES desta cena (22/12/2026, item 35, `regras/visualDoGolpe.ts`). Ausente = só a habilidade que tem visual próprio. Só do mestre. Grava o formato 8. */
+  golpes?: GolpesDaCena
+  /** SÓ NO RECORTE DO JOGADOR: as áreas presas às fichas que ele vê, em casas e cor. Nunca no arquivo. */
+  areasVistas?: readonly AreaVista[]
   /**
    * GUARDA DO FORMATO (08/12/2026, `lib/versaoDoFormato.ts`): gravado só
    * quando o mapa usa um campo que a 0.6.30 perderia ao gravar (o nível da
@@ -545,6 +579,8 @@ export interface MapData {
    * arquivo sai (`lerVisaoPorPeriodo`).
    */
   visaoPorPeriodo?: { tarde?: number; noite?: number }
+  /** LUZ VIVA (22/12/2026, itens 10 e 13, `types/mapa/luzViva.ts`). Ausente = a luz de antes. Vai ao jogador. Grava o formato 8. */
+  luzViva?: LuzViva
   /**
    * VISTA DOS MÓVEIS desta cena (Meio-Termo, retoque Q): `'tres-quartos'` vira
    * os móveis desenhados para a vista 3/4. Ausente = "de cima com volume", o
@@ -563,6 +599,12 @@ export interface MapData {
    * Atravessa no recorte do jogador: a tela dele pinta o mesmo chão.
    */
   manchasDoChao?: true
+  /** SOMBRAS NOVAS (22/12/2026, itens 1 a 5, `types/mapa/sombras.ts`). Ausente = as de antes. Vai ao jogador: é só aparência. Grava o formato 8. */
+  sombras?: SombrasDoMapa
+  /** BORDAS VIVAS (22/12/2026, itens 6 a 9, `types/mapa/bordas.ts`). Ausente = como antes. O jogador recebe só o encontro e a margem. Grava o formato 8. */
+  bordas?: BordasDoMapa
+  /** SÓ NO RECORTE DO JOGADOR: as peças das bordas que ele conhece, prontas. Nunca no arquivo. */
+  bordasVistas?: BlocoDeBordas[]
   /**
    * ESTILO DO MAPA (integração do Desenhado, 29/10/2026): como esta cena é
    * desenhada, igual para o mestre e para os jogadores (`lib/estiloDoMapa.ts`).
@@ -592,6 +634,8 @@ export interface MapData {
    * recorte do jogador.
    */
   conveyors?: Conveyor[]
+  /** O VISUAL DAS FICHAS (22/12/2026, itens 33 e 34, `types/mapa/visualDasFichas.ts`). Ausente = o desenho de antes. Só do mestre. Grava o formato 8. */
+  visualDasFichas?: FichasNaCena
 }
 
 export type TipoDePerigo = 'fogo' | 'agua'

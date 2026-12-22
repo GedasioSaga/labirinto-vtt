@@ -122,6 +122,14 @@ export function chaveDoRitmo(ritmo: RitmoDaLuz | undefined): string {
   return ritmo === undefined ? '' : `${ritmo.tipo},${ritmo.velocidade ?? ''},${ritmo.minimo ?? ''},${bateJunto(ritmo) ? 1 : 0}`
 }
 
+/** As animações que o app de antes do formato 8 do mapa já conhece. */
+const TIPOS_ANTES_DO_FORMATO_8: readonly string[] = ['crepita', 'pulsa', 'sirene', 'falha']
+
+/** Animação que o app de antes do formato 8 não conhece: o mapa que a usa grava o 8. Vale quando a união crescer. */
+export function ehAnimacaoNova(ritmo: RitmoDaLuz | undefined): boolean {
+  return ritmo !== undefined && !TIPOS_ANTES_DO_FORMATO_8.includes(ritmo.tipo)
+}
+
 /** FNV-1a do id, em [0, 1): cada luz no seu passo, igual nas duas telas. */
 export function faseDoId(id: string): number {
   let hash = 0x811c9dc5

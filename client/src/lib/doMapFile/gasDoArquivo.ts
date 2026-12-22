@@ -17,7 +17,8 @@ function inteiroPositivo(valor: unknown): number | null {
   return typeof valor === 'number' && Number.isInteger(valor) && valor > 0 ? valor : null
 }
 
-function lerResposta(valor: unknown): RespostaProntaDoGas | undefined {
+/** A resposta pronta do gás; a área presa à ficha (`areasDoArquivo.ts`) usa a mesma. */
+export function lerRespostaDoGas(valor: unknown): RespostaProntaDoGas | undefined {
   if (!isRecord(valor) || typeof valor.ligada !== 'boolean') return undefined
   if (valor.tipo !== 'dano' && valor.tipo !== 'condicao') return undefined
   if (typeof valor.dano !== 'number' || typeof valor.condicao !== 'string' || valor.condicao === '') return undefined
@@ -44,7 +45,7 @@ function lerGas(valor: unknown): GasPintado | null {
   const cor = lerCorDoAmbiente(valor.cor)
   const casas = lerCasas(valor.casas)
   if (cor === undefined || casas.length === 0) return null
-  const resposta = lerResposta(valor.resposta)
+  const resposta = lerRespostaDoGas(valor.resposta)
   return {
     id: valor.id,
     cor,

@@ -6,6 +6,7 @@
 import type { MapData } from '../../types/map'
 import * as mapFactory from '../../lib/mapFactory'
 import { comForaDoChaoDeCenaNova, type OffFloor } from '../../lib/offFloor'
+import { comMapaNovo } from '../../lib/mapaNovo'
 import {
   ADVENTURE_VERSION,
   baseName,
@@ -75,10 +76,10 @@ export function withEmptyScene(
       : { adventure: state.adventure, activeSceneId: state.activeSceneId, nascimento: {} }
   const id = newSceneId()
   const sceneName = cleanSceneName(name)
-  const map = comForaDoChaoDeCenaNova(
+  const map = comMapaNovo(comForaDoChaoDeCenaNova(
     mapFactory.createEmptyMap(`map_${crypto.randomUUID()}`, sceneName, live.width, live.height, live.grid),
     offFloorHerdado,
-  )
+  ))
   const openId = activeSceneId
   const parentId = besideOpen ? adventure.scenes.find((entry) => entry.id === openId)?.parentId : undefined
   const entry: SceneEntry = { id, name: sceneName, file: sceneFileFor(id), ...(parentId === undefined ? {} : { parentId }) }

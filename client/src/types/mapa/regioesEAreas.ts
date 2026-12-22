@@ -4,7 +4,7 @@ import type { NaCamada, PlayerSecret } from './camadas'
 import type { EfeitoNaZona, RegraDeEstado } from './estadoDoMundo'
 import type { NoPiso } from './pisos'
 import type { RegionPoint, RoomMeta } from './salas'
-import type { SomDoObjeto } from './objetos'
+import type { Prop, SomDoObjeto } from './objetos'
 
 /**
  * O SOM DA SALA (ideia 7): o mesmo som de um objeto (fonte, volume, alcance, de vez em quando, trecho, desligado), mais
@@ -193,6 +193,38 @@ export interface Region extends PlayerSecret, NoPiso, NaCamada {
    * Ausente = sala sem planta, inclusive em mapa de antes; torta sai na leitura (`lib/doMapFile/marcasDaPlanta.ts`).
    */
   planta?: PlantaDaCasa
+  /**
+   * TERRENO DIFÍCIL (22/12/2026, item 30): casas de custo por casa andada, 1,5 a 5, passo 0,5. Só vale com
+   * `movement.terreno` na cena. Ausente = custo 1. Vai ao jogador nas áreas que ele já recebe. Grava o formato 8.
+   */
+  custoDeAndar?: number
+  /**
+   * O ESTADO DA SALA (22/12/2026, item 19): abandonada, saqueada ou queimada, com o que é preciso para voltar.
+   * Ausente = arrumada. Só do mestre: `regionForPlayer` tira, senão as peças tiradas vazariam. Copiar, colar e
+   * duplicar tiram (`lib/entityClone.ts`). Lido em `lib/doMapFile/estadoDoInterior.ts`. Grava o formato 8.
+   */
+  estadoDoInterior?: EstadoDoInterior
+}
+
+export type NomeDoEstado = 'abandonada' | 'saqueada' | 'queimada'
+
+/** O estado aplicado a uma sala (22/12/2026, item 19) e a memória para voltar ao arrumado. */
+export interface EstadoDoInterior {
+  estado: NomeDoEstado
+  /** O quanto do estado, em %, 10 a 100. */
+  forca: number
+  /** A semente da vez ("Outro jeito"), inteiro de 1 para cima. */
+  vez: number
+  /** `false` = sem sujeira no chão. Ausente = com. */
+  sujeira?: false
+  /** `false` = nenhuma peça some. Ausente = podem sumir. */
+  sumir?: false
+  /** As peças mudadas, como eram antes. Até 200. */
+  mexidas: Prop[]
+  /** As peças tiradas do mapa, inteiras. Até 200. */
+  tiradas: Prop[]
+  /** O que o estado pôs (objetos e carimbos), para tirar na volta. Até 300. */
+  postas: { kind: 'prop' | 'carimbo'; id: string }[]
 }
 
 /**

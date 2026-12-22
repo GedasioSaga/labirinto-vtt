@@ -1,4 +1,4 @@
-import type { FogoDoMovel, FormaDoTapete, FormaDosPratos, Prop, TipoMobilia, VistaMobilia } from '../../types/map'
+import type { DesgasteDoObjeto, FogoDoMovel, FormaDoTapete, FormaDosPratos, Prop, TipoMobilia, VistaMobilia } from '../../types/map'
 import { ehPecaNova } from '../mobilia/pecasNovas'
 import { ofereceDesenhoEmLinhas } from '../mobilia/desenhoDoMovel'
 import { ehMovelQueAcende } from '../mobilia/fogoDeCasa'
@@ -410,8 +410,23 @@ export function mesmaAparenciaDoMovel(a: Prop, b: Prop): boolean {
     a.mobiliaCorDoTravesseiro === b.mobiliaCorDoTravesseiro &&
     a.mobiliaCorDoCobertor === b.mobiliaCorDoCobertor &&
     a.mobiliaDesenho === b.mobiliaDesenho &&
-    a.mobiliaTresQuartos === b.mobiliaTresQuartos
+    a.mobiliaTresQuartos === b.mobiliaTresQuartos &&
+    a.emCima === b.emCima &&
+    a.desgaste === b.desgaste
   )
+}
+
+/** O DESGASTE do móvel (22/12/2026, item 19): só `'velho'` ou `'queimado'`; o resto some (a cor de sempre). */
+export function normalizarDesgaste(valor: unknown): DesgasteDoObjeto | undefined {
+  return valor === 'velho' || valor === 'queimado' ? valor : undefined
+}
+
+/** COISA EM CIMA e DESGASTE lidos do disco: só `true` e só o desgaste conhecido. Nada a consertar: o mesmo objeto. */
+function comAcabamentoGravado(prop: Prop): Prop {
+  const desgaste = normalizarDesgaste(prop.desgaste)
+  if ((!('emCima' in prop) || prop.emCima === true) && (!('desgaste' in prop) || desgaste !== undefined)) return prop
+  const { emCima, desgaste: _bruto, ...resto } = prop
+  return { ...resto, ...(emCima === true ? { emCima } : {}), ...(desgaste === undefined ? {} : { desgaste }) }
 }
 
 /** `prop` sem as cores de tecido quando ele não é uma cama (`ehCama`): elas só valem nas camas. */
@@ -453,7 +468,9 @@ function semNadaDeMovel(prop: Prop): Prop {
     !('mobiliaCorDoTravesseiro' in prop) &&
     !('mobiliaCorDoCobertor' in prop) &&
     !('mobiliaDesenho' in prop) &&
-    !('mobiliaTresQuartos' in prop)
+    !('mobiliaTresQuartos' in prop) &&
+    !('emCima' in prop) &&
+    !('desgaste' in prop)
   ) {
     return prop
   }
@@ -471,6 +488,8 @@ function semNadaDeMovel(prop: Prop): Prop {
     mobiliaCorDoCobertor: _corDoCobertor,
     mobiliaDesenho: _desenho,
     mobiliaTresQuartos: _tresQuartos,
+    emCima: _emCima,
+    desgaste: _desgaste,
     tracado: _tracado,
     ...comum
   } = prop
@@ -491,6 +510,7 @@ export function propMobiliaFromFile(prop: Prop): Prop {
   // MURO DE FOGO: o traço só no muro, só pontos de 0 a 1, até o teto; o torto some.
   // DESENHO (Meio-Termo): só `'linhas'`; o resto some.
   // VISTA 3/4 DESTE MÓVEL: só `true` ou `false`; o resto some (o móvel segue o mapa).
+  // COISA EM CIMA e DESGASTE (22/12/2026): só `true`, e só `'velho'` ou `'queimado'` (`comAcabamentoGravado`).
   const lido = comTresQuartosGravado(comTracadoGravado(comDesenhoGravado(comFormaGravada(
     comCurvaGravada(
       comVistaGravada(
@@ -512,7 +532,7 @@ export function propMobiliaFromFile(prop: Prop): Prop {
   ), normalizarDesenhoDoMovel(prop.mobilia, prop.mobiliaDesenho)), normalizarTracadoDoMuro(prop.mobilia, prop.tracado)), normalizarTresQuartosDoMovel(prop.mobilia, prop.mobiliaTresQuartos))
   // VERSÃO (I0-a): só um id da tabela do tipo que não seja o 1º; o resto (a versão futura, a de outro tipo) some.
   // A IMAGEM DO MESTRE (a pintura, 28/11/2026): só a referência de mídia e números finitos na faixa; o resto some.
-  const comVersao = comImagemGravada(comVersaoGravada(lido, normalizarVersaoDoMovel(prop.mobilia, prop.mobiliaVersao)), normalizarImagemDaPintura(prop.mobilia, prop.mobiliaImagem))
+  const comVersao = comAcabamentoGravado(comImagemGravada(comVersaoGravada(lido, normalizarVersaoDoMovel(prop.mobilia, prop.mobiliaVersao)), normalizarImagemDaPintura(prop.mobilia, prop.mobiliaImagem)))
   const mesmo =
     comVersao.tracado === prop.tracado &&
     mesmaAparenciaDoMovel(comVersao, prop) &&
@@ -571,5 +591,9 @@ export function mobiliaParaJogador(prop: Prop): Partial<Prop> {
   // A VISTA 3/4 DESTE MÓVEL: `true` e `false` vão (o `false` é o móvel de cima num mapa em 3/4); sem escolha, nada.
   const tresQuartos = normalizarTresQuartosDoMovel(prop.mobilia, prop.mobiliaTresQuartos)
   if (tresQuartos !== undefined) paraJogador.mobiliaTresQuartos = tresQuartos
+  // COISA EM CIMA e DESGASTE (22/12/2026, itens 15 e 19): só o que o desenho dele pinta.
+  if (prop.emCima === true) paraJogador.emCima = true
+  const desgaste = normalizarDesgaste(prop.desgaste)
+  if (desgaste !== undefined) paraJogador.desgaste = desgaste
   return paraJogador
 }

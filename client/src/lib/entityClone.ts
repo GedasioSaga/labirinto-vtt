@@ -149,7 +149,8 @@ function duplicateRoomName(name: string): string {
  * (`cloneWall`): a cópia é uma casa com paredes do dono. Só a cópia da cena inteira guarda a planta (`cloneSceneMap`).
  */
 export function cloneRegion(region: Region, offset: Offset): Region {
-  const { planta: _planta, ...semPlanta } = region
+  // O ESTADO DA SALA (22/12/2026) também fica na original: as peças que ele guarda para a volta são as de lá.
+  const { planta: _planta, estadoDoInterior: _estado, ...semPlanta } = region
   return {
     ...semPlanta,
     id: crypto.randomUUID(),
@@ -202,8 +203,8 @@ export function cloneRoomDescendants(
   for (const r of regions) {
     const copyId = idMap.get(r.id)
     if (r.id === sourceRegionId || copyId === undefined || r.parentId === undefined) continue
-    // A sub-sala copiada também sai sem a planta da casa, como a Sala de fora (`cloneRegion`).
-    const { planta: _planta, ...semPlanta } = r
+    // A sub-sala copiada também sai sem a planta da casa e sem o estado da sala, como a Sala de fora (`cloneRegion`).
+    const { planta: _planta, estadoDoInterior: _estado, ...semPlanta } = r
     outRegions.push({
       ...semPlanta,
       id: copyId,
@@ -478,8 +479,10 @@ function comPlantaNaCasaNova<T extends Wall | Prop>(copia: T, marca: T['planta']
 export function cloneSceneMap(map: MapData, mapId: string, name: string, dropTokenIds: ReadonlySet<string>): MapData {
   const regionIds = new Map(map.regions.map((region) => [region.id, crypto.randomUUID()]))
   const regions = map.regions.map((region) => {
+    // O ESTADO DA SALA guarda ids das peças da cena original, e as da cópia ganham ids novos: a cópia fica como está, sem a volta.
+    const { estadoDoInterior: _estado, ...semEstado } = region
     const copy: Region = {
-      ...region,
+      ...semEstado,
       id: regionIds.get(region.id) ?? crypto.randomUUID(),
       points: offsetPoints(region.points, NO_OFFSET),
       data: { ...region.data },

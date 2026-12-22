@@ -28,8 +28,8 @@ const formatoGravado = (mapa: MapData): unknown => JSON.parse(serializeMap(mapa)
 
 describe('formato 6: a automação dos acionáveis', () => {
   it('a lista no objeto, a lista no pino e o gás desligado gravam o 6, e voltam iguais', () => {
-    // O app conhece o 7 desde o ralo que suga o gás (21/12/2026); a lista sozinha segue gravando o 6.
-    expect(VERSAO_DO_FORMATO_DO_MAPA).toBe(7)
+    // O app conhece o 8 desde o visual novo (22/12/2026); a lista sozinha segue gravando o 6.
+    expect(VERSAO_DO_FORMATO_DO_MAPA).toBe(8)
     const comLista = { ...base(), props: [VALVULA] }
     const chave = { ...buildPin('pin_chave', { x: 64, y: 64 }, 'alavanca'), automacao: LISTA }
     const comPino = { ...base(), pins: [chave] }

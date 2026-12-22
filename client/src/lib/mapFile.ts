@@ -26,6 +26,7 @@ import { terrenoDoArquivo } from './terrenoDoChao'
 import { readSceneVisionCells } from './sceneVision'
 import { readOffFloor } from './offFloor'
 import { lerAcesaEm, lerAmbientePorPeriodo, lerPeriodo, lerVisaoPorPeriodo } from './periodo'
+import { comFormaOuNada } from './luzViva'
 import { comRitmoOuNada } from './ritmoDaLuz'
 import { tokenPublicNameFromFile } from './tokenPublicName'
 import { readMovementRules } from './movementRules'
@@ -78,6 +79,7 @@ import { limparMaterialDaEscada } from './materialDaEscada'
 import { desafiosDoArquivo, documentosDoArquivo } from './doMapFile/desafiosDoArquivo'
 import { lerPinoDoArquivo, semNotaDoMestre } from './doMapFile/pinoDoArquivo'
 import { movelComPlantaDoArquivo, paredeComPlantaDoArquivo, salaComPlantaDoArquivo } from './doMapFile/marcasDaPlanta'
+import { camposNovosDoMapa, fichaDoFormato8, objetoDoFormato8, paredeDoFormato8, salaDoFormato8 } from './doMapFile/camposDoFormato8'
 
 export { lerMinigameDoArquivo } from './doMapFile/minigamesDoArquivo'
 
@@ -464,15 +466,15 @@ function concealZoneFromFile(zone: ConcealZone): ConcealZone {
 }
 
 /**
- * Luz lida do disco: os dois campos do ESTADO DO MUNDO, o `acesaEm` (Luz L3) e
- * o `ritmo` passam por conferência. `apagada` só volta `true`; regra torta,
- * `acesaEm` torto (`lerAcesaEm`) e ritmo torto (`lerRitmoDaLuz`) somem. Ausentes
- * continuam ausentes.
+ * Luz lida do disco: os dois campos do ESTADO DO MUNDO, o `acesaEm` (Luz L3), o
+ * `ritmo` e a `forma` passam por conferência. `apagada` só volta `true`; regra torta,
+ * `acesaEm` torto (`lerAcesaEm`), ritmo torto (`lerRitmoDaLuz`) e forma torta
+ * (`lerFormaDaLuz`) somem. Ausentes continuam ausentes.
  */
 function lightFromFile(light: Light): Light {
-  if (!('porEstado' in light) && !('apagada' in light) && !('acesaEm' in light) && !('ritmo' in light)) return light
-  const { porEstado, apagada, acesaEm, ritmo, ...semConferir } = light
-  const rest: Light = { ...semConferir, ...comRitmoOuNada(ritmo) }
+  if (!('porEstado' in light) && !('apagada' in light) && !('acesaEm' in light) && !('ritmo' in light) && !('forma' in light)) return light
+  const { porEstado, apagada, acesaEm, ritmo, forma, ...semConferir } = light
+  const rest: Light = { ...semConferir, ...comRitmoOuNada(ritmo), ...comFormaOuNada(forma) }
   const regra = regraDoArquivo(porEstado, isEfeitoNaLuz)
   const withRule: Light = regra === undefined ? rest : { ...rest, porEstado: regra }
   const withState: Light = apagada === true ? { ...withRule, apagada: true } : withRule
@@ -493,6 +495,21 @@ function bolsaDoArquivo(token: Token): Token {
 function movementField(raw: unknown): Pick<MapData, 'movement'> {
   const movement = readMovementRules(raw)
   return movement === undefined ? {} : { movement }
+}
+
+/** Um objeto do arquivo: a mesma leitura para os do mapa e para os que o ESTADO DA SALA guarda (`Region.estadoDoInterior`). */
+function lerObjetoDoArquivo(p: Prop): Prop {
+  // TAPA A VISÃO (`tapaVisao`, construções de 12/11/2026): a mesma regra, só construção e só o que difere do padrão.
+  // CONTEÚDO de baú, caixa e barril (15/11/2026): novo e opcional, lido depois do tipo do móvel (que decide se vale);
+  // `abrivel` é campo de fio e sai (`lib/conteudoDoObjeto.ts`).
+  // METÁLICO (`metalico`, L7g, `lib/metalDoMapa.ts`): novo e opcional, só o `true` fica.
+  // BRILHO E SOM (0.6.41, `lib/brilhoESomDoObjeto.ts`): novos e opcionais, cor, número ou som que não vale sai.
+  // CORTA A ÁGUA da comporta (14/12/2026, `lib/agua/comporta.ts`): novo e opcional, só na comporta.
+  // ESTE É UM ALARME (R4.3 da rotina de NPC, `regras/vida/alarme.ts`): novo e opcional, torto sai.
+  // CANHÃO QUE ATIRA (ideia 18, `regras/canhao.ts`): novo e opcional, torto sai e a peça volta a ser enfeite.
+  // A AUTOMAÇÃO DOS ACIONÁVEIS (19/12/2026, `lib/doMapFile/automacaoDoArquivo.ts`): nova e opcional, torto sai e o resto fica.
+  // O RALO QUE SUGA O GÁS (21/12/2026, `regras/ralo.ts`): novo e opcional, torto sai.
+  return objetoDoFormato8(movelComPlantaDoArquivo(comAutomacaoDoArquivo(comGatilhoDoArquivo(lerRaloDoArquivo(lerCanhaoDoArquivo(lerAlarmeDoArquivo(lerCortaAguaDoArquivo(lerBrilhoESom(lerMetalico(propComConteudoDoArquivo(lerTapaVisao(lerBarraPassagem(propMobiliaFromFile(readPropItem(readPropPlayerLook({ ...p, linkedMapPath: p.linkedMapPath ?? null }))))))))))))))))
 }
 
 function deserializeMapFields(json: string): MapData {
@@ -537,16 +554,17 @@ function deserializeMapFields(json: string): MapData {
     // FEITIO (`Wall.feitio`, Desenhado): só `'linha'` volta (`feitioDoArquivo`).
     // MATERIAL (`Wall.material`): só o do catálogo volta (`materialDoArquivo`).
     // A PLANTA DA CASA (`Wall.planta`, `Region.planta`, `Prop.planta`): marca torta sai, a peça fica (`doMapFile/marcasDaPlanta.ts`).
-    walls: entityList(parsed.walls).map((w) => paredeComPlantaDoArquivo(semCamadaTorta(materialDoArquivo(feitioDoArquivo(gradeDoArquivo({
+    // FORMATO 8 (22/12/2026, `doMapFile/camposDoFormato8.ts`): os campos novos da parede, da sala, da ficha, do objeto e da cena.
+    walls: entityList(parsed.walls).map((w) => paredeComPlantaDoArquivo(semCamadaTorta(materialDoArquivo(feitioDoArquivo(gradeDoArquivo(paredeDoFormato8({
       ...w,
       door: w.door ? doorFromFile(w.door) : null,
-    })))))),
+    }))))))),
     lights: entityList(parsed.lights).map(lightFromFile).map(semCamadaTorta),
     // inalterado — `room` ausente fica undefined (região comum); o ângulo do
     // giro da sala passa como veio, desde que seja número (`roomRotationFromFile`)
     // SOM PELA PORTA (`regras/somPelaPorta.ts`): som de sala torto some e a sala fica calada.
     regions: entityList(parsed.regions).map((r) =>
-      salaComPredioDoArquivo(salaComPlantaDoArquivo(lerSomDaSalaDoArquivo(semCamadaTorta(roomChamineFromFile(roomRoofLayerFromFile(roomRoofStyleFromFile(roomLabelStyleFromFile(roomVisionRadiusFromFile(roomFaccaoFromFile(roomSeeThroughFromFile(roomDarkFromFile(roomTextsFromFile(roomRotationFromFile({ ...r, fillColor: r.fillColor ?? '#3a7ad0', fillPattern: r.fillPattern ?? 'solid' })))))))))))))),
+      salaDoFormato8(salaComPredioDoArquivo(salaComPlantaDoArquivo(lerSomDaSalaDoArquivo(semCamadaTorta(roomChamineFromFile(roomRoofLayerFromFile(roomRoofStyleFromFile(roomLabelStyleFromFile(roomVisionRadiusFromFile(roomFaccaoFromFile(roomSeeThroughFromFile(roomDarkFromFile(roomTextsFromFile(roomRotationFromFile({ ...r, fillColor: r.fillColor ?? '#3a7ad0', fillPattern: r.fillPattern ?? 'solid' })))))))))))))), lerObjetoDoArquivo),
     ),
     // MUDA de cru para .map(): Token.image é obrigatório.
     // `imageData` (a cópia embutida que viaja até o jogador) NÃO ganha linha
@@ -577,7 +595,7 @@ function deserializeMapFields(json: string): MapData {
       const { fala: _falaDaRonda, aBordo: _aBordo, embarcavel: _embarcavel, pino: _pino, fotoDaForma: _fotoDaForma, ...t } = semCamadaTorta(fichaDoArquivo)
       // AURA e MUDAR FICHA (`aura`, `formaVisivel`): ausentes continuam ausentes; tortas somem e a ficha abre sem aura, na imagem base.
       // VIDA (rotina de NPC, R0.1) e CENSO (Cidade viva, V4): leitor tolerante, ausente continua ausente (`doMapFile/vidaDoArquivo.ts`).
-      const lido = fichaComCensoDoArquivo(fichaComVidaDoArquivo(fichaComFormaDoArquivo(fichaComAuraDoArquivo(tokenVehicleFromFile(fichaComRotinaDoArquivo(withoutLentMark(withoutContract(tokenPublicNameFromFile({ ...t, image: t.image ?? null })))))))))
+      const lido = fichaDoFormato8(fichaComCensoDoArquivo(fichaComVidaDoArquivo(fichaComFormaDoArquivo(fichaComAuraDoArquivo(tokenVehicleFromFile(fichaComRotinaDoArquivo(withoutLentMark(withoutContract(tokenPublicNameFromFile({ ...t, image: t.image ?? null }))))))))))
       const comBolsa = bolsaDoArquivo(lido)
       if (!('mochila' in t)) return comBolsa
       const mochila = readCarriedItems(t.mochila)
@@ -598,20 +616,8 @@ function deserializeMapFields(json: string): MapData {
     // tela do jogador.
     // BARRA A PASSAGEM (`barraPassagem`): novo e opcional, ausente continua
     // ausente. Só booleano que difere do padrão do tipo fica (`lerBarraPassagem`,
-    // depois do tipo e do item, que decidem o padrão).
-    props: entityList(parsed.props).map((p) =>
-      // TAPA A VISÃO (`tapaVisao`, construções de 12/11/2026): a mesma regra, só construção e só o que difere do padrão.
-      // CONTEÚDO de baú, caixa e barril (15/11/2026): novo e opcional, lido depois do tipo do móvel (que decide se vale);
-      // `abrivel` é campo de fio e sai (`lib/conteudoDoObjeto.ts`).
-      // METÁLICO (`metalico`, L7g, `lib/metalDoMapa.ts`): novo e opcional, só o `true` fica.
-      // BRILHO E SOM (0.6.41, `lib/brilhoESomDoObjeto.ts`): novos e opcionais, cor, número ou som que não vale sai.
-      // CORTA A ÁGUA da comporta (14/12/2026, `lib/agua/comporta.ts`): novo e opcional, só na comporta.
-      // ESTE É UM ALARME (R4.3 da rotina de NPC, `regras/vida/alarme.ts`): novo e opcional, torto sai.
-      // CANHÃO QUE ATIRA (ideia 18, `regras/canhao.ts`): novo e opcional, torto sai e a peça volta a ser enfeite.
-      // A AUTOMAÇÃO DOS ACIONÁVEIS (19/12/2026, `lib/doMapFile/automacaoDoArquivo.ts`): nova e opcional, torto sai e o resto fica.
-      // O RALO QUE SUGA O GÁS (21/12/2026, `regras/ralo.ts`): novo e opcional, torto sai.
-      movelComPlantaDoArquivo(comAutomacaoDoArquivo(comGatilhoDoArquivo(lerRaloDoArquivo(lerCanhaoDoArquivo(lerAlarmeDoArquivo(lerCortaAguaDoArquivo(lerBrilhoESom(lerMetalico(propComConteudoDoArquivo(lerTapaVisao(lerBarraPassagem(propMobiliaFromFile(readPropItem(readPropPlayerLook({ ...p, linkedMapPath: p.linkedMapPath ?? null }))))))))))))))),
-    ),
+    // depois do tipo e do item, que decidem o padrão). O resto está em `lerObjetoDoArquivo`.
+    props: entityList(parsed.props).map(lerObjetoDoArquivo),
     // TRANSIÇÃO ESPECIAL da escada: mesma regra do pino de viagem.
     // ESCADA COM MATERIAL (16/11/2026): material, tom ou feitio que esta versão não conhece caem fora (a escada sai como linha).
     stairs: entityList(parsed.stairs).map((s) => limparMaterialDaEscada(semCamadaTorta({ ...s, transicao: parseTransicao(s.transicao) }))),
@@ -793,6 +799,8 @@ function deserializeMapFields(json: string): MapData {
     // MANCHAS DO CHÃO (Meio-Termo): campo NOVO e OPCIONAL, mesmo padrão de
     // `worldMap`. Só `true` vale; ausente (ou torto) abre sem manchas.
     ...(parsed.manchasDoChao === true ? { manchasDoChao: true } : {}),
+    // FORMATO 8 (22/12/2026): sombras, luz viva, bordas, coberturas, visual das fichas, golpes, fundo e efeitos de condição.
+    ...camposNovosDoMapa(parsed),
     // TERRENO ALTO: campo NOVO e OPCIONAL. Só 'baixa'/'alta' de piso válido voltam;
     // ausente (ou torto) abre com todo piso na média, sem o campo (`alturasDosPisosDoArquivo`).
     ...alturasDosPisosField(alturasDosPisosDoArquivo(parsed.alturaDosPisos)),
