@@ -23,6 +23,7 @@ import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'
 import { PinImageDrop } from './PinImageDrop'
 import { BotaoProcurarAnimacoes } from './ProcurarAnimacoes'
+import { BordaDaTextura } from './bordas/BordaDaTextura'
 import './TexturasControls.css'
 
 const MODOS: Array<{ modo: ModoDaTextura; rotulo: string; dica: string }> = [
@@ -517,6 +518,7 @@ export function TexturasControls() {
               />
             )}
           </div>
+          <BordaDaTextura textura={escolhida} />
           {importadaEscolhida !== undefined && (
             <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" onClick={() => remover(importadaEscolhida.id)}>
               Remover “{importadaEscolhida.nome}”

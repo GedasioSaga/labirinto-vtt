@@ -102,6 +102,9 @@ import { PaginaAventura } from './livro/PaginaAventura'
 import { PaginaCena } from './livro/PaginaCena'
 import './PropertiesPanel.css'
 import type { PropertiesPanelProps } from './painelDePropriedades/tipos'
+import { EdicaoEmMassa } from './edicaoEmMassa/EdicaoEmMassa'
+import { ConjuntoControls } from './interior/ConjuntoControls'
+import { SalvarConjunto } from './interior/SalvarConjunto'
 export type { PisosWiring } from './painelDePropriedades/tipos'
 
 /**
@@ -283,7 +286,9 @@ export function PropertiesPanel({
     <>
       <AreaSelectionControls {...areaSelection} />
       <AlignDistributeControls {...alignDistribute} />
+      <EdicaoEmMassa />
       <SelectionControls secret={selection.secret} />
+      <SalvarConjunto />
     </>
   ) : null
   // "+ TOKEN" NO TOPO DO LIVRO (LivroDoMestre): um lugar só, o mesmo com e
@@ -525,6 +530,9 @@ export function PropertiesPanel({
         <ToolPropertiesSection group="zona" groups={groups}>
           <ZonaControls />
         </ToolPropertiesSection>
+        <ToolPropertiesSection group="conjunto" groups={groups}>
+          <ConjuntoControls />
+        </ToolPropertiesSection>
         <ToolPropertiesSection group="carimbos" groups={groups}>
           <CarimbosControls />
         </ToolPropertiesSection>
@@ -695,7 +703,7 @@ export function PropertiesPanel({
             inteiro. */}
         {selectedWall !== null && !doorSelected ? (
           <ToolPropertiesSection group="wallStyle" groups={groups}>
-            <FichaDaParede estilo={{ ...wallStyle, avancado: avancadoDaParede, grade: gradeDaParede(selectedWall, meioTermoLigado(), definirGrade) }} />
+            <FichaDaParede parede={selectedWall} estilo={{ ...wallStyle, avancado: avancadoDaParede, grade: gradeDaParede(selectedWall, meioTermoLigado(), definirGrade) }} />
           </ToolPropertiesSection>
         ) : (
           !doorSelected && secaoDaParede(false)

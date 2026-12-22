@@ -6,6 +6,7 @@ import { PlantaDaCasa } from './PlantaDaCasa'
 import { botaoDaPlanta } from './plantasDaCasa'
 import * as P from './rotulosDaPlanta'
 import * as R from './rotulosDoInterior'
+import { EstadoDaSala } from './EstadoDaSala'
 
 type Aberta = 'nada' | 'mobiliar' | 'planta'
 
@@ -59,6 +60,7 @@ export function InteriorDaSala({ salaId }: { salaId: string }) {
           </p>
         )}
       </div>
+      <EstadoDaSala salaId={salaId} />
     </div>
   )
 }

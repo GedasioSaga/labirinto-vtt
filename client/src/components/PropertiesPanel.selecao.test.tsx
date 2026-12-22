@@ -54,6 +54,7 @@ const TOPO_DO_LIVRO: Omit<LivroDoMestreProps, 'children'> = {
   arquivo: {
     onAbrir: semNada,
     onImportarPasta: semNada,
+    onImportarUvtt: semNada,
     onExportarPasta: semNada,
     onExportarImagem: semNada,
     temImagemDeFundo: false,

@@ -19,6 +19,14 @@ import { VistaDoJogadorDaCena } from '../vista/VistaDoJogadorDaCena'
 import { EscolhaDoEstilo } from './EscolhaDoEstilo'
 import { FichaDaPagina } from './FichaDaPagina'
 import { TituloDaPagina } from './FolhaDoLivro'
+import { GolpesDaCena } from '../batalha/GolpesDaCena'
+import { BordasDoMapaControls } from '../bordas/BordasDoMapaControls'
+import { FundoParaJogadores } from '../importarMapa/FundoParaJogadores'
+import { CoberturasDaCena } from './CoberturasDaCena'
+import { EfeitosNasFichasDaCena } from './EfeitosNasFichasDaCena'
+import { FichasDaCena } from './FichasDaCena'
+import { LigarVisualNovo } from './LigarVisualNovo'
+import { SombrasDaCena } from './SombrasDaCena'
 
 export interface PaginaCenaProps {
   mapName: string
@@ -67,6 +75,8 @@ export function PaginaCena({ mapName, mapWidth, mapHeight, mapGrid, objetos, ter
   return (
     <>
       <TituloDaPagina titulo="Esta cena" sub={`${mapName}, ${mapWidth} × ${mapHeight} casas de ${mapGrid} px`} />
+      {/* VISUAL NOVO (22/12/2026): só no mapa de antes, enquanto faltar algum campo novo. */}
+      <LigarVisualNovo />
       {/* Só leitura: as chaves moram no "Configurar cena", seção Mapa vivo, que o link abre. */}
       {mapaVivo !== undefined && (
         <div className="gr-paginas__mapa-vivo">
@@ -82,10 +92,20 @@ export function PaginaCena({ mapName, mapWidth, mapHeight, mapGrid, objetos, ter
       <FurtividadeDaCena />
       {/* RASTROS (mecânica 1): quem anda deixa pegadas que somem com o tempo, desligado de fábrica. */}
       <RastrosDaCena />
+      {/* Itens 33 e 34, 31 e 35 (22/12/2026): o que se vê em cima e em volta das fichas desta cena. */}
+      <FichasDaCena />
+      <EfeitosNasFichasDaCena />
+      <GolpesDaCena />
       {/* A VISTA DO JOGADOR (item 10): o retrato do prédio, o lado de fora e a abertura para o andar de baixo. */}
       <VistaDoJogadorDaCena />
+      {/* A imagem de fundo do mestre também para os jogadores (item 27). */}
+      <FundoParaJogadores />
       {/* ESTILO DO MAPA: também desta cena e também à vista, ao lado da chave de andar. */}
       <EscolhaDoEstilo />
+      {/* O desenho do mapa (22/12/2026): sombras, bordas vivas e telhado e copa. */}
+      <SombrasDaCena />
+      <BordasDoMapaControls />
+      <CoberturasDaCena />
       <div className="lb-zona gr-paginas">
         <Fichas>
           {objetos}

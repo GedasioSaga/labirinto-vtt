@@ -49,6 +49,7 @@ describe('FichaDaParede', () => {
   it('essencial com cor, espessura, ajuste fino e o Avançado; "O que a parede deixa" e "Tipo" nascem fechadas, com resumo', () => {
     montar(
       <FichaDaParede
+        parede={{ id: 'w1' }}
         estilo={{
           wallKind: undefined,
           onWallKindChange: vi.fn(),
@@ -79,7 +80,7 @@ describe('FichaDaParede', () => {
   })
 
   it('sem os handlers da janela e da passagem: só a ficha "Tipo", que diz "Interna"', () => {
-    montar(<FichaDaParede estilo={{ wallKind: 'interior', onWallKindChange: vi.fn() }} />)
+    montar(<FichaDaParede parede={{ id: 'w1' }} estilo={{ wallKind: 'interior', onWallKindChange: vi.fn() }} />)
     expect(titulosDasFichas()).toEqual(['Tipo'])
     expect(ficha('Tipo')?.textContent).toContain('Interna')
   })

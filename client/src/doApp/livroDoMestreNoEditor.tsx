@@ -100,7 +100,7 @@ export type ContextoDoLivroDoMestre = ContextoDaFichaNoPainel &
     | 'removeSelected'
     | 'pinIcon'
   > &
-  Pick<AcoesDoArquivo, 'handleSave' | 'handleOpen' | 'handleImportFolder' | 'handleExportFolder' | 'handleImportBackground' | 'handleGoHome' | 'abrirNaMesaPeloRoteiro'> &
+  Pick<AcoesDoArquivo, 'handleSave' | 'handleOpen' | 'handleImportFolder' | 'handleImportUvtt' | 'handleExportFolder' | 'handleImportBackground' | 'handleGoHome' | 'abrirNaMesaPeloRoteiro'> &
   Pick<AcoesDoFundo, 'handleFloorFromBackground' | 'handleDetailsFromBackground' | 'handleMinimapFromBackground'> & {
     editorRailRef: RefObject<HTMLElement | null>
     paginasExtras: ComponentProps<typeof LivroDoMestre>['paginasExtras']
@@ -142,7 +142,7 @@ export type ContextoDoLivroDoMestre = ContextoDaFichaNoPainel &
  */
 export function livroDoMestreNoEditor(ctx: ContextoDoLivroDoMestre) {
   const {
-    editorRailRef, paginasExtras, selection, selectedPinId, selectedConcealZone, undo, redo, canUndo, canRedo, handleSave, handleOpen, handleImportFolder,
+    editorRailRef, paginasExtras, selection, selectedPinId, selectedConcealZone, undo, redo, canUndo, canRedo, handleSave, handleOpen, handleImportFolder, handleImportUvtt,
     handleExportFolder, setExportImageState, map, handleImportBackground, handleFloorFromBackground, handleDetailsFromBackground, handleMinimapFromBackground,
     handleGoHome, setShortcutsOpen, shortcutsOpen, procurarNoMapa, gridControls, setMapScale, setMeasurementMode, gridShape, setMovementRules,
     arrivalTextSettings, setSceneFloor, setFaceRangeCells, backgroundImageSize, setGridOffset, setGridCellSize, setGridAlignPreview, setScenarioLink, setMapSize,
@@ -173,6 +173,7 @@ export function livroDoMestreNoEditor(ctx: ContextoDoLivroDoMestre) {
         arquivo={{
           onAbrir: handleOpen,
           onImportarPasta: handleImportFolder,
+          onImportarUvtt: handleImportUvtt,
           onExportarPasta: handleExportFolder,
           onExportarImagem: () => setExportImageState({ busy: false, error: null }),
           temImagemDeFundo: map.background.type === 'image' && map.background.src !== '',

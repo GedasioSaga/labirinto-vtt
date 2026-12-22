@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { mapObjectsOf, type MapObjectEntry, type MapObjectKind } from '../lib/mapObjects'
 import type { MapData, PinKind } from '../types/map'
 import { ChevronDownIcon, DoorIcon, PinIcon, RoomIcon, TokenIcon } from './icons'
+import { GerarMasmorra } from './masmorra/GerarMasmorra'
 import './NadaSelecionado.css'
 
 /** Um exemplo de cada tipo que tem ficha própria, na ordem do protótipo (token, porta, pino, sala). */
@@ -113,6 +114,7 @@ export function NadaSelecionado({ nesteMapa }: NadaSelecionadoProps) {
           <dd>Apagar o selecionado</dd>
         </dl>
       </div>
+      <GerarMasmorra />
       {nesteMapa !== undefined && exemplos.length > 0 && (
         <>
           <h2 className="lb-ficha-vazia__titulo">

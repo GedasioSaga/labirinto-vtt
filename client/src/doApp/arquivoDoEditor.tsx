@@ -39,6 +39,7 @@ import { exportarMapaAberto, trazerPastaDoMapa } from './pastaDoMapa'
 import { portasDaVolta } from './portasDaVolta'
 import { UnsavedChangesDialog, type SaidaParaOInicio, type VoltaNoTempoPedida } from './UnsavedChangesDialog'
 import { voltarNoTempo } from './voltarNoTempoDoApp'
+import { importarUvtt } from '../lib/importarMapa/importarUvtt'
 
 const AVENTURA_DANIFICADA =
   'A lista de cenas deste mapa (adventure.json) está danificada: só esta cena abriu, sem as fichas da aventura. As outras cenas continuam na pasta. Para trazer tudo de volta, saia sem salvar e use Carregar Mapa > Voltar no tempo. Se salvar agora, a aventura recomeça só com esta cena, e o arquivo danificado fica guardado ao lado.'
@@ -89,6 +90,7 @@ export interface AcoesDoArquivo {
   handleExportFolder: () => Promise<void>
   handleExportImage: (options: ImageExportOptions) => Promise<void>
   handleImportFolder: () => void
+  handleImportUvtt: () => void
 }
 
 export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
@@ -476,6 +478,25 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
   /** Importar abre o mapa importado no lugar do aberto: a mesma pergunta do "Abrir", senão o trabalho não salvo e a cópia de recuperação dele sumiam. */
   const handleImportFolder = () => askBeforeReplacingMap(importarPastaDoMapa)
 
+  /** MAPA PRONTO (22/12/2026, item 27, `lib/importarMapa/importarUvtt.ts`): os mesmos cuidados do importar pasta. */
+  const importarMapaPronto = async () => {
+    try {
+      const importado = await importarUvtt()
+      if (importado === null) return
+      if (!importado.ok) {
+        useToastStore.getState().push('error', importado.erro)
+        return
+      }
+      await marcarMapaImportado(importado.id)
+      pedirPonto('salvar')
+      await openMapFileWithFolder(importado.caminho)
+      useToastStore.getState().push('info', importado.resumo)
+    } catch (err) {
+      reportFileError('importar o mapa pronto', err)
+    }
+  }
+  const handleImportUvtt = () => askBeforeReplacingMap(importarMapaPronto)
+
   return {
     handleSave,
     handleGoHome,
@@ -491,5 +512,6 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
     handleExportFolder,
     handleExportImage,
     handleImportFolder,
+    handleImportUvtt,
   }
 }

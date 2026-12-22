@@ -1,0 +1,2 @@
+/* O botão "Ligar o visual novo" no topo da página Cena: a mesma margem das chaves que ficam fora das fichas. */
+.gr-paginas__visual-novo { padding: 0 12px 0 14px; margin: 8px 0 0; }

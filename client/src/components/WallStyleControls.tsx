@@ -13,6 +13,7 @@ import { CampoDeCorComPipeta } from './CampoDeCorComPipeta'
 import { AmostraDoMaterial } from './AmostraDoMaterial'
 import { MATERIAIS_DA_PAREDE } from '../texturas/paredes/catalogo'
 import { espessuraDoMaterial } from '../pixi/paredesComMaterial'
+import { JanelaDePertoControls, type JanelaDePertoControlsProps } from './luzViva/JanelaDePertoControls'
 import './TexturasControls.css'
 
 /** Mesmo padrão de `LineCapControls.tsx`/`GridControls.tsx` (`LINE_STYLES`):
@@ -111,6 +112,8 @@ export interface WallStyleControlsProps {
    * (quem decide é `gradeDaParede`); sem ele o interruptor não aparece.
    */
   grade?: { ligada: boolean; onChange: (ligada: boolean) => void }
+  /** SÓ DE PERTO (`Wall.janelaDePerto`, 22/12/2026, item 13): só na janela, como a grade. */
+  perto?: JanelaDePertoControlsProps
   /**
    * PASSAGEM E COR (pedido de 07/10/2026) — só da parede JÁ SELECIONADA, como
    * a janela: sem o handler o controle não aparece. `deixaPassar` é
@@ -191,6 +194,7 @@ export function WallStyleControls({
   janela,
   onJanelaChange,
   grade,
+  perto,
   passagem,
   cor,
   feitio,
@@ -228,6 +232,7 @@ export function WallStyleControls({
       {mostra('deixa') && janela === true && grade && (
         <Toggle label="Grade de prisão (barras de ferro)" checked={grade.ligada} onChange={grade.onChange} />
       )}
+      {mostra('deixa') && janela === true && perto && <JanelaDePertoControls {...perto} />}
       {mostra('deixa') && passagem && (
         <>
           <Toggle label="Deixa passar (a ficha atravessa)" checked={passagem.deixaPassar} onChange={passagem.onDeixaPassarChange} />

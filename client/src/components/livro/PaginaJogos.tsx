@@ -32,6 +32,7 @@ import { EditorDoPuzzleNaTela } from '../puzzles/EditorDoPuzzle'
 import { MeusPuzzles, textoDaCopia } from '../puzzles/MeusPuzzles'
 import { contagemDoPuzzle } from '../../puzzles/motor'
 import { useMeusPuzzlesStore } from '../../stores/meusPuzzlesStore'
+import { CartasNoLivro } from '../cartas/CartasNoLivro'
 import './paginas.css'
 import './paginaJogos.css'
 
@@ -160,6 +161,7 @@ export function PaginaJogos({ painelDoDesafio, aoVivo }: PropsDaPaginaJogos) {
         <>
           <ListaDosJogos desafios={desafios} props={map.props} aoVivo={aoVivo} mapaId={map.id} avisoDispensado={avisoDispensado} aba={aba} onAba={setAba} />
           <TentativasNasFechaduras />
+          <CartasNoLivro />
         </>
       ) : (
         <FichaDoDesafio key={aberto.id} desafio={aberto} props={map.props} painel={painelDoDesafio(aberto)} emJogo={aoVivo.some((s) => s.pinId === aberto.id)} />

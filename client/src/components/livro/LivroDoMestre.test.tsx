@@ -20,6 +20,7 @@ function arquivo(extra: Partial<AcoesDoArquivo> = {}): AcoesDoArquivo {
   return {
     onAbrir: vi.fn(),
     onImportarPasta: vi.fn(),
+    onImportarUvtt: vi.fn(),
     onExportarPasta: vi.fn(),
     onExportarImagem: vi.fn(),
     temImagemDeFundo: false,

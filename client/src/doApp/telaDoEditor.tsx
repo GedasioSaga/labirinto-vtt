@@ -71,6 +71,10 @@ import type { AcoesDaSala } from './salaDoEditor'
 import { secaoDasCenas, type ContextoDaSecaoDasCenas } from './secaoDasCenasDoApp'
 import type { BatalhaNaCenaAberta } from './useBatalhaNaCenaAberta'
 import type { useMesaDaBatalhaNoEditor } from './useMesaDaBatalhaNoEditor'
+import { BarraDoMestre } from '../components/barraDoMestre/BarraDoMestre'
+import { AvisoDaPuxadaNoMapa } from '../components/puxar/AvisoDaPuxadaNoMapa'
+import { JanelasDaMesaNoEditor } from '../janelasDaMesa/JanelasDaMesaNoEditor'
+import { VigiaDasAreas } from './vigiaDasAreas'
 
 /** O menu do clique direito num token de jogador, em px da caixa do canvas. */
 export interface MenuDoTokenAberto {
@@ -263,6 +267,7 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
         {colocandoInvocado && <AvisoDaColocacao />}
         {/* ROTINA DE NPC (R1.2 e R1.4): o "Falo com aquele ali" armado (Esc cancela) e a legenda de 3 linhas. */}
         <AvisoDoFalo />
+        <AvisoDaPuxadaNoMapa />
         {/* AUTOMAÇÃO (fatia d1): o "Ligar a um evento" armado (Esc cancela) e o menu de frases junto do alvo. */}
         <LigarAoEventoNoMapa />
         <LegendaDaGente />
@@ -320,6 +325,8 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
 
       {/* BARRA DE FERRAMENTAS (fatia 6 do design consolidado): no pé do mapa, entre os dois livros. */}
       <div className="lb-editor__base" ref={editorBaseRef}>
+        {/* BARRA DE ATALHOS (22/12/2026, item 45): em cima da de ferramentas, na mesma coluna. */}
+        <BarraDoMestre irACena={handleSelectScene} rolar={room === null ? null : (pedido, escondida) => hostBridgeRef.current?.rollDice(pedido, escondida)} />
         <Toolbar activeTool={activeTool} onSelectTool={armarPelaBarra} lastDrawingTool={lastDrawingTool} variantBindings={variantBindings} />
       </div>
 
@@ -478,6 +485,7 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
       <VigiaDosRastros />
       {/* GÁS PINTADO: a ficha de jogador que entra no gás faz a Caixa perguntar (dano, condição ou nada). */}
       <VigiaDoGas />
+      <VigiaDasAreas />
       <VigiaDosJogadoresDaVida jogadores={roomPlayers} />
       {/* CRONÔMETRO: o vigia do zero (sem desenho), montado sempre: o zero vale com o livro fechado. */}
       <VigiaDoCronometro
@@ -487,6 +495,7 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
       />
       {/* CANHÃO QUE ATIRA (ideia 18): a mira do canhão pego, a bala, a queda e a carta do tiro. */}
       <CanhaoNoEditor hostBridgeRef={hostBridgeRef} />
+      <JanelasDaMesaNoEditor />
     </div>
   )
 }

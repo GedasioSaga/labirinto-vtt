@@ -59,6 +59,9 @@ import { Botao } from './grimorio/Botao'
 import { CampoSeg } from './grimorio/CampoSeg'
 import { IconeDoLivro, type NomeDoIcone } from './livro/icones'
 import { VidaNaLinhaDoGrupo } from './VidaNaLinhaDoGrupo'
+import { SeloDaConexao } from './conexao/SeloDaConexao'
+import { NevoaDaMesa, type NevoaDaMesaProps } from './nevoa/NevoaDaMesa'
+import { ReiniciarNevoa } from './nevoa/ReiniciarNevoa'
 import './livro/grupo.css'
 
 /*
@@ -171,6 +174,8 @@ export interface GrupoCompactoProps extends Omit<PlayerAdminProps, 'owners' | 'r
   onPausarCena?(sceneId: string, pause: boolean): void
   /** Responde o pedido de passagem pelo Grupo (`HostBridge.answerTravel`). */
   onAnswerTravel?(requestId: string, allow: boolean): void
+  /** NÉVOA POR JOGADOR (22/12/2026, item 25). Ausente = o "Esconder de novo" de sempre. */
+  nevoa?: NevoaDaMesaProps
 }
 
 interface BotaoDeIconeProps {
@@ -382,6 +387,7 @@ function LinhaDoJogador({ linha, estado, instantaneo, now, seguindo, onAlternar,
                 ))}
               </span>
             )}
+            <SeloDaConexao playerId={player.playerId} />
             {/* O estado da conexão já vai no nome ("— jogando · conectado"): o ponto é só para o olho. */}
             <span className="gr-ponto lb-grupo__presenca" data-presenca={presenca} aria-hidden="true" />
           </button>
@@ -418,6 +424,7 @@ function BlocoDeAcoes({ titulo, children }: { titulo: string; children: ReactNod
 }
 
 interface FichaDoJogadorProps {
+  nevoa?: NevoaDaMesaProps
   linha: LinhaDoGrupo
   party: PartySectionProps | undefined
   admin: PlayerAdminProps
@@ -553,10 +560,14 @@ function FichaDoJogador(props: FichaDoJogadorProps) {
                 <IconeDoLivro nome="olho" />
                 Revelar planta
               </Botao>
-              <Botao tamanho="p" onClick={() => admin.onHidePlan(player.playerId)}>
-                <IconeDoLivro nome="olhoFechado" />
-                Esconder de novo
-              </Botao>
+              {props.nevoa === undefined ? (
+                <Botao tamanho="p" onClick={() => admin.onHidePlan(player.playerId)}>
+                  <IconeDoLivro nome="olhoFechado" />
+                  Esconder de novo
+                </Botao>
+              ) : (
+                <ReiniciarNevoa alvo={{ playerId: player.playerId }} quem={player.name} onReiniciar={props.nevoa.onReiniciar} />
+              )}
             </div>
             <p id={hintId} className="gr-nota">
               {PLAN_HINT}
@@ -724,6 +735,7 @@ export function GrupoCompacto({
   pausedScenes,
   onPausarCena,
   onAnswerTravel,
+  nevoa,
   ...rest
 }: GrupoCompactoProps) {
   const headingId = useId()
@@ -841,6 +853,7 @@ export function GrupoCompacto({
         linha={linha}
         party={party}
         admin={admin}
+        nevoa={nevoa}
         aba={aba}
         onAba={setAba}
         sendOpen={send.sendingId === id}
@@ -956,6 +969,7 @@ export function GrupoCompacto({
           {soPedindo && busca.trim() === '' ? NINGUEM_PEDINDO : NINGUEM_ACHADO}
         </p>
       )}
+      {nevoa !== undefined && <NevoaDaMesa {...nevoa} />}
       {players.length > 0 && party?.congelar !== undefined && <CongelarAMesa {...party.congelar} />}
     </section>
   )

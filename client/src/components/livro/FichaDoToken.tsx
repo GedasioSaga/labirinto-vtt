@@ -48,6 +48,8 @@ import { TokenWatchControls, type TokenWatchControlsProps } from '../TokenWatchC
 import { FichaLembrada, type FichaLembradaProps } from './FichaLembrada'
 import { IconeDoLivro, type NomeDoIcone } from './icones'
 import { estaCongelada } from '../../regras/congelado'
+import { cartaoDaArea } from '../area/AreaDaFichaControls'
+import { cartaoDoMovimento } from '../movimento/MovimentoDaFichaControls'
 import './fichaDoToken.css'
 
 /*
@@ -136,7 +138,7 @@ function TipoDeFicha({ npc, jogador, onNpc, onJogador }: TipoDeFichaProps) {
 }
 
 /** Um cartão de Comportamento e o que a sub-ficha dele mostra. */
-interface CartaoDoToken {
+export interface CartaoDoToken {
   id: string
   rotulo: string
   icone: NomeDoIcone
@@ -285,6 +287,7 @@ function cartoesDoToken(props: FichaDoTokenProps): CartaoDoToken[] {
     desligado: semNada ? 'Nenhuma luz na ficha' : undefined,
     corpo: <TokenLightsControls {...props.tokenLights} />,
   })
+  cartoes.push(...cartaoDaArea(token))
   const pisos = props.pisos
   if (pisos !== undefined) {
     const piso = pisoDe(token)
@@ -297,6 +300,7 @@ function cartoesDoToken(props: FichaDoTokenProps): CartaoDoToken[] {
       corpo: <PisoControls piso={piso} onPisoChange={(novo) => pisos.onTokenPisoChange(token.id, novo)} />,
     })
   }
+  cartoes.push(...cartaoDoMovimento(token))
   return cartoes
 }
 

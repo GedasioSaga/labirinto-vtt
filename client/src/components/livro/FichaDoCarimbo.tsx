@@ -10,6 +10,9 @@ import { Toggle } from '../Toggle'
 import { Essencial } from '../grimorio/Cartoes'
 import { Fichas } from '../grimorio/Ficha'
 import { FichaLembrada, type FichaLembradaProps } from './FichaLembrada'
+import { alturaDoCarimbo } from '../../regras/sombra/alturas'
+import { AlturaDaSombra } from '../sombra/AlturaDaSombra'
+import { CopaDoCarimbo } from './CopaDoCarimbo'
 import './fichaDoItem.css'
 
 /**
@@ -174,6 +177,13 @@ export function FichaDoCarimbo({ carimbo }: { carimbo: Carimbo }) {
               Os jogadores não veem através do pé deste carimbo, como numa parede.
             </p>
           </div>
+          <CopaDoCarimbo carimbo={carimbo} travado={travado} />
+          <AlturaDaSombra
+            alvo={{ tipo: 'carimbo', id: carimbo.id }}
+            valor={carimbo.alturaDaSombra}
+            doTipo={alturaDoCarimbo({ tipo: carimbo.tipo, tamanho: carimbo.tamanho }, grade)}
+            travado={travado}
+          />
         </FichaDoCarimboLembrada>
       </Fichas>
     </section>

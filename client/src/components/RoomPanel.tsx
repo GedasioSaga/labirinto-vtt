@@ -22,6 +22,7 @@ import { CluesSection, type CluesSectionProps } from './CluesSection'
 import type { SecretCheckSectionProps } from './SecretCheckSection'
 import type { PartySectionProps } from './PartySection'
 import { GrupoCompacto } from './GrupoCompacto'
+import type { NevoaDaMesaProps } from './nevoa/NevoaDaMesa'
 import type { CenaNaOrdem } from '../lib/grupoPorCena'
 import { PeriodoDaSessaoSection, type PeriodoDaSessaoSectionProps } from './PeriodoDaSessaoSection'
 import { CorpoNaTelaSection, type CorpoNaTelaSectionProps } from './CorpoNaTelaSection'
@@ -156,6 +157,8 @@ export interface RoomPanelProps {
   onPausarCena?(sceneId: string, pause: boolean): void
   /** Responde o pedido de passagem pela ficha do jogador no Grupo. */
   onAnswerTravel?(requestId: string, allow: boolean): void
+  /** NÉVOA POR JOGADOR (22/12/2026, item 25): quem faltou e o reiniciar. Ausente = o "Esconder de novo" de sempre. */
+  nevoa?: NevoaDaMesaProps
   /**
    * VISÃO DE JOGADOR: o botão que abre a janela de teste com a tela de uma
    * ficha (com a sala fechada ou aberta). Ausente = sem o botão.
@@ -815,6 +818,7 @@ export function RoomPanel({
   pausedScenes,
   onPausarCena,
   onAnswerTravel,
+  nevoa,
   rpg,
 }: RoomPanelProps) {
   if (room === null) {
@@ -863,6 +867,7 @@ export function RoomPanel({
         onShareMap={onShareMap}
         giftScenes={giftScenes}
         onGiveMap={onGiveMap}
+        nevoa={nevoa}
       />
 
       {/* Pistas logo depois do Grupo: as bolinhas são as mesmas pessoas, na mesma ordem e cor. */}

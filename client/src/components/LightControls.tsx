@@ -9,6 +9,7 @@ import { Essencial } from './grimorio/Cartoes'
 import { Fichas } from './grimorio/Ficha'
 import { Nota } from './grimorio/Nota'
 import { FichaLembrada, type FichaLembradaProps } from './livro/FichaLembrada'
+import { FormaDaLuzControls } from './luzViva/FormaDaLuzControls'
 import './livro/fichaDoItem.css'
 
 /** Ficha da cena que pode carregar a luz (tocha presa na ficha). */
@@ -43,6 +44,9 @@ export interface LightControlsProps {
   ritmo?: Light['ritmo']
   /** `arrastando`: veio do deslizante do brilho mínimo. */
   onRitmoChange?: (ritmo: Light['ritmo'], arrastando: boolean) => void
+  /** `Light.forma` (22/12/2026, item 11). Sem `onFormaChange` o bloco não aparece. */
+  forma?: Light['forma']
+  onFormaChange?: (forma: Light['forma'], arrastando: boolean) => void
 }
 
 const ESCOLHAS_DE_PERIODO: readonly { periodo: Periodo; rotulo: string }[] = [
@@ -148,6 +152,8 @@ export function LightControls({
   onAcesaEmChange,
   ritmo,
   onRitmoChange,
+  forma,
+  onFormaChange,
 }: LightControlsProps) {
   const farHintId = `${useId()}-vista-de-longe`
   // Vínculo com ficha que não está mais na cena conta como solta.
@@ -183,6 +189,7 @@ export function LightControls({
             />
           </div>
           {onRitmoChange !== undefined && <RitmoDaLuzControls ritmo={ritmo} onChange={onRitmoChange} />}
+          {onFormaChange !== undefined && <FormaDaLuzControls forma={forma} onChange={onFormaChange} />}
           {onAcesaEmChange !== undefined && <AcesaEm acesaEm={acesaEm} onChange={onAcesaEmChange} porEstado={porEstado !== undefined} />}
           {onVistaDeLongeChange !== undefined && (
             <>

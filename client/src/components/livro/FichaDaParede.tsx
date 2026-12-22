@@ -2,6 +2,9 @@ import { Essencial } from '../grimorio/Cartoes'
 import { Fichas } from '../grimorio/Ficha'
 import { WallStyleControls, type WallStyleControlsProps } from '../WallStyleControls'
 import { FichaLembrada, type FichaLembradaProps } from './FichaLembrada'
+import { alturaDaParede } from '../../regras/sombra/alturas'
+import type { Wall } from '../../types/map'
+import { AlturaDaSombra } from '../sombra/AlturaDaSombra'
 import './fichaDoItem.css'
 
 /*
@@ -22,6 +25,8 @@ const PREFIXO_LEMBRADO = 'lb-section:ficha-parede-'
 export interface FichaDaParedeProps {
   /** A ligação da parede selecionada, com o Avançado ("Ponta e canto") montado pelo painel. */
   estilo: WallStyleControlsProps
+  /** A parede selecionada, para a altura da sombra dela. */
+  parede: Pick<Wall, 'id' | 'thickness' | 'alturaDaSombra'>
 }
 
 /** O que atravessa a parede, numa palavra: a janela e as duas passagens. */
@@ -39,7 +44,7 @@ function FichaDaParedeLembrada(props: Omit<FichaLembradaProps, 'prefixo' | 'padr
   return <FichaLembrada prefixo={PREFIXO_LEMBRADO} padrao={false} {...props} />
 }
 
-export function FichaDaParede({ estilo }: FichaDaParedeProps) {
+export function FichaDaParede({ estilo, parede }: FichaDaParedeProps) {
   // Sem os handlers da janela e da passagem a ficha não teria o que mostrar.
   const temOQueDeixa = estilo.onJanelaChange !== undefined || estilo.passagem !== undefined
   return (
@@ -57,6 +62,7 @@ export function FichaDaParede({ estilo }: FichaDaParedeProps) {
         )}
         <FichaDaParedeLembrada id="tipo" titulo="Tipo" icone="parede" resumo={estilo.wallKind === 'interior' ? 'Interna' : 'Externa'}>
           <WallStyleControls {...estilo} parte="tipo" />
+          <AlturaDaSombra alvo={{ tipo: 'parede', id: parede.id }} valor={parede.alturaDaSombra} doTipo={alturaDaParede({ thickness: parede.thickness })} />
         </FichaDaParedeLembrada>
       </Fichas>
     </section>

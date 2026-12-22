@@ -9,10 +9,15 @@ import { Acoes, Botao } from '../grimorio/Botao'
 import { Ficha, Fichas } from '../grimorio/Ficha'
 import { TituloDaPagina } from './FolhaDoLivro'
 import { IconeDoLivro } from './icones'
+import { PreferenciaDaBarra } from '../barraDoMestre/PreferenciaDaBarra'
 
 export type PaginaMesaProps = Pick<RoomPanelProps, 'room' | 'players' | 'secretCheck' | 'visaoDeJogador' | 'noise' | 'table' | 'travelLog'> & {
   /** "Livro de regras" (`BotaoDoLivroDeRegras`): some quando o sistema não tem livro. */
   livroDeRegras?: ReactNode
+  /** PUXAR A TELA (22/12/2026, item 36): o `PuxarTela` ligado à ponte. Ausente = sem a ficha. */
+  puxarTela?: ReactNode
+  /** MAPA EM JANELA (item 37): o `BotaoDaJanela` do mapa. Ausente = sem a ficha. */
+  janelaDoMapa?: ReactNode
 }
 
 /** O que fica no lugar da ferramenta que só existe com a sala aberta. */
@@ -27,7 +32,7 @@ const contar = (n: number, um: string, varios: string): string => (n === 1 ? `1 
  * de viagens) e o Livro de regras no pé. As fichas são as mesmas nos dois
  * estados da sala; o que só funciona com ela aberta diz isso no lugar.
  */
-export function PaginaMesa({ room, players, secretCheck, visaoDeJogador, noise, table, travelLog, livroDeRegras }: PaginaMesaProps) {
+export function PaginaMesa({ room, players, secretCheck, visaoDeJogador, noise, table, travelLog, livroDeRegras, puxarTela, janelaDoMapa }: PaginaMesaProps) {
   const percentual = useSomStore((estado) => percentualDoVolume(estado.volume))
   const mudo = useSomStore((estado) => estado.mudo)
   const salaAberta = room !== null
@@ -57,12 +62,23 @@ export function PaginaMesa({ room, players, secretCheck, visaoDeJogador, noise, 
               <VisaoDeJogadorBotao visao={visaoDeJogador} variante="ficha" />
             </Ficha>
           )}
+          {puxarTela !== undefined && (
+            <Ficha titulo="Puxar a tela" icone={<IconeDoLivro nome="mira" />}>
+              {puxarTela}
+            </Ficha>
+          )}
+          {janelaDoMapa !== undefined && (
+            <Ficha titulo="Mapa em janela" icone={<IconeDoLivro nome="monitor" />}>
+              {janelaDoMapa}
+            </Ficha>
+          )}
           <Ficha titulo={TITULO_DO_SOM} icone={<IconeDoLivro nome={mudo ? 'somMudo' : 'som'} />} resumo={mudo ? 'Mudo' : `${percentual}%`}>
             <ControleDeSom variante="ficha" />
           </Ficha>
           <Ficha titulo="Ruído" icone={<IconeDoLivro nome="ruido" />} resumo={salaAberta && noise?.armed === true ? 'Armado' : 'Desarmado'}>
             {salaAberta && noise !== undefined ? <NoiseControl {...noise} /> : <p className="gr-nota">{SO_COM_A_SALA}</p>}
           </Ficha>
+          <PreferenciaDaBarra />
           {table !== undefined && (
             <Ficha titulo="Tela da mesa" icone={<IconeDoLivro nome="monitor" />} resumo={salaAberta ? contar(table.screens, 'tela', 'telas') : undefined}>
               {salaAberta ? <TableScreenSection {...table} semTitulo /> : <p className="gr-nota">{SO_COM_A_SALA}</p>}

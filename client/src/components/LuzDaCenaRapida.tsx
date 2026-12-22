@@ -10,6 +10,7 @@ import { PERIODO_LABEL } from './PeriodoDaSessaoSection'
 import { Toggle } from './Toggle'
 import type { ComSaidaFilho } from './grimorio/ComSaida'
 import { andarPelosRadios } from './grimorio/comum'
+import { LuzVivaDaCena } from './luzViva/LuzVivaDaCena'
 import './LuzDaCenaRapida.css'
 
 export interface LuzDaCenaRapidaProps extends ComSaidaFilho {
@@ -181,6 +182,8 @@ export function LuzDaCenaRapida({ onClose, onPorLuz, saindo }: LuzDaCenaRapidaPr
           Você vê o escuro pela metade, para enxergar o mapa. Ligado, vê igual aos jogadores.
         </p>
       </div>
+
+      <LuzVivaDaCena />
 
       <div className="lb-luz-da-cena__efeitos">
         <h3 className="lb-eyebrow">Efeitos</h3>

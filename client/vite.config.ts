@@ -138,6 +138,8 @@ export default defineConfig({
         batalha: 'batalha.html',
         // A página Sons do livro numa janela à parte (desktop/src-tauri/src/janela_sons.rs).
         sons: 'sons.html',
+        // O mapa, a ficha e o chat do mestre em janelas à parte (22/12/2026, item 37).
+        janelaDaMesa: 'janela-da-mesa.html',
       },
     },
   },

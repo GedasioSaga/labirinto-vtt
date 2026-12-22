@@ -38,6 +38,9 @@ import { ehComporta } from '../../lib/agua/comporta'
 import { conteudoDe, minigameLigado, resumoDoConteudo } from '../../lib/conteudoDoObjeto'
 import { ehMesaDeJogo } from '../../lib/mesasDeJogo'
 import { JogosDeMesaNaFicha, useResumoDosJogosDeMesa } from '../jogosDeMesa/JogosDeMesaNaFicha'
+import { alturaDoObjeto } from '../../regras/sombra/alturas'
+import { AlturaDaSombra } from '../sombra/AlturaDaSombra'
+import { VideoDoObjetoFicha } from './VideoDoObjetoFicha'
 import './fichaDoItem.css'
 
 /** O resumo da seção fechada: o fechado com o minigame desligado diz isso antes ("Sem minigame · Vazio"). */
@@ -199,6 +202,7 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
               </p>
             </div>
           )}
+          <AlturaDaSombra alvo={{ tipo: 'objeto', id: prop.id }} valor={prop.alturaDaSombra} doTipo={alturaDoObjeto({ mobilia: prop.mobilia })} travado={prop.locked === true} />
         </FichaDoObjetoLembrada>
         {/* AO ACIONAR (automação, fatia d1, 19/12/2026): a lista de eventos que a alavanca, a válvula ou a roda roda sozinha. */}
         {objetoMudaOMundo(prop.mobilia) && (
@@ -242,6 +246,7 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
             <BrilhoESomDoObjetoFicha prop={prop} />
           </FichaDoObjetoLembrada>
         )}
+        <VideoDoObjetoFicha prop={prop} />
         {!ehItem && (
           <FichaDoObjetoLembrada id="jogadores" titulo="Para os jogadores" icone="pessoa" padrao={false} resumo={resumoParaOsJogadores(prop)}>
             <PropPlayerControls label={prop.playerLabel ?? ''} showImage={prop.playerImage !== undefined} {...player} />

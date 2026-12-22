@@ -27,6 +27,7 @@ import { roomRotationOf } from '../../lib/roomRotation'
 import { roomLabelStyleOf } from '../../lib/roomLabelStyle'
 import type { PropertiesPanelProps } from './tipos'
 import { MovidaPor } from '../aoAcionar/MovidaPor'
+import { CustoDaAreaControls } from '../movimento/CustoDaAreaControls'
 
 /** O que os blocos da região leem do painel; `salaSelecionada` é a região selecionada quando ela é Sala. */
 export type ContextoDaRegiao = Pick<
@@ -76,6 +77,7 @@ export function montarAparenciaDaRegiao(contexto: ContextoDaRegiao) {
         {/* "Pintar parte da sala de outra cor" é só da Sala, como antes. */}
         {regionSplit && salaSelecionada !== null && <RegionSplitControls key={salaSelecionada.id} {...regionSplit} semTitulo />}
         {regionAgua && <RegionAguaControls {...regionAgua} />}
+        <CustoDaAreaControls regiaoId={selectedRegion.id} custo={selectedRegion.custoDeAndar} />
       </ToolPropertiesSection>
       <ToolPropertiesSection group="regionStyle" groups={groups}>
         {montarAvancadoDaRegiao(contexto, true)}

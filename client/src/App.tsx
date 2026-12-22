@@ -656,6 +656,7 @@ function App() {
     handleExportFolder,
     handleExportImage,
     handleImportFolder,
+    handleImportUvtt,
   } = acoesDoArquivo({
     map,
     setBackground,
@@ -797,7 +798,7 @@ function App() {
   }
 
   return telaDoEditor({
-    editorRailRef, paginasExtras, selection, selectedPinId, selectedConcealZone, undo, redo, canUndo, canRedo, handleSave, handleOpen, handleImportFolder,
+    editorRailRef, paginasExtras, selection, selectedPinId, selectedConcealZone, undo, redo, canUndo, canRedo, handleSave, handleOpen, handleImportFolder, handleImportUvtt,
     handleExportFolder, setExportImageState, map, handleImportBackground, handleFloorFromBackground, handleDetailsFromBackground, handleMinimapFromBackground,
     handleGoHome, setShortcutsOpen, shortcutsOpen, procurarNoMapa, gridControls, setMapScale, setMeasurementMode, gridShape, setMovementRules, arrivalTextSettings,
     setSceneFloor, setFaceRangeCells, backgroundImageSize, setGridOffset, setGridCellSize, setGridAlignPreview, setScenarioLink, setMapSize, entradasDosPinos, irAoPino,

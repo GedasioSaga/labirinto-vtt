@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react'
 import type { PropertiesPanel } from '../components/PropertiesPanel'
 import type { MapStoreState } from '../stores/mapa/estado'
+import { lerFormaDaLuz } from '../lib/luzViva'
 import { lerRitmoDaLuz } from '../lib/ritmoDaLuz'
 import { useMapStore } from '../stores/mapStore'
 import { mudarVistaDeLonge } from '../stores/visaoDeLonge'
@@ -44,6 +45,14 @@ export function propsDaLuzNoPainel(ctx: ContextoDaLuzNoPainel): PropsDaLuzNoPain
         const ritmo = lerRitmoDaLuz(escolhido)
         if (arrastando) liveSliderChange(`light-ritmo-${selectedLight.id}`, () => useMapStore.getState().updateLightRitmoLive(selectedLight.id, ritmo))
         else useMapStore.getState().updateLight(selectedLight.id, { ritmo })
+      },
+      // FORMA (22/12/2026, item 11): raio claro, cone e giro, no mesmo molde do ritmo.
+      forma: selectedLight?.forma,
+      onFormaChange: (escolhida, arrastando) => {
+        if (selectedLight === null) return
+        const forma = lerFormaDaLuz(escolhida)
+        if (arrastando) liveSliderChange(`light-forma-${selectedLight.id}`, () => useMapStore.getState().updateLightFormaLive(selectedLight.id, forma))
+        else useMapStore.getState().updateLight(selectedLight.id, { forma })
       },
     },
     luzSolta: activeTool === 'light',

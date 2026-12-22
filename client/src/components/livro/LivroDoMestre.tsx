@@ -11,6 +11,8 @@ import { BordaDaPagina } from './BordaDaPagina'
 import { IconeDoLivro, type NomeDoIcone } from './icones'
 import { PAGINA_DOS_DOCUMENTOS, PaginaDocumentos } from './PaginaDocumentos'
 import { PAGINA_DA_POPULACAO, PaginaPopulacao } from '../populacao/PaginaPopulacao'
+import { UVTT_PRONTO } from '../../lib/importarMapa/pronto'
+import { ItensDoMenuDaCampanha } from '../campanhaNumArquivo/ItensDoMenuDaCampanha'
 import '../grimorio/grimorio.css'
 import './livro.css'
 
@@ -18,6 +20,8 @@ import './livro.css'
 export interface AcoesDoArquivo {
   onAbrir: () => void
   onImportarPasta: () => void
+  /** Mapa pronto de outro programa (`.dd2vtt`, `.uvtt`). */
+  onImportarUvtt: () => void
   onExportarPasta: () => void
   onExportarImagem: () => void
   /** Sem imagem de fundo, o menu só oferece importar uma: as conversões precisam dela. */
@@ -318,9 +322,15 @@ export function LivroDoMestre(props: LivroDoMestreProps) {
         <MenuItem icone={<IconeDoLivro nome="importar" />} onClick={arquivo.onImportarPasta}>
           Importar mapa (pasta)…
         </MenuItem>
+        {UVTT_PRONTO && (
+          <MenuItem icone={<IconeDoLivro nome="importar" />} onClick={arquivo.onImportarUvtt}>
+            Importar mapa pronto (.dd2vtt, .uvtt)…
+          </MenuItem>
+        )}
         <MenuItem icone={<IconeDoLivro nome="exportar" />} onClick={arquivo.onExportarPasta}>
           Exportar mapa (pasta)…
         </MenuItem>
+        <ItensDoMenuDaCampanha aoEscolher={() => setArquivoAberto(false)} />
         <MenuItem icone={<IconeDoLivro nome="imagem" />} onClick={arquivo.onExportarImagem}>
           Exportar imagem (PNG)…
         </MenuItem>

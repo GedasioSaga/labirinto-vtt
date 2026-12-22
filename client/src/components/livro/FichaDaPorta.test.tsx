@@ -22,7 +22,7 @@ afterEach(() => {
 
 function renderDoor(door: DoorState | null) {
   const handlers = { onToggleDoor: vi.fn(), onToggleOpen: vi.fn(), onToggleLocked: vi.fn(), onToggleSemEspiar: vi.fn(), onToggleSecret: vi.fn(), onRevealPassage: vi.fn(), onOpensFromChange: vi.fn() }
-  act(() => root.render(door === null ? <FichaDaParede estilo={{ wallKind: undefined, onWallKindChange: vi.fn() }} /> : <FichaDaPorta door={door} {...handlers} onKindChange={vi.fn()} />))
+  act(() => root.render(door === null ? <FichaDaParede parede={{ id: 'w1' }} estilo={{ wallKind: undefined, onWallKindChange: vi.fn() }} /> : <FichaDaPorta door={door} {...handlers} onKindChange={vi.fn()} />))
   return handlers
 }
 

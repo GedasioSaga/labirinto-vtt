@@ -158,6 +158,13 @@ export function propsDaParedeNoPainel(ctx: ContextoDaParedeNoPainel): PropsDaPar
       // Janela só na parede selecionada e sem porta (`setWallJanela`).
       janela: selectedWall?.janela === true,
       onJanelaChange: selectedWall && selectedWall.door === null ? (on: boolean) => acoes.setWallJanela(selectedWall.id, on) : undefined,
+      perto:
+        selectedWall && selectedWall.door === null
+          ? {
+              casas: selectedWall.janelaDePerto,
+              onChange: (casas, arrastando) => acoes.setJanelaDePerto(selectedWall.id, casas, arrastando ? `janela-de-perto-${selectedWall.id}` : undefined),
+            }
+          : undefined,
       // Passagem e cor só na parede selecionada e sem porta: a porta tem as regras dela.
       passagem:
         selectedWall && selectedWall.door === null
