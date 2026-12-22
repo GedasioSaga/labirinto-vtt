@@ -2,7 +2,7 @@ import type { TokenJeitoMessage } from '../protocoloDoJeito'
 import { type TokenPisoMessage, type VehicleRejection, type VehicleBoardMessage, type VehicleLeaveMessage, type TokenEditMessage, type TokenAuraMessage, type ItemAcenderMessage, type ItemUsarMessage, ITEM_USAR_MOTIVO_MAX, type HostMessage } from '../protocol'
 import { type HostWorld, type HostScene, allScenes, tableSceneKey, type RpgDoMundo } from './mundoDaSessao'
 import { type HostResult } from './resultadoDaSessao'
-import { PISO_CHANGE_MIN_INTERVAL_MS, VEHICLE_ACTION_MIN_INTERVAL_MS, TOKEN_PHOTO_MIN_INTERVAL_MS } from './limitesDaSessao'
+import { PISO_CHANGE_MIN_INTERVAL_MS, VEHICLE_ACTION_MIN_INTERVAL_MS, TOKEN_JEITO_MIN_INTERVAL_MS, TOKEN_PHOTO_MIN_INTERVAL_MS } from './limitesDaSessao'
 import { filterMapForPlayer } from '../../lib/fogFilter'
 import { travaDaFichaDoJogador } from '../../lib/moveValidation'
 import { congeladaPresaA } from '../../lib/congelar'
@@ -40,6 +40,7 @@ export interface ContextoDaFicha {
   lastPisoChangeAt: Map<string, number>
   lastVehicleActionAt: Map<string, number>
   lastTokenPhotoAt: Map<string, number>
+  lastTokenJeitoAt: Map<string, number>
   pinAudiences: Map<string, Set<string>>
   loans: Map<string, { ownerId: string; borrowerId: string }>
   helperLoans: Map<string, { playerId: string; contrato: TokenContract }>
@@ -62,7 +63,7 @@ export interface ContextoDaFicha {
 
 export function criarFichaNaSessao(ctx: ContextoDaFicha) {
   const {
-    options, now, players, byClient, ownership, awayPlayers, lastPisoChangeAt, lastVehicleActionAt, lastTokenPhotoAt,
+    options, now, players, byClient, ownership, awayPlayers, lastPisoChangeAt, lastVehicleActionAt, lastTokenPhotoAt, lastTokenJeitoAt,
     pinAudiences, loans, helperLoans, lastViews, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor,
     inPausedScene, backgroundSceneId, resendView, reply, fichasDoPersonagem, personagensDeJogador, npcDoMestre,
     autoriaDosItens, masterChatSend,
@@ -310,6 +311,11 @@ export function criarFichaNaSessao(ctx: ContextoDaFicha) {
     const movimento = { jeito: msg.jeito, ...(msg.altura === undefined ? {} : { altura: msg.altura }) }
     // Já está como ela pediu: nada a gravar, nada a mandar.
     if (mapaComJeito(scene.map, msg.tokenId, movimento) === scene.map) return { outbound: [] }
+    const at = now()
+    const last = lastTokenJeitoAt.get(playerId)
+    // Cedo demais: a tela dela já mostra o jeito novo (otimista) e nenhum broadcast o desfaria, como na foto.
+    if (last !== undefined && at - last < TOKEN_JEITO_MIN_INTERVAL_MS) return refuse()
+    lastTokenJeitoAt.set(playerId, at)
     return { outbound: [], applyTokenEdit: { tokenId: msg.tokenId, movimento, ...backgroundSceneId(scene, world) } }
   }
 

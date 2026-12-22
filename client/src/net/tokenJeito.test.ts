@@ -36,3 +36,27 @@ it('a dona troca só para o jeito que o mestre deixou, e só na ficha dela', () 
   hostPlayerChanges.applyTokenEdit(ordem)
   expect(useMapStore.getState().map.tokens.map((t) => t.movimento), 'o que o mestre deixou continua gravado').toEqual([{ jeito: 'voar', altura: 2.5, doDono: ['nadar', 'voar'] }, undefined])
 })
+
+it('a altura só vale voando, e uma enxurrada de pedidos vira uma ordem por vez', () => {
+  let agora = 0
+  const session = createHostSession({ code: CODIGO, visionRadius: 2000, now: () => agora, randomId: () => 'id-1' })
+  const welcome = session.handleMessage('c1', JSON.stringify({ type: 'join', code: CODIGO, name: 'Ana' }), mapa()).outbound.find((o) => o.msg.type === 'welcome')
+  if (welcome?.msg.type !== 'welcome') throw new Error('join não devolveu welcome')
+  session.assignToken(welcome.msg.playerId, 'da-ana')
+  useMapStore.getState().loadMap(mapa())
+  const pedir = (jeito: string, altura?: number): boolean => {
+    const ordem = session.handleMessage('c1', JSON.stringify({ type: 'token.jeito', tokenId: 'da-ana', jeito, altura }), useMapStore.getState().map).applyTokenEdit
+    if (ordem !== undefined) hostPlayerChanges.applyTokenEdit(ordem)
+    return ordem !== undefined
+  }
+  const movimento = () => useMapStore.getState().map.tokens[0]?.movimento
+
+  expect(pedir('nadar', 20)).toBe(true)
+  expect(movimento(), 'nadar a 20 casas do chão passaria por cima do que é alto').toEqual({ jeito: 'nadar', doDono: ['nadar', 'voar'] })
+  agora = 1000
+  const ordens = Array.from({ length: 30 }, (_, i) => pedir(i % 2 === 0 ? 'voar' : 'nadar')).filter(Boolean)
+  expect(ordens, 'trinta no mesmo instante: vale a primeira').toHaveLength(1)
+  expect(movimento()?.jeito).toBe('voar')
+  agora = 2000
+  expect(pedir('andar')).toBe(true)
+})

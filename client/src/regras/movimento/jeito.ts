@@ -49,11 +49,14 @@ export function jeitoQueAJogadoraTroca(ficha: Pick<Token, 'movimento' | 'emprest
   return ficha === undefined || ficha.emprestada === true || opcoes.length === 0 ? null : { atual: jeitoDe(ficha), opcoes }
 }
 
-/** A ficha no jeito que a dona pediu. O que ela pode ligar (`doDono`) é do mestre e fica; nada mudou = o MESMO mapa. */
+/**
+ * A ficha no jeito que a dona pediu. A altura só vale voando: nos outros jeitos ela passaria por cima do que é alto sem o
+ * mestre ter deixado voar. O que ela pode ligar (`doDono`) é do mestre e fica; nada mudou = o MESMO mapa.
+ */
 export function mapaComJeito(map: MapData, tokenId: string, pedido: { jeito: JeitoDeAndar; altura?: number }): MapData {
   const ficha = map.tokens.find((t) => t.id === tokenId)
   if (ficha === undefined) return map
-  const novo = lerMovimentoDaFicha({ jeito: pedido.jeito, altura: pedido.altura, doDono: ficha.movimento?.doDono })
+  const novo = lerMovimentoDaFicha({ jeito: pedido.jeito, altura: pedido.jeito === 'voar' ? pedido.altura : undefined, doDono: ficha.movimento?.doDono })
   if (novo?.jeito === ficha.movimento?.jeito && novo?.altura === ficha.movimento?.altura) return map
   return comMovimento(map, ficha, novo)
 }

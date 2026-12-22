@@ -43,6 +43,9 @@ export const PISO_CHANGE_MIN_INTERVAL_MS = 500
 /** VEÍCULO: intervalo mínimo entre dois "Subir"/"Descer" do mesmo jogador — o pedido monta o recorte dele, que é a parte cara. */
 export const VEHICLE_ACTION_MIN_INTERVAL_MS = 300
 
+/** JEITO DE ANDAR (22/12/2026, item 22): uma troca por jogador nesta janela; cada uma grava no mapa e sai para a mesa inteira. */
+export const TOKEN_JEITO_MIN_INTERVAL_MS = 300
+
 /** Um pedido de porta por jogador nesta janela; o excesso morre em silêncio (igual ao sinal). */
 export const DOOR_TOGGLE_MIN_INTERVAL_MS = 250
 

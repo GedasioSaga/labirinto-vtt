@@ -29,9 +29,12 @@ const mapaDaMesa = (): MapData => ({
 
 describe('token.jeito na mesa', () => {
   let s: HostSession
+  // O relógio anda 1 s por mensagem: a troca do jeito tem intervalo mínimo (`TOKEN_JEITO_MIN_INTERVAL_MS`).
+  let agora = 0
   const mapa = (): MapData => useMapStore.getState().map
   const daAna = (): Token | undefined => mapa().tokens.find((t) => t.id === 'ana')
   const manda = (clientId: string, msg: Record<string, unknown>) => {
+    agora += 1000
     const r = s.handleMessage(clientId, JSON.stringify(msg), mapa())
     if (r.applyTokenEdit !== undefined) hostPlayerChanges.applyTokenEdit(r.applyTokenEdit)
     if (r.applyMove !== undefined) hostPlayerChanges.applyMove(r.applyMove.tokenId, r.applyMove.x, r.applyMove.y)
@@ -42,7 +45,7 @@ describe('token.jeito na mesa', () => {
   function abrir(visao: number): void {
     let n = 0
     useMapStore.getState().loadMap(mapaDaMesa())
-    s = createHostSession({ code: CODIGO, visionRadius: visao, now: () => 0, randomId: () => `id-${(n += 1)}` })
+    s = createHostSession({ code: CODIGO, visionRadius: visao, now: () => agora, randomId: () => `id-${(n += 1)}` })
     for (const [clientId, tokens] of [['c1', ['ana', 'corvo']], ['c2', ['beto']]] as const) {
       const welcome = s.handleMessage(clientId, { type: 'join', code: CODIGO, name: clientId }, mapa()).outbound.find((o) => o.msg.type === 'welcome')?.msg
       if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
