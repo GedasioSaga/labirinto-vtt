@@ -134,6 +134,11 @@ export async function importBackgroundImage(sourcePath: string, mapDir: string):
   return result.destPath
 }
 
+/** O fundo que veio dentro de um mapa pronto (`lib/importarMapa/`), sem arquivo de origem. `maxSide` nunca passa do teto do fundo. */
+export async function importBackgroundBytes(bytes: Uint8Array, ext: string, mapDir: string, maxSide: number): Promise<ImportedImage> {
+  return importImageBytes(bytes, ext, mapDir, 'background', Math.min(maxSide, MAX_BACKGROUND_SIDE))
+}
+
 export async function importPropImage(sourcePath: string, mapDir: string, propId: string): Promise<ImportedImage> {
   return importImageAsset(sourcePath, mapDir, `prop_${propId}`, MAX_PROP_SIDE)
 }

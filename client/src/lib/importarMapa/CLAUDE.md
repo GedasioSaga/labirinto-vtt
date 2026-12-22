@@ -1,0 +1,22 @@
+# client/src/lib/importarMapa: o mapa pronto (.dd2vtt, .uvtt, .df2vtt)
+
+Item 27 do goal de 22/12/2026. Livro › Arquivo › "Importar mapa pronto". O formato é o Universal VTT: um JSON com a imagem
+em base64 e as paredes, as portas e as luzes medidas em casas.
+
+## O que mora aqui
+- `lerUvtt.ts` (`lerUvtt`): o texto do arquivo vira `MapaUvtt`, em casas e já com a origem tirada. Arquivo quebrado volta com a frase para o mestre; peça torta sai sozinha e é contada em `ignorados`.
+- `linhasDoUvtt.ts` (`segmentosDasLinhas`): as linhas de parede viram segmentos. Enxuga a curva cheia de pontinhos, abre o vão onde há porta e corta na beira do mapa.
+- `mapaDoUvtt.ts` (`mapaDoUvtt`, `resumoDoImportado`): o `MapData` e a frase do aviso. Puro.
+- `paredesDaImagem.ts` (`comParedesDaImagem`, `soNaImagem`): a marca `naImagem` da parede que a arte já desenha.
+- `importarUvtt.ts` (`importarUvtt`): o único com disco. Escolhe o arquivo, lê, reduz a imagem e grava a pasta do mapa. A pasta só nasce depois de o arquivo ser aceito.
+
+## Regras
+- A grade sai da largura da imagem gravada, não do `pixels_per_grid`: o fundo é pintado em tamanho natural.
+- Parede e janela nascem `hidden` e `naImagem`; a porta nasce à vista, para abrir e fechar no desenho.
+- Passagem com `closed: false` é janela no `.dd2vtt` e porta aberta nos outros dois.
+- A imagem vai aos jogadores em pedaços, só do que cada um conhece: `lib/fundo/`, `net/sessao/fundoNaSessao.ts`, `net/ponte/fundoNaPonte.ts`, `player/vista/fundoNaCena.ts`. O arquivo e o caminho dele nunca vão.
+
+## Como testar
+- `npx vitest run src/lib/importarMapa/importarUvtt.test.ts` (o arquivo inteiro e os quebrados).
+- `npx vitest run src/net/hostSession.fundoSecreto.test.ts` (a sala secreta não sai no recorte da imagem).
+- `e2e/task-jornada-importar-mapa.spec.ts` (mestre e jogadora, só por cliques).
