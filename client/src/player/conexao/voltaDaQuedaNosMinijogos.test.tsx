@@ -6,6 +6,7 @@
 import { act, type ReactElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { conteudoVazio } from '../../lib/conteudoDoObjeto'
 import { buildPin, createEmptyMap } from '../../lib/mapFactory'
 import { minigamePadrao } from '../../lib/pins'
 import { MINIGAME_BOLHA_PADRAO } from '../../minigames/bolha/tipos'
@@ -179,6 +180,25 @@ describe('a volta da queda: jogo de mesa', () => {
     m.escoa()
     ana.volta()
     expect(ana.estado().jogoDeMesa?.partida).toMatchObject({ vez: null, resultado: { vencedores: [0], motivo: 'desistência' } })
+  })
+})
+
+describe('a volta da queda: baú', () => {
+  it('a fechadura aberta com a rede caída chega ao mestre na volta, uma vez só, e ela vê o que havia dentro', () => {
+    const m = mesaComQueda(salao({ props: [objeto('bau-1', 'bau', { conteudo: { ...conteudoVazio(), moedas: 5 } })] }), AS_DUAS)
+    const ana = m.pagina('Ana')
+    expect(ana.conexao.abrirObjeto('bau-1')).toBe(true)
+    m.escoa()
+    ana.cai()
+    // A tela do jogo chama isto uma vez só, no instante em que a fechadura abre.
+    ana.conexao.venceuObjeto()
+    ana.volta()
+    expect(m.resultados.flatMap((r) => r.applyObjetoAberto?.propId ?? [])).toEqual(['bau-1'])
+    expect(ana.estado().objeto?.desfecho?.moedas).toBe(5)
+    // Com o desfecho na tela, outra queda não manda a vitória de novo.
+    ana.cai()
+    ana.volta()
+    expect(ana.estado().objeto?.recusa).toBeNull()
   })
 })
 

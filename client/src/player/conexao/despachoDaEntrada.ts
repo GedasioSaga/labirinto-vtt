@@ -1,6 +1,7 @@
 /** O leitor das mensagens do mestre sobre a entrada na sala (boas-vindas, espera) e a troca de cena. Saiu do switch de `despacharMensagem` em `createPlayerConnection`. */
 import type { TransicaoEscolhida } from '../../transicoes/catalogo'
 import { isRoomName } from '../../net/protocol'
+import type { ObjetoPlayerMessage } from '../../net/protocoloDoObjeto'
 import { parseArrivalText } from '../../lib/arrivalText'
 import { receberCriadasDasFichas } from '../../lib/condicoes/recebidasDoMestre'
 import type { TravelNotice } from './avisos'
@@ -63,6 +64,7 @@ export interface ContextoDoDespachoDaEntrada {
   readonly clearPlayerLasers: () => void
   readonly resetOwnLaser: () => void
   readonly setState: (patch: Partial<PlayerState>) => void
+  readonly enviarObjeto: (message: ObjetoPlayerMessage) => boolean
   readonly clearReconnectTimers: () => void
   readonly stopWalk: () => void
   readonly forgetSceneLocals: () => void
@@ -127,6 +129,11 @@ export function criarDespachoDaEntrada(ctx: ContextoDoDespachoDaEntrada) {
         ctx.perderAjustes()
         // LIVRO DE REGRAS: idem — as partes que faltavam morreram com a conexão.
         ctx.falharLivro()
+        // BAÚ, CAIXA E BARRIL: o host guarda o objeto em jogo na queda; a vitória sem resposta sai de novo.
+        {
+          const objeto = ctx.state.objeto
+          if (objeto?.venceuEnviado && objeto.desfecho === null && objeto.recusa === null) ctx.enviarObjeto({ type: 'objeto.venceu', sessao: objeto.sessao, propId: objeto.propId })
+        }
         return
       case 'lobby.waiting':
         ctx.arrivalFromMapId = null

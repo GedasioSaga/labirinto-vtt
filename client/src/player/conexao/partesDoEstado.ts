@@ -173,7 +173,7 @@ export interface ObjetoDoJogador {
   nome: string
   semente: number
   dificuldade: DificuldadeDoObjeto
-  /** O `objeto.venceu` já saiu: a tela espera o desfecho. */
+  /** Ela abriu a fechadura: a tela espera o desfecho. O `objeto.venceu` já saiu ou, com a rede caída, sai no `welcome` da volta. */
   venceuEnviado: boolean
   /** O que havia dentro e a armadilha; `null` até o host mandar. */
   desfecho: DesfechoDoObjetoNoFio | null

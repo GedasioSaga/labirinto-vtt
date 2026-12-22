@@ -417,9 +417,10 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
     venceuObjeto() {
       const objeto = ctx.state.objeto
       if (objeto === undefined || objeto.venceuEnviado) return false
-      if (!ctx.enviarObjeto({ type: 'objeto.venceu', sessao: objeto.sessao, propId: objeto.propId })) return false
+      const enviado = ctx.enviarObjeto({ type: 'objeto.venceu', sessao: objeto.sessao, propId: objeto.propId })
+      // Sem rede a vitória fica guardada: a tela chama isto uma vez só, e o `welcome` da volta a manda de novo.
       ctx.setState({ objeto: { ...objeto, venceuEnviado: true } })
-      return true
+      return enviado
     },
 
     fecharObjeto() {
