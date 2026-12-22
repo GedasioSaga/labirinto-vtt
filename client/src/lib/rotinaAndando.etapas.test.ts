@@ -129,6 +129,38 @@ describe('etapas do posto na rotina andando', () => {
     expect(noPonto(fotos[a + 10], MEIO)).toBe(false)
   })
 
+  // Como o painel grava num posto sem etapas: o passo novo entra depois do "Esperar 2 s".
+  it('[Esperar 2 s, Falar]: a fala fica o tempo de ler com ela já andando, e acaba mesmo parada no posto seguinte', () => {
+    const PERTO = { x: MEIO.x - G, y: MEIO.y }
+    const etapas: PassoDaPatrulha[] = [{ tipo: 'esperar', segundos: 2 }, { tipo: 'falar', texto: 'Bom dia' }]
+    const longa: PassoDaPatrulha[] = [{ tipo: 'esperar', segundos: 60 }]
+    const m = ligado(praca([tobias(AURORA, [posto('Aurora', AURORA), posto('Meio', MEIO, etapas), posto('Brasa', PERTO, longa)])]))
+    const fotos = filmar(m, 80)
+    const falou = fotos.findIndex((f) => f.fala === 'Bom dia')
+    expect(falou).toBeGreaterThan(0)
+    expect(noPonto(fotos[falou], MEIO)).toBe(false)
+    // 2 s = 10 tiques: 1 casa até a Brasa (3 tiques) e o resto parada nela, com a frase ainda no balão.
+    expect(fotos.filter((f) => f.fala === 'Bom dia')).toHaveLength(10)
+    expect(noPonto(fotos[falou + 9], PERTO)).toBe(true)
+    expect(fotos[falou + 10]).toEqual(expect.objectContaining({ ...PERTO, fala: undefined }))
+  })
+
+  it('posto seguinte noutra cena: ela acaba de falar antes de atravessar', () => {
+    const cais: CenaDaRotina = { sceneId: 'cais', map: createEmptyMap('cais', 'cais', 15, 10, G) }
+    const etapas: PassoDaPatrulha[] = [{ tipo: 'esperar', segundos: 2 }, { tipo: 'falar', texto: 'Até logo' }]
+    const m = ligado([...praca([tobias(AURORA, [posto('Aurora', AURORA), posto('Meio', MEIO, etapas), { valor: 'Brasa', sceneId: 'cais', x: 96, y: 96 }])]), cais])
+    let falando = 0
+    for (let k = 0; k < 80 && m.cenas[0].map.tokens.length > 0; k += 1) {
+      const r = darPassoDaRotina(m.cenas, m.andando, ESTADOS, m.t * PASSO_DA_ROTINA_MS, new Set(), m.motor, 'dia')
+      if (r.movimentos.some((mov) => mov.para === 'cais')) break
+      m.cenas = m.cenas.map((c) => ({ ...c, map: moverNaCena(c.map, r.movimentos) }))
+      m.andando = r.andando
+      m.t += 1
+      if (ficha(m).fala === 'Até logo') falando += 1
+    }
+    expect(falando).toBe(10)
+  })
+
   it('etapa Velocidade 4: o trecho seguinte anda 4 casas/s; no posto depois, volta a 2', () => {
     const m = ligado(praca([tobias(AURORA, [posto('Aurora', AURORA), posto('Meio', MEIO, [{ tipo: 'velocidade', casas: 4 }])])]))
     const fotos = filmar(m, 80)

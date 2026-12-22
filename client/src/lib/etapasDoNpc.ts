@@ -29,12 +29,24 @@ export interface Execucao {
   esperandoMestre: boolean
   /** Passo "Velocidade" feito neste tique. */
   velocidade?: number
+  /** "Falar" sem nada depois que segure a ficha: até quando a fala fica, mesmo com ela já andando. */
+  falaAte?: number
+}
+
+/** O menos que uma fala fica no balão, e quanto cada letra pede (umas 15 por segundo, o ritmo de uma legenda). */
+const LEITURA_MINIMA_MS = 2000
+const LEITURA_POR_LETRA_MS = 65
+
+function tempoDeLeitura(texto: string): number {
+  return Math.max(LEITURA_MINIMA_MS, texto.length * LEITURA_POR_LETRA_MS)
 }
 
 /**
  * O EXECUTOR DAS ETAPAS: faz os passos a partir de `desde`, de uma vez, até um
  * que segura a ficha (esperar, esperar o mestre) ou até o fim. Olhar, falar,
- * sumir, aparecer e velocidade não levam tempo: valem no mesmo tique.
+ * sumir, aparecer e velocidade não levam tempo: valem no mesmo tique. A fala
+ * dura a espera que vem depois dela; sem nenhuma (o painel põe o "Falar" novo
+ * no fim da lista), fica o tempo de ler (`falaAte`) enquanto a ficha anda.
  */
 export function executarPassos(passos: readonly PassoDaPatrulha[], desde: number, now: number): Execucao {
   const efeitos: EfeitosDosPassos = {}
@@ -66,7 +78,22 @@ export function executarPassos(passos: readonly PassoDaPatrulha[], desde: number
         break
     }
   }
-  return { efeitos, velocidade, proximo: null, esperaAte: now, esperandoMestre: false }
+  const { fala } = efeitos
+  return { efeitos, velocidade, proximo: null, esperaAte: now, esperandoMestre: false, ...(typeof fala === 'string' ? { falaAte: now + tempoDeLeitura(fala) } : {}) }
+}
+
+/** O `falaAte` da ficha depois de um pedaço das etapas: o da fala nova, ou o de antes se nenhuma etapa mexeu na fala. */
+export function falaAteDepois(antes: number | undefined, ex: Execucao): { falaAte?: number } {
+  const falaAte = ex.efeitos.fala === undefined ? antes : ex.falaAte
+  return falaAte === undefined ? {} : { falaAte }
+}
+
+/** A ficha com o tempo da fala vencido, sem ele (quem chama a cala); `null` = a fala ainda vale, ou não tem tempo marcado. */
+export function falaVencida<T extends { falaAte?: number }>(ficha: T, now: number): T | null {
+  if (ficha.falaAte === undefined || ficha.falaAte > now) return null
+  const calada: T = { ...ficha }
+  delete calada.falaAte
+  return calada
 }
 
 /** As etapas seguram a ficha agora (espera ainda correndo, ou o mestre)? */

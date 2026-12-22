@@ -116,6 +116,26 @@ describe('macro do ponto', () => {
     const t2 = darPassoDaPatrulha(r.map, t1.andando, r.chegouEm + 2000)
     expect(t2.movimentos[0]).toMatchObject({ olhar: 270 })
   })
+
+  // O painel põe o passo novo no FIM: "+ Adicionar passo > Falar" num ponto novo grava [Esperar 2 s, Falar].
+  it('[Esperar 2 s, Falar], como o painel grava: a fala fica o tempo de ler enquanto ela já anda, e some no ponto seguinte', () => {
+    const r = ateChegar(mesa([{ tipo: 'esperar', segundos: 2 }, { tipo: 'falar', texto: 'Alto!' }]))
+    let estado = { map: r.map, andando: r.andando, now: r.chegouEm + 2000 }
+    const falando: Array<{ em: number; andou: boolean }> = []
+    let caladaEm: number | null = null
+    for (let i = 0; i < 40; i += 1) {
+      const antes = ficha(estado.map)
+      const t = darPassoDaPatrulha(estado.map, estado.andando, estado.now)
+      const map = moverPatrulhas(estado.map, t.movimentos)
+      const depois = ficha(map)
+      if (depois.fala === 'Alto!') falando.push({ em: estado.now, andou: depois.x !== antes.x || depois.y !== antes.y })
+      else if (falando.length > 0) caladaEm ??= estado.now
+      estado = { map, andando: t.andando, now: estado.now + PASSO_DA_PATRULHA_MS }
+    }
+    expect(falando[0]).toEqual({ em: r.chegouEm + 2000, andou: true })
+    expect((caladaEm ?? Infinity) - r.chegouEm - 2000).toBe(2000)
+    expect(falando.every((f) => f.andou)).toBe(true)
+  })
 })
 
 describe('moverPatrulhas — o que os passos mudam na ficha', () => {

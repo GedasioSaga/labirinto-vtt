@@ -4,7 +4,7 @@ import type { Andarilho } from './caminhamento/andarilho'
 import { type AvisoDoNpc, avisoDepoisDeChegar, avisoDoFim, type MotorDosNpcs, motorImediato, type PortaDoNpc, TiqueDosNpcs } from './caminhamento/tiqueDosNpcs'
 import { estaCongelada } from './congelar'
 import type { EstadoDoMundo } from './estadoDoMundo'
-import { type EfeitosDosPassos, type Execucao, executarPassos, segurada, soltarDoMestre, temEfeito } from './etapasDoNpc'
+import { type EfeitosDosPassos, type Execucao, executarPassos, falaAteDepois, falaVencida, segurada, soltarDoMestre, temEfeito } from './etapasDoNpc'
 import { periodoDaCena } from './periodo'
 import type { CenaDaRotina, MovimentoDaRotina } from './rotinaDoNpc'
 
@@ -74,6 +74,8 @@ export interface FichaAndando {
   velocidadeDoTrecho?: number
   /** Ligada pelo apito: o posto de `valor` manda no destino até ela chegar. */
   apito?: CaminhadaDoApito
+  /** Falou e já saiu andando: a fala fica no balão até este instante (`Execucao.falaAte`). */
+  falaAte?: number
 }
 
 /** Fichas com a rotina ligada, por id. */
@@ -96,16 +98,17 @@ const MOTOR_IMEDIATO = motorImediato()
  * Retomar depois da PAUSA GERAL dos NPCs: cada espera anda para a frente o
  * tempo que ficou pausado — quem estava parado no posto termina a parada, em
  * vez de sair correndo porque o relógio de parede seguiu; a espera do trecho
- * (porta trancada, ficha no caminho) também. Mesmo mapa quando não há o que
- * adiar. Serve à rotina e à patrulha.
+ * (porta trancada, ficha no caminho) e o tempo de ler a fala também. Mesmo mapa
+ * quando não há o que adiar. Serve à rotina e à patrulha.
  */
-export function adiarEsperas<T extends { esperaAte: number; andarilho?: Andarilho }>(andando: ReadonlyMap<string, T>, ms: number): ReadonlyMap<string, T> {
+export function adiarEsperas<T extends { esperaAte: number; andarilho?: Andarilho; falaAte?: number }>(andando: ReadonlyMap<string, T>, ms: number): ReadonlyMap<string, T> {
   if (ms <= 0 || andando.size === 0) return andando
   return new Map(
     [...andando].map(([id, ficha]): [string, T] => {
-      const { andarilho } = ficha
+      const { andarilho, falaAte } = ficha
       const trecho = andarilho === undefined ? {} : { andarilho: { ...andarilho, esperaAte: andarilho.esperaAte + ms } }
-      return [id, { ...ficha, esperaAte: ficha.esperaAte + ms, ...trecho }]
+      const fala = falaAte === undefined ? {} : { falaAte: falaAte + ms }
+      return [id, { ...ficha, esperaAte: ficha.esperaAte + ms, ...trecho, ...fala }]
     }),
   )
 }
@@ -226,8 +229,14 @@ export interface TiqueDaRotina {
 }
 
 /** A ficha mirando o posto seguinte, depois de chegar a este ou de desistir dele. */
-function rumoAoSeguinte(destino: number, total: number, esperaAte: number, andarilho: Andarilho | undefined, aviso: AvisoDoNpc | undefined): FichaAndando {
-  return { destino: (destino + 1) % total, esperaAte, ...(andarilho === undefined ? {} : { andarilho }), ...(aviso === undefined ? {} : { aviso }) }
+function rumoAoSeguinte(destino: number, total: number, esperaAte: number, andarilho: Andarilho | undefined, aviso: AvisoDoNpc | undefined, falaAte: number | undefined): FichaAndando {
+  return {
+    destino: (destino + 1) % total,
+    esperaAte,
+    ...(andarilho === undefined ? {} : { andarilho }),
+    ...(aviso === undefined ? {} : { aviso }),
+    ...(falaAte === undefined ? {} : { falaAte }),
+  }
 }
 
 /** O apito que só leva a ficha até o posto e para (ela não andava sozinha antes dele). */
@@ -248,7 +257,7 @@ function semApito(ficha: FichaAndando): FichaAndando {
 function depoisDasEtapas(ficha: FichaAndando, posto: number, total: number, ex: Execucao): FichaAndando | null {
   const parar = apitoQuePara(ficha)
   if (parar && ex.proximo === null && !ex.esperandoMestre) return null
-  const { noPosto: _antes, esperandoMestre: _parou, velocidadeDoTrecho: _velocidade, ...resto } = ficha
+  const { noPosto: _antes, esperandoMestre: _parou, velocidadeDoTrecho: _velocidade, falaAte, ...resto } = ficha
   const velocidadeDoTrecho = ex.velocidade ?? ficha.velocidadeDoTrecho
   // A do apito guarda o posto até a última etapa: solta pelo "Seguir" no fim da lista, sai em vez de andar até ele de novo.
   const proximo = ex.proximo ?? (parar ? total : null)
@@ -258,6 +267,7 @@ function depoisDasEtapas(ficha: FichaAndando, posto: number, total: number, ex: 
     ...(proximo === null ? {} : { noPosto: { posto, passo: proximo } }),
     ...(ex.esperandoMestre ? { esperandoMestre: true as const } : {}),
     ...(velocidadeDoTrecho === undefined ? {} : { velocidadeDoTrecho }),
+    ...falaAteDepois(falaAte, ex),
   }
 }
 
@@ -277,11 +287,11 @@ function chegouAoPosto(
   etapas: number,
   now: number,
 ): FichaAndando | null {
-  const { apito } = ficha
+  const { apito, falaAte } = ficha
   const base: FichaAndando =
     apito !== undefined && !apito.seguir
-      ? { destino: passo, esperaAte: now, ...(andarilho === undefined ? {} : { andarilho }), ...(aviso === undefined ? {} : { aviso }), apito }
-      : rumoAoSeguinte(passo, total, now, andarilho, aviso)
+      ? { destino: passo, esperaAte: now, ...(andarilho === undefined ? {} : { andarilho }), ...(aviso === undefined ? {} : { aviso }), apito, ...(falaAte === undefined ? {} : { falaAte }) }
+      : rumoAoSeguinte(passo, total, now, andarilho, aviso, falaAte)
   return depoisDasEtapas(base, passo, etapas, ex)
 }
 
@@ -297,6 +307,7 @@ function chegouAoPosto(
  *   a caminhada do apito não desiste: espera e tenta o mesmo posto, com o aviso;
  * - posto noutra cena carregada: vai de uma vez para lá (`transferToken`),
  *   fechando antes a porta que deixou aberta nesta (com alguém no vão, fica);
+ *   quem acabou de falar espera o tempo de ler, senão ninguém leria a fala;
  * - posto em cena fora do ar: fica de fora do loop, a ficha não some;
  * - ficha em `fixas` (um jogador segura), congelada pelo mestre, esperando ou
  *   à espera do mestre: não anda;
@@ -304,7 +315,7 @@ function chegouAoPosto(
  * Ao chegar ao posto, faz as ETAPAS dele (`etapasDoPosto`: sem lista, espera
  * `ESPERA_NO_POSTO_MS`) e mira o próximo; o que as etapas mudam na ficha
  * (frente, fala, oculta) vai no movimento, e a fala acaba quando ela volta a
- * andar.
+ * andar; a que nenhuma etapa segurou no posto fica o tempo de ler (`falaAte`).
  * ROTINA POR PERÍODO: só contam os postos do período da cena onde a ficha está
  * (`periodoDaCena` com a sessão em `sessao`; posto sem período conta sempre).
  * Na troca, o posto que deixou de valer sai do loop e ela mira o seguinte que
@@ -332,15 +343,21 @@ export function darPassoDaRotina(
       motor.agenda.cancelar(chaveDaRotina(tokenId))
       continue
     }
-    if (fixas.has(tokenId) || estaCongelada(achada.token) || segurada(ficha, now)) {
+    if (fixas.has(tokenId) || estaCongelada(achada.token)) {
       next.set(tokenId, ficha)
       continue
     }
     const { cena, token } = achada
     const aqui = { tokenId, de: cena.sceneId, para: cena.sceneId, x: token.x, y: token.y }
+    const calada = falaVencida(ficha, now)
+    let estado = calada ?? ficha
+    let efeitos: EfeitosDosPassos = calada === null ? {} : { fala: null }
+    if (segurada(estado, now)) {
+      if (temEfeito(efeitos)) movimentos.push({ ...aqui, ...efeitos })
+      next.set(tokenId, estado)
+      continue
+    }
     const postos = postosEmOrdem(rotina, estados)
-    let estado = ficha
-    let efeitos: EfeitosDosPassos = {}
 
     // O resto das etapas do posto onde ela está.
     if (estado.noPosto !== undefined) {
@@ -348,7 +365,7 @@ export function darPassoDaRotina(
       const alvo = postos[i]
       const etapas = alvo === undefined ? [] : etapasDoPosto(alvo)
       const ex = executarPassos(etapas, desde, now)
-      efeitos = ex.efeitos
+      efeitos = { ...efeitos, ...ex.efeitos }
       const depois = depoisDasEtapas(estado, i, etapas.length, ex)
       if ((depois === null || segurada(depois, now)) && temEfeito(efeitos)) movimentos.push({ ...aqui, ...efeitos })
       if (depois === null) {
@@ -386,10 +403,15 @@ export function darPassoDaRotina(
     }
     const posto = postos[passo]
     const etapas = etapasDoPosto(posto)
-    // Voltou a andar: a fala acaba (a das etapas novas vem depois e fica).
-    const calar = token.fala !== undefined || efeitos.fala !== undefined
+    // Voltou a andar: a fala acaba (a das etapas novas vem depois e fica), menos a que ainda tem tempo de leitura.
+    const calar = estado.falaAte === undefined && (token.fala !== undefined || efeitos.fala !== undefined)
 
     if (posto.sceneId !== cena.sceneId) {
+      if (estado.falaAte !== undefined) {
+        if (temEfeito(efeitos)) movimentos.push({ ...aqui, ...efeitos })
+        next.set(tokenId, estado)
+        continue
+      }
       // O trecho fica nesta cena: o que ele deixou aberto aqui fecha antes de ela ir.
       mundo.sair(chaveDaRotina(tokenId), cena.sceneId, cena.map, tokenId, estado.andarilho)
       // As etapas começam na chegada; o que mudam na ficha vai com ela pela travessia (`moverNaCena`).
@@ -425,7 +447,7 @@ export function darPassoDaRotina(
       const aviso = avisoDoFim(andarilho.fim, posto, now) ?? estado.aviso
       // O apito insiste no posto dele (o mestre vê o aviso e destranca); o loop segue para o próximo.
       if (estado.apito !== undefined) next.set(tokenId, { ...estado, esperaAte: now + TENTAR_DE_NOVO_MS, andarilho, ...(aviso === undefined ? {} : { aviso }) })
-      else next.set(tokenId, rumoAoSeguinte(passo, postos.length, now + TENTAR_DE_NOVO_MS, andarilho, aviso))
+      else next.set(tokenId, rumoAoSeguinte(passo, postos.length, now + TENTAR_DE_NOVO_MS, andarilho, aviso, estado.falaAte))
       continue
     }
     next.set(tokenId, { ...estado, destino: passo, andarilho })

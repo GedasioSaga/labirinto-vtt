@@ -3,7 +3,7 @@ import { TENTAR_DE_NOVO_MS } from './andarPeloCaminho'
 import type { Andarilho } from './caminhamento/andarilho'
 import { type AvisoDoNpc, avisoDepoisDeChegar, avisoDoFim, type MotorDosNpcs, motorImediato, type MudancaDePorta, TiqueDosNpcs } from './caminhamento/tiqueDosNpcs'
 import { estaCongelada } from './congelar'
-import { comEfeitos, type EfeitosDosPassos, type Execucao, executarPassos, segurada, temEfeito } from './etapasDoNpc'
+import { comEfeitos, type EfeitosDosPassos, type Execucao, executarPassos, falaAteDepois, falaVencida, segurada, temEfeito } from './etapasDoNpc'
 import { passosDoPonto, tokenPatrolOf, VELOCIDADE_PADRAO } from './npcPatrol'
 import { PASSO_DA_ROTINA_MS, passoEmPx } from './rotinaAndando'
 
@@ -55,6 +55,8 @@ export interface FichaPatrulhando {
   esperandoMestre?: true
   /** Passo "Velocidade": casas/s só neste trecho; ao chegar ao próximo ponto, volta à da rota. */
   velocidadeDoTrecho?: number
+  /** Falou e já saiu andando: a fala fica no balão até este instante (`Execucao.falaAte`). */
+  falaAte?: number
 }
 
 /** Fichas com a patrulha ligada, por id. */
@@ -112,9 +114,9 @@ export function chaveDaPatrulha(tokenId: string): string {
 const MAPA_ABERTO = 'aberto'
 const MOTOR_IMEDIATO = motorImediato()
 
-/** A ficha rumo ao ponto `seguinte`, com o trecho e o aviso que ficam. */
-function rumoA(seguinte: { indice: number; sentido: 1 | -1 }, esperaAte: number, andarilho: Andarilho, aviso: AvisoDoNpc | undefined): FichaPatrulhando {
-  return { destino: seguinte.indice, sentido: seguinte.sentido, esperaAte, andarilho, ...(aviso === undefined ? {} : { aviso }) }
+/** A ficha rumo ao ponto `seguinte`, com o trecho, o aviso e o tempo da fala que ficam. */
+function rumoA(seguinte: { indice: number; sentido: 1 | -1 }, esperaAte: number, andarilho: Andarilho, aviso: AvisoDoNpc | undefined, falaAte: number | undefined): FichaPatrulhando {
+  return { destino: seguinte.indice, sentido: seguinte.sentido, esperaAte, andarilho, ...(aviso === undefined ? {} : { aviso }), ...(falaAte === undefined ? {} : { falaAte }) }
 }
 
 /**
@@ -153,7 +155,7 @@ export function seguirPatrulha(andando: PatrulhasAndando, tokenId: string, now: 
 
 /** A ficha depois de um pedaço da macro do ponto `ponto`. */
 function depoisDosPassos(ficha: FichaPatrulhando, ponto: number, ex: Execucao): FichaPatrulhando {
-  const { noPonto: _antes, esperandoMestre: _parou, velocidadeDoTrecho: _velocidade, ...resto } = ficha
+  const { noPonto: _antes, esperandoMestre: _parou, velocidadeDoTrecho: _velocidade, falaAte, ...resto } = ficha
   const velocidadeDoTrecho = ex.velocidade ?? ficha.velocidadeDoTrecho
   return {
     ...resto,
@@ -161,6 +163,7 @@ function depoisDosPassos(ficha: FichaPatrulhando, ponto: number, ex: Execucao): 
     ...(ex.proximo === null ? {} : { noPonto: { ponto, passo: ex.proximo } }),
     ...(ex.esperandoMestre ? { esperandoMestre: true as const } : {}),
     ...(velocidadeDoTrecho === undefined ? {} : { velocidadeDoTrecho }),
+    ...falaAteDepois(falaAte, ex),
   }
 }
 
@@ -169,7 +172,8 @@ function depoisDosPassos(ficha: FichaPatrulhando, ponto: number, ex: Execucao): 
  * do ponto onde ela está e/ou um passo rumo ao ponto seguinte, na velocidade do
  * trecho, pelo caminho em grade. Ao chegar, o ponto vira o `atual` e a macro
  * dele começa no mesmo tique (`executarPassos`, com os passos de `passosDe`);
- * acabada a macro, ela segue. A fala acaba quando a ficha volta a andar.
+ * acabada a macro, ela segue. A fala acaba quando a ficha volta a andar; a que
+ * nenhum passo segurou no ponto fica o tempo de ler (`falaAte`), andando.
  * - sem jeito de chegar ao ponto: desiste dele com o motivo (`aviso`) e, depois
  *   de `TENTAR_DE_NOVO_MS`, segue para o seguinte da ronda;
  * - ficha em `paradas` (um jogador segura, o mestre arrasta), congelada pelo
@@ -195,14 +199,20 @@ export function darPassoDaPatrulha(
       motor.agenda.cancelar(chaveDaPatrulha(tokenId))
       continue
     }
-    if (paradas.has(tokenId) || achada.congelada || segurada(ficha, now)) {
+    if (paradas.has(tokenId) || achada.congelada) {
       next.set(tokenId, ficha)
       continue
     }
     const { rota } = achada
     const aqui = { x: achada.x, y: achada.y }
-    let estado = ficha
-    let efeitos: EfeitosDosPassos = {}
+    const calada = falaVencida(ficha, now)
+    let estado = calada ?? ficha
+    let efeitos: EfeitosDosPassos = calada === null ? {} : { fala: null }
+    if (segurada(estado, now)) {
+      if (temEfeito(efeitos)) movimentos.push({ tokenId, ...aqui, ...efeitos })
+      next.set(tokenId, estado)
+      continue
+    }
 
     // O resto da macro do ponto onde ela está.
     if (estado.noPonto !== undefined) {
@@ -226,13 +236,13 @@ export function darPassoDaPatrulha(
     if (tique === null) continue
     const { para, andarilho } = tique
     const andou = para.x !== aqui.x || para.y !== aqui.y
-    // Voltou a andar: a fala acaba.
-    if (andou && (achada.fala !== undefined || efeitos.fala !== undefined)) efeitos = { ...efeitos, fala: null }
+    // Voltou a andar: a fala acaba, menos a que ainda tem tempo de leitura.
+    if (andou && estado.falaAte === undefined && (achada.fala !== undefined || efeitos.fala !== undefined)) efeitos = { ...efeitos, fala: null }
     const seguinte = proximoPonto(destino, estado.sentido, rota.pontos.length, modoDa(rota))
     if (tique.situacao === 'desistiu') {
       // Não chegou: o ponto não vira o atual nem faz a macro, e a velocidade do trecho acaba com ele.
       if (andou || temEfeito(efeitos)) movimentos.push({ tokenId, x: para.x, y: para.y, ...efeitos })
-      next.set(tokenId, rumoA(seguinte, now + TENTAR_DE_NOVO_MS, andarilho, avisoDoFim(andarilho.fim, ponto, now) ?? estado.aviso))
+      next.set(tokenId, rumoA(seguinte, now + TENTAR_DE_NOVO_MS, andarilho, avisoDoFim(andarilho.fim, ponto, now) ?? estado.aviso, estado.falaAte))
       continue
     }
     if (tique.situacao !== 'chegou') {
@@ -245,7 +255,7 @@ export function darPassoDaPatrulha(
     const ex = executarPassos(passosDe(rota, destino), 0, now)
     efeitos = { ...efeitos, ...ex.efeitos }
     if (andou || rota.atual !== destino || temEfeito(efeitos)) movimentos.push({ tokenId, x: para.x, y: para.y, atual: destino, ...efeitos })
-    next.set(tokenId, depoisDosPassos(rumoA(seguinte, now, andarilho, avisoDepoisDeChegar(estado.aviso, ponto)), destino, ex))
+    next.set(tokenId, depoisDosPassos(rumoA(seguinte, now, andarilho, avisoDepoisDeChegar(estado.aviso, ponto), estado.falaAte), destino, ex))
   }
   return { movimentos, portas: mundo.portas.map(({ wallId, aberta }) => ({ wallId, aberta })), andando: next }
 }
