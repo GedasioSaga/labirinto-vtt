@@ -1,3 +1,4 @@
+import { areaDaLuz, noEixoDoCone } from '../../regras/luz/formaDaLuz'
 import type { Light, MapData, Region, RegionPoint, Token, TokenAboard, WatchAlert } from '../../types/map'
 import { carrierIdOf } from '../carry'
 import { stairSamples, tokenRimSamples } from './amostras'
@@ -9,7 +10,7 @@ import { faceRangeCellsOrNull, isFaceInReach, tokenAsVulto } from '../tokenVulto
 import { recalledList } from './memoriaDaPlanta'
 import { stairMidpoint } from '../stairCurve'
 import { farLightPoint, lightForPlayer, luzSemDono } from './pecasParaJogador'
-import { computeVisibility, type Segment, visionSegments } from '../visibility'
+import { computeVisibility, hasLineOfSight, type Segment, visionSegments } from '../visibility'
 import { vehicleOf } from '../vehicle'
 import { marcaABordo } from '../../regras/veiculo'
 import { tokenPublicNameMode } from '../tokenPublicName'
@@ -22,6 +23,9 @@ import type { faseDasCamadasEDosOlhos } from './faseDasCamadasEDosOlhos'
 import type { faseDosComodos } from './faseDosComodos'
 import type { faseDaMemoria } from './faseDaMemoria'
 import type { PlayerOnlyView } from './tiposDaVista'
+
+/** O ponto que responde pela luz com cone, em px de mundo à frente dela: fora da borda do cone mais fechado (10 graus). */
+const PASSO_A_FRENTE_DO_CONE = 8
 
 /**
  * FICHAS E LUZES: as fichas que saem (vistas, sombras, ondas dos cegos, marcas do guarda), as escadas e as luzes do recorte.
@@ -279,11 +283,23 @@ export function faseDasFichasELuzes(ctx: {
         (!masterHiddenTokenIds.has(l.attachedTokenId) && !outroPisoTokenIds.has(l.attachedTokenId) && !veiledTokenIds.has(l.attachedTokenId)),
     )
   const sentLight = (l: Light): Light => lightForPlayer(l.attachedTokenId === undefined || sentTokenIds.has(l.attachedTokenId) ? l : luzSemDono(l))
-  const playerLights = lightsInPlay.filter((l) => isVisible({ x: l.x, y: l.y })).map(sentLight)
+  /**
+   * A luz está à vista? Pelo centro, como sempre. Com CONE no escuro o centro é a ponta do claro, em cima da borda da
+   * visão: vale também um ponto logo à frente dela, se nenhuma parede de verdade os separa e o lugar dela não é escondido.
+   */
+  let paredesDeVerdade: Segment[] | null = null
+  const luzAVista = (l: Light): boolean => {
+    const centro = { x: l.x, y: l.y }
+    if (isVisible(centro)) return true
+    if (l.forma?.cone === undefined || inHiddenPlace(centro)) return false
+    const frente = noEixoDoCone(l, PASSO_A_FRENTE_DO_CONE)
+    return isVisible(frente) && hasLineOfSight(centro, frente, (paredesDeVerdade ??= guardSegments()), 'luz')
+  }
+  const playerLights = lightsInPlay.filter(luzAVista).map(sentLight)
   // LUZ VISTA DE LONGE: fora da visão, sai só o ponto (`farLightPoint`) — e
   // só no pacote; o vulto (`isShadow`) continua medido pelas luzes da visão.
   const sentLights = lightsInPlay.flatMap((l): Light[] => {
-    if (isVisible({ x: l.x, y: l.y })) return [sentLight(l)]
+    if (luzAVista(l)) return [sentLight(l)]
     return isSeenFromAfar(l) ? [farLightPoint(luzSemDono(l))] : []
   })
   // VULTO NO ESCURO: só no recorte de UM jogador (a tela da mesa não passa
@@ -297,7 +313,7 @@ export function faseDasFichasELuzes(ctx: {
     let area = litAreas.get(l.id)
     if (area === undefined) {
       lightSegments ??= visionSegments(knownWalls === map.walls ? mapaDaVisao : { ...mapaDaVisao, walls: knownWalls })
-      area = computeVisibility({ x: l.x, y: l.y }, lightSegments, l.radius, 'luz')
+      area = areaDaLuz(l, computeVisibility({ x: l.x, y: l.y }, lightSegments, l.radius, 'luz'))
       litAreas.set(l.id, area)
     }
     return area.length >= 3 && pointInRing(at, area)

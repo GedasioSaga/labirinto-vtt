@@ -1,4 +1,5 @@
-import type { MapData, RegionPoint } from '../types/map'
+import { dentroDoCone } from '../regras/luz/formaDaLuz'
+import type { Light, MapData, RegionPoint } from '../types/map'
 import { pointInRing } from './floorContour'
 import { luzDoCarimbo, luzDoObjeto, luzesDosCarimbos, raioDaLuzDoObjeto, raioDaLuzDosCarimbos } from './luzDoFogo'
 import { luzesDosItens } from './luzDoItem'
@@ -18,8 +19,8 @@ import { hasLineOfSight, visionSegments } from './visibility'
  *   escurece, e o tema do ambiente (Escuro, Noite) é só cor;
  * - mapa sem nada disso (nenhuma luz configurada) = NA LUZ;
  * - no escuro, está na luz quem fica no raio de uma luz acesa (a Luz do mapa acesa no período, o objeto
- *   que ilumina, o carimbo que ilumina, o item aceso no chão ou na mochila) com a linha da luz até o
- *   centro da ficha livre de parede (as paredes da visão, no piso da ficha).
+ *   que ilumina, o carimbo que ilumina, o item aceso no chão ou na mochila), dentro do cone dela se
+ *   houver um, com a linha da luz até o centro da ficha livre de parede (as paredes da visão, no piso da ficha).
  *
  * Puro: sem store, sem rede, sem Pixi.
  */
@@ -28,6 +29,8 @@ interface PontoDeLuz {
   x: number
   y: number
   raio: number
+  /** O cone da Luz do mapa: quem está fora dele está no escuro. */
+  forma?: Light['forma']
 }
 
 /** O mapa não muda de objeto enquanto nada muda: a resposta fica guardada por ficha e período. */
@@ -42,7 +45,7 @@ function pontosDeLuz(doPiso: MapData, sessao: PeriodoLido | null | undefined): P
   const pontos: PontoDeLuz[] = []
   for (const luz of [...doPiso.lights, ...luzesDosItens(doPiso)]) {
     if (luz.hidden === true || !Number.isFinite(luz.radius) || !(luz.radius > 0) || !luzAcesaNoPeriodo(luz, doPiso, sessao)) continue
-    pontos.push({ x: luz.x, y: luz.y, raio: luz.radius })
+    pontos.push({ x: luz.x, y: luz.y, raio: luz.radius, forma: luz.forma })
   }
   for (const objeto of doPiso.props) {
     const luz = objeto.hidden === true ? null : luzDoObjeto(objeto)
@@ -62,7 +65,7 @@ function medir(map: MapData, tokenId: string, sessao: PeriodoLido | null | undef
   const escuro = cenaNoEscuro(map, periodoDaCena(map, sessao)) || dentroDeSalaEscura(doPiso, centro)
   if (!escuro) return true
   const paredes = visionSegments(doPiso)
-  return pontosDeLuz(doPiso, sessao).some((luz) => Math.hypot(luz.x - centro.x, luz.y - centro.y) <= luz.raio && hasLineOfSight({ x: luz.x, y: luz.y }, centro, paredes, 'luz'))
+  return pontosDeLuz(doPiso, sessao).some((luz) => Math.hypot(luz.x - centro.x, luz.y - centro.y) <= luz.raio && dentroDoCone({ x: luz.x, y: luz.y, radius: luz.raio, forma: luz.forma }, centro) && hasLineOfSight({ x: luz.x, y: luz.y }, centro, paredes, 'luz'))
 }
 
 /** A ficha `tokenId` está na luz no mapa `map` com a sessão no período `sessao`. `null` = a ficha não está no mapa. */

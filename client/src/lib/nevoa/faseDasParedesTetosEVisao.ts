@@ -425,7 +425,7 @@ export function faseDasParedesTetosEVisao(ctx: {
       rooms: darkRooms.map(contornoAntesDaZona),
       // Nenhum véu: a borda da zona oculta no corte do escuro desenharia a zona (0.6.39).
       veils: [],
-      lights: [...lights.map((l) => ({ x: l.x, y: l.y, radius: l.radius })), ...luzesDeObjeto, ...luzesDeCarimbo],
+      lights: [...lights.map((l) => ({ x: l.x, y: l.y, radius: l.radius, forma: l.forma })), ...luzesDeObjeto, ...luzesDeCarimbo],
       cell: map.grid,
     }
   }

@@ -1,4 +1,5 @@
-import type { RegionPoint } from '../types/map'
+import { areaDaLuz, noEixoDoCone } from '../regras/luz/formaDaLuz'
+import type { Light, RegionPoint } from '../types/map'
 import { pointInRing } from './floorContour'
 import { simplifyRing } from './refineFloor'
 import { computeVisibility, ringToSegments, type Segment } from './visibility'
@@ -57,6 +58,8 @@ export interface DarkLight {
    * de sempre, vista na linha de visão sem limite de distância.
    */
   capped?: boolean
+  /** O cone da luz (`regras/luz/formaDaLuz.ts`): só o que ele acende soma. Ausente = redonda. */
+  forma?: Light['forma']
 }
 
 export interface Darkness {
@@ -320,7 +323,7 @@ function litRings(
   for (const light of lights) {
     if (!overlaps(lightBox(light), far)) continue
     const center = { x: light.x, y: light.y }
-    const litArea = boxed(tidy(computeVisibility(center, segments, light.radius, 'luz')))
+    const litArea = boxed(tidy(areaDaLuz(light, computeVisibility(center, segments, light.radius, 'luz'))))
     if (litArea.ring.length < 3 || !overlaps(litArea, far)) continue
     // À NOITE, na rua (longe de sala escura e de véu), o claro que cabe INTEIRO na linha de visão é ele mesmo: sem sementes.
     const openAir = darkness.noite === true && !darkness.sceneDark && ![...rooms, ...veils].some((r) => overlaps(r, litArea))
@@ -337,7 +340,9 @@ function litRings(
       (darkness.sceneDark ||
         ((rooms.some((r) => clearlyInside(p, r)) || (darkness.noite === true && rooms.every((r) => clearlyOutside(p, r)))) &&
           veils.every((v) => clearlyOutside(p, v))))
-    const seeds = [center, origin, ...seedGrid(litArea, Math.min(darkness.cell, light.radius / 2), center)]
+    // Com cone a luz fica na PONTA do claro, que não serve de semente: vale um ponto logo à frente dela.
+    const primeira = light.forma?.cone === undefined ? center : noEixoDoCone(light, Math.min(darkness.cell, light.radius) / 2)
+    const seeds = [primeira, origin, ...seedGrid(litArea, Math.min(darkness.cell, light.radius / 2), center)]
     out.push(...fillFromSeeds(seeds, accepts, walls, light.radius * 2 + darkness.cell))
   }
   return out

@@ -33,9 +33,10 @@ export function anguloDoFacho(tempoMs: number, facho: Pick<FachoQueGira, 'voltaE
 
 /**
  * Onde o raio que sai do `centro` no `angulo` bate na borda do polígono (a visibilidade da luz, em estrela em volta
- * do centro: o raio sai dele uma vez só). Sem borda no caminho (polígono torto), a ponta no `raio`.
+ * do centro: o raio sai dele uma vez só). Sem borda no caminho (polígono torto), a ponta no `raio`. O cone de uma luz
+ * (`regras/luz/formaDaLuz.ts`) usa a mesma conta nas duas beiras dele.
  */
-function pontaDoRaio(centro: RegionPoint, poligono: readonly RegionPoint[], angulo: number, raio: number): RegionPoint {
+export function pontaDoRaio(centro: RegionPoint, poligono: readonly RegionPoint[], angulo: number, raio: number): RegionPoint {
   const dx = Math.cos(angulo)
   const dy = Math.sin(angulo)
   let menor = raio
