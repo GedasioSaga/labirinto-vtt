@@ -66,21 +66,27 @@ export function assinarPeriodoDaSombra(ouvinte: () => void): () => void {
 }
 
 // ---------------------------------------------------------------------------
-// AS SOMBRAS NOVAS DA CENA (22/12/2026, itens 1 a 5; `MapData.sombras`), também uma por janela. NEUTRAS até a frente A1
-// encher: a cena não liga nenhuma, e o desenho é o de cima.
+// AS SOMBRAS NOVAS DA CENA (22/12/2026, itens 1 a 5; `MapData.sombras`), também uma por janela. Quem as desenha é
+// `pixi/sombra/`; aqui só se sabe se estão ligadas. Ligadas, a parede e o móvel deixam de trazer a sombra pintada
+// neles, que ficaria somada com a nova.
+
+let novasLigadas = false
 
 /** As sombras da cena desta janela. `true` quando liga ou desliga: a parede, o móvel e o carimbo repintam. */
-export function definirSombrasDaCena(_sombras: SombrasDoMapa | undefined): boolean {
-  return false
+export function definirSombrasDaCena(sombras: SombrasDoMapa | undefined): boolean {
+  const ligadas = sombras?.ligado === true
+  if (ligadas === novasLigadas) return false
+  novasLigadas = ligadas
+  return true
 }
 
 export function sombrasNovasLigadas(): boolean {
-  return false
+  return novasLigadas
 }
 
 /** Entra nas chaves de desenho guardado. '' desligada: as chaves de antes não mudam. */
 export function versaoDaSombraPintada(): '' | '|c0' {
-  return ''
+  return novasLigadas ? '|c0' : ''
 }
 
 /** O sol do quadro; quando muda, avisa os mesmos ouvintes do período. `null` = sem sol, ou sombras desligadas. */

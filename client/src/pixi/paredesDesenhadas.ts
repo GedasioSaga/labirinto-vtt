@@ -1,6 +1,6 @@
 import { AlphaFilter, BlurFilter, Container, Graphics, type Geometry, type Mesh, type Renderer, type Shader, type TextureSource } from 'pixi.js'
 import { desenhadoLigado } from '../lib/estiloDoMapa'
-import { assinarPeriodoDaSombra, forcaDaSombraAgora } from '../lib/sombra'
+import { assinarPeriodoDaSombra, forcaDaSombraAgora, sombrasNovasLigadas } from '../lib/sombra'
 import { assinarTracosDesenhados, pedirFaceDoTraco, type FaceCarregada } from '../texturas/desenhado/carregadorDoTraco'
 import { rampaDoTom } from '../texturas/desenhado/movel'
 import { ITENS_DA_PAREDE, lerParamsDaParede, malhasDasParedes, type CadeiaDaParede, type FaceDaPorta, type ItemDaParede, type PapelDaParede, type ParamsDaParede, type PortaDaCadeia } from '../texturas/desenhado/parede'
@@ -400,7 +400,8 @@ export function criarPintorDeParedes(): PintorDeParedes {
     // (`drawWalls` limpa antes; sem parede de linha, fica vazio como antes).
     const pedra = pedido.walls.filter((w) => !emLinha(w))
     drawWalls(vetor, pedido.walls.filter(emLinha), pedido.selectedWallId, pedido.cameraScale, pedido.rendererResolution, pedido.highlightedRegionId, pedido.marcarPassagem)
-    sombra.visible = true
+    // Com as sombras novas (`pixi/sombra/`), a parede não joga a dela.
+    sombra.visible = !sombrasNovasLigadas()
     const k = pedido.grid / CASA_DO_TRACO
     const p = t.params
     pintarSelecao(pedido, pedra, (w) => (w.door === null ? espessuraDoTraco(w, p, k) * k : 0))

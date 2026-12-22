@@ -71,6 +71,8 @@ const TIPOS_EM_LADRILHOS: ReadonlySet<string> = new Set([
   'canhaoColossal', 'canhaoColossalDeFrente', 'torreaoComCanhao', 'lanceDeDegraus', 'frontaoDeTemplo',
   // A leva de 15/12/2026: as que os mapas esticam além de 1024 px a 300% (o desenhista de cada uma pediu).
   'cubaDeComposto', 'cupulaBlindada', 'dinamoGigante', 'mastroDeSinais', 'relogioEmblema', 'rodaDeEmpurrar', 'tanqueDeVidro',
+  // Os tapetes que viram passadeira (22/12/2026): esticados no corredor, saíam borrados de perto numa imagem só.
+  'tapeteLiso', 'tapeteRasgado',
 ])
 const MEGABYTE = 1024 * 1024
 export const TETO_NO_COMPUTADOR = 64 * MEGABYTE
@@ -281,6 +283,12 @@ export function escalaELimites(nivel: number, cena: Cena): { S: number; limites:
 /** Pinta os ladrilhos um depois do outro, uma linha por passo (a textura sobe só no fim de todos). */
 function* pintarLadrilhosEmPassos(cena: Cena, S: number, pedacos: readonly { limites: LimitesDaImagem; pixels: Uint8ClampedArray }[]): Generator<void, void, void> {
   for (const p of pedacos) yield* pintarCenaEmPassos(cena, S, p.limites, p.pixels, true)
+}
+
+/** A cena do móvel, sem a sombra no chão quando a chave pede (as sombras novas do mapa, `pixi/sombra/`). */
+function cenaDaChave(chave: ChaveDoMovel): Cena {
+  const cena = montarCena(chave.desenho)
+  return chave.semChao === true ? { ...cena, sombras: [] } : cena
 }
 
 /** A imagem de uma cena montada: a escala, os ladrilhos (texturas ainda transparentes), os pixels de cada um e os bytes. */
@@ -655,7 +663,7 @@ export class RasterDosMoveis {
   private comecar(texto: string, chave: ChaveDoMovel): Entrada {
     const preparo = preparoDaCena(chave.desenho)
     if (preparo !== null) return this.comecarDepois(texto, chave, preparo)
-    const cena = montarCena(chave.desenho)
+    const cena = cenaDaChave(chave)
     const imagem = imagemDaCena(chave, cena)
     const entrada: Entrada = {
       chave: texto,
@@ -727,7 +735,7 @@ export class RasterDosMoveis {
     yield* preparo
     const entrada = dona.entrada
     if (entrada === null) return
-    const cena = montarCena(chave.desenho)
+    const cena = cenaDaChave(chave)
     const imagem = imagemDaCena(chave, cena)
     // A fila só anda com a entrada em pintura (o buffer de trabalho já conta): troca o zero pelo de verdade.
     this.bytesNoCache += imagem.bytes - entrada.bytes

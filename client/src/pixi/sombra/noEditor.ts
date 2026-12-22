@@ -1,11 +1,17 @@
 /**
  * AS SOMBRAS NOVAS NO EDITOR (22/12/2026, itens 1, 2 e 4): a do chão (o pé e o sol, embaixo de carimbo, parede e móvel)
- * e a das fichas, cada uma na sua faixa. VAZIA até a frente A1 encher: duas camadas sem filhos.
+ * e a das fichas, cada uma na sua faixa. A do pé é `sombraDoPe.ts`; aqui se decide de que lista ela sai (o que o mestre
+ * vê, ou só o que os jogadores veem na prévia) e onde a parte dos tapetes entra.
  */
 import { Container, type Application } from 'pixi.js'
-import type { MapData, Periodo } from '../../types/map'
+import { contextoDeCamadas } from '../../lib/camadas/consulta'
+import type { ItemPorTipo } from '../../lib/camadas/padrao'
+import { visibleProps, visibleWalls } from '../../lib/layers'
+import type { MapData, Periodo, Prop, Wall } from '../../types/map'
 import type { Vista } from '../mapaDeLuz'
-import { novasMedidas, type MedidasDasSombras } from './medidas'
+import { novasMedidas, publicarMedidas, type MedidasDasSombras } from './medidas'
+import { criarSombraDoPe, type CenaDoPe, type SombraDoPe } from './sombraDoPe'
+import { porNoTapete } from './noTapete'
 
 export interface ContextoDasSombrasNoEditor {
   readonly app: Application
@@ -39,6 +45,9 @@ export interface SombrasNoEditor {
   destruir(): void
 }
 
+/** Quanto do quadro a pintura dos blocos pode gastar. */
+export const ORCAMENTO_DO_QUADRO_MS = 5
+
 /** Uma camada das sombras: sem clique, e escondida enquanto não tem nada (máscara à vista paga o stencil a cada quadro). */
 export function camadaDeSombra(nome: string): Container {
   const camada = new Container()
@@ -49,17 +58,81 @@ export function camadaDeSombra(nome: string): Container {
   return camada
 }
 
-export function criarSombrasNoEditor(_ctx: ContextoDasSombrasNoEditor): SombrasNoEditor {
+/** As listas de quem aparece, guardadas: filtrar centenas de objetos a cada quadro parado seria à toa. */
+function criarFiltro(): (mapa: MapData, comoJogador: boolean) => { paredes: readonly Wall[]; objetos: readonly Prop[] } {
+  let antes: { chave: readonly unknown[]; paredes: readonly Wall[]; objetos: readonly Prop[] } | null = null
+  return (mapa, comoJogador) => {
+    const chave = [mapa.walls, mapa.props, mapa.hiddenLayers, mapa.ocultasDoJogador, mapa.opacidadeDasCamadas, mapa.modeloCamadas, mapa.versaoDasCamadas, comoJogador]
+    if (antes !== null && antes.chave.every((v, i) => v === chave[i])) return antes
+    const camadas = contextoDeCamadas(mapa)
+    const aparece = <K extends 'parede' | 'objeto'>(tipo: K, item: ItemPorTipo[K]): boolean =>
+      camadas.alfa(camadas.camadaDe(tipo, item)) > 0 && (!comoJogador || camadas.jogadorVeItem(tipo, item))
+    const paredes = visibleWalls(mapa.walls, mapa).filter((w) => aparece('parede', w))
+    // O objeto secreto sai como fantasma no editor, e fantasma não tem pé; para os jogadores ele nem existe.
+    const objetos = visibleProps(mapa.props, mapa).filter((p) => p.secret !== true && aparece('objeto', p))
+    antes = { chave, paredes, objetos }
+    return antes
+  }
+}
+
+export function criarSombrasNoEditor(ctx: ContextoDasSombrasNoEditor): SombrasNoEditor {
   const chao = camadaDeSombra('sombrasDoChao')
   const fichas = camadaDeSombra('sombrasDasFichas')
+  const medidas = novasMedidas()
+  const filtrar = criarFiltro()
+  const doPalco = criarSombraDoPe({ pedir: ctx.pedir, medidas, aoMedir: () => publicarMedidas(ctx.el, medidas) })
+  chao.addChild(doPalco.no)
+  let daImagem: SombraDoPe | null = null
+
+  function cenaDe(mapa: MapData, piso: number, comoJogador: boolean): CenaDoPe | null {
+    if (mapa.sombras?.ligado !== true) return null
+    const { paredes, objetos } = filtrar(mapa, comoJogador)
+    const { largura, forca } = mapa.sombras.pe
+    return { chave: `${mapa.id}|${piso}`, paredes, objetos, grid: mapa.grid, larguraDoMapa: mapa.width, alturaDoMapa: mapa.height, largura, forca }
+  }
+
+  function largarImagem(): void {
+    daImagem?.destruir()
+    daImagem = null
+    doPalco.no.visible = true
+    doPalco.noTapete.visible = true
+  }
+
   return {
     chao,
     fichas,
     ligarFichas: () => undefined,
-    quadro: () => undefined,
-    desenharJa: () => undefined,
-    medidas: novasMedidas(),
+    quadro({ mapa, piso, comoJogador, vista }) {
+      const cena = cenaDe(mapa, piso, comoJogador)
+      doPalco.definir(cena)
+      chao.visible = cena !== null
+      if (cena === null) {
+        porNoTapete(chao.parent, doPalco, false)
+        return
+      }
+      if (doPalco.pintar(vista, ORCAMENTO_DO_QUADRO_MS)) ctx.pedir()
+      porNoTapete(chao.parent, doPalco, doPalco.temTapete())
+    },
+    desenharJa(mapa, quadro) {
+      largarImagem()
+      if (mapa === null) return
+      // O mapa da imagem já vem filtrado para quem ela é (`mapForImageExport`).
+      const cena = cenaDe(mapa, 0, false)
+      doPalco.no.visible = false
+      doPalco.noTapete.visible = false
+      if (cena === null || quadro === undefined) return
+      const daVez = criarSombraDoPe({ pedir: () => undefined, medidas: novasMedidas() })
+      daImagem = daVez
+      daVez.definir(cena)
+      daVez.pintar({ x: -quadro.x, y: -quadro.y, escala: 1, largura: quadro.width, altura: quadro.height }, Infinity)
+      chao.addChild(daVez.no)
+      chao.visible = true
+      porNoTapete(chao.parent, daVez, daVez.temTapete())
+    },
+    medidas,
     destruir() {
+      largarImagem()
+      doPalco.destruir()
       if (!chao.destroyed) chao.destroy({ children: true })
       if (!fichas.destroyed) fichas.destroy({ children: true })
     },

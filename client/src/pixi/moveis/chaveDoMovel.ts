@@ -9,6 +9,7 @@ import { ehMontanha, varianteDaMontanha } from '../../lib/mobilia/montanha'
 import { ehPintura, varianteDaPintura } from '../../lib/mobilia/pintura'
 import { formaDoMoinho } from '../../lib/mobilia/cataVento'
 import { normalizarVersaoDoMovel } from '../../lib/mobilia/versoes'
+import { sombrasNovasLigadas } from '../../lib/sombra'
 import { CURVE_EPSILON_PX, curvaForTurnDegrees, turnDegreesForCurva } from '../../lib/stairCurve'
 import { LUGARES_DE_MATERIAL, materialMaisPerto, type OpcaoDeMaterial } from '../../texturas/meioTermo/materiais'
 import { GRADE_DE_REFERENCIA, montarCena, temTextura, type DesenhoDoMovel, type ParteDoMovel } from '../../texturas/meioTermo/moveis'
@@ -61,6 +62,8 @@ export interface ChaveDoMovel {
   /** A curva no texto da chave: 'r' (reta), 'g<graus>' (volta redonda) ou 'f<passos da flecha>'. */
   readonly chaveDaCurva: string
   readonly nivel: number
+  /** Com as sombras novas do mapa ligadas, a imagem sai sem a sombra no chão (a de uma peça na outra fica). */
+  readonly semChao?: true
 }
 
 /** O que a silhueta passa para cá: o tamanho e a aparência do móvel. */
@@ -174,7 +177,7 @@ export function curvaDaCerca(prop: MovelParaImagem, grade: number = GRADE_DE_REF
 
 /** O texto da chave inteira, o que o cache guarda. */
 export function textoDaChave(chave: ChaveDoMovel): string {
-  return `${textoDoDesenho(chave)}|${chave.nivel}`
+  return `${textoDoDesenho(chave)}|${chave.nivel}${chave.semChao === true ? '|c0' : ''}`
 }
 
 const FNV_BASE = 2166136261
@@ -241,9 +244,11 @@ export function chaveDoMovel(prop: MovelParaImagem, cameraScale: number, rendere
   // A PARTE (I0-e) também entra depois da semente: a parada e as peças têm o veio da imagem inteira.
   const desenho = { ...semSemente, semente, forma: parcial.forma, curva: parcial.curva, ...(giro !== 0 ? { giro } : {}), ...(versao !== undefined ? { versao } : {}), ...(parte !== undefined ? { parte } : {}) }
   const nivel = nivelDeResolucao(cameraScale, rendererResolution)
-  if (vista !== 'tres-quartos') return { ...parcial, desenho, nivel }
+  // Depois da semente também: ligar as sombras não troca o veio.
+  const chao: Pick<ChaveDoMovel, 'semChao'> = sombrasNovasLigadas() ? { semChao: true } : {}
+  if (vista !== 'tres-quartos') return { ...parcial, desenho, nivel, ...chao }
   // 3/4 (MT11): outra imagem (a vista entra no texto da chave), com o mesmo quarto de volta pintado.
-  return { ...parcial, vistaDoMapa: 'tres-quartos', desenho: { ...desenho, vista }, nivel }
+  return { ...parcial, vistaDoMapa: 'tres-quartos', desenho: { ...desenho, vista }, nivel, ...chao }
 }
 
 /**

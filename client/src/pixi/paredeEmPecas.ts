@@ -1,5 +1,6 @@
 import { CONTORNO_PX } from '../lib/contornoDaParede'
 import { AJUSTE_DO_RELEVO } from '../lib/relevo'
+import { sombrasNovasLigadas } from '../lib/sombra'
 import { COR, FORMATO_DA_IMAGEM, materialDoCatalogo, MATERIAIS_DA_PAREDE, PONTO, RAMPA, type ReceitaDaParede } from '../texturas/paredes/catalogo'
 import type { MaterialDaParede } from '../types/map'
 import { analisarEncontros, type Pilar, type Trecho, type TrechoDeEntrada } from './encontrosDaParede'
@@ -715,7 +716,7 @@ interface Grupo {
  * (sombra, oclusão, contorno) e a de cima (o topo em peças). Quem põe no palco
  * desenha TODAS as de baixo antes de qualquer uma de cima: no encontro, o topo de
  * uma parede cobre o contorno e a sombra da outra, e as duas se fundem.
- * Função pura: a mesma lista dá a mesma malha.
+ * Função pura: a mesma lista dá a mesma malha (com as sombras novas da cena ligadas, sem as duas sombras).
  */
 export function montarParedes(entradas: readonly TrechoDeEntrada[], grid: number): MalhaEmPecas[] {
   const { trechos, pilares } = analisarEncontros(entradas)
@@ -739,17 +740,20 @@ export function montarParedes(entradas: readonly TrechoDeEntrada[], grid: number
   const visiveis = pilares.filter((p) => p.desenha).map((p) => ({ p, g: grupoDe(p.material, p.alpha) }))
   const anda = (h: number): number => (SOMBRA.andaBase + (SOMBRA.andaPorEspessura * 2 * h) / k) * k
   const uSombra = uDaCela(RAMPA.sombra)
-  // 1. As sombras de contato, andadas na direção da sombra do mapa.
-  for (const { c, g } of corpos) macioDoTrecho(g.baixo, c, SOMBRA.macia * k, SOMBRA.alfa, DIRECAO_DA_SOMBRA.x * anda(c.h), DIRECAO_DA_SOMBRA.y * anda(c.h), true)
-  for (const { p, g } of visiveis) {
-    const ox = DIRECAO_DA_SOMBRA.x * anda(p.h)
-    const oy = DIRECAO_DA_SOMBRA.y * anda(p.h)
-    pilarChapado(g.baixo, p, uSombra, vDaRampa(SOMBRA.alfa), ox, oy)
-    bordaDoPilar(g.baixo, p, SOMBRA.macia * k, uSombra, vDaRampa(SOMBRA.alfa), vDaRampa(0), ox, oy)
+  // Com as sombras novas do mapa ligadas, as duas primeiras saem: quem escurece o chão em volta é `pixi/sombra/`.
+  if (!sombrasNovasLigadas()) {
+    // 1. As sombras de contato, andadas na direção da sombra do mapa.
+    for (const { c, g } of corpos) macioDoTrecho(g.baixo, c, SOMBRA.macia * k, SOMBRA.alfa, DIRECAO_DA_SOMBRA.x * anda(c.h), DIRECAO_DA_SOMBRA.y * anda(c.h), true)
+    for (const { p, g } of visiveis) {
+      const ox = DIRECAO_DA_SOMBRA.x * anda(p.h)
+      const oy = DIRECAO_DA_SOMBRA.y * anda(p.h)
+      pilarChapado(g.baixo, p, uSombra, vDaRampa(SOMBRA.alfa), ox, oy)
+      bordaDoPilar(g.baixo, p, SOMBRA.macia * k, uSombra, vDaRampa(SOMBRA.alfa), vDaRampa(0), ox, oy)
+    }
+    // 2. A oclusão em volta, sem andar.
+    for (const { c, g } of corpos) macioDoTrecho(g.baixo, c, OCLUSAO.macia * k, OCLUSAO.alfa, 0, 0, false)
+    for (const { p, g } of visiveis) bordaDoPilar(g.baixo, p, OCLUSAO.macia * k, uSombra, vDaRampa(OCLUSAO.alfa), vDaRampa(0), 0, 0)
   }
-  // 2. A oclusão em volta, sem andar.
-  for (const { c, g } of corpos) macioDoTrecho(g.baixo, c, OCLUSAO.macia * k, OCLUSAO.alfa, 0, 0, false)
-  for (const { p, g } of visiveis) bordaDoPilar(g.baixo, p, OCLUSAO.macia * k, uSombra, vDaRampa(OCLUSAO.alfa), vDaRampa(0), 0, 0)
   // 3. O contorno.
   for (const { c, g } of corpos) contornoDoTrecho(g.baixo, c, CONTORNO_PX * k)
   for (const { p, g } of visiveis) bordaDoPilar(g.baixo, p, CONTORNO_PX * k, uDaCela(COR.contorno), V_DA_COR, V_DA_COR, 0, 0)

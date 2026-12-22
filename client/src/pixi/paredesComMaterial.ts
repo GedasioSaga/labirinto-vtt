@@ -1,5 +1,6 @@
 import { Container, ImageSource, Mesh, MeshGeometry, Texture, type Graphics } from 'pixi.js'
 import { escalaDaGrade, espessuraDoMaterial, paredeComMaterial, type ParedeComMaterial } from '../lib/faixasDaParede'
+import { versaoDaSombraPintada } from '../lib/sombra'
 import { imagemDoMaterial } from '../texturas/paredes/materiais'
 import { SELECTION_COLOR } from './constants'
 import { groupWallChains, selectionOutlineWidth, traceWallChain, wallAlphaFor, type WallWithStyle } from './drawWalls'
@@ -146,7 +147,7 @@ export function criarPintorDeMateriais(): PintorDeMateriais {
     }
     // As outras paredes com textura do nó só entram na chave quando há (o jogador): dão forma aos encontros.
     const contexto = todas === undefined ? '' : `#${todas.filter(texturaPronta).map(chaveDa).join('|')}`
-    const nova = `${grid}#${walls.map(chaveDa).join('|')}${contexto}`
+    const nova = `${grid}#${walls.map(chaveDa).join('|')}${contexto}${versaoDaSombraPintada()}`
     if (nova === chave) return
     soltar()
     chave = nova

@@ -5,7 +5,7 @@ import { SECRET_ITEM_ALPHA, SELECTION_COLOR } from './constants'
 import { isHidden, rotationToRadians } from '../lib/itemTransform'
 import { useToastStore } from '../stores/toastStore'
 import { ALFA_DA_SOMBRA_DOS_MOVEIS, drawPropSilhouettes } from './drawPropSilhouettes'
-import { assinarPeriodoDaSombra, forcaDaSombraAgora } from '../lib/sombra'
+import { assinarPeriodoDaSombra, forcaDaSombraAgora, sombrasNovasLigadas, versaoDaSombraPintada } from '../lib/sombra'
 import { desenhadoLigado, meioTermoLigado, versaoDoEstilo } from '../lib/estiloDoMapa'
 import { fitPropSprite } from './drawPropLooks'
 import { idDaRefDeVideo } from '../lib/midia'
@@ -372,8 +372,9 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
       if (floor.parent !== container) container.addChildAt(floor, 0)
       else if (container.getChildIndex(floor) !== 0) container.setChildIndex(floor, 0)
     }
-    // As sombras dos móveis: logo acima do chão (a sombra da mesa cai no tapete), abaixo de todo móvel.
-    if (desenhadoLigado() && furnitureCache.size > 0) {
+    // As sombras dos móveis: logo acima do chão (a sombra da mesa cai no tapete), abaixo de todo móvel. Com as sombras
+    // novas do mapa ligadas elas saem: quem escurece o chão é `pixi/sombra/`.
+    if (desenhadoLigado() && !sombrasNovasLigadas() && furnitureCache.size > 0) {
       const lugar = floor.parent === container ? 1 : 0
       if (sombras.parent !== container) container.addChildAt(sombras, lugar)
       else if (container.getChildIndex(sombras) !== lugar) container.setChildIndex(sombras, lugar)
@@ -464,7 +465,7 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
     colocarImagemDaPintura(container, entry, prop)
     const { painted } = entry
     const { cameraScale, rendererResolution, vistaDosMoveis, gradeDoMapa } = view
-    const estilo = versaoDoEstilo()
+    const estilo = versaoDoEstilo() + versaoDaSombraPintada()
     // Mesma pintura: o desenho de antes continua valendo, nada a limpar.
     if (
       painted !== null &&
