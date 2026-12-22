@@ -270,8 +270,8 @@ export function criarFatiaDasCenas(ctx: ContextoDaAventura) {
           ...adventure,
           scenes: adventure.scenes.map((entry): SceneEntry => {
             if (entry.id !== sceneId) return entry
-            // Desligada, a entrada volta sem o campo: o arquivo fica igual ao de antes.
-            const plain = { id: entry.id, name: entry.name, file: entry.file }
+            // Desligada, a entrada volta sem o campo (o arquivo fica igual ao de antes); a pasta e o nome para os jogadores ficam.
+            const { planKnownByAll: _antes, ...plain } = entry
             return known ? { ...plain, planKnownByAll: true } : plain
           }),
         },

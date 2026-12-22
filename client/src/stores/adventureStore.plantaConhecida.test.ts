@@ -69,6 +69,22 @@ describe('Planta conhecida por todos', () => {
     expect(useAdventureStore.getState().adventure?.scenes[1]).toEqual({ id: 's-abadia', name: 'Abadia', file: 'scenes/s-abadia/map.json' })
   })
 
+  it('ligar e desligar mexe só na planta: a pasta da cena e o nome para os jogadores ficam (bug 38)', () => {
+    const adventure = useAdventureStore.getState().adventure
+    if (adventure === null) throw new Error('sem aventura')
+    const covil = { id: 's-abadia', name: 'Covil do Barão', file: 'scenes/s-abadia/map.json', parentId: 's-capital', publicName: 'Casa da colina' }
+    useAdventureStore.setState({ adventure: { ...adventure, scenes: [adventure.scenes[0], covil] } })
+    const noArquivo = () => parseAdventure(serializeAdventure(useAdventureStore.getState().adventure ?? adventure)).scenes[1]
+
+    useAdventureStore.getState().setScenePlanKnown('s-abadia', true)
+    expect(noArquivo()).toEqual({ ...covil, planKnownByAll: true })
+    // O nome que a jogadora lê no "Onde estou" sai do mundo que o host serve.
+    expect(hostWorldOf(useAdventureStore.getState(), capital).background[0]?.publicName).toBe('Casa da colina')
+
+    useAdventureStore.getState().setScenePlanKnown('s-abadia', false)
+    expect(noArquivo()).toEqual(covil)
+  })
+
   it('cena aberta ligada chega ao host pela cena aberta; cena que não existe não muda nada', () => {
     useAdventureStore.getState().setScenePlanKnown('s-capital', true)
     expect(hostWorldOf(useAdventureStore.getState(), capital).open.planKnownByAll).toBe(true)
