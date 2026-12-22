@@ -41,10 +41,10 @@ interface Tons {
 
 const FUNDA: Tons = {
   camadas: [
-    { cor: rgb('#1f5747'), alfa: 0.76 },
-    { cor: rgb('#164a40'), alfa: 0.62 },
+    { cor: rgb('#1c5345'), alfa: 0.74 },
+    { cor: rgb('#15483e'), alfa: 0.44 },
   ],
-  miolo: { cor: rgb('#12433c'), alfa: 0.6 },
+  miolo: { cor: rgb('#12433c'), alfa: 0.31 },
   caco: rgb('#2f6f57'),
   alfaDoCaco: 0.6,
   halo: 0.2,
