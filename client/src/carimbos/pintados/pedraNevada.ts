@@ -160,8 +160,6 @@ function fioDoPe(tamanho: number, falha: number, salto: number): Pe {
   return {
     folga: sai + 3,
     campo: (x, y, fora) => {
-      // Longe da beira nem sorteia: é o sorteio que pesa.
-      if (fora > sai * MAIS_FARTO || fora < -sobe * MAIS_FARTO) return SEM_NEVE
       const farto = Math.min(MAIS_FARTO, (ruido(x * 0.06 + salto, y * 0.06 + salto) + ruido(x * 0.16, y * 0.16 + salto) * 0.35 + 0.5 - falha) * 2.1)
       return Math.min(sai * farto - fora, fora + sobe * farto)
     },

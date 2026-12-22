@@ -79,15 +79,6 @@ type Sorte = (i: number, k: number) => number
 /** Até onde a neve do rochedo afundado vai, em px do meio: dentro do quadro com folga. */
 const RAIO_DO_MONTE = 91
 
-/**
- * Até onde cada neve pode chegar, em px: a capa para fora da quina, e a do pé para fora e para dentro da beira. Além disso
- * o ponto nem sorteia a pincelada, que é o que mais pesa.
- */
-const ATE_A_CAPA = 28
-const ATE_O_PE = { fora: 10, dentro: 7 } as const
-const ATE_O_MONTE = { fora: 44, dentro: 36 } as const
-const SEM_NEVE = -9
-
 /** O sorteio dos vales de cada desenho, escolhido a olho entre cinco: os outros faziam osso, peixe, pata e rosto. */
 const DEGELOS = [211, 211, 211, 307, 71, 307, 131, 401] as const
 
@@ -118,7 +109,6 @@ function neveDoRochedo(c: ContextoDoCarimbo, pronta: PedraPronta, cobertura: Cob
   const ly = Math.sin(lado)
   const corte = CORTE_DA_METADE[c.semente % CORTE_DA_METADE.length]
   const fundo = cobertura === 'afundado'
-  const ate = fundo ? ATE_O_MONTE : ATE_O_PE
   // A neve do rochedo afundado acompanha a pedra, estreita contra o vento e larga do outro lado.
   const saida = (55 + (sorte(4, 1) - 0.5) * 150) * GRAU
   const [x0, y0, x1, y1] = pronta.forma.b
@@ -137,7 +127,6 @@ function neveDoRochedo(c: ContextoDoCarimbo, pronta: PedraPronta, cobertura: Cob
     sombra: 16,
     redonda: 3,
     capa: (x, y, quina) => {
-      if (quina < -ATE_A_CAPA) return SEM_NEVE
       const naLuz = (x * LUZ_X + y * LUZ_Y) / 90
       const onde = ruido(x * 0.028 + salto * 3, y * 0.028)
       const beira = lobos(x, y) * 22 + rasgo(x, y) * 12 * Math.max(0, Math.min(1, onde * 5 + 0.4))
@@ -148,7 +137,6 @@ function neveDoRochedo(c: ContextoDoCarimbo, pronta: PedraPronta, cobertura: Cob
       return capa
     },
     pe: (x, y, fora) => {
-      if (fora > ate.fora || fora < -ate.dentro) return SEM_NEVE
       if (fundo) {
         const doLado = Math.max(0, (x * Math.cos(saida) + y * Math.sin(saida)) / Math.hypot(x, y))
         const larga = 5 + 19 * doLado + ruido(x * 0.02 + salto, y * 0.02) * 24 + lobos(x + 40, y) * 10 + rasgo(x, y) * 6
