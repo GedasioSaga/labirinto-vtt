@@ -104,8 +104,12 @@ function emVolta(forma: Forma, fazer: (celula: number, d: number) => void): void
   }
 }
 
-/** Quanta neve tem de sobrar em volta de um rasgo (px): perto da beira ele deixava uma argola fina. */
+/**
+ * Quanta neve tem de sobrar em volta de um rasgo (px): perto da beira ele deixava uma argola fina. Sem essa sobra a neve
+ * não abre, só cede: fica um vinco em forma de folha, com a parede desta largura (px).
+ */
 const SOBRA = 3.8
+const PAREDE = 1.8
 
 function temNeveEmVolta(distancia: Float32Array, f: Folha): boolean {
   const co = Math.cos(f.rumo)
@@ -141,7 +145,7 @@ function assentar(cobertas: readonly FolhaDaCopa[], marca: (f: FolhaDaCopa) => b
 
 /**
  * A calota sobre as folhas cobertas: a forma, e a luz do relevo dela em cinco tons. O rasgo tem forma de folha e beira
- * redonda como a de fora, e quem aparece nele é o que foi pintado debaixo; `rasgados` são os que couberam.
+ * redonda como a de fora, e quem aparece nele é o que foi pintado debaixo; `rasgados` são os que abriram.
  */
 export function calotaDeNeve(cobertas: readonly FolhaDaCopa[], rasgos: readonly Folha[], altura: Campo, segura: Campo, raio: number, sorte: (i: number, k: number) => number): { forma: Forma; textura: Textura; rasgados: readonly Folha[] } {
   const { distancia, marcas } = assentar(cobertas, (f) => sorte(f.semente, 6) < MARCAM)
@@ -154,9 +158,11 @@ export function calotaDeNeve(cobertas: readonly FolhaDaCopa[], rasgos: readonly 
     if (passa > 0) distancia[o] = Math.min(distancia[o], -passa / 0.03)
   })
   const rasgados = rasgos.filter((f) => temNeveEmVolta(distancia, f))
-  for (const rasgo of rasgados) {
+  for (const rasgo of rasgos) {
+    const abre = rasgados.includes(rasgo)
     emVolta(formaDaFolha(rasgo), (o, d) => {
-      distancia[o] = Math.max(distancia[o], -d)
+      if (abre) distancia[o] = Math.max(distancia[o], -d)
+      else marcas[o] = Math.min(marcas[o], Math.max(-1, d / PAREDE))
     })
   }
   const relevo = new Float32Array(LADO * LADO)

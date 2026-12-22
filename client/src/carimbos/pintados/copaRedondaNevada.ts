@@ -53,8 +53,8 @@ const ENTERRADA = 0.2
 const DIVISA = 0.2
 const POLVILHADAS = 0.55
 /**
- * A distância entre dois rasgos (px), e a grossura de neve que já não rasga: o alto dos gomos fica inteiro. Dá de 8 a 12
- * rasgos na calota grande e de 3 a 6 na pequena.
+ * A distância entre dois rasgos (px), e a grossura de neve que já não rasga: o alto dos gomos fica inteiro. Dá de 20 a 24
+ * na calota grande, dos quais 6 a 11 abrem e os outros só vincam a neve, e de 14 a 17 na pequena, dos quais 3 a 6 abrem.
  */
 const ENTRE_RASGOS = 17
 const GROSSA = 0.58
