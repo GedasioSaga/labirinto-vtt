@@ -3,7 +3,7 @@ import type { MolduraNaTela } from '../../../types/mapa/visualDasFichas'
 
 /**
  * A MOLDURA DESENHADA DA FICHA (22/12/2026, item 33): o aro por cima da foto e o pedaço do personagem que sai dele. As peças
- * nascem só na ficha que tem moldura. VAZIA até a frente H2 encher: nenhuma ficha ganha peça, e o aro liso continua.
+ * nascem só na ficha que tem moldura. VAZIA até a frente F encher: nenhuma ficha ganha peça, e o aro liso continua.
  */
 export interface VistaDaMoldura {
   readonly moldura: Sprite

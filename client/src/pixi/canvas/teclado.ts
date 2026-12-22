@@ -31,6 +31,7 @@ import type { createRoomRotateGesture } from '../roomRotateGesture'
 import type { createSeloNoMapaGesture } from '../seloNoMapaGesture'
 import type { createStairHandleGesture } from '../stairHandleGesture'
 import type { Point } from '../world'
+import { paradaPeloTeclado } from './ponteiro/paradasDoArrasto'
 
 /**
  * O TECLADO DO EDITOR (`PixiCanvas.tsx`, Fase 3 da arrumação, pedaço 1): o
@@ -220,6 +221,8 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
    */
   const teclaNoMeioDoGesto = (event: KeyboardEvent): boolean => {
     const mode = ctx.gesto.mode
+    // A PARADA no caminho da ficha (22/12/2026, item 30) vem antes do Espaço da câmera e do Esc que cancela o arrasto.
+    if (mode === 'dragging-token' && paradaPeloTeclado(ctx, event)) return true
     // No meio do giro da sala, Esc devolve a sala ao ângulo do começo — e
     // só isso: o botão ainda está apertado, então largar a seleção aqui
     // (o que o Esc faz fora do gesto) tiraria a sala da mão da pessoa.

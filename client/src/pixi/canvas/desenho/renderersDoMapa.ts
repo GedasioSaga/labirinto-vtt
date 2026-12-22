@@ -4,7 +4,7 @@ import { entornoDaAgua, type EntornoDaAgua } from '../../../lib/agua/entorno'
 import { secosDasAguas } from '../../../lib/agua/comporta'
 import { contextoDeCamadas } from '../../../lib/camadas/consulta'
 import { visibleLights } from '../../../lib/layers'
-import { luzesDosItens, luzesDosItensLembradas } from '../../../lib/luzDoItem'
+import { luzesDosEfeitosNoEditor, luzesDosItens, luzesDosItensLembradas } from '../../../lib/luzDoItem'
 import { chaoQueLimita } from '../../../lib/offFloor'
 import { particulasDoMestre } from '../../../lib/particulasDaCena'
 import { luzAcesaNoPeriodo } from '../../../lib/periodo'
@@ -335,7 +335,8 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
         // PRÉVIA "COMO JOGADOR": as luzes dos itens saem como o jogador as recebe (`doJogador`), sem a do
         // item "Oculto para jogadores" — a prévia acendia uma luz que o jogador real não vê (análise de 18/11/2026).
         // A `revisao` acima já muda com elas: a lista lembrada é refeita quando objeto, pino ou ficha mudam.
-        const dosItens = comoJogador ? luzesDosItens(doPiso, { doJogador: true }) : luzesDosItensLembradas(doPiso)
+        // A luz da condição (item 31) entra nas duas: a lista lembrada já a soma, e a do jogador a recebe do host.
+        const dosItens = comoJogador ? [...luzesDosItens(doPiso, { doJogador: true }), ...luzesDosEfeitosNoEditor(doPiso)] : luzesDosItensLembradas(doPiso)
         const todas = [...doPiso.lights, ...dosItens]
         const daCamada = comoJogador ? todas.filter((l) => camadas.jogadorVeItem('luz', l)) : visibleLights(todas, doPiso)
         // `hidden` não vai ao jogador (`fogFilter.ts`); `acesaEm` decide se acende no período (L3).

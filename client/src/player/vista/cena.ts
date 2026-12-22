@@ -106,6 +106,8 @@ export type Drag =
       caminho: Point[] | null
       /** MODO BATALHA: a casa pedida da última prévia — a conta só refaz quando o dedo muda de casa. */
       previaChave: string | null
+      /** As paradas que ela pousou no meio do arrasto (22/12/2026, item 30), na ordem, px de mundo. Ausente = arrasto direto. */
+      paradas?: Point[]
       screenStart: Point
       screenLast: Point
       startX: number

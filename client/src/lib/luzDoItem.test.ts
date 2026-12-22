@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from './mapFactory'
-import { luzesDosItens } from './luzDoItem'
+import { definirFonteDasLuzesDosEfeitos, luzesDosItens, luzesDosItensLembradas } from './luzDoItem'
 import { itemDoCatalogoLido, itemParaDar } from './acervoDeItens'
 import { readCarriedItems } from './items'
 import type { LuzDoItem, MapData, Prop, Token } from '../types/map'
@@ -71,4 +71,18 @@ describe('a luz do item vai e volta sem se perder', () => {
       { id: 'v2', nome: 'Vela' },
     ])
   })
+})
+
+it('a luz da condição entra na lista do editor, muda sem o mapa mudar e some quando a fonte desliga', () => {
+  const map = mapa([objeto('p-tocha', { item: { nome: 'Tocha', luz: TOCHA } })], [])
+  const acesa = [{ id: 'item:t-ana:tocha', x: 500, y: 600, radius: 100, color: '#ffffff', intensity: 1 }]
+  let daCondicao: typeof acesa = []
+  const desligar = definirFonteDasLuzesDosEfeitos(() => daCondicao)
+  const ids = (): string[] => luzesDosItensLembradas(map).map((luz) => luz.id)
+  expect(ids()).toEqual(['item:p-tocha'])
+  daCondicao = acesa
+  expect(ids(), 'o mapa é o mesmo, a condição da ficha é que mudou').toEqual(['item:p-tocha', 'item:t-ana:tocha'])
+  expect(luzesDosItensLembradas(map), 'sem mudança, a mesma lista').toBe(luzesDosItensLembradas(map))
+  desligar()
+  expect(ids()).toEqual(['item:p-tocha'])
 })

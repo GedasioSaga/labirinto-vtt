@@ -178,7 +178,28 @@ function conteudoDasLuzes(luzes: readonly Light[]): string {
 }
 
 type FonteDasLuzes = Pick<MapData, 'props' | 'pins' | 'tokens' | 'grid'>
-let lembradas: { props: FonteDasLuzes['props']; pins: FonteDasLuzes['pins']; tokens: FonteDasLuzes['tokens']; grid: number; chave: string; luzes: Light[] } | null = null
+type LuzesDosEfeitos = (map: FonteDasLuzes) => readonly Light[]
+const SEM_EFEITO: readonly Light[] = []
+let fonteDosEfeitos: LuzesDosEfeitos = () => SEM_EFEITO
+
+/**
+ * A LUZ DAS CONDIÇÕES (22/12/2026, item 31) mora na ficha do sistema, que não está no mapa: o editor diz aqui de onde ela
+ * vem, e ela entra no halo e no mapa de luz junto da dos itens. A fonte é perguntada a cada quadro: sem mudança, ela
+ * devolve a MESMA lista. O id de cada luz passa em `ehLuzDeItem` (halo sem marcador). Devolve quem desliga.
+ */
+export function definirFonteDasLuzesDosEfeitos(fonte: LuzesDosEfeitos): () => void {
+  fonteDosEfeitos = fonte
+  return () => {
+    if (fonteDosEfeitos === fonte) fonteDosEfeitos = () => SEM_EFEITO
+  }
+}
+
+/** As luzes que as condições acendem agora, pela fonte do editor. Sem fonte, nenhuma. */
+export function luzesDosEfeitosNoEditor(map: FonteDasLuzes): readonly Light[] {
+  return fonteDosEfeitos(map)
+}
+
+let lembradas: { props: FonteDasLuzes['props']; pins: FonteDasLuzes['pins']; tokens: FonteDasLuzes['tokens']; grid: number; efeitos: readonly Light[]; chave: string; luzes: Light[] } | null = null
 
 /**
  * `luzesDosItens` para o EDITOR, que pergunta a cada quadro e a cada redesenho:
@@ -188,10 +209,11 @@ let lembradas: { props: FonteDasLuzes['props']; pins: FonteDasLuzes['pins']; tok
  */
 export function luzesDosItensLembradas(map: FonteDasLuzes): Light[] {
   const anterior = lembradas
-  if (anterior !== null && anterior.props === map.props && anterior.pins === map.pins && anterior.tokens === map.tokens && anterior.grid === map.grid) return anterior.luzes
-  const luzes = luzesDosItens(map)
+  const efeitos = luzesDosEfeitosNoEditor(map)
+  if (anterior !== null && anterior.props === map.props && anterior.pins === map.pins && anterior.tokens === map.tokens && anterior.grid === map.grid && anterior.efeitos === efeitos) return anterior.luzes
+  const luzes = [...luzesDosItens(map), ...efeitos]
   const chave = conteudoDasLuzes(luzes)
   const mesmas = anterior !== null && anterior.chave === chave ? anterior.luzes : luzes
-  lembradas = { props: map.props, pins: map.pins, tokens: map.tokens, grid: map.grid, chave, luzes: mesmas }
+  lembradas = { props: map.props, pins: map.pins, tokens: map.tokens, grid: map.grid, efeitos, chave, luzes: mesmas }
   return mesmas
 }
