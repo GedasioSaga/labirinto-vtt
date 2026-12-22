@@ -4,7 +4,9 @@ import type { Selection } from '../../types/tools'
 import * as mapFactory from '../../lib/mapFactory'
 import { cloneEntity, cloneLightComAFicha, cloneLinkedWalls, cloneProp, cloneRoomDescendants, cloneWall, type CloneableEntity, type Offset } from '../../lib/entityClone'
 import { pecasDaPlantaDaCasa } from '../../lib/fabricaDoMapa/salas'
-import { descendantsOf } from '../../lib/roomNesting'
+import { comIdsNovos, type IdsTrocados } from '../../lib/idsDaCopia'
+import { comOQueMoraNasSalas } from '../../lib/moraNaSala'
+import { descendantsOf, subtreeIds } from '../../lib/roomNesting'
 import { chaveDoItem, comGrupos, gruposDasCopias, gruposDoMapa } from '../../lib/gruposSalvos'
 import { existeNoMapa } from '../../lib/tiposDoEditor'
 import { linkBack, travelDestinationOf } from '../../lib/pinTravel'
@@ -194,8 +196,10 @@ export function anotarCopiasDaSala(
 }
 
 /**
- * O DENTRO DA SALA COPIADA entra no mapa: as paredes dela, as sub-salas com as paredes delas e a PLANTA DA CASA
- * ("Dividir em cômodos"). `copiaDe` (original → cópia) ganha a Sala e tudo o que veio com ela.
+ * O DENTRO DA SALA COPIADA entra no mapa: as paredes dela, as sub-salas com as paredes delas, a PLANTA DA CASA
+ * ("Dividir em cômodos") e o que mora nela sem estar nela (o chão do balde, a gente, a esteira, a água que sobe:
+ * `lib/moraNaSala.ts`). `copiaDe` (original → cópia) ganha a Sala e tudo o que veio com ela. `recorte`: a Sala é a
+ * mesma, voltando do Ctrl+X.
  */
 export function comODentroDaSala(
   map: MapData,
@@ -203,19 +207,20 @@ export function comODentroDaSala(
   salaId: string,
   copiaId: string,
   offset: Offset,
+  recorte = false,
   copiaDe: Map<string, SelectionItem> = new Map(),
 ): MapData {
   copiaDe.set(chaveDoItem({ kind: 'region', id: salaId }), { kind: 'region', id: copiaId })
   const dentro = cloneRoomDescendants(source.regions, source.walls, salaId, copiaId, offset)
   const paredes = cloneLinkedWalls(source.walls, salaId, copiaId, offset)
   anotarCopiasDaSala(copiaDe, source, salaId, paredes, dentro)
-  return comAPlantaDaCasa(
-    { ...map, regions: [...map.regions, ...dentro.regions], walls: [...map.walls, ...paredes, ...dentro.walls] },
-    source,
-    salaId,
-    offset,
-    copiaDe,
-  )
+  const comSalas: MapData = { ...map, regions: [...map.regions, ...dentro.regions], walls: [...map.walls, ...paredes, ...dentro.walls] }
+  const novaDe = new Map<string, string>()
+  for (const id of subtreeIds(source.regions, salaId)) {
+    const nova = copiaDe.get(chaveDoItem({ kind: 'region', id }))
+    if (nova !== undefined) novaDe.set(id, nova.id)
+  }
+  return comOQueMoraNasSalas(comAPlantaDaCasa(comSalas, source, salaId, offset, novaDe, copiaDe), source, novaDe, recorte)
 }
 
 /**
@@ -225,18 +230,24 @@ export function comODentroDaSala(
  * marca, o Ctrl+X e o Ctrl+V devolviam a casa vazia, e arrastar a cópia deixaria o interior para trás. A marca aponta
  * só para a cópia: "Tirar a planta" de uma casa nunca mexe na outra.
  */
-function comAPlantaDaCasa(map: MapData, source: MapData, salaId: string, offset: Offset, copiaDe: Map<string, SelectionItem>): MapData {
-  const casaDaCopia = (casa: string): string | undefined => copiaDe.get(chaveDoItem({ kind: 'region', id: casa }))?.id
+function comAPlantaDaCasa(
+  map: MapData,
+  source: MapData,
+  salaId: string,
+  offset: Offset,
+  novaDe: ReadonlyMap<string, string>,
+  copiaDe: Map<string, SelectionItem>,
+): MapData {
   const plantas = new Map<string, NonNullable<Region['planta']>>()
   for (const { id, planta } of source.regions) {
-    const copia = casaDaCopia(id)
+    const copia = novaDe.get(id)
     if (planta !== undefined && copia !== undefined) plantas.set(copia, planta)
   }
   const pecas = pecasDaPlantaDaCasa(source, salaId)
   const walls: Wall[] = []
   for (const wall of source.walls) {
     const chave = chaveDoItem({ kind: 'wall', id: wall.id })
-    const casa = wall.planta === undefined ? undefined : casaDaCopia(wall.planta.casa)
+    const casa = wall.planta === undefined ? undefined : novaDe.get(wall.planta.casa)
     if (wall.planta === undefined || casa === undefined || !pecas.paredes.has(wall.id) || copiaDe.has(chave)) continue
     const copia: Wall = { ...cloneWall(wall, offset), planta: { ...wall.planta, casa } }
     copiaDe.set(chave, { kind: 'wall', id: copia.id })
@@ -245,7 +256,7 @@ function comAPlantaDaCasa(map: MapData, source: MapData, salaId: string, offset:
   const props: Prop[] = []
   for (const prop of source.props) {
     const chave = chaveDoItem({ kind: 'prop', id: prop.id })
-    const casa = prop.planta === undefined ? undefined : casaDaCopia(prop.planta.casa)
+    const casa = prop.planta === undefined ? undefined : novaDe.get(prop.planta.casa)
     if (casa === undefined || !pecas.moveis.has(prop.id) || copiaDe.has(chave)) continue
     const copia: Prop = { ...cloneProp(prop, offset), planta: { casa } }
     copiaDe.set(chave, { kind: 'prop', id: copia.id })
@@ -292,6 +303,20 @@ export function comTochasDoLote(
     return ficha === undefined ? luz : { ...luz, attachedTokenId: ficha }
   })
   return { ...map, lights: [...presas, ...trazidas] }
+}
+
+/**
+ * O RECORTE COLADO É A MESMA COISA EM OUTRO LUGAR, com id novo: a alavanca que abria a porta dela, o guarda que morava
+ * nela e o fogo que a tomava passam a apontar para a colada (`comIdsNovos`). O original que já voltou (Ctrl+Z entre
+ * recortar e colar) continua dono do que aponta para ele.
+ */
+function idsDoRecorte(target: MapData, copiaDe: ReadonlyMap<string, SelectionItem>): IdsTrocados {
+  const ids: Partial<Record<SelectionItem['kind'], Map<string, string>>> = {}
+  for (const [chave, { kind, id }] of copiaDe) {
+    const original = chave.slice(chaveDoItem({ kind, id: '' }).length)
+    if (!existeNoMapa(target, kind, original)) (ids[kind] ??= new Map()).set(original, id)
+  }
+  return ids
 }
 
 /** Os grupos das cópias do lote entram no mapa de destino, no mesmo passo do desfazer (`gruposDasCopias`). */
@@ -410,7 +435,7 @@ export function cloneSelectionInto(
     copiaDe.set(chaveDoItem(item), { kind: cloned.kind, id: cloned.entity.id })
     if (cloned.kind === 'region') {
       sources[cloned.entity.id] = item.id
-      next = comODentroDaSala(next, source, item.id, cloned.entity.id, offset, copiaDe)
+      next = comODentroDaSala(next, source, item.id, cloned.entity.id, offset, recorte, copiaDe)
     }
     if (cloned.kind === 'token') copiaDaFicha.set(item.id, cloned.entity.id)
     if (cloned.kind === 'light') {
@@ -446,6 +471,7 @@ export function cloneSelectionInto(
   }
   next = comTochasDoLote(next, source, offset, copiaDaFicha, fichaDaLuz, luzesNoLote)
   next = comGruposDoLote(next, source, copiaDe)
+  if (recorte) next = comIdsNovos(next, idsDoRecorte(target, copiaDe))
   // O piso vem ANTES da sala de fora: a cópia do térreo colada no 1º piso é filha de quem está lá, não da casa de baixo.
   next = nascemNoPiso(target, next, piso)
   // Cópia de sub-sala que caiu fora da mãe vira sala de topo (ou filha de onde caiu).

@@ -10,6 +10,7 @@ import type { MapData, NoPiso, Wall, Region, RegionPoint, RoomMeta, Prop } from 
 import type { Point } from '../../pixi/world'
 import { syncLinkedWallsToPoints, remapForInsert, remapForRemove, translateLinkedWalls, previousEdgeIndex } from '../roomLink'
 import { simplifyPolygon, chaikinSmooth } from '../regionSmoothing'
+import { semOQueMoraNasSalas } from '../moraNaSala'
 import { pisoDe } from '../pisoDaEntidade'
 import { edgesCoveredByParent, findContainingRoom, insertIndexAfterSubtree, pointInPolygonInclusive, subtreeIds } from '../roomNesting'
 import {
@@ -25,12 +26,15 @@ export function addRegion(map: MapData, region: Region): MapData {
   return { ...map, regions: [...map.regions, region] }
 }
 
-/** Apaga a região e, se for Sala com sub-salas, a subárvore inteira com as paredes vinculadas e as peças da planta. */
+/**
+ * Apaga a região e, se for Sala com sub-salas, a subárvore inteira com as paredes vinculadas, as peças da planta e o
+ * que morava nelas (o chão do balde, a gente, o gatilho, a esteira e a água que sobe: `lib/moraNaSala.ts`).
+ */
 export function removeRegion(map: MapData, regionId: string): MapData {
   const ids = subtreeIds(map.regions, regionId)
   const planta = pecasDaPlantaDaCasa(map, regionId)
   return {
-    ...map,
+    ...semOQueMoraNasSalas(map, ids),
     regions: map.regions.filter((r) => !ids.has(r.id)),
     walls: map.walls.filter((w) => (w.regionId === undefined || !ids.has(w.regionId)) && !planta.paredes.has(w.id)),
     props: planta.moveis.size === 0 ? map.props : map.props.filter((p) => !planta.moveis.has(p.id)),

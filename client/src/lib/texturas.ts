@@ -595,15 +595,18 @@ function assinaturaDoAlvo(alvo: AlvoDoBalde): string {
  * que o mestre pintar depois cobre a sala de novo. Vale para toda forma de
  * criar (ferramenta, colar, duplicar): roda no `withHistory` da store, no
  * mesmo passo do desfazer da sala. Só salas (`room`): a região comum segue
- * debaixo da textura, como antes. Nada mudou: `depois` ele mesmo.
+ * debaixo da textura, como antes. A cópia que já trouxe o passo dela, antes do
+ * balde copiado (`lib/moraNaSala.ts`), não ganha outro: no fim, ele apagaria o
+ * chão pintado. Nada mudou: `depois` ele mesmo.
  */
 export function salasPorCimaDasTexturas(antes: MapData, depois: MapData): MapData {
   const passos = depois.texturas
   if (passos === undefined || passos.length === 0 || antes.regions === depois.regions) return depois
   const existiam = new Set(antes.regions.map((r) => r.id))
+  const jaTem = new Set(passos.flatMap((p) => (p.tipo === 'sala' ? [p.regiao] : [])))
   const novos: PinceladaDeTextura[] = []
   for (const regiao of depois.regions) {
-    if (regiao.room === undefined || existiam.has(regiao.id)) continue
+    if (regiao.room === undefined || existiam.has(regiao.id) || jaTem.has(regiao.id)) continue
     const piso = pisoDe(regiao)
     if (!passos.some((p) => pisoDe(p) === piso)) continue
     novos.push(comPiso<PinceladaDeTextura>({ id: crypto.randomUUID(), tipo: 'sala', regiao: regiao.id }, piso))

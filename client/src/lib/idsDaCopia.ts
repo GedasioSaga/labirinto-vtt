@@ -1,0 +1,165 @@
+/**
+ * OS IDS QUE A CÓPIA TROCA (22/12/2026, bugs 11 e 37). A cópia (recortar e colar, "Duplicar cena") dá id novo a cada
+ * sala, parede, objeto e luz, e o resto do mapa aponta para eles pelo id: o fogo diz em que salas está, a roda diz que
+ * porta abre, o guarda diz em que sala mora. Aqui cada campo desses passa do id velho ao novo, num lugar só: campo novo
+ * que guarde um id entra aqui, e `idsDaCopia.test.ts` fica vermelho se faltar.
+ *
+ * Ficam com quem copia, que já os troca ao criar a peça: `Region.parentId`, `Wall.regionId`, `Wall.desenhoId`, a marca
+ * `planta` e `Light.attachedTokenId`. Id que não está na tabela fica como está.
+ */
+import { estatuasDoPuzzle } from '../puzzles/estatuas/estatuas'
+import type { AutomacaoDoAcionavel, Desafio, EfeitoDaAutomacao, MapData, Pin, PinceladaDeTextura, TipoDeEfeito, Token } from '../types/map'
+import type { LugarDoDesafio } from '../types/mapa/desafios'
+import type { LinhaDoDia } from '../types/mapa/diaDaFicha'
+import type { SelectionKind } from '../types/tools'
+
+/** Por tipo de item, o id velho e o novo de cada um que mudou. */
+export type IdsTrocados = Partial<Record<SelectionKind, ReadonlyMap<string, string>>>
+
+type Troca = (tipo: SelectionKind, id: string) => string
+
+/** De que tipo é o alvo de cada efeito da automação. `null` = não mora no mapa, ou o mapa copiado guarda o mesmo id (o gás). */
+const ALVO_DO_EFEITO: Readonly<Record<TipoDeEfeito, SelectionKind | null>> = {
+  comporta: 'prop',
+  versao: 'prop',
+  ralo: 'prop',
+  porta: 'wall',
+  nivel: 'agua',
+  enchente: 'agua',
+  luz: 'light',
+  perigo: 'region',
+  esteira: 'region',
+  avisar: 'region',
+  gas: null,
+  estado: null,
+  relogio: null,
+}
+
+/** A lista com cada item trocado; nenhum mudou: a própria lista. */
+function cadaUm<T>(lista: T[], troca: (item: T) => T): T[] {
+  let mudou = false
+  const nova = lista.map((item) => {
+    const novo = troca(item)
+    if (novo !== item) mudou = true
+    return novo
+  })
+  return mudou ? nova : lista
+}
+
+function naAutomacao(automacao: AutomacaoDoAcionavel, id: Troca): AutomacaoDoAcionavel {
+  const efeitos = cadaUm(automacao.efeitos, (efeito): EfeitoDaAutomacao => {
+    const tipo = ALVO_DO_EFEITO[efeito.tipo]
+    const alvo = tipo === null ? efeito.alvo : id(tipo, efeito.alvo)
+    return alvo === efeito.alvo ? efeito : { ...efeito, alvo }
+  })
+  return efeitos === automacao.efeitos ? automacao : { ...automacao, efeitos }
+}
+
+function naTextura(passo: PinceladaDeTextura, id: Troca): PinceladaDeTextura {
+  if (passo.tipo === 'sala') {
+    const regiao = id('region', passo.regiao)
+    return regiao === passo.regiao ? passo : { ...passo, regiao }
+  }
+  if ((passo.tipo !== 'balde' && passo.tipo !== 'esvaziar') || passo.alvo.tipo === 'area') return passo
+  const alvo = id(passo.alvo.tipo === 'regiao' ? 'region' : 'drawing', passo.alvo.id)
+  return alvo === passo.alvo.id ? passo : { ...passo, alvo: { tipo: passo.alvo.tipo, id: alvo } }
+}
+
+/** A VIDA da ficha: a sala onde ela mora e, em cada hora do dia, a sala ou o móvel dela. */
+function naVida(token: Token, id: Troca): Token {
+  const vida = token.vida
+  if (vida === undefined) return token
+  const naLinha = (linha: LinhaDoDia): LinhaDoDia => {
+    const { onde } = linha
+    if (onde.t !== 'sala' && onde.t !== 'movel') return linha
+    const novo = id(onde.t === 'sala' ? 'region' : 'prop', onde.id)
+    return novo === onde.id ? linha : { ...linha, onde: { ...onde, id: novo } }
+  }
+  const sala = vida.sala === undefined ? undefined : id('region', vida.sala)
+  const dia = vida.dia === undefined ? undefined : { ...vida.dia, dia: naLinha(vida.dia.dia), tarde: naLinha(vida.dia.tarde), noite: naLinha(vida.dia.noite) }
+  const igual = sala === vida.sala && dia?.dia === vida.dia?.dia && dia?.tarde === vida.dia?.tarde && dia?.noite === vida.dia?.noite
+  return igual ? token : { ...token, vida: { ...vida, ...(sala === undefined ? {} : { sala }), ...(dia === undefined ? {} : { dia }) } }
+}
+
+function noPino(pin: Pin, id: Troca): Pin {
+  const novo: Pin = { ...pin }
+  if (pin.portaLigada !== undefined) novo.portaLigada = id('wall', pin.portaLigada)
+  if (pin.aguaLigada !== undefined) novo.aguaLigada = id('agua', pin.aguaLigada)
+  if (pin.presoA !== undefined) novo.presoA = id('token', pin.presoA)
+  if (pin.cabineContinua !== undefined) novo.cabineContinua = id('pin', pin.cabineContinua)
+  if (pin.segredo?.abrePorta !== undefined) novo.segredo = { ...pin.segredo, abrePorta: id('wall', pin.segredo.abrePorta) }
+  if (pin.passe?.fichas !== undefined) novo.passe = { ...pin.passe, fichas: pin.passe.fichas.map((ficha) => id('token', ficha)) }
+  if (pin.automacao !== undefined) novo.automacao = naAutomacao(pin.automacao, id)
+  const igual =
+    novo.portaLigada === pin.portaLigada && novo.aguaLigada === pin.aguaLigada && novo.presoA === pin.presoA && novo.cabineContinua === pin.cabineContinua &&
+    novo.segredo?.abrePorta === pin.segredo?.abrePorta && novo.automacao === pin.automacao && (novo.passe?.fichas ?? []).every((ficha, i) => ficha === pin.passe?.fichas?.[i])
+  return igual ? pin : novo
+}
+
+/** O selo posto em cima de um objeto segue o objeto. */
+function noLugar(lugar: LugarDoDesafio, id: Troca): LugarDoDesafio {
+  return lugar.tipo === 'objeto' ? { ...lugar, propId: id('prop', lugar.propId) } : lugar
+}
+
+function noDesafio(desafio: Desafio, id: Troca): Desafio {
+  const { minigame, quem } = desafio
+  // As estátuas e as marcas da galeria NO MAPA são objetos dele.
+  const galeria = minigame.jogo === 'puzzle' ? estatuasDoPuzzle(minigame.puzzle) : null
+  const noMapa = galeria?.noMapa
+  return {
+    ...desafio,
+    lugar: noLugar(desafio.lugar, id),
+    ...(desafio.portaLigada === undefined ? {} : { portaLigada: id('wall', desafio.portaLigada) }),
+    ...(quem?.tokenId === undefined ? {} : { quem: { ...quem, tokenId: id('token', quem.tokenId) } }),
+    ...(desafio.outrosLugares === undefined ? {} : { outrosLugares: desafio.outrosLugares.map((outro) => ({ ...outro, lugar: noLugar(outro.lugar, id) })) }),
+    ...(minigame.jogo !== 'puzzle' || galeria === null || noMapa === undefined
+      ? {}
+      : {
+          minigame: {
+            ...minigame,
+            puzzle: {
+              ...minigame.puzzle,
+              futuro: {
+                ...galeria,
+                noMapa: {
+                  estatuas: noMapa.estatuas.map((e) => ({ ...e, propId: id('prop', e.propId) })),
+                  marcas: noMapa.marcas.map((m) => ({ ...m, propId: id('prop', m.propId), ...(m.estatua === undefined ? {} : { estatua: id('prop', m.estatua) }) })),
+                },
+              },
+            },
+          },
+        }),
+  }
+}
+
+/** O mapa com tudo o que aponta para um id velho de `ids` apontando para o novo. Tabelas vazias: o MESMO mapa. */
+export function comIdsNovos(map: MapData, ids: IdsTrocados): MapData {
+  if (Object.values(ids).every((tabela) => tabela === undefined || tabela.size === 0)) return map
+  const id: Troca = (tipo, velho) => ids[tipo]?.get(velho) ?? velho
+  const salas = (lista: string[]): string[] => cadaUm(lista, (sala) => id('region', sala))
+  return {
+    ...map,
+    props: cadaUm(map.props, (prop) => {
+      const automacao = prop.automacao === undefined ? undefined : naAutomacao(prop.automacao, id)
+      return automacao === prop.automacao ? prop : { ...prop, automacao }
+    }),
+    pins: cadaUm(map.pins, (pin) => noPino(pin, id)),
+    tokens: cadaUm(map.tokens, (token) => naVida(token, id)),
+    ...(map.texturas === undefined ? {} : { texturas: cadaUm(map.texturas, (passo) => naTextura(passo, id)) }),
+    ...(map.hazards === undefined ? {} : { hazards: map.hazards.map((zona) => ({ ...zona, roomIds: salas(zona.roomIds) })) }),
+    ...(map.perigos === undefined ? {} : { perigos: map.perigos.map((p) => ({ ...p, salas: salas(p.salas), ...(p.cinzas === undefined ? {} : { cinzas: salas(p.cinzas) }) })) }),
+    ...(map.gatilhos === undefined ? {} : { gatilhos: map.gatilhos.map((g) => ({ ...g, regionId: id('region', g.regionId) })) }),
+    ...(map.conveyors === undefined ? {} : { conveyors: map.conveyors.map((c) => ({ ...c, roomId: id('region', c.roomId) })) }),
+    ...(map.gente === undefined ? {} : { gente: map.gente.map((area) => ({ ...area, sala: id('region', area.sala) })) }),
+    ...(map.plataformas === undefined ? {} : { plataformas: map.plataformas.map((p) => (p.sala === undefined ? p : { ...p, sala: id('region', p.sala) })) }),
+    ...(map.vidaDaCena?.proibidas === undefined ? {} : { vidaDaCena: { ...map.vidaDaCena, proibidas: salas(map.vidaDaCena.proibidas) } }),
+    ...(map.desafios === undefined ? {} : { desafios: map.desafios.map((desafio) => noDesafio(desafio, id)) }),
+    ...(map.documentos === undefined ? {} : { documentos: map.documentos.map((papel) => (papel.lugar.tipo === 'objeto' ? { ...papel, lugar: { ...papel.lugar, propId: id('prop', papel.lugar.propId) } } : papel)) }),
+    ...(map.aguas === undefined
+      ? {}
+      : { aguas: cadaUm(map.aguas, (agua) => {
+          const sala = agua.enchente === undefined ? undefined : id('region', agua.enchente.sala)
+          return agua.enchente === undefined || sala === undefined || sala === agua.enchente.sala ? agua : { ...agua, enchente: { ...agua.enchente, sala } }
+        }) }),
+  }
+}

@@ -1,0 +1,102 @@
+/**
+ * O QUE MORA NA SALA NA CÓPIA (22/12/2026, bug 11): o chão do balde, a gente de fundo, o gatilho, a esteira e a "Água
+ * sobe" apontam para a sala pelo id. Recortar e colar é a MESMA sala em outro lugar: tudo volta com ela, e quem aponta
+ * para ela de fora (a alavanca, o guarda, o fogo) continua apontando. Duplicar traz o que a sala é. Apagar não deixa nada órfão.
+ */
+import { beforeEach, describe, expect, it } from 'vitest'
+import { useMapStore } from './mapStore'
+import { buildRoomFromDraft } from '../lib/drawingFactory'
+import { createEmptyMap } from '../lib/mapFactory'
+import { EMPTY_SELECTION } from '../lib/selectionModel'
+import type { MapData, Pin, Token } from '../types/map'
+
+const s = () => useMapStore.getState()
+
+const GUARDA: Token = { id: 'guarda', characterId: null, name: 'Guarda', x: 700, y: 700, size: 1, image: null, npc: true, vida: { sala: 'cripta' } }
+const ALAVANCA: Pin = {
+  id: 'alavanca',
+  kind: 'alavanca',
+  x: 650,
+  y: 650,
+  description: '',
+  image: null,
+  automacao: { quem: 'sozinho', soDePerto: true, deNovo: 'volta', travaS: 2, efeitos: [{ tipo: 'porta', valor: 'abrir', alvo: 'cripta-p1', ligado: true }, { tipo: 'esteira', valor: 'avancar', alvo: 'cripta', rodadas: 1, cadaS: 1, ligado: true }] },
+}
+
+/** A Cripta com tudo o que mora numa sala, e o chão do lado pintado com o pincel. */
+function cena(): MapData {
+  const { region, walls } = buildRoomFromDraft('cripta', ['cripta-p0', 'cripta-p1', 'cripta-p2', 'cripta-p3'], { x: 100, y: 100 }, { x: 300, y: 300 })
+  return {
+    ...createEmptyMap('map_cena', 'Cena', 30, 20, 50),
+    regions: [{ ...region, room: { shape: 'rect', name: 'Cripta' } }],
+    walls: walls.map((w) => (w.id === 'cripta-p1' ? { ...w, door: { open: false, locked: false, kind: 'normal' } } : w)),
+    tokens: [GUARDA],
+    pins: [ALAVANCA],
+    texturas: [
+      { id: 'capim', tipo: 'pincel', textura: 'grama', forca: 1, raio: 200, pontos: [{ x: 600, y: 400 }] },
+      { id: 'pedra', tipo: 'balde', textura: 'pedra', forca: 1, alvo: { tipo: 'regiao', id: 'cripta' } },
+    ],
+    hazards: [{ id: 'fogo', kind: 'fogo', roomIds: ['cripta'] }],
+  }
+}
+
+/** Quem mora na sala `id`, uma linha por coisa. */
+function moradores(map: MapData, id: string): string[] {
+  const passos = (map.texturas ?? []).filter((p) => (p.tipo === 'sala' ? p.regiao === id : p.tipo === 'balde' && p.alvo.tipo === 'regiao' && p.alvo.id === id))
+  return [
+    // O passo da sala limpa o que está embaixo: depois do balde, ele apagaria o chão pintado.
+    ...(passos.at(-1)?.tipo === 'balde' ? ['chao de pedra'] : []),
+    ...(map.gente ?? []).filter((g) => g.sala === id).map((g) => `gente ${g.quantidade}`),
+    ...(map.gatilhos ?? []).filter((g) => g.regionId === id).map((g) => g.kind),
+    ...(map.conveyors ?? []).filter((c) => c.roomId === id).map((c) => `esteira ${c.direction}`),
+    ...(map.aguas ?? []).filter((a) => a.enchente?.sala === id).map((a) => `agua em ${a.pontos.map((p) => `${p.x},${p.y}`).join(' ')}`),
+  ]
+}
+
+const contorno = (map: MapData, id: string): string => (map.regions.find((r) => r.id === id)?.points ?? []).map((p) => `${p.x},${p.y}`).join(' ')
+const esperado = (map: MapData, id: string): string[] => ['chao de pedra', 'gente 24', 'armadilha', 'esteira norte', `agua em ${contorno(map, id)}`]
+const nova = (): string => s().map.regions.find((r) => r.id !== 'cripta')?.id ?? 'nenhuma'
+
+describe('o que mora na sala', () => {
+  beforeEach(() => {
+    useMapStore.setState({ map: cena(), past: [], future: [], selection: EMPTY_SELECTION, activeTool: 'select', clipboard: null, pisoAtivo: 0 })
+    s().porEnchenteNaSala('cripta')
+    s().porGenteNaSala('cripta', 'media')
+    s().setRoomConveyor('cripta', { direction: 'norte', stepCells: 1 })
+    s().setRegionTrigger('cripta', 'armadilha')
+    expect(moradores(s().map, 'cripta')).toEqual(esperado(s().map, 'cripta'))
+    s().setSelection([{ kind: 'region', id: 'cripta' }])
+  })
+
+  it('volta com a sala no Ctrl+X e Ctrl+V, e quem apontava para ela aponta para a colada', () => {
+    expect(s().cutSelected()).toBe(true)
+    expect(moradores(s().map, 'cripta'), 'a sala saiu, e nada dela ficou').toEqual([])
+    expect(s().map.aguas ?? []).toEqual([])
+    expect(s().pasteClipboardAt({ x: 700, y: 400 })).toBe(true)
+
+    const { map } = s()
+    expect(contorno(map, nova())).toBe('600,300 800,300 800,500 600,500')
+    expect(moradores(map, nova())).toEqual(esperado(map, nova()))
+    expect(map.tokens[0]?.vida?.sala).toBe(nova())
+    expect(map.hazards).toEqual([{ id: 'fogo', kind: 'fogo', roomIds: [nova()] }])
+    const porta = map.walls.find((w) => w.door !== null)
+    expect(map.pins[0]?.automacao?.efeitos.map((e) => e.alvo)).toEqual([porta?.id, nova()])
+  })
+
+  it('vem na cópia do Ctrl+D e do Alt+arrastar, e a original fica com o dela', () => {
+    const inteira = s().map
+    s().duplicateSelected()
+    expect(moradores(s().map, nova())).toEqual(esperado(s().map, nova()))
+    expect(moradores(s().map, 'cripta')).toEqual(esperado(s().map, 'cripta'))
+    // O guarda e a alavanca são da original: a cópia não os leva.
+    expect([s().map.tokens[0]?.vida?.sala, s().map.pins[0]?.automacao]).toEqual(['cripta', ALAVANCA.automacao])
+
+    const original = inteira.regions[0]
+    if (original === undefined) throw new Error('a sala sumiu')
+    s().loadMap(inteira)
+    s().insertClonedEntityLive({ kind: 'region', entity: { ...original, id: 'copia' } }, 'cripta')
+    s().moveRegionLive('copia', 400, 0)
+    expect(moradores(s().map, 'copia')).toEqual(esperado(s().map, 'copia'))
+    expect(moradores(s().map, 'cripta')).toEqual(esperado(s().map, 'cripta'))
+  })
+})
