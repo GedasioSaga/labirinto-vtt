@@ -129,6 +129,12 @@ function contornoPorCasa(xy: readonly number[], casa: number): AguaPorCasa {
 
 /** Dois trechos da margem a esta diferença de distância do ponto empatam (erro de arredondamento). */
 const EMPATE_DA_MARGEM_PX = 1e-6
+/**
+ * Em cima da borda, o contorno do mestre (`dentroDoContorno`) conta a de cima e a da esquerda como água, e as outras
+ * duas como terra: é o ponto um triz para baixo e para a direita. A jogadora pergunta esse mesmo ponto, senão a prévia
+ * passava pela quina do lago reto na grade e o host dava a volta.
+ */
+const TRIZ_DA_BORDA_PX = 1e-3
 
 /**
  * O lago e o mar da jogadora: as células que ela conhece com água, menos a terra da casa da beira. Nessa casa vale o lado
@@ -161,7 +167,6 @@ function celulasPorCasa({ celula, celulas, margens }: RecorteDaAgua, casa: numbe
       distancia = d
       afastado = lado
     }
-    // Em cima da margem é terra: a ficha que passa pela quina do lago não entrou nele.
     return afastado !== null && afastado <= 0
   }
   return {
@@ -169,7 +174,7 @@ function celulasPorCasa({ celula, celulas, margens }: RecorteDaAgua, casa: numbe
     naCasa: (col, lin) => celula !== casa || molhadas.has(chaveDaCasaDaAgua(col, lin)),
     medida: (x, y) => {
       const chave = chaveDaCasaDaAgua(Math.floor(x / celula), Math.floor(y / celula))
-      return molhadas.has(chave) && !naTerra(chave, x, y) ? 0 : null
+      return molhadas.has(chave) && !naTerra(chave, x + TRIZ_DA_BORDA_PX, y + TRIZ_DA_BORDA_PX) ? 0 : null
     },
   }
 }

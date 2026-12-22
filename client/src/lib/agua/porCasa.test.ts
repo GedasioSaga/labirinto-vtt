@@ -8,6 +8,7 @@ import type { Agua, MapData, RegionPoint, Token } from '../../types/map'
 import { previaDoPassoEmBatalha } from '../batalha/previaDoPasso'
 import { filterMapForPlayer } from '../fogFilter'
 import { createEmptyMap } from '../mapFactory'
+import { validateTokenMove } from '../moveValidation'
 import { pontoNaAgua } from './forma'
 import { aguaPorCasa } from './porCasa'
 import { pontoNoRecorte } from './regra'
@@ -68,6 +69,18 @@ describe('a água repartida pelas casas', () => {
       }
     }
     expect(molhados).toBeGreaterThan(4000)
+  })
+
+  it('em volta de um tanque reto na grade, a prévia dá os mesmos blocos do host em toda casa', () => {
+    const tanque: Agua = { id: 'tanque', tipo: 'lago', reto: true, cor: '#3388aa', barra: true, pontos: [[6, 5], [9, 5], [9, 7], [6, 7]].map(([x, y]) => ({ x: x * G, y: y * G })) }
+    // Da ficha à quina de cima do tanque é uma diagonal só: quem passa rente a ela anda 5 blocos, quem dá a volta, 6.
+    const mapa = cena(14, 11, [tanque], bia(1.5, 9.5))
+    const { map: recorte } = filterMapForPlayer(mapa, 'p1', DONO, 40 * G)
+    for (let casa = 0; casa < 14 * 11; casa += 1) {
+      const alvo = { x: ((casa % 14) + 0.5) * G, y: (Math.floor(casa / 14) + 0.5) * G }
+      const noHost = validateTokenMove(mapa, { playerId: 'p1', tokenId: 'bia', ...alvo }, DONO, { batalha: { paredesDoJogador: [] } })
+      expect(previaDoPassoEmBatalha(recorte, 'bia', alvo), `casa ${casa % 14}, ${Math.floor(casa / 14)}`).toMatchObject(noHost)
+    }
   })
 
   it('num mapa de 100 x 70 com o rio no meio, a prévia para a outra margem cabe num quadro lento', () => {
