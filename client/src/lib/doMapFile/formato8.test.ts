@@ -34,6 +34,7 @@ const CASOS: readonly (readonly [string, () => Partial<MapData>])[] = [
   ['movement.terreno vazio', () => ({ movement: { terreno: {} } })],
   ['ficha.movimento', () => ({ tokens: [{ ...FICHA, movimento: { jeito: 'voar', altura: 2.5, doDono: ['nadar', 'voar'] } }] })],
   ['ficha.moldura', () => ({ tokens: [{ ...FICHA, moldura: { id: 'osso', sai: false } }] })],
+  ['ficha.areas em linha com diagonal', () => ({ tokens: [{ ...FICHA, areas: [{ id: 'raio', nome: 'Raio', cor: '#aa3311', forca: 0.35, forma: { tipo: 'linha', alcance: 4, diagonal: true } }] }] })],
   ['ficha.areas', () => ({ tokens: [{ ...FICHA, areas: [{ id: 'olho', nome: 'Olho do capitão', cor: '#aa3311', forca: 0.35, forma: { tipo: 'leque', casas: 3 }, gira: true, paredes: true, secret: true }] }] })],
   ['objeto.alturaDaSombra', () => ({ props: [{ ...OBJETO, alturaDaSombra: 3.5 }] })],
   ['objeto.emCima', () => ({ props: [{ ...OBJETO, emCima: true }] })],

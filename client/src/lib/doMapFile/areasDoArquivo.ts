@@ -30,7 +30,7 @@ export function lerFormaDaAreaPresa(valor: unknown): FormaDaArea | null {
   const lado = casasDaForma(valor.lado)
   if (valor.tipo === 'frente' && lado !== null) return { tipo: 'frente', lado, ...mascara }
   const alcance = casasDaForma(valor.alcance)
-  return valor.tipo === 'linha' && alcance !== null ? { tipo: 'linha', alcance, ...mascara } : null
+  return valor.tipo === 'linha' && alcance !== null ? { tipo: 'linha', alcance, ...(valor.diagonal === true ? { diagonal: true } : {}), ...mascara } : null
 }
 
 function lerArea(valor: unknown): AreaPresa | null {
