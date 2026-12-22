@@ -75,6 +75,7 @@ import { BarraDoMestre } from '../components/barraDoMestre/BarraDoMestre'
 import { AvisoDaPuxadaNoMapa } from '../components/puxar/AvisoDaPuxadaNoMapa'
 import { PuxarTela } from '../components/puxar/PuxarTela'
 import { JanelasDaMesaNoEditor } from '../janelasDaMesa/JanelasDaMesaNoEditor'
+import { puxarNasPontes } from './puxarNasPontes'
 import { VigiaDasAreas } from './vigiaDasAreas'
 
 /** O menu do clique direito num token de jogador, em px da caixa do canvas. */
@@ -376,7 +377,15 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
             <PaginaMesa
               {...sala}
               livroDeRegras={<BotaoDoLivroDeRegras />}
-              puxarTela={<PuxarTela salaAberta={room !== null} onPuxar={(x, y, casas) => hostBridgeRef.current?.puxarTela(x, y, casas) ?? null} />}
+              puxarTela={
+                <PuxarTela
+                  salaAberta={room !== null}
+                  visaoAberta={sala.visaoDeJogador?.aberta === true}
+                  onPuxar={(x, y, casas) =>
+                    puxarNasPontes({ notificarPontes, ponteDaSala: hostBridgeRef.current, telasDaMesa: sala.table?.screens ?? 0 }, x, y, casas)
+                  }
+                />
+              }
             />
           )
         }
