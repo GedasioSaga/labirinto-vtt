@@ -8,6 +8,7 @@ import { saiComTextura } from '../lib/mobilia/desenhoDoMovel'
 import { meioTermoLigado } from '../lib/estiloDoMapa'
 import { rotatePointAround, rotationTrig } from '../lib/roomRotation'
 import type { ModuloDoRaster } from './drawPropSilhouettes'
+import { tintaDoDesgaste } from './moveis/tintaDoDesgaste'
 import type { ImagemDoMovel, MovelParaImagem } from './rasterDosMoveis'
 
 /**
@@ -41,7 +42,7 @@ import type { ImagemDoMovel, MovelParaImagem } from './rasterDosMoveis'
  */
 
 /** O que o nó lê do objeto: o lugar, a vista e o que a imagem da peça precisa (o tamanho, os materiais, a versão). */
-export type PropQueMexe = Pick<Prop, 'id' | 'x' | 'y' | 'width' | 'height' | 'rotation' | 'mobilia' | 'mobiliaVersao' | 'mobiliaTresQuartos' | 'mobiliaDesenho'> & MovelParaImagem
+export type PropQueMexe = Pick<Prop, 'id' | 'x' | 'y' | 'width' | 'height' | 'rotation' | 'mobilia' | 'mobiliaVersao' | 'mobiliaTresQuartos' | 'mobiliaDesenho' | 'desgaste'> & MovelParaImagem
 
 export interface TelaDasPecas {
   cameraScale: number
@@ -367,14 +368,16 @@ function colar(movel: MovelQueMexeNoPalco, camada: Camada, parte: `peca:${number
       return null
     }
     raster.marcarColada(mostrar)
-    const em = `${prop.width}x${prop.height}`
+    // A tinta entra na conta do que está colado: mudar o desgaste recola a mesma imagem com a tinta nova.
+    const tinta = tintaDoDesgaste(prop)
+    const em = `${prop.width}x${prop.height}|${tinta}`
     if (camada.colada === mostrar && camada.coladaEm === em) return mostrar
     camada.colada = mostrar
     camada.coladaEm = em
     camada.desenho.clear()
     for (const ladrilho of mostrar.ladrilhos) {
       const r = modulo.retanguloNoMundo(mostrar, prop.width, prop.height, ladrilho.limites)
-      camada.desenho.texture(ladrilho.textura, 0xffffff, r.x, r.y, r.w, r.h)
+      camada.desenho.texture(ladrilho.textura, tinta, r.x, r.y, r.w, r.h)
     }
     return mostrar
   } finally {

@@ -1,0 +1,68 @@
+/**
+ * O VISUAL NOVO NA TELA DO JOGADOR (goal de 22/12/2026): as camadas das frentes novas, montadas num lugar só, porque o
+ * `montarCena.ts` está no teto de linhas. Aqui só se cria e se nomeia a faixa; o desenho é do módulo de cada frente.
+ */
+import type { Application, Container, Graphics } from 'pixi.js'
+import type { DesenhoSobPedido } from '../../pixi/desenhoSobPedido'
+import type { ClarosDasJanelasNoMapa } from '../../pixi/luz/clarosDasJanelas'
+import { criarAreasNaCena, criarFaixaDasAreas, type AreasNaCena } from './areasNaCena'
+import { montarBordasNaCena, type BordasNaCena } from './bordasNaCena'
+import { montarClarosDasJanelasNaCena } from './clarosDasJanelasNaCena'
+import { montarSombrasNaCena, type ContextoDasSombrasNaCena, type SombrasNaCena } from './sombrasNaCena'
+import { criarTetosDeDentro, type TetosDeDentro } from './tetosDeDentro'
+import { criarVideosNaCena, type VideosNaCena } from './videosNaCena'
+
+export interface PartesDoVisualNovo {
+  /** SOMBRAS (itens 1, 2 e 4): o pé, o sol e as fichas. */
+  readonly sombras: SombrasNaCena
+  /** O CLARO DA JANELA no chão (item 13). */
+  readonly clarosDasJanelas: ClarosDasJanelasNoMapa
+  /** BORDAS VIVAS (itens 6 e 7): as peças da beira e do pé da parede que o recorte trouxe. */
+  readonly bordas: BordasNaCena
+  /** ÁREAS PRESAS às fichas (item 32): só casas e cor. */
+  readonly areasPresas: AreasNaCena
+  /** O TELHADO do que ela não vê, dentro da casa em que está (item 20). */
+  readonly tetosDeDentro: TetosDeDentro
+  /** OS VÍDEOS postos no mapa (item 29), divididos pelos desenhistas dos objetos. */
+  readonly videos: VideosNaCena
+}
+
+/** As faixas novas de `FAIXAS_JOGADOR` que nascem aqui. A das copas nasce com os carimbos (`carimbosNaCena.ts`). */
+export type FaixaDoVisualNovo =
+  | 'claroDasJanelasMask'
+  | 'claroDasJanelas'
+  | 'sombrasDoChaoMask'
+  | 'sombrasDoChao'
+  | 'bordasMask'
+  | 'bordasContainer'
+  | 'areasPresasDoMapa'
+  | 'tetosDeDentro'
+  | 'sombrasDasFichas'
+
+export function montarVisualNovoNaCena(
+  el: HTMLElement,
+  mascaras: { readonly conhecido: Graphics; readonly visao: Graphics },
+  ctx: { readonly app: Application; readonly desenho: DesenhoSobPedido; readonly leve: boolean; readonly buscar: ContextoDasSombrasNaCena['buscar'] },
+): { readonly faixas: Readonly<Record<FaixaDoVisualNovo, Container>>; readonly partes: PartesDoVisualNovo } {
+  const { app, desenho, leve, buscar } = ctx
+  const { claroDasJanelasMask, claroDasJanelas, clarosDasJanelas } = montarClarosDasJanelasNaCena(mascaras.conhecido)
+  const { sombrasDoChaoMask, sombrasDoChao, sombrasDasFichas, sombras } = montarSombrasNaCena(el, mascaras.conhecido, { app, leve, pedir: () => desenho.pedir(), buscar })
+  const { bordasMask, bordasContainer, bordas } = montarBordasNaCena(el, mascaras.conhecido)
+  const areasPresasDoMapa = criarFaixaDasAreas()
+  const areasPresas = criarAreasNaCena({ pai: areasPresasDoMapa, ticker: app.ticker, el })
+  const tetosDeDentro = criarTetosDeDentro(mascaras.visao)
+  return {
+    faixas: {
+      claroDasJanelasMask,
+      claroDasJanelas,
+      sombrasDoChaoMask,
+      sombrasDoChao,
+      bordasMask,
+      bordasContainer,
+      areasPresasDoMapa,
+      tetosDeDentro: tetosDeDentro.camada,
+      sombrasDasFichas,
+    },
+    partes: { sombras, clarosDasJanelas, bordas, areasPresas, tetosDeDentro, videos: criarVideosNaCena({ app, desenho, el }) },
+  }
+}

@@ -34,6 +34,8 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['pocasDoMapa', ['chao']],
   ['plataformasDoMapa', ['chao']],
   ['relevoContainer', ['terreno']],
+  // 22/12/2026 (item 13): o claro da janela, a luz do sol no chão.
+  ['claroDasJanelas', ['chao']],
   // 26/11/2026: a grade passou para cima de todo o chão (o chão com material a cobria).
   ['gridFloorMask', []],
   ['gridOutsideMask', []],
@@ -43,6 +45,9 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['regionStrokesContainer', ['salas']],
   ['pathsGraphics', ['anotacoes']],
   ['secretPathsGraphics', ['anotacoes']],
+  // 22/12/2026 (itens 1, 2, 6 e 7): as sombras no chão e as bordas vivas, embaixo de carimbo, parede e móvel.
+  ['sombrasDoChao', []],
+  ['bordasDoMapa', ['terreno']],
   ['carimbos', ['terreno']],
   ['wallsGraphics', ['paredes', 'portas']],
   ['doorsGraphics', ['portas']],
@@ -61,9 +66,13 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['watchConesGraphics', []],
   ['patrolRoutesGraphics', []],
   ['rastrosDoMapa', []],
+  // 22/12/2026 (itens 32, 20 e 4): as áreas presas às fichas, as copas das árvores e a sombra das fichas.
+  ['areasPresasDoMapa', []],
   ['genteDaVida', []],
+  ['copasDoMapa', ['terreno']],
   ['gradeDaBatalha', []],
   ['nomesDosLugaresContainer', ['salas']],
+  ['sombrasDasFichas', []],
   ['tokensContainer', ['tokens']],
   ['concealZonesContainer', []],
   ['pinsContainer', ['anotacoes']],
@@ -115,11 +124,19 @@ const JOGADOR_HOJE: [string, string[]][] = [
   // BARRANCO (28/10): logo acima do relevo, com a máscara do conhecido.
   ['barrancoMask', ['terreno']],
   ['barrancoContainer', ['terreno']],
+  // 22/12/2026 (item 13): o claro da janela, com a máscara do conhecido.
+  ['claroDasJanelasMask', ['chao']],
+  ['claroDasJanelas', ['chao']],
   // 26/11/2026: a grade por cima de todo o chão, como no editor.
   ['gridMask', []],
   ['grid', []],
   ['regionStrokes', ['salas']],
   ['paths', ['anotacoes']],
+  // 22/12/2026 (itens 1, 2, 6 e 7): as sombras no chão e as bordas vivas, cada uma com a máscara do conhecido.
+  ['sombrasDoChaoMask', []],
+  ['sombrasDoChao', []],
+  ['bordasMask', ['terreno']],
+  ['bordasContainer', ['terreno']],
   ['carimbosMask', ['terreno']],
   ['carimbosContainer', ['terreno']],
   // 09/12/2026: as máscaras do retângulo do mapa para o objeto que passa da borda (`player/recorteDosMoveis.ts`). Fixa.
@@ -146,7 +163,10 @@ const JOGADOR_HOJE: [string, string[]][] = [
   // A VIDA (R0.3 da rotina de NPC, 15/12/2026): a gente de fundo na faixa dela, como `genteDaVida` no editor, e não
   // dentro do último avistamento. Desde o R1.3, sob a névoa: embaixo do gás, da penumbra e dos telhados.
   ['rastrosDoMapa', []],
+  // 22/12/2026 (itens 32 e 20): as áreas presas às fichas e as copas das árvores.
+  ['areasPresasDoMapa', []],
   ['genteDaVida', []],
+  ['copasDoMapa', ['terreno']],
   ['hazardsMask', ['salas']],
   ['hazards', ['salas']],
   ['gasPintadoMask', ['salas']],
@@ -166,6 +186,8 @@ const JOGADOR_HOJE: [string, string[]][] = [
   ['roofs', ['telhados']],
   ['peekedRoofs', ['telhados']],
   ['peekMask', ['telhados']],
+  // 22/12/2026 (item 20): o telhado por dentro, no que a ficha não vê.
+  ['tetosDeDentro', ['telhados']],
   ['portasNoTelhado', ['portas']],
   ['fogos', []],
   ['gradeDaBatalha', []],
@@ -173,6 +195,8 @@ const JOGADOR_HOJE: [string, string[]][] = [
   ['marks', []],
   ['pins', ['anotacoes']],
   ['lastSeen', ['tokens']],
+  // 22/12/2026 (item 4): a sombra das fichas, logo embaixo delas.
+  ['sombrasDasFichas', []],
   ['tokens', ['tokens']],
   // FECHADURAS G3b: o selo da porta trancada acima da névoa e das fichas, faixa fixa.
   ['selosDasPortas', []],
@@ -205,7 +229,7 @@ describe('FAIXAS de hoje', () => {
     const sobre = FAIXAS_JOGADOR.filter((f) => f.zona === 'sobre-a-nevoa').map((f) => f.id)
     const semZona = FAIXAS_JOGADOR.filter((f) => f.zona === undefined).map((f) => f.id)
     // As construções (12/11/2026) também, logo abaixo dos telhados: o telhado da casa cobre o pilar de dentro dela.
-    expect(sobre).toEqual(['construcoes', 'farLights', 'roofCut', 'roofs', 'peekedRoofs', 'peekMask', 'portasNoTelhado', 'fogos', 'gradeDaBatalha', 'nomesDosLugares', 'marks', 'pins', 'lastSeen', 'tokens', 'selosDasPortas', 'judge'])
+    expect(sobre).toEqual(['construcoes', 'farLights', 'roofCut', 'roofs', 'peekedRoofs', 'peekMask', 'tetosDeDentro', 'portasNoTelhado', 'fogos', 'gradeDaBatalha', 'nomesDosLugares', 'marks', 'pins', 'lastSeen', 'sombrasDasFichas', 'tokens', 'selosDasPortas', 'judge'])
     // E nada novo de Chão (terreno, chão molhado, água) escapa da névoa.
     for (const id of ['terrenoMask', 'terrenoContainer', 'chaoMolhadoMask', 'chaoMolhadoContainer', 'aguaParadaMask', 'aguaParadaContainer', 'aguaVivaMask', 'aguaContainer']) {
       expect(FAIXAS_JOGADOR.find((f) => f.id === id)?.zona, id).toBe('sob-a-nevoa')
@@ -244,10 +268,10 @@ describe('ordemDeRender', () => {
     ])
     expect(ordem.filter(([id]) => id !== 'tokensContainer')).toEqual(EDITOR_HOJE.filter(([id]) => id !== 'tokensContainer'))
 
-    // Terreno acima de Escadas: as 4 faixas dele saem do meio e viram um bloco só, logo acima da escada secreta.
+    // Terreno acima de Escadas: as 6 faixas dele saem do meio e viram um bloco só, logo acima da escada secreta.
     const terreno = pares(ordemDeRender(modelo(moverPara('terreno', 'escadas')), FAIXAS_EDITOR)).map(([id]) => id)
     const depoisDaEscada = terreno.indexOf('secretStairsGraphics')
-    expect(terreno.slice(depoisDaEscada, depoisDaEscada + 5)).toEqual(['secretStairsGraphics', 'texturas', 'relevoContainer', 'carimbos', 'nuvensContainer'])
+    expect(terreno.slice(depoisDaEscada, depoisDaEscada + 7)).toEqual(['secretStairsGraphics', 'texturas', 'relevoContainer', 'bordasDoMapa', 'carimbos', 'nuvensContainer', 'copasDoMapa'])
   })
 
   it('na troca de duas vizinhas, a de cima na lista é a que mudou; faixa dividida (linhas, paredes) se separa', () => {
@@ -385,8 +409,8 @@ describe('ordemDeRender: a lista manda, mesmo com Salas dona de faixas lá no al
       expect(chao, faixa).toBeLessThan(ids(editor).indexOf(faixa))
     }
     // O bloco do Chão cai entre a última faixa de Salas antes de Desenhos e a primeira de Desenhos. Desde 12/11/2026
-    // o bloco leva junto o terreno do chão e a água (moram em Chão); o chão molhado é fixo e fica no lugar.
-    expect(ids(editor).slice(chao - 2, chao + 6)).toEqual(['conveyorsGraphics', 'mapRasterSprite', 'floorGraphics', 'terrenoDoChao', 'aguaDoMapa', 'pocasDoMapa', 'plataformasDoMapa', 'drawingsGraphics'])
+    // o bloco leva junto o terreno do chão e a água (moram em Chão), e desde 22/12 o claro da janela; o chão molhado é fixo e fica no lugar.
+    expect(ids(editor).slice(chao - 2, chao + 7)).toEqual(['conveyorsGraphics', 'mapRasterSprite', 'floorGraphics', 'terrenoDoChao', 'aguaDoMapa', 'pocasDoMapa', 'plataformasDoMapa', 'claroDasJanelas', 'drawingsGraphics'])
 
     const jogador = ordemDeRender(m, FAIXAS_JOGADOR)
     const chaoJ = onde(jogador, 'floor', 'chao')

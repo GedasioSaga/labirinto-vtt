@@ -68,9 +68,13 @@ export function subscribeToShapesRedraw(onChange: () => void): () => void {
       state.map.texturasImportadas,
       // MANCHAS DO CHÃO (Meio-Termo): a chave repinta as texturas sem mexer em forma nenhuma.
       state.map.manchasDoChao,
+      // BORDAS VIVAS (22/12/2026, itens 6 e 7): a emenda dos chãos e a borda das peças, sem mexer em forma nenhuma.
+      state.map.bordas,
       // CARIMBOS (`lib/carimbos.ts`): o objeto novo muda a camada deles, sem mexer em forma nenhuma.
       state.map.carimbos,
       state.map.carimbosImportados,
+      // COBERTURAS (item 20): a copa da árvore muda de camada, sem mexer no carimbo.
+      state.map.coberturas,
       // ZONA DE PERIGO, GATILHO DE ÁREA e ESTEIRA: pintam a sala sem mexer nela. Fora daqui,
       // o perigo posto (ou a cor dele) só aparecia no mestre no próximo zoom ou edição.
       state.map.hazards,

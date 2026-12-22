@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { DoorContextMenu } from '../components/DoorContextMenu'
 import { MenuDaSelecao } from '../components/MenuDaSelecao'
+import { VidaNaFicha } from '../components/ficha/VidaNaFicha'
 import { ComSaida } from '../components/grimorio/ComSaida'
 import { Application } from 'pixi.js'
 import { type DesenhoSobPedido } from './desenhoSobPedido'
@@ -10,6 +11,7 @@ import { type DesenhoSobPedido } from './desenhoSobPedido'
 import { currentRendererResolution } from './rendererResolution'
 import { useMapStore } from '../stores/mapStore'
 import { definirEstiloDaCena, estiloDoMapa } from '../lib/estiloDoMapa'
+import { definirSombrasDaCena } from '../lib/sombra'
 
 
 import { mapaDoPiso } from '../lib/pisos'
@@ -433,6 +435,8 @@ function PixiCanvasDoContexto({
     const app = new Application()
     // ESTILO DO MAPA: o da cena aberta, antes da primeira pintura (a troca chega pela assinatura em `setup`).
     definirEstiloDaCena(estiloDoMapa(useMapStore.getState().map))
+    // E as sombras dela (22/12/2026, item 1), pelo mesmo motivo.
+    definirSombrasDaCena(useMapStore.getState().map.sombras)
     // O que a montagem, o gesto e a limpeza (`canvas/*DoEditor.ts`) usam daqui: os mesmos valores do fechamento de antes.
     const contextoDoEditor: ContextoDoEditor = {
       el,
@@ -569,6 +573,7 @@ function PixiCanvasDoContexto({
           <DoorContextMenu key={`${doorMenu.wallId}-${doorMenu.x}-${doorMenu.y}`} {...doorMenu} onClose={closeDoorMenu} />
         )}
       </ComSaida>
+      <VidaNaFicha />
       <ComSaida>{menuDaSelecao && <MenuDaSelecao key={`${menuDaSelecao.x}-${menuDaSelecao.y}`} {...menuDaSelecao} onClose={fecharMenuDaSelecao} />}</ComSaida>
       {nameEditor && editorPosition && editorCamera && (
         <input

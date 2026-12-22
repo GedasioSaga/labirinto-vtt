@@ -46,6 +46,8 @@ import { criarArcosDoSomNaCena, type ArcosDoSomNaCena } from './vista/arcosDoSom
 import { criarAberturasNaCena, type AberturasNaCena } from './vista/aberturasNaCena'
 import { desenharChaoDaBatalha, sincronizarChaoDaBatalha, ajustarGradeDaBatalhaAVista, syncAnelDaVez, syncJudge } from './vista/batalhaNaCena'
 import { applyCamera, posicionarMundo, startOwnerPulse, setCameraFromApp, stepZoom, snapTokenToMap } from './vista/cameraDaCena'
+import { criarFundoNaCena, type FundoNaCena } from './vista/fundoNaCena'
+import { irAoPonto } from './vista/irAoPonto'
 import type { ContextoDaVista, UltimasDaVista } from './vista/contexto'
 import { criarMedidaERotulos } from './vista/medidaERotulos'
 import { criarCamadasDoMapa } from './vista/camadasDoMapa'
@@ -111,6 +113,7 @@ function PlayerViewDoCanvas({
   avisosDaVida,
   rastros,
   aberturasDaVista,
+  fundo,
   somPelaPorta,
   ownTokens,
   luz = null,
@@ -134,6 +137,7 @@ function PlayerViewDoCanvas({
   focusAnimate = false,
   focusSnap = false,
   onMove,
+  onRota,
   signals = NO_SIGNALS,
   signalArmed = false,
   onSignal,
@@ -199,6 +203,7 @@ function PlayerViewDoCanvas({
   const rastrosRef = useRef<RastrosNaCena | null>(null)
   const arcosDoSomRef = useRef<ArcosDoSomNaCena | null>(null)
   const aberturasRef = useRef<AberturasNaCena | null>(null)
+  const fundoRef = useRef<FundoNaCena | null>(null)
   // ITEM NO CHÃO: de onde vem a imagem do item (a URL da sala; na janela de teste, a ponte de arquivos).
   const imagemDaMesa = useImagemDaMesa()
   const latest: UltimasDaVista = {
@@ -216,6 +221,7 @@ function PlayerViewDoCanvas({
     gente,
     rastros,
     aberturasDaVista,
+    fundo,
     somPelaPorta,
     avisosDaVida,
     ownTokens,
@@ -235,6 +241,7 @@ function PlayerViewDoCanvas({
     waitingTokens,
     settings,
     onMove,
+    onRota,
     signals,
     signalArmed,
     onSignal,
@@ -423,6 +430,9 @@ function PlayerViewDoCanvas({
       // OLHAR PARA BAIXO: as aberturas entre o chão e as fichas, logo abaixo dos nomes das salas (`vista/aberturasNaCena.ts`).
       aberturasRef.current = criarAberturasNaCena({ pai: faixaDasAberturas, el })
       aberturasRef.current.mostrar(latestRef.current.aberturasDaVista)
+      // A IMAGEM DE FUNDO DO MESTRE (22/12/2026, item 27b): por cima da cor do mapa, só o que chegou (`vista/fundoNaCena.ts`).
+      fundoRef.current = criarFundoNaCena({ pai: scene.faixaDoFundo, el })
+      fundoRef.current.mostrar(latestRef.current.fundo, latestRef.current.map.grid)
       // L7 (MUR): a Muralha que já estava de pé quando o Pixi ficou pronto.
       redrawMuralhas(scene)
       // Fase E do alcance: a mira abriu, virou ou o mouse mudou de casa: só o chão da batalha redesenha.
@@ -514,9 +524,13 @@ function PlayerViewDoCanvas({
         arcosDoSomRef.current = null
         aberturasRef.current?.destruir()
         aberturasRef.current = null
+        fundoRef.current?.destruir()
+        fundoRef.current = null
         app.ticker.remove(tickRevisit)
         app.ticker.remove(tickMapaDeLuz)
         scene.mapaDeLuz.destruir()
+        scene.sombras.destruir()
+        scene.clarosDasJanelas.destruir()
         app.ticker.remove(tickPenumbra)
         scene.penumbra?.destruir()
         for (const animador of [...scene.portasPorNo.todos(), ...scene.portasNoTelhadoPorNo.todos()]) animador.cancelar()
@@ -548,6 +562,7 @@ function PlayerViewDoCanvas({
         scene.estatuasDeslizando.destruir()
         scene.fogos.destruir()
         scene.estrelas.destruir()
+        scene.videos.destruir()
         scene.judge.destruir()
         // O10: por último, com todos fora do relógio; o app volta ao desenho de todo quadro até morrer.
         desenho.destruir()
@@ -625,6 +640,11 @@ function PlayerViewDoCanvas({
   useEffect(() => {
     aberturasRef.current?.mostrar(aberturasDaVista)
   }, [aberturasDaVista])
+
+  // A IMAGEM DE FUNDO: cada pedaço que chega entra na hora; mudar o lugar dela não pede pedaço novo.
+  useEffect(() => {
+    fundoRef.current?.mostrar(fundo, map.grid)
+  }, [fundo, map.grid])
 
   // TERRENO ALTO: fundo transparente (a vista do piso de baixo por trás) ou o de sempre. O fundo do mapa se refaz na grade.
   useEffect(() => {
@@ -725,10 +745,7 @@ function PlayerViewDoCanvas({
   useEffect(() => {
     const scene = sceneRef.current
     if (!scene || focusPoint === null) return
-    // "Minhas notas": a nota no meio do que o painel deixa livre, no zoom de agora — o mesmo enquadramento de "Minha ficha".
-    const viewport = { width: scene.app.screen.width, height: scene.app.screen.height }
-    const scale = scene.zoomAnimation?.to ?? scene.camera.scale
-    setCameraFromApp(scene, centeredCamera(scale, focusPoint, viewport, readObstacles()))
+    irAoPonto(scene, focusPoint, readObstacles())
     // Só um pedido novo (seq) move a câmera; re-render com o mesmo pedido não.
   }, [focusPointSeq])
 

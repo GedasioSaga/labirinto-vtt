@@ -85,6 +85,8 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   // PLATAFORMAS (mecânica 3b, `pixi/plataformasNoEditor.ts`): acima das poças, abaixo do relevo. Contam como Chão.
   faixa('plataformasDoMapa', [], ['chao']),
   faixa('relevoContainer', [], ['terreno']),
+  // O CLARO DA JANELA (22/12/2026, item 13, `pixi/luz/clarosDasJanelas.ts`): a luz do sol no chão, sob a grade. Conta como Chão.
+  faixa('claroDasJanelas', [], ['chao']),
   // GRADE POR CIMA DO CHÃO (qualidade de vida, 26/11/2026): antes ficava logo acima das salas e
   // o chão com material (Tábuas), as Texturas e a água cobriam a grade que a batalha usa. Agora
   // passa por cima de todo o chão e fica abaixo da borda da sala, das paredes e das portas.
@@ -96,6 +98,10 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('regionStrokesContainer', ['regiao'], ['salas']),
   faixa('pathsGraphics', ['desenho'], ['anotacoes']),
   faixa('secretPathsGraphics', ['desenho'], ['anotacoes']),
+  // AS SOMBRAS NO CHÃO (22/12/2026, itens 1 e 2, `pixi/sombra/noEditor.ts`): embaixo de carimbo, móvel e parede. Fixa.
+  // As bordas vivas (itens 6 e 7, `pixi/bordas/bordasNoEditor.ts`), por cima delas e coladas nos carimbos: contam como Terreno.
+  faixa('sombrasDoChao', [], FIXA),
+  faixa('bordasDoMapa', [], ['terreno']),
   faixa('carimbos', ['carimbo'], ['terreno']),
   // `drawWalls` recebe TODAS as paredes visíveis, com porta ou sem: as portas também desenham aqui.
   faixa('wallsGraphics', ['parede'], ['paredes', 'portas']),
@@ -128,11 +134,17 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   // embaixo das fichas e do mapa de luz. Só o mestre desenha todos; vazia sem vida na cena.
   // RASTROS (mecânica 1): as marcas no chão, logo abaixo da gente. Fixa; vazia sem rastro na cena.
   faixa('rastrosDoMapa', [], FIXA),
+  // ÁREAS PRESAS ÀS FICHAS (22/12/2026, item 32, `pixi/canvas/desenho/areasNoMapa.ts`): por cima dos rastros, embaixo da gente. Fixa.
+  faixa('areasPresasDoMapa', [], FIXA),
   faixa('genteDaVida', [], FIXA),
+  // COPAS (22/12/2026, item 20, `pixi/copas/carimbosComCopas.ts`): a copa da árvore por cima dos móveis, das paredes e da gente.
+  faixa('copasDoMapa', [], ['terreno']),
   // MODO BATALHA (B5): a grade de batalha por cima da planta e abaixo de nomes,
   // fichas e pinos. No editor o telhado já fica acima das fichas, então ela fica abaixo dele.
   faixa('gradeDaBatalha', [], FIXA),
   faixa('nomesDosLugaresContainer', [], ['salas']),
+  // A SOMBRA DAS FICHAS (22/12/2026, item 4): logo embaixo delas. Fixa.
+  faixa('sombrasDasFichas', [], FIXA),
   faixa('tokensContainer', ['ficha'], ['tokens']),
   faixa('concealZonesContainer', [], FIXA),
   faixa('pinsContainer', ['pino'], ['anotacoes']),
@@ -199,11 +211,20 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   // BARRANCO: em Terreno, logo acima do relevo, com a máscara do conhecido (no editor mora dentro do relevoContainer).
   faixa('barrancoMask', [], ['terreno'], SOB),
   faixa('barrancoContainer', [], ['terreno'], SOB),
+  // O CLARO DA JANELA (22/12/2026, item 13, `player/vista/clarosDasJanelasNaCena.ts`): a luz do sol no chão, sob a grade. Conta como Chão.
+  faixa('claroDasJanelasMask', [], ['chao'], SOB),
+  faixa('claroDasJanelas', [], ['chao'], SOB),
   // GRADE POR CIMA DO CHÃO (26/11/2026), como no editor: o chão com material não a cobre mais.
   faixa('gridMask', [], FIXA, SOB),
   faixa('grid', [], FIXA, SOB),
   faixa('regionStrokes', ['regiao'], ['salas'], SOB),
   faixa('paths', ['desenho'], ['anotacoes'], SOB),
+  // AS SOMBRAS NO CHÃO (22/12/2026, itens 1 e 2, `player/vista/sombrasNaCena.ts`): embaixo de carimbo, móvel e parede, então nunca
+  // pintam o topo de nada. Fixas. As bordas vivas (itens 6 e 7), por cima delas e coladas nos carimbos: contam como Terreno.
+  faixa('sombrasDoChaoMask', [], FIXA, SOB),
+  faixa('sombrasDoChao', [], FIXA, SOB),
+  faixa('bordasMask', [], ['terreno'], SOB),
+  faixa('bordasContainer', [], ['terreno'], SOB),
   faixa('carimbosMask', [], ['terreno'], SOB),
   faixa('carimbosContainer', ['carimbo'], ['terreno'], SOB),
   // OBJETO QUE PASSA DA BORDA DO MAPA (09/12/2026, `player/recorteDosMoveis.ts`): as máscaras do retângulo do mapa
@@ -240,7 +261,11 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   // `genteDaVida` do editor. Fixa: não segue a camada Tokens nem o último avistamento.
   // RASTROS: como no editor, logo abaixo da gente e sob a névoa (escurecem na beira da vista e à noite como o chão).
   faixa('rastrosDoMapa', [], FIXA, SOB),
+  // ÁREAS PRESAS ÀS FICHAS (22/12/2026, item 32, `player/vista/areasNaCena.ts`): por cima dos rastros, embaixo da gente. Fixa.
+  faixa('areasPresasDoMapa', [], FIXA, SOB),
   faixa('genteDaVida', [], FIXA, SOB),
+  // COPAS (22/12/2026, item 20, `pixi/copas/`): cobrem a gente e os móveis; o perigo e o gás ficam por cima (aviso não se esconde).
+  faixa('copasDoMapa', [], ['terreno'], SOB),
   faixa('hazardsMask', [], ['salas'], SOB),
   faixa('hazards', [], ['salas'], SOB),
   // GÁS PINTADO (15/12/2026, `player/vista/gasPintadoNaCena.ts`): o recorte dele, sob a máscara da visão de agora.
@@ -266,6 +291,8 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   faixa('roofs', ['telhado'], ['telhados'], SOBRE),
   faixa('peekedRoofs', ['telhado'], ['telhados'], SOBRE),
   faixa('peekMask', ['telhado'], ['telhados'], SOBRE),
+  // O TELHADO DE DENTRO (22/12/2026, item 20, `player/vista/tetosDeDentro.ts`): a casa em que ela está, coberta no que ela não vê.
+  faixa('tetosDeDentro', [], ['telhados'], SOBRE),
   faixa('portasNoTelhado', ['parede'], ['portas'], SOBRE),
   // As chamas do objeto Fogo, por cima dos telhados: só chega fogo que a visão (ou o telhado à vista) deixou passar (`fogFilter.ts`).
   faixa('fogos', [], FIXA, SOBRE),
@@ -275,6 +302,8 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   faixa('marks', [], FIXA, SOBRE),
   faixa('pins', ['pino'], ['anotacoes'], SOBRE),
   faixa('lastSeen', ['ficha'], ['tokens'], SOBRE),
+  // A SOMBRA DAS FICHAS (22/12/2026, item 4): logo embaixo delas. Fixa.
+  faixa('sombrasDasFichas', [], FIXA, SOBRE),
   faixa('tokens', ['ficha'], ['tokens'], SOBRE),
   // FECHADURAS G3b (docs/design/fechaduras/PLANO.md): o selo da porta trancada acima da névoa e das fichas, para a
   // metade do lado de lá não sumir no escuro e a ficha encostada não o cobrir (`pixi/drawDoors.ts:drawSelosDasPortas`).

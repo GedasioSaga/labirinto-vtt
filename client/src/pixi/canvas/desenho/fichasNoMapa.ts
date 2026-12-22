@@ -1,6 +1,7 @@
 import { type TipoDeAura, tokensComAsAurasDasFormas } from '../../../lib/auras'
 import type { JudgeNaCena } from '../../../lib/batalha/judge'
 import { contextoDeCamadas } from '../../../lib/camadas/consulta'
+import { tokensComOsEfeitos } from '../../../lib/condicoes/efeitosNaFicha'
 import { pastilhasDasFichasDoMapa, tokensComAsPastilhas } from '../../../lib/condicoes/pastilhas'
 import { visibleTokens } from '../../../lib/layers'
 import { consumirMovimentosRemotos, estatuasEmpurradasAgora } from '../../../lib/movimentoRemoto'
@@ -13,6 +14,7 @@ import { useCondicoesPropriasStore } from '../../../stores/condicoesPropriasStor
 import { useDonosDasFichasStore } from '../../../stores/donosDasFichasStore'
 import { useMapStore } from '../../../stores/mapStore'
 import type { MapData, Token } from '../../../types/map'
+import type { CarimbosComCopas } from '../../copas/carimbosComCopas'
 import { fantasmaNaCena } from '../../drawFantasmaDeTeste'
 import { alertasNoEditor } from '../../drawNpcWatch'
 import type { createFantasmaDeTesteRenderer } from '../../fantasmaDeTeste'
@@ -26,6 +28,8 @@ import { quemSaiDoPiso, vistaNoPiso } from '../../../regras/plataforma'
 import type { PlataformaVista } from '../../../types/mapa/plataformas'
 import { criarFichasNaPlataforma } from '../../fichasNaPlataforma'
 import { prefersReducedMotion } from '../apoioDoCanvas'
+import { aparenciaDasFichas } from './aparenciaNoMapa'
+import { efeitosNoEditor } from './efeitosNoMapa'
 import type { CampoDaBatalha } from '../../../lib/batalha/marcasNoCampo'
 import type { ShapesLayer } from '../../shapesRedraw'
 import type { MapStoreState } from '../../../stores/mapa/estado'
@@ -71,6 +75,8 @@ export interface ContextoDasFichasNoMapa {
   readonly fichaDoFantasmaRef: RefObject<Token | null>
   readonly fantasmaRenderer: ReturnType<typeof createFantasmaDeTesteRenderer>
   readonly fantasmaDeTesteRef: RefObject<FantasmaDeTeste | null>
+  /** COPAS (22/12/2026, item 20): a árvore abre uma clareira em volta da ficha. */
+  readonly carimbos: Pick<CarimbosComCopas, 'abrir'>
 }
 
 export function criarFichasNoMapa(ctx: ContextoDasFichasNoMapa) {
@@ -116,6 +122,7 @@ export function criarFichasNoMapa(ctx: ContextoDasFichasNoMapa) {
     const fichasNoPiso = visibleTokens(saindo.length === 0 ? map.tokens : [...map.tokens, ...saindo], map)
     // O BALÃO DA FALA é do momento da sessão, como o balão do guarda: a imagem exportada sai sem ele.
     const fichasDoPiso = ctx.exportScene === null ? fichasNoPiso : fichasNoPiso.map(({ fala: _fala, ...calada }) => calada)
+    ctx.carimbos.abrir(ctx.exportScene === null ? fichasDoPiso : [])
     const single = selectionSingle(selection)
     // VOLTO JÁ: selo de ausente na ficha de quem saiu da mesa. A imagem
     // exportada é do mapa, não da sessão: sai sem selo.
@@ -137,7 +144,7 @@ export function criarFichasNoMapa(ctx: ContextoDasFichasNoMapa) {
     const aurasDasFormas = ctx.exportScene === null ? ctx.aurasDasFormasDoMapaAgora(map) : undefined
     const changedLabels = ctx.tokensRenderer.draw(
       ctx.tokensContainer,
-      tokensComAsAurasDasFormas(tokensComAsPastilhas(fichasDoPiso, pastilhas), aurasDasFormas),
+      tokensComAsAurasDasFormas(tokensComOsEfeitos(tokensComAsPastilhas(fichasDoPiso, pastilhas), efeitosNoEditor(map)), aurasDasFormas),
       map.grid,
       single?.kind === 'token' ? single.id : null,
       ctx.camera.scale,
@@ -155,6 +162,7 @@ export function criarFichasNoMapa(ctx: ContextoDasFichasNoMapa) {
       // OLHOS DO GUARDA: "?" e "!" em cima do guarda que tem ficha de jogador no olhar, com a sala aberta ou fechada.
       ctx.exportScene === null ? alertasNoEditor(map, personagensAtivos(useAdventureStore.getState()), useDonosDasFichasStore.getState().posse) : undefined,
       campo.fichas,
+      aparenciaDasFichas(map),
     )
     naPlataforma.mostrar(vistas, fichasDoPiso, !prefersReducedMotion())
     ctx.redesenharFios(campo)

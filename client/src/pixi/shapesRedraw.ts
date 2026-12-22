@@ -179,7 +179,7 @@ export function shapesLayerDeps(layer: ShapesLayer, snapshot: ShapesSnapshot): r
     case 'floor':
       return rasterMode
         ? ['raster', map.floor, map.lines, map.markers, map.floorStyle, hidden, map.width, map.height, map.grid]
-        : ['vetor', floorHidden, floorHidden ? null : map.floor, map.floorStyle]
+        : ['vetor', floorHidden, floorHidden ? null : map.floor, map.floorStyle, map.bordas]
     case 'gridMask':
       // Lê os polígonos do chão, que o `floorStyle` também molda (amostragem). Da opacidade de Salas e de Chão, só
       // se é 0%: entre 1% e 100% a silhueta é a mesma, e arrastar o slider não a refaz.
@@ -221,6 +221,8 @@ export function shapesLayerDeps(layer: ShapesLayer, snapshot: ShapesSnapshot): r
             map.texturas.some((p) => p.tipo === 'balde' || p.tipo === 'sala' || p.tipo === 'esvaziar') ? [map.regions, map.drawings, hidden] : null,
             // MANCHAS DO CHÃO (Meio-Termo): trocar a chave repinta o chão na hora.
             map.manchasDoChao === true,
+            // BORDAS (22/12/2026, itens 6 e 7): a emenda de um chão no outro é pintada com a textura.
+            map.bordas,
             map.width,
             map.height,
             map.grid,
@@ -236,7 +238,7 @@ export function shapesLayerDeps(layer: ShapesLayer, snapshot: ShapesSnapshot): r
       // mapa, mexer em sala não acorda a camada.
       return map.carimbos === undefined
         ? ['sem carimbos']
-        : ['carimbos', map.id, map.carimbos, map.carimbosImportados, map.width, map.height, map.grid]
+        : ['carimbos', map.id, map.carimbos, map.carimbosImportados, map.width, map.height, map.grid, map.coberturas]
     case 'hazards':
       // ZONA DE PERIGO: a cor pinta a sala tomada. Sem perigo no mapa, nada a repintar.
       return hazardsOf(map).length === 0 ? ['sem perigo'] : [map.hazards, map.regions, hidden]

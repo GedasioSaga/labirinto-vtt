@@ -3,6 +3,8 @@ import { Graphics } from 'pixi.js'
 import type { FederatedPointerEvent } from 'pixi.js'
 import type { Drawing, Token } from '../../types/map'
 import { definirEstiloDaCena, desenhadoLigado, estiloDoMapa } from '../../lib/estiloDoMapa'
+import { definirSombrasDaCena } from '../../lib/sombra'
+import { textoComAltura } from '../../regras/movimento/rotulo'
 import { contextoDoJogador } from '../../lib/camadas/doJogador'
 import { distribuir, noDoItem } from '../../pixi/pilhaDeCamadas'
 import { pisoDe } from '../../lib/pisos'
@@ -66,6 +68,7 @@ import { gridMaskChanged, contextoDoPiso, esquecerChavesDoEstilo, redrawFloor, r
 import { corposDaNevoa, redrawFog, atualizarPenumbra, redrawHazards, redrawTriggers, redrawConcealed } from './nevoaNaCena'
 import { redrawNomesNoGas } from './gasNaCena'
 import { redrawRoofs, fotografarTelhadosQueFecham } from './telhadosNaCena'
+import { abrirAsCopas } from './copasNaCena'
 import type { ContextoDaVista } from './contexto'
 import { esperaDaAguaQueVolta } from './aguaNaCena'
 import type { criarMedidaERotulos } from './medidaERotulos'
@@ -106,6 +109,11 @@ export function criarRedesenho(
     scene.quadro.liberar()
     // ESTILO DO MAPA: o da cena que o recorte trouxe (ele copia `...map`), antes de qualquer pintura.
     if (definirEstiloDaCena(estiloDoMapa(currentMap))) esquecerChavesDoEstilo(scene)
+    // SOMBRAS E VÍDEOS (22/12/2026): seguem "Efeitos do mapa" dela e o modo leve. A parede e o móvel pintados com a
+    // sombra velha se refazem quando a nova liga ou desliga.
+    const comEfeitos = efeitosDoMapaLigados(currentSettings) && !modoLeve
+    if (definirSombrasDaCena(comEfeitos ? currentMap.sombras : undefined)) esquecerChavesDoEstilo(scene)
+    scene.videos.definirLigado(comEfeitos)
     // A pilha antes de qualquer pintura: os nós da lista de camadas do jogador.
     atualizarPilha(scene)
     // Antes de qualquer camada mudar: a foto da sala cujo teto vai fechar.
@@ -156,6 +164,7 @@ export function criarRedesenho(
       scene.agua.setPontes(hidden.includes('objetos') ? undefined : currentMap.props)
       // O RIO SECO pela comporta vem no recorte da água (`RecorteDaAgua.seco`): nada da comporta é lido aqui.
       scene.agua.setSecos(secosDasAguas(currentMap.aguas, undefined, currentMap.grid))
+      scene.agua.setMargem(currentMap.bordas?.margem)
       scene.cachoeira.acordar()
       scene.agua.setAnimar(efeitosDoMapaLigados(currentSettings) && !modoLeve)
       scene.cachoeira.setAnimar(efeitosDoMapaLigados(currentSettings) && !modoLeve)
@@ -226,6 +235,8 @@ export function criarRedesenho(
     // camada de sombras — a parte que pesa na memória do celular fraco.
     // POÇAS: só o desenho do recorte; repinta só quando ele muda (`pocasNaCena.ts`).
     naCamada('pocas', () => scene.pocas.atualizar(currentMap.pocas, currentMap.grid))
+    // BORDAS VIVAS: as peças prontas do recorte. Paradas: valem também sem os efeitos do mapa.
+    naCamada('bordas', () => scene.bordas.atualizar(currentMap.bordasVistas, currentMap.grid))
     // PLATAFORMAS: a do piso dela ou o vão; a viagem anda pelo relógio do desenho, nunca com movimento reduzido nem
     // com "Efeitos do mapa" desligado (aí troca de parada direto, como o gás logo abaixo fica parado).
     // A ficha em cima da plataforma que anda vai na pose dela (encolhe e escurece junto; `pixi/fichasNaPlataforma.ts`).
@@ -238,6 +249,7 @@ export function criarRedesenho(
     // GÁS PINTADO: só as casas do recorte; repinta só quando o desenho ou os olhos mudam (`gasPintadoNaCena.ts`).
     // Os objetos e a cena: as casas que deixam de vir perto de um ralo que ela vê andam para ele (o puxão, R5).
     naCamada('gas pintado', () => scene.gasPintado.atualizar(currentMap.gas, currentMap.grid, { animar: efeitosDoMapaLigados(currentSettings), leve: modoLeve, olhos: latestRef.current.olhares, props: currentMap.props, cena: currentMap.id }))
+    naCamada('areas presas', () => scene.areasPresas.atualizar(currentMap.areasVistas, currentMap, scene.camera.scale))
     naCamada('carimbos', () => scene.carimbos.atualizar(
       currentMap.carimbos !== undefined
         ? {
@@ -245,6 +257,7 @@ export function criarRedesenho(
             mapa: currentMap,
             carimbos: currentMap.carimbos,
             importados: currentMap.carimbosImportados,
+            copa: currentMap.coberturas?.copa,
             sombras: efeitosDoMapaLigados(currentSettings) && !modoLeve,
           }
         : null,
@@ -385,7 +398,7 @@ export function criarRedesenho(
     naCamada('penumbra', () => atualizarPenumbra(scene, currentMap, currentVision, currentExplored, latestRef.current.olhares, currentHazards))
     naCamada('concealed', () => redrawConcealed(scene, currentConcealed))
     naCamada('farLights', () => redrawFarLights(scene))
-    naCamada('roofs', () => redrawRoofs(scene, regions, currentPeek, currentMap.id, currentMap.grid))
+    naCamada('roofs', () => redrawRoofs(scene, regions, currentPeek, currentMap.id, currentMap.grid, { vision: currentVision, telhado: currentMap.coberturas?.telhado }))
     // FOGO (V4, P33): o brilho, as línguas, as fagulhas e a fumaça só onde ele
     // enxerga, ou em cima de um telhado que ele recebeu (o telhado fica acima da
     // névoa: a casa queimando vista de fora); nunca no preto da zona oculta.
@@ -476,7 +489,7 @@ export function criarRedesenho(
       if (view.wrapper.parent !== noDela) noDela.addChild(view.wrapper)
       // Fora do `if` de propósito: trocar uma foto por outra não muda a chave.
       syncTokenPhoto(view, token, currentMap.grid, forma)
-      syncSelosDaVista(view, view.pino === null ? textoDosSelosNaFicha(selosNasFichas?.get(token.id)) : '', scene.camera.scale)
+      syncSelosDaVista(view, view.pino === null ? textoComAltura(textoDosSelosNaFicha(selosNasFichas?.get(token.id)), token) : '', scene.camera.scale)
       // A posse muda sem a view nascer de novo (o mestre atribui ou tira a ficha).
       // A ficha sob o dedo continua agarrada: a posse sozinha devolveria a mão aberta no meio do arrasto.
       syncTokenLift(view.wrapper, isOwn, token.id === draggedId)
@@ -506,6 +519,8 @@ export function criarRedesenho(
     })
     // Depois de toda ficha com o nome no lugar e no tamanho do zoom: nenhum nome por cima do outro.
     naCamada('tokens (nomes)', () => separarNomesDasFichas(scene.tokenViews, currentMap.tokens))
+    // COPAS: depois de toda ficha no lugar; a clareira é das fichas dela, só no que elas enxergam.
+    naCamada('copas', () => abrirAsCopas(scene, currentMap, own, currentVision))
     // Já, e não no próximo quadro: o toque que chega antes dele acharia a ordem velha.
     for (const { no } of scene.pilha.nosDaFaixa('tokens')) no.sortChildren()
     // Snapshot chegou no meio do arrasto: o token arrastado fica sob o dedo.
@@ -549,6 +564,7 @@ export function criarRedesenho(
       el.dataset.hazardsCount = String(scene.hazardsCount)
       el.dataset.triggersCount = String(scene.triggersCount)
       el.dataset.peekedRoofsCount = String(scene.peekedRoofsCount)
+      el.dataset.tetosDeDentroCount = String(scene.tetosDeDentro.quantos)
       el.dataset.pinsCount = String(pins.length)
       el.dataset.propsCount = String(scene.propsCount)
       el.dataset.propLabelsCount = String(scene.propLooksCount.labels)

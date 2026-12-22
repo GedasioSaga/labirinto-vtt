@@ -8,14 +8,16 @@ import { ALFA_DA_SOMBRA_DOS_MOVEIS, drawPropSilhouettes } from './drawPropSilhou
 import { assinarPeriodoDaSombra, forcaDaSombraAgora } from '../lib/sombra'
 import { desenhadoLigado, meioTermoLigado, versaoDoEstilo } from '../lib/estiloDoMapa'
 import { fitPropSprite } from './drawPropLooks'
-import { urlDaMidiaNoMestre } from '../lib/midiaNoDisco'
+import { idDaRefDeVideo } from '../lib/midia'
+import { urlDaMidiaNoMestre, urlDoVideoNoMestre } from '../lib/midiaNoDisco'
 import { contornoDaCercaCurva } from '../lib/cercaCurva'
 import { propCorners } from '../lib/objectTransform'
-import { ehMovelDeCimaDaMesa, ehMovelDoChao, temParteAnimada } from '../lib/mobilia'
+import { ehMovelDoChao, ficaEmCima, temParteAnimada } from '../lib/mobilia'
 import { emOrdemDasVistas, movelEmTresQuartos } from '../lib/mobilia/vistaTresQuartos'
 import { createChamasDasFogueiras, type OpcoesDasChamas } from './chamasDasFogueiras'
 import { createEstrelasDosItens, type EstrelaDoItem, type EstrelasDosItens } from './estrelasDosItens'
 import { ehEstrelaDeItem } from '../lib/itemNoMapa'
+import { createVideosDosObjetos, type VideoNoMapa, type VideosDosObjetos } from './videosDosObjetos'
 import {
   criarImagemNaPintura,
   destruirImagemNaPintura,
@@ -176,11 +178,14 @@ interface FurnitureEntry {
  * `addChildAt(…, 0)`, então o chão volta ao fundo no fim de cada `draw`. Dentro
  * do chão os tapetes seguem a ordem da lista, como na tela do jogador.
  */
-export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estrelasDaTela?: EstrelasDosItens): PropsRenderer {
+export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estrelasDaTela?: EstrelasDosItens, videosDaTela?: VideosDosObjetos): PropsRenderer {
   const chamas = createChamasDasFogueiras(opcoesDasChamas)
   // ESTRELA DO ITEM: a da tela (um relógio e uma textura para todas); sem ela (testes), uma própria, parada.
   const estrelas = estrelasDaTela ?? createEstrelasDosItens()
   const estrelaCache = new Map<string, EstrelaDoItem>()
+  // VÍDEO NO MAPA (22/12/2026, item 29): os da tela; sem eles (testes, exportar imagem), uma instância própria, que não toca.
+  const videos = videosDaTela ?? createVideosDosObjetos()
+  const videoCache = new Map<string, { video: VideoNoMapa; midia: string; url: string | null }>()
   const spriteCache = new Map<string, Sprite>()
   // Móveis da mobília desenhada, por id — mesma vida do `spriteCache`.
   const furnitureCache = new Map<string, FurnitureEntry>()
@@ -244,7 +249,8 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
     // (e o sprite de um objeto que virou móvel sai), e vice-versa. A ESTRELA DO
     // ITEM também não tem imagem: a troca imagem ⇄ estrela (mesmo id) tira um e põe o outro.
     const starIds = new Set(props.filter((p) => p.mobilia === undefined && ehEstrelaDeItem(p)).map((p) => p.id))
-    const imageIds = new Set(props.filter((p) => p.mobilia === undefined && !starIds.has(p.id)).map((p) => p.id))
+    const videoIds = new Set(props.filter((p) => p.mobilia === undefined && p.video !== undefined && !starIds.has(p.id)).map((p) => p.id))
+    const imageIds = new Set(props.filter((p) => p.mobilia === undefined && !starIds.has(p.id) && !videoIds.has(p.id)).map((p) => p.id))
     const furnitureIds = new Set(props.filter((p) => p.mobilia !== undefined).map((p) => p.id))
 
     for (const [id, sprite] of spriteCache) {
@@ -259,6 +265,12 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
       if (!starIds.has(id)) {
         estrela.destruir()
         estrelaCache.delete(id)
+      }
+    }
+    for (const [id, { video }] of videoCache) {
+      if (!videoIds.has(id)) {
+        video.destruir()
+        videoCache.delete(id)
       }
     }
     for (const [id, { drawing, sombra, pintura }] of furnitureCache) {
@@ -287,6 +299,11 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
       }
       if (starIds.has(prop.id)) {
         drawEstrela(container, prop)
+        markPropState(prop, selectedPropId)
+        continue
+      }
+      if (prop.video !== undefined) {
+        drawVideo(container, prop, prop.video.midia)
         markPropState(prop, selectedPropId)
         continue
       }
@@ -384,6 +401,41 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
     estrela.no.alpha = propAlpha(prop)
   }
 
+  /** VÍDEO NO MAPA (22/12/2026, item 29): o nó do vídeo no lugar do sprite, com o mesmo fantasma do "Oculto". O endereço chega depois, da pasta da mídia. */
+  function drawVideo(container: Container, prop: Prop, midia: string): void {
+    let entry = videoCache.get(prop.id)
+    if (entry === undefined) {
+      entry = { video: videos.criar(prop.id), midia, url: null }
+      videoCache.set(prop.id, entry)
+      container.addChildAt(entry.video.no, 0)
+      buscarEnderecoDoVideo(prop.id, entry)
+    } else if (entry.midia !== midia) {
+      entry.midia = midia
+      entry.url = null
+      buscarEnderecoDoVideo(prop.id, entry)
+    }
+    if (entry.video.no.parent !== container) container.addChildAt(entry.video.no, 0)
+    entry.video.posicionar(prop, entry.url)
+    entry.video.no.alpha = propAlpha(prop)
+  }
+
+  function buscarEnderecoDoVideo(id: string, entry: { video: VideoNoMapa; midia: string; url: string | null }): void {
+    const { midia } = entry
+    urlDoVideoNoMestre(idDaRefDeVideo(midia))
+      .then((url) => {
+        // Trocou de vídeo, saiu do mapa ou o nó da camada foi descartado no meio: o endereço antigo não vence.
+        const prop = propsById.get(id)
+        if (videoCache.get(id) !== entry || entry.midia !== midia || prop === undefined) return
+        entry.url = url
+        entry.video.posicionar(prop, url)
+      })
+      .catch(() => {
+        if (warnedSrcPaths.has(midia)) return
+        warnedSrcPaths.add(midia)
+        useToastStore.getState().push('error', 'O vídeo do mapa não abriu. Escolha outro na ficha dele.')
+      })
+  }
+
   /**
    * MOBÍLIA DESENHADA no editor: a mesma silhueta chapada com o glifo que o
    * jogador vê (`drawPropSilhouettes`), um `Graphics` por móvel para o
@@ -404,7 +456,7 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
     // O tapete (e o tapete longo, MT5) mora no chão; o resto, nos objetos (o "Tipo" do painel pode trocar um pelo outro).
     if (ehMovelDoChao(prop.mobilia)) {
       if (entry.drawing.parent !== floor) floor.addChild(entry.drawing)
-    } else if (ehMovelDeCimaDaMesa(prop.mobilia)) {
+    } else if (ficaEmCima(prop)) {
       if (entry.drawing.parent !== mesaPosta) mesaPosta.addChild(entry.drawing)
     } else if (entry.drawing.parent !== container) {
       container.addChildAt(entry.drawing, 0)
@@ -512,7 +564,7 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
     const nos: Container[] = []
     for (const prop of props) {
       if (prop.mobilia === undefined) {
-        const no = spriteCache.get(prop.id) ?? estrelaCache.get(prop.id)?.no
+        const no = spriteCache.get(prop.id) ?? estrelaCache.get(prop.id)?.no ?? videoCache.get(prop.id)?.video.no
         if (no !== undefined && no.parent === container) nos.push(no)
         continue
       }
@@ -574,6 +626,9 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
     estrelaCache.clear()
     // A instância própria (sem a da tela) solta as texturas dela; a da tela é de quem a criou.
     if (estrelasDaTela === undefined) estrelas.destruir()
+    for (const { video } of videoCache.values()) video.destruir()
+    videoCache.clear()
+    if (videosDaTela === undefined) videos.destruir()
     spriteCache.clear()
     for (const entry of furnitureCache.values()) if (entry.pintura !== null) destruirImagemNaPintura(entry.pintura)
     furnitureCache.clear()

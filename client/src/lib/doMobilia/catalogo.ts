@@ -281,11 +281,12 @@ export function comFormaGravada(prop: Prop, forma: Prop['mobiliaForma']): Prop {
  * tapetes na ordem da lista, depois o resto na ordem de sempre). Sem tapete,
  * devolve a mesma lista.
  */
-export function emOrdemDeDesenho<T extends Pick<Prop, 'mobilia'>>(props: readonly T[]): readonly T[] {
-  if (!props.some((p) => ehMovelDoChao(p.mobilia) || ehMovelDeCimaDaMesa(p.mobilia))) return props
-  // A mesa posta (os Pratos) vai por último: por cima da mesa ou do balcão, posta antes ou depois deles.
-  const noMeio = props.filter((p) => !ehMovelDoChao(p.mobilia) && !ehMovelDeCimaDaMesa(p.mobilia))
-  return [...props.filter((p) => ehMovelDoChao(p.mobilia)), ...noMeio, ...props.filter((p) => ehMovelDeCimaDaMesa(p.mobilia))]
+export function emOrdemDeDesenho<T extends Pick<Prop, 'mobilia' | 'emCima'>>(props: readonly T[]): readonly T[] {
+  if (!props.some((p) => ehMovelDoChao(p.mobilia) || ficaEmCima(p))) return props
+  // A mesa posta (os Pratos, e a peça posta em cima de outra) vai por último: por cima da mesa ou do balcão, posta antes ou
+  // depois deles. O tapete é sempre do chão, mesmo marcado como em cima.
+  const noMeio = props.filter((p) => !ehMovelDoChao(p.mobilia) && !ficaEmCima(p))
+  return [...props.filter((p) => ehMovelDoChao(p.mobilia)), ...noMeio, ...props.filter((p) => !ehMovelDoChao(p.mobilia) && ficaEmCima(p))]
 }
 
 /**

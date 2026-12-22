@@ -14,9 +14,12 @@ import { carregarBytesDoMestre } from '../../../lib/sons/aoVivo/carregadorDoMest
 import { temaDoPiso } from '../../../lib/temasDoAmbiente'
 import { pecasLisas } from '../../../lib/terrenoDoChao'
 import type { Segment } from '../../../lib/visibility'
+import { horaDoSolDaAventura } from '../../../regras/calendario/horaDaSessao'
+import { ceuDaCena } from '../../../regras/calendario/horaSolar'
 import { periodoDaSessao, useAdventureStore } from '../../../stores/adventureStore'
 import type { MapStoreState } from '../../../stores/mapa/estado'
 import { useMapStore } from '../../../stores/mapStore'
+import { passagemDaCena } from '../../../stores/passagemDaLuz'
 import { useTelhadosNoEditor } from '../../../stores/telhadosNoEditor'
 import { useTintaNoEditor } from '../../../stores/tintaNoEditor'
 import type { MapData } from '../../../types/map'
@@ -36,14 +39,18 @@ import { createRoomNamesRenderer } from '../../drawRoomNames'
 import { createTextLabelsRenderer } from '../../drawTextLabels'
 import { vistaDaCamera } from '../../drawTexturas'
 import { createEstrelasDosItens } from '../../estrelasDosItens'
-import { criarMapaDeLuz, criarRevisao, TINTA_NO_EDITOR, tintaDaCena } from '../../mapaDeLuz'
+import { criarClarosDasJanelas } from '../../luz/clarosDasJanelas'
+import { porNoMundo } from '../../luz/noMundo'
+import { criarMapaDeLuz, criarRevisao, TINTA_NO_EDITOR, tintaDaCena, type Vista } from '../../mapaDeLuz'
 import { criarNeblinaDoEditor } from '../../neblinaNoEditor'
 import { criarParticulasDoMapa } from '../../particulasDoMapa'
 import { criarPorNo } from '../../pilhaDeCamadas'
 import type { ContextoDoPiso } from '../../pisoDesenhado'
 import { criarSelosDosObjetos } from '../../selosDosObjetos'
+import type { SombrasNoEditor } from '../../sombra/noEditor'
 import { criarSonsDosObjetosDoEditor } from '../../sonsDosObjetosNoEditor'
 import { createTelhadosRenderer } from '../../telhadosRenderer'
+import { createVideosDosObjetos } from '../../videosDosObjetos'
 import type { Camera } from '../../world'
 import { prefersReducedMotion, SEM_CHAO_DA_AGUA } from '../apoioDoCanvas'
 import { type Application, Container, Graphics } from 'pixi.js'
@@ -83,6 +90,9 @@ export interface ContextoDosRenderersDoMapa {
   luzesSemHalo: boolean
   readonly paintLights: () => void
   readonly lightOccludersOf: (map: MapData) => Segment[]
+  /** A faixa `claroDasJanelas`: o sol que entra pela janela. */
+  readonly claroDasJanelasContainer: Container
+  readonly sombrasNoEditor: SombrasNoEditor
 }
 
 export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
@@ -98,6 +108,18 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     },
   })
   ctx.pisosNaVista.push(estrelasDosItens)
+  // VÍDEO COMO PEÇA (22/12/2026, item 29, `videosDosObjetos.ts`): um só para a tela toda, como a estrela, para o objeto que
+  // troca de camada não parar o vídeo.
+  const videosDosObjetos = createVideosDosObjetos({
+    movimento: { ticker: ctx.app.ticker, reducedMotion: prefersReducedMotion },
+    pedirDesenho: () => ctx.desenho.pedir(),
+    aoMudar: (estado) => {
+      ctx.el.dataset.videos = String(estado.videos)
+      ctx.el.dataset.videosTocando = String(estado.tocando)
+      ctx.el.dataset.videosFalharam = String(estado.falharam)
+    },
+  })
+  ctx.pisosNaVista.push(videosDosObjetos)
   // A chama das fogueiras anima no relógio do Pixi, só com fogueira no mapa
   // e movimento normal; por quadro mudam só escala, posição e alpha.
   const propsRenderer = createPropsRenderer(
@@ -110,13 +132,14 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
       },
     },
     estrelasDosItens,
+    videosDosObjetos,
   )
   // CAMADAS: móvel numa camada que não é a de hoje (ou Objetos e Decoração com
   // opacidades diferentes) desenha no nó dela, com cache de sprite próprio.
   const propsPorNo = criarPorNo<Container, ReturnType<typeof createPropsRenderer>>(
     ctx.propsContainer,
     propsRenderer,
-    () => createPropsRenderer({ movimento: { ticker: ctx.desenho.relogio, reducedMotion: prefersReducedMotion } }, estrelasDosItens),
+    () => createPropsRenderer({ movimento: { ticker: ctx.desenho.relogio, reducedMotion: prefersReducedMotion } }, estrelasDosItens, videosDosObjetos),
     (renderer) => renderer.destruir(),
   )
   ctx.aoDescartarNo.push((no) => propsPorNo.soltar(no))
@@ -178,6 +201,8 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
   // Só entra no mundo com tinta (abaixo): de dia o mundo tem os mesmos filhos de antes da Luz.
   const mapaDeLuz = criarMapaDeLuz(ctx.app.renderer)
   const revisaoDoMapaDeLuz = criarRevisao()
+  // O CLARO DAS JANELAS no chão (22/12/2026, item 13).
+  const clarosDasJanelas = criarClarosDasJanelas(ctx.claroDasJanelasContainer)
   // NEBLINA (`neblinaNoEditor.ts`): logo ACIMA da tinta, para a bruma seguir à vista de noite.
   const neblinaDoEditor = criarNeblinaDoEditor({
     renderer: ctx.app.renderer,
@@ -226,13 +251,20 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     const cena = previa === null ? map : { externa: map.externa, periodoFixo: previa, ambientePorPeriodo: map.ambientePorPeriodo }
     const pisoAtivo = useMapStore.getState().pisoAtivo
     // TEMA DO AMBIENTE (17/11/2026): o do piso em edição (o dele, senão o do mapa), no mesmo sprite da tinta.
-    const tinta = tintaDaCena(cena, sessao, comoJogador ? 1 : TINTA_NO_EDITOR, temaDoPiso(map, pisoAtivo))
+    // A troca de período em curso e o céu do calendário (22/12/2026, itens 13 e 44); a prévia de um período não segue nenhum dos dois.
+    const passagem = previa === null ? passagemDaCena(map) : null
+    const ceu = previa === null ? ceuDaCena(map, horaDoSolDaAventura(useAdventureStore.getState().adventure)) : null
+    const tinta = tintaDaCena(cena, sessao, comoJogador ? 1 : TINTA_NO_EDITOR, temaDoPiso(map, pisoAtivo), { passagem, ceu })
     // As luzes, as paredes e os objetos do PISO em edição (em cache, `mapaDoPiso`): a tocha do térreo
     // não fura o escuro do 1º piso. Mapa de um piso só volta ele mesmo.
     const doPiso = mapaDoPiso(map, pisoAtivo)
     sonsDosObjetos.quadro(doPiso, { x: ctx.world.position.x, y: ctx.world.position.y, escala: ctx.world.scale.x, largura: ctx.app.screen.width, altura: ctx.app.screen.height }, comoJogador)
     // A SOMBRA ÚNICA (Fase 6, `lib/sombra.ts`): mais fraca à tarde e à noite; sem tinta é dia.
-    definirPeriodoDaSombra(tinta?.periodo ?? 'dia')
+    const periodo = tinta?.periodo ?? 'dia'
+    definirPeriodoDaSombra(periodo)
+    const vista: Vista = { x: ctx.world.position.x, y: ctx.world.position.y, escala: ctx.world.scale.x, largura: ctx.app.screen.width, altura: ctx.app.screen.height }
+    ctx.sombrasNoEditor.quadro({ mapa: doPiso, piso: pisoAtivo, periodo, hora: ceu?.hora, comoJogador, vista })
+    clarosDasJanelas.atualizar(doPiso, { periodo, hora: ceu?.hora })
     // A neblina fica logo abaixo do fantasma de teste, e a tinta logo abaixo dela.
     const tetoDaTinta = neblinaDoEditor.quadro(map, pisoAtivo, ctx.fantasmaDeTesteContainer)
     const periodoDaNeblina = tinta?.periodo ?? null
@@ -263,6 +295,7 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     ctx.aguaDoMapa.setPontes(aguasDoPiso !== undefined && contextoDeCamadas(map).mestreVe('objetos') ? doPisoDaAgua.props : undefined)
     // O RIO SECO pelas comportas fechadas (14/12): de todos os objetos do mapa, mesmo com a camada Objetos escondida (é o mundo).
     ctx.aguaDoMapa.setSecos(secosDasAguas(aguasDoPiso, map.props, map.grid))
+    ctx.aguaDoMapa.setMargem(map.bordas?.margem)
     ctx.cachoeiraDoMapa.acordar()
     // A CACHOEIRA: as águas do piso nos abismos do piso (as listas guardadas pela referência; igual, nada refaz).
     ctx.cachoeiraDoMapa.atualizar(aguasDoPiso === undefined ? null : { cena: `${map.id}|${pisoAtivo}`, aguas: aguasDoPiso, abismos: abismosDoMapa(map), piso: pisoAtivo, grid: map.grid })
@@ -290,11 +323,7 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
       return
     }
     // Logo abaixo da neblina (que está logo abaixo do fantasma de teste): a pilha pode ter mexido nos nós desde o último quadro.
-    const fantasma = ctx.world.getChildIndex(tetoDaTinta)
-    if (ctx.world.children[fantasma - 1] !== mapaDeLuz.sprite) {
-      if (mapaDeLuz.sprite.parent !== null) mapaDeLuz.sprite.removeFromParent()
-      ctx.world.addChildAt(mapaDeLuz.sprite, ctx.world.getChildIndex(tetoDaTinta))
-    }
+    porNoMundo(ctx.world, mapaDeLuz.nos, tetoDaTinta)
     const refeitosAntes = mapaDeLuz.medidas.refeitos
     mapaDeLuz.atualizar({
       tinta,
@@ -315,7 +344,7 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
       // O mesmo mapa do halo (`paintLights` lê o piso em edição): a cache dos obstáculos serve aos dois.
       obstaculos: () => ctx.lightOccludersOf(doPiso),
       mapa: { largura: map.width * map.grid, altura: map.height * map.grid },
-      vista: { x: ctx.world.position.x, y: ctx.world.position.y, escala: ctx.world.scale.x, largura: ctx.app.screen.width, altura: ctx.app.screen.height },
+      vista,
       fichas: [],
       // O objeto Fogo acende luz de fogo (`mapaDeLuz.ts`).
       fogos: doPiso.props,
@@ -324,6 +353,7 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
       // nos contornados à mão e nos pintados por pincel (`abismosDoMapa`).
       carimbos: carimbosComOsAbismos(doPiso.carimbos, abismosDoMapa(map), map.grid, pisoAtivo),
       casa: map.grid,
+      luzViva: map.luzViva,
     })
     const { refeitos, ultimoMs, maiorMs } = mapaDeLuz.medidas
     // Para o e2e medir o refazer; só quando refez (atributo por quadro custaria à toa).
@@ -334,5 +364,5 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     }
   }
   ctx.app.ticker.add(tickMapaDeLuz)
-  return { estrelasDosItens, propsRenderer, propsPorNo, textLabelsRenderer, angleIndicatorRenderer, measurementIndicatorRenderer, tokenDragDistanceRenderer, regionsRenderer, telhadosRenderer, roomNamesRenderer, concealZonesRenderer, pinosPorNo, marksGraphics, documentosGraphics, selosDosObjetosDoMestre, floorRenderer, lightsRenderer, luzesPorNo, mapaDeLuz, neblinaDoEditor, particulasDoMapa, sonsDosObjetos, tickMapaDeLuz }
+  return { estrelasDosItens, videosDosObjetos, propsRenderer, propsPorNo, textLabelsRenderer, angleIndicatorRenderer, measurementIndicatorRenderer, tokenDragDistanceRenderer, regionsRenderer, telhadosRenderer, roomNamesRenderer, concealZonesRenderer, pinosPorNo, marksGraphics, documentosGraphics, selosDosObjetosDoMestre, floorRenderer, lightsRenderer, luzesPorNo, mapaDeLuz, neblinaDoEditor, particulasDoMapa, sonsDosObjetos, tickMapaDeLuz }
 }

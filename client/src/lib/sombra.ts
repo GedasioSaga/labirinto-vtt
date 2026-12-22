@@ -1,4 +1,6 @@
+import type { SolDaCena } from '../regras/sombra/sol'
 import type { Periodo } from '../types/map'
+import type { SombrasDoMapa } from '../types/mapa/sombras'
 
 /**
  * A SOMBRA DO MAPA, num lugar só (Fase 6, 16/11/2026; decisão do mestre de 12/11:
@@ -61,4 +63,29 @@ export function assinarPeriodoDaSombra(ouvinte: () => void): () => void {
   return () => {
     ouvintes.delete(ouvinte)
   }
+}
+
+// ---------------------------------------------------------------------------
+// AS SOMBRAS NOVAS DA CENA (22/12/2026, itens 1 a 5; `MapData.sombras`), também uma por janela. NEUTRAS até a frente A1
+// encher: a cena não liga nenhuma, e o desenho é o de cima.
+
+/** As sombras da cena desta janela. `true` quando liga ou desliga: a parede, o móvel e o carimbo repintam. */
+export function definirSombrasDaCena(_sombras: SombrasDoMapa | undefined): boolean {
+  return false
+}
+
+export function sombrasNovasLigadas(): boolean {
+  return false
+}
+
+/** Entra nas chaves de desenho guardado. '' desligada: as chaves de antes não mudam. */
+export function versaoDaSombraPintada(): '' | '|c0' {
+  return ''
+}
+
+/** O sol do quadro; quando muda, avisa os mesmos ouvintes do período. `null` = sem sol, ou sombras desligadas. */
+export function definirSolDaCena(_sol: SolDaCena | null): void {}
+
+export function solDaCenaAgora(): SolDaCena | null {
+  return null
 }

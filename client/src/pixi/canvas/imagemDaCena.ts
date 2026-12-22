@@ -6,6 +6,7 @@ import { relevoLigado } from '../../lib/relevo'
 import { useMapStore } from '../../stores/mapStore'
 import type { MapData } from '../../types/map'
 import type { criarAguaDoMapa } from '../aguaDoMapa'
+import type { BordasNoEditor } from '../bordas/bordasNoEditor'
 import type { criarCachoeiraDoMapa } from '../cachoeiraDoMapa'
 import type { createNomesDosLugaresRenderer } from '../drawNomesDosLugares'
 import type { createRelevoRenderer, EntradaDoRelevo } from '../drawRelevo'
@@ -20,6 +21,7 @@ import type { criarParticulasDoMapa } from '../particulasDoMapa'
 import { type criarPilha, FAIXAS_DO_GAS, nosCriadosDasFaixas, nosDeTrabalho } from '../pilhaDeCamadas'
 import { paintedTextLayer } from '../shapesRedraw'
 import type { createTelhadosRenderer } from '../telhadosRenderer'
+import type { SombrasNoEditor } from '../sombra/noEditor'
 import type { criarTerrenoDoChao } from '../terrenoDoChao'
 import type { createTokensRenderer } from '../tokensRenderer'
 import type { Camera } from '../world'
@@ -79,6 +81,8 @@ export interface ContextoDaImagemDaCena {
   readonly nomesDosLugaresContainer: Container
   readonly textLabelsContainer: Container
   readonly aoMudarFabricanteDeMiniaturaRef: RefObject<((fabricante: FabricanteDeMiniatura | null) => void) | undefined>
+  readonly bordasNoEditor: BordasNoEditor
+  readonly sombrasNoEditor: SombrasNoEditor
 }
 
 export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
@@ -128,6 +132,8 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     const relevoDaImagem = valorOuNada(relevoGerado, '[exportar] o relevo da imagem falhou')
     const texturasDaImagem = valorOuNada(texturasPintadas, '[exportar] as texturas da imagem falharam')
     const terrenoDaImagem = valorOuNada(terrenoPintado, '[exportar] o terreno do chão da imagem falhou')
+    // BORDAS VIVAS (22/12/2026, itens 6 e 7): as da imagem saem do mapa DELA, sem as da sala secreta.
+    const bordasDaImagem = ctx.destroyed ? null : ctx.bordasNoEditor.pintarAParte(mapaDaImagem)
     // O mapa fechou durante a espera: o palco já não existe para trocar.
     if (ctx.destroyed) {
       for (const pintura of [texturasDaImagem, terrenoDaImagem]) {
@@ -173,8 +179,11 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       // NUVENS fora da imagem: o mapa exportado é o chão, não um instante do céu
       // (a sombra de uma nuvem viraria uma mancha parada no papel).
       ctx.nuvensContainer,
-      // A tinta do período também: é a hora da sessão, não o mapa (e está posta para a câmera do editor).
-      ctx.mapaDeLuz.sprite,
+      // As bordas vivas do palco são as do mestre, como as texturas.
+      ctx.bordasNoEditor.camada,
+      // A tinta do período também: é a hora da sessão, não o mapa (e está posta para a câmera do editor). E o sol da janela.
+      ...ctx.mapaDeLuz.nos,
+      ctx.baseDaFaixa('claroDasJanelas'),
       // A NEBLINA também: é clima andando, como as nuvens.
       ctx.neblinaDoEditor.renderer.camada,
       // E o CHÃO MOLHADO e a neve juntada: é a chuva de agora, não o chão.
@@ -210,6 +219,8 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       if (texturasDaImagem !== null) ctx.texturas.camada.parent?.addChildAt(texturasDaImagem, ctx.texturas.camada.parent.getChildIndex(ctx.texturas.camada) + 1)
       if (terrenoDaImagem !== null) ctx.terreno.camada.parent?.addChildAt(terrenoDaImagem, ctx.terreno.camada.parent.getChildIndex(ctx.terreno.camada) + 1)
       if (relevoDaImagem !== null) ctx.relevoContainer.addChild(relevoDaImagem)
+      const bordasDoPalco = ctx.bordasNoEditor.camada
+      if (bordasDaImagem !== null) bordasDoPalco.parent?.addChildAt(bordasDaImagem, bordasDoPalco.parent.getChildIndex(bordasDoPalco) + 1)
       // O canto do quadro vai para o canto da imagem.
       ctx.camera = { x: -quadro.x * scale, y: -quadro.y * scale, scale }
       ctx.world.position.set(ctx.camera.x, ctx.camera.y)
@@ -236,9 +247,13 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       // A escala do mundo mudou para a do PNG: o texto é rasterizado nela
       // (sem isto o nome sairia na resolução do zoom do editor, esticado).
       ctx.syncTextResolution()
+      // As sombras da imagem saem na hora, do mapa dela: a do palco é desenhada pelo relógio, e aqui não há relógio.
+      ctx.sombrasNoEditor.desenharJa(mapaDaImagem, quadro)
       return pedido.extrair(new Rectangle(0, 0, Math.max(1, Math.round(quadro.width * scale)), Math.max(1, Math.round(quadro.height * scale))))
     } finally {
       ctx.exportScene = null
+      bordasDaImagem?.destroy({ children: true })
+      ctx.sombrasNoEditor.desenharJa(null)
       if (texturasDaImagem !== null) {
         soltarPintura(texturasDaImagem)
         texturasDaImagem.destroy()

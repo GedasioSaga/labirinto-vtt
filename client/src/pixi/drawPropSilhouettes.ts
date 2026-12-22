@@ -30,6 +30,7 @@ import { emOrdemDasVistas, movelEmTresQuartos } from '../lib/mobilia/vistaTresQu
 import { versoesParaPrePintar } from '../lib/mobilia/versoes'
 import { WALL_COLOR } from './drawWalls'
 import { alignToPixel, pixelGrid, strokeWidthInWorld, type PixelGrid } from './pixelAlign'
+import { tintaDoDesgaste } from './moveis/tintaDoDesgaste'
 // Só o tipo: o raster dos móveis do Meio-Termo (o motor e as tabelas de ruído) carrega sob demanda.
 // Os MATERIAIS não: o painel da peça nova (`MaterialDaPeca`) e o resumo da ficha escrevem o nome do
 // material na hora, então `materiais.ts` e `paleta.ts` entram no início do editor (5,4 kB, 2,2 kB em
@@ -125,6 +126,9 @@ export type PropSilhouette = Pick<
   | 'mobiliaDesenho'
   // A vista 3/4 deste móvel (15/11/2026): a escolha dele vence a do mapa (`movelEmTresQuartos`).
   | 'mobiliaTresQuartos'
+  // Em cima de outra peça, e a tinta do desgaste (22/12/2026, itens 15 e 19).
+  | 'emCima'
+  | 'desgaste'
   // O traço do muro de fogo (15/11/2026): a imagem e o desenho de linhas seguem a linha do mestre.
   | 'tracado'
 > &
@@ -543,10 +547,11 @@ function drawTexturedFurniture(
     alvo.restore()
   }
   graphics.save().setFillStyle({ color: IMAGE_TINT, alpha: IMAGE_ALPHA }).setTransform(trig.cos, trig.sin, -trig.sin, trig.cos, prop.x, prop.y)
+  const tinta = tintaDoDesgaste(prop)
   // A cerca longa vem em ladrilhos (cada um com a sua textura, lado a lado); o resto, numa imagem só.
   for (const ladrilho of mostrar.ladrilhos) {
     const r = modulo.retanguloNoMundo(mostrar, prop.width, prop.height, ladrilho.limites)
-    graphics.texture(ladrilho.textura, IMAGE_TINT, r.x, r.y, r.w, r.h)
+    graphics.texture(ladrilho.textura, tinta, r.x, r.y, r.w, r.h)
   }
   graphics.restore()
   return true

@@ -1,5 +1,6 @@
 import { BufferImageSource, Container, Geometry, GlProgram, Mesh, Shader, UniformGroup, type Renderer, type TextureSource, type Ticker } from 'pixi.js'
 import type { Agua, Periodo, Prop } from '../types/map'
+import type { MargemDaAgua } from '../types/mapa/bordas'
 import type { Caixa } from '../lib/texturas'
 import { CASA_U, VAGAS_DO_CAMPO, buracoDoCampo, campoDoCorpo, comporCampo, porOBuraco, unirCaixas, uPorPx, type CaixaEmTexels, type CampoComposto, type CampoDoCorpo, type CorpoDoCampo, type FormaDoBuraco } from '../lib/agua/campo'
 import { chaveDoCorpo, chaveDoDesenho, comVaga, corpoDaAgua, formasDoBuraco, texelDasAguas } from '../lib/agua/corpos'
@@ -160,6 +161,8 @@ export interface AguaDoMapa {
    * Mudou, a água sai ou volta no tempo da comporta (`lib/agua/secaDoRio.ts`); o mesmo conteúdo não faz nada.
    */
   setSecos: (secos: ReadonlyMap<string, SecoParaODesenho>) => void
+  /** A MARGEM VIVA (22/12/2026, item 9): água rasa e clara com pedras. Ausente ou desligada = o desenho de antes. NEUTRA até a frente B encher. */
+  setMargem: (margem: MargemDaAgua | undefined) => void
   /** O rio `id` está seco na medida `s` (px da curva) agora, no meio da troca? 0 ou 1 (a cachoeira para junto). */
   secoNoRio: (id: string, s: number) => number
   /** Alguma água saindo ou voltando agora. */
@@ -804,6 +807,7 @@ export function criarAguaDoMapa(dep: {
       pontes = pontesDosObjetos(props)
       aplicarPontes()
     },
+    setMargem: () => undefined,
     setSecos(novos) {
       if (destruido) return
       const assinatura = JSON.stringify([...novos.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)))

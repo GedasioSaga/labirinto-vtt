@@ -66,7 +66,7 @@ export interface ChaveDoMovel {
 /** O que a silhueta passa para cá: o tamanho e a aparência do móvel. */
 export type MovelParaImagem = Pick<
   Prop,
-  'width' | 'height' | 'mobilia' | 'mobiliaCor' | 'mobiliaCorDaLinha' | 'mobiliaVista' | 'mobiliaCurva' | 'mobiliaForma' | 'mobiliaVersao' | 'mobiliaCorDoTravesseiro' | 'mobiliaCorDoCobertor' | 'tracado'
+  'width' | 'height' | 'mobilia' | 'mobiliaCor' | 'mobiliaCorDaLinha' | 'mobiliaVista' | 'mobiliaCurva' | 'mobiliaForma' | 'mobiliaVersao' | 'mobiliaCorDoTravesseiro' | 'mobiliaCorDoCobertor' | 'tracado' | 'emCima'
 > &
   // A lápide e as peças de `JEITOS_PELO_ID` leem o id: a variação do desenho sai dele (`varianteDoId`).
   // O giro: o quarto de volta é pintado na imagem (`giroDaImagem`).

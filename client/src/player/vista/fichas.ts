@@ -572,7 +572,7 @@ export function tokenViewKey(token: Token, grid: number, own: boolean, waiting =
     ownFrozen(token, own),
     // MAPA DE CONTINENTE: virar pino (ou deixar de ser, ou trocar de cor) repinta na hora.
     token.pino ?? null,
-    // A MOLDURA e a SEGUNDA BARRA (22/12/2026, itens 25 e 44): já resolvidas no recorte; trocar repinta na hora.
+    // A MOLDURA e a SEGUNDA BARRA (22/12/2026, itens 33 e 34): já resolvidas no recorte; trocar repinta na hora.
     token.molduraNaTela ?? null,
     token.segundaBarra ?? null,
   ])

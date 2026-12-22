@@ -113,6 +113,7 @@ export {
   ehMovelDoChao,
   ehMovelQueBarra,
   ehMovelDeCimaDaMesa,
+  ficaEmCima,
   ehCama,
   LADOS_DA_ELIPSE,
   pontosDaElipse,

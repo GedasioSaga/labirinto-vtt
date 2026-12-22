@@ -7,6 +7,7 @@ import { drawOwnerPulse, ownerRingOuterPx } from '../ownerMarker'
 import { carimbosComOsAbismos } from '../../lib/abismo'
 import { tintaDoJogador, type FichaComContorno } from '../../pixi/mapaDeLuz'
 import { definirPeriodoDaSombra } from '../../lib/sombra'
+import { porNoMundo } from '../../pixi/luz/noMundo'
 import { registrarCameraDaBatalha } from '../../pixi/cameraDaBatalha'
 import { registrarFichasDoImpacto } from '../../pixi/impactoNasFichas'
 import { desenharMarcaDaCaminhada } from '../../pixi/drawMarcaDaCaminhada'
@@ -350,6 +351,11 @@ export function ligarRelogiosDaCena(
     scene.agua.setPeriodo(tinta?.periodo ?? null)
     // A troca de período ligou ou desligou a tinta: o halo de sempre volta ou some junto.
     if ((tinta !== null) !== scene.lightsSemHalo) redrawLights(scene)
+    // O SOL DO QUADRO (22/12/2026): a sombra e o claro da janela seguem o período e, com calendário, a hora solar da luz.
+    const periodo = tinta?.periodo ?? 'dia'
+    const vista = { x: world.position.x, y: world.position.y, escala: world.scale.x, largura: app.screen.width, altura: app.screen.height }
+    scene.sombras.quadro({ mapa: m, periodo, hora: luz?.horaSolar, vista })
+    scene.clarosDasJanelas.atualizar(m, { periodo, hora: luz?.horaSolar })
     if (tinta === null) {
       // RITMO DA LUZ: de dia quem bate é o halo de cada luz; com tinta, o mapa de luz.
       for (const renderer of scene.luzesPorNo.todos()) renderer.bater(prefersReducedMotion())
@@ -357,12 +363,8 @@ export function ligarRelogiosDaCena(
       if (world.children[world.children.length - 1] !== scene.neblina.camada) world.addChild(scene.neblina.camada)
       return
     }
-    // Sempre os três últimos filhos do mundo (tinta, neblina, contorno): a pilha pode ter criado um nó de camada depois deles.
-    const filhos = world.children
-    const n = filhos.length
-    if (filhos[n - 3] !== scene.mapaDeLuz.sprite || filhos[n - 2] !== scene.neblina.camada || filhos[n - 1] !== scene.mapaDeLuz.contorno) {
-      world.addChild(scene.mapaDeLuz.sprite, scene.neblina.camada, scene.mapaDeLuz.contorno)
-    }
+    // Sempre os últimos filhos do mundo (tinta, neblina, contorno): a pilha pode ter criado um nó de camada depois deles.
+    porNoMundo(world, [...scene.mapaDeLuz.nos, scene.neblina.camada, scene.mapaDeLuz.contorno], null)
     const fichas: FichaComContorno[] = []
     for (const id of own) {
       const view = scene.tokenViews.get(id)
@@ -375,7 +377,7 @@ export function ligarRelogiosDaCena(
       luzes: () => visibleLights(m.lights, m.hiddenLayers),
       obstaculos: () => obstaculosDasLuzes(scene, m),
       mapa: { largura: m.width * m.grid, altura: m.height * m.grid },
-      vista: { x: world.position.x, y: world.position.y, escala: world.scale.x, largura: app.screen.width, altura: app.screen.height },
+      vista,
       fichas,
       // O Fogo à vista acende luz de fogo; o que a visão cortou nem chega aqui.
       fogos: m.props,
@@ -383,6 +385,7 @@ export function ligarRelogiosDaCena(
       // ABISMO: o fundo que brilha, dos que ele recebeu, empresta a luz dos carimbos (`carimbosComOsAbismos`).
       carimbos: carimbosComOsAbismos(m.carimbos, m.abismos, m.grid, m.abismos?.[0]?.piso ?? 0),
       casa: m.grid,
+      luzViva: m.luzViva,
       // Com a penumbra: o claro só no conhecido (o nunca visto sai numa cor só) e a beira macia (peça E).
       conhecido: scene.penumbra === null ? null : { contexto: scene.knownMask.context, revisao: scene.revisaoDaNevoa },
       luzMacia: scene.penumbra !== null,

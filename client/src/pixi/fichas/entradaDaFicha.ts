@@ -4,6 +4,9 @@ import type { Token, WatchAlert } from '../../types/map'
 import { mesmaVida, type VidaDaFicha, type VidasDaCena } from '../../lib/vidaDaFicha'
 import type { VistaDoMarcador } from '../vistaDoMarcador'
 import type { FotosDaForma, SelosNasFichas } from '../tokenPhotoSprite'
+import { mesmaMoldura } from '../../lib/molduras'
+import type { MolduraNaTela } from '../../types/mapa/visualDasFichas'
+import { mesmaSegunda, type SegundaDaFicha } from './aparenciaDasFichas'
 import type { BalaoDaFala } from './balaoDaFala'
 
 /*
@@ -85,6 +88,10 @@ export interface TokenPaint {
   alerta: WatchAlert | null
   /** CAMPO DE BATALHA: o lado, o anel e o alvo da ficha; `null` = fora da batalha. */
   campo: MarcaDaFichaNoCampo | null
+  /** MOLDURA (22/12/2026, item 33): a do aro da foto; `null` = o aro liso. */
+  moldura: MolduraNaTela | null
+  /** SEGUNDA BARRA (item 34): embaixo da de vida; `null` = nenhuma. */
+  segunda: SegundaDaFicha | null
 }
 
 /** A última pintura da ficha ainda vale para estas entradas? */
@@ -101,7 +108,9 @@ export function paintIsCurrent(painted: TokenPaint | null, agora: TokenPaint): b
     painted.selos === agora.selos &&
     painted.alerta === agora.alerta &&
     mesmaMarca(painted.campo, agora.campo) &&
-    mesmaVida(painted.vida, agora.vida)
+    mesmaVida(painted.vida, agora.vida) &&
+    mesmaMoldura(painted.moldura, agora.moldura) &&
+    mesmaSegunda(painted.segunda, agora.segunda)
   )
 }
 

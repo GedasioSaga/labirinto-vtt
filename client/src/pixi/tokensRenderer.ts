@@ -45,6 +45,9 @@ import { lerAura } from '../lib/auras'
 import { criarAurasNoMapa } from './auras/vistaDaAura'
 import { AWAY_TOKEN_ALPHA, desenharAroDoJeito, drawAwaySeal, HIDDEN_TOKEN_GHOST_ALPHA, NO_AWAY_TOKENS, poseDaBatida, poseDaChegada, SECRET_RING_GAP, strokeDashedCircle, TOKEN_LABEL_FONT_SIZE, TOKEN_LIFT_MS, TOKEN_LIFT_SCALE, TOKEN_SETTLE_MS, TURN_RING_LABEL, TURN_RING_PULSE_MS, type PulsoDaVez } from './fichas/desenhoDaFicha'
 import { criarBalaoDaFala, escreverNoBalao, posarBalao, topoDaFicha } from './fichas/balaoDaFala'
+import { SEM_APARENCIA, type AparenciaDasFichas } from './fichas/aparenciaDasFichas'
+import { raioDaFoto } from './fichas/moldura/medidas'
+import { textoComAltura } from '../regras/movimento/rotulo'
 import type { TokenGlideContext, TokensMotion, TokensRenderer } from './fichas/tiposDoRenderer'
 import { ensureGraphics, ensureSprite, syncAlerta, syncHealthBar, textureDoArquivo } from './fichas/pecasDaFicha'
 import { DEGRAU_DO_PULSO_MS, easeOutCubic, MARCADOR_SELECAO_RX, MARCADOR_SELECAO_RY, NO_PINS, NO_REMOTE_MOVES, paintIsCurrent, progressOf, SEM_ALERTAS, SEM_CAMPO, SEM_FORMAS, SEM_SELOS, SEM_VIDAS, SINAL_RAIO, SINAL_VAO, VIDA_NA_HORA_MS, type ScaleTween, type TokenEntry, type TokenPaint } from './fichas/entradaDaFicha'
@@ -555,6 +558,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
     selos: SelosNasFichas = SEM_SELOS,
     alertas: ReadonlyMap<string, WatchAlert> = SEM_ALERTAS,
     campo: ReadonlyMap<string, MarcaDaFichaNoCampo> = SEM_CAMPO,
+    aparencia: AparenciaDasFichas = SEM_APARENCIA,
   ): number {
     if (cameraScale !== undefined) lastCameraScale = cameraScale
     // A vez só pulsa a chegada na TROCA: este `draw` roda a cada passo de arrasto.
@@ -667,12 +671,15 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
       const isTurn = token.id === vezTokenId
       // BATALHA F3: a forma e os selos, como a vida, não vão no pino do continente.
       const forma = pino === null ? (fotoDaForma.get(token.id) ?? null) : null
-      const textoDosSelos = pino === null ? textoDosSelosNaFicha(selos.get(token.id)) : ''
+      const textoDosSelos = pino === null ? textoComAltura(textoDosSelosNaFicha(selos.get(token.id)), token) : ''
       // OLHOS DO GUARDA: o pino do continente não leva balão, como não leva condição.
       const alerta = pino === null ? (alertas.get(token.id) ?? null) : null
       // CAMPO DE BATALHA: o pino do continente não leva marca de batalha.
       const marcaDoCampo = pino === null ? (campo.get(token.id) ?? null) : null
-      const pintura: TokenPaint = { token, gridSize, selected, isTurn, away, pino, vida, forma, selos: textoDosSelos, alerta, campo: marcaDoCampo }
+      // MOLDURA E SEGUNDA BARRA (22/12/2026, itens 33 e 34): o pino do continente não leva nenhuma das duas.
+      const moldura = pino === null ? aparencia.moldura(token) : null
+      const segunda = pino === null ? (aparencia.segundas.get(token.id) ?? null) : null
+      const pintura: TokenPaint = { token, gridSize, selected, isTurn, away, pino, vida, forma, selos: textoDosSelos, alerta, campo: marcaDoCampo, moldura, segunda }
       // Pintura em dia: a ficha só andou (acima). É o caso de quase toda ficha
       // a cada passo do arrasto de OUTRA.
       if (paintIsCurrent(entry.painted, pintura)) continue
@@ -712,7 +719,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
         const radius = (gridSize * token.size) / 2
         // A foto é recortada DENTRO da moldura: raio do token menos a
         // espessura do anel, senão o latão cobriria a borda da foto.
-        const photoRadius = Math.max(1, radius - TOKEN_FRAME_WIDTH)
+        const photoRadius = raioDaFoto(radius, moldura)
         entry.photoMask?.clear().circle(0, 0, photoRadius).fill({ color: 0xffffff })
         fitPhotoSprite(sprite, photoRadius)
         // Anchor já é 0.5 (ensureSprite), então gira em torno do centro do

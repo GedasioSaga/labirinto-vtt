@@ -22,7 +22,6 @@ import { criarDesenhoDoBarranco } from '../../pixi/drawBarranco'
 import { criarDesenhoDoAbismo } from '../../pixi/drawAbismo'
 import { createTexturasRenderer } from '../../pixi/drawTexturas'
 import { criarTerrenoDoChao } from '../../pixi/terrenoDoChao'
-import { createCarimbosRenderer, LADO_DA_ARTE, TEXELS_DO_PEDACO } from '../../pixi/drawCarimbos'
 import { createNomesDosLugaresRenderer } from '../../pixi/drawNomesDosLugares'
 import { createNuvensRenderer, definirOpacidadeDasNuvens, lerOpacidadeDasNuvens } from '../../pixi/drawNuvens'
 import { createNeblinaRenderer } from '../../pixi/drawNeblina'
@@ -68,6 +67,9 @@ import { prefersReducedMotion, NO_OWN_LASER } from './constantes'
 import { emptyContentKey } from './chaoDoMapa'
 import { avisarCamadaQueFalhou } from './naCamada'
 import { montarAguaNaCena } from './aguaNaCena'
+import { criarCarimbosNaCena } from './carimbosNaCena'
+import { criarFaixaDoFundo } from './fundoNaCena'
+import { montarVisualNovoNaCena } from './visualNovoNaCena'
 import { montarPocasNaCena } from './pocasNaCena'
 import { montarPlataformasNaCena } from './plataformasNaCena'
 import { montarGasPintadoNaCena } from './gasPintadoNaCena'
@@ -102,6 +104,7 @@ export function montarCena(
 
   const world = new Container()
   const mapBackground = new Graphics()
+  const faixaDoFundo = criarFaixaDoFundo(mapBackground)
   const grid = new Graphics()
   const gridMask = new Graphics()
   grid.mask = gridMask
@@ -231,28 +234,11 @@ export function montarCena(
   // CHÃO MOLHADO (Ambiente): a camada do Ambiente mora logo acima do terreno, com a mesma
   // máscara do conhecido: fora do que o jogador viu não molha nem junta neve.
   const chaoMolhadoMask = new Graphics(knownMask.context)
-  // CARIMBOS: o mesmo molde (máscara do conhecido compartilhada, contêiner
-  // escondido enquanto não há objeto). O desenho de cada objeto fica na
-  // resolução cheia também no celular: o zoom de partida do jogador é
-  // perto, e a metade borrava o pinheiro (conferido a 390 px). Só os
-  // desenhos usados são feitos. No modo leve (o WebGL já caiu uma vez),
-  // metade; o pedaço de sombra, macio por natureza, encolhe no dedo.
-  const carimbosMask = new Graphics(knownMask.context)
-  const carimbosContainer = new Container()
-  carimbosContainer.eventMode = 'none'
-  carimbosContainer.visible = false
-  const telaDeToque = window.matchMedia?.('(pointer: coarse)').matches ?? false
-  const carimbos = createCarimbosRenderer({
-    ladoDaArte: modoLeve ? LADO_DA_ARTE / 2 : LADO_DA_ARTE,
-    texelsDoPedaco: telaDeToque || modoLeve ? TEXELS_DO_PEDACO / 2 : TEXELS_DO_PEDACO,
-    // A brasa da rocha vulcânica pulsa no relógio das chamas, dentro da máscara do conhecido como os corpos.
-    movimento: { ticker: desenho.relogio, reducedMotion: prefersReducedMotion },
-    aoMudarVisibilidade: (visivel) => {
-      if (!carimbosContainer.destroyed) carimbosContainer.visible = visivel
-    },
+  // CARIMBOS e as copas deles (`carimbosNaCena.ts`): a clareira segue a ficha onde ela está desenhada.
+  const tokenViews: Scene['tokenViews'] = new Map()
+  const { carimbosMask, carimbosContainer, carimbos, copasDoMapa } = criarCarimbosNaCena({
+    knownMask, modoLeve, movimento: { ticker: desenho.relogio, reducedMotion: prefersReducedMotion }, ondeEstaAFicha: (id) => tokenViews.get(id)?.wrapper ?? null,
   })
-  carimbosContainer.addChild(carimbos.camada)
-  carimbosContainer.mask = carimbosMask
   const nomesDosLugares = createNomesDosLugaresRenderer({ ticker: desenho.relogio, reducedMotion: prefersReducedMotion })
   const fogos = createFogosDoMapa({
     movimento: { ticker: desenho.relogio, reducedMotion: prefersReducedMotion },
@@ -336,7 +322,6 @@ export function montarCena(
   )
   // POÇAS DE LÍQUIDO (`pocasNaCena.ts`): acima da água, sob a máscara do conhecido.
   const { pocasMask, pocasContainer, pocas } = montarPocasNaCena(el, knownMask)
-  const tokenViews: Scene['tokenViews'] = new Map()
   const { plataformasMask, plataformasContainer, plataformas } = montarPlataformasNaCena(el, knownMask, { buscar: (id) => tokenViews.get(id)?.wrapper ?? null, relogio: desenho.relogio })
   // GÁS PINTADO (`gasPintadoNaCena.ts`): o desenho do gás da zona de perigo, sob a máscara da visão de agora.
   const dependenciasDoGas = { renderer: app.renderer, ticker: app.ticker, pedir: () => desenho.pedir(), reducedMotion: prefersReducedMotion }
@@ -355,6 +340,8 @@ export function montarCena(
   const peekedRoofs = new Container()
   peekedRoofs.eventMode = 'none'
   const peekMask = new Graphics()
+  // O VISUAL NOVO (goal de 22/12/2026, `visualNovoNaCena.ts`): sombras, claro da janela, bordas, áreas, telhado de dentro e vídeos.
+  const visualNovo = montarVisualNovoNaCena(el, { conhecido: knownMask, visao: visionMask }, { app, desenho, leve: modoLeve, buscar: (id) => tokenViews.get(id) ?? null })
   const portasNoTelhado = new Graphics()
   portasNoTelhado.label = 'portasNoTelhado'
   portasNoTelhado.eventMode = 'none'
@@ -410,7 +397,9 @@ export function montarCena(
   // lugar DENTRO da zona (`pilhaDoJogador.ts`).
   // Grade acima do chão e das salas, abaixo de paredes e portas.
   const containerDaFaixa = new Map<string, Container>(Object.entries({
-    mapBackground,
+    ...visualNovo.faixas,
+    copasDoMapa,
+    mapBackground: faixaDoFundo,
     raster,
     floor: floorContainer,
     mapLines,
@@ -627,8 +616,8 @@ export function montarCena(
   )
   const looksPorNo = criarPorNo<Container, PropLooksRenderer>(
     propImages,
-    createPropLooksRenderer(undefined, estrelas),
-    () => createPropLooksRenderer(undefined, estrelas),
+    createPropLooksRenderer(undefined, estrelas, visualNovo.partes.videos),
+    () => createPropLooksRenderer(undefined, estrelas, visualNovo.partes.videos),
     (looks) => looks.destruir(),
   )
   aoDescartarNo.push((no) => chamasPorNo.soltar(no), (no) => looksPorNo.soltar(no), (no) => caminhos.soltar(no), (no) => recorteDosMoveis.soltar(no))
@@ -729,7 +718,7 @@ export function montarCena(
   // ESTÁTUAS NO MAPA: no relógio só durante o deslize; ao chegar, a estátua volta ao desenho de todos.
   const estatuasDeslizando = criarEstatuasDeslizando({
     ticker: app.ticker,
-    criarLooks: () => createPropLooksRenderer(undefined, estrelas),
+    criarLooks: () => createPropLooksRenderer(undefined, estrelas, visualNovo.partes.videos),
     aoChegar: () => redrawPropsLayer(scene),
   })
   // O gráfico do movimento (e2e): onde cada estátua que desliza está desenhada agora, em px de mundo.
@@ -740,6 +729,8 @@ export function montarCena(
     desenho,
     quadro,
     world,
+    ...visualNovo.partes,
+    faixaDoFundo,
     mapBackground,
     grid,
     gridMask,
@@ -781,7 +772,7 @@ export function montarCena(
       chamas: createChamasDasFogueiras({ movimento: { ticker: desenho.relogio, reducedMotion: prefersReducedMotion } }),
       imagens: imagensNaParede,
       rotulos: rotulosNaParede,
-      looks: createPropLooksRenderer(undefined, estrelas),
+      looks: createPropLooksRenderer(undefined, estrelas, visualNovo.partes.videos),
       presos: null,
     },
     recorteDosMoveis,
@@ -789,8 +780,8 @@ export function montarCena(
       silhuetas: silhuetasDasConstrucoes,
       imagens: imagensDasConstrucoes,
       rotulos: rotulosDasConstrucoes,
-      looks: createPropLooksRenderer(undefined, estrelas),
-      atras: { silhuetas: silhuetasAtras, imagens: imagensAtras, rotulos: rotulosAtras, looks: createPropLooksRenderer(undefined, estrelas) },
+      looks: createPropLooksRenderer(undefined, estrelas, visualNovo.partes.videos),
+      atras: { silhuetas: silhuetasAtras, imagens: imagensAtras, rotulos: rotulosAtras, looks: createPropLooksRenderer(undefined, estrelas, visualNovo.partes.videos) },
     },
     pilha,
     paresDoMapa: criarParesDoJogador(),

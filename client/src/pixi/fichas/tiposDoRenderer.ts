@@ -1,5 +1,6 @@
 import type { Container, Ticker } from 'pixi.js'
 import type { MarcaDaFichaNoCampo } from '../../lib/batalha/marcasNoCampo'
+import type { AparenciaDasFichas } from './aparenciaDasFichas'
 import type { Token, WatchAlert } from '../../types/map'
 import type { VidasDaCena } from '../../lib/vidaDaFicha'
 import type { FotosDaForma, SelosNasFichas } from '../tokenPhotoSprite'
@@ -73,6 +74,8 @@ export interface TokensRenderer {
    * `campo`: CAMPO DE BATALHA (19/11) — por tokenId, o lado (anel fino na cor do
    * time e o sinal no nome), o anel tracejado de quem espera o contra-ataque e
    * os cantos do alvo (`lib/batalha/marcasNoCampo.ts`). Omitido = nenhuma.
+   * `aparencia`: MOLDURA E SEGUNDA BARRA (22/12/2026, `fichas/aparenciaDasFichas.ts`) — o que a ficha veste além da
+   * foto. Omitida = o aro liso e uma barra só.
    *
    * Só repinta a ficha cuja pintura mudou (`TokenPaint`); a outra só anda.
    * Devolve quantos nomes nasceram ou trocaram de texto neste desenho: só
@@ -95,6 +98,7 @@ export interface TokensRenderer {
     selos?: SelosNasFichas,
     alertas?: ReadonlyMap<string, WatchAlert>,
     campo?: ReadonlyMap<string, MarcaDaFichaNoCampo>,
+    aparencia?: AparenciaDasFichas,
   ) => number
   /** Só o zoom mudou: reescala e mostra/esconde os nomes e o tamanho dos pinos, sem redesenhar os tokens. */
   setCameraScale: (cameraScale: number) => void

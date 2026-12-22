@@ -133,6 +133,11 @@ export function ehRefDeVideo(value: unknown): value is string {
   return typeof value === 'string' && value.startsWith(PREFIXO_DA_REF) && ehIdDeVideo(value.slice(PREFIXO_DA_REF.length))
 }
 
+/** O id de uma referência de vídeo válida; `null` para o resto (inclusive a de imagem). */
+export function idDaRefDeVideo(ref: unknown): string | null {
+  return ehRefDeVideo(ref) ? ref.slice(PREFIXO_DA_REF.length) : null
+}
+
 /** O tipo do áudio pela ASSINATURA dos bytes — a regra do Rust (`tipo_dos_bytes`), mais estrita no m4a (só marca de áudio). */
 export function tipoDoAudio(bytes: Uint8Array): TipoDeAudio | null {
   const comeca = (assinatura: readonly number[], desde = 0): boolean => assinatura.every((byte, i) => bytes[desde + i] === byte)
@@ -174,13 +179,14 @@ export type ResolverDeImagem = (valor: string | null | undefined) => string | nu
 /**
  * O resolvedor de quem busca a mídia em `base` + id: o jogador na sala
  * (`URL_DA_MIDIA_NA_SALA`), o mestre e a janela de teste pela ponte de
- * arquivos (`baseDaMidiaNoMestre`). A embutida passa como veio; o resto
- * (caminho de disco, URL de fora) não vira `src`.
+ * arquivos (`baseDaMidiaNoMestre`). A embutida passa como veio; o vídeo do
+ * mapa (22/12/2026, item 29) sai da mesma pasta; o resto (caminho de disco,
+ * URL de fora) não vira `src`.
  */
 export function resolverComBase(base: string): ResolverDeImagem {
   return (valor) => {
     if (isTokenPhotoData(valor)) return valor
-    const id = idDaRef(valor)
+    const id = idDaRef(valor) ?? idDaRefDeVideo(valor)
     return id === null ? null : `${base}${id}`
   }
 }

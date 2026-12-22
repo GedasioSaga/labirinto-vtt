@@ -18,7 +18,9 @@ import type { criarDesenhoSobPedido } from '../desenhoSobPedido'
 import { criarDesenhoDoAbismo } from '../drawAbismo'
 import { criarAurasDaBatalha } from '../drawAuras'
 import { criarDesenhoDoBarranco } from '../drawBarranco'
-import { createCarimbosRenderer } from '../drawCarimbos'
+import { criarBordasNoEditor } from '../bordas/bordasNoEditor'
+import { createCarimbosComCopas } from '../copas/carimbosComCopas'
+import { criarSombrasNoEditor } from '../sombra/noEditor'
 import { createGuideLabelPool } from '../drawGuideLabels'
 import { createNomesDosLugaresRenderer } from '../drawNomesDosLugares'
 import { createNuvensRenderer } from '../drawNuvens'
@@ -137,6 +139,10 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   // BARRANCO (`drawBarranco.ts`): mora em Terreno, como o Penhasco — no contêiner do relevo, por cima dele.
   const desenhoDoBarranco = criarDesenhoDoBarranco()
   relevoContainer.addChild(desenhoDoBarranco.camada)
+  // O CLARO DA JANELA (22/12/2026, item 13, `pixi/luz/clarosDasJanelas.ts`): o sol no chão, logo acima do relevo e sob a grade.
+  const claroDasJanelasContainer = new Container()
+  claroDasJanelasContainer.label = 'claroDasJanelas'
+  claroDasJanelasContainer.eventMode = 'none'
   // TEXTURAS (`drawTexturas.ts`): o que o mestre pintou com a ferramenta
   // Texturas, por cima do chão e dos desenhos e ABAIXO do relevo — a luz e
   // a sombra caem por cima da textura, e a borda das salas, as paredes, os
@@ -216,8 +222,8 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   })
   // CARIMBOS (`drawCarimbos.ts`): os objetos que o mestre soltou, acima do
   // relevo, da borda das salas e dos caminhos (a árvore fica de pé por cima
-  // da estrada) e ABAIXO de paredes, nomes, pinos e fichas.
-  const carimbos = createCarimbosRenderer({
+  // da estrada) e ABAIXO de paredes, nomes, pinos e fichas. As copas (`pixi/copas/`) cobrem o mapa, na faixa delas.
+  const carimbos = createCarimbosComCopas({
     // A brasa da rocha vulcânica pulsa no relógio das chamas (`brilhoDosCarimbos.ts`).
     movimento: { ticker: ctx.desenho.relogio, reducedMotion: prefersReducedMotion },
     aoDesenhar: (medida) => {
@@ -293,6 +299,9 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   // RASTROS (`desenho/rastrosNoMapa.ts`): as marcas no chão, logo abaixo da gente.
   const rastrosDoMapa = new Container()
   rastrosDoMapa.eventMode = 'none'
+  // ÁREAS PRESAS ÀS FICHAS (22/12/2026, item 32, `desenho/areasNoMapa.ts`): entre os rastros e a gente.
+  const areasPresasDoMapa = new Container()
+  areasPresasDoMapa.eventMode = 'none'
   patrolRoutesGraphics.eventMode = 'none'
   // MODO BATALHA (B5): a grade de batalha, só com a batalha ligada na cena aberta.
   const gradeDaBatalha = criarGradeDaBatalha()
@@ -385,6 +394,9 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   // POÇAS DE LÍQUIDO (`pocaNoEditor.ts`): a camada das poças do piso em edição e o gesto da ferramenta; o rascunho usa o draft.
   // PLATAFORMAS (mecânica 3b, `plataformasNoEditor.ts`): a do piso em edição, o vão e a viagem; assina a store sozinha.
   const plataformasNoEditor = criarPlataformasNoEditor({ el: ctx.el, animar: () => !prefersReducedMotion() })
+  // BORDAS VIVAS (22/12/2026, itens 6 e 7, `pixi/bordas/`): o que nasce na beira e no pé da parede; assina a store sozinha.
+  const bordasNoEditor = criarBordasNoEditor({ el: ctx.el })
+  pisosNaVista.push(bordasNoEditor)
   const pocasNoEditor = criarPocasNoEditor({
     rascunho: draftGraphics,
     avisar: avisarSemRepetir,
@@ -392,6 +404,8 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
       ctx.el.dataset.pocas = String(quantas)
     },
   })
+  // SOMBRAS (22/12/2026, itens 1, 2 e 4, `pixi/sombra/`): a do chão, embaixo de carimbo, parede e móvel, e a das fichas.
+  const sombrasNoEditor = criarSombrasNoEditor({ app: ctx.app, el: ctx.el, pedir: () => ctx.desenho.pedir() })
   // GÁS PINTADO (`gasNoEditor.ts`, Perigo › Gás): a camada do gás do piso em edição e o pincel; o rascunho usa o draft.
   const gasNoEditor = criarGasNoEditor({
     renderer: ctx.app.renderer,
@@ -494,9 +508,12 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     chaoMolhado: chaoMolhadoContainer,
     aguaDoMapa: aguaDoMapa.camada,
     relevoContainer,
+    claroDasJanelas: claroDasJanelasContainer,
     regionStrokesContainer,
     pathsGraphics: pathsContainer,
     secretPathsGraphics: secretPathsContainer,
+    sombrasDoChao: sombrasNoEditor.chao,
+    bordasDoMapa: bordasNoEditor.camada,
     carimbos: carimbos.camada,
     wallsGraphics,
     doorsGraphics,
@@ -514,9 +531,12 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     watchConesGraphics,
     patrolRoutesGraphics,
     rastrosDoMapa,
+    areasPresasDoMapa,
     genteDaVida,
+    copasDoMapa: carimbos.copas,
     gradeDaBatalha: gradeDaBatalha.camada,
     nomesDosLugaresContainer,
+    sombrasDasFichas: sombrasNoEditor.fichas,
     tokensContainer,
     concealZonesContainer,
     pinsContainer,
@@ -551,8 +571,11 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   world.addChild(...FAIXAS_EDITOR.map((f) => baseDaFaixa(f.id)))
   ctx.el.dataset.nosDaPilha = String(world.children.length)
   // A opacidade de cada faixa ANTES da camada: o esmaecido do "Oculto para
-  // jogadores" e o atalho "Transparente" dos telhados (só do mestre, de sessão).
-  const alfaProprioDaFaixa = (faixa: string): number => alfaProprioDaFaixaNoEditor(faixa, useTelhadosNoEditor.getState().transparentes)
+  // jogadores" e os atalhos "Transparente" dos telhados e das copas (só do mestre, de sessão).
+  const alfaProprioDaFaixa = (faixa: string): number => {
+    const { transparentes, copasTransparentes } = useTelhadosNoEditor.getState()
+    return alfaProprioDaFaixaNoEditor(faixa, transparentes, copasTransparentes)
+  }
   // Quem guarda um renderer por nó criado (portas, móveis, luzes) solta o dele aqui.
   const aoDescartarNo: ((no: Container) => void)[] = []
   const pilha = criarPilha<Container>({
@@ -630,16 +653,16 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   return {
     world, signalsLayer, backgroundSprite, pisoDeBaixo, mapBoundsGraphics, gridGraphics, gridOutsideGraphics,
     gridFloorMask, gridOutsideMask, gridAlignOverlayGraphics, floorGraphics, pisoDoChao, pisosNaVista,
-    contextoDoPiso, mapFrameContainer, mapRasterSprite, regionLayers, relevo, relevoContainer, desenhoDoAbismo,
+    contextoDoPiso, mapFrameContainer, mapRasterSprite, regionLayers, relevo, relevoContainer, claroDasJanelasContainer, desenhoDoAbismo,
     desenhoDoBarranco, texturas, terreno, chaoMolhadoContainer, aguaDoMapa, cachoeiraDoMapa, fogos, judgeDoMapa,
     carimbos, nuvens, nuvensContainer, perigosGraphics, roomNamesContainer, nomesDosLugares,
     nomesDosLugaresContainer, wallsGraphics, doorsGraphics, drawingsGraphics, secretDrawingsGraphics, caminhos,
     pathsContainer, secretPathsContainer, textLabelsContainer, propsContainer, lightsContainer, watchConesGraphics,
-    patrolRoutesGraphics, rastrosDoMapa, genteDaVida, gradeDaBatalha, fiosDaBatalha, alcanceDaBatalha, alcanceDoGolpe, aurasDaBatalha,
+    patrolRoutesGraphics, rastrosDoMapa, areasPresasDoMapa, genteDaVida, gradeDaBatalha, fiosDaBatalha, alcanceDaBatalha, alcanceDoGolpe, aurasDaBatalha,
     calcularAlcance, tokensContainer, concealZonesContainer, perigosDasSalas, hazardsGraphics, areaTriggersGraphics,
     faccoesGraphics, conveyorsGraphics, pinsContainer, telhadosContainer, fantasmaDeTesteContainer,
     straightenGhostGraphics, handlesGraphics, floorSelectionGraphics, hoverGraphics, draftGraphics,
-    gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDaAgua, escolhaNoCanvas, gestoDoMuroDeFogo,
+    gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, sombrasNoEditor, bordasNoEditor, gasNoEditor, gestoDaAgua, escolhaNoCanvas, gestoDoMuroDeFogo,
     anelDoPincelGraphics, angleIndicatorContainer, guidesGraphics, paredesTortasGraphics, tracosRetosGraphics,
     areaSelectionOutlineGraphics, areaMarqueeGraphics, baseDaFaixa, aoDescartarNo, pilha, marqueeHint, guideLabels,
   }

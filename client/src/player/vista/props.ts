@@ -8,7 +8,8 @@ import type { AvisosDaVidaNaTela } from './genteNaCena'
 import type { Exploration } from '../../lib/exploration'
 import type { PlayerHazard } from '../../lib/hazards'
 import type { PlayerAreaTrigger } from '../../lib/areaTriggers'
-import type { Bounds } from '../../pixi/world'
+import type { Bounds, Camera } from '../../pixi/world'
+import type { FundoRecebido } from '../conexao/despachoDoFundo'
 import type { RetanguloNaTela } from '../documentosDoJogador'
 import type { LuzDoJogador } from '../../lib/periodo'
 import type { JudgeNaCena } from '../../lib/batalha/judge'
@@ -31,6 +32,12 @@ export interface FocusPointRequest {
   x: number
   y: number
   seq: number
+  /** Quanto do mundo (px) cabe no lado menor da tela. Ausente = o zoom de agora. */
+  mostrarPx?: number
+  /** Volta exata a esta câmera (o "Voltar" da puxada); `x` e `y` ficam de reserva. */
+  camera?: Camera
+  /** Desliza em vez de saltar (menos com movimento reduzido ou pinça em curso). */
+  suave?: true
 }
 
 /** BATALHA F2 (S4): onde uma ficha está na tela, em px da JANELA (o `clientX`/`clientY` do DOM), e o raio desenhado dela em px de tela. */
@@ -84,6 +91,8 @@ export interface PlayerViewProps {
   rastros?: RastrosRecebidos
   /** OLHAR PARA BAIXO: as aberturas já cortadas pelo mestre (`vista/aberturasNaCena.ts`, entre o chão e as fichas). */
   aberturasDaVista?: readonly BaixoNoFio[]
+  /** A IMAGEM DE FUNDO do mestre (`vista/fundoNaCena.ts`): os pedaços que já chegaram. Ausente = a cor do mapa. */
+  fundo?: FundoRecebido
   /** SOM PELA PORTA: o que as fichas dela ouvem (`vista/arcosDoSomNaCena.ts` desenha o lado e a força). Ausente = nada. */
   somPelaPorta?: readonly SomPelaPortaNoFio[]
   ownTokens: string[]
@@ -177,6 +186,8 @@ export interface PlayerViewProps {
    */
   focusSnap?: boolean
   onMove: (tokenId: string, x: number, y: number) => void
+  /** A ROTA COM PARADAS (22/12/2026, item 30): o arrasto com Ctrl pousou paradas; os pontos vão na ordem, o destino por último. */
+  onRota?: (tokenId: string, pontos: readonly RegionPoint[]) => void
   /** Sinais recebidos do mestre (inclui o eco dos próprios). */
   signals?: readonly SignalMark[]
   /** Botão "Sinalizar" ligado: o próximo toque no mapa vira sinal em vez de arrasto. */

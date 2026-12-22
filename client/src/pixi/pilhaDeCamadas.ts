@@ -19,7 +19,7 @@
  */
 import type { CamadaId, ModeloDeCamadas } from '../types/map'
 import { ordemDeRender, type EntradaDaOrdem, type Faixa, type ParDeFaixa } from '../lib/camadas/ordem'
-import { ALFA_DO_TELHADO_TRANSPARENTE } from '../stores/telhadosNoEditor'
+import { ALFA_DA_COPA_TRANSPARENTE, ALFA_DO_TELHADO_TRANSPARENTE } from '../stores/telhadosNoEditor'
 import { SECRET_ITEM_ALPHA } from './constants'
 
 /** O pedaço do `Container` do Pixi que a pilha usa. */
@@ -432,11 +432,12 @@ export const FAIXAS_DO_GAS: ReadonlySet<string> = new Set(['hazardsGraphics', 'g
 /**
  * A opacidade de cada faixa do editor ANTES da camada (`alfaProprio` da pilha):
  * o esmaecido do "Oculto para jogadores", o atalho "Transparente" dos telhados
- * (só do mestre, de sessão) e o gás ralo. A pilha multiplica pela opacidade da camada; nos
+ * (só do mestre, de sessão), o das copas e o gás ralo. A pilha multiplica pela opacidade da camada; nos
  * telhados dá o mesmo que `alfaDoTelhadoNoEditor`, que o desenho deles escreve.
  */
-export function alfaProprioDaFaixaNoEditor(faixa: string, transparentes: boolean): number {
+export function alfaProprioDaFaixaNoEditor(faixa: string, transparentes: boolean, copasTransparentes = false): number {
   if (faixa === 'telhadosContainer') return alfaDoTelhadoNoEditor(1, transparentes)
+  if (faixa === 'copasDoMapa') return copasTransparentes ? ALFA_DA_COPA_TRANSPARENTE : 1
   if (FAIXAS_DO_GAS.has(faixa)) return ALFA_DO_GAS_NO_EDITOR
   return FAIXAS_SECRETAS.has(faixa) ? SECRET_ITEM_ALPHA : 1
 }

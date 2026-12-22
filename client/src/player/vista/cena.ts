@@ -32,8 +32,9 @@ import type { TexturasRenderer } from '../../pixi/drawTexturas'
 import type { TerrenoDoChao } from '../../pixi/terrenoDoChao'
 import type { AguaDoMapa } from '../../pixi/aguaDoMapa'
 import type { CachoeiraDoMapa } from '../../pixi/cachoeiraDoMapa'
-import type { CarimbosRenderer } from '../../pixi/drawCarimbos'
+import type { CarimbosComCopas } from '../../pixi/copas/carimbosComCopas'
 import type { PocasNaCena } from './pocasNaCena'
+import type { PartesDoVisualNovo } from './visualNovoNaCena'
 import type { PlataformasNaCena } from './plataformasNaCena'
 import type { GasPintadoNaCena } from './gasPintadoNaCena'
 import type { NomesDosLugaresRenderer } from '../../pixi/drawNomesDosLugares'
@@ -120,13 +121,16 @@ export type Drag =
   // Laser do jogador: o rastro vive em `scene.ownLaser`.
   | { kind: 'laser'; pointerId: number }
 
-export interface Scene {
+/** As partes do visual novo de 22/12/2026 (sombras, bordas, áreas, vídeos...) moram em `visualNovoNaCena.ts`. */
+export interface Scene extends PartesDoVisualNovo {
   app: Application
   /** O10: o desenho só quando algo muda (`pixi/desenhoSobPedido.ts`); quem anima usa o `relogio` dele. */
   desenho: DesenhoSobPedido
   /** QUADRO PELA METADE (0.6.32): a camada que lançou no desenho volta na próxima mudança. */
   quadro: { liberar(): void }
   world: Container
+  /** A cor do mapa e, por cima dela, a imagem do mestre (`fundoNaCena.ts`). */
+  faixaDoFundo: Container
   mapBackground: Graphics
   grid: Graphics
   /** Silhueta do piso: a grade do jogador só existe dentro dele. */
@@ -333,9 +337,10 @@ export interface Scene {
   /**
    * CARIMBOS (`pixi/drawCarimbos.ts`): SÓ os objetos do recorte deste jogador
    * (`carimbosParaJogador`: base no que ele conhece), sob a névoa e ainda
-   * recortados pelo conhecido — a copa que passa da borda não aparece.
+   * recortados pelo conhecido — a copa que passa da borda não aparece. As copas que cobrem o
+   * mapa (item 20) vão na faixa `copasDoMapa`.
    */
-  carimbos: CarimbosRenderer
+  carimbos: CarimbosComCopas
   /** POÇAS DE LÍQUIDO (`pocasNaCena.ts`): só as do recorte dele, paradas. */
   pocas: PocasNaCena
   /** PLATAFORMAS (`plataformasNaCena.ts`): a do piso dela ou o vão, e a viagem andando. */

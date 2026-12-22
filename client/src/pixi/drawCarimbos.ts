@@ -65,6 +65,8 @@ export const TEXELS_DO_PEDACO = 512
 const PEDACO_MINIMO_EM_CELULAS = 8
 /** O objeto que a borracha vai tirar fica assim, enquanto o mestre ainda não soltou. */
 const ALFA_DE_QUEM_SAI = 0.28
+/** O corpo do carimbo que virou copa: só para não sumir de vez na clareira. */
+const ALFA_DO_CORPO_SOB_A_COPA = 0.22
 
 export interface ArteNoPalco {
   corpo: Texture
@@ -89,6 +91,11 @@ export interface EntradaDosCarimbos {
   importados: readonly CarimboImportado[] | undefined
   /** `false` = sem a camada de sombras (o modo leve do jogador: os objetos ficam, a memória dos pedaços sai). */
   sombras?: boolean
+  /**
+   * COPAS (22/12/2026, item 20): destes ficam a sombra e um corpo fraco (`ALFA_DO_CORPO_SOB_A_COPA`), porque a copa
+   * cheia é desenhada lá em cima: o tronco segue legível na clareira. Ausente = nenhum.
+   */
+  fantasmas?: ReadonlySet<string>
 }
 
 export interface MedidaDosCarimbos {
@@ -232,6 +239,11 @@ interface PedacoNoPalco {
   assinatura: string
 }
 
+function mesmosIds(a: ReadonlySet<string> | undefined, b: ReadonlySet<string> | undefined): boolean {
+  if (a === b) return true
+  return a !== undefined && b !== undefined && a.size === b.size && [...a].every((id) => b.has(id))
+}
+
 export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): CarimbosRenderer {
   const camada = new Container()
   camada.eventMode = 'none'
@@ -287,6 +299,11 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
   const pedacos = new Map<string, PedacoNoPalco>()
   const previa = new Map<string, { corpo: Sprite; sombra: Sprite | null }>()
   let apagandoAgora: ReadonlySet<string> = new Set()
+  /** Quem está saindo num traço da borracha vence a copa. */
+  const alfaDoCorpo = (id: string): number => {
+    if (apagandoAgora.has(id)) return ALFA_DE_QUEM_SAI
+    return desenhada?.entrada.fantasmas?.has(id) === true ? ALFA_DO_CORPO_SOB_A_COPA : 1
+  }
   let destruido = false
   let visivel = false
   let ultima: EntradaDosCarimbos | null = null
@@ -620,7 +637,7 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
         objetos.set(c.id, sprite)
       }
       posicionar(sprite, c, arte)
-      sprite.alpha = apagandoAgora.has(c.id) ? ALFA_DE_QUEM_SAI : 1
+      sprite.alpha = alfaDoCorpo(c.id)
       ;(arte.chao ? chao : corpos).addChild(sprite)
     }
     // O BRILHO dos que têm (antes de soltar as texturas aposentadas: o sprite do brilho troca para a nova aqui).
@@ -648,6 +665,7 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
     if (a.cena !== b.cena || a.mapa.width !== b.mapa.width || a.mapa.height !== b.mapa.height || a.mapa.grid !== b.mapa.grid) return false
     if ((a.sombras ?? true) !== (b.sombras ?? true)) return false
     if (!mesmosCarimbos(a.carimbos, b.carimbos)) return false
+    if (!mesmosIds(a.fantasmas, b.fantasmas)) return false
     const ia = a.importados ?? []
     const ib = b.importados ?? []
     return ia.length === ib.length && ia.every((c, i) => c === ib[i] || (c.id === ib[i].id && c.imagem === ib[i].imagem))
@@ -687,9 +705,9 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
   function mostrarPrevia(novos: readonly Carimbo[], apagando: ReadonlySet<string>, importados: readonly CarimboImportado[] | undefined): void {
     if (destruido) return
     if (apagando !== apagandoAgora) {
-      for (const [id, sprite] of objetos) sprite.alpha = apagando.has(id) ? ALFA_DE_QUEM_SAI : 1
-      brilho.esmaecer(apagando, ALFA_DE_QUEM_SAI)
       apagandoAgora = apagando
+      for (const [id, sprite] of objetos) sprite.alpha = alfaDoCorpo(id)
+      brilho.esmaecer(apagando, ALFA_DE_QUEM_SAI)
     }
     const vivos = new Set(novos.map((c) => c.id))
     for (const [id, item] of [...previa]) {
@@ -737,8 +755,8 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
     previa.clear()
     for (const textura of sombrasPresasNaPrevia.splice(0)) textura.destroy(true)
     if (apagandoAgora.size > 0) {
-      for (const sprite of objetos.values()) sprite.alpha = 1
       apagandoAgora = new Set()
+      for (const [id, sprite] of objetos) sprite.alpha = alfaDoCorpo(id)
       brilho.esmaecer(apagandoAgora, ALFA_DE_QUEM_SAI)
     }
   }

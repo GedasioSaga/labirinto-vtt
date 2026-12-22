@@ -8,6 +8,7 @@ import { textureFromDataUrl } from './tokenPhotoSprite'
 import { WALL_COLOR } from './drawWalls'
 import { createEstrelasDosItens, type EstrelaDoItem, type EstrelasDosItens } from './estrelasDosItens'
 import { ehEstrelaDeItem } from '../lib/itemNoMapa'
+import { createVideosDosObjetos, type VideoNoMapa, type VideosDosObjetos } from './videosDosObjetos'
 import {
   criarImagemNaPintura,
   destruirImagemNaPintura,
@@ -28,7 +29,8 @@ import {
  *   pequena que viajou, esticada ao tamanho e girada na rotação do editor —
  *   exatamente onde o sprite do mestre está;
  * - a IMAGEM DO ITEM NO CHÃO (entrega 5), buscada por referência de mídia
- *   (`imagemDaMesa`), inteira dentro da caixa do objeto (`fitPropSprite`).
+ *   (`imagemDaMesa`), inteira dentro da caixa do objeto (`fitPropSprite`);
+ * - o VÍDEO posto no mapa (22/12/2026, item 29, `videosDosObjetos.ts`), no lugar da imagem.
  *
  * O recorte (`lib/fogFilter.ts`) já tirou o que o jogador não pode ver; aqui
  * a imagem ainda passa pela regra de `propPlayerLook.ts`, para que nada que não
@@ -50,7 +52,7 @@ export interface PropLooksRenderer {
   draw: (images: Container, labels: Container, props: readonly Prop[], grid: number, cameraScale: number, imagemDaMesa?: ResolverDeImagem) => PropLooksCount
   /** Só o zoom mudou: reescala e mostra/esconde os rótulos, sem refazer nada. */
   setCameraScale: (cameraScale: number) => void
-  /** Nó da camada descartado (ou a tela desmontada): as estrelas deste desenhista saem do relógio. */
+  /** Nó da camada descartado (ou a tela desmontada): as estrelas e os vídeos deste desenhista saem do relógio. */
   destruir: () => void
 }
 
@@ -127,12 +129,15 @@ function sizeLabel(view: LabelView, cameraScale: number): void {
   view.text.visible = sizing.visible
 }
 
-export function createPropLooksRenderer(loadTexture: PropTextureLoader = textureFromDataUrl, estrelasDaTela?: EstrelasDosItens): PropLooksRenderer {
+export function createPropLooksRenderer(loadTexture: PropTextureLoader = textureFromDataUrl, estrelasDaTela?: EstrelasDosItens, videosDaTela?: VideosDosObjetos): PropLooksRenderer {
   const imageViews = new Map<string, ImageView>()
   const labelViews = new Map<string, LabelView>()
   // ESTRELA DO ITEM: a da tela (um relógio para todas); sem ela (testes), uma própria, parada.
   const estrelas = estrelasDaTela ?? createEstrelasDosItens()
   const estrelaViews = new Map<string, EstrelaDoItem>()
+  // VÍDEO NO MAPA: os da tela; sem eles (testes), uma instância própria, que não toca.
+  const videos = videosDaTela ?? createVideosDosObjetos()
+  const videoViews = new Map<string, VideoNoMapa>()
   // A PINTURA COM A IMAGEM DO MESTRE ("Imagem sua"): o recorte na janela da moldura, por id (`imagemDaPintura.ts`).
   const pinturaViews = new Map<string, { no: ImagemNaPintura; prop: Prop }>()
   let lastCameraScale = 1
@@ -181,11 +186,34 @@ export function createPropLooksRenderer(loadTexture: PropTextureLoader = texture
     }
   }
 
+  /** VÍDEO NO MAPA (22/12/2026, item 29): o nó do vídeo no lugar da imagem, no molde da estrela. Sem endereço, só o lugar. */
+  function drawVideos(container: Container, props: readonly Prop[], imagemDaMesa: ResolverDeImagem | undefined): void {
+    const wanted = new Map<string, { prop: Prop; url: string | null }>()
+    for (const prop of props) {
+      if (prop.video !== undefined && !ehEstrelaDeItem(prop)) wanted.set(prop.id, { prop, url: imagemDaMesa === undefined ? null : imagemDaMesa(prop.video.midia) })
+    }
+    for (const [id, video] of videoViews) {
+      if (wanted.has(id)) continue
+      video.destruir()
+      videoViews.delete(id)
+    }
+    for (const [id, { prop, url }] of wanted) {
+      let video = videoViews.get(id)
+      if (video === undefined) {
+        video = videos.criar(id)
+        videoViews.set(id, video)
+      }
+      if (video.no.parent !== container) container.addChild(video.no)
+      video.posicionar(prop, url)
+    }
+  }
+
   function drawImages(container: Container, props: readonly Prop[], imagemDaMesa: ResolverDeImagem | undefined): number {
     drawEstrelas(container, props)
+    drawVideos(container, props, imagemDaMesa)
     const wanted = new Map<string, { prop: Prop; data: string }>()
     for (const prop of props) {
-      if (ehEstrelaDeItem(prop)) continue
+      if (ehEstrelaDeItem(prop) || prop.video !== undefined) continue
       const data = imagemDoObjeto(prop, imagemDaMesa)
       if (data !== undefined) wanted.set(prop.id, { prop, data })
     }
@@ -310,6 +338,9 @@ export function createPropLooksRenderer(loadTexture: PropTextureLoader = texture
     destruir() {
       for (const estrela of estrelaViews.values()) estrela.destruir()
       estrelaViews.clear()
+      for (const video of videoViews.values()) video.destruir()
+      videoViews.clear()
+      if (videosDaTela === undefined) videos.destruir()
       for (const view of pinturaViews.values()) destruirImagemNaPintura(view.no)
       pinturaViews.clear()
       // A instância própria (sem a da tela) solta as texturas dela; a da tela é de quem a criou.

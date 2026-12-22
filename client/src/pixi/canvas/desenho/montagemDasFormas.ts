@@ -3,6 +3,7 @@ import { areaSelectionBounds } from '../../../lib/areaSelection'
 import { areaTriggerAreas } from '../../../lib/areaTriggers'
 import { conveyorMarks, NO_CONVEYOR_MARKS } from '../../../lib/conveyorMarks'
 import { versaoDoEstilo } from '../../../lib/estiloDoMapa'
+import { versaoDaSombraPintada } from '../../../lib/sombra'
 import { pinturaDeFaccoes } from '../../../lib/faccoes'
 import { hazardAreas } from '../../../lib/hazards'
 import { visibleDrawings, visibleRegions } from '../../../lib/layers'
@@ -19,7 +20,7 @@ import { usePatrulhaAndandoStore } from '../../../stores/patrulhaAndandoStore'
 import { useTerritorioStore } from '../../../stores/territorioStore'
 import type { MapData, MapFrame } from '../../../types/map'
 import { drawAreaTriggers } from '../../drawAreaTriggers'
-import type { createCarimbosRenderer } from '../../drawCarimbos'
+import type { CarimbosComCopas } from '../../copas/carimbosComCopas'
 import type { createConcealZonesRenderer } from '../../drawConcealZones'
 import { drawConveyorMarks } from '../../drawConveyors'
 import { drawFaccoes } from '../../drawFaccoes'
@@ -71,7 +72,7 @@ export interface ContextoDaMontagemDasFormas {
   readonly perigosGraphics: Graphics
   readonly paintDrawings: () => void
   readonly relevo: ReturnType<typeof createRelevoRenderer>
-  readonly carimbos: ReturnType<typeof createCarimbosRenderer>
+  readonly carimbos: CarimbosComCopas
   readonly texturas: ReturnType<typeof createTexturasRenderer>
   readonly perigosDasSalas: PerigosDasSalas
   readonly hazardsGraphics: Container
@@ -140,7 +141,8 @@ export function criarMontagemDasFormas(ctx: ContextoDaMontagemDasFormas) {
       filtroFaccoes: useTerritorioStore.getState().filtroLigado,
       pontoDaPatrulhaAberto: usePatrulhaAndandoStore.getState().pontoAberto,
       camadas: ctx.pilha.assinaturaDa,
-      estilo: versaoDoEstilo(),
+      // A sombra pintada junto da forma (22/12/2026, item 1): a cena que troca de sombra repinta as formas.
+      estilo: versaoDoEstilo() + versaoDaSombraPintada(),
     }
   }
 
@@ -206,7 +208,7 @@ export function criarMontagemDasFormas(ctx: ContextoDaMontagemDasFormas) {
     // (`mapForImageExport` já tirou o objeto da sala secreta e da zona oculta).
     carimbos: () => {
       const { map } = ctx.sceneState()
-      ctx.carimbos.atualizar(map.carimbos === undefined ? null : { cena: map.id, mapa: map, carimbos: map.carimbos, importados: map.carimbosImportados })
+      ctx.carimbos.atualizar(map.carimbos === undefined ? null : { cena: map.id, mapa: map, carimbos: map.carimbos, importados: map.carimbosImportados, copa: map.coberturas?.copa })
     },
     // TEXTURAS: das mesmas salas e desenhos que esta tela desenha (o balde
     // enche a forma deles); o renderer espera a mão parar e troca de cena na hora.
@@ -309,7 +311,7 @@ export function criarMontagemDasFormas(ctx: ContextoDaMontagemDasFormas) {
     perigos: [ctx.perigosGraphics],
     drawings: [ctx.drawingsGraphics, ctx.secretDrawingsGraphics, ctx.pathsContainer, ctx.secretPathsContainer],
     texturas: [ctx.texturas.camada],
-    carimbos: [ctx.carimbos.camada],
+    carimbos: [ctx.carimbos.camada, ctx.carimbos.copas],
     relevo: [ctx.relevoContainer],
     hazards: [ctx.hazardsGraphics],
     areaTriggers: [ctx.areaTriggersGraphics],

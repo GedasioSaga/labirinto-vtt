@@ -1,4 +1,4 @@
-import { ehMovelDeCimaDaMesa, ehMovelDoChao, formaDoTapete, geometriaDaCerca, vistaDoMovel } from '../../lib/mobilia'
+import { ehMovelDoChao, ficaEmCima, formaDoTapete, geometriaDaCerca, vistaDoMovel } from '../../lib/mobilia'
 import { varianteDaLapide } from '../../lib/mobilia/pecasNovas'
 import { LUGARES_DE_MATERIAL } from '../../texturas/meioTermo/materiais'
 import { GRADE_DE_REFERENCIA, temTextura } from '../../texturas/meioTermo/moveis'
@@ -140,7 +140,7 @@ export function chaveDesenhada(prop: MovelParaImagem, cameraScale: number, rende
   // O halo do fogo aceso é só da lareira e da fornalha: o forno de pão não tem pacote Desenhado (não chega aqui).
   const halo = tipo === 'lampiao' ? 'lampiao' : (tipo === 'lareira' || tipo === 'fornalha') && prop.mobiliaForma !== 'apagado' ? tipo : null
   const nivel = nivelDeResolucao(cameraScale, rendererResolution)
-  const sombraAParte = !ehMovelDoChao(tipo) && !ehMovelDeCimaDaMesa(tipo)
+  const sombraAParte = !ehMovelDoChao(tipo) && !ficaEmCima(prop)
   // A cerca por peças (CONTRATO 10.12) é montada já no giro da tela, com os mourões do app.
   const cerca = movel.p.pecas !== undefined && tipo === 'cerca' ? cercaEmCasas(prop, grade) : undefined
   if (cerca !== undefined) {

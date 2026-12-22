@@ -1,5 +1,5 @@
 import { BufferImageSource, Container, Graphics, GraphicsContext, Matrix, RenderTexture, Sprite, Texture } from 'pixi.js'
-import type { Light, MapData, Periodo, RegionPoint, RitmoDaLuz } from '../types/map'
+import type { Light, LuzViva, MapData, Periodo, RegionPoint, RitmoDaLuz } from '../types/map'
 import {
   fogoAcendeLuz,
   luzDoObjeto,
@@ -11,7 +11,7 @@ import {
   type LuzDosCarimbosNaCelula,
 } from '../lib/luzDoFogo'
 import { anguloDoFacho, cunhasDoFacho, type FachoQueGira } from '../lib/fachoDoFarol'
-import { LUZ_POR_PERIODO, ambienteDoPeriodo, periodoDaCena, type Ambiente, type LuzDoJogador, type PeriodoLido } from '../lib/periodo'
+import { LUZ_POR_PERIODO, ambienteDoPeriodo, periodoDaCena, type Ambiente, type ExtrasDaLuz, type LuzDoJogador, type PeriodoLido } from '../lib/periodo'
 import { agoraDosRitmos, faseDoId, forcaDoRitmo, tremorDoFogo } from '../lib/ritmoDaLuz'
 import { ambienteComTema, type AmbienteComTema, type EscolhaDoTema } from '../lib/temasDoAmbiente'
 import { computeVisibility, type Segment } from '../lib/visibility'
@@ -133,12 +133,14 @@ export function tintaDoPeriodo(periodo: Periodo, ambiente: Ambiente, alfa: numbe
  * interior fica de dia, D1) e o ambiente dela (`ambienteDoPeriodo`, D7). O
  * TEMA do piso em edição (`temaDoPiso`), quando há, substitui a cor e a força
  * do período e dá o fator das luzes (`ambienteComTema`), até de dia.
+ * `extras`: a troca de período em curso e o céu do calendário entram aqui; a frente A2 escreve a conta (hoje não mudam nada).
  */
 export function tintaDaCena(
   cena: Pick<MapData, 'externa' | 'periodoFixo' | 'ambientePorPeriodo'>,
   sessao: PeriodoLido | null | undefined,
   alfa: number,
   tema?: EscolhaDoTema | null,
+  _extras?: ExtrasDaLuz,
 ): Tinta | null {
   const periodo = periodoDaCena(cena, sessao)
   const doPeriodo: AmbienteComTema = { ...ambienteDoPeriodo(cena, periodo), fatorDaLuz: LUZ_POR_PERIODO[periodo] }
@@ -451,6 +453,8 @@ export interface QuadroDoMapaDeLuz {
    * nele. Ausente = as luzes como sempre.
    */
   conhecido?: { contexto: GraphicsContext; revisao: number } | null
+  /** O realce da cor e o brilho da chama (22/12/2026, item 10). Ausente = a luz de antes. */
+  luzViva?: LuzViva
   /** LUZ MACIA (sombras, peça E): a beira do claro borrada em `AJUSTE_DA_PENUMBRA.luzMaciaPx` de mundo. Só com o borrão (`criarMapaDeLuz`). */
   luzMacia?: boolean
 }
@@ -468,6 +472,8 @@ export interface MedidasDoMapaDeLuz {
 export interface MapaDeLuz {
   /** O mapa em multiply: entra no mundo por cima de tudo o que escurece. */
   readonly sprite: Sprite
+  /** O que entra no mundo, em ordem (`pixi/luz/noMundo.ts`). Hoje só o `sprite`; o realce e o brilho (item 10) somam o deles. */
+  readonly nos: readonly Container[]
   /** O contorno da própria ficha: logo acima do sprite (não escurece). */
   readonly contorno: Graphics
   readonly medidas: MedidasDoMapaDeLuz
@@ -958,5 +964,5 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     obstaculosGuardados = null
   }
 
-  return { sprite, contorno, medidas, atualizar, destruir }
+  return { sprite, nos: [sprite], contorno, medidas, atualizar, destruir }
 }

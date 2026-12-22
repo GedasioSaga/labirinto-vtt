@@ -6,7 +6,14 @@ import type { RoofPeek } from '../../lib/fogFilter'
 import { roomHasRoof } from '../../lib/roomOps'
 import { telhadoParaDesenhar } from '../../pixi/telhadosRenderer'
 import { visibleRegions } from '../../lib/layers'
+import type { CoberturasDoMapa } from '../../types/mapa/coberturas'
 import type { Scene } from './cena'
+
+/** O TELHADO DE DENTRO (22/12/2026, item 20): a visão dela e o ajuste da cena. Ausente ou desligado = a casa abre inteira. */
+export interface PedidoDosTetosDeDentro {
+  readonly vision: readonly (readonly RegionPoint[])[]
+  readonly telhado: CoberturasDoMapa['telhado']
+}
 
 /**
  * TETO DE CONSTRUÇÃO — o telhado do prédio, desenhado (telha ou madeira, na
@@ -23,7 +30,7 @@ import type { Scene } from './cena'
  * Teto que sai do pacote (a ficha entrou) desbota; o que volta aparece, com a
  * foto da sala por baixo (`fotografarTelhadosQueFecham`).
  */
-export function redrawRoofs(scene: Scene, regions: Region[], peek: RoofPeek | undefined, mapaId: string, grid: number): void {
+export function redrawRoofs(scene: Scene, regions: Region[], peek: RoofPeek | undefined, mapaId: string, grid: number, _dentro?: PedidoDosTetosDeDentro): void {
   const roofs = regions.filter((r) => roomHasRoof(r.room) && r.points.length >= 3)
   const peekedIds = new Set(peek?.roofIds ?? [])
   const peekVision = (peek?.vision ?? []).filter((poly) => poly.length >= 3)

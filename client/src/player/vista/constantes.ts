@@ -50,9 +50,9 @@ export const DOOR_HINT_WIDTH_PX = 10
 export const DOOR_TAP_TOLERANCE_PX = 18
 export const HEX_COLOR = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i
 
-/** O objeto ganha a silhueta chapada: nem o item no chão com imagem, nem a estrela do item (o desenho deles é outro). */
+/** O objeto ganha a silhueta chapada: nem o item no chão com imagem, nem a estrela do item, nem o vídeo (o desenho deles é outro). */
 export function temSilhueta(prop: Prop): boolean {
-  return prop.item?.imagem === undefined && !ehEstrelaDeItem(prop)
+  return prop.item?.imagem === undefined && !ehEstrelaDeItem(prop) && prop.video === undefined
 }
 
 /** Referência estável para o padrão da prop: sem sinais, nada muda entre renders. */

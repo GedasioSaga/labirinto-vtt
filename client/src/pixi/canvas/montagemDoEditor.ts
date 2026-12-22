@@ -31,6 +31,7 @@ import { type ContextoDaMontagemDasFormas, criarMontagemDasFormas } from './dese
 import { type ContextoDaPinturaDasFormas, criarPinturaDasFormas } from './desenho/pinturaDasFormas'
 import { type ContextoDosRenderersDoMapa, criarRenderersDoMapa } from './desenho/renderersDoMapa'
 import { criarGenteNoMapa } from './desenho/genteNoMapa'
+import { criarAreasNoMapa } from './desenho/areasNoMapa'
 import { criarRastrosNoMapa } from './desenho/rastrosNoMapa'
 import { type ContextoDaImagemDaCena, criarImagemDaCena } from './imagemDaCena'
 import { type ContextoDasReacoesDoMapa, ligarAsReacoesDoMapa } from './reacoesDoMapa'
@@ -113,6 +114,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDaAgua, escolhaNoCanvas, gestoDoMuroDeFogo,
     anelDoPincelGraphics, angleIndicatorContainer, guidesGraphics, paredesTortasGraphics, tracosRetosGraphics,
     areaSelectionOutlineGraphics, areaMarqueeGraphics, baseDaFaixa, aoDescartarNo, pilha, marqueeHint, guideLabels,
+    claroDasJanelasContainer, areasPresasDoMapa, sombrasNoEditor, bordasNoEditor,
   } = criarCamadasDoMapa(contextoDasCamadasDoMapa)
   let camera: Camera = useMapStore.getState().camera
   const contextoDaCameraDoEditor: ContextoDaCameraDoEditor = {
@@ -452,6 +454,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     fichaDoFantasmaRef,
     get fantasmaRenderer() { return fantasmaRenderer },
     fantasmaDeTesteRef,
+    carimbos,
   }
   const { redrawJudge, redrawTokens, redrawFantasma } = criarFichasNoMapa(contextoDasFichasNoMapa)
 
@@ -478,8 +481,10 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     get luzesSemHalo() { return luzesSemHalo }, set luzesSemHalo(valor) { luzesSemHalo = valor },
     paintLights,
     lightOccludersOf,
+    claroDasJanelasContainer,
+    sombrasNoEditor,
   }
-  const { estrelasDosItens, propsRenderer, propsPorNo, textLabelsRenderer, angleIndicatorRenderer, measurementIndicatorRenderer, tokenDragDistanceRenderer, regionsRenderer, telhadosRenderer, roomNamesRenderer, concealZonesRenderer, pinosPorNo, marksGraphics, documentosGraphics, selosDosObjetosDoMestre, floorRenderer, lightsRenderer, luzesPorNo, mapaDeLuz, neblinaDoEditor, particulasDoMapa, sonsDosObjetos, tickMapaDeLuz } = criarRenderersDoMapa(contextoDosRenderersDoMapa)
+  const { estrelasDosItens, videosDosObjetos, propsRenderer, propsPorNo, textLabelsRenderer, angleIndicatorRenderer, measurementIndicatorRenderer, tokenDragDistanceRenderer, regionsRenderer, telhadosRenderer, roomNamesRenderer, concealZonesRenderer, pinosPorNo, marksGraphics, documentosGraphics, selosDosObjetosDoMestre, floorRenderer, lightsRenderer, luzesPorNo, mapaDeLuz, neblinaDoEditor, particulasDoMapa, sonsDosObjetos, tickMapaDeLuz } = criarRenderersDoMapa(contextoDosRenderersDoMapa)
   const contextoDaCenaDoMapa: ContextoDaCenaDoMapa = {
     mapRasterSprite,
     mapFrameContainer,
@@ -506,11 +511,23 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     pisoDeBaixo,
   }
   const { clearMapRaster, redrawMapRaster, redrawMapFrame, tokensRenderer, soltarImpactoDasFichas, fantasmaRenderer, dimensionLabelRenderer, hasDrawnFurniture, redrawProps, redrawBackground, redrawPisoDeBaixo, redrawScene } = criarCenaDoMapa(contextoDaCenaDoMapa)
+  // AS SOMBRAS DAS FICHAS (22/12/2026, item 4): seguem o invólucro desenhado, que só existe daqui para baixo.
+  sombrasNoEditor.ligarFichas((tokenId) => tokensRenderer.involucroDe?.(tokenId) ?? null)
   // A VIDA (R0.3): a gente de fundo, os cones e o barulho da cena aberta, pelo `vidaStore`. Sem vida, parada.
   const genteNoMapa = criarGenteNoMapa({ camada: genteDaVida, relogio: desenho.relogio, reducedMotion: prefersReducedMotion })
   // RASTROS: as marcas da cena aberta no piso em edição, pelo `rastrosStore`; `data-rastros` conta as marcas e
   // `data-rastros-pecas` as peças que a camada mostra (pés, gotas, riscos).
   const rastrosNoMapa = criarRastrosNoMapa({ camada: rastrosDoMapa, aoDesenhar: (quantas, pecas) => { el.dataset.rastros = String(quantas); el.dataset.rastrosPecas = String(pecas) } })
+  // ÁREAS PRESAS ÀS FICHAS (22/12/2026, item 32): `data-areas` conta as áreas à vista e `data-areas-casas` as casas pintadas.
+  const areasNoMapa = criarAreasNoMapa({
+    camada: areasPresasDoMapa,
+    ticker: app.ticker,
+    escala: () => camera.scale,
+    aoDesenhar: (areas, casas) => {
+      el.dataset.areas = String(areas)
+      el.dataset.areasCasas = String(casas)
+    },
+  })
   redrawGrid()
   redrawMapBounds()
   redrawShapes()
@@ -569,6 +586,8 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     nomesDosLugaresContainer,
     textLabelsContainer,
     aoMudarFabricanteDeMiniaturaRef,
+    bordasNoEditor,
+    sombrasNoEditor,
   }
   criarImagemDaCena(contextoDaImagemDaCena)
   // BATALHA F2 (S4): onde a ficha da cena aberta está na tela, pela câmera de agora. A
@@ -631,10 +650,11 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     redrawPisoDeBaixo,
     get plantaDasFichasTimer() { return plantaDasFichasTimer }, set plantaDasFichasTimer(valor) { plantaDasFichasTimer = valor },
     straightenGhostGraphics,
+    bordasNoEditor,
   }
-  const { unsubscribeGrid, containerResizeObserver, stopWatchingResolution, unsubscribeShapes, unsubscribeBarranco, unsubscribeAbismo, unsubscribeEscolhaDoAbismo, unsubscribeTravelLinks, unsubscribeSeloAberto, unsubscribePaginaDoSelo, unsubscribeBibliotecaDosDocumentos, unsubscribeMiniaturasComoJogador, unsubscribeDocumentoAberto, unsubscribePapelEscolhido, unsubscribeTelhados, unsubscribeParedesTortas, unsubscribeParedesTortasDoMapa, unsubscribeTerritorio, unsubscribePontoAberto, unsubscribeTokens, unsubscribeAwayTokens, unsubscribeCampo, unsubscribeContinente, unsubscribeDonos, unsubscribeOlharDoGuarda, unsubscribeVidaDasFichas, unsubscribeSistemas, unsubscribeCondicoesCriadas, unsubscribeProps, unsubscribeBackground, unsubscribeGridOffset, zoomDaRoda, glideDaCamera, soltarCameraDaBatalha, unsubscribeCameraScaleForWalls, unsubscribeHiddenLayersForTokensAndProps, unsubscribeVistaDosMoveis, unsubscribeEstiloDoMapa, unsubscribeCamadas, unsubscribePisoAtivo, unsubscribeAlturaDoPiso, unsubscribeFichasDaPlanta, straightenGhost, unsubscribeStraightenGhost } = ligarAsReacoesDoMapa(contextoDasReacoesDoMapa)
+  const { unsubscribeGrid, containerResizeObserver, stopWatchingResolution, unsubscribeShapes, unsubscribeBarranco, unsubscribeAbismo, unsubscribeEscolhaDoAbismo, unsubscribeTravelLinks, unsubscribeSeloAberto, unsubscribePaginaDoSelo, unsubscribeBibliotecaDosDocumentos, unsubscribeMiniaturasComoJogador, unsubscribeDocumentoAberto, unsubscribePapelEscolhido, unsubscribeTelhados, unsubscribeParedesTortas, unsubscribeParedesTortasDoMapa, unsubscribeTerritorio, unsubscribePontoAberto, unsubscribeTokens, unsubscribeAwayTokens, unsubscribeCampo, unsubscribeContinente, unsubscribeDonos, unsubscribeOlharDoGuarda, unsubscribeVidaDasFichas, unsubscribeSistemas, unsubscribeCondicoesCriadas, unsubscribeProps, unsubscribeBackground, unsubscribeGridOffset, zoomDaRoda, glideDaCamera, soltarCameraDaBatalha, unsubscribeCameraScaleForWalls, unsubscribeHiddenLayersForTokensAndProps, unsubscribeVistaDosMoveis, unsubscribeEstiloDoMapa, unsubscribeCamadas, unsubscribePisoAtivo, unsubscribeAlturaDoPiso, unsubscribeFichasDaPlanta, straightenGhost, unsubscribeStraightenGhost, unsubscribeSombras } = ligarAsReacoesDoMapa(contextoDasReacoesDoMapa)
   // O que o gesto (`gestoDoEditor.ts`) e a limpeza (`limpezaDoEditor.ts`) usam daqui.
-  return { activateLaserKey, genteNoMapa, rastrosNoMapa, aguaDoMapa, alcanceDoGolpe, anelDoPincelGraphics, angleIndicatorContainer,
+  return { activateLaserKey, genteNoMapa, rastrosNoMapa, areasNoMapa, sombrasNoEditor, videosDosObjetos, unsubscribeSombras, aguaDoMapa, alcanceDoGolpe, anelDoPincelGraphics, angleIndicatorContainer,
     angleIndicatorRenderer, animadorDePortas, applyCamera, areaMarqueeGraphics, aurasDaBatalha, cachoeiraDoMapa,
     caminhos, carimboAlcaGesture, carimbos, cercaCurvaGesture, comecarMuroDeFogo, computeViewport, contaGotasArmado,
     contaGotasGesture, containerResizeObserver, desenho, desenhoDoAbismo, desenhoDoBarranco, dimensionLabelRenderer,

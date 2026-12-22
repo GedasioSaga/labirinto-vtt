@@ -2,6 +2,7 @@ import { useDocumentosDoMestreStore } from '../../components/documentos/document
 import { paredesTortasDoPiso } from '../../lib/alinhamento'
 import { contextoDeCamadas } from '../../lib/camadas/consulta'
 import { definirEstiloDaCena, estiloDoMapa } from '../../lib/estiloDoMapa'
+import { definirSombrasDaCena } from '../../lib/sombra'
 import { chaoQueLimita } from '../../lib/offFloor'
 import { alturaDoPiso } from '../../lib/pisos'
 import { personagensAtivos, sistemaAtivo, useAdventureStore } from '../../stores/adventureStore'
@@ -34,7 +35,8 @@ import type { criarDesenhoSobPedido } from '../desenhoSobPedido'
 import type { criarDesenhoDoAbismo } from '../drawAbismo'
 import { drawParedesTortas } from '../drawAlinhamento'
 import type { criarDesenhoDoBarranco } from '../drawBarranco'
-import type { createCarimbosRenderer } from '../drawCarimbos'
+import type { BordasNoEditor } from '../bordas/bordasNoEditor'
+import type { CarimbosComCopas } from '../copas/carimbosComCopas'
 import type { createNomesDosLugaresRenderer } from '../drawNomesDosLugares'
 import { haGuardaNoMapa } from '../drawNpcWatch'
 import type { createNuvensRenderer } from '../drawNuvens'
@@ -105,13 +107,14 @@ export interface ContextoDasReacoesDoMapa {
   readonly nuvens: ReturnType<typeof createNuvensRenderer>
   readonly sceneState: () => MapStoreState
   readonly relevoContainer: Container
-  readonly carimbos: ReturnType<typeof createCarimbosRenderer>
+  readonly carimbos: CarimbosComCopas
   readonly nuvensContainer: Container
   readonly redrawScene: () => void
   readonly atualizarPilha: () => { readonly formas: boolean; readonly moveis: boolean; }
   readonly redrawPisoDeBaixo: () => void
   plantaDasFichasTimer: ReturnType<typeof setTimeout> | null
   readonly straightenGhostGraphics: Graphics
+  readonly bordasNoEditor: Pick<BordasNoEditor, 'camada'>
 }
 
 export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
@@ -226,8 +229,11 @@ export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
   // FILTRO "QUEM MANDA AQUI": ligar ou desligar pinta a camada de facções
   // pelo mesmo portão do redesenho parcial (só ela repinta).
   // Os botões dos telhados repintam as salas (marca do teto) e os telhados.
-  const unsubscribeTelhados = useTelhadosNoEditor.subscribe(() => {
-    if (!ctx.destroyed) ctx.paintRegions()
+  // E o das copas (22/12/2026, item 20) troca só a opacidade da faixa delas, que é da pilha.
+  const unsubscribeTelhados = useTelhadosNoEditor.subscribe((state, previous) => {
+    if (ctx.destroyed) return
+    ctx.paintRegions()
+    if (state.copasTransparentes !== previous.copasTransparentes) ctx.atualizarPilha()
   })
   // MOSTRAR PAREDES TORTAS (17/11/2026): o laranja por cima das paredes de
   // 1° a 5° fora da reta, do piso em edição. Refaz ao ligar e desligar, e,
@@ -293,18 +299,27 @@ export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
     if (state.map.walls === previous.map.walls && chaoQueLimita(state.map) === chaoQueLimita(previous.map)) return
     if (haGuardaNoMapa(state.map)) ctx.redrawTokens()
   })
+  // EFEITOS NAS FICHAS (22/12/2026, item 31): a condição que acende luz mora na ficha do sistema, que não está no mapa; sem
+  // isto a luz dela só aparecia na próxima edição. Cena sem essa parte ligada não redesenha nada.
+  const redesenharALuzDosEfeitos = (): void => {
+    if (useMapStore.getState().map.efeitosNasFichas?.luz === true) ctx.redrawShapes()
+  }
   // BARRA DE VIDA: a ficha mudou (o dano digitado pelo mestre ou pela sala, a
   // transformação ligada) ou o sistema trocou — a barra repinta na hora. O
   // renderer só repinta o token cuja vida mudou de valor.
   const unsubscribeVidaDasFichas = useAdventureStore.subscribe((state, previous) => {
-    if (personagensAtivos(state) !== personagensAtivos(previous) || sistemaAtivo(state) !== sistemaAtivo(previous)) ctx.redrawTokens()
+    if (personagensAtivos(state) === personagensAtivos(previous) && sistemaAtivo(state) === sistemaAtivo(previous)) return
+    ctx.redrawTokens()
+    redesenharALuzDosEfeitos()
   })
   const unsubscribeSistemas = useRpgStore.subscribe((state, previous) => {
     if (state.biblioteca !== previous.biblioteca) ctx.redrawTokens()
   })
   // CONDIÇÕES NA FICHA (E4b): a condição criada mudou de cor ou de símbolo — a pastilha das fichas repinta.
   const unsubscribeCondicoesCriadas = useCondicoesPropriasStore.subscribe((state, previous) => {
-    if (state.catalogo !== previous.catalogo) ctx.redrawTokens()
+    if (state.catalogo === previous.catalogo) return
+    ctx.redrawTokens()
+    redesenharALuzDosEfeitos()
   })
   const unsubscribeProps = subscribeToPropsRedraw(ctx.redrawProps)
   const unsubscribeBackground = subscribeToBackgroundRedraw(() => {
@@ -416,7 +431,7 @@ export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
   // fatias da troca de cena, e os dois não podem brigar.
   const aplicarOlhoDoTerreno = () => {
     const mostra = contextoDeCamadas(ctx.sceneState().map).mestreVe('terreno')
-    for (const no of [ctx.texturas.camada, ctx.relevoContainer, ctx.carimbos.camada, ctx.nuvensContainer]) no.renderable = mostra
+    for (const no of [ctx.texturas.camada, ctx.relevoContainer, ctx.carimbos.camada, ctx.carimbos.copas, ctx.bordasNoEditor.camada, ctx.nuvensContainer]) no.renderable = mostra
   }
   aplicarOlhoDoTerreno()
   const unsubscribeHiddenLayersForTokensAndProps = useMapStore.subscribe(
@@ -438,6 +453,15 @@ export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
       if (!definirEstiloDaCena(estilo)) return
       ctx.redrawScene()
       atualizarBarranco()
+    },
+  )
+  // SOMBRAS (22/12/2026, itens 1 e 2, `lib/sombra.ts`): se a sombra pintada dentro das peças muda, repinta tudo; senão só as
+  // formas, pelo portão delas. A do chão tem relógio próprio (`sombra/noEditor.ts`).
+  const unsubscribeSombras = useMapStore.subscribe(
+    (state) => state.map.sombras,
+    (sombras) => {
+      if (definirSombrasDaCena(sombras)) ctx.redrawScene()
+      else ctx.redrawShapes()
     },
   )
   // CAMADAS: mover uma camada na lista ou mudar a opacidade dela não toca nas
@@ -493,5 +517,5 @@ export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
     if (tracos !== null) straightenGhost.mostrar(tracos)
   })
 
-  return { unsubscribeGrid, containerResizeObserver, stopWatchingResolution, unsubscribeShapes, unsubscribeBarranco, unsubscribeAbismo, unsubscribeEscolhaDoAbismo, unsubscribeTravelLinks, unsubscribeSeloAberto, unsubscribePaginaDoSelo, unsubscribeBibliotecaDosDocumentos, unsubscribeMiniaturasComoJogador, unsubscribeDocumentoAberto, unsubscribePapelEscolhido, unsubscribeTelhados, unsubscribeParedesTortas, unsubscribeParedesTortasDoMapa, unsubscribeTerritorio, unsubscribePontoAberto, unsubscribeTokens, unsubscribeAwayTokens, unsubscribeCampo, unsubscribeContinente, unsubscribeDonos, unsubscribeOlharDoGuarda, unsubscribeVidaDasFichas, unsubscribeSistemas, unsubscribeCondicoesCriadas, unsubscribeProps, unsubscribeBackground, unsubscribeGridOffset, zoomDaRoda, glideDaCamera, soltarCameraDaBatalha, unsubscribeCameraScaleForWalls, unsubscribeHiddenLayersForTokensAndProps, unsubscribeVistaDosMoveis, unsubscribeEstiloDoMapa, unsubscribeCamadas, unsubscribePisoAtivo, unsubscribeAlturaDoPiso, unsubscribeFichasDaPlanta, straightenGhost, unsubscribeStraightenGhost }
+  return { unsubscribeGrid, containerResizeObserver, stopWatchingResolution, unsubscribeShapes, unsubscribeBarranco, unsubscribeAbismo, unsubscribeEscolhaDoAbismo, unsubscribeTravelLinks, unsubscribeSeloAberto, unsubscribePaginaDoSelo, unsubscribeBibliotecaDosDocumentos, unsubscribeMiniaturasComoJogador, unsubscribeDocumentoAberto, unsubscribePapelEscolhido, unsubscribeTelhados, unsubscribeParedesTortas, unsubscribeParedesTortasDoMapa, unsubscribeTerritorio, unsubscribePontoAberto, unsubscribeTokens, unsubscribeAwayTokens, unsubscribeCampo, unsubscribeContinente, unsubscribeDonos, unsubscribeOlharDoGuarda, unsubscribeVidaDasFichas, unsubscribeSistemas, unsubscribeCondicoesCriadas, unsubscribeProps, unsubscribeBackground, unsubscribeGridOffset, zoomDaRoda, glideDaCamera, soltarCameraDaBatalha, unsubscribeCameraScaleForWalls, unsubscribeHiddenLayersForTokensAndProps, unsubscribeVistaDosMoveis, unsubscribeEstiloDoMapa, unsubscribeCamadas, unsubscribePisoAtivo, unsubscribeAlturaDoPiso, unsubscribeFichasDaPlanta, straightenGhost, unsubscribeStraightenGhost, unsubscribeSombras }
 }

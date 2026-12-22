@@ -16,7 +16,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
     redrawFantasmaRef, redrawJudgeRef, redrawTokensRef, resetZoomRequestRef } = ctx
   const { aguaDoMapa, alcanceDoGolpe, animadorDePortas, aurasDaBatalha, cachoeiraDoMapa, caminhos, carimbos,
     contaGotasGesture, containerResizeObserver, desenho, desenhoDoAbismo, desenhoDoBarranco, estrelasDosItens,
-    fantasmaRenderer, fogos, genteNoMapa, rastrosNoMapa, gestoDaAgua, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDoAbismo, gestoDoBarranco, gestoDoMuroDeFogo,
+    fantasmaRenderer, fogos, genteNoMapa, rastrosNoMapa, areasNoMapa, sombrasNoEditor, videosDosObjetos, gestoDaAgua, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDoAbismo, gestoDoBarranco, gestoDoMuroDeFogo,
     glideDaCamera, judgeDoMapa, judgeGesture, laserGesture, lightsRenderer, mapaDeLuz, montagemDaCena,
     neblinaDoEditor, noiseGesture, nomesDosLugares, nuvens, onCanvasPointerLeave, onWindowBlur, pararDeOuvirAMira,
     paredesPorNo, particulasDoMapa, perigosDasSalas, pilha, pisoDoChao, propsRenderer, releaseLaserKey, relevo, soltarCameraDaBatalha,
@@ -31,7 +31,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
     unsubscribeParedesTortasDoMapa, unsubscribePisoAtivo, unsubscribePontoAberto, unsubscribeProps,
     unsubscribeSeloAberto, unsubscribeShapes, unsubscribeSistemas, unsubscribeStraightenGhost, unsubscribeTelhados,
     unsubscribeTerritorio, unsubscribeTokens, unsubscribeTravelLinks, unsubscribeVidaDasFichas,
-    unsubscribeVistaDosMoveis, wallsGraphics, zoomDaRoda } = cena
+    unsubscribeVistaDosMoveis, unsubscribeSombras, wallsGraphics, zoomDaRoda } = cena
   const { desligarMenuDaParede, desligarSinalDeGesto, onContextMenu, onDblClick, onDraftKeyDown, onKeyDown, onKeyUp,
     onWheel, pararDeOuvirOAlt, unsubscribeActiveTool, unsubscribeCenaDoRascunho, unsubscribeContaGotasCursor,
     unsubscribeFloorShape, unsubscribeLaserCursor, unsubscribeNoiseCursor, unsubscribePisoDoRascunho } = ligado
@@ -43,6 +43,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
   app.ticker.remove(tickMapaDeLuz)
   sonsDosObjetos.destruir()
   mapaDeLuz.destruir()
+  sombrasNoEditor.destruir()
   tokensRenderer.cancelarAnimacoes()
   soltarImpactoDasFichas()
   soltarCameraDaBatalha()
@@ -100,6 +101,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
   unsubscribeBackground()
   unsubscribeHiddenLayersForTokensAndProps()
   unsubscribeVistaDosMoveis()
+  unsubscribeSombras()
   unsubscribeEstiloDoMapa()
   unsubscribeCamadas()
   unsubscribePisoAtivo()
@@ -154,11 +156,14 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
   propsRenderer.destruir()
   // E as estrelas dos itens (saem do relógio e soltam as texturas).
   estrelasDosItens.destruir()
+  // E os vídeos das peças (param de tocar e soltam o arquivo).
+  videosDosObjetos.destruir()
   // E os fogos (saem do relógio antes do app).
   fogos.destruir()
   // E a vida (R0.3): sai do relógio e da store da vida.
   genteNoMapa.destruir()
   rastrosNoMapa.destruir()
+  areasNoMapa.destruir()
   // E o alcance do golpe (sai do relógio e da store da mira).
   pararDeOuvirAMira()
   alcanceDoGolpe.destruir()
