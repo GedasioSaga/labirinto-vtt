@@ -20,8 +20,10 @@ export function comPausaDaCena(motor: MotorAoVivo): MotorComPausa {
   return {
     ...motor,
     tocar(instancia, fonte, opcoes) {
-      volumes.set(instancia, opcoes.volumeDoEfeito)
-      return motor.tocar(instancia, fonte, pausada ? { ...opcoes, volumeDoEfeito: 0 } : opcoes)
+      const resultado = motor.tocar(instancia, fonte, pausada ? { ...opcoes, volumeDoEfeito: 0 } : opcoes)
+      // Só depois do motor: recomeçar encerra a voz antiga desta instância, e o "terminou" dela apagaria o volume da nova.
+      if (resultado.aceito) volumes.set(instancia, opcoes.volumeDoEfeito)
+      return resultado
     },
     parar(instancia, fadeMs) {
       volumes.delete(instancia)
