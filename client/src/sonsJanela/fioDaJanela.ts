@@ -244,6 +244,7 @@ export function criarFioDosSons(sessao: string, abrirCanal: (nome: string) => Ca
       const meu = abrirCanal(nomeDoCanal(sessao))
       canal = meu
       let ultima = 0
+      const pingar = () => mandar({ tipo: 'ping', escondida: document.visibilityState === 'hidden' })
       const parar = meu.ouvir((dado) => {
         const mensagem = lerMensagemDoApp(dado, sessao)
         if (mensagem === null) return
@@ -252,6 +253,8 @@ export function criarFioDosSons(sessao: string, abrirCanal: (nome: string) => Ca
           mudarSituacao('sumiu')
           return
         }
+        // O app (re)apareceu: ele não sabe se esta janela está minimizada, e o próximo ping pode demorar 1 minuto.
+        if (ultima === 0) pingar()
         ultima = Date.now()
         switch (mensagem.tipo) {
           case 'estado':
@@ -279,13 +282,16 @@ export function criarFioDosSons(sessao: string, abrirCanal: (nome: string) => Ca
       })
       mandar({ tipo: 'ola' })
       const ping = setInterval(() => {
-        mandar({ tipo: 'ping' })
+        pingar()
         if (ultima !== 0 && Date.now() - ultima > SEM_O_APP_MS) mudarSituacao('sumiu')
       }, PING_MS)
       const adeus = () => mandar({ tipo: 'adeus' })
       window.addEventListener('pagehide', adeus)
+      // Minimizou ou voltou: conta na hora, antes de o relógio desta janela ficar lento.
+      document.addEventListener('visibilitychange', pingar)
       return () => {
         clearInterval(ping)
+        document.removeEventListener('visibilitychange', pingar)
         window.removeEventListener('pagehide', adeus)
         parar()
         meu.fechar()

@@ -43,6 +43,8 @@ const CHAVE_LEMBRADA = 'lb-sons:em-janela'
 const EVENTO_FECHADA = 'sons-janela:fechada'
 /** Sem `ping` por isto, a janela conta como fechada (travou, ou fechou sem avisar). */
 const VIVA_MS = 6000
+/** Minimizada, o Edge acorda o relógio da janela uma vez por minuto: espera três voltas. Fechar avisa por outro caminho. */
+const VIVA_ESCONDIDA_MS = 180_000
 const VIGIA_MS = 1000
 const ALVO_TODOS: AlvoDosSons = { tipo: 'todos' }
 
@@ -136,6 +138,8 @@ function criarControle(fios: FiosDosSons, avisar: Avisar, abrirCanal: (nome: str
   const app = crypto.randomUUID()
   let parado = false
   let ultimoPing = 0
+  /** O último `ping` disse que a janela está minimizada. */
+  let escondida = false
   /** A última mudança da janela já aplicada aqui (biblioteca, volume, mudo). */
   let vez = 0
   let estadoNaFila = false
@@ -197,6 +201,7 @@ function criarControle(fios: FiosDosSons, avisar: Avisar, abrirCanal: (nome: str
     gravarArmazem(sessaoDoNavegador, CHAVE_ABERTA, viva ? '1' : null)
     gravarArmazem(localDoNavegador, CHAVE_LEMBRADA, viva ? '1' : null)
     espelhar(viva)
+    if (!viva) escondida = false
     if (antes === viva) return
     useSonsEmJanela.setState({ emJanela: viva })
     if (!viva && porque !== undefined) avisar(porque)
@@ -283,6 +288,7 @@ function criarControle(fios: FiosDosSons, avisar: Avisar, abrirCanal: (nome: str
       case 'ola':
       case 'ping':
         ultimoPing = Date.now()
+        escondida = mensagem.tipo === 'ping' && mensagem.escondida
         // A janela também confere se a principal vive (F5 nela, travada): o pong responde.
         mandar({ tipo: 'pong' })
         // Janela nova ou recarregada: a conta das mudanças dela recomeça do zero.
@@ -316,7 +322,7 @@ function criarControle(fios: FiosDosSons, avisar: Avisar, abrirCanal: (nome: str
   }
 
   const vigia = setInterval(() => {
-    if (useSonsEmJanela.getState().emJanela && Date.now() - ultimoPing > VIVA_MS) marcarJanela(false, PAROU)
+    if (useSonsEmJanela.getState().emJanela && Date.now() - ultimoPing > (escondida ? VIVA_ESCONDIDA_MS : VIVA_MS)) marcarJanela(false, PAROU)
   }, VIGIA_MS)
 
   // Fechar ou recarregar a principal: a janela mostra "esperando o app" até ela voltar (ou o Rust a fechar).

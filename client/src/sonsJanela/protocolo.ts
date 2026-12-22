@@ -96,7 +96,9 @@ export type EstadoNoFio = Omit<EstadoDosSons, 'biblioteca'> & { biblioteca: stri
 
 /** Da janela para o app. */
 export type MensagemDaJanela =
-  | { de: 'janela'; sessao: string; tipo: 'ola' | 'ping' | 'adeus' | 'voltar' }
+  | { de: 'janela'; sessao: string; tipo: 'ola' | 'adeus' | 'voltar' }
+  /** `escondida`: minimizada, o Edge acorda o relógio do `ping` só uma vez por minuto, e o app espera mais. */
+  | { de: 'janela'; sessao: string; tipo: 'ping'; escondida: boolean }
   | { de: 'janela'; sessao: string; tipo: 'pedido'; id: number; pedido: PedidoDosSons }
 
 /** Do app para a janela. O `inicioEmMs` do `tocando` vai em ms de relógio de parede (`performance.timeOrigin` somado). */
@@ -338,10 +340,11 @@ export function lerMensagemDaJanela(dado: unknown, sessao: string): MensagemDaJa
   if (o === null || o.de !== 'janela' || o.sessao !== sessao) return null
   switch (o.tipo) {
     case 'ola':
-    case 'ping':
     case 'adeus':
     case 'voltar':
       return { de: 'janela', sessao, tipo: o.tipo }
+    case 'ping':
+      return { de: 'janela', sessao, tipo: 'ping', escondida: o.escondida === true }
     case 'pedido': {
       if (typeof o.id !== 'number' || !Number.isSafeInteger(o.id)) return null
       const pedido = lerPedido(o.pedido)

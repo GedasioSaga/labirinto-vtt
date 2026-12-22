@@ -28,6 +28,7 @@ export function JanelaDaBatalha({ sessao }: { sessao: string }) {
     const respostas = new Map<number, (resposta: RespostaDaMesa) => void>()
     let ultima = 0
     const mandar = (corpo: SemEnvelope<MensagemDaJanela>) => canal.enviar({ de: 'janela', sessao, ...corpo })
+    const pingar = () => mandar({ tipo: 'ping', escondida: document.visibilityState === 'hidden' })
     fio.current = { mandar, respostas, proximo: 1 }
     const parar = canal.ouvir((dado) => {
       const mensagem = lerMensagemDaMesa(dado, sessao)
@@ -37,6 +38,8 @@ export function JanelaDaBatalha({ sessao }: { sessao: string }) {
         setSituacao('sumiu')
         return
       }
+      // A principal (re)apareceu: ela não sabe se esta janela está minimizada, e o próximo ping pode demorar 1 minuto.
+      if (ultima === 0) pingar()
       ultima = Date.now()
       switch (mensagem.tipo) {
         case 'estado':
@@ -57,13 +60,16 @@ export function JanelaDaBatalha({ sessao }: { sessao: string }) {
     })
     mandar({ tipo: 'ola' })
     const ping = setInterval(() => {
-      mandar({ tipo: 'ping' })
+      pingar()
       if (Date.now() - ultima > SEM_A_PRINCIPAL_MS) setSituacao((antes) => (antes === 'esperando' && ultima === 0 ? antes : 'sumiu'))
     }, PING_MS)
     const adeus = () => mandar({ tipo: 'adeus' })
     window.addEventListener('pagehide', adeus)
+    // Minimizou ou voltou: conta na hora, antes de o relógio desta janela ficar lento.
+    document.addEventListener('visibilitychange', pingar)
     return () => {
       clearInterval(ping)
+      document.removeEventListener('visibilitychange', pingar)
       window.removeEventListener('pagehide', adeus)
       parar()
       canal.fechar()

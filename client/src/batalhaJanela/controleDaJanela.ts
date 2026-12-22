@@ -87,6 +87,8 @@ const NOME_DO_POPUP = 'labirinto-batalha'
 const EVENTO_FECHADA = 'batalha-janela:fechada'
 /** Sem `ping` por isto, a janela conta como fechada (sumiu no navegador, travou). */
 const VIVA_MS = 6000
+/** Minimizada, o Edge acorda o relógio da janela uma vez por minuto: espera três voltas. Fechar avisa por outro caminho. */
+const VIVA_ESCONDIDA_MS = 180_000
 const VIGIA_MS = 1000
 
 type Avisar = (texto: string) => void
@@ -140,6 +142,8 @@ function criarControle(avisar: Avisar, abrirCanal: (nome: string) => Canal): Con
   const sessao = sessaoDestaPrincipal()
   const canal = abrirCanal(nomeDoCanal(sessao))
   let ultimoPing = 0
+  /** O último `ping` disse que a janela está minimizada. */
+  let escondida = false
   /** A janela da batalha está viva (respondeu há pouco). Fato do fio, não modo: o modo mora em `useMesaDaBatalha`. */
   let viva = false
   let abrindo: Promise<void> | null = null
@@ -173,6 +177,7 @@ function criarControle(avisar: Avisar, abrirCanal: (nome: string) => Canal): Con
   const perderJanela = (destino: ModoNoApp, porque: 'fechou' | 'parou' | null) => {
     const estava = viva
     viva = false
+    escondida = false
     gravarArmazem(window.sessionStorage, CHAVE_ABERTA, null)
     espelhar(false)
     // A janela que fecha (ou some) não manda o "apagar": a mira que ela pôs no mapa apaga aqui.
@@ -190,6 +195,7 @@ function criarControle(avisar: Avisar, abrirCanal: (nome: string) => Canal): Con
       case 'ola':
       case 'ping':
         ultimoPing = Date.now()
+        escondida = mensagem.tipo === 'ping' && mensagem.escondida
         // A janela também confere se a principal vive (F5 nela, travada): o pong responde.
         mandar({ tipo: 'pong' })
         if (!viva) {
@@ -230,7 +236,7 @@ function criarControle(avisar: Avisar, abrirCanal: (nome: string) => Canal): Con
       perderJanela(voltaDaJanela(), 'fechou')
       return
     }
-    if (viva && Date.now() - ultimoPing > VIVA_MS) perderJanela(voltaDaJanela(), 'parou')
+    if (viva && Date.now() - ultimoPing > (escondida ? VIVA_ESCONDIDA_MS : VIVA_MS)) perderJanela(voltaDaJanela(), 'parou')
   }, VIGIA_MS)
 
   // A principal recarregou com a janela aberta: escuta por ela e manda o estado já (o primeiro ping confirma).

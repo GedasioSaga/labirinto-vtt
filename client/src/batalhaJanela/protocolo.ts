@@ -33,7 +33,8 @@ const DANO_MAX = 1_000_000
 /** Da janela para a mesa. */
 export type MensagemDaJanela =
   | { de: 'janela'; sessao: string; tipo: 'ola' }
-  | { de: 'janela'; sessao: string; tipo: 'ping' }
+  /** `escondida`: minimizada, o Edge acorda o relógio do `ping` só uma vez por minuto, e a mesa espera mais. */
+  | { de: 'janela'; sessao: string; tipo: 'ping'; escondida: boolean }
   | { de: 'janela'; sessao: string; tipo: 'adeus' }
   | { de: 'janela'; sessao: string; tipo: 'voltar' }
   | { de: 'janela'; sessao: string; tipo: 'pedido'; id: number; pedido: PedidoDaMesa }
@@ -215,10 +216,11 @@ export function lerMensagemDaJanela(dado: unknown, sessao: string): MensagemDaJa
   if (o === null || o.de !== 'janela' || o.sessao !== sessao) return null
   switch (o.tipo) {
     case 'ola':
-    case 'ping':
     case 'adeus':
     case 'voltar':
       return { de: 'janela', sessao, tipo: o.tipo }
+    case 'ping':
+      return { de: 'janela', sessao, tipo: 'ping', escondida: o.escondida === true }
     case 'pedido': {
       if (typeof o.id !== 'number' || !Number.isSafeInteger(o.id)) return null
       const pedido = lerPedido(o.pedido)
