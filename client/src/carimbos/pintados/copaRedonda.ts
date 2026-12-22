@@ -2,19 +2,17 @@
  * COPA REDONDA (22/12/2026): a árvore fechada vista do alto, sem galho nem tronco à vista. Como lê a 25% de zoom: um
  * monte verde de beira recortada, claro em cima à esquerda e fundo embaixo à direita.
  *
- * A copa é feita de GOMOS, os cachos de folhas de uma árvore de verdade: seis ou sete em volta e um no meio, o mais
- * alto. Cada gomo tem quatro rodas de folhas, cada roda menor e mais alta que a de fora, e joga sombra no gomo de
- * baixo. O tom sobe em degraus, um por roda, e o recorte das folhas faz a passagem: não há degradê nem mancha de
- * brilho. Só de rodas em volta de um centro (sem gomos) ela lia como alcachofra; só de rodas certinhas em cada gomo, como
- * suculenta: por isso as folhas de dentro viram mais e umas soltas caem por cima. Nenhuma folha deixa ver o chão, porque
- * cada gomo tem a massa escura dele por baixo. Sem sombra de contato: a copa está duas casas acima do chão, e quem faz
- * a sombra dela é o programa.
+ * O tom sobe em degraus, um por roda de folhas do gomo, e o recorte das folhas faz a passagem: não há degradê nem mancha
+ * de brilho. Só de rodas em volta de um centro (sem gomos) ela lia como alcachofra; só de rodas certinhas em cada gomo,
+ * como suculenta: por isso as folhas de dentro viram mais e umas soltas caem por cima. Nenhuma folha deixa ver o chão,
+ * porque cada gomo tem a massa escura dele por baixo. Sem sombra de contato: a copa está duas casas acima do chão, e quem
+ * faz a sombra dela é o programa. Os gomos e as folhas moram em `_copasRedondas.ts`.
  */
 import { misturar, rgb, type Rgb } from '../../texturas/ruido'
-import { elipse } from '../../texturas/meioTermo/moveis/formas'
-import { PISO_DA_FOLHA, type Cena } from '../../texturas/meioTermo/moveis/motor'
-import { LUZ_X, LUZ_Y, porFolha, sorteioDaPeca, tomDaEscada, VOLTA } from './_folha'
-import { carimboPintado, type CarimboPintado, type ContextoDoCarimbo } from './pintura'
+import { PISO_DA_FOLHA } from '../../texturas/meioTermo/moveis/motor'
+import { DE_VERAO, folhasDoGomo, gomosDaCopa, meioDaFolha, porFolhasDaCopa, porMassa, porMiolo, type FolhaDaCopa, type Folhagem, type Gomo } from './_copasRedondas'
+import { LUZ_X, LUZ_Y, sorteioDaPeca, tomDaEscada, VOLTA } from './_folha'
+import { carimboPintado, type CarimboPintado } from './pintura'
 
 const CASAS = 3.5
 /** O raio da copa em px do protótipo: a ponta da folha mais comprida encosta nele. */
@@ -36,106 +34,13 @@ const OLIVA: CoresDaCopa = {
   quente: rgb('#b9b163'),
 }
 
-/** Uma roda de folhas do gomo, em frações do raio dele; `degrau` é o tom na escada, `vira` o quanto a folha foge do rumo certo. */
-interface Roda {
-  readonly ponta: number
-  readonly folhas: number
-  readonly comprimento: number
-  readonly largura: number
-  readonly degrau: number
-  readonly vira: number
-}
-
-const RODAS: readonly Roda[] = [
-  { ponta: 1, folhas: 15, comprimento: 0.52, largura: 0.44, degrau: 0.9, vira: 0.5 },
-  { ponta: 0.75, folhas: 12, comprimento: 0.46, largura: 0.41, degrau: 1.8, vira: 0.8 },
-  { ponta: 0.52, folhas: 8, comprimento: 0.42, largura: 0.38, degrau: 2.6, vira: 1.2 },
-  { ponta: 0.31, folhas: 4, comprimento: 0.38, largura: 0.35, degrau: 3.3, vira: 1.9 },
-]
-
-/** Quantas folhas soltas caem por cima de cada gomo. */
-const SOLTAS = 6
-
-/** Quanto a roda de cima escorrega para a luz (fração do raio do gomo). */
-const PUXA = 0.16
-/** Quantos degraus o lugar do gomo na copa e a virada da folha para a luz valem. */
-const DEGRAUS_DO_LUGAR = 1.35
-const DEGRAUS_DA_VIRADA = 0.85
 /** A partir deste degrau a folha do lado da luz puxa para o amarelado. */
 const DEGRAU_QUENTE = 2.9
 
-interface Gomo {
-  readonly x: number
-  readonly y: number
-  readonly raio: number
-  /** Quantos degraus de luz o lugar dele soma: positivo em cima à esquerda. */
-  readonly luz: number
-}
-
-function gomosDaCopa(giro: number, semente: number): Gomo[] {
-  const sorte = sorteioDaPeca(semente, 5400)
-  const emVolta = 6 + (semente % 2)
-  const gomos = Array.from({ length: emVolta }, (_, i): Gomo => {
-    const a = giro + ((i + (sorte(i, 1) - 0.5) * 0.45) / emVolta) * VOLTA
-    const raio = RAIO * (emVolta === 6 ? 0.41 + 0.07 * sorte(i, 2) : 0.36 + 0.09 * sorte(i, 2))
-    const longe = RAIO * 0.985 - raio - RAIO * 0.07 * sorte(i, 3)
-    const x = Math.cos(a) * longe
-    const y = Math.sin(a) * longe
-    return { x, y, raio, luz: ((x * LUZ_X + y * LUZ_Y) / RAIO) * DEGRAUS_DO_LUGAR }
-  })
-  // O do lado da luz fica por cima do vizinho de baixo à direita; o do meio é o mais alto de todos.
-  gomos.sort((p, q) => p.luz - q.luz)
-  const desvio = sorte(20, 1) * VOLTA
-  gomos.push({ x: (LUZ_X * 0.1 + Math.cos(desvio) * 0.05) * RAIO, y: (LUZ_Y * 0.1 + Math.sin(desvio) * 0.05) * RAIO, raio: RAIO * 0.43, luz: 0.45 })
-  return gomos
-}
-
-/** As folhas de um gomo, da roda de fora para a de dentro: em cada roda, primeiro as pares, depois as ímpares por cima. As soltas vêm no fim. */
-function porGomo(c: ContextoDoCarimbo, cena: Cena, cores: CoresDaCopa, gomo: Gomo, numero: number): void {
-  // A massa de folhas do gomo: fecha os vãos e faz a sombra larga dele nos gomos de baixo.
-  cena.partes.push(
-    c.peca(elipse(gomo.x, gomo.y, gomo.raio * 0.72, gomo.raio * 0.72), { classe: 'folha', rgb: cores.escada[0] }, { bisel: 0, contorno: 0, semente: numero + 1, projeta: { dist: 11, forca: 0.42, suave: 7 } }),
-  )
-  const daRoda = (r: number): ((i: number, k: number) => number) => sorteioDaPeca(c.semente, 5500 + numero * 41 + r * 7)
-  const folha = (x: number, y: number, rumo: number, comprimento: number, largura: number, curva: number, tom: number, quente: boolean, semente: number): void => {
-    const cor = tomDaEscada(cores.escada, Math.round(tom * 2) / 2)
-    porFolha(c, cena, { x, y, rumo, comprimento, largura, curva, bojo: 0.15, cheia: 0.35 }, quente && tom >= DEGRAU_QUENTE ? misturar(cor, cores.quente, 0.34) : cor, {
-      bisel: 1.4,
-      contorno: 0.13,
-      dobra: 0.075,
-      nervura: 0.05,
-      semente: numero * 60 + semente,
-      projeta: { dist: 2.4, forca: 0.24, suave: 1.6 },
-    })
-  }
-  RODAS.forEach((roda, r) => {
-    const sorte = daRoda(r)
-    const puxa = PUXA * gomo.raio * (1 - roda.ponta)
-    const cx = gomo.x + LUZ_X * puxa + (sorte(1, 11) - 0.5) * 0.12 * gomo.raio
-    const cy = gomo.y + LUZ_Y * puxa + (sorte(2, 11) - 0.5) * 0.12 * gomo.raio
-    const n = roda.folhas
-    const defasagem = sorte(0, 1) * VOLTA
-    for (const par of [0, 1]) {
-      for (let i = par; i < n; i += 2) {
-        const a = defasagem + ((i + (sorte(i, 2) - 0.5) * 0.6) / n) * VOLTA
-        const comprimento = roda.comprimento * gomo.raio * (0.86 + 0.28 * sorte(i, 3))
-        const ponta = roda.ponta * gomo.raio * (0.9 + 0.1 * sorte(i, 4)) - (par === 1 ? 0.03 * gomo.raio : 0)
-        const pe = Math.max(0, ponta - comprimento)
-        const virada = Math.cos(a) * LUZ_X + Math.sin(a) * LUZ_Y
-        const tom = roda.degrau + gomo.luz + DEGRAUS_DA_VIRADA * virada * roda.ponta + (sorte(i, 5) - 0.5) * 0.5
-        const largura = roda.largura * gomo.raio * (0.86 + 0.28 * sorte(i, 8))
-        folha(cx + Math.cos(a) * pe, cy + Math.sin(a) * pe, a + (sorte(i, 7) - 0.5) * roda.vira, comprimento, largura, (sorte(i, 9) - 0.5) * 0.4, tom, virada + gomo.luz > 0, r * 15 + i)
-      }
-    }
-  })
-  const sorte = daRoda(RODAS.length)
-  for (let i = 0; i < SOLTAS; i += 1) {
-    const a = ((i + sorte(i, 2)) / SOLTAS) * VOLTA
-    const longe = 0.22 + 0.4 * sorte(i, 3)
-    const virada = Math.cos(a) * LUZ_X + Math.sin(a) * LUZ_Y
-    const comprimento = gomo.raio * (0.36 + 0.1 * sorte(i, 4))
-    const tom = 4 - 2.7 * longe + gomo.luz + DEGRAUS_DA_VIRADA * virada * longe + (sorte(i, 5) - 0.5) * 0.5
-    folha(gomo.x + Math.cos(a) * longe * gomo.raio * 0.5, gomo.y + Math.sin(a) * longe * gomo.raio * 0.5, a + (sorte(i, 7) - 0.5) * 2, comprimento, comprimento * 0.84, (sorte(i, 9) - 0.5) * 0.5, tom, virada + gomo.luz > 0, 50 + i)
+function corDaFolha(cores: CoresDaCopa): (f: FolhaDaCopa) => Rgb {
+  return (f) => {
+    const cor = tomDaEscada(cores.escada, Math.round(f.tom * 2) / 2)
+    return f.noSol && f.tom >= DEGRAU_QUENTE ? misturar(cor, cores.quente, 0.34) : cor
   }
 }
 
@@ -148,15 +53,128 @@ function copa(id: string, nome: string, cores: CoresDaCopa): CarimboPintado {
     sombra: 'deitada',
     montar: (c, cena) => {
       cena.corDoPiso = PISO_DA_FOLHA
-      // O miolo: fecha o vão onde três gomos se encontram.
-      cena.partes.push(c.peca(elipse(0, 0, RAIO * 0.6, RAIO * 0.6), { classe: 'folha', rgb: cores.escada[0] }, { bisel: 0, contorno: 0, tom: 0.92 }))
-      gomosDaCopa(c.giro, c.semente).forEach((gomo, numero) => porGomo(c, cena, cores, gomo, numero))
+      porMiolo(c, cena, RAIO * 0.6, cores.escada[0])
+      gomosDaCopa(c.giro, c.semente, RAIO).forEach((gomo, numero) => {
+        porMassa(c, cena, gomo, numero, cores.escada[0])
+        porFolhasDaCopa(c, cena, folhasDoGomo(c.semente, DE_VERAO, gomo, numero), corDaFolha(cores))
+      })
     },
   })
 }
+
+// ---------- a de meia-luz ----------
+
+/** A metade do sol, a faixa da divisa e a metade da sombra: cada uma é uma escada, e a folha inteira é de uma só. */
+const DO_SOL = ['#4d9155', '#5a9b5a', '#6dac64', '#83ba71', '#9ac77c', '#b0d188'].map(rgb)
+const DA_DIVISA = ['#3b7549', '#458253', '#4f8f5a', '#5c9c64', '#6da96f', '#7fb27a'].map(rgb)
+const DA_SOMBRA = ['#2d5a44', '#316148', '#396e4e', '#427a55', '#4e8760', '#5c946b'].map(rgb)
+/** Onde a divisa passa, da sombra para a luz (fração do raio), e a largura da faixa do meio. */
+const DIVISA = -0.03
+const FAIXA = 0.2
+
+/**
+ * Cada gomo tem o lado claro dele: a divisa desce um pouco em cada um, e quem a recorta são as folhas. Se descesse mais,
+ * sobravam folhas claras no fundo do vinco, onde o gomo de cima faz sombra.
+ */
+function corDeMeiaLuz(gomo: Gomo, sorte: (i: number, k: number) => number): (f: FolhaDaCopa) => Rgb {
+  return (f) => {
+    const [x, y] = meioDaFolha(f.folha)
+    const doGomo = ((x - gomo.x) * LUZ_X + (y - gomo.y) * LUZ_Y) / gomo.raio
+    const lado = (0.7 * (gomo.x * LUZ_X + gomo.y * LUZ_Y)) / RAIO + 0.44 * doGomo + (sorte(f.semente, 1) - 0.5) * 0.16 - DIVISA
+    const tom = Math.round(f.tom * 2) / 2
+    if (lado > FAIXA / 2) return tomDaEscada(DO_SOL, tom * 0.85)
+    return lado > -FAIXA / 2 ? tomDaEscada(DA_DIVISA, tom * 0.85) : tomDaEscada(DA_SOMBRA, tom - 0.4)
+  }
+}
+
+export const meiaLuz = carimboPintado({
+  id: 'copa-redonda-meia-luz',
+  nome: 'Copa redonda de meia-luz',
+  casas: CASAS,
+  altura: 2,
+  sombra: 'deitada',
+  montar: (c, cena) => {
+    cena.corDoPiso = PISO_DA_FOLHA
+    const sorte = sorteioDaPeca(c.semente, 6900)
+    porMiolo(c, cena, RAIO * 0.6, DA_SOMBRA[0])
+    gomosDaCopa(c.giro, c.semente, RAIO).forEach((gomo, numero) => {
+      porMassa(c, cena, gomo, numero, DA_SOMBRA[0])
+      porFolhasDaCopa(c, cena, folhasDoGomo(c.semente, DE_VERAO, { ...gomo, luz: 0 }, numero), corDeMeiaLuz(gomo, sorte))
+    })
+  },
+})
+
+// ---------- a de folha miúda, em anéis ----------
+
+/** O cacho miúdo: poucas folhas soltas, e quase o mesmo tom da roda de fora à de dentro, porque quem sobe de tom é o anel. */
+const MIUDA: Folhagem = {
+  rodas: [
+    { ponta: 1, folhas: 11, comprimento: 0.6, largura: 0.53, degrau: 1, vira: 0.9 },
+    { ponta: 0.68, folhas: 7, comprimento: 0.57, largura: 0.51, degrau: 1.5, vira: 1.8 },
+    { ponta: 0.38, folhas: 3, comprimento: 0.54, largura: 0.5, degrau: 1.9, vira: 3.4 },
+  ],
+  soltas: 2,
+  tomDaSolta: 2.3,
+  quedaDaSolta: 1,
+  cheia: 0.3,
+  daVirada: 0.9,
+}
+
+/** Os anéis de cachos, do de fora ao miolo: quantos, a que distância do centro e de que raio, em frações do da copa, e o tom. */
+const ANEIS = [
+  { cachos: 11, longe: 0.73, raio: 0.26, tom: -0.3 },
+  { cachos: 7, longe: 0.46, raio: 0.285, tom: 0.7 },
+  { cachos: 3, longe: 0.17, raio: 0.27, tom: 1.6 },
+] as const
+
+/** Os cachos da copa miúda, do mais baixo para o mais alto. O miolo escorrega para a luz. */
+function cachosEmAneis(giro: number, semente: number): Gomo[] {
+  const sorte = sorteioDaPeca(semente, 5700)
+  return ANEIS.flatMap((anel, k) => {
+    const cachos = anel.cachos + (k < 2 ? (semente >> k) % 2 : 0)
+    const escorrega = RAIO * 0.035 * k * k
+    return Array.from({ length: cachos }, (_, i): Gomo => {
+      const a = giro + ((i + (sorte(i, 1 + k * 9) - 0.5) * 0.5 + k * 0.5) / cachos) * VOLTA
+      const raio = RAIO * anel.raio * (0.86 + 0.28 * sorte(i, 2 + k * 9))
+      const longe = k === 0 ? RAIO * 0.985 - raio - RAIO * 0.06 * sorte(i, 3) : RAIO * anel.longe * (0.88 + 0.24 * sorte(i, 3 + k * 9))
+      const x = Math.cos(a) * longe + LUZ_X * escorrega
+      const y = Math.sin(a) * longe + LUZ_Y * escorrega
+      return { x, y, raio, luz: ((x * LUZ_X + y * LUZ_Y) / RAIO) * 1.2 + anel.tom }
+    }).sort((p, q) => p.luz - q.luz)
+  })
+}
+
+/** O amarelado fica numa mancha só, do lado da luz, e não na ponta de cada cacho: assim cada um era uma flor. */
+function corDaMiuda(f: FolhaDaCopa): Rgb {
+  const [x, y] = meioDaFolha(f.folha)
+  const tom = Math.round(f.tom * 2) / 2
+  const cor = tomDaEscada(VERDE.escada, tom)
+  return x * LUZ_X + y * LUZ_Y > RAIO * 0.1 ? misturar(cor, VERDE.quente, Math.min(0.34, Math.max(0, tom - 1.5) * 0.17)) : cor
+}
+
+/** A sombra do cacho miúdo nos de baixo: mais curta que a do gomo. */
+const DO_CACHO = { dist: 7, forca: 0.4, suave: 4.5 }
+
+export const aneis = carimboPintado({
+  id: 'copa-redonda-aneis',
+  nome: 'Copa redonda de folha miúda',
+  casas: CASAS,
+  altura: 2,
+  sombra: 'deitada',
+  montar: (c, cena) => {
+    cena.corDoPiso = PISO_DA_FOLHA
+    porMiolo(c, cena, RAIO * 0.74, VERDE.escada[0])
+    cachosEmAneis(c.giro, c.semente).forEach((cacho, numero) => {
+      porMassa(c, cena, cacho, numero, VERDE.escada[0], DO_CACHO)
+      porFolhasDaCopa(c, cena, folhasDoGomo(c.semente, MIUDA, cacho, numero), corDaMiuda)
+    })
+  },
+})
+
+// ---------- as duas de sempre ----------
 
 export const carimbo = copa('copa-redonda', 'Copa redonda', VERDE)
 /** A mesma copa em oliva, para misturar na mata: uma quente para cada 4 a 6 verdes. */
 export const oliva = copa('copa-redonda-oliva', 'Copa redonda oliva', OLIVA)
 
-export const paleta: readonly Rgb[] = [...VERDE.escada, VERDE.quente, ...OLIVA.escada, OLIVA.quente]
+export const paleta: readonly Rgb[] = [...VERDE.escada, VERDE.quente, ...OLIVA.escada, OLIVA.quente, ...DO_SOL, ...DA_DIVISA, ...DA_SOMBRA]
