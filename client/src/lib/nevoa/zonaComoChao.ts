@@ -242,12 +242,14 @@ export function mapaSemOQueMoraNaZona(ctx: {
     })
     return mudou ? saida : floor
   }
+  /** A Sala que guarda o que há nela: secreta, ou sob teto. Fora do mapa, o que é dela apareceria. */
+  const guardaOQueEDela = (r: Region): boolean => r.secret === true || r.room?.roof === true
   /**
    * A Sala que guarda o que há nela (secreta, ou sob teto) e tem um pedaço pintado continua no mapa: sem ela, o pincel
    * mostraria o que é dela. A secreta fechada não vai no pacote.
    */
   const guardaOPintado = (r: Region): boolean =>
-    (r.secret === true || r.room?.roof === true) &&
+    guardaOQueEDela(r) &&
     celulasPintadas.some((celula) => {
       const centro = cellCenter(celula)
       return centro !== null && pointInRing(centro, r.points)
@@ -262,7 +264,8 @@ export function mapaSemOQueMoraNaZona(ctx: {
       if (points === null) return []
       // A área manda: o nicho cheio de cantos dentro da zona não some com a cozinha que está quase toda fora dela.
       const quaseTodaFora = Math.abs(signedArea(points)) * 2 > Math.abs(signedArea(sala.points))
-      if (!quaseTodaFora && !salaFica(sala)) return []
+      // A que guarda o que há nela fica com o pedaço de fora, por menor que seja: a ficha dali apareceria (22/12/2026).
+      if (!quaseTodaFora && !guardaOQueEDela(sala) && !salaFica(sala)) return []
       const cortada = { ...sala, points }
       contornoInteiro.set(cortada, sala.points)
       return [cortada]
