@@ -57,6 +57,7 @@ import { criarRedesenho } from './vista/redesenho'
 import { ligarRelogiosDaCena } from './vista/relogiosDaCena'
 import { ligarGestosNoPalco } from './vista/gestosNoPalco'
 import { montarCena } from './vista/montarCena'
+import { compilarAntesDaCena, esperarAVezDoPixi } from './vista/aberturaDaVista'
 
 
 
@@ -351,6 +352,9 @@ function PlayerViewDoCanvas({
     let pararDeOuvirAMira: (() => void) | null = null
 
     const setup = async () => {
+      // ABRIR SEM TRAVAR (22/12/2026, `vista/aberturaDaVista.ts`): a placa livre e o chão contornado antes do Pixi.
+      await esperarAVezDoPixi(() => latestRef.current, modoLeve)
+      if (destroyed) return
       // Densidade do monitor/celular: backbuffer em pixels físicos, canvas no tamanho CSS.
       await app.init({
         // SÓ WebGL (bug de 29/10/2026, "fica tudo preto"): sem WebGL o Pixi cai
@@ -368,6 +372,7 @@ function PlayerViewDoCanvas({
         autoDensity: true,
         antialias: true,
       })
+      await compilarAntesDaCena(app.renderer, modoLeve)
       if (destroyed) {
         app.destroy({ removeView: true }, { children: true }) // `true` limparia o TexturePool GLOBAL e quebraria Text de outro app vivo
         return
