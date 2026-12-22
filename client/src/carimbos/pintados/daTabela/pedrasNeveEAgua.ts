@@ -135,15 +135,17 @@ export const PEDRAS_NEVE_E_AGUA: readonly FamiliaVistaDeCima[] = [
     grupo: 'pedras',
     busca: 'caverna gruta cone ponta espinho lamina aneis brasa lava roxa pedra',
     pecas: {
-      'estalagmite-de-cima': { nome: 'Estalagmite vista de cima', casas: 1.8, altura: 1.2, sombra: 'deitada' },
-      'estalagmite-de-cima-roxa': { nome: 'Estalagmite roxa vista de cima', casas: 1.8, altura: 1.2, sombra: 'deitada' },
-      'estalagmite-de-cima-trio': { nome: 'Trio de estalagmites visto de cima', casas: 2.4, altura: 1.2, sombra: 'deitada' },
-      'estalagmite-de-cima-trio-roxa': { nome: 'Trio de estalagmites roxas visto de cima', casas: 2.4, altura: 1.2, sombra: 'deitada' },
+      // Sem `ladoCerto`: a ponta pende para o lado da luz em qualquer giro (`_pontaDeCaverna.ts`). Presa no giro 0, todo
+      // clique nasceria com o mesmo dos oito desenhos.
       'estalagmite-de-cima-aneis': { nome: 'Estalagmite em anéis', casas: 1.5, altura: 1.2, sombra: 'deitada' },
       'estalagmite-de-cima-aneis-roxa': { nome: 'Estalagmite roxa em anéis', casas: 1.5, altura: 1.2, sombra: 'deitada' },
-      'estalagmite-de-cima-espinho': { nome: 'Espinho de pedra', casas: 1.8, altura: 1.2, sombra: 'deitada' },
-      'estalagmite-de-cima-lamina': { nome: 'Lâmina de pedra inclinada', casas: 1.8, altura: 1.2, sombra: 'deitada' },
-      'estalagmite-de-cima-brasa': { nome: 'Estalagmite com o pé em brasa', casas: 1.8, altura: 1.2, sombra: 'deitada' },
+      'estalagmite-de-cima': { nome: 'Estalagmite vista de cima', casas: 1.5, altura: 1.2, sombra: 'deitada' },
+      'estalagmite-de-cima-roxa': { nome: 'Estalagmite roxa vista de cima', casas: 1.5, altura: 1.2, sombra: 'deitada' },
+      'estalagmite-de-cima-trio': { nome: 'Trio de estalagmites visto de cima', casas: 2, altura: 1.2, sombra: 'deitada' },
+      'estalagmite-de-cima-trio-roxa': { nome: 'Trio de estalagmites roxas visto de cima', casas: 2, altura: 1.2, sombra: 'deitada' },
+      'estalagmite-de-cima-espinho': { nome: 'Espinho de pedra', casas: 1.2, altura: 1.2, sombra: 'deitada' },
+      'estalagmite-de-cima-lamina': { nome: 'Lâmina de pedra inclinada', casas: 1.5, altura: 1.2, sombra: 'deitada' },
+      'estalagmite-de-cima-brasa': { nome: 'Estalagmite com o pé em brasa', casas: 1.5, altura: 1.2, sombra: 'deitada' },
     },
   },
   {

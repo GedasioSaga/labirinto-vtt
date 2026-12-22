@@ -1,20 +1,20 @@
 /**
- * ESTALAGMITE VISTA DE CIMA (22/12/2026): a ponta de pedra da caverna, olhada do alto. Como lê a 25% de zoom: um pé largo
- * e escuro no chão e uma ponta clara que sai dele para um lado; em anéis, um alvo torto que clareia até o meio.
+ * ESTALAGMITE VISTA DE CIMA (22/12/2026): a ponta de pedra da caverna, olhada do alto. Como lê a 25% de zoom: uma base
+ * torta que toma a peça inteira e, dentro dela, a pedra que clareia até um bico pequeno e firme, fora do meio.
  *
- * A estalagmite que já existia é um grupo em pé, visto de lado: no mapa de cima ela parecia caída. Aqui o cone tomba para
- * longe de quem olha, com 4 a 6 faces compridas que clareiam até a ponta. São arranjos escritos à mão, oito por versão; o
- * sólido e as faces saem de `_rochaPontudaEmAneis.ts`. A sombra jogada no chão é do programa.
+ * A estalagmite que já existia é um grupo em pé, visto de lado: no mapa de cima ela parecia caída. São arranjos escritos à
+ * mão, oito por versão; o relevo, as faces e a luz saem de `_pontaDeCaverna.ts`. A sombra jogada no chão é do programa.
  *
- * O que não deu certo: sem a saia larga e escura o cone lia como dente ou garra caída no chão; com uma face, e não uma
- * quina, virada para quem olha, os dois flancos saíam do mesmo tom e ele lia como papelão.
+ * O que não deu certo: o cone tombado para fora da base, com a ponta a duas vezes e meia o raio, lia como chifre ou garra
+ * caída, e na sala cada um apontava para um lado. A mancha borrada no pé entrava na silhueta de que o programa tira a
+ * sombra, e a sombra se soltava da pedra. Polígonos iguais um dentro do outro, nos anéis ou na agulha, liam como
+ * pirâmide: cada andar tem o seu contorno, e a agulha é uma só, de faces desiguais.
  */
-import { hash, rgb, type Rgb } from '../../texturas/ruido'
-import { elipse, type Ponto } from '../../texturas/meioTermo/moveis/formas'
-import { ruido, type Cena, type Textura } from '../../texturas/meioTermo/moveis/motor'
+import { rgb, type Rgb } from '../../texturas/ruido'
+import { contato, ruido, type Cena } from '../../texturas/meioTermo/moveis/motor'
 import type { EscadaDaPedra } from './_pedrasSoltas'
-import { escuroDaRocha, girar } from './_rochaGrande'
-import { fazerPonta, PERFIL_DO_CONE, PINTURA_DO_CONE, texturaDaPonta, type Anel, type PinturaDaPonta, type PontaEscrita } from './_rochaPontudaEmAneis'
+import { fazerPonta, fazerRelevo, texturaDoRelevo, type Cota, type LuzDaPonta, type PinturaDaPonta, type PontaEscrita } from './_pontaDeCaverna'
+import { escuroDaRocha } from './_rochaGrande'
 import { carimboPintado, type CarimboPintado, type ContextoDoCarimbo } from './pintura'
 
 /** O pardo da caverna, o roxo-acinzentado da caverna funda e a pedra queimada do espinho e da brasa. */
@@ -26,176 +26,167 @@ const FUNDA = rgb('#76382a')
 const BRASA = rgb('#b4643c')
 const BRASA_CLARA = rgb('#d09462')
 
+// ---------- os corpos ----------
+
+/** O jeito de uma ponta subir do pé ao bico: as cotas e o quanto o contorno dela é irregular (`_pontaDeCaverna.ts`). */
+type Corpo = Pick<PontaEscrita, 'cotas' | 'puxa' | 'desigual' | 'solto' | 'gotas'>
+
+const DE_PEDRA = { desigual: 0.22, solto: 0.7, gotas: 0.1 } as const
+/** A saia larga em andares partidos e, dela, a agulha de faces chapadas, que é o que lê como ponta. */
+const INTEIRO: Corpo = {
+  ...DE_PEDRA,
+  cotas: [{ alto: 0, raio: 1 }, { alto: 0.08, raio: 0.8, degrau: 1, partido: 0.2 }, { alto: 0.18, raio: 0.56, quinas: 7, desigual: 0.38, degrau: 1, partido: 0.62 }, { alto: 0.97, raio: 0.07, segue: true }],
+  puxa: 0.24,
+}
+/** Dois patamares largos, cada um com o seu contorno, e a agulha fina em cima. */
+const DE_DEGRAU: Corpo = {
+  ...DE_PEDRA,
+  cotas: [{ alto: 0, raio: 1 }, { alto: 0.14, raio: 0.82, degrau: 1, partido: 0.1, foge: [160, 0.06] }, { alto: 0.32, raio: 0.6, degrau: 1, partido: 0.25, foge: [20, 0.08] }, { alto: 0.4, raio: 0.4, quinas: 6, desigual: 0.36 }, { alto: 0.97, raio: 0.07, segue: true }],
+  puxa: 0.22,
+}
+/** O bico partido: em cima fica uma tampa clara e torta. */
+const PARTIDO: Corpo = {
+  ...DE_PEDRA,
+  cotas: [{ alto: 0, raio: 1 }, { alto: 0.1, raio: 0.8, degrau: 1, partido: 0.2 }, { alto: 0.24, raio: 0.58, quinas: 7, desigual: 0.36, degrau: 1, partido: 0.6 }, { alto: 0.95, raio: 0.18, segue: true }],
+  puxa: 0.22,
+}
+/** O broto, a ponta nova e baixa ao pé da grande. */
+const BROTO: Corpo = { ...DE_PEDRA, cotas: [{ alto: 0, raio: 1 }, { alto: 0.16, raio: 0.7, quinas: 5, degrau: 1, partido: 0.3 }, { alto: 0.96, raio: 0.12, segue: true }], puxa: 0.24 }
+/** O espinho: quase só a agulha, de quinas agudas. */
+const AGUDO: Corpo = { ...DE_PEDRA, cotas: [{ alto: 0, raio: 1 }, { alto: 0.1, raio: 0.72, quinas: 6, desigual: 0.4, degrau: 1, partido: 0.5 }, { alto: 0.97, raio: 0.09, segue: true }], puxa: 0.26 }
+
 // ---------- as peças ----------
 
-function porPonta(c: ContextoDoCarimbo, cena: Cena, escrita: PontaEscrita, escada: EscadaDaPedra, pintura: PinturaDaPonta, numero: number): void {
-  const ponta = fazerPonta(escrita, c.giro, numero)
-  const grande = Math.min(1, escrita.raio / 18)
-  cena.partes.push(
-    c.peca(ponta.forma, { classe: 'pedra', pedra: 'granito', rgb: escada[2] }, {
-      bisel: 0.9 + 0.4 * grande,
-      contorno: 0.15,
-      semente: 1 + numero * 3,
-      textura: texturaDaPonta(ponta, escada, pintura),
-      projeta: { dist: 1.8 + 3.2 * grande, forca: 0.36, suave: 1.2 + 1.4 * grande },
-    }),
-  )
-}
+/** [x, y, raio do pé (px), altura (vezes o raio), quinas, corpo]. */
+type Ponta = readonly [x: number, y: number, raio: number, alto: number, quinas: number, corpo: Corpo]
+type Arranjo = readonly Ponta[]
 
-/** A mancha onde a pedra se perde no chão: escura, borrada, de beira torta e puxada para o lado da sombra. */
-function porMancha(c: ContextoDoCarimbo, cena: Cena, meio: Ponto, raio: number, cor: Rgb, numero: number, brasa: boolean): void {
-  const [x, y] = girar(c.giro, meio)
-  const textura: Textura = (_u, _v, px, py, _peca, s) => {
-    const torto = ruido(px * 0.11 + numero * 7, py * 0.11)
-    s[3] = 0
-    s[5] *= Math.max(0, Math.min(1, brasa ? 0.9 + torto * 0.7 : 0.62 + torto * 1.5))
-    if (!brasa) return
-    const quente = Math.max(0, Math.min(1, 1.5 - Math.hypot(px - x, py - y) / raio + torto))
-    for (let i = 0; i < 3; i += 1) s[i] = FUNDA[i] + (BRASA[i] - FUNDA[i]) * quente
-    s[4] = 0.5 * quente
-  }
-  const sai = brasa ? 0 : raio * 0.15
-  const r = raio * (brasa ? 1.15 : 1)
-  cena.partes.unshift(c.peca(elipse(x + sai, y + sai, r, r), { classe: 'liso', rgb: cor }, { bisel: 0, contorno: 0, suave: brasa ? 4 : 3, alfa: brasa ? 0.85 : 0.6, semente: numero, textura }))
+const LUZ_DO_CONE: LuzDaPonta = { naLuz: 0.9, clareia: 0.34, pe: 0.06, ateOnde: 0.16, parede: 2.6, amassada: 0.05, treme: 2.4, racha: 0.4 }
+const PINTURA_DO_CONE: PinturaDaPonta = { camadas: 7, forcaDasCamadas: 0.06 }
+
+/** Põe as pontas num corpo só. A sombra curta do pé acompanha a beira, sem sair dela. */
+function porPontas(c: ContextoDoCarimbo, cena: Cena, pontas: Arranjo, escada: EscadaDaPedra, luz: LuzDaPonta, pintura: PinturaDaPonta): void {
+  const relevo = fazerRelevo(
+    pontas.map(([x, y, raio, alto, quinas, corpo], k) => fazerPonta({ x, y, raio, alto: raio * alto, quinas, ...corpo }, c.giro, c.semente * 11 + k + 1)),
+    luz,
+    c.semente * 7 + 1,
+  )
+  cena.sombras.push(contato(relevo.forma, 0.26))
+  cena.partes.push(c.peca(relevo.forma, { classe: 'pedra', pedra: 'granito', rgb: escada[2] }, { bisel: 1, contorno: 0.14, semente: 1 + c.semente * 3, textura: texturaDoRelevo(relevo, escada, pintura) }))
 }
 
 // ---------- os cones ----------
 
-/** [x do pé, y do pé, raio, rumo em graus, a que distância cai a ponta, lados, quanto entorta]. */
-type Cone = readonly [number, number, number, number, number, number, number?]
-/** Do que fica embaixo ao que fica em cima: o que está do lado da ponta entra antes, porque o corpo cai por cima dele. */
-type Cones = readonly Cone[]
-
-const SOZINHA: readonly Cones[] = [
-  [[-27, -19, 9, -40, 19, 6], [-17, 5, 25, -28, 62, 7, 6], [-1, 28, 8, -14, 18, 6]],
-  [[3, 23, 9, -10, 21, 6], [-18, 3, 24, -22, 64, 8, -8]],
-  [[-16, 5, 25, -32, 61, 7, 10], [-33, 25, 8, -30, 18, 6]],
-  [[7, 19, 10, -8, 22, 6], [-18, 2, 24, -20, 64, 7, -5]],
-  [[-31, -18, 8, -44, 18, 6], [-17, 4, 25, -30, 62, 8, -10], [-5, 29, 8, -18, 17, 6]],
-  [[-17, 3, 25, -24, 62, 7, 8], [-25, 23, 9, -24, 20, 6]],
-  [[-29, -17, 9, -48, 18, 6], [-16, 5, 24, -34, 62, 7, 5], [7, 23, 8, -20, 17, 6]],
-  [[1, 27, 9, -10, 20, 6], [-18, 3, 25, -26, 63, 8, -6]],
+const SOZINHA: readonly Arranjo[] = [
+  [[-3, -2, 28, 1.6, 8, INTEIRO], [23, 20, 10, 1.3, 6, BROTO]],
+  [[0, 0, 31, 1.5, 9, DE_DEGRAU]],
+  [[4, -3, 28, 1.6, 7, INTEIRO], [-22, 18, 11, 1.4, 6, BROTO], [-6, 31, 6, 1.2, 6, BROTO]],
+  [[-2, 2, 29, 1.4, 8, PARTIDO], [22, -21, 8, 1.3, 6, BROTO]],
+  [[0, 1, 31, 1.6, 8, INTEIRO]],
+  [[5, 3, 27, 1.55, 9, DE_DEGRAU], [-24, -13, 12, 1.4, 6, BROTO]],
+  [[-4, -4, 28, 1.65, 7, INTEIRO], [19, 22, 11, 1.3, 6, BROTO], [31, 5, 6, 1.2, 6, BROTO]],
+  [[1, 0, 30, 1.5, 9, PARTIDO], [-27, -19, 7, 1.3, 6, BROTO]],
 ]
 
-const TRIO: readonly Cones[] = [
-  [[-16, -34, 13, -38, 36, 6, -5], [-30, 0, 24, -26, 74, 7, 6], [-14, 32, 16, -18, 40, 7, 5]],
-  [[8, 22, 14, -16, 34, 7, 5], [-36, -24, 15, -34, 40, 7, -6], [-28, 8, 25, -23, 76, 8, -6]],
-  [[0, -24, 14, -34, 36, 7, -5], [-32, 4, 26, -27, 74, 7, 8], [-4, 34, 12, -18, 30, 6, 4]],
-  [[-30, -28, 13, -34, 36, 7, -4], [-26, 4, 25, -25, 74, 7, 6], [6, 26, 14, -16, 36, 7, 6]],
-  [[12, 16, 13, -14, 34, 7, 5], [-30, -4, 25, -24, 76, 8, -6], [-30, 32, 14, -26, 34, 6, 4]],
-  [[-6, -36, 12, -42, 32, 7, -6], [-32, -4, 24, -28, 72, 7, 6], [-24, 30, 17, -20, 44, 7, 4]],
-  [[-4, 28, 16, -18, 42, 6, 5], [-32, 0, 26, -29, 76, 7, -7], [-12, -32, 11, -38, 28, 7, 4]],
-  [[-32, -26, 14, -32, 38, 7, -5], [4, 24, 12, -16, 32, 6, 5], [-30, 6, 25, -24, 74, 7, 7]],
+const TRIO: readonly Arranjo[] = [
+  [[-12, -8, 28, 1.65, 8, INTEIRO], [27, 6, 20, 1.5, 8, INTEIRO], [-6, 33, 16, 1.4, 6, BROTO]],
+  [[10, -12, 28, 1.6, 8, DE_DEGRAU], [-28, 4, 19, 1.5, 7, INTEIRO], [14, 32, 17, 1.4, 6, BROTO]],
+  [[-8, 10, 29, 1.6, 9, INTEIRO], [28, -10, 17, 1.5, 7, INTEIRO], [-16, -32, 15, 1.4, 6, BROTO]],
+  [[8, 10, 28, 1.65, 7, INTEIRO], [-26, -14, 20, 1.45, 8, DE_DEGRAU], [22, -30, 14, 1.4, 6, BROTO]],
+  [[-14, 4, 29, 1.6, 8, DE_DEGRAU], [26, 18, 18, 1.5, 7, INTEIRO], [22, -22, 16, 1.4, 6, BROTO]],
+  [[12, 6, 28, 1.6, 9, INTEIRO], [-26, 14, 18, 1.5, 8, INTEIRO], [-8, -30, 17, 1.4, 6, BROTO]],
+  [[-6, -12, 29, 1.65, 8, INTEIRO], [-20, 29, 17, 1.5, 7, INTEIRO], [28, 20, 16, 1.4, 6, BROTO]],
+  [[6, 12, 28, 1.6, 8, PARTIDO], [22, -26, 19, 1.5, 8, INTEIRO], [-30, -10, 15, 1.4, 6, BROTO]],
 ]
 
-const ESPINHO: readonly Cones[] = [
-  [[-20, 26, 6, -22, 26, 5, 3], [-30, 12, 13, -28, 72, 6, 7]],
-  [[-36, -4, 6, -36, 24, 5, -3], [-30, 10, 13, -24, 74, 7, -8]],
-  [[-31, 12, 14, -30, 71, 6, 10], [-34, 28, 6, -30, 22, 5, 3]],
-  [[-14, 20, 6, -14, 28, 5, 3], [-31, 10, 13, -22, 74, 6, -6]],
-  [[-34, -4, 7, -42, 26, 5, -4], [-30, 12, 13, -30, 72, 7, -9]],
-  [[-31, 10, 14, -26, 72, 6, 8], [-26, 28, 7, -22, 27, 5, 3]],
-  [[-16, 22, 6, -20, 25, 5, 4], [-30, 12, 13, -32, 72, 6, 6]],
-  [[-31, 11, 13, -26, 74, 7, -7], [-39, 21, 6, -34, 20, 5, -3]],
+const ESPINHO: readonly Arranjo[] = [
+  [[-4, -3, 17, 2.9, 7, AGUDO], [14, 13, 10, 2.6, 6, AGUDO], [-16, 17, 6, 2.2, 6, AGUDO]],
+  [[2, 1, 18, 2.9, 6, AGUDO], [-18, 12, 8, 2.4, 6, AGUDO]],
+  [[-2, 3, 18, 3, 7, AGUDO], [16, -12, 9, 2.6, 6, AGUDO], [-19, -11, 6, 2.2, 6, AGUDO]],
+  [[4, -3, 17, 2.9, 6, AGUDO], [-15, 9, 10, 2.6, 6, AGUDO], [6, 21, 6, 2.2, 6, AGUDO]],
+  [[-1, -1, 19, 2.8, 7, AGUDO], [15, 17, 7, 2.4, 6, AGUDO]],
+  [[3, 3, 17, 3, 6, AGUDO], [-14, -13, 10, 2.6, 6, AGUDO], [19, -13, 6, 2.2, 6, AGUDO]],
+  [[-4, 0, 18, 2.9, 7, AGUDO], [17, -8, 8, 2.4, 6, AGUDO], [10, 18, 7, 2.2, 6, AGUDO]],
+  [[1, -3, 18, 2.9, 6, AGUDO], [-13, 17, 9, 2.6, 6, AGUDO]],
 ]
-/** O espinho: quase sem pé, e fino o caminho todo. */
-const PERFIL_DO_ESPINHO: readonly Anel[] = [[0, 1], [0.03, 0.8], [0.07, 0.6], [0.2, 0.5], [0.215, 0.43], [0.5, 0.31], [0.515, 0.26], [1, 0.05]]
-
-function porCones(c: ContextoDoCarimbo, cena: Cena, cones: Cones, escada: EscadaDaPedra, perfil: readonly Anel[], pintura: PinturaDaPonta, brasa = false): void {
-  cones.forEach(([x, y, raio, rumo, longe, lados, curva], k) => {
-    const numero = c.semente * 11 + k + 1
-    porMancha(c, cena, [x, y], raio, escada[0], numero, brasa)
-    porPonta(c, cena, { x, y, raio, rumo, longe, lados, perfil, curva }, escada, pintura, numero)
-  })
-}
 
 // ---------- em anéis ----------
 
-interface Pilha {
-  readonly x: number
-  readonly y: number
-  /** O raio de cada polígono, do pé ao topo. */
-  readonly raios: readonly number[]
-  readonly lados: number
-  /** Para onde a pilha pende (graus) e quanto cada polígono anda (px). */
-  readonly rumo: number
-  readonly pende: number
-}
+/** Um andar: [raio, altura, para que lado foge (graus), quanto foge]. */
+type Andar = readonly [raio: number, alto: number, rumo: number, foge: number]
+/** [x, y, raio (px), altura (vezes o raio), lados, andares do chão para cima]. */
+type Pilha = readonly [x: number, y: number, raio: number, alto: number, lados: number, andares: readonly Andar[]]
 
+/** Nenhum degrau repete a largura do outro, e cada andar foge para um lado: iguais e no mesmo meio, liam como pirâmide. */
 const ANEIS: readonly (readonly Pilha[])[] = [
-  [{ x: -2, y: 2, raios: [32, 23, 15, 8], lados: 7, rumo: -40, pende: 4 }],
-  [{ x: 0, y: 2, raios: [33, 25, 17, 10, 5], lados: 8, rumo: -60, pende: 3 }],
-  [{ x: 24, y: 18, raios: [12, 7], lados: 6, rumo: -30, pende: 3 }, { x: -6, y: -2, raios: [30, 21, 13, 7], lados: 7, rumo: -30, pende: 4 }],
-  [{ x: -1, y: 1, raios: [32, 24, 16, 8], lados: 6, rumo: -20, pende: 5 }],
-  [{ x: 1, y: 2, raios: [33, 24, 14, 7], lados: 8, rumo: -80, pende: 3 }],
-  [{ x: -19, y: 19, raios: [12, 6], lados: 6, rumo: -50, pende: 3 }, { x: 4, y: -2, raios: [30, 22, 14, 7], lados: 7, rumo: -50, pende: 4 }],
-  [{ x: 0, y: 1, raios: [33, 26, 18, 11, 5], lados: 7, rumo: -45, pende: 3.5 }],
-  [{ x: -2, y: 2, raios: [32, 22, 14, 7], lados: 6, rumo: -35, pende: 5 }],
+  [[-1, 1, 31, 1.1, 8, [[0.8, 0.22, 200, 0.06], [0.5, 0.5, 40, 0.09], [0.26, 0.84, 100, 0.06]]]],
+  [[2, -1, 30, 1.15, 7, [[0.87, 0.16, 90, 0.04], [0.66, 0.36, 330, 0.08], [0.36, 0.72, 150, 0.11]]], [-23, 19, 10, 1.1, 6, [[0.56, 0.6, 0, 0.05]]]],
+  [[0, 0, 31, 1.05, 8, [[0.74, 0.26, 20, 0.1], [0.42, 0.6, 250, 0.08], [0.2, 0.88, 300, 0.05]]]],
+  [[-3, 2, 30, 1.15, 7, [[0.85, 0.18, 280, 0.05], [0.6, 0.4, 170, 0.1], [0.4, 0.62, 60, 0.05], [0.19, 0.9, 200, 0.05]]], [24, -17, 9, 1.1, 6, [[0.55, 0.6, 90, 0.05]]]],
+  [[1, 1, 32, 1.05, 9, [[0.82, 0.2, 140, 0.05], [0.55, 0.46, 310, 0.12], [0.25, 0.84, 80, 0.07]]]],
+  [[-2, -3, 29, 1.15, 7, [[0.88, 0.15, 30, 0.04], [0.6, 0.4, 210, 0.12], [0.3, 0.8, 90, 0.08]]], [19, 22, 11, 1.1, 7, [[0.58, 0.58, 180, 0.05]]]],
+  [[0, 2, 31, 1.1, 8, [[0.78, 0.22, 260, 0.08], [0.62, 0.4, 60, 0.06], [0.34, 0.72, 180, 0.12]]]],
+  [[3, 0, 30, 1.1, 7, [[0.84, 0.2, 10, 0.05], [0.56, 0.44, 130, 0.12], [0.36, 0.68, 280, 0.06], [0.18, 0.9, 90, 0.04]]], [-25, -16, 9, 1.1, 6, [[0.56, 0.6, 270, 0.05]]]],
 ]
-/**
- * Cada andar é uma parede curta com a beira quebrada, e em cima dela sobra um degrau claro antes do andar seguinte. É o
- * degrau que faz ler como anéis: sem ele só se viam paredes, cada uma de um tom, e a pilha virava uma pedra facetada.
- */
-const PERFIL_DO_ANDAR: readonly Anel[] = [[0, 1], [0.7, 0.93], [1, 0.86]]
+const LUZ_DOS_ANEIS: LuzDaPonta = { naLuz: 0.95, clareia: 0.4, pe: 0.05, ateOnde: 0.2, parede: 2.6, amassada: 0.05, treme: 0.6, racha: 0.12 }
+const PINTURA_DOS_ANEIS: PinturaDaPonta = { camadas: 6, forcaDasCamadas: 0.05 }
 
 function porAneis(c: ContextoDoCarimbo, cena: Cena, pilhas: readonly Pilha[], escada: EscadaDaPedra): void {
-  pilhas.forEach((p, k) => {
-    porMancha(c, cena, [p.x, p.y], p.raios[0], escada[0], c.semente * 5 + k, false)
-    const r = (p.rumo * Math.PI) / 180
-    // Os andares saem do mesmo polígono, só um pouco virados: sorteado um a um, o de cima furava a beira do de baixo.
-    const numero = c.semente * 23 + k * 9
-    p.raios.forEach((raio, i) => {
-      const anda = p.pende * i
-      const x = p.x + Math.cos(r) * anda
-      const y = p.y + Math.sin(r) * anda
-      const sobe = i / (p.raios.length - 1)
-      porPonta(c, cena, { x, y, raio, rumo: p.rumo + (hash(i, numero, 77) - 0.5) * 26, longe: p.pende, lados: Math.max(5, p.lados - (i > 1 ? 1 : 0)), perfil: PERFIL_DO_ANDAR }, escada, { clareia: 0.14, pe: 0.22, ateOnde: 0.4, camadas: 4, soma: -0.16 + 0.32 * sobe }, numero)
-    })
+  const pontas = pilhas.map(([x, y, raio, alto, lados, andares]): Ponta => {
+    const cotas: Cota[] = [{ alto: 0, raio: 1 }, ...andares.map(([r, a, rumo, foge]): Cota => ({ alto: a, raio: r, degrau: 1, foge: [rumo, foge] }))]
+    return [x, y, raio, alto, lados, { cotas, puxa: 0.2, desigual: 0.26, solto: 0.7, gotas: 0.13 }]
   })
+  porPontas(c, cena, pontas, escada, LUZ_DOS_ANEIS, PINTURA_DOS_ANEIS)
 }
 
 // ---------- a lâmina ----------
 
-/** [x do pé, y do pé, raio, rumo, a que distância cai a ponta, lados, quanto entorta, quanto a crista foge do meio (graus)]. */
-type Folha = readonly [number, number, number, number, number, number, number, number]
+/** [x, y, meia largura (px), meio comprimento (vezes a largura), altura (vezes a largura), rumo do comprido (graus)]. */
+type Folha = readonly [x: number, y: number, meia: number, comprido: number, alto: number, eixo: number]
 
+/** Dois ou três trechos em fila, cada um fora da linha do outro: inteira, a lâmina lia como pão. */
 const LAMINA: readonly (readonly Folha[])[] = [
-  [[10, 20, 7, -30, 30, 6, 8, 16], [-18, 2, 13, -38, 58, 7, 16, 20]],
-  [[-20, -18, 7, -50, 30, 6, -6, -14], [-12, 10, 13, -30, 56, 7, -14, -20]],
-  [[-16, 6, 13, -44, 60, 7, 18, 18], [-24, 26, 7, -30, 26, 6, 8, 14]],
-  [[12, 18, 8, -24, 32, 6, -8, -16], [-16, 4, 13, -30, 58, 7, -16, 20]],
-  [[-24, -14, 7, -52, 28, 6, 8, 12], [-12, 10, 13, -36, 58, 7, 16, -18]],
-  [[-14, 6, 13, -42, 58, 7, -16, -20], [-12, 28, 7, -24, 28, 6, -6, 14]],
-  [[14, 16, 8, -26, 30, 6, 8, 14], [-16, 6, 13, -34, 60, 7, 14, 20]],
-  [[-22, -16, 8, -48, 30, 6, -8, -14], [-14, 10, 13, -32, 56, 7, -14, 18]],
+  [[-6, 5, 13, 1.7, 3, -28], [18, -13, 9, 1.8, 2.9, -36], [-22, 5, 7, 1.6, 2.4, -14]],
+  [[4, -1, 13, 1.8, 3, 18], [-20, -2, 9, 1.8, 2.8, 8], [21, 13, 7, 1.7, 2.6, 30]],
+  [[-3, 7, 13, 1.7, 3.1, -44], [12, -16, 9, 1.8, 2.9, -52], [17, 14, 6, 1.6, 2.2, -30]],
+  [[-8, -5, 13, 1.7, 3, 32], [14, 14, 10, 1.7, 2.9, 40], [13, -12, 6, 1.7, 2.2, 22]],
+  [[4, 2, 13, 1.8, 3, -10], [-20, 1, 9, 1.8, 2.8, -20], [24, -7, 7, 1.7, 2.6, -2]],
+  [[-7, -1, 13, 1.7, 3.1, 24], [17, 14, 9, 1.8, 2.9, 14], [-24, -14, 6, 1.7, 2.5, 34]],
+  [[6, -5, 13, 1.7, 3, -36], [-14, 14, 10, 1.7, 2.9, -28], [13, 16, 6, 1.6, 2.2, -46]],
+  [[-5, 2, 13, 1.8, 3, 4], [20, -4, 9, 1.8, 2.8, 12], [-26, 9, 6, 1.7, 2.4, -8]],
 ]
-/** A lâmina: comprida de través desde o pé, chata, e a ponta torta como barbatana. */
-const PERFIL_DA_LAMINA: readonly Anel[] = [[0, 1, 1.95], [0.04, 0.8, 1.75], [0.34, 0.52, 1.24], [0.355, 0.44, 1.12], [0.68, 0.26, 0.62], [0.695, 0.21, 0.52], [1, 0.04, 0.05]]
+/** Do pé à crista, fina e comprida; o comprido vem na folha. */
+const COTAS_DA_LAMINA: readonly Cota[] = [{ alto: 0, raio: 1 }, { alto: 0.14, raio: 0.72, degrau: 1, partido: 0.4 }, { alto: 0.96, raio: 0.07, segue: true }]
+/** Quanto do comprido sobra em cada cota. */
+const COMPRIDO_DA_LAMINA = [0.96, 0.87, 0.6] as const
 
 function porLamina(c: ContextoDoCarimbo, cena: Cena, folhas: readonly Folha[], escada: EscadaDaPedra): void {
-  folhas.forEach(([x, y, raio, rumo, longe, lados, curva, quina], k) => {
-    const numero = c.semente * 13 + k + 1
-    const r = (rumo * Math.PI) / 180
-    for (const t of [-0.9, 0, 0.9]) porMancha(c, cena, [x - Math.sin(r) * raio * t, y + Math.cos(r) * raio * t], raio * 1.1, escada[0], numero + t, false)
-    porPonta(c, cena, { x, y, raio, rumo, longe, lados, perfil: PERFIL_DA_LAMINA, curva, quina }, escada, PINTURA_DO_CONE, numero)
-  })
+  const relevo = fazerRelevo(
+    folhas.map(([x, y, raio, comprido, alto, eixo], k) => {
+      const cotas = COTAS_DA_LAMINA.map((q, i): Cota => ({ ...q, comprido: comprido * COMPRIDO_DA_LAMINA[i] }))
+      // Quase sem soltar as quinas, duas ficam nas pontas do comprido: fora delas a lâmina acabava redonda, como pão.
+      return fazerPonta({ x, y, raio, alto: raio * alto, cotas, ...DE_PEDRA, solto: 0.12, quinas: 6, puxa: 0.24, eixo }, c.giro, c.semente * 13 + k + 1)
+    }),
+    LUZ_DO_CONE,
+    c.semente * 7 + 3,
+  )
+  cena.sombras.push(contato(relevo.forma, 0.26))
+  cena.partes.push(c.peca(relevo.forma, { classe: 'pedra', pedra: 'granito', rgb: escada[2] }, { bisel: 1, contorno: 0.14, semente: 1 + c.semente * 3, textura: texturaDoRelevo(relevo, escada, PINTURA_DO_CONE) }))
 }
 
 // ---------- a brasa ----------
 
-/** O calor sobe pelos sulcos do pé: a pedra acende embaixo e volta à cor dela num terço da altura. */
+/** O calor sobe pelas gretas do pé, partido em trechos: numa volta inteira ele lia como aro. */
 const PINTURA_NA_BRASA: PinturaDaPonta = {
-  clareia: 0.3,
-  pe: 0.5,
-  ateOnde: 0.22,
-  camadas: 24,
-  acabar(x, y, altura, sulco, s) {
-    const calor = altura < 0.4 ? 1 - altura / 0.36 + ruido(x * 0.12, y * 0.12 + 9) * 0.5 : 0
-    if (calor <= 0) return
-    const greta = Math.max(0, 1 - sulco / 0.085)
-    const rente = Math.max(0, 1 - altura / 0.03)
-    const quente = Math.min(1, calor * (0.14 + 0.95 * greta + 0.7 * rente))
-    const cor = quente > 0.8 ? BRASA_CLARA : BRASA
+  ...PINTURA_DO_CONE,
+  acabar(x, y, alto, quina, longe, s) {
+    if (alto > 0.34) return
+    const aceso = Math.max(0, Math.min(1, 0.75 + ruido(x * 0.09 + 5, y * 0.09 + 9) * 2.6 - alto * 1.7))
+    const greta = Math.max(0, Math.min(1, -quina * 1.7 - 0.1))
+    const rente = Math.max(0, 1 + longe / 2.2)
+    const quente = aceso * Math.min(1, 0.07 + greta + rente)
+    if (quente <= 0) return
+    const cor = quente > 0.8 ? BRASA_CLARA : quente > 0.35 ? BRASA : FUNDA
     for (let i = 0; i < 3; i += 1) s[i] += (cor[i] - s[i]) * quente
     s[4] = 0.55 * quente
   },
@@ -212,18 +203,18 @@ function versao(id: string, nome: string, casas: number, escada: EscadaDaPedra, 
 }
 
 const um = <T>(lista: readonly T[], c: ContextoDoCarimbo): T => lista[c.semente % lista.length]
-const cone = (id: string, nome: string, escada: EscadaDaPedra): CarimboPintado => versao(id, nome, 1.8, escada, (c, cena) => porCones(c, cena, um(SOZINHA, c), escada, PERFIL_DO_CONE, PINTURA_DO_CONE))
-const trioDe = (id: string, nome: string, escada: EscadaDaPedra): CarimboPintado => versao(id, nome, 2.4, escada, (c, cena) => porCones(c, cena, um(TRIO, c), escada, PERFIL_DO_CONE, PINTURA_DO_CONE))
+const cones = (id: string, nome: string, casas: number, escada: EscadaDaPedra, arranjos: readonly Arranjo[], pintura = PINTURA_DO_CONE): CarimboPintado =>
+  versao(id, nome, casas, escada, (c, cena) => porPontas(c, cena, um(arranjos, c), escada, LUZ_DO_CONE, pintura))
 const aneisDe = (id: string, nome: string, escada: EscadaDaPedra): CarimboPintado => versao(id, nome, 1.5, escada, (c, cena) => porAneis(c, cena, um(ANEIS, c), escada))
 
-export const carimbo = cone('estalagmite-de-cima', 'Estalagmite vista de cima', PARDO)
-export const roxa = cone('estalagmite-de-cima-roxa', 'Estalagmite roxa vista de cima', ROXO)
-export const trio = trioDe('estalagmite-de-cima-trio', 'Trio de estalagmites visto de cima', PARDO)
-export const trioRoxo = trioDe('estalagmite-de-cima-trio-roxa', 'Trio de estalagmites roxas visto de cima', ROXO)
+export const carimbo = cones('estalagmite-de-cima', 'Estalagmite vista de cima', 1.5, PARDO, SOZINHA)
+export const roxa = cones('estalagmite-de-cima-roxa', 'Estalagmite roxa vista de cima', 1.5, ROXO, SOZINHA)
+export const trio = cones('estalagmite-de-cima-trio', 'Trio de estalagmites visto de cima', 2, PARDO, TRIO)
+export const trioRoxo = cones('estalagmite-de-cima-trio-roxa', 'Trio de estalagmites roxas visto de cima', 2, ROXO, TRIO)
 export const aneis = aneisDe('estalagmite-de-cima-aneis', 'Estalagmite em anéis', PARDO)
 export const aneisRoxos = aneisDe('estalagmite-de-cima-aneis-roxa', 'Estalagmite roxa em anéis', ROXO)
-export const espinho = versao('estalagmite-de-cima-espinho', 'Espinho de pedra', 1.8, ESCURO, (c, cena) => porCones(c, cena, um(ESPINHO, c), ESCURO, PERFIL_DO_ESPINHO, PINTURA_DO_CONE))
-export const lamina = versao('estalagmite-de-cima-lamina', 'Lâmina de pedra inclinada', 1.8, PARDO, (c, cena) => porLamina(c, cena, um(LAMINA, c), PARDO))
-export const brasa = versao('estalagmite-de-cima-brasa', 'Estalagmite com o pé em brasa', 1.8, QUEIMADA, (c, cena) => porCones(c, cena, um(SOZINHA, c), QUEIMADA, PERFIL_DO_CONE, PINTURA_NA_BRASA, true))
+export const espinho = cones('estalagmite-de-cima-espinho', 'Espinho de pedra', 1.2, ESCURO, ESPINHO)
+export const lamina = versao('estalagmite-de-cima-lamina', 'Lâmina de pedra inclinada', 1.5, PARDO, (c, cena) => porLamina(c, cena, um(LAMINA, c), PARDO))
+export const brasa = cones('estalagmite-de-cima-brasa', 'Estalagmite com o pé em brasa', 1.5, QUEIMADA, SOZINHA, PINTURA_NA_BRASA)
 
 export const paleta: readonly Rgb[] = [...PARDO, ...ROXO, ...ESCURO, ...QUEIMADA, FUNDA, BRASA, BRASA_CLARA]
