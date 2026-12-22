@@ -85,8 +85,35 @@ function CodeForm({ initial, onSubmit }: { initial: string; onSubmit: (code: str
   )
 }
 
-function TableSession({ connection, code, onChangeCode }: { connection: PlayerConnection; code: string; onChangeCode: () => void }) {
+interface TableSessionProps {
+  connection: PlayerConnection
+  code: string
+  onChangeCode: () => void
+}
+
+/**
+ * O mapa ou o cartão e, por cima dos dois, a CUTSCENE EM VÍDEO (no volume fixo da TV). A TV sem cena
+ * escolhida também está na conta do mestre: sem o vídeo aqui ela nunca avisava o fim, e a exibição ficava
+ * presa. Um lugar só para os dois casos: a cena que chega no meio não recomeça o vídeo.
+ */
+function TableSession(props: TableSessionProps) {
+  const { connection } = props
   const state: PlayerState = useSyncExternalStore(connection.subscribe, connection.getState)
+  const naMesa = state.status === 'playing' || state.status === 'waiting'
+  return (
+    <>
+      <TableScene {...props} state={state} />
+      <CutsceneDeVideoOverlay
+        cutscene={naMesa ? state.cutsceneVideo : undefined}
+        volume={PREFERENCIA_DE_SOM_PADRAO.volume}
+        aoTerminar={(exibicao) => connection.terminarCutsceneVideo(exibicao)}
+        aoFalhar={(exibicao) => connection.falharCutsceneVideo(exibicao)}
+      />
+    </>
+  )
+}
+
+function TableScene({ connection, code, onChangeCode, state }: TableSessionProps & { state: PlayerState }) {
   const [settings] = useState<PlayerViewSettings>(() => loadPlayerSettings(null))
   const copy = tableScreenText(state, code)
   // MUDAR FICHA: a TV mostra a imagem de forma que o recorte pendurou em cada token (`Token.fotoDaForma`).
@@ -140,8 +167,6 @@ function TableSession({ connection, code, onChangeCode }: { connection: PlayerCo
           aoFicarPronta={(preparo) => connection.informarCutscenePronta(preparo)}
           aoCarregar={(preparo) => connection.informarCutsceneCarregando(preparo)}
         />
-        {/* CUTSCENE EM VÍDEO: a TV também baixa e toca o vídeo do mestre, no volume fixo dela. */}
-        <CutsceneDeVideoOverlay cutscene={state.cutsceneVideo} volume={PREFERENCIA_DE_SOM_PADRAO.volume} aoTerminar={(exibicao) => connection.terminarCutsceneVideo(exibicao)} aoFalhar={(exibicao) => connection.falharCutsceneVideo(exibicao)} />
       </PlayerErrorBoundary>
     )
   }
