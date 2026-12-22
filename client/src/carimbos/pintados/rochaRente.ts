@@ -6,8 +6,9 @@
  * a prende no chão é a franja de capim que avança por cima dela em dois ou três pontos: lâminas pintadas e, entre elas,
  * MORDIDAS, dentes finos em que a laje não é pintada e o chão de verdade aparece.
  *
- * O que não deu certo: feita com a saia da pedra grande ela lia como seixo de rio; com touceiras na beira, como vaso; e
- * mordida na volta inteira, como papel picotado.
+ * O que não deu certo: feita com a saia da pedra grande ela lia como seixo de rio; com touceiras na beira, como vaso;
+ * mordida na volta inteira, como papel picotado; e com os planos de tom quase igual e a beira limpa, sumia no piso de laje,
+ * que tem a mesma luz. É o degrau entre os planos e o anel de terra que a separam de um piso de pedra.
  */
 import { hash, passoSuave, rgb, type Rgb } from '../../texturas/ruido'
 import { type Forma, type Ponto } from '../../texturas/meioTermo/moveis/formas'
@@ -29,8 +30,24 @@ const LAJE: EscadaDaPedra = [rgb('#5f6164'), rgb('#7a7b7b'), rgb('#94948f'), rgb
 const LAJE_NA_AREIA: EscadaDaPedra = [rgb('#5d5347'), rgb('#7a6d5f'), rgb('#978976'), rgb('#b3a58f'), rgb('#cfc4b0')]
 /** Os verdes da franja, do pé à ponta: os da grama do chão, para o capim da beira não ler como planta posta ali. */
 const VERDES: readonly Rgb[] = ['#56944e', '#66a75a', '#76b766', '#85c473', '#9acd8c', '#afd3a4'].map(rgb)
-/** A terra que suja a beira. */
-const TERRA_DA_BEIRA = rgb('#6d6a57')
+
+/** O quanto a laje se separa do chão em que está. */
+interface Contraste {
+  /** O degrau entre os planos do tampo, em vezes o tom escrito no desenho. */
+  readonly planos: number
+  /** A luz de um lado da beira e a sombra do outro. */
+  readonly beira: number
+  readonly contorno: number
+  /** A terra que encosta na beira, quanto ela cobre a pedra e até onde entra: cheia na beira, some `entra` px para dentro. */
+  readonly terra: Rgb
+  readonly cobre: number
+  readonly cheia: number
+  readonly entra: number
+}
+/** Forte: num piso de laje, da mesma luz da pedra, só o degrau dos planos e o anel de terra a recortam. */
+const NO_CHAO: Contraste = { planos: 2.2, beira: 0.3, contorno: 0.18, terra: rgb('#59543f'), cobre: 0.68, cheia: 0.85, entra: 8 }
+/** A areia já cobre metade dela e tem outra cor. */
+const NA_AREIA: Contraste = { planos: 1, beira: 0.16, contorno: 0.1, terra: rgb('#6d6a57'), cobre: 0.42, cheia: 0.62, entra: 9 }
 
 /** Um plano do tampo: do lado `rumo` (graus), a partir de `onde` px do meio da laje, a luz muda `tom`. */
 type PlanoDaLaje = readonly [rumo: number, onde: number, tom: number]
@@ -165,7 +182,7 @@ const TREME_DO_PLANO = 5
 const DEGRAU = 1.3
 
 /** O tampo em dois ou três planos de tom parecido, a beira gasta e suja de terra e, na areia, o lado que ela cobre. */
-function texturaDaLaje(laje: Laje, pronta: LajePronta, giro: number, escada: EscadaDaPedra, numero: number, areia: Desenho['areia'] | null): Textura {
+function texturaDaLaje(laje: Laje, pronta: LajePronta, giro: number, escada: EscadaDaPedra, numero: number, areia: Desenho['areia'] | null, contraste: Contraste): Textura {
   const grao = texturaDaClasse('pedra')
   const { inteira, meio } = pronta
   const r1 = numero * 11.3
@@ -173,7 +190,7 @@ function texturaDaLaje(laje: Laje, pronta: LajePronta, giro: number, escada: Esc
   const planos = laje.planos.map(([rumo, onde, tom]) => {
     const r = rumo * GRAU + giro
     // O degrau que olha para a luz tem a beira clara; o outro, escura.
-    return { co: Math.cos(r), si: Math.sin(r), onde, tom, vira: Math.cos(r) * LUZ_X + Math.sin(r) * LUZ_Y }
+    return { co: Math.cos(r), si: Math.sin(r), onde, tom: tom * contraste.planos, vira: Math.cos(r) * LUZ_X + Math.sin(r) * LUZ_Y }
   })
   const cobre = areia === null ? null : { co: Math.cos(areia[0] * GRAU + giro), si: Math.sin(areia[0] * GRAU + giro), para: areia[1] }
   return (u, v, x, y, p, s, escala) => {
@@ -191,14 +208,14 @@ function texturaDaLaje(laje: Laje, pronta: LajePronta, giro: number, escada: Esc
       const nx = inteira.d(x + 0.8, y) - inteira.d(x - 0.8, y)
       const ny = inteira.d(x, y + 0.8) - inteira.d(x, y - 0.8)
       const k = 1 + d / 7
-      luz += ((nx * LUZ_X + ny * LUZ_Y) / 1.6) * 0.16 * k * k
+      luz += ((nx * LUZ_X + ny * LUZ_Y) / 1.6) * contraste.beira * k * k
     }
     if (grao !== null) grao(u, v, x, y, p, s, escala)
     s[3] *= 0.55
     s[6] *= 0.45
     corDaLuz(escada, luz, s)
-    const suja = limitar(0.62 + d / 9 + miudo * 0.9 + treme * 0.03, 0, 1)
-    if (suja > 0) misturarCor(s, TERRA_DA_BEIRA, suja * 0.42)
+    const suja = limitar(contraste.cheia + d / contraste.entra + miudo * 0.9 + treme * 0.03, 0, 1)
+    if (suja > 0) misturarCor(s, contraste.terra, suja * contraste.cobre)
     if (cobre !== null) {
       // A areia afina sobre a pedra: primeiro um véu com grão, depois a pedra limpa.
       const falta = cobre.para - (x * cobre.co + y * cobre.si) + ruido(x * 0.045 + r1, y * 0.045 + r2) * 22 + miudo * 5
@@ -252,6 +269,7 @@ function porFranja(c: ContextoDoCarimbo, cena: Cena, { inteira, meio }: LajePron
 }
 
 function rente(id: string, nome: string, escada: EscadaDaPedra, naAreia = false): CarimboPintado {
+  const contraste = naAreia ? NA_AREIA : NO_CHAO
   const montar = (c: ContextoDoCarimbo, cena: Cena): void => {
     cena.corDoPiso = escuroDaRocha(escada)
     const desenho = DESENHOS[c.semente % DESENHOS.length]
@@ -260,8 +278,8 @@ function rente(id: string, nome: string, escada: EscadaDaPedra, naAreia = false)
     const prontas = desenho.lajes.map((laje, k) => {
       const numero = c.semente * 5 + k + 1
       const pronta = fazerLaje(laje, giro, numero, !naAreia)
-      if (!naAreia) cena.sombras.push(contato(pronta.forma, 0.24))
-      cena.partes.push(c.peca(pronta.forma, { classe: 'pedra', pedra: 'granito', rgb: escada[2] }, { bisel: 0, contorno: 0.1, semente: 1 + k * 7, textura: texturaDaLaje(laje, pronta, giro, escada, numero, naAreia ? desenho.areia : null) }))
+      if (!naAreia) cena.sombras.push(contato(pronta.forma, 0.36))
+      cena.partes.push(c.peca(pronta.forma, { classe: 'pedra', pedra: 'granito', rgb: escada[2] }, { bisel: 0, contorno: contraste.contorno, semente: 1 + k * 7, textura: texturaDaLaje(laje, pronta, giro, escada, numero, naAreia ? desenho.areia : null, contraste) }))
       if (laje.trinca !== undefined && !naAreia) porTrincaDaRocha(c.peca, cena, girar(giro, laje.trinca[0]), girar(giro, laje.trinca[1]), pronta.forma, escada, 0.8, numero)
       return { laje, pronta, numero }
     })
@@ -277,4 +295,4 @@ export const carimbo = rente('rocha-rente', 'Rocha rente ao chão', LAJE)
 /** Meia enterrada: a areia cobre um lado e só a beira do outro fica à mostra. Sem capim. */
 export const areia = rente('rocha-rente-na-areia', 'Rocha rente na areia', LAJE_NA_AREIA, true)
 
-export const paleta: readonly Rgb[] = [...LAJE, ...LAJE_NA_AREIA, ...VERDES, TERRA_DA_BEIRA]
+export const paleta: readonly Rgb[] = [...LAJE, ...LAJE_NA_AREIA, ...VERDES, NO_CHAO.terra, NA_AREIA.terra]

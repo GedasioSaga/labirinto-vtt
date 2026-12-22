@@ -2,10 +2,10 @@
  * OS PERFIS DA VISTA 3/4 DOS MÓVEIS DA ARTE NOVA (22/12/2026, item 16), como cada desenhista os provou no visor: o que
  * é baixo e mora na mesa não ganha beirada (`espessura: 0`), o que é volume de pano ou monte fica em pé (o derivado
  * fatiava o fardo e sumia com um saco), e o que já traz a própria luz passa sem mudança (`propria`). Também passam sem
- * mudança a pilha de livros e os papéis, que a beirada cobria, e a boca de caverna e o desabamento, que terminam em pedra
- * miúda e ficavam com um risco de sombra solto embaixo (folha das 26 lida em 22/12/2026).
+ * mudança a pilha de livros e os papéis, que a beirada cobria, e o desabamento, que termina em pedra miúda e ficava com
+ * um risco de sombra solto embaixo (folha das 26 lida em 22/12/2026).
  *
- * As do 2º lote que passam sem mudança são `DE_LUZ_PROPRIA`: o montador lê o quarto de volta (`c.giro`) para a luz, a chama e a face do muro
+ * As do 2º lote que passam sem mudança e a boca de caverna são `DE_LUZ_PROPRIA`: o montador lê o quarto de volta (`c.giro`) para a luz, a chama e a face do muro
  * ficarem certas na tela em qualquer giro, e só o modo derivado manda pintar o quarto na imagem (`giroDaImagem`).
  */
 import type { IdDaArteNova } from '../../../../lib/mobilia/doMovelDaArteNova/ids'
@@ -43,7 +43,7 @@ export const PERFIS_DA_ARTE_NOVA = {
   teiaEsticada: DERIVADO,
   casuloDeTeia: DE_LUZ_PROPRIA,
   frascosDeRemedio: DE_MESA,
-  bocaDeCaverna: COMO_ESTA,
+  bocaDeCaverna: DE_LUZ_PROPRIA,
   troncoComprido: EM_PE,
   camaDesfeita: DE_LUZ_PROPRIA,
   mesaVelha: DE_LUZ_PROPRIA,
