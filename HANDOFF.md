@@ -1,13 +1,14 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 22/12/2026 02:05 (hora do `date`).
+Atualizado em 22/12/2026 08:40 (hora do `date`).
 
-## Próximo goal: passar o Foundry, 41 itens (espera o dono colar)
-- **Objetivo e plano:** `docs/planos/goal-2026-12-22.md` (texto do goal, frentes, dono de cada arquivo, critério de cada item). Lista comparada em `docs/planos/foundry-2026-12-22/LISTA.md`.
-- **Estado:** nada construído. Pesquisa e escolha prontas. Traço atual mantido por decisão do dono.
-- **Próximo passo:** quando o goal começar, a frente 0 (contrato de dados e encaixes), sozinha.
+## Próximo goal: passar o Foundry, 41 itens (EM CURSO desde 22/12 02:07)
+- **Objetivo e plano:** `docs/planos/goal-2026-12-22.md`. Dados e donos de arquivo: `docs/planos/goal-2026-12-22/CONTRATO.md`. Lista: `docs/planos/foundry-2026-12-22/LISTA.md`.
+- **Como se conduz (fora do git):** `~/jogos/goal-2212/` tem `REGRAS-DO-AGENTE.md`, a fila da máquina (`vez.cjs`), a trava da costura (`trava.cjs`), `estado/` (um arquivo por item e por lote), `bilhetes/`, `bugs/`, `fontes/`, `desempenho/`. Roteiros em `tmp/goal-2212/wf/` (`frentes.cjs` + `gerar.cjs`). Servidor de fotos: `node ~/jogos/goal-2212/servidor-fotos.mjs` (porta 1549). Trava do grafo: `segurar-grafo.cjs` (parar no fim e refazer o grafo).
+- **Estado em 22/12/2026 08:40:** frente 0 construída (formato 8, protocolo, recorte, encaixes, teste da campanha com o mapa que usa tudo) e em conferência; levantamento das Fontes fechado (407 de 407, 150 peças a desenhar, `docs/design/fontes-2026-12-22/INVENTARIO.md`), arte em produção; 63 bugs confirmados na rodada 1, quase todos consertados; desempenho "antes" medido. Rodando: frentes A1, A2, D, E1, E2, F, H1, H2.
+- **Próximos passos:** B (6 a 9) quando a arte de beira estiver no catálogo; G (32, 35); D 17 e 28; item 5; rodadas 2 e 3 de bugs; fechamento.
 - **Critério de pronto:** a seção "PRONTO QUANDO" do goal.
-- **Evidência:** os 41 itens do texto, da tabela de critérios e da mensagem do dono conferidos por script, iguais.
+- **Evidência:** commits `2415c6435`, `c6900aa13`, `a9a1d86c1`, `ccc9b1982` (frente 0); `04476b04d` e `9122f3716` (inventário); `c57e58f4b` (medição); `~/jogos/goal-2212/fontes/auditoria-das-leituras.txt` (407 abertas inteiras e de perto).
 
 ## Frente atual: esgoto do dono (desde 21/12)
 ### Objetivo
