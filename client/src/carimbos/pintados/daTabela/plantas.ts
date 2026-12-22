@@ -234,12 +234,12 @@ export const PLANTAS: readonly FamiliaVistaDeCima[] = [
     grupo: 'capim',
     busca: 'borda beira barranco emenda',
     pecas: {
-      'franja-de-grama': { nome: 'Franja de grama', casas: 1.2, altura: 0, sombra: 'nenhuma', traco: FITA },
-      'franja-de-grama-comprida': { nome: 'Franja comprida', casas: 1.2, altura: 0, sombra: 'nenhuma', traco: FITA },
-      'franja-de-grama-tufo': { nome: 'Franja com tufo', casas: 1.2, altura: 0, sombra: 'nenhuma', traco: FITA },
-      'franja-de-grama-rala': { nome: 'Franja rala', casas: 1.2, altura: 0, sombra: 'nenhuma', traco: FITA },
-      'franja-de-grama-raiz': { nome: 'Franja com raízes', casas: 1.2, altura: 0, sombra: 'nenhuma', traco: FITA },
-      'franja-de-grama-seca': { nome: 'Franja de grama seca', casas: 1.2, altura: 0, sombra: 'nenhuma', traco: FITA },
+      'franja-de-grama': { nome: 'Franja de grama', casas: 1.2, altura: 0, sombra: 'nenhuma', traco: FITA, ladoCerto: true },
+      'franja-de-grama-comprida': { nome: 'Franja comprida', casas: 1.2, altura: 0, sombra: 'nenhuma', traco: FITA, ladoCerto: true },
+      'franja-de-grama-tufo': { nome: 'Franja com tufo', casas: 1.2, altura: 0, sombra: 'nenhuma', traco: FITA, ladoCerto: true },
+      'franja-de-grama-rala': { nome: 'Franja rala', casas: 1.2, altura: 0, sombra: 'nenhuma', traco: FITA, ladoCerto: true },
+      'franja-de-grama-raiz': { nome: 'Franja com raízes', casas: 1.2, altura: 0, sombra: 'nenhuma', traco: FITA, ladoCerto: true },
+      'franja-de-grama-seca': { nome: 'Franja de grama seca', casas: 1.2, altura: 0, sombra: 'nenhuma', traco: FITA, ladoCerto: true },
     },
   },
   {

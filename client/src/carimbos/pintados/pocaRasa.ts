@@ -8,7 +8,8 @@
  * molhado em volta, o céu espelhado em manchas largas e o fio escuro da beira, que falha aqui e ali. Tentado e largado: fio
  * escuro por igual com um fio claro logo dentro dele e sombra em volta (lia como gelatina); ilhas de piso seco no meio (olho
  * de caveira); lóbulos iguais em roda (flor); a comprida de largura igual (lagarta); ponta fina encostando na parede (caco de
- * vidro); e, no esgoto, céu forte (camuflagem) e nata em veios (folha).
+ * vidro); película esverdeada e grossa (na areia clara e na masmorra lia como gelatina: quem diz água é o piso escuro de
+ * molhado, não a cor da película); e, no esgoto, céu forte (camuflagem) e nata em veios (folha).
  */
 import { limitar01, passoSuave, rgb, type Rgb } from '../../texturas/ruido'
 import type { Forma } from '../../texturas/meioTermo/moveis/formas'
@@ -36,14 +37,16 @@ interface Tinta {
   /** O quanto a película cobre o piso, e o quanto o céu cobre a película. */
   readonly cobre: number
   readonly espelha: number
+  /** O quanto o piso molhado escurece: debaixo da água e em volta dela. */
+  readonly molha: readonly [embaixo: number, emVolta: number]
   /** O tamanho das manchas de céu, em px, e o quanto elas deitam. */
   readonly nuvem: readonly [onda: number, deita: number]
 }
 
-const LIMPA: Tinta = { pelicula: rgb('#8fb9b4'), beira: rgb('#4c7b7c'), ceu: rgb('#d4e7ec'), molhado: rgb('#2c3533'), cobre: 0.45, espelha: 0.36, nuvem: [17, 1.5] }
+const LIMPA: Tinta = { pelicula: rgb('#86aeb0'), beira: rgb('#44707a'), ceu: rgb('#d4e7ec'), molhado: rgb('#2c3533'), cobre: 0.34, espelha: 0.36, molha: [0.24, 0.2], nuvem: [17, 1.5] }
 /** Na comprida as manchas de céu não deitam: atravessadas nela, viravam anéis. */
 const CORREDOR: Tinta = { ...LIMPA, nuvem: [21, 1] }
-const SUJA: Tinta = { pelicula: rgb('#6a7448'), beira: rgb('#3f4729'), ceu: rgb('#939a68'), molhado: rgb('#2f3125'), cobre: 0.55, espelha: 0.2, nuvem: [21, 1.4] }
+const SUJA: Tinta = { pelicula: rgb('#6a7448'), beira: rgb('#3f4729'), ceu: rgb('#939a68'), molhado: rgb('#2f3125'), cobre: 0.55, espelha: 0.2, molha: [0.13, 0.15], nuvem: [21, 1.4] }
 
 /** Os lóbulos a até estes px um do outro se puxam. */
 const LIGA = 6
@@ -132,7 +135,7 @@ function texturaDaPoca(g: Geometria, tinta: Tinta, porCima?: Camada): Textura {
     // O piso molhado: mancha de beira própria, larga de um lado e sumida do outro.
     if (dentro < 1) {
       const largo = Math.min(MOLHADO * limitar01(0.35 + 0.8 * vai(x, y, 19, onde + 41) + 0.2 * vai(x, y, 5, onde + 43)), g.limite - Math.hypot(x, y))
-      cobrir(s, tinta.molhado, 0.15 * passoSuave(0.8, -0.8, d - largo) * (1 - dentro) * cabe)
+      cobrir(s, tinta.molhado, tinta.molha[1] * passoSuave(0.8, -0.8, d - largo) * (1 - dentro) * cabe)
     }
     if (dentro <= 0) return
     const t = -d
@@ -141,7 +144,7 @@ function texturaDaPoca(g: Geometria, tinta: Tinta, porCima?: Camada): Textura {
     const pela = x * LUZ_X + y * LUZ_Y
     const nuvem = vai(ao, pela, onda, onde + 31) * 0.8 + vai(ao, pela, onda * 0.3, onde + 33) * 0.2
     const claro = 0.55 * passoSuave(-0.03, 0.05, nuvem) + 0.45 * passoSuave(0.29, 0.38, nuvem)
-    cobrir(s, tinta.molhado, dentro * 0.13 * (1 - claro))
+    cobrir(s, tinta.molhado, dentro * tinta.molha[0] * (1 - claro))
     // Rasa na beira, um pouco mais cheia para dentro.
     cobrir(s, tinta.pelicula, dentro * tinta.cobre * (0.72 + 0.32 * passoSuave(0, 8, t)))
     cobrir(s, tinta.ceu, dentro * tinta.espelha * passoSuave(1.5, 6, t) * claro)
