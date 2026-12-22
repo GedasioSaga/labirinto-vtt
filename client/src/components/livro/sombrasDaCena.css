@@ -1,0 +1,13 @@
+/* As sombras na página Cena: a mesma margem das chaves que ficam fora das fichas. */
+.gr-sombras {
+  padding: 0 12px 0 14px;
+  margin: 16px 0 0;
+}
+
+/* Um assunto da sombra (o pé, o sol, a ficha): o título colado nas réguas dele, e longe do assunto de antes. */
+.gr-sombras__assunto {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}

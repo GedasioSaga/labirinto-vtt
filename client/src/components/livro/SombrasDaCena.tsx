@@ -3,6 +3,7 @@ import type { Faixa } from '../../regras/faixa'
 import { FAIXAS_DA_SOMBRA, SOMBRAS_PADRAO } from '../../regras/sombra/leitura'
 import { useMapStore } from '../../stores/mapStore'
 import { Toggle } from '../Toggle'
+import './sombrasDaCena.css'
 
 /** Os textos das sombras moram aqui, junto do único lugar que os mostra. */
 const TEXTOS = {
@@ -59,14 +60,14 @@ export function SombrasDaCena() {
   const ligado = salvas?.ligado === true
   const { pe } = salvas ?? SOMBRAS_PADRAO
   return (
-    <div className="lb-field" data-sombras-da-cena="">
+    <div className="lb-field gr-sombras" data-sombras-da-cena="">
       <h2 className="lb-eyebrow">{TEXTOS.titulo}</h2>
       <Toggle label={TEXTOS.chave} checked={ligado} describedBy={sobreId} onChange={(liga) => mudarSombras({ ligado: liga })} />
       <p id={sobreId} className="lb-field__hint">
         {ligado ? TEXTOS.sobre : TEXTOS.desligada}
       </p>
       {ligado && (
-        <div role="group" aria-labelledby={peId} data-sombra-no-pe="">
+        <div className="gr-sombras__assunto" role="group" aria-labelledby={peId} data-sombra-no-pe="">
           <span id={peId} className="lb-field__title">
             {TEXTOS.pe}
           </span>
