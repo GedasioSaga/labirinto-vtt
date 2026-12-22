@@ -381,6 +381,7 @@ export function ligarRelogiosDaCena(
       fichas,
       // O Fogo à vista acende luz de fogo; o que a visão cortou nem chega aqui.
       fogos: m.props,
+      vistaDosMoveis: m.vistaDosMoveis,
       // Os carimbos que iluminam, dos que ele recebeu (`carimbosParaJogador`): o que não chegou não ilumina.
       // ABISMO: o fundo que brilha, dos que ele recebeu, empresta a luz dos carimbos (`carimbosComOsAbismos`).
       carimbos: carimbosComOsAbismos(m.carimbos, m.abismos, m.grid, m.abismos?.[0]?.piso ?? 0),

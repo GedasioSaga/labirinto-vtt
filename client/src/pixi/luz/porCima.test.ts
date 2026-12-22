@@ -2,7 +2,7 @@
  * ITEM 10 (22/12/2026): o realce e o brilho são nós a mais por cima da tinta. Mapa sem a luz viva desenha como antes; ligado,
  * eles entram logo acima da tinta; de dia somem; e no jogador nada deles passa do que ele conhece.
  */
-import { Container, GraphicsContext } from 'pixi.js'
+import { Container, Graphics, GraphicsContext } from 'pixi.js'
 import { describe, expect, it } from 'vitest'
 import { AMBIENTE_PADRAO } from '../../lib/periodo'
 import type { LuzViva } from '../../types/map'
@@ -46,8 +46,8 @@ describe('o realce e o brilho por cima da tinta', () => {
     palcos.length = 0
     const contexto = new GraphicsContext().rect(0, 0, 100, 100).fill(0xffffff)
     mapa.atualizar(quadro({ luzViva: LIGADA, conhecido: { contexto, revisao: 1 } }))
-    const mascaras = palcos.map((palco) => palco.children.find((filho) => filho.mask instanceof Container)?.mask)
-    expect(mascaras.map((mascara) => mascara !== undefined && 'context' in mascara && mascara.context === contexto)).toEqual([false, true, true, true])
+    const soNoConhecido = palcos.map((palco) => palco.children.some(({ mask }) => mask instanceof Graphics && mask.context === contexto))
+    expect(soNoConhecido).toEqual([false, true, true, true])
 
     mapa.atualizar(quadro({ luzViva: { ...LIGADA, realce: { ligado: false, valor: 60 } } }))
     expect(mundo.children.map((no) => no.label)).toEqual(['mapaDeLuz', 'brilhoDaChama', teto.label])

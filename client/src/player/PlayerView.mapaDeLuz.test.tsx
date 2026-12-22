@@ -19,7 +19,7 @@ import { PlayerView } from './PlayerView'
  * trocado; o `render` do renderer conta os redesenhos do mapa de luz.
  */
 
-const tela = vi.hoisted(() => ({ palcos: [] as Container[], quadros: new Array<() => void>(), redesenhos: 0 }))
+const tela = vi.hoisted(() => ({ palcos: [] as Container[], quadros: new Array<() => void>(), redesenhos: 0, folhas: [] as Container[] }))
 
 vi.mock('pixi.js', async (importOriginal) => {
   const pixi = await importOriginal<typeof import('pixi.js')>()
@@ -29,8 +29,9 @@ vi.mock('pixi.js', async (importOriginal) => {
     readonly renderer = {
       resolution: 1,
       background: { alpha: 1 },
-      render: () => {
+      render: ({ container }: { container: Container }) => {
         tela.redesenhos += 1
+        tela.folhas.push(container)
       },
     }
     readonly ticker = {
@@ -107,6 +108,7 @@ describe('PlayerView — a tinta do período e a luz quente (mapa de luz)', () =
     tela.palcos.length = 0
     tela.quadros.length = 0
     tela.redesenhos = 0
+    tela.folhas.length = 0
     raiz = document.createElement('div')
     document.body.appendChild(raiz)
     root = createRoot(raiz)
@@ -167,7 +169,7 @@ describe('PlayerView — a tinta do período e a luz quente (mapa de luz)', () =
     expect(tela.redesenhos).toBe(2)
   })
 
-  it('MT11: na vista 3/4 com a obra ligada, a chama da fogueira do jogador sobe com a lenha, como no editor', async () => {
+  it('MT11: na vista 3/4 com a obra ligada, a chama da fogueira do jogador sobe com a lenha, como no editor, e à noite o brilho sobe com ela', async () => {
     const fogueira: Prop = { id: 'fogo-1', src: '', x: 200, y: 100, width: 64, height: 64, linkedMapPath: null, mobilia: 'fogueira' }
     const chama = (): Container | undefined => {
       const achar = (no: Container): Container | undefined => (no.label === 'chama:fogo-1' ? no : no.children.map(achar).find((c) => c !== undefined))
@@ -182,6 +184,19 @@ describe('PlayerView — a tinta do período e a luz quente (mapa de luz)', () =
       quadro()
       expect(deCima).toBeDefined()
       expect(chama()?.position.y).toBeCloseTo((deCima ?? 0) + DESLOCAMENTO_DA_CHAMA_EM_TRES_QUARTOS, 6)
+      // Só com o brilho ligado (item 10, 22/12/2026), a última folha que o mapa de luz desenha é a da névoa da chama.
+      const meioDoBrilho = (): number => {
+        // folha > recorte > o que ela mostra (`pixi/luz/porCima.ts`): a máscara, ao lado do recorte, fica fora da medida.
+        const caixa = tela.folhas.at(-1)?.children[0]?.children[0]?.getLocalBounds()
+        return caixa === undefined ? Number.NaN : caixa.y + caixa.height / 2
+      }
+      const soBrilho = { ...pacote([]), props: [fogueira], luzViva: { brilho: { ligado: true, valor: 50 } } }
+      await mostra(soBrilho, NOITE)
+      quadro()
+      expect(meioDoBrilho()).toBeCloseTo(fogueira.y, 6)
+      await mostra({ ...soBrilho, vistaDosMoveis: 'tres-quartos' }, NOITE)
+      quadro()
+      expect(meioDoBrilho()).toBeCloseTo(fogueira.y + DESLOCAMENTO_DA_CHAMA_EM_TRES_QUARTOS, 6)
     } finally {
       trocarObraNoTeste(false)
     }

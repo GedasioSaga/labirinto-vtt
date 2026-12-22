@@ -349,6 +349,7 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
       fichas: [],
       // O objeto Fogo acende luz de fogo (`mapaDeLuz.ts`).
       fogos: doPiso.props,
+      vistaDosMoveis: map.vistaDosMoveis,
       // Os carimbos que iluminam (os cogumelos que brilham, a rocha vulcânica), juntos por célula.
       // ABISMO: o fundo que brilha empresta a luz da fenda em brasa ou dos cristais verdes (`carimbosComOsAbismos`),
       // nos contornados à mão e nos pintados por pincel (`abismosDoMapa`).

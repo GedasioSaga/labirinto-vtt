@@ -11,7 +11,7 @@ import { CASA_DO_FOGO_PX } from '../../lib/mobilia/fogo'
 import { deslocamentoDaChama } from '../../lib/mobilia/vistaTresQuartos'
 import { rotationTrig } from '../../lib/roomRotation'
 import { cortarPelaJanela } from '../../regras/olharParaBaixo'
-import type { Light, MapData, Prop, TipoMobilia } from '../../types/map'
+import type { MapData, Prop, TipoMobilia } from '../../types/map'
 import type { LuzNoMapa } from './partePura'
 import { matrizRedonda } from './quedas'
 import { corDoBrilho } from './realce'
@@ -71,7 +71,7 @@ export function brilhoDoObjeto(fogo: FogoQueBrilha, alcance: number, casa: numbe
 }
 
 /** A luz posta à mão ou de um item: só a que queima ("Crepita como fogo" ou o ritmo Crepita). A luz de ambiente não tem chama. */
-export function brilhoDaLuz(luz: Pick<Light, 'x' | 'y' | 'crepita' | 'ritmo'>, alcance: number, casa: number | undefined): OndeBrilha | null {
+export function brilhoDaLuz(luz: Pick<LuzNoMapa, 'x' | 'y' | 'crepita' | 'ritmo'>, alcance: number, casa: number | undefined): OndeBrilha | null {
   const queima = luz.crepita === true || luz.ritmo?.tipo === 'crepita'
   return queima ? { x: luz.x, y: luz.y, raio: raioDoBrilho(alcance, casa, 0) } : null
 }
