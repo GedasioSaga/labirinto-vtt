@@ -2,7 +2,7 @@
  * OS IDS QUE A CÓPIA TROCA (22/12/2026, bugs 11 e 37). A cópia (recortar e colar, "Duplicar cena") dá id novo a cada
  * sala, parede, objeto e luz, e o resto do mapa aponta para eles pelo id: o fogo diz em que salas está, a roda diz que
  * porta abre, o guarda diz em que sala mora. Aqui cada campo desses passa do id velho ao novo, num lugar só: campo novo
- * que guarde um id entra aqui, e `idsDaCopia.test.ts` fica vermelho se faltar.
+ * que guarde um id entra aqui e na cena de prova (`idsDaCopia.fixture.ts`).
  *
  * Ficam com quem copia, que já os troca ao criar a peça: `Region.parentId`, `Wall.regionId`, `Wall.desenhoId`, a marca
  * `planta` e `Light.attachedTokenId`. Id que não está na tabela fica como está.
@@ -81,6 +81,16 @@ function naVida(token: Token, id: Troca): Token {
   return igual ? token : { ...token, vida: { ...vida, ...(sala === undefined ? {} : { sala }), ...(dia === undefined ? {} : { dia }) } }
 }
 
+/** As estátuas e as marcas da galeria NO MAPA são objetos dele. */
+function naGaleria(minigame: Desafio['minigame'], id: Troca): Desafio['minigame'] {
+  if (minigame.jogo !== 'puzzle') return minigame
+  const galeria = estatuasDoPuzzle(minigame.puzzle)
+  if (galeria?.noMapa === undefined) return minigame
+  const estatuas = galeria.noMapa.estatuas.map((e) => ({ ...e, propId: id('prop', e.propId) }))
+  const marcas = galeria.noMapa.marcas.map((m) => ({ ...m, propId: id('prop', m.propId), ...(m.estatua === undefined ? {} : { estatua: id('prop', m.estatua) }) }))
+  return { ...minigame, puzzle: { ...minigame.puzzle, futuro: { ...galeria, noMapa: { estatuas, marcas } } } }
+}
+
 function noPino(pin: Pin, id: Troca): Pin {
   const novo: Pin = { ...pin }
   if (pin.portaLigada !== undefined) novo.portaLigada = id('wall', pin.portaLigada)
@@ -90,9 +100,10 @@ function noPino(pin: Pin, id: Troca): Pin {
   if (pin.segredo?.abrePorta !== undefined) novo.segredo = { ...pin.segredo, abrePorta: id('wall', pin.segredo.abrePorta) }
   if (pin.passe?.fichas !== undefined) novo.passe = { ...pin.passe, fichas: pin.passe.fichas.map((ficha) => id('token', ficha)) }
   if (pin.automacao !== undefined) novo.automacao = naAutomacao(pin.automacao, id)
+  if (pin.minigame !== undefined) novo.minigame = naGaleria(pin.minigame, id)
   const igual =
     novo.portaLigada === pin.portaLigada && novo.aguaLigada === pin.aguaLigada && novo.presoA === pin.presoA && novo.cabineContinua === pin.cabineContinua &&
-    novo.segredo?.abrePorta === pin.segredo?.abrePorta && novo.automacao === pin.automacao && (novo.passe?.fichas ?? []).every((ficha, i) => ficha === pin.passe?.fichas?.[i])
+    novo.segredo?.abrePorta === pin.segredo?.abrePorta && novo.automacao === pin.automacao && novo.minigame === pin.minigame && (novo.passe?.fichas ?? []).every((ficha, i) => ficha === pin.passe?.fichas?.[i])
   return igual ? pin : novo
 }
 
@@ -102,33 +113,14 @@ function noLugar(lugar: LugarDoDesafio, id: Troca): LugarDoDesafio {
 }
 
 function noDesafio(desafio: Desafio, id: Troca): Desafio {
-  const { minigame, quem } = desafio
-  // As estátuas e as marcas da galeria NO MAPA são objetos dele.
-  const galeria = minigame.jogo === 'puzzle' ? estatuasDoPuzzle(minigame.puzzle) : null
-  const noMapa = galeria?.noMapa
+  const { quem } = desafio
   return {
     ...desafio,
     lugar: noLugar(desafio.lugar, id),
+    minigame: naGaleria(desafio.minigame, id),
     ...(desafio.portaLigada === undefined ? {} : { portaLigada: id('wall', desafio.portaLigada) }),
     ...(quem?.tokenId === undefined ? {} : { quem: { ...quem, tokenId: id('token', quem.tokenId) } }),
     ...(desafio.outrosLugares === undefined ? {} : { outrosLugares: desafio.outrosLugares.map((outro) => ({ ...outro, lugar: noLugar(outro.lugar, id) })) }),
-    ...(minigame.jogo !== 'puzzle' || galeria === null || noMapa === undefined
-      ? {}
-      : {
-          minigame: {
-            ...minigame,
-            puzzle: {
-              ...minigame.puzzle,
-              futuro: {
-                ...galeria,
-                noMapa: {
-                  estatuas: noMapa.estatuas.map((e) => ({ ...e, propId: id('prop', e.propId) })),
-                  marcas: noMapa.marcas.map((m) => ({ ...m, propId: id('prop', m.propId), ...(m.estatua === undefined ? {} : { estatua: id('prop', m.estatua) }) })),
-                },
-              },
-            },
-          },
-        }),
   }
 }
 
