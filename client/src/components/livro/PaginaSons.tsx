@@ -163,14 +163,15 @@ export function midiasParaPreCarregar(biblioteca: BibliotecaDeSons): string[] {
 
 /**
  * Os toques que estão soando, pelo id do efeito (a instância do motor é o próprio id).
- * `aoRecusar`: o motor daqui recusou (na hora ou depois do clique, quando o arquivo não abre).
+ * `aoPararSozinho`: o som parou aqui sem ninguém pedir: o motor recusou (na hora ou depois do clique, quando o arquivo
+ * não abre) ou o derrubou para abrir vaga a outro.
  */
-function useToquesDoMotor(motor: MotorDaPagina, nomeDe: (id: string) => string, aoRecusar: (id: string) => void, avisarRecusa: boolean): ReadonlyMap<string, Toque> {
+function useToquesDoMotor(motor: MotorDaPagina, nomeDe: (id: string) => string, aoPararSozinho: (id: string) => void, avisarRecusa: boolean): ReadonlyMap<string, Toque> {
   const [toques, setToques] = useState<ReadonlyMap<string, Toque>>(() => new Map())
   const nome = useRef(nomeDe)
   nome.current = nomeDe
-  const recusou = useRef(aoRecusar)
-  recusou.current = aoRecusar
+  const parouSozinho = useRef(aoPararSozinho)
+  parouSozinho.current = aoPararSozinho
   const avisar = useRef(avisarRecusa)
   avisar.current = avisarRecusa
   useEffect(() => {
@@ -190,9 +191,10 @@ function useToquesDoMotor(motor: MotorDaPagina, nomeDe: (id: string) => string, 
         setToques((antes) => new Map(antes).set(evento.instancia, toque))
       } else if (evento.tipo === 'terminou') {
         tirar(evento.instancia)
+        if (evento.motivo === 'derrubado') parouSozinho.current(evento.instancia)
       } else if (evento.tipo === 'recusado') {
         tirar(evento.instancia)
-        recusou.current(evento.instancia)
+        parouSozinho.current(evento.instancia)
         if (avisar.current) avisarRecusaDoSom(evento.motivo, nome.current(evento.instancia))
       }
     })
@@ -359,8 +361,9 @@ export function PaginaSons({ motor: motorDado, medirMidia: medirNoDisco = arquiv
     rede.precarregarSonsAoVivo(preCarga.split(' '), ALVO_TODOS)
   }, [doApp, rede, carregando, preCarga])
 
-  // O motor daqui recusou depois do clique (o arquivo não abre neste computador): a mesa já recebeu o toque, e um
-  // loop lá seguiria sem botão aceso para pará-lo. O mestre ouve o que a mesa ouve: para lá também (sem apelido, nada sai).
+  // O motor daqui recusou depois do clique (o arquivo não abre neste computador) ou derrubou o som (o 3º vídeo do
+  // YouTube tira o mais antigo): a mesa já recebeu o toque, e um loop lá seguiria sem botão aceso para pará-lo. O
+  // mestre ouve o que a mesa ouve: para lá também (sem apelido, nada sai).
   const pararNaMesa = (id: string) => ponte.parar(id)
   // Com a página na janela dos sons, quem avisa da recusa é a janela (o mestre está olhando para ela).
   const toques = useToquesDoMotor(motor, (id) => useBibliotecaDeSonsStore.getState().biblioteca.efeitos.find((efeito) => efeito.id === id)?.nome ?? 'O som', pararNaMesa, !emJanela)

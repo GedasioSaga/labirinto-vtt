@@ -195,6 +195,23 @@ describe('Página Sons na sala: a ponte leva o som à mesa', () => {
     expect(useToastStore.getState().toasts.map((aviso) => aviso.text)).toContain('Som chuva não tocou: o arquivo não abriu neste computador.')
   })
 
+  it('o motor derruba o vídeo mais antigo para abrir o terceiro: ele para na mesa também; o que acabou sozinho não manda nada', async () => {
+    const motor = motorFalso()
+    const ouvinte = ouvirOMotor(motor)
+    const rede = redeFalsa()
+    desfazer.push(registrarRedeDosSons(rede))
+    await montar(motor)
+    await abrirComSons([CHUVA, GRITO])
+    await clicar(botaoDo(CHUVA.nome))
+    await clicar(botaoDo(GRITO.nome))
+    const [daChuva] = rede.tocarSomAoVivo.mock.calls[0] ?? []
+    if (daChuva === undefined) throw new Error('a chuva não foi à mesa')
+    await act(async () => ouvinte.atual?.({ tipo: 'terminou', instancia: 'grito', motivo: 'fim' }))
+    expect(rede.pararSomAoVivo).not.toHaveBeenCalled()
+    await act(async () => ouvinte.atual?.({ tipo: 'terminou', instancia: 'chuva', motivo: 'derrubado' }))
+    expect(rede.pararSomAoVivo.mock.calls).toEqual([[daChuva.instancia]])
+  })
+
   it('trocar de aventura e sair da página param aqui e na mesa; sair tira a pasta da ponte', async () => {
     const motor = motorFalso()
     const rede = redeFalsa()
