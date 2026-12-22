@@ -1,7 +1,7 @@
 import type { Point } from '../../pixi/world'
 import type { CustoDaCasa } from '../../regras/movimento/caminhoComCusto'
 import { pegadaDaFicha, type PegadaNaGrade } from './area'
-import { casaDoPonto, centroDaCasa, conferirPasso, FOLGA_DA_QUINA, menorCaminhoEmBlocos, montarMapaDosBlocos, paredeBarraOPasso, type Casa, type ParedeDoPasso } from './blocos'
+import { casaDoPonto, centroDaCasa, conferirPasso, FOLGA_DA_QUINA, menorCaminhoEmBlocos, montarMapaDosBlocos, paredeBarraOPasso, type Casa, type MapaDosBlocos, type ParedeDoPasso } from './blocos'
 
 /**
  * MOVIMENTO EM BATALHA (fatia B4 de docs/planos/modo-batalha-2026-10-24.md):
@@ -40,6 +40,9 @@ export type RecusaEmBatalha = 'wall' | 'outside_floor' | 'occupied'
  */
 export type PassoEmBatalha = { ok: true; x: number; y: number; blocos: number; custo?: number; caminho: readonly Casa[] } | { ok: false; reason: RecusaEmBatalha }
 
+/** O trecho reto de um ponto a outro (px de mundo) é barrado por algo que não é parede? */
+export type TrechoBarrado = (de: Point, ate: Point) => boolean
+
 export interface PedidoEmBatalha {
   /** Tamanho da casa em px de mundo. */
   grid: number
@@ -57,6 +60,12 @@ export interface PedidoEmBatalha {
   paredesDoHost: readonly ParedeDoPasso[]
   /** As paredes que o jogador conhece (o recorte que ele recebeu), no mesmo piso. */
   paredesDoJogador: readonly ParedeDoPasso[]
+  /**
+   * ÁGUA QUE BARRA e POÇO DA PLATAFORMA (`regras/movimento/aguaEVao.ts`), de centro a centro: o que segura no host e o
+   * que o jogador já vê. Como nas paredes, o caminho desvia do que ele vê, e o host para antes do que ele não vê.
+   */
+  barradoNoHost?: TrechoBarrado
+  barradoParaOJogador?: TrechoBarrado
   /** O ponto está no chão? (sem chão desenhado, tudo é chão). */
   noChao: (p: Point) => boolean
   /** Outra ficha que conta para "Fichas ocupam espaço" está neste ponto? */
@@ -68,6 +77,13 @@ export interface PedidoEmBatalha {
 /** Meia casa para a ficha de tamanho par (ela ocupa o canto); zero para a de tamanho ímpar. */
 function deslocamentoDaFicha(tamanho: number, grid: number): number {
   return Number.isInteger(tamanho) && tamanho % 2 === 0 ? grid / 2 : 0
+}
+
+/** O ponto (px de mundo) em que a ficha de `tamanho` casas para quando a casa de referência é `casa`. */
+export function pontoDaCasaDaFicha(casa: Casa, tamanho: number, grid: number): Point {
+  const centro = centroDaCasa(casa, grid)
+  const deslocamento = deslocamentoDaFicha(tamanho, grid)
+  return { x: centro.x + deslocamento, y: centro.y + deslocamento }
 }
 
 /** A casa de referência da ficha em `p`: a que contém o ponto (ou a de cima e à esquerda do canto, na ficha par). */
@@ -102,16 +118,17 @@ function limitarAoMapa(casa: Casa, colunas: number, linhas: number): Casa {
 export function passoEmBatalha(pedido: PedidoEmBatalha): PassoEmBatalha {
   const { grid } = pedido
   const deslocamento = deslocamentoDaFicha(pedido.tamanho, grid)
-  const pontoDaCasa = (casa: Casa): Point => {
-    const centro = centroDaCasa(casa, grid)
-    return { x: centro.x + deslocamento, y: centro.y + deslocamento }
-  }
+  const pontoDaCasa = (casa: Casa): Point => pontoDaCasaDaFicha(casa, pedido.tamanho, grid)
   const origem = casaDaFicha(pedido.de, deslocamento, grid)
   const destino = limitarAoMapa(casaDaFicha(pedido.para, deslocamento, grid), pedido.colunas, pedido.linhas)
   if (!pedido.noChao(pontoDaCasa(destino))) return { ok: false, reason: 'outside_floor' }
 
   // O caminho que o jogador faria com o que conhece: é o da prévia dele (B6).
-  const mapaDoJogador = montarMapaDosBlocos(pedido.paredesDoJogador, grid, pedido.colunas, pedido.linhas)
+  const montar = (paredes: readonly ParedeDoPasso[], barrado: TrechoBarrado | undefined): MapaDosBlocos => {
+    const mapa = montarMapaDosBlocos(paredes, grid, pedido.colunas, pedido.linhas)
+    return barrado === undefined ? mapa : { ...mapa, barrado: (a, b) => barrado(pontoDaCasa(a), pontoDaCasa(b)) }
+  }
+  const mapaDoJogador = montar(pedido.paredesDoJogador, pedido.barradoParaOJogador)
   const conhecido = menorCaminhoEmBlocos(mapaDoJogador, origem, destino, LIMITE_DA_BUSCA_EM_BLOCOS)
   if (conhecido === null) return { ok: false, reason: 'wall' }
   const caminho = conhecido.caminho
@@ -119,7 +136,8 @@ export function passoEmBatalha(pedido: PedidoEmBatalha): PassoEmBatalha {
   const ate = pedido.passoMaximo === null ? ultimo : Math.min(ultimo, Math.max(0, Math.floor(pedido.passoMaximo)))
 
   // O host anda esse caminho com todas as paredes e para antes do primeiro passo que não vale.
-  const mapaDoHost = pedido.paredesDoHost === pedido.paredesDoJogador ? mapaDoJogador : montarMapaDosBlocos(pedido.paredesDoHost, grid, pedido.colunas, pedido.linhas)
+  const oMesmo = pedido.paredesDoHost === pedido.paredesDoJogador && pedido.barradoNoHost === pedido.barradoParaOJogador
+  const mapaDoHost = oMesmo ? mapaDoJogador : montar(pedido.paredesDoHost, pedido.barradoNoHost)
   let parada = 0
   for (let k = 1; k <= ate; k += 1) {
     const a = caminho[k - 1]

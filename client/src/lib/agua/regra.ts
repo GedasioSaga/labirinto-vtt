@@ -4,7 +4,7 @@ import { pisoDe } from '../pisos'
 import { corteDoRio, noTrechoSeco, noTrechoSecoDoRecorte } from './comporta'
 import { aguasNoInstante } from './enchente'
 import { larguraDoRio } from './dados'
-import { distanciaAoTraco, pontoNaAgua } from './forma'
+import { caixaDaAgua, distanciaAoTraco, pontoNaAgua } from './forma'
 
 /**
  * ÁGUA QUE BARRA (decisão do mestre de 12/11/2026): com "Barra a passagem"
@@ -91,41 +91,70 @@ export function naPonteDoPiso(props: readonly Prop[] | undefined, piso: number, 
   return pontes.length > 0 && naPonte(pontes, p)
 }
 
+/** Uma água na prova do trecho: a forma que quem pergunta tem dela e a caixa que a contém (o trecho longe dela nem é amostrado). */
+interface AguaNaProva {
+  agua: Agua
+  caixa: { x0: number; y0: number; x1: number; y1: number }
+  naAgua: (p: RegionPoint) => boolean
+}
+
+/** A primeira água que barra o trecho de `de` a `ate`, ou `null`. */
+export type ProvaDaAgua = (de: RegionPoint, ate: RegionPoint) => Agua | null
+
+function provaCom(aguas: readonly AguaNaProva[], pontes: readonly Prop[], grid: number, escondida: (agua: Agua, p: RegionPoint) => boolean): ProvaDaAgua {
+  return (de, ate) => {
+    const comprimento = Math.hypot(ate.x - de.x, ate.y - de.y)
+    const passos = Math.max(1, Math.ceil(comprimento / (grid * PASSO_DA_PROVA)))
+    for (const { agua, caixa, naAgua } of aguas) {
+      if (Math.max(de.x, ate.x) < caixa.x0 || Math.min(de.x, ate.x) > caixa.x1 || Math.max(de.y, ate.y) < caixa.y0 || Math.min(de.y, ate.y) > caixa.y1) continue
+      // Na Alta a água cobre as pontes: para ela, não há ponte nenhuma (e quem estava numa está dentro dela).
+      const sobreAPonte = (p: RegionPoint): boolean => agua.nivel !== 'alta' && pontes.length > 0 && naPonte(pontes, p)
+      if (!sobreAPonte(de) && naAgua(de)) continue
+      for (let i = 1; i <= passos; i += 1) {
+        const t = i / passos
+        const p = { x: de.x + (ate.x - de.x) * t, y: de.y + (ate.y - de.y) * t }
+        if (naAgua(p) && !sobreAPonte(p) && !escondida(agua, p)) return agua
+      }
+    }
+    return null
+  }
+}
+
 /**
- * A primeira água que barra o trecho de `de` a `ate` no piso `piso`, ou
- * `null`. A água em que a ficha já está não conta (fora de ponte), nem o ponto
- * `escondida` dela, nem o ponto em cima de uma ponte que o jogador recebe.
+ * A prova da água que barra no piso `piso`, pronta para muitos trechos: a busca do passo em batalha pergunta casa por
+ * casa, e montar as pontes e os cortes a cada pergunta pesava. `null` sem água que barre. A água em que a ficha já
+ * está não conta (fora de ponte), nem o ponto `escondida` dela, nem o ponto em cima de uma ponte que o jogador recebe.
  */
+export function provaDaAguaQueBarra(
+  map: Pick<MapData, 'aguas' | 'grid' | 'props'>,
+  piso: number,
+  escondida: (agua: Agua, p: RegionPoint) => boolean = () => false,
+  ponteEscondida: (prop: Prop) => boolean = () => false,
+  /** O relógio de parede (ms): a SALA QUE INUNDA (6a, `enchente.ts`) só barra acima do limiar. */
+  agora: number = Date.now(),
+): ProvaDaAgua | null {
+  const aguas = aguasNoInstante(map.aguas, agora).filter((a) => a.barra === true && a.secret !== true && a.recorte === undefined && pisoDe(a) === piso)
+  if (aguas.length === 0) return null
+  const grid = map.grid
+  const naProva = aguas.map((agua): AguaNaProva => {
+    const corte = corteDoRio(agua, map.props, grid)
+    return { agua, caixa: caixaDaAgua(agua, grid), naAgua: (p) => pontoNaAgua(agua, grid, p.x, p.y) && !noTrechoSeco(agua, corte, grid, p.x, p.y) }
+  })
+  // `?? []`: mapa montado fora do `deserializeMap` (teste, cena antiga em cache) pode vir sem a lista.
+  return provaCom(naProva, pontesDoPiso(map.props ?? [], piso, ponteEscondida), grid, escondida)
+}
+
+/** A primeira água que barra o trecho de `de` a `ate` no piso `piso`, ou `null` (`provaDaAguaQueBarra`). */
 export function aguaQueBarra(
   map: Pick<MapData, 'aguas' | 'grid' | 'props'>,
   piso: number,
   de: RegionPoint,
   ate: RegionPoint,
-  escondida: (agua: Agua, p: RegionPoint) => boolean = () => false,
-  ponteEscondida: (prop: Prop) => boolean = () => false,
-  /** O relógio de parede (ms): a SALA QUE INUNDA (6a, `enchente.ts`) só barra acima do limiar. */
-  agora: number = Date.now(),
+  escondida?: (agua: Agua, p: RegionPoint) => boolean,
+  ponteEscondida?: (prop: Prop) => boolean,
+  agora?: number,
 ): Agua | null {
-  const aguas = aguasNoInstante(map.aguas, agora).filter((a) => a.barra === true && a.secret !== true && a.recorte === undefined && pisoDe(a) === piso)
-  if (aguas.length === 0) return null
-  const grid = map.grid
-  // `?? []`: mapa montado fora do `deserializeMap` (teste, cena antiga em cache) pode vir sem a lista.
-  const pontes = pontesDoPiso(map.props ?? [], piso, ponteEscondida)
-  const comprimento = Math.hypot(ate.x - de.x, ate.y - de.y)
-  const passos = Math.max(1, Math.ceil(comprimento / (grid * PASSO_DA_PROVA)))
-  for (const agua of aguas) {
-    const corte = corteDoRio(agua, map.props, grid)
-    const naAgua = (p: RegionPoint): boolean => pontoNaAgua(agua, grid, p.x, p.y) && !noTrechoSeco(agua, corte, grid, p.x, p.y)
-    // Na Alta a água cobre as pontes: para ela, não há ponte nenhuma (e quem estava numa está dentro dela).
-    const sobreAPonte = (p: RegionPoint): boolean => agua.nivel !== 'alta' && pontes.length > 0 && naPonte(pontes, p)
-    if (!sobreAPonte(de) && naAgua(de)) continue
-    for (let i = 1; i <= passos; i += 1) {
-      const t = i / passos
-      const p = { x: de.x + (ate.x - de.x) * t, y: de.y + (ate.y - de.y) * t }
-      if (naAgua(p) && !sobreAPonte(p) && !escondida(agua, p)) return agua
-    }
-  }
-  return null
+  return provaDaAguaQueBarra(map, piso, escondida, ponteEscondida, agora)?.(de, ate) ?? null
 }
 
 /**
@@ -152,6 +181,57 @@ export function pontoNoLeitoDoRecorte(agua: Agua, grid: number, x: number, y: nu
   }
   if (!(r.celula > 0) || r.celulas === undefined) return false
   return r.celulas.includes(`${Math.floor(x / r.celula)},${Math.floor(y / r.celula)}`)
+}
+
+/** Dois trechos da margem a esta diferença de distância do ponto empatam (erro de arredondamento). */
+const EMPATE_DA_MARGEM_PX = 1e-6
+
+/** O ponto está do lado da terra da margem conhecida mais perto (a água fica do lado positivo de quem anda nela: `areaComSinal`, `recorte.ts`)? Sem margem a até `alcance` px, não. */
+function naTerraDaMargem(margens: readonly number[][], p: RegionPoint, alcance: number): boolean {
+  let distancia = alcance
+  let afastado: number | null = null
+  for (const m of margens) {
+    for (let i = 0; i + 3 < m.length; i += 2) {
+      const [ax, ay, bx, by] = [m[i], m[i + 1], m[i + 2], m[i + 3]]
+      if (Math.min(ax, bx) - p.x > alcance || p.x - Math.max(ax, bx) > alcance || Math.min(ay, by) - p.y > alcance || p.y - Math.max(ay, by) > alcance) continue
+      const comprimento = Math.hypot(bx - ax, by - ay)
+      if (comprimento === 0) continue
+      const d = distanciaAoTraco([ax, ay, bx, by], p.x, p.y)
+      const lado = ((bx - ax) * (p.y - ay) - (by - ay) * (p.x - ax)) / comprimento
+      // Na quina dois trechos empatam: vale o que está mais de frente para o ponto.
+      const empate = Math.abs(d - distancia) < EMPATE_DA_MARGEM_PX
+      if (empate && afastado !== null ? Math.abs(lado) <= Math.abs(afastado) : d > distancia) continue
+      distancia = d
+      afastado = lado
+    }
+  }
+  // Em cima da margem é terra: a ficha que passa pela quina do lago não entrou nele.
+  return afastado !== null && afastado <= 0
+}
+
+/**
+ * O par de `provaDaAguaQueBarra` na tela da jogadora, com as águas cortadas do recorte: a prévia do passo em batalha
+ * faz a conta do mestre com o que ela tem. Na casa da beira do lago vale o lado da margem que ela conhece (a até uma
+ * diagonal de casa: a margem está nessa casa). `null` sem água que barre.
+ */
+export function provaDaAguaDoRecorte(map: Pick<MapData, 'aguas' | 'grid' | 'props'>, piso: number, ignora: (agua: Agua) => boolean = () => false): ProvaDaAgua | null {
+  const grid = map.grid
+  const naProva: AguaNaProva[] = []
+  for (const agua of map.aguas ?? []) {
+    const r = agua.recorte
+    if (agua.barra !== true || r === undefined || pisoDe(agua) !== piso || ignora(agua)) continue
+    const caixa = { x0: -Infinity, y0: -Infinity, x1: Infinity, y1: Infinity }
+    if (agua.tipo === 'rio') {
+      naProva.push({ agua, caixa, naAgua: (p) => pontoNoRecorte(agua, grid, p.x, p.y) })
+      continue
+    }
+    if (!(r.celula > 0)) continue
+    const celulas = new Set(r.celulas ?? [])
+    const margens = r.margens ?? []
+    naProva.push({ agua, caixa, naAgua: (p) => celulas.has(`${Math.floor(p.x / r.celula)},${Math.floor(p.y / r.celula)}`) && !naTerraDaMargem(margens, p, r.celula * Math.SQRT2) })
+  }
+  if (naProva.length === 0) return null
+  return provaCom(naProva, pontesDoPiso(map.props ?? [], piso, () => false), grid, () => false)
 }
 
 /**

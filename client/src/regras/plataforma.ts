@@ -106,11 +106,21 @@ export function quemSaiDoPiso<T extends FichaNoChao>(plataformas: readonly Plata
  * barra (a recusa contaria que ela existe).
  */
 export function vaoQueBarra(plataformas: readonly Plataforma[] | undefined, piso: number, de: RegionPoint, ate: RegionPoint, grid: number): Plataforma | null {
-  if (plataformas === undefined || plataformas.length === 0) return null
+  return primeiraNoTrecho(plataformas, (p) => p.secret !== true && p.atual !== piso && p.paradas.includes(piso), de, ate, grid)
+}
+
+/** O mesmo na tela da jogadora: o poço que ela recebeu (`plataformasVistas`, só do piso dela) e que barra o trecho. */
+export function vaoVistoQueBarra(vistas: readonly PlataformaVista[] | undefined, de: RegionPoint, ate: RegionPoint, grid: number): PlataformaVista | null {
+  return primeiraNoTrecho(vistas, (p) => p.estado === 'vao', de, ate, grid)
+}
+
+/** A primeira das que `barram` cuja área o trecho alcança; aquela em que ele começa não conta. */
+function primeiraNoTrecho<P extends Pick<Plataforma, 'x' | 'y' | 'largura' | 'altura'>>(lista: readonly P[] | undefined, barra: (p: P) => boolean, de: RegionPoint, ate: RegionPoint, grid: number): P | null {
+  if (lista === undefined || lista.length === 0) return null
   const comprimento = Math.hypot(ate.x - de.x, ate.y - de.y)
   const passos = Math.max(1, Math.ceil(comprimento / (Math.max(1, grid) * PASSO_DA_PROVA)))
-  for (const p of plataformas) {
-    if (p.secret === true || p.atual === piso || !p.paradas.includes(piso) || pontoNaPlataforma(p, de)) continue
+  for (const p of lista) {
+    if (!barra(p) || pontoNaPlataforma(p, de)) continue
     for (let i = 1; i <= passos; i += 1) {
       const t = i / passos
       if (pontoNaPlataforma(p, { x: de.x + (ate.x - de.x) * t, y: de.y + (ate.y - de.y) * t })) return p

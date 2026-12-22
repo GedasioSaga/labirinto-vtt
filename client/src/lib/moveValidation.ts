@@ -17,12 +17,14 @@ import { findOccupant, passoMaximoDaFicha, tokensOccupy } from './movementRules'
 import { passoEmBatalha, type PedidoEmBatalha } from './batalha/movimentoEmBatalha'
 import type { Casa, ParedeDoPasso } from './batalha/blocos'
 import { estaCongelada } from '../regras/congelado'
+import { aguaEVaoDoPasso, juntarAguaEVao } from '../regras/movimento/aguaEVao'
 import { disputamACasa } from '../regras/movimento/altura'
 import { ateOndeOCustoDeixa, custoEntreCasas } from '../regras/movimento/custo'
 import { atravessaAAgua, atravessaOBuraco } from '../regras/movimento/jeito'
 import { paredesDoChaoParaAFicha, paredesParaAndarDaFicha } from '../regras/movimento/paredes'
 import { terrenoDaCena, type TerrenoDaCena } from '../regras/movimento/terreno'
 import { vaoQueBarra } from '../regras/plataforma'
+import type { PlataformaVista } from '../types/mapa/plataformas'
 
 /**
  * Validação autoritativa de movimento de token (modo jogador). O servidor/host
@@ -105,6 +107,8 @@ export interface TokenMoveOptions {
      * jogador conhece e que o host anda: o caminho dá a volta, e a casa dela recusa com `wall`. Ausente = sem Muralha.
      */
     muralha?: readonly ParedeDoPasso[]
+    /** Os poços de plataforma da última tela dele (`plataformasVistas`): os outros seguram calados, como a parede que ele não vê. Ausente = todos à vista. */
+    vaosDoJogador?: readonly PlataformaVista[]
   }
   /**
    * OBJETO QUE BARRA (`lib/obstaculosDeObjeto.ts`): o HOST diz quais objetos
@@ -413,6 +417,9 @@ export function validateTokenMove(
   // O ABISMO (16/11/2026) também: o que o recorte nunca entrega a ele não segura o passo.
   let testeDoAbismo: ((abismo: Abismo) => boolean) | null = null
   const abismoEscondido = (abismo: Abismo): boolean => (testeDoAbismo ??= abismoEscondidoDosJogadores(map))(abismo)
+  // A ÁGUA QUE BARRA, idem. Quem nada ou voa atravessa: para ela a água é como a que não existe, e a recusa nunca sai.
+  let testeDaAgua: ((agua: Agua, p: RegionPoint) => boolean) | null = null
+  const aguaEscondidaDele = (agua: Agua, p: RegionPoint): boolean => atravessaAAgua(token, agua) || (testeDaAgua ??= aguaEscondidaDosJogadores(map))(agua, p)
   const paredes =
     options.isHost && options.objetosBarram !== true
       ? semObjetos
@@ -434,6 +441,13 @@ export function validateTokenMove(
     // L7 (MUR): a Muralha entra nas duas listas, e também nas contas de "foi o abismo / foi o objeto" abaixo.
     const muralha = options.batalha.muralha ?? []
     const comAMuralha = (lista: readonly ParedeDoPasso[]): readonly ParedeDoPasso[] => (muralha.length === 0 ? lista : [...lista, ...muralha])
+    // ÁGUA QUE BARRA e POÇO DA PLATAFORMA (`regras/movimento/aguaEVao.ts`): como fora da batalha, mais abaixo, casa a casa.
+    const { noHost, paraOJogador } = aguaEVaoDoPasso(map, token, {
+      aguaEscondida: aguaEscondidaDele,
+      ponteEscondida: escondido,
+      aguaAVista: options.aguaAVista,
+      vaosDoJogador: options.batalha.vaosDoJogador,
+    })
     const pedido: PedidoEmBatalha = {
       grid: map.grid,
       colunas: map.width,
@@ -444,6 +458,8 @@ export function validateTokenMove(
       passoMaximo: passoDaFicha,
       paredesDoHost: comAMuralha(paredes),
       paredesDoJogador: comAMuralha(options.batalha.paredesDoJogador),
+      barradoNoHost: juntarAguaEVao(noHost),
+      barradoParaOJogador: juntarAguaEVao(paraOJogador),
       noChao: (p: Point): boolean => !compiled.bounds || compiled.sample(p.x, p.y) <= 0,
       ocupada: (p: Point): boolean => tokensOccupy(map) && findOccupant(occupants, token.id, p, map.grid) !== undefined,
       custoDaCasa: custoEntreCasas(terreno, map.grid, token.size),
@@ -458,6 +474,11 @@ export function validateTokenMove(
     if (!passo.ok && passo.reason === 'wall' && paredes !== semObjetos) {
       const semOsObjetos = passoEmBatalha({ ...pedido, paredesDoHost: comAMuralha(semObjetos), paredesDoJogador: comAMuralha(semParedesDeObjeto(options.batalha.paredesDoJogador)) })
       if (semOsObjetos.ok) return { ok: false, reason: 'objeto' }
+    }
+    // Sem caminho por causa da água ou do poço que ele vê: a recusa é a mesma de fora da batalha.
+    if (!passo.ok && passo.reason === 'wall') {
+      if (paraOJogador.agua !== undefined && passoEmBatalha({ ...pedido, barradoNoHost: noHost.vao, barradoParaOJogador: paraOJogador.vao }).ok) return { ok: false, reason: 'agua' }
+      if (paraOJogador.vao !== undefined && passoEmBatalha({ ...pedido, barradoNoHost: noHost.agua, barradoParaOJogador: paraOJogador.agua }).ok) return { ok: false, reason: 'abismo' }
     }
     // O caminho só vai a quem pediu (a prévia do jogador, B6); o host responde o lugar e os blocos.
     if (!passo.ok || options.batalha.comCaminho === true) return passo
@@ -499,17 +520,14 @@ export function validateTokenMove(
   // agora barra com a recusa da parede que ele não vê. A PONTE (08/12/2026) abre a passagem por cima dela,
   // menos a que o recorte não entrega a ele (o mesmo `escondido` do objeto que barra).
   if (!options.isHost || options.objetosBarram === true) {
-    let testeDaAgua: ((agua: Agua, p: RegionPoint) => boolean) | null = null
-    // Quem nada ou voa atravessa: para ela a água é como a que não existe, e a recusa nunca sai.
-    const aguaEscondida = (agua: Agua, p: RegionPoint): boolean => atravessaAAgua(token, agua) || (testeDaAgua ??= aguaEscondidaDosJogadores(map))(agua, p)
     const barraNoCaminho = (escondida: (agua: Agua, p: RegionPoint) => boolean): boolean =>
       path.some((b, i) => {
         const a = i > 0 ? path[i - 1] : undefined
         return a !== undefined && aguaQueBarra(map, pisoDe(token), a, b, escondida, escondido) !== null
       })
-    if (barraNoCaminho(aguaEscondida)) {
+    if (barraNoCaminho(aguaEscondidaDele)) {
       const aVista = options.aguaAVista
-      const foiUmaQueEleVe = aVista === undefined || barraNoCaminho((agua, p) => !aVista(agua) || aguaEscondida(agua, p))
+      const foiUmaQueEleVe = aVista === undefined || barraNoCaminho((agua, p) => !aVista(agua) || aguaEscondidaDele(agua, p))
       return { ok: false, reason: foiUmaQueEleVe ? 'agua' : 'wall' }
     }
   }

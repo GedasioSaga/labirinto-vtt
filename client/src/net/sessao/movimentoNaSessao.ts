@@ -21,6 +21,7 @@ import { alcancaPino } from '../../regras/alcance'
 import { type HostSessionOptions } from '../contratoDaSessao'
 import { type PlayerRecord, type PendingTravel, type TravelCheck } from './registrosDaSessao'
 import { type PlayerMemory } from '../memoriaNoHost'
+import { type PlataformaVista } from '../../types/mapa/plataformas'
 
 // MOVIMENTO NA SESSÃO: o token.move do jogador (a caminhada pelo que ele conhece, as paredes
 // do esbarrão, o veículo dirigido), quem fica para trás no pedido de passagem, as viagens
@@ -78,11 +79,14 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     paredesDoJogador: readonly Wall[],
     blocosNoHost: number,
     muralha: readonly ParedeDoPasso[],
+    aVista: Pick<TokenMoveOptions, 'aguaAVista'> & Pick<NonNullable<TokenMoveOptions['batalha']>, 'vaosDoJogador'>,
   ): Wall[] {
     // L7 (MUR): a Muralha é parede que ele conhece: entra na conta "só com o que ele conhece" também.
+    // A água e o poço seguram aqui como no passo de verdade: se foram eles que pararam a ficha, não foi parede.
     const soConhecidas = validateTokenMove({ ...floorMap, walls: [...paredesDoJogador] }, { playerId, tokenId: msg.tokenId, x: msg.x, y: msg.y }, ownership, {
       occupants,
-      batalha: { paredesDoJogador, comCaminho: true, muralha },
+      aguaAVista: aVista.aguaAVista,
+      batalha: { paredesDoJogador, comCaminho: true, muralha, vaosDoJogador: aVista.vaosDoJogador },
     })
     if (!soConhecidas.ok || soConhecidas.blocos === undefined || soConhecidas.blocos <= blocosNoHost || soConhecidas.caminho === undefined) return []
     const conhecidas = new Set(paredesDoJogador.map((w) => w.id))
@@ -145,6 +149,12 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     return (abismo) => (ids ??= new Set((recorte.abismos ?? []).map((a) => a.id))).has(abismo.id)
   }
 
+  /** O POÇO DA PLATAFORMA: os da última tela que saiu para o jogador da cena `mapId`; sem tela dessa cena, nenhum. */
+  function vaosDaTela(playerId: string, mapId: string): readonly PlataformaVista[] {
+    const recorte = telaDoJogador.get(playerId)
+    return recorte === undefined || recorte.id !== mapId ? [] : (recorte.plataformasVistas ?? [])
+  }
+
   function handleMove(clientId: string, msg: TokenMoveMessage, world: HostWorld): HostResult {
     const playerId = byClient.get(clientId)
     if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
@@ -191,6 +201,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
           paredesDoJogador: paredesDoRecorte(playerId, scene.map.id, piso, deOndeSai) ?? paredesParaAndar(floorMap.walls, floorMap, piso),
           comCaminho: true,
           muralha: paredesDaMuralhaDaCena(scene, floorMap.grid),
+          vaosDoJogador: vaosDaTela(playerId, scene.map.id),
         }
       : undefined
     // "Objeto no caminho" só do objeto que está na tela DELE; o que ele não vê barra igual e responde como parede.
@@ -221,7 +232,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     }
     // ESBARRÃO (regra de 27/10): a parede que barrou passa a valer para ele e o mestre fica sabendo.
     // A resposta ao jogador não muda de forma: quem mostra a parede é o próximo recorte dele.
-    const esbarrao = batalha === undefined || result.blocos === undefined ? [] : paredesDoEsbarrao(floorMap, playerId, msg, ownership, occupants, batalha.paredesDoJogador, result.blocos, batalha.muralha)
+    const esbarrao = batalha === undefined || result.blocos === undefined ? [] : paredesDoEsbarrao(floorMap, playerId, msg, ownership, occupants, batalha.paredesDoJogador, result.blocos, batalha.muralha, { aguaAVista, vaosDoJogador: batalha.vaosDoJogador })
     if (esbarrao.length > 0) {
       const memoria = existingMemory(playerId, scene.map)
       const invisiveis = esbarrao.filter((w) => w.hidden === true)

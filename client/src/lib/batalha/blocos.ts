@@ -73,6 +73,8 @@ export interface MapaDosBlocos {
   readonly paredes: readonly TracoDeParede[]
   /** Casa (`col + row * colunas`) → índices, em `paredes`, das que chegam a até `FOLGA_DA_QUINA` dela. */
   readonly baldes: ReadonlyMap<number, readonly number[]>
+  /** O que segura o passo sem ser parede: a água que barra e o poço da plataforma, de casa a casa. Ausente = nada. */
+  readonly barrado?: (de: Casa, para: Casa) => boolean
 }
 
 export interface MovimentoEmBlocos {
@@ -308,8 +310,8 @@ function vereditoDaDiagonal(mapa: MapaDosBlocos, a: Casa, d: Casa): VereditoDoPa
 export function conferirPasso(mapa: MapaDosBlocos, de: Casa, para: Casa): VereditoDoPasso {
   if (!casaNoMapa(mapa, de) || !casaNoMapa(mapa, para) || blocosEntre(de, para) !== 1) return 'invalido'
   const diagonal = de.col !== para.col && de.row !== para.row
-  if (diagonal) return vereditoDaDiagonal(mapa, de, para)
-  return tracoBarrado(mapa, de, para) ? 'parede' : 'livre'
+  const veredito = diagonal ? vereditoDaDiagonal(mapa, de, para) : tracoBarrado(mapa, de, para) ? 'parede' : 'livre'
+  return veredito === 'livre' && mapa.barrado?.(de, para) === true ? 'parede' : veredito
 }
 
 /**
