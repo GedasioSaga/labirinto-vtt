@@ -1,9 +1,11 @@
-import { BufferImageSource, Container, Graphics, GraphicsContext, Matrix, RenderTexture, Sprite, Texture } from 'pixi.js'
-import type { Light, LuzViva, RitmoDaLuz } from '../types/map'
+import { Container, Graphics, GraphicsContext, Matrix, RenderTexture, Sprite, Texture } from 'pixi.js'
+import type { Light, LuzViva, MapData, RegionPoint, RitmoDaLuz } from '../types/map'
 import { fogoAcendeLuz, luzesDosCarimbos, type CarimboQueIlumina, type FogoQueIlumina } from '../lib/luzDoFogo'
 import { anguloDoFacho, cunhasDoFacho, type FachoQueGira } from '../lib/fachoDoFarol'
+import { forcaDaLuzViva } from '../lib/luzViva'
 import { agoraDosRitmos, faseDoId, forcaDoRitmo, tremorDoFogo } from '../lib/ritmoDaLuz'
 import type { Segment } from '../lib/visibility'
+import { brilhoDaLuz, brilhoDoObjeto, conteudoDoBrilho, desenharBrilho, type FogoQueBrilha, type OndeBrilha } from './luz/brilho'
 import {
   ALFA_DO_FIO,
   BRANCO,
@@ -29,7 +31,10 @@ import {
   type Tinta,
   type Vista,
 } from './luz/partePura'
-import { AJUSTE_DA_PENUMBRA, type Borrao } from './mapaDePenumbra'
+import { TRANSPARENTE, criarPorCimaDaTinta, deitarNaVista, tamanhoDaFolha, type QuadroPorCima } from './luz/porCima'
+import { criarQuedaViva, matrizRedonda, texturaDaQueda, texturaDoBrilho } from './luz/quedas'
+import { corViva, ganhoDoRealce, opacidadeDoBrilho } from './luz/realce'
+import { AJUSTE_DA_PENUMBRA, criarBorrao, type Borrao } from './mapaDePenumbra'
 
 /**
  * MAPA DE LUZ (Luz L4b, plano `docs/planos/luz-dia-tarde-noite-2026-10-24.md`).
@@ -64,7 +69,7 @@ export type { Revisao } from './luz/partePura'
 
 /** O pedaço do renderer que o mapa usa (o `app.renderer`; nos testes, um falso que conta). */
 export interface RenderizadorDoMapaDeLuz {
-  render(opcoes: { container: Container; target: RenderTexture; clear: boolean; clearColor: number; transform: Matrix }): void
+  render(opcoes: { container: Container; target: RenderTexture; clear: boolean; clearColor: number | [number, number, number, number]; transform: Matrix }): void
 }
 
 /** A ficha que ganha o contorno creme, em coordenadas de mundo. */
@@ -90,7 +95,9 @@ export interface QuadroDoMapaDeLuz {
    * já recortada pela visão: fogo que ele não vê não ilumina. A MESMA lista
    * (referência) entre quadros não refaz a geometria. Ausente = sem luz de fogo.
    */
-  fogos?: readonly FogoQueIlumina[]
+  fogos?: readonly FogoQueBrilha[]
+  /** A vista dos móveis do mapa: na 3/4 a chama sobe, e o brilho sobe com ela. */
+  vistaDosMoveis?: MapData['vistaDosMoveis']
   /**
    * Os carimbos do mapa: os que estão em `LUZ_DOS_CARIMBOS` (`lib/luzDoFogo.ts`)
    * acendem luz, juntos por célula (`luzesDosCarimbos`). No jogador, os que ele
@@ -126,7 +133,7 @@ export interface MedidasDoMapaDeLuz {
 export interface MapaDeLuz {
   /** O mapa em multiply: entra no mundo por cima de tudo o que escurece. */
   readonly sprite: Sprite
-  /** O que entra no mundo, em ordem (`pixi/luz/noMundo.ts`). Hoje só o `sprite`; o realce e o brilho (item 10) somam o deles. */
+  /** O que entra no mundo, em ordem (`pixi/luz/noMundo.ts`): o `sprite` e, com a luz viva ligada, o ganho e o brilho (`pixi/luz/porCima.ts`). */
   readonly nos: readonly Container[]
   /** O contorno da própria ficha: logo acima do sprite (não escurece). */
   readonly contorno: Graphics
@@ -164,47 +171,15 @@ function prefereMenosMovimento(): boolean {
   return typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
 }
 
-/** Lado da textura da queda; a borda fica transparente porque o preenchimento global repete a textura. */
-const LADO_DA_QUEDA = 128
-const RAIO_DA_QUEDA = LADO_DA_QUEDA / 2 - 2
-
-function criarTexturaDaQueda(): Texture {
-  const pixels = new Uint8Array(LADO_DA_QUEDA * LADO_DA_QUEDA * 4)
-  const centro = LADO_DA_QUEDA / 2
-  for (let y = 0; y < LADO_DA_QUEDA; y += 1) {
-    for (let x = 0; x < LADO_DA_QUEDA; x += 1) {
-      const t = Math.hypot(x + 0.5 - centro, y + 0.5 - centro) / RAIO_DA_QUEDA
-      // Branco pré-multiplicado: a cor de cada luz entra pelo `color` do preenchimento.
-      const valor = Math.round(255 * quedaDaLuz(t))
-      const i = (y * LADO_DA_QUEDA + x) * 4
-      pixels[i] = valor
-      pixels[i + 1] = valor
-      pixels[i + 2] = valor
-      pixels[i + 3] = valor
-    }
-  }
-  const source = new BufferImageSource({
-    resource: pixels,
-    width: LADO_DA_QUEDA,
-    height: LADO_DA_QUEDA,
-    format: 'rgba8unorm',
-    alphaMode: 'premultiplied-alpha',
-    scaleMode: 'linear',
-  })
-  return new Texture({ source })
-}
-
-/** Textura (pixel) → mundo: o centro da textura na luz, o raio da queda no alcance. */
-function matrizDaLuz(luz: LuzNoMapa): Matrix {
-  const k = luz.raio / RAIO_DA_QUEDA
-  const meio = (LADO_DA_QUEDA / 2) * k
-  return new Matrix(k, 0, 0, k, luz.x - meio, luz.y - meio)
-}
-
 /** `borrao`: o da penumbra (`criarBorrao`), para a luz macia; ausente = a beira seca de sempre. */
 export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { borrao?: Borrao | null } = {}): MapaDeLuz {
   const borrao = opcoes.borrao ?? null
-  const queda = criarTexturaDaQueda()
+  const queda = texturaDaQueda()
+  const nevoaDaChama = texturaDoBrilho()
+  // O claro com realce (`luz/realce.ts`): cobre a tinta em vez de só somar. Repintado quando a força muda.
+  const quedaViva = criarQuedaViva()
+  const porCima = criarPorCimaDaTinta(renderizador)
+  let realce = 0
   // `dynamic`: sem ele o Sprite do Pixi não ouve o `resize` da textura e guarda o
   // tamanho antigo; a janela que cresce à noite deixava a tinta só num retângulo
   // no canto superior esquerdo, do tamanho da tela de antes.
@@ -214,6 +189,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
   sprite.blendMode = 'multiply'
   sprite.eventMode = 'none'
   sprite.visible = false
+  const soATinta: readonly Container[] = [sprite]
   const contorno = new Graphics()
   contorno.label = 'contornoDaFicha'
   contorno.eventMode = 'none'
@@ -228,8 +204,8 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
   const clarosDosFogos = new Container()
   // ITEM QUE ILUMINA: a luz que "crepita como fogo" num Graphics próprio, como a do fogo (o tremor troca só o alpha).
   const clarosQueCrepitam = new Container()
-  // Os claros juntos: no `recorte` (com a máscara do conhecido, quando há) ou,
-  // com a luz macia, desenhados à parte e borrados antes de entrar nele.
+  // Os claros juntos: no `recorte` (com a máscara do conhecido, quando há) ou, com a luz macia ou o realce, desenhados à
+  // parte antes de entrar nele: a luz macia borra, e o ganho do realce lê a mesma soma.
   const luzes = new Container()
   luzes.addChild(claros, clarosDosFogos, clarosQueCrepitam)
   const recorte = new Container()
@@ -238,16 +214,16 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
   recorte.addChild(filtrosDaCor, luzes)
   const contextoVazio = new GraphicsContext()
   const mascaraDoConhecido = new Graphics(contextoVazio)
-  const luzBorrada = new Sprite(Texture.EMPTY)
-  luzBorrada.blendMode = 'add'
-  let texturasDaLuzMacia: { cru: RenderTexture; temp: RenderTexture; borrada: RenderTexture } | null = null
+  const claroAParte = new Sprite(Texture.EMPTY)
+  let borraoComOpacidade: Borrao | null = null
+  const folhas = new Map<'cru' | 'temp' | 'borrada', RenderTexture>()
   let chaveDoConhecido = ''
   palco.addChild(fundo, recorte, mascaraDoConhecido)
-  let luzesDosFogosNoPalco: { desenho: Graphics; fase: number; forca: number; treme: boolean; caixa: { minX: number; minY: number; maxX: number; maxY: number } }[] = []
+  let luzesDosFogosNoPalco: { desenho: Graphics; fase: number; forca: number; treme: boolean; brilho: Graphics | null; caixa: { minX: number; minY: number; maxX: number; maxY: number } }[] = []
   // As luzes que crepitam (refeitas com a geometria das luzes, não com a dos fogos): tremem no mesmo passo.
-  let luzesQueCrepitamNoPalco: { desenho: Graphics; fase: number; forca: number; caixa: { minX: number; minY: number; maxX: number; maxY: number } }[] = []
+  let luzesQueCrepitamNoPalco: { desenho: Graphics; fase: number; forca: number; brilho: Graphics | null; caixa: { minX: number; minY: number; maxX: number; maxY: number } }[] = []
   // As luzes com ritmo (`Light.ritmo`), no mesmo palco das que crepitam, cada uma na sua conta.
-  let luzesComRitmoNoPalco: { desenho: Graphics; filtro: Graphics; id: string; ritmo: RitmoDaLuz; forca: number; caixa: { minX: number; minY: number; maxX: number; maxY: number } }[] = []
+  let luzesComRitmoNoPalco: { desenho: Graphics; filtro: Graphics; brilho: Graphics | null; id: string; ritmo: RitmoDaLuz; forca: number; caixa: { minX: number; minY: number; maxX: number; maxY: number } }[] = []
   let passoDoRitmo = RITMO_POR_DESENHAR
   let versaoDoRitmo = 0
   // Os fachos do farol, um Graphics por farol (as cunhas dele), redesenhado a cada passo do giro.
@@ -273,8 +249,22 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
   let chaveDoDesenho: string | null = null
   let chaveDoContorno: string | null = null
 
+  /** O claro de uma luz neste desenho: a queda e a cor de sempre, somando, ou as do realce, cobrindo a tinta. */
+  function pintarClaro(desenho: Graphics, poligono: RegionPoint[], luz: LuzNoMapa, alpha: number): void {
+    desenho.blendMode = realce > 0 ? 'normal' : 'add'
+    desenho.poly(poligono, true).fill({ texture: realce > 0 ? quedaViva.textura : queda, matrix: matrizRedonda(luz.x, luz.y, luz.raio), textureSpace: 'global', color: corViva(luz.cor, realce), alpha })
+  }
+
+  /** A névoa desta chama, já no palco do brilho; `null` = a luz não tem chama. */
+  function porBrilho(luz: LuzNoMapa, onde: OndeBrilha | null): Graphics | null {
+    if (onde === null) return null
+    const desenho = desenharBrilho(luz, onde, nevoaDaChama)
+    porCima.brilhos.addChild(desenho)
+    return desenho
+  }
+
   function refazerGeometria(quadro: QuadroDoMapaDeLuz, tinta: Tinta): void {
-    const chave = `${quadro.revisao}|${tinta.fatorDaLuz}`
+    const chave = `${quadro.revisao}|${tinta.fatorDaLuz}|${realce}|${quadro.casa ?? ''}`
     if (chave === chaveDaGeometria) return
     chaveDaGeometria = chave
     medidas.geometrias += 1
@@ -284,34 +274,40 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     const vivas = new Set(luzes.map((l) => `${l.id}|${l.x}|${l.y}|${l.raio}`))
     for (const chaveDaLuz of poligonos.keys()) if (!vivas.has(chaveDaLuz)) poligonos.delete(chaveDaLuz)
     claros.clear()
-    for (const crepitante of luzesQueCrepitamNoPalco) crepitante.desenho.destroy()
+    for (const crepitante of luzesQueCrepitamNoPalco) {
+      crepitante.desenho.destroy()
+      crepitante.brilho?.destroy()
+    }
     luzesQueCrepitamNoPalco = []
     for (const comRitmo of luzesComRitmoNoPalco) {
       // O filtro usa a geometria do claro: sai antes do dono dela.
       comRitmo.filtro.destroy()
       comRitmo.desenho.destroy()
+      comRitmo.brilho?.destroy()
     }
     luzesComRitmoNoPalco = []
     for (const luz of luzes) {
       if (luz.crepita !== true && luz.ritmo === undefined) {
-        claros.poly(luz.poligono, true).fill({ texture: queda, matrix: matrizDaLuz(luz), textureSpace: 'global', color: luz.cor, alpha: luz.forca })
+        pintarClaro(claros, luz.poligono, luz, luz.forca)
         continue
       }
       const desenho = new Graphics()
-      desenho.blendMode = 'add'
-      desenho.poly(luz.poligono, true).fill({ texture: queda, matrix: matrizDaLuz(luz), textureSpace: 'global', color: luz.cor, alpha: 1 })
+      pintarClaro(desenho, luz.poligono, luz, 1)
       desenho.alpha = luz.forca
       clarosQueCrepitam.addChild(desenho)
       const caixa = { minX: luz.x - luz.raio, minY: luz.y - luz.raio, maxX: luz.x + luz.raio, maxY: luz.y + luz.raio }
+      const brilho = porBrilho(luz, brilhoDaLuz(luz, luz.raio, quadro.casa))
       if (luz.ritmo === undefined) {
-        luzesQueCrepitamNoPalco.push({ desenho, fase: faseDoId(luz.id), forca: luz.forca, caixa })
+        luzesQueCrepitamNoPalco.push({ desenho, fase: faseDoId(luz.id), forca: luz.forca, brilho, caixa })
         continue
       }
-      const filtro = new Graphics(desenho.context)
+      // O filtro multiplica pela queda de sempre: a do realce tem outra opacidade, então ele ganha um desenho só dele.
+      const filtro = realce > 0 ? new Graphics() : new Graphics(desenho.context)
+      if (realce > 0) filtro.poly(luz.poligono, true).fill({ texture: queda, matrix: matrizRedonda(luz.x, luz.y, luz.raio), textureSpace: 'global', color: luz.cor, alpha: 1 })
       filtro.blendMode = 'multiply'
       filtro.alpha = luz.forca * FILTRO_DA_COR
       filtrosDaCor.addChild(filtro)
-      luzesComRitmoNoPalco.push({ desenho, filtro, id: luz.id, ritmo: luz.ritmo, forca: luz.forca, caixa })
+      luzesComRitmoNoPalco.push({ desenho, filtro, brilho, id: luz.id, ritmo: luz.ritmo, forca: luz.forca, caixa })
     }
     // O tremor reescreve o alpha das novas no próximo passo.
     if (luzesQueCrepitamNoPalco.length > 0) passoDoTremor = -1
@@ -323,7 +319,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
    * parede ou o período mudam. As duas no mesmo palco e na mesma cache.
    */
   function refazerFogos(quadro: QuadroDoMapaDeLuz, tinta: Tinta): void {
-    const revisao = `${quadro.revisao}|${tinta.fatorDaLuz}|${quadro.casa ?? ''}`
+    const revisao = `${quadro.revisao}|${tinta.fatorDaLuz}|${quadro.casa ?? ''}|${realce}|${quadro.vistaDosMoveis ?? ''}`
     if (quadro.fogos === fogosLidos && quadro.carimbos === carimbosLidos && revisao === revisaoDosFogos) return
     fogosLidos = quadro.fogos
     carimbosLidos = quadro.carimbos
@@ -331,11 +327,14 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     // Os carimbos que iluminam, já juntos por célula: o conteúdo deles entra na chave.
     const pontosDosCarimbos = luzesDosCarimbos(quadro.carimbos, quadro.casa)
     // Lista nova com os mesmos fogos (snapshot novo do jogador, outro objeto que mudou): nada a refazer.
-    const chave = `${revisao}|${conteudoDosFogos(quadro.fogos)}|${conteudoDosCarimbos(pontosDosCarimbos)}`
+    const chave = `${revisao}|${conteudoDosFogos(quadro.fogos)}|${conteudoDosCarimbos(pontosDosCarimbos)}|${conteudoDoBrilho(quadro.fogos)}`
     if (chave === chaveDosFogos) return
     chaveDosFogos = chave
     versaoDosFogos += 1
-    for (const luz of luzesDosFogosNoPalco) luz.desenho.destroy()
+    for (const luz of luzesDosFogosNoPalco) {
+      luz.desenho.destroy()
+      luz.brilho?.destroy()
+    }
     luzesDosFogosNoPalco = []
     for (const facho of fachosNoPalco) facho.desenho.destroy()
     fachosNoPalco = []
@@ -354,18 +353,20 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     ]
     const vivas = new Set(luzes.map((l) => `${l.id}|${l.x}|${l.y}|${l.raio}`))
     for (const chaveDaLuz of poligonosDosFogos.keys()) if (!vivas.has(chaveDaLuz)) poligonosDosFogos.delete(chaveDaLuz)
+    const objetos = new Map(lista.map((fogo) => [fogo.id, fogo]))
     for (const luz of luzes) {
       const desenho = new Graphics()
-      desenho.blendMode = 'add'
-      desenho.poly(luz.poligono, true).fill({ texture: queda, matrix: matrizDaLuz(luz), textureSpace: 'global', color: luz.cor, alpha: 1 })
+      pintarClaro(desenho, luz.poligono, luz, 1)
       desenho.alpha = luz.forca
       clarosDosFogos.addChild(desenho)
+      // O carimbo que ilumina não é achado aqui: ele já tem o brilho dele (`brilhoDosCarimbos.ts`).
+      const objeto = objetos.get(luz.id)
+      const brilho = objeto === undefined ? null : porBrilho(luz, brilhoDoObjeto(objeto, luz.raio, quadro.casa, quadro.vistaDosMoveis))
       const caixa = { minX: luz.x - luz.raio, minY: luz.y - luz.raio, maxX: luz.x + luz.raio, maxY: luz.y + luz.raio }
-      luzesDosFogosNoPalco.push({ desenho, fase: luz.fase, forca: luz.forca, treme: luz.treme, caixa })
+      luzesDosFogosNoPalco.push({ desenho, fase: luz.fase, forca: luz.forca, treme: luz.treme, brilho, caixa })
       if (luz.facho === undefined) continue
       // O facho por cima do claro redondo, no mesmo tom e na mesma queda; a força dele também segue o período.
       const desenhoDoFacho = new Graphics()
-      desenhoDoFacho.blendMode = 'add'
       desenhoDoFacho.alpha = luz.facho.forca * grampear01(tinta.fatorDaLuz)
       clarosDosFogos.addChild(desenhoDoFacho)
       fachosNoPalco.push({ desenho: desenhoDoFacho, luz, facho: luz.facho, caixa })
@@ -406,7 +407,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
       const angulo = anguloDoFacho(passo < 0 ? 0 : passo * QUADRO_DO_GIRO_MS, facho, luz.fase)
       desenho.clear()
       for (const cunha of cunhasDoFacho(luz, luz.poligono, luz.raio, facho, angulo)) {
-        desenho.poly(cunha, true).fill({ texture: queda, matrix: matrizDaLuz(luz), textureSpace: 'global', color: luz.cor, alpha: 1 })
+        pintarClaro(desenho, cunha, luz, 1)
       }
     }
   }
@@ -425,10 +426,10 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     const passo = reduzido || !naVista ? -1 : Math.floor(agora / QUADRO_DO_TREMOR_MS)
     if (passo === passoDoTremor) return
     passoDoTremor = passo
-    for (const luz of luzesDosFogosNoPalco) {
-      if (luz.treme) luz.desenho.alpha = passo < 0 ? luz.forca : luz.forca * tremorDoFogo(passo * QUADRO_DO_TREMOR_MS, luz.fase)
+    for (const luz of [...luzesDosFogosNoPalco.filter((l) => l.treme), ...luzesQueCrepitamNoPalco]) {
+      luz.desenho.alpha = passo < 0 ? luz.forca : luz.forca * tremorDoFogo(passo * QUADRO_DO_TREMOR_MS, luz.fase)
+      if (luz.brilho !== null) luz.brilho.alpha = luz.desenho.alpha
     }
-    for (const luz of luzesQueCrepitamNoPalco) luz.desenho.alpha = passo < 0 ? luz.forca : luz.forca * tremorDoFogo(passo * QUADRO_DO_TREMOR_MS, luz.fase)
   }
 
   /**
@@ -444,12 +445,13 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     if (passo === passoDoRitmo) return
     passoDoRitmo = passo
     let mudou = false
-    for (const { desenho, filtro, id, ritmo, forca } of luzesComRitmoNoPalco) {
+    for (const { desenho, filtro, brilho, id, ritmo, forca } of luzesComRitmoNoPalco) {
       const degrau = Math.round(forcaDoRitmo(ritmo, passo * QUADRO_DO_RITMO_MS, id, reduzido) * DEGRAUS_DO_RITMO)
       const alfa = (forca * degrau) / DEGRAUS_DO_RITMO
       if (Math.abs(desenho.alpha - alfa) < 0.5 / DEGRAUS_DO_RITMO) continue
       desenho.alpha = alfa
       filtro.alpha = alfa * FILTRO_DA_COR
+      if (brilho !== null) brilho.alpha = alfa
       mudou = true
     }
     if (mudou) versaoDoRitmo += 1
@@ -462,12 +464,6 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     fundo.clear()
     // Só o mapa escurece: fora dele a textura fica branca (multiply por branco = nada muda).
     fundo.rect(0, 0, quadro.mapa.largura, quadro.mapa.altura).fill({ color: tinta.rgb })
-  }
-
-  function posicionarSprite(vista: Vista): void {
-    const escala = vista.escala > 0 && Number.isFinite(vista.escala) ? vista.escala : 1
-    sprite.position.set(-vista.x / escala, -vista.y / escala)
-    sprite.scale.set(1 / ESCALA_DO_MAPA_DE_LUZ / escala)
   }
 
   /** O claro só no conhecido (a máscara presa ao contexto de `knownMask`), ou em todo lugar, como sempre. */
@@ -485,53 +481,63 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     chaveDoConhecido = ''
   }
 
-  /** As três texturas da luz macia, do tamanho do mapa de luz (criadas na primeira vez). */
-  function texturasMacias(largura: number, altura: number): { cru: RenderTexture; temp: RenderTexture; borrada: RenderTexture } {
-    const nova = (): RenderTexture => RenderTexture.create({ width: largura, height: altura, resolution: 1, dynamic: true, scaleMode: 'linear' })
-    texturasDaLuzMacia ??= { cru: nova(), temp: nova(), borrada: nova() }
-    for (const t of [texturasDaLuzMacia.cru, texturasDaLuzMacia.temp, texturasDaLuzMacia.borrada]) {
-      if (t.width !== largura || t.height !== altura) t.resize(largura, altura, 1)
+  /** Uma textura do tamanho do mapa de luz, criada na primeira vez que alguém a pede. */
+  function folha(nome: 'cru' | 'temp' | 'borrada', largura: number, altura: number): RenderTexture {
+    const guardada = folhas.get(nome)
+    if (guardada === undefined) {
+      const nova = RenderTexture.create({ width: largura, height: altura, resolution: 1, dynamic: true, scaleMode: 'linear' })
+      folhas.set(nome, nova)
+      return nova
     }
-    return texturasDaLuzMacia
+    if (guardada.width !== largura || guardada.height !== altura) guardada.resize(largura, altura, 1)
+    return guardada
   }
 
   /**
-   * LUZ MACIA: os claros desenhados à parte (sobre o preto, somando), borrados
-   * em `luzMaciaPx` de mundo e somados de volta no recorte. A máscara do
-   * conhecido vem DEPOIS do borrão: o claro macio não escorre para o nunca visto.
+   * OS CLAROS À PARTE: com a LUZ MACIA, borrados em `luzMaciaPx` de mundo; com o REALCE, para o ganho ler a soma das
+   * luzes. Voltam ao recorte num sprite só. A máscara do conhecido vem DEPOIS: o claro macio não escorre para o nunca
+   * visto. Devolve a soma, ou `null` quando os claros vão direto ao recorte, como sempre.
    */
-  function amaciar(quadro: QuadroDoMapaDeLuz, largura: number, altura: number): boolean {
-    if (borrao === null || quadro.luzMacia !== true) {
+  function separarOsClaros(quadro: QuadroDoMapaDeLuz, largura: number, altura: number): Texture | null {
+    const borrar = quadro.luzMacia === true ? borrao : null
+    if (borrar === null && realce === 0) {
       if (luzes.parent !== recorte) {
-        luzBorrada.removeFromParent()
+        claroAParte.removeFromParent()
         recorte.addChild(luzes)
       }
-      return false
+      return null
     }
     if (luzes.parent !== null) luzes.removeFromParent()
-    if (luzBorrada.parent !== recorte) recorte.addChild(luzBorrada)
-    const t = texturasMacias(largura, altura)
-    renderizador.render({ container: luzes, target: t.cru, clear: true, clearColor: 0x000000, transform: matrizDaVista(quadro.vista, transformacao) })
-    const escala = quadro.vista.escala > 0 && Number.isFinite(quadro.vista.escala) ? quadro.vista.escala : 1
-    borrao.borrar(t.cru, t.temp, t.borrada, AJUSTE_DA_PENUMBRA.luzMaciaPx * escala * ESCALA_DO_MAPA_DE_LUZ)
+    if (claroAParte.parent !== recorte) recorte.addChild(claroAParte)
+    claroAParte.blendMode = realce > 0 ? 'normal' : 'add'
+    const cru = folha('cru', largura, altura)
+    renderizador.render({ container: luzes, target: cru, clear: true, clearColor: TRANSPARENTE, transform: matrizDaVista(quadro.vista, transformacao) })
+    const soma = borrar === null ? cru : folha('borrada', largura, altura)
+    if (borrar !== null) {
+      // O borrão recebido limpa a textura com opacidade cheia: somando não aparece, mas com o realce, que cobre a tinta pela
+      // opacidade, tudo o que a luz não alcança ficava preto na tela da jogadora.
+      if (realce > 0) borraoComOpacidade ??= criarBorrao({ render: (pedido) => renderizador.render({ ...pedido, clearColor: TRANSPARENTE }) })
+      const quemBorra = realce > 0 && borraoComOpacidade !== null ? borraoComOpacidade : borrar
+      const escala = quadro.vista.escala > 0 && Number.isFinite(quadro.vista.escala) ? quadro.vista.escala : 1
+      quemBorra.borrar(cru, folha('temp', largura, altura), soma, AJUSTE_DA_PENUMBRA.luzMaciaPx * escala * ESCALA_DO_MAPA_DE_LUZ)
+    }
     // Em px de mundo, como o sprite do mapa: o palco é desenhado pela mesma matriz da vista.
-    if (luzBorrada.texture !== t.borrada) luzBorrada.texture = t.borrada
-    luzBorrada.position.set(-quadro.vista.x / escala, -quadro.vista.y / escala)
-    luzBorrada.scale.set(1 / ESCALA_DO_MAPA_DE_LUZ / escala)
-    return true
+    if (claroAParte.texture !== soma) claroAParte.texture = soma
+    deitarNaVista(claroAParte, quadro.vista)
+    return soma
   }
 
-  function desenhar(quadro: QuadroDoMapaDeLuz): void {
+  function desenhar(quadro: QuadroDoMapaDeLuz, forcas: QuadroPorCima): void {
     recortarPeloConhecido(quadro.conhecido)
     const macia = borrao !== null && quadro.luzMacia === true
-    const chave = `${chaveDaGeometria}|${chaveDoFundo}|${chaveDaVista(quadro.vista)}|${versaoDosFogos}|${passoDoTremor}|${passoDoGiro}|${versaoDoRitmo}|${chaveDoConhecido}|${macia}`
+    const chave = `${chaveDaGeometria}|${chaveDoFundo}|${chaveDaVista(quadro.vista)}|${versaoDosFogos}|${passoDoTremor}|${passoDoGiro}|${versaoDoRitmo}|${chaveDoConhecido}|${macia}|${porCima.quaisLigados(forcas)}`
     if (chave === chaveDoDesenho) return
     chaveDoDesenho = chave
-    const largura = Math.max(1, Math.ceil(quadro.vista.largura * ESCALA_DO_MAPA_DE_LUZ))
-    const altura = Math.max(1, Math.ceil(quadro.vista.altura * ESCALA_DO_MAPA_DE_LUZ))
+    const { largura, altura } = tamanhoDaFolha(quadro.vista)
     if (textura.width !== largura || textura.height !== altura) textura.resize(largura, altura, 1)
-    amaciar(quadro, largura, altura)
+    const soma = separarOsClaros(quadro, largura, altura)
     renderizador.render({ container: palco, target: textura, clear: true, clearColor: BRANCO, transform: matrizDaVista(quadro.vista, transformacao) })
+    porCima.desenhar(forcas, soma, quadro.vista, quadro.conhecido?.contexto ?? null, matrizDaVista(quadro.vista, transformacao))
     medidas.refeitos += 1
   }
 
@@ -563,11 +569,19 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     }
   }
 
+  /** A força do realce mudou: a queda é repintada, e a chave da geometria e a dos fogos (que leem `realce`) refazem os claros. */
+  function acertarORealce(forca: number): void {
+    if (forca === realce) return
+    realce = forca
+    if (realce > 0) quedaViva.pintar(realce)
+  }
+
   function atualizar(quadro: QuadroDoMapaDeLuz | null): void {
     const tinta = quadro === null ? null : quadro.tinta
     if (quadro === null || tinta === null) {
       sprite.visible = false
       contorno.visible = false
+      porCima.mostrar(null, sprite)
       // Sem tinta, nem no mundo: de dia a cena fica com os mesmos filhos de antes da Luz.
       if (sprite.parent !== null) sprite.removeFromParent()
       if (contorno.parent !== null) contorno.removeFromParent()
@@ -575,16 +589,21 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     }
     const inicio = performance.now()
     const refeitosAntes = medidas.refeitos
+    acertarORealce(forcaDaLuzViva(quadro.luzViva, 'realce'))
     refazerGeometria(quadro, tinta)
     refazerFogos(quadro, tinta)
     tremer(quadro)
     bater(quadro)
     girar(quadro)
     refazerFundo(quadro, tinta)
-    desenhar(quadro)
-    posicionarSprite(quadro.vista)
+    // Pela opacidade da tinta: o mestre, que vê a noite pela metade, vê o realce pela metade. O brilho cai menos (raiz):
+    // no fundo mais claro dele a névoa pela metade sumia.
+    const forcas = { ganho: ganhoDoRealce(realce) * tinta.alfa, brilho: opacidadeDoBrilho(forcaDaLuzViva(quadro.luzViva, 'brilho')) * Math.sqrt(tinta.alfa) }
+    desenhar(quadro, forcas)
+    deitarNaVista(sprite, quadro.vista)
     sprite.alpha = tinta.alfa
     sprite.visible = true
+    porCima.mostrar(forcas, sprite)
     desenharContorno(quadro, tinta)
     if (medidas.refeitos !== refeitosAntes) {
       medidas.ultimoMs = performance.now() - inicio
@@ -600,15 +619,16 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     contorno.destroy()
     // O borrão recebido em `criarMapaDeLuz` é deste mapa: sai junto.
     borrao?.destruir()
+    borraoComOpacidade?.destruir()
     // Os claros podem estar fora do palco (luz macia): destruídos à parte.
     luzes.destroy({ children: true })
-    luzBorrada.destroy()
+    claroAParte.destroy()
+    porCima.destruir()
     palco.destroy({ children: true })
     contextoVazio.destroy()
-    if (texturasDaLuzMacia !== null) for (const t of [texturasDaLuzMacia.cru, texturasDaLuzMacia.temp, texturasDaLuzMacia.borrada]) t.destroy(true)
-    texturasDaLuzMacia = null
-    textura.destroy(true)
-    queda.destroy(true)
+    for (const t of folhas.values()) t.destroy(true)
+    folhas.clear()
+    for (const t of [textura, queda, quedaViva.textura, nevoaDaChama]) t.destroy(true)
     poligonos.clear()
     poligonosDosFogos.clear()
     luzesDosFogosNoPalco = []
@@ -618,5 +638,14 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     obstaculosGuardados = null
   }
 
-  return { sprite, nos: [sprite], contorno, medidas, atualizar, destruir }
+  return {
+    sprite,
+    get nos() {
+      return porCima.nos.length === 0 ? soATinta : [sprite, ...porCima.nos]
+    },
+    contorno,
+    medidas,
+    atualizar,
+    destruir,
+  }
 }

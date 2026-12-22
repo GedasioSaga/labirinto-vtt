@@ -171,7 +171,7 @@ describe('mapaDeLuz: o refazer', () => {
   interface Chamada {
     container: Container
     target: RenderTexture
-    clearColor: number
+    clearColor: number | [number, number, number, number]
     transform: Matrix
   }
   function montar() {
