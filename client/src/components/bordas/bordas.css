@@ -1,0 +1,25 @@
+/* As bordas vivas na página Cena: a mesma margem das chaves que ficam fora das fichas. */
+.bv-ficha {
+  padding: 0 12px 0 14px;
+  margin: 16px 0 0;
+}
+
+/* Um assunto (a beira, o pé da parede...): a chave, a força e o que nasce, colados. */
+.bv-bloco,
+.bv-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bv-lista {
+  margin-top: 6px;
+}
+
+.bv-sorteio {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 10px;
+}
