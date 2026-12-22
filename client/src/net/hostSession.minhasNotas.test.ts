@@ -154,3 +154,42 @@ describe('hostSession: Minhas notas', () => {
     expect(m.s.savedMyNotes()).toEqual([{ name: 'Ana', notes: [BAU, RATO] }])
   })
 })
+
+/**
+ * DESFAZER A FICHA DEVOLVIDA (goal de 22/12, bug 27): quem digita o nome de outra pessoa na segunda sessão leva o
+ * assento e as notas dela. O Desfazer devolvia a ficha e o mapa, e deixava as notas com quem entrou por engano.
+ */
+describe('hostSession: Desfazer devolve também as notas', () => {
+  it('quem entrou por engano fica sem elas, a dona as reencontra intactas, e o arquivo da mesa guarda as duas partes', () => {
+    let n = 0
+    const relogio = { t: 10_000 }
+    const s = createHostSession({
+      code: CODE,
+      visionRadius: 700,
+      now: () => relogio.t,
+      randomId: () => `id-${(n += 1)}`,
+      restoreSeats: [{ name: 'Ana', tokenIds: ['lirio'], visionRadius: null, sceneKey: null }],
+      restoreMyNotes: [{ name: 'Ana', notes: [BAU, RATO] }],
+    })
+    const entra = (clientId: string, name: string) => {
+      const r = s.handleMessage(clientId, { type: 'join', code: CODE, name }, mundo)
+      const welcome = r.outbound[0]?.msg
+      if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
+      return { playerId: welcome.playerId, result: r }
+    }
+    const engano = entra('c1', 'ana')
+    expect(engano.result.reclaimed?.tokenIds).toEqual(['lirio'])
+    expect(livros(engano.result, 'c1')).toEqual([{ type: 'mynotes.book', notes: [BAU, RATO] }])
+    // Ele apaga uma, mexe na outra e escreve uma dele antes de o mestre perceber.
+    const dele: PersonalNote = { id: 'n9', mapId: 'm-taverna', x: 50, y: 50, text: 'nota do engano' }
+    s.handleMessage('c1', { type: 'mynotes.set', notes: [{ ...BAU, text: 'mexida' }, dele] }, mundo)
+
+    expect(livros(s.undoReclaim(engano.playerId), 'c1')).toEqual([{ type: 'mynotes.book', notes: [dele] }])
+    expect(s.savedMyNotes()).toEqual([{ name: 'Ana', notes: [BAU, RATO, dele] }])
+
+    // A dona chega com ele ainda na sala: vira "Ana (2)", com as notas dela.
+    const dona = entra('c2', 'Ana')
+    expect(livros(dona.result, 'c2')).toEqual([{ type: 'mynotes.book', notes: [BAU, RATO] }])
+    expect(s.savedMyNotes()).toEqual([{ name: 'Ana', notes: [BAU, RATO, dele] }])
+  })
+})

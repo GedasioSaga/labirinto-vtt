@@ -10,7 +10,7 @@ import { clampVisionFactor } from '../../lib/sceneVision'
 import { type SentView, type ViewInputs } from '../telaEnviadaNoHost'
 import { type RevPorConexao } from './revPorConexao'
 import { type TokenContract } from '../../types/map'
-import { type PersonalNote } from '../../lib/minhasNotas'
+import { MY_NOTES_MAX, type PersonalNote } from '../../lib/minhasNotas'
 import { type HostResult, type LoanReturn, type HeldTokens } from './resultadoDaSessao'
 import { type PendingTravel, type PlayerRecord } from './registrosDaSessao'
 import { type HostSession } from '../contratoDaSessao'
@@ -103,9 +103,31 @@ export function criarJogadoresDoMestreNaSessao(ctx: ContextoDosJogadoresDoMestre
     pescaNoHost, tiroNoHost, fogoNoHost, bolhaNoHost, jogoDeMesaNoHost, apagarMedidaNoMestre, forgetSentView, forgetPlayer,
     alavancaNoHost, returnStillValid, pendingReturns, mergeInto, lastSeatOptionsSent, entryOutbound, saidasDeMesaAEnviar,
     inheritPlayerMemories, visionOverrides, clampRadius, claimedSeats, pendingSeats, memories, pendingExploration, buildSavedSeats,
-    myNotes, keptNameOf, parkedMyNotes, seatedPlayers, seatNameOf, visionFactors, avancarOwnershipRev, avancarViewEpoch,
+    myNotes, parkedMyNotes, seatedPlayers, seatNameOf, visionFactors, avancarOwnershipRev, avancarViewEpoch,
     revPorConexao,
   } = ctx
+
+  // MINHAS NOTAS da mesa guardada, como chegaram (ninguém entrou ainda): é o que o "Desfazer" devolve à dona, e não o
+  // que quem pegou o nome dela por engano mexeu ou apagou.
+  const notasDaMesaGuardada = new Map(parkedMyNotes)
+
+  /**
+   * "Desfazer" a ficha devolvida: as notas que vieram com o nome voltam a esperar a dona, e quem entrou por engano fica
+   * só com as que ele escreveu. Devolve a lista dele, ou `null` se não foi ele que as levou.
+   */
+  const devolverNotas = (playerId: string, seatName: string): PersonalNote[] | null => {
+    const key = normalizeName(seatName)
+    const daDona = notasDaMesaGuardada.get(key)
+    if (daDona === undefined || parkedMyNotes.has(key)) return null
+    const ids = new Set(daDona.notes.map((note) => note.id))
+    const comOutro = [...myNotes].some(([outro, notes]) => outro !== playerId && notes.some((note) => ids.has(note.id)))
+    if (comOutro) return null
+    parkedMyNotes.set(key, daDona)
+    const dele = (myNotes.get(playerId) ?? []).filter((note) => !ids.has(note.id))
+    if (dele.length > 0) myNotes.set(playerId, dele)
+    else myNotes.delete(playerId)
+    return dele
+  }
 
   const metodosDosJogadores: Pick<HostSession, 'assignToken' | 'unassignToken' | 'lendToken' | 'expireLoans' | 'nextLoanDeadline' | 'lendTokens' | 'endLoans' | 'sendFailed' | 'faixaDaBatalhaPerdida' | 'miraDoMestre' | 'mirasDosJogadores' | 'disconnect' | 'kick' | 'confirmReturn' | 'denyReturn' | 'isReturnPending' | 'dismissPlayer' | 'handOverPlayer' | 'closeRoom' | 'setVisionRadius' | 'undoReclaim' | 'savedSeats' | 'savedMyNotes' | 'savedExploration' | 'setVisionFactor'> = {
     assignToken(playerId, tokenId) {
@@ -392,7 +414,11 @@ export function criarJogadoresDoMestreNaSessao(ctx: ContextoDosJogadoresDoMestre
       const current = ownership[playerId] ?? []
       ownership[playerId] = current.filter((tokenId) => !claim.given.includes(tokenId))
       visionOverrides.delete(playerId)
-      return { outbound: waitingIfLostLast(playerId, current.length > 0) }
+      // As notas também: são dela, só ela as lê. A lista que sobra (vazia, quase sempre) apaga as da tela dele.
+      const notas = devolverNotas(playerId, claim.seat.name)
+      const clientId = players.get(playerId)?.clientId ?? null
+      const semAsNotas: Outbound[] = notas === null || clientId === null ? [] : [{ clientId, msg: { type: 'mynotes.book', notes: notas.map((note) => ({ ...note })) } }]
+      return { outbound: [...semAsNotas, ...waitingIfLostLast(playerId, current.length > 0)] }
     },
 
     savedSeats(held) {
@@ -400,16 +426,22 @@ export function criarJogadoresDoMestreNaSessao(ctx: ContextoDosJogadoresDoMestre
     },
 
     savedMyNotes() {
-      // Quem está na lista vale pelo nome de agora; as guardadas de quem não voltou vêm depois, sem repetir nome.
-      const present = [...players.values()].flatMap((record): SavedSeatNotes[] => {
-        const notes = myNotes.get(record.playerId) ?? []
-        return notes.length === 0 ? [] : [{ name: keptNameOf(record), notes: notes.map((note) => ({ ...note })) }]
-      })
-      const names = new Set(present.map((seat) => normalizeName(seat.name)))
-      const parked = [...parkedMyNotes.entries()]
-        .filter(([key]) => !names.has(key))
-        .map(([, seat]) => ({ name: seat.name, notes: seat.notes.map((note) => ({ ...note })) }))
-      return [...present, ...parked]
+      // Uma linha por nome, porque o arquivo só lê a primeira: quem está na lista vem antes, e as guardadas de quem não
+      // voltou, depois. O nome é o do assento, como em `savedSeats`: a dona que entrou como "Ana (2)" se reencontra.
+      const porNome = new Map<string, SavedSeatNotes>()
+      const guardar = (name: string, notes: readonly PersonalNote[], daDona: boolean) => {
+        if (notes.length === 0) return
+        const key = normalizeName(name)
+        const copias = notes.map((note) => ({ ...note }))
+        const antes = porNome.get(key)
+        if (antes === undefined) porNome.set(key, { name, notes: copias })
+        // Dois com o mesmo nome (a dona e quem entrou por engano): nenhum perde nota, e no teto valem as dela.
+        else if (daDona) porNome.set(key, { name, notes: [...copias, ...antes.notes].slice(0, MY_NOTES_MAX) })
+        else porNome.set(key, { name: antes.name, notes: [...antes.notes, ...copias].slice(0, MY_NOTES_MAX) })
+      }
+      for (const record of players.values()) guardar(seatNameOf(record), myNotes.get(record.playerId) ?? [], claimedSeats.has(record.playerId))
+      for (const seat of parkedMyNotes.values()) guardar(seat.name, seat.notes, true)
+      return [...porNome.values()]
     },
 
     savedExploration(held) {
