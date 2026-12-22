@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { salaNaZonaOculta } from '../lib/nevoa/salaNaZonaOculta'
 import { useMapStore } from '../stores/mapStore'
 import { usePausaDosSonsDaMesa } from '../stores/pausaDosSonsDaMesa'
 import type { Region, SomDaSala, SomDoObjeto } from '../types/map'
@@ -31,6 +32,7 @@ function comOQueEDaSala(base: SomDoObjeto, som: SomDaSala): SomDaSala {
 
 const MOTIVO: Record<PorQueNaoOuve, string> = {
   segredo: 'sala secreta: calada para quem não a conhece',
+  zona: 'na zona oculta: calada até você revelar a zona',
   portas: 'portas fechadas demais no caminho',
   longe: 'longe demais ou atrás de parede',
 }
@@ -84,7 +86,8 @@ export function SomDaSalaControls({ sala }: { sala: Region }) {
   const ids = useId()
   const som = sala.som
   const faz = som !== undefined && som.desligado !== true
-  const secreta = salaEscondida(regions, sala)
+  const naZona = useMapStore((state) => salaNaZonaOculta(state.map, sala))
+  const secreta = naZona || salaEscondida(regions, sala)
   const mudar = (novo: SomDaSala, arrasto?: string) => setRegionSom(sala.id, novo, arrasto)
   const trocarSom = (ligado: boolean) => {
     const { desligado: _desligado, ...ajustes } = som ?? SOM_DA_SALA_PADRAO
@@ -117,7 +120,9 @@ export function SomDaSalaControls({ sala }: { sala: Region }) {
           {secreta && (
             <>
               <p className="lb-field__hint" id={`${ids}-segredo`}>
-                Sala secreta: o som fica calado para quem não a conhece, seja sala escondida dos jogadores ou passagem secreta ainda não achada, qualquer uma das duas. Quem está dentro ouve.
+                {naZona
+                  ? 'Sala na zona oculta: o som fica calado para os jogadores, até para quem pisa lá dentro, enquanto você não revelar a zona.'
+                  : 'Sala secreta: o som fica calado para quem não a conhece, seja sala escondida dos jogadores ou passagem secreta ainda não achada, qualquer uma das duas. Quem está dentro ouve.'}
               </p>
               <Toggle
                 label="Deixar vazar"

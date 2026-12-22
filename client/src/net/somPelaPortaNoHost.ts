@@ -1,11 +1,11 @@
 /**
  * SOM PELA PORTA (ideia 7) no lado do host: par com `protocoloDoSomPelaPorta.ts`. Puro: o mapa da cena dela, as fichas
- * dela (os ouvidos) e as salas secretas que ela já conhece entram; sai a lista do que ela ouve, pela regra de
+ * dela (os ouvidos), as salas secretas que ela já conhece e as zonas abertas a ela entram; sai a lista do que ela ouve, pela regra de
  * `regras/somPelaPorta.ts`. Quem chama: `sessao/somPelaPortaNaSessao.ts`.
  *
  * O que sai é LISTA BRANCA: apelido opaco da sala, fonte, volume, de vez em quando, trecho, corte do agudo, abafado,
- * lado e o texto do mestre. Nunca o id, o nome nem o lugar da sala; sala secreta que ela não conhece só aparece se o
- * mestre deixou vazar, e aí sem lado e com o texto do vazamento.
+ * lado e o texto do mestre. Nunca o id, o nome nem o lugar da sala; sala secreta que ela não conhece, ou na zona oculta,
+ * só aparece se o mestre deixou vazar, e aí sem lado e com o texto do vazamento.
  */
 import { SONS_AO_MESMO_TEMPO_MAX } from '../lib/sons/sonsDosObjetos/mistura'
 import { chegadaParaOuvidos, ouvidosDaSala, salaSemSom, somDaSalaLigado, TEXTO_PADRAO_DO_SOM, TEXTO_PADRAO_DO_VAZAMENTO } from '../regras/somPelaPorta'
@@ -38,16 +38,23 @@ function arredondado(volume: number, filtroHz: number): { volume: number; filtro
 
 /**
  * O que UMA jogadora ouve agora. `fichas`: as dela na cena (só as que ouvem: à mostra). `conhecidas`: as salas
- * secretas que ela já descobriu. `apelido`: o nome opaco da sala nesta sessão.
+ * secretas que ela já descobriu. `apelido`: o nome opaco da sala nesta sessão. `zonaRevelada`: a zona oculta que o
+ * mestre abriu só a ela.
  */
-export function sonsPelaPortaParaJogadora(map: MapData, fichas: readonly Token[], conhecidas: ReadonlySet<string>, apelido: (salaId: string) => string): SomPelaPortaNoFio[] {
+export function sonsPelaPortaParaJogadora(
+  map: MapData,
+  fichas: readonly Token[],
+  conhecidas: ReadonlySet<string>,
+  apelido: (salaId: string) => string,
+  zonaRevelada?: (zoneId: string) => boolean,
+): SomPelaPortaNoFio[] {
   const lista: SomPelaPortaNoFio[] = []
   for (const sala of map.regions) {
     const som = somDaSalaLigado(sala)
     if (som === undefined) continue
     const ouvidos = ouvidosDaSala(sala, fichas).map(({ x, y }) => ({ x, y }))
     if (ouvidos.length === 0) continue
-    const chegada = chegadaParaOuvidos(map, sala, ouvidos, { conhece: conhecidas.has(sala.id) })
+    const chegada = chegadaParaOuvidos(map, sala, ouvidos, { conhece: conhecidas.has(sala.id), zonaRevelada })
     if (chegada === null) continue
     const { volume, filtroHz } = arredondado(chegada.volume, chegada.filtroHz)
     if (volume <= 0) continue

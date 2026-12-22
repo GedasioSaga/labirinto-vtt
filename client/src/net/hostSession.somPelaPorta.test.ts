@@ -52,9 +52,9 @@ function mapa(cofreVaza: boolean): MapData {
   } as MapData
 }
 
-function mesa(cofreVaza: boolean) {
+function mesa(doMapa: MapData) {
   let n = 0
-  const mundo: HostWorld = { open: { sceneId: 's-casa', name: 'Casa', map: mapa(cofreVaza) }, background: [] }
+  const mundo: HostWorld = { open: { sceneId: 's-casa', name: 'Casa', map: doMapa }, background: [] }
   const s = createHostSession({ code: CODE, visionRadius: 1400, now: () => 0, randomId: () => `id-${(n += 1)}` })
   const entrada = s.handleMessage('c1', { type: 'join', code: CODE, name: 'Ana' }, mundo)
   const welcome = entrada.outbound[0]?.msg
@@ -72,7 +72,7 @@ function oQueEla(r: HostResult) {
 
 describe('som pela porta: a jogadora recebe só o que a ficha dela ouviria', () => {
   it('chega a Oficina abafada e o Corredor; o Cofre secreto, de porta aberta, não chega; nada da sala nem do arquivo viaja', () => {
-    const { s, mundo, telas } = mesa(false)
+    const { s, mundo, telas } = mesa(mapa(false))
     const r = s.somPelaPorta(mundo)
     const lista = oQueEla(r)
     expect(lista.map((i) => i.texto).sort()).toEqual(['Marteladas', 'Passos'])
@@ -96,7 +96,7 @@ describe('som pela porta: a jogadora recebe só o que a ficha dela ouviria', () 
   })
 
   it('controle: o mestre deixa o Cofre vazar, e chega baixo, abafado, sem lado e com o texto do vazamento', () => {
-    const { s, mundo } = mesa(true)
+    const { s, mundo } = mesa(mapa(true))
     const vazou = oQueEla(s.somPelaPorta(mundo)).find((i) => i.texto === 'Algo atrás da parede')
     expect(vazou).toBeDefined()
     expect(vazou?.abafado).toBe(true)
@@ -104,5 +104,29 @@ describe('som pela porta: a jogadora recebe só o que a ficha dela ouviria', () 
     expect(vazou?.som.volume).toBeLessThan(0.5)
     // Pela parede não há lado: o que vaza não ganha arco (foto 6 do protótipo), só a frase.
     expect(vazou === undefined ? null : arcosDoSom([vazou])).toEqual([])
+  })
+
+  it('a sala que mora na zona oculta fica calada como a secreta, até para quem pisa lá dentro; revelada, chega', () => {
+    /** O Cofre deixa de ser secreto e a zona o cobre; a Ana fica em `x`. */
+    const comZona = (revealed: boolean, x: number, vaza = false): MapData => {
+      const m = mapa(vaza)
+      return {
+        ...m,
+        regions: m.regions.map((r) => (r.id === 'r-cofre' ? { ...r, secret: false } : r)),
+        concealZones: [{ id: 'z', name: 'Emboscada', points: [{ x: 890, y: -10 }, { x: 1210, y: -10 }, { x: 1210, y: 510 }, { x: 890, y: 510 }], revealed }],
+        tokens: m.tokens.map((t) => ({ ...t, x })),
+      }
+    }
+    const ouve = (m: MapData) => {
+      const { s, mundo } = mesa(m)
+      return s.somPelaPorta(mundo).outbound.flatMap((o) => (o.msg.type === 'somPelaPorta' ? o.msg.lista.map((i) => i.texto) : []))
+    }
+    const NO_CORREDOR = 10.5 * G
+    const NO_COFRE = 21 * G
+    expect(ouve(comZona(false, NO_CORREDOR))).not.toContain('Coração batendo')
+    expect(ouve(comZona(false, NO_COFRE))).not.toContain('Coração batendo')
+    // Os controles: a zona revelada, e o mestre que deixa vazar.
+    expect(ouve(comZona(true, NO_CORREDOR))).toContain('Coração batendo')
+    expect(ouve(comZona(false, NO_CORREDOR, true))).toContain('Algo atrás da parede')
   })
 })

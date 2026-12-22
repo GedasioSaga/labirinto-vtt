@@ -1,5 +1,6 @@
 import type { MapData, Region, SomDaSala, Token, Wall } from '../types/map'
 import { lerSomDoObjeto } from '../lib/brilhoESomDoObjeto'
+import { salaNaZonaOculta } from '../lib/nevoa/salaNaZonaOculta'
 import { mapaDoPiso } from '../lib/pisos'
 import { ancestorsOf, pointInPolygonInclusive } from '../lib/roomNesting'
 import { CUSTO_DA_PORTA_FECHADA, custoAte, ondaDoBarulho, type OndaDoBarulho } from './vida/onda'
@@ -8,7 +9,8 @@ import { CUSTO_DA_PORTA_FECHADA, custoAte, ondaDoBarulho, type OndaDoBarulho } f
  * O SOM PELA PORTA (ideia 7; protótipo aprovado em `docs/design/imersao/som-pela-porta/`, a conta em `ouvir.js`). O som
  * da sala enche a sala e sai pelas portas: fora dela, o volume cai com a distância do CAMINHO, e cada porta fechada no
  * meio abafa (tira volume e o agudo). Parede corta. A sala secreta fica calada para quem não a conhece, a menos que o
- * mestre deixe vazar (aí sai baixo e abafado, sem lado).
+ * mestre deixe vazar (aí sai baixo e abafado, sem lado). A sala que mora na zona oculta também, até para quem pisa lá
+ * dentro: para o jogador ali é chão, e só "Revelar" a zona a abre.
  *
  * O caminho é a onda do barulho da rotina (`vida/onda.ts`), com a parede infinita (corta) e a porta fechada pesando
  * `PESO_DA_PORTA` casas na escolha do caminho; a onda conta as portas fechadas do caminho (`barreiras`). O lado é a
@@ -86,7 +88,7 @@ export interface ChegadaDoSom {
 }
 
 /** Por que um ouvido fora da sala não ouve (só a ficha do mestre lê; nunca vai ao fio). */
-export type PorQueNaoOuve = 'segredo' | 'portas' | 'longe'
+export type PorQueNaoOuve = 'segredo' | 'zona' | 'portas' | 'longe'
 
 function preso(valor: unknown, { min, max }: { min: number; max: number }): number | null {
   return typeof valor === 'number' && Number.isFinite(valor) ? Math.min(max, Math.max(min, valor)) : null
@@ -265,18 +267,21 @@ function ladoDe(ouvido: Ponto, entrada: Ponto, grid: number): number | null {
 export interface OpcoesDoOuvido {
   /** Quem ouve já conhece a sala escondida (descobriu, ou está dentro). */
   conhece: boolean
+  /** "Revelar para…": a zona oculta que o mestre abriu só a quem ouve. */
+  zonaRevelada?: (zoneId: string) => boolean
 }
 
 /**
- * O que chega a UM ouvido vindo do som da sala; `null` = nada (longe, as portas seguram, parede, ou sala secreta).
- * O ouvido dentro da sala ouve inteiro, mesmo escondida.
+ * O que chega a UM ouvido vindo do som da sala; `null` = nada (longe, as portas seguram, parede, sala secreta ou na
+ * zona oculta). O ouvido dentro da sala ouve inteiro, mesmo a secreta; na zona oculta, não.
  */
 export function chegadaDoSom(map: MapData, sala: Region, ouvido: Ponto, opcoes: OpcoesDoOuvido): ChegadaDoSom | null {
   const som = somDaSalaLigado(sala)
   if (som === undefined || !(map.grid > 0) || sala.points.length < 3) return null
   const { aberto, minimo } = SOM_PELA_PORTA
-  if (pointInPolygonInclusive(ouvido, sala.points)) return { volume: som.volume, filtroHz: aberto, portas: 0, abafado: false, lado: null, dentro: true, vaza: false, casas: 0 }
-  const escondida = salaEscondida(map.regions, sala) && !opcoes.conhece
+  const naZona = salaNaZonaOculta(map, sala, opcoes.zonaRevelada)
+  if (!naZona && pointInPolygonInclusive(ouvido, sala.points)) return { volume: som.volume, filtroHz: aberto, portas: 0, abafado: false, lado: null, dentro: true, vaza: false, casas: 0 }
+  const escondida = naZona || (salaEscondida(map.regions, sala) && !opcoes.conhece)
   if (escondida && som.vaza === undefined) return null
   const abafa = som.abafa ?? SOM_PELA_PORTA.abafaPadrao
   const { onda, saida } = ondaDaSala(map, sala, som.alcance, escondida)
@@ -300,12 +305,13 @@ export function chegadaDoSom(map: MapData, sala: Region, ouvido: Ponto, opcoes: 
   return { volume, filtroHz, portas, abafado: filtroHz < SOM_PELA_PORTA.abafado, lado: entrada === null ? null : ladoDe(ouvido, entrada.meio, map.grid), dentro: false, vaza: false, casas }
 }
 
-/** Quando `chegadaDoSom` dá `null`, o porquê: sala secreta calada, portas demais, ou longe (ou atrás de parede). */
+/** Quando `chegadaDoSom` dá `null`, o porquê: sala calada (secreta ou na zona oculta), portas demais, ou longe (ou atrás de parede). */
 export function porQueNaoOuve(map: MapData, sala: Region, ouvido: Ponto, opcoes: OpcoesDoOuvido): PorQueNaoOuve {
   const som = somDaSalaLigado(sala)
   if (som === undefined || !(map.grid > 0)) return 'longe'
-  const escondida = salaEscondida(map.regions, sala) && !opcoes.conhece
-  if (escondida && som.vaza === undefined) return 'segredo'
+  const naZona = salaNaZonaOculta(map, sala, opcoes.zonaRevelada)
+  const escondida = naZona || (salaEscondida(map.regions, sala) && !opcoes.conhece)
+  if (escondida && som.vaza === undefined) return naZona ? 'zona' : 'segredo'
   const { onda } = ondaDaSala(map, sala, som.alcance, escondida)
   if (!Number.isFinite(custoAte(onda, ouvido, map.grid))) return 'longe'
   const casa = { c: Math.floor(ouvido.x / map.grid) - onda.coluna, l: Math.floor(ouvido.y / map.grid) - onda.linha }
