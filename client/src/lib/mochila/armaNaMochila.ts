@@ -99,7 +99,7 @@ export function equiparNaMochila(mochila: readonly CarriedItem[], vagaId: string
 }
 
 /** A vaga sem o `equipado` (ausente = guardada, como no disco). */
-function guardada(vaga: CarriedItem): CarriedItem {
+export function guardada(vaga: CarriedItem): CarriedItem {
   // Rodada 3: guardar tira a marca "Arma padrão" junto (ela só vale na equipada).
   const { equipado: _equipado, armaPadrao: _padrao, ...resto } = vaga
   return resto

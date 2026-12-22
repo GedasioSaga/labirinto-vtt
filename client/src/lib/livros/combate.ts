@@ -1,7 +1,9 @@
 import type { Token } from '../../types/map'
 import { maximoComposto } from '../ajusteDaFicha'
+import { ACERVO_DA_BATALHA } from '../batalha/municoesDoAcervo'
 import { CONTADOR_CHOQUE_USADO, CONTADOR_USOS_TRANSF_MAXIMA } from '../dbt/batalha/leitura'
 import { ATRIBUTO_DO_TIPO, fichaDBTVazia, LIMITES_DBT, novoIdDBT, type ContadorDBT, type FichaDBT, type TecnicaDBT } from '../dbt/modelo'
+import { ehArmaEquipada, guardada } from '../mochila/armaNaMochila'
 import { MOTOR_DRAGON_BALL, motorDoSistema } from '../motores'
 import {
   FORCA_PADRAO,
@@ -583,14 +585,19 @@ export function novaVariacao(modelo: Personagem, nome: string): Personagem {
 /**
  * "Dar ficha" ao NPC de cenário: a ficha `nova` traz os números e as técnicas,
  * e o que é da PESSOA continua o de `antes`: o id (os tokens do mapa seguem
- * ligados), o retrato, a descrição, a nota, os documentos, as condições, as
- * características, as moedas e de quem ela é. A mochila soma, a dela primeiro:
+ * ligados), o retrato, a nota, os documentos, as condições, as
+ * características, as moedas e de quem ela é. A descrição fica só na ficha
+ * mínima e na em branco: a da variação é sempre a do modelo
+ * (`sincronizarVariacoes`), e a janela avisa. A mochila soma, a dela primeiro:
  * as armas da ficha de um modelo moram na mochila dele.
  */
 export function comOQueEraDele(nova: Personagem, antes: Personagem): Personagem {
   const { notaDoMestre, documentos, condicoes, caracteristicas, moedas, dono, nomeDoJogador } = antes
   const dela = antes.mochila ?? []
-  const mochila = [...dela, ...(nova.mochila ?? []).filter((vaga) => !dela.some((sua) => sua.id === vaga.id))]
+  const daFicha = (nova.mochila ?? []).filter((vaga) => !dela.some((sua) => sua.id === vaga.id))
+  // A ficha que já vem armada luta com a arma dela: a da pessoa, ainda na mão, passaria do "Armas por batalha" e, por vir primeiro, virava a padrão.
+  const vemArmada = daFicha.some((vaga) => ehArmaEquipada(vaga, ACERVO_DA_BATALHA))
+  const mochila = [...dela.map((vaga) => (vemArmada && ehArmaEquipada(vaga, ACERVO_DA_BATALHA) ? guardada(vaga) : vaga)), ...daFicha]
   return {
     ...nova,
     id: antes.id,

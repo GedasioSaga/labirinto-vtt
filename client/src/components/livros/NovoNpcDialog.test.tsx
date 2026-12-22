@@ -1,6 +1,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { armasDe, limiteDeArmas } from '../../lib/batalha/leituraDaFicha'
 import { novoPersonagem, type Personagem } from '../../lib/personagem'
 import { SISTEMA_ONE_PIECE } from '../../lib/sistemaOnePiece'
 
@@ -55,9 +56,9 @@ afterEach(() => {
   host.remove()
 })
 
-/** Abre "Dar ficha" para o taverneiro, escolhe o começo e confirma; devolve a ficha gravada. */
+/** Abre "Dar ficha" para o primeiro da lista, escolhe o começo e confirma; devolve a ficha gravada. */
 async function darFicha(comeco: string): Promise<Personagem> {
-  act(() => root.render(<NovoNpcDialog modo={{ tipo: 'darFicha', personagem: TAVERNEIRO }} sistema={SISTEMA_ONE_PIECE} personagens={disco} onClose={() => undefined} onFeito={() => undefined} />))
+  act(() => root.render(<NovoNpcDialog modo={{ tipo: 'darFicha', personagem: disco[0] }} sistema={SISTEMA_ONE_PIECE} personagens={disco} onClose={() => undefined} onFeito={() => undefined} />))
   const seletor = document.querySelector('select')
   if (seletor === null) throw new Error('sem o seletor do começo')
   await act(async () => {
@@ -80,6 +81,22 @@ describe('Dar ficha ao NPC de cenário', () => {
   it('com a ficha de um modelo, a chave dele fica e as armas do modelo entram junto', async () => {
     const ficha = await darFicha('modelo:guarda')
     expect(ficha.combate?.modeloId).toBe('guarda')
+    expect(document.body.textContent, 'a descrição é a única coisa dele que sai, e a janela diz').toContain('A descrição que Taverneiro tem hoje dá lugar à do modelo.')
     expect([ficha.moedas, ficha.mochila?.map((vaga) => vaga.nome)]).toEqual([300, ['Chave do porão', 'Lança']])
+  })
+
+  it('com a ficha de um modelo já armado, a arma dele entra guardada: a luta é com a do modelo, dentro do "Armas por batalha"', async () => {
+    const naMao = (id: string, nome: string, dano: string) => ({ id, nome, tipo: 'corpo' as const, equipado: true as const, armaPadrao: true as const, regra: { ataque: { dano, soma: [], acao: 'Ação Simples' as const, alvos: 1 } } })
+    disco = [
+      { ...TAVERNEIRO, mochila: [CHAVE, naMao('v3', 'Faca de cozinha', '10')] },
+      { ...GUARDA, escolhas: { armasPorBatalha: '1 arma' }, mochila: [naMao('v2', 'Lança', '120')] },
+    ]
+    const ficha = await darFicha('modelo:guarda')
+    expect([armasDe(ficha).map((arma) => arma.nome), limiteDeArmas(ficha)]).toEqual([['Lança'], 1])
+    expect(ficha.mochila?.map((vaga) => [vaga.nome, vaga.equipado, vaga.armaPadrao])).toEqual([
+      ['Chave do porão', undefined, undefined],
+      ['Faca de cozinha', undefined, undefined],
+      ['Lança', true, true],
+    ])
   })
 })

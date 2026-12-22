@@ -208,6 +208,7 @@ export function NovoNpcDialog({ modo, sistema, personagens, onClose, onFeito }: 
             </select>
             <span className="mu-campo__dica" id={dicaId}>
               {dicaDoComeco(comeco, modeloEscolhido)}
+              {darFicha && modeloEscolhido !== undefined && modo.personagem.descricao !== '' && ` A descrição que ${modo.personagem.nome} tem hoje dá lugar à do modelo.`}
             </span>
           </div>
           <div className="mu-campo">
