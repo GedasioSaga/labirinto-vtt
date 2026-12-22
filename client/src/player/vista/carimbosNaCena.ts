@@ -30,6 +30,10 @@ export function criarCarimbosNaCena(palco: PalcoDosCarimbos): {
   const carimbosContainer = new Container()
   carimbosContainer.eventMode = 'none'
   carimbosContainer.visible = false
+  // As copas moram noutra faixa, por cima das paredes, e levam a mesma máscara: a copa só cobre o chão que ela conhece.
+  const copasDoMapa = new Container()
+  copasDoMapa.eventMode = 'none'
+  copasDoMapa.visible = false
   const telaDeToque = window.matchMedia?.('(pointer: coarse)').matches ?? false
   const carimbos = createCarimbosComCopas({
     ladoDaArte: modoLeve ? LADO_DA_ARTE / 2 : LADO_DA_ARTE,
@@ -37,11 +41,17 @@ export function criarCarimbosNaCena(palco: PalcoDosCarimbos): {
     // A brasa da rocha vulcânica pulsa no relógio das chamas, dentro da máscara do conhecido como os corpos.
     movimento: palco.movimento,
     ondeEstaAFicha: palco.ondeEstaAFicha,
+    aoMudarAsCopas: (visivel) => {
+      if (!copasDoMapa.destroyed) copasDoMapa.visible = visivel
+    },
     aoMudarVisibilidade: (visivel) => {
       if (!carimbosContainer.destroyed) carimbosContainer.visible = visivel
     },
   })
   carimbosContainer.addChild(carimbos.camada)
   carimbosContainer.mask = carimbosMask
-  return { carimbosMask, carimbosContainer, carimbos, copasDoMapa: carimbos.copas }
+  const copasMask = new Graphics(knownMask.context)
+  copasDoMapa.addChild(copasMask, carimbos.copas)
+  copasDoMapa.mask = copasMask
+  return { carimbosMask, carimbosContainer, carimbos, copasDoMapa }
 }
