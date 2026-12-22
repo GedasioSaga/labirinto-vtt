@@ -23,20 +23,31 @@ export interface ContextoDaCutsceneEmVideo {
   lugarDaCutscene: LugarDaCutscene
 }
 
+/** Uma exibição, com as telas que a recebem. */
+interface Exibicao {
+  numero: number
+  cutscene: CutsceneParaTocar
+  combinado: CombinadoSemPrazo
+  largou: boolean
+  /** Alguma tela chegou ao fim: a exibição conta como feita (e a Galeria pode receber o vídeo). */
+  alguemTerminou: boolean
+  /** O mestre já ouviu, nesta exibição, que o vídeo não tocou numa tela (um aviso por exibição). */
+  avisouFalha: boolean
+  /** Quem já viu até o fim (`quemVe`): caiu e voltou, não assiste tudo outra vez (o vídeo não tem botão de pular). */
+  jaViram: Set<string>
+  telas: Map<string, TelaDaExibicao>
+}
+
 export function criarCutsceneEmVideoNaPonte(ctx: ContextoDaCutsceneEmVideo) {
   const { lerSessao, world, telasDaMesa, dispatch, toastSink, lugarDaCutscene } = ctx
-  /** CUTSCENE EM VÍDEO: a exibição aberta (uma por vez), com as telas que a recebem. */
-  let exibicaoDeVideo: {
-    numero: number
-    cutscene: CutsceneParaTocar
-    combinado: CombinadoSemPrazo
-    largou: boolean
-    /** Alguma tela chegou ao fim: a exibição conta como feita (e a Galeria pode receber o vídeo). */
-    alguemTerminou: boolean
-    /** O mestre já ouviu, nesta exibição, que o vídeo não tocou numa tela (um aviso por exibição). */
-    avisouFalha: boolean
-    telas: Map<string, TelaDaExibicao>
-  } | null = null
+  /** CUTSCENE EM VÍDEO: a exibição aberta (uma por vez). */
+  let exibicaoDeVideo: Exibicao | null = null
+  /**
+   * A última que fechou sem o mestre parar: ninguém mais na sala a via, mas quem caiu no meio segue com o vídeo na tela.
+   * A volta dela reabre a exibição. Sem isto, a queda da única que assistia (ou o túnel que pisca para todos) cortaria o
+   * filme, e o "Parar" não teria a quem alcançar.
+   */
+  let fechadaSemParar: Exibicao | null = null
   let proximaExibicao = 1
 
   // ─── CUTSCENE EM VÍDEO (14/11/2026; `net/redeDaCutscene.ts`, `transicoes/largada.ts`) ───
@@ -51,6 +62,9 @@ export function criarCutsceneEmVideoNaPonte(ctx: ContextoDaCutsceneEmVideo) {
     if (room.isTable(clientId)) return 'Tela da mesa'
     return room.listPlayers(world()).find((p) => p.clientId === clientId)?.name ?? 'Jogador'
   }
+
+  /** A mesma pessoa em qualquer conexão (o jogador); a TV só tem a conexão. */
+  const quemVe = (clientId: string): string => lerSessao()?.listPlayers(world()).find((p) => p.clientId === clientId)?.playerId ?? clientId
 
   /** Quem está na sala agora para ver o vídeo: todo jogador conectado e as telas da mesa. */
   const publicoDoVideo = (): string[] => {
@@ -108,6 +122,7 @@ export function criarCutsceneEmVideoNaPonte(ctx: ContextoDaCutsceneEmVideo) {
     const vivas = [...atual.telas.values()].filter((tela) => !tela.terminou && !tela.falhou)
     if (vivas.length > 0) return
     encerrarExibicaoDeVideo()
+    fechadaSemParar = atual
   }
 
   /**
@@ -115,6 +130,7 @@ export function criarCutsceneEmVideoNaPonte(ctx: ContextoDaCutsceneEmVideo) {
    * exibida; a do teste (Visão de jogador) nunca: testar não marca "já tocou" nem manda à Galeria.
    */
   const encerrarExibicaoDeVideo = () => {
+    fechadaSemParar = null
     const atual = exibicaoDeVideo
     if (atual === null) return
     exibicaoDeVideo = null
@@ -145,13 +161,15 @@ export function criarCutsceneEmVideoNaPonte(ctx: ContextoDaCutsceneEmVideo) {
         publicarExibicaoDeVideo()
       },
     })
-    exibicaoDeVideo = { numero, cutscene, combinado, largou: false, alguemTerminou: false, avisouFalha: false, telas: new Map() }
+    fechadaSemParar = null
+    exibicaoDeVideo = { numero, cutscene, combinado, largou: false, alguemTerminou: false, avisouFalha: false, jaViram: new Set(), telas: new Map() }
     prepararNoVideo(publico)
     publicarExibicaoDeVideo()
     return 'ok'
   }
 
   const pararExibicaoDeVideo = () => {
+    fechadaSemParar = null
     const atual = exibicaoDeVideo
     if (atual === null) return
     const ordem: CutsceneVideoPararMessage = { type: 'cutscene.video.parar', exibicao: atual.numero }
@@ -161,11 +179,23 @@ export function criarCutsceneEmVideoNaPonte(ctx: ContextoDaCutsceneEmVideo) {
     encerrarExibicaoDeVideo()
   }
 
+  /** Voltou de uma queda com o vídeo na tela, e a exibição tinha fechado por falta de quem a visse: ela reabre, com esta tela. */
+  const reabrirPara = (clientId: string, msg: CutsceneVideoDoJogador): boolean => {
+    if (exibicaoDeVideo !== null || fechadaSemParar?.numero !== msg.exibicao) return false
+    if (msg.type !== 'cutscene.video.progresso' || msg.falhou === true) return false
+    exibicaoDeVideo = fechadaSemParar
+    fechadaSemParar = null
+    prepararNoVideo([clientId])
+    publicarExibicaoDeVideo()
+    return true
+  }
+
   /** O que a tela conta do vídeo: andamento, pronta, fim. Só da exibição em curso e de quem está nela. */
   const receberDoVideo = (clientId: string, msg: CutsceneVideoDoJogador) => {
+    if (reabrirPara(clientId, msg)) return
     const atual = exibicaoDeVideo
     if (atual === null || msg.exibicao !== atual.numero) {
-      // Quem caiu e voltou conta o andamento da exibição que ainda tem na tela. Ela acabou com a tela fora, e o
+      // Quem caiu e voltou conta o andamento da exibição que ainda tem na tela. O mestre a parou com a tela fora, e o
       // "parar" não a alcançou: sem esta resposta, o vídeo cobriria o mapa até o fim, sem botão de sair.
       if (msg.type === 'cutscene.video.progresso') {
         const ordem: CutsceneVideoPararMessage = { type: 'cutscene.video.parar', exibicao: msg.exibicao }
@@ -200,6 +230,7 @@ export function criarCutsceneEmVideoNaPonte(ctx: ContextoDaCutsceneEmVideo) {
     } else {
       tela.terminou = true
       atual.alguemTerminou = true
+      atual.jaViram.add(quemVe(clientId))
     }
     publicarExibicaoDeVideo()
     fecharExibicaoSeAcabou()
@@ -218,7 +249,7 @@ export function criarCutsceneEmVideoNaPonte(ctx: ContextoDaCutsceneEmVideo) {
   const reconciliarCutsceneDeVideo = () => {
     const atual = exibicaoDeVideo
     if (atual === null) return
-    prepararNoVideo(publicoDoVideo().filter((clientId) => !atual.telas.has(clientId)))
+    prepararNoVideo(publicoDoVideo().filter((clientId) => !atual.telas.has(clientId) && !atual.jaViram.has(quemVe(clientId))))
   }
 
   const redeDaCutsceneDestaPonte: RedeDaCutscene = {

@@ -86,4 +86,30 @@ describe('a volta da queda no meio da cutscene', () => {
     expect(baixas).toHaveLength(2)
     expect(useCutscenesStore.getState().exibicao?.telas.find((tela) => tela.nome === 'Ana')).toMatchObject({ pronta: true, pct: 100 })
   })
+
+  it('não sobrou ninguém assistindo na sala: quem volta segue no filme, o mestre o vê no painel e o para', async () => {
+    const m = await mesaComFilme()
+    baixas[0]?.aoTerminar('blob:ana')
+    baixas[1]?.aoTerminar('blob:bruno')
+    // O túnel pisca e as duas caem juntas.
+    m.ana.cai()
+    m.bruno.cai()
+    m.ana.volta()
+    m.bruno.volta()
+    expect([m.ana.estado().cutsceneVideo?.url, m.bruno.estado().cutsceneVideo?.url]).toEqual(['blob:ana', 'blob:bruno'])
+    expect(useCutscenesStore.getState().exibicao).toMatchObject({ fase: 'tocando' })
+
+    // O Bruno viu até o fim, e o túnel pisca de novo: ela segue, e ele não assiste tudo outra vez.
+    m.bruno.conexao.terminarCutsceneVideo(m.bruno.estado().cutsceneVideo?.exibicao ?? 0)
+    m.bruno.cai()
+    m.ana.cai()
+    m.bruno.volta()
+    m.ana.volta()
+    expect([m.ana.estado().cutsceneVideo?.url, m.bruno.estado().cutsceneVideo]).toEqual(['blob:ana', undefined])
+    expect(baixas).toHaveLength(2)
+
+    redeDaCutscene()?.parar()
+    expect(m.ana.estado().cutsceneVideo).toBeUndefined()
+    expect(useCutscenesStore.getState().exibicao).toBeNull()
+  })
 })
