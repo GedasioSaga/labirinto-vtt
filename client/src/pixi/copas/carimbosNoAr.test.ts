@@ -26,15 +26,15 @@ it('a sombra da nuvem sai na faixa das copas, por cima dos móveis; o pinheiro e
   const entrada = { cena: 'c', mapa: { width: 20, height: 20, grid: 60 }, importados: undefined, carimbos: [nuvem, pedra, copa] }
 
   r.atualizar(entrada)
-  expect(alturasDosSprites(r.copas), 'copa desligada: só a nuvem sobe').toEqual([70])
-  expect(alturasDosSprites(r.camada)).toEqual([170, 270])
+  expect(alturasDosSprites(r.copas), 'copa desligada: só a nuvem sobe').toEqual([100])
+  expect(alturasDosSprites(r.camada)).toEqual([200, 300])
   expect(faixaVisivel).toBe(true)
 
   r.atualizar({ ...entrada, copa: { ligada: true, forca: 100, clareira: 2 } })
-  expect(alturasDosSprites(r.copas), 'ligada: a árvore sobe também').toEqual([70, 270])
+  expect(alturasDosSprites(r.copas), 'ligada: a árvore sobe também').toEqual([100, 300])
 
   r.mostrarPrevia([carimbo('facho', 'facho-de-luz', 400)], new Set(), undefined)
-  expect(alturasDosSprites(r.copas), 'a prévia já nasce por cima').toEqual([70, 270, 370])
+  expect(alturasDosSprites(r.copas), 'a prévia já nasce por cima').toEqual([100, 300, 400])
   r.limparPrevia()
 
   r.atualizar({ ...entrada, carimbos: [pedra] })
