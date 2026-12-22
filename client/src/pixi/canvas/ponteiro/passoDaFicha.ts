@@ -3,8 +3,10 @@ import { isFreeMoveModifier } from '../../../lib/alignmentGuides'
 import { casasDaMuralha } from '../../../lib/batalha/zona'
 import { tokenRadiusOf } from '../../../lib/doorReach'
 import { selectionOfItem } from '../../../lib/selectionModel'
-import { rotuloDeQuadradosAndados, rotuloDoArrastoDaFicha } from '../../../lib/tokenDragDistance'
+import { rotuloDoArrastoDaFicha } from '../../../lib/tokenDragDistance'
 import { tokenSizeInSquares } from '../../../lib/tokenSize'
+import { medirRota, rotuloDaRota } from '../../../regras/movimento/rota'
+import { TERRENO_NEUTRO, terrenoDaCena } from '../../../regras/movimento/terreno'
 import { useAdventureStore } from '../../../stores/adventureStore'
 import { useBatalhaStore } from '../../../stores/batalhaStore'
 import { useMapStore } from '../../../stores/mapStore'
@@ -75,7 +77,8 @@ export function criarPassoDaFicha(ctx: ContextoDoPassoDaFicha) {
     const { map } = useMapStore.getState()
     // O tamanho da ficha arrastada decide ONDE ela assenta: a de lado
     // par gruda na linha da grade, a de lado ímpar no centro da célula.
-    const cells = tokenSizeInSquares(map.tokens.find((token) => token.id === tokenId))
+    const arrastada = map.tokens.find((token) => token.id === tokenId)
+    const cells = tokenSizeInSquares(arrastada)
     // Ficha alinha pelo CENTRO com o centro das outras fichas (pedido 3, fatia 2).
     const pegado = { x: worldPoint.x + ctx.gesto.tokenDragPegada.x, y: worldPoint.y + ctx.gesto.tokenDragPegada.y }
     const destino = ctx.pointWithGuides(ctx.applySnap(pegado, map.grid, 'token', teclas.altKey, cells), 'token', teclas)
@@ -93,13 +96,14 @@ export function criarPassoDaFicha(ctx: ContextoDoPassoDaFicha) {
     }
     // Quantos quadrados a ficha já andou, enquanto o botão está apertado.
     // A conta é a da ferramenta Medir (`measureCells`, via
-    // `rotuloDeQuadradosAndados`) e o desenho é o desenhista dela, com o
-    // modo de medição da própria mesa — duas réguas divergentes seriam
-    // pior que nenhuma. `tokenDragOrigin` é a posição de ANTES do gesto.
+    // `medirRota`) e o desenho é o desenhista dela, com o modo de medição
+    // da própria mesa — duas réguas divergentes seriam pior que nenhuma.
+    // Com "Terreno custa mais" (22/12/2026, item 22), "6 casas · custo 9".
+    // `tokenDragOrigin` é a posição de ANTES do gesto.
     // Com o Ctrl, o mesmo rótulo diz "atravessando" (`rotuloDoArrastoDaFicha`).
     if (ctx.gesto.tokenDragOrigin) {
       const rotulo = rotuloDoArrastoDaFicha(
-        rotuloDeQuadradosAndados(ctx.gesto.tokenDragOrigin, destino, map.grid, map.gridShape, map.measurementMode),
+        rotuloDaRota(medirRota(map, arrastada === undefined ? TERRENO_NEUTRO : terrenoDaCena(map, arrastada), [ctx.gesto.tokenDragOrigin, destino])),
         atravessando,
       )
       // Sem mexer em Graphics/Text quando nada mudou: entre dois centros
@@ -115,7 +119,6 @@ export function criarPassoDaFicha(ctx: ContextoDoPassoDaFicha) {
           // desenho e o hit-test usam, então ficha grande não engole o
           // número. O nome da peça é desenhado ABAIXO do disco, então
           // acima está livre.
-          const arrastada = map.tokens.find((t) => t.id === tokenId)
           const raio = arrastada ? tokenRadiusOf(arrastada, map.grid) : map.grid / 2
           const nasceu = ctx.tokenDragDistanceRenderer.show(ctx.angleIndicatorContainer, ctx.gesto.tokenDragOrigin, destino, rotulo, {
             x: destino.x,

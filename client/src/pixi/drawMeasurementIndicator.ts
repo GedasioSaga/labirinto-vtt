@@ -32,6 +32,8 @@ export interface MeasurementIndicatorRenderer {
 
 const LINE_WIDTH = 2
 const FONT_SIZE = 13
+// O amarelo sozinho sumia na grama e na areia (22/12/2026, item 22): o mesmo contorno escuro dos selos da ficha.
+const LABEL_OUTLINE = { color: 0x1a1208, width: 3, join: 'round' } as const
 // Mesmo offset de drawAngleIndicator.ts — desloca o rótulo pra cima e pra
 // direita do ponto final do arrasto, pra não cobrir o próprio cursor.
 const LABEL_OFFSET_X = 12
@@ -58,6 +60,7 @@ export function createMeasurementIndicatorRenderer(): MeasurementIndicatorRender
         style: {
           fontSize: FONT_SIZE,
           fill: SELECTION_COLOR,
+          stroke: LABEL_OUTLINE,
           fontFamily: DEFAULT_TEXT_FONT_FAMILY,
         },
       })

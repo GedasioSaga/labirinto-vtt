@@ -7,6 +7,7 @@
  */
 import { useEffect } from 'react'
 import type { MapData, Token } from '../types/map'
+import { naoPisaNoChao } from '../regras/movimento/jeito'
 import { rastrosDe, type FichaQueAnda, type Passo } from '../regras/rastros'
 import { ehFichaDeJogador } from '../components/vida/soltarJeito'
 import { tokenConditionsOf } from '../lib/tokenConditions'
@@ -31,7 +32,8 @@ function fichaQueAnda(ficha: Token, vidas: VidasDaCena | null): FichaQueAnda {
   const vida = vidas?.get(ficha.id)
   return {
     id: ficha.id,
-    semRastro: ficha.semRastro === true,
+    // Quem voa não pisa no chão (22/12/2026, item 22).
+    semRastro: ficha.semRastro === true || naoPisaNoChao(ficha),
     deJogador: ehFichaDeJogador(ficha),
     caida: tokenConditionsOf(ficha).includes('caido'),
     vida: vida === undefined || vida.maximo <= 0 ? null : (vida.atual / vida.maximo) * CEM,
