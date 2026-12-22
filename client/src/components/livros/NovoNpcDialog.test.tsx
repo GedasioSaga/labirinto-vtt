@@ -86,10 +86,10 @@ describe('Dar ficha ao NPC de cenário', () => {
   })
 
   it('com a ficha de um modelo já armado, a arma dele entra guardada: a luta é com a do modelo, dentro do "Armas por batalha"', async () => {
-    const naMao = (id: string, nome: string, dano: string) => ({ id, nome, tipo: 'corpo' as const, equipado: true as const, armaPadrao: true as const, regra: { ataque: { dano, soma: [], acao: 'Ação Simples' as const, alvos: 1 } } })
+    const naMao = (id: string, nome: string, dano: number) => ({ id, nome, tipo: 'corpo' as const, equipado: true as const, armaPadrao: true as const, regra: { ataque: { dano, soma: '', acao: 'Ação Simples', alvos: 1 } } })
     disco = [
-      { ...TAVERNEIRO, mochila: [CHAVE, naMao('v3', 'Faca de cozinha', '10')] },
-      { ...GUARDA, escolhas: { armasPorBatalha: '1 arma' }, mochila: [naMao('v2', 'Lança', '120')] },
+      { ...TAVERNEIRO, mochila: [CHAVE, naMao('v3', 'Faca de cozinha', 10)] },
+      { ...GUARDA, escolhas: { armasPorBatalha: '1 arma' }, mochila: [naMao('v2', 'Lança', 120)] },
     ]
     const ficha = await darFicha('modelo:guarda')
     expect([armasDe(ficha).map((arma) => arma.nome), limiteDeArmas(ficha)]).toEqual([['Lança'], 1])
