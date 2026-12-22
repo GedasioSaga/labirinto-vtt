@@ -5,6 +5,8 @@ import type { DrawingTool } from '../types/tools'
 import { Toolbar } from './Toolbar'
 import type { ToolVariantBindings } from './ToolVariantMenu'
 import { TOOL_CLUSTERS, TOOL_LABELS } from './labels'
+import { IDS_DA_ARTE_NOVA } from '../lib/mobilia/doMovelDaArteNova/ids'
+import { MOVEIS_DA_ARTE_NOVA } from '../lib/mobilia/doMovelDaArteNova/moveis'
 import { IDS_DOS_MOVEIS_DAS_SALAS } from '../lib/mobilia/doMovelDeImagem/ids'
 import { MOVEIS_DAS_SALAS } from '../lib/mobilia/doMovelDeImagem/todos'
 
@@ -333,10 +335,11 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
     expect(radiosDe('Objeto', 'Colocar').map((r) => r.getAttribute('aria-label'))).toEqual(['Móvel', 'Imagem'])
     const radios = radiosDoObjeto()
     // Os 133 móveis de imagem das 8 salas (20/12/2026) têm a lista à parte (`moveisDeImagem.test.ts`): aqui, a conta e
-    // o ícone emprestado de um parente.
-    const dasSalas = new Set(IDS_DOS_MOVEIS_DAS_SALAS.map((id) => MOVEIS_DAS_SALAS[id].rotulo))
+    // o ícone emprestado de um parente. Os da arte nova (22/12/2026), a conta e o ícone próprio.
+    const daArteNova = IDS_DA_ARTE_NOVA.map((id) => MOVEIS_DA_ARTE_NOVA[id].rotulo)
+    const dasSalas = new Set([...IDS_DOS_MOVEIS_DAS_SALAS.map((id) => MOVEIS_DAS_SALAS[id].rotulo), ...daArteNova])
     const deAntes = radios.filter((r) => !dasSalas.has(r.getAttribute('aria-label') ?? ''))
-    expect(radios).toHaveLength(deAntes.length + IDS_DOS_MOVEIS_DAS_SALAS.length)
+    expect(radios).toHaveLength(deAntes.length + IDS_DOS_MOVEIS_DAS_SALAS.length + IDS_DA_ARTE_NOVA.length)
     // As mesmas partes da ficha da ferramenta (10/11/2026), com as categorias de 18/12/2026 (Casa, Cidade, Trabalho, Aventura, Mistério).
     // CONSTRUÇÕES (12/11/2026, decisão do mestre): as 19 construções (torres, moinho, mausoléu, poço, chafariz,
     // estátua, tendas...) saíram do Objeto para a ferramenta Construção (`lib/mobilia/construcoes.ts`): 176 - 19 = 157.
@@ -454,8 +457,9 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
     // mais a caixa quebrada (16/11/2026) e as duas estátuas de cavalo (21/11/2026): cada um com um desenho diferente.
     // E a pintura de parede (28/11/2026): 390. E as quatro alavancas (07/12/2026): 394. E os cinco do esgoto (08/12/2026): 399.
     // E os 20 da leva de 14/12/2026: 419. E os 26 da de 15/12/2026: 445. E os 6 móveis de imagem da taverna (20/12/2026): 451.
-    // Os 133 das 8 salas (20/12/2026) emprestam o ícone de um parente: o número de desenhos diferentes não muda.
-    expect(new Set(desenhos).size).toBe(451)
+    // Os 133 das 8 salas (20/12/2026) emprestam o ícone de um parente: o número de desenhos diferentes não muda. Os 26 da
+    // arte nova (22/12/2026) têm cada um o seu: 477.
+    expect(new Set(desenhos).size).toBe(477)
     expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual(radios.map((_, i) => (i === 0 ? 'true' : 'false')))
   })
 

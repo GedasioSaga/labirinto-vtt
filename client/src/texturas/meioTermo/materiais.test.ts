@@ -735,6 +735,33 @@ describe('tabela de materiais (objetos/README.md:44-58)', () => {
       mesaRedondaDeSeis: [],
       // E os das 8 salas (20/12/2026), pelo mesmo motivo.
       ...porMovelDasSalas(() => []),
+      // A arte nova (22/12/2026, item 16).
+      caixaReforcada: ['madeira:carvalho', 'ferragens:ferro'],
+      pilhaTortaDeCaixotes: ['madeira:carvalho', 'madeiraEscura:nogueira'],
+      caixoteNevado: ['madeira:velha'],
+      sacosEmPilha: ['pano:linho'],
+      vasosDeBarro: ['vaso:barro'],
+      caixoteAberto: ['madeira:carvalho'],
+      fardoAmarrado: ['pano:linho'],
+      tapeteRedondo: ['tecido:vinho'],
+      tapeteLiso: ['tecido:musgo'],
+      tapeteRasgado: ['tecido:vinho'],
+      peleDeAnimal: [],
+      lampiaoDeMesa: ['metal:latao'],
+      garrafas: [],
+      cestaDePao: ['pano:linho'],
+      papeisETinteiro: [],
+      pilhaDeLivros: ['capa:azul'],
+      livroAberto: ['capa:vinho'],
+      mapaAberto: [],
+      ferramentasSoltas: ['cabo:carvalho'],
+      moedasEmPilha: [],
+      pedraDesabada: ['pedra:granito', 'madeira:carvalho'],
+      teiaEsticada: [],
+      casuloDeTeia: [],
+      frascosDeRemedio: [],
+      bocaDeCaverna: ['pedra:granito', 'madeira:carvalho'],
+      troncoComprido: ['lenha:lenhaCarvalho'],
     })
   })
 

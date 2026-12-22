@@ -5,6 +5,7 @@
  * (tipo, Frente/Lado, materiais, pegada em casas, forma do tapete, volta da
  * cerca, semente).
  */
+import { IDS_DA_ARTE_NOVA } from '../../../lib/mobilia/doMovelDaArteNova/ids'
 import type { TipoMobilia } from '../../../lib/mobilia/tipos'
 import type { PontoDoMuro } from '../../../lib/mobilia/muroDeFogo'
 import type { FormaDoTapete } from '../../../types/map'
@@ -146,6 +147,8 @@ export const TIPOS_COM_TEXTURA: readonly TipoComTextura[] = [
   'canhaoLongo', 'canhaoOrgao', 'cupulaBlindada', 'morteiroDeCerco', 'prateleiraDeCanos', 'bussolaDeAmpulheta',
   'bussolaDeEsfera', 'bussolaDePedestal', 'estanteDeBussolas', 'mesaDeCalibragem', 'mastroDeSinais', 'relogioEmblema',
   'sobradoDeArdosia', 'tanqueDeVidro',
+  // A arte nova (22/12/2026, item 16).
+  ...IDS_DA_ARTE_NOVA,
 ]
 
 export function temTextura(tipo: TipoMobilia | undefined): tipo is TipoComTextura {

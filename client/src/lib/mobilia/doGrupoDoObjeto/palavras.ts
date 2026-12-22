@@ -2,6 +2,7 @@
  * AS PALAVRAS DA BUSCA de cada tipo (`PALAVRAS_DO_OBJETO`).
  * Saiu de `lib/mobilia/gruposDoObjeto.ts` sem mudar comportamento (etapa 1 da parte 3 da Cidade viva, 17/12/2026).
  */
+import { porMovelDaArteNova } from '../doMovelDaArteNova/moveis'
 import { porMovelDasSalas } from '../doMovelDeImagem/todos'
 import type { TipoMobilia } from '../tipos'
 
@@ -463,4 +464,6 @@ export const PALAVRAS_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, readonly s
   mesaRedondaDeSeis: ['mesa', 'mesa de taverna', 'cadeiras', 'seis lugares'],
   // Os móveis de imagem das 8 salas, lotes 1 e 2 (20/12/2026): as palavras vêm da curadoria (`../doMovelDeImagem/`).
   ...porMovelDasSalas((m) => m.palavras),
+  // A arte nova (22/12/2026, item 16): as palavras vêm da ficha dela (`../doMovelDaArteNova/moveis.ts`).
+  ...porMovelDaArteNova((m) => m.palavras),
 }

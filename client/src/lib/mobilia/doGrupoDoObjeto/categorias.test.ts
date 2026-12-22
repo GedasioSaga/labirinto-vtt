@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ROTULO_MOBILIA } from '../../mobilia'
+import { ehMovelDaArteNova } from '../doMovelDaArteNova/moveis'
 import { GRUPOS_DE_OBJETO, acharObjetos, grupoDoObjeto, partesDoObjeto, type IdDoGrupoDeObjeto } from '../gruposDoObjeto'
 import { ehMovelDeImagem } from '../moveisDeImagem'
 import { TIPOS_DO_OBJETO } from '../pecasNovas'
@@ -48,8 +49,9 @@ function antes(): Map<TipoMobilia, string> {
 describe('categorias novas do painel Objeto (18/12/2026)', () => {
   it('os 445 tipos são os mesmos de antes (mesmo SHA dos ids), cada um num grupo só, nenhum em "Outros", e só o grupo mudou', async () => {
     const partes = partesDoObjeto(TIPOS_DO_OBJETO)
-    // Os móveis de imagem da taverna (20/12/2026) nasceram depois das categorias: o SHA é dos 445 de antes.
-    const depois = partes.flatMap((parte) => parte.tipos).filter((tipo) => !ehMovelDeImagem(tipo))
+    // Os móveis de imagem da taverna (20/12/2026) e os da arte nova (22/12/2026) nasceram depois das categorias: o SHA é
+    // dos 445 de antes.
+    const depois = partes.flatMap((parte) => parte.tipos).filter((tipo) => !ehMovelDeImagem(tipo) && !ehMovelDaArteNova(tipo))
     expect(depois).toHaveLength(445)
     expect(new Set(depois).size).toBe(445)
     expect(await sha256([...depois].sort().join('\n'))).toBe(SHA_DOS_IDS)
@@ -69,14 +71,15 @@ describe('categorias novas do painel Objeto (18/12/2026)', () => {
     expect(partesDoObjeto(TIPOS_DO_OBJETO).map((parte) => [parte.titulo, parte.tipos.length])).toEqual([
       // Os 133 móveis de imagem das 8 salas (20/12/2026) somam nas contas (a Loja e mercado nasce com os 26 da loja). O
       // Banheiro passa de 30 (36) e falta partir por lugar, como pede a regra da PARTE-3.
-      ['Mesas e assentos', 12], ['Sala', 26], ['Quarto', 24], ['Cozinha', 28], ['Banheiro', 36],
-      ['Rua e calçada', 20], ['Veículos e transporte', 5], ['Jardim e quintal', 17], ['Esgoto e canal', 9], ['Loja e mercado', 26],
+      // A arte nova (22/12/2026, item 16) soma 26 em doze partes, sem nenhuma passar de 30.
+      ['Mesas e assentos', 13], ['Sala', 30], ['Quarto', 24], ['Cozinha', 30], ['Banheiro', 36],
+      ['Rua e calçada', 20], ['Veículos e transporte', 5], ['Jardim e quintal', 18], ['Esgoto e canal', 9], ['Loja e mercado', 26],
       // Taverna e festa: 13 de 18/12 mais os 6 móveis de imagem do lote 1 e os 7 do lote 2 (20/12/2026).
-      ['Feira e barraca', 10], ['Taverna e festa', 26], ['Lazer, jogo e esporte', 27], ['Armazenagem', 25],
-      ['Escritório e delegacia', 3], ['Hospital e necrotério', 7], ['Perícia e laboratório', 3], ['Obra e canteiro', 2],
+      ['Feira e barraca', 12], ['Taverna e festa', 26], ['Lazer, jogo e esporte', 27], ['Armazenagem', 30],
+      ['Escritório e delegacia', 7], ['Hospital e necrotério', 7], ['Perícia e laboratório', 3], ['Obra e canteiro', 3],
       ['Ferraria e mina', 30], ['Fábrica e usina', 25], ['Fazenda', 17], ['Porto e navio', 13],
-      ['Castelo', 16], ['Cerco e defesa', 20], ['Base militar', 16], ['Mar e piratas', 14], ['Tesouro', 8], ['Destroços e sucata', 15],
-      ['Templo e ruína', 16], ['Prisão e cela', 19], ['Masmorra e armadilha', 19], ['Sala de tortura', 17], ['Cemitério', 20], ['Magia e alquimia', 13],
+      ['Castelo', 16], ['Cerco e defesa', 20], ['Base militar', 16], ['Mar e piratas', 14], ['Tesouro', 9], ['Destroços e sucata', 16],
+      ['Templo e ruína', 16], ['Prisão e cela', 19], ['Masmorra e armadilha', 22], ['Sala de tortura', 17], ['Cemitério', 20], ['Magia e alquimia', 14],
     ])
     const ids: readonly string[] = GRUPOS_DE_OBJETO.map((grupo) => grupo.id)
     for (const sumiu of ['salaEQuarto', 'cidadeEVila', 'descansoEBrincadeira']) expect(ids).not.toContain(sumiu)

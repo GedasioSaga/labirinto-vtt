@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Prop, TipoMobilia } from '../../../../types/map'
 import { criarMovel } from '../../../../lib/mobilia'
 import { TIPOS_MOBILIA } from '../../../../lib/mobilia/tipos'
+import { ehMovelDaArteNova } from '../../../../lib/mobilia/doMovelDaArteNova/moveis'
 import { ehMovelDeImagem, TIPOS_DE_IMAGEM } from '../../../../lib/mobilia/moveisDeImagem'
 import { chaveDoMovel } from '../../../../pixi/rasterDosMoveis'
 import type { Forma } from '../formas'
@@ -20,9 +21,11 @@ import { PERFIS, perfilDoTresQuartos, pintaOGiroNaTresQuartos } from '../tresQua
 /**
  * Os móveis de imagem (20/12/2026, `lib/mobilia/moveisDeImagem.ts`) ficam fora: o desenho deles é o PNG do estúdio,
  * a linha do montador e do perfil deles só existe porque as tabelas cobrem todo tipo. Sem eles, as digitais são as de antes.
+ * Os da arte nova (22/12/2026) também: a digital prova que nenhum desenho de antes mudou com a chegada deles.
  */
-const TIPOS_DO_CODIGO = TIPOS_MOBILIA.filter((t) => !ehMovelDeImagem(t))
-const PERFIS_DO_CODIGO = Object.fromEntries(Object.entries(PERFIS).filter(([t]) => !TIPOS_DE_IMAGEM.some((i) => i === t)))
+const TIPOS_DO_CODIGO = TIPOS_MOBILIA.filter((t) => !ehMovelDeImagem(t) && !ehMovelDaArteNova(t))
+const PERFIS_DO_CODIGO = Object.fromEntries(Object.entries(PERFIS).filter(([t]) => !TIPOS_DE_IMAGEM.some((i) => i === t) && !ehMovelDaArteNova(t)))
+const COM_TEXTURA_DE_ANTES = TIPOS_COM_TEXTURA.filter((t) => !ehMovelDaArteNova(t))
 
 const FNV_BASE = 0x811c9dc5
 const FNV_PRIMO = 0x01000193
@@ -69,8 +72,8 @@ describe('caracterização do catálogo de móveis com textura', () => {
       JSON.stringify([perfilDoTresQuartos(t, 'frente'), perfilDoTresQuartos(t, 'lado'), pintaOGiroNaTresQuartos(t, 'frente'), pintaOGiroNaTresQuartos(t, 'lado')]),
     )
     expect({
-      tipos: TIPOS_COM_TEXTURA.length,
-      digitalDosTipos: digitalDoTexto(TIPOS_COM_TEXTURA.join(',')),
+      tipos: COM_TEXTURA_DE_ANTES.length,
+      digitalDosTipos: digitalDoTexto(COM_TEXTURA_DE_ANTES.join(',')),
       semTextura: TIPOS_DO_CODIGO.filter((t) => !temTextura(t)),
       perfis: Object.keys(PERFIS_DO_CODIGO).length,
       digitalDosPerfis: digitalDoTexto(JSON.stringify(PERFIS_DO_CODIGO)),

@@ -8,6 +8,7 @@
  * Sem import para não criar ciclo com `types/map.ts`. A exceção é a lista dos ids dos móveis de imagem das 8 salas
  * (`doMovelDeImagem/ids.ts`, gerada e também sem import nenhum).
  */
+import { IDS_DA_ARTE_NOVA } from './doMovelDaArteNova/ids'
 import { IDS_DOS_MOVEIS_DAS_SALAS } from './doMovelDeImagem/ids'
 
 /**
@@ -250,6 +251,8 @@ export const TIPOS_MOBILIA = [
   'prateleiraDeGarrafas', 'bancoDeEncosto', 'barrilNoCavalete', 'lareiraDeCoifa', 'lareiraCentral', 'mesaRedondaDeSeis',
   // Os móveis de imagem das 8 salas, lotes 1 e 2 (20/12/2026): gerados do estúdio (`doMovelDeImagem/`).
   ...IDS_DOS_MOVEIS_DAS_SALAS,
+  // A arte nova (22/12/2026, item 16): desenhada por código, com a ficha toda em `doMovelDaArteNova/`.
+  ...IDS_DA_ARTE_NOVA,
 ] as const
 
 /** Móveis do catálogo da mobília desenhada (`lib/mobilia.ts`). */

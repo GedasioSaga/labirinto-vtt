@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { TipoMobilia } from '../types/map'
 import { LUGARES_DE_MATERIAL } from '../texturas/meioTermo/materiais'
+import { ehMovelDaArteNova } from '../lib/mobilia/doMovelDaArteNova/moveis'
 import { ehMovelDeImagem, TIPOS_DE_IMAGEM } from '../lib/mobilia/moveisDeImagem'
 import {
   chaveDaPlanta,
@@ -44,10 +45,11 @@ function tentar<T>(conta: () => T): T | string {
 }
 
 // Os móveis de imagem (20/12/2026, `moveis/chaveDeImagem.ts`) ficam fora do hash: a chave do Atual os recusa (o teste
-// abaixo prende isso), e sem eles o hash é o de antes.
+// abaixo prende isso), e sem eles o hash é o de antes. Os da arte nova (22/12/2026) também: o hash prova que a chave de
+// nenhum móvel de antes mudou.
 const TIPOS = Object.keys(LUGARES_DE_MATERIAL)
   .filter((t): t is TipoMobilia => t in LUGARES_DE_MATERIAL)
-  .filter((t) => !ehMovelDeImagem(t))
+  .filter((t) => !ehMovelDeImagem(t) && !ehMovelDaArteNova(t))
 
 function moveisDoTipo(tipo: TipoMobilia): MovelParaImagem[] {
   return [

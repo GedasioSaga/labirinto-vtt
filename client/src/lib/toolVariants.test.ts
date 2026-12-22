@@ -15,6 +15,8 @@ import {
   type ToolVariantGroup,
 } from './toolVariants'
 import { TOOL_SHORTCUTS } from './keymap'
+import { IDS_DA_ARTE_NOVA } from './mobilia/doMovelDaArteNova/ids'
+import { ehMovelDaArteNova } from './mobilia/doMovelDaArteNova/moveis'
 import { IDS_DOS_MOVEIS_DAS_SALAS } from './mobilia/doMovelDeImagem/ids'
 import { ehMovelDasSalas } from './mobilia/doMovelDeImagem/todos'
 import { DRAWING_TOOLS, TOOL_CLUSTERS } from '../components/labels'
@@ -239,7 +241,8 @@ describe('TOOL_VARIANTS', () => {
     // E a caixa quebrada (16/11/2026), logo depois do barril quebrado: 272. E a estátua de cavalo (21/11/2026), com e
     // sem o pedestal, no fim: 274.
     // Os 133 móveis de imagem das 8 salas (20/12/2026) têm a lista e a conta à parte (`moveisDeImagem.test.ts`).
-    const deAntes = grupo.options.filter((o) => !ehMovelDasSalas(String(o.value)))
+    // E os da arte nova (22/12/2026) também: entram no fim de cada parte (`doMovelDaArteNova/`).
+    const deAntes = grupo.options.filter((o) => !ehMovelDasSalas(String(o.value)) && !ehMovelDaArteNova(String(o.value)))
     expect(deAntes.map((o) => o.value)).toEqual([
       // Os móveis de imagem da taverna (20/12/2026) entram com os parentes: o barril no cavalete, a mesa de seis, o
       // banco de encosto, a prateleira de garrafas e as duas lareiras.
@@ -336,9 +339,9 @@ describe('TOOL_VARIANTS', () => {
     // E a pintura de parede (28/11/2026), logo depois do tapete longo: 390. E as quatro alavancas (07/12/2026): 394.
     // E os cinco do esgoto (08/12/2026): 399. E os 20 da leva de 14/12/2026: 419. E os 26 da de 15/12/2026: 445. E os 6
     // móveis de imagem da taverna (20/12/2026), com os parentes: 451.
-    // E os 133 das 8 salas (20/12/2026): 584.
+    // E os 133 das 8 salas (20/12/2026): 584. E os 26 da arte nova (22/12/2026): 610.
     expect(deAntes).toHaveLength(451)
-    expect(grupo.options).toHaveLength(451 + IDS_DOS_MOVEIS_DAS_SALAS.length)
+    expect(grupo.options).toHaveLength(451 + IDS_DOS_MOVEIS_DAS_SALAS.length + IDS_DA_ARTE_NOVA.length)
     expect(deAntes.map((o) => o.label)).toEqual([
       'Barril', 'Balde de água', 'Barril no cavalete', 'Caixa', 'Baú', 'Cama', 'Mesa', 'Mesa quadrada', 'Mesa redonda', 'Pratos', 'Mesa redonda de seis',
       'Cadeira', 'Sofá', 'Poltrona', 'Banco de encosto alto', 'Cerca', 'Jardineira',
@@ -464,23 +467,24 @@ describe('TOOL_VARIANTS', () => {
       ['Mesas e assentos', 12],
       ['Sala', 26],
       ['Quarto', 24],
-      ['Cozinha', 28],
+      ['Cozinha', 30],
       ['Banheiro', 36],
       ['Rua e calçada', 20],
       ['Veículos e transporte', 5],
-      ['Jardim e quintal', 17],
+      ['Jardim e quintal', 18],
       ['Esgoto e canal', 9],
       ['Loja e mercado', 26],
-      ['Feira e barraca', 10],
+      ['Feira e barraca', 12],
       // 13 de 18/12 mais os 6 móveis de imagem do lote 1 e os 7 do lote 2 (20/12/2026). As contas de 20/12 somam os 133
       // das 8 salas (`lib/mobilia/doMovelDeImagem/`), e a Loja e mercado nasce com os 26 da loja.
       ['Taverna e festa', 26],
       ['Lazer, jogo e esporte', 27],
-      ['Armazenagem', 25],
-      ['Escritório e delegacia', 3],
+      // A arte nova (22/12/2026, item 16) soma 24 em onze partes.
+      ['Armazenagem', 30],
+      ['Escritório e delegacia', 7],
       ['Hospital e necrotério', 7],
       ['Perícia e laboratório', 3],
-      ['Obra e canteiro', 2],
+      ['Obra e canteiro', 3],
       ['Ferraria e mina', 30],
       ['Fábrica e usina', 25],
       ['Fazenda', 17],
@@ -489,18 +493,18 @@ describe('TOOL_VARIANTS', () => {
       ['Cerco e defesa', 20],
       ['Base militar', 16],
       ['Mar e piratas', 14],
-      ['Tesouro', 8],
-      ['Destroços e sucata', 15],
+      ['Tesouro', 9],
+      ['Destroços e sucata', 16],
       ['Templo e ruína', 16],
       ['Prisão e cela', 19],
-      ['Masmorra e armadilha', 19],
+      ['Masmorra e armadilha', 22],
       ['Sala de tortura', 17],
       ['Cemitério', 20],
-      ['Magia e alquimia', 13],
+      ['Magia e alquimia', 14],
     ])
     // Dentro de cada parte, a ordem das linhas de `GRUPO_DO_OBJETO`.
     // Os das 8 salas vêm por último em cada parte, na ordem das salas (a lista é a de `doMovelDeImagem/`).
-    expect(Object.fromEntries(PARTES_DO_MENU_DE_OBJETO.map((p) => [p.titulo, p.tipos.filter((t) => !ehMovelDasSalas(t))]))).toEqual({
+    expect(Object.fromEntries(PARTES_DO_MENU_DE_OBJETO.map((p) => [p.titulo, p.tipos.filter((t) => !ehMovelDasSalas(t) && !ehMovelDaArteNova(t))]))).toEqual({
       'Mesas e assentos': [
       'mesa', 'cadeira', 'mesaQuadrada', 'mesaRedonda', 'sofa', 'poltrona', 'banqueta', 'cadeiraDeEspaldarAlto',
       'centroDeMesa', 'mesaDeCaixote', 'cadeiraRemendada', 'cadeiraDePlastico',

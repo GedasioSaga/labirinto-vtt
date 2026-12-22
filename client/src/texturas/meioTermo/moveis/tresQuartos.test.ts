@@ -118,6 +118,8 @@ describe('vista 3/4: o catálogo inteiro', () => {
     'degrausParaOCanal', 'cisterna',
     // O lance de degraus (14/12/2026): os quatro degraus são pintados no plano do chão, como os do canal.
     'lanceDeDegraus',
+    // A arte nova (22/12/2026, item 16): a pele de animal e os fios de teia, estendidos no chão.
+    'peleDeAnimal', 'teiaEsticada',
   ]
   // Os quatro MONTES do tesouro (12/11/2026) são chão com altura: o anel e o miolo sobem em degraus baixos (a 3/4
   // muda o desenho), mas a beira de cima da imagem é uma peça solta no chão, que não sobe. A regra do tampo não
@@ -129,11 +131,15 @@ describe('vista 3/4: o catálogo inteiro', () => {
   // protótipo aceita 0,03); o cata-vento de brinquedo e a ponte ganham ~1% de sombra embaixo na 3/4 (a régua pedia 2%).
   const FOLGA_DO_PISO: Partial<Record<TipoMobilia, number>> = { chafariz: 0.004, cova: 0.004 }
   // O arcossólio (24/11/2026) é um arco cavado na parede: a sombra de baixo cresce 1,6% na 3/4 (a régua pede 2%).
-  const GANHO_DA_SOMBRA: Partial<Record<TipoMobilia, number>> = { cataVentoBrinquedo: 1.005, ponte: 1.005, arcossolio: 1.01 }
+  const GANHO_DA_SOMBRA: Partial<Record<TipoMobilia, number>> = { cataVentoBrinquedo: 1.005, ponte: 1.005, arcossolio: 1.01,
+    // O caixote aberto (22/12/2026) é baixo e a sombra dele já sai no desenho de cima: a de baixo cresce 0,7%.
+    caixoteAberto: 1.005 }
   // O OSSÁRIO (24/11/2026) é desenhado de frente nas duas vistas e a base dele enche a pegada: a sombra da 3/4 cai
   // embaixo do próprio desenho e a imagem sai igual. Segue as regras de cor; fica fora da troca do desenho e da sombra.
   // O canhão colossal visto de frente (14/12/2026) também: o desenho já é a vista de quem está na frente da boca.
-  const IGUAIS_NA_TRES_QUARTOS: readonly TipoMobilia[] = ['ossario', 'canhaoColossalDeFrente']
+  // O lampião de mesa, as ferramentas de bancada e o casulo (22/12/2026) trazem a própria altura e a própria luz no
+  // desenho (`propria`, em `daTresQuartos/perfisDaArteNova.ts`): a 3/4 passa a peça como está.
+  const IGUAIS_NA_TRES_QUARTOS: readonly TipoMobilia[] = ['ossario', 'canhaoColossalDeFrente', 'lampiaoDeMesa', 'ferramentasSoltas', 'casuloDeTeia']
   // A CABEÇA COLOSSAL (24/11/2026) tem 3/4 própria: a cabeça de pé, de frente, cujo alto fica 3,5 px abaixo do alto da
   // vista de cima (que mostra o topo da cabeça). A regra do tampo não se aplica a ela, como aos montes.
   // A bússola de pedestal (15/12/2026) também: a 3/4 dela é a bússola de frente, desenhada à parte da de cima (o octógono

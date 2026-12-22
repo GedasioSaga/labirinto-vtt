@@ -4,7 +4,9 @@
  * melhor. Moram aqui para não crescer o `glifoDoMovel` nem o da leva de 24/11, que chama este no fim.
  */
 import type { ReactNode } from 'react'
+import { ehMovelDaArteNova } from '../lib/mobilia/doMovelDaArteNova/moveis'
 import type { TipoMobilia } from '../types/map'
+import { glifoDaArteNova } from './glifoDaArteNova'
 
 export function glifoDaArtePorTema(tipo: TipoMobilia): ReactNode {
   switch (tipo) {
@@ -759,6 +761,6 @@ export function glifoDaArtePorTema(tipo: TipoMobilia): ReactNode {
         </>
       )
     default:
-      return null
+      return ehMovelDaArteNova(tipo) ? glifoDaArteNova(tipo) : null
   }
 }

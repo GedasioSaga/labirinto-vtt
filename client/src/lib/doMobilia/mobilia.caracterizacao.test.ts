@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Prop, TipoMobilia } from '../../types/map'
+import { ehMovelDaArteNova } from '../mobilia/doMovelDaArteNova/moveis'
 import {
   FORMAS_DO_TAPETE,
   TIPOS_MOBILIA,
@@ -102,15 +103,18 @@ function tudoDoTipo(tipo: TipoMobilia): unknown {
   }
 }
 
+/** Os da arte nova (22/12/2026) ficam de fora: a foto de cada tipo de antes prova que nada neles mudou. */
+const TIPOS_DE_ANTES = TIPOS_MOBILIA.filter((tipo) => !ehMovelDaArteNova(tipo))
+
 describe('caracterização: lib/mobilia.ts', () => {
   it('cada tipo: catálogo, glifo nas duas vistas, mudanças e ida e volta do arquivo', () => {
-    expect(Object.fromEntries(TIPOS_MOBILIA.map((tipo) => [tipo, resumo(tudoDoTipo(tipo))]))).toMatchSnapshot()
+    expect(Object.fromEntries(TIPOS_DE_ANTES.map((tipo) => [tipo, resumo(tudoDoTipo(tipo))]))).toMatchSnapshot()
   })
 
   it('a troca de tipo de cada móvel para cada outro', () => {
-    const resumos = TIPOS_MOBILIA.map((de) => {
+    const resumos = TIPOS_DE_ANTES.map((de) => {
       const movel = movelComOutraVista(criarMovel(de, { x: 0, y: 0 }, GRADE, 'x'), 'lado', GRADE)
-      return [de, resumo(TIPOS_MOBILIA.map((para) => movelComOutroTipo(movel, para, GRADE)))]
+      return [de, resumo(TIPOS_DE_ANTES.map((para) => movelComOutroTipo(movel, para, GRADE)))]
     })
     expect(Object.fromEntries(resumos)).toMatchSnapshot()
   })

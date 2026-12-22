@@ -166,6 +166,9 @@ export const LUZ_DOS_OBJETOS: Readonly<Partial<Record<TipoMobilia, LuzDoObjeto>>
   mesaDeCalibragem: { alcanceEmCasas: 2.5, cor: 0xffd9a0, forca: 0.7, fumacaEBrasas: false },
   relogioEmblema: { alcanceEmCasas: 4, cor: 0xfff0d2, forca: 0.6, fumacaEBrasas: false, soNasVersoes: ['andando'] },
   tanqueDeVidro: { alcanceEmCasas: 3, cor: 0xdcc8f0, forca: 0.5, fumacaEBrasas: false },
+  // A arte nova (22/12/2026, item 16): o lampião de mesa (a versão apagada não ilumina) e a vela em cima da pilha de livros.
+  lampiaoDeMesa: { alcanceEmCasas: 3, cor: 0xffe2a0, forca: 0.75, fumacaEBrasas: false },
+  pilhaDeLivros: { alcanceEmCasas: 1.5, cor: 0xffe8c4, forca: 0.7, fumacaEBrasas: false, soNasVersoes: ['vela'] },
 }
 
 /** A luz de um CARIMBO: a do objeto, sem fumaça nem brasas, e se ela treme como a do fogo. */

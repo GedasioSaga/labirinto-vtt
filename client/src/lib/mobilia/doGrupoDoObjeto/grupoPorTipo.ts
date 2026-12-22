@@ -8,6 +8,7 @@
  * do grupo novo. `categorias.test.ts` prende que os tipos do Objeto são os mesmos de antes e que só o grupo mudou.
  */
 import { GRUPO_DA_CONSTRUCAO } from '../construcoes'
+import { porMovelDaArteNova } from '../doMovelDaArteNova/moveis'
 import { porMovelDasSalas } from '../doMovelDeImagem/todos'
 import type { TipoMobilia } from '../tipos'
 import { GRUPO_PADRAO, GRUPOS_DE_OBJETO, type IdDoGrupoDeObjeto } from './grupos'
@@ -563,6 +564,8 @@ export const GRUPO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, IdDoGrupoDeOb
   relogioEmblema: 'ruaECalcada',
   sobradoDeArdosia: 'ruaECalcada',
   tanqueDeVidro: 'periciaELaboratorio',
+  // A arte nova (22/12/2026, item 16): o grupo vem da ficha dela (`../doMovelDaArteNova/moveis.ts`).
+  ...porMovelDaArteNova((m) => m.grupo),
   // Os móveis de imagem das 8 salas, lotes 1 e 2 (20/12/2026): o grupo vem da curadoria (`../doMovelDeImagem/`). Aqui
   // no fim, eles ficam depois das peças de antes em cada grupo, na ordem das salas.
   ...porMovelDasSalas((m) => m.grupo),

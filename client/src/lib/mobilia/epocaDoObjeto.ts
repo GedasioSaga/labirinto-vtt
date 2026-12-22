@@ -13,6 +13,7 @@
  * pela regra acima; o mestre corrige por número na vitrine.
  */
 import type { Epoca } from '../../types/mapa/epoca'
+import { porMovelDaArteNova } from './doMovelDaArteNova/moveis'
 import { porMovelDasSalas } from './doMovelDeImagem/todos'
 import type { TipoMobilia } from './tipos'
 
@@ -182,6 +183,8 @@ export const EPOCA_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, EpocaDoObjeto
   mesaRedondaDeSeis: 'medieval',
   // Os móveis de imagem das 8 salas (20/12/2026): a época vem da curadoria, pelo título e pela nota do estúdio.
   ...porMovelDasSalas((m) => m.epoca),
+  // A arte nova (22/12/2026, item 16): a época vem da ficha dela.
+  ...porMovelDaArteNova((m) => m.epoca),
   // Lazer, jogo e esporte
   campinho: 'moderno',
   bonecoDeTreino: 'medieval',

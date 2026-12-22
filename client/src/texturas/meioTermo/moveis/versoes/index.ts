@@ -125,6 +125,7 @@ import { versoesDoMastroDeSinais } from './mastroDeSinaisVersoes'
 import { versoesDoRelogioEmblema } from './relogioEmblemaVersoes'
 import { versoesDoSobradoDeArdosia } from './sobradoDeArdosiaVersoes'
 import { versoesDoTanqueDeVidro } from './tanqueDeVidroVersoes'
+import { VERSOES_DA_ARTE_NOVA } from '../doIndice/desenhosDaArteNova'
 
 /** O montador de cada versão, pelo id gravado em `Prop.mobiliaVersao` (a 1ª versão não entra). */
 export type VersoesDesenhadas = Readonly<Record<string, MontarMovel>>
@@ -263,6 +264,7 @@ export const VERSOES_DESENHADAS: Readonly<Partial<Record<TipoMobilia, VersoesDes
   relogioEmblema: versoesDoRelogioEmblema,
   sobradoDeArdosia: versoesDoSobradoDeArdosia,
   tanqueDeVidro: versoesDoTanqueDeVidro,
+  ...VERSOES_DA_ARTE_NOVA,
 }
 
 /** O montador da versão (`undefined` = a 1ª, versão sem desenho ou tipo sem versão: vale o de `MONTADORES`). */

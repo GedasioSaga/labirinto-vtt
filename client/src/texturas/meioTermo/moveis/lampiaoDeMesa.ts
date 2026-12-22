@@ -84,8 +84,8 @@ export function halo(c: ContextoDoMovel, cena: Cena, [x, y]: Ponto, r: number, a
 
 /** O que se vê por dentro do vidro aceso, da chama para a beira: o clarão curto e o fundo escuro, que é o que o faz clarão. */
 const CLARAO: Rgb = [0xec, 0xbc, 0x6c]
-const AMBAR: Rgb = [0xb4, 0x72, 0x36]
-const FUNDO_ACESO: Rgb = [0x74, 0x48, 0x2c]
+const AMBAR: Rgb = [0xb4, 0x78, 0x48]
+const FUNDO_ACESO: Rgb = [0x74, 0x4a, 0x32]
 /** O vidro frio, com o queimador escuro por baixo. */
 const VIDRO_FRIO: Rgb = [0x8c, 0x98, 0x92]
 const FUNDO_FRIO: Rgb = [0x5a, 0x60, 0x5a]

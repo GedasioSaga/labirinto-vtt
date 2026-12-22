@@ -6,6 +6,7 @@
 import { porMovelDasSalas } from '../../../../lib/mobilia/doMovelDeImagem/todos'
 import type { TipoMobilia } from '../../../../lib/mobilia/tipos'
 import { G } from '../contexto'
+import { PERFIS_DA_ARTE_NOVA } from './perfisDaArteNova'
 import { SOMBRA_DO_TAPETE } from '../tapete'
 import { ESPESSURA_DA_CAIXA_DO_CARRINHO } from '../carrinhoDeMina'
 import { ESPESSURA_DA_TRAVE_DA_ESCORA } from '../escoraDeMina'
@@ -531,4 +532,5 @@ export const PERFIS_DA_SEGUNDA_METADE = {
   mesaRedondaDeSeis: { modo: 'derivado', espessura: 0 },
   // Os das 8 salas (20/12/2026, `lib/mobilia/doMovelDeImagem/`): chatos, pelo mesmo motivo.
   ...porMovelDasSalas((): PerfilDoTresQuartos => ({ modo: 'derivado', espessura: 0 })),
+  ...PERFIS_DA_ARTE_NOVA,
 } satisfies Partial<Record<TipoMobilia, PerfilDoTresQuartos>>

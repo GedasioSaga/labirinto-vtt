@@ -241,6 +241,7 @@ import { montarMastroDeSinais } from '../mastroDeSinais'
 import { montarRelogioEmblemaInteiro } from '../relogioEmblema'
 import { montarSobradoDeArdosia } from '../sobradoDeArdosia'
 import { montarTanqueDeVidro } from '../tanqueDeVidro'
+import { MONTADORES_DA_ARTE_NOVA } from './desenhosDaArteNova'
 
 export const MONTADORES_DA_SEGUNDA_METADE = {
   // Muro de fogo (15/11/2026): só a faixa de chão queimado ao longo do traço; as chamas são `pixi/fogosDoMapa.ts`.
@@ -515,4 +516,5 @@ export const MONTADORES_DA_SEGUNDA_METADE = {
   mesaRedondaDeSeis: semDesenhoPorCodigo,
   // Os das 8 salas (20/12/2026, `lib/mobilia/doMovelDeImagem/`): o mesmo, gerados do estúdio.
   ...porMovelDasSalas(() => semDesenhoPorCodigo),
+  ...MONTADORES_DA_ARTE_NOVA,
 } as const satisfies Partial<Record<TipoMobilia, MontarMovel>>

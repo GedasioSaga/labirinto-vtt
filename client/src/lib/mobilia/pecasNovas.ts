@@ -14,6 +14,9 @@
  * Sem import de `types/map.ts` (o tipo vem de `tipos.ts`), para não criar ciclo.
  */
 import { ehConstrucao } from './construcoes'
+import { IDS_DA_ARTE_NOVA } from './doMovelDaArteNova/ids'
+import { ehMovelDaArteNova, MOVEIS_DA_ARTE_NOVA, porMovelDaArteNova } from './doMovelDaArteNova/moveis'
+import { tracosDosRiscos } from './doMovelDaArteNova/riscos'
 import { IDS_DOS_MOVEIS_DAS_SALAS } from './doMovelDeImagem/ids'
 import { porMovelDasSalas } from './doMovelDeImagem/todos'
 import { tracosDoMuroDeFogo } from './muroDeFogo'
@@ -136,6 +139,8 @@ export const PECAS_NOVAS = [
   'sobradoDeArdosia', 'tanqueDeVidro',
   // Os móveis de imagem (20/12/2026, PNG pronto do estúdio, `moveisDeImagem.ts`): a taverna, lote 1, e as 8 salas (geradas).
   'prateleiraDeGarrafas', 'bancoDeEncosto', 'barrilNoCavalete', 'lareiraDeCoifa', 'lareiraCentral', 'mesaRedondaDeSeis', ...IDS_DOS_MOVEIS_DAS_SALAS,
+  // A arte nova (22/12/2026, `doMovelDaArteNova/`).
+  ...IDS_DA_ARTE_NOVA,
 ] as const satisfies readonly TipoMobilia[]
 
 export type PecaNova = (typeof PECAS_NOVAS)[number]
@@ -919,6 +924,7 @@ export const FICHAS_DAS_PECAS_NOVAS: Readonly<Record<PecaNova, FichaDaPecaNova>>
   lareiraCentral: { rotulo: 'Lareira central', artigo: 'uma lareira central', tamanho: { largura: 2, altura: 2 }, redonda: true },
   mesaRedondaDeSeis: { rotulo: 'Mesa redonda de seis', artigo: 'uma mesa redonda de seis', tamanho: { largura: 2, altura: 2 }, redonda: true },
   ...porMovelDasSalas(({ rotulo, artigo, tamanho, redonda }) => ({ rotulo, artigo, tamanho, redonda })),
+  ...porMovelDaArteNova(({ rotulo, artigo, tamanho, redonda }) => ({ rotulo, artigo, tamanho, redonda })),
 }
 
 /** Um valor por peça nova, lido da ficha (o nome, o artigo, o tamanho), para juntar às tabelas de `lib/mobilia.ts`. */
@@ -1444,6 +1450,7 @@ export function porPecaNova<T>(valor: (ficha: FichaDaPecaNova) => T): Readonly<R
     prateleiraDeGarrafas: valor(f.prateleiraDeGarrafas), bancoDeEncosto: valor(f.bancoDeEncosto), barrilNoCavalete: valor(f.barrilNoCavalete),
     lareiraDeCoifa: valor(f.lareiraDeCoifa), lareiraCentral: valor(f.lareiraCentral), mesaRedondaDeSeis: valor(f.mesaRedondaDeSeis),
     ...porMovelDasSalas((m) => valor(m)),
+    ...porMovelDaArteNova((m) => valor(m)),
   }
 }
 
@@ -1567,6 +1574,8 @@ export const PECAS_NOVAS_PRONTAS: readonly PecaNova[] = [
   'sobradoDeArdosia', 'tanqueDeVidro',
   // Os móveis de imagem (20/12/2026, a taverna, lote 1, e as 8 salas): o desenho é o PNG do estúdio, sem medida de pixel.
   'prateleiraDeGarrafas', 'bancoDeEncosto', 'barrilNoCavalete', 'lareiraDeCoifa', 'lareiraCentral', 'mesaRedondaDeSeis', ...IDS_DOS_MOVEIS_DAS_SALAS,
+  // A arte nova (22/12/2026).
+  ...IDS_DA_ARTE_NOVA,
   'fossoDeBrasas', 'fossoDoSalao', 'plataformaDeRitual', 'gargula', 'estatuaDeBesta', 'estatuaEncapuzada',
   'ponteDeCorrente', 'columbario', 'estradoEmMeiaLua', 'arcossolio', 'ponteDePedraQuebrada', 'ponteDeTabuasQuebrada',
   'calcadaSobreAgua', 'cabanaDeLajes', 'tanqueComBorda', 'piramideEmDegraus', 'topoDoTemplo', 'cascataEmDegraus',
@@ -5819,7 +5828,8 @@ function tracosDeFrente(tipo: PecaNova, largura: number, altura: number, variant
     case 'mesaRedondaDeSeis':
       // O tampo, com as cadeiras em volta.
       return aro(largura * 0.6, altura * 0.6)
-    default: // Os móveis de imagem das 8 salas (`doMovelDeImagem/`): o aro (redondo) ou a beira de cima e a frente.
+    default: // Os da arte nova trazem os riscos na ficha; os móveis de imagem das 8 salas (`doMovelDeImagem/`), o aro (redondo) ou a beira de cima e a frente.
+      if (ehMovelDaArteNova(tipo)) return tracosDosRiscos(MOVEIS_DA_ARTE_NOVA[tipo].riscos, largura, altura)
       return FICHAS_DAS_PECAS_NOVAS[tipo].redonda ? aro(largura * 0.8, altura * 0.8) : [linha(-hw, -hh * 0.4, hw), linha(-hw * 0.9, hh * 0.5, hw * 0.9)]
   }
 }

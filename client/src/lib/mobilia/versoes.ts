@@ -13,6 +13,7 @@
  *
  * Sem import de Pixi nem de `types/map.ts`: só a lista de tipos (`tipos.ts`, que não importa nada), sem ciclo.
  */
+import { porMovelDaArteNova } from './doMovelDaArteNova/moveis'
 import type { TipoMobilia } from './tipos'
 
 export interface OpcaoDeVersao {
@@ -215,6 +216,8 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   relogioEmblema: { rotulo: 'Versão', opcoes: [{ id: 'andando', nome: 'Andando' }, { id: 'parado', nome: 'Parado' }, { id: 'avesso', nome: 'Avesso' }] },
   sobradoDeArdosia: { rotulo: 'Versão', opcoes: [{ id: 'aceso', nome: 'Aceso' }, { id: 'apagado', nome: 'Apagado' }, { id: 'comTorreta', nome: 'Com torreta' }] },
   tanqueDeVidro: { rotulo: 'Versão', opcoes: [{ id: 'liquido', nome: 'Com líquido' }, { id: 'vulto', nome: 'Com um vulto' }, { id: 'quebrado', nome: 'Quebrado', semLuz: true }] },
+  // A arte nova (22/12/2026, item 16): as versões vêm da ficha de cada móvel (`doMovelDaArteNova/moveis.ts`).
+  ...porMovelDaArteNova((m): VersoesDoMovel => ({ rotulo: 'Versão', opcoes: m.versoes })),
 }
 
 /** A versão apaga a luz do objeto (o lustre apagado e o caído): `lib/luzDoFogo.ts` não a acende. */

@@ -106,8 +106,8 @@ export function cesta(c: ContextoDoMovel, cena: Cena): void {
 
 // ---------- o pão ----------
 
-const CROSTA: Rgb = [0xba, 0x86, 0x48]
-const CROSTA_FUNDA: Rgb = [0x96, 0x60, 0x30]
+const CROSTA: Rgb = [0xba, 0x88, 0x4e]
+const CROSTA_FUNDA: Rgb = [0x96, 0x64, 0x3c]
 const CORTE: Rgb = [0xe8, 0xce, 0x9a]
 
 export interface Pao extends Lugar {

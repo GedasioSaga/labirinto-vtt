@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { aceitaVista, criarMovel, ehMovelRedondo, ehTipoMobilia, movelComOutraVista, NOME_COM_ARTIGO, ROTULO_MOBILIA, TIPOS_MOBILIA, tracosDoGlifo } from '../mobilia'
 import { TIPOS_COM_TEXTURA } from '../../texturas/meioTermo/moveis'
 import { acharObjetos, GRUPOS_DE_OBJETO, grupoDoObjeto } from './gruposDoObjeto'
+import { ehMovelDaArteNova, porMovelDaArteNova } from './doMovelDaArteNova/moveis'
 import { ehMovelDasSalas, porMovelDasSalas } from './doMovelDeImagem/todos'
 import { ehMovelDeImagem } from './moveisDeImagem'
 import { ehPecaNova, PECAS_NOVAS, TIPOS_DA_CONSTRUCAO, TIPOS_DO_OBJETO, TIPOS_NO_CATALOGO, varianteDaLapide } from './pecasNovas'
@@ -575,6 +576,8 @@ const TAMANHOS: Readonly<Record<string, readonly [number, number]>> = {
   // Os 133 das 8 salas (20/12/2026): a pegada da tabela gerada (a conferida com o `.json` do estúdio é a de
   // `moveisDeImagem.test.ts`); aqui, que o clique a usa.
   ...porMovelDasSalas((m): readonly [number, number] => [m.tamanho.largura, m.tamanho.altura]),
+  // Os 26 da arte nova (22/12/2026): a pegada da ficha chega ao clique.
+  ...porMovelDaArteNova((m): readonly [number, number] => [m.tamanho.largura, m.tamanho.altura]),
 }
 
 const NOMES: Readonly<Record<string, readonly [string, string]>> = {
@@ -1104,6 +1107,7 @@ const NOMES: Readonly<Record<string, readonly [string, string]>> = {
   mesaRedondaDeSeis: ['Mesa redonda de seis', 'uma mesa redonda de seis'],
   // Os 133 das 8 salas (20/12/2026): o nome da curadoria chega à setinha e à dica.
   ...porMovelDasSalas((m): readonly [string, string] => [m.rotulo, m.artigo]),
+  ...porMovelDaArteNova((m): readonly [string, string] => [m.rotulo, m.artigo]),
 }
 
 describe('peças novas: registro', () => {
@@ -1145,8 +1149,10 @@ describe('peças novas: registro', () => {
   })
 
   it('silhueta redonda: a mesa redonda, o poço, o vaso, o balde de água, o moinho, o caldeirão, a banqueta, o candelabro de chão, o cesto de vime, o canteiro de flores, o toco de árvore, a árvore seca, a tenda de adivinha, a colmeia, o braseiro, o círculo mágico, a bola de cristal, a moeda de ouro, o diamante, a tocha de pé, a torre de pedra, o lustre de velas, o ouriço antitanque, a fruta de espirais, o prato de carne no osso, a lanterna de pedra japonesa, o mastro de fitas, o globo terrestre, o relógio de sol, o farol, o coreto, o quiosque, o silo, o carrossel, o cesto de roupa, o esterilizador, a cadeira giratória, o altar redondo, os fungos, a cisterna, o tubulão em pé, a chaminé industrial, a caldeira colossal, o tambor químico e o torreão com canhão; o resto é retângulo', () => {
-    // Os 133 das 8 salas (20/12/2026) ficam de fora: o redondo deles vem da curadoria do estúdio.
-    const redondos = PECAS_NOVAS.filter((tipo) => ehMovelRedondo(tipo) && !ehMovelDasSalas(tipo))
+    // Os 133 das 8 salas (20/12/2026) ficam de fora: o redondo deles vem da curadoria do estúdio. Da arte nova
+    // (22/12/2026), só o tapete redondo.
+    const redondos = PECAS_NOVAS.filter((tipo) => ehMovelRedondo(tipo) && !ehMovelDasSalas(tipo) && !ehMovelDaArteNova(tipo))
+    expect(PECAS_NOVAS.filter((tipo) => ehMovelRedondo(tipo) && ehMovelDaArteNova(tipo))).toEqual(['tapeteRedondo'])
     expect(redondos).toEqual(['mesaRedonda', 'vaso', 'poco', 'balde', 'moinho', 'caldeirao', 'banqueta', 'candelabroDeChao', 'cestoDeVime', 'canteiroDeFlores', 'tocoDeArvore', 'arvoreSeca', 'tendaDeAdivinha', 'colmeia', 'braseiro', 'circuloMagico', 'bolaDeCristal', 'moedaDeOuro', 'diamante', 'tochaDePe', 'torreDePedra', 'lustreDeVelas', 'ouricoAntitanque', 'frutaDeEspirais', 'pratoDeCarne', 'lanternaDePedra', 'mastroDeFitas', 'globoTerrestre', 'relogioDeSol', 'farol', 'coreto', 'quiosque', 'siloDeGraos', 'carrossel', 'cestoDeRoupa', 'esterilizador', 'cadeiraGiratoria', 'altarRedondo', 'torreDoDragao', 'montanhaPequena', 'montanhaMedia', 'montanhaGrande', 'baldeDeDejetos', 'braseiroComFerros', 'rodaDeTortura', 'fossoDoSalao', 'globoDeLuzRubra', 'seloDeOrbitas', 'plataformaDeRitual', 'colunaLisa', 'braseiroDeChamaFria', 'pedestalEntalhado', 'pocoDeSangue', 'velaNoPires',
       // O esgoto (08/12/2026): os três cachos de fungos e a cisterna.
       'fungosPequenos', 'fungosMedios', 'fungosGrandes', 'cisterna',
@@ -1182,7 +1188,8 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
   it('os 11 de antes na ordem de sempre, as mesas novas logo depois da Mesa, e cada peça nova do catálogo tem desenho com textura', () => {
     // Os 133 móveis de imagem das 8 salas (20/12/2026) não têm parente no catálogo: entram juntos entre os objetos e as
     // construções, e as fatias abaixo são as de antes deles (a lista e a conta deles são de `moveisDeImagem.test.ts`).
-    const catalogo = TIPOS_NO_CATALOGO.filter((tipo) => !ehMovelDasSalas(tipo))
+    // Os da arte nova (22/12/2026) também entram juntos, logo depois deles.
+    const catalogo = TIPOS_NO_CATALOGO.filter((tipo) => !ehMovelDasSalas(tipo) && !ehMovelDaArteNova(tipo))
     expect(catalogo.filter((tipo) => TIPOS_MOBILIA.slice(0, 11).includes(tipo))).toEqual(TIPOS_MOBILIA.slice(0, 11))
     const mesa = catalogo.indexOf('mesa')
     expect(catalogo.slice(mesa, mesa + 3)).toEqual(['mesa', 'mesaQuadrada', 'mesaRedonda'])

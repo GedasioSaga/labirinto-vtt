@@ -29,15 +29,15 @@ export interface Liquido {
 
 export const TURQUESA: Liquido = { cor: [0x3a, 0x8f, 0x8a], aceso: [0x86, 0xcc, 0xbe] }
 export const VERDE: Liquido = { cor: [0x67, 0x92, 0x44], aceso: [0xb4, 0xcc, 0x7c] }
-export const VERMELHO: Liquido = { cor: [0xa2, 0x40, 0x39], aceso: [0xdc, 0x86, 0x6a] }
-export const AMBAR: Liquido = { cor: [0xc6, 0x8a, 0x36], aceso: [0xe8, 0xc8, 0x88] }
+export const VERMELHO: Liquido = { cor: [0xa0, 0x44, 0x3e], aceso: [0xdc, 0x86, 0x6a] }
+export const AMBAR: Liquido = { cor: [0xc4, 0x8e, 0x4e], aceso: [0xe8, 0xc8, 0x88] }
 /** O aro do vidro claro, e o branco do reflexo (abaixo do teto de canal do estilo). */
 export const VIDRO: Rgb = [0xcf, 0xdc, 0xd8]
 const REFLEXO: Rgb = [0xf2, 0xf4, 0xee]
 export const CORTICA: MaterialDaPeca = { classe: 'liso', rgb: [0xc9, 0xa4, 0x6a] }
 const PORO: Rgb = [0x8e, 0x68, 0x3c]
 /** O escuro levantado destas peças: um cinza-esverdeado, para o vidro escuro não virar marrom. */
-export const ESCURO_DO_VIDRO: Rgb = [0x40, 0x44, 0x3e]
+export const ESCURO_DO_VIDRO: Rgb = [0x42, 0x46, 0x40]
 
 // ---------- a luz ----------
 

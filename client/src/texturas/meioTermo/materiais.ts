@@ -23,7 +23,7 @@ export type ClasseDoMaterial = 'madeira' | 'metal' | 'tecido' | 'pedra' | 'palha
 export type IdDoMaterial =
   | 'carvalho' | 'nogueira' | 'pinho' | 'cerejeira' | 'velha'
   | 'ferro' | 'latao' | 'arame'
-  | 'linho' | 'vinho' | 'azul' | 'musgo' | 'ocre'
+  | 'linho' | 'vinho' | 'azul' | 'musgo' | 'ocre' | 'roxo' | 'cinza'
   | 'granito' | 'arenito' | 'ardosia' | 'barro'
   | 'palha' | 'corda'
   | 'lenhaCarvalho' | 'lenhaPinho' | 'lenhaBetula'
@@ -98,6 +98,8 @@ const TOM_DA_OBSIDIANA = '#45424a'
 const TOM_DO_GELO = '#b9cfd8'
 const TOM_DO_OSSO = '#cfc3a6'
 const TOM_DO_COBRE = '#9a5f3c'
+const TOM_DA_LA_ROXA = '#5f4c74'
+const TOM_DA_LA_CINZA = '#7d7a74'
 
 /**
  * Carvalho e madeira velha no MÓVEL ficam mais escuros que o token da vila
@@ -149,6 +151,9 @@ export const MATERIAIS: Readonly<Record<IdDoMaterial, Material>> = {
   gelo: materialDeTomProprio('gelo', 'Gelo', 'pedra', '#adc4ce', TOM_DO_GELO),
   osso: materialDeTomProprio('osso', 'Osso', 'pedra', '#c4b89a', TOM_DO_OSSO),
   cobre: materialDeTomProprio('cobre', 'Cobre', 'metal', '#8c5535', TOM_DO_COBRE),
+  // 22/12/2026 (item 16): os dois tecidos dos tapetes novos. Só eles os oferecem; nenhuma peça de antes muda de cor.
+  roxo: materialDeTomProprio('roxo', 'Lã roxa', 'tecido', '#57456b', TOM_DA_LA_ROXA),
+  cinza: materialDeTomProprio('cinza', 'Lã cinza', 'tecido', '#73706a', TOM_DA_LA_CINZA),
 }
 
 /** A opção é um material com cor própria (e não a madeira do móvel)? */
@@ -182,6 +187,7 @@ const MADEIRAS: readonly OpcaoDeMaterial[] = ['carvalho', 'nogueira', 'pinho', '
 // grava o tom oficial dele, que continua voltando a ele mesmo (`materialMaisPerto`), e o padrão de cada lugar é o de antes.
 const METAIS: readonly OpcaoDeMaterial[] = ['ferro', 'latao', 'inox', 'cobre']
 const TECIDOS: readonly OpcaoDeMaterial[] = ['linho', 'vinho', 'azul', 'musgo', 'ocre']
+const TECIDOS_DE_TAPETE: readonly OpcaoDeMaterial[] = [...TECIDOS, 'roxo', 'cinza']
 const PEDRAS: readonly OpcaoDeMaterial[] = ['granito', 'arenito', 'ardosia', 'marmore', 'obsidiana', 'gelo', 'osso']
 
 function lugar(
@@ -1014,6 +1020,33 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   // Os móveis de imagem (20/12/2026, a taverna, lote 1, e as 8 salas): a cor vem pintada no PNG do estúdio, não tinge.
   prateleiraDeGarrafas: [], bancoDeEncosto: [], barrilNoCavalete: [], lareiraDeCoifa: [], lareiraCentral: [], mesaRedondaDeSeis: [],
   ...porMovelDasSalas(() => []),
+  // A arte nova (22/12/2026, item 16). Sem lugar de material: a cor é a do desenho (o papel, o vidro, a seda, o bicho).
+  caixaReforcada: [lugar('madeira', 'Madeira', MADEIRAS, 'carvalho'), lugar('ferragens', 'Ferragens', METAIS, 'ferro')],
+  pilhaTortaDeCaixotes: [lugar('madeira', 'Madeira', MADEIRAS, 'carvalho'), lugar('madeiraEscura', 'Madeira escura', MADEIRAS, 'nogueira')],
+  caixoteNevado: [lugar('madeira', 'Madeira', MADEIRAS, 'velha')],
+  sacosEmPilha: [lugar('pano', 'Pano', TECIDOS, 'linho')],
+  vasosDeBarro: [lugar('vaso', 'Vaso', ['barro', 'arenito', 'granito', 'marmore'], 'barro')],
+  caixoteAberto: [lugar('madeira', 'Madeira', MADEIRAS, 'carvalho')],
+  fardoAmarrado: [lugar('pano', 'Pano', TECIDOS, 'linho')],
+  tapeteRedondo: [lugar('tecido', 'Tecido', TECIDOS_DE_TAPETE, 'vinho')],
+  tapeteLiso: [lugar('tecido', 'Tecido', TECIDOS_DE_TAPETE, 'musgo')],
+  tapeteRasgado: [lugar('tecido', 'Tecido', TECIDOS_DE_TAPETE, 'vinho')],
+  peleDeAnimal: [],
+  lampiaoDeMesa: [lugar('metal', 'Metal', METAIS, 'latao')],
+  garrafas: [],
+  cestaDePao: [lugar('pano', 'Pano', TECIDOS, 'linho')],
+  papeisETinteiro: [],
+  pilhaDeLivros: [lugar('capa', 'Livro de cima', TECIDOS, 'azul')],
+  livroAberto: [lugar('capa', 'Capa', TECIDOS, 'vinho')],
+  mapaAberto: [],
+  ferramentasSoltas: [lugar('cabo', 'Cabos', MADEIRAS, 'carvalho')],
+  moedasEmPilha: [],
+  pedraDesabada: [lugar('pedra', 'Pedra', ['granito', 'arenito', 'ardosia'], 'granito'), lugar('madeira', 'Tábuas', MADEIRAS, 'carvalho')],
+  teiaEsticada: [],
+  casuloDeTeia: [],
+  frascosDeRemedio: [],
+  bocaDeCaverna: [lugar('pedra', 'Pedra', ['granito', 'arenito', 'ardosia'], 'granito'), lugar('madeira', 'Pórtico e tábuas', MADEIRAS, 'carvalho')],
+  troncoComprido: [lugar('lenha', 'Madeira', ['lenhaCarvalho', 'lenhaPinho', 'lenhaBetula'], 'lenhaCarvalho')],
 }
 
 /** [L, a, b] do OKLab: L de 0 (preto) a 1 (branco). */
