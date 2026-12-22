@@ -4,6 +4,7 @@
  * (`normalizarCena`). Quem sai com a vez passa a vez antes (`passarAVezDeQuemSai`, da fatia da vez).
  */
 import { comAFichaDeVolta, fichasQueSairam, guardarCarta } from '../../lib/batalha/cartaDeVolta'
+import { semOQueFoiDesfeito } from '../../lib/batalha/doRegistro/fichaFora'
 import { textoDaLinha, type Reversao } from '../../lib/batalha/registro'
 import {
   adicionarCartaExtra as adicionarCartaExtraNaOrdem,
@@ -173,9 +174,9 @@ export function criarOrdem(nucleo: NucleoDaBatalha, fatiaDaVez: VezDaBatalha) {
       const limpos = normalizar(cena.turnos, tokenIdsDaCena)
       // Apagada sem querer: o Ctrl+Z a devolve ao mapa com o mesmo id, e ela volta ao lugar na ordem com o que levou.
       const voltaram = Object.values(cena.foraDoMapa ?? {}).filter((fora) => tokenIdsDaCena.has(fora.tokenId))
-      const turnos = voltaram.reduce((agora, fora) => comAFichaDeVolta(agora, fora, tokenIdsDaCena, cena.registro), limpos)
+      const turnos = voltaram.reduce((agora, fora) => comAFichaDeVolta(agora, semOQueFoiDesfeito(fora, cena.registro), tokenIdsDaCena), limpos)
       if (turnos === cena.turnos && voltaram.length === 0) return
-      const sairam = limpos === cena.turnos ? [] : fichasQueSairam(cena.turnos, limpos, tokenIdsDaCena)
+      const sairam = limpos === cena.turnos ? [] : fichasQueSairam(cena.turnos, limpos, tokenIdsDaCena, cena.registro)
       const aindaFora = Object.values(cena.foraDoMapa ?? {}).filter((fora) => !tokenIdsDaCena.has(fora.tokenId))
       const foraDoMapa = Object.fromEntries([...aindaFora, ...sairam].map((fora) => [fora.tokenId, fora]))
       gravarCena(sceneKey, { ...comMudanca(cena, turnos, null), foraDoMapa })

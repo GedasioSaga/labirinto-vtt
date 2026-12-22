@@ -77,6 +77,39 @@ describe('ficha que sai do mapa no meio da luta', () => {
     expect((cena().turnos.selos ?? []).map((selo) => selo.nome)).toEqual(['Sangrando'])
   })
 
+  it('nada do que uma linha desfeita com a ficha fora tinha dado volta com ela: golpe, ações extras, carta extra e a entrada na luta', () => {
+    const { loja, cena, cartaDe, mapaCom, todos, sem } = batalha()
+    const lia = cartaDe('Lia')
+    const alvo = cena().turnos.cartas[1]
+    if (alvo === undefined) throw new Error('faltou o alvo')
+    const ultimaLinha = (): string => cena().registro.at(-1)?.id ?? ''
+    /** Faz `algo`, apaga a ficha do alvo, desfaz a linha de `algo` e devolve a ficha. */
+    const desfazerComElaFora = (algo: () => unknown): void => {
+      algo()
+      const linha = ultimaLinha()
+      mapaCom(sem(alvo.tokenId))
+      expect(loja().desfazer(CENA, linha, MESTRE)).toBe(true)
+      mapaCom(todos)
+    }
+    // Dada e desfeita ANTES de ela sair: a de agora é a segunda, e fica.
+    loja().darAcoesExtras(CENA, alvo.id, { simples: 2, bonus: 0, mov: 0, duracao: 'sempre' })
+    loja().desfazer(CENA, ultimaLinha(), MESTRE)
+    loja().darAcoesExtras(CENA, alvo.id, EXTRAS)
+    const antes = cena().turnos
+
+    desfazerComElaFora(() => loja().agir(CENA, MESTRE, { cartaId: lia.id, rodada: 1 }, { tipo: 'atacar', armaId: null, alvos: [{ tokenId: alvo.tokenId, dano: 10 }], surpresa: false, perfurante: false }))
+    expect(cena().turnos.golpes ?? [], 'o golpe desfeito').toHaveLength(0)
+    desfazerComElaFora(() => loja().darAcoesExtras(CENA, alvo.id, { simples: 3, bonus: 0, mov: 0, duracao: 'sempre' }))
+    expect(cena().turnos.extras[alvo.id], 'as extras de antes da linha desfeita').toMatchObject(EXTRAS)
+    desfazerComElaFora(() => loja().adicionarCartaExtra(CENA, alvo.tokenId, 0, 'sempre'))
+    expect(cena().turnos.cartas, 'a carta extra desfeita').toEqual(antes.cartas)
+
+    // "Entrou na luta" desfeita com ela fora: volta ao mapa, e não à ordem.
+    loja().tirarCombatente(CENA, alvo.tokenId)
+    desfazerComElaFora(() => loja().incluirCombatente(CENA, { id: alvo.tokenId, characterId: alvo.personagemId, name: alvo.nome }))
+    expect(cena().turnos.cartas.map((carta) => carta.tokenId)).not.toContain(alvo.tokenId)
+  })
+
   it('Desfazer "saiu da luta" devolve as ações extras com a carta', () => {
     const { loja, cena, cartaDe } = batalha()
     const lia = cartaDe('Lia')

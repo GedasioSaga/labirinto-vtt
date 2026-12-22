@@ -98,7 +98,7 @@ export function semAVez(turnos: TurnosDaCena, mudou: MudancasDaVez): TurnosDaCen
 }
 
 /** O selo foi posto por uma linha que já foi desfeita (a parte "selo" que o criou). A linha que saiu do teto conta como de pé. */
-export function seloDeLinhaDesfeita(registro: readonly LinhaDoRegistro[], seloId: string): boolean {
+function seloDeLinhaDesfeita(registro: readonly LinhaDoRegistro[], seloId: string): boolean {
   return registro.some((linha) => linha.desfeita !== undefined && partesDe(linha.reversao).some((parte) => parte.tipo === 'selo' && parte.seloId === seloId && parte.antes === null))
 }
 

@@ -1,6 +1,5 @@
 import type { ContraAtaque, GolpeDaBatalha, InvocadoNaBatalha, SeloDaBatalha } from './combate'
 import type { LinhaDoRegistro } from './doRegistro/tipos'
-import { seloDeLinhaDesfeita } from './doRegistro/vez'
 import { inserirCarta, type AcoesExtras, type CartaDaOrdem, type GastoDaVez, type TurnosDaCena } from './turnos'
 
 /**
@@ -74,6 +73,9 @@ export interface FichaForaDoMapa {
   rodada: number
   /** Ela era a última da ordem e a vez ficou com ninguém: volta com ela. */
   levouAVez?: true
+  /** O registro na saída: a última linha (`seq`) e as que já estavam desfeitas. O que se desfaz depois não volta (`doRegistro/fichaFora.ts`). */
+  ultimaLinha: number
+  jaDesfeitas: readonly string[]
 }
 
 /** A carta sai com a ficha `tokenId`? A do bando, com o último invocado dele. */
@@ -82,7 +84,9 @@ function saiComEla(carta: CartaDaOrdem, tokenId: string, invocado: InvocadoNaBat
 }
 
 /** O que cada ficha que não está em `tokenIdsDaCena` levou: `antes` e `depois` da limpeza (`normalizar`). */
-export function fichasQueSairam(antes: TurnosDaCena, depois: TurnosDaCena, tokenIdsDaCena: ReadonlySet<string>): FichaForaDoMapa[] {
+export function fichasQueSairam(antes: TurnosDaCena, depois: TurnosDaCena, tokenIdsDaCena: ReadonlySet<string>, registro: readonly LinhaDoRegistro[]): FichaForaDoMapa[] {
+  const ultimaLinha = registro.reduce((maior, linha) => Math.max(maior, linha.seq), 0)
+  const jaDesfeitas = registro.filter((linha) => linha.desfeita !== undefined).map((linha) => linha.id)
   const cartasQueFicam = new Set(depois.cartas.map((carta) => carta.id))
   const golpesDeAgora = new Map((depois.golpes ?? []).map((golpe) => [golpe.id, golpe]))
   const citadas = [
@@ -102,6 +106,8 @@ export function fichasQueSairam(antes: TurnosDaCena, depois: TurnosDaCena, token
         contras: (antes.contras ?? []).filter((contra) => contra.tokenId === tokenId),
         vez: depois.vez,
         rodada: depois.rodada,
+        ultimaLinha,
+        jaDesfeitas,
       }
       if (invocado !== undefined) fora.invocado = invocado
       if (antes.vez !== null && depois.vez === null) fora.levouAVez = true
@@ -123,10 +129,10 @@ function comOGolpe(golpes: readonly GolpeDaBatalha[], guardado: GolpeDaBatalha, 
 
 /**
  * A ficha que voltou ao mapa volta à luta como saiu. Já tem carta de novo (o mestre a incluiu à mão): só os selos. Com a vez
- * já noutra carta, o golpe que a esperava e o contra-ataque dela passaram e não voltam. Nem o selo cuja linha do
- * `registro` o mestre desfez enquanto ela estava fora.
+ * já noutra carta, o golpe que a esperava e o contra-ataque dela passaram e não voltam. O que o mestre desfez enquanto ela
+ * estava fora sai antes (`semOQueFoiDesfeito`, `doRegistro/fichaFora.ts`).
  */
-export function comAFichaDeVolta(turnos: TurnosDaCena, fora: FichaForaDoMapa, tokenIdsDaCena: ReadonlySet<string>, registro: readonly LinhaDoRegistro[]): TurnosDaCena {
+export function comAFichaDeVolta(turnos: TurnosDaCena, fora: FichaForaDoMapa, tokenIdsDaCena: ReadonlySet<string>): TurnosDaCena {
   const jaNaOrdem = turnos.cartas.some((carta) => carta.tokenId === fora.tokenId && carta.extra === undefined)
   let volta = turnos
   // Em ordem crescente de lugar: cada uma cai no índice que tinha.
@@ -134,7 +140,7 @@ export function comAFichaDeVolta(turnos: TurnosDaCena, fora: FichaForaDoMapa, to
   if (fora.levouAVez === true && volta.vez === null && volta.cartas.length > 0) volta = { ...volta, vez: volta.cartas[0]?.id ?? null }
   const { invocado } = fora
   if (invocado !== undefined && !(volta.invocados ?? []).some((outro) => outro.tokenId === invocado.tokenId)) volta = { ...volta, invocados: [...(volta.invocados ?? []), invocado] }
-  const selos = fora.selos.filter((selo) => !(volta.selos ?? []).some((outro) => outro.id === selo.id) && !seloDeLinhaDesfeita(registro, selo.id))
+  const selos = fora.selos.filter((selo) => !(volta.selos ?? []).some((outro) => outro.id === selo.id))
   if (selos.length > 0) volta = { ...volta, selos: [...(volta.selos ?? []), ...selos] }
   if (turnos.vez !== fora.vez || turnos.rodada !== fora.rodada) return volta
   for (const golpe of fora.golpes) volta = { ...volta, golpes: comOGolpe(volta.golpes ?? [], golpe, fora.tokenId, tokenIdsDaCena) }
