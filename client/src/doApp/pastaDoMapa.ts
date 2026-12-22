@@ -1,14 +1,21 @@
 import { message } from '@tauri-apps/plugin-dialog'
 import {
   conferirImportacao,
+  exportAdventureFolder,
+  exportMapFolder,
   importMapFolder,
   importMapFolderAsCopy,
   type MapaImportado,
 } from '../lib/mapExport'
-import { defaultMapsDir } from '../lib/mapFileIO'
+import { defaultMapsDir, mapDirFor } from '../lib/mapFileIO'
 import { criarPonto } from '../lib/pontos/ponteDosPontos'
+import { comFichasGuardadas, withStoredTokens, type StoredToken } from '../lib/storedTokens'
+import { useAdventureStore } from '../stores/adventureStore'
+import { useMapStore } from '../stores/mapStore'
+import { aventuraParaODisco, pastaDaAventuraAberta } from '../stores/persistenciaDaAventura'
+import type { MapData } from '../types/map'
 
-/** O que "Importar mapa (pasta)" faz depois de o mestre escolher a pasta. */
+/** O que "Importar mapa (pasta)" e "Exportar mapa (pasta)" fazem depois de o mestre escolher a pasta. */
 
 const COPIA = 'Guardar como cópia'
 const TROCAR = 'Trocar o daqui'
@@ -36,4 +43,27 @@ export async function trazerPastaDoMapa(sourceDir: string): Promise<MapaImportad
     if (resposta !== COPIA) return null
   }
   return importMapFolderAsCopy(sourceDir)
+}
+
+/**
+ * Exporta o que está no editor, com o que ainda não foi salvo e as fichas
+ * guardadas (`stored`): a aventura inteira, seja qual for a cena aberta.
+ * Devolve o nome das cenas que não abriram e por isso não foram.
+ */
+export async function exportarMapaAberto(stored: readonly StoredToken[], destDir: string): Promise<string[]> {
+  const { map } = useMapStore.getState()
+  const state = useAdventureStore.getState()
+  const { adventure, activeSceneId, cache } = state
+  if (adventure === null || activeSceneId === null) {
+    await exportMapFolder(withStoredTokens(map, stored), await mapDirFor(map.id), destDir)
+    return []
+  }
+  const comoNoArquivo = comFichasGuardadas(stored, new Set(adventure.scenes.map((scene) => scene.id)), activeSceneId)
+  const mapas = new Map<string, MapData>()
+  for (const [sceneId, slot] of Object.entries(cache)) if (slot.status === 'ok') mapas.set(sceneId, comoNoArquivo(sceneId, slot.map))
+  mapas.set(activeSceneId, comoNoArquivo(activeSceneId, map))
+  return exportAdventureFolder(
+    { adventure: aventuraParaODisco(adventure), dir: await pastaDaAventuraAberta(state), mapas, tokens: stored.map((entry) => entry.token) },
+    destDir,
+  )
 }

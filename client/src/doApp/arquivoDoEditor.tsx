@@ -6,7 +6,7 @@ import { migrarMochilaAoAbrir } from '../net/nuvem/migracaoDaMochila'
 import { conferirMochilaAoAbrir, marcarMapaImportado } from '../net/nuvem/mochilaPendenteNoApp'
 import { motivoDaFalhaDeArquivo, temPonteDoApp } from '../lib/foraDoApp'
 import { pickBackgroundImage, importBackgroundImage } from '../lib/imageImport'
-import { pickExportFolder, pickImportFolder, exportMapFolder } from '../lib/mapExport'
+import { pickExportFolder, pickImportFolder } from '../lib/mapExport'
 import { saveMapToAppData, saveMapToPath, pickMapJsonToOpen, openMapFile, openMapFileFirst, mapDirFor, type OpenedMapFile } from '../lib/mapFileIO'
 import { imageExportFileName, type ImageExportOptions, type MapImageExporter } from '../lib/mapImageExport'
 import { saveMapImage } from '../lib/mapImageSave'
@@ -35,7 +35,7 @@ import type { MapData } from '../types/map'
 import type { Screen } from '../types/screen'
 import { MAP_SAVED_TEXT, reportFileError } from './ajudantesDoEditor'
 import { avisarMapaDeFora } from './avisoDoMapaDeFora'
-import { trazerPastaDoMapa } from './pastaDoMapa'
+import { exportarMapaAberto, trazerPastaDoMapa } from './pastaDoMapa'
 import { portasDaVolta } from './portasDaVolta'
 import { UnsavedChangesDialog, type SaidaParaOInicio, type VoltaNoTempoPedida } from './UnsavedChangesDialog'
 import { voltarNoTempo } from './voltarNoTempoDoApp'
@@ -419,10 +419,10 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
     try {
       const destDir = await pickExportFolder()
       if (!destDir) return
-      const sourceMapDir = await mapDirFor(map.id)
-      await exportMapFolder(map, sourceMapDir, destDir)
+      const semAbrir = await exportarMapaAberto(hostBridgeRef.current?.storedTokens() ?? [], destDir)
       // O mestre precisa ver que deu certo e onde a pasta foi parar, como no "Exportar imagem".
-      useToastStore.getState().push('info', `Mapa exportado em ${destDir}`)
+      if (semAbrir.length === 0) useToastStore.getState().push('info', `Mapa exportado em ${destDir}`)
+      else useToastStore.getState().push('instrucao', `Mapa exportado em ${destDir}, menos o que não abriu do disco: ${semAbrir.join(', ')}.`)
     } catch (err) {
       reportFileError('exportar o mapa', err)
     }

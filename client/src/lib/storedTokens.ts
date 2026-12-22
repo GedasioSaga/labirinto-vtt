@@ -34,7 +34,7 @@ export function storedTokensOfScene(
 }
 
 /**
- * Como cada cena da aventura vai ao disco (o Salvar e a cópia de recuperação): com as fichas guardadas que moram nela.
+ * Como cada cena da aventura vai ao disco (o Salvar, a cópia de recuperação e o exportar): com as fichas guardadas que moram nela.
  */
 export function comFichasGuardadas(stored: readonly StoredToken[], sceneIds: ReadonlySet<string>, activeId: string): (sceneId: string, map: MapData) => MapData {
   const scenes = { ids: sceneIds, activeId }

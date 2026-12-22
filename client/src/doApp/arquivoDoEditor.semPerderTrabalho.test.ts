@@ -89,6 +89,8 @@ function fecharOMapa(): void {
   useSessionStore.getState().markSaved()
 }
 
+const nomes = (): string[] => useAdventureStore.getState().adventure?.scenes.map((cena) => cena.name) ?? []
+
 /** `map_a` aberto e salvo como aventura de duas cenas; a segunda, "Covil", fica aberta, com imagem de fundo. */
 async function salvarComDuasCenas(): Promise<{ covil: string }> {
   disco.textos.set(CAMINHO, serializeMap(mapaDaqui))
@@ -158,6 +160,31 @@ describe('Importar mapa (pasta)', () => {
     await importar('Trocar o daqui')
     expect(nosPontos[0], 'o ponto é tirado com o mapa daqui ainda no disco').toBe(daqui)
     expect([useMapStore.getState().map.id, useMapStore.getState().map.name]).toEqual(['map_a', 'Mapa A velho'])
+  })
+})
+
+describe('Exportar mapa (pasta)', () => {
+  it('com a cena 2 aberta leva a aventura inteira, e noutro computador a cena 2 abre com o fundo dela', async () => {
+    const { covil } = await salvarComDuasCenas()
+    await menuArquivo().handleExportFolder()
+
+    // O outro computador: só o que foi exportado, e o pendrive com outra letra.
+    const noOutro = (caminho: string): string => caminho.replace('D:/', 'E:/')
+    const textos = [...disco.textos].filter(([caminho]) => caminho.startsWith(PENDRIVE))
+    const imagens = [...disco.binarios].filter(([caminho]) => caminho.startsWith(PENDRIVE))
+    disco.limpar()
+    for (const [caminho, texto] of textos) disco.textos.set(noOutro(caminho), texto)
+    for (const [caminho, bytes] of imagens) disco.binarios.set(noOutro(caminho), bytes)
+    fecharOMapa()
+    dialogo.pasta = noOutro(PENDRIVE)
+    menuArquivo().handleImportFolder()
+    await esperarODisco()
+
+    expect(nomes()).toEqual(['Mapa A', 'Covil'])
+    useAdventureStore.getState().switchScene(covil)
+    const { src } = useMapStore.getState().map.background
+    expect(src.startsWith(`${MAPAS}/`), src).toBe(true)
+    expect(disco.binarios.get(src)).toEqual(new Uint8Array([7]))
   })
 })
 
