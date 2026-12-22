@@ -60,7 +60,7 @@ describe('agruparPorForma', () => {
     const daArteNova = ['areia-com-ondas', 'grama-de-laminas', 'grama-com-folhagem', 'capim-de-outono', 'grama-gasta', 'folhico-da-mata', 'terra-batida', 'assoalho-empenado', 'laje-gasta']
     expect(grupos.filter((g) => daArteNova.includes(g.grupo)).map((g) => [g.nome, g.formas.length])).toEqual([
       ['Areia com ondinhas', 5], ['Grama de lâminas', 5], ['Grama e folhas', 4], ['Capim de outono', 3], ['Grama gasta', 4], ['Folhiço da mata', 4], ['Terra batida', 5],
-      ['Assoalho empenado', 5], ['Laje gasta', 5],
+      ['Assoalho torto', 5], ['Laje gasta', 5],
     ])
     expect(grupos.filter((g) => g.formas.length > 1)).toHaveLength(12 + daArteNova.length)
     // O Cascalho (CHÃO E CAMINHO, 12/11/2026) é cartão de uma forma, depois da Terra; os três de 14/11/2026 no fim;

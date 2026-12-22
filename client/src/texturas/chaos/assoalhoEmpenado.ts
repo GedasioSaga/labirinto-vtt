@@ -585,7 +585,7 @@ const REMENDADO: Versao = {
   vida: { ...DEITADO.vida, meio: rgb('#a37d5d') },
 }
 
-const forma = (id: string, nome: string, cor: CorDoChao, v: Versao): ReturnType<typeof formaDaPeca> => formaDaPeca('assoalho-empenado', 'Assoalho empenado', id, nome, cor, v.vida)
+const forma = (id: string, nome: string, cor: CorDoChao, v: Versao): ReturnType<typeof formaDaPeca> => formaDaPeca('assoalho-empenado', 'Assoalho torto', id, nome, cor, v.vida)
 /** As tábuas no outro sentido. A luz fica de cima à esquerda: a troca dos eixos a espelha na diagonal em que ela já está. */
 const virado = (cor: CorDoChao): CorDoChao => (a, b) => cor(b, a)
 

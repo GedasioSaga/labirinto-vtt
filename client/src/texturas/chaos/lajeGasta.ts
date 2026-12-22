@@ -591,7 +591,7 @@ const PATIO: Versao = { ...NO_MATO, semente: 11551, quadrada: true, pedras: ['#9
 const forma = (id: string, nome: string, v: Versao): ReturnType<typeof formaDaPeca> => formaDaPeca('laje-gasta', 'Laje gasta', id, nome, gasta(v), v.vida)
 
 export const textura = forma('laje-gasta', 'Com mato na junta', NO_MATO)
-export const mato = forma('laje-gasta-mato', 'Meio coberta de mato', MEIO_MATO)
-export const terra = forma('laje-gasta-terra', 'Meio coberta de terra', MEIA_TERRA)
-export const areia = forma('laje-gasta-areia', 'Meio coberta de areia', MEIA_AREIA)
+export const mato = forma('laje-gasta-mato', 'Tomada de mato', MEIO_MATO)
+export const terra = forma('laje-gasta-terra', 'Com terra', MEIA_TERRA)
+export const areia = forma('laje-gasta-areia', 'Com areia', MEIA_AREIA)
 export const patio = forma('laje-gasta-patio', 'Lajota de pátio', PATIO)
