@@ -12,6 +12,7 @@ import { desenhadoLigado, meioTermoLigado, versaoDoEstilo } from '../lib/estiloD
 import { assinarDesenhado, chaoParaPintar, pedirChaoDesenhado, versaoDoDesenhado, type ChaoCarregado } from '../texturas/desenhado/carregador'
 import { chaoDesenhadoDoApp } from '../texturas/desenhado/chao'
 import { mipDoLadrilho, sementeDoChao, torcaoDaTextura, vidaDaTextura, type ChaoDaTextura, type ImagemDoLadrilho } from '../texturas/meioTermo/chaoNoMundo'
+import { pedacoNoWorker } from '../texturas/meioTermo/pedacosNoWorker'
 import { CacheDoChao, chaoDoGrupo, montarChaoEmPedacos, type ChaoDoPedaco, type ChaoEmPedacos } from './pedacosDoChao'
 import { chaoLeveLigado, useChaoLeveStore } from '../stores/chaoLeveStore'
 import { criarVitrine, type Vitrine } from './vitrineDasTexturas'
@@ -564,7 +565,7 @@ export function createTexturasRenderer(opcoes: OpcoesDasTexturas = {}): Texturas
       const doChao = meioTermo ? chaoDaCamada(c.textura, tile, lado, entrada.mapa.manchasDoChao === true, mapaDoCarregador(entrada), entrada.mapa.grid) : null
       if (doChao !== null) {
         // Meio-Termo: os pedaços por posição por cima da repetida, os dois pela mesma máscara.
-        cacheDoChao ??= new CacheDoChao()
+        cacheDoChao ??= new CacheDoChao({ fora: pedacoNoWorker })
         // A máscara entra como filtro com a área presa à vista (`mascaraNaVista`, pedacosDoChao.ts), não por
         // `setMask`: os pedaços passam da vista, e a textura do filtro chegava a 8192 px por camada a cada quadro.
         const chao = montarChaoEmPedacos({ cache: cacheDoChao, chaveDoChao: doChao.chave, chao: doChao.chao, caixa: c.caixa, repetida, vista, mascara, aoFicarPronto: () => marcar('chao:pronto'), aoMudar: () => vitrine?.sujar('aos-poucos') })
@@ -685,7 +686,7 @@ export function createTexturasRenderer(opcoes: OpcoesDasTexturas = {}): Texturas
       }
     },
     cacheDoChao: () => {
-      cacheDoChao ??= new CacheDoChao()
+      cacheDoChao ??= new CacheDoChao({ fora: pedacoNoWorker })
       return cacheDoChao
     },
     ladrilhoParaPrevia: (id, importadas) => {

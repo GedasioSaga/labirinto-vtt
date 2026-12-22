@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Container, MaskFilter, Sprite, Texture, TilingSprite, type Rectangle } from 'pixi.js'
 import type { PinceladaDeTextura } from '../types/map'
 import { trocarObraNoTeste } from '../lib/estiloDoMapa'
-import { LADO_DO_PEDACO, type ChaoDaTextura, type ImagemDoLadrilho } from '../texturas/meioTermo/chaoNoMundo'
+import { LADO_DO_PEDACO, pintarPedaco, type ChaoDaTextura, type ImagemDoLadrilho, type Pedaco } from '../texturas/meioTermo/chaoNoMundo'
 import { BYTES_DO_PEDACO, CacheDoChao, MAX_PEDACOS_NA_VISTA, areaNaVista, chaoDoGrupo, montarChaoEmPedacos, nivelDaVista, pedacosDaArea } from './pedacosDoChao'
 import { createTexturasRenderer, type EntradaDasTexturas } from './drawTexturas'
 
@@ -118,6 +118,34 @@ describe('cache dos pedaços', () => {
     fila.tudo()
     expect(cache.pintados).toBe(0)
     expect(cache.quantos).toBe(0)
+  })
+})
+
+describe('pedaços pintados fora da thread (o worker)', () => {
+  // No zoom do mapa grande a página gastava 12 dos 16,7 ms do quadro nesta conta (bug 104, 22/12/2026).
+  it('a página só pede e recebe os mesmos bytes, com poucos pedidos no ar; o que falha lá fora sai em fatias aqui', async () => {
+    const fila = filaManual()
+    const pedidos: Array<{ pedaco: Pedaco; responder: (pixels: Uint8ClampedArray | null) => void }> = []
+    const cache = new CacheDoChao({
+      agendar: fila.agendar,
+      fatiaMs: 1000,
+      fora: (_chao, pedaco) => new Promise((resolver) => pedidos.push({ pedaco, responder: resolver })),
+    })
+    const prontos = new Map<number, Texture>()
+    for (let i = 0; i < 6; i += 1) cache.pedir('c', CHAO, { i, j: 0, nivel: 0 }, (t) => prontos.set(i, t))
+    fila.tudo()
+    // Nada pintado aqui: quatro pedidos no ar, os outros esperam a vez.
+    expect(cache.pintados).toBe(0)
+    expect(pedidos.map((p) => p.pedaco.i)).toEqual([0, 1, 2, 3])
+    pedidos[0].responder(pintarPedaco(CHAO, pedidos[0].pedaco))
+    pedidos[1].responder(null)
+    await Promise.resolve()
+    await Promise.resolve()
+    fila.tudo()
+    expect([...prontos.keys()].sort()).toEqual([0, 1])
+    for (const [i, textura] of prontos) expect(textura.source.resource).toEqual(pintarPedaco(CHAO, { i, j: 0, nivel: 0 }))
+    expect(pedidos.map((p) => p.pedaco.i)).toEqual([0, 1, 2, 3, 4, 5])
+    cache.destruir()
   })
 })
 

@@ -16,9 +16,11 @@ import { comecarPedacoDesenhado, pintarLinhasDesenhado, type ChaoDesenhado } fro
  *   mesmos 256 x 256 px; o nível é o menor com no máximo
  *   `MAX_PEDACOS_NA_VISTA` pedaços na vista (a vista é o que se sabe da tela:
  *   `ajustarAVista` não recebe o tamanho dela). Os pedaços têm mipmap.
- * - Fila de fatias de 8 ms (`FATIA_DO_LADRILHO_MS`), um pedaço por vez,
- *   algumas linhas por passo: nenhuma tarefa longa. Quem saiu da vista antes
- *   de começar sai da fila.
+ * - Fila: o pedaço do Meio-Termo é pintado num worker (`pedacosNoWorker.ts`,
+ *   22/12/2026: no zoom do mapa grande a conta tomava 12 dos 16,7 ms do quadro);
+ *   o do Desenhado, e todos quando não há worker, em fatias de 8 ms
+ *   (`FATIA_DO_LADRILHO_MS`), um pedaço por vez, algumas linhas por passo:
+ *   nenhuma tarefa longa. Quem saiu da vista antes de começar sai da fila.
  * - Cache LRU por bytes (64 MB no computador, 24 MB com `pointer: coarse`),
  *   contando a cópia na CPU e a da placa com o mipmap. O pedaço em uso (num
  *   sprite do palco) nunca sai; o que sai é destruído (`destroy(true)`, a
@@ -39,6 +41,8 @@ export const TETO_DO_CHAO_NO_TOQUE = 24 * MEGABYTE
 export const BYTES_DO_PEDACO = LADO_DO_PEDACO * LADO_DO_PEDACO * 4 * (1 + 4 / 3)
 /** Linhas pintadas entre duas conferências do relógio (8 linhas de 256 px: bem abaixo de 1 ms). */
 const LINHAS_POR_PASSO = 8
+/** Pedidos no ar com quem pinta fora da thread: o worker não para entre um quadro e outro, e pouco se pinta à toa quando a vista muda. */
+const PEDIDOS_FORA = 4
 
 /** O teto de bytes do aparelho: menor com dedo (celular, tablet). */
 export function tetoDoChaoDoAparelho(): number {
@@ -131,8 +135,12 @@ interface EntradaDoPedaco {
   retirada: boolean
 }
 
+/** Quem pinta o MESMO pedaço fora da thread da página. `null` (já, ou na resposta) = não deu: as fatias assumem. */
+export type PintarPedacoFora = (chao: ChaoDaTextura, pedaco: Pedaco) => Promise<Uint8ClampedArray | null> | null
+
 export interface OpcoesDoCacheDoChao {
   tetoDeBytes?: number
+  fora?: PintarPedacoFora
   /** Agenda a próxima fatia (padrão: `setTimeout(…, 0)`, que dá a vez ao navegador). */
   agendar?: (fatia: () => void) => void
   fatiaMs?: number
@@ -147,6 +155,8 @@ export class CacheDoChao {
   private readonly tetoDeBytes: number
   private readonly agendar: (fatia: () => void) => void
   private readonly fatiaMs: number
+  private readonly fora: PintarPedacoFora | undefined
+  private noAr = 0
   /** Contadores para os testes: pedaços pintados e destruídos. */
   pintados = 0
   destruidos = 0
@@ -155,6 +165,7 @@ export class CacheDoChao {
     this.tetoDeBytes = opcoes.tetoDeBytes ?? tetoDoChaoDoAparelho()
     this.agendar = opcoes.agendar ?? ((fatia) => setTimeout(fatia, 0))
     this.fatiaMs = opcoes.fatiaMs ?? FATIA_DO_LADRILHO_MS
+    this.fora = opcoes.fora
   }
 
   get bytes(): number {
@@ -216,7 +227,7 @@ export class CacheDoChao {
     this.agendar(() => this.bombear())
   }
 
-  /** Uma fatia: pinta linhas do primeiro da fila até o relógio passar de `fatiaMs`. */
+  /** Uma fatia: pede fora o que dá e pinta linhas do primeiro da fila até o relógio passar de `fatiaMs`. */
   private bombear(): void {
     this.bombaAgendada = false
     if (this.destruido) return
@@ -240,6 +251,17 @@ export class CacheDoChao {
         this.fila.shift()
         continue
       }
+      if (this.fora !== undefined && e.pintura === null && !('tipo' in chao)) {
+        // Já há pedidos bastantes no ar: a resposta deles chama a bomba de novo.
+        if (this.noAr >= PEDIDOS_FORA) return
+        const pedido = this.fora(chao, e.pedaco)
+        if (pedido !== null) {
+          this.fila.shift()
+          this.noAr += 1
+          void pedido.then((pixels) => this.receberDeFora(e, chao, pixels))
+          continue
+        }
+      }
       e.pintura ??= iniciarPintura(chao, e.pedaco)
       const p = e.pintura
       do {
@@ -248,16 +270,28 @@ export class CacheDoChao {
       } while (p.linha() < LADO_DO_PEDACO && performance.now() - inicio < this.fatiaMs)
       if (p.linha() >= LADO_DO_PEDACO) {
         this.fila.shift()
-        this.terminar(e, p)
+        this.terminar(e, p.pixels)
       }
     }
     if (this.fila.length > 0) this.agendarBomba()
   }
 
-  private terminar(e: EntradaDoPedaco, p: Pintura): void {
+  private receberDeFora(e: EntradaDoPedaco, chao: ChaoDoPedaco, pixels: Uint8ClampedArray | null): void {
+    this.noAr -= 1
+    if (this.destruido) return
+    if (pixels !== null && !e.retirada) this.terminar(e, pixels)
+    else if (!e.retirada) {
+      // Não deu lá fora: este volta à frente da fila e sai em fatias, aqui.
+      e.pintura = iniciarPintura(chao, e.pedaco)
+      this.fila.unshift(e)
+    }
+    if (this.fila.length > 0) this.agendarBomba()
+  }
+
+  private terminar(e: EntradaDoPedaco, pixels: Uint8ClampedArray): void {
     // Bytes opacos (alfa 255): pré-multiplicado ou não dá o mesmo, e a placa não converte.
     const source = new BufferImageSource({
-      resource: p.pixels,
+      resource: pixels,
       width: LADO_DO_PEDACO,
       height: LADO_DO_PEDACO,
       format: 'rgba8unorm',
