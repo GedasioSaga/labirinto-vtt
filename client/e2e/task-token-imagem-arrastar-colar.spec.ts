@@ -233,18 +233,24 @@ test('imagem do token: soltar e colar usam o mesmo caminho do "Trocar imagem..."
   await area.click()
   await page.keyboard.press('Control+v')
   const verde = await corDoToken(page, VERDE)
-  expect((await oToken(page))?.image).toBe(arquivo)
+  // Arquivo novo: o do PNG vermelho continua no disco, e é a ele que o Ctrl+Z e o "Descartar" voltam.
+  const arquivoVerde = (await oToken(page))?.image
+  expect(arquivoVerde).not.toBe(arquivo)
+  expect(await gravados(page)).toEqual(expect.arrayContaining([arquivo, arquivoVerde]))
   // O Ctrl+V era da área: nada foi colado no mapa (nenhum token novo).
   expect(await page.evaluate(async () => (await import('/src/stores/mapStore.ts')).useMapStore.getState().map.tokens.length)).toBe(1)
   expect(mesmaCor(verde, VERDE), `depois de colar o PNG verde, o token veio rgb(${verde.join(', ')})`).toBe(true)
 
-  // 4. Ctrl+Z desfaz a troca: a foto vermelha volta (o caminho é o mesmo
-  // arquivo, então o que volta é a cópia que viaja — a que o jogador vê).
+  // 4. Ctrl+Z desfaz a troca: a foto vermelha volta, na tela do mestre (o
+  // arquivo dela) e na cópia que viaja, a que o jogador vê.
   const dataVerde = (await oToken(page))?.imageData
   await page.locator('canvas').first().click({ position: { x: 5, y: 5 } })
   await page.keyboard.press('Control+z')
   await expect.poll(async () => (await oToken(page))?.imageData, { timeout: 10_000 }).not.toBe(dataVerde)
   expect((await oToken(page))?.imageData).toBe(depoisDoSoltar.imageData)
+  expect((await oToken(page))?.image).toBe(arquivo)
+  const deVolta = await corDoToken(page, VERMELHO)
+  expect(mesmaCor(deVolta, VERMELHO), `depois do Ctrl+Z, o token veio rgb(${deVolta.join(', ')})`).toBe(true)
 
   // 5. Colar um texto: avisa e não mexe na foto.
   const caixa = await page.locator('canvas').first().boundingBox()
