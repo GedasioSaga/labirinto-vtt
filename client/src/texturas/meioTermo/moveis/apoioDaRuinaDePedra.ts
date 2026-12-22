@@ -174,7 +174,7 @@ function comLascas(base: Forma, lascas: readonly LascaPronta[]): Forma {
 }
 
 /** O contorno e o que se pinta nele, no referencial do lugar: para quem põe a peça e para quem a corta com outra forma. */
-export function talhar(c: Pick<ContextoDoMovel, 'giro'>, q: PedraTalhada): { readonly forma: Forma; readonly pintar: Risco } {
+function talhar(c: Pick<ContextoDoMovel, 'giro'>, q: PedraTalhada): { readonly forma: Forma; readonly pintar: Risco } {
   const { pontos, tons, sem } = q
   const luz = luzNaCoisa(c.giro, q.ang)
   const tom = q.tom ?? 1

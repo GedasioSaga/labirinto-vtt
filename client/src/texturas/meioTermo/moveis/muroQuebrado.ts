@@ -128,7 +128,7 @@ function aperto(b: Braco): number {
 }
 
 /** O vão da ponta `i` do braço em que só há blocos caídos (px). */
-export function vaoDaQueda(b: Braco, i: 0 | 1): number {
+function vaoDaQueda(b: Braco, i: 0 | 1): number {
   const vao = b.pontas[i].queda * aperto(b)
   return vao < VAO_MINIMO ? 0 : vao
 }
@@ -338,7 +338,7 @@ export interface Caido {
 export type NoVao = readonly [number, number, number, number, number]
 
 /** Os blocos que rareiam: o maior encostado no degrau e o menor no fim do vão. */
-export const RAREIAM: readonly NoVao[] = [
+const RAREIAM: readonly NoVao[] = [
   [1.04, 0.62, 0.3, 7.4, 5],
   [0.72, -0.66, -0.45, 6.4, 4.5],
   [0.5, 0.52, 1.05, 5.4, 3.9],
@@ -347,7 +347,7 @@ export const RAREIAM: readonly NoVao[] = [
 ]
 
 /** Segura um bloco dentro da pegada, com a face dele do lado de baixo da tela. */
-export function segurar(c: ContextoDoMovel, k: Caido): Caido {
+function segurar(c: ContextoDoMovel, k: Caido): Caido {
   const [co, si] = [Math.abs(Math.cos(k.ang)), Math.abs(Math.sin(k.ang))]
   const [rx, ry] = [k.a * co + k.b * si + FOLGA, k.a * si + k.b * co + FOLGA]
   const [bx, by] = paraBaixo(c.giro).map((v) => Math.round(v) * k.alto * 0.45)

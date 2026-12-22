@@ -27,7 +27,7 @@ const NA_PEGADA = 0.955
 const LADO_CHEIO = 41
 /** Quanto o colarinho sai de baixo da tampa (px). */
 const COLARINHO = 1.4
-export const NO_MEIO: Lugar = { x: 0, y: 0, ang: 0 }
+const NO_MEIO: Lugar = { x: 0, y: 0, ang: 0 }
 
 export interface Tampa {
   /** Os meios lados (px). */

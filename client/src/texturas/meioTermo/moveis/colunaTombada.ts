@@ -289,7 +289,7 @@ export function tamboresEmFila(x0: number, x1: number, raio: number, sem: number
 }
 
 /** O escuro entre os tambores: sem ele a fresta deixava ver o chão. */
-export function porAlma(c: ContextoDoMovel, cena: Cena, x0: number, x1: number, raio: number, tons: TonsDaPedra): void {
+function porAlma(c: ContextoDoMovel, cena: Cena, x0: number, x1: number, raio: number, tons: TonsDaPedra): void {
   if (x1 > x0) cena.partes.push(c.peca(caixa(x0, -raio * 0.94, x1, raio * 0.94, 1), { classe: 'liso', rgb: [tons[0][0] * 0.62, tons[0][1] * 0.62, tons[0][2] * 0.62] }, { bisel: 0, contorno: 0, semente: 4 }))
 }
 
