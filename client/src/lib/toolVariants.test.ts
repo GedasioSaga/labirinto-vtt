@@ -464,8 +464,8 @@ describe('TOOL_VARIANTS', () => {
     // lote e o grupo daquele dia) mora nos comentários de `lib/mobilia/doGrupoDoObjeto/grupoPorTipo.ts`; a prova de que
     // só o grupo mudou é `doGrupoDoObjeto/categorias.test.ts`.
     expect(PARTES_DO_MENU_DE_OBJETO.map((p) => [p.titulo, p.tipos.length])).toEqual([
-      ['Mesas e assentos', 12],
-      ['Sala', 26],
+      ['Mesas e assentos', 13],
+      ['Sala', 30],
       ['Quarto', 24],
       ['Cozinha', 30],
       ['Banheiro', 36],
@@ -479,7 +479,7 @@ describe('TOOL_VARIANTS', () => {
       // das 8 salas (`lib/mobilia/doMovelDeImagem/`), e a Loja e mercado nasce com os 26 da loja.
       ['Taverna e festa', 26],
       ['Lazer, jogo e esporte', 27],
-      // A arte nova (22/12/2026, item 16) soma 24 em onze partes.
+      // A arte nova (22/12/2026, item 16) soma 26 em doze partes.
       ['Armazenagem', 30],
       ['Escritório e delegacia', 7],
       ['Hospital e necrotério', 7],

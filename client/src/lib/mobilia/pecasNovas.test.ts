@@ -1327,8 +1327,9 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // alavancas (as fatias de antes andaram mais 5). E as 21 da leva de 14/12/2026, logo depois do esgoto (as fatias de antes
     // andaram mais 21). E as 26 da leva de 15/12/2026, logo depois da de 14/12 (as fatias de antes andaram mais 26). Os 6
     // móveis de imagem da taverna (20/12/2026) entram com os parentes, no começo: as fatias do fim não andam.
+    // A arte nova (22/12/2026, item 16) soma 26, também com os parentes; `catalogo` é a lista sem ela.
     expect(catalogo).toHaveLength(532)
-    expect(TIPOS_NO_CATALOGO).toHaveLength(532 + 133)
+    expect(TIPOS_NO_CATALOGO).toHaveLength(532 + 26 + 133)
     // O móvel de imagem (20/12/2026) tem o PNG do estúdio no lugar do desenho com textura.
     for (const tipo of TIPOS_NO_CATALOGO) expect(TIPOS_COM_TEXTURA.some((t) => t === tipo) || ehMovelDeImagem(tipo), tipo).toBe(true)
     expect(new Set(TIPOS_NO_CATALOGO).size).toBe(TIPOS_NO_CATALOGO.length)
@@ -1345,7 +1346,8 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     expect(acharObjetos(itens, 'sucata').map((item) => item.tipo)).toEqual([
       'sucataChapas', 'sucataEngrenagens', 'sucataTambores', 'destrocosDeMadeira', 'escombrosDePedra', 'ossos',
       'carrocaQuebrada', 'barrilQuebrado', 'caixaQuebrada', 'vigaCaida', 'armaduraEnferrujada', 'armaduraDespedacada',
-      'cranio', 'monteDeEntulho', 'ossadaGigante',
+      // O desabamento da arte nova (22/12/2026), no grupo Destroços e sucata.
+      'cranio', 'monteDeEntulho', 'ossadaGigante', 'pedraDesabada',
     ])
   })
 
@@ -1354,7 +1356,9 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // 19 construções). O pilar e os três blocos de inscrições moram em "Monumentos e colunas", na Construção.
     const itens = TIPOS_DO_OBJETO.map((tipo) => ({ tipo, rotulo: ROTULO_MOBILIA[tipo], grupo: GRUPOS_DE_OBJETO.find((g) => g.id === grupoDoObjeto(tipo))?.titulo ?? '' }))
     // A prancha do navio e o navio na garrafa (lote L08, 14/11/2026) têm "navio" no nome: vêm primeiro, antes do grupo.
-    expect(acharObjetos(itens, 'navio').map((item) => item.tipo)).toEqual(['pranchaDoNavio', 'navioNaGarrafa', 'canhao', 'ancora', 'cordasEnroladas', 'timao', 'bote', 'redeDePesca', 'pier', 'caixoteDePeixe',
+    expect(acharObjetos(itens, 'navio').map((item) => item.tipo)).toEqual(['pranchaDoNavio', 'navioNaGarrafa',
+      // O lampião de mesa da arte nova (22/12/2026) tem "navio" nas palavras da busca.
+      'lampiaoDeMesa', 'canhao', 'ancora', 'cordasEnroladas', 'timao', 'bote', 'redeDePesca', 'pier', 'caixoteDePeixe',
       // As bússolas de 15/12/2026, no grupo Porto e navio.
       'bussolaDeAmpulheta', 'bussolaDeEsfera', 'bussolaDePedestal', 'estanteDeBussolas', 'mesaDeCalibragem'])
     // E, das referências (16/11/2026), o alçapão, a coluna quebrada, o altar redondo e a laje de sacrifício no fim, na
@@ -1375,6 +1379,8 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
       'colunaEgipcia',
       // As alavancas (07/12/2026), no fim do Templo e masmorra.
       'alavancaDeParede', 'alavancaDeChao', 'painelDeAlavancas', 'manivelaDeValvula',
+      // Da arte nova (22/12/2026), no grupo Masmorra e armadilha.
+      'teiaEsticada', 'casuloDeTeia', 'bocaDeCaverna',
     ])
     const monumentos: TipoMobilia[] = ['pilar', 'blocoDeInscricoesAzul', 'blocoDeInscricoesVermelho', 'blocoDeInscricoesDourado']
     expect(monumentos.map((tipo) => GRUPOS_DE_OBJETO.find((g) => g.id === grupoDoObjeto(tipo))?.titulo)).toEqual([
@@ -1389,7 +1395,7 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // Desde 18/12/2026 (categorias novas) a Magia e alquimia tem também os 6 de fantasia que moravam no Templo e masmorra.
     // A fornalha de alquimista (20/12/2026, a oficina do estúdio) vem antes, pela palavra da busca.
     expect(acharObjetos(itens, 'alquimia').map((item) => item.tipo)).toEqual([
-      'fornalhaDeAlquimista',
+      'fornalhaDeAlquimista', 'frascosDeRemedio',
       'circuloMagico', 'estanteDePocoes', 'bolaDeCristal', 'pedestalComLivro', 'globoDeLuzRubra', 'seloDeOrbitas',
       'pedestalComCristal', 'arandelaDeCristal', 'braseiroDeChamaFria', 'seloDeCristal', 'portalMagico', 'esferaArmilar',
     ])
@@ -1414,14 +1420,15 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     const dasFichas = (tipos: readonly TipoMobilia[]) =>
       tipos.map((tipo) => ({ tipo, rotulo: ROTULO_MOBILIA[tipo], grupo: GRUPOS_DE_OBJETO.find((g) => g.id === grupoDoObjeto(tipo))?.titulo ?? '' }))
     const itens = dasFichas(TIPOS_NO_CATALOGO)
+    // Da arte nova (22/12/2026): o mapa aberto tem "tesouro" nas palavras da busca, e as moedas em pilha são do grupo.
     expect(acharObjetos(itens, 'tesouro').map((item) => item.tipo)).toEqual([
-      'barraDeOuro', 'monteDeOuro', 'moedaDeOuro', 'monteDeMoedasDeOuro', 'diamante', 'monteDeDiamantes', 'joia', 'monteDeJoias',
+      'mapaAberto', 'barraDeOuro', 'monteDeOuro', 'moedaDeOuro', 'monteDeMoedasDeOuro', 'diamante', 'monteDeDiamantes', 'joia', 'monteDeJoias', 'moedasEmPilha',
     ])
     // "Tesouro" contém "ouro": o diamante e as joias vêm pelo título do grupo, depois das quatro de ouro. O respiradouro
     // vulcânico (L09, 28/11/2026) tem "ouro" no nome (respirad-ouro): vem com as de ouro, pelo nome. A mala de couro e o
     // cavalete de raspar couro (20/12/2026) também (c-ouro).
     expect(acharObjetos(itens, 'ouro').map((item) => item.tipo)).toEqual([
-      'barraDeOuro', 'monteDeOuro', 'moedaDeOuro', 'monteDeMoedasDeOuro', 'respiradouroVulcanico', 'mala', 'cavaleteDeRasparCouro', 'diamante', 'monteDeDiamantes', 'joia', 'monteDeJoias',
+      'barraDeOuro', 'monteDeOuro', 'moedaDeOuro', 'monteDeMoedasDeOuro', 'respiradouroVulcanico', 'mala', 'cavaleteDeRasparCouro', 'moedasEmPilha', 'diamante', 'monteDeDiamantes', 'joia', 'monteDeJoias',
     ])
     // CONSTRUÇÕES (12/11/2026): as duas torres são construções. A ficha do Objeto não as tem; a da Construção acha as
     // duas pelo nome e, depois, o resto de "Torres e prédios" pelo título do grupo (como "templo" acha o grupo dele).

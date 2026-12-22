@@ -1,7 +1,9 @@
 /**
  * OS PERFIS DA VISTA 3/4 DOS MÓVEIS DA ARTE NOVA (22/12/2026, item 16), como cada desenhista os provou no visor: o que
  * é baixo e mora na mesa não ganha beirada (`espessura: 0`), o que é volume de pano ou monte fica em pé (o derivado
- * fatiava o fardo e sumia com um saco), e o que já traz a própria luz passa sem mudança (`propria`).
+ * fatiava o fardo e sumia com um saco), e o que já traz a própria luz passa sem mudança (`propria`). Também passam sem
+ * mudança a pilha de livros e os papéis, que a beirada cobria, e a boca de caverna e o desabamento, que terminam em pedra
+ * miúda e ficavam com um risco de sombra solto embaixo (folha das 26 lida em 22/12/2026).
  */
 import type { IdDaArteNova } from '../../../../lib/mobilia/doMovelDaArteNova/ids'
 import { SOMBRA_DO_TAPETE } from '../tapete'
@@ -9,6 +11,7 @@ import { DERIVADO, EM_PE, FORCA_DA_SOMBRA_DAS_PILHAS, type PerfilDoTresQuartos }
 
 const DE_MESA: PerfilDoTresQuartos = { modo: 'derivado', espessura: 0 }
 const DE_MONTE: PerfilDoTresQuartos = { modo: 'em-pe', forcaDaSombraDeBaixo: FORCA_DA_SOMBRA_DAS_PILHAS }
+const COMO_ESTA: PerfilDoTresQuartos = { modo: 'em-pe', propria: true }
 const DE_TAPETE: PerfilDoTresQuartos = { modo: 'derivado', alturaSolta: SOMBRA_DO_TAPETE.z }
 
 export const PERFIS_DA_ARTE_NOVA = {
@@ -23,19 +26,19 @@ export const PERFIS_DA_ARTE_NOVA = {
   tapeteLiso: DE_TAPETE,
   tapeteRasgado: DE_TAPETE,
   peleDeAnimal: { modo: 'derivado', propria: true },
-  lampiaoDeMesa: { modo: 'em-pe', propria: true },
+  lampiaoDeMesa: COMO_ESTA,
   garrafas: DE_MESA,
   cestaDePao: DE_MESA,
-  papeisETinteiro: DE_MESA,
-  pilhaDeLivros: DE_MESA,
+  papeisETinteiro: COMO_ESTA,
+  pilhaDeLivros: COMO_ESTA,
   livroAberto: DE_MESA,
   mapaAberto: DE_MESA,
-  ferramentasSoltas: { modo: 'em-pe', propria: true },
+  ferramentasSoltas: COMO_ESTA,
   moedasEmPilha: DERIVADO,
-  pedraDesabada: DE_MONTE,
+  pedraDesabada: COMO_ESTA,
   teiaEsticada: DERIVADO,
   casuloDeTeia: { modo: 'derivado', propria: true },
   frascosDeRemedio: DE_MESA,
-  bocaDeCaverna: DE_MONTE,
+  bocaDeCaverna: COMO_ESTA,
   troncoComprido: EM_PE,
 } as const satisfies Record<IdDaArteNova, PerfilDoTresQuartos>

@@ -139,7 +139,8 @@ describe('vista 3/4: o catálogo inteiro', () => {
   // O canhão colossal visto de frente (14/12/2026) também: o desenho já é a vista de quem está na frente da boca.
   // O lampião de mesa, as ferramentas de bancada e o casulo (22/12/2026) trazem a própria altura e a própria luz no
   // desenho (`propria`, em `daTresQuartos/perfisDaArteNova.ts`): a 3/4 passa a peça como está.
-  const IGUAIS_NA_TRES_QUARTOS: readonly TipoMobilia[] = ['ossario', 'canhaoColossalDeFrente', 'lampiaoDeMesa', 'ferramentasSoltas', 'casuloDeTeia']
+  const IGUAIS_NA_TRES_QUARTOS: readonly TipoMobilia[] = ['ossario', 'canhaoColossalDeFrente', 'lampiaoDeMesa', 'ferramentasSoltas', 'casuloDeTeia',
+    'papeisETinteiro', 'pilhaDeLivros', 'pedraDesabada', 'bocaDeCaverna']
   // A CABEÇA COLOSSAL (24/11/2026) tem 3/4 própria: a cabeça de pé, de frente, cujo alto fica 3,5 px abaixo do alto da
   // vista de cima (que mostra o topo da cabeça). A regra do tampo não se aplica a ela, como aos montes.
   // A bússola de pedestal (15/12/2026) também: a 3/4 dela é a bússola de frente, desenhada à parte da de cima (o octógono
