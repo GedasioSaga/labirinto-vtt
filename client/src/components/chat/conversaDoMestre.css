@@ -46,7 +46,6 @@
 
 /* A mesma etiqueta do "escondido" dos dados: quem falou foi o mestre, com outro nome. */
 .lb-mchat__npc {
-  align-self: center;
   padding: 0 5px;
   border: 1px solid var(--lb-color-line-strong, rgba(255, 255, 255, 0.16));
   border-radius: var(--lb-radius-sm, 6px);
@@ -55,6 +54,11 @@
   line-height: 15px;
   letter-spacing: 0.05em;
   color: var(--lb-color-parchment-dim, #a2a09a);
+}
+
+/* Com a etiqueta, um nome comprido quebra na coluna dele: senão o "Apagar" descia sozinho para outra linha. */
+.lb-mchat__meta:has(.lb-mchat__npc) {
+  flex-wrap: nowrap;
 }
 
 .lb-sussurro__para {
