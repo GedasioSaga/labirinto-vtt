@@ -27,6 +27,7 @@ export interface ContextoDasNotasAcoesELaser {
   lockTimer: ReturnType<typeof setTimeout> | null
   markTimer: ReturnType<typeof setTimeout> | null
   myNotesDirty: boolean
+  myNotesSentAt: number
   pendingActionReqId: string | null
   ownLaserBuffer: RegionPoint[]
   ownLaserTimer: ReturnType<typeof setTimeout> | null
@@ -48,12 +49,10 @@ export function criarNotasAcoesELaser(ctx: ContextoDasNotasAcoesELaser) {
 
   let myNotesTimer: ReturnType<typeof setTimeout> | null = null
 
-  let lastMyNotesSentAt = -Infinity
-
   /** Agenda o envio: nunca antes do intervalo desde o último, nem antes de `atLeastMs`. */
   function scheduleMyNotes(atLeastMs: number): void {
     if (myNotesTimer !== null) return
-    myNotesTimer = setTimeout(sendMyNotes, Math.max(atLeastMs, lastMyNotesSentAt + MY_NOTES_SEND_INTERVAL_MS - Date.now()))
+    myNotesTimer = setTimeout(sendMyNotes, Math.max(atLeastMs, ctx.myNotesSentAt + MY_NOTES_SEND_INTERVAL_MS - Date.now()))
   }
 
   /** Outra pessoa nesta tela ("É ela", sessão nova): a lista da anterior sai da tela e nada dela vai ao host. */
@@ -75,7 +74,7 @@ export function criarNotasAcoesELaser(ctx: ContextoDasNotasAcoesELaser) {
     if (!ctx.myNotesDirty) return
     if (!ctx.send({ type: 'mynotes.set', notes: [...(ctx.state.myNotes ?? [])] })) return
     ctx.myNotesDirty = false
-    lastMyNotesSentAt = Date.now()
+    ctx.myNotesSentAt = Date.now()
   }
 
   /**

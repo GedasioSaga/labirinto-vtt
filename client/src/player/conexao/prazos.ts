@@ -41,6 +41,11 @@ export const WAKE_PROBE_MS = 800
  * Aí o silêncio é confirmado com o ping curto do `wake`, sem derrubar direto.
  */
 export const PING_ATRASADO_MS = 2 * PING_INTERVAL_MS
+/**
+ * MINHAS NOTAS: a lista que saiu até isto antes da última notícia do mestre pode não ter chegado (o navegador aceita o
+ * envio com o fio morto, e nada a confirma). São cinco pings de folga; mandar de novo a que chegou não muda nada.
+ */
+export const NOTAS_SEM_CONFIRMACAO_MS = 5 * PING_INTERVAL_MS
 /** Quanto tempo o aviso da porta ("Chegue mais perto") fica na tela. O "Trancada" fica até o jogador escolher. */
 export const DOOR_NOTICE_TTL_MS = 2500
 /** Quanto tempo a recusa do movimento ("Parede no caminho") fica na tela: 2-3 s, como a da porta. */

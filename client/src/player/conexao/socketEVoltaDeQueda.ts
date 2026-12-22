@@ -1,5 +1,5 @@
 /** O socket do jogador: abrir, entrar (`join`), o ping, o silêncio do host, a queda e a volta sozinha, largar e recomeçar. Saiu da closure de `createPlayerConnection`. */
-import { MANUAL_RECONNECT_AFTER_MS, reconnectDelayMs, RECONNECT_ATTEMPT_TIMEOUT_MS, SILENCE_DEAD_AFTER_MS, PRIMEIRA_TELA_PRAZO_MS, PING_ATRASADO_MS, WAKE_PROBE_MS, CONNECTION_LOST, PING_INTERVAL_MS, NO_ROUTE } from './prazos'
+import { MANUAL_RECONNECT_AFTER_MS, reconnectDelayMs, RECONNECT_ATTEMPT_TIMEOUT_MS, SILENCE_DEAD_AFTER_MS, PRIMEIRA_TELA_PRAZO_MS, NOTAS_SEM_CONFIRMACAO_MS, PING_ATRASADO_MS, WAKE_PROBE_MS, CONNECTION_LOST, PING_INTERVAL_MS, NO_ROUTE } from './prazos'
 import type { JoinMessage, PlayerMessage, SomFalhouMessage, CutsceneProntaMessage, CutsceneCarregandoMessage, CutsceneVideoDoJogador } from '../../net/protocol'
 import { readAparelho, readResume } from './memoriaDoAparelho'
 import { tableJoin, type PlayerConnectionOptions, type StorageLike } from './opcoes'
@@ -15,7 +15,7 @@ import type { criarAvisosDosPedidos } from './avisosDosPedidos'
 import type { VariaveisDaConexao } from './variaveis'
 
 /** O que criarSocketEVoltaDeQueda usa da conexão do jogador (a closure de `createPlayerConnection`). */
-export interface ContextoDoSocket extends Pick<VariaveisDaConexao, 'attemptTimer' | 'retryTimer' | 'manualTimer' | 'pending' | 'state' | 'socket' | 'wakeProbeTimer' | 'pingTimer' | 'motorLigando' | 'lastHeardAt' | 'watchingSince' | 'ultimoTiqueDoPing' | 'medidaEnviada' | 'loopsVivos' | 'chaveDaMidia' | 'pendingBilhete' | 'pendingPin' | 'received'> {
+export interface ContextoDoSocket extends Pick<VariaveisDaConexao, 'attemptTimer' | 'retryTimer' | 'manualTimer' | 'pending' | 'state' | 'socket' | 'wakeProbeTimer' | 'pingTimer' | 'motorLigando' | 'lastHeardAt' | 'watchingSince' | 'ultimoTiqueDoPing' | 'medidaEnviada' | 'loopsVivos' | 'chaveDaMidia' | 'pendingBilhete' | 'pendingPin' | 'received' | 'myNotesDirty' | 'myNotesSentAt'> {
   readonly clearTravelTimer: ReturnType<typeof criarSegredoPassagemEViagem>['clearTravelTimer']
   readonly setState: (patch: Partial<PlayerState>) => void
   readonly forgetHideWaiting: ReturnType<typeof criarAvisosDoMapa>['forgetHideWaiting']
@@ -209,6 +209,8 @@ export function criarSocketEVoltaDeQueda(ctx: ContextoDoSocket) {
   function handleSocketLost(): void {
     // COMPARTILHAR COM O MESTRE: a queda apagou a marca no host; a volta manda a medida de novo.
     ctx.medidaEnviada = null
+    // MINHAS NOTAS: a lista que saiu perto do silêncio volta a ser "por mandar"; senão a guardada no mestre, a de antes, a apagaria da tela na volta.
+    if (ctx.myNotesSentAt >= ctx.lastHeardAt - NOTAS_SEM_CONFIRMACAO_MS) ctx.myNotesDirty = true
     // SONS AO VIVO: na volta o mestre manda os loops de novo, no ponto de agora; o parado durante a queda não volta.
     ctx.loopsVivos.clear()
     // A chave era deste socket: a volta recebe outra.

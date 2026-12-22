@@ -152,6 +152,8 @@ export interface VariaveisDaConexao {
   markTimer: ReturnType<typeof setTimeout> | null
   // MINHAS NOTAS: a lista da tela mudou e o host ainda não a guardou; o relógio do próximo envio.
   myNotesDirty: boolean
+  /** MINHAS NOTAS: quando a lista saiu pela última vez. A queda olha isto: a que saiu com o fio já morto não chegou. */
+  myNotesSentAt: number
   /** `reqId` do pedido de ação que espera o mestre; `null` = nenhum. Só a resposta com ele vale. */
   pendingActionReqId: string | null
   /** Pontos do PRÓPRIO laser à espera da janela de envio (mesmo throttle do laser do mestre, `hostBridge`). */
@@ -221,6 +223,7 @@ export function criarVariaveis(options: PlayerConnectionOptions): VariaveisDaCon
     lockTimer: null,
     markTimer: null,
     myNotesDirty: false,
+    myNotesSentAt: -Infinity,
     pendingActionReqId: null,
     ownLaserBuffer: [],
     ownLaserTimer: null,
