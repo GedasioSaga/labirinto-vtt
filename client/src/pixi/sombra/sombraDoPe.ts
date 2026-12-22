@@ -3,16 +3,19 @@
  * (`pinturaDoBloco.ts`). Andar com a câmera e dar zoom não custam nada; mexer num móvel refaz só os blocos que a sombra
  * dele toca. A mesma peça serve ao editor, à tela da jogadora e à imagem exportada.
  *
- * São duas saídas: `no` fica no chão, embaixo de carimbo, móvel e parede; `noTapete` mora por cima dos tapetes, que são
- * objetos e cobririam a primeira, e só pinta dentro deles.
+ * São três saídas: `no` fica no chão, embaixo de carimbo, móvel e parede; `noTapete` mora por cima dos tapetes, que são
+ * objetos e cobririam a primeira, e só pinta dentro deles; `deBaixo` só tem o que pintar quando o mestre põe a parede (ou
+ * o móvel) numa camada desenhada abaixo da sombra (`lugarDaPeca.ts`), e vai para baixo dela. Em toda saída a sombra
+ * contorna o corpo de quem não a cobre: o topo da parede nunca escurece.
  */
 import { BufferImageSource, Container, Rectangle, Sprite, Texture } from 'pixi.js'
 import { COR_DA_SOMBRA } from '../../lib/sombra'
 import type { Prop, Wall } from '../../types/map'
 import type { Vista } from '../mapaDeLuz'
+import type { LugaresDaCena } from './lugarDaPeca'
 import type { MedidasDasSombras } from './medidas'
-import { assinarSilhuetas, carregarSilhuetas, criarLeitorDasPecas, type PecaComPe, type PecasDaCena } from './pecasDaSombra'
-import { BEIRADA, ladoEmPx, pinturaVazia, pintarPedaco, type CaixaDoPe, type PedidoDoBloco, type Pedaco, type PeNoChao } from './pinturaDoBloco'
+import { assinarSilhuetas, carregarSilhuetas, criarLeitorDasPecas, tracoDaCena, type PecaComPe, type PecasDaCena } from './pecasDaSombra'
+import { BEIRADA, ladoEmPx, pinturaVazia, pintarPedaco, type CaixaDoPe, type Contornos, type PedidoDoBloco, type Pedaco, type PeNoChao } from './pinturaDoBloco'
 
 /** O amaciado leva a sombra um tico além da largura, em casas. */
 const FOLGA_DO_AMACIADO = 0.1
@@ -37,6 +40,8 @@ export interface CenaDoPe {
   readonly chave: string
   readonly paredes: readonly Wall[]
   readonly objetos: readonly Prop[]
+  /** A altura de cada um na pilha de camadas; a mesma referência enquanto nada muda. */
+  readonly lugares: LugaresDaCena
   readonly grid: number
   /** Em casas. */
   readonly larguraDoMapa: number
@@ -49,6 +54,7 @@ export interface CenaDoPe {
 export interface SombraDoPe {
   readonly no: Container
   readonly noTapete: Container
+  readonly deBaixo: Container
   /** Troca a cena; barato quando nada mudou (compara as listas pela referência). `null` = sem sombra. */
   definir(cena: CenaDoPe | null): void
   /** Pinta o que falta à vista até gastar `orcamentoMs`. `true` = ficou coisa para o próximo quadro. */
@@ -58,7 +64,7 @@ export interface SombraDoPe {
   destruir(): void
 }
 
-/** Uma das duas imagens do bloco: os px dela e, se escurece algo, o que está na tela. */
+/** Uma das imagens do bloco: os px dela e, se escurece algo, o que está na tela. */
 interface Saida {
   pixels: Uint8Array | null
   sprite: Sprite | null
@@ -69,6 +75,7 @@ interface Bloco {
   readonly linha: number
   readonly chao: Saida
   readonly tapete: Saida
+  readonly deBaixo: Saida
   /** A nitidez da imagem; 0 = nunca pintado. */
   nitidez: number
   /** Falta pintar, em px da imagem. A tela só troca quando a lista esvazia: nunca se vê meio bloco. */
@@ -83,7 +90,33 @@ interface DaVista {
   readonly l1: number
 }
 
+interface PeDaPeca {
+  readonly peca: PecaComPe
+  readonly pe: PeNoChao
+}
+
+const SEM_PECAS: PecasDaCena = { comPe: new Set(), tapetes: new Set(), corpos: new Set() }
+
 const cruza = (a: CaixaDoPe, x0: number, y0: number, x1: number, y1: number): boolean => a.x1 > x0 && a.x0 < x1 && a.y1 > y0 && a.y0 < y1
+
+interface GrupoDeTapetes {
+  readonly soEm: Contornos[]
+  readonly sobEles: ReadonlySet<PecaComPe>
+}
+
+/** Os tapetes juntos pelas paredes que passam por baixo deles, e que por isso não os escurecem: quase sempre um grupo só. */
+function porQuemNaoOEscurece(tapetes: readonly PecaComPe[], pes: readonly PeDaPeca[], grid: number): GrupoDeTapetes[] {
+  const grupos = new Map<string, GrupoDeTapetes>()
+  for (const tapete of tapetes) {
+    const { contornos } = tapete.pe()
+    const sobEle = pes.map(({ peca }, i) => ({ peca, i })).filter(({ peca }) => peca.passaSob(contornos, grid))
+    const chave = sobEle.map(({ i }) => i).join(',')
+    const grupo = grupos.get(chave)
+    if (grupo === undefined) grupos.set(chave, { soEm: [contornos], sobEles: new Set(sobEle.map(({ peca }) => peca)) })
+    else grupo.soEm.push(contornos)
+  }
+  return [...grupos.values()]
+}
 
 export function criarSombraDoPe(ctx: { readonly pedir: () => void; readonly medidas: MedidasDasSombras; readonly aoMedir?: () => void }): SombraDoPe {
   const no = new Container()
@@ -92,10 +125,15 @@ export function criarSombraDoPe(ctx: { readonly pedir: () => void; readonly medi
   noTapete.label = 'sombraDoPeNoTapete'
   noTapete.eventMode = 'none'
   noTapete.interactiveChildren = false
+  const deBaixo = new Container()
+  deBaixo.label = 'sombraDoPeDeBaixo'
+  deBaixo.eventMode = 'none'
+  deBaixo.interactiveChildren = false
   const blocos = new Map<string, Bloco>()
   let ler = criarLeitorDasPecas()
   let cena: CenaDoPe | null = null
-  let pecas: PecasDaCena = { comPe: new Set(), tapetes: new Set() }
+  let traco = ''
+  let pecas = SEM_PECAS
 
   function soltarSprite(saida: Saida): void {
     if (saida.sprite === null) return
@@ -109,6 +147,7 @@ export function criarSombraDoPe(ctx: { readonly pedir: () => void; readonly medi
   function soltarBloco(chave: string, bloco: Bloco): void {
     soltarSprite(bloco.chao)
     soltarSprite(bloco.tapete)
+    soltarSprite(bloco.deBaixo)
     blocos.delete(chave)
   }
 
@@ -179,31 +218,39 @@ export function criarSombraDoPe(ctx: { readonly pedir: () => void; readonly medi
       if (cena !== null) {
         esvaziar()
         ler = criarLeitorDasPecas()
-        pecas = { comPe: new Set(), tapetes: new Set() }
+        pecas = SEM_PECAS
         ctx.medidas.blocos = 0
         ctx.aoMedir?.()
       }
       cena = null
       no.visible = false
       noTapete.visible = false
+      deBaixo.visible = false
       return
     }
     const antes = cena
     cena = nova
     no.visible = true
     noTapete.visible = true
+    deBaixo.visible = true
     no.alpha = nova.forca
     noTapete.alpha = nova.forca
-    if (antes === null || antes.chave !== nova.chave || antes.grid !== nova.grid) {
+    deBaixo.alpha = nova.forca
+    const tracoDeAntes = traco
+    traco = tracoDaCena(nova.grid)
+    if (antes === null || antes.chave !== nova.chave || antes.grid !== nova.grid || traco !== tracoDeAntes) {
       esvaziar()
-      pecas = ler(nova.paredes, nova.objetos, nova.grid)
+      // O contorno guardado é do desenho de antes: o mesmo móvel sai noutro com o estilo trocado.
+      if (traco !== tracoDeAntes) ler = criarLeitorDasPecas()
+      pecas = ler(nova.paredes, nova.objetos, nova.grid, nova.lugares)
       return
     }
     if (antes.largura !== nova.largura || antes.larguraDoMapa !== nova.larguraDoMapa || antes.alturaDoMapa !== nova.alturaDoMapa) for (const bloco of blocos.values()) if (bloco.nitidez > 0) sujarInteiro(bloco)
-    if (antes.paredes === nova.paredes && antes.objetos === nova.objetos) return
-    const agora = ler(nova.paredes, nova.objetos, nova.grid)
+    if (antes.paredes === nova.paredes && antes.objetos === nova.objetos && antes.lugares === nova.lugares) return
+    const agora = ler(nova.paredes, nova.objetos, nova.grid, nova.lugares)
     sujarADiferenca(pecas.comPe, agora.comPe, nova)
     sujarADiferenca(pecas.tapetes, agora.tapetes, nova)
+    sujarADiferenca(pecas.corpos, agora.corpos, nova)
     pecas = agora
   }
 
@@ -257,17 +304,27 @@ export function criarSombraDoPe(ctx: { readonly pedir: () => void; readonly medi
       const x1 = x0 + (pedaco.w / nitidez) * grid
       const y1 = y0 + (pedaco.h / nitidez) * grid
       const folga = (largura + FOLGA_DO_AMACIADO) * grid
-      const pes: { peca: PecaComPe; pe: PeNoChao }[] = []
+      const pes: PeDaPeca[] = []
       for (const peca of pecas.comPe) {
         if (!cruza(peca.caixa, x0 - folga, y0 - folga, x1 + folga, y1 + folga)) continue
         pes.push({ peca, pe: peca.pe() })
         if (performance.now() > ate + TOLERANCIA_DOS_CONTORNOS_MS) return false
       }
-      pintar(bloco.chao, { ...pedido, pes: pes.map((p) => p.pe) }, pedaco, n)
-      const tapetes = [...pecas.tapetes].filter((p) => cruza(p.caixa, x0, y0, x1, y1))
-      if (tapetes.length > 0) pintar(bloco.tapete, { ...pedido, pes: pes.filter((p) => !p.peca.doChao).map((p) => p.pe), soEm: tapetes.map((t) => t.pe().contornos) }, pedaco, n)
+      const aqui = (lista: ReadonlySet<PecaComPe>): PecaComPe[] => [...lista].filter((p) => cruza(p.caixa, x0, y0, x1, y1))
+      const corpos = aqui(pecas.corpos)
+      const osQueDeixamVer = corpos.filter((p) => p.translucida).flatMap((p) => p.corpo())
+      pintar(bloco.chao, { ...pedido, pes: pes.filter((p) => !p.peca.deBaixo).map((p) => p.pe), fora: corpos.flatMap((p) => p.corpo()) }, pedaco, n)
+      if (corpos.some((p) => p.deBaixo) || pes.some((p) => p.peca.deBaixo)) {
+        // Todos os pés, e só o que passa do que a do chão já pintou: no canto das duas, a tela junta as duas saídas.
+        pintar(bloco.deBaixo, { ...pedido, pes: pes.map((p) => p.pe), fora: osQueDeixamVer, menos: pixelsDe(bloco.chao, n) }, pedaco, n)
+      } else limpar(bloco.deBaixo, pedido, pedaco, n)
+      const tapetes = porQuemNaoOEscurece(aqui(pecas.tapetes), pes, grid)
       // O tapete que saiu daqui leva a sombra que caía nele.
-      else if (bloco.tapete.pixels !== null) pintar(bloco.tapete, { ...pedido, pes: [] }, pedaco, n)
+      if (tapetes.length === 0) limpar(bloco.tapete, pedido, pedaco, n)
+      tapetes.forEach(({ soEm, sobEles }, i) => {
+        const quemEscurece = pes.filter((p) => !p.peca.doChao && !sobEles.has(p.peca))
+        pintar(bloco.tapete, { ...pedido, pes: quemEscurece.map((p) => p.pe), soEm, fora: osQueDeixamVer, junta: i > 0 }, pedaco, n)
+      })
       bloco.pendentes.shift()
       medidas.refeitos += 1
       medidas.ultimoMs = performance.now() - inicio
@@ -275,12 +332,17 @@ export function criarSombraDoPe(ctx: { readonly pedir: () => void; readonly medi
     }
     mostrar(bloco, bloco.chao, no, grid)
     mostrar(bloco, bloco.tapete, noTapete, grid)
+    mostrar(bloco, bloco.deBaixo, deBaixo, grid)
     bloco.pintadoEm = performance.now()
     return true
   }
 
   function pintar(saida: Saida, pedido: PedidoDoBloco, pedaco: Pedaco, n: number): void {
     pintarPedaco(pedido, pedaco, pixelsDe(saida, n))
+  }
+
+  function limpar(saida: Saida, pedido: Omit<PedidoDoBloco, 'pes'>, pedaco: Pedaco, n: number): void {
+    if (saida.pixels !== null) pintar(saida, { ...pedido, pes: [] }, pedaco, n)
   }
 
   function blocosDaVista(vista: Vista, daCena: CenaDoPe): DaVista {
@@ -310,6 +372,7 @@ export function criarSombraDoPe(ctx: { readonly pedir: () => void; readonly medi
   return {
     no,
     noTapete,
+    deBaixo,
     definir,
     pintar(vista, orcamentoMs) {
       if (cena === null) return false
@@ -324,7 +387,7 @@ export function criarSombraDoPe(ctx: { readonly pedir: () => void; readonly medi
           const chave = `${c}|${l}`
           let bloco = blocos.get(chave)
           if (bloco === undefined) {
-            bloco = { coluna: c, linha: l, chao: { pixels: null, sprite: null }, tapete: { pixels: null, sprite: null }, nitidez: 0, pendentes: [], pintadoEm: -Infinity }
+            bloco = { coluna: c, linha: l, chao: { pixels: null, sprite: null }, tapete: { pixels: null, sprite: null }, deBaixo: { pixels: null, sprite: null }, nitidez: 0, pendentes: [], pintadoEm: -Infinity }
             blocos.set(chave, bloco)
           }
           if (bloco.nitidez < nitidez) {
@@ -348,7 +411,7 @@ export function criarSombraDoPe(ctx: { readonly pedir: () => void; readonly medi
       podar(daVista)
       if (pintou) {
         let comImagem = 0
-        for (const bloco of blocos.values()) if (bloco.chao.sprite !== null) comImagem += 1
+        for (const bloco of blocos.values()) if (bloco.chao.sprite !== null || bloco.deBaixo.sprite !== null) comImagem += 1
         ctx.medidas.blocos = comImagem
         ctx.aoMedir?.()
       }
@@ -360,6 +423,7 @@ export function criarSombraDoPe(ctx: { readonly pedir: () => void; readonly medi
       esvaziar()
       if (!no.destroyed) no.destroy({ children: true })
       if (!noTapete.destroyed) noTapete.destroy({ children: true })
+      if (!deBaixo.destroyed) deBaixo.destroy({ children: true })
     },
   }
 }

@@ -3,16 +3,18 @@
  * logo embaixo delas. As contas são do que o recorte trouxe: o secreto não chegou aqui, então não tem sombra que o
  * entregue, e o que a máscara cobre continua coberto. A do pé é a mesma do editor (`pixi/sombra/sombraDoPe.ts`).
  */
-import { Graphics, type Application, type Container } from 'pixi.js'
+import { Container, Graphics, type Application } from 'pixi.js'
 import { contextoDoJogador } from '../../lib/camadas/doJogador'
 import { visibleProps, visibleWalls } from '../../lib/layers'
 import { sombrasNovasLigadas } from '../../lib/sombra'
 import type { Vista } from '../../pixi/mapaDeLuz'
 import { novasMedidas, publicarMedidas, type MedidasDasSombras } from '../../pixi/sombra/medidas'
+import { criarLugarDeBaixo, lugaresDaCena, NO_JOGADOR, type LugaresDaCena } from '../../pixi/sombra/lugarDaPeca'
 import { criarMoveisComTapete, type PintarMoveis } from '../../pixi/sombra/moveisComTapete'
 import { camadaDeSombra, ORCAMENTO_DO_QUADRO_MS } from '../../pixi/sombra/noEditor'
 import { criarSombraDoPe, type CenaDoPe } from '../../pixi/sombra/sombraDoPe'
 import type { MapData, Periodo, Prop, Wall } from '../../types/map'
+import { criarParesDoJogador, entradaDoJogador } from '../pilhaDoJogador'
 
 export interface QuadroNoJogador {
   readonly mapa: MapData
@@ -53,7 +55,17 @@ export function montarSombrasNaCena(
   const doPe = criarSombraDoPe({ pedir: ctx.pedir, medidas, aoMedir: () => publicarMedidas(el, medidas) })
   sombrasDoChao.addChild(doPe.no)
   const comTapete = criarMoveisComTapete(doPe)
-  let listas: { chave: readonly unknown[]; paredes: readonly Wall[]; objetos: readonly Prop[] } | null = null
+  // A das peças que o mestre pôs numa camada mais baixa entra no mundo noutra altura: leva a máscara dela junto.
+  const deBaixo = new Container()
+  deBaixo.label = 'sombrasDoChaoDeBaixo'
+  deBaixo.eventMode = 'none'
+  deBaixo.interactiveChildren = false
+  const mascaraDeBaixo = new Graphics(knownMask.context)
+  deBaixo.addChild(mascaraDeBaixo, doPe.deBaixo)
+  deBaixo.mask = mascaraDeBaixo
+  const lugarDeBaixo = criarLugarDeBaixo(sombrasDoChao)
+  const paresDe = criarParesDoJogador()
+  let listas: { chave: readonly unknown[]; paredes: readonly Wall[]; objetos: readonly Prop[]; lugares: LugaresDaCena } | null = null
 
   function cenaDe(mapa: MapData): CenaDoPe | null {
     // `sombrasNovasLigadas` já traz o "Efeitos do mapa" dela e o modo leve (`redesenho.ts`).
@@ -61,14 +73,12 @@ export function montarSombrasNaCena(
     const chave = [mapa.walls, mapa.props, mapa.hiddenLayers, mapa.camadasDoJogador]
     if (listas === null || listas.chave.some((v, i) => v !== chave[i])) {
       const camadas = contextoDoJogador(mapa)
-      listas = {
-        chave,
-        paredes: visibleWalls(mapa.walls, mapa.hiddenLayers).filter((w) => camadas.alfa(camadas.camadaDe('parede', w)) > 0),
-        objetos: visibleProps(mapa.props, mapa.hiddenLayers).filter((p) => camadas.alfa(camadas.camadaDe('objeto', p)) > 0),
-      }
+      const paredes = visibleWalls(mapa.walls, mapa.hiddenLayers).filter((w) => camadas.alfa(camadas.camadaDe('parede', w)) > 0)
+      const objetos = visibleProps(mapa.props, mapa.hiddenLayers).filter((p) => camadas.alfa(camadas.camadaDe('objeto', p)) > 0)
+      listas = { chave, paredes, objetos, lugares: lugaresDaCena(NO_JOGADOR, entradaDoJogador(mapa, paresDe(mapa)), camadas.camadaDe, paredes, objetos) }
     }
     const { largura, forca } = mapa.sombras.pe
-    return { chave: mapa.id, paredes: listas.paredes, objetos: listas.objetos, grid: mapa.grid, larguraDoMapa: mapa.width, alturaDoMapa: mapa.height, largura, forca }
+    return { chave: mapa.id, paredes: listas.paredes, objetos: listas.objetos, lugares: listas.lugares, grid: mapa.grid, larguraDoMapa: mapa.width, alturaDoMapa: mapa.height, largura, forca }
   }
 
   return {
@@ -80,6 +90,7 @@ export function montarSombrasNaCena(
         const cena = cenaDe(mapa)
         doPe.definir(cena)
         sombrasDoChao.visible = cena !== null
+        lugarDeBaixo.por(deBaixo, sombrasDoChao.parent, cena === null ? null : cena.lugares)
         if (cena !== null && doPe.pintar(vista, ORCAMENTO_DO_QUADRO_MS)) ctx.pedir()
       },
       moveis: comTapete.moveis,
@@ -87,6 +98,7 @@ export function montarSombrasNaCena(
       destruir() {
         comTapete.destruir()
         doPe.destruir()
+        if (!deBaixo.destroyed) deBaixo.destroy({ children: true })
       },
     },
   }

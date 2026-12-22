@@ -129,10 +129,26 @@ function papelDe(w: WallWithStyle): PapelDaParede {
 }
 
 /** A espessura em px do traço: o degrau pelo `parede.espessuraDoDegrauPx`; a contínua (px do mundo) passa direto. */
-function espessuraDoTraco(w: WallWithStyle, p: ParamsDaParede, k: number): number {
+function espessuraDoTraco(w: Pick<WallWithStyle, 'thickness'>, p: ParamsDaParede, k: number): number {
   const t = w.thickness
   if (typeof t === 'number' && Number.isFinite(t)) return clampWallWidth(t) / k
   return t === 'thin' || t === 'thick' ? p.degrau[t] : p.degrau.medium
+}
+
+let daUltimaFace: { readonly bruto: unknown; readonly params: ParamsDaParede | null } | null = null
+
+/**
+ * A espessura da parede de pedra na tela, em px do mundo: bem mais grossa que a linha do Atual. `null` = ela sai na
+ * linha (outro estilo, parede de Linha, a imagem ainda não chegou). A sombra do chão nasce desta beira (`sombra/`).
+ */
+export function espessuraDaPedra(w: Pick<WallWithStyle, 'thickness' | 'feitio'>, grid: number): number | null {
+  if (!desenhadoLigado() || w.feitio === 'linha') return null
+  const parede = pedirFaceDoTraco(ID_DA_PAREDE)
+  if (parede === null) return null
+  if (daUltimaFace?.bruto !== parede.bruto) daUltimaFace = { bruto: parede.bruto, params: lerParamsDaParede(parede.bruto) }
+  const { params } = daUltimaFace
+  const k = grid / CASA_DO_TRACO
+  return params === null ? null : espessuraDoTraco(w, params, k) * k
 }
 
 function rgbDe(cor: number): Rgb {

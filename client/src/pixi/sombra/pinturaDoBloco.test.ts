@@ -1,4 +1,12 @@
+import type { Container } from 'pixi.js'
 import { expect, it } from 'vitest'
+import { contextoDeCamadas } from '../../lib/camadas/consulta'
+import { MODELO_PADRAO } from '../../lib/camadas/padrao'
+import { createEmptyMap } from '../../lib/mapFactory'
+import type { CamadaId, Wall } from '../../types/map'
+import { lugaresDaCena, NO_EDITOR } from './lugarDaPeca'
+import { novasMedidas } from './medidas'
+import { criarSombraDoPe } from './sombraDoPe'
 import { BEIRADA, ladoEmPx, pintarPedaco, pinturaVazia, type PeNoChao } from './pinturaDoBloco'
 
 /**
@@ -14,6 +22,7 @@ const FACE = 4.1
 const parede: PeNoChao = {
   contornos: [[{ x: 3.9 * GRID, y: 2 * GRID }, { x: FACE * GRID, y: 2 * GRID }, { x: FACE * GRID, y: 14 * GRID }, { x: 3.9 * GRID, y: 14 * GRID }]],
   parte: 1,
+  forca: 1,
   caixa: { x0: 3.9 * GRID, y0: 2 * GRID, x1: FACE * GRID, y1: 14 * GRID },
 }
 
@@ -57,4 +66,50 @@ it('a faixa tem a largura pedida, some macia, tem a beira torta e emenda no bloc
   // A última linha deste bloco e a primeira do de baixo são vizinhas no mapa: a beirada de um é o miolo do outro.
   const deBaixo = bloco(1.2, LADO)
   for (let x = 0; x < n; x += 1) expect(Math.abs(escuro(pixels, x, n - 1) - escuro(deBaixo, x, 2 * BEIRADA - 1)), `costura no px ${x}`).toBeLessThanOrEqual(1)
+})
+
+/** Uma parede em pé na coluna 4, pintada como no editor: o escuro no topo dela (meia casa de pedra) e no chão ao lado, por saída. */
+function escurosDaParede(camada: CamadaId | undefined, alfa: number): Record<'topo' | 'chao', { no: number; deBaixo: number }> {
+  const w: Wall = { id: 'p', x1: 4 * GRID, y1: 1 * GRID, x2: 4 * GRID, y2: 7 * GRID, blocksLight: true, blocksMove: true, thickness: 'thick', material: 'castelo', door: null, ...(camada === undefined ? {} : { camada }) }
+  const mapa = { ...createEmptyMap('sombra', 'Sombra', 20, 20, GRID), walls: [w] }
+  const camadas = contextoDeCamadas(mapa)
+  const pares = [{ faixa: 'wallsGraphics', camada: camadas.camadaDe('parede', w) }]
+  const sombra = criarSombraDoPe({ pedir: () => undefined, medidas: novasMedidas() })
+  sombra.definir({
+    chave: 'cena',
+    paredes: [w],
+    objetos: [],
+    lugares: lugaresDaCena(NO_EDITOR, { modelo: MODELO_PADRAO, alfa: () => alfa, pares }, camadas.camadaDe, [w], []),
+    grid: GRID,
+    larguraDoMapa: 20,
+    alturaDoMapa: 20,
+    largura: 0.8,
+    forca: 1,
+  })
+  sombra.pintar({ x: 0, y: 0, escala: 1, largura: LADO * GRID, altura: LADO * GRID }, Infinity)
+  const ler = (dono: Container, casa: number): number => {
+    const pixels: unknown = dono.children[0] !== undefined && 'texture' in dono.children[0] ? Reflect.get(Reflect.get(Reflect.get(dono.children[0], 'texture'), 'source'), 'resource') : null
+    return pixels instanceof Uint8Array ? escuro(pixels, Math.floor(casa * PX) + BEIRADA, 4 * PX) : 0
+  }
+  const nas = (casa: number): { no: number; deBaixo: number } => ({ no: ler(sombra.no, casa), deBaixo: ler(sombra.deBaixo, casa) })
+  const lido = { topo: nas(4), chao: nas(4.4) }
+  sombra.destruir()
+  return lido
+}
+
+it('nunca pinta o topo da parede: nem o da que mora numa camada desenhada abaixo da sombra, nem o da que deixa ver embaixo', () => {
+  // A de sempre cobre a sombra: por baixo dela pode, e o chão ao lado escurece.
+  expect(escurosDaParede(undefined, 1).chao.no).toBeGreaterThan(80)
+
+  // Na camada Salas a sombra dela desce junto, para baixo da pedra; a faixa de cima não passa pelo topo.
+  const naSala = escurosDaParede('salas', 1)
+  expect(naSala.topo.no).toBe(0)
+  expect(naSala.chao.no).toBe(0)
+  expect(naSala.chao.deBaixo).toBeGreaterThan(80)
+
+  // Com a camada a 50%, a pedra deixa ver embaixo: ali não há sombra nenhuma, e a do lado sai com metade da força.
+  const meia = escurosDaParede(undefined, 0.5)
+  expect(meia.topo).toEqual({ no: 0, deBaixo: 0 })
+  expect(meia.chao.no).toBeGreaterThan(40)
+  expect(meia.chao.no).toBeLessThan(0.6 * escurosDaParede(undefined, 1).chao.no)
 })

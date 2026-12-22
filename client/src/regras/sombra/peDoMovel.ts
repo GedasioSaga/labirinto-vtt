@@ -4,6 +4,7 @@
  * Fica de fora: a que é o próprio chão (o tapete não sobe: a sombra dos outros é que cai nele), a que está em cima de
  * outra (o prato pousa na mesa), a pendurada na parede ou no teto, o fogo solto e o que o mestre pôs com altura 0.
  */
+import { luzDoObjeto, type FogoQueIlumina } from '../../lib/luzDoFogo'
 import { ehMovelDoChao, ficaEmCima } from '../../lib/mobilia'
 import type { Prop, TipoMobilia } from '../../types/map'
 
@@ -28,6 +29,14 @@ const CHAO_QUE_SOBE: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'palcoDeBardo', 'ringueDeLuta', 'arquibancadaDeTorneio', 'plataformaDeRitual', 'estradoDeDossel', 'estradoDeDosselGrande', 'deckDeMadeira',
   'lajeTumular', 'lajeTumularAcesa', 'tanqueComBorda', 'monteDeOuro', 'monteDeMoedasDeOuro', 'monteDeDiamantes', 'monteDeJoias',
 ])
+
+/** Quanto da sombra do pé a chama mais forte tira. */
+const PARTE_QUE_A_LUZ_TIRA = 0.6
+
+/** Quanto da sombra do pé fica na peça, de 0 a 1: o fogo e a vela acesos clareiam o chão encostado neles. */
+export function forcaDoPe(prop: FogoQueIlumina): number {
+  return 1 - PARTE_QUE_A_LUZ_TIRA * (luzDoObjeto(prop)?.forca ?? 0)
+}
 
 /** O móvel pousa no chão, e o pé dele escurece em volta? */
 export function temPeNoChao(prop: Pick<Prop, 'mobilia' | 'emCima' | 'alturaDaSombra'>): boolean {

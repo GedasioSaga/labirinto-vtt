@@ -15,6 +15,8 @@ export interface PeNoChao {
   readonly contornos: Contornos
   /** Que parte da largura vale para esta peça (`parteDaPeca`). */
   readonly parte: number
+  /** Quanto do escuro vale para ela, de 0 a 1: a camada meio apagada e a chama acesa escurecem menos. */
+  readonly forca: number
   readonly caixa: CaixaDoPe
 }
 
@@ -40,6 +42,12 @@ export interface PedidoDoBloco {
   readonly pes: readonly PeNoChao[]
   /** Só pinta em cima destes (os tapetes); ausente = no chão todo. */
   readonly soEm?: readonly Contornos[]
+  /** Não pinta dentro destes: o corpo de quem não cobre a sombra (a peça desenhada abaixo dela, ou que deixa ver embaixo). */
+  readonly fora?: readonly Contornos[]
+  /** A pintura (deste mesmo pedaço) que vai para a tela junto com esta: só sai o que passa dela, para o canto não somar. */
+  readonly menos?: Uint8Array
+  /** Fica com o maior entre o que já está em `alvo` e o que sai agora; ausente = troca. */
+  readonly junta?: boolean
 }
 
 /** Uma beirada de 1 px por fora do bloco: o filtro da placa de vídeo lê o vizinho certo, e a emenda não aparece. */
@@ -48,6 +56,8 @@ export const BEIRADA = 1
 const DEGRAUS_DA_PARTE: readonly number[] = [0.2, 0.35, 0.5, 0.7, 1]
 /** Linhas de amostra por px da máscara, para a beira inclinada não sair em escada. */
 const AMOSTRAS = 4
+/** Quanto o corpo de `fora` cresce na beira, em vezes a cobertura do px: sem isto o filtro da tela leva um fio escuro para dentro dele. */
+const FOLGA_DO_CORPO = 2
 /** O raio do amaciado, em casas: tira o vinco de 45 graus que a distância faz no canto de dentro. */
 const AMACIADO = 0.045
 const LONGE = 1e12
@@ -193,13 +203,24 @@ export interface Pedaco {
   readonly h: number
 }
 
+/** Os pés que têm a mesma força, juntos: quase sempre um grupo só. */
+function porForca(pes: readonly PeNoChao[]): Map<number, PeNoChao[]> {
+  const grupos = new Map<number, PeNoChao[]>()
+  for (const pe of pes) {
+    const grupo = grupos.get(pe.forca)
+    if (grupo === undefined) grupos.set(pe.forca, [pe])
+    else grupo.push(pe)
+  }
+  return grupos
+}
+
 /**
  * Pinta um PEDAÇO do bloco em `alvo` (`ladoEmPx` ao quadrado, 4 bytes por px): branco com a transparência já
  * multiplicada; a cor entra na hora de pôr na tela. O resto do bloco não muda: arrastar uma mesa refaz só em volta dela,
  * e o pedaço emenda com o de antes sem costura, porque a conta é do ponto do mapa e não do pedaço.
  */
 export function pintarPedaco(pedido: PedidoDoBloco, pedaco: Pedaco, alvo: Uint8Array): void {
-  const { coluna, linha, lado, pxPorCasa, grid, largura, larguraDoMapa, alturaDoMapa, pes, soEm } = pedido
+  const { coluna, linha, lado, pxPorCasa, grid, largura, larguraDoMapa, alturaDoMapa, pes, soEm, fora, menos, junta } = pedido
   const n = ladoEmPx(lado, pxPorCasa)
   const saida = new Uint32Array(alvo.buffer, alvo.byteOffset, n * n)
   const raioDoAmaciado = Math.round(Math.min(AMACIADO, largura / 4) * pxPorCasa)
@@ -211,34 +232,43 @@ export function pintarPedaco(pedido: PedidoDoBloco, pedaco: Pedaco, alvo: Uint8A
   const dx = folga + BEIRADA - pedaco.x - coluna * pxPorCasa
   const dy = folga + BEIRADA - pedaco.y - linha * pxPorCasa
 
-  const perto = new Float32Array(w * h).fill(2)
-  for (const degrau of DEGRAUS_DA_PARTE) {
-    const doDegrau = largura > 0 ? pes.filter((pe) => degrauDaParte(pe.parte) === degrau && alcanca(pe.caixa, escala, dx, dy, w, h)) : []
-    if (doDegrau.length === 0) continue
-    const mascara = new Float32Array(w * h)
-    for (const pe of doDegrau) encher(mascara, w, h, pe.contornos, escala, dx, dy)
-    const alcance = largura * degrau * pxPorCasa
-    const teto = alcance * alcance
-    const grade = distancias(mascara, w, h)
-    for (let i = 0; i < grade.length; i += 1) {
-      if (grade[i] >= teto) continue
-      const t = Math.sqrt(grade[i]) / alcance
-      if (t < perto[i]) perto[i] = t
-    }
-  }
-
   const escuro = new Float32Array(w * h)
-  for (let y = 0; y < h; y += 1) {
-    const casaY = (y + 0.5 - dy) / pxPorCasa
-    if (casaY < 0 || casaY > alturaDoMapa) continue
-    for (let x = 0; x < w; x += 1) {
-      const t = perto[y * w + x]
-      if (t >= 1) continue
-      const casaX = (x + 0.5 - dx) / pxPorCasa
-      if (casaX >= 0 && casaX <= larguraDoMapa) escuro[y * w + x] = escuroDoPe(t, casaX, casaY)
+  const queAlcancam = largura > 0 ? pes.filter((pe) => alcanca(pe.caixa, escala, dx, dy, w, h)) : []
+  for (const [forca, doGrupo] of porForca(queAlcancam)) {
+    const perto = new Float32Array(w * h).fill(2)
+    for (const degrau of DEGRAUS_DA_PARTE) {
+      const doDegrau = doGrupo.filter((pe) => degrauDaParte(pe.parte) === degrau)
+      if (doDegrau.length === 0) continue
+      const mascara = new Float32Array(w * h)
+      for (const pe of doDegrau) encher(mascara, w, h, pe.contornos, escala, dx, dy)
+      const alcance = largura * degrau * pxPorCasa
+      const teto = alcance * alcance
+      const grade = distancias(mascara, w, h)
+      for (let i = 0; i < grade.length; i += 1) {
+        if (grade[i] >= teto) continue
+        const t = Math.sqrt(grade[i]) / alcance
+        if (t < perto[i]) perto[i] = t
+      }
+    }
+    for (let y = 0; y < h; y += 1) {
+      const casaY = (y + 0.5 - dy) / pxPorCasa
+      if (casaY < 0 || casaY > alturaDoMapa) continue
+      for (let x = 0; x < w; x += 1) {
+        const i = y * w + x
+        const t = perto[i]
+        if (t >= 1) continue
+        const casaX = (x + 0.5 - dx) / pxPorCasa
+        if (casaX >= 0 && casaX <= larguraDoMapa) escuro[i] = Math.max(escuro[i], forca * escuroDoPe(t, casaX, casaY))
+      }
     }
   }
   amaciar(escuro, w, h, raioDoAmaciado)
+  // O corpo sai depois do amaciado: a sombra acaba na beira dele, e não um pouco para dentro.
+  if (fora !== undefined && fora.length > 0) {
+    const corpos = new Float32Array(w * h)
+    for (const contornos of fora) encher(corpos, w, h, contornos, escala, dx, dy)
+    for (let i = 0; i < escuro.length; i += 1) escuro[i] *= 1 - Math.min(1, FOLGA_DO_CORPO * corpos[i])
+  }
   if (soEm !== undefined) {
     const tapetes = new Float32Array(w * h)
     for (const contornos of soEm) encher(tapetes, w, h, contornos, escala, dx, dy)
@@ -246,7 +276,10 @@ export function pintarPedaco(pedido: PedidoDoBloco, pedaco: Pedaco, alvo: Uint8A
   }
   for (let y = 0; y < pedaco.h; y += 1) {
     for (let x = 0; x < pedaco.w; x += 1) {
-      saida[(y + pedaco.y) * n + x + pedaco.x] = Math.round(escuro[(y + folga) * w + x + folga] * 255) * 0x01010101
+      const onde = (y + pedaco.y) * n + x + pedaco.x
+      const cheio = Math.round(escuro[(y + folga) * w + x + folga] * 255)
+      const valor = menos === undefined ? cheio : Math.max(0, cheio - menos[onde * 4])
+      saida[onde] = (junta === true ? Math.max(valor, alvo[onde * 4]) : valor) * 0x01010101
     }
   }
 }
