@@ -1,6 +1,10 @@
 import { useId } from 'react'
 import type { MovementRules } from '../types/map'
 import { MAX_STEP_CELLS_LIMIT, readMovementRules } from '../lib/movementRules'
+import { CUSTO_PADRAO, FAIXA_DO_CUSTO } from '../regras/movimento/leitura'
+import type { CustoDoTerreno } from '../types/mapa/movimento'
+import { CampoDeCasas } from './movimento/CampoDeCasas'
+import './movimento/movimento.css'
 import { Toggle } from './Toggle'
 
 export interface MovementControlsProps {
@@ -9,6 +13,13 @@ export interface MovementControlsProps {
   /** Recebe as regras já limpas (`undefined` quando nada limita). */
   onMovementChange: (next: MovementRules | undefined) => void
 }
+
+/** O que pesa em toda cena, na ordem em que o mestre pergunta. */
+const CUSTOS: ReadonlyArray<readonly [keyof CustoDoTerreno, string]> = [
+  ['agua', 'Andar na água'],
+  ['foraDaAgua', 'Nadar fora da água'],
+  ['escalar', 'Escalar'],
+]
 
 /**
  * "Movimento dos jogadores" da janela Configurações do mapa. Vale só para a
@@ -22,6 +33,8 @@ export function MovementControls({ movement, onMovementChange }: MovementControl
   const stepId = useId()
   const stepHintId = useId()
   const occupyHintId = useId()
+  const terrenoHintId = useId()
+  const terreno = movement?.terreno
 
   function change(patch: MovementRules) {
     onMovementChange(readMovementRules({ ...movement, ...patch }))
@@ -69,6 +82,28 @@ export function MovementControls({ movement, onMovementChange }: MovementControl
         <p id={occupyHintId} className="lb-field__hint">
           Soltar a ficha sobre outra que o jogador vê volta com &quot;Lugar ocupado&quot;.
         </p>
+      </div>
+
+      <div className="lb-field">
+        <Toggle label="Terreno custa mais" checked={terreno !== undefined} describedBy={terrenoHintId} onChange={(checked) => change({ terreno: checked ? {} : undefined })} />
+        <p id={terrenoHintId} className="lb-field__hint">
+          Água, barranco e área com &quot;Terreno difícil&quot; gastam mais do passo. O arrasto mostra as casas e o custo. Quem voa não paga.
+        </p>
+        {terreno !== undefined && (
+          <div className="lb-movimento__custos" role="group" aria-label="Quanto custa cada casa">
+            {CUSTOS.map(([chave, rotulo]) => (
+              <CampoDeCasas
+                key={chave}
+                rotulo={rotulo}
+                valor={terreno[chave] ?? CUSTO_PADRAO[chave]}
+                minimo={FAIXA_DO_CUSTO.minimo}
+                maximo={FAIXA_DO_CUSTO.maximo}
+                passo={0.5}
+                onChange={(valor) => change({ terreno: { ...terreno, [chave]: valor } })}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   )

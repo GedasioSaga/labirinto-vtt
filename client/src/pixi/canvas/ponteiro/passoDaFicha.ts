@@ -6,6 +6,7 @@ import { selectionOfItem } from '../../../lib/selectionModel'
 import { rotuloDoArrastoDaFicha } from '../../../lib/tokenDragDistance'
 import { tokenSizeInSquares } from '../../../lib/tokenSize'
 import { medirRota, rotuloDaRota } from '../../../regras/movimento/rota'
+import { seloDaAltura } from '../../../regras/movimento/rotulo'
 import { TERRENO_NEUTRO, terrenoDaCena } from '../../../regras/movimento/terreno'
 import { useAdventureStore } from '../../../stores/adventureStore'
 import { useBatalhaStore } from '../../../stores/batalhaStore'
@@ -37,6 +38,9 @@ import type { Container, Graphics } from 'pixi.js'
 // seleção e deixa de ser legível; com muito mais ele desgruda da ficha e a
 // pessoa precisa procurar o número em vez de ler de canto de olho.
 const FOLGA_DO_ROTULO_DE_QUADRADOS = 12
+/** Com o selo da altura ("▲ 2") em cima da ficha, o número sobe uma linha: o pé do selo fica a 0,35 do raio (`pintarTextoDosSelos`). */
+const PE_DO_SELO_EM_RAIOS = 0.35
+const LINHA_DO_SELO_PX = 17
 
 /** O que o grupo usa do `useEffect` do canvas. Campo sem `readonly` = o grupo escreve nele. */
 export interface ContextoDoPassoDaFicha {
@@ -120,9 +124,11 @@ export function criarPassoDaFicha(ctx: ContextoDoPassoDaFicha) {
           // número. O nome da peça é desenhado ABAIXO do disco, então
           // acima está livre.
           const raio = arrastada ? tokenRadiusOf(arrastada, map.grid) : map.grid / 2
+          const temSelo = arrastada !== undefined && seloDaAltura(arrastada) !== null
+          const folga = temSelo ? raio * PE_DO_SELO_EM_RAIOS + LINHA_DO_SELO_PX : FOLGA_DO_ROTULO_DE_QUADRADOS
           const nasceu = ctx.tokenDragDistanceRenderer.show(ctx.angleIndicatorContainer, ctx.gesto.tokenDragOrigin, destino, rotulo, {
             x: destino.x,
-            y: destino.y - raio - FOLGA_DO_ROTULO_DE_QUADRADOS,
+            y: destino.y - raio - folga,
           })
           // O rótulo é de mundo e nasce na resolução do renderer: ajusta
           // ao zoom uma vez (o zoom seguinte o mantém, ele fica guardado).

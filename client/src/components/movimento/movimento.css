@@ -1,0 +1,59 @@
+/* O JEITO DE ANDAR, a altura e o custo do terreno (goal de 22/12/2026, item 22): o cartão "Movimento" da ficha, o
+   "Terreno difícil" da área e o "Terreno custa mais" da cena. As pastilhas, o interruptor e o campo são os de main.css.
+   As duas classes no seletor vencem main.css, que entra depois (ver TokenControls.css). */
+
+.lb-movimento {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lb-space-3);
+}
+
+/* A frase do que muda na mesa fica à vista, e troca junto com a escolha. */
+.lb-movimento__frase {
+  margin: 0;
+  font-size: var(--lb-font-size-sm);
+  line-height: var(--lb-font-leading-normal);
+  color: var(--lb-color-parchment-dim);
+  text-wrap: pretty;
+}
+
+/* Uma linha: o nome ocupa o que sobra, e os três controles ficam sempre na mesma coluna. */
+.lb-casas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30px 44px 30px;
+  align-items: center;
+  gap: var(--lb-space-1);
+  min-height: 34px;
+}
+
+.lb-casas__rotulo {
+  font-size: var(--lb-font-size-md);
+  color: var(--lb-color-parchment);
+}
+
+.lb-btn.lb-casas__botao {
+  width: 30px;
+  min-width: 0;
+  height: 34px;
+  padding: 0;
+  font-size: var(--lb-font-size-lg);
+  line-height: 1;
+}
+
+.lb-input.lb-casas__numero {
+  width: 44px;
+  height: 34px;
+  min-height: 0;
+  padding: 0 var(--lb-space-1);
+  text-align: center;
+  font-family: var(--lb-font-utility);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Os três custos da cena, presos ao interruptor que os liga. */
+.lb-movimento__custos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lb-space-1);
+  margin-top: var(--lb-space-2);
+}

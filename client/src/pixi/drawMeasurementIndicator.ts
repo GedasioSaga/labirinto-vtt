@@ -59,6 +59,8 @@ export function createMeasurementIndicatorRenderer(): MeasurementIndicatorRender
       labelText = new Text({
         style: {
           fontSize: FONT_SIZE,
+          // Com a letra fina, o contorno comia o miolo.
+          fontWeight: '700',
           fill: SELECTION_COLOR,
           stroke: LABEL_OUTLINE,
           fontFamily: DEFAULT_TEXT_FONT_FAMILY,
