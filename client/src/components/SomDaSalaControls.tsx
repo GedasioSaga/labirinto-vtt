@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { salaNaZonaOculta } from '../lib/nevoa/salaNaZonaOculta'
 import { useMapStore } from '../stores/mapStore'
 import { usePausaDosSonsDaMesa } from '../stores/pausaDosSonsDaMesa'
+import { useZonaReveladaPara } from '../stores/revelacoesDaMesaStore'
 import type { Region, SomDaSala, SomDoObjeto } from '../types/map'
 import { chegadaDoSom, ouvidosDaSala, palavraDoVolume, porQueNaoOuve, salaEscondida, type ChegadaDoSom, type PorQueNaoOuve, SOM_DA_SALA_PADRAO, SOM_PELA_PORTA, TEXTO_MAX_DO_SOM, TEXTO_PADRAO_DO_SOM, TEXTO_PADRAO_DO_VAZAMENTO, VAZAMENTO_PADRAO } from '../regras/somPelaPorta'
 import { AjustesDoSom, Deslizante } from './livro/BrilhoESomDoObjetoFicha'
@@ -48,6 +49,7 @@ const casasEPortas = (c: ChegadaDoSom): string =>
 function QuemOuve({ sala }: { sala: Region }) {
   const map = useMapStore((state) => state.map)
   const pausada = usePausaDosSonsDaMesa((state) => state.salas)
+  const zonaReveladaPara = useZonaReveladaPara()
   // A ficha com vida (o NPC da rotina) não é de jogadora: fica fora da lista; quem ouve é a regra do host.
   const fichas = ouvidosDaSala(sala, map.tokens.filter((t) => t.vida === undefined)).slice(0, FICHAS_NA_LISTA)
   return (
@@ -58,10 +60,11 @@ function QuemOuve({ sala }: { sala: Region }) {
       ) : (
         <ul className="lb-som-da-sala__quem" aria-label="Quem ouve agora">
           {fichas.map((t) => {
-            const c = chegadaDoSom(map, sala, t, { conhece: false })
+            const opcoes = { conhece: false, zonaRevelada: zonaReveladaPara(t.id) }
+            const c = chegadaDoSom(map, sala, t, opcoes)
             const ouviria = c === null ? 'não ouve' : c.dentro ? 'ouve inteiro' : `${palavraDoVolume(c.volume)}${c.abafado ? ', abafado' : ''}`
             const como = c !== null && pausada ? 'pausado' : ouviria
-            const caminho = c === null ? MOTIVO[porQueNaoOuve(map, sala, t, { conhece: false })] : c.dentro ? 'está na sala' : casasEPortas(c)
+            const caminho = c === null ? MOTIVO[porQueNaoOuve(map, sala, t, opcoes)] : c.dentro ? 'está na sala' : casasEPortas(c)
             const onde = c !== null && pausada ? `você pausou "Das salas" (${caminho})` : caminho
             return (
               <li key={t.id} className="lb-som-da-sala__ficha">

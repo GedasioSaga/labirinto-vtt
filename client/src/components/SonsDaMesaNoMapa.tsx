@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useMapStore } from '../stores/mapStore'
 import { usePausaDosSonsDaMesa } from '../stores/pausaDosSonsDaMesa'
+import { useZonaReveladaPara } from '../stores/revelacoesDaMesaStore'
 import type { MapData, Region } from '../types/map'
 import { chegadaDoSom, ouvidosDaSala, porQueNaoOuve, somDaSalaLigado, type PorQueNaoOuve } from '../regras/somPelaPorta'
 import './sonsDaMesaNoMapa.css'
@@ -32,7 +33,7 @@ function juntos(nomes: readonly string[]): string {
 }
 
 /** O que sai para cada ficha e o que fica com o mestre, com o porquê. Só fichas à mostra, no piso da sala. */
-function saidaDosSons(map: MapData, fichas: readonly string[], pausadas: boolean): Saida {
+function saidaDosSons(map: MapData, fichas: readonly string[], pausadas: boolean, zonaReveladaPara: ReturnType<typeof useZonaReveladaPara>): Saida {
   const salas = map.regions.filter((r) => somDaSalaLigado(r) !== undefined)
   const naMesa = fichas.flatMap((id) => {
     const token = map.tokens.find((t) => t.id === id && t.hidden !== true)
@@ -47,10 +48,11 @@ function saidaDosSons(map: MapData, fichas: readonly string[], pausadas: boolean
     const ouvem = new Set(ouvidosDaSala(sala, naMesa.map((f) => f.token)))
     naMesa.forEach((f, i) => {
       if (!ouvem.has(f.token)) return
-      if (chegadaDoSom(map, sala, f.token, { conhece: false }) !== null) {
+      const opcoes = { conhece: false, zonaRevelada: zonaReveladaPara(f.token.id) }
+      if (chegadaDoSom(map, sala, f.token, opcoes) !== null) {
         chegou = true
         vai[i]?.salas.push(nomeDaSala(sala))
-      } else if (motivo !== 'segredo') motivo = porQueNaoOuve(map, sala, f.token, { conhece: false })
+      } else if (motivo !== 'segredo') motivo = porQueNaoOuve(map, sala, f.token, opcoes)
     })
     if (chegou) continue
     const porque = motivo === 'ninguem' ? 'ninguém na mesa' : POR_QUE[motivo]
@@ -71,10 +73,11 @@ function IconeDaPausa({ pausada }: { pausada: boolean }) {
 export function SonsDaMesaNoMapa({ fichasDosJogadores }: { fichasDosJogadores: readonly string[] }) {
   const map = useMapStore((state) => state.map)
   const { cena, salas, alternarCena, alternarSalas } = usePausaDosSonsDaMesa()
+  const zonaReveladaPara = useZonaReveladaPara()
   const soando = map.regions.filter((r) => somDaSalaLigado(r) !== undefined).length
   // A lista chega nova a cada render da tela: a conta só refaz quando os ids mudam (a chave resume a lista).
   const chaveDasFichas = fichasDosJogadores.join('\n')
-  const saida = useMemo(() => saidaDosSons(map, chaveDasFichas === '' ? [] : chaveDasFichas.split('\n'), salas), [map, chaveDasFichas, salas])
+  const saida = useMemo(() => saidaDosSons(map, chaveDasFichas === '' ? [] : chaveDasFichas.split('\n'), salas, zonaReveladaPara), [map, chaveDasFichas, salas, zonaReveladaPara])
   if (soando === 0 && !cena && !salas) return null
   return (
     <>
