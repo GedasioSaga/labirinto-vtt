@@ -18,7 +18,7 @@
 
 export type Papel =
   | 'alertdialog' | 'button' | 'checkbox' | 'combobox' | 'dialog' | 'group' | 'heading' | 'img' | 'list' | 'menuitem' | 'radio' | 'radiogroup'
-  | 'region' | 'searchbox' | 'separator' | 'slider' | 'spinbutton' | 'tab' | 'textbox'
+  | 'region' | 'searchbox' | 'separator' | 'slider' | 'spinbutton' | 'switch' | 'tab' | 'textbox'
 
 /** [papel ARIA, nome acessível]. */
 export type Alvo = readonly [Papel, string]
@@ -631,6 +631,7 @@ export const BLOCOS: readonly Bloco[] = [
       ...todos([b('Ir à cena Cripta'), b('Congelar a cena Cripta'), b('Pausar a cena Cripta')]),
       ...todos([b('Ir lá: Ana'), b('Recado para Ana')]),
       l('Congelar todos (pé)', b('Congelar todos')),
+      ...todos([['switch', 'Quem faltou recebe a névoa que o grupo abriu'], b('Reiniciar a névoa de todos')]),
     ],
   },
   {
@@ -639,7 +640,7 @@ export const BLOCOS: readonly Bloco[] = [
     linhas: [
       ...todos([b('Seguir'), b('Mandar para…'), b('Ver tela de Ana'), b('Dar o que o grupo viu'), ['combobox', 'Passar o mapa de Ana a'], b('Dar um mapa a Ana'), b('Emprestar como ajudante…'), b('Expulsar')], b('/Ana — jogando/'), ['radio', 'Ações']),
       ...todos([b('Dar item a Ana'), b('Moedas de Ana'), b('Propor troca a Ana')], b('/Ana — jogando/'), ['radio', 'Mochila']),
-      ...todos([['slider', 'Raio de visão'], ['slider', 'Fator de visão'], b('Revelar planta'), b('Esconder de novo')], b('/Ana — jogando/'), ['radio', 'Visão']),
+      ...todos([['slider', 'Raio de visão'], ['slider', 'Fator de visão'], b('Revelar planta'), b('Reiniciar a névoa')], b('/Ana — jogando/'), ['radio', 'Visão']),
       ...todos([b('Remover Guerreira'), b('Atribuir token')], b('/Ana — jogando/'), ['radio', 'Ficha']),
     ],
   },
