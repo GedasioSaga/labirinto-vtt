@@ -42,54 +42,54 @@ Todas são vistas **de cima** e desenhadas do zero no nosso traço (Meio-Termo, 
 
 | Nº | Família | Peça | Id | Tipo | Mapas | Nota | Casas (L x A) | Altura | Desenhos | Usada por | Vista em | Situação |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | Copas abertas | Copa aberta | `copa-aberta` | carimbo | 95 | 285 | 5 x 5 | 3 | 5 | E | F007, F171, F372 | a desenhar |
-| 2 | Copas abertas | Copa aberta de outono | `copa-aberta-outono` | carimbo | 33 | 99 | 5 x 5 | 3 | 4 | E | contada nas notas | a desenhar |
-| 3 | Copas abertas | Copa aberta com neve | `copa-aberta-nevada` | carimbo | 15 | 15 | 4,5 x 4,5 | 3 | 3 | E | F014, F213, F245 | a desenhar |
-| 4 | Copas redondas | Copa redonda | `copa-redonda` | carimbo | 76 | 228 | 3 x 3 | 2 | 4 | E | F002, F181, F375 | a desenhar |
-| 5 | Copas redondas | Copa redonda de outono | `copa-redonda-outono` | carimbo | 29 | 87 | 3 x 3 | 2 | 3 | E | contada nas notas | a desenhar |
-| 6 | Copas redondas | Copa redonda com neve | `copa-redonda-nevada` | carimbo | 13 | 13 | 2,6 x 2,6 | 2 | 3 | E | F065, F213, F370 | a desenhar |
-| 7 | Árvores nuas e tronco | Árvore nua de galhos longos | `arvore-nua-de-cima` | carimbo | 35 | 70 | 5 x 5 | 2,5 | 5 e 1 irmão | E | F064, F265, F406 | a desenhar |
-| 8 | Árvores nuas e tronco | Galhos que saem da copa | `galhos-nus` | carimbo | 24 | 48 | 1,8 x 1 | 1 | 5 | E | F120, F165, F361 | a desenhar |
-| 9 | Árvores nuas e tronco | Tronco caído comprido | `troncoComprido` | móvel | 17 | 34 | 4,5 x 0,9 | 0,6 | 5 versões | à mão | F130, F176, F299 | a desenhar |
-| 10 | Copas grandes | Copa grande e cheia | `copa-grande` | carimbo | 26 | 52 | 5,5 x 5 | 3,5 | 5 | E | F026, F159, F346 | a desenhar |
-| 11 | Copas grandes | Copa grande com neve | `copa-grande-nevada` | carimbo | 10 | 10 | 6 x 5,5 | 3,5 | 4 | E | F013, F224, F368 | a desenhar |
-| 12 | Pinheiro, palmeira e copa de encanto | Palmeira vista de cima | `palmeira-de-cima` | carimbo | 16 | 48 | 4 x 4 | 3 | 3 e 1 irmão | E | F006, F256, F314 | a desenhar |
-| 13 | Pinheiro, palmeira e copa de encanto | Pinheiro visto de cima | `pinheiro-de-cima` | carimbo | 10 | 20 | 3 x 3 | 3,5 | 4 | E | F033, F227, F235 | a desenhar |
-| 14 | Pinheiro, palmeira e copa de encanto | Pinheiro com neve visto de cima | `pinheiro-de-cima-nevado` | carimbo | 12 | 12 | 3 x 3 | 3,5 | 3 | E | F191, F205, F216 | a desenhar |
-| 15 | Pinheiro, palmeira e copa de encanto | Copa de encanto (azul, rosa e dourada) | `copa-encantada` | carimbo | 11 | 11 | 4,5 x 4,5 | 3 | 3 e 3 irmãos | E | F124, F274, F347 | a desenhar |
+| 1 | Copas abertas | Copa aberta | `copa-aberta` | carimbo | 95 | 285 | 5 x 5 | 3 | 5 | E | F007, F171, F372 | no programa |
+| 2 | Copas abertas | Copa aberta de outono | `copa-aberta-outono` | carimbo | 33 | 99 | 5 x 5 | 3 | 4 | E | contada nas notas | no programa |
+| 3 | Copas abertas | Copa aberta com neve | `copa-aberta-nevada` | carimbo | 15 | 15 | 4,5 x 4,5 | 3 | 3 | E | F014, F213, F245 | no programa |
+| 4 | Copas redondas | Copa redonda | `copa-redonda` | carimbo | 76 | 228 | 3 x 3 | 2 | 4 | E | F002, F181, F375 | no programa |
+| 5 | Copas redondas | Copa redonda de outono | `copa-redonda-outono` | carimbo | 29 | 87 | 3 x 3 | 2 | 3 | E | contada nas notas | no programa |
+| 6 | Copas redondas | Copa redonda com neve | `copa-redonda-nevada` | carimbo | 13 | 13 | 2,6 x 2,6 | 2 | 3 | E | F065, F213, F370 | no programa |
+| 7 | Árvores nuas e tronco | Árvore nua de galhos longos | `arvore-nua-de-cima` | carimbo | 35 | 70 | 5 x 5 | 2,5 | 5 e 1 irmão | E | F064, F265, F406 | no programa |
+| 8 | Árvores nuas e tronco | Galhos que saem da copa | `galhos-nus` | carimbo | 24 | 48 | 1,8 x 1 | 1 | 5 | E | F120, F165, F361 | no programa |
+| 9 | Árvores nuas e tronco | Tronco caído comprido | `troncoComprido` | móvel | 17 | 34 | 4,5 x 0,9 | 0,6 | 5 versões | à mão | F130, F176, F299 | no programa |
+| 10 | Copas grandes | Copa grande e cheia | `copa-grande` | carimbo | 26 | 52 | 5,5 x 5 | 3,5 | 5 | E | F026, F159, F346 | no programa |
+| 11 | Copas grandes | Copa grande com neve | `copa-grande-nevada` | carimbo | 10 | 10 | 6 x 5,5 | 3,5 | 4 | E | F013, F224, F368 | no programa |
+| 12 | Pinheiro, palmeira e copa de encanto | Palmeira vista de cima | `palmeira-de-cima` | carimbo | 16 | 48 | 4 x 4 | 3 | 3 e 1 irmão | E | F006, F256, F314 | no programa |
+| 13 | Pinheiro, palmeira e copa de encanto | Pinheiro visto de cima | `pinheiro-de-cima` | carimbo | 10 | 20 | 3 x 3 | 3,5 | 4 | E | F033, F227, F235 | no programa |
+| 14 | Pinheiro, palmeira e copa de encanto | Pinheiro com neve visto de cima | `pinheiro-de-cima-nevado` | carimbo | 12 | 12 | 3 x 3 | 3,5 | 3 | E | F191, F205, F216 | no programa |
+| 15 | Pinheiro, palmeira e copa de encanto | Copa de encanto (azul, rosa e dourada) | `copa-encantada` | carimbo | 11 | 11 | 4,5 x 4,5 | 3 | 3 e 3 irmãos | E | F124, F274, F347 | no programa |
 
 ### 3.2. Capim e tufos (12)
 
 | Nº | Família | Peça | Id | Tipo | Mapas | Nota | Casas (L x A) | Altura | Desenhos | Usada por | Vista em | Situação |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 16 | Capim e tufos | Capim em estrela | `capim-em-estrela` | carimbo | 90 | 405 | 0,6 x 0,6 | 0,1 | 5 e 1 irmão | B | F002, F200, F372 | a desenhar |
-| 17 | Capim e tufos | Leque de capim | `leque-de-capim` | carimbo | 29 | 131 | 0,6 x 0,4 | 0 | 5 | B | F026, F264, F343 | a desenhar |
-| 18 | Capim e tufos | Tufo de capim | `tufo-de-capim` | carimbo | 21 | 95 | 0,6 x 0,5 | 0,1 | 5 | B | F006, F097, F354 | a desenhar |
-| 19 | Mato rasteiro | Mato rasteiro | `ilha-de-mato` | carimbo | 35 | 105 | 1,6 x 0,9 | 0 | 6 e 2 irmãos | B | F048, F255, F372 | a desenhar |
-| 20 | Mato rasteiro | Folhagem escura (sombra da mata) | `folhagem-na-sombra` | carimbo | 25 | 75 | 2 x 1,6 | 0 | 5 | B | F031, F224, F372 | a desenhar |
-| 21 | Folhinhas e flores do campo | Trevinho e folha redonda | `trevinho` | carimbo | 35 | 105 | 0,6 x 0,6 | 0 | 5 | B | F026, F182, F364 | a desenhar |
-| 22 | Folhinhas e flores do campo | Florzinhas soltas | `florzinhas-soltas` | carimbo | 25 | 75 | 1,3 x 1,1 | 0 | 7 | B | F026, F170, F360 | a desenhar |
-| 23 | Folhinhas e flores do campo | Nuvem de folhinhas | `nuvem-de-folhinhas` | carimbo | 22 | 66 | 1,5 x 1,2 | 0 | 4 | B | F036, F300, F372 | a desenhar |
-| 24 | Capim seco, alto e de margem | Franja de grama no alto do barranco | `franja-de-grama` | carimbo | 30 | 90 | 1,2 x 0,6 | 0,05 | 5 e 1 irmão | à mão | F137, F166, F188 | a desenhar |
-| 25 | Capim seco, alto e de margem | Capim da margem e junco | `capim-da-margem` | carimbo | 16 | 72 | 1,1 x 0,8 | 0,2 | 5 | B | F010, F271, F371 | a desenhar |
-| 26 | Capim seco, alto e de margem | Capim seco | `capim-seco` | carimbo | 11 | 33 | 0,6 x 0,5 | 0 | 4 | B | contada nas notas | a desenhar |
-| 27 | Capim seco, alto e de margem | Touceira de capim comprido | `touceira-de-capim` | carimbo | 11 | 33 | 1 x 1 | 0,4 | 4 | B | F039, F177, F272 | a desenhar |
+| 16 | Capim e tufos | Capim em estrela | `capim-em-estrela` | carimbo | 90 | 405 | 0,6 x 0,6 | 0,1 | 5 e 1 irmão | B | F002, F200, F372 | no programa |
+| 17 | Capim e tufos | Leque de capim | `leque-de-capim` | carimbo | 29 | 131 | 0,6 x 0,4 | 0 | 5 | B | F026, F264, F343 | no programa |
+| 18 | Capim e tufos | Tufo de capim | `tufo-de-capim` | carimbo | 21 | 95 | 0,6 x 0,5 | 0,1 | 5 | B | F006, F097, F354 | no programa |
+| 19 | Mato rasteiro | Mato rasteiro | `ilha-de-mato` | carimbo | 35 | 105 | 1,6 x 0,9 | 0 | 6 e 2 irmãos | B | F048, F255, F372 | no programa |
+| 20 | Mato rasteiro | Folhagem escura (sombra da mata) | `folhagem-na-sombra` | carimbo | 25 | 75 | 2 x 1,6 | 0 | 5 | B | F031, F224, F372 | no programa |
+| 21 | Folhinhas e flores do campo | Trevinho e folha redonda | `trevinho` | carimbo | 35 | 105 | 0,6 x 0,6 | 0 | 5 | B | F026, F182, F364 | no programa |
+| 22 | Folhinhas e flores do campo | Florzinhas soltas | `florzinhas-soltas` | carimbo | 25 | 75 | 1,3 x 1,1 | 0 | 7 | B | F026, F170, F360 | no programa |
+| 23 | Folhinhas e flores do campo | Nuvem de folhinhas | `nuvem-de-folhinhas` | carimbo | 22 | 66 | 1,5 x 1,2 | 0 | 4 | B | F036, F300, F372 | no programa |
+| 24 | Capim seco, alto e de margem | Franja de grama no alto do barranco | `franja-de-grama` | carimbo | 30 | 90 | 1,2 x 0,6 | 0,05 | 5 e 1 irmão | à mão | F137, F166, F188 | no programa |
+| 25 | Capim seco, alto e de margem | Capim da margem e junco | `capim-da-margem` | carimbo | 16 | 72 | 1,1 x 0,8 | 0,2 | 5 | B | F010, F271, F371 | no programa |
+| 26 | Capim seco, alto e de margem | Capim seco | `capim-seco` | carimbo | 11 | 33 | 0,6 x 0,5 | 0 | 4 | B | contada nas notas | no programa |
+| 27 | Capim seco, alto e de margem | Touceira de capim comprido | `touceira-de-capim` | carimbo | 11 | 33 | 1 x 1 | 0,4 | 4 | B | F039, F177, F272 | no programa |
 
 ### 3.3. Pedras (15)
 
 | Nº | Família | Peça | Id | Tipo | Mapas | Nota | Casas (L x A) | Altura | Desenhos | Usada por | Vista em | Situação |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 28 | Pedras soltas por tamanho | Pedra solta média | `pedra-media` | carimbo | 116 | 522 | 1 x 0,8 | 0,4 | 7 e 1 irmão | B | F002, F187, F406 | a desenhar |
-| 29 | Pedras soltas por tamanho | Pedrisco ralo | `pedrisco-ralo` | carimbo | 64 | 288 | 1,3 x 1,1 | 0 | 4 e 2 irmãos | B | F003, F158, F398 | a desenhar |
-| 30 | Pedras soltas por tamanho | Pedrinha solta | `pedra-miuda` | carimbo | 55 | 248 | 0,6 x 0,5 | 0,1 | 6 e 1 irmão | B | F037, F212, F396 | a desenhar |
-| 31 | Pedras soltas por tamanho | Pedra grande de topo liso | `pedra-grande` | carimbo | 45 | 135 | 3 x 2,4 | 1,2 | 6 e 1 irmão | à mão | F004, F186, F402 | a desenhar |
-| 32 | Pedras de beira | Pedras encostadas na parede | `pedras-no-pe-da-parede` | carimbo | 46 | 276 | 1,6 x 0,7 | 0,3 | 6 e 1 irmão | B, D | F005, F175, F407 | a desenhar |
-| 33 | Pedras de beira | Pedra de margem | `pedra-de-margem` | carimbo | 37 | 167 | 1,2 x 0,9 | 0,4 | 6 | B | F002, F269, F406 | a desenhar |
-| 34 | Pedras de beira | Pedra debaixo da água | `pedra-submersa` | carimbo | 13 | 59 | 1,2 x 0,9 | 0 | 4 | B | F007, F202, F384 | a desenhar |
-| 35 | Rocha grande | Boca de caverna e de mina | `bocaDeCaverna` | móvel | 20 | 60 | 3,5 x 2,6 | 1,6 | 5 versões | à mão | F028, F202, F326 | a desenhar |
-| 36 | Rocha grande | Platô de rocha | `plato-de-rocha` | carimbo | 26 | 52 | 6 x 4,5 | 1,5 | 4 e 2 irmãos | à mão | F005, F217, F406 | a desenhar |
-| 37 | Rocha grande | Rocha rente ao chão | `rocha-rente` | carimbo | 14 | 42 | 2,2 x 1,6 | 0 | 4 | B | F032, F175, F361 | a desenhar |
-| 38 | Rocha grande | Rochedo facetado | `rochedo-facetado` | carimbo | 20 | 40 | 3,2 x 2,6 | 1,5 | 5 e 1 irmão | à mão | F017, F234, F404 | a desenhar |
+| 28 | Pedras soltas por tamanho | Pedra solta média | `pedra-media` | carimbo | 116 | 522 | 1 x 0,8 | 0,4 | 7 e 1 irmão | B | F002, F187, F406 | no programa |
+| 29 | Pedras soltas por tamanho | Pedrisco ralo | `pedrisco-ralo` | carimbo | 64 | 288 | 1,3 x 1,1 | 0 | 4 e 2 irmãos | B | F003, F158, F398 | no programa |
+| 30 | Pedras soltas por tamanho | Pedrinha solta | `pedra-miuda` | carimbo | 55 | 248 | 0,6 x 0,5 | 0,1 | 6 e 1 irmão | B | F037, F212, F396 | no programa |
+| 31 | Pedras soltas por tamanho | Pedra grande de topo liso | `pedra-grande` | carimbo | 45 | 135 | 3 x 2,4 | 1,2 | 6 e 1 irmão | à mão | F004, F186, F402 | no programa |
+| 32 | Pedras de beira | Pedras encostadas na parede | `pedras-no-pe-da-parede` | carimbo | 46 | 276 | 1,6 x 0,7 | 0,3 | 6 e 1 irmão | B, D | F005, F175, F407 | no programa |
+| 33 | Pedras de beira | Pedra de margem | `pedra-de-margem` | carimbo | 37 | 167 | 1,2 x 0,9 | 0,4 | 6 | B | F002, F269, F406 | no programa |
+| 34 | Pedras de beira | Pedra debaixo da água | `pedra-submersa` | carimbo | 13 | 59 | 1,2 x 0,9 | 0 | 4 | B | F007, F202, F384 | no programa |
+| 35 | Rocha grande | Boca de caverna e de mina | `bocaDeCaverna` | móvel | 20 | 60 | 3,5 x 2,6 | 1,6 | 5 versões | à mão | F028, F202, F326 | no programa |
+| 36 | Rocha grande | Platô de rocha | `plato-de-rocha` | carimbo | 26 | 52 | 6 x 4,5 | 1,5 | 4 e 2 irmãos | à mão | F005, F217, F406 | no programa |
+| 37 | Rocha grande | Rocha rente ao chão | `rocha-rente` | carimbo | 14 | 42 | 2,2 x 1,6 | 0 | 4 | B | F032, F175, F361 | no programa |
+| 38 | Rocha grande | Rochedo facetado | `rochedo-facetado` | carimbo | 20 | 40 | 3,2 x 2,6 | 1,5 | 5 e 1 irmão | à mão | F017, F234, F404 | no programa |
 | 39 | Rocha pontuda | Lascas de rocha | `lascas-de-rocha` | carimbo | 18 | 54 | 2,4 x 1,5 | 0,7 | 5 | B | F017, F234, F404 | a desenhar |
 | 40 | Rocha pontuda | Estalagmite vista de cima | `estalagmite-de-cima` | carimbo | 14 | 28 | 1,6 x 1,2 | 1,2 | 5 e 1 irmão | à mão | F015, F377, F405 | a desenhar |
 | 41 | Pedras com neve | Pedra com neve vista de cima | `pedra-nevada` | carimbo | 27 | 41 | 1,2 x 1 | 0,4 | 4 | B | F013, F224, F370 | a desenhar |
@@ -99,27 +99,27 @@ Todas são vistas **de cima** e desenhadas do zero no nosso traço (Meio-Termo, 
 
 | Nº | Família | Peça | Id | Tipo | Mapas | Nota | Casas (L x A) | Altura | Desenhos | Usada por | Vista em | Situação |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 43 | Entulho | Entulho miúdo | `entulho-miudo` | carimbo | 50 | 300 | 1,2 x 0,8 | 0,2 | 6 | B, D | F004, F185, F402 | a desenhar |
-| 44 | Entulho | Tijolos e blocos caídos | `tijolos-caidos` | carimbo | 27 | 162 | 1 x 0,8 | 0,2 | 5 e 1 irmão | B, D | F009, F253, F403 | a desenhar |
-| 45 | Entulho | Desabamento de pedra | `pedraDesabada` | móvel | 23 | 104 | 3 x 2,4 | 1 | 4 versões | D | F014, F153, F394 | a desenhar |
-| 46 | Entulho | Lajes soltas do piso | `lajes-soltas` | carimbo | 20 | 90 | 1,4 x 1,2 | 0,1 | 5 | D | F037, F251, F407 | a desenhar |
-| 47 | Madeira miúda caída | Lascas de madeira | `lascas-de-madeira` | carimbo | 37 | 222 | 1 x 0,8 | 0,05 | 5 | B, D | F011, F114, F396 | a desenhar |
-| 48 | Madeira miúda caída | Tábuas soltas | `tabuas-soltas` | carimbo | 27 | 162 | 1,8 x 1,1 | 0,1 | 5 e 1 irmão | B, D | F015, F168, F346 | a desenhar |
-| 49 | Folhas caídas | Folhas avulsas | `folha-avulsa` | carimbo | 69 | 207 | 0,8 x 0,6 | 0 | 4 | B | F006, F156, F372 | a desenhar |
-| 50 | Folhas caídas | Folhas em volta da copa | `anel-de-folhas` | carimbo | 64 | 192 | 2,4 x 1,2 | 0 | 4 e 3 irmãos | B | F025, F172, F365 | a desenhar |
-| 51 | Folhas caídas | Folhiço miúdo | `folhico-miudo` | carimbo | 41 | 123 | 2,4 x 1,8 | 0 | 5 | B | F029, F271, F368 | a desenhar |
-| 52 | Chão sujo e falhado | Mancha de umidade e mofo | `mancha-de-umidade` | carimbo | 19 | 114 | 1,8 x 1,3 | 0 | 4 e 2 irmãos | B, D | F026, F097, F372 | a desenhar |
-| 53 | Chão sujo e falhado | Falha de terra na grama | `falha-de-terra` | carimbo | 20 | 90 | 2 x 1,5 | 0 | 4 e 1 irmão | B | F058, F155, F357 | a desenhar |
-| 54 | Chão sujo e falhado | Rombo no piso | `rombo-no-piso` | carimbo | 15 | 68 | 1,8 x 1,4 | 0 | 5 e 1 irmão | D | F015, F329, F403 | a desenhar |
-| 55 | Chão sujo e falhado | Sujeira de canto | `sujeira-de-canto` | carimbo | 4 | 24 | 1,2 x 0,7 | 0 | 5 e 1 irmão | B, D | F032, F304, F365 | a desenhar |
-| 56 | Rastro de masmorra: osso e moeda | Ossos avulsos | `osso-avulso` | carimbo | 25 | 113 | 0,8 x 0,6 | 0,05 | 6 | D | F015, F204, F405 | a desenhar |
-| 57 | Rastro de masmorra: osso e moeda | Caveira solta | `caveira-solta` | carimbo | 13 | 59 | 0,5 x 0,5 | 0,1 | 4 | D | F024, F335, F405 | a desenhar |
-| 58 | Rastro de masmorra: osso e moeda | Moedas soltas | `moedas-soltas` | carimbo | 13 | 59 | 1,3 x 1 | 0 | 4 | D | F033, F107, F377 | a desenhar |
-| 59 | Teias e casulos | Teia de canto | `teia-de-canto` | carimbo | 18 | 108 | 1,2 x 1,2 | 0 | 5 | B, D | F013, F324, F375 | a desenhar |
-| 60 | Teias e casulos | Fios de teia esticados | `teiaEsticada` | móvel | 18 | 81 | 3 x 0,8 | 0 | 3 versões | D | F013, F110, F334 | a desenhar |
-| 61 | Teias e casulos | Casulo de teia | `casuloDeTeia` | móvel | 11 | 50 | 1,6 x 0,7 | 0,4 | 3 versões | D | F036, F184, F336 | a desenhar |
-| 62 | Papel e livro no chão | Papéis soltos | `papeis-soltos` | carimbo | 32 | 96 | 1 x 0,8 | 0 | 6 | D | F010, F117, F373 | a desenhar |
-| 63 | Papel e livro no chão | Livros caídos | `livro-caido` | carimbo | 18 | 54 | 0,9 x 0,7 | 0,05 | 5 | D | F013, F247, F395 | a desenhar |
+| 43 | Entulho | Entulho miúdo | `entulho-miudo` | carimbo | 50 | 300 | 1,2 x 0,8 | 0,2 | 6 | B, D | F004, F185, F402 | no programa |
+| 44 | Entulho | Tijolos e blocos caídos | `tijolos-caidos` | carimbo | 27 | 162 | 1 x 0,8 | 0,2 | 5 e 1 irmão | B, D | F009, F253, F403 | no programa |
+| 45 | Entulho | Desabamento de pedra | `pedraDesabada` | móvel | 23 | 104 | 3 x 2,4 | 1 | 4 versões | D | F014, F153, F394 | no programa |
+| 46 | Entulho | Lajes soltas do piso | `lajes-soltas` | carimbo | 20 | 90 | 1,4 x 1,2 | 0,1 | 5 | D | F037, F251, F407 | no programa |
+| 47 | Madeira miúda caída | Lascas de madeira | `lascas-de-madeira` | carimbo | 37 | 222 | 1 x 0,8 | 0,05 | 5 | B, D | F011, F114, F396 | no programa |
+| 48 | Madeira miúda caída | Tábuas soltas | `tabuas-soltas` | carimbo | 27 | 162 | 1,8 x 1,1 | 0,1 | 5 e 1 irmão | B, D | F015, F168, F346 | no programa |
+| 49 | Folhas caídas | Folhas avulsas | `folha-avulsa` | carimbo | 69 | 207 | 0,8 x 0,6 | 0 | 4 | B | F006, F156, F372 | no programa |
+| 50 | Folhas caídas | Folhas em volta da copa | `anel-de-folhas` | carimbo | 64 | 192 | 2,4 x 1,2 | 0 | 4 e 3 irmãos | B | F025, F172, F365 | no programa |
+| 51 | Folhas caídas | Folhiço miúdo | `folhico-miudo` | carimbo | 41 | 123 | 2,4 x 1,8 | 0 | 5 | B | F029, F271, F368 | no programa |
+| 52 | Chão sujo e falhado | Mancha de umidade e mofo | `mancha-de-umidade` | carimbo | 19 | 114 | 1,8 x 1,3 | 0 | 4 e 2 irmãos | B, D | F026, F097, F372 | no programa |
+| 53 | Chão sujo e falhado | Falha de terra na grama | `falha-de-terra` | carimbo | 20 | 90 | 2 x 1,5 | 0 | 4 e 1 irmão | B | F058, F155, F357 | no programa |
+| 54 | Chão sujo e falhado | Rombo no piso | `rombo-no-piso` | carimbo | 15 | 68 | 1,8 x 1,4 | 0 | 5 e 1 irmão | D | F015, F329, F403 | no programa |
+| 55 | Chão sujo e falhado | Sujeira de canto | `sujeira-de-canto` | carimbo | 4 | 24 | 1,2 x 0,7 | 0 | 5 e 1 irmão | B, D | F032, F304, F365 | no programa |
+| 56 | Rastro de masmorra: osso e moeda | Ossos avulsos | `osso-avulso` | carimbo | 25 | 113 | 0,8 x 0,6 | 0,05 | 6 | D | F015, F204, F405 | no programa |
+| 57 | Rastro de masmorra: osso e moeda | Caveira solta | `caveira-solta` | carimbo | 13 | 59 | 0,5 x 0,5 | 0,1 | 4 | D | F024, F335, F405 | no programa |
+| 58 | Rastro de masmorra: osso e moeda | Moedas soltas | `moedas-soltas` | carimbo | 13 | 59 | 1,3 x 1 | 0 | 4 | D | F033, F107, F377 | no programa |
+| 59 | Teias e casulos | Teia de canto | `teia-de-canto` | carimbo | 18 | 108 | 1,2 x 1,2 | 0 | 5 | B, D | F013, F324, F375 | no programa |
+| 60 | Teias e casulos | Fios de teia esticados | `teiaEsticada` | móvel | 18 | 81 | 3 x 0,8 | 0 | 3 versões | D | F013, F110, F334 | no programa |
+| 61 | Teias e casulos | Casulo de teia | `casuloDeTeia` | móvel | 11 | 50 | 1,6 x 0,7 | 0,4 | 3 versões | D | F036, F184, F336 | no programa |
+| 62 | Papel e livro no chão | Papéis soltos | `papeis-soltos` | carimbo | 32 | 96 | 1 x 0,8 | 0 | 6 | D | F010, F117, F373 | no programa |
+| 63 | Papel e livro no chão | Livros caídos | `livro-caido` | carimbo | 18 | 54 | 0,9 x 0,7 | 0,05 | 5 | D | F013, F247, F395 | no programa |
 | 64 | Neve e gelo soltos | Placa de neve | `placa-de-neve` | carimbo | 22 | 44 | 1,8 x 1,2 | 0,05 | 6 | B, D | F009, F200, F244 | a desenhar |
 | 65 | Neve e gelo soltos | Gelo quebrado | `crosta-de-gelo` | carimbo | 17 | 26 | 1,8 x 1,3 | 0,05 | 4 e 1 irmão | B | F060, F214, F244 | a desenhar |
 
@@ -127,14 +127,14 @@ Todas são vistas **de cima** e desenhadas do zero no nosso traço (Meio-Termo, 
 
 | Nº | Família | Peça | Id | Tipo | Mapas | Nota | Casas (L x A) | Altura | Desenhos | Usada por | Vista em | Situação |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 66 | Moitas vistas de cima | Moita de folhas pontudas | `moita-pontuda` | carimbo | 79 | 474 | 1,4 x 1,2 | 0,2 | 5 e 2 irmãos | B, D | F005, F223, F405 | a desenhar |
-| 67 | Moitas vistas de cima | Moita fechada | `moita-densa` | carimbo | 43 | 258 | 1,8 x 1,4 | 0,5 | 5 e 1 irmão | B, D | F006, F184, F375 | a desenhar |
-| 68 | Moitas vistas de cima | Planta de folha larga | `planta-de-folha-larga` | carimbo | 30 | 180 | 1,2 x 1,2 | 0,4 | 5 | B, D | F029, F211, F375 | a desenhar |
-| 69 | Moitas vistas de cima | Moita em leque de folhas | `moita-em-roseta` | carimbo | 20 | 80 | 1,3 x 1,2 | 0,3 | 4 e 1 irmão | B, D | F007, F164, F352 | a desenhar |
-| 70 | Hera, musgo e raiz | Hera sobre o muro | `hera-em-cacho` | carimbo | 18 | 108 | 1,8 x 1,1 | 0,1 | 4 e 2 irmãos | B, D | F006, F254, F376 | a desenhar |
-| 71 | Hera, musgo e raiz | Raiz comprida | `raiz-comprida` | carimbo | 17 | 77 | 3 x 0,9 | 0,15 | 5 e 1 irmão | B | F043, F257, F376 | a desenhar |
-| 72 | Hera, musgo e raiz | Tapete de musgo | `tapete-de-musgo` | carimbo | 10 | 60 | 2 x 1,5 | 0 | 4 e 2 irmãos | B, D | F005, F184, F301 | a desenhar |
-| 73 | Hera, musgo e raiz | Cordão de hera | `hera-em-cordao` | carimbo | 13 | 59 | 2 x 0,5 | 0,05 | 5 e 1 irmão | B | F049, F257, F344 | a desenhar |
+| 66 | Moitas vistas de cima | Moita de folhas pontudas | `moita-pontuda` | carimbo | 79 | 474 | 1,4 x 1,2 | 0,2 | 5 e 2 irmãos | B, D | F005, F223, F405 | no programa |
+| 67 | Moitas vistas de cima | Moita fechada | `moita-densa` | carimbo | 43 | 258 | 1,8 x 1,4 | 0,5 | 5 e 1 irmão | B, D | F006, F184, F375 | no programa |
+| 68 | Moitas vistas de cima | Planta de folha larga | `planta-de-folha-larga` | carimbo | 30 | 180 | 1,2 x 1,2 | 0,4 | 5 | B, D | F029, F211, F375 | no programa |
+| 69 | Moitas vistas de cima | Moita em leque de folhas | `moita-em-roseta` | carimbo | 20 | 80 | 1,3 x 1,2 | 0,3 | 4 e 1 irmão | B, D | F007, F164, F352 | no programa |
+| 70 | Hera, musgo e raiz | Hera sobre o muro | `hera-em-cacho` | carimbo | 18 | 108 | 1,8 x 1,1 | 0,1 | 4 e 2 irmãos | B, D | F006, F254, F376 | no programa |
+| 71 | Hera, musgo e raiz | Raiz comprida | `raiz-comprida` | carimbo | 17 | 77 | 3 x 0,9 | 0,15 | 5 e 1 irmão | B | F043, F257, F376 | no programa |
+| 72 | Hera, musgo e raiz | Tapete de musgo | `tapete-de-musgo` | carimbo | 10 | 60 | 2 x 1,5 | 0 | 4 e 2 irmãos | B, D | F005, F184, F301 | no programa |
+| 73 | Hera, musgo e raiz | Cordão de hera | `hera-em-cordao` | carimbo | 13 | 59 | 2 x 0,5 | 0,05 | 5 e 1 irmão | B | F049, F257, F344 | no programa |
 | 74 | Boiando na água | Folha de nenúfar solta | `nenufar` | carimbo | 22 | 66 | 0,9 x 0,7 | 0 | 6 | B | F036, F273, F371 | a desenhar |
 | 75 | Boiando na água | Folhas boiando | `folhas-boiando` | carimbo | 20 | 60 | 2 x 1,4 | 0 | 4 e 1 irmão | B | F007, F270, F361 | a desenhar |
 
@@ -142,15 +142,15 @@ Todas são vistas **de cima** e desenhadas do zero no nosso traço (Meio-Termo, 
 
 | Nº | Família | Peça | Id | Tipo | Mapas | Nota | Casas (L x A) | Altura | Desenhos | Usada por | Vista em | Situação |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 76 | Gramas e capins de chão | Grama de lâminas | `grama-de-laminas` | textura | 62 | 279 | 8 x 8 | 0 | 1 e 4 formas | B | F007, F175, F372 | a desenhar |
-| 77 | Gramas e capins de chão | Grama com folhas estampadas | `grama-com-folhagem` | textura | 22 | 99 | 8 x 8 | 0 | 1 e 3 formas | B | F120, F185, F352 | a desenhar |
-| 78 | Gramas e capins de chão | Capim de outono | `capim-de-outono` | textura | 17 | 77 | 8 x 8 | 0 | 1 e 3 formas | B | F030, F260, F357 | a desenhar |
-| 79 | Gramas e capins de chão | Grama gasta | `grama-gasta` | textura | 14 | 63 | 8 x 8 | 0 | 1 e 3 formas | B | F105, F163, F365 | a desenhar |
-| 80 | Terra, areia e mata | Terra batida | `terra-batida` | textura | 40 | 180 | 8 x 8 | 0 | 1 e 4 formas | B | F007, F205, F372 | a desenhar |
-| 81 | Terra, areia e mata | Areia com ondinhas | `areia-com-ondas` | textura | 18 | 81 | 8 x 8 | 0 | 1 e 4 formas | B | F070, F081, F302 | a desenhar |
-| 82 | Terra, areia e mata | Folhiço da mata | `folhico-da-mata` | textura | 18 | 81 | 8 x 8 | 0 | 1 e 3 formas | B | F007, F264, F353 | a desenhar |
-| 83 | Pisos gastos | Laje gasta tomada pelo mato | `laje-gasta` | textura | 22 | 132 | 8 x 8 | 0 | 1 e 4 formas | B, D | F008, F265, F365 | a desenhar |
-| 84 | Pisos gastos | Assoalho empenado | `assoalho-empenado` | textura | 12 | 54 | 8 x 8 | 0 | 1 e 4 formas | D | F018, F325, F371 | a desenhar |
+| 76 | Gramas e capins de chão | Grama de lâminas | `grama-de-laminas` | textura | 62 | 279 | 8 x 8 | 0 | 1 e 4 formas | B | F007, F175, F372 | no programa |
+| 77 | Gramas e capins de chão | Grama com folhas estampadas | `grama-com-folhagem` | textura | 22 | 99 | 8 x 8 | 0 | 1 e 3 formas | B | F120, F185, F352 | no programa |
+| 78 | Gramas e capins de chão | Capim de outono | `capim-de-outono` | textura | 17 | 77 | 8 x 8 | 0 | 1 e 3 formas | B | F030, F260, F357 | no programa |
+| 79 | Gramas e capins de chão | Grama gasta | `grama-gasta` | textura | 14 | 63 | 8 x 8 | 0 | 1 e 3 formas | B | F105, F163, F365 | no programa |
+| 80 | Terra, areia e mata | Terra batida | `terra-batida` | textura | 40 | 180 | 8 x 8 | 0 | 1 e 4 formas | B | F007, F205, F372 | no programa |
+| 81 | Terra, areia e mata | Areia com ondinhas | `areia-com-ondas` | textura | 18 | 81 | 8 x 8 | 0 | 1 e 4 formas | B | F070, F081, F302 | no programa |
+| 82 | Terra, areia e mata | Folhiço da mata | `folhico-da-mata` | textura | 18 | 81 | 8 x 8 | 0 | 1 e 3 formas | B | F007, F264, F353 | no programa |
+| 83 | Pisos gastos | Laje gasta tomada pelo mato | `laje-gasta` | textura | 22 | 132 | 8 x 8 | 0 | 1 e 4 formas | B, D | F008, F265, F365 | no programa |
+| 84 | Pisos gastos | Assoalho empenado | `assoalho-empenado` | textura | 12 | 54 | 8 x 8 | 0 | 1 e 4 formas | D | F018, F325, F371 | no programa |
 | 85 | Lajes de interior | Laje de uma casa | `laje-de-quina-clara` | textura | 27 | 122 | 8 x 8 | 0 | 1 e 4 formas | D | F006, F306, F403 | a desenhar |
 | 86 | Lajes de interior | Lajeado miúdo | `lajeado-miudo` | textura | 25 | 113 | 8 x 8 | 0 | 1 e 3 formas | D | F048, F116, F381 | a desenhar |
 | 87 | Lajes de interior | Blocos de tamanhos misturados | `blocos-misturados` | textura | 13 | 59 | 8 x 8 | 0 | 1 e 3 formas | D | F003, F316, F379 | a desenhar |
@@ -213,27 +213,27 @@ Todas são vistas **de cima** e desenhadas do zero no nosso traço (Meio-Termo, 
 | 124 | Fogo e vela | Velas em punhado | `velasEmPunhado` | móvel | 41 | 185 | 0,5 x 0,45 | 0,15 | 5 versões | D | F013, F322, F379 | a desenhar |
 | 125 | Fogo e vela | Castiçal de três velas | `casticalDeTresVelas` | móvel | 18 | 81 | 0,7 x 0,3 | 0,5 | 4 versões | D | F061, F318, F361 | a desenhar |
 | 126 | Fogo e vela | Lareira vista de cima | `lareiraDeCima` | móvel | 16 | 72 | 2 x 1 | 1 | 4 versões | D | F013, F358, F372 | a desenhar |
-| 127 | Fardos, sacos e vasos | Fardo amarrado | `fardoAmarrado` | móvel | 33 | 149 | 0,8 x 0,8 | 0,3 | 5 versões | D | F016, F068, F371 | a desenhar |
-| 128 | Fardos, sacos e vasos | Vaso de barro | `vasosDeBarro` | móvel | 14 | 63 | 0,7 x 0,7 | 0,4 | 5 versões | D | F055, F253, F395 | a desenhar |
-| 129 | Fardos, sacos e vasos | Sacos em pilha | `sacosEmPilha` | móvel | 11 | 50 | 1,3 x 1 | 0,5 | 5 versões | D | F016, F136, F372 | a desenhar |
-| 130 | Tapetes e peles | Tapete redondo com franja | `tapeteRedondo` | móvel | 23 | 104 | 2,2 x 2,2 | 0 | 4 versões | D | F013, F116, F376 | a desenhar |
-| 131 | Tapetes e peles | Tapete liso | `tapeteLiso` | móvel | 21 | 95 | 2,6 x 1,8 | 0 | 4 versões | D | F043, F319, F374 | a desenhar |
-| 132 | Tapetes e peles | Tapete rasgado | `tapeteRasgado` | móvel | 16 | 72 | 2,6 x 1,8 | 0 | 4 versões | D | F001, F322, F376 | a desenhar |
-| 133 | Tapetes e peles | Pele de animal | `peleDeAnimal` | móvel | 11 | 50 | 1,9 x 1,5 | 0 | 5 versões | D | F043, F350, F375 | a desenhar |
-| 134 | Caixas e caixotes | Caixa com cantoneiras de ferro | `caixaReforcada` | móvel | 22 | 99 | 0,9 x 0,9 | 0,5 | 4 versões | D | F031, F112, F354 | a desenhar |
-| 135 | Caixas e caixotes | Pilha torta de caixotes | `pilhaTortaDeCaixotes` | móvel | 22 | 99 | 1,8 x 1,6 | 1 | 5 versões | D | F013, F262, F372 | a desenhar |
-| 136 | Caixas e caixotes | Caixote aberto | `caixoteAberto` | móvel | 19 | 86 | 0,8 x 0,8 | 0,35 | 7 versões | D | F001, F055, F360 | a desenhar |
-| 137 | Caixas e caixotes | Caixote e barril com neve | `caixoteNevado` | móvel | 16 | 24 | 0,9 x 0,9 | 0,5 | 4 versões | D | F064, F225, F370 | a desenhar |
-| 138 | Livros e papéis de mesa | Papéis e tinteiro | `papeisETinteiro` | móvel | 19 | 86 | 0,6 x 0,4 | 0 | 4 versões | D | F016, F113, F379 | a desenhar |
-| 139 | Livros e papéis de mesa | Pilha de livros | `pilhaDeLivros` | móvel | 14 | 63 | 0,5 x 0,4 | 0,15 | 4 versões | D | F011, F199, F395 | a desenhar |
-| 140 | Livros e papéis de mesa | Livro aberto | `livroAberto` | móvel | 4 | 18 | 0,5 x 0,4 | 0,05 | 4 versões | D | F117, F324, F336 | a desenhar |
-| 141 | Livros e papéis de mesa | Mapa aberto | `mapaAberto` | móvel | 3 | 14 | 0,7 x 0,4 | 0 | 4 versões | D | F011, F036, F096 | a desenhar |
-| 142 | Comes, bebes e frascos | Frascos de poção | `frascosDeRemedio` | móvel | 12 | 54 | 0,45 x 0,35 | 0,1 | 4 versões | D | F001, F336, F379 | a desenhar |
-| 143 | Comes, bebes e frascos | Garrafas | `garrafas` | móvel | 11 | 50 | 0,4 x 0,35 | 0,15 | 5 versões | D | F041, F136, F356 | a desenhar |
-| 144 | Comes, bebes e frascos | Cesta de pão | `cestaDePao` | móvel | 11 | 50 | 0,45 x 0,4 | 0,1 | 4 versões | D | F010, F058, F367 | a desenhar |
-| 145 | Miudezas de mesa | Lampião de mesa | `lampiaoDeMesa` | móvel | 4 | 18 | 0,35 x 0,35 | 0,2 | 4 versões | D | F332, F345, F367 | a desenhar |
-| 146 | Miudezas de mesa | Ferramentas de bancada | `ferramentasSoltas` | móvel | 4 | 18 | 0,6 x 0,4 | 0,05 | 4 versões | D | F035, F351, F356 | a desenhar |
-| 147 | Miudezas de mesa | Moedas em pilha | `moedasEmPilha` | móvel | 2 | 9 | 0,4 x 0,3 | 0,05 | 4 versões | D | F067, F365 | a desenhar |
+| 127 | Fardos, sacos e vasos | Fardo amarrado | `fardoAmarrado` | móvel | 33 | 149 | 0,8 x 0,8 | 0,3 | 5 versões | D | F016, F068, F371 | no programa |
+| 128 | Fardos, sacos e vasos | Vaso de barro | `vasosDeBarro` | móvel | 14 | 63 | 0,7 x 0,7 | 0,4 | 5 versões | D | F055, F253, F395 | no programa |
+| 129 | Fardos, sacos e vasos | Sacos em pilha | `sacosEmPilha` | móvel | 11 | 50 | 1,3 x 1 | 0,5 | 5 versões | D | F016, F136, F372 | no programa |
+| 130 | Tapetes e peles | Tapete redondo com franja | `tapeteRedondo` | móvel | 23 | 104 | 2,2 x 2,2 | 0 | 4 versões | D | F013, F116, F376 | no programa |
+| 131 | Tapetes e peles | Tapete liso | `tapeteLiso` | móvel | 21 | 95 | 2,6 x 1,8 | 0 | 4 versões | D | F043, F319, F374 | no programa |
+| 132 | Tapetes e peles | Tapete rasgado | `tapeteRasgado` | móvel | 16 | 72 | 2,6 x 1,8 | 0 | 4 versões | D | F001, F322, F376 | no programa |
+| 133 | Tapetes e peles | Pele de animal | `peleDeAnimal` | móvel | 11 | 50 | 1,9 x 1,5 | 0 | 5 versões | D | F043, F350, F375 | no programa |
+| 134 | Caixas e caixotes | Caixa com cantoneiras de ferro | `caixaReforcada` | móvel | 22 | 99 | 0,9 x 0,9 | 0,5 | 4 versões | D | F031, F112, F354 | no programa |
+| 135 | Caixas e caixotes | Pilha torta de caixotes | `pilhaTortaDeCaixotes` | móvel | 22 | 99 | 1,8 x 1,6 | 1 | 5 versões | D | F013, F262, F372 | no programa |
+| 136 | Caixas e caixotes | Caixote aberto | `caixoteAberto` | móvel | 19 | 86 | 0,8 x 0,8 | 0,35 | 7 versões | D | F001, F055, F360 | no programa |
+| 137 | Caixas e caixotes | Caixote e barril com neve | `caixoteNevado` | móvel | 16 | 24 | 0,9 x 0,9 | 0,5 | 4 versões | D | F064, F225, F370 | no programa |
+| 138 | Livros e papéis de mesa | Papéis e tinteiro | `papeisETinteiro` | móvel | 19 | 86 | 0,6 x 0,4 | 0 | 4 versões | D | F016, F113, F379 | no programa |
+| 139 | Livros e papéis de mesa | Pilha de livros | `pilhaDeLivros` | móvel | 14 | 63 | 0,5 x 0,4 | 0,15 | 4 versões | D | F011, F199, F395 | no programa |
+| 140 | Livros e papéis de mesa | Livro aberto | `livroAberto` | móvel | 4 | 18 | 0,5 x 0,4 | 0,05 | 4 versões | D | F117, F324, F336 | no programa |
+| 141 | Livros e papéis de mesa | Mapa aberto | `mapaAberto` | móvel | 3 | 14 | 0,7 x 0,4 | 0 | 4 versões | D | F011, F036, F096 | no programa |
+| 142 | Comes, bebes e frascos | Frascos de poção | `frascosDeRemedio` | móvel | 12 | 54 | 0,45 x 0,35 | 0,1 | 4 versões | D | F001, F336, F379 | no programa |
+| 143 | Comes, bebes e frascos | Garrafas | `garrafas` | móvel | 11 | 50 | 0,4 x 0,35 | 0,15 | 5 versões | D | F041, F136, F356 | no programa |
+| 144 | Comes, bebes e frascos | Cesta de pão | `cestaDePao` | móvel | 11 | 50 | 0,45 x 0,4 | 0,1 | 4 versões | D | F010, F058, F367 | no programa |
+| 145 | Miudezas de mesa | Lampião de mesa | `lampiaoDeMesa` | móvel | 4 | 18 | 0,35 x 0,35 | 0,2 | 4 versões | D | F332, F345, F367 | no programa |
+| 146 | Miudezas de mesa | Ferramentas de bancada | `ferramentasSoltas` | móvel | 4 | 18 | 0,6 x 0,4 | 0,05 | 4 versões | D | F035, F351, F356 | no programa |
+| 147 | Miudezas de mesa | Moedas em pilha | `moedasEmPilha` | móvel | 2 | 9 | 0,4 x 0,3 | 0,05 | 4 versões | D | F067, F365 | no programa |
 
 ### 3.11. Móveis gastos (3)
 

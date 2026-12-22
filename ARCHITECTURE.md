@@ -36,7 +36,7 @@ Arquivos soltos na raiz:
 | `animacoes/` | Fontes do pacote de animações: `transicao`, `porta`, `cenario`, `textura`, `carimbo`, `golpe`, `logo`, `batalha`. São compiladas e assinadas por `scripts/pacote-animacoes.cjs` e vão para a release `animacoes`, sem instalador novo. Regras em `animacoes/README.md`. |
 | `assets/` | Imagens importadas pelo código (hoje só `judge/`). |
 | `batalhaJanela/` | Segunda janela da Mesa da Batalha. `MesaDaBatalha.tsx` mostra o espelho (`espelhoOP.ts`) e devolve pedidos por `protocolo.ts`. |
-| `carimbos/` | Catálogo da ferramenta Carimbos: `embutidos.ts`, `novos/` e os carimbos que chegam pelo pacote (`catalogo.ts`). |
+| `carimbos/` | Catálogo da ferramenta Carimbos: os vistos de lado (`embutidos.ts`, `novos/`), os vistos de cima (`pintados/`: um arquivo por família, a ficha de todos em `tabela.ts` e a pintura num worker) e os que chegam pelo pacote (`catalogo.ts`). |
 | `cenario/` | Imagem animada do pino "!": estilos, seção do editor, prévia e `catalogo.ts`. |
 | `components/` | Telas e painéis React do editor do mestre: 260 arquivos de código no topo e 26 subpastas (`batalha`, `arena`, `dbt`, `grimorio`, `livro`, `puzzles`, `secaoDasCenas`, `painelDaSala`...). `icons.tsx` (4.562 linhas) é tabela. Falam com a rede só por `servicos/` e `tipos/rede.ts`. |
 | `conjuntos/` | Os conjuntos de objetos e carimbos que o mestre salva para pôr de novo: `conjuntosSalvos.ts` lê e grava `conjuntos/conjuntos.json`, na pasta de dados do app (não na da campanha). A store é `stores/conjuntosStore.ts`. |
