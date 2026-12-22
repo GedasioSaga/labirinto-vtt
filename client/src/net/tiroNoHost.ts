@@ -239,9 +239,8 @@ export function criarTiroNoHost(ctx: ContextoDoTiro): TiroNoHost {
 
   const encerra = (s: Tiro, motivo: TiroMotivoDoFim): TiroHostMessage => ({ type: 'tiro.encerra', sessao: s.sessao, motivo })
 
-  /** Na barraca de ALGUM pino: não entra noutra ao mesmo tempo. */
-  const ocupado = (playerId: string, excetoPino?: string): boolean =>
-    [...sessoes.values()].some((s) => ativa(s) && s.conf.pinId !== excetoPino && s.participantes.some((p) => p.playerId === playerId && naBarraca(p)))
+  /** Na barraca de ALGUM pino: o mestre não o chama para outra ao mesmo tempo. */
+  const ocupado = (playerId: string): boolean => [...sessoes.values()].some((s) => ativa(s) && s.participantes.some((p) => p.playerId === playerId && naBarraca(p)))
 
   const abrir = (conf: TiroCongelado): Tiro => {
     const s: Tiro = { sessao: ctx.randomId(), conf, fase: 'aberta', participantes: [] }
@@ -312,11 +311,21 @@ export function criarTiroNoHost(ctx: ContextoDoTiro): TiroNoHost {
 
     pedir(conf, jogador) {
       if (conf.minigame.entrada !== 'pino') return { outbound: [], resultado: { ok: false, motivo: 'modo' } }
-      if (ocupado(jogador.playerId, conf.pinId)) return { outbound: [], resultado: { ok: false, motivo: 'ocupado' } }
+      const outras = [...sessoes.values()].flatMap((s) => {
+        const p = ativa(s) && s.conf.pinId !== conf.pinId ? s.participantes.find((item) => item.playerId === jogador.playerId) : undefined
+        return p === undefined ? [] : [{ s, p }]
+      })
+      if (outras.some(({ p }) => p.status === 'atirando')) return { outbound: [], resultado: { ok: false, motivo: 'ocupado' } }
+      // A página não avisa que fechou a tela: tocar noutro pino prova que ele largou a barraca de antes. As tentativas que gastou lá ficam.
+      const largadas = outras.flatMap(({ s, p }) => {
+        if (p.status !== 'convidado') return []
+        p.status = 'saiu'
+        return estadoATodos(s)
+      })
       const s = sessaoAtiva(conf.pinId) ?? abrir(conf)
       const ja = s.participantes.find((p) => p.playerId === jogador.playerId && p.status !== 'saiu')
       // Quem já está (até sem tentativa) recebe o convite de novo com as tentativas que usou: tocar no pino não dá tentativa nova.
-      if (ja !== undefined) return { outbound: boasVindas(s, ja), resultado: { ok: true, sessao: s.sessao } }
+      if (ja !== undefined) return { outbound: [...largadas, ...boasVindas(s, ja)], resultado: { ok: true, sessao: s.sessao } }
       const antigo = s.participantes.find((p) => p.playerId === jogador.playerId)
       const p = entrar(s, jogador)
       // Quem caiu e volta pelo pino continua com as tentativas que gastou.
@@ -325,7 +334,7 @@ export function criarTiroNoHost(ctx: ContextoDoTiro): TiroNoHost {
         p.rodadas = antigo.rodadas
         p.status = p.usadas >= s.conf.minigame.tentativas ? 'terminou' : 'convidado'
       }
-      const outbound = [...para(p, conviteDe(s, p)), ...(s.fase === 'pausa' ? para(p, { type: 'tiro.pausa', sessao: s.sessao }) : []), ...estadoATodos(s)]
+      const outbound = [...largadas, ...para(p, conviteDe(s, p)), ...(s.fase === 'pausa' ? para(p, { type: 'tiro.pausa', sessao: s.sessao }) : []), ...estadoATodos(s)]
       return { outbound, resultado: { ok: true, sessao: s.sessao } }
     },
 

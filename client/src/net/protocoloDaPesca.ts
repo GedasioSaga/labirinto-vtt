@@ -22,7 +22,7 @@ import { isRecord } from '../lib/fio/validar'
  *  - jogador → mestre: `pesca.pedir` (o pino de "Jogador toca no pino"),
  *    `pesca.pronto` (a dificuldade; cada um começa ao mandar), `pesca.vivo`
  *    (fase, lance k de N e medidor, no máximo 4 por segundo), `pesca.lance`
- *    (o resultado de um lance) e `pesca.fim` (o cesto).
+ *    (o resultado de um lance) e `pesca.fim` (o cesto; ainda no convite, vazio, é o "Agora não").
  *
  * A rede nunca julga: cada aparelho joga a própria pesca e manda o que pegou.
  * Prêmio e consequência são só texto (decisão do usuário, 18/10/2026): vão no

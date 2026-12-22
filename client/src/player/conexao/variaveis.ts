@@ -104,7 +104,7 @@ export interface VariaveisDaConexao {
   reenviosDoDar: Map<string, number>
   /** PUZZLES: o puzzle de onde ele acabou de sair; a vista dele que ainda estava a caminho não reabre a tela. */
   puzzleQueSaiu: string | null
-  /** PESCA, TIRO E DANÇA: a tela que ela fechou, a sessão pelo pino. O mestre não sabe, e na volta da queda repete o convite. */
+  /** MINIJOGOS DE CONVITE: a tela que ela fechou, a sessão pelo pino. O mestre pode não saber, e na volta da queda repete o convite. */
   telasQueFechou: Map<string, string>
   /** PESCA: `performance.now()` do último `pesca.vivo` que saiu (no máximo 4 por segundo). */
   ultimoVivoDaPesca: number

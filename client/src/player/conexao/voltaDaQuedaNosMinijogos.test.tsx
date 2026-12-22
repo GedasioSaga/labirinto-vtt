@@ -11,6 +11,7 @@ import { idDoSeloDoPonto } from '../../lib/desafios'
 import { buildPin, createEmptyMap } from '../../lib/mapFactory'
 import { minigamePadrao } from '../../lib/pins'
 import { MINIGAME_ALAVANCA_PADRAO } from '../../minigames/alavanca/tipos'
+import { AlavancaOverlay } from '../../minigames/alavanca/tela/AlavancaOverlay'
 import { MINIGAME_BOLHA_PADRAO } from '../../minigames/bolha/tipos'
 import { BolhaOverlay } from '../../minigames/bolha/tela/BolhaOverlay'
 import { MINIGAME_FOGO_PADRAO } from '../../minigames/fogo/tipos'
@@ -236,6 +237,114 @@ describe('a volta da queda: o que acabou no mestre chega à tela dela', () => {
     expect(ana.estado().alavanca?.encerrada).toBe('saiu')
   })
 
+  it('alavanca sozinha: quem pausa e cai tem 3 minutos para voltar e continuar; depois disso, ela é de quem pedir', () => {
+    const m = mesaComQueda(comPino({ ...MINIGAME_ALAVANCA_PADRAO, entrada: 'pino' }), AS_DUAS)
+    const [ana, bia] = [m.pagina('Ana'), m.pagina('Bia')]
+    const naAlavanca = (): string[] => (m.s.alavanca()?.participantes ?? []).map((p) => p.nome)
+    const biaPede = (): void => {
+      expect(bia.conexao.pedirAlavanca(PINO)).toBe(true)
+      m.escoa()
+    }
+    expect(ana.conexao.pedirAlavanca(PINO)).toBe(true)
+    m.escoa()
+    expect(ana.conexao.prontoAlavanca()).toBe(true)
+    m.escoa()
+    expect(ana.conexao.pausarAlavanca()).toBe(true)
+    m.escoa()
+    ana.cai()
+    vi.setSystemTime(Date.now() + 170_000)
+    biaPede()
+    expect(naAlavanca()).toEqual(['Ana'])
+    ana.volta()
+    expect(ana.conexao.continuarAlavanca()).toBe(true)
+    m.escoa()
+    expect(m.s.alavanca()?.fase).toBe('contagem')
+    // Pausa e cai de novo: o prazo é o desta queda, inteiro.
+    expect(ana.conexao.pausarAlavanca()).toBe(true)
+    m.escoa()
+    ana.cai()
+    vi.setSystemTime(Date.now() + 170_000)
+    biaPede()
+    expect(naAlavanca()).toEqual(['Ana'])
+    vi.setSystemTime(Date.now() + 10_000)
+    biaPede()
+    expect(naAlavanca()).toEqual(['Bia'])
+    ana.volta()
+    expect(ana.estado().alavanca?.encerrada).toBe('saiu')
+  })
+
+  it.each<{ jogo: 'fogo' | 'bolha' | 'alavanca'; minigame: MinigameDoPino; chama(m: Mesa, ids: string[]): void; fecha(ana: PaginaDaMesa): void }>([
+    {
+      jogo: 'fogo',
+      minigame: { ...MINIGAME_FOGO_PADRAO },
+      chama: (m, ids) => m.entrega(m.s.convidarParaFogo(PINO, ids.map((playerId) => ({ playerId, ferramenta: 'areia' })), 'equipe', m.mundo)),
+      fecha: (ana) => ana.conexao.fecharFogo(),
+    },
+    { jogo: 'bolha', minigame: { ...MINIGAME_BOLHA_PADRAO }, chama: (m, ids) => m.entrega(m.s.convidarParaBolha(PINO, ids, 'equipe', m.mundo)), fecha: (ana) => ana.conexao.fecharBolha() },
+    { jogo: 'alavanca', minigame: { ...MINIGAME_ALAVANCA_PADRAO }, chama: (m, ids) => m.entrega(m.s.convidarParaAlavanca(PINO, ids, m.mundo)), fecha: (ana) => ana.conexao.fecharAlavanca() },
+  ])('$jogo chamado pelo mestre: o "Agora não" dado fora do ar vale na volta, na tela dela e no mestre', ({ jogo, minigame, chama, fecha }) => {
+    const m = mesaComQueda(comPino(minigame), AS_DUAS)
+    const ana = m.pagina('Ana')
+    chama(m, [m.idDe('Ana'), m.idDe('Bia')])
+    expect(ana.estado()[jogo]).toBeDefined()
+    ana.cai()
+    fecha(ana)
+    ana.volta()
+    expect(ana.estado()[jogo]).toBeUndefined()
+    expect(m.s[jogo]()?.participantes.map((p) => [p.nome, p.status])).toEqual([['Ana', 'fora'], ['Bia', 'convidado']])
+  })
+
+  it('pesca: disse "Agora não" e tocou de novo no pino, e a pesca abre', () => {
+    const m = mesaComQueda(comPino({ ...MINIGAME_PESCA_PADRAO, entrada: 'pino' }), AS_DUAS)
+    const ana = m.pagina('Ana')
+    expect(ana.conexao.pedirPesca(PINO)).toBe(true)
+    m.escoa()
+    ana.conexao.fecharPesca()
+    m.escoa()
+    expect(ana.conexao.pedirPesca(PINO)).toBe(true)
+    m.escoa()
+    expect(ana.estado().pescaRecusada).toBeUndefined()
+    expect(ana.estado().pesca?.convite.pinId).toBe(PINO)
+  })
+
+  it('pesca: o mestre guarda o "Agora não", e a conexão nova (a página recarregada) não recebe o convite', () => {
+    const m = mesaComQueda(comPino({ ...MINIGAME_PESCA_PADRAO }), AS_DUAS)
+    const ana = m.pagina('Ana')
+    m.entrega(m.s.convidarParaPesca(PINO, [m.idDe('Ana'), m.idDe('Bia')], m.mundo))
+    ana.conexao.fecharPesca()
+    m.escoa()
+    const antes = m.resultados.length
+    ana.cai()
+    ana.volta()
+    expect(m.resultados.slice(antes).flatMap((r) => r.outbound.map(({ msg }) => msg.type))).not.toContain('pesca.convite')
+    // Dito fora do ar, o mestre fica sabendo na volta.
+    const bia = m.pagina('Bia')
+    bia.cai()
+    bia.conexao.fecharPesca()
+    bia.volta()
+    expect(m.s.pesca()[0]?.participantes.map((p) => [p.nome, p.status])).toEqual([['Ana', 'saiu'], ['Bia', 'saiu']])
+  })
+
+  it('tiro: disse "Agora não" numa barraca e tocou no pino de outra, e a outra abre; no meio da rodada, não', () => {
+    const OUTRO = 'pino-jogo-2'
+    const barraca: MinigameDoPino = { ...MINIGAME_TIRO_PADRAO, entrada: 'pino', permitida: 'escolha' }
+    const m = mesaComQueda(salao({ pins: [pino(PINO, barraca), pino(OUTRO, barraca)] }), AS_DUAS)
+    const ana = m.pagina('Ana')
+    expect(ana.conexao.pedirTiro(PINO)).toBe(true)
+    m.escoa()
+    ana.conexao.fecharTiro()
+    expect(ana.conexao.pedirTiro(OUTRO)).toBe(true)
+    m.escoa()
+    expect(ana.estado().tiroRecusado).toBeUndefined()
+    expect(ana.estado().tiro?.convite.pinId).toBe(OUTRO)
+    expect(ana.conexao.prontoTiro('normal')).toBe(true)
+    m.escoa()
+    ana.conexao.fecharTiro()
+    expect(ana.conexao.pedirTiro(PINO)).toBe(true)
+    m.escoa()
+    expect(ana.estado().tiroRecusado?.motivo).toBe('ocupado')
+  })
+
   it.each<{ jogo: 'pesca' | 'tiro' | 'danca'; minigame: MinigameDoPino; fecha(ana: PaginaDaMesa): void; fechaFora: boolean }>(
     [false, true].flatMap((fechaFora) => [
       { jogo: 'pesca' as const, minigame: { ...MINIGAME_PESCA_PADRAO }, fecha: (ana: PaginaDaMesa) => ana.conexao.fecharPesca(), fechaFora },
@@ -453,6 +562,33 @@ describe('a tela que cobre o mapa tem saída depois do placar enviado', () => {
     act(() => botao?.click())
     act(() => raiz.unmount())
   }
+
+  it('alavanca: a rodada pausada que ela perdeu mostra só que ela saiu e o "Fechar", sem a pausa por cima', () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    const { cena, lugar, fala, dificuldade } = MINIGAME_ALAVANCA_PADRAO
+    const eu = { playerId: 'p-ana', nome: 'Ana' }
+    const raiz = createRoot(document.createElement('div'))
+    act(() =>
+      raiz.render(
+        <AlavancaOverlay
+          playerId="p-ana"
+          acoes={{ prontoAlavanca: () => true, giroAlavanca: () => true, pausarAlavanca: () => true, continuarAlavanca: () => true, fecharAlavanca: () => undefined, pedirAlavanca: () => true, ouvirAlavanca: () => () => undefined }}
+          alavanca={{
+            sessao: 's1',
+            convite: { type: 'alavanca.convite', sessao: 's1', pinId: PINO, cena, lugar, fala, dificuldade, tempo: 16, participantes: [eu], sozinho: true, abrePorta: false },
+            pronto: true,
+            comecar: { type: 'alavanca.comecar', sessao: 's1', dificuldade, tempo: 16, ordem: [eu] },
+            estado: { type: 'alavanca.estado', sessao: 's1', fase: 'pausa', participantes: [{ playerId: 'p-ana', status: 'girando' }], pausaPor: 'p-ana' },
+            encerrada: 'saiu',
+          }}
+        />,
+      ),
+    )
+    const botoes = [...document.querySelectorAll('.al-palco button, .al-coluna button')].map((b) => b.textContent)
+    const titulo = document.querySelector('#al-enc-titulo')?.textContent
+    act(() => raiz.unmount())
+    expect({ titulo, botoes }).toEqual({ titulo: 'Você saiu da alavanca', botoes: ['Fechar'] })
+  })
 
   it('bolha e fogo: com o placar enviado e a mesa ainda jogando, "Voltar ao mapa" fecha', () => {
     const fechar = vi.fn()

@@ -195,6 +195,7 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
       const fogo = ctx.state.fogo
       if (fogo === undefined) return
       if (fogoAceitaDesistir(fogo)) ctx.enviarFogo({ type: 'fogo.desistir', sessao: fogo.sessao, motivo: 'recusou' })
+      lembrarQueFechou(fogo)
       ctx.setState({ fogo: undefined })
     },
 
@@ -250,6 +251,7 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
       const bolha = ctx.state.bolha
       if (bolha === undefined) return
       if (bolhaAceitaDesistir(bolha)) ctx.enviarBolha({ type: 'bolha.desistir', sessao: bolha.sessao, motivo: 'recusou' })
+      lembrarQueFechou(bolha)
       ctx.setState({ bolha: undefined })
     },
 
@@ -289,6 +291,7 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
       const alavanca = ctx.state.alavanca
       if (alavanca === undefined) return
       if (alavancaAceitaDesistir(alavanca)) ctx.enviarAlavanca({ type: 'alavanca.desistir', sessao: alavanca.sessao })
+      lembrarQueFechou(alavanca)
       ctx.setState({ alavanca: undefined })
     },
 
@@ -482,7 +485,8 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
       const pesca = ctx.state.pesca
       if (pesca === undefined) return
       // Desistiu no meio: o mestre fica sabendo do cesto que ele tem, em vez de vê-lo pescando para sempre.
-      if (pescaNaAgua(pesca)) ctx.enviarPesca({ type: 'pesca.fim', sessao: pesca.sessao, cesto: pesca.cesto })
+      // Ainda no convite ("Agora não"), com o cesto vazio: solta a vaga, e o pino aceita outro pedido dele.
+      if (pescaNaAgua(pesca) || pescaAceitaPronto(pesca)) ctx.enviarPesca({ type: 'pesca.fim', sessao: pesca.sessao, cesto: pesca.cesto })
       lembrarQueFechou(pesca)
       ctx.setState({ pesca: undefined })
     },

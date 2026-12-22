@@ -137,11 +137,11 @@ describe('pesca no cliente do jogador', () => {
     ])
   })
 
-  it('fechar no meio da pesca manda o cesto que tem; fechar no convite não manda nada', () => {
+  it('fechar no meio da pesca manda o cesto que tem; fechar no convite ("Agora não") manda o cesto vazio, e o mestre solta a vaga', () => {
     const { connection, socket, pesca } = conectado()
     socket.receive(CONVITE)
     connection.fecharPesca()
-    expect(socket.sent).toEqual([])
+    expect(socket.sent).toEqual([{ type: 'pesca.fim', sessao: 's1', cesto: [] }])
     expect(pesca()).toBeUndefined()
     socket.receive(CONVITE)
     connection.prontoPesca('normal')

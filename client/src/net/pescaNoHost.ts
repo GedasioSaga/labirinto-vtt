@@ -113,6 +113,7 @@ export interface PescaNoHost {
   pronto(playerId: string, msg: PescaProntoMessage): SaidaDaPesca[]
   vivo(playerId: string, msg: PescaVivoMessage): SaidaDaPesca[]
   lance(playerId: string, msg: PescaLanceMessage): SaidaDaPesca[]
+  /** O cesto de quem terminou. No convite, é o "Agora não": quem recusou sai e solta a vaga. */
   fim(playerId: string, msg: PescaFimMessage): SaidaDaPesca[]
   /** "Pausar para todos" do pino. `null` = nada a fazer (sem sessão aberta). */
   pausar(pinId: string): SaidaDaPesca[] | null
@@ -309,7 +310,13 @@ export function criarPescaNoHost(ctx: ContextoDaPesca): PescaNoHost {
 
     fim(playerId, msg) {
       const achado = doJogador(playerId, msg.sessao)
-      if (achado === null || achado.p.status !== 'pescando' || msg.cesto.length > achado.s.conf.minigame.lances) return []
+      if (achado === null || msg.cesto.length > achado.s.conf.minigame.lances) return []
+      if (achado.p.status === 'convidado') {
+        // "Agora não": em jogo, ele prendia a vaga, e o próximo toque no pino voltava "Você já está pescando".
+        achado.p.status = 'saiu'
+        return estadoATodos(achado.s)
+      }
+      if (achado.p.status !== 'pescando') return []
       achado.p.status = 'terminou'
       achado.p.final = msg.cesto.map((peixe) => ({ ...peixe }))
       return estadoATodos(achado.s)
