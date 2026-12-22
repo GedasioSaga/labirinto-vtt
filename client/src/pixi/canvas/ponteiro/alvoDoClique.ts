@@ -9,7 +9,7 @@ import { contextoDeCamadas } from '../../../lib/camadas/consulta'
 import { gestoNoPino } from '../../../lib/camadas/trava'
 import { desafiosDo, patchDoOutroLugar } from '../../../lib/desafios'
 import { expandToGroup, NO_GROUPS } from '../../../lib/itemGroups'
-import { isHidden } from '../../../lib/itemTransform'
+import { canInteract, isHidden } from '../../../lib/itemTransform'
 import { visiblePins } from '../../../lib/layers'
 import type { PinosNoToque } from '../../../lib/marcadorDeContinente'
 import { findPinAt, pinSizeFloor, pinSizeScale, pinTapTolerance } from '../../../lib/pins'
@@ -237,6 +237,8 @@ export function criarAlvoDoClique(ctx: ContextoDoAlvoDoClique) {
     const camadas = contextoDeCamadas(map)
     return {
       ...interagiveis(map),
+      // A parede de Sala TRAVADA também continua clicável: é o caminho da porta e do painel dela. Travada ela mesma, sai.
+      walls: map.walls.filter((wall) => canInteract(wall) && !camadas.travada(camadas.camadaDe('parede', wall))),
       tokens: map.tokens.filter((token) => !camadas.travada(camadas.camadaDe('ficha', token))),
       props: map.props.filter((prop) => !camadas.travada(camadas.camadaDe('objeto', prop))),
       // Região/Sala TRAVADA continua clicável, pelo mesmo motivo do token

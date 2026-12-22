@@ -8,6 +8,7 @@ import { dimensionLabel, formatAngleLabel, lengthAndAngleLabel } from '../../../
 import { pieceBounds, shapeCenter } from '../../../lib/floorSdf'
 import { guideBoxesForDrag, type GuideBoxesOptions, guideBoxOfProp, guideBoxOfSelection, guideBoxOfStair, type GuidePointKind, guidePointsForDrag, measureBoxOfItems } from '../../../lib/guideBoxes'
 import type { HoverTarget } from '../../../lib/hoverHitTest'
+import { canInteract } from '../../../lib/itemTransform'
 import type { PinosNoToque } from '../../../lib/marcadorDeContinente'
 import { ouvirAltDeMedir } from '../../../lib/medirComAlt'
 import { hoverNoPiso } from '../../../lib/pisoEmEdicao'
@@ -274,6 +275,8 @@ export function criarGuiasDoArrasto(ctx: ContextoDasGuias) {
   /** Sala, pelo corpo ou por uma parede dela (fatia 1): anda com as sub-salas, e a caixa é a da subárvore. */
   const startRoomGuideDrag = (regionId: string, pointer: Point): BodyGuideDrag | null => {
     const doPiso = ctx.doPisoEmEdicao(useMapStore.getState().map)
+    // Sala com o cadeado, pega pela PAREDE dela (pelo chão, o clique já nem começa o arrasto): nada anda.
+    if (doPiso.regions.some((r) => r.id === regionId && !canInteract(r))) return null
     const startBounds = areaSelectionBounds(doPiso, { ...EMPTY_AREA_SELECTION, regions: [...subtreeIds(doPiso.regions, regionId)] })
     return startBodyGuideDrag(pointer, startBounds, { regions: [regionId] }, 'wall', {
       anchor: () => useMapStore.getState().map.regions.find((r) => r.id === regionId)?.points.at(0) ?? null,

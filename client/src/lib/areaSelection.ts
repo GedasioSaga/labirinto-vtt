@@ -741,6 +741,9 @@ export function moveAreaSelection(map: MapData, selection: AreaSelection, dx: nu
     if (!wall || !canInteract(wall)) continue
     if (wall.regionId !== undefined) {
       if (movedRegionIds.has(wall.regionId)) continue
+      // O cadeado da Sala segura quem a pega pela parede (22/12/2026): `moveWall` levaria a sala inteira.
+      const sala = next.regions.find((r) => r.id === wall.regionId)
+      if (sala !== undefined && !canInteract(sala)) continue
       movedRegionIds.add(wall.regionId)
       // `moveWall` delega para `moveRegion`, que leva a planta da sala dona da parede.
       levarAPlanta(wall.regionId)

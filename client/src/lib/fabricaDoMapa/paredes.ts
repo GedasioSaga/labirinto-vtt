@@ -8,6 +8,7 @@
  */
 import type { MapData, Wall, FeitioDaParede, MaterialDaParede } from '../../types/map'
 import { alturaLida } from '../../regras/sombra/leitura'
+import { canInteract } from '../itemTransform'
 import { lerJanelaDePerto } from '../luzViva'
 import { EDGE_PIECE_EPSILON } from './portas'
 import { moveRegion } from './salas'
@@ -32,10 +33,14 @@ export function updateWallPoint(map: MapData, wallId: string, endpoint: 0 | 1, x
   }
 }
 
+/** Mover a parede de uma Sala move a Sala inteira. Sala com o cadeado não anda pela parede: o MESMO mapa. */
 export function moveWall(map: MapData, wallId: string, dx: number, dy: number): MapData {
   const wall = map.walls.find((w) => w.id === wallId)
   if (!wall) return map
-  if (wall.regionId !== undefined) return moveRegion(map, wall.regionId, dx, dy)
+  if (wall.regionId !== undefined) {
+    const sala = map.regions.find((r) => r.id === wall.regionId)
+    return sala !== undefined && !canInteract(sala) ? map : moveRegion(map, wall.regionId, dx, dy)
+  }
 
   return {
     ...map,

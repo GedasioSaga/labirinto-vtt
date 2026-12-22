@@ -41,7 +41,10 @@ export interface ContextoDeCamadas {
   aparece(id: CamadaId): boolean
   /** A lista de camadas, de baixo para cima (a ordem das faixas sai de `ordemDeRender`). */
   readonly ordem: readonly CamadaId[]
-  /** Pode selecionar/mover: o item não está travado E a camada dele não está. */
+  /**
+   * Pode selecionar/mover: o item não está travado E a camada dele não está. A parede de Sala com o cadeado conta como
+   * travada (22/12/2026): mexer nela mexe na Sala, e o laço a pegava e levava, ou apagava, por baixo do cadeado.
+   */
   podeMexer<K extends TipoDeObjeto>(tipo: K, item: ItemPorTipo[K]): boolean
   /**
    * A camada cujo olho e cadeado valem para `id`: ela mesma, mas no mapa de
@@ -51,8 +54,13 @@ export interface ContextoDeCamadas {
   camadaQueManda(id: CamadaId): CamadaId
 }
 
-/** Só os campos do mapa que respondem sobre camadas (quem tem só um pedaço do mapa também pergunta). */
-export type CamposDeCamadas = Pick<MapData, 'hiddenLayers' | 'lockedLayers' | 'ocultasDoJogador' | 'opacidadeDasCamadas' | 'versaoDasCamadas' | 'modeloCamadas'>
+/**
+ * Só os campos do mapa que respondem sobre camadas (quem tem só um pedaço do mapa também pergunta). `regions` entra
+ * pelo cadeado da Sala, que segura as paredes dela; sem elas, a parede responde só por si.
+ */
+export type CamposDeCamadas = Pick<MapData, 'hiddenLayers' | 'lockedLayers' | 'ocultasDoJogador' | 'opacidadeDasCamadas' | 'versaoDasCamadas' | 'modeloCamadas'> & {
+  readonly regions?: readonly { readonly id: string; readonly locked?: boolean }[]
+}
 
 const memo = new WeakMap<CamposDeCamadas, ContextoDeCamadas>()
 
@@ -117,6 +125,13 @@ function criarContexto(map: CamposDeCamadas): ContextoDeCamadas {
     return jogadorVe(camadaDe(tipo, item))
   }
 
+  let salasTravadas: ReadonlySet<string> | null = null
+  function daSalaTravada(item: object): boolean {
+    if (!('regionId' in item) || typeof item.regionId !== 'string') return false
+    salasTravadas ??= new Set((map.regions ?? []).filter((r) => !canInteract(r)).map((r) => r.id))
+    return salasTravadas.has(item.regionId)
+  }
+
   return {
     camadaDe,
     mestreVe,
@@ -126,7 +141,7 @@ function criarContexto(map: CamposDeCamadas): ContextoDeCamadas {
     alfa,
     aparece: (id) => mestreVe(id) && alfa(id) > 0,
     ordem,
-    podeMexer: (tipo, item) => canInteract(trancaDoItem(item)) && !travada(camadaDe(tipo, item)),
+    podeMexer: (tipo, item) => canInteract(trancaDoItem(item)) && !travada(camadaDe(tipo, item)) && !(tipo === 'parede' && daSalaTravada(item)),
     camadaQueManda: efetiva,
   }
 }

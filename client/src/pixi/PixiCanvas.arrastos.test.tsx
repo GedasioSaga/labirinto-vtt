@@ -1,0 +1,181 @@
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Container, EventBoundary, FederatedPointerEvent } from 'pixi.js'
+import { buildRoomFromDraft } from '../lib/drawingFactory'
+import { createEmptyMap } from '../lib/mapFactory'
+import { useMapStore } from '../stores/mapStore'
+import type { SelectionItem } from '../lib/selectionModel'
+import type { Drawing, MapData, Pin, Region, Stair, Token, Wall } from '../types/map'
+import { PixiCanvas } from './PixiCanvas'
+
+/**
+ * O ARRASTO DO MESTRE (22/12/2026), com o PixiCanvas montado e o ponteiro e o teclado de verdade: o cadeado da Sala
+ * segura também pela parede e pelo laço.
+ *
+ * Mesmo arranjo sem navegador de `PixiCanvas.soltarFora.test.tsx`.
+ */
+
+const tela = vi.hoisted(() => {
+  const palcos: Container[] = []
+  return { palcos, largura: 1600, altura: 1000 }
+})
+
+vi.mock('./aberturaDoEditor', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./aberturaDoEditor')>()),
+  esperarAGpuSossegar: async (): Promise<void> => {},
+}))
+
+vi.mock('pixi.js', async (importOriginal) => {
+  const pixi = await importOriginal<typeof import('pixi.js')>()
+  class ApplicationSemGpu {
+    readonly stage = new pixi.Container()
+    readonly screen = new pixi.Rectangle(0, 0, tela.largura, tela.altura)
+    readonly renderer = Object.assign(new pixi.EventEmitter(), { resolution: 1 })
+    readonly ticker = { add: () => {}, remove: () => {} }
+    readonly canvas = document.createElement('canvas')
+    constructor() {
+      tela.palcos.push(this.stage)
+    }
+    async init(): Promise<void> {}
+    resize(): void {}
+    destroy(): void {
+      this.canvas.remove()
+    }
+  }
+  class TextSemMedida extends pixi.Text {
+    protected override updateBounds(): void {
+      this._bounds.set(0, 0, 40, 14)
+    }
+  }
+  return { ...pixi, Application: ApplicationSemGpu, Text: TextSemMedida }
+})
+
+const GRADE = 64
+type Ponto = { x: number; y: number }
+
+const { region, walls: PAREDES } = buildRoomFromDraft('sala', ['sala-n', 'sala-l', 'sala-s', 'sala-o'], { x: 256, y: 256 }, { x: 640, y: 576 })
+const SALA: Region = { ...region, room: { shape: 'rect', name: 'Cripta' } }
+const SOLTA: Wall = { id: 'solta', x1: 256, y1: 800, x2: 640, y2: 800, blocksLight: true, blocksMove: true, door: null }
+const GUARDA: Token = { id: 'guarda', characterId: null, name: 'Guarda', x: 864, y: 160, size: 1, image: null, npc: true }
+const ANA: Token = { id: 'ana', characterId: null, name: 'Ana', x: 1376, y: 160, size: 1, image: null }
+const ESCADA: Stair = { id: 'escada', shape: 'straight', direction: 'up', segments: [{ x1: 896, y1: 512, x2: 896, y2: 768 }], stepWidth: 64 }
+const PINO: Pin = { id: 'pino', kind: 'exclamacao', x: 1120, y: 160, description: '', image: null }
+const LINHA: Drawing = { id: 'linha', kind: 'line', x1: 1100, y1: 600, x2: 1300, y2: 600, color: '#cc2222', width: 6 }
+
+function mapaBase(sala: Region = SALA): MapData {
+  return {
+    ...createEmptyMap('m_arrastos', 'Arrastos', 40, 20, GRADE),
+    regions: [sala],
+    walls: [...PAREDES, SOLTA],
+    tokens: [GUARDA, ANA],
+    stairs: [ESCADA],
+    drawings: [LINHA],
+    pins: [PINO],
+  }
+}
+
+let raiz: HTMLDivElement
+let root: Root
+
+beforeEach(() => {
+  Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    },
+  )
+  tela.palcos.length = 0
+  raiz = document.createElement('div')
+  document.body.appendChild(raiz)
+  root = createRoot(raiz)
+})
+
+afterEach(() => {
+  act(() => root.unmount())
+  raiz.remove()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+async function abre(map: MapData, selection: SelectionItem[] = []): Promise<void> {
+  useMapStore.setState({
+    map,
+    selection,
+    selectedPinId: null,
+    past: [],
+    future: [],
+    activeTool: 'select',
+    snapTargets: { token: false, wall: false, prop: false },
+    camera: { x: 0, y: 0, scale: 1 },
+  })
+  const exportador = vi.fn()
+  await act(async () => {
+    root.render(<PixiCanvas onImageExporterChange={exportador} />)
+  })
+  await vi.waitFor(() => expect(exportador).toHaveBeenCalled())
+}
+
+function ponteiro(tipo: 'pointerdown' | 'pointermove' | 'pointerup', { x, y }: Ponto, altKey = false): void {
+  const e = new FederatedPointerEvent(new EventBoundary())
+  e.pointerType = 'mouse'
+  e.pointerId = 1
+  e.isPrimary = true
+  e.button = 0
+  e.buttons = tipo === 'pointerup' ? 0 : 1
+  e.altKey = altKey
+  // Ao abrir, o canvas enquadra o mapa: o ponto de mundo vai à tela pela câmera de agora.
+  const { camera } = useMapStore.getState()
+  e.global.set(camera.x + x * camera.scale, camera.y + y * camera.scale)
+  act(() => {
+    tela.palcos.at(-1)?.emit(tipo, e)
+  })
+}
+
+function tecla(key: string): void {
+  act(() => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+  })
+}
+
+/** Aperta em `de` e anda até `ate` em `passos`, sem soltar. */
+function arrasta(de: Ponto, ate: Ponto, passos = 6, altKey = false): void {
+  ponteiro('pointerdown', de, altKey)
+  for (let i = 1; i <= passos; i++) ponteiro('pointermove', { x: de.x + ((ate.x - de.x) * i) / passos, y: de.y + ((ate.y - de.y) * i) / passos }, altKey)
+}
+
+const s = () => useMapStore.getState()
+
+describe('o cadeado da Sala', () => {
+  const TRAVADA: Region = { ...SALA, locked: true }
+
+  it('segura quem pega pela parede, pelo laço e pela seta, e o Delete do laço não leva as paredes', async () => {
+    const antes = mapaBase(TRAVADA)
+    await abre(antes)
+    // Pela parede: o clique ainda a escolhe (é o caminho da porta e do painel), mas nada anda.
+    arrasta({ x: 290, y: 256 }, { x: 390, y: 300 })
+    ponteiro('pointerup', { x: 390, y: 300 })
+    expect(s().selection).toEqual([{ kind: 'wall', id: 'sala-n' }])
+    expect(s().map).toBe(antes)
+    tecla('ArrowRight')
+    expect(s().map).toBe(antes)
+
+    // O laço em volta não pega as paredes dela.
+    act(() => s().setSelection([]))
+    arrasta({ x: 180, y: 180 }, { x: 720, y: 660 })
+    ponteiro('pointerup', { x: 720, y: 660 })
+    expect(s().selection).toEqual([])
+    tecla('ArrowRight')
+    tecla('Delete')
+    expect(s().map).toBe(antes)
+
+    // Destravada, a mesma parede volta a levar a sala.
+    act(() => useMapStore.setState({ map: mapaBase() }))
+    arrasta({ x: 290, y: 256 }, { x: 390, y: 300 })
+    ponteiro('pointerup', { x: 390, y: 300 })
+    expect(s().map.regions[0]?.points[0]?.x).toBeGreaterThan(300)
+  })
+})
