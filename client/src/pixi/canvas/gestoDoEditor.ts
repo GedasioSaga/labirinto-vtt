@@ -464,6 +464,9 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     soltarGuiaECopiaDoArrasto: () => {
       gesto.bodyGuideDrag = null
       gesto.pendingAltClone = null
+      // A ficha cancelada no meio do arrasto volta a assentar na mesa.
+      tokensRenderer.levantar(null)
+      gesto.tokenDragLifted = false
     },
     soltarComecoDoMarquee: () => {
       gesto.areaMarqueeStart = null

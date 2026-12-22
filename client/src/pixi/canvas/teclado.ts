@@ -168,6 +168,28 @@ export interface TecladoDoCanvas {
   runShortcut: (action: Acao) => void
 }
 
+/** O mapa de antes do arrasto de corpo em curso, a que o Esc volta. `null` = o gesto não é um deles. */
+function mapaDeAntesDoArrasto(gesto: EstadoDoGesto): MapData | null {
+  switch (gesto.mode) {
+    case 'dragging-token':
+      return gesto.tokenDragSnapshot
+    case 'dragging-pin':
+      return gesto.pinDragSnapshot
+    case 'dragging-area-selection':
+      return gesto.areaSelectionDragBefore
+    case 'dragging-curve-body':
+      return gesto.curveDragSnapshot
+    case 'dragging-wall-body':
+    case 'dragging-region-body':
+    case 'dragging-stair-body':
+    case 'dragging-line-body':
+    case 'dragging-floor-body':
+      return gesto.bodyDragSnapshot
+    default:
+      return null
+  }
+}
+
 export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
   const { dimensionLabelRenderer, roomRotateGesture, gestoDaAgua, escolhaNoCanvas } = ctx
 
@@ -239,6 +261,19 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
       useMapStore.getState().cancelPropDragLive(propDragSnapshot)
       ctx.gesto.propDragSnapshot = null
       ctx.soltarGuiaECopiaDoArrasto()
+      ctx.endGuides()
+      ctx.gesto.mode = 'idle'
+      ctx.updateCursor()
+      return true
+    }
+    // O mesmo na sala, na parede, na escada, no desenho, na ficha, no pino e no conjunto (22/12/2026).
+    const antesDoArrasto = event.key === 'Escape' ? mapaDeAntesDoArrasto(ctx.gesto) : null
+    if (antesDoArrasto !== null) {
+      event.preventDefault()
+      useMapStore.getState().cancelDragLive(antesDoArrasto)
+      ctx.soltarGuiaECopiaDoArrasto()
+      // A conta de quadrados andados e a medida do arrasto somem junto (as guias, no `endGuides`).
+      ctx.clearDrafts()
       ctx.endGuides()
       ctx.gesto.mode = 'idle'
       ctx.updateCursor()

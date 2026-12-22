@@ -11,7 +11,7 @@ import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
 import { barradoPeloGesto } from './gesto'
 import { SEM_MURALHA, moveTokenExplaining } from './moverFicha'
-import { movedRoomIds } from './selecao'
+import { movedRoomIds, selecaoDepoisDoHistorico } from './selecao'
 import { moverSelecaoNoArrasto, reparentRooms, settleRoomRotation } from './ajudantes'
 
 export function criarFatiaDosArrastos(ctx: ContextoDaStore) {
@@ -149,6 +149,14 @@ export function criarFatiaDosArrastos(ctx: ContextoDaStore) {
       const selection = state.selection.filter((item) => item.kind !== 'prop' || ids.has(item.id))
       return { map: { ...state.map, props: before.props }, ...(selection.length === state.selection.length ? {} : { selection }) }
     }),
+    cancelDragLive: (before) => {
+      const { past, future } = get()
+      // O passo que o soltar gravaria é o mapa de antes com o que os jogadores mexeram no meio: é a ele que o Esc volta.
+      get().commitDragHistory(before)
+      const volta = get().past.at(-1)
+      if (get().past === past || volta === undefined) return
+      set((state) => ({ map: volta, past, future, ...selecaoDepoisDoHistorico(volta, state) }))
+    },
     moveWallLive: (wallId, dx, dy) => set((state) => ({ map: mapFactory.moveWall(state.map, wallId, dx, dy) })),
     moveRegionLive: (regionId, dx, dy) => set((state) => ({ map: mapFactory.moveRegion(state.map, regionId, dx, dy) })),
     moveStairLive: (id, dx, dy) => set((state) => ({ map: mapFactory.moveStair(state.map, id, dx, dy) })),

@@ -10,8 +10,9 @@ import type { Drawing, MapData, Pin, Region, Stair, Token, Wall } from '../types
 import { PixiCanvas } from './PixiCanvas'
 
 /**
- * O ARRASTO DO MESTRE (22/12/2026, bugs 12 e 13), com o PixiCanvas montado e o ponteiro e o teclado de verdade: a ponta
- * da linha gasta um Ctrl+Z por arrasto, e o cadeado da Sala segura também pela parede e pelo laço.
+ * O ARRASTO DO MESTRE (22/12/2026, bugs 12, 13 e 14), com o PixiCanvas montado e o ponteiro e o teclado de verdade: o
+ * Esc no meio devolve o que estava na mão, a ponta da linha gasta um Ctrl+Z por arrasto, e o cadeado da Sala segura
+ * também pela parede e pelo laço.
  *
  * Mesmo arranjo sem navegador de `PixiCanvas.soltarFora.test.tsx`.
  */
@@ -148,6 +149,42 @@ function arrasta(de: Ponto, ate: Ponto, passos = 6, altKey = false): void {
 }
 
 const s = () => useMapStore.getState()
+
+describe('Esc no meio do arrasto devolve o que estava na mão', () => {
+  it.each<[string, Ponto, SelectionItem[], boolean]>([
+    ['a sala', { x: 400, y: 450 }, [], false],
+    ['a sala pela parede', { x: 290, y: 256 }, [], false],
+    ['a parede solta', { x: 400, y: 800 }, [], false],
+    ['a ficha', GUARDA, [], false],
+    ['a escada', { x: 896, y: 640 }, [], false],
+    ['a linha', { x: 1200, y: 600 }, [], false],
+    ['o pino', PINO, [], false],
+    ['o conjunto', GUARDA, [{ kind: 'token', id: 'guarda' }, { kind: 'stair', id: 'escada' }], false],
+    ['a cópia do Alt', { x: 400, y: 450 }, [], true],
+  ])('%s', async (_nome, ponto, selecao, alt) => {
+    const antes = mapaBase()
+    await abre(antes, selecao)
+    arrasta(ponto, { x: ponto.x + 60, y: ponto.y + 90 }, 6, alt)
+    expect(s().map, 'o arrasto andou').not.toEqual(antes)
+
+    tecla('Escape')
+    expect(s().map).toEqual(antes)
+    ponteiro('pointermove', { x: ponto.x + 120, y: ponto.y + 120 }, alt)
+    ponteiro('pointerup', { x: ponto.x + 120, y: ponto.y + 120 }, alt)
+    expect(s().map).toEqual(antes)
+    expect([s().past.length, s().future.length]).toEqual([0, 0])
+  })
+
+  it('o que a jogadora andou no meio do arrasto fica', async () => {
+    await abre(mapaBase())
+    arrasta({ x: 400, y: 450 }, { x: 500, y: 450 })
+    act(() => s().applyPlayerChange((map) => ({ ...map, tokens: map.tokens.map((t) => (t.id === 'ana' ? { ...t, x: 1440 } : t)) })))
+    tecla('Escape')
+    ponteiro('pointerup', { x: 500, y: 450 })
+    expect(s().map.regions).toEqual([SALA])
+    expect(s().map.tokens.find((t) => t.id === 'ana')?.x).toBe(1440)
+  })
+})
 
 describe('a ponta da linha', () => {
   const pontaDaLinha = (): number | undefined => {

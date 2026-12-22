@@ -427,6 +427,11 @@ export interface EstadoDoEditor {
    * entrada de undo só, não duas.
    */
   insertClonedEntityLive: (cloned: CloneableEntity, sourceRegionId?: string) => void
+  /**
+   * Esc no meio de um arrasto (`*Live`, sem histórico): o mapa volta ao de `before`, com o que os jogadores mexeram no
+   * meio, sem gastar passo nem apagar o refazer. A cópia do Alt+arrastar some, e a seleção perde o que sumiu.
+   */
+  cancelDragLive: (before: MapData) => void
   /** A próxima mudança abre outro passo do Ctrl+Z, mesmo no mesmo campo ou na mesma ponta (um arrasto novo). */
   encerrarEdicaoContinua: () => void
   setActiveTool: (tool: DrawingTool) => void
