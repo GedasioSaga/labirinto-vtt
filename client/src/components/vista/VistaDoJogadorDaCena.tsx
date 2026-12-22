@@ -277,13 +277,13 @@ export function VistaDoJogadorDaCena() {
         <legend>{T.andar}</legend>
         <label className="lb-vista__linha">
           {T.predio}
-          <input value={andar?.predio ?? ''} maxLength={FLOOR_BUILDING_MAX_LENGTH} onChange={(e) => setSceneFloor(e.target.value.trim() === '' ? undefined : { predio: e.target.value, rotulo: andar?.rotulo ?? 'T', ...(andar?.secreto === true ? { secreto: true } : {}) })} />
+          <input className="lb-input" value={andar?.predio ?? ''} maxLength={FLOOR_BUILDING_MAX_LENGTH} onChange={(e) => setSceneFloor(e.target.value.trim() === '' ? undefined : { predio: e.target.value, rotulo: andar?.rotulo ?? 'T', ...(andar?.secreto === true ? { secreto: true } : {}) })} />
         </label>
         {andar !== undefined && (
           <>
             <label className="lb-vista__linha">
               {T.rotulo}
-              <input value={andar.rotulo} maxLength={FLOOR_LABEL_MAX_LENGTH} onChange={(e) => setSceneFloor({ ...andar, rotulo: cleanFloorLabel(e.target.value) || andar.rotulo })} />
+              <input className="lb-input" value={andar.rotulo} maxLength={FLOOR_LABEL_MAX_LENGTH} onChange={(e) => setSceneFloor({ ...andar, rotulo: cleanFloorLabel(e.target.value) || andar.rotulo })} />
             </label>
             <Toggle label={T.secreto} checked={andar.secreto === true} onChange={(ligado) => { const { secreto: _fora, ...resto } = andar; setSceneFloor(ligado ? { ...resto, secreto: true } : resto) }} />
           </>

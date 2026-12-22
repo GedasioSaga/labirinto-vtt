@@ -85,13 +85,15 @@ export function PaginaCena({ mapName, mapWidth, mapHeight, mapGrid, objetos, ter
       )}
       {/* CLICAR PARA ANDAR: a chave é desta cena e o mestre a mexe durante o jogo, então fica à vista, fora das fichas. */}
       <ChaveCliqueParaAndar />
-      <LinhaDoRuidoDaCena />
-      {/* R4.3: o nível da cena (Calmo, Atento, Caçada), da sessão. */}
-      <NivelDaCenaEscolha />
-      {/* R5.1: a furtividade do jogador nesta cena, desligada de fábrica. */}
-      <FurtividadeDaCena />
-      {/* RASTROS (mecânica 1): quem anda deixa pegadas que somem com o tempo, desligado de fábrica. */}
-      <RastrosDaCena />
+      <div className="gr-paginas__vida">
+        <LinhaDoRuidoDaCena />
+        {/* R4.3: o nível da cena (Calmo, Atento, Caçada), da sessão. */}
+        <NivelDaCenaEscolha />
+        {/* R5.1: a furtividade do jogador nesta cena, desligada de fábrica. */}
+        <FurtividadeDaCena />
+        {/* RASTROS (mecânica 1): quem anda deixa pegadas que somem com o tempo, desligado de fábrica. */}
+        <RastrosDaCena />
+      </div>
       {/* Itens 33 e 34, 31 e 35 (22/12/2026): o que se vê em cima e em volta das fichas desta cena. */}
       <FichasDaCena />
       <EfeitosNasFichasDaCena />

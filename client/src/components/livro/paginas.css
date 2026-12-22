@@ -15,6 +15,10 @@
 .gr-paginas__clique-para-andar { padding: 0 12px 0 14px; margin: 8px 0 0; }
 /* ESTILO DO MAPA: o seletor de três da cena, na mesma margem, logo abaixo da chave de andar. */
 .gr-paginas__estilo { padding: 0 12px 0 14px; margin: 12px 0 0; }
+/* As chaves da vida da cena (ruído, nível, furtividade, rastros), que não têm classe própria: a mesma margem. */
+.gr-paginas__vida { display: flex; flex-direction: column; gap: 14px; padding: 0 12px 0 14px; margin: 12px 0 0; }
+/* Com a margem, o nome do nível não cabe ao lado dos três botões: ele vai em cima, como no ruído e no estilo do mapa. */
+.gr-paginas__vida .lb-alarme__nivel { flex-direction: column; align-items: stretch; }
 
 /* Fechada, depois do recolher (200 ms), o miolo sai da pintura: some da tela de
    verdade, e não só fica transparente atrás de uma altura zero. Ao abrir ele
