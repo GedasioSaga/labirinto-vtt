@@ -1,4 +1,4 @@
-import type { RegionPoint, TipoMobilia } from '../../types/map'
+import type { FormaDosPratos, RegionPoint, TipoMobilia } from '../../types/map'
 import { ehMovelDoChao, tamanhoPadrao } from '../../lib/doMobilia/catalogo'
 import { LADOS_DO_OBJETO, type LadoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
 import { buscaEmLargura } from './faixaLivre'
@@ -315,6 +315,9 @@ export interface PecaPosta {
   readonly costas?: RegionPoint
   /** Em cima de outro móvel (22/12/2026, item 15): vai ao mapa como `Prop.emCima`. Ausente = no chão. */
   readonly emCima?: true
+  /** A forma (o prato cheio, vazio ou a pilha) e a versão do desenho. Ausentes = as de fábrica. */
+  readonly forma?: FormaDosPratos
+  readonly versao?: string
 }
 
 /** A direção de cada lado no quadro (y para baixo). */

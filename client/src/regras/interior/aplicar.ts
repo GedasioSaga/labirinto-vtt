@@ -1,6 +1,7 @@
 import { acabarNoMundo } from './acabamento/indice'
 import type { MapData, Prop, Region } from '../../types/map'
-import { criarMovel, ehMovelDoChao } from '../../lib/doMobilia/catalogo'
+import { criarMovel, ehMovelDoChao, normalizarFormaDosPratos } from '../../lib/doMobilia/catalogo'
+import { normalizarVersaoDoMovel } from '../../lib/mobilia/versoes'
 import type { FaltaDoArranjo, ZonaDoArranjo } from './arranjo'
 import { temParedeDeDentro } from './casaInteira'
 import { tirarOsSoltos, trocarOsMoveis, type CitadoQueFicou, type ListasDeFora } from './citados'
@@ -67,6 +68,8 @@ const pisoDe = (coisa: { readonly piso?: number }): number => coisa.piso ?? 0
 /** A peça do arranjo como objeto do mapa: o móvel do catálogo, no centro, giro e pegada que o arranjo deu. */
 export function movelDaPeca(peca: PecaPosta, grade: number, id: string, piso: number): Prop {
   const movel = criarMovel(peca.tipo, { x: peca.x, y: peca.y }, grade, id)
+  const forma = normalizarFormaDosPratos(peca.tipo, peca.forma)
+  const versao = normalizarVersaoDoMovel(peca.tipo, peca.versao)
   return {
     ...movel,
     width: peca.largura,
@@ -74,6 +77,8 @@ export function movelDaPeca(peca: PecaPosta, grade: number, id: string, piso: nu
     ...(peca.giro === 0 ? {} : { rotation: peca.giro }),
     ...(piso === 0 ? {} : { piso }),
     ...(peca.emCima === true ? { emCima: true } : {}),
+    ...(forma === undefined ? {} : { mobiliaForma: forma }),
+    ...(versao === undefined ? {} : { mobiliaVersao: versao }),
   }
 }
 

@@ -1,14 +1,17 @@
 import type { Epoca, PadraoDaZona } from '../../../types/mapa/epoca'
 import type { RetanguloGirado } from '../../posicaoValida'
-import type { QuantidadeDoInterior } from '../arranjo'
+import { EPOCA_PADRAO, sorteioDaSemente, type QuantidadeDoInterior } from '../arranjo'
 import type { PecaPosta } from '../colocacao'
 import type { GradeDaSala } from '../gradeDaSala'
-import type { AjustesDoAcabamento } from '../meusArranjos'
+import { ACABAMENTO_PADRAO, type AjustesDoAcabamento } from '../meusArranjos'
+import { apararOExcesso, coisasEmCima, semCoisasEmCima, semNadaNoMeioDaMesinha } from './emCima'
+import { temaDoModelo } from './miudos'
+import { comMovelDeApoio } from './movelDeApoio'
 
 /*
  * O ACABAMENTO DA SALA (22/12/2026, itens 15 e 16): o que entra depois de os móveis estarem no lugar, as coisas em cima da
- * mesa, da estante, da bancada e do balcão e o que deixa a sala com cara de usada. Puro, no mundo. VAZIO até a frente D
- * encher: devolve as mesmas peças.
+ * mesa, da estante, da bancada e do balcão e o que deixa a sala com cara de usada. Puro, no mundo. A ordem importa: o
+ * móvel de apoio, depois o que enche a sala (item 16, ainda sem dono aqui) e por último as coisas em cima de todos eles.
  */
 
 export interface PedidoDoAcabamento {
@@ -24,7 +27,18 @@ export interface PedidoDoAcabamento {
   readonly fixos: readonly RetanguloGirado[]
 }
 
+/** Afasta a sorte do acabamento da do arranjo, que parte da mesma vez. */
+const SEMENTE_DE_CIMA = 0x15c1
+
 /** As peças do arranjo mais as do acabamento, no mundo. */
-export function acabarNoMundo(_grade: GradeDaSala, pecas: readonly PecaPosta[], _pedido: PedidoDoAcabamento): PecaPosta[] {
-  return [...pecas]
+export function acabarNoMundo(grade: GradeDaSala, pecas: readonly PecaPosta[], pedido: PedidoDoAcabamento): PecaPosta[] {
+  const ajustes = pedido.ajustes ?? ACABAMENTO_PADRAO
+  if (!ajustes.emCima) return semCoisasEmCima(pecas)
+  const epoca = pedido.epoca ?? EPOCA_PADRAO
+  const sorte = sorteioDaSemente(pedido.semente * 7919 + SEMENTE_DE_CIMA)
+  const aparadas = apararOExcesso(pecas, ajustes.emCimaQuantos)
+  const refeitas = temaDoModelo(pedido.modeloId).come === true && ajustes.emCimaQuantos > 1 ? semNadaNoMeioDaMesinha(aparadas, grade.lado) : aparadas
+  const moveis = comMovelDeApoio(grade, refeitas, { modeloId: pedido.modeloId, epoca, fixos: pedido.fixos, sorte })
+  const coisas = coisasEmCima(moveis, { modeloId: pedido.modeloId, epoca, quantidade: pedido.quantidade ?? 'media', quantos: ajustes.emCimaQuantos, sorte, fixos: pedido.fixos }, grade.lado)
+  return [...moveis, ...coisas]
 }
