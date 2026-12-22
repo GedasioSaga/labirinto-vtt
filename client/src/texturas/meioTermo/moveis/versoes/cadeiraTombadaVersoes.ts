@@ -37,15 +37,15 @@ function noChao(c: ContextoDoMovel, x: number, y: number, l: number, ang: number
 }
 
 /** O que aparece pelo rasgo: o escuro levantado debaixo da palha, que não vira um furo preto, ou o enchimento do estofado. */
-const FUNDO_DO_RASGO: Rgb = [0x5e, 0x4a, 0x36]
+const FUNDO_DO_RASGO: Rgb = [0x68, 0x52, 0x3b]
 const ENCHIMENTO: Rgb = [0xcf, 0xc0, 0x9e]
-/** O rasgo segue os fios da trama, em degraus: de pontas para todo lado ele virava uma estrela, enviesado parecia uma costura. */
+/** O rombo segue os fios da trama, em degraus curtos: de pontas compridas ele virava uma estrela, ou uma letra. */
 const RASGO: readonly Ponto[] = [
-  [-6.5, -3], [-6.6, -5.2], [-3.6, -5], [-3.5, -7], [0.4, -6.7], [0.5, -4.8], [3.4, -4.9], [3.3, -2.6], [6.3, -2.7], [6.2, 1.1], [4.6, 0.9], [4.7, 3.6],
-  [6, 3.5], [5.9, 5.7], [1.8, 5.5], [1.9, 4], [-1.4, 4.1], [-1.3, 6.5], [-4.5, 6.4], [-4.4, 2.6], [-7.5, 2.7], [-7.4, -0.6], [-5.4, -0.7], [-5.5, -3],
+  [-6.4, -3.2], [-4, -3.6], [-3.8, -5.6], [1.2, -5.3], [1.5, -4.3], [4.6, -4.1], [4.8, -1.6], [6.4, -1.2], [6.2, 2.6], [4.2, 2.9], [4, 5], [-0.6, 5.2],
+  [-0.9, 4.2], [-4.4, 4], [-4.6, 1.6], [-6.6, 1.2],
 ]
 /** Os fios que sobraram na beira do rasgo, cada um solto na ponta de dentro. */
-const FIOS_SOLTOS: readonly (readonly [Ponto, Ponto])[] = [[[-5.6, -1.9], [-1.8, -1.2]], [[-2, -6.2], [-1.4, -3]], [[2, -4.6], [2.6, -1.6]], [[5.8, -0.8], [2.6, 0.2]], [[3.7, 5], [3.2, 2]], [[-3, 5.8], [-2.4, 2]]]
+const FIOS_SOLTOS: readonly (readonly [Ponto, Ponto])[] = [[[-6.4, -1.2], [-3.2, -0.3]], [[3, -4.4], [2.4, -1.9]], [[1.6, 5], [0.9, 2.6]]]
 /** Num assento de tábua não há o que rasgar: ele racha ao comprido. */
 const RACHA: readonly Ponto[] = [[-13, 1.6], [-7, 0.6], [-4, 2], [1, 0.8], [5, 2.2], [13, 1.4]]
 
