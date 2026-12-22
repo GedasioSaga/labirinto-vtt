@@ -188,6 +188,41 @@ describe('Exportar mapa (pasta)', () => {
   })
 })
 
+describe('Dois mapas soltos na mesma pasta', () => {
+  it('o segundo não grava por cima da aventura do primeiro; o aviso fica na tela, e o caminho que ele ensina guarda o trabalho', async () => {
+    const abrir = async (caminho: string): Promise<void> => {
+      menuArquivo().handleOpenSavedPath(caminho)
+      await esperarODisco()
+      await perguntas.shift()?.run()
+      await esperarODisco()
+    }
+    for (const nome of ['torre', 'ponte']) disco.textos.set(`D:/Mapas/${nome}.json`, serializeMap(createEmptyMap(`map_${nome}`, nome, 640, 640, 64)))
+    await abrir('D:/Mapas/torre.json')
+    useMapStore.getState().addPin({ ...PINO, description: 'na torre' })
+    await menuArquivo().handleSave()
+    const daTorre = disco.textos.get('D:/Mapas/adventure.json')
+
+    await abrir('D:/Mapas/ponte.json')
+    useMapStore.getState().addPin(PINO)
+    await menuArquivo().handleSave()
+    expect(disco.textos.get('D:/Mapas/adventure.json')).toBe(daTorre)
+    const aviso = useToastStore.getState().toasts.at(-1)
+    expect(aviso?.kind, 'some sozinho em 7 s antes de o mestre ler').toBe('instrucao')
+    expect(aviso?.text).toContain('Arquivo > Exportar mapa (pasta)…')
+
+    // O que o aviso manda fazer: exportar para uma pasta vazia e abrir o mapa de lá.
+    dialogo.pasta = 'D:/Mapas/ponte'
+    await menuArquivo().handleExportFolder()
+    await abrir('D:/Mapas/ponte/map.json')
+    expect(useMapStore.getState().map.pins.map((pino) => pino.description)).toEqual(['uma hora de trabalho'])
+    useMapStore.getState().addPin({ ...PINO, id: 'pino2', description: 'depois' })
+    useToastStore.setState({ toasts: [] })
+    await menuArquivo().handleSave()
+    expect(useToastStore.getState().toasts.map((toast) => toast.text)).toEqual(['Mapa salvo'])
+    expect(disco.textos.get('D:/Mapas/ponte/map.json')).toContain('depois')
+  })
+})
+
 describe('Abrir com o adventure.json danificado', () => {
   it.each([
     ['cortado no meio', (inteiro: string) => inteiro.slice(0, inteiro.length >> 1)],

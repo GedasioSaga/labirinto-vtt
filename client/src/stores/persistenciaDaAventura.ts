@@ -1,5 +1,6 @@
 import type { MapData } from '../types/map'
 import { cleanSceneName, sceneFileFor, type Adventure } from '../lib/adventure'
+import { ErroQueEnsina } from '../lib/erroQueEnsina'
 import { exigirFormatoConhecido } from '../lib/formatoDosArquivos'
 import { gravarRpgDaPasta, rpgDe } from '../lib/pastasDeMapas'
 import { guardarAventuraDanificada, lerAventuraDaPasta } from '../lib/doMapFileIO/aventuraDaPasta'
@@ -23,8 +24,9 @@ import type { AdventureState, SceneSlot } from './adventureStore'
 type LerEstado = () => AdventureState
 type GravarEstado = (patch: Partial<AdventureState>) => void
 
-/** O Salvar recusado porque a pasta do mapa já guarda outra aventura (ver `gravarAventura`). */
-export const PASTA_COM_OUTRA_AVENTURA = 'A pasta deste mapa já tem outra aventura (adventure.json) e salvar aqui apagaria a lista de cenas dela. Nada foi gravado.'
+/** O Salvar recusado porque a pasta do mapa já guarda outra aventura (ver `gravarAventura`): dois mapas soltos na mesma pasta. O exportar leva o que está na tela, com o que não foi salvo. */
+export const PASTA_COM_OUTRA_AVENTURA =
+  'a pasta deste mapa já guarda outra aventura (adventure.json), e salvar aqui apagaria a lista de cenas dela. Nada foi gravado. Para guardar o que mudou, use Arquivo > Exportar mapa (pasta)… numa pasta vazia, abra o map.json de lá e descarte este.'
 
 /** Há trabalho por salvar fora do mapa aberto (o `isDirty` dele é do `useSessionStore`): cenas, lista, pasta. */
 export function temTrabalhoPorSalvar(state: AdventureState): boolean {
@@ -56,7 +58,7 @@ export async function gravarAventura(get: LerEstado, set: GravarEstado, stored: 
   // outra aventura), gravar por cima apagaria a lista de cenas dela.
   const aindaNaoGravada = state.rootPath !== null || state.rootMapId !== null
   const naPasta = aindaNaoGravada ? await lerAventuraDaPasta(dir) : null
-  if (naPasta?.estado === 'lida' && naPasta.adventure.id !== adventure.id) throw new Error(PASTA_COM_OUTRA_AVENTURA)
+  if (naPasta?.estado === 'lida' && naPasta.adventure.id !== adventure.id) throw new ErroQueEnsina(PASTA_COM_OUTRA_AVENTURA)
 
   const live = useMapStore.getState().map
   const writes: { file: string; map: MapData }[] = []
