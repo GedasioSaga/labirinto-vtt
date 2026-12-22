@@ -154,7 +154,7 @@ export interface FogoNoHost {
   entradas(playerId: string, msg: FogoEntradasMessage): SaidaDoFogo[]
   hash(playerId: string, msg: FogoHashMessage): SaidaDoFogo[]
   fim(playerId: string, msg: FogoFimMessage): SaidaDoFogo[]
-  /** No convite: "Agora não" deixa de fora; o jogo que não carregou volta a Convidado. No jogo: sai como quem caiu. */
+  /** No convite: "Agora não" deixa de fora; o jogo que não carregou volta a Convidado; sozinho no pino, os dois fecham. No jogo: sai como quem caiu. */
   desistir(playerId: string, msg: FogoDesistirMessage): SaidaDoFogo[]
   /** O que chegou desde o último repasse, a cada colega. Vazio quando não há o que mandar. */
   repassar(): SaidaDoFogo[]
@@ -165,7 +165,7 @@ export interface FogoNoHost {
   encerrar(): SaidaDoFogo[] | null
   /** A conexão do jogador é nova (entrou, voltou): o que ela precisa receber do fogo. */
   entrou(playerId: string): SaidaDoFogo[]
-  /** A conexão caiu (já sem `conexaoDe`): no meio do jogo, quem jogava sai. */
+  /** A conexão caiu (já sem `conexaoDe`): no meio do jogo, quem jogava sai; sozinho no convite, ele fecha. */
   caiu(playerId: string): SaidaDoFogo[]
   /** O jogador foi expulso (já sem `conexaoDe`). */
   esquecer(playerId: string): SaidaDoFogo[]
@@ -507,6 +507,13 @@ export function criarFogoNoHost(ctx: ContextoDoFogo): FogoNoHost {
         // "Agora não": fica de fora (o painel mostra, e a volta da conexão não reabre o convite).
         // O jogo não carregou: volta a Convidado, sem o Pronto; se carregar depois (recarregou a página), entra de novo.
         if (p.status === 'fora') return []
+        // SOZINHO NO PINO: sem quem pediu não sobra ninguém no convite, e aberto ele prendia o pino: o próximo
+        // "Apagar o fogo" voltava "ocupado" até o mestre encerrar (o mesmo conserto da bolha).
+        if (f.sozinho !== undefined) {
+          // Quem recusou já fechou a tela; o do erro ainda ouve o encerra e fecha a dele.
+          if (msg.motivo === 'recusou') p.status = 'fora'
+          return fecharSemDesfecho(f, 'fora')
+        }
         const status: FogoStatus = msg.motivo === 'recusou' ? 'fora' : 'convidado'
         if (p.status === status) return []
         p.status = status
@@ -584,8 +591,11 @@ export function criarFogoNoHost(ctx: ContextoDoFogo): FogoNoHost {
     caiu(playerId) {
       const f = ativo()
       const p = f?.participantes.find((item) => item.playerId === playerId)
-      // No convite a queda não muda nada: quem volta recebe o convite de novo.
-      if (f === null || p === undefined || f.fase === 'convite' || p.status !== 'jogando') return []
+      if (f === null || p === undefined) return []
+      // Sozinho no pino, quem pediu caiu no convite: aberto, ele prendia o pino até o mestre encerrar.
+      if (f.fase === 'convite' && f.sozinho !== undefined && p.status !== 'fora') return fecharSemDesfecho(f, 'saiu')
+      // No convite do mestre a queda não muda nada: quem volta recebe o convite de novo.
+      if (f.fase === 'convite' || p.status !== 'jogando') return []
       const colegas = tirarDoJogo(f, p)
       return [...colegas, ...estadoATodos(f), ...concluirSePronto(f)]
     },
@@ -596,6 +606,8 @@ export function criarFogoNoHost(ctx: ContextoDoFogo): FogoNoHost {
       if (f === null || p === undefined) return []
       if (f.fase === 'convite') {
         f.participantes = f.participantes.filter((item) => item !== p)
+        // Sozinho no pino, sem quem pediu: o convite vazio prenderia o pino (o mesmo do "Agora não").
+        if (f.sozinho !== undefined) return fecharSemDesfecho(f, 'fora')
         return estadoATodos(f)
       }
       if (p.status !== 'jogando') return []

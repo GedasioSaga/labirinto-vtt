@@ -18,8 +18,8 @@ import type { MinigameDoPino } from '../../minigames/tipos'
 import type { HostWorld } from '../../net/hostSession'
 import { motorDeMentira } from '../../net/jogoDeMesa.fixture'
 import type { FogoAlturaNoPlacar, FogoPlacar } from '../../net/protocoloDoFogo'
-import type { MapData, Prop, Token } from '../../types/map'
-import { mesaComQueda } from './mesaComQueda.fixture'
+import type { MapData, Pin, Prop, Token } from '../../types/map'
+import { mesaComQueda, type PaginaDaMesa } from './mesaComQueda.fixture'
 
 const PINO = 'pino-jogo'
 
@@ -43,8 +43,10 @@ function salao(extra: Partial<MapData>): HostWorld {
     background: [],
   }
 }
-const comPino = (minigame: MinigameDoPino): HostWorld => salao({ pins: [{ ...buildPin(PINO, { x: 200, y: 230 }, 'minigame'), minigame }] })
+const pino = (id: string, minigame: MinigameDoPino): Pin => ({ ...buildPin(id, { x: 200, y: 230 }, 'minigame'), minigame })
+const comPino = (minigame: MinigameDoPino): HostWorld => salao({ pins: [pino(PINO, minigame)] })
 const AS_DUAS = { Ana: 't-ana', Bia: 't-bia' }
+type Mesa = ReturnType<typeof mesaComQueda>
 
 const ALTURA: FogoAlturaNoPlacar = { viva: 80, inicial: 10, vivasNoFim: 8, queimadas: 2 }
 const placarDoFogo = (ids: string[]): FogoPlacar => ({
@@ -140,6 +142,27 @@ describe('a volta da queda: o que acabou no mestre chega à tela dela', () => {
     expect(m.s.danca()?.fase).toBe('fim')
     ana.volta()
     expect(ana.estado().danca?.encerrada).toBe('saiu')
+  })
+
+  it.each<{ como: string; sai(ana: PaginaDaMesa, m: Mesa): void; ouve?: 'saiu' | 'fora' }>([
+    { como: 'disse "Agora não"', sai: (ana) => ana.conexao.fecharFogo() },
+    { como: 'não conseguiu abrir o jogo', sai: (ana) => void ana.conexao.falhouFogo(), ouve: 'fora' },
+    { como: 'caiu', sai: (ana) => ana.cai(), ouve: 'saiu' },
+    { como: 'foi expulsa', sai: (_ana, m) => m.entrega(m.s.kick('c-Ana-1')) },
+  ])('fogo sozinho no pino: quem pediu $como ainda no convite, e o pino aceita a Bia', ({ como, sai, ouve }) => {
+    const m = mesaComQueda(comPino({ ...MINIGAME_FOGO_PADRAO }), AS_DUAS)
+    const [ana, bia] = [m.pagina('Ana'), m.pagina('Bia')]
+    expect(ana.conexao.pedirFogo(PINO)).toBe(true)
+    m.escoa()
+    expect(m.s.fogo()?.fase).toBe('convite')
+    sai(ana, m)
+    m.escoa()
+    expect(bia.conexao.pedirFogo(PINO)).toBe(true)
+    m.escoa()
+    expect(bia.estado().fogoRecusado).toBeUndefined()
+    expect(m.s.fogo()?.participantes.map((p) => p.nome)).toEqual(['Bia'])
+    if (como === 'caiu') ana.volta()
+    expect(ana.estado().fogo?.encerrada).toBe(ouve)
   })
 })
 
