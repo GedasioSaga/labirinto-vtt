@@ -182,7 +182,8 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
     const record = players.get(playerId)
     if (record === undefined || statusOf(playerId) !== 'playing') return { outbound: [] }
     const scene = sceneFor(playerId, world)
-    if (scene === null) return { outbound: [] }
+    // Cena pausada: a chave morre em silêncio, como o toque na porta (o aviso da pausa já está na tela).
+    if (scene === null || inPausedScene(scene)) return { outbound: [] }
     if (!withinDoorLimit(lastDoorToggleAt, playerId)) return { outbound: [] }
 
     const reject = (reason: DoorToggleRejection): HostResult => reply(clientId, { type: 'door.toggle.rejected', wallId: msg.wallId, reason })
@@ -507,6 +508,8 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
     if (!withinDoorLimit(lastItemTakeAt, playerId)) return { outbound: [] }
 
     const reject = (reason: PinTakeRejection): HostResult => reply(clientId, { type: 'pin.take.rejected', reason })
+    // Cena pausada: nada se mexe. Responde, porque o botão "Pegar" espera a resposta.
+    if (inPausedScene(scene)) return reject('unavailable')
     if (pendingItems.has(playerId)) return reject('pending')
     const found = takeCheck(playerId, scene.map, msg.pinId, world)
     if (typeof found === 'string') return reject(found)
@@ -568,7 +571,8 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
     if (last !== undefined && at - last < PEDIDO_LOJA_MIN_INTERVAL_MS) return reject('too_soon')
     lastPurchaseAt.set(playerId, at)
     const scene = sceneFor(playerId, world)
-    if (scene === null) return reject('unavailable')
+    // Cena pausada: a banca também para.
+    if (scene === null || inPausedScene(scene)) return reject('unavailable')
     const found = buyCheck(playerId, scene.map, msg, world)
     if (typeof found === 'string') return reject(found)
 

@@ -7,8 +7,9 @@
  */
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
-import type { MapData, Pin, Token } from '../types/map'
+import type { MapData, Pin, Token, Wall } from '../types/map'
 import { createHostSession, type HostResult, type HostScene, type HostWorld } from './hostSession'
+import type { PlayerMessage } from './protocol'
 
 const CODE = 'AB12CD'
 
@@ -130,6 +131,34 @@ describe('hostSession: pausa por cena', () => {
     // Despausada, o mesmo pedido chega ao mestre (a recusa da pausa não gastou o limite).
     s.setScenePaused('s-salao', false, mundo)
     expect(s.handleMessage('c1', { type: 'pin.travel.request', pinId: 'alcapao' }, mundo).travelRequest).toMatchObject({ toSceneId: 's-cripta' })
+  })
+
+  it('pegar item, comprar e usar a chave na porta também param na cena pausada, e voltam a valer depois', () => {
+    const lanterna: Token = { ...ficha('lanterna', 200, 200), mochila: [{ id: 'k', nome: 'Chave da cela' }], moedas: 10 }
+    const cela: Wall = { id: 'cela', x1: 240, y1: 175, x2: 240, y2: 225, blocksLight: true, blocksMove: true, door: { open: false, locked: true, kind: 'normal', abreCom: 'Chave da cela' } }
+    const aqui = { x: 200, y: 240, description: '', image: null }
+    const pins: Pin[] = [
+      { ...aqui, id: 'anel', kind: 'exclamacao', item: { nome: 'Anel', livre: true } },
+      { ...aqui, id: 'banca', kind: 'exclamacao', loja: [{ id: 'pao', nome: 'Pão', preco: '1' }] },
+    ]
+    const salao: HostWorld = { open: { ...SALAO, map: { ...mapa('m-salao', 'Salao Norte', [lanterna], pins), walls: [cela] } }, background: [CRIPTA] }
+    const tentar = (pausada: boolean, msg: PlayerMessage): HostResult => {
+      const { s } = mesa()
+      s.broadcast(salao)
+      if (pausada) s.setScenePaused('s-salao', true, salao)
+      return s.handleMessage('c1', msg, salao)
+    }
+    const pegar: PlayerMessage = { type: 'pin.take', pinId: 'anel' }
+    const comprar: PlayerMessage = { type: 'pin.buy', pinId: 'banca', itemId: 'pao' }
+    const chave: PlayerMessage = { type: 'door.useKey', wallId: 'cela' }
+    // Controle: jogando, os três valem.
+    expect(tentar(false, pegar).applyItems).toBeDefined()
+    expect(tentar(false, comprar).purchaseRequest).toBeDefined()
+    expect(tentar(false, chave).applyDoor).toMatchObject({ wallId: 'cela', unlock: true })
+    // Pausada: pegar e comprar respondem, para o botão não esperar; a porta morre em silêncio, como no toque.
+    expect(tentar(true, pegar)).toEqual({ outbound: [{ clientId: 'c1', msg: { type: 'pin.take.rejected', reason: 'unavailable' } }] })
+    expect(tentar(true, comprar)).toEqual({ outbound: [{ clientId: 'c1', msg: { type: 'pin.buy.rejected', reason: 'unavailable' } }] })
+    expect(tentar(true, chave)).toEqual({ outbound: [] })
   })
 
   it('quem volta (resume) para a cena pausada já chega com o aviso, depois do mapa', () => {
