@@ -4,7 +4,7 @@ import type { MapData, Region, RegionPoint } from '../../types/map'
 import { desenhadoLigado } from '../../lib/estiloDoMapa'
 import type { RoofPeek } from '../../lib/fogFilter'
 import { roomHasRoof } from '../../lib/roomOps'
-import { telhadoParaDesenhar } from '../../pixi/telhadosRenderer'
+import { telhadoParaDesenhar, type TelhadoParaDesenhar } from '../../pixi/telhadosRenderer'
 import { visibleRegions } from '../../lib/layers'
 import type { Scene } from './cena'
 import { ajustarTetosDeDentro, idDoTetoDeDentro, salasDeDentro, type PedidoDosTetosDeDentro } from './tetosDeDentro'
@@ -47,7 +47,7 @@ export function redrawRoofs(scene: Scene, regions: Region[], peek: RoofPeek | un
     [
       ...roofs.map((r) => telhadoParaDesenhar(r, peekedSet.has(r.id) ? scene.peekedRoofs : scene.roofs)),
       // Na hora: ele já estava lá, e só a parte que ela vê some (o telhado fechado desbota por cima dele).
-      ...deDentro.map((r) => ({ ...telhadoParaDesenhar(r, scene.tetosDeDentro.miolo), id: idDoTetoDeDentro(r.id), naHora: true as const })),
+      ...deDentro.map((r): TelhadoParaDesenhar => ({ ...telhadoParaDesenhar(r, scene.tetosDeDentro.miolo), id: idDoTetoDeDentro(r.id), naHora: true })),
     ],
     mapaId,
     grid,
