@@ -6,7 +6,7 @@ import { cloneEntity, cloneLightComAFicha, cloneLinkedWalls, cloneProp, cloneRoo
 import { pecasDaPlantaDaCasa } from '../../lib/fabricaDoMapa/salas'
 import { comIdsNovos, type IdsTrocados } from '../../lib/idsDaCopia'
 import { comOQueMoraNasSalas } from '../../lib/moraNaSala'
-import { descendantsOf, subtreeIds } from '../../lib/roomNesting'
+import { descendantsDoPiso, subtreeDoPiso } from '../../lib/roomNesting'
 import { chaveDoItem, comGrupos, gruposDasCopias, gruposDoMapa } from '../../lib/gruposSalvos'
 import { existeNoMapa } from '../../lib/tiposDoEditor'
 import { linkBack, travelDestinationOf } from '../../lib/pinTravel'
@@ -186,8 +186,7 @@ export function anotarCopiasDaSala(
 ): void {
   const paredesDe = (regionId: string): Wall[] => source.walls.filter((w) => w.regionId === regionId)
   anotarPelaOrdem(copiaDe, 'wall', paredesDe(salaId), paredes)
-  const idsDeDentro = new Set(descendantsOf(source.regions, salaId).map((r) => r.id))
-  const subSalas = source.regions.filter((r) => idsDeDentro.has(r.id))
+  const subSalas = descendantsDoPiso(source.regions, salaId)
   anotarPelaOrdem(copiaDe, 'region', subSalas, dentro.regions)
   anotarPelaOrdem(copiaDe, 'wall', subSalas.flatMap((sub) => paredesDe(sub.id)), dentro.walls)
 }
@@ -218,7 +217,7 @@ export function comODentroDaSala(
   anotarCopiasDaSala(copiaDe, source, salaId, paredes, dentro)
   const comSalas: MapData = { ...map, regions: [...map.regions, ...dentro.regions], walls: [...map.walls, ...paredes, ...dentro.walls] }
   const novaDe = new Map<string, string>()
-  for (const id of subtreeIds(source.regions, salaId)) {
+  for (const id of subtreeDoPiso(source.regions, salaId)) {
     const nova = copiaDe.get(chaveDoItem({ kind: 'region', id }))
     if (nova !== undefined) novaDe.set(id, nova.id)
   }
@@ -424,7 +423,7 @@ export function cloneSelectionInto(
   // Sala selecionada leva as sub-salas: elas e as paredes delas não se copiam de novo.
   const coveredRegionIds = new Set<string>()
   for (const id of selectedRegionIds) {
-    for (const d of descendantsOf(source.regions, id)) coveredRegionIds.add(d.id)
+    for (const d of descendantsDoPiso(source.regions, id)) coveredRegionIds.add(d.id)
   }
   // As peças da planta da casa escolhida e o lago da "Água sobe" vêm com a sala (`comODentroDaSala`): o que o laço também
   // pegou não se copia de novo.

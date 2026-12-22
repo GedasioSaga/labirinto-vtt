@@ -3,7 +3,7 @@ import type { LayerId, MapData, Region, Token } from '../../types/map'
 import { avisarCamadaOculta, avisarCamadaTravada } from '../../lib/avisoCamadaTravada'
 import { isLayerLocked, isLayerVisible } from '../../lib/layers'
 import * as mapFactory from '../../lib/mapFactory'
-import { ancestorsOf, subtreeIds } from '../../lib/roomNesting'
+import { ancestorsDoPiso, subtreeDoPiso } from '../../lib/roomNesting'
 import { canInteract } from '../../lib/itemTransform'
 import { moveAreaSelection } from '../../lib/areaSelection'
 import { gruposDoMapa } from '../../lib/gruposSalvos'
@@ -103,10 +103,14 @@ export function reparentRooms(map: MapData, regionIds: readonly string[], before
   const ids = new Set(regionIds)
   let next = map
   for (const id of ids) {
-    if (ancestorsOf(next.regions, id).some((a) => ids.has(a.id))) continue
+    if (ancestorsDoPiso(next.regions, id).some((a) => ids.has(a.id))) continue
     next = mapFactory.reparentRoom(next, id, before, sources[id] ?? id)
   }
-  for (const child of next.regions.filter((r) => r.parentId !== undefined && ids.has(r.parentId) && !ids.has(r.id))) {
+  const filhaNoPiso = (r: Region): boolean => {
+    const mae = ancestorsDoPiso(next.regions, r.id)[0]
+    return mae !== undefined && ids.has(mae.id) && !ids.has(r.id)
+  }
+  for (const child of next.regions.filter(filhaNoPiso)) {
     next = mapFactory.reparentRoom(next, child.id, before)
   }
   return next
@@ -121,7 +125,7 @@ export function reparentRooms(map: MapData, regionIds: readonly string[], before
  */
 export function settleRoomRotation(map: MapData, id: string, before: MapData): MapData {
   const reparented = reparentRooms(map, [id], before)
-  return mapFactory.normalizeRectRoomOrder(reparented, subtreeIds(before.regions, id))
+  return mapFactory.normalizeRectRoomOrder(reparented, subtreeDoPiso(before.regions, id))
 }
 
 /**

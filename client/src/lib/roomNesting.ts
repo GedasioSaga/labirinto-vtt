@@ -1,4 +1,5 @@
 import type { Region, RegionPoint, Wall } from '../types/map'
+import { pisoDe } from './pisoDaEntidade'
 
 /**
  * Salas dentro de sala (quarto dentro da casa). Lib pura, sem Pixi nem store:
@@ -126,6 +127,31 @@ export function descendantsOf(regions: readonly Region[], id: string): Region[] 
 /** Id da sala e de toda a subárvore dela. */
 export function subtreeIds(regions: readonly Region[], id: string): Set<string> {
   return new Set([id, ...descendantsOf(regions, id).map((r) => r.id)])
+}
+
+/**
+ * O GESTO NÃO ATRAVESSA O PISO. Até 22/12/2026 a conta da Sala de fora era só de x/y, e o mapa era gravado com o quarto
+ * de um piso preso à casa de outro. O vínculo antigo continua no arquivo como está (mapa antigo abre e grava igual) e
+ * continua valendo para ESCONDER: quem pergunta pela Sala secreta ou pelo telhado usa `ancestorsOf` e `subtreeIds`. Quem
+ * mexe na casa (mover, girar, apagar, copiar, levar ao piso) usa as três de baixo: só o que está dentro dela no piso
+ * dela vai junto. Senão, apagar a sala do subsolo levava em silêncio os cômodos do térreo.
+ */
+export function descendantsDoPiso(regions: readonly Region[], id: string): Region[] {
+  const sala = regions.find((r) => r.id === id)
+  return descendantsOf(sala === undefined ? regions : regions.filter((r) => pisoDe(r) === pisoDe(sala)), id)
+}
+
+/** Id da sala e do que está dentro dela no mesmo piso (`descendantsDoPiso`). */
+export function subtreeDoPiso(regions: readonly Region[], id: string): Set<string> {
+  return new Set([id, ...descendantsDoPiso(regions, id).map((r) => r.id)])
+}
+
+/** As Salas de fora que levam esta junto: sobe até a primeira de outro piso, que não leva (`descendantsDoPiso`). */
+export function ancestorsDoPiso(regions: readonly Region[], id: string): Region[] {
+  const sala = regions.find((r) => r.id === id)
+  const deFora = ancestorsOf(regions, id)
+  const outroPiso = deFora.findIndex((r) => sala !== undefined && pisoDe(r) !== pisoDe(sala))
+  return outroPiso === -1 ? deFora : deFora.slice(0, outroPiso)
 }
 
 /**

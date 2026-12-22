@@ -1,8 +1,8 @@
-import type { AlturaDeUmPiso, AlturaDoPiso, Desafio, Light, MapData, NoPiso, Pin, Region, Stair, Token, Wall } from '../types/map'
+import type { AlturaDeUmPiso, AlturaDoPiso, Desafio, Light, MapData, NoPiso, Pin, Stair, Token } from '../types/map'
 import type { SelectionKind } from '../types/tools'
 import { carriedBy, carrierIdOf, withoutCarrier } from './carry'
 import { pecasDaPlantaDaCasa, reparentRoom } from './fabricaDoMapa/salas'
-import { subtreeIds } from './roomNesting'
+import { subtreeDoPiso } from './roomNesting'
 import { stairCenterline } from './stairCurve'
 import { comCadaTipo, TIPOS_DO_EDITOR, type EntidadePorTipo } from './tiposDoEditor'
 import { ehPiso, PISO_MAX, PISO_MIN, pisoDe } from './pisoDaEntidade'
@@ -282,7 +282,7 @@ export function comSelecaoNoPiso(map: MapData, itens: readonly ItemParaPiso[], p
     ...ids('region'),
     ...map.walls.flatMap((w) => (w.regionId !== undefined && paredes.has(w.id) ? [w.regionId] : [])),
   ]
-  for (const regionId of salasEscolhidas) for (const id of subtreeIds(map.regions, regionId)) salas.add(id)
+  for (const regionId of salasEscolhidas) for (const id of subtreeDoPiso(map.regions, regionId)) salas.add(id)
   // A divisória, a porta e o móvel da planta não têm `regionId`: vão pela marca da casa.
   const daPlanta = new Set<string>()
   for (const regionId of new Set(salasEscolhidas)) {
@@ -543,47 +543,12 @@ function escadaDoArquivo(stair: Stair): Stair {
  * NOVOS e OPCIONAIS. Ausente continua ausente (mapa antigo abre igual e sem
  * ganhar chave); valor que não é inteiro na faixa (texto, fração, `NaN` de
  * arquivo editado à mão) SAI — o piso vai para a tela do jogador, e lixo não
- * atravessa. Mapa sem campo torto nem vínculo entre pisos volta ELE MESMO.
+ * atravessa. Mapa sem campo torto nenhum volta ELE MESMO.
+ *
+ * A sala (ou parede) presa à Sala de OUTRO piso NÃO é solta aqui: é dado gravado, e abrir não muda o arquivo do mestre.
+ * Quem não segue o vínculo entre salas de pisos diferentes é o gesto (`subtreeDoPiso`, `lib/roomNesting.ts`).
  */
 export function pisosDoArquivo(map: MapData): MapData {
-  return semVinculoEntrePisos(semPisosTortos(map))
-}
-
-/**
- * Sala de dentro e parede presas a uma Sala de OUTRO piso ficam soltas, onde
- * estão: até 22/12/2026 a conta da Sala de fora e a da parede solta não olhavam
- * o piso, e o mapa era gravado assim. Presas, mover a casa do térreo levava o
- * quarto de cima, e apagá-la o apagava sem aviso.
- */
-function semVinculoEntrePisos(map: MapData): MapData {
-  const pisoDaSala = new Map(map.regions.map((r) => [r.id, pisoDe(r)]))
-  const deOutroPiso = (salaId: string | undefined, item: NoPiso): boolean => {
-    const piso = salaId === undefined ? undefined : pisoDaSala.get(salaId)
-    return piso !== undefined && piso !== pisoDe(item)
-  }
-  const salaPresa = (r: Region): boolean => deOutroPiso(r.parentId, r)
-  const paredePresa = (w: Wall): boolean => deOutroPiso(w.regionId, w)
-  const temSala = map.regions.some(salaPresa)
-  const temParede = map.walls.some(paredePresa)
-  if (!temSala && !temParede) return map
-  return {
-    ...map,
-    regions: temSala ? map.regions.map((r) => (salaPresa(r) ? semSalaDeFora(r) : r)) : map.regions,
-    walls: temParede ? map.walls.map((w) => (paredePresa(w) ? semSala(w) : w)) : map.walls,
-  }
-}
-
-function semSalaDeFora(region: Region): Region {
-  const { parentId: _deOutroPiso, ...resto } = region
-  return resto
-}
-
-function semSala(wall: Wall): Wall {
-  const { regionId: _deOutroPiso, regionEdgeIndex: _aresta, ...resto } = wall
-  return resto
-}
-
-function semPisosTortos(map: MapData): MapData {
   const torto = (item: NoPiso): boolean => 'piso' in item && !ehPiso(item.piso)
   const escadaTorta = (s: Stair): boolean => torto(s) || ('levaAoPiso' in s && !ehPiso(s.levaAoPiso))
   if (!listasDe(map).some((list) => list.some(torto)) && !map.stairs.some(escadaTorta)) return map

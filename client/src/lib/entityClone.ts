@@ -7,6 +7,7 @@ import { isStairPin } from './stairTravel'
 import { withoutCarrier } from './carry'
 import { presaNaCopiaDaCena } from './paredesPresas'
 import { withoutAttachment } from './lightAttachment'
+import { descendantsDoPiso } from './roomNesting'
 import type { EntidadePorTipo } from './tiposDoEditor'
 
 /**
@@ -188,22 +189,15 @@ export function cloneRoomDescendants(
   targetRegionId: string,
   offset: Offset,
 ): { regions: Region[]; walls: Wall[] } {
-  // Id novo de cada descendente, em ondas (filha, neta…); para em ciclo.
+  // Id novo de cada descendente. Só as do piso da sala: a de outro piso presa a ela (mapa antigo) não é copiada para cá.
+  const dentro = descendantsDoPiso(regions, sourceRegionId)
   const idMap = new Map<string, string>([[sourceRegionId, targetRegionId]])
-  let grew = true
-  while (grew) {
-    grew = false
-    for (const r of regions) {
-      if (idMap.has(r.id) || r.parentId === undefined || !idMap.has(r.parentId)) continue
-      idMap.set(r.id, crypto.randomUUID())
-      grew = true
-    }
-  }
+  for (const r of dentro) idMap.set(r.id, crypto.randomUUID())
   const outRegions: Region[] = []
   const outWalls: Wall[] = []
-  for (const r of regions) {
+  for (const r of dentro) {
     const copyId = idMap.get(r.id)
-    if (r.id === sourceRegionId || copyId === undefined || r.parentId === undefined) continue
+    if (copyId === undefined || r.parentId === undefined) continue
     // A sub-sala copiada também sai sem a planta da casa e sem o estado da sala, como a Sala de fora (`cloneRegion`).
     const { planta: _planta, estadoDoInterior: _estado, ...semPlanta } = r
     outRegions.push({

@@ -27,7 +27,7 @@ import { isDegenerateRegion } from '../pixi/shapes'
 import { moveWall, moveRegion, moveStair, moveFloorPiece, pecasDaPlantaDaCasa } from './mapFactory'
 import { presasNaSalaTravada } from './fabricaDoMapa/salas'
 import { pieceBounds } from './floorSdf'
-import { ancestorsOf, subtreeIds } from './roomNesting'
+import { ancestorsDoPiso, subtreeDoPiso } from './roomNesting'
 import { carryAttachedLights } from './lightAttachment'
 import { circuloDaEscada } from './escadaDeBueiro'
 import { stairCenterline } from './stairCurve'
@@ -733,11 +733,11 @@ export function moveAreaSelection(map: MapData, selection: AreaSelection, dx: nu
     const region = next.regions.find((r) => r.id === regionId)
     if (!region || !canInteract(region) || movedRegionIds.has(regionId)) continue
     // Sub-sala cuja sala de fora também está na seleção já anda com ela.
-    if (ancestorsOf(next.regions, regionId).some((a) => selection.regions.includes(a.id) && canInteract(a))) continue
+    if (ancestorsDoPiso(next.regions, regionId).some((a) => selection.regions.includes(a.id) && canInteract(a))) continue
     levarAPlanta(regionId)
     next = moveRegion(next, regionId, dx, dy)
     // moveRegion leva a subárvore: paredes das sub-salas não podem andar de novo.
-    for (const id of subtreeIds(next.regions, regionId)) movedRegionIds.add(id)
+    for (const id of subtreeDoPiso(next.regions, regionId)) movedRegionIds.add(id)
   }
 
   for (const wallId of selection.walls) {

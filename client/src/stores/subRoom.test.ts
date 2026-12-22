@@ -290,4 +290,29 @@ describe('sub-salas em prédio de dois pisos', () => {
     const noSegundo = colarNoPiso(2)
     expect([noSegundo.sala?.piso, noSegundo.sala?.parentId, noSegundo.lados]).toEqual([2, undefined, [0, 1, 2, 3]])
   })
+
+  it('mapa antigo, com o quarto de cima gravado preso à casa do térreo: arrastar e duplicar a casa não mexem no andar de cima', () => {
+    const base = houseMap()
+    const deCima = new Set(['quarto', 'armario'])
+    abrir({
+      ...base,
+      regions: base.regions.map((r) => (deCima.has(r.id) ? { ...r, piso: 1 } : r)),
+      walls: base.walls.map((w) => (deCima.has(w.regionId ?? '') ? { ...w, piso: 1 } : w)),
+    }, 0)
+    const antes = s().map
+    const noAndar = (map: MapData, piso: number) => ({ salas: map.regions.filter((r) => (r.piso ?? 0) === piso), paredes: map.walls.filter((w) => (w.piso ?? 0) === piso) })
+    expect(noAndar(antes, 1).salas.map((r) => r.parentId)).toEqual(['casa', 'quarto'])
+
+    s().moveRegionLive('casa', 64, 0)
+    s().reparentAfterMoveLive(antes, ['casa'])
+    expect(sala('casa')?.points[0]).toEqual({ x: 64, y: 0 })
+    expect(noAndar(s().map, 1)).toEqual(noAndar(antes, 1))
+
+    s().setSelection(selectionOfItem({ kind: 'region', id: 'casa' }))
+    s().duplicateSelected()
+    expect(noAndar(s().map, 1)).toEqual(noAndar(antes, 1))
+    // Entrou a cópia da casa, com as quatro paredes dela, e nenhum quarto do andar de cima caiu no térreo.
+    expect(noAndar(s().map, 0).salas).toHaveLength(3)
+    expect(noAndar(s().map, 0).paredes).toHaveLength(12)
+  })
 })

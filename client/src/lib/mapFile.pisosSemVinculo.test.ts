@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { buildRoomFromDraft } from './drawingFactory'
 import { deserializeMap, serializeMap } from './mapFile'
-import { addRoom, createEmptyMap, removeRegion } from './mapFactory'
+import { addRoom, createEmptyMap, moveRegion, removeRegion, rotateRegion } from './mapFactory'
+import { comSelecaoNoPiso } from './pisos'
 import type { MapData, Wall } from '../types/map'
 
 /**
  * ABRIR UM PRÉDIO DE DOIS PISOS: a conta que devolve a parede solta à Sala
  * (`linkLooseWallsToRooms`) é de x/y, e a casa do térreo tem o mesmo contorno
- * do andar de cima. Vínculo só existe dentro do mesmo piso.
+ * do andar de cima. Vínculo novo só nasce dentro do mesmo piso; o que já veio
+ * gravado entre pisos fica no arquivo, e mexer na casa não o segue.
  */
 function parede(id: string, x1: number, y1: number, x2: number, y2: number, extra: Partial<Wall> = {}): Wall {
   return { id, x1, y1, x2, y2, blocksLight: true, blocksMove: true, door: null, ...extra }
@@ -37,18 +39,38 @@ describe('deserializeMap — a Sala de um piso não adota nem segura a parede de
     expect(removeRegion(aberto, 'casa').walls.map((w) => w.id).sort()).toEqual(['leste', 'norte', 's1', 's2', 's3', 'trecho'])
   })
 
-  it('mapa já gravado com o vínculo errado (parede e sala de cima presas à Casa do térreo) abre com os dois soltos', () => {
+  /** Como o app gravava até 22/12/2026: a sala e uma parede do 1º piso presas à Casa do térreo. */
+  function gravadoPreso(): MapData {
     const certo = predio()
-    const gravado: MapData = {
+    return {
       ...certo,
       regions: certo.regions.map((r) => (r.id === 'sala-de-cima' ? { ...r, parentId: 'casa' } : r)),
-      walls: certo.walls.map((w) => (w.id === 'norte' ? { ...w, regionId: 'casa', regionEdgeIndex: 0 } : w)),
+      walls: certo.walls.map((w) => (w.id === 'norte' ? { ...w, regionId: 'casa', regionEdgeIndex: 0 } : w)).filter((w) => w.id !== 'trecho'),
     }
-    const aberto = abrir(gravado)
-    expect(donaDa(aberto, 'norte')).toBeUndefined()
-    expect(aberto.walls.find((w) => w.id === 'norte')).not.toHaveProperty('regionEdgeIndex')
-    expect(aberto.regions.find((r) => r.id === 'sala-de-cima')).not.toHaveProperty('parentId')
-    expect(donaDa(aberto, 'c0')).toBe('casa')
-    expect(removeRegion(aberto, 'casa').regions.map((r) => r.id)).toEqual(['sala-de-cima'])
+  }
+
+  it('mapa já gravado com sala e parede de um piso presas à Casa de outro abre e grava igual, byte a byte', () => {
+    const texto = serializeMap(gravadoPreso())
+    expect(texto).toContain('"parentId":"casa"')
+    expect(serializeMap(deserializeMap(texto))).toBe(texto)
+  })
+
+  it('nesse mapa, mover, girar e levar a Casa não mexem na sala de cima, e apagá-la não apaga nada de cima; a sala que a Casa secreta escondia continua escondida', () => {
+    const aberto = abrir(gravadoPreso())
+    const deCima = (map: MapData) => ({ sala: map.regions.find((r) => r.id === 'sala-de-cima'), paredes: map.walls.filter((w) => w.regionId === 'sala-de-cima') })
+    const antes = deCima(aberto)
+    expect(antes.paredes).toHaveLength(3)
+    expect(deCima(moveRegion(aberto, 'casa', 64, 0))).toEqual(antes)
+    expect(deCima(rotateRegion(aberto, 'casa', 90))).toEqual(antes)
+    expect(deCima(comSelecaoNoPiso(aberto, [{ kind: 'region', id: 'casa' }], 3))).toEqual(antes)
+
+    const { parentId: _casa, ...solta } = antes.sala ?? {}
+    const apagada = removeRegion(aberto, 'casa')
+    expect(apagada.regions).toEqual([solta])
+    expect(apagada.walls.map((w) => w.id).sort()).toEqual(['leste', 'norte', 's1', 's2', 's3'])
+    expect(donaDa(apagada, 'norte')).toBeUndefined()
+
+    const secreta = { ...aberto, regions: aberto.regions.map((r) => (r.id === 'casa' ? { ...r, secret: true } : r)) }
+    expect(removeRegion(secreta, 'casa').regions).toEqual([{ ...solta, secret: true }])
   })
 })

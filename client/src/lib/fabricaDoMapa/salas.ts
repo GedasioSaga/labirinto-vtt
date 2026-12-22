@@ -12,7 +12,7 @@ import { syncLinkedWallsToPoints, remapForInsert, remapForRemove, translateLinke
 import { simplifyPolygon, chaikinSmooth } from '../regionSmoothing'
 import { semOQueMoraNasSalas } from '../moraNaSala'
 import { pisoDe } from '../pisoDaEntidade'
-import { edgesCoveredByParent, findContainingRoom, insertIndexAfterSubtree, pointInPolygonInclusive, subtreeIds } from '../roomNesting'
+import { ancestorsOf, edgesCoveredByParent, findContainingRoom, insertIndexAfterSubtree, pointInPolygonInclusive, subtreeDoPiso, subtreeIds } from '../roomNesting'
 import {
   isAxisAlignedRect, rectCornerShift, resizeRoomCornerInOwnAxis, resizeRoomDimensions as resizeRoomDimensionsPoints, type RoomCorner,
 } from '../roomOps'
@@ -29,17 +29,36 @@ export function addRegion(map: MapData, region: Region): MapData {
 
 /**
  * Apaga a região e, se for Sala com sub-salas, a subárvore inteira com as paredes vinculadas, as peças da planta e o
- * que morava nelas (o chão do balde, a gente, o gatilho, a esteira e a água que sobe: `lib/moraNaSala.ts`).
+ * que morava nelas (o chão do balde, a gente, o gatilho, a esteira e a água que sobe: `lib/moraNaSala.ts`). A sala e a
+ * parede de OUTRO piso presas a ela (mapa gravado até 22/12/2026) ficam onde estão, soltas (`subtreeDoPiso`).
  */
 export function removeRegion(map: MapData, regionId: string): MapData {
-  const ids = subtreeIds(map.regions, regionId)
+  const ids = subtreeDoPiso(map.regions, regionId)
   const planta = pecasDaPlantaDaCasa(map, regionId)
+  const apagada = map.regions.find((r) => r.id === regionId)
+  const deOutroPiso = (item: NoPiso): boolean => apagada !== undefined && pisoDe(item) !== pisoDe(apagada)
+  const daSala = (w: Wall): boolean => w.regionId !== undefined && ids.has(w.regionId)
   return {
     ...semOQueMoraNasSalas(map, ids),
-    regions: map.regions.filter((r) => !ids.has(r.id)),
-    walls: map.walls.filter((w) => (w.regionId === undefined || !ids.has(w.regionId)) && !planta.paredes.has(w.id)),
+    regions: map.regions
+      .filter((r) => !ids.has(r.id))
+      .map((r) => (r.parentId !== undefined && ids.has(r.parentId) ? soltaDaCasaApagada(map.regions, r) : r)),
+    walls: map.walls
+      .filter((w) => (!daSala(w) || deOutroPiso(w)) && !planta.paredes.has(w.id))
+      .map((w) => (daSala(w) ? paredeSolta(w) : w)),
     props: planta.moveis.size === 0 ? map.props : map.props.filter((p) => !planta.moveis.has(p.id)),
   }
+}
+
+/** A sala de outro piso que perdeu a de fora. Se era só a de fora que a escondia do jogador, ela mesma passa a ser oculta. */
+function soltaDaCasaApagada(regions: readonly Region[], sala: Region): Region {
+  const { parentId: _apagada, ...solta } = sala
+  return ancestorsOf(regions, sala.id).some((r) => r.secret === true || r.hidden === true) ? { ...solta, secret: true } : solta
+}
+
+function paredeSolta(wall: Wall): Wall {
+  const { regionId: _apagada, regionEdgeIndex: _aresta, ...solta } = wall
+  return solta
 }
 
 /** As peças da planta que andam com uma casa: ids das paredes e dos móveis (`pecasDaPlantaDaCasa`). */
@@ -58,7 +77,7 @@ export interface PecasDaPlanta {
  * e `lib/pisos.ts`.
  */
 export function pecasDaPlantaDaCasa(map: Pick<MapData, 'regions' | 'walls' | 'props'>, regionId: string): PecasDaPlanta {
-  const ids = subtreeIds(map.regions, regionId)
+  const ids = subtreeDoPiso(map.regions, regionId)
   const salas = new Map<string, Region>()
   for (const r of map.regions) if (ids.has(r.id)) salas.set(r.id, r)
   const dentro = (casa: string, peca: NoPiso, pontos: readonly RegionPoint[]): boolean => {
@@ -371,7 +390,7 @@ function wallsForEdgesLeftByParent(before: MapData, sourceId: string, walls: rea
   const old = before.regions.find((r) => r.id === sourceId)
   if (!old || old.parentId === undefined || old.points.length !== region.points.length) return []
   const oldParentId = old.parentId
-  const oldParent = before.regions.find((r) => r.id === oldParentId && r.room !== undefined)
+  const oldParent = before.regions.find((r) => r.id === oldParentId && r.room !== undefined && pisoDe(r) === pisoDe(old))
   if (!oldParent) return []
   const wasCovered = edgesCoveredByParent(old.points, before.walls, oldParent)
   if (wasCovered.size === 0) return []
@@ -389,12 +408,12 @@ function wallsForEdgesLeftByParent(before: MapData, sourceId: string, walls: rea
   return out
 }
 
-/** Move a região e as sub-salas dela (subárvore inteira), com as paredes vinculadas e as peças da planta. */
+/** Move a região e as sub-salas dela no mesmo piso (`subtreeDoPiso`), com as paredes vinculadas e as peças da planta. */
 export function moveRegion(map: MapData, regionId: string, dx: number, dy: number): MapData {
   const region = map.regions.find((r) => r.id === regionId)
   if (!region) return map
 
-  const ids = subtreeIds(map.regions, regionId)
+  const ids = subtreeDoPiso(map.regions, regionId)
   const planta = pecasDaPlantaDaCasa(map, regionId)
   let walls = map.walls
   for (const id of ids) walls = translateLinkedWalls(walls, id, dx, dy)
@@ -463,7 +482,7 @@ export function rotateRegion(map: MapData, regionId: string, degrees: number, pi
   const pivot = pivo === 'centro'
     ? roomCentroid(region.points)
     : rotationPivot(region.points, anguloAntes, turn, map.grid)
-  const ids = subtreeIds(map.regions, regionId)
+  const ids = subtreeDoPiso(map.regions, regionId)
   const planta = pecasDaPlantaDaCasa(map, regionId)
   const vertexCount = new Map<string, number>()
   let walls = map.walls
@@ -508,7 +527,7 @@ function landOnGridAtQuarterAngle(map: MapData, regionId: string): MapData {
   const desvio = quarterAngleGridShift(region.points, roomRotationOf(region.room), map.grid)
   if (desvio.x === 0 && desvio.y === 0) return map
   const movido = moveRegion(map, regionId, desvio.x, desvio.y)
-  const ids = subtreeIds(movido.regions, regionId)
+  const ids = subtreeDoPiso(movido.regions, regionId)
   return {
     ...movido,
     regions: movido.regions.map((r) =>

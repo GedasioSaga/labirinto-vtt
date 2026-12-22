@@ -18,7 +18,7 @@ import type { MapData, Token } from '../types/map'
 import type { SelectionItem } from './selectionModel'
 import { selectionFromAreaSelection, selectionToAreaSelection } from './selectionModel'
 import { areaSelectionBounds, moveAreaSelection, EMPTY_AREA_SELECTION, type AreaBounds, type AreaSelection } from './areaSelection'
-import { ancestorsOf, subtreeIds } from './roomNesting'
+import { ancestorsDoPiso, subtreeDoPiso } from './roomNesting'
 import { leaveVehicle, vehicleCarrying, withoutVehicleField } from './vehicle'
 
 export type AlignEdge = 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom'
@@ -45,7 +45,7 @@ function unitsOf(map: MapData, items: readonly SelectionItem[]): AlignUnit[] {
   const area = selectionToAreaSelection(items)
   const selectedRegions = new Set(area.regions)
   const coveredRegions = new Set<string>()
-  for (const id of area.regions) for (const sub of subtreeIds(map.regions, id)) coveredRegions.add(sub)
+  for (const id of area.regions) for (const sub of subtreeDoPiso(map.regions, id)) coveredRegions.add(sub)
 
   const units: AlignUnit[] = []
   const push = (move: AreaSelection, boundsOf: AreaSelection = move) => {
@@ -54,7 +54,7 @@ function unitsOf(map: MapData, items: readonly SelectionItem[]): AlignUnit[] {
   }
 
   for (const id of area.regions) {
-    if (ancestorsOf(map.regions, id).some((a) => selectedRegions.has(a.id))) continue
+    if (ancestorsDoPiso(map.regions, id).some((a) => selectedRegions.has(a.id))) continue
     push({ ...EMPTY_AREA_SELECTION, regions: [id] })
   }
 
