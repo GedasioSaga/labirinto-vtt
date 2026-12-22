@@ -185,6 +185,9 @@ const PEDACOS: readonly (readonly [number, number, number, number, Tambor['ponta
   [0.68, 0.08, -0.2, 0.235, ['rota', 'cortada']],
 ]
 
+/** O menor comprimento de um pedaço (px), na pegada mais curta. */
+const MENOR_TAMBOR = 5
+
 /** O meio lado do furo da cavilha, em raios: maior que isto, o tambor lia como mó de moinho. */
 const FURO = 0.135
 
@@ -194,8 +197,12 @@ export const versoesDaColunaTombada: VersoesDesenhadas = {
     const tons = tonsDaRuina(c.m.pedra)
     const raio = raioDaColuna(c) * 0.88
     PEDACOS.forEach(([x, y, ang, meio, pontas], i) => {
-      const [px, py] = na(c, x, y)
-      const t: Tambor = { x: px, y: py, ang, meio: meio * c.hw, raio: raio * (1 - 0.02 * i), pontas, rola: i * 0.2, sem: 63 + i * 17, tom: 1 - 0.03 * i }
+      const [mx, py] = na(c, x, y)
+      // A base não encolhe com a pegada: na peça curta é o tambor dela que cede, senão ela saía da pegada.
+      const de = i === 0 ? Math.max(mx - meio * c.hw, FOLGA_DA_COLUNA + COMPRIDA_DA_BASE - c.hw) : mx - meio * c.hw
+      const ate = Math.max(mx + meio * c.hw, de + MENOR_TAMBOR)
+      const px = (de + ate) / 2
+      const t: Tambor = { x: px, y: py, ang, meio: (ate - de) / 2, raio: raio * (1 - 0.02 * i), pontas, rola: i * 0.2, sem: 63 + i * 17, tom: 1 - 0.03 * i }
       porTambor(c, cena, t, tons, { dist: 2, forca: 0.4, suave: 1.2 })
       if (i === 0) porBase(c, cena, { x: px - Math.cos(ang) * (t.meio + COMPRIDA_DA_BASE - 1), y: py - Math.sin(ang) * (t.meio + COMPRIDA_DA_BASE - 1), ang }, raio, tons, 47)
     })

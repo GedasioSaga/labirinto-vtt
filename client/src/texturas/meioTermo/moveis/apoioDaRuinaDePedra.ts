@@ -259,18 +259,23 @@ export function talhar(c: Pick<ContextoDoMovel, 'giro'>, q: PedraTalhada): { rea
   return { forma: comLascas(chapa(pontos, q.canto ?? 0.9, q.roida ?? 0.5, sem), lascas), pintar }
 }
 
+/** O canal mais claro na faixa do bisel, onde o motor ainda soma a luz dele: acima disto a ponta de uma lasca virava branco. */
+const CANAL_NA_BEIRA = 203
+const SOMADA = 22
+
 /** Põe a pedra talhada na cena, no lugar dela. */
 export function porPedraTalhada(c: ContextoDoMovel, cena: Cena, q: PedraTalhada, corte?: (f: Forma) => Forma): void {
   const { forma, pintar } = talhar(c, q)
   const grao = texturaDaClasse('pedra')
   const [co, si] = [Math.cos(q.ang), Math.sin(q.ang)]
   const noLugar = levada(forma, q)
+  // No dente da quebra o bisel do motor somava com o chanfro e estourava a ponta em branco.
+  const bisel = q.partidos === undefined ? 0.7 : 0.35
   cena.partes.push(
     c.peca(corte === undefined ? noLugar : corte(noLugar), q.mat, {
       tabua: 0,
       eixo: q.ang,
-      // No dente da quebra o bisel do motor somava com o chanfro e estourava a ponta em branco.
-      bisel: q.partidos === undefined ? 0.7 : 0.35,
+      bisel,
       contorno: 0.16,
       semente: 1 + (q.sem % 997),
       projeta: q.projeta,
@@ -280,6 +285,9 @@ export function porPedraTalhada(c: ContextoDoMovel, cena: Cena, q: PedraTalhada,
         s[6] *= PONTILHADO
         const [dx, dy] = [x - q.x, y - q.y]
         pintar(dx * co + dy * si, dy * co - dx * si, s, escala)
+        const maior = Math.max(s[0], s[1], s[2])
+        const teto = (CANAL_NA_BEIRA - maior) / (maior + SOMADA)
+        if (s[3] > teto && noLugar.d(x, y) > -bisel) s[3] = teto
       },
     }),
   )
