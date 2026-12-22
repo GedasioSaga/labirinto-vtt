@@ -136,7 +136,7 @@ describe('os outros caminhos que gravam a campanha', () => {
   it('importar a pasta de um mapa pede um ponto: ele já está na campanha sem ninguém ter salvado', async () => {
     criarPastasAte('D:/pendrive/mapa')
     arquivos.set('D:/pendrive/mapa/map.json', arquivos.get(CAMINHO) ?? '')
-    await menuArquivo().handleImportFolder()
+    menuArquivo().handleImportFolder()
     await vi.advanceTimersByTimeAsync(CALMARIA)
     expect(avisos()).toEqual([])
     expect(pedidos).toEqual(['salvar'])

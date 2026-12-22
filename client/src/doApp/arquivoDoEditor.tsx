@@ -85,7 +85,7 @@ export interface AcoesDoArquivo {
   handleImportBackground: () => Promise<void>
   handleExportFolder: () => Promise<void>
   handleExportImage: (options: ImageExportOptions) => Promise<void>
-  handleImportFolder: () => Promise<void>
+  handleImportFolder: () => void
 }
 
 export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
@@ -450,7 +450,7 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
     }
   }
 
-  const handleImportFolder = async () => {
+  const importarPastaDoMapa = async () => {
     try {
       const sourceDir = await pickImportFolder()
       if (!sourceDir) return
@@ -469,6 +469,9 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
       reportFileError('importar a pasta do mapa', err)
     }
   }
+
+  /** Importar abre o mapa importado no lugar do aberto: a mesma pergunta do "Abrir", senão o trabalho não salvo e a cópia de recuperação dele sumiam. */
+  const handleImportFolder = () => askBeforeReplacingMap(importarPastaDoMapa)
 
   return {
     handleSave,
