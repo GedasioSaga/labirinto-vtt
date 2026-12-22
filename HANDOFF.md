@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 22/12/2026 19:13 (hora do `date`).
+Atualizado em 22/12/2026 19:33 (hora do `date`).
 
 ## Próximo goal: passar o Foundry, 41 itens (EM CURSO desde 22/12 02:07)
 ### Objetivo
@@ -9,12 +9,12 @@ Construir os 41 itens que o dono escolheu, sem publicar nem instalar. Plano e cr
 - `~/jogos/goal-2212/`: `REGRAS-DO-AGENTE.md` (todo agente lê), `vez.cjs` (fila: 1 tsc, 1 vitest, 1 playwright, 3 navegadores; espera RAM, memória comprometida e disco de 8 GB; `--quem dono-...` passa na frente), `trava.cjs` (costura, um por vez), `painel.cjs "60 minutes ago"` (situação de tudo), `vigia.cjs <min>` (acorda se disco ou RAM apertarem), `estado/` (um arquivo por item e lote), `bilhetes/`, `bugs/`, `fontes/`, `desempenho/COMO-RODAR.md`.
 - Roteiros em `tmp/goal-2212/wf/` (`frentes.cjs` + `gerar.cjs` geram `frente-X.js`; `gerar-consertos.cjs` para bugs; `arte-2.js`). Workflow só aceita script de dentro do repo.
 - Em segundo plano: `servidor-fotos.mjs` (porta 1549, sem recarga) e `segurar-grafo.cjs` (segura o refazer do grafo; parar no fim e rodar `node ~/.claude/scripts/graph-sync.js C:/dev/labirinto --foreground`).
-### Estado em 22/12/2026 19:13
+### Estado em 22/12/2026 19:33
 - **Frente 0 fechada** (formato 8, protocolo, recorte, encaixes, teste da campanha). 125 de 125 mapas antigos gravam byte a byte iguais (commit `585921101` acertou o conserto dos pisos).
 - **Rodando (workflows da sessão 1665c923):** A1 `wf_b89679f7-c73`, A2 `wf_d2ad47cd-d18`, D `wf_2f2d9109-d2d`, E1 `wf_be4415ec-ef5`, E2 `wf_e34f570b-2d6`, F `wf_d768b9c7-e1d`, H1 `wf_82f802cc-caf`, H2 `wf_8056a413-a58`, B `wf_00cf71a7-b5c`, consertos de bugs `wf_46db94e5-23b`, arte segunda leva `wf_c00f4ad7-f96`; agentes: bugs dos minijogos, conselho da arte.
-- **Itens:** 20 verificado; 26, 36 e 44 na segunda volta (reprovados uma vez na conferência, consertados); 10 costurado; 1 na costura; 6, 15 e 22 construídos, na fila; 25 e 41 em construção. Nenhum passou pelo conselho ainda.
+- **Itens (22/12 19h33):** conferidos por agente novo: 1, 6, 10, 20, 22, 25, 26, 36, 44. Encaixados, na conferência: 11, 15, 41. Construindo: 27, 33, 45 e os seguintes de cada frente. Nenhum voto do conselho registrado ainda; a frente E1 (20 e 25) é a mais adiantada.
 - **Item 16:** 407 de 407 imagens vistas; primeira leva 150 de 150 desenhada e INTEGRADA (415 carimbos, 48 móveis, 80 chãos; só `capim-de-outono-aguado` ficou fora); conselho da primeira leva, 1a passagem: 128 aprovadas, 22 reprovadas (`~/jogos/goal-2212/conselho/arte-1-passagem-1.json`, ressalvas em `arte-1-ressalvas.md`); refazendo e passando a 2a e última vez em `tmp/goal-2212/wf/arte-refazer-1.js` (16:00). Molde do conselho da arte: `modelo-conselho-arte.js`. Segunda leva de 143 em 43 famílias desenhando (`wf_c00f4ad7-f96`); depois: integrador lote 3, conselho dela. O dono aprovou a galeria e a segunda leva em 22/12: https://claude.ai/artifact/YMXT6FqJX5vPFDVAJtNPn7. Pendências do integrador em `estado/16-integrador.json` (32 retratos de teste vencidos para o fechamento).
-- **Bugs:** rodada 1 fechada (63 confirmados, 11 sobras, tudo encaixado). Alavanca, Fogo sozinho e Tiro consertados (`117c64d92`, `63de78d38`, guias em `06123737d`). 22/12 18h30: rodando o agente das 5 sobras dos minijogos (alavanca sozinha presa, telas que reabrem, baú, dois do puzzle; estado em `bugs-minijogos-3.json`). Faltam as rodadas 2 e 3 e medir a abertura da jogadora de novo.
+- **Bugs:** rodada 1 fechada (63 confirmados, 11 sobras, tudo encaixado). Minijogos: Alavanca, Fogo, Tiro (`117c64d92`, `63de78d38`) e mais cinco sobras (`932f4f401`, `a8504e578`, `84aba22a8`, guia `d99db2277`). 22/12 19h33: o mesmo agente conserta as últimas quatro (Pesca presa depois do "Agora não" é a mais séria; estado em `bugs-minijogos-3.json`). Faltam as rodadas 2 e 3 de caça e medir a abertura da jogadora de novo.
 - **Desempenho antes:** medido; a jogadora abrindo a cena tinha uma tarefa de 406 a 542 ms (meta 200).
 - **Pedido do dono que passa na frente:** ver o Claude jogando o "Esgoto do Castelo (teste)" até o Tri, em vídeo; vídeos em `~/jogos/esgoto-do-dono/video/`.
 ### Próximos passos
