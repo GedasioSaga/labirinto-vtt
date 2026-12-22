@@ -55,6 +55,8 @@ function madeiraDa(casca: MaterialDaPeca, frio: boolean): MadeiraDaTora {
 
 /** Px entre as rachas de través, e quanto o fio de luz se afasta do sulco. */
 const CHAPA = 21
+/** Px entre as cicatrizes de galho da bétula. */
+const VAO_DA_CICATRIZ = 40
 const DO_SULCO_AO_FIO = 1.5
 /** Menos grosso que isto (px), o pau tem quatro faces e não racha de través. */
 const FINO = 9
@@ -79,10 +81,15 @@ function pintarCasca(s: Float32Array, m: MadeiraDaTora, l: number, a: number, ra
   const px = (Math.PI / faces) * raio * Math.cos(fi)
   const soma = { fundo: 0, fio: 0 }
   if (m.betula) {
-    // A bétula não tem sulco: tem riscos curtos de través, em volta do tronco.
+    // A bétula não tem sulco: tem riscos de través em volta do tronco, cada um do seu comprimento, e as cicatrizes escuras
+    // dos galhos que caíram. Só com riscos iguais, lia como bambu.
     const c = Math.floor(a / 7)
     const perto = Math.abs(a - (c + 0.2 + 0.6 * hash(c, k, 311)) * 7)
-    if (hash(c, k, 312) < 0.5) soma.fundo = (1 - perto / 1.1) * passoSuave(0.5, 0.3, Math.abs(onde - k - 0.5))
+    const meio = 0.08 + 0.44 * hash(c, k, 313)
+    if (hash(c, k, 312) < 0.5) soma.fundo = (1 - perto / 1.1) * passoSuave(meio + 0.12, meio - 0.08, Math.abs(onde - k - 0.5))
+    const v = Math.floor(a / VAO_DA_CICATRIZ)
+    const daCicatriz = Math.hypot(a - (v + 0.2 + 0.6 * hash(v, 1, 314)) * VAO_DA_CICATRIZ, 1.6 * px * (onde - 1 - (faces - 2) * hash(v, 2, 314))) + 3 * ruido(a * 0.5, onde * 3)
+    soma.fundo = Math.max(soma.fundo, Math.min(1, 1.4 - daCicatriz / 3))
   } else {
     const divisa = Math.round(onde)
     if (divisa > 0 && divisa < faces) sulco((onde - divisa) * px, 0.8 + 0.03 * raio, passoSuave(-0.34, -0.08, ruido(a * 0.045 + divisa * 41, divisa * 5.7 + semente)), claro, soma)
