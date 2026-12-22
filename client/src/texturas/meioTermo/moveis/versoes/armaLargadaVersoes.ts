@@ -11,11 +11,11 @@
  */
 import { hash } from '../../../ruido'
 import type { ContextoDoMovel } from '../contexto'
-import { cadeia, elipse, poligono, type Ponto } from '../formas'
-import { ruido, SOMBRA_X, SOMBRA_Y, type Cena } from '../motor'
+import { cadeia, capsula, elipse, poligono, type Ponto } from '../formas'
+import { ruido, SOMBRA_X, SOMBRA_Y, type Cena, type Textura } from '../motor'
 import { madeiraCrua, mancha } from '../apoioDosCaixotes'
 import { claridade, liso, luzNaCoisa, noTamanho } from '../apoioDosLivrosEPapeis'
-import { ESCURO_DO_FERRO } from '../apoioDasMiudezasDeMesa'
+import { ESCURO_DO_FERRO, type Coisa } from '../apoioDasMiudezasDeMesa'
 import { ADAGA, besta, comprimento, contida, espada, ESPADA_LARGA, espadaCurva, facao, machado, postaEm, type Arsenal } from '../apoioDasArmas'
 import { PEGADA_DA_ARMA } from '../armaLargada'
 import type { VersoesDesenhadas } from '.'
@@ -34,12 +34,14 @@ const SOBE = 0.78
 /** Quanto da lâmina fica à vista, da guarda à terra (px): o palmo que diz "cravada", e não "caída". */
 const PALMO = 11.5
 const TERRA = liso([0x84, 0x6a, 0x54])
-/** A terra mexida em volta da entrada, rente ao chão (px, a partir dela). */
-const MEXIDA: readonly Ponto[] = [[-7.6, -1], [-6.4, -4.8], [-1.8, -6.6], [3.4, -6.4], [8, -4.4], [9.6, 0.4], [7.8, 4.8], [2.6, 6.8], [-3.2, 6.6], [-6.8, 3.8]]
-/** Os torrões que a lâmina levantou, de trás para a frente: [x, y, raio]. Os miúdos, soltos em volta, são poucos. */
-const TORROES: readonly (readonly [number, number, number])[] = [[-4.4, -4.4, 1.7], [-5, 4, 1.8], [-0.6, -4.9, 2.4], [-1, 4.8, 2.3], [3.8, -4.3, 2.7], [3.6, 4.5, 2.6], [6.9, -1.4, 2.5], [6.7, 2.4, 2.2], [9.7, -3.8, 0.9], [10.3, 1.6, 0.8], [-8, 2.6, 0.7]]
-/** Os da frente, que cobrem o fim da lâmina: ela some DENTRO da terra, não atrás de um risco. */
-const NA_FRENTE: readonly (readonly [number, number, number])[] = [[1.3, -2.2, 2.4], [1.5, 2.1, 2.5], [4, 0, 2.6]]
+/** O montinho de terra em volta da entrada (px, a partir dela): o contorno, o alto e os raios do bojo dele. */
+const MONTINHO: readonly Ponto[] = [[-6.2, -1.2], [-4.8, -5], [-0.6, -7.2], [4.4, -6.9], [8.6, -4.8], [10.6, -0.6], [9, 4], [4.8, 6.7], [-0.4, 7.3], [-4.8, 5.2]]
+const ALTO_DO_MONTINHO: Ponto = [2, 0]
+const RAIOS_DO_MONTINHO: Ponto = [9, 7.4]
+/** A beira do montinho que fica por cima da lâmina: ela some DENTRO da terra, não atrás de um risco. */
+const BEIRA: readonly Ponto[] = [[-1.2, -1.2], [-0.4, -2.8], [1.6, -4], [4.4, -3.4], [6, -0.4], [4.8, 3.2], [2, 4.1], [-0.8, 3], [-0.2, 1.6], [-1.8, 0.4]]
+/** Os torrões e as migalhas que a lâmina jogou em volta: [x, y, raio]. */
+const TORROES: readonly (readonly [number, number, number])[] = [[-3.2, -5.6, 1.6], [3.4, -6.2, 1.9], [8.4, -3, 1.6], [7.4, 4, 1.9], [0.8, 6.4, 1.6], [-5.2, 4, 1.2], [11.6, -5.4, 0.7], [12.2, 1.8, 0.9], [10, 6.8, 0.7], [-7.8, -3.8, 0.8], [-7.4, 6.4, 0.6], [5.2, 8.6, 0.7], [-1.8, -8.8, 0.6], [13.8, -1.8, 0.5]]
 
 /** A sombra de uma espada que sai do chão: cada pedaço cai mais longe quanto mais alto está. */
 function sombraDaCravada(c: ContextoDoMovel, cena: Cena, guarda: number, pomo: number, meiaGuarda: number): void {
@@ -61,46 +63,57 @@ function sombraDaCravada(c: ContextoDoMovel, cena: Cena, guarda: number, pomo: n
   cena.sombras.push({ forma: elipse(px, py, 2.2, 2.2), z: 0, forca: 0.26, suave: 1.6 })
 }
 
-/**
- * Um torrão: a placa de terra de seis lados que a lâmina levantou, comprida para fora e caída para longe dela. Redondo e
- * abaulado, um montinho deles lia como feijão.
- */
+/** Um torrão: a pedra de terra de sete lados, que caiu de qualquer jeito. */
 function torrao(q: Arsenal, x: number, y: number, r: number, sem: number): void {
-  const { por, sombra, luz, pintada } = postaEm(q, { x: ENTRADA[0] + x, y: ENTRADA[1] + y, ang: Math.atan2(y, x) + (hash(sem, 1, 990) - 0.5) * 0.7 })
-  const LADOS = 6
+  const { por, sombra, luz, pintada } = postaEm(q, { x: ENTRADA[0] + x, y: ENTRADA[1] + y, ang: hash(sem, 1, 990) * 6 })
+  const LADOS = 7
   const forma = poligono(Array.from({ length: LADOS }, (_, i): Ponto => {
-    const a = ((i + 0.5 + (hash(i, sem, 991) - 0.5) * 0.7) / LADOS) * Math.PI * 2
-    const longe = r * (0.86 + 0.32 * hash(i, sem, 992))
-    return [Math.cos(a) * longe * 1.14, Math.sin(a) * longe * 0.86]
+    const a = ((i + (hash(i, sem, 991) - 0.5) * 0.7) / LADOS) * Math.PI * 2
+    const longe = r * (0.82 + 0.34 * hash(i, sem, 992))
+    return [Math.cos(a) * longe * 1.1, Math.sin(a) * longe * 0.86]
   }))
   sombra(forma, r * 0.9, 0.3)
   por(forma, TERRA, {
-    bisel: Math.min(0.8, r * 0.34),
-    contorno: 0.14,
-    tom: 0.94 + 0.14 * hash(sem, 2, 993),
+    bisel: r * 0.42,
+    contorno: 0.12,
+    tom: 0.96 + 0.14 * hash(sem, 2, 993),
     semente: sem,
-    projeta: { dist: r * 0.32, forca: 0.32, suave: 0.6 },
+    projeta: { dist: r * 0.4, forca: 0.32, suave: 0.6 },
     textura: pintada((px, py, s) => {
-      s[3] += contida(claridade(luz, -0.42, 0) + ruido(px * 0.9 + sem, py * 0.9) * 0.24 + ruido(px * 2.2, py * 2.2 + sem) * 0.14)
+      s[3] += contida(claridade(luz, (-0.24 * px) / r, (-0.24 * py) / r) + ruido(px * 0.9 + sem, py * 0.9) * 0.24 + ruido(px * 2.2, py * 2.2 + sem) * 0.14)
     }),
   })
 }
 
-/** O chão que a lâmina abriu: a terra mexida e os torrões levantados. Racha riscada em volta lia como raiz. */
-function terraRevolvida(q: Arsenal): void {
-  const { por, pintada } = postaEm(q, { x: ENTRADA[0], y: ENTRADA[1], ang: 0 })
-  por(mancha(MEXIDA), TERRA, {
-    bisel: 0,
-    contorno: 0,
-    alfa: 0.94,
-    suave: 2.2,
-    tom: 0.86,
-    semente: 9680,
-    textura: pintada((px, py, s) => {
-      s[3] += ruido(px * 0.8, py * 0.8 + 3) * 0.3 + ruido(px * 2, py * 2) * 0.16 - 0.2 * Math.max(0, 1 - Math.hypot(px, py) / 5)
-    }),
+/** Terra solta com o bojo do montinho: o lado da luz claro, o outro fundo, e o grão por cima. */
+function texturaDaTerra({ luz, pintada }: Coisa): Textura {
+  const [mx, my] = ALTO_DO_MONTINHO
+  const [rx, ry] = RAIOS_DO_MONTINHO
+  return pintada((px, py, s) => {
+    const [dx, dy] = [(px - mx) / rx, (py - my) / ry]
+    // O passo do montinho é mais forte a meio caminho: no alto e na beira a terra fica quase deitada.
+    const passo = 1.5 * Math.exp(-1.6 * (dx * dx + dy * dy))
+    const grao = ruido(px * 0.9, py * 0.9 + 3) * 0.24 + ruido(px * 2.1 + 5, py * 2.1) * 0.2
+    s[3] += contida(claridade(luz, -passo * dx, -passo * dy) + grao)
   })
+}
+
+/** O chão que a lâmina abriu: o montinho e, em volta, o que ela jogou. */
+function terraRevolvida(q: Arsenal): void {
+  const coisa = postaEm(q, { x: ENTRADA[0], y: ENTRADA[1], ang: 0 })
+  coisa.sombra(mancha(MONTINHO), 2.4, 0.3)
+  coisa.por(mancha(MONTINHO), TERRA, { bisel: 0, contorno: 0, alfa: 0.96, suave: 1.5, tom: 0.94, semente: 9680, textura: texturaDaTerra(coisa) })
+  // A fenda dos dois lados da lâmina.
+  for (const lado of [-1, 1]) coisa.por(capsula(-5, lado * 3.2, 1, lado * 2.6, 0.8), TERRA, { bisel: 0, contorno: 0, tom: 0.6, alfa: 0.62, suave: 0.7, semente: 9681 })
   TORROES.forEach(([x, y, r], i) => torrao(q, x, y, r, 9690 + i))
+}
+
+/** A beira que cobre o fim da lâmina, com dois torrões em cima dela. */
+function beiraDaTerra(q: Arsenal): void {
+  const coisa = postaEm(q, { x: ENTRADA[0], y: ENTRADA[1], ang: 0 })
+  coisa.por(mancha(BEIRA), TERRA, { bisel: 0.8, contorno: 0.1, tom: 0.98, semente: 9682, projeta: { dist: 1.2, forca: 0.44, suave: 0.6 }, textura: texturaDaTerra(coisa) })
+  torrao(q, 1.6, -2.6, 1.3, 9710)
+  torrao(q, 3.6, 1.6, 1.7, 9711)
 }
 
 export const versoesDaArmaLargada: VersoesDesenhadas = {
@@ -124,6 +137,6 @@ export const versoesDaArmaLargada: VersoesDesenhadas = {
     terraRevolvida(q)
     // A espada não deita no chão: a sombra dela é a de cima, e não a de coisa pousada.
     espada({ ...q, emCima: true }, { x: (guarda - tras + ENTRADA[0] + 5) / 2, y: 0, ang: 0 }, f, 9670)
-    NA_FRENTE.forEach(([x, y, r], i) => torrao({ ...q, emCima: true }, x, y, r, 9710 + i))
+    beiraDaTerra({ ...q, emCima: true })
   }),
 }
