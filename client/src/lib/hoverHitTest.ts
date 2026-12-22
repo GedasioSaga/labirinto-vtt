@@ -43,7 +43,7 @@ import { isOnPropRotateHandle, isOnRoomRotateHandle, roomRotationOf } from './ro
 import { isOnStairRotateHandle } from './stairRotation'
 import { findSelectableAt } from './selectionHitTest'
 import type { PinosNoToque } from './marcadorDeContinente'
-import { findBoxCornerHandleAt, findDoorEndHandleAt, findNearestVertexHandleAt, findPropCornerHandleAt, findRoomCornerHandleAt, findStairHandleAt, findVertexHandleAt, isOnFenceCurveHandle, isOnRadiusHandle } from './handleHitArea'
+import { findBoxCornerHandleAt, findDoorEndHandleAt, findNearestVertexHandleAt, findPropCornerHandleAt, findRoomCornerHandleAt, findStairHandleAt, findVertexHandleAt, isOnConeHandle, isOnFenceCurveHandle, isOnRadiusHandle } from './handleHitArea'
 import { canInteractInLayer, propLayer, stairLayer, wallLayer } from './layers'
 import { alcasDoDesenho, editavelPorPontos } from './pontosChave'
 import { areaSelectionBounds, type AreaSelection } from './areaSelection'
@@ -136,6 +136,8 @@ export function resolveHoverHit(input: HoverHitInput): HoverHit {
     }
     if (selection.kind === 'light') {
       const light = map.lights.find((l) => l.id === selection.id)
+      // A mesma ordem do pointerdown (`pixi/canvas/ponteiro/alcasDaSelecao.ts`): a que vira o cone antes da do raio.
+      if (light && canInteract(light) && isOnConeHandle(light, worldPoint, scale)) return { kind: 'rotate', corner: null, target: null }
       if (light && canInteract(light) && isOnRadiusHandle(light, worldPoint, scale)) return { kind: 'radius', corner: null, target: null }
     }
     // Alças da escada (pontas, laterais, meio): a mesma condição do pointerdown (`pixi/stairHandleGesture.ts`).

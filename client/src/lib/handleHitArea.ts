@@ -27,7 +27,7 @@ import { findBoxCornerAt, boxCorners, pointInPropAxis, propBoundingBox, RESIZE_H
 import { findRoomCornerAt, ROOM_CORNER_HIT_TOLERANCE, type RoomCorner } from './roomOps'
 import { findCurveControlPointAt } from './selectionHitTest'
 import { cornerHandleExtent } from '../pixi/drawRoomHandles'
-import { findLightRadiusHandleAt, LIGHT_RADIUS_HANDLE_TOLERANCE, type RadiusHandleTarget } from '../pixi/drawEditHandles'
+import { coneRotateHandle, findLightRadiusHandleAt, LIGHT_RADIUS_HANDLE_TOLERANCE, type RadiusHandleTarget } from '../pixi/drawEditHandles'
 
 /** Tolerância de vértice, ponto médio e ponta de parede/linha, em px de TELA —
  *  o mesmo valor padrão de `findCurveControlPointAt` com zoom 1. */
@@ -176,4 +176,10 @@ export function isOnFenceCurveHandle(prop: Prop, point: Point, cameraScale: numb
 /** Alça de raio (Luz, Drawing círculo) sob o ponteiro, no zoom `cameraScale`. */
 export function isOnRadiusHandle(target: RadiusHandleTarget, point: Point, cameraScale: number): boolean {
   return findLightRadiusHandleAt(target, point, screenToWorldTolerance(LIGHT_RADIUS_HANDLE_TOLERANCE, cameraScale))
+}
+
+/** A alça que vira o cone da Luz sob o ponteiro: a mesma conta do desenho. Luz sem cone não tem alça. */
+export function isOnConeHandle(luz: RadiusHandleTarget, point: Point, cameraScale: number): boolean {
+  const alca = coneRotateHandle(luz, cameraScale)
+  return alca !== null && Math.hypot(point.x - alca.knob.x, point.y - alca.knob.y) <= alca.hitRadius
 }

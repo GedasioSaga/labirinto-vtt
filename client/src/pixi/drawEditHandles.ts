@@ -1,11 +1,12 @@
 import type { Graphics } from 'pixi.js'
-import type { MapData, RegionPoint, Drawing, Region, Stair } from '../types/map'
+import type { Light, MapData, RegionPoint, Drawing, Region, Stair } from '../types/map'
 import type { Selection, DrawingTool } from '../types/tools'
 import type { Point } from './world'
 import { regionEdgeMidpoints } from '../lib/roomLink'
 import { alcasDoDesenho, editavelPorPontos } from '../lib/pontosChave'
 import { hasRoomCornerHandles } from '../lib/roomOps'
-import { propRotateHandle, roomRotateHandle, roomRotationOf, type RoomRotateHandle } from '../lib/roomRotation'
+import { propRotateHandle, ROOM_ROTATE_HANDLE, roomRotateHandle, roomRotationOf, rotationTrig, type RoomRotateHandle } from '../lib/roomRotation'
+import { noEixoDoCone } from '../regras/luz/formaDaLuz'
 import { isLocked } from '../lib/itemTransform'
 import { cornerHandleExtent, drawCornerHandle, drawCornerHandlesOnScreen, drawRoomHandles } from './drawRoomHandles'
 import { stairHandles } from '../lib/stairHandles'
@@ -43,16 +44,37 @@ export interface RadiusHandleTarget {
   x: number
   y: number
   radius: number
+  /** Só a Luz: com cone, a alça vai para o meio dele. */
+  forma?: Light['forma']
 }
 
 /**
  * Ponto onde a alça de raio é desenhada e onde o arrasto de raio deve
- * responder — sempre sobre a borda do círculo, no eixo +x a partir do centro.
+ * responder — sempre sobre a borda do círculo, no eixo +x a partir do centro
+ * (com cone, no meio dele: a alça do outro lado ficaria no escuro).
  * Função pura: usada tanto pelo desenho abaixo quanto pelo hit-test do
  * PixiCanvas (que não reimporta pixi.js, só matemática).
  */
 export function lightRadiusHandlePosition(target: RadiusHandleTarget): Point {
-  return { x: target.x + target.radius, y: target.y }
+  return noEixoDoCone(target, target.radius)
+}
+
+/**
+ * A ALÇA QUE VIRA O CONE (22/12/2026, item 11): a de girar da Sala e do Objeto (traço + bolinha oca, tamanho fixo na
+ * tela), saindo da ponta do cone, para fora da alça do raio. Sem cone, `null`.
+ */
+export function coneRotateHandle(luz: RadiusHandleTarget, cameraScale: number): RoomRotateHandle | null {
+  if (luz.forma?.cone === undefined) return null
+  const escala = Number.isFinite(cameraScale) && cameraScale > 0 ? cameraScale : 1
+  const { sin, cos } = rotationTrig(luz.forma.giro ?? 0)
+  return {
+    pivot: { x: luz.x, y: luz.y },
+    base: noEixoDoCone(luz, luz.radius),
+    knob: noEixoDoCone(luz, luz.radius + ROOM_ROTATE_HANDLE.offsetPx / escala),
+    up: { x: cos, y: sin },
+    radius: ROOM_ROTATE_HANDLE.radiusPx / escala,
+    hitRadius: ROOM_ROTATE_HANDLE.hitRadiusPx / escala,
+  }
 }
 
 /**
@@ -80,9 +102,24 @@ function drawVertexHandle(graphics: Graphics, x: number, y: number, cameraScale:
  * verdade); o traço dele e a bolinha é que têm tamanho de tela.
  */
 function drawLightRadiusHandle(graphics: Graphics, target: RadiusHandleTarget, cameraScale: number): void {
-  graphics.circle(target.x, target.y, target.radius).stroke({ width: STROKE_WEIGHT.hairline / cameraScale, color: SELECTION_COLOR, alpha: 0.6 })
+  drawLightReach(graphics, target, target.radius, 0.6, cameraScale)
+  // O fim do raio claro, mais apagado: é o meio da luz, não o alcance dela.
+  if (target.forma?.claro !== undefined) drawLightReach(graphics, target, (target.radius * target.forma.claro) / 100, 0.35, cameraScale)
   const handle = lightRadiusHandlePosition(target)
   drawVertexHandle(graphics, handle.x, handle.y, cameraScale)
+}
+
+/** O contorno até `radius`: o círculo inteiro ou, com cone, a fatia dele. */
+function drawLightReach(graphics: Graphics, target: RadiusHandleTarget, radius: number, alpha: number, cameraScale: number): void {
+  const traco = { width: STROKE_WEIGHT.hairline / cameraScale, color: SELECTION_COLOR, alpha }
+  const cone = target.forma?.cone
+  if (cone === undefined) {
+    graphics.circle(target.x, target.y, radius).stroke(traco)
+    return
+  }
+  const meio = target.forma?.giro ?? 0
+  const emRadianos = Math.PI / 180
+  graphics.moveTo(target.x, target.y).arc(target.x, target.y, radius, (meio - cone / 2) * emRadianos, (meio + cone / 2) * emRadianos).closePath().stroke(traco)
 }
 
 type CircleDrawing = Extract<Drawing, { kind: 'circle' }>
@@ -406,7 +443,11 @@ export function drawEditHandles(
 
   if (selection.kind === 'light') {
     const light = map.lights.find((l) => l.id === selection.id)
-    if (light && !isLocked(light)) drawLightRadiusHandle(graphics, light, scale)
+    if (light && !isLocked(light)) {
+      // O traço da alça de girar nasce na ponta do cone: a bolinha do raio fica por cima dele.
+      drawRotateHandle(graphics, coneRotateHandle(light, scale), view)
+      drawLightRadiusHandle(graphics, light, scale)
+    }
     return
   }
 

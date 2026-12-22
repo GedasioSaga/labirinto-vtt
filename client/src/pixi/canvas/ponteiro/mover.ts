@@ -359,7 +359,9 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
   }
 
   if (ctx.gesto.mode === 'rotating-light') {
-    girarCone(ctx.gesto, ctx.toWorldPoint(event.global.x, event.global.y), event.altKey)
+    const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
+    const giro = girarCone(ctx.gesto, worldPoint, event.altKey || event.ctrlKey || event.metaKey, event.shiftKey)
+    if (giro !== null) ctx.dimensionLabelRenderer.show(ctx.angleIndicatorContainer, worldPoint, `${giro}°`, ctx.computeViewport())
     return
   }
 

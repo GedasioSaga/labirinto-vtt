@@ -187,6 +187,9 @@ function mapaDeAntesDoArrasto(gesto: EstadoDoGesto): MapData | null {
     case 'dragging-line-body':
     case 'dragging-floor-body':
       return gesto.bodyDragSnapshot
+    case 'dragging-light-radius':
+    case 'rotating-light':
+      return gesto.lightRadiusDragSnapshot
     default:
       return null
   }
