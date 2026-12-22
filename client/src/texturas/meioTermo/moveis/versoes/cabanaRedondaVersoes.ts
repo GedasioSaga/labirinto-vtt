@@ -45,7 +45,8 @@ function texturaDoColmo(c: ContextoDoMovel): Textura {
     let sombra = 0
     for (let j = 0; j < COLMO.length; j += 1) {
       const raio = COLMO[j]
-      const [vx, vy] = [p.nx * raio, p.ny * raio]
+      const vx = p.nx * raio
+      const vy = p.ny * raio
       const fio = ruido(vx * 0.52 + j * 13, vy * 0.52 + j * 7)
       const molho = ruido(vx * 0.13 + j * 5, vy * 0.13 + 3)
       const ponta = raio + 6 * fio + 9 * molho

@@ -182,7 +182,8 @@ export function ferradura(meio: number): Planta {
 export const QUADRADA: Planta = {
   arco: 0,
   ler(x, y, p) {
-    const [ax, ay] = [Math.abs(x), Math.abs(y)]
+    const ax = Math.abs(x)
+    const ay = Math.abs(y)
     if (ax > ay) {
       p.desce = ax
       p.nx = x < 0 ? -1 : 1
@@ -198,6 +199,9 @@ export const QUADRADA: Planta = {
     }
   },
 }
+
+/** Mais longe que isto (px) nenhuma borda macia de sombra alcança. */
+const LONGE_DO_ANEL = 12
 
 /** Um pedaço de anel de meio (cx, cy), do rumo `a0` ao `a1`: serve de peça e de sombra, porque a distância é barata. */
 export function arcoDePedra(cx: number, cy: number, r0: number, r1: number, a0: number, a1: number): Forma {
@@ -216,12 +220,16 @@ export function arcoDePedra(cx: number, cy: number, r0: number, r1: number, a0: 
       }
     }
   }
+  const [perto, fora] = [Math.max(0, r0 - LONGE_DO_ANEL) ** 2, (r1 + LONGE_DO_ANEL) ** 2]
   return {
     b,
     d(x, y) {
       const dx = x - cx
       const dy = y - cy
-      const r = Math.sqrt(dx * dx + dy * dy)
+      const quadrado = dx * dx + dy * dy
+      // Metade da caixa de um anel é o miolo e os cantos: ali basta dizer que está longe.
+      if (quadrado < perto || quadrado > fora) return LONGE_DO_ANEL
+      const r = Math.sqrt(quadrado)
       const e0 = dx * s0 - dy * c0
       const e1 = dy * c1 - dx * s1
       const corte = largo ? (e0 < e1 ? e0 : e1) : e0 > e1 ? e0 : e1
@@ -433,7 +441,8 @@ export function texturaDePedras(o: Pedras): Textura {
     let a1 = (fila.ate - ao) * k - torto
     daFalha = Math.min(r - primeira, beira - r)
     if (f.trecho !== undefined && noArco) {
-      const [d0, d1] = [(q.ao - f.trecho[0]) * q.desce, (f.trecho[1] - q.ao) * q.desce]
+      const d0 = (q.ao - f.trecho[0]) * q.desce
+      const d1 = (f.trecho[1] - q.ao) * q.desce
       a0 = Math.min(a0, d0)
       a1 = Math.min(a1, d1)
       daFalha = Math.min(daFalha, d0, d1)
@@ -486,7 +495,11 @@ export function texturaDePedras(o: Pedras): Textura {
       if (o.vazada === true) s[5] *= 1 - naJunta
       else if (o.fundo === undefined) tingir(s, escuro, naJunta * 0.88)
       else {
-        const [r0, g0, b0, l0, a0] = [s[0], s[1], s[2], s[3], s[5]]
+        const r0 = s[0]
+        const g0 = s[1]
+        const b0 = s[2]
+        const l0 = s[3]
+        const a0 = s[5]
         o.fundo(x, y, s, escala)
         s[0] = r0 + (s[0] - r0) * naJunta
         s[1] = g0 + (s[1] - g0) * naJunta
@@ -680,7 +693,8 @@ export function porTabuaVelha(c: Bancada, cena: Cena, tons: TonsDaPedra, q: Tabu
   const forma: Forma = {
     b: contorno.b,
     d(x, y) {
-      const [fx, fy] = [Math.abs(x) - L, Math.abs(y) - m]
+      const fx = Math.abs(x) - L
+      const fy = Math.abs(y) - m
       const fora = fx > fy ? fx : fy
       return fora > 4 ? fora : contorno.d(x, y)
     },
@@ -820,8 +834,10 @@ export function porEspinho(c: ContextoDoMovel, cena: Cena, tons: TonsDaPedra, q:
       semente: q.sem % 997,
       projeta,
       textura: (_u, _v, x, y, _p, s, escala) => {
-        const [dx, dy] = [x - q.x, y - q.y]
-        const [px, py] = [dx * co + dy * si, dy * co - dx * si]
+        const dx = x - q.x
+        const dy = y - q.y
+        const px = dx * co + dy * si
+        const py = dy * co - dx * si
         const lado = limitar01(py * escala + 0.5)
         let t = deCima + (deBaixo - deCima) * lado + 0.25 * ruido(px * 0.3 + q.sem, py * 0.6)
         if (px < 3.6) t = t * 0.55 - 0.3
@@ -854,7 +870,8 @@ export function texturaDaCinta(giro: number, tons: TonsDaPedra, planta: Planta, 
     const doRebite = Math.sqrt(naVolta * naVolta + (p.desce - raio) * (p.desce - raio))
     if (doRebite < cabeca + 1.1) {
       const cobre = limitar01((cabeca - doRebite) * escala + 0.5)
-      const [ex, ey] = [-naVolta * p.ny + (p.desce - raio) * p.nx, naVolta * p.nx + (p.desce - raio) * p.ny]
+      const ex = -naVolta * p.ny + (p.desce - raio) * p.nx
+      const ey = naVolta * p.nx + (p.desce - raio) * p.ny
       const daCabeca = 0.35 + (1.5 * (ex * lx + ey * ly)) / cabeca
       t = t - 0.5 + (daCabeca - t + 0.5) * cobre
     }
@@ -902,6 +919,26 @@ export function neveEmManchas(sem: number, quanta: number | CampoDaNeve, tamanho
   return (x, y) => {
     const larga = (typeof quanta === 'number' ? quanta : quanta(x, y)) + tamanho * 26 * ruido(x * f1 + sem, y * f1 + 3)
     return larga > folga || larga < -folga ? larga : larga + tamanho * 9 * ruido(x * f2 + 7, y * f2 + sem)
+  }
+}
+
+/** O vão da grade (px): bem menor que a menor mancha de neve. */
+const VAO_DA_GRADE = 2
+
+/** O campo lido numa grade, no quadrado de meia medida `meia`: ele é liso, e a neve pergunta por ele até três vezes por ponto da torre inteira. */
+export function emGrade(campo: CampoDaNeve, meia: number): CampoDaNeve {
+  const n = Math.ceil((2 * meia) / VAO_DA_GRADE) + 2
+  const grade = new Float32Array(n * n)
+  for (let k = 0; k < grade.length; k += 1) grade[k] = campo((k % n) * VAO_DA_GRADE - meia, Math.floor(k / n) * VAO_DA_GRADE - meia)
+  return (x, y) => {
+    const u = (x + meia) / VAO_DA_GRADE
+    const v = (y + meia) / VAO_DA_GRADE
+    const [i, j] = [Math.floor(u), Math.floor(v)]
+    if (i < 0 || j < 0 || i >= n - 1 || j >= n - 1) return campo(x, y)
+    const k = j * n + i
+    const deCima = grade[k] + (grade[k + 1] - grade[k]) * (u - i)
+    const deBaixo = grade[k + n] + (grade[k + n + 1] - grade[k + n]) * (u - i)
+    return deCima + (deBaixo - deCima) * (v - j)
   }
 }
 

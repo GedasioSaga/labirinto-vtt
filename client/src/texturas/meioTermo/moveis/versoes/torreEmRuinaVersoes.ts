@@ -10,7 +10,7 @@ import type { ContextoDoMovel, MontarMovel } from '../contexto'
 import type { Ponto } from '../formas'
 import { ruido, type Cena } from '../motor'
 import { luzNaCoisa, noTamanho } from '../apoioDosLivrosEPapeis'
-import { arcoDePedra, neveEmManchas, rumoDe, VOLTA } from '../apoioDasTorresECabana'
+import { arcoDePedra, emGrade, neveEmManchas, rumoDe, VOLTA } from '../apoioDasTorresECabana'
 import { LADO_DA_RUINA, musgo, naRuina, porAlicerce, porTorreEmRuina, type CorDoChao, type PlantaDaRuina, type TrocasDaRuina } from '../torreEmRuina'
 import { folhasDaHaste, haste, porHaste, porHera, tonsDaHera, VERDE_DA_HERA, type FolhaDeHera } from '../../../../carimbos/pintados/_hera'
 import type { ContextoDoCarimbo } from '../../../../carimbos/pintados/pintura'
@@ -50,7 +50,7 @@ const MEIO_ARCO: PlantaDaRuina = {
 
 // ---------- o alicerce ----------
 
-const DE_CAPIM: CorDoChao = { terra: [rgb('#6d5743'), rgb('#87704f'), rgb('#9f8b65')], capim: rgb('#73824d'), quanto: 0.72 }
+const DE_CAPIM: CorDoChao = { terra: [rgb('#6d5743'), rgb('#87704f'), rgb('#9f8b65')], capim: rgb('#73824d'), quanto: 0.54 }
 
 /** O que sobra quando levam as pedras embora: a planta da torre numa fiada gasta, com o capim por dentro. */
 const ALICERCE: PlantaDaRuina = {
@@ -63,7 +63,7 @@ const ALICERCE: PlantaDaRuina = {
   piso: 0.3,
   derrama: 0,
   saia: 7,
-  ralo: 0.4,
+  ralo: 0.26,
   caidos: [
     [102, 0.52, 0.8, 9, 6.6, 7], [94, -0.46, -0.3, 7.6, 5.4, 6], [66, 2.5, 0.5, 8, 6, 6], [52, 2.76, 1.1, 5.4, 4.2, 4], [70, -2.1, 0.3, 7, 5, 5], [150, 0.02, 0.4, 7, 5, 6], [40, 0.3, -0.5, 6, 4.4, 4],
     [156, 1.66, 0.2, 6.6, 5, 5], [160, -1.5, 0.9, 7, 5, 5], [154, 3.1, -0.4, 6, 4.4, 5],
@@ -108,9 +108,9 @@ const FOLHA: readonly [number, number] = [8.9, 5.3]
 /** A hera que tomou o alto da parede: cai pelos dois lados, mais para fora, e as folhas claras ficam em cima. */
 function porHeraNaTorre(c: ContextoDoMovel, cena: Cena, q: PlantaDaRuina): void {
   const carimbo: ContextoDoCarimbo = { giro: 0, semente: 3, peca: c.peca, g: c.g }
-  const meio = q.raio - 16
   // A haste corre por cima da parede: a sombra dela no chão, que o ajudante pinta, ninguém vê.
   const semSombra: Cena = { ...cena, sombras: [] }
+  const meio = q.raio - 16
   const pilha: { folha: FolhaDeHera; tom: number; nova: number }[] = []
   TOUCEIRAS.forEach(([onde, meia, hastes, deCima], j) => {
     const h = (i: number, k: number): number => hash(i + j * 50, k, 4841)
@@ -166,17 +166,15 @@ function comNeve(c: ContextoDoMovel): PlantaDaRuina {
     return 12 * limitar01(((dx * ux + dy * uy) / dentro) * 1.8 - 0.7) - 5.2 - 1.3 * Math.max(0, Math.sqrt(dx * dx + dy * dy) - raio + 1)
   }
   const noChao = neveEmManchas(83, aoPe, 1.25)
-  // Em cima da parede ela recua da beira; na pedra caída é a mancha solta.
+  // Em cima da parede ela recua da beira; na pedra caída, longe dela, é a mancha solta.
   const naPedra = (x: number, y: number): number => {
-    const mancha = naParede(x, y)
-    if (mancha < -1) return mancha
     const [dx, dy] = [x - meio[0], y - meio[1]]
     const r = Math.sqrt(dx * dx + dy * dy)
-    const naBeira = Math.min(r - dentro, raio - r)
-    if (naBeira <= 0) return mancha + 1
+    const daBeira = Math.min(r - dentro, raio - r)
+    const mancha = Math.min(naParede(x, y), (Math.abs(daBeira) - 3) * 1.4)
+    if (daBeira <= 0 || mancha < -1) return mancha
     // As pontas do vão descem em pedras tortas, e nelas a neve não pousa.
-    const daPonta = (Math.abs(((rumoDe(dy, dx) - vao + 3 * Math.PI) % VOLTA) - Math.PI) - abre) * r - 18
-    return Math.min(mancha, (naBeira - 3) * 1.4, daPonta)
+    return Math.min(mancha, (Math.abs(((rumoDe(dy, dx) - vao + 3 * Math.PI) % VOLTA) - Math.PI) - abre) * r - 18)
   }
   return {
     sem: 71,
@@ -197,7 +195,7 @@ function comNeve(c: ContextoDoMovel): PlantaDaRuina {
     tufos: [[80, 0.74, 7], [132, 0.7, 7], [134, -2.2, 6.5]],
     tabua: [36, -1.7, 1.2, 54],
     cor: GELADA,
-    neve: { naPedra, noChao },
+    neve: { naPedra: emGrade(naPedra, LADO_DA_RUINA * 0.6), noChao: emGrade(noChao, LADO_DA_RUINA * 0.6) },
   }
 }
 

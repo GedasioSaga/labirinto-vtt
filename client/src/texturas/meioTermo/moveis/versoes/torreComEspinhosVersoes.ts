@@ -11,7 +11,7 @@ import { capsula, poligono, type Forma, type Ponto } from '../formas'
 import { ruido, type Cena } from '../motor'
 import { distanciaAoTraco, liso, luzNaCoisa, noTamanho, type Risco } from '../apoioDosLivrosEPapeis'
 import { porPedrisco, porTom, racha, tonsDaRuina } from '../apoioDaRuinaDePedra'
-import { ferradura, porBico, QUADRADA, quinasArrastadas, texturaDeEscamas, type Planta } from '../apoioDasTorresECabana'
+import { discoArrastado, ferradura, porBico, QUADRADA, quinasArrastadas, texturaDeEscamas, type Planta } from '../apoioDasTorresECabana'
 import { andar, cantosDoAndar, DO_ANDAR, ESPINHO, ferroDaTorre, LADO_DA_TORRE, porCoroa, sombraDoCorpo, TELHA, texturaDoTerraco } from '../torreComEspinhos'
 import { musgo } from '../torreEmRuina'
 import type { VersoesDesenhadas } from '.'
@@ -198,6 +198,23 @@ function corpoEmFerradura(topo: number, meio: number, raio: number): Forma {
   }
 }
 
+/** A sombra comprida da ferradura: a do trecho reto e a da meia-volta. Dita em quinas, a volta custava quinze lados por pixel de chão. */
+function ferraduraArrastada(giro: number, topo: number, meio: number, raio: number, alto: number): Forma {
+  const reta = quinasArrastadas(giro, [[-raio, topo], [raio, topo], [raio, meio], [-raio, meio]], alto)
+  const volta = discoArrastado(giro, 0, meio, raio, alto)
+  const atras = reta.b[1]
+  return {
+    b: [Math.min(reta.b[0], volta.b[0]), atras, Math.max(reta.b[2], volta.b[2]), Math.max(reta.b[3], volta.b[3])],
+    d(x, y) {
+      const noReto = reta.d(x, y)
+      const naVolta = volta.d(x, y)
+      const fora = noReto < naVolta ? noReto : naVolta
+      // A volta é um disco inteiro: na torre curta ele passaria para dentro da parede.
+      return fora > atras - y ? fora : atras - y
+    },
+  }
+}
+
 /** A meia torre que sai do meio da parede: o telhado é uma cumeeira que acaba em meio cone. */
 const saliente: MontarMovel = (c, cena) => {
   const ferro = ferroDaTorre(c)
@@ -209,8 +226,7 @@ const saliente: MontarMovel = (c, cena) => {
   const meio = c.hh - sai + 2 - raio
   const corpo = corpoEmFerradura(topo, meio, raio)
   const planta = ferradura(meio)
-  const daFrente = Array.from({ length: 13 }, (_, i): Ponto => [Math.cos((i / 12) * Math.PI) * raio, meio + Math.sin((i / 12) * Math.PI) * raio])
-  sombraDoCorpo(c, cena, corpo, (giro, alto) => quinasArrastadas(giro, [[-raio, topo], [raio, topo], ...daFrente], alto))
+  sombraDoCorpo(c, cena, corpo, (giro, alto) => ferraduraArrastada(giro, topo, meio, raio, alto))
   const reto = meio - topo
   const nosLados = Math.max(0, Math.round((reto - 6) / 28))
   const naFrente = Math.max(5, Math.round((Math.PI * raio) / 28))

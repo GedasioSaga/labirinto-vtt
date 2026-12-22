@@ -144,7 +144,9 @@ export function texturaDoLeque(o: Leque): Textura {
     const cheio = 1 - resta
     porTom(s, o.tons, tom / cheio, 1)
     if (nova > 0) {
-      const [r0, g0, b0] = [s[0], s[1], s[2]]
+      const r0 = s[0]
+      const g0 = s[1]
+      const b0 = s[2]
       porTom(s, NOVA, tom / cheio, 1)
       const k = 1 - nova / cheio
       s[0] += (r0 - s[0]) * k
@@ -198,8 +200,10 @@ export function porEstaca(c: ContextoDoMovel, cena: Cena, tons: TonsDaPedra, q: 
       semente: q.sem % 997,
       projeta: projeta === undefined ? undefined : { dist: projeta, forca: 0.4, suave: 1.6 },
       textura: (_u, _v, x, y, _p, s, escala) => {
-        const [dx, dy] = [x - lugar.x, y - lugar.y]
-        const [px, py] = [dx * co + dy * si, dy * co - dx * si]
+        const dx = x - lugar.x
+        const dy = y - lugar.y
+        const px = dx * co + dy * si
+        const py = dy * co - dx * si
         // Um pau roliço: a luz corre de través; no bico, dois cortes de facão de cor nova.
         const volta = (py / m) * 1.25
         let t = tom + 2.1 * (volta * ly) + 0.25 * lx + 0.6 * ruido(px * 0.06 + q.sem, py * 0.8) + 0.3 * ruido(px * 0.2, py * 1.9 + q.sem)
@@ -207,7 +211,9 @@ export function porEstaca(c: ContextoDoMovel, cena: Cena, tons: TonsDaPedra, q: 
         if (q.bico > 0 && noBico > 0) {
           const doCorte = 0.25 + (py > desvio * 0.6 ? 1 : -1) * 1.05 * ly + 0.3 * ruido(px * 0.3, py * 0.9)
           porTom(s, tons, t, 1)
-          const [r0, g0, b0] = [s[0], s[1], s[2]]
+          const r0 = s[0]
+          const g0 = s[1]
+          const b0 = s[2]
           porTom(s, CORTE, doCorte, 1)
           s[0] = r0 + (s[0] - r0) * noBico
           s[1] = g0 + (s[1] - g0) * noBico

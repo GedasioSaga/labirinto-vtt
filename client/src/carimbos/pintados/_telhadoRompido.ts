@@ -123,7 +123,8 @@ function formaDaCobertura({ co, si }: Casa, rombo: Rombo, folga: number, so?: Re
     d(x, y) {
       const hx = x * co + y * si
       const hy = y * co - x * si
-      const [fx, fy] = [Math.abs(hx) - a, Math.abs(hy) - b]
+      const fx = Math.abs(hx) - a
+      const fy = Math.abs(hy) - b
       const fora = fx > fy ? fx : fy
       if (fora > 0) return fora
       const noRombo = rombo(hx, hy) - folga
@@ -204,6 +205,12 @@ export function porTelhas(casa: Casa, o: Cobertura, projeta: Projecao): void {
   const indice = (i: number, j: number, lado: number): number => (lado * FILEIRAS + j) * COLUNAS + i
   const ha = (i: number, j: number, lado: number): boolean => i >= 0 && i < COLUNAS && j >= 0 && j < FILEIRAS && tem[indice(i, j, lado)] === 1
   const brasaFunda = o.queima === undefined ? o.tons[0] : misturar(o.queima.brasa, o.queima.fuligem, 0.6)
+  /** Que telhas levam brasa na beira: ela corre em trechos, porque na volta toda lia como contorno. */
+  const arde = tem.map((estaLa, k) => {
+    const fileira = Math.floor(k / COLUNAS)
+    const pega = 0.46 + 1.1 * ruido((k % COLUNAS) * 0.27 + o.sem, (fileira % FILEIRAS) * 0.36 + Math.floor(fileira / FILEIRAS) * 7)
+    return o.queima !== undefined && estaLa === 1 && hash(k, o.sem, 5104) < pega ? 1 : 0
+  })
   /** O tom da telha no ponto `q` (de -1 a 1, de través), a `daPonta` px da ponta dela e a `deCima` px da ponta da de cima. */
   const tomDaTelha = (k: number, lado: number, q: number, daPonta: number, deCima: number): number => {
     const aq = Math.abs(q)
@@ -253,8 +260,8 @@ export function porTelhas(casa: Casa, o: Cobertura, projeta: Projecao): void {
         t += (tomDaTelha(indice(i, j + 1, lado), lado, q, 99, tem[k] === 1 ? Math.max(0, -daPonta) : 1.6) - 0.1) * resto
         cobre = 1
       }
-      if (o.queima !== undefined && tem[k] === 1 && hash(k, o.sem, 5104) < 0.46 + 1.1 * ruido(i * 0.27 + o.sem, j * 0.36 + lado * 7)) {
-        // A brasa corre em trechos da beira queimada, no lado da telha que ficou sem vizinha: na volta toda, lia como contorno.
+      if (arde[k] === 1) {
+        // A brasa fica no lado da telha que perdeu a vizinha.
         if (j > 0 && !ha(i, j - 1, lado)) daBrasa = desce - j * PASSO
         if (j < FILEIRAS - 1 && !ha(i, j + 1, lado)) daBrasa = Math.min(daBrasa, daPonta)
         if (i > 0 && !ha(i - 1, j, lado)) daBrasa = Math.min(daBrasa, (q0 + CAPA + 0.12) * LARGURA * 0.5)
@@ -464,8 +471,10 @@ export function porTelhaSolta(casa: Casa, tons: Tons, q: TelhaSolta): void {
       semente: q.sem % 997,
       projeta: { dist: 2.6, forca: 0.42, suave: 1.2 },
       textura: (_u, _v, px, py, _p, s) => {
-        const [dx, dy] = [px - x, py - y]
-        const [a, b] = [(dx * co + dy * si) / m, (dy * co - dx * si) / L]
+        const dx = px - x
+        const dy = py - y
+        const a = (dx * co + dy * si) / m
+        const b = (dy * co - dx * si) / L
         let t = claro + 1.25 * a * lx + 0.3 * b * ly + 0.4 * ruido(px * 0.24 + q.sem, py * 0.24)
         if (b > 0.7) t += 0.5 * (b - 0.7) / 0.3
         if (b < -0.74) t -= 0.55

@@ -76,7 +76,7 @@ export interface PlantaDaRuina {
   readonly tufos: readonly (readonly [raio: number, rumo: number, tamanho: number])[]
   readonly tabua?: readonly [raio: number, rumo: number, ang: number, comprida: number]
   readonly cor?: CorDoChao
-  /** De 0 a 1: quanto da terra já sumiu, e deixa ver o chão do mapa. Ausente = terra em tudo. */
+  /** De 0 a 1: quanto da terra do miolo já sumiu, e deixa ver o chão do mapa. Ausente = terra em tudo. */
   readonly ralo?: number
   /** Pinta por cima de cada pedra da parede e de cada bloco caído (o musgo). */
   readonly naPedra?: Pedras['depois']
@@ -114,12 +114,15 @@ export function musgo(sem: number, quanto: number): NonNullable<Pedras['depois']
 /** A terra batida do chão: três tons, grão miúdo, pedrinha e o capim, que toma primeiro onde ela é mais escura. */
 function terra(q: PlantaDaRuina): NonNullable<Pedras['fundo']> {
   const { terra: tons, capim, quanto } = q.cor ?? DE_SEMPRE
-  const { ralo = 0 } = q
+  const { ralo = 0, meio: [cx, cy] } = q
+  const miolo = q.raio - GROSSURA - 20
   return (x, y, s) => {
     const larga = ruido(x * 0.045 + q.sem, y * 0.045)
     const media = ruido(x * 0.16, y * 0.16 + q.sem)
     if (ralo > 0) {
-      s[5] = limitar01((0.5 - ralo - larga - 0.45 * media) * 5)
+      // Só o miolo rareia. Debaixo das pedras a terra fica inteira: é essa cama escura que faz o alicerce ler como anel.
+      const daCama = limitar01((Math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) - miolo) / 16)
+      s[5] = limitar01((0.5 - ralo - larga - 0.45 * media + 1.2 * daCama) * 5)
       if (s[5] <= 0) return
     }
     const fina = ruido(x * 0.7, y * 0.7)
@@ -262,7 +265,8 @@ function porParede(c: ContextoDoMovel, cena: Cena, q: PlantaDaRuina, tons: TonsD
       },
     }
   })
-  porSombraAlta(cena, forma, anelArrastado(c.giro, q, forma), q.alto, 4.5)
+  // Sem o contato do pé: a saia de terra passa por cima dele, e a conta dele corria o anel inteiro.
+  porSombraAlta(cena, forma, anelArrastado(c.giro, q, forma), q.alto, 4.5, 0.22, 0)
   cena.partes.push(
     c.peca(forma, c.m.pedra, {
       bisel: 0,
