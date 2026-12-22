@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Container, Texture } from 'pixi.js'
+import { AlphaFilter, Container, Texture } from 'pixi.js'
 import { createPropsRenderer } from './drawProps'
+import { definirPeriodoDaSombra } from '../lib/sombra'
 import { useToastStore } from '../stores/toastStore'
 import type { Prop } from '../types/map'
 
@@ -21,6 +22,8 @@ const OBJETO: Prop = { id: 'p1', src: 'C:/imgs/barril.png', x: 100, y: 100, widt
 
 afterEach(() => {
   useToastStore.setState({ toasts: [] })
+  vi.restoreAllMocks()
+  definirPeriodoDaSombra('dia')
 })
 
 /** A imagem do objeto fica carregando até o teste entregar a textura. */
@@ -60,5 +63,28 @@ describe('createPropsRenderer: nó da camada descartado com a imagem carregando'
     expect(useToastStore.getState().toasts).toEqual([])
     const sprite = no.children.find((filho) => 'texture' in filho && filho.texture === Texture.WHITE)
     expect(sprite).toBeDefined()
+  })
+})
+
+describe('createPropsRenderer: a troca do período do dia depois do descarte', () => {
+  // Sair do editor deixava o desenhista preso na lista do período, com o editor inteiro atrás dele (bug 54, 22/12/2026).
+  it('no estilo padrão, o desenhista vivo acompanha a noite e o descartado não ouve mais nada', () => {
+    const forca = vi.spyOn(AlphaFilter.prototype, 'alpha', 'set')
+    /** Quantos desenhistas acertam a força da sombra numa ida à noite (os de outros testes contam nas três vezes). */
+    const quantosOuvem = (): number => {
+      definirPeriodoDaSombra('dia')
+      forca.mockClear()
+      definirPeriodoDaSombra('noite')
+      return forca.mock.calls.length
+    }
+    const deFora = quantosOuvem()
+    const no = new Container()
+    const renderer = createPropsRenderer()
+    renderer.draw(no, [], null, ZOOM_1)
+    expect(quantosOuvem()).toBe(deFora + 1)
+    // Como o `limparOEditor`: solta o renderer e destrói o nó com os filhos.
+    renderer.destruir()
+    no.destroy({ children: true })
+    expect(quantosOuvem()).toBe(deFora)
   })
 })

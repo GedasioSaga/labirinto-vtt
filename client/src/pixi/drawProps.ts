@@ -205,9 +205,9 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
   const forcaDasSombras = new AlphaFilter({ alpha: forcaDaSombraAgora(ALFA_DA_SOMBRA_DOS_MOVEIS), resolution: 'inherit' })
   sombras.filters = [forcaDasSombras]
   // A sombra única (`lib/sombra.ts`): mais fraca à tarde e à noite, na troca do período da tela.
-  sombras.once('destroyed', assinarPeriodoDaSombra(() => {
+  const pararDeOuvirOPeriodo = assinarPeriodoDaSombra(() => {
     forcaDasSombras.alpha = forcaDaSombraAgora(ALFA_DA_SOMBRA_DOS_MOVEIS)
-  }))
+  })
   // Onda 2, item 12 — caminho de imagem já avisado, pra não empilhar o
   // mesmo toast de erro a cada `draw()` (chamado a cada mudança relevante do
   // mapa, não só uma vez). Fechado por closure igual `spriteCache`: nasce
@@ -621,6 +621,11 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
 
   /** Desmonte (ou nó da camada descartado): as chamas saem do relógio e nenhum carregamento pendente encontra mais o sprite. */
   function destruir(): void {
+    // Fora do Desenhado a camada das sombras nunca entra no palco, e ninguém a destruiria: a lista do período
+    // (`lib/sombra.ts`, uma por janela) seguraria este desenhista e o editor inteiro atrás dele.
+    pararDeOuvirOPeriodo()
+    sombras.destroy({ children: true })
+    forcaDasSombras.destroy()
     chamas.destruir()
     for (const estrela of estrelaCache.values()) estrela.destruir()
     estrelaCache.clear()
