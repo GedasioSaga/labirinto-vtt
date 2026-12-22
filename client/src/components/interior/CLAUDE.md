@@ -13,7 +13,8 @@ desenha, pergunta e chama a store (`stores/mapa/fatiaDoInterior.ts`). Ligada por
 ## Mobiliar (Cidade viva parte 4)
 - `InteriorDaSala.tsx`: a ficha fechada (dica, "Mobiliar" e, na casa grande, "Dividir em cômodos").
 - `EscolhaDoInterior.tsx`: Época, Riqueza, os modelos, as versões (`VersoesDoModelo.tsx`, `versoesDaSala.ts`), os
-  ajustes (`AjustesDoArranjo.tsx`, `escolhaLembrada.ts`), "Meus arranjos" (`MeusArranjos.tsx`, `GuardarArranjo.tsx`),
+  ajustes (`AjustesDoArranjo.tsx`, `escolhaLembrada.ts`; "Coisas em cima dos móveis", a chave e "até quantas", é
+  `ajustes.acabamento`, e a regra dela mora em `regras/interior/acabamento/`), "Meus arranjos" (`MeusArranjos.tsx`, `GuardarArranjo.tsx`),
   o aviso do que ficou (`AvisoDosCitados.tsx`) e "Mobiliar a casa" na sala com sub-salas (`MobiliarVarios.tsx`).
   O cartão "Casa inteira" saiu da lista em 18/12/2026 (P7a): a casa grande se divide pela planta.
 - As miniaturas: `desenhoDaMiniatura.ts` (o `mobiliarSala` simulado, sem store) e `MiniaturaDoArranjo.tsx` (SVG no
