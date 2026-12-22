@@ -224,7 +224,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   })
 
   // A VISTA DO JOGADOR (net/vistaDoPredioNoHost.ts): retrato, lado de fora e olhar para baixo, só quando muda.
-  const { vistaDoPredioPara } = criarVistaDoPredioNoHost({ enviadas: porJogador.registrar('conexao', new Map<string, string>()), existingMemory, ownership, comporRetrato: options.comporRetrato })
+  const vistasEnviadas = porJogador.registrar('conexao', new Map<string, string>())
+  const { vistaDoPredioPara } = criarVistaDoPredioNoHost({ enviadas: vistasEnviadas, existingMemory, ownership, secretReveals, comporRetrato: options.comporRetrato })
 
   // VISTA E CADERNO NA SESSÃO (sessao/vistaECadernoNaSessao.ts).
   const {
@@ -637,12 +638,12 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const {
     seatClaimReply, seatOptionsFor, handleJoin, handleMyNotesSet, handleAccountJoin, seatOptionsIfChanged,
     findSeatClaim, endLoansOf, loansReturnedField, forgetPlayer, returnStillValid, mergeInto, entryOutbound,
-    inheritPlayerMemories, clampRadius, buildSavedSeats, keptNameOf, seatedPlayers, seatNameOf, namesOf,
+    inheritPlayerMemories, clampRadius, buildSavedSeats, seatedPlayers, seatNameOf, namesOf,
   } = criarEntradaNaSessao({
     options, now, randomId, porJogador, players, byClient, ownership, memories, currentScene, awayPlayers,
     personagensEnviados, criadasEnviadas, visionOverrides, notebooks, awayNotes, cluebooks, pinAudiences,
     tableClients, pausedSent, lastPartySent, pendingReturns, loans, pendingSeats, pendingExploration, myNotes,
-    lastMyNotesAt, parkedMyNotes, claimedSeats, helperLoans, pendingLetters, chatSceneSent, chatGlobalSent, sussurroSent,
+    lastMyNotesAt, parkedMyNotes, vistasEnviadas, claimedSeats, helperLoans, pendingLetters, chatSceneSent, chatGlobalSent, sussurroSent,
     sentDestinations, pendingSeatClaims, lastSeatOptionsSent, secretReveals, pinReceived, pinRead, cenarios,
     secretChecks, dancaNoHost, fogoNoHost, bolhaNoHost, alavancaNoHost, pescaNoHost, tiroNoHost, jogoDeMesaNoHost,
     batalhaNoHost, batalhaDBTNoHost, lostSecretCheckCard, sentViews, patchClients, revPorConexao,
@@ -714,7 +715,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     pescaNoHost, tiroNoHost, fogoNoHost, bolhaNoHost, jogoDeMesaNoHost, apagarMedidaNoMestre, forgetSentView, forgetPlayer,
     alavancaNoHost, returnStillValid, pendingReturns, mergeInto, lastSeatOptionsSent, entryOutbound, saidasDeMesaAEnviar,
     inheritPlayerMemories, visionOverrides, clampRadius, claimedSeats, pendingSeats, memories, pendingExploration, buildSavedSeats,
-    myNotes, keptNameOf, parkedMyNotes, seatedPlayers, seatNameOf, visionFactors,
+    myNotes, parkedMyNotes, seatedPlayers, seatNameOf, visionFactors,
     avancarOwnershipRev: () => {
       ownershipRev += 1
     },
@@ -754,11 +755,11 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   })
 
   // CANHÃO QUE ATIRA (sessao/canhaoNaSessao.ts): o tiro do mestre cortado pela luz de cada jogadora.
-  const { metodosDoCanhao } = criarCanhaoNaSessao({ byClient, statusOf, sceneFor, existingMemory, ownership })
+  const { metodosDoCanhao } = criarCanhaoNaSessao({ byClient, statusOf, sceneFor, existingMemory, ownership, secretReveals })
   // O MUNDO QUE MUDA (sessao/recadosDoMundoNaSessao.ts): o recado de quem viu ou ouviu a mudança, e o Desfazer que o recolhe.
-  const { metodosDosRecadosDoMundo } = criarRecadosDoMundoNaSessao({ byClient, statusOf, sceneFor, existingMemory, ownership, randomId, now })
+  const { metodosDosRecadosDoMundo } = criarRecadosDoMundoNaSessao({ byClient, statusOf, sceneFor, existingMemory, ownership, randomId, now, secretReveals })
   // SOM PELA PORTA (sessao/somPelaPortaNaSessao.ts): o som das salas que cada jogadora ouve, abafado pela porta.
-  const { metodosDoSomPelaPorta } = criarSomPelaPortaNaSessao({ byClient, statusOf, sceneFor, existingMemory, ownership })
+  const { metodosDoSomPelaPorta } = criarSomPelaPortaNaSessao({ byClient, statusOf, sceneFor, existingMemory, ownership, secretReveals })
   // IMAGEM DE FUNDO (sessao/fundoNaSessao.ts): quais casas da imagem do mestre cada jogadora pode receber.
   const { metodosDoFundo } = criarFundoNaSessao({ byClient, statusOf, sceneFor, existingMemory, pisoOf, secretReveals, ownership })
 

@@ -7,7 +7,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
 import type { PersonalNote } from '../lib/minhasNotas'
-import { SAVED_MY_NOTES_VERSION, type SavedMyNotes } from '../lib/savedTable'
+import { SAVED_MY_NOTES_VERSION, SAVED_TABLE_VERSION, type SavedMyNotes, type SavedTable } from '../lib/savedTable'
 import { useToastStore } from '../stores/toastStore'
 import type { Token } from '../types/map'
 import type { HostWorld } from './hostSession'
@@ -21,7 +21,7 @@ function ficha(id: string, name: string, x: number): Token {
   return { id, characterId: null, name, x, y: 200, size: 1, image: null }
 }
 
-async function mesa(guardadas: SavedMyNotes | null) {
+async function mesa(guardadas: SavedMyNotes | null, retomada: SavedTable | null = null) {
   const world = (): HostWorld => ({
     open: { sceneId: 'cena-a', name: 'Salão', map: { ...createEmptyMap('mapa-a', 'A', 40, 10, 50), tokens: [ficha('ficha-ana', 'Ana', 200)] } },
     background: [],
@@ -43,6 +43,7 @@ async function mesa(guardadas: SavedMyNotes | null) {
     onPlayersChange: vi.fn(),
     now: () => 0,
     loadMyNotes: () => guardadas,
+    loadTable: () => retomada,
     saveMyNotes,
   })
   const emit = (channel: string, payload: unknown) => {
@@ -51,7 +52,7 @@ async function mesa(guardadas: SavedMyNotes | null) {
     handler({ payload })
   }
   const sent = () => invoke.mock.calls.filter((call) => call[0] === 'net_send').map((call) => call[1])
-  await bridge.start()
+  await bridge.start({ resume: retomada !== null })
   return { bridge, emit, sent, saveMyNotes }
 }
 
@@ -82,6 +83,21 @@ describe('hostBridge: Minhas notas', () => {
         { name: 'Eva', notes: [RATO] },
       ],
     })
+  })
+
+  it('quem entrou por engano apagou as notas da Ana: o "Desfazer" as devolve também no disco, sem esperar a próxima nota de alguém', async () => {
+    const mesaDeOntem: SavedTable = { version: SAVED_TABLE_VERSION, code: ROOM.code, seats: [{ name: 'Ana', tokenIds: ['ficha-ana'], visionRadius: null, sceneKey: null }] }
+    const { emit, saveMyNotes } = await mesa({ version: SAVED_MY_NOTES_VERSION, seats: [{ name: 'Ana', notes: [BAU] }] }, mesaDeOntem)
+    emit('net:message', { clientId: 'c1', msg: { type: 'join', code: ROOM.code, name: 'Ana' } })
+    emit('net:message', { clientId: 'c1', msg: { type: 'mynotes.set', notes: [] } })
+    vi.advanceTimersByTime(EXPLORATION_SAVE_DELAY_MS)
+    expect(saveMyNotes).toHaveBeenLastCalledWith({ version: SAVED_MY_NOTES_VERSION, seats: [] })
+
+    const desfazer = useToastStore.getState().toasts.flatMap((t) => t.actions ?? []).find((a) => a.label === 'Desfazer')
+    if (desfazer === undefined) throw new Error('faltou o Desfazer da mesa retomada')
+    desfazer.run()
+    vi.advanceTimersByTime(EXPLORATION_SAVE_DELAY_MS)
+    expect(saveMyNotes).toHaveBeenLastCalledWith({ version: SAVED_MY_NOTES_VERSION, seats: [{ name: 'Ana', notes: [BAU] }] })
   })
 
   it('fechar a sala grava na hora o que estava esperando o prazo', async () => {

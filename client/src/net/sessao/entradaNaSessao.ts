@@ -73,6 +73,8 @@ export interface ContextoDaEntrada {
   myNotes: Map<string, PersonalNote[]>
   lastMyNotesAt: Map<string, number>
   parkedMyNotes: Map<string, SavedSeatNotes>
+  /** A VISTA DO JOGADOR: o último envio por jogador; a conexão nova a recebe de novo. */
+  vistasEnviadas: Map<string, string>
   claimedSeats: Map<string, { seat: SavedSeat; given: string[]; exploration: SavedSeatExploration | undefined; restoredMapIds: string[] }>
   helperLoans: Map<string, { playerId: string; contrato: TokenContract }>
   pendingLetters: Map<string, PendingLetter>
@@ -153,7 +155,7 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     options, now, randomId, porJogador, players, byClient, ownership, memories, currentScene, awayPlayers,
     personagensEnviados, criadasEnviadas, visionOverrides, notebooks, awayNotes, cluebooks, pinAudiences,
     tableClients, pausedSent, lastPartySent, pendingReturns, loans, pendingSeats, pendingExploration, myNotes,
-    lastMyNotesAt, parkedMyNotes, claimedSeats, helperLoans, pendingLetters, chatSceneSent, chatGlobalSent, sussurroSent,
+    lastMyNotesAt, parkedMyNotes, vistasEnviadas, claimedSeats, helperLoans, pendingLetters, chatSceneSent, chatGlobalSent, sussurroSent,
     sentDestinations, pendingSeatClaims, lastSeatOptionsSent, secretReveals, pinReceived, pinRead, cenarios,
     secretChecks, dancaNoHost, fogoNoHost, bolhaNoHost, alavancaNoHost, pescaNoHost, tiroNoHost, jogoDeMesaNoHost,
     batalhaNoHost, batalhaDBTNoHost, lostSecretCheckCard, sentViews, patchClients, revPorConexao, avancarOwnershipRev, avancarViewEpoch, waits,
@@ -434,10 +436,11 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     // COLEÇÃO DE PISTAS: depois do caderno, para a casa cheia já achar a pista que reabre.
     const colecoes = colecoesMessage(playerId)
     if (colecoes !== null) outbound.push({ clientId, msg: colecoes })
-    // MINHAS NOTAS: é o que faz a nota sobreviver a recarregar a página e à sessão seguinte. Como as pistas,
-    // só sai com nota; a tela que mudou a lista fora do ar a manda de novo depois do `welcome`.
-    const notes = myNotes.get(playerId) ?? []
-    if (notes.length > 0) outbound.push({ clientId, msg: { type: 'mynotes.book', notes: notes.map((note) => ({ ...note })) } })
+    // MINHAS NOTAS: é o que faz a nota sobreviver a recarregar a página e à sessão seguinte. A tela que mudou a lista
+    // fora do ar a manda de novo depois do `welcome`. Vazia também vai: a que o "Desfazer" esvaziou com ele fora do ar
+    // tem de sair da tela. Quem nunca anotou não tem lista, e nada sai.
+    const notes = myNotes.get(playerId)
+    if (notes !== undefined) outbound.push({ clientId, msg: { type: 'mynotes.book', notes: notes.map((note) => ({ ...note })) } })
     // FORA DO AR: a fila sai uma vez só, por último (é o cartão por cima). O
     // recado da cena que já está nela não abre um segundo cartão.
     const away = awayNotes.get(playerId) ?? []
@@ -606,6 +609,7 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     const welcome: HostMessage = { type: 'welcome', playerId: record.playerId, resumeToken: record.resumeToken, name: record.name }
     // Conexão nova começa sem tela: o que a antiga recebeu não vale para ela.
     forgetSentView(record.playerId)
+    vistasEnviadas.delete(record.playerId)
     // A aba que (re)entra não tem cartão nenhum: com mapa na tela, o teste
     // secreto que ainda espera a resposta DELE chega de novo, depois do mapa.
     lostSecretCheckCard.add(record.playerId)
@@ -827,6 +831,6 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
   return {
     seatClaimReply, seatOptionsFor, handleJoin, handleMyNotesSet, handleAccountJoin, seatOptionsIfChanged,
     findSeatClaim, endLoansOf, loansReturnedField, forgetPlayer, returnStillValid, mergeInto, entryOutbound,
-    inheritPlayerMemories, clampRadius, buildSavedSeats, keptNameOf, seatedPlayers, seatNameOf, namesOf,
+    inheritPlayerMemories, clampRadius, buildSavedSeats, seatedPlayers, seatNameOf, namesOf,
   }
 }

@@ -35,6 +35,7 @@ export interface ContextoDasEntradas {
   notifyPlayersIfChanged: () => void
   dispatch: (result: HostResult) => Promise<void>
   broadcastNow: (partes?: PartesDoBroadcast) => void
+  scheduleMyNotesSave: () => void
 }
 
 export function criarEntradasEQuedasNaPonte(ctx: ContextoDasEntradas) {
@@ -50,6 +51,7 @@ export function criarEntradasEQuedasNaPonte(ctx: ContextoDasEntradas) {
     notifyPlayersIfChanged,
     dispatch,
     broadcastNow,
+    scheduleMyNotesSave,
   } = ctx
 
   /**
@@ -178,6 +180,8 @@ export function criarEntradasEQuedasNaPonte(ctx: ContextoDasEntradas) {
     const session = lerSessao()
     if (session === null) return
     void dispatch(session.undoReclaim(playerId))
+    // As notas da dona voltaram: sem isto o disco só as teria na próxima nota de alguém.
+    scheduleMyNotesSave()
     broadcastNow()
     notifyPlayersIfChanged()
   }

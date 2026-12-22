@@ -33,7 +33,7 @@ export interface ContextoDaVistaNoHost {
   existingMemory: (playerId: string, map: MapData, piso: number) => Pick<PlayerMemory, 'secretRooms'> | undefined
   ownership: Record<string, string[]>
   /** "Revelar para…": por zona, a quem o mestre a abriu. Ausente = a zona ativa esconde de todos. */
-  secretReveals?: ReadonlyMap<string, ReadonlySet<string>>
+  secretReveals: ReadonlyMap<string, ReadonlySet<string>>
   comporRetrato?: ComporRetrato
 }
 
@@ -72,7 +72,7 @@ export function criarVistaDoPredioNoHost(ctx: ContextoDaVistaNoHost) {
     if (olho === null || abertura.fundo !== 'andar' || andar === undefined) return base
     const deBaixo = andarVistoDeCima(andar, {
       fichasDeJogador: allPlayerTokens(ownership),
-      reveladoAEla: (id) => secretReveals?.get(id)?.has(playerId) === true,
+      reveladoAEla: (id) => secretReveals.get(id)?.has(playerId) === true,
       salasDescobertas: existingMemory(playerId, andar, 0)?.secretRooms,
     })
     const area = areaVistaDeCima(abertura, olho, casa)

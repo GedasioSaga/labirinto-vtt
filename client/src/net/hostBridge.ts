@@ -418,6 +418,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     notifyPlayersIfChanged,
     dispatch,
     broadcastNow,
+    scheduleMyNotesSave,
   })
 
   const { pruneTravelToasts } = criarFaxinaDosPedidosNaPonte({

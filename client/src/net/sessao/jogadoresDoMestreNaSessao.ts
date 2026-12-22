@@ -86,7 +86,6 @@ export interface ContextoDosJogadoresDoMestre {
   pendingExploration: Map<string, SavedSeatExploration>
   buildSavedSeats: (held: HeldTokens | undefined) => SavedSeat[]
   myNotes: Map<string, PersonalNote[]>
-  keptNameOf: (p: PlayerRecord) => string
   parkedMyNotes: Map<string, SavedSeatNotes>
   seatedPlayers: (held: HeldTokens | undefined) => PlayerRecord[]
   seatNameOf: (p: PlayerRecord) => string

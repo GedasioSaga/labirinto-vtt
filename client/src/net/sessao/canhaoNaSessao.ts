@@ -22,7 +22,7 @@ export interface ContextoDoCanhao {
   existingMemory: (playerId: string, map: MapData) => PlayerMemory | undefined
   ownership: Record<string, string[]>
   /** "Revelar para…": por zona ou peça, a quem o mestre a abriu. Ausente = escondida de todos. */
-  secretReveals?: ReadonlyMap<string, ReadonlySet<string>>
+  secretReveals: ReadonlyMap<string, ReadonlySet<string>>
 }
 
 export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
@@ -44,7 +44,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
           peca !== undefined &&
           !escondidoDela(scene.map, pisoDoJogador(scene.map, playerId, ctx.ownership), {
             salasDescobertas: memoria.secretRooms,
-            reveladoAEla: (id) => ctx.secretReveals?.get(id)?.has(playerId) === true,
+            reveladoAEla: (id) => ctx.secretReveals.get(id)?.has(playerId) === true,
           }).objeto(peca)
         const corte = tiroParaJogadora(tiro, naLuz, fichas, scene.map.grid, temOCanhao)
         if (corte === null) continue

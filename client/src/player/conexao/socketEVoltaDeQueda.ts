@@ -25,6 +25,7 @@ const NADA_ACESO: Partial<PlayerState> = {
   pausaDoCronometro: undefined,
   cronometros: undefined,
   somPelaPorta: undefined,
+  vistaDoPredio: undefined,
   destinations: undefined,
   wait: undefined,
   laser: undefined,

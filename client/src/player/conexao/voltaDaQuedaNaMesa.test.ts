@@ -106,6 +106,22 @@ describe('a volta da queda: a tela fica como a mesa está agora', () => {
     // O cronômetro é da ponte, que o manda de novo no segundo seguinte (`cronometroNaPonte.ts`).
     expect(aceso(ana).sort()).toEqual(TUDO.filter((nome) => nome !== 'cronômetro').sort())
   })
+
+  it('a vista do prédio: a que o mestre desligou com ela fora sai, e a que vale vem de novo mesmo se ele não viu a queda', () => {
+    const mundo = salao({ ladoDeFora: { paisagem: 'mar', altura: 'alta' } })
+    const m = mesaComQueda(mundo, { Ana: 't-ana' })
+    const ana = m.pagina('Ana')
+    expect(ana.estado().vistaDoPredio?.fora?.paisagem).toBe('mar')
+
+    ana.cai({ mestreViu: false })
+    ana.volta()
+    expect(ana.estado().vistaDoPredio?.fora?.paisagem).toBe('mar')
+
+    ana.cai()
+    mundo.open.map = salao().open.map
+    ana.volta()
+    expect(ana.estado().vistaDoPredio).toBeUndefined()
+  })
 })
 
 describe('a volta da queda: o pedido que morreu com a conexão', () => {
