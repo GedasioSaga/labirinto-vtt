@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { AlavancaFimMessage, AlavancaVivoMessage } from '../../../net/protocoloDaAlavanca'
+import type { AlavancaFimMessage, AlavancaMotivoDoFim, AlavancaVivoMessage } from '../../../net/protocoloDaAlavanca'
 import type { AlavancaDoJogador } from '../../../player/estadoDaAlavanca'
 import { COR_DA_PRACA, CORES_J, desenharCena, desenharIcone, pontoDaPonte, SARILHO, type Poeira } from '../arte'
 import { BAL, bordasDoPoco, desenharCenaDoCanhao, pbz } from '../arteDoCanhao'
@@ -908,8 +908,8 @@ function TelaDaAlavanca({ alavanca, playerId, acoes }: AlavancaOverlayProps) {
           {encerrada !== undefined && fim === undefined && (
             <section className="al-tela" aria-labelledby="al-enc-titulo">
               <div className="al-veredito">
-                <h2 id="al-enc-titulo">{encerrada === 'mestre' ? 'Encerrada pelo mestre' : 'A rodada começou sem você'}</h2>
-                <p>{encerrada === 'mestre' ? T.continua : 'Quem estava pronto já está girando.'}</p>
+                <h2 id="al-enc-titulo">{textoDoEncerramento(T, encerrada).titulo}</h2>
+                <p>{textoDoEncerramento(T, encerrada).texto}</p>
               </div>
               <div className="al-botoes">
                 <button type="button" className="al-btn al-btn--primary al-btn--block" onClick={fecharTudo}>
@@ -923,6 +923,18 @@ function TelaDaAlavanca({ alavanca, playerId, acoes }: AlavancaOverlayProps) {
       <p className="al-sr" ref={anuncio} aria-live="polite" />
     </div>
   )
+}
+
+/** Por que a alavanca fechou sem rodada para este jogador. */
+function textoDoEncerramento(T: TextosDaCena, motivo: AlavancaMotivoDoFim): { titulo: string; texto: string } {
+  switch (motivo) {
+    case 'mestre':
+      return { titulo: 'Encerrada pelo mestre', texto: T.continua }
+    case 'fora':
+      return { titulo: 'A rodada começou sem você', texto: 'Quem estava pronto já está girando.' }
+    case 'saiu':
+      return { titulo: 'Você saiu da alavanca', texto: 'A conexão caiu antes da rodada. Toque na alavanca para pedir de novo.' }
+  }
 }
 
 /** O veredito, a linha de baixo e os quatro números do resultado (os textos do protótipo). */

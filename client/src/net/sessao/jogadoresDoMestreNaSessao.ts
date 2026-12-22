@@ -273,10 +273,11 @@ export function criarJogadoresDoMestreNaSessao(ctx: ContextoDosJogadoresDoMestre
       // DANÇA: quem dançava e caiu não passou; se era o último na pista, sai o desfecho.
       // PESCA: quem pescava e caiu sai; quem estava só convidado recebe o convite de novo ao voltar.
       // TIRO: quem atirava e caiu perde a rodada (a tentativa já contou).
+      // ALAVANCA: quem gira continua na rodada; sozinho no convite, ele fecha e a alavanca fica livre.
       // COMPARTILHAR COM O MESTRE: a medida de quem caiu some da tela do mestre.
       return comDesfechoDaDanca({
         // JOGOS DE MESA: o convite dele fecha para todos; a partida espera a volta.
-        outbound: [...offDaMira, ...dancaNoHost.caiu(playerId), ...pescaNoHost.caiu(playerId), ...tiroNoHost.caiu(playerId), ...fogoNoHost.caiu(playerId), ...bolhaNoHost.caiu(playerId), ...jogoDeMesaNoHost.caiu(playerId)],
+        outbound: [...offDaMira, ...dancaNoHost.caiu(playerId), ...pescaNoHost.caiu(playerId), ...tiroNoHost.caiu(playerId), ...fogoNoHost.caiu(playerId), ...bolhaNoHost.caiu(playerId), ...alavancaNoHost.caiu(playerId), ...jogoDeMesaNoHost.caiu(playerId)],
         ...apagarMedidaNoMestre(playerId),
       })
     },

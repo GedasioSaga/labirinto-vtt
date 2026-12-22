@@ -42,9 +42,9 @@ const FASES_NO_FIO: readonly AlavancaFaseNoFio[] = ['convite', 'contagem', 'roda
 export type AlavancaTipoDoFim = 'baixou' | 'subiu' | 'encerrado'
 const TIPOS_DO_FIM: readonly AlavancaTipoDoFim[] = ['baixou', 'subiu', 'encerrado']
 
-/** Por que a alavanca fechou para este jogador sem rodada: o mestre encerrou, ou ele ficou de fora. */
-export type AlavancaMotivoDoFim = 'mestre' | 'fora'
-const MOTIVOS_DO_FIM: readonly AlavancaMotivoDoFim[] = ['mestre', 'fora']
+/** Por que a alavanca fechou para este jogador sem rodada: o mestre encerrou, ele ficou de fora, ou caiu sozinho no convite. */
+export type AlavancaMotivoDoFim = 'mestre' | 'fora' | 'saiu'
+const MOTIVOS_DO_FIM: readonly AlavancaMotivoDoFim[] = ['mestre', 'fora', 'saiu']
 
 export type AlavancaMotivoDaRecusa = 'longe' | 'ocupado' | 'indisponivel'
 export const ALAVANCA_MOTIVOS_DA_RECUSA: readonly AlavancaMotivoDaRecusa[] = ['longe', 'ocupado', 'indisponivel']

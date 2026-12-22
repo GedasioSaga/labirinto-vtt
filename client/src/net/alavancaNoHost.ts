@@ -9,6 +9,7 @@ import type {
   AlavancaEstadoMessage,
   AlavancaFimMessage,
   AlavancaHostMessage,
+  AlavancaMotivoDoFim,
   AlavancaStatus,
   AlavancaTipoDoFim,
   AlavancaVivoMessage,
@@ -170,6 +171,8 @@ export interface AlavancaNoHost {
   repassar(): { outbound: SaidaDaAlavanca[]; desfecho?: AlavancaDesfechoSinal }
   /** A conexão do jogador é nova (entrou, voltou): o que ela precisa receber da alavanca. */
   entrou(playerId: string): SaidaDaAlavanca[]
+  /** A conexão caiu (já sem `conexaoDe`): sozinho no convite, ele fecha; na rodada, quem caiu continua nela. */
+  caiu(playerId: string): SaidaDaAlavanca[]
   /** O jogador foi expulso (já sem `conexaoDe`). */
   esquecer(playerId: string): SaidaDaAlavanca[]
   aoVivo(): AlavancaAoVivo | null
@@ -303,8 +306,8 @@ export function criarAlavancaNoHost(ctx: ContextoDaAlavanca): AlavancaNoHost {
     return seguem.every((p) => p.status === 'pronto') ? iniciar(a) : aTodos(a, estadoDe(a))
   }
 
-  const encerrarSemRodada = (a: Alavanca): SaidaDaAlavanca[] => {
-    const msg: AlavancaHostMessage = { type: 'alavanca.encerra', sessao: a.sessao, motivo: 'mestre' }
+  const encerrarSemRodada = (a: Alavanca, motivo: AlavancaMotivoDoFim = 'mestre'): SaidaDaAlavanca[] => {
+    const msg: AlavancaHostMessage = { type: 'alavanca.encerra', sessao: a.sessao, motivo }
     a.fase = 'encerrada'
     return a.participantes.filter((p) => p.status !== 'fora').flatMap((p) => despedir(p.playerId, msg))
   }
@@ -499,6 +502,15 @@ export function criarAlavancaNoHost(ctx: ContextoDaAlavanca): AlavancaNoHost {
       if (a.fase !== 'convite' && p.status === 'girando') outbound.push(...para(playerId, comecarDe(a)))
       outbound.push(...para(playerId, estadoDe(a)))
       return outbound
+    },
+
+    caiu(playerId) {
+      const a = ativa()
+      const p = a === null ? undefined : participanteDe(a, playerId)
+      // Sozinho no pino, quem pediu fechou a aba no convite: aberto, ele prendia a alavanca da mesa toda até o mestre
+      // encerrar. No convite do mestre a queda não muda nada: quem volta recebe o convite de novo.
+      if (a === null || p === undefined || !a.sozinho || a.fase !== 'convite' || p.status === 'fora') return []
+      return encerrarSemRodada(a, 'saiu')
     },
 
     esquecer(playerId) {
