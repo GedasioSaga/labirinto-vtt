@@ -7,6 +7,7 @@ import { MATERIAIS } from '../../texturas/meioTermo/materiais'
 import type { SelectionKind } from '../../types/tools'
 import { CampoDeCorComPipeta } from '../CampoDeCorComPipeta'
 import { AmostrasDeMaterial } from './AmostrasDeMaterial'
+import { CadeadoDoItem, DestravarTudo, useTravadosDoPiso } from './CadeadoDoItem'
 import './edicaoEmMassa.css'
 
 /** O nome de cada tipo no "Mudar em". `null` = o tipo não tem cor, tamanho nem cadeado, e não aparece. */
@@ -61,8 +62,9 @@ interface CampoDoTamanhoProps {
 
 /**
  * O tamanho de cada um vezes a porcentagem. O campo volta a 100 depois de aplicar: a conta é sempre sobre o tamanho de
- * agora. Enter aplica; sair do campo também, enquanto a seleção for a mesma de quando se digitou (o clique em outro item do
- * mapa troca a seleção ANTES de o campo perder o foco, e a conta cairia nos errados).
+ * agora. Sair do campo aplica, enquanto a seleção for a mesma de quando se digitou (o clique em outro item do mapa troca a
+ * seleção ANTES de o campo perder o foco, e a conta cairia nos errados). O Enter sai do campo: com o cursor nele, o Ctrl+Z
+ * seria do texto digitado, e não do mapa.
  */
 function CampoDoTamanho({ soltos, quantos, onMudar }: CampoDoTamanhoProps) {
   const id = useId()
@@ -78,7 +80,7 @@ function CampoDoTamanho({ soltos, quantos, onMudar }: CampoDoTamanhoProps) {
   const aoTeclar = (evento: KeyboardEvent<HTMLInputElement>): void => {
     if (evento.key === 'Enter') {
       evento.preventDefault()
-      aplicar()
+      evento.currentTarget.blur()
     } else if (evento.key === 'Escape' && digitado !== null) {
       // Só engole o Esc com digitação a desfazer: sem ela, ele segue e larga a seleção, como nos outros campos.
       evento.preventDefault()
@@ -126,6 +128,7 @@ function CampoDoTamanho({ soltos, quantos, onMudar }: CampoDoTamanhoProps) {
 
 interface CadeadoProps {
   estado: CadeadoDosVarios
+  travados: number
   quantos: number
   /** Quantos travados seguram a cor ou o tamanho; 0 = nenhum, ou não há o que segurar (só escadas). */
   seguram: number
@@ -137,7 +140,7 @@ interface CadeadoProps {
  * travados e outros não, o clique trava todos. O efeito roda a cada render porque o clique nativo zera o `indeterminate`
  * antes de o React devolver o `checked`.
  */
-function CadeadoDeTodos({ estado, quantos, seguram, onMudar }: CadeadoProps) {
+function CadeadoDeTodos({ estado, travados, quantos, seguram, onMudar }: CadeadoProps) {
   const caixa = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (caixa.current !== null) caixa.current.indeterminate = estado === 'misturado'
@@ -145,7 +148,9 @@ function CadeadoDeTodos({ estado, quantos, seguram, onMudar }: CadeadoProps) {
   return (
     <div className="lb-field">
       <label className="lb-switch">
-        <span>{`Travados (${quantos})`}</span>
+        <span>
+          Travados <span className="lb-num lb-varios__quantos">{`${travados} de ${quantos}`}</span>
+        </span>
         <span className="lb-switch__track">
           <input ref={caixa} className="lb-switch__input" type="checkbox" checked={estado === 'todos'} onChange={() => onMudar(estado !== 'todos')} />
         </span>
@@ -221,14 +226,13 @@ function CampoDaCor({ resumo, onCor, onMaterial }: CampoDaCorProps) {
 
 /**
  * MUDAR VÁRIOS DE UMA VEZ (22/12/2026, item 26): a cor, o tamanho e o cadeado de todos os escolhidos, um passo do Ctrl+Z por
- * mudança. Só com 2 ou mais. A linha que nenhum aceita não aparece; a que não pega em todos diz em quantos pega. O travado
+ * mudança. A linha que nenhum aceita não aparece; a que não pega em todos diz em quantos pega. O travado
  * só aceita o cadeado (`lib/edicaoEmMassa/mudarVarios.ts`). Sem animação: é controle de toda hora.
  */
-export function EdicaoEmMassa() {
+function MudarVarios() {
   const id = useId()
   const selection = useMapStore((state) => state.selection)
-  // Com um item só o painel não lê o mapa: o arrasto dele não o acorda.
-  const map = useMapStore((state) => (state.selection.length > 1 ? state.map : null))
+  const map = useMapStore((state) => state.map)
   const mudarCor = useMapStore((state) => state.mudarCorDosVarios)
   const mudarMaterial = useMapStore((state) => state.mudarMaterialDosVarios)
   const mudarTamanho = useMapStore((state) => state.mudarTamanhoDosVarios)
@@ -238,10 +242,11 @@ export function EdicaoEmMassa() {
   const soDoTipo = escolha !== null && escolha.selection === selection ? escolha.tipo : undefined
   const tipos = useMemo(() => tiposEscolhidos(selection), [selection])
   const resumo = useMemo(
-    () => (map === null ? null : resumoDosVarios(map, soDoTipo === undefined ? selection : selection.filter((item) => item.kind === soDoTipo))),
+    () => resumoDosVarios(map, soDoTipo === undefined ? selection : selection.filter((item) => item.kind === soDoTipo)),
     [map, selection, soDoTipo],
   )
-  if (resumo === null || resumo.comCor + resumo.comTamanho + resumo.comCadeado === 0) return null
+  const { todos, fora } = useTravadosDoPiso(true)
+  if (resumo.comCor + resumo.comTamanho + resumo.comCadeado === 0) return null
 
   return (
     <section className="lb-section" aria-label="Mudar vários">
@@ -272,11 +277,19 @@ export function EdicaoEmMassa() {
       {resumo.comCadeado > 0 && (
         <CadeadoDeTodos
           estado={resumo.cadeado}
+          travados={resumo.travados}
           quantos={resumo.comCadeado}
           seguram={resumo.comCor + resumo.comTamanho > 0 ? resumo.travados : 0}
           onMudar={(travado) => travar(travado, soDoTipo)}
         />
       )}
+      {fora > 0 && <DestravarTudo quantos={todos} />}
     </section>
   )
+}
+
+/** Com 2 ou mais escolhidos, "Mudar vários"; com um só, o cadeado dele. */
+export function EdicaoEmMassa() {
+  const varios = useMapStore((state) => state.selection.length > 1)
+  return varios ? <MudarVarios /> : <CadeadoDoItem />
 }

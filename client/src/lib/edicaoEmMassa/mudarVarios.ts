@@ -8,9 +8,9 @@
 import type { CamadaId, MapData } from '../../types/map'
 import type { SelectionKind } from '../../types/tools'
 import { mapaDoPiso } from '../pisos'
-import type { SelectionSet } from '../selectionModel'
-import { TIPOS_DO_EDITOR, comCadaTipo, type EntidadePorTipo, type TipoDoEditor } from '../tiposDoEditor'
-import { materialEmComum, type MaterialDoMovel } from './materialDoMovel'
+import type { SelectionItem, SelectionSet } from '../selectionModel'
+import { TIPOS_DO_EDITOR, TODOS_OS_TIPOS, comCadaTipo, type EntidadePorTipo, type TipoDoEditor } from '../tiposDoEditor'
+import { materialDoMovel, materialEmComum, type MaterialDoMovel } from './materialDoMovel'
 import { REGRAS_POR_TIPO, type RegraDoTipo } from './regrasPorTipo'
 
 export type MudancaEmMassa =
@@ -104,28 +104,58 @@ export function mudarVarios(map: MapData, selecao: SelectionSet, mudanca: Mudanc
   return comIdsMudados(map, idsPorTipo(selecao), mudanca)
 }
 
-/** Os itens do tipo que estão no piso com o cadeado fechado. */
-export function travadosNoPiso(map: MapData, tipo: SelectionKind, piso: number): SelectionSet {
-  return separar(map, daLista(mapaDoPiso(map, piso), tipo)).travados
+/** Os itens com o cadeado fechado no piso, de um tipo ou, sem `tipo`, de todos. */
+export function travadosNoPiso(map: MapData, piso: number, tipo?: SelectionKind): SelectionSet {
+  const doPiso = mapaDoPiso(map, piso)
+  return (tipo === undefined ? TODOS_OS_TIPOS : [tipo]).flatMap((kind) => travadosDoTipo(doPiso, kind))
 }
 
-/** Solta o cadeado de todos os itens do tipo no piso. Nenhum travado: o MESMO mapa. */
-export function destravarNoPiso(map: MapData, tipo: SelectionKind, piso: number): MapData {
-  return mudarVarios(map, travadosNoPiso(map, tipo, piso), { tipo: 'cadeado', travado: false })
-}
-
-function daLista<K extends SelectionKind>(map: MapData, kind: K): SelectionSet {
+function travadosDoTipo<K extends SelectionKind>(map: MapData, kind: K): SelectionSet {
+  const { cadeado }: RegraDoTipo<EntidadePorTipo[K]> = REGRAS_POR_TIPO[kind]
+  if (cadeado === undefined) return []
   const linha: TipoDoEditor<K> = TIPOS_DO_EDITOR[kind]
-  return linha.lista(map).map(({ id }) => ({ kind, id }))
+  return linha.lista(map).flatMap((item) => (cadeado.travado(item) ? [{ kind, id: item.id }] : []))
+}
+
+export interface ContagemDosTravados {
+  readonly todos: number
+  /** Quantos deles não estão entre os escolhidos. */
+  readonly fora: number
+}
+
+/** Quantos itens estão travados no piso, e quantos deles a seleção não alcança. */
+export function contarTravados(map: MapData, piso: number, selecao: SelectionSet): ContagemDosTravados {
+  const travados = travadosNoPiso(map, piso)
+  if (travados.length === 0) return { todos: 0, fora: 0 }
+  const escolhidos = new Set(selecao.map(chaveDoItem))
+  return { todos: travados.length, fora: travados.filter((item) => !escolhidos.has(chaveDoItem(item))).length }
+}
+
+function chaveDoItem({ kind, id }: SelectionItem): string {
+  return `${kind}:${id}`
+}
+
+/** O cadeado de um item só; `null` = o tipo não tem cadeado, ou o item saiu do mapa. */
+export function cadeadoDoItem(map: MapData, { kind, id }: SelectionItem): 'travado' | 'solto' | null {
+  return cadeadoNoTipo(map, kind, id)
+}
+
+function cadeadoNoTipo<K extends SelectionKind>(map: MapData, kind: K, id: string): 'travado' | 'solto' | null {
+  const { cadeado }: RegraDoTipo<EntidadePorTipo[K]> = REGRAS_POR_TIPO[kind]
+  if (cadeado === undefined) return null
+  const linha: TipoDoEditor<K> = TIPOS_DO_EDITOR[kind]
+  const item = linha.lista(map).find((outro) => outro.id === id)
+  if (item === undefined) return null
+  return cadeado.travado(item) ? 'travado' : 'solto'
 }
 
 function separar(map: MapData, selecao: SelectionSet): { readonly soltos: SelectionSet; readonly travados: SelectionSet } {
   const presos = new Set<string>()
   cadaEscolhido(map, selecao, (tipo, item, regra) => {
-    if (regra.cadeado?.travado(item) === true) presos.add(`${tipo}:${item.id}`)
+    if (regra.cadeado?.travado(item) === true) presos.add(chaveDoItem({ kind: tipo, id: item.id }))
   })
   if (presos.size === 0) return { soltos: selecao, travados: [] }
-  const ehPreso = ({ kind, id }: SelectionSet[number]): boolean => presos.has(`${kind}:${id}`)
+  const ehPreso = (item: SelectionItem): boolean => presos.has(chaveDoItem(item))
   return { soltos: selecao.filter((item) => !ehPreso(item)), travados: selecao.filter(ehPreso) }
 }
 
@@ -195,6 +225,6 @@ export function resumoDosVarios(map: MapData, selecao: SelectionSet): ResumoDosV
     temFabrica,
     cadeado: travados === 0 ? 'nenhum' : travados === comCadeado ? 'todos' : 'misturado',
     material,
-    temMaterial: moveis.some((movel) => materialEmComum([movel]) !== null),
+    temMaterial: material !== null || moveis.some((movel) => materialDoMovel(movel) !== null),
   }
 }

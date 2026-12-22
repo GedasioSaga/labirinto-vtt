@@ -2,13 +2,13 @@
  * Fatia da store do mapa: a EDIÇÃO EM MASSA dos itens selecionados (22/12/2026, item 26; `lib/edicaoEmMassa/mudarVarios.ts`).
  * Cada ação é um passo do Ctrl+Z, por mais itens que mude, e nenhum quando nada muda.
  */
-import { camadasQueSeguram, destravarNoPiso, mudarVarios, travadosNoPiso, type MudancaEmMassa } from '../../lib/edicaoEmMassa/mudarVarios'
+import { camadasQueSeguram, mudarVarios, travadosNoPiso, type MudancaEmMassa } from '../../lib/edicaoEmMassa/mudarVarios'
 import type { SelectionSet } from '../../lib/selectionModel'
 import type { SelectionKind } from '../../types/tools'
 import { useToastStore } from '../toastStore'
 import type { ContextoDaStore } from './contexto'
 import { barradoPeloGesto } from './gesto'
-import { JA_NO_MAIOR_TAMANHO_TEXT, JA_NO_MENOR_TAMANHO_TEXT } from './textos'
+import { JA_NO_MAIOR_TAMANHO_TEXT, JA_NO_MENOR_TAMANHO_TEXT, textoDosDestravados } from './textos'
 
 /** `soDoTipo`: só os escolhidos daquele tipo ("Mudar em" do painel). Ausente = todos. */
 export interface AcoesDaEdicaoEmMassa {
@@ -19,7 +19,8 @@ export interface AcoesDaEdicaoEmMassa {
   /** Em volta do centro de cada item. */
   mudarTamanhoDosVarios: (fator: number, soDoTipo?: SelectionKind) => void
   travarOsVarios: (travado: boolean, soDoTipo?: SelectionKind) => void
-  destravarTodosDoPiso: (tipo: SelectionKind) => void
+  /** Sem `tipo`, tudo o que está travado no piso: o laço e o Ctrl+A pulam o travado, e soltar um a um não serve para uma sala inteira. */
+  destravarTodosDoPiso: (tipo?: SelectionKind) => void
 }
 
 export function criarFatiaDaEdicaoEmMassa({ get, passoSeMudou, barradoPelaCamada }: ContextoDaStore): AcoesDaEdicaoEmMassa {
@@ -33,7 +34,9 @@ export function criarFatiaDaEdicaoEmMassa({ get, passoSeMudou, barradoPelaCamada
     const { map: antes } = get()
     const itens = escolhidos(soDoTipo)
     barradoPelaCamada(camadasQueSeguram(antes, itens))
-    passoSeMudou((map) => mudarVarios(map, itens, mudanca), juntar)
+    // Calculado uma vez: `passoSeMudou` chama a função duas, e com 1.900 escolhidos a conta pesa.
+    const depois = mudarVarios(antes, itens, mudanca)
+    passoSeMudou((map) => (map === antes ? depois : mudarVarios(map, itens, mudanca)), juntar)
     return get().map !== antes
   }
   return {
@@ -54,9 +57,13 @@ export function criarFatiaDaEdicaoEmMassa({ get, passoSeMudou, barradoPelaCamada
     },
     destravarTodosDoPiso: (tipo) => {
       if (barradoPeloGesto()) return
-      const { map, pisoAtivo } = get()
-      barradoPelaCamada(camadasQueSeguram(map, travadosNoPiso(map, tipo, pisoAtivo)))
-      passoSeMudou((m) => destravarNoPiso(m, tipo, pisoAtivo))
+      const { map: antes, pisoAtivo } = get()
+      const travados = travadosNoPiso(antes, pisoAtivo, tipo)
+      barradoPelaCamada(camadasQueSeguram(antes, travados))
+      passoSeMudou((map) => mudarVarios(map, travados, { tipo: 'cadeado', travado: false }))
+      // O que soltou pode estar fora da vista: o aviso diz quantos foram.
+      const soltos = travados.length - travadosNoPiso(get().map, pisoAtivo, tipo).length
+      if (soltos > 0) useToastStore.getState().push('info', textoDosDestravados(soltos), undefined, { chave: 'destravados' })
     },
   }
 }

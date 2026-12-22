@@ -4,14 +4,16 @@
 // O QUE PROVA:
 //   1. O laço abre "Mudar vários"; a madeira e o tamanho pegam nas seis e no baú de fora não.
 //   2. O cadeado desliga a cor e o tamanho na tela e NÃO chega à jogadora: é trava de edição do mestre.
-//   3. Três mudanças, três Ctrl+Z: as seis voltam ao que eram, na tela dos dois.
+//   3. Três mudanças, três Ctrl+Z: as seis voltam ao que eram, na tela dos dois. Depois do Enter no tamanho o Ctrl+Z já é do mapa.
+//   4. A luz, a parede e a escada travadas em lote têm volta: com a seleção largada e o laço passando por cima delas, o
+//      "Destravar tudo neste piso" solta as três.
 //
 // COMO RODAR: npx playwright test e2e/task-jornada-edicao-em-massa.spec.ts --workers=1 --trace=off --reporter=line
 // Fotos (só layout, dados inventados): MASSA_PROVAS=<pasta fora do repositório>
 import { expect, test, type Page } from '@playwright/test'
 import { ficha, torre } from '../src/lib/__fixtures__/hazardTower'
 import { serializeMap } from '../src/lib/mapFile'
-import type { Prop } from '../src/types/map'
+import type { Light, Prop, Stair, Wall } from '../src/types/map'
 import { esconderColunaDireita } from './helpers/colunaDireita'
 import { fotoEm, naTela } from './helpers/corNaTela'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from './helpers/lanDeMentira'
@@ -31,9 +33,14 @@ const NOGUEIRA = '#5f4532'
 const movel = (id: string, mobilia: Prop['mobilia'], x: number, y: number): Prop => ({ id, src: '', x, y, width: LADO, height: LADO, linkedMapPath: null, mobilia })
 const CADEIRAS = [620, 700, 780].flatMap((x, coluna) => [130, 210].map((y, linha) => movel(`cadeira-${coluna}-${linha}`, 'cadeira', x, y)))
 const BAU = movel('bau-de-fora', 'bau', 920, 330)
+// Os três que, travados, o clique e o laço não alcançam.
+const LUZ: Light = { id: 'luz', x: 110, y: 130, radius: 60, color: '#ffcc88', intensity: 0.8 }
+const PAREDE: Wall = { id: 'parede-solta', x1: 220, y1: 80, x2: 220, y2: 200, blocksLight: true, blocksMove: true, door: null }
+const ESCADA: Stair = { id: 'escada', shape: 'straight', direction: 'up', segments: [{ x1: 340, y1: 90, x2: 340, y2: 190 }], stepWidth: 40 }
 
 function disco(): Record<string, string> {
-  const mapa = { ...torre({ tokens: [ficha('lara', 700, 320, { name: LARA })] }, 'map_mudar_varios'), name: AVENTURA, props: [...CADEIRAS, BAU] }
+  const sala = torre({ tokens: [ficha('lara', 700, 320, { name: LARA })] }, 'map_mudar_varios')
+  const mapa = { ...sala, name: AVENTURA, props: [...CADEIRAS, BAU], lights: [LUZ], walls: [...sala.walls, PAREDE], stairs: [ESCADA] }
   const aventura = { version: 1, id: 'adv_mudar_varios', name: AVENTURA, startSceneId: 'cena', scenes: [{ id: 'cena', name: AVENTURA, file: 'map.json' }], sistemaDeRpg: 'one-piece', personagens: [] }
   return {
     [`${PASTA}/map.json`]: serializeMap(mapa),
@@ -64,6 +71,8 @@ async function lacar(page: Page, de: { x: number; y: number }, para: { x: number
   await page.mouse.up()
   await page.keyboard.up('Control')
 }
+
+const lacarOsTres = (page: Page): Promise<void> => lacar(page, { x: 30, y: 40 }, { x: 420, y: 240 })
 
 test.afterEach(async () => {
   await fecharAsJogadoras()
@@ -120,9 +129,17 @@ test('o mestre muda a madeira, o tamanho e o cadeado de seis cadeiras, e três C
   await expect(tamanho).toHaveValue('100')
   await expect.poll(larguras, { timeout: ESPERA, message: 'o tamanho novo deveria chegar nas seis' }).toEqual(CADEIRAS.map(() => LADO * 1.5))
   expect(Reflect.get(noFio.get(BAU.id) ?? {}, 'width'), 'o baú de fora do laço fica como estava').toBe(LADO)
+  // O Enter solta o campo: o Ctrl+Z seguinte é do mapa, sem clicar fora antes.
+  await mestre.keyboard.press('Control+z')
+  await expect.poll(larguras, { timeout: ESPERA, message: 'o Ctrl+Z logo depois do Enter deveria desfazer o tamanho' }).toEqual(CADEIRAS.map(() => LADO))
+  await mestre.keyboard.press('Control+y')
+  await expect.poll(larguras, { timeout: ESPERA, message: 'o Ctrl+Y deveria refazer o tamanho' }).toEqual(CADEIRAS.map(() => LADO * 1.5))
 
   // 2. O cadeado: trava as seis, desliga a cor e o tamanho, e não vai para a jogadora.
-  await painel.getByText('Travados (6)').click()
+  const travados = painel.getByText(/^Travados/)
+  await expect(travados).toHaveText('Travados 0 de 6')
+  await travados.click()
+  await expect(travados).toHaveText('Travados 6 de 6')
   await expect(painel.getByRole('checkbox')).toBeChecked()
   await expect(painel.getByRole('button', { name: '+10%' })).toBeDisabled()
   await expect(painel.getByRole('radio', { name: 'Nogueira' })).toBeDisabled()
@@ -134,4 +151,20 @@ test('o mestre muda a madeira, o tamanho e o cadeado de seis cadeiras, e três C
   // 3. Três mudanças, três Ctrl+Z.
   for (let passo = 0; passo < 3; passo += 1) await mestre.keyboard.press('Control+z')
   await expect.poll(comoEstao, { timeout: ESPERA, message: 'as seis deveriam voltar ao que eram' }).toBe(deFabrica)
+
+  // 4. A luz, a parede e a escada: trava as três, larga a seleção, e o caminho de volta por gesto.
+  await lacarOsTres(mestre)
+  await expect(mestre.getByText('3 itens selecionados: 1 parede, 1 luz, 1 escada.')).toBeVisible()
+  await painel.getByText(/^Travados/).click()
+  await expect(painel.getByRole('checkbox')).toBeChecked()
+  await mestre.keyboard.press('Escape')
+  await expect(painel).toBeHidden()
+  await lacarOsTres(mestre)
+  await expect(painel, 'o laço pula o que está travado').toBeHidden()
+  await lacar(mestre, { x: 580, y: 90 }, { x: 820, y: 250 })
+  await painel.getByRole('button', { name: /^Destravar tudo .*\(3\)$/ }).click()
+  await expect(mestre.getByText('3 itens destravados — Ctrl+Z desfaz')).toBeVisible()
+  await fotoEm(PROVAS, mestre, '4-mestre-destravou')
+  await lacarOsTres(mestre)
+  await expect(painel.getByText(/^Travados/)).toHaveText('Travados 0 de 3')
 })

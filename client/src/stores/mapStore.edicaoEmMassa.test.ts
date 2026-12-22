@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { tamanhoNaturalDoTipo } from '../carimbos/catalogo'
+import { cadeadoDoItem, contarTravados } from '../lib/edicaoEmMassa/mudarVarios'
 import { createEmptyMap } from '../lib/mapFactory'
 import { criarMovel } from '../lib/mobilia'
 import { unidadeDoRelevo } from '../lib/relevo'
@@ -79,6 +80,19 @@ describe('editar vários de uma vez', () => {
 
     for (let passo = 0; passo < 5; passo++) loja().undo()
     expect(mapa()).toEqual(aberto)
+
+    // LARGOU A SELEÇÃO com tudo travado: o laço e o Ctrl+A pulam o travado, e "Destravar tudo" solta o piso num passo só.
+    loja().setSelection(TODOS)
+    loja().travarOsVarios(true)
+    loja().setSelection([])
+    expect(cadeadoDoItem(mapa(), { kind: 'light', id: 'tocha' })).toBe('travado')
+    expect(contarTravados(mapa(), 0, [{ kind: 'light', id: 'tocha' }])).toEqual({ todos: 5, fora: 4 })
+    loja().destravarTodosDoPiso()
+    expect(travas()).toEqual([false, false, false, false, false])
+    expect(useToastStore.getState().toasts.at(-1)?.text).toBe('5 itens destravados — Ctrl+Z desfaz')
+    loja().undo()
+    expect(travas()).toEqual([true, true, true, true, true])
+    loja().undo()
 
     // A MOLDURA em volta do grupo segue o tamanho novo, e o Ctrl+Z, com só móveis e fichas escolhidos.
     loja().setSelection([{ kind: 'prop', id: 'cadeira' }, { kind: 'token', id: 'gigante' }])

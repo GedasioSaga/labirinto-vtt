@@ -40,8 +40,8 @@ export function materialDoMovel(prop: Prop): MaterialDoMovel | null {
 /** A cor muda alguma coisa no desenho deste objeto? A imagem importada, o móvel vazado e o de linhas sem preencher, não. */
 export function movelAceitaCor(prop: Prop): boolean {
   if (prop.mobilia === undefined) return false
-  if (saiComTextura(prop, meioTermoLigado())) return materialDoMovel(prop) !== null
-  return !ehMovelVazado(prop.mobilia) && prop.mobiliaPreenchido !== false
+  if (materialDoMovel(prop) !== null) return true
+  return !saiComTextura(prop, meioTermoLigado()) && !ehMovelVazado(prop.mobilia) && prop.mobiliaPreenchido !== false
 }
 
 /** As amostras que servem a TODOS os móveis: `null` quando algum não é de material, ou quando não há opção em comum. */

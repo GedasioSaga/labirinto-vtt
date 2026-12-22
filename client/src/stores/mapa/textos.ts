@@ -23,6 +23,11 @@ export function textoDosTravadosQueFicaram(quantos: number, nome: 'item' | 'obje
   return `${quantos} ${nome === 'item' ? 'itens' : 'objetos'} travados ficaram. Destrave para apagar.`
 }
 
+/** O "Destravar tudo": quantos soltaram, que podem estar fora da vista (22/12/2026, item 26). */
+export function textoDosDestravados(quantos: number): string {
+  return quantos === 1 ? '1 item destravado — Ctrl+Z desfaz' : `${quantos.toLocaleString('pt-BR')} itens destravados — Ctrl+Z desfaz`
+}
+
 /** "Levar ao piso" pôs a escada no piso aonde ela levava: ela vai sem destino (`comSelecaoNoPiso`). */
 export const ESCADA_SEM_DESTINO_TEXT = 'A escada já levava a este piso e ficou sem destino. Ligue de novo em "Leva ao piso"'
 
