@@ -1,7 +1,7 @@
 /** Fatia da store do mapa: paredes, luzes, peças de chão, moldura, detalhes, regiões e salas (pontos, cor, padrão, contorno, água, trava). */
 import { corDaCamada } from '../../lib/camadasDoChao'
 import * as mapFactory from '../../lib/mapFactory'
-import { mapaDoPiso } from '../../lib/pisos'
+import { comPiso, mapaDoPiso } from '../../lib/pisos'
 import { apagarNaCamada, encherNaCamada, pintarNaCamada } from '../../lib/camadasDoPincel'
 import { linkDrawnWallToRoom } from '../../lib/roomLink'
 import { chaveDeArrastoDeCor } from '../../lib/historicoDeCor'
@@ -31,10 +31,11 @@ export function criarFatiaDasParedesESalas(ctx: ContextoDaStore) {
       withHistory((m) => mapFactory.replaceDrawingWithMany(m, drawingId, replacements))
     },
     // Trecho desenhado sobre o lado de uma Sala do piso em edição vira parede
-    // dela (parede parcial); a Sala de outro piso, ali embaixo, não conta.
+    // dela (parede parcial); a Sala de outro piso, ali embaixo, não conta. A
+    // parede já vai com o piso dela, que é por onde o vínculo escolhe a Sala.
     // A parede nasce com o Desenho escolhido na ferramenta (`comFeitioDaFerramenta`).
     addWall: (wall) =>
-      withHistory((map) => mapFactory.addWall(map, linkDrawnWallToRoom(mapaDoPiso(map, get().pisoAtivo).regions, comMaterialDaFerramenta(get(), comFeitioDaFerramenta(map, get().wallFeitio, wall))))),
+      withHistory((map) => mapFactory.addWall(map, linkDrawnWallToRoom(mapaDoPiso(map, get().pisoAtivo).regions, comPiso(comMaterialDaFerramenta(get(), comFeitioDaFerramenta(map, get().wallFeitio, wall)), get().pisoAtivo)))),
     addWalls: (walls) => {
       // Traçado vazio não gasta entrada de undo que não desfaz nada.
       if (walls.length === 0) return
@@ -43,7 +44,7 @@ export function criarFatiaDasParedesESalas(ctx: ContextoDaStore) {
         // de uma Sala do piso em edição vira parede dela.
         const regions = mapaDoPiso(map, get().pisoAtivo).regions
         const feitio = get().wallFeitio
-        return walls.reduce((next, wall) => mapFactory.addWall(next, linkDrawnWallToRoom(regions, comFeitioDaFerramenta(map, feitio, wall))), map)
+        return walls.reduce((next, wall) => mapFactory.addWall(next, linkDrawnWallToRoom(regions, comPiso(comFeitioDaFerramenta(map, feitio, wall), get().pisoAtivo))), map)
       })
     },
     removeWall: (id) => withHistory((map) => mapFactory.removeWall(map, id)),

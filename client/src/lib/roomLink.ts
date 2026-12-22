@@ -1,4 +1,5 @@
 import type { Region, RegionPoint, Wall } from '../types/map'
+import { pisoDe } from './pisoDaEntidade'
 import { ancestorsOf, pointOnPolygonBorder } from './roomNesting'
 
 /**
@@ -320,8 +321,9 @@ function wallOnEdge(wall: Wall, a: RegionPoint, b: RegionPoint): boolean {
  * Migração de mapa salvo antes de a porta manter o vínculo: parede SEM
  * `regionId` inteira sobre UMA aresta de UMA Sala (tolerância 0,5 px) volta a
  * ser vinculada àquela Sala e aresta. Sobre arestas de duas Salas (parede
- * compartilhada, sala dentro de sala) ou de duas arestas: fica solta. Nada a
- * vincular devolve `walls` pela mesma referência.
+ * compartilhada, sala dentro de sala) ou de duas arestas: fica solta. Só conta
+ * Sala do MESMO piso da parede: a casa do térreo não adota a parede do andar de
+ * cima desenhada sobre o contorno dela. Nada a vincular devolve `walls` pela mesma referência.
  */
 export function linkLooseWallsToRooms(regions: readonly Region[], walls: Wall[]): Wall[] {
   const rooms = regions.filter((r) => r.room !== undefined && r.points.length >= 3)
@@ -333,6 +335,7 @@ export function linkLooseWallsToRooms(regions: readonly Region[], walls: Wall[])
     if (wall.regionId !== undefined || wall.desenhoId !== undefined) return wall
     const hits: { regionId: string; edge: number }[] = []
     for (const room of rooms) {
+      if (pisoDe(room) !== pisoDe(wall)) continue
       const n = room.points.length
       for (let i = 0; i < n; i += 1) {
         if (wallOnEdge(wall, room.points[i], room.points[(i + 1) % n])) hits.push({ regionId: room.id, edge: i })
