@@ -244,6 +244,29 @@ describe('importBackgroundImage', () => {
   })
 })
 
+describe('importar outra imagem', () => {
+  it('não grava por cima da que o mapa salvo usa: nem a pequena, nem a que vira WebP, no fundo e no token', async () => {
+    const PASTA = 'C:\\maps\\map_1'
+    const noDisco: string[] = []
+    existsMock.mockImplementation(async (...args: unknown[]) => noDisco.includes(String(args[0])))
+    writeFileMock.mockImplementation(async (...args: unknown[]) => void noDisco.push(String(args[0])))
+    const png = () => new Blob([new Uint8Array([1])], { type: 'image/png' })
+    const importacoes = [
+      () => importBackgroundImage('C:\\imgs\\foto.png', PASTA),
+      async () => (await importTokenImage('C:\\imgs\\heroi.png', PASTA, 't1')).destPath,
+      async () => (await importTokenImageFromBlob(png(), PASTA, 't1')).destPath,
+    ]
+    const destinos: string[] = []
+    for (const needsResample of [false, true]) {
+      computeResampleDimensionsMock.mockReturnValue({ width: 100, height: 50, needsResample })
+      for (const importar of [...importacoes, ...importacoes]) destinos.push(await importar())
+    }
+    // Cada arquivo do disco foi gravado uma vez só, e cada importação devolveu o caminho dela.
+    expect(noDisco.filter((caminho, indice) => noDisco.indexOf(caminho) !== indice)).toEqual([])
+    expect(new Set(destinos).size).toBe(destinos.length)
+  })
+})
+
 describe('importPropImage', () => {
   it('gera prop_<id>_original.<ext> quando a imagem não precisa reamostrar', async () => {
     computeResampleDimensionsMock.mockReturnValue({ width: 200, height: 100, needsResample: false })

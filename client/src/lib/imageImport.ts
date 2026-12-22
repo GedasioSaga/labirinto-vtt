@@ -1,5 +1,5 @@
 import { open } from '@tauri-apps/plugin-dialog'
-import { readFile, writeFile } from '@tauri-apps/plugin-fs'
+import { exists, readFile, writeFile } from '@tauri-apps/plugin-fs'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { dirname, join } from '@tauri-apps/api/path'
 import { computeResampleDimensions } from './imageResample'
@@ -75,6 +75,18 @@ async function importImageAsset(sourcePath: string, mapDir: string, baseName: st
 }
 
 /**
+ * O nome dos arquivos desta importação: `baseName`, ou com um sufixo próprio quando um deles já está na pasta. Gravar por
+ * cima trocava na hora a imagem que o mapa SALVO usa: o Ctrl+Z e o "Descartar" voltavam ao mesmo caminho, já com a imagem
+ * nova, e a antiga não existia mais (o ponto do "Voltar no tempo" não leva imagem). A antiga fica na pasta.
+ */
+async function nomeSemDono(mapDir: string, baseName: string, originalExt: string): Promise<string> {
+  for (const arquivo of [`${baseName}_original.${originalExt}`, `${baseName}.webp`]) {
+    if (await exists(await join(mapDir, arquivo))) return `${baseName}_${crypto.randomUUID()}`
+  }
+  return baseName
+}
+
+/**
  * O miolo de `importImageAsset`, com os bytes já na mão (de um arquivo lido
  * do disco, ou de uma imagem colada/solta): grava o original e, se passa do
  * teto, a versão reamostrada em WebP, na pasta do mapa.
@@ -89,7 +101,8 @@ async function importImageBytes(bytes: Uint8Array, originalExt: string, mapDir: 
 
   await ensureDir(mapDir)
 
-  const originalDest = await join(mapDir, `${baseName}_original.${originalExt}`)
+  const nome = await nomeSemDono(mapDir, baseName, originalExt)
+  const originalDest = await join(mapDir, `${nome}_original.${originalExt}`)
   await writeFile(originalDest, bytes)
 
   if (!needsResample) {
@@ -111,7 +124,7 @@ async function importImageBytes(bytes: Uint8Array, originalExt: string, mapDir: 
     )
   })
   const resampledBytes = new Uint8Array(await resampledBlob.arrayBuffer())
-  const resampledDest = await join(mapDir, `${baseName}.webp`)
+  const resampledDest = await join(mapDir, `${nome}.webp`)
   await writeFile(resampledDest, resampledBytes)
   return { destPath: resampledDest, width, height }
 }
