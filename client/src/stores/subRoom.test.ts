@@ -270,6 +270,29 @@ describe('sub-salas em prédio de dois pisos', () => {
     expect(sala('armario')?.points[0]).toEqual({ x: 128, y: 64 })
   })
 
+  it('a porta da casa no lado do cômodo segue livre depois de ele subir e descer, ou de sair arrastado e voltar', () => {
+    abrir(mapFactory.addDoorOnWall(houseMap(), 'c0', { x: 160, y: 0 }, 32, 'normal'), 0)
+    const naLinhaDaPorta = () => s().map.walls.filter((w) => (w.piso ?? 0) === 0 && w.y1 === 0 && w.y2 === 0 && w.regionId !== 'outra').map((w) => [w.regionId, w.x1, w.x2, w.door !== null])
+    const antes = naLinhaDaPorta()
+    expect(antes.map(([dona, , , porta]) => [dona, porta])).toEqual([['casa', false], ['casa', true], ['casa', false]])
+
+    s().setSelection(selectionOfItem({ kind: 'region', id: 'quarto' }))
+    s().moverSelecaoAoPiso(1)
+    s().moverSelecaoAoPiso(0)
+    expect(naLinhaDaPorta(), 'subiu e desceu').toEqual(antes)
+
+    s().moveRegion('quarto', 1400, 0)
+    s().moveRegion('quarto', -1400, 0)
+    expect(naLinhaDaPorta(), 'saiu e voltou').toEqual(antes)
+    expect(s().map.walls.filter((w) => w.regionId === 'quarto').map((w) => w.id), 'a porta do próprio cômodo e a parede dele').toEqual(['q1', 'q2'])
+
+    // A parede que o mestre mexeu (grossa) é escolha dele: fica, mesmo encostada na da casa.
+    s().moveRegion('quarto', 1400, 0)
+    useMapStore.setState((e) => ({ map: { ...e.map, walls: e.map.walls.map((w) => (w.regionId === 'quarto' && w.regionEdgeIndex === 3 ? { ...w, thickness: 'thick' as const } : w)) } }))
+    s().moveRegion('quarto', -1400, 0)
+    expect(s().map.walls.filter((w) => w.regionId === 'quarto').map((w) => w.regionEdgeIndex)).toEqual([1, 2, 3])
+  })
+
   it('colar no andar de cima um cômodo copiado do térreo: a Sala de fora é a do andar em que ele cai, não a casa de baixo', () => {
     const base = houseMap()
     const andar = buildRoomFromDraft('andar', ['p0', 'p1', 'p2', 'p3'], { x: 0, y: 0 }, { x: 640, y: 640 })

@@ -351,8 +351,9 @@ function restoreDoorOnRegion(map: MapData, regionId: string, doorWall: Wall): Ma
  * DO MESMO PISO que contém a movida (fora da própria subárvore; a casa do
  * térreo não é mãe do quarto de cima) vira mãe e a subárvore vai
  * para logo depois da subárvore dela no array; fora de todas vira sala de
- * topo, no mesmo lugar do array. Cor não muda. Sem mudança (ou região que não
- * é Sala) devolve `map` pela mesma referência.
+ * topo, no mesmo lugar do array. Cor não muda. Quem ganha mãe perde a parede
+ * lisa do lado que a dela já fecha (`semParedesQueAMaeFecha`). Sem mudança (ou
+ * região que não é Sala) devolve `map` pela mesma referência.
  */
 export function reparentRoom(map: MapData, regionId: string, before?: MapData, sourceId: string = regionId): MapData {
   const region = map.regions.find((r) => r.id === regionId)
@@ -370,11 +371,38 @@ export function reparentRoom(map: MapData, regionId: string, before?: MapData, s
   const block = map.regions.filter((r) => subtree.has(r.id)).map((r) => (r.id === regionId ? updated : r))
   // O primeiro índice da subárvore já é a posição dela entre as outras (nada da subárvore vem antes).
   const at = parent ? insertIndexAfterSubtree(others, parent.id) : map.regions.findIndex((r) => subtree.has(r.id))
+  const walls = parent ? semParedesQueAMaeFecha(map.walls, region, parent) : map.walls
   return {
     ...map,
     regions: [...others.slice(0, at), ...block, ...others.slice(at)],
-    walls: newWalls.length === 0 ? map.walls : [...map.walls, ...newWalls],
+    walls: newWalls.length === 0 ? walls : [...walls, ...newWalls],
   }
+}
+
+/** A parede como `wallsForEdgesLeftByParent` a faz: o lado inteiro, sem porta nem nada que o mestre tenha mexido. */
+const CAMPOS_DA_PAREDE_LISA: ReadonlySet<string> = new Set(['id', 'x1', 'y1', 'x2', 'y2', 'blocksLight', 'blocksMove', 'door', 'regionId', 'regionEdgeIndex', 'piso'])
+
+function ehLisaNoLadoInteiro(w: Wall, from: RegionPoint, to: RegionPoint): boolean {
+  const inteira = (w.x1 === from.x && w.y1 === from.y && w.x2 === to.x && w.y2 === to.y) || (w.x1 === to.x && w.y1 === to.y && w.x2 === from.x && w.y2 === from.y)
+  return inteira && w.door === null && w.blocksLight && w.blocksMove && Object.keys(w).every((campo) => CAMPOS_DA_PAREDE_LISA.has(campo))
+}
+
+/**
+ * O par de `wallsForEdgesLeftByParent`, na volta: o cômodo que saiu da casa (outro piso, ou arrastado) ganhou parede no lado
+ * que era dela, e de volta encostado na casa essa parede tapava a porta e a janela da casa. A Sala que ganha mãe fica como a
+ * desenhada dentro dela (`placeNewRoom`): sem parede própria no lado que a da mãe, do mesmo piso, já fecha.
+ */
+function semParedesQueAMaeFecha(walls: Wall[], region: Region, parent: Region): Wall[] {
+  const cobertos = edgesCoveredByParent(region.points, walls.filter((w) => pisoDe(w) === pisoDe(parent)), parent)
+  if (cobertos.size === 0) return walls
+  const n = region.points.length
+  return walls.filter((w) => {
+    const lado = w.regionEdgeIndex
+    if (w.regionId !== region.id || lado === undefined || !cobertos.has(lado)) return true
+    const from = region.points[lado]
+    const to = region.points[(lado + 1) % n]
+    return from === undefined || to === undefined || !ehLisaNoLadoInteiro(w, from, to)
+  })
 }
 
 /**

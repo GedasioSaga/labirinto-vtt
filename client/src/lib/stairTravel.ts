@@ -1,5 +1,6 @@
 import type { MapData, Pin, PinPassage, Region, Stair, StairDirection, Wall } from '../types/map'
 import type { TravelSceneOption } from './pinTravel'
+import { pisoDe } from './pisoDaEntidade'
 import { ancestorsOf, findContainingRoom, pointOnPolygonBorder } from './roomNesting'
 
 /**
@@ -188,12 +189,13 @@ export function newFloorName(base: string, side: FloorSide, existentes: readonly
 
 /**
  * O prédio da escada: a Sala de FORA de todas (a casa, não o quarto) que tem a
- * boca dela dentro. `null` = escada solta, fora de qualquer Sala.
+ * boca dela dentro, no piso da escada (o quarto do andar de cima também está
+ * nesse x/y, e é uma Sala solta). `null` = escada solta, fora de qualquer Sala.
  */
 export function buildingOfStair(map: MapData, stair: Stair): Region | null {
   const mouth = stairMouth(stair)
   if (mouth === null) return null
-  const room = findContainingRoom(map.regions, [mouth])
+  const room = findContainingRoom(map.regions.filter((region) => pisoDe(region) === pisoDe(stair)), [mouth])
   if (room === null) return null
   const ancestors = ancestorsOf(map.regions, room.id)
   return ancestors[ancestors.length - 1] ?? room

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type { MapData, Pin, Stair } from '../types/map'
+import type { MapData, Pin, Region, Stair } from '../types/map'
 import { createEmptyMap, moveStair, removeStair, updateStairPoint } from './mapFactory'
 import { countEntitiesByLayer, visiblePins } from './layers'
 import { mapObjectsOf } from './mapObjects'
 import { deserializeMap, serializeMap } from './mapFile'
 import { pinSummary } from './pins'
-import { buildPartnerStair, stairTravelLabel } from './stairTravel'
+import { buildingOfStair, buildPartnerStair, stairTravelLabel } from './stairTravel'
 import { findStairPinAt } from './selectionHitTest'
 
 /**
@@ -43,6 +43,18 @@ function terreo(): MapData {
 function pinoDaEscada(map: MapData): Pin | undefined {
   return map.pins.find((p) => p.id === 'pino-da-escada')
 }
+
+describe('o prédio da escada', () => {
+  it('é a casa do piso da escada, e não o quarto solto de outro piso por cima dela', () => {
+    const sala = (id: string, x0: number, y0: number, x1: number, y1: number): Region => ({
+      id, tag: 'sala', fillColor: '#334455', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: id },
+      points: [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }],
+    })
+    const mapa: MapData = { ...terreo(), regions: [sala('casa', 0, 0, 800, 600), { ...sala('quarto', 320, 160, 480, 400), piso: 1 }] }
+    expect(buildingOfStair(mapa, ESCADA)?.id).toBe('casa')
+    expect(buildingOfStair(mapa, { ...ESCADA, piso: 1 })?.id).toBe('quarto')
+  })
+})
 
 describe('escada leva a outro andar: o pino anda com a escada', () => {
   it('arrastar a escada inteira leva o pino junto, na boca dela', () => {
