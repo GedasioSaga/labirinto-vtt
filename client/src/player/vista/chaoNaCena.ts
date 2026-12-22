@@ -15,6 +15,7 @@ import type { ConhecidoDoRelevo } from '../../lib/relevo'
 import { assinaturaDosLugares, lugaresComNome, lugaresConhecidos } from '../../lib/nomesDosLugares'
 import { paredesVisiveis, planoVisivel } from '../../regras/camadas'
 import { isRasterMode, floorKey, emptyContentKey, sameRefs, contentChanged, rasterizeMap, visibleWalls } from './chaoDoMapa'
+import { temImagemDoMestre } from './fundoNaCena'
 import type { Scene } from './cena'
 
 /**
@@ -31,6 +32,14 @@ export function obstaculosDasLuzes(scene: Pick<Scene, 'revisaoDosObstaculos' | '
   const segmentos = visionSegments({ ...map, walls: visibleWalls(map) })
   scene.obstaculosDasLuzes = { revisao, segmentos }
   return segmentos
+}
+
+/**
+ * A grade vale no mapa inteiro, e não só dentro do piso? No render fiel, e com a imagem do mestre na tela dela (22/12/2026,
+ * item 27): o mapa pronto não tem Chão nem sala, e a imagem é o piso. O que ela não conhece segue debaixo da névoa.
+ */
+export function gradeNoMapaInteiro(scene: Pick<Scene, 'faixaDoFundo'>, map: MapData): boolean {
+  return isRasterMode(map) || temImagemDoMestre(scene.faixaDoFundo)
 }
 
 /**

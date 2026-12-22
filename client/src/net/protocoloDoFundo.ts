@@ -4,12 +4,13 @@
  * oculta vai um remendo do chão vizinho, e nada aqui diz que é remendo. Página antiga ignora o tipo.
  */
 import { ehTextoAte } from '../lib/fio/validar'
+import { FORCA_DO_FUNDO } from '../lib/fundoDoJogador'
 import { REQ_ID_MAX_LENGTH } from './protocolo/limitesDoProtocolo'
 
 export const CASAS_POR_FOLHA = 64
 export const LADO_DA_CASA = { minimo: 32, maximo: 128 } as const // as const: os limites são literais, usados na conta da folha
 /** Caracteres do data: URL. */
-const FOLHA_MAX = 1_500_000
+export const FOLHA_MAX = 1_500_000
 const COMECO_DA_FOLHA = 'data:image/webp;base64,'
 /** Coluna e linha: o maior mapa tem bem menos casas que isto. */
 const CASA_MAX = 500
@@ -27,9 +28,11 @@ export interface FundoHostMessage {
   readonly lado: number
   /** A folha tem as casas em fileiras desta largura, na ordem de `casas`. */
   readonly colunas: number
-  /** Vazio com `folha: ''` = apague a imagem deste lugar (o mestre desligou). */
+  /** Vazio com `folha: ''` = apague a imagem (o mestre desligou, ou este lugar não tem); com `forca`, só a força mudou. */
   readonly casas: readonly CasaNoFio[]
   readonly folha: string
+  /** O quanto a imagem aparece por cima da cor do mapa, em %. Ausente = inteira. */
+  readonly forca?: number
 }
 
 function inteiro(valor: unknown, minimo: number, maximo: number): valor is number {
@@ -55,11 +58,11 @@ function lerCasas(valor: unknown): CasaNoFio[] | null {
 
 /** Tudo ou nada: a folha só vale com a lista de casas dela. */
 export function parseFundoPedacos(data: Record<string, unknown>): FundoHostMessage | null {
-  const { lugar, lado, colunas, folha } = data
+  const { lugar, lado, colunas, folha, forca } = data
   if (data.type !== 'fundo.pedacos' || !ehTextoAte(lugar, 1, REQ_ID_MAX_LENGTH)) return null
   if (!inteiro(lado, LADO_DA_CASA.minimo, LADO_DA_CASA.maximo) || !inteiro(colunas, 1, CASAS_POR_FOLHA) || !ehTextoAte(folha, 0, FOLHA_MAX)) return null
   const casas = lerCasas(data.casas)
-  if (casas === null) return null
+  if (casas === null || (forca !== undefined && !inteiro(forca, FORCA_DO_FUNDO.minimo, FORCA_DO_FUNDO.maximo))) return null
   const folhaVale = casas.length === 0 ? folha === '' : folha.startsWith(COMECO_DA_FOLHA) && folha.length > COMECO_DA_FOLHA.length
-  return folhaVale ? { type: 'fundo.pedacos', lugar, lado, colunas, casas, folha } : null
+  return folhaVale ? { type: 'fundo.pedacos', lugar, lado, colunas, casas, folha, ...(forca === undefined ? {} : { forca }) } : null
 }
