@@ -12,7 +12,9 @@
  */
 
 import { clampAlarmText } from '../net/protocol'
+import { textoCurtoDaData, textoDaHora } from '../regras/calendario/data'
 import { lerCalendario } from '../regras/calendario/leitor'
+import { DIA_MAXIMO, MINUTOS_DO_DIA } from '../regras/calendario/limitesDaAgenda'
 import type { CalendarioDaCampanha } from '../regras/calendario/tipos'
 
 /** Os quatro apitos do dia, na ordem em que soam. */
@@ -72,7 +74,6 @@ export interface AgendaDaCampanha {
 
 /** Até que minuto do dia vale cada apito: Aurora antes das 10h, Meio antes das 17h, Brasa antes das 20h30, Sombra no resto. */
 const FIM_DO_APITO: Readonly<Record<Exclude<Apito, 'sombra'>, number>> = { aurora: 600, meio: 1020, brasa: 1230 }
-const MINUTOS_DO_DIA = 1440
 
 /** O apito em que a hora do relógio cai. */
 export function apitoDoMinuto(minuto: number): Apito {
@@ -81,11 +82,23 @@ export function apitoDoMinuto(minuto: number): Apito {
   return minuto < FIM_DO_APITO.brasa ? 'brasa' : 'sombra'
 }
 
+/** Um momento com a hora do relógio: o apito gravado é sempre o desta hora. */
+export function momentoNoMinuto(dia: number, minuto: number): MomentoDaMesa {
+  return { dia, apito: apitoDoMinuto(minuto), minuto }
+}
+
+/** A hora de um momento que só tem o apito (marcado antes do calendário). */
+const MINUTO_DO_APITO: Readonly<Record<Apito, number>> = { aurora: 360, meio: 720, brasa: 1080, sombra: 1260 }
+
+export function minutoDoMomento({ apito, minuto }: MomentoDaMesa): number {
+  return minuto ?? MINUTO_DO_APITO[apito]
+}
+
 /** Campanha nova começa no primeiro apito do primeiro dia. */
 export const PRIMEIRO_MOMENTO: MomentoDaMesa = { dia: 1, apito: 'aurora' }
 
-/** Teto do dia que o formulário aceita: campanha longa cabe, número absurdo não. */
-export const DIA_MAXIMO = 9999
+/** Teto do dia que o formulário aceita. */
+export { DIA_MAXIMO }
 
 /** Título do evento no painel: uma linha curta. */
 export const TITULO_MAX = 80
@@ -102,9 +115,9 @@ export function isDiaValido(dia: number): boolean {
   return Number.isInteger(dia) && dia >= 1 && dia <= DIA_MAXIMO
 }
 
-/** O momento como número que cresce com o tempo: quatro apitos por dia. */
+/** O momento como número que cresce com o tempo: os minutos desde o começo da campanha. */
 function posicao(momento: MomentoDaMesa): number {
-  return (momento.dia - 1) * APITOS.length + APITOS.indexOf(momento.apito)
+  return (momento.dia - 1) * MINUTOS_DO_DIA + minutoDoMomento(momento)
 }
 
 /** Negativo quando `a` vem antes de `b`, zero no mesmo momento, positivo depois. */
@@ -129,14 +142,15 @@ export function proximoDia(momento: MomentoDaMesa): MomentoDaMesa {
   return { dia: momento.dia + 1, apito: APITOS[0] }
 }
 
-/** Como o mestre lê: "dia 7, Meio". */
-export function formatarMomento(momento: MomentoDaMesa): string {
-  return `dia ${momento.dia}, ${NOME_DO_APITO[momento.apito]}`
+/** Como o mestre lê: "dia 7, Meio", ou "7 de Vindima, 12h00" com calendário. */
+export function formatarMomento(momento: MomentoDaMesa, calendario?: CalendarioDaCampanha): string {
+  if (calendario === undefined) return `dia ${momento.dia}, ${NOME_DO_APITO[momento.apito]}`
+  return `${textoCurtoDaData(calendario, momento.dia)}, ${textoDaHora(minutoDoMomento(momento))}`
 }
 
 /** O texto do aviso na Caixa: "Disparo dos Gêmeos — dia 7, Meio". */
-export function avisoDoEvento(evento: EventoDaAgenda): string {
-  return `${evento.titulo} — ${formatarMomento(evento.quando)}`
+export function avisoDoEvento(evento: EventoDaAgenda, calendario?: CalendarioDaCampanha): string {
+  return `${evento.titulo} — ${formatarMomento(evento.quando, calendario)}`
 }
 
 /**
@@ -160,6 +174,11 @@ function efeitoOuNull(raw: unknown): EfeitoDoEvento | null {
   return criarEfeitoAlarme(ids, texto)
 }
 
+/** Só os campos do momento, sem levar junto o que vier a mais. */
+function soOMomento({ dia, apito, minuto }: MomentoDaMesa): MomentoDaMesa {
+  return minuto === undefined ? { dia, apito } : { dia, apito, minuto }
+}
+
 /**
  * A agenda com um evento novo no fim. `null` quando não dá: título vazio, dia
  * fora de 1..DIA_MAXIMO, momento que já passou (ele nunca dispararia na
@@ -170,7 +189,7 @@ export function adicionarEvento(agenda: AgendaDaCampanha, titulo: string, quando
   if (limpo.length === 0 || !isDiaValido(quando.dia) || jaPassou(agenda.agora, quando)) return null
   const efeitoLimpo = efeito === undefined ? undefined : efeitoOuNull(efeito)
   if (efeitoLimpo === null) return null
-  const evento: EventoDaAgenda = { id: `ev_${crypto.randomUUID()}`, titulo: limpo, quando: { dia: quando.dia, apito: quando.apito } }
+  const evento: EventoDaAgenda = { id: `ev_${crypto.randomUUID()}`, titulo: limpo, quando: soOMomento(quando) }
   return { ...agenda, eventos: [...agenda.eventos, efeitoLimpo === undefined ? evento : { ...evento, efeito: efeitoLimpo }] }
 }
 
@@ -196,9 +215,8 @@ export function levarAgendaA(agenda: AgendaDaCampanha, agora: MomentoDaMesa): Av
   const eventos = agenda.eventos.map((evento): EventoDaAgenda => (vencem.has(evento.id) ? { ...evento, disparado: true } : evento))
   // `sort` é estável: no mesmo momento, fica a ordem em que o mestre marcou.
   const disparados = eventos.filter((evento) => vencem.has(evento.id)).sort((a, b) => compararMomentos(a.quando, b.quando))
-  const { dia, apito, minuto } = agora
   // O calendário (e o que mais a agenda guardar) fica: só a hora e os eventos mudam.
-  return { agenda: { ...agenda, agora: { dia, apito, ...(minuto === undefined ? {} : { minuto }) }, eventos }, disparados }
+  return { agenda: { ...agenda, agora: soOMomento(agora), eventos }, disparados }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -211,7 +229,7 @@ function momentoOuNull(raw: unknown): MomentoDaMesa | null {
   if (typeof dia !== 'number' || !isDiaValido(dia) || !isApito(apito)) return null
   // Minuto torto some sozinho e fica o apito; o bom manda no apito.
   if (typeof minuto !== 'number' || !Number.isInteger(minuto) || minuto < 0 || minuto >= MINUTOS_DO_DIA) return { dia, apito }
-  return { dia, apito: apitoDoMinuto(minuto), minuto }
+  return momentoNoMinuto(dia, minuto)
 }
 
 function eventoOuNull(raw: unknown): EventoDaAgenda | null {

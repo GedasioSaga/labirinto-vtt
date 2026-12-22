@@ -1,18 +1,79 @@
-/** A HORA DA SESSÃO (22/12/2026, item 44): o que o calendário muda na aventura. Pura. A frente H preenche. */
-import type { Adventure } from '../../lib/adventure'
-import type { HoraDoSol } from './tipos'
+/** A HORA DA SESSÃO (22/12/2026, item 44): o que o calendário muda na aventura. Pura: quem grava são as stores. */
+import { comPeriodo, type Adventure } from '../../lib/adventure'
+import { minutoDoMomento, momentoNoMinuto, novaAgenda, type AgendaDaCampanha } from '../../lib/agendaDaCampanha'
+import { PERIODO_PADRAO } from '../../lib/periodo'
+import type { Periodo } from '../../types/map'
+import { solDoDia } from './data'
+import { ceuDaCena, minutoDaHoraSolar, periodoDaHora } from './horaSolar'
+import { claroDaLua, comNovaEm } from './luas'
+import { calendarioDeFabrica } from './modelos'
+import type { CalendarioDaCampanha, HoraDoSol } from './tipos'
 
-/** A aventura com o calendário de fábrica, se ela não tem um. NEUTRO até a frente H ligar: devolve a mesma aventura. */
+/** A hora solar de cada período: os mesmos números que a sombra usa quando não há hora (`regras/sombra/sol.ts`). */
+const HORA_DO_PERIODO: Readonly<Record<Periodo, number>> = { dia: 9, tarde: 17, noite: 0 }
+
+/** O minuto do relógio que põe a cena neste período. A volta de `periodoDaHora`. */
+export function minutoDoPeriodo(periodo: Periodo, sol: Pick<HoraDoSol, 'nascer' | 'por'>): number {
+  return minutoDaHoraSolar(HORA_DO_PERIODO[periodo], sol)
+}
+
+function solDaAgenda({ agora }: AgendaDaCampanha, calendario: CalendarioDaCampanha): HoraDoSol {
+  return { minuto: minutoDoMomento(agora), ...solDoDia(calendario, agora.dia), lua: claroDaLua(calendario, agora.dia) }
+}
+
+/** A conta de uma agenda, guardada pela referência: o editor pergunta a cada quadro, e a agenda só muda quando a mesa mexe nela. */
+const guardadas = new WeakMap<AgendaDaCampanha, HoraDoSol>()
+
+/** A hora da agenda como o céu a lê. `null` = sem calendário, ou ele não manda na luz. */
+export function horaDoSolDaAventura(adventure: Adventure | null): HoraDoSol | null {
+  const agenda = adventure?.agenda
+  if (agenda?.calendario?.mudaALuz !== true) return null
+  const guardada = guardadas.get(agenda)
+  if (guardada !== undefined) return guardada
+  const sol = solDaAgenda(agenda, agenda.calendario)
+  guardadas.set(agenda, sol)
+  return sol
+}
+
+/** Uma cena externa que segue a sessão: onde o céu do calendário aparece. */
+const CEU_ABERTO = { externa: true } as const
+
+/** A hora mudou o bastante para a tela mudar? Uns 6 minutos de relógio, ou uma lua mais clara. */
+export function mudouOCeu(antes: Adventure | null, depois: Adventure | null): boolean {
+  const a = ceuDaCena(CEU_ABERTO, horaDoSolDaAventura(antes))
+  const b = ceuDaCena(CEU_ABERTO, horaDoSolDaAventura(depois))
+  return a?.hora !== b?.hora || a?.lua !== b?.lua
+}
+
+/** A aventura com o período que a hora pede. Sem calendário, ou com "muda a luz" desligado, volta a mesma. */
+export function comPeriodoDaHora(adventure: Adventure): Adventure {
+  const sol = horaDoSolDaAventura(adventure)
+  return sol === null ? adventure : comPeriodo(adventure, periodoDaHora(sol))
+}
+
+/** O mestre trocou Dia, Tarde ou Noite à mão: a hora vai à daquele período, no mesmo dia, sem disparar evento nenhum. */
+export function comHoraDoPeriodo(adventure: Adventure, periodo: Periodo): Adventure {
+  const { agenda } = adventure
+  const sol = horaDoSolDaAventura(adventure)
+  if (agenda === undefined || sol === null) return comPeriodo(adventure, periodo)
+  return comPeriodo({ ...adventure, agenda: { ...agenda, agora: momentoNoMinuto(agenda.agora.dia, minutoDoPeriodo(periodo, sol)) } }, periodo)
+}
+
+/**
+ * A agenda com o calendário de fábrica: a hora do período de agora e a lua nova de hoje. Assim criar o calendário não muda a
+ * cara de cena nenhuma; só passar a hora muda.
+ */
+export function comCalendarioDeFabrica(agenda: AgendaDaCampanha, periodo: Periodo): AgendaDaCampanha {
+  const { dia } = agenda.agora
+  const pronto = calendarioDeFabrica()
+  const calendario = { ...pronto, luas: pronto.luas.map((lua) => comNovaEm(lua, dia)) }
+  return { ...agenda, agora: momentoNoMinuto(dia, minutoDoPeriodo(periodo, solDoDia(calendario, dia))), calendario }
+}
+
+/** O botão "Ligar o visual novo": a aventura sem calendário ganha o de fábrica, e a que já tem um só passa a mandar na luz. */
 export function ligarCalendarioNoVisual(adventure: Adventure): Adventure {
-  return adventure
-}
-
-/** A hora da agenda como o céu a lê. `null` = sem calendário, ou ele não manda na luz. NEUTRO até a frente H ligar. */
-export function horaDoSolDaAventura(_adventure: Adventure | null): HoraDoSol | null {
-  return null
-}
-
-/** A hora mudou o bastante para a tela mudar? NEUTRO até a frente H ligar. */
-export function mudouOCeu(_antes: Adventure | null, _depois: Adventure | null): boolean {
-  return false
+  const agenda = adventure.agenda ?? novaAgenda()
+  if (agenda.calendario === undefined) return { ...adventure, agenda: comCalendarioDeFabrica(agenda, adventure.periodo ?? PERIODO_PADRAO) }
+  if (agenda.calendario.mudaALuz === true) return adventure
+  return { ...adventure, agenda: { ...agenda, calendario: { ...agenda.calendario, mudaALuz: true } } }
 }

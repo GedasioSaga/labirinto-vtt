@@ -8,7 +8,6 @@ import type { MapData } from '../../types/map'
 import {
   cleanSceneName,
   comFixadas,
-  comPeriodo,
   nestScene,
   newSceneId,
   removeSceneKeepingInside,
@@ -20,6 +19,7 @@ import {
 import { isArrivalOnly, SAIDA_PRINCIPAL, unlinkFromScene } from '../../lib/pinTravel'
 import { cloneSceneMap } from '../../lib/entityClone'
 import { alternarFixada } from '../../lib/cenasFixadas'
+import { comHoraDoPeriodo, comPeriodoDaHora } from '../../regras/calendario/horaDaSessao'
 import { comArranjoGuardado, comArranjoRenomeado } from '../../regras/interior/meusArranjos'
 import { useMapStore } from '../mapStore'
 import { useToastStore } from '../toastStore'
@@ -282,7 +282,8 @@ export function criarFatiaDasCenas(ctx: ContextoDaAventura) {
     setAgenda: (agenda) => {
       const { adventure } = get()
       if (adventure === null) return false
-      set({ adventure: { ...adventure, agenda }, structureDirty: true })
+      // Com o calendário mandando na luz, a hora leva o período junto (raio de visão, luzes e rotina da gente seguem por ele).
+      set({ adventure: comPeriodoDaHora({ ...adventure, agenda }), structureDirty: true })
       return true
     },
 
@@ -293,7 +294,7 @@ export function criarFatiaDasCenas(ctx: ContextoDaAventura) {
       if (state.adventure === null) get().virarAventura(null)
       const { adventure } = get()
       if (adventure === null) return
-      set({ adventure: comPeriodo(adventure, periodo), structureDirty: true })
+      set({ adventure: comHoraDoPeriodo(adventure, periodo), structureDirty: true })
     },
 
     setCorpoNaTela: (corpo) => {
