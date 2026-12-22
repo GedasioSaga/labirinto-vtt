@@ -4,7 +4,7 @@
  */
 import type { VersoesDesenhadas } from '.'
 import { hash, misturar, type Rgb } from '../../../ruido'
-import type { MontarMovel } from '../contexto'
+import type { ContextoDoMovel, MontarMovel } from '../contexto'
 import { elipse, poligono, type Ponto } from '../formas'
 import { contato } from '../motor'
 import { porNoLugar, prego, type Por } from '../apoioDosCaixotes'
@@ -115,7 +115,11 @@ const NEVE_DAS_PLACAS: readonly (readonly (readonly [de: number, ate: number, ab
   [[9, 18, 0.6], [22, 38, -1]],
 ]
 
+/** O contexto que pinta a neve um passo abaixo do branco: no alto das placas ela estourava. */
+const daNeve = (c: ContextoDoMovel): ContextoDoMovel => ({ ...c, peca: (forma, material, o) => c.peca(forma, material, { ...o, tom: (o?.tom ?? 1) * 0.955 }) })
+
 const neve: MontarMovel = (c, cena) => {
+  const fria = daNeve(c)
   noPoste(c, cena, (partida) => {
     const onde: Ponto = [0.6, -5]
     const placas: readonly Placa[] = [
@@ -127,8 +131,8 @@ const neve: MontarMovel = (c, cena) => {
     const monte = monteSolto(onde[0] + 3.4, onde[1] + 4, 21, 15, 2443, 0.42)
     const restos = [monteSolto(-21, 17, 6.4, 3.4, 2444, 0.5), monteSolto(30, 14, 5, 2.8, 2446, 0.5)]
     for (const forma of [monte, ...restos]) partida.sombras.push({ forma, z: 4, forca: 0.22 })
-    deitarNeve(c, partida, monte, 2441, 4.6)
-    restos.forEach((forma, i) => deitarNeve(c, partida, forma, 2447 + i, 1.8))
+    deitarNeve(fria, partida, monte, 2441, 4.6)
+    restos.forEach((forma, i) => deitarNeve(fria, partida, forma, 2447 + i, 1.8))
     placas.forEach((placa, i) => {
       const noLugar: Placa = { ...placa, em: onde }
       porPlaca(c, partida, c.m.placas, noLugar)
@@ -138,11 +142,11 @@ const neve: MontarMovel = (c, cena) => {
       const praLa = Math.cos(placa.ang) >= 0
       for (const [de, ate, abaixo] of NEVE_DAS_PLACAS[i]) {
         const faixa = praLa ? faixaDeNeve(ponto(de), ponto(ate), MEIA_PLACA + 0.3, abaixo, 2450 + i * 7 + de) : faixaDeNeve(ponto(ate), ponto(de), MEIA_PLACA + 0.3, abaixo, 2450 + i * 7 + de)
-        deitarNeve(c, partida, faixa, 2460 + i * 7 + de, 1.5)
+        deitarNeve(fria, partida, faixa, 2460 + i * 7 + de, 1.5)
       }
     })
     porTopoDoPoste(c, partida, c.m.poste, onde, 2400)
-    deitarNeve(c, partida, monteSolto(onde[0] - 1.9, onde[1] - 1.7, 4.3, 3.9, 2480, 0.3), 2481, 2.4)
+    deitarNeve(fria, partida, monteSolto(onde[0] - 1.9, onde[1] - 1.7, 4.3, 3.9, 2480, 0.3), 2481, 2.4)
   })
 }
 

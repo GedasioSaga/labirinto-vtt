@@ -144,7 +144,7 @@ export function porPlaca(c: ContextoDoMovel, cena: Cena, madeira: MaterialDaPeca
     tabua: 0,
     bisel: 0.8,
     contorno: 0.32,
-    tom: 0.92,
+    tom: 0.89,
     semente: q.sem,
     projeta: { dist: q.degrau ?? 2.4, forca: 0.44, suave: 1.1 },
     textura: comVeio(lugar, (px, py, s, escala) => {

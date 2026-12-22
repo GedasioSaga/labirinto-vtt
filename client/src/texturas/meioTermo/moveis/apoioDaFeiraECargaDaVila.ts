@@ -83,7 +83,7 @@ export function rodaDoAlto(c: ContextoDoMovel, cena: Cena, { x, y, lado, r, mad,
   por(caixa(x - 2.6, y - 3.5, x + 2.6, y + 3.5, 1), mad, { tabua: 0, bisel: 1.6, contorno: 0.24, tom: 0.92, semente: sem + 8, projeta: { dist: 1.2, forca: 0.34, suave: 0.6 } })
   const naPonta = y + lado * 4.3
   por(caixa(x - 2.2, Math.min(naPonta, naPonta - lado * 1.8), x + 2.2, Math.max(naPonta, naPonta - lado * 1.8), 0.6), ferro, { tabua: 0, bisel: 0.6, contorno: 0.22, metal: 0.14, tom: 1.05, semente: sem + 9 })
-  por(cadeia(arco(ABRE_NO_ALTO - 0.9, r * 0.95), 1.6), mad, { tabua: 0, bisel: 0.9, contorno: 0.2, tom: 1.12, semente: sem + 10, projeta: { dist: 1.3, forca: 0.36, suave: 0.7 }, textura: redondo(0.55, 7) })
+  por(cadeia(arco(ABRE_NO_ALTO - 0.9, r * 0.95), 1.6), mad, { tabua: 0, bisel: 0.9, contorno: 0.2, tom: 1.03, semente: sem + 10, projeta: { dist: 1.3, forca: 0.36, suave: 0.7 }, textura: redondo(0.55, 7) })
   por(cadeia(arco(ABRE_NO_ALTO + 0.4, r * 1.01), 0.75), ferro, { tabua: 0, bisel: 0.5, contorno: 0.16, metal: 0.1, tom: 0.98, semente: sem + 11, textura: redondo(0.6, 11) })
 }
 

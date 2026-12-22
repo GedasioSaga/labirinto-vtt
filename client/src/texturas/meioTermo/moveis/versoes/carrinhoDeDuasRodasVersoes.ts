@@ -79,7 +79,7 @@ const verduras: MontarMovel = (c, cena) => {
         cenoura(por, 34.6, 10.2, 12, 3.4, 1180, 1)
         TOMATES_DE_BAIXO.forEach(([x, y, r], i) => tomate(c, por, x, y, r, 1200 + i * 3, 0.8))
         REPOLHOS_DE_BAIXO.forEach(([x, y, r], i) => repolho(c, por, x, y, r, 1300 + i * 40, 0.85 + 0.03 * i))
-        TOMATES_DE_CIMA.forEach(([x, y, r], i) => tomate(c, por, x, y, r, 1260 + i * 3, 0.95))
+        TOMATES_DE_CIMA.forEach(([x, y, r], i) => tomate(c, por, x, y, r, 1260 + i * 3, 0.9))
         repolho(c, por, 18.6, 0.6, 7.4, 1480, 0.95)
       },
     })
@@ -105,7 +105,7 @@ const caixotes: MontarMovel = (c, cena) => {
       sem: 810,
       carga: (por, dentro) => {
         const topo = 0
-        caixoteFechado(c, dentro, { x: 32, y: -6.6, ang: 0.07, a: 10.2, b: 7.4, topo, degrau: 8, mad: clara, tom: 1.02, sem: 1520, semSombraNoChao: true })
+        caixoteFechado(c, dentro, { x: 32, y: -6.6, ang: 0.07, a: 10.2, b: 7.4, topo, degrau: 8, mad: clara, tom: 0.95, sem: 1520, semSombraNoChao: true })
         caixoteFechado(c, dentro, { x: 31.4, y: 7.9, ang: Math.PI / 2 - 0.13, a: 6.5, b: 9.4, topo, degrau: 6, mad, tom: 0.98, sem: 1540, semSombraNoChao: true })
         // Embaixo da lona, um caixote só, grande: com dois ela lia como travesseiro.
         const grande: Tampo = { x: 1.2, y: 0.2, ang: -0.05, a: 13.4, b: 14.2, alto: 13.5 }
@@ -219,7 +219,7 @@ const tombado: MontarMovel = (c, cena) => {
     rodaDeCara(c, partida, { ...noAr, r: RAIO_DA_RODA, raios: 10, degrau: 7, mad, ferro, sem: 1730 })
     por(elipse(roda[0], roda[1], 1.1, 1.1), ACO, { bisel: 0.6, contorno: 0.24, tom: 0.8, semente: 1734 })
     // A carga: rolou da boca para baixo.
-    for (const [i, [x, y, r]] of TOMATES_NO_CHAO.entries()) caidaNoChao(partida, tomate(c, noChao, x, y, r, 1740 + i * 3, 0.93), r * 1.7)
+    for (const [i, [x, y, r]] of TOMATES_NO_CHAO.entries()) caidaNoChao(partida, tomate(c, noChao, x, y, r, 1740 + i * 3, 0.89), r * 1.7)
     for (const [i, [x, y, r]] of REPOLHOS_NO_CHAO.entries()) {
       caidaNoChao(partida, elipse(x, y, r, r), r * 1.4)
       repolho(c, noChao, x, y, r, 1780 + i * 40, 0.9)
