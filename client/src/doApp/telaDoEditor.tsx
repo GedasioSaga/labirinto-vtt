@@ -73,6 +73,7 @@ import type { BatalhaNaCenaAberta } from './useBatalhaNaCenaAberta'
 import type { useMesaDaBatalhaNoEditor } from './useMesaDaBatalhaNoEditor'
 import { BarraDoMestre } from '../components/barraDoMestre/BarraDoMestre'
 import { AvisoDaPuxadaNoMapa } from '../components/puxar/AvisoDaPuxadaNoMapa'
+import { PuxarTela } from '../components/puxar/PuxarTela'
 import { JanelasDaMesaNoEditor } from '../janelasDaMesa/JanelasDaMesaNoEditor'
 import { VigiaDasAreas } from './vigiaDasAreas'
 
@@ -370,7 +371,15 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
           )
         }
         chat={sala === undefined ? undefined : chatDaMesa()}
-        mesa={sala === undefined ? undefined : <PaginaMesa {...sala} livroDeRegras={<BotaoDoLivroDeRegras />} />}
+        mesa={
+          sala === undefined ? undefined : (
+            <PaginaMesa
+              {...sala}
+              livroDeRegras={<BotaoDoLivroDeRegras />}
+              puxarTela={<PuxarTela salaAberta={room !== null} onPuxar={(x, y, casas) => hostBridgeRef.current?.puxarTela(x, y, casas) ?? null} />}
+            />
+          )
+        }
         // BATALHA DBT: a página pelo motor do sistema da mesa; uma página só = um Shift+B só.
         // A batalha que a cena JÁ tem manda: nenhuma fica sem página para encerrar (a mesa trocou de sistema no meio).
         batalha={
