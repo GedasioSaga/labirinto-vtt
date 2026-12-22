@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { dentroDoContorno, distanciaAoTraco, pontoNaAgua } from '../../lib/agua/forma'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { formasDoTerreno } from '../../lib/terrenoDoChao'
-import type { Agua, FloorPiece, MapData, RegionPoint, Wall } from '../../types/map'
+import type { Agua, FloorPiece, MapData, PinceladaDeTextura, RegionPoint, Wall } from '../../types/map'
 import { lerBloco, pecasDasBordas, type PecaDaBorda } from './pecas'
 import { raioDaPeca } from './tabelas'
 
@@ -117,6 +117,10 @@ describe('a beira viva (item 6)', () => {
     const deCima = (blocos: typeof antes) => blocos.filter((b) => /^0,|^1,0/.test(b.id))
     expect(deCima(longe)).toEqual(deCima(antes))
     expect(deCima(antes).length).toBeGreaterThan(0)
+
+    // A sombra e a luz pintadas por cima não são chão: nem tiram o mato, nem tapam a trilha para ele nascer em cima.
+    const veus = ['sombra-lisa', 'claro-de-sol'].map((textura): PinceladaDeTextura => ({ id: textura, tipo: 'pincel', textura, forca: 0.5, raio: LADO * G, pontos: [{ x: (LADO * G) / 2, y: (LADO * G) / 2 }] }))
+    expect(pecasDasBordas({ ...copia, texturas: [...(copia.texturas ?? []), ...veus] })).toEqual(antes)
 
     // Trechos: ao longo de uma trilha comprida e reta, há duas casas seguidas sem nada e duas com três peças ou mais.
     const reta: MapData = {

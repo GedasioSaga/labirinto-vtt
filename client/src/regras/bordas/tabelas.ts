@@ -174,6 +174,13 @@ export function ehCaminhoPintado(textura: string): boolean {
   return CAMINHOS_PINTADOS.has(textura)
 }
 
+/** Luz e sombra de pintar por cima do chão pronto, fracas: quem se vê, com a trilha e tudo, é o chão de baixo. */
+const TINTAS_DE_LUZ: ReadonlySet<string> = new Set(['sombra-lisa', 'claro-de-sol', 'claro-de-sol-dia', 'claro-de-sol-luar'])
+
+export function ehTintaDeLuz(textura: string): boolean {
+  return TINTAS_DE_LUZ.has(textura)
+}
+
 /** O que a peça de Chão com material é para a beira: caminho (atrai mato), campo (é chão de plantar) ou obra (nada nasce). */
 export function papelDoMaterial(material: string): 'caminho' | 'campo' | 'obra' {
   if (material === 'areia' || CAMINHOS_PINTADOS.has(material)) return 'caminho'

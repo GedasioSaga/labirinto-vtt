@@ -117,7 +117,7 @@ export interface LugarDoBloco {
 
 /** As peças da beira que moram no bloco. */
 export function plantarBeira(lugar: LugarDoBloco, receita: ReceitaDaBeira, perto: Vizinhanca): PecaDaBorda[] {
-  const { coluna, linha, grid } = lugar
+  const { coluna, linha } = lugar
   const n = NUMEROS_DA_BEIRA
   const porBloco = Math.round(CASAS_DO_BLOCO / n.celula)
   const deX = coluna * porBloco

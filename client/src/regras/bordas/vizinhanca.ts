@@ -17,7 +17,7 @@ import { compileFloor, pieceBounds, type CompiledFloor } from '../../lib/floorSd
 import { campoDoTerreno } from '../../lib/terrenoDoChao'
 import type { Agua, Drawing, FloorPiece, MapData, PinceladaDeTextura, Region, RegionPoint, Wall } from '../../types/map'
 import { caixasSeTocam, comSalto, distanciaAoTrecho2, emLinha, formaDoContorno, formaDoTraco, medirPerto, type CaixaDaForma, type Forma, type Medida } from './formas'
-import { classeDoChao, ehCaminhoPintado, papelDoMaterial, type ClasseDoChao } from './tabelas'
+import { classeDoChao, ehCaminhoPintado, ehTintaDeLuz, papelDoMaterial, type ClasseDoChao } from './tabelas'
 
 export type ChaoDasBordas = Pick<MapData, 'grid' | 'floor' | 'texturas' | 'regions' | 'drawings' | 'walls' | 'aguas' | 'stairs' | 'penhascos'>
 
@@ -106,6 +106,7 @@ export function itensDoMapa(map: ChaoDasBordas): ItensDoMapa {
     desenhos,
     chaos: map.floor.flatMap((ref) => (ref.hidden === true ? [] : [{ ref, caixa: pieceBounds(ref) }])),
     passos: (map.texturas ?? []).flatMap((ref) => {
+      if ((ref.tipo === 'pincel' || ref.tipo === 'balde') && ehTintaDeLuz(ref.textura)) return []
       const caixa = ref.tipo === 'pincel' || ref.tipo === 'borracha' ? (formaDoTraco(emLinha(ref.pontos), ref.raio)?.caixa ?? null) : caixaDoAlvo(ref, regioes, desenhos)
       return caixa === null ? [] : [{ ref, caixa, pintado: temCaminhoPintado ? passoPintado(ref, regioes, desenhos) : null }]
     }),
