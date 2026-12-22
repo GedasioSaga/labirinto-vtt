@@ -173,7 +173,7 @@ export function criarOrdem(nucleo: NucleoDaBatalha, fatiaDaVez: VezDaBatalha) {
       const limpos = normalizar(cena.turnos, tokenIdsDaCena)
       // Apagada sem querer: o Ctrl+Z a devolve ao mapa com o mesmo id, e ela volta ao lugar na ordem com o que levou.
       const voltaram = Object.values(cena.foraDoMapa ?? {}).filter((fora) => tokenIdsDaCena.has(fora.tokenId))
-      const turnos = voltaram.reduce((agora, fora) => comAFichaDeVolta(agora, fora, tokenIdsDaCena), limpos)
+      const turnos = voltaram.reduce((agora, fora) => comAFichaDeVolta(agora, fora, tokenIdsDaCena, cena.registro), limpos)
       if (turnos === cena.turnos && voltaram.length === 0) return
       const sairam = limpos === cena.turnos ? [] : fichasQueSairam(cena.turnos, limpos, tokenIdsDaCena)
       const aindaFora = Object.values(cena.foraDoMapa ?? {}).filter((fora) => !tokenIdsDaCena.has(fora.tokenId))

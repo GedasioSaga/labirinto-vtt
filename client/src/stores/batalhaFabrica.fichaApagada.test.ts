@@ -64,6 +64,19 @@ describe('ficha que sai do mapa no meio da luta', () => {
     expect(cena().turnos.golpes ?? []).toHaveLength(0)
   })
 
+  it('selo cuja linha foi desfeita enquanto a ficha estava fora não volta com ela', () => {
+    const { loja, cena, mapaCom, todos, sem } = batalha()
+    const alvo = cena().turnos.cartas[1]
+    if (alvo === undefined) throw new Error('faltou o alvo')
+    loja().porSelo(CENA, alvo.tokenId, { nome: 'Engano', turnos: 3 })
+    const linha = cena().registro.at(-1)?.id ?? ''
+    loja().porSelo(CENA, alvo.tokenId, { nome: 'Sangrando', turnos: 3 })
+    mapaCom(sem(alvo.tokenId))
+    expect(loja().desfazer(CENA, linha, MESTRE)).toBe(true)
+    mapaCom(todos)
+    expect((cena().turnos.selos ?? []).map((selo) => selo.nome)).toEqual(['Sangrando'])
+  })
+
   it('Desfazer "saiu da luta" devolve as ações extras com a carta', () => {
     const { loja, cena, cartaDe } = batalha()
     const lia = cartaDe('Lia')
