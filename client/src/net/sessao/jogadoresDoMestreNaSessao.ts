@@ -124,8 +124,8 @@ export function criarJogadoresDoMestreNaSessao(ctx: ContextoDosJogadoresDoMestre
     if (comOutro) return null
     parkedMyNotes.set(key, daDona)
     const dele = (myNotes.get(playerId) ?? []).filter((note) => !ids.has(note.id))
-    if (dele.length > 0) myNotes.set(playerId, dele)
-    else myNotes.delete(playerId)
+    // Vazia também se guarda: diz que a lista dele mudou, e não que ele nunca anotou.
+    myNotes.set(playerId, dele)
     return dele
   }
 
