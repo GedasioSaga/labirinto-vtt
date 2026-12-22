@@ -47,9 +47,10 @@ export function sceneNameForPlayer(scene: { readonly publicName?: string }): str
  * do mestre não existe para ele (`null`). A aberta vai inteira, mas só com os
  * campos que a mesa lê: montada campo a campo, e não por cópia, para que nada
  * que o host viesse a pendurar nela (cena, id de jogador) vá junto ao fio.
+ * A RESERVADA (`soMestre`, 22/12/2026) só existe para quem rolou: aos outros, `null` como a escondida.
  */
-export function diceRollForPlayer(roll: HostDiceRoll): DiceRollEntry | null {
-  if (roll.hidden === true) return null
+export function diceRollForPlayer(roll: HostDiceRoll, para: 'mesa' | 'quemRolou' = 'mesa'): DiceRollEntry | null {
+  if (roll.hidden === true || (roll.soMestre === true && para === 'mesa')) return null
   const entry: DiceRollEntry = {
     id: roll.id,
     from: roll.from,
@@ -59,6 +60,8 @@ export function diceRollForPlayer(roll: HostDiceRoll): DiceRollEntry | null {
     results: [...roll.results],
     total: roll.total,
     at: roll.at,
+    ...(roll.mais === undefined ? {} : { mais: roll.mais.map((termo) => ({ ...termo })) }),
+    ...(roll.soMestre === true ? { soMestre: true } : {}),
   }
   return roll.master === true ? { ...entry, master: true } : entry
 }

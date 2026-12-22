@@ -1,6 +1,6 @@
 import { contextoDeCamadas } from '../camadas/consulta'
 import type { ItemPorTipo, TipoDeObjeto } from '../camadas/padrao'
-import { cegasDoRaio, ehRaioDaNoite } from './raio'
+import { cegasDoRaio, ehRaioDaNoite, limitesDoRaio } from './raio'
 import type { MapData, TokenContract } from '../../types/map'
 import type { GroupViewer, PlayerOnlyView } from './tiposDaVista'
 
@@ -43,10 +43,17 @@ export function faseDasCamadasEDosOlhos(ctx: {
   }
   const owned: ReadonlySet<string> = new Set(radiusByToken.keys())
   // CEGUEIRA: as fichas cegas deste recorte (marca no raio de quem as segura; `comCegueira`).
+  // LIMITE DA VISÃO (condição, 22/12/2026): até onde cada ficha vê no máximo, em px, pela mesma marca.
   const cegas = new Set<string>()
+  const limitesDaVisao = new Map<string, number>()
   for (const viewer of viewers) {
     const marcadas = cegasDoRaio(viewer.visionRadius)
-    for (const id of viewer.tokenIds) if (marcadas.has(id)) cegas.add(id)
+    const limites = limitesDoRaio(viewer.visionRadius)
+    for (const id of viewer.tokenIds) {
+      if (marcadas.has(id)) cegas.add(id)
+      const limite = limites.get(id)
+      if (limite !== undefined && !limitesDaVisao.has(id)) limitesDaVisao.set(id, limite)
+    }
   }
   // NOITE NA CENA: o grupo é de uma cena só, então um raio da noite vale para todos.
   const noite = viewers.some((viewer) => ehRaioDaNoite(viewer.visionRadius))
@@ -63,5 +70,5 @@ export function faseDasCamadasEDosOlhos(ctx: {
   const revealedToPlayer = (itemId: string): boolean => playerId !== undefined && secretReveals?.get(itemId)?.has(playerId) === true
   /** "Oculto para jogadores" PARA ESTE jogador: secreto e não revelado a ele. */
   const secretFromPlayer = (item: { id: string; secret?: boolean }): boolean => item.secret === true && !revealedToPlayer(item.id)
-  return { camadas, nadaOcultoDoJogador, jogadorVeItem, naCamadaDoJogador, terrenoVisivel, radiusByToken, owned, cegas, noite, loanOf, layerTokens, regioesNaCamada, ownTokens, revealedToPlayer, secretFromPlayer }
+  return { camadas, nadaOcultoDoJogador, jogadorVeItem, naCamadaDoJogador, terrenoVisivel, radiusByToken, owned, cegas, limitesDaVisao, noite, loanOf, layerTokens, regioesNaCamada, ownTokens, revealedToPlayer, secretFromPlayer }
 }

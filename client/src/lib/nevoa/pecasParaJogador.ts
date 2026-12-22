@@ -13,6 +13,9 @@ import { abrivelParaJogador } from '../conteudoDoObjeto'
 import { somParaJogador } from '../brilhoESomDoObjeto'
 import { withoutAttachment } from '../lightAttachment'
 import { lerRitmoDaLuz } from '../ritmoDaLuz'
+import { lerFormaDaLuz } from '../luzViva'
+import { videoParaJogador } from '../videoDoObjeto'
+import { alturaLida } from '../../regras/sombra/leitura'
 import { idOpaco } from './idOpaco'
 
 /**
@@ -106,6 +109,9 @@ export function lightForPlayer(light: Light): Light {
   // RITMO DA LUZ: pulsa na tela dele também. Conferido na saída: o jogador não relê o que chega.
   const ritmo = lerRitmoDaLuz(light.ritmo)
   if (ritmo !== undefined) forPlayer.ritmo = ritmo
+  // FORMA DA LUZ (22/12/2026, item 11): o cone é o que se vê aceso. Relida na saída, como o ritmo.
+  const forma = lerFormaDaLuz(light.forma)
+  if (forma !== undefined) forPlayer.forma = forma
   // TINGE O OBJETO: o mesmo núcleo na tela dele. Número torto não sai.
   const tinge = light.tingeDoObjeto
   if (tinge !== undefined && Number.isFinite(tinge.raio) && tinge.raio > 0 && Number.isFinite(tinge.forca)) {
@@ -297,5 +303,9 @@ export function propForPlayer(prop: MapData['props'][number], andam: ReadonlyMap
   // com as outras luzes, com a visão conferida (`luzesDosItens`).
   const som = somParaJogador(prop)
   if (som !== undefined) forPlayer.som = som
+  // ALTURA DA SOMBRA e VÍDEO (22/12/2026, itens 1 e 29): aparência da peça que ele já vê. Torto não sai.
+  Object.assign(forPlayer, alturaLida(prop.alturaDaSombra))
+  const video = videoParaJogador(prop)
+  if (video !== undefined) forPlayer.video = video
   return forPlayer
 }

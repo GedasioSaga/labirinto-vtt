@@ -1,6 +1,7 @@
 import type { MapData, RegionPoint, Token, TokenWatch, WatchAlert } from '../types/map'
 import { visibleTokens } from './layers'
 import type { Personagem } from './personagem'
+import { distanciaAoTrecho, trechoSegura } from './linhaDeVisao'
 import { visionSegments, type Segment } from './visibility'
 
 /**
@@ -131,6 +132,11 @@ function inAperture(watch: TokenWatch, degrees: number): boolean {
   return watch.abertura >= WATCH_APERTURE_MAX || Math.abs(angleGap(degrees, watch.direcao)) <= watch.abertura / 2
 }
 
+/** O trecho segura o olhar de quem está em `origin`? A janela por distância não segura quem está perto dela. */
+function seguraOOlhar(origin: RegionPoint, s: Segment): boolean {
+  return s.soDePerto === undefined || trechoSegura(s, distanciaAoTrecho(origin.x, origin.y, s), 'olho')
+}
+
 /** Distância, em px, até o primeiro segmento no caminho do raio (`dx`,`dy` unitário); `Infinity` se nenhum. */
 function firstHit(origin: RegionPoint, dx: number, dy: number, segments: readonly Segment[]): number {
   let nearest = Infinity
@@ -143,7 +149,7 @@ function firstHit(origin: RegionPoint, dx: number, dy: number, segments: readonl
     const ay = s.y1 - origin.y
     const t = (ax * ey - ay * ex) / denom
     const u = (ax * dy - ay * dx) / denom
-    if (t > MIN_HIT_DISTANCE && u >= 0 && u <= 1 && t < nearest) nearest = t
+    if (t > MIN_HIT_DISTANCE && u >= 0 && u <= 1 && t < nearest && seguraOOlhar(origin, s)) nearest = t
   }
   return nearest
 }
@@ -221,6 +227,7 @@ export function watchConePolygon(guard: RegionPoint, watch: TokenWatch, grid: nu
   const offsets: number[] = []
   for (let i = 0; i <= steps; i++) offsets.push((span * i) / steps)
   for (const s of segments) {
+    if (!seguraOOlhar(guard, s)) continue
     for (const p of [
       { x: s.x1, y: s.y1 },
       { x: s.x2, y: s.y2 },

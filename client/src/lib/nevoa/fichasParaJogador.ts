@@ -21,6 +21,8 @@ import { FALA_MAX_LETRAS } from '../npcPatrol'
 import { lerAura } from '../auras'
 import { ehImagemDaMesa } from '../midia'
 import { fichasNaCamadaDoJogador } from './escondidoDosJogadores'
+import { movimentoParaOJogador } from '../../regras/movimento/rotulo'
+import type { MolduraNaTela, SegundaBarraNaTela } from '../../types/mapa/visualDasFichas'
 
 /**
  * Por id de ficha, a marca do jogador dono dela — só fichas de OUTROS
@@ -73,9 +75,9 @@ export function shadowOfOtherPlayer(
   }
 }
 
-/** O vulto: a peça no lugar, sem nome, sem cor (cinza da mesa), sem foto (a da forma inclusive) e sem aura. */
+/** O vulto: a peça no lugar, sem nome, sem cor (cinza da mesa), sem foto (a da forma inclusive), sem aura, sem moldura e sem altura. */
 export function asShadow(token: Token): Token {
-  const { aura: _aura, fotoDaForma: _fotoDaForma, ...semAparencia } = token
+  const { aura: _aura, fotoDaForma: _fotoDaForma, molduraNaTela: _moldura, movimento: _movimento, ...semAparencia } = token
   return { ...semAparencia, name: '', color: null, image: null, imageData: null }
 }
 
@@ -104,6 +106,10 @@ interface TokenCut {
   pino?: string
   /** BARRA DE VIDA: a proporção que ESTE recorte decidiu (`barraVistaPeloJogador`); `undefined` = sem barra. */
   health?: TokenHealth
+  /** SEGUNDA BARRA que ESTE recorte decidiu (`segundaVistaPeloJogador`); `undefined` = só a vida. */
+  segundaBarra?: SegundaBarraNaTela
+  /** MOLDURA já resolvida (`lib/molduras.ts`); `undefined` = o aro liso. */
+  moldura?: MolduraNaTela
   /** MUDAR FICHA: a imagem da forma que o host achou na ficha de personagem ligada (`formas`); `undefined` = a foto de sempre. */
   fotoDaForma?: string
   /** CONDIÇÕES NA FICHA (E4a): as pastilhas que a ficha de personagem ligada acende (`pastilhas`); `undefined` = as do próprio token. */
@@ -128,6 +134,9 @@ interface TokenCut {
  * - `health`: só a deste recorte (`cut.health`): a PROPORÇÃO da ficha do
  *   sistema ligada, na ficha de jogador ou na que ele controla (`lib/vidaDaFicha.ts`).
  *   A vida antiga gravada no token (`Token.health` do mapa) nunca sai.
+ * - `segundaBarra`: só a deste recorte (`cut.segundaBarra`), a proporção e o tom, onde a vida já vai.
+ * - `molduraNaTela`: só a deste recorte (`cut.moldura`), pronta; a escolha do mestre (`moldura`) fica.
+ * - `movimento`: a dona recebe tudo; os outros, só a altura (`movimentoParaOJogador`).
  * - `alerta`: só a marca deste recorte; a gravada no mapa e o cone (`vigia`) ficam.
  * - `secret`: a tela do dono pinta a própria ficha secreta mais apagada.
  * - `mochila`: só a do DONO, item a item com id e nome (`readCarriedItems`).
@@ -154,7 +163,7 @@ interface TokenCut {
  * - `fotoDaForma`: só a imagem deste recorte (`cut.fotoDaForma`, MUDAR FICHA),
  *   e só referência de mídia ou a embutida. O id do cartão (`formaVisivel`) fica:
  *   a ficha de personagem é do mestre.
- * Ficam de fora, entre outros: `vigia`, `patrulha` (por onde o NPC vai passar),
+ * Ficam de fora, entre outros: `areas` (as casas à vista vão à parte, em `areasVistas`), `vigia`, `patrulha` (por onde o NPC vai passar),
  * `rotina` (os postos, com a cena de cada um), `levadoPor` (aponta para ficha
  * que o recorte pode ter escondido), `veiculo` (lugares e a lista de quem vai
  * a bordo: o id entregaria ficha que a névoa ou o mestre escondem — de TODA
@@ -189,6 +198,7 @@ export function tokenForPlayer(token: Token, cut: TokenCut): Token {
   const condicoesProprias = (cut.pastilhas?.condicoesProprias ?? condicoesPropriasOf(token)).map(condicaoParaOJogador)
   if (condicoesProprias.length > 0) forPlayer.condicoesProprias = condicoesProprias
   if (cut.health !== undefined) forPlayer.health = { ...cut.health }
+  if (cut.segundaBarra !== undefined) forPlayer.segundaBarra = { proporcao: { ...cut.segundaBarra.proporcao }, tom: cut.segundaBarra.tom }
   if (cut.alert !== null) forPlayer.alerta = cut.alert
   if (token.secret !== undefined) forPlayer.secret = token.secret
   if (cut.isOwner) {
@@ -225,6 +235,9 @@ export function tokenForPlayer(token: Token, cut: TokenCut): Token {
   if (aura !== null && token.auraDaForma === true) forPlayer.auraDaForma = true
   // MUDAR FICHA: a imagem da forma que o host achou na ficha ligada; caminho de disco ou URL de fora não sai.
   if (ehImagemDaMesa(cut.fotoDaForma)) forPlayer.fotoDaForma = cut.fotoDaForma
+  if (cut.moldura !== undefined) forPlayer.molduraNaTela = { id: cut.moldura.id, grossura: cut.moldura.grossura, sai: cut.moldura.sai }
+  const movimento = movimentoParaOJogador(token.movimento, cut.isOwner)
+  if (movimento !== undefined) forPlayer.movimento = movimento
   // CAMADA: só o id (o nome fica no modelo do mestre), para a tela do jogador
   // pôr a ficha no nó da camada; a torta sai em `recorteSemCamadaTorta`.
   if (token.camada !== undefined) forPlayer.camada = token.camada

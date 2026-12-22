@@ -216,7 +216,7 @@ export function luzesDoMapa(luzes: readonly Light[], obstaculos: Segment[], fato
     if (l.apagada === true || !(l.radius > 0) || forca <= 0) continue
     const chave = `${l.id}|${l.x}|${l.y}|${l.radius}`
     const guardado = cache?.get(chave)
-    const poligono = guardado !== undefined && guardado.obstaculos === obstaculos ? guardado.poligono : computeVisibility({ x: l.x, y: l.y }, obstaculos, l.radius)
+    const poligono = guardado !== undefined && guardado.obstaculos === obstaculos ? guardado.poligono : computeVisibility({ x: l.x, y: l.y }, obstaculos, l.radius, 'luz')
     cache?.set(chave, { obstaculos, poligono })
     if (poligono.length < 3) continue
     saida.push({ id: l.id, x: l.x, y: l.y, raio: l.radius, cor: corDoHex(l.color), forca, poligono, ...(l.crepita === true ? { crepita: true } : {}), ...(l.ritmo === undefined ? {} : { ritmo: l.ritmo }) })
@@ -269,7 +269,7 @@ export function luzesDosFogos(fogos: readonly FogoQueIlumina[], obstaculos: Segm
     const raio = raioDaLuzDoObjeto(f, luz, casa)
     const chave = `${f.id}|${f.x}|${f.y}|${raio}`
     const guardado = cache?.get(chave)
-    const poligono = guardado !== undefined && guardado.obstaculos === obstaculos ? guardado.poligono : computeVisibility({ x: f.x, y: f.y }, obstaculos, raio)
+    const poligono = guardado !== undefined && guardado.obstaculos === obstaculos ? guardado.poligono : computeVisibility({ x: f.x, y: f.y }, obstaculos, raio, 'luz')
     cache?.set(chave, { obstaculos, poligono })
     if (poligono.length < 3) continue
     saida.push({
@@ -322,7 +322,7 @@ export function luzesDosPontosDeCarimbo(
     const raio = raioDaLuzDosCarimbos(p, casa)
     const chave = `${p.id}|${p.x}|${p.y}|${raio}`
     const guardado = cache?.get(chave)
-    const poligono = guardado !== undefined && guardado.obstaculos === obstaculos ? guardado.poligono : computeVisibility({ x: p.x, y: p.y }, obstaculos, raio)
+    const poligono = guardado !== undefined && guardado.obstaculos === obstaculos ? guardado.poligono : computeVisibility({ x: p.x, y: p.y }, obstaculos, raio, 'luz')
     cache?.set(chave, { obstaculos, poligono })
     if (poligono.length < 3) continue
     saida.push({ id: p.id, x: p.x, y: p.y, raio, cor: p.cor, forca: p.forca * fator, poligono, fase: faseDoId(p.id), treme: p.treme })

@@ -11,6 +11,7 @@ import { desafiosDo, pinosDosDesafios } from '../desafios'
 import { papeisNoChao } from '../../documentos/recorte'
 import { pisoDoGrupo } from './olhos'
 import { isArrivalOnly } from '../pinTravel'
+import { emCimaDeEscondido } from '../../regras/interior/oQueEstaEmCima'
 import type { faseDasFichasELuzes } from './faseDasFichasELuzes'
 import type { faseDasParedesTetosEVisao } from './faseDasParedesTetosEVisao'
 import type { faseDasSalasSecretas } from './faseDasSalasSecretas'
@@ -180,6 +181,7 @@ export function faseDosObjetosEPinos(ctx: {
         !ehConstrucao(p.mobilia) &&
         !p.hidden &&
         !p.secret &&
+        !emCimaDeEscondido(p, map.props) &&
         ((!propSamplePoints(p).some(inHiddenPlace) && objetoAVista(p)) || fogoNoTelhadoAVista(p) || presoNaParedeAVista(p)),
     ),
     ...construcoesDoRecorte,

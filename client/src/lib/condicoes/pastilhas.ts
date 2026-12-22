@@ -99,7 +99,9 @@ function mesmaPastilha(a: PastilhasDoToken, b: PastilhasDoToken): boolean {
     a.condicoesProprias.every((propria, i) => {
       const outra = b.condicoesProprias[i]
       // Rework das condições (E8): o desenho novo também conta; sem ele, trocar só o desenho não reenviava a pastilha ao jogador.
-      return propria.id === outra.id && propria.nome === outra.nome && propria.cor === outra.cor && propria.simbolo === outra.simbolo && propria.texto === outra.texto && propria.desenho === outra.desenho
+      const mesmoDesenho = propria.id === outra.id && propria.nome === outra.nome && propria.cor === outra.cor && propria.simbolo === outra.simbolo && propria.texto === outra.texto && propria.desenho === outra.desenho
+      // O EFEITO NA FICHA (22/12/2026, item 31) não vai ao jogador, mas muda o recorte dele: o tamanho, a luz e até onde vê.
+      return mesmoDesenho && (propria.naFicha === outra.naFicha || JSON.stringify(propria.naFicha) === JSON.stringify(outra.naFicha))
     })
   )
 }

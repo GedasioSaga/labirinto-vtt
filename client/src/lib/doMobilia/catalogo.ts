@@ -500,6 +500,11 @@ export function ehMovelDeCimaDaMesa(tipo: TipoMobilia | undefined): boolean {
   return tipo === 'pratos' || tipo === 'pratoDeCarne' || tipo === 'maquinaDeEscrever' || tipo === 'centroDeMesa' || tipo === 'velaNoPires' || tipo === 'canecasEJarro' || (tipo !== undefined && PECAS_POR_CIMA_DOS_MOVEIS.has(tipo))
 }
 
+/** Esta peça mora em cima de outra: pelo tipo, ou porque o mestre a pôs lá (`Prop.emCima`, 22/12/2026, item 15). */
+export function ficaEmCima(prop: Pick<Prop, 'mobilia' | 'emCima'>): boolean {
+  return ehMovelDeCimaDaMesa(prop.mobilia) || prop.emCima === true
+}
+
 /**
  * As peças de imagem das salas que moram POR CIMA de outro móvel e não têm chão próprio (21/12/2026, o fim da rodada
  * dos objetos de imagem das 8 salas: cada arrumação deixou estas de fora porque o catálogo as desenhava por baixo ou

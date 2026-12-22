@@ -165,7 +165,7 @@ export function createLightsRenderer(): LightsRenderer {
     const key = lightShapeKey(light)
     const cached = polygons.get(key)
     if (cached && cached.occluders === occluders) return cached.polygon
-    const polygon = computeVisibility({ x: light.x, y: light.y }, occluders, light.radius)
+    const polygon = computeVisibility({ x: light.x, y: light.y }, occluders, light.radius, 'luz')
     polygons.set(key, { occluders, polygon })
     return polygon
   }

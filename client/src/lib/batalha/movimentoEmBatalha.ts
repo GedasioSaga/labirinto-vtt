@@ -1,4 +1,5 @@
 import type { Point } from '../../pixi/world'
+import type { CustoDaCasa } from '../../regras/movimento/caminhoComCusto'
 import { pegadaDaFicha, type PegadaNaGrade } from './area'
 import { casaDoPonto, centroDaCasa, conferirPasso, FOLGA_DA_QUINA, menorCaminhoEmBlocos, montarMapaDosBlocos, paredeBarraOPasso, type Casa, type ParedeDoPasso } from './blocos'
 
@@ -35,8 +36,9 @@ export type RecusaEmBatalha = 'wall' | 'outside_floor' | 'occupied'
 /**
  * `caminho`: as casas andadas, da de saída à de parada (B6: a prévia do
  * jogador desenha por ele). Fica no host; a resposta ao jogador não o leva.
+ * `custo`: o gasto do Movimento, quando difere de `blocos` (terreno que pesa).
  */
-export type PassoEmBatalha = { ok: true; x: number; y: number; blocos: number; caminho: readonly Casa[] } | { ok: false; reason: RecusaEmBatalha }
+export type PassoEmBatalha = { ok: true; x: number; y: number; blocos: number; custo?: number; caminho: readonly Casa[] } | { ok: false; reason: RecusaEmBatalha }
 
 export interface PedidoEmBatalha {
   /** Tamanho da casa em px de mundo. */
@@ -59,6 +61,8 @@ export interface PedidoEmBatalha {
   noChao: (p: Point) => boolean
   /** Outra ficha que conta para "Fichas ocupam espaço" está neste ponto? */
   ocupada: (p: Point) => boolean
+  /** TERRENO CUSTA MAIS (22/12/2026, item 22): o custo de casa a casa (`custoEntreCasas`). Ausente = 1 por casa, como sempre. */
+  custoDaCasa?: CustoDaCasa
 }
 
 /** Meia casa para a ficha de tamanho par (ela ocupa o canto); zero para a de tamanho ímpar. */

@@ -6,7 +6,7 @@ import { chaoQueLimita } from './offFloor'
 import { construcoesQueTapam } from './obstaculosDeObjeto'
 import { trechosDosCarimbosQueTapam } from './carimbosQueBarram'
 import { simplifyRing } from './refineFloor'
-import { MIN_HIT_DISTANCE, PARALLEL_EPSILON, type Segment } from './linhaDeVisao'
+import { distanciaAoTrecho, MIN_HIT_DISTANCE, PARALLEL_EPSILON, trechoSegura, type QuemAtravessa, type Segment } from './linhaDeVisao'
 
 // A parte pura (o tipo do trecho e a linha de visão) mora em `linhaDeVisao.ts`, que o Worker alcança;
 // os importadores antigos seguem lendo daqui.
@@ -27,13 +27,6 @@ const CIRCLE_RAYS = 64
 /** Desvio máximo da simplificação do contorno do chão, em px de mundo. */
 const FLOOR_SIMPLIFY_TOLERANCE = 1.0
 
-function distanceToSegment(px: number, py: number, s: Segment): number {
-  const ex = s.x2 - s.x1
-  const ey = s.y2 - s.y1
-  const lengthSq = ex * ex + ey * ey
-  const t = lengthSq > 0 ? Math.min(1, Math.max(0, ((px - s.x1) * ex + (py - s.y1) * ey) / lengthSq)) : 0
-  return Math.hypot(px - (s.x1 + ex * t), py - (s.y1 + ey * t))
-}
 
 const TWO_PI = Math.PI * 2
 /**
@@ -67,8 +60,9 @@ function lowerBound(sorted: Float64Array, length: number, value: number): number
  * segmento com t > 0 necessariamente aponta para dentro desse arco, então a
  * poda é conservadora. A conta de intersecção é a mesma da varredura ingênua
  * e o mínimo não depende da ordem dos testes: o polígono sai idêntico.
+ * `quem`: quem é luz passa 'luz' (a janela por distância só segura o olho).
  */
-export function computeVisibility(origin: RegionPoint, segments: Segment[], radius: number): RegionPoint[] {
+export function computeVisibility(origin: RegionPoint, segments: Segment[], radius: number, quem: QuemAtravessa = 'olho'): RegionPoint[] {
   if (radius <= 0) return []
   const ox = origin.x
   const oy = origin.y
@@ -84,8 +78,9 @@ export function computeVisibility(origin: RegionPoint, segments: Segment[], radi
   let nearCount = 0
   for (const s of segments) {
     // Segmento inteiro fora do alcance nunca corta um raio antes de `radius`.
-    const distance = distanceToSegment(ox, oy, s)
+    const distance = distanciaAoTrecho(ox, oy, s)
     if (!(distance <= radius)) continue
+    if (!trechoSegura(s, distance, quem)) continue
     const a1 = Math.atan2(s.y1 - oy, s.x1 - ox)
     const a2 = Math.atan2(s.y2 - oy, s.x2 - ox)
     angles[rayCount++] = a1 - ENDPOINT_ANGLE_OFFSET

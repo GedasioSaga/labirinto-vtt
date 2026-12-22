@@ -1,6 +1,9 @@
 import type { AmbienteDoPeriodo, Light, MapData, Periodo, Region } from '../types/map'
 import { SCENE_VISION_CELLS_MAX, readSceneVisionCells } from './sceneVision'
 import { ambienteComTema, temaDoPiso } from './temasDoAmbiente'
+import { agoraDosRitmos } from './ritmoDaLuz'
+import type { PassagemDoPeriodo } from '../regras/luz/passagem'
+import type { CeuDaHora } from '../regras/calendario/tipos'
 
 /**
  * DIA/TARDE/NOITE: o período em que cada cena está e a tinta de ambiente dele.
@@ -185,6 +188,26 @@ function ehObjeto(valor: unknown): valor is Record<string, unknown> {
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
+ * A PASSAGEM DA LUZ no fio (22/12/2026, item 12): o anoitecer que anda aos poucos. Vai o TOM de onde a luz vem, nunca o
+ * nome do período de antes.
+ */
+export interface PassagemDaLuz {
+  /** Dia = `{ cor: '#ffffff', forca: 0, fatorDaLuz: 0 }`. */
+  de: { cor: string; forca: number; fatorDaLuz: number }
+  /** Quanto já passou no mestre quando a mensagem saiu, e a duração inteira, em ms (1 a 20000). */
+  andadoMs: number
+  duraMs: number
+  /** Só na página: quando chegou (`agoraDosRitmos`). Nunca vem da rede. */
+  chegouEm?: number
+}
+
+/** O que entra na conta da luz além do período: a troca em curso (item 12) e o céu do calendário (item 44). */
+export interface ExtrasDaLuz {
+  passagem?: PassagemDoPeriodo | null
+  ceu?: CeuDaHora | null
+}
+
+/**
  * O período como o jogador o recebe: o da cena DELE e a tinta desse período.
  * Nunca as marcas da cena (`externa`, `periodoFixo`), a tinta dos outros
  * períodos, nem o período de outra cena.
@@ -197,6 +220,10 @@ export interface LuzDoJogador extends Ambiente {
    * quando o piso dele tem tema, e o snapshot sem tema fica igual ao de antes.
    */
   fatorDaLuz?: number
+  /** A troca de período em curso nesta cena. Ausente = a luz já está no lugar. */
+  passagem?: PassagemDaLuz
+  /** Hora SOLAR, 0 a 24, para a sombra: 6 = nascer, 18 = pôr. Só em cena externa que segue o calendário; nunca o minuto nem a estação. */
+  horaSolar?: number
 }
 
 /** Quanto da força de cada luz entra em cada período: à tarde a luz só tira o laranja (protótipo L4a). */
@@ -208,11 +235,13 @@ export const LUZ_POR_PERIODO: Readonly<Record<Periodo, number>> = { dia: 0, tard
  * antes da Luz) quando o mestre não tem período ou quando a cena está de dia —
  * dia não tem tinta. Com tema no piso (o dele, senão o do mapa): a cor e a
  * força do tema no lugar das do período, e o fator das luzes, até de dia.
+ * `extras`: a passagem e o céu entram aqui; a frente A2 escreve a conta (hoje não mudam nada).
  */
 export function luzParaJogador(
   map: Pick<MapData, 'externa' | 'periodoFixo' | 'ambientePorPeriodo' | 'tema' | 'temasDosPisos'>,
   sessao: PeriodoLido | null,
   piso = 0,
+  _extras?: ExtrasDaLuz,
 ): LuzDoJogador | null {
   const tema = temaDoPiso(map, piso)
   if (tema === undefined || tema.id === 'normal') {
@@ -240,33 +269,58 @@ export function luzDoPisoDeBaixo(
   map: Pick<MapData, 'externa' | 'periodoFixo' | 'ambientePorPeriodo' | 'tema' | 'temasDosPisos'>,
   sessao: PeriodoLido | null,
   piso: number,
+  ceu: CeuDaHora | null = null,
 ): LuzDoJogador | undefined {
-  const daqui = luzParaJogador(map, sessao, piso)
-  const deBaixo = luzParaJogador(map, sessao, piso - 1)
+  const daqui = luzParaJogador(map, sessao, piso, { ceu })
+  const deBaixo = luzParaJogador(map, sessao, piso - 1, { ceu })
   if (mesmaLuz(daqui, deBaixo)) return undefined
   return deBaixo ?? { periodo: periodoDaCena(map, sessao), ...SEM_TINTA }
 }
 
 function mesmaLuz(a: LuzDoJogador | null, b: LuzDoJogador | null): boolean {
   if (a === null || b === null) return a === b
-  return a.periodo === b.periodo && a.cor === b.cor && a.forca === b.forca && a.fatorDaLuz === b.fatorDaLuz
+  return a.periodo === b.periodo && a.cor === b.cor && a.forca === b.forca && a.fatorDaLuz === b.fatorDaLuz && a.horaSolar === b.horaSolar
+}
+
+const PASSAGEM_MAXIMA_MS = 20_000
+const HORAS_DO_DIA = 24
+
+/** A passagem que chegou; torta = sem passagem, e a luz vale parada no lugar. `agora` marca quando ela chegou. */
+function lerPassagemDaLuz(valor: unknown, agora: number): PassagemDaLuz | undefined {
+  if (!ehObjeto(valor) || !ehObjeto(valor.de)) return undefined
+  const { andadoMs, duraMs } = valor
+  const cor = corValida(valor.de.cor)
+  const { forca, fatorDaLuz } = valor.de
+  if (cor === undefined || !entre0e1(forca) || !entre0e1(fatorDaLuz)) return undefined
+  if (typeof duraMs !== 'number' || !(duraMs >= 1 && duraMs <= PASSAGEM_MAXIMA_MS)) return undefined
+  if (typeof andadoMs !== 'number' || !(andadoMs >= 0 && andadoMs <= duraMs)) return undefined
+  return { de: { cor, forca, fatorDaLuz }, andadoMs, duraMs, chegouEm: agora }
 }
 
 /**
  * `snapshot.luz` como chegou da rede, só com os campos conhecidos. `null` =
  * fora da forma (período que não é tarde/noite/dia, cor fora de `#rrggbb`,
  * força ou fator das luzes fora de 0..1): quem lê recusa a mensagem inteira.
+ * A `passagem` e a `horaSolar` tortas saem sozinhas: o mapa nunca some por elas.
  */
-export function lerLuzDoJogador(valor: unknown): LuzDoJogador | null {
+export function lerLuzDoJogador(valor: unknown, agora: number = agoraDosRitmos()): LuzDoJogador | null {
   if (!ehObjeto(valor)) return null
   const periodo = PERIODOS.find((p) => p === valor.periodo)
   const cor = corValida(valor.cor)
   const { forca, fatorDaLuz } = valor
   if (periodo === undefined || cor === undefined) return null
   if (!entre0e1(forca)) return null
-  if (fatorDaLuz === undefined) return { periodo, cor, forca }
-  if (!entre0e1(fatorDaLuz)) return null
-  return { periodo, cor, forca, fatorDaLuz }
+  if (fatorDaLuz !== undefined && !entre0e1(fatorDaLuz)) return null
+  const passagem = lerPassagemDaLuz(valor.passagem, agora)
+  const { horaSolar } = valor
+  return {
+    periodo,
+    cor,
+    forca,
+    ...(fatorDaLuz === undefined ? {} : { fatorDaLuz }),
+    ...(passagem === undefined ? {} : { passagem }),
+    ...(typeof horaSolar === 'number' && horaSolar >= 0 && horaSolar <= HORAS_DO_DIA ? { horaSolar } : {}),
+  }
 }
 
 function entre0e1(valor: unknown): valor is number {

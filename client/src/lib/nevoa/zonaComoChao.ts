@@ -107,7 +107,7 @@ function ficam<T>(lista: T[], fica: (item: T) => boolean): T[] {
  * sem porta, janela nem grade. É a regra da porta secreta (`secretDoorAsWall`), para o que a zona esconde.
  */
 function passagemComoParede(wall: Wall): Wall {
-  const { janela: _janela, grade: _grade, ...lisa } = wall
+  const { janela: _janela, janelaDePerto: _perto, grade: _grade, ...lisa } = wall
   return { ...lisa, blocksLight: true, blocksMove: true, door: null }
 }
 

@@ -45,6 +45,8 @@ function plainWallFor(id: string, from: RegionPoint, to: RegionPoint, look: Wall
   // CAMADA da vizinha também: a tela do jogador divide as paredes por nó, e o
   // trecho noutra camada (outra opacidade, outra altura) denunciaria a sala.
   if (look?.camada !== undefined) plain.camada = look.camada
+  // ALTURA DA SOMBRA idem (22/12/2026): sem ela, a sombra mudaria de tamanho bem no trecho secreto.
+  if (look?.alturaDaSombra !== undefined) plain.alturaDaSombra = look.alturaDaSombra
   if (look?.regionId !== undefined && playerRegionIds.has(look.regionId)) {
     plain.regionId = look.regionId
     if (look.regionEdgeIndex !== undefined) plain.regionEdgeIndex = look.regionEdgeIndex
@@ -63,7 +65,8 @@ export function secretDoorAsWall(wall: Wall): Wall {
   if (wall.door?.secret !== true) return wall
   // `janela` fora: pedaço de porta cortado de uma janela herdou o campo, e
   // parede sem porta com `janela` deixaria a visão atravessar a porta secreta.
-  const { janela: _janela, ...plain } = wall
+  // A distância dela (`janelaDePerto`) sai junto: parede lisa não a tem.
+  const { janela: _janela, janelaDePerto: _perto, ...plain } = wall
   return { ...plain, blocksLight: true, blocksMove: true, door: null }
 }
 

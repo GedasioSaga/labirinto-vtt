@@ -19,12 +19,13 @@ import { contornoAntesDaZona } from './zonaComoChao'
 export function faseDasSalasSecretas(ctx: {
   cegas: ReturnType<typeof faseDasCamadasEDosOlhos>['cegas']
   discoveredSecretRooms: PlayerOnlyView['discoveredSecretRooms']
+  limitesDaVisao: ReturnType<typeof faseDasCamadasEDosOlhos>['limitesDaVisao']
   map: MapData
   olhoDeCima: boolean
   ownTokens: ReturnType<typeof faseDasCamadasEDosOlhos>['ownTokens']
   radiusByToken: ReturnType<typeof faseDasCamadasEDosOlhos>['radiusByToken']
 }) {
-  const { cegas, discoveredSecretRooms, map, olhoDeCima, ownTokens, radiusByToken } = ctx
+  const { cegas, discoveredSecretRooms, limitesDaVisao, map, olhoDeCima, ownTokens, radiusByToken } = ctx
 
 
   // Sala "Oculta para jogadores" leva junto as paredes dela e o que está dentro dela.
@@ -75,10 +76,12 @@ export function faseDasSalasSecretas(ctx: {
   // da fumaça o raio cai para o teto dela (`visionRadiusAt`, nunca aumenta).
   // CEGUEIRA: o raio NORMAL (o do dono ou o da Sala) é até onde a ficha cega sente;
   // ela vê a metade dele, e a fumaça ainda corta por cima.
+  // LIMITE DA VISÃO: a Sala com raio próprio não aumenta a visão de quem uma condição cegou.
   const raioNormalDe = (token: Token): number => roomVisionRadiusAt({ x: token.x, y: token.y }, radiusRooms, radiusByToken.get(token.id) ?? 0)
   const radiusOf = (token: Token): number => {
     const normal = raioNormalDe(token)
-    return visionRadiusAt(map, { x: token.x, y: token.y }, cegas.has(token.id) ? normal / 2 : normal)
+    const comACondicao = Math.min(cegas.has(token.id) ? normal / 2 : normal, limitesDaVisao.get(token.id) ?? Number.POSITIVE_INFINITY)
+    return visionRadiusAt(map, { x: token.x, y: token.y }, comACondicao)
   }
   return { allSecretRooms, openSecretIds, secretRooms, isClosedSecret, hiddenByAncestorIds, closedSecretSubtreeIds, secretRoomIds, occupiedSecretRooms, secretRoomRings, inSecretRoom, playerRegions, radiusRooms, raioNormalDe, radiusOf }
 }

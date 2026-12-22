@@ -81,10 +81,40 @@ export function cegasDoRaio(raio: VisionRadius): ReadonlySet<string> {
   return cegas
 }
 
-/** O raio de cada olho de mentira é o da ficha de verdade dele, com a marca do período (a noite) preservada. */
+/**
+ * LIMITE DA VISÃO (22/12/2026, item 31): o cego por condição vê no máximo até aqui, em px, faça a Sala ou a luz o que
+ * fizer. Viaja no raio, como a cegueira. Ficha sem limite não entra.
+ */
+export interface MarcaDoLimite {
+  readonly limites: ReadonlyMap<string, number>
+}
+
+/** Marca no raio o limite de cada ficha. Muda e devolve a própria função: só para o raio recém-montado. */
+export function comLimiteDaVisao<F extends (tokenId: string) => number>(raio: F, limites: ReadonlyMap<string, number>): F & MarcaDoLimite {
+  return Object.assign(raio, { limites })
+}
+
+const SEM_LIMITE: ReadonlyMap<string, number> = new Map()
+
+/** Os limites marcados no raio; sem marca (ou marca torta), nenhum. */
+export function limitesDoRaio(raio: VisionRadius): ReadonlyMap<string, number> {
+  if (typeof raio !== 'function' || !('limites' in raio) || !(raio.limites instanceof Map)) return SEM_LIMITE
+  const limites = new Map<string, number>()
+  for (const [id, limite] of raio.limites) if (typeof id === 'string' && typeof limite === 'number' && limite >= 0) limites.set(id, limite)
+  return limites
+}
+
+/** O raio de cada olho de mentira é o da ficha de verdade dele, com a marca do período (a noite) e o limite da visão preservados. */
 export function raioPelaFichaDeVerdade(raio: VisionRadius, deVerdade: ReadonlyMap<string, string>): VisionRadius {
   if (typeof raio === 'number') return raio
   const porFicha = (tokenId: string): number => raio(deVerdade.get(tokenId) ?? tokenId)
   const periodo = periodoDoRaio(raio)
-  return periodo === undefined ? porFicha : raioDoPeriodo(porFicha, periodo)
+  const comPeriodo = periodo === undefined ? porFicha : raioDoPeriodo(porFicha, periodo)
+  const limites = new Map(limitesDoRaio(raio))
+  if (limites.size === 0) return comPeriodo
+  for (const [deMentira, id] of deVerdade) {
+    const limite = limites.get(id)
+    if (limite !== undefined) limites.set(deMentira, limite)
+  }
+  return comLimiteDaVisao(comPeriodo, limites)
 }

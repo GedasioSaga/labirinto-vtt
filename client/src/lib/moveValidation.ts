@@ -2,7 +2,7 @@ import type { Abismo, Agua, Carimbo, MapData, Prop, RegionPoint, Token, Wall } f
 import type { Point } from '../pixi/world'
 import { DEFAULT_DOOR_SLACK, findTokenPath, isDoorPassable, moveCrossesWall } from './collision'
 import { ehParedeDeAbismo, semParedesDeAbismo } from './abismo'
-import { paredesParaAndar } from './barranco'
+
 import { aguaQueBarra } from './agua/regra'
 import { pisoDe } from './pisos'
 import { pointInRing } from './floorContour'
@@ -12,11 +12,16 @@ import { chaoQueLimita } from './offFloor'
 // em `regras/vida/onda` → `pisos` → `carry` → aqui, e fechava um ciclo de import.
 import { abismoEscondidoDosJogadores, aguaEscondidaDosJogadores, carimboEscondidoDosJogadores, objetoEscondidoDosJogadores } from './nevoa/escondidoDosJogadores'
 import { playerHiddenRings } from './nevoa/salaSecreta'
-import { paredesParaAndarDoJogador, semParedesDeObjeto } from './obstaculosDeObjeto'
-import { clampToMaxStep, findOccupant, passoMaximoDaFicha, tokensOccupy } from './movementRules'
+import { semParedesDeObjeto } from './obstaculosDeObjeto'
+import { findOccupant, passoMaximoDaFicha, tokensOccupy } from './movementRules'
 import { passoEmBatalha, type PedidoEmBatalha } from './batalha/movimentoEmBatalha'
 import type { Casa, ParedeDoPasso } from './batalha/blocos'
 import { estaCongelada } from '../regras/congelado'
+import { disputamACasa } from '../regras/movimento/altura'
+import { ateOndeOCustoDeixa, custoEntreCasas } from '../regras/movimento/custo'
+import { atravessaAAgua, atravessaOBuraco } from '../regras/movimento/jeito'
+import { paredesDoChaoParaAFicha, paredesParaAndarDaFicha } from '../regras/movimento/paredes'
+import { terrenoDaCena, type TerrenoDaCena } from '../regras/movimento/terreno'
 import { vaoQueBarra } from '../regras/plataforma'
 
 /**
@@ -66,9 +71,12 @@ export type TokenMoveRejection =
  */
 export type TokenMoveLanding = 'nearest_floor'
 
-/** `blocos`: só no MODO BATALHA — os blocos que este movimento andou (`lib/batalha/movimentoEmBatalha.ts`). */
+/**
+ * `blocos`: só no MODO BATALHA — os blocos que este movimento andou (`lib/batalha/movimentoEmBatalha.ts`). `custo`: quanto
+ * ele gasta do Movimento, quando o terreno pesa e a conta difere dos blocos.
+ */
 export type TokenMoveResult =
-  | { ok: true; x: number; y: number; landing?: TokenMoveLanding; blocos?: number; caminho?: readonly Casa[] }
+  | { ok: true; x: number; y: number; landing?: TokenMoveLanding; blocos?: number; custo?: number; caminho?: readonly Casa[] }
   | { ok: false; reason: TokenMoveRejection }
 
 export interface TokenMoveOptions {
@@ -124,6 +132,8 @@ export interface TokenMoveOptions {
   aguaAVista?: (agua: Agua) => boolean
   /** ABISMO, o par de `objetoAVista`: o que ele não está vendo barra igual e responde `wall`; `abismo` contaria que ali há um buraco. Ausente = todos à vista. */
   abismoAVista?: (abismo: Abismo) => boolean
+  /** TERRENO CUSTA MAIS (22/12/2026, item 22): o custo para ESTE jogador (o host monta na tela dele). Ausente = o do próprio mapa. */
+  terreno?: TerrenoDaCena
 }
 
 /** Fração da célula entre amostras do trajeto: garante corredor de 1/4 de célula detectado. */
@@ -385,11 +395,13 @@ export function validateTokenMove(
   // FATO — obstáculo além do alcance não recusa um passo que nem chega lá.
   // LENTO (Fase 3): a ficha com a pastilha anda metade do passo (`passoMaximoDaFicha`), aqui e na batalha abaixo.
   const passoDaFicha = passoMaximoDaFicha(map, token)
-  const to = options.isHost ? { x: request.x, y: request.y } : clampToMaxStep(map, from, { x: request.x, y: request.y }, passoDaFicha)
+  const terreno = options.terreno ?? terrenoDaCena(map, token)
+  const to = options.isHost ? { x: request.x, y: request.y } : ateOndeOCustoDeixa(map, terreno, from, { x: request.x, y: request.y }, passoDaFicha)
   // FORA DO CHÃO: na cena livre nenhuma peça limita (`chaoQueLimita`), e as três travas do chão abaixo não seguram.
   const compiled = compileFloor(chaoQueLimita(map))
-  // BARRANCO (`lib/barranco.ts`): a linha do barranco do piso da ficha segura o passo como parede que deixa ver.
-  const semObjetos = paredesParaAndar(map.walls, map, pisoDe(token))
+  // BARRANCO (`lib/barranco.ts`): a linha do barranco do piso da ficha segura o passo como parede que deixa ver. O jeito de
+  // andar e a altura dela entram aqui e nas de baixo (`regras/movimento/paredes.ts`).
+  const semObjetos = paredesDoChaoParaAFicha(map.walls, map, token)
   // OBJETO QUE BARRA (`lib/obstaculosDeObjeto.ts`): só o JOGADOR; o mestre atravessa sempre. A ficha que
   // começa dentro de um objeto ignora as paredes dele (nunca fica presa), e o objeto que o recorte não
   // entrega a ele (camada, zona oculta, sala secreta) não barra: a recusa contaria que ele existe.
@@ -404,7 +416,7 @@ export function validateTokenMove(
   const paredes =
     options.isHost && options.objetosBarram !== true
       ? semObjetos
-      : paredesParaAndarDoJogador(map.walls, map, pisoDe(token), from, escondido, carimboEscondido, abismoEscondido)
+      : paredesParaAndarDaFicha(map.walls, map, token, { objeto: escondido, carimbo: carimboEscondido, abismo: abismoEscondido })
   const temAbismo = paredes !== semObjetos && paredes.some((w) => ehParedeDeAbismo(w.id))
 
   // O chão sumiu debaixo da ficha (o mestre apagou ou mudou o chão): todo
@@ -418,7 +430,7 @@ export function validateTokenMove(
 
   // MODO BATALHA: centro da casa, blocos pelo menor caminho legal (o mestre anda livre).
   if (!options.isHost && options.batalha !== undefined) {
-    const occupants = options.occupants ?? map.tokens
+    const occupants = (options.occupants ?? map.tokens).filter((outra) => disputamACasa(outra, token))
     // L7 (MUR): a Muralha entra nas duas listas, e também nas contas de "foi o abismo / foi o objeto" abaixo.
     const muralha = options.batalha.muralha ?? []
     const comAMuralha = (lista: readonly ParedeDoPasso[]): readonly ParedeDoPasso[] => (muralha.length === 0 ? lista : [...lista, ...muralha])
@@ -434,6 +446,7 @@ export function validateTokenMove(
       paredesDoJogador: comAMuralha(options.batalha.paredesDoJogador),
       noChao: (p: Point): boolean => !compiled.bounds || compiled.sample(p.x, p.y) <= 0,
       ocupada: (p: Point): boolean => tokensOccupy(map) && findOccupant(occupants, token.id, p, map.grid) !== undefined,
+      custoDaCasa: custoEntreCasas(terreno, map.grid, token.size),
     }
     const passo = passoEmBatalha(pedido)
     // Sem caminho por causa de um ABISMO (a casa pedida fica na boca, ou atrás dela): a recusa diz isso.
@@ -448,7 +461,7 @@ export function validateTokenMove(
     }
     // O caminho só vai a quem pediu (a prévia do jogador, B6); o host responde o lugar e os blocos.
     if (!passo.ok || options.batalha.comCaminho === true) return passo
-    return { ok: true, x: passo.x, y: passo.y, blocos: passo.blocos }
+    return { ok: true, x: passo.x, y: passo.y, blocos: passo.blocos, ...(passo.custo === undefined ? {} : { custo: passo.custo }) }
   }
 
   // Pode ter 2 trechos: entrar em diagonal por porta aberta passa pelo vão (lib/collision.ts).
@@ -463,15 +476,11 @@ export function validateTokenMove(
     const oQueEleVe =
       objetoAVista === undefined && abismoAVista === undefined
         ? paredes
-        : paredesParaAndarDoJogador(
-            map.walls,
-            map,
-            pisoDe(token),
-            from,
-            (prop) => escondido(prop) || objetoAVista?.(prop) === false,
-            carimboEscondido,
-            (abismo) => abismoEscondido(abismo) || abismoAVista?.(abismo) === false,
-          )
+        : paredesParaAndarDaFicha(map.walls, map, token, {
+            objeto: (prop) => escondido(prop) || objetoAVista?.(prop) === false,
+            carimbo: carimboEscondido,
+            abismo: (abismo) => abismoEscondido(abismo) || abismoAVista?.(abismo) === false,
+          })
     if (oQueEleVe !== paredes && findTokenPath(from, to, oQueEleVe, map.grid) !== null) return { ok: false, reason: 'wall' }
     // Passaria sem as beiras de abismo? Então quem barrou foi o buraco.
     if (temAbismo && findTokenPath(from, to, semParedesDeAbismo(oQueEleVe), map.grid) !== null) return { ok: false, reason: 'abismo' }
@@ -491,7 +500,8 @@ export function validateTokenMove(
   // menos a que o recorte não entrega a ele (o mesmo `escondido` do objeto que barra).
   if (!options.isHost || options.objetosBarram === true) {
     let testeDaAgua: ((agua: Agua, p: RegionPoint) => boolean) | null = null
-    const aguaEscondida = (agua: Agua, p: RegionPoint): boolean => (testeDaAgua ??= aguaEscondidaDosJogadores(map))(agua, p)
+    // Quem nada ou voa atravessa: para ela a água é como a que não existe, e a recusa nunca sai.
+    const aguaEscondida = (agua: Agua, p: RegionPoint): boolean => atravessaAAgua(token, agua) || (testeDaAgua ??= aguaEscondidaDosJogadores(map))(agua, p)
     const barraNoCaminho = (escondida: (agua: Agua, p: RegionPoint) => boolean): boolean =>
       path.some((b, i) => {
         const a = i > 0 ? path[i - 1] : undefined
@@ -506,7 +516,7 @@ export function validateTokenMove(
 
   // O VÃO DA PLATAFORMA (mecânica 3b, `regras/plataforma.ts`): no piso em que ela não está, a área dela é poço e barra
   // só o JOGADOR, como a água; a secreta não barra. A recusa é a do buraco.
-  if ((!options.isHost || options.objetosBarram === true) && map.plataformas !== undefined) {
+  if ((!options.isHost || options.objetosBarram === true) && map.plataformas !== undefined && !atravessaOBuraco(token)) {
     const piso = pisoDe(token)
     const plataformas = map.plataformas
     if (path.some((b, i) => i > 0 && vaoQueBarra(plataformas, piso, path[i - 1] ?? b, b, map.grid) !== null)) return { ok: false, reason: 'abismo' }
@@ -514,8 +524,9 @@ export function validateTokenMove(
 
   // "Lugar ocupado" só depois de saber que o caminho existe, senão
   // a recusa diria que há alguém atrás de uma parede.
-  if (!options.isHost && tokensOccupy(map) && findOccupant(options.occupants ?? map.tokens, token.id, to, map.grid) !== undefined) {
-    return { ok: false, reason: 'occupied' }
+  if (!options.isHost && tokensOccupy(map)) {
+    const quemOcupa = (options.occupants ?? map.tokens).filter((outra) => disputamACasa(outra, token))
+    if (findOccupant(quemOcupa, token.id, to, map.grid) !== undefined) return { ok: false, reason: 'occupied' }
   }
 
   return { ok: true, x: to.x, y: to.y }

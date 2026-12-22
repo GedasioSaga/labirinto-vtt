@@ -32,6 +32,11 @@ export function lerVideoDoObjeto(prop: Prop): Prop {
   return video === undefined ? resto : { ...resto, video }
 }
 
+/** O vídeo como o jogador o recebe: relido, sempre outro objeto. Só vai com a peça que ele já vê (`propForPlayer`). */
+export function videoParaJogador(prop: Pick<Prop, 'video'>): VideoDoObjeto | undefined {
+  return lerVideo(prop.video)
+}
+
 /** O que muda no vídeo. `pausadoEm: null` = volta a tocar. */
 export interface MudancaDoVideo {
   midia?: string

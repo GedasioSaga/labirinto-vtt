@@ -62,7 +62,7 @@ function medir(map: MapData, tokenId: string, sessao: PeriodoLido | null | undef
   const escuro = cenaNoEscuro(map, periodoDaCena(map, sessao)) || dentroDeSalaEscura(doPiso, centro)
   if (!escuro) return true
   const paredes = visionSegments(doPiso)
-  return pontosDeLuz(doPiso, sessao).some((luz) => Math.hypot(luz.x - centro.x, luz.y - centro.y) <= luz.raio && hasLineOfSight({ x: luz.x, y: luz.y }, centro, paredes))
+  return pontosDeLuz(doPiso, sessao).some((luz) => Math.hypot(luz.x - centro.x, luz.y - centro.y) <= luz.raio && hasLineOfSight({ x: luz.x, y: luz.y }, centro, paredes, 'luz'))
 }
 
 /** A ficha `tokenId` está na luz no mapa `map` com a sessão no período `sessao`. `null` = a ficha não está no mapa. */

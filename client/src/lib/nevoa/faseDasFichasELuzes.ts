@@ -14,6 +14,8 @@ import { vehicleOf } from '../vehicle'
 import { marcaABordo } from '../../regras/veiculo'
 import { tokenPublicNameMode } from '../tokenPublicName'
 import { barraVistaPeloJogador } from '../vidaDaFicha'
+import { segundaVistaPeloJogador } from '../segundaBarra'
+import { molduraDaCena, molduraDaFicha } from '../molduras'
 import type { faseDasSalasSecretas } from './faseDasSalasSecretas'
 import type { faseDasParedesTetosEVisao } from './faseDasParedesTetosEVisao'
 import type { faseDasCamadasEDosOlhos } from './faseDasCamadasEDosOlhos'
@@ -295,7 +297,7 @@ export function faseDasFichasELuzes(ctx: {
     let area = litAreas.get(l.id)
     if (area === undefined) {
       lightSegments ??= visionSegments(knownWalls === map.walls ? mapaDaVisao : { ...mapaDaVisao, walls: knownWalls })
-      area = computeVisibility({ x: l.x, y: l.y }, lightSegments, l.radius)
+      area = computeVisibility({ x: l.x, y: l.y }, lightSegments, l.radius, 'luz')
       litAreas.set(l.id, area)
     }
     return area.length >= 3 && pointInRing(at, area)
@@ -355,6 +357,10 @@ export function faseDasFichasELuzes(ctx: {
       // BARRA DE VIDA: a ficha de jogador (para todos) e a que ele controla. Vulto e
       // ficha disfarçada de outro saem sem ela: a barra diria que há um jogador por trás.
       health: own || !disfarcada ? barraVistaPeloJogador(barras?.get(t.id), own) : undefined,
+      segundaBarra: own || !disfarcada ? segundaVistaPeloJogador(barras?.get(t.id), own) : undefined,
+      // MOLDURA (22/12/2026, item 33): vai resolvida. A ficha disfarçada leva a da CENA: sem nenhuma ela se denunciaria no
+      // meio das outras, e com a própria seria reconhecida.
+      moldura: (disfarcada && !own ? molduraDaCena(mapaInteiro.visualDasFichas) : molduraDaFicha(mapaInteiro.visualDasFichas, t)) ?? undefined,
       // A foto da ficha de personagem do colega (a forma, o retrato) diria quem é o "Mercador". A do NPC com nome público
       // fica: foi o mestre que a ligou para ser vista.
       fotoDaForma: disfarcada && otherPlayerTokenIds.has(t.id) ? undefined : formas?.get(t.id),

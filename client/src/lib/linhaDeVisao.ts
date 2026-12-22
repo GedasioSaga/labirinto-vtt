@@ -12,6 +12,24 @@ export interface Segment {
   y1: number
   x2: number
   y2: number
+  /** JANELA POR DISTÂNCIA (22/12/2026, item 10): só segura quem olha de mais longe que isto, em px do mundo. A luz sempre atravessa. */
+  soDePerto?: number
+}
+
+/** Quem pergunta se atravessa: quem olha ou uma luz. Na dúvida é o olho, o lado que esconde mais. */
+export type QuemAtravessa = 'olho' | 'luz'
+
+/** Este trecho segura quem está a `distancia` px dele? Sem `soDePerto`, sempre. */
+export function trechoSegura(s: Segment, distancia: number, quem: QuemAtravessa): boolean {
+  return s.soDePerto === undefined || (quem === 'olho' && distancia > s.soDePerto)
+}
+
+export function distanciaAoTrecho(x: number, y: number, s: Segment): number {
+  const ex = s.x2 - s.x1
+  const ey = s.y2 - s.y1
+  const lengthSq = ex * ex + ey * ey
+  const t = lengthSq > 0 ? Math.min(1, Math.max(0, ((x - s.x1) * ex + (y - s.y1) * ey) / lengthSq)) : 0
+  return Math.hypot(x - (s.x1 + ex * t), y - (s.y1 + ey * t))
 }
 
 /** Abaixo disto o raio é tratado como paralelo ao segmento. */
@@ -23,9 +41,10 @@ export const MIN_HIT_DISTANCE = 1e-6
  * Linha de visão SEM limite de alcance: nenhum obstáculo corta o trecho de
  * `from` até `to`. Os mesmos obstáculos e a mesma folga de `computeVisibility`
  * (encostar no obstáculo na própria origem não cega); o alvo em cima de um
- * obstáculo (lampião pendurado na parede) conta como visto.
+ * obstáculo (lampião pendurado na parede) conta como visto. `quem`: a luz
+ * atravessa a janela por distância de qualquer lugar.
  */
-export function hasLineOfSight(from: RegionPoint, to: RegionPoint, segments: readonly Segment[]): boolean {
+export function hasLineOfSight(from: RegionPoint, to: RegionPoint, segments: readonly Segment[], quem: QuemAtravessa = 'olho'): boolean {
   const dx = to.x - from.x
   const dy = to.y - from.y
   const length = Math.hypot(dx, dy)
@@ -41,6 +60,7 @@ export function hasLineOfSight(from: RegionPoint, to: RegionPoint, segments: rea
   for (const s of segments) {
     // Caixa do obstáculo longe da caixa do trecho: não corta.
     if (Math.max(s.x1, s.x2) < minX || Math.min(s.x1, s.x2) > maxX || Math.max(s.y1, s.y2) < minY || Math.min(s.y1, s.y2) > maxY) continue
+    if (s.soDePerto !== undefined && !trechoSegura(s, distanciaAoTrecho(from.x, from.y, s), quem)) continue
     const ex = s.x2 - s.x1
     const ey = s.y2 - s.y1
     const denom = dx * ey - dy * ex

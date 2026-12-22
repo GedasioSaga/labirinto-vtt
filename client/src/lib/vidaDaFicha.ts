@@ -1,4 +1,5 @@
 import type { Token, TokenHealth } from '../types/map'
+import type { SegundaBarraNaTela } from '../types/mapa/visualDasFichas'
 import { maximoComposto } from './ajusteDaFicha'
 import { normalizar } from './normalizar'
 import { numeroDaFicha, type Personagem } from './personagem'
@@ -40,6 +41,8 @@ export interface BarraParaJogador {
   proporcao: TokenHealth
   /** A ficha ligada é de jogador: todo jogador que vê o token vê a barra. NPC só para quem o controla. */
   deJogador: boolean
+  /** SEGUNDA BARRA (22/12/2026, `lib/segundaBarra.ts`): vai a quem já vê a vida. A só do mestre nunca entra. */
+  segunda?: SegundaBarraNaTela
 }
 
 export type BarrasParaJogador = ReadonlyMap<string, BarraParaJogador>

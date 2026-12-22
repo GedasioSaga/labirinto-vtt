@@ -391,7 +391,7 @@ export function pontoNoObstaculo(obstaculo: ObstaculoDeObjeto, p: Point): boolea
 }
 
 /** O que as contas de andar leem do mapa: as paredes vêm à parte (são as do piso). `carimbos`: os que barram (Fase 2). */
-type MapaComObjetos = Pick<MapData, 'barranco' | 'grid' | 'props'> & Partial<Pick<MapData, 'carimbos' | 'abismos' | 'abismoPintado'>>
+export type MapaComObjetos = Pick<MapData, 'barranco' | 'grid' | 'props'> & Partial<Pick<MapData, 'carimbos' | 'abismos' | 'abismoPintado'>>
 
 const cacheDeParedes = new WeakMap<Wall[], WeakMap<readonly ObstaculoDeObjeto[], Map<string, Wall[]>>>()
 
