@@ -126,8 +126,8 @@ export function criarGestoDoCarimbo(dep: {
       borracha = []
       apagando = new Set()
       const existentes = map.carimbos ?? []
-      const natural = carimboDoCatalogo(carimboEscolhido)?.tamanho ?? TAMANHO_NATURAL_DO_IMPORTADO
-      const tamanho = tamanhoNatural(unidade, map.grid, natural, carimboTamanho)
+      const escolhido = carimboDoCatalogo(carimboEscolhido)
+      const tamanho = tamanhoNatural(unidade, map.grid, escolhido?.tamanho ?? TAMANHO_NATURAL_DO_IMPORTADO, carimboTamanho, escolhido?.casas)
       const vagas = TETO_DE_CARIMBOS - existentes.length
       let novo: Spray
       if (carimboModo === 'traco') {

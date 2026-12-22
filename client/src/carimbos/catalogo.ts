@@ -1,10 +1,13 @@
 import { CARIMBOS_EMBUTIDOS, type DefinicaoDeCarimbo, type SombraDoCarimbo } from './embutidos'
 import { CARIMBOS_NOVOS } from './novos'
+import { CARIMBOS_VISTOS_DE_CIMA } from './pintados/catalogo'
+import type { DefinicaoDeCima } from './pintados/definicao'
 import { TRACO_PADRAO, tamanhoNatural, type TracoDoCarimbo } from '../lib/carimbos'
 
 /**
  * CATÁLOGO DE CARIMBOS: a biblioteca embutida (`embutidos.ts`, e os novos de
- * 14/11/2026 em `novos/`) mais os que chegam pelo pacote do GitHub
+ * 14/11/2026 em `novos/`), as peças vistas de cima (`pintados/`, 22/12/2026)
+ * e os que chegam pelo pacote do GitHub
  * (`lib/pacoteDeAnimacoes.ts`, tipo `carimbo`), no mesmo molde do catálogo
  * das texturas (`texturas/catalogo.ts`). Os importados pelo mestre não moram
  * aqui: são do mapa (`MapData.carimbosImportados`).
@@ -16,11 +19,10 @@ export const NOME_DE_CARIMBO_DO_PACOTE_MAX = 60
 export const TAMANHO_NATURAL_MIN = 2
 export const TAMANHO_NATURAL_MAX = 80
 
-export interface CarimboDoCatalogo extends DefinicaoDeCarimbo {
-  origem: 'embutido' | 'pacote'
-}
+/** O vetor, desenhado na hora (`desenhar`), ou o visto de cima, pintado fora da thread da página (`pintar`). */
+export type CarimboDoCatalogo = (DefinicaoDeCarimbo | DefinicaoDeCima) & { origem: 'embutido' | 'pacote' }
 
-const EMBUTIDOS: readonly CarimboDoCatalogo[] = [...CARIMBOS_EMBUTIDOS, ...CARIMBOS_NOVOS].map((c) => ({ ...c, origem: 'embutido' }))
+const EMBUTIDOS: readonly CarimboDoCatalogo[] = [...CARIMBOS_EMBUTIDOS, ...CARIMBOS_NOVOS, ...CARIMBOS_VISTOS_DE_CIMA].map((c) => ({ ...c, origem: 'embutido' }))
 
 /**
  * Os ids da BIBLIOTECA: os 12 de `embutidos.ts` e os novos de `novos/`. O
@@ -58,7 +60,8 @@ export const TAMANHO_NATURAL_DO_IMPORTADO = 14
  * carimbo e o canto das alças medem o "%" pela mesma régua.
  */
 export function tamanhoNaturalDoTipo(tipo: string, unidade: number, grid: number): number {
-  return tamanhoNatural(unidade, grid, carimboDoCatalogo(tipo)?.tamanho ?? TAMANHO_NATURAL_DO_IMPORTADO, 100)
+  const definicao = carimboDoCatalogo(tipo)
+  return tamanhoNatural(unidade, grid, definicao?.tamanho ?? TAMANHO_NATURAL_DO_IMPORTADO, 100, definicao?.casas)
 }
 
 /** Como o carimbo anda no Traço: o da biblioteca que tem jeito próprio, ou o padrão (importado e do pacote também). */

@@ -25,6 +25,7 @@
  */
 
 import type { TracoDoCarimbo } from '../lib/carimbos'
+import type { QuadroDaArte } from './arte'
 
 export type Rgb = readonly [number, number, number]
 
@@ -71,6 +72,15 @@ export interface DefinicaoDeCarimbo {
    * de tipo não o oferecem mais. Ausente = oferecido. Só a biblioteca tem.
    */
   aposentado?: boolean
+  /**
+   * VISTO DE CIMA (22/12/2026, item 16): o lado natural, em casas. Com ele o carimbo é medido na grade do mapa, e não
+   * pelo `tamanho` do relevo. Ausente = o de antes, visto de lado.
+   */
+  casas?: number
+  /** O quadro do desenho, em unidades. Ausente = `QUADRO_DA_BIBLIOTECA`, com o pé na origem; o visto de cima é centrado. */
+  quadro?: QuadroDaArte
+  /** O lado da imagem, em texels, no editor. Ausente = `LADO_DA_ARTE` (`pixi/drawCarimbos.ts`). */
+  ladoDaArte?: number
 }
 
 // ---------------------------------------------------------------------------

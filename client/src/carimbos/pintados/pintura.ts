@@ -17,19 +17,13 @@ import { G } from '../../texturas/meioTermo/moveis/contexto'
 import { criarPecas, pintarCena, type Cena, type CriarPeca } from '../../texturas/meioTermo/moveis/motor'
 import type { QuadroDaArte } from '../arte'
 import type { DefinicaoDeCarimbo, SombraDoCarimbo } from '../embutidos'
+import { ladoDaArte, PX_DO_RELEVO_POR_CASA, QUADRO_CENTRADO } from './definicao'
 
-/** O quadro do carimbo visto de cima: centrado no ponto do clique, com um oitavo de folga em cada lado. */
-export const QUADRO_CENTRADO: QuadroDaArte = { esquerda: -0.625, topo: -0.625, lado: 1.25 }
+export { QUADRO_CENTRADO }
 
-/** O mínimo de texels por casa que a arte guarda: numa grade de 64 px, nítida até uns 160% de zoom. */
-const TEXELS_POR_CASA = 100
-/** A peça miúda guarda mais: com 128 a quina da pedra de uma casa saía em degraus. */
-const LADO_MINIMO = 256
 /** Onde o realce começa a ser segurado, e o canal mais claro que a arte guarda. */
 const JOELHO_DO_REALCE = 212
 const TETO_DO_REALCE = 238
-/** Quantos px do relevo tem uma casa num mapa de 72 casas: o `tamanho` de antes, para quem ainda não lê `casas`. */
-const PX_DO_RELEVO_POR_CASA = 17
 /** O salto entre as sementes dos 8 desenhos, maior que o número de peças de uma cena. */
 const SALTO_DA_SEMENTE = 613
 
@@ -60,15 +54,10 @@ export interface CarimboPintado extends DefinicaoDeCarimbo {
   readonly casas: number
   readonly altura: number
   readonly quadro: QuadroDaArte
-  /** O lado, em texels, da imagem que o palco guarda (potência de 2). */
+  /** O lado, em texels, da imagem que o palco guarda. */
   readonly ladoDaArte: number
   /** A cena pura (sem canvas): é ela que o teste e a folha de prova medem. */
   readonly cena: (giro: number, semente: number) => Cena
-}
-
-/** A menor potência de 2 com `TEXELS_POR_CASA` no quadro inteiro: até 4 casas, 512; até 8, 1024. */
-function ladoDaArte(casas: number): number {
-  return Math.max(LADO_MINIMO, 2 ** Math.ceil(Math.log2(casas * QUADRO_CENTRADO.lado * TEXELS_POR_CASA)))
 }
 
 /**

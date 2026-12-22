@@ -1,3 +1,4 @@
+import { ANDAR_DO_CARIMBO, carimboDeCima } from '../regras/carimbosDeCima'
 import type { Carimbo, RegionPoint, Wall } from '../types/map'
 import { pisoDe } from './pisos'
 
@@ -9,7 +10,8 @@ import { pisoDe } from './pisos'
  * passam para cá numa fase seguinte, e já encontram a chave pronta.
  *
  * A forma é a PEGADA: um quadrado em volta do pé (o tronco e o miolo da copa,
- * não a copa inteira), para a mata deixar trilha entre as árvores. Vira paredes
+ * não a copa inteira), para a mata deixar trilha entre as árvores. No visto de
+ * cima, a pedra segura quase inteira e a copa, só no tronco. Vira paredes
  * sintéticas, como as do objeto (`lib/obstaculosDeObjeto.ts`): seguram o andar
  * do jogador ou o olhar, nunca entram em `map.walls`. Mapa sem nenhuma chave
  * ligada: as mesmas listas de antes, pela mesma referência.
@@ -17,8 +19,10 @@ import { pisoDe } from './pisos'
  * Puro: sem store, sem DOM, sem Pixi.
  */
 
-/** Meia largura da pegada, em frações do `tamanho` do carimbo. */
+/** Meia largura da pegada, em frações do `tamanho` do carimbo: a do visto de lado, a do visto de cima e a do tronco debaixo da copa. */
 const MEIA_PEGADA = 0.25
+const MEIA_PEGADA_DE_CIMA = 0.35
+const MEIA_PEGADA_DO_TRONCO = 0.1
 /** Começo do id de toda parede de carimbo: `carimbo:<id>:<lado>`. */
 const PREFIXO_DO_ID = 'carimbo:'
 
@@ -30,9 +34,15 @@ export interface TrechoDoCarimbo {
   readonly y2: number
 }
 
+function meiaPegada({ tipo, tamanho }: Pick<Carimbo, 'tipo' | 'tamanho'>): number {
+  const deCima = carimboDeCima(tipo)
+  if (deCima === undefined) return tamanho * MEIA_PEGADA
+  return tamanho * (deCima.andar === ANDAR_DO_CARIMBO.copa ? MEIA_PEGADA_DO_TRONCO : MEIA_PEGADA_DE_CIMA)
+}
+
 /** Os quatro cantos da pegada, no sentido do relógio. */
-export function pegadaDoCarimbo(c: Pick<Carimbo, 'x' | 'y' | 'tamanho'>): RegionPoint[] {
-  const m = c.tamanho * MEIA_PEGADA
+export function pegadaDoCarimbo(c: Pick<Carimbo, 'tipo' | 'x' | 'y' | 'tamanho'>): RegionPoint[] {
+  const m = meiaPegada(c)
   return [
     { x: c.x - m, y: c.y - m },
     { x: c.x + m, y: c.y - m },
@@ -42,8 +52,8 @@ export function pegadaDoCarimbo(c: Pick<Carimbo, 'x' | 'y' | 'tamanho'>): Region
 }
 
 /** O ponto está dentro da pegada (ou na borda)? A ficha que começa ali dentro não fica presa. */
-export function pegadaContem(c: Pick<Carimbo, 'x' | 'y' | 'tamanho'>, p: RegionPoint): boolean {
-  const m = c.tamanho * MEIA_PEGADA
+export function pegadaContem(c: Pick<Carimbo, 'tipo' | 'x' | 'y' | 'tamanho'>, p: RegionPoint): boolean {
+  const m = meiaPegada(c)
   return Math.abs(p.x - c.x) <= m && Math.abs(p.y - c.y) <= m
 }
 

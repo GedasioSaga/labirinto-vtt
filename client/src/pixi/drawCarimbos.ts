@@ -1,6 +1,7 @@
 import { CanvasSource, Container, ImageSource, Sprite, Texture } from 'pixi.js'
 import type { Carimbo, CarimboImportado, MapData } from '../types/map'
 import { ehTipoImportado, mesmosCarimbos, radianosDoImportado, varianteDoGiro } from '../lib/carimbos'
+import { andarDoCarimbo } from '../regras/carimbosDeCima'
 import { unidadeDoRelevo } from '../lib/relevo'
 import { desenhadoLigado } from '../lib/estiloDoMapa'
 import { assinarPeriodoDaSombra, forcaDaSombraAgora } from '../lib/sombra'
@@ -48,6 +49,10 @@ import type { MovimentoDasChamas } from './chamasDasFogueiras'
  * mais). A sombra é a silhueta do mesmo desenho, com o quadro dela. Enquanto a
  * imagem não chega (ou se não vier) o objeto sai no Atual; quando chega, as
  * artes do Atual daquele tipo saem da placa (o Desenhado troca, não soma).
+ *
+ * VISTO DE CIMA (22/12/2026, item 16; `carimbos/pintados/`): a peça é pintada fora da thread da página e chega depois,
+ * primeiro um esboço em poucos texels, para a cena aparecer inteira logo, e em seguida a arte cheia no lugar dele. As que
+ * chegam juntas entram num redesenho só. A copa cobre o que está embaixo dela, ao norte ou ao sul (`andarDoCarimbo`).
  */
 
 /** Lado do desenho de cada objeto, em texels: nítido de perto no editor (o celular passa menos). */
@@ -67,6 +72,10 @@ const PEDACO_MINIMO_EM_CELULAS = 8
 const ALFA_DE_QUEM_SAI = 0.28
 /** O corpo do carimbo que virou copa: só para não sumir de vez na clareira. */
 const ALFA_DO_CORPO_SOB_A_COPA = 0.22
+/** As artes que chegam a menos disto da anterior esperam e entram juntas: a mata que abre não redesenha uma a uma. */
+const ESPERA_DO_LOTE_MS = 80
+/** Na prévia a ordem é um número só: o andar pesa mais que qualquer `y` do mapa. */
+const PESO_DO_ANDAR = 1e7
 
 export interface ArteNoPalco {
   corpo: Texture
@@ -113,12 +122,20 @@ export interface OpcoesDosCarimbos {
   /** Avisado quando a camada passa a ter algo (ou nada): o jogador esconde junto o contêiner com a máscara do conhecido. */
   aoMudarVisibilidade?: (visivel: boolean) => void
   /** Os testes trocam a arte (não há canvas no jsdom). `null` = o objeto não sai. */
-  assar?: (tipo: string, variante: number, importado: CarimboImportado | undefined) => ArteNoPalco | null | Promise<ArteNoPalco | null>
+  assar?: AssarCarimbo
   /** Os testes trocam a pintura do pedaço de sombra. */
   pintarPedaco?: (pedaco: PedacoDeSombra) => Texture | null
   /** O relógio do brilho que pulsa (`brilhoDosCarimbos.ts`), o mesmo das chamas. Ausente = o brilho fica parado. */
   movimento?: MovimentoDasChamas
 }
+
+/** A arte na hora, ou depois (Promise). Na que vem depois, `aoEsbocar` pode entregar antes a mesma arte em poucos texels. */
+export type AssarCarimbo = (
+  tipo: string,
+  variante: number,
+  importado: CarimboImportado | undefined,
+  aoEsbocar: (esboco: ArteNoPalco) => void,
+) => ArteNoPalco | null | Promise<ArteNoPalco | null>
 
 /**
  * O giro de uma sombra no mundo: `rad` em volta do ponto (`px`, `py`). Só o
@@ -182,21 +199,27 @@ function carregarImagem(src: string): Promise<HTMLImageElement | null> {
   })
 }
 
-/** A arte de verdade: do catálogo (na hora) ou da imagem importada (depois que ela abre). */
-function assarPadrao(lado: number) {
-  return (tipo: string, variante: number, importado: CarimboImportado | undefined): ArteNoPalco | null | Promise<ArteNoPalco | null> => {
-    const paraOPalco = (arte: ArteEmTela | null): ArteNoPalco | null =>
-      arte === null ? null : { corpo: texturaDaTela(arte.corpo), quadro: arte.quadro, sombra: arte.sombra, chao: arte.chao }
+function paraOPalco(arte: ArteEmTela): ArteNoPalco {
+  return { corpo: texturaDaTela(arte.corpo), quadro: arte.quadro, sombra: arte.sombra, chao: arte.chao }
+}
+
+/** A arte de verdade: do catálogo (na hora; o visto de cima, depois) ou da imagem importada (depois que ela abre). */
+function assarPadrao(lado: number): AssarCarimbo {
+  return (tipo, variante, importado, aoEsbocar) => {
+    const seHouver = (arte: ArteEmTela | null): ArteNoPalco | null => (arte === null ? null : paraOPalco(arte))
     if (importado !== undefined) {
-      return carregarImagem(importado.imagem).then((img) => (img === null ? null : paraOPalco(assarImagem(img, img.naturalWidth, img.naturalHeight, lado))))
+      return carregarImagem(importado.imagem).then((img) => (img === null ? null : seHouver(assarImagem(img, img.naturalWidth, img.naturalHeight, lado))))
     }
     const definicao = carimboDoCatalogo(tipo)
     if (definicao === null) return null
+    // A peça de várias casas pede mais texels; o celular, que pede menos de tudo, leva a mesma proporção.
+    const ladoDele = Math.round((lado * (definicao.ladoDaArte ?? LADO_DA_ARTE)) / LADO_DA_ARTE)
+    if ('pintar' in definicao) return definicao.pintar(variante, ladoDele, (esboco) => aoEsbocar(paraOPalco(esboco))).then(seHouver)
     const giro = (variante * Math.PI) / 4
-    const arte = paraOPalco(assarDesenho(definicao.desenhar, definicao.sombra, giro, variante, lado))
+    const arte = seHouver(assarDesenho(definicao.desenhar, definicao.sombra, giro, variante, ladoDele, definicao.quadro))
     if (arte === null || definicao.brilho === undefined) return arte
     // O brilho numa tela transparente própria, no mesmo quadro (o desenho dele apaga o que o corpo da frente cobre).
-    const brilho = assarDesenho(definicao.brilho, 'nenhuma', giro, variante, lado)
+    const brilho = assarDesenho(definicao.brilho, 'nenhuma', giro, variante, ladoDele, definicao.quadro)
     return brilho === null ? arte : { ...arte, brilho: texturaDaTela(brilho.corpo) }
   }
 }
@@ -231,7 +254,7 @@ function pintarPedacoPadrao(pedaco: PedacoDeSombra): Texture | null {
   return texturaDaTela(tela)
 }
 
-/** A arte guardada: pronta, assando (a imagem importada abrindo) ou sem jeito (`null`). */
+/** A arte guardada: pronta (ou o esboço dela), assando (a imagem importada abrindo, o visto de cima na fila) ou sem jeito (`null`). */
 type Guardada = ArteNoPalco | null | 'assando'
 
 interface PedacoNoPalco {
@@ -298,6 +321,8 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
   const objetos = new Map<string, Sprite>()
   const pedacos = new Map<string, PedacoNoPalco>()
   const previa = new Map<string, { corpo: Sprite; sombra: Sprite | null }>()
+  /** O que a prévia em curso mostra: a arte que chega no meio do gesto a refaz. */
+  let gesto: { novos: readonly Carimbo[]; importados: readonly CarimboImportado[] | undefined } | null = null
   let apagandoAgora: ReadonlySet<string> = new Set()
   /** Quem está saindo num traço da borracha vence a copa. */
   const alfaDoCorpo = (id: string): number => {
@@ -307,6 +332,9 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
   let destruido = false
   let visivel = false
   let ultima: EntradaDosCarimbos | null = null
+  /** O redesenho marcado para o lote de artes que está chegando, e quando saiu o último. */
+  let lote: ReturnType<typeof setTimeout> | null = null
+  let ultimoLote = -Infinity
   let desenhada: { entrada: EntradaDosCarimbos; versao: number; desenhado: boolean } | null = null
   /** Texturas que saíram do cache (pacote novo) e ainda podem estar em sprites: soltas no próximo desenho. */
   const aposentadas: Texture[] = []
@@ -447,27 +475,65 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
     const chave = `${tipo}#${variante}`
     const guardada = artes.get(chave)
     if (guardada !== undefined) return guardada === 'assando' ? null : guardada
-    const feita = assar(tipo, variante, importado)
+    const feita = assar(tipo, variante, importado, (esboco) => receberArte(chave, esboco))
     if (!(feita instanceof Promise)) {
       artes.set(chave, feita)
       return feita
     }
     artes.set(chave, 'assando')
     void feita.then(
-      (arte) => {
-        if (destruido) {
-          arte?.corpo.destroy(true)
-          return
-        }
-        artes.set(chave, arte)
-        versaoDasArtes += 1
-        if (ultima !== null) atualizar(ultima)
-      },
-      () => {
-        artes.set(chave, null)
-      },
+      (arte) => receberArte(chave, arte),
+      () => receberArte(chave, null),
     )
     return null
+  }
+
+  /** A arte que chegou depois: a imagem que abriu, o esboço do visto de cima ou a arte inteira dele. */
+  function receberArte(chave: string, arte: ArteNoPalco | null): void {
+    if (destruido) {
+      arte?.corpo.destroy(true)
+      arte?.brilho?.destroy(true)
+      return
+    }
+    const anterior = artes.get(chave)
+    if (arte === null) {
+      // Falhou: o esboço que já está na tela fica.
+      if (anterior === 'assando') artes.set(chave, null)
+      return
+    }
+    if (anterior !== undefined && anterior !== null && anterior !== 'assando') {
+      // A silhueta do esboço vale para a arte inteira: com o número dele, nenhum pedaço de sombra é repintado.
+      if (anterior.sombra === arte.sombra) idDaArte.set(arte, identidadeDaArte(anterior))
+      aposentarTexturas(anterior)
+      aposentarSombraDaPrevia(anterior)
+    }
+    artes.set(chave, arte)
+    versaoDasArtes += 1
+    marcarRedesenho()
+  }
+
+  /** A primeira arte aparece na hora; as que chegam coladas nela esperam o lote. */
+  function marcarRedesenho(): void {
+    if (lote !== null) return
+    const falta = ultimoLote + ESPERA_DO_LOTE_MS - performance.now()
+    if (falta <= 0) {
+      redesenharComAsNovas()
+      return
+    }
+    lote = setTimeout(() => {
+      lote = null
+      redesenharComAsNovas()
+    }, falta)
+  }
+
+  function redesenharComAsNovas(): void {
+    ultimoLote = performance.now()
+    // A prévia primeiro: ela solta o esboço, e o desenho do mapa já pode tirá-lo da placa.
+    if (gesto !== null) {
+      esvaziarPrevia()
+      mostrarPrevia(gesto.novos, apagandoAgora, gesto.importados)
+    }
+    if (ultima !== null) atualizar(ultima)
   }
 
   /**
@@ -626,8 +692,8 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
       sprite.destroy()
       objetos.delete(id)
     }
-    // De trás (norte) para a frente (sul): quem está mais embaixo cobre quem está atrás.
-    const ordem = [...prontos].sort((a, b) => a.c.y - b.c.y || a.c.x - b.c.x)
+    // De trás (norte) para a frente (sul): quem está mais embaixo cobre quem está atrás. A copa cobre os dois.
+    const ordem = [...prontos].sort((a, b) => andarDoCarimbo(a.c.tipo) - andarDoCarimbo(b.c.tipo) || a.c.y - b.c.y || a.c.x - b.c.x)
     chao.removeChildren()
     corpos.removeChildren()
     for (const { c, arte } of ordem) {
@@ -704,6 +770,7 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
 
   function mostrarPrevia(novos: readonly Carimbo[], apagando: ReadonlySet<string>, importados: readonly CarimboImportado[] | undefined): void {
     if (destruido) return
+    gesto = { novos, importados }
     if (apagando !== apagandoAgora) {
       apagandoAgora = apagando
       for (const [id, sprite] of objetos) sprite.alpha = alfaDoCorpo(id)
@@ -741,18 +808,23 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
         rascunhoSombras.addChild(sombra)
       }
       // De trás para a frente também na prévia (o Pixi ordena pelo zIndex).
-      corpo.zIndex = c.y
+      corpo.zIndex = andarDoCarimbo(c.tipo) * PESO_DO_ANDAR + c.y
       previa.set(c.id, { corpo, sombra })
       rascunhoCorpos.addChild(corpo)
     }
   }
 
-  function limparPrevia(): void {
+  function esvaziarPrevia(): void {
     for (const item of previa.values()) {
       item.corpo.destroy()
       item.sombra?.destroy()
     }
     previa.clear()
+  }
+
+  function limparPrevia(): void {
+    gesto = null
+    esvaziarPrevia()
     for (const textura of sombrasPresasNaPrevia.splice(0)) textura.destroy(true)
     if (apagandoAgora.size > 0) {
       apagandoAgora = new Set()
@@ -768,6 +840,7 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
     limparPrevia,
     destruir: () => {
       destruido = true
+      if (lote !== null) clearTimeout(lote)
       pararDeOuvir()
       pararDeOuvirODesenhado()
       limparTudo()

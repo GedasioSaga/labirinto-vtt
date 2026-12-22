@@ -128,11 +128,18 @@ export function silhuetaDaSombra(corpo: HTMLCanvasElement, quadro: QuadroDaArte,
  * O desenho que lança (pacote com defeito) sai `null`: o objeto não aparece,
  * e o resto do mapa segue.
  */
-export function assarDesenho(desenhar: DesenhoDeCarimbo, sombra: SombraDoCarimbo, giro: number, semente: number, lado: number): ArteEmTela | null {
+export function assarDesenho(
+  desenhar: DesenhoDeCarimbo,
+  sombra: SombraDoCarimbo,
+  giro: number,
+  semente: number,
+  lado: number,
+  quadro: QuadroDaArte = QUADRO_DA_BIBLIOTECA,
+): ArteEmTela | null {
   const nova = novaTela(lado, lado)
   if (nova === null) return null
   const { tela, g } = nova
-  const q = QUADRO_DA_BIBLIOTECA
+  const q = quadro
   const k = lado / q.lado
   g.setTransform(k, 0, 0, k, -q.esquerda * k, -q.topo * k)
   try {

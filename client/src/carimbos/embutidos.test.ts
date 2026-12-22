@@ -3,6 +3,7 @@ import { CARIMBOS_EMBUTIDOS, IDS_DOS_EMBUTIDOS, PALETA_DOS_EMBUTIDOS, type Rgb }
 import { QUADRO_DA_BIBLIOTECA } from './arte'
 import { IDS_DOS_EMBUTIDOS as IDS_DA_BIBLIOTECA } from './catalogo'
 import { CARIMBOS_NOVOS, PALETA_DOS_NOVOS } from './novos'
+import { CARIMBOS_VISTOS_DE_CIMA } from './pintados/catalogo'
 
 /**
  * A BIBLIOTECA DE CARIMBOS não estoura (pedido de 10/10/2026, o mesmo das
@@ -98,7 +99,7 @@ describe('biblioteca de carimbos', () => {
     for (const id of IDS_DOS_EMBUTIDOS) expect(id).toMatch(/^[a-z0-9-]{1,40}$/)
   })
 
-  it('os novos de 14/11/2026 vêm depois dos doze, na ordem da lista, depois os do lote L3 de 15/11/2026 e a sebe aparada no fim, com ids da forma do pacote, nenhum repetido', () => {
+  it('os novos de 14/11/2026 vêm depois dos doze, na ordem da lista, depois os do lote L3 de 15/11/2026 e a sebe aparada, e os vistos de cima no fim, com ids da forma do pacote, nenhum repetido', () => {
     expect(IDS_DA_BIBLIOTECA).toEqual([
       ...IDS_DOS_EMBUTIDOS,
       'cerejeira',
@@ -213,6 +214,8 @@ describe('biblioteca de carimbos', () => {
       'marcas-de-garra',
       'nuvem-de-fumaca-rosa',
       'telhados-la-embaixo',
+      // Os vistos de cima, de 22/12/2026: um por linha de `pintados/tabela.ts`.
+      ...CARIMBOS_VISTOS_DE_CIMA.map((c) => c.id),
     ])
     for (const id of IDS_DA_BIBLIOTECA) expect(id).toMatch(/^[a-z0-9-]{1,40}$/)
     expect(new Set(IDS_DA_BIBLIOTECA).size).toBe(IDS_DA_BIBLIOTECA.length)

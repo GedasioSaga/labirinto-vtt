@@ -273,6 +273,63 @@ describe('carimbos no palco', () => {
     r.destruir()
   })
 
+  it('o visto de cima: o esboço aparece logo, a arte inteira troca sem repintar a sombra, a leva redesenha junta e a copa cobre o que está embaixo dela', async () => {
+    vi.useFakeTimers()
+    try {
+      const esbocar = new Map<string, (esboco: ArteNoPalco) => void>()
+      const terminar = new Map<string, (arte: ArteNoPalco | null) => void>()
+      const aoDesenhar = vi.fn()
+      const f = falsos()
+      const assar = vi.fn((tipo: string, _variante: number, _importado: CarimboImportado | undefined, aoEsbocar: (esboco: ArteNoPalco) => void) => {
+        esbocar.set(tipo, aoEsbocar)
+        return new Promise<ArteNoPalco | null>((ok) => terminar.set(tipo, ok))
+      })
+      const r = createCarimbosRenderer({ assar, pintarPedaco: f.pintarPedaco, aoDesenhar })
+      // A copa está mais ao norte: pela conta do que é visto de lado, a pedra a cobriria.
+      const mata = [objeto('copa', 100, 100, 'copa-redonda', 80), objeto('pedra', 100, 120, 'pedra-media', 25), objeto('capim', 60, 90, 'tufo-de-capim', 16)]
+      r.atualizar(entrada('c1', mata))
+      r.mostrarPrevia([objeto('n1', 200, 100, 'copa-redonda', 80)], new Set(), undefined)
+      expect(filhos(r.camada, 'carimbos-corpos')).toHaveLength(0)
+      aoDesenhar.mockClear()
+
+      const arte = (silhueta: CanvasImageSource): ArteNoPalco => ({ corpo: new Texture(), quadro: QUADRO_DA_BIBLIOTECA, sombra: silhueta, chao: false })
+      const silhuetas = new Map(mata.map((c) => [c.tipo, document.createElement('canvas')]))
+      const daPeca = (tipo: string): ArteNoPalco => arte(silhuetas.get(tipo) ?? document.createElement('canvas'))
+      const esboco = daPeca('copa-redonda')
+      esbocar.get('copa-redonda')?.(esboco)
+      esbocar.get('pedra-media')?.(daPeca('pedra-media'))
+      esbocar.get('tufo-de-capim')?.(daPeca('tufo-de-capim'))
+      // A primeira aparece na hora; as que chegam coladas nela esperam e entram juntas num redesenho só.
+      expect(aoDesenhar).toHaveBeenCalledTimes(1)
+      vi.runAllTimers()
+      expect(aoDesenhar).toHaveBeenCalledTimes(2)
+      const corpos = filhos(r.camada, 'carimbos-corpos')
+      expect(corpos.map((s) => s.y)).toEqual([90, 120, 100])
+      // A prévia do gesto em curso não tinha a arte: ela entra assim que chega.
+      const previa = () => r.camada.getChildByLabel('carimbos-rascunho')?.children[1].children as Sprite[]
+      expect(previa()).toHaveLength(1)
+
+      f.pintados.length = 0
+      const inteira = daPeca('copa-redonda')
+      terminar.get('copa-redonda')?.(inteira)
+      await Promise.resolve()
+      vi.runAllTimers()
+      expect(filhos(r.camada, 'carimbos-corpos').at(-1)?.texture).toBe(inteira.corpo)
+      expect(previa()[0].texture).toBe(inteira.corpo)
+      expect(esboco.corpo.destroyed).toBe(true)
+      expect(f.pintados).toHaveLength(0)
+
+      // A arte inteira que falha deixa o esboço no lugar.
+      terminar.get('pedra-media')?.(null)
+      await Promise.resolve()
+      vi.runAllTimers()
+      expect(filhos(r.camada, 'carimbos-corpos')).toHaveLength(3)
+      r.destruir()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('o modo leve tira só a camada de sombras; os objetos ficam', () => {
     const f = falsos()
     const r = createCarimbosRenderer({ assar: f.assar, pintarPedaco: f.pintarPedaco })

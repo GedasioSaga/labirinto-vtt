@@ -1,6 +1,7 @@
 import type { Carimbo, CarimboImportado, MapData, RegionPoint } from '../types/map'
 import { pisoLido } from './pisoDaEntidade'
 import { camadaLida } from './camadas/arquivo'
+import { andarDoCarimbo, carimboDeCima } from '../regras/carimbosDeCima'
 import { alturaLida } from '../regras/sombra/leitura'
 
 /**
@@ -82,10 +83,12 @@ export function limitar(valor: number, min: number, max: number): number {
 /**
  * O lado natural do objeto no mundo, em px: o tamanho dele no protótipo do
  * relevo vezes a `unidade` do mapa (`unidadeDoRelevo`), nunca menor que um
- * tanto da célula, vezes a escolha do mestre (%).
+ * tanto da célula, vezes a escolha do mestre (%). O visto de cima
+ * (22/12/2026) diz quantas `casas` ocupa, e é por elas que se mede: a copa e a
+ * pedra têm de casar com os móveis e as paredes, que são medidos na grade.
  */
-export function tamanhoNatural(unidade: number, grid: number, tamanhoNoPrototipo: number, escolhaPct: number): number {
-  const natural = Math.max(tamanhoNoPrototipo * unidade, TAMANHO_MINIMO_EM_CELULAS * grid)
+export function tamanhoNatural(unidade: number, grid: number, tamanhoNoPrototipo: number, escolhaPct: number, casas?: number): number {
+  const natural = casas === undefined ? Math.max(tamanhoNoPrototipo * unidade, TAMANHO_MINIMO_EM_CELULAS * grid) : casas * grid
   return (natural * limitar(escolhaPct, TAMANHO_DO_CARIMBO_MIN, TAMANHO_DO_CARIMBO_MAX)) / 100
 }
 
@@ -294,8 +297,11 @@ export interface CaixaDoCarimbo {
  * vizinha não roubar o clique da árvore de trás.
  */
 const CORPO_DA_BIBLIOTECA: CorpoNoQuadro = { esquerda: -0.45, topo: -1.0, direita: 0.45, base: 0.2 }
-/** O importado se desenha centrado no ponto (`QUADRO_DO_IMPORTADO`). */
-const CORPO_DO_IMPORTADO: CorpoNoQuadro = { esquerda: -0.5, topo: -0.5, direita: 0.5, base: 0.5 }
+/** O importado (`QUADRO_DO_IMPORTADO`) e o visto de cima se desenham centrados no ponto, num quadrado de uma unidade. */
+const CORPO_CENTRADO: CorpoNoQuadro = { esquerda: -0.5, topo: -0.5, direita: 0.5, base: 0.5 }
+
+/** O visto de cima cabe no quadrado em qualquer giro, então mora no círculo dentro dele: a quina vazia não pega o clique do vizinho. */
+const RAIO_DO_VISTO_DE_CIMA = 0.5
 
 interface CorpoNoQuadro {
   readonly esquerda: number
@@ -325,35 +331,40 @@ export function radianosDoImportado(c: Pick<Carimbo, 'giro' | 'giroLivre'>): num
  * a ponta da imagem deitada continuar pegando o clique. Sem giro livre, a caixa
  * de antes, reta (a inclinação de uns graus não muda o clique). O da
  * biblioteca não gira a caixa: o giro escolhe um dos oito desenhos, todos no
- * mesmo pé.
+ * mesmo pé (ou, no visto de cima, no mesmo centro).
  */
 export function caixaDoCarimbo(c: Pick<Carimbo, 'tipo' | 'x' | 'y' | 'tamanho' | 'giro' | 'giroLivre'>): CaixaDoCarimbo {
   const importado = ehTipoImportado(c.tipo)
   if (importado && c.giroLivre === true) {
     const rad = (c.giro * Math.PI) / 180
-    const meio = CORPO_DO_IMPORTADO.direita * c.tamanho * (Math.abs(Math.cos(rad)) + Math.abs(Math.sin(rad)))
+    const meio = CORPO_CENTRADO.direita * c.tamanho * (Math.abs(Math.cos(rad)) + Math.abs(Math.sin(rad)))
     return { minX: c.x - meio, maxX: c.x + meio, minY: c.y - meio, maxY: c.y + meio }
   }
-  const q = importado ? CORPO_DO_IMPORTADO : CORPO_DA_BIBLIOTECA
+  const q = importado || carimboDeCima(c.tipo) !== undefined ? CORPO_CENTRADO : CORPO_DA_BIBLIOTECA
   return { minX: c.x + q.esquerda * c.tamanho, maxX: c.x + q.direita * c.tamanho, minY: c.y + q.topo * c.tamanho, maxY: c.y + q.base * c.tamanho }
 }
 
 /**
  * O carimbo debaixo do ponto, o de CIMA na tela: o palco desenha de trás para
  * a frente pela base (`y`, depois `x`, depois a ordem da lista,
- * `pixi/drawCarimbos.ts`), então ganha o de maior `y`. `alcancavel` tira o que
- * o mestre não vê. Varre a lista uma vez: 5.000 caixas são ~0,1 ms, então não
- * há índice para manter em dia a cada mudança.
+ * `pixi/drawCarimbos.ts`), então ganha o de maior `y`. Antes da base vem o andar
+ * (`regras/carimbosDeCima.ts`): a copa cobre a pedra, e a pedra cobre a mancha do
+ * chão. `alcancavel` tira o que o mestre não vê. Varre a lista uma vez: 5.000
+ * caixas são ~0,1 ms, então não há índice para manter em dia a cada mudança.
  */
 export function carimboNoPonto(lista: readonly Carimbo[] | undefined, p: RegionPoint, alcancavel?: (c: Carimbo) => boolean): Carimbo | null {
   if (lista === undefined) return null
   let achado: Carimbo | null = null
+  let andarDoAchado = -Infinity
   for (const c of lista) {
     const caixa = caixaDoCarimbo(c)
     if (p.x < caixa.minX || p.x > caixa.maxX || p.y < caixa.minY || p.y > caixa.maxY) continue
-    if (achado !== null && (c.y < achado.y || (c.y === achado.y && c.x < achado.x))) continue
+    if (carimboDeCima(c.tipo) !== undefined && Math.hypot(p.x - c.x, p.y - c.y) > c.tamanho * RAIO_DO_VISTO_DE_CIMA) continue
+    const andar = andarDoCarimbo(c.tipo)
+    if (achado !== null && (andar < andarDoAchado || (andar === andarDoAchado && (c.y < achado.y || (c.y === achado.y && c.x < achado.x))))) continue
     if (alcancavel !== undefined && !alcancavel(c)) continue
     achado = c
+    andarDoAchado = andar
   }
   return achado
 }
@@ -518,6 +529,11 @@ export interface Spray {
   terminar: (ponto: RegionPoint | null) => void
 }
 
+/** O giro com que o objeto nasce: sorteado, para dois não saírem iguais; zero no que tem lado certo (a sujeira do pé da parede). */
+function giroDeNascenca(tipo: string, sorteio: Sorteio): () => number {
+  return carimboDeCima(tipo)?.ladoCerto === true ? () => 0 : () => normalizarGiro(sorteio() * 360)
+}
+
 /** Tentativas de lugar por ponto do caminho: poucas, e o arrasto repetido enche o que faltou. */
 const TENTATIVAS_POR_PASSO = 5
 
@@ -545,7 +561,9 @@ export function criarSpray(opcoes: OpcoesDoSpray): Spray {
     if (balde === undefined) baldes.set(k, [c])
     else balde.push(c)
   }
-  for (const c of opcoes.existentes) guardar(c)
+  // Só quem é do mesmo andar disputa espaço: a folha cai debaixo da copa, e a pedrinha, em cima da mancha do chão.
+  const andar = andarDoCarimbo(opcoes.tipo)
+  for (const c of opcoes.existentes) if (andarDoCarimbo(c.tipo) === andar) guardar(c)
 
   const soltos: Carimbo[] = []
   let vagas = opcoes.vagas ?? Infinity
@@ -565,13 +583,14 @@ export function criarSpray(opcoes: OpcoesDoSpray): Spray {
     return true
   }
 
+  const giro = giroDeNascenca(opcoes.tipo, sorteio)
   const criar = (p: RegionPoint, variacao: number): Carimbo => ({
     id: novoId(),
     tipo: opcoes.tipo,
     x: Math.round(p.x),
     y: Math.round(p.y),
     tamanho: Math.round(opcoes.tamanho * (1 + (sorteio() * 2 - 1) * variacao) * 10) / 10,
-    giro: normalizarGiro(sorteio() * 360),
+    giro: giro(),
   })
 
   const tentarEm = (centro: RegionPoint, nascidos: Carimbo[]) => {
@@ -734,8 +753,9 @@ export function criarTraco(opcoes: OpcoesDoTraco): Spray {
     tamanho: decimo(opcoes.tamanho * (iguais ? 1 : 1 + (sorteio() * 2 - 1) * VARIACAO_DO_CLIQUE)),
     giro: normalizarGiro(giro),
   })
-  /** O giro do objeto: o rumo, quando o desenho pede; senão sorteado (só troca o desenho entre os oito). */
-  const giroDe = (rumo: number) => (jeito.rumo === true ? rumo : sorteio() * 360)
+  /** O giro do objeto: o rumo, quando o desenho pede; senão o de nascença (só troca o desenho entre os oito). */
+  const semRumo = giroDeNascenca(opcoes.tipo, sorteio)
+  const giroDe = (rumo: number) => (jeito.rumo === true ? rumo : semRumo())
 
   const soltar = (p: RegionPoint, rumo: number, nascidos: Carimbo[]): number | null => {
     if (vagas <= 0) return null

@@ -67,7 +67,11 @@ function miniaturaDe(item: ItemDaBiblioteca): Promise<HTMLCanvasElement | null> 
   if (pronta !== undefined) return pronta
   const feita = (async () => {
     if (item.catalogo !== undefined) {
-      const arte = assarDesenho(item.catalogo.desenhar, item.catalogo.sombra, (VARIANTE_DA_MINIATURA * Math.PI) / 4, VARIANTE_DA_MINIATURA, LADO_DA_TELA_DA_MINIATURA)
+      const c = item.catalogo
+      const arte =
+        'pintar' in c
+          ? await c.pintar(0, LADO_DA_TELA_DA_MINIATURA)
+          : assarDesenho(c.desenhar, c.sombra, (VARIANTE_DA_MINIATURA * Math.PI) / 4, VARIANTE_DA_MINIATURA, LADO_DA_TELA_DA_MINIATURA)
       return arte === null ? null : miniaturaDaArte(arte, LADO_DA_TELA_DA_MINIATURA)
     }
     const img = item.importado === undefined ? null : await carregarImagem(item.importado.imagem)
@@ -151,7 +155,7 @@ export function CarimbosControls() {
 
   const itens: ItemDaBiblioteca[] = [
     // O aposentado (o Sangue espalhado) continua nos mapas, mas a grade oferece só o que está em uso.
-    ...catalogo.filter((c) => c.aposentado !== true).map((c) => ({ id: c.id, nome: c.nome, catalogo: c })),
+    ...catalogo.filter((c) => c.aposentado !== true && !('pintar' in c)).map((c) => ({ id: c.id, nome: c.nome, catalogo: c })),
     ...importados.map((c) => ({ id: c.id, nome: c.nome, importado: c })),
   ]
   const indiceEscolhido = itens.findIndex((item) => item.id === escolhido)
