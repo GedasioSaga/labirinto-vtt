@@ -33,3 +33,27 @@ it('as sombras e as bordas do piso chegam à jogadora; a semente, o estado do in
     expect(json, doMestre).not.toContain(doMestre)
   }
 })
+
+it('os ajustes das bordas por textura só levam os chãos que ela recebeu: a textura de uma sala secreta não se denuncia', () => {
+  const secreta: Region = { id: 'secreta', points: [{ x: 600, y: 600 }, { x: 800, y: 600 }, { x: 800, y: 800 }, { x: 600, y: 800 }], tag: '', fillColor: '#8899aa', fillPattern: 'solid', data: {}, secret: true, room: { shape: 'rect', name: 'Covil' } }
+  const mapa: MapData = {
+    ...createEmptyMap('m', 'M', 1000, 1000, 40),
+    tokens: [HEROINA], regions: [secreta],
+    texturas: [
+      { id: 't1', tipo: 'pincel', textura: 'grama', forca: 1, raio: 100, pontos: [{ x: 210, y: 210 }] },
+      { id: 't2', tipo: 'balde', textura: 'lava-do-covil', forca: 1, alvo: { tipo: 'regiao', id: 'secreta' } },
+    ],
+    bordas: { encontro: { ligado: true, valor: 60, texturas: { grama: 'reta', 'lava-do-covil': 'quebrada' } } },
+  }
+  const { map } = filterMapForPlayer(mapa, 'p1', { p1: ['heroina'] }, 700)
+  expect(map.bordas).toEqual({ encontro: { ligado: true, valor: 60, texturas: { grama: 'reta' } } })
+  const semGrama = filterMapForPlayer({ ...mapa, texturas: mapa.texturas?.slice(1) }, 'p1', { p1: ['heroina'] }, 700).map
+  expect(semGrama.bordas, 'nenhum dos ajustes é de um chão dela: a lista nem vai').toEqual({ encontro: { ligado: true, valor: 60 } })
+})
+
+it('o custo de andar não sai com a silhueta da sala de teto fechado', () => {
+  const casa: Region = { id: 'casa', points: [{ x: 300, y: 150 }, { x: 500, y: 150 }, { x: 500, y: 350 }, { x: 300, y: 350 }], tag: '', fillColor: '#8899aa', fillPattern: 'solid', data: {}, custoDeAndar: 3, room: { shape: 'rect', name: 'Casa', roof: true } }
+  const custoVisto = (regions: Region[]): (number | undefined)[] => filterMapForPlayer({ ...createEmptyMap('m', 'M', 1000, 1000, 40), tokens: [HEROINA], regions }, 'p1', { p1: ['heroina'] }, 700).map.regions.map((r) => r.custoDeAndar)
+  expect(custoVisto([casa]), 'por fora ela vê só o telhado').toEqual([undefined])
+  expect(custoVisto([{ ...casa, room: { shape: 'rect', name: 'Casa' } }]), 'sem telhado, o chão é visto e o custo vai').toEqual([3])
+})

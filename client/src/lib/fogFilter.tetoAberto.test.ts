@@ -34,7 +34,7 @@ function mapa(ana: { x: number; y: number }, coberturas?: MapData['coberturas'])
       parede('n', 100, 100, 400, 100), parede('l', 400, 100, 400, 400), parede('s', 400, 400, 100, 400), parede('o', 100, 400, 100, 100),
       parede('meio', 250, 100, 250, 400, true),
     ],
-    props: [{ id: 'bau', kind: 'chest', name: 'Baú', x: 325, y: 250, width: 40, height: 40, rotation: 0, data: {} }],
+    props: [{ id: 'bau', src: '', x: 325, y: 250, width: 40, height: 40, linkedMapPath: null, mobilia: 'bau' }],
     tokens: [ficha('ficha-ana', ana), ficha('ficha-bia', RUA)],
     ...(coberturas === undefined ? {} : { coberturas }),
   }

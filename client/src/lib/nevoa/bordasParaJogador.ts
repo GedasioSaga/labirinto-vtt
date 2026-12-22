@@ -3,14 +3,27 @@
  * dos chãos e a margem da água. Nunca a semente, a beira nem o pé da parede: com eles o jogador preveria onde falta uma
  * peça, e a falta aponta o segredo. As peças vão prontas (`bordasVistas`), da conta da mesa. Pura.
  */
-import type { MapData, Region, RegionPoint } from '../../types/map'
-import type { BlocoDeBordas, BordasDoMapa } from '../../types/mapa/bordas'
+import type { MapData, PinceladaDeTextura, Region, RegionPoint } from '../../types/map'
+import type { BlocoDeBordas, BordasDoMapa, EncontroDeChaos } from '../../types/mapa/bordas'
+import { texturasUsadas } from '../texturas'
 
-export function bordasParaJogador(bordas: BordasDoMapa | undefined): BordasDoMapa | undefined {
+/**
+ * `texturas` = as pinceladas DO RECORTE. O ajuste por textura (`encontro.texturas`) só vai para os chãos que elas pintam: a
+ * lista inteira diria que chão o mestre pôs numa sala secreta. Sem nenhum, o campo não vai.
+ */
+export function bordasParaJogador(bordas: BordasDoMapa | undefined, texturas: readonly PinceladaDeTextura[] | undefined): BordasDoMapa | undefined {
   if (bordas === undefined) return undefined
   const { encontro, margem } = bordas
   if (encontro === undefined && margem === undefined) return undefined
-  return { ...(encontro === undefined ? {} : { encontro }), ...(margem === undefined ? {} : { margem }) }
+  return { ...(encontro === undefined ? {} : { encontro: soComOsChaosDele(encontro, texturas) }), ...(margem === undefined ? {} : { margem }) }
+}
+
+function soComOsChaosDele(encontro: EncontroDeChaos, texturas: readonly PinceladaDeTextura[] | undefined): EncontroDeChaos {
+  const { texturas: ajustes, ...resto } = encontro
+  if (ajustes === undefined) return encontro
+  const usadas = texturasUsadas(texturas)
+  const dele = Object.entries(ajustes).filter(([id]) => usadas.has(id))
+  return dele.length === 0 ? resto : { ...resto, texturas: Object.fromEntries(dele) }
 }
 
 export interface OlhosDasBordas {

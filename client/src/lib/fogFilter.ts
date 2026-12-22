@@ -71,6 +71,7 @@ import { faseDasCamadasEDosOlhos } from './nevoa/faseDasCamadasEDosOlhos'
 import { faseDasZonasOcultas } from './nevoa/faseDasZonasOcultas'
 import { mapaSemOQueMoraNaZona } from './nevoa/zonaComoChao'
 import { areasParaJogador } from './nevoa/areasParaJogador'
+import { bordasParaJogador } from './nevoa/bordasParaJogador'
 import { faseDasSalasSecretas } from './nevoa/faseDasSalasSecretas'
 import { faseDasParedesTetosEVisao } from './nevoa/faseDasParedesTetosEVisao'
 import { faseDosComodos } from './nevoa/faseDosComodos'
@@ -363,10 +364,12 @@ function recorteDoGrupo(
     // AMBIENTE pintado (chuva, brasas, neve, folhas, fumaça): o mesmo corte da neblina pintada.
     ambienteParaJogador(foraDaSalaSecreta(map.ambientePintado), conhecidoSemASalaSecreta, escondidoSemASalaSecreta) ?? [],
   )
+  // BORDAS VIVAS (22/12/2026, itens 8 e 9): só o encontro dos chãos que ele recebeu e a margem da água, que a tela dele pinta.
+  const comBordas: MapData = { ...comNeblinaDoJogador, bordas: terrenoVisivel ? bordasParaJogador(map.bordas, texturasDoJogador) : undefined }
   const semCamadaTorta: MapData = recorteSemCamadaTorta(
     texturasDoJogador === undefined
-      ? comNeblinaDoJogador
-      : { ...comNeblinaDoJogador, texturas: texturasDoJogador, ...(importadasDoJogador === undefined ? {} : { texturasImportadas: importadasDoJogador }) },
+      ? comBordas
+      : { ...comBordas, texturas: texturasDoJogador, ...(importadasDoJogador === undefined ? {} : { texturasImportadas: importadasDoJogador }) },
     camadas,
   )
   // CAMADAS DA TELA DO JOGADOR: depois do corte, para a camada livre só ir com item dela no pacote.

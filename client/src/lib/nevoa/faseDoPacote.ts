@@ -12,7 +12,7 @@ import { pocasParaJogador } from './pocasParaJogador'
 import { gasParaJogador } from './gasParaJogador'
 import { gasSugado } from '../../regras/ralo'
 import { plataformasParaJogador } from './plataformasParaJogador'
-import { bordasParaJogador, bordasVistasDoJogador } from './bordasParaJogador'
+import { bordasVistasDoJogador } from './bordasParaJogador'
 import { tetosAbertosDoRecorte } from './tetosAbertos'
 import { lerCoberturas } from '../../regras/coberturas'
 import { recalledList } from './memoriaDaPlanta'
@@ -259,9 +259,9 @@ export function faseDoPacote(ctx: {
     plataformasVistas: camadas.jogadorVe('chao')
       ? plataformasParaJogador(map.plataformas, pisoDoGrupo(mapaInteiro, viewers, loans), (p) => !moraEscondido(p) && !inHiddenPlace(p) && isPointKnown(p), Date.now())
       : undefined,
-    // BORDAS VIVAS (22/12/2026, itens 8 e 9): só o encontro dos chãos e a margem da água, que a tela dele pinta. Sempre
-    // presente, para nunca vir pelo `...map`: a semente, a beira e o pé da parede são do mestre.
-    bordas: terrenoVisivel ? bordasParaJogador(map.bordas) : undefined,
+    // BORDAS VIVAS (22/12/2026, itens 8 e 9): entram depois, em `fogFilter.ts` (`bordasParaJogador`), que já sabe que
+    // texturas são dele. Aqui, sempre ausente, para nunca virem pelo `...map`: a semente, a beira e o pé da parede são do mestre.
+    bordas: undefined,
     bordasVistas: terrenoVisivel
       ? bordasVistasDoJogador(map, {
           secretRoomIds,
@@ -308,6 +308,12 @@ export function faseDoPacote(ctx: {
       })
       .map(withoutSecretMark)
       .map(regionForPlayer)
+      .map((r) => {
+        // O CUSTO DE ANDAR (22/12/2026, item 30) fala do chão, que o telhado fechado tapa: com ele, a silhueta diria o que há lá dentro.
+        if (r.custoDeAndar === undefined || !closedRoofIds.has(r.id)) return r
+        const { custoDeAndar: _doChaoTapado, ...soASilhueta } = r
+        return soASilhueta
+      })
       .map((r) => {
         if (r.room === undefined) return r
         const roofClosed = closedRoofIds.has(r.id)
