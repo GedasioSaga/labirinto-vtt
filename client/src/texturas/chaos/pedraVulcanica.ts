@@ -88,8 +88,11 @@ const QUENTE: Lava = {
 
 const NOME = 'Pedra vulcânica'
 const GRUPO = 'pedra-vulcanica'
-/** A mancha de vinho sai daqui, pelo lugar no mapa: dentro do ladrilho ela voltaria a cada oito casas. */
-const VINHO = { tom: [3, -2, -2], luz: 0.02, moita: [-13, -21, -22], broto: [5, 3, 5], ralo: 0.7 } as const
+/**
+ * A mancha de vinho sai daqui, pelo lugar no mapa: dentro do ladrilho ela voltaria a cada oito casas. Ela puxa para a ameixa,
+ * e não para o vermelho: vermelha, vista de longe, lia como sangue no chão.
+ */
+const VINHO = { tom: [3, -2, -2], luz: 0.02, moita: [-18, -22, -19], broto: [5, 3, 5], ralo: 0.7 } as const
 
 export const textura = formaDaPeca(GRUPO, NOME, 'pedra-vulcanica', 'Picotada', vulcanica(PICOTADA), { ...VINHO, meio: rgb('#80717a') })
 export const calma = formaDaPeca(GRUPO, NOME, 'pedra-vulcanica-calma', 'Calma', vulcanica(CALMA), { ...VINHO, meio: rgb('#80717a') })
