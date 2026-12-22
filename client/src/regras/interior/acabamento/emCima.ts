@@ -257,7 +257,8 @@ function naMesa(a: Apoio, lugares: readonly LugarNaMesa[], faltam: number, tema:
     const lugar = jaPostos.length === 0 ? livres.splice(Math.floor(o.sorte() * livres.length), 1)[0] : livres.splice(0, 1)[0]
     const giro = (Math.atan2(-lugar.para.x, lugar.para.y) * 180) / Math.PI + solto(o.sorte, GIRO_DO_LUGAR)
     // O prato pode se repetir na mesa; o resto não.
-    const lista = tema.come === true ? tema.lugar.slice(0, o.sorte() < 0.75 ? 1 : undefined) : naOrdem(tema.lugar, a, memoria, o)
+    const paraQuemCome = tema.lugar.filter((nome) => nome === 'prato' || !a.nomes.has(nome))
+    const lista = tema.come === true ? paraQuemCome.slice(0, o.sorte() < 0.75 ? 1 : undefined) : naOrdem(tema.lugar, a, memoria, o)
     const posta = porUma(
       a,
       lista,
