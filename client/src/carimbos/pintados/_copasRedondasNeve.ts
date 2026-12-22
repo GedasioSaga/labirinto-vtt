@@ -12,7 +12,7 @@ import { formaDaFolha, LUZ_X, LUZ_Y, type Folha } from './_folha'
 import type { FolhaDaCopa, Gomo } from './_copasRedondas'
 
 /** Do branco do lado da luz ao azulado do vinco entre dois gomos. */
-const BRILHO = rgb('#f4f8fb')
+const BRILHO = rgb('#eff3f5')
 export const NEVE = rgb('#e4ecf2')
 const MEIA = rgb('#cedae5')
 export const SOMBRA_DA_NEVE = rgb('#b2c3d3')

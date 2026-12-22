@@ -112,6 +112,9 @@ function montarCalota(calota: Calota) {
 
 // ---------- a geada ----------
 
+/** Abaixo disto a folha da beira fica verde, sem geada nenhuma. */
+const SEM_GEADA = 0.08
+
 function montarGeada(c: ContextoDoCarimbo, cena: Cena): void {
   cena.corDoPiso = PISO
   const sorte = sorteioDaPeca(c.semente, 6800)
@@ -126,7 +129,10 @@ function montarGeada(c: ContextoDoCarimbo, cena: Cena): void {
     porMassa(c, cena, gomo, numero, FRIO[0])
     const folhas = folhasDoGomo(c.semente, SOLTA, gomo, numero)
     const cor = (f: FolhaDaCopa): Rgb => misturar(verdeFrio(f.tom), tomDaEscada(GEADO, Math.round(f.tom * 2) / 2 + 0.4), gelo(f))
-    porFolhasDaCopa(c, cena, folhas, cor, (f) => ({ textura: meiaBranca(f.folha, NEVE, 0.25 + 0.6 * gelo(f)), projeta: { dist: 2.4, forca: 0.24 - 0.08 * gelo(f), suave: 1.8 } }))
+    porFolhasDaCopa(c, cena, folhas, cor, (f) => {
+      const branco = gelo(f)
+      return branco < SEM_GEADA ? {} : { textura: meiaBranca(f.folha, NEVE, 0.25 + 0.6 * branco), projeta: { dist: 2.4, forca: 0.24 - 0.08 * branco, suave: 1.6 } }
+    })
   })
 }
 
