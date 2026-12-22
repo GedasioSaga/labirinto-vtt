@@ -10,6 +10,7 @@ import { MAX_LOOPS, PRE_CARGA_MAX_ARQUIVOS, type CarregadorDeBytes, type MotivoD
 import { tocarAmostra } from '../../lib/sons/tocarSom'
 import { abrirSonsEmJanela, ligarSonsEmJanela, podeAbrirSonsEmJanela, trazerSonsParaOApp, useSonsEmJanela, type FiosDosSons } from '../../sonsJanela/controleDaJanela'
 import { useAdventureStore } from '../../stores/adventureStore'
+import { useBarraDoMestreStore } from '../../stores/barraDoMestreStore'
 import { ligarBibliotecaGlobal, useBibliotecaDeSonsStore } from '../../stores/bibliotecaDeSonsStore'
 import { useToastStore, type ToastKind } from '../../stores/toastStore'
 import { SOM_DE_AMOSTRA } from '../ControleDeSom'
@@ -383,6 +384,27 @@ export function PaginaSons({ motor: motorDado, medirMidia: medirNoDisco = arquiv
     if (naMesa !== null && !naMesa.ok && naMesa.motivo === 'limite-de-loops') avisarRecusaDoSom('limite-de-loops', efeito.nome)
     if (peloClique) pulsar(selos.current.get(efeito.id))
   }
+
+  // A BARRA DE ATALHOS do mestre toca por aqui (o motor e a ponte são desta página) e acende a casa do que soa.
+  const tocarAgora = useRef(tocar)
+  tocarAgora.current = tocar
+  useEffect(() => {
+    if (doApp === null) return
+    const { setTocador, setTocando } = useBarraDoMestreStore.getState()
+    setTocador((id) => {
+      const efeito = useBibliotecaDeSonsStore.getState().biblioteca.efeitos.find((candidato) => candidato.id === id)
+      if (efeito === undefined) return false
+      tocarAgora.current(efeito, false)
+      return true
+    })
+    return () => {
+      setTocador(null)
+      setTocando(new Set())
+    }
+  }, [doApp])
+  useEffect(() => {
+    if (doApp !== null) useBarraDoMestreStore.getState().setTocando(new Set(toques.keys()))
+  }, [doApp, toques])
 
   /** O Repetir da linha: o mesmo `loop` do lápis. Vale no próximo toque (o motor não muda o loop do que já soa). */
   const alternarRepetir = (efeito: EfeitoDeSom) => {

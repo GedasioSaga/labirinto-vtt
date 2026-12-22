@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { CollapsibleSection } from './CollapsibleSection'
 import type { CorteJogador } from '../lib/corteDaTorre'
 import { ChevronDownIcon } from './icons'
+import { useSoltarNaBarra } from './barraDoMestre/levar'
 import { useSceneDrag, type SceneDrag } from './sceneDrag'
 import { SceneAlarmControls } from './SceneAlarmControls'
 import { sceneTree, SCENE_TRAIL_SEPARATOR, type SceneTreeRow } from '../lib/adventure'
@@ -289,6 +290,8 @@ export function ScenesSection({
   })
   const dragging = drag.drag
   const verdict = dragging === null ? null : verdictFor(dragging)
+  // Soltar a cena numa casa da barra de atalhos do mestre (`components/barraDoMestre/`).
+  const dicaDaBarra = useSoltarNaBarra(dragging === null ? null : { nome: nameOf(dragging.sceneId), acao: { tipo: 'cena', cenaId: dragging.sceneId } })
   const draggedHasParent = dragging !== null && (rowOf(dragging.sceneId)?.parentId ?? null) !== null
 
   const activeId = scenes.find((scene) => scene.active)?.id ?? null
@@ -948,7 +951,7 @@ export function ScenesSection({
           // Só o olho precisa dele: o caminho sem arrasto é o "Mover para…".
           <div ref={drag.ghostRef} className="lb-cenas__fantasma" data-tom={verdict.tone} aria-hidden="true">
             <span className="lb-cenas__fantasma-nome">{nameOf(dragging.sceneId)}</span>
-            <span className="lb-cenas__fantasma-dica">{verdict.hint}</span>
+            <span className="lb-cenas__fantasma-dica">{dicaDaBarra ?? verdict.hint}</span>
           </div>,
           document.body,
         )}

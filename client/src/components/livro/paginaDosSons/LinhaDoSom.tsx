@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { parteDe, type EfeitoDeSom } from '../../../lib/sons/biblioteca'
+import { levarNoArrasto } from '../../barraDoMestre/levar'
 import { classes } from '../../grimorio/comum'
 import { IconeDoLivro } from '../icones'
 import { IconeLapis, IconeNota, IconeOnda, IconeParar, IconeRepetir } from './iconesDosSons'
@@ -95,6 +96,9 @@ export function BotaoDeSom({
         aria-pressed={efeito.loop ? tocando : undefined}
         aria-keyshortcuts={efeito.atalho === undefined ? undefined : String(efeito.atalho)}
         title={efeito.nome}
+        // Arrastar até a barra de atalhos do mestre (`components/barraDoMestre/`).
+        draggable
+        onDragStart={(evento) => levarNoArrasto(evento, { nome: efeito.nome, acao: { tipo: 'som', somId: efeito.id } })}
         onClick={(evento) => onTocar(evento.detail > 0)}
       >
         {/* O selo: a miniatura do vídeo ou o ícone da parte, com a tecla no canto. É ele que pulsa no clique. */}

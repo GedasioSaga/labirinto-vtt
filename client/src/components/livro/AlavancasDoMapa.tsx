@@ -4,14 +4,16 @@
  * Comporta...") ou "sem ligação". Um clique leva o mapa até ela e abre a ficha (o mesmo "ir até lá" dos Objetos do
  * mapa). O filtro acha a que falta ligar e a que aponta para algo que saiu do mapa. Só lê: nada aqui muda o mapa.
  */
-import { useState } from 'react'
+import { useState, type DragEvent } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { acionaveisDaCena, temAlvoApagado } from '../../regras/automacao/alavancasDoMapa'
 import { fraseDaLista } from '../../regras/automacao/frases'
 import { nomeDoAlvo } from '../../regras/automacao/nomes'
+import { useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
 import { irAoAcionavel } from '../aoAcionar/irAoAcionavel'
 import { useNomesDeFora, type NomesDaFicha } from '../aoAcionar/nomesDeFora'
+import { levarNoArrasto } from '../barraDoMestre/levar'
 import { CampoSeg } from '../grimorio/CampoSeg'
 import type { MapData } from '../../types/map'
 import '../aoAcionar/aoAcionar.css'
@@ -43,6 +45,11 @@ function linhasDaCena(map: MapData, nomes: NomesDaFicha): string[] {
 function lerLinha(texto: string): Linha {
   const [tipo = '', id = '', nome = '', frase = '', ligada = '', apagado = ''] = texto.split(SEPARADOR)
   return { tipo: tipo === 'pino' ? 'pino' : 'objeto', id, nome, frase, ligada: ligada !== '', apagado: apagado !== '' }
+}
+
+/** Arrastar até a barra de atalhos: a casa aciona de lá. Mapa que ainda não é aventura vai sem cena (`comACena`). */
+function levarABarra(evento: DragEvent, { tipo, id, nome }: Linha): void {
+  levarNoArrasto(evento, { nome, acao: { tipo: 'automacao', cenaId: useAdventureStore.getState().activeSceneId ?? '', onde: tipo, id } })
 }
 
 /** O resumo da ficha fechada: "3 · 1 sem ligação". */
@@ -82,7 +89,7 @@ export function AlavancasDoMapa() {
         <ul className="lb-alavancas__lista" aria-label="Alavancas do mapa">
           {visiveis.map((l) => (
             <li key={`${l.tipo}:${l.id}`}>
-              <button type="button" className="lb-alavancas__item" onClick={() => irAoAcionavel({ tipo: l.tipo, id: l.id })}>
+              <button type="button" className="lb-alavancas__item" draggable onDragStart={(evento) => levarABarra(evento, l)} onClick={() => irAoAcionavel({ tipo: l.tipo, id: l.id })}>
                 <span className="lb-alavancas__nome">
                   {l.nome}
                   {l.apagado && <span className="lb-alavancas__marca"> · alvo apagado</span>}
