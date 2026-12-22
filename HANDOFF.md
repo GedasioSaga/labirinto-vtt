@@ -1,14 +1,36 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 22/12/2026 08:40 (hora do `date`).
+Atualizado em 22/12/2026 13:11 (hora do `date`).
 
 ## Próximo goal: passar o Foundry, 41 itens (EM CURSO desde 22/12 02:07)
-- **Objetivo e plano:** `docs/planos/goal-2026-12-22.md`. Dados e donos de arquivo: `docs/planos/goal-2026-12-22/CONTRATO.md`. Lista: `docs/planos/foundry-2026-12-22/LISTA.md`.
-- **Como se conduz (fora do git):** `~/jogos/goal-2212/` tem `REGRAS-DO-AGENTE.md`, a fila da máquina (`vez.cjs`), a trava da costura (`trava.cjs`), `estado/` (um arquivo por item e por lote), `bilhetes/`, `bugs/`, `fontes/`, `desempenho/`. Roteiros em `tmp/goal-2212/wf/` (`frentes.cjs` + `gerar.cjs`). Servidor de fotos: `node ~/jogos/goal-2212/servidor-fotos.mjs` (porta 1549). Trava do grafo: `segurar-grafo.cjs` (parar no fim e refazer o grafo).
-- **Estado em 22/12/2026 08:40:** frente 0 construída (formato 8, protocolo, recorte, encaixes, teste da campanha com o mapa que usa tudo) e em conferência; levantamento das Fontes fechado (407 de 407, 150 peças a desenhar, `docs/design/fontes-2026-12-22/INVENTARIO.md`), arte em produção; 63 bugs confirmados na rodada 1, quase todos consertados; desempenho "antes" medido. Rodando: frentes A1, A2, D, E1, E2, F, H1, H2.
-- **Próximos passos:** B (6 a 9) quando a arte de beira estiver no catálogo; G (32, 35); D 17 e 28; item 5; rodadas 2 e 3 de bugs; fechamento.
-- **Critério de pronto:** a seção "PRONTO QUANDO" do goal.
-- **Evidência:** commits `2415c6435`, `c6900aa13`, `a9a1d86c1`, `ccc9b1982` (frente 0); `04476b04d` e `9122f3716` (inventário); `c57e58f4b` (medição); `~/jogos/goal-2212/fontes/auditoria-das-leituras.txt` (407 abertas inteiras e de perto).
+### Objetivo
+Construir os 41 itens que o dono escolheu, sem publicar nem instalar. Plano e critérios: `docs/planos/goal-2026-12-22.md`. Dados e donos de arquivo: `docs/planos/goal-2026-12-22/CONTRATO.md`. Lista: `docs/planos/foundry-2026-12-22/LISTA.md`.
+### Como se conduz (fora do git)
+- `~/jogos/goal-2212/`: `REGRAS-DO-AGENTE.md` (todo agente lê), `vez.cjs` (fila: 1 tsc, 1 vitest, 1 playwright, 3 navegadores; espera RAM, memória comprometida e disco de 8 GB; `--quem dono-...` passa na frente), `trava.cjs` (costura, um por vez), `painel.cjs "60 minutes ago"` (situação de tudo), `vigia.cjs <min>` (acorda se disco ou RAM apertarem), `estado/` (um arquivo por item e lote), `bilhetes/`, `bugs/`, `fontes/`, `desempenho/COMO-RODAR.md`.
+- Roteiros em `tmp/goal-2212/wf/` (`frentes.cjs` + `gerar.cjs` geram `frente-X.js`; `gerar-consertos.cjs` para bugs; `arte-2.js`). Workflow só aceita script de dentro do repo.
+- Em segundo plano: `servidor-fotos.mjs` (porta 1549, sem recarga) e `segurar-grafo.cjs` (segura o refazer do grafo; parar no fim e rodar `node ~/.claude/scripts/graph-sync.js C:/dev/labirinto --foreground`).
+### Estado em 22/12/2026 13:11
+- **Frente 0 fechada** (formato 8, protocolo, recorte, encaixes, teste da campanha). 125 de 125 mapas antigos gravam byte a byte iguais (commit `585921101` acertou o conserto dos pisos).
+- **Rodando (workflows da sessão 1665c923):** A1 `wf_b89679f7-c73`, A2 `wf_d2ad47cd-d18`, D `wf_2f2d9109-d2d`, E1 `wf_be4415ec-ef5`, E2 `wf_e34f570b-2d6`, F `wf_d768b9c7-e1d`, H1 `wf_82f802cc-caf`, H2 `wf_8056a413-a58`, B `wf_00cf71a7-b5c`, consertos de bugs `wf_46db94e5-23b`, arte segunda leva `wf_c00f4ad7-f96`; agentes: integrador da arte (lote 2), costureiro dos bugs, jogador do esgoto.
+- **Itens:** 26, 36 e 44 verificados; 20 em verificação; 1, 10, 15 e 22 construídos, na costura. Nenhum passou pelo conselho ainda.
+- **Item 16:** 407 de 407 imagens vistas; 150 de 150 peças da primeira leva desenhadas; segunda leva de 143 em produção (o dono aprovou a galeria e a segunda leva em 22/12). Só `capim-de-outono-aguado` não ficou bom. Galeria privada: https://claude.ai/artifact/YMXT6FqJX5vPFDVAJtNPn7
+- **Bugs:** rodada 1 com 63 confirmados, quase todos consertados; o resto em costura.
+- **Desempenho antes:** medido; a jogadora abrindo a cena tinha uma tarefa de 406 a 542 ms (meta 200).
+- **Pedido do dono que passa na frente:** ver o Claude jogando o "Esgoto do Castelo (teste)" até o Tri, AO VIVO na tela dele; vídeos em `~/jogos/esgoto-do-dono/video/`.
+### Próximos passos
+1. Mostrar o esgoto ao dono e anotar o que ele disser.
+2. Soltar a frente G (`frente-G.js`: 32 e 35) quando uma frente fechar; depois D 17 (7 modelos) e 28, e o item 5 (dono único, depois de A1 e A2).
+3. Arte: integrar a segunda leva; conselho da arte por lotes de umas 25 peças.
+4. Bugs: rodadas 2 e 3 (até duas seguidas sem grave novo), nos moldes de `bugs-rodada-1`.
+5. Fechamento: mapa novo com o visual ligado, fotos dos 15 modelos em 3 tamanhos, desempenho depois com a máquina parada, tsc, guarda, repo público, campanha, suíte completa uma vez, grafo refeito, versão candidata e notas, SEM publicar.
+### Critério de pronto
+A seção "PRONTO QUANDO" do goal, com tudo mostrado na conversa.
+### Evidência
+Commits `2415c6435`, `c6900aa13`, `a9a1d86c1`, `ccc9b1982`, `332013d32` (frente 0); `04476b04d`, `9122f3716`, `dd31badc0` (inventário); `c57e58f4b` (medição); `~/jogos/goal-2212/fontes/auditoria-das-leituras.txt` (407 abertas inteiras e de perto); `~/jogos/goal-2212/estado/*.json`.
+### Cuidados
+- Disco: cai a 1 ou 2 GB por minutos quando o arquivo de paginação incha; volta sozinho. Recomendei ao dono `powercfg /h off` (libera 13,6 GB); sem resposta.
+- Não apagar transcrições (negado pelo modo automático); compactar com `compact /c /exe:lzx` pode.
+- O piso de 8 GB de disco é regra do dono: não baixar.
 
 ## Frente atual: esgoto do dono (desde 21/12)
 ### Objetivo
