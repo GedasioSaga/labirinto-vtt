@@ -153,7 +153,7 @@ const MIOLO = 0.26
 /** O raio desse disco (px): menor, e a neve ficava salpicada de pontinhos escuros. */
 const DO_DISCO = 10
 /** Quanta neve tem de sobrar em volta do furinho (px): perto da beira ele virava argola. */
-const SOBRA = 3.4
+const SOBRA = 6
 /** A faixa em que duas folhas cobertas fundem (px). */
 const FUNDE = 2.2
 /** Uma parte das folhas ainda marca a neve por cima. */

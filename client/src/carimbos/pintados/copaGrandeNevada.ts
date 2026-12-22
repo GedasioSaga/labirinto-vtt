@@ -63,7 +63,7 @@ export const carimbo = copa('copa-grande-nevada', 'Copa grande com neve', () => 
 /** Um terço, do lado de onde o vento trouxe: gira com a árvore. */
 export const pouca = copa('copa-grande-nevada-pouca', 'Copa grande com pouca neve', (_arvore, _semente, giro) => {
   const [vx, vy] = [Math.cos(giro - 2.2), Math.sin(giro - 2.2)]
-  return (x, y, altura) => 0.5 * altura + (1.1 * (x * vx + y * vy)) / RAIO - 0.62
+  return (x, y, altura) => 0.5 * altura + (1.1 * (x * vx + y * vy)) / RAIO - 0.5
 })
 
 /** Quase toda: o verde só sobra na beira de baixo. */
