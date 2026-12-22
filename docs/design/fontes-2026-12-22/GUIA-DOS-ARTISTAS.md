@@ -1,7 +1,7 @@
 # Guia dos artistas
 
-Para quem desenha as peças do `INVENTARIO.md` (item 16 do goal de 22/12/2026). Escrito depois do piloto: seis peças,
-de quatro a oito voltas cada uma. O que está aqui foi visto dar certo ou dar errado nelas.
+Para quem desenha as peças do `INVENTARIO.md` (item 16 do goal de 22/12/2026). Escrito depois do piloto: sete peças,
+de quatro a seis voltas cada uma. O que está aqui foi visto dar certo ou dar errado nelas.
 
 ## 1. Em um minuto
 
