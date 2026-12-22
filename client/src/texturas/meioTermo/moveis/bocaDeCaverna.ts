@@ -266,7 +266,9 @@ function porPortico(c: ContextoDoMovel, cena: Cena, e: Escala): void {
   }
   // A viga: uma tora lavrada, torta e desigual, com o topo de cada estaca aparecendo na beira dela.
   const viga = poligono(naEscala([[-97.4, -2], [-52, -6], [4, -2], [58, -4], [97.4, 2], [97, 23], [52, 18], [-6, 20], [-58, 16], [-97, 20]], e))
-  cena.sombras.push({ forma: viga, z: ALTURA_DA_VIGA * c.g * e.k, solta: true, forca: 0.32, suave: 3 })
+  // A sombra acaba antes da ponta direita: inteira, ela passava da sombra da rocha e deixava um retângulo escuro solto no chão.
+  const vigaNaSombra = poligono(naEscala([[-97.4, -2], [-52, -6], [4, -2], [58, -4], [78, 0], [78, 20], [52, 18], [-6, 20], [-58, 16], [-97, 20]], e))
+  cena.sombras.push({ forma: vigaNaSombra, z: ALTURA_DA_VIGA * c.g * e.k, solta: true, forca: 0.32, suave: 3 })
   cena.partes.push(c.peca(viga, mad, { eixo: 2 * GRAU, tabua: 0, bisel: 3.4 * e.k, tom: 0.98, contorno: 0.26, semente: 410, projeta: { dist: 8 * e.k, forca: 0.46, suave: 4 } }))
   // As rachas do secar, ao comprido.
   for (const [x0, y0, x1, y1] of [[-90, 6, -34, 3], [14, 10, 62, 7], [40, 15, 92, 16]] as const) {
