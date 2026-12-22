@@ -16,6 +16,8 @@ export interface Walk {
   timer: ReturnType<typeof setTimeout> | null
   /** Última esquina que o host aceitou; `null` até o primeiro aceite. */
   at: { x: number; y: number } | null
+  /** ROTA COM PARADAS (22/12/2026): veio do arrasto, e não do "clicar para andar" (a chave da cena não a segura). */
+  arrasto?: true
 }
 
 export interface PendingMove {

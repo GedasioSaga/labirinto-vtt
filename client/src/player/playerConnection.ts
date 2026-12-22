@@ -40,6 +40,10 @@ import { criarDespachoDoCronometro } from './conexao/despachoDoCronometro'
 import { criarDespachoDoSomPelaPorta } from './conexao/despachoDoSomPelaPorta'
 import { criarDespachoDoCanhao } from './conexao/despachoDoCanhao'
 import { criarDespachoDaVista } from './conexao/despachoDaVista'
+import { criarDespachoDaMesaAoVivo } from './conexao/despachoDaMesaAoVivo'
+import { criarDespachoDoFundo } from './conexao/despachoDoFundo'
+import { criarDespachoDaCampanha } from './conexao/despachoDaCampanha'
+import { criarPedidosDaCampanha } from './conexao/pedidosDaCampanha'
 import { criarDespachoDasNotas } from './conexao/despachoDasNotas'
 import { criarDespachoDosSons } from './conexao/despachoDosSons'
 import { criarDespachoDoFimDaSessao } from './conexao/despachoDoFimDaSessao'
@@ -469,6 +473,9 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   const { despacharSomPelaPorta } = criarDespachoDoSomPelaPorta(ctx)
   const { despacharCanhao } = criarDespachoDoCanhao(ctx)
   const { despacharVista } = criarDespachoDaVista(ctx)
+  const { despacharMesaAoVivo } = criarDespachoDaMesaAoVivo(ctx)
+  const { despacharFundo } = criarDespachoDoFundo(ctx)
+  const { despacharCampanha } = criarDespachoDaCampanha(ctx)
 
   const { despacharNotasEConversa } = criarDespachoDasNotas(ctx)
 
@@ -477,6 +484,11 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   const { despacharFimDaSessao } = criarDespachoDoFimDaSessao(ctx)
 
   function despacharMensagem(data: Record<string, unknown>): void {
+    // CAMPANHA: o prefixo inteiro é de um tratador só, como na ponte do mestre.
+    if (typeof data.type === 'string' && data.type.startsWith('campanha.')) {
+      despacharCampanha(data)
+      return
+    }
     switch (data.type) {
       case 'welcome':
       case 'lobby.waiting':
@@ -509,6 +521,15 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         return
       case 'vista.predio':
         despacharVista(data)
+        return
+      case 'tela.puxar':
+      case 'sussurro.msg':
+      case 'sussurro.historia':
+      case 'sussurro.resultado':
+        despacharMesaAoVivo(data)
+        return
+      case 'fundo.pedacos':
+        despacharFundo(data)
         return
       case 'notes.book':
       case 'notes.away':
@@ -756,6 +777,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
 
     ...criarPedidosDoPersonagem(ctx),
     ...criarPedidosDaBatalha(ctx),
+    ...criarPedidosDaCampanha(ctx),
     reconnect: restart,
     wake() {
       if (ctx.state.reconnecting !== undefined) {

@@ -41,9 +41,11 @@ import type { VezEsperada } from '../../lib/batalha/ponte'
 import type { CancelamentoDaAjuda, RespostaDaAjuda } from '../../lib/batalha/requisitos/modelo'
 import type { MarkPlaceIntent } from './avisos'
 import type { SalvarPersonagem } from './partesDoEstado'
+import type { PedidosDaCampanha } from './pedidosDaCampanha'
+import type { JeitoDeAndar } from '../../types/mapa/movimento'
 import type { PlayerState } from './estado'
 
-export interface PlayerConnection {
+export interface PlayerConnection extends PedidosDaCampanha {
   getState(): PlayerState
   subscribe(listener: () => void): () => void
   /**
@@ -94,6 +96,12 @@ export interface PlayerConnection {
    * token fora do mapa, fora de jogo ou socket fechado.
    */
   requestWalk(tokenId: string, legs: readonly { x: number; y: number }[]): boolean
+  /**
+   * ROTA COM PARADAS (22/12/2026, item 30): o arrasto que passou por `pontos` (o último é onde soltou). Anda trecho a
+   * trecho como o `requestWalk`, mas é arrasto: vale com "clicar para andar" desligado, e para se a mesa pôs a ficha em
+   * outro lugar que não a parada.
+   */
+  requestRota(tokenId: string, pontos: readonly { x: number; y: number }[]): boolean
   /**
    * CLICAR PARA ANDAR: o clique no chão em (`x`, `y`) de mundo. Calcula o
    * caminho só com o que esta tela conhece (destino ocupado: a casa livre mais
@@ -187,6 +195,11 @@ export interface PlayerConnection {
    * `setOwnTokenName`, mais a ficha sem aura: o jogador não cria uma.
    */
   setOwnTokenAura(tokenId: string, ligada: boolean): boolean
+  /**
+   * JEITO DE ANDAR (22/12/2026, item 30): troca o do PRÓPRIO token, entre os que o mestre deixou
+   * (`MovimentoDaFicha.doDono`). Aplica na hora e envia. Mesmas recusas de `setOwnTokenName`, mais o jeito não deixado.
+   */
+  setOwnTokenJeito(tokenId: string, jeito: JeitoDeAndar, altura?: number): boolean
   /**
    * ITEM QUE ILUMINA: acende ou apaga o item `itemId` da mochila do PRÓPRIO
    * token. Troca o interruptor na hora (a luz chega no recorte seguinte) e
@@ -532,9 +545,13 @@ export interface PlayerConnection {
   /**
    * DADO ROLADO NA SALA: pede a rolagem ao host (quem rola é ele; o resultado
    * volta em `diceRolls`, igual para a mesa). `false` (e nada sai) com pedido
-   * fora da faixa ou socket fechado.
+   * fora da faixa ou socket fechado. `soMestre`: só ela e o mestre veem.
    */
-  rollDice(request: DiceRequest): boolean
+  rollDice(request: DiceRequest, soMestre?: boolean): boolean
+  /** SUSSURRO (22/12/2026, item 34): só `para` recebe (`null` = o mestre). `false` = não saiu. */
+  sendSussurro(para: string | null, text: string): boolean
+  /** SUSSURRO: ela abriu a conversa; a marca de não lido apaga. */
+  markSussurrosLidos(): void
   /** Fecha o cartão do texto de chegada. */
   dismissArrival(): void
   /**

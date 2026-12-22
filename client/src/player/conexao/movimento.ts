@@ -71,7 +71,7 @@ export function criarMovimento(ctx: ContextoDoMovimento) {
       endWalk()
       return
     }
-    const reqId = sendMove(current.tokenId, next.x, next.y, true)
+    const reqId = sendMove(current.tokenId, next.x, next.y, current.arrasto !== true)
     if (reqId === null) {
       endWalk()
       return
@@ -82,21 +82,22 @@ export function criarMovimento(ctx: ContextoDoMovimento) {
   /**
    * Começa a caminhada pelos `legs` (fins de trecho, já validados); a marca vai
    * no último. Chave da cena desligada: nada sai e o aviso diz por quê.
+   * `arrasto`: a rota com paradas; a chave é do clique e não a segura.
    */
-  function startWalk(tokenId: string, legs: readonly { x: number; y: number }[]): boolean {
+  function startWalk(tokenId: string, legs: readonly { x: number; y: number }[], arrasto = false): boolean {
     stopWalk()
     if (ctx.state.status !== 'playing' || legs.length === 0) return false
     if (!legs.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y))) return false
     const map = ctx.state.map
     if (map === undefined || !map.tokens.some((t) => t.id === tokenId)) return false
-    if (!cliqueParaAndarLigado(map)) {
+    if (!arrasto && !cliqueParaAndarLigado(map)) {
       ctx.showMoveNotice('caminhada_desligada')
       return false
     }
     const rounded = legs.map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) }))
     const destino = rounded[rounded.length - 1]
     if (destino === undefined) return false
-    ctx.walk = { tokenId, destino, legs: rounded, reqId: null, timer: null, at: null }
+    ctx.walk = { tokenId, destino, legs: rounded, reqId: null, timer: null, at: null, ...(arrasto ? { arrasto: true } : {}) }
     ctx.setState({ caminhada: { tokenId, destino } })
     stepWalk()
     return ctx.walk !== null
@@ -121,10 +122,10 @@ export function criarMovimento(ctx: ContextoDoMovimento) {
    */
   function walkMovedByOthers(map: MapData): boolean {
     if (ctx.walk === null) return false
-    const { tokenId, at } = ctx.walk
+    const { tokenId, at, arrasto } = ctx.walk
     const token = map.tokens.find((t) => t.id === tokenId)
     // O mestre congelou ou segurou a ficha (ou desligou a caminhada): o trecho seguinte nem sai — para no que já estava no ar.
-    if (token !== undefined && (estaCongelada(token) || token.locked === true || !cliqueParaAndarLigado(map))) return true
+    if (token !== undefined && (estaCongelada(token) || token.locked === true || (arrasto !== true && !cliqueParaAndarLigado(map)))) return true
     if (ctx.walk.reqId !== null || at === null) return false
     return token === undefined || token.x !== at.x || token.y !== at.y
   }
@@ -172,6 +173,9 @@ export function criarMovimento(ctx: ContextoDoMovimento) {
     if (!move) return
     const newer = hasNewerPending(reqId, move.tokenId)
     ctx.pending.delete(reqId)
+    // ROTA COM PARADAS: a mesa parou a ficha antes da parada (passo máximo, parede que ela não via). O resto da rota foi
+    // medido de lá, e seguir cortaria caminho.
+    if (ctx.walk?.arrasto === true && ctx.walk.reqId === reqId && (x !== move.x || y !== move.y)) stopWalk()
     continueWalk(reqId, x, y)
     if (newer) {
       newer.prevX = x

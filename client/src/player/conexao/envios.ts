@@ -17,6 +17,7 @@ import { type TiroPlayerMessage, parseTiroPlayerMessage } from '../../net/protoc
 import { type PlayerMessage, type SomFalhouMessage, type CutsceneProntaMessage, type CutsceneCarregandoMessage, type CutsceneVideoDoJogador, PLAYER_MESSAGE_MAX_BYTES } from '../../net/protocol'
 import type { MochilaPlayerMessage } from '../../net/protocoloDaMochila'
 import type { TrocaPlayerMessage } from '../../net/protocoloDaTroca'
+import type { CampanhaPlayerMessage } from '../../net/campanha/protocoloDaCampanha'
 import { SOCKET_OPEN, utf8 } from './prazos'
 import type { PlayerState } from './estado'
 import type { VariaveisDaConexao } from './variaveis'
@@ -158,7 +159,7 @@ export function criarEnvios(ctx: ContextoDosEnvios) {
     return conferida !== null && send(conferida)
   }
 
-  function send(message: PlayerMessage | SomFalhouMessage | CutsceneProntaMessage | CutsceneCarregandoMessage | CutsceneVideoDoJogador | MochilaPlayerMessage | TrocaPlayerMessage): boolean {
+  function send(message: PlayerMessage | SomFalhouMessage | CutsceneProntaMessage | CutsceneCarregandoMessage | CutsceneVideoDoJogador | MochilaPlayerMessage | TrocaPlayerMessage | CampanhaPlayerMessage): boolean {
     // Tela da mesa só olha: nenhum pedido sai dela, nem se o mestre errar e der uma ficha a ela.
     // A exceção é o `som.falhou` (a TV toca os sons, decisão de 23/10): o mestre precisa saber que ela não soou.
     // E o `cutscene.pronta` e o `cutscene.carregando` (09/11): a TV também toca a abertura, e a mesa espera por ela para largar.

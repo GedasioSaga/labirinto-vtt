@@ -104,6 +104,11 @@ export function criarDespachoDaEntrada(ctx: ContextoDoDespachoDaEntrada) {
           seatOptions: undefined,
           chat: EMPTY_CHAT_LOG,
           chatUnread: undefined,
+          // SUSSURRO e CAMPANHA: de quem se sentou antes nesta aba; a sessão manda de novo o que é dela.
+          sussurros: undefined,
+          sussurroEnvio: undefined,
+          sussurrosNaoLidos: undefined,
+          campanha: undefined,
           // CHAT: o nome da sala ("Ana (2)") é o que as menções do host usam.
           ...(isRoomName(data.name) ? { selfName: data.name } : {}),
         })

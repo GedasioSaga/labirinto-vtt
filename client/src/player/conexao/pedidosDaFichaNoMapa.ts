@@ -5,6 +5,7 @@ import type { TrocaPlayerMessage } from '../../net/protocoloDaTroca'
 import { carriedItemsOf } from '../../lib/items'
 import { fitsTokenPhotoSend } from '../../lib/tokenPhoto'
 import { lerAura } from '../../lib/auras'
+import { aDonaPodeTrocarPara, mapaComJeito } from '../../regras/movimento/jeito'
 import { mochilaComAVagaAcesa } from '../../lib/luzDoItem'
 import {
   NAME_MAX_LENGTH,
@@ -64,6 +65,7 @@ export type PedidosDaFichaNoMapa = Pick<
   | 'setOwnTokenName'
   | 'setOwnTokenPhoto'
   | 'setOwnTokenAura'
+  | 'setOwnTokenJeito'
   | 'acenderItem'
 >
 
@@ -194,6 +196,15 @@ export function criarPedidosDaFichaNoMapa(ctx: ContextoDaFichaNoMapa): PedidosDa
       const aura = lerAura(ctx.state.map?.tokens.find((t) => t.id === tokenId)?.aura)
       if (aura === null) return false
       return ctx.editOwnToken(tokenId, { type: 'token.aura', tokenId, ligada }, { aura: { tipo: aura.tipo, ligada } })
+    },
+
+    setOwnTokenJeito(tokenId, jeito, altura) {
+      const map = ctx.state.map
+      const token = map?.tokens.find((t) => t.id === tokenId)
+      if (map === undefined || token === undefined || !aDonaPodeTrocarPara(token, jeito)) return false
+      const pedido = { jeito, ...(altura === undefined ? {} : { altura }) }
+      const trocada = mapaComJeito(map, tokenId, pedido).tokens.find((t) => t.id === tokenId)
+      return ctx.editOwnToken(tokenId, { type: 'token.jeito', tokenId, ...pedido }, { movimento: trocada?.movimento })
     },
 
     acenderItem(tokenId, itemId, acesa) {

@@ -68,6 +68,10 @@ import type {
   SharedRoute,
   OpenNote,
 } from './avisos'
+import type { SussurroNoFio } from '../../net/protocoloDoSussurro'
+import type { CampanhaDaJogadora } from './despachoDaCampanha'
+import type { SussurroEnvio, TelaPuxada } from './despachoDaMesaAoVivo'
+import type { FundoRecebido } from './despachoDoFundo'
 import type { LetterPeers, LetterSend, ChatLog, ChatUnread, ChatSend, ClueShow, MapShare } from './chatECorreio'
 import type { ItemNotice, TradeOfferState, CompraNotice, CallNotice, LeverPhase, SeatClaimNotice } from './itensETrocas'
 import type {
@@ -492,6 +496,18 @@ export interface PlayerState {
   canhao?: { tiros: Array<TiroDeCanhaoNoFio & { recebidoEm: number }> }
   /** A VISTA DO JOGADOR (item 10): o retrato do prédio, o lado de fora e as aberturas, já cortados para ela (`net/protocoloDaVista.ts`). */
   vistaDoPredio?: VistaDoPredioHostMessage
+  /** IMAGEM DE FUNDO (22/12/2026): os pedaços da imagem do mestre que esta jogadora já conhece. Ausente = sem imagem. */
+  fundo?: FundoRecebido
+  /** PUXAR A TELA (22/12/2026): o último ponto a que o mestre levou a tela. */
+  telaPuxada?: TelaPuxada
+  /** SUSSURRO (22/12/2026): as conversas de duas pontas desta jogadora, da mais antiga à mais nova. */
+  sussurros?: SussurroNoFio[]
+  /** SUSSURRO: o último mandado e a resposta do host. */
+  sussurroEnvio?: SussurroEnvio
+  /** SUSSURRO: quantos chegaram e ela ainda não abriu. */
+  sussurrosNaoLidos?: number
+  /** CAMPANHA (22/12/2026): a página mostrada, as mesas de cartas e a data. */
+  campanha?: CampanhaDaJogadora
   /** CORREIO: esperando a lista de colegas da sala, ou os nomes. */
   letterPeers?: LetterPeers
   /** CORREIO: o último bilhete mandado e a resposta do host (chegou ao mestre ou não). */

@@ -33,6 +33,8 @@ export type PedidosDeConversa = Pick<
   | 'sendChat'
   | 'markChatRead'
   | 'rollDice'
+  | 'sendSussurro'
+  | 'markSussurrosLidos'
   | 'dismissArrival'
   | 'claimSeat'
 >
@@ -71,12 +73,18 @@ export function criarPedidosDeConversa(ctx: ContextoDaConversa): PedidosDeConver
       ctx.setState({ chatUnread: withUnreadChannel(unread, channel, []) })
     },
 
-    rollDice(request) {
+    rollDice(request, soMestre = false) {
       // O mesmo filtro do host: pedido fora da faixa nem sai (ele recusaria a mensagem inteira).
       const valid = parseDiceRequest(request)
       if (valid === null) return false
-      return ctx.send({ type: 'dice.roll', ...valid })
+      // Tipo próprio só para o que o `dice.roll` não sabe dizer: o mestre antigo segue rolando o dado comum.
+      if (valid.mais === undefined && !soMestre) return ctx.send({ type: 'dice.roll', ...valid })
+      return ctx.send({ type: 'dice.rolar', ...valid, ...(soMestre ? { soMestre: true } : {}) })
     },
+
+    // SUSSURRO (22/12/2026, item 34): NEUTROS até a frente H1 encher (nada sai).
+    sendSussurro: () => false,
+    markSussurrosLidos: () => undefined,
 
     dismissArrival() {
       if (ctx.state.arrival !== undefined) ctx.setState({ arrival: undefined })

@@ -56,7 +56,7 @@ export interface ContextoDosPedidosDoMapa {
   readonly send: (message: PlayerMessage | SomFalhouMessage | CutsceneProntaMessage | CutsceneCarregandoMessage | CutsceneVideoDoJogador | MochilaPlayerMessage | TrocaPlayerMessage) => boolean
   readonly sendMove: (tokenId: string, x: number, y: number, caminhada?: boolean) => string | null
   readonly stopWalk: () => void
-  readonly startWalk: (tokenId: string, legs: readonly { x: number; y: number }[]) => boolean
+  readonly startWalk: (tokenId: string, legs: readonly { x: number; y: number }[], arrasto?: boolean) => boolean
 }
 
 /** Os métodos de `PlayerConnection` que criarPedidosDoMapa monta. */
@@ -64,6 +64,7 @@ export type PedidosDoMapa = Pick<
   PlayerConnection,
   | 'requestMove'
   | 'requestWalk'
+  | 'requestRota'
   | 'walkTo'
   | 'sendSignal'
   | 'markDestination'
@@ -103,6 +104,9 @@ export function criarPedidosDoMapa(ctx: ContextoDosPedidosDoMapa): PedidosDoMapa
     },
     requestWalk(tokenId, legs) {
       return ctx.startWalk(tokenId, legs)
+    },
+    requestRota(tokenId, pontos) {
+      return ctx.startWalk(tokenId, pontos, true)
     },
     walkTo(tokenId, x, y) {
       const map = ctx.state.map
