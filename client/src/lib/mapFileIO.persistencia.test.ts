@@ -140,7 +140,8 @@ vi.mock('@tauri-apps/api/path', () => ({
 }))
 
 const { saveMapToAppData, saveMapToPath, renameMap, duplicateMap, listSavedMaps } = await import('./mapFileIO')
-const { exportMapFolder } = await import('./mapExport')
+const { exportMapFolder, importMapFolderAsCopy } = await import('./mapExport')
+const { parseAdventure, serializeAdventure } = await import('./adventure')
 const { deserializeMap, serializeMap } = await import('./mapFile')
 
 const MAPS_DIR = 'C:/Users/test/AppData/Roaming/labirinto/maps'
@@ -256,6 +257,31 @@ describe('gravação não pode destruir o que já estava salvo', () => {
     const noDisco = arquivos.get(caminho) ?? ''
     expect(() => deserializeMap(noDisco), `map.json no disco: ${noDisco.slice(0, 80)}`).not.toThrow()
     expect(deserializeMap(noDisco).name).toBe('Cripta salva')
+  })
+})
+
+describe('a mesa da sala na cópia (bug 42)', () => {
+  const donos = { version: 1 as const, code: 'ABCD', seats: [{ name: 'Ana', tokenIds: ['t1'], visionRadius: null, sceneKey: null }] }
+
+  it.each([
+    ['com map.json na raiz', 'map.json'],
+    ['só com cenas em scenes/', 'scenes/scene_1/map.json'],
+  ])('%s: Duplicar começa sem os donos, que seguem no original; Importar como cópia mantém os que vieram', async (_caso, file) => {
+    const origem = `${MAPS_DIR}/map_origem`
+    const aventura = { version: 1, id: 'adv_1', name: 'Cripta', startSceneId: 'scene_1', scenes: [{ id: 'scene_1', name: 'Cripta', file }], mesa: { donos } }
+    for (const pasta of [origem, 'D:/pendrive/cripta']) {
+      pastas.add(pasta)
+      arquivos.set(`${pasta}/${file}`, serializeMap(makeMap()))
+      arquivos.set(`${pasta}/adventure.json`, serializeAdventure(aventura))
+    }
+    const mesaDe = (pasta: string) => parseAdventure(arquivos.get(`${pasta}/adventure.json`) ?? '').mesa
+
+    const duplicada = await duplicateMap('map_origem')
+    expect(mesaDe(`${MAPS_DIR}/${duplicada.id}`)).toBeUndefined()
+    expect(mesaDe(origem)).toEqual({ donos })
+
+    const importada = await importMapFolderAsCopy('D:/pendrive/cripta')
+    expect(mesaDe(`${MAPS_DIR}/${importada.id}`)).toEqual({ donos })
   })
 })
 

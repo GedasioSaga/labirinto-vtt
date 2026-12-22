@@ -478,14 +478,19 @@ export async function copyDirRecursive(srcDir: string, destDir: string): Promise
  * junto é reapontado.
  */
 export async function duplicateMap(id: string): Promise<SavedMapEntry> {
-  return duplicateMapFolder(await mapDirFor(id), id)
+  return duplicateMapFolder(await mapDirFor(id), id, 'sem-a-mesa')
 }
 
-/** O miolo de `duplicateMap`, de qualquer pasta: também o "Guardar como cópia" do Importar mapa (pasta). `id` só entra no erro. */
-export async function duplicateMapFolder(sourceDir: string, id: string): Promise<SavedMapEntry> {
+/**
+ * O miolo de `duplicateMap`, de qualquer pasta: também o "Guardar como cópia"
+ * do Importar mapa (pasta). `id` só entra no erro. A MESA DA SALA (donos, névoa
+ * explorada, notas): no Duplicar ela fica com o original e a cópia começa sem
+ * ela; na pasta importada ela é a única que veio, e não some calada.
+ */
+export async function duplicateMapFolder(sourceDir: string, id: string, mesa: 'com-a-mesa' | 'sem-a-mesa'): Promise<SavedMapEntry> {
   const sourceMapJsonPath = await join(sourceDir, 'map.json')
   if (!(await exists(sourceMapJsonPath))) {
-    return duplicateAdventure(sourceDir, await rootlessAdventurePath(id, sourceDir, sourceMapJsonPath))
+    return duplicateAdventure(sourceDir, await rootlessAdventurePath(id, sourceDir, sourceMapJsonPath), mesa)
   }
 
   const sourceContent = await readTextFile(sourceMapJsonPath)
@@ -515,7 +520,8 @@ export async function duplicateMapFolder(sourceDir: string, id: string): Promise
   const adventure = await adventureBeside(destDir)
   if (adventure !== null) {
     await rebaseCopiedScenes(adventure.dados, sourceDir, destDir)
-    const renewed = comNomeDoCard({ ...adventure.dados, id: `adv_${crypto.randomUUID()}` }, sourceMap.name, finalName)
+    const copiada = { ...adventure.dados, id: `adv_${crypto.randomUUID()}`, mesa: mesa === 'com-a-mesa' ? adventure.dados.mesa : undefined }
+    const renewed = comNomeDoCard(copiada, sourceMap.name, finalName)
     await writeTextFileSafely(adventure.path, serializeAdventure(renewed))
   }
   pedirPonto('salvar')
@@ -540,9 +546,9 @@ export async function duplicateMapFolder(sourceDir: string, id: string): Promise
  * nome "<nome> (cópia)" POR ÚLTIMO, como `saveAdventureToDisk`. Os `id` das
  * cenas e dos mapas ficam: são relativos à aventura, e a cópia é outra pasta.
  * Cena ilegível (ou com caminho recusado por `scenePath`) fica como a cópia
- * crua trouxe, sem derrubar a duplicação. A mesa da sala (donos, névoa, notas) não vai junto: a cópia começa sem ela, como antes.
+ * crua trouxe, sem derrubar a duplicação. `mesa`: a regra de `duplicateMapFolder`.
  */
-async function duplicateAdventure(sourceDir: string, adventurePath: string): Promise<SavedMapEntry> {
+async function duplicateAdventure(sourceDir: string, adventurePath: string, mesa: 'com-a-mesa' | 'sem-a-mesa'): Promise<SavedMapEntry> {
   const adventure = parseAdventure(await readTextFile(adventurePath))
   const existingNames = (await listSavedMaps()).map((entry) => entry.name)
 
@@ -553,7 +559,7 @@ async function duplicateAdventure(sourceDir: string, adventurePath: string): Pro
 
   const finalName = uniqueMapName(sanitizeMapName(`${adventure.name} (cópia)`), existingNames)
   const destAdventurePath = await join(destDir, ADVENTURE_FILE)
-  await writeTextFileSafely(destAdventurePath, serializeAdventure({ ...adventure, id: newId, name: finalName, mesa: undefined }))
+  await writeTextFileSafely(destAdventurePath, serializeAdventure({ ...adventure, id: newId, name: finalName, mesa: mesa === 'com-a-mesa' ? adventure.mesa : undefined }))
   pedirPonto('salvar')
 
   // A entrada da cópia sai do mesmo lugar que a lista usa: cena inicial que

@@ -286,7 +286,7 @@ export async function importMapFolder(sourceDir: string, appDataMapsDir: string)
 /** "Guardar como cópia": a pasta entra com id novo, como o Duplicar, e nada daqui muda. */
 export async function importMapFolderAsCopy(sourceDir: string): Promise<MapaImportado> {
   await invoke('grant_fs_access', { path: sourceDir })
-  const { id, path } = await duplicateMapFolder(sourceDir, baseName(sourceDir))
+  const { id, path } = await duplicateMapFolder(sourceDir, baseName(sourceDir), 'com-a-mesa')
   await apontarImagensQueVieram(await mapDirFor(id))
   return { id, path }
 }
