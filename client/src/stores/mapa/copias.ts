@@ -1,5 +1,5 @@
 /** AS CÓPIAS: clonar a seleção (Ctrl+D, Ctrl+V, Alt+arrastar) com nome, cor, grupo, tocha e camada certos, e o que ficou de fora. */
-import type { Agua, MapData, Wall, Light, Prop, Region } from '../../types/map'
+import type { Agua, GatilhoDoMundo, MapData, Wall, Light, Prop, Region } from '../../types/map'
 import type { Selection } from '../../types/tools'
 import * as mapFactory from '../../lib/mapFactory'
 import { cloneEntity, cloneLightComAFicha, cloneLinkedWalls, cloneProp, cloneRoomDescendants, cloneWall, type CloneableEntity, type Offset } from '../../lib/entityClone'
@@ -267,7 +267,8 @@ function comAPlantaDaCasa(
     const chave = chaveDoItem({ kind: 'prop', id: prop.id })
     const casa = prop.planta === undefined ? undefined : novaDe.get(prop.planta.casa)
     if (casa === undefined || !pecas.moveis.has(prop.id) || copiaDe.has(chave)) continue
-    const copia: Prop = { ...cloneProp(prop, offset), planta: { casa }, ...(recorte || prop.automacao === undefined ? {} : { automacao: semMarcas(prop.automacao) }) }
+    const mesma: Prop = { ...cloneProp(prop, offset), planta: { casa } }
+    const copia = recorte ? mesma : semTerSidoPuxada(mesma)
     copiaDe.set(chave, { kind: 'prop', id: copia.id })
     props.push(copia)
   }
@@ -504,9 +505,20 @@ export function cloneSelectionInto(
  * peça recortada não passa por aqui: é a mesma, e continua como estava.
  */
 export function comoNuncaPuxado(cloned: CloneableEntity): CloneableEntity {
-  if (cloned.kind === 'prop' && cloned.entity.automacao !== undefined) return { kind: 'prop', entity: { ...cloned.entity, automacao: semMarcas(cloned.entity.automacao) } }
-  if (cloned.kind === 'pin' && cloned.entity.automacao !== undefined) return { kind: 'pin', entity: { ...cloned.entity, automacao: semMarcas(cloned.entity.automacao) } }
+  if (cloned.kind === 'prop') return { kind: 'prop', entity: semTerSidoPuxada(cloned.entity) }
+  if (cloned.kind === 'pin') return { kind: 'pin', entity: semTerSidoPuxada(cloned.entity) }
   return cloned
+}
+
+/** A peça sem as marcas da puxada: as da lista e as da ligação antiga ("Muda o mundo"). */
+function semTerSidoPuxada<T extends Pick<Prop, 'automacao' | 'mudaOMundo'>>(peca: T): T {
+  const { automacao, mudaOMundo } = peca
+  if (automacao === undefined && mudaOMundo === undefined) return peca
+  return { ...peca, ...(automacao === undefined ? {} : { automacao: semMarcas(automacao) }), ...(mudaOMundo === undefined ? {} : { mudaOMundo: semUso(mudaOMundo) }) }
+}
+
+function semUso({ antes: _antes, usado: _usado, ...ligacao }: GatilhoDoMundo): GatilhoDoMundo {
+  return ligacao
 }
 
 /** O número no fim do nome do token ("Marinheiro 3"), que a cópia troca pelo próximo livre. */
