@@ -204,6 +204,17 @@ export function propsDaSala(ctx: ContextoDaSala): RoomPanelProps {
       onRevealPlan: (playerId) => hostBridgeRef.current?.revealPlan(playerId),
       onHidePlan: (playerId) => hostBridgeRef.current?.hidePlan(playerId),
       onGiveGroupView: (playerId) => hostBridgeRef.current?.giveGroupView(playerId) ?? null,
+      // A NÉVOA DO GRUPO (item 25): o que quem faltou recebe na volta, e o reiniciar. No mapa solto, ligar a chave vira
+      // aventura, como o corpo na tela (`setNevoaDoGrupo`).
+      nevoa: {
+        quemFaltouRecebe: adventure?.nevoaDoGrupo !== undefined,
+        onQuemFaltouRecebe: (recebe) => {
+          useAdventureStore.getState().setNevoaDoGrupo(recebe ? { quemFaltouRecebe: true } : undefined)
+          // Quem já voltou recebe na hora o que estava separado para ele.
+          if (recebe) hostBridgeRef.current?.entregarNevoaDoGrupo()
+        },
+        onReiniciar: (alvo, escopo) => hostBridgeRef.current?.reiniciarNevoa(alvo, escopo) ?? null,
+      },
       onShareMap: (fromPlayerId, toPlayerId) => hostBridgeRef.current?.shareMap(fromPlayerId, toPlayerId) ?? false,
       giftScenes: giftScenesOf(world),
       onGiveMap: (playerId, sceneId, roomIds) => hostBridgeRef.current?.giveRoomsMap(playerId, sceneId, roomIds) ?? 0,

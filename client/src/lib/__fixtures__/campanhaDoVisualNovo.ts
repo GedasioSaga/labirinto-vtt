@@ -340,7 +340,7 @@ export function aventuraDoVisualNovo(): Adventure {
         seats: [],
         grupo: {
           cenas: [abertaPeloGrupo(cenaDaTorre(), 0, 5_000, { secretas: [{ id: 'r_trono', points: SALA_DO_TRONO.points }] }), abertaPeloGrupo(cenaDaVilaNova(), 1, 9_000)],
-          saidas: [{ name: 'Nara', em: 4_000 }],
+          saidas: [{ name: 'Nara', em: 4_000, pendentes: ['map_vila_nova|1'] }],
         },
       },
       cartas: [MESA_DE_CARTAS],
@@ -461,7 +461,7 @@ export function aventuraTorta(): Record<string, unknown> {
     barra: [{ ...BARRA[0], pagina: 9 }, { ...BARRA[1], acao: { tipo: 'explodir' } }, BARRA[2]],
     arranjos: [{ ...ARRANJO_COM_ACABAMENTO, ajustes: { ...ARRANJO_COM_ACABAMENTO.ajustes, acabamento: { emCima: false, emCimaQuantos: 99, encher: false, encherPorCento: 1 } } }],
     mesa: {
-      explorado: { ...boa.mesa?.explorado, grupo: { cenas: [{ mapId: 'map_torre' }, grupo?.cenas[1]], saidas: [{ name: '', em: 1 }, { name: 'Nara', em: 4_000 }] } },
+      explorado: { ...boa.mesa?.explorado, grupo: { cenas: [{ mapId: 'map_torre' }, grupo?.cenas[1]], saidas: [{ name: '', em: 1 }, { name: 'Nara', em: 4_000, pendentes: [7, '', 'map_vila_nova|1'] }] } },
       cartas: [{ id: 'sem_baralho' }, { ...MESA_DE_CARTAS, monte: [{ n: 'n1' }], regras: { ...MESA_DE_CARTAS.regras, maximoNaMao: 999 } }],
     },
   }
@@ -480,6 +480,6 @@ export function aventuraTortaAberta(): Partial<Adventure> {
     baralhos: [BARALHO],
     barra: [BARRA[2]],
     arranjos: [{ ...ARRANJO_COM_ACABAMENTO, ajustes: { ...ARRANJO_COM_ACABAMENTO.ajustes, acabamento: { emCima: false, emCimaQuantos: 6, encher: false, encherPorCento: 50 } } }],
-    mesa: { explorado: { ...explorado, grupo: { cenas: [vila], saidas: [{ name: 'Nara', em: 4_000 }] } }, cartas: [{ ...MESA_DE_CARTAS, monte: [], regras: { ...MESA_DE_CARTAS.regras, maximoNaMao: 60 } }] },
+    mesa: { explorado: { ...explorado, grupo: { cenas: [vila], saidas: [{ name: 'Nara', em: 4_000, pendentes: ['map_vila_nova|1'] }] } }, cartas: [{ ...MESA_DE_CARTAS, monte: [], regras: { ...MESA_DE_CARTAS.regras, maximoNaMao: 60 } }] },
   }
 }
