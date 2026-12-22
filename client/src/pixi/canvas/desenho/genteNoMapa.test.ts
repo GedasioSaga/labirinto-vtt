@@ -37,7 +37,7 @@ vi.mock('../../gente/camadaDaGente', async () => {
   }
 })
 
-const { Container } = await import('pixi.js')
+const { Container, Ticker } = await import('pixi.js')
 const { useAdventureStore } = await import('../../../stores/adventureStore')
 const { useMapStore } = await import('../../../stores/mapStore')
 const { usePausaDosNpcsStore } = await import('../../../stores/pausaDosNpcsStore')
@@ -63,8 +63,7 @@ afterEach(() => {
 it('com os NPCs pausados, trocar de cena tira o cone da cena anterior, e voltar o devolve', () => {
   const guarda = { id: 'g', characterId: null, name: 'Guarda', x: 500, y: 500, size: 1, image: null, npc: true, vida: { jeito: 'guarda' as const } }
   useMapStore.getState().loadMap({ ...createEmptyMap('m', 'Pátio', 30, 20, GRID), tokens: [guarda] })
-  const parado = { add: () => undefined, remove: () => undefined }
-  const desenho = criarGenteNoMapa({ camada: new Container(), relogio: parado, reducedMotion: () => true })
+  const desenho = criarGenteNoMapa({ camada: new Container(), relogio: new Ticker(), reducedMotion: () => true })
   // A segunda cena nasce antes do tique, para a primeira já ter o id dela na aventura; de volta ao pátio, o guarda olha.
   const vila = useAdventureStore.getState().createScene('Vila', null)
   const [patio] = Object.keys(useAdventureStore.getState().cache)
