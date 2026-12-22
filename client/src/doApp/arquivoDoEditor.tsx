@@ -40,6 +40,9 @@ import { portasDaVolta } from './portasDaVolta'
 import { UnsavedChangesDialog, type SaidaParaOInicio, type VoltaNoTempoPedida } from './UnsavedChangesDialog'
 import { voltarNoTempo } from './voltarNoTempoDoApp'
 
+const AVENTURA_DANIFICADA =
+  'A lista de cenas deste mapa (adventure.json) está danificada: só esta cena abriu, sem as fichas da aventura. As outras cenas continuam na pasta. Para trazer tudo de volta, saia sem salvar e use Carregar Mapa > Voltar no tempo. Se salvar agora, a aventura recomeça só com esta cena, e o arquivo danificado fica guardado ao lado.'
+
 /** A troca de mapa que espera a resposta da pergunta de trabalho não salvo. */
 export interface AberturaPendente {
   run: () => Promise<void>
@@ -234,6 +237,7 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
     await conferirMochilaAoAbrir(path)
     const opened = await openMapFileFirst(path, true)
     openInEditor(opened, await pastaAbertaDoArquivo(opened.path))
+    if (opened.aventuraDanificada === true) useToastStore.getState().push('instrucao', AVENTURA_DANIFICADA)
     void avisarMapaDeFora(opened.path)
   }
 

@@ -25,7 +25,8 @@ import {
 } from './adventure'
 import { trazerMidiaAoAbrir } from './midiaDaPasta'
 import { comHoraDoSalvar, horaDoSalvarDoTexto } from './mochila/horaDoSalvar'
-import { readIfExists, writeTextFileSafely } from './doMapFileIO/gravacaoSegura'
+import { lerAventuraDaPasta } from './doMapFileIO/aventuraDaPasta'
+import { writeTextFileSafely } from './doMapFileIO/gravacaoSegura'
 import { pedirPonto } from './pontos/pedirPonto'
 import { porNaLixeira } from './pontos/ponteDosPontos'
 
@@ -61,9 +62,14 @@ function rebasePath(path: string, sourceDir: string, destDir: string): string {
  */
 export function rebaseMapImagePaths(map: MapData, sourceDir: string, destDir: string): MapData {
   if (toPosix(sourceDir) === toPosix(destDir)) return map
+  return mapImagePaths(map, (path) => rebasePath(path, sourceDir, destDir))
+}
+
+/** O mapa com o caminho de cada imagem dele (fundo, ficha e objeto) passado por `change`; o MESMO objeto quando nenhum mudou. */
+export function mapImagePaths(map: MapData, change: (path: string) => string): MapData {
   let changed = false
   const rebase = (path: string): string => {
-    const next = rebasePath(path, sourceDir, destDir)
+    const next = change(path)
     if (next !== path) changed = true
     return next
   }
@@ -175,6 +181,11 @@ export interface SavedMapEntry {
    * a `0`: não há mapa lido de onde tirá-las.
    */
   damaged?: boolean
+  /**
+   * `true` = o mapa abre, mas o `adventure.json` ao lado dele está danificado: as outras cenas e as fichas não vêm.
+   * Ausente = não está (ou não há aventura).
+   */
+  aventuraDanificada?: true
 }
 
 /**
@@ -210,13 +221,14 @@ function damagedEntry(path: string, folderName: string, mtimeMs: number): SavedM
 }
 
 /** Mapa solto (ou aventura cuja primeira cena mora na raiz): `<pasta>/map.json`. */
-async function listedLooseMap(mapJsonPath: string, folderName: string): Promise<SavedMapEntry> {
+async function listedLooseMap(mapJsonPath: string, mapDir: string, folderName: string): Promise<SavedMapEntry> {
   const mtimeMs = await mtimeMsOf(mapJsonPath)
   try {
     const map = deserializeMap(await readTextFile(mapJsonPath))
+    const danificada = (await lerAventuraDaPasta(mapDir)).estado === 'danificada'
     // `damaged` fica AUSENTE no mapa bom, não `false`: a marca é exceção, e
     // quem lê a lista usa `entry.damaged ?? false`.
-    return { path: mapJsonPath, id: map.id, name: map.name, width: map.width, height: map.height, grid: map.grid, mtimeMs }
+    return { path: mapJsonPath, id: map.id, name: map.name, width: map.width, height: map.height, grid: map.grid, mtimeMs, ...(danificada ? { aventuraDanificada: true } : {}) }
   } catch {
     // map.json inválido (JSON malformado ou sem "id"): entra marcado.
     return damagedEntry(mapJsonPath, folderName, mtimeMs)
@@ -255,9 +267,9 @@ async function listedAdventure(adventurePath: string, adventureDir: string, fold
 async function listedFolder(mapsDir: string, folderName: string): Promise<SavedMapEntry | null> {
   const mapJsonPath = await join(mapsDir, folderName, 'map.json')
   assertPathWithinRoot(mapJsonPath, mapsDir)
-  if (await exists(mapJsonPath)) return listedLooseMap(mapJsonPath, folderName)
-
   const adventureDir = await join(mapsDir, folderName)
+  if (await exists(mapJsonPath)) return listedLooseMap(mapJsonPath, adventureDir, folderName)
+
   const adventurePath = await join(adventureDir, ADVENTURE_FILE)
   assertPathWithinRoot(adventurePath, mapsDir)
   if (await exists(adventurePath)) return listedAdventure(adventurePath, adventureDir, folderName)
@@ -415,7 +427,7 @@ function comNomeDoCard(adventure: Adventure, nomeDeAntes: string, nome: string):
  * mochila (`net/nuvem/migracaoDaMochila.ts`) usa essa hora para achar o mapa
  * salvo por último, e renomear ou duplicar não pode passá-lo à frente.
  */
-async function lastSaveMsOf(mapJsonPath: string, content: string): Promise<number> {
+export async function lastSaveMsOf(mapJsonPath: string, content: string): Promise<number> {
   return horaDoSalvarDoTexto(content) ?? (await mtimeMsOf(mapJsonPath))
 }
 
@@ -466,7 +478,11 @@ export async function copyDirRecursive(srcDir: string, destDir: string): Promise
  * junto é reapontado.
  */
 export async function duplicateMap(id: string): Promise<SavedMapEntry> {
-  const sourceDir = await mapDirFor(id)
+  return duplicateMapFolder(await mapDirFor(id), id)
+}
+
+/** O miolo de `duplicateMap`, de qualquer pasta: também o "Guardar como cópia" do Importar mapa (pasta). `id` só entra no erro. */
+export async function duplicateMapFolder(sourceDir: string, id: string): Promise<SavedMapEntry> {
   const sourceMapJsonPath = await join(sourceDir, 'map.json')
   if (!(await exists(sourceMapJsonPath))) {
     return duplicateAdventure(sourceDir, await rootlessAdventurePath(id, sourceDir, sourceMapJsonPath))
@@ -641,6 +657,8 @@ export interface OpenedMapFile {
    * catálogo do Prelúdio acham a mesa por ela). Ausente = quem montou o objeto não sabia (a pasta sai do caminho no Salvar).
    */
   pastaDoMapaSolto?: string
+  /** `true` = o mapa abriu solto porque o `adventure.json` dele está danificado: quem abre avisa o mestre. Ausente = não foi isso. */
+  aventuraDanificada?: true
 }
 
 /** Teto de cenas que a conversão de portais antigos cria de uma vez: corrente de andares, não labirinto infinito. */
@@ -681,10 +699,10 @@ async function loadScene(adventureDir: string, entry: SceneEntry): Promise<Scene
 /**
  * Procura o `adventure.json` de quem `mapPath` é cena: na pasta do próprio
  * arquivo (a primeira cena, `map.json`) e duas pastas acima (as cenas novas
- * moram em `scenes/<id>/map.json`). `adventure.json` quebrado conta como
- * ausente: o mapa abre solto em vez de não abrir.
+ * moram em `scenes/<id>/map.json`). `adventure.json` quebrado não impede o
+ * mapa de abrir: ele abre solto, com `danificada` para quem abre avisar.
  */
-async function findAdventureFor(mapPath: string): Promise<{ adventure: Adventure; dir: string; sceneId: string } | null> {
+async function findAdventureFor(mapPath: string): Promise<{ found: { adventure: Adventure; dir: string; sceneId: string } | null; danificada: boolean }> {
   const ownDir = await dirname(mapPath)
   const candidates = [ownDir]
   try {
@@ -692,25 +710,22 @@ async function findAdventureFor(mapPath: string): Promise<{ adventure: Adventure
   } catch {
     // Arquivo perto da raiz do disco: não há pasta duas acima para olhar.
   }
+  let danificada = false
   for (const dir of candidates) {
     if (dir.length === 0) continue
-    const raw = await readIfExists(await join(dir, ADVENTURE_FILE))
-    if (raw === null) continue
-    let adventure: Adventure
-    try {
-      adventure = parseAdventure(raw)
-    } catch {
-      continue
-    }
+    const lida = await lerAventuraDaPasta(dir)
+    danificada ||= lida.estado === 'danificada'
+    if (lida.estado !== 'lida') continue
+    const { adventure } = lida
     for (const entry of adventure.scenes) {
       try {
-        if (samePath(await scenePath(dir, entry.file), mapPath)) return { adventure, dir, sceneId: entry.id }
+        if (samePath(await scenePath(dir, entry.file), mapPath)) return { found: { adventure, dir, sceneId: entry.id }, danificada: false }
       } catch {
         // Cena com caminho inválido não é a que foi pedida.
       }
     }
   }
-  return null
+  return { found: null, danificada }
 }
 
 /**
@@ -731,11 +746,12 @@ async function findAdventureFor(mapPath: string): Promise<{ adventure: Adventure
  */
 export async function openMapFileFirst(path: string, naCenaInicial = false): Promise<OpenedMapFile> {
   const map = await loadMapFromDisk(path)
-  const found = await findAdventureFor(path)
+  const { found, danificada } = await findAdventureFor(path)
   await trazerMidiaAoAbrir(path, found === null ? null : found.dir)
   if (found === null) {
     const pastaDoMapaSolto = await dirname(path)
-    return convertLegacyPortals({ path, map, adventure: null, adventureDir: null, activeSceneId: null, scenes: [], changedSceneIds: [], adventureChanged: false, legacySources: [], pastaDoMapaSolto })
+    const solto = { path, map, adventure: null, adventureDir: null, activeSceneId: null, scenes: [], changedSceneIds: [], adventureChanged: false, legacySources: [], pastaDoMapaSolto }
+    return convertLegacyPortals(danificada ? { ...solto, aventuraDanificada: true } : solto)
   }
   const aberta = (naCenaInicial ? await startSceneOf(found) : null) ?? { path, map, sceneId: found.sceneId }
   const scenes = found.adventure.scenes.map((entry): SceneLoad => (entry.id === aberta.sceneId ? { entry, status: 'ok', map: aberta.map } : { entry, status: 'pendente' }))
@@ -923,22 +939,6 @@ async function convertLegacyPortals(opened: OpenedMapFile): Promise<OpenedMapFil
     changedSceneIds: [...changed],
     adventureChanged: added > 0 || opened.adventure === null,
     legacySources: sources,
-  }
-}
-
-/**
- * A pasta já tem o `adventure.json` de OUTRA aventura (id diferente de
- * `adventureId`, ou quebrado a ponto de não dar para saber). A aventura que
- * acaba de nascer de um mapa solto não grava por cima: apagaria a lista de
- * cenas da outra. `false` = pasta sem `adventure.json`, ou com o desta mesma.
- */
-export async function outraAventuraNaPasta(adventureDir: string, adventureId: string): Promise<boolean> {
-  const raw = await readIfExists(await join(adventureDir, ADVENTURE_FILE))
-  if (raw === null) return false
-  try {
-    return parseAdventure(raw).id !== adventureId
-  } catch {
-    return true
   }
 }
 

@@ -2,7 +2,7 @@
 /**
  * CONSERTO DAS FICHAS F1, fatia S5: a pasta da mesa que o plugin de arquivos
  * recusa (fora do escopo do app) volta como `sem-acesso`, sem erro, como o
- * `readIfExists` do mapa; qualquer outro erro do disco continua subindo.
+ * `lerAventuraDaPasta`; qualquer outro erro do disco continua subindo.
  */
 import { describe, expect, it, vi } from 'vitest'
 

@@ -238,25 +238,23 @@ describe('(c) cena cujo arquivo sumiu', () => {
  * (d) MAPA JÁ É AVENTURA (18/11/2026): a aventura que nasceu de um mapa solto
  * grava o `adventure.json` na pasta dele. Se ali já mora o de OUTRA aventura
  * (o `map.json` órfão de uma primeira cena apagada), gravar por cima apagaria a
- * lista de cenas dela: `outraAventuraNaPasta` é a guarda do `gravarAventura`.
+ * lista de cenas dela: é pelo que `lerAventuraDaPasta` diz que o
+ * `gravarAventura` recusa. A danificada fica guardada ao lado
+ * (`doApp/arquivoDoEditor.semPerderTrabalho.test.ts`).
  */
 describe('(d) a pasta já tem outra aventura', () => {
   const pasta = `${MAPS}/map_orfao`
   const aventura = (id: string) =>
     serializeAdventure({ version: 1, id, name: 'Vila', startSceneId: 'scene_vila', scenes: [{ id: 'scene_vila', name: 'Vila', file: 'map.json' }] })
 
-  it('adventure.json de outro id, ou quebrado, conta como outra aventura (o Salvar recusa)', async () => {
-    const { outraAventuraNaPasta } = await import('./mapFileIO')
+  it('a leitura separa a de outro id, a danificada (cortada ou com 0 byte) e a pasta sem nenhuma', async () => {
+    const { lerAventuraDaPasta } = await import('./doMapFileIO/aventuraDaPasta')
+    await expect(lerAventuraDaPasta(pasta)).resolves.toEqual({ estado: 'ausente' })
     arquivos.set(`${pasta}/adventure.json`, aventura('adv_dona_da_pasta'))
-    await expect(outraAventuraNaPasta(pasta, 'map_orfao')).resolves.toBe(true)
-    arquivos.set(`${pasta}/adventure.json`, '{ cortado no meio')
-    await expect(outraAventuraNaPasta(pasta, 'map_orfao')).resolves.toBe(true)
-  })
-
-  it('pasta sem adventure.json, ou com o desta mesma aventura, deixa gravar', async () => {
-    const { outraAventuraNaPasta } = await import('./mapFileIO')
-    await expect(outraAventuraNaPasta(pasta, 'map_orfao')).resolves.toBe(false)
-    arquivos.set(`${pasta}/adventure.json`, aventura('map_orfao'))
-    await expect(outraAventuraNaPasta(pasta, 'map_orfao')).resolves.toBe(false)
+    await expect(lerAventuraDaPasta(pasta)).resolves.toMatchObject({ estado: 'lida', adventure: { id: 'adv_dona_da_pasta' } })
+    for (const estragado of ['{ cortado no meio', '']) {
+      arquivos.set(`${pasta}/adventure.json`, estragado)
+      await expect(lerAventuraDaPasta(pasta)).resolves.toEqual({ estado: 'danificada' })
+    }
   })
 })

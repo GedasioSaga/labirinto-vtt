@@ -11,7 +11,7 @@ import { ARQUIVO_DA_BATALHA_SALVA, batalhaSalvaDoTexto, textoDaBatalhaSalva, typ
  * fica em `<appData>/maps` (o escopo de `desktop/src-tauri/capabilities/default.json`)
  * ou onde o mestre abriu o mapa (`loadMapFromDisk` libera a pasta dele). Nem
  * sempre: o disco pode recusar a pasta, e aí a leitura devolve `sem-acesso`
- * em vez do erro, como o `readIfExists` do mapa. A gravação é a segura de
+ * em vez do erro, como o `lerAventuraDaPasta`. A gravação é a segura de
  * sempre (`writeTextFileSafely`): uma queda no meio não deixa meio arquivo.
  *
  * Fora a recusa da pasta, as três operações lançam o erro do disco: quem chama

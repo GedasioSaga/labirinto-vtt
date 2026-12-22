@@ -578,6 +578,7 @@ export function LoadMapScreen({ onOpenPath, onBack, onVoltarNoTempo }: LoadMapSc
               <span className="lb-maplist__name">{map.name}</span>
               <span className="lb-maplist__meta">
                 {map.width} × {map.height} · grade {map.grid}
+                {map.aventuraDanificada === true && ' · lista de cenas danificada'}
               </span>
             </button>
             <div style={rowActionsStyle}>

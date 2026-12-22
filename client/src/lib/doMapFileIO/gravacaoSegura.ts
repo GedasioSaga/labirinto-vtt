@@ -85,16 +85,6 @@ async function snapshotBeforeWrite(path: string): Promise<PreviousFile> {
   }
 }
 
-export async function readIfExists(path: string): Promise<string | null> {
-  try {
-    if (!(await exists(path))) return null
-    const content = await readTextFile(path)
-    return content.length > 0 ? content : null
-  } catch {
-    return null
-  }
-}
-
 /**
  * Grava texto SEM destruir o que já estava no caminho.
  *
