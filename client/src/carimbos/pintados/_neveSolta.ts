@@ -196,18 +196,14 @@ export function medirAteABeira(g: Grade, campo: Float32Array): Float32Array {
       d[o] = Math.min(Math.abs(a) / Math.max(inclina, 0.2), passo * DIAGONAL)
     }
   }
-  const vizinhos: ReadonlyArray<readonly [salto: number, custo: number]> = [
-    [-1, passo], [-lado, passo], [-lado - 1, passo * DIAGONAL], [-lado + 1, passo * DIAGONAL],
-    [-lado - 2, passo * CAVALO], [-lado + 2, passo * CAVALO], [-2 * lado - 1, passo * CAVALO], [-2 * lado + 1, passo * CAVALO],
-  ]
+  // Os vizinhos saem escritos um a um: numa lista, só esta volta levava metade do tempo de assar a neve.
   const varrer = (de: number, ate: number, anda: 1 | -1): void => {
+    const linha = lado * anda
     for (let o = de; o !== ate; o += anda) {
-      let menor = d[o]
-      for (const [salto, custo] of vizinhos) {
-        const v = d[o + salto * anda]
-        if (v + custo < menor) menor = v + custo
-      }
-      d[o] = menor
+      const reto = Math.min(d[o - anda], d[o - linha])
+      const canto = Math.min(d[o - linha - anda], d[o - linha + anda])
+      const cavalo = Math.min(d[o - linha - 2 * anda], d[o - linha + 2 * anda], d[o - 2 * linha - anda], d[o - 2 * linha + anda])
+      d[o] = Math.min(d[o], reto + passo, canto + passo * DIAGONAL, cavalo + passo * CAVALO)
     }
   }
   varrer(lado * 2 + 2, lado * lado, 1)
