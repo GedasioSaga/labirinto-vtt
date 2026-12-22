@@ -409,9 +409,13 @@ export function criarGuiasDoArrasto(ctx: ContextoDasGuias) {
    * Candidatas de um arrasto de PONTO (ponta de parede ou de linha,
    * vértice de sala): as caixas das peças e os pontos soltos que elas não
    * cobrem. Mesmas exclusões do arrasto de corpo.
+   *
+   * É aqui que todo arrasto de ponta começa: cada um é um passo próprio do Ctrl+Z, mesmo o segundo na mesma ponta
+   * (`updateLinePoint` junta os movimentos seguidos).
    */
   const startPointGuides = (moving: Partial<AreaSelection>, points: GuidePointKind): AreaBounds[] => {
-    const { map } = useMapStore.getState()
+    const { map, encerrarEdicaoContinua } = useMapStore.getState()
+    encerrarEdicaoContinua()
     const search = guideSearch(moving)
     return [...guideBoxesForDrag(map, search), ...guidePointsForDrag(map, points, search)]
   }

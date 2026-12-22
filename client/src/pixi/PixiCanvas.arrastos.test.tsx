@@ -10,8 +10,8 @@ import type { Drawing, MapData, Pin, Region, Stair, Token, Wall } from '../types
 import { PixiCanvas } from './PixiCanvas'
 
 /**
- * O ARRASTO DO MESTRE (22/12/2026), com o PixiCanvas montado e o ponteiro e o teclado de verdade: o cadeado da Sala
- * segura também pela parede e pelo laço.
+ * O ARRASTO DO MESTRE (22/12/2026, bugs 12 e 13), com o PixiCanvas montado e o ponteiro e o teclado de verdade: a ponta
+ * da linha gasta um Ctrl+Z por arrasto, e o cadeado da Sala segura também pela parede e pelo laço.
  *
  * Mesmo arranjo sem navegador de `PixiCanvas.soltarFora.test.tsx`.
  */
@@ -148,6 +148,35 @@ function arrasta(de: Ponto, ate: Ponto, passos = 6, altKey = false): void {
 }
 
 const s = () => useMapStore.getState()
+
+describe('a ponta da linha', () => {
+  const pontaDaLinha = (): number | undefined => {
+    const linha = s().map.drawings[0]
+    return linha?.kind === 'line' ? linha.x2 : undefined
+  }
+
+  it('um arrasto é um Ctrl+Z só, por mais que o mouse ande, e o que veio antes continua a desfazer', async () => {
+    await abre(mapaBase(), [{ kind: 'drawing', id: 'linha' }])
+    act(() => {
+      for (let i = 0; i < 5; i++) s().addWall({ ...SOLTA, id: `nova${i}`, y1: 900, y2: 900 })
+    })
+    arrasta({ x: 1300, y: 600 }, { x: 1400, y: 660 }, 60)
+    ponteiro('pointerup', { x: 1400, y: 660 })
+    arrasta({ x: 1400, y: 660 }, { x: 1500, y: 660 }, 60)
+    ponteiro('pointerup', { x: 1500, y: 660 })
+    expect(pontaDaLinha()).toBeCloseTo(1500, 0)
+    expect(s().past).toHaveLength(7)
+
+    act(() => s().undo())
+    expect(pontaDaLinha()).toBeCloseTo(1400, 0)
+    act(() => s().undo())
+    expect(pontaDaLinha()).toBe(1300)
+    act(() => {
+      for (let i = 0; i < 5; i++) s().undo()
+    })
+    expect(s().map.walls).toEqual([...PAREDES, SOLTA])
+  })
+})
 
 describe('o cadeado da Sala', () => {
   const TRAVADA: Region = { ...SALA, locked: true }

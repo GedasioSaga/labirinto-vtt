@@ -15,7 +15,7 @@ import { movedRoomIds } from './selecao'
 import { moverSelecaoNoArrasto, reparentRooms, settleRoomRotation } from './ajudantes'
 
 export function criarFatiaDosArrastos(ctx: ContextoDaStore) {
-  const { set, get, withHistory } = ctx
+  const { set, get, withHistory, encerrarDigitacao } = ctx
   return {
     resizeRoomDimensions: (id, wPx, hPx) => withHistory((map) => reparentRooms(mapFactory.resizeRoomDimensions(map, id, wPx, hPx), [id], map)),
     resizeRoomCornerLive: (id, corner, x, y, passo) => set((state) => ({
@@ -118,12 +118,15 @@ export function criarFatiaDosArrastos(ctx: ContextoDaStore) {
       return true
     },
 
+    // Chamada a cada movimento do mouse: os passos seguidos da mesma ponta juntam num só (22/12/2026). Um por movimento
+    // enchia o teto do histórico num arrasto, e o que veio antes não se desfazia mais.
     updateLinePoint: (drawingId, endpoint, x, y) => {
       const before = get().map
       const after = mapFactory.updateLinePoint(before, drawingId, endpoint, x, y)
       if (after === before) return
-      withHistory(() => after)
+      withHistory(() => after, `ponta-da-linha:${drawingId}:${endpoint}`)
     },
+    encerrarEdicaoContinua: () => encerrarDigitacao(),
     moveDrawing: (drawingId, dx, dy) => withHistory((map) => mapFactory.moveDrawing(map, drawingId, dx, dy)),
     moveTokenLive: (id, targetX, targetY, atravessar = false, muralha = SEM_MURALHA) => {
       const { map } = get()

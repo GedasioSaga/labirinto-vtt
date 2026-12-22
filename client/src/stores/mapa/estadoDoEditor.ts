@@ -427,6 +427,8 @@ export interface EstadoDoEditor {
    * entrada de undo só, não duas.
    */
   insertClonedEntityLive: (cloned: CloneableEntity, sourceRegionId?: string) => void
+  /** A próxima mudança abre outro passo do Ctrl+Z, mesmo no mesmo campo ou na mesma ponta (um arrasto novo). */
+  encerrarEdicaoContinua: () => void
   setActiveTool: (tool: DrawingTool) => void
   /** "Criar sala dentro": a próxima Sala desenhada tenta virar filha desta.
    *  Estado de UI, sem histórico. Limpo ao criar a sala e ao trocar para
