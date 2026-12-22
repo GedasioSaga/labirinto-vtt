@@ -72,7 +72,7 @@ export function criarVistaDoPredioNoHost(ctx: ContextoDaVistaNoHost) {
     if (olho === null || abertura.fundo !== 'andar' || andar === undefined) return base
     const deBaixo = andarVistoDeCima(andar, {
       fichasDeJogador: allPlayerTokens(ownership),
-      zonaReveladaAEla: (zoneId) => secretReveals?.get(zoneId)?.has(playerId) === true,
+      reveladoAEla: (id) => secretReveals?.get(id)?.has(playerId) === true,
       salasDescobertas: existingMemory(playerId, andar, 0)?.secretRooms,
     })
     const area = areaVistaDeCima(abertura, olho, casa)

@@ -30,11 +30,11 @@ function mapa(comParede: boolean): MapData {
   } as MapData
 }
 
-const tiro: TiroDoMestre = { id: 'tiro-1', mapId: 'm-patio', modelo: 'muralha', forma: 'reta', voo: 0.8, area: 0.5, tremor: 2, origem: BOCA, quedas: [QUEDA] }
+const tiro: TiroDoMestre = { id: 'tiro-1', peca: 'p-canhao-inimigo', mapId: 'm-patio', modelo: 'muralha', forma: 'reta', voo: 0.8, area: 0.5, tremor: 2, origem: BOCA, quedas: [QUEDA] }
 
-function mesa(comParede: boolean) {
+function mesa(comParede: boolean, extra: Partial<MapData> = {}) {
   let n = 0
-  const mundo: HostWorld = { open: { sceneId: 's-patio', name: 'Patio', map: mapa(comParede) }, background: [] }
+  const mundo: HostWorld = { open: { sceneId: 's-patio', name: 'Patio', map: { ...mapa(comParede), ...extra } }, background: [] }
   const s = createHostSession({ code: CODE, visionRadius: 1400, now: () => 0, randomId: () => `id-${(n += 1)}` })
   const entrada = s.handleMessage('c1', { type: 'join', code: CODE, name: 'Ana' }, mundo)
   const welcome = entrada.outbound[0]?.msg
@@ -69,5 +69,24 @@ describe('tiro de canhão: a jogadora só recebe o que a luz dela vê', () => {
     const msg = s.tiroDeCanhao(tiro, mundo).outbound.find((o) => o.clientId === 'c1')?.msg
     if (msg?.type !== 'canhao.tiro') throw new Error('esperava canhao.tiro')
     expect(msg.tiro.origem).toEqual(BOCA)
+  })
+
+  it('o canhão que ela não tem no mapa, num lugar que ela enxerga: vai a queda, nunca a boca nem a faixa que sai dela', () => {
+    const [canhao] = mapa(false).props
+    const emVolta = [{ x: 20 * G, y: G }, { x: 29 * G, y: G }, { x: 29 * G, y: 9 * G }, { x: 20 * G, y: 9 * G }]
+    const casos: Record<string, Partial<MapData>> = {
+      'na zona oculta': { concealZones: [{ id: 'z', name: 'Emboscada', points: emVolta, revealed: false }] },
+      secreto: { props: [{ ...canhao, secret: true }] },
+      escondido: { props: [{ ...canhao, hidden: true }] },
+      'noutro piso': { props: [{ ...canhao, piso: 1 }] },
+    }
+    for (const [caso, extra] of Object.entries(casos)) {
+      const { s, mundo } = mesa(false, extra)
+      const msg = s.tiroDeCanhao(tiro, mundo).outbound.find((o) => o.clientId === 'c1')?.msg
+      if (msg?.type !== 'canhao.tiro') throw new Error('esperava canhao.tiro')
+      expect(msg.tiro.quedas, caso).toEqual([QUEDA])
+      expect(msg.tiro.origem, caso).toBeUndefined()
+      expect(msg.tiro.faixa, caso).toBeUndefined()
+    }
   })
 })

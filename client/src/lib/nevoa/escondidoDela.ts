@@ -1,0 +1,75 @@
+/**
+ * O QUE ESTÁ ESCONDIDO DELA NESTE PISO, para as mensagens que correm ao lado do recorte: a abertura para o andar de
+ * baixo (`andarVistoDeCima.ts`), o tiro do canhão (`net/sessao/canhaoNaSessao.ts`) e o recado do mundo que muda
+ * (`net/sessao/recadosDoMundoNaSessao.ts`). Cada uma fazia a sua conta do que está à vista, só com a luz e o teto, e a
+ * peça que o recorte não entrega aparecia por elas (22/12/2026). A luz e o teto continuam sendo de quem chama.
+ *
+ * As contas são as das fases do recorte (`lib/fogFilter.ts`), não cópias: camada, zona oculta (com o pincel de revelar)
+ * e sala secreta fechada.
+ */
+import type { MapData, Prop, Wall } from '../../types/map'
+import { contextoDeCamadas } from '../camadas/consulta'
+import { mapaDoPiso, pisoDe } from '../pisos'
+import { pointInPolygonInclusive } from '../roomNesting'
+import { propSamplePoints, wallMidpoint, wallSamples } from './amostras'
+import { comCamadaApagadaOcultaDoJogador } from './escondidoDosJogadores'
+import { faseDasSalasSecretas } from './faseDasSalasSecretas'
+import { faseDasZonasOcultas } from './faseDasZonasOcultas'
+import { isUsablePolygon, strictlyInside } from './salaSecreta'
+
+export interface OQueAbriuParaEla {
+  /** As salas secretas que ela já achou (`PlayerMemory.secretRooms`; a sala em que a ficha dela pisa entra na 1ª tela). */
+  salasDescobertas?: ReadonlySet<string>
+  /** "Revelar para…": a zona ou a peça secreta que o mestre abriu só a ela. */
+  reveladoAEla?: (id: string) => boolean
+}
+
+const NADA_REVELADO = (): boolean => false
+
+/** As salas secretas que seguem fechadas para ela, com o que some junto, e a pergunta por parede. */
+export function salasFechadasPara(map: MapData, salasDescobertas: ReadonlySet<string> | undefined) {
+  // Sem olhos: só o que ela já descobriu abre.
+  const salas = faseDasSalasSecretas({
+    cegas: new Set(),
+    discoveredSecretRooms: salasDescobertas,
+    limitesDaVisao: new Map(),
+    map,
+    olhoDeCima: true,
+    ownTokens: [],
+    radiusByToken: new Map(),
+  })
+  const fechadas = salas.secretRooms.filter((r) => isUsablePolygon(r.points))
+  /** A parede da sala secreta fechada, ou a solta lá dentro sem o vínculo dela; a que só corre na borda não conta. */
+  const daSalaSecreta = (w: Wall): boolean =>
+    (w.regionId !== undefined && salas.secretRoomIds.has(w.regionId)) ||
+    fechadas.some((r) => {
+      const amostras = wallSamples(w)
+      return amostras.every((p) => pointInPolygonInclusive(p, r.points)) && amostras.some((p) => strictlyInside(r.points, p))
+    })
+  return { ...salas, daSalaSecreta }
+}
+
+/** As perguntas por peça num piso do mapa do mestre. `true` = o recorte dela não a entrega. */
+export function escondidoDela(mapaInteiro: MapData, piso: number, abriu: OQueAbriuParaEla = {}): { objeto: (prop: Prop) => boolean; porta: (wall: Wall) => boolean } {
+  const reveladoAEla = abriu.reveladoAEla ?? NADA_REVELADO
+  const map = comCamadaApagadaOcultaDoJogador(mapaDoPiso(mapaInteiro, piso))
+  const { inConcealZone } = faseDasZonasOcultas({ map, revealedToPlayer: reveladoAEla })
+  const { inSecretRoom, daSalaSecreta } = salasFechadasPara(map, abriu.salasDescobertas)
+  const camadas = contextoDeCamadas(map)
+  return {
+    objeto: (prop) =>
+      prop.hidden === true ||
+      (prop.secret === true && !reveladoAEla(prop.id)) ||
+      pisoDe(prop) !== piso ||
+      !camadas.jogadorVeItem('objeto', prop) ||
+      propSamplePoints(prop).some((p) => inConcealZone(p) || inSecretRoom(p)),
+    // A porta com o meio na zona, a secreta e a da sala fechada vão como parede lisa, ou não vão.
+    porta: (wall) =>
+      wall.hidden === true ||
+      wall.door?.secret === true ||
+      pisoDe(wall) !== piso ||
+      !camadas.jogadorVeItem('parede', wall) ||
+      inConcealZone(wallMidpoint(wall)) ||
+      daSalaSecreta(wall),
+  }
+}

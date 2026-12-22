@@ -124,7 +124,7 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pic
       const id = novoId()
       const tremor = tremorDaQueda(canhao.tremor, 0)
       useCanhaoStore.getState().lancar({ id, modelo: canhao.modelo, forma: canhao.forma, voo, area: canhao.area, quedas, origem, inicio: agora, ...(tremor.px > 0 ? { tremor } : {}) })
-      hostBridgeRef.current?.tiroDeCanhao({ id, mapId: map.id, modelo: canhao.modelo, forma: canhao.forma, voo, area: canhao.area, tremor: canhao.tremor, origem, quedas })
+      hostBridgeRef.current?.tiroDeCanhao({ id, peca: pegado, mapId: map.id, modelo: canhao.modelo, forma: canhao.forma, voo, area: canhao.area, tremor: canhao.tremor, origem, quedas })
       estado.firmeza = FIRMEZA_DEPOIS_DO_TIRO
       const ultimaQueda = (voo + atrasoDaBala(canhao.forma, quedas.length - 1)) * 1000
       estado.proximo = agora + Math.max(FOLEGO_MS, ultimaQueda)
