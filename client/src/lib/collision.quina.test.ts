@@ -205,3 +205,52 @@ describe('passar rente à quina: emenda desenhada à mão, fora do pixel exato',
     expect(findTokenPath(de, para, [baixo, pendurada], grade)).toEqual([de, para])
   })
 })
+
+// A sala fechada é fechada: o raspão existe para CONTORNAR a ponta da parede, e
+// quem corta uma parede perto do canto e para antes da outra não contornou nada.
+describe('sala fechada: raspar a quina não entra', () => {
+  const grade = 64
+  /** Sala de 6x6 casas, sem porta, do (4,4) ao (10,10); `fresta` afasta cada parede da quina em que ela começa. */
+  const salaFechada = (fresta: number): Wall[] => {
+    const de = 4 * grade
+    const ate = 10 * grade
+    return [
+      wall('norte', de + fresta, de, ate, de),
+      wall('leste', ate, de + fresta, ate, ate),
+      wall('sul', ate - fresta, ate, de, ate),
+      wall('oeste', de, ate - fresta, de, de),
+    ]
+  }
+  /** Os arrastos que ligam um ponto de fora (de 1/4 em 1/4 de casa) a um de dentro perto das quatro quinas, num sentido ou no outro. */
+  const furos = (sala: Wall[]): string[] => {
+    const achados: string[] = []
+    const perto = [2, 6, 11, 17, 26]
+    const noEixo = [...perto.map((px) => 4 * grade + px), ...perto.map((px) => 10 * grade - px)]
+    for (let fx = 2.25; fx < 12; fx += 0.25) {
+      for (let fy = 2.25; fy < 12; fy += 0.25) {
+        if (fx >= 4 && fx <= 10 && fy >= 4 && fy <= 10) continue
+        const fora = { x: fx * grade, y: fy * grade }
+        for (const x of noEixo) {
+          for (const y of noEixo) {
+            const dentro = { x, y }
+            if (findTokenPath(fora, dentro, sala, grade) !== null) achados.push(`entra ${fx},${fy} -> ${x},${y}`)
+            if (findTokenPath(dentro, fora, sala, grade) !== null) achados.push(`sai ${x},${y} -> ${fx},${fy}`)
+          }
+        }
+      }
+    }
+    return achados
+  }
+
+  it('nenhum arrasto liga o lado de fora ao de dentro', () => {
+    expect(furos(salaFechada(0))).toEqual([])
+  })
+
+  it('a fresta de 0,25 px da emenda feita à mão também não abre a sala', () => {
+    const sala = salaFechada(0.25)
+    expect(furos(sala)).toEqual([])
+    // Reto pela fresta, sem encostar em parede nenhuma: a parede sul acaba em x = 639,75 e a leste passa em 640.
+    const pelaFresta = { de: { x: 640.875, y: 660 }, ate: { x: 638.875, y: 620 } }
+    expect(findTokenPath(pelaFresta.de, pelaFresta.ate, sala, grade)).toBeNull()
+  })
+})

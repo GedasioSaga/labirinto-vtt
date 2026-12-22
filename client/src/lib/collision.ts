@@ -53,12 +53,18 @@ export function moveCrossesWall(from: Point, to: Point, wall: Wall): boolean {
   return segmentsIntersect(from, to, { x: wall.x1, y: wall.y1 }, { x: wall.x2, y: wall.y2 })
 }
 
-function distanceToSegment(p: Point, a: Point, b: Point): number {
+/** O ponto do trecho `a`-`b` mais perto de `p`. */
+function nearestOnSegment(p: Point, a: Point, b: Point): Point {
   const dx = b.x - a.x
   const dy = b.y - a.y
   const lengthSq = dx * dx + dy * dy
   const t = lengthSq === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSq))
-  return Math.hypot(p.x - (a.x + dx * t), p.y - (a.y + dy * t))
+  return { x: a.x + dx * t, y: a.y + dy * t }
+}
+
+function distanceToSegment(p: Point, a: Point, b: Point): number {
+  const perto = nearestOnSegment(p, a, b)
+  return Math.hypot(p.x - perto.x, p.y - perto.y)
 }
 
 /**
@@ -162,6 +168,88 @@ function tipClosesPassage(from: Point, to: Point, tip: Point, blockers: readonly
   return false
 }
 
+/**
+ * A fresta entre duas paredes que conta como emenda fechada mesmo para o traço
+ * que não encosta em nenhuma: abaixo de 1 px ela é sobra do desenho (a sala
+ * girada ou emendada à mão deixa centésimos), nunca passagem.
+ */
+const FRESTA_FECHADA_PX = 1
+/** Quanto o contorno passa além da ponta da parede: o bastante para não encostar nela. */
+const ALEM_DA_PONTA_PX = 1
+
+interface Trecho {
+  a: Point
+  b: Point
+}
+
+function trechoDaParede(w: Wall): Trecho {
+  return { a: { x: w.x1, y: w.y1 }, b: { x: w.x2, y: w.y2 } }
+}
+
+/** As emendas que fecham as frestas de até `folga` px entre a ponta de uma parede e as outras, nas pontas a até `alcance` px do traço. */
+function emendasPerto(from: Point, to: Point, paredes: readonly Trecho[], folga: number, alcance: number): Trecho[] {
+  const emendas: Trecho[] = []
+  // A caixa do traço descarta quase toda ponta sem raiz quadrada: a conta roda em cada passo de cada ficha.
+  const esquerda = Math.min(from.x, to.x) - alcance
+  const direita = Math.max(from.x, to.x) + alcance
+  const topo = Math.min(from.y, to.y) - alcance
+  const base = Math.max(from.y, to.y) + alcance
+  const longe = (p: Point): boolean =>
+    p.x < esquerda || p.x > direita || p.y < topo || p.y > base || distanceToSegment(p, from, to) > alcance
+  for (const parede of paredes) {
+    for (const ponta of [parede.a, parede.b]) {
+      if (longe(ponta)) continue
+      for (const outra of paredes) {
+        if (outra === parede) continue
+        const encontro = nearestOnSegment(ponta, outra.a, outra.b)
+        const vao = Math.hypot(encontro.x - ponta.x, encontro.y - ponta.y)
+        if (vao > 0 && vao <= folga) emendas.push({ a: ponta, b: encontro })
+      }
+    }
+  }
+  return emendas
+}
+
+/**
+ * Dá para CONTORNAR de verdade as pontas raspadas? Procura um caminho de
+ * `from` a `to` que passe logo além das pontas perto do traço (a até `graze` px
+ * dele) sem cortar parede nem emenda. Sem isso, cortar uma parede perto do canto
+ * e parar antes da outra contava como raspão, e a ficha entrava na sala fechada.
+ */
+function contornaAsPontas(from: Point, to: Point, blockers: readonly Wall[], graze: number): boolean {
+  const alcance = 2 * graze + ALEM_DA_PONTA_PX
+  const perto = blockers.map(trechoDaParede).filter(({ a, b }) => {
+    if (segmentsIntersect(from, to, a, b)) return true
+    const distancias = [distanceToSegment(a, from, to), distanceToSegment(b, from, to), distanceToSegment(from, a, b), distanceToSegment(to, a, b)]
+    return Math.min(...distancias) <= alcance
+  })
+  const barreiras = [...perto, ...emendasPerto(from, to, perto, graze, alcance)]
+  const livre = (p: Point, q: Point): boolean => !barreiras.some((t) => segmentsIntersect(p, q, t.a, t.b))
+  let porVisitar: Point[] = []
+  for (const { a, b } of perto) {
+    const length = Math.hypot(b.x - a.x, b.y - a.y)
+    if (length === 0) continue
+    const ux = ((b.x - a.x) / length) * ALEM_DA_PONTA_PX
+    const uy = ((b.y - a.y) / length) * ALEM_DA_PONTA_PX
+    if (distanceToSegment(a, from, to) <= graze) porVisitar.push({ x: a.x - ux, y: a.y - uy })
+    if (distanceToSegment(b, from, to) <= graze) porVisitar.push({ x: b.x + ux, y: b.y + uy })
+  }
+  const fila: Point[] = [from]
+  for (let aqui = fila.pop(); aqui !== undefined; aqui = fila.pop()) {
+    if (livre(aqui, to)) return true
+    const daqui = aqui
+    const vistos = porVisitar.filter((p) => livre(daqui, p))
+    porVisitar = porVisitar.filter((p) => !vistos.includes(p))
+    fila.push(...vistos)
+  }
+  return false
+}
+
+/** O traço que não encosta em parede nenhuma passa por uma fresta menor que `FRESTA_FECHADA_PX`? */
+function passaPorFresta(from: Point, to: Point, blockers: readonly Wall[]): boolean {
+  return emendasPerto(from, to, blockers.map(trechoDaParede), FRESTA_FECHADA_PX, FRESTA_FECHADA_PX).some((e) => segmentsIntersect(from, to, e.a, e.b))
+}
+
 /** Folga padrão (px de mundo) quando o chamador não informa a célula: 1 célula do mapa novo (64 px). */
 export const DEFAULT_DOOR_SLACK = 64
 /** Distância das pontas do vão até o ponto de passagem: longe da junta com o pedaço de parede vizinho. */
@@ -171,7 +259,7 @@ const DOOR_EDGE_INSET = 2
  * O traço reto passa sem cruzar parede que barra. Raspar a ponta de uma
  * parede passa (a diagonal entre células vizinhas cai EXATAMENTE na quina da
  * grade, onde as paredes terminam), a menos que outra parede emendada naquela
- * quina feche o outro lado.
+ * quina feche o outro lado ou que não haja como contornar a ponta.
  */
 function isPathClear(from: Point, to: Point, walls: readonly Wall[], graze: number): boolean {
   const blockers = walls.filter(blocksPassage)
@@ -181,7 +269,8 @@ function isPathClear(from: Point, to: Point, walls: readonly Wall[], graze: numb
     if (contact === 'crosses') return false
     if (contact !== null) tips.push(contact)
   }
-  return !tips.some((tip) => tipClosesPassage(from, to, tip, blockers, graze))
+  if (tips.length === 0) return !passaPorFresta(from, to, blockers)
+  return !tips.some((tip) => tipClosesPassage(from, to, tip, blockers, graze)) && contornaAsPontas(from, to, blockers, graze)
 }
 
 /**
