@@ -1,5 +1,7 @@
+import { pisoDoJogador } from '../../lib/fogFilter'
+import { escondidoDela } from '../../lib/nevoa/escondidoDela'
 import type { MapData } from '../../types/map'
-import { coisasQueMudaram, PERCEBEM_PADRAO, recadosDaFicha, type PercebemDoMundo } from '../../regras/mundoQueMuda'
+import { type CoisaQueMudou, coisasQueMudaram, PERCEBEM_PADRAO, recadosDaFicha, type PercebemDoMundo } from '../../regras/mundoQueMuda'
 import type { PlayerMemory } from '../memoriaNoHost'
 import type { HostMessage } from '../protocol'
 import { allScenes, type HostMapSource, type HostScene, type HostWorld, toWorld } from './mundoDaSessao'
@@ -10,10 +12,10 @@ import { inAnyRing } from './utilidadesDaSessao'
 /**
  * O MUNDO QUE MUDA (ideia 8, volta 2 do conselho): os RECADOS de quem viu ou ouviu a mudança. Cada jogadora em jogo
  * recebe só o que as fichas dela perceberam (`recadosDaFicha` em `regras/mundoQueMuda.ts`): "Uma porta trancou" se a
- * porta estava na luz dela antes da troca (`PlayerMemory.vision` menos o coberto, como o canhão), "Você ouve uma
- * tranca" se só ouviu. Vai como o `scene.note` de sempre, com um id da mudança; o Desfazer do mestre recolhe o recado
- * da tela de quem o recebeu (`notes.recolher`). Não muda o mapa nem a memória, e não entra no caderno guardado no
- * host: é um instante, como o abalo.
+ * porta estava na luz dela antes da troca (`PlayerMemory.vision` menos os tetos, como o canhão) e no mapa dela (a da
+ * zona oculta e a da sala secreta não estão: `escondidoDela`), "Você ouve uma tranca" se só ouviu. Vai como o
+ * `scene.note` de sempre, com um id da mudança; o Desfazer do mestre recolhe o recado da tela de quem o recebeu
+ * (`notes.recolher`). Não muda o mapa nem a memória, e não entra no caderno guardado no host: é um instante, como o abalo.
  */
 export interface ContextoDosRecadosDoMundo {
   byClient: Map<string, string>
@@ -23,6 +25,8 @@ export interface ContextoDosRecadosDoMundo {
   ownership: Record<string, string[]>
   randomId: () => string
   now: () => number
+  /** "Revelar para…": por zona, a quem o mestre a abriu. Ausente = escondida de todos. */
+  secretReveals?: ReadonlyMap<string, ReadonlySet<string>>
 }
 
 /** Os recados de uma mudança e o id para o Desfazer recolher; `null` = ninguém percebeu nada. */
@@ -46,7 +50,15 @@ export function criarRecadosDoMundoNaSessao(ctx: ContextoDosRecadosDoMundo) {
     const coisas = coisasQueMudaram(mapaDeAntes, scene.map)
     if (coisas.length === 0) return ''
     const memoria = ctx.existingMemory(playerId, mapaDeAntes)
-    const ve = (p: { x: number; y: number }) => memoria !== undefined && inAnyRing(memoria.vision, p) && !inAnyRing(memoria.covered, p)
+    const escondido = escondidoDela(mapaDeAntes, pisoDoJogador(mapaDeAntes, playerId, ctx.ownership), {
+      salasDescobertas: memoria?.secretRooms,
+      reveladoAEla: (id) => ctx.secretReveals?.get(id)?.has(playerId) === true,
+    })
+    const noMapaDela = (coisa: CoisaQueMudou): boolean => {
+      const porta = mapaDeAntes.walls.find((w) => w.id === coisa.id)
+      return porta !== undefined && !escondido.porta(porta)
+    }
+    const ve = (p: { x: number; y: number }, coisa: CoisaQueMudou) => memoria !== undefined && inAnyRing(memoria.vision, p) && !inAnyRing(memoria.covered, p) && noMapaDela(coisa)
     const minhas = new Set(ctx.ownership[playerId] ?? [])
     const linhas = scene.map.tokens
       .filter((t) => minhas.has(t.id))

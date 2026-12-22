@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { buildPin, createEmptyMap } from '../lib/mapFactory'
 import { aplicarEstadoNoMapa } from '../lib/estadoDoMundo'
-import type { DoorState, MapData, Pin, Prop, Token, Wall } from '../types/map'
+import { PERCEBEM_PADRAO } from '../regras/mundoQueMuda'
+import type { DoorState, MapData, Pin, Prop, Region, Token, Wall } from '../types/map'
 import { createHostSession, DOOR_TOGGLE_MIN_INTERVAL_MS, type HostResult } from './hostSession'
 
 /**
@@ -118,5 +119,25 @@ describe('o mundo que muda não vaza para o jogador', () => {
     // Nada do que ela recebeu, em nenhuma mensagem, diz o que o mestre preparou ou o que está escondido.
     const tudo = JSON.stringify(recebido)
     for (const segredo of SEGREDOS) expect(tudo, segredo).not.toContain(segredo)
+  })
+
+  it('a porta que não está no mapa dela (zona oculta, sala secreta) não vira "Uma porta trancou."', () => {
+    const recado = (extra: Partial<MapData>): string[] => {
+      const antes: MapData = { ...salao(), ...extra }
+      let n = 0
+      const s = createHostSession({ code: CODE, visionRadius: 700, now: () => 0, randomId: () => `id-${(n += 1)}` })
+      const welcome = s.handleMessage('c1', { type: 'join', code: CODE, name: 'Lara' }, antes).outbound[0]?.msg
+      if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
+      s.assignToken(welcome.playerId, 'lara')
+      s.broadcast(antes)
+      // Sem a audição: só o que ela VIU. O que se ouve pela parede é outra regra.
+      const r = s.recadosDoMundo(antes, aplicarEstadoNoMapa(antes, ENERGIA, 'Desligada'), { ...PERCEBEM_PADRAO, ouvirCasas: 0 })
+      return r.outbound.flatMap((o) => (o.msg.type === 'scene.note' ? [o.msg.text] : []))
+    }
+    const emVolta = [{ x: 100, y: 350 }, { x: 300, y: 350 }, { x: 300, y: 600 }, { x: 100, y: 600 }]
+    const despensa: Region = { id: 'despensa', tag: 'sala', fillColor: '#333333', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: 'Despensa' }, secret: true, points: [{ x: 120, y: 400 }, { x: 280, y: 400 }, { x: 280, y: 600 }, { x: 120, y: 600 }] }
+    expect(recado({}), 'controle').toEqual(['Uma porta trancou.'])
+    expect(recado({ concealZones: [{ id: 'z', name: 'Emboscada', points: emVolta, revealed: false }] }), 'zona oculta').toEqual([])
+    expect(recado({ regions: [despensa], walls: salao().walls.map((w) => (w.id === 'porta-cozinha' ? { ...w, regionId: 'despensa' } : w)) }), 'sala secreta').toEqual([])
   })
 })

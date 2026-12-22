@@ -250,16 +250,16 @@ function pontoParaOlhar(coisa: CoisaQueMudou, ficha: Ponto, grid: number): Ponto
 
 /**
  * O que UMA ficha percebe da mudança (o `percepcoes` do protótipo): a luz em cujo raio ela está (só com
- * `percebem.luz`) e a porta mais perto que ela VIU mexer (`ve`: o ponto estava na luz dela antes da troca) ou, sem
- * nenhuma vista, a que ela ouviu até `percebem.ouvirCasas` (0 = não ouve). Porta que só tranca ou só destranca, sem
- * abrir nem fechar, não se vê: se ouve. Passagem secreta, zona e pino nunca viram texto. O recado nunca diz o nome do
- * estado, o valor nem qual porta.
+ * `percebem.luz`) e a porta mais perto que ela VIU mexer (`ve`: o ponto estava na luz dela antes da troca, e a porta no
+ * mapa dela) ou, sem nenhuma vista, a que ela ouviu até `percebem.ouvirCasas` (0 = não ouve). Porta que só tranca ou só
+ * destranca, sem abrir nem fechar, não se vê: se ouve. Passagem secreta, zona e pino nunca viram texto. O recado nunca
+ * diz o nome do estado, o valor nem qual porta.
  */
 export function recadosDaFicha(
   coisas: readonly CoisaQueMudou[],
   ficha: Ponto & { piso: number },
   grid: number,
-  ve: (p: Ponto) => boolean,
+  ve: (p: Ponto, coisa: CoisaQueMudou) => boolean,
   percebem: Readonly<PercebemDoMundo> = PERCEBEM_PADRAO,
 ): string[] {
   const daqui = coisas.filter((c) => c.piso === ficha.piso && !c.secreta)
@@ -272,7 +272,7 @@ export function recadosDaFicha(
   else if (apagou) linhas.push('A luz apagou.')
   const portas = daqui.filter((c) => c.tipo === 'porta').sort((a, b) => dist(a) - dist(b))
   const mexeuAFolha = (c: CoisaQueMudou) => (c.de === 'aberta') !== (c.para === 'aberta')
-  const vista = portas.find((c) => mexeuAFolha(c) && ve(pontoParaOlhar(c, ficha, grid)))
+  const vista = portas.find((c) => mexeuAFolha(c) && ve(pontoParaOlhar(c, ficha, grid), c))
   const ouvida = percebem.ouvirCasas > 0 ? portas.find((c) => dist(c) <= percebem.ouvirCasas * grid) : undefined
   if (vista !== undefined) linhas.push(PORTA_VISTA[vista.para] ?? 'Uma porta mexeu.')
   else if (ouvida !== undefined) linhas.push(ouvida.de === 'trancada' && ouvida.para === 'fechada' ? 'Você ouve uma tranca abrir.' : PORTA_OUVIDA[ouvida.para] ?? 'Você ouve uma porta.')
