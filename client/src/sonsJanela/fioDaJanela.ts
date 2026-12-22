@@ -100,6 +100,8 @@ export function criarFioDosSons(sessao: string, abrirCanal: (nome: string) => Ca
     if (estado.app !== appVisto) {
       appVisto = estado.app
       enviadas = estado.vez
+      // Os sons do fio de antes morreram com ele, sem aviso. O que soa neste vem logo depois do estado.
+      for (const instancia of [...soando.keys()]) avisarDoMotor({ tipo: 'terminou', instancia, motivo: 'parado' })
     }
     const emDia = estado.vez >= enviadas
     useBibliotecaDeSonsStore.setState({
