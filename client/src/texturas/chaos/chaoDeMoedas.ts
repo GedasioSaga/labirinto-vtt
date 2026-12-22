@@ -9,7 +9,7 @@
  * O volume mora na COR de cada moeda, e não numa mancha passada por cima: a moeda da encosta da luz é clara inteira, a da
  * outra é parda inteira, e o monte continua feito de moedas. Tudo o que é raro (a prata, a pedrinha, o brilho) é miúdo e
  * apagado de propósito: o ladrilho repete a cada 8 casas, e uma marca forte viraria carimbo. A beira do tapete não é daqui:
- * o mestre a acaba com o carimbo das moedas soltas, que tem o mesmo ouro.
+ * o mestre a acaba com o carimbo das moedas soltas, de um ouro só um pouco mais aceso que este.
  */
 import { hash, misturar, rgb, type Rgb } from '../ruido'
 import { BLOCO, CASAS, chaoVelho, daTabela, formaDaPeca, LADO_DA_TABELA, limitar, LUZ_X, LUZ_Y, MACIO, POR_CASA, primeiroTexel, puxar, tabelaDeRuido, TEXEL, ultimoTexel, type Bloco, type Peca } from './_pisosGastos'
