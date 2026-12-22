@@ -221,10 +221,10 @@ const COM_AREIA: Versao = {
   ...LIMPA,
   semente: 8641,
   tons: ['#a98a68', '#a58665', '#ad8e6d', '#a88b6c', '#a28463'].map(rgb),
-  jeito: { ...JEITO, clara: rgb('#d3bb95'), escura: rgb('#6e553f'), altura: 0.02, areia: { lingua: 0.17, quina: 0.045, cor: rgb('#d3bd8c') } },
+  jeito: { ...JEITO, clara: rgb('#d3bb95'), escura: rgb('#7d624a'), altura: 0.02, areia: { lingua: 0.17, quina: 0.045, cor: rgb('#d3bd8c') } },
   leito: { funda: rgb('#cbb382'), clara: rgb('#d9c494'), sombra: rgb('#7d6344'), aspero: 0.07, vento: 0.09 },
   recuo: [0.03, 0.044],
-  vida: { tom: [4, 2, -4], luz: 0.02, moita: [-6, -6, -5], broto: [4, 4, 3], meio: rgb('#b39772'), ralo: 1 },
+  vida: { tom: [4, 2, -4], luz: 0.02, moita: [-6, -6, -5], broto: [4, 4, 3], meio: rgb('#b39872'), ralo: 1 },
 }
 
 const forma = (id: string, nome: string, v: Versao): ReturnType<typeof formaDaPeca> => formaDaPeca('laje-de-quina-clara', 'Laje de uma casa', id, nome, lajes(v), v.vida)

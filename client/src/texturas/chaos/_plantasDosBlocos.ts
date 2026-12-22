@@ -5,8 +5,9 @@
  * que passa dela continua do outro lado.
  *
  * SÃO PLANTAS PRONTAS, e não sorteio na hora, porque três regras juntas custam milhares de tentativas: nenhuma junta reta
- * passa de 1,75 casa, quatro peças nunca se encontram num ponto só, e duas iguais não ficam lado a lado (a da junta mordida
- * tem três pares). Quem mexer à mão confere essas três: é a linha comprida e a cruz que entregam a repetição do ladrilho.
+ * passa de 1,75 casa, quatro peças nunca se encontram num ponto só, e duas iguais não ficam lado a lado (sobrou um par na
+ * da sala e três na da junta mordida). Quem mexer à mão confere essas três: é a linha comprida e a cruz que entregam a
+ * repetição do ladrilho.
  */
 
 /** Malha de 32 x 32: cada quadradinho é um quarto de casa. */
