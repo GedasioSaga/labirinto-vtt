@@ -18,6 +18,9 @@ import { carimboPintado, type CarimboPintado, type ContextoDoCarimbo } from './p
 
 const PX = 56
 const CASAS = 1.2
+/** A altura (casas) que a sombra do sol usa. Com a da planta grande, o broto de meia casa parecia solto no ar. */
+const ALTURA = 0.4
+const ALTURA_DO_BROTO = 0.15
 
 const VERDE: Escada = ['#355f43', '#3f6e4a', '#4d8052', '#5f9259', '#72a061', '#88ab70', '#9ab685'].map(rgb)
 const PETROLEO: Escada = ['#174840', '#205c50', '#2e7060', '#3f8270', '#559481', '#70a894', '#8dbdab'].map(rgb)
@@ -107,12 +110,12 @@ function porPlanta(c: ContextoDoCarimbo, cena: Cena, escada: Escada, jeito: Jeit
   })
 }
 
-function planta(id: string, nome: string, casas: number, escada: Escada, jeito: Jeito, desenho: readonly Disco[]): CarimboPintado {
+function planta(id: string, nome: string, casas: number, escada: Escada, jeito: Jeito, desenho: readonly Disco[], altura = ALTURA): CarimboPintado {
   return carimboPintado({
     id,
     nome,
     casas,
-    altura: 0.4,
+    altura,
     sombra: 'deitada',
     montar: (c, cena) => {
       cena.corDoPiso = PISO_DA_FOLHA
@@ -128,7 +131,7 @@ const TRES: readonly Disco[] = [[-0.26, -0.24, 0.62], [0.44, -0.04, 0.5], [-0.08
 export const carimbo = planta('planta-de-folha-larga', 'Planta de folha larga', CASAS, VERDE, DE_LANCA, SOZINHA)
 export const recortada = planta('planta-de-folha-larga-recortada', 'Planta de folha recortada', CASAS, VERDE, DE_LOBOS, SOZINHA)
 export const espada = planta('planta-de-folha-larga-espada', 'Planta de folha em espada', CASAS, VERDE, DE_ESPADA, SOZINHA)
-export const broto = planta('planta-de-folha-larga-broto', 'Broto de folha larga', 0.5, VERDE, BROTO, SOZINHA)
+export const broto = planta('planta-de-folha-larga-broto', 'Broto de folha larga', 0.5, VERDE, BROTO, SOZINHA, ALTURA_DO_BROTO)
 export const trio = planta('planta-de-folha-larga-trio', 'Três plantas de folha larga', 1.9, VERDE, DE_LANCA, TRES)
 export const petroleo = planta('planta-de-folha-larga-petroleo', 'Planta de folha larga na sombra', CASAS, PETROLEO, DE_LANCA, SOZINHA)
 export const mostarda = planta('planta-de-folha-larga-mostarda', 'Planta de folha larga secando', CASAS, MOSTARDA, SECANDO, SOZINHA)

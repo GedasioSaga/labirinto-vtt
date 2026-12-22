@@ -22,6 +22,9 @@ import { carimboPintado, type CarimboPintado, type ContextoDoCarimbo } from './p
 
 const PX = 56
 const CASAS = 1.4
+/** A altura (casas) que a sombra do sol usa: a moita é rente, e o raminho solto está deitado no chão. */
+const ALTURA = 0.2
+const ALTURA_DO_RAMINHO = 0.1
 
 const VERDE: Escada = ['#34643a', '#427442', '#50844a', '#629150', '#749e5d', '#87ad6b', '#a0c07e'].map(rgb)
 const OLIVA: Escada = ['#32522e', '#446533', '#587c3a', '#6a8b42', '#809a4c', '#95ab5f', '#abbd77'].map(rgb)
@@ -205,12 +208,12 @@ type MontarNoMeio = (c: ContextoDoCarimbo, cena: Cena, escada: Escada, meio: num
 
 const comDiscos = (desenhos: readonly (readonly Disco[])[], saltos = 0): MontarNoMeio => (c, cena, escada, meio) => porMoita(c, cena, escada, desenhos[c.semente % desenhos.length], saltos, meio)
 
-function moita(id: string, nome: string, casas: number, escada: Escada, montar: MontarNoMeio): CarimboPintado {
+function moita(id: string, nome: string, casas: number, escada: Escada, montar: MontarNoMeio, altura = ALTURA): CarimboPintado {
   return carimboPintado({
     id,
     nome,
     casas,
-    altura: 0.2,
+    altura,
     sombra: 'deitada',
     montar: (c, cena) => {
       cena.corDoPiso = PISO_DA_FOLHA
@@ -220,7 +223,7 @@ function moita(id: string, nome: string, casas: number, escada: Escada, montar: 
 }
 
 export const carimbo = moita('moita-pontuda', 'Moita de folhas pontudas', CASAS, VERDE, comDiscos(MOITAS))
-export const raminho = moita('moita-pontuda-raminho', 'Raminho de folhas pontudas', 0.6, VERDE, porSolto)
+export const raminho = moita('moita-pontuda-raminho', 'Raminho de folhas pontudas', 0.6, VERDE, porSolto, ALTURA_DO_RAMINHO)
 export const emL = moita('moita-pontuda-em-l', 'Moita pontuda de quina', 1.8, VERDE, comDiscos(EM_L))
 export const hastes = moita('moita-pontuda-hastes', 'Duas hastes de folhas pontudas', CASAS, VERDE, porHastes)
 export const oliva = moita('moita-pontuda-oliva', 'Moita pontuda oliva', CASAS, OLIVA, comDiscos(MOITAS))
