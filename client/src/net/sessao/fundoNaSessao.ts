@@ -1,4 +1,5 @@
 import { fundoQueVaiAoJogador, forcaDoFundo } from '../../lib/fundoDoJogador'
+import { aparenciaDe, chaoParecido } from '../../lib/fundo/aparencia'
 import { DE_VERDADE, NADA, quartosComParede, quartosDaJogadora, REMENDO } from '../../lib/fundo/conhecido'
 import { type GradeDeQuartos, gradeDeQuartos, QUARTOS_POR_CASA } from '../../lib/fundo/quartosDeCasa'
 import { escolherRemendos, type Passo } from '../../lib/fundo/remendo'
@@ -153,10 +154,13 @@ export function criarFundoNaSessao(ctx: ContextoDoFundoNaSessao): { metodosDoFun
       if (quarto === REMENDO && !mandado.fontes.has(q)) alvos.push(q)
     })
     if (alvos.length > 0) {
+      const livre = (q: number): boolean => emprestam[q] === 1 && paredes[q] === 0
+      const aparencia = aparenciaDe(mandado.src, mandado.grade)
+      const parecido = aparencia === null ? () => true : chaoParecido(aparencia, mandado.grade, alvos, livre)
       const { fontes, passosUsados } = escolherRemendos({
         grade: mandado.grade,
         alvos,
-        bom: (q) => emprestam[q] === 1 && paredes[q] === 0,
+        bom: (q) => livre(q) && parecido(q),
         serve: (q) => emprestam[q] === 1,
         passosUsados: mandado.passos,
       })

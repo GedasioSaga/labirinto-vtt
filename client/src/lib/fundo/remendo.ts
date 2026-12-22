@@ -32,7 +32,7 @@ export interface PedidoDeRemendo {
   readonly grade: GradeDeQuartos
   /** Os quartos por tapar. */
   readonly alvos: readonly number[]
-  /** Chão conhecido, longe de segredo e de parede. */
+  /** Chão conhecido, longe de segredo e de parede, e parecido com o que há em volta (`aparencia.ts`). */
   readonly bom: (quarto: number) => boolean
   /** Conhecido e longe de segredo, mesmo com parede: só quando não há `bom`. */
   readonly serve: (quarto: number) => boolean

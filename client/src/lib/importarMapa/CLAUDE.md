@@ -7,7 +7,7 @@ em base64 e as paredes, as portas e as luzes medidas em casas.
 - `lerUvtt.ts` (`lerUvtt`): o texto do arquivo vira `MapaUvtt`, em casas e já com a origem tirada. Arquivo quebrado volta com a frase para o mestre; peça torta sai sozinha e é contada em `ignorados`.
 - `linhasDoUvtt.ts` (`segmentosDasLinhas`): as linhas de parede viram segmentos. Enxuga a curva cheia de pontinhos, abre o vão onde há porta e corta na beira do mapa.
 - `mapaDoUvtt.ts` (`mapaDoUvtt`, `resumoDoImportado`): o `MapData` e a frase do aviso. Puro.
-- `paredesDaImagem.ts` (`comParedesDaImagem`, `soNaImagem`): a marca `naImagem` da parede que a arte já desenha.
+- `paredesDaImagem.ts` (`comParedesDaImagem`, `soNaImagem`): a marca `naImagem` da parede que a arte já desenha. A tela do jogador só a pinta enquanto a imagem não está lá.
 - `importarUvtt.ts` (`importarUvtt`): o único com disco. Escolhe o arquivo, lê, reduz a imagem e grava a pasta do mapa. A pasta só nasce depois de o arquivo ser aceito.
 
 ## Regras

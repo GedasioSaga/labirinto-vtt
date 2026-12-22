@@ -6,6 +6,7 @@ import { convertFileSrc } from '@tauri-apps/api/core'
 import { type CasaNoFio, FOLHA_MAX, type FundoHostMessage, LADO_DA_CASA } from '../../net/protocoloDoFundo'
 import type { PedidoDeFundo } from '../../net/sessao/fundoNaSessao'
 import { FORCA_DO_FUNDO } from '../fundoDoJogador'
+import { esquecerCopia, guardarCopia, LADO_DA_COPIA } from './aparencia'
 import { QUARTOS_POR_CASA } from './quartosDeCasa'
 
 export interface CortadorDoFundo {
@@ -41,6 +42,18 @@ export function mensagemDoFundo(pedido: PedidoDeFundo, medidas: { readonly lado:
 }
 
 const abrirImagem = async (src: string): Promise<ImageBitmap> => createImageBitmap(await (await fetch(convertFileSrc(src))).blob())
+
+/** A cópia pequena que diz onde o chão é liso (`aparencia.ts`). Sem canvas, o remendo usa qualquer chão conhecido. */
+function guardarCopiaPequena(src: string, imagem: ImageBitmap): void {
+  const escala = Math.min(1, LADO_DA_COPIA / Math.max(imagem.width, imagem.height))
+  const tela = document.createElement('canvas')
+  tela.width = Math.max(1, Math.round(imagem.width * escala))
+  tela.height = Math.max(1, Math.round(imagem.height * escala))
+  const ctx = tela.getContext('2d', { willReadFrequently: true })
+  if (ctx === null) return
+  ctx.drawImage(imagem, 0, 0, tela.width, tela.height)
+  guardarCopia(src, { largura: tela.width, altura: tela.height, escala, px: ctx.getImageData(0, 0, tela.width, tela.height).data })
+}
 
 function comoDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -86,6 +99,7 @@ export function criarCortadorDoFundo(aoFicarPronta: () => void, aoFalhar: (erro:
     if (abertas.size >= IMAGENS_ABERTAS && maisAntiga !== undefined) {
       abertas.get(maisAntiga)?.close()
       abertas.delete(maisAntiga)
+      esquecerCopia(maisAntiga)
     }
     abertas.set(src, null)
     abrirImagem(src).then((imagem) => {
@@ -93,6 +107,7 @@ export function criarCortadorDoFundo(aoFicarPronta: () => void, aoFalhar: (erro:
         imagem.close()
         return
       }
+      guardarCopiaPequena(src, imagem)
       abertas.set(src, imagem)
       aoFicarPronta()
     }, aoFalhar)

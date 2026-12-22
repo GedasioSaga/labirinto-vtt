@@ -501,6 +501,10 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
       await marcarMapaImportado(importado.id)
       pedirPonto('salvar')
       await openMapFileWithFolder(importado.caminho)
+      // A câmera ainda é a do mapa de antes: o recém-chegado aparece inteiro.
+      const { width, height, grid } = useMapStore.getState().map
+      const [largura, altura] = [width * grid, height * grid]
+      useAdventureStore.getState().goToPoint(null, { x: largura / 2, y: altura / 2 }, { minX: 0, minY: 0, maxX: largura, maxY: altura })
       useToastStore.getState().push('info', importado.resumo)
     } catch (err) {
       reportFileError('importar o mapa pronto', err)
