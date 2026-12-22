@@ -20,6 +20,15 @@ export function movimentoReduzido(): boolean {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 }
 
+/** O ancestral que rola o conteúdo onde `el` está; `null` = nada rola. */
+export function quemRola(el: HTMLElement): HTMLElement | null {
+  for (let pai = el.parentElement; pai !== null; pai = pai.parentElement) {
+    const { overflowY } = getComputedStyle(pai)
+    if ((overflowY === 'auto' || overflowY === 'scroll') && pai.scrollHeight > pai.clientHeight) return pai
+  }
+  return null
+}
+
 const SETAS_QUE_VOLTAM = new Set(['ArrowLeft', 'ArrowUp'])
 const SETAS = new Set(['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown'])
 

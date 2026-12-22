@@ -1,0 +1,97 @@
+/* A BIBLIOTECA DE CARIMBOS em dois lados (BibliotecaDeCarimbos, 22/12/2026): o título de cada grupo, o número de versões
+   no canto do azulejo e a tira que abre embaixo da linha da família escolhida. A grade, o azulejo e a miniatura são os de
+   `CarimbosControls.css`; a busca, a de `livro/escolhaDoObjeto.css`. Nada aqui anima ao abrir: escolher é coisa de
+   toda hora. */
+.lb-carimbos__bloco {
+  grid-column: 1 / -1;
+  margin: var(--lb-space-2) var(--lb-space-1) 0;
+  font-size: var(--lb-font-size-sm);
+  font-weight: var(--lb-font-weight-medium);
+  color: var(--lb-color-parchment-dim);
+}
+
+.lb-carimbos__bloco:first-child {
+  margin-top: 0;
+}
+
+.lb-carimbos__opcao--familia {
+  position: relative;
+}
+
+/* Fundo escuro próprio: o número fica em cima da miniatura, clara ou escura. */
+.lb-carimbos__quantas {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: rgba(22, 18, 12, 0.78);
+  color: var(--lb-color-parchment);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.lb-carimbos__tira {
+  grid-column: 1 / -1;
+  padding: var(--lb-space-1);
+  border-radius: var(--lb-radius-sm);
+  background: var(--lb-color-stone-raised);
+}
+
+.lb-carimbos__versoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+  gap: var(--lb-space-1);
+}
+
+.lb-carimbos__versao {
+  min-width: 0;
+  padding: 2px;
+  border: 1px solid transparent;
+  border-radius: var(--lb-radius-sm);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    border-color var(--lb-motion-fast) var(--lb-motion-ease),
+    transform var(--lb-motion-fast) var(--lb-motion-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lb-carimbos__versao:hover {
+    border-color: var(--lb-color-line);
+  }
+}
+
+.lb-carimbos__versao:active {
+  transform: scale(0.97);
+}
+
+.lb-carimbos__versao:focus-visible {
+  outline: none;
+  box-shadow: var(--lb-shadow-focus);
+}
+
+.lb-carimbos__versao[aria-checked='true'] {
+  border-color: var(--lb-color-brass);
+}
+
+.lb-carimbos__qual {
+  margin: var(--lb-space-1) 2px 0;
+  font-size: var(--lb-font-size-sm);
+  line-height: 1.3;
+  color: var(--lb-color-parchment);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-carimbos__versao {
+    transition: none;
+  }
+
+  .lb-carimbos__versao:active {
+    transform: none;
+  }
+}

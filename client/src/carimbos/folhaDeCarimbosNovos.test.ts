@@ -1074,6 +1074,7 @@ async function carimboDoItem(item: ItemDoPedido): Promise<CarimboDaFolha> {
   if (item.id !== undefined) {
     const def = carimboDoCatalogo(item.id)
     if (def === null) throw new Error(`${item.id}: não há carimbo com esse id no catálogo`)
+    if (!('desenhar' in def)) throw new Error(`${item.id}: é visto de cima, e esta folha é dos vistos de lado`)
     const brilho = 'brilho' in def && ehDesenho(def.brilho) ? def.brilho : null
     return { def, brilho, novo: false, variante: item.variante, tracado: item.tracado, traco: item.traco }
   }

@@ -5,12 +5,16 @@
  */
 import type { CarimboPintado } from './pintura'
 import * as anelDeFolhas from './anelDeFolhas'
+import * as arvoreNuaDeCima from './arvoreNuaDeCima'
 import * as capimDaMargem from './capimDaMargem'
 import * as capimEmEstrela from './capimEmEstrela'
 import * as capimSeco from './capimSeco'
 import * as copaAberta from './copaAberta'
 import * as copaAbertaNevada from './copaAbertaNevada'
 import * as copaAbertaOutono from './copaAbertaOutono'
+import * as copaEncantada from './copaEncantada'
+import * as copaGrande from './copaGrande'
+import * as copaGrandeNevada from './copaGrandeNevada'
 import * as copaRedonda from './copaRedonda'
 import * as copaRedondaNevada from './copaRedondaNevada'
 import * as copaRedondaOutono from './copaRedondaOutono'
@@ -21,16 +25,21 @@ import * as folhaAvulsa from './folhaAvulsa'
 import * as folhagemNaSombra from './folhagemNaSombra'
 import * as folhicoMiudo from './folhicoMiudo'
 import * as franjaDeGrama from './franjaDeGrama'
+import * as galhosNus from './galhosNus'
 import * as heraEmCacho from './heraEmCacho'
 import * as heraEmCordao from './heraEmCordao'
 import * as ilhaDeMato from './ilhaDeMato'
 import * as lajesSoltas from './lajesSoltas'
+import * as lascasDeMadeira from './lascasDeMadeira'
 import * as lequeDeCapim from './lequeDeCapim'
+import * as livroCaido from './livroCaido'
 import * as manchaDeUmidade from './manchaDeUmidade'
 import * as moitaDensa from './moitaDensa'
 import * as moitaEmRoseta from './moitaEmRoseta'
 import * as moitaPontuda from './moitaPontuda'
 import * as nuvemDeFolhinhas from './nuvemDeFolhinhas'
+import * as palmeiraDeCima from './palmeiraDeCima'
+import * as papeisSoltos from './papeisSoltos'
 import * as pedraDeMargem from './pedraDeMargem'
 import * as pedraGrande from './pedraGrande'
 import * as pedraMedia from './pedraMedia'
@@ -38,10 +47,16 @@ import * as pedraMiuda from './pedraMiuda'
 import * as pedrasNoPeDaParede from './pedrasNoPeDaParede'
 import * as pedraSubmersa from './pedraSubmersa'
 import * as pedriscoRalo from './pedriscoRalo'
+import * as pinheiroDeCima from './pinheiroDeCima'
+import * as pinheiroDeCimaNevado from './pinheiroDeCimaNevado'
 import * as plantaDeFolhaLarga from './plantaDeFolhaLarga'
+import * as platoDeRocha from './platoDeRocha'
 import * as raizComprida from './raizComprida'
+import * as rochaRente from './rochaRente'
+import * as rochedoFacetado from './rochedoFacetado'
 import * as romboNoPiso from './romboNoPiso'
 import * as sujeiraDeCanto from './sujeiraDeCanto'
+import * as tabuasSoltas from './tabuasSoltas'
 import * as tapeteDeMusgo from './tapeteDeMusgo'
 import * as teiaDeCanto from './teiaDeCanto'
 import * as tijolosCaidos from './tijolosCaidos'
@@ -56,6 +71,14 @@ const ARQUIVOS: ReadonlyArray<Readonly<Record<string, unknown>>> = [
   copaAberta,
   copaAbertaOutono,
   copaAbertaNevada,
+  copaGrande,
+  copaGrandeNevada,
+  pinheiroDeCima,
+  pinheiroDeCimaNevado,
+  palmeiraDeCima,
+  copaEncantada,
+  arvoreNuaDeCima,
+  galhosNus,
   moitaPontuda,
   moitaDensa,
   moitaEmRoseta,
@@ -83,6 +106,9 @@ const ARQUIVOS: ReadonlyArray<Readonly<Record<string, unknown>>> = [
   pedraGrande,
   pedraMiuda,
   pedriscoRalo,
+  rochedoFacetado,
+  platoDeRocha,
+  rochaRente,
   pedrasNoPeDaParede,
   pedraDeMargem,
   pedraSubmersa,
@@ -90,6 +116,10 @@ const ARQUIVOS: ReadonlyArray<Readonly<Record<string, unknown>>> = [
   tijolosCaidos,
   lajesSoltas,
   romboNoPiso,
+  tabuasSoltas,
+  lascasDeMadeira,
+  papeisSoltos,
+  livroCaido,
   manchaDeUmidade,
   falhaDeTerra,
   sujeiraDeCanto,

@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
 import { DENSIDADE_PADRAO, LARGURA_DO_SPRAY_PADRAO, TAMANHO_DO_CARIMBO_PADRAO } from '../lib/carimbos'
+import { FAMILIAS_VISTAS_DE_CIMA, GRUPOS_VISTOS_DE_CIMA } from '../carimbos/pintados/tabela'
 import { useMapStore } from '../stores/mapStore'
 import { CarimbosControls } from './CarimbosControls'
 
@@ -48,6 +49,12 @@ function radios(nome: string): HTMLButtonElement[] {
 
 function botao(texto: string): HTMLButtonElement | undefined {
   return Array.from(palco.querySelectorAll('button')).find((b) => b.textContent === texto)
+}
+
+function botaoDeNome(nome: string): HTMLButtonElement {
+  const achado = palco.querySelector<HTMLButtonElement>(`button[aria-label="${nome}"]`)
+  if (achado === null) throw new Error(`sem o botão ${nome}`)
+  return achado
 }
 
 function mudarFaixa(rotulo: string, valor: number): void {
@@ -206,6 +213,42 @@ describe('CarimbosControls', () => {
     expect(useMapStore.getState().carimboEscolhido).toBe('telhados-la-embaixo')
     tecla('Home')
     expect(useMapStore.getState().carimboEscolhido).toBe('pinheiro')
+  })
+
+  it('os vistos de cima: um azulejo por família com as versões numa tira, as setas por linha de cada grupo, e a busca acha dos dois lados', () => {
+    montar()
+    expect(palco.textContent).not.toContain('Copas de árvore')
+    act(() => radios('Vista')[0].click())
+    expect(radios('Objeto')).toHaveLength(FAMILIAS_VISTAS_DE_CIMA.length)
+    expect(Array.from(palco.querySelectorAll('h3')).map((h) => h.textContent)).toEqual(GRUPOS_VISTOS_DE_CIMA.map((g) => g.nome))
+
+    // A copa: escolhe a primeira versão, abre a tira, e a tira diz o nome da versão da mão.
+    act(() => radios('Objeto')[0].click())
+    expect(useMapStore.getState().carimboEscolhido).toBe('copa-redonda')
+    const versoes = radios('Versões: Copa redonda')
+    expect(versoes.length).toBeGreaterThan(5)
+    act(() => versoes.find((v) => v.getAttribute('aria-label') === 'Copa redonda nevada')?.click())
+    expect(useMapStore.getState().carimboEscolhido).toBe('copa-redonda-nevada')
+    expect(palco.querySelector('.lb-carimbos__qual')?.textContent).toContain('Copa redonda nevada')
+
+    // A última linha das copas não está cheia: descer dali cai na primeira das moitas, não três azulejos adiante.
+    const copas = FAMILIAS_VISTAS_DE_CIMA.filter((f) => f.grupo === 'copas').length
+    act(() => palco.querySelectorAll<HTMLButtonElement>('.lb-carimbos__opcao')[copas - 1 - ((copas - 1) % 3)].click())
+    act(() => palco.querySelector('[role="radiogroup"][aria-label="Objeto"]')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })))
+    expect(useMapStore.getState().carimboEscolhido).toBe('moita-pontuda')
+
+    const campo = palco.querySelector<HTMLInputElement>('[aria-label="Procurar carimbo"]')
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+    act(() => {
+      set?.call(campo, 'NÉVE')
+      campo?.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const achados = Array.from(palco.querySelectorAll('.lb-carimbos__nome')).map((n) => n.textContent)
+    expect(achados).toContain('Copa redonda com pouca neve')
+    expect(achados).toContain('Pinheiro com neve')
+    expect(achados).not.toContain('Tufo de capim')
+    act(() => botaoDeNome('Limpar busca').click())
+    expect(radios('Objeto')).toHaveLength(FAMILIAS_VISTAS_DE_CIMA.length)
   })
 
   it('a borracha não mostra objeto, tamanho nem densidade; a largura vira a da borracha', () => {

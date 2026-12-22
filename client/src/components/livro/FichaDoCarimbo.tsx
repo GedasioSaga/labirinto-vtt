@@ -11,6 +11,7 @@ import { Essencial } from '../grimorio/Cartoes'
 import { Fichas } from '../grimorio/Ficha'
 import { FichaLembrada, type FichaLembradaProps } from './FichaLembrada'
 import { alturaDoCarimbo } from '../../regras/sombra/alturas'
+import { OpcoesDoTipoDeCarimbo } from '../carimbos/OpcoesDoTipoDeCarimbo'
 import { AlturaDaSombra } from '../sombra/AlturaDaSombra'
 import { CopaDoCarimbo } from './CopaDoCarimbo'
 import './fichaDoItem.css'
@@ -84,7 +85,6 @@ export function FichaDoCarimbo({ carimbo }: { carimbo: Carimbo }) {
   const mapa = { width: largura, height: altura, grid: grade }
   const pct = porcentagemDoCarimbo(carimbo, mapa)
   const travado = carimbo.locked === true
-  const tiposConhecidos = new Set([...catalogo.map((c) => c.id), ...(importados ?? []).map((c) => c.id)])
 
   // Trocar o tipo mantém a porcentagem: o carvalho no lugar do pinheiro sai do mesmo "tamanho" escolhido.
   const trocarTipo = (tipo: string) => mudarCarimbo(carimbo.id, { tipo, tamanho: (naturalDoTipo(tipo, mapa) * pct) / 100 })
@@ -108,21 +108,7 @@ export function FichaDoCarimbo({ carimbo }: { carimbo: Carimbo }) {
             Tipo
           </label>
           <select id={idTipo} className="lb-input" value={carimbo.tipo} disabled={travado} onChange={(event) => trocarTipo(event.target.value)}>
-            {/* O tipo que este aparelho não tem (pacote que não chegou) fica escolhido, com o id. */}
-            {!tiposConhecidos.has(carimbo.tipo) && <option value={carimbo.tipo}>{carimbo.tipo}</option>}
-            {/* O aposentado só aparece no objeto que já é dele: a troca oferece o que está em uso. */}
-            {catalogo
-              .filter((c) => c.aposentado !== true || c.id === carimbo.tipo)
-              .map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nome}
-                </option>
-              ))}
-            {(importados ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nome}
-              </option>
-            ))}
+            <OpcoesDoTipoDeCarimbo catalogo={catalogo} importados={importados ?? []} atual={carimbo.tipo} />
           </select>
         </div>
         <div className="lb-field">

@@ -26,6 +26,8 @@ export interface PecaVistaDeCima {
 }
 
 export interface FamiliaVistaDeCima {
+  /** O nome curto, o do azulejo do painel. O nome inteiro é o de cada peça. */
+  readonly nome: string
   readonly grupo: GrupoVistoDeCima
   /**
    * A vez dela no desenho e no clique, quando a altura não basta para dizer: `mancha` é do próprio chão, e a folha cai em
@@ -56,6 +58,7 @@ const FITA_LARGA: TracoDoCarimbo = { espaco: 0.8, emenda: true, rumo: true, pref
 
 export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
   {
+    nome: 'Copa redonda',
     grupo: 'copas',
     andar: 'copa',
     busca: 'arvore mata floresta bosque copa folha outono neve geada inverno',
@@ -73,6 +76,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Copa aberta',
     grupo: 'copas',
     andar: 'copa',
     busca: 'arvore grande mata floresta bosque copa galho outono neve inverno',
@@ -89,6 +93,93 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Árvore grande',
+    grupo: 'copas',
+    andar: 'copa',
+    busca: 'arvore antiga gigante carvalho mata floresta bosque raiz tronco neve inverno',
+    pecas: {
+      'copa-grande': { nome: 'Copa grande', casas: 5.5, altura: 3.5, sombra: 'deitada' },
+      'copa-grande-oliva': { nome: 'Copa grande oliva', casas: 5.5, altura: 3.5, sombra: 'deitada' },
+      'copa-grande-rosca': { nome: 'Copa grande em rosca', casas: 5.5, altura: 3.5, sombra: 'deitada' },
+      'copa-grande-ferradura': { nome: 'Copa grande em ferradura', casas: 5.5, altura: 3.5, sombra: 'deitada' },
+      'copa-grande-dois-bracos': { nome: 'Copa grande de dois braços', casas: 5.5, altura: 3.5, sombra: 'deitada' },
+      'copa-grande-tres-lobulos': { nome: 'Copa grande de três lóbulos', casas: 5.5, altura: 3.5, sombra: 'deitada' },
+      'copa-grande-nevada': { nome: 'Copa grande com neve', casas: 6, altura: 3.5, sombra: 'deitada' },
+      'copa-grande-nevada-pouca': { nome: 'Copa grande com pouca neve', casas: 6, altura: 3.5, sombra: 'deitada' },
+      'copa-grande-nevada-coberta': { nome: 'Copa grande toda nevada', casas: 6, altura: 3.5, sombra: 'deitada' },
+      'copa-grande-nevada-degelo': { nome: 'Copa grande no degelo', casas: 6, altura: 3.5, sombra: 'deitada' },
+    },
+  },
+  {
+    nome: 'Pinheiro',
+    grupo: 'copas',
+    andar: 'copa',
+    busca: 'arvore pinho abeto cipreste mata floresta montanha neve inverno',
+    pecas: {
+      'pinheiro-de-cima': { nome: 'Pinheiro visto de cima', casas: 3, altura: 3.5, sombra: 'deitada' },
+      'pinheiro-de-cima-esmeralda': { nome: 'Pinheiro esmeralda visto de cima', casas: 3, altura: 3.5, sombra: 'deitada' },
+      'pinheiro-de-cima-fino': { nome: 'Pinheiro fino visto de cima', casas: 2.2, altura: 3.5, sombra: 'deitada' },
+      'pinheiro-de-cima-largo': { nome: 'Pinheiro velho visto de cima', casas: 3.5, altura: 3.5, sombra: 'deitada' },
+      'pinheiro-de-cima-nevado': { nome: 'Pinheiro com neve visto de cima', casas: 3, altura: 3.5, sombra: 'deitada' },
+      'pinheiro-de-cima-nevado-pouca': { nome: 'Pinheiro com pouca neve visto de cima', casas: 3, altura: 3.5, sombra: 'deitada' },
+      'pinheiro-de-cima-nevado-coberto': { nome: 'Pinheiro coberto de neve visto de cima', casas: 3, altura: 3.5, sombra: 'deitada' },
+    },
+  },
+  {
+    nome: 'Palmeira',
+    grupo: 'copas',
+    andar: 'copa',
+    busca: 'arvore coqueiro praia ilha tropical oasis',
+    pecas: {
+      'palmeira-de-cima': { nome: 'Palmeira vista de cima', casas: 4, altura: 3, sombra: 'deitada' },
+      'palmeira-de-cima-petroleo': { nome: 'Palmeira de sombra vista de cima', casas: 4, altura: 3, sombra: 'deitada' },
+      'palmeira-de-cima-larga': { nome: 'Bananeira vista de cima', casas: 4, altura: 3, sombra: 'deitada' },
+      'palmeira-de-cima-seca': { nome: 'Palmeira seca vista de cima', casas: 4, altura: 3, sombra: 'deitada' },
+    },
+  },
+  {
+    nome: 'Copa encantada',
+    grupo: 'copas',
+    andar: 'copa',
+    busca: 'arvore magica magia fada feitico encanto floresta brilho',
+    pecas: {
+      'copa-encantada': { nome: 'Copa de cerejeira em flor', casas: 4.5, altura: 3, sombra: 'deitada' },
+      'copa-encantada-petalas': { nome: 'Copa de cerejeira com pétalas no chão', casas: 4.5, altura: 3, sombra: 'deitada' },
+      'copa-encantada-bola': { nome: 'Copa de cerejeira em bola', casas: 4, altura: 3, sombra: 'deitada' },
+      'copa-encantada-ciano': { nome: 'Copa de encanto ciano', casas: 4.5, altura: 3, sombra: 'deitada' },
+      'copa-encantada-dourada': { nome: 'Copa de encanto dourada', casas: 4.5, altura: 3, sombra: 'deitada' },
+      'copa-encantada-congelada': { nome: 'Copa de encanto congelada', casas: 4.5, altura: 3, sombra: 'deitada' },
+    },
+  },
+  {
+    nome: 'Árvore nua',
+    grupo: 'copas',
+    andar: 'copa',
+    busca: 'arvore seca morta galho inverno sem folha pantano cemiterio',
+    pecas: {
+      'arvore-nua-de-cima': { nome: 'Árvore nua de cima', casas: 5, altura: 2.5, sombra: 'deitada' },
+      'arvore-nua-de-cima-densa': { nome: 'Árvore nua de galhos finos', casas: 5, altura: 2.5, sombra: 'deitada' },
+      'arvore-nua-de-cima-grossa': { nome: 'Árvore nua de galhos enrolados', casas: 4, altura: 2.5, sombra: 'deitada' },
+      'arvore-nua-de-cima-canto': { nome: 'Árvore nua de canto', casas: 5, altura: 2.5, sombra: 'deitada' },
+      'arvore-nua-de-cima-marrom': { nome: 'Árvore nua marrom', casas: 5, altura: 2.5, sombra: 'deitada' },
+      'arvore-nua-de-cima-nevada': { nome: 'Árvore nua com neve', casas: 5, altura: 2.5, sombra: 'deitada' },
+    },
+  },
+  {
+    nome: 'Galhos nus',
+    grupo: 'copas',
+    andar: 'copa',
+    busca: 'galho ramo arvore seca graveto inverno neve',
+    pecas: {
+      'galhos-nus': { nome: 'Forquilha que sai da copa', casas: 1.8, altura: 1, sombra: 'deitada' },
+      'galhos-nus-comprido': { nome: 'Galho comprido que sai da copa', casas: 2, altura: 1, sombra: 'deitada' },
+      'galhos-nus-feixe': { nome: 'Feixe de galhos que sai da copa', casas: 1.8, altura: 1, sombra: 'deitada' },
+      'galhos-nus-raminhos': { nome: 'Raminhos que saem da copa', casas: 1.8, altura: 1, sombra: 'deitada' },
+      'galhos-nus-nevados': { nome: 'Galhos com neve que saem da copa', casas: 2, altura: 1, sombra: 'deitada' },
+    },
+  },
+  {
+    nome: 'Moita pontuda',
     grupo: 'moitas',
     busca: 'arbusto mato planta folha raminho',
     pecas: {
@@ -102,6 +193,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Moita fechada',
     grupo: 'moitas',
     busca: 'arbusto sebe jardim bola cerca viva',
     pecas: {
@@ -113,6 +205,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Moita em leque',
     grupo: 'moitas',
     busca: 'arbusto samambaia palmeirinha planta',
     pecas: {
@@ -124,6 +217,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Folha larga',
     grupo: 'moitas',
     busca: 'folhagem tropical bananeira selva broto muda',
     pecas: {
@@ -137,6 +231,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Tufo de capim',
     grupo: 'capim',
     busca: 'grama mato fresta quina junta',
     pecas: {
@@ -147,6 +242,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Capim em estrela',
     grupo: 'capim',
     busca: 'grama mato tufo',
     pecas: {
@@ -156,6 +252,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Leque de capim',
     grupo: 'capim',
     busca: 'grama mato tufo risco',
     pecas: {
@@ -165,6 +262,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Touceira',
     grupo: 'capim',
     busca: 'grama mato alto moita',
     pecas: {
@@ -176,6 +274,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Capim seco',
     grupo: 'capim',
     busca: 'grama palha seca queimada deserto savana',
     pecas: {
@@ -186,6 +285,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Franja de grama',
     grupo: 'capim',
     busca: 'borda beira barranco emenda',
     pecas: {
@@ -198,6 +298,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Capim da margem',
     grupo: 'capim',
     busca: 'rio lago brejo pantano agua beira',
     pecas: {
@@ -209,6 +310,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Ilha de mato',
     grupo: 'capim',
     busca: 'moita folhagem chao mancha',
     pecas: {
@@ -221,6 +323,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Folhagem na sombra',
     grupo: 'capim',
     busca: 'mata fechada chao da mata',
     pecas: {
@@ -232,6 +335,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Folha avulsa',
     grupo: 'folhas',
     busca: 'folha caida solta outono',
     pecas: {
@@ -239,6 +343,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Folhas miúdas',
     grupo: 'folhas',
     busca: 'folha caida chao da mata outono',
     pecas: {
@@ -247,6 +352,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Anel de folhas',
     grupo: 'folhas',
     busca: 'folha caida arvore outono',
     pecas: {
@@ -258,6 +364,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Trevinho',
     grupo: 'folhas',
     busca: 'trevo folhinha plantinha',
     pecas: {
@@ -270,6 +377,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Florzinhas',
     grupo: 'folhas',
     busca: 'flor flores jardim campo canteiro primavera',
     pecas: {
@@ -284,6 +392,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Nuvem de folhinhas',
     grupo: 'folhas',
     busca: 'plantinha rasteira',
     pecas: {
@@ -295,6 +404,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Hera no muro',
     grupo: 'trepadeiras',
     busca: 'trepadeira parede ruina folha',
     pecas: {
@@ -308,6 +418,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Cordão de hera',
     grupo: 'trepadeiras',
     busca: 'trepadeira cipo muro parede ruina folha',
     pecas: {
@@ -320,6 +431,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Musgo',
     grupo: 'trepadeiras',
     andar: 'mancha',
     busca: 'limo umido verde',
@@ -333,6 +445,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Raiz comprida',
     grupo: 'trepadeiras',
     busca: 'arvore cipo',
     pecas: {
@@ -343,6 +456,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Pedra média',
     grupo: 'pedras',
     busca: 'rocha pedregulho',
     pecas: {
@@ -353,6 +467,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Pedra grande',
     grupo: 'pedras',
     busca: 'rocha pedregulho',
     pecas: {
@@ -364,6 +479,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Pedrinha',
     grupo: 'pedras',
     busca: 'seixo cascalho',
     pecas: {
@@ -375,6 +491,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Pedrisco',
     grupo: 'pedras',
     busca: 'cascalho pedrinha brita torrao',
     pecas: {
@@ -384,6 +501,42 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Rochedo',
+    grupo: 'pedras',
+    busca: 'pedra grande montanha',
+    pecas: {
+      'rochedo-facetado': { nome: 'Rochedo facetado', casas: 3.2, altura: 1.5, sombra: 'deitada' },
+      'rochedo-facetado-ardosia': { nome: 'Rochedo de ardósia', casas: 3.2, altura: 1.5, sombra: 'deitada' },
+      'rochedo-facetado-terra': { nome: 'Rochedo de terra', casas: 3.2, altura: 1.5, sombra: 'deitada' },
+      'rochedo-facetado-areia': { nome: 'Rochedo de arenito', casas: 3.2, altura: 1.5, sombra: 'deitada' },
+      'rochedo-facetado-capim': { nome: 'Rochedo com capim seco', casas: 3.2, altura: 1.5, sombra: 'deitada' },
+    },
+  },
+  {
+    nome: 'Platô de rocha',
+    grupo: 'pedras',
+    andar: 'plato',
+    busca: 'pedra penhasco morro plataforma',
+    pecas: {
+      'plato-de-rocha': { nome: 'Platô de rocha', casas: 6, altura: 1.5, sombra: 'deitada' },
+      'plato-de-rocha-ardosia': { nome: 'Platô de ardósia', casas: 6, altura: 1.5, sombra: 'deitada' },
+      'plato-de-rocha-terra': { nome: 'Platô de terra', casas: 6, altura: 1.5, sombra: 'deitada' },
+      'plato-de-rocha-areia': { nome: 'Platô de arenito', casas: 6, altura: 1.5, sombra: 'deitada' },
+      'plato-de-rocha-nevado': { nome: 'Platô com neve', casas: 6, altura: 1.5, sombra: 'deitada' },
+    },
+  },
+  {
+    nome: 'Rocha rente',
+    grupo: 'pedras',
+    andar: 'mancha',
+    busca: 'pedra laje chao',
+    pecas: {
+      'rocha-rente': { nome: 'Rocha rente ao chão', casas: 2.2, altura: 0, sombra: 'nenhuma' },
+      'rocha-rente-na-areia': { nome: 'Rocha rente na areia', casas: 2.2, altura: 0, sombra: 'nenhuma' },
+    },
+  },
+  {
+    nome: 'Pedras na parede',
     grupo: 'pedras',
     busca: 'rocha muro caverna',
     pecas: {
@@ -394,6 +547,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Pedra na água',
     grupo: 'pedras',
     busca: 'rocha rio lago beira agua',
     pecas: {
@@ -403,6 +557,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Pedra no fundo',
     grupo: 'pedras',
     andar: 'mancha',
     busca: 'rocha rio lago fundo',
@@ -411,6 +566,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Entulho miúdo',
     grupo: 'chao',
     busca: 'escombro caco detrito ruina',
     pecas: {
@@ -420,6 +576,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Tijolos caídos',
     grupo: 'chao',
     busca: 'entulho escombro ruina parede quebrada',
     pecas: {
@@ -429,6 +586,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Lajes soltas',
     grupo: 'chao',
     busca: 'entulho ruina piso quebrado',
     pecas: {
@@ -437,6 +595,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Rombo no piso',
     grupo: 'chao',
     andar: 'mancha',
     busca: 'buraco quebrado piso madeira ruina',
@@ -446,6 +605,61 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Tábuas soltas',
+    grupo: 'chao',
+    busca: 'tabua madeira prancha quebrada entulho ruina destroco naufragio boiando agua',
+    pecas: {
+      'tabuas-soltas': { nome: 'Tábuas soltas', casas: 1.8, altura: 0, sombra: 'nenhuma' },
+      'tabuas-soltas-uma': { nome: 'Tábua solta', casas: 1.8, altura: 0, sombra: 'nenhuma' },
+      'tabuas-soltas-em-v': { nome: 'Duas tábuas em V', casas: 1.8, altura: 0, sombra: 'nenhuma' },
+      'tabuas-soltas-em-cruz': { nome: 'Duas tábuas em cruz', casas: 1.8, altura: 0, sombra: 'nenhuma' },
+      'tabuas-soltas-em-leque': { nome: 'Três tábuas em leque', casas: 1.8, altura: 0, sombra: 'nenhuma' },
+      'tabuas-soltas-grupo': { nome: 'Monte de tábuas', casas: 2.2, altura: 0, sombra: 'nenhuma' },
+      'tabuas-soltas-velhas': { nome: 'Tábuas velhas', casas: 1.8, altura: 0, sombra: 'nenhuma' },
+      'tabuas-soltas-boiando': { nome: 'Tábuas boiando', casas: 1.8, altura: 0, sombra: 'nenhuma' },
+    },
+  },
+  {
+    nome: 'Lascas de madeira',
+    grupo: 'chao',
+    busca: 'farpa lasca madeira quebrada porta arrombada prego serragem',
+    pecas: {
+      'lascas-de-madeira': { nome: 'Lascas de madeira', casas: 1, altura: 0, sombra: 'nenhuma' },
+      'lascas-de-madeira-farelo': { nome: 'Farpas miúdas', casas: 1, altura: 0, sombra: 'nenhuma' },
+      'lascas-de-madeira-rastro': { nome: 'Rastro de lascas', casas: 1, altura: 0, sombra: 'nenhuma' },
+      'lascas-de-madeira-de-um-lado': { nome: 'Lascas encostadas', casas: 1, altura: 0, sombra: 'nenhuma' },
+      'lascas-de-madeira-com-pregos': { nome: 'Lascas com pregos', casas: 1, altura: 0, sombra: 'nenhuma' },
+    },
+  },
+  {
+    nome: 'Papéis soltos',
+    grupo: 'chao',
+    busca: 'papel folha carta documento bilhete pagina nota escritorio biblioteca arquivo escola lixo amassado molhado',
+    pecas: {
+      'papeis-soltos': { nome: 'Papéis soltos', casas: 1, altura: 0, sombra: 'nenhuma' },
+      'papeis-soltos-uma': { nome: 'Folha solta', casas: 0.45, altura: 0, sombra: 'nenhuma' },
+      'papeis-soltos-em-cruz': { nome: 'Duas folhas em cruz', casas: 0.6, altura: 0, sombra: 'nenhuma' },
+      'papeis-soltos-leque': { nome: 'Leque de papéis', casas: 0.75, altura: 0, sombra: 'nenhuma' },
+      'papeis-soltos-tapete': { nome: 'Tapete de papéis', casas: 1.3, altura: 0, sombra: 'nenhuma' },
+      'papeis-soltos-amassada': { nome: 'Papel amassado', casas: 0.65, altura: 0, sombra: 'nenhuma' },
+      'papeis-soltos-molhada': { nome: 'Papéis molhados', casas: 0.75, altura: 0, sombra: 'nenhuma' },
+    },
+  },
+  {
+    nome: 'Livros caídos',
+    grupo: 'chao',
+    busca: 'livro tomo grimorio pagina estante biblioteca escritorio estudo leitura',
+    pecas: {
+      'livro-caido': { nome: 'Livros caídos', casas: 0.9, altura: 0.05, sombra: 'deitada' },
+      'livro-caido-um': { nome: 'Livro caído', casas: 0.45, altura: 0.05, sombra: 'deitada' },
+      'livro-caido-em-angulo': { nome: 'Dois livros caídos', casas: 0.7, altura: 0.05, sombra: 'deitada' },
+      'livro-caido-trio': { nome: 'Três livros ao pé da estante', casas: 1, altura: 0.05, sombra: 'deitada' },
+      'livro-caido-aberto': { nome: 'Livro caído aberto', casas: 0.6, altura: 0.05, sombra: 'deitada' },
+      'livro-caido-de-brucos': { nome: 'Livro caído de bruços', casas: 0.6, altura: 0.05, sombra: 'deitada' },
+    },
+  },
+  {
+    nome: 'Mancha úmida',
     grupo: 'chao',
     andar: 'mancha',
     busca: 'molhado infiltracao sujeira caverna porao',
@@ -457,6 +671,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Falha de terra',
     grupo: 'chao',
     andar: 'mancha',
     busca: 'buraco chao pelado grama',
@@ -466,6 +681,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Sujeira de canto',
     grupo: 'chao',
     andar: 'mancha',
     busca: 'poeira parede',
@@ -475,6 +691,7 @@ export const FAMILIAS_VISTAS_DE_CIMA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Teia de canto',
     grupo: 'chao',
     busca: 'aranha poeira abandonado porao',
     pecas: {
