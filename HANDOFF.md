@@ -16,7 +16,7 @@ Construir os 41 itens que o dono escolheu, sem publicar nem instalar. Plano e cr
 - **Item 16:** 407 de 407 imagens vistas; 150 de 150 peças da primeira leva desenhadas; segunda leva de 143 em produção (o dono aprovou a galeria e a segunda leva em 22/12). Só `capim-de-outono-aguado` não ficou bom. Galeria privada: https://claude.ai/artifact/YMXT6FqJX5vPFDVAJtNPn7
 - **Bugs:** rodada 1 com 63 confirmados, quase todos consertados; o resto em costura.
 - **Desempenho antes:** medido; a jogadora abrindo a cena tinha uma tarefa de 406 a 542 ms (meta 200).
-- **Pedido do dono que passa na frente:** ver o Claude jogando o "Esgoto do Castelo (teste)" até o Tri, AO VIVO na tela dele; vídeos em `~/jogos/esgoto-do-dono/video/`.
+- **Pedido do dono que passa na frente:** ver o Claude jogando o "Esgoto do Castelo (teste)" até o Tri, em vídeo (ele preferiu o vídeo ao vivo na tela); vídeos em `~/jogos/esgoto-do-dono/video/`.
 ### Próximos passos
 1. Mostrar o esgoto ao dono e anotar o que ele disser.
 2. Soltar a frente G (`frente-G.js`: 32 e 35) quando uma frente fechar; depois D 17 (7 modelos) e 28, e o item 5 (dono único, depois de A1 e A2).
