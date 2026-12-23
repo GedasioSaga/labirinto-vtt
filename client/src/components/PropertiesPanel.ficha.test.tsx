@@ -118,7 +118,8 @@ describe('painel de propriedades — a ficha do token (fatia 9)', () => {
     expect(antes(cabecalho('Levar para outra cena'), titulo ?? null)).toBe(true)
     // "Mochila": o cartão do NPC desde a N2 da troca com NPC (03/12, 39aaa0aff), com o "Entregar item" dentro.
     // "O dia dele": o cartão do jeito e do dia do NPC desde a R2.1 da rotina (15/12, 0cabd04c0), depois da Mochila.
-    expect(cartoes().map((c) => texto(c.querySelector('.gr-cartao__rot')))).toEqual(['Vigia', 'Patrulha', 'Levar junto', 'Veículo', 'Rotina', 'Mochila', 'O dia dele', 'Luzes', 'Piso'])
+    // "Movimento": o cartão do voar, nadar e escalar da ficha desde o item 22 (22/12, 635c7c666), o último da lista.
+    expect(cartoes().map((c) => texto(c.querySelector('.gr-cartao__rot')))).toEqual(['Vigia', 'Patrulha', 'Levar junto', 'Veículo', 'Rotina', 'Mochila', 'O dia dele', 'Luzes', 'Piso', 'Movimento'])
   })
 
   it('a Vida saiu da ficha (D): sem "Vida atual", "Vida máxima" nem "Jogadores veem a barra"', () => {
