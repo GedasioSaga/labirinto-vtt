@@ -425,12 +425,12 @@ function texturaDaAlta(q: PlantaDaAlta, tons: TonsDaPedra, e: ExtrasDaAlta): Tex
       return
     }
     const semVazio = vazio === undefined || dx * dx + dy * dy > vazio.longe || dx < vazio.b[0] || dx > vazio.b[2] || dy < vazio.b[1] || dy > vazio.b[3]
-    if (semVazio && r < perto && r > doMeio) {
+    const doVazio = semVazio ? SEM_BEIRA : vazio.d(dx, dy)
+    if (doVazio > EM_VOLTA && r < perto && r > doMeio) {
       pintarLaje(s, x, y, dx, dy, escala)
       return
     }
     const treme = tremido(x, y)
-    const doVazio = semVazio ? SEM_BEIRA : vazio.d(dx, dy)
     if (doVazio < -0.5 / escala) {
       pintarVazio(s, dx, dy, treme)
       return
