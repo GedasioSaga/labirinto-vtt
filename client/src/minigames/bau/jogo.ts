@@ -5,7 +5,7 @@
 import { COR } from '../abrir/desenho'
 import { BOCA, alvoEm, desenhar } from './arte'
 import { roboHumano, roboRuim } from './robo'
-import { abertura, amostra, criar, eventos, fim, passo, progresso, tempo } from './sim'
+import { abertura, amostra, criar, eventos, fim, passo, progresso, pularPartida, tempo } from './sim'
 import { DURACAO_SEQUENCIA, GANHO, SEQUENCIA, tocar } from './som'
 import type { JogoDeAbrir } from '../abrir/tipos'
 import type { Estado } from './sim'
@@ -44,6 +44,7 @@ export const JOGO_BAU: JogoDeAbrir<Estado> = {
   sequencia: SEQUENCIA,
   duracaoSequencia: DURACAO_SEQUENCIA,
   criar,
+  pularPartida,
   passo,
   eventos,
   tempo,

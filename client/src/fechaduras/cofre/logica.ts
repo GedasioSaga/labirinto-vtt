@@ -30,6 +30,11 @@ import type { MetasDoTipo } from '../tipos'
  * devagar (`velocidadeSemClique`), senão parar num número exato pede reflexo
  * de máquina. O mestre também escolhe se a sorteada tem 2 ou 3 números
  * (`numerosDoCofre`); a combinação escrita manda no tamanho.
+ *
+ * ÀS CEGAS (23/12/2026, o cofre do mapa com senha): a página não sabe a combinação, só quantos números tem, e quem
+ * confere é o mestre. O disco gira igual e a roda pega igual; soltar com a roda pega GRAVA o número da marca. Cheia, a
+ * partida fica `pronta` e a tela manda a combinação inteira; nada erra, nada gasta folga e não há relógio, porque aqui
+ * o que se prova é saber a combinação. `apagarOUltimo` conserta a mão que passou do número.
  */
 
 export const METAS: MetasDoTipo = METAS_COM_RELOGIO
@@ -79,13 +84,16 @@ export type Sentido = 'horario' | 'anti'
 /** Com o que o jogador gira: o motor (seta, botão) anda sozinho; a mão anda o que arrasta. */
 export type ModoDeGirar = 'motor' | 'mao'
 
-export type FaseDoCofre = 'parado' | 'girando' | 'aberta' | 'falhou'
+/** `pronta`: só às cegas, com todos os números gravados, à espera de mandar. */
+export type FaseDoCofre = 'parado' | 'girando' | 'pronta' | 'aberta' | 'falhou'
 
 export interface PartidaDoCofre {
   config: ConfigDoCofre
   combinacao: readonly number[]
   /** O disco clica no número da vez (o jogo de sempre); `false` = o jogador para no número da dica e solta. */
   clica: boolean
+  /** A combinação é a que o jogador está gravando: ninguém aqui sabe a certa. */
+  cega: boolean
   /** Quantos números já encaixaram (o da vez é `combinacao[atual]`). */
   atual: number
   /** O número sob a marca do disco, contínuo de 0 a 40 (sobe no horário). */
@@ -109,7 +117,8 @@ export interface PartidaDoCofre {
 }
 
 /** `errou`: sem o clique, soltou com a roda pega longe do número da vez (gasta uma folga). */
-export type EventoDoCofre = 'girou' | 'contramao' | 'pegou' | 'clique' | 'encaixou' | 'soltou' | 'escapou' | 'errou' | 'abriu' | 'falhou'
+/** `gravou`: às cegas, o número da marca entrou na combinação. */
+export type EventoDoCofre = 'gravou' | 'girou' | 'contramao' | 'pegou' | 'clique' | 'encaixou' | 'soltou' | 'escapou' | 'errou' | 'abriu' | 'falhou'
 
 export interface PassoDoCofre {
   partida: PartidaDoCofre
@@ -124,6 +133,8 @@ export const ALARGAR_MAX = TETO_DO_ALARGAR
 export interface OpcoesDaPartida {
   /** A ficha atenta (Percepção, `lib/fechaduras/atributo.ts`): fração a mais na janela do clique, ou na margem no número sem o clique (0 a ALARGAR_MAX). */
   alargar?: number
+  /** Às cegas: quantos números o jogador grava. Ausente = a partida de sempre. */
+  asCegas?: number
 }
 
 export function criarPartida(fechadura: Fechadura, semente: number, opcoes: OpcoesDaPartida = {}): PartidaDoCofre {
@@ -134,15 +145,16 @@ export function criarPartida(fechadura: Fechadura, semente: number, opcoes: Opco
   // passam de 3 ou 4): o disco começa no mesmo número de antes.
   const daSemente = Array.from({ length: base.numeros }, () => Math.floor(sortear() * NUMEROS_NO_DISCO)).slice(0, numerosDaSorteada(fechadura))
   // A combinação do mestre (`Fechadura.combinacao`) vale no lugar da semente, no tamanho dela.
-  const combinacao = fechadura.combinacao ?? daSemente
+  const cega = opcoes.asCegas !== undefined
+  const combinacao = opcoes.asCegas !== undefined ? Array.from({ length: opcoes.asCegas }, () => 0) : (fechadura.combinacao ?? daSemente)
   // Sem a combinação do mestre o disco clica: a sorteada muda a cada tentativa e ninguém pode dar a dica dela.
-  const clica = fechadura.clique !== false || fechadura.combinacao === undefined
+  const clica = !cega && (fechadura.clique !== false || fechadura.combinacao === undefined)
   const numeros = combinacao.length
   // O alargar vale na margem que está em jogo: a janela com o clique, a tolerância sem ele.
-  const config = alargar === 1 && numeros === base.numeros ? base : { ...base, numeros, janelaMs: base.janelaMs * alargar, tolerancia: base.tolerancia * alargar }
+  const config = alargar === 1 && numeros === base.numeros && !cega ? base : { ...base, numeros, limiteMs: cega ? Number.POSITIVE_INFINITY : base.limiteMs, janelaMs: base.janelaMs * alargar, tolerancia: base.tolerancia * alargar }
   // O disco começa num número qualquer, também da semente.
   const posicao = Math.floor(sortear() * NUMEROS_NO_DISCO)
-  return { config, combinacao, clica, atual: 0, posicao, inicio: posicao, giroTotal: 0, segurando: null, embalo: 0, janelaMs: null, escapadas: 0, tempoMs: 0, comecou: false, fase: 'parado', toques: 0, motivo: null }
+  return { config, combinacao, clica, cega, atual: 0, posicao, inicio: posicao, giroTotal: 0, segurando: null, embalo: 0, janelaMs: null, escapadas: 0, tempoMs: 0, comecou: false, fase: 'parado', toques: 0, motivo: null }
 }
 
 export function terminou(partida: PartidaDoCofre): boolean {
@@ -162,7 +174,7 @@ function distanciaAte(p: PartidaDoCofre, numero: number = p.combinacao[p.atual])
 
 /** Começa a girar no sentido pedido. Na contramão a catraca não deixa: nada se mexe e o relógio não começa. */
 export function segurar(partida: PartidaDoCofre, sentido: Sentido, modo: ModoDeGirar = 'motor'): PassoDoCofre {
-  if (terminou(partida) || partida.segurando !== null) return { partida, eventos: [] }
+  if (terminou(partida) || partida.fase === 'pronta' || partida.segurando !== null) return { partida, eventos: [] }
   if (sentido !== sentidoDaVez(partida)) return { partida, eventos: ['contramao'] }
   return {
     partida: { ...partida, segurando: modo, embalo: 0, janelaMs: null, fase: 'girando', comecou: true, toques: partida.toques + 1 },
@@ -217,6 +229,7 @@ export function girar(partida: PartidaDoCofre, numeros: number): PassoDoCofre {
 export function soltar(partida: PartidaDoCofre): PassoDoCofre {
   if (partida.segurando === null || terminou(partida)) return { partida, eventos: [] }
   const parado: PartidaDoCofre = { ...partida, segurando: null, embalo: 0, janelaMs: null, fase: 'parado' }
+  if (partida.cega) return gravarNumero(partida, parado)
   if (!partida.clica) return soltarSemClique(partida, parado)
   if (partida.janelaMs === null) return { partida: parado, eventos: ['soltou'] }
   const alvo = partida.combinacao[partida.atual]
@@ -247,6 +260,28 @@ function soltarSemClique(partida: PartidaDoCofre, parado: PartidaDoCofre): Passo
   const escapadas = partida.escapadas + 1
   if (escapadas >= partida.config.escapadasMax) return { partida: { ...parado, escapadas, fase: 'falhou', motivo: 'escapadas' }, eventos: ['errou', 'falhou'] }
   return { partida: { ...parado, escapadas }, eventos: ['errou'] }
+}
+
+/** Às cegas: com a roda pega, o número da marca entra na casa da vez e o disco assenta nele. */
+function gravarNumero(partida: PartidaDoCofre, parado: PartidaDoCofre): PassoDoCofre {
+  if (partida.embalo < EMBALO) return { partida: parado, eventos: ['soltou'] }
+  const inteiro = Math.round(partida.posicao)
+  const numero = modulo(inteiro)
+  const combinacao = partida.combinacao.map((n, i) => (i === partida.atual ? numero : n))
+  const atual = partida.atual + 1
+  const fase = atual >= combinacao.length ? 'pronta' : 'parado'
+  return { partida: { ...parado, combinacao, atual, fase, posicao: numero, giroTotal: partida.giroTotal - (partida.posicao - inteiro) }, eventos: ['gravou'] }
+}
+
+/** Às cegas: tira o último número gravado; o disco fica onde está e o sentido volta a ser o dele. */
+export function apagarOUltimo(partida: PartidaDoCofre): PartidaDoCofre {
+  if (!partida.cega || partida.atual === 0 || partida.segurando !== null || terminou(partida)) return partida
+  return { ...partida, atual: partida.atual - 1, fase: 'parado' }
+}
+
+/** Às cegas: a combinação não abriu. O disco fica onde está e tudo se grava de novo. */
+export function recomecarAsCegas(partida: PartidaDoCofre): PartidaDoCofre {
+  return partida.cega ? { ...partida, atual: 0, fase: 'parado', segurando: null, embalo: 0 } : partida
 }
 
 /** Anda `ms` no tempo do jogo: o motor gira o disco e a janela do clique corre (com o motor ou com a mão parada). */

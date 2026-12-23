@@ -1,5 +1,6 @@
 /** O objeto do mapa (Prop): armadilha, conteúdo, abertura e as formas da mobília (saíram do `types/map.ts`, Fase 3). */
 
+import type { Fechadura } from '../../lib/fechaduras/tipos'
 import type { AutomacaoDoAcionavel } from './automacao'
 import type { NaCamada, PlayerSecret } from './camadas'
 import type { GatilhoDoMundo } from './estadoDoMundo'
@@ -54,7 +55,7 @@ export interface AberturaDoObjeto {
 }
 
 /**
- * CONTEÚDO de baú, caixa e barril (Fase C do pedido de 15/11/2026): itens do
+ * CONTEÚDO de baú, cofre, caixa e barril (Fase C do pedido de 15/11/2026): itens do
  * Acervo, moedas e a armadilha. Ausente = vazio (o objeto se abre do mesmo
  * jeito, sem nada dentro); sem linha de migração. NUNCA vai ao jogador: o
  * recorte (`lib/fogFilter.ts`) leva só `abrivel`. Regras em `lib/conteudoDoObjeto.ts`.
@@ -78,6 +79,12 @@ export interface ConteudoDoObjeto {
    * mestre, como o resto do conteúdo: o recorte do jogador nunca o leva.
    */
   documentos?: string[]
+  /**
+   * A SENHA (23/12/2026), só no cofre e no baú: a fechadura de senha ou a de disco, a mesma das portas, no lugar do
+   * minigame. Ausente = sem senha, sem linha de migração. Só do mestre: quem confere é `net/senhaDoObjetoNoHost.ts`, e
+   * o jogador recebe só qual tela abrir e a dica.
+   */
+  fechadura?: Fechadura
 }
 
 /** A luz que sai do objeto (0.6.41, `lib/brilhoESomDoObjeto.ts`): nasce no meio dele e anda com ele. */

@@ -35,7 +35,7 @@ import { ehRalo, raloPadrao } from '../../regras/ralo'
 import { RaloDoObjetoFicha } from '../ralo/RaloDoObjetoFicha'
 import { resumoDoRalo, SECAO_DO_RALO } from '../ralo/rotulosDoRalo'
 import { ehComporta } from '../../lib/agua/comporta'
-import { conteudoDe, minigameLigado, resumoDoConteudo } from '../../lib/conteudoDoObjeto'
+import { abreSemJogo, conteudoDe, minigameLigado, mobiliaDoConteudo, resumoDoConteudo } from '../../lib/conteudoDoObjeto'
 import { ehMesaDeJogo } from '../../lib/mesasDeJogo'
 import { JogosDeMesaNaFicha, useResumoDosJogosDeMesa } from '../jogosDeMesa/JogosDeMesaNaFicha'
 import { AlquimiaDoObjetoFicha, ehMesaDeAlquimia, useResumoDaAlquimia } from './AlquimiaDoObjetoFicha'
@@ -44,10 +44,13 @@ import { AlturaDaSombra } from '../sombra/AlturaDaSombra'
 import { VideoDoObjetoFicha } from './VideoDoObjetoFicha'
 import './fichaDoItem.css'
 
-/** O resumo da seção fechada: o fechado com o minigame desligado diz isso antes ("Sem minigame · Vazio"). */
+/** O resumo da seção fechada: o fechado com o minigame desligado diz isso antes ("Sem minigame · Vazio"). O cofre não tem minigame: só o que o mestre fechou ao jogador diz. */
 function resumoDaFichaDeConteudo(prop: Prop, conteudo: ConteudoDoObjeto): string {
   const resumo = resumoDoConteudo(conteudo)
-  return conteudo.aberto === undefined && !minigameLigado(prop.conteudo) ? `Sem minigame · ${resumo}` : resumo
+  if (conteudo.aberto !== undefined || minigameLigado(prop.conteudo)) return resumo
+  const tipo = mobiliaDoConteudo(prop)
+  if (tipo === null || !abreSemJogo(tipo, conteudo)) return `Sem minigame · ${resumo}`
+  return conteudo.minigame === false ? `Só você abre · ${resumo}` : resumo
 }
 
 /*
@@ -150,7 +153,7 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
         </Essencial>
       )}
       <Fichas>
-        {/* CONTEÚDO (baú, caixa, barril e os destroços deles, 15/11/2026): nasce aberta, como no protótipo. */}
+        {/* CONTEÚDO (baú, cofre, caixa, barril e os destroços deles, 15/11/2026): nasce aberta, como no protótipo. */}
         {conteudoDoObjeto !== null && (
           <FichaDoObjetoLembrada id="conteudo" titulo="Conteúdo" icone="joia" padrao resumo={resumoDaFichaDeConteudo(prop, conteudoDoObjeto)}>
             <ConteudoDoObjetoFicha prop={prop} />

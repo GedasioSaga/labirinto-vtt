@@ -29,6 +29,8 @@ export interface MolduraDaFechaduraProps {
   atributo?: AjudaDoAtributo | null
   /** Mecanismo: a ficha tem a peça que falta (`PropsDaTela.temAPeca`). Ausente = não se sabe. */
   temAPeca?: boolean | null
+  /** O disco às cegas (`PropsDaTela.asCegas`). */
+  asCegas?: number
 }
 
 /** "Força 12: zona 12% maior.", "Força 160 (R4): zona 10% maior." O que o atributo da ficha faz nesta tentativa; `null` = nada a dizer. */
@@ -53,7 +55,7 @@ function movimentoReduzido(): boolean {
   return window.matchMedia(CONSULTA_DO_MOVIMENTO).matches
 }
 
-export function MolduraDaFechadura({ fechadura, semente, titulo, estado, aviso, aoTerminar, aoTentarSenha, aoTentarDeNovo, aoFechar, atributo = null, temAPeca = null }: MolduraDaFechaduraProps) {
+export function MolduraDaFechadura({ fechadura, semente, titulo, estado, aviso, aoTerminar, aoTentarSenha, aoTentarDeNovo, aoFechar, atributo = null, temAPeca = null, asCegas }: MolduraDaFechaduraProps) {
   const ajuda = linhaDaAjuda(fechadura, atributo)
   const tituloId = useId()
   const caixa = useRef<HTMLDivElement>(null)
@@ -94,7 +96,7 @@ export function MolduraDaFechadura({ fechadura, semente, titulo, estado, aviso, 
         {jogando && (
           <div className="fch-moldura__jogo" aria-busy={estado.fase === 'conferindo'}>
             <Suspense fallback={<p className="fch-moldura__carregando">Preparando a fechadura…</p>}>
-              <Tela fechadura={fechadura} semente={semente} reduzido={reduzido} aoTerminar={aoTerminar} aoTentarSenha={aoTentarSenha} aviso={aviso} atributo={atributo} temAPeca={temAPeca} />
+              <Tela fechadura={fechadura} semente={semente} reduzido={reduzido} aoTerminar={aoTerminar} aoTentarSenha={aoTentarSenha} aviso={aviso} atributo={atributo} temAPeca={temAPeca} asCegas={asCegas} />
             </Suspense>
             <p className="fch-moldura__aviso" role="status">
               {estado.fase === 'conferindo' ? 'Conferindo…' : (aviso?.texto ?? '')}

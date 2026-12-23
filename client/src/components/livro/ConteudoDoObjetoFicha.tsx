@@ -2,11 +2,13 @@ import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type Reac
 import type { ArmadilhaDoObjeto, ConteudoDoObjeto, ItemNoConteudo, Prop, TipoDeArmadilha } from '../../types/map'
 import type { Documento } from '../../documentos/tipos'
 import {
+  abreSemJogo,
   armadilhaMudouDoPadrao,
   armadilhaPadrao,
   conteudoDe,
   DANO_DA_ARMADILHA_MAX,
   DOCUMENTOS_NO_CONTEUDO_MAX,
+  ehMobiliaQueAbre,
   ITENS_NO_CONTEUDO_MAX,
   MINIGAME_DO_OBJETO,
   minigameLigado,
@@ -30,15 +32,17 @@ import { Toggle } from '../Toggle'
 import { Desenho, Icone, type DesenhoDoConteudo } from './conteudo/DesenhosDoConteudo'
 import { EscolhaDeDocumentoDoBau } from './conteudo/EscolhaDeDocumentoDoBau'
 import { EscolhaDoAcervo } from './conteudo/EscolhaDoAcervo'
+import { SenhaDoObjetoFicha } from './conteudo/SenhaDoObjetoFicha'
 import './conteudoDoObjeto.css'
 
 /*
- * CONTEÚDO do baú, da caixa e do barril (ficha do objeto). Redesign aprovado
+ * CONTEÚDO do baú, do cofre, da caixa e do barril (ficha do objeto). Redesign aprovado
  * pelo mestre em 21/11/2026 ("gostei"; docs/design/bau/NOTAS.md e o
  * protótipo conteudo-do-bau.html): toda linha começa pela vaga com a
  * miniatura; itens, documentos e moedas moram na mesma lista "Dentro do baú";
  * a escolha do acervo é a grade de miniaturas e fica aberta depois de pôr;
- * minigame e armadilha descem para "Ao abrir". Cada mudança é um passo do
+ * minigame e armadilha descem para "Ao abrir"; no cofre e no baú, a Senha
+ * (23/12/2026) mora entre os dois. Cada mudança é um passo do
  * Ctrl+Z (`updateProp`); tirar também oferece Desfazer no aviso. Regras em
  * `lib/conteudoDoObjeto.ts` (os dados não mudaram).
  */
@@ -65,13 +69,16 @@ interface TextosDoObjeto {
   verbo: 'abrir' | 'quebrar'
   passado: 'abriu' | 'quebrou'
   desenho: DesenhoDoConteudo
+  /** O mesmo objeto já aberto, no cartão de quem abriu. */
+  desenhoAberto: DesenhoDoConteudo
   ferramenta: DesenhoDoConteudo
 }
 
 const TEXTOS: Readonly<Record<MobiliaComConteudo, TextosDoObjeto>> = {
-  bau: { dentro: 'Dentro do baú', no: 'no baú', do: 'do baú', poe: 'põe no baú', vazio: 'O baú abre vazio', verbo: 'abrir', passado: 'abriu', desenho: 'bau', ferramenta: 'cadeado' },
-  caixa: { dentro: 'Dentro da caixa', no: 'na caixa', do: 'da caixa', poe: 'põe na caixa', vazio: 'A caixa quebra e não tem nada', verbo: 'quebrar', passado: 'quebrou', desenho: 'caixa', ferramenta: 'pe-de-cabra' },
-  barril: { dentro: 'Dentro do barril', no: 'no barril', do: 'do barril', poe: 'põe no barril', vazio: 'O barril quebra e não tem nada', verbo: 'quebrar', passado: 'quebrou', desenho: 'barril', ferramenta: 'marreta' },
+  bau: { dentro: 'Dentro do baú', no: 'no baú', do: 'do baú', poe: 'põe no baú', vazio: 'O baú abre vazio', verbo: 'abrir', passado: 'abriu', desenho: 'bau', desenhoAberto: 'bau-aberto', ferramenta: 'cadeado' },
+  cofre: { dentro: 'Dentro do cofre', no: 'no cofre', do: 'do cofre', poe: 'põe no cofre', vazio: 'O cofre abre vazio', verbo: 'abrir', passado: 'abriu', desenho: 'cofre', desenhoAberto: 'cofre-aberto', ferramenta: 'cofre' },
+  caixa: { dentro: 'Dentro da caixa', no: 'na caixa', do: 'da caixa', poe: 'põe na caixa', vazio: 'A caixa quebra e não tem nada', verbo: 'quebrar', passado: 'quebrou', desenho: 'caixa', desenhoAberto: 'caixa', ferramenta: 'pe-de-cabra' },
+  barril: { dentro: 'Dentro do barril', no: 'no barril', do: 'do barril', poe: 'põe no barril', vazio: 'O barril quebra e não tem nada', verbo: 'quebrar', passado: 'quebrou', desenho: 'barril', desenhoAberto: 'barril', ferramenta: 'marreta' },
 }
 
 function hora(em: number): string {
@@ -271,6 +278,9 @@ function SecaoAoAbrir({ conteudo, tipo, textos, mudar, jumpscare }: { conteudo: 
   const explicacaoId = useId()
   const tituloId = useId()
   const ligado = minigameLigado(conteudo)
+  // Sem jogo (o cofre, ou o baú com senha): o mesmo interruptor diz só se o jogador pode abrir.
+  const semJogo = abreSemJogo(tipo, conteudo)
+  const comSenha = conteudo.fechadura !== undefined
   const marcada = conteudo.armadilha?.tipo ?? 'nenhuma'
   const trocar = (valor: TipoDeArmadilha | 'nenhuma', grupo: HTMLElement | null) => {
     if (valor !== marcada) mudar({ ...conteudo, armadilha: valor === 'nenhuma' ? null : armadilhaPadrao(valor) })
@@ -294,11 +304,13 @@ function SecaoAoAbrir({ conteudo, tipo, textos, mudar, jumpscare }: { conteudo: 
         <span className={`lb-conteudo__vaga${ligado ? '' : ' e-desligada'}`} aria-hidden="true">
           <Desenho nome={textos.ferramenta} />
         </span>
-        <Toggle label="Minigame para o jogador" checked={ligado} onChange={(liga) => mudar({ ...conteudo, minigame: liga })} describedBy={explicacaoId} />
-        <span className="lb-conteudo__linha-sub">{ligado ? MINIGAME_DO_OBJETO[tipo] : 'Desligado'}</span>
+        <Toggle label={semJogo ? 'O jogador pode abrir' : 'Minigame para o jogador'} checked={ligado} onChange={(liga) => mudar({ ...conteudo, minigame: liga })} describedBy={explicacaoId} />
+        <span className="lb-conteudo__linha-sub">{!ligado ? 'Desligado' : comSenha ? 'Com a senha' : semJogo ? 'Com um toque' : MINIGAME_DO_OBJETO[tipo]}</span>
       </div>
       <p id={explicacaoId} className="lb-conteudo__nota">
-        {ligado ? (
+        {ligado && semJogo ? (
+          `O jogador vê o selo, encosta e toca: ${comSenha ? 'a tela pede a senha, e a certa abre' : 'abre na hora, na tela dele'}.`
+        ) : ligado ? (
           <>
             <b>{MINIGAME_DO_OBJETO[tipo]}</b>, pelo tipo do objeto. O jogador vê o selo, encosta e joga na tela dele; se errar, tenta de novo sem custo.
           </>
@@ -384,7 +396,7 @@ export function ConteudoDoObjetoFicha({ prop }: { prop: Prop }) {
   const conteudo = conteudoDe(prop)
   if (tipo === null || conteudo === null) return null
   const textos = TEXTOS[tipo]
-  const mudar = (novo: ConteudoDoObjeto) => updateProp(prop.id, { conteudo: novo })
+  const mudar = (novo: ConteudoDoObjeto, chave?: string) => updateProp(prop.id, { conteudo: novo }, chave === undefined ? undefined : `conteudo-${chave}:${prop.id}`)
   // Para quem age depois (o Desfazer do aviso, o fim da animação de saída): o conteúdo de agora, não o do desenho.
   const conteudoAgora = (): ConteudoDoObjeto | null => {
     const atual = useMapStore.getState().map.props.find((outro) => outro.id === prop.id)
@@ -562,7 +574,7 @@ export function ConteudoDoObjetoFicha({ prop }: { prop: Prop }) {
       {aberto !== undefined && (
         <div className="lb-conteudo__aberto">
           <span className="lb-conteudo__vaga" aria-hidden="true">
-            <Desenho nome={tipo === 'bau' ? 'bau-aberto' : textos.desenho} />
+            <Desenho nome={textos.desenhoAberto} />
           </span>
           <p>
             <b>
@@ -570,7 +582,7 @@ export function ConteudoDoObjetoFicha({ prop }: { prop: Prop }) {
               {aberto.em > 0 ? ` às ${hora(aberto.em)}` : ''}.
             </b>
             <br />
-            <span className="lb-conteudo__nota">Repor guarda o mesmo conteúdo de novo, para outro jogador {textos.verbo}.</span>
+            <span className="lb-conteudo__nota">Repor guarda o mesmo conteúdo de novo{conteudo.fechadura === undefined ? '' : ', tranca com a mesma senha'}, para outro jogador {textos.verbo}.</span>
           </p>
           <button
             type="button"
@@ -743,6 +755,7 @@ export function ConteudoDoObjetoFicha({ prop }: { prop: Prop }) {
         </div>
       </section>
 
+      {ehMobiliaQueAbre(tipo) && <SenhaDoObjetoFicha propId={prop.id} tipo={tipo} conteudo={conteudo} mudar={mudar} />}
       <SecaoAoAbrir conteudo={conteudo} tipo={tipo} textos={textos} mudar={mudar} jumpscare={jumpscare} />
       <p className="lb-conteudo__nota" data-flip="pe">
         O jogador só descobre o que tem ao {textos.verbo}.

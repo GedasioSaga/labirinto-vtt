@@ -11,6 +11,11 @@
  *    quem pediu), `objeto.desfecho` (o que havia dentro e a armadilha, SÓ
  *    depois da vitória) e `objeto.recusado`.
  *
+ * COM SENHA (23/12/2026, o cofre e o baú): o `objeto.jogo` leva `trancado` (qual tela abrir, a dica e, no disco,
+ * quantos números), nunca a senha nem a combinação; cada tentativa é um `objeto.venceu` com `senha`, e quem confere é
+ * o mestre: a errada volta no `objeto.recusado` com o `texto` dele. Página antiga ignora o `trancado`, joga o
+ * minigame e o mestre recusa a vitória sem senha.
+ *
  * O conteúdo nunca sai antes da vitória: até lá o jogador só sabe que o
  * objeto se abre (`Prop.abrivel`). Falhar não tem consequência e não manda
  * nada: a tela tenta de novo sozinha.
@@ -21,16 +26,18 @@
 import { ehRefDeMidia } from '../lib/midia'
 import { isRecord } from '../lib/fio/validar'
 import { leitorTolerante } from '../lib/fio/leitorTolerante'
+import { COMBINACAO_MAX, DICA_MAX, DIFICULDADES_DA_FECHADURA, type DificuldadeDaFechadura } from '../lib/fechaduras/tipos'
+import { LOCK_ANSWER_MAX_LENGTH } from '../lib/pinLock'
 
-export type JogoDoObjetoNoFio = 'bau' | 'caixa' | 'barril'
-const JOGOS: readonly JogoDoObjetoNoFio[] = ['bau', 'caixa', 'barril']
+export type JogoDoObjetoNoFio = 'bau' | 'cofre' | 'caixa' | 'barril'
+const JOGOS: readonly JogoDoObjetoNoFio[] = ['bau', 'cofre', 'caixa', 'barril']
 export type DificuldadeDoObjeto = 'normal' | 'dificil'
 const DIFICULDADES: readonly DificuldadeDoObjeto[] = ['normal', 'dificil']
 export type ArmadilhaNoFio = 'cobra' | 'aranha'
 
-/** Por que o host não abriu o jogo. */
-export type ObjetoMotivoDaRecusa = 'longe' | 'indisponivel' | 'aberto' | 'congelado' | 'ocupado'
-export const OBJETO_MOTIVOS_DA_RECUSA: readonly ObjetoMotivoDaRecusa[] = ['longe', 'indisponivel', 'aberto', 'congelado', 'ocupado']
+/** Por que o host não abriu o jogo. Com senha: `senha_errada` (a tentativa contou) e `trancado` (nem foi conferida). */
+export type ObjetoMotivoDaRecusa = 'longe' | 'indisponivel' | 'aberto' | 'congelado' | 'ocupado' | 'senha_errada' | 'trancado'
+export const OBJETO_MOTIVOS_DA_RECUSA: readonly ObjetoMotivoDaRecusa[] = ['longe', 'indisponivel', 'aberto', 'congelado', 'ocupado', 'senha_errada', 'trancado']
 
 /** Tetos do que viaja: só barram lixo. */
 export const OBJETO_ID_MAX = 128
@@ -39,6 +46,8 @@ export const OBJETO_NOME_MAX = 80
 export const OBJETO_ITENS_MAX = 40
 /** Documentos ganhos num objeto (o teto do conteúdo é menor; este só barra lixo). */
 const OBJETO_DOCUMENTOS_MAX = 20
+/** O texto que o mestre manda na recusa da senha. */
+const OBJETO_TEXTO_MAX = 200
 const QUANTIDADE_MAX = 9999
 const NUMERO_MAX = 999_999
 
@@ -66,15 +75,25 @@ export interface DesfechoDoObjetoNoFio {
   turnos: number
 }
 
+/** O objeto trancado com senha, como a tela do jogador o conhece: o que ele digita, e nada do que é certo. */
+export interface TrancaDoObjetoNoFio {
+  tipo: 'senha' | 'cofre'
+  dificuldade: DificuldadeDaFechadura
+  dica?: string
+  /** O disco: quantos números tem a combinação. */
+  quantos?: number
+}
+
 export type ObjetoPlayerMessage =
   | { type: 'objeto.abrir'; propId: string }
-  | { type: 'objeto.venceu'; sessao: string; propId: string }
+  /** `senha`: só no objeto trancado, uma tentativa ("5-17-30" no disco). */
+  | { type: 'objeto.venceu'; sessao: string; propId: string; senha?: string }
   | { type: 'objeto.acionar'; propId: string }
 
 export type ObjetoHostMessage =
-  | { type: 'objeto.jogo'; sessao: string; propId: string; jogo: JogoDoObjetoNoFio; nome: string; semente: number; dificuldade: DificuldadeDoObjeto }
+  | { type: 'objeto.jogo'; sessao: string; propId: string; jogo: JogoDoObjetoNoFio; nome: string; semente: number; dificuldade: DificuldadeDoObjeto; trancado?: TrancaDoObjetoNoFio }
   | { type: 'objeto.desfecho'; sessao: string; propId: string; desfecho: DesfechoDoObjetoNoFio }
-  | { type: 'objeto.recusado'; propId: string; motivo: ObjetoMotivoDaRecusa }
+  | { type: 'objeto.recusado'; propId: string; motivo: ObjetoMotivoDaRecusa; texto?: string }
 
 function textoAte(value: unknown, max: number): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= max
@@ -93,8 +112,24 @@ export function parseObjetoPlayerMessage(value: unknown): ObjetoPlayerMessage | 
   if (!isRecord(value) || !textoAte(value.propId, OBJETO_ID_MAX)) return null
   if (value.type === 'objeto.abrir') return { type: 'objeto.abrir', propId: value.propId }
   if (value.type === 'objeto.acionar') return { type: 'objeto.acionar', propId: value.propId }
-  if (value.type === 'objeto.venceu' && textoAte(value.sessao, OBJETO_SESSAO_MAX)) return { type: 'objeto.venceu', sessao: value.sessao, propId: value.propId }
+  if (value.type === 'objeto.venceu' && textoAte(value.sessao, OBJETO_SESSAO_MAX)) {
+    const venceu: ObjetoPlayerMessage = { type: 'objeto.venceu', sessao: value.sessao, propId: value.propId }
+    // A senha torta cai a mensagem inteira: sem ela, o objeto trancado já não abre.
+    if (value.senha === undefined) return venceu
+    return textoAte(value.senha, LOCK_ANSWER_MAX_LENGTH) ? { ...venceu, senha: value.senha } : null
+  }
   return null
+}
+
+/** `null` = torta: o jogo inteiro cai, em vez de abrir o minigame num objeto que pede senha. */
+function lerTranca(value: unknown): TrancaDoObjetoNoFio | null {
+  if (!isRecord(value) || (value.tipo !== 'senha' && value.tipo !== 'cofre')) return null
+  const dificuldade = umDaLista(DIFICULDADES_DA_FECHADURA, value.dificuldade)
+  if (dificuldade === undefined) return null
+  const tranca: TrancaDoObjetoNoFio = { tipo: value.tipo, dificuldade }
+  if (textoAte(value.dica, DICA_MAX)) tranca.dica = value.dica
+  if (value.tipo === 'senha') return tranca
+  return inteiroAte(value.quantos, COMBINACAO_MAX) && value.quantos > 0 ? { ...tranca, quantos: value.quantos } : null
 }
 
 function lerDesfecho(value: unknown): DesfechoDoObjetoNoFio | null {
@@ -134,7 +169,8 @@ export function parseObjetoHostMessage(value: unknown): ObjetoHostMessage | null
   const propId = value.propId
   if (value.type === 'objeto.recusado') {
     const motivo = umDaLista(OBJETO_MOTIVOS_DA_RECUSA, value.motivo)
-    return motivo === undefined ? null : { type: 'objeto.recusado', propId, motivo }
+    if (motivo === undefined) return null
+    return textoAte(value.texto, OBJETO_TEXTO_MAX) ? { type: 'objeto.recusado', propId, motivo, texto: value.texto } : { type: 'objeto.recusado', propId, motivo }
   }
   if (!textoAte(value.sessao, OBJETO_SESSAO_MAX)) return null
   const sessao = value.sessao
@@ -142,7 +178,10 @@ export function parseObjetoHostMessage(value: unknown): ObjetoHostMessage | null
     const jogo = umDaLista(JOGOS, value.jogo)
     const dificuldade = umDaLista(DIFICULDADES, value.dificuldade)
     if (jogo === undefined || dificuldade === undefined || !textoAte(value.nome, OBJETO_NOME_MAX) || !inteiroAte(value.semente, 0xffffffff)) return null
-    return { type: 'objeto.jogo', sessao, propId, jogo, nome: value.nome, semente: value.semente, dificuldade }
+    const pedido: ObjetoHostMessage = { type: 'objeto.jogo', sessao, propId, jogo, nome: value.nome, semente: value.semente, dificuldade }
+    if (value.trancado === undefined) return pedido
+    const trancado = lerTranca(value.trancado)
+    return trancado === null ? null : { ...pedido, trancado }
   }
   if (value.type === 'objeto.desfecho') {
     const desfecho = lerDesfecho(value.desfecho)
@@ -164,5 +203,9 @@ export function textoDaRecusaDoObjeto(motivo: ObjetoMotivoDaRecusa): string {
       return 'Termine o que está jogando antes.'
     case 'indisponivel':
       return 'Não dá para abrir agora.'
+    case 'senha_errada':
+      return 'Senha errada.'
+    case 'trancado':
+      return 'Está trancado. Tente de novo mais tarde.'
   }
 }

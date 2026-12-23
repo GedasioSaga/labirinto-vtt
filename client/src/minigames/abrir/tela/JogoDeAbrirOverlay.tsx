@@ -48,7 +48,7 @@ export type CriarAudioDeAbrir = (ganho: number, ganhoDoJogo: number) => AudioDeA
 
 export interface JogoDeAbrirOverlayProps {
   jogo: JogoDoObjeto
-  /** 'Baú', 'Caixa', 'Barril' ou o nome que o mestre deu. */
+  /** 'Baú', 'Cofre', 'Caixa', 'Barril' ou o nome que o mestre deu. */
   nomeDoObjeto: string
   semente: number
   dificuldade: 'normal' | 'dificil'
@@ -60,6 +60,8 @@ export interface JogoDeAbrirOverlayProps {
   desfecho: DesfechoDoObjetoNoJogador | null
   /** O host recusou (ex.: 'Alguém já abriu.'): mostra o texto e o Fechar. */
   recusa?: string | null
+  /** A senha já abriu (o baú com senha): sem partida, só a abertura e o que tinha dentro. O cofre é sempre assim. */
+  direto?: boolean
   /** Trocas para o teste e a vitrine; o app usa as do navegador. */
   robo?: boolean
   ambiente?: AmbienteDoMotor
@@ -162,16 +164,17 @@ function focoEmControle(alvo: EventTarget | null): boolean {
 
 function TelaDeAbrir({
   jogo: idDoJogo, nomeDoObjeto, semente, dificuldade, aoVencer, aoFechar, desfecho, recusa = null,
-  robo = false, ambiente, criarAudio = criarAudioDoNavegador, armazem,
+  direto: jaAbriu = false, robo = false, ambiente, criarAudio = criarAudioDoNavegador, armazem,
 }: JogoDeAbrirOverlayProps) {
   const jogo = JOGOS_NA_TELA[idDoJogo]
+  const direto = jaAbriu || jogo.semPartida
   const aoVencerRef = useRef(aoVencer)
   aoVencerRef.current = aoVencer
   const aoFecharRef = useRef(aoFechar)
   aoFecharRef.current = aoFechar
   const desfechoRef = useRef(desfecho)
   desfechoRef.current = desfecho
-  const [motor] = useState(() => new MotorDeAbrir(jogo, dificuldade, String(semente), { ambiente, robo, reduzido: movimentoReduzido()?.matches === true }))
+  const [motor] = useState(() => new MotorDeAbrir(jogo, dificuldade, String(semente), { ambiente, robo, direto, reduzido: movimentoReduzido()?.matches === true }))
   const inst = useSyncExternalStore(motor.assinar, motor.lerInstantaneo)
   const armazemDaTela = useMemo(() => (armazem === undefined ? armazemDoNavegador() : armazem), [armazem])
   const [prefs, setPrefs] = useState<PreferenciasDeAbrir>(() => lerPreferencias(armazemDaTela))
@@ -279,6 +282,13 @@ function TelaDeAbrir({
     palcoRef.current?.focus({ preventScroll: true })
   }
 
+  // Sem partida não há "Começar": a porta (ou a tampa) abre assim que a tela entra.
+  const comecarRef = useRef(comecar)
+  comecarRef.current = comecar
+  useEffect(() => {
+    if (direto) comecarRef.current()
+  }, [direto])
+
   const alternarSom = (): void => {
     if (somAtivo) {
       setPrefs({ som: false })
@@ -369,7 +379,7 @@ function TelaDeAbrir({
       case 'recusa':
         return recusa ?? ''
       case 'jogando':
-        return `Valendo: a vela marca ${LIMITE_S} segundos. ${jogo.objetivo}`
+        return direto ? 'Abrindo…' : `Valendo: a vela marca ${LIMITE_S} segundos. ${jogo.objetivo}`
       case 'aguardando':
         return 'Abrindo…'
       case 'susto':
@@ -390,9 +400,9 @@ function TelaDeAbrir({
       <header className="ab-topo">
         <p className="ab-titulo">
           <b>{nomeDoObjeto}</b>
-          <span className="ab-dif">{nomeDaDif}</span>
+          {!direto && <span className="ab-dif">{nomeDaDif}</span>}
         </p>
-        {tela === 'jogando' && (
+        {tela === 'jogando' && !direto && (
           <p className="ab-hud">
             <span>{inst.restaS} s</span>
             <span aria-hidden="true">·</span>
@@ -423,7 +433,7 @@ function TelaDeAbrir({
         <div ref={cenaRef} className="ab-cena">
           <canvas ref={telaRef} width={W} height={H} aria-hidden="true" />
           {/* Dica de objetivo: na parede livre da cena, some no primeiro toque; o toque passa por ela. */}
-          {tela === 'jogando' && (
+          {tela === 'jogando' && !direto && (
             <p className="ab-dica" data-oculta={!dicaVisivel} style={estiloDaDica(jogo.areaDaDica)}>
               {jogo.objetivo}
             </p>
@@ -432,7 +442,7 @@ function TelaDeAbrir({
 
         {tela === 'aguardando' && <p className="ab-abrindo">Abrindo…</p>}
 
-        {tela === 'parado' && (
+        {tela === 'parado' && !direto && (
           <section className="ab-cartao" aria-labelledby={idDoTitulo}>
             <h2 id={idDoTitulo} className="ab-cartao__titulo">
               {nomeDoObjeto} <span className="ab-dif">{nomeDaDif}</span>
@@ -506,7 +516,7 @@ function TelaDeAbrir({
         )}
       </section>
 
-      <footer className="ab-rodape">{tela === 'jogando' && <p className="ab-instrucao">{jogo.instrucao}</p>}</footer>
+      <footer className="ab-rodape">{tela === 'jogando' && !direto && <p className="ab-instrucao">{jogo.instrucao}</p>}</footer>
 
       <p className="ab-sr" aria-live="polite">
         {anuncio}

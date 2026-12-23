@@ -2,6 +2,7 @@
  * O FORMATO 9 DO MAPA (23/12/2026): o som do YouTube na sala e no objeto grava o 9 (a 0.6.59 abre só para leitura, em vez
  * de gravar por cima sem o som) e volta igual; o som pronto, o id torto e o mapa sem som continuam como antes.
  * O rastro "Sempre deixa" da ficha também grava o 9; "Segue a cena" e "Nunca deixa" gravam como antes.
+ * O cofre que guarda coisas e a senha do cofre ou do baú, idem; o cofre vazio e o baú sem senha gravam como antes.
  */
 import { expect, it } from 'vitest'
 import { comRastro, rastroDaFicha } from '../../regras/rastros'
@@ -59,4 +60,25 @@ it('o aviso de que dá para usar, no objeto, na alavanca ou na chave da cena, gr
   // Sem a chave da cena, "Nada" e "Seguir a Cena" são o mesmo que não ter escolhido.
   expect(formatoGravado(mapa({ props: [{ ...manivela, avisoDeUso: { jeito: 'nada' } }] }))).toBeUndefined()
   expect(formatoGravado(mapa({ props: [manivela], pins: [alavanca] }))).toBeUndefined()
+})
+
+it('o cofre com coisas dentro e a senha do cofre ou do baú gravam o 9 e voltam iguais; o cofre vazio e o baú sem senha, o mapa de antes', () => {
+  const cofre: Prop = { ...OBJETO, id: 'cofre', mobilia: 'cofre' }
+  const dentro = { itens: [{ item: { itemId: 'i1', nome: 'Carta lacrada' }, quantidade: 1 }], moedas: 30, armadilha: null }
+  const casos: Prop[] = [
+    { ...cofre, conteudo: dentro },
+    { ...cofre, conteudo: { ...dentro, documentos: ['doc1'], fechadura: { tipo: 'senha', dificuldade: 'normal', senha: 'aurora7', dica: 'A estrela da manhã', travaApos: 3, travaS: 60, erros: 1 } } },
+    { ...cofre, conteudo: { itens: [], moedas: 0, armadilha: null, fechadura: { tipo: 'cofre', dificuldade: 'facil', combinacao: [31, 7, 22] } } },
+    { ...cofre, mobilia: 'bau', conteudo: { ...dentro, fechadura: { tipo: 'senha', dificuldade: 'facil', senha: '1234' } } },
+  ]
+  for (const prop of casos) {
+    const texto = mapa({ props: [prop] })
+    expect(formatoGravado(texto)).toBe(9)
+    expect(deserializeMap(texto).props[0]?.conteudo).toEqual(prop.conteudo)
+    expect(JSON.parse(serializeMap(deserializeMap(texto))), 'ler e gravar de novo dá o mesmo mapa').toEqual(JSON.parse(texto))
+  }
+  expect(formatoGravado(mapa({ props: [cofre, { ...cofre, id: 'bau', mobilia: 'bau', conteudo: dentro }] }))).toBeUndefined()
+  // A caixa se quebra: senha nela é lixo de arquivo, e some sem levar o resto.
+  const torta = deserializeMap(mapa({ props: [{ ...cofre, mobilia: 'caixa', conteudo: { ...dentro, fechadura: { tipo: 'senha', dificuldade: 'facil', senha: '1234' } } }] }))
+  expect(torta.props[0]?.conteudo).toEqual(dentro)
 })

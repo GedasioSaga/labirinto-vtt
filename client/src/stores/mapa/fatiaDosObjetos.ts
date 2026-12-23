@@ -36,13 +36,14 @@ export function criarFatiaDosObjetos(ctx: ContextoDaStore) {
       withHistory((map) => mapFactory.reordenarObjetos(map, ids, lado))
     },
     moveProp: (id, x, y) => withHistory((map) => mapFactory.setPropPosition(map, id, x, y)),
-    updateProp: (id, patch) => withHistory((map) => {
+    // `chave`: a mesma em passos seguidos é um Ctrl+Z só (a senha que o mestre digita na ficha).
+    updateProp: (id, patch, chave) => withHistory((map) => {
       // O campo Rotação da ficha gira junto o que está em cima do móvel, como a alça.
       const girado = 'rotation' in patch ? { ...map, props: giradoComOsDeCima(map.props, id, patch.rotation) } : map
       const depois = { ...girado, props: girado.props.map((p) => (p.id === id ? { ...p, ...patch } : p)) }
       // "Fechar e repor" muda o tipo e o tamanho: o que está em cima entra na pegada nova, também como na alça.
       return 'width' in patch || 'height' in patch || 'mobilia' in patch ? trocadoComOsDeCima(girado, depois, id, oQueAMesaViu(map).descobertas) : depois
-    }),
+    }, chave),
     trocarFormaDoItem: (id, forma) => {
       const antes = get().map
       const { descobertas } = oQueAMesaViu(antes)

@@ -1,6 +1,6 @@
 import type { CarriedItem, ConteudoDoObjeto, MapData, Prop, Token } from '../types/map'
 import { aplicarAjuste } from '../lib/ajusteDaFicha'
-import { conteudoVazio, fraseDaArmadilha, itemParaAMochila, MINIGAME_DO_OBJETO, NOME_DO_OBJETO, objetoAberto, oQueLevou, type MobiliaComConteudo } from '../lib/conteudoDoObjeto'
+import { conteudoVazio, ehMobiliaQueAbre, fraseDaArmadilha, itemParaAMochila, MINIGAME_DO_OBJETO, NOME_DO_OBJETO, objetoAberto, oQueLevou, type MobiliaComConteudo } from '../lib/conteudoDoObjeto'
 import { distanciaAoObjeto } from '../lib/itemNoMapa'
 import { ITEM_REACH_CELLS, mochilaComItemDoAcervo } from '../lib/items'
 import { darNaFicha } from '../lib/mochila/darNaFicha'
@@ -18,7 +18,7 @@ import type { DesfechoDoObjetoNoFio, ItemDoDesfecho } from './protocoloDoObjeto'
 import type { DocumentoDaBiblioteca } from './puzzleNoHost'
 
 /**
- * BAÚ, CAIXA E BARRIL NO HOST (Fase C do pedido de 15/11/2026): as contas
+ * BAÚ, COFRE, CAIXA E BARRIL NO HOST (Fase C do pedido de 15/11/2026): as contas
  * puras da abertura. A sessão (`hostSession.ts`) valida quem pediu e chama
  * daqui; a ponte (`hostBridge.ts` → `playerChanges.ts`) grava o resultado no
  * mapa do mestre, fora do Ctrl+Z dele, como o "Pegar" do item.
@@ -149,7 +149,7 @@ export function abrirObjeto({ prop, jogo, token, personagem, sistema, nomeDoJoga
   const levou = oQueLevou(conteudo, documentos)
   // A miniatura de cada item: só a referência de mídia, que vai à mochila de quem abriu junto do item.
   const itensLevados: ItemDoDesfecho[] = conteudo.itens.map(({ item, quantidade }) => (ehRefDeMidia(item.imagem) ? { nome: item.nome, quantidade, imagem: item.imagem } : { nome: item.nome, quantidade }))
-  const verbo = jogo === 'bau' ? 'abriu' : 'quebrou'
+  const verbo = ehMobiliaQueAbre(jogo) ? 'abriu' : 'quebrou'
   const artigo = jogo === 'caixa' ? 'a' : 'o'
   const registro: RegistroDoObjetoAberto = {
     propId: prop.id,

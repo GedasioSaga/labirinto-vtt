@@ -191,6 +191,21 @@ export const MANIVELA_COM_AVISO: Prop = {
   avisoDeUso: { jeito: 'ambos', cor: '#7cc8ff', perto: 4, someDepois: true },
   avisoUsado: true,
 }
+/** O COFRE COM SENHA (23/12/2026): os dois tipos de fechadura, com tudo o que o mestre escolhe e o erro que já houve. */
+export const COFRE_COM_SENHA: Prop = {
+  ...movel('p_cofre', 'cofre', 7, 8),
+  conteudo: {
+    itens: [{ item: { itemId: 'i_mapa', nome: 'Mapa do tesouro' }, quantidade: 1 }],
+    moedas: 45,
+    armadilha: { tipo: 'cobra', dano: 4, efeito: 'Envenenado', turnos: 5, porVez: 2 },
+    documentos: ['doc_do_cofre'],
+    fechadura: { tipo: 'senha', dificuldade: 'dificil', senha: 'farol1887', dica: 'O ano da lâmpada', travaApos: 4, travaS: 90, erros: 2 },
+  },
+}
+export const COFRE_DE_DISCO: Prop = {
+  ...movel('p_cofre_de_disco', 'cofre', 8, 8),
+  conteudo: { itens: [], moedas: 0, armadilha: null, minigame: false, fechadura: { tipo: 'cofre', dificuldade: 'facil', combinacao: [18, 8, 37], travaApos: 5, travaRodadas: 2 } },
+}
 export const ALAVANCA_SEM_AVISO: Pin = { ...buildPin('pin_alavanca', { x: 6 * CASA, y: 7 * CASA }, 'alavanca'), portaLigada: PORTA_SECRETA.id, avisoDeUso: { jeito: 'nada' } }
 
 export function cenaDoFarol(): MapData {
@@ -201,7 +216,7 @@ export function cenaDoFarol(): MapData {
     walls: [JANELA_DO_FAROL, PORTA_SECRETA],
     lights: [LAMPADA],
     avisosDeUso: { jeito: 'contorno', cor: '#8fd694', perto: 2, someDepois: true },
-    props: [MANIVELA_COM_AVISO],
+    props: [MANIVELA_COM_AVISO, COFRE_COM_SENHA, COFRE_DE_DISCO],
     pins: [ALAVANCA_SEM_AVISO],
   }
 }

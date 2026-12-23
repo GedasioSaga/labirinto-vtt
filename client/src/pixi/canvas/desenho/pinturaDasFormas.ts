@@ -3,6 +3,7 @@ import { papeisDoMestre } from '../../../documentos/noMapa'
 import { papeisDaBiblioteca } from '../../../documentos/recorte'
 import { contextoDeCamadas } from '../../../lib/camadas/consulta'
 import { abrivelParaJogador } from '../../../lib/conteudoDoObjeto'
+import { ehCofreAberto } from '../../cofresAbertos'
 import { pinosDosDesafios } from '../../../lib/desafios'
 import { desenhoFicaSobAsSalas } from '../../../lib/desenhoSobAsSalas'
 import { mapFloorClip } from '../../../lib/floorContour'
@@ -375,8 +376,9 @@ export function criarPinturaDasFormas(ctx: ContextoDaPinturaDasFormas) {
     // regra da visão: o mestre vê o piso em edição inteiro.
     if (ctx.selosDosObjetosDoMestre.camada.parent !== ctx.pinsContainer) ctx.pinsContainer.addChild(ctx.selosDosObjetosDoMestre.camada)
     const kDoSelo = pinSizeScale(ctx.camera.scale)
-    const objetosComSelo = visibleProps(map.props, map).filter((prop) => abrivelParaJogador(prop) === 'fechado')
-    ctx.selosDosObjetosDoMestre.desenhar(selosAcimaDosObjetos(objetosComSelo, kDoSelo), kDoSelo)
+    const objetosVisiveis = visibleProps(map.props, map)
+    const objetosComSelo = objetosVisiveis.filter((prop) => abrivelParaJogador(prop) === 'fechado')
+    ctx.selosDosObjetosDoMestre.desenhar(selosAcimaDosObjetos(objetosComSelo, kDoSelo), kDoSelo, objetosVisiveis.filter(ehCofreAberto))
   }
 
   // Chão por peças fica na camada 'salas', junto das Regiões.

@@ -1,9 +1,11 @@
 import type { ObjetoPlayerMessage, ObjetoMotivoDaRecusa } from '../protocoloDoObjeto'
 import { type HostWorld, sceneKey, type HostScene, tableSceneKey, allScenes } from './mundoDaSessao'
 import { type HostResult } from './resultadoDaSessao'
-import { jogoDoObjetoFechado, abrivelParaJogador } from '../../lib/conteudoDoObjeto'
+import { jogoDoObjetoFechado, abrivelParaJogador, fechaduraDoObjeto } from '../../lib/conteudoDoObjeto'
 import { jogoDeObjetoDoMovel } from '../../minigames/registro'
 import { abrirObjeto, fichaAlcancaObjeto, nomeDoJogoDoObjeto, sementeDoObjeto, type ObjetoEmJogo } from '../objetoNoHost'
+import { tentarSenhaNoObjeto, textoDaTrava, trancaParaOJogador } from '../senhaDoObjetoNoHost'
+import { LOCK_ANSWER_MIN_INTERVAL_MS } from './limitesDaSessao'
 import { filterMapForPlayer } from '../../lib/fogFilter'
 import { alcancePeloObjeto } from '../../lib/obstaculosDeObjeto'
 import { congeladaPresaA } from '../../lib/congelar'
@@ -17,6 +19,7 @@ import type { VistaDoPuzzle } from '../../puzzles/tipos'
 import { type Outbound, type PlayerStatus } from './tiposDosPedidos'
 import { desafioDePuzzleDoMapa, assinaturaDoPuzzle, vistaParaABoneco, progressoDoDesafio, agirNoHost, empurrarNoMapaNoHost, type AppliedPuzzle, type PuzzleAoVivo, type PuzzleAberto } from '../puzzleNoHost'
 import { paredeDoSelo } from '../../lib/fechaduras/fechadura'
+import type { TentativaNaFechadura } from '../../lib/fechaduras/tentativas'
 import { estatuaDoSelo } from '../../puzzles/estatuas/estatuasQueAndam'
 import { estatuasDoPuzzle } from '../../puzzles/estatuas/estatuas'
 import { acaoDeControle } from '../../puzzles/combinacao'
@@ -78,6 +81,8 @@ export interface ContextoDosPuzzles {
 
 export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
   const { options, now, randomId, players, byClient, ownership, awayPlayers, objetosEmJogo, puzzlesAbertos, vistasDoPuzzleEnviadas, semFolegoNasPortas, pecaDoAcervo, papeisDaSessao, documentoDaBiblioteca, ultimaLeituraEm, pinAudiences, secretReveals, loansFor, emBatalha, tokenRadiusIn, statusOf, tokenPisoOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply, objetoNaTela, doorSeenBy, fichasDoPersonagem } = ctx
+  /** O COFRE COM SENHA: a última tentativa de cada jogador (`LOCK_ANSWER_MIN_INTERVAL_MS`, o freio do cadeado do pino). */
+  const ultimaSenhaEm = new Map<string, number>()
 
   /**
    * BAÚ, CAIXA E BARRIL (15/11/2026): `objeto.abrir` passa pelas regras do
@@ -85,6 +90,9 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
    * uma ficha dele encostada e solta) e abre o minigame do tipo só na tela
    * dele; `objeto.venceu` casa a sessão e devolve o desfecho. O conteúdo só
    * sai aqui, depois da vitória. Falhar não manda nada.
+   *
+   * COM SENHA (23/12/2026): o `objeto.jogo` diz só que está trancado, e o
+   * `objeto.venceu` é uma tentativa que se confere aqui (`senhaDoObjetoNoHost`).
    */
   function handleObjeto(clientId: string, msg: ObjetoPlayerMessage, world: HostWorld): HostResult {
     const playerId = byClient.get(clientId)
@@ -97,7 +105,7 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
     if (msg.type === 'objeto.venceu' && emJogo?.desfecho !== undefined && emJogo.sessao === msg.sessao && emJogo.propId === msg.propId) {
       return reply(clientId, { type: 'objeto.desfecho', sessao: emJogo.sessao, propId: emJogo.propId, desfecho: emJogo.desfecho })
     }
-    const recusa = (motivo: ObjetoMotivoDaRecusa): HostResult => reply(clientId, { type: 'objeto.recusado', propId: msg.propId, motivo })
+    const recusa = (motivo: ObjetoMotivoDaRecusa, texto?: string): HostResult => reply(clientId, { type: 'objeto.recusado', propId: msg.propId, motivo, ...(texto === undefined ? {} : { texto }) })
     const scene = sceneFor(playerId, world)
     if (scene === null || inPausedScene(scene)) return recusa('indisponivel')
     const map = scene.map
@@ -107,10 +115,25 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
     if (jogo === null) return recusa(abrivelParaJogador(prop) === 'aberto' ? 'aberto' : 'indisponivel')
     // O jogo do móvel tem de estar no app (`minigames/registro.ts`): sem ele, o objeto não abre.
     if (jogoDeObjetoDoMovel(jogo) === null) return recusa('indisponivel')
+    const fechadura = fechaduraDoObjeto(prop)
+    const batalha = fechadura === null ? undefined : batalhaDaCena(scene)
+    const quando = { agora: now(), rodada: batalha?.rodada, batalha: batalha?.id }
     if (msg.type === 'objeto.venceu') {
       if (emJogo === undefined || emJogo.sessao !== msg.sessao || emJogo.propId !== msg.propId || emJogo.cena !== sceneKey(scene)) return { outbound: [] }
-      objetosEmJogo.delete(playerId)
       const token = map.tokens.find((t) => t.id === emJogo.tokenId)
+      // O registro da página Jogos: toda tentativa conferida, a errada e a certa.
+      const registrada = (parte: Pick<TentativaNaFechadura, 'resultado' | 'texto'>): Partial<HostResult> =>
+        fechadura === null ? {} : { tentativaNaFechadura: { quando: quando.agora, jogador: record.name, ficha: token?.name ?? record.name, cena: scene.name, wallId: prop.id, tipo: fechadura.tipo, dificuldade: fechadura.dificuldade, ...parte } }
+      if (fechadura !== null) {
+        const ultima = ultimaSenhaEm.get(playerId)
+        const cedoDemais = ultima !== undefined && quando.agora - ultima < LOCK_ANSWER_MIN_INTERVAL_MS
+        const resposta = tentarSenhaNoObjeto({ ...quando, prop, jogo, fechadura, senha: msg.senha, cedoDemais, nomeDoJogador: record.name })
+        if (resposta.tipo === 'recusada') return recusa(resposta.motivo, resposta.texto)
+        ultimaSenhaEm.set(playerId, quando.agora)
+        // A sessão continua: a tela dele segue aberta para tentar de novo.
+        if (resposta.tipo === 'errada') return { ...recusa('senha_errada', resposta.texto), applyPuzzle: { ...backgroundSceneId(scene, world), ...resposta.aplicado }, ...registrada(resposta.registro) }
+      }
+      objetosEmJogo.delete(playerId)
       if (token === undefined) return recusa('indisponivel')
       const personagem = token.characterId === null ? null : (world.rpg?.personagens.find((p) => p.id === token.characterId) ?? null)
       const { desfecho, aplicado } = abrirObjeto({
@@ -129,6 +152,7 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
       return {
         outbound: [{ clientId, msg: { type: 'objeto.desfecho', sessao: emJogo.sessao, propId: prop.id, desfecho } }],
         applyObjetoAberto: { ...backgroundSceneId(scene, world), ...aplicado },
+        ...registrada({ resultado: 'abriu', texto: `${aplicado.registro.titulo}.` }),
       }
     }
     const memory = memoryFor(playerId, map, world)
@@ -142,9 +166,13 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
     const soltas = encostadas.filter((t) => congeladaPresaA(map, [t.id]) === null)
     const token = soltas.map((t) => map.tokens.find((m) => m.id === t.id)).find((t): t is Token => t !== undefined)
     if (token === undefined) return recusa('congelado')
+    // Travado pelos erros: diz logo, em vez de deixar digitar à toa.
+    const travada = fechadura === null ? null : textoDaTrava(fechadura, quando)
+    if (travada !== null) return recusa('trancado', travada)
+    const trancado = trancaParaOJogador(prop)
     const sessao = randomId()
     objetosEmJogo.set(playerId, { sessao, propId: prop.id, cena: sceneKey(scene), tokenId: token.id })
-    return reply(clientId, { type: 'objeto.jogo', sessao, propId: prop.id, jogo, nome: nomeDoJogoDoObjeto(prop, jogo), semente: sementeDoObjeto(), dificuldade: 'normal' })
+    return reply(clientId, { type: 'objeto.jogo', sessao, propId: prop.id, jogo, nome: nomeDoJogoDoObjeto(prop, jogo), semente: sementeDoObjeto(), dificuldade: 'normal', ...(trancado === null ? {} : { trancado }) })
   }
 
   /** PUZZLES: as fichas de personagem da aventura; mapa solto não tem (a mochila é a do boneco). */

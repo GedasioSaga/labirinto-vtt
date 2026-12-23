@@ -3,7 +3,7 @@ import type { MapData, RegionPoint } from '../../types/map'
 import type { Exploration } from '../../lib/exploration'
 import type { Ajuste } from '../../lib/ajusteDaFicha'
 import type { CapituloDoLivro, CatalogosDoSistema } from '../../lib/sistemaDeRpg'
-import type { DesfechoDoObjetoNoFio, DificuldadeDoObjeto, JogoDoObjetoNoFio, ObjetoMotivoDaRecusa } from '../../net/protocoloDoObjeto'
+import type { DesfechoDoObjetoNoFio, DificuldadeDoObjeto, JogoDoObjetoNoFio, ObjetoMotivoDaRecusa, TrancaDoObjetoNoFio } from '../../net/protocoloDoObjeto'
 import type {
   CastigoDoPuzzleNoFio,
   DesfechoDoPuzzleNoFio,
@@ -165,7 +165,7 @@ export interface PuzzleDoJogador {
   fechado: PuzzleFechadoMotivo | null
 }
 
-/** BAÚ, CAIXA E BARRIL: o minigame do objeto nesta tela, do `objeto.jogo` ao desfecho. */
+/** BAÚ, COFRE, CAIXA E BARRIL: o minigame do objeto nesta tela, do `objeto.jogo` ao desfecho. */
 export interface ObjetoDoJogador {
   sessao: string
   propId: string
@@ -179,4 +179,8 @@ export interface ObjetoDoJogador {
   desfecho: DesfechoDoObjetoNoFio | null
   /** O host recusou a vitória (alguém abriu antes); `null` = não. */
   recusa: ObjetoMotivoDaRecusa | null
+  /** COM SENHA (23/12/2026): a tela que pede a senha vem no lugar do minigame. Ausente = sem senha. */
+  trancado?: TrancaDoObjetoNoFio
+  /** O que o mestre disse da última tentativa ("Senha errada. Restam 2 tentativas."); o `id` muda a cada uma. */
+  senhaRecusada?: { id: number; texto: string }
 }

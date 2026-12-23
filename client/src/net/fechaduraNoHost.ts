@@ -161,15 +161,23 @@ function abriu(p: PedidoNaFechadura, fechadura: Fechadura, por: string, mochilas
   return { ok: true, tipo: 'abriu', por, texto: TEXTO_DE_ABRIU, aplicado, registro: { resultado: 'abriu', ficha: por, texto: linhas.join(' ') } }
 }
 
-function senhaErrada(p: PedidoNaFechadura, fechadura: Fechadura, por: string): RespostaDaFechadura {
-  const nova = comMaisUmErro(fechadura, p.agora, p.rodada, p.batalha)
-  const travou = senhaTravada(nova, p.agora, p.rodada, p.batalha)
+/** Uma senha errada: a fechadura com mais um erro, o que o jogador lê e o que o mestre lê. A porta e o objeto (`senhaDoObjetoNoHost`) usam a mesma. */
+export function erroDaSenha(fechadura: Fechadura, quando: Pick<PedidoNaFechadura, 'agora' | 'rodada' | 'batalha'>, dita: { oQue: 'senha' | 'combinação'; onde: string }): { nova: Fechadura; travou: boolean; texto: string; linhas: string[] } {
+  const nova = comMaisUmErro(fechadura, quando.agora, quando.rodada, quando.batalha)
+  const travou = senhaTravada(nova, quando.agora, quando.rodada, quando.batalha)
   const sobram = tentativasQueSobram(nova)
   const dura = quantoATravaDura(nova)
-  const texto = travou ? (dura === null ? 'Senha errada. A fechadura travou.' : `Senha errada. A fechadura travou ${dura}.`) : sobram === null ? 'Senha errada.' : `Senha errada. ${plural(sobram)}.`
+  const { onde } = dita
+  const errada = dita.oQue === 'senha' ? 'Senha errada.' : 'Combinação errada.'
+  const texto = travou ? (dura === null ? `${errada} A fechadura travou.` : `${errada} A fechadura travou ${dura}.`) : sobram === null ? errada : `${errada} ${plural(sobram)}.`
   // A trava por rodadas que pegou fora da batalha: não há rodada para contar, e o mestre lê por quê.
-  const semRodada = nova.travaRodadas !== undefined && dura === null ? 'A fechadura travou: fora da batalha as rodadas não passam; destrave no editor da porta.' : null
-  const linhas = travou ? [semRodada ?? (dura === null ? 'A fechadura travou: destrave no editor da porta.' : `A fechadura travou ${dura} (ou destrave no editor da porta).`)] : [texto]
+  const semRodada = nova.travaRodadas !== undefined && dura === null ? `A fechadura travou: fora da batalha as rodadas não passam; destrave ${onde}.` : null
+  const linhas = travou ? [semRodada ?? (dura === null ? `A fechadura travou: destrave ${onde}.` : `A fechadura travou ${dura} (ou destrave ${onde}).`)] : [texto]
+  return { nova, travou, texto, linhas }
+}
+
+function senhaErrada(p: PedidoNaFechadura, fechadura: Fechadura, por: string): RespostaDaFechadura {
+  const { nova, travou, texto, linhas } = erroDaSenha(fechadura, p, { oQue: 'senha', onde: 'no editor da porta' })
   const aplicado = aplicadoDaPorta(p.wallId, { fechadura: { wallId: p.wallId, fechadura: nova }, aviso: aviso(p.wallId, 'errou', `${p.nomeDoJogador} errou a senha`, linhas) })
   return { ok: true, tipo: 'falhou', texto, barulho: false, aplicado, registro: { resultado: travou ? 'travou' : 'senha_errada', ficha: por, texto } }
 }

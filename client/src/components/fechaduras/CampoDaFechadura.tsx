@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ALARGAR_POR_PONTO, ATRIBUTO_PADRAO, atributoQueAjuda, TETO_DO_ALARGAR } from '../../lib/fechaduras/atributo'
-import { combinacaoLida, destravada, duracaoFalada, fechaduraPadrao, rodadasFaladas, senhaConfere, senhaLimpa } from '../../lib/fechaduras/fechadura'
+import { combinacaoLida, fechaduraPadrao, senhaConfere } from '../../lib/fechaduras/fechadura'
 import { lockPickProntoNoAcervo, NOME_DO_LOCK_PICK } from '../../lib/fechaduras/lockPick'
 import {
   ATRIBUTO_MAX,
@@ -8,12 +8,10 @@ import {
   CHANCE_DE_QUEBRAR,
   COMBINACAO_MAX,
   COMBINACAO_MIN,
-  DICA_MAX,
   NUMEROS_NO_DISCO_DO_COFRE,
   DIFICULDADES_DA_FECHADURA,
   NOME_DA_DIFICULDADE,
   ONDE_ESTA_A_PECA_MAX,
-  SENHA_MAX,
   TIPOS_NO_EDITOR,
   type DificuldadeDaFechadura,
   type Fechadura,
@@ -29,6 +27,8 @@ import { lerOAcervoSeFaltar, useAcervoDeItensStore } from '../../stores/acervoDe
 import { usePecasDoEditor } from '../puzzles/pecasDoEditor'
 import { EscolhaDaPeca, escolherAPeca, primeiraPronta } from './EscolhaDaPeca'
 import { garantirLockPickNoAcervo } from './lockPickNoAcervo'
+import { combinacaoNova } from './combinacaoNova'
+import { OpcoesDaSenha } from './OpcoesDaSenha'
 import { Acoes, Botao } from '../grimorio/Botao'
 import { CampoSeg, type OpcaoDoSeg } from '../grimorio/CampoSeg'
 import { CampoSel, CampoTexto, type OpcaoDoSel } from '../grimorio/CampoTexto'
@@ -53,35 +53,7 @@ type Escolha = TipoDeFechadura | 'nenhuma'
 
 const OPCOES_DA_DIFICULDADE: readonly OpcaoDoSeg<DificuldadeDaFechadura>[] = DIFICULDADES_DA_FECHADURA.map((valor) => ({ valor, rotulo: NOME_DA_DIFICULDADE[valor] }))
 
-const TRAVAS: readonly OpcaoDoSel<string>[] = [{ valor: '0', rotulo: 'Nunca' }, ...Array.from({ length: 10 }, (_, i) => ({ valor: String(i + 1), rotulo: i === 0 ? 'Depois de 1 erro' : `Depois de ${i + 1} erros` }))]
-
 const FOLEGOS: readonly OpcaoDoSel<string>[] = [5, 10, 20, 30, 60].map((s) => ({ valor: String(s), rotulo: `${s} s` }))
-
-/** O valor da trava por rodadas no campo ("r2" = 2 rodadas); o número puro é a por tempo, em segundos. */
-const PREFIXO_DAS_RODADAS = 'r'
-
-/**
- * A trava da Senha: até o mestre destravar (o de antes, padrão), por um tempo
- * ou por rodadas da batalha (G4); depois as tentativas voltam cheias.
- */
-const TEMPOS_DA_TRAVA: readonly OpcaoDoSel<string>[] = [
-  { valor: '0', rotulo: 'Até você destravar' },
-  ...[30, 60, 300, 600, 1800].map((s) => ({ valor: String(s), rotulo: `Por ${duracaoFalada(s)}` })),
-  ...[1, 2, 3, 5].map((r) => ({ valor: `${PREFIXO_DAS_RODADAS}${r}`, rotulo: `Por ${rodadasFaladas(r)} da batalha` })),
-]
-
-/** O que o campo "Trava por quanto tempo" mostra para a fechadura. */
-function valorDaTrava(fechadura: Fechadura): string {
-  return fechadura.travaRodadas !== undefined ? `${PREFIXO_DAS_RODADAS}${fechadura.travaRodadas}` : String(fechadura.travaS ?? 0)
-}
-
-/** A fechadura com a trava escolhida no campo; a trava que estava valendo (o fim do tempo, a rodada) sai junto. */
-function comATrava(fechadura: Fechadura, valor: string): Fechadura {
-  const { travaS: _s, travadaAte: _ate, travaRodadas: _r, travadaNaRodada: _na, travadaNaBatalha: _naBatalha, ...semTrava } = fechadura
-  if (valor === '0') return semTrava
-  if (valor.startsWith(PREFIXO_DAS_RODADAS)) return { ...semTrava, travaRodadas: Number(valor.slice(PREFIXO_DAS_RODADAS.length)) }
-  return { ...semTrava, travaS: Number(valor) }
-}
 
 function opcoesDoTipo(atual: TipoDeFechadura | undefined): OpcaoDoSel<Escolha>[] {
   const tipos = atual !== undefined && !TIPOS_NO_EDITOR.includes(atual) ? [...TIPOS_NO_EDITOR, atual] : TIPOS_NO_EDITOR
@@ -195,50 +167,6 @@ function OpcoesDoTipo({ fechadura, onChange }: { fechadura: Fechadura; onChange:
   }
 }
 
-function OpcoesDaSenha({ fechadura, onChange }: { fechadura: Fechadura; onChange: CampoDaFechaduraProps['onChange'] }) {
-  const { senha: _senha, ...semSenha } = fechadura
-  const { dica: _dica, ...semDica } = fechadura
-  const erros = fechadura.erros ?? 0
-  return (
-    <>
-      <CampoTexto
-        rotulo={`Senha (letras e números, até ${SENHA_MAX})`}
-        valor={fechadura.senha ?? ''}
-        maxLength={SENHA_MAX}
-        onChange={(texto) => {
-          // Caractere fora de letras e números não entra: o campo fica como estava.
-          if (texto.trim() === '') return onChange(semSenha, 'senha')
-          const senha = senhaLimpa(texto)
-          if (senha !== null) onChange({ ...fechadura, senha }, 'senha')
-        }}
-      />
-      {fechadura.senha === undefined && <Nota>Sem senha, ninguém abre esta porta pelo teclado.</Nota>}
-      <CampoTexto rotulo="Dica que o jogador lê" valor={fechadura.dica ?? ''} maxLength={DICA_MAX} onChange={(dica) => onChange(dica.trim() === '' ? semDica : { ...fechadura, dica }, 'dica')} />
-      <CampoSel
-        rotulo="A fechadura trava"
-        opcoes={TRAVAS}
-        valor={String(fechadura.travaApos ?? 0)}
-        onChange={(valor) => {
-          const { travaApos: _antes, ...semTrava } = fechadura
-          onChange(valor === '0' ? semTrava : { ...fechadura, travaApos: Number(valor) })
-        }}
-      />
-      {fechadura.travaApos !== undefined && (
-        <CampoSel rotulo="Trava por quanto tempo" opcoes={TEMPOS_DA_TRAVA} valor={valorDaTrava(fechadura)} onChange={(valor) => onChange(comATrava(fechadura, valor))} />
-      )}
-      {fechadura.travaApos !== undefined && fechadura.travaRodadas !== undefined && <Nota>Conta as rodadas da batalha desta cena. Fora da batalha não passam rodadas: lá a trava fica até você destravar.</Nota>}
-      {erros > 0 && (
-        <>
-          <Nota>{erros === 1 ? 'Os jogadores erraram a senha 1 vez.' : `Os jogadores erraram a senha ${erros} vezes.`}</Nota>
-          <Acoes>
-            <Botao onClick={() => onChange(destravada(fechadura))}>Destravar (zerar os erros)</Botao>
-          </Acoes>
-        </>
-      )}
-    </>
-  )
-}
-
 /**
  * Cofre: a "Combinação do mestre". Vazia = sorteada pela semente da porta. O
  * texto fica aqui enquanto o mestre digita; só a combinação bem formada vai à
@@ -335,16 +263,6 @@ function notaDaCombinacao(fechadura: Fechadura, texto: string, lida: number[] | 
   }
   if (sorteei !== null && sorteei === vale && fechadura.clique === false) return `Sorteei ${sorteei} para você poder dar a dica. Troque se quiser.`
   return `O disco abre em ${lida.join('-')}, alternando o lado a cada número. Tem ${lida.length} números: os da sua combinação.`
-}
-
-/** Uma combinação nova de `n` números do disco, sem o mesmo número duas vezes seguidas. */
-function combinacaoNova(n: number): number[] {
-  const numeros: number[] = []
-  while (numeros.length < n) {
-    const numero = Math.floor(Math.random() * NUMEROS_NO_DISCO_DO_COFRE)
-    if (numero !== numeros[numeros.length - 1]) numeros.push(numero)
-  }
-  return numeros
 }
 
 /**

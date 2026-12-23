@@ -9,7 +9,7 @@ import type { ReactNode } from 'react'
  * Mesma grade de 48 do `IconeDoPapel`, para as vagas ficarem iguais.
  */
 
-export type DesenhoDoConteudo = 'moedas' | 'cadeado' | 'pe-de-cabra' | 'marreta' | 'cobra' | 'aranha' | 'nada' | 'bau' | 'bau-aberto' | 'caixa' | 'barril'
+export type DesenhoDoConteudo = 'moedas' | 'cadeado' | 'pe-de-cabra' | 'marreta' | 'cobra' | 'aranha' | 'nada' | 'bau' | 'bau-aberto' | 'cofre' | 'cofre-aberto' | 'teclado' | 'disco' | 'caixa' | 'barril'
 
 const DESENHOS: Record<DesenhoDoConteudo, ReactNode> = {
   moedas: (
@@ -33,6 +33,57 @@ const DESENHOS: Record<DesenhoDoConteudo, ReactNode> = {
       <rect x="-13" y="-4" width="26" height="22" rx="3.5" fill="#e0a44a" stroke="#6e4610" strokeWidth="2" />
       <circle cx="0" cy="5" r="3.4" fill="#2a1f0e" />
       <path d="M-1.6 7 H1.6 L2.4 12 H-2.4 Z" fill="#2a1f0e" />
+    </>
+  ),
+  cofre: (
+    <>
+      <path d="M-13 16 V20 M13 16 V20" stroke="#23272a" strokeWidth="6" />
+      <rect x="-18" y="-19" width="36" height="36" rx="3" fill="#5a636a" stroke="#23272a" strokeWidth="2" />
+      <rect x="-13" y="-14" width="26" height="26" rx="2" fill="#6f7a82" stroke="#3a4147" strokeWidth="1.6" />
+      <path d="M13 -9 V-4 M13 2 V7" stroke="#e0a44a" strokeWidth="3" />
+      <circle cx="-2" cy="-1" r="6.5" fill="none" stroke="#e0a44a" strokeWidth="2.4" />
+      <path d="M-2 -7.5 V5.5 M-8.5 -1 H4.5" stroke="#e0a44a" strokeWidth="2" />
+      <circle cx="-2" cy="-1" r="2.2" fill="#f2c560" stroke="#6e4610" strokeWidth="1" />
+    </>
+  ),
+  'cofre-aberto': (
+    <>
+      <path d="M-15 16 V20 M5 16 V20" stroke="#23272a" strokeWidth="6" />
+      <rect x="-20" y="-19" width="30" height="36" rx="3" fill="#5a636a" stroke="#23272a" strokeWidth="2" />
+      <rect x="-16" y="-14" width="22" height="26" rx="1.5" fill="#1c1f22" />
+      <path d="M-16 -1 H6" stroke="#6f7a82" strokeWidth="2" />
+      <circle cx="-9" cy="8" r="3" fill="#f2c560" />
+      <circle cx="-3" cy="8" r="3" fill="#c98a24" />
+      <path d="M8 -15 L20 -20 V18 L8 13 Z" fill="#6f7a82" stroke="#23272a" strokeWidth="2" strokeLinejoin="round" />
+      <circle cx="15" cy="-1" r="3" fill="none" stroke="#e0a44a" strokeWidth="2" />
+    </>
+  ),
+  teclado: (
+    <>
+      <rect x="-14" y="-20" width="28" height="40" rx="4" fill="#5a636a" stroke="#23272a" strokeWidth="2" />
+      <rect x="-9.5" y="-15.5" width="19" height="8" rx="1.5" fill="#1c2a22" />
+      <g fill="#7fd6a0">
+        <circle cx="-5" cy="-11.5" r="1.5" />
+        <circle cx="0" cy="-11.5" r="1.5" />
+        <circle cx="5" cy="-11.5" r="1.5" />
+      </g>
+      <g fill="#c9d1d6">
+        {[-3, 4, 11].map((y) => [-9.5, -2.5, 4.5].map((x) => <rect key={`${x}:${y}`} x={x} y={y} width="5" height="5" rx="1" />))}
+      </g>
+    </>
+  ),
+  disco: (
+    <>
+      <circle r="19" fill="#3a4147" stroke="#23272a" strokeWidth="2" />
+      <circle r="15" fill="#22262a" />
+      <g stroke="#c9d1d6" strokeWidth="1.6">
+        {[0, 45, 90, 135, 180, 225, 270, 315].map((giro) => (
+          <path key={giro} d="M0 -14 V-10.5" transform={`rotate(${giro})`} />
+        ))}
+      </g>
+      <circle r="6.5" fill="#e0a44a" stroke="#6e4610" strokeWidth="1.6" />
+      <path d="M0 -6 V-1" stroke="#6e4610" strokeWidth="2" />
+      <path d="M-4 -23 H4 L0 -16 Z" fill="#c94f3d" />
     </>
   ),
   'pe-de-cabra': (

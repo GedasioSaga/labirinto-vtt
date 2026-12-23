@@ -26,7 +26,7 @@ export function TentativasNasFechaduras() {
         Tentativas nas fechaduras <small>{tentativas.length}</small>
       </h3>
       {tentativas.length === 0 ? (
-        <Nota>Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, a tentativa fica aqui (o aviso some; esta lista não).</Nota>
+        <Nota>Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, ou um cofre ou baú com senha, a tentativa fica aqui (o aviso some; esta lista não).</Nota>
       ) : (
         <>
           <ol className="mg-tentativas__lista">

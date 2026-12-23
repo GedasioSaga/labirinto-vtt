@@ -1,0 +1,21 @@
+/* A SENHA do cofre e do baú (23/12/2026): os campos do grimório dentro da ficha Conteúdo. */
+.lb-senha-do-objeto {
+  gap: 8px;
+}
+
+/* O puzzle que já mora no objeto: um aviso para ler antes de pôr outra senha, não um erro. */
+.lb-senha-do-objeto__aviso {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--lb-gr-cartao-alto);
+  box-shadow: inset 0 0 0 1px var(--lb-gr-filete-forte);
+  color: var(--lb-color-parchment-dim);
+  font-size: var(--lb-font-size-sm);
+  line-height: 1.45;
+}
+
+.lb-senha-do-objeto__aviso b {
+  color: var(--lb-color-parchment);
+  font-weight: 600;
+}

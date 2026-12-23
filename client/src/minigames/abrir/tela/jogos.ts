@@ -1,6 +1,7 @@
 import { JOGO_BARRIL } from '../../barril/jogo'
 import { JOGO_BAU } from '../../bau/jogo'
 import { JOGO_CAIXA } from '../../caixa/jogo'
+import { JOGO_COFRE } from '../../cofre/jogo'
 import type { JogoDoObjeto } from '../objeto'
 import type { Dificuldade, Entrada, Evento, Fim, IdDoJogo, JogoDeAbrir, OpcoesDeDesenho, Retangulo } from '../tipos'
 
@@ -25,6 +26,8 @@ export interface Tentativa {
 export interface JogoNaTela {
   readonly id: IdDoJogo
   readonly nome: string
+  /** Não há o que jogar (o cofre): a tela abre direto. */
+  readonly semPartida: boolean
   /** Uma linha de como jogar (o canvas não tem texto). */
   readonly instrucao: string
   /** Dica de objetivo (como ganhar): aparece quando a tentativa começa e some no primeiro toque. */
@@ -38,14 +41,15 @@ export interface JogoNaTela {
   /** De onde a armadilha sai, na tela lógica de 240x135. */
   readonly boca: readonly [number, number]
   tocar(ctx: BaseAudioContext, out: AudioNode, ev: Evento, t: number): void
-  /** Nova tentativa. `robo` = o robô humano joga no lugar da pessoa (só vitrine e provas). */
-  nova(semente: string, dif: Dificuldade, robo?: boolean): Tentativa
+  /** Nova tentativa. `robo` = o robô humano joga no lugar da pessoa (só vitrine e provas). `direto` = a senha já abriu: sem partida. */
+  nova(semente: string, dif: Dificuldade, robo?: boolean, direto?: boolean): Tentativa
 }
 
 export function naTela<E>(jogo: JogoDeAbrir<E>): JogoNaTela {
   return {
     id: jogo.id,
     nome: jogo.nome,
+    semPartida: jogo.semPartida === true,
     instrucao: jogo.instrucao,
     objetivo: jogo.objetivo,
     areaDaDica: jogo.areaDaDica,
@@ -53,8 +57,9 @@ export function naTela<E>(jogo: JogoDeAbrir<E>): JogoNaTela {
     ganho: jogo.ganho,
     boca: jogo.boca,
     tocar: (ctx, out, ev, t) => jogo.tocar(ctx, out, ev, t),
-    nova(semente, dif, robo = false) {
+    nova(semente, dif, robo = false, direto = false) {
       const e = jogo.criar(semente, dif)
+      if (direto) jogo.pularPartida?.(e)
       const politica = robo ? jogo.roboHumano(semente, dif) : null
       return {
         passo: (entrada) => jogo.passo(e, politica === null ? entrada : politica(e)),
@@ -72,6 +77,7 @@ export function naTela<E>(jogo: JogoDeAbrir<E>): JogoNaTela {
 /** Um por jogo de `JOGOS_PORTADOS` (o tsc cobra o que faltar). */
 export const JOGOS_NA_TELA: Readonly<Record<JogoDoObjeto, JogoNaTela>> = {
   bau: naTela(JOGO_BAU),
+  cofre: naTela(JOGO_COFRE),
   caixa: naTela(JOGO_CAIXA),
   barril: naTela(JOGO_BARRIL),
 }

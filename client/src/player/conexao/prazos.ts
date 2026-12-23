@@ -95,6 +95,9 @@ const MOVE_REJECTIONS: readonly (TokenMoveRejection | MotivoDaCaminhada)[] = [
   'nevoa',
 ]
 
+/** COFRE COM SENHA: a tentativa que a rede não levou (ou cuja resposta se perdeu na queda). Ela digita de novo. */
+export const SENHA_NAO_CHEGOU = 'A conexão falhou. Tente de novo.'
+
 export function isMoveRejection(value: unknown): value is TokenMoveRejection | MotivoDaCaminhada {
   return MOVE_REJECTIONS.some((reason) => reason === value)
 }

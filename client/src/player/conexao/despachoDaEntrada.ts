@@ -7,7 +7,7 @@ import { receberCriadasDasFichas } from '../../lib/condicoes/recebidasDoMestre'
 import type { TravelNotice } from './avisos'
 import { type ChatUnread, EMPTY_CHAT_LOG, NO_CHAT_UNREAD } from './chatECorreio'
 import type { PlayerState } from './estado'
-import { travelPhaseOfSceneChange, NO_ROUTE } from './prazos'
+import { travelPhaseOfSceneChange, NO_ROUTE, SENHA_NAO_CHEGOU } from './prazos'
 import type { StorageLike, PlayerConnectionOptions } from './opcoes'
 import { writeResume } from './memoriaDoAparelho'
 import type { ReceivedView } from './leitoresDaVista'
@@ -134,7 +134,12 @@ export function criarDespachoDaEntrada(ctx: ContextoDoDespachoDaEntrada) {
         // BAÚ, CAIXA E BARRIL: o host guarda o objeto em jogo na queda; a vitória sem resposta sai de novo.
         {
           const objeto = ctx.state.objeto
-          if (objeto?.venceuEnviado && objeto.desfecho === null && objeto.recusa === null) ctx.enviarObjeto({ type: 'objeto.venceu', sessao: objeto.sessao, propId: objeto.propId })
+          if (objeto?.venceuEnviado && objeto.desfecho === null && objeto.recusa === null) {
+            // A senha não sai de novo sozinha: se a primeira chegou errada, contaria dois erros. Ela digita outra vez, e a
+            // certa que já tinha aberto devolve o mesmo desfecho.
+            if (objeto.trancado !== undefined) ctx.setState({ objeto: { ...objeto, venceuEnviado: false, senhaRecusada: { id: ctx.nextNoticeId++, texto: SENHA_NAO_CHEGOU } } })
+            else ctx.enviarObjeto({ type: 'objeto.venceu', sessao: objeto.sessao, propId: objeto.propId })
+          }
         }
         return
       case 'lobby.waiting':

@@ -7,7 +7,7 @@ import { parseBolhaHostMessage, type BolhaPlayerMessage } from '../../net/protoc
 import { parseAlavancaHostMessage, type AlavancaPlayerMessage, type AlavancaVivoMessage } from '../../net/protocoloDaAlavanca'
 import { ALAVANCA_RECUSA_AVISO_MS, receberAlavanca } from '../estadoDaAlavanca'
 import { BOLHA_RECUSA_AVISO_MS, receberBolha } from '../estadoDaBolha'
-import { parseObjetoHostMessage } from '../../net/protocoloDoObjeto'
+import { parseObjetoHostMessage, textoDaRecusaDoObjeto } from '../../net/protocoloDoObjeto'
 import { parsePuzzleHostMessage, type PuzzleHostMessage } from '../../net/protocoloDoPuzzle'
 import { parseDocumentoHostMessage } from '../../net/protocoloDoDocumento'
 import { parseAlquimiaHostMessage, type AlquimiaPlayerMessage } from '../../net/protocoloDaAlquimia'
@@ -258,19 +258,24 @@ export function criarDespachoDosMinigames(ctx: ContextoDoDespachoDosMinigames) {
           const objetoAberto = ctx.state.objeto
           // Recusa da vitória (alguém abriu antes): a tela do jogo mostra; a do pedido vira aviso.
           if (objetoAberto !== undefined && objetoAberto.propId === msg.propId && objetoAberto.venceuEnviado) {
+            // A senha errada (ou travada) não fecha nada: a tela dela diz e deixa tentar de novo.
+            if (objetoAberto.trancado !== undefined && (msg.motivo === 'senha_errada' || msg.motivo === 'trancado')) {
+              ctx.setState({ objeto: { ...objetoAberto, venceuEnviado: false, senhaRecusada: { id: ctx.nextNoticeId++, texto: msg.texto ?? textoDaRecusaDoObjeto(msg.motivo) } } })
+              return
+            }
             ctx.setState({ objeto: { ...objetoAberto, recusa: msg.motivo } })
             return
           }
           const id = ctx.nextNoticeId++
-          ctx.setState({ objetoRecusado: { id, propId: msg.propId, motivo: msg.motivo } })
+          ctx.setState({ objetoRecusado: { id, propId: msg.propId, motivo: msg.motivo, ...(msg.texto === undefined ? {} : { texto: msg.texto }) } })
           setTimeout(() => {
             if (ctx.state.objetoRecusado?.id === id) ctx.setState({ objetoRecusado: undefined })
           }, OBJETO_RECUSA_AVISO_MS)
           return
         }
         if (msg.type === 'objeto.jogo') {
-          const { sessao, propId, jogo, nome, semente, dificuldade } = msg
-          ctx.setState({ objeto: { sessao, propId, jogo, nome, semente, dificuldade, venceuEnviado: false, desfecho: null, recusa: null }, objetoRecusado: undefined })
+          const { sessao, propId, jogo, nome, semente, dificuldade, trancado } = msg
+          ctx.setState({ objeto: { sessao, propId, jogo, nome, semente, dificuldade, venceuEnviado: false, desfecho: null, recusa: null, ...(trancado === undefined ? {} : { trancado }) }, objetoRecusado: undefined })
           return
         }
         const emJogo = ctx.state.objeto

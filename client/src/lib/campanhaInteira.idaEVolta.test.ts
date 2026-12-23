@@ -1149,7 +1149,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(hasUnsavedWork()).toBe(false)
   })
 
-  it('o mapa que usa tudo do visual novo (três cenas no formato 8, ou no 9 a que tem o aviso de uso, a cena antiga como era, a aventura, a condição, o conjunto, o PDF e a fala do NPC) grava, reabre, muda, grava e volta igual (goal de 22/12)', async () => {
+  it('o mapa que usa tudo do visual novo (três cenas no formato 8, ou no 9 a que tem o aviso de uso e o cofre com senha, a cena antiga como era, a aventura, a condição, o conjunto, o PDF e a fala do NPC) grava, reabre, muda, grava e volta igual (goal de 22/12)', async () => {
     esvaziarAMemoria()
     const caminho = `${PASTA_DO_VISUAL}/map.json`
     await gravarOVisualNovo()
@@ -1232,11 +1232,12 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const donos = { p1: [HEROINA.id] }
     const recorte = (mapa: MapData): string => JSON.stringify(filterMapForPlayer(mapa, 'p1', donos, 700))
     const pacotes = { torre: recorte(useMapStore.getState().map), vila: recorte(mapaDaCenaDeFundo(VILA_NOVA)), farol: recorte(mapaDaCenaDeFundo(FAROL)) }
-    const daJogadora = { torre: ['"sombras"', '"coberturas"', '"altura":3', '"terreno"', '"molduraNaTela":{"id":"osso","grossura":130,"sai":0}'], vila: ['"bordasVistas"', '"emCima"', '"desgaste"', '"custoDeAndar"', '"encontro"', '"video"'], farol: ['"luzViva"', '"forma"', '"janelaDePerto":3'] }
+    const daJogadora = { torre: ['"sombras"', '"coberturas"', '"altura":3', '"terreno"', '"molduraNaTela":{"id":"osso","grossura":130,"sai":0}'], vila: ['"bordasVistas"', '"emCima"', '"desgaste"', '"custoDeAndar"', '"encontro"', '"video"'], farol: ['"luzViva"', '"forma"', '"janelaDePerto":3', '"abrivel":"fechado"'] }
     const doMestre = [
       'estadoDoInterior', '"semente"', '"beira"', '"parede"', 'efeitosNasFichas', 'naFicha', 'doDono', 'visualDasFichas', '"moldura"', '"golpes"', '"areas"', 'aoEntrar',
       NOME_DA_NUVEM, NOME_DO_OLHO, 'fundoDoJogador', 'agua_rio_secreto', 'p_mesa_escondida', 'p_banco', '"segundaBarra"', '"minuto"', '"calendario"', 'versaoDoFormato', '"tetoAberto"',
       '"avisosDeUso"', '"avisoDeUso"', '"avisoUsado"', '"someDepois"',
+      '"conteudo"', '"fechadura"', 'farol1887', 'O ano da lâmpada', 'Mapa do tesouro', 'doc_do_cofre', '"combinacao"',
     ]
     // Peças calculadas de funções ainda NEUTRAS: a frente dona (entre parênteses) troca a linha dela quando as encher.
     const aindaNeutro = ['"areasVistas"' /* G */]

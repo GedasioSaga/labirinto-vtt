@@ -100,7 +100,7 @@ describe('mapObjectsOf — o que a lista mostra', () => {
       ['token', 'Tokens'],
       ['text', 'Textos'],
       // Ctrl+K acha também baús, escadas, desafios, gatilhos e zonas (18/11/2026).
-      ['prop', 'Baús, caixas e barris'],
+      ['prop', 'Baús, cofres, caixas e barris'],
       ['stair', 'Escadas'],
       ['challenge', 'Desafios'],
       ['trigger', 'Gatilhos'],

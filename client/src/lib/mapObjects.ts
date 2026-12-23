@@ -75,7 +75,7 @@ export const MAP_OBJECT_GROUPS: readonly { kind: MapObjectKind; label: string }[
   { kind: 'pin', label: 'Pinos' },
   { kind: 'token', label: 'Tokens' },
   { kind: 'text', label: 'Textos' },
-  { kind: 'prop', label: 'Baús, caixas e barris' },
+  { kind: 'prop', label: 'Baús, cofres, caixas e barris' },
   { kind: 'stair', label: 'Escadas' },
   { kind: 'challenge', label: 'Desafios' },
   { kind: 'trigger', label: 'Gatilhos' },

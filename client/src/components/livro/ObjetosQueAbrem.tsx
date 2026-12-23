@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
-import type { Prop } from '../../types/map'
-import { conteudoDe, minigameLigado, mobiliaDoConteudo, NOME_DO_OBJETO, resumoDoConteudo } from '../../lib/conteudoDoObjeto'
+import type { ConteudoDoObjeto, Prop } from '../../types/map'
+import { abreSemJogo, conteudoDe, ehMobiliaQueAbre, minigameLigado, mobiliaDoConteudo, NOME_DO_OBJETO, resumoDoConteudo, type MobiliaComConteudo } from '../../lib/conteudoDoObjeto'
 import { selectionOfItem } from '../../lib/selectionModel'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useDesafiosStore } from '../../stores/desafiosStore'
@@ -9,7 +9,7 @@ import { useMapStore } from '../../stores/mapStore'
 import { MiniaturaDoItem } from '../MiniaturaDoItem'
 
 /*
- * BAÚS, CAIXAS E BARRIS na página Jogos (15/11/2026, protótipo do mestre,
+ * BAÚS, COFRES, CAIXAS E BARRIS na página Jogos (15/11/2026, protótipo do mestre,
  * tela 3): o que acabou de ser aberto, ao vivo (quem abriu, o que levou e a
  * armadilha), e os objetos da cena que se abrem, com o resumo do conteúdo. O
  * toque num deles seleciona o objeto e abre a ficha dele (a seção Conteúdo).
@@ -30,6 +30,12 @@ function abrirFichaDoObjeto(prop: Prop): void {
   useLivroDoMestreStore.getState().abrirPagina('ficha')
 }
 
+/** Como o jogador abre: com a senha, com um toque (o cofre sem senha) ou pelo minigame. */
+function etiquetaDeQuemAbre(tipo: MobiliaComConteudo, conteudo: ConteudoDoObjeto): string {
+  if (conteudo.fechadura !== undefined) return 'Senha'
+  return abreSemJogo(tipo, conteudo) ? 'Com um toque' : 'Minigame'
+}
+
 export function ObjetosQueAbrem({ props }: { props: readonly Prop[] }) {
   const aoVivo = useDesafiosStore((estado) => estado.aoVivo)
   const destacado = useDesafiosStore((estado) => estado.destacado)
@@ -47,7 +53,7 @@ export function ObjetosQueAbrem({ props }: { props: readonly Prop[] }) {
   return (
     <>
       <h3 className="mg-secao">
-        Baús, caixas e barris <small>{objetos.length}</small>
+        Baús, cofres, caixas e barris <small>{objetos.length}</small>
       </h3>
       {aoVivo.length > 0 && (
         <ul className="mg-vivo" aria-label="Abertos agora">
@@ -79,7 +85,7 @@ export function ObjetosQueAbrem({ props }: { props: readonly Prop[] }) {
         </ul>
       )}
       {objetos.length === 0 ? (
-        <p className="mg-vazio">Nenhum baú, caixa ou barril nesta cena. Ponha um pelo catálogo de objetos e escolha o que ele guarda na ficha dele.</p>
+        <p className="mg-vazio">Nenhum baú, cofre, caixa ou barril nesta cena. Ponha um pelo catálogo de objetos e escolha o que ele guarda na ficha dele.</p>
       ) : (
         <ul className="mg-lista">
           {objetos.map((prop) => {
@@ -94,12 +100,12 @@ export function ObjetosQueAbrem({ props }: { props: readonly Prop[] }) {
                   <span className="mg-linha__onde">{resumoDoConteudo(conteudo)}</span>
                   {conteudo.aberto !== undefined ? (
                     <span className="mg-linha__tags">
-                      <span className="mg-tag mg-tag--feito">{tipo === 'bau' ? 'Aberto' : 'Quebrado'}</span>
+                      <span className="mg-tag mg-tag--feito">{ehMobiliaQueAbre(tipo) ? 'Aberto' : 'Quebrado'}</span>
                     </span>
                   ) : (
                     // MINIGAME PARA O JOGADOR (16/11/2026): o mestre vê de relance quais o jogador pode abrir.
                     <span className="mg-linha__tags">
-                      {minigameLigado(prop.conteudo) ? <span className="mg-tag mg-tag--latao">Minigame</span> : <span className="mg-tag">Sem minigame</span>}
+                      {minigameLigado(prop.conteudo) ? <span className="mg-tag mg-tag--latao">{etiquetaDeQuemAbre(tipo, conteudo)}</span> : <span className="mg-tag">{abreSemJogo(tipo, conteudo) ? 'Só você abre' : 'Sem minigame'}</span>}
                     </span>
                   )}
                 </button>

@@ -161,6 +161,16 @@ export function criar(semente: string, dif: Dificuldade): Estado {
   }
 }
 
+/** A senha já abriu (23/12/2026): fechos em pé e a tampa no alto, para o próximo passo dar a vitória com o som dela. */
+export function pularPartida(e: Estado): void {
+  for (const f of e.fechos) {
+    f.a = 1
+    f.preso = 0
+  }
+  e.tampa = 1
+  e.range = 0
+}
+
 /** Todos os fechos no limiar ou acima: a condição da tampa subir. */
 export function todosAbertos(e: Readonly<Estado>): boolean {
   return e.fechos.every((f) => f.a >= e.d.limiar)

@@ -710,7 +710,7 @@ test('baú com 2 itens do Acervo e a cobra: a jogadora encosta, joga e vence; mo
     await expect(aviso, 'o mestre deveria ver o aviso "Ana abriu o Baú"').toBeVisible({ timeout: ESPERA })
     await expect(aviso).toContainText(`Levou ${POCAO.nome} e ${CHAVE.nome}. ${LINHA_DA_COBRA}`)
     await aviso.getByRole('button', { name: 'Ver' }).click()
-    await expect(mestre.getByRole('heading', { name: /Baús, caixas e barris/ }), '"Ver" deveria abrir a página Jogos').toBeVisible({ timeout: ESPERA })
+    await expect(mestre.getByRole('heading', { name: /Baús, cofres, caixas e barris/ }), '"Ver" deveria abrir a página Jogos').toBeVisible({ timeout: ESPERA })
     const aoVivo = mestre.getByRole('list', { name: 'Abertos agora' })
     await expect(aoVivo, 'a página Jogos deveria listar a abertura ao vivo').toContainText(`${ANA} abriu o Baú`)
     await expect(aoVivo).toContainText(LINHA_DA_COBRA)

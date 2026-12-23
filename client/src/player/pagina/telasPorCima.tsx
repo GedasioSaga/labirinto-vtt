@@ -20,6 +20,7 @@ import { BolhaOverlay } from '../../minigames/bolha/tela/BolhaOverlay'
 import { AlavancaOverlay } from '../../minigames/alavanca/tela/AlavancaOverlay'
 import { JogoDeAbrirOverlay } from '../../minigames/abrir/tela/JogoDeAbrirOverlay'
 import { textoDaRecusaDoObjeto } from '../../net/protocoloDoObjeto'
+import { SenhaDoObjeto } from '../fechadura/SenhaDoObjeto'
 import { TiroOverlay } from '../../minigames/tiro/tela/TiroOverlay'
 import { AquecimentoDoPapel } from '../../documentos/Papel'
 import { PorCimaDoPuzzle, PuzzleNaRede } from '../puzzle/PuzzleNaRede'
@@ -71,7 +72,17 @@ export function telasPorCima(ctx: EntradaDeTelasPorCima) {
       {state.alavanca && <AlavancaOverlay alavanca={state.alavanca} playerId={state.playerId} acoes={connection} />}
       {/* TIRO: o convite da barraca abre por cima do mapa, até o jogador sair. */}
       {/* BAÚ, CAIXA E BARRIL: o minigame do objeto que o mestre abriu nesta tela, até o Fechar. */}
-      {state.objeto && (
+      {/* COFRE COM SENHA: até acertar, a tela é a da fechadura; acertou, a do baú abre direto. */}
+      {state.objeto?.trancado !== undefined && state.objeto.desfecho === null && (
+        <SenhaDoObjeto
+          key={`senha-${state.objeto.sessao}`}
+          objeto={state.objeto}
+          trancado={state.objeto.trancado}
+          aoTentar={(senha) => connection.venceuObjeto(senha)}
+          aoFechar={() => connection.fecharObjeto()}
+        />
+      )}
+      {state.objeto && (state.objeto.trancado === undefined || state.objeto.desfecho !== null) && (
         <JogoDeAbrirOverlay
           key={state.objeto.sessao}
           jogo={state.objeto.jogo}
@@ -82,6 +93,7 @@ export function telasPorCima(ctx: EntradaDeTelasPorCima) {
           aoFechar={() => connection.fecharObjeto()}
           desfecho={state.objeto.desfecho}
           recusa={state.objeto.recusa === null ? null : textoDaRecusaDoObjeto(state.objeto.recusa)}
+          direto={state.objeto.trancado !== undefined}
         />
       )}
       {state.tiro && <TiroOverlay tiro={state.tiro} playerId={state.playerId} acoes={connection} {...ajustesDoTiro} />}

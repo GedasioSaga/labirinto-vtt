@@ -1,6 +1,7 @@
 import { Graphics } from 'pixi.js'
 import type { Prop, RegionPoint } from '../types/map'
 import { rotationToRadians } from '../lib/itemTransform'
+import { desenharCofreAberto, ehCofreAberto } from './cofresAbertos'
 import { desenharSeloDoObjeto, SELO_DO_OBJETO_MEIA_DIAGONAL } from './drawPins'
 
 /*
@@ -9,7 +10,8 @@ import { desenharSeloDoObjeto, SELO_DO_OBJETO_MEIA_DIAGONAL } from './drawPins'
  * minigame ligado e ainda fechados chegam no recorte com `abrivel: 'fechado'`
  * (`lib/conteudoDoObjeto.ts`); o selo vai em cima deles, mas só onde o jogador
  * enxerga AGORA: o objeto lembrado na névoa pode ter sido aberto por outro e
- * o selo mentiria. Aberto, o recorte troca para `'aberto'` e o selo some.
+ * o selo mentiria. Aberto, o recorte troca para `'aberto'` e o selo some; no cofre
+ * (23/12/2026) fica a porta aberta (`cofresAbertos.ts`), na mesma camada.
  */
 
 /** Quanto da meia diagonal desce sobre o objeto (o quarto de baixo do losango): o selo lê como "deste objeto". */
@@ -19,6 +21,11 @@ export interface SeloDoObjeto {
   id: string
   x: number
   y: number
+}
+
+/** Os cofres abertos com o meio na visão de agora: o lembrado na névoa pode ter sido fechado de novo. */
+export function cofresAbertosAVista(props: readonly Prop[], visao: readonly (readonly RegionPoint[])[]): Prop[] {
+  return props.filter((prop) => ehCofreAberto(prop) && naVisao(prop, visao))
 }
 
 /** O ponto está dentro de algum anel da visão (par-ímpar em cada anel, como a máscara pinta). */
@@ -66,8 +73,8 @@ export function selosAcimaDosObjetos(props: readonly Prop[], k: number): SeloDoO
 export interface SelosDosObjetos {
   /** O desenho de todos os selos, num `Graphics` só (posto pela tela na faixa dos pinos). */
   camada: Graphics
-  /** Repinta só se mudou o que se vê (lista e tamanho); devolve quantos selos há na tela. */
-  desenhar: (selos: readonly SeloDoObjeto[], k: number) => number
+  /** Repinta só se mudou o que se vê (lista e tamanho); devolve quantos selos há na tela. `abertos` = os cofres abertos à vista. */
+  desenhar: (selos: readonly SeloDoObjeto[], k: number, abertos?: readonly Prop[]) => number
 }
 
 export function criarSelosDosObjetos(): SelosDosObjetos {
@@ -78,11 +85,12 @@ export function criarSelosDosObjetos(): SelosDosObjetos {
   let ultimaChave = ''
   return {
     camada,
-    desenhar(selos, k) {
-      const chave = `${k}|${selos.map((selo) => `${selo.id}:${selo.x}:${selo.y}`).join(';')}`
+    desenhar(selos, k, abertos = []) {
+      const chave = `${k}|${selos.map((selo) => `${selo.id}:${selo.x}:${selo.y}`).join(';')}|${abertos.map((p) => `${p.id}:${p.x}:${p.y}:${p.width}:${p.height}:${p.rotation ?? 0}`).join(';')}`
       if (chave === ultimaChave) return selos.length
       ultimaChave = chave
       camada.clear()
+      for (const prop of abertos) desenharCofreAberto(camada, prop)
       for (const selo of selos) desenharSeloDoObjeto(camada, selo.x, selo.y, k)
       return selos.length
     },

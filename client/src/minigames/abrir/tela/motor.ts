@@ -77,6 +77,8 @@ export class MotorDeAbrir {
   private readonly dif: Dificuldade
   private readonly ambiente: AmbienteDoMotor
   private readonly robo: boolean
+  /** A senha já abriu: a tentativa nasce ganha e só a abertura anima. */
+  private readonly direto: boolean
   private readonly fontes = new Set<string>()
   /** Toques que ainda não chegaram ao jogo, um por passo (dois no mesmo quadro não viram um). */
   private readonly toques: number[] = []
@@ -98,13 +100,14 @@ export class MotorDeAbrir {
   private inst: InstantaneoDoMotor
   private chave = ''
 
-  constructor(jogo: JogoNaTela, dif: Dificuldade, semente: string, opcoes: { ambiente?: AmbienteDoMotor; reduzido?: boolean; robo?: boolean } = {}) {
+  constructor(jogo: JogoNaTela, dif: Dificuldade, semente: string, opcoes: { ambiente?: AmbienteDoMotor; reduzido?: boolean; robo?: boolean; direto?: boolean } = {}) {
     this.jogo = jogo
     this.dif = dif
     this.ambiente = opcoes.ambiente ?? AMBIENTE_DO_NAVEGADOR
     this.reduzido = opcoes.reduzido === true
     this.robo = opcoes.robo === true
-    this.tentativa = jogo.nova(semente, dif, this.robo)
+    this.direto = opcoes.direto === true
+    this.tentativa = jogo.nova(semente, dif, this.robo, this.direto)
     this.inst = this.montar()
     this.chave = this.chaveDe(this.inst)
   }
@@ -168,7 +171,7 @@ export class MotorDeAbrir {
 
   /** Começa a tentativa. Fora do "parado" (o "Tentar de novo"), troca antes por uma nova com `semente`. */
   comecar(semente: string): void {
-    if (this.fase !== 'parado') this.tentativa = this.jogo.nova(semente, this.dif, this.robo)
+    if (this.fase !== 'parado') this.tentativa = this.jogo.nova(semente, this.dif, this.robo, this.direto)
     this.fontes.clear()
     this.toques.length = 0
     this.susto = null

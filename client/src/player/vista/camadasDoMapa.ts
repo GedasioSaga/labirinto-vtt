@@ -13,7 +13,7 @@ import { chaoQueLimita } from '../../lib/offFloor'
 import { tokenReachesDoor } from '../../lib/doorReach'
 import { pinSizeFloorFor, pinSizeScale } from '../../lib/pins'
 import { visiblePins } from '../../lib/layers'
-import { selosDosObjetos } from '../../pixi/selosDosObjetos'
+import { cofresAbertosAVista, selosDosObjetos } from '../../pixi/selosDosObjetos'
 import { portaAVistaAntesEDepois } from '../quandoTocarSom'
 import { tintaDoJogador } from '../../pixi/mapaDeLuz'
 import { drawFarLights, farLightPoints } from '../../pixi/drawFarLights'
@@ -450,8 +450,11 @@ export function criarCamadasDoMapa(
     const naFolhagem = folhagemFechada(map, ownTokens, vision)
     const props = visibleProps(map.props, map.hiddenLayers)
     const aVista = naFolhagem === null ? props : props.filter((p) => !naFolhagem(p))
-    scene.selosDosObjetosCount = scene.selosDosObjetos.desenhar(selosDosObjetos(aVista, vision, k), k)
+    const cofresAbertos = cofresAbertosAVista(aVista, vision)
+    scene.selosDosObjetosCount = scene.selosDosObjetos.desenhar(selosDosObjetos(aVista, vision, k), k, cofresAbertos)
     const el = containerRef.current
+    const abertos = String(cofresAbertos.length)
+    if (el && el.dataset.cofresAbertos !== abertos) el.dataset.cofresAbertos = abertos
     const contagem = String(scene.selosDosObjetosCount)
     if (el && el.dataset.selosDosObjetos !== contagem) el.dataset.selosDosObjetos = contagem
   }

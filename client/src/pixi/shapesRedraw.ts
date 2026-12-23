@@ -4,6 +4,7 @@ import { selectionSingle, type SelectionSet } from '../lib/selectionModel'
 import { pinNameScale, pinSizeFloor, pinSizeFloorFor, pinSizeScale } from '../lib/pins'
 import { desafiosDo, tamanhoDoSelo } from '../lib/desafios'
 import { abrivelParaJogador } from '../lib/conteudoDoObjeto'
+import { ehCofreAberto } from './cofresAbertos'
 import { resolveHighlightedRegionId } from './drawRegions'
 import { contextoDeCamadas } from '../lib/camadas/consulta'
 import { hazardsOf } from '../lib/hazards'
@@ -301,7 +302,7 @@ export function shapesLayerDeps(layer: ShapesLayer, snapshot: ShapesSnapshot): r
         map.desafios,
         map.desafios?.some((desafio) => desafio.lugar.tipo === 'objeto') === true ||
         map.documentos?.some((documento) => documento.lugar.tipo === 'objeto') === true ||
-        map.props.some((prop) => abrivelParaJogador(prop) === 'fechado')
+        map.props.some((prop) => abrivelParaJogador(prop) === 'fechado' || ehCofreAberto(prop))
           ? map.props
           : null,
         map.documentos,

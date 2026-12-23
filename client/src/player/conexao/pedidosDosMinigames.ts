@@ -11,6 +11,7 @@ import type { AlavancaPlayerMessage, AlavancaVivoMessage } from '../../net/proto
 import { alavancaAceitaDesistir, alavancaAceitaPronto, alavancaEmRodada } from '../estadoDaAlavanca'
 import { bolhaAceitaDesistir, bolhaAceitaPronto, bolhaEmJogo } from '../estadoDaBolha'
 import type { ObjetoPlayerMessage } from '../../net/protocoloDoObjeto'
+import { SENHA_NAO_CHEGOU } from './prazos'
 import type { PuzzlePlayerMessage } from '../../net/protocoloDoPuzzle'
 import type { DocumentoPlayerMessage } from '../../net/protocoloDoDocumento'
 import type { AlquimiaPlayerMessage } from '../../net/protocoloDaAlquimia'
@@ -483,9 +484,15 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
       return ctx.enviarObjeto({ type: 'objeto.acionar', propId })
     },
 
-    venceuObjeto() {
+    venceuObjeto(senha) {
       const objeto = ctx.state.objeto
       if (objeto === undefined || objeto.venceuEnviado) return false
+      if (objeto.trancado !== undefined) {
+        // A tentativa que não saiu não fica guardada: a tela diz, e ela digita de novo.
+        const saiu = senha !== undefined && ctx.enviarObjeto({ type: 'objeto.venceu', sessao: objeto.sessao, propId: objeto.propId, senha })
+        ctx.setState({ objeto: saiu ? { ...objeto, venceuEnviado: true } : { ...objeto, senhaRecusada: { id: ctx.nextNoticeId++, texto: SENHA_NAO_CHEGOU } } })
+        return saiu
+      }
       const enviado = ctx.enviarObjeto({ type: 'objeto.venceu', sessao: objeto.sessao, propId: objeto.propId })
       // Sem rede a vitória fica guardada: a tela chama isto uma vez só, e o `welcome` da volta a manda de novo.
       ctx.setState({ objeto: { ...objeto, venceuEnviado: true } })

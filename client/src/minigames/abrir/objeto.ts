@@ -7,12 +7,12 @@
  */
 
 /** Os jogos de abrir que estão no app. */
-export const JOGOS_PORTADOS = ['bau', 'caixa', 'barril'] as const
+export const JOGOS_PORTADOS = ['bau', 'cofre', 'caixa', 'barril'] as const
 
 export type JogoDoObjeto = (typeof JOGOS_PORTADOS)[number]
 
 /** Os móveis do mapa que se abrem com um jogo. */
-export type MobiliaDeAbrir = 'bau' | 'caixa' | 'barril'
+export type MobiliaDeAbrir = 'bau' | 'cofre' | 'caixa' | 'barril'
 
 /** O jogo do móvel, ou null se o jogo dele não está no app. */
 export function jogoDoObjetoDaMobilia(tipo: MobiliaDeAbrir): JogoDoObjeto | null {

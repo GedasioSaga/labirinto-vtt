@@ -1,10 +1,12 @@
 import type { AberturaDoObjeto, ArmadilhaDoObjeto, ConteudoDoObjeto, ItemNoConteudo, Prop, TipoDeArmadilha, TipoMobilia } from '../types/map'
 import { ehIdDeDocumento } from '../documentos/leitor'
+import { destravada, fechaduraLida } from './fechaduras/fechadura'
+import type { Fechadura } from './fechaduras/tipos'
 import { ITEM_QUANTIDADE_MAX, readPinItem, type ItemParaDar } from './items'
 import { pegadaDePartidaEmCasas } from './mobilia'
 
 /**
- * CONTEÚDO DE BAÚ, CAIXA E BARRIL (Fase C do pedido de 15/11/2026). O mestre
+ * CONTEÚDO DE BAÚ, COFRE, CAIXA E BARRIL (Fase C do pedido de 15/11/2026). O mestre
  * põe itens do Acervo, moedas e uma armadilha; o jogador encosta, joga o
  * minigame do tipo do objeto na tela dele e, ao vencer, leva o que há dentro.
  * O baú fica no mapa, aberto; a caixa e o barril viram destroços: o barril, o
@@ -19,15 +21,20 @@ import { pegadaDePartidaEmCasas } from './mobilia'
  *   interruptor, com algo dentro, vem ligado (`minigameLigado`).
  * - O conteúdo NUNCA vai ao jogador: o recorte leva só `abrivel`
  *   (`abrivelParaJogador`), e o desfecho só depois da vitória.
+ * - O COFRE e a SENHA (23/12/2026): o cofre abre como o baú, sem jogo de destreza. Com `fechadura` (o cofre e o
+ *   baú), a senha ou a combinação do disco fica no lugar do jogo: quem confere é o mestre (`net/senhaDoObjetoNoHost.ts`),
+ *   e o jogador só sabe que está trancado.
  * - Os itens são a cópia do item do Acervo do momento em que o mestre os pôs
  *   (`itemParaDar`, com o `itemId`): o mapa não depende do Acervo deste
  *   computador para entregar, e a mochila recebe pela porta da Fase 1.
  */
 
 /** Os móveis que guardam conteúdo; o minigame vem do tipo. */
-export type MobiliaComConteudo = 'bau' | 'caixa' | 'barril'
-/** O que se quebra no minigame (o baú só se abre). */
-type MobiliaQueQuebra = Exclude<MobiliaComConteudo, 'bau'>
+export type MobiliaComConteudo = 'bau' | 'cofre' | 'caixa' | 'barril'
+/** Os que só se abrem, e por isso aceitam senha: a caixa e o barril se quebram, e senha nenhuma segura uma marretada. */
+export type MobiliaQueAbre = 'bau' | 'cofre'
+/** O que se quebra no minigame (o baú e o cofre só se abrem). */
+type MobiliaQueQuebra = Exclude<MobiliaComConteudo, MobiliaQueAbre>
 /** Em que móvel do catálogo cada um vira quando quebra. */
 export const DESTROCOS_DO_OBJETO: Readonly<Record<MobiliaQueQuebra, TipoMobilia>> = { caixa: 'caixaQuebrada', barril: 'barrilQuebrado' }
 /**
@@ -47,10 +54,10 @@ export const DANO_DA_ARMADILHA_MAX = 999
 export const TURNOS_DA_ARMADILHA_MAX = 20
 export const POR_VEZ_DA_ARMADILHA_MAX = 99
 
-export const NOME_DO_OBJETO: Readonly<Record<MobiliaComConteudo, string>> = { bau: 'Baú', caixa: 'Caixa', barril: 'Barril' }
+export const NOME_DO_OBJETO: Readonly<Record<MobiliaComConteudo, string>> = { bau: 'Baú', cofre: 'Cofre', caixa: 'Caixa', barril: 'Barril' }
 export const NOME_DA_ARMADILHA: Readonly<Record<TipoDeArmadilha, string>> = { cobra: 'Cobra', aranha: 'Aranha' }
 /** O nome do minigame de cada objeto, como a ficha diz ("Minigame: Abrir o baú."). */
-export const MINIGAME_DO_OBJETO: Readonly<Record<MobiliaComConteudo, string>> = { bau: 'Abrir o baú', caixa: 'Arrombar a caixa', barril: 'Quebrar o barril' }
+export const MINIGAME_DO_OBJETO: Readonly<Record<MobiliaComConteudo, string>> = { bau: 'Abrir o baú', cofre: 'Abrir o cofre', caixa: 'Arrombar a caixa', barril: 'Quebrar o barril' }
 
 /**
  * Os padrões aprovados pelo mestre (15/11/2026): a cobra tira 8 PV na hora e
@@ -78,7 +85,11 @@ export function conteudoVazio(): ConteudoDoObjeto {
 }
 
 export function ehMobiliaComConteudo(tipo: unknown): tipo is MobiliaComConteudo {
-  return tipo === 'bau' || tipo === 'caixa' || tipo === 'barril'
+  return ehMobiliaQueAbre(tipo) || tipo === 'caixa' || tipo === 'barril'
+}
+
+export function ehMobiliaQueAbre(tipo: unknown): tipo is MobiliaQueAbre {
+  return tipo === 'bau' || tipo === 'cofre'
 }
 
 /** Os destroços em que a caixa ou o barril podem ter virado (os de hoje e os de antes). */
@@ -87,7 +98,7 @@ export function ehMobiliaDeDestrocos(tipo: Prop['mobilia']): boolean {
 }
 
 /**
- * O tipo do objeto que guarda conteúdo: o baú, a caixa e o barril, e os
+ * O tipo do objeto que guarda conteúdo: o baú, o cofre, a caixa e o barril, e os
  * destroços que ERAM caixa ou barril (o tipo de antes). `null` = não guarda.
  */
 export function mobiliaDoConteudo(prop: Pick<Prop, 'mobilia' | 'conteudo'>): MobiliaComConteudo | null {
@@ -113,10 +124,33 @@ function temAlgoDentro(conteudo: ConteudoDoObjeto): boolean {
  * não perde o jogo); vazio ou sem conteúdo, desligado (o objeto novo nasce
  * assim). Encher um objeto novo sem tocar no interruptor também o liga (o
  * interruptor da ficha mostra na hora); desligado de propósito, fica gravado.
+ * Quem põe a senha também quer que o jogador possa tentar: conta como ter algo dentro.
  */
 export function minigameLigado(conteudo: ConteudoDoObjeto | undefined): boolean {
   if (conteudo === undefined) return false
-  return conteudo.minigame ?? temAlgoDentro(conteudo)
+  return conteudo.minigame ?? (temAlgoDentro(conteudo) || conteudo.fechadura !== undefined)
+}
+
+/** A senha (ou o disco) que o objeto fechado pede agora; `null` = abre sem senha, já está aberto ou não aceita. */
+export function fechaduraDoObjeto(prop: Pick<Prop, 'mobilia' | 'conteudo'>): Fechadura | null {
+  if (!ehMobiliaQueAbre(prop.mobilia) || prop.conteudo?.aberto !== undefined) return null
+  return prop.conteudo?.fechadura ?? null
+}
+
+/** Não há jogo de abrir: o cofre abre com um toque, e o que tem senha abre com ela. O interruptor da ficha só diz se o jogador pode. */
+export function abreSemJogo(tipo: MobiliaComConteudo, conteudo: ConteudoDoObjeto): boolean {
+  return tipo === 'cofre' || conteudo.fechadura !== undefined
+}
+
+/** Só estas duas fechaduras vão num objeto: a senha digitada e o disco. As outras são jogos da porta. */
+export function ehFechaduraDeObjeto(fechadura: Fechadura | undefined): fechadura is Fechadura & { tipo: 'senha' | 'cofre' } {
+  return fechadura?.tipo === 'senha' || fechadura?.tipo === 'cofre'
+}
+
+/** O conteúdo com outra fechadura; `null` tira o campo (o objeto abre sem senha, como antes). */
+export function comFechaduraNoConteudo(conteudo: ConteudoDoObjeto, fechadura: Fechadura | null): ConteudoDoObjeto {
+  const { fechadura: _antes, ...sem } = conteudo
+  return fechadura === null ? sem : { ...sem, fechadura }
 }
 
 /** Quantos itens, somando as quantidades. */
@@ -124,7 +158,7 @@ export function totalDeItens(conteudo: Pick<ConteudoDoObjeto, 'itens'>): number 
   return conteudo.itens.reduce((soma, { quantidade }) => soma + quantidade, 0)
 }
 
-/** O resumo da ficha e da lista ("3 itens, 35 moedas, 1 documento, Cobra"; "Vazio"). */
+/** O resumo da ficha e da lista ("3 itens, 35 moedas, 1 documento, Cobra, com senha"; "Vazio"). */
 export function resumoDoConteudo(conteudo: ConteudoDoObjeto): string {
   const partes: string[] = []
   const itens = totalDeItens(conteudo)
@@ -133,7 +167,8 @@ export function resumoDoConteudo(conteudo: ConteudoDoObjeto): string {
   const documentos = (conteudo.documentos ?? []).length
   if (documentos > 0) partes.push(documentos === 1 ? '1 documento' : `${documentos} documentos`)
   if (conteudo.armadilha !== null) partes.push(NOME_DA_ARMADILHA[conteudo.armadilha.tipo])
-  const resumo = partes.length === 0 ? 'Vazio' : partes.join(', ')
+  const senha = conteudo.fechadura === undefined ? '' : ', com senha'
+  const resumo = `${partes.length === 0 ? 'Vazio' : partes.join(', ')}${senha}`
   return conteudo.aberto === undefined ? resumo : `Aberto · ${resumo}`
 }
 
@@ -239,6 +274,9 @@ export function lerConteudoDoArquivo(valor: unknown, mobilia: Prop['mobilia']): 
   if (aberto !== undefined) conteudo.aberto = aberto
   // O interruptor só entra gravado (booleano); ausente segue a regra do de antes (`minigameLigado`).
   if (typeof valor.minigame === 'boolean') conteudo.minigame = valor.minigame
+  // A SENHA (23/12/2026): só a senha e o disco, só no que se abre; a torta sai sozinha e o objeto abre sem senha.
+  const fechadura = ehMobiliaQueAbre(tipo) ? fechaduraLida(valor.fechadura) : undefined
+  if (ehFechaduraDeObjeto(fechadura)) conteudo.fechadura = fechadura
   return conteudo
 }
 
@@ -307,7 +345,7 @@ export function objetoAberto(prop: Prop, por: string, em: number): Prop {
   if (tipo === null) return prop
   const aberto: AberturaDoObjeto = { por, em }
   const conteudo: ConteudoDoObjeto = { ...(prop.conteudo ?? conteudoVazio()), aberto }
-  if (tipo === 'bau') return { ...prop, conteudo }
+  if (ehMobiliaQueAbre(tipo)) return { ...prop, conteudo }
   const destrocos = DESTROCOS_DO_OBJETO[tipo]
   aberto.quebradoDe = tipo
   aberto.pegadaDeAntes = { width: prop.width, height: prop.height }
@@ -316,12 +354,14 @@ export function objetoAberto(prop: Prop, por: string, em: number): Prop {
 
 /**
  * "Fechar e repor": o mesmo conteúdo de novo, fechado; os destroços voltam a ser a caixa ou o barril, com o
- * tamanho de antes (os destroços de antes de 16/11/2026 não o guardam: já tinham o tamanho do objeto).
+ * tamanho de antes (os destroços de antes de 16/11/2026 não o guardam: já tinham o tamanho do objeto). Com senha,
+ * ela fica e tranca de novo, com os erros zerados.
  */
 export function objetoReposto(prop: Prop): Prop {
   const conteudo = prop.conteudo
   if (conteudo?.aberto === undefined) return prop
-  const { aberto, ...fechado } = conteudo
+  const { aberto, ...reposto } = conteudo
+  const fechado = reposto.fechadura === undefined ? reposto : { ...reposto, fechadura: destravada(reposto.fechadura) }
   if (aberto.quebradoDe === undefined) return { ...prop, conteudo: fechado }
   const pegada = aberto.pegadaDeAntes === undefined ? {} : { width: aberto.pegadaDeAntes.width, height: aberto.pegadaDeAntes.height }
   return { ...prop, mobilia: aberto.quebradoDe, ...pegada, conteudo: fechado }

@@ -95,5 +95,12 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
 - "Copas transparentes" é do editor, só do mestre e só até fechar: mora na linha Telhados das Camadas
   (`TransparenteDosTelhados`, em `components/GridControls.tsx`). Jornada: `e2e/task-jornada-telhado-por-visao.spec.ts`.
 
+## O cofre com conteúdo e senha (23/12/2026)
+- O cofre guarda coisas como o baú (`ehMobiliaComConteudo`, `lib/conteudoDoObjeto.ts`): a mesma ficha Conteúdo. No cofre e no baú, a seção Senha (`conteudo/SenhaDoObjetoFicha.tsx`) fica entre o que tem dentro e o "Ao abrir": Sem senha, Teclado ou Disco. A caixa e o barril não a têm: eles se quebram.
+- As opções (senha, dica, trava, erros e "Destravar") são as da porta, em `components/fechaduras/OpcoesDaSenha.tsx`; opção nova entra lá e vale para os dois.
+- Sem minigame (`abreSemJogo`: o cofre, e o baú com senha), o interruptor de "Ao abrir" vira "O jogador pode abrir".
+- Com um puzzle preso ao objeto, a seção só avisa e não oferece a senha. "Fechar e repor" tranca de novo com a mesma senha.
+- A digitação é um Ctrl+Z só: `updateProp(id, patch, chave)`. Teste: `conteudo/SenhaDoObjetoFicha.test.tsx`.
+
 ## A seção Alquimia (`AlquimiaDoObjetoFicha.tsx`, 23/12/2026)
 - Só na mesa de alquimia, antes dos Jogos de mesa: a chave "Preparar poções nesta mesa" cria ou tira o desafio `alquimia` preso ao objeto (o mesmo da página Jogos, com o mesmo Ctrl+Z), e ligada mostra o `PainelDaAlquimia` (dificuldade, jogar o preparo, receitas).

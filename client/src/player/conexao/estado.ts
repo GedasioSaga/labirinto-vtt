@@ -622,7 +622,7 @@ export interface PlayerState {
    */
   objeto?: ObjetoDoJogador
   /** O host não abriu o objeto (`objeto.recusado`); some sozinho em `OBJETO_RECUSA_AVISO_MS`. */
-  objetoRecusado?: { id: number; propId: string; motivo: ObjetoMotivoDaRecusa }
+  objetoRecusado?: { id: number; propId: string; motivo: ObjetoMotivoDaRecusa; texto?: string }
   /**
    * PUZZLES (plano dos puzzles, §2.2): o puzzle em que ele está dentro, do
    * `puzzle.vista` ao "Sair" (`sairDoPuzzle`), ou com a sala. Recarregar a

@@ -353,6 +353,40 @@
   gap: 8px;
 }
 
+/* Às cegas (o cofre do mapa): apagar e tentar são de clique, então afundam no :active, e não só enquanto se segura. */
+.fch-cofre__girar.fch-cofre__tentar[data-vez='true'] {
+  background: var(--fch-latao);
+  color: var(--cf-tinta-no-latao);
+}
+
+.fch-cofre__botoes + .fch-cofre__botoes .fch-cofre__girar {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+.fch-cofre__botoes + .fch-cofre__botoes .fch-cofre__girar:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* A dica do mestre, como no teclado da Senha. */
+.fch-cofre__pista {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--fch-borda);
+  border-radius: 8px;
+  color: var(--fch-tinta);
+  font-size: 0.92rem;
+  line-height: 1.35;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.fch-cofre__pista b {
+  margin-right: 6px;
+  color: var(--fch-latao);
+  font-weight: 650;
+}
+
 /* Os botões de segurar: grandes (cabe o dedo), afundam enquanto segura; o da vez tem a borda de latão. */
 .fch-cofre__girar {
   min-height: 56px;
@@ -410,7 +444,8 @@
     background: var(--cf-botao-hover);
   }
 
-  .fch-cofre__girar[data-solte='true']:hover {
+  .fch-cofre__girar[data-solte='true']:hover,
+  .fch-cofre__girar.fch-cofre__tentar[data-vez='true']:hover:not(:disabled) {
     background: var(--fch-latao);
   }
 }
@@ -449,7 +484,8 @@
     transition: none;
   }
 
-  .fch-cofre__girar[data-segurando='true'] {
+  .fch-cofre__girar[data-segurando='true'],
+  .fch-cofre__botoes + .fch-cofre__botoes .fch-cofre__girar:active:not(:disabled) {
     transform: none;
   }
 

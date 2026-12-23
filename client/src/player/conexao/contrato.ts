@@ -743,8 +743,11 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
   fecharPartidaDeMesa(): void
   /** JOGOS DE MESA: fecha a escolha "Jogar nesta mesa" sem desafiar. */
   fecharEscolhaDeMesa(): void
-  /** O minigame do objeto venceu: o host confere e manda o desfecho. Uma vez por jogo. */
-  venceuObjeto(): boolean
+  /**
+   * O minigame do objeto venceu: o host confere e manda o desfecho. Uma vez por jogo. No objeto trancado, `senha` é uma
+   * tentativa ("5-17-30" no disco): sem ela nada sai, e a errada volta em `objeto.senhaRecusada`, para tentar de novo.
+   */
+  venceuObjeto(senha?: string): boolean
   /** Fecha o minigame do objeto (antes de vencer = desiste, sem consequência e sem mensagem). */
   fecharObjeto(): void
   /**

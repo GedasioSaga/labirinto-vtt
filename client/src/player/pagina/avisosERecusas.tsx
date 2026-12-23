@@ -65,7 +65,7 @@ export function avisosERecusas(ctx: EntradaDeAvisosERecusas) {
       {/* PESCA no pino: o host não deixou (o cartão já fechou ao pedir). Some sozinho. */}
       {state.objetoRecusado && (
         <p key={state.objetoRecusado.id} className="pp-notice pp-notice--travel" role="status" aria-live="polite">
-          {textoDaRecusaDoObjeto(state.objetoRecusado.motivo)}
+          {state.objetoRecusado.texto ?? textoDaRecusaDoObjeto(state.objetoRecusado.motivo)}
         </p>
       )}
       {/* ESTÁTUAS NO MAPA (01/12): com a ficha encostada numa estátua que anda, Empurrar e Puxar; a resposta do host some sozinha. */}
