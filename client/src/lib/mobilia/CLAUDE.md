@@ -81,6 +81,13 @@ Pedido do mestre: "mesmo tendo coisa modernas eu posso querer usar algo moderno 
   variantes (teste 3 de `arranjo.test.ts`); fica para quem cuidar das receitas.
 - Teste: `epocaDoObjeto.test.ts` (toda peça do painel tem linha, nenhum grupo declarado fica vazio, o filtro só esconde).
 
+## `doMovelDaArteNova/`: os móveis da arte de 22/12/2026 (item 16)
+
+- Uma ficha por móvel em `moveis.ts` (nome, grupo, época, busca, versões, altura da sombra, riscos do ícone) e uma linha em
+  `ids.ts`. O compilador cobra as outras duas: `LUGARES_DE_MATERIAL` (`texturas/meioTermo/materiais.ts`) e
+  `texturas/meioTermo/moveis/doIndice/desenhosDaArteNova.ts`. A luz de quem acende mora em `fogoDeCasa.ts` e `lib/luzDoFogo.ts`.
+- As contas do menu estão em `doGrupoDoObjeto/categorias.test.ts`, `lib/toolVariants.test.ts` e `components/Toolbar.test.tsx`.
+
 ## `moveisDeImagem.ts`: móvel que é um PNG pronto do estúdio (20/12/2026)
 Lote 1 da taverna (aprovado pelo dono em 20/12): prateleira de garrafas, banco de encosto alto, barril no cavalete,
 lareira de coifa, lareira central e mesa redonda de seis. A arte é do estúdio (`~/jogos/texturas-labirinto/exportado/`,
