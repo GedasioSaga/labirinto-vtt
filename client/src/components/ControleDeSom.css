@@ -289,6 +289,8 @@
   -webkit-appearance: none;
   appearance: none;
   cursor: pointer;
+  /* De lado é a alça; para cima e para baixo o painel rola por baixo do dedo (`BarraDeVolume.tsx`). */
+  touch-action: pan-y;
   -webkit-tap-highlight-color: transparent;
 }
 

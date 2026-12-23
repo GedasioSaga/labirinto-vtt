@@ -60,3 +60,49 @@ it('cada som tem a barra e o liga/desliga com nome, e mexer num não mexe nos ou
   act(() => root.render(<ControleDeSom key="mestre" variante="ficha" tocar={tocar} destravar={() => () => undefined} />))
   expect(barras()).toHaveLength(1)
 })
+
+it('no toque, rolar o painel com o dedo na barra não mexe no volume; arrastar de lado e o toque parado mexem', () => {
+  const tocar = vi.fn()
+  act(() => root.render(<ControleDeSom variante="flutuante" tocar={tocar} destravar={() => () => undefined} />))
+  act(() => container.querySelector<HTMLButtonElement>('button[aria-label="Som"]')?.click())
+  const musica = barras()[1]
+  if (musica === undefined) throw new Error('sem a barra da música')
+  const dedo = (tipo: string, clientX: number, clientY: number) =>
+    act(() => void musica.dispatchEvent(new PointerEvent(tipo, { bubbles: true, isPrimary: true, pointerId: 5, pointerType: 'touch', clientX, clientY })))
+  /** O que o navegador faz sozinho com o dedo: já ao encostar, leva a alça até ele. */
+  const alcaNoDedo = (valor: string) =>
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(musica, valor)
+      musica.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  const soltou = () => act(() => void musica.dispatchEvent(new Event('change', { bubbles: true })))
+  const volume = () => `${musica.value} ${useSomStore.getState().canais.musica.volume}`
+
+  // Para cima: a página fica com o gesto e o cancela. A alça não saiu do lugar em momento nenhum.
+  dedo('pointerdown', 60, 200)
+  alcaNoDedo('18')
+  expect(volume()).toBe('100 1')
+  dedo('pointermove', 62, 180)
+  dedo('pointercancel', 62, 180)
+  // O navegador ainda manda o fim da barra ao soltar: sem mudança, sem amostra.
+  soltou()
+  expect(volume()).toBe('100 1')
+
+  // De lado: segue o dedo assim que ele anda, e a amostra toca ao soltar.
+  dedo('pointerdown', 60, 200)
+  alcaNoDedo('18')
+  dedo('pointermove', 90, 203)
+  alcaNoDedo('35')
+  expect(volume()).toBe('35 0.35')
+  expect(tocar).not.toHaveBeenCalled()
+  dedo('pointerup', 90, 203)
+  soltou()
+  expect(tocar.mock.calls).toEqual([['item', 'musica']])
+
+  // O toque parado vai para onde o dedo tocou.
+  dedo('pointerdown', 130, 200)
+  alcaNoDedo('60')
+  dedo('pointerup', 131, 200)
+  soltou()
+  expect(volume()).toBe('60 0.6')
+})
