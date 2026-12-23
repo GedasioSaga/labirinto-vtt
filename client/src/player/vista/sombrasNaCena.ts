@@ -94,7 +94,7 @@ export function montarSombrasNaCena(
     sombras: {
       quadro({ mapa, periodo, hora, vista }) {
         const cena = cenaDe(mapa, { periodo, hora })
-        // O carimbo e o telhado, que têm a sombra deles, seguem o mesmo sol.
+        // O carimbo, que tem a sombra dele, segue o mesmo sol.
         definirSolDaCena(cena === null ? null : cena.sol)
         doChao.definir(cena)
         sombrasDoChao.visible = cena !== null

@@ -95,7 +95,7 @@ const mesmoSol = (a: SolDaCena, b: SolDaCena): boolean => a.x === b.x && a.y ===
 
 /**
  * O sol do quadro; quando muda, avisa os mesmos ouvintes do período. `null` = sem sol, ou sombras desligadas. Quem tem a
- * sombra dele assada no desenho (o carimbo, o telhado) lê daqui.
+ * sombra dele assada no desenho (o carimbo) lê daqui.
  */
 export function definirSolDaCena(sol: SolDaCena | null): void {
   if (sol === solNaTela || (sol !== null && solNaTela !== null && mesmoSol(sol, solNaTela))) return

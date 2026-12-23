@@ -130,7 +130,7 @@ export function criarSombrasNoEditor(ctx: ContextoDasSombrasNoEditor): SombrasNo
     quadro({ mapa, piso, periodo, hora, comoJogador, vista }) {
       agora = { periodo, hora }
       const cena = cenaDe(mapa, piso, comoJogador)
-      // O carimbo e o telhado, que têm a sombra deles, seguem o mesmo sol.
+      // O carimbo, que tem a sombra dele, segue o mesmo sol.
       definirSolDaCena(cena === null ? null : cena.sol)
       doPalco.definir(cena)
       chao.visible = cena !== null
