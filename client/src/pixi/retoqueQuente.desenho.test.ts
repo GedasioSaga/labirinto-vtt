@@ -97,7 +97,8 @@ describe('guardas no fonte: editor e jogador pelo mesmo caminho', () => {
     expect(telhados).toContain('r.room?.chamine ?? null')
     // Desde o Desenhado (29/10) o móvel mede na grade do mapa: a grade vai junto da vista.
     // Desde a sombra no chão (22/12/2026, `9fbf9b92f`) quem chama é `scene.sombras.moveis`, que reparte os móveis dos tapetes.
-    expect(moveis).toContain('drawPropSilhouettes(desenho, lista, scale, res, vistaDosMoveis, currentMap.grid)')
+    // Desde as coisas em cima dos móveis (23/12/2026, `ae19e9cf0`) vai junto a altura do tampo de cada um.
+    expect(moveis).toContain('drawPropSilhouettes(desenho, lista, scale, res, vistaDosMoveis, currentMap.grid, undefined, alturas)')
     // Desde o N4 (caça de 12/11/2026, `1ed102ea`) os objetos presos na parede vão junto na chave, depois da vista.
     // E desde as CONSTRUÇÕES (12/11/2026, `e5730e6f`) as construções com ficha atrás (3/4) também, depois dos presos.
     // E desde as estátuas que deslizam (puzzles, 01/12/2026, `8c3fb4f9`) as que estão deslizando, por último.

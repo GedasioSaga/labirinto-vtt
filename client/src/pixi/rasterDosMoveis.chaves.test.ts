@@ -87,7 +87,9 @@ describe('rasterDosMoveis: as chaves de antes do corte', () => {
     // A leva de 15/12/2026 entrou no meio da tabela, cada tipo no grupo dele: sem as duas levas (as 47 peças), a conta dá
     // as 5748 chaves e o hash de antes (494b9b6c…8852e6), conferido com a tabela filtrada.
     expect(contagem).toEqual({ chaves: 6312, erros: 0 })
-    expect(await hash(linhas.join('\n'))).toBe('d545641dffe0128c52fe90e0bc189cda38ebda5de9245870b6c00ebbd9e31e8f')
+    // 23/12/2026 (`ae19e9cf0`): só a sombra da `prateleiraDePotes` girada mudou de lugar (duas linhas em 7891, comparadas uma a
+    // uma com 04e2145cc), porque girada e vista de cima ela saía com o desenho da 3/4. O hash de antes era d545641d…31e8f.
+    expect(await hash(linhas.join('\n'))).toBe('a96e34055e4afe2815b68b18ca93b0c4b8cc4f43a8612e90b168a4efa19151b1')
     // Com as 6312 chaves, a máquina ocupada passou dos 5 s do padrão (15/12/2026).
   }, 60_000)
 
