@@ -1,7 +1,8 @@
 /**
  * QUE CHÃO DEVIA ESTAR EM CADA QUARTO TAPADO (23/12/2026, item 27): cada um responde pelo chão conhecido mais perto DELE,
  * andando por dentro do segredo e sem atravessar parede. Com um chão só para o mapa todo, o segredo na tábua era tapado com
- * a pedra do salão ao lado, e o quadrado de piso errado dizia onde ele estava. Pura.
+ * a pedra do salão ao lado, e o quadrado de piso errado dizia onde ele estava. E ele só copia do mesmo cômodo (`comodos.ts`):
+ * a zona que passa por cima da parede tem um piso de cada lado. Pura.
  */
 import type { AparenciaDosQuartos } from './aparencia'
 import type { GradeDeQuartos } from './quartosDeCasa'
@@ -15,6 +16,8 @@ export interface Chao {
   readonly tetoDaAspereza: number
   /** Até quanto ele pode diferir do quarto encostado: mais que isto é a beira de um móvel. */
   readonly tetoDoSalto: number
+  /** O quarto é do mesmo cômodo deste chão? */
+  readonly doComodo: (quarto: number) => boolean
 }
 
 /** O que se sabe de cada quarto, em máscaras de 0 e 1. */
@@ -25,6 +28,8 @@ export interface QuartosEmVolta {
   readonly emprestam: Uint8Array
   /** Com parede em cima ou encostada. */
   readonly paredes: Uint8Array
+  /** O número do cômodo de cada um. */
+  readonly comodos: Int32Array
 }
 
 /** Até quantos quartos em volta se olha para dizer como é um chão. */
@@ -52,28 +57,32 @@ export function vizinhosDe(quarto: number, { colunas, linhas }: GradeDeQuartos):
   ]
 }
 
+interface Chegada {
+  readonly quarto: number
+  readonly de: number
+}
+
 /**
  * De que quarto de chão conhecido cada quarto tapado está mais perto; -1 = de nenhum. Primeiro anda só pelo que não tem
- * parede e depois pelo resto: assim cada lado da parede fica com o piso do lado dele.
+ * parede, depois encostado nela, e só no fim passa para outro cômodo: assim cada lado da parede fica com o piso do lado dele, e a
+ * parede que é segredo (a da sala secreta no meio do salão) não prende ninguém.
  */
 function chaoMaisPerto(grade: GradeDeQuartos, quartos: QuartosEmVolta): Int32Array {
-  const { tapados, emprestam, paredes } = quartos
+  const { tapados, emprestam, paredes, comodos } = quartos
   const origem = new Int32Array(tapados.length).fill(-1)
   const porAndar = (q: number): boolean => origem[q] === -1 && (tapados[q] === 1 || (emprestam[q] === 1 && paredes[q] === 1))
-  let frente: number[] = []
-  const naParede: number[] = []
-  const chegar = (q: number, de: number): void => {
-    if (!porAndar(q)) return
-    origem[q] = de
-    if (paredes[q] === 1) naParede.push(q)
-    else frente.push(q)
+  /** Do caminho mais livre ao último recurso. */
+  const frentes: [Chegada[], Chegada[], Chegada[]] = [[], [], []]
+  const chegar = (quarto: number, de: number): void => {
+    if (porAndar(quarto)) frentes[comodos[quarto] !== comodos[de] ? 2 : paredes[quarto] === 1 ? 1 : 0].push({ quarto, de })
   }
   for (let q = 0; q < origem.length; q += 1) if (chaoLivre(quartos, q)) for (const vizinho of vizinhosDe(q, grade)) chegar(vizinho, q)
-  while (frente.length > 0 || naParede.length > 0) {
-    if (frente.length === 0) frente = naParede.splice(0)
-    const agora = frente
-    frente = []
-    for (const q of agora) for (const vizinho of vizinhosDe(q, grade)) chegar(vizinho, origem[q])
+  for (let i = frentes.findIndex((frente) => frente.length > 0); i !== -1; i = frentes.findIndex((frente) => frente.length > 0)) {
+    for (const { quarto, de } of frentes[i].splice(0)) {
+      if (!porAndar(quarto)) continue
+      origem[quarto] = de
+      for (const vizinho of vizinhosDe(quarto, grade)) chegar(vizinho, de)
+    }
   }
   return origem
 }
@@ -89,7 +98,20 @@ function descreverChao(aparencia: AparenciaDosQuartos, grade: GradeDeQuartos, qu
     Math.abs((q % grade.colunas) - (centro % grade.colunas)) <= JANELA && Math.abs(Math.floor(q / grade.colunas) - Math.floor(centro / grade.colunas)) <= JANELA
   const janela = new Set([centro])
   for (const q of janela) for (const vizinho of vizinhosDe(q, grade)) if (chaoLivre(quartos, vizinho) && perto(vizinho)) janela.add(vizinho)
-  const amostra = [...janela]
+  return descreverQuartos(aparencia, [...janela], (quarto) => quartos.comodos[quarto] === quartos.comodos[centro])
+}
+
+/**
+ * O que há de comum nesta parte dos quartos, a mais parecida entre si: o barril encostado na parede não conta. No chão não serve:
+ * o ladrilho grande de dois tons perderia um deles.
+ */
+export function descreverOMaisComum(aparencia: AparenciaDosQuartos, amostra: readonly number[], parte: number, doComodo: (quarto: number) => boolean): Chao {
+  const comTudo = descreverQuartos(aparencia, amostra, () => true)
+  const emOrdem = amostra.map((quarto) => ({ quarto, foge: estranheza(aparencia, quarto, comTudo) })).sort((a, b) => a.foge - b.foge)
+  return descreverQuartos(aparencia, emOrdem.slice(0, Math.ceil(amostra.length * parte)).map(({ quarto }) => quarto), doComodo)
+}
+
+function descreverQuartos(aparencia: AparenciaDosQuartos, amostra: readonly number[], doComodo: (quarto: number) => boolean): Chao {
   const [r, g, b] = [0, 1, 2].map((canal) => noPonto(amostra.map((q) => aparencia.cor[q * 3 + canal]), 0.5))
   const doMeio = { r, g, b }
   return {
@@ -97,6 +119,7 @@ function descreverChao(aparencia: AparenciaDosQuartos, grade: GradeDeQuartos, qu
     tetoDaCor: Math.max(COR_PARECIDA, noPonto(amostra.map((q) => longeDaCor(aparencia, q, doMeio)), DO_CHAO) * FOLGA_DO_TETO),
     tetoDaAspereza: Math.max(ASPEREZA_LIVRE, noPonto(amostra.map((q) => aparencia.aspereza[q]), DO_CHAO) * FOLGA_DO_TETO),
     tetoDoSalto: Math.max(SALTO_LIVRE, noPonto(amostra.map((q) => aparencia.salto[q]), SALTO_DO_CHAO) * FOLGA_DO_TETO),
+    doComodo,
   }
 }
 
@@ -115,6 +138,6 @@ export function chaoDeCadaQuarto(aparencia: AparenciaDosQuartos, grade: GradeDeQ
   }
 }
 
-/** O quanto um quarto foge de um chão: até 1 ele passa por esse chão. */
+/** O quanto um quarto foge de um chão: até 1 ele passa por esse chão. O de outro cômodo nunca passa. */
 export const estranheza = (aparencia: AparenciaDosQuartos, quarto: number, chao: Chao): number =>
-  Math.max(longeDaCor(aparencia, quarto, chao) / chao.tetoDaCor, aparencia.aspereza[quarto] / chao.tetoDaAspereza, aparencia.salto[quarto] / chao.tetoDoSalto)
+  !chao.doComodo(quarto) ? Infinity : Math.max(longeDaCor(aparencia, quarto, chao) / chao.tetoDaCor, aparencia.aspereza[quarto] / chao.tetoDaAspereza, aparencia.salto[quarto] / chao.tetoDoSalto)

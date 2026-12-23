@@ -55,7 +55,8 @@ export interface RemendosNaTela {
   readonly passos: ReadonlyMap<number, Passo>
   /** As dos remendos que ela já recebeu: não mudam mais, e o novo acerta o tom por eles. */
   readonly jaForam: ReadonlyMap<number, readonly Emenda[]>
-  readonly livre: (quarto: number) => boolean
+  /** O `vizinho` diz o tom do remendo que está em `quarto`? O remendo de parede encosta também em parede. */
+  readonly livre: (vizinho: number, quarto: number) => boolean
 }
 
 const SEM_TOM: readonly number[] = [0, 0, 0]
@@ -101,8 +102,9 @@ export function emendasDosRemendos({ grade, aparencia: { cor }, quartos, passos,
         continue
       }
       // Encostado na parede não há tom a acertar: o escuro dela não é a luz da sala.
-      const mostraChao = passoDele !== undefined || (quartos[vizinho] === DE_VERDADE && livre(vizinho))
-      if (!mostraChao || !fonteLivre(vizinho, passo, grade, livre)) continue
+      const daqui = (outro: number): boolean => livre(outro, quarto)
+      const mostraChao = passoDele !== undefined || (quartos[vizinho] === DE_VERDADE && daqui(vizinho))
+      if (!mostraChao || !fonteLivre(vizinho, passo, grade, daqui)) continue
       const deOnde = passoDele ?? { dx: 0, dy: 0 }
       const tomDele = passoDele === undefined || pronta === undefined ? SEM_TOM : tomNoMeio(pronta)
       const diferenca = tomDele.map((tom, canal) => corDe(vizinho, deOnde, canal) + tom - corDe(vizinho, passo, canal))

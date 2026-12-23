@@ -1,10 +1,11 @@
 import { useId, useSyncExternalStore, type ReactNode } from 'react'
 import type { DoorKind, DoorSide, DoorState } from '../../types/map'
 import type { Fechadura } from '../../lib/fechaduras/tipos'
+import { ladosComAPortaNaImagem } from '../../lib/fundo/portaNaImagem'
 import { CampoDaFechadura, resumoDaFechadura } from '../fechaduras/CampoDaFechadura'
 import { assinarAnimacoesDePorta, listarAnimacoesDePorta, type AnimacaoDePorta } from '../../portas/animacoesDePorta'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
-import { DOOR_LENGTH_BY_KIND } from '../../stores/mapStore'
+import { DOOR_LENGTH_BY_KIND, useMapStore } from '../../stores/mapStore'
 import { Acoes, Botao } from '../grimorio/Botao'
 import { CampoSeg, type OpcaoDoSeg } from '../grimorio/CampoSeg'
 import { CampoSel, type OpcaoDoSel } from '../grimorio/CampoTexto'
@@ -46,6 +47,13 @@ export interface FichaDaPortaProps extends Omit<WallDoorControlsProps, 'door' | 
   estadoDaPorta?: ReactNode
   /** FECHADURA (docs/design/fechaduras/PLANO.md): a fechadura nova; `null` tira. `chave` junta a digitação num Ctrl+Z. */
   onFechaduraChange?: (fechadura: Fechadura | null, chave?: string) => void
+}
+
+/** Da porta secreta, por quantos lados a imagem do mapa ainda a mostra: onde não há parede lisa para pôr por cima do desenho dela. */
+const O_QUE_OS_JOGADORES_VEEM: Readonly<Record<0 | 1 | 2, string>> = {
+  0: 'Os jogadores veem parede até você revelar.',
+  1: 'De um dos lados, a imagem do mapa ainda mostra esta porta: ali não há parede lisa para copiar por cima dela.',
+  2: 'A imagem do mapa ainda mostra esta porta: não há parede lisa ao lado para copiar por cima dela.',
 }
 
 type Estado = 'aberta' | 'fechada'
@@ -128,6 +136,7 @@ export function FichaDaPorta({
   const marcado = tipoMarcado(door, largura)
   const animacoes = useSyncExternalStore(assinarAnimacoesDePorta, listarAnimacoesDePorta)
   const secreta = door.secret === true
+  const oQueOsJogadoresVeem = O_QUE_OS_JOGADORES_VEEM[useMapStore((s) => ladosComAPortaNaImagem(s.map, door))]
   const lado = door.opensFrom
   const umLado = lado !== undefined
   return (
@@ -147,7 +156,7 @@ export function FichaDaPorta({
         <div className="lb-switch-com-ajuda">
           <Toggle label="Secreta" checked={secreta} onChange={onToggleSecret} describedBy={secretaAjudaId} />
           <p id={secretaAjudaId} className="gr-nota">
-            Os jogadores veem parede até você revelar.
+            {oQueOsJogadoresVeem}
           </p>
         </div>
         {secreta && (

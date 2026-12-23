@@ -4,7 +4,7 @@
  *
  * - O que ela não viu, e o que está debaixo de um teto fechado: nada.
  * - O que toca, nem que seja numa ponta, sala secreta fechada ou zona oculta: remendo (`remendo.ts`). A beira do teto
- *   fechado também: metade do quarto é o interior.
+ *   fechado também: metade do quarto é o interior. E a porta secreta que a imagem desenha (`paredesTapadas.ts`).
  * - O resto: o desenho de verdade. Basta tocar no que ela vê, senão a beira da visão sairia em degraus de cor lisa; a sobra,
  *   de menos de um quarto de casa, fica debaixo da névoa.
  */
@@ -23,6 +23,8 @@ export interface VistaDaJogadora {
   readonly tetos: readonly (readonly RegionPoint[])[]
   readonly secretas: readonly (readonly RegionPoint[])[]
   readonly zonas: readonly ConcealZone[]
+  /** 1 = quarto com porta secreta desenhada. */
+  readonly portas: Uint8Array
 }
 
 export interface QuartosDaJogadora {
@@ -30,6 +32,8 @@ export interface QuartosDaJogadora {
   readonly quartos: Uint8Array
   /** 1 = pode emprestar o desenho a um remendo: conhecido e longe de todo segredo e de todo teto. */
   readonly emprestam: Uint8Array
+  /** 1 = segredo ou teto fechado, conhecido ou não: o desenho dali não sai nem num remendo. */
+  readonly proibidos: Uint8Array
 }
 
 function marcarExplorado(mascara: Uint8Array, grade: GradeDeQuartos, explorado: VistaDaJogadora['explorado']): void {
@@ -74,14 +78,15 @@ export function quartosDaJogadora(grade: GradeDeQuartos, vista: VistaDaJogadora)
   }
   for (const sala of vista.secretas) marcarTocadosSemEscapar(segredo, grade, sala)
   for (const zona of vista.zonas) marcarZona(segredo, grade, zona)
-  const quartos = mascara()
-  const emprestam = mascara()
+  const [quartos, emprestam, proibidos] = [mascara(), mascara(), mascara()]
   for (let q = 0; q < quartos.length; q += 1) {
+    if (vista.portas[q] === 1) segredo[q] = 1
+    proibidos[q] = segredo[q] | tapado[q]
     if (conhecido[q] === 0 || tapado[q] === 1) continue
     quartos[q] = segredo[q] === 1 ? REMENDO : DE_VERDADE
     emprestam[q] = segredo[q] === 1 ? 0 : 1
   }
-  return { quartos, emprestam }
+  return { quartos, emprestam, proibidos }
 }
 
 /** Quanto do lado de um quarto a parede alcança para cada lado: o desenho dela na imagem tem grossura. */

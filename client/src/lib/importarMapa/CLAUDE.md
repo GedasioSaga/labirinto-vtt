@@ -13,7 +13,8 @@ em base64 e as paredes, as portas e as luzes medidas em casas.
 ## Regras
 - A grade sai da largura da imagem gravada, não do `pixels_per_grid`: o fundo é pintado em tamanho natural.
 - Parede e janela nascem `hidden` e `naImagem`; a porta nasce à vista, para abrir e fechar no desenho, e também leva `naImagem`: virada secreta, o recorte a emenda com as vizinhas (parede com a marca e parede sem ela, na mesma reta, denunciariam a passagem). O disfarce da sala secreta copia a marca da vizinha (`lib/nevoa/paredesDaPortaSecreta.ts`).
-- O que a imagem desenha numa porta secreta continua na imagem: quem quer esconder o desenho usa zona oculta ou sala secreta.
+- A porta secreta que a imagem desenha sai da imagem do jogador: por cima dela vai um trecho liso da mesma parede, trazido ao longo dela (`lib/fundo/paredesTapadas.ts` diz onde tapar e de onde copiar, só pela planta; `lib/fundo/remendoDaParede.ts` escolhe o trecho pela imagem). Vale também para quem já a tinha visto, e revelar devolve a imagem de verdade. Sem parede lisa ao lado (quina, fim de corredor, duas portas juntas, vão largo) não se inventa: a imagem continua a mostrar a porta e a ficha dela avisa o mestre (`lib/fundo/portaNaImagem.ts`, a mesma conta).
+- A zona oculta que passa por cima de uma parede usa o mesmo trecho liso, e o chão de cada lado só copia do mesmo cômodo (`lib/fundo/comodos.ts`).
 - Passagem com `closed: false` é janela no `.dd2vtt` e porta aberta nos outros dois.
 - A frase do aviso conta tudo o que não entrou: a peça torta (sem medida, ou passagem menor que 0,05 casa) e a porta, janela ou luz fora da beira do mapa. As paredes de fora não contam: o arquivo de um recorte sempre as traz.
 - A imagem vai aos jogadores em pedaços, só do que cada um conhece: `lib/fundo/`, `net/sessao/fundoNaSessao.ts`, `net/ponte/fundoNaPonte.ts`, `player/vista/fundoNaCena.ts`. O arquivo e o caminho dele nunca vão.
@@ -22,4 +23,4 @@ em base64 e as paredes, as portas e as luzes medidas em casas.
 - `npx vitest run src/lib/importarMapa/importarUvtt.test.ts` (o arquivo inteiro e os quebrados).
 - `npx vitest run src/net/hostSession.fundoSecreto.test.ts` (a sala secreta não sai no recorte da imagem, e dois segredos em pisos diferentes levam cada um o seu chão).
 - `npx vitest run src/lib/fundo/emendas.test.ts` (o tom da beira do remendo nunca vem do segredo).
-- `e2e/task-jornada-importar-mapa.spec.ts` (mestre e jogadora, só por cliques).
+- `e2e/task-jornada-importar-mapa.spec.ts` (mestre e jogadora, só por cliques; a porta secreta é procurada nos bytes das folhas que saem para ela).

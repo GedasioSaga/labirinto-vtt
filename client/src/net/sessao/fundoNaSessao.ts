@@ -1,11 +1,14 @@
 import { fundoQueVaiAoJogador, forcaDoFundo } from '../../lib/fundoDoJogador'
 import { aparenciaDe } from '../../lib/fundo/aparencia'
-import { chaoLivre } from '../../lib/fundo/chaoEmVolta'
+import { chaoLivre, type QuartosEmVolta } from '../../lib/fundo/chaoEmVolta'
+import { comodosDosQuartos } from '../../lib/fundo/comodos'
 import { DE_VERDADE, NADA, quartosComParede, quartosDaJogadora, REMENDO } from '../../lib/fundo/conhecido'
 import { type Emenda, emendasDosRemendos } from '../../lib/fundo/emendas'
-import type { Passo } from '../../lib/fundo/passoDoRemendo'
+import { type ParedesTapadas, paredesTapadas } from '../../lib/fundo/paredesTapadas'
+import { fonteLivre, type Passo } from '../../lib/fundo/passoDoRemendo'
 import { type GradeDeQuartos, gradeDeQuartos, QUARTOS_POR_CASA } from '../../lib/fundo/quartosDeCasa'
 import { escolherRemendos } from '../../lib/fundo/remendo'
+import { remendosDeParede } from '../../lib/fundo/remendoDaParede'
 import { activeConcealZones } from '../../lib/nevoa/salaSecreta'
 import { mapaDoPiso } from '../../lib/pisos'
 import type { MapData, RegionPoint, Wall } from '../../types/map'
@@ -66,12 +69,16 @@ interface Mandado {
   readonly grid: number
   readonly grade: GradeDeQuartos
   forca: number | null
-  /** Por quarto: `NADA`, `DE_VERDADE` ou `REMENDO`. O que foi de verdade não volta atrás: ela já viu. */
+  /** Por quarto: `NADA`, `DE_VERDADE` ou `REMENDO`. O que foi de verdade não volta atrás (ela já viu), menos a porta que virou secreta. */
   readonly foi: Uint8Array
   /** O que cada quarto deve ser agora. */
   quer: Uint8Array
+  /** Onde a imagem tem de mostrar parede lisa, na última leitura. */
+  tapadas: ParedesTapadas | null
   /** De onde vem o desenho de cada remendo: o mesmo em todo reenvio da casa. */
   readonly passos: Map<number, Passo>
+  /** Os remendos copiados ao longo da parede. */
+  readonly deParede: Set<number>
   /** Como o tom de cada remendo ainda por mandar encontra o que está em volta. */
   emendas: ReadonlyMap<number, readonly Emenda[]>
   /** As dos que já foram, para sempre as mesmas: reenviar um remendo com outra cara diria que ali não é a imagem. */
@@ -81,6 +88,8 @@ interface Mandado {
   /** A última tela já lida: a mesma tela não é varrida de novo. */
   visao: PlayerMemory['vision'] | null
   explorado: PlayerMemory['sentExplored']
+  /** As paredes da última leitura: porta que vira secreta, ou é revelada, muda a imagem mesmo com a tela igual. */
+  paredes: readonly Wall[] | null
 }
 
 const QUARTOS_DA_CASA = QUARTOS_POR_CASA * QUARTOS_POR_CASA
@@ -95,8 +104,9 @@ function casaDoQuarto(quarto: number, grade: GradeDeQuartos): { c: number; l: nu
   return { c, l, s: (linha - l * QUARTOS_POR_CASA) * QUARTOS_POR_CASA + (coluna - c * QUARTOS_POR_CASA) }
 }
 
-const temNovidade = ({ foi, quer }: Mandado, quarto: number): boolean =>
-  quer[quarto] !== NADA && (foi[quarto] === NADA || (foi[quarto] === REMENDO && quer[quarto] === DE_VERDADE))
+/** A porta que virou secreta sai também da tela de quem já a tinha visto: a ficha dela promete parede ao mestre. */
+const temNovidade = ({ foi, quer, tapadas }: Mandado, quarto: number): boolean =>
+  quer[quarto] !== NADA && (foi[quarto] === NADA || (foi[quarto] === REMENDO && quer[quarto] === DE_VERDADE) || (tapadas?.daPorta[quarto] === 1 && foi[quarto] === DE_VERDADE && quer[quarto] === REMENDO))
 
 /** As casas com novidade, da mais perto das fichas dela à mais longe: a tela enche a partir de onde ela está. */
 function casasPorMandar(mandado: Mandado, fichas: readonly RegionPoint[]): number[] {
@@ -138,39 +148,58 @@ function tirarCasa(mandado: Mandado, casa: number): CasaPedida {
 
 export function criarFundoNaSessao(ctx: ContextoDoFundoNaSessao): { metodosDoFundo: Pick<HostSession, 'fundoAMandar' | 'esquecerFundoDe'> } {
   const mandados = new Map<string, Mandado>()
-  const paredesPorMapa = new WeakMap<readonly Wall[], Uint8Array>()
+  const paredesPorMapa = new WeakMap<readonly Wall[], Pick<QuartosEmVolta, 'paredes' | 'comodos'>>()
 
-  const comParede = (map: MapData, grade: GradeDeQuartos): Uint8Array => {
-    const guardada = paredesPorMapa.get(map.walls)
-    if (guardada !== undefined && guardada.length === grade.colunas * grade.linhas) return guardada
-    const mascara = quartosComParede(grade, map.walls)
-    paredesPorMapa.set(map.walls, mascara)
-    return mascara
+  const lerParedes = (map: MapData, grade: GradeDeQuartos): Pick<QuartosEmVolta, 'paredes' | 'comodos'> => {
+    const guardadas = paredesPorMapa.get(map.walls)
+    if (guardadas !== undefined && guardadas.paredes.length === grade.colunas * grade.linhas) return guardadas
+    const lidas = { paredes: quartosComParede(grade, map.walls), comodos: comodosDosQuartos(grade, map.walls) }
+    paredesPorMapa.set(map.walls, lidas)
+    return lidas
   }
 
   /** Relê o que ela conhece e refaz a fila. `map` já é só o térreo. */
   const reler = (mandado: Mandado, map: MapData, memory: PlayerMemory, playerId: string): void => {
-    const { quartos, emprestam } = quartosDaJogadora(mandado.grade, {
+    const tapadas = paredesTapadas(map)
+    const { quartos, emprestam, proibidos } = quartosDaJogadora(mandado.grade, {
       explorado: memory.exp,
       visao: memory.vision,
       tetos: memory.covered,
       secretas: [...(memory.secretasFechadas?.values() ?? [])],
       zonas: activeConcealZones(map).filter((zona) => ctx.secretReveals.get(zona.id)?.has(playerId) !== true),
+      portas: tapadas.daPorta,
     })
+    // O remendo que ela ainda não recebeu, ou que já deu lugar ao desenho de verdade, é escolhido de novo quando as paredes ou as
+    // zonas mudam, e sempre que o lugar de onde ele viria virou segredo.
+    const semSegredo = (quarto: number): boolean => proibidos[quarto] === 0
+    for (const [quarto, passo] of mandado.passos) {
+      if (mandado.foi[quarto] === REMENDO || (mandado.tapadas === tapadas && fonteLivre(quarto, passo, mandado.grade, semSegredo))) continue
+      mandado.passos.delete(quarto)
+      mandado.deParede.delete(quarto)
+      mandado.emendasQueForam.delete(quarto)
+    }
+    mandado.tapadas = tapadas
     const tapados = quartos.map((quarto) => (quarto === REMENDO ? 1 : 0))
     const alvos: number[] = []
     tapados.forEach((tapado, q) => {
       if (tapado === 1 && !mandado.passos.has(q)) alvos.push(q)
     })
-    const emVolta = { tapados, emprestam, paredes: comParede(map, mandado.grade) }
+    const emVolta = { tapados, emprestam, ...lerParedes(map, mandado.grade) }
     const aparencia = tapados.includes(1) ? aparenciaDe(mandado.src, mandado.grade) : null
     if (aparencia !== null && alvos.length > 0) {
-      for (const [alvo, passo] of escolherRemendos({ grade: mandado.grade, aparencia, quartos: emVolta, alvos, tapadosAntes: mandado.passos })) mandado.passos.set(alvo, passo)
+      for (const [quarto, passo] of remendosDeParede({ grade: mandado.grade, aparencia, quartos: emVolta, proibidos, tapadas, alvos }, mandado.passos)) {
+        mandado.passos.set(quarto, passo)
+        mandado.deParede.add(quarto)
+      }
+      const deChao = alvos.filter((alvo) => !mandado.passos.has(alvo))
+      for (const [alvo, passo] of escolherRemendos({ grade: mandado.grade, aparencia, quartos: emVolta, alvos: deChao, tapadosAntes: mandado.passos })) mandado.passos.set(alvo, passo)
     }
     // Sem chão conhecido de onde copiar, o quarto espera: melhor vazio agora do que contar o segredo.
     for (const alvo of alvos) if (!mandado.passos.has(alvo)) quartos[alvo] = NADA
     if (aparencia !== null) {
-      mandado.emendas = emendasDosRemendos({ grade: mandado.grade, aparencia, quartos, passos: mandado.passos, jaForam: mandado.emendasQueForam, livre: (quarto) => chaoLivre(emVolta, quarto) })
+      const { grade, passos, emendasQueForam, deParede } = mandado
+      const livre = (vizinho: number, quarto: number): boolean => chaoLivre(emVolta, vizinho) || (deParede.has(quarto) && emprestam[vizinho] === 1 && tapadas.lisos[vizinho] === 1)
+      mandado.emendas = emendasDosRemendos({ grade, aparencia, quartos, passos, jaForam: emendasQueForam, livre })
     }
     mandado.quer = quartos
     const minhas = new Set(ctx.ownership[playerId] ?? [])
@@ -178,6 +207,7 @@ export function criarFundoNaSessao(ctx: ContextoDoFundoNaSessao): { metodosDoFun
     mandado.fila = casasPorMandar(mandado, fichas.length > 0 ? fichas : [{ x: 0, y: 0 }])
     mandado.visao = memory.vision
     mandado.explorado = memory.sentExplored
+    mandado.paredes = map.walls
   }
 
   const pedidoDe = (clientId: string, playerId: string, world: HostWorld, pronta: (src: string) => boolean): PedidoDeFundo | null => {
@@ -204,9 +234,10 @@ export function criarFundoNaSessao(ctx: ContextoDoFundoNaSessao): { metodosDoFun
     const mandado: Mandado =
       antes !== undefined && antes.lugar === memory.place
         ? antes
-        : { lugar: memory.place, src, grid, grade, forca: null, foi: vazia(), quer: vazia(), passos: new Map(), emendas: new Map(), emendasQueForam: new Map(), fila: [], visao: null, explorado: null }
+        : { lugar: memory.place, src, grid, grade, forca: null, foi: vazia(), quer: vazia(), tapadas: null, passos: new Map(), deParede: new Set(), emendas: new Map(), emendasQueForam: new Map(), fila: [], visao: null, explorado: null, paredes: null }
     mandados.set(clientId, mandado)
-    if (mandado.visao !== memory.vision || mandado.explorado !== memory.sentExplored) reler(mandado, mapaDoPiso(scene.map, 0), memory, playerId)
+    const terreo = mapaDoPiso(scene.map, 0)
+    if (mandado.visao !== memory.vision || mandado.explorado !== memory.sentExplored || mandado.paredes !== terreo.walls) reler(mandado, terreo, memory, playerId)
     const forca = forcaDoFundo(scene.map)
     const casas = mandado.fila.splice(0, CASAS_POR_FOLHA).map((casa) => tirarCasa(mandado, casa))
     if (casas.length === 0 && forca === mandado.forca) return null

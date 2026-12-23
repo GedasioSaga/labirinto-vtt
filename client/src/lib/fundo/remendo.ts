@@ -87,7 +87,11 @@ export function escolherRemendos({ grade, aparencia, quartos, alvos, tapadosAnte
     }
   }
   for (const quarto of faltam) {
-    const passo = quartoMaisPerto(quarto, grade, livre) ?? quartoMaisPerto(quarto, grade, (q) => quartos.emprestam[q] === 1)
+    const doComodo = chaoDe(quarto)?.doComodo
+    const passo =
+      (doComodo === undefined ? null : quartoMaisPerto(quarto, grade, (q) => livre(q) && doComodo(q))) ??
+      quartoMaisPerto(quarto, grade, livre) ??
+      quartoMaisPerto(quarto, grade, (q) => quartos.emprestam[q] === 1)
     if (passo !== null) escolhidos.set(quarto, passo)
   }
   return escolhidos

@@ -4,7 +4,8 @@
  * fora, que nenhum pedaço de verdade cai no que ela não viu, no teto nem no segredo, e que o remendo vem de chão que ela já
  * conhece. O salão tem dois pisos, tábua e ladrilho, e um segredo em cada um: o remendo de cada segredo tem o piso dele, senão um
  * quadrado do piso errado diria onde o segredo está. Mutações que deixam vermelho: em `lib/fundo/conhecido.ts`, tratar o
- * `segredo` como o resto (`DE_VERDADE`); em `lib/fundo/chaoEmVolta.ts`, dar a todos os quartos o chão do primeiro.
+ * `segredo` como o resto (`DE_VERDADE`); em `lib/fundo/chaoEmVolta.ts`, dar a todos os quartos o chão do primeiro; em
+ * `sessao/fundoNaSessao.ts`, guardar o remendo ainda não mandado quando a fonte dele vira segredo.
  */
 import { describe, expect, it } from 'vitest'
 import { decodeExploration, isPointExplored } from '../lib/exploration'
@@ -151,5 +152,18 @@ describe('a imagem de fundo que vai à jogadora', () => {
     const [apagar, ...resto] = mandarTudo(desligado)
     expect(mensagemDoFundo(apagar, { lado: 64, colunas: 1 }, '')).toEqual({ type: 'fundo.pedacos', lugar: tela.place, lado: 64, colunas: 1, casas: [], folha: '' })
     expect(resto).toEqual([])
+
+    // A parede do leste ganha uma porta secreta: ela volta tapada, com a própria parede. Depois uma zona cobre a parede inteira
+    // e o que há atrás: ela passa a ver até lá, e o remendo escolhido antes para o lado de trás não pode mais sair dali.
+    const comPorta: MapData = { ...revelado, walls: [parede('norte', 14, 0, 14, 6), { ...parede('porta', 14, 6, 14, 7), door: { open: false, locked: false, kind: 'normal', secret: true } }, parede('sul', 14, 7, 14, 14)] }
+    s.broadcast(comPorta)
+    const naPorta = mandarTudo(comPorta).flatMap((p) => p.casas).filter(({ c, l }) => c === 13 && l === 6).flatMap(quartosDaCasa).filter(({ s: quarto }) => quarto % 4 > 1)
+    expect(naPorta.map(({ remendo }) => remendo !== undefined && remendo.x >= 13.5 * GRID && remendo.x < 14 * GRID)).toEqual(Array(8).fill(true))
+    const ATRAS = retangulo(13, -1, 20, 15)
+    const comZona: MapData = { ...comPorta, concealZones: [...(comPorta.concealZones ?? []), { id: 'zona-do-leste', name: '', revealed: false, points: ATRAS }] }
+    s.broadcast(comZona)
+    const novas = mandarTudo(comZona).flatMap((p) => p.casas).filter(({ c }) => c >= 14).flatMap(quartosDaCasa)
+    expect(novas.length).toBeGreaterThan(0)
+    expect(novas.filter(({ pontos, remendo }) => (remendo === undefined ? pontos : pontosDoQuarto(remendo)).some((p) => pointInRing(p, ATRAS)))).toEqual([])
   })
 })

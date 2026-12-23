@@ -60,8 +60,8 @@ export function estranhezaDaFonte(quarto: number, { dx, dy }: Passo, { grade, ap
   return chao === null ? 0 : estranheza(aparencia, quarto + Math.round(dy) * grade.colunas + Math.round(dx), chao)
 }
 
-/** O chão conhecido em volta do bloco. */
-function emVolta({ grade, bloco, livre }: BuscaDoPasso): number[] {
+/** O que ela conhece em volta do bloco. */
+export function quartosEmVolta({ grade, bloco, livre }: BuscaDoPasso): number[] {
   const volta = new Set<number>()
   for (const quarto of bloco) {
     const [coluna, linha] = [quarto % grade.colunas, Math.floor(quarto / grade.colunas)]
@@ -73,7 +73,7 @@ function emVolta({ grade, bloco, livre }: BuscaDoPasso): number[] {
 }
 
 /** Px da cópia espalhados pelos quartos, em pares `x, y`. */
-function pxDosQuartos(quartos: readonly number[], quantos: number, grade: GradeDeQuartos, { largura, altura, escala }: CopiaPequena): number[] {
+export function pxDosQuartos(quartos: readonly number[], quantos: number, grade: GradeDeQuartos, { largura, altura, escala }: CopiaPequena): number[] {
   const lado = grade.lado * escala
   return Array.from({ length: quartos.length === 0 ? 0 : quantos }, (_, i) => {
     const quarto = quartos[Math.floor((((i + 1) * RAZAO_AUREA) % 1) * quartos.length)]
@@ -84,7 +84,7 @@ function pxDosQuartos(quartos: readonly number[], quantos: number, grade: GradeD
 }
 
 /** O quanto o desenho em volta difere do que está a (dx, dy) dele; o que cai fora do conhecido pesa como diferente. */
-function diferenca(px: readonly number[], dx: number, dy: number, { grade, aparencia: { copia }, livre }: BuscaDoPasso): number {
+export function diferenca(px: readonly number[], dx: number, dy: number, { grade, aparencia: { copia }, livre }: BuscaDoPasso): number {
   if (px.length === 0) return 0
   const lado = grade.lado * copia.escala
   const [soma, soma2] = [[0, 0, 0], [0, 0, 0]]
@@ -119,7 +119,7 @@ export function melhorPasso(busca: BuscaDoPasso): Passo | null {
   const { grade, aparencia, bloco, livre } = busca
   const ladoNaCopia = grade.lado * aparencia.copia.escala
   const amostra = bloco.filter((_, i) => i % Math.ceil(bloco.length / QUARTOS_DA_AMOSTRA) === 0)
-  const volta = emVolta(busca)
+  const volta = quartosEmVolta(busca)
   const poucos = pxDosQuartos(volta, PX_DA_BUSCA, grade, aparencia.copia)
   const muitos = pxDosQuartos(volta, PX_DO_ACERTO, grade, aparencia.copia)
 

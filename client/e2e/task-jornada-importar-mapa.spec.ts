@@ -1,6 +1,8 @@
 // IMPORTAR MAPA PRONTO (item 27, 22/12/2026), só com cliques. O mestre, com a mesa aberta, importa um .dd2vtt pelo menu
 // Arquivo, põe a ficha da Ana e a entrega. Ela vê a imagem do mapa no salão azul onde está e preto no resto; abre a porta que
 // veio no arquivo e vê o chão laranja do outro lado. Depois o mestre tira a imagem dos jogadores na página Cena, e o azul some.
+// O segundo teste é o da PORTA SECRETA DESENHADA NA ARTE: os bytes de cada folha que sai do mestre são abertos, e a cor da porta
+// some deles (reta e na diagonal, também depois de recarregar a página) até o mestre revelar a passagem.
 //
 // COMO PROVA: a LAN de mentira (helpers/lanDeMentira.ts): o mestre é o app inteiro em modo Tauri, a jogadora é o `player.html`
 // inteiro. O arquivo é feito aqui, no formato público do Universal VTT. Nenhum setState: a cor lida é a do print de cada tela.
@@ -27,7 +29,7 @@ const LINHAS = 13
 const ESPERA = 20_000
 const PRINTS = process.env.LAB_PRINTS ?? ''
 
-const noMeioDaCasa = (c: number, l: number): { x: number; y: number } => ({ x: (c + 0.5) * CASA, y: (l + 0.5) * CASA })
+const noMeioDaCasa = (c: number, l: number, casa = CASA): { x: number; y: number } => ({ x: (c + 0.5) * casa, y: (l + 0.5) * casa })
 /** Encostada na porta, do lado azul. */
 const ANA = noMeioDaCasa(12, 5)
 /** Perto dela: o painel da jogadora cobre o lado esquerdo do mapa. */
@@ -102,16 +104,16 @@ async function porOArquivoNoDisco(mestre: Page, conteudo: string): Promise<void>
 }
 
 /** O botão "+ Token" põe a ficha na casa do meio da vista; o mestre a arrasta até o lugar. */
-async function porFicha(mestre: Page, nome: string, ate: { x: number; y: number }): Promise<void> {
+async function porFicha(mestre: Page, nome: string, ate: { x: number; y: number }, casa = CASA): Promise<void> {
   await mestre.getByRole('button', { name: 'Adicionar token' }).click()
   const campo = mestre.getByLabel('Nome do novo token')
   await campo.pressSequentially(nome, { delay: 15 })
   await mestre.getByRole('button', { name: 'Adicionar', exact: true }).click()
   const caixa = await mestre.locator('canvas[data-camera]').first().boundingBox()
   if (caixa === null) throw new Error('sem mapa na tela')
-  const [origem, umaCasa] = [await naTela(mestre, 0, 0), await naTela(mestre, CASA, 0)]
+  const [origem, umaCasa] = [await naTela(mestre, 0, 0), await naTela(mestre, casa, 0)]
   const casaNoMeio = (meio: number, zero: number): number => Math.floor((meio - zero) / (umaCasa.x - origem.x))
-  const nasceu = noMeioDaCasa(casaNoMeio(caixa.x + caixa.width / 2, origem.x), casaNoMeio(caixa.y + caixa.height / 2, origem.y))
+  const nasceu = noMeioDaCasa(casaNoMeio(caixa.x + caixa.width / 2, origem.x), casaNoMeio(caixa.y + caixa.height / 2, origem.y), casa)
   const [de, para] = [await naTela(mestre, nasceu.x, nasceu.y), await naTela(mestre, ate.x, ate.y)]
   await mestre.mouse.move(de.x, de.y)
   await mestre.mouse.down()
@@ -167,4 +169,215 @@ test('o mapa importado aparece para a jogadora só no que ela conhece, a porta d
   await expect(chave).toBeChecked()
   await chave.click()
   await expect.poll(async () => { const c = await cores(ana); return [ehAzul(c.salao), ehLaranja(c.sala)] }, { timeout: ESPERA, message: 'sem a imagem ela volta à cor do mapa' }).toEqual([false, false])
+})
+
+/* A PORTA SECRETA DESENHADA NA ARTE (23/12/2026): o mapa dela, em casas. */
+const CASA_DA_ARTE = 64
+const TAMANHO_DA_ARTE = { colunas: 20, linhas: 13 }
+type Reta = readonly [x1: number, y1: number, x2: number, y2: number]
+const PAREDES_DA_ARTE: readonly Reta[] = [[1, 1, 19, 1], [19, 1, 19, 12], [19, 12, 1, 12], [1, 12, 1, 1], [12, 1, 12, 12], [1, 6, 9, 12]]
+/** Na parede reta; no meio da que corre 4 casas para o lado e 3 para baixo; e encostada na quina, onde não há parede para copiar. */
+const NA_RETA: Reta = [12, 6, 12, 7]
+const NA_DIAGONAL: Reta = [4.6, 8.7, 5.4, 9.3]
+const NA_QUINA: Reta = [1, 1, 2, 1]
+const PORTAS_DA_ARTE = [NA_RETA, NA_DIAGONAL, NA_QUINA]
+/** Px da cor da porta nas casas em volta dela: menos que isto não é porta. */
+const PORTA_A_VISTA = 60
+
+/** Salão de tábua, adega de pedra, paredes de tijolo e portas de um laranja que não existe em mais nada. */
+async function mapaComPortasNaArte(page: Page): Promise<string> {
+  const imagem = await page.evaluate(({ casa, tamanho, paredes, portas }) => {
+    let semente = 7
+    const sorte = (): number => { semente = (semente * 1103515245 + 12345) % 2147483648; return semente / 2147483648 }
+    const tela = document.createElement('canvas')
+    tela.width = tamanho.colunas * casa
+    tela.height = tamanho.linhas * casa
+    const g = tela.getContext('2d')
+    if (g === null) throw new Error('sem canvas 2d')
+    g.scale(casa, casa)
+    const piso = (x1: number, x2: number, fila: number, comprido: number, [r, v, a]: readonly [number, number, number]): void => {
+      for (let y = 0; y < tamanho.linhas; y += fila) {
+        for (let x = x1 - sorte() * comprido; x < x2;) {
+          const [de, ate, tom] = [Math.max(x1, x), Math.min(x2, x + comprido * (0.7 + sorte() * 0.6)), sorte() * 18 - 9]
+          g.fillStyle = `rgb(${r + tom},${v + tom},${a + tom})`
+          g.fillRect(de, y, ate - de, fila)
+          g.strokeStyle = 'rgba(30,20,12,.5)'
+          g.lineWidth = 0.025
+          g.strokeRect(de, y, ate - de, fila)
+          x = ate === x2 ? x2 : ate
+        }
+      }
+    }
+    piso(0, 12, 0.25, 2.2, [141, 103, 66])
+    piso(12, tamanho.colunas, 0.5, 0.7, [112, 121, 131])
+    g.fillStyle = '#4f2f14'
+    g.fillRect(10.4, 3.2, 1.2, 0.9)
+    g.beginPath()
+    g.arc(11.5, 9.6, 0.36, 0, 7)
+    g.fill()
+    const naLinha = ([x1, y1, x2, y2]: readonly [number, number, number, number], desenhar: (comprimento: number) => void): void => {
+      g.save()
+      g.translate(x1, y1)
+      g.rotate(Math.atan2(y2 - y1, x2 - x1))
+      desenhar(Math.hypot(x2 - x1, y2 - y1))
+      g.restore()
+    }
+    for (const parede of paredes) {
+      naLinha(parede, (comprimento) => {
+        g.fillStyle = '#2a221c'
+        g.fillRect(-0.12, -0.12, comprimento + 0.24, 0.24)
+        for (let x = 0; x < comprimento - 0.2; x += 0.3) {
+          const tom = sorte() * 14
+          g.fillStyle = `rgb(${88 + tom},${70 + tom},${60 + tom})`
+          g.fillRect(x + 0.02, -0.08, 0.25, 0.16)
+        }
+      })
+    }
+    for (const porta of portas) {
+      naLinha(porta, (largura) => {
+        g.fillStyle = '#d8d2c4'
+        g.fillRect(-0.12, -0.18, largura + 0.24, 0.36)
+        g.fillStyle = '#ff7a00'
+        g.fillRect(0, -0.13, largura, 0.26)
+      })
+    }
+    return tela.toDataURL('image/png').split(',')[1] ?? ''
+  }, { casa: CASA_DA_ARTE, tamanho: TAMANHO_DA_ARTE, paredes: PAREDES_DA_ARTE, portas: PORTAS_DA_ARTE })
+  const p = (x: number, y: number) => ({ x, y })
+  return JSON.stringify({
+    format: 0.3,
+    resolution: { map_origin: p(0, 0), map_size: p(TAMANHO_DA_ARTE.colunas, TAMANHO_DA_ARTE.linhas), pixels_per_grid: CASA_DA_ARTE },
+    line_of_sight: PAREDES_DA_ARTE.map(([x1, y1, x2, y2]) => [p(x1, y1), p(x2, y2)]),
+    objects_line_of_sight: [],
+    portals: PORTAS_DA_ARTE.map(([x1, y1, x2, y2]) => ({ position: p((x1 + x2) / 2, (y1 + y2) / 2), bounds: [p(x1, y1), p(x2, y2)], rotation: 0, closed: true, freestanding: false })),
+    lights: [],
+    environment: { baked_lighting: false, ambient_light: 'ffffffff' },
+    image: imagem,
+  })
+}
+
+/** Guarda cada folha da imagem que sai do mestre. */
+const grampearAImagem = (mestre: Page): Promise<void> => mestre.evaluate(() => {
+  const mandar = window.__apParaJogador
+  const folhas: string[] = []
+  Reflect.set(window, '__folhas', folhas)
+  window.__apParaJogador = (clientId, texto) => {
+    if (texto.includes('fundo.pedacos')) folhas.push(texto)
+    mandar?.(clientId, texto)
+  }
+})
+const quantasFolhas = (mestre: Page): Promise<number> => mestre.evaluate(() => (Reflect.get(window, '__folhas') as string[]).length) // as: o grampo acima guarda textos
+
+interface PortaNoFio {
+  /** Px da porta em todas as folhas desde a primeira pedida. */
+  readonly mandados: number
+  /** Px da porta na imagem que ficou com ela: a casa que volta troca a de antes. */
+  readonly naTela: number
+  readonly casas: number
+}
+
+/** Abre os bytes das folhas mandadas a partir da `desde` e conta a cor da porta nas casas em volta de cada uma. */
+const portasNoFio = (mestre: Page, desde: number): Promise<PortaNoFio[]> => mestre.evaluate(async ({ desde, portas }) => {
+  const textos = (Reflect.get(window, '__folhas') as string[]).slice(desde) // as: o grampo guarda textos
+  const vistas = portas.map(() => ({ mandados: 0, casas: new Map<string, number>() }))
+  for (const texto of textos) {
+    const { lado, colunas, casas, folha }: { lado: number; colunas: number; casas: [number, number, number][]; folha: string } = JSON.parse(texto)
+    if (casas.length === 0) continue
+    const imagem = new Image()
+    imagem.src = folha
+    await imagem.decode()
+    const tela = document.createElement('canvas')
+    tela.width = imagem.width
+    tela.height = imagem.height
+    const g = tela.getContext('2d', { willReadFrequently: true })
+    if (g === null) throw new Error('sem canvas 2d')
+    g.drawImage(imagem, 0, 0)
+    casas.forEach(([c, l], i) => {
+      const px = g.getImageData((i % colunas) * lado, Math.floor(i / colunas) * lado, lado, lado).data
+      let daPorta = 0
+      for (let k = 0; k < px.length; k += 4) if (px[k] > 170 && px[k + 1] > 60 && px[k + 1] < 165 && px[k + 2] < 80) daPorta += 1
+      portas.forEach(([x1, y1, x2, y2], n) => {
+        const perto = c + 1 >= Math.min(x1, x2) - 0.5 && c <= Math.max(x1, x2) + 0.5 && l + 1 >= Math.min(y1, y2) - 0.5 && l <= Math.max(y1, y2) + 0.5
+        if (!perto) return
+        vistas[n].mandados += daPorta
+        vistas[n].casas.set(`${c},${l}`, daPorta)
+      })
+    })
+  }
+  return vistas.map(({ mandados, casas }) => ({ mandados, naTela: [...casas.values()].reduce((soma, n) => soma + n, 0), casas: casas.size }))
+}, { desde, portas: PORTAS_DA_ARTE })
+
+/** Clica na porta no mapa do mestre: a ficha dela abre. */
+async function escolherPorta(mestre: Page, [x1, y1, x2, y2]: Reta): Promise<void> {
+  const { x, y } = await naTela(mestre, ((x1 + x2) / 2) * CASA_DA_ARTE, ((y1 + y2) / 2) * CASA_DA_ARTE)
+  await mestre.mouse.click(x, y)
+  await expect(mestre.getByRole('checkbox', { name: 'Secreta' })).toBeVisible({ timeout: ESPERA })
+}
+
+/** O painel dela cobre a parte do mapa em que fica a parede na diagonal. */
+async function recolherOPainel(ana: Page): Promise<void> {
+  await ana.getByRole('button', { name: 'Fechar painel' }).click()
+  await expect(ana.getByRole('button', { name: 'Fechar painel' })).toBeHidden()
+}
+
+test('a porta secreta desenhada na arte sai dos bytes da imagem da jogadora até o mestre revelar', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(240_000)
+  await porOArquivoNoDisco(mestre, await mapaComPortasNaArte(mestre))
+  const rede = await mestreAbreAMesa(mestre, {
+    aventura: AVENTURA,
+    codigo: CODIGO,
+    guardaAsGravacoes: true,
+    arquivos: {
+      [`${PASTA}/map.json`]: serializeMap(createEmptyMap('map_antes', AVENTURA, 10, 10, 50)),
+      [`${PASTA}/adventure.json`]: JSON.stringify({ version: 1, id: 'adv_antes', name: AVENTURA, startSceneId: 's1', scenes: [{ id: 's1', name: 'Antes', file: 'map.json' }] }),
+    },
+  })
+  await grampearAImagem(mestre)
+  await escolherNoArquivo(mestre, 'Importar mapa pronto (.dd2vtt, .uvtt)…')
+  await expect(mestre.getByText('Mapa importado: 20 × 13 casas')).toBeVisible({ timeout: ESPERA })
+  await porFicha(mestre, 'Lia', noMeioDaCasa(8, 5, CASA_DA_ARTE), CASA_DA_ARTE)
+  const ana = await jogadoraEntra(browser, baseURL ?? '', rede, { clientId: 'c-ana', nome: 'Ana', viewport: { width: 1280, height: 800 }, espera: ESPERA })
+  await mestreAtribui(mestre, 'Ana', 'Lia')
+
+  // Portas comuns: a arte delas chega inteira. Sem isto, contar zero depois não provaria nada.
+  const aVista = async (desde: number): Promise<boolean[]> => (await portasNoFio(mestre, desde)).map(({ naTela }) => naTela > PORTA_A_VISTA)
+  await expect.poll(() => aVista(0), { timeout: ESPERA }).toEqual([true, true, true])
+  await recolherOPainel(ana)
+  await fotoEm(PRINTS, ana, 'porta-antes')
+
+  // Ela já viu as duas: a casa que já foi tem de voltar sem a porta.
+  const avisoDaImagem = mestre.getByText(/a imagem do mapa ainda mostra esta porta/i)
+  for (const porta of [NA_RETA, NA_DIAGONAL]) {
+    await escolherPorta(mestre, porta)
+    await mestre.getByRole('checkbox', { name: 'Secreta' }).click()
+    await expect(mestre.getByRole('button', { name: 'Revelar passagem' })).toBeVisible()
+    await expect(avisoDaImagem).toBeHidden()
+  }
+  const naTelaDela = async (desde: number): Promise<number[]> => (await portasNoFio(mestre, desde)).map(({ naTela }) => naTela).slice(0, 2)
+  await expect.poll(() => naTelaDela(0), { timeout: ESPERA, message: 'as duas portas somem da imagem que ela já tinha' }).toEqual([0, 0])
+  await fotoEm(PRINTS, ana, 'porta-escondida')
+
+  // A página recarregada recebe tudo de novo, e nenhuma folha traz a porta.
+  const antesDoF5 = await quantasFolhas(mestre)
+  await ana.goto('about:blank')
+  // O socket dela caiu: no app de verdade quem avisa o mestre é o Rust.
+  await mestre.evaluate(() => window.__apEmitirTauri?.('net:peer', { clientId: 'c-ana', event: 'disconnected' }))
+  await ana.goto('/player.html')
+  await expect.poll(async () => (await portasNoFio(mestre, antesDoF5)).every(({ casas }) => casas > 0), { timeout: ESPERA }).toBe(true)
+  await expect(ana.locator('canvas[data-camera]').first()).toBeVisible({ timeout: ESPERA })
+  await expect.poll(async () => (await portasNoFio(mestre, antesDoF5))[2].naTela, { timeout: ESPERA }).toBeGreaterThan(PORTA_A_VISTA)
+  expect((await portasNoFio(mestre, antesDoF5)).slice(0, 2).map(({ mandados }) => mandados)).toEqual([0, 0])
+
+  // Na quina não há parede para copiar: a ficha diz ao mestre que a imagem ainda mostra a porta.
+  await escolherPorta(mestre, NA_QUINA)
+  await expect(avisoDaImagem).toBeHidden()
+  await mestre.getByRole('checkbox', { name: 'Secreta' }).click()
+  await expect(avisoDaImagem).toBeVisible()
+  await fotoEm(PRINTS, mestre, 'porta-aviso')
+
+  await escolherPorta(mestre, NA_RETA)
+  await mestre.getByRole('button', { name: 'Revelar passagem' }).click()
+  await expect.poll(() => aVista(0), { timeout: ESPERA, message: 'só a porta revelada volta com o desenho de verdade' }).toEqual([true, false, true])
+  await recolherOPainel(ana)
+  await fotoEm(PRINTS, ana, 'porta-revelada')
 })
