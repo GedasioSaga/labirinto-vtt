@@ -14,6 +14,7 @@ import { mobiliarSala, type PedidoDoInterior, type ResultadoDoInterior } from '.
 import { aplicarEstado, voltarAoArrumado, type PedidoDoEstado } from '../../regras/interior/estado/indice'
 import type { LayerId, MapData } from '../../types/map'
 import { camadaRecusa as recusaDasCamadas } from './ajudantes'
+import { avisarDoSegredo } from './apagar'
 import type { ContextoDaStore } from './contexto'
 import {
   comAPlanta,
@@ -93,6 +94,14 @@ export function criarFatiaDoInterior(ctx: ContextoDaStore) {
     return semMapa(resultado)
   }
 
+  /** Faz o passo e diz o que virou secreto com os móveis que saíram: o prato travado da mesa que os jogadores não viam. */
+  const avisandoDoSegredo = <R>(fazer: () => R): R => {
+    const antes = ctx.get().map
+    const resultado = fazer()
+    avisarDoSegredo(antes, ctx.get().map)
+    return resultado
+  }
+
   /** O que saiu do mapa sai da seleção: o Delete seguinte não apagaria o que o mestre já não vê. */
   const limparSelecao = (): void => {
     const { map, selection, setSelection } = ctx.get()
@@ -109,7 +118,9 @@ export function criarFatiaDoInterior(ctx: ContextoDaStore) {
 
   /** A planta e os outros móveis: o mapa novo entra no passo da `chave`, com o que nasce no piso da casa. */
   const noPassoDaChave = <R extends { readonly map: MapData; readonly piso: number }>(resultado: R, chave: string): Omit<R, 'map'> => {
-    if (resultado.map !== ctx.get().map) ctx.withHistory(() => resultado.map, chave, resultado.piso)
+    avisandoDoSegredo(() => {
+      if (resultado.map !== ctx.get().map) ctx.withHistory(() => resultado.map, chave, resultado.piso)
+    })
     limparSelecao()
     return semMapa(resultado)
   }
@@ -117,7 +128,7 @@ export function criarFatiaDoInterior(ctx: ContextoDaStore) {
   return {
     mobiliarSala: (pedido: PedidoDoInterior, chave: string) => {
       if (camadaRecusa([CAMADA_DO_MOVEL])) return null
-      const resultado = umComodo(pedido, chave)
+      const resultado = avisandoDoSegredo(() => umComodo(pedido, chave))
       limparSelecao()
       return resultado
     },
@@ -125,7 +136,7 @@ export function criarFatiaDoInterior(ctx: ContextoDaStore) {
       if (camadaRecusa([CAMADA_DO_MOVEL])) return null
       // Cada cômodo é um `withHistory` com a mesma chave: o primeiro abre o passo, os outros emendam nele, cada um
       // com o piso da sua sala (um `withHistory` só poria todos os móveis num piso).
-      const resultados = pedidos.map((pedido) => umComodo(pedido, chave))
+      const resultados = avisandoDoSegredo(() => pedidos.map((pedido) => umComodo(pedido, chave)))
       limparSelecao()
       return resultados
     },

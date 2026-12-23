@@ -14,7 +14,7 @@ import { comOsDeCima, giradoComOsDeCima, trocadoComOsDeCima } from '../../regras
 import { separarOsTravados } from '../../lib/edicaoEmMassa/mudarVarios'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
-import { avisarDosTravados, semOsItens } from './apagar'
+import { avisarDoSegredo, avisarDosTravados, semOsItens } from './apagar'
 import { selecaoQueSobra, escolhaNoPainel, selecaoNoPainel } from './selecao'
 
 export function criarFatiaDosObjetos(ctx: ContextoDaStore) {
@@ -23,8 +23,10 @@ export function criarFatiaDosObjetos(ctx: ContextoDaStore) {
     addProp: (prop) => withHistory((map) => mapFactory.addProp(map, prop)),
     // A borracha: um só, com a regra do Delete para o que está em cima dele.
     removeProp: (id) => {
-      const sai = separarOsTravados(get().map, [{ kind: 'prop', id }])
+      const antes = get().map
+      const sai = separarOsTravados(antes, [{ kind: 'prop', id }])
       withHistory((map) => semOsItens(map, sai.comOsDeCima))
+      avisarDoSegredo(antes, get().map)
       avisarDosTravados(sai.ficam)
     },
     reordenarObjetos: (ids, lado) => {

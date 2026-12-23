@@ -5,13 +5,17 @@
  * pendurada, e nenhum id de móvel secreto vai ao jogador.
  */
 import { contextoDeCamadas } from '../../lib/camadas/consulta'
+import { ehMobiliaDeDestrocos } from '../../lib/conteudoDoObjeto'
 import { ehMovelDoChao, ficaEmCima } from '../../lib/doMobilia/catalogo'
 import { canInteract } from '../../lib/itemTransform'
 import { ehConstrucao } from '../../lib/mobilia/construcoes'
+import { propSamplePoints } from '../../lib/nevoa/amostras'
+import { activeConcealZones, secretRoomsOf } from '../../lib/nevoa/salaSecreta'
+import { pointInPolygonInclusive } from '../../lib/roomNesting'
 import type { SelectionItem } from '../../lib/selectionModel'
 import type { MapData, Prop } from '../../types/map'
 
-const pisoDe = (p: Pick<Prop, 'piso'>): number => p.piso ?? 0
+const pisoDe = (p: { readonly piso?: number }): number => p.piso ?? 0
 
 /** Folga de conta, em px. */
 const EPS = 1e-6
@@ -101,6 +105,9 @@ function meiosNoEixo(peca: Prop, movel: Prop): { readonly x: number; readonly y:
  * Os objetos com o móvel já no tamanho novo e o que estava em cima dele espalhado na mesma proporção, sem passar da beira:
  * encolher a mesa não deixa o prato pendurado para fora. A coisa não muda de tamanho aqui; a que ficou maior que o móvel
  * vai para o meio. `deAntes`: os objetos do começo do gesto, como em `giradoComOsDeCima`.
+ *
+ * O barril que vira cacos (e volta) muda de tamanho sem ser esticado: o que está em cima fica no lugar, só para dentro da
+ * beira. Quebrar não mexe em nada em cima, e encolher na proporção a cada "Fechar e repor" levava o prato para o meio.
  */
 export function noTamanhoComOsDeCima(props: Prop[], id: string, deAntes: Prop[]): Prop[] {
   const antes = deAntes.find((p) => p.id === id)
@@ -109,6 +116,8 @@ export function noTamanhoComOsDeCima(props: Prop[], id: string, deAntes: Prop[])
   const ids = new Set(comOsDeCima({ props: deAntes }, [id]).slice(1))
   if (ids.size === 0) return props
   const juntos = new Map(deAntes.filter((p) => ids.has(p.id)).map((p) => [p.id, p]))
+  const viraCacos = ehMobiliaDeDestrocos(antes.mobilia) !== ehMobiliaDeDestrocos(agora.mobilia)
+  const [porX, porY] = viraCacos ? [1, 1] : [agora.width / antes.width, agora.height / antes.height]
   const a = ((antes.rotation ?? 0) * Math.PI) / 180
   const noEixo = (v: number, meia: number): number => (meia <= 0 ? 0 : Math.min(meia, Math.max(-meia, v)))
   return props.map((p) => {
@@ -118,8 +127,8 @@ export function noTamanhoComOsDeCima(props: Prop[], id: string, deAntes: Prop[])
     const dy = de.y - antes.y
     // O tamanho de agora: na edição em massa a coisa pode ter mudado no mesmo passo.
     const meios = meiosNoEixo(p, antes)
-    const u = noEixo(((dx * Math.cos(a) + dy * Math.sin(a)) * agora.width) / antes.width, agora.width / 2 - meios.x)
-    const v = noEixo(((-dx * Math.sin(a) + dy * Math.cos(a)) * agora.height) / antes.height, agora.height / 2 - meios.y)
+    const u = noEixo((dx * Math.cos(a) + dy * Math.sin(a)) * porX, agora.width / 2 - meios.x)
+    const v = noEixo((-dx * Math.sin(a) + dy * Math.cos(a)) * porY, agora.height / 2 - meios.y)
     return { ...p, x: agora.x + u * Math.cos(a) - v * Math.sin(a), y: agora.y + u * Math.sin(a) + v * Math.cos(a) }
   })
 }
@@ -136,10 +145,16 @@ export function emCimaDeEscondido(peca: Prop, props: readonly Prop[], ficaDeFora
   return props.some((m) => m.id !== peca.id && pisoDe(m) === pisoDe(peca) && segura(m) && centroNaPegada(peca, m) && (m.hidden === true || m.secret === true || ficaDeFora(m)))
 }
 
-/** `emCimaDeEscondido` com o mapa inteiro do mestre: o móvel de baixo é secreto, oculto ou está numa camada que os jogadores não veem. */
+/**
+ * `emCimaDeEscondido` com o mapa inteiro do mestre: o móvel de baixo é secreto, oculto, está numa camada que os jogadores
+ * não veem ou tem uma ponta que seja numa sala secreta ou numa zona oculta (23/12/2026: a mesa com a ponta na sala secreta,
+ * apagada, deixava o prato travado à vista). A zona conta inteira, com o pedaço que o pincel revelou: na dúvida, esconde.
+ */
 export function escondidaPeloDeBaixo(map: MapData, peca: Prop): boolean {
   const camadas = contextoDeCamadas(map)
-  return emCimaDeEscondido(peca, map.props, (movel) => !camadas.jogadorVeItem('objeto', movel))
+  const lugares = [...secretRoomsOf(map), ...activeConcealZones(map)].filter((lugar) => pisoDe(lugar) === pisoDe(peca) && lugar.points.length >= 3)
+  const comAPontaLa = (movel: Prop): boolean => lugares.length > 0 && propSamplePoints(movel).some((p) => lugares.some((lugar) => pointInPolygonInclusive(p, lugar.points)))
+  return emCimaDeEscondido(peca, map.props, (movel) => !camadas.jogadorVeItem('objeto', movel) || comAPontaLa(movel))
 }
 
 /**

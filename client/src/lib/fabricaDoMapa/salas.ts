@@ -23,6 +23,7 @@ import {
 import { canInteract } from '../itemTransform'
 import { addDoorOnWall } from './portas'
 import { comOSegredoDeBaixo } from '../../regras/interior/oQueEstaEmCima'
+import { comOSegredoDaSala } from '../../regras/salaSecretaApagada'
 
 export function addRegion(map: MapData, region: Region): MapData {
   return { ...map, regions: [...map.regions, region] }
@@ -32,6 +33,7 @@ export function addRegion(map: MapData, region: Region): MapData {
  * Apaga a região e, se for Sala com sub-salas, a subárvore inteira com as paredes vinculadas, as peças da planta e o
  * que morava nelas (o chão do balde, a gente, o gatilho, a esteira e a água que sobe: `lib/moraNaSala.ts`). A sala e a
  * parede de OUTRO piso presas a ela (mapa gravado até 22/12/2026) ficam onde estão, soltas (`subtreeDoPiso`).
+ * O que o mestre pôs à mão dentro da sala secreta fica no mapa e passa a secreto (`comOSegredoDaSala`).
  */
 export function removeRegion(map: MapData, regionId: string): MapData {
   const ids = subtreeDoPiso(map.regions, regionId)
@@ -50,7 +52,7 @@ export function removeRegion(map: MapData, regionId: string): MapData {
     props: planta.moveis.size === 0 ? map.props : map.props.filter((p) => !planta.moveis.has(p.id)),
   }
   // O que o mestre pôs à mão em cima de um móvel da planta fica; se o móvel era secreto, continua fora da vista.
-  return comOSegredoDeBaixo(map, semASala, [...planta.moveis])
+  return comOSegredoDaSala(map, comOSegredoDeBaixo(map, semASala, [...planta.moveis]))
 }
 
 /** A sala de outro piso que perdeu a de fora. Se era só a de fora que a escondia do jogador, ela mesma passa a ser oculta. */

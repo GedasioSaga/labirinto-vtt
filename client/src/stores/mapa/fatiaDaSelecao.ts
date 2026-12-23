@@ -8,7 +8,7 @@ import { separarOsTravados, type OQueSai } from '../../lib/edicaoEmMassa/mudarVa
 import { EMPTY_SELECTION, selectionOfItem, selectionToAreaSelection, isSelectionEmpty, selectionFromItems, toggleSelectionItem, type SelectionSet } from '../../lib/selectionModel'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
-import { avisarDosTravados, semOsItens } from './apagar'
+import { avisarDoSegredo, avisarDosTravados, semOsItens } from './apagar'
 import { barradoPeloGesto } from './gesto'
 import { GROUP_CREATED_TEXT, GROUP_NEEDS_TWO_TEXT, GROUP_UNDONE_TEXT, PORTA_TIRADA_TEXT, UNGROUP_NOTHING_TEXT } from './textos'
 import { SEM_ESCOLHA, selecaoNoPainel, conjuntoDoShift, selectionBounds } from './selecao'
@@ -21,7 +21,9 @@ export function criarFatiaDaSelecao(ctx: ContextoDaStore) {
    * sai da seleção: sozinho nela, o Delete seguinte o levaria.
    */
   const apagarItens = (itens: SelectionSet): void => {
+    const antes = get().map
     withHistory((map) => semOsItens(map, itens))
+    avisarDoSegredo(antes, get().map)
     // O pino e a zona abertos no painel que saíram com o conjunto fecham.
     const { selectedPinId, selectedConcealZoneId } = get()
     const saiuOPino = selectedPinId !== null && itens.some((item) => item.kind === 'pin' && item.id === selectedPinId)

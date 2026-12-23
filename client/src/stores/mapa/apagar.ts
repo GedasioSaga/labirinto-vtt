@@ -5,8 +5,9 @@ import { semItensDoTerreno } from '../../lib/terrenoNaSelecao'
 import { semCarimbos } from '../../lib/carimbos'
 import type { SelectionSet } from '../../lib/selectionModel'
 import type { MapData } from '../../types/map'
+import { quantosViraramSecretos, sobrouSemChave } from '../../regras/salaSecretaApagada'
 import { useToastStore } from '../toastStore'
-import { CHAVE_DOS_TRAVADOS, textoDosTravadosQueFicaram } from './textos'
+import { CHAVE_DO_SEGREDO, CHAVE_DOS_TRAVADOS, textoDosQueViraramSecretos, textoDosTravadosQueFicaram } from './textos'
 
 /**
  * O mapa sem os itens. Despacho por `item.kind`, que reusa mapFactory direto (as mesmas funções que os removers de 1 item
@@ -51,4 +52,11 @@ export function semOsItens(map: MapData, itens: SelectionSet): MapData {
 /** "1 item travado ficou. Destrave para apagar.": um aviso só, mesmo com a borracha arrastada por várias mesas. */
 export function avisarDosTravados(quantos: number): void {
   if (quantos > 0) useToastStore.getState().push('info', textoDosTravadosQueFicaram(quantos, 'item'), undefined, { chave: CHAVE_DOS_TRAVADOS })
+}
+
+/** O que virou secreto porque a sala ou o móvel que o escondia saiu, e o que ficou lá sem essa chave: o mestre fica sabendo. */
+export function avisarDoSegredo(antes: MapData, depois: MapData): void {
+  const quantos = quantosViraramSecretos(antes, depois)
+  const sobrou = sobrouSemChave(antes, depois)
+  if (quantos > 0 || sobrou) useToastStore.getState().push('info', textoDosQueViraramSecretos(quantos, sobrou), undefined, { chave: CHAVE_DO_SEGREDO })
 }

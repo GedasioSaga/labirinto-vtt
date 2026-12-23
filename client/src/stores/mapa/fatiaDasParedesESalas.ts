@@ -12,6 +12,7 @@ import { camadasTravadasDosItens } from '../../lib/camadas/trava'
 import { eraseFromDrawing } from '../../lib/eraseGeometry'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
+import { avisarDoSegredo } from './apagar'
 import { comFeitioDaFerramenta, comMaterialDaFerramenta } from './escolhasDasFerramentas'
 import { movedRoomIds } from './selecao'
 import { reparentRooms, semCampoAgua } from './ajudantes'
@@ -144,7 +145,11 @@ export function criarFatiaDasParedesESalas(ctx: ContextoDaStore) {
       withHistory((current) => mapFactory.applyMinimapTrace(current, pieces, lines, markers, style))
     },
     addRegion: (region) => withHistory((map) => mapFactory.addRegion(map, region)),
-    removeRegion: (id) => withHistory((map) => mapFactory.removeRegion(map, id)),
+    removeRegion: (id) => {
+      const antes = get().map
+      withHistory((map) => mapFactory.removeRegion(map, id))
+      avisarDoSegredo(antes, get().map)
+    },
     addRoom: (region, walls) =>
       withHistory((map) => mapFactory.addRoom(map, region, walls.map((wall) => comFeitioDaFerramenta(map, get().wallFeitio, wall)))),
     updateWallPoint: (wallId, endpoint, x, y) => {

@@ -23,6 +23,21 @@ export function textoDosTravadosQueFicaram(quantos: number, nome: 'item' | 'obje
   return `${quantos} ${nome === 'item' ? 'itens' : 'objetos'} travados ficaram. Destrave para apagar.`
 }
 
+/** Um aviso só do que virou secreto, por mais salas que a borracha apague. */
+export const CHAVE_DO_SEGREDO = 'viraram-secretos'
+
+/**
+ * O que só não chegava aos jogadores por causa da sala secreta ou do móvel que saiu passou a secreto (23/12/2026).
+ * `sobrou`: ficou lá também o que não tem essa chave.
+ */
+export function textoDosQueViraramSecretos(quantos: number, sobrou: boolean): string {
+  const partes = [
+    ...(quantos === 0 ? [] : [`${quantos === 1 ? '1 item virou secreto: estava escondido' : `${quantos} itens viraram secretos: estavam escondidos`} dos jogadores só pelo que saiu.`]),
+    ...(sobrou ? ['O que havia de parede solta, luz, chão, carimbo ou abismo na sala secreta fica à vista: cubra com uma Zona oculta.'] : []),
+  ]
+  return `${partes.join(' ')} Ctrl+Z desfaz.`
+}
+
 /** O "Destravar tudo": quantos soltaram, que podem estar fora da vista (22/12/2026, item 26). */
 export function textoDosDestravados(quantos: number): string {
   return quantos === 1 ? '1 item destravado — Ctrl+Z desfaz' : `${quantos.toLocaleString('pt-BR')} itens destravados — Ctrl+Z desfaz`
