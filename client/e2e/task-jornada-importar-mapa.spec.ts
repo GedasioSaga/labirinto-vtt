@@ -352,7 +352,7 @@ test('a porta secreta desenhada na arte sai dos bytes da imagem da jogadora até
     await mestre.getByRole('checkbox', { name: 'Secreta' }).click()
     await expect(mestre.getByRole('button', { name: 'Revelar passagem' })).toBeVisible()
     // A promessa só aparece depois que a ficha abriu a imagem e não achou folha desenhada para fora da parede.
-    await expect(mestre.getByText('Os jogadores veem parede até você revelar.')).toBeVisible()
+    await expect(mestre.getByText(/^Os jogadores veem parede no lugar da porta até você revelar\./)).toBeVisible()
     await expect(avisoDaImagem).toBeHidden()
   }
   const naTelaDela = async (desde: number): Promise<number[]> => (await portasNoFio(mestre, desde)).map(({ naTela }) => naTela).slice(0, 2)

@@ -3,7 +3,7 @@ import type { DoorKind, DoorSide, DoorState } from '../../types/map'
 import type { CopiaPequena } from '../../lib/fundo/aparencia'
 import { lerCopiaDoFundo } from '../../lib/fundo/cortadorDoFundo'
 import type { Fechadura } from '../../lib/fechaduras/tipos'
-import { ladosComAPortaNaImagem } from '../../lib/fundo/portaNaImagem'
+import { ladosComAPortaNaImagem, portaPodeEstarNaImagem } from '../../lib/fundo/portaNaImagem'
 import { fundoQueVaiAoJogador } from '../../lib/fundoDoJogador'
 import { CampoDaFechadura, resumoDaFechadura } from '../fechaduras/CampoDaFechadura'
 import { assinarAnimacoesDePorta, listarAnimacoesDePorta, type AnimacaoDePorta } from '../../portas/animacoesDePorta'
@@ -59,6 +59,10 @@ const O_QUE_OS_JOGADORES_VEEM: Readonly<Record<0 | 1 | 2, string>> = {
   2: 'A imagem do mapa ainda mostra esta porta: não há parede lisa ao lado para copiar por cima dela.',
 }
 
+/** Com a imagem do mapa à vista dos jogadores: a busca não reconhece toda folha aberta nem todo arco fino, e a ficha não promete o que não sabe. */
+const PAREDE_NO_LUGAR_DA_PORTA =
+  'Os jogadores veem parede no lugar da porta até você revelar. Se o desenho do mapa mostra a folha aberta ou o arco dela, essa parte continua à vista.'
+
 /** O que a ficha diz da porta secreta; `null` enquanto a imagem do mapa abre: até lá ela não promete nada. */
 function useOQueOsJogadoresVeem(door: DoorState): string | null {
   const src = useMapStore((s) => (door.secret === true ? fundoQueVaiAoJogador(s.map) : null))
@@ -75,7 +79,9 @@ function useOQueOsJogadoresVeem(door: DoorState): string | null {
   }, [src])
   const copia = lida !== null && lida.src === src ? lida.copia : undefined
   const lados = useMapStore((s) => ladosComAPortaNaImagem(s.map, door, copia ?? null))
-  return src !== null && copia === undefined ? null : O_QUE_OS_JOGADORES_VEEM[lados]
+  const naImagem = useMapStore((s) => portaPodeEstarNaImagem(s.map, door))
+  if (src !== null && copia === undefined) return null
+  return lados === 0 && naImagem ? PAREDE_NO_LUGAR_DA_PORTA : O_QUE_OS_JOGADORES_VEEM[lados]
 }
 
 type Estado = 'aberta' | 'fechada'

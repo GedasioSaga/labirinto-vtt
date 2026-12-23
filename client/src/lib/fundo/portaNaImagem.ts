@@ -11,12 +11,19 @@ import { ladosComAFolhaAVista } from './folhaNaImagem'
 import { paredesTapadas } from './paredesTapadas'
 import { gradeDeQuartos } from './quartosDeCasa'
 
+/** A imagem é do térreo: a porta de outro piso não está desenhada nela. */
+const paredeDaPorta = (terreo: MapData, porta: DoorState) => terreo.walls.find((w) => w.door === porta)
+
+/** Esta porta secreta pode estar desenhada na imagem que os jogadores recebem. */
+export function portaPodeEstarNaImagem(map: MapData, porta: DoorState): boolean {
+  return porta.secret === true && fundoQueVaiAoJogador(map) !== null && paredeDaPorta(mapaDoPiso(map, 0), porta) !== undefined
+}
+
 /** Em quantos lados da parede os jogadores ainda veem esta porta secreta na imagem do mapa. Sem a `copia`, só pela planta. */
 export function ladosComAPortaNaImagem(map: MapData, porta: DoorState, copia: CopiaPequena | null = null): 0 | 1 | 2 {
   if (porta.secret !== true || fundoQueVaiAoJogador(map) === null) return 0
-  // A imagem é do térreo: a porta de outro piso não está nela.
   const terreo = mapaDoPiso(map, 0)
-  const parede = terreo.walls.find((w) => w.door === porta)
+  const parede = paredeDaPorta(terreo, porta)
   if (parede === undefined) return 0
   const { aMostra, portas } = paredesTapadas(terreo)
   const tapada = portas.get(parede.id)

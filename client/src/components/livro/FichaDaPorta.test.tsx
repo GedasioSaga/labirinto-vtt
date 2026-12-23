@@ -1,7 +1,9 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { DoorState } from '../../types/map'
+import { createEmptyMap } from '../../lib/mapFactory'
+import { useMapStore } from '../../stores/mapStore'
+import type { DoorState, MapData, Wall } from '../../types/map'
 import { FichaDaParede } from './FichaDaParede'
 import { FichaDaPorta } from './FichaDaPorta'
 
@@ -70,6 +72,23 @@ describe('FichaDaPorta: porta secreta', () => {
     expect(linha?.contains(ajuda ?? null)).toBe(true)
     // Fora do <label>: o nome acessível do interruptor continua só "Secreta".
     expect(secreta?.closest('label')?.contains(ajuda ?? null)).toBe(false)
+  })
+
+  it('com a imagem do mapa à vista dos jogadores, a ficha diz o que pode sobrar no desenho; no mapa comum, a frase de sempre', async () => {
+    const door: DoorState = { open: false, locked: false, kind: 'normal', secret: true }
+    const antes = useMapStore.getState().map
+    const trecho = (id: string, x1: number, x2: number, porta: DoorState | null): Wall => ({ id, x1, y1: 200, x2, y2: 200, blocksLight: true, blocksMove: true, thickness: 6, door: porta })
+    const comum: MapData = { ...createEmptyMap('m', 'Mapa', 12, 8, 50), walls: [trecho('w0', 50, 250, null), trecho('w1', 250, 300, door), trecho('w2', 300, 550, null)] }
+    const frase = (): string | undefined => document.getElementById(checkboxLabeled('Secreta')?.getAttribute('aria-describedby') ?? '')?.textContent ?? undefined
+    try {
+      useMapStore.setState({ map: comum })
+      renderDoor(door)
+      expect(frase()).toBe('Os jogadores veem parede até você revelar.')
+      await act(async () => useMapStore.setState({ map: { ...comum, background: { type: 'image', src: 'data:image/png;base64,AAAA' }, fundoDoJogador: { ligado: true } } }))
+      expect(frase()).toBe('Os jogadores veem parede no lugar da porta até você revelar. Se o desenho do mapa mostra a folha aberta ou o arco dela, essa parte continua à vista.')
+    } finally {
+      act(() => useMapStore.setState({ map: antes }))
+    }
   })
 
   it('parede sem porta não mostra os controles de segredo', () => {
