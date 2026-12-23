@@ -1,6 +1,6 @@
 import { AlphaFilter, Container } from 'pixi.js'
 import { estaNoAr } from '../../regras/carimbosDeCima'
-import { ehCopa, fichasSobAsCopas } from '../../regras/copas'
+import { ehCopa, fichasSobAsCopas, FOLGA_DA_FICHA } from '../../regras/copas'
 import type { Carimbo, RegionPoint } from '../../types/map'
 import type { CoberturasDoMapa } from '../../types/mapa/coberturas'
 import { createCarimbosRenderer, type CarimbosRenderer, type EntradaDosCarimbos, type OpcoesDosCarimbos } from '../drawCarimbos'
@@ -33,8 +33,6 @@ export interface CarimbosComCopas extends Omit<CarimbosRenderer, 'atualizar'> {
   abrir: (fichas: readonly FichaQueAbre[], visao?: readonly (readonly RegionPoint[])[]) => void
 }
 
-/** Do lado da casa: o corpo da ficha que já encosta na folhagem abre a copa antes de o meio dela entrar. */
-const FOLGA_DA_FICHA = 0.3
 /** Com menos falta que isto, a copa está cheia: o filtro (uma passada de tela a mais por quadro) fica desligado. */
 const CHEIA = 0.999
 

@@ -30,7 +30,9 @@ function lerTelhado(valor: unknown): Telhado | undefined {
 
 function lerCopa(valor: unknown): Copa | undefined {
   if (!isRecord(valor) || typeof valor.ligada !== 'boolean') return undefined
-  return { ligada: valor.ligada, forca: inteiro(valor.forca, FORCA_DA_COPA), clareira: inteiro(valor.clareira, CLAREIRA_DA_COPA) }
+  // Só o ligado se grava: ausente é o de sempre, a ficha à vista por cima da copa.
+  const esconde = valor.esconde === true ? { esconde: true } : {}
+  return { ligada: valor.ligada, forca: inteiro(valor.forca, FORCA_DA_COPA), clareira: inteiro(valor.clareira, CLAREIRA_DA_COPA), ...esconde }
 }
 
 /** Parte sem o interruptor booleano sai sozinha; número torto volta ao padrão; sem parte nenhuma = `undefined`. */

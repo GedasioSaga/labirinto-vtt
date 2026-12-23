@@ -9,11 +9,15 @@ import './coberturasDaCena.css'
 const TEXTOS = {
   titulo: 'Telhado e copa',
   telhado: 'O telhado abre só no que a ficha vê',
-  sobreOTelhado: 'Quem entra vê o cômodo em que está, e o resto da casa segue coberto. Quem ficou na rua continua vendo o telhado.',
+  sobreOTelhado: 'Quem entra vê o cômodo em que está e o que aparece pela porta aberta; o resto segue coberto. Quem ficou na rua continua vendo o telhado.',
   telhadoDesligado: 'Desligado, a casa abre inteira para quem entra.',
   copa: 'Copas cobrem o chão',
-  sobreACopa: 'A copa das árvores passa por cima de tudo e abre em volta da ficha que está embaixo. Os outros jogadores continuam vendo a copa fechada.',
+  sobreACopa: 'A copa das árvores cobre o chão, os objetos e a gente de fundo; as fichas continuam à vista. Ela abre em volta da ficha que está embaixo, e os outros jogadores seguem vendo a copa fechada.',
+  sobreACopaQueEsconde: 'A copa das árvores cobre o chão, os objetos, a gente de fundo e as suas fichas. Ela abre em volta da ficha que está embaixo, e os outros jogadores seguem vendo a copa fechada.',
   copaDesligada: 'Desligado, as árvores ficam no chão, atrás das fichas.',
+  esconde: 'A copa esconde quem está embaixo',
+  sobreEsconder: 'Personagem ou inimigo seu debaixo da copa fechada some da tela do jogador, com nome e tudo, e volta quando a copa abre para ele. As fichas dos jogadores e a TV da mesa não mudam.',
+  semEsconder: 'Desligado, todos veem quem está debaixo da copa.',
   forca: 'Força',
   clareira: 'Clareira',
 } as const
@@ -58,8 +62,10 @@ export function CoberturasDaCena() {
   const mudarCoberturas = useMapStore((s) => s.mudarCoberturas)
   const sobreOTelhadoId = useId()
   const sobreACopaId = useId()
+  const sobreEsconderId = useId()
   const telhadoLigado = telhado?.ligado === true
   const copaLigada = copa?.ligada === true
+  const copaEsconde = copa?.esconde === true
   const forcaDoTelhado = telhado?.forca ?? FORCA_DO_TELHADO.padrao
   const forcaDaCopa = copa?.forca ?? FORCA_DA_COPA.padrao
   const clareira = copa?.clareira ?? CLAREIRA_DA_COPA.padrao
@@ -82,7 +88,7 @@ export function CoberturasDaCena() {
       )}
       <Toggle label={TEXTOS.copa} checked={copaLigada} describedBy={sobreACopaId} onChange={(ligada) => mudarCoberturas({ copa: { ligada } })} />
       <p id={sobreACopaId} className="lb-field__hint">
-        {copaLigada ? TEXTOS.sobreACopa : TEXTOS.copaDesligada}
+        {!copaLigada ? TEXTOS.copaDesligada : copaEsconde ? TEXTOS.sobreACopaQueEsconde : TEXTOS.sobreACopa}
       </p>
       {copaLigada && (
         <>
@@ -102,6 +108,10 @@ export function CoberturasDaCena() {
             valor={clareira}
             aoMudar={(casas) => mudarCoberturas({ copa: { clareira: casas } }, 'coberturas-clareira')}
           />
+          <Toggle label={TEXTOS.esconde} checked={copaEsconde} describedBy={sobreEsconderId} onChange={(esconde) => mudarCoberturas({ copa: { esconde } })} />
+          <p id={sobreEsconderId} className="lb-field__hint">
+            {copaEsconde ? TEXTOS.sobreEsconder : TEXTOS.semEsconder}
+          </p>
         </>
       )}
     </div>

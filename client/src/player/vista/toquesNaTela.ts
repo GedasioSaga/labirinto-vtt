@@ -15,10 +15,13 @@ import { regioesComContagem } from '../../lib/portasPorAtravessar'
 import { findTapTarget, type TapTarget } from '../tapTarget'
 import { findOtherTokenAt, findTappedOtherToken } from '../tokenCard'
 import { DOOR_TAP_TOLERANCE_PX } from './constantes'
+import { folhagemFechada } from './copasNaCena'
 import { RAIO_DO_PAPEL_EM_CASAS, SEM_PAPEIS, visibleWalls } from './chaoDoMapa'
 import { type FichaNaTela } from './props'
 import type { Scene } from './cena'
 import type { ContextoDaVista } from './contexto'
+import { pointOnPolygonBorder } from '../../lib/roomNesting'
+import type { RegionPoint, Wall } from '../../types/map'
 
 /** As funções de "o que há neste ponto da tela"; leem o mapa de agora por `latestRef`. */
 export function criarToquesNaTela(
@@ -26,11 +29,29 @@ export function criarToquesNaTela(
 ) {
   const { latestRef, sceneRef } = ctx
 
+  /**
+   * A COPA QUE ESCONDE (22/12/2026, item 20; `coberturas.copa.esconde`): o dedo caiu na folhagem fechada para ela. O que
+   * é desenhado DEBAIXO da copa (objeto, item, porta) não responde ali: ela não vê o que tocou. Vale o ponto do
+   * dedo, e não a peça: o pedaço que sai da folhagem continua tocável. Pino, papel, bilhete e ficha ficam por cima e não mudam.
+   */
+  function naFolhagem(point: RegionPoint): boolean {
+    const { map, vision, ownTokens } = latestRef.current
+    return folhagemFechada(map, ownTokens, vision)?.(point) === true
+  }
+
+  /** As portas que respondem neste ponto: na folhagem fechada, só a da casa com telhado, desenhada de novo por cima dele (`portasNoTelhado`). */
+  function portasNoPonto(scene: Scene, point: RegionPoint): Wall[] {
+    const walls = visibleWalls(latestRef.current.map)
+    if (!naFolhagem(point)) return walls
+    const tetos = [...scene.tetosDasPortas.values()]
+    return walls.filter((w) => w.door !== null && tetos.some((pontos) => pointOnPolygonBorder({ x: (w.x1 + w.x2) / 2, y: (w.y1 + w.y2) / 2 }, pontos)))
+  }
+
   /** Pino ou porta sob o ponto da TELA, dentro da folga do dedo; `map` se é chão. Só o que o jogador vê. */
   function tapTargetAtScreen(scene: Scene, screenX: number, screenY: number): TapTarget {
     const map = latestRef.current.map
     const point = scene.world.toLocal({ x: screenX, y: screenY })
-    return findTapTarget(visiblePins(map.pins ?? [], map.hiddenLayers), visibleWalls(map), point, DOOR_TAP_TOLERANCE_PX / scene.camera.scale)
+    return findTapTarget(visiblePins(map.pins ?? [], map.hiddenLayers), portasNoPonto(scene, point), point, DOOR_TAP_TOLERANCE_PX / scene.camera.scale)
   }
 
   /**
@@ -63,6 +84,7 @@ export function criarToquesNaTela(
     if (tocar === undefined) return null
     const papeis = map.papeisNoChao ?? SEM_PAPEIS
     const point = scene.world.toLocal({ x: screenX, y: screenY })
+    // O papel é desenhado com os pinos, por cima da copa: responde sempre.
     const folga = DOOR_TAP_TOLERANCE_PX / scene.camera.scale
     for (let i = papeis.length - 1; i >= 0; i--) {
       const papel = papeis[i]
@@ -95,7 +117,7 @@ export function criarToquesNaTela(
     const { map, ownTokens: own, onTokenOpen: open } = latestRef.current
     if (open === undefined) return null
     const point = scene.world.toLocal({ x: screenX, y: screenY })
-    const token = findTappedOtherToken(map.tokens, own, visibleWalls(map), point, map.grid, DOOR_TAP_TOLERANCE_PX / scene.camera.scale)
+    const token = findTappedOtherToken(map.tokens, own, portasNoPonto(scene, point), point, map.grid, DOOR_TAP_TOLERANCE_PX / scene.camera.scale)
     return token === null ? null : token.id
   }
 
@@ -132,6 +154,7 @@ export function criarToquesNaTela(
     const { map, onItemNoChaoOpen: open } = latestRef.current
     if (open === undefined) return null
     const point = scene.world.toLocal({ x: screenX, y: screenY })
+    if (naFolhagem(point)) return null
     const prop = itemNoChaoNoPonto(visibleProps(map.props, map.hiddenLayers), point, DOOR_TAP_TOLERANCE_PX / scene.camera.scale)
     return prop === null ? null : prop.id
   }
@@ -141,6 +164,7 @@ export function criarToquesNaTela(
     const { map, onObjetoAbrir: abrir } = latestRef.current
     if (abrir === undefined) return null
     const point = scene.world.toLocal({ x: screenX, y: screenY })
+    if (naFolhagem(point)) return null
     const props = visibleProps(map.props, map.hiddenLayers)
     for (let i = props.length - 1; i >= 0; i--) {
       const prop = props[i]
@@ -154,6 +178,7 @@ export function criarToquesNaTela(
     const { map, onObjetoAcionar: acionar } = latestRef.current
     if (acionar === undefined) return null
     const point = scene.world.toLocal({ x: screenX, y: screenY })
+    if (naFolhagem(point)) return null
     const props = visibleProps(map.props, map.hiddenLayers)
     for (let i = props.length - 1; i >= 0; i--) {
       const prop = props[i]
@@ -170,6 +195,7 @@ export function criarToquesNaTela(
     const { map, onMesaTocar: tocar } = latestRef.current
     if (tocar === undefined) return null
     const point = scene.world.toLocal({ x: screenX, y: screenY })
+    if (naFolhagem(point)) return null
     const props = visibleProps(map.props, map.hiddenLayers)
     for (let i = props.length - 1; i >= 0; i--) {
       const prop = props[i]

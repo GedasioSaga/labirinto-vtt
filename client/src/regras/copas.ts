@@ -3,8 +3,10 @@
  * pedaço dela que abre em volta da ficha. Pura: a mesma no editor e na tela do jogador (`pixi/copas/`).
  */
 import { ehTipoImportado } from '../lib/carimbos'
+import { pointInPolygonInclusive } from '../lib/roomNesting'
 import type { Carimbo, RegionPoint } from '../types/map'
-import { ANDAR_DO_CARIMBO, andarDoCarimbo, carimboDeCima } from './carimbosDeCima'
+import type { CoberturasDoMapa } from '../types/mapa/coberturas'
+import { ANDAR_DO_CARIMBO, andarDoCarimbo, carimboDeCima, estaNoAr } from './carimbosDeCima'
 import { cortarPelaJanela } from './olharParaBaixo'
 
 /** A copa em frações do tamanho do carimbo, a partir do ponto dele. */
@@ -56,6 +58,9 @@ export function fichasSobAsCopas<F extends { readonly x: number; readonly y: num
   return fichas.filter((f) => areas.some((a) => (f.x - a.x) ** 2 + (f.y - a.y) ** 2 <= (a.raio + folga) ** 2))
 }
 
+/** Em casas, do lado da casa: o corpo da ficha que já encosta na folhagem abre a copa antes de o meio dela entrar. */
+export const FOLGA_DA_FICHA = 0.3
+
 /** Lados do círculo da clareira: com 32, a corda fica a menos de 0,5% do raio, e a beira macia do desenho a esconde. */
 const LADOS_DO_CIRCULO = 32
 
@@ -71,4 +76,75 @@ export function clareiraDaCopa(centro: RegionPoint, raioPx: number, visao?: read
   })
   if (visao === undefined) return [circulo]
   return visao.filter((anel) => anel.length >= 3).map((anel) => cortarPelaJanela(anel, circulo)).filter((pedaco) => pedaco.length >= 3)
+}
+
+interface CopaNoMapa {
+  readonly carimbo: Carimbo
+  readonly x: number
+  readonly y: number
+  readonly raio: number
+}
+
+/** As copas de cada lista, guardadas pela própria lista (imutável): o recorte pergunta a cada passo de cada jogadora. */
+const copasPorLista = new WeakMap<readonly Carimbo[], readonly CopaNoMapa[]>()
+
+function copasDaLista(carimbos: readonly Carimbo[]): readonly CopaNoMapa[] {
+  let copas = copasPorLista.get(carimbos)
+  if (copas === undefined) {
+    copas = carimbos.flatMap((carimbo) => {
+      // A nuvem e o facho passam por cima de tudo e não abrem: não são folhagem (`pixi/copas/carimbosComCopas.ts`).
+      const area = estaNoAr(carimbo.tipo) ? null : areaDaCopa(carimbo)
+      return area === null ? [] : [{ carimbo, ...area }]
+    })
+    copasPorLista.set(carimbos, copas)
+  }
+  return copas
+}
+
+export interface OlharSobACopa {
+  readonly copa: CoberturasDoMapa['copa']
+  readonly carimbos: readonly Carimbo[] | undefined
+  readonly grid: number
+  /** As fichas de quem olha: só elas abrem a copa. */
+  readonly fichas: readonly RegionPoint[]
+  /** O que elas enxergam, como em `clareiraDaCopa`. Ausente = a clareira conta inteira. */
+  readonly visao?: readonly (readonly RegionPoint[])[]
+  /** A copa chega a quem olha? A que não chega não é desenhada na tela dela, então não esconde nada. Ausente = chegam todas. */
+  readonly chega?: (copa: Carimbo) => boolean
+}
+
+/**
+ * A COPA QUE ESCONDE (22/12/2026, `coberturas.copa.esconde`): o ponto está debaixo de copa FECHADA para quem olha? É a
+ * mesma copa e a mesma clareira do desenho (`fichasSobAsCopas`, `clareiraDaCopa`), feitas pergunta por ponto. O recorte
+ * tira com ela a ficha do mestre (`lib/nevoa/faseDasFichasELuzes.ts`) e a tela dela tira o toque
+ * (`player/vista/toquesNaTela.ts`). `null` = a copa não esconde ninguém nesta cena.
+ */
+export function copaFechadaPara(olhar: OlharSobACopa): ((ponto: RegionPoint) => boolean) | null {
+  const { copa, carimbos, grid, fichas, visao } = olhar
+  if (copa?.ligada !== true || copa.esconde !== true || carimbos === undefined) return null
+  const todas = copasDaLista(carimbos)
+  if (todas.length === 0) return null
+  const chegam = new Map<Carimbo, boolean>()
+  const chega = (c: Carimbo): boolean => {
+    let resposta = chegam.get(c)
+    if (resposta === undefined) chegam.set(c, (resposta = olhar.chega?.(c) ?? true))
+    return resposta
+  }
+  const sobCopa = (p: RegionPoint, folga: number): boolean => todas.some((c) => (p.x - c.x) ** 2 + (p.y - c.y) ** 2 <= (c.raio + folga) ** 2 && chega(c.carimbo))
+  const folga = FOLGA_DA_FICHA * grid
+  const raio = copa.clareira * grid
+  // Só na primeira copa de verdade: quase todo ponto perguntado está fora de todas.
+  let abrem: readonly RegionPoint[] | null = null
+  const aberta = (p: RegionPoint): boolean => {
+    abrem ??= fichas.filter((f) => sobCopa(f, folga))
+    return abrem.some((f) => {
+      const longe = Math.hypot(p.x - f.x, p.y - f.y)
+      if (longe > raio) return false
+      if (visao === undefined || longe <= folga) return true
+      // O que encosta na parede fica na borda da visão: vale também um pouco antes, na direção da ficha.
+      const antes = { x: p.x + ((f.x - p.x) * folga) / longe, y: p.y + ((f.y - p.y) * folga) / longe }
+      return visao.some((anel) => anel.length >= 3 && (pointInPolygonInclusive(p, anel) || pointInPolygonInclusive(antes, anel)))
+    })
+  }
+  return (p) => sobCopa(p, 0) && !aberta(p)
 }

@@ -28,12 +28,15 @@ import { armadilhasNoMapa, desenharZonasNaCamada, muralhasNoMapa } from '../../p
 import { forgetExpired, lastSeenLabel, liveGhosts } from '../lastSeen'
 import { paredesVisiveis } from '../../regras/camadas'
 import { MAP_BACKGROUND, prefersReducedMotion, DOOR_HINT_COLOR, DOOR_HINT_ALPHA, DOOR_HINT_WIDTH_PX, temSilhueta } from './constantes'
+import { folhagemFechada } from './copasNaCena'
 import { sameRefs, visibleWalls, drawPlayerGrid } from './chaoDoMapa'
 import { syncOwnerRing, placeCompanionLabel, separarNomesDasFichas, syncFacingNib, sizeTokenView, sizeTokenLabel } from './fichas'
 import { createGhostView, paintGhostView } from './fantasma'
 import type { Scene } from './cena'
 import { idDoTetoDeDentro, salaDoTelhado } from './tetosDeDentro'
 import { obstaculosDasLuzes, presosNaParede } from './chaoNaCena'
+import { aImagemPinta } from '../../lib/importarMapa/paredesDaImagem'
+import { temImagemDoMestre } from './fundoNaCena'
 import type { ContextoDaVista } from './contexto'
 
 /** As funções que redesenham as camadas da cena; leem as props de agora por `latestRef`. */
@@ -219,7 +222,10 @@ export function criarCamadasDoMapa(
     // Só a planta perto da ficha e a já vista: o resto está debaixo do preto
     // (`playerCulling.ts`). Mesma entrada devolve o mesmo recorte: o zoom não refaz.
     const drawn = scene.culler.cull(currentMap, currentVision, currentExplored).walls
-    const walls = paredesVisiveis(drawn, currentMap.hiddenLayers)
+    // MAPA PRONTO (item 27): a parede que a imagem já desenha barra a luz e o passo, e só é pintada sem a imagem na tela.
+    const daImagem = temImagemDoMestre(scene.faixaDoFundo)
+    const pintada = (w: Wall) => !daImagem || !aImagemPinta(w)
+    const walls = paredesVisiveis(drawn, currentMap.hiddenLayers).filter(pintada)
     const { scale } = scene.camera
     const res = scene.app.renderer.resolution
     // A chave NÃO leva o progresso da porta animada: o animador repinta as
@@ -237,7 +243,7 @@ export function criarCamadasDoMapa(
     const deParede = (w: Wall) => camadas.camadaDe('parede', w)
     // As cadeias do Desenhado saem de TODAS as paredes do nó (a sequência dos blocos é a mesma do mestre); só as de perto saem na tela.
     const nosDasParedes = scene.pilha.nosDaFaixa('walls')
-    const todasPorNo = new Map(distribuir(paredesVisiveis(currentMap.walls, currentMap.hiddenLayers), nosDasParedes, deParede).map((b) => [b.no, b.itens]))
+    const todasPorNo = new Map(distribuir(paredesVisiveis(currentMap.walls, currentMap.hiddenLayers).filter(pintada), nosDasParedes, deParede).map((b) => [b.no, b.itens]))
     for (const { no, itens } of distribuir(walls, nosDasParedes, deParede)) {
       scene.paredesPorNo.de(no).desenhar(no, { walls: itens, todas: todasPorNo.get(no) ?? itens, selectedWallId: null, cameraScale: scale, rendererResolution: res, highlightedRegionId: null, marcarPassagem: false, grid: currentMap.grid })
     }
@@ -436,9 +442,13 @@ export function criarCamadasDoMapa(
    * o renderer só repinta quando a lista ou o tamanho mudam.
    */
   function redrawSelosDosObjetos(scene: Scene): void {
-    const { map, vision } = latestRef.current
+    const { map, vision, ownTokens } = latestRef.current
     const k = pinSizeScale(scene.camera.scale)
-    scene.selosDosObjetosCount = scene.selosDosObjetos.desenhar(selosDosObjetos(visibleProps(map.props, map.hiddenLayers), vision, k), k)
+    // O selo mora por cima de tudo: o do objeto que a copa fechada esconde sai junto, senão ele o entregava (item 20).
+    const naFolhagem = folhagemFechada(map, ownTokens, vision)
+    const props = visibleProps(map.props, map.hiddenLayers)
+    const aVista = naFolhagem === null ? props : props.filter((p) => !naFolhagem(p))
+    scene.selosDosObjetosCount = scene.selosDosObjetos.desenhar(selosDosObjetos(aVista, vision, k), k)
     const el = containerRef.current
     const contagem = String(scene.selosDosObjetosCount)
     if (el && el.dataset.selosDosObjetos !== contagem) el.dataset.selosDosObjetos = contagem

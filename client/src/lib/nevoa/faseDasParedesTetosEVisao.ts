@@ -7,7 +7,7 @@ import type { FloorPiece, Light, MapData, Region, RegionPoint, Token, Wall } fro
 import { type Glimpse, glimpsesThroughOpenings } from './vislumbres'
 import { pointInRing } from '../floorContour'
 import { floorWithout, hasHiddenStretch, listaSemIds, type ShapeOutline, wallRunsWhere, wallStepSamples } from './pincelNoChao'
-import { DOOR_VISION_PROBE, drawingSamplePoints, floorPieceSamples, interiorSamples, mostly, propSamplePoints, wallLineSamples, wallSamples } from './amostras'
+import { DOOR_VISION_PROBE, drawingSamplePoints, floorPieceSamples, interiorSamples, mostly, propSamplePoints, tokenRimSamples, wallLineSamples, wallSamples } from './amostras'
 import { cellCenter } from '../concealBrush'
 import { cenaNoEscuro, PERIODO_PADRAO, salaEscura, visaoCheiaDoDia } from '../periodo'
 import { type Darkness, darkVision } from '../darkness'
@@ -25,6 +25,9 @@ import type { PinReader } from './pinosParaJogador'
 import { aguasDaVisaoDoJogador } from '../agua/comoChao'
 import { isDoorPassable } from '../collision'
 import { tokenReachesDoor } from '../doorReach'
+import { lerCoberturas } from '../../regras/coberturas'
+import { copaFechadaPara } from '../../regras/copas'
+import { tetosVistosDeDentro } from './espiarDaSalaAoLado'
 import type { faseDasSalasSecretas } from './faseDasSalasSecretas'
 import type { faseDasCamadasEDosOlhos } from './faseDasCamadasEDosOlhos'
 import type { faseDasZonasOcultas } from './faseDasZonasOcultas'
@@ -43,6 +46,8 @@ import { contornoAntesDaZona } from './zonaComoChao'
 export function faseDasParedesTetosEVisao(ctx: {
   camadas: ReturnType<typeof faseDasCamadasEDosOlhos>['camadas']
   deCima: OlharDeCima | null
+  /** Com `playerId`: a copa que esconde (`coberturas.copa.esconde`) só vale no recorte de uma jogadora. Ausentes = não vale. */
+  fichasDeJogador?: ReadonlySet<string>
   inConcealZone: ReturnType<typeof faseDasZonasOcultas>['inConcealZone']
   inSecretRoom: ReturnType<typeof faseDasSalasSecretas>['inSecretRoom']
   isClosedSecret: ReturnType<typeof faseDasSalasSecretas>['isClosedSecret']
@@ -56,6 +61,7 @@ export function faseDasParedesTetosEVisao(ctx: {
   owned: ReturnType<typeof faseDasCamadasEDosOlhos>['owned']
   ownTokens: ReturnType<typeof faseDasCamadasEDosOlhos>['ownTokens']
   peekDoorIds: PlayerOnlyView['peekDoorIds']
+  playerId?: PlayerOnlyView['playerId']
   /** As paredes do piso antes do corte da zona oculta, para o olho do guarda; `null` = sem zona ativa, as de sempre. */
   paredesDeVerdade: MapData['walls'] | null
   playerRegions: ReturnType<typeof faseDasSalasSecretas>['playerRegions']
@@ -70,7 +76,7 @@ export function faseDasParedesTetosEVisao(ctx: {
   viewers: readonly GroupViewer[]
   zones: ReturnType<typeof faseDasZonasOcultas>['zones']
 }) {
-  const { camadas, deCima, inConcealZone, inSecretRoom, isClosedSecret, jogadorVeItem, layerTokens, map, naCamadaDoJogador, nadaOcultoDoJogador, noite, olhoDeCima, owned, ownTokens, paredesDeVerdade, peekDoorIds, playerRegions, radiusByToken, radiusOf, radiusRooms, regioesNaCamada, secretFromPlayer, secretRoomIds, secretRoomRings, terrenoVisivel, viewers, zones } = ctx
+  const { camadas, deCima, fichasDeJogador, inConcealZone, inSecretRoom, isClosedSecret, jogadorVeItem, layerTokens, map, naCamadaDoJogador, nadaOcultoDoJogador, noite, olhoDeCima, owned, ownTokens, paredesDeVerdade, peekDoorIds, playerId, playerRegions, radiusByToken, radiusOf, radiusRooms, regioesNaCamada, secretFromPlayer, secretRoomIds, secretRoomRings, terrenoVisivel, viewers, zones } = ctx
 
   /**
    * PORTA SECRETA vira parede comum ANTES de qualquer outra regra: segura a
@@ -383,10 +389,24 @@ export function faseDasParedesTetosEVisao(ctx: {
     if (!cenaNoEscuro(map, noite ? 'noite' : PERIODO_PADRAO) && darkRooms.length === 0) return null
     const layerTokenById = new Map(layerTokens.map((t) => [t.id, t]))
     const knownTokenIds = new Set(map.tokens.map((t) => t.id))
+    // A COPA QUE ESCONDE (item 20): a tocha de quem está inteiro debaixo da folhagem fechada não clareia, senão a roda de
+    // luz no escuro entregava o lugar. Sem o corte pela visão, que só nasce depois deste escuro: na dúvida, a copa abre.
+    const copaFechada =
+      playerId === undefined
+        ? null
+        : copaFechadaPara({
+            copa: lerCoberturas(map.coberturas)?.copa,
+            carimbos: map.carimbos,
+            grid: map.grid,
+            fichas: olhoDeCima ? [] : ownTokens,
+            chega: (c) => naCamadaDoJogador('carimbo', [c]).length > 0,
+          })
+    const naFolhagem = (t: Token): boolean =>
+      copaFechada !== null && !owned.has(t.id) && fichasDeJogador?.has(t.id) !== true && [{ x: t.x, y: t.y }, ...tokenRimSamples(t, map.grid)].every(copaFechada)
     const carriedByHidden = (l: Light): boolean => {
       if (l.attachedTokenId === undefined || !knownTokenIds.has(l.attachedTokenId)) return false
       const carrier = layerTokenById.get(l.attachedTokenId)
-      return carrier === undefined || carrier.hidden === true || (!owned.has(carrier.id) && secretFromPlayer(carrier))
+      return carrier === undefined || carrier.hidden === true || (!owned.has(carrier.id) && secretFromPlayer(carrier)) || naFolhagem(carrier)
     }
     const lights = naCamadaDoJogador('luz', map.lights).filter((l) => {
       const at = { x: l.x, y: l.y }
@@ -790,17 +810,12 @@ export function faseDasParedesTetosEVisao(ctx: {
    */
   const peekerIndexes = new Set<number>()
   const peekedRoofIds = new Set<string>()
-  // Porta aberta ao alcance de alguma ficha do jogador: poucas, então o teste de contorno (o caro) só roda nelas.
-  const doorsInReach =
+  const openDoors =
     olhoDeCima || ownTokens.length === 0 || closedRoofs.length === 0
       ? []
-      : knownWalls.filter(
-          (w) =>
-            !w.hidden &&
-            isDoorPassable(w.door) &&
-            !isSecretRoomWall(w) &&
-            ownTokens.some((t) => tokenReachesDoor(t, w, map.grid)),
-        )
+      : knownWalls.filter((w) => !w.hidden && isDoorPassable(w.door) && !isSecretRoomWall(w))
+  // Porta aberta ao alcance de alguma ficha do jogador: poucas, então o teste de contorno (o caro) só roda nelas.
+  const doorsInReach = openDoors.filter((w) => ownTokens.some((t) => tokenReachesDoor(t, w, map.grid)))
   for (const roof of closedRoofs) {
     if (roof.broken) continue
     const doors = doorsInReach.filter((w) => wallLineSamples(w).every((p) => pointOnPolygonBorder(p, roof.points)))
@@ -809,6 +824,19 @@ export function faseDasParedesTetosEVisao(ctx: {
       if (!doors.some((d) => tokenReachesDoor(t, d, map.grid))) return
       peekerIndexes.add(i)
       peekedRoofIds.add(roof.id)
+    })
+  }
+  // O TELHADO DO VIZINHO (22/12/2026, item 20): de dentro de uma casa, o cone pela porta aberta sem encostar nela.
+  if (openDoors.length > 0 && lerCoberturas(map.coberturas)?.telhado?.ligado === true) {
+    ownTokens.forEach((t, i) => {
+      const aqui = { x: t.x, y: t.y }
+      const dentroDe = roofBoxes.filter((roof) => !roof.broken && inRoof(roof, aqui) && !pointOnPolygonBorder(aqui, roof.points))
+      if (dentroDe.length === 0) return
+      const olhar = boxRings(authorityByToken[i])
+      for (const roof of tetosVistosDeDentro({ dentroDe, fechados: closedRoofs, portas: openDoors, inRoof, ve: (p) => inAnyRing(olhar, p) })) {
+        peekerIndexes.add(i)
+        peekedRoofIds.add(roof.id)
+      }
     })
   }
   // Por ficha (`authorityByToken`): com escuro uma ficha tem vários anéis, e o índice de `authorityVision` não é o dela.

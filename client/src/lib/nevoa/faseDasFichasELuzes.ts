@@ -1,7 +1,10 @@
 import { areaDaLuz, noEixoDoCone } from '../../regras/luz/formaDaLuz'
-import type { Light, MapData, Region, RegionPoint, Token, TokenAboard, WatchAlert } from '../../types/map'
+import { lerCoberturas } from '../../regras/coberturas'
+import { copaFechadaPara } from '../../regras/copas'
+import type { Carimbo, Light, MapData, Region, RegionPoint, Token, TokenAboard, WatchAlert } from '../../types/map'
 import { carrierIdOf } from '../carry'
-import { stairSamples, tokenRimSamples } from './amostras'
+import { computeContourSamples, stairSamples, tokenRimSamples } from './amostras'
+import { pegadaDoCarimbo } from '../carimbosQueBarram'
 import { pointInRing } from '../floorContour'
 import { obscuringRoomRings } from '../hazards'
 import { asShadow, ondasDosOlhosCegos, shadowOfOtherPlayer, tokenForPlayer } from './fichasParaJogador'
@@ -170,7 +173,7 @@ export function faseDasFichasELuzes(ctx: {
   const seenInsideVeil = (t: Token, veilsOfToken: readonly RegionPoint[][]): boolean => {
     const center = { x: t.x, y: t.y }
     if (inRoomHiddenFromPlayer(center)) return false
-    const samples = [center, ...tokenRimSamples(t, map.grid).filter((p) => !inRoomHiddenFromPlayer(p))]
+    const samples = [center, ...tokenRimSamples(t, map.grid).filter((p) => !inRoomHiddenFromPlayer(p))].filter((p) => !naFolhagem(t, p))
     // Anéis POR FICHA (`authorityByToken`): com escuro uma ficha tem vários, então `authorityVision[i]` não é o dela.
     // TERRENO ALTO: o olho de cima não está dentro da fumaça de baixo.
     return !olhoDeCima && ownTokens.some((eye, i) => {
@@ -179,15 +182,39 @@ export function faseDasFichasELuzes(ctx: {
       return samples.some((p) => tokenRings.some((ring) => pointInRing(p, ring)))
     })
   }
+  /**
+   * A COPA QUE ESCONDE QUEM ESTÁ EMBAIXO (22/12/2026, item 20; `coberturas.copa.esconde`): a copa mora sob a névoa e a
+   * ficha é desenhada por cima dela, então quem esconde é o recorte: a ficha do mestre com o corpo inteiro debaixo de
+   * copa FECHADA para esta jogadora não sai (`copaFechadaPara`, a mesma clareira do desenho). Só conta a copa que ela
+   * recebe, como em `faseDoPacote.ts`: a que não está na tela dela não explica o sumiço. A ficha de jogador fica, senão
+   * o grupo sumia debaixo das árvores; a TV da mesa (sem `playerId`), também. De outro piso ninguém dela abre copa.
+   */
+  const copaChega = (c: Carimbo): boolean =>
+    naCamadaDoJogador('carimbo', [c]).length > 0 &&
+    !inHiddenPlace(c) &&
+    (c.tapaVisao === true ? [c, ...computeContourSamples(pegadaDoCarimbo(c))].some(isPointKnown) : isPointKnown(c))
+  const copaFechada =
+    playerId === undefined
+      ? null
+      : copaFechadaPara({
+          copa: lerCoberturas(map.coberturas)?.copa,
+          carimbos: map.carimbos,
+          grid: map.grid,
+          fichas: olhoDeCima ? [] : ownTokens,
+          visao: authorityByToken.flat(),
+          chega: copaChega,
+        })
+  /** O ponto `p` do corpo desta ficha está coberto pela folhagem fechada. */
+  const naFolhagem = (t: Token, p: RegionPoint): boolean => copaFechada !== null && fichasDeJogador?.has(t.id) !== true && copaFechada(p)
   const isTokenSeen = (t: Token): boolean => {
     const center = { x: t.x, y: t.y }
     // `roofHides`, e não só `inClosedRoof`: quem espia pela porta aberta vê quem está no cone.
     if (roofHides(center)) return false
     const veilsOfToken = veilsAt(center)
     if (veilsOfToken.length > 0) return seenInsideVeil(t, veilsOfToken)
-    if (isVisible(center)) return true
+    if (isVisible(center) && !naFolhagem(t, center)) return true
     if (inRoomHiddenFromPlayer(center)) return false
-    return tokenRimSamples(t, map.grid).some((p) => !inRoomHiddenFromPlayer(p) && isVisible(p))
+    return tokenRimSamples(t, map.grid).some((p) => !inRoomHiddenFromPlayer(p) && isVisible(p) && !naFolhagem(t, p))
   }
   // Token do próprio jogador sai sempre, mesmo secreto: é ele quem o move.
   // Ficha secreta revelada a este jogador ("Revelar para…") segue a regra da
@@ -257,6 +284,10 @@ export function faseDasFichasELuzes(ctx: {
   const veiledTokenIds = new Set(
     veils.length === 0 ? [] : map.tokens.filter((t) => !sentTokenIds.has(t.id) && veilsAt({ x: t.x, y: t.y }).length > 0).map((t) => t.id),
   )
+  // COPA QUE ESCONDE: a tocha de quem a folhagem tirou do recorte também não sai, pelo mesmo motivo.
+  const folhagemTokenIds = new Set(
+    copaFechada === null ? [] : map.tokens.filter((t) => !sentTokenIds.has(t.id) && naFolhagem(t, { x: t.x, y: t.y })).map((t) => t.id),
+  )
   const playerStairs = naCamadaDoJogador('escada', recalledList(map.stairs, stairs, memoryMode)).filter((s) => {
     const mid = stairMidpoint(s)
     if (s.hidden || secretFromPlayer(s) || mid === null || stairSamples(s).some(inHiddenPlace)) return false
@@ -271,7 +302,7 @@ export function faseDasFichasELuzes(ctx: {
   // Tocha presa na ficha: o vínculo só vai se a ficha também vai; senão o
   // id de ficha que a névoa ou o mestre escondem sairia pela rede.
   // Presa numa ficha que o mestre esconde, a luz nem sai (`masterHiddenTokenIds`);
-  // nem presa em ficha de OUTRO piso (`outroPisoTokenIds`) ou no véu da fumaça (`veiledTokenIds`).
+  // nem presa em ficha de OUTRO piso (`outroPisoTokenIds`), no véu da fumaça (`veiledTokenIds`) ou debaixo da copa (`folhagemTokenIds`).
   // ESTADO DO MUNDO: luz apagada pelo estado não sai, e a que sai vai por
   // `lightForPlayer` (lista do que vai) — a regra nunca atravessa.
   const lightsInPlay = naCamadaDoJogador('luz', map.lights)
@@ -280,7 +311,10 @@ export function faseDasFichasELuzes(ctx: {
     .filter(
       (l) =>
         l.attachedTokenId === undefined ||
-        (!masterHiddenTokenIds.has(l.attachedTokenId) && !outroPisoTokenIds.has(l.attachedTokenId) && !veiledTokenIds.has(l.attachedTokenId)),
+        (!masterHiddenTokenIds.has(l.attachedTokenId) &&
+          !outroPisoTokenIds.has(l.attachedTokenId) &&
+          !veiledTokenIds.has(l.attachedTokenId) &&
+          !folhagemTokenIds.has(l.attachedTokenId)),
     )
   const sentLight = (l: Light): Light => lightForPlayer(l.attachedTokenId === undefined || sentTokenIds.has(l.attachedTokenId) ? l : luzSemDono(l))
   /**

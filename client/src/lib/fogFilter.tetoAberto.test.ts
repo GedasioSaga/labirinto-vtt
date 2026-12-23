@@ -78,3 +78,51 @@ it('sem ter visto a casa por fora, ou sem o campo no mapa, nada muda no que cada
     expect(JSON.stringify(desligado), `${quem}: desligado = o mapa antigo`).toBe(semCampo)
   }
 })
+
+/** A loja e o depósito colados, cada um com o telhado dele, e um galpão do outro lado da rua, com as três portas na mesma linha. */
+function doisTelhados(ana: { x: number; y: number }, ligado: boolean, portaDoDeposito = true): MapData {
+  const sala = (id: string, x1: number, x2: number): Region => ({
+    id, points: [{ x: x1, y: 100 }, { x: x2, y: 100 }, { x: x2, y: 400 }, { x: x1, y: 400 }],
+    tag: '', fillColor: '#123123', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: `nome-${id}`, roof: true },
+  })
+  /** O muro em `x`, com uma porta de 60 px no meio. */
+  const muro = (id: string, x: number, aberta: boolean): Wall[] => [
+    parede(`${id}-cima`, x, 100, x, 220), { ...parede(`${id}-porta`, x, 220, x, 280, true), door: { open: aberta, locked: false, kind: 'normal' } }, parede(`${id}-baixo`, x, 280, x, 400),
+  ]
+  const bau = (id: string, x: number, y: number) => ({ id, src: '', x, y, width: 30, height: 30, linkedMapPath: null, mobilia: 'bau' })
+  const gente = (id: string, x: number, y: number) => ({ id, characterId: null, name: `nome-${id}`, x, y, size: 1, image: null })
+  const caixa = (id: string, x1: number, x2: number) => [parede(`${id}-n`, x1, 100, x2, 100), parede(`${id}-s`, x1, 400, x2, 400)]
+  return {
+    ...createEmptyMap('m', 'M', 1400, 500, 50),
+    regions: [sala('loja', 100, 400), sala('deposito', 400, 700), sala('galpao', 1000, 1300)],
+    walls: [
+      ...caixa('loja', 100, 400), ...caixa('deposito', 400, 700), ...caixa('galpao', 1000, 1300),
+      parede('oeste', 100, 100, 100, 400), ...muro('entre', 400, portaDoDeposito), ...muro('rua', 700, true), ...muro('galpao', 1000, true), parede('leste', 1300, 100, 1300, 400),
+    ],
+    props: [bau('no-cone', 650, 250), bau('fora-do-cone', 450, 370), bau('no-galpao', 1100, 250)],
+    tokens: [gente('ficha-ana', ana.x, ana.y), gente('guarda-no-cone', 600, 250), gente('guarda-escondido', 430, 130), gente('guarda-do-galpao', 1200, 250)],
+    coberturas: { telhado: { ligado, forca: 100 } },
+  }
+}
+
+it('de dentro da loja, longe da porta aberta, o telhado do depósito abre só no cone; nada fora dele vai, e a casa do outro lado da rua segue fechada', () => {
+  const MEIO_DA_LOJA = { x: 200, y: 250 }
+  const LONGE = 1300
+  const ver = (map: MapData) => filterMapForPlayer(map, 'ana', DONAS, LONGE, vistoDaRua(map))
+  const { map, peek } = ver(doisTelhados(MEIO_DA_LOJA, true))
+  expect(peek?.roofIds).toEqual(['deposito'])
+  expect(map.props.map((p) => p.id)).toEqual(['no-cone'])
+  expect(map.tokens.map((t) => t.id)).toEqual(['ficha-ana', 'guarda-no-cone'])
+  const fio = JSON.stringify(map)
+  for (const segredo of ['fora-do-cone', 'guarda-escondido', 'no-galpao', 'guarda-do-galpao', 'nome-deposito', 'nome-galpao']) expect(fio, segredo).not.toContain(segredo)
+
+  for (const [caso, fechado] of [
+    ['com a chave do telhado desligada, só encostada na porta', doisTelhados(MEIO_DA_LOJA, false)],
+    ['com a porta fechada', doisTelhados(MEIO_DA_LOJA, true, false)],
+    ['da rua, longe da porta do depósito', doisTelhados({ x: 850, y: 250 }, true)],
+  ] as const) {
+    const vista = ver(fechado)
+    expect(vista.peek, caso).toBeNull()
+    expect(vista.map.props, caso).toEqual([])
+  }
+})
