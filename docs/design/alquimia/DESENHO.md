@@ -67,7 +67,7 @@ Robô que joga como gente: 250 ms de atraso, tremor, distração e leitura errad
 
 - **Quem não joga não ganha:** mão parada, botão sempre apertado ou girar e apertar sem parar dão 0% de poção boa.
 - **Movimento:** 12 de 12 propriedades. O pingo mostra se é turvo 0,8 s antes de chegar ao frasco, o chiado avisa 0,38 s antes (0,32 s no Difícil), e sempre dá tempo de sair de um pingo limpo e pegar o seguinte.
-- **Quadro:** 16,8 ms no p95 durante a jornada, e a tarefa mais longa levou 62 ms.
+- **Quadro:** 16,8 ms no p95 durante a jornada, e a tarefa mais longa levou 134 ms (o limite é 200).
 - **Jornada só de cliques, arrasto e teclado:** as duas poções do começo ao frasco, largar no meio sem gastar, combinação que não reage, fechar e abrir de novo.
 - **Som:** -18,4 LUFS, pico de -3 dBTP, sem corte nem clique. Medir não é ouvir.
 
