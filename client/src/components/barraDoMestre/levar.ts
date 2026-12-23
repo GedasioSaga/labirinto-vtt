@@ -44,7 +44,8 @@ export function useSoltarNaBarra(item: ItemDaBarra | null): string | null {
     const { setGesto } = useBarraDoMestreStore.getState()
     let perto = false
     setGesto({ perto, sobre: null })
-    const alvoEm = (x: number, y: number) => alvoNoElemento(document.elementFromPoint(x, y))
+    // O jsdom dos testes das listas não tem `elementFromPoint`: ali a barra nunca é o alvo.
+    const alvoEm = (x: number, y: number) => (typeof document.elementFromPoint === 'function' ? alvoNoElemento(document.elementFromPoint(x, y)) : null)
     const andar = (evento: PointerEvent) => {
       perto = perto || chegouPerto(evento.clientX, evento.clientY)
       setGesto({ perto, sobre: alvoEm(evento.clientX, evento.clientY) })

@@ -28,7 +28,10 @@ function mundoCom(aventura: EstadoDaAventura, sons: EstadoDosSons, mapaAberto: M
       if (efeito === undefined) return sons.carregando || sons.pasta === null ? undefined : null
       return { nome: efeito.nome, musica: parteDe(efeito) === 'musicas' }
     },
-    cena: (id) => aventura.adventure?.scenes.find((c) => c.id === id) ?? null,
+    cena: (id) => {
+      const cena = aventura.adventure?.scenes.find((c) => c.id === id)
+      return cena === undefined ? null : { nome: cena.name }
+    },
     personagem: (id) => lista.find((p) => p.id === id) ?? null,
     mapa: (cenaId) => mapaDaCenaDaBarra(aventura, mapaAberto, cenaId),
   }

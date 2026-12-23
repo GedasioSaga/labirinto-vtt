@@ -9,7 +9,7 @@ import type { AcaoDaBarra } from './tipos'
 function programa(vazio = false) {
   const mapa: MapData = {
     ...createEmptyMap('m1', 'Doca', 1000, 1000, 50),
-    pins: vazio ? [] : [{ id: 'a1', kind: 'alavanca', x: 0, y: 0, nome: 'Comporta', description: '' }],
+    pins: vazio ? [] : [{ id: 'a1', kind: 'alavanca', x: 0, y: 0, nome: 'Comporta', description: '', image: null }],
     tokens: vazio ? [] : [{ id: 't1', characterId: null, name: 'Guarda', x: 0, y: 0, size: 1, image: null }],
   }
   const chamadas: string[] = []
