@@ -38,6 +38,7 @@ import { ehComporta } from '../../lib/agua/comporta'
 import { conteudoDe, minigameLigado, resumoDoConteudo } from '../../lib/conteudoDoObjeto'
 import { ehMesaDeJogo } from '../../lib/mesasDeJogo'
 import { JogosDeMesaNaFicha, useResumoDosJogosDeMesa } from '../jogosDeMesa/JogosDeMesaNaFicha'
+import { AlquimiaDoObjetoFicha, ehMesaDeAlquimia, useResumoDaAlquimia } from './AlquimiaDoObjetoFicha'
 import { alturaDoObjeto } from '../../regras/sombra/alturas'
 import { AlturaDaSombra } from '../sombra/AlturaDaSombra'
 import { VideoDoObjetoFicha } from './VideoDoObjetoFicha'
@@ -132,6 +133,7 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
   const titulo = !ehItem ? 'Objeto' : forma === 'estrela' ? 'Estrela no chão' : 'Imagem no chão'
   const conteudoDoObjeto = ehItem ? null : conteudoDe(prop)
   const resumoDosJogosDeMesa = useResumoDosJogosDeMesa(prop.id)
+  const resumoDaAlquimia = useResumoDaAlquimia(prop.id)
   return (
     <section className="lb-ficha-do-objeto">
       {/* O título do bloco de antes, só para o leitor de tela: a cabeça já diz o tipo. */}
@@ -152,6 +154,12 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
         {conteudoDoObjeto !== null && (
           <FichaDoObjetoLembrada id="conteudo" titulo="Conteúdo" icone="joia" padrao resumo={resumoDaFichaDeConteudo(prop, conteudoDoObjeto)}>
             <ConteudoDoObjetoFicha prop={prop} />
+          </FichaDoObjetoLembrada>
+        )}
+        {/* MESA DE ALQUIMIA (23/12/2026, docs/design/alquimia/ENCAIXE.md): liga e desliga o preparo de poções nesta mesa. */}
+        {ehMesaDeAlquimia(prop) && (
+          <FichaDoObjetoLembrada id="alquimia" titulo="Alquimia" icone="mesa" padrao resumo={resumoDaAlquimia}>
+            <AlquimiaDoObjetoFicha propId={prop.id} />
           </FichaDoObjetoLembrada>
         )}
         {/* JOGOS DE MESA (09/12/2026, docs/design/jogos-de-mesa/PLANO.md): só nas mesas (`lib/mesasDeJogo.ts`). */}

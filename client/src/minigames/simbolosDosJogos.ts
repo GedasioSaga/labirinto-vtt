@@ -125,6 +125,39 @@ const ALAVANCA: PinSymbolShape = {
   ],
 }
 
+/** Frasco de alquimia: a boca, o corpo em sino, o nível do líquido e uma bolha. */
+const ALQUIMIA: PinSymbolShape = {
+  strokes: [
+    {
+      points: [
+        { x: -0.4, y: -0.9 },
+        { x: 0.4, y: -0.9 },
+      ],
+    },
+    {
+      points: [
+        { x: -0.2, y: -0.9 },
+        { x: -0.2, y: -0.28 },
+        { x: -0.72, y: 0.6 },
+        { x: -0.68, y: 0.8 },
+        { x: -0.5, y: 0.9 },
+        { x: 0.5, y: 0.9 },
+        { x: 0.68, y: 0.8 },
+        { x: 0.72, y: 0.6 },
+        { x: 0.2, y: -0.28 },
+        { x: 0.2, y: -0.9 },
+      ],
+    },
+    {
+      points: [
+        { x: -0.5, y: 0.24 },
+        { x: 0.5, y: 0.24 },
+      ],
+    },
+  ],
+  rings: [{ x: 0.08, y: 0.57, r: 0.13 }],
+}
+
 /**
  * Peça de quebra-cabeça: o corpo quadrado com o pino em cima e o do lado
  * (puzzles, 19/11/2026). Pela silhueta, não pelo detalhe: não se confunde
@@ -177,5 +210,6 @@ export const SIMBOLO_DO_JOGO: { readonly [J in JogoDoMinigame]: PinSymbolShape }
   fogo: FOGO,
   bolha: BOLHA,
   alavanca: ALAVANCA,
+  alquimia: ALQUIMIA,
   puzzle: PUZZLE,
 }

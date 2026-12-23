@@ -277,7 +277,7 @@ function ListaDosJogos({ desafios: todos, props, aoVivo, mapaId, avisoDispensado
   // encostavam na borda do livro (auditoria de 16/11/2026).
   return (
     <>
-      <TituloDaPagina titulo="Jogos" sub="Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca e puzzle." />
+      <TituloDaPagina titulo="Jogos" sub="Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle." />
       <div className="lb-zona gr-paginas">
         {migrados.length > 0 && !avisoDispensado && (
           <div className="mg-aviso" role="status">

@@ -13,6 +13,7 @@ import { bolhaAceitaDesistir, bolhaAceitaPronto, bolhaEmJogo } from '../estadoDa
 import type { ObjetoPlayerMessage } from '../../net/protocoloDoObjeto'
 import type { PuzzlePlayerMessage } from '../../net/protocoloDoPuzzle'
 import type { DocumentoPlayerMessage } from '../../net/protocoloDoDocumento'
+import type { AlquimiaPlayerMessage } from '../../net/protocoloDaAlquimia'
 import { PESCA_VIVO_INTERVALO_MS, type PescaPlayerMessage } from '../../net/protocoloDaPesca'
 import { ehMesaDeJogo } from '../../lib/mesasDeJogo'
 import type { JogoDeMesaPlayerMessage } from '../../net/protocoloDoJogoDeMesa'
@@ -44,6 +45,7 @@ export interface ContextoDosMinigames {
   readonly enviarDocumento: (message: DocumentoPlayerMessage) => boolean
   readonly enviarPuzzle: (message: PuzzlePlayerMessage) => boolean
   readonly enviarJogoDeMesa: (message: JogoDeMesaPlayerMessage) => boolean
+  readonly enviarAlquimia: (message: AlquimiaPlayerMessage) => boolean
   readonly enviarPesca: (message: PescaPlayerMessage) => boolean
   readonly enviarFogo: (message: FogoPlayerMessage) => boolean
   readonly enviarBolha: (message: BolhaPlayerMessage) => boolean
@@ -81,6 +83,10 @@ export type PedidosDosMinigames = Pick<
   | 'ouvirAlavanca'
   | 'motorCarregando'
   | 'falhouBolha'
+  | 'pedirAlquimia'
+  | 'prepararAlquimia'
+  | 'fimAlquimia'
+  | 'fecharAlquimia'
   | 'pedirPesca'
   | 'prontoPesca'
   | 'vivoPesca'
@@ -327,6 +333,43 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
       // O mestre voltou este jogador a Convidado: se o jogo carregar depois, o Pronto é pedido de novo.
       if (bolha.pronto) ctx.setState({ bolha: { ...bolha, pronto: false } })
       return true
+    },
+
+    pedirAlquimia(pinId) {
+      if (ctx.state.status !== 'playing') return false
+      // Uma bancada por vez na tela; com o frasco já entregue, pedir de novo abre outra.
+      const aberta = ctx.state.alquimia
+      if (aberta !== undefined && (aberta.preparo !== undefined || aberta.frasco === undefined)) return false
+      const pin = ctx.state.map?.pins.find((p) => p.id === pinId)
+      if (pin?.kind !== 'minigame' || pin.minigameVisivel?.jogo !== 'alquimia') return false
+      ctx.telasQueFechou.delete(pinId)
+      return ctx.enviarAlquimia({ type: 'alquimia.pedir', pinId })
+    },
+
+    prepararAlquimia(receita) {
+      const alquimia = ctx.state.alquimia
+      if (alquimia === undefined || alquimia.preparo !== undefined) return false
+      const vez = alquimia.vez + 1
+      if (!dizerSePronta('alquimia', alquimia, true, () => ctx.enviarAlquimia({ type: 'alquimia.preparar', sessao: alquimia.sessao, receita, vez }))) return false
+      ctx.setState({ alquimia: { ...alquimia, vez } })
+      return true
+    },
+
+    fimAlquimia(notas) {
+      const alquimia = ctx.state.alquimia
+      if (alquimia?.preparo === undefined || alquimia.fimEnviado) return false
+      if (!ctx.enviarAlquimia({ type: 'alquimia.fim', sessao: alquimia.sessao, preparo: alquimia.preparo.id, notas: [...notas] })) return false
+      ctx.setState({ alquimia: { ...alquimia, fimEnviado: true } })
+      return true
+    },
+
+    fecharAlquimia() {
+      const alquimia = ctx.state.alquimia
+      if (alquimia === undefined) return
+      ctx.enviarAlquimia({ type: 'alquimia.sair', sessao: alquimia.sessao })
+      ctx.prontosDados.delete('alquimia')
+      lembrarQueFechou(alquimia)
+      ctx.setState({ alquimia: undefined })
     },
 
     pedirPesca(pinId) {

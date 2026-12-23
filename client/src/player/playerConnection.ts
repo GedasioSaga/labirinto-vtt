@@ -230,6 +230,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     get enviarObjeto() { return enviarObjeto },
     get enviarDocumento() { return enviarDocumento },
     get enviarJogoDeMesa() { return enviarJogoDeMesa },
+    get enviarAlquimia() { return enviarAlquimia },
     get enviarPesca() { return enviarPesca },
     get enviarFogo() { return enviarFogo },
     get enviarBolha() { return enviarBolha },
@@ -444,7 +445,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
 
   const { clearReconnectTimers, attemptNow, abandonAttempt, stopPing, sendPing, hostSilent, probeAfterWake, sessionOver, dropSocket, open, detach, restart } = criarSocketEVoltaDeQueda(ctx)
 
-  const { enviarDanca, enviarObjeto, enviarDocumento, enviarPuzzle, receberPuzzle, enviarJogoDeMesa, enviarPesca, enviarFogo, enviarBolha, enviarAlavanca, enviarTiro, send } = criarEnvios(ctx)
+  const { enviarDanca, enviarObjeto, enviarDocumento, enviarPuzzle, receberPuzzle, enviarJogoDeMesa, enviarAlquimia, enviarPesca, enviarFogo, enviarBolha, enviarAlavanca, enviarTiro, send } = criarEnvios(ctx)
 
   const { soltarCutsceneVideo, prepararCutsceneVideo, guardarLoopVivo, loopNoPontoDeAgora } = criarVideoESonsVivos(ctx)
 
@@ -612,6 +613,10 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       case 'jogoDeMesa.conviteFechado':
       case 'jogoDeMesa.estado':
       case 'jogoDeMesa.fim':
+      case 'alquimia.mesa':
+      case 'alquimia.preparo':
+      case 'alquimia.frasco':
+      case 'alquimia.recusado':
       case 'pesca.convite':
       case 'pesca.estado':
       case 'pesca.pausa':

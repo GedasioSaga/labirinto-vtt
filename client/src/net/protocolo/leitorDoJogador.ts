@@ -15,6 +15,7 @@ import { ESPERA_ONDE_MAX_LENGTH, isWaitMinutes } from '../../lib/encontroMarcado
 import { parsePersonagemAjustar, parsePersonagemCriar, parsePersonagemEditar, parsePersonagemImagem } from '../protocoloDoPersonagem'
 import { parseLivroPedir } from '../protocoloDoLivro'
 import { parseDancaPlayerMessage } from '../protocoloDaDanca'
+import { parseAlquimiaPlayerMessage } from '../protocoloDaAlquimia'
 import { parsePescaPlayerMessage } from '../protocoloDaPesca'
 import { parseObjetoPlayerMessage } from '../protocoloDoObjeto'
 import { parsePuzzlePlayerMessage } from '../protocoloDoPuzzle'
@@ -435,6 +436,11 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
     case 'alavanca.continuar':
     case 'alavanca.desistir':
       return parseAlavancaPlayerMessage(value)
+    case 'alquimia.pedir':
+    case 'alquimia.preparar':
+    case 'alquimia.fim':
+    case 'alquimia.sair':
+      return parseAlquimiaPlayerMessage(value)
     case 'pesca.pedir':
     case 'pesca.pronto':
     case 'pesca.vivo':

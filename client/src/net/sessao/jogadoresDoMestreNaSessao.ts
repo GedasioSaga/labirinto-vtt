@@ -18,6 +18,7 @@ import { type BatalhaNoHost, type ConexaoNaBatalha } from '../batalhaNoHost'
 import { type BatalhaDBTNoHost } from '../batalhaDBTNoHost'
 import { type RegistroDeEstado, type MotivoDoEsquecerConexao, type VidaPorJogador, type MotivoDoEsquecer } from '../registroDeEstado'
 import { type DancaNoHost } from '../dancaNoHost'
+import { type AlquimiaNoHost } from '../alquimiaNoHost'
 import { type PescaNoHost } from '../pescaNoHost'
 import { type TiroNoHost } from '../tiroNoHost'
 import { type FogoNoHost } from '../fogoNoHost'
@@ -60,6 +61,7 @@ export interface ContextoDosJogadoresDoMestre {
   forgetTradesOf: (playerId: string) => void
   comDesfechoDaDanca: (result: HostResult) => HostResult
   dancaNoHost: DancaNoHost
+  alquimiaNoHost: AlquimiaNoHost
   pescaNoHost: PescaNoHost
   tiroNoHost: TiroNoHost
   fogoNoHost: FogoNoHost
@@ -100,7 +102,7 @@ export function criarJogadoresDoMestreNaSessao(ctx: ContextoDosJogadoresDoMestre
     endLoansOf, loansReturnedField, byClient, lastViews, sentViews, batalhaNoHost, batalhaDBTNoHost, conexoesNaBatalha,
     tableClients, porConexao, awayPlayers, pendingTravels, porJogador, forgetTradesOf, comDesfechoDaDanca, dancaNoHost,
     pescaNoHost, tiroNoHost, fogoNoHost, bolhaNoHost, jogoDeMesaNoHost, apagarMedidaNoMestre, forgetSentView, forgetPlayer,
-    alavancaNoHost, returnStillValid, pendingReturns, mergeInto, lastSeatOptionsSent, entryOutbound, saidasDeMesaAEnviar,
+    alavancaNoHost, alquimiaNoHost, returnStillValid, pendingReturns, mergeInto, lastSeatOptionsSent, entryOutbound, saidasDeMesaAEnviar,
     inheritPlayerMemories, visionOverrides, clampRadius, claimedSeats, pendingSeats, memories, pendingExploration, buildSavedSeats,
     myNotes, parkedMyNotes, seatedPlayers, seatNameOf, visionFactors, avancarOwnershipRev, avancarViewEpoch,
     revPorConexao,
@@ -274,6 +276,8 @@ export function criarJogadoresDoMestreNaSessao(ctx: ContextoDosJogadoresDoMestre
       // PESCA: quem pescava e caiu sai; quem estava só convidado recebe o convite de novo ao voltar.
       // TIRO: quem atirava e caiu perde a rodada (a tentativa já contou).
       // ALAVANCA: quem gira continua na rodada; sozinho no convite, ele fecha e a alavanca fica livre.
+      // ALQUIMIA: o preparo do meio se perde sem gastar nada, e a bancada espera a volta.
+      alquimiaNoHost.caiu(playerId)
       // COMPARTILHAR COM O MESTRE: a medida de quem caiu some da tela do mestre.
       return comDesfechoDaDanca({
         // JOGOS DE MESA: o convite dele fecha para todos; a partida espera a volta.
@@ -300,6 +304,8 @@ export function criarJogadoresDoMestreNaSessao(ctx: ContextoDosJogadoresDoMestre
       avancarViewEpoch()
       // DANÇA: o expulso sai da dança (do convite, ou da pista como quem não passou).
       // PESCA: o expulso sai da pesca (do convite, ou da água).
+      // ALQUIMIA: a bancada do expulso fecha, sem gastar nada.
+      alquimiaNoHost.esquecer(playerId)
       // TIRO: o expulso sai da barraca (do convite, ou da rodada, que conta como perdida).
       return comDesfechoDaDanca({
         outbound: [{ clientId, msg: { type: 'kicked' } }, ...offDaMira, ...dancaNoHost.esquecer(playerId), ...pescaNoHost.esquecer(playerId), ...tiroNoHost.esquecer(playerId), ...fogoNoHost.esquecer(playerId), ...bolhaNoHost.esquecer(playerId), ...alavancaNoHost.esquecer(playerId), ...jogoDeMesaNoHost.esquecer(playerId)],

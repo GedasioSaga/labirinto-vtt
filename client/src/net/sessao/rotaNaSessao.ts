@@ -9,6 +9,7 @@ import { type BatalhaDBTPlayerMessage } from '../protocoloDaBatalhaDBT'
 import { type DocumentoPlayerMessage } from '../protocoloDoDocumento'
 import { type BatalhaPlayerMessage, type BatalhaAcaoPlayerMessage, type BatalhaMiraMessage } from '../protocoloDaBatalha'
 import { type AlavancaPlayerMessage } from '../protocoloDaAlavanca'
+import { type AlquimiaPlayerMessage } from '../protocoloDaAlquimia'
 import { type PescaPlayerMessage } from '../protocoloDaPesca'
 import { type MedidaCompartilharMessage } from '../protocoloDaMedida'
 import { type DancaPlayerMessage } from '../protocoloDaDanca'
@@ -99,6 +100,7 @@ export interface ContextoDaRota {
   handleFogo: (clientId: string, msg: FogoPlayerMessage, world: HostWorld) => HostResult
   handleBolha: (clientId: string, msg: BolhaPlayerMessage, world: HostWorld) => HostResult
   handleAlavanca: (clientId: string, msg: AlavancaPlayerMessage, world: HostWorld) => HostResult
+  handleAlquimia: (clientId: string, msg: AlquimiaPlayerMessage, world: HostWorld) => HostResult
   handlePesca: (clientId: string, msg: PescaPlayerMessage, world: HostWorld) => HostResult
   handleObjeto: (clientId: string, msg: ObjetoPlayerMessage, world: HostWorld) => HostResult
   handlePuzzle: (clientId: string, msg: PuzzlePlayerMessage, world: HostWorld) => HostResult
@@ -121,7 +123,7 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
     handlePinLever, handleObjetoAcionar, handleSeatClaim, handlePinRead, handleCenarioLido, handleSecretCheckAnswer, handleViewSwitch, handleMapShare,
     handlePinAnswer, handleMarkPlace, handleTokenAction, handleWaitSet, handleWaitClear, handleAway, handleRouteShow,
     handleLetterPeers, handleLetterSend, handleTokenPiso, handleVehicleBoard, handleVehicleLeave, handleChatSend, handleDanca,
-    handleFogo, handleBolha, handleAlavanca, handlePesca, handleObjeto, handlePuzzle, handleDocumento, handleTiro,
+    handleFogo, handleBolha, handleAlavanca, handleAlquimia, handlePesca, handleObjeto, handlePuzzle, handleDocumento, handleTiro,
     handleJogoDeMesa, handleTokenJeito, handleSussurro,
   } = ctx
 
@@ -316,6 +318,11 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
       case 'alavanca.continuar':
       case 'alavanca.desistir':
         return handleAlavanca(clientId, msg, world)
+      case 'alquimia.pedir':
+      case 'alquimia.preparar':
+      case 'alquimia.fim':
+      case 'alquimia.sair':
+        return handleAlquimia(clientId, msg, world)
       case 'pesca.pedir':
       case 'pesca.pronto':
       case 'pesca.vivo':

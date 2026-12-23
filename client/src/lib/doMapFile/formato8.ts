@@ -1,6 +1,6 @@
 /**
  * O FORMATO 8 DO MAPA (22/12/2026): sombras, luz viva, bordas, coberturas, visual das fichas, golpes, imagem de fundo para
- * os jogadores, efeitos de condição, custo do terreno e os campos das peças. O app de antes leria o mapa e gravaria por
+ * os jogadores, efeitos de condição, custo do terreno, a mesa de alquimia e os campos das peças. O app de antes leria o mapa e gravaria por
  * cima sem nada disso, sem aviso (e o "arrumar de novo" perderia as peças tiradas); com o 8 ele abre só para leitura.
  */
 import { usaMovimentoNovo } from '../../regras/movimento/leitura'
@@ -10,7 +10,7 @@ import { ehAnimacaoNova } from '../ritmoDaLuz'
 export type MapaDoFormato8 = Pick<
   MapData,
   | 'sombras' | 'luzViva' | 'bordas' | 'coberturas' | 'visualDasFichas' | 'golpes' | 'fundoDoJogador' | 'efeitosNasFichas'
-  | 'movement' | 'tokens' | 'props' | 'walls' | 'lights' | 'regions' | 'carimbos'
+  | 'desafios' | 'movement' | 'tokens' | 'props' | 'walls' | 'lights' | 'regions' | 'carimbos'
 >
 
 function usaCampoDaCena(map: MapaDoFormato8): boolean {
@@ -23,6 +23,8 @@ export function usaCampoDoFormato8(map: MapaDoFormato8): boolean {
   return (
     usaCampoDaCena(map) ||
     usaMovimentoNovo(map) ||
+    // O app de antes não conhece o jogo: leria o desafio da mesa como se não existisse.
+    (map.desafios ?? []).some((d) => d.minigame.jogo === 'alquimia') ||
     map.tokens.some((t) => t.moldura !== undefined || t.areas !== undefined) ||
     map.props.some((p) => p.alturaDaSombra !== undefined || p.video !== undefined || p.emCima !== undefined || p.desgaste !== undefined || ehAnimacaoNova(p.brilho?.ritmo)) ||
     map.walls.some((w) => w.alturaDaSombra !== undefined || w.janelaDePerto !== undefined) ||

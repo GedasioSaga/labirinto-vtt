@@ -127,7 +127,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     pendingHides, lastHideRequestAt, pendingItems, lastItemTakeAt, pendingPurchases, lastPurchaseAt, lastLeverAt,
     pendingBarDisputes, pedidosAoNpc, lastItemGiveAt, pendingTrades, lastCoinsGiveAt, lastPisoChangeAt, lastVehicleActionAt,
     lastTokenPhotoAt, lastTokenJeitoAt, lastViewSwitchAt, lastClueShowAt, lastMapShareAt, lastRouteShowAt, lastTokenActionAt, pendingTokenActions,
-    openCalls, lastCallAt, pendingSeatClaims, lastSeatClaimDeniedAt, fogoNoHost, bolhaNoHost, alavancaNoHost, pescaNoHost,
+    openCalls, lastCallAt, pendingSeatClaims, lastSeatClaimDeniedAt, fogoNoHost, bolhaNoHost, alavancaNoHost, alquimiaNoHost, pescaNoHost,
     tiroNoHost, jogoDeMesaNoHost, objetosEmJogo, puzzlesAbertos, vistasDoPuzzleEnviadas, semFolegoNasPortas, pecaDoAcervo,
     documentoDaBiblioteca, ultimaLeituraEm, awayNotes, lastPartySent, pendingReturns, pendingSeats, pendingExploration, myNotes,
     lastMyNotesAt, parkedMyNotes, claimedSeats, lastSeatOptionsSent, caravanAt, saidasDeMesaAEnviar, avisosDepoisDaTela,
@@ -563,6 +563,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     handleFogo,
     handleBolha,
     handleAlavanca,
+    handleAlquimia,
     handlePesca,
     handleJogoDeMesa,
     cenaDaMesa,
@@ -578,9 +579,13 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     fogoNoHost,
     bolhaNoHost,
     alavancaNoHost,
+    alquimiaNoHost,
     pescaNoHost,
     tiroNoHost,
     jogoDeMesaNoHost,
+    emBatalha,
+    pecaDoAcervo,
+    autoriaDosItens,
     loansFor,
     tokenRadiusIn,
     statusOf,
@@ -645,7 +650,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     tableClients, pausedSent, lastPartySent, pendingReturns, loans, pendingSeats, pendingExploration, myNotes,
     lastMyNotesAt, parkedMyNotes, vistasEnviadas, claimedSeats, helperLoans, pendingLetters, chatSceneSent, chatGlobalSent, sussurroSent,
     sentDestinations, pendingSeatClaims, lastSeatOptionsSent, secretReveals, pinReceived, pinRead, cenarios,
-    secretChecks, dancaNoHost, fogoNoHost, bolhaNoHost, alavancaNoHost, pescaNoHost, tiroNoHost, jogoDeMesaNoHost,
+    secretChecks, dancaNoHost, fogoNoHost, bolhaNoHost, alavancaNoHost, alquimiaNoHost, pescaNoHost, tiroNoHost, jogoDeMesaNoHost,
     batalhaNoHost, batalhaDBTNoHost, lostSecretCheckCard, sentViews, patchClients, revPorConexao,
     avancarOwnershipRev: () => {
       ownershipRev += 1
@@ -680,7 +685,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     handlePinLever, handleObjetoAcionar, handleSeatClaim, handlePinRead, handleCenarioLido, handleSecretCheckAnswer, handleViewSwitch, handleMapShare,
     handlePinAnswer, handleMarkPlace, handleTokenAction, handleWaitSet, handleWaitClear, handleAway, handleRouteShow,
     handleLetterPeers, handleLetterSend, handleTokenPiso, handleVehicleBoard, handleVehicleLeave, handleChatSend, handleDanca,
-    handleFogo, handleBolha, handleAlavanca, handlePesca, handleObjeto, handlePuzzle, handleDocumento, handleTiro,
+    handleFogo, handleBolha, handleAlavanca, handleAlquimia, handlePesca, handleObjeto, handlePuzzle, handleDocumento, handleTiro,
     handleJogoDeMesa, handleTokenJeito, handleSussurro,
   })
 
@@ -713,7 +718,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     endLoansOf, loansReturnedField, byClient, lastViews, sentViews, batalhaNoHost, batalhaDBTNoHost, conexoesNaBatalha,
     tableClients, porConexao, awayPlayers, pendingTravels, porJogador, forgetTradesOf, comDesfechoDaDanca, dancaNoHost,
     pescaNoHost, tiroNoHost, fogoNoHost, bolhaNoHost, jogoDeMesaNoHost, apagarMedidaNoMestre, forgetSentView, forgetPlayer,
-    alavancaNoHost, returnStillValid, pendingReturns, mergeInto, lastSeatOptionsSent, entryOutbound, saidasDeMesaAEnviar,
+    alavancaNoHost, alquimiaNoHost, returnStillValid, pendingReturns, mergeInto, lastSeatOptionsSent, entryOutbound, saidasDeMesaAEnviar,
     inheritPlayerMemories, visionOverrides, clampRadius, claimedSeats, pendingSeats, memories, pendingExploration, buildSavedSeats,
     myNotes, parkedMyNotes, seatedPlayers, seatNameOf, visionFactors,
     avancarOwnershipRev: () => {

@@ -13,6 +13,7 @@
  * registro (`MinigamesPorJogo`): jogo novo sem painel ou sem leitor não compila.
  */
 import type { TipoDoLugarDoDesafio } from '../types/map'
+import { MINIGAME_ALQUIMIA_PADRAO, type MinigameAlquimia } from './alquimia/tipos'
 import { FALA_DO_CENARIO_BOLHA, MINIGAME_BOLHA_PADRAO, type MinigameBolha } from './bolha/tipos'
 import { MINIGAME_PADRAO, type MinigameDanca } from './danca/tipos'
 import type { TipoDeDesfecho } from './desfecho'
@@ -33,6 +34,7 @@ export interface MinigamesPorJogo {
   fogo: MinigameFogo
   bolha: MinigameBolha
   alavanca: MinigameAlavanca
+  alquimia: MinigameAlquimia
   puzzle: MinigamePuzzle
 }
 
@@ -238,6 +240,28 @@ export const REGISTRO_DE_MINIGAMES: { readonly [J in JogoDoMinigame]: DefinicaoD
             { rotulo: 'Tensa', texto: 'Do outro lado do fosso, algo se mexe. A ponte só desce se ninguém largar a alavanca.' },
           ],
   },
+  alquimia: {
+    id: 'alquimia',
+    resumo: 'Moer, extrair e misturar plantas para fazer poções.',
+    nome: 'Alquimia',
+    categoria: 'acao',
+    icone: 'alquimia',
+    // Sem 'nenhum': a mesa é um lugar do mapa, e quem quer preparar encosta nela.
+    lugares: ['ponto', 'objeto'],
+    entradas: ['pino'],
+    padrao: () => structuredClone(MINIGAME_ALQUIMIA_PADRAO),
+    entradaDe: () => 'pino',
+    // As receitas e a dificuldade vão só a quem abre a mesa (`alquimia.mesa`).
+    recorteDoJogador: (minigame, legivel) => comPedidoDeAjuda({ jogo: 'alquimia', entrada: 'pino' }, minigame, legivel),
+    desfechos: ['dar itens'],
+    verbo: 'tem tudo para preparar poções',
+    regraDeEntrada: 'O jogador encosta na mesa e toca em "Usar a mesa". Cada um prepara no seu tempo, fora da batalha.',
+    falasSugeridas: () => [
+      { rotulo: 'Clássica', texto: 'O almofariz está limpo e a chama, baixa. Traga as plantas certas.' },
+      { rotulo: 'Curta', texto: 'Mão leve e olho no frasco.' },
+      { rotulo: 'Aviso', texto: 'Se virar borra, jogue fora. Beber, nunca.' },
+    ],
+  },
   puzzle: {
     id: 'puzzle',
     resumo: 'Peças, encaixes e combinações para examinar.',
@@ -264,7 +288,7 @@ function puzzlePadrao(): MinigamePuzzle {
 }
 
 /** A ordem dos jogos na escolha do mestre. */
-export const ORDEM_DOS_JOGOS: readonly JogoDoMinigame[] = ['danca', 'pesca', 'tiro', 'fogo', 'bolha', 'alavanca', 'puzzle']
+export const ORDEM_DOS_JOGOS: readonly JogoDoMinigame[] = ['danca', 'pesca', 'tiro', 'fogo', 'bolha', 'alavanca', 'alquimia', 'puzzle']
 
 /** O jogo é um que este app conhece? (arquivo de versão futura pode trazer outro). */
 export function ehJogoDoRegistro(valor: unknown): valor is JogoDoMinigame {

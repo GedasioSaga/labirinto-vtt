@@ -4,6 +4,7 @@ import type { DancaNoHost } from '../dancaNoHost'
 import type { FogoNoHost } from '../fogoNoHost'
 import type { BolhaNoHost } from '../bolhaNoHost'
 import type { AlavancaNoHost } from '../alavancaNoHost'
+import type { AlquimiaNoHost } from '../alquimiaNoHost'
 import type { PescaNoHost } from '../pescaNoHost'
 import type { TiroNoHost } from '../tiroNoHost'
 import type { JogoDeMesaNoHost } from '../jogoDeMesaNoHost'
@@ -93,6 +94,7 @@ export interface ContextoDaEntrada {
   fogoNoHost: FogoNoHost
   bolhaNoHost: BolhaNoHost
   alavancaNoHost: AlavancaNoHost
+  alquimiaNoHost: AlquimiaNoHost
   pescaNoHost: PescaNoHost
   tiroNoHost: TiroNoHost
   jogoDeMesaNoHost: JogoDeMesaNoHost
@@ -157,7 +159,7 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     tableClients, pausedSent, lastPartySent, pendingReturns, loans, pendingSeats, pendingExploration, myNotes,
     lastMyNotesAt, parkedMyNotes, vistasEnviadas, claimedSeats, helperLoans, pendingLetters, chatSceneSent, chatGlobalSent, sussurroSent,
     sentDestinations, pendingSeatClaims, lastSeatOptionsSent, secretReveals, pinReceived, pinRead, cenarios,
-    secretChecks, dancaNoHost, fogoNoHost, bolhaNoHost, alavancaNoHost, pescaNoHost, tiroNoHost, jogoDeMesaNoHost,
+    secretChecks, dancaNoHost, fogoNoHost, bolhaNoHost, alavancaNoHost, alquimiaNoHost, pescaNoHost, tiroNoHost, jogoDeMesaNoHost,
     batalhaNoHost, batalhaDBTNoHost, lostSecretCheckCard, sentViews, patchClients, revPorConexao, avancarOwnershipRev, avancarViewEpoch, waits,
     lerWaitsEndedInViews, zerarWaitsEndedInViews, statusOf, nextPlaceId, viewFor, colecoesMessage, notebookMessage, takeUnseenLetters,
     pausedUpdate, pendingNoteFor, dropPlanGrants, seedSentView, forgetSentView, waitStateOf, reply, awayMessage,
@@ -492,6 +494,8 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     outbound.push(...bolhaNoHost.entrou(playerId))
     // ALAVANCA: no convite, o convite de novo; no meio da rodada, a aba nova assiste à ponte.
     outbound.push(...alavancaNoHost.entrou(playerId))
+    // ALQUIMIA: a bancada de novo, sem o preparo do meio (nada foi gasto); já entregue, o frasco que ela não ouviu.
+    outbound.push(...alquimiaNoHost.entrou(playerId))
     // PESCA: no convite, o convite de novo; no meio da pesca, a aba nova perdeu o jogo e sai.
     outbound.push(...pescaNoHost.entrou(playerId))
     // TIRO: o convite de novo, com as tentativas que já gastou; no meio da rodada, a aba nova perdeu a rodada.

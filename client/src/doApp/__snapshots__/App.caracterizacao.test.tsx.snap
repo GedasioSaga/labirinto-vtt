@@ -2610,7 +2610,7 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -4945,7 +4945,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -6941,7 +6941,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -9059,7 +9059,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -11021,7 +11021,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -13105,7 +13105,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -15174,7 +15174,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -17251,7 +17251,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -19330,7 +19330,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -21293,7 +21293,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -23282,7 +23282,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -25293,7 +25293,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -27725,7 +27725,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -29797,7 +29797,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -31956,7 +31956,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -34288,7 +34288,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -36461,7 +36461,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -38511,7 +38511,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -40759,7 +40759,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -42984,7 +42984,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -43277,6 +43277,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Fogo na Floresta</button>
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Bolha d'Água</button>
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Alavanca</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Alquimia</button>
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Puzzle</button>
 </div>
 </fieldset>
@@ -45184,7 +45185,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -47453,7 +47454,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -49659,7 +49660,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>

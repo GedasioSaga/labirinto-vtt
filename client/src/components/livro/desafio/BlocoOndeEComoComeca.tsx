@@ -85,7 +85,7 @@ export function BlocoOndeEComoComeca({ desafio, props }: { desafio: Desafio; pro
           <>
             {foraDoMapa && falta !== null && (
               <p className="mg-erro" role="alert">
-                Falta o lugar: o {nomeDoJogo(desafio.minigame.jogo).toLowerCase()} só existe com selo no mapa. Escolha um ponto ou um objeto.
+                Falta o lugar: {desafio.minigame.jogo === 'alquimia' ? 'a' : 'o'} {nomeDoJogo(desafio.minigame.jogo).toLowerCase()} só existe com selo no mapa. Escolha um ponto ou um objeto.
               </p>
             )}
             <Nota>

@@ -26,6 +26,7 @@ const GESTO_DO_SELO: Partial<Record<Desafio['minigame']['jogo'], string>> = {
   fogo: 'Apagar o fogo',
   bolha: 'Apagar com bolhas',
   alavanca: 'Girar a alavanca',
+  alquimia: 'Usar a mesa',
   puzzle: 'Examinar',
 }
 

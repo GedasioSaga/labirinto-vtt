@@ -17,6 +17,7 @@ import type { TerrenoAlto } from '../../lib/terrenoAlto'
 import type { PersonagemHostMessage } from '../protocoloDoPersonagem'
 import type { LivroHostMessage } from '../protocoloDoLivro'
 import type { DancaHostMessage } from '../protocoloDaDanca'
+import type { AlquimiaHostMessage } from '../protocoloDaAlquimia'
 import type { PescaHostMessage } from '../protocoloDaPesca'
 import type { ObjetoHostMessage } from '../protocoloDoObjeto'
 import type { PuzzleHostMessage } from '../protocoloDoPuzzle'
@@ -233,6 +234,8 @@ export type HostMessage =
   | LivroHostMessage
   // MINIGAME DE DANÇA: convite, estado, começar, pausa, colegas e desfecho (`protocoloDaDanca.ts`).
   | DancaHostMessage
+  // MESA DE ALQUIMIA: a bancada, o número do preparo, o frasco e a recusa (`protocoloDaAlquimia.ts`).
+  | AlquimiaHostMessage
   // MINIGAME DE PESCA: convite, estado, pausa e encerramento (`protocoloDaPesca.ts`).
   | PescaHostMessage
   // BAÚ, CAIXA E BARRIL: o jogo, o desfecho e a recusa (`protocoloDoObjeto.ts`).

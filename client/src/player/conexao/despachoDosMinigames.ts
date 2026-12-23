@@ -10,6 +10,8 @@ import { BOLHA_RECUSA_AVISO_MS, receberBolha } from '../estadoDaBolha'
 import { parseObjetoHostMessage } from '../../net/protocoloDoObjeto'
 import { parsePuzzleHostMessage, type PuzzleHostMessage } from '../../net/protocoloDoPuzzle'
 import { parseDocumentoHostMessage } from '../../net/protocoloDoDocumento'
+import { parseAlquimiaHostMessage, type AlquimiaPlayerMessage } from '../../net/protocoloDaAlquimia'
+import { ALQUIMIA_RECUSA_AVISO_MS, receberAlquimia } from '../estadoDaAlquimia'
 import { parsePescaHostMessage, type PescaPlayerMessage } from '../../net/protocoloDaPesca'
 import { parseJogoDeMesaHostMessage } from '../../net/protocoloDoJogoDeMesa'
 import { receberJogoDeMesa } from '../estadoDoJogoDeMesa'
@@ -38,6 +40,7 @@ export interface ContextoDoDespachoDosMinigames {
   readonly enviarFogo: (message: FogoPlayerMessage) => boolean
   readonly enviarBolha: (message: BolhaPlayerMessage) => boolean
   readonly enviarAlavanca: (message: AlavancaPlayerMessage) => boolean
+  readonly enviarAlquimia: (message: AlquimiaPlayerMessage) => boolean
   readonly enviarPesca: (message: PescaPlayerMessage) => boolean
   readonly enviarTiro: (message: TiroPlayerMessage) => boolean
 }
@@ -185,6 +188,35 @@ export function criarDespachoDosMinigames(ctx: ContextoDoDespachoDosMinigames) {
           return
         }
         ctx.setState({ jogoDeMesa: receberJogoDeMesa(ctx.state.jogoDeMesa, msg) })
+        return
+      }
+      case 'alquimia.mesa':
+      case 'alquimia.preparo':
+      case 'alquimia.frasco':
+      case 'alquimia.recusado': {
+        // A tela da mesa só olha: a bancada é de quem encostou.
+        if (ctx.isTable) return
+        const msg = parseAlquimiaHostMessage(data)
+        if (msg === null || ctx.state.status !== 'playing') return
+        const aberta = ctx.state.alquimia
+        if (msg.type === 'alquimia.mesa') {
+          const sabe = { repetido: msg.volta === true, mestreATemPronta: false }
+          if (!conviteAbreNaTela(ctx, 'alquimia', { sessao: msg.sessao, convite: msg }, sabe, () => ctx.enviarAlquimia({ type: 'alquimia.sair', sessao: msg.sessao }))) return
+        } else {
+          // O mestre respondeu ao "Preparar": não há mais Pronto a repetir na volta de uma queda.
+          ctx.prontosDados.delete('alquimia')
+        }
+        if (msg.type === 'alquimia.recusado' && aberta?.convite.pinId !== msg.pinId) {
+          const id = ctx.nextNoticeId++
+          ctx.setState({ alquimiaRecusada: { id, pinId: msg.pinId, motivo: msg.motivo } })
+          setTimeout(() => {
+            // Só apaga o próprio aviso: uma recusa nova no meio tem o seu tempo.
+            if (ctx.state.alquimiaRecusada?.id === id) ctx.setState({ alquimiaRecusada: undefined })
+          }, ALQUIMIA_RECUSA_AVISO_MS)
+          return
+        }
+        const alquimia = receberAlquimia(aberta, msg)
+        if (alquimia !== aberta) ctx.setState({ alquimia, alquimiaRecusada: undefined })
         return
       }
       case 'pesca.convite':

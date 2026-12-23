@@ -671,6 +671,17 @@ export interface PlayerConnection extends PedidosDaCampanha {
    */
   motorCarregando(sim: boolean): void
   /**
+   * MESA DE ALQUIMIA ("Usar a mesa"): pede para abrir a bancada do pino `pinId`. `false` (nada sai) fora do jogo, com pino que
+   * não é de alquimia no mapa dele, com outra bancada aberta na tela ou com o socket fechado.
+   */
+  pedirAlquimia(pinId: string): boolean
+  /** ALQUIMIA: pede o número do preparo desta receita. Nada se gasta aqui. `false` com um preparo já correndo. */
+  prepararAlquimia(receita: string): boolean
+  /** ALQUIMIA: a nota de cada etapa. Quem gasta, calcula a qualidade e entrega é o mestre. Uma vez por preparo. */
+  fimAlquimia(notas: readonly number[]): boolean
+  /** ALQUIMIA: a tela fechou; o preparo do meio se perde sem gastar nada. */
+  fecharAlquimia(): void
+  /**
    * PESCA ("Jogador toca no pino"): pede para pescar no pino `pinId`. O
    * convite volta do mestre se a ficha estiver encostada. `false` (nada sai)
    * fora do jogo, com pino que não é de pesca "Jogador toca no pino" no mapa

@@ -43,6 +43,8 @@ import type { ObjetoMotivoDaRecusa } from '../../net/protocoloDoObjeto'
 import type { PuzzleMotivoDaRecusa } from '../../net/protocoloDoPuzzle'
 import type { RespostaDaFechaduraNoJogador } from '../fechadura/respostaDaFechadura'
 import type { DocumentoMotivoDaRecusa } from '../../net/protocoloDoDocumento'
+import type { AlquimiaMotivoDaRecusa } from '../../net/protocoloDaAlquimia'
+import type { AlquimiaDoJogador } from '../estadoDaAlquimia'
 import type { PescaMotivoDaRecusa } from '../../net/protocoloDaPesca'
 import type { MotivoDaRecusaDeMesa } from '../../net/protocoloDoJogoDeMesa'
 import type { JogoDeMesaDoJogador } from '../estadoDoJogoDeMesa'
@@ -587,6 +589,10 @@ export interface PlayerState {
   alavanca?: AlavancaDoJogador
   /** ALAVANCA "Girar a alavanca" no pino: o host não deixou (`alavanca.recusado`); some sozinho em `ALAVANCA_RECUSA_AVISO_MS`. */
   alavancaRecusado?: { id: number; pinId: string; motivo: AlavancaMotivoDaRecusa }
+  /** MESA DE ALQUIMIA: a bancada aberta nesta tela, como estado puro (`player/estadoDaAlquimia.ts`). Sai com `fecharAlquimia`, ou com a sala. */
+  alquimia?: AlquimiaDoJogador
+  /** MESA DE ALQUIMIA: o host não abriu a bancada (`alquimia.recusado`); some sozinho em `ALQUIMIA_RECUSA_AVISO_MS`. */
+  alquimiaRecusada?: { id: number; pinId: string; motivo: AlquimiaMotivoDaRecusa }
   /**
    * MINIGAME DE PESCA: o convite (do mestre, ou a volta do "Pescar" deste
    * jogador), o que chegou depois (estado, pausa, encerramento) e os lances

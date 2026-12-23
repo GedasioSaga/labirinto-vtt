@@ -93,3 +93,6 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
   apaga o campo. A regra é de `regras/copas.ts`: a tela não decide que árvore é copa.
 - "Copas transparentes" é do editor, só do mestre e só até fechar: mora na linha Telhados das Camadas
   (`TransparenteDosTelhados`, em `components/GridControls.tsx`). Jornada: `e2e/task-jornada-telhado-por-visao.spec.ts`.
+
+## A seção Alquimia (`AlquimiaDoObjetoFicha.tsx`, 23/12/2026)
+- Só na mesa de alquimia, antes dos Jogos de mesa: a chave "Preparar poções nesta mesa" cria ou tira o desafio `alquimia` preso ao objeto (o mesmo da página Jogos, com o mesmo Ctrl+Z), e ligada mostra o `PainelDaAlquimia` (dificuldade, jogar o preparo, receitas).

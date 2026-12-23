@@ -11,6 +11,8 @@ import type { usarMedidaEConversa } from './usarMedidaEConversa'
 import { CenarioOverlay } from '../../cenario/CenarioOverlay'
 import { chaveDaRevelacao } from '../cenarioNaTela'
 import { DancaOverlay } from '../../minigames/danca/tela/DancaOverlay'
+import { AlquimiaOverlay } from '../../minigames/alquimia/tela/AlquimiaOverlay'
+import { carriedItemsOf } from '../../lib/items'
 import { PescaOverlay } from '../../minigames/pesca/tela/PescaOverlay'
 import { JogoDeMesaNaTela } from '../JogoDeMesaNaTela'
 import { FogoOverlay } from '../../minigames/fogo/tela/FogoOverlay'
@@ -39,6 +41,8 @@ export function telasPorCima(ctx: EntradaDeTelasPorCima) {
     linhasDosDocumentos, documentoAberto, pedidoDeLeitura, nomeDoItemQueLeu, fecharLeituraDoDocumento, euNoPuzzle, pvNoPuzzle, agirNoPuzzle,
     sairDoPuzzle, puzzleFoiFechado, lerDaLista, reconnecting,
   } = ctx
+  // MESA DE ALQUIMIA: a mochila é a da ficha que está na bancada, a mesma de onde o mestre gasta.
+  const naBancada = state.alquimia === undefined ? undefined : map?.tokens.find((token) => token.id === state.alquimia?.convite.tokenId)
   return (
     <>
       {/* ANIMAÇÃO DO CENÁRIO: por cima do cartão do pino "!", até o "Pular" ou o fim. `key` por leitura: cada uma recomeça com o próprio texto. */}
@@ -47,6 +51,16 @@ export function telasPorCima(ctx: EntradaDeTelasPorCima) {
       )}
       {/* DANÇA: o convite do mestre abre a tela da dança por cima do mapa, até o resultado ou o encerramento. */}
       {state.danca && <DancaOverlay danca={state.danca} playerId={state.playerId} acoes={connection} fontesDaMusica={musicaDaSala} {...ajustesDaDanca} />}
+      {/* MESA DE ALQUIMIA: a bancada abre por cima do mapa, até o Fechar. */}
+      {state.alquimia && (
+        <AlquimiaOverlay
+          alquimia={state.alquimia}
+          mochila={naBancada === undefined ? [] : carriedItemsOf(naBancada)}
+          aoPreparar={(receita) => connection.prepararAlquimia(receita)}
+          aoTerminar={(notas) => connection.fimAlquimia(notas)}
+          aoFechar={() => connection.fecharAlquimia()}
+        />
+      )}
       {state.pesca && <PescaOverlay pesca={state.pesca} playerId={state.playerId} acoes={connection} {...ajustesDaPesca} />}
       {/* JOGOS DE MESA (F6): escolha, convites e a janela da partida, por cima do mapa. */}
       {state.jogoDeMesa && <JogoDeMesaNaTela jogo={state.jogoDeMesa} eu={state.selfName ?? ''} acoes={connection} />}

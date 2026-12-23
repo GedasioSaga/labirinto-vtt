@@ -12,6 +12,7 @@ import { textoDaRecusaDoObjeto } from '../../net/protocoloDoObjeto'
 import { EmpurrarEstatua } from '../puzzle/EmpurrarEstatua'
 import { textoDaRecusaDoPuzzle } from '../../net/protocoloDoPuzzle'
 import { textoDaRecusaDoDocumento } from '../../net/protocoloDoDocumento'
+import { textoDaRecusaDaAlquimia } from '../estadoDaAlquimia'
 import { textoDaRecusaDaPesca } from '../estadoDaPesca'
 import { textoDaRecusaDaMesa } from '../JogoDeMesaNaTela'
 import { textoDaRecusaDoTiro } from '../estadoDoTiro'
@@ -93,6 +94,12 @@ export function avisosERecusas(ctx: EntradaDeAvisosERecusas) {
       {puzzleFechado && !state.puzzleRecusado && (
         <p key={`fechado-${puzzleFechado.id}`} className="pp-notice pp-notice--travel" role="status" aria-live="polite">
           {puzzleFechado.texto}
+        </p>
+      )}
+      {/* ALQUIMIA no pino: o host não abriu a bancada (o cartão já fechou ao pedir). Some sozinho. */}
+      {state.alquimiaRecusada && (
+        <p key={`alquimia-${state.alquimiaRecusada.id}`} className="pp-notice pp-notice--travel" role="status" aria-live="polite">
+          {textoDaRecusaDaAlquimia(state.alquimiaRecusada.motivo)}
         </p>
       )}
       {state.pescaRecusada && (

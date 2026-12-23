@@ -136,6 +136,10 @@ export function cartoesDaMesa(ctx: EntradaDeCartoesDaMesa) {
           }}
           // O cartão fica aberto: a barra aparece (ou some) nele quando o recorte novo chega.
           onBarrar={alcancaPinoAberto ? (on) => connection.barPin(openPin.id, on) : undefined}
+          // ALQUIMIA "Usar a mesa": pedido enviado, o cartão sai; a bancada volta e abre por cima do mapa.
+          onUsarAMesa={() => {
+            if (connection.pedirAlquimia(openPin.id)) setOpenPinId(null)
+          }}
           // PESCA "Jogador toca no pino": pedido enviado, o cartão sai; o convite volta e abre a tela da pesca.
           onPescar={() => {
             if (connection.pedirPesca(openPin.id)) setOpenPinId(null)

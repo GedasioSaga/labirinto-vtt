@@ -3,6 +3,7 @@
  * importa nada do app, só os contratos de cada jogo, para que `types/map.ts`,
  * a rede e o painel dependam daqui sem ciclo.
  */
+import type { MinigameAlquimia } from './alquimia/tipos'
 import type { EntradaBolha, MinigameBolha } from './bolha/tipos'
 import type { MinigameDanca } from './danca/tipos'
 import type { MinigameFogo } from './fogo/tipos'
@@ -12,7 +13,7 @@ import type { CenaAlavanca, EntradaAlavanca, MinigameAlavanca } from './alavanca
 import type { MinigamePuzzle } from '../puzzles/tipos'
 
 /** O que fica gravado no pino (`Pin.minigame`): o desafio inteiro do jogo escolhido. */
-export type MinigameDoPino = MinigameDanca | MinigamePesca | MinigameTiro | MinigameFogo | MinigameBolha | MinigameAlavanca | MinigamePuzzle
+export type MinigameDoPino = MinigameDanca | MinigamePesca | MinigameTiro | MinigameFogo | MinigameBolha | MinigameAlavanca | MinigameAlquimia | MinigamePuzzle
 
 export type JogoDoMinigame = MinigameDoPino['jogo']
 

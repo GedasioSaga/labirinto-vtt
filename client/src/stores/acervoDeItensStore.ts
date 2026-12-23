@@ -3,6 +3,7 @@ import { definirAcervoDaFicha } from './acervoDaFichaStore'
 import { definirMunicoesDasArmas } from '../lib/batalha/municoesDoAcervo'
 import { definirPrecosDoAcervo } from '../lib/loja'
 import { isTauri } from '@tauri-apps/api/core'
+import { porDesenhosDaAlquimia } from './desenhosDaAlquimia'
 import {
   ACERVO_DE_ITENS_NAO_LIDO,
   acervoVazio,
@@ -99,6 +100,8 @@ export const useAcervoDeItensStore = create<AcervoDeItensState>()((set, get) => 
       const lido = await lerAcervoDeItens()
       if (mudancasNaTela !== antes) return
       set({ ...lido.acervo, aviso: lido.aviso, podeGravar: lido.lido })
+      // ALQUIMIA: o desenho dos itens de fábrica chega depois, sem segurar o Acervo; o disco o guarda na próxima gravação.
+      if (lido.lido) void porDesenhosDaAlquimia(get, (itens) => set({ itens }))
     },
 
     salvarItem: (item, pastas) => {

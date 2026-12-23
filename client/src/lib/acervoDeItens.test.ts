@@ -47,7 +47,7 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
   }),
 }))
 
-const { acervoDoTexto, CATEGORIAS_PADRAO, itemParaDar, lerAcervoDeItens, novoItemDoCatalogo, serializarAcervo, gravarAcervoDeItens } = await import('./acervoDeItens')
+const { acervoDoTexto, acervoVazio, CATEGORIAS_PADRAO, itemParaDar, lerAcervoDeItens, novoItemDoCatalogo, serializarAcervo, gravarAcervoDeItens } = await import('./acervoDeItens')
 const { useAcervoDeItensStore } = await import('../stores/acervoDeItensStore')
 
 const HASH = 'b'.repeat(64)
@@ -135,8 +135,12 @@ describe('leitura tolerante do índice', () => {
 })
 
 describe('disco', () => {
-  it('sem arquivo ainda: acervo vazio, lido (pode gravar)', async () => {
-    expect(await lerAcervoDeItens()).toEqual({ acervo: { itens: [], categorias: [...CATEGORIAS_PADRAO], pastas: [] }, aviso: null, lido: true })
+  it('sem arquivo ainda: só os itens da alquimia, na pasta deles, lido (pode gravar)', async () => {
+    const { acervo, aviso, lido } = await lerAcervoDeItens()
+    expect([aviso, lido]).toEqual([null, true])
+    expect(acervo.itens.map((item) => item.id)).toEqual(['alq_raiz_purifica', 'alq_lirio_amarelo', 'alq_flor_vitalis', 'alq_agua', 'alq_antidoto', 'alq_formula_de_recuperacao'])
+    expect(new Set(acervo.itens.map((item) => item.pasta))).toEqual(new Set(['pasta_alquimia']))
+    expect([acervo.categorias, acervo.pastas]).toEqual([[...CATEGORIAS_PADRAO, 'Alquimia'], [{ id: 'pasta_alquimia', nome: 'Alquimia' }]])
   })
 
   it('índice ilegível é guardado como .invalido antes de recomeçar', async () => {
@@ -164,6 +168,11 @@ describe('disco', () => {
 })
 
 describe('store do acervo: criar, editar, apagar', () => {
+  // O Acervo que este app já abriu e o mestre esvaziou: sem arquivo nenhum ele nasce com os itens da alquimia (`comAAlquimia`).
+  beforeEach(() => {
+    textos.set(INDICE, serializarAcervo(acervoVazio()))
+  })
+
   it('cria, edita e apaga, gravando cada passo; categoria nova entra na lista', async () => {
     const store = useAcervoDeItensStore.getState()
     await store.recarregar()

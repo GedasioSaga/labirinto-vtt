@@ -22,6 +22,7 @@ import type { FalasDitas, LeiturasDosCenarios } from '../types/cenarioEFalas'
 import type { FogoAoVivo, FogoConviteResultado } from './fogoNoHost'
 import type { LaserMessage } from './protocol'
 import type { MapData } from '../types/map'
+import type { AlquimiaAoVivo } from './alquimiaNoHost'
 import type { PescaAoVivo, PescaConviteResultado } from './pescaNoHost'
 import type { JogosDeMesaNoMestre, ResultadoDoDesafio } from './jogoDeMesaNoHost'
 import type { JogoDeMesaMesaMessage } from './protocoloDoJogoDeMesa'
@@ -363,6 +364,8 @@ export interface HostSession {
   alavanca(): AlavancaAoVivo | null
   /** A rodada ao vivo (tempo, ponte, corrente, giros), lida pelo painel a cada 100 ms; `null` = sem rodada. */
   vivoDaAlavanca(): AlavancaVivoNoMestre | null
+  /** MESA DE ALQUIMIA: a bancada de cada jogador (aberta, preparando, com o frasco pronto). O mestre só lê: quem abre é quem encosta. */
+  alquimia(): AlquimiaAoVivo[]
   /**
    * MINIGAME DE PESCA ("Mestre chama"): `pesca.convite` (o desafio do pino
    * `pinId`) aos escolhidos que estão na sala e jogando, na ordem da sala, até

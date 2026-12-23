@@ -14,6 +14,7 @@ import type { JogoDoMinigame, MinigameDoPino } from '../minigames/tipos'
 import { cooperacaoDoPuzzle } from '../puzzles/cooperacao/cooperacao'
 import { ehJogoDoRegistro, entradaDoMinigame, nomeDoJogoDoDesafio, padraoDoJogo, REGISTRO_DE_MINIGAMES, type EntradaDoDesafio } from '../minigames/registro'
 import type { ProgressoDoPuzzle } from '../puzzles/tipos'
+import { MINIGAME_ALQUIMIA_PADRAO } from '../minigames/alquimia/tipos'
 import { ALAVANCA_LUGAR_MAX_LENGTH, CONVITE_DA_CENA_ALAVANCA } from '../minigames/alavanca/tipos'
 import { FALA_DO_CENARIO_BOLHA, MINIGAME_BOLHA_PADRAO } from '../minigames/bolha/tipos'
 import { FALA_MAX_LENGTH, NPC_MAX_LENGTH } from '../minigames/danca/tipos'
@@ -61,6 +62,8 @@ export function nomeAutomatico(desafio: Pick<Desafio, 'minigame'>): string {
     return (doPuzzle === '' ? jogo : jaDiz ? doPuzzle : `${jogo}: ${doPuzzle}`).slice(0, DESAFIO_NOME_MAX_LENGTH)
   }
   const npc = typeof minigame.npc === 'string' ? minigame.npc.trim() : ''
+  // Na alquimia quem chama é a própria mesa, até o mestre pôr alguém para cuidar dela.
+  if (minigame.jogo === 'alquimia' && npc === MINIGAME_ALQUIMIA_PADRAO.npc) return npc
   if (npc !== '') return `${jogo} com ${npc}`.slice(0, DESAFIO_NOME_MAX_LENGTH)
   const lugar = minigame.jogo === 'alavanca' ? '' : (lugarDoConvite(minigame) ?? '').trim()
   return (lugar === '' ? jogo : `${jogo}: ${lugar}`).slice(0, DESAFIO_NOME_MAX_LENGTH)
@@ -163,6 +166,8 @@ export function comConvite(minigame: MinigameDoPino, mudanca: Partial<ConviteDoD
     case 'danca':
       return { ...minigame, npc, fala }
     case 'bolha':
+      return { ...minigame, npc, fala }
+    case 'alquimia':
       return { ...minigame, npc, fala }
   }
 }

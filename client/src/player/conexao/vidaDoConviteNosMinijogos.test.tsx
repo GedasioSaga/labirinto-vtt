@@ -1,5 +1,5 @@
 /**
- * A VIDA DO CONVITE, em tabela (goal de 22/12): cada coisa que acontece a quem foi chamada para um minijogo, nos seis
+ * A VIDA DO CONVITE, em tabela (goal de 22/12): cada coisa que acontece a quem foi chamada para um minijogo, nos sete
  * minijogos de convite, com o que o mestre tem de achar dela e o que a tela dela tem de mostrar. A regra é uma só
  * (`regras/convite/vidaDoConvite.ts`); minijogo novo com convite entra em `JOGOS`, e ganha a tabela inteira.
  * Mestre e página de verdade dos dois lados (`mesaComQueda.fixture.ts`).
@@ -7,6 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildPin, createEmptyMap } from '../../lib/mapFactory'
 import { minigamePadrao } from '../../lib/pins'
+import { MINIGAME_ALQUIMIA_PADRAO } from '../../minigames/alquimia/tipos'
 import { MINIGAME_ALAVANCA_PADRAO } from '../../minigames/alavanca/tipos'
 import { MINIGAME_BOLHA_PADRAO } from '../../minigames/bolha/tipos'
 import { MINIGAME_FOGO_PADRAO } from '../../minigames/fogo/tipos'
@@ -15,12 +16,14 @@ import { MINIGAME_TIRO_PADRAO } from '../../minigames/tiro/tipos'
 import type { MinigameDoPino } from '../../minigames/tipos'
 import type { HostWorld } from '../../net/hostSession'
 import type { FogoAlturaNoPlacar, FogoPlacar } from '../../net/protocoloDoFogo'
+import { INGREDIENTES, RECEITAS } from '../../regras/alquimia/tabela'
 import type { Token } from '../../types/map'
 import { mesaComQueda, type PaginaDaMesa } from './mesaComQueda.fixture'
 
 const PINO = 'pino-jogo'
 type Mesa = ReturnType<typeof mesaComQueda>
 type Nome = 'Ana' | 'Bia'
+const NOMES: readonly Nome[] = ['Ana', 'Bia']
 
 /** O que o mestre acha dela, numa palavra só para os seis jogos. `fora da mesa`: recusou, saiu ou nem está mais na lista. */
 type NoMestre = 'convidada' | 'pronta' | 'jogando' | 'terminou' | 'fora da mesa'
@@ -35,6 +38,8 @@ interface Jogo {
   umPorVez: boolean
   /** Como ela fica no mestre, e o que a tela mostra, na volta de uma queda no meio do jogo. */
   voltaDoMeio: [NoMestre, NaTela]
+  /** A mesa de alquimia é de quem encosta: o mestre não chama, não pausa e não encerra. No lugar do "mestre chama", cada uma pede no pino. */
+  semOMestre?: true
   /** O desfecho da mesa espera todas acabarem: quem saiu não pode ser esperada. */
   mesaEspera: boolean
   minigame(entrada: 'mestre' | 'pino'): MinigameDoPino
@@ -52,6 +57,8 @@ interface Jogo {
 
 const PALAVRAS: Readonly<Record<string, NoMestre>> = {
   convidado: 'convidada',
+  convidada: 'convidada',
+  preparando: 'jogando',
   pronto: 'pronta',
   pescando: 'jogando',
   atirando: 'jogando',
@@ -230,9 +237,43 @@ const JOGOS: Jogo[] = [
       return naTela(a === undefined ? null : { fim: a.encerrada !== undefined || a.fim !== undefined, jogo: a.comecar !== undefined, pronta: a.pronto })
     },
   },
+  {
+    nome: 'alquimia',
+    esperaComecar: false,
+    umPorVez: false,
+    semOMestre: true,
+    // O preparo do meio se perde sem gastar nada, e a bancada espera a volta.
+    voltaDoMeio: ['convidada', 'convite'],
+    mesaEspera: false,
+    minigame: () => ({ ...MINIGAME_ALQUIMIA_PADRAO }),
+    chama: (m, ids) => {
+      for (const nome of NOMES) if (ids.includes(m.idDe(nome))) m.pagina(nome).conexao.pedirAlquimia(PINO)
+      m.escoa()
+    },
+    pede: ({ conexao }) => conexao.pedirAlquimia(PINO),
+    pronto: ({ conexao }) => conexao.prepararAlquimia(RECEITAS[0].id),
+    comeca: () => undefined,
+    joga: (m, quem) => {
+      // O mestre não aceita notas que chegam antes de dar tempo de jogar.
+      vi.setSystemTime(Date.now() + 60_000)
+      m.pagina(quem).conexao.fimAlquimia(RECEITAS[0].preparo.map(() => 1))
+    },
+    fecha: ({ conexao }) => conexao.fecharAlquimia(),
+    encerra: () => undefined,
+    lista: (m) => ({
+      fase: 'aberta',
+      participantes: m.s.alquimia().filter((b) => b.pinId === PINO).map((b) => ({ nome: NOMES.find((nome) => m.idDe(nome) === b.playerId) ?? '', status: b.status })),
+    }),
+    tela: (quem) => {
+      const a = quem.estado().alquimia
+      return naTela(a === undefined ? null : { fim: a.frasco !== undefined && a.preparo === undefined, jogo: a.preparo !== undefined, pronta: false })
+    },
+  },
 ]
 
-const ficha = (id: string, x: number): Token => ({ id, characterId: null, name: `nome-${id}`, x, y: 200, size: 1, image: null })
+/** Só a mesa de alquimia olha a mochila: um pouco de cada ingrediente. */
+const INGREDIENTES_NA_MOCHILA = INGREDIENTES.map(({ id, itemId, nome }) => ({ id: `vaga-${id}`, itemId, nome, quantidade: 5 }))
+const ficha = (id: string, x: number): Token => ({ id, characterId: null, name: `nome-${id}`, x, y: 200, size: 1, image: null, mochila: INGREDIENTES_NA_MOCHILA })
 const salao = (minigame: MinigameDoPino): HostWorld => ({
   open: {
     sceneId: 's-salao',
@@ -318,6 +359,7 @@ const FORA = (): [NoMestre, NaTela] => ['fora da mesa', 'fechada']
 const PRONTA = (jogo: Jogo): [NoMestre, NaTela] => (jogo.esperaComecar ? ['pronta', 'pronta'] : ['jogando', 'jogo'])
 const esperaComecar = (jogo: Jogo): boolean => jogo.esperaComecar
 const temPedido = (jogo: Jogo): boolean => jogo.pede !== undefined
+const oMestreManda = (jogo: Jogo): boolean => jogo.semOMestre !== true
 
 const LINHAS: Linha[] = [
   { evento: 'o mestre chama', acontece: (c) => c.chama('Ana', 'Bia'), fica: NO_CONVITE, apronta: true },
@@ -342,6 +384,7 @@ const LINHAS: Linha[] = [
   },
   {
     evento: 'diz "Agora não", a rede cai sem o mestre ver, ele chama de novo, e ela volta',
+    em: oMestreManda,
     acontece: (c) => {
       c.chama('Ana', 'Bia')
       c.fecha()
@@ -512,6 +555,7 @@ const LINHAS: Linha[] = [
   },
   {
     evento: 'cai, o mestre encerra, e ela volta',
+    em: oMestreManda,
     acontece: (c) => {
       c.chama('Ana', 'Bia')
       c.ana.cai()
@@ -523,7 +567,7 @@ const LINHAS: Linha[] = [
   {
     evento: 'cai no convite, o mestre pausa e retoma com ela fora, e ela volta',
     // Só onde cada uma joga no seu tempo há pausa com gente ainda no convite.
-    em: (jogo) => !jogo.esperaComecar,
+    em: (jogo) => !jogo.esperaComecar && oMestreManda(jogo),
     acontece: (c) => {
       const pausa = (): void => c.m.entrega(c.jogo.nome === 'tiro' ? c.m.s.pausarTiro(PINO) : c.m.s.pausarPesca(PINO))
       const retoma = (): void => c.m.entrega(c.jogo.nome === 'tiro' ? c.m.s.retomarTiro(PINO) : c.m.s.retomarPesca(PINO))
@@ -604,6 +648,7 @@ const LINHAS: Linha[] = [
   },
   {
     evento: 'o mestre encerra no convite',
+    em: oMestreManda,
     acontece: (c) => {
       c.chama('Ana', 'Bia')
       c.encerra()
@@ -612,6 +657,7 @@ const LINHAS: Linha[] = [
   },
   {
     evento: 'o mestre encerra no meio do jogo',
+    em: oMestreManda,
     acontece: (c) => {
       c.noMeio()
       c.encerra()

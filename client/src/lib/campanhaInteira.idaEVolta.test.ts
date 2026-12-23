@@ -26,6 +26,9 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { AutomacaoDoAcionavel, CarriedItem, EfeitoDaAutomacao, MapData, Token } from '../types/map'
 import { filterMapForPlayer } from './fogFilter'
+import { novoDesafio } from './desafios'
+import { frascoDoPreparo } from '../regras/alquimia/preparo'
+import { receitaPeloId } from '../regras/alquimia/tabela'
 import { ADVENTURE_VERSION, parseAdventure, sceneFileFor, serializeAdventure, type Adventure } from './adventure'
 import { AJUSTES_PADRAO, type ArranjoSalvo } from '../regras/interior/meusArranjos'
 import { deleteMap, saveAdventureToDisk, openMapFileFirst } from './mapFileIO'
@@ -275,9 +278,15 @@ const CORDA: CarriedItem = { id: 'item_corda', nome: 'Corda', descricao: 'Dez me
 const LANTERNA: CarriedItem = { id: 'item_lanterna', nome: 'Lanterna', categoria: 'Ferramenta', itemId: 'acervo_lanterna', tipo: 'outros' }
 const MAPA_DO_TESOURO: CarriedItem = { id: 'item_mapa', nome: 'Mapa do tesouro', itemId: 'acervo_mapa', tipo: 'outros' }
 
+/** O que saiu da mesa de alquimia (23/12/2026): dois Antídotos e uma Fórmula fraca, que é outro item, com o efeito pela metade. */
+const DA_ALQUIMIA: CarriedItem[] = (['antidoto', 'formulaDeRecuperacao'] as const).flatMap((id) => {
+  const receita = receitaPeloId(id)
+  return receita === null ? [] : [{ ...frascoDoPreparo(receita, id === 'antidoto' ? 'boa' : 'fraca', null), id: `item_${id}`, ...(id === 'antidoto' ? { quantidade: 2 } : {}) }]
+})
+
 /** Das fichas da PASTA (o `rpg.json` que os mapas dela herdam). */
 const LUFFY = ficha('p_luffy', 'Luffy', 300, 300)
-const NAMI = { ...ficha('p_nami', 'Nami', 220, 240), mochila: [MAPA_DO_TESOURO], moedas: 1200 }
+const NAMI = { ...ficha('p_nami', 'Nami', 220, 240), mochila: [MAPA_DO_TESOURO, ...DA_ALQUIMIA], moedas: 1200 }
 /** Da AVENTURA (o `adventure.json`): fica guardada mesmo com o mapa herdando a pasta. */
 const ZORO = { ...ficha('p_zoro', 'Zoro', 410, 500), mochila: [LANTERNA], moedas: 30, dono: 'conta_zoro' }
 
@@ -288,7 +297,7 @@ function boneco(id: string, nome: string, characterId: string | null, x: number,
 function cenaDaVila(): MapData {
   // Largura e altura em px (20 x 16 casas de 64).
   const mapa = createEmptyMap('map_vila', 'Vila Foosha', 1280, 1024, 64)
-  return { ...mapa, regions: [PORAO_QUE_INUNDA, CASA_COM_PLANTA], walls: PAREDES_DA_PLANTA, props: [CAMA_DA_PLANTA], tokens: [boneco('t_luffy', 'Luffy', 'p_luffy', 96, 96), boneco('t_nami', 'Nami', 'p_nami', 224, 96)] }
+  return { ...mapa, regions: [PORAO_QUE_INUNDA, CASA_COM_PLANTA], walls: PAREDES_DA_PLANTA, props: [CAMA_DA_PLANTA, MESA_DE_ALQUIMIA], desafios: [DESAFIO_DA_ALQUIMIA], tokens: [boneco('t_luffy', 'Luffy', 'p_luffy', 96, 96), boneco('t_nami', 'Nami', 'p_nami', 224, 96)] }
 }
 
 /**
@@ -310,6 +319,15 @@ const PAREDES_DA_PLANTA: MapData['walls'] = [
   { id: 'w_porta_do_quarto', x1: 320, y1: 416, x2: 320, y2: 480, blocksLight: true, blocksMove: true, door: { open: false, locked: false, kind: 'normal' }, wallKind: 'interior', planta: { casa: 'r_casa', assinatura: 'e5f6a7b8' } },
 ]
 const CAMA_DA_PLANTA: MapData['props'][number] = { id: 'p_cama_da_planta', src: '', x: 384, y: 448, width: 64, height: 128, linkedMapPath: null, mobilia: 'catre', planta: { casa: 'r_casa' } }
+
+/** A MESA DE ALQUIMIA (23/12/2026): o móvel e o desafio preso a ele, com cada escolha do mestre fora do padrão. */
+const MESA_DE_ALQUIMIA: MapData['props'][number] = { id: 'p_mesa_de_alquimia', src: '', x: 832, y: 192, width: 128, height: 64, linkedMapPath: null, mobilia: 'mesaDeAlquimia' }
+const DESAFIO_DA_ALQUIMIA: NonNullable<MapData['desafios']>[number] = {
+  ...novoDesafio('d_alquimia', 'alquimia', { tipo: 'objeto', propId: MESA_DE_ALQUIMIA.id }),
+  nome: 'Bancada da Erva',
+  nomeProprio: true,
+  minigame: { jogo: 'alquimia', npc: 'Dona Erva', fala: 'Mão leve.', dificuldade: 'dificil', jogarOPreparo: false, receitas: ['antidoto'] },
+}
 
 /** A SALA QUE INUNDA (6a): o porão da Vila, onde o mestre põe a água que sobe. */
 const PORAO_QUE_INUNDA: MapData['regions'][number] = {
@@ -827,6 +845,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(mapaDaCenaDeFundo(MASMORRA).tokens.find((t) => t.id === 't_goblin')?.semRastro, 'a ficha que não deixa rastro').toBe(true)
     expect(mapaDaCenaDeFundo(MASMORRA).regions, 'o som da sala (som pela porta) volta com o abafa, o texto e o vazamento').toEqual([OFICINA_QUE_MARTELA])
     const vilaReaberta = useMapStore.getState().map
+    expect(vilaReaberta.desafios, 'a mesa de alquimia volta com a dificuldade, o preparo e as receitas do mestre').toEqual([DESAFIO_DA_ALQUIMIA])
     expect(
       [vilaReaberta.regions.find((r) => r.id === CASA_COM_PLANTA.id)?.planta, ...PAREDES_DA_PLANTA.map((p) => vilaReaberta.walls.find((w) => w.id === p.id)?.planta), vilaReaberta.props.find((p) => p.id === CAMA_DA_PLANTA.id)?.planta],
       'a planta da casa (a sala, a divisória com a porta e a cama) volta igual',
@@ -835,7 +854,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(useMapStore.getState().map.plataformas?.find((p) => p.id === idDaPlataforma), 'a plataforma volta igual').toEqual(plataformaGravada)
     const vistaReaberta = { andar: useMapStore.getState().map.andar, retrato: useMapStore.getState().map.retrato, ladoDeFora: useMapStore.getState().map.ladoDeFora, aberturas: useMapStore.getState().map.aberturas }
     expect(vistaReaberta, 'a vista do jogador (andar secreto, retrato, lado de fora, abertura) volta igual').toEqual(vistaGravada)
-    expect(JSON.parse(disco.textos.get(CAMINHO_DA_VILA) ?? 'null'), 'map.json no formato 3').toMatchObject({ versaoDoFormato: 3 })
+    expect(JSON.parse(disco.textos.get(CAMINHO_DA_VILA) ?? 'null'), 'map.json no formato 8 (a mesa de alquimia)').toMatchObject({ versaoDoFormato: 8 })
 
     // A mesa da sala volta PELO ARQUIVO, pela chave da aventura reaberta (`currentTableId` do App).
     const idDaMesa = reaberta.adventure?.id ?? ''

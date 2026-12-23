@@ -1,5 +1,6 @@
 import { ehJogoDoRegistro, padraoDoJogo, type MinigamesPorJogo } from '../../minigames/registro'
 import type { JogoDoMinigame, MinigameDoPino } from '../../minigames/tipos'
+import { DIFICULDADES_ALQUIMIA, MINIGAME_ALQUIMIA_PADRAO, receitasLidas, type MinigameAlquimia } from '../../minigames/alquimia/tipos'
 import { lerPuzzleDoArquivo } from '../../puzzles/leitor'
 import type { MinigamePuzzle } from '../../puzzles/tipos'
 import {
@@ -170,7 +171,25 @@ const LEITORES_DO_ARQUIVO: { readonly [J in JogoDoMinigame]: (valor: object) => 
   fogo: lerFogoDoArquivo,
   bolha: lerBolhaDoArquivo,
   alavanca: lerAlavancaDoArquivo,
+  alquimia: lerAlquimiaDoArquivo,
   puzzle: lerPuzzleDoDisco,
+}
+
+/**
+ * A MESA DE ALQUIMIA do disco: a dificuldade fora da lista volta o padrão, o preparo só fica desligado com `false` escrito, e a
+ * lista de receitas guarda só as que a tabela conhece (ausente = todas).
+ */
+function lerAlquimiaDoArquivo(valor: object): MinigameAlquimia {
+  const padrao = MINIGAME_ALQUIMIA_PADRAO
+  const receitas = receitasLidas(campoDoArquivo(valor, 'receitas'))
+  return {
+    jogo: 'alquimia',
+    npc: textoDoArquivo(campoDoArquivo(valor, 'npc'), NPC_MAX_LENGTH, padrao.npc),
+    fala: textoDoArquivo(campoDoArquivo(valor, 'fala'), FALA_MAX_LENGTH, padrao.fala),
+    dificuldade: umDaLista(DIFICULDADES_ALQUIMIA, campoDoArquivo(valor, 'dificuldade')) ?? padrao.dificuldade,
+    jogarOPreparo: campoDoArquivo(valor, 'jogarOPreparo') !== false,
+    ...(receitas === undefined ? {} : { receitas }),
+  }
 }
 
 /**

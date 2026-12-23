@@ -391,5 +391,9 @@
  * `tiro.desistir` (só a `sessao`; o "Agora não" e a tela fechada no meio); mestre antigo recusa (`error invalid_message`)
  * e segue achando que ela está lá. Campos do convite: `pronto` (dança, fogo, bolha e alavanca), só no repetido da volta e só
  * se o mestre a tem pronta; `chamada` (pesca e tiro), da segunda chamada em diante na mesma sessão. Página antiga ignora os dois.
+ *
+ * 23/12/2026 (a mesa de alquimia, `protocoloDaAlquimia.ts`), tudo aditivo. Mestre -> jogador: `alquimia.mesa`, `alquimia.preparo`,
+ * `alquimia.frasco` e `alquimia.recusado`, só a quem abriu a mesa. Jogador -> mestre: `alquimia.pedir`, `alquimia.preparar`,
+ * `alquimia.fim` e `alquimia.sair`. Página antiga ignora; mestre antigo recusa (`error invalid_message`) e nada se gasta.
  */
 export const PROTOCOL_VERSION = 1

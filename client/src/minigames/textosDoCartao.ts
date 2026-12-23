@@ -19,6 +19,8 @@ export const TEXTOS_DO_JOGO: Record<JogoDoMinigame, { titulo: string; vazio: str
   fogo: { titulo: 'Fogo na Floresta', vazio: 'Fogo na floresta! Alguém precisa de ajuda aqui.', doMestre: 'Fogo na floresta. O mestre chama quando for a hora.' },
   bolha: { titulo: "Bolha d'Água", vazio: 'Fogo! Alguém precisa de ajuda para apagar com bolhas.', doMestre: "Bolha d'Água. O mestre chama quando for a hora." },
   alavanca: { titulo: 'Alavanca da ponte', vazio: 'Uma alavanca diante da ponte levadiça erguida.', doMestre: 'Alavanca da ponte. O mestre chama quando for a hora.' },
+  // A mesa de alquimia também começa por quem encosta; o `doMestre` só aparece no cartão que não tem como pedir daqui.
+  alquimia: { titulo: 'Mesa de alquimia', vazio: 'Almofariz, frascos e uma chama baixa. Dá para preparar poções aqui.', doMestre: 'Mesa de alquimia. Encoste a ficha e toque em "Usar a mesa".' },
   // O puzzle começa pelo jogador ("Examinar", na tela do puzzle); o mestre nunca chama. O nome dele não vem no recorte.
   puzzle: { titulo: 'Puzzle', vazio: 'Há algo aqui para examinar de perto.', doMestre: 'Um mecanismo para examinar de perto.' },
 }

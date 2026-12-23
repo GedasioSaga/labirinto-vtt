@@ -21,6 +21,9 @@ export const TEXTO_DA_ALAVANCA_NO_PINO = 'Encoste no selo e toque em "Girar a al
 export const TEXTO_LONGE_DA_ALAVANCA = 'Chegue mais perto para girar a alavanca.'
 /** Debaixo do "Girar a alavanca": sozinho é aqui; a equipe, o mestre chama. */
 export const TEXTO_ALAVANCA_EM_EQUIPE = 'Sozinho, aqui mesmo. Em equipe, o mestre chama.'
+/** A mesa de alquimia sem como pedir daqui (o cartão que o mestre mostrou). */
+export const TEXTO_DA_ALQUIMIA_NO_PINO = 'Mesa de alquimia. Encoste a ficha e toque em "Usar a mesa".'
+export const TEXTO_LONGE_DA_ALQUIMIA = 'Chegue mais perto para usar a mesa.'
 /** Pesca "O jogador começa no selo" sem como pedir daqui (o cartão que o mestre mostrou). */
 export const TEXTO_DA_PESCA_NO_PINO = 'Pesca. Encoste no selo e toque em "Pescar".'
 export const TEXTO_LONGE_DA_PESCA = 'Chegue mais perto para pescar.'

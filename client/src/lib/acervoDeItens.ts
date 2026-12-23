@@ -7,6 +7,7 @@ import type { EfeitoDoItem, LuzDoItem, RequisitosNaVaga } from '../types/map'
 import { requisitosGuardados } from './batalha/requisitos/guardados'
 import { efeitoDoItemLido, ITEM_SEM_NOME } from './leituraDoItem'
 import { ensureDir, writeTextFileSafely } from './mapFileIO'
+import { comAAlquimia } from './itens/alquimiaNoAcervo'
 import { converterItensDoAcervo } from './itens/conversao/acervo'
 import { blocosDoItemLidos, confiraLido, tipoDoItemLido } from './itens/leitura'
 import type { BlocosDoItem, ItemDoCatalogo, TiroDaMunicao } from './itens/modelo'
@@ -57,8 +58,12 @@ const ARQUIVO_ANTES_DO_REPARO_DOS_ALVOS = 'itens.json.antes-do-reparo-dos-alvos'
  * 6 (26/11/2026): o sistema de itens refeito (docs/design/itens-rework/PLANO.md, E1): o `tipo` e os blocos de regra, preenchidos
  *   na leitura (`converterItensDoAcervo`); o índice de antes fica guardado UMA vez (`.antes-itens-v2`). Índice de versão MAIOR que
  *   esta abre só para leitura: o app de antes apagaria ao regravar o que não conhece (R2 do plano).
+ * 7 (23/12/2026): a alquimia entrou (docs/design/alquimia/ENCAIXE.md); o índice de antes ganha a categoria, a pasta e os itens de
+ *   fábrica uma vez (`comAAlquimia`, em `./itens/alquimiaNoAcervo`). O que o mestre apagar depois não volta.
  */
-const VERSAO_DO_INDICE = 6
+const VERSAO_DO_INDICE = 7
+/** A versão que trouxe os ingredientes e as poções da alquimia. */
+const VERSAO_DA_ALQUIMIA = 7
 /** A versão do sistema de itens refeito: o índice de antes dela é guardado ao lado antes da 1ª gravação. */
 const VERSAO_DOS_ITENS_V2 = 6
 /** A cópia do índice de antes do sistema de itens refeito (PLANO §2.1, regra 5), guardada UMA vez, nunca por cima. */
@@ -366,7 +371,7 @@ async function lerIndice(): Promise<AcervoDeItensLido> {
   let texto: string
   try {
     caminho = await join(await pastaDoAcervo(), ARQUIVO_DO_INDICE)
-    if (!(await exists(caminho))) return { acervo: acervoVazio(), aviso: null, lido: true }
+    if (!(await exists(caminho))) return { acervo: comAAlquimia(acervoVazio(), CATEGORIAS_MAX), aviso: null, lido: true }
     texto = await readTextFile(caminho)
   } catch (erro) {
     return { acervo: acervoVazio(), aviso: `${AVISO}: ${motivo(erro)}.`, lido: false }
@@ -378,7 +383,8 @@ async function lerIndice(): Promise<AcervoDeItensLido> {
   }
   // A peça de puzzle entra aqui, na leitura do disco, e não em `acervoDoTexto`: aquela segue devolvendo o índice com as migrações das versões 2 e 3 só.
   if (indice !== null) {
-    const acervo = indice.versao < VERSAO_DA_PECA_DE_PUZZLE ? comAPecaDePuzzle(indice.acervo) : indice.acervo
+    const comPuzzle = indice.versao < VERSAO_DA_PECA_DE_PUZZLE ? comAPecaDePuzzle(indice.acervo) : indice.acervo
+    const acervo = indice.versao < VERSAO_DA_ALQUIMIA ? comAAlquimia(comPuzzle, CATEGORIAS_MAX) : comPuzzle
     // Sistema de itens refeito (E1): a conversão na leitura, idempotente; o arquivo só muda quando o app grava de novo.
     return { acervo: { ...acervo, itens: converterItensDoAcervo(acervo.itens) }, aviso: null, lido: true }
   }

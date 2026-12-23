@@ -5,6 +5,7 @@ import type { MinigameTiro } from '../minigames/tiro/tipos'
 import type { MinigameFogo } from '../minigames/fogo/tipos'
 import type { MinigameBolha } from '../minigames/bolha/tipos'
 import type { MinigameAlavanca } from '../minigames/alavanca/tipos'
+import type { MinigameAlquimia } from '../minigames/alquimia/tipos'
 import type { MinigamePuzzle } from '../puzzles/tipos'
 import type { JogoDoMinigame, MinigameDoPino } from '../minigames/tipos'
 import { ehJogoDoRegistro, nomeDoJogo, padraoDoJogo } from '../minigames/registro'
@@ -250,12 +251,15 @@ export function copiarMinigame(minigame: MinigameTiro): MinigameTiro
 export function copiarMinigame(minigame: MinigameFogo): MinigameFogo
 export function copiarMinigame(minigame: MinigameBolha): MinigameBolha
 export function copiarMinigame(minigame: MinigameAlavanca): MinigameAlavanca
+export function copiarMinigame(minigame: MinigameAlquimia): MinigameAlquimia
 export function copiarMinigame(minigame: MinigamePuzzle): MinigamePuzzle
 export function copiarMinigame(minigame: MinigameDoPino): MinigameDoPino
 export function copiarMinigame(minigame: MinigameDoPino): MinigameDoPino {
   switch (minigame.jogo) {
     // O puzzle é dado fundo (encaixes, metades, pesos, desfecho, a mecânica futura como veio): cópia inteira.
+    // A alquimia guarda a lista de receitas da mesa: cópia inteira também.
     case 'puzzle':
+    case 'alquimia':
       return structuredClone(minigame)
     case 'danca':
       return {

@@ -9,6 +9,7 @@ import { estatuaDoSelo } from '../../puzzles/estatuas/estatuasQueAndam'
 import { avisoDaEstatua } from '../puzzle/estatuaNoMapa'
 import { PUZZLE_RECUSA_AVISO_MS } from './partesDoEstado'
 import { type JogoDeMesaPlayerMessage, parseJogoDeMesaPlayerMessage } from '../../net/protocoloDoJogoDeMesa'
+import { type AlquimiaPlayerMessage, parseAlquimiaPlayerMessage } from '../../net/protocoloDaAlquimia'
 import { type PescaPlayerMessage, parsePescaPlayerMessage } from '../../net/protocoloDaPesca'
 import { type FogoPlayerMessage, parseFogoPlayerMessage } from '../../net/protocoloDoFogo'
 import { type BolhaPlayerMessage, parseBolhaPlayerMessage } from '../../net/protocoloDaBolha'
@@ -132,6 +133,12 @@ export function criarEnvios(ctx: ContextoDosEnvios) {
     return conferida !== null && send(conferida)
   }
 
+  /** MESA DE ALQUIMIA: a mesma conferência do host antes de sair, como a pesca. */
+  function enviarAlquimia(message: AlquimiaPlayerMessage): boolean {
+    const conferida = parseAlquimiaPlayerMessage(message)
+    return conferida !== null && send(conferida)
+  }
+
   function enviarPesca(message: PescaPlayerMessage): boolean {
     const conferida = parsePescaPlayerMessage(message)
     return conferida !== null && send(conferida)
@@ -177,5 +184,5 @@ export function criarEnvios(ctx: ContextoDosEnvios) {
     return true
   }
 
-  return { enviarDanca, enviarObjeto, enviarDocumento, enviarPuzzle, receberPuzzle, enviarJogoDeMesa, enviarPesca, enviarFogo, enviarBolha, enviarAlavanca, enviarTiro, send }
+  return { enviarDanca, enviarObjeto, enviarDocumento, enviarPuzzle, receberPuzzle, enviarJogoDeMesa, enviarAlquimia, enviarPesca, enviarFogo, enviarBolha, enviarAlavanca, enviarTiro, send }
 }

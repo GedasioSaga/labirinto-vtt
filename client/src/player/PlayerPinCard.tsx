@@ -31,6 +31,7 @@ import {
   TEXTO_ALAVANCA_EM_EQUIPE,
   TEXTO_BOLHA_EM_EQUIPE,
   TEXTO_DA_ALAVANCA_NO_PINO,
+  TEXTO_DA_ALQUIMIA_NO_PINO,
   TEXTO_DA_BOLHA_NO_PINO,
   TEXTO_DA_FECHADURA,
   TEXTO_DA_PESCA_NO_PINO,
@@ -39,6 +40,7 @@ import {
   TEXTO_FOGO_EM_EQUIPE,
   TEXTO_LONGE,
   TEXTO_LONGE_DA_ALAVANCA,
+  TEXTO_LONGE_DA_ALQUIMIA,
   TEXTO_LONGE_DA_BOLHA,
   TEXTO_LONGE_DA_PESCA,
   TEXTO_LONGE_DO_FOGO,
@@ -102,6 +104,7 @@ export function PlayerPinCard({
   peekWaiting = false,
   onBarrar,
   onVerAnimacao,
+  onUsarAMesa,
   onPescar,
   onAtirar,
   onApagarFogo,
@@ -230,6 +233,8 @@ export function PlayerPinCard({
   // Do desafio, só o jogo e como começa chegam (`minigameVisivel`): a pesca
   // "Jogador toca no pino" é o único minigame com gesto aqui.
   const pesca = minigame && pin.minigameVisivel?.jogo === 'pesca' ? pin.minigameVisivel.entrada : null
+  // A mesa de alquimia sempre começa por quem encosta.
+  const alquimia = minigame && pin.minigameVisivel?.jogo === 'alquimia'
   // A barraca de tiro, do mesmo jeito: só o jogo e como começa.
   const tiro = minigame && pin.minigameVisivel?.jogo === 'tiro' ? pin.minigameVisivel.entrada : null
   // O fogo: a entrada e, do pedido de ajuda, quem pede e a fala (a única fala que chega ao cartão).
@@ -496,7 +501,7 @@ export function PlayerPinCard({
             {longe && <p className="pp-itemcard__longe">{TEXTO_LONGE_DO_PUZZLE}</p>}
           </>
         )}
-        {minigame && pesca === null && tiro === null && fogo === null && bolha === null && alavancaDaPonte === null && !examinar && (
+        {minigame && pesca === null && tiro === null && fogo === null && bolha === null && alavancaDaPonte === null && !alquimia && !examinar && (
           // Frase, não botão: o convite chega quando o mestre chamar, e um
           // botão aqui prometeria um gesto que o jogador não tem.
           <p className="pp-pincard__locked">{textosDoJogo?.doMestre ?? TEXTOS_DO_JOGO.danca.doMestre}</p>
@@ -539,6 +544,16 @@ export function PlayerPinCard({
               Girar a alavanca
             </button>
             {longe ? <p className="pp-itemcard__longe">{TEXTO_LONGE_DA_ALAVANCA}</p> : <p className="pp-pincard__watch-hint">{TEXTO_ALAVANCA_EM_EQUIPE}</p>}
+          </>
+        )}
+        {alquimia && onUsarAMesa === undefined && <p className="pp-pincard__locked">{TEXTO_DA_ALQUIMIA_NO_PINO}</p>}
+        {alquimia && onUsarAMesa !== undefined && (
+          // Sem confirmação, como o "Pescar": a bancada mostra o que ele carrega, e nada se gasta ao abrir.
+          <>
+            <button type="button" className="pp-pincard__travel" disabled={longe} onClick={onUsarAMesa}>
+              Usar a mesa
+            </button>
+            {longe && <p className="pp-itemcard__longe">{TEXTO_LONGE_DA_ALQUIMIA}</p>}
           </>
         )}
         {pesca === 'mestre' && <p className="pp-pincard__locked">{TEXTOS_DO_JOGO.pesca.doMestre}</p>}

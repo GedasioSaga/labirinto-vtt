@@ -10,6 +10,7 @@ import type { TokenAction } from '../../lib/tokenActions'
 import type { PersonagemPlayerMessage } from '../protocoloDoPersonagem'
 import type { LivroPlayerMessage } from '../protocoloDoLivro'
 import type { DancaPlayerMessage } from '../protocoloDaDanca'
+import type { AlquimiaPlayerMessage } from '../protocoloDaAlquimia'
 import type { PescaPlayerMessage } from '../protocoloDaPesca'
 import type { ObjetoPlayerMessage } from '../protocoloDoObjeto'
 import type { PuzzlePlayerMessage } from '../protocoloDoPuzzle'
@@ -822,6 +823,8 @@ export type PlayerMessage =
   | LivroPlayerMessage
   // MINIGAME DE DANÇA: pronto, lote de toques e placar final (`protocoloDaDanca.ts`).
   | DancaPlayerMessage
+  // MESA DE ALQUIMIA: pedir, preparar, as notas e sair (`protocoloDaAlquimia.ts`).
+  | AlquimiaPlayerMessage
   // MINIGAME DE PESCA: pedir, pronto, vivo, lance e cesto (`protocoloDaPesca.ts`).
   | PescaPlayerMessage
   // BAÚ, CAIXA E BARRIL: abrir e venceu (`protocoloDoObjeto.ts`).

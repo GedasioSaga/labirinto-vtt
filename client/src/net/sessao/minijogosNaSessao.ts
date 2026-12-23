@@ -18,6 +18,7 @@ import { copiarMinigame } from '../../lib/pins'
 import { type BolhaPlayerMessage, type BolhaMotivoDaRecusa } from '../protocoloDaBolha'
 import type { AlavancaPlayerMessage, AlavancaMotivoDaRecusa } from '../protocoloDaAlavanca'
 import { linkedDoorOf } from '../../lib/lever'
+import type { AlquimiaPlayerMessage } from '../protocoloDaAlquimia'
 import { type PescaPlayerMessage, type PescaMotivoDaRecusa } from '../protocoloDaPesca'
 import { type JogoDeMesaPlayerMessage, type MotivoDaRecusaDeMesa, JOGO_DE_MESA_REF_DO_MESTRE, type JogoDeMesaDesafiarMessage } from '../protocoloDoJogoDeMesa'
 import { ehMesaDeJogo } from '../../lib/mesasDeJogo'
@@ -28,14 +29,17 @@ import { type TiroPlayerMessage, type TiroMotivoDaRecusa } from '../protocoloDoT
 import type { MinigameTiro } from '../../minigames/tiro/tipos'
 import { type PlayerRecord } from './registrosDaSessao'
 import type { TokenContract, MapData } from '../../types/map'
-import { type PlayerStatus } from './tiposDosPedidos'
+import { type AppliedItems, type PlayerStatus } from './tiposDosPedidos'
 import { type PlayerMemory } from '../memoriaNoHost'
 import { type HostMessage } from '../protocol'
 import type { DancaNoHost } from '../dancaNoHost'
 import type { FogoNoHost } from '../fogoNoHost'
 import type { BolhaNoHost } from '../bolhaNoHost'
 import type { AlavancaNoHost } from '../alavancaNoHost'
+import type { AlquimiaNoHost } from '../alquimiaNoHost'
 import type { PescaNoHost } from '../pescaNoHost'
+import type { PecaDoAcervo } from '../../puzzles/tipos'
+import { criarAlquimiaNaSessao } from './alquimiaNaSessao'
 import type { TiroNoHost } from '../tiroNoHost'
 import type { JogoDeMesaNoHost } from '../jogoDeMesaNoHost'
 
@@ -56,9 +60,14 @@ export interface ContextoDosMinijogos {
   fogoNoHost: FogoNoHost
   bolhaNoHost: BolhaNoHost
   alavancaNoHost: AlavancaNoHost
+  alquimiaNoHost: AlquimiaNoHost
   pescaNoHost: PescaNoHost
   tiroNoHost: TiroNoHost
   jogoDeMesaNoHost: JogoDeMesaNoHost
+  emBatalha: (scene: HostScene) => boolean
+  /** O item do acervo pelo id, como vai para a mochila; `null` = não está lá. */
+  pecaDoAcervo: (itemId: string) => PecaDoAcervo | null
+  autoriaDosItens: (playerId: string) => Pick<AppliedItems, 'autoria'>
   loansFor: (playerId: string) => Map<string, TokenContract>
   tokenRadiusIn: (playerId: string, map: MapData) => ((tokenId: string) => number)
   statusOf: (playerId: string) => PlayerStatus
@@ -225,6 +234,9 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
     const { outbound, resultado } = alavancaNoHost.pedir({ pinId, minigame: copiarMinigame(pin.minigame), ...(porta === undefined ? {} : { porta }) }, { playerId, nome: record.name })
     return resultado.ok ? { outbound } : recusa('ocupado')
   }
+
+  /** MESA DE ALQUIMIA (`alquimiaNaSessao.ts`): abrir, preparar, as notas e sair. */
+  const handleAlquimia: (clientId: string, msg: AlquimiaPlayerMessage, world: HostWorld) => HostResult = criarAlquimiaNaSessao(ctx)
 
   /**
    * PESCA: o pedido do pino ("Jogador toca no pino"), o Pronto, o vivo, cada
@@ -437,7 +449,7 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
   }
 
   /** Os métodos do mestre: convidar, começar, pausar, retomar e encerrar cada minijogo (o tiro vem depois dos puzzles, na ordem de sempre). */
-  const metodosDosConvites: Pick<HostSession, 'convidarParaDanca' | 'comecarDanca' | 'pausarDanca' | 'retomarDanca' | 'encerrarDanca' | 'danca' | 'convidarParaFogo' | 'mudarFerramentaNoFogo' | 'comecarFogo' | 'pausarFogo' | 'retomarFogo' | 'encerrarFogo' | 'repassarFogo' | 'fogo' | 'convidarParaBolha' | 'comecarBolha' | 'pausarBolha' | 'retomarBolha' | 'encerrarBolha' | 'bolha' | 'convidarParaAlavanca' | 'comecarAlavanca' | 'pausarAlavanca' | 'retomarAlavanca' | 'encerrarAlavanca' | 'repassarAlavanca' | 'alavanca' | 'vivoDaAlavanca' | 'convidarParaPesca' | 'pausarPesca' | 'retomarPesca' | 'encerrarPesca' | 'pesca' | 'ofertaDaMesa' | 'desafiarNaMesa' | 'responderConviteDeMesa' | 'jogarNaMesa' | 'desistirNaMesa' | 'encerrarPartidaDeMesa' | 'jogosDeMesa'> = {
+  const metodosDosConvites: Pick<HostSession, 'convidarParaDanca' | 'comecarDanca' | 'pausarDanca' | 'retomarDanca' | 'encerrarDanca' | 'danca' | 'convidarParaFogo' | 'mudarFerramentaNoFogo' | 'comecarFogo' | 'pausarFogo' | 'retomarFogo' | 'encerrarFogo' | 'repassarFogo' | 'fogo' | 'convidarParaBolha' | 'comecarBolha' | 'pausarBolha' | 'retomarBolha' | 'encerrarBolha' | 'bolha' | 'convidarParaAlavanca' | 'comecarAlavanca' | 'pausarAlavanca' | 'retomarAlavanca' | 'encerrarAlavanca' | 'repassarAlavanca' | 'alavanca' | 'vivoDaAlavanca' | 'alquimia' | 'convidarParaPesca' | 'pausarPesca' | 'retomarPesca' | 'encerrarPesca' | 'pesca' | 'ofertaDaMesa' | 'desafiarNaMesa' | 'responderConviteDeMesa' | 'jogarNaMesa' | 'desistirNaMesa' | 'encerrarPartidaDeMesa' | 'jogosDeMesa'> = {
     convidarParaDanca(pinId, playerIds, source) {
       const world = toWorld(source)
       // DESAFIOS: o minigame mora no desafio de mesmo id (`lib/desafios.ts`), com ou sem lugar no mapa.
@@ -661,6 +673,10 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
       return pescaNoHost.aoVivo()
     },
 
+    alquimia() {
+      return ctx.alquimiaNoHost.aoVivo()
+    },
+
     ofertaDaMesa(propId, source) {
       const world = toWorld(source)
       const scene = cenaDaMesa(propId, world)
@@ -738,5 +754,5 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
     },
   }
 
-  return { handleDanca, handleFogo, handleBolha, handleAlavanca, handlePesca, handleJogoDeMesa, cenaDaMesa, handleTiro, metodosDosConvites, metodosDoTiro }
+  return { handleDanca, handleFogo, handleBolha, handleAlavanca, handleAlquimia, handlePesca, handleJogoDeMesa, cenaDaMesa, handleTiro, metodosDosConvites, metodosDoTiro }
 }

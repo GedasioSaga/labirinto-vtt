@@ -27,6 +27,7 @@ import { CampoDeTexto, Pastilhas } from './controlesDoMinigame/campos'
 import { PainelDoPuzzle } from './controlesDoMinigame/PainelDoPuzzle'
 import { PainelDaPesca, PainelDoTiro, PainelDoFogo, PainelDaBolha } from './controlesDoMinigame/PaineisDosJogos'
 import { PainelDaAlavanca } from './controlesDoMinigame/PainelDaAlavanca'
+import { PainelDaAlquimia } from './controlesDoMinigame/PainelDaAlquimia'
 export type { CaminhoDaMusica, MinigameControlsProps } from './controlesDoMinigame/props'
 
 /**
@@ -553,6 +554,7 @@ const PAINEL_DO_JOGO: { readonly [J in JogoDoMinigame]: (props: MinigameControls
   fogo: (props, minigame) => <PainelDoFogo {...props} minigame={minigame} />,
   bolha: (props, minigame) => <PainelDaBolha {...props} minigame={minigame} />,
   alavanca: (props, minigame) => <PainelDaAlavanca {...props} minigame={minigame} />,
+  alquimia: ({ onChange, naFicha }, minigame) => <PainelDaAlquimia minigame={minigame} onChange={onChange} naFicha={naFicha} />,
   puzzle: (props, minigame) => <PainelDoPuzzle pinId={props.pinId} porta={props.porta} minigame={minigame} />,
 }
 
