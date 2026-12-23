@@ -23,6 +23,7 @@ A poção é um item comum, com o efeito nas peças que o programa já lê. Por 
 | `client/src/regras/alquimia/itens.ts` | Ingrediente e poção viram item do Acervo: nome, descrição, ícone e efeito |
 | `client/src/minigames/alquimia/tipos.ts` | O que fica gravado no desafio, e o padrão |
 | `client/src/minigames/alquimia/sim.ts`, `arte.ts`, `som.ts` | Os gestos, a bancada e o som, vindos do protótipo |
+| `client/src/minigames/alquimia/guia.ts` | A mão de "Ver como é". Joga na mesma `sim.ts` e só na tela de quem pediu: nada vai pela rede e nada é gasto |
 | `client/src/minigames/alquimia/tela/` | A tela do jogador, com o estilo ao lado |
 | `client/src/components/controlesDoMinigame/PainelDaAlquimia.tsx` | O painel do mestre: dificuldade, jogar o preparo, receitas desta mesa |
 | `client/src/net/alquimiaNoHost.ts` e `protocoloDaAlquimia.ts` | O mestre abre, confere e entrega; as mensagens |
@@ -54,7 +55,7 @@ interface MinigameAlquimia {
   jogo: 'alquimia'
   npc: string
   fala: string
-  dificuldade: 'normal' | 'dificil'
+  dificuldade: 'facil' | 'normal' | 'dificil' // nasce 'facil'
   /** Desligado, a poção sai Boa na hora. */
   jogarOPreparo: boolean
   /** Ausente: todas as da tabela. */
