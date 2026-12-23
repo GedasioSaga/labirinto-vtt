@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 22/12/2026 21:58 (hora do `date`).
+Atualizado em 22/12/2026 21:59 (hora do `date`).
 
 ## Próximo goal: passar o Foundry, 41 itens (EM CURSO desde 22/12 02:07)
 ### Objetivo
@@ -9,7 +9,7 @@ Construir os 41 itens que o dono escolheu, sem publicar nem instalar. Plano e cr
 - `~/jogos/goal-2212/`: `REGRAS-DO-AGENTE.md` (todo agente lê), `vez.cjs` (fila: 1 tsc, 1 vitest, 1 playwright, 3 navegadores; espera RAM, memória comprometida e disco de 8 GB; `--quem dono-...` passa na frente), `trava.cjs` (costura, um por vez), `painel.cjs "60 minutes ago"` (situação de tudo), `vigia.cjs <min>` (acorda se disco ou RAM apertarem), `estado/` (um arquivo por item e lote), `bilhetes/`, `bugs/`, `fontes/`, `desempenho/COMO-RODAR.md`.
 - Roteiros em `tmp/goal-2212/wf/` (`frentes.cjs` + `gerar.cjs` geram `frente-X.js`; `gerar-consertos.cjs` para bugs; `arte-2.js`). Workflow só aceita script de dentro do repo.
 - Em segundo plano: `servidor-fotos.mjs` (porta 1549, sem recarga) e `segurar-grafo.cjs` (segura o refazer do grafo; parar no fim e rodar `node ~/.claude/scripts/graph-sync.js C:/dev/labirinto --foreground`).
-### Estado em 22/12/2026 21:58
+### Estado em 22/12/2026 21:59
 - **Frente 0 fechada** (formato 8, protocolo, recorte, encaixes, teste da campanha). 125 de 125 mapas antigos gravam byte a byte iguais (commit `585921101` acertou o conserto dos pisos).
 - **Rodando (workflows da sessão 1665c923):** A1 `wf_b89679f7-c73`, A2 `wf_d2ad47cd-d18`, D `wf_2f2d9109-d2d`, E1 `wf_be4415ec-ef5`, E2 `wf_e34f570b-2d6`, F `wf_d768b9c7-e1d`, H1 `wf_82f802cc-caf`, H2 `wf_8056a413-a58`, B `wf_00cf71a7-b5c`, consertos de bugs `wf_46db94e5-23b`, arte segunda leva `wf_c00f4ad7-f96`; agentes: bugs dos minijogos, conselho da arte.
 - **Itens (22/12 21h36):** conferidos: 1, 6, 10, 15, 20, 22, 25, 26, 36, 44 (o 1, 6, 15 e 20 em retoque). Encaixados ou construídos: 11, 27, 33, 41, 45. Conselho: 25 aprovado; 20 reprovado na 1a passagem, consertado (`08067832d`), aguardando a 2a. Resto em construção ou por começar em cada frente; G (32, 35), 28 e 5 ainda não lançados.
@@ -66,7 +66,7 @@ Commits `2415c6435`, `c6900aa13`, `a9a1d86c1`, `ccc9b1982`, `332013d32` (frente 
 
 - **Fila da máquina (22/12 21h36):** `vez.cjs` com largada a cada 12 s, prioridade baixa, tsc inteiro de carona (uma rodada serve a todos que pediram antes de ela começar) e modo econômico com o app do dono aberto (tudo em série, tsc com 4,6 GB). `quem-aperta.log` registra os apertos. Sugeri ao dono desligar a hibernação (libera 13,6 GB); é ele quem roda.
 
-- **Esgoto, teste do dono com um jogador (terminou às 21h57):** o jogador zerou o mapa. O dono fechou SEM salvar: o arquivo do app está como antes, com todos os itens. Os ajustes que ele fez jogando (vãos de porta, salas N e X, roda da L, papel "Bilhete amassado" tirado, alarme na V) só existiam na recuperação; guardada em `~/jogos/esgoto-do-dono/instalacao-2212/depois-do-teste-com-jogador/`. Mapa pronto com itens de volta e ajustes dele em `instalacao-2212/ajustado/map.json` (`juntar-ajustes.cjs`; `--sem-lago` tira também a água da V, que ele apagou). Esperando o ok dele para gravar no app (22/12 21h58). Selo 2: o painel tapa a inscrição (defeito em `bugs/rodada-2-sementes.md`).
+- **Esgoto, teste do dono com um jogador (terminou às 21h57):** o jogador zerou o mapa. O dono fechou SEM salvar: o arquivo do app está como antes, com todos os itens. Os ajustes que ele fez jogando (vãos de porta, salas N e X, roda da L, papel "Bilhete amassado" tirado, alarme na V) só existiam na recuperação; guardada em `~/jogos/esgoto-do-dono/instalacao-2212/depois-do-teste-com-jogador/`. Mapa pronto com itens de volta e ajustes dele em `instalacao-2212/ajustado/map.json` (`juntar-ajustes.cjs`; `--sem-lago` tira também a água da V, que ele apagou). GRAVADO no app em 22/12 21h59 com o ok dele ("pode voltar"), água da V mantida; a cópia em `edicao-2212/mapa.json` está igual. Pergunta feita às (22/12 21h58). Selo 2: o painel tapa a inscrição (defeito em `bugs/rodada-2-sementes.md`).
 
 ## Frente atual: esgoto do dono (desde 21/12)
 ### Objetivo
