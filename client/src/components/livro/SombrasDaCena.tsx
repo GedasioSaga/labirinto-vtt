@@ -23,6 +23,8 @@ const TEXTOS = {
   desfoque: 'Borda macia',
   semSombra: 'sem sombra',
   bordaFirme: 'firme',
+  interior: 'Esta cena é interior, sempre de dia, e a sombra não anda. Para ela andar, ligue Cena externa: aba Grupo, em Período.',
+  periodoFixo: 'Esta cena fica sempre no mesmo período, e a sombra não anda. Isso se muda em Período fixo, no Ambiente da cena.',
 } as const
 
 const MODOS: readonly { valor: ModoDoSol; nome: string; sobre: string }[] = [
@@ -110,6 +112,8 @@ function Bussola({ rotuloId, graus, aoMudar }: { rotuloId: string; graus: number
 
 function SolDaCena({ sol }: { sol: SombrasDoMapa['sol'] }) {
   const mudarSombras = useMapStore((s) => s.mudarSombras)
+  // "Pela hora" numa cena parada no tempo: sem dizer, parece defeito.
+  const parada = useMapStore((s) => (s.map.periodoFixo !== undefined ? TEXTOS.periodoFixo : s.map.externa === true ? null : TEXTOS.interior))
   const tituloId = useId()
   const direcaoId = useId()
   return (
@@ -124,7 +128,7 @@ function SolDaCena({ sol }: { sol: SombrasDoMapa['sol'] }) {
           </button>
         ))}
       </div>
-      <p className="lb-field__hint">{MODOS.find((m) => m.valor === sol.modo)?.sobre}</p>
+      <p className="lb-field__hint">{(sol.modo === 'hora' ? parada : null) ?? MODOS.find((m) => m.valor === sol.modo)?.sobre}</p>
       {sol.modo !== 'nenhum' && (
         <>
           <div className="gr-sombras__direcao">
