@@ -271,7 +271,7 @@ describe('playerConnection: reconexão automática', () => {
  * automática começa — a mesma de uma queda com `close`.
  */
 describe('playerConnection: socket mudo conta como queda', () => {
-  const pings = (socket: FakeSocket) => socket.sent.filter((m) => JSON.stringify(m) === '{"type":"ping"}').length
+  const pings = (socket: FakeSocket) => socket.sent.filter((m) => JSON.stringify(m).startsWith('{"type":"ping","n":')).length
 
   it('o ping sai com folga para caber no aceite de 0:10, e o prazo é de mais de um ping', () => {
     const { first } = jogando()
@@ -315,7 +315,7 @@ describe('playerConnection: socket mudo conta como queda', () => {
     vi.setSystemTime(Date.now() + 60_000)
     connection.wake()
     // Primeiro confirma: o silêncio pode ser só do timer preso da aba.
-    expect(first.sent.at(-1)).toEqual({ type: 'ping' })
+    expect(first.sent.at(-1)).toEqual({ type: 'ping', n: 1 })
     expect(first.closed).toBe(false)
     vi.advanceTimersByTime(WAKE_PROBE_MS)
     expect(first.closed).toBe(true)
@@ -393,8 +393,8 @@ describe('playerConnection: aba em segundo plano com o timer estrangulado', () =
     expect(first.closed).toBe(false)
     expect(sockets).toHaveLength(1)
     expect(connection.getState().reconnecting).toBeUndefined()
-    expect(ultimoPing(first)).toEqual({ type: 'ping', away: true })
-    expect(first.sent.filter((m) => JSON.stringify(m) === '{"type":"ping","away":true}').length).toBeGreaterThanOrEqual(10)
+    expect(ultimoPing(first)).toEqual({ type: 'ping', away: true, n: 10 })
+    expect(first.sent.filter((m) => JSON.stringify(m).startsWith('{"type":"ping","away":true')).length).toBeGreaterThanOrEqual(10)
   })
 
   it('oculta, o silêncio do host não derruba: a decisão fica para quando a tela acender', () => {
@@ -413,7 +413,7 @@ describe('playerConnection: aba em segundo plano com o timer estrangulado', () =
     vi.setSystemTime(Date.now() + 40_000)
     oculta = false
     connection.wake()
-    expect(ultimoPing(first)).toEqual({ type: 'ping' })
+    expect(ultimoPing(first)).toEqual({ type: 'ping', n: 7 })
     first.receive({ type: 'pong' })
     // Os ticks seguintes (à vista, de 2 em 2 s) com o host respondendo.
     for (let t = 0; t < 10_000; t += PING_INTERVAL_MS) {

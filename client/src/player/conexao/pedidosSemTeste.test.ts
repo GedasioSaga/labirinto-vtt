@@ -129,9 +129,11 @@ describe('pedidos sem teste próprio', () => {
           "type": "medida.compartilhar",
         },
         {
+          "n": 1,
           "type": "ping",
         },
         {
+          "n": 2,
           "type": "ping",
         },
       ]

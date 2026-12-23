@@ -5,6 +5,8 @@ import { readAparelho, readResume } from './memoriaDoAparelho'
 import { tableJoin, type PlayerConnectionOptions, type StorageLike } from './opcoes'
 import { ACEITA_GZIP, criarEntradaEmOrdem } from '../../net/pacoteComprimido'
 import { lerObjetoDoFio } from '../../lib/fio/validar'
+import { lerNumeroDoPing } from '../../net/protocoloDoPing'
+import { criarMedidorDoPing } from './medidorDoPing'
 import type { PlayerState } from './estado'
 import type { MochilaPlayerMessage } from '../../net/protocoloDaMochila'
 import type { TrocaPlayerMessage } from '../../net/protocoloDaTroca'
@@ -36,6 +38,13 @@ const NADA_ACESO: Partial<PlayerState> = {
 
 /** O `pong` cabe nisto com folga: mensagem maior é outra coisa, e o mapa não é lido duas vezes. */
 const PONG_MAX_CARACTERES = 64
+
+/** O `pong` cru do fio; outra mensagem = `null`. */
+function lerPong(data: unknown): Record<string, unknown> | null {
+  if (typeof data !== 'string' || data.length > PONG_MAX_CARACTERES) return null
+  const msg = lerObjetoDoFio(data)
+  return msg?.type === 'pong' ? msg : null
+}
 
 /** O que criarSocketEVoltaDeQueda usa da conexão do jogador (a closure de `createPlayerConnection`). */
 export interface ContextoDoSocket extends Pick<VariaveisDaConexao, 'attemptTimer' | 'retryTimer' | 'manualTimer' | 'pending' | 'state' | 'socket' | 'wakeProbeTimer' | 'pingTimer' | 'motorLigando' | 'lastHeardAt' | 'watchingSince' | 'ultimoTiqueDoPing' | 'medidaEnviada' | 'loopsVivos' | 'chaveDaMidia' | 'pendingBilhete' | 'pendingPin' | 'received' | 'myNotesDirty' | 'numeroDoPing' | 'notasNoAr' | 'notasDaEntradaPorLer'> {
@@ -172,20 +181,26 @@ export function criarSocketEVoltaDeQueda(ctx: ContextoDoSocket) {
    * O ping diz ao host se a aba está em segundo plano, para ele esperar mais.
    * Com o MOTOR de um minigame ligando (`motorCarregando`), também: a thread
    * vai travar por segundos e nenhum ping sai nesse meio.
-   * MINHAS NOTAS: com lista por confirmar ele vai numerado, e o `pong` com o número prova que o mestre a leu.
+   * Todo ping vai numerado, sempre subindo: o `pong` com o número prova que o mestre leu o que saiu antes (MINHAS NOTAS)
+   * e mede a ida e volta, que vai no ping seguinte (`ms`) só para a tela dele.
    */
   function sendPing(): void {
-    if (ctx.myNotesDirty) ctx.numeroDoPing += 1
-    ctx.send({ type: 'ping', ...(ctx.isHidden() || ctx.motorLigando ? { away: true } : {}), ...(ctx.myNotesDirty ? { n: ctx.numeroDoPing } : {}) })
+    const aVista = !ctx.isHidden() && !ctx.motorLigando
+    const ms = aVista ? medidor.tempo() : undefined
+    ctx.numeroDoPing += 1
+    const saiu = ctx.send({ type: 'ping', ...(aVista ? {} : { away: true }), n: ctx.numeroDoPing, ...(ms === undefined ? {} : { ms }) })
+    if (saiu) medidor.aoEnviar(ctx.numeroDoPing, aVista)
   }
 
   /** MINHAS NOTAS: o `pong` diz até onde o mestre leu. Só enquanto há lista por ler ou por confirmar. */
   function repassarPongAsNotas(data: unknown): void {
     if (!ctx.myNotesDirty && !ctx.notasDaEntradaPorLer) return
-    if (typeof data !== 'string' || data.length > PONG_MAX_CARACTERES) return
-    const msg = lerObjetoDoFio(data)
-    if (msg?.type === 'pong') ctx.handleMyNotesMessage(msg)
+    const pong = lerPong(data)
+    if (pong !== null) ctx.handleMyNotesMessage(pong)
   }
+
+  /** A CONEXÃO na lista do mestre (22/12/2026, item 38): a ida e volta medida nesta página. */
+  const medidor = criarMedidorDoPing()
 
   /** Quanto silêncio a conexão de agora aguenta: aprende com a demora da primeira tela dela (ver `open`). */
   let prazoDoSilencio = SILENCE_DEAD_AFTER_MS
@@ -335,6 +350,7 @@ export function criarSocketEVoltaDeQueda(ctx: ContextoDoSocket) {
     // MINHAS NOTAS: o `pong` deste socket não confirma a lista que saiu por outro; e quem já esteve na sala espera a do mestre antes de mandar a dela.
     ctx.notasNoAr = null
     ctx.notasDaEntradaPorLer = ctx.state.playerId !== undefined
+    medidor.zerar()
     const current = ctx.createSocket(ctx.url)
     ctx.socket = current
     prazoDoSilencio = SILENCE_DEAD_AFTER_MS
@@ -390,6 +406,9 @@ export function criarSocketEVoltaDeQueda(ctx: ContextoDoSocket) {
         prazoDoSilencio = Math.min(PRIMEIRA_TELA_PRAZO_MS, Math.max(SILENCE_DEAD_AFTER_MS, 2 * calado))
       }
       clearWakeProbe()
+      // Antes do `receive`: ele segura o pong atrás de um pacote que ainda abre, e a medida contaria essa espera.
+      const pong = lerPong(event.data)
+      if (pong !== null) medidor.aoPong(lerNumeroDoPing(pong.n))
       receive(event.data)
     }
     current.onerror = () => {
