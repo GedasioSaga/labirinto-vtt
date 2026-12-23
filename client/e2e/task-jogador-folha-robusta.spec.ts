@@ -144,6 +144,9 @@ async function perderOContexto(page: Page): Promise<void> {
   }, CANVAS_DO_MAPA)
 }
 
+/** Sem baixar nada por este tempo, o que o mapa pede ao abrir já chegou. */
+const SOSSEGO_MS = 3_000
+
 interface Contas {
   nos: number
   ouvintes: number
@@ -159,6 +162,23 @@ async function contar(page: Page): Promise<Contas> {
   const heap = await devtools.send('Runtime.getHeapUsage')
   await devtools.detach()
   return { nos: dom.nodes, ouvintes: dom.jsEventListeners, heapMb: heap.usedSize / 1_048_576 }
+}
+
+/**
+ * Espera a página parar de baixar código. O desenho dos móveis entra por `import()` depois do mapa (uns 800 arquivos no
+ * servidor de desenvolvimento, 27 MB de memória, uma vez só) e, com a máquina ocupada, chega no meio das voltas: a conta
+ * da memória o tomava por vazamento. Medido em 23/12/2026: depois dele, 140 voltas somam 0,8 MB.
+ */
+async function acabarDeCarregar(page: Page): Promise<void> {
+  let ultimo = Date.now()
+  const anotar = () => {
+    ultimo = Date.now()
+  }
+  page.on('request', anotar)
+  page.on('requestfinished', anotar)
+  await expect.poll(() => Date.now() - ultimo, { message: 'a página não parou de baixar', timeout: 60_000 }).toBeGreaterThan(SOSSEGO_MS)
+  page.off('request', anotar)
+  page.off('requestfinished', anotar)
 }
 
 async function abrirAFolha(page: Page): Promise<void> {
@@ -191,6 +211,7 @@ test('abrir e fechar a folha 100 vezes, com o contexto WebGL perdido no meio: o 
   await jogadorEntra(page)
   expect(await estadoDoMapa(page, 'primeiro')).toEqual({ canvases: 1, carimbo: 'primeiro', perdido: false, perdas: 0 })
 
+  await acabarDeCarregar(page)
   await voltas(page, AQUECIMENTO)
   const antes = await contar(page)
   await voltas(page, MEIAS_VOLTAS)
@@ -302,7 +323,8 @@ test('o teclado do celular sobre o chat não cobre o campo de texto', async ({ p
   await page.locator('.pp-bar > .pp-toggle').click()
   await page.getByRole('tab', { name: 'Chat' }).click()
   await expect(page.locator('.pc-msg')).toHaveCount(12)
-  const campo = page.locator('textarea.pc-input')
+  // O sussurro (item 41, 22/12/2026) tem o próprio campo, guardado enquanto a aba é a Cena: este é o da conversa da cena.
+  const campo = page.getByRole('textbox', { name: 'Mensagem para a cena' })
   await campo.click()
   await expect(campo).toBeFocused()
   const semTeclado = await campo.boundingBox()
