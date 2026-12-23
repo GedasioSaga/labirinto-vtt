@@ -399,7 +399,9 @@ function medirEncostado(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Ar
  * OS ANEXOS DO P4b (parte 5, 18/12/2026): Estábulo, Paiol e Quintal, na sala que a planta dá a eles (da ideal ao teto de
  * 1,5 vez, `salaDoAnexo`), sem a sala grande, como a planta pede. Metas escritas antes de codar: pelo menos 4 peças, 0
  * defeitos do teste 1 (nada cruzando parede, nada sobreposto, toda porta e toda chegada alcançáveis) e a densidade (casas
- * com móvel que não é de chão ÷ casas da sala) entre 15% e 45%; o quintal, aberto, entre 10% e 35%.
+ * com móvel que não é de chão ÷ casas da sala) entre 15% e 45%; o quintal, aberto, entre 10% e 35%. O estábulo vai até 65%
+ * desde 22/12/2026 (item 17): é o que as baias tomam nas plantas medidas (ES-11 de `referencias-casas/estabulo.md`), e com o
+ * teto de 45% a régua do Mobiliar caía de 99% para 70% das salas sem falta (a sala saía com o meio vazio).
  */
 interface MedidaDoAnexo {
   arranjos: number
@@ -411,7 +413,7 @@ interface MedidaDoAnexo {
 }
 
 const ANEXOS: readonly ModeloDeInterior[] = [ESTABULO, PAIOL, QUINTAL]
-const FAIXA_DA_DENSIDADE: Readonly<Record<string, readonly [number, number]>> = { estabulo: [0.15, 0.45], paiol: [0.15, 0.45], quintal: [0.1, 0.35] }
+const FAIXA_DA_DENSIDADE: Readonly<Record<string, readonly [number, number]>> = { estabulo: [0.15, 0.65], paiol: [0.15, 0.45], quintal: [0.1, 0.35] }
 
 /** A densidade (as casas que um móvel que não é de chão cobre ÷ as casas livres da sala) e o lado do maior quadrado vazio. */
 function densidadeEVazio(g: GradeDaSala, arranjo: Arranjo): { densidade: number; vazio: number } {
