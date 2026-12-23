@@ -659,6 +659,7 @@ const QUEM_GRAVA_NA_PASTA_DO_APP: Readonly<Record<string, Readonly<Record<string
   'lib/chatStore.ts': { 'chat/adv_reino/global.jsonl': 'fora' },
   'lib/contasNoDisco.ts': { 'contas/contas.json': 'fora' },
   'lib/ia/iaNoDisco.ts': { 'livros/ia.json': 'fora' },
+  'lib/imagem/discoDasImagensDoChat.ts': { 'chat/imagens.json': 'fora' },
   'lib/livros/catalogoNoDisco.ts': { 'livros/one-piece/catalogo.json': 'entra', 'livros/one-piece/catalogo.json.antes-das-armas': 'fora' },
   'lib/livros/jogadoresVistos.ts': { 'livros/jogadores-vistos.json': 'fora' },
   'lib/mapFileIO.ts': { 'maps/adv_reino/adventure.json': 'entra', 'maps/adv_reino/scenes/s_masmorra/map.json': 'entra', 'maps/adv_reino/fundo.webp': 'fora' },
@@ -1181,7 +1182,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect((await lerCondicoesDaPasta(PASTA_DO_VISUAL)).condicoes, 'a condição que mexe na ficha').toEqual([CONDICAO_NA_FICHA])
     expect((await lerConjuntos()).conjuntos, 'o conjunto de 3 peças').toEqual([CONJUNTO])
     expect((await lerBiblioteca()).documentos, 'o documento com o PDF').toEqual([DOCUMENTO_COM_PDF])
-    expect((await createTauriChatStore('adv_visual').load()).global, 'a fala com o nome do NPC').toEqual([FALA_DO_NPC])
+    expect((await createTauriChatStore('adv_visual').load()).global, 'a fala com o nome do NPC e a imagem').toEqual([FALA_DO_NPC])
     const semClasse = [...disco.gravados].filter((gravado) => classificar(gravado.slice(PASTA_DO_APP.length)) === null)
     expect(semClasse, 'todo arquivo gravado aqui está no escopo.json dos pontos').toEqual([])
     expect(hasUnsavedWork()).toBe(false)

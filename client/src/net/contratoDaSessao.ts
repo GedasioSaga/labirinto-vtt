@@ -31,6 +31,7 @@ import type { PuzzleAoVivo } from './puzzleNoHost'
 import type { PointActionAnswer } from '../lib/pointActions'
 import type { MiraNaMesaNoFio } from './protocoloDaBatalha'
 import type { SavedGroupFog, SavedSeat, SavedSeatExploration, SavedSeatNotes } from '../lib/savedTable'
+import type { DestinoDaImagem, ImagemDoChat, RecusaDaImagem } from '../regras/imagemDoChat'
 import type { AlvoDaNevoa, EscopoDaNevoa, ResultadoDoReinicio } from '../regras/nevoaDoGrupo'
 import type { PedidoDeFundo } from './sessao/fundoNaSessao'
 import type { TiroAoVivo, TiroConviteResultado } from './tiroNoHost'
@@ -46,6 +47,16 @@ export type { HostSessionOptions } from './sessao/opcoesDaSessao'
 export interface OpcoesDaFalaNaSessao {
   npc?: string
   cena?: { key: string; mundo: HostMapSource }
+  /** IMAGEM (23/12/2026): já guardada na mídia. Com ela, o texto é a legenda e pode vir vazio. */
+  imagem?: ImagemDoChat
+}
+
+/** A imagem de um jogador, já desenhada de novo e guardada pela ponte. `sceneKey` = a cena dele quando começou a mandar. */
+export interface ImagemDoJogador {
+  destino: DestinoDaImagem
+  sceneKey: string | null
+  legenda: string
+  imagem: ImagemDoChat
 }
 
 export interface HostSession {
@@ -255,7 +266,15 @@ export interface HostSession {
    */
   masterChatSend(text: string, opcoes?: OpcoesDaFalaNaSessao): HostResult & { sent: boolean }
   /** SUSSURRO (22/12/2026, item 41): o mestre cochicha com um jogador, e só ele recebe (`sessao/mesaAoVivoNaSessao.ts`). */
-  masterSussurro(playerId: string, text: string): HostResult & { sent: boolean }
+  masterSussurro(playerId: string, text: string, imagem?: ImagemDoChat): HostResult & { sent: boolean }
+  /** SUSSURRO: o mestre apaga a linha `id` das duas pontas (`sussurro.apagado`). `imagem` = a que ela levava. */
+  masterSussurroDelete(id: string): HostResult & { deleted: boolean; imagem?: ImagemDoChat }
+  /** IMAGEM DO CHAT: para onde a imagem deste jogador iria agora, ou por que não vai. */
+  destinoDaImagem(playerId: string, destino: DestinoDaImagem, source: HostMapSource): { sceneKey: string | null } | { recusa: RecusaDaImagem }
+  /** IMAGEM DO CHAT: a linha com a imagem, a quem ouve a conversa. Quem trocou de cena no caminho não a manda para a cena nova. */
+  postarImagemDoJogador(playerId: string, pedido: ImagemDoJogador, source: HostMapSource): HostResult & { recusa?: RecusaDaImagem }
+  /** IMAGEM DO CHAT: "Jogadores podem mandar imagem". Sem ninguém chamar isto, a página nunca oferece. */
+  definirImagensDosJogadores(podem: boolean): HostResult
   /**
    * PUXAR A TELA (22/12/2026, item 36): a tela de quem joga na cena de `source` vai ao ponto. `puxados` e `emOutraCena`
    * são os nomes, só para o mestre.
@@ -264,10 +283,10 @@ export interface HostSession {
   /**
    * CHAT: o mestre apaga a linha `id` do Global (`sceneKey` `null`) ou da cena
    * `sceneKey`: some da história e da tela de todos (`chat.delete`). Com
-   * `deleted: true`, o integrador tira a linha do JSONL do canal (fatia B;
-   * mídia, fatia C, não existe). `deleted: false` = a linha já não estava lá.
+   * `deleted: true`, o integrador tira a linha do JSONL do canal, e do disco
+   * a `imagem` que ela levava. `deleted: false` = a linha já não estava lá.
    */
-  masterChatDelete(sceneKey: string | null, id: string): HostResult & { deleted: boolean }
+  masterChatDelete(sceneKey: string | null, id: string): HostResult & { deleted: boolean; imagem?: ImagemDoChat }
   /**
    * RUÍDO NO MAPA: o mestre fez um ruído em (`x`, `y`) da cena ABERTA no
    * editor (é o mapa em que ele clicou). Quem joga nessa cena e tem ficha a

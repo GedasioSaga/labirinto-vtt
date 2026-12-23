@@ -3,9 +3,13 @@ import type { OndeFalar } from '../lib/cenasDoChat'
 import { chatSpeakerLabel, mentionsMaster, type OpcoesDaFalaDoMestre } from '../lib/chat'
 import type { MasterChatState, ChatEntry } from '../tipos/rede'
 import { formatNoteTime } from '../player/PlayerNotebook'
-import { ComposerDoMestre, SEM_RASCUNHO, type RascunhoDoMestre } from './chat/ComposerDoMestre'
+import { useAnexosDeImagem, useAreaQueRecebeImagem } from './chat/anexosDeImagem'
+import { ComposerDoMestre, SEM_RASCUNHO, type ImagemNoCampoDoMestre, type RascunhoDoMestre } from './chat/ComposerDoMestre'
+import { ImagemNaConversa } from './chat/ImagemNaConversa'
+import { ImagensDosJogadores } from './chat/ImagensDosJogadores'
 import { SussurrosDoMestre, type JogadorNaSala, type SussurroLido } from './chat/SussurrosDoMestre'
 import { ImagemOuIniciais } from './FichaPecas'
+import { ATRIBUTO_COLA_IMAGEM } from './PinImageDrop'
 import './MasterChatPanel.css'
 
 /**
@@ -35,7 +39,9 @@ export interface MasterChatPanelProps {
   /** Onde ele fala: quem lê o Global, as cenas e os personagens de cada uma. Ausente (teste) = só o Global, sem "Falar como". */
   onde?: OndeFalar
   /** SUSSURRO: quem está na sala e como mandar. Ausente (teste) = sem a aba. */
-  sussurro?: { jogadores: readonly JogadorNaSala[]; onSussurro: (playerId: string, text: string) => boolean }
+  sussurro?: { jogadores: readonly JogadorNaSala[]; onSussurro: (playerId: string, text: string) => boolean; onApagar?: (id: string) => void }
+  /** IMAGEM (23/12/2026): como ela sai, num canal ou por sussurro. Ausente (teste) = sem imagem. */
+  imagens?: { onMandar: ImagemNoCampoDoMestre<OpcoesDaFalaDoMestre | { sussurroA: string }>['onMandar'] }
   /** A foto da ficha de cada jogador, pelo nome na sala (`chatFacesByName`). Sem ela, a linha mostra as iniciais. */
   faces?: ReadonlyMap<string, string>
   /** Apaga a linha `id` para todos: do Global (`sceneKey` `null`) ou da cena. */
@@ -114,7 +120,7 @@ export function chatUnreadLabel(base: string, unread: ChatUnread): string {
   return unread.count === 0 ? base : `${base} (${unreadLabel(unread.count, unread.mention)})`
 }
 
-export function MasterChatPanel({ chat, active, onUnreadChange, onSend, onDelete, faces = NO_FACES, onde, sussurro }: MasterChatPanelProps) {
+export function MasterChatPanel({ chat, active, onUnreadChange, onSend, onDelete, faces = NO_FACES, onde, sussurro, imagens }: MasterChatPanelProps) {
   const [channelId, setChannelId] = useState<ChannelId>(GLOBAL)
   // Por canal: os ids já vistos (com o painel aberto nele).
   const [seen, setSeen] = useState<ReadonlyMap<ChannelId, ReadonlySet<string>>>(() => new Map())
@@ -122,6 +128,8 @@ export function MasterChatPanel({ chat, active, onUnreadChange, onSend, onDelete
   const [rascunhos, setRascunhos] = useState<ReadonlyMap<ChannelId, RascunhoDoMestre>>(() => new Map())
   // A linha que espera o "Apagar" de confirmação (apagar some para todos: dois cliques, nunca um).
   const [confirmId, setConfirmId] = useState<string | null>(null)
+  // A imagem que espera o Enter, por canal (e por jogador, no sussurro), como o texto começado.
+  const anexos = useAnexosDeImagem()
   const logRef = useRef<HTMLDivElement | null>(null)
   const stickRef = useRef(true)
 
@@ -133,6 +141,8 @@ export function MasterChatPanel({ chat, active, onUnreadChange, onSend, onDelete
   const cenaDoCanal = onde?.cenas.find((cena) => cena.key === current.sceneKey)
   const writable = current.id === GLOBAL || cenaDoCanal !== undefined
   const lastId = current.messages.at(-1)?.id ?? ''
+  const anexarAqui = (arquivo: Blob): void => anexos.anexar(current.id, arquivo)
+  const area = useAreaQueRecebeImagem(active && !noSussurro && writable && imagens !== undefined ? anexarAqui : undefined)
   const novidadeDe = new Map<ChannelId, Novidade>(
     channels.map((channel) => {
       const list = unreadOf(channel, seen.get(channel.id), chat.restoredIds)
@@ -188,7 +198,7 @@ export function MasterChatPanel({ chat, active, onUnreadChange, onSend, onDelete
   const [oGlobal, ...todasAsCenas] = channels
   const comGente = new Set(onde?.cenas.filter((cena) => cena.quem.length > 0).map((cena) => cena.key))
   const temPastilha = (channel: Channel): boolean =>
-    channel.id === current.id || channel.messages.length > 0 || (channel.sceneKey !== null && comGente.has(channel.sceneKey)) || (rascunhos.get(channel.id)?.texto ?? '') !== ''
+    channel.id === current.id || channel.messages.length > 0 || anexos.de(channel.id) !== undefined || (channel.sceneKey !== null && comGente.has(channel.sceneKey)) || (rascunhos.get(channel.id)?.texto ?? '') !== ''
   const asCenas = todasAsCenas.filter(temPastilha)
   const outrasCenas = todasAsCenas.filter((channel) => !temPastilha(channel))
   const pastilhas: { id: ChannelId; name: string }[] = [oGlobal, ...(sussurro === undefined ? [] : [{ id: SUSSURROS, name: 'Sussurros' }]), ...asCenas]
@@ -229,12 +239,12 @@ export function MasterChatPanel({ chat, active, onUnreadChange, onSend, onDelete
       {/* Montada mesmo escondida: o sussurro começado não se perde ao olhar outro canal. */}
       {sussurro !== undefined && (
         <div className="lb-mchat__pagina" hidden={!noSussurro}>
-          <SussurrosDoMestre sussurros={sussurros} jogadores={sussurro.jogadores} faces={faces} visivel={active && noSussurro} onSussurro={sussurro.onSussurro} />
+          <SussurrosDoMestre sussurros={sussurros} jogadores={sussurro.jogadores} faces={faces} visivel={active && noSussurro} onSussurro={sussurro.onSussurro} onApagar={sussurro.onApagar} imagem={imagens === undefined ? undefined : { anexos, onMandar: (imagem, legenda, playerId) => imagens.onMandar(imagem, legenda, { sussurroA: playerId }) }} />
         </div>
       )}
-      <div className="lb-mchat__pagina" hidden={noSussurro}>
+      <div className={area.soltando ? 'lb-mchat__pagina ic-soltando' : 'lb-mchat__pagina'} hidden={noSussurro} {...area.alvo}>
         {/* Um log por canal: trocar de canal começa do fim do outro, não da rolagem deste. */}
-        <div key={current.id} ref={logRef} className="lb-mchat__log lb-scroll" role="log" aria-label={`Mensagens: ${current.name}`} tabIndex={0} onScroll={trackScroll}>
+        <div key={current.id} ref={logRef} className="lb-mchat__log lb-scroll" role="log" aria-label={`Mensagens: ${current.name}`} tabIndex={0} onScroll={trackScroll} {...{ [ATRIBUTO_COLA_IMAGEM]: '' }}>
           {current.messages.length === 0 ? (
             <p className="lb-mchat__empty">{current.id === GLOBAL ? 'Ninguém falou no Global ainda.' : 'Ninguém falou nesta cena ainda.'}</p>
           ) : (
@@ -267,6 +277,7 @@ export function MasterChatPanel({ chat, active, onUnreadChange, onSend, onDelete
             onRascunho={(rascunho) => setRascunhos((antes) => new Map(antes).set(current.id, rascunho))}
             nomes={onde?.nomes(current.sceneKey)}
             onSend={onSend}
+            imagem={imagens === undefined ? undefined : { anexo: anexos.de(current.id), onAnexar: anexarAqui, onTirar: () => anexos.tirar(current.id), onMandar: imagens.onMandar }}
             onMandou={() => {
               stickRef.current = true
             }}
@@ -275,6 +286,7 @@ export function MasterChatPanel({ chat, active, onUnreadChange, onSend, onDelete
           <p className="lb-mchat__readonly">Só leitura: esta cena não está mais na aventura.</p>
         )}
       </div>
+      {imagens !== undefined && <ImagensDosJogadores />}
     </section>
   )
 }
@@ -325,7 +337,8 @@ function MasterChatLine({ entry, face, confirming, onAsk, onCancel, onConfirm }:
           </button>
         )}
       </p>
-      <p className="lb-mchat__text">{entry.text}</p>
+      {entry.imagem !== undefined && <ImagemNaConversa imagem={entry.imagem} legenda={entry.imagem.semLegenda === true ? null : entry.text} de={quem} />}
+      {entry.imagem?.semLegenda !== true && <p className="lb-mchat__text">{entry.text}</p>}
       {confirming && (
         <div className="lb-mchat__confirm" role="group" aria-label="Apagar para todos?">
           <span>Apagar para todos?</span>

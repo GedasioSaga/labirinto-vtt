@@ -13,6 +13,7 @@ import { OWN_TOKEN_CSS } from '../PlayerView'
 import { NO_PINS, NO_PLACES, NO_DESTINATIONS, NO_CLUES, NO_DICE_ROLLS } from './constantes'
 import { blocosQueEleAndou } from '../../lib/batalha/caminhoAndado'
 import { buildTokenPhotoData } from '../../lib/tokenPhoto'
+import type { ImagemNoChat } from '../imagemNoCampo'
 import type { SussurroNoChat } from '../PlayerSussurro'
 
 /** Sem conversa ainda: a mesma lista vazia a cada render. */
@@ -40,6 +41,15 @@ export function painelDoJogador(ctx: EntradaDePainelDoJogador) {
     onSend: (para, text) => connection.sendSussurro(para, text),
     onRead: () => connection.markSussurrosLidos(),
   }
+  const imagem: ImagemNoChat | undefined =
+    state.imagensDoChat === undefined
+      ? undefined
+      : {
+          ...state.imagensDoChat,
+          semConexao: state.reconnecting !== undefined,
+          onMandar: (destino, legenda, foto) => connection.mandarImagemNoChat(destino, legenda, foto),
+          onLargar: () => connection.largarImagemDoChat(),
+        }
   return (
     <PlayerPanel
       panelRef={panelRef}
@@ -137,7 +147,7 @@ export function painelDoJogador(ctx: EntradaDePainelDoJogador) {
       chat={
         chatLog === undefined
           ? undefined
-          : { log: chatLog, unread: state.chatUnread, status: state.chatSend, selfName: state.selfName, faces: chatFaces, onSend: sendChat, onRead: readChat, sussurro }
+          : { log: chatLog, unread: state.chatUnread, status: state.chatSend, selfName: state.selfName, faces: chatFaces, onSend: sendChat, onRead: readChat, sussurro, imagem }
       }
       onRollDice={(request, soMestre) => connection.rollDice(request, soMestre)}
       diceRolls={state.diceRolls ?? NO_DICE_ROLLS}

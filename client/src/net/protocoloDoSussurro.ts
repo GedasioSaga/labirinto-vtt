@@ -6,6 +6,7 @@
 import { CHAT_HISTORY_MAX, CHAT_TEXT_MAX_LENGTH, cleanChatText } from '../lib/chat'
 import { avisarCampoIgnorado } from '../lib/fio/leitorTolerante'
 import { ehNumeroFinito, ehTextoAte, isRecord } from '../lib/fio/validar'
+import { lerImagemDoChat, type ImagemDoChat } from '../regras/imagemDoChat'
 import { isRoomName } from './protocolo/leitoresDosRecados'
 import { REQ_ID_MAX_LENGTH } from './protocolo/limitesDoProtocolo'
 
@@ -41,6 +42,8 @@ export interface SussurroNoFio {
   /** A marca vem do host, nunca do nome: um jogador chamado "Mestre" não se passa por ele. */
   deMestre?: true
   paraMestre?: true
+  /** IMAGEM (23/12/2026): a referência da mídia. O `text` nunca vem vazio: a página antiga mostra ele. */
+  imagem?: ImagemDoChat
 }
 
 export type RecusaDoSussurro = 'too_soon' | 'sem_destino' | 'not_seated'
@@ -49,6 +52,8 @@ export type SussurroHostMessage =
   | { type: 'sussurro.msg'; msg: SussurroNoFio }
   /** As conversas dela, a quem entra ou volta. Troca a lista inteira. */
   | { type: 'sussurro.historia'; messages: SussurroNoFio[] }
+  /** O mestre apagou a linha: some da tela das duas pontas. */
+  | { type: 'sussurro.apagado'; id: string }
   | { type: 'sussurro.resultado'; reqId: string; ok: boolean; reason?: RecusaDoSussurro }
 
 const RECUSAS: readonly RecusaDoSussurro[] = ['too_soon', 'sem_destino', 'not_seated']
@@ -57,12 +62,14 @@ function lerSussurro(value: unknown): SussurroNoFio | null {
   if (!isRecord(value)) return null
   const { id, at, de, para, text } = value
   if (!ehTextoAte(id, 1, REQ_ID_MAX_LENGTH) || !ehNumeroFinito(at) || !isRoomName(de) || !isRoomName(para) || !ehTextoAte(text, 1, CHAT_TEXT_MAX_LENGTH)) return null
+  const imagem = lerImagemDoChat(value.imagem)
   return {
     id,
     at,
     de,
     para,
     text,
+    ...(imagem === undefined ? {} : { imagem }),
     ...(value.meu === true ? { meu: true } : {}),
     ...(value.deMestre === true ? { deMestre: true } : {}),
     ...(value.paraMestre === true ? { paraMestre: true } : {}),
@@ -86,6 +93,8 @@ export function parseSussurroHostMessage(data: Record<string, unknown>): Sussurr
       }
       return { type: 'sussurro.historia', messages }
     }
+    case 'sussurro.apagado':
+      return ehTextoAte(data.id, 1, REQ_ID_MAX_LENGTH) ? { type: 'sussurro.apagado', id: data.id } : null
     case 'sussurro.resultado': {
       if (!ehTextoAte(data.reqId, 1, REQ_ID_MAX_LENGTH) || typeof data.ok !== 'boolean') return null
       const reason = data.ok ? undefined : RECUSAS.find((r) => r === data.reason)

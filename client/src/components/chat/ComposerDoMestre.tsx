@@ -1,7 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 import { CHAT_TEXT_MAX_LENGTH, cleanChatText, cleanPlayerName, type OpcoesDaFalaDoMestre } from '../../lib/chat'
+import type { ImagemReduzida } from '../../lib/imagem/oficinaDaImagemDoChat'
 import { NOME_DO_PERSONAGEM_MAX } from '../../lib/nomesParaFalar'
+import { fraseDaRecusa, type RecusaDaImagem } from '../../regras/imagemDoChat'
+import { AnexoDaImagem, BotaoDeImagem } from './AnexoDaImagem'
+import type { Anexo } from './anexosDeImagem'
 import './conversaDoMestre.css'
 
 /** O contador aparece quando faltam menos caracteres que isto. */
@@ -12,13 +16,14 @@ const COMO_MESTRE = 'mestre'
 const OUTRO_NOME = 'outro'
 const comoNome = (nome: string): string => `nome:${nome}`
 
-type Aviso = 'vazia' | 'longa' | 'sem_nome' | 'falhou'
+type Aviso = 'vazia' | 'longa' | 'sem_nome' | 'falhou' | 'sem_imagem'
 
 const TEXTO_DO_AVISO: Record<Aviso, string> = {
   vazia: 'Escreva a mensagem antes de mandar.',
   longa: `Passou de ${CHAT_TEXT_MAX_LENGTH} caracteres. Corte um pouco e mande de novo.`,
   sem_nome: 'Escreva o nome de quem fala.',
   falhou: 'A mensagem não saiu: a mesa online está fechada.',
+  sem_imagem: `A imagem não saiu. ${fraseDaRecusa('falhou')}`,
 }
 
 /** O que o mestre começou a escrever e com que voz. */
@@ -52,6 +57,14 @@ function quemVaiLer(naCena: boolean, quem: readonly string[]): string {
   return quem.length === 0 ? 'Ninguém tem ficha na mesa agora: quem ganhar uma depois lê.' : `A mesa inteira lê: ${nomes}.`
 }
 
+/** A imagem que espera o Enter num campo do mestre, e como ela sai. `null` = saiu. */
+export interface ImagemNoCampoDoMestre<Opcoes> {
+  anexo: Anexo | undefined
+  onAnexar: (arquivo: Blob) => void
+  onTirar: () => void
+  onMandar: (imagem: ImagemReduzida, legenda: string, opcoes: Opcoes) => Promise<RecusaDaImagem | null>
+}
+
 export interface ComposerDoMestreProps {
   /** O canal aberto: o Global (`null`), ou uma cena da aventura, aberta no mapa ou não. */
   cena: { key: string; name: string } | null
@@ -64,6 +77,8 @@ export interface ComposerDoMestreProps {
   nomes?: readonly string[]
   /** Manda; `false` = não saiu. */
   onSend: (text: string, opcoes?: OpcoesDaFalaDoMestre) => boolean
+  /** IMAGEM (23/12/2026) deste canal. Ausente (teste) = sem o botão. */
+  imagem?: ImagemNoCampoDoMestre<OpcoesDaFalaDoMestre>
   /** Saiu: o painel volta a acompanhar o fim da conversa. */
   onMandou: () => void
 }
@@ -72,9 +87,11 @@ export interface ComposerDoMestreProps {
  * O campo do chat do mestre (saiu do `MasterChatPanel.tsx` com o item 41): escreve no canal aberto, com a voz de "Falar
  * como". A voz fica para a próxima fala, e o campo diz com que nome ela sai, para onde vai e quem a lê antes do Enter.
  */
-export function ComposerDoMestre({ cena, quemLe, rascunho, onRascunho, nomes, onSend, onMandou }: ComposerDoMestreProps) {
+export function ComposerDoMestre({ cena, quemLe, rascunho, onRascunho, nomes, onSend, imagem, onMandou }: ComposerDoMestreProps) {
   const { texto, voz, outroNome } = rascunho
   const [aviso, setAviso] = useState<Aviso | null>(null)
+  // A imagem está indo ao disco e à mesa: um segundo Enter não a manda de novo.
+  const [mandando, setMandando] = useState(false)
   const campoRef = useRef<HTMLTextAreaElement | null>(null)
   const nomeRef = useRef<HTMLInputElement | null>(null)
   // Escolheu "Outro nome…": o campo do nome abre já com o cursor. Só na escolha, nunca ao voltar a este canal.
@@ -87,6 +104,12 @@ export function ComposerDoMestre({ cena, quemLe, rascunho, onRascunho, nomes, on
     nomeRef.current?.focus()
   }, [voz])
 
+  // Imagem nova: o cursor vai à legenda, e o Enter seguinte manda.
+  const fase = imagem?.anexo?.fase
+  useEffect(() => {
+    if (fase === 'preparando') campoRef.current?.focus()
+  }, [fase])
+
   const contador = contadorDoCampo(texto)
   const lugar = cena === null ? 'o Global' : `a cena ${cena.name}`
   const npc = voz === COMO_MESTRE ? null : voz === OUTRO_NOME ? cleanPlayerName(outroNome) : voz.slice(comoNome('').length)
@@ -96,7 +119,9 @@ export function ComposerDoMestre({ cena, quemLe, rascunho, onRascunho, nomes, on
 
   function mandar(): void {
     const text = cleanChatText(texto)
-    if (text === '' || text.length > CHAT_TEXT_MAX_LENGTH) {
+    const foto = imagem?.anexo?.imagem
+    if (mandando || fase === 'preparando') return
+    if ((text === '' && foto === undefined) || text.length > CHAT_TEXT_MAX_LENGTH) {
       setAviso(text === '' ? 'vazia' : 'longa')
       campoRef.current?.focus()
       return
@@ -109,6 +134,18 @@ export function ComposerDoMestre({ cena, quemLe, rascunho, onRascunho, nomes, on
     const opcoes: OpcoesDaFalaDoMestre = {}
     if (npc !== null) opcoes.npc = npc
     if (cena !== null) opcoes.cena = cena.key
+    if (imagem !== undefined && foto !== undefined) {
+      setMandando(true)
+      void imagem.onMandar(foto, text, opcoes).then((recusa) => {
+        setMandando(false)
+        setAviso(recusa === null ? null : 'sem_imagem')
+        if (recusa !== null) return
+        imagem.onTirar()
+        onRascunho({ ...rascunho, texto: '' })
+        onMandou()
+      })
+      return
+    }
     if (!onSend(text, opcoes)) {
       setAviso('falhou')
       return
@@ -180,15 +217,18 @@ export function ComposerDoMestre({ cena, quemLe, rascunho, onRascunho, nomes, on
           <strong>{cena === null ? 'Global' : cena.name}</strong>. {quemVaiLer(cena !== null, quemLe)}
         </p>
       )}
+      {imagem?.anexo !== undefined && <AnexoDaImagem anexo={imagem.anexo} onTirar={imagem.onTirar} />}
       <div className="lb-mchat__row">
+        {imagem !== undefined && <BotaoDeImagem onArquivo={imagem.onAnexar} disabled={mandando} />}
         <textarea
           ref={campoRef}
           id={`${id}-campo`}
           className="lb-input lb-mchat__input"
           rows={2}
           value={texto}
+          readOnly={mandando}
           maxLength={CHAT_TEXT_MAX_LENGTH}
-          placeholder={npc === null || npc === '' ? (cena === null ? 'Mensagem para todos' : `Mensagem para ${cena.name}`) : `${npc} diz…`}
+          placeholder={fase === 'pronta' ? 'Legenda (opcional)' : npc === null || npc === '' ? (cena === null ? 'Mensagem para todos' : `Mensagem para ${cena.name}`) : `${npc} diz…`}
           autoComplete="off"
           aria-invalid={aviso === 'vazia' || aviso === 'longa' ? true : undefined}
           aria-describedby={[quemLe === undefined ? '' : `${id}-destino`, contador === null ? '' : `${id}-contador`, aviso === null ? '' : `${id}-aviso`].filter((parte) => parte !== '').join(' ') || undefined}

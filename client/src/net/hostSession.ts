@@ -120,7 +120,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     hazardSeen, tableKey, tableClients, telaDaMesaEnviada, pedidosDePersonagem, pedidosDoLivro, partesPorSistema, personagensEnviados,
     criadasEnviadas, batalhaNoHost, batalhaDBTNoHost, pinRead, lastViewRejectedAt, lastResyncAt, viajouNoVeiculo,
     lastPeekAt, lastLockAnswerAt, lastMarkAt, lastTravelRequestAt, lastTravelRequestByPlayer, lastCabineCallAt, pendingLetters,
-    lastLetterAt, copyChatEntry, globalChat, sceneChats, chatRestoredIds, chatPace, chatSceneSent, chatGlobalSent,
+    lastLetterAt, copyChatEntry, globalChat, sceneChats, chatRestoredIds, chatPace, chatSceneSent, chatGlobalSent, imagensSent,
     sussurrosDe, sussurrosNoMestre, sussurroPace, sussurroSent, lastSignal,
     lastDoorToggleAt, lastDiceRollAt, rollDie, laserWindows, medidaWindows, medidasNoMestre, laserRecipients, laserTableOrigins,
     pendingPointActions, lastPointActionAt, destinations, lastDestinationAt, sentDestinations, pendingDoors, lastDoorRequestAt,
@@ -398,7 +398,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
 
   // MESA AO VIVO (sessao/mesaAoVivoNaSessao.ts): puxar a tela e o sussurro. Antes do chat, que leva a história do sussurro.
-  const { metodosDaMesaAoVivo, handleSussurro, historiaDoSussurro, sussurrosDoMestre } = criarMesaAoVivoNaSessao({
+  const { metodosDaMesaAoVivo, handleSussurro, historiaDoSussurro, sussurrosDoMestre, sussurrarImagemAoMestre } = criarMesaAoVivoNaSessao({
     byClient, players, statusOf, sceneFor, now, randomId, reply, sussurrosDe, sussurrosNoMestre, sussurroPace, sussurroSent,
   })
 
@@ -415,6 +415,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     masterChatDelete,
     masterChat,
     metodosDoCorreio,
+    metodosDaImagem,
   } = criarCorreioEChatNaSessao({
     now,
     randomId,
@@ -430,6 +431,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     chatPace,
     chatSceneSent,
     chatGlobalSent,
+    imagensSent,
     statusOf,
     sceneFor,
     noteMessage,
@@ -439,6 +441,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     reply,
     historiaDoSussurro,
     sussurrosDoMestre,
+    sussurrarImagemAoMestre,
   })
 
   // SINAIS: o sinal, a espiada pela porta, o dado, o destino, o laser, a medida e a ação no ponto (sessao/sinaisNaSessao.ts).
@@ -648,7 +651,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     options, now, randomId, porJogador, players, byClient, ownership, memories, currentScene, awayPlayers,
     personagensEnviados, criadasEnviadas, visionOverrides, notebooks, awayNotes, cluebooks, pinAudiences,
     tableClients, pausedSent, lastPartySent, pendingReturns, loans, pendingSeats, pendingExploration, myNotes,
-    lastMyNotesAt, parkedMyNotes, vistasEnviadas, claimedSeats, helperLoans, pendingLetters, chatSceneSent, chatGlobalSent, sussurroSent,
+    lastMyNotesAt, parkedMyNotes, vistasEnviadas, claimedSeats, helperLoans, pendingLetters, chatSceneSent, chatGlobalSent, imagensSent, sussurroSent,
     sentDestinations, pendingSeatClaims, lastSeatOptionsSent, secretReveals, pinReceived, pinRead, cenarios,
     secretChecks, dancaNoHost, fogoNoHost, bolhaNoHost, alavancaNoHost, alquimiaNoHost, pescaNoHost, tiroNoHost, jogoDeMesaNoHost,
     batalhaNoHost, batalhaDBTNoHost, lostSecretCheckCard, sentViews, patchClients, revPorConexao,
@@ -815,6 +818,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
     ...metodosDasPassagens,
     ...metodosDoCorreio,
+    ...metodosDaImagem,
 
 
     ...metodosDosJogadores,

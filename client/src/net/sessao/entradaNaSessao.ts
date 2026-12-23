@@ -81,6 +81,7 @@ export interface ContextoDaEntrada {
   pendingLetters: Map<string, PendingLetter>
   chatSceneSent: Map<string, string | null>
   chatGlobalSent: Set<string>
+  imagensSent: Map<string, boolean>
   sussurroSent: Set<string>
   sentDestinations: Map<string, string>
   pendingSeatClaims: Map<string, { requestId: string; tokenId: string }>
@@ -157,7 +158,7 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     options, now, randomId, porJogador, players, byClient, ownership, memories, currentScene, awayPlayers,
     personagensEnviados, criadasEnviadas, visionOverrides, notebooks, awayNotes, cluebooks, pinAudiences,
     tableClients, pausedSent, lastPartySent, pendingReturns, loans, pendingSeats, pendingExploration, myNotes,
-    lastMyNotesAt, parkedMyNotes, vistasEnviadas, claimedSeats, helperLoans, pendingLetters, chatSceneSent, chatGlobalSent, sussurroSent,
+    lastMyNotesAt, parkedMyNotes, vistasEnviadas, claimedSeats, helperLoans, pendingLetters, chatSceneSent, chatGlobalSent, imagensSent, sussurroSent,
     sentDestinations, pendingSeatClaims, lastSeatOptionsSent, secretReveals, pinReceived, pinRead, cenarios,
     secretChecks, dancaNoHost, fogoNoHost, bolhaNoHost, alavancaNoHost, alquimiaNoHost, pescaNoHost, tiroNoHost, jogoDeMesaNoHost,
     batalhaNoHost, batalhaDBTNoHost, lostSecretCheckCard, sentViews, patchClients, revPorConexao, avancarOwnershipRev, avancarViewEpoch, waits,
@@ -473,6 +474,7 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     // cena dele (só o que mudou). Quem aguarda não recebe nenhum dos dois.
     chatSceneSent.delete(clientId)
     chatGlobalSent.delete(clientId)
+    imagensSent.delete(clientId)
     sussurroSent.delete(clientId)
     outbound.push(...chatGlobalUpdate(clientId, playerId))
     outbound.push(...chatSceneUpdate(clientId, playerId, world))
@@ -585,6 +587,7 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
       pausedSent.delete(replaced)
       chatSceneSent.delete(replaced)
       chatGlobalSent.delete(replaced)
+      imagensSent.delete(replaced)
       sussurroSent.delete(replaced)
       lastPartySent.delete(replaced)
       lastSeatOptionsSent.delete(replaced)

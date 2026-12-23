@@ -378,6 +378,8 @@ export function criarEstadoNaSessao(ctx: ContextoDoEstado) {
   // Por clientId: a conexão já recebeu o Global (joga com ficha). Sai ao
   // perder a ficha: o Global é só de quem joga.
   const chatGlobalSent = porConexao.registrar('conexao', new Set<string>())
+  // IMAGEM DO CHAT, por clientId: o que a conexão já sabe do "Jogadores podem mandar imagem".
+  const imagensSent = porConexao.registrar('conexao', new Map<string, boolean>())
   // SUSSURRO (22/12/2026, `mesaAoVivoNaSessao.ts`): as conversas de cada jogador, já na cópia que ele pode ler; a lista
   // inteira do mestre; o relógio do ritmo; e a conexão que já recebeu a história. Nunca vai ao disco.
   const sussurrosDe = porJogador.registrar('jogador', new Map<string, SussurroNoFio[]>())
@@ -533,7 +535,7 @@ export function criarEstadoNaSessao(ctx: ContextoDoEstado) {
     hazardSeen, tableKey, tableClients, telaDaMesaEnviada, pedidosDePersonagem, pedidosDoLivro, partesPorSistema, personagensEnviados,
     criadasEnviadas, batalhaNoHost, batalhaDBTNoHost, pinRead, lastViewRejectedAt, lastResyncAt, viajouNoVeiculo,
     lastPeekAt, lastLockAnswerAt, lastMarkAt, lastTravelRequestAt, lastTravelRequestByPlayer, lastCabineCallAt, pendingLetters,
-    lastLetterAt, copyChatEntry, globalChat, sceneChats, chatRestoredIds, chatPace, chatSceneSent, chatGlobalSent,
+    lastLetterAt, copyChatEntry, globalChat, sceneChats, chatRestoredIds, chatPace, chatSceneSent, chatGlobalSent, imagensSent,
     sussurrosDe, sussurrosNoMestre, sussurroPace, sussurroSent, lastSignal,
     lastDoorToggleAt, lastDiceRollAt, rollDie, laserWindows, medidaWindows, medidasNoMestre, laserRecipients, laserTableOrigins,
     pendingPointActions, lastPointActionAt, destinations, lastDestinationAt, sentDestinations, pendingDoors, lastDoorRequestAt,

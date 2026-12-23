@@ -5,6 +5,7 @@ import { type LetterRequest, type Outbound, type MasterChatState, type PlayerSta
 import { type HostWorld, sceneKey, type HostMapSource, allScenes, toWorld, type HostScene } from './mundoDaSessao'
 import { CHAT_MASTER_MENTION, CHAT_HISTORY_MAX, takeChatTurn, findMentions, cleanChatText, cleanPlayerName, CHAT_TEXT_MAX_LENGTH, CHAT_MASTER_NAME, type ChatChannel } from '../../lib/chat'
 import { type PlayerRecord, type PendingLetter } from './registrosDaSessao'
+import { textoDaImagem, type ImagemDoChat } from '../../regras/imagemDoChat'
 import type { HostSession, OpcoesDaFalaNaSessao } from '../contratoDaSessao'
 import { isRoomName } from '../protocolo/leitoresDosRecados'
 import type { MesaAoVivoNaSessao } from './mesaAoVivoNaSessao'
@@ -28,6 +29,8 @@ export interface ContextoDoCorreioEChat {
   chatPace: Map<string, number>
   chatSceneSent: Map<string, string | null>
   chatGlobalSent: Set<string>
+  /** IMAGEM DO CHAT: o que cada conexão já sabe da chave do mestre. */
+  imagensSent: Map<string, boolean>
   statusOf: (playerId: string) => PlayerStatus
   sceneFor: (playerId: string, world: HostWorld) => HostScene | null
   noteMessage: (note: NoteEntry) => HostMessage
@@ -38,10 +41,14 @@ export interface ContextoDoCorreioEChat {
   /** SUSSURRO (`mesaAoVivoNaSessao.ts`): a história segue o caminho do Global, e a lista do mestre vai com o chat dele. */
   historiaDoSussurro: MesaAoVivoNaSessao['historiaDoSussurro']
   sussurrosDoMestre: MesaAoVivoNaSessao['sussurrosDoMestre']
+  sussurrarImagemAoMestre: MesaAoVivoNaSessao['sussurrarImagemAoMestre']
 }
 
 export function criarCorreioEChatNaSessao(ctx: ContextoDoCorreioEChat) {
-  const { now, randomId, players, byClient, notebooks, pendingLetters, lastLetterAt, copyChatEntry, globalChat, sceneChats, chatRestoredIds, chatPace, chatSceneSent, chatGlobalSent, statusOf, sceneFor, noteMessage, notebookMessage, markUnseenLetter, rememberNote, reply, historiaDoSussurro, sussurrosDoMestre } = ctx
+  const { now, randomId, players, byClient, notebooks, pendingLetters, lastLetterAt, copyChatEntry, globalChat, sceneChats, chatRestoredIds, chatPace, chatSceneSent, chatGlobalSent, imagensSent, statusOf, sceneFor, noteMessage, notebookMessage, markUnseenLetter, rememberNote, reply, historiaDoSussurro, sussurrosDoMestre, sussurrarImagemAoMestre } = ctx
+
+  /** "Jogadores podem mandar imagem". `null` = esta mesa não tem imagem no chat, e ninguém fica sabendo dela. */
+  let jogadoresMandamImagem: boolean | null = null
 
   /**
    * CORREIO — a quem posso escrever: todo mundo na sala menos ele, só pelo
@@ -146,8 +153,8 @@ export function criarCorreioEChatNaSessao(ctx: ContextoDoCorreioEChat) {
    * sem ficha não tem chat, e o global não chega a ele.
    */
   const chatGlobalUpdate = (clientId: string, playerId: string): Outbound[] => {
-    // SUSSURRO: a história dele vai junto, e antes do retorno: ela tem a própria marca de "já mandei".
-    const doSussurro = historiaDoSussurro(clientId, playerId)
+    // SUSSURRO e IMAGEM: vão junto, e antes do retorno: cada um tem a própria marca de "já mandei".
+    const doSussurro = [...chaveDaImagem(clientId, playerId), ...historiaDoSussurro(clientId, playerId)]
     const seated = statusOf(playerId) === 'playing'
     if (seated === chatGlobalSent.has(clientId)) return doSussurro
     if (seated) chatGlobalSent.add(clientId)
@@ -157,17 +164,48 @@ export function criarCorreioEChatNaSessao(ctx: ContextoDoCorreioEChat) {
     return [...doSussurro, { clientId, msg: { type: 'chat.history', channel: 'global', messages: seated ? globalChat.map((entry) => chatEntryFor(entry, playerId)) : [] } }]
   }
 
+  /** Se a página pode oferecer a imagem, a quem joga com ficha e ainda não sabe. Perdeu a ficha, a próxima vez diz de novo. */
+  function chaveDaImagem(clientId: string, playerId: string): Outbound[] {
+    if (jogadoresMandamImagem === null || statusOf(playerId) !== 'playing') {
+      imagensSent.delete(clientId)
+      return []
+    }
+    if (imagensSent.get(clientId) === jogadoresMandamImagem) return []
+    imagensSent.set(clientId, jogadoresMandamImagem)
+    return [{ clientId, msg: { type: 'chat.imagem.chave', podem: jogadoresMandamImagem } }]
+  }
+
   const syncChatGlobal = (): Outbound[] =>
     [...byClient].flatMap(([clientId, playerId]) => chatGlobalUpdate(clientId, playerId))
+
+  /**
+   * Guarda a fala de um jogador no canal (`scene` `null` = o Global) e a leva a quem o ouve. As menções são refeitas aqui: só
+   * vale o `@Nome` que está no texto e é de um jogador que ouve o canal (ou o mestre). `declaradas` = as que a página disse.
+   */
+  function publicarDoJogador(playerId: string, from: string, scene: string | null, fala: { text: string; imagem?: ImagemDoChat }, world: HostWorld, declaradas?: readonly string[]): { outbound: Outbound[]; entry: ChatEntry } {
+    const hears = (otherId: string): boolean => (scene === null ? statusOf(otherId) === 'playing' : chatSceneOf(otherId, world) === scene)
+    const names = [...players.values()].filter((other) => other.playerId !== playerId && hears(other.playerId)).map((other) => other.name)
+    const declared = declaradas === undefined ? null : new Set(declaradas.map((name) => name.toLowerCase()))
+    const mentions = findMentions(fala.text, [...names, CHAT_MASTER_MENTION]).filter((name) => declared === null || declared.has(name.toLowerCase()))
+    // O mundo pode já ter mudado sem o broadcast ter saído (a ponte o agenda):
+    // quem ganhou a ficha recebe a história do global, e quem trocou de cena
+    // a da nova, ANTES da linha nova.
+    const outbound: Outbound[] = [...syncChatGlobal(), ...syncChatScenes(world)]
+    const entry: ChatEntry = { id: randomId(), at: now(), from, text: fala.text, mentions, ...(fala.imagem === undefined ? {} : { imagem: fala.imagem }) }
+    keepChatEntry(scene === null ? globalChat : sceneChat(scene), entry)
+    const channel: ChatChannel = scene === null ? 'global' : 'cena'
+    for (const [otherClient, otherId] of byClient) {
+      if (hears(otherId)) outbound.push({ clientId: otherClient, msg: { type: 'chat.msg', channel, msg: chatEntryFor(entry, otherId) } })
+    }
+    return { outbound, entry }
+  }
 
   /**
    * CHAT DOS JOGADORES. 'cena' chega a quem tem a ficha na mesma cena que
    * quem fala; 'global', a quem joga com ficha, em qualquer cena. Quem
    * aguarda sem ficha não tem chat: o que ele manda volta `not_seated`. O
-   * texto já vem limpo do `parsePlayerMessage`. As menções são refeitas aqui:
-   * só vale o `@Nome` que está no texto, foi declarado pelo cliente e é de um
-   * jogador que ouve o canal (ou o mestre), e cada um recebe só a sua. A
-   * rajada é por jogador.
+   * texto já vem limpo do `parsePlayerMessage`; das menções, só valem as que
+   * o cliente declarou, e cada um recebe só a sua. A rajada é por jogador.
    */
   function handleChatSend(clientId: string, msg: ChatSendMessage, world: HostWorld): HostResult {
     const playerId = byClient.get(clientId)
@@ -184,19 +222,7 @@ export function criarCorreioEChatNaSessao(ctx: ContextoDoCorreioEChat) {
     const pace = takeChatTurn(chatPace.get(playerId), at)
     if (pace === null) return refuse('too_soon')
     chatPace.set(playerId, pace)
-    const hears = (otherId: string): boolean => (scene === null ? statusOf(otherId) === 'playing' : chatSceneOf(otherId, world) === scene)
-    const names = [...players.values()].filter((other) => other.playerId !== playerId && hears(other.playerId)).map((other) => other.name)
-    const declared = new Set(msg.mentions.map((name) => name.toLowerCase()))
-    const mentions = findMentions(msg.text, [...names, CHAT_MASTER_MENTION]).filter((name) => declared.has(name.toLowerCase()))
-    // O mundo pode já ter mudado sem o broadcast ter saído (a ponte o agenda):
-    // quem ganhou a ficha recebe a história do global, e quem trocou de cena
-    // a da nova, ANTES da linha nova.
-    const outbound: Outbound[] = [...syncChatGlobal(), ...syncChatScenes(world)]
-    const entry: ChatEntry = { id: randomId(), at, from: sender.name, text: msg.text, mentions }
-    keepChatEntry(scene === null ? globalChat : sceneChat(scene), entry)
-    for (const [otherClient, otherId] of byClient) {
-      if (hears(otherId)) outbound.push({ clientId: otherClient, msg: { type: 'chat.msg', channel: msg.channel, msg: chatEntryFor(entry, otherId) } })
-    }
+    const { outbound, entry } = publicarDoJogador(playerId, sender.name, scene, { text: msg.text }, world, msg.mentions)
     outbound.push({ clientId, msg: { type: 'chat.send.result', reqId: msg.reqId, ok: true } })
     return { outbound, chatChanged: true, chatAppended: { sceneKey: scene, entry: copyChatEntry(entry) } }
   }
@@ -211,8 +237,10 @@ export function criarCorreioEChatNaSessao(ctx: ContextoDoCorreioEChat) {
    * quem chegar depois a lê. O nome vem escrito pela tela: a sessão nunca sabe de que ficha ele saiu.
    */
   function masterChatSend(raw: string, opcoes?: OpcoesDaFalaNaSessao): HostResult & { sent: boolean } {
-    const text = cleanChatText(raw)
-    if (text === '' || text.length > CHAT_TEXT_MAX_LENGTH) return { outbound: [], sent: false }
+    const legenda = cleanChatText(raw)
+    const foto = opcoes?.imagem
+    if ((legenda === '' && foto === undefined) || legenda.length > CHAT_TEXT_MAX_LENGTH) return { outbound: [], sent: false }
+    const { text, imagem } = foto === undefined ? { text: legenda, imagem: undefined } : textoDaImagem(legenda, foto)
     const npc = opcoes?.npc === undefined ? undefined : cleanPlayerName(opcoes.npc)
     // Nome que não vale não vira fala do mestre: ela sairia com a voz errada.
     if (npc !== undefined && !isRoomName(npc)) return { outbound: [], sent: false }
@@ -225,7 +253,7 @@ export function criarCorreioEChatNaSessao(ctx: ContextoDoCorreioEChat) {
     const mentions = findMentions(text, [...players.values()].filter((other) => hears(other.playerId)).map((other) => other.name))
     // Quem ganhou a ficha, ou trocou de cena, desde o último broadcast recebe a história ANTES da linha nova.
     const outbound: Outbound[] = [...syncChatGlobal(), ...(world === null ? [] : syncChatScenes(world))]
-    const entry: ChatEntry = { id: randomId(), at: now(), from: CHAT_MASTER_NAME, text, mentions, fromMaster: true, ...(npc === undefined ? {} : { npc }) }
+    const entry: ChatEntry = { id: randomId(), at: now(), from: CHAT_MASTER_NAME, text, mentions, fromMaster: true, ...(npc === undefined ? {} : { npc }), ...(imagem === undefined ? {} : { imagem }) }
     keepChatEntry(scene === null ? globalChat : sceneChat(scene), entry)
     const channel: ChatChannel = scene === null ? 'global' : 'cena'
     for (const [otherClient, otherId] of byClient) {
@@ -242,18 +270,18 @@ export function criarCorreioEChatNaSessao(ctx: ContextoDoCorreioEChat) {
    * trocou de cena e ainda não recebeu a nova continua com a velha na tela.
    * Linha que não existe (já apagada, caiu pelo teto): nada.
    */
-  function masterChatDelete(key: string | null, id: string): HostResult & { deleted: boolean } {
+  function masterChatDelete(key: string | null, id: string): HostResult & { deleted: boolean; imagem?: ImagemDoChat } {
     const list = key === null ? globalChat : sceneChats.get(key)
     const index = list === undefined ? -1 : list.findIndex((entry) => entry.id === id)
     if (list === undefined || index < 0) return { outbound: [], deleted: false }
-    list.splice(index, 1)
+    const [{ imagem }] = list.splice(index, 1)
     const channel: ChatChannel = key === null ? 'global' : 'cena'
     const outbound: Outbound[] = []
     for (const clientId of byClient.keys()) {
       const shows = key === null ? chatGlobalSent.has(clientId) : chatSceneSent.get(clientId) === key
       if (shows) outbound.push({ clientId, msg: { type: 'chat.delete', channel, id } })
     }
-    return { outbound, chatChanged: true, deleted: true }
+    return { outbound, chatChanged: true, deleted: true, ...(imagem === undefined ? {} : { imagem }) }
   }
 
   /** O que o mestre lê: cópias, para a tela dele nunca segurar a lista viva da sessão. */
@@ -269,6 +297,32 @@ export function criarCorreioEChatNaSessao(ctx: ContextoDoCorreioEChat) {
       ...(sussurros.length > 0 ? { sussurros } : {}),
       ...(chatRestoredIds.size > 0 ? { restoredIds: chatRestoredIds } : {}),
     }
+  }
+
+  const metodosDaImagem: Pick<HostSession, 'destinoDaImagem' | 'postarImagemDoJogador' | 'definirImagensDosJogadores'> = {
+    destinoDaImagem(playerId, destino, source) {
+      if (!players.has(playerId) || statusOf(playerId) !== 'playing') return { recusa: 'sem_ficha' }
+      if (destino !== 'cena') return { sceneKey: null }
+      const sceneKeyDele = chatSceneOf(playerId, toWorld(source))
+      return sceneKeyDele === null ? { recusa: 'sem_cena' } : { sceneKey: sceneKeyDele }
+    },
+
+    postarImagemDoJogador(playerId, { destino, sceneKey: aCena, legenda, imagem: foto }, source) {
+      const world = toWorld(source)
+      const sender = players.get(playerId)
+      if (sender === undefined || statusOf(playerId) !== 'playing') return { outbound: [], recusa: 'sem_ficha' }
+      if (destino === 'mestre') return sussurrarImagemAoMestre(playerId, sender.name, legenda, foto)
+      // A legenda e a foto eram para quem estava com ele: a cena nova não as recebe.
+      if (destino === 'cena' && (aCena === null || chatSceneOf(playerId, world) !== aCena)) return { outbound: [], recusa: 'mudou_de_cena' }
+      const scene = destino === 'cena' ? aCena : null
+      const { outbound, entry } = publicarDoJogador(playerId, sender.name, scene, textoDaImagem(legenda, foto), world)
+      return { outbound, chatChanged: true, chatAppended: { sceneKey: scene, entry: copyChatEntry(entry) } }
+    },
+
+    definirImagensDosJogadores(podem) {
+      jogadoresMandamImagem = podem
+      return { outbound: [...byClient].flatMap(([clientId, playerId]) => chaveDaImagem(clientId, playerId)) }
+    },
   }
 
   const metodosDoCorreio: Pick<HostSession, 'deliverLetter' | 'interceptLetter' | 'isLetterPending'> = {
@@ -304,5 +358,5 @@ export function criarCorreioEChatNaSessao(ctx: ContextoDoCorreioEChat) {
     },
   }
 
-  return { handleLetterPeers, handleLetterSend, chatSceneUpdate, syncChatScenes, chatGlobalUpdate, syncChatGlobal, handleChatSend, masterChatSend, masterChatDelete, masterChat, metodosDoCorreio }
+  return { handleLetterPeers, handleLetterSend, chatSceneUpdate, syncChatScenes, chatGlobalUpdate, syncChatGlobal, handleChatSend, masterChatSend, masterChatDelete, masterChat, metodosDoCorreio, metodosDaImagem }
 }

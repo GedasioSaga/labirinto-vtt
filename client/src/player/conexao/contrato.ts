@@ -41,11 +41,12 @@ import type { VezEsperada } from '../../lib/batalha/ponte'
 import type { CancelamentoDaAjuda, RespostaDaAjuda } from '../../lib/batalha/requisitos/modelo'
 import type { MarkPlaceIntent } from './avisos'
 import type { SalvarPersonagem } from './partesDoEstado'
+import type { PedidosDeImagem } from './envioDeImagem'
 import type { PedidosDaCampanha } from './pedidosDaCampanha'
 import type { JeitoDeAndar } from '../../types/mapa/movimento'
 import type { PlayerState } from './estado'
 
-export interface PlayerConnection extends PedidosDaCampanha {
+export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
   getState(): PlayerState
   subscribe(listener: () => void): () => void
   /**

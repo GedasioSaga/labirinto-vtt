@@ -25,6 +25,8 @@ A regra que o mestre (`net/hostSession.ts` e os módulos de `net/sessao/`, que d
 - `camadas.ts` (antes: os `hidden.includes('salas' | 'paredes' | 'portas')` à mão):
   - `planoVisivel(hidden)` e `paredesVisiveis(walls, hidden)`: só `player/vista/` (`camadasDoMapa.ts`, `chaoDoMapa.ts`, `chaoNaCena.ts`, `nevoaNaCena.ts`, `redesenho.ts`).
   - O mestre lê pelo mapa v2 (`contextoDeCamadas`); `pixi/` não usa isto, senão muda o minimapa dele.
+- `imagemDoChat.ts` (23/12/2026): os tetos da imagem no chat (peso, medida, pedaço, ritmo), o que cada recusa diz e o texto de quem não tem legenda.
+  - Quem chama: `net/ponte/imagemDoChatNaPonte.ts` e `net/protocoloDaImagemDoChat.ts` (o mestre confere), `player/conexao/envioDeImagem.ts` (a página corta e espera), `lib/imagem/` (o tamanho do desenho) e `components/chat/` (as frases).
 - `cronometro.ts` (CRONÔMETRO, 14/12/2026; veio de `lib/` na volta 1 do conselho): o restante num instante, o zero, as ações devidas (Segurar cancela), a forma guardada na mesa (sempre pausada) e a leitura tolerante dela.
   - Quem chama: `stores/cronometroStore.ts`, `stores/mesaDaSalaNoApp.ts`, `lib/mesaNoArquivo.ts`, `doApp/cronometroDoMestre.tsx` (o vigia do zero), `components/painelDaSala/Cronometro.tsx` (tela do mestre, direto daqui), `net/cronometroNoHost.ts` e `net/protocoloDoCronometro.ts` (o fio) e `player/pagina/Cronometro.tsx` (`formatarTempo` e `restanteDesde`: o mesmo mm:ss e a mesma conta do restante dos dois lados).
   - `vistoPorTodas` (Todos ou mapa solto): `jogadorVeOCronometro`, o abalo do vigia e o "Todos veem" do cartão do mestre.

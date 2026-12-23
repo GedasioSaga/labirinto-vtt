@@ -28,6 +28,7 @@ import type { AppliedItems, AppliedMove, AppliedPiso, AppliedVehicle, AppliedTok
 import type { TradeProposal } from '../../lib/troca'
 import type { ChatEntry } from '../protocol'
 import type { LugarDaCutscene } from '../redeDaCutscene'
+import type { ImagemDoChatNaPonte, ImagensDaMesa } from './imagemDoChatNaPonte'
 import type { RedeDosSons } from '../ponteDosSons'
 import type { PortaDasContas } from '../entradaComConta'
 import type { RegrasDoBilhete } from '../../lib/nuvem/bilhete'
@@ -405,6 +406,8 @@ export interface HostBridgeDeps {
   appendChat?: (sceneKey: string | null, entry: ChatEntry) => Promise<void>
   /** CHAT SALVO: o mestre apagou a linha `id`: ela sai do arquivo do canal. Rejeitar = aviso, o chat segue. */
   deleteChat?: (sceneKey: string | null, id: string) => Promise<void>
+  /** IMAGEM DO CHAT (`imagemDoChatNaPonte.ts`): abrir, reduzir, guardar e a chave dos jogadores. Ausente = mesa sem imagem no chat. */
+  imagensDoChat?: ImagensDaMesa
   now?: () => number
   /**
    * Para onde vão os avisos desta ponte (pedidos, erros, "Ana entrou").
@@ -861,6 +864,10 @@ export interface HostBridge extends RedeDosSons {
   masterChatSend(text: string, opcoes?: OpcoesDaFalaDoMestre): boolean
   /** SUSSURRO (22/12/2026, item 41): só este jogador recebe. `false` = não saiu. */
   masterSussurro(playerId: string, text: string): boolean
+  /** SUSSURRO: o mestre apaga a linha `id` das duas pontas. `false` = já não estava lá. */
+  masterSussurroDelete(id: string): boolean
+  /** IMAGEM DO CHAT: o mestre manda a imagem já reduzida, com a legenda (pode ser vazia). `null` = saiu. */
+  mandarImagemDoMestre: ImagemDoChatNaPonte['mandarImagemDoMestre']
   /** PUXAR A TELA (22/12/2026, item 36) de quem joga na cena aberta até o ponto. `null` com a sala fechada. */
   puxarTela(x: number, y: number, casas?: number): { puxados: number; emOutraCena: string[] } | null
   /**

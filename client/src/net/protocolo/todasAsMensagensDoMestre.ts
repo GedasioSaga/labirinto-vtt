@@ -40,6 +40,7 @@ import type { VistaDoPredioHostMessage } from '../protocoloDaVista'
 import type { SomPelaPortaHostMessage } from '../protocoloDoSomPelaPorta'
 import type { FundoHostMessage } from '../protocoloDoFundo'
 import type { TelaPuxarMessage } from '../protocoloDaPuxada'
+import type { ImagemDoChatHostMessage } from '../protocoloDaImagemDoChat'
 import type { SussurroHostMessage } from '../protocoloDoSussurro'
 import type { CampanhaHostMessage } from '../campanha/protocoloDaCampanha'
 
@@ -274,6 +275,8 @@ export type HostMessage =
   | TelaPuxarMessage
   // SUSSURRO: só às duas pontas (`protocoloDoSussurro.ts`).
   | SussurroHostMessage
+  // IMAGEM DO CHAT: a conversa do envio, só com quem manda (`protocoloDaImagemDoChat.ts`).
+  | ImagemDoChatHostMessage
   // A CAMPANHA: a página de PDF, as cartas e a data, já recortadas para ela (`campanha/protocoloDaCampanha.ts`).
   | CampanhaHostMessage
   | { type: 'kicked' }

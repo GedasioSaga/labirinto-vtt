@@ -145,7 +145,7 @@ export function acoesDaSala(ctx: ContextoDaSala): AcoesDaSala {
     return chatFacesByName(roomPlayers, [world.open, ...world.background].flatMap((scene) => scene.map.tokens))
   }
   /** CHAT (item 41): o Global e todas as cenas, com quem lê em cada uma, os personagens sem dono do canal e o sussurro. */
-  const conversaDoMestre = (): Pick<MasterChatPanelProps, 'onde' | 'sussurro'> => {
+  const conversaDoMestre = (): Pick<MasterChatPanelProps, 'onde' | 'sussurro' | 'imagens'> => {
     const world = roomPanelWorld()
     const ordem = useAdventureStore.getState().adventure?.scenes.map((scene) => scene.id) ?? []
     return {
@@ -159,6 +159,10 @@ export function acoesDaSala(ctx: ContextoDaSala): AcoesDaSala {
       sussurro: {
         jogadores: roomPlayers,
         onSussurro: (playerId, text) => hostBridgeRef.current?.masterSussurro(playerId, text) ?? false,
+        onApagar: (id) => hostBridgeRef.current?.masterSussurroDelete(id),
+      },
+      imagens: {
+        onMandar: (imagem, legenda, alvo) => hostBridgeRef.current?.mandarImagemDoMestre(imagem, legenda, alvo) ?? Promise.resolve('falhou'),
       },
     }
   }

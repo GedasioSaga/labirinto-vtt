@@ -23,6 +23,7 @@ import { criarSomPelaPortaNaPonte } from './ponte/somPelaPortaNaPonte'
 import { criarFundoNaPonte } from './ponte/fundoNaPonte'
 import { criarCampanhaNaPonte } from './ponte/campanhaNaPonte'
 import { criarCutsceneEmVideoNaPonte } from './ponte/cutsceneEmVideoNaPonte'
+import { criarImagemDoChatNaPonte } from './ponte/imagemDoChatNaPonte'
 import { criarGravacoesNaPonte } from './ponte/gravacoesNaPonte'
 import { criarItensETrocasNaPonte } from './ponte/itensETrocasNaPonte'
 import { criarPortasEEsconderijosNaPonte } from './ponte/portasEEsconderijosNaPonte'
@@ -325,6 +326,17 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     registrar: deps.redeDosSons !== false,
     pedirCartas: deps.pedirCartas,
   })
+  // IMAGEM DO CHAT: os pedaços do jogador até virarem imagem, e a do mestre.
+  const { receberImagemDoChat, mandarImagemDoMestre, soltarImagem, comecarImagens, esquecerImagens } = criarImagemDoChatNaPonte({
+    imagens: deps.imagensDoChat,
+    lerSessao: () => session,
+    world,
+    now,
+    dispatch,
+    persistChatLine,
+    notifyMasterChat,
+    reportError,
+  })
 
   const { receberDoVideo, tirarDaExibicaoDeVideo, encerrarExibicaoDeVideo, reconciliarCutsceneDeVideo, redeDaCutsceneDestaPonte } = criarCutsceneEmVideoNaPonte({
     lerSessao: () => session,
@@ -590,6 +602,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     receberFalhaDeSom,
     receberDoVideo,
     receberDaCampanha,
+    receberImagemDoChat,
     sendThenKick,
     broadcastNow,
     onWaitsChanged,
@@ -693,6 +706,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     stopLivenessSweep,
     ligarVarredura,
     abrirSalaDosSons,
+    comecarImagens,
     notifyPlayersIfChanged,
     notifyMasterChat,
   })
@@ -740,6 +754,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       esquecerSomPelaPorta()
       esquecerFundo()
       esquecerCampanha()
+      esquecerImagens()
       cancelarLargadas()
       // Avisa antes de derrubar: sem `room.closed` o jogador veria queda de rede,
       // não "O mestre encerrou a sala".
@@ -859,7 +874,9 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       dispatch,
       broadcastNow,
       showOpenTrade,
+      soltarImagem,
     }),
+    mandarImagemDoMestre,
 
     ...criarMetodosDosMinijogosNaPonte({
       lerSessao: () => session,

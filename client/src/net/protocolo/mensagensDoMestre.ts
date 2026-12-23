@@ -16,6 +16,7 @@ import type { FimDaEspera, MinhaEspera } from '../../lib/encontroMarcado'
 import type { Espiada } from '../../lib/espiar'
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos que o jogador usa; os nomes de antes ficam por apelido.
 import { ehTextoAte as isBoundedString, isRecord } from '../../lib/fio/validar'
+import type { ImagemDoChat } from '../../regras/imagemDoChat'
 import { type CallReason, REQ_ID_MAX_LENGTH } from './limitesDoProtocolo'
 
 /**
@@ -613,6 +614,8 @@ export interface ChatEntry {
   fromMaster?: true
   /** FALA DE NPC (22/12/2026, item 41): o mestre fala como este nome. Só vale com `fromMaster`: a marca vem do host, nunca do nome. */
   npc?: string
+  /** IMAGEM (23/12/2026): a miniatura e a grande, por referência da mídia. O `text` nunca vem vazio: a página antiga mostra ele. */
+  imagem?: ImagemDoChat
 }
 
 /** CHAT: as últimas mensagens do canal, a quem entra na sala ou troca de cena. Troca a lista inteira. */

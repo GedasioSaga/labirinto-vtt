@@ -44,6 +44,8 @@ import { criarDespachoDaMesaAoVivo } from './conexao/despachoDaMesaAoVivo'
 import { criarDespachoDoFundo } from './conexao/despachoDoFundo'
 import { criarDespachoDaCampanha } from './conexao/despachoDaCampanha'
 import { criarPedidosDaCampanha } from './conexao/pedidosDaCampanha'
+import { criarEnvioDeImagem } from './conexao/envioDeImagem'
+import { PREFIXO_DA_IMAGEM_DO_CHAT } from '../net/protocoloDaImagemDoChat'
 import { criarDespachoDasNotas } from './conexao/despachoDasNotas'
 import { criarDespachoDosSons } from './conexao/despachoDosSons'
 import { criarDespachoDoFimDaSessao } from './conexao/despachoDoFimDaSessao'
@@ -477,6 +479,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   const { despacharMesaAoVivo } = criarDespachoDaMesaAoVivo(ctx)
   const { despacharFundo } = criarDespachoDoFundo(ctx)
   const { despacharCampanha } = criarDespachoDaCampanha(ctx)
+  const { despacharImagemDoChat, ...pedidosDeImagem } = criarEnvioDeImagem(ctx)
 
   const { despacharNotasEConversa } = criarDespachoDasNotas(ctx)
 
@@ -488,6 +491,11 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     // CAMPANHA: o prefixo inteiro é de um tratador só, como na ponte do mestre.
     if (typeof data.type === 'string' && data.type.startsWith('campanha.')) {
       despacharCampanha(data)
+      return
+    }
+    // IMAGEM DO CHAT: idem.
+    if (typeof data.type === 'string' && data.type.startsWith(PREFIXO_DA_IMAGEM_DO_CHAT)) {
+      despacharImagemDoChat(data)
       return
     }
     switch (data.type) {
@@ -527,6 +535,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       case 'sussurro.msg':
       case 'sussurro.historia':
       case 'sussurro.resultado':
+      case 'sussurro.apagado':
         despacharMesaAoVivo(data)
         return
       case 'fundo.pedacos':
@@ -783,6 +792,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     ...criarPedidosDoPersonagem(ctx),
     ...criarPedidosDaBatalha(ctx),
     ...criarPedidosDaCampanha(ctx),
+    ...pedidosDeImagem,
     reconnect: restart,
     wake() {
       if (ctx.state.reconnecting !== undefined) {

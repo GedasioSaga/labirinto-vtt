@@ -1,4 +1,5 @@
 import { CHAT_HISTORY_MAX, CHAT_MASTER_NAME, CHAT_TEXT_MAX_LENGTH, cleanChatText, takeChatTurn } from '../../lib/chat'
+import { textoDaImagem, type ImagemDoChat } from '../../regras/imagemDoChat'
 import type { HostSession } from '../contratoDaSessao'
 import type { HostMessage } from '../protocol'
 import type { TelaPuxarMessage } from '../protocoloDaPuxada'
@@ -31,10 +32,12 @@ export interface ContextoDaMesaAoVivo {
 }
 
 export interface MesaAoVivoNaSessao {
-  metodosDaMesaAoVivo: Pick<HostSession, 'puxarTela' | 'masterSussurro'>
+  metodosDaMesaAoVivo: Pick<HostSession, 'puxarTela' | 'masterSussurro' | 'masterSussurroDelete'>
   handleSussurro: (clientId: string, msg: SussurroEnviarMessage) => HostResult
   /** As conversas dela, uma vez por conexão: sai na entrada, na volta e no broadcast (`chatGlobalUpdate`). */
   historiaDoSussurro: (clientId: string, playerId: string) => Outbound[]
+  /** A imagem que um jogador manda só ao mestre (o destino e o ritmo já conferidos). */
+  sussurrarImagemAoMestre: (playerId: string, nome: string, legenda: string, imagem: ImagemDoChat) => HostResult
   /** Tudo o que se sussurrou na sala, para a tela do mestre (cópias). */
   sussurrosDoMestre: () => SussurroNoMestre[]
 }
@@ -63,15 +66,17 @@ export function criarMesaAoVivoNaSessao(ctx: ContextoDaMesaAoVivo): MesaAoVivoNa
    * Guarda o sussurro e o entrega às duas pontas. Quem está fora do ar lê na volta (`historiaDoSussurro`). Quem ainda não
    * recebeu a história nesta conexão a recebe já com esta linha, e a linha não sai de novo.
    */
-  const entregar = (de: Ponta, para: Ponta, text: string, at: number): Outbound[] => {
+  const entregar = (de: Ponta, para: Ponta, text: string, at: number, imagem?: ImagemDoChat): Outbound[] => {
     const id = randomId()
-    guardarNoFim(sussurrosNoMestre, { id, at, dePlayerId: de.playerId, de: de.nome, paraPlayerId: para.playerId, para: para.nome, text })
+    const comImagem = imagem === undefined ? {} : { imagem }
+    guardarNoFim(sussurrosNoMestre, { id, at, dePlayerId: de.playerId, de: de.nome, paraPlayerId: para.playerId, para: para.nome, text, ...comImagem })
     const copiaPara = (playerId: string): SussurroNoFio => ({
       id,
       at,
       de: de.nome,
       para: para.nome,
       text,
+      ...comImagem,
       ...(playerId === de.playerId ? { meu: true } : {}),
       ...(de.playerId === null ? { deMestre: true } : {}),
       ...(para.playerId === null ? { paraMestre: true } : {}),
@@ -166,16 +171,34 @@ export function criarMesaAoVivoNaSessao(ctx: ContextoDaMesaAoVivo): MesaAoVivoNa
         }
         return { outbound, puxados, emOutraCena }
       },
-      masterSussurro(playerId, raw) {
-        const text = cleanChatText(raw)
+      masterSussurro(playerId, raw, foto) {
+        const legenda = cleanChatText(raw)
         const para = players.get(playerId)
-        if (para === undefined || text === '' || text.length > CHAT_TEXT_MAX_LENGTH) return { outbound: [], sent: false }
+        if (para === undefined || (legenda === '' && foto === undefined) || legenda.length > CHAT_TEXT_MAX_LENGTH) return { outbound: [], sent: false }
+        const { text, imagem } = foto === undefined ? { text: legenda, imagem: undefined } : textoDaImagem(legenda, foto)
         // Fora do ar ou ainda sem ficha: guarda, e ela lê quando voltar à mesa.
-        return { outbound: entregar(O_MESTRE, { playerId, nome: para.name }, text, now()), chatChanged: true, sent: true }
+        return { outbound: entregar(O_MESTRE, { playerId, nome: para.name }, text, now(), imagem), chatChanged: true, sent: true }
+      },
+      masterSussurroDelete(id) {
+        const posicao = sussurrosNoMestre.findIndex((linha) => linha.id === id)
+        if (posicao < 0) return { outbound: [], deleted: false }
+        const [linha] = sussurrosNoMestre.splice(posicao, 1)
+        const outbound: Outbound[] = []
+        for (const playerId of [linha.dePlayerId, linha.paraPlayerId]) {
+          if (playerId === null) continue
+          sussurrosDe.set(playerId, (sussurrosDe.get(playerId) ?? []).filter((minha) => minha.id !== id))
+          // Só quem já recebeu a história tem a linha na tela.
+          for (const [clientId, dono] of byClient) if (dono === playerId && sussurroSent.has(clientId)) outbound.push({ clientId, msg: { type: 'sussurro.apagado', id } })
+        }
+        return { outbound, chatChanged: true, deleted: true, ...(linha.imagem === undefined ? {} : { imagem: linha.imagem }) }
       },
     },
     handleSussurro,
     historiaDoSussurro,
+    sussurrarImagemAoMestre: (playerId, nome, legenda, foto) => {
+      const { text, imagem } = textoDaImagem(legenda, foto)
+      return { outbound: entregar({ playerId, nome }, O_MESTRE, text, now(), imagem), chatChanged: true }
+    },
     sussurrosDoMestre: () => sussurrosNoMestre.map((linha) => ({ ...linha })),
   }
 }

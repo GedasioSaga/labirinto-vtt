@@ -116,6 +116,10 @@ export async function ponteComPaginas(world: () => HostWorld, extra: Partial<Hos
     pagina,
     /** Os tipos do que saiu para esta conexão, na ordem. */
     tiposPara: (clientId: string): string[] => enviadas.filter((envio) => envio.para === clientId).map((envio) => envio.tipo),
+    /** Tudo o que esta conexão recebeu, num texto só: é onde se procura o que não podia ter ido. */
+    tudoPara: (clientId: string): string => enviadas.filter((envio) => envio.para === clientId).map((envio) => JSON.stringify(envio.msg)).join('\n'),
+    /** Uma mensagem escrita à mão, como a de uma página adulterada. */
+    mandaCrua: (clientId: string, msg: Record<string, unknown>): void => ouvintes.get('net:message')?.({ payload: { clientId, msg } }),
     esquecerEnviadas: (): void => void enviadas.splice(0),
   }
 }

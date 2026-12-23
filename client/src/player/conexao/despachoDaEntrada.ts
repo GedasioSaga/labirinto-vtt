@@ -111,6 +111,8 @@ export function criarDespachoDaEntrada(ctx: ContextoDoDespachoDaEntrada) {
           sussurroEnvio: undefined,
           sussurrosNaoLidos: undefined,
           campanha: undefined,
+          // IMAGEM NO CHAT: a que estava indo segue na volta de queda. Outra pessoa neste aparelho não a herda.
+          ...(data.playerId === ctx.state.playerId ? {} : { imagensDoChat: undefined }),
           // CHAT: o nome da sala ("Ana (2)") é o que as menções do host usam.
           ...(isRoomName(data.name) ? { selfName: data.name } : {}),
         })

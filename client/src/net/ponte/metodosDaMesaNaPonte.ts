@@ -5,6 +5,7 @@
  */
 import { tradeSideText } from '../../lib/troca'
 import type { HostResult, HostSession, HostWorld, PartesDoBroadcast } from '../hostSession'
+import type { ImagemDoChatNaPonte } from './imagemDoChatNaPonte'
 import { tradeOfferLine } from './textosDaPonte'
 import type { HostBridge, HostBridgeDeps } from './tiposDaPonte'
 
@@ -23,9 +24,11 @@ export interface ContextoDaMesa {
   dispatch: (result: HostResult) => Promise<void>
   broadcastNow: (partes?: PartesDoBroadcast) => void
   showOpenTrade: (offerId: string, line: string) => void
+  /** IMAGEM DO CHAT: a linha apagada levava uma, e os arquivos dela saem do disco. */
+  soltarImagem: ImagemDoChatNaPonte['soltarImagem']
 }
 
-export function criarMetodosDaMesaNaPonte(ctx: ContextoDaMesa): Pick<HostBridge, 'alvosDaEntregaDoNpc' | 'entregarDoNpc' | 'avisarEntregaDaFicha' | 'proposeTrade' | 'rollDice' | 'masterChatSend' | 'masterSussurro' | 'puxarTela' | 'masterChatDelete' | 'noise' | 'secretCheck' | 'closeSecretCheck'> {
+export function criarMetodosDaMesaNaPonte(ctx: ContextoDaMesa): Pick<HostBridge, 'alvosDaEntregaDoNpc' | 'entregarDoNpc' | 'avisarEntregaDaFicha' | 'proposeTrade' | 'rollDice' | 'masterChatSend' | 'masterSussurro' | 'masterSussurroDelete' | 'puxarTela' | 'masterChatDelete' | 'noise' | 'secretCheck' | 'closeSecretCheck'> {
   const {
     deps,
     lerSessao,
@@ -37,6 +40,7 @@ export function criarMetodosDaMesaNaPonte(ctx: ContextoDaMesa): Pick<HostBridge,
     dispatch,
     broadcastNow,
     showOpenTrade,
+    soltarImagem,
   } = ctx
   return {
     alvosDaEntregaDoNpc(npcTokenId) {
@@ -124,6 +128,17 @@ export function criarMetodosDaMesaNaPonte(ctx: ContextoDaMesa): Pick<HostBridge,
       return true
     },
 
+    masterSussurroDelete(id) {
+      const session = lerSessao()
+      if (session === null) return false
+      const result = session.masterSussurroDelete(id)
+      if (!result.deleted) return false
+      void dispatch(result)
+      soltarImagem(result.imagem, true)
+      notifyMasterChat()
+      return true
+    },
+
     puxarTela(x, y, casas) {
       const session = lerSessao()
       if (session === null) return null
@@ -140,6 +155,7 @@ export function criarMetodosDaMesaNaPonte(ctx: ContextoDaMesa): Pick<HostBridge,
       void dispatch(result)
       // Some para todos E sai do disco: o arquivo do canal é reescrito sem a linha.
       persistChat(() => deps.deleteChat?.(sceneKey, id))
+      soltarImagem(result.imagem, false)
       notifyMasterChat()
       return true
     },

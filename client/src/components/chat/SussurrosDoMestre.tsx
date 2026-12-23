@@ -4,7 +4,11 @@ import { CHAT_TEXT_MAX_LENGTH, chatSpeakerLabel, cleanChatText } from '../../lib
 import { formatNoteTime } from '../../player/PlayerNotebook'
 import type { MasterChatState, PlayerInfo } from '../../tipos/rede'
 import { ImagemOuIniciais } from '../FichaPecas'
-import { contadorDoCampo, ehEnterDeMandar } from './ComposerDoMestre'
+import { ATRIBUTO_COLA_IMAGEM } from '../PinImageDrop'
+import { AnexoDaImagem, BotaoDeImagem } from './AnexoDaImagem'
+import { useAreaQueRecebeImagem, type AnexosDeImagem } from './anexosDeImagem'
+import { contadorDoCampo, ehEnterDeMandar, type ImagemNoCampoDoMestre } from './ComposerDoMestre'
+import { ImagemNaConversa } from './ImagemNaConversa'
 import './conversaDoMestre.css'
 
 /** Um sussurro como a sessão o entrega ao mestre: as duas pontas com o id delas (`null` = o próprio mestre). */
@@ -13,13 +17,14 @@ export type SussurroLido = NonNullable<MasterChatState['sussurros']>[number]
 /** Quem está na sala, para o "Para" do mestre. */
 export type JogadorNaSala = Pick<PlayerInfo, 'playerId' | 'name' | 'connected' | 'status'>
 
-type Aviso = 'vazio' | 'longo' | 'ninguem' | 'falhou'
+type Aviso = 'vazio' | 'longo' | 'ninguem' | 'falhou' | 'sem_imagem'
 
 const TEXTO_DO_AVISO: Record<Aviso, string> = {
   vazio: 'Escreva o sussurro antes de mandar.',
   longo: `Passou de ${CHAT_TEXT_MAX_LENGTH} caracteres. Corte um pouco e mande de novo.`,
   ninguem: 'Escolha para quem é.',
   falhou: 'O sussurro não saiu: esse jogador não está mais na mesa.',
+  sem_imagem: 'A imagem não saiu. Veja se esse jogador ainda está na mesa e mande de novo.',
 }
 
 /** Até esta distância do fim, em px, a lista acompanha o sussurro novo; mais acima, quem lê não é empurrado. */
@@ -39,16 +44,22 @@ export interface SussurrosDoMestreProps {
   visivel: boolean
   /** Manda só a este jogador; `false` = não saiu. */
   onSussurro: (playerId: string, text: string) => boolean
+  /** O mestre apaga a linha das duas pontas. Ausente (teste) = sem o botão. */
+  onApagar?: (id: string) => void
+  /** IMAGEM (23/12/2026): a prévia de cada jogador, pelo `playerId`: trocar o "Para" não a leva a outro. Ausente = sem o botão. */
+  imagem?: { anexos: AnexosDeImagem; onMandar: ImagemNoCampoDoMestre<string>['onMandar'] }
 }
 
 /**
  * A aba SUSSURROS do chat do mestre (22/12/2026, item 41): tudo o que se sussurrou na sala, com as duas pontas, e o campo
  * para sussurrar a um jogador. A lista é da sessão: fecha a sala, some.
  */
-export function SussurrosDoMestre({ sussurros, jogadores, faces, visivel, onSussurro }: SussurrosDoMestreProps) {
+export function SussurrosDoMestre({ sussurros, jogadores, faces, visivel, onSussurro, onApagar, imagem }: SussurrosDoMestreProps) {
   const [escolhido, setEscolhido] = useState<string | null>(null)
   const [rascunho, setRascunho] = useState('')
   const [aviso, setAviso] = useState<Aviso | null>(null)
+  const [mandando, setMandando] = useState(false)
+  const [confirmando, setConfirmando] = useState<string | null>(null)
   const listaRef = useRef<HTMLDivElement | null>(null)
   const campoRef = useRef<HTMLTextAreaElement | null>(null)
   const noFimRef = useRef(true)
@@ -60,6 +71,18 @@ export function SussurrosDoMestre({ sussurros, jogadores, faces, visivel, onSuss
   const para = jogadores.find((jogador) => jogador.playerId === (escolhido ?? ultimoQueFalou)) ?? (escolhido === null ? jogadores[0] : undefined)
   const contador = contadorDoCampo(rascunho)
   const ultimoId = sussurros.at(-1)?.id ?? ''
+  const anexo = para === undefined ? undefined : imagem?.anexos.de(para.playerId)
+  const anexar =
+    imagem === undefined || para === undefined || mandando
+      ? undefined
+      : (arquivo: Blob): void => {
+          // A prévia prende o destino: um sussurro que chega agora não troca quem vai ver a foto.
+          setEscolhido(para.playerId)
+          imagem.anexos.anexar(para.playerId, arquivo)
+          setAviso(null)
+          campoRef.current?.focus()
+        }
+  const area = useAreaQueRecebeImagem(visivel ? anexar : undefined)
 
   useLayoutEffect(() => {
     const caixa = listaRef.current
@@ -68,13 +91,27 @@ export function SussurrosDoMestre({ sussurros, jogadores, faces, visivel, onSuss
 
   function mandar(): void {
     const text = cleanChatText(rascunho)
-    if (text === '' || text.length > CHAT_TEXT_MAX_LENGTH) {
+    const foto = anexo?.imagem
+    if (mandando || anexo?.fase === 'preparando') return
+    if ((text === '' && foto === undefined) || text.length > CHAT_TEXT_MAX_LENGTH) {
       setAviso(text === '' ? 'vazio' : 'longo')
       campoRef.current?.focus()
       return
     }
     if (para === undefined) {
       setAviso('ninguem')
+      return
+    }
+    if (imagem !== undefined && foto !== undefined) {
+      setMandando(true)
+      void imagem.onMandar(foto, text, para.playerId).then((recusa) => {
+        setMandando(false)
+        setAviso(recusa === null ? null : 'sem_imagem')
+        if (recusa !== null) return
+        imagem.anexos.tirar(para.playerId)
+        setRascunho('')
+        noFimRef.current = true
+      })
       return
     }
     if (!onSussurro(para.playerId, text)) {
@@ -93,10 +130,11 @@ export function SussurrosDoMestre({ sussurros, jogadores, faces, visivel, onSuss
   }
 
   return (
-    <>
+    <div className={area.soltando ? 'lb-mchat__pagina ic-soltando' : 'lb-mchat__pagina'} {...area.alvo}>
       <div
         ref={listaRef}
         className="lb-sussurro__log lb-scroll"
+        {...{ [ATRIBUTO_COLA_IMAGEM]: '' }}
         role="log"
         aria-label="Sussurros da mesa"
         tabIndex={0}
@@ -113,6 +151,12 @@ export function SussurrosDoMestre({ sussurros, jogadores, faces, visivel, onSuss
               <LinhaDoSussurro
                 key={linha.id}
                 linha={linha}
+                confirmando={confirmando === linha.id}
+                onConfirmar={onApagar === undefined ? undefined : setConfirmando}
+                onApagar={() => {
+                  setConfirmando(null)
+                  onApagar?.(linha.id)
+                }}
                 face={linha.dePlayerId === null ? null : (faces.get(linha.de) ?? null)}
                 // Só responde quem ainda está na sala.
                 onResponder={
@@ -161,7 +205,9 @@ export function SussurrosDoMestre({ sussurros, jogadores, faces, visivel, onSuss
           <label className="lb-sr-only" htmlFor={`${id}-campo`}>
             Sussurro
           </label>
+          {anexo !== undefined && para !== undefined && <AnexoDaImagem anexo={anexo} destino={`Só ${para.name} vê.`} onTirar={() => imagem?.anexos.tirar(para.playerId)} />}
           <div className="lb-mchat__row">
+            {anexar !== undefined && <BotaoDeImagem onArquivo={anexar} />}
             <textarea
               ref={campoRef}
               id={`${id}-campo`}
@@ -169,7 +215,8 @@ export function SussurrosDoMestre({ sussurros, jogadores, faces, visivel, onSuss
               rows={2}
               value={rascunho}
               maxLength={CHAT_TEXT_MAX_LENGTH}
-              placeholder={para === undefined ? 'Sussurro' : `Só ${para.name} lê`}
+              readOnly={mandando}
+              placeholder={anexo?.fase === 'pronta' ? 'Legenda (opcional)' : para === undefined ? 'Sussurro' : `Só ${para.name} lê`}
               autoComplete="off"
               aria-invalid={aviso === 'vazio' || aviso === 'longo' ? true : undefined}
               aria-describedby={[contador === null ? '' : `${id}-contador`, aviso === null ? '' : `${id}-aviso`].filter((parte) => parte !== '').join(' ') || undefined}
@@ -202,7 +249,7 @@ export function SussurrosDoMestre({ sussurros, jogadores, faces, visivel, onSuss
           )}
         </form>
       )}
-    </>
+    </div>
   )
 }
 
@@ -211,7 +258,17 @@ function ponta(playerId: string | null, nome: string): string {
   return playerId === null ? 'você' : chatSpeakerLabel(nome)
 }
 
-function LinhaDoSussurro({ linha, face, onResponder }: { linha: SussurroLido; face: string | null; onResponder?: () => void }) {
+interface LinhaDoSussurroProps {
+  linha: SussurroLido
+  face: string | null
+  onResponder?: () => void
+  confirmando: boolean
+  /** Pede a confirmação desta linha, ou desiste dela (`null`). Ausente = sem o "Apagar". */
+  onConfirmar?: (id: string | null) => void
+  onApagar: () => void
+}
+
+function LinhaDoSussurro({ linha, face, onResponder, confirmando, onConfirmar, onApagar }: LinhaDoSussurroProps) {
   const doMestre = linha.dePlayerId === null
   const paraMim = linha.paraPlayerId === null
   const de = doMestre ? 'Você' : ponta(linha.dePlayerId, linha.de)
@@ -230,8 +287,25 @@ function LinhaDoSussurro({ linha, face, onResponder }: { linha: SussurroLido; fa
             Responder
           </button>
         )}
+        {onConfirmar !== undefined && !confirmando && (
+          <button type="button" className="lb-mchat__delete" aria-label={`Apagar o sussurro de ${de} das ${formatNoteTime(linha.at)}`} onClick={() => onConfirmar(linha.id)}>
+            Apagar
+          </button>
+        )}
       </p>
-      <p className="lb-mchat__text">{linha.text}</p>
+      {linha.imagem !== undefined && <ImagemNaConversa imagem={linha.imagem} legenda={linha.imagem.semLegenda === true ? null : linha.text} de={de} />}
+      {linha.imagem?.semLegenda !== true && <p className="lb-mchat__text">{linha.text}</p>}
+      {confirmando && (
+        <div className="lb-mchat__confirm" role="group" aria-label="Apagar dos dois lados?">
+          <span>Apagar dos dois lados?</span>
+          <button type="button" className="lb-btn lb-mchat__confirm-yes" onClick={onApagar}>
+            Apagar
+          </button>
+          <button type="button" className="lb-btn lb-btn--ghost" onClick={() => onConfirmar?.(null)}>
+            Cancelar
+          </button>
+        </div>
+      )}
     </li>
   )
 }

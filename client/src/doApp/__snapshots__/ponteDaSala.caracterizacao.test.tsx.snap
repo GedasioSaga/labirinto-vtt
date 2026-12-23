@@ -15,6 +15,7 @@ exports[`App: a ponte da sala > entrega ao createHostBridge as mesmas ligações
   "loadChat",
   "appendChat",
   "deleteChat",
+  "imagensDoChat",
   "getMap",
   "getWorld",
   "applyMove",

@@ -73,6 +73,7 @@ import type {
 import type { SussurroNoFio } from '../../net/protocoloDoSussurro'
 import type { CampanhaDaJogadora } from './despachoDaCampanha'
 import type { SussurroEnvio, TelaPuxada } from './despachoDaMesaAoVivo'
+import type { ImagensDoChatNoEstado } from './envioDeImagem'
 import type { FundoRecebido } from './despachoDoFundo'
 import type { LetterPeers, LetterSend, ChatLog, ChatUnread, ChatSend, ClueShow, MapShare } from './chatECorreio'
 import type { ItemNotice, TradeOfferState, CompraNotice, CallNotice, LeverPhase, SeatClaimNotice } from './itensETrocas'
@@ -508,6 +509,8 @@ export interface PlayerState {
   sussurroEnvio?: SussurroEnvio
   /** SUSSURRO: quantos chegaram e ela ainda não abriu. */
   sussurrosNaoLidos?: number
+  /** IMAGEM NO CHAT (23/12/2026): se o mestre deixa mandar, e o envio de agora. */
+  imagensDoChat?: ImagensDoChatNoEstado
   /** CAMPANHA (22/12/2026): a página mostrada, as mesas de cartas e a data. */
   campanha?: CampanhaDaJogadora
   /** CORREIO: esperando a lista de colegas da sala, ou os nomes. */

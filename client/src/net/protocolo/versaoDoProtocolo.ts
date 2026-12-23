@@ -395,5 +395,10 @@
  * 23/12/2026 (a mesa de alquimia, `protocoloDaAlquimia.ts`), tudo aditivo. Mestre -> jogador: `alquimia.mesa`, `alquimia.preparo`,
  * `alquimia.frasco` e `alquimia.recusado`, só a quem abriu a mesa. Jogador -> mestre: `alquimia.pedir`, `alquimia.preparar`,
  * `alquimia.fim` e `alquimia.sair`. Página antiga ignora; mestre antigo recusa (`error invalid_message`) e nada se gasta.
+ *
+ * 23/12/2026 (imagem no chat, `protocoloDaImagemDoChat.ts`), tudo aditivo. Campo novo na linha do chat e do sussurro: `imagem`
+ * (duas referências da mídia e as medidas); a página antiga o ignora e lê o `text`, que nunca vem vazio. Mestre -> jogador:
+ * `chat.imagem.chave|falta|resultado` e `sussurro.apagado`. Jogador -> mestre, fora da `PlayerMessage` (a ponte os pega pelo
+ * prefixo `chat.imagem.`): `chat.imagem.comeco|pedaco|desistir`. A página só oferece a imagem depois de receber a `chave`.
  */
 export const PROTOCOL_VERSION = 1

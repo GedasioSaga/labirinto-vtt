@@ -3,6 +3,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import type { HostBridgeDeps } from '../net/hostBridge'
 import { hostPlayerChanges } from '../net/playerChanges'
+import { imagensDaMesaDoApp } from './imagensDaMesaDoApp'
 import { mundoQueMudaNoApp } from './mundoQueMudaNoApp'
 import { automacaoNoApp } from './automacaoNoApp'
 import { setPinPassageFromRequest } from '../net/pinPassageFromRequest'
@@ -110,6 +111,7 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
     loadChat: () => roomChatStore().load(),
     appendChat: (sceneKey, entry) => roomChatStore().append(sceneKey, entry),
     deleteChat: (sceneKey, id) => roomChatStore().remove(sceneKey, id),
+    imagensDoChat: imagensDaMesaDoApp(() => roomTableIdRef.current ?? currentTableId()),
     getMap: () => useMapStore.getState().map,
     // Cada jogador vê a cena do token dele: a sessão precisa da aventura inteira, não só da cena aberta.
     // Com a biblioteca de sistemas, a FICHA DE PERSONAGEM de cada um vai junto (`HostWorld.rpg`).

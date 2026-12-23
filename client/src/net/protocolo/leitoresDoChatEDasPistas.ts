@@ -8,6 +8,7 @@ import { CHAT_HISTORY_MAX, CHAT_TEXT_MAX_LENGTH, isChatChannel } from '../../lib
 import { COLECAO_MAX_PARTES, COLECAO_NOME_MAX_LENGTH, type ColecaoPeca, type ColecaoProgresso, COLECOES_MAX } from '../../lib/colecao'
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos que o jogador usa; os nomes de antes ficam por apelido.
 import { ehTextoAte as isBoundedString, ehNumeroFinito as isFiniteNumber, isRecord } from '../../lib/fio/validar'
+import { lerImagemDoChat } from '../../regras/imagemDoChat'
 import { type ChatEntry, type ChatHostMessage, type ClueEntry, type ClueHostMessage, type ColecoesMessage, type CondicoesCriadasMessage, type LetterHostMessage, type MapShareHostMessage, PARTY_MAX_MEMBERS } from './mensagensDoMestre'
 import { isNoteTime, isRoomName } from './leitoresDosRecados'
 import { REQ_ID_MAX_LENGTH } from './limitesDoProtocolo'
@@ -219,10 +220,12 @@ export function parseChatEntry(value: unknown): ChatEntry | null {
   const { id, at, from, text, mentions, fromMaster } = value
   if (!isBoundedString(id, 1, REQ_ID_MAX_LENGTH) || !isFiniteNumber(at) || !isRoomName(from)) return null
   if (!isBoundedString(text, 1, CHAT_TEXT_MAX_LENGTH) || !isChatMentionList(mentions)) return null
+  const imagem = lerImagemDoChat(value.imagem)
+  const comImagem = imagem === undefined ? {} : { imagem }
   // Só o `true` marca: qualquer outro valor é linha de jogador.
-  if (fromMaster !== true) return { id, at, from, text, mentions: [...mentions] }
+  if (fromMaster !== true) return { id, at, from, text, mentions: [...mentions], ...comImagem }
   // FALA DE NPC (22/12/2026, item 41): só na linha do mestre; torta, a fala fica como dele.
-  return { id, at, from, text, mentions: [...mentions], fromMaster, ...(isRoomName(value.npc) ? { npc: value.npc } : {}) }
+  return { id, at, from, text, mentions: [...mentions], fromMaster, ...(isRoomName(value.npc) ? { npc: value.npc } : {}), ...comImagem }
 }
 
 /**

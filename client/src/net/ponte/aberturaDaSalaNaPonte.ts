@@ -66,6 +66,7 @@ export interface ContextoDaAberturaDaSala {
   stopLivenessSweep: () => void
   ligarVarredura: () => void
   abrirSalaDosSons: () => void
+  comecarImagens: () => void
   notifyPlayersIfChanged: () => void
   notifyMasterChat: () => void
 }
@@ -111,6 +112,7 @@ export function criarAberturaDaSalaNaPonte(ctx: ContextoDaAberturaDaSala) {
     stopLivenessSweep,
     ligarVarredura,
     abrirSalaDosSons,
+    comecarImagens,
     notifyPlayersIfChanged,
     notifyMasterChat,
   } = ctx
@@ -219,6 +221,8 @@ export function criarAberturaDaSalaNaPonte(ctx: ContextoDaAberturaDaSala) {
       definirSalaAtual(room)
       // SONS AO VIVO: a aba Sons passa a mandar som por esta sala (a Visão de jogador fica de fora).
       abrirSalaDosSons()
+      // IMAGEM DO CHAT: a chave dos jogadores vale desde a primeira ficha; a do sussurro da sala passada sai do disco.
+      comecarImagens()
       // CUTSCENE EM VÍDEO: a página Cutscenes toca por esta sala; a Visão de jogador se registra no lugar do teste.
       if (lugarDaCutscene === 'teste' || deps.redeDosSons !== false) definirTirarRegistroDaCutscene(registrarRedeDaCutscene(redeDaCutsceneDestaPonte, lugarDaCutscene))
       notifyPlayersIfChanged()

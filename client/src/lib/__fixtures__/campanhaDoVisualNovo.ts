@@ -381,7 +381,16 @@ export const DOCUMENTO_COM_PDF: Documento = {
   pdf: { arquivo: `${'d'.repeat(64)}.pdf`, nome: 'regras.pdf', paginas: 12, marcadores: { '7': 'Combate no mar' } },
 }
 
-export const FALA_DO_NPC: ChatEntry = { id: 'chat_npc', at: 1_000, from: 'Mestre', fromMaster: true, npc: 'Velho do Farol', text: 'Não suba à noite.', mentions: [] }
+export const FALA_DO_NPC: ChatEntry = {
+  id: 'chat_npc',
+  at: 1_000,
+  from: 'Mestre',
+  fromMaster: true,
+  npc: 'Velho do Farol',
+  text: 'Não suba à noite.',
+  mentions: [],
+  imagem: { grande: `midia:${'a'.repeat(64)}.webp`, mini: `midia:${'b'.repeat(64)}.webp`, largura: 1067, altura: 1600 },
+}
 
 // ------------------------------------------------------------------ o torto: um valor mexido à mão por campo, e o que tem de sobrar
 

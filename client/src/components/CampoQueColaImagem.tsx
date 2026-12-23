@@ -28,7 +28,7 @@ function colar(data: DataTransfer | null, onImagem: (imagem: string) => void, on
 }
 
 /** Colar dentro de um campo de texto é colar texto: nunca vira imagem. */
-function ehCampoDeTexto(alvo: EventTarget | null): boolean {
+export function ehCampoDeTexto(alvo: EventTarget | null): boolean {
   return alvo instanceof HTMLElement && (alvo.isContentEditable || alvo.closest('input, textarea, select') !== null)
 }
 

@@ -1,10 +1,14 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { AnexoDaImagem, BotaoDeImagem } from '../components/chat/AnexoDaImagem'
+import { useAreaQueRecebeImagem } from '../components/chat/anexosDeImagem'
+import { ImagemNaConversa } from '../components/chat/ImagemNaConversa'
 import { ImagemOuIniciais } from '../components/FichaPecas'
 import { CHAT_TEXT_MAX_LENGTH, chatSpeakerLabel, cleanChatText } from '../lib/chat'
 import type { PartyMember } from '../net/protocol'
 import type { SussurroNoFio } from '../net/protocoloDoSussurro'
 import type { SussurroEnvio } from './conexao/despachoDaMesaAoVivo'
+import { useImagemNoCampo, type ImagemNoChat } from './imagemNoCampo'
 import { formatNoteTime } from './PlayerNotebook'
 import './PlayerSussurro.css'
 
@@ -26,12 +30,14 @@ export interface PlayerSussurroProps extends SussurroNoChat {
   /** Os companheiros: qualquer um da sala, esteja onde estiver. */
   party: readonly PartyMember[]
   faces: ReadonlyMap<string, string>
+  /** IMAGEM (23/12/2026): por sussurro, só ao mestre. Ausente = sem o botão. */
+  imagem?: ImagemNoChat
   /** O canal está aberto e à vista. */
   visivel: boolean
 }
 
 type Recusa = Exclude<SussurroEnvio['phase'], 'sending' | 'sent'>
-type AvisoDaTela = 'vazio' | 'longo' | 'ninguem' | 'sem_conexao'
+type AvisoDaTela = 'vazio' | 'longo' | 'ninguem' | 'sem_conexao' | 'imagem_so_ao_mestre'
 
 const TEXTO_DA_RECUSA: Record<Recusa, string> = {
   too_soon: 'Espere um instante e mande de novo.',
@@ -45,6 +51,7 @@ const TEXTO_DO_AVISO: Record<AvisoDaTela, string> = {
   longo: `Passou de ${CHAT_TEXT_MAX_LENGTH} caracteres. Corte um pouco e mande de novo.`,
   ninguem: 'Escolha para quem é.',
   sem_conexao: 'Sem conexão com o mestre. Tente de novo.',
+  imagem_so_ao_mestre: 'Imagem por sussurro só vai ao mestre. Troque o "Para", ou mande na Cena ou no Global.',
 }
 
 /** Até esta distância do fim, em px, a lista acompanha o sussurro novo; mais acima, quem lê não é empurrado. */
@@ -52,6 +59,8 @@ const PERTO_DO_FIM_PX = 48
 
 /** O mestre na lista "Para". O prefixo dos nomes impede uma colega chamada "mestre" de se passar por ele. */
 const AO_MESTRE = 'mestre'
+/** O destino da imagem por aqui é sempre ele. */
+const SO_AO_MESTRE = ['mestre'] as const
 const comoColega = (nome: string): string => `colega:${nome}`
 
 function ehRecusa(phase: SussurroEnvio['phase'] | undefined): phase is Recusa {
@@ -69,7 +78,7 @@ function pontas(linha: SussurroNoFio): { de: string; para: string } {
  * leem. A tela diz isso ao lado do "Para", antes de ela escrever. Como no chat, o texto só sai do campo quando o mestre
  * confirma. A lista é da sessão: não vai a arquivo nenhum.
  */
-export function PlayerSussurro({ sussurros, envio, naoLidos, onSend, onRead, party, faces, visivel }: PlayerSussurroProps) {
+export function PlayerSussurro({ sussurros, envio, naoLidos, onSend, onRead, party, faces, imagem, visivel }: PlayerSussurroProps) {
   const [destino, setDestino] = useState(AO_MESTRE)
   const [rascunho, setRascunho] = useState('')
   const [aviso, setAviso] = useState<AvisoDaTela | null>(null)
@@ -85,6 +94,18 @@ export function PlayerSussurro({ sussurros, envio, naoLidos, onSend, onRead, par
   const colega = party.find((membro) => comoColega(membro.name) === destino) ?? null
   const semDestino = destino !== AO_MESTRE && colega === null
   const enviando = envio?.phase === 'sending'
+  const aoMestre = destino === AO_MESTRE
+  const daImagem = useImagemNoCampo(imagem, SO_AO_MESTRE, 'mestre', (texto) => setRascunho((agora) => (texto === '' || agora === '' ? texto : agora)))
+  const { anexar } = daImagem
+  const anexarAqui =
+    anexar === undefined
+      ? undefined
+      : (arquivo: Blob): void => {
+          setAviso(aoMestre ? null : 'imagem_so_ao_mestre')
+          if (aoMestre) anexar(arquivo)
+          campoRef.current?.focus()
+        }
+  const area = useAreaQueRecebeImagem(visivel ? anexarAqui : undefined, true)
   const chegou = envio?.phase === 'sent' ? envio.reqId : null
   const recusa = envio !== undefined && ehRecusa(envio.phase) && envio.reqId !== recusaVista ? TEXTO_DA_RECUSA[envio.phase] : null
   const mostrado = aviso === null ? recusa : TEXTO_DO_AVISO[aviso]
@@ -114,6 +135,11 @@ export function PlayerSussurro({ sussurros, envio, naoLidos, onSend, onRead, par
   function mandar(): void {
     if (enviando) return
     const text = cleanChatText(rascunho)
+    if (aoMestre && text.length <= CHAT_TEXT_MAX_LENGTH && daImagem.mandar(text)) {
+      setAviso(null)
+      noFimRef.current = true
+      return
+    }
     if (text === '' || text.length > CHAT_TEXT_MAX_LENGTH) {
       setAviso(text === '' ? 'vazio' : 'longo')
       campoRef.current?.focus()
@@ -145,7 +171,7 @@ export function PlayerSussurro({ sussurros, envio, naoLidos, onSend, onRead, par
   }
 
   return (
-    <div className="pc-sussurro" hidden={!visivel}>
+    <div className={area.soltando ? 'pc-sussurro ic-soltando' : 'pc-sussurro'} hidden={!visivel} {...area.alvo}>
       <div
         ref={listaRef}
         className="pc-sussurro__log"
@@ -189,7 +215,8 @@ export function PlayerSussurro({ sussurros, envio, naoLidos, onSend, onRead, par
                       </button>
                     )}
                   </p>
-                  <p className="pc-msg__text">{linha.text}</p>
+                  {linha.imagem !== undefined && <ImagemNaConversa imagem={linha.imagem} legenda={linha.imagem.semLegenda === true ? null : linha.text} de={de} />}
+                  {linha.imagem?.semLegenda !== true && <p className="pc-msg__text">{linha.text}</p>}
                 </li>
               )
             })}
@@ -231,13 +258,18 @@ export function PlayerSussurro({ sussurros, envio, naoLidos, onSend, onRead, par
         <label className="pp-visually-hidden" htmlFor={`${id}-campo`}>
           Sussurro
         </label>
+        {aoMestre && daImagem.anexo !== undefined && (
+          <AnexoDaImagem anexo={daImagem.anexo} destino="Só o mestre vê." andamento={daImagem.andamento} semConexao={imagem?.semConexao} onTirar={daImagem.tirar} />
+        )}
         <div className="pc-row">
+          {imagem?.podem === true && anexarAqui !== undefined && aoMestre && <BotaoDeImagem onArquivo={anexarAqui} disabled={daImagem.andamento !== undefined} />}
           <textarea
             ref={campoRef}
             id={`${id}-campo`}
             className="pp-input pc-input"
             rows={2}
             value={rascunho}
+            placeholder={aoMestre && daImagem.anexo?.fase === 'pronta' && daImagem.andamento === undefined ? 'Legenda (opcional)' : undefined}
             maxLength={CHAT_TEXT_MAX_LENGTH}
             enterKeyHint="send"
             autoComplete="off"
@@ -253,6 +285,11 @@ export function PlayerSussurro({ sussurros, envio, naoLidos, onSend, onRead, par
             {enviando ? 'Enviando…' : 'Enviar'}
           </button>
         </div>
+        {aoMestre && daImagem.aviso !== null && (
+          <p className="pp-error pc-alert" role="alert">
+            {daImagem.aviso}
+          </p>
+        )}
         {mostrado !== null && (
           <p id={`${id}-aviso`} className="pp-error pc-alert" role="alert">
             {mostrado}

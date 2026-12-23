@@ -41,6 +41,11 @@ export function criarDespachoDaMesaAoVivo(ctx: ContextoDoDespachoDaMesaAoVivo): 
       case 'sussurro.historia':
         ctx.setState({ sussurros: msg.messages })
         return
+      case 'sussurro.apagado': {
+        const tenho = ctx.state.sussurros
+        if (tenho?.some((linha) => linha.id === msg.id) === true) ctx.setState({ sussurros: tenho.filter((linha) => linha.id !== msg.id) })
+        return
+      }
       case 'sussurro.resultado': {
         const envio = ctx.state.sussurroEnvio
         if (envio?.phase !== 'sending' || envio.reqId !== msg.reqId) return

@@ -3,8 +3,12 @@ import type { ChangeEvent, FormEvent, KeyboardEvent as ReactKeyboardEvent, Synth
 import { CHAT_CHANNELS, CHAT_MASTER_MENTION, CHAT_TEXT_MAX_LENGTH, chatSpeakerLabel, cleanChatText, findMentions, type ChatChannel } from '../lib/chat'
 import type { ChatEntry, PartyMember } from '../net/protocol'
 import { formatNoteTime } from './PlayerNotebook'
+import { AnexoDaImagem, BotaoDeImagem } from '../components/chat/AnexoDaImagem'
+import { useAreaQueRecebeImagem } from '../components/chat/anexosDeImagem'
+import { ImagemNaConversa } from '../components/chat/ImagemNaConversa'
 import { ImagemOuIniciais } from '../components/FichaPecas'
 import type { ChatLog, ChatSend, ChatUnread } from './playerConnection'
+import { useImagemNoCampo, type ImagemNoChat } from './imagemNoCampo'
 import { PlayerSussurro, type SussurroNoChat } from './PlayerSussurro'
 import './PlayerChat.css'
 
@@ -34,6 +38,8 @@ export interface PlayerChatProps {
   faces?: ReadonlyMap<string, string>
   /** O SUSSURRO ao mestre ou a uma colega. Ausente (teste, tela antiga) = sem o botão. */
   sussurro?: SussurroNoChat
+  /** IMAGEM (23/12/2026): se o mestre deixa mandar, e o envio de agora. Ausente (teste, mestre antigo) = sem o botão. */
+  imagem?: ImagemNoChat
   /** A aba está à vista: só então as marcas do canal aberto contam como lidas. */
   visible: boolean
   /** Manda a mensagem; `false` = não saiu (sem conexão com o mestre). */
@@ -65,6 +71,7 @@ const CHANNEL_NAME: Record<ChatChannel, string> = { cena: 'Cena', global: 'Globa
 const LOG_LABEL: Record<ChatChannel, string> = { cena: 'Mensagens da cena', global: 'Mensagens do Global' }
 const EMPTY_TEXT: Record<ChatChannel, string> = { cena: 'Ninguém falou na cena ainda.', global: 'Ninguém falou no Global ainda.' }
 const FIELD_LABEL: Record<ChatChannel, string> = { cena: 'Mensagem para a cena', global: 'Mensagem para o Global' }
+const QUEM_VE_A_IMAGEM: Record<ChatChannel, string> = { cena: 'Vai para a cena. Só quem está com você e o mestre veem.', global: 'Vai para o Global. A mesa inteira vê.' }
 
 /** O contador aparece quando faltam menos caracteres que isto (três quartos do limite já usados). */
 const COUNTER_FROM = 250
@@ -125,7 +132,7 @@ function counterText(left: number): string | null {
   return `Passou ${-left} ${left === -1 ? 'caractere' : 'caracteres'} do limite`
 }
 
-export function PlayerChat({ log, unread, status, selfName, party, faces = NO_FACES, sussurro, visible, onSend, onRead }: PlayerChatProps) {
+export function PlayerChat({ log, unread, status, selfName, party, faces = NO_FACES, sussurro, imagem, visible, onSend, onRead }: PlayerChatProps) {
   const [channel, setChannel] = useState<ChatChannel>('cena')
   const [sussurroAberto, setSussurroAberto] = useState(false)
   const [draft, setDraft] = useState('')
@@ -150,6 +157,17 @@ export function PlayerChat({ log, unread, status, selfName, party, faces = NO_FA
   const alertId = `${baseId}-alert`
 
   const noSussurro = sussurroAberto && sussurro !== undefined
+  const daImagem = useImagemNoCampo(imagem, CHAT_CHANNELS, channel, (texto) => setDraft((agora) => (texto === '' || agora === '' ? texto : agora)))
+  const { anexar } = daImagem
+  const anexarAqui =
+    anexar === undefined
+      ? undefined
+      : (arquivo: Blob): void => {
+          anexar(arquivo)
+          inputRef.current?.focus()
+        }
+  // No Sussurro quem recebe é ele, com o destino dele.
+  const area = useAreaQueRecebeImagem(visible && !noSussurro ? anexarAqui : undefined, true)
   const messages = log[channel]
   const lastId = messages.at(-1)?.id ?? ''
   const sending = status?.phase === 'sending'
@@ -247,6 +265,12 @@ export function PlayerChat({ log, unread, status, selfName, party, faces = NO_FA
   function send(): void {
     if (sending) return
     const text = cleanChatText(draft)
+    if (text.length <= CHAT_TEXT_MAX_LENGTH && daImagem.mandar(text)) {
+      setLocalAlert(null)
+      setSuggestOpen(false)
+      stickRef.current = true
+      return
+    }
     if (text === '' || text.length > CHAT_TEXT_MAX_LENGTH) {
       setLocalAlert(text === '' ? 'empty' : 'long')
       inputRef.current?.focus()
@@ -298,7 +322,7 @@ export function PlayerChat({ log, unread, status, selfName, party, faces = NO_FA
   }
 
   return (
-    <div className="pc-chat">
+    <div className={area.soltando ? 'pc-chat ic-soltando' : 'pc-chat'} {...area.alvo}>
       <div className="pc-channels" role="group" aria-label="Canal">
         {CHAT_CHANNELS.map((item) => (
           <button key={item} type="button" className="pc-channel" aria-pressed={!noSussurro && item === channel} onClick={() => chooseChannel(item)}>
@@ -323,7 +347,7 @@ export function PlayerChat({ log, unread, status, selfName, party, faces = NO_FA
       </div>
 
       {/* Montado mesmo fechado: o sussurro começado não se perde ao olhar outro canal. */}
-      {sussurro !== undefined && <PlayerSussurro {...sussurro} party={party ?? SEM_COLEGAS} faces={faces} visivel={visible && noSussurro} />}
+      {sussurro !== undefined && <PlayerSussurro {...sussurro} imagem={imagem} party={party ?? SEM_COLEGAS} faces={faces} visivel={visible && noSussurro} />}
       {!noSussurro && (
         <>
           {/* Um log por canal: trocar de canal começa do fim do outro, não da rolagem deste. */}
@@ -372,13 +396,18 @@ export function PlayerChat({ log, unread, status, selfName, party, faces = NO_FA
                   Nenhum jogador com esse nome
                 </p>
               )}
+              {daImagem.anexo !== undefined && (
+                <AnexoDaImagem anexo={daImagem.anexo} destino={QUEM_VE_A_IMAGEM[channel]} andamento={daImagem.andamento} semConexao={imagem?.semConexao} onTirar={daImagem.tirar} />
+              )}
               <div className="pc-row">
+                {imagem?.podem === true && anexarAqui !== undefined && <BotaoDeImagem onArquivo={anexarAqui} disabled={daImagem.andamento !== undefined} />}
                 <textarea
                   ref={inputRef}
                   id={inputId}
                   className="pp-input pc-input"
                   rows={2}
                   value={draft}
+                  placeholder={daImagem.anexo?.fase === 'pronta' && daImagem.andamento === undefined ? 'Legenda (opcional)' : undefined}
                   maxLength={CHAT_TEXT_MAX_LENGTH}
                   enterKeyHint="send"
                   autoComplete="off"
@@ -403,6 +432,11 @@ export function PlayerChat({ log, unread, status, selfName, party, faces = NO_FA
             {counter !== null && (
               <p id={countId} className="pp-empty pc-count">
                 {counter}
+              </p>
+            )}
+            {daImagem.aviso !== null && (
+              <p className="pp-error pc-alert" role="alert">
+                {daImagem.aviso}
               </p>
             )}
             {shownAlert !== null && (
@@ -447,7 +481,8 @@ function ChatLine({ entry, mine, face }: { entry: ChatEntry; mine: boolean; face
           </span>
         )}
       </p>
-      <p className="pc-msg__text">{entry.text}</p>
+      {entry.imagem !== undefined && <ImagemNaConversa imagem={entry.imagem} legenda={entry.imagem.semLegenda === true ? null : entry.text} de={speaker} />}
+      {entry.imagem?.semLegenda !== true && <p className="pc-msg__text">{entry.text}</p>}
     </li>
   )
 }

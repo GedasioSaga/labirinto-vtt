@@ -1,0 +1,334 @@
+/* A IMAGEM NO CHAT (23/12/2026): a prévia antes do Enter, a miniatura na conversa e o visor. Vale no app do mestre e na página
+   da jogadora, com os tokens --lb-* e os mesmos valores de reserva dos dois. */
+
+.ic-soltando {
+  outline: 2px dashed var(--lb-color-brass, #e0a44a);
+  outline-offset: 3px;
+  border-radius: var(--lb-radius-md, 9px);
+}
+
+/* ── O botão e a prévia, no campo ─────────────────────────────────── */
+
+.ic-botao {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+  width: 40px;
+  min-height: 42px;
+  padding: 0;
+  border: 1px solid var(--lb-color-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: var(--lb-radius-sm, 6px);
+  background: var(--lb-color-stone-raised, #232328);
+  color: var(--lb-color-parchment-dim, #a2a09a);
+  cursor: pointer;
+  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ic-botao:active:not(:disabled),
+.ic-anexo__tirar:active,
+.ic-visor__botao:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.ic-botao:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.pc-chat .ic-botao {
+  width: 44px;
+  min-height: 44px;
+}
+
+/* Botão, campo e "Enviar" na mesma linha; sem o botão, a grade de sempre. */
+.pc-row:has(.ic-botao) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.ic-anexo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  border: 1px solid var(--lb-color-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: var(--lb-radius-md, 9px);
+  background: var(--lb-color-stone-sunken, #141417);
+}
+
+.ic-anexo__foto {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: var(--lb-radius-sm, 6px);
+  background: var(--lb-color-stone-raised, #232328);
+}
+
+.ic-anexo__foto img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.ic-anexo__texto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ic-anexo__destino,
+.ic-anexo__estado,
+.ic-anexo__recusa {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.ic-anexo__destino {
+  color: var(--lb-color-parchment, #eceae4);
+}
+
+.ic-anexo__estado {
+  color: var(--lb-color-parchment-dim, #a2a09a);
+}
+
+.ic-anexo__recusa {
+  color: var(--lb-color-ember-bright, #f0857c);
+}
+
+.ic-anexo__barra {
+  width: 100%;
+  height: 4px;
+  accent-color: var(--lb-color-brass, #e0a44a);
+}
+
+.ic-anexo__tirar {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--lb-color-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: var(--lb-radius-sm, 6px);
+  background: transparent;
+  color: var(--lb-color-parchment, #eceae4);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.pc-chat .ic-anexo__tirar {
+  min-height: 44px;
+}
+
+/* Com o campo em foco, o anel dele encostava na prévia. */
+.pc-chat .ic-anexo {
+  margin-bottom: 4px;
+}
+
+/* ── Na conversa ──────────────────────────────────────────────────── */
+
+.ic-mini {
+  display: block;
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: 4px 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--lb-radius-sm, 6px);
+  background: var(--lb-color-stone-raised, #232328);
+  cursor: zoom-in;
+}
+
+.ic-mini img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ic-saiu {
+  margin: 4px 0;
+  padding: 8px 10px;
+  border: 1px dashed var(--lb-color-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: var(--lb-radius-sm, 6px);
+  font-size: 12px;
+  color: var(--lb-color-parchment-dim, #a2a09a);
+}
+
+.ic-botao:focus-visible,
+.ic-anexo__tirar:focus-visible,
+.ic-mini:focus-visible,
+.ic-ajustes summary:focus-visible,
+.ic-visor__botao:focus-visible {
+  outline: 2px solid var(--lb-color-brass-bright, #f3ba66);
+  outline-offset: 2px;
+}
+
+/* ── A imagem na tela toda ────────────────────────────────────────── */
+
+/* Acima das gavetas, da ficha (1002) e dos avisos. */
+.ic-visor {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  background: rgba(10, 10, 12, 0.92);
+  color: var(--lb-color-parchment, #eceae4);
+  font-family: var(--lb-font-ui, system-ui, sans-serif);
+  opacity: 1;
+  transition: opacity 160ms cubic-bezier(0.23, 1, 0.32, 1);
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.ic-visor--ja,
+.ic-visor--ja .ic-visor__palco {
+  transition: none;
+}
+
+.ic-visor__palco {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  overflow: hidden;
+  cursor: zoom-out;
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+
+  @starting-style {
+    transform: scale(0.97);
+  }
+}
+
+/* A maior largura em que ela cabe inteira, sem passar do tamanho dela. O pé tem 64 px. */
+.ic-visor__foto {
+  display: block;
+  width: min(var(--ic-largura), 100vw - 32px, (100dvh - 96px) * var(--ic-razao));
+  background-size: 100% 100%;
+  border-radius: var(--lb-radius-sm, 6px);
+  cursor: zoom-in;
+  user-select: none;
+  touch-action: none;
+}
+
+.ic-visor__foto--perto {
+  cursor: grab;
+}
+
+.ic-visor__foto--perto:active {
+  cursor: grabbing;
+}
+
+.ic-visor__falhou {
+  margin: 0;
+}
+
+.ic-visor__pe {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  box-sizing: border-box;
+  min-height: 64px;
+  padding: 8px 16px;
+  background: rgba(10, 10, 12, 0.6);
+}
+
+.ic-visor__legenda {
+  min-width: 0;
+  max-height: 4.2em;
+  margin: 0;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.ic-visor__botoes {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.ic-visor__botao {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--lb-color-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: var(--lb-radius-md, 9px);
+  background: var(--lb-color-stone-raised, #232328);
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ic-visor__botao:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ── O pé do chat do mestre ───────────────────────────────────────── */
+
+.ic-ajustes {
+  font-size: 12px;
+  color: var(--lb-color-parchment-dim, #a2a09a);
+}
+
+.ic-ajustes summary {
+  width: fit-content;
+  border-radius: var(--lb-radius-sm, 6px);
+  cursor: pointer;
+}
+
+.ic-ajustes__chave {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-size: 13px;
+  color: var(--lb-color-parchment, #eceae4);
+  cursor: pointer;
+}
+
+.ic-ajustes__chave input {
+  accent-color: var(--lb-color-brass, #e0a44a);
+}
+
+.ic-ajustes__nota {
+  margin: 0;
+  line-height: 1.4;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ic-botao:hover:not(:disabled),
+  .ic-anexo__tirar:hover,
+  .ic-visor__botao:hover:not(:disabled) {
+    border-color: var(--lb-color-brass, #e0a44a);
+    color: var(--lb-color-parchment, #eceae4);
+  }
+
+  .ic-ajustes summary:hover {
+    color: var(--lb-color-parchment, #eceae4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ic-visor__palco {
+    transition: none;
+  }
+
+  .ic-botao:active:not(:disabled),
+  .ic-anexo__tirar:active,
+  .ic-visor__botao:active:not(:disabled) {
+    transform: none;
+  }
+}

@@ -69,7 +69,7 @@ export interface ContextoDasRespostasDoMestre {
   diceOutbound: (roll: HostDiceRoll) => Outbound[]
   masterChat: (source: HostMapSource) => MasterChatState
   masterChatSend: HostSession['masterChatSend']
-  masterChatDelete: (key: string | null, id: string) => HostResult & { deleted: boolean }
+  masterChatDelete: HostSession['masterChatDelete']
   waits: Map<string, PlayerWait>
   findPendingTokenAction: (requestId: string) => PendingTokenAction | undefined
   pendingTokenActions: Map<string, PendingTokenAction>
