@@ -34,6 +34,7 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
   `doApp/telaDoEditor.tsx`). Os textos ficam em `rotulosDoAoAcionar.ts`.
 - Só edita (`stores/mapa/fatiaDaAutomacao.ts`, um passo do Ctrl+Z por mudança). Nada aplica efeito no mapa: o
   "Acionar agora" e o toque do jogador são da fatia (e). Jornada: `e2e/task-jornada-ligar-alavanca.spec.ts` (4 cliques).
+- AVISAR QUE DÁ PARA USAR (23/12/2026): a última parte da seção, `components/aoAcionar/AvisoDeUsoDaPeca.tsx` (nada, contorno, seta, os dois ou seguir a cena; cor, "só de perto", "some depois de usado", "Mostrar de novo"; sem evento, só o motivo por escrito). O da cena inteira é `AvisosDeUsoDaCena.tsx`, na `PaginaCena.tsx`. Os dois usam `AvisoDeUsoCampos.tsx`. Regra: `regras/avisoDeUso.ts`.
 - "Passar para a lista" (`MudaOMundoFicha.tsx`, 20/12/2026): com estado escolhido, o botão tira a ligação de "Muda o
   mundo" e põe o mesmo estado como 1º passo de "Ao acionar", num passo só do Ctrl+Z (`passarParaALista`; a regra é
   `regras/automacao/daAlavancaAntiga.ts`). A dica fica à vista (`lb-field__hint--fixa`); depois do clique a seção diz

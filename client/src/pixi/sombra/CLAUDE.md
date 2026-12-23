@@ -5,6 +5,7 @@ O desenho das sombras do mapa (`MapData.sombras`), no editor, na tela da jogador
 ## O caminho
 1. `pecasDaSombra.ts`: do mapa às peças com pé, cada uma com os contornos em px de mundo. Peça igual volta como o MESMO objeto, e é por isso que só o que mudou se refaz. As casas com telhado entram à parte (`telhadosDaCena.ts`, `PecasDaCena.telhados`), pela planta e na altura da parede mais alta: só a sombra do sol as olha.
 2. `silhuetaDoMovel.ts`: o contorno do móvel, tirado do desenho dele. Puxa o motor dos móveis: entra só por `import()`. Até chegar, vale a caixa; quando chega, `assinarSilhuetas` avisa.
+   O contorno de um objeto sozinho sai de `contornosDoObjeto` (`pecasDaSombra.ts`), que diz também se ainda é a caixa provisória. O aviso de que dá para usar (`pixi/avisoDeUso/`) usa o mesmo.
 3. `pinturaDoBloco.ts`: dos contornos aos pixels de um pedaço de bloco. Sem Pixi, dá para testar. A sombra das casas com telhado (`PedidoDoBloco.telhados`) é amaciada à parte e cortada pela planta de todas elas: na rua cai a do quarteirão inteiro, e no chão de dentro só valem as paredes. É por isso que a jogadora, que de fora conhece duas paredes da casa, vê a mesma sombra que o mestre.
 4. `lugarDaPeca.ts`: a altura de cada peça na pilha de camadas (`deBaixo`, a opacidade da camada, `sobOsTapetes`) e onde a sombra das de baixo entra no mundo.
 5. `blocosDaSombra.ts`: uma camada de blocos de 8 casas presos ao mundo, o que está sujo e o orçamento do quadro (5 ms). Andar e dar zoom não repintam.
