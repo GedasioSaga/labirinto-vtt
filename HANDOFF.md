@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 22/12/2026 20:33 (hora do `date`).
+Atualizado em 22/12/2026 21:20 (hora do `date`).
 
 ## Próximo goal: passar o Foundry, 41 itens (EM CURSO desde 22/12 02:07)
 ### Objetivo
@@ -9,7 +9,7 @@ Construir os 41 itens que o dono escolheu, sem publicar nem instalar. Plano e cr
 - `~/jogos/goal-2212/`: `REGRAS-DO-AGENTE.md` (todo agente lê), `vez.cjs` (fila: 1 tsc, 1 vitest, 1 playwright, 3 navegadores; espera RAM, memória comprometida e disco de 8 GB; `--quem dono-...` passa na frente), `trava.cjs` (costura, um por vez), `painel.cjs "60 minutes ago"` (situação de tudo), `vigia.cjs <min>` (acorda se disco ou RAM apertarem), `estado/` (um arquivo por item e lote), `bilhetes/`, `bugs/`, `fontes/`, `desempenho/COMO-RODAR.md`.
 - Roteiros em `tmp/goal-2212/wf/` (`frentes.cjs` + `gerar.cjs` geram `frente-X.js`; `gerar-consertos.cjs` para bugs; `arte-2.js`). Workflow só aceita script de dentro do repo.
 - Em segundo plano: `servidor-fotos.mjs` (porta 1549, sem recarga) e `segurar-grafo.cjs` (segura o refazer do grafo; parar no fim e rodar `node ~/.claude/scripts/graph-sync.js C:/dev/labirinto --foreground`).
-### Estado em 22/12/2026 20:33
+### Estado em 22/12/2026 21:20
 - **Frente 0 fechada** (formato 8, protocolo, recorte, encaixes, teste da campanha). 125 de 125 mapas antigos gravam byte a byte iguais (commit `585921101` acertou o conserto dos pisos).
 - **Rodando (workflows da sessão 1665c923):** A1 `wf_b89679f7-c73`, A2 `wf_d2ad47cd-d18`, D `wf_2f2d9109-d2d`, E1 `wf_be4415ec-ef5`, E2 `wf_e34f570b-2d6`, F `wf_d768b9c7-e1d`, H1 `wf_82f802cc-caf`, H2 `wf_8056a413-a58`, B `wf_00cf71a7-b5c`, consertos de bugs `wf_46db94e5-23b`, arte segunda leva `wf_c00f4ad7-f96`; agentes: bugs dos minijogos, conselho da arte.
 - **Itens (22/12 19h33):** conferidos por agente novo: 1, 6, 10, 20, 22, 25, 26, 36, 44. Encaixados, na conferência: 11, 15, 41. Construindo: 27, 33, 45 e os seguintes de cada frente. Nenhum voto do conselho registrado ainda; a frente E1 (20 e 25) é a mais adiantada.
@@ -65,6 +65,8 @@ Commits `2415c6435`, `c6900aa13`, `a9a1d86c1`, `ccc9b1982`, `332013d32` (frente 
 - **Conselho, 1a passagem da E1:** 25 aprovado (duas frases de tela a acrescentar antes de publicar); 20 REPROVADO, a frente conserta e passa a 2a e última vez. Defeito principal: a ficha alheia aparece desenhada por cima da copa fechada, e o painel promete o contrário.
 
 - **Fila da máquina (22/12 20h33):** `vez.cjs` agora espaça as largadas em 12 s e reserva 3,5/3/2,5 GB para quem acabou de entrar; `quem-aperta.ps1` registra em `quem-aperta.log` quem consome quando sobra menos de 3,5 GB (o tsc inteiro usa 5,9 GB). Sugeri ao dono desligar a hibernação (libera 13,6 GB); é ele quem roda.
+
+- **Esgoto, teste ao vivo do dono com um jogador (22/12 21h20):** cópia de antes em `~/jogos/esgoto-do-dono/instalacao-2212/antes-do-teste-com-jogador/` (mapa salvo com todos os itens, e a mesa aberta das 20h49). Ele vai salvar, fechar e avisar: aí devolver itens, portas, água, puzzles, estados e tentativas ao começo, MANTENDO as mudanças de parede dele (sala N e o vão da porta O-N). Oferecido e sem resposta: pôr a frase "Quem vê, quem brilha, quem abre, quem reina." na dica do Selo 2 (o painel tapa a inscrição; defeito do programa anotado em `bugs/rodada-2-sementes.md`).
 
 ## Frente atual: esgoto do dono (desde 21/12)
 ### Objetivo
