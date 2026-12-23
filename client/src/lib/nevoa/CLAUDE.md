@@ -82,14 +82,16 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   - Marca "?"/"!": só sobre a ficha que ela vê.
   - R3.3, a causa da marca (`MarcaDaVida.causa`, `causaQueElaVe`): a do barulho só vai a quem ouviu (`ouviram`, os playerIds; `EntradaDaVidaParaJogador.jogador` vem de `net/vidaNoHost.ts`); a da ficha (o guarda estranhou), só a quem vê essa ficha; a do mestre, a ninguém; sem causa (o tiro do R0.3), como antes. A onda presa na sala secreta (`presaEm`) é refeita presa nela, e com os custos do som da Cena (`vidaDaCena.som`). Prova: o bloco R3 do `net/hostSession.vidaSecreta.test.ts`.
   - Onda do barulho: só do piso dela, nunca a que nasce em sala secreta fechada ou em zona oculta não revelada
-    (`lugarEscondidoDela`). Só as casas que ela vê, numa caixa cortada nelas, com o custo contado da primeira casa
+    (`lugarEscondidoDela`), nem a que nasce debaixo de copa que esconde e está fechada para ela (`sobCopaQueEsconde`,
+    item 20); esta volta a ser tentada enquanto está no ar, se a copa abre.
+    Só as casas que ela vê, numa caixa cortada nelas, com o custo contado da primeira casa
     que ela vê (a menor fica 0) e, no lugar do alcance, o maior custo mais 1. Cada onda vai uma vez
     (`ondaJaMandada`; quem lembra é `net/vidaNoHost.ts`). A página anima sozinha.
   - Prova: os casos do cone e da marca em `net/hostSession.vidaSecreta.test.ts` e o bloco "depois da auditoria do
     R0.3" (a mesa com a tenda e a mesma sem ela dão a ela o mesmo cone e a mesma onda; piso; origem escondida;
     custo relativo).
 
-- `rastrosParaJogador.ts` (RASTROS, 16/12/2026): as marcas no chão que a jogadora vê agora, pelo mesmo `pontoAVistaDela` da vida (visão, menos teto, sala secreta fechada e zona oculta não revelada a ela), em cima do mapa do piso dela. Quem chama é `net/rastrosNoHost.ts`; a prova é `net/hostSession.rastrosSecretos.test.ts`.
+- `rastrosParaJogador.ts` (RASTROS, 16/12/2026): as marcas no chão que a jogadora vê agora, pelo mesmo `pontoAVistaDela` da vida (visão, menos teto, sala secreta fechada e zona oculta não revelada a ela), em cima do mapa do piso dela. Quem chama é `net/rastrosNoHost.ts`; a prova é `net/hostSession.rastrosSecretos.test.ts`. Com "A copa esconde quem está embaixo" (item 20), a marca debaixo de copa fechada para ela também não vai, de quem quer que seja (a marca não diz de quem é); prova: `net/hostSession.copaQueEsconde.test.ts`.
 
 - `visaoNoFio.ts` (R0.3, envio menor): a `vision` da tela inteira e do `patch` sai em pixel inteiro do mundo, sem
   o ponto repetido (`comAVisaoNoFio`). Só no fio: quem chama é `net/ponte/saidaNaPonte.ts`, depois do espelho das
@@ -119,8 +121,8 @@ usam. O corpo é o código de antes, sem mudança.
   - A COPA QUE ESCONDE (item 20, `coberturas.copa.esconde`): a ficha do mestre com o corpo inteiro debaixo de copa
     fechada PARA ELA não sai, nem a tocha presa nela. No escuro, essa tocha também não clareia
     (`faseDasParedesTetosEVisao.ts`): a roda de luz diria o lugar. Nunca vale para ficha de jogador nem para a TV da mesa
-    (sem `playerId`). A regra é `copaFechadaPara` (`regras/copas.ts`), a mesma do toque da página. Teste:
-    `fogFilter.copaQueEsconde.test.ts`.
+    (sem `playerId`). A regra é `copaFechadaPara` (`regras/copas.ts`); o toque e o selo da página usam a
+    `folhagemFechadaPara`, que vale com a copa ligada mesmo sem esconder fichas. Teste: `fogFilter.copaQueEsconde.test.ts`.
   - A luz com CONE (`luzAVista`, item 11, 22/12/2026): no escuro o centro dela é a ponta do claro, em cima da borda da
     visão. Ela vai no pacote pelo centro, como sempre, ou por um ponto 8 px à frente, só se o lugar dela não é escondido
     e nenhuma parede de verdade separa os dois. Prova: `coneNoEscuro.test.ts` (quem está atrás do cone e o farolete
