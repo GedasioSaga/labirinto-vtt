@@ -1,6 +1,6 @@
 import type { SomDoMestre } from '../../../regras/canaisDeSom'
 import { estaCalado, type PreferenciaDeSom } from '../../../stores/somStore'
-import { ehVideoDoYoutube, VOLUME_DE_SOM_PADRAO, type FonteDoSom, type VideoDoYoutube } from '../biblioteca'
+import { ehVideoDoYoutube, VOLUME_DE_SOM_PADRAO, type FonteDoSom, type ParteDosSons, type VideoDoYoutube } from '../biblioteca'
 import { ESPERA_DO_EFEITO_CURTO_MS, MAX_YOUTUBE, PRAZO_DO_CARREGAMENTO_MS, type EventoDoMotor, type MotivoDaRecusa, type MotivoDoFim, type OpcoesDoToqueAoVivo, type ResultadoDoToque } from '../aoVivo/motor'
 import { ESTADO_DO_YOUTUBE, type EventosDoPlayerYT, type PlayerYT } from './apiDoYoutube'
 
@@ -89,6 +89,7 @@ interface Voz {
   readonly fimS: number | undefined
   readonly loop: boolean
   readonly deslocamentoS: number
+  readonly parte: ParteDosSons | undefined
   /** O tamanho do trecho; `null` até o vídeo abrir, se o trecho não tem fim marcado. */
   duracaoS: number | null
   volumeDoEfeito: number
@@ -142,9 +143,19 @@ export function criarMotorDoYoutube(deps: DependenciasDoMotorDoYoutube): MotorDo
     }, ms)
   }
 
-  function volumeDoPlayer(voz: Voz): number {
-    const preferencia = deps.lerPreferencia(voz)
+  function volumeComo(voz: Voz, som: SomDoMestre): number {
+    const preferencia = deps.lerPreferencia(som)
     return estaCalado(preferencia) ? 0 : Math.round(100 * voz.volumeDoEfeito * preferencia.volume * preferencia.volume)
+  }
+
+  /**
+   * Sem a parte (mestre até a 0.6.58) o vídeo só diz se é música ou efeito depois de abrir, e aí já soa: até lá vale o
+   * menor dos dois volumes, senão o começo do efeito de quem os desligou se ouviria.
+   */
+  function volumeDoPlayer(voz: Voz): number {
+    const volume = volumeComo(voz, voz)
+    if (voz.parte !== undefined || voz.loop || voz.duracaoS !== null || voz.estado === 'tocando') return volume
+    return Math.min(volume, volumeComo(voz, { loop: false, duracaoS: 0 }))
   }
 
   function aplicarVolume(voz: Voz): void {
@@ -267,11 +278,11 @@ export function criarMotorDoYoutube(deps: DependenciasDoMotorDoYoutube): MotorDo
     voz.ultimoEstado = estado
     if (estado === ESTADO_DO_YOUTUBE.tocando) {
       if (voz.estado === 'tocando') return
+      const antes = volumeDoPlayer(voz)
       voz.estado = 'tocando'
       limparRelogio(voz)
       const duracaoS = trechoS(voz, vaga)
-      // O tamanho do vídeo só se sabe com ele aberto: o vídeo curto deixa de contar como música.
-      const antes = volumeDoPlayer(voz)
+      // O tamanho do vídeo só se sabe com ele aberto: agora vale o volume do que ele é.
       if (duracaoS > 0) voz.duracaoS = duracaoS
       if (volumeDoPlayer(voz) !== antes) aplicarVolume(voz)
       // O loop pego no meio (quem entrou depois) começa no ponto da volta de agora.
@@ -348,6 +359,7 @@ export function criarMotorDoYoutube(deps: DependenciasDoMotorDoYoutube): MotorDo
         fimS,
         loop: opcoes.loop,
         deslocamentoS: segundosValidos(opcoes.deslocamentoS),
+        parte: opcoes.parte,
         duracaoS: fimS === undefined ? null : fimS - inicioS,
         volumeDoEfeito: volumeValido(opcoes.volumeDoEfeito),
         estado: 'esperando',

@@ -167,11 +167,12 @@ describe('hostBridge: quem recebe o som', () => {
 describe('hostBridge: o loop é estado', () => {
   it('quem entra com o loop tocando recebe tocar com o deslocamento; os outros nada de novo', async () => {
     const m = await mesa()
-    m.bridge.tocarSomAoVivo(loop('chuva'), { tipo: 'todos' })
+    m.bridge.tocarSomAoVivo({ ...loop('chuva'), parte: 'efeitos' }, { tipo: 'todos' })
+    expect(m.sons('c-ana').map((e) => e.msg.parte)).toEqual(['efeitos'])
     m.limpa()
     m.avanca(12_500)
     m.entra('c-duda', 'Duda', 't-duda')
-    expect(m.sons()).toEqual([{ clientId: 'c-duda', msg: { type: 'som.tocar', instancia: 'chuva', fonte: CHUVA, volume: 0.6, loop: true, deslocamentoS: 12.5 } }])
+    expect(m.sons()).toEqual([{ clientId: 'c-duda', msg: { type: 'som.tocar', instancia: 'chuva', fonte: CHUVA, volume: 0.6, loop: true, parte: 'efeitos', deslocamentoS: 12.5 } }])
   })
 
   it('quem cai e volta pelo resume recebe o loop de novo, no ponto de agora', async () => {

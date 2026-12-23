@@ -1,7 +1,7 @@
 import type { SomDoMestre } from '../../../regras/canaisDeSom'
 import { estaCalado, useSomStore, type PreferenciaDeSom } from '../../../stores/somStore'
 import { ehIdDeAudio, idDaRefDeAudio, type TipoDeAudio } from '../../midia'
-import { VOLUME_DE_SOM_PADRAO, type FonteDoSom } from '../biblioteca'
+import { VOLUME_DE_SOM_PADRAO, type FonteDoSom, type ParteDosSons } from '../biblioteca'
 import { obterSaidaAoVivoDoNavegador, quandoOAudioRodar } from '../contexto'
 import {
   ehOArquivoInteiro,
@@ -187,6 +187,8 @@ export interface OpcoesDoToqueAoVivo {
   deslocamentoS?: number
   /** De 0 a 1; o ganho final é este vezes o volume do aparelho ao quadrado. */
   volumeDoEfeito: number
+  /** De que parte da aba Sons veio, quando se sabe: no jogador, diz qual volume vale (`canalDoSomDoMestre`). */
+  parte?: ParteDosSons
 }
 
 export type MotivoDaRecusa =
@@ -311,7 +313,8 @@ interface Voz<N> {
   readonly deslocamentoS: number
   /** Quando o toque foi pedido (relógio `agora`): corrige o deslocamento do loop que esperou. */
   readonly pedidoEmMs: number
-  /** O tamanho do que toca (o trecho), quando já se sabe: diz se é faixa ou efeito a quem separa os volumes. */
+  readonly parte: ParteDosSons | undefined
+  /** O tamanho do que toca (o trecho), quando já se sabe: sem a parte, diz se é faixa ou efeito a quem separa os volumes. */
   duracaoS: number | null
   volumeDoEfeito: number
   /** O último ganho mandado ao nó: de onde parte a próxima rampa. */
@@ -597,10 +600,16 @@ export function criarMotorAoVivo<N>(deps: DependenciasDoMotor<N>): MotorAoVivo {
     return (voz.deslocamentoS + (agora() - voz.pedidoEmMs) / 1000) % duracaoS
   }
 
+  /** O ganho da voz que ainda não soou: vale na hora, sem rampa, que se ouviria no começo dela. */
+  function porGanhoNaHora(voz: Voz<N>, ctx: ContextoAoVivo<N>, ganho: GanhoAoVivo<N>): void {
+    voz.ganhoAplicado = ganhoDesejado(voz)
+    ganho.gain.cancelScheduledValues(ctx.currentTime)
+    ganho.gain.setValueAtTime(voz.ganhoAplicado, ctx.currentTime)
+  }
+
   function ligarGanho(voz: Voz<N>, saida: SaidaAoVivo<N>): GanhoAoVivo<N> & N {
     const ganho = saida.ctx.createGain()
-    voz.ganhoAplicado = ganhoDesejado(voz)
-    ganho.gain.setValueAtTime(voz.ganhoAplicado, saida.ctx.currentTime)
+    porGanhoNaHora(voz, saida.ctx, ganho)
     ganho.connect(saida.aoVivo)
     return ganho
   }
@@ -735,9 +744,10 @@ export function criarMotorAoVivo<N>(deps: DependenciasDoMotor<N>): MotorAoVivo {
         return
       }
       elemento.currentTime = trecho.inicioS + relativo
-      // Agora se sabe se é faixa ou efeito: o ganho acerta antes do play.
+      // Sem a parte, só agora se sabe se é faixa ou efeito: o ganho acerta de uma vez, antes do play. Descendo em rampa,
+      // o efeito de quem os desligou soaria por 30 ms.
       voz.duracaoS = tamanhoS
-      aplicarGanho(voz)
+      porGanhoNaHora(voz, ctx, ganho)
       // Só soa quando o play() responde: avisar antes deixaria quem ouve achando que tocou.
       elemento.play().then(
         () => {
@@ -899,6 +909,7 @@ export function criarMotorAoVivo<N>(deps: DependenciasDoMotor<N>): MotorAoVivo {
         fimS,
         deslocamentoS: Number.isFinite(pedido) && pedido > 0 ? pedido : 0,
         pedidoEmMs: agora(),
+        parte: opcoes.parte,
         duracaoS: null,
         volumeDoEfeito: volumeValido(opcoes.volumeDoEfeito),
         ganhoAplicado: 0,

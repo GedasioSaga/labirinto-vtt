@@ -1,4 +1,4 @@
-import { ehVideoDoYoutube, type AlvoDosSons, type EfeitoDeSom, type FonteDoSom } from '../lib/sons/biblioteca'
+import { ehVideoDoYoutube, parteDe, type AlvoDosSons, type EfeitoDeSom, type FonteDoSom, type ParteDosSons } from '../lib/sons/biblioteca'
 import type { MotorAoVivo, ResultadoDoToque } from '../lib/sons/aoVivo/motor'
 import { idDaRefDeAudio } from '../lib/midia'
 import type { FonteDeSomNaRede } from './protocol'
@@ -12,7 +12,8 @@ import type { FonteDeSomNaRede } from './protocol'
  *
  * O que vai à rede é só id opaco: a instância é um apelido sorteado por efeito
  * (não o id da biblioteca) e a fonte é o id do áudio guardado. Nome, pasta e a
- * biblioteca nunca atravessam.
+ * biblioteca nunca atravessam; da aba, só a parte (`musicas` ou `efeitos`), que
+ * diz ao jogador qual das barras de volume dele vale.
  */
 
 /** O que a rede recebe para tocar: nada do efeito além do que soa. */
@@ -21,6 +22,8 @@ export interface PedidoDeSomAoVivo {
   fonte: FonteDeSomNaRede
   volume: number
   loop: boolean
+  /** De que parte da aba Sons é o som; quem toca um som da biblioteca sempre diz. */
+  parte?: ParteDosSons
 }
 
 export type RecusaDoSomNaRede = 'sem-sala' | 'pedido-invalido' | 'limite-de-loops'
@@ -180,7 +183,7 @@ export function criarPonteDosSons(deps: DependenciasDaPonte): PonteDosSons {
       const rede = deps.rede()
       const fonte = fonteDeSomNaRede(efeito.fonte)
       if (rede === null || fonte === null) return { local: resultadoLocal, rede: null }
-      const pedido: PedidoDeSomAoVivo = { instancia: apelidoDe(rede, efeito.id), fonte, volume: efeito.volume, loop: efeito.loop }
+      const pedido: PedidoDeSomAoVivo = { instancia: apelidoDe(rede, efeito.id), fonte, volume: efeito.volume, loop: efeito.loop, parte: parteDe(efeito) }
       const resultadoDaRede = rede.tocarSomAoVivo(pedido, alvo)
       // O mestre ouve o que a mesa ouve: a mesa recusou (ex.: 4º loop lá, com loops tocados só na rede) e o local tinha
       // aceitado, o local para; a recusa volta para a tela avisar. Sem sala na hora (`sem-sala`), o mestre segue sozinho.

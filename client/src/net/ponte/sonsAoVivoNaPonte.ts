@@ -7,7 +7,7 @@ import type { HostResult, HostSession, HostWorld } from '../hostSession'
 import { parseSomHostMessage, SOM_DESLOCAMENTO_MAX_S, type FonteDeSomNaRede, type SomFalhouMessage, type SomHostMessage } from '../protocol'
 import { destinatarios, type TelasDaMesa } from '../audienciaDosSons'
 import { avisarFalhaDeSom, registrarRedeDosSons, type PedidoDeSomAoVivo, type RedeDosSons, type ResultadoDoSomNaRede } from '../ponteDosSons'
-import type { AlvoDosSons } from '../../lib/sons/biblioteca'
+import type { AlvoDosSons, ParteDosSons } from '../../lib/sons/biblioteca'
 import { MAX_LOOPS } from '../../lib/sons/aoVivo/motor'
 import { usePausaDosSonsDaMesa } from '../../stores/pausaDosSonsDaMesa'
 import type { HostBridgeDeps } from './tiposDaPonte'
@@ -16,6 +16,8 @@ import type { HostBridgeDeps } from './tiposDaPonte'
 interface LoopAoVivo {
   fonte: FonteDeSomNaRede
   volume: number
+  /** A parte da aba Sons de onde saiu: quem chega depois também precisa dela para saber qual barra vale. */
+  parte: ParteDosSons | undefined
   alvo: AlvoDosSons
   /** Relógio do mestre quando começou: o `deslocamentoS` de quem chega depois. */
   inicioEmMs: number
@@ -182,7 +184,7 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
       const deslocamentoS = deslocamentoDoLoop(loop)
       for (const clientId of agora) {
         if (loop.ouvintes.has(clientId)) continue
-        outbound.push({ clientId, msg: { type: 'som.tocar', instancia, fonte: loop.fonte, volume: naMesa(loop.volume), loop: true, deslocamentoS } })
+        outbound.push({ clientId, msg: { type: 'som.tocar', instancia, fonte: loop.fonte, volume: naMesa(loop.volume), loop: true, ...(loop.parte === undefined ? {} : { parte: loop.parte }), deslocamentoS } })
         liberarMidias([clientId], midiasDaFonte(loop.fonte))
       }
       const falhas = falhasDosSons.get(instancia)
@@ -200,7 +202,7 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
 
   const tocarSomAoVivo = (pedido: PedidoDeSomAoVivo, alvo: AlvoDosSons): ResultadoDoSomNaRede => {
     if (somSemSala()) return { ok: false, motivo: 'sem-sala' }
-    const msg = parseSomHostMessage({ type: 'som.tocar', instancia: pedido.instancia, fonte: pedido.fonte, volume: pedido.volume, loop: pedido.loop })
+    const msg = parseSomHostMessage({ type: 'som.tocar', instancia: pedido.instancia, fonte: pedido.fonte, volume: pedido.volume, loop: pedido.loop, parte: pedido.parte })
     if (msg === null || msg.type !== 'som.tocar') return { ok: false, motivo: 'pedido-invalido' }
     const { instancia } = msg
     const loopAntigo = loopsAoVivo.get(instancia)
@@ -217,7 +219,7 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
     const naMesaAgora: SomHostMessage = { ...msg, volume: naMesa(msg.volume) }
     outbound.push(...ouvintes.map((clientId) => ({ clientId, msg: naMesaAgora })))
     esquecerSom(instancia)
-    if (msg.loop) loopsAoVivo.set(instancia, { fonte: msg.fonte, volume: msg.volume, alvo: copiaDoAlvo(alvo), inicioEmMs: now(), ouvintes: new Set(ouvintes) })
+    if (msg.loop) loopsAoVivo.set(instancia, { fonte: msg.fonte, volume: msg.volume, parte: msg.parte, alvo: copiaDoAlvo(alvo), inicioEmMs: now(), ouvintes: new Set(ouvintes) })
     else lembrarEfeitoCurto(instancia, new Set(ouvintes), msg.volume)
     liberarMidias(ouvintes, midiasDaFonte(msg.fonte))
     if (outbound.length > 0) void dispatch({ outbound })

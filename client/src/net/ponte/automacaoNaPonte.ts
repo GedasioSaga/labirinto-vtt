@@ -15,16 +15,18 @@
 import type { ToastSink } from '../avisosDaPonte'
 import type { HostMapSource, HostResult, HostSession, ToqueDaAutomacao } from '../hostSession'
 import type { PedidoDeSomAoVivo, RedeDosSons } from '../ponteDosSons'
+import type { ParteDosSons } from '../../lib/sons/biblioteca'
 import type { FonteDeSomNaRede } from '../protocol'
 import type { HostBridgeDeps } from './tiposDaPonte'
 
 /**
  * O som do efeito Avisar, já achado na biblioteca do mestre (`doApp/automacaoNoApp.ts`): só o que soa, a fonte como vai
- * à rede e o volume. Nunca o nome nem o id da biblioteca.
+ * à rede, o volume e a parte da aba Sons (Músicas ou Efeitos sonoros). Nunca o nome nem o id da biblioteca.
  */
 export interface SomDoAviso {
   fonte: FonteDeSomNaRede
   volume: number
+  parte?: ParteDosSons
 }
 
 /**
@@ -37,7 +39,7 @@ export type AvisoDaAutomacao =
 
 /** O som do aviso como vai à mesa: um toque de uma vez (nunca loop), com uma instância nova a cada vez. */
 export function pedidoDoSomDoAviso(som: SomDoAviso): PedidoDeSomAoVivo {
-  return { instancia: `som-${crypto.randomUUID()}`, fonte: som.fonte, volume: som.volume, loop: false }
+  return { instancia: `som-${crypto.randomUUID()}`, fonte: som.fonte, volume: som.volume, loop: false, ...(som.parte === undefined ? {} : { parte: som.parte }) }
 }
 
 /** O que uma rodada da lista (a de agora, um passo com atraso, uma volta da esteira) deixa para a sala. */

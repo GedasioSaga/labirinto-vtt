@@ -1,7 +1,7 @@
 /** Os sons ao vivo no fio: as mensagens do mestre, o `som.falhou` do jogador e os leitores (saíram do `protocol.ts`, Fase 3). */
 
 import { ehIdDeAudio } from '../../lib/midia'
-import { ehVideoDoYoutube, type VideoDoYoutube } from '../../lib/sons/biblioteca'
+import { ehVideoDoYoutube, PARTES_DOS_SONS, type ParteDosSons, type VideoDoYoutube } from '../../lib/sons/biblioteca'
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos que o jogador usa; os nomes de antes ficam por apelido.
 import { ehNumeroFinito as isFiniteNumber, isRecord } from '../../lib/fio/validar'
 
@@ -40,6 +40,11 @@ export type FonteDeSomNaRede = { tipo: 'arquivo'; midia: string; inicioS?: numbe
  * esta. `deslocamentoS`: o loop pego no meio (quem entrou depois), contado de
  * A quando a fonte tem trecho; no loop, o jogador dá a volta pelo tamanho do
  * trecho (o arquivo inteiro, sem trecho). O nome do efeito NÃO vai: não estraga surpresa.
+ *
+ * `parte` (23/12/2026): de que parte da aba Sons o mestre tocou, para o jogador
+ * regular a música ambiente e os efeitos em separado (`regras/canaisDeSom.ts`).
+ * Só uma de duas palavras fixas; nunca o nome da pasta nem do som. Ausente = o
+ * mestre até a 0.6.58, e o jogador deduz. A página de antes ignora o campo.
  */
 export interface SomTocarMessage {
   type: 'som.tocar'
@@ -47,6 +52,7 @@ export interface SomTocarMessage {
   fonte: FonteDeSomNaRede
   volume: number
   loop: boolean
+  parte?: ParteDosSons
   deslocamentoS?: number
 }
 
@@ -134,11 +140,17 @@ function parseFonteDeSomNaRede(value: unknown): FonteDeSomNaRede | null {
   return trecho === null ? null : { tipo: 'arquivo', midia, ...trecho }
 }
 
+/** Uma das duas palavras, ou nada: qualquer outra coisa conta como não mandada, e o som toca do mesmo jeito. */
+function lerParteDosSons(value: unknown): ParteDosSons | undefined {
+  return PARTES_DOS_SONS.find((parte) => parte === value)
+}
+
 function parseSomTocar(value: Record<string, unknown>): SomTocarMessage | null {
   const { instancia, volume, loop, deslocamentoS } = value
   const fonte = parseFonteDeSomNaRede(value.fonte)
   if (!ehInstanciaDeSom(instancia) || fonte === null || !ehVolumeDeSom(volume) || typeof loop !== 'boolean') return null
-  const msg: SomTocarMessage = { type: 'som.tocar', instancia, fonte, volume, loop }
+  const parte = lerParteDosSons(value.parte)
+  const msg: SomTocarMessage = { type: 'som.tocar', instancia, fonte, volume, loop, ...(parte === undefined ? {} : { parte }) }
   if (deslocamentoS === undefined) return msg
   // Presente e fora da forma recusa inteiro, como a hora do recado.
   if (!isFiniteNumber(deslocamentoS) || deslocamentoS < 0 || deslocamentoS > SOM_DESLOCAMENTO_MAX_S) return null

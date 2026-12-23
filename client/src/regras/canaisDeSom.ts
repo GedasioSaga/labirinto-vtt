@@ -10,6 +10,8 @@
  *  - `sala`: o que o lugar faz (a chuva e o trovão, os objetos que fazem som, o som que vem pela porta, as portas).
  */
 
+import type { ParteDosSons } from '../lib/sons/biblioteca'
+
 export type CanalDeSom = 'musica' | 'efeitos' | 'sala'
 /** Na ordem da tela. */
 export const CANAIS_DE_SOM: readonly CanalDeSom[] = ['musica', 'efeitos', 'sala']
@@ -66,14 +68,21 @@ export interface SomDoMestre {
   loop: boolean
   /** O tamanho do que toca (o trecho, se houver); `null` = ainda não se sabe. */
   duracaoS: number | null
+  /** De que parte da aba Sons o mestre tocou; ausente = a mensagem não disse (o mestre até a 0.6.58). */
+  parte?: ParteDosSons
 }
 
+const CANAL_DA_PARTE: Readonly<Record<ParteDosSons, 'musica' | 'efeitos'>> = { musicas: 'musica', efeitos: 'efeitos' }
+
 /**
- * O canal do som que o mestre manda (`som.tocar`). A mensagem não diz se ele veio das Músicas ou dos Efeitos sonoros da
- * aba Sons, então vale o que se ouve: o que se repete até parar, ou dura como uma faixa, é música ambiente; o curto é
- * efeito. Sem saber o tamanho (o vídeo do YouTube que ainda não abriu, o arquivo grande) conta como música: é o que
- * quase sempre é, e quem a desligou não ouve o começo dela até a duração chegar.
+ * O canal do som que o mestre manda (`som.tocar`): o da parte da aba Sons de onde ele tocou. Músicas é a música
+ * ambiente, Efeitos sonoros são os efeitos, repita ou não e dure quanto durar.
+ *
+ * Sem a parte (o mestre até a 0.6.58) vale o que se ouve: o que se repete até parar, ou dura como uma faixa, é música;
+ * o curto é efeito. Sem saber nem o tamanho conta como música, que é o que quase sempre é; quem toca não deixa soar
+ * nada por essa conta antes de o tamanho chegar (`lib/sons/aoVivo/motor.ts`, `lib/sons/youtube/motorDoYoutube.ts`).
  */
-export function canalDoSomDoMestre({ loop, duracaoS }: SomDoMestre): 'musica' | 'efeitos' {
+export function canalDoSomDoMestre({ loop, duracaoS, parte }: SomDoMestre): 'musica' | 'efeitos' {
+  if (parte !== undefined) return CANAL_DA_PARTE[parte]
   return loop || duracaoS === null || duracaoS >= MUSICA_A_PARTIR_DE_S ? 'musica' : 'efeitos'
 }

@@ -89,7 +89,7 @@ describe('criarPonteDosSons', () => {
     const resultado = ponte.tocar(efeito('som_1', true), { tipo: 'cena', sceneId: 's-taverna' }, { local: true })
     expect(resultado).toEqual({ local: { aceito: true }, rede: { ok: true, enviados: 2 } })
     expect(motor.tocar).toHaveBeenCalledWith('som_1', efeito('som_1', true).fonte, { loop: true, volumeDoEfeito: 0.7 })
-    expect(rede.tocarSomAoVivo).toHaveBeenCalledWith({ instancia: 'apelido-1', fonte: { tipo: 'arquivo', midia: ID }, volume: 0.7, loop: true }, { tipo: 'cena', sceneId: 's-taverna' })
+    expect(rede.tocarSomAoVivo).toHaveBeenCalledWith({ instancia: 'apelido-1', fonte: { tipo: 'arquivo', midia: ID }, volume: 0.7, loop: true, parte: 'efeitos' }, { tipo: 'cena', sceneId: 's-taverna' })
     expect(JSON.stringify(rede.tocarSomAoVivo.mock.calls)).not.toMatch(/Lich|som_1|pasta-chefes|midia:/)
   })
 

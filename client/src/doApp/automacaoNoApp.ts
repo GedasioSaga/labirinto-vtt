@@ -18,6 +18,7 @@
  * São os retornos `previaDaAutomacao`, `rodarAutomacao` e `getEstadosDoMundo` da ponte (`net/ponte/tiposDaPonte.ts`).
  */
 import type { MapData } from '../types/map'
+import { parteDe } from '../lib/sons/biblioteca'
 import { useAdventureStore } from '../stores/adventureStore'
 import { useMapStore } from '../stores/mapStore'
 import { useCronometroStore } from '../stores/cronometroStore'
@@ -76,7 +77,7 @@ function gravarCronometros(antes: readonly Cronometro[], depois: readonly Cronom
 export function somDoAvisoNaBiblioteca(id: string): SomDoAviso | undefined {
   const efeito = useBibliotecaDeSonsStore.getState().biblioteca.efeitos.find((e) => e.id === id)
   const fonte = efeito === undefined ? null : fonteDeSomNaRede(efeito.fonte)
-  return efeito === undefined || fonte === null ? undefined : { fonte, volume: efeito.volume }
+  return efeito === undefined || fonte === null ? undefined : { fonte, volume: efeito.volume, parte: parteDe(efeito) }
 }
 
 /** Os estados da aventura aberta; vazio sem aventura (mapa solto). */

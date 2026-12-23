@@ -2,7 +2,7 @@ import { refDoId } from '../lib/midia'
 import type { CarregadorDeBytes, DependenciasDoMotor, ElementoDeAudio, MotivoDaRecusa, MotorAoVivo, ReservaDeAudios } from '../lib/sons/aoVivo/motor'
 import { criarMotorDoNavegadorComYoutube } from '../lib/sons/aoVivo/motorComYoutube'
 import type { FonteDoSom } from '../lib/sons/biblioteca'
-import { canalDoSomDoMestre } from '../regras/canaisDeSom'
+import { canalDoSomDoMestre, type SomDoMestre } from '../regras/canaisDeSom'
 import { estaCalado, PREFERENCIA_DE_SOM_PADRAO, preferenciaDoCanal, useSomStore } from '../stores/somStore'
 import { destravarAudioAgora, destravarAudioNoPrimeiroGesto } from '../lib/sons/contexto'
 import type { MotivoDaFalhaDoSom, SomHostMessage } from '../net/protocol'
@@ -126,7 +126,7 @@ export type ConexaoDosSons = Pick<PlayerConnection, 'getState' | 'subscribe' | '
 /** De onde vêm o volume e o Mudo que valem para os sons ao vivo. */
 export type PreferenciaDosSons = Pick<DependenciasDoMotor<unknown>, 'lerPreferencia' | 'assinarPreferencia'>
 
-/** A do jogador: o que se repete ou dura uma faixa é a música ambiente dele; o curto, um efeito sonoro. */
+/** A do jogador: cada som na barra dele, a da música ambiente ou a dos efeitos (`canalDoSomDoMestre`). */
 const PREFERENCIA_DO_APARELHO: PreferenciaDosSons = {
   lerPreferencia: (som) => preferenciaDoCanal(canalDoSomDoMestre(som)),
   assinarPreferencia: (ouvinte) => useSomStore.subscribe(() => ouvinte()),
@@ -185,15 +185,15 @@ export function instalarSonsAoVivo(conexao: ConexaoDosSons, deps: DependenciasDo
   const destravarAgora = deps.destravarAgora ?? destravarAudioAgora
 
   const esperando = new Set<string>()
-  /** As instâncias em loop (o loop que espera o gesto conta `sem-gesto`; o curto, só se for descartado). */
-  const loops = new Set<string>()
+  /** O que se sabe de cada toque vivo: o loop que espera o gesto conta `sem-gesto` (o curto, só se for descartado). */
+  const toques = new Map<string, Pick<SomDoMestre, 'loop' | 'parte'>>()
   const contouSemGesto = new Set<string>()
   const ouvintes = new Set<() => void>()
   /**
    * Com Mudo, volume 0 ou o canal deste som desligado ninguém quer ouvir: nem faixinha, nem "não tocou" ao mestre. O
-   * que não se repete espera só 2 s pelo gesto e o tamanho ainda não chegou: conta como efeito curto (0 s).
+   * que não se repete espera só 2 s pelo gesto e o tamanho ainda não chegou: sem a parte, conta como efeito curto (0 s).
    */
-  const calado = (instancia: string): boolean => estaCalado(preferencia.lerPreferencia({ loop: loops.has(instancia), duracaoS: 0 }))
+  const calado = (instancia: string): boolean => estaCalado(preferencia.lerPreferencia({ loop: false, ...toques.get(instancia), duracaoS: 0 }))
 
   function avisarOuvintes(): void {
     for (const ouvinte of [...ouvintes]) ouvinte()
@@ -210,28 +210,34 @@ export function instalarSonsAoVivo(conexao: ConexaoDosSons, deps: DependenciasDo
     switch (evento.tipo) {
       case 'esperando':
         mudarEspera(evento.instancia, true)
-        if (loops.has(evento.instancia) && !contouSemGesto.has(evento.instancia) && !calado(evento.instancia)) {
+        if (toques.get(evento.instancia)?.loop === true && !contouSemGesto.has(evento.instancia) && !calado(evento.instancia)) {
           contouSemGesto.add(evento.instancia)
           conexao.informarSomFalhou(evento.instancia, 'sem-gesto')
         }
         return
       case 'carregando':
       case 'tocando':
+        mudarEspera(evento.instancia, false)
+        return
       case 'terminou':
         mudarEspera(evento.instancia, false)
+        // O `parado` também vem do toque que troca o da mesma instância, e o novo já está anotado; o Parar tira o dele.
+        if (evento.motivo !== 'parado') toques.delete(evento.instancia)
         return
-      case 'recusado':
+      case 'recusado': {
         mudarEspera(evento.instancia, false)
-        if (evento.motivo === 'sem-gesto' && calado(evento.instancia)) return
-        conexao.informarSomFalhou(evento.instancia, MOTIVO_DA_FALHA[evento.motivo])
+        const ninguemQueria = evento.motivo === 'sem-gesto' && calado(evento.instancia)
+        toques.delete(evento.instancia)
+        if (!ninguemQueria) conexao.informarSomFalhou(evento.instancia, MOTIVO_DA_FALHA[evento.motivo])
         return
+      }
     }
   })
   // O Mudo que liga ou desliga mostra ou esconde a faixinha.
   const desligarPreferencia = preferencia.assinarPreferencia(avisarOuvintes)
 
   function pararTudo(): void {
-    loops.clear()
+    toques.clear()
     contouSemGesto.clear()
     motor.pararTudo()
   }
@@ -241,19 +247,18 @@ export function instalarSonsAoVivo(conexao: ConexaoDosSons, deps: DependenciasDo
       case 'som.tocar': {
         // Toque novo da instância: conta de novo se esperar.
         contouSemGesto.delete(msg.instancia)
-        if (msg.loop) loops.add(msg.instancia)
-        else loops.delete(msg.instancia)
+        toques.set(msg.instancia, { loop: msg.loop, parte: msg.parte })
         const fonte: FonteDoSom =
           msg.fonte.tipo === 'youtube'
             ? // Só o id (o protocolo já conferiu; o motor confere de novo antes de montar o endereço), início e fim.
               { tipo: 'youtube', video: msg.fonte.video, ...(msg.fonte.inicioS === undefined ? {} : { inicioS: msg.fonte.inicioS }), ...(msg.fonte.fimS === undefined ? {} : { fimS: msg.fonte.fimS }) }
             : // `bytes` é o tamanho para a aba do mestre; o motor não o usa, e a rede não o leva. O trecho de A até B vai junto.
               { tipo: 'arquivo', ref: refDoId(msg.fonte.midia), bytes: 0, ...(msg.fonte.inicioS === undefined ? {} : { inicioS: msg.fonte.inicioS }), ...(msg.fonte.fimS === undefined ? {} : { fimS: msg.fonte.fimS }) }
-        motor.tocar(msg.instancia, fonte, { loop: msg.loop, volumeDoEfeito: msg.volume, ...(msg.deslocamentoS === undefined ? {} : { deslocamentoS: msg.deslocamentoS }) })
+        motor.tocar(msg.instancia, fonte, { loop: msg.loop, volumeDoEfeito: msg.volume, ...(msg.parte === undefined ? {} : { parte: msg.parte }), ...(msg.deslocamentoS === undefined ? {} : { deslocamentoS: msg.deslocamentoS }) })
         return
       }
       case 'som.parar':
-        loops.delete(msg.instancia)
+        toques.delete(msg.instancia)
         motor.parar(msg.instancia, msg.fadeMs)
         return
       case 'som.pararTudo':

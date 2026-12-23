@@ -148,7 +148,7 @@ function sala({ role, elementoRecusaPlay = false, mudo = false, ignorarPreferenc
     tamanhos.set(id, Math.round(segundos * BYTES_POR_SEGUNDO_FALSO))
     return id
   }
-  const tocar = (instancia: string, midia: string, loop: boolean, extra: { deslocamentoS?: number } = {}) =>
+  const tocar = (instancia: string, midia: string, loop: boolean, extra: { deslocamentoS?: number; parte?: string } = {}) =>
     socket.receive({ type: 'som.tocar', instancia, fonte: { tipo: 'arquivo', midia }, volume: 0.7, loop, ...extra })
   const fontesTocadas = (): FonteFalsa[] => audio.fontes.filter((fonte) => fonte.addEventListener.mock.calls.length > 0)
   const falhas = () => socket.sent.filter((m) => m.type === 'som.falhou')
@@ -161,7 +161,14 @@ function sala({ role, elementoRecusaPlay = false, mudo = false, ignorarPreferenc
   }
   /** O último ganho para onde uma barra levou a fonte tocando; ausente = nenhuma mexeu nela. */
   const ganhoMandadoA = (fonte: FonteFalsa): number | undefined => audio.ganhos.find((candidato) => candidato === fonte.destino)?.gain.linearRampToValueAtTime.mock.calls.at(-1)?.[0]
-  return { conexao, socket, sons, som, ganhoMandadoA, motorCriado, arquivo, tocar, fontesTocadas, falhas, pedidos, buscar, respostas, avulsos, daReserva, reservas, ganhoInicialDe }
+  /** O ganho por onde sai um arquivo grande (`<audio>`): os valores postos na hora e as rampas. */
+  const ganhoDoElemento = (elemento: ElementoDeAudioFalso | undefined): { naHora: number[]; rampas: number } => {
+    const destino = audio.elementosLigados.find((ligado) => ligado.elemento === elemento)?.no.destino
+    const ganho = audio.ganhos.find((candidato) => candidato === destino)
+    if (ganho === undefined) throw new Error('o <audio> não está ligado a um ganho')
+    return { naHora: ganho.gain.setValueAtTime.mock.calls.map(([valor]) => valor), rampas: ganho.gain.linearRampToValueAtTime.mock.calls.length }
+  }
+  return { conexao, socket, sons, som, ganhoDoElemento, ganhoMandadoA, motorCriado, arquivo, tocar, fontesTocadas, falhas, pedidos, buscar, respostas, avulsos, daReserva, reservas, ganhoInicialDe }
 }
 
 beforeEach(() => {
@@ -462,6 +469,32 @@ describe('a música e os efeitos do jogador em separado', () => {
     expect(fontes.map(s.ganhoMandadoA)).toEqual([0.7 * 0.25, 0.7 * 0.25, undefined])
     useSomStore.getState().alternarCanal('efeitos')
     expect(fontes.map(s.ganhoMandadoA)).toEqual([0.7 * 0.25, 0.7 * 0.25, 0])
+  })
+
+  it('a parte de onde o mestre tocou decide o canal, sem ela vale o que se ouve, e o arquivo grande já nasce no volume dele', async () => {
+    useSomStore.setState({ volume: 1, mudo: false, canais: { ...CANAIS_NEUTROS, efeitos: { volume: 1, ligado: false } } })
+    const s = sala({ preferenciaDaPagina: true })
+    s.sons.tocarParaOuvir()
+    // A chuva que se repete veio dos Efeitos sonoros: desligados, ela não soa. A vinheta curta veio das Músicas: soa.
+    s.tocar('chuva', s.arquivo(1, 10), true, { parte: 'efeitos' })
+    await assentar()
+    s.tocar('vinheta', s.arquivo(2, 2), false, { parte: 'musicas' })
+    await assentar()
+    // O mestre de antes não manda a parte; a palavra que não é uma das duas conta como não mandada.
+    s.tocar('ambiente', s.arquivo(3, 10), true)
+    await assentar()
+    s.tocar('golpe', s.arquivo(4, 2), false, { parte: 'Chuvas da Cripta' })
+    await assentar()
+    expect(s.fontesTocadas().map(s.ganhoInicialDe)).toEqual([0, 0.7, 0.7, 0])
+
+    // Acima de 1 MB o tamanho só chega com os metadados: o efeito já está mudo antes do play, sem descida que se ouça.
+    s.tocar('trovoada', s.arquivo(5, 70), false)
+    await assentar()
+    const grande = s.daReserva[0]
+    if (grande === undefined) throw new Error('sem o <audio> da reserva')
+    grande.duration = 14
+    grande.disparar('loadedmetadata')
+    expect(s.ganhoDoElemento(grande)).toEqual({ naHora: [0.7, 0], rampas: 0 })
   })
 })
 
