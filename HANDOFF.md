@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 23/12/2026 17:30 (hora do `date`).
+Atualizado em 23/12/2026 19:15 (hora do `date`).
 
 ## Próximo goal: passar o Foundry, 41 itens (EM CURSO desde 22/12 02:07)
 ### Objetivo
@@ -9,7 +9,7 @@ Construir os 41 itens que o dono escolheu, sem publicar nem instalar. Plano e cr
 - `~/jogos/goal-2212/`: `REGRAS-DO-AGENTE.md` (todo agente lê), `vez.cjs` (fila: 1 tsc, 1 vitest, 1 playwright, 3 navegadores; espera RAM, memória comprometida e disco de 8 GB; `--quem dono-...` passa na frente), `trava.cjs` (costura, um por vez), `painel.cjs "60 minutes ago"` (situação de tudo), `vigia.cjs <min>` (acorda se disco ou RAM apertarem), `estado/` (um arquivo por item e lote), `bilhetes/`, `bugs/`, `fontes/`, `desempenho/COMO-RODAR.md`.
 - Roteiros em `tmp/goal-2212/wf/` (`frentes.cjs` + `gerar.cjs` geram `frente-X.js`; `gerar-consertos.cjs` para bugs; `arte-2.js`). Workflow só aceita script de dentro do repo.
 - Em segundo plano: `servidor-fotos.mjs` (porta 1549, sem recarga) e `segurar-grafo.cjs` (segura o refazer do grafo; parar no fim e rodar `node ~/.claude/scripts/graph-sync.js C:/dev/labirinto --foreground`).
-### Estado em 23/12/2026 17:30
+### Estado em 23/12/2026 19:15
 - **0.6.58 PUBLICADA em 23/12 às 13h08** (autorização do dono de 23/12 00h39). Release `v0.6.58` (commit `bcb53c81c`, ramo `release/0.6.58`), `latest.json` em 0.6.58, instalador baixado de volta com a assinatura conferida, Worker e site do Lobby no ar (o site pede o login de sempre). NÃO instalada no app do dono: ele atualiza quando quiser. Leva os 16 itens 1, 2, 6, 10, 11, 15, 20, 22, 25, 26, 27, 33, 36, 41, 44 e 45, a alquimia (Antídoto e Fórmula de Recuperação) e o chat do mestre em qualquer cena.
 - **Portões no commit de saída (`4a010c289`):** tsc limpo, guarda OK, repo público OK, campanha 13 de 13, 94 testes verdes nos arquivos consertados e na alquimia. A guarda do repo público barrou os ícones da alquimia em HTML cru; viraram `<img>` (`4a010c289`) e a jornada do Antídoto passou de novo no navegador.
 - **Testes da versão** (`provas/fechamento/vermelhos.md`): vitest 25.401 verdes; jornadas com 0 regressão no app, 7 vermelhos conhecidos e 2 em aberto (lentidão de pintura em `task-meio-termo-tres-quartos` partes 7 e 8: `bocaDeCaverna` 121 ms, `barcoNaufragado` 86 ms, mais quatro entre 56 e 58).
@@ -21,7 +21,8 @@ Construir os 41 itens que o dono escolheu, sem publicar nem instalar. Plano e cr
 - O texto comprido do andamento até 23/12 11h45 está em `~/jogos/goal-2212/handoff-goal-ate-2312-1145.md`.
 - **0.6.59 PUBLICADA em 23/12 às 17h29** (`9d0728fd7`, ramo `release/0.6.59`, autorização de 13h45): imagem no chat, som do jogador em três, Exportar imagem e apagar sala secreta sem vazar, objetos que viravam linha, rastro só de um. Testes: 21.715 de código verdes e 3 vencidos atualizados (`8c53014e1`), 95 jornadas verdes e 1 de rede (3 de 3 sozinha). Provas em `provas/fechamento-0659/`; roteiro `fechar-0659.sh`. Jornadas: exportar `LAB_NAVEGADOR` com o chromium-1243.
 ### Leva em curso (desde 23/12 17h30; no máximo 5 agentes, até 3 itens por vez; publicar só com ok dele)
-1. Pedidos dele de 23/12 (em PEDIDOS, no topo): aviso de que dá para interagir (contorno ou seta); YouTube no som da sala; furtividade (anel sem guarda, Pedra e Lanterna, Sempre ou Nunca deixa rastro); Cofre com Conteúdo e Senha; andar de baixo com textura no editor; chave de mato por lago (só se ele quiser).
+1. **0.6.60 em construção (publicar só com ok dele; notas em `~/jogos/goal-2212/notas-0660.md`):** aviso de uso, contorno ou seta (`be7f404f6`, `03025a265`), PRONTO; YouTube na sala, no objeto e no aviso (`fda1ddeeb`, formato 9), PRONTO; os dois em conferência (verificador). Rastro por ficha (`de3230271`) na main; anel sem guarda, Pedra e Lanterna em construção; Cofre com Conteúdo e Senha em construção. Depois: andar de baixo com textura no editor (`pixi/pisoDeBaixoNoEditor.ts`), chave de mato por lago (só se ele quiser). Recurso novo de mapa grava o **formato 9** (`lib/doMapFile/formato9.ts`).
+   - Fila `vez.cjs` desde 18h33: vitest 1, playwright 1, navegador 2 (o dono usa o PC), e recusa vitest sem arquivo ou com `-u` antes do arquivo (rodou a suíte inteira por engano às 18h14).
 2. Rodada 2 de bugs: o que sobrou em `bugs/rodada-2-sementes.md` (água na imagem exportada, ficha apagada que fica na tela da jogadora, rodas em cima da inscrição do Altar, exportar com fundo grande leva até 11 s, pintar primeiro o que está na tela).
 3. As 81 peças prontas da 2ª leva no catálogo. **Arte encerrada pelo dono: não desenhar mais** (`wf_c00f4ad7-f96` e `wf_6a037e3e-de4` não se retomam).
 4. Itens: 12, 17, 38 (a meio); 13, 24, 34, 30, 31; 7, 8, 9, 18, 19; 3, 4, 5, 32, 35; 43, 42, 46, 37, 29, 28.
