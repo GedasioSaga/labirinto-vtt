@@ -31,7 +31,7 @@ export const MINIATURA_SUPERAMOSTRA = 2
  * Mudou o desenho da miniatura (outro enquadramento, outra camada)? Sobe o
  * número: as guardadas com o antigo deixam de valer e são refeitas.
  */
-export const VERSAO_DA_MINIATURA = 2
+export const VERSAO_DA_MINIATURA = 1
 
 /** WebP com perda leve: ~10-20 KB por cena, sem mancha visível no tamanho mostrado. */
 const QUALIDADE_DO_WEBP = 0.86

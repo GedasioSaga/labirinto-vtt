@@ -111,6 +111,11 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     scale: number
     /** A imagem é dos jogadores (sem "Incluir objetos só do mestre"): o telhado fica, cheio (`paintTelhados`). */
     paraJogadores: boolean
+    /**
+     * A imagem sai da mesa do mestre: nada nela pode contar segredo, e a imagem de fundo passa pela conta que o tapa
+     * (`fundoSemOSegredo`, até segundos em fundo grande). A miniatura não paga por ela: só o mestre a vê, e ela é refeita a cada Salvar.
+     */
+    tapaOSegredo: boolean
     /** O andar que `mapa` mostra. */
     piso: number
     /** A cena sem corte nenhum: diz o que tapar na imagem de fundo, que é do térreo (`fundoSemOSegredo`). */
@@ -122,7 +127,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     /** Tira a imagem do palco já trocado (`frame` em px da imagem). Roda UMA vez, dentro da troca. */
     extrair: (frame: Rectangle) => T
   }): Promise<T> => {
-    const { mapa: mapaDaImagem, quadro, scale, paraJogadores, piso } = pedido
+    const { mapa: mapaDaImagem, quadro, scale, paraJogadores, tapaOSegredo, piso } = pedido
     // RELEVO e TEXTURAS da imagem: os dois renderers são assíncronos (esperam
     // a mão parar), e o que está no palco é o do mestre — com a sala secreta
     // e a pincelada na zona oculta. Os da imagem saem do mapa DELA, gerados
@@ -137,7 +142,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       // TERRENO DO CHÃO: o da imagem sai das peças DELA (sem as escondidas e as da zona oculta).
       ctx.terreno.pintarAParte({ cena: pedido.cenaDoTerreno, mapa: mapaDaImagem, floor: contextoDeCamadas(mapaDaImagem).mestreVe('chao') ? mapaDaImagem.floor : EMPTY_FLOOR, importadas: mapaDaImagem.texturasImportadas }),
       // FUNDO IMPORTADO (23/12/2026): o mapa pronto traz a sala secreta e a porta secreta pintadas nele.
-      paraJogadores && fundoDoPalco ? fundoSemOSegredo(mapaDoPiso(pedido.cena, 0), fundo) : Promise.resolve(null),
+      tapaOSegredo && fundoDoPalco ? fundoSemOSegredo(mapaDoPiso(pedido.cena, 0), fundo) : Promise.resolve(null),
     ])
     const relevoDaImagem = valorOuNada(relevoGerado, '[exportar] o relevo da imagem falhou')
     const texturasDaImagem = valorOuNada(texturasPintadas, '[exportar] as texturas da imagem falharam')
@@ -169,8 +174,10 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     // quadro pela metade. E o fundo importado do palco é o da aberta: só fica na imagem se for o mesmo arquivo.
     const aberta = useMapStore.getState().map
     const outraCena = mapaDaImagem.id !== aberta.id
+    // As camadas que desenham a store saem do mapa da imagem: na dos jogadores, pelo segredo; na de outra cena, porque são da aberta.
+    const trocaAsDaStore = tapaOSegredo || outraCena
     // Na dos jogadores, a que não deu para tapar também não sai: mostrá-la contaria o segredo.
-    const escondeOFundo = (outraCena && fundo !== arquivoDoFundo(aberta)) || (paraJogadores && (!fundoDoPalco || fundoTapado.status === 'rejected'))
+    const escondeOFundo = (outraCena && fundo !== arquivoDoFundo(aberta)) || (tapaOSegredo && (!fundoDoPalco || fundoTapado.status === 'rejected'))
     const editorCamera = ctx.camera
     // Camadas de trabalho do editor: o fundo (sombra fora do mapa), a
     // prévia do alinhamento e tudo o que a montagem põe depois dos pinos.
@@ -215,7 +222,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       // secreta, na zona oculta ou na casa de teto fechado sairia desenhado na imagem dos jogadores (FX-NEVOA2-062).
       ctx.neblinaDoEditor.ambiente,
       // A gente, as pegadas e as áreas presas são da sessão, também as de dentro da sala secreta.
-      ...(paraJogadores ? FAIXAS_DA_SESSAO.map(ctx.baseDaFaixa) : []),
+      ...(trocaAsDaStore ? FAIXAS_DA_SESSAO.map(ctx.baseDaFaixa) : []),
       ...pedido.esconderTambem,
     ]
     const wasVisible = overlays.map((overlay) => overlay.visible)
@@ -251,8 +258,8 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       ctx.nomesDosLugares.setCameraScale(scale)
       ctx.nomesDosLugares.concluirAparicao()
       for (const overlay of overlays) overlay.visible = false
-      // A poça, a plataforma, o gás, o abismo e o barranco desenham a store: na imagem dos jogadores, os do mapa dela.
-      if (paraJogadores) tirarCamadasDaImagem = porCamadasDaImagem(ctx, ctx.app.renderer, mapaDaImagem, piso)
+      // A poça, a plataforma, o gás, o abismo e o barranco desenham a store: aqui, os do mapa da imagem.
+      if (trocaAsDaStore) tirarCamadasDaImagem = porCamadasDaImagem(ctx, ctx.app.renderer, mapaDaImagem, piso)
       if (escondeOFundo) ctx.backgroundSprite.visible = false
       if (fundoDaImagem !== null) ctx.backgroundSprite.texture = fundoDaImagem
       ctx.telhadosRenderer.setClima(null)
@@ -336,6 +343,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       scale: imageExportScale(width, height),
       // Sem "Incluir objetos só do mestre", a imagem é dos jogadores: o telhado fica, cheio (`paintTelhados`).
       paraJogadores: !options.masterOnly,
+      tapaOSegredo: !options.masterOnly,
       cenaDoTerreno: `${source.id}|imagem`,
       esconderTambem: [],
       extrair: (frame) => ctx.app.renderer.extract.base64({ target: ctx.app.stage, frame, resolution: 1, clearColor: EDITOR_BACKGROUND_COLOR, format: 'png' }),
@@ -363,6 +371,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       quadro: plano.quadro,
       scale: (MINIATURA_LARGURA_PX * MINIATURA_SUPERAMOSTRA) / plano.quadro.width,
       paraJogadores: true,
+      tapaOSegredo: false,
       cenaDoTerreno: `${plano.mapa.id}|miniatura`,
       esconderTambem: [ctx.roomNamesContainer, ctx.nomesDosLugaresContainer, ctx.textLabelsContainer],
       extrair: (frame) => ctx.app.renderer.extract.canvas({ target: ctx.app.stage, frame, resolution: 1, clearColor: EDITOR_BACKGROUND_COLOR }),

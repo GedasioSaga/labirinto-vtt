@@ -49,7 +49,7 @@ import { estaCongelada } from '../lib/congelar'
 import type { GridAlignResult } from '../lib/gridAlign'
 import { contarPedindo } from '../lib/grupoPorCena'
 import { PAUSE_NPCS_SHORTCUT } from '../lib/keymap'
-import type { MapImageExporter } from '../lib/mapImageExport'
+import { fundoTrazSegredo, type MapImageExporter } from '../lib/mapImageExport'
 import { PixiCanvas } from '../pixi/PixiCanvas'
 import type { Bounds } from '../pixi/world'
 import { sceneMaps } from '../stores/adventureStore'
@@ -488,6 +488,7 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
         <ExportImageDialog
           defaultGrid={map.showGrid}
           busy={exportImageState.busy}
+          fundoComSegredo={pisoAtivo === 0 && fundoTrazSegredo(map)}
           error={exportImageState.error}
           onExport={(options) => void handleExportImage(options)}
           onClose={() => {

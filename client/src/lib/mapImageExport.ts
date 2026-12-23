@@ -1,3 +1,4 @@
+import { pisoDe } from './pisoDaEntidade'
 import type { AlvoDoBalde, Drawing, MapData, PinceladaDeTextura, Prop, Region, RegionPoint, Stair, Wall } from '../types/map'
 import { contextoDeCamadas } from './camadas/consulta'
 import { paredesQueSeguram, presoNaParede } from './faixasDaParede'
@@ -43,6 +44,15 @@ export const IMAGE_EXPORT_MAX_SIDE_PX = 2048
 export const IMAGE_EXPORT_MAX_SCALE = 2
 /** Nome do arquivo quando o nome do mapa não sobra nada que o sistema aceite. */
 const FALLBACK_FILE_NAME = 'mapa'
+
+/**
+ * O fundo importado do térreo traz pintada uma porta ou sala secreta? A imagem dos jogadores a tapa (`lib/fundo/fundoDaImagem.ts`),
+ * mas o remendo tem casos que não cobre (a porta na quina, o muro da sala): o diálogo pede que o mestre confira.
+ */
+export function fundoTrazSegredo(map: Pick<MapData, 'background' | 'walls' | 'regions'>): boolean {
+  if (map.background.type !== 'image' || !map.background.src) return false
+  return map.walls.some((w) => pisoDe(w) === 0 && w.door?.secret === true) || map.regions.some((r) => pisoDe(r) === 0 && r.secret === true)
+}
 
 /** Escala do mundo para a imagem: o mapa inteiro, maior lado até `IMAGE_EXPORT_MAX_SIDE_PX`. */
 export function imageExportScale(widthPx: number, heightPx: number): number {

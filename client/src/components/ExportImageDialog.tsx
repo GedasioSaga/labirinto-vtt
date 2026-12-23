@@ -9,6 +9,8 @@ export interface ExportImageDialogProps {
   defaultGrid: boolean
   /** Imagem sendo gerada/gravada: o botão avisa e não aceita outro clique. */
   busy: boolean
+  /** O fundo importado traz desenhada a porta ou a sala secreta (`fundoTrazSegredo`): a imagem dos jogadores pede uma conferida. */
+  fundoComSegredo?: boolean
   /** Falha da última tentativa, mostrada junto das ações; o diálogo continua aberto. */
   error?: string | null
   onExport: (options: ImageExportOptions) => void
@@ -27,7 +29,7 @@ const FOCUSABLE = 'button:not([disabled]), input:not([disabled])'
  *
  * Ao fechar, o foco volta a quem abriu (o botão do rodapé).
  */
-export function ExportImageDialog({ defaultGrid, busy, error = null, onExport, onClose }: ExportImageDialogProps) {
+export function ExportImageDialog({ defaultGrid, busy, fundoComSegredo = false, error = null, onExport, onClose }: ExportImageDialogProps) {
   const titleId = useId()
   const gridId = useId()
   const masterId = useId()
@@ -138,6 +140,12 @@ export function ExportImageDialog({ defaultGrid, busy, error = null, onExport, o
           <p id={masterHintId} className="lb-field__hint lb-export-image__hint">
             Desligado, o que está oculto para jogadores, as zonas ocultas e as salas secretas ficam fora da imagem.
           </p>
+          {fundoComSegredo && !masterOnly && (
+            <p className="lb-field__hint lb-export-image__hint" role="note">
+              Confira a imagem antes de mandar: do fundo importado ainda pode aparecer a porta secreta pintada na quina, no fim do corredor ou entre duas portas, e o muro da
+              sala secreta.
+            </p>
+          )}
           {error !== null && (
             <p id={errorId} className="lb-export-image__error" role="alert">
               {error}
