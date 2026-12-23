@@ -6,7 +6,7 @@
 import { expect, it } from 'vitest'
 import { comRastro, rastroDaFicha } from '../../regras/rastros'
 import type { MapData, Prop, Region, Token } from '../../types/map'
-import { createEmptyMap } from '../mapFactory'
+import { buildPin, createEmptyMap } from '../mapFactory'
 import { deserializeMap, serializeMap } from '../mapFile'
 
 const OBJETO: Prop = { id: 'sino', src: '', x: 128, y: 128, width: 64, height: 64, linkedMapPath: null, mobilia: 'caixa' }
@@ -39,4 +39,24 @@ it('o rastro "Sempre deixa" da ficha grava o 9 e volta igual; "Segue a cena" e "
   expect(formatoGravado(mapa({ tokens: [comRastro(nina, 'nunca')] }))).toBeUndefined()
   // Voltou para "Segue a cena": o mesmo arquivo da ficha em que ninguém mexeu.
   expect(mapa({ tokens: [comRastro(comRastro(nina, 'sempre'), 'cena')] })).toBe(mapa({ tokens: [nina] }))
+})
+
+it('o aviso de que dá para usar, no objeto, na alavanca ou na chave da cena, grava o 9 e volta igual; o igual ao padrão, o mapa de antes', () => {
+  const manivela: Prop = { ...OBJETO, id: 'manivela', mobilia: 'manivelaDeValvula' }
+  const alavanca = buildPin('alavanca', { x: 200, y: 200 }, 'alavanca')
+  const casos: Partial<MapData>[] = [
+    { props: [{ ...manivela, avisoDeUso: { jeito: 'seta', perto: 2 } }] },
+    { pins: [{ ...alavanca, avisoDeUso: { jeito: 'contorno', cor: '#7cc8ff' } }] },
+    // A chave da cena, com a peça que diz "Nada" e a que um jogador já usou: tudo o que o app do 8 apagaria.
+    { avisosDeUso: { jeito: 'ambos', someDepois: true }, props: [{ ...manivela, avisoDeUso: { jeito: 'nada' } }], pins: [{ ...alavanca, avisoUsado: true }] },
+  ]
+  for (const novos of casos) {
+    const texto = mapa(novos)
+    expect(formatoGravado(texto)).toBe(9)
+    expect(deserializeMap(texto)).toMatchObject(novos)
+    expect(JSON.parse(serializeMap(deserializeMap(texto))), 'ler e gravar de novo dá o mesmo mapa').toEqual(JSON.parse(texto))
+  }
+  // Sem a chave da cena, "Nada" e "Seguir a Cena" são o mesmo que não ter escolhido.
+  expect(formatoGravado(mapa({ props: [{ ...manivela, avisoDeUso: { jeito: 'nada' } }] }))).toBeUndefined()
+  expect(formatoGravado(mapa({ props: [manivela], pins: [alavanca] }))).toBeUndefined()
 })

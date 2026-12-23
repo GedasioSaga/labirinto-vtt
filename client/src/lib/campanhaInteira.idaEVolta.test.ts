@@ -1149,7 +1149,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(hasUnsavedWork()).toBe(false)
   })
 
-  it('o mapa que usa tudo do visual novo (três cenas no formato 8, a cena antiga como era, a aventura, a condição, o conjunto, o PDF e a fala do NPC) grava, reabre, muda, grava e volta igual (goal de 22/12)', async () => {
+  it('o mapa que usa tudo do visual novo (três cenas no formato 8, ou no 9 a que tem o aviso de uso, a cena antiga como era, a aventura, a condição, o conjunto, o PDF e a fala do NPC) grava, reabre, muda, grava e volta igual (goal de 22/12)', async () => {
     esvaziarAMemoria()
     const caminho = `${PASTA_DO_VISUAL}/map.json`
     await gravarOVisualNovo()
@@ -1174,7 +1174,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     compararCampoACampo('Torre', { ...torre, sombras: { ...sombras, sol: { ...sombras.sol, direcao: 45 } } }, useMapStore.getState().map)
     compararCampoACampo('Vila nova', { ...vila, bordas: { ...vila.bordas, semente: 77 } }, mapaDaCenaDeFundo(VILA_NOVA))
     compararCampoACampo('Farol', { ...farol, luzViva: { ...farol.luzViva, brilho: { ligado: false, valor: 20 } } }, mapaDaCenaDeFundo(FAROL))
-    for (const cena of [TORRE, VILA_NOVA, FAROL]) expect(JSON.parse(disco.textos.get(arquivoDoVisual(cena)) ?? 'null'), `${cena} no formato 8`).toMatchObject({ versaoDoFormato: 8 })
+    for (const [cena, formato] of [[TORRE, 8], [VILA_NOVA, 8], [FAROL, 9]] as const) expect(JSON.parse(disco.textos.get(arquivoDoVisual(cena)) ?? 'null'), `${cena} no formato ${formato}`).toMatchObject({ versaoDoFormato: formato })
     expect(disco.textos.get(arquivoDoVisual(ANTIGA)), 'a cena antiga regrava o mesmo texto, byte a byte').toBe(antigaNoDisco)
     expect(antigaNoDisco, 'a cena antiga sem a versão do formato').not.toContain('versaoDoFormato')
 

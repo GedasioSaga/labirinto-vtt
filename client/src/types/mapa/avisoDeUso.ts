@@ -1,7 +1,7 @@
 /**
  * AVISO DE QUE DÁ PARA USAR (23/12/2026): o contorno de luz e a seta que dizem ao jogador que um objeto com evento se
  * mexe. A escolha mora na peça (`Prop.avisoDeUso`, `Pin.avisoDeUso`) ou vale para a cena (`MapData.avisosDeUso`); a da
- * peça vence. A regra é `regras/avisoDeUso.ts`. Grava o formato 8.
+ * peça vence. A regra é `regras/avisoDeUso.ts`. Grava o formato 9.
  */
 export type DesenhoDoAviso = 'contorno' | 'seta' | 'ambos'
 

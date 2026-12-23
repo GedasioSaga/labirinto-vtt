@@ -1,4 +1,4 @@
-/** O AVISO DE QUE DÁ PARA USAR no arquivo (23/12/2026): sem ele, o texto de antes byte a byte; com ele, o formato 8. */
+/** O AVISO DE QUE DÁ PARA USAR no arquivo (23/12/2026): sem ele, o texto de antes byte a byte; com ele, o formato 9. */
 import { beforeEach, expect, it } from 'vitest'
 import type { AutomacaoDoAcionavel, MapData, Prop } from '../../types/map'
 import { useMapStore } from '../../stores/mapStore'
@@ -30,7 +30,7 @@ it('ligar, desligar e desfazer devolve o arquivo de antes; ligado, volta igual e
   loja().mudarAvisoDeUso(NA_FICHA, { jeito: 'nada' })
   loja().mudarAvisoDeUso({ tipo: 'pino', id: 'alav' }, { jeito: 'seta', perto: 2 })
   const gravado = serializeMap(loja().map)
-  expect(JSON.parse(gravado)).toMatchObject({ versaoDoFormato: 8, avisosDeUso: { jeito: 'contorno', cor: '#7cc8ff', perto: 4, someDepois: true } })
+  expect(JSON.parse(gravado)).toMatchObject({ versaoDoFormato: 9, avisosDeUso: { jeito: 'contorno', cor: '#7cc8ff', perto: 4, someDepois: true } })
   const lido = deserializeMap(gravado)
   expect(serializeMap(lido)).toBe(gravado)
   expect(lido.props[0]?.avisoDeUso).toEqual({ jeito: 'nada' })

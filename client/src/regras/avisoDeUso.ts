@@ -176,8 +176,8 @@ function pecaComAvisoDoArquivo<T extends { avisoDeUso?: AvisoDeUso; avisoUsado?:
 export const objetoComAvisoDoArquivo = (prop: Prop): Prop => pecaComAvisoDoArquivo(prop, objetoMudaOMundo(prop.mobilia))
 export const pinoComAvisoDoArquivo = (pin: Pin): Pin => pecaComAvisoDoArquivo(pin, pin.kind === 'alavanca')
 
-/** Algum campo que o app do formato 7 perderia? */
+/** Alguém avisa aqui, na peça ou na cena? Sem a chave da cena, "Nada" é o mesmo que não ter escolhido, e a marca de usado não muda nada. */
 export function usaAvisoDeUso(map: Pick<MapData, 'avisosDeUso' | 'props' | 'pins'>): boolean {
-  const temCampo = (peca: { avisoDeUso?: AvisoDeUso; avisoUsado?: true }): boolean => peca.avisoDeUso !== undefined || peca.avisoUsado !== undefined
-  return map.avisosDeUso !== undefined || map.props.some(temCampo) || (map.pins ?? []).some(temCampo)
+  const avisa = (aviso: AvisoDeUso | undefined): boolean => aviso !== undefined && aviso.jeito !== 'nada'
+  return avisa(map.avisosDeUso) || map.props.some((p) => avisa(p.avisoDeUso)) || map.pins.some((p) => avisa(p.avisoDeUso))
 }
