@@ -1,4 +1,6 @@
 import { ALTURAS_FOGO, FERRAMENTAS_FOGO, type DificuldadeFogo, type FerramentaFogo, type MinigameFogo, type ModoFogo } from '../minigames/fogo/tipos'
+import { JOGOS_DE_CONVITE } from '../regras/convite/vidaDoConvite'
+import { criarConviteDoMinijogo } from './conviteDoMinijogo'
 import { criarDespedidas } from './despedidasDosMinijogos'
 import {
   FOGO_ATRASO_PADRAO,
@@ -207,6 +209,16 @@ function lotesDaFila(id: string, fila: readonly { tique: number; e: FogoEntrada 
   return lotes
 }
 
+/** Quem foi chamada anda pela regra do convite, nas palavras do fogo. */
+const { acontece } = criarConviteDoMinijogo<FogoStatus>(JOGOS_DE_CONVITE.fogo, {
+  convidada: 'convidado',
+  pronta: 'pronto',
+  jogando: 'jogando',
+  terminou: 'terminou',
+  recusou: 'fora',
+  saiu: 'saiu',
+})
+
 export function criarFogoNoHost(ctx: ContextoDoFogo): FogoNoHost {
   let fogo: Fogo | null = null
   /** Quem caiu no meio volta com o jogo aberto na tela: na volta ouve como a partida acabou. */
@@ -284,8 +296,8 @@ export function criarFogoNoHost(ctx: ContextoDoFogo): FogoNoHost {
    * Quem jogava saiu (caiu, aba nova, expulso): a fila dele morre, e os
    * colegas da equipe recebem o `fogo.sair` com o último tique repassado.
    */
-  const tirarDoJogo = (f: Fogo, p: Participante): SaidaDoFogo[] => {
-    p.status = 'saiu'
+  const tirarDoJogo = (f: Fogo, p: Participante, evento: 'cair' | 'fechar'): SaidaDoFogo[] => {
+    acontece(p, evento)
     p.fila = []
     despedidas.guardar(p.playerId, encerra(f, 'saiu'))
     if (f.modo !== 'equipe') return []
@@ -379,11 +391,10 @@ export function criarFogoNoHost(ctx: ContextoDoFogo): FogoNoHost {
     const outbound: SaidaDoFogo[] = []
     for (const p of f.participantes) {
       // Quem já ficou de fora no convite ("Agora não") fechou a tela: não precisa ouvir de novo.
-      if (jogam.includes(p) || p.status === 'fora') continue
+      if (jogam.includes(p) || !acontece(p, 'fechar')) continue
       outbound.push(...despedir(p, encerra(f, 'fora')))
-      p.status = 'fora'
     }
-    for (const p of jogam) p.status = 'jogando'
+    for (const p of jogam) acontece(p, 'comecar')
     f.fase = 'jogo'
     f.dificuldade = dificuldade
     const semente = sementeDoFogo(ctx.randomId())
@@ -440,19 +451,16 @@ export function criarFogoNoHost(ctx: ContextoDoFogo): FogoNoHost {
       const achado = doJogador(playerId, msg.sessao, ['convite'])
       if (achado === null) return []
       const { f, p } = achado
-      if (p.status !== 'convidado' && p.status !== 'pronto') return []
       if (f.sozinho !== undefined) {
         // Sozinho no pino: o Pronto já começa. A dificuldade é a que o mestre
         // deixou; na "escolha", a do jogador (sem ela, nada começa).
         const permitida = f.sozinho.permitida
         const dificuldade = permitida === 'escolha' ? msg.dificuldade : permitida
-        if (dificuldade === undefined) return []
-        p.status = 'pronto'
+        if (dificuldade === undefined || !acontece(p, 'aprontar')) return []
         p.ferramenta = msg.ferramenta
         return comecarFogo(dificuldade, FOGO_ATRASO_PADRAO) ?? estadoATodos(f)
       }
-      if (p.status === 'pronto' && p.ferramenta === msg.ferramenta) return []
-      p.status = 'pronto'
+      if ((p.status === 'pronto' && p.ferramenta === msg.ferramenta) || !acontece(p, 'aprontar')) return []
       p.ferramenta = msg.ferramenta
       return estadoATodos(f)
     },
@@ -489,10 +497,9 @@ export function criarFogoNoHost(ctx: ContextoDoFogo): FogoNoHost {
 
     fim(playerId, msg) {
       const achado = doJogador(playerId, msg.sessao, noJogo)
-      if (achado === null || achado.p.status !== 'jogando') return []
+      if (achado === null || !acontece(achado.p, 'terminar')) return []
       const { f, p } = achado
       conferirHash(f, p, msg.tique, msg.hash)
-      p.status = 'terminou'
       p.fim = { tique: msg.tique, hash: msg.hash, placar: msg.placar }
       // O último a terminar fecha o jogo: o desfecho (ou o encerra da divergência) já diz tudo, sem estado antes.
       const fechou = concluirSePronto(f)
@@ -511,17 +518,14 @@ export function criarFogoNoHost(ctx: ContextoDoFogo): FogoNoHost {
         // "Apagar o fogo" voltava "ocupado" até o mestre encerrar (o mesmo conserto da bolha).
         if (f.sozinho !== undefined) {
           // Quem recusou já fechou a tela; o do erro ainda ouve o encerra e fecha a dele.
-          if (msg.motivo === 'recusou') p.status = 'fora'
+          if (msg.motivo === 'recusou') acontece(p, 'fechar')
           return fecharSemDesfecho(f, 'fora')
         }
-        const status: FogoStatus = msg.motivo === 'recusou' ? 'fora' : 'convidado'
-        if (p.status === status) return []
-        p.status = status
-        return estadoATodos(f)
+        return acontece(p, msg.motivo === 'recusou' ? 'fechar' : 'falhar') ? estadoATodos(f) : []
       }
       // No jogo: quem já terminou fica com o fim que mandou; quem jogava sai como quem caiu.
       if (p.status !== 'jogando') return []
-      const colegas = tirarDoJogo(f, p)
+      const colegas = tirarDoJogo(f, p, 'fechar')
       return [...colegas, ...estadoATodos(f), ...concluirSePronto(f)]
     },
 
@@ -577,11 +581,11 @@ export function criarFogoNoHost(ctx: ContextoDoFogo): FogoNoHost {
       const p = f?.participantes.find((item) => item.playerId === playerId)
       // Fora da partida de agora: a página pode ter ficado na que acabou enquanto ele estava fora do ar.
       if (f === null || p === undefined || p.status === 'fora') return despedidas.naVolta(playerId)
-      // No convite, a aba nova não tem nada: o convite e o estado de novo (o Pronto dela fica).
-      if (f.fase === 'convite') return [...para(p, conviteDe(f)), ...para(p, estadoDe(f))]
+      // No convite, a aba nova não tem nada: o convite e o estado de novo, com o Pronto que ela já deu.
+      if (f.fase === 'convite') return [...para(p, p.status === 'pronto' ? { ...conviteDe(f), pronto: p.ferramenta } : conviteDe(f)), ...para(p, estadoDe(f))]
       // No meio do jogo a aba nova perdeu a partida: quem jogava sai, e ela fica sabendo.
       if (p.status === 'jogando') {
-        const colegas = tirarDoJogo(f, p)
+        const colegas = tirarDoJogo(f, p, 'cair')
         return [...para(p, encerra(f, 'saiu')), ...colegas, ...estadoATodos(f), ...concluirSePronto(f)]
       }
       if (p.status === 'saiu') return para(p, encerra(f, 'saiu'))
@@ -596,7 +600,7 @@ export function criarFogoNoHost(ctx: ContextoDoFogo): FogoNoHost {
       if (f.fase === 'convite' && f.sozinho !== undefined && p.status !== 'fora') return fecharSemDesfecho(f, 'saiu')
       // No convite do mestre a queda não muda nada: quem volta recebe o convite de novo.
       if (f.fase === 'convite' || p.status !== 'jogando') return []
-      const colegas = tirarDoJogo(f, p)
+      const colegas = tirarDoJogo(f, p, 'cair')
       return [...colegas, ...estadoATodos(f), ...concluirSePronto(f)]
     },
 
@@ -611,7 +615,7 @@ export function criarFogoNoHost(ctx: ContextoDoFogo): FogoNoHost {
         return estadoATodos(f)
       }
       if (p.status !== 'jogando') return []
-      const colegas = tirarDoJogo(f, p)
+      const colegas = tirarDoJogo(f, p, 'fechar')
       return [...colegas, ...estadoATodos(f), ...concluirSePronto(f)]
     },
 

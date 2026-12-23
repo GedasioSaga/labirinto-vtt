@@ -9,6 +9,7 @@ import type { FogoParaOJogo } from '../estadoDoFogo'
 import type { AlavancaVivoMessage } from '../../net/protocoloDaAlavanca'
 import type { SomHostMessage, SomTocarMessage } from '../../net/protocol'
 import { type ChatUnread, NO_CHAT_UNREAD } from './chatECorreio'
+import type { ProntosDados } from './conviteNaTela'
 import type { PlayerState } from './estado'
 import type { SocketLike, PlayerConnectionOptions } from './opcoes'
 import type { ReceivedView } from './leitoresDaVista'
@@ -106,6 +107,8 @@ export interface VariaveisDaConexao {
   puzzleQueSaiu: string | null
   /** MINIJOGOS DE CONVITE: a tela que ela fechou, a sessão pelo pino. O mestre pode não saber, e na volta da queda repete o convite. */
   telasQueFechou: Map<string, string>
+  /** MINIJOGOS DE CONVITE: o último Pronto que ela deu em cada jogo, e como dá-lo de novo: na queda ele pode não ter chegado ao mestre. */
+  prontosDados: ProntosDados
   /** PESCA: `performance.now()` do último `pesca.vivo` que saiu (no máximo 4 por segundo). */
   ultimoVivoDaPesca: number
   /** TIRO: `performance.now()` do último `tiro.vivo` que saiu (no máximo 4 por segundo). */
@@ -215,6 +218,7 @@ export function criarVariaveis(options: PlayerConnectionOptions): VariaveisDaCon
     reenviosDoDar: new Map<string, number>(),
     puzzleQueSaiu: null,
     telasQueFechou: new Map<string, string>(),
+    prontosDados: new Map(),
     ultimoVivoDaPesca: Number.NEGATIVE_INFINITY,
     ultimoVivoDoTiro: Number.NEGATIVE_INFINITY,
     ouvintesDoFogo: new Set<(msg: FogoParaOJogo) => void>(),

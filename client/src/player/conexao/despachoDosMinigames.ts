@@ -16,8 +16,12 @@ import { receberJogoDeMesa } from '../estadoDoJogoDeMesa'
 import { PESCA_RECUSA_AVISO_MS, receberPesca } from '../estadoDaPesca'
 import { parseTiroHostMessage } from '../../net/protocoloDoTiro'
 import { receberTiro, TIRO_RECUSA_AVISO_MS } from '../estadoDoTiro'
+import { conviteAbreNaTela, type ProntosDados } from './conviteNaTela'
 import { OBJETO_RECUSA_AVISO_MS, DOCUMENTO_RECUSA_AVISO_MS } from './partesDoEstado'
 import type { PlayerState } from './estado'
+
+/** No fogo, na bolha e na alavanca cada chamada é uma sessão nova: o convite de uma sessão que a página já viu só pode ser o da volta. */
+const SESSAO_POR_CHAMADA = true
 
 /** O que criarDespachoDosMinigames usa da conexão do jogador (a closure de `createPlayerConnection`). */
 export interface ContextoDoDespachoDosMinigames {
@@ -25,6 +29,7 @@ export interface ContextoDoDespachoDosMinigames {
   readonly state: PlayerState
   nextNoticeId: number
   readonly telasQueFechou: Map<string, string>
+  readonly prontosDados: ProntosDados
   readonly ouvintesDoFogo: Set<(msg: FogoParaOJogo) => void>
   readonly ouvintesDaAlavanca: Set<(msg: AlavancaVivoMessage) => void>
   readonly setState: (patch: Partial<PlayerState>) => void
@@ -43,7 +48,7 @@ export function criarDespachoDosMinigames(ctx: ContextoDoDespachoDosMinigames) {
    * uma sessão nova, e o convite da mesma sessão só vem de novo na volta.
    */
   function jaFechou({ pinId, sessao }: { pinId: string; sessao: string }, repetido: boolean): boolean {
-    if (repetido && ctx.telasQueFechou.get(pinId) === sessao) return true
+    if (repetido && ctx.telasQueFechou.get(pinId) === `${sessao}#1`) return true
     ctx.telasQueFechou.delete(pinId)
     return false
   }
@@ -81,9 +86,9 @@ export function criarDespachoDosMinigames(ctx: ContextoDoDespachoDosMinigames) {
         if (ctx.isTable) return
         const msg = parseFogoHostMessage(data)
         if (msg === null) return
-        if (msg.type === 'fogo.convite' && jaFechou(msg, true)) {
-          ctx.enviarFogo({ type: 'fogo.desistir', sessao: msg.sessao, motivo: 'recusou' })
-          return
+        if (msg.type === 'fogo.convite') {
+          const sabe = { repetido: SESSAO_POR_CHAMADA, mestreATemPronta: msg.pronto !== undefined }
+          if (!conviteAbreNaTela(ctx, 'fogo', { sessao: msg.sessao, convite: msg }, sabe, () => ctx.enviarFogo({ type: 'fogo.desistir', sessao: msg.sessao, motivo: 'recusou' }))) return
         }
         if (msg.type === 'fogo.recusado') {
           if (ctx.state.status !== 'playing') return

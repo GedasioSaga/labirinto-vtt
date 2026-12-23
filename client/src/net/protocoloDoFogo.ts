@@ -155,6 +155,8 @@ export interface FogoConviteMessage {
    * convite do mestre, como sempre.
    */
   sozinho?: { permitida: 'escolha' | DificuldadeFogo }
+  /** Só no convite repetido na volta da conexão: a ferramenta do Pronto que o mestre tem dela. A página recarregada continua pronta. */
+  pronto?: FerramentaFogo
 }
 
 /** Por que o "Apagar o fogo" não abriu: ficha longe, outro incêndio aceso nesta sala, ou o pino não vale. */
@@ -537,6 +539,8 @@ export function parseFogoHostMessage(value: unknown): FogoHostMessage | null {
       // Fase 2 da arrumação: o "sozinho" torto sai com aviso e o convite chega sem ele (só em grupo).
       const sozinho = leitorTolerante('jogador:fogo.convite')('sozinho', value.sozinho, lerSozinho)
       if (sozinho !== undefined) convite.sozinho = sozinho
+      const pronto = umDaLista(FERRAMENTAS_FOGO, value.pronto)
+      if (pronto !== undefined) convite.pronto = pronto
       return convite
     }
     case 'fogo.estado': {

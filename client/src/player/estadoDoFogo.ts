@@ -39,15 +39,16 @@ export interface FogoDoJogador {
 
 /**
  * A mensagem do fogo aplicada ao estado. Convite de sessão nova recomeça do
- * zero; o mesmo convite de novo (a volta da conexão) guarda o Pronto. O resto
- * só vale para a sessão que está na tela. Entradas e `sair` não mudam o
- * estado (vão pelo canal): voltam o mesmo objeto.
+ * zero; o mesmo convite de novo (a volta da conexão) guarda o Pronto, e a
+ * página recarregada continua com o que o mestre tem dela. O resto só vale para
+ * a sessão que está na tela. Entradas e `sair` não mudam o estado (vão pelo
+ * canal): voltam o mesmo objeto.
  */
 export function receberFogo(atual: FogoDoJogador | undefined, msg: FogoDaSessaoMessage): FogoDoJogador | undefined {
   if (msg.type === 'fogo.convite') {
-    const { type: _type, ...convite } = msg
+    const { type: _type, pronto, ...convite } = msg
     if (atual !== undefined && atual.sessao === msg.sessao) return { ...atual, convite }
-    return { sessao: msg.sessao, convite, pausada: false, fimEnviado: false }
+    return { sessao: msg.sessao, convite, ...(pronto === undefined ? {} : { pronto }), pausada: false, fimEnviado: false }
   }
   if (atual === undefined || atual.sessao !== msg.sessao) return atual
   switch (msg.type) {

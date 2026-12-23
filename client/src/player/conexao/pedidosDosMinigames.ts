@@ -22,6 +22,8 @@ import { TIRO_VIVO_INTERVALO_MS, type TiroPlayerMessage } from '../../net/protoc
 import { tiroAceitaPronto, tiroAtirando } from '../estadoDoTiro'
 import type { PlayerState } from './estado'
 import type { PlayerConnection } from './contrato'
+import { chaveDaChamada, type ChamadaNaTela, type ProntosDados } from './conviteNaTela'
+import type { NomeDoJogoDeConvite } from '../../regras/convite/vidaDoConvite'
 import { objetoMudaOMundo } from '../../regras/mundoQueMuda'
 
 /** O que criarPedidosDosMinigames usa da conexão do jogador (a closure de `createPlayerConnection`). */
@@ -31,6 +33,7 @@ export interface ContextoDosMinigames {
   nextNoticeId: number
   puzzleQueSaiu: string | null
   readonly telasQueFechou: Map<string, string>
+  readonly prontosDados: ProntosDados
   ultimoVivoDaPesca: number
   ultimoVivoDoTiro: number
   readonly ouvintesDoFogo: Set<(msg: FogoParaOJogo) => void>
@@ -113,8 +116,15 @@ export type PedidosDosMinigames = Pick<
 
 export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosMinigames {
   /** O convite que o mestre repete na volta de uma queda não reabre esta tela (`despachoDosMinigames.ts`). */
-  function lembrarQueFechou({ sessao, convite }: { sessao: string; convite: { pinId: string } }): void {
-    ctx.telasQueFechou.set(convite.pinId, sessao)
+  function lembrarQueFechou(tela: ChamadaNaTela): void {
+    ctx.telasQueFechou.set(tela.convite.pinId, chaveDaChamada(tela))
+  }
+
+  /** Diz ao mestre que ela está pronta (ou que o jogo não abriu) e guarda como dizer de novo: se a queda o comer, vai outra vez na volta (`conviteNaTela.ts`). */
+  function dizerSePronta(jogo: NomeDoJogoDeConvite, tela: ChamadaNaTela, pronto: boolean, mandar: () => boolean): boolean {
+    if (!mandar()) return false
+    ctx.prontosDados.set(jogo, { chamada: chaveDaChamada(tela), pronto, repetir: mandar })
+    return true
   }
 
   return {
@@ -153,12 +163,12 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
       if (!fogoAceitaPronto(fogo)) return false
       const sozinho = fogo.convite.sozinho
       if (sozinho === undefined) {
-        if (!ctx.enviarFogo({ type: 'fogo.pronto', sessao: fogo.sessao, ferramenta })) return false
+        if (!dizerSePronta('fogo', fogo, true, () => ctx.enviarFogo({ type: 'fogo.pronto', sessao: fogo.sessao, ferramenta }))) return false
       } else {
         // Sozinho no pino: a dificuldade que o mestre deixou (o host recusaria calado a outra).
         const escolhida = sozinho.permitida === 'escolha' ? dificuldade : sozinho.permitida
         if (escolhida === undefined || (dificuldade !== undefined && dificuldade !== escolhida)) return false
-        if (!ctx.enviarFogo({ type: 'fogo.pronto', sessao: fogo.sessao, ferramenta, dificuldade: escolhida })) return false
+        if (!dizerSePronta('fogo', fogo, true, () => ctx.enviarFogo({ type: 'fogo.pronto', sessao: fogo.sessao, ferramenta, dificuldade: escolhida }))) return false
       }
       ctx.setState({ fogo: { ...fogo, pronto: ferramenta } })
       return true
@@ -201,7 +211,7 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
 
     falhouFogo() {
       const fogo = ctx.state.fogo
-      if (!fogoAceitaDesistir(fogo) || !ctx.enviarFogo({ type: 'fogo.desistir', sessao: fogo.sessao, motivo: 'erro' })) return false
+      if (!fogoAceitaDesistir(fogo) || !dizerSePronta('fogo', fogo, false, () => ctx.enviarFogo({ type: 'fogo.desistir', sessao: fogo.sessao, motivo: 'erro' }))) return false
       // O mestre voltou este jogador a Convidado: se o jogo carregar depois, o Pronto é pedido de novo.
       if (fogo.pronto !== undefined) ctx.setState({ fogo: { ...fogo, pronto: undefined } })
       return true
