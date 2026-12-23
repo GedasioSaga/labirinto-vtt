@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
+import { criarMovel } from '../lib/mobilia'
 import type { SelectionSet } from '../lib/selectionModel'
-import type { Carimbo } from '../types/map'
+import type { Carimbo, Prop } from '../types/map'
 import { runClipboardShortcut } from './mapClipboard'
 import { useMapStore } from './mapStore'
 import { useToastStore } from './toastStore'
@@ -9,6 +10,7 @@ import { useToastStore } from './toastStore'
 /**
  * APAGAR RESPEITA O CADEADO (22/12/2026, item 26): "Apagar todos os objetos" e o Delete em vários levam só os soltos.
  * Antes, o carimbo travado ia embora junto com os outros. O Ctrl+X segue a mesma regra, e o aviso dele conta só o que saiu.
+ * O travado em cima de um móvel solto também fica (23/12/2026): a mesa saía e levava o prato travado sem dizer.
  */
 
 const carimbo = (id: string, x: number, travado = false): Carimbo => ({ id, tipo: 'pinheiro', x, y: 100, tamanho: 40, giro: 0, ...(travado ? { locked: true } : {}) })
@@ -42,5 +44,32 @@ describe('apagar respeita o cadeado', () => {
     expect(loja().past).toHaveLength(1)
     loja().undo()
     expect(ids()).toEqual(['a', 'b', 'c', 'd', 'e'])
+  })
+
+  it.each([
+    ['Delete', () => loja().removeSelected()],
+    ['Ctrl+X', () => { runClipboardShortcut('cut', null) }],
+  ])('%s na mesa solta: o prato travado em cima dela fica, conta uma vez no aviso e o vaso solto vai junto', (gesto, apagar) => {
+    const mesa = criarMovel('mesa', { x: 200, y: 200 }, 50, 'mesa')
+    const banco = criarMovel('cadeira', { x: 400, y: 200 }, 50, 'banco')
+    const prato = { ...criarMovel('pratos', { x: 180, y: 200 }, 50, 'prato'), locked: true }
+    const vaso: Prop = { ...criarMovel('vaso', { x: 220, y: 200 }, 50, 'vaso'), width: 18, height: 18, emCima: true }
+    for (const escolhidos of [['mesa'], ['mesa', 'banco'], ['mesa', 'prato']]) {
+      useToastStore.setState({ toasts: [] })
+      loja().loadMap({ ...createEmptyMap('m-mesa', 'Copa', 20, 12, 50), props: [mesa, banco, prato, vaso] })
+      const aberto = loja().map
+      loja().setSelection(escolhidos.map((id) => ({ kind: 'prop', id })))
+      apagar()
+      const sairam = new Set([...escolhidos.filter((id) => id !== 'prato'), 'vaso'])
+      expect(loja().map.props.map((p) => p.id)).toEqual(aberto.props.map((p) => p.id).filter((id) => !sairam.has(id)))
+      expect(loja().map.props.find((p) => p.id === 'prato')).toEqual(prato)
+      expect(avisos()[0]).toBe('1 item travado ficou. Destrave para apagar.')
+      expect(avisos().filter((aviso) => aviso.includes('travado'))).toHaveLength(1)
+      // O recorte não leva o que ficou: colado, o prato sairia em dobro.
+      if (gesto === 'Ctrl+X') expect(loja().clipboard?.items.map((item) => item.id).sort()).toEqual([...sairam].sort())
+      expect(loja().past).toHaveLength(1)
+      loja().undo()
+      expect(loja().map).toEqual(aberto)
+    }
   })
 })

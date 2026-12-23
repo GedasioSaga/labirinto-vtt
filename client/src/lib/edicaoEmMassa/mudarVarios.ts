@@ -4,9 +4,15 @@
  *
  * O CADEADO: o item travado só aceita soltar o cadeado; a cor e o tamanho passam por cima dele sem mexer. O item de camada
  * travada não muda em nada, nem o cadeado (a store avisa qual camada segurou).
+ *
+ * O QUE ESTÁ EM CIMA dos móveis (`regras/interior/oQueEstaEmCima.ts`) acompanha o tamanho novo deles, o travado inclusive;
+ * ao apagar, o travado fica.
  */
+import { noTamanhoComOsDeCima, selecaoComOsDeCima } from '../../regras/interior/oQueEstaEmCima'
 import type { CamadaId, MapData } from '../../types/map'
 import type { SelectionKind } from '../../types/tools'
+import { contextoDeCamadas } from '../camadas/consulta'
+import { ficaEmCima } from '../doMobilia/catalogo'
 import { mapaDoPiso } from '../pisos'
 import type { SelectionItem, SelectionSet } from '../selectionModel'
 import { TIPOS_DO_EDITOR, TODOS_OS_TIPOS, comCadaTipo, type EntidadePorTipo, type TipoDoEditor } from '../tiposDoEditor'
@@ -35,8 +41,11 @@ export interface ResumoDosVarios {
   readonly soltosComCor: number
   readonly comTamanho: number
   readonly soltosComTamanho: number
+  /** Quantos entram na conta do cadeado: a ficha de jogador solta não entra. */
   readonly comCadeado: number
   readonly travados: number
+  /** Fichas de jogador soltas: o "travar todos" não as pega. */
+  readonly jogadoresFora: number
   /** A cor dos que mudam agora; com todos travados, a de todos. */
   readonly cor: CorDosVarios
   /** Algum dos que aceitam cor tem cor de fábrica para voltar. */
@@ -99,9 +108,34 @@ function comIdsMudados(map: MapData, porTipo: ReadonlyMap<SelectionKind, Readonl
   })
 }
 
+/**
+ * Cada móvel que mudou de tamanho espalha o que está em cima dele na mesma proporção, sem passar da beira, como a alça do
+ * tamanho: o prato pendurado para fora ficava no ar e, se a mesa era secreta, ia sozinho para a jogadora.
+ */
+function comOsDeCimaNoLugar(antes: MapData, depois: MapData): MapData {
+  const deCima = antes.props.filter(ficaEmCima)
+  if (depois.props === antes.props || deCima.length === 0) return depois
+  const deAntes = new Map(antes.props.map((prop) => [prop.id, prop]))
+  let { props } = depois
+  for (const movel of depois.props) {
+    const era = deAntes.get(movel.id)
+    if (era !== undefined && era !== movel) props = noTamanhoComOsDeCima(props, movel.id, [era, ...deCima])
+  }
+  return props === depois.props ? depois : { ...depois, props }
+}
+
 /** A mesma mudança em todos os escolhidos. Nada mudou: o MESMO mapa. */
 export function mudarVarios(map: MapData, selecao: SelectionSet, mudanca: MudancaEmMassa): MapData {
-  return comIdsMudados(map, idsPorTipo(selecao), mudanca)
+  const depois = comIdsMudados(map, idsPorTipo(selecao), mudanca)
+  return mudanca.tipo === 'tamanho' ? comOsDeCimaNoLugar(map, depois) : depois
+}
+
+/**
+ * Os que o "travar todos" pega. A FICHA DE JOGADOR fica de fora: travada, a dona para de andar, e para isso já existe o
+ * Congelar. A que o mestre travou na ficha dela entra na conta como os outros, e soltar solta todas.
+ */
+export function semFichasDeJogador(selecao: SelectionSet, fichasDeJogador: ReadonlySet<string>): SelectionSet {
+  return selecao.filter(({ kind, id }) => kind !== 'token' || !fichasDeJogador.has(id))
 }
 
 /** Os itens com o cadeado fechado no piso, de um tipo ou, sem `tipo`, de todos. */
@@ -159,14 +193,37 @@ function separar(map: MapData, selecao: SelectionSet): { readonly soltos: Select
   return { soltos: selecao.filter((item) => !ehPreso(item)), travados: selecao.filter(ehPreso) }
 }
 
+export interface OQueSai {
+  /** Os escolhidos que saem. */
+  readonly apagar: SelectionSet
+  /** Eles e, no fim, o que está solto em cima dos móveis deles. */
+  readonly comOsDeCima: SelectionSet
+  /** Os objetos travados em cima de um móvel que sai: ficam no mapa. */
+  readonly ficamEmCima: readonly string[]
+  /** Quantos travados ficam ao todo, para o aviso. */
+  readonly ficam: number
+}
+
 /**
  * O que o Delete e o recortar levam: com 2 ou mais escolhidos, o travado fica. Um só, escolhido de propósito (o laço e o
- * Ctrl+A pulam os travados), segue saindo como sempre.
+ * Ctrl+A pulam os travados), segue saindo como sempre. O que está em cima dos móveis que saem vai junto, menos o que tem
+ * cadeado (o dele ou o da camada), com um escolhido ou com vários: esse o mestre não escolheu.
  */
-export function separarOsTravados(map: MapData, selecao: SelectionSet): { readonly apagar: SelectionSet; readonly ficam: number } {
-  if (selecao.length < 2) return { apagar: selecao, ficam: 0 }
-  const { soltos, travados } = separar(map, selecao)
-  return { apagar: soltos, ficam: travados.length }
+export function separarOsTravados(map: MapData, selecao: SelectionSet): OQueSai {
+  const { soltos, travados } = selecao.length < 2 ? { soltos: selecao, travados: [] } : separar(map, selecao)
+  const emCima = selecaoComOsDeCima(map, soltos).slice(soltos.length)
+  if (emCima.length === 0) return { apagar: soltos, comOsDeCima: soltos, ficamEmCima: [], ficam: travados.length }
+  const camadas = contextoDeCamadas(map)
+  const presos = new Set(map.props.flatMap((prop) => (camadas.podeMexer('objeto', prop) ? [] : [prop.id])))
+  const ficamEmCima = emCima.flatMap(({ id }) => (presos.has(id) ? [id] : []))
+  // O travado que também foi escolhido já está nos `travados`.
+  const contados = new Set(travados.map(chaveDoItem))
+  return {
+    apagar: soltos,
+    comOsDeCima: [...soltos, ...emCima.filter(({ id }) => !presos.has(id))],
+    ficamEmCima,
+    ficam: travados.length + ficamEmCima.filter((id) => !contados.has(chaveDoItem({ kind: 'prop', id }))).length,
+  }
 }
 
 /** As camadas travadas que seguram algum dos escolhidos, sem repetir: a store dá o aviso de cada uma. */
@@ -180,7 +237,9 @@ export function camadasQueSeguram(map: MapData, selecao: SelectionSet): CamadaId
   return [...camadas]
 }
 
-export function resumoDosVarios(map: MapData, selecao: SelectionSet): ResumoDosVarios {
+const NENHUMA_FICHA: ReadonlySet<string> = new Set()
+
+export function resumoDosVarios(map: MapData, selecao: SelectionSet, fichasDeJogador: ReadonlySet<string> = NENHUMA_FICHA): ResumoDosVarios {
   let quantos = 0
   let comCor = 0
   let soltosComCor = 0
@@ -188,13 +247,15 @@ export function resumoDosVarios(map: MapData, selecao: SelectionSet): ResumoDosV
   let soltosComTamanho = 0
   let comCadeado = 0
   let travados = 0
+  let jogadoresFora = 0
   let temFabrica = false
   const cores = { soltos: new Set<string | null>(), todos: new Set<string | null>() }
   const idsComCor = new Set<string>()
   cadaEscolhido(map, selecao, (tipo, item, regra) => {
     quantos += 1
     const travado = regra.cadeado?.travado(item) === true
-    if (regra.cadeado !== undefined) comCadeado += 1
+    if (tipo === 'token' && !travado && fichasDeJogador.has(item.id)) jogadoresFora += 1
+    else if (regra.cadeado !== undefined) comCadeado += 1
     if (travado) travados += 1
     if (regra.tamanho?.aceita(item) === true) {
       comTamanho += 1
@@ -221,6 +282,7 @@ export function resumoDosVarios(map: MapData, selecao: SelectionSet): ResumoDosV
     soltosComTamanho,
     comCadeado,
     travados,
+    jogadoresFora,
     cor: outras.length > 0 ? 'misturada' : cor,
     temFabrica,
     cadeado: travados === 0 ? 'nenhum' : travados === comCadeado ? 'todos' : 'misturado',

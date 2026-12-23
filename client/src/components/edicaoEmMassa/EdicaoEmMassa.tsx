@@ -1,7 +1,10 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { corDoMaterial } from '../../lib/edicaoEmMassa/materialDoMovel'
 import { FATOR_MAX, FATOR_MIN, resumoDosVarios, type CadeadoDosVarios, type ResumoDosVarios } from '../../lib/edicaoEmMassa/mudarVarios'
+import { fichasDeJogadorNoMapa } from '../../lib/npcWatch'
 import type { SelectionSet } from '../../lib/selectionModel'
+import { personagensAtivos, useAdventureStore } from '../../stores/adventureStore'
+import { useDonosDasFichasStore } from '../../stores/donosDasFichasStore'
 import { useMapStore } from '../../stores/mapStore'
 import { MATERIAIS } from '../../texturas/meioTermo/materiais'
 import type { SelectionKind } from '../../types/tools'
@@ -132,29 +135,38 @@ interface CadeadoProps {
   quantos: number
   /** Quantos travados seguram a cor ou o tamanho; 0 = nenhum, ou não há o que segurar (só escadas). */
   seguram: number
+  /** Fichas de jogador soltas entre os escolhidos: o interruptor não as trava. */
+  jogadoresFora: number
   onMudar: (travado: boolean) => void
 }
 
 /**
  * O interruptor de três estados do cadeado, no molde do "Oculto para jogadores" em lote (`SelectionControls`): com uns
  * travados e outros não, o clique trava todos. O efeito roda a cada render porque o clique nativo zera o `indeterminate`
- * antes de o React devolver o `checked`.
+ * antes de o React devolver o `checked`. Só fichas de jogador escolhidas: fica a frase, sem o interruptor.
  */
-function CadeadoDeTodos({ estado, travados, quantos, seguram, onMudar }: CadeadoProps) {
+function CadeadoDeTodos({ estado, travados, quantos, seguram, jogadoresFora, onMudar }: CadeadoProps) {
   const caixa = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (caixa.current !== null) caixa.current.indeterminate = estado === 'misturado'
   })
   return (
     <div className="lb-field">
-      <label className="lb-switch">
-        <span>
-          Travados <span className="lb-num lb-varios__quantos">{`${travados} de ${quantos}`}</span>
-        </span>
-        <span className="lb-switch__track">
-          <input ref={caixa} className="lb-switch__input" type="checkbox" checked={estado === 'todos'} onChange={() => onMudar(estado !== 'todos')} />
-        </span>
-      </label>
+      {quantos > 0 && (
+        <label className="lb-switch">
+          <span>
+            Travados <span className="lb-num lb-varios__quantos">{`${travados} de ${quantos}`}</span>
+          </span>
+          <span className="lb-switch__track">
+            <input ref={caixa} className="lb-switch__input" type="checkbox" checked={estado === 'todos'} onChange={() => onMudar(estado !== 'todos')} />
+          </span>
+        </label>
+      )}
+      {jogadoresFora > 0 && (
+        <p className="lb-field__hint">
+          {jogadoresFora === 1 ? '1 ficha de jogador não trava aqui: ela continua andando.' : `${jogadoresFora} fichas de jogador não travam aqui: elas continuam andando.`}
+        </p>
+      )}
       {seguram > 0 && (
         <p className="lb-field__hint" role="status">
           {seguram === 1 ? '1 travado: a cor e o tamanho dele não mudam.' : `${seguram} travados: a cor e o tamanho deles não mudam.`}
@@ -224,6 +236,14 @@ function CampoDaCor({ resumo, onCor, onMaterial }: CampoDaCorProps) {
   )
 }
 
+/** As fichas de jogador do mapa: a marcada, a ligada a um personagem de jogador e a que tem dono na sala. */
+function useFichasDeJogador(): ReadonlySet<string> {
+  const tokens = useMapStore((state) => state.map.tokens)
+  const personagens = useAdventureStore(personagensAtivos)
+  const posse = useDonosDasFichasStore((state) => state.posse)
+  return useMemo(() => fichasDeJogadorNoMapa(tokens, personagens, posse), [tokens, personagens, posse])
+}
+
 /**
  * MUDAR VÁRIOS DE UMA VEZ (22/12/2026, item 26): a cor, o tamanho e o cadeado de todos os escolhidos, um passo do Ctrl+Z por
  * mudança. A linha que nenhum aceita não aparece; a que não pega em todos diz em quantos pega. O travado
@@ -241,12 +261,14 @@ function MudarVarios() {
   const [escolha, setEscolha] = useState<{ readonly selection: SelectionSet; readonly tipo: SelectionKind } | null>(null)
   const soDoTipo = escolha !== null && escolha.selection === selection ? escolha.tipo : undefined
   const tipos = useMemo(() => tiposEscolhidos(selection), [selection])
+  const fichasDeJogador = useFichasDeJogador()
   const resumo = useMemo(
-    () => resumoDosVarios(map, soDoTipo === undefined ? selection : selection.filter((item) => item.kind === soDoTipo)),
-    [map, selection, soDoTipo],
+    () => resumoDosVarios(map, soDoTipo === undefined ? selection : selection.filter((item) => item.kind === soDoTipo), fichasDeJogador),
+    [map, selection, soDoTipo, fichasDeJogador],
   )
   const { todos, fora } = useTravadosDoPiso(true)
-  if (resumo.comCor + resumo.comTamanho + resumo.comCadeado === 0) return null
+  const comInterruptor = resumo.comCadeado + resumo.jogadoresFora > 0
+  if (resumo.comCor + resumo.comTamanho === 0 && !comInterruptor) return null
 
   return (
     <section className="lb-section" aria-label="Mudar vários">
@@ -274,13 +296,14 @@ function MudarVarios() {
       )}
       {resumo.comCor > 0 && <CampoDaCor resumo={resumo} onCor={(cor) => mudarCor(cor, soDoTipo)} onMaterial={(cor) => mudarMaterial(cor, soDoTipo)} />}
       {resumo.comTamanho > 0 && <CampoDoTamanho soltos={resumo.soltosComTamanho} quantos={resumo.quantos} onMudar={(fator) => mudarTamanho(fator, soDoTipo)} />}
-      {resumo.comCadeado > 0 && (
+      {comInterruptor && (
         <CadeadoDeTodos
           estado={resumo.cadeado}
           travados={resumo.travados}
           quantos={resumo.comCadeado}
           seguram={resumo.comCor + resumo.comTamanho > 0 ? resumo.travados : 0}
-          onMudar={(travado) => travar(travado, soDoTipo)}
+          jogadoresFora={resumo.jogadoresFora}
+          onMudar={(travado) => travar(travado, soDoTipo, fichasDeJogador)}
         />
       )}
       {fora > 0 && <DestravarTudo quantos={todos} />}

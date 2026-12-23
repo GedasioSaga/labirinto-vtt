@@ -2,7 +2,7 @@
  * Fatia da store do mapa: a EDIÇÃO EM MASSA dos itens selecionados (22/12/2026, item 26; `lib/edicaoEmMassa/mudarVarios.ts`).
  * Cada ação é um passo do Ctrl+Z, por mais itens que mude, e nenhum quando nada muda.
  */
-import { camadasQueSeguram, mudarVarios, travadosNoPiso, type MudancaEmMassa } from '../../lib/edicaoEmMassa/mudarVarios'
+import { camadasQueSeguram, mudarVarios, semFichasDeJogador, travadosNoPiso, type MudancaEmMassa } from '../../lib/edicaoEmMassa/mudarVarios'
 import type { SelectionSet } from '../../lib/selectionModel'
 import type { SelectionKind } from '../../types/tools'
 import { useToastStore } from '../toastStore'
@@ -18,7 +18,8 @@ export interface AcoesDaEdicaoEmMassa {
   mudarMaterialDosVarios: (cor: string, soDoTipo?: SelectionKind) => void
   /** Em volta do centro de cada item. */
   mudarTamanhoDosVarios: (fator: number, soDoTipo?: SelectionKind) => void
-  travarOsVarios: (travado: boolean, soDoTipo?: SelectionKind) => void
+  /** `fichasDeJogador` (ids): travar as deixa de fora; soltar solta todas. Quem tem a aventura e a sala é a tela. */
+  travarOsVarios: (travado: boolean, soDoTipo?: SelectionKind, fichasDeJogador?: ReadonlySet<string>) => void
   /** Sem `tipo`, tudo o que está travado no piso: o laço e o Ctrl+A pulam o travado, e soltar um a um não serve para uma sala inteira. */
   destravarTodosDoPiso: (tipo?: SelectionKind) => void
 }
@@ -29,10 +30,9 @@ export function criarFatiaDaEdicaoEmMassa({ get, passoSeMudou, barradoPelaCamada
     return soDoTipo === undefined ? selection : selection.filter((item) => item.kind === soDoTipo)
   }
   /** Muda, avisa as camadas travadas que seguraram algum item e diz se o mapa mudou. */
-  const mudar = (mudanca: MudancaEmMassa, soDoTipo: SelectionKind | undefined, juntar?: string): boolean => {
+  const mudar = (mudanca: MudancaEmMassa, itens: SelectionSet, juntar?: string): boolean => {
     if (barradoPeloGesto()) return false
     const { map: antes } = get()
-    const itens = escolhidos(soDoTipo)
     barradoPelaCamada(camadasQueSeguram(antes, itens))
     // Calculado uma vez: `passoSeMudou` chama a função duas, e com 1.900 escolhidos a conta pesa.
     const depois = mudarVarios(antes, itens, mudanca)
@@ -41,19 +41,20 @@ export function criarFatiaDaEdicaoEmMassa({ get, passoSeMudou, barradoPelaCamada
   }
   return {
     mudarCorDosVarios: (cor, soDoTipo) => {
-      mudar({ tipo: 'cor', cor }, soDoTipo, `varios-cor:${soDoTipo ?? 'todos'}`)
+      mudar({ tipo: 'cor', cor }, escolhidos(soDoTipo), `varios-cor:${soDoTipo ?? 'todos'}`)
     },
     mudarMaterialDosVarios: (cor, soDoTipo) => {
-      mudar({ tipo: 'cor', cor }, soDoTipo)
+      mudar({ tipo: 'cor', cor }, escolhidos(soDoTipo))
     },
     mudarTamanhoDosVarios: (fator, soDoTipo) => {
-      const mudou = mudar({ tipo: 'tamanho', fator }, soDoTipo)
+      const mudou = mudar({ tipo: 'tamanho', fator }, escolhidos(soDoTipo))
       // Todos no limite do tipo: sem o aviso, o botão pareceria quebrado.
       const noLimite = !mudou && fator !== 1 && camadasQueSeguram(get().map, escolhidos(soDoTipo)).length === 0
       if (noLimite) useToastStore.getState().push('info', fator > 1 ? JA_NO_MAIOR_TAMANHO_TEXT : JA_NO_MENOR_TAMANHO_TEXT, undefined, { chave: 'varios-no-limite' })
     },
-    travarOsVarios: (travado, soDoTipo) => {
-      mudar({ tipo: 'cadeado', travado }, soDoTipo)
+    travarOsVarios: (travado, soDoTipo, fichasDeJogador) => {
+      const itens = escolhidos(soDoTipo)
+      mudar({ tipo: 'cadeado', travado }, travado && fichasDeJogador !== undefined ? semFichasDeJogador(itens, fichasDeJogador) : itens)
     },
     destravarTodosDoPiso: (tipo) => {
       if (barradoPeloGesto()) return

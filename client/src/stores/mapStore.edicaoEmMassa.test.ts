@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { tamanhoNaturalDoTipo } from '../carimbos/catalogo'
-import { cadeadoDoItem, contarTravados } from '../lib/edicaoEmMassa/mudarVarios'
+import { cadeadoDoItem, contarTravados, resumoDosVarios } from '../lib/edicaoEmMassa/mudarVarios'
+import { filterMapForPlayer } from '../lib/fogFilter'
 import { createEmptyMap } from '../lib/mapFactory'
 import { criarMovel } from '../lib/mobilia'
 import { unidadeDoRelevo } from '../lib/relevo'
 import type { SelectionSet } from '../lib/selectionModel'
-import type { Carimbo, Light, MapData, Token } from '../types/map'
+import type { Carimbo, Light, MapData, Prop, Token } from '../types/map'
 import { useMapStore } from './mapStore'
 import { subscribeToShapesRedraw } from './shapesSubscription'
 import { useToastStore } from './toastStore'
@@ -94,6 +95,22 @@ describe('editar vários de uma vez', () => {
     expect(travas()).toEqual([true, true, true, true, true])
     loja().undo()
 
+    // A FICHA DE JOGADOR fica fora do cadeado de vários: travada, a dona para de andar. A já travada entra, para ter volta.
+    const deJogador = new Set(['gigante'])
+    const contagem = () => { const r = resumoDosVarios(mapa(), TODOS, deJogador); return [r.travados, r.comCadeado, r.jogadoresFora] }
+    loja().setSelection(TODOS)
+    expect(contagem()).toEqual([1, 4, 1])
+    loja().travarOsVarios(true, undefined, deJogador)
+    expect(travas()).toEqual([true, true, true, true, false])
+    expect(contagem()).toEqual([4, 4, 1])
+    loja().undo()
+    loja().travarOsVarios(true)
+    expect(contagem()).toEqual([5, 5, 0])
+    loja().travarOsVarios(false, undefined, deJogador)
+    expect(travas()).toEqual([false, false, false, false, false])
+    loja().undo()
+    loja().undo()
+
     // A MOLDURA em volta do grupo segue o tamanho novo, e o Ctrl+Z, com só móveis e fichas escolhidos.
     loja().setSelection([{ kind: 'prop', id: 'cadeira' }, { kind: 'token', id: 'gigante' }])
     const redesenhar = vi.fn()
@@ -103,5 +120,77 @@ describe('editar vários de uma vez', () => {
     loja().undo()
     expect(redesenhar).toHaveBeenCalledTimes(2)
     parar()
+  })
+})
+
+/** Uma mesa de 4 por 2 casas com um prato em cada canto (um deles travado), e outra girada com o prato na ponta. */
+const G = 64
+const mesaDe = (id: string, x: number, resto: Partial<Prop> = {}): Prop => ({ ...criarMovel('mesa', { x: x * G, y: 5 * G }, G, id), width: 4 * G, height: 2 * G, ...resto })
+const pratoEm = (id: string, x: number, y: number, resto: Partial<Prop> = {}): Prop => ({ ...criarMovel('pratos', { x: x * G, y: y * G }, G, id), width: 0.4 * G, height: 0.4 * G, ...resto })
+const RAIZ = Math.SQRT1_2
+const POSTA: readonly Prop[] = [
+  mesaDe('reta', 5), pratoEm('no', 3.2, 4.2), pratoEm('ne', 6.8, 4.2), pratoEm('so', 3.2, 5.8, { locked: true }), pratoEm('se', 6.8, 5.8),
+  mesaDe('girada', 12, { rotation: 45 }), pratoEm('ponta', 12 + 1.7 * RAIZ, 5 + 1.7 * RAIZ, { rotation: 45 }),
+]
+const DONA_DE: Readonly<Record<string, string>> = { no: 'reta', ne: 'reta', so: 'reta', se: 'reta', ponta: 'girada' }
+
+/** Quanto o prato passa da beira da mesa dele, em px: positivo = pendurado para fora. */
+function sobra(prato: Prop, mesa: Prop): number {
+  const a = ((mesa.rotation ?? 0) * Math.PI) / 180
+  const dx = prato.x - mesa.x
+  const dy = prato.y - mesa.y
+  const u = Math.abs(dx * Math.cos(a) + dy * Math.sin(a)) + prato.width / 2 - mesa.width / 2
+  const v = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)) + prato.height / 2 - mesa.height / 2
+  return Math.max(u, v)
+}
+
+describe('o que está em cima dos móveis mudados em massa', () => {
+  const objeto = (id: string): Prop => {
+    const achado = mapa().props.find((p) => p.id === id)
+    if (achado === undefined) throw new Error(`sumiu do mapa: ${id}`)
+    return achado
+  }
+  const escolher = (ids: readonly string[]): void => loja().setSelection(ids.map((id) => ({ kind: 'prop', id })))
+
+  it('-10% seis vezes numa mesa posta: nenhum prato passa da beira, o travado inclusive, e cada Ctrl+Z volta um passo', () => {
+    // Só as mesas; e as mesas com os pratos, que encolhem junto.
+    for (const escolhidos of [['reta', 'girada'], POSTA.map((p) => p.id)]) {
+      loja().loadMap({ ...createEmptyMap('m-posta', 'Copa', 20, 12, G), props: [...POSTA] })
+      escolher(escolhidos)
+      const passos = [mapa()]
+      for (let vez = 0; vez < 6; vez += 1) {
+        loja().mudarTamanhoDosVarios(0.9)
+        passos.push(mapa())
+        for (const [prato, mesa] of Object.entries(DONA_DE)) expect({ vez, prato, passa: sobra(objeto(prato), objeto(mesa)) > 0.01 }).toEqual({ vez, prato, passa: false })
+      }
+      expect(objeto('reta').width).toBeCloseTo(4 * G * 0.9 ** 6, 1)
+      // O travado anda com a mesa, no tamanho dele.
+      expect([objeto('so').width, objeto('so').locked]).toEqual([0.4 * G, true])
+      for (const antes of passos.slice(0, -1).reverse()) {
+        loja().undo()
+        expect(mapa()).toEqual(antes)
+      }
+    }
+  })
+
+  it('a mesa secreta encolhida em massa, ou apagada com um prato travado em cima, não manda nada à jogadora', () => {
+    const lara: Token = { id: 'lara', characterId: null, name: 'Lara', x: 5 * G, y: 9 * G, size: 1, image: null }
+    const chegam = (): string[] => filterMapForPlayer(mapa(), 'p1', { p1: ['lara'] }, 1200).map.props.map((p) => p.id)
+    const abrir = (resto: Partial<Prop>): void => {
+      loja().loadMap({ ...createEmptyMap('m-secreta', 'Copa', 20, 12, G), tokens: [lara], props: POSTA.map((p) => (p.id === 'reta' ? { ...p, ...resto } : p)) })
+      escolher(['reta', 'girada'])
+    }
+    abrir({})
+    expect(chegam().sort()).toEqual(POSTA.map((p) => p.id).sort())
+    for (const resto of [{ secret: true }, { hidden: true }] as const) {
+      abrir(resto)
+      expect(chegam()).toEqual(['girada', 'ponta'])
+      for (let vez = 0; vez < 6; vez += 1) loja().mudarTamanhoDosVarios(0.9)
+      expect(chegam()).toEqual(['girada', 'ponta'])
+      escolher(['reta'])
+      loja().removeSelected()
+      expect(mapa().props.map((p) => p.id)).toEqual(['so', 'girada', 'ponta'])
+      expect(chegam()).toEqual(['girada', 'ponta'])
+    }
   })
 })

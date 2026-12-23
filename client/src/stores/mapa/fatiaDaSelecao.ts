@@ -1,12 +1,13 @@
 /** Fatia da store do mapa: a câmera, a seleção, os grupos, apagar, duplicar, copiar, recortar e colar. */
-import { comOsDeCima, selecaoComOsDeCima } from '../../regras/interior/oQueEstaEmCima'
+import { comOSegredoDeBaixo, selecaoComOsDeCima } from '../../regras/interior/oQueEstaEmCima'
 import * as mapFactory from '../../lib/mapFactory'
 import { areaSelectionBounds } from '../../lib/areaSelection'
 import { groupItems, NO_GROUPS, ungroupItems } from '../../lib/itemGroups'
 import { useToastStore } from '../toastStore'
 import { semItensDoTerreno } from '../../lib/terrenoNaSelecao'
 import { semCarimbos } from '../../lib/carimbos'
-import { separarOsTravados } from '../../lib/edicaoEmMassa/mudarVarios'
+import { contextoDeCamadas } from '../../lib/camadas/consulta'
+import { separarOsTravados, type OQueSai } from '../../lib/edicaoEmMassa/mudarVarios'
 import { EMPTY_SELECTION, selectionOfItem, selectionToAreaSelection, isSelectionEmpty, selectionFromItems, toggleSelectionItem, type SelectionSet } from '../../lib/selectionModel'
 import type { MapData } from '../../types/map'
 import { type MapStoreState } from './estado'
@@ -35,8 +36,7 @@ function semOsItens(map: MapData, itens: SelectionSet): MapData {
       case 'light': next = mapFactory.removeLight(next, item.id); break
       case 'region': next = mapFactory.removeRegion(next, item.id); break
       case 'stair': next = mapFactory.removeStair(next, item.id); break
-      // O que está em cima do móvel sai junto (22/12/2026, item 15): sozinho, ficaria no ar.
-      case 'prop': for (const id of comOsDeCima(map, [item.id])) next = mapFactory.removeProp(next, id); break
+      case 'prop': next = mapFactory.removeProp(next, item.id); break
       case 'drawing': next = mapFactory.removeDrawing(next, item.id); break
       case 'floor': next = mapFactory.removeFloorPiece(next, item.id); break
       case 'carimbo': carimbos.add(item.id); break
@@ -62,15 +62,32 @@ export function criarFatiaDaSelecao(ctx: ContextoDaStore) {
   }
   /**
    * Tira os itens num passo só do Ctrl+Z (1 entrada pro Delete todo, não N) e limpa a seleção. O travado que ficou também
-   * sai da seleção: sozinho nela, o Delete seguinte o levaria.
+   * sai da seleção: sozinho nela, o Delete seguinte o levaria. `ficamEmCima`: os travados em cima dos móveis que saem.
    */
-  const apagarItens = (itens: SelectionSet): void => {
-    withHistory((map) => semOsItens(map, itens))
+  const apagarItens = (itens: SelectionSet, ficamEmCima: readonly string[]): void => {
+    withHistory((map) => {
+      const camadas = contextoDeCamadas(map)
+      return comOSegredoDeBaixo(map, semOsItens(map, itens), ficamEmCima, (movel) => !camadas.jogadorVeItem('objeto', movel))
+    })
     // O pino e a zona abertos no painel que saíram com o conjunto fecham.
     const { selectedPinId, selectedConcealZoneId } = get()
     const saiuOPino = selectedPinId !== null && itens.some((item) => item.kind === 'pin' && item.id === selectedPinId)
     const saiuAZona = selectedConcealZoneId !== null && itens.some((item) => item.kind === 'zone' && item.id === selectedConcealZoneId)
     set({ selection: EMPTY_SELECTION, ...(saiuOPino ? { selectedPinId: null } : {}), ...(saiuAZona ? { selectedConcealZoneId: null } : {}) })
+  }
+  /** O que está solto em cima dos móveis sai junto (22/12/2026, item 15): sozinho, ficaria no ar. */
+  const tirarDoMapa = ({ apagar, comOsDeCima, ficamEmCima }: OQueSai): void => {
+    // A PORTA SOZINHA sai e a parede fica inteira, um pedaço só (`tirarPorta`),
+    // num passo de Ctrl+Z — apagar o pedaço deixava um buraco.
+    const porta = mapFactory.portaSozinhaNaSelecao(get().map, apagar)
+    if (porta === null) {
+      apagarItens(comOsDeCima, ficamEmCima)
+      return
+    }
+    withHistory((map) => mapFactory.tirarPorta(map, porta.id))
+    set({ selection: EMPTY_SELECTION })
+    // Daqui, e não de quem chama: Delete, Backspace e o botão "Tirar porta" passam todos por aqui.
+    useToastStore.getState().push('info', PORTA_TIRADA_TEXT)
   }
   return {
     setCamera: (camera) => set({ camera }),
@@ -124,21 +141,10 @@ export function criarFatiaDaSelecao(ctx: ContextoDaStore) {
     removeSelected: () => {
       const { selection } = get()
       if (isSelectionEmpty(selection) || barradoPeloGesto()) return
-      const { apagar, ficam } = separarOsTravados(get().map, selection)
-      avisarDosTravados(ficam)
+      const sai = separarOsTravados(get().map, selection)
+      avisarDosTravados(sai.ficam)
       // Só travados: nada sai, e a seleção fica para o cadeado do painel os soltar.
-      if (isSelectionEmpty(apagar)) return
-      // A PORTA SOZINHA sai e a parede fica inteira, um pedaço só (`tirarPorta`),
-      // num passo de Ctrl+Z — apagar o pedaço deixava um buraco.
-      const porta = mapFactory.portaSozinhaNaSelecao(get().map, apagar)
-      if (porta !== null) {
-        withHistory((map) => mapFactory.tirarPorta(map, porta.id))
-        set({ selection: EMPTY_SELECTION })
-        // Daqui, e não de quem chama: Delete, Backspace e o botão "Tirar porta" passam todos por aqui.
-        useToastStore.getState().push('info', PORTA_TIRADA_TEXT)
-        return
-      }
-      apagarItens(apagar)
+      if (!isSelectionEmpty(sai.apagar)) tirarDoMapa(sai)
     },
     duplicateSelected: () => {
       const { map, selection } = get()
@@ -170,21 +176,22 @@ export function criarFatiaDaSelecao(ctx: ContextoDaStore) {
     },
     cutSelected: () => {
       if (barradoPeloGesto()) return false
-      // Como no Delete: com vários escolhidos o travado fica, e não vai na área de transferência.
-      const { apagar, ficam } = separarOsTravados(get().map, get().selection)
-      avisarDosTravados(ficam)
+      // Como no Delete: o travado fica, e não vai na área de transferência (colado, sairia em dobro).
+      const sai = separarOsTravados(get().map, get().selection)
+      const { apagar, comOsDeCima } = sai
+      avisarDosTravados(sai.ficam)
       if (isSelectionEmpty(apagar)) return false
-      if (ficam > 0) set({ selection: apagar })
+      if (sai.ficam > 0) set({ selection: apagar })
       if (!get().copySelected()) return false
       const { clipboard, map } = get()
-      if (clipboard !== null) set({ clipboard: { ...clipboard, cut: true } })
+      if (clipboard !== null) set({ clipboard: { ...clipboard, items: comOsDeCima, cut: true } })
       // A TOCHA PRESA sai com a ficha recortada: apagar a ficha só solta a luz (`removeToken`), e a colada traz a dela
       // (`comTochasDoLote`), então sobrava uma acesa no lugar antigo.
       const recortadas = new Set(apagar.flatMap((item) => (item.kind === 'token' ? [item.id] : [])))
       const tochas = map.lights.filter((luz) => luz.attachedTokenId !== undefined && recortadas.has(luz.attachedTokenId))
-      // A tocha travada também: ela segue a ficha, e já está na cópia. A porta sozinha segue pelo caminho dela (`removeSelected`).
-      if (tochas.length > 0) apagarItens(selectionFromItems([...apagar, ...tochas.map(({ id }) => ({ kind: 'light' as const, id }))]))
-      else get().removeSelected()
+      // A tocha travada também: ela segue a ficha, e já está na cópia. A porta sozinha segue pelo caminho dela.
+      if (tochas.length > 0) apagarItens(selectionFromItems([...comOsDeCima, ...tochas.map(({ id }) => ({ kind: 'light' as const, id }))]), sai.ficamEmCima)
+      else tirarDoMapa(sai)
       return true
     },
     pasteClipboardAt: (point) => {

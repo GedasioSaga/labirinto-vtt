@@ -88,8 +88,8 @@ function meiosNoEixo(peca: Prop, movel: Prop): { readonly x: number; readonly y:
 
 /**
  * Os objetos com o móvel já no tamanho novo e o que estava em cima dele espalhado na mesma proporção, sem passar da beira:
- * encolher a mesa não deixa o prato pendurado para fora. A coisa não muda de tamanho; a que ficou maior que o móvel vai
- * para o meio. `deAntes`: os objetos do começo do gesto, como em `giradoComOsDeCima`.
+ * encolher a mesa não deixa o prato pendurado para fora. A coisa não muda de tamanho aqui; a que ficou maior que o móvel
+ * vai para o meio. `deAntes`: os objetos do começo do gesto, como em `giradoComOsDeCima`.
  */
 export function noTamanhoComOsDeCima(props: Prop[], id: string, deAntes: Prop[]): Prop[] {
   const antes = deAntes.find((p) => p.id === id)
@@ -105,7 +105,8 @@ export function noTamanhoComOsDeCima(props: Prop[], id: string, deAntes: Prop[])
     if (de === undefined) return p
     const dx = de.x - antes.x
     const dy = de.y - antes.y
-    const meios = meiosNoEixo(de, antes)
+    // O tamanho de agora: na edição em massa a coisa pode ter mudado no mesmo passo.
+    const meios = meiosNoEixo(p, antes)
     const u = noEixo(((dx * Math.cos(a) + dy * Math.sin(a)) * agora.width) / antes.width, agora.width / 2 - meios.x)
     const v = noEixo(((-dx * Math.sin(a) + dy * Math.cos(a)) * agora.height) / antes.height, agora.height / 2 - meios.y)
     return { ...p, x: agora.x + u * Math.cos(a) - v * Math.sin(a), y: agora.y + u * Math.sin(a) + v * Math.cos(a) }
@@ -122,6 +123,18 @@ export function noTamanhoComOsDeCima(props: Prop[], id: string, deAntes: Prop[])
 export function emCimaDeEscondido(peca: Prop, props: readonly Prop[], ficaDeFora: (movel: Prop) => boolean = () => false): boolean {
   if (!ficaEmCima(peca)) return false
   return props.some((m) => m.id !== peca.id && pisoDe(m) === pisoDe(peca) && segura(m) && centroNaPegada(peca, m) && (m.hidden === true || m.secret === true || ficaDeFora(m)))
+}
+
+/**
+ * O que FICOU no mapa quando o móvel de baixo saiu (o travado, `ficaram`): se a jogadora não o recebia por causa do móvel, ele
+ * passa a secreto. Sozinho, apareceria na tela dela na hora em que o mestre apagasse a mesa secreta. O Ctrl+Z devolve os dois.
+ */
+export function comOSegredoDeBaixo<M extends Pick<MapData, 'props'>>(antes: M, depois: M, ficaram: readonly string[], ficaDeFora: (movel: Prop) => boolean): M {
+  if (ficaram.length === 0) return depois
+  const ids = new Set(ficaram)
+  const noMapa = new Set(depois.props.map((p) => p.id))
+  const sairam = antes.props.filter((p) => !noMapa.has(p.id))
+  return { ...depois, props: depois.props.map((p) => (ids.has(p.id) && emCimaDeEscondido(p, sairam, ficaDeFora) ? { ...p, secret: true } : p)) }
 }
 
 /**
