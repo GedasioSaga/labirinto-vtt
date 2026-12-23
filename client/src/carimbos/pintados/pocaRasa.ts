@@ -2,19 +2,21 @@
  * POÇA RASA (22/12/2026): a película de água que ficou no piso depois da chuva, do balde ou do vazamento, vista de cima.
  * As irmãs: a redonda com dois respingos, a comprida de corredor, a de encostar na parede e a de esgoto.
  *
- * Como lê a 25% de zoom: uma nuvem mais clara que o piso, de beira fina e com um risco branco no alto à esquerda.
+ * Como lê a 25% de zoom: uma nuvem mais ESCURA que o piso, azul no miolo, com um risco branco fino do lado da luz.
  *
- * Por que é assim: é rasa, então a junta da laje, a tábua e a grama continuam inteiras por baixo. Quem diz "água" é o piso
- * molhado em volta, o céu espelhado em manchas largas e o fio escuro da beira, que falha aqui e ali. Tentado e largado: fio
- * escuro por igual com um fio claro logo dentro dele e sombra em volta (lia como gelatina); ilhas de piso seco no meio (olho
- * de caveira); lóbulos iguais em roda (flor); a comprida de largura igual (lagarta); ponta fina encostando na parede (caco de
- * vidro); película esverdeada e grossa (na areia clara e na masmorra lia como gelatina: quem diz água é o piso escuro de
- * molhado, não a cor da película); e, no esgoto, céu forte (camuflagem) e nata em veios (folha).
+ * Por que é assim: piso molhado ESCURECE, em qualquer chão. A limpa é o piso escurecido na poça inteira, que na beira ainda
+ * tem a cor dele e no miolo puxa para o azul da água do programa; o céu é uma mancha só, fraca e sem beira, do lado de lá da
+ * luz; e o brilho é um risco só. É rasa: a junta da laje, a tábua e a grama continuam por baixo. Tentado e largado: película
+ * clara com o céu em manchas de beira firme (mais clara que o chão, era pedra cinza na terra, vidro na grama e fumaça no
+ * corredor escuro); azul por igual até a beira (gel, ou pano) e nenhum azul (mancha de molhado); a fundura medida lóbulo a
+ * lóbulo (gomos); fio escuro por igual com um fio claro logo dentro dele e sombra em volta (gelatina); ilhas de piso seco no
+ * meio (olho de caveira); lóbulos iguais em roda (flor); a comprida de largura igual (lagarta); ponta fina encostando na
+ * parede (caco de vidro); e, no esgoto, céu forte (camuflagem) e nata em veios (folha).
  */
 import { limitar01, passoSuave, rgb, type Rgb } from '../../texturas/ruido'
 import type { Forma } from '../../texturas/meioTermo/moveis/formas'
 import type { Cena, Textura } from '../../texturas/meioTermo/moveis/motor'
-import { caixaDe, emGrade, folha, graoEm, juntos, noGiro, paraFora, salto, vai, type Disco, type Redondo } from './_chaoSujo'
+import { caixaDe, emGrade, folha, graoEm, juntos, noGiro, paraFora, salto, vai, type Campo, type Disco, type Redondo } from './_chaoSujo'
 import { LUZ_X, LUZ_Y, sorteioDaPeca, VOLTA } from './_folha'
 import { AGUA, PX } from './_ondas'
 import { cobrir, firme, porBolhas, type Bolha } from './_superficieDaAgua'
@@ -34,41 +36,42 @@ interface Tinta {
   readonly beira: Rgb
   readonly ceu: Rgb
   readonly molhado: Rgb
+  /** O escuro para onde o motor levanta o pixel quase preto. Sem ele, o marrom da nogueira, que na água limpa lia como ferrugem. */
+  readonly fundo?: Rgb
   /** O quanto a película cobre o piso, e o quanto o céu cobre a película. */
   readonly cobre: number
   readonly espelha: number
   /** O quanto o piso molhado escurece: debaixo da água e em volta dela. */
   readonly molha: readonly [embaixo: number, emVolta: number]
-  /** O tamanho das manchas de céu, em px, e o quanto elas deitam. */
-  readonly nuvem: readonly [onda: number, deita: number]
+  /** O fio da beira: a força em toda a volta e o que ele ganha do lado de lá da luz. */
+  readonly fio: readonly [sempre: number, longeDaLuz: number]
+  /** O que se pinta da beira para dentro, e os brilhos por cima: a limpa e a de esgoto não se pintam igual. */
+  readonly miolo: (g: Geometria, tinta: Tinta, semente: number) => Camada
+  readonly brilhos: (g: Geometria, dentes: number) => readonly Brilho[]
 }
 
-const LIMPA: Tinta = { pelicula: rgb('#86aeb0'), beira: rgb('#44707a'), ceu: rgb('#d4e7ec'), molhado: rgb('#2c3533'), cobre: 0.34, espelha: 0.36, molha: [0.24, 0.2], nuvem: [17, 1.5] }
-/** Na comprida as manchas de céu não deitam: atravessadas nela, viravam anéis. */
-const CORREDOR: Tinta = { ...LIMPA, nuvem: [21, 1] }
-const SUJA: Tinta = { pelicula: rgb('#6a7448'), beira: rgb('#3f4729'), ceu: rgb('#939a68'), molhado: rgb('#2f3125'), cobre: 0.55, espelha: 0.2, molha: [0.13, 0.15], nuvem: [21, 1.4] }
+const LIMPA: Tinta = { pelicula: rgb('#19528a'), beira: rgb('#17394d'), ceu: rgb('#bcd9e6'), molhado: rgb('#0a203a'), fundo: rgb('#1c4460'), cobre: 0.42, espelha: 0.09, molha: [0.3, 0.14], fio: [0.18, 0.08], miolo: aguaLimpa, brilhos: umBrilho }
+const SUJA: Tinta = { pelicula: rgb('#6a7448'), beira: rgb('#3f4729'), ceu: rgb('#939a68'), molhado: rgb('#2f3125'), cobre: 0.55, espelha: 0.2, molha: [0.13, 0.15], fio: [0.3, 0.32], miolo: aguaDeEsgoto, brilhos: doisBrilhos }
 
 /** Os lóbulos a até estes px um do outro se puxam. */
 const LIGA = 6
-/** O brilho: a que fundura da beira ele fica (e quanto mais, na beira em dentes) e a meia grossura, em px. */
-const FUNDO_DO_BRILHO = 4.4
-const FUNDO_NOS_DENTES = 2.4
-const MEIA_DO_BRILHO = 1.05
 /** O molhado em volta: a largura maior, em px. */
 const MOLHADO = 8
 const RUMO_DA_LUZ = Math.atan2(LUZ_Y, LUZ_X)
 
 interface Geometria {
   readonly corpo: Forma
-  /** Os lóbulos que recebem o brilho, do mais claro para o menos, e a fundura dele. */
-  readonly brilhos: readonly Redondo[]
-  readonly fundo: number
+  /** Os lóbulos do desenho, já no giro. */
+  readonly lobulos: readonly Redondo[]
   /** A quantos px da parede o ponto está, para dentro da poça. Sem parede, infinito. */
-  readonly daParede: (x: number, y: number) => number
+  readonly daParede: Campo
   /** O raio que a peça inteira pode ocupar, em px. */
   readonly limite: number
   readonly onde: number
 }
+
+/** Pinta o ponto que está `t` px para dentro da beira; `dentro` é o quanto a poça cobre o pixel. */
+type Camada = (x: number, y: number, t: number, dentro: number, s: Float32Array) => void
 
 /** A distância até a poça: os lóbulos se puxam, a beira ondula e, em alguns, vem em dentes miúdos. */
 function medir(c: ContextoDoCarimbo, { lobulos, dentes }: Desenho, limite: number, onde: number, parede?: number): Geometria {
@@ -83,7 +86,7 @@ function medir(c: ContextoDoCarimbo, { lobulos, dentes }: Desenho, limite: numbe
   })
   // A parede fica no alto quando não há giro.
   const daParede = parede === undefined ? (): number => Infinity : (x: number, y: number): number => parede * PX + y * co - x * si
-  return { corpo, brilhos: comBrilho(corpos, corpo, daParede), fundo: FUNDO_DO_BRILHO + FUNDO_NOS_DENTES * dentes, daParede, limite, onde }
+  return { corpo, lobulos: corpos, daParede, limite, onde }
 }
 
 /** O pé da poça que encosta: garante que a água chega na parede de ponta a ponta. */
@@ -91,40 +94,162 @@ function rodape(parede: number): Disco[] {
   return Array.from({ length: 7 }, (_, i): Disco => [(i - 3) * 0.2, 0.06 - parede, 0.17])
 }
 
-/** O lóbulo mais do lado da luz e mais um, longe dele. Só vale o que tem esse lado na beira da poça, longe da parede. */
-function comBrilho(lobulos: readonly Redondo[], corpo: Forma, daParede: Geometria['daParede']): Redondo[] {
+// ---------- o brilho ----------
+
+/** Um risco claro na curva de um lóbulo, do lado da luz. Medidas em px. */
+interface Brilho {
+  readonly lobulo: Redondo
+  /** Para que lado do lóbulo ele fica, em radianos. */
+  readonly rumo: number
+  /** A que fundura da beira ele fica. */
+  readonly fundo: number
+  /** Meio comprimento e meia grossura. */
+  readonly longo: number
+  readonly meia: number
+  readonly forca: number
+  /** A força do pingo que segue o risco. */
+  readonly pingo: number
+}
+
+/** O quanto o brilho da limpa pode sair do rumo da luz atrás de beira livre, e os pontos do arco em que ela é provada (radianos). */
+const DESVIOS = [0, -0.35, 0.35, -0.7, 0.7, -1.05, 1.05] as const
+const PROVAS = [-0.6, -0.3, 0, 0.3, 0.6] as const
+/** Quantos px de raio valem cada ponto de beira livre e cada radiano fora do rumo da luz, na escolha do lugar dele. */
+const VALE_A_BEIRA = 6
+const CUSTA_O_DESVIO = 22
+
+/** O brilho da limpa: um só em cada corpo d'água, fino e comprido, na beira livre mais larga e mais de frente para a luz. */
+function umBrilho(g: Geometria, dentes: number): Brilho[] {
+  return corposDeAgua(g.lobulos).flatMap((corpo) => {
+    const lugares = corpo.flatMap((lobulo) =>
+      DESVIOS.map((desvio) => {
+        const rumo = RUMO_DA_LUZ + desvio
+        const livre = beiraLivre(g, lobulo, rumo)
+        return { lobulo, rumo, livre, vale: livre * VALE_A_BEIRA + lobulo.raio - CUSTA_O_DESVIO * Math.abs(desvio) }
+      }),
+    )
+    // Só onde há beira: no meio da água, ou atravessado na parede, o risco leria como fio solto.
+    const naBeira = lugares.filter(({ livre }) => livre >= PROVAS.length / 2)
+    if (naBeira.length === 0) return []
+    const { lobulo, rumo } = naBeira.reduce((a, b) => (b.vale > a.vale ? b : a))
+    return [{ lobulo, rumo, fundo: 3.9 + 2.4 * dentes, longo: Math.min(17, lobulo.raio * 0.85), meia: 0.95, forca: 0.88, pingo: 0 }]
+  })
+}
+
+/** Em quantos pontos do arco virado para `rumo` o lóbulo é mesmo a beira da poça, e não a parede nem o meio da água. */
+function beiraLivre({ corpo, daParede }: Geometria, l: Redondo, rumo: number): number {
+  return PROVAS.filter((p) => {
+    const x = l.x + Math.cos(rumo + p) * l.raio
+    const y = l.y + Math.sin(rumo + p) * l.raio
+    return Math.abs(corpo.d(x, y)) < 3.6 && daParede(x, y) > 5
+  }).length
+}
+
+/** Os lóbulos que se tocam são um corpo d'água só. */
+function corposDeAgua(lobulos: readonly Redondo[]): Redondo[][] {
+  return lobulos.reduce<Redondo[][]>((corpos, l) => {
+    const toca = (corpo: readonly Redondo[]): boolean => corpo.some((m) => Math.hypot(l.x - m.x, l.y - m.y) < l.raio + m.raio)
+    return [...corpos.filter((corpo) => !toca(corpo)), [l, ...corpos.filter(toca).flat()]]
+  }, [])
+}
+
+/** Os da de esgoto, no lóbulo mais do lado da luz: um risco curto com o pingo que o segue e outro, mais fraco, longe dele. */
+function doisBrilhos({ lobulos, corpo }: Geometria, dentes: number): Brilho[] {
   const daLuz = lobulos
     .map((l) => ({ l, x: l.x + LUZ_X * l.raio, y: l.y + LUZ_Y * l.raio }))
-    .filter(({ x, y }) => Math.abs(corpo.d(x, y)) < 3.2 && daParede(x, y) > 6)
+    .filter(({ x, y }) => Math.abs(corpo.d(x, y)) < 3.2)
     .sort((a, b) => b.x * LUZ_X + b.y * LUZ_Y - a.x * LUZ_X - a.y * LUZ_Y)
     .map(({ l }) => l)
   const [primeiro] = daLuz
   if (!primeiro) return []
   const outro = daLuz.find((l) => Math.hypot(l.x - primeiro.x, l.y - primeiro.y) > primeiro.raio + 9)
-  return outro ? [primeiro, outro] : [primeiro]
+  const risco = (lobulo: Redondo, encurta: number, forca: number, pingo: number): Brilho => ({ lobulo, rumo: RUMO_DA_LUZ + 0.1, fundo: 4.4 + 2.4 * dentes, longo: Math.min(10, lobulo.raio * 0.5) * encurta, meia: 1.05, forca, pingo })
+  return [risco(primeiro, 1, 0.86, 0.6), ...(outro ? [risco(outro, 0.6, 0.6, 0)] : [])]
 }
 
-/** O quanto o brilho cobre o ponto: um risco curto na curva do lóbulo e o pingo que o segue. */
-function brilhoEm({ brilhos, fundo }: Geometria, x: number, y: number, escala: number): number {
+/** O quanto os brilhos cobrem o ponto. */
+function brilhoEm(brilhos: readonly Brilho[], x: number, y: number, escala: number): number {
   let maior = 0
-  brilhos.forEach((l, i) => {
-    let a = Math.atan2(y - l.y, x - l.x) - RUMO_DA_LUZ - 0.1
+  for (const { lobulo: l, rumo, fundo, longo, meia, forca, pingo } of brilhos) {
+    let a = Math.atan2(y - l.y, x - l.x) - rumo
     a -= Math.round(a / VOLTA) * VOLTA
     const t = l.raio - Math.hypot(x - l.x, y - l.y) - fundo
     const andado = a * l.raio
-    const longo = Math.min(10, l.raio * 0.5) * (i === 0 ? 1 : 0.6)
     const u = andado / longo
-    if (Math.abs(u) < 1) maior = Math.max(maior, (i === 0 ? 0.86 : 0.6) * firme(Math.abs(t) - MEIA_DO_BRILHO * (1 - u * u) ** 0.7 * (1 - 0.35 * u), escala))
-    if (i === 0) maior = Math.max(maior, 0.6 * firme(Math.hypot(andado - longo - 3.4, t) - 0.8, escala))
-  })
+    if (Math.abs(u) < 1) maior = Math.max(maior, forca * firme(Math.abs(t) - meia * (1 - u * u) ** 0.7 * (1 - 0.35 * u), escala))
+    if (pingo > 0) maior = Math.max(maior, pingo * firme(Math.hypot(andado - longo - 3.4, t) - 0.8, escala))
+  }
   return maior
 }
 
-type Camada = (x: number, y: number, t: number, s: Float32Array) => void
+// ---------- a água ----------
 
-function texturaDaPoca(g: Geometria, tinta: Tinta, porCima?: Camada): Textura {
+/** O azul da limpa enche até esta fundura, em px, e na beira sobra só esta parte dele. */
+const CHEIA = 19
+const NA_BEIRA = 0.05
+/** A fundura é medida estes px mais para lá da luz: o azul encosta na beira iluminada e rala na outra. */
+const RALA_PARA_LA = 4
+/** Na conta da fundura os lóbulos se puxam mais que na beira: com o vinco entre dois, cada um virava um gomo. */
+const LIGA_NO_FUNDO = 26
+
+/**
+ * A limpa: o piso escurece na poça INTEIRA, com ou sem céu em cima, e na beira é ele que aparece, na cor do próprio chão. O
+ * azul mora no miolo: por igual até a beira, a poça lia como gel ou como pano.
+ */
+function aguaLimpa(g: Geometria, tinta: Tinta): Camada {
+  const semVinco = emGrade(g.corpo.b, 2, juntos(g.lobulos, LIGA_NO_FUNDO))
+  const ceu = ceuEspelhado(g)
+  return (x, y, t, dentro, s) => {
+    const fundura = -semVinco.d(x - LUZ_X * RALA_PARA_LA, y - LUZ_Y * RALA_PARA_LA)
+    cobrir(s, tinta.molhado, dentro * tinta.molha[0])
+    cobrir(s, tinta.pelicula, dentro * tinta.cobre * (NA_BEIRA + (1 - NA_BEIRA) * passoSuave(0, CHEIA, fundura)))
+    cobrir(s, tinta.ceu, dentro * tinta.espelha * passoSuave(1, 9, t) * ceu(x, y))
+  }
+}
+
+/** O céu espelhado: o quanto a mancha sai do meio do lóbulo maior, para lá da luz, e até onde ela vai, em raios dele. */
+const CEU_PARA_LA = 0.65
+const ALCANCE_DO_CEU = 1.6
+
+/** O céu na limpa, de 0 a 1: uma mancha só, larga e sem beira. No meio da poça, ela arredondava a água como almofada. */
+function ceuEspelhado({ lobulos, onde }: Geometria): Campo {
+  const maior = lobulos.reduce((a, b) => (b.raio > a.raio ? b : a))
+  const cx = maior.x - LUZ_X * maior.raio * CEU_PARA_LA
+  const cy = maior.y - LUZ_Y * maior.raio * CEU_PARA_LA
+  const alcance = maior.raio * ALCANCE_DO_CEU
+  return (x, y) => {
+    const q = (((x - cx) ** 2 + (y - cy) ** 2) / alcance ** 2) * (1 + 0.3 * vai(x, y, 24, onde + 33))
+    return q >= 1 ? 0 : (1 - q) ** 2
+  }
+}
+
+/** As manchas de céu do esgoto: o tamanho, em px, e o quanto elas deitam, atravessadas no rumo da luz. */
+const MANCHA_NO_ESGOTO = 21
+const DEITA_NO_ESGOTO = 1.4
+
+/** A de esgoto: película grossa, céu em manchas que tapam o molhado, o lodo no fundo e a nata que encosta na beira. */
+function aguaDeEsgoto({ onde }: Geometria, tinta: Tinta, semente: number): Camada {
+  return (x, y, t, dentro, s) => {
+    const ao = (x * LUZ_Y - y * LUZ_X) / DEITA_NO_ESGOTO
+    const pela = x * LUZ_X + y * LUZ_Y
+    const nuvem = vai(ao, pela, MANCHA_NO_ESGOTO, onde + 31) * 0.8 + vai(ao, pela, MANCHA_NO_ESGOTO * 0.3, onde + 33) * 0.2
+    const claro = 0.55 * passoSuave(-0.03, 0.05, nuvem) + 0.45 * passoSuave(0.29, 0.38, nuvem)
+    cobrir(s, tinta.molhado, dentro * tinta.molha[0] * (1 - claro))
+    cobrir(s, tinta.pelicula, dentro * tinta.cobre * (0.72 + 0.32 * passoSuave(0, 8, t)))
+    cobrir(s, tinta.ceu, dentro * tinta.espelha * passoSuave(1.5, 6, t) * claro)
+    cobrir(s, tinta.beira, 0.2 * passoSuave(0, 0.7, vai(x, y, 13, onde + 65)) * passoSuave(2, 8, t))
+    // A nata: grãos claros que se juntam num trecho da beira e somem no resto.
+    const junta = passoSuave(0.05, 0.6, vai(x, y, 26, onde + 61)) * passoSuave(8, 1, t)
+    if (junta <= 0 || t < 0.4) return
+    cobrir(s, NATA, 0.16 * junta)
+    cobrir(s, NATA, 0.42 * Math.max(graoEm(x, y, 2.4, 640 + semente, 0.6 * junta), graoEm(x + 7, y, 4.2, 645 + semente, 0.5 * junta)))
+  }
+}
+
+function texturaDaPoca(g: Geometria, tinta: Tinta, dentes: number, semente: number): Textura {
   const { corpo, onde } = g
-  const [onda, deita] = tinta.nuvem
+  const miolo = tinta.miolo(g, tinta, semente)
+  const brilhos = tinta.brilhos(g, dentes)
   return (_u, _v, x, y, _p, s, escala) => {
     s[5] = 0
     const naParede = g.daParede(x, y)
@@ -139,28 +264,19 @@ function texturaDaPoca(g: Geometria, tinta: Tinta, porCima?: Camada): Textura {
     }
     if (dentro <= 0) return
     const t = -d
-    // O céu espelhado: manchas largas, atravessadas no rumo da luz. Onde ele não pega, vê-se o piso molhado.
-    const ao = (x * LUZ_Y - y * LUZ_X) / deita
-    const pela = x * LUZ_X + y * LUZ_Y
-    const nuvem = vai(ao, pela, onda, onde + 31) * 0.8 + vai(ao, pela, onda * 0.3, onde + 33) * 0.2
-    const claro = 0.55 * passoSuave(-0.03, 0.05, nuvem) + 0.45 * passoSuave(0.29, 0.38, nuvem)
-    cobrir(s, tinta.molhado, dentro * tinta.molha[0] * (1 - claro))
-    // Rasa na beira, um pouco mais cheia para dentro.
-    cobrir(s, tinta.pelicula, dentro * tinta.cobre * (0.72 + 0.32 * passoSuave(0, 8, t)))
-    cobrir(s, tinta.ceu, dentro * tinta.espelha * passoSuave(1.5, 6, t) * claro)
+    miolo(x, y, t, dentro, s)
     cobrir(s, tinta.beira, dentro * 0.26 * passoSuave(4.5, 0, naParede))
-    porCima?.(x, y, t, s)
     // O fio da beira falha aqui e ali, e pesa mais do lado de lá da luz.
     if (t < 3) {
       const [fx, fy] = paraFora(corpo, x, y)
       const longeDaLuz = 0.5 - 0.5 * (fx * LUZ_X + fy * LUZ_Y)
-      cobrir(s, tinta.beira, dentro * (0.3 + 0.32 * longeDaLuz) * passoSuave(-0.55, 0.15, vai(x, y, 10, onde + 51)) * firme(t - 0.95 - 0.45 * longeDaLuz, escala))
+      cobrir(s, tinta.beira, dentro * (tinta.fio[0] + tinta.fio[1] * longeDaLuz) * passoSuave(-0.55, 0.15, vai(x, y, 10, onde + 51)) * firme(t - 0.95 - 0.45 * longeDaLuz, escala))
     }
-    cobrir(s, AGUA.crista, dentro * brilhoEm(g, x, y, escala))
+    cobrir(s, AGUA.crista, dentro * brilhoEm(brilhos, x, y, escala))
   }
 }
 
-/** O pingo que caiu fora: a mesma película, sem céu, com a beira do lado de lá da luz e um ponto de brilho. */
+/** O pingo que caiu fora: a mesma água, sem céu, com a beira do lado de lá da luz e um ponto de brilho. */
 function porRespingos(c: ContextoDoCarimbo, cena: Cena, respingos: readonly Disco[], tinta: Tinta, onde: number): void {
   if (respingos.length === 0) return
   const pingos = noGiro(respingos, c.giro, PX)
@@ -174,10 +290,11 @@ function porRespingos(c: ContextoDoCarimbo, cena: Cena, respingos: readonly Disc
       if (d > 2.5) continue
       const dentro = firme(d, escala)
       cobrir(s, tinta.molhado, 0.14 * passoSuave(1.6, 0.4, d) * (1 - dentro))
-      const paraALuz = longe < 1e-3 ? 0 : (dx * LUZ_X + dy * LUZ_Y) / longe
-      cobrir(s, tinta.pelicula, dentro * (tinta.cobre + 0.08))
-      cobrir(s, tinta.beira, dentro * (0.3 - 0.24 * paraALuz) * firme(-d - 0.85, escala))
-      if (r.raio > 3.4) cobrir(s, AGUA.crista, 0.72 * firme(Math.hypot(dx - LUZ_X * r.raio * 0.42, dy - LUZ_Y * r.raio * 0.42) - 0.75, escala))
+      cobrir(s, tinta.molhado, dentro * tinta.molha[0])
+      cobrir(s, tinta.pelicula, dentro * tinta.cobre * 0.5)
+      const olhaALuz = longe < 1e-3 ? 0 : (dx * LUZ_X + dy * LUZ_Y) / longe
+      cobrir(s, tinta.beira, dentro * (0.26 - 0.2 * olhaALuz) * firme(-d - 0.85, escala))
+      if (r.raio > 3.4) cobrir(s, AGUA.crista, 0.5 * firme(Math.hypot(dx - LUZ_X * r.raio * 0.42, dy - LUZ_Y * r.raio * 0.42) - 0.7, escala))
     }
   }
   cena.partes.push(c.peca(folha(caixaDe(pingos, 4)), { classe: 'liso', rgb: tinta.pelicula }, { bisel: 0, contorno: 0, semente: 30, textura }))
@@ -190,9 +307,10 @@ interface Extra {
 
 function poca(id: string, nome: string, casas: number, salgar: number, tinta: Tinta, desenhos: readonly Desenho[], { parede, espuma = false }: Extra = {}): CarimboPintado {
   const montar = (c: ContextoDoCarimbo, cena: Cena): void => {
+    cena.corDoPiso = tinta.fundo
     const desenho = desenhos[c.semente % desenhos.length]
     const g = medir(c, desenho, (casas * PX) / 2, salto(c.semente, salgar), parede)
-    cena.partes.push(c.peca(folha(g.corpo.b), { classe: 'liso', rgb: tinta.pelicula }, { bisel: 0, contorno: 0, semente: 1, textura: texturaDaPoca(g, tinta, espuma ? nata(c.semente, g.onde) : undefined) }))
+    cena.partes.push(c.peca(folha(g.corpo.b), { classe: 'liso', rgb: tinta.pelicula }, { bisel: 0, contorno: 0, semente: 1, textura: texturaDaPoca(g, tinta, desenho.dentes, c.semente) }))
     porRespingos(c, cena, desenho.respingos ?? [], tinta, g.onde)
     if (espuma) porEspuma(c, cena, g.corpo, desenho.lobulos)
   }
@@ -202,18 +320,6 @@ function poca(id: string, nome: string, casas: number, salgar: number, tinta: Ti
 // ---------- o que boia no esgoto ----------
 
 const NATA: Rgb = rgb('#a2a67c')
-
-/** A espuma que o esgoto encosta na beira: grãos claros que se juntam num trecho dela e somem no resto. */
-function nata(semente: number, onde: number): Camada {
-  return (x, y, t, s) => {
-    const junta = passoSuave(0.05, 0.6, vai(x, y, 26, onde + 61)) * passoSuave(8, 1, t)
-    // O lodo no fundo: nuvens escuras, moles.
-    cobrir(s, SUJA.beira, 0.2 * passoSuave(0, 0.7, vai(x, y, 13, onde + 65)) * passoSuave(2, 8, t))
-    if (junta <= 0 || t < 0.4) return
-    cobrir(s, NATA, 0.16 * junta)
-    cobrir(s, NATA, 0.42 * Math.max(graoEm(x, y, 2.4, 640 + semente, 0.6 * junta), graoEm(x + 7, y, 4.2, 645 + semente, 0.5 * junta)))
-  }
-}
 
 /** Um cacho só de bolhinhas, com as miúdas para um lado da maior, e umas duas perdidas. */
 function porEspuma(c: ContextoDoCarimbo, cena: Cena, corpo: Forma, lobulos: readonly Disco[]): void {
@@ -296,7 +402,7 @@ const AVESSAS: readonly Desenho[] = NUVENS.map(({ lobulos, dentes }) => ({ dente
 
 export const carimbo = poca('poca-rasa', 'Poça rasa', 2.2, 11, LIMPA, NUVENS)
 export const redonda = poca('poca-rasa-redonda', 'Poça rasa redonda', 1.3, 12, LIMPA, REDONDAS)
-export const comprida = poca('poca-rasa-comprida', 'Poça rasa comprida', 3.1, 13, CORREDOR, COMPRIDAS)
+export const comprida = poca('poca-rasa-comprida', 'Poça rasa comprida', 3.1, 13, LIMPA, COMPRIDAS)
 export const encostada = poca('poca-rasa-encostada', 'Poça rasa de encostar', 2.2, 14, LIMPA, ENCOSTADAS, { parede: PAREDE_DA_POCA_EM_CASAS })
 export const suja = poca('poca-rasa-suja', 'Poça rasa de esgoto', 2.2, 15, SUJA, AVESSAS, { espuma: true })
 
