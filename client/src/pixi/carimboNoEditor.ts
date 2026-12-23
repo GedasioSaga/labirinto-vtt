@@ -1,6 +1,7 @@
 import type { Carimbo, CarimboImportado, MapData } from '../types/map'
 import type { Point } from './world'
 import { criarSpray, criarTraco, idsDebaixoDaBorracha, raioDoSpray, tamanhoNatural, TETO_DE_CARIMBOS, type ResultadoDoCarimbo, type Spray } from '../lib/carimbos'
+import { criarTracoDoFio } from '../lib/tracoDoFio'
 import { carimboDoCatalogo, tracoDoCarimbo } from '../carimbos/catalogo'
 import { consultaDaTerra, unidadeDoRelevo } from '../lib/relevo'
 import { visibleRegions } from '../lib/layers'
@@ -106,8 +107,9 @@ export function criarGestoDoCarimbo(dep: {
     /**
      * Carimbo: o primeiro objeto cai no ponto exato (o clique), e o spray só
      * espalha se a mão andar. Traço: o primeiro também, e o arrasto solta um a
-     * cada passo fixo ao longo do caminho (`criarTraco`). Borracha (ou Alt):
-     * guarda o caminho e apaga na prévia o que vai sair.
+     * cada passo fixo ao longo do caminho (`criarTraco`); a peça de linha segue
+     * a mão ponta com ponta (`criarTracoDoFio`). Borracha (ou Alt): guarda o
+     * caminho e apaga na prévia o que vai sair.
      */
     comecar(worldPoint, screen, alt) {
       const { map: mapaInteiro, carimboModo, carimboEscolhido, carimboTamanho, carimboLargura, carimboDensidade, carimboEspaco } = useMapStore.getState()
@@ -133,7 +135,9 @@ export function criarGestoDoCarimbo(dep: {
       if (carimboModo === 'traco') {
         // O traço vai aonde a mão vai: sem a costa nem o espaço dos que já estão (a sebe por cima da
         // sebe, a trilha de pedras que entra na água). Barra e camada travada: o `carimbar` do soltar.
-        novo = criarTraco({ tipo: carimboEscolhido, tamanho, espaco: carimboEspaco, jeito: tracoDoCarimbo(carimboEscolhido), vagas })
+        const jeito = tracoDoCarimbo(carimboEscolhido)
+        const doTraco = { tipo: carimboEscolhido, tamanho, espaco: carimboEspaco, jeito, vagas }
+        novo = jeito.fio === undefined ? criarTraco(doTraco) : criarTracoDoFio(doTraco, jeito.fio)
       } else {
         // A costa manda no spray: começou na terra, só põe na terra; no mar,
         // só no mar (pedras no mar). Sem terra no mapa, em qualquer lugar.

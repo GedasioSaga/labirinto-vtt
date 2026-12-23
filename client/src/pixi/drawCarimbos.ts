@@ -1,6 +1,7 @@
 import { CanvasSource, Container, ImageSource, Sprite, Texture } from 'pixi.js'
 import type { Carimbo, CarimboImportado, MapData } from '../types/map'
-import { ehTipoImportado, mesmosCarimbos, radianosDoImportado, varianteDoGiro } from '../lib/carimbos'
+import { ehTipoImportado, imagemNoGiro, mesmosCarimbos, radianosDoImportado, varianteDoGiro } from '../lib/carimbos'
+import { rotationDelta } from '../lib/roomRotation'
 import { andarDoCarimbo } from '../regras/carimbosDeCima'
 import { unidadeDoRelevo } from '../lib/relevo'
 import { desenhadoLigado } from '../lib/estiloDoMapa'
@@ -53,6 +54,7 @@ import type { MovimentoDasChamas } from './chamasDasFogueiras'
  * VISTO DE CIMA (22/12/2026, item 16; `carimbos/pintados/`): a peça é pintada fora da thread da página e chega depois,
  * primeiro um esboço em poucos texels, para a cena aparecer inteira logo, e em seguida a arte cheia no lugar dele. As que
  * chegam juntas entram num redesenho só. A copa cobre o que está embaixo dela, ao norte ou ao sul (`andarDoCarimbo`).
+ * Na peça de linha (o cordão de hera) o sprite gira no que falta do rumo pintado até o giro dela (`imagemNoGiro`).
  */
 
 /** Lado do desenho de cada objeto, em texels: nítido de perto no editor (o celular passa menos). */
@@ -89,6 +91,8 @@ export interface ArteNoPalco {
   transposta?: boolean
   /** A parte que acende (`DefinicaoDeCarimbo.brilho`), no mesmo quadro e lado do corpo; ausente = nada acende. */
   brilho?: Texture
+  /** O rumo (graus) em que a imagem foi pintada: o sprite gira no que falta até o giro do objeto. Ausente = não gira. */
+  rumo?: number
 }
 
 export interface EntradaDosCarimbos {
@@ -257,6 +261,15 @@ function pintarPedacoPadrao(pedaco: PedacoDeSombra): Texture | null {
 /** A arte guardada: pronta (ou o esboço dela), assando (a imagem importada abrindo, o visto de cima na fila) ou sem jeito (`null`). */
 type Guardada = ArteNoPalco | null | 'assando'
 
+const noRumo = (arte: ArteNoPalco | null, rumo: number | undefined): ArteNoPalco | null => (arte === null || rumo === undefined ? arte : { ...arte, rumo })
+
+/** O objeto da prévia não andou, não girou nem mudou de tamanho desde o passo anterior: o sprite dele fica. */
+const noMesmoLugar = (a: Carimbo, b: Carimbo): boolean =>
+  a.tipo === b.tipo && a.x === b.x && a.y === b.y && a.giro === b.giro && a.tamanho === b.tamanho
+
+/** Quanto o sprite gira, em radianos, para a imagem pintada no rumo da arte chegar ao giro do objeto. */
+const radianosQueFaltam = (c: Carimbo, { rumo }: ArteNoPalco): number => (rumo === undefined ? 0 : (rotationDelta(rumo, c.giro) * Math.PI) / 180)
+
 interface PedacoNoPalco {
   sprite: Sprite
   assinatura: string
@@ -320,7 +333,7 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
   const sombrasDaPrevia = new Map<ArteNoPalco, Texture>()
   const objetos = new Map<string, Sprite>()
   const pedacos = new Map<string, PedacoNoPalco>()
-  const previa = new Map<string, { corpo: Sprite; sombra: Sprite | null }>()
+  const previa = new Map<string, { carimbo: Carimbo; arte: ArteNoPalco; corpo: Sprite; sombra: Sprite | null }>()
   /** O que a prévia em curso mostra: a arte que chega no meio do gesto a refaz. */
   let gesto: { novos: readonly Carimbo[]; importados: readonly CarimboImportado[] | undefined } | null = null
   let apagandoAgora: ReadonlySet<string> = new Set()
@@ -465,24 +478,26 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
     opcoes.aoMudarVisibilidade?.(agora)
   }
 
-  function arteDe(tipo: string, giro: number, importados: readonly CarimboImportado[] | undefined): ArteNoPalco | null {
-    const desenhada = arteDesenhada(tipo, giro)
+  function arteDe(carimbo: Carimbo, importados: readonly CarimboImportado[] | undefined): ArteNoPalco | null {
+    const { tipo } = carimbo
+    const desenhada = arteDesenhada(tipo, carimbo.giro)
     if (desenhada !== null) return desenhada
     const importado = ehTipoImportado(tipo) ? importados?.find((c) => c.id === tipo) : undefined
     // Importado que não veio com o mapa (desfeito, de outra cena): não sai.
     if (ehTipoImportado(tipo) && importado === undefined) return null
-    const variante = importado === undefined ? varianteDoGiro(giro) : 0
+    const { variante, rumo } = importado === undefined ? imagemNoGiro(carimbo) : { variante: 0, rumo: undefined }
     const chave = `${tipo}#${variante}`
     const guardada = artes.get(chave)
     if (guardada !== undefined) return guardada === 'assando' ? null : guardada
-    const feita = assar(tipo, variante, importado, (esboco) => receberArte(chave, esboco))
+    const feita = assar(tipo, variante, importado, (esboco) => receberArte(chave, noRumo(esboco, rumo)))
     if (!(feita instanceof Promise)) {
-      artes.set(chave, feita)
-      return feita
+      const pronta = noRumo(feita, rumo)
+      artes.set(chave, pronta)
+      return pronta
     }
     artes.set(chave, 'assando')
     void feita.then(
-      (arte) => receberArte(chave, arte),
+      (arte) => receberArte(chave, noRumo(arte, rumo)),
       () => receberArte(chave, null),
     )
     return null
@@ -556,7 +571,7 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
     sprite.scale.set(lado / textura.orig.width, (transposta ? -lado : lado) / textura.orig.height)
     // O IMPORTADO não tem oito desenhos: gira a imagem em volta do meio. De verdade só com o giro
     // livre (o mestre girou, alças de 16/11/2026); sem ele, a inclinação leve de antes.
-    sprite.rotation = transposta ? Math.PI / 2 : ehTipoImportado(c.tipo) ? radianosDoImportado(c) : 0
+    sprite.rotation = transposta ? Math.PI / 2 : ehTipoImportado(c.tipo) ? radianosDoImportado(c) : radianosQueFaltam(c, arte)
   }
 
   function caixaDaSombra(c: Carimbo, arte: ArteNoPalco): { x: number; y: number; largura: number; altura: number } {
@@ -683,7 +698,7 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
     const lista = entrada.carimbos ?? []
     const prontos: Array<{ c: Carimbo; arte: ArteNoPalco }> = []
     for (const c of lista) {
-      const arte = arteDe(c.tipo, c.giro, entrada.importados)
+      const arte = arteDe(c, entrada.importados)
       if (arte !== null) prontos.push({ c, arte })
     }
     const vivos = new Set(prontos.map(({ c }) => c.id))
@@ -784,9 +799,12 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
       previa.delete(id)
     }
     for (const c of novos) {
-      if (previa.has(c.id)) continue
-      const arte = arteDe(c.tipo, c.giro, importados)
-      if (arte === null) continue
+      const antes = previa.get(c.id)
+      // O módulo da ponta do fio anda com a mão: até a imagem do rumo novo chegar, a que ele já mostrava gira no lugar dela.
+      const arte = arteDe(c, importados) ?? antes?.arte ?? null
+      if (arte === null || (antes?.arte === arte && noMesmoLugar(antes.carimbo, c))) continue
+      antes?.corpo.destroy()
+      antes?.sombra?.destroy()
       const corpo = new Sprite(arte.corpo)
       posicionar(corpo, c, arte)
       const texturaDaSombra = sombraDaPrevia(arte)
@@ -809,7 +827,7 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
       }
       // De trás para a frente também na prévia (o Pixi ordena pelo zIndex).
       corpo.zIndex = andarDoCarimbo(c.tipo) * PESO_DO_ANDAR + c.y
-      previa.set(c.id, { corpo, sombra })
+      previa.set(c.id, { carimbo: c, arte, corpo, sombra })
       rascunhoCorpos.addChild(corpo)
     }
   }

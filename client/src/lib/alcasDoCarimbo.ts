@@ -2,7 +2,8 @@ import type { Carimbo } from '../types/map'
 import type { Point } from '../pixi/world'
 import { boxCorners, type Corner } from './objectTransform'
 import {
-  caixaDoCarimbo, carimboDestravado, ehTipoImportado, normalizarGiro, radianosDoImportado, TAMANHO_DO_CARIMBO_MAX, TAMANHO_DO_CARIMBO_MIN, varianteDoGiro,
+  caixaDoCarimbo, carimboDestravado, desenhosDaLinha, ehTipoImportado, normalizarGiro, radianosDoImportado, TAMANHO_DO_CARIMBO_MAX, TAMANHO_DO_CARIMBO_MIN,
+  varianteDoGiro,
 } from './carimbos'
 import { normalizeRotation, rotatePointAround, rotationTrig, roomRotateHandle, snapRoomRotation, type RoomRotateHandle } from './roomRotation'
 import { camadaTravadaDoItem } from './camadas/trava'
@@ -23,7 +24,8 @@ import type { CamposDeCamadas } from './camadas/consulta'
  * - GIRAR: a bolinha no palito da sala e do objeto (`roomRotateHandle`), em
  *   volta do meio da caixa. O da biblioteca anda de 45 em 45 graus: ele tem oito
  *   desenhos (`varianteDoGiro`), e girar entre eles mantém a sombra certa, com a
- *   luz parada. O importado gira livre (Shift: de 15 em 15, como o objeto): o
+ *   luz parada. A peça de linha dela (o cordão de hera, `imagemNoGiro`) e o
+ *   importado giram livres (Shift: de 15 em 15, como o objeto). No importado, o
  *   primeiro arrasto liga o `giroLivre` dele, e a imagem que só inclinava uns
  *   graus passa a girar de verdade. Sem arrasto, o mapa de antes fica igual.
  */
@@ -48,11 +50,12 @@ export function centroDoCarimbo(c: Carimbo): Point {
 
 /**
  * O ângulo que a tela mostra, em graus de −180 a 180: no da biblioteca, o do
- * desenho escolhido (o giro 137 desenha o de 135); no importado com giro
- * livre, o giro dele; no importado de antes, a inclinação que a imagem tem
- * (`radianosDoImportado`), para a bolinha sair de onde a imagem aponta.
+ * desenho escolhido (o giro 137 desenha o de 135); na peça de linha e no
+ * importado com giro livre, o giro dele; no importado de antes, a inclinação que
+ * a imagem tem (`radianosDoImportado`), para a bolinha sair de onde a imagem aponta.
  */
 export function anguloVisivelDoCarimbo(c: Pick<Carimbo, 'tipo' | 'giro' | 'giroLivre'>): number {
+  if (desenhosDaLinha(c.tipo) > 0) return normalizeRotation(c.giro)
   if (!ehTipoImportado(c.tipo)) return normalizeRotation(varianteDoGiro(c.giro) * PASSO_DO_GIRO_DA_BIBLIOTECA)
   return normalizeRotation(c.giroLivre === true ? c.giro : (radianosDoImportado(c) * 180) / Math.PI)
 }
@@ -91,10 +94,10 @@ export function naAlcaDeGirarDoCarimbo(c: Carimbo, ponto: Point, cameraScale: nu
 /**
  * Onde o giro do arrasto para, a partir do ângulo `bruto` (o do começo mais o
  * que a mão andou), em graus de −180 a 180. Biblioteca: o desenho mais perto,
- * de 45 em 45 (o Shift não muda nada). Importado: grau inteiro; Shift, de 15 em 15.
+ * de 45 em 45 (o Shift não muda nada). Importado e peça de linha: grau inteiro; Shift, de 15 em 15.
  */
 export function giroDoCarimboNoArrasto(c: Pick<Carimbo, 'tipo'>, bruto: number, shift: boolean): number {
-  if (ehTipoImportado(c.tipo)) return snapRoomRotation(bruto, shift)
+  if (ehTipoImportado(c.tipo) || desenhosDaLinha(c.tipo) > 0) return snapRoomRotation(bruto, shift)
   return normalizeRotation(Math.round(bruto / PASSO_DO_GIRO_DA_BIBLIOTECA) * PASSO_DO_GIRO_DA_BIBLIOTECA)
 }
 

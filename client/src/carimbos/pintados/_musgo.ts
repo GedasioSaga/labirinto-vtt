@@ -126,27 +126,30 @@ export function porMusgo(c: ContextoDoCarimbo, cena: Cena, m: Mancha, numero: nu
   }
 }
 
-/** Uma almofada: uma cúpula baixa do mesmo veludo, clara do lado da luz, com folhinhas na beira. */
+/**
+ * Uma almofada: um inchaço baixo no mesmo veludo do tapete, só um pouco mais claro do lado da luz. Sem tom próprio, sem coroa
+ * de folhas e quase sem sombra de propósito: com o degradê cheio, ela lia como moita redonda no chão da gruta.
+ */
 export function porAlmofada(c: ContextoDoCarimbo, cena: Cena, l: Lobulo, numero: number, j: JeitoDoMusgo): void {
   const { escada } = j.cores
   const semente = 14600 + numero * 10 + c.semente
   const sorte = sorteioDaPeca(c.semente, 14700 + numero)
   const cupula = mancha([l], [], { semente, liga: 6, torta: 6, onda: 9 })
-  /** O degrau da escada num ponto da cúpula: o lado da luz sobe, a beira desce. */
-  const degrau = (x: number, y: number): number => {
+  /** A luz da cúpula rasa: o lado do sol sobe, a beira desce. */
+  const luz = (x: number, y: number): number => {
     const dx = (x - l.x) / l.raio
     const dy = (y - l.y) / l.raio
-    return 2.1 + 1.25 * (dx * LUZ_X + dy * LUZ_Y) - 0.45 * (dx * dx + dy * dy)
+    return dx * LUZ_X + dy * LUZ_Y - 0.35 * (dx * dx + dy * dy)
   }
-  const textura: Textura = (_u, _v, x, y, p, s) => {
-    const cor = tomDaEscada(escada, degrau(x, y) + 0.9 * ruido(x * 0.3 + p.su, y * 0.3 + p.sv))
-    for (let i = 0; i < 3; i += 1) s[i] = cor[i]
-    s[3] += 1.3 * veludo(x, y, semente)
+  const doTapete = texturaDoMusgo(escada, semente)
+  const textura: Textura = (u, v, x, y, p, s, escala) => {
+    doTapete(u, v, x, y, p, s, escala)
+    s[3] += 0.18 * luz(x, y)
   }
-  cena.partes.push(c.peca(cupula, { classe: 'folha', rgb: escada[2] }, { textura, bisel: 1.4, contorno: 0, semente, projeta: { dist: 3, forca: 0.42, suave: 2 } }))
-  for (const q of naBeira(cupula, 0.6, j.vao, semente + 1)) {
+  cena.partes.push(c.peca(cupula, { classe: 'folha', rgb: escada[2] }, { textura, bisel: 1.2, contorno: 0, semente, projeta: { dist: 1.5, forca: 0.26, suave: 1.6 } }))
+  for (const q of naBeira(cupula, 0.6, j.vao * 2.2, semente + 1)) {
     const rumo = q.fora + (sorte(q.numero, 1) - 0.5) * 1.1
     const [longa, larga] = j.folha
-    porFolhinha(c, cena, q.x - Math.cos(rumo) * longa * 0.55, q.y - Math.sin(rumo) * longa * 0.55, rumo, longa * (0.8 + 0.3 * sorte(q.numero, 2)), larga, tons(escada, degrau(q.x, q.y) + 0.2 + (sorte(q.numero, 3) - 0.5) * 0.6), 100 + q.numero)
+    porFolhinha(c, cena, q.x - Math.cos(rumo) * longa * 0.55, q.y - Math.sin(rumo) * longa * 0.55, rumo, longa * (0.8 + 0.3 * sorte(q.numero, 2)), larga, tons(escada, 2 + 0.7 * luz(q.x, q.y) + (sorte(q.numero, 3) - 0.5) * 0.6), 100 + q.numero)
   }
 }

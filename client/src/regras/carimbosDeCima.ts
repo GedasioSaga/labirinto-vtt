@@ -14,6 +14,8 @@ export interface CarimboDeCima {
   readonly andar: number
   /** Encosta na parede, na água ou na árvore: nasce no giro 0, e não num giro sorteado. */
   readonly ladoCerto: boolean
+  /** A peça de linha (`TracoDoCarimbo.fio`) gira no ângulo de verdade e alterna estes desenhos; 0 = o giro escolhe entre os oito. */
+  readonly desenhos: number
 }
 
 /**
@@ -27,8 +29,11 @@ export const ANDAR_DO_CARIMBO = { mancha: -3, miudo: -2, plato: -1, dePe: 0, cop
 const POR_TIPO: ReadonlyMap<string, CarimboDeCima> = new Map(
   FAMILIAS_VISTAS_DE_CIMA.flatMap(({ andar, pecas }) =>
     Object.entries(pecas).map(
-      ([id, { casas, altura, ladoCerto }]) =>
-        [id, { casas, altura, andar: ANDAR_DO_CARIMBO[andar ?? (altura === 0 ? 'miudo' : 'dePe')], ladoCerto: ladoCerto === true }] as const,
+      ([id, { casas, altura, ladoCerto, traco }]) =>
+        [
+          id,
+          { casas, altura, andar: ANDAR_DO_CARIMBO[andar ?? (altura === 0 ? 'miudo' : 'dePe')], ladoCerto: ladoCerto === true, desenhos: traco?.fio?.desenhos ?? 0 },
+        ] as const,
     ),
   ),
 )

@@ -1,5 +1,5 @@
 /** As fichas das peças vistas de cima: as copas, as moitas, o capim, as folhas e as trepadeiras. As regras da tabela estão no alto de `../tabela.ts`. */
-import { FITA, FITA_LARGA, type FamiliaVistaDeCima } from './tipos'
+import { CORDAO, CORDAO_SECO, CORDAO_TRES_PONTAS, FITA, type FamiliaVistaDeCima } from './tipos'
 
 export const PLANTAS: readonly FamiliaVistaDeCima[] = [
   {
@@ -370,12 +370,15 @@ export const PLANTAS: readonly FamiliaVistaDeCima[] = [
     andar: 'copa',
     busca: 'trepadeira cipo muro parede ruina folha',
     pecas: {
-      'hera-em-cordao': { nome: 'Cordão de hera', casas: 1.2, altura: 0, sombra: 'nenhuma', traco: FITA },
-      'hera-em-cordao-tres-pontas': { nome: 'Cordão de hera de três pontas', casas: 1.2, altura: 0, sombra: 'nenhuma', traco: FITA },
-      'hera-em-cordao-cheio': { nome: 'Cordão de hera cheio no meio', casas: 2, altura: 0, sombra: 'nenhuma', traco: FITA_LARGA },
-      'hera-em-cordao-falhado': { nome: 'Cordão de hera falhado', casas: 1.2, altura: 0, sombra: 'nenhuma', traco: FITA },
-      'hera-em-cordao-ramo': { nome: 'Cordão de hera com ramo', casas: 2, altura: 0, sombra: 'nenhuma', traco: FITA_LARGA },
-      'hera-em-cordao-seca': { nome: 'Cordão de hera seca', casas: 1.2, altura: 0, sombra: 'nenhuma', traco: FITA },
+      'hera-em-cordao': { nome: 'Cordão de hera', casas: 1.2, altura: 0, sombra: 'nenhuma', traco: CORDAO },
+      'hera-em-cordao-tres-pontas': { nome: 'Cordão de hera de três pontas', casas: 1.2, altura: 0, sombra: 'nenhuma', traco: CORDAO_TRES_PONTAS },
+      'hera-em-cordao-falhado': { nome: 'Cordão de hera falhado', casas: 1.2, altura: 0, sombra: 'nenhuma', traco: CORDAO },
+      'hera-em-cordao-seca': { nome: 'Cordão de hera seca', casas: 1.2, altura: 0, sombra: 'nenhuma', traco: CORDAO_SECO },
+      'hera-em-cordao-cheio': { nome: 'Cordão de hera cheio no meio', casas: 2, altura: 0, sombra: 'nenhuma' },
+      'hera-em-cordao-ramo': { nome: 'Cordão de hera com ramo', casas: 2, altura: 0, sombra: 'nenhuma' },
+      'hera-em-cordao-quina': { nome: 'Tufo da quina do cordão', casas: 0.8, altura: 0, sombra: 'nenhuma' },
+      'hera-em-cordao-quina-tres-pontas': { nome: 'Tufo da quina de três pontas', casas: 0.8, altura: 0, sombra: 'nenhuma' },
+      'hera-em-cordao-quina-seca': { nome: 'Tufo da quina seco', casas: 0.8, altura: 0, sombra: 'nenhuma' },
     },
   },
   {

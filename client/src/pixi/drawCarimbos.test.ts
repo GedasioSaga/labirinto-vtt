@@ -364,4 +364,31 @@ describe('carimbos no palco', () => {
     expect(corpos.every((s) => s.alpha === 1)).toBe(true)
     r.destruir()
   })
+
+  it('a peça de linha (o cordão de hera): o desenho vem do id, o sprite gira no que falta do rumo pintado, e a prévia segue o módulo que anda', () => {
+    const f = falsos()
+    const r = createCarimbosRenderer({ assar: f.assar, pintarPedaco: f.pintarPedaco })
+    const cordao = (id: string, giro: number, x = 100): Carimbo => ({ ...objeto(id, x, 100, 'hera-em-cordao'), giro })
+    const noPalco = (sprites: readonly Sprite[]) =>
+      sprites.map((s) => ({ x: s.x, graus: Math.round((s.rotation * 180) / Math.PI) })).sort((a, b) => a.x - b.x)
+    // Uma reta a 20 graus: todos pintados no rumo de 0, girados nos 20 que faltam, e com mais de um desenho entre eles.
+    r.atualizar(entrada('c1', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((id, i) => cordao(id, 20, 100 + i * 10))))
+    const variantes = f.assar.mock.calls.map(([, variante]) => variante)
+    expect(variantes.every((v) => v % 8 === 0)).toBe(true)
+    expect(variantes.length).toBeGreaterThan(1)
+    // 350 graus é o rumo de 0 dez graus para trás, não uma volta quase inteira. As outras peças não giram.
+    r.atualizar(entrada('c1', [cordao('a', 350), { ...objeto('sebe', 300, 100, 'sebe'), giro: 20 }]))
+    expect(noPalco(filhos(r.camada, 'carimbos-corpos'))).toEqual([{ x: 100, graus: -10 }, { x: 300, graus: 0 }])
+    const rascunho = r.camada.getChildByLabel('carimbos-rascunho')
+    if (rascunho === null) throw new Error('sem rascunho')
+    const naPrevia = () => noPalco(rascunho.children[1].children as Sprite[])
+    r.mostrarPrevia([cordao('ponta', 0)], new Set(), undefined)
+    r.mostrarPrevia([cordao('ponta', 30, 140)], new Set(), undefined)
+    expect(naPrevia()).toEqual([{ x: 140, graus: -15 }])
+    // A imagem do rumo de 90 ainda não chegou: a de 45, que já estava ali, gira no lugar dela.
+    f.assar.mockReturnValueOnce(new Promise<ArteNoPalco | null>(() => {}))
+    r.mostrarPrevia([cordao('ponta', 90, 180)], new Set(), undefined)
+    expect(naPrevia()).toEqual([{ x: 180, graus: 45 }])
+    r.destruir()
+  })
 })

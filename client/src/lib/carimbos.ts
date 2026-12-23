@@ -3,6 +3,7 @@ import { pisoLido } from './pisoDaEntidade'
 import { camadaLida } from './camadas/arquivo'
 import { andarDoCarimbo, carimboDeCima, estaNoAr } from '../regras/carimbosDeCima'
 import { alturaLida } from '../regras/sombra/leitura'
+import { sementeDoTexto } from './dados3d/acaso'
 
 /**
  * CARIMBOS (fatia 5 do plano do relevo de 09/10/2026): a ferramenta em que o
@@ -110,6 +111,33 @@ export function fatorDeEspaco(densidade: number): number {
 /** O desenho a usar entre os oito que cada objeto da biblioteca tem (um a cada 45°). */
 export function varianteDoGiro(giro: number): number {
   return ((Math.round(giro / 45) % 8) + 8) % 8
+}
+
+/** Qual dos `quantos` desenhos é o deste objeto: sai do id, que é o mesmo no mapa, no arquivo e na tela da jogadora. */
+export function desenhoDoId(id: string, quantos: number): number {
+  return sementeDoTexto(id) % quantos
+}
+
+/** A imagem de um objeto da biblioteca: qual delas, e o rumo (graus) em que foi pintada. Sem `rumo`, o sprite não gira. */
+export interface ImagemDoCarimbo {
+  readonly variante: number
+  readonly rumo?: number
+}
+
+/**
+ * O giro escolhe um dos oito desenhos. Na peça de LINHA (`TracoDoCarimbo.fio`, o cordão de hera) ele só diz o rumo: a
+ * imagem é a do rumo mais perto, o sprite gira no que falta (até 22,5°, e a luz não denuncia numa folha miúda), e quem
+ * escolhe o desenho é o id. Com os dois presos ao giro, a reta repetia sempre o mesmo e a diagonal livre saía em escada.
+ */
+export function imagemNoGiro(c: Pick<Carimbo, 'id' | 'tipo' | 'giro'>): ImagemDoCarimbo {
+  const variante = varianteDoGiro(c.giro)
+  const desenhos = desenhosDaLinha(c.tipo)
+  return desenhos === 0 ? { variante } : { variante: variante + 8 * desenhoDoId(c.id, desenhos), rumo: variante * 45 }
+}
+
+/** Quantos desenhos a peça de linha tem; 0 nas outras, em que o giro escolhe entre os oito. */
+export function desenhosDaLinha(tipo: string): number {
+  return carimboDeCima(tipo)?.desenhos ?? 0
 }
 
 /** Giro guardado: inteiro de 0 a 359. */
@@ -673,6 +701,20 @@ export interface TracoDoCarimbo {
   readonly achata?: number
   /** Escolher este carimbo liga o Traço (e escolher outro sem esta marca volta ao Carimbo). */
   readonly preferido?: boolean
+  /** A peça fina e comprida que vira linha: quem a risca é `lib/tracoDoFio.ts`, e não o passo fixo daqui. */
+  readonly fio?: FioDoTraco
+}
+
+/** As medidas são frações do tamanho do módulo. */
+export interface FioDoTraco {
+  /** Do meio do módulo a cada ponta do fio. */
+  readonly meia: number
+  /** De um módulo ao outro na curva fechada; na reta vale o `espaco`. */
+  readonly naCurva: number
+  /** Quantos desenhos se alternam ao longo da linha (`imagemNoGiro`). */
+  readonly desenhos: number
+  /** O carimbo que cobre as duas pontas em cada quina. */
+  readonly quina: string
 }
 
 /** O carimbo sem jeito próprio: um ao lado do outro, a um tamanho de distância (a fileira de árvores). */

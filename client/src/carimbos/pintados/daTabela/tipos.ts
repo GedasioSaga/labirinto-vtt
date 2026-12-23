@@ -36,5 +36,10 @@ export type GrupoVistoDeCima = 'copas' | 'moitas' | 'capim' | 'folhas' | 'trepad
 export const FITA: TracoDoCarimbo = { espaco: 0.8, emenda: true, rumo: true, preferido: true }
 /** A mesma emenda, na peça que também se põe sozinha: escolhê-la não liga o Traço. */
 export const FITA_LARGA: TracoDoCarimbo = { espaco: 0.8, emenda: true, rumo: true, preferido: false }
+/** A linha fina que segue a mão no ângulo dela, com os desenhos trocando e um tufo em cada quina: o cordão de hera. */
+const cordao = (quina: string): TracoDoCarimbo => ({ ...FITA, fio: { meia: 0.39, naCurva: 0.5, desenhos: 4, quina } })
+export const CORDAO = cordao('hera-em-cordao-quina')
+export const CORDAO_TRES_PONTAS = cordao('hera-em-cordao-quina-tres-pontas')
+export const CORDAO_SECO = cordao('hera-em-cordao-quina-seca')
 /** Uma atrás da outra, com vão entre elas e no rumo da mão: a folha que desce a corrente. */
 export const FILA: TracoDoCarimbo = { espaco: 1.2, rumo: true }

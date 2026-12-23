@@ -6,8 +6,8 @@
  * Fica no topo da pedra, nunca na lateral. Os oito desenhos são oito manchas diferentes, do mesmo tamanho.
  *
  * O que não serviu: grão em grade no miolo, que lia como caviar; braços em roda, que faziam estrela-do-mar ou boneco; e
- * almofada alta, toda de folhinhas, que lia como brócolis. A forma sai torta por ruído e as sementes foram escolhidas uma a
- * uma, olhando.
+ * almofada alta, que lia como brócolis ou moita. A forma sai torta por ruído e as sementes foram escolhidas uma a uma,
+ * olhando.
  */
 import { passoSuave, type Rgb } from '../../texturas/ruido'
 import { ruido } from '../../texturas/meioTermo/moveis/motor'
@@ -127,7 +127,10 @@ function rente(montagem: Montagem, sementes: readonly number[], j: Jeito): Monta
   }
 }
 
-/** As almofadas: duas ou três cúpulas baixas encostadas, que sobem de um tapetinho rente. */
+/** O raio da cúpula, da mancha que a cerca: sobra tapete rente em volta. Encostadas na beira, as cúpulas faziam contorno de moita. */
+const CUPULA = 0.78
+
+/** As almofadas: duas ou três cúpulas baixas, que sobem de um tapetinho rente. */
 function almofadas(j: Jeito): MontarCarimbo {
   return (sorteado, cena) => {
     const c = semear(sorteado, DA_ALMOFADA)
@@ -142,7 +145,7 @@ function almofadas(j: Jeito): MontarCarimbo {
     const chao = mancha(cupulas.map((l) => ({ ...l, raio: l.raio + 5 })), girar(c, furos(c, j)), { ...BEIRA, semente: 15500 + c.semente })
     cena.sombras.push({ forma: chao, z: 2, suave: 1.6, forca: 0.3 })
     porMusgo(c, cena, chao, 0, j)
-    cupulas.forEach((l, i) => porAlmofada(c, cena, l, i, j))
+    cupulas.forEach((l, i) => porAlmofada(c, cena, { ...l, raio: l.raio * CUPULA }, i, j))
   }
 }
 
