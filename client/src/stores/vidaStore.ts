@@ -29,8 +29,8 @@ import { pisoDe } from '../lib/pisos'
 import { chamarACacada, toqueNaCena } from '../lib/vida/alarmeNaCena'
 import type { JuizDaFicha } from '../regras/vida/juiz'
 import type { SuspeitaDeUm } from '../lib/vida/suspeita'
-import { furtividadeDe, type FurtividadeNoFio, pedraPode, proximaPedra, VOO_DA_PEDRA_MS } from '../regras/vida/furtividade'
-import { depoisDosGuardas, escurosDaCena, FURTIVIDADE_DA_FICHA_ZERO, telasDaFurtividade, type FurtividadeDaFicha, passosNaCena } from '../lib/vida/furtividade'
+import { furtividadeDe, pedraPode, proximaPedra, VOO_DA_PEDRA_MS } from '../regras/vida/furtividade'
+import { depoisDosGuardas, escurosDaCena, FURTIVIDADE_DA_FICHA_ZERO, telasDaFurtividade, type FurtividadeDaFicha, passosNaCena, type TelaDaFicha } from '../lib/vida/furtividade'
 import { type CenaDaVida, type Figurante, MAIOR_PASSO_DA_VIDA_MS, PASSO_DA_GENTE_MS, PASSO_DA_VIDA_MS } from '../lib/vida/tipos'
 import { SONDA_LIGADA } from '../lib/sondaDeDesempenho'
 import type { MapData, Periodo } from '../types/map'
@@ -318,7 +318,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const eventos: EventoDoGuarda[] = []
     const alarmes = new Map(antes.alarmes)
     let furtividade: ReadonlyMap<string, FurtividadeDaFicha> = antes.furtividade
-    const telas = new Map<string, ReadonlyMap<string, FurtividadeNoFio>>()
+    const telas = new Map<string, ReadonlyMap<string, TelaDaFicha>>()
     let ouvidosVivos = antes.ouvidos
     numeroDoTique += 1
     for (const [indice, cena] of cenasDaVida().entries()) {

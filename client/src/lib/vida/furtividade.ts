@@ -38,7 +38,7 @@ import type { Figurante, Ponto, Sorte } from './tipos'
 /** "Te viram" fica na tela dela tantos ms. */
 export const TE_VIRAM_DURA_MS = 7000
 /** Dois flagras dentro disto (ms) aparecem uma vez só. */
-const TE_VIRAM_JUNTOS_MS = 1000
+export const TE_VIRAM_JUNTOS_MS = 1000
 /** As fases em que o guarda persegue a ficha (o `PERSEGUE` do protótipo): a borda acende com ele na tela dela. */
 const PERSEGUE = new Set(['flagrou', 'corre'])
 
@@ -63,6 +63,10 @@ export interface FurtividadeDaFicha {
   perigoAte: number
   /** O "Te viram" na tela dela: até quando, desde quando e, se o mestre deixou, como. */
   teViram: { ate: number; em: number; como: ComoFoiVista } | null
+  /** De quem saiu cada "Te viram" ainda no ar. Só do mestre: o recorte dela mostra o do guarda que ela vê. */
+  flagras?: readonly { guarda: string; em: number; como: ComoFoiVista }[] | undefined
+  /** Quem acende a borda: até quando (ms) e se persegue agora. Só do mestre, como os `flagras`. */
+  bordaDe?: Readonly<Record<string, { ate: number; perseguindo: boolean }>> | undefined
 }
 
 export const FURTIVIDADE_DA_FICHA_ZERO: FurtividadeDaFicha = { somDesde: 0, pedraEm: 0, lanterna: false, perigoAte: 0, teViram: null }
@@ -164,21 +168,29 @@ export function depoisDosGuardas(e: EntradaDepoisDosGuardas): Map<string, Furtiv
     const ela = porId.get(id)
     if (ela === undefined) continue
     let estado = novos.get(id) ?? FURTIVIDADE_DA_FICHA_ZERO
+    const bordaDe: Record<string, { ate: number; perseguindo: boolean }> = {}
+    for (const [guardaId, b] of Object.entries(estado.bordaDe ?? {})) if (b.ate > e.agora) bordaDe[guardaId] = { ate: b.ate, perseguindo: false }
+    const flagras = (estado.flagras ?? []).filter((x) => x.em + TE_VIRAM_DURA_MS > e.agora)
     for (const [guardaId, g] of e.fichas) {
       const guarda = porId.get(guardaId)
       if (guarda === undefined || g.guarda?.alvo !== id || !PERSEGUE.has(g.guarda.fase) || g.parado !== undefined) continue
-      if (guardaNaTelaDela(e.map, ela, guarda)) estado = { ...estado, perigoAte: perigoAteVendo(e.f, e.agora) }
+      if (!guardaNaTelaDela(e.map, ela, guarda)) continue
+      const ate = perigoAteVendo(e.f, e.agora)
+      estado = { ...estado, perigoAte: ate }
+      bordaDe[guardaId] = { ate, perseguindo: true }
     }
     for (const ev of e.eventos) {
       if (ev.tipo !== 'flagrou' || ev.ficha !== id) continue
       const guarda = porId.get(ev.guarda)
       if (guarda === undefined || !guardaNaTelaDela(e.map, ela, guarda)) continue
+      const como: ComoFoiVista = { casas: Math.round(Math.hypot(guarda.x - ela.x, guarda.y - ela.y) / e.map.grid), noClaro: !e.escuros.has(id), andar: jeitoDeAndar(e.andar.get(id)?.casasEm3s ?? 0) }
+      flagras.push({ guarda: ev.guarda, em: e.agora, como })
       // Dois flagras no mesmo segundo: uma vez só na tela.
       if (estado.teViram !== null && e.agora - estado.teViram.em < TE_VIRAM_JUNTOS_MS) continue
-      const como: ComoFoiVista = { casas: Math.round(Math.hypot(guarda.x - ela.x, guarda.y - ela.y) / e.map.grid), noClaro: !e.escuros.has(id), andar: jeitoDeAndar(e.andar.get(id)?.casasEm3s ?? 0) }
       estado = { ...estado, teViram: { ate: e.agora + TE_VIRAM_DURA_MS, em: e.agora, como } }
     }
     if (estado.teViram !== null && estado.teViram.ate <= e.agora) estado = { ...estado, teViram: null }
+    estado = { ...estado, flagras: flagras.length > 0 ? flagras : undefined, bordaDe: Object.keys(bordaDe).length > 0 ? bordaDe : undefined }
     novos.set(id, estado)
   }
   return novos
@@ -293,19 +305,41 @@ export interface EntradaDaTela {
 const PEGA: ReadonlySet<string> = new Set(['flagrou', 'corre'])
 
 /**
+ * De que guarda sai cada aviso da tela dela. SÓ DO MESTRE: a conta daqui não sabe da ficha secreta, da zona oculta nem do
+ * raio dela, e o `lib/nevoa/furtividadeParaJogador.ts` corta por esta lista e a tira antes do fio.
+ */
+export interface GuardasDaTela {
+  alcancou?: [guarda: string, nome: string][]
+  teViram?: [guarda: string, em: number, frase: NonNullable<FurtividadeNoFio['v']>][]
+  borda?: [guarda: string, perseguindo: 0 | 1][]
+}
+
+/** A tela de uma ficha no mestre: o que iria no fio se ela visse todos os guardas, e de quem é cada aviso. */
+export interface TelaDaFicha extends FurtividadeNoFio {
+  quem?: GuardasDaTela
+}
+
+/** "Te viram": a frase curta ou, com "Contar ao jogador como foi visto", as casas, a luz e o jeito de andar. */
+function fraseDoTeViram(f: Furtividade, como: ComoFoiVista): NonNullable<FurtividadeNoFio['v']> {
+  return f.contarComoFoiVisto ? [Math.min(CASAS_NO_FIO_MAXIMAS, Math.round(como.casas)), como.noClaro ? 1 : 0, JEITOS_NO_FIO.indexOf(como.andar)] : 1
+}
+
+/**
  * R5.2, A TELA DE CADA FICHA DE JOGADOR (`FurtividadeNoFio`), feita no mestre: o anel do passo, o medidor de quem ela
  * vê, o "Te viram", a borda, o alcance e a prisão. Só o que ela pode saber: o degrau sai da suspeita, nunca
- * o número; o guarda só entra se está na tela dela (`guardaNaTelaDela`). Desligada, nada.
+ * o número; o guarda só entra se está na tela dela (`guardaNaTelaDela`), e o recorte dela ainda corta o que essa conta
+ * não vê (`quem`, `lib/nevoa/furtividadeParaJogador.ts`). Desligada, nada.
  */
-export function telasDaFurtividade(e: EntradaDaTela): Map<string, FurtividadeNoFio> {
-  const telas = new Map<string, FurtividadeNoFio>()
+export function telasDaFurtividade(e: EntradaDaTela): Map<string, TelaDaFicha> {
+  const telas = new Map<string, TelaDaFicha>()
   if (!e.f.ligada) return telas
   const porId = new Map(e.map.tokens.map((t): [string, Token] => [t.id, t]))
   for (const [id, andar] of e.andar) {
     const ela = porId.get(id)
     if (ela === undefined) continue
     const estado = e.estados.get(id) ?? FURTIVIDADE_DA_FICHA_ZERO
-    const tela: FurtividadeNoFio = {}
+    const tela: TelaDaFicha = {}
+    const quem: GuardasDaTela = {}
     if (e.f.anel.ligado) tela.a = alcanceDoAnel(e.f, andar.casasEm3s)
     if (e.f.pedra.ligada) tela.pd = [e.f.pedra.distancia, e.f.pedra.esperaS]
     if (e.f.lanterna.ligada) tela.la = estado.lanterna ? 1 : 0
@@ -314,20 +348,28 @@ export function telasDaFurtividade(e: EntradaDaTela): Map<string, FurtividadeNoF
     const medidor: [string, number][] = []
     for (const [gid, ficha] of e.fichas) {
       const guarda = porId.get(gid)
-      if (guarda === undefined || !guardaNaTelaDela(e.map, ela, guarda)) continue
+      if (guarda === undefined) continue
       const fase = ficha.guarda?.alvo === id ? ficha.guarda.fase : undefined
+      // Presa ela sabe que está, também por quem não vê: vai sem nome nem lugar.
+      if (fase === 'prendeu') tela.p = 1
+      if (!guardaNaTelaDela(e.map, ela, guarda)) continue
       const grau = fase !== undefined && PEGA.has(fase) ? GRAU_MAXIMO_DO_MEDIDOR : grauDoMedidor(e.suspeitas.get(gid)?.get(id)?.valor ?? 0)
       if (grau > 0) medidor.push([gid, grau])
       // O nome que a mesa vê, nunca o de trabalho do mestre (`Token.publicName`).
-      if (fase === 'alcancou') tela.al = tokenAsSeenByPlayer(guarda, false).name || 'Um guarda'
-      if (fase === 'prendeu') tela.p = 1
+      if (fase === 'alcancou') {
+        tela.al = tokenAsSeenByPlayer(guarda, false).name || 'Um guarda'
+        quem.alcancou = [...(quem.alcancou ?? []), [gid, tela.al]]
+      }
     }
     if (medidor.length > 0) tela.m = medidor.sort((x, y) => (x[0] < y[0] ? -1 : 1))
     const visto = estado.teViram
-    if (visto !== null && visto.ate > e.agora) {
-      tela.v = e.f.contarComoFoiVisto ? [Math.min(CASAS_NO_FIO_MAXIMAS, Math.round(visto.como.casas)), visto.como.noClaro ? 1 : 0, JEITOS_NO_FIO.indexOf(visto.como.andar)] : 1
-    }
+    if (visto !== null && visto.ate > e.agora) tela.v = fraseDoTeViram(e.f, visto.como)
+    const flagras = (estado.flagras ?? []).filter((x) => x.em + TE_VIRAM_DURA_MS > e.agora)
+    if (flagras.length > 0) quem.teViram = flagras.map((x) => [x.guarda, x.em, fraseDoTeViram(e.f, x.como)])
     if (bordaAcesa(e.f, estado.perigoAte, e.agora)) tela.b = 1
+    const borda = Object.entries(estado.bordaDe ?? {}).filter(([, b]) => bordaAcesa(e.f, b.ate, e.agora))
+    if (borda.length > 0) quem.borda = borda.map(([guarda, b]) => [guarda, b.perseguindo ? 1 : 0])
+    if (Object.keys(quem).length > 0) tela.quem = quem
     telas.set(id, tela)
   }
   return telas

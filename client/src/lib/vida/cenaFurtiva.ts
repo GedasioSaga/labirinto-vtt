@@ -1,5 +1,5 @@
-import type { FurtividadeNoFio } from '../../regras/vida/furtividade'
 import type { MapData } from '../../types/map'
+import type { TelaDaFicha } from './furtividade'
 import type { CenaDaVida } from './tipos'
 
 /**
@@ -18,12 +18,12 @@ export function algumaCenaFurtivaComJogador(cenas: readonly CenaDaVida[], jogado
   return cenas.some(({ map }) => furtividadeLigada(map) && map.tokens.some((t) => jogadores.has(t.id)))
 }
 
-type TelasDaCena = ReadonlyMap<string, FurtividadeNoFio>
+type TelasDaCena = ReadonlyMap<string, TelaDaFicha>
 
 /** As telas da cena, cada uma com a referência de antes se diz o mesmo; tudo igual devolve o mapa de antes. */
 function telasDaCena(antes: TelasDaCena, agora: TelasDaCena): TelasDaCena {
   let mudou = antes.size !== agora.size
-  const juntas = new Map<string, FurtividadeNoFio>()
+  const juntas = new Map<string, TelaDaFicha>()
   for (const [id, tela] of agora) {
     const deAntes = antes.get(id)
     const igual = deAntes !== undefined && JSON.stringify(deAntes) === JSON.stringify(tela)

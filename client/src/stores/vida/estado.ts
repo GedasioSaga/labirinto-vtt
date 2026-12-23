@@ -1,6 +1,6 @@
 import type { ConeDaFicha } from '../../lib/vida/cones'
 import type { FichaComVida } from '../../lib/vida/fichas'
-import type { FurtividadeDaFicha } from '../../lib/vida/furtividade'
+import type { FurtividadeDaFicha, TelaDaFicha } from '../../lib/vida/furtividade'
 import type { BarulhoNaCena, OuvidosDoGuarda } from '../../lib/vida/barulho'
 import type { VistosDosGuardas } from '../../lib/vida/juizes'
 import type { LutaDaCena } from '../../lib/vida/luta'
@@ -9,7 +9,7 @@ import type { AvisosDaCena } from '../../lib/vida/tiro'
 import type { Figurante, Ponto } from '../../lib/vida/tipos'
 import type { OcupacaoDosAssentos } from '../../regras/vida/assentos'
 import type { AlarmeDaCena, NivelDaCena } from '../../regras/vida/alarme'
-import type { FurtividadeNoFio, PorQueNaoPedra } from '../../regras/vida/furtividade'
+import type { PorQueNaoPedra } from '../../regras/vida/furtividade'
 import type { JuizDaFicha } from '../../regras/vida/juiz'
 import type { ModoDoBarulho } from '../../types/mapa/vida'
 
@@ -86,7 +86,7 @@ export interface VidaState {
    */
   furtividade: ReadonlyMap<string, FurtividadeDaFicha>
   /** R5.2: a tela da furtividade de cada ficha de jogador, por cena (`telasDaFurtividade`). Sai só pelo `net/vidaNoHost.ts`. */
-  telasDaFurtividade: ReadonlyMap<string, ReadonlyMap<string, FurtividadeNoFio>>
+  telasDaFurtividade: ReadonlyMap<string, ReadonlyMap<string, TelaDaFicha>>
   /** R5.1: a ficha joga uma pedra em `alvo` (até 6 casas, onde ela vê, uma a cada 10 s); o barulho sai onde ela cai. */
   jogarPedra: (tokenId: string, alvo: Ponto, opcoes?: { sceneId?: string; jogadoresQueOuviram?: readonly string[] }) => { ok: true; esperaS: number } | { ok: false; porque: PorQueNaoPedra | 'semCena'; faltaMs?: number }
   /** R5.1: acende ou apaga a lanterna da ficha (só vale com a Furtividade ligada na cena). */
