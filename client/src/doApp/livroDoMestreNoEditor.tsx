@@ -357,7 +357,7 @@ export function livroDoMestreNoEditor(ctx: ContextoDoLivroDoMestre) {
             mapName={map.name}
             mapWidth={map.width}
             mapHeight={map.height}
-            mapGrid={map.grid}
+            mapGrid={Math.round(map.grid)}
             {...propsDaCenaNoPainel({ map, activeSceneId, periodoAtual, liveSliderChange, setConfiguringSecao, setConfiguringSceneId, filtroFaccoes, legendaFaccoes })}
             activeTool={activeTool}
             groups={propertyGroups}

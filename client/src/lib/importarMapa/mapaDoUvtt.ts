@@ -53,9 +53,10 @@ function paredesDoUvtt(uvtt: MapaUvtt, grid: number, { novoId, passagemAberta }:
   return [...paredes, ...passagens]
 }
 
+const luzNoMapa = ({ largura, altura }: MapaUvtt, { x, y }: LuzUvtt): boolean => x >= 0 && y >= 0 && x <= largura && y <= altura
+
 function luzesDoUvtt(uvtt: MapaUvtt, grid: number, novoId: () => string): Light[] {
-  const noMapa = ({ x, y }: LuzUvtt): boolean => x >= 0 && y >= 0 && x <= uvtt.largura && y <= uvtt.altura
-  return uvtt.luzes.filter(noMapa).map((luz) => ({
+  return uvtt.luzes.filter((luz) => luzNoMapa(uvtt, luz)).map((luz) => ({
     id: novoId(),
     x: luz.x * grid,
     y: luz.y * grid,
@@ -81,10 +82,14 @@ export function mapaDoUvtt(uvtt: MapaUvtt, opcoes: OpcoesDoMapaPronto): MapData 
   }
 }
 
+/** Portas, janelas e luzes fora da beira do mapa. As paredes de fora não contam: o arquivo de um recorte sempre as traz. */
+const pecasForaDaBeira = (uvtt: MapaUvtt): number =>
+  uvtt.passagens.filter((p) => dentroDoMapa(p, uvtt.largura, uvtt.altura) === null).length + uvtt.luzes.filter((luz) => !luzNoMapa(uvtt, luz)).length
+
 const quantos = (n: number, um: string, varios: string): string[] => (n === 0 ? [] : [`${n} ${n === 1 ? um : varios}`])
 
 /** A frase do aviso: o que veio, e o que ficou de fora. */
-export function resumoDoImportado(mapa: Pick<MapData, 'width' | 'height' | 'walls' | 'lights'>, ignorados: number): string {
+export function resumoDoImportado(mapa: Pick<MapData, 'width' | 'height' | 'walls' | 'lights'>, uvtt: MapaUvtt): string {
   const portas = mapa.walls.filter((w) => w.door !== null).length
   const janelas = mapa.walls.filter((w) => w.janela === true).length
   const veio = [
@@ -94,6 +99,7 @@ export function resumoDoImportado(mapa: Pick<MapData, 'width' | 'height' | 'wall
     ...quantos(janelas, 'janela', 'janelas'),
     ...quantos(mapa.lights.length, 'luz', 'luzes'),
   ]
-  const fora = ignorados === 0 ? '' : ` ${ignorados === 1 ? '1 peça torta ficou' : `${ignorados} peças tortas ficaram`} de fora.`
-  return `Mapa importado: ${veio.join(', ')}.${fora}`
+  const tortas = quantos(uvtt.ignorados, 'peça torta ficou de fora', 'peças tortas ficaram de fora')
+  const longe = quantos(pecasForaDaBeira(uvtt), 'peça está fora da beira do mapa e não entrou', 'peças estão fora da beira do mapa e não entraram')
+  return [`Mapa importado: ${veio.join(', ')}.`, ...[...tortas, ...longe].map((frase) => `${frase}.`)].join(' ')
 }

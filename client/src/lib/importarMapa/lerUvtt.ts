@@ -55,6 +55,8 @@ const IMAGEM_DE_OUTRO_TIPO = 'A imagem deste arquivo não é PNG, JPG nem WebP.'
 const COR_DE_FABRICA = '#ffaa33'
 const ALCANCE_DE_FABRICA = 5
 const FORCA_DE_FABRICA = 1
+/** Menor que isto, em casas, a passagem é um ponto: não abre nem fecha nada. */
+const MENOR_PASSAGEM = 0.05
 
 const recusa = (erro: string): LeituraDoUvtt => ({ ok: false, erro })
 
@@ -129,6 +131,7 @@ export function lerUvtt(texto: string): LeituraDoUvtt {
   const passagens = lerCada(comoLista(dados.portals), (valor): PassagemUvtt | null => {
     const [de, ate] = comoLista(isRecord(valor) ? valor.bounds : undefined).map((p) => lerPonto(p, origem))
     if (!isRecord(valor) || de === undefined || de === null || ate === undefined || ate === null) return null
+    if (Math.hypot(ate.x - de.x, ate.y - de.y) < MENOR_PASSAGEM) return null
     return { de, ate, fechada: valor.closed !== false }
   })
   const luzes = lerCada(comoLista(dados.lights), (valor): LuzUvtt | null => {

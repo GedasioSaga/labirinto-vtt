@@ -136,6 +136,50 @@ describe('importar mapa pronto', () => {
     expect(doMeio(comCofre).map((w) => w.naImagem)).toEqual([true, true, true])
   })
 
+  it('a porta fora da linha abre o vão sem deixar fresta, a que não entrou é dita, e a linha em serra não derruba a leitura', async () => {
+    const TORRE = { x: 40, y: 40, raio: 1.25 }
+    const naTorre = (volta: number) => ponto(TORRE.x + TORRE.raio * Math.cos(volta), TORRE.y + TORRE.raio * Math.sin(volta))
+    const PONTOS_DA_SERRA = 24_000
+    const importado = await importar(
+      arquivo({
+        line_of_sight: [
+          [ponto(0, 30), ponto(20, 30)],
+          // Encosta em ângulo reto na ponta da porta: não é a parede dela, e fica inteira.
+          [ponto(6, 30.08), ponto(6, 36)],
+          Array.from({ length: 61 }, (_, i) => naTorre((i / 60) * 2 * Math.PI)),
+          // Cada dente maior que o de antes: o ponto mais longe da reta é sempre o último.
+          Array.from({ length: PONTOS_DA_SERRA }, (_, i) => ponto((i / PONTOS_DA_SERRA) * 100, 50 + (i % 2) * (i / PONTOS_DA_SERRA) * 20)),
+        ],
+        portals: [
+          { bounds: [ponto(4, 30.08), ponto(6, 30.08)], closed: true },
+          { bounds: [naTorre(-0.4), naTorre(0.4)], closed: true },
+          { bounds: [ponto(150, 5), ponto(151, 5)], closed: true },
+          { bounds: [ponto(70, 5), ponto(70, 5)], closed: true },
+        ],
+        lights: [{ position: ponto(-3, 5), range: 4 }],
+      }),
+    )
+    if (importado === null || !importado.ok) throw new Error(`esperava o mapa: ${JSON.stringify(importado)}`)
+    expect(importado.resumo).toMatch(/ paredes, 2 portas\. 1 peça torta ficou de fora\. 2 peças estão fora da beira do mapa e não entraram\.$/)
+
+    const { walls } = deserializeMap(String(disco.get(importado.caminho)))
+    type Traco = readonly [x1: number, y1: number, x2: number, y2: number]
+    const lado = (ax: number, ay: number, bx: number, by: number, x: number, y: number) => Math.sign((bx - ax) * (y - ay) - (by - ay) * (x - ax))
+    /** As paredes que barram quem vai reto de um ponto a outro, em casas. `aberta`: com as portas abertas. */
+    const barram = ([x1, y1, x2, y2]: Traco, aberta: boolean) =>
+      walls.filter((w) => {
+        if (aberta && w.door !== null) return false
+        const [a, b, c, d] = [w.x1, w.y1, w.x2, w.y2].map((v) => v / CASA)
+        return lado(a, b, c, d, x1, y1) !== lado(a, b, c, d, x2, y2) && lado(x1, y1, x2, y2, a, b) !== lado(x1, y1, x2, y2, c, d)
+      }).length
+    const PELA_PORTA: Traco = [5.03, 29, 5.03, 31]
+    const PELA_PORTA_DA_TORRE: Traco = [40.02, 40.03, 43, 40.03]
+    expect([PELA_PORTA, PELA_PORTA_DA_TORRE].map((traco) => [barram(traco, false), barram(traco, true)])).toEqual([[1, 0], [1, 0]])
+    // Rente à parede, entre a linha dela e a da porta: sem o batente, a luz passaria por ali com a porta fechada.
+    expect([[3, 30.04, 5, 30.04], [7, 30.04, 5, 30.04]].map(([a, b, c, d]) => barram([a, b, c, d], false))).toEqual([1, 1])
+    expect(barram([5, 33.03, 7, 33.03], true)).toBe(1)
+  })
+
   it('arquivo quebrado diz o que há de errado e não deixa pasta', async () => {
     const resolucao = { map_origin: ORIGEM, map_size: { x: 100, y: 80 }, pixels_per_grid: PX_DO_ARQUIVO }
     const erros: unknown[] = []

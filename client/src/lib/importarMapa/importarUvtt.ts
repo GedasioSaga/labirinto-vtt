@@ -62,5 +62,5 @@ export async function importarUvtt(): Promise<MapaProntoImportado | null> {
     passagemAberta: nomeDoArquivo.toLowerCase().endsWith('.dd2vtt') ? 'janela' : 'porta',
     novoId: () => crypto.randomUUID(),
   })
-  return { ok: true, id, caminho: await saveMapToAppData(mapa), resumo: resumoDoImportado(mapa, uvtt.ignorados) }
+  return { ok: true, id, caminho: await saveMapToAppData(mapa), resumo: resumoDoImportado(mapa, uvtt) }
 }
