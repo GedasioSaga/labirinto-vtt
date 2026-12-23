@@ -1,14 +1,15 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { OndeFalar } from '../lib/cenasDoChat'
 import type { MasterChatState } from '../net/hostSession'
 import type { ChatEntry } from '../net/protocol'
 import { chatUnreadLabel, MasterChatPanel, type ChatUnread } from './MasterChatPanel'
 
 /**
  * CHAT DOS JOGADORES na tela do mestre (docs/plano-chat.md, fatia D), agora o
- * painel da aba Chat da coluna da direita: o mestre lê o Global e cada cena,
- * escreve só no Global, vê o que não leu por canal e a menção a ele em
+ * painel da aba Chat da coluna da direita: o mestre lê e escreve no Global e em
+ * qualquer cena da aventura, vê o que não leu por canal e a menção a ele em
  * destaque; o texto do jogador é sempre texto. O total não lido sai por
  * `onUnreadChange` para a aba e o botão de reabrir a coluna.
  */
@@ -132,7 +133,7 @@ describe('MasterChatPanel', () => {
     expect(textos()).toEqual(['Alguém no Salão?'])
   })
 
-  it('trocar de canal mostra a conversa daquela cena, e a cena é só leitura', () => {
+  it('trocar de canal mostra a conversa daquela cena; a que saiu da aventura é só leitura', () => {
     render(conversa())
     abrir()
     expect(campo()).not.toBeNull()
@@ -222,6 +223,72 @@ describe('MasterChatPanel', () => {
     expect(enviados).toEqual(['Pausa de 5 minutos'])
     expect(campo()?.value).toBe('')
     expect(container.querySelector('[role="alert"]')).toBeNull()
+  })
+
+  it('fala em qualquer cena, dizendo para onde vai e quem lê; o texto começado numa cena nunca aparece no Global', () => {
+    const mandadas: [string, string | undefined][] = []
+    const onde: OndeFalar = {
+      todos: ['Ana', 'Bruno'],
+      cenas: [
+        { key: 'm-salao', name: 'Salao Norte', quem: ['Ana'] },
+        { key: 'm-cripta', name: 'Cripta Rubra', quem: ['Bruno'] },
+        { key: 'm-torre', name: 'Torre', quem: [] },
+      ],
+      nomes: (key) => (key === 'm-cripta' ? ['Coveiro'] : []),
+    }
+    act(() =>
+      root.render(
+        <MasterChatPanel
+          chat={conversa({ scenes: [] })}
+          active
+          onde={onde}
+          onSend={(text, opcoes) => {
+            mandadas.push([text, opcoes?.cena])
+            return true
+          }}
+          onDelete={() => {}}
+        />,
+      ),
+    )
+    const destino = () => container.querySelector('.lb-mchat__destino')?.textContent
+    const enter = () => {
+      const alvo = campo()
+      if (alvo === null) throw new Error('sem campo')
+      tecla(alvo, 'Enter')
+    }
+    expect(destino()).toBe('Vai para o Global. A mesa inteira lê: Ana e Bruno.')
+
+    // O segredo começado na Cripta fica nela: o Global abre vazio, e o Enter ali não o leva.
+    act(() => canal('Cripta Rubra').click())
+    expect(destino()).toBe('Vai para a cena Cripta Rubra. Só Bruno lê agora.')
+    expect(Array.from(container.querySelectorAll('.lb-voz optgroup option')).map((o) => o.textContent)).toEqual(['Coveiro'])
+    digitar('a chave é falsa')
+    act(() => canal('Global').click())
+    expect(campo()?.value).toBe('')
+    enter()
+    expect(mandadas).toEqual([])
+    digitar('pausa')
+    enter()
+    act(() => canal('Cripta Rubra').click())
+    expect(campo()?.value).toBe('a chave é falsa')
+    enter()
+
+    // A cena sem ninguém e sem conversa espera no "Outra cena…", e diz que ninguém está lá.
+    const outra = container.querySelector<HTMLSelectElement>('select.lb-mchat__outra')
+    expect(Array.from(outra?.options ?? []).map((o) => o.textContent)).toEqual(['Outra cena…', 'Torre'])
+    act(() => {
+      if (outra === null) throw new Error('sem a lista das outras cenas')
+      outra.value = outra.options[1].value
+      outra.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(destino()).toContain('Vai para a cena Torre. Ninguém está lá agora')
+    digitar('o sino toca')
+    enter()
+    expect(mandadas).toEqual([
+      ['pausa', undefined],
+      ['a chave é falsa', 'm-cripta'],
+      ['o sino toca', 'm-torre'],
+    ])
   })
 
   it('a mensagem que não saiu fica no campo, com o aviso', () => {

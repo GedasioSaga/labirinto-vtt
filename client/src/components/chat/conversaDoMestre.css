@@ -16,6 +16,42 @@
   display: none;
 }
 
+/* PARA ONDE VAI (23/12/2026): colado no campo, onde os olhos estão ao escrever. A cena ganha o latão da pastilha acesa; o
+   Global, que todos leem, fica neutro: as duas situações não se parecem de relance. */
+.lb-mchat__destino {
+  margin: 0;
+  padding: 4px 8px;
+  border-left: 3px solid var(--lb-color-line-divider, rgba(255, 255, 255, 0.26));
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--lb-color-parchment-dim, #a2a09a);
+}
+
+.lb-mchat__destino strong {
+  font-weight: 600;
+  color: var(--lb-color-parchment, #eceae4);
+}
+
+.lb-mchat__destino--cena {
+  border-left-color: var(--lb-color-brass, #e0a44a);
+  background: var(--lb-color-brass-soft, rgba(224, 164, 74, 0.14));
+}
+
+.lb-mchat__destino--cena strong {
+  color: var(--lb-color-brass-bright, #f3ba66);
+}
+
+/* "Outra cena…" fecha a fila das pastilhas com a altura delas. */
+.lb-mchat .lb-mchat__outra {
+  width: auto;
+  max-width: 100%;
+  min-height: 28px;
+  padding: 0 8px;
+  border-radius: var(--lb-radius-full, 999px);
+  font-size: 12.5px;
+}
+
 .lb-voz {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

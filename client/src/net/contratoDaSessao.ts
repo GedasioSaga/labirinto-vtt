@@ -39,10 +39,13 @@ import type { AbaloResult, AlvoDaEntrega, AvisoDaFichaQueDeu, CallTarget, Carava
 
 export type { HostSessionOptions } from './sessao/opcoesDaSessao'
 
-/** A fala do mestre com opção (22/12/2026, item 41). `npc`: sai com esse nome. `cena`: só quem está nessa cena a recebe. */
+/**
+ * A fala do mestre com opção (22/12/2026, item 41). `npc`: sai com esse nome. `cena`: só quem está nessa cena a recebe, pela
+ * chave dela (`sceneKey`) no mundo de agora; chave que não é de cena nenhuma não vira fala no Global: nada sai.
+ */
 export interface OpcoesDaFalaNaSessao {
   npc?: string
-  cena?: HostMapSource
+  cena?: { key: string; mundo: HostMapSource }
 }
 
 export interface HostSession {

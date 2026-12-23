@@ -2,7 +2,7 @@
 
 Desenho do `arquiteto-solucoes` em 27/09/2026. Pedido e decisões do usuário: `PEDIDOS.md` (`7953006e`, `c32c5f86`).
 
-Decisões do usuário: "sala" = mesma cena/mapa; canal da cena + canal global; mestre lê tudo (cena só leitura) e escreve no global; histórico no PC do mestre, jogador que volta vê de novo; imagem até 5 MB, vídeo até 25 MB; "@" marca jogador, que recebe destaque.
+Decisões do usuário: "sala" = mesma cena/mapa; canal da cena + canal global; mestre lê tudo e escreve no global e, desde 23/12/2026, em qualquer cena, aberta no mapa ou não (antes a cena era só leitura para ele; pedido `da0da5b2b`); histórico no PC do mestre, jogador que volta vê de novo; imagem até 5 MB, vídeo até 25 MB; "@" marca jogador, que recebe destaque.
 
 ## 1. Mídia por HTTP, não pelo socket
 

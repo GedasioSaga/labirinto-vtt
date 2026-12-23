@@ -1,9 +1,11 @@
 // JORNADA DE USUÁRIO do CHAT DO MESTRE (fatia D de docs/plano-chat.md).
 //
 // O PEDIDO: "Eu não consigo ver o chat dos meus jogadores, pode colocar a
-// opção de ver o chat". Decisões: o mestre lê o Global e o canal de cada cena
-// (cena = só leitura para ele), escreve só no Global (a fala chega a todos
-// marcada como do mestre) e '@mestre' acende para ele.
+// opção de ver o chat". Decisões: o mestre lê o Global e o canal de cada cena,
+// a fala dele chega marcada como do mestre e '@mestre' acende para ele.
+// Desde 23/12/2026 ("eu queria mandar em qualquer lugar") ele escreve também em
+// qualquer cena, aberta no mapa ou não: só quem está nela recebe, e o campo diz
+// para onde vai e quem lê. Até então a cena era só leitura (27/09).
 //
 // COMO ESTE ARQUIVO PROVA (o preparo de task-jornada-dado-na-sala.spec.ts):
 //   TRÊS TELAS DE VERDADE. O mestre é o app inteiro (modo Tauri) numa página;
@@ -29,11 +31,14 @@ const MESTRE = 'Mestre'
 const AVENTURA = 'Aventura do Vale'
 const CENA_A = 'Salao Norte'
 const CENA_B = 'Cripta Rubra'
+/** Sem ficha nenhuma: a cena vazia em que o mestre também fala. */
+const CENA_C = 'Torre Alta'
 const TOKEN_J1 = 'Lanterna'
 const TOKEN_J2 = 'Machado'
 
 const ID_CENA_A = 'scene_salao'
 const ID_CENA_B = 'scene_cripta'
+const ID_CENA_C = 'scene_torre'
 const PASTA = 'C:/appdata/maps/map_vale'
 
 const GRADE = 50
@@ -88,12 +93,14 @@ function discoDaAventura(): Record<string, string> {
     scenes: [
       { id: ID_CENA_A, name: CENA_A, file: 'map.json' },
       { id: ID_CENA_B, name: CENA_B, file: `scenes/${ID_CENA_B}/map.json` },
+      { id: ID_CENA_C, name: CENA_C, file: `scenes/${ID_CENA_C}/map.json` },
     ],
   }
   return {
     [`${PASTA}/map.json`]: serializeMap(cenaA),
     [`${PASTA}/adventure.json`]: JSON.stringify(aventura, null, 2),
     [`${PASTA}/scenes/${ID_CENA_B}/map.json`]: serializeMap(cenaB),
+    [`${PASTA}/scenes/${ID_CENA_C}/map.json`]: serializeMap(cena('map_torre', CENA_C, CHAO_A, [])),
   }
 }
 
@@ -355,7 +362,7 @@ function canalDoMestre(mestre: Page, nome: string): Locator {
   return painelDoChat(mestre).locator('button.lb-mchat__channel').filter({ has: mestre.locator('.lb-mchat__channel-name', { hasText: new RegExp(`^${nome}$`) }) })
 }
 
-test('o mestre lê o Global e as duas cenas, fala no Global e o @mestre acende', async ({ browser, page, baseURL }) => {
+test('o mestre lê e fala no Global e em qualquer cena, só quem está nela recebe, e o @mestre acende', async ({ browser, page, baseURL }) => {
   test.setTimeout(120_000)
   await page.setViewportSize(TELA)
   const { mestre, ana, bruno } = await mesaMontada(browser, page, baseURL ?? 'http://localhost:1420', 'ana-e-bruno')
@@ -386,16 +393,41 @@ test('o mestre lê o Global e as duas cenas, fala no Global e o @mestre acende',
   await expect(destaque).toContainText('menciona você')
   await mestre.screenshot({ path: 'test-results/chat-do-mestre-2-global.png' })
 
-  // As duas cenas, cada uma com a sua conversa, só leitura.
+  // As duas cenas, cada uma com a sua conversa. O campo diz para onde vai e quem lê.
+  const destino = painel.locator('.lb-mchat__destino')
+  await expect(destino).toHaveText(`Vai para o Global. A mesa inteira lê: ${J1} e ${J2}.`)
   await canalDoMestre(mestre, CENA_A).click()
   await expect(painel.locator('.lb-mchat__log')).toContainText('Alguém viu a porta do salão?')
   await expect(painel.locator('.lb-mchat__log')).not.toContainText('Aqui embaixo está escuro')
-  await expect(painel.getByText(/Só leitura/)).toBeVisible()
-  await expect(painel.getByRole('textbox')).toHaveCount(0)
+  await expect(destino).toHaveText(`Vai para a cena ${CENA_A}. Só ${J1} lê agora.`)
+
+  // A Cripta não é a cena aberta no mapa: ele fala nela do mesmo jeito, e só o Bruno recebe.
   await canalDoMestre(mestre, CENA_B).click()
   await expect(painel.locator('.lb-mchat__log')).toContainText('Aqui embaixo está escuro')
-  await expect(painel.getByRole('textbox')).toHaveCount(0)
+  await expect(destino).toHaveText(`Vai para a cena ${CENA_B}. Só ${J2} lê agora.`)
+  const naCripta = painel.getByRole('textbox', { name: `Mensagem para a cena ${CENA_B}` })
+  await naCripta.click()
+  await naCripta.pressSequentially('Algo respira atrás de você', { delay: 10 })
+  // O segredo começado aqui não vai junto para o Global.
+  await canalDoMestre(mestre, 'Global').click()
+  await expect(painel.getByRole('textbox', { name: 'Mensagem para o Global' })).toHaveValue('')
+  await canalDoMestre(mestre, CENA_B).click()
+  await expect(naCripta).toHaveValue('Algo respira atrás de você')
   await mestre.screenshot({ path: 'test-results/chat-do-mestre-3-cena.png' })
+  await naCripta.press('Enter')
+  await expect(naCripta).toHaveValue('')
+  await jogadorNoCanal(bruno, 'Cena')
+  await expect(bruno.locator('li.pc-msg--master')).toContainText('Algo respira atrás de você', { timeout: ESPERA_FALA })
+
+  // A Torre está vazia: a tela avisa, a mensagem fica na conversa dela e ninguém recebe.
+  await painel.getByRole('combobox', { name: 'Falar em outra cena' }).selectOption({ label: CENA_C })
+  await expect(destino).toContainText(`Vai para a cena ${CENA_C}. Ninguém está lá agora`)
+  const naTorre = painel.getByRole('textbox', { name: `Mensagem para a cena ${CENA_C}` })
+  await naTorre.click()
+  await naTorre.pressSequentially('O sino toca sozinho', { delay: 10 })
+  await naTorre.press('Enter')
+  await expect(painel.locator('.lb-mchat__log')).toContainText('O sino toca sozinho')
+  await mestre.screenshot({ path: 'test-results/chat-do-mestre-3b-vazia.png' })
   // Tudo lido: a aba fica só "Chat".
   await expect(botao).toHaveAccessibleName('Chat')
 
@@ -417,6 +449,15 @@ test('o mestre lê o Global e as duas cenas, fala no Global e o @mestre acende',
     await expect(fala.locator('.pc-msg__from')).toHaveText(MESTRE)
   }
   await bruno.screenshot({ path: 'test-results/chat-do-mestre-4-jogador.png' })
+  // A fala da Pausa já chegou às duas telas: o que era só da Cripta, ou da Torre, não apareceu fora do lugar.
+  for (const canal of ['Cena', 'Global'] as const) {
+    await jogadorNoCanal(ana, canal)
+    await expect(logDoJogador(ana)).not.toContainText('Algo respira atrás de você')
+    for (const tela of [ana, bruno]) {
+      await jogadorNoCanal(tela, canal)
+      await expect(logDoJogador(tela)).not.toContainText('O sino toca sozinho')
+    }
+  }
 
   // Linha nova numa cena com o painel no Global: acende só aquela cena.
   await jogadorFala(bruno, 'Cena', 'Ouvi passos')

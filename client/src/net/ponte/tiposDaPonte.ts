@@ -855,7 +855,8 @@ export interface HostBridge extends RedeDosSons {
   /**
    * CHAT: o mestre fala no Global; a mesa inteira (quem tem ficha) recebe e a
    * tela dele relê por `onMasterChatChange`. `false` com a sala fechada ou
-   * texto vazio/longo demais. `opcoes`: a fala como NPC, ou só na cena aberta.
+   * texto vazio/longo demais. `opcoes`: a fala como NPC, ou só numa cena, pela
+   * chave dela (`MapData.id`), esteja aberta no mapa ou não.
    */
   masterChatSend(text: string, opcoes?: OpcoesDaFalaDoMestre): boolean
   /** SUSSURRO (22/12/2026, item 41): só este jogador recebe. `false` = não saiu. */

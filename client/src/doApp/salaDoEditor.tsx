@@ -4,6 +4,7 @@ import type { RevealToControlsProps } from '../components/PlayerSecretControls'
 import { OpenRoom } from '../components/RoomPanel'
 import type { ActiveAlarmView } from '../components/SceneAlarmControls'
 import { Acoes } from '../components/grimorio/Botao'
+import { cenasDoChat } from '../lib/cenasDoChat'
 import { chatFacesByName } from '../lib/chat'
 import { nomesParaFalar } from '../lib/nomesParaFalar'
 import { gatherCandidates } from '../lib/gatherParty'
@@ -143,13 +144,18 @@ export function acoesDaSala(ctx: ContextoDaSala): AcoesDaSala {
     const world = roomPanelWorld()
     return chatFacesByName(roomPlayers, [world.open, ...world.background].flatMap((scene) => scene.map.tokens))
   }
-  /** CHAT (item 41): a cena aberta no mapa, onde o mestre também fala, os personagens dela sem dono e o sussurro. */
-  const conversaDoMestre = (): Pick<MasterChatPanelProps, 'cenaAberta' | 'nomesParaFalar' | 'sussurro'> => {
-    const { map, name } = roomPanelWorld().open
+  /** CHAT (item 41): o Global e todas as cenas, com quem lê em cada uma, os personagens sem dono do canal e o sussurro. */
+  const conversaDoMestre = (): Pick<MasterChatPanelProps, 'onde' | 'sussurro'> => {
+    const world = roomPanelWorld()
+    const ordem = useAdventureStore.getState().adventure?.scenes.map((scene) => scene.id) ?? []
     return {
-      // A mesma chave da conversa na sessão (`sceneKey`): o id do mapa.
-      cenaAberta: { key: map.id, name },
-      nomesParaFalar: nomesParaFalar(map, new Set(roomPlayers.flatMap((player) => player.tokenIds))),
+      onde: {
+        ...cenasDoChat(world, roomPlayers, ordem),
+        nomes: (key) => {
+          const cena = key === null ? world.open : [world.open, ...world.background].find((scene) => scene.map.id === key)
+          return cena === undefined ? [] : nomesParaFalar(cena.map, new Set(roomPlayers.flatMap((player) => player.tokenIds)))
+        },
+      },
       sussurro: {
         jogadores: roomPlayers,
         onSussurro: (playerId, text) => hostBridgeRef.current?.masterSussurro(playerId, text) ?? false,

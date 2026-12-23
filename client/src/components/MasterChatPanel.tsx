@@ -1,19 +1,23 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { OndeFalar } from '../lib/cenasDoChat'
 import { chatSpeakerLabel, mentionsMaster, type OpcoesDaFalaDoMestre } from '../lib/chat'
 import type { MasterChatState, ChatEntry } from '../tipos/rede'
 import { formatNoteTime } from '../player/PlayerNotebook'
-import { ComposerDoMestre, SEM_RASCUNHO } from './chat/ComposerDoMestre'
+import { ComposerDoMestre, SEM_RASCUNHO, type RascunhoDoMestre } from './chat/ComposerDoMestre'
 import { SussurrosDoMestre, type JogadorNaSala, type SussurroLido } from './chat/SussurrosDoMestre'
 import { ImagemOuIniciais } from './FichaPecas'
 import './MasterChatPanel.css'
 
 /**
  * CHAT DOS JOGADORES na tela do mestre (fatia D de docs/plano-chat.md): o
- * página Chat do livro da mesa (`livro/LivroDaMesa.tsx`). O mestre lê o
- * Global e cada cena com conversa; escreve no Global e, desde o item 41
- * (22/12/2026), na cena aberta no mapa, como ele mesmo ou como um personagem
- * (`chat/ComposerDoMestre.tsx`). As outras cenas são só leitura. O canal aberto
- * é onde ele fala: não há um "onde" à parte para discordar do que está na tela.
+ * página Chat do livro da mesa (`livro/LivroDaMesa.tsx`). O mestre lê e
+ * escreve no Global e em qualquer cena da aventura, aberta no mapa ou não
+ * (pedido do dono, 23/12/2026), como ele mesmo ou como um personagem
+ * (`chat/ComposerDoMestre.tsx`). O canal aberto é onde ele fala: não há um
+ * "onde" à parte para discordar do que está na tela. Têm pastilha as cenas com
+ * gente, com conversa ou com texto começado; as outras esperam no "Outra cena…".
+ * O texto começado fica no canal em que nasceu: trocar de canal com ele junto
+ * mandaria à mesa inteira o que era de uma cena só.
  * A aba Sussurros (`chat/SussurrosDoMestre.tsx`) tem o que se disse a dois.
  * Cada linha é texto do React — nunca HTML, nunca link automático.
  * O que chegou com o canal fora da vista conta como não lido; a menção ao
@@ -28,10 +32,8 @@ export interface MasterChatPanelProps {
   onUnreadChange?: (unread: ChatUnread) => void
   /** Manda no canal aberto: sem opção, no Global e como mestre. `false` = não saiu (sala fechada, texto vazio ou longo demais). */
   onSend: (text: string, opcoes?: OpcoesDaFalaDoMestre) => boolean
-  /** A cena aberta no mapa, onde o mestre também fala. Ausente (teste) = só o Global. */
-  cenaAberta?: { key: string; name: string }
-  /** FALAR COMO: os personagens da cena aberta (`nomesParaFalar`). Ausente (teste) = sem a escolha. */
-  nomesParaFalar?: readonly string[]
+  /** Onde ele fala: quem lê o Global, as cenas e os personagens de cada uma. Ausente (teste) = só o Global, sem "Falar como". */
+  onde?: OndeFalar
   /** SUSSURRO: quem está na sala e como mandar. Ausente (teste) = sem a aba. */
   sussurro?: { jogadores: readonly JogadorNaSala[]; onSussurro: (playerId: string, text: string) => boolean }
   /** A foto da ficha de cada jogador, pelo nome na sala (`chatFacesByName`). Sem ela, a linha mostra as iniciais. */
@@ -71,14 +73,17 @@ interface Channel {
 
 const sceneChannelId = (key: string): ChannelId => `cena:${key}`
 
-/** O Global, a cena aberta no mapa (mesmo sem conversa ainda: é ali que o mestre começa uma) e as outras com conversa. */
-function channelsOf(chat: MasterChatState, cenaAberta: MasterChatPanelProps['cenaAberta']): Channel[] {
-  const cenas = chat.scenes.map((scene) => ({ id: sceneChannelId(scene.key), sceneKey: scene.key, name: scene.name ?? SCENE_GONE, messages: scene.messages }))
-  const calada = cenaAberta !== undefined && !chat.scenes.some((scene) => scene.key === cenaAberta.key)
+/** O Global, todas as cenas da aventura, na ordem dela, e as que saíram dela e ainda têm conversa. */
+function channelsOf(chat: MasterChatState, onde: OndeFalar | undefined): Channel[] {
+  const conversa = new Map(chat.scenes.map((scene) => [scene.key, scene.messages]))
+  const daAventura = onde?.cenas ?? []
+  const chaves = new Set(daAventura.map((cena) => cena.key))
   return [
     { id: GLOBAL, sceneKey: null, name: 'Global', messages: chat.global },
-    ...(calada ? [{ id: sceneChannelId(cenaAberta.key), sceneKey: cenaAberta.key, name: cenaAberta.name, messages: [] }] : []),
-    ...cenas,
+    ...daAventura.map(({ key, name }) => ({ id: sceneChannelId(key), sceneKey: key, name, messages: conversa.get(key) ?? [] })),
+    ...chat.scenes
+      .filter((scene) => !chaves.has(scene.key))
+      .map((scene) => ({ id: sceneChannelId(scene.key), sceneKey: scene.key, name: scene.name ?? SCENE_GONE, messages: scene.messages })),
   ]
 }
 
@@ -109,24 +114,24 @@ export function chatUnreadLabel(base: string, unread: ChatUnread): string {
   return unread.count === 0 ? base : `${base} (${unreadLabel(unread.count, unread.mention)})`
 }
 
-export function MasterChatPanel({ chat, active, onUnreadChange, onSend, onDelete, faces = NO_FACES, cenaAberta, nomesParaFalar, sussurro }: MasterChatPanelProps) {
+export function MasterChatPanel({ chat, active, onUnreadChange, onSend, onDelete, faces = NO_FACES, onde, sussurro }: MasterChatPanelProps) {
   const [channelId, setChannelId] = useState<ChannelId>(GLOBAL)
   // Por canal: os ids já vistos (com o painel aberto nele).
   const [seen, setSeen] = useState<ReadonlyMap<ChannelId, ReadonlySet<string>>>(() => new Map())
-  // O texto começado e a voz de "Falar como": passar por um canal só de leitura não os perde.
-  const [draft, setDraft] = useState(SEM_RASCUNHO)
+  // O texto começado e a voz de "Falar como", por canal: o segredo de uma cena nunca aparece no campo de outra, nem no do Global.
+  const [rascunhos, setRascunhos] = useState<ReadonlyMap<ChannelId, RascunhoDoMestre>>(() => new Map())
   // A linha que espera o "Apagar" de confirmação (apagar some para todos: dois cliques, nunca um).
   const [confirmId, setConfirmId] = useState<string | null>(null)
   const logRef = useRef<HTMLDivElement | null>(null)
   const stickRef = useRef(true)
 
-  const channels = channelsOf(chat, cenaAberta)
+  const channels = channelsOf(chat, onde)
   const sussurros = chat.sussurros ?? NENHUM_SUSSURRO
   const noSussurro = channelId === SUSSURROS && sussurro !== undefined
   // O canal escolhido sumiu (a sala reabriu): volta ao Global.
   const current = channels.find((channel) => channel.id === channelId) ?? channels[0]
-  const naCenaAberta = cenaAberta !== undefined && current.sceneKey === cenaAberta.key
-  const writable = current.id === GLOBAL || naCenaAberta
+  const cenaDoCanal = onde?.cenas.find((cena) => cena.key === current.sceneKey)
+  const writable = current.id === GLOBAL || cenaDoCanal !== undefined
   const lastId = current.messages.at(-1)?.id ?? ''
   const novidadeDe = new Map<ChannelId, Novidade>(
     channels.map((channel) => {
@@ -180,7 +185,12 @@ export function MasterChatPanel({ chat, active, onUnreadChange, onSend, onDelete
   }
 
   // Os canais fixos primeiro: a lista de cenas cresce no meio da sessão, e o Sussurros não pode andar debaixo do ponteiro.
-  const [oGlobal, ...asCenas] = channels
+  const [oGlobal, ...todasAsCenas] = channels
+  const comGente = new Set(onde?.cenas.filter((cena) => cena.quem.length > 0).map((cena) => cena.key))
+  const temPastilha = (channel: Channel): boolean =>
+    channel.id === current.id || channel.messages.length > 0 || (channel.sceneKey !== null && comGente.has(channel.sceneKey)) || (rascunhos.get(channel.id)?.texto ?? '') !== ''
+  const asCenas = todasAsCenas.filter(temPastilha)
+  const outrasCenas = todasAsCenas.filter((channel) => !temPastilha(channel))
   const pastilhas: { id: ChannelId; name: string }[] = [oGlobal, ...(sussurro === undefined ? [] : [{ id: SUSSURROS, name: 'Sussurros' }]), ...asCenas]
 
   return (
@@ -202,6 +212,18 @@ export function MasterChatPanel({ chat, active, onUnreadChange, onSend, onDelete
             </button>
           )
         })}
+        {outrasCenas.length > 0 && (
+          <select className="lb-input lb-mchat__outra" aria-label="Falar em outra cena" value="" onChange={(event) => chooseChannel(event.target.value)}>
+            <option value="" disabled>
+              Outra cena…
+            </option>
+            {outrasCenas.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
 
       {/* Montada mesmo escondida: o sussurro começado não se perde ao olhar outro canal. */}
@@ -237,23 +259,20 @@ export function MasterChatPanel({ chat, active, onUnreadChange, onSend, onDelete
 
         {writable ? (
           <ComposerDoMestre
-            cena={naCenaAberta ? current.name : null}
-            rascunho={draft}
-            onRascunho={setDraft}
-            nomes={nomesParaFalar}
+            // Um campo por canal: o aviso e o cursor de um não passam para o outro. O prefixo separa da `key` do log, seu irmão.
+            key={`campo:${current.id}`}
+            cena={cenaDoCanal === undefined ? null : { key: cenaDoCanal.key, name: cenaDoCanal.name }}
+            quemLe={cenaDoCanal?.quem ?? onde?.todos}
+            rascunho={rascunhos.get(current.id) ?? SEM_RASCUNHO}
+            onRascunho={(rascunho) => setRascunhos((antes) => new Map(antes).set(current.id, rascunho))}
+            nomes={onde?.nomes(current.sceneKey)}
             onSend={onSend}
             onMandou={() => {
               stickRef.current = true
             }}
           />
         ) : (
-          <p className="lb-mchat__readonly">
-            {cenaAberta === undefined
-              ? 'Só leitura: aqui só os jogadores da cena falam. Você fala no Global.'
-              : current.name === SCENE_GONE
-                ? 'Só leitura: esta cena não está mais na aventura.'
-                : 'Só leitura: abra esta cena no mapa para falar nela.'}
-          </p>
+          <p className="lb-mchat__readonly">Só leitura: esta cena não está mais na aventura.</p>
         )}
       </div>
     </section>

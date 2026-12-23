@@ -43,13 +43,24 @@ export function ehEnterDeMandar(event: KeyboardEvent<HTMLTextAreaElement>): bool
   return event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing
 }
 
+const juntar = new Intl.ListFormat('pt-BR', { type: 'conjunction' })
+
+/** Quem vai ler, dito antes do Enter: o pior erro aqui é o segredo no lugar errado. */
+function quemVaiLer(naCena: boolean, quem: readonly string[]): string {
+  const nomes = juntar.format([...quem])
+  if (naCena) return quem.length === 0 ? 'Ninguém está lá agora: a mensagem fica na conversa da cena, e quem chegar depois lê.' : `Só ${nomes} ${quem.length === 1 ? 'lê' : 'leem'} agora.`
+  return quem.length === 0 ? 'Ninguém tem ficha na mesa agora: quem ganhar uma depois lê.' : `A mesa inteira lê: ${nomes}.`
+}
+
 export interface ComposerDoMestreProps {
-  /** O canal aberto: o Global, ou a cena aberta no mapa (`cena` = o nome dela). */
-  cena: string | null
-  /** Mora no painel: trocar de canal não o perde. */
+  /** O canal aberto: o Global (`null`), ou uma cena da aventura, aberta no mapa ou não. */
+  cena: { key: string; name: string } | null
+  /** Os nomes de quem lê este canal agora. Ausente (teste) = sem a linha do destino. */
+  quemLe?: readonly string[]
+  /** Mora no painel, um por canal: trocar de canal não o perde nem o leva junto. */
   rascunho: RascunhoDoMestre
   onRascunho: (rascunho: RascunhoDoMestre) => void
-  /** Os personagens da cena aberta, pelo nome que os jogadores leem (`nomesParaFalar`). Ausente = sem "Falar como". */
+  /** Os personagens do canal, pelo nome que os jogadores leem (`nomesParaFalar`). Ausente = sem "Falar como". */
   nomes?: readonly string[]
   /** Manda; `false` = não saiu. */
   onSend: (text: string, opcoes?: OpcoesDaFalaDoMestre) => boolean
@@ -59,9 +70,9 @@ export interface ComposerDoMestreProps {
 
 /**
  * O campo do chat do mestre (saiu do `MasterChatPanel.tsx` com o item 41): escreve no canal aberto, com a voz de "Falar
- * como". A voz fica para a próxima fala, e o campo diz com que nome ela sai antes do Enter.
+ * como". A voz fica para a próxima fala, e o campo diz com que nome ela sai, para onde vai e quem a lê antes do Enter.
  */
-export function ComposerDoMestre({ cena, rascunho, onRascunho, nomes, onSend, onMandou }: ComposerDoMestreProps) {
+export function ComposerDoMestre({ cena, quemLe, rascunho, onRascunho, nomes, onSend, onMandou }: ComposerDoMestreProps) {
   const { texto, voz, outroNome } = rascunho
   const [aviso, setAviso] = useState<Aviso | null>(null)
   const campoRef = useRef<HTMLTextAreaElement | null>(null)
@@ -77,7 +88,7 @@ export function ComposerDoMestre({ cena, rascunho, onRascunho, nomes, onSend, on
   }, [voz])
 
   const contador = contadorDoCampo(texto)
-  const lugar = cena === null ? 'o Global' : `a cena ${cena}`
+  const lugar = cena === null ? 'o Global' : `a cena ${cena.name}`
   const npc = voz === COMO_MESTRE ? null : voz === OUTRO_NOME ? cleanPlayerName(outroNome) : voz.slice(comoNome('').length)
   // O personagem escolhido saiu da cena (o mestre abriu outra): a voz continua, e a lista a mostra.
   const lista = nomes ?? []
@@ -97,7 +108,7 @@ export function ComposerDoMestre({ cena, rascunho, onRascunho, nomes, onSend, on
     }
     const opcoes: OpcoesDaFalaDoMestre = {}
     if (npc !== null) opcoes.npc = npc
-    if (cena !== null) opcoes.onde = 'cena'
+    if (cena !== null) opcoes.cena = cena.key
     if (!onSend(text, opcoes)) {
       setAviso('falhou')
       return
@@ -113,7 +124,7 @@ export function ComposerDoMestre({ cena, rascunho, onRascunho, nomes, onSend, on
   }
 
   return (
-    <form className="lb-mchat__form" aria-label={cena === null ? 'Mandar mensagem no Global' : `Mandar mensagem na cena ${cena}`} noValidate onSubmit={submit}>
+    <form className="lb-mchat__form" aria-label={cena === null ? 'Mandar mensagem no Global' : `Mandar mensagem na cena ${cena.name}`} noValidate onSubmit={submit}>
       {nomes !== undefined && (
         <div className="lb-voz">
           <label className="lb-voz__rotulo" htmlFor={`${id}-voz`}>
@@ -163,6 +174,12 @@ export function ComposerDoMestre({ cena, rascunho, onRascunho, nomes, onSend, on
       <label className="lb-sr-only" htmlFor={`${id}-campo`}>
         Mensagem para {lugar}
       </label>
+      {quemLe !== undefined && (
+        <p id={`${id}-destino`} className={cena === null ? 'lb-mchat__destino' : 'lb-mchat__destino lb-mchat__destino--cena'}>
+          Vai para {cena === null ? 'o ' : 'a cena '}
+          <strong>{cena === null ? 'Global' : cena.name}</strong>. {quemVaiLer(cena !== null, quemLe)}
+        </p>
+      )}
       <div className="lb-mchat__row">
         <textarea
           ref={campoRef}
@@ -171,10 +188,10 @@ export function ComposerDoMestre({ cena, rascunho, onRascunho, nomes, onSend, on
           rows={2}
           value={texto}
           maxLength={CHAT_TEXT_MAX_LENGTH}
-          placeholder={npc === null || npc === '' ? (cena === null ? 'Mensagem para todos' : 'Mensagem para quem está na cena') : `${npc} diz…`}
+          placeholder={npc === null || npc === '' ? (cena === null ? 'Mensagem para todos' : `Mensagem para ${cena.name}`) : `${npc} diz…`}
           autoComplete="off"
           aria-invalid={aviso === 'vazia' || aviso === 'longa' ? true : undefined}
-          aria-describedby={[contador === null ? '' : `${id}-contador`, aviso === null ? '' : `${id}-aviso`].filter((parte) => parte !== '').join(' ') || undefined}
+          aria-describedby={[quemLe === undefined ? '' : `${id}-destino`, contador === null ? '' : `${id}-contador`, aviso === null ? '' : `${id}-aviso`].filter((parte) => parte !== '').join(' ') || undefined}
           onChange={(event) => {
             onRascunho({ ...rascunho, texto: event.target.value })
             setAviso(null)

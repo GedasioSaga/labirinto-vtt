@@ -14,8 +14,8 @@ const CHAVE_DA_TV = 'chave-da-tv'
 const ficha = (id: string, x: number): Token => ({ id, characterId: null, name: `ficha-${id}`, x, y: 100, size: 1, image: null })
 const cena = (id: string, tokens: Token[]): HostScene => ({ sceneId: `s-${id}`, name: `Cena ${id}`, map: { ...createEmptyMap(`m-${id}`, `Cena ${id}`, 30, 10, 50), tokens } })
 
-/** Ana e Bia no salão (a cena aberta do mestre); Caio na cripta, longe dali. */
-const MUNDO: HostWorld = { open: cena('salao', [ficha('lanterna', 100), ficha('tocha', 150)]), background: [cena('cripta', [ficha('machado', 200)])] }
+/** Ana e Bia no salão (a cena aberta do mestre); Caio na cripta, longe dali; a torre, vazia. */
+const MUNDO: HostWorld = { open: cena('salao', [ficha('lanterna', 100), ficha('tocha', 150)]), background: [cena('cripta', [ficha('machado', 200)]), cena('torre', [])] }
 
 /** A mesa com a TV, guardando tudo o que cada conexão recebeu. */
 function mesa() {
@@ -76,7 +76,7 @@ describe('hostSession: a conversa reservada', () => {
     expect(pede('c-ana', { type: 'sussurro.enviar', reqId: 's3', para: 'Zeca', text: 'oi' }).outbound).toEqual([{ clientId: 'c-ana', msg: { type: 'sussurro.resultado', reqId: 's3', ok: false, reason: 'sem_destino' } }])
 
     // O personagem do mestre fala só na cena aberta: o Caio, na cripta, não ouve.
-    const fala = guardar(s.masterChatSend('A ponte caiu ontem', { npc: ' Velho Tomé ', cena: MUNDO }))
+    const fala = guardar(s.masterChatSend('A ponte caiu ontem', { npc: ' Velho Tomé ', cena: { key: 'm-salao', mundo: MUNDO } }))
     expect(fala).toMatchObject({ sent: true, chatAppended: { sceneKey: 'm-salao', entry: { from: 'Mestre', npc: 'Velho Tomé', fromMaster: true } } })
     expect(tudoDe('c-bia')).toContain('A ponte caiu ontem')
 
@@ -105,5 +105,30 @@ describe('hostSession: a conversa reservada', () => {
     s.disconnect('c-ana')
     entra('c-ana2', 'Ana', ana.resumeToken)
     for (const dela of ['roubei o anel', 'queima no seu dedo', 'me encontra no poço']) expect(tudoDe('c-ana2')).toContain(dela)
+  })
+
+  it('o mestre fala numa cena que não está aberta no mapa: só quem está lá recebe, e a cena vazia guarda para quem chegar', () => {
+    const { s, guardar, tudoDe } = mesa()
+    const naCripta = guardar(s.masterChatSend('o altar esconde uma porta', { cena: { key: 'm-cripta', mundo: MUNDO } }))
+    expect(naCripta).toMatchObject({ sent: true, chatAppended: { sceneKey: 'm-cripta', entry: { fromMaster: true } } })
+    expect(tudoDe('c-caio')).toContain('o altar esconde uma porta')
+
+    // Ninguém na torre: a fala sai, fica na conversa dela e não chega a ninguém.
+    const naTorre = guardar(s.masterChatSend('o sino toca sozinho', { cena: { key: 'm-torre', mundo: MUNDO } }))
+    expect(naTorre).toMatchObject({ sent: true, chatAppended: { sceneKey: 'm-torre' } })
+    expect(s.masterChat(MUNDO).scenes.map(({ name, messages }) => [name, messages.map((linha) => linha.text)])).toEqual([
+      ['Cena cripta', ['o altar esconde uma porta']],
+      ['Cena torre', ['o sino toca sozinho']],
+    ])
+    for (const conexao of ['c-ana', 'c-bia', 'c-tv']) expect(tudoDe(conexao), conexao).not.toContain('o altar esconde uma porta')
+    for (const conexao of ['c-ana', 'c-bia', 'c-caio', 'c-tv']) expect(tudoDe(conexao), conexao).not.toContain('o sino toca sozinho')
+
+    // A Bia sobe à torre e lê o que ficou; a Ana, no salão, continua sem saber.
+    guardar(s.broadcast({ open: cena('salao', [ficha('lanterna', 100)]), background: [cena('cripta', [ficha('machado', 200)]), cena('torre', [ficha('tocha', 150)])] }))
+    expect(tudoDe('c-bia')).toContain('o sino toca sozinho')
+    expect(tudoDe('c-ana')).not.toContain('o sino toca sozinho')
+
+    // A cena que saiu da aventura não vira fala no Global.
+    expect(s.masterChatSend('segredo sem dono', { cena: { key: 'm-apagada', mundo: MUNDO } })).toEqual({ outbound: [], sent: false })
   })
 })

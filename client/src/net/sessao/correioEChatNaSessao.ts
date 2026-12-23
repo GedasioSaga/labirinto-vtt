@@ -206,8 +206,9 @@ export function criarCorreioEChatNaSessao(ctx: ContextoDoCorreioEChat) {
    * `fromMaster`. O texto passa pela mesma limpeza e pelo mesmo teto do
    * jogador; as menções são achadas aqui, entre quem ouve. Sem ritmo: quem
    * escreve é a pessoa no próprio app, não uma conexão da rede.
-   * `opcoes` (22/12/2026, item 41): `npc` põe o nome do personagem na linha, e `cena` a deixa só em quem está na cena
-   * aberta, na conversa daquela cena. O nome vem escrito pela tela: a sessão nunca sabe de que ficha ele saiu.
+   * `opcoes` (22/12/2026, item 41): `npc` põe o nome do personagem na linha, e `cena` a deixa só em quem está naquela
+   * cena, na conversa dela, esteja ela aberta no mapa ou não (23/12/2026). Cena vazia vale: a linha fica na conversa, e
+   * quem chegar depois a lê. O nome vem escrito pela tela: a sessão nunca sabe de que ficha ele saiu.
    */
   function masterChatSend(raw: string, opcoes?: OpcoesDaFalaNaSessao): HostResult & { sent: boolean } {
     const text = cleanChatText(raw)
@@ -215,9 +216,11 @@ export function criarCorreioEChatNaSessao(ctx: ContextoDoCorreioEChat) {
     const npc = opcoes?.npc === undefined ? undefined : cleanPlayerName(opcoes.npc)
     // Nome que não vale não vira fala do mestre: ela sairia com a voz errada.
     if (npc !== undefined && !isRoomName(npc)) return { outbound: [], sent: false }
-    const world = opcoes?.cena === undefined ? null : toWorld(opcoes.cena)
+    const world = opcoes?.cena === undefined ? null : toWorld(opcoes.cena.mundo)
     // `null` = o Global.
-    const scene = world === null ? null : sceneKey(world.open)
+    const scene = opcoes?.cena?.key ?? null
+    // A cena que saiu da aventura não vira fala no Global: o segredo iria para a mesa inteira.
+    if (world !== null && !allScenes(world).some((candidata) => sceneKey(candidata) === scene)) return { outbound: [], sent: false }
     const hears = (playerId: string): boolean => (world === null ? statusOf(playerId) === 'playing' : chatSceneOf(playerId, world) === scene)
     const mentions = findMentions(text, [...players.values()].filter((other) => hears(other.playerId)).map((other) => other.name))
     // Quem ganhou a ficha, ou trocou de cena, desde o último broadcast recebe a história ANTES da linha nova.

@@ -101,10 +101,10 @@ export function criarMetodosDaMesaNaPonte(ctx: ContextoDaMesa): Pick<HostBridge,
     masterChatSend(text, opcoes) {
       const session = lerSessao()
       if (session === null) return false
-      // "Na cena" é a cena aberta no editor: a sessão só conhece o mundo que se passa a ela.
+      // A tela diz só a chave da cena: quem está nela a sessão acha no mundo de agora, que é a ponte que tem.
       const result = session.masterChatSend(
         text,
-        opcoes === undefined ? undefined : { ...(opcoes.npc === undefined ? {} : { npc: opcoes.npc }), ...(opcoes.onde === 'cena' ? { cena: world() } : {}) },
+        opcoes === undefined ? undefined : { ...(opcoes.npc === undefined ? {} : { npc: opcoes.npc }), ...(opcoes.cena === undefined ? {} : { cena: { key: opcoes.cena, mundo: world() } }) },
       )
       if (!result.sent) return false
       void dispatch(result)
