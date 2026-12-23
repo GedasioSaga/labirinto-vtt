@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 22/12/2026 23:51 (hora do `date`).
+Atualizado em 22/12/2026 23:56 (hora do `date`).
 
 ## Próximo goal: passar o Foundry, 41 itens (EM CURSO desde 22/12 02:07)
 ### Objetivo
@@ -9,7 +9,7 @@ Construir os 41 itens que o dono escolheu, sem publicar nem instalar. Plano e cr
 - `~/jogos/goal-2212/`: `REGRAS-DO-AGENTE.md` (todo agente lê), `vez.cjs` (fila: 1 tsc, 1 vitest, 1 playwright, 3 navegadores; espera RAM, memória comprometida e disco de 8 GB; `--quem dono-...` passa na frente), `trava.cjs` (costura, um por vez), `painel.cjs "60 minutes ago"` (situação de tudo), `vigia.cjs <min>` (acorda se disco ou RAM apertarem), `estado/` (um arquivo por item e lote), `bilhetes/`, `bugs/`, `fontes/`, `desempenho/COMO-RODAR.md`.
 - Roteiros em `tmp/goal-2212/wf/` (`frentes.cjs` + `gerar.cjs` geram `frente-X.js`; `gerar-consertos.cjs` para bugs; `arte-2.js`). Workflow só aceita script de dentro do repo.
 - Em segundo plano: `servidor-fotos.mjs` (porta 1549, sem recarga) e `segurar-grafo.cjs` (segura o refazer do grafo; parar no fim e rodar `node ~/.claude/scripts/graph-sync.js C:/dev/labirinto --foreground`).
-### Estado em 22/12/2026 23:51
+### Estado em 22/12/2026 23:56
 - **Frente 0 fechada** (formato 8, protocolo, recorte, encaixes, teste da campanha). 125 de 125 mapas antigos gravam byte a byte iguais (commit `585921101` acertou o conserto dos pisos).
 - **Rodando (workflows da sessão 1665c923):** A1 `wf_b89679f7-c73`, A2 `wf_d2ad47cd-d18`, D `wf_2f2d9109-d2d`, E1 `wf_be4415ec-ef5`, E2 `wf_e34f570b-2d6`, F `wf_d768b9c7-e1d`, H1 `wf_82f802cc-caf`, H2 `wf_8056a413-a58`, B `wf_00cf71a7-b5c`, consertos de bugs `wf_46db94e5-23b`, arte segunda leva `wf_c00f4ad7-f96`; agentes: bugs dos minijogos, conselho da arte.
 - **Itens (22/12 23h07):** conferidos: 1, 10, 11, 22, 25, 26, 36, 41, 44 (o 6, o 15 e o 20 conferidos e em retoque; costura do 15 v2 e do 20 v3 pronta, esperando a trava, que está com o 33 desde 21h28 por causa da fila parada). Construídos ou encaixados: 2 (sol da cena), 27, 33, 38, 45. Escrito sem teste: 12. Item 17: três trilhas em andamento; quitinete e enfermaria já saíram do sorteio (`7eee00cce`). Conselho: 25 aprovado; 20 reprovado na 1a, consertado, falta a 2a. Não lançados: G (32, 35), 28 e 5.
@@ -69,7 +69,7 @@ Commits `2415c6435`, `c6900aa13`, `a9a1d86c1`, `ccc9b1982`, `332013d32` (frente 
 - **Esgoto, teste do dono com um jogador (terminou às 21h57):** o jogador zerou o mapa. O dono fechou SEM salvar: o arquivo do app está como antes, com todos os itens. Os ajustes que ele fez jogando (vãos de porta, salas N e X, roda da L, papel "Bilhete amassado" tirado, alarme na V) só existiam na recuperação; guardada em `~/jogos/esgoto-do-dono/instalacao-2212/depois-do-teste-com-jogador/`. Mapa pronto com itens de volta e ajustes dele em `instalacao-2212/ajustado/map.json` (`juntar-ajustes.cjs`; `--sem-lago` tira também a água da V, que ele apagou). GRAVADO no app em 22/12 21h59 com o ok dele ("pode voltar"), água da V mantida; a cópia em `edicao-2212/mapa.json` está igual. Pergunta feita às (22/12 21h58). Selo 2: o painel tapa a inscrição (defeito em `bugs/rodada-2-sementes.md`).
 
 - **PUBLICAR autorizado (22/12 22h39):** "depois de terminar essa leva, porfavor faça uma publicação de versão". Quando o goal fechar com o fechamento inteiro verde (tsc, guarda, repo público, campanha, suíte, desempenho), publicar por `scripts/publicar-versao.cjs`. Antes disso, não.
-- **ALQUIMIA (pedido novo de 22/12 22h39):** dois agentes: receitas e protótipo jogável (`~/jogos/alquimia/prototipo.html`, `docs/design/alquimia/`) e arte da mesa e dos ícones (`docs/design/alquimia/icones/`, bilhete `alquimia-mesa.md`). O dono joga o protótipo antes do encaixe. Encaixe depois da leva; se ficar pronto a tempo, entra na versão; se não, na seguinte. Arte pronta e mostrada ao dono; bilhete `alquimia-mesa.md` a encaixar depois do ok. Regras dele de 22/12 23:51: Antídoto sempre possível desde o começo; Flor Branca potencializa QUALQUER efeito.
+- **ALQUIMIA (pedido novo de 22/12 22h39):** dois agentes: receitas e protótipo jogável (`~/jogos/alquimia/prototipo.html`, `docs/design/alquimia/`) e arte da mesa e dos ícones (`docs/design/alquimia/icones/`, bilhete `alquimia-mesa.md`). O dono joga o protótipo antes do encaixe. Encaixe depois da leva; se ficar pronto a tempo, entra na versão; se não, na seguinte. Arte pronta e mostrada ao dono; bilhete `alquimia-mesa.md` a encaixar depois do ok. Regras dele de 22/12 23:51: Antídoto sempre possível desde o começo; Flor Branca potencializa QUALQUER efeito. ESCOPO de 22/12 23:56: por enquanto SÓ Poção de Cura e Antídoto; as combinações ele quer trabalhar depois, junto.
 - **Esgoto:** paleta com 160 objetos gravada embaixo do mapa novo do app (ids em `instalacao-2212/ids-da-paleta.json`, para tirar tudo de uma vez se ele pedir). O puzzle da sala U ele mesmo ajusta ("relaxa, deixa comigo").
 
 ## Frente atual: esgoto do dono (desde 21/12)
