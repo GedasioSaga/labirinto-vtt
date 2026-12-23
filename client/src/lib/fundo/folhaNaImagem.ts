@@ -4,7 +4,7 @@
  * de uma porta secreta, um desenho que sai do vão, passa da faixa e não se repete ao longo do resto da parede. Pura.
  *
  * Na dúvida, responde que sim: um aviso a mais custa menos que uma promessa falsa. O móvel encostado na porta dá aviso, e o
- * risco fino da cor da junta do piso passa sem ser visto.
+ * risco fino da cor da junta do piso passa sem ser visto, como a folha pintada da mesma cor do piso (tábua sobre tábua).
  */
 import type { CopiaPequena } from './aparencia'
 import { FUNDO, type PortaTapada } from './paredesTapadas'
@@ -26,7 +26,7 @@ const DEGRAUS = 32
 /** O escuro quase preto não vira contraste. */
 const PISO_DA_LUZ = 12
 const CINZA = 128
-/** Duas leituras: a crua acha o arco fino; a alisada, a folha da cor da junta do piso, que é larga e a junta não. */
+/** Duas leituras: a crua acha o arco fino; a alisada, a folha de cor parecida com a da junta do piso, que é larga e a junta não. */
 const ALISADAS = [0, 0.05]
 /** O salto entre px do mesmo risco, e quanto dele tem de sobrar fora da faixa, em casas quadradas. */
 const SALTO = 2
