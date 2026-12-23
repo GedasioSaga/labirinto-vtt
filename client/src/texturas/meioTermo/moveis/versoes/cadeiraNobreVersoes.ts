@@ -141,7 +141,7 @@ const meiaLua: MontarMovel = (c, cena) => {
 // ---------- caída de costas ----------
 
 /** O espaço (px) da caída: o espaldar deitado é comprido, e ela encolhe inteira para caber. */
-const PEGADA_DA_CAIDA = [51, 51] as const
+const PEGADA_DA_CAIDA = [51.6, 51.6] as const
 /** A cadeira em pé, em blocos (px): meia largura, meia fundura, o alto do assento e o do espaldar, e o quanto ele se deita. */
 const LARGA = 12.4
 const FUNDA = 11.4
@@ -184,7 +184,7 @@ function blocosDaNobre(c: ContextoDoMovel, cena: Cena): Bloco[] {
     ...pau(noEspaldar(0, ASSENTO + 4), noEspaldar(0, TOPO - 4), PX - 1.4, 1.2, DE_LADO, { mat, sem: 87, tom: 1.08 }),
     enfeite: (face) => { if (face.qual === 'w+') panoNaFace(c, cena, face, 1.5, 2.4, [[-3.4, -3.8], [-3.4, 3.8], [3.6, 0]], 3.1) },
   })
-  // O alto entalhado: a trave, as duas volutas e a crista, deitadas no chão de frente para quem olha.
+  // O alto entalhado: a trave, as duas volutas e a crista, com a cara para cima.
   blocos.push(pau(noEspaldar(-PX - 0.6, TOPO - 1.4, 0.4), noEspaldar(PX + 0.6, TOPO - 1.4, 0.4), 2.7, 1.7, PARA_CIMA, { mat, sem: 88, tom: 1.16 }))
   const disco = (x: number, z: number, r: number, sentido: 1 | -1 | 0): Bloco => ({
     c: noEspaldar(x, z, 0.8), u: [r, 0, 0], v: [0, (-RECLINA * r) / (TOPO - ASSENTO), r], w: [0, 1.7, 0.2], mat, sem: 89, tom: 1.18, redondo: true, sobe: 1.5,
@@ -201,13 +201,14 @@ function blocosDaNobre(c: ContextoDoMovel, cena: Cena): Bloco[] {
 }
 
 /**
- * CAÍDA DE COSTAS: o espaldar inteiro no chão, de frente para quem olha, com o pano de botões, as volutas e a crista; o
- * assento de quina no meio e as duas pernas da frente no ar, com os pés de bola. É quando se vê a cadeira toda.
+ * CAÍDA DE COSTAS: é quando se vê a cadeira toda. O espaldar está deitado no chão, com o pano de botões, as volutas e a
+ * crista; o assento ficou de quina no meio e as pernas da frente estão no ar, com os pés de bola. O alto do espaldar
+ * aponta para a ESQUERDA da tela, um pouco torto: para cima, o desenho lia como uma cadeira em pé vista de frente.
  */
 const caida: MontarMovel = (c, cena) => {
   noTamanho(c, cena, PEGADA_DA_CAIDA, (nova) => {
     nova.corDoPiso = ESCURO_DO_GASTO
-    porBlocos(c, nova, derrubar(blocosDaNobre(c, nova), { tomba: 1.3, rola: 0.08, vira: -1.82, x: -1.2, y: 0.5 }))
+    porBlocos(c, nova, derrubar(blocosDaNobre(c, nova), { tomba: 1.3, rola: 0.08, vira: -1.82, x: -1.1, y: 0.5 }))
   })
 }
 

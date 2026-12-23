@@ -24,7 +24,7 @@ import {
 const MEIO = 77
 const FUNDO = 9.6
 const ASSENTO = 13.6
-const TOPO = 37.8
+const TOPO = 37.2
 const RECLINA = 3
 const PARA_CIMA: Ponto3 = [0, 0, 1]
 const DE_LADO: Ponto3 = [1, 0, 0]
@@ -76,7 +76,7 @@ const caido: MontarMovel = (c, cena) => {
   noTamanho(c, cena, PEGADA_DO_BANCO, (nova) => {
     nova.corDoPiso = ESCURO_DO_GASTO
     const mat = madeiraDoBanco(c)
-    porBlocos(c, nova, derrubar(blocosDoBanco(c, nova, mat), { tomba: 1.38, rola: 0, vira: Math.PI + 0.04, y: 0.5 }), OLHO_LONGE)
+    porBlocos(c, nova, derrubar(blocosDoBanco(c, nova, mat), { tomba: 1.38, rola: 0, vira: Math.PI + 0.04, y: 0.6 }), OLHO_LONGE)
     porLascas(c, nova, mat, [[-25, 15.6, 5, 0.5], [-19, 23.6, 4.4, -0.4], [-33, 22.6, 4, 0.9]])
   })
 }
